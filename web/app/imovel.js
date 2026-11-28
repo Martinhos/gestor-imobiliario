@@ -27,7 +27,9 @@ function propModal(id){
   foldState={};_propPaint=null;_imvForaPT=null;
   pForm=normProp(id?JSON.parse(JSON.stringify(prop(id))):null);
   imvForaIniciar('p',pForm.comproprietariosFora);
+  _imvFormVez++;_imvLugarPendente=false;_imvLugarPedidoVez=-1;
   _imvLugarAuto=imvLugarValores(pForm.freguesiaCodigo);   /* o que o código guardado preencheu continua a ser dele (KAN-173) */
+  imvLugarPedirDados();   /* os nomes de todas as freguesias, do INE: chegam enquanto se escreve */
   const m=id&&imvPossoApagar(id)?menu('prop',[{label:'Apagar imóvel',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delProp('${id}')`}]):'';
   openModal(id?'Editar imóvel':'Novo imóvel',propBody(),null,m);
   paintThumbs(pForm.photos);
@@ -208,17 +210,51 @@ function imvLugarCampo(k){
   const e=document.getElementById('p_'+k);
   return e?String(e.value||''):String((k==='freguesia'?(pForm.freguesia||pForm.parish):pForm[k])||'');
 }
+/* A vez do formulário do imóvel: sobe a cada propModal, para os nomes do INE
+   que chegam tarde saberem se o formulário que os pediu ainda é o aberto. */
+let _imvFormVez=0;
+/* A vez do formulário que já pediu os nomes do INE (-1: nenhum, ou o pedido
+   falhou e o próximo código tenta de novo). */
+let _imvLugarPedidoVez=-1;
+/* Se o código mudou antes de os nomes do INE chegarem: quando chegam, o
+   preenchimento corre de novo e a freguesia entra. */
+let _imvLugarPendente=false;
+/* Pede os nomes de todas as freguesias (freguesias.js:fregIneCarregar), uma
+   vez por formulário, e quando chegam, com o mesmo formulário aberto, passa-os
+   ao formulário (imvLugarDadosChegaram). Sem rede não diz nada: o distrito e o
+   concelho já estão, das tabelas de sempre.
+   Devolve: nada. */
+function imvLugarPedirDados(){
+  if(fregIneTem()||_imvLugarPedidoVez===_imvFormVez)return;
+  const vez=_imvLugarPedidoVez=_imvFormVez;
+  fregIneCarregar().then(ok=>{if(ok)imvLugarDadosChegaram(vez);else if(_imvLugarPedidoVez===vez)_imvLugarPedidoVez=-1});
+}
+/* Os nomes do INE chegaram: o que o código guardado já tinha escrito com esse
+   nome passa a ser do código (o seguinte pode trocá-lo), e um código escrito
+   à espera deles preenche de novo, agora com a freguesia; senão só se repintam
+   as linhas do lugar. Nada, se o formulário que os pediu já fechou.
+   Recebe: vez — a _imvFormVez do formulário que os pediu.
+   Devolve: nada. */
+function imvLugarDadosChegaram(vez){
+  if(vez!==_imvFormVez||!pForm||!document.getElementById('p_freguesiaCodigo'))return;
+  const novo=imvLugarValores(imvCodigoFreguesia(pForm.freguesiaCodigo)),auto=_imvLugarAuto;
+  if(auto)IMV_LUGAR_CAMPOS.forEach(k=>{if(novo[k]&&imvMesmoTexto(imvLugarCampo(k),novo[k]))auto[k]=novo[k]});
+  if(_imvLugarPendente){_imvLugarPendente=false;imvLugarPreencher()}
+  else imvLugarPintar();
+}
 /* O código da freguesia mudou (KAN-173): escreve o distrito e o concelho (o
-   código tem-nos sempre) e a freguesia (quando a app lhe sabe o nome) nos
-   campos vazios ou que foram dele, nunca por cima do que a pessoa escreveu; o
-   que deixou de estar no código sai dos campos que eram dele. Só com o
-   código inteiro, num imóvel em Portugal. Repinta as linhas que dizem de onde
-   veio (imvLugarPintar).
+   código tem-nos sempre) e a freguesia (o nome do INE; antes de os dados
+   chegarem, só o das repostas em 2025, e o resto entra quando chegam,
+   imvLugarDadosChegaram) nos campos vazios ou que foram dele, nunca por cima
+   do que a pessoa escreveu; o que deixou de estar no código sai dos campos
+   que eram dele. Só com o código inteiro, num imóvel em Portugal. Repinta as
+   linhas que dizem de onde veio (imvLugarPintar).
    Devolve: nada. */
 function imvLugarPreencher(){
   if(!pForm||!imvEmPortugal(pForm))return imvLugarPintar();
   const c=imvCodigoFreguesia(pForm.freguesiaCodigo);
   if(!IMV_FREGUESIA_FORMATO.test(c))return imvLugarPintar();
+  if(!fregIneTem()){_imvLugarPendente=true;imvLugarPedirDados()}
   const novo=imvLugarValores(c),auto=_imvLugarAuto||(_imvLugarAuto={distrito:'',concelho:'',freguesia:''});
   IMV_LUGAR_CAMPOS.forEach(k=>{
     const atual=imvLugarCampo(k);
@@ -240,8 +276,9 @@ function imvLugarDoCodigo(p){
   return IMV_LUGAR_CAMPOS.some(k=>!!l[k]&&imvMesmoTexto(v[k],l[k]));
 }
 /* A linha por baixo do código da freguesia, no grupo do Anexo F (KAN-173): o
-   lugar que o código diz — a freguesia, quando a app lhe sabe o nome, o
-   concelho e o distrito (ou a região autónoma) — e, quando estão nos Dados
+   lugar que o código diz — a freguesia, quando a app lhe sabe o nome («União
+   das freguesias de …» sem o «Freguesia» à frente), o concelho e o distrito
+   (ou a região autónoma) — e, quando estão nos Dados
    registais, que foram para lá; um código de um concelho que não existe diz
    para o confirmar na caderneta. Só com o código inteiro, em Portugal.
    Recebe: p — o imóvel do formulário.
@@ -251,8 +288,8 @@ function imvLugarHtml(p){
   if(!IMV_FREGUESIA_FORMATO.test(c)||!imvEmPortugal(p))return '';
   const l=freguesiaLugar(c);
   if(!l)return `<div class="hint imv-lugar-desconhecido">Os primeiros quatro algarismos do código não são de nenhum concelho: confirma o código na caderneta.</div>`;
-  const regiao=/^Região/.test(l.distrito);
-  const partes=[l.freguesia?'Freguesia '+l.freguesia:'',(l.freguesia?'concelho ':'Concelho ')+l.concelho,regiao?l.distrito:'distrito '+l.distrito].filter(Boolean);
+  const regiao=/^Região/.test(l.distrito),uniao=/^Uni[ãa]o das freguesias\b/i.test(l.freguesia);
+  const partes=[l.freguesia?(uniao?l.freguesia:'Freguesia '+l.freguesia):'',(l.freguesia?'concelho ':'Concelho ')+l.concelho,regiao?l.distrito:'distrito '+l.distrito].filter(Boolean);
   return `<div class="hint imv-colado">${esc(partes.join(' · '))}.${imvLugarDoCodigo(p)?' Preenchido nos Dados registais.':''}</div>`;
 }
 /* A nota por baixo da freguesia, do concelho e do distrito, nos Dados

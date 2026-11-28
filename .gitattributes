@@ -16,3 +16,6 @@
 *.jar binary
 *.keystore binary
 *.apk binary
+
+# a fonte das freguesias do INE (UTF-16, como veio): guardada byte a byte, o sha256 no fonte.json confere-a
+scripts/dados/freguesias-ine/*.csv binary

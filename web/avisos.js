@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 86,
+    data: '2026-11-28',
+    titulo: 'O nome de qualquer freguesia',
+    seccoes: [
+      {
+        titulo: 'Imóveis',
+        afeta: ['imoveis'],
+        itens: [
+          'O código da freguesia preenche o nome de qualquer freguesia do país, com a designação oficial do INE, além do distrito e do concelho.',
+        ],
+      },
+    ],
+  },
+  {
     v: 85,
     data: '2026-11-28',
     titulo: 'A situação fiscal no topo, a folha de cálculo do Anexo F e a parte de cada quarto',

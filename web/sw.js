@@ -79,10 +79,13 @@ const NUVEM = ['nucleo', 'anexos', 'utilizadores', 'partilha', 'colaboradores', 
    redirecionada — que o browser recusa entregar a uma navegação. O «/» é o
    mesmo documento e responde direto. */
 /* As duas letras da app (estilos.css, os @font-face) entram na concha: sem
-   elas a app abria offline na letra do sistema, com outra cara. */
+   elas a app abria offline na letra do sistema, com outra cara. Os nomes das
+   freguesias do INE (freguesias-ine.json, uns 100 KB) também: não carregam no
+   arranque, só quando o formulário do imóvel os pede (freguesias.js:fregIneCarregar),
+   e assim chegam sem rede. */
 const SHELL = ['/', '/estilos.css', '/avisos.js', '/legal.js', '/manifest.webmanifest',
   '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png',
-  '/fonts/geist.woff2', '/fonts/bricolage-grotesque.woff2'].concat(APP, NUVEM);
+  '/fonts/geist.woff2', '/fonts/bricolage-grotesque.woff2', '/freguesias-ine.json'].concat(APP, NUVEM);
 
 /* NÃO se chama skipWaiting() no install. Chamava-se, e foi por isso que a v31
    partiu em produção: o worker novo assumia o controlo a meio de um
