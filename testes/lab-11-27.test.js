@@ -1,7 +1,7 @@
 // O Lab numa sessão de testes seguida (os pedidos do Martinho de 2026-11-27):
 // «Para depois» a partir de Human Tests e «Voltar a Human Tests», no servidor
 // (só de Human Tests e só para Para depois, com o histórico e o rasto, o
-// ticket de QA com o cartão, o pai de um subticket a ficar em Human Tests, e
+// ticket de QA com o cartão, o pai de um subticket a seguir o Para depois, e
 // as recusas) e na pílula (os botões e o veioDe); os subtickets na lista com
 // a linha de um ticket, agrupados pelo pai certo mesmo com o pai noutra
 // secção (KAN-174); a janela de um ticket a passar ao que ficou no lugar
@@ -137,15 +137,16 @@ describe('Para depois e Voltar a Human Tests no servidor (KAN-171)', () => {
     assert.equal(colunaDe(db, 'k520'), 'human-tests');
   });
 
-  test('um subticket em Para depois conta como por decidir: o pai fica em Human Tests, e segue quando o último é aceite', async () => {
+  test('o pai é o resultado dos subtickets: com o que sobra em Para depois vai para lá, o Voltar trá-lo a Human Tests, e segue quando o último é aceite', async () => {
     const env = ambiente();
     const db = env.DB._db;
     poeCartao(db, 530, 'human-tests', { titulo: 'O pai' });
     poeCartao(db, numeroDoSubticket(530, 1), 'human-tests', { id: 'k530-1', sub: 1, tipo: 'subtarefa', pai_id: 'k530' });
     poeCartao(db, numeroDoSubticket(530, 2), 'staging', { id: 'k530-2', sub: 2, tipo: 'subtarefa', pai_id: 'k530' });
     assert.equal((await posta(env, '/KAN-530-1/para-depois')).status, 200);
-    assert.deepEqual([colunaDe(db, 'k530-1'), colunaDe(db, 'k530')], ['para-depois', 'human-tests']);
+    assert.deepEqual([colunaDe(db, 'k530-1'), colunaDe(db, 'k530')], ['para-depois', 'para-depois'], 'o pai virtual (2026-11-28): o que sobra está em Para depois');
     assert.equal((await posta(env, '/KAN-530-1/voltar')).status, 200);
+    assert.equal(colunaDe(db, 'k530'), 'human-tests', 'o Voltar de um filho trá-lo de volta');
     assert.equal((await posta(env, '/KAN-530-1/mover', { coluna: 'staging' })).status, 200);
     assert.equal(colunaDe(db, 'k530'), 'staging', 'com os dois em Staging, o pai segue');
   });
@@ -206,10 +207,10 @@ describe('Para depois na pílula (KAN-171)', () => {
   });
 });
 
-describe('os subtickets na lista: a linha de um ticket, um grupo por pai (KAN-174)', () => {
-  test('com os pais em A fazer, os subtickets de dois pais ficam em dois grupos em Human Tests, cada um com o nome do seu pai', async () => {
+describe('os subtickets na lista: a linha de um ticket, um contentor por pai (KAN-174, o pai virtual)', () => {
+  test('com os pais em A fazer, os subtickets de dois pais ficam em dois contentores em Human Tests, cada um com o nome do seu pai', async () => {
     const ts = [
-      K('KAN-1', { status: 'a-fazer', titulo: 'Pai um', prioridade: 2, created_at: 5 }), K('KAN-2', { status: 'a-fazer', titulo: 'Pai dois', prioridade: 2, created_at: 4 }),
+      K('KAN-1', { status: 'a-fazer', titulo: 'Pai um', prioridade: 2, created_at: 5, virtual: true }), K('KAN-2', { status: 'a-fazer', titulo: 'Pai dois', prioridade: 2, created_at: 4, virtual: true }),
       S('KAN-1', 2, { resolved_at: 30 }), S('KAN-2', 1, { resolved_at: 29 }), S('KAN-1', 1, { resolved_at: 28 }), K('KAN-3', { resolved_at: 50 }),
     ];
     apiFalsa({ 'GET /api/qa': { colunas: COLUNAS, tickets: ts } });
@@ -222,26 +223,28 @@ describe('os subtickets na lista: a linha de um ticket, um grupo por pai (KAN-17
       [[null, ['KAN-3']], ['KAN-1', ['KAN-1-1', 'KAN-1-2']], ['KAN-2', ['KAN-2-1']]]);
     const h = app.qaHtmlLista();
     const sec = h.slice(h.indexOf('id="qaSec-human-tests"'));
-    assert.match(sec, /<div class="qa-subgrupo" role="group" aria-label="Subtickets do KAN-1: O pai KAN-1"><p class="small qa-do-pai qa-subgrupo-de"><span class="qa-do-pai-de">Subtickets do<\/span><button type="button" class="num qa-cartao qa-cartao-toca" data-toca="camada" data-click="qaAbrirTicket\('KAN-1'\)"[^>]*>KAN-1<\/button><span class="qa-do-pai-tit" aria-hidden="true">O pai KAN-1<\/span><\/p><div class="qa-linhas"><button type="button" class="qa-linha" data-toca="camada" data-click="qaAbrirTicket\('KAN-1-1'\)">[\s\S]*?qaAbrirTicket\('KAN-1-2'\)/);
+    assert.match(sec, /<div class="qa-pai" role="group" aria-label="Subtickets do KAN-1: O pai KAN-1"><button type="button" class="qa-pai-cab" data-toca="camada" data-click="qaAbrirTicket\('KAN-1'\)"[^>]*><span class="num qa-cartao">KAN-1<\/span><span class="qa-pai-tit">O pai KAN-1<\/span><span class="qa-pai-n" aria-hidden="true">2<\/span>[\s\S]*?<\/button><div class="qa-linhas qa-pai-linhas"><button type="button" class="qa-linha" data-toca="camada" data-click="qaAbrirTicket\('KAN-1-1'\)">[\s\S]*?qaAbrirTicket\('KAN-1-2'\)/);
     assert.match(sec, /aria-label="Subticket do KAN-2: O pai KAN-2"[\s\S]*?qaAbrirTicket\('KAN-2-1'\)/);
     assert.doesNotMatch(h, /qa-linha-sub/, 'a linha de um subticket é a de um ticket');
-    // um pai que não está na lista: o selo não abre nada
+    assert.doesNotMatch(h, /qaAbrirTicket\('KAN-1'\)"><span class="qa-linha-cab/, 'o pai virtual não é uma linha');
+    // um pai que não está na lista: o cabeçalho só se lê
     apiFalsa({ 'GET /api/qa': { colunas: COLUNAS, tickets: [S('KAN-40', 1)] } });
     await app.qaCarregar();
-    assert.match(app.qaHtmlLista(), /Subticket do<\/span><span class="num qa-cartao">KAN-40<\/span>/);
+    assert.match(app.qaHtmlLista(), /<div class="qa-pai-cab qa-pai-cab-so"><span class="num qa-cartao">KAN-40<\/span>/);
   });
 
-  test('em A fazer, um subticket de outra prioridade fica no grupo de prioridade do pai, e cada grupo tem o seu número', async () => {
-    const ts = [K('KAN-5', { status: 'a-fazer', prioridade: 2, created_at: 9 }), S('KAN-5', 1, { status: 'a-fazer', prioridade: 4, created_at: 8 }), K('KAN-6', { status: 'a-fazer', prioridade: 4, created_at: 7 })];
+  test('em A fazer, o contentor fica no grupo de prioridade do pai, e cada grupo conta os subtickets e os tickets, não os contentores', async () => {
+    const ts = [K('KAN-5', { status: 'a-fazer', prioridade: 2, created_at: 9, virtual: true }), S('KAN-5', 1, { status: 'a-fazer', prioridade: 4, created_at: 8 }), K('KAN-6', { status: 'a-fazer', prioridade: 4, created_at: 7 })];
     apiFalsa({ 'GET /api/qa': { colunas: COLUNAS, tickets: ts } });
     noDev();
     await app.qaCarregar();
     const grupos = app.qaGruposDePrioridade(app.qaSeccoes(app.qaLista.tickets).seccoes[0].ts);
-    assert.deepEqual(Array.from(grupos, (g) => [g.p, g.blocos.map((b) => b.ts.map((t) => t.cartao).join('+')).join(' | ')]), [[2, 'KAN-5 | KAN-5-1'], [4, 'KAN-6']]);
+    assert.deepEqual(Array.from(grupos, (g) => [g.p, g.blocos.map((b) => b.ts.map((t) => t.cartao).join('+')).join(' | ')]), [[2, 'KAN-5-1'], [4, 'KAN-6']]);
     const h = app.qaHtmlLista();
     assert.equal((h.match(/id="qaSec-p-2"/g) || []).length, 1);
     assert.equal((h.match(/id="qaSec-p-4"/g) || []).length, 1, 'um grupo por prioridade, sem repetir');
-    assert.match(h, />Alta<\/span><span class="qa-grupo-n">2<\/span>/);
+    assert.match(h, />Alta<\/span><span class="qa-grupo-n">1<\/span>/);
+    assert.equal(app.qaAbertos, 2, 'a pílula conta o subticket e o ticket, não o pai');
   });
 });
 

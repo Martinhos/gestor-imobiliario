@@ -137,6 +137,7 @@ confere que cada uma aponta para código que existe.
 - 2026-11-27 · O IRS que o Martinho testou no telemóvel: a situação fiscal à cabeça, a folha de cálculo e a parte de cada quarto (KAN-126, KAN-127, KAN-128, KAN-129, KAN-152, KAN-153, KAN-154, KAN-170)
 - 2026-11-27 · O contrato e os planeados como o Martinho os testou: a taxa, a comunicação, os encargos do inquilino e a renda paga em parte (KAN-169, KAN-126-10, KAN-127-18, KAN-129-3, KAN-129-4)
 - 2026-11-27 · O Lab para uma sessão de testes seguida: tocar no modelo, setas entre tickets, Para depois e os subtickets por pai (KAN-165, KAN-167, KAN-168, KAN-171, KAN-172, KAN-173, KAN-174, KAN-164)
+- 2026-11-28 · As respostas do Martinho à ronda de 11-27: as freguesias do INE, o pai virtual, os movimentos numa folha de cálculo e os Termos (KAN-173, KAN-171, KAN-174, KAN-175, KAN-176)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5069,3 +5070,34 @@ para o browser saltar para o artigo. A página do artigo tem o texto, mas no tel
 «Em vigor» por cima. O DR não tem âncoras nem um parâmetro para o artigo, e desenha o diploma depois de a página
 carregar: o salto só acontece quando o texto chega a tempo (nos códigos grandes, o CIRS, o EBF, muitas vezes não), e
 sem ele o documento abre no topo.
+
+## 2026-11-28 · As respostas do Martinho à ronda de 11-27: as freguesias do INE, o pai virtual, os movimentos numa folha de cálculo e os Termos (KAN-173, KAN-171, KAN-174, KAN-175, KAN-176)
+
+Os nomes das freguesias vêm do INE (KAN-173, reaberto: «Sim. Guarda a versão atual. Se houver alterações, consegues
+atualizar»): a exportação total do SMI, versão V00017 (Revisão 2025), guardada tal como veio em
+scripts/dados/freguesias-ine/, com o pedido, a data e o sha256 no fonte.json. O web/freguesias-ine.json é gerado dela
+pelo scripts/freguesias-ine.mjs, carrega só quando o formulário do imóvel abre (não pesa no arranque de toda a gente) e
+fica na SHELL do service worker, para o formulário funcionar sem rede. O distrito e o concelho continuam nas tabelas do
+freguesias.js, conferidas com a lista pelo `conferir`; dois nomes de concelho passaram a ser os do INE (Castanheira de
+Pêra, Vila da Praia da Vitória). O `verificar` e o `atualizar` correm à mão quando o INE publicar uma revisão: um cron
+seria decisão do Martinho.
+
+Os movimentos exportam-se numa folha de cálculo .xlsx (KAN-175, «Passa»), como o Anexo F desde o KAN-126-8: o CSV
+abria mal no Google Sheets do telemóvel. O cabeçalho fica com os nomes técnicos de sempre, para não partir as folhas que
+já os leem, e a data vai como texto AAAA-MM-DD, porque o escritor não tem datas. O escritor passou para a base
+(copias.js:xlsxBytes), porque a base não chama um serviço sem guarda; o Anexo F sai igual byte a byte.
+
+Os Termos dizem «a folha de cálculo» onde diziam «o CSV» (KAN-176, «Agora»), e a versão dos documentos subiu para
+2026-11-28 dos dois lados: um texto legal que muda em silêncio é sempre o que a pessoa leu. A cláusula veio do a60edf4
+(KAN-126), e por isso o KAN-176 não vai a produção sem ele.
+
+O pai de um cartão partido em subtickets é virtual (KAN-171, KAN-174). Ao pressuposto «um subticket em Para depois deixa
+o pai em Human Tests», o Martinho respondeu: «O pai é virtual. É o resultado de todos os filhos. Portanto, onde houver
+subtarefas, deve haver um "container" que é o pai». Para depois fica entre Human Tests e as colunas de fim: enquanto há
+um filho por testar agora, o pai está em Human Tests; quando os que sobram estão todos em Para depois, o pai vai para
+lá, e o commit dele não vai no promove. Na pílula e no quadro, o pai deixa de ser uma linha e passa a ser o contentor
+dos filhos em cada coluna. Não se decide nem se move à mão. O comentário no pai devolve a A fazer os filhos que esperam
+em Human Tests («Devolve os filhos», 2026-11-28): ficar só escrito no pai escondia-o da fila de quem programa, que só
+lê A fazer e Auto Tests. Os de Para depois ficam, porque estão de lado por decisão de quem testa. No quadro, os subtickets ficam irmãos na lista e o contentor é o cabeçalho com o contorno
+desenhado, para o arrasto não mudar. «Onde houver subtarefas» lê-se como os subtickets: as Subtarefas comuns e os
+épicos ficam como estavam.

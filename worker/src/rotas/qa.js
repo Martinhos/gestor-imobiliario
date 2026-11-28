@@ -36,9 +36,9 @@ import { lerAte, tipoDaImagem, TIPOS_DOS_ANEXOS } from '../lib/imagens.js';
 // as duas vivem em lib/imagens.js (o kanban também as usa); ficam exportadas daqui para quem já as lia cá
 export { lerAte, tipoDaImagem };
 import {
-  cartaoDoTicketQa, ticketQaNaColuna, eIdDeColuna, passosDoComentarioQa, colunaDoComentarioQa, passosDoComentario, colunaDepoisDoComentario,
+  cartaoDoTicketQa, ticketQaNaColuna, eIdDeColuna, passosDoComentarioQa, colunaDoComentarioQa, passosDoComentario, colunaDepoisDoComentario, passosDoComentarioNoPai,
   cartaoSaiComOTicket, cartaoVoltaComOTicket, passosDoCartaoNaColuna, chaveDe, numeroDaChave, passosDoPaiSegue, QA_NOVO, QA_RESOLVIDO, KAN_PRODUCAO,
-  KAN_PARA_DEPOIS, IDAS_DE_QUEM_TESTA, passosDeQuemTesta, sqlVeioDe,
+  KAN_PARA_DEPOIS, IDAS_DE_QUEM_TESTA, passosDeQuemTesta, sqlVeioDe, sqlEPaiVirtual, PAI_VIRTUAL,
 } from '../lib/kanban.js';
 
 // A chave de um cartão nas rotas da pílula: KAN-N, ou KAN-N-X num subticket (KAN-162), sempre com o
@@ -92,6 +92,30 @@ function naoExiste() {
   return err(404, 'Ticket não encontrado.');
 }
 
+/* A recusa a um pai virtual (lib/kanban.js:PAI_VIRTUAL, a decisão do
+   Martinho, 2026-11-28): o «Para depois», o «Voltar», o «Mover», o
+   «Reabrir» e o «Aceitar» de um cartão com subtickets vivos — a coluna dele
+   é o resultado dos filhos, e decide-se em cada um.
+   Recebe: numero — o do pai (o N).
+   Devolve: a Response 409 com a frase. */
+function recusaDoPaiVirtual(numero) {
+  return err(409, PAI_VIRTUAL + ': o ' + chaveDe(numero) + ' é o resultado deles e segue-os.');
+}
+
+/* O cartão vivo de um ticket de QA quando é um pai virtual (tem subtickets
+   vivos). Como o resto do kanban, nunca deita abaixo a rota do ticket: sem
+   as tabelas do kanban (ou com uma falha), é como se não fosse.
+   Recebe: env; id — o id do ticket.
+   Devolve: promessa de {numero}, ou de null. */
+async function paiVirtualDoTicket(env, id) {
+  try {
+    return await env.DB.prepare("SELECT k.numero FROM kanban_cartoes k WHERE k.origem_tipo = 'qa' AND k.origem_id = ? AND k.removed_at IS NULL AND " +
+      sqlEPaiVirtual('k') + ' LIMIT 1').bind(id).first();
+  } catch (e) {
+    return null;
+  }
+}
+
 /* Rotas dos tickets de QA (/api/qa…), só fora de produção. Sem
    env.ENV_NAME respondem 404 antes de lerem o corpo, como se não existissem.
    POST /api/qa cria; GET /api/qa lista; DELETE /api/qa/:id remove (brando,
@@ -106,6 +130,9 @@ function naoExiste() {
    O :id é o de um ticket ou a chave de um cartão (KAN-N): a de um
    cartão com o ticket vivo vale o mesmo que o id dele; a de um cartão sem
    ticket vai às rotasDoCartao; a de um cartão de um pedido é 404.
+   Num pai virtual (um cartão com subtickets vivos, com ou sem ticket), o
+   reabrir, o mover e as idas de quem testa respondem 409 com a frase de
+   lib/kanban.js:PAI_VIRTUAL (recusaDoPaiVirtual): decide-se em cada subticket.
    O back office do dev chega aqui pelo rotasQaDaEquipa, com a sessão de
    equipa no lugar da conta.
    Recebe: c — o contexto do pedido montado pelo handleApi (env, request,
@@ -147,6 +174,11 @@ export async function rotasQa(c) {
   }
   if (seg[3] === 'repor' && method === 'POST') {
     return reporTicket(env, id, autorDoComentario(c.autor || (await autorDaConta(env, me)), me));
+  }
+  if (method === 'POST' && seg.length === 4 && (seg[3] === 'reabrir' || seg[3] === 'mover' || eIdaDeQuemTesta(seg[3]))) {
+    // o cartão de um ticket que é um pai virtual não se decide nem se move à mão (lib/kanban.js:PAI_VIRTUAL)
+    const pai = await paiVirtualDoTicket(env, id);
+    if (pai) return recusaDoPaiVirtual(pai.numero);
   }
   if (seg[3] === 'reabrir' && method === 'POST') return moverTicket(env, id, QA_NOVO);
   if (seg[3] === 'mover' && method === 'POST') {
@@ -382,7 +414,8 @@ async function listarTickets(env) {
               q.id, q.severity, q.context, q.image_key, q.resolution, q.resolved_at, q.created_at, q.updated_at,
               q.user_id, q.discord_id, q.discord_nome, u.name, u.email,
               (SELECT COUNT(*) FROM kanban_anexos a WHERE a.cartao_id = k.id) AS n_anexos,
-              CASE WHEN k.coluna_id = '${KAN_PARA_DEPOIS}' THEN ${sqlVeioDe('k')} END AS veio_de
+              CASE WHEN k.coluna_id = '${KAN_PARA_DEPOIS}' THEN ${sqlVeioDe('k')} END AS veio_de,
+              ${sqlEPaiVirtual('k')} AS pai_virtual
          FROM kanban_cartoes k
          LEFT JOIN kanban_colunas c ON c.id = k.coluna_id
          LEFT JOIN kanban_cartoes p ON k.sub IS NOT NULL AND p.id = k.pai_id
@@ -425,12 +458,13 @@ function comSubtickets(rows) {
    (então as rotas são as do ticket).
    Recebe: env; chave — 'KAN-N' (ou 'KAN-N-X', um subticket).
    Devolve: promessa de {id, numero, sub, coluna_id, origem_tipo, origem_id,
-   ticket_vivo (0/1)}, ou de null. */
+   ticket_vivo (0/1), pai_virtual (0/1: tem subtickets vivos)}, ou de null. */
 async function cartaoDaPilula(env, chave) {
   if (!CHAVE_DO_CARTAO.test(String(chave))) return null;
   return env.DB.prepare(
     `SELECT k.id, k.numero, k.sub, k.coluna_id, k.origem_tipo, k.origem_id,
-            (k.origem_tipo = 'qa' AND EXISTS (SELECT 1 FROM qa_tickets q WHERE q.id = k.origem_id AND q.removed_at IS NULL)) AS ticket_vivo
+            (k.origem_tipo = 'qa' AND EXISTS (SELECT 1 FROM qa_tickets q WHERE q.id = k.origem_id AND q.removed_at IS NULL)) AS ticket_vivo,
+            ${sqlEPaiVirtual('k')} AS pai_virtual
        FROM kanban_cartoes k
       WHERE k.numero = ? AND k.removed_at IS NULL AND NOT ${DE_PEDIDO}`
   ).bind(numeroDaChave(chave)).first();
@@ -456,6 +490,9 @@ async function rotasDoCartao(c, k) {
   const quem = async () => autorDoComentario(c.autor || (await autorDaConta(env, me)), me);
   if ((seg.length === 3 && method === 'DELETE') || (seg[3] === 'repor' && method === 'POST')) {
     return err(403, 'Este cartão não veio de um ticket de QA: remove-se no kanban, e só o master o faz.');
+  }
+  if (k.pai_virtual && method === 'POST' && seg.length === 4 && (seg[3] === 'reabrir' || seg[3] === 'mover' || eIdaDeQuemTesta(seg[3]))) {
+    return recusaDoPaiVirtual(k.numero);
   }
   if (seg[3] === 'reabrir' && method === 'POST') return moverCartao(env, k, QA_NOVO, await quem());
   if (seg[3] === 'mover' && method === 'POST') {
@@ -514,8 +551,10 @@ function papelDoRasto(c) {
    removê-la), e o destino é sempre o da ida — nunca Staging, Adiado nem
    Produção. A linha vai ao histórico e ao rasto (passosDeQuemTesta), o
    ticket de QA segue o cartão (o gatilho da 0029), e um subticket leva o pai
-   (paiSegue: em Para depois conta como por decidir, e o pai fica em Human
-   Tests).
+   (paiSegue: o pai é o resultado dos filhos — com algum ainda em Human
+   Tests fica lá; com os que sobram em Para depois vai para lá, e volta com
+   o «Voltar» de um deles). Um pai virtual recusa-se antes de chegar aqui
+   (recusaDoPaiVirtual).
    Recebe: env; k — o cartão ({id, numero, sub}); acao — 'para-depois' ou
    'voltar'; quem — {id, nome}; papel — o do rasto.
    Devolve: promessa da Response {ok, coluna}, 404, ou 409 com a frase do que falta. */
@@ -545,6 +584,8 @@ async function moverQuemTesta(env, k, acao, quem, papel) {
    coluna fica onde está. O texto e o travão são os do comentário de um
    ticket (comentarTicket, textoDoComentario). Num subticket, o pai segue-o
    (paiSegue): o comentário que devolve o subticket a A fazer devolve-o também.
+   Num pai virtual (k.pai_virtual) devolve os filhos (lib/kanban.js:passosDoComentarioNoPai):
+   os subtickets em Human Tests voltam a A fazer e o pai segue-os.
    Recebe: env; request — com o corpo {texto, anexos?}; k — o cartão; quem — {id, nome}.
    Devolve: promessa da Response 201 {ok, coluna (a do cartão depois), comentario}, 400 ou 429. */
 async function comentarCartao(env, request, k, quem) {
@@ -555,11 +596,29 @@ async function comentarCartao(env, request, k, quem) {
   if (lido.recusa) return lido.recusa;
   const texto = lido.texto;
   const uuid = crypto.randomUUID(), agora = now();
+  if (k.pai_virtual) return comentarNoPai(env, { id: k.id, chave: chaveDe(k.numero) }, quem, texto, uuid, agora);
   const cartao = { id: k.id, coluna_id: k.coluna_id, origem_tipo: k.origem_tipo };
   const passos = passosDoComentario({ cartao, autor: quem, texto, uuid, agora }).concat(paiSegue(k, quem, agora));
   await env.DB.batch(passos.map((p) => env.DB.prepare(p.sql).bind(...p.params)));
   return json({
     ok: true, coluna: colunaDepoisDoComentario(cartao, quem.id),
+    comentario: comentarioParaFora({ id: uuid, autor_id: quem.id, autor_nome: quem.nome, texto, created_at: agora, updated_at: agora }, quem.id),
+  }, 201);
+}
+
+/* O comentário num pai virtual, pela pílula (com ou sem ticket de QA): os
+   passos de lib/kanban.js:passosDoComentarioNoPai (fica no pai; os
+   subtickets que esperam em Human Tests voltam a A fazer e o pai segue-os,
+   e o ticket de QA dele vai com o cartão), e a resposta com a coluna onde o
+   pai ficou.
+   Recebe: env; k — {id, chave} do pai; quem — {id, nome}; texto; uuid; agora — ms.
+   Devolve: promessa da Response 201 {ok, coluna, comentario}. */
+async function comentarNoPai(env, k, quem, texto, uuid, agora) {
+  const passos = passosDoComentarioNoPai({ cartao: k, autor: quem, texto, uuid, agora });
+  await env.DB.batch(passos.map((p) => env.DB.prepare(p.sql).bind(...p.params)));
+  const depois = await env.DB.prepare('SELECT coluna_id FROM kanban_cartoes WHERE id = ?').bind(k.id).first();
+  return json({
+    ok: true, coluna: depois ? depois.coluna_id : null,
     comentario: comentarioParaFora({ id: uuid, autor_id: quem.id, autor_nome: quem.nome, texto, created_at: agora, updated_at: agora }, quem.id),
   }, 201);
 }
@@ -747,7 +806,8 @@ async function nomesEmFalta(env, rows) {
    resolved_at, created_at, updated_at, autor} e, num subticket (KAN-N-X,
    KAN-162), sub (o X) e pai ({cartao, titulo}); em Para depois, veioDe (a
    coluna de onde veio da última vez: de Human Tests, quem testa devolve-o
-   lá, KAN-171).
+   lá, KAN-171); num pai virtual (com subtickets vivos, lib/kanban.js:PAI_VIRTUAL),
+   virtual: true — a pílula mostra-o como o contentor dos filhos, não como uma linha.
    O resolved_at de um cartão sem ticket é o concluido_at, ou, em Human
    Tests, a última alteração; o updated_at é o maior do cartão e do ticket.
    O autor é o do ticket — com discord: {id, nome} quando veio de uma conta
@@ -787,6 +847,7 @@ function itemParaFora(r) {
         : { id: r.relator_id || '', nome: r.relator_nome || r.relator_id || '', email: '', discord: null },
     ...(r.sub != null && r.pai_numero != null ? { sub: r.sub, pai: { cartao: chaveDe(r.pai_numero), titulo: r.pai_titulo || '' } } : {}),
     ...(r.veio_de ? { veioDe: r.veio_de } : {}),
+    ...(r.pai_virtual ? { virtual: true } : {}),
   };
 }
 
@@ -918,7 +979,9 @@ function comentarioParaFora(c, eu) {
    entra como comentário). O texto é aparado, com as mudanças de linha, e tem
    de 1 a 4000 caracteres. Trava aos 60 por hora por pessoa. Com o cartão
    removido do kanban o comentário não teria onde ficar: 409, e o ticket fica
-   onde está.
+   onde está. No ticket de um pai virtual (o cartão com subtickets vivos), o
+   comentário devolve os filhos (comentarNoPai): os subtickets em Human Tests
+   voltam a A fazer, e o pai e o ticket seguem-nos.
    Recebe: env — o ambiente do worker (D1 em env.DB); request — o pedido, com
    o corpo {texto, anexos?} (textoDoComentario: só com anexos, a frase que o
    diz); id — o id do ticket; quem — {id, nome} (autorDoComentario).
@@ -929,7 +992,9 @@ async function comentarTicket(env, request, id, quem) {
   const q = await env.DB.prepare(
     `SELECT q.id, q.body, q.severity, q.status,
             (SELECT COUNT(*) FROM kanban_cartoes k WHERE k.origem_tipo = 'qa' AND k.origem_id = q.id) AS cartoes,
-            (SELECT COUNT(*) FROM kanban_cartoes k WHERE k.origem_tipo = 'qa' AND k.origem_id = q.id AND k.removed_at IS NULL) AS vivos
+            (SELECT COUNT(*) FROM kanban_cartoes k WHERE k.origem_tipo = 'qa' AND k.origem_id = q.id AND k.removed_at IS NULL) AS vivos,
+            (SELECT k.id FROM kanban_cartoes k WHERE k.origem_tipo = 'qa' AND k.origem_id = q.id AND k.removed_at IS NULL AND ${sqlEPaiVirtual('k')} LIMIT 1) AS pai_virtual_id,
+            (SELECT 'KAN-' || k.numero FROM kanban_cartoes k WHERE k.origem_tipo = 'qa' AND k.origem_id = q.id AND k.removed_at IS NULL AND ${sqlEPaiVirtual('k')} LIMIT 1) AS pai_virtual_chave
        FROM qa_tickets q WHERE q.id = ? AND q.removed_at IS NULL`
   ).bind(id).first();
   if (!q) return naoExiste();
@@ -941,6 +1006,8 @@ async function comentarTicket(env, request, id, quem) {
   const texto = lido.texto;
   if (q.cartoes > 0 && !q.vivos) return err(409, 'O cartão deste ticket foi removido do kanban. Repõe-o lá para poderes comentar.');
   const uuid = crypto.randomUUID(), agora = now();
+  // o ticket de um pai virtual: o comentário devolve os filhos, e o pai (com o ticket) segue-os
+  if (q.pai_virtual_id) return comentarNoPai(env, { id: q.pai_virtual_id, chave: q.pai_virtual_chave }, quem, texto, uuid, agora);
   const passos = passosDoComentarioQa({
     ticket: { id: q.id, body: q.body, severity: q.severity, status: q.status }, autor: quem, texto, uuid, cartaoUuid: crypto.randomUUID(), agora,
   });

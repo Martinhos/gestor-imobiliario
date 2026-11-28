@@ -101,7 +101,8 @@ export function ticketQaNaColuna(id, coluna, agora, extra) {
 /* Os subtickets (KAN-162, as decisões do Martinho, 2026-11-25): um cartão
    que testa várias coisas diferentes parte-se em cartões próprios, um por
    teste, com a chave do pai e «-X» no fim (KAN-126-1, KAN-126-2…), cada um
-   aceite ou comentado à parte, e o pai segue-os (passosDoPaiSegue). São
+   aceite ou comentado à parte, e o pai segue-os (passosDoPaiSegue): desde
+   2026-11-28 o pai é virtual, o contentor dos filhos (PAI_VIRTUAL). São
    Subtarefas do pai (pai_id) com a coluna sub (migrations/0033_subtickets.sql)
    a guardar o X; o numero, que é NOT NULL UNIQUE desde a 0028, é o do pai e o
    X codificados num inteiro NEGATIVO, -(N × SUB_BASE + X): nunca colide com
@@ -573,26 +574,74 @@ export function passosDeQuemTesta(acao, k, autor, papel, agora) {
 // Quem assina, no histórico e no rasto, o que o pai faz por seguir os subtickets (passosDoPaiSegue).
 export const SUBTICKETS = { id: 'subtickets', nome: 'Subtickets' };
 
-// As colunas onde um pai segue os subtickets: as de quem testa e as de fim. Em A fazer, em Auto Tests
-// (alguém está a trabalhar nele: só o resolver o tira de lá) ou noutra coluna, o pai fica onde está.
-export const COLUNAS_QUE_SEGUEM = [QA_RESOLVIDO, KAN_STAGING, KAN_ADIADO, KAN_PRODUCAO];
+// As colunas onde um pai segue os subtickets: as de quem testa (Human Tests e, desde o pai virtual,
+// Para depois) e as de fim. Em A fazer, em Auto Tests (alguém está a trabalhar nele: só o resolver o
+// tira de lá) ou noutra coluna, o pai fica onde está.
+export const COLUNAS_QUE_SEGUEM = [QA_RESOLVIDO, KAN_PARA_DEPOIS, KAN_STAGING, KAN_ADIADO, KAN_PRODUCAO];
 
-/* A coluna para onde o pai vai, pelos subtickets vivos dele, em SQL (as
-   decisões do Martinho, 2026-11-25, e os pressupostos do KAN-162): algum em
-   A fazer ou em Auto Tests (comentado ou reaberto) → A fazer; todos em
-   Produção → Produção; todos em Staging (ou já em Produção) → Staging; todos
-   em Staging ou Adiado, com algum Adiado → Adiado (um commit não se promove
-   aos bocados: o promove lê o KAN-N do pai); senão (algum em Human Tests,
-   em Para depois ou noutra) → Human Tests.
+/* O pai virtual (a decisão do Martinho, 2026-11-28, KAN-171 e KAN-174: «O
+   pai é virtual. É o resultado de todos os filhos. Portanto, onde houver
+   subtarefas, deve haver um "container" que é o pai»): um cartão com
+   subtickets vivos (KAN-N-X, os do sub; as Subtarefas comuns não contam) não
+   é um cartão à parte para quem testa. A coluna dele é o resultado dos
+   filhos (colunaDoPai, sqlAlvoDoPai), a pílula e o quadro mostram-no como o
+   contentor dos filhos, e não se decide nem se move à mão: as rotas de quem
+   testa recusam-no com PAI_VIRTUAL. O que é do Claude e do promove (o
+   comecar, o resolver, o reabrir e o partir do scripts/kanban.mjs, o
+   scripts/promover.mjs fechar) continua a mexer nele. */
+
+// A frase das recusas a um pai virtual (rotas/qa.js, rotas/kanban.js, scripts/kanban.mjs mover).
+export const PAI_VIRTUAL = 'Decide-se em cada subticket';
+
+/* A ordem do resultado: a primeira regra que casa ganha. Algum por fazer
+   (A fazer, Auto Tests: comentado ou reaberto) → A fazer; algum por testar
+   agora (Human Tests, ou uma coluna que não é nenhuma destas) → Human Tests;
+   algum que ficou para depois, com os outros decididos → Para depois; algum
+   Adiado, com os outros em Staging ou em Produção → Adiado (um commit não se
+   promove aos bocados: o promove lê o KAN-N do pai); todos em Staging ou em
+   Produção → Staging; todos em Produção → Produção. */
+const COLUNAS_DECIDIDAS = [KAN_PARA_DEPOIS, KAN_STAGING, KAN_ADIADO, KAN_PRODUCAO];
+
+/* A coluna de um pai virtual pelas colunas dos subtickets vivos dele (a
+   ordem de COLUNAS_DECIDIDAS), em JavaScript: a irmã de sqlAlvoDoPai, para o
+   scripts/kanban.mjs mover (o testes/pai-virtual.test.js obriga as duas a
+   darem o mesmo).
+   Recebe: colunas — os ids das colunas dos subtickets vivos (lista).
+   Devolve: o id da coluna, ou null sem nenhum subticket. */
+export function colunaDoPai(colunas) {
+  const cs = (colunas || []).map(String);
+  if (!cs.length) return null;
+  if (cs.some((c) => c === QA_NOVO || c === QA_EM_CURSO)) return QA_NOVO;
+  if (cs.some((c) => COLUNAS_DECIDIDAS.indexOf(c) < 0)) return QA_RESOLVIDO;
+  if (cs.indexOf(KAN_PARA_DEPOIS) > -1) return KAN_PARA_DEPOIS;
+  if (cs.indexOf(KAN_ADIADO) > -1) return KAN_ADIADO;
+  if (cs.indexOf(KAN_STAGING) > -1) return KAN_STAGING;
+  return KAN_PRODUCAO;
+}
+
+/* Um cartão é um pai virtual (tem subtickets vivos), em SQL.
+   Recebe: eu — o nome (ou o alias) da tabela do cartão na instrução.
+   Devolve: a expressão (texto: 0 ou 1). */
+export function sqlEPaiVirtual(eu) {
+  return 'EXISTS (SELECT 1 FROM kanban_cartoes sv WHERE sv.pai_id = ' + eu + '.id AND sv.sub IS NOT NULL AND sv.removed_at IS NULL)';
+}
+
+/* A coluna para onde o pai vai, pelos subtickets vivos dele, em SQL: a
+   ordem de COLUNAS_DECIDIDAS (a de colunaDoPai). Antes do pai virtual
+   (2026-11-28) um filho em Para depois caía no «senão» e deixava o pai em
+   Human Tests; agora o pai vai para Para depois quando os que sobram estão
+   lá, e o commit não vai no promove.
    Recebe: eu — o nome (ou o alias) da tabela do pai na instrução.
    Devolve: a expressão (texto). */
 function sqlAlvoDoPai(eu) {
   const algum = (cond) => 'EXISTS (SELECT 1 FROM kanban_cartoes f WHERE f.pai_id = ' + eu + '.id AND f.sub IS NOT NULL AND f.removed_at IS NULL AND ' + cond + ')';
-  return 'CASE WHEN ' + algum("f.coluna_id IN ('" + QA_NOVO + "', '" + QA_EM_CURSO + "')") + " THEN '" + QA_NOVO + "'" +
-    ' WHEN NOT ' + algum("f.coluna_id <> '" + KAN_PRODUCAO + "'") + " THEN '" + KAN_PRODUCAO + "'" +
-    ' WHEN NOT ' + algum("f.coluna_id NOT IN ('" + KAN_STAGING + "', '" + KAN_PRODUCAO + "')") + " THEN '" + KAN_STAGING + "'" +
-    ' WHEN NOT ' + algum("f.coluna_id NOT IN ('" + KAN_STAGING + "', '" + KAN_ADIADO + "', '" + KAN_PRODUCAO + "')") + " THEN '" + KAN_ADIADO + "'" +
-    " ELSE '" + QA_RESOLVIDO + "' END";
+  const lista = (ids) => "('" + ids.join("', '") + "')";
+  return 'CASE WHEN ' + algum('f.coluna_id IN ' + lista([QA_NOVO, QA_EM_CURSO])) + " THEN '" + QA_NOVO + "'" +
+    ' WHEN ' + algum('f.coluna_id NOT IN ' + lista(COLUNAS_DECIDIDAS)) + " THEN '" + QA_RESOLVIDO + "'" +
+    ' WHEN ' + algum("f.coluna_id = '" + KAN_PARA_DEPOIS + "'") + " THEN '" + KAN_PARA_DEPOIS + "'" +
+    ' WHEN ' + algum("f.coluna_id = '" + KAN_ADIADO + "'") + " THEN '" + KAN_ADIADO + "'" +
+    ' WHEN ' + algum("f.coluna_id = '" + KAN_STAGING + "'") + " THEN '" + KAN_STAGING + "'" +
+    " ELSE '" + KAN_PRODUCAO + "' END";
 }
 
 /* Os passos de «o pai segue os subtickets», a juntar ao lote de qualquer
@@ -611,9 +660,25 @@ function sqlAlvoDoPai(eu) {
    subticket), nome (de quem mexeu; pode faltar)}; agora — ms.
    Devolve: a lista de {sql, params} (três). */
 export function passosDoPaiSegue(filhoId, porque, agora) {
+  return passosQueSeguem('(SELECT pai_id FROM kanban_cartoes WHERE id = ? AND sub IS NOT NULL)', filhoId, porque, agora);
+}
+
+/* Os passos de passosDoPaiSegue com o pai dito à mão: o pai é o cartão de
+   id paiId (o comentário no próprio pai, passosDoComentarioNoPai).
+   Recebe: paiId — o id do pai; porque — {chave, nome}; agora — ms.
+   Devolve: a lista de {sql, params} (três). */
+export function passosDoPaiSegueDoPai(paiId, porque, agora) {
+  return passosQueSeguem('?', paiId, porque, agora);
+}
+
+/* O corpo de passosDoPaiSegue e de passosDoPaiSegueDoPai.
+   Recebe: doPai — a expressão SQL do id do pai, com um ? ; valor — o do ?;
+   porque — {chave, nome}; agora — ms.
+   Devolve: a lista de {sql, params} (três). */
+function passosQueSeguem(doPai, valor, porque, agora) {
+  const filhoId = valor;
   const p = porque || {};
   const motivo = String(p.chave || 'subticket') + (p.nome ? ', ' + p.nome : '');
-  const doPai = '(SELECT pai_id FROM kanban_cartoes WHERE id = ? AND sub IS NOT NULL)';
   const segue = (eu) => eu + '.id = ' + doPai + ' AND ' + eu + '.removed_at IS NULL AND ' + eu + ".coluna_id IN ('" + COLUNAS_QUE_SEGUEM.join("', '") + "')" +
     ' AND EXISTS (SELECT 1 FROM kanban_cartoes f WHERE f.pai_id = ' + eu + '.id AND f.sub IS NOT NULL AND f.removed_at IS NULL)' +
     ' AND ' + eu + '.coluna_id <> (' + sqlAlvoDoPai(eu) + ')' +
@@ -659,7 +724,8 @@ const NAO_PESSOAS = ['claude', AUTOMATICO.id];
    outros. O pedido não muda (decide-se nos Pedidos), e a sincronização só
    volta a mover o cartão quando o estado do pedido mudar
    (passosDaSincronizacao). O cartão de um ticket de QA com o ticket vivo
-   não passa por aqui (passosDoComentarioQa).
+   não passa por aqui (passosDoComentarioQa), nem o de um pai virtual
+   (passosDoComentarioNoPai: devolve os filhos, e o pai segue-os).
    Recebe: k — o cartão ({coluna_id, origem_tipo}); autorId — o id de quem comenta.
    Devolve: o id da coluna depois do comentário. */
 export function colunaDepoisDoComentario(k, autorId) {
@@ -702,6 +768,44 @@ export function passosDoComentario(c) {
   });
   passos.push({ sql: 'UPDATE kanban_cartoes SET updated_at = ? WHERE id = ?', params: [agora, k.id] });
   return passos;
+}
+
+/* Os passos de um comentário num pai virtual (com subtickets vivos), a
+   decisão do Martinho de 2026-11-28 («Devolve os filhos»): o comentário fica
+   no pai e, quando é de uma pessoa, cada subticket dele que ainda espera em
+   Human Tests vai para o topo de A fazer (pelo X: o 1 em cima), com a linha
+   «coluna» no histórico assinada por quem comentou, e o pai segue-os
+   (passosDoPaiSegueDoPai: o ticket de QA do pai vai com ele, pelo gatilho
+   da 0029). O comentário chega assim à fila do Claude e o pai continua a
+   ser o resultado dos filhos. Os que estão em Para depois (de lado por
+   decisão de quem testa), em Staging, em Adiado ou em Produção ficam; sem
+   nenhum em Human Tests, e no comentário do Claude ou da sincronização
+   (NAO_PESSOAS), o comentário fica só no pai. Numa transação só.
+   Recebe: c — {cartao: {id, chave}, autor: {id, nome}, texto (já aparado),
+   uuid (o id do comentário), agora (ms)}.
+   Devolve: a lista de {sql, params}. */
+export function passosDoComentarioNoPai(c) {
+  const k = c.cartao, autor = c.autor && c.autor.id ? c.autor : AUTOMATICO, agora = Number(c.agora) || 0;
+  const passos = [
+    {
+      sql: 'INSERT INTO kanban_comentarios (id, cartao_id, autor_id, autor_nome, texto, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      params: [c.uuid, k.id, autor.id, autor.nome || '', c.texto, agora, agora],
+    },
+    { sql: 'UPDATE kanban_cartoes SET updated_at = ? WHERE id = ?', params: [agora, k.id] },
+  ];
+  if (NAO_PESSOAS.indexOf(String(autor.id)) > -1) return passos;
+  const esperam = "pai_id = ? AND sub IS NOT NULL AND removed_at IS NULL AND coluna_id = '" + QA_RESOLVIDO + "'";
+  // o topo de A fazer medido sem os filhos deste pai (o UPDATE corre linha a linha: o MIN não pode mudar a meio)
+  const topo = "(SELECT COALESCE(MIN(x.posicao), 1024) FROM kanban_cartoes x WHERE x.coluna_id = '" + QA_NOVO + "' AND x.removed_at IS NULL AND NOT (x.pai_id = ? AND x.sub IS NOT NULL))";
+  passos.push({
+    sql: "INSERT INTO kanban_historico (cartao_id, at, autor_id, autor_nome, campo, antes, depois) SELECT id, ?, ?, ?, 'coluna', coluna_id, '" + QA_NOVO + "' FROM kanban_cartoes WHERE " + esperam,
+    params: [agora, autor.id, autor.nome || '', k.id],
+  });
+  passos.push({
+    sql: "UPDATE kanban_cartoes SET coluna_id = '" + QA_NOVO + "', posicao = " + topo + ' - 1024 + sub, concluido_at = NULL, updated_at = ? WHERE ' + esperam,
+    params: [k.id, agora, k.id],
+  });
+  return passos.concat(passosDoPaiSegueDoPai(k.id, { chave: k.chave, nome: autor.nome }, agora));
 }
 
 /* Os passos que criam o cartão de uma origem que ainda não tem nenhum (nem

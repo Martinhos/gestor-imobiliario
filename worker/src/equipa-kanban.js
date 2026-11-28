@@ -271,6 +271,21 @@ function kbCartao(chave) {
 function kbDaColuna(id) {
   return ((kbEstado && kbEstado.cartoes) || []).filter(function (c) { return c.coluna_id === id; });
 }
+/* Um cartão é um pai virtual (a decisão do Martinho, 2026-11-28: «O pai é
+   virtual. É o resultado de todos os filhos»)? Tem subtickets vivos (o
+   servidor conta-os: rotas/kanban.js:cartaoCurto). Não é um cartão do
+   quadro: é o contentor deles (kbContentorHtml), e decide-se em cada um.
+   Recebe: c — o cartão (CartaoCurto).
+   Devolve: true ou false. */
+function kbEPaiVirtual(c) {
+  return !!c && Number(c.subtickets) > 0;
+}
+/* A chave do pai de um subticket (KAN-N-X), para o juntar no contentor dele.
+   Recebe: c — o cartão.
+   Devolve: a chave do pai, ou '' num cartão que não é um subticket. */
+function kbGrupoDe(c) {
+  return c && c.sub != null && c.pai && c.pai.chave ? String(c.pai.chave) : '';
+}
 
 /* ---------------------------- o quadro (pintar) -------------------------- */
 
@@ -312,13 +327,20 @@ function kbLer() {
     return { estado: kbNormalizar(rs[0]), q: texto && rs[1] ? kbChavesDe(rs[1], texto) : null };
   });
 }
-// O quadro como vem do servidor, com as listas garantidas.
-// Recebe: j — a resposta do GET.
-// Devolve: {colunas, cartoes, etiquetas, pessoas, eu}.
+/* O quadro como vem do servidor, com as listas garantidas. Os pais virtuais
+   (kbEPaiVirtual) não são cartões do quadro: saem dos cartoes para os pais
+   (pela chave), e no quadro veem-se como o contentor dos subtickets
+   (kbContentorHtml). Assim as contagens, os filtros e o arrasto contam só
+   cartões, como o servidor conta o lugar de um cartão que se move
+   (rotas/kanban.js:moverCartao, sem os pais virtuais da coluna).
+   Recebe: j — a resposta do GET.
+   Devolve: {colunas, cartoes, pais, etiquetas, pessoas, eu}. */
 function kbNormalizar(j) {
+  var todos = j.cartoes || [], pais = {};
+  todos.forEach(function (c) { if (kbEPaiVirtual(c)) pais[c.chave] = c; });
   return {
     colunas: (j.colunas || []).slice().sort(function (a, b) { return (a.ordem || 0) - (b.ordem || 0); }),
-    cartoes: j.cartoes || [], etiquetas: j.etiquetas || [], pessoas: j.pessoas || [],
+    cartoes: todos.filter(function (c) { return !kbEPaiVirtual(c); }), pais: pais, etiquetas: j.etiquetas || [], pessoas: j.pessoas || [],
     eu: j.eu || { id: eu.discordId, nome: eu.nome, master: !!eu.master },
   };
 }
@@ -378,7 +400,8 @@ function kbPintarQuadro() {
    servidor põe um cartão novo), os cartões que os filtros deixam ver — ou o
    vazio honesto — e o «Adicionar cartão». Os por enviar não contam no número
    (ainda não são cartões do quadro) e os filtros não os escondem (são teus e
-   estão à espera de ti).
+   estão à espera de ti). Os subtickets de um pai ficam juntos no contentor
+   dele (kbListaHtml), e o número conta os cartões, não os contentores.
    Recebe: c — a coluna ({id, nome, fim, total}).
    Devolve: o HTML. */
 function kbColunaHtml(c) {
@@ -397,7 +420,7 @@ function kbColunaHtml(c) {
     '<header class="kb-col-cab"><h2 class="kb-col-nome" id="kbCol-' + esc(c.id) + '">' + esc(c.nome) + '</h2>' +
     '<span class="kb-col-n n"><span class="so-leitor">, </span>' + n + '<span class="so-leitor"> ' + (todos.length === 1 && !filtrado ? 'cartão' : 'cartões') + '</span></span>' +
     (c.fim ? '<span class="kb-col-marca" title="Coluna de fim: o que chega aqui conta como feito">' + ic('kbVisto', 'i-sm') + '<span class="so-leitor">coluna de fim</span></span>' : '') + kbColunaCabAcoes(c) + '</header>' +
-    '<div class="kb-col-lista" data-coluna="' + esc(c.id) + '">' + rasc.map(kbRascunhoCartaoHtml).join('') + vis.map(kbCartaoHtml).join('') + vazio + '</div>' +
+    '<div class="kb-col-lista" data-coluna="' + esc(c.id) + '">' + rasc.map(kbRascunhoCartaoHtml).join('') + kbListaHtml(vis) + vazio + '</div>' +
     (semNenhum ? '' : '<div class="kb-col-pe">' + mais('btn sm ghost kb-col-mais') + '</div>') + '</section>';
 }
 // O ícone do tipo de um cartão, com o nome para o leitor de ecrã.
@@ -426,12 +449,15 @@ function kbPrioridadeHtml(p) {
    e o ⋯ (as ações) ficam por cima dele, como irmãos — nunca um botão dentro
    de outro. O resto (etiquetas, épico, progresso, contadores, responsável)
    é para ler. Com alterações tuas por enviar (o rascunho do Editar neste
-   aparelho), o pé começa pelo selo «Alterações por enviar».
-   Recebe: c — o cartão (CartaoCurto).
+   aparelho), o pé começa pelo selo «Alterações por enviar». Dentro do
+   contentor do pai (kbContentorHtml) não repete o «Pertence a»: o
+   cabeçalho do contentor já o diz.
+   Recebe: c — o cartão (CartaoCurto); o (opcional) — {noGrupo: true dentro
+   do contentor, fim: true no último dele}.
    Devolve: o HTML. */
-function kbCartaoHtml(c) {
-  var marcas = '', rasc = kbRascQuadro || kbRascunhosParaQuadro();
-  if (c.pai) {
+function kbCartaoHtml(c, o) {
+  var marcas = '', rasc = kbRascQuadro || kbRascunhosParaQuadro(), g = o && typeof o === 'object' && o.noGrupo ? o : null;
+  if (c.pai && !g) {
     marcas += '<span class="kb-pai' + (c.pai.tipo === 'epico' ? ' kb-pai-epico' : '') + '" title="' + esc(c.pai.chave + ' · ' + c.pai.titulo) + '">' +
       (c.pai.tipo === 'epico' ? ic('kbEpico', 'i-sm') : '') + '<span class="so-leitor">' + (c.pai.tipo === 'epico' ? 'Épico: ' : 'Pertence a ') + '</span>' +
       esc(c.pai.tipo === 'epico' ? c.pai.titulo : c.pai.chave) + '</span>';
@@ -456,7 +482,8 @@ function kbCartaoHtml(c) {
     '<span class="n">' + esc(c.anexos) + '</span><span class="so-leitor"> ' + (c.anexos === 1 ? 'anexo' : 'anexos') + '</span></span>';
   if (c.responsavel) pe += '<span class="kb-avatar" title="' + esc(c.responsavel.nome) + '">' + esc(iniciais(c.responsavel.nome)) +
     '<span class="so-leitor">, responsável: ' + esc(c.responsavel.nome) + '</span></span>';
-  return '<article class="kb-cartao' + (c.bloqueado ? ' kb-bloq' : '') + (c.chave === kbAberto ? ' kb-aberto' : '') + '" data-chave="' + esc(c.chave) + '">' +
+  return '<article class="kb-cartao' + (c.bloqueado ? ' kb-bloq' : '') + (c.chave === kbAberto ? ' kb-aberto' : '') +
+    (g ? ' kb-no-grupo' + (g.fim ? ' kb-grupo-fim' : '') : '') + '" data-chave="' + esc(c.chave) + '"' + (g ? ' data-grupo="' + esc(kbGrupoDe(c)) + '"' : '') + '>' +
     '<div class="kb-c-topo">' + kbTipoHtml(c.tipo) + '<span class="kb-chave n">' + esc(c.chave) + '</span>' + kbPrioridadeHtml(c.prioridade) +
     '<button type="button" class="kb-pega" aria-label="Mover ' + esc(c.chave) + '"' + comAcao('kbMoverPara', [c.chave]) + '>' + ic('kbPega') + '</button>' +
     '<button type="button" class="kb-mais" aria-label="Ações de ' + esc(c.chave) + '" aria-haspopup="dialog"' + comAcao('kbMenuCartao', [c.chave]) + '>' + ic('kbMais') + '</button></div>' +
@@ -464,6 +491,42 @@ function kbCartaoHtml(c) {
     '<span class="so-leitor">' + esc(c.chave) + ': </span>' + esc(c.titulo) + '</button></p>' +
     (marcas ? '<div class="kb-c-marcas">' + marcas + '</div>' : '') +
     (pe ? '<div class="kb-c-pe">' + pe + '</div>' : '') + '</article>';
+}
+/* Os cartões de uma coluna, pela ordem dela, com os subtickets de cada pai
+   juntos no contentor dele (o pai virtual, KAN-174): o contentor fica no
+   lugar do primeiro subticket que se vê e leva os outros desse pai que se
+   veem na coluna, pela ordem deles. Os cartões ficam irmãos na lista (o
+   contentor é o cabeçalho e o contorno à volta deles: kbContentorHtml),
+   para o arrasto os levar um a um como sempre (equipa-kanban-arrasto.js).
+   Recebe: vis — os cartões que se veem na coluna, pela ordem.
+   Devolve: o HTML. */
+function kbListaHtml(vis) {
+  var grupos = {}, itens = [];
+  (vis || []).forEach(function (c) {
+    var g = kbGrupoDe(c);
+    if (!g) { itens.push({ c: c }); return; }
+    if (!grupos[g]) { grupos[g] = { pai: c.pai, filhos: [] }; itens.push({ g: grupos[g] }); }
+    grupos[g].filhos.push(c);
+  });
+  return itens.map(function (x) { return x.c ? kbCartaoHtml(x.c) : kbContentorHtml(x.g); }).join('');
+}
+/* O contentor de um pai virtual numa coluna (a decisão do Martinho,
+   2026-11-28: «onde houver subtarefas, deve haver um "container" que é o
+   pai»): o cabeçalho — a chave e o título do pai, num botão de 44px que abre
+   o painel do pai (onde se veem os subtickets todos e se lê que se decide
+   em cada um) — e, por baixo, os cartões dos subtickets desta coluna, que se
+   arrastam e se movem um a um. Sem pega nem «Mover»: o pai não se move à
+   mão (rotas/kanban.js:moverCartao recusa-o). O contorno do contentor está
+   na cor da frente (o escuro forçado do Samsung apaga os fundos).
+   Recebe: g — {pai: {chave, titulo, tipo}, filhos: [CartaoCurto]}.
+   Devolve: o HTML. */
+function kbContentorHtml(g) {
+  var pai = g.pai || {}, chave = String(pai.chave || ''), n = g.filhos.length, aberto = chave === kbAberto;
+  return '<button type="button" class="kb-grupo-cab' + (aberto ? ' kb-aberto' : '') + '" data-grupo="' + esc(chave) + '"' + (aberto ? ' aria-current="true"' : '') +
+    comAcao('kbAbrir', [chave]) + '><span class="kb-grupo-chave n">' + esc(chave) + '</span><span class="kb-grupo-tit">' + esc(pai.titulo || '') + '</span>' +
+    '<span class="kb-grupo-n n" aria-hidden="true">' + n + '</span>' +
+    '<span class="so-leitor">: o pai de ' + kbConta(n, 'subticket', 'subtickets') + ' nesta coluna. Abre o ' + esc(chave) + '.</span></button>' +
+    g.filhos.map(function (f, i) { return kbCartaoHtml(f, { noGrupo: true, fim: i === n - 1 }); }).join('');
 }
 /* O selo do que está por enviar (o cartão novo e as alterações de um
    cartão): o ícone e a palavra na cor da frente, letra e contorno, que o
@@ -635,7 +698,7 @@ function kbAbrir(chave, foco) {
         e && e.status === 404 ? '' : '<button type="button" class="btn sm"' + comAcao('kbAbrir', [chave]) + '>Tentar outra vez</button>') + '</div></section>';
   });
 }
-// Marca no quadro o cartão aberto (contorno na cor da frente e aria-current).
+// Marca no quadro o cartão aberto (contorno na cor da frente e aria-current), ou os contentores do pai aberto.
 // Devolve: nada.
 function kbMarcarAberto() {
   var q = el('kbQuadro');
@@ -644,6 +707,12 @@ function kbMarcarAberto() {
     var on = n.getAttribute('data-chave') === kbAberto, b = n.querySelector('.kb-abrir');
     n.classList.toggle('kb-aberto', on);
     if (b) { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
+  });
+  // o pai aberto marca-se no cabeçalho dos contentores dele
+  [].slice.call(q.querySelectorAll('.kb-grupo-cab')).forEach(function (n) {
+    var on = n.getAttribute('data-grupo') === kbAberto;
+    n.classList.toggle('kb-aberto', on);
+    if (on) n.setAttribute('aria-current', 'true'); else n.removeAttribute('aria-current');
   });
 }
 /* Fecha o cartão: o painel sai (a folha desce um pouco e apaga-se), o
@@ -661,7 +730,7 @@ function kbFechar() {
     if (el('kbVista')) el('kbVista').classList.remove('kb-com-painel');
   };
   if (p && !kbReduzido()) { p.classList.remove('kb-entra'); p.classList.add('kb-sai'); setTimeout(limpar, 160); } else limpar();
-  var q = el('kbQuadro'), b = q && q.querySelector('.kb-cartao[data-chave="' + chave + '"] .kb-abrir');
+  var q = el('kbQuadro'), b = q && (q.querySelector('.kb-cartao[data-chave="' + chave + '"] .kb-abrir') || q.querySelector('.kb-grupo-cab[data-grupo="' + chave + '"]'));
   if (b && b.focus) b.focus({ preventScroll: true });
 }
 /* O cimo do painel: o tipo e a chave, e à direita o ⋯ (as opções: Editar e,
@@ -682,11 +751,14 @@ function kbPainelCabHtml(c, chave) {
    descrição, a origem, as subtarefas, as ligações, os anexos, os
    comentários e o histórico; em Human Tests e em Adiado, por baixo do
    corpo, a barra de decidir (kbDecidirHtml), fixa no fundo do painel que rola.
+   Num pai virtual (kbEPaiVirtual) não há «Mover para…», e a barra diz que se
+   decide em cada subticket, em qualquer coluna.
    Recebe: d — a resposta do GET do cartão; entra — true para a entrada animada.
    Devolve: o HTML. */
 function kbPainelHtml(d, entra) {
-  var c = d.cartao || {}, chave = c.chave, decidir = kbDecidirHtml(c, d.subtarefas || []);
-  var acoes = '<div class="kb-p-acoes"><button type="button" class="btn sm"' + comAcao('kbMoverPara', [chave]) + '>' + ic('kbMover', 'i-sm') + 'Mover para…</button>' +
+  var c = d.cartao || {}, chave = c.chave, decidir = kbDecidirHtml(c, d.subtarefas || []), virtual = kbEPaiVirtual(c);
+  // um pai virtual não se move à mão (decide-se em cada subticket): só Copiar a ligação
+  var acoes = '<div class="kb-p-acoes">' + (virtual ? '' : '<button type="button" class="btn sm"' + comAcao('kbMoverPara', [chave]) + '>' + ic('kbMover', 'i-sm') + 'Mover para…</button>') +
     '<button type="button" class="btn sm"' + comAcao('kbCopiar', [chave]) + '>' + ic('kbCopiar', 'i-sm') + 'Copiar a ligação</button></div>';
   return '<section class="kb-painel card' + (entra ? ' kb-entra' : '') + '" aria-labelledby="kbPainelTit">' + kbPainelCabHtml(c, chave) +
     '<div class="kb-p-corpo"><h2 class="kb-p-tit" id="kbPainelTit" tabindex="-1">' + esc(c.titulo) + '</h2>' + acoes +
@@ -695,7 +767,7 @@ function kbPainelHtml(d, entra) {
     (c.descricaoOculta ? '<div class="kb-p-sec"><h3 class="lbl">Descrição</h3><p class="sub kb-oculta">O texto deste pedido só se mostra a quem vê os pedidos.</p></div>'
       : c.descricao ? '<div class="kb-p-sec"><h3 class="lbl">Descrição</h3>' + kbTextoHtml(c.descricao, 'kb-texto') + '</div>' : '') +
     kbOrigemHtml(d.origem) + kbSubtarefasHtml(c, d.subtarefas || []) + kbLigacoesHtml(chave, d.ligacoes || []) +
-    kbAnexosHtml(chave, d.anexos || []) + kbComentariosHtml(chave, d.comentarios || [], c.coluna_id === KB_A_DECIDIR) + kbHistoricoHtml(d.historico || []) + '</div>' +
+    kbAnexosHtml(chave, d.anexos || []) + kbComentariosHtml(chave, d.comentarios || [], c.coluna_id === KB_A_DECIDIR && !virtual) + kbHistoricoHtml(d.historico || []) + '</div>' +
     decidir + '</section>';
 }
 /* A barra de decidir de um cartão em Human Tests (KAN-117) e em Adiado. Em
@@ -712,17 +784,21 @@ function kbPainelHtml(d, entra) {
    produção chega a Human Tests à mão com a correção no dev e testa-se no
    quadro como os outros. Decidir só mexe no cartão; o pedido fecha-se nos
    Pedidos, depois do promove.
-   Um pai com subtickets ainda em Human Tests (KAN-162) não se decide aqui:
-   a barra diz que se decide em cada subticket e que o cartão os segue.
+   Um pai virtual (com subtickets vivos: o resultado deles, a decisão do
+   Martinho de 2026-11-28) não se decide aqui, em coluna nenhuma: a barra diz
+   que se decide em cada subticket, quantos estão por decidir, e que o
+   cartão os segue.
    Recebe: c — o cartão do detalhe; subs (opcional) — os filhos (CartaoCurto).
-   Devolve: o HTML ('' fora de Human Tests e de Adiado). */
+   Devolve: o HTML ('' fora de Human Tests e de Adiado, a não ser num pai virtual). */
 function kbDecidirHtml(c, subs) {
-  if (!c || !c.chave || (c.coluna_id !== KB_A_DECIDIR && c.coluna_id !== KB_ADIADO)) return '';
-  var porDecidir = (subs || []).filter(function (s) { return s.sub != null && s.coluna_id === KB_A_DECIDIR; }).length;
-  if (c.coluna_id === KB_A_DECIDIR && porDecidir) {
+  if (!c || !c.chave) return '';
+  var subtickets = (subs || []).filter(function (s) { return s.sub != null; });
+  if (subtickets.length || kbEPaiVirtual(c)) {
+    var porDecidir = subtickets.filter(function (s) { return s.coluna_id === KB_A_DECIDIR; }).length;
     return '<div class="kb-p-decidir" role="group" aria-label="Decidir ' + esc(c.chave) + '">' +
-      '<p class="sub kb-p-decidir-txt">Decide-se em cada subticket (' + kbConta(porDecidir, 'por decidir', 'por decidir') + '): este cartão segue-os.</p></div>';
+      '<p class="sub kb-p-decidir-txt">Decide-se em cada subticket' + (porDecidir ? ' (' + kbConta(porDecidir, 'por decidir', 'por decidir') + ')' : '') + ': este cartão segue-os.</p></div>';
   }
+  if (c.coluna_id !== KB_A_DECIDIR && c.coluna_id !== KB_ADIADO) return '';
   var enviar = '<button type="button" class="btn primary kb-p-enviar"' + comAcao('kbEnviarProducao', [c.chave]) + '>' + ic('kbProducao', 'i-sm') + 'Enviar para produção</button>';
   if (c.coluna_id === KB_ADIADO) {
     return '<div class="kb-p-decidir" role="group" aria-label="Decidir ' + esc(c.chave) + '">' +
@@ -1415,6 +1491,27 @@ const CSS_KB_QUADRO = `/* ---- o segmentado das colunas (só no telemóvel) ----
 .kb-avatar{margin-left:auto;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);border:1px solid var(--accent);
   display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none}
 
+/* ---- o contentor de um pai virtual (kbContentorHtml): o cabeçalho do pai e o contorno à volta dos
+   subtickets dele nesta coluna. Os cartões continuam irmãos na lista (o arrasto leva-os um a um): o
+   contorno é o ::before de cada um, que se estica pelo vão de 8px de cima até ao de baixo, e o do
+   último fecha-o. Tudo na cor da frente (contorno e letra do realce): o escuro forçado do Samsung
+   apaga os fundos, e é a frente que distingue o contentor das linhas ---- */
+.kb-grupo-cab{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:2px 0 0;padding:6px 12px;box-sizing:border-box;
+  border:1px solid var(--accent);border-bottom:0;border-radius:14px 14px 0 0;background:var(--accent-soft);color:var(--accent-text);
+  font:inherit;font-size:13.5px;font-weight:650;text-align:left;cursor:pointer;transition:background-color var(--rapido) var(--curva)}
+.kb-grupo-cab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kb-grupo-cab:active{background:var(--press)}
+.kb-grupo-cab.kb-aberto{box-shadow:inset 0 3px 0 var(--accent)}
+.kb-grupo-chave{flex:none;font-size:12.5px;letter-spacing:.01em}
+.kb-grupo-tit{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}
+.kb-grupo-n{flex:none;min-width:22px;height:22px;padding:0 7px;border-radius:999px;border:1px solid currentColor;font-size:12px;
+  display:inline-flex;align-items:center;justify-content:center}
+.kb-no-grupo{margin:0 8px}
+.kb-no-grupo::before{content:'';position:absolute;left:-9px;right:-9px;top:-9px;bottom:-1px;border:solid var(--accent);border-width:0 1px;pointer-events:none}
+.kb-grupo-fim{margin-bottom:8px}
+.kb-grupo-fim::before{bottom:-9px;border-bottom-width:1px;border-radius:0 0 14px 14px}
+.kb-no-grupo.kb-no-ar::before{display:none}
+
 /* ---- o cartão aberto: ao lado no computador, a folha inteira no telemóvel ---- */
 .kb-painel-sitio:empty{display:none}
 .kb-painel-sitio{flex:0 0 420px;min-width:0;position:sticky;top:16px}
@@ -1527,6 +1624,8 @@ a.kb-ficheiro-a:active{background:var(--press)}
 @media(hover:hover) and (pointer:fine){
   .kb-cartao:hover{border-color:var(--line2)}
   .kb-cartao.kb-aberto:hover{border-color:var(--accent)}
+  .kb-grupo-cab:hover{background:var(--tint)}
+  .kb-grupo-cab:active{background:var(--press)}
   .kb-pega:hover,.kb-mais:hover{background:var(--tint);color:var(--ink)}
   .kb-linha:hover{background:var(--tint)}
   .kb-linha:active{background:var(--press)}

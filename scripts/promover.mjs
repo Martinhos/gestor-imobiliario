@@ -697,8 +697,9 @@ function cmdFechar(o, d) {
   const git = (args) => d.git(args);
   const L = ['Fechar o promove: a etiqueta publicado está em ' + curto(etiqueta) + '; ' + conta(staging.length, 'cartão', 'cartões') + ' em ' + nomeDaColuna(STAGING) + '.'];
   const vao = [], ficam = [];
-  // os subtickets (KAN-N-X) primeiro, julgados pelos commits do pai: se o pai fosse antes, o primeiro
-  // subticket a mover-se trazia-o de volta a Staging (o pai segue os subtickets: lib/kanban.js:passosDoPaiSegue)
+  // os subtickets (KAN-N-X) primeiro, julgados pelos commits do pai: o pai é virtual, o resultado deles
+  // (lib/kanban.js:colunaDoPai, passosDoPaiSegue), e segue-os a Produção com o último; o mover do pai a
+  // seguir só o confirma lá (o kanban.mjs mover recusa levar um pai virtual a outra coluna que não a dele)
   staging.sort((x, y) => (x.sub == null ? 1 : 0) - (y.sub == null ? 1 : 0));
   staging.forEach((k) => {
     const n = k.sub != null && k.pai ? numeroDaChave(k.pai.chave) : Number(k.numero);

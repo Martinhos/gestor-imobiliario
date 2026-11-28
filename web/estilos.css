@@ -5983,12 +5983,6 @@ p.qa-quem{margin:0}
 .qa-subs{display:grid;gap:8px;min-width:0}
 .qa-subs>.hint{margin:0}
 .qa-subs-lista{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-/* Na lista, os subtickets de um pai juntos (cloud/qa.js:qaHtmlGrupoDoPai,
-   KAN-174), com as linhas iguais às de um ticket: por cima, de quem são,
-   numa linha discreta como a da janela (.qa-do-pai), com o selo do pai que
-   se toca. Um grupo é sempre de um pai só, esteja o pai onde estiver */
-.qa-subgrupo{display:grid;gap:6px;min-width:0;margin-top:2px}
-.qa-subgrupo-de{min-height:24px}
 /* A janela de um ticket (KAN-168): no cabeçalho, as setas para o anterior e
    o seguinte (44px, desligadas nas pontas: a cor da frente esbate-se, que o
    escuro forçado do Samsung mantém) e a posição («3 de 12») no meio; o
@@ -6460,3 +6454,27 @@ label.check:has(>input[type=checkbox][role=switch]:disabled){cursor:not-allowed}
    (fisco.js:fisCopiaLimpa, KAN-153-2) */
 .fis .fis-campo dd,.fis .cp-eur,.fis .row-between>b:last-child,.fis .stat>b:last-child{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 /* === fim: kanban-11-27 declaracao === */
+/* === kanban-11-28 1.2: o pai virtual na pílula === */
+/* O contentor de um pai na lista «Tickets» (cloud/qa.js:qaHtmlGrupoDoPai, a
+   decisão do Martinho de 2026-11-28: o pai é o resultado dos filhos e, onde
+   há subtickets, é o contentor deles): o contorno na cor do realce, o
+   cabeçalho com o selo da chave, o título e quantos subtickets tem na secção
+   (um botão de 44px que abre a janela do pai), e por baixo as linhas dos
+   subtickets, iguais às de um ticket. A letra e o contorno do realce
+   distinguem-no das linhas mesmo no escurecimento forçado do Samsung, que
+   apaga os fundos. O cabeçalho e as linhas são irmãos: nenhum botão dentro
+   de outro */
+.qa-pai{display:grid;min-width:0;border:1.5px solid var(--accent);border-radius:16px;background:transparent}
+.qa-pai-cab{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:44px;margin:0;padding:8px 12px;box-sizing:border-box;
+  border:0;border-bottom:1px solid var(--accent);border-radius:14.5px 14.5px 0 0;background:var(--accent-soft);color:var(--accent-text);
+  font:inherit;font-size:14px;font-weight:650;letter-spacing:inherit;text-align:left;cursor:pointer;transition:background-color var(--rapido) var(--curva)}
+.qa-pai-cab-so{cursor:default}
+.qa-pai-tit{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qa-pai-n{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;
+  border:1px solid currentColor;border-radius:11px;font-size:12px;font-variant-numeric:tabular-nums}
+.qa-pai-seta{flex:none;display:flex}
+button.qa-pai-cab:active{background:var(--press)}
+@media(hover:hover) and (pointer:fine){button.qa-pai-cab:hover{background:var(--tint)}}
+.qa-pai-cab:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.qa-pai-linhas{padding:8px}
+/* === fim: kanban-11-28 1.2 === */

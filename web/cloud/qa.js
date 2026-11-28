@@ -1638,6 +1638,9 @@ function qaColunaPorConcluir(id) {
    prioridade do cartão (Mais alta a Mais baixa) e em cada prioridade do
    mais recente para o mais antigo; nas resolvidas (qaColunaResolvida) do
    resolvido há menos tempo para o resolvido há mais.
+   Um pai virtual (qaEPaiVirtual) não é um item da lista: é o contentor dos
+   subtickets dele (qaHtmlGrupoDoPai), e não conta nas secções nem no número
+   da pílula — contam os subtickets.
    Recebe: ts — os itens da API (os cartões do kanban fora de Produção).
    Devolve: {seccoes: [{id, nome, fim, conhecida, ts}], abertos} (arrays
    novos; abertos são os por concluir — os de todas as colunas menos
@@ -1655,6 +1658,7 @@ function qaSeccoes(ts) {
   var porId = {};
   seccoes.forEach(function (s) { porId[s.id] = s; });
   lista.forEach(function (t) {
+    if (qaEPaiVirtual(t)) return;
     var id = String(t.status == null ? '' : t.status);
     if (!Object.prototype.hasOwnProperty.call(porId, id)) {
       porId[id] = { id: id, nome: id || 'Sem coluna', fim: false, conhecida: false, ts: [] };
@@ -1695,9 +1699,12 @@ function qaFilhosAoPai(ts) {
 
 /* Os blocos de uma secção (KAN-174), pela ordem de qaFilhosAoPai: cada
    item que não é um subticket é um bloco seu; os subtickets seguidos do
-   mesmo pai, um bloco só, com o pai (a chave e o título). A prioridade de
-   um bloco é a do primeiro item, e a de um grupo logo a seguir ao pai é a
-   do pai: um grupo de prioridade de A fazer nunca parte um pai dos seus.
+   mesmo pai, um bloco só, com o pai (a chave e o título): o contentor dele
+   (qaHtmlGrupoDoPai). A prioridade de um contentor é a do pai, quando ele
+   está na lista (os subtickets nascem com ela), ou a do primeiro
+   subticket; a de um grupo logo a seguir ao pai (um pai que não é virtual,
+   de um servidor de antes) é a do pai: um grupo de prioridade de A fazer
+   nunca parte um pai dos seus.
    Recebe: ts — os itens da secção, pela ordem de qaFilhosAoPai.
    Devolve: [{pai: null | {cartao, titulo}, p, ts}]. */
 function qaBlocos(ts) {
@@ -1707,7 +1714,8 @@ function qaBlocos(ts) {
     if (qaESubticket(t)) {
       if (ult && ult.pai && ult.pai.cartao === t.pai.cartao) { ult.ts.push(t); return; }
       var logoAposOPai = !!(ult && !ult.pai && ult.ts[0].cartao === t.pai.cartao);
-      bs.push({ pai: { cartao: t.pai.cartao, titulo: String(t.pai.titulo || '') }, p: logoAposOPai ? ult.p : qaPrioridade(t), ts: [t] });
+      var oPai = qaItemDoCartao(t.pai.cartao);
+      bs.push({ pai: { cartao: t.pai.cartao, titulo: String(t.pai.titulo || '') }, p: logoAposOPai ? ult.p : oPai ? qaPrioridade(oPai) : qaPrioridade(t), ts: [t] });
       return;
     }
     bs.push({ pai: null, p: qaPrioridade(t), ts: [t] });
@@ -1730,7 +1738,7 @@ function qaGruposDePrioridade(ts) {
 
 /* As linhas de uns blocos (qaBlocos): cada item a sua linha (qaHtmlLinha,
    a mesma num subticket que num ticket, KAN-174), e cada grupo de
-   subtickets junto, com o pai por cima (qaHtmlGrupoDoPai).
+   subtickets dentro do contentor do pai (qaHtmlGrupoDoPai).
    Recebe: blocos — de qaBlocos.
    Devolve: o HTML (texto). */
 function qaHtmlBlocos(blocos) {
@@ -1739,25 +1747,40 @@ function qaHtmlBlocos(blocos) {
   }).join('') + '</div>';
 }
 
-/* Um grupo de subtickets do mesmo pai na lista (KAN-174: «devem ficar todos
-   juntos»): por cima, de quem são — «Subtickets do», o selo do pai (que se
-   toca para o abrir, quando ele está na lista) e o título dele, numa linha
-   só, como a linha de quem é na janela (qaHtmlDoPai) —, e as linhas por
-   baixo, iguais às de um ticket.
+/* O contentor de um pai na lista (a decisão do Martinho, 2026-11-28: «O
+   pai é virtual. É o resultado de todos os filhos. Portanto, onde houver
+   subtarefas, deve haver um "container" que é o pai»; KAN-174: «devem ficar
+   todos juntos»): por cima, o cabeçalho do pai — o selo da chave, o título
+   e quantos subtickets tem nesta secção —, que se toca para abrir a janela
+   do pai (com a lista dos subtickets e sem decisões: qaRodapeTicket); por
+   baixo, as linhas dos subtickets, iguais às de um ticket. Um pai que não
+   está na lista tem o cabeçalho só para ler. O cabeçalho e as linhas são
+   irmãos (nunca um botão dentro de outro), e o contentor distingue-se das
+   linhas pela cor da frente — o contorno e a letra do realce —, que o
+   escurecimento forçado do Samsung não apaga.
    Recebe: b — o bloco ({pai: {cartao, titulo}, ts}).
    Devolve: o HTML (texto). */
 function qaHtmlGrupoDoPai(b) {
-  var chave = b.pai.cartao, tit = String(b.pai.titulo || '').trim();
-  var naLista = (qaLista.tickets || []).some(function (x) { return x.cartao === chave; });
-  var de = b.ts.length === 1 ? 'Subticket do' : 'Subtickets do';
-  var selo = naLista
-    ? '<button type="button" class="num qa-cartao qa-cartao-toca" data-toca="camada" data-click="qaAbrirTicket(\'' + jsq(qaIdDoCartao(chave)) + '\')"' +
-      ' aria-label="' + esc('Abrir o ' + chave + (tit ? ': ' + tit : '')) + '">' + esc(chave) + '</button>'
-    : '<span class="num qa-cartao">' + esc(chave) + '</span>';
-  return '<div class="qa-subgrupo" role="group" aria-label="' + esc(de + ' ' + chave + (tit ? ': ' + tit : '')) + '">' +
-    '<p class="small qa-do-pai qa-subgrupo-de"><span class="qa-do-pai-de">' + de + '</span>' + selo +
-      (tit ? '<span class="qa-do-pai-tit" aria-hidden="true">' + esc(tit) + '</span>' : '') + '</p>' +
-    '<div class="qa-linhas">' + b.ts.map(qaHtmlLinha).join('') + '</div></div>';
+  var chave = b.pai.cartao, tit = String(b.pai.titulo || '').trim(), n = b.ts.length;
+  var oPai = qaItemDoCartao(chave);
+  var de = n === 1 ? 'Subticket do' : 'Subtickets do';
+  var dentro = '<span class="num qa-cartao">' + esc(chave) + '</span>' +
+    '<span class="qa-pai-tit">' + esc(tit || chave) + '</span>' +
+    '<span class="qa-pai-n" aria-hidden="true">' + n + '</span>';
+  var cab = oPai
+    ? '<button type="button" class="qa-pai-cab" data-toca="camada" data-click="qaAbrirTicket(\'' + jsq(oPai.id) + '\')"' +
+      ' aria-label="' + esc('Abrir o ' + chave + (tit ? ': ' + tit : '') + ', o pai de ' + (n === 1 ? 'um subticket' : n + ' subtickets') + ' nesta secção') + '">' + dentro +
+      '<span class="qa-pai-seta" aria-hidden="true">' + ic('chevR', 16) + '</span></button>'
+    : '<div class="qa-pai-cab qa-pai-cab-so">' + dentro + '</div>';
+  return '<div class="qa-pai" role="group" aria-label="' + esc(de + ' ' + chave + (tit ? ': ' + tit : '')) + '">' + cab +
+    '<div class="qa-linhas qa-pai-linhas">' + b.ts.map(qaHtmlLinha).join('') + '</div></div>';
+}
+
+/* O item da lista de um cartão, pela chave (KAN-N).
+   Recebe: chave — 'KAN-N' ou 'KAN-N-X'.
+   Devolve: o item, ou null quando não está na lista. */
+function qaItemDoCartao(chave) {
+  return (qaLista.tickets || []).filter(function (x) { return x && x.cartao === chave; })[0] || null;
 }
 
 /* Abre a janela «Tickets»: logo com o que já se sabe (ou a espera), e
@@ -2717,7 +2740,8 @@ function qaHtmlDoPai(t) {
 
 /* Os subtickets de um pai (KAN-162): cada um com a chave, o título e a
    coluna onde está, a tocar para o abrir; por cima, o que isso quer dizer
-   — cada um aceita-se ou comenta-se à parte, e o cartão segue-os.
+   — decide-se em cada um, e o cartão segue-os (é o resultado de todos: o
+   pai virtual, 2026-11-28), com quantos estão por decidir.
    Recebe: t — o item.
    Devolve: o HTML (texto, '' sem subtickets). */
 function qaHtmlSubtickets(t) {
@@ -2725,7 +2749,7 @@ function qaHtmlSubtickets(t) {
   if (!subs.length) return '';
   var porDecidir = subs.filter(function (s) { return s.status === QA_COL_RESOLVIDO; }).length;
   return '<section class="qa-subs" aria-labelledby="qa_subs_tit"><h3 class="qa-coms-tit" id="qa_subs_tit">Subtickets</h3>' +
-    '<p class="hint">' + (porDecidir ? 'Testa e decide cada um à parte; este cartão segue-os.' : 'Este cartão segue os subtickets.') + '</p>' +
+    '<p class="hint">Decide-se em cada subticket' + (porDecidir ? ' (' + porDecidir + ' por decidir)' : '') + ': este cartão segue-os.</p>' +
     '<ul class="qa-subs-lista">' + subs.map(function (s) {
       return '<li><button type="button" class="qa-sub" data-toca="camada" data-click="qaAbrirTicket(\'' + jsq(qaIdDoCartao(s.cartao)) + '\')">' +
         '<span class="num qa-cartao">' + esc(s.cartao) + '</span><span class="qa-sub-tit">' + esc(s.titulo || '') + '</span>' + qaSeloEstado(s.status) + '</button></li>';
@@ -2737,6 +2761,26 @@ function qaHtmlSubtickets(t) {
    Devolve: true ou false. */
 function qaESubticket(t) {
   return !!t && t.sub != null && !!t.pai && typeof t.pai.cartao === 'string';
+}
+
+/* O item é um pai virtual (a decisão do Martinho, 2026-11-28: «O pai é
+   virtual. É o resultado de todos os filhos»)? O servidor diz (virtual:
+   true, quando tem subtickets vivos) e manda-lhe os subtickets que estão na
+   lista. Não é uma linha: é o contentor deles (qaHtmlGrupoDoPai), e não se
+   decide nem se move (qaRodapeTicket).
+   Recebe: t — o item.
+   Devolve: true ou false. */
+function qaEPaiVirtual(t) {
+  return !!t && (t.virtual === true || qaSubticketsDe(t).length > 0);
+}
+
+/* Um comentário neste pai virtual devolve filhos a A fazer? Sim quando algum
+   subticket dele espera em Human Tests (os de Para depois, Staging, Adiado e
+   Produção ficam: lib/kanban.js:passosDoComentarioNoPai).
+   Recebe: t — o item (um pai virtual).
+   Devolve: true ou false. */
+function qaPaiDevolveOsFilhos(t) {
+  return qaSubticketsDe(t).some(function (x) { return x.status === QA_COL_RESOLVIDO; });
 }
 
 /* Os subtickets de um pai, como o servidor os manda ([{cartao, titulo, status}]).
@@ -2770,7 +2814,9 @@ function qaIdDoCartao(chave) {
 function qaHtmlComentarios(L, t) {
   var coms = L ? L.qaComs : null, prov = L && L.qaProvisorio ? [L.qaProvisorio] : [];
   var depois = t ? qaColunaDepoisDoComentario(t) : QA_COL_NOVO;
-  var dica = !t || t.status === QA_COL_EM_CURSO || (qaTemTicket(t) && t.status === QA_COL_NOVO)
+  var dica = t && qaEPaiVirtual(t) && qaPaiDevolveOsFilhos(t)
+    ? '<p class="hint qa-coms-dica">Comentar devolve a A fazer os subtickets que esperam em Human Tests, e este cartão segue-os.</p>'
+    : !t || t.status === QA_COL_EM_CURSO || (qaTemTicket(t) && t.status === QA_COL_NOVO)
     ? '<p class="hint qa-coms-dica">Quem programa responde aqui, ao resolver.</p>'
     : depois !== t.status
       ? '<p class="hint qa-coms-dica">Comentar passa o ' + (qaTemTicket(t) ? 'ticket' : 'cartão') + ' a A fazer, para quem programa responder.</p>'
@@ -2937,7 +2983,10 @@ function qaComentar() {
   var eu = window.CW && CW.user ? CW.user : {};
   var t = (qaLista.tickets || []).filter(function (x) { return x.id === id; })[0];
   var para = qaColunaDepoisDoComentario(t || { status: L.qaStatus });
-  var fica = (t ? t.status : L.qaStatus) === para;
+  /* um pai virtual não sai do sítio (é o contentor dos filhos, e as setas não passam por ele): a
+     janela fica, e o aviso diz que os filhos voltaram; a lista vem do servidor (qaCarregar) */
+  var paiDevolve = !!(t && qaEPaiVirtual(t) && para !== t.status);
+  var fica = paiDevolve || (t ? t.status : L.qaStatus) === para;
   var palavra = (t && !qaTemTicket(t) ? 'O cartão' : 'O ticket') + (t && t.cartao ? ' ' + t.cartao : '');
   var n = vao.length;
   L.qaProvisorio = {
@@ -2954,7 +3003,8 @@ function qaComentar() {
     L.qaProvisorio = null;
     if (r && r.comentario && Array.isArray(L.qaComs)) L.qaComs = L.qaComs.concat([r.comentario]);
     if (Array.isArray(L.qaComs)) qaPintarComentarios(L);
-    var frase = fica ? 'Comentário enviado.' : 'Comentário enviado. ' + palavra + ' passou a ' + qaNomeDaColuna(para) + '.';
+    var frase = paiDevolve ? 'Comentário enviado. Os subtickets por testar voltaram a ' + qaNomeDaColuna(QA_COL_NOVO) + ', e ' + (t.cartao || 'o pai') + ' com eles.'
+      : fica ? 'Comentário enviado.' : 'Comentário enviado. ' + palavra + ' passou a ' + qaNomeDaColuna(para) + '.';
     qaCarregar();
     if (!n || !r || !r.comentario || !r.comentario.id) {
       delete qaOcupado[id];
@@ -3032,10 +3082,14 @@ function qaEnviarPendentes(L) {
    (A fazer ou Auto Tests), onde fica (lib/kanban.js:colunaDoComentarioQa);
    um cartão sem ticket só sai de Human Tests, para A fazer — recusar é
    comentar o que está mal — e noutra coluna fica
-   (lib/kanban.js:colunaDepoisDoComentario).
+   (lib/kanban.js:colunaDepoisDoComentario). Um pai virtual devolve os
+   filhos (a decisão do Martinho, 2026-11-28: lib/kanban.js:passosDoComentarioNoPai):
+   com algum subticket à espera em Human Tests, eles voltam a A fazer e o
+   pai segue-os; sem nenhum, fica onde está (qaPaiDevolveOsFilhos).
    Recebe: t — o item ({status, ticket}).
    Devolve: o id da coluna depois do comentário. */
 function qaColunaDepoisDoComentario(t) {
+  if (qaEPaiVirtual(t)) return qaPaiDevolveOsFilhos(t) ? QA_COL_NOVO : t.status;
   if (qaTemTicket(t)) return t.status === QA_COL_NOVO || t.status === QA_COL_EM_CURSO ? t.status : QA_COL_NOVO;
   return t.status === QA_COL_RESOLVIDO ? QA_COL_NOVO : t.status;
 }
@@ -3074,13 +3128,15 @@ function qaSeloEstado(status) {
      ações: qaHtmlMover) e, a acabar, «Enviar para produção» em Adiado (vai
      a Staging: qaEnviarProducao), «Reabrir» numa outra coluna de fim (volta
      a A fazer) ou «Fechar».
-   O cartão de um pedido de uma pessoa só se lê: só «Fechar».
+   O cartão de um pedido de uma pessoa só se lê: só «Fechar». Um pai
+   virtual (qaEPaiVirtual: o contentor dos subtickets) também: decide-se em
+   cada subticket, e o servidor recusa movê-lo (rotas/qa.js:recusaDoPaiVirtual).
    Recebe: t — o ticket.
    Devolve: o HTML (texto). */
 function qaRodapeTicket(t) {
   var id = jsq(t.id);
   var fechar = '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>';
-  if (qaEPedido(t)) return fechar;
+  if (qaEPedido(t) || qaEPaiVirtual(t)) return fechar;
   var remover = !qaTemTicket(t) ? '' : '<button type="button" class="btn qa-remover" data-toca="dados" data-risco="destroi" data-click="qaRemover(\'' + id + '\')">' + ic('trash', 16) + '<span class="qa-remover-txt"> Remover</span></button>';
   // um pai com subtickets por decidir decide-se em cada um (KAN-162): o cartão segue-os
   var decideNosFilhos = qaSubticketsDe(t).some(function (s) { return s.status === QA_COL_RESOLVIDO; });
