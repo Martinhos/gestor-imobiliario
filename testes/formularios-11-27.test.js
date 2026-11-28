@@ -137,7 +137,12 @@ describe('KAN-172 · uma escolha de sim/não numa janela é o interruptor', () =
 });
 
 describe('KAN-173 · o código da freguesia preenche os dados registais', () => {
-  test('o lugar de um código: o distrito e o concelho pelo código, e a freguesia quando a app tem o nome', () => {
+  /* Estes testes correm sem os nomes do INE (o web/freguesias-ine.json não
+     chegou: sem rede, ou ainda a caminho): o distrito e o concelho saem das
+     tabelas, e a freguesia só nas repostas em 2025. Com os nomes do INE, a
+     freguesia de qualquer código: testes/freguesias-ine.test.js. */
+  test('sem os nomes do INE: o distrito e o concelho pelo código, e a freguesia só nas repostas em 2025', () => {
+    assert.equal(app.fregIneTem(), false);
     igual(app.freguesiaLugar('110659'), { codigo: '110659', distrito: 'Lisboa', concelho: 'Lisboa', freguesia: '' });
     igual(app.freguesiaLugar(' 010612 '), { codigo: '010612', distrito: 'Aveiro', concelho: 'Castelo de Paiva', freguesia: 'Bairros' });
     igual(app.freguesiaLugar('0302fe'), { codigo: '0302FE', distrito: 'Braga', concelho: 'Barcelos', freguesia: app.freguesiaLugar('0302FE').freguesia });
@@ -163,8 +168,8 @@ describe('KAN-173 · o código da freguesia preenche os dados registais', () => 
     assert.equal(app.freguesiaLugar('010121').concelho, 'Águeda');
   });
 
-  test('escrever 110659 preenche o distrito e o concelho; uma reposta escreve a freguesia; o que a pessoa escreveu fica', () => {
-    local();
+  test('sem rede, escrever 110659 preenche o distrito e o concelho, sem erros; uma reposta escreve a freguesia; o que a pessoa escreveu fica', () => {
+    const { avisos } = local();
     app.propModal();
     el.p_freguesiaCodigo.value = '110659';
     app.imvMatrizEscrito();
@@ -183,6 +188,7 @@ describe('KAN-173 · o código da freguesia preenche os dados registais', () => 
     assert.equal(el.p_concelho.value, 'O meu concelho', 'nunca por cima do que a pessoa escreveu');
     assert.equal(el.p_distrito.value, 'Lisboa');
     assert.equal(el.p_freguesia.value, '', 'a Bairros era do código e saiu com ele');
+    assert.deepEqual(avisos, [], 'sem os nomes do INE não há aviso nenhum');
   });
 
   test('um código por acabar não mexe; um concelho que não existe diz para confirmar na caderneta; fora de Portugal, nada', () => {

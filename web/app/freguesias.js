@@ -1,33 +1,39 @@
 /* ================= FREGUESIAS · O LUGAR PELO CÓDIGO =================
-   O distrito, o concelho e, quando a app o tem, o nome da freguesia de um código
-   de freguesia da AT (6 caracteres: distrito 2, concelho 2, freguesia 2) — o que
-   o formulário do imóvel escreve sozinho nos Dados registais (imovel.js:imvLugarPreencher).
+   O distrito, o concelho e o nome da freguesia de um código de freguesia da
+   AT (6 caracteres: distrito 2, concelho 2, freguesia 2) — o que o formulário
+   do imóvel escreve sozinho nos Dados registais (imovel.js:imvLugarPreencher).
 
-   Os dois primeiros pares do código da AT são os do Código da Divisão
-   Administrativa do INE (o DICO: distrito ou ilha, e município), os mesmos da
-   Carta Administrativa Oficial de Portugal da DGT. Fonte: INE, «Código da
-   divisão administrativa (distritos/municípios/freguesias)», Revisão 2025,
-   adotada pela Deliberação n.º 660/2025 do Conselho Superior de Estatística
-   (Diário da República, 2.ª série, n.º 97, de 21 de maio de 2025), em
-   https://smi.ine.pt/Versao/Detalhes/17 (a página da versão, vista a 27 de
-   novembro de 2026). A Revisão 2025 só mexe nas freguesias (Lei n.º 25-A/2025):
-   os 308 municípios e os códigos deles são os de sempre (os últimos criados
-   foram em 1998: Odivelas 1116, Trofa 1318 e Vizela 0314). Conferidos com a
-   tabela de correspondência da AT de 2025, que traz 438 códigos reais de 70
-   concelhos (irs-freguesias-2025.js): todos caem num concelho daqui, e em
-   todos os 70 o concelho é o das freguesias que lá estão (Anta e Guetim em
-   Espinho, Grijó e Sermonde em Vila Nova de Gaia, Gouviães e Ucanha em
-   Tarouca). Nas regiões autónomas, o primeiro par é a ilha (31 e 32 na
-   Madeira, 41 a 49 nos Açores), e o campo do distrito leva o nome da região;
-   a tabela da AT de 2025 não tem nenhuma, por isso estas não se conferiram
-   com um código da AT.
+   O código da AT é o DICOFRE do INE: o «Código da divisão administrativa
+   (distritos/municípios/freguesias)» do Sistema de Metainformação, versão
+   V00017, Revisão 2025 (https://smi.ine.pt/Versao/Detalhes/17), os mesmos
+   códigos da Carta Administrativa Oficial de Portugal da DGT. A lista inteira
+   (29 distritos e ilhas, 308 municípios, 3259 freguesias) é a exportação total
+   do SMI, guardada tal como o INE a deu em scripts/dados/freguesias-ine/, com
+   a versão, a data de referência, o URL e o sha256 no fonte.json.
 
-   As freguesias pelo nome: só as que a tabela da AT de 2025 nomeia (as 302
-   repostas em outubro de 2025, irs-freguesias-2025.js:IRS_FREGUESIAS_2025). As
-   outras ficam por escrever: a lista inteira, com o código da AT de cada uma,
-   está no ficheiro do INE da Revisão 2025, que a app ainda não traz. Um código
-   de uma união extinta em 2025 dá o distrito e o concelho, sem freguesia: a
-   união já não existe, e o aviso do formulário diz quais a substituíram. */
+   O distrito e o concelho saem destas tabelas, já, sem rede: os dois
+   primeiros pares do código (o distrito ou, nas regiões autónomas, a ilha —
+   31 e 32 na Madeira, 41 a 49 nos Açores —, onde o campo do distrito leva o
+   nome da região) e o município, pela ordem do código, com a designação do
+   INE. A Revisão 2025 só mexe nas freguesias (Lei n.º 25-A/2025): os 308
+   municípios são os de sempre (os últimos criados foram em 1998: Odivelas
+   1116, Trofa 1318 e Vizela 0314).
+
+   O nome da freguesia sai do web/freguesias-ine.json (as 3259, com a
+   designação oficial do INE, «União das freguesias de …» quando o é), que
+   não carrega no arranque: o formulário do imóvel pede-o quando abre
+   (fregIneCarregar), o service worker guarda-o com a app (a SHELL do sw.js),
+   e o nome entra quando os dados chegam. Até lá, e sem rede, vale o nome das
+   302 freguesias repostas em 2025 que a tabela da AT traz
+   (irs-freguesias-2025.js:IRS_FREGUESIAS_2025). Um código de uma união
+   extinta em 2025 dá o distrito e o concelho, sem freguesia: a união já não
+   está na lista do INE, e o aviso do formulário diz quais a substituíram.
+
+   Atualizar, quando o INE publicar uma revisão:
+   node scripts/freguesias-ine.mjs verificar (diz se há novidades) e
+   node scripts/freguesias-ine.mjs atualizar (descarrega, guarda e regenera o
+   JSON); o node scripts/freguesias-ine.mjs conferir confere o JSON com a fonte
+   e estas tabelas com a lista, e corre nos testes (testes/freguesias-ine.test.js). */
 
 /* Os distritos e, nas regiões autónomas, as ilhas, pelo primeiro par do código. */
 const FREG_DISTRITOS={
@@ -51,7 +57,7 @@ const FREG_CONCELHOS_POR_DISTRITO={
   '07':['Alandroal','Arraiolos','Borba','Estremoz','Évora','Montemor-o-Novo','Mora','Mourão','Portel','Redondo','Reguengos de Monsaraz','Vendas Novas','Viana do Alentejo','Vila Viçosa'],
   '08':['Albufeira','Alcoutim','Aljezur','Castro Marim','Faro','Lagoa','Lagos','Loulé','Monchique','Olhão','Portimão','São Brás de Alportel','Silves','Tavira','Vila do Bispo','Vila Real de Santo António'],
   '09':['Aguiar da Beira','Almeida','Celorico da Beira','Figueira de Castelo Rodrigo','Fornos de Algodres','Gouveia','Guarda','Manteigas','Mêda','Pinhel','Sabugal','Seia','Trancoso','Vila Nova de Foz Côa'],
-  '10':['Alcobaça','Alvaiázere','Ansião','Batalha','Bombarral','Caldas da Rainha','Castanheira de Pera','Figueiró dos Vinhos','Leiria','Marinha Grande','Nazaré','Óbidos','Pedrógão Grande','Peniche','Pombal','Porto de Mós'],
+  '10':['Alcobaça','Alvaiázere','Ansião','Batalha','Bombarral','Caldas da Rainha','Castanheira de Pêra','Figueiró dos Vinhos','Leiria','Marinha Grande','Nazaré','Óbidos','Pedrógão Grande','Peniche','Pombal','Porto de Mós'],
   '11':['Alenquer','Arruda dos Vinhos','Azambuja','Cadaval','Cascais','Lisboa','Loures','Lourinhã','Mafra','Oeiras','Sintra','Sobral de Monte Agraço','Torres Vedras','Vila Franca de Xira','Amadora','Odivelas'],
   '12':['Alter do Chão','Arronches','Avis','Campo Maior','Castelo de Vide','Crato','Elvas','Fronteira','Gavião','Marvão','Monforte','Nisa','Ponte de Sor','Portalegre','Sousel'],
   '13':['Amarante','Baião','Felgueiras','Gondomar','Lousada','Maia','Marco de Canaveses','Matosinhos','Paços de Ferreira','Paredes','Penafiel','Porto','Póvoa de Varzim','Santo Tirso','Valongo','Vila do Conde','Vila Nova de Gaia','Trofa'],
@@ -64,7 +70,7 @@ const FREG_CONCELHOS_POR_DISTRITO={
   '32':['Porto Santo'],
   '41':['Vila do Porto'],
   '42':['Lagoa','Nordeste','Ponta Delgada','Povoação','Ribeira Grande','Vila Franca do Campo'],
-  '43':['Angra do Heroísmo','Praia da Vitória'],
+  '43':['Angra do Heroísmo','Vila da Praia da Vitória'],
   '44':['Santa Cruz da Graciosa'],
   '45':['Calheta','Velas'],
   '46':['Lajes do Pico','Madalena','São Roque do Pico'],
@@ -91,8 +97,48 @@ function fregNomes(){
   IRS_FREGUESIAS_2025.forEach(l=>(l[2]||[]).forEach(r=>{if(!m.has(r[0]))m.set(r[0],r[1])}));
   return (_fregNomes=m);
 }
+/* Os nomes de todas as freguesias, do INE (web/freguesias-ine.json), pelo
+   código: null até os dados chegarem (fregIneCarregar). */
+let _fregIne=null;
+/* O pedido dos dados em curso (ou o que já os trouxe); volta a null quando
+   falha, para o pedido seguinte tentar de novo. */
+let _fregIneEspera=null;
+/* O endereço dos dados: está na SHELL do sw.js, que o guarda com a app. */
+const FREG_INE_URL='/freguesias-ine.json';
+/* Fica com os nomes do INE, se os dados servem: só os códigos com o formato
+   da AT e um nome em texto.
+   Recebe: dados — o objeto do web/freguesias-ine.json ({fonte, freguesias}).
+   Devolve: true quando ficou com eles, false quando não servem. */
+function fregIneUsar(dados){
+  const f=dados&&typeof dados==='object'?dados.freguesias:null;
+  if(!f||typeof f!=='object')return false;
+  const m=new Map();
+  Object.keys(f).forEach(c=>{if(/^\d{4}[0-9A-Z]{2}$/.test(c)&&typeof f[c]==='string'&&f[c])m.set(c,f[c])});
+  if(!m.size)return false;
+  _fregIne=m;
+  return true;
+}
+/* Se os nomes do INE já chegaram.
+   Devolve: true ou false. */
+function fregIneTem(){return !!_fregIne}
+/* Pede os nomes das freguesias do INE, uma vez (o pedido seguinte reaproveita
+   o primeiro). Em produção o service worker serve-os da cache da versão, sem
+   rede; sem rede e sem cache, resolve false e o formulário fica com o que as
+   tabelas daqui dizem. Nunca rejeita.
+   Devolve: Promise de true (os dados estão) ou false (não chegaram). */
+function fregIneCarregar(){
+  if(_fregIne)return Promise.resolve(true);
+  if(_fregIneEspera)return _fregIneEspera;
+  if(typeof fetch!=='function')return Promise.resolve(false);
+  _fregIneEspera=Promise.resolve().then(()=>fetch(FREG_INE_URL))
+    .then(r=>r&&r.ok?r.json():null).then(fregIneUsar).catch(()=>false)
+    .then(ok=>{if(!ok)_fregIneEspera=null;return ok});
+  return _fregIneEspera;
+}
 /* O lugar de um código de freguesia da AT: o distrito (ou a região autónoma),
-   o concelho e, quando a app o tem, o nome da freguesia. Pura, e nunca lança.
+   o concelho e o nome da freguesia — o do INE, quando os dados já chegaram
+   (fregIneCarregar), senão o da tabela da AT das repostas em 2025. Pura, e
+   nunca lança.
    Recebe: codigo — o código (texto ou número; maiúsculas ou minúsculas, com ou
    sem espaços).
    Devolve: {codigo, distrito, concelho, freguesia} ('' na freguesia sem nome
@@ -103,5 +149,5 @@ function freguesiaLugar(codigo){
   if(!/^\d{4}[0-9A-Z]{2}$/.test(c))return null;
   const concelho=FREG_CONCELHOS[c.slice(0,4)];
   if(!concelho)return null;
-  return {codigo:c,distrito:FREG_DISTRITOS[c.slice(0,2)]||'',concelho,freguesia:fregNomes().get(c)||''};
+  return {codigo:c,distrito:FREG_DISTRITOS[c.slice(0,2)]||'',concelho,freguesia:(_fregIne&&_fregIne.get(c))||fregNomes().get(c)||''};
 }
