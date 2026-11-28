@@ -9144,25 +9144,47 @@ servem os dois — as rotas, o quadro, a pesquisa pela chave, o endereço
 Quem os cria é o scripts/kanban.mjs (o resolver com --teste repetido, e o
 partir); um subticket não muda de tipo nem de pai (worker/src/rotas/kanban.js:editarCartao).
 
-**O pai segue os subtickets** (worker/src/lib/kanban.js:passosDoPaiSegue): cada
-escrita que mexe num subticket — o mover e o Aceitar do quadro, o comentário, o
-remover e o repor, as mesmas da pílula, e o mover dos scripts — leva no mesmo
-lote os passos que põem o pai na coluna que os subtickets dizem: algum em A
-fazer ou Auto Tests → A fazer; todos em Produção → Produção; todos em Staging (ou
-já em Produção) → Staging; todos em Staging ou Adiado com algum Adiado → Adiado;
-senão → Human Tests. Só segue um pai que está em Human Tests, Staging, Adiado ou
-Produção (worker/src/lib/kanban.js:COLUNAS_QUE_SEGUEM): em A fazer e Auto Tests
-alguém está a trabalhar nele, e só o resolver o tira de lá. A mudança vai para o
-topo da coluna, com o concluido_at acertado, a linha «coluna» no histórico do pai
+**O pai é virtual** (KAN-171, KAN-174): um cartão com subtickets vivos é o
+contentor deles, e a coluna dele é o resultado de todos
+(worker/src/lib/kanban.js:colunaDoPai, e a gémea em SQL que as escritas usam):
+algum em A fazer ou Auto Tests → A fazer; algum em Human Tests ou noutra coluna
+→ Human Tests; algum em Para depois → Para depois; algum em Adiado → Adiado; os
+outros em Staging → Staging; todos em Produção → Produção. Cada escrita que mexe
+num subticket — o mover e o Aceitar do quadro, o comentário, o remover e o repor,
+as mesmas da pílula, e o mover dos scripts — leva no mesmo lote os passos que
+põem o pai nessa coluna (worker/src/lib/kanban.js:passosDoPaiSegue). Só segue um
+pai que está em Human Tests, Para depois, Staging, Adiado ou Produção
+(worker/src/lib/kanban.js:COLUNAS_QUE_SEGUEM): em A fazer e Auto Tests é de quem
+o está a resolver, e só o resolver o tira de lá. A mudança vai para o topo da
+coluna, com o concluido_at acertado, a linha «coluna» no histórico do pai
 assinada pelos Subtickets (worker/src/lib/kanban.js:SUBTICKETS, com o subticket e
 quem mexeu, e o back office diz «Seguiu os subtickets: de … para …»:
 worker/src/equipa-kanban.js:kbFrase) e a kanban.seguir no rasto. O ticket de QA
 do pai vai com ele pelo gatilho kanban_qa_coluna, como num mover.
 
+**O contentor.** Na pílula (web/cloud/qa.js:qaHtmlGrupoDoPai) e no quadro
+(worker/src/equipa-kanban.js:kbContentorHtml), os subtickets de cada secção ou
+coluna ficam juntos dentro do contentor do pai, e o cabeçalho dele (a chave, o
+título e quantos, com 44px, o contorno e a letra na cor da frente) abre o pai. O
+pai não é uma linha nem um cartão solto, não conta nas contagens e as setas entre
+tickets não passam por ele. No quadro, os subtickets continuam irmãos na lista
+(o arrasto não muda), com o contorno desenhado à volta deles.
+
+**O pai não se decide nem se move à mão.** As rotas da pílula (Para depois,
+Voltar, Mover, Reabrir) e o mover e o arrasto do quadro respondem «Decide-se em
+cada subticket» (worker/src/lib/kanban.js:PAI_VIRTUAL), e o mover do
+scripts/kanban.mjs recusa-o para outra coluna que não a do resultado. Só o
+Claude (comecar, resolver, reabrir, partir) e o promove mexem nele. O comentário
+de uma pessoa no pai fica no pai e devolve a A fazer os subtickets que esperam em
+Human Tests, e o pai segue-os (worker/src/lib/kanban.js:passosDoComentarioNoPai):
+o comentário chega à fila de quem programa e o pai continua a ser o resultado
+dos filhos. Os de Para depois, Staging, Adiado e Produção ficam, e sem nenhum à
+espera o comentário fica só no pai.
+
 **A janela do pai** lista os subtickets à parte das outras subtarefas, pelo X,
 cada um com a coluna e quantos já foram aceites
-(worker/src/equipa-kanban.js:kbSubticketsHtml), e, com algum em Human Tests, a
-barra de decidir diz que se decide em cada um em vez de mostrar o Aceitar
+(worker/src/equipa-kanban.js:kbSubticketsHtml), e a barra de decidir diz que se
+decide em cada um, em qualquer coluna, em vez de mostrar o Aceitar
 (worker/src/equipa-kanban.js:kbDecidirHtml). A descrição e os comentários com
 passos saem em lista numerada (.kb-passos).
 

@@ -29,10 +29,16 @@
 // testa várias coisas diferentes parte-se em cartões próprios, um por teste,
 // com a chave do pai e «-X» (KAN-126-1, KAN-126-2…), Subtarefas do pai em
 // Human Tests, cada uma com o seu «O que testar» numerado na descrição, os
-// seus comentários e o seu Aceitar; o pai segue-os
-// (worker/src/lib/kanban.js:passosDoPaiSegue: todos em Staging → Staging;
-// em Staging ou Adiado com algum Adiado → Adiado; um comentado → A fazer).
-// Todos os comandos aceitam a chave KAN-N-X. O resolver com dois ou mais
+// seus comentários e o seu Aceitar. O pai é virtual (a decisão do Martinho,
+// 2026-11-28): é o contentor dos filhos, e a coluna dele é o resultado de
+// todos (worker/src/lib/kanban.js:colunaDoPai, passosDoPaiSegue): algum em A
+// fazer ou Auto Tests (um comentado) → A fazer; algum em Human Tests → Human
+// Tests; os que sobram em Para depois → Para depois; algum Adiado com os
+// outros em Staging ou Produção → Adiado; todos em Staging ou Produção →
+// Staging; todos em Produção → Produção. O mover recusa um pai com
+// subtickets vivos para outra coluna que não a do resultado (move-se os
+// subtickets); o comecar, o resolver, o reabrir e o partir mexem nele, e o
+// promover.mjs fechar também. Todos os comandos aceitam a chave KAN-N-X. O resolver com dois ou mais
 // --teste cria-os (com um só, é o --testar de sempre); resolver o pai de novo
 // traz os que voltaram a A fazer para Human Tests, ou, com --teste, troca os
 // que ainda não foram aceites pelos novos (os aceites ficam). partir faz o
@@ -131,6 +137,7 @@ import { fileURLToPath } from 'node:url';
 import {
   chaveDe, numeroDaChave, estadoDoPedido, cartaoDoPedido, passosDaSincronizacao, sqlEmTexto, ticketQaNaColuna,
   TIPOS, NOMES_DOS_TIPOS, PRIORIDADES, NOMES_DAS_PRIORIDADES, numeroDoSubticket, numeroDoPai, passosDoPaiSegue, SUB_BASE,
+  colunaDoPai, PAI_VIRTUAL,
 } from '../worker/src/lib/kanban.js';
 import {
   configDoAlvo, comRepeticao, erroDoWrangler as erroDoWranglerTicket, lerJsonDoWrangler, ErroTicket, publicadoDev,
@@ -2060,18 +2067,34 @@ function cmdEditar(o, d) {
   return k.chave + ' editado ' + ondeFica(a) + ': ' + mudancas.map((m) => NOMES_DOS_CAMPOS[m.campo] || m.campo).join(', ') + '.';
 }
 
+/* Os subtickets vivos de um cartão pelo número dele: o numero e a coluna de cada um, pelo X.
+   Recebe: numero — o N do pai.
+   Devolve: a instrução (texto). */
+export function sqlSubticketsVivos(numero) {
+  return instrucao('SELECT numero, coluna_id FROM kanban_cartoes WHERE pai_id = ' + ID_DO_NUMERO + ' AND sub IS NOT NULL AND removed_at IS NULL ORDER BY sub', [numero]);
+}
+
 /* mover: o cartão para o topo da coluna (o id ou o nome dela). Num
    subticket, o pai segue-o na mesma escrita (sqlPaiSegue), e diz-se onde ficou.
+   Um pai virtual (com subtickets vivos: lib/kanban.js:PAI_VIRTUAL) só vai para
+   a coluna que os subtickets dizem (lib/kanban.js:colunaDoPai: é o que o
+   promover.mjs fechar pede depois de os levar a Produção); para outra,
+   recusa-se sem mexer, e diz-se que se movem os subtickets.
    Recebe: o — as opções lidas; d — as dependências.
    Devolve: o texto com de onde para onde. */
 function cmdMover(o, d) {
   const a = alvoDe(o.local);
-  const [cs, cols] = ler(d, a, [sqlUmCartao(o.numero), sqlColunas()]);
+  const [cs, cols, filhos] = ler(d, a, [sqlUmCartao(o.numero), sqlColunas(), sqlSubticketsVivos(o.numero)]);
   if (!cs[0]) throw new ErroKanban('Não há nenhum cartão ' + chaveDe(o.numero) + ' ' + ondeFica(a) + ' (confirma com o listar; é --local?).');
   if (cs[0].removed_at != null) throw new ErroKanban('O ' + chaveDe(o.numero) + ' foi removido: repor é do master, no back office.');
   const k = cartaoDaLinha(cs[0]);
   const colunas = cols.map(colunaDaLinha);
   const coluna = colunaPorTexto(colunas, o.coluna);
+  const vivos = filhos || [];
+  if (vivos.length && coluna.id !== colunaDoPai(vivos.map((f) => f.coluna_id))) {
+    throw new ErroKanban(PAI_VIRTUAL + ': o ' + k.chave + ' tem ' + conta(vivos.length, 'subticket', 'subtickets') + ' (' + vivos.map((f) => chaveDe(f.numero)).join(', ')
+      + ') e é o resultado deles. Move os subtickets (node scripts/kanban.mjs mover ' + chaveDe(vivos[0].numero) + ' <coluna>' + (o.local ? ' --local' : '') + '); não mexi em nada.');
+  }
   const daqui = colunas.find((x) => x.id === k.coluna_id);
   const agora = d.agora();
   const paiDe = () => { try { return umCartao(d, a, numeroDaChave(k.pai.chave)); } catch (e) { return null; } };

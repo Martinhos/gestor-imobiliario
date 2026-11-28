@@ -355,12 +355,13 @@ describe('o pai segue os subtickets pelas rotas do kanban e da pílula', () => {
     assert.deepEqual([colunaDe(db, 'KAN-170'), colunaDe(db, 'KAN-171')], ['auto-tests', 'human-tests']);
   });
 
-  test('na pílula, o pai com subtickets por decidir não tem as decisões; os subtickets vêm por baixo dele na lista', () => {
+  test('na pílula, o pai com subtickets não tem decisões nem Mover (é virtual); os subtickets vêm juntos na lista', () => {
     const pai = { id: 'KAN-160', cartao: 'KAN-160', ticket: false, tipo: 'erro', status: 'human-tests', titulo: 'O pai', body: '', created_at: 1, resolved_at: 3,
       subtickets: [{ cartao: 'KAN-160-1', titulo: 'Teste 1', status: 'staging' }, { cartao: 'KAN-160-2', titulo: 'Teste 2', status: 'human-tests' }] };
     const pe = app.qaRodapeTicket(pai);
-    assert.doesNotMatch(pe, /Enviar para produção|Adiar a produção|Recusar/);
-    assert.match(app.qaHtmlTopo(pai), /Subtickets[\s\S]*Testa e decide cada um à parte[\s\S]*KAN-160-1[\s\S]*Staging[\s\S]*KAN-160-2/);
+    assert.doesNotMatch(pe, /Enviar para produção|Adiar a produção|Recusar|Mover/);
+    assert.equal(pe.match(/<button/g).length, 1, 'o pai virtual: só o Fechar');
+    assert.match(app.qaHtmlTopo(pai), /Subtickets[\s\S]*Decide-se em cada subticket \(1 por decidir\): este cartão segue-os[\s\S]*KAN-160-1[\s\S]*Staging[\s\S]*KAN-160-2/);
     const filho = (x, r) => ({ id: 'KAN-160-' + x, cartao: 'KAN-160-' + x, ticket: false, tipo: 'subtarefa', sub: x, pai: { cartao: 'KAN-160', titulo: 'O pai' },
       status: 'human-tests', titulo: 'Teste ' + x, body: 'O que testar: 1. a 2. b', created_at: 1, resolved_at: r });
     assert.match(app.qaRodapeTicket(filho(2, 3)), /Enviar para produção/);

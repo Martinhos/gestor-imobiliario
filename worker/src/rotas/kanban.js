@@ -32,7 +32,7 @@
 import { json, err, body, badId, now, CSP_ANEXO } from '../lib/http.js';
 import { auditar } from '../lib/auditoria.js';
 import { PAPEIS, comoLista, catsDe } from '../lib/papeis.js';
-import { PREFIXO, TIPOS, PRIORIDADES, AUTOMATICO, chaveDe, numeroDaChave, passosDaSincronizacao, passosDoComentarioQa, colunaDoComentarioQa, passosDoComentario, colunaDepoisDoComentario, ticketSaiComOCartao, ticketVoltaComOCartao, passosDoPaiSegue } from '../lib/kanban.js';
+import { PREFIXO, TIPOS, PRIORIDADES, AUTOMATICO, chaveDe, numeroDaChave, passosDaSincronizacao, passosDoComentarioQa, colunaDoComentarioQa, passosDoComentario, colunaDepoisDoComentario, passosDoComentarioNoPai, ticketSaiComOCartao, ticketVoltaComOCartao, passosDoPaiSegue, sqlEPaiVirtual, PAI_VIRTUAL } from '../lib/kanban.js';
 import { lerAte, tipoDoFicheiro, TIPOS_DOS_ANEXOS, FRASE_DOS_TIPOS, nomePorOmissao, comExtensao, disposicaoDeDescarga } from '../lib/imagens.js';
 
 // O começo de todos os caminhos daqui.
@@ -68,9 +68,10 @@ const LIGACOES = ['bloqueia', 'bloqueado', 'relaciona'];
 // O Claude entra nas pessoas do quadro mesmo sem ter passado pelo back office.
 const CLAUDE = { id: 'claude', nome: 'Claude' };
 
-// As colunas com o total de cartões de cada uma (sem filtros); junta-se o WHERE e o ORDER BY.
+// As colunas com o total de cartões de cada uma (sem filtros; um pai virtual não conta: é o contentor
+// dos subtickets, lib/kanban.js:PAI_VIRTUAL); junta-se o WHERE e o ORDER BY.
 const SQL_COLUNAS = 'SELECT c.id, c.nome, c.ordem, c.fim, c.fixa, COALESCE(n.total, 0) AS total FROM kanban_colunas c' +
-  ' LEFT JOIN (SELECT coluna_id, COUNT(*) AS total FROM kanban_cartoes WHERE removed_at IS NULL GROUP BY coluna_id) n' +
+  ' LEFT JOIN (SELECT coluna_id, COUNT(*) AS total FROM kanban_cartoes WHERE removed_at IS NULL AND NOT ' + sqlEPaiVirtual('kanban_cartoes') + ' GROUP BY coluna_id) n' +
   ' ON n.coluna_id = c.id';
 
 // Quem aparece no rasto da equipa e nos cartões, com o instante mais recente de cada um.
@@ -421,7 +422,7 @@ function sqlDosCartoes(onde, completo) {
     (completo ? ' k.descricao, k.relator_id, k.relator_nome,' : '') +
     ' p.numero AS pai_numero, p.titulo AS pai_titulo, p.tipo AS pai_tipo,' +
     ' COALESCE(cm.n, 0) AS n_comentarios, COALESCE(ax.n, 0) AS n_anexos,' +
-    ' COALESCE(st.total, 0) AS sub_total, COALESCE(st.feitas, 0) AS sub_feitas,' +
+    ' COALESCE(st.total, 0) AS sub_total, COALESCE(st.feitas, 0) AS sub_feitas, COALESCE(st.subtickets, 0) AS n_subtickets,' +
     ' (bl.para_id IS NOT NULL) AS bloqueado, et.lista AS etiquetas,' +
     // se o ticket de origem está nesta base (um pedido sincronizado da produção não está): um EXISTS pela chave primária
     " CASE k.origem_tipo WHEN 'pedido' THEN EXISTS (SELECT 1 FROM tickets ot WHERE ot.id = k.origem_id)" +
@@ -432,7 +433,8 @@ function sqlDosCartoes(onde, completo) {
     ' LEFT JOIN (SELECT cartao_id, COUNT(*) AS n FROM kanban_comentarios WHERE removed_at IS NULL GROUP BY cartao_id) cm' +
     ' ON cm.cartao_id = k.id' +
     ' LEFT JOIN (SELECT cartao_id, COUNT(*) AS n FROM kanban_anexos GROUP BY cartao_id) ax ON ax.cartao_id = k.id' +
-    ' LEFT JOIN (SELECT f.pai_id, COUNT(*) AS total, SUM(CASE WHEN fc.fim = 1 THEN 1 ELSE 0 END) AS feitas' +
+    ' LEFT JOIN (SELECT f.pai_id, COUNT(*) AS total, SUM(CASE WHEN fc.fim = 1 THEN 1 ELSE 0 END) AS feitas,' +
+    ' SUM(CASE WHEN f.sub IS NOT NULL THEN 1 ELSE 0 END) AS subtickets' +
     ' FROM kanban_cartoes f LEFT JOIN kanban_colunas fc ON fc.id = f.coluna_id' +
     ' WHERE f.removed_at IS NULL AND f.pai_id IS NOT NULL GROUP BY f.pai_id) st ON st.pai_id = k.id' +
     ' LEFT JOIN (SELECT DISTINCT l.para_id FROM kanban_ligacoes l' +
@@ -468,7 +470,9 @@ function descricaoOculta(r, ve) {
    Recebe: r — a linha; ve — se a sessão vê os pedidos (vePedidos).
    Devolve: o cartão {id, chave, numero, sub (o X de um subticket KAN-N-X, ou null), tipo, titulo, coluna_id, posicao,
    prioridade, etiquetas, responsavel, pai, prazo, origem, comentarios,
-   anexos, subtarefas, bloqueado, created_at, updated_at, concluido_at}, e
+   anexos, subtarefas, subtickets (quantos subtickets vivos tem: com algum, é
+   um pai virtual, que o quadro mostra como o contentor deles e não como um
+   cartão — lib/kanban.js:PAI_VIRTUAL), bloqueado, created_at, updated_at, concluido_at}, e
    descricaoOculta: true quando a descrição dele não é para esta sessão. A
    origem leva existe: se o ticket dela está nesta base (um pedido que o
    scripts/kanban.mjs sincronizar trouxe da produção não está). */
@@ -491,6 +495,7 @@ function cartaoCurto(r, ve) {
     comentarios: r.n_comentarios || 0,
     anexos: r.n_anexos || 0,
     subtarefas: { total: r.sub_total || 0, feitas: r.sub_feitas || 0 },
+    subtickets: r.n_subtickets || 0,
     bloqueado: !!r.bloqueado,
     created_at: r.created_at,
     updated_at: r.updated_at,
@@ -516,7 +521,7 @@ async function cartaoParaMexer(env, chave, comRemovidos) {
   const n = numeroDaChave(chave);
   if (!n) return null;
   return env.DB.prepare(
-    'SELECT k.*, p.numero AS pai_numero, col.fim AS coluna_fim,' +
+    'SELECT k.*, p.numero AS pai_numero, col.fim AS coluna_fim, ' + sqlEPaiVirtual('k') + ' AS pai_virtual,' +
     ' (SELECT json_group_array(e.etiqueta) FROM kanban_etiquetas e WHERE e.cartao_id = k.id) AS etiquetas_json' +
     ' FROM kanban_cartoes k LEFT JOIN kanban_cartoes p ON p.id = k.pai_id LEFT JOIN kanban_colunas col ON col.id = k.coluna_id' +
     ' WHERE k.numero = ?' + (comRemovidos ? '' : ' AND k.removed_at IS NULL')
@@ -559,7 +564,8 @@ async function pessoasDoQuadro(env, eu) {
   return [...vistas.values()].sort((a, b) => (a.nome || a.id).localeCompare(b.nome || b.id, 'pt'));
 }
 
-/* Os filtros do quadro, da query: q (chave, título ou descrição), tipo,
+/* Os filtros do quadro, da query: q (chave, título ou descrição; e os
+   subtickets de um pai que ela apanha pela chave ou pelo título), tipo,
    etiqueta, responsavel (um id, ou eu), prioridade e pai (a chave de um
    épico). Cada um aceita vários valores separados por vírgula (ou repetidos),
    que somam (um OU dentro do filtro, um E entre filtros).
@@ -578,8 +584,12 @@ function filtrosDoQuadro(url, eu) {
     // a quem não vê os pedidos, a descrição de um pedido não se procura: senão a pesquisa adivinhava-a
     const naDescricao = vePedidos(eu) ? "k.descricao LIKE ? ESCAPE '\\'"
       : "(k.descricao LIKE ? ESCAPE '\\' AND COALESCE(k.origem_tipo, '') <> 'pedido')";
-    onde.push("(k.numero = ? OR k.titulo LIKE ? ESCAPE '\\' OR " + naDescricao + ')');
-    vals.push(numeroDaChave(q) || -1, like, like);
+    /* os subtickets de um pai que a pesquisa apanha pela chave ou pelo título também aparecem (o pai
+       virtual é o contentor deles: no quadro vê-se pelos filhos, lib/kanban.js:PAI_VIRTUAL) */
+    const doPai = "(k.sub IS NOT NULL AND EXISTS (SELECT 1 FROM kanban_cartoes pq WHERE pq.id = k.pai_id AND pq.removed_at IS NULL" +
+      " AND (pq.numero = ? OR pq.titulo LIKE ? ESCAPE '\\')))";
+    onde.push("(k.numero = ? OR k.titulo LIKE ? ESCAPE '\\' OR " + naDescricao + ' OR ' + doPai + ')');
+    vals.push(numeroDaChave(q) || -1, like, like, numeroDaChave(q) || -1, like);
   }
   const tipos = lista('tipo');
   if (tipos.length) {
@@ -884,11 +894,15 @@ function lugarNaColuna(lista, i) {
    coluna deixa a linha «coluna» no histórico e acerta o concluido_at pela
    coluna de fim; reordenar não deixa linha. O ticket de QA de origem vai com o cartão (o gatilho kanban_qa_coluna da migração 0029); um pedido nunca muda.
    Um subticket (KAN-N-X) que muda de coluna leva o pai, no mesmo lote (paiSegue).
+   Um pai virtual (com subtickets vivos) recusa-se com 409 (lib/kanban.js:PAI_VIRTUAL),
+   e o indice conta-se sem os pais virtuais da coluna: o quadro não os mostra como cartões.
    Recebe: env; request — o corpo; eu — a sessão; chave — a do cartão.
    Devolve: promessa da Response {cartao}, 404 ou a recusa. */
 async function moverCartao(env, request, eu, chave) {
   const k = await cartaoParaMexer(env, chave);
   if (!k) return naoHaCartao();
+  // um pai virtual não se move à mão: a coluna dele é o resultado dos subtickets (lib/kanban.js:PAI_VIRTUAL)
+  if (k.pai_virtual) throw recusa(409, PAI_VIRTUAL + ': o ' + chaveDe(k.numero) + ' é o resultado deles e segue-os. Move os subtickets.', 'coluna_id');
   const b = await corpoObjeto(request);
   const colunaId = typeof b.coluna_id === 'string' ? b.coluna_id : '';
   if (!colunaId || badId(colunaId)) throw recusa(400, 'Escolhe a coluna para onde vai.', 'coluna_id');
@@ -897,8 +911,9 @@ async function moverCartao(env, request, eu, chave) {
   }
   const col = await env.DB.prepare('SELECT id, fim FROM kanban_colunas WHERE id = ?').bind(colunaId).first();
   if (!col) throw recusa(400, 'Essa coluna não existe.', 'coluna_id');
-  const todos = (await env.DB.prepare('SELECT id, posicao FROM kanban_cartoes WHERE coluna_id = ? AND removed_at IS NULL ORDER BY posicao, numero')
-    .bind(col.id).all()).results || [];
+  // os cartões da coluna como o quadro os mostra: sem os pais virtuais, que lá são contentores (o indice conta-se sem eles)
+  const todos = (await env.DB.prepare('SELECT id, posicao FROM kanban_cartoes WHERE coluna_id = ? AND removed_at IS NULL AND NOT ' + sqlEPaiVirtual('kanban_cartoes') +
+    ' ORDER BY posicao, numero').bind(col.id).all()).results || [];
   const atual = todos.findIndex((x) => x.id === k.id);
   const lista = todos.filter((x) => x.id !== k.id);
   const i = Math.min(b.indice == null ? 0 : b.indice, lista.length);
@@ -1002,7 +1017,10 @@ function textoDoComentario(v) {
    também o de um pedido desde 2026-11-16 (KAN-137), sem mexer no pedido;
    noutra coluna fica onde está (lib/kanban.js:passosDoComentario). O
    comentário num subticket (KAN-N-X) em Human Tests devolve-o, e ao pai, a A
-   fazer (paiSegue): há o que responder.
+   fazer (paiSegue): há o que responder. Num pai virtual (com subtickets
+   vivos, com ou sem ticket de QA) o comentário fica no pai e devolve os
+   filhos (lib/kanban.js:passosDoComentarioNoPai): os subtickets em Human
+   Tests voltam a A fazer, e o pai (e o ticket dele) segue-os.
    Recebe: env; request — o corpo {texto*}; eu — a sessão; chave — a do cartão.
    Devolve: promessa da Response {comentario, coluna_id (a do cartão depois)}, 404 ou a recusa. */
 async function comentar(env, request, eu, chave) {
@@ -1011,6 +1029,16 @@ async function comentar(env, request, eu, chave) {
   const texto = textoDoComentario((await corpoObjeto(request)).texto);
   if (!(await auditar(env, eu, 'kanban.comentar', chaveDe(k.numero), cortar(texto, 120)))) return semRasto();
   const id = crypto.randomUUID(), agora = now(), autor = quem(eu);
+  if (k.pai_virtual) {
+    // o pai virtual: o comentário devolve os filhos que esperam em Human Tests, e o pai segue-os
+    const ps = passosDoComentarioNoPai({ cartao: { id: k.id, chave: chaveDe(k.numero) }, autor, texto, uuid: id, agora });
+    await env.DB.batch(ps.map((p) => env.DB.prepare(p.sql).bind(...p.params)));
+    const depois = await env.DB.prepare('SELECT coluna_id FROM kanban_cartoes WHERE id = ?').bind(k.id).first();
+    return json({
+      comentario: comentarioParaFora({ id, autor_id: autor.id, autor_nome: autor.nome, texto, created_at: agora, updated_at: agora }, autor.id),
+      coluna_id: depois ? depois.coluna_id : k.coluna_id,
+    });
+  }
   const q = k.origem_tipo === 'qa' && k.origem_id
     ? await env.DB.prepare('SELECT id, body, severity, status FROM qa_tickets WHERE id = ? AND removed_at IS NULL').bind(k.origem_id).first()
     : null;
@@ -1022,11 +1050,12 @@ async function comentar(env, request, eu, chave) {
       coluna_id: colunaDoComentarioQa(q.status),
     });
   }
-  const passos = passosDoComentario({ cartao: { id: k.id, coluna_id: k.coluna_id, origem_tipo: k.origem_tipo }, autor, texto, uuid: id, agora });
+  const cartao = { id: k.id, coluna_id: k.coluna_id, origem_tipo: k.origem_tipo };
+  const passos = passosDoComentario({ cartao, autor, texto, uuid: id, agora });
   await env.DB.batch(passos.map((p) => env.DB.prepare(p.sql).bind(...p.params)).concat(paiSegue(env, k, eu, agora)));
   return json({
     comentario: comentarioParaFora({ id, autor_id: autor.id, autor_nome: autor.nome, texto, created_at: agora, updated_at: agora }, autor.id),
-    coluna_id: colunaDepoisDoComentario(k, autor.id),
+    coluna_id: colunaDepoisDoComentario(cartao, autor.id),
   });
 }
 
