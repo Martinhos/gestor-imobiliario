@@ -38,6 +38,13 @@ var AVISOS = [
           'O código da freguesia preenche o nome de qualquer freguesia do país, com a designação oficial do INE, além do distrito e do concelho.',
         ],
       },
+      {
+        titulo: 'Termos',
+        afeta: ['app'],
+        itens: [
+          'Os Termos falam da folha de cálculo do Anexo F em vez do CSV: vais vê-los outra vez para os aceitares.',
+        ],
+      },
     ],
   },
   {

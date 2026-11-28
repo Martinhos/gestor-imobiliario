@@ -22,7 +22,7 @@
 window.LEGAL = (function () {
   'use strict';
 
-  var VERSION = '2026-11-17';
+  var VERSION = '2026-11-28';
   var OPERADOR = 'Martinho Fé Santos';
   var MORADA = '';                       // apartado, escritório virtual ou sede
   var NIF = '';                          // obrigatório quando houver cobrança
@@ -85,7 +85,7 @@ window.LEGAL = (function () {
        aprovou, palavra por palavra. Não se reescreve sem ele, e mudá-lo sobe a
        versão dos dois lados; o testes/irs-termos-aviso.test.js confere-o à
        letra. O aviso curto da Declaração (irs.js:IRS_AVISO) diz o mesmo. */
-    p('O resumo do IRS (a Declaração, o PDF, o CSV, o texto copiado e o guia) é um <b>apoio ao ' +
+    p('O resumo do IRS (a Declaração, o PDF, a folha de cálculo, o texto copiado e o guia) é um <b>apoio ao ' +
       'preenchimento</b>: faz-se com o que registas na aplicação e com as regras fiscais tal como as ' +
       'entendemos à data, que podem estar desatualizadas ou ser provisórias enquanto não sai o modelo ' +
       'oficial do ano. O imposto mostrado é uma estimativa. Não é aconselhamento fiscal nem substitui um ' +
