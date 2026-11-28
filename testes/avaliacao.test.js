@@ -173,7 +173,7 @@ describe('onde vive a rentabilidade', () => {
     /* um botão de partilha só, com as duas ações no menu dele */
     assert.ok(html.includes('aria-label="Partilhar" title="Partilhar">'));
     assert.ok(html.includes('data-click="closePops();shareReport()">'));
-    assert.ok(html.includes('data-click="closePops();downloadCsv()">'));
+    assert.ok(html.includes('data-click="closePops();movimentosXlsx()">'));
     assert.match(html, /^<div class="ana-topo"><div class="chips-fila mov-chips ana-chips" role="group" aria-label="Filtros da avaliação"><span class="mov-chip">/);
     assert.doesNotMatch(html, /ana-pin|avaYield|capTargetSet/, 'o yield não está na página');
     assert.doesNotMatch(html, /Proprietário/, 'nem o chip do proprietário');

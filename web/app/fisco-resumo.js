@@ -1584,7 +1584,7 @@ function fiscoImoveisComLinha(ano){
   return out;
 }
 /* O que a Declaração faz a uma despesa — a função única da ficha da despesa,
-   da dica do formulário e do CSV dos movimentos (N113), com a regra do resumo
+   da dica do formulário e da folha de cálculo dos movimentos (N113), com a regra do resumo
    (fiscoRegraDaDespesa, fiscoObra24De, fiscoHaviaContrato, fiscoFuraPeriodo,
    fiscoParteArrendada): a coluna com que entra no ano dela, ou o motivo por
    que fica fora — não dedutível, a confirmar, paga sem contrato em vigor,

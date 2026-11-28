@@ -14,7 +14,8 @@
 // - KAN-154-4 e KAN-128-6: o aviso dos donos («É só meu») vem com a primeira
 //   renda; sem rendas, a página diz o que falta e o que vai aparecer.
 // - KAN-129-6: em conjunta, o aviso dos imóveis do cônjuge é informativo.
-// - KAN-126-8: a exportação é uma folha de cálculo .xlsx (fisco-exportar.js:fiscoXlsx).
+// - KAN-126-8: a exportação é uma folha de cálculo .xlsx (fisco-exportar.js:fiscoXlsx),
+//   pelo escritor da base (copias.js:xlsxBytes, KAN-175).
 // - KAN-152-1: uma parte da casa por quarto (fisco-resumo.js:fiscoPartesDosQuartos).
 
 import { test, describe, beforeEach, afterEach } from 'node:test';
@@ -295,18 +296,18 @@ describe('KAN-126-8 · a exportação é uma folha de cálculo .xlsx', () => {
     assert.equal(tratar.linhas[0].map((c) => c.v).join('|'), 'ano|nível|o que tratar antes de entregar');
     assert.equal(notas.linhas[0].slice(0, 3).map((c) => c.v).join('|'), 'ano|o quê|texto');
     assert.ok(notas.linhas.some((x) => x[1] && x[1].v === 'aviso' && x[2].v === app.IRS_AVISO), 'o aviso aprovado à letra');
-    const x = app.fiscoXlsxFicheiros([anexo, tratar, notas]), s1 = x.find((f) => f.nome === 'xl/worksheets/sheet1.xml').texto;
-    const ref = app.fiscoXlsxColuna(cab.indexOf('rendas_iliquidas')) + '2';
+    const x = app.xlsxFicheiros([anexo, tratar, notas]), s1 = x.find((f) => f.nome === 'xl/worksheets/sheet1.xml').texto;
+    const ref = app.xlsxColuna(cab.indexOf('rendas_iliquidas')) + '2';
     assert.ok(s1.includes(`<c r="${ref}" s="2"><v>11412.5</v></c>`), 'a célula numérica, com o formato das duas casas');
     assert.match(s1, /<c r="A1" t="s" s="1">/, 'o cabeçalho a negrito');
     assert.match(s1, /<pane ySplit="1"/, 'o cabeçalho fixo no topo');
-    assert.equal(app.fiscoXlsxColuna(0) + app.fiscoXlsxColuna(25) + app.fiscoXlsxColuna(26) + app.fiscoXlsxColuna(130), 'AZAAEA');
+    assert.equal(app.xlsxColuna(0) + app.xlsxColuna(25) + app.xlsxColuna(26) + app.xlsxColuna(130), 'AZAAEA');
   });
 
   test('o CRC de cada ficheiro é o do zip (o mesmo do zlib)', async () => {
     const zlib = await import('node:zlib');
     const b = new TextEncoder().encode('Anexo F · imóvel € 12 450,00');
-    assert.equal(app.fiscoCrc32(b), zlib.crc32(b));
+    assert.equal(app.zipCrc32(b), zlib.crc32(b));
   });
 });
 

@@ -38,8 +38,8 @@ function avaChips(comAcoes){
 }
 /* As ações da página da Avaliação num botão só, com o ícone de partilha
    (ic('partilhar')), que abre o menu de ações da casa com as duas: «Partilhar
-   avaliação» (copias.js:shareReport) e «Exportar movimentos (CSV)»
-   (copias.js:downloadCsv). É o menu do componentes.js:menu — a mesma
+   avaliação» (copias.js:shareReport) e «Exportar movimentos (folha de cálculo)»
+   (copias.js:movimentosXlsx). É o menu do componentes.js:menu — a mesma
    .menuwrap/.menupop, aberta pelo componentes.js:menuOpen, que fecha ao tocar
    fora, ao escolher e ao rolar (arranque.js) —, escrito aqui só porque o menu()
    leva sempre o ⋯ e o nome «Opções». O botão é o .btn.so-icone, 44×44, com o
@@ -49,7 +49,7 @@ function avaChips(comAcoes){
 function avaPartilha(){
   const item=(icone,rotulo,act)=>`<button type="button" data-toca="nada" data-click="closePops();${act}">${ic(icone,17)} ${rotulo}</button>`;
   return `<span class="menuwrap ava-partilha" data-menu="acoes"><button type="button" class="btn so-icone" data-toca="camada" data-click="menuOpen(event,'avaPartilha')" aria-expanded="false" aria-label="Partilhar" title="Partilhar">${ic('partilhar',18)}</button>
-    <div class="menupop" id="menu_avaPartilha">${item('partilhar','Partilhar avaliação','shareReport()')}${item('down','Exportar movimentos (CSV)','downloadCsv()')}</div></span>`;
+    <div class="menupop" id="menu_avaPartilha">${item('partilhar','Partilhar avaliação','shareReport()')}${item('down','Exportar movimentos (folha de cálculo)','movimentosXlsx()')}</div></span>`;
 }
 /* As opções da avaliação, na janela que a roda dentada do cabeçalho abre
    (vistas.js:ANA_RODA, o «alternar» do registo): o yield exigido, que vivia

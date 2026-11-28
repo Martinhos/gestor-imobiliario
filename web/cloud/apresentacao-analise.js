@@ -803,7 +803,7 @@ function aprAAvaliacaoOpcoes() {
     aprFolha('Opções da avaliação', '<span class="apr-a-opcao"><span><b>Yield exigido</b><span class="apr-m-sub">O resultado anual de cada imóvel a dividir por este yield dá o valor por rendimento</span></span>' +
       '<span class="apr-m-caixa apr-a-valor apr-alvo">' + esc(dec(y.toFixed(1))) + '<span class="apr-m-sub">%</span></span></span>' +
       '<span class="apr-m-sub">Tem de ser maior que zero; em branco volta aos 5 %.</span>'),
-    aprCartao(aprLinha({ icone: 'partilhar', titulo: 'Partilhar avaliação' }) + aprLinha({ icone: 'down', titulo: 'Exportar movimentos (CSV)' }), { flutua: true, classe: 'apr-a-menu' })
+    aprCartao(aprLinha({ icone: 'partilhar', titulo: 'Partilhar avaliação' }) + aprLinha({ icone: 'down', titulo: 'Exportar movimentos (folha de cálculo)' }), { flutua: true, classe: 'apr-a-menu' })
   ), { tom: 't3', arranjo: 'par' });
 }
 
@@ -1113,7 +1113,7 @@ function aprADefinicoesApp() {
   var versao = typeof VERSAO !== 'undefined' ? ' · versão ' + VERSAO : '';
   return aprCena(aprColuna([
     aprCartao('<span class="apr-m-cartao-cab"><b>Tema</b><span class="apr-m-sub">Vale só neste aparelho</span></span>' + aprSegmentado(['Automático', 'Claro', 'Escuro'], nomeTema)),
-    aprCartao(aprLinha({ icone: 'down', titulo: 'Importar e cópias', sub: 'Cópia de segurança, CSV, Splitwise', seta: true }) +
+    aprCartao(aprLinha({ icone: 'down', titulo: 'Importar e cópias', sub: 'Cópia de segurança, folha de cálculo, Splitwise', seta: true }) +
       aprLinha({ icone: 'ajuda', titulo: 'Ajuda e sugestões', sub: 'Como se faz, apresentações e pedidos', seta: true, alvo: true }) +
       aprLinha({ icone: 'info', titulo: 'Novidades', sub: 'O que mudou' + versao, seta: true }), { flutua: true }),
   ]), { tom: 't3', arranjo: 'coluna' });

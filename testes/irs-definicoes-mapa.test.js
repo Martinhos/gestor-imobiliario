@@ -415,7 +415,7 @@ describe('D75 e D34 — o cartão Exportar', () => {
     const h = app.vImport();
     assert.match(h, /data-click="fiscoCsv\(\)"/, 'D75: sem passar pelo exportarSoMeu');
     assert.doesNotMatch(h, /exportarSoMeu\(fiscoCsv\)/);
-    assert.match(h, /exportarSoMeu\(downloadCsv\)/, 'o dos movimentos continua só com o que é meu');
+    assert.match(h, /exportarSoMeu\(movimentosXlsx\)">Movimentos \(folha de cálculo\)</, 'o dos movimentos continua só com o que é meu');
     assert.match(h, /«A tratar antes de entregar»/, 'D34');
     assert.match(h, /data-click="go\('fisco'\)"/);
   });
@@ -435,7 +435,7 @@ describe('D75 e D34 — o cartão Exportar', () => {
   test('com um imóvel só de colaboração, a nota já não diz que o Anexo F fica sem ele', () => {
     app.casasDeColaboracao = () => [{ id: 'X' }];
     const h = app.vImport();
-    assert.match(h, /ficam de fora da cópia e do CSV dos movimentos; o do Anexo F é o mesmo da Declaração/);
+    assert.match(h, /ficam de fora da cópia e da folha de cálculo dos movimentos; a do Anexo F é a mesma da Declaração/);
   });
 });
 

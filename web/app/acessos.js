@@ -535,7 +535,7 @@ function separadoresEscondidos(){
   return out;
 }
 /* Uma cópia da base só com o que é meu: os imóveis de colaboração e os seus
-   registos ficam de fora das cópias de segurança e do CSV.
+   registos ficam de fora das cópias de segurança e da folha de cálculo dos movimentos.
    Devolve: uma base nova (objeto com a forma de db), sem os imóveis de colaboração. */
 function dbSoMeu(){
   const d=JSON.parse(JSON.stringify(db));

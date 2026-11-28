@@ -29,13 +29,20 @@ var AVISOS = [
   {
     v: 86,
     data: '2026-11-28',
-    titulo: 'O nome de qualquer freguesia',
+    titulo: 'O nome de qualquer freguesia e os movimentos numa folha de cálculo',
     seccoes: [
       {
         titulo: 'Imóveis',
         afeta: ['imoveis'],
         itens: [
           'O código da freguesia preenche o nome de qualquer freguesia do país, com a designação oficial do INE, além do distrito e do concelho.',
+        ],
+      },
+      {
+        titulo: 'Movimentos',
+        afeta: ['movimentos'],
+        itens: [
+          'Os movimentos exportam-se numa folha de cálculo (.xlsx), que abre certa no Excel, no Numbers e no Google Sheets do telemóvel, com os valores como números.',
         ],
       },
       {
