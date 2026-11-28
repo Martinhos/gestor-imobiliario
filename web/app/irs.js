@@ -1163,6 +1163,6 @@ function irsDiaMes(iso){
    Devolve: o código (string). */
 const naturezaIrs=(c,ano)=>{const n=irsNaturezasDoAno(ano),f=irsFinalidade(c);return f==='nh'?n.naoHabitacional:f==='dhd'?(n.dhd||n.habitacional):n.habitacional};
 /* O aviso de responsabilidade da Declaração, o texto aprovado: o que a app faz e
-   o que não faz. O PDF escreve-o hoje; as outras saídas (a página, o texto, o
-   CSV e o guia) hão de escrevê-lo à letra, a partir daqui. */
+   o que não faz. O PDF escreve-o hoje; as outras saídas (a página, o texto, a
+   folha de cálculo e o guia) hão de escrevê-lo à letra, a partir daqui. */
 const IRS_AVISO='A app resume; quem declara és tu, no Portal das Finanças. Confirma cada valor antes de entregar: o imposto aqui é uma estimativa.';

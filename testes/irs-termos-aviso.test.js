@@ -4,14 +4,14 @@
 // O que aqui se guarda é a letra: o texto que o Martinho aprovou para os termos
 // (2026-11-13, M2), palavra por palavra, no §2 a seguir às minutas, com a versão
 // dos documentos subida junta nos dois lados — e o aviso curto, o mesmo em
-// todos os sítios onde a Declaração sai da app (a página, o texto, o CSV, o PDF
+// todos os sítios onde a Declaração sai da app (a página, o texto, a folha de cálculo, o PDF
 // e o guia público). Um texto legal que diverge em silêncio é sempre o que a
 // pessoa leu.
 //
 // Duas partes:
 // - «os termos»: passam desde a folha 2.1.5.
 // - «o aviso em cada saída»: só passam depois de a vaga 1 integrar — a página
-//   é a 2.1.10 (fisco.js), o texto e o CSV a 2.1.8 (fisco-exportar.js), o guia
+//   é a 2.1.10 (fisco.js), o texto e a folha de cálculo a 2.1.8 (fisco-exportar.js), o guia
 //   a 2.1.6 (worker/src/guia-vista.js). O PDF já o tinha antes da vaga.
 
 import { test, describe, beforeEach, afterEach } from 'node:test';
@@ -30,7 +30,7 @@ const ler = (p) => fs.readFileSync(path.join(AQUI, '..', p), 'utf8');
 /* O texto aprovado (decisões do Martinho, 2026-11-13, M2), à letra. O negrito
    do «apoio ao preenchimento» é o do texto aprovado. */
 const CLAUSULA = [
-  'O resumo do IRS (a Declaração, o PDF, o CSV, o texto copiado e o guia) é um apoio ao preenchimento: faz-se com o ' +
+  'O resumo do IRS (a Declaração, o PDF, a folha de cálculo, o texto copiado e o guia) é um apoio ao preenchimento: faz-se com o ' +
   'que registas na aplicação e com as regras fiscais tal como as entendemos à data, que podem estar desatualizadas ou ser ' +
   'provisórias enquanto não sai o modelo oficial do ano. O imposto mostrado é uma estimativa. Não é aconselhamento fiscal ' +
   'nem substitui um contabilista certificado.',
@@ -86,10 +86,10 @@ describe('os termos: a cláusula do IRS e a versão nova', () => {
   /* A versão é a chave que o servidor compara: subir só num lado deixava ou
      sem pedir a aceitação dos termos novos, ou a pedi-la para sempre. */
   test('a versão subiu, igual nos dois lados, e o que se lê diz a data nova', () => {
-    assert.equal(L.version, '2026-11-17');
+    assert.equal(L.version, '2026-11-28');
     assert.equal(TERMS_VERSION, L.version, 'worker/src/lib/http.js:TERMS_VERSION = web/legal.js:VERSION');
     assert.ok(TERMS_VERSION > ANTERIOR, 'mais nova do que a de produção: toda a gente aceita de novo depois do promove');
-    for (const d of [L.termos, L.privacidade]) assert.match(textoDe(d), /Em vigor desde 17\/11\/2026\./);
+    for (const d of [L.termos, L.privacidade]) assert.match(textoDe(d), /Em vigor desde 28\/11\/2026\./);
   });
 
   test('os pontos dos termos seguem a ordem, sem números repetidos', () => {
@@ -112,7 +112,7 @@ describe('os termos: a cláusula do IRS e a versão nova', () => {
 /* ------------------------------------------------------------------------
    O aviso em cada saída da Declaração. Esta parte só passa depois de a vaga 1
    integrar: o fisco.js (a página, folha 2.1.10), o fisco-exportar.js (o texto
-   e o CSV, folha 2.1.8) e o worker/src/guia-vista.js (o guia, folha 2.1.6).
+   e a folha de cálculo, folha 2.1.8) e o worker/src/guia-vista.js (o guia, folha 2.1.6).
    O PDF (fisco-pdf.js) já o escrevia.
    ------------------------------------------------------------------------ */
 describe('o aviso em cada saída da Declaração, igual, à letra (depois de a vaga 1 integrar)', () => {
