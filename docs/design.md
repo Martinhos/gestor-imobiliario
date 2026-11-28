@@ -1451,7 +1451,7 @@ telemóvel (estilos.css:.ana-topo): o botão de partilha
 ligados), .btn.so-icone de 44×44, com o nome «Partilhar» (aria-label e
 title). Abre o menu de ações da casa (.menuwrap/.menupop, pelo
 componentes.js:menuOpen) com «Partilhar avaliação» (copias.js:shareReport) e
-«Exportar movimentos (CSV)» (copias.js:downloadCsv); cada opção fecha o menu
+«Exportar movimentos (folha de cálculo)» (copias.js:movimentosXlsx); cada opção fecha o menu
 antes de correr, e o menu fecha também ao tocar fora, ao rolar e com o
 Escape. O componentes.js:menu leva sempre o ⋯ e o nome «Opções», por isso o
 menu escreve-se à mão, com a mesma .menuwrap/.menupop, para fechar e se
@@ -7947,7 +7947,7 @@ vezes na --chama e pára (navegacao.js:ajudaBrilhoTentar, a marca
 gi_ajuda_brilho); com movimento reduzido fica só o anel; tocar-lhe apaga-o
 (navegacao.js:ajudaBrilhoApagar). O estado da sincronização já não está no
 cabeçalho: é a faixa de «O que a app diz sobre o que guardou». A ação secundária é a de um ecrã que a
-tem — o «Exportar CSV» dos Movimentos (index.html:#hdrSec,
+tem — o «Exportar folha de cálculo» dos Movimentos (index.html:#hdrSec,
 navegacao.js:ACAO_SECUNDARIA) —, e a principal, só no computador
 (index.html:#hdrAcao, navegacao.js:pintarAcaoDoCabecalho), é «Novo
 movimento», «Novo contrato»… (nos Grupos, «Novo grupo de <tipo à vista>»,
@@ -9613,14 +9613,18 @@ automáticas das hipotecas fica limitado a 28, para cair em todos os meses
 (formato.js:MES); o nome longo vem do toLocaleDateString('pt-PT') com a
 primeira letra posta à mão.
 
-Um CSV sai com a marca de ordem de bytes à frente, para o Excel em Windows ler
-os acentos (copias.js:download), e uma célula de texto que comece por =, +,
--, @, uma tabulação ou um retorno leva uma plica à frente, para não ser lida
-como fórmula (copias.js:celulaCsv); os sinais de largura inteira também levam
-a plica, e os números vão tal e qual. O Anexo F não sai em CSV: sai numa
-folha de cálculo (fisco-exportar.js:fiscoXlsx), com os números como números e
-os códigos como texto, e uma coluna nova vai no fim, sem as que existem
-mudarem de sítio. O CSV dos movimentos fica com os números tal e qual.
+Os movimentos e o Anexo F saem numa folha de cálculo .xlsx escrita à mão pela
+base (copias.js:xlsxBytes, um zip sem compressão): os números como números,
+com duas casas; os códigos e as datas como texto; um texto nunca é uma
+fórmula. Os movimentos (copias.js:movimentosXlsx) levam as colunas de sempre,
+com os nomes técnicos e pela mesma ordem; o Anexo F
+(fisco-exportar.js:fiscoXlsx), as suas folhas. Uma coluna nova vai no fim,
+sem as que existem mudarem de sítio. Um CSV que ainda sai leva a marca de
+ordem de bytes à frente, para o Excel em Windows ler os acentos
+(copias.js:download), e uma célula de texto que comece por =, +, -, @, uma
+tabulação ou um retorno leva uma plica à frente, para não ser lida como
+fórmula (copias.js:celulaCsv); os sinais de largura inteira também levam a
+plica, e os números vão tal e qual.
 
 ## Toque e acessibilidade
 A app não amplia no telemóvel: nem o zoom automático do iPhone ao tocar num

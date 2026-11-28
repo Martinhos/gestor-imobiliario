@@ -288,18 +288,152 @@ function celulaNumero(v,casas){
   const s=casas===null?String(n):n.toFixed(casas==null?2:casas);
   return '"'+(s==='-0'||/^-0[.,]?0*$/.test(s)?s.slice(1):s).replace('.',',')+'"';
 }
-/* Exporta todos os movimentos para CSV (ponto e vírgula, campos entre aspas), com
-   as colunas já traduzidas para nomes legíveis — imóvel, quem pagou, inquilinos,
-   categoria. Pensado para abrir diretamente no Excel: a marca de ordem de bytes
-   põe-na o download, e as células passam pelo celulaCsv. No fim vai o que o IRS
-   pede: o mês a que a renda respeita, a retenção na fonte, se o recibo
-   eletrónico foi emitido (só nas rendas), a coluna do Anexo F (só nas despesas:
-   com a Declaração ligada, o que ela faz à despesa — a coluna com que conta, ou
-   porque fica de fora, como a ficha, fisco-resumo.js:fiscoDespesaNaDeclaracao,
-   N113; sem ela, a regra da categoria, irs-papeis.js:irsColunaDe), e o estado
-   fiscal e o número na AT do contrato a que o movimento está preso.
-   Devolve: nada — dispara a descarga do CSV. */
-function downloadCsv(){
+/* ---- A folha de cálculo (.xlsx), escrita à mão ----
+   O escritor das exportações em folha de cálculo: o Anexo F
+   (fisco-exportar.js:fiscoXlsx, KAN-126-8) e os movimentos (movimentosXlsx,
+   KAN-175). Uma folha é {nome, linhas: [[células]], larguras}; uma célula é
+   {t:'s', v} (texto), {t:'c', v} (um código, também texto), {t:'n', v, casas}
+   (um número) ou null (vazia). O CSV abria mal no Google Sheets do
+   telemóvel, que o lia como Latin-1; o .xlsx abre certo no Excel, no
+   Numbers e no Sheets, com os números como números. Um texto vai sempre na
+   tabela de textos partilhados, nunca como fórmula: um «=HYPERLINK(…)» numa
+   nota fica texto, sem a plica que o CSV pedia. */
+
+/* O tipo MIME de uma folha de cálculo .xlsx, para o download. */
+const XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+/* Uma célula de texto da folha de cálculo (xlsxFicheiros).
+   Recebe: x — o valor (nulo vale vazio).
+   Devolve: {t:'s', v} — o texto. */
+function xlsxTexto(x){return {t:'s',v:String(x==null?'':x)}}
+/* Uma célula com um número, ao cêntimo: com casas por indicar (ou 2), sai
+   com o formato de duas casas; com outras (0, null), no formato geral. Um
+   valor que não é número fica vazio.
+   Recebe: v — o valor (número ou texto com número); casas (opcional) — as
+   casas decimais.
+   Devolve: {t:'n', v, casas}, ou null. */
+function xlsxNumero(v,casas){
+  if(v==null||v===''||!isFinite(Number(v)))return null;
+  return {t:'n',v:Math.round(Number(v)*100)/100,casas:casas};
+}
+/* O texto que vai dentro de um XML: escapa & < > " e tira os caracteres de
+   controlo que o XML não aceita.
+   Recebe: s — o texto.
+   Devolve: o texto escapado (string). */
+function xlsxXml(s){
+  return String(s==null?'':s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+}
+/* O nome de uma coluna da folha de cálculo: 0 → A, 25 → Z, 26 → AA.
+   Recebe: i — o índice da coluna (a partir de 0).
+   Devolve: as letras (string). */
+function xlsxColuna(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+/* Os ficheiros de dentro do .xlsx (SpreadsheetML, ECMA-376), das folhas
+   (as do fisco-exportar.js:fiscoXlsxFolhas, a dos movimentosXlsx): os
+   textos e os códigos na tabela de textos partilhados (sharedStrings), como
+   texto — os códigos guardam os zeros à esquerda —, e os euros como
+   números, com o formato de duas casas (o 4 da norma, «#,##0.00», que cada
+   programa mostra com os separadores da sua língua); as percentagens e as
+   contagens como números, no formato geral. O cabeçalho de cada folha vai a
+   negrito, fixo no topo. As datas não têm tipo próprio: vão como texto.
+   Recebe: folhas — [{nome, linhas: [[células]], larguras}] (a 1.ª linha de
+   cada folha é o cabeçalho).
+   Devolve: [{nome, texto}] — o caminho dentro do zip e o XML (string). */
+function xlsxFicheiros(folhas){
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',NS='http://schemas.openxmlformats.org/';
+  const textos=[],idx=new Map();
+  const sst=v=>{if(!idx.has(v)){idx.set(v,textos.length);textos.push(v)}return idx.get(v)};
+  const cel=(c,ref,cab)=>{
+    if(!c)return '';
+    if(c.t==='n')return `<c r="${ref}" s="${c.casas===undefined||c.casas===2?2:0}"><v>${c.v}</v></c>`;
+    if(c.v==='')return '';
+    return `<c r="${ref}" t="s"${cab?' s="1"':''}><v>${sst(c.v)}</v></c>`;
+  };
+  const folhaXml=f=>{
+    const linhas=f.linhas.map((l,i)=>`<row r="${i+1}">${l.map((c,j)=>cel(c,xlsxColuna(j)+(i+1),i===0)).join('')}</row>`).join('');
+    const cols=(f.larguras||[]).map((w,j)=>`<col min="${j+1}" max="${j+1}" width="${w}" customWidth="1"/>`).join('');
+    return X+`<worksheet xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${NS}officeDocument/2006/relationships">`
+      +`<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+      +(cols?`<cols>${cols}</cols>`:'')+`<sheetData>${linhas}</sheetData></worksheet>`;
+  };
+  const sheets=folhas.map((f,i)=>({nome:'xl/worksheets/sheet'+(i+1)+'.xml',texto:folhaXml(f)}));
+  const ct='application/vnd.openxmlformats-officedocument.spreadsheetml';
+  return [
+    {nome:'[Content_Types].xml',texto:X+`<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>`
+      +`<Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="${ct}.sharedStrings+xml"/>`
+      +folhas.map((f,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${ct}.worksheet+xml"/>`).join('')+`</Types>`},
+    {nome:'_rels/.rels',texto:X+`<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {nome:'xl/workbook.xml',texto:X+`<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${NS}officeDocument/2006/relationships"><sheets>`
+      +folhas.map((f,i)=>`<sheet name="${xlsxXml(f.nome)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+`</sheets></workbook>`},
+    {nome:'xl/_rels/workbook.xml.rels',texto:X+`<Relationships xmlns="${NS}package/2006/relationships">`
+      +folhas.map((f,i)=>`<Relationship Id="rId${i+1}" Type="${NS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')
+      +`<Relationship Id="rId${folhas.length+1}" Type="${NS}officeDocument/2006/relationships/styles" Target="styles.xml"/>`
+      +`<Relationship Id="rId${folhas.length+2}" Type="${NS}officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>`},
+    {nome:'xl/styles.xml',texto:X+`<styleSheet xmlns="${NS}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>`
+      +`<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>`
+      +`<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
+      +`<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>`
+      +`<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+    ...sheets,
+    /* os textos partilhados no fim: só depois das folhas se sabem todos */
+    {nome:'xl/sharedStrings.xml',get texto(){return X+`<sst xmlns="${NS}spreadsheetml/2006/main" count="${textos.length}" uniqueCount="${textos.length}">`
+      +textos.map(t=>`<si><t xml:space="preserve">${xlsxXml(t)}</t></si>`).join('')+`</sst>`}}
+  ];
+}
+/* O CRC-32 de uma sequência de bytes (o do zip, polinómio 0xEDB88320).
+   Recebe: b — os bytes (Uint8Array).
+   Devolve: o CRC (número sem sinal, 32 bits). */
+function zipCrc32(b){
+  let t=zipCrc32.t;
+  if(!t){t=zipCrc32.t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}
+  let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+/* Um zip sem compressão (o método 0, STORE), com o CRC de cada ficheiro: o
+   que o .xlsx é por fora. A app não tem bibliotecas nem as carrega de fora
+   (a CSP), e para uma folha destas não é preciso comprimir.
+   Recebe: ficheiros — [{nome, texto}] (o texto vai em UTF-8).
+   Devolve: os bytes do zip (Uint8Array). */
+function zipGuardar(ficheiros){
+  const enc=new TextEncoder(),partes=[],centrais=[];let pos=0;
+  const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+  /* a data e a hora de DOS de 1 de janeiro de 2026, 00:00 (o zip pede uma) */
+  const hora=0,dia=((2026-1980)<<9)|(1<<5)|1;
+  ficheiros.forEach(f=>{
+    const nome=enc.encode(f.nome),dados=enc.encode(f.texto),crc=zipCrc32(dados);
+    const cab=Uint8Array.from([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(hora),...u16(dia),...u32(crc),...u32(dados.length),...u32(dados.length),...u16(nome.length),...u16(0)]);
+    centrais.push(Uint8Array.from([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(hora),...u16(dia),...u32(crc),...u32(dados.length),...u32(dados.length),...u16(nome.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(pos)]),nome);
+    partes.push(cab,nome,dados);pos+=cab.length+nome.length+dados.length;
+  });
+  const tamC=centrais.reduce((s,x)=>s+x.length,0);
+  const fim=Uint8Array.from([...u32(0x06054b50),...u16(0),...u16(0),...u16(ficheiros.length),...u16(ficheiros.length),...u32(tamC),...u32(pos),...u16(0)]);
+  const tudo=partes.concat(centrais,[fim]),out=new Uint8Array(tudo.reduce((s,x)=>s+x.length,0));
+  let k=0;tudo.forEach(x=>{out.set(x,k);k+=x.length});
+  return out;
+}
+/* Os bytes de um .xlsx: as folhas pelo xlsxFicheiros, dentro de um zip
+   (zipGuardar).
+   Recebe: folhas — [{nome, linhas, larguras}], como o xlsxFicheiros.
+   Devolve: os bytes (Uint8Array), prontos para o download. */
+function xlsxBytes(folhas){return zipGuardar(xlsxFicheiros(folhas))}
+/* As colunas da folha dos movimentos, pela ordem de sempre: os nomes técnicos
+   do CSV que esta folha substituiu, para não partir as folhas de cálculo que
+   já os leem (KAN-175). */
+const MOV_XLSX_COLUNAS=['data','descricao','tipo','valor','imovel','pago_por','recebido_por','divisao','quarto','inquilinos','categoria','subcategoria','etiquetas','credor','comentarios','capital','juros','selo',
+  'mes_renda','retencao','recibo','coluna_irs','contrato_fisco','contrato_at'];
+/* A folha «Movimentos» da exportação dos movimentos: o cabeçalho
+   (MOV_XLSX_COLUNAS) e uma linha por movimento, com as colunas já
+   traduzidas para nomes legíveis — imóvel, quem pagou, inquilinos,
+   categoria. Os valores (valor, capital, juros, selo, retenção) vão como
+   números, com duas casas; a data vai como texto AAAA-MM-DD (o escritor não
+   tem datas); o resto como texto. No fim vai o que o IRS pede: o mês a que a
+   renda respeita, a retenção na fonte, se o recibo eletrónico foi emitido
+   (só nas rendas), a coluna do Anexo F (só nas despesas: com a Declaração
+   ligada, o que ela faz à despesa — a coluna com que conta, ou porque fica
+   de fora, como a ficha, fisco-resumo.js:fiscoDespesaNaDeclaracao, N113; sem
+   ela, a regra da categoria, irs-papeis.js:irsColunaDe), e o estado fiscal e
+   o número na AT do contrato a que o movimento está preso.
+   Recebe: nada (lê a db do momento — o exportarSoMeu troca-a pela só minha).
+   Devolve: a folha {nome, linhas, larguras}, para o xlsxBytes. */
+function movimentosFolha(){
   const estadoFisco=c=>!c?'':ctDeclarado(c)?'declarado':ctNaoDeclarado(c)?'nao declarado':'por indicar';
   const memo={};
   const colunaIrs=t=>{
@@ -309,18 +443,33 @@ function downloadCsv(){
     if(d.conta&&d.col)return d.col==='obras24'?'Obras dos 24 meses':irsColunaNome(d.col);
     return d.texto||irsColunaNome(irsColunaDe(t).col);
   };
-  const rows=[['data','descricao','tipo','valor','imovel','pago_por','recebido_por','divisao','quarto','inquilinos','categoria','subcategoria','etiquetas','credor','comentarios','capital','juros','selo',
-      'mes_renda','retencao','recibo','coluna_irs','contrato_fisco','contrato_at'],
-    ...db.transactions.map(t=>{const c=t.contractId?contract(t.contractId):null,p=prop(t.propertyId);
-      return [t.date,t.label,(KIND[t.kind]||{}).short||t.kind,t.amount,propName(t.propertyId),
-        t.paidBy&&owner(t.paidBy)?owner(t.paidBy).name:'',t.toId&&owner(t.toId)?owner(t.toId).name:'',splitLabel(t),
-        c&&c.roomId?roomName(p,c.roomId):'',c?ctNames(c):'',t.category||'',t.sub||'',(t.tags||[]).join(' / '),
-        t.creditor||'',t.notes||'',t.principal||'',t.interest||'',t.stamp||'',
-        t.periodo||'',t.retencao||'',ehRenda(t)?(t.recibo?'sim':'nao'):'',colunaIrs(t),
-        estadoFisco(c),c?fiscoDe(c).numero:'']})];
-  download('movimentos-imobiliarios.csv','text/csv;charset=utf-8',rows.map(r=>r.map(celulaCsv).join(';')).join('\n'));
-  toast('CSV exportado.');
+  const T=xlsxTexto,N=v=>xlsxNumero(v);
+  const linhas=db.transactions.map(t=>{const c=t.contractId?contract(t.contractId):null,p=prop(t.propertyId);
+    return [T(t.date),T(t.label),T((KIND[t.kind]||{}).short||t.kind),N(t.amount),T(propName(t.propertyId)),
+      T(t.paidBy&&owner(t.paidBy)?owner(t.paidBy).name:''),T(t.toId&&owner(t.toId)?owner(t.toId).name:''),T(splitLabel(t)),
+      T(c&&c.roomId?roomName(p,c.roomId):''),T(c?ctNames(c):''),T(t.category||''),T(t.sub||''),T((t.tags||[]).join(' / ')),
+      T(t.creditor||''),T(t.notes||''),N(t.principal||''),N(t.interest||''),N(t.stamp||''),
+      T(t.periodo||''),N(t.retencao||''),T(ehRenda(t)?(t.recibo?'sim':'nao'):''),T(colunaIrs(t)),
+      T(estadoFisco(c)),T(c?fiscoDe(c).numero:'')]});
+  const largas={descricao:32,comentarios:32,imovel:24,inquilinos:24,coluna_irs:26,categoria:20,subcategoria:20,etiquetas:18,divisao:18};
+  return {nome:'Movimentos',linhas:[MOV_XLSX_COLUNAS.map(T)].concat(linhas),
+    larguras:MOV_XLSX_COLUNAS.map(k=>largas[k]||Math.max(11,k.length+2))};
 }
+/* Exporta todos os movimentos numa folha de cálculo
+   (movimentos-imobiliarios.xlsx, KAN-175), com a folha «Movimentos»
+   (movimentosFolha): abre certa no Excel, no Numbers e no Google Sheets do
+   telemóvel, que lia mal o CSV de antes. Pelo download da app, o mesmo do
+   Anexo F (o Android descarrega os bytes como os dele).
+   Devolve: nada — dispara a descarga. */
+function movimentosXlsx(){
+  download('movimentos-imobiliarios.xlsx',XLSX_MIME,xlsxBytes([movimentosFolha()]));
+  toast('Folha de cálculo exportada.');
+}
+/* O nome antigo da exportação dos movimentos, que outros ecrãs ainda chamam
+   (o botão do cabeçalho dos Movimentos, navegacao.js:ACAO_SECUNDARIA):
+   exporta a folha de cálculo (movimentosXlsx).
+   Devolve: o que o movimentosXlsx devolve. */
+function downloadCsv(){return movimentosXlsx()}
 // Partilha o relatório do portefólio por ordem de preferência: folha de partilha do Android, Web Share API, ou cópia para a área de transferência.
 // A cópia recusada (sem permissão, a página sem foco) diz que falhou: a
 // promessa rejeitava calada e não aparecia aviso nenhum — como o fisco.js faz

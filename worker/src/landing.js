@@ -353,7 +353,7 @@ const ECRAS = [
 
 // o que fica do lado de quem usa a app
 const DADOS = [
-  'Cópia de segurança num toque e exportação em CSV.',
+  'Cópia de segurança num toque e exportação para uma folha de cálculo.',
   'A conta apaga-se dentro da app, sem pedir a ninguém.',
   'Funciona sem rede e sincroniza quando ela voltar, em vários aparelhos.',
   'Partilhas o que quiseres: um comproprietário vê as contas do imóvel; um contabilista vê os movimentos e mais nada.',

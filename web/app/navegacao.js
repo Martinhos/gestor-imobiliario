@@ -1266,11 +1266,11 @@ const ROTULO_ACAO={movimento:'Novo movimento',imovel:'Novo imóvel',contrato:'No
   visita:'Marcar visita',planeado:'Novo recorrente',hipoteca:'Nova hipoteca'};
 /* As ações secundárias do cabeçalho do computador, por separador: só as que o
    canvas desenha no cabeçalho e que a app já tem. Hoje é uma — o «Exportar
-   CSV» dos Movimentos (D-Movimentos), a mesma exportação das Definições →
-   Dados (copias.js:downloadCsv, só com o que é meu: definicoes.js:exportarSoMeu).
+   folha de cálculo» dos Movimentos (D-Movimentos), a mesma exportação das Definições →
+   Dados (copias.js:movimentosXlsx, só com o que é meu: definicoes.js:exportarSoMeu).
    As da Avaliação e do IRS (partilhar, exportar) já estão na barra do topo
    dessas vistas, logo por baixo do cabeçalho, e não se repetem aqui. */
-const ACAO_SECUNDARIA={transactions:{rotulo:'Exportar CSV',act:'exportarSoMeu(downloadCsv)',toca:'nada',quando:()=>(db.transactions||[]).length>0}};
+const ACAO_SECUNDARIA={transactions:{rotulo:'Exportar folha de cálculo',act:'exportarSoMeu(movimentosXlsx)',toca:'nada',quando:()=>(db.transactions||[]).length>0}};
 /* A ação principal do ecrã, no cabeçalho do computador (o canvas: «Novo
    movimento» na Visão geral, «Novo contrato» nos Contratos), na ponta direita
    (index.html:#hdrAcao, a seguir ao sino e aos filtros). É a mesma da folha

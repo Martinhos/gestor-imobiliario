@@ -4,7 +4,7 @@
    cai, o que é renda, o estado de um contrato perante a AT, o NIF com dígito
    de controlo e o prazo do Modelo 2. Nada disto declara nada — resume, e
    aponta o que falta. Quem o mostra é o serviço Declaração (fisco.js); as
-   regras são da base, porque as cópias (o CSV), as definições (IRS e
+   regras são da base, porque as cópias (a folha de cálculo), as definições (IRS e
    dedução), os contratos e as projeções também as usam.
 
    O que muda de ano para ano NÃO vive aqui: as taxas, os escalões da

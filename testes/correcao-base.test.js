@@ -436,29 +436,40 @@ describe('o que morreu sai', () => {
   });
 });
 
-describe('o CSV dos movimentos', () => {
-  // achado A.1-7
-  test('uma célula de texto que começa por = + - @ tabulação ou retorno sai com uma plica à frente; os números ficam números', () => {
+describe('a folha de cálculo dos movimentos e as células do CSV', () => {
+  // achado A.1-7 (KAN-175: os movimentos passaram do CSV a uma folha de cálculo .xlsx)
+  test('na folha dos movimentos, um texto que começa por = + - @ tabulação ou retorno vai como texto, nunca como fórmula; os números ficam números', () => {
     const app = carregarApp();
-    let csv = '';
-    app.download = (n, m, c) => { csv = c; };
-    app.toast = () => {};
+    const json = (x) => JSON.parse(JSON.stringify(x));
     const tx = (o) => app.db.transactions.push(app.normTx(Object.assign({ kind: 'expense', date: '2026-01-01' }, o)));
     tx({ label: '=HYPERLINK("http://mau","clica")', amount: 10, notes: '+351 912', creditor: '@SOMA(A1)', category: '-2+3' });
     tx({ label: '\tcomeça com tabulação', amount: -50, notes: '\rretorno' });
     tx({ label: 'Normal', amount: 20 });
-    app.downloadCsv();
-    const linhas = csv.split('\n').map((l) => l.replace(/^"|"$/g, '').split('";"').map((x) => x.split('""').join('"')));
-    const col = (n) => linhas[0].indexOf(n);
-    const [a, b, c] = linhas.slice(1);
-    assert.equal(a[col('descricao')], "'=HYPERLINK(\"http://mau\",\"clica\")");
-    assert.equal(a[col('comentarios')], "'+351 912");
-    assert.equal(a[col('credor')], "'@SOMA(A1)");
-    assert.equal(a[col('categoria')], "'-2+3");
-    assert.equal(b[col('descricao')], "'\tcomeça com tabulação");
-    assert.equal(b[col('comentarios')], "'\rretorno");
-    assert.equal(b[col('valor')], '-50', 'um valor negativo é um número, não uma fórmula');
-    assert.equal(c[col('descricao')], 'Normal');
+    const folha = app.movimentosFolha();
+    const col = (n) => folha.linhas[0].findIndex((c) => c.v === n);
+    const [a, b, c] = folha.linhas.slice(1);
+    assert.deepEqual(json(a[col('descricao')]), { t: 's', v: '=HYPERLINK("http://mau","clica")' });
+    assert.deepEqual(json(a[col('comentarios')]), { t: 's', v: '+351 912' });
+    assert.deepEqual(json(a[col('credor')]), { t: 's', v: '@SOMA(A1)' });
+    assert.deepEqual(json(a[col('categoria')]), { t: 's', v: '-2+3' });
+    assert.deepEqual(json(b[col('descricao')]), { t: 's', v: '\tcomeça com tabulação' });
+    assert.deepEqual(json(b[col('valor')]), { t: 'n', v: -50 }, 'um valor negativo é um número');
+    assert.deepEqual(json(c[col('descricao')]), { t: 's', v: 'Normal' });
+    const xml = app.xlsxFicheiros([folha]).map((f) => f.texto).join('\n');
+    assert.doesNotMatch(xml, /<f[ >]/, 'nenhuma célula é uma fórmula: os textos vão na tabela de textos partilhados');
+    assert.ok(xml.includes('<t xml:space="preserve">=HYPERLINK(&quot;http://mau&quot;,&quot;clica&quot;)</t>'));
+  });
+
+  test('uma célula de texto do CSV que começa por = + - @ tabulação ou retorno sai com uma plica à frente; os números ficam números', () => {
+    const app = carregarApp();
+    assert.equal(app.celulaCsv('=HYPERLINK("http://mau","clica")'), '"\'=HYPERLINK(""http://mau"",""clica"")"');
+    assert.equal(app.celulaCsv('+351 912'), '"\'+351 912"');
+    assert.equal(app.celulaCsv('@SOMA(A1)'), '"\'@SOMA(A1)"');
+    assert.equal(app.celulaCsv('-2+3'), '"\'-2+3"');
+    assert.equal(app.celulaCsv('\tcomeça com tabulação'), '"\'\tcomeça com tabulação"');
+    assert.equal(app.celulaCsv('\rretorno'), '"\'\rretorno"');
+    assert.equal(app.celulaCsv(-50), '"-50"', 'um valor negativo é um número, não uma fórmula');
+    assert.equal(app.celulaCsv('Normal'), '"Normal"');
   });
 
   // achado A.2-13

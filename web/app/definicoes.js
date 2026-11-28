@@ -65,11 +65,11 @@ function vImport(){
       ?'Repor traz de volta o que a cópia tem e mostra antes o que muda; o que outros registaram e o que é mais recente do que a cópia fica.'
       :'Repor substitui os dados deste aparelho pelos da cópia e mostra antes o que sai.'}</p></section>`;
   const exportar=`<section class="card def-bloco"><h3>Exportar</h3>
-    <p class="small">Os movimentos num CSV que abre no Excel com os acentos certos${anexo?'; o Anexo F numa folha de cálculo (.xlsx), que abre certa também no Google Sheets do telemóvel':''}.</p>
-    <div class="def-botoes"><button class="btn" data-toca="nada" data-click="exportarSoMeu(downloadCsv)">Movimentos (CSV)</button>
+    <p class="small">${anexo?'Os movimentos e o Anexo F, cada um numa folha de cálculo (.xlsx)':'Os movimentos numa folha de cálculo (.xlsx)'}, que abre certa no Excel, no Numbers e no Google Sheets do telemóvel.</p>
+    <div class="def-botoes"><button class="btn" data-toca="nada" data-click="exportarSoMeu(movimentosXlsx)">Movimentos (folha de cálculo)</button>
       ${anexo?`<button class="btn" data-toca="nada" data-click="fiscoCsv()">Anexo F${esc(ano)} (folha de cálculo)</button>`:''}</div>
     ${anexo?notaDoCsvDoAnexo():''}
-    ${fora?`<p class="small">Imóveis onde só colaboras ficam de fora da cópia e do CSV dos movimentos${anexo?'; o do Anexo F é o mesmo da Declaração, com os imóveis de quem declara contigo':''}.</p>`:''}</section>`;
+    ${fora?`<p class="small">Imóveis onde só colaboras ficam de fora da cópia e da folha de cálculo dos movimentos${anexo?'; a do Anexo F é a mesma da Declaração, com os imóveis de quem declara contigo':''}.</p>`:''}</section>`;
   const splitwise=`<section class="card def-bloco"><div class="def-bloco-cab"><h3>Importar do Splitwise</h3>
       ${ult?`<button class="btn sm ghost" data-toca="dados" data-risco="destroi" data-click="undoImport()">Anular a última importação (${ult.n} ${ult.n===1?'movimento':'movimentos'}${ult.data?', '+ult.data:''})</button>`:''}</div>
     <p class="small">No Splitwise: abre o grupo → <b>Export as spreadsheet</b> → guarda o CSV. A seguir escolhes o imóvel e desde quando, e vês as despesas antes de as importar. A app lança o custo de cada uma — sem a parte de quem não é dono, se o grupo tiver o inquilino — e a Declaração conta a tua quota do imóvel.</p>
@@ -105,12 +105,12 @@ function notaDoCsvDoAnexo(){
   return `<p class="small">${txt}</p>
     <div class="def-botoes"><button type="button" class="btn sm" data-toca="ecra" data-click="go('fisco')">${n>0?'Ver o que falta tratar':'Abrir a Declaração'}</button></div>`;
 }
-/* Corre uma exportação (cópia de segurança, CSV) sobre a base só com o que é
+/* Corre uma exportação (cópia de segurança, folha de cálculo dos movimentos) sobre a base só com o que é
    meu: os imóveis onde colaboro e os registos deles ficam de fora. As funções
    de copias.js leem a db global no momento da chamada, por isso troca-se a
    base durante a chamada e repõe-se logo a seguir — sem imóveis de
    colaboração, corre tal e qual.
-   Recebe: fn — a função de exportar (sem argumentos), ex.: driveSave ou downloadCsv.
+   Recebe: fn — a função de exportar (sem argumentos), ex.: driveSave ou movimentosXlsx.
    Devolve: nada — o que fn devolver é ignorado. */
 function exportarSoMeu(fn){
   if(!casasDeColaboracao().length)return void fn();
@@ -259,7 +259,7 @@ const DEF_LINHAS=[
   {sec:'dinheiro',ordem:30,page:'defaults',label:'Valores por omissão',icon:'trend',sub:resumoDosValores},
   {sec:'dinheiro',ordem:40,page:'filtros',label:'Filtros comuns',icon:'filter',sub:resumoDosFiltros},
   {sec:'aplicacao',ordem:10,page:'tema',label:'Tema',linha:linhaDoTema},
-  {sec:'aplicacao',ordem:20,page:'dados',label:'Importar e cópias',icon:'down',sub:'Cópia de segurança, CSV, Splitwise'},
+  {sec:'aplicacao',ordem:20,page:'dados',label:'Importar e cópias',icon:'down',sub:'Cópia de segurança, folha de cálculo, Splitwise'},
   {sec:'sobre',ordem:50,html:()=>card('Rendorium','',`<div class="stat"><span>Versão</span><b>${typeof VERSAO!=='undefined'?esc(VERSAO):'—'}</b></div>
     <div class="stat"><span>Imóveis · contratos</span><b>${db.properties.length} · ${db.contracts.length}</b></div>
     <div class="stat"><span>Inquilinos · proprietários</span><b>${db.tenants.length} · ${db.owners.length}</b></div>
@@ -452,7 +452,7 @@ Object.assign(SUBPAGE,{
   cats:{label:'Categorias, etiquetas e IRS',sub:'Como arrumas os movimentos e em que coluna do Anexo F cai cada despesa'},
   tags:{label:'Categorias, etiquetas e IRS',sub:'Como arrumas os movimentos e em que coluna do Anexo F cai cada despesa'},
   defaults:{label:'Valores por omissão',sub:'Quando um contrato ou uma hipoteca não diz outra coisa'},
-  dados:{label:'Importar e cópias',sub:'Os teus dados à mão: uma cópia, o CSV para o Excel e as despesas do Splitwise'}});
+  dados:{label:'Importar e cópias',sub:'Os teus dados à mão: uma cópia, a folha de cálculo dos movimentos e as despesas do Splitwise'}});
 /* Vista principal das Definições: com setPage preenchido devolve a subpágina
    respetiva (com a cabeça das subpáginas: o Voltar no telemóvel, a navegação
    lateral no computador — backRow); sem ele, a raiz (raizDasDefinicoes). A

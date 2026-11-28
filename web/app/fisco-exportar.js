@@ -1544,102 +1544,12 @@ function fiscoXlsxFolhas(r){
     {nome:'Estimativa e notas',linhas:[['ano','o quê','texto'].map(T).concat(kNotas.slice(3).map(T))].concat(de(F.notas,kNotas)),larguras:[8,10,90].concat(kNotas.slice(3).map(k=>Math.max(14,k.length+2)))}
   ];
 }
-/* O texto que vai dentro de um XML: escapa & < > " e tira os caracteres de
-   controlo que o XML não aceita.
-   Recebe: s — o texto.
-   Devolve: o texto escapado (string). */
-function fiscoXml(s){
-  return String(s==null?'':s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-}
-/* O nome de uma coluna da folha de cálculo: 0 → A, 25 → Z, 26 → AA.
-   Recebe: i — o índice da coluna (a partir de 0).
-   Devolve: as letras (string). */
-function fiscoXlsxColuna(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
-/* Os ficheiros de dentro do .xlsx (SpreadsheetML, ECMA-376), das folhas do
-   fiscoXlsxFolhas: os textos e os códigos na tabela de textos partilhados
-   (sharedStrings), como texto — os códigos guardam os zeros à esquerda —, e
-   os euros como números, com o formato de duas casas (o 4 da norma,
-   «#,##0.00», que cada programa mostra com os separadores da sua língua);
-   as percentagens e as contagens como números, no formato geral. O
-   cabeçalho de cada folha vai a negrito, fixo no topo.
-   Recebe: folhas — o que o fiscoXlsxFolhas devolve.
-   Devolve: [{nome, texto}] — o caminho dentro do zip e o XML (string). */
-function fiscoXlsxFicheiros(folhas){
-  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',NS='http://schemas.openxmlformats.org/';
-  const textos=[],idx=new Map();
-  const sst=v=>{if(!idx.has(v)){idx.set(v,textos.length);textos.push(v)}return idx.get(v)};
-  const cel=(c,ref,cab)=>{
-    if(!c)return '';
-    if(c.t==='n')return `<c r="${ref}" s="${c.casas===undefined||c.casas===2?2:0}"><v>${c.v}</v></c>`;
-    if(c.v==='')return '';
-    return `<c r="${ref}" t="s"${cab?' s="1"':''}><v>${sst(c.v)}</v></c>`;
-  };
-  const folhaXml=f=>{
-    const linhas=f.linhas.map((l,i)=>`<row r="${i+1}">${l.map((c,j)=>cel(c,fiscoXlsxColuna(j)+(i+1),i===0)).join('')}</row>`).join('');
-    const cols=(f.larguras||[]).map((w,j)=>`<col min="${j+1}" max="${j+1}" width="${w}" customWidth="1"/>`).join('');
-    return X+`<worksheet xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${NS}officeDocument/2006/relationships">`
-      +`<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
-      +(cols?`<cols>${cols}</cols>`:'')+`<sheetData>${linhas}</sheetData></worksheet>`;
-  };
-  const sheets=folhas.map((f,i)=>({nome:'xl/worksheets/sheet'+(i+1)+'.xml',texto:folhaXml(f)}));
-  const ct='application/vnd.openxmlformats-officedocument.spreadsheetml';
-  return [
-    {nome:'[Content_Types].xml',texto:X+`<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>`
-      +`<Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="${ct}.sharedStrings+xml"/>`
-      +folhas.map((f,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${ct}.worksheet+xml"/>`).join('')+`</Types>`},
-    {nome:'_rels/.rels',texto:X+`<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
-    {nome:'xl/workbook.xml',texto:X+`<workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${NS}officeDocument/2006/relationships"><sheets>`
-      +folhas.map((f,i)=>`<sheet name="${fiscoXml(f.nome)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+`</sheets></workbook>`},
-    {nome:'xl/_rels/workbook.xml.rels',texto:X+`<Relationships xmlns="${NS}package/2006/relationships">`
-      +folhas.map((f,i)=>`<Relationship Id="rId${i+1}" Type="${NS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')
-      +`<Relationship Id="rId${folhas.length+1}" Type="${NS}officeDocument/2006/relationships/styles" Target="styles.xml"/>`
-      +`<Relationship Id="rId${folhas.length+2}" Type="${NS}officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>`},
-    {nome:'xl/styles.xml',texto:X+`<styleSheet xmlns="${NS}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>`
-      +`<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>`
-      +`<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
-      +`<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>`
-      +`<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
-    ...sheets,
-    /* os textos partilhados no fim: só depois das folhas se sabem todos */
-    {nome:'xl/sharedStrings.xml',get texto(){return X+`<sst xmlns="${NS}spreadsheetml/2006/main" count="${textos.length}" uniqueCount="${textos.length}">`
-      +textos.map(t=>`<si><t xml:space="preserve">${fiscoXml(t)}</t></si>`).join('')+`</sst>`}}
-  ];
-}
-/* O CRC-32 de uma sequência de bytes (o do zip, polinómio 0xEDB88320).
-   Recebe: b — os bytes (Uint8Array).
-   Devolve: o CRC (número sem sinal, 32 bits). */
-function fiscoCrc32(b){
-  let t=fiscoCrc32.t;
-  if(!t){t=fiscoCrc32.t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}
-  let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);
-  return (c^0xFFFFFFFF)>>>0;
-}
-/* Um zip sem compressão (o método 0, STORE), com o CRC de cada ficheiro: o
-   que o .xlsx é por fora. A app não tem bibliotecas nem as carrega de fora
-   (a CSP), e para uma folha destas não é preciso comprimir.
-   Recebe: ficheiros — [{nome, texto}] (o texto vai em UTF-8).
-   Devolve: os bytes do zip (Uint8Array). */
-function fiscoZip(ficheiros){
-  const enc=new TextEncoder(),partes=[],centrais=[];let pos=0;
-  const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
-  /* a data e a hora de DOS de 1 de janeiro de 2026, 00:00 (o zip pede uma) */
-  const hora=0,dia=((2026-1980)<<9)|(1<<5)|1;
-  ficheiros.forEach(f=>{
-    const nome=enc.encode(f.nome),dados=enc.encode(f.texto),crc=fiscoCrc32(dados);
-    const cab=Uint8Array.from([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(hora),...u16(dia),...u32(crc),...u32(dados.length),...u32(dados.length),...u16(nome.length),...u16(0)]);
-    centrais.push(Uint8Array.from([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(hora),...u16(dia),...u32(crc),...u32(dados.length),...u32(dados.length),...u16(nome.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(pos)]),nome);
-    partes.push(cab,nome,dados);pos+=cab.length+nome.length+dados.length;
-  });
-  const tamC=centrais.reduce((s,x)=>s+x.length,0);
-  const fim=Uint8Array.from([...u32(0x06054b50),...u16(0),...u16(0),...u16(ficheiros.length),...u16(ficheiros.length),...u32(tamC),...u32(pos),...u16(0)]);
-  const tudo=partes.concat(centrais,[fim]),out=new Uint8Array(tudo.reduce((s,x)=>s+x.length,0));
-  let k=0;tudo.forEach(x=>{out.set(x,k);k+=x.length});
-  return out;
-}
-/* Os bytes do .xlsx do Anexo F de um resumo (fiscoXlsxFolhas, fiscoXlsxFicheiros, fiscoZip).
+/* Os bytes do .xlsx do Anexo F de um resumo: as folhas do fiscoXlsxFolhas
+   pelo escritor de folhas de cálculo da base (copias.js:xlsxBytes, o mesmo
+   dos movimentos — KAN-175).
    Recebe: r — o resumo (resumoFiscal).
    Devolve: os bytes (Uint8Array). */
-function fiscoXlsxBytes(r){return fiscoZip(fiscoXlsxFicheiros(fiscoXlsxFolhas(r)))}
+function fiscoXlsxBytes(r){return xlsxBytes(fiscoXlsxFolhas(r))}
 /* Exporta o Anexo F do ano da página numa folha de cálculo .xlsx
    (anexo-f-AAAA.xlsx, KAN-126-8): abre no Excel, no Numbers e no Google
    Sheets do telemóvel com os acentos certos — o CSV, que a app do Sheets no
@@ -1649,7 +1559,7 @@ function fiscoXlsxBytes(r){return fiscoZip(fiscoXlsxFicheiros(fiscoXlsxFolhas(r)
    Devolve: nada — dispara a descarga. */
 function fiscoXlsx(){
   const ano=fiscoAnoAtual();
-  download('anexo-f-'+ano+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',fiscoXlsxBytes(resumoFiscal(ano)));
+  download('anexo-f-'+ano+'.xlsx',XLSX_MIME,fiscoXlsxBytes(resumoFiscal(ano)));
   toast('Folha de cálculo exportada.');
 }
 /* O nome antigo da exportação do Anexo F, que outros ecrãs ainda chamam (o
