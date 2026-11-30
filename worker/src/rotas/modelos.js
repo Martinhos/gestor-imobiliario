@@ -35,6 +35,8 @@ const GUARDA_REMOVIDO = 24 * 3600 * 1000;
 const TETO_USAR = 20;
 // Modelos gravados por pessoa, por janela de 15 minutos.
 const TETO_GRAVAR = 20;
+// Modelos atualizados com os dados da conta por pessoa, por janela de 15 minutos.
+const TETO_ATUALIZAR = 20;
 // A confirmação que o pedido de substituir tem de trazer (a janela manda-a).
 export const CONFIRMAR = 'substituir';
 // A forma do id de um cenário do código (web/app/modelos-cenarios.js).
@@ -81,7 +83,8 @@ export function donoDaEquipa(eu) {
    /api/modelos/:id {nome} renomeia; DELETE /api/modelos/:id remove (brando,
    só os que não são de base); POST …/repor desfaz a remoção; POST …/usar
    {confirmar, entidades?} substitui os dados desta conta de teste pelos do
-   modelo.
+   modelo; POST …/atualizar {nome} grava os dados desta conta nesse modelo
+   (KAN-179).
    Recebe: c — o contexto do pedido montado pelo handleApi (env, request,
    ctx, url, method, seg e o utilizador em c.me).
    Devolve: a Response, ou nada (undefined) quando o caminho não é dos modelos. */
@@ -94,7 +97,7 @@ export async function rotasModelos(c) {
 
 /* As mesmas rotas para o back office do dev (/api/equipa/modelos…), com a
    pessoa da equipa no lugar da conta: lista, renomeia, ordena e remove os
-   modelos dela; gravar e usar pedem uma conta, e aqui não há (403).
+   modelos dela; gravar, atualizar e usar pedem uma conta, e aqui não há (403).
    Recebe: c — o contexto do back office ({env, request, url, method, path,
    eu}, com eu a sessão de equipa).
    Devolve: a Response, ou nada (undefined) quando o caminho não é dos modelos. */
@@ -124,6 +127,7 @@ async function tratar(c, quem) {
   if (seg.length === 3 && method === 'DELETE') return remover(env, quem.dono, id);
   if (seg[3] === 'repor' && method === 'POST') return repor(env, quem.dono, id);
   if (seg[3] === 'usar' && method === 'POST') return usarModelo(c, quem, id);
+  if (seg[3] === 'atualizar' && method === 'POST') return atualizarModelo(env, request, quem, id);
   return err(404, 'Rota desconhecida.');
 }
 
@@ -156,15 +160,23 @@ async function umModelo(env, dono, id) {
 }
 
 /* Um modelo como o cliente o lê: sem os dados (que só o usar lê) e com o
-   resumo como objeto.
+   resumo como objeto. O momento em que os dados foram atualizados com os de
+   uma conta (atualizarModelo) vive no resumo gravado, na chave atualizadoEm
+   — a coluna atualizado_em muda também ao renomear e ao reordenar, e a
+   tabela não ganhou outra (sem migração) —, e sai à parte.
    Recebe: r — a linha de qa_modelos.
-   Devolve: {id, tipo, cenario, nome, ordem, origem, ticket, criadoEm, resumo}. */
+   Devolve: {id, tipo, cenario, nome, ordem, origem, ticket, criadoEm, atualizadoEm, resumo}. */
 export function modeloParaFora(r) {
-  let resumo = null;
+  let resumo = null, atualizadoEm = null;
   try { resumo = r.resumo ? JSON.parse(r.resumo) : null; } catch (e) { resumo = null; }
+  if (resumo && typeof resumo === 'object' && 'atualizadoEm' in resumo) {
+    atualizadoEm = Number(resumo.atualizadoEm) || null;
+    resumo = Object.assign({}, resumo);
+    delete resumo.atualizadoEm;
+  }
   return {
     id: r.id, tipo: r.tipo, cenario: r.cenario || null, nome: r.nome || null, ordem: Number(r.ordem) || 0,
-    origem: r.origem, ticket: r.ticket || null, criadoEm: Number(r.criado_em) || 0, resumo,
+    origem: r.origem, ticket: r.ticket || null, criadoEm: Number(r.criado_em) || 0, atualizadoEm, resumo,
   };
 }
 
@@ -488,23 +500,79 @@ async function gravarConta(env, request, quem) {
   const vivos = await env.DB.prepare('SELECT COUNT(*) AS n, MAX(ordem) AS m FROM qa_modelos WHERE dono = ? AND removido_em IS NULL').bind(quem.dono).first();
   if (vivos && vivos.n >= TETO_MODELOS) return err(409, 'Já tens ' + TETO_MODELOS + ' modelos. Remove algum antes de gravar outro.');
   const entidades = await entidadesDaConta(env, quem.conta.id);
-  const texto = JSON.stringify({ conta: quem.conta.id, entidades });
   const id = crypto.randomUUID(), t = now();
-  let dados = texto, chave = null;
-  if (texto.length > TETO_NA_BASE) {
-    if (!env.FILES) return err(413, 'Esta conta tem dados de mais para um modelo.');
-    chave = 'modelos/' + id;
-    await env.FILES.put(chave, new TextEncoder().encode(texto), { httpMetadata: { contentType: 'application/json' } });
-    dados = null;
-  }
+  const guardado = await dadosParaGuardar(env, id, quem.conta.id, entidades);
+  if (guardado.erro) return guardado.erro;
   const ordem = vivos && vivos.n ? Number(vivos.m) + 1 : 0;
   const resumo = resumoDe(entidades);
   await env.DB.prepare(
     `INSERT INTO qa_modelos (id, dono, nome, ordem, tipo, dados, dados_r2, resumo, origem, criado_em, atualizado_em)
      VALUES (?, ?, ?, ?, 'dados', ?, ?, ?, 'pessoa', ?, ?)`
-  ).bind(id, quem.dono, nome, ordem, dados, chave, JSON.stringify(resumo), t, t).run();
+  ).bind(id, quem.dono, nome, ordem, guardado.dados, guardado.chave, JSON.stringify(resumo), t, t).run();
   const r = await env.DB.prepare('SELECT * FROM qa_modelos WHERE id = ?').bind(id).first();
   return json({ modelo: modeloParaFora(r) }, 201);
+}
+
+/* Os dados de um modelo gravado, prontos para a linha: o JSON {conta,
+   entidades} na base, ou, acima de TETO_NA_BASE, no R2 em modelos/<id> (a
+   mesma chave sempre: atualizar escreve por cima).
+   Recebe: env — o ambiente do worker (R2 em env.FILES); id — o do modelo;
+   contaId — a conta de onde vêm; entidades — as de entidadesDaConta.
+   Devolve: promessa de {dados, chave} (um dos dois a null), ou {erro} com a
+   Response 413 quando são grandes de mais e não há R2. */
+async function dadosParaGuardar(env, id, contaId, entidades) {
+  const texto = JSON.stringify({ conta: contaId, entidades });
+  if (texto.length <= TETO_NA_BASE) return { dados: texto, chave: null };
+  if (!env.FILES) return { erro: err(413, 'Esta conta tem dados de mais para um modelo.') };
+  const chave = 'modelos/' + id;
+  await env.FILES.put(chave, new TextEncoder().encode(texto), { httpMetadata: { contentType: 'application/json' } });
+  return { dados: null, chave };
+}
+
+/* POST /api/modelos/:id/atualizar {nome}: grava os dados atuais da conta
+   num modelo que já existe (o «Atualizar» da janela, KAN-179), com a mesma
+   recolha do gravarConta (entidadesDaConta, por isso o cliente envia antes o
+   que tiver por enviar) e os mesmos limites (o R2 acima do teto, um travão
+   com a chave própria). O modelo fica com o id, o nome que se via e o lugar
+   na ordem; passa a 'dados', com o resumo novo (e nele o momento,
+   atualizadoEm, que a lista mostra). Um cenário (de base ou de um ticket)
+   passa a modelo gravado no mesmo lugar ('pessoa', sem cenário, com o nome
+   que o cliente mostrava, que vem no corpo): o de base volta a nascer na
+   lista seguinte (semearBase), por isso conta para o teto dos modelos. Tudo
+   numa instrução só da D1, presa ao dono e ao modelo vivo: ou fica, ou nada.
+   As portas, por esta ordem: uma conta (403 no back office), o travão (429),
+   o modelo da pessoa (404, também o de outra pessoa), o teto (409).
+   Recebe: env; request — o corpo traz {nome} (o nome à vista; só conta num
+   modelo sem nome dado); quem — {dono, conta}; id — o do modelo.
+   Devolve: promessa da Response {modelo}. */
+async function atualizarModelo(env, request, quem, id) {
+  if (!quem.conta) return err(403, 'No back office não há dados de uma conta para gravar: atualiza o modelo na app, na conta de teste.');
+  const b = await body(request);
+  if (!(await rateLimit(env, 'mdl-atualizar:' + quem.dono, TETO_ATUALIZAR, 900))) {
+    return err(429, 'Atualizaste muitos modelos seguidos. Espera um pouco.');
+  }
+  const r = await umModelo(env, quem.dono, id);
+  if (!r) return naoExiste();
+  if (r.origem === 'base') {
+    const vivos = await env.DB.prepare('SELECT COUNT(*) AS n FROM qa_modelos WHERE dono = ? AND removido_em IS NULL').bind(quem.dono).first();
+    if (vivos && vivos.n >= TETO_MODELOS) return err(409, 'Já tens ' + TETO_MODELOS + ' modelos. Remove algum antes de atualizar um modelo de base (ele volta a nascer na lista).');
+  }
+  const nome = r.nome || nomeValido(b && b.nome) || r.cenario || 'Modelo';
+  const entidades = await entidadesDaConta(env, quem.conta.id);
+  const guardado = await dadosParaGuardar(env, r.id, quem.conta.id, entidades);
+  if (guardado.erro) return guardado.erro;
+  const t = now();
+  const resumo = Object.assign(resumoDe(entidades), { atualizadoEm: t });
+  const feito = await env.DB.prepare(
+    `UPDATE qa_modelos SET nome = ?, tipo = 'dados', cenario = NULL, origem = 'pessoa', ticket = NULL,
+       dados = ?, dados_r2 = ?, resumo = ?, atualizado_em = ?
+     WHERE id = ? AND dono = ? AND removido_em IS NULL`
+  ).bind(nome, guardado.dados, guardado.chave, JSON.stringify(resumo), t, r.id, quem.dono).run();
+  if (feito && feito.meta && feito.meta.changes === 0) return naoExiste();   // removido entretanto
+  // os dados que estavam no R2 e agora cabem na base: a cópia velha sai
+  if (r.dados_r2 && !guardado.chave && env.FILES) { try { await env.FILES.delete(r.dados_r2); } catch (e) { /* um órfão no R2 do dev, sem dano */ } }
+  const novo = await env.DB.prepare('SELECT * FROM qa_modelos WHERE id = ?').bind(r.id).first();
+  return json({ modelo: modeloParaFora(novo) });
 }
 
 /* POST /api/modelos/:id/usar {confirmar: 'substituir', entidades?}: troca os

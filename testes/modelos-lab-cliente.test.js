@@ -2,7 +2,7 @@
 // app inteira com a API simulada: o caminho das rotas (a app e o back
 // office); as três ordens da lista (a personalizada, o nome à portuguesa, a
 // criação dos mais recentes primeiro); a lista (o nome do cenário ou o dado,
-// o selo da origem, «Remover» só nos que não são de base, «Usar» desligado
+// sem selo da origem (KAN-179), «Remover» só nos que não são de base, «Usar» desligado
 // numa conta normal, o texto escapado e sem style= nem on…=); um cenário
 // construído num db à parte e exportado como a sincronização exporta, com o
 // db da app intacto; a confirmação que diz o que se perde; substituir (envia o
@@ -125,7 +125,7 @@ describe('a lista', () => {
     assert.match(html, /Teste do Lab/);
     assert.match(html, /Árvore &lt;b&gt;/);
     assert.doesNotMatch(html, /<b>'/);
-    assert.match(html, /Do ticket KAN-127/);
+    assert.doesNotMatch(html, /Do ticket|>Base<|>Gravado<|mdl-selo/, 'sem os selos da origem (KAN-179)');
     assert.match(html, /Gravado a [0-9/]+: 2 imóveis, 1 contrato e 5 movimentos\./);
     assert.match(html, /Arrasta pela pega/);
     assert.equal((html.match(/class="mdl-pega"/g) || []).length, 3);
