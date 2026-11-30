@@ -4588,7 +4588,11 @@ euro. A mesma coluna não serve dois campos: escolhida num, o outro passa a
 última escolhida (splitwise.js:swColunas), e a janela lista-as. A escolha
 manda em tudo o que lê colunas — a pré-visualização, a pergunta de quem não
 é dono, a quota e a chave da linha —, por isso reimportar com outra escolha
-pode não reconhecer as linhas já importadas.
+pode não reconhecer as linhas já importadas. Um CSV codificado duas vezes
+(o UTF-8 lido como Latin-1 e gravado outra vez, como chega o do Splitwise
+depois de passar por uma app de mensagens: «DescriÃ§Ã£o») lê-se reparado
+antes de tudo (splitwise.js:swRepararCodificacao), só quando os bytes dão
+UTF-8 válido, e a janela di-lo.
 
 A categoria vem da categoria do Splitwise e, quando ela não diz nada
 («General»), da descrição (splitwise.js:mapCat): o IMI e o AIMI às
@@ -4598,7 +4602,8 @@ confirmar. Os nomes de origem passam aos desta conta pelo id
 (splitwise.js:swNaConta). A pré-visualização mostra, por grupo, a categoria
 e a coluna do Anexo F, e diz quantas ficam a confirmar.
 
-Ficam de fora, contados: os acertos entre as pessoas, pelo nome e, como
+Ficam de fora, contados: os acertos entre as pessoas, pelo nome (o
+pagamento de uma a outra e o «Liquidar todos os saldos» do grupo) e, como
 rede, pela forma da linha (splitwise.js:swEhAcerto); os custos negativos,
 que são reembolsos e não despesas; as linhas noutra moeda, até se escrever
 o valor em euros, e a moeda vai às notas; as que já estão na base do

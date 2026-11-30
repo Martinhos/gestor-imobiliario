@@ -140,6 +140,7 @@ confere que cada uma aponta para código que existe.
 - 2026-11-28 · As respostas do Martinho à ronda de 11-27: as freguesias do INE, o pai virtual, os movimentos numa folha de cálculo e os Termos (KAN-173, KAN-171, KAN-174, KAN-175, KAN-176)
 - 2026-11-30 · A ronda do kanban de 30/11: a seta das janelas, o seletor da coluna, a página IRS, os quartos, o «É só meu», as rendas pagas em parte, o Lab e a pílula (KAN-129, KAN-151, KAN-152, KAN-153, KAN-154, KAN-171, KAN-174, KAN-177, KAN-178, KAN-179, KAN-180, KAN-181, KAN-182)
 - 2026-11-30 · O nome da coluna muda-se no próprio quadro (KAN-178)
+- 2026-11-30 · Na importação do Splitwise escolhe-se a coluna de cada campo (KAN-185)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5174,3 +5175,11 @@ São só as colunas: um mapa das categorias do Splitwise para as da app fica de 
 a descrição. A mesma coluna em dois campos deixa o outro em «Nenhuma», em vez de dar erro, porque o caso típico é trocar
 duas colunas e o erro encravava a troca. A chave da linha segue as colunas escolhidas: é a regra de sempre (as colunas
 do CSV), e não muda o que o D11 e o D122 a D129 fazem com as linhas.
+
+O mesmo dia, depois do comentário do Martinho com o CSV do grupo dele («Este é o formato exportado pelo splitwise»): os
+cabeçalhos já eram os que a app conhece (Data, Descrição, Categoria, Custo, Moeda), mas o ficheiro vinha codificado duas
+vezes («DescriÃ§Ã£o», «Martinho FÃ© Santos»: o UTF-8 lido como Latin-1 e gravado outra vez, pelo WhatsApp por onde
+passou). A descrição não se encontrava, as 90 despesas entravam como «Despesa Splitwise» e as categorias com acentos
+iam a «Outros»: era isto que os seletores não resolviam, porque o texto continuava estragado. A importação passou a
+repará-lo ao ler, só quando os bytes dão UTF-8 válido, para um ficheiro bom nunca mudar. O mesmo ficheiro trazia um
+«Liquidar todos os saldos» em «Geral», que entrava como despesa de 261,59 €: passou aos nomes do acerto.
