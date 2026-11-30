@@ -543,6 +543,31 @@ function cenModeradaDeUmaVez(){
   return cenDados(o,{properties:[p],tenants:[t],contracts:[c],transactions:txs,settings:cenSituacao(T)});
 }
 
+/* «Reembolso do seguro» (KAN-183, KAN-184): um T2 arrendado no ano, com a
+   receita «Devolução Seguro» de 1 215 € em Reembolsos › Seguro e quatro
+   despesas que a AT não aceita (o seguro multirriscos, a reparação de
+   eletrodomésticos, o notário e os registos, a avaliação). Na Análise › IRS,
+   «A tratar» tem o aviso do reembolso do seguro com «É uma indemnização»
+   (abre a receita já mudada, no Contrato), o das despesas com «Confirmar as
+   4», e os avisos cinzentos com «Já vi». É o caso do Martinho, que estava na
+   produção.
+   Devolve: os dados (cenDados). */
+function cenReembolsoSeguro(){
+  const T=cenAnoDaDeclaracao(),o=donoDoExemplo();
+  const p=cenImovel(o,{name:'T2 Benfica',address:'Benfica, Lisboa',value:185000,purchase:142000,
+    distrito:'Lisboa',freguesiaCodigo:'110659',tipologia:'T2',vpt:52000,matrix:'3120',fraction:'B',purchaseDate:cenDia(T-1,10,29)});
+  const t=normPerson({name:'Rita Sousa',phone:'912 000 131',nif:'220000220',gender:'f',marital:'Solteiro(a)'});
+  const c=cenContrato({propertyId:p.id,tenantIds:[t.id],rent:750,deposit:1500,payDay:8,start:cenDia(T,1,1)},
+    {numero:'1241077',celebracao:cenDia(T-1,12,15)});
+  const d=(label,amount,mes,category,sub)=>normTx({kind:'expense',label,amount,date:cenDia(T,mes,12),propertyId:p.id,category,sub,paidBy:o.id});
+  const movs=cenAteHoje([
+    normTx({kind:'income',label:'Devolução Seguro',amount:1215,date:cenDia(T,3,20),propertyId:p.id,category:'Reembolsos',sub:'Seguro',paidBy:o.id}),
+    d('Seguro multirriscos',59.84,2,'Seguros','Multirriscos'),
+    d('Reparação da máquina de lavar',519.96,4,'Manutenção e reparações','Eletrodomésticos'),
+    d('Escritura e registo',591.17,1,'Serviços profissionais','Notário e registos'),
+    d('Comissão de avaliação',239.2,1,'Serviços profissionais','Avaliação')]);
+  return cenDados(o,{properties:[p],tenants:[t],contracts:[c],transactions:[].concat(cenRendas(c,'Renda T2 Benfica',T),movs,cenSelo(c,o)),settings:cenSituacao(T)});
+}
 /* Os modelos de base, pela ordem em que nascem a cada pessoa no Lab. O id é
    o que fica gravado (qa_modelos, tipo «cenario»): nunca muda. O nome é curto
    e a descrição diz numa linha o que o cenário deixa testar. */
@@ -597,7 +622,10 @@ const MODELOS_CENARIOS=[
     construir:cenQuartos},
   {id:'moderada-de-uma-vez',nome:'Renda moderada paga de uma vez',base:false,
     descricao:'Uma renda de 2 250 € com dois meses pagos num movimento de 4 500 €: a média pelos meses em vigor fica nos 10 %.',
-    construir:cenModeradaDeUmaVez}];
+    construir:cenModeradaDeUmaVez},
+  {id:'reembolso-seguro',nome:'Reembolso do seguro',base:false,
+    descricao:'A «Devolução Seguro» de 1 215 € e quatro despesas que a AT não aceita: os botões de «A tratar» na Análise.',
+    construir:cenReembolsoSeguro}];
 /* Um modelo de base pelo id.
    Recebe: id — o id do cenário (texto).
    Devolve: o cenário ({id, nome, descricao, construir}), ou null. */

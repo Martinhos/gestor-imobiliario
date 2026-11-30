@@ -79,7 +79,7 @@ describe('a lista dos modelos de base', () => {
   const app = montar('2026-11-26');
   const L = json(app.MODELOS_CENARIOS.map((m) => ({ id: m.id, nome: m.nome, descricao: m.descricao, f: typeof m.construir, base: m.base })));
   const DE_BASE = ['exemplo', 'vazio', 'prejuizo', 'isencoes-6h-6f', 'reducao', 'reducao-terminada', 'renda-dezembro'];
-  const DOS_TICKETS = ['conjunta', 'imovel-franca', 'donos-por-confirmar', 'bloco-fiscal', 'obras-antes', 'encargos-inquilino', 'renda-parcial', 'categoria-b', 'quartos', 'moderada-de-uma-vez'];
+  const DOS_TICKETS = ['conjunta', 'imovel-franca', 'donos-por-confirmar', 'bloco-fiscal', 'obras-antes', 'encargos-inquilino', 'renda-parcial', 'categoria-b', 'quartos', 'moderada-de-uma-vez', 'reembolso-seguro'];
 
   test('cada um é {id, nome, descricao, construir}, com ids estáveis e sem repetir', () => {
     assert.deepEqual(L.map((m) => m.id), DE_BASE.concat(DOS_TICKETS));
@@ -540,6 +540,18 @@ for (const hoje of DIAS) {
       assert.ok(cob, 'o aviso dos meses sem renda');
       assert.match(cob.texto, /há pagamentos de vários meses num movimento: não registes as rendas outra vez/);
       assert.ok(!r.avisos.some((a) => a.nivel === 'falta'), 'sem faltas: ' + r.avisos.filter((a) => a.nivel === 'falta').map((a) => a.texto).join(' | '));
+    });
+
+    test('«Reembolso do seguro» (KAN-183, KAN-184): os três botões de «A tratar» estão lá para testar', () => {
+      const { d, r } = cenario(hoje, 'reembolso-seguro');
+      assert.ok(d.transactions.every((t) => t.date <= hoje), 'nada depois de hoje');
+      const seg = r.avisos.find((a) => /^Reembolso do seguro de \d{4}: Devolução Seguro, 1 215 €/.test(a.texto.replace(/[  ]/g, ' ')));
+      assert.ok(seg, 'o aviso do reembolso do seguro');
+      assert.equal(seg.acaoTexto, 'É uma indemnização');
+      assert.equal(seg.acaoToca, 'camada', 'com o contrato para ligar, abre a receita');
+      const nao = r.avisos.find((a) => /despesas de \d{4} .* não contam nos gastos/.test(a.texto));
+      assert.ok(nao, 'o aviso das despesas que a AT não aceita');
+      assert.equal(nao.acaoTexto, 'Confirmar as 4');
     });
   });
 }
