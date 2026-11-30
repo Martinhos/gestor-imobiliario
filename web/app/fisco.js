@@ -568,8 +568,12 @@ function fiscoObrigacoesCard(r,temPrazos){
   const cor={falta:'red',aviso:'amber',info:'grey'};
   if(temPrazos===undefined)temPrazos=fisPrazosLista().length>0;
   const abrir=a=>a.abrir?`<button type="button" class="btn sm" data-toca="${esc(a.toca||'camada')}" data-click="${a.abrir}">${a.abrirTexto?esc(a.abrirTexto):fiscoRotuloDoAviso(a.abrir)}</button>`:'';
+  /* a ação que vai ao servidor («É só meu») sai ocupada enquanto está a
+     caminho (imovel.js:imvBotaoDaAcao): um repinte a meio não a devolve */
+  const fazer=a=>servicoLigado('properties')?imvBotaoDaAcao('btn sm primary',esc(a.acaoToca||'camada'),a.acao,a.acaoTexto)
+    :`<button type="button" class="btn sm primary" data-toca="${esc(a.acaoToca||'camada')}" data-click="${a.acao}">${esc(a.acaoTexto)}</button>`;
   const botoes=a=>a.acao&&a.acaoTexto
-    ?`<span class="chips-fila fis-ob-acoes"><button type="button" class="btn sm primary" data-toca="${esc(a.acaoToca||'camada')}" data-click="${a.acao}">${esc(a.acaoTexto)}</button>${abrir(a)}</span>`
+    ?`<span class="chips-fila fis-ob-acoes">${fazer(a)}${abrir(a)}</span>`
     :abrir(a);
   const row=(a,i)=>`<div class="fis-ob"><span class="badge ${cor[a.nivel]||'amber'} fis-num">${i+1}</span><p>${esc(a.texto)}</p>${botoes(a)}</div>`;
   const nTratar=r.avisos.filter(a=>a.nivel!=='info').length;

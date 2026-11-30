@@ -1882,7 +1882,7 @@ function fiscoAvisos(r){
   aCem.forEach(p=>add('Imóvel '+String(p.name||'')+': há mais donos além de ti? Conta por inteiro nesta declaração. Se tem outros donos fora da app — um irmão, um herdeiro, o teu cônjuge se o imóvel está em nome dos dois —, '
     +'escreve-os com a quota de cada um: cada dono declara só a sua parte (CIRS art. 19.º)',
     ...se('properties',`imvAbrirQuotas('${jsq(p.id)}','sim')`,'camada'),'aviso',
-    Object.assign({abrirTexto:'Há outros donos'},fiscoAvAcao('properties',`imvSoMeu('${jsq(p.id)}')`,'É só meu'))));
+    Object.assign({abrirTexto:'Há outros donos'},fiscoAvAcao('properties',`imvSoMeu('${jsq(p.id)}')`,'É só meu','dados'))));
   /* as quotas de cada imóvel: quem saiu, a proposta pendente, as que não
      somam 100 %, as sem data, os donos de fora por confirmar com mais do que
      uma conta (fiscoAvQuotasDasCasas); e as rendas e o IMI que contam por

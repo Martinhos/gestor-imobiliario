@@ -2794,6 +2794,54 @@ function imvAbrirQuotas(hid,estado){
   if(e&&typeof e.scrollIntoView==='function')try{e.scrollIntoView({block:'center'})}catch(x){}
   if(estado==='sim'&&e)try{e.focus({preventScroll:true})}catch(x){}
 }
+/* As ações a caminho do servidor, pelo texto da ação (o data-click do botão,
+   «imvSoMeu('id')»): enquanto lá estão, os botões dessa ação ficam ocupados
+   (imvBotoesOcupados, imvBotaoDaAcao) e quem a corre não a manda outra vez. */
+const IMV_ACOES_A_CAMINHO={};
+/* O que um botão ocupado diz: a roda pequena e «A guardar…». */
+const IMV_A_GUARDAR='<span class="imv-roda" aria-hidden="true"></span>A guardar…';
+/* Uma ação está a caminho do servidor?
+   Recebe: acao — o texto da ação.
+   Devolve: true enquanto não voltou. */
+function imvAcaoACaminho(acao){return Object.prototype.hasOwnProperty.call(IMV_ACOES_A_CAMINHO,String(acao))}
+/* Uma ação partiu para o servidor: fica a caminho e os botões dela, no ecrã,
+   ficam ocupados.
+   Recebe: acao — o texto da ação.
+   Devolve: a função que a dá por acabada (os botões voltam ao que eram). */
+function imvAcaoComecou(acao){
+  const k=String(acao);IMV_ACOES_A_CAMINHO[k]=1;imvBotoesOcupados(k,true);
+  return ()=>{delete IMV_ACOES_A_CAMINHO[k];imvBotoesOcupados(k,false)};
+}
+/* Os botões do ecrã com esta ação, ocupados ou livres: ocupados dizem
+   «A guardar…» com a roda, com aria-busy e aria-disabled (e não disabled: o
+   foco fica no botão, como em cloud/avisos-email.js), e guardam o rótulo em
+   data-rotulo; livres voltam a ele. Só mexe nos botões, sem repintar: o
+   toque que chegou fica onde estava.
+   Recebe: acao — o texto da ação; sim — true ocupa, false liberta.
+   Devolve: nada. */
+function imvBotoesOcupados(acao,sim){
+  if(typeof document==='undefined'||typeof document.querySelectorAll!=='function')return;
+  Array.from(document.querySelectorAll('button[data-click]')||[]).filter(b=>b.getAttribute('data-click')===acao).forEach(b=>{
+    if(sim){
+      if(b.getAttribute('data-rotulo')==null)b.setAttribute('data-rotulo',b.textContent);
+      b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true');b.innerHTML=IMV_A_GUARDAR;
+    }else if(b.getAttribute('aria-busy')==='true'){
+      const r=b.getAttribute('data-rotulo');
+      b.removeAttribute('aria-busy');b.removeAttribute('aria-disabled');b.removeAttribute('data-rotulo');
+      if(r!=null)b.textContent=r;
+    }
+  });
+}
+/* O botão de uma ação que vai ao servidor, já ocupado se ela estiver a
+   caminho (um render a meio não o devolve ao rótulo): o do cartão das quotas
+   e o dos avisos da Declaração (fisco.js:fiscoObrigacoesCard).
+   Recebe: classe — as classes do botão; toca — o data-toca; acao — o
+   data-click (já escapado para o atributo); texto — o rótulo.
+   Devolve: o HTML do botão. */
+function imvBotaoDaAcao(classe,toca,acao,texto){
+  const oc=imvAcaoACaminho(acao);
+  return `<button type="button" class="${classe}" data-toca="${toca}" data-click="${acao}"${oc?` aria-busy="true" aria-disabled="true" data-rotulo="${esc(texto)}"`:''}>${oc?IMV_A_GUARDAR:esc(texto)}</button>`;
+}
 /* «É só meu», no aviso dos donos da Declaração (N065, maqueta 5 do D8,
    fisco-avisos.js) e no cartão das quotas da ficha: responde «Não, mais
    ninguém» à pergunta dos donos fora da app sem abrir o formulário — uma
@@ -2808,9 +2856,13 @@ function imvAbrirQuotas(hid,estado){
    se responde: com mais de uma conta na casa (a resposta é de todos: a
    janela das quotas) ou com donos de fora já escritos (não os apaga:
    imvAbrirQuotas). A quem não é dono, ou não pode editar a ficha, a recusa
-   num toast.
+   num toast. Com nuvem, enquanto a proposta e a leitura do estado não
+   voltam, os botões «É só meu» desta casa dizem «A guardar…» e um toque a
+   mais não faz nada (imvAcaoComecou, KAN-154-6); numa falha voltam ao que
+   eram e o aviso diz porquê.
    Recebe: hid — o id do imóvel.
-   Devolve: nada. */
+   Devolve: nada; com nuvem, a promessa que acaba quando a resposta chegou
+   (ou falhou) e o ecrã já a mostra. */
 function imvSoMeu(hid){
   const p=prop(hid);if(!p)return toast('Este imóvel já não existe.');
   if(!souDono(hid)||!pode(hid,'house.edit'))return toast(fraseSemPerm('house.edit'));
@@ -2820,11 +2872,18 @@ function imvSoMeu(hid){
   if(Array.isArray(fora)&&fora.length)return imvAbrirQuotas(hid);
   const nome=String(p.name||'O imóvel'),frase=nome+': guardado que não há outros donos fora da app.';
   if(nuvem){
-    const eu=meuId();
+    /* com nuvem a resposta só se sabe quando o servidor responde (KAN-154-6):
+       os botões desta casa ficam ocupados até lá, e um segundo toque não
+       manda outra proposta. O aviso sai com o estado novo, e não antes */
+    const eu=meuId(),acao=`imvSoMeu('${jsq(hid)}')`;
+    if(imvAcaoACaminho(acao))return;
     if(typeof enviarProposta!=='function')return toast('As quotas precisam do servidor. Tenta outra vez daqui a pouco.');
-    return Promise.resolve(enviarProposta(hid,{[eu]:100},{fora:[],desde:'sempre'}))
-      .then(()=>typeof pullNow==='function'?pullNow(true):null)
-      .then(()=>{render();toast(frase)},e=>toast('A resposta não seguiu: '+String((e&&e.message)||'tenta outra vez').replace(/\.$/,'')+'.'));
+    const fim=imvAcaoComecou(acao);let seguiu=false;
+    return new Promise(ok=>ok(enviarProposta(hid,{[eu]:100},{fora:[],desde:'sempre'})))
+      .then(()=>{seguiu=true;return typeof pullNow==='function'?pullNow(true):null})
+      /* a leitura do estado que falha não desfaz a resposta, que já seguiu */
+      .catch(e=>{if(!seguiu)throw e})
+      .then(()=>{fim();render();toast(frase)},e=>{fim();toast('A resposta não seguiu: '+String((e&&e.message)||'tenta outra vez').replace(/\.$/,'')+'.')});
   }
   const antes={fora:fora===undefined?null:fora,hist:JSON.parse(JSON.stringify(p.quotasHist||[]))};
   p.comproprietariosFora=[];
@@ -2944,7 +3003,7 @@ function imvQuotasCartao(p,c){
   const aqui=!prp&&fora===null&&pode(p.id,'house.edit')&&(!nuvem||donos.length<2);
   const act=prp?`propModal('${q}')`:`imvAbrirQuotas('${q}')`;
   const rot=prp?'Ver a proposta':fora===null?'Responder':'Mudar as quotas';
-  const botoes=aqui?`<button type="button" class="btn sm" data-toca="dados" data-click="imvSoMeu('${q}')">${donos.length>1?'Não há mais donos':'É só meu'}</button><button type="button" class="btn sm" data-toca="camada" data-click="imvAbrirQuotas('${q}','sim')">Há outros donos</button>`
+  const botoes=aqui?`${imvBotaoDaAcao('btn sm','dados',`imvSoMeu('${q}')`,donos.length>1?'Não há mais donos':'É só meu')}<button type="button" class="btn sm" data-toca="camada" data-click="imvAbrirQuotas('${q}','sim')">Há outros donos</button>`
     :`<button type="button" class="btn sm" data-toca="camada" data-click="${act}">${rot}</button>`;
   return `<div class="card imv-sec">${imvCab('Quotas',desde?`<span class="small num">desde ${dPT(desde)}</span>`:'')}${linhas}
     ${notas.map(t=>`<p class="small imv-texto">${esc(t)}</p>`).join('')}

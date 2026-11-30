@@ -6320,6 +6320,14 @@ cativo: o estado em que ela não decide não é «sem rede», é «antes de sabe
 Os dados de exemplo não se carregam em produção, e isso pergunta-se antes de
 escrever o botão (espera.js:podeExemplo), e não depois, a apagá-lo do DOM.
 
+Uma ação que só se cumpre quando o servidor responde ocupa o seu botão logo ao
+toque (imovel.js:imvAcaoComecou): «A guardar…» com a roda na cor da letra,
+aria-busy e aria-disabled (não disabled: o foco fica), e um toque a mais não
+manda o pedido outra vez. O ecrã muda quando a resposta chega, e não antes.
+Numa falha o botão volta ao rótulo e o aviso diz porquê. Um repinte a meio
+desenha o botão já ocupado (imovel.js:imvBotaoDaAcao). É o «É só meu» dos
+donos, no «A tratar» da Declaração e no cartão das quotas.
+
 ## A sincronização: o que é daqui e o que é do servidor
 A app escreve no aparelho e sincroniza depois: cada gravação agenda um envio
 das diferenças para o retrato do que o servidor já tem (nucleo.js:pushNow), e

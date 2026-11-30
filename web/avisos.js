@@ -50,6 +50,7 @@ var AVISOS = [
         afeta: ['imoveis'],
         itens: [
           'Num imóvel arrendado por quartos, cada quarto tem o seu cartão, com a parte da casa por baixo do título.',
+          'O «É só meu» dos donos mostra que está a guardar, e um segundo toque já não manda outra vez.',
         ],
       },
       {
