@@ -246,6 +246,20 @@ describe('quando não pega', () => {
     assert.ok(desl() > 0, 'no topo e a descer, a folha vem com o dedo');
   });
 
+  test('para o lado nunca é dela: fica para o deslize entre movimentos da ficha que anda pela lista', () => {
+    // o corpo de uma ficha com setas entrega ao browser só o vertical (touch-action:pan-y pinch-zoom)
+    app.getComputedStyle = (e) => ({ overflowX: e && e.nome === 'body' ? 'hidden' : 'visible', touchAction: e && e.nome === 'body' ? 'pan-y pinch-zoom' : 'auto', transform: 'none', getPropertyValue: () => '' });
+    hora += 100;
+    app.folhaPousar(ev('pointerdown', 300, { target: J.texto }));
+    for (let i = 1; i <= 6; i++) { hora += 16; app.folhaArrastoMove(ev('pointermove', 302, { target: J.texto, clientX: 195 - i * 20 })); }
+    assert.equal(J.s.style.transform || '', '', 'o dedo foi para o lado: a folha fica');
+    assert.ok(!J.el.classList.contains('arrastou'), 'e não chegou a pegar');
+    app.folhaArrastoFim(ev('pointerup', 302, { target: J.texto, clientX: 75 }));
+    // o pan-y não é um gesto próprio (só o touch-action:none o é): a descer, a folha continua a fechar
+    arrastar(500, { alvo: J.texto, largar: false });
+    assert.ok(desl() > 0, 'a descer pelo corpo de uma ficha com setas, a folha vem com o dedo');
+  });
+
   test('acima dos 520px não há barra nem arrasto', () => {
     estreito = false;
     arrastar(700);

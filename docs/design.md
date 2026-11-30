@@ -2362,6 +2362,29 @@ abrirFicha devolve: o refrescarFichas repinta as fichas também com outra
 janela por cima, e o componentes.js:paintThumbs sem raiz procura na janela
 de cima (imovel.js:propView guarda a camada e passa-a).
 
+A ficha de um movimento aberta de uma linha da lista dos Movimentos anda
+pela lista, com o desenho da janela de um ticket: no cabeçalho, logo antes
+do menu ⋯, ‹ «k de N» › (botões de 44px, desligados nas pontas, «Movimento
+anterior» e «Movimento seguinte»). A ordem é a das linhas à vista quando a
+ficha abriu, com os filtros, a pesquisa e a ordem, e um lote é uma linha;
+fica igual até a ficha fechar (lista-movimentos.js:txNavDaLista). Quem diz
+que a ficha abriu da lista é o clique na linha, e não a ação
+(lista-movimentos.js:txMarcarToque): a linha continua a chamar txView, como
+os avisos. Deslizar o corpo para o lado faz o mesmo, com as regras do
+carrossel das fotos — o eixo decide-se aos 10px, vira passado um quarto da
+largura ou com um sacudir, o vizinho entra colado, nas pontas resiste —, só
+com o dedo e a caneta, e nunca a partir de campos, menus, de um toque longo
+ou do que rola de lado; o gesto vertical continua a ser a rolagem e o
+arrasto da folha. ← e → trocam sem animação. Passar troca o movimento na
+mesma janela (componentes.js:fichaMostrar): o título, o corpo, o menu ⋯ e o
+Editar passam a ser os do movimento à vista, e o refrescarFichas repinta
+esse. O que é apagado, ou deixa de passar no filtro, sai da ordem
+(componentes.js:fichaNavViva); o que está à vista fica até se sair dele e,
+apagado por baixo, dá o lugar ao seguinte (componentes.js:fichaNavRefrescar).
+Com um dedo a meio do deslize, um render não repinta a ficha. Aberta de
+outro sítio (um aviso, a Visão geral, os saldos), a ficha não tem setas. O
+mecanismo é da ficha (abrirFicha com nav), e por agora só o movimento o usa.
+
 E uma janela ou se lê ou se edita, nunca as duas coisas: uma janela com
 «Editar» no rodapé não pode ter campos (testes/ui/invariantes.js). Sem essa
 regra, o caminho mais curto de acrescentar mais um campo à ficha é escrever

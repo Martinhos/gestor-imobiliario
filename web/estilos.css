@@ -6584,3 +6584,33 @@ label.check:has(>input[type=checkbox][role=switch]:disabled){cursor:not-allowed}
    intervalo da grelha do .form antes do imóvel */
 #swCampoAviso:empty,#swCamposInfo:empty{display:none}
 /* === fim: kanban-11-30-qa leaf-1.1 === */
+/* === kanban-11-30-qa leaf-1.2: a ficha do movimento anda pela lista === */
+/* A ficha aberta de uma lista (KAN-187, componentes.js:fichaComNav): no
+   cabeçalho, logo antes do menu ⋯, as setas para o anterior e o seguinte
+   (44px, desligadas nas pontas: a cor da frente esbate-se, que o escuro
+   forçado do Samsung mantém) e a posição («3 de 12») no meio. O título
+   continua até duas linhas (a regra das janelas); no telemóvel, com as
+   setas a tirar-lhe lugar, desce para 18px, para «Luz de março» não ficar
+   em «Luz de ma…» */
+.modal.ficha-nav-janela .sheet .head{gap:2px}
+@media(max-width:520px){.modal.ficha-nav-janela .sheet .head h2{font-size:18px}}
+.ficha-nav{display:inline-flex;align-items:center;flex:none}
+.ficha-nav-seta{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:12px;
+  background:transparent;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ficha-nav-seta:disabled{color:var(--muted);opacity:.4;cursor:default}
+.ficha-nav-seta:not(:disabled):active{background:var(--press)}
+@media(hover:hover) and (pointer:fine){.ficha-nav-seta:not(:disabled):hover{background:var(--chip)}}
+.ficha-nav-seta:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ficha-nav-pos{min-width:40px;padding:0 2px;text-align:center;font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* O deslize de lado (componentes.js:fichaDeslizePousar): o corpo entrega ao
+   browser só o gesto vertical e o zoom (o de lado é da app, como na janela
+   de um ticket) e corta o que passa da largura; o vizinho que entra colado é
+   pintado por cima, inerte, à altura do que se vê. O que se vê segue o dedo
+   sem transição (é manipulação direta); a viagem e o regresso correm pela
+   WAAPI (--lento/--curva-fita nas setas, --medio/--curva-entra ao largar).
+   Sem movimento nada segue o dedo e a troca é seca */
+.modal.ficha-nav-janela .body{position:relative;overflow-x:hidden;touch-action:pan-y pinch-zoom}
+.modal.ficha-nav-janela .body.ficha-a-deslizar{user-select:none;-webkit-user-select:none}
+.ficha-vizinho{position:absolute;overflow:hidden;pointer-events:none;will-change:transform}
+.modal.ficha-nav-janela .body.ficha-a-deslizar>:first-child{will-change:transform}
+/* === fim: kanban-11-30-qa leaf-1.2 === */

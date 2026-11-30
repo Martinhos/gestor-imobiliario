@@ -37,6 +37,7 @@ var AVISOS = [
         itens: [
           'Na importação do Splitwise escolhes a coluna do CSV de cada campo (data, descrição, montante, categoria e moeda), e um CSV feito à mão já se importa.',
           'Um CSV do Splitwise que chega com os acentos estragados (por ter passado por uma app de mensagens) lê-se direito, e o «Liquidar todos os saldos» já não entra como despesa.',
+          'Na ficha de um movimento aberta da lista, passas ao anterior ou ao seguinte pelas setas do cabeçalho ou deslizando para o lado, sem fechar a janela.',
         ],
       },
       {
