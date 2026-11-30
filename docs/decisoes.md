@@ -5113,3 +5113,9 @@ primeira opção («Pela categoria: …»), e a regra geral do art. 41.º fica s
 A página chama-se só «IRS» (KAN-153): «Se pode haver mais anexos, então a página deve chamar-se só IRS, e não anexo
 F». Desde a ronda 2 a página tem o Anexo J por titular e a categoria B fora do Anexo F. O PDF e a maqueta da montra
 dizem o mesmo; as Novidades antigas ficam como foram escritas.
+
+As janelas empilhadas têm a seta para trás e o X fecha todas (KAN-180, pedido do Martinho no ticket 403b465e). A seta é
+um passo atrás e pergunta só por essa janela; o X pergunta uma vez se alguma tiver alterações. Na pergunta «Sair sem
+guardar?» o X e a seta são o caminho seguro, porque quem carrega no X de uma pergunta quer fugir dela, não deitar fora
+o trabalho. O véu, o Escape, o «voltar» do Android e o arrasto continuam a ser um passo atrás: são gestos de recuar,
+não de sair. Com uma janela só nada muda.

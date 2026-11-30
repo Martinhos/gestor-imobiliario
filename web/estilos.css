@@ -6478,3 +6478,18 @@ button.qa-pai-cab:active{background:var(--press)}
 .qa-pai-cab:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 .qa-pai-linhas{padding:8px}
 /* === fim: kanban-11-28 1.2 === */
+/* === kanban-11-30 leaf-1.3: a seta das janelas empilhadas === */
+/* Com duas ou mais janelas, a de cima tem a seta para trás à esquerda do
+   título (componentes.js:setaDaPilha, KAN-180). É um .iconbtn como o X (44px
+   ao dedo, a cor do X); o cabeçalho encolhe a margem da esquerda para o ícone
+   da seta ficar alinhado com o texto do corpo (20px), em vez de o título
+   andar 44px para dentro. Sem movimento próprio: a seta chega com a janela,
+   que já entra desenhada. */
+.jan-voltar{flex:0 0 auto;margin:0}
+.modal.empilhada .sheet .head{padding-left:13px}
+@media(pointer:coarse){.modal.empilhada .sheet .head{padding-left:8px}}
+/* O título de uma janela nunca empurra o X (nem a seta) para fora: encolhe,
+   parte em duas linhas no máximo e corta com reticências. A janela de um
+   ticket tem a regra dela (uma linha só, estilos.css:.qa-janela-ticket) */
+.modal:not(.qa-janela-ticket) .sheet .head h2{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+/* === fim: kanban-11-30 leaf-1.3 === */

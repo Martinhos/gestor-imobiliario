@@ -6078,6 +6078,20 @@ estava a fazer.
 Era invisível no telemóvel, onde a gaveta está fora do ecrã — por isso durou.
 Fica um teste sobre a escada inteira.
 
+**Janelas empilhadas.** Com duas ou mais janelas abertas, a de cima mostra, à
+esquerda do título, a seta para trás («Voltar», um `.iconbtn` de 44px ao dedo,
+a primeira do foco), que fecha só essa pelo caminho do «voltar»: com
+alterações por guardar, pergunta «Sair sem guardar?» por essa janela. O X
+fecha todas de uma vez («Fechar todas as janelas»): se alguma tiver alterações
+por guardar, pergunta uma vez («Tens alterações por guardar nas janelas
+abertas.»), e «Continuar a editar» deixa tudo como estava. Saem todas ao mesmo
+tempo, e os toques a meio da saída engolem-se. O véu, o Escape, o «voltar» do
+Android e o arrasto da folha são sempre um passo atrás. Na pergunta «Sair sem
+guardar?», o X e a seta são o caminho seguro: fecham só a pergunta. Com uma
+janela só não há seta, e o X fecha-a. O título de uma janela encolhe até duas
+linhas e corta com reticências; nunca empurra o X para fora
+(componentes.js:setaDaPilha, componentes.js:fecharTodas).
+
 ## O hambúrguer só existe onde há gaveta
 
 A mesma família do modal, e encontrado pela mesma via: uma regra que faz duas
