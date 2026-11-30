@@ -474,11 +474,159 @@ hdrFiltToggle = function () {
 
 /* --------------------------------------------------------- editar em massa */
 
-/* Abre a janela de edição em massa: categoria, subcategoria e etiquetas.
-   Só se aplica o que for preenchido — o resto de cada movimento fica como
-   está, e as etiquetas só se acrescentam. O Aplicar é o selGravar.
-   Recebe: parte (opcional) — 'cat' só a categoria e a subcategoria, 'tags' só
-   as etiquetas; sem ela, tudo.
+/* As linhas que as ações da seleção tocam, como quem as vê: cada movimento
+   solto, e cada lote com as partes todas que estão na base (selAlvos).
+   Recebe: txs — os movimentos a tocar (selAlvos().txs).
+   Devolve: array de arrays — as partes de cada linha (um movimento solto é
+   uma linha de uma parte), pela ordem da base. */
+function selUnidades(txs) {
+  var por = {}, ordem = [];
+  txs.forEach(function (t) {
+    var k = selLoteDe(t), ch = k !== null ? 'lote:' + k : 'tx:' + t.id;
+    if (!por[ch]) { por[ch] = []; ordem.push(ch); }
+    por[ch].push(t);
+  });
+  return ordem.map(function (ch) { return por[ch]; });
+}
+
+/* Posso alterar esta linha? Um movimento solto como na ficha
+   (acessos.js:podeEditar: o dono e os comproprietários alteram tudo, um
+   colaborador só o que adicionou e onde o cargo deixa); um lote só inteiro
+   e com cada parte ao meu alcance, como na ficha (movimento.js:recusaDoLote).
+   O servidor recusava o resto, e a mudança sumia no pull seguinte.
+   Recebe: ps — as partes da linha (selUnidades).
+   Devolve: '' quando posso; 'lote' num lote que não está inteiro nesta base;
+   'semPerm' sem a permissão de adicionar movimentos num dos imóveis;
+   'alheio' quando é de outra pessoa. */
+function selRecusaDe(ps) {
+  var t = ps[0];
+  if (t.lote && !loteCompleto(t)) return 'lote';
+  var nega = t.lote ? !!recusaDoLote(t) : !podeEditar(t.propertyId, 'tx.add', t);
+  if (!nega) return '';
+  return ps.some(function (x) { return x.propertyId && !pode(x.propertyId, 'tx.add'); }) ? 'semPerm' : 'alheio';
+}
+
+/* A coluna do Anexo F escreve-se nesta linha? Só numa despesa — numa receita
+   o Anexo F lê a categoria e a subcategoria —, que não seja o AIMI (não tem
+   coluna: vai ao quadro dele, irs-papeis.js:irsColunaDe, origem 'lei') e onde
+   o Anexo F se aplica, que é quando o formulário mostra o seletor
+   (movimento.js:txAnexoFAplica): numa casa de uso próprio sem contrato, uma
+   coluna escrita fazia a despesa contar na Declaração. As obras antes do
+   arrendamento, só num dia sem contrato em vigor no imóvel, como no
+   formulário (movimento.js:txColunaHtml).
+   Recebe: ps — as partes da linha; col — o valor do seletor ('categoria', um
+   id de dados.js:IRS_COLUNAS, ou '' para saber se a linha leva alguma).
+   Devolve: '' quando leva; senão 'receita', 'outro' (nem receita nem
+   despesa), 'aimi', 'semAnexo' ou 'contrato'. */
+function selColunaRecusa(ps, col) {
+  var t = ps[0];
+  if (t.kind === 'income') return 'receita';
+  if (t.kind !== 'expense') return 'outro';
+  if (irsColunaDe(Object.assign({}, t, { irsCol: '' })).origem === 'lei') return 'aimi';
+  if (!ps.some(function (x) { return txAnexoFAplica(x); })) return 'semAnexo';
+  if (col === 'obras24' && servicoLigado('fisco') && typeof fiscoHaviaContrato === 'function' && ps.some(function (x) {
+    var d = String(x.date || '');
+    return x.irsCol !== 'obras24' && !!x.propertyId && /^\d{4}-\d{2}-\d{2}$/.test(d) && fiscoHaviaContrato(x.propertyId, d);
+  })) return 'contrato';
+  return '';
+}
+
+/* As linhas da seleção repartidas pelo que a janela lhes faz: as que posso
+   alterar, e destas as que levam a coluna; das outras, quantas ficaram por
+   cada razão.
+   Recebe: col — o valor do seletor da coluna ('' sem coluna escolhida).
+   Devolve: {ok, col, contas, fora} — ok e col são listas de linhas (as partes
+   de cada uma, selUnidades); contas {razão: quantas linhas}, com as razões do
+   selRecusaDe e do selColunaRecusa; fora — os lotes incompletos (selAlvos e
+   os do selRecusaDe). */
+function selRepartir(col) {
+  var alvo = selAlvos(), r = { ok: [], col: [], contas: {}, fora: alvo.fora };
+  selUnidades(alvo.txs).forEach(function (ps) {
+    var nao = selRecusaDe(ps);
+    if (nao === 'lote') { r.fora++; return; }
+    if (nao) { r.contas[nao] = (r.contas[nao] || 0) + 1; return; }
+    r.ok.push(ps);
+    var semCol = selColunaRecusa(ps, col);
+    if (semCol) r.contas[semCol] = (r.contas[semCol] || 0) + 1;
+    else r.col.push(ps);
+  });
+  return r;
+}
+
+/* As frases do que ficou como estava, por razão e com o plural certo: as das
+   permissões valem para o Aplicar inteiro, as outras só para a coluna.
+   Recebe: contas — {razão: quantas linhas} (selRepartir); chaves — as razões
+   a dizer, por esta ordem.
+   Devolve: array de frases (texto por escapar), uma por razão com linhas. */
+function selRazoes(contas, chaves) {
+  var F = {
+    semPerm: ['Um movimento fica como está: não tens permissão para alterar movimentos nesse imóvel.',
+      ' movimentos ficam como estão: não tens permissão para alterar movimentos nesses imóveis.'],
+    alheio: ['Um movimento de outra pessoa fica como está: só quem o adicionou o altera.',
+      ' movimentos de outras pessoas ficam como estão: só quem os adicionou os altera.'],
+    receita: ['Uma receita não leva coluna: numa receita, o Anexo F lê a categoria.',
+      ' receitas não levam coluna: numa receita, o Anexo F lê a categoria.'],
+    outro: ['Um movimento que não é despesa não leva coluna.', ' movimentos que não são despesas não levam coluna.'],
+    aimi: ['Uma despesa de AIMI não leva coluna: vai ao quadro do AIMI.', ' despesas de AIMI não levam coluna: vão ao quadro do AIMI.'],
+    semAnexo: ['Uma despesa não leva coluna: não vai ao Anexo F, porque não é de um imóvel arrendado nesse ano.',
+      ' despesas não levam coluna: não vão ao Anexo F, porque não são de um imóvel arrendado nesse ano.'],
+    contrato: ['Uma despesa não leva as obras antes do arrendamento: é de um dia com contrato em vigor.',
+      ' despesas não levam as obras antes do arrendamento: são de dias com contrato em vigor.']
+  };
+  return chaves.filter(function (k) { return contas[k] > 0 && F[k]; }).map(function (k) {
+    return contas[k] === 1 ? F[k][0] : contas[k] + F[k][1];
+  });
+}
+// as razões que só a coluna tem, pela ordem em que se dizem
+var SEL_RAZOES_COLUNA = ['receita', 'outro', 'aimi', 'semAnexo', 'contrato'];
+
+/* A dica por baixo da coluna do Anexo F, na janela: a quantas despesas a
+   coluna vai, e porque é que as outras linhas não a levam. Refaz-se ao
+   escolher (CW.selColMudou): as obras antes do arrendamento deixam de fora as
+   despesas de dias com contrato.
+   Recebe: col — o valor do seletor ('' sem coluna escolhida); r (opcional)
+   — a seleção já repartida com esse col (selRepartir), para não a repetir.
+   Devolve: o texto da dica (já escapado). */
+function selColDica(col, r) {
+  r = r || selRepartir(col);
+  var n = r.col.length;
+  return esc([n === 1 ? 'Vale para uma despesa.' : 'Vale para ' + n + ' despesas.']
+    .concat(selRazoes(r.contas, SEL_RAZOES_COLUNA)).join(' '));
+}
+
+/* Ao escolher a coluna na janela, refaz a dica dela (selColDica).
+   Devolve: nada — mexe no #selColDica. */
+CW.selColMudou = function () {
+  var d = document.getElementById('selColDica');
+  if (d) d.innerHTML = selColDica(val('selCol'));
+};
+
+/* O seletor da coluna do Anexo F na janela da categoria e na do Editar,
+   quando a seleção tem despesas que a levam (selColunaRecusa): «— não mexer
+   —», «Pela categoria» (tira a escolha à mão, e a despesa volta a seguir a
+   regra da categoria — irs-papeis.js:irsColunaDe) e as colunas pelos nomes de
+   dados.js:IRS_COLUNAS. Com despesas que não a levam nenhuma, só a frase de
+   porquê; sem despesas, nada.
+   Recebe: r — a seleção repartida sem coluna escolhida (selRepartir('')).
+   Devolve: o HTML (texto), ou ''. */
+function selColunaHtml(r) {
+  if (!r.col.length) {
+    var porque = selRazoes(r.contas, ['aimi', 'semAnexo']);
+    return porque.length ? '<div class="hint">' + esc(porque.join(' ')) + '</div>' : '';
+  }
+  var opcoes = [{ v: '', label: '— não mexer —' }, { v: 'categoria', label: 'Pela categoria' }]
+    .concat(IRS_COLUNAS.map(function (c) { return { v: c[0], label: c[1] }; }));
+  return '<div><label>Coluna no Anexo F' + sel('selCol', '', opcoes, CW.selColMudou, 'rascunho') + '</label>' +
+    '<div class="hint" id="selColDica">' + selColDica('', r) + '</div></div>';
+}
+
+/* Abre a janela de edição em massa: categoria, subcategoria, a coluna do
+   Anexo F das despesas e etiquetas. Só se aplica o que for preenchido — o
+   resto de cada movimento fica como está, e as etiquetas só se acrescentam.
+   As linhas que não posso alterar ficam de fora, e a janela di-lo por cima
+   (selRazoes, selForaFrase). O Aplicar é o selGravar.
+   Recebe: parte (opcional) — 'cat' a categoria, a subcategoria e a coluna,
+   'tags' só as etiquetas; sem ela, tudo.
    Devolve: nada — abre o modal de edição em massa (ou nada, sem marcas). */
 CW.selEditar = function (parte) {
   var n = selN();
@@ -492,17 +640,20 @@ CW.selEditar = function (parte) {
      «Adicionar etiquetas» do canvas); o «Editar» do telemóvel, as duas */
   var comCat = parte !== 'tags', comTags = parte !== 'cat' && tags.length;
   var quantos = n + (n === 1 ? ' movimento' : ' movimentos');
+  var r = selRepartir(''), ficam = selRazoes(r.contas, ['semPerm', 'alheio']).concat(selForaFrase(r.fora) ? [selForaFrase(r.fora)] : []);
 
   openModal(parte === 'cat' ? 'Mudar a categoria de ' + quantos : parte === 'tags' ? 'Adicionar etiquetas a ' + quantos : 'Editar ' + quantos,
     '<div class="form">' +
       (parte ? '' : '<div class="hint">Só se altera o que preencheres. O resto de cada movimento fica como está.</div>') +
+      (ficam.length ? '<div class="hint amber">' + esc(ficam.join(' ')) + '</div>' : '') +
       (comCat
         /* a função, e não o nome: o selPick resolve um nome pelo funcaoDaApp,
            que só conhece nomes de topo — «CW.selCatMudou» não o é, e a
            subcategoria nunca acompanhava a categoria */
         ? '<label>Categoria' + sel('selCat', '', cats, CW.selCatMudou, 'rascunho') + '</label>' +
           '<div id="selSubBox"><label>Subcategoria' +
-            sel('selSub', '', [{ v: '', label: '— não mexer —' }], '', 'rascunho') + '</label></div>'
+            sel('selSub', '', [{ v: '', label: '— não mexer —' }], '', 'rascunho') + '</label></div>' +
+          selColunaHtml(r)
         : '') +
       (comTags
         ? '<div><div class="flabel" id="selTagsL">Etiquetas</div>' +
@@ -581,29 +732,65 @@ function selForaFrase(k) {
 
 /* Aplica a edição em massa aos movimentos marcados e grava na base. Uma
    categoria nova sem subcategoria escolhida limpa a antiga — ficava a
-   apontar para a árvore errada. Etiquetas só entram, nunca saem. Um lote
-   marcado muda em todas as partes (selAlvos), e conta como um movimento. No
-   fim fecha tudo e sai da seleção.
+   apontar para a árvore errada. Etiquetas só entram, nunca saem. A coluna
+   do Anexo F escreve-se nas despesas que a levam (selColunaRecusa), depois
+   da categoria: com as duas na mesma janela, a coluna escolhida manda, como
+   no formulário de uma despesa; «Pela categoria» tira-a. Uma categoria nova
+   que é o AIMI tira a coluna, como o formulário ao gravar
+   (movimento.js:collectTx). Um lote marcado muda em todas as partes (selAlvos),
+   e conta como um movimento; as linhas que não posso alterar ficam como
+   estão (selRecusaDe). O aviso diz quantos mudaram e porque é que os outros
+   ficaram, com o «Anular» de seis segundos (comDesfazer), que repõe a
+   categoria, a subcategoria, as etiquetas e a coluna de cada um. No fim
+   fecha tudo e sai da seleção.
    Devolve: nada — grava, fecha os modais e sai da seleção (ou avisa por
    toast se nada foi preenchido). */
 CW.selGravar = function () {
-  var cat = val('selCat'), sub = val('selSub');
+  var cat = val('selCat'), sub = val('selSub'), col = val('selCol');
   var tags = [].slice.call(document.querySelectorAll('#selTags .on'))
     .map(function (b) { return b.getAttribute('data-tag'); });
-  if (!cat && !sub && !tags.length) return toast('Não escolheste nada para alterar.');
+  if (!cat && !sub && !tags.length && !col) return toast('Não escolheste nada para alterar.');
 
-  var alvo = selAlvos(), n = alvo.n;
-  alvo.txs.forEach(function (t) {
-    if (cat) { t.category = cat; if (!sub) t.sub = ''; }   // categoria nova, subcategoria antiga não serve
-    if (sub) t.sub = sub;
-    if (tags.length) {
-      t.tags = (t.tags || []).slice();
-      tags.forEach(function (g) { if (t.tags.indexOf(g) < 0) t.tags.push(g); });
+  var r = selRepartir(''), contas = { semPerm: r.contas.semPerm, alheio: r.contas.alheio }, antes = [], n = 0;
+  r.ok.forEach(function (ps) {
+    var copia = ps.map(function (t) {
+      return { id: t.id, category: t.category, sub: t.sub, tags: (t.tags || []).slice(), irsCol: t.irsCol || '' };
+    });
+    var mexeu = false;
+    if (cat || sub || tags.length) {
+      mexeu = true;
+      ps.forEach(function (t) {
+        if (cat) { t.category = cat; if (!sub) t.sub = ''; }   // categoria nova, subcategoria antiga não serve
+        if (sub) t.sub = sub;
+        if (tags.length) {
+          t.tags = (t.tags || []).slice();
+          tags.forEach(function (g) { if (t.tags.indexOf(g) < 0) t.tags.push(g); });
+        }
+        if ((cat || sub) && t.irsCol && irsColunaDe(t).origem === 'lei') t.irsCol = '';
+      });
     }
+    if (col) {
+      var nao = selColunaRecusa(ps, col);
+      if (nao) contas[nao] = (contas[nao] || 0) + 1;
+      else { mexeu = true; ps.forEach(function (t) { t.irsCol = col === 'categoria' ? '' : col; }); }
+    }
+    if (mexeu) { n++; antes = antes.concat(copia); }
   });
-  if (alvo.txs.length) save();
+  if (antes.length) save();
   closeAllModals(); CW.selSair();
-  toast(((n ? n + (n === 1 ? ' movimento alterado.' : ' movimentos alterados.') : '') + ' ' + selForaFrase(alvo.fora)).trim());
+  var razoes = selRazoes(contas, ['semPerm', 'alheio'].concat(SEL_RAZOES_COLUNA));
+  if (selForaFrase(r.fora)) razoes.push(selForaFrase(r.fora));
+  var msg = [n ? n + (n === 1 ? ' movimento alterado.' : ' movimentos alterados.') : ''].concat(razoes).join(' ').trim();
+  if (!n) return toast(msg || 'Nenhum movimento alterado.');
+  comDesfazer(msg, function () {
+    var porId = {};
+    (db.transactions || []).forEach(function (t) { porId[t.id] = t; });
+    antes.forEach(function (a) {
+      var t = porId[a.id];
+      if (!t) return;
+      t.category = a.category; t.sub = a.sub; t.tags = a.tags; t.irsCol = a.irsCol;
+    });
+  });
 };
 
 /* Apaga os movimentos marcados: a confirmação diz quantos são e quanto

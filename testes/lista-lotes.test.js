@@ -361,7 +361,9 @@ describe('a seleção com lotes (cloud/selecao.js)', () => {
     igual(ps.map((t) => t.category), ['Seguros', 'Seguros', 'Seguros']);
     igual(outro.map((t) => t.category), ['', '']);
     assert.equal(a.category, 'Luz');
-    igual(esp.toasts, ['1 movimento alterado.']);
+    // o Aplicar tem agora o Anular (KAN-188): o aviso vai pelo comDesfazer
+    assert.equal(esp.desfazer.msg, '1 movimento alterado.');
+    igual(esp.toasts, []);
     assert.equal(nuvem.CW.selMode, false, 'sai da seleção');
   });
 

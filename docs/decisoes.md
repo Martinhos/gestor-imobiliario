@@ -144,6 +144,7 @@ confere que cada uma aponta para código que existe.
 - 2026-11-30 · Os avisos do IRS que mandam fazer levam o botão que o faz, e os cinzentos o «Já vi» (KAN-183, KAN-184)
 - 2026-11-30 · O Lab do back office sai do caminho das respostas-tipo (KAN-186)
 - 2026-11-30 · A ficha do movimento anda pela lista filtrada (KAN-187)
+- 2026-11-30 · A coluna do Anexo F muda-se em vários movimentos pela seleção (KAN-188)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5223,3 +5224,12 @@ a conferir as despesas que a Análise aponta. O molde é a janela dos tickets (K
 baixo de quem confere; o que sai do filtro ou é apagado sai dela. A linha continua a chamar txView, porque os testes,
 o percurso e o rasto contam com isso: é o clique, na captura, que diz que veio da lista. Só a ficha do movimento leva
 setas, e apagar pelo ⋯ continua a fechar a janela, com Anular.
+
+## 2026-11-30 · A coluna do Anexo F muda-se em vários movimentos pela seleção (KAN-188)
+
+«Devo poder atribuir categoria do IRS em "massa" vários movimentos selecionados. Fazer 1 a 1 demora muito tempo»
+(ticket de QA 0243308a). Numa despesa, a «categoria do IRS» é a coluna do Anexo F (como no KAN-183, o Martinho chama
+assim à classificação). Vive nas janelas que já existem, Categoria e Editar, porque a barra não leva um quinto botão
+a 375px. Escreve-se só onde o formulário mostraria o seletor: numa casa de uso próprio sem contrato, uma coluna escrita
+fazia a despesa contar na Declaração. Os movimentos de outra pessoa ficam fora do Aplicar inteiro, porque o servidor já
+recusava a mudança e ela sumia no pull seguinte. O Aplicar, que não tinha, ganhou o Anular.
