@@ -118,15 +118,19 @@ describe('a janela do ⋯ vinda do quadro', () => {
     assert.equal(ctx.kbJanelaAberta.vista, 'quadro-menu');
   });
 
-  test('a primeira e a última: só a seta que tem para onde ir; as fixas sem Remover, a de fim com «Tirar de fim»', () => {
+  test('a primeira e a última: só a seta que tem para onde ir; as fixas sem Remover nem a marca de fim, que o servidor lhes recusa', () => {
     const { ctx, d } = montar();
     ctx.kbColunaMenu('a-fazer', 'quadro');
-    assert.doesNotMatch(d.innerHTML, /Mover para a esquerda|Remover/);
+    assert.doesNotMatch(d.innerHTML, /Mover para a esquerda|Remover|Marcar de fim|Tirar de fim/);
     assert.match(d.innerHTML, /Mover para a direita/);
+    assert.match(d.innerHTML, /Renomear/, 'as fixas renomeiam-se');
     ctx.kbColunaMenu('concluido', 'quadro');
     assert.match(d.innerHTML, /Mover para a esquerda/);
-    assert.doesNotMatch(d.innerHTML, /Mover para a direita|Remover/);
-    assert.match(d.innerHTML, /Tirar de fim/);
+    assert.doesNotMatch(d.innerHTML, /Mover para a direita|Remover|Marcar de fim|Tirar de fim/);
+    // e pela lista «Colunas» também
+    ctx.kbColunaMenu('concluido');
+    assert.doesNotMatch(d.innerHTML, /Marcar de fim|Tirar de fim/);
+    assert.match(d.innerHTML, /Renomear/);
   });
 
   test('a seta para a direita é a de voltar virada (no CSS da janela)', () => {
