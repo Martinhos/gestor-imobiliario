@@ -72,7 +72,7 @@ function vImport(){
     ${fora?`<p class="small">Imóveis onde só colaboras ficam de fora da cópia e da folha de cálculo dos movimentos${anexo?'; a do Anexo F é a mesma da Declaração, com os imóveis de quem declara contigo':''}.</p>`:''}</section>`;
   const splitwise=`<section class="card def-bloco"><div class="def-bloco-cab"><h3>Importar do Splitwise</h3>
       ${ult?`<button class="btn sm ghost" data-toca="dados" data-risco="destroi" data-click="undoImport()">Anular a última importação (${ult.n} ${ult.n===1?'movimento':'movimentos'}${ult.data?', '+ult.data:''})</button>`:''}</div>
-    <p class="small">No Splitwise: abre o grupo → <b>Export as spreadsheet</b> → guarda o CSV. A seguir escolhes o imóvel e desde quando, e vês as despesas antes de as importar. A app lança o custo de cada uma — sem a parte de quem não é dono, se o grupo tiver o inquilino — e a Declaração conta a tua quota do imóvel.</p>
+    <p class="small">No Splitwise: abre o grupo → <b>Export as spreadsheet</b> → guarda o CSV. A seguir escolhes as colunas, o imóvel e desde quando, e vês as despesas antes de as importar. A app lança o custo de cada uma — sem a parte de quem não é dono, se o grupo tiver o inquilino — e a Declaração conta a tua quota do imóvel.</p>
     <div class="def-ficheiro">
       <input type="file" id="swFile" class="u-d-none" data-change="swPick(this)">
       <button class="btn primary" data-toca="camada" data-click="swEscolherFicheiro()">Escolher ficheiro</button>

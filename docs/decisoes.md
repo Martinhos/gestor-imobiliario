@@ -5179,3 +5179,14 @@ ficava com a sessão dela; só com o código, quem apanhasse o endereço de regr
 repetido derruba a linha (409): nem o primeiro a gravar entra. O token da Google não se grava, e a página do browser
 não cria sessão. A entrada com o Google não se prova no dev, porque a porta do dev só abre às contas de teste
 @rendorium.com, que a Google recusa: prova-se localmente com uma ponte falsa, e em produção depois do promove.
+
+## 2026-11-30 · Na importação do Splitwise escolhe-se a coluna de cada campo (KAN-185)
+
+«Ao importar do splitwise, devo poder atribuir colunas do splitwise às colunas dos movimentos criados na app» (ticket de
+QA 4d285156, «bloqueia»). A janela só dizia que colunas tinha adivinhado: um cabeçalho que o SW_COLS não conhece deixava
+todas as linhas sem data, e uma coluna a mais antes das pessoas contava como uma pessoa do grupo, e entrava na pergunta
+de quem não é dono e na quota. Os cinco campos que a importação lê passaram a seletores, já com o que a app adivinha.
+São só as colunas: um mapa das categorias do Splitwise para as da app fica de fora, porque o mapCat já lê a categoria e
+a descrição. A mesma coluna em dois campos deixa o outro em «Nenhuma», em vez de dar erro, porque o caso típico é trocar
+duas colunas e o erro encravava a troca. A chave da linha segue as colunas escolhidas: é a regra de sempre (as colunas
+do CSV), e não muda o que o D11 e o D122 a D129 fazem com as linhas.
