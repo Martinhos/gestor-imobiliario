@@ -142,6 +142,7 @@ confere que cada uma aponta para código que existe.
 - 2026-11-30 · O nome da coluna muda-se no próprio quadro (KAN-178)
 - 2026-11-30 · Na importação do Splitwise escolhe-se a coluna de cada campo (KAN-185)
 - 2026-11-30 · Os avisos do IRS que mandam fazer levam o botão que o faz, e os cinzentos o «Já vi» (KAN-183, KAN-184)
+- 2026-11-30 · O Lab do back office sai do caminho das respostas-tipo (KAN-186)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5201,3 +5202,14 @@ saídas: «Confirmar as N» neste aviso, que escreve a coluna «Não dedutível�
 despesas e uma nova volta a aparecer; e «Já vi» nos outros avisos cinzentos, que só informam. O «Já vi» é por pessoa,
 nas definições da conta, como o silenciar dos prazos, e a marca é o texto do aviso, para voltar quando muda. Esconde só
 na lista da página: o PDF, o CSV e o texto são o que se leva para a declaração, e levam todos.
+
+## 2026-11-30 · O Lab do back office sai do caminho das respostas-tipo (KAN-186)
+
+«No backoffice de prod, carregar num ticket dá rota desconhecida. Há 3 tickets que já foram resolvidos mas continuam em
+resolução» (ticket de QA 44a04bb8). Abrir um pedido pede o detalhe e as respostas-tipo (GET /api/equipa/modelos) ao
+mesmo tempo. O Lab (KAN-167) pôs os modelos de dados do back office no mesmo caminho, e o index.js encaminhava-o para o
+Lab antes das rotas da equipa: fora do dev o Lab responde 404, e nenhum pedido abria. Chegou à produção no promove da
+manhã (PR #184). No dev, o mesmo caminho dava os modelos do Lab no lugar das respostas-tipo. O Lab passou a
+/api/equipa/lab/modelos, porque as respostas-tipo são mais antigas e o guião já as chama por esse nome. Os três
+pedidos presos (os da Marina, com a resposta proposta desde as 13:31) não se fecham daqui: fecha-os quem envia a
+resposta no back office, que voltou a abrir.
