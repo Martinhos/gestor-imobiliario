@@ -46,6 +46,13 @@ var AVISOS = [
         ],
       },
       {
+        titulo: 'Imóveis',
+        afeta: ['imoveis'],
+        itens: [
+          'Num imóvel arrendado por quartos, cada quarto tem o seu cartão, com a parte da casa por baixo do título.',
+        ],
+      },
+      {
         titulo: 'Movimentos',
         afeta: ['movimentos'],
         itens: [

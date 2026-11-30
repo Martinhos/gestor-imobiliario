@@ -248,7 +248,8 @@ describe('KAN-152 · a parte da casa é a de cada quarto', () => {
     const h = app.propBody();
     assert.match(h, /<span class="imv-pct"><input id="p_room_parte_r1" type="text" inputmode="decimal" value="18" placeholder="Opcional" aria-label="Parte da casa de Quarto 1 \(%, opcional\)" data-input="imvPartesEscritas\(\)" autocomplete="off"><span aria-hidden="true">%<\/span><\/span>/);
     assert.match(h, /id="p_room_parte_r2" type="text" inputmode="decimal" value=""/);
-    assert.match(h, /<span class="imv-quartos-parte">Parte da casa<button type="button" class="imv-ajuda" data-toca="camada" data-click="imvExplicarParte\(\)" aria-label="Explicar: Parte da casa de cada quarto" aria-haspopup="dialog">/);
+    // o cabeçalho tem as colunas dos cartões dos quartos (KAN-152-5): o título, «Parte da casa» e o «?»
+    assert.match(h, /<span class="imv-quartos-parte">Parte da casa<\/span><button type="button" class="imv-ajuda" data-toca="camada" data-click="imvExplicarParte\(\)" aria-label="Explicar: Parte da casa de cada quarto" aria-haspopup="dialog">/);
     assert.match(h, /<div id="imv_partesSoma" class="imv-lugar" aria-live="polite"><div class="hint">Os quartos somam 18 % da casa\.<\/div><\/div>/);
     assert.doesNotMatch(h, /p_parteArrendada/);
   });

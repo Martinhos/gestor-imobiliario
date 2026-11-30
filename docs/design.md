@@ -7449,7 +7449,11 @@ fica fora de Portugal», que ligado pede o país e o código da tabela X
 segmentados, com a frase da escolha por baixo (imovel.js:imvSegmentado) —,
 os quartos e, num imóvel por quartos, a parte da casa de cada quarto (em %,
 «Opcional», com o «?» da regra da área, imovel.js:imvExplicarParte), com «Os
-quartos somam X % da casa» por baixo; uma soma acima de 100 recusa-se junto
+quartos somam X % da casa» por baixo — cada quarto é um cartão com o nome, a
+parte e o remover numa linha, em três colunas fixas (o nome estica, a parte
+com 104px, o remover com 44), e o cabeçalho usa as mesmas colunas, recuado o
+contorno e a folga do cartão: «Parte da casa» fica centrado por cima dos
+campos da parte e o «?» por cima da coluna do remover; uma soma acima de 100 recusa-se junto
 do campo (imovel.js:imvPartesErro); e, só para donos, «Não sou dono: arrendo-o
 ao senhorio e subarrendo-o», com o NIF do senhorio, a renda paga, se é a casa
 toda ou só uma parte e, sendo parte, a renda dessa parte, todos obrigatórios

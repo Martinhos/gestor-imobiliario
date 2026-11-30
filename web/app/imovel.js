@@ -1600,7 +1600,9 @@ function imvSegmentado(rotulo,ops,atual,fn){
    morada e «O imóvel fica fora de Portugal» (com o país e o código da
    tabela X), o destino (com a nota dos contratos por acabar num «Uso
    próprio», N129), o tipo de arrendamento com os quartos e a parte
-   arrendada de cada quarto (KAN-152), e «Não sou dono: arrendo-o e subarrendo-o» (N023); o
+   arrendada de cada quarto (KAN-152: cada quarto num cartão, com o nome, a
+   parte e o remover numa linha, e o cabeçalho com as mesmas colunas, o
+   «Parte da casa» por cima dos campos da parte — estilos.css:.imv-quarto), e «Não sou dono: arrendo-o e subarrendo-o» (N023); o
    grupo «Para o Anexo F», sempre aberto, com o código da freguesia, o tipo
    de prédio, o artigo e a fração ou secção; os proprietários e as
    quotas-partes; os valores; as hipotecas; as despesas fixas; e, recolhidos,
@@ -1625,9 +1627,9 @@ function propBody(){
       ${imvSegmentado('Destino do imóvel',[['investimento','Arrendamento','Para render: tem contratos e rendas.'],['proprio','Uso próprio','Para ti ou para a família, sem rendas.']],p.use,'setUse')}
       ${imvUsoProprioAviso(p)}
       ${p.use==='investimento'?imvSegmentado('Tipo de arrendamento',[['inteiro','Imóvel inteiro','Um contrato só, para o imóvel todo.'],['quartos','Por quartos','Um contrato por quarto.']],p.rentalMode,'setMode'):''}
-      ${p.use==='investimento'&&p.rentalMode==='quartos'?`<div class="imv-campo" data-parte="quartos"><div class="imv-quartos-cab"><div class="flabel">Quartos (nome opcional)</div>
-          <span class="imv-quartos-parte">Parte da casa<button type="button" class="imv-ajuda" data-toca="camada" data-click="imvExplicarParte()" aria-label="Explicar: ${esc(IMV_PARTE_QUARTO_AJUDA.titulo)}" aria-haspopup="dialog">${ic('ajuda',18)}</button></span></div>
-        <div class="imv-quartos">${(p.rooms||[]).map(r=>{const v=imvParteDoQuarto(r.parte);return `<div class="roomrow" data-parte="q-${esc(r.id)}">
+      ${p.use==='investimento'&&p.rentalMode==='quartos'?`<div class="imv-campo" data-parte="quartos"><div class="imv-quartos-cab"><div class="flabel">Quartos <span class="imv-quartos-nome">(nome&nbsp;opcional)</span></div>
+          <span class="imv-quartos-parte">Parte da casa</span><button type="button" class="imv-ajuda" data-toca="camada" data-click="imvExplicarParte()" aria-label="Explicar: ${esc(IMV_PARTE_QUARTO_AJUDA.titulo)}" aria-haspopup="dialog">${ic('ajuda',18)}</button></div>
+        <div class="imv-quartos">${(p.rooms||[]).map(r=>{const v=imvParteDoQuarto(r.parte);return `<div class="roomrow imv-quarto" data-parte="q-${esc(r.id)}">
           <input id="p_room_${r.id}" value="${esc(r.name)}" placeholder="Ex: Quarto da varanda" aria-label="Nome do quarto (opcional)" autocomplete="off">
           <span class="imv-pct"><input id="p_room_parte_${r.id}" type="text" inputmode="decimal" value="${typeof v==='number'?esc(dec(v)):esc(r.parte==null?'':String(r.parte))}" placeholder="Opcional" aria-label="Parte da casa de ${esc(r.name||'o quarto')} (%, opcional)" data-input="imvPartesEscritas()" autocomplete="off"><span aria-hidden="true">%</span></span>
           <button type="button" class="btn ghost so-icone" aria-label="Remover ${esc(r.name||'o quarto')}" data-toca="rascunho" data-click="delRoom('${r.id}')">${ic('x',18)}</button></div>`}).join('')}
