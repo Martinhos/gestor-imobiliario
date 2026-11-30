@@ -2437,6 +2437,8 @@ var ACOES_RASTO = {
   ctRegistarRecebimento: 'Registar recebimento', ctTaxaOutra: 'Escrever outra taxa', ctEncargosOutros: 'Outro encargo', ctExplicar: 'Explicar uma pergunta do IRS',
   fiscoSitMudar: 'Mudar a situação fiscal', fisExplicar: 'Explicar', imvExplicarParte: 'Explicar a parte da casa de cada quarto', fiscoSitAbrir: 'Abrir a situação fiscal',
   fiscoAvMarcarRecibos: 'Marcar os recibos como emitidos', pzMarcarRecibos: 'Marcar como emitido',
+  fiscoAvEIndemnizacao: 'É uma indemnização', fiscoAvConfirmarNaoAceites: 'Confirmar as despesas que não contam',
+  fiscoAvJaVi: 'Já vi', fiscoAvMostrarVistos: 'Mostrar os avisos vistos',
   recConfirmarComRecibo: 'Confirmar e emiti o recibo', imvAbrirNoCampo: 'Preencher o campo do imóvel',
   imvTerminarDoFormulario: 'Terminar o contrato', imvSoMeu: 'É só meu',
   txConfirmarDia: 'Confirmar o dia em que entrou', txAbrirRetencao: 'O inquilino reteve IRS?',

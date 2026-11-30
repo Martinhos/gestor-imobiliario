@@ -3547,7 +3547,13 @@ abre ou o que faz (fisco.js:fiscoRotuloDoAviso: «Abrir contrato», «Ver
 imóveis», «Marcar como enviado» no do IHRU, «Responder» no do inquilino
 empresa e nos que abrem uma pergunta do contrato). Um aviso que se resolve
 no próprio sítio leva também o botão que o faz, primeiro: «É só meu» no dos
-donos fora da app, «Marcar as N como emitidas» no dos recibos. Com vários
+donos fora da app, «Marcar as N como emitidas» no dos recibos, «É uma
+indemnização» no do reembolso do seguro, «Confirmar as N» no das despesas
+que a AT não aceita. Os cinzentos sem botão próprio levam «Já vi»
+(fisco.js:fiscoAvJaVi), que os esconde dessa lista, por pessoa, até o texto
+mudar: saem da numeração e da contagem, e uma linha «N avisos vistos» por
+baixo da lista tem o «Mostrar» que os devolve (fisco.js:fiscoAvMostrarVistos).
+O PDF, o CSV e o texto levam-nos todos. Com vários
 movimentos, o botão abre os Movimentos já filtrados pelo ano, o imóvel, a
 categoria e o contrato (fisco-avisos.js:fiscoAvToqueMovs), e o do selo abre a
 despesa já preenchida, com 10 % da renda e o dia do pagamento
@@ -3636,7 +3642,13 @@ o aviso diz que a compensação do IHRU não é rendimento
 noutra conta da casa dizem quem as lançou, e o toque leva a quem as pode
 mudar; as sem imóvel nem categoria são âmbar. O reembolso do seguro é âmbar
 e diz sempre as duas hipóteses: abate-se à despesa que reembolsa, ou é a
-indemnização (natureza 05); o do condomínio que já abateu é cinzento; o do
+indemnização (natureza 05), e diz os dois campos que a mudam, a Categoria e
+a Subcategoria (a dica da receita também, movimento.js:txDicaDaReceita).
+Com um só movimento, que eu possa alterar, leva «É uma indemnização»
+(fisco-avisos.js:fiscoAvEIndemnizacao): passa-o à subcategoria da
+Indemnização pelo id e, com um contrato para ligar, abre a receita já
+mudada no campo Contrato, sem gravar antes do Guardar; sem contrato grava
+logo, com Anular. O do condomínio que já abateu é cinzento; o do
 Estado, num imóvel com IMI, selo ou taxas nos gastos, abate-se a eles, e o do
 IRS não conta. As despesas sem imóvel de quem declara são âmbar; as que
 contam com a casa vazia por a coluna ter sido escolhida à mão, cinzentas. As
@@ -3655,7 +3667,11 @@ meses por responder são âmbar, com o «Responder» na pergunta do contrato;
 com «Não», cinzentas. As despesas do seguro multirriscos, do fundo de
 reserva, da reparação de eletrodomésticos, do notário e dos registos e da
 avaliação, que a AT não aceita, dizem-se a cinzento, com o total e o porquê
-de cada uma (fisco-avisos.js:fiscoAvNaoAceites). Um imóvel que conta por
+de cada uma (fisco-avisos.js:fiscoAvNaoAceites), e «Confirmar as N»
+(fisco-avisos.js:fiscoAvConfirmarNaoAceites) escreve em cada uma que eu
+possa alterar a coluna «Não dedutível», como escolhê-la na ficha: os gastos
+não mudam, o aviso deixa de as listar, e uma nova volta a aparecer. Com
+Anular; as de outra pessoa ficam, e diz-se. Um imóvel que conta por
 inteiro para um dono só, sem estar confirmado que não há outros donos fora
 da app, é âmbar, um aviso por imóvel, e pergunta «há mais donos além de
 ti?» — «É só meu» grava a resposta, «Há outros donos» abre a pergunta

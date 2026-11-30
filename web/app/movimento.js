@@ -1166,7 +1166,9 @@ function txOpcoesDoContrato(t,acs){
    receitas prediais, o que são (a cedência de uso que não é arrendamento,
    art. 8.º n.º 2 d) e e)); com a natureza da versão do ano
    (irs.js:irsNaturezasDoAno). Num reembolso do condomínio, o que o contrato
-   ligado muda (com ele é o inquilino, e é renda; sem ele abate ao gasto).
+   ligado muda (com ele é o inquilino, e é renda; sem ele abate ao gasto). Num
+   reembolso do seguro, os dois campos que o passam a indemnização das rendas
+   (KAN-183: o aviso da Declaração manda mudá-lo, e não se via onde).
    Recebe: t — o movimento do formulário (tForm), uma receita.
    Devolve: o HTML da dica, ou ''. */
 function txDicaDaReceita(t){
@@ -1176,6 +1178,12 @@ function txDicaDaReceita(t){
   if(sid==='rendas/indemnizacao')s='Só o que compensa rendas que não recebeste (a mora, a ocupação depois do fim do contrato, o seguro de renda) vai ao Anexo F'+(n.indemnizacao?', com a natureza '+n.indemnizacao:'')+'. Uma indemnização por danos no imóvel ou no recheio não é renda: abate à despesa da reparação. O que ficou da caução para pagar danos já contou como renda no ano em que a recebeste.';
   else if(sid==='rendas/outras-receitas-prediais')s='A cedência de uso do imóvel, ou de parte dele, que não é arrendamento: a publicidade, uma antena, as partes comuns. Vai ao Anexo F'+(n.outras?' com a natureza '+n.outras:'')+', na linha de quem te paga.';
   else if(sid==='reembolsos/condominio')s=t.contractId?'Com contrato: é o inquilino a reembolsar-te o condomínio, e conta como renda.':'Sem contrato: é o condomínio a devolver-te, e abate ao gasto do condomínio. Se é o inquilino a reembolsar-te, liga-o ao contrato: conta como renda.';
+  else if(sid==='reembolsos/seguro'){
+    /* KAN-183: quem vem do aviso do reembolso do seguro procura «a categoria do IRS»: são estes dois campos */
+    const x=catDoIdIrs('catsIn','rendas/indemnizacao');
+    s='Se compensa rendas que não recebeste (um seguro de renda), é uma indemnização e declara-se: muda a Categoria para '+((x&&x.category)||'Rendas')
+      +' e a Subcategoria para '+((x&&x.sub)||'Indemnização')+', e liga-a ao contrato. Se reembolsa uma despesa, abate-o a essa despesa (diminui-lhe o valor).';
+  }
   return s?`<div class="hint u-mt-n6px">${esc(s)}</div>`:'';
 }
 /* A dica por baixo de «Todos os imóveis»: por quantos imóveis se divide, os

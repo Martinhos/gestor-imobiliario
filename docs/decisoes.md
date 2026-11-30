@@ -141,6 +141,7 @@ confere que cada uma aponta para código que existe.
 - 2026-11-30 · A ronda do kanban de 30/11: a seta das janelas, o seletor da coluna, a página IRS, os quartos, o «É só meu», as rendas pagas em parte, o Lab e a pílula (KAN-129, KAN-151, KAN-152, KAN-153, KAN-154, KAN-171, KAN-174, KAN-177, KAN-178, KAN-179, KAN-180, KAN-181, KAN-182)
 - 2026-11-30 · O nome da coluna muda-se no próprio quadro (KAN-178)
 - 2026-11-30 · Na importação do Splitwise escolhe-se a coluna de cada campo (KAN-185)
+- 2026-11-30 · Os avisos do IRS que mandam fazer levam o botão que o faz, e os cinzentos o «Já vi» (KAN-183, KAN-184)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5183,3 +5184,20 @@ passou). A descrição não se encontrava, as 90 despesas entravam como «Despes
 iam a «Outros»: era isto que os seletores não resolviam, porque o texto continuava estragado. A importação passou a
 repará-lo ao ler, só quando os bytes dão UTF-8 válido, para um ficheiro bom nunca mudar. O mesmo ficheiro trazia um
 «Liquidar todos os saldos» em «Geral», que entrava como despesa de 261,59 €: passou aos nomes do acerto.
+
+## 2026-11-30 · Os avisos do IRS que mandam fazer levam o botão que o faz, e os cinzentos o «Já vi» (KAN-183, KAN-184)
+
+«A app diz para ver a categoria do IRS, mas não consigo alterar a categoria na receita» (ticket de QA 9019f2cd). O
+seletor funcionava: no 8788, a 384 com toque, numa casa de um dono e numa partilhada entre contas, a categoria mudava,
+gravava e chegava à outra conta. Perguntado, o Martinho «não achou onde»: procurava a «categoria do IRS», como a coluna
+do Anexo F das despesas, e o aviso dizia «Rendas › Indemnização» sem dizer que são a Categoria e a Subcategoria. O aviso
+e a dica da receita passaram a dizer os dois campos, e o aviso de um só movimento leva «É uma indemnização» (decisão
+dele). Com vários não, porque nem todos são indemnizações. Com um contrato para ligar, o botão abre a receita já mudada
+em vez de gravar, porque o aviso pede também o contrato e o Cancelar deve deixar tudo como estava.
+
+«A app diz para rever os movimentos, mas não há forma de retirar esse aviso» (ticket de QA 30a181e5). O aviso das
+despesas que a AT não aceita só saía escolhendo a coluna em cada despesa, e nada o dizia. O Martinho escolheu as duas
+saídas: «Confirmar as N» neste aviso, que escreve a coluna «Não dedutível» em cada uma, porque a decisão fica nas
+despesas e uma nova volta a aparecer; e «Já vi» nos outros avisos cinzentos, que só informam. O «Já vi» é por pessoa,
+nas definições da conta, como o silenciar dos prazos, e a marca é o texto do aviso, para voltar quando muda. Esconde só
+na lista da página: o PDF, o CSV e o texto são o que se leva para a declaração, e levam todos.

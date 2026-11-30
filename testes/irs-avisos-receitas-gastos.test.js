@@ -157,8 +157,9 @@ describe('D20 — os reembolsos de um gasto', () => {
     const a = avisos(/^Reembolso do seguro de 2026:/);
     // N072: diz sempre as duas hipóteses — a indemnização das rendas e o reembolso de uma despesa
     assert.deepEqual(a, [{ texto: 'Reembolso do seguro de 2026: Seguradora, 1 200 €. Se compensa rendas que não recebeste (um seguro de renda), é uma indemnização (natureza 05) '
-      + 'e declara-se: muda-lhe a categoria para Rendas › Indemnização e liga-a ao contrato. Se reembolsa uma despesa que está nos gastos, abate-o a ela (diminui-lhe o valor): '
-      + 'só conta o que pagaste de facto, e um gasto que outro pagou não é teu (CIRS art. 41.º n.º 1)', abrir: `txView('${t.id}')`, toca: 'camada', nivel: 'aviso' }]);
+      + 'e declara-se: muda-lhe a Categoria para Rendas e a Subcategoria para Indemnização (o botão «É uma indemnização» faz a mudança) e liga-a ao contrato. Se reembolsa uma despesa que está nos gastos, abate-o a ela (diminui-lhe o valor): '
+      + 'só conta o que pagaste de facto, e um gasto que outro pagou não é teu (CIRS art. 41.º n.º 1)', abrir: `txView('${t.id}')`, toca: 'camada', nivel: 'aviso',
+      acao: `fiscoAvEIndemnizacao('${t.id}')`, acaoTexto: 'É uma indemnização', acaoToca: 'camada' }]);
   });
 
   test('o do condomínio sem contrato já abateu ao condomínio (Q7): só se diz, sem pedir o contrato', () => {
@@ -181,8 +182,9 @@ describe('D21 — o reembolso do seguro num imóvel com seguro de renda', () => 
     const t = mov({ kind: 'income', category: 'Reembolsos', sub: 'Seguro', amount: 3000, date: '2026-12-20', label: 'Seguro de renda' });
     const a = avisos(/seguro de renda/);
     assert.deepEqual(a, [{ texto: 'Reembolso do seguro de 2026 num imóvel com seguro de renda: Seguro de renda, 3 000 €. Se compensa rendas que não recebeste, é uma indemnização (natureza 05) '
-      + 'e declara-se: muda-lhe a categoria para Rendas › Indemnização e liga-a ao contrato. Se reembolsa uma despesa, abate-o a essa despesa',
-      abrir: `txView('${t.id}')`, toca: 'camada', nivel: 'aviso' }]);
+      + 'e declara-se: muda-lhe a Categoria para Rendas e a Subcategoria para Indemnização (o botão «É uma indemnização» faz a mudança) e liga-a ao contrato. Se reembolsa uma despesa, abate-o a essa despesa',
+      abrir: `txView('${t.id}')`, toca: 'camada', nivel: 'aviso',
+      acao: `fiscoAvEIndemnizacao('${t.id}')`, acaoTexto: 'É uma indemnização', acaoToca: 'camada' }]);
     assert.equal(avisos(/^Reembolso do seguro de 2026:/).length, 0, 'não se repete nos reembolsos de um gasto');
   });
 });

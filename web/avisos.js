@@ -29,7 +29,7 @@ var AVISOS = [
   {
     v: 88,
     data: '2026-11-30',
-    titulo: 'As colunas do Splitwise',
+    titulo: 'As colunas do Splitwise e os avisos do IRS que se resolvem no sítio',
     seccoes: [
       {
         titulo: 'Movimentos',
@@ -37,6 +37,15 @@ var AVISOS = [
         itens: [
           'Na importação do Splitwise escolhes a coluna do CSV de cada campo (data, descrição, montante, categoria e moeda), e um CSV feito à mão já se importa.',
           'Um CSV do Splitwise que chega com os acentos estragados (por ter passado por uma app de mensagens) lê-se direito, e o «Liquidar todos os saldos» já não entra como despesa.',
+        ],
+      },
+      {
+        titulo: 'O IRS',
+        afeta: ['app'],
+        itens: [
+          'O aviso do reembolso do seguro diz que se muda a Categoria e a Subcategoria, e com um só reembolso tem o botão «É uma indemnização», que faz a mudança.',
+          'O aviso das despesas que a AT não aceita tem «Confirmar as N», que as marca como não dedutíveis e o tira da lista.',
+          'Os avisos cinzentos, que só informam, têm «Já vi»: saem da lista até mudarem, e «Mostrar» trá-los de volta.',
         ],
       },
     ],
