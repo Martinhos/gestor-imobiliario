@@ -8796,7 +8796,27 @@ qa.js e as da camada). O /equipa/qa.css junta os tokens que faltam ao back
 office, os componentes da camada (CSS_QA_EQUIPA, presos às classes do QA) e o
 bloco do QA do estilos.css, cortado pelos marcadores
 (worker/src/equipa-qa.js:cortarCssDoQa); mudar o desenho da pílula na app
-muda-o nos dois sítios. Os pedidos vão às /api/equipa/qa
+muda-o nos dois sítios. Todas as regras da pílula vivem dentro do bloco do QA
+do estilos.css: o que fica fora não chega ao back office nem às páginas
+(testes/quadro-11-30.test.js o confere). Os menus da camada abrem dentro do
+que se vê, como os da app (worker/src/equipa-qa.js:qaAjustarMenu): viram-se ou
+encolhem em altura e encostam-se ao lado do botão onde cabem.
+
+**Os nomes das colunas são os do kanban.** Tudo o que a pílula mostra que
+nomeia uma coluna — as secções, os selos, o «Mover», o «Voltar a …», o botão
+da coluna Para depois, as dicas dos comentários, os avisos e as recusas do
+servidor — sai do nome que a coluna tem no quadro
+(web/cloud/qa.js:qaNomeDaColuna); as ações que não são colunas («Enviar para
+produção», «Adiar a produção») têm nome próprio. A janela aberta repinta-se
+quando um nome muda (web/cloud/qa.js:qaAssinatura).
+
+**Um cartão com subtarefas** mostra-se na pílula como no quadro: o tipo com o
+ícone do quadro na cor dele (web/cloud/qa.js:qaHtmlTipo), o progresso na linha
+(web/cloud/qa.js:qaHtmlProgresso: os filhos vivos todos, feitos os que estão
+numa coluna de fim) e, na janela, «Neste épico n/m» ou «Subtarefas n/m» com a
+barra e os cartões (web/cloud/qa.js:qaHtmlSubtarefas). O servidor manda os
+filhos também quando estão em Produção (worker/src/rotas/qa.js:filhosDosCartoes);
+esses ficam só para ler. Os pedidos vão às /api/equipa/qa
 (worker/src/rotas/qa.js:rotasQaDaEquipa), de toda a equipa seja qual for o
 cargo, e o autor é a pessoa da equipa pelo Discord (user_id 'equipa:<id>',
 worker/src/rotas/qa.js:autorDaEquipa). O contexto diz a secção do back office
@@ -9202,9 +9222,11 @@ outros em Staging → Staging; todos em Produção → Produção. Cada escrita 
 num subticket — o mover e o Aceitar do quadro, o comentário, o remover e o repor,
 as mesmas da pílula, e o mover dos scripts — leva no mesmo lote os passos que
 põem o pai nessa coluna (worker/src/lib/kanban.js:passosDoPaiSegue). Só segue um
-pai que está em Human Tests, Para depois, Staging, Adiado ou Produção
-(worker/src/lib/kanban.js:COLUNAS_QUE_SEGUEM): em A fazer e Auto Tests é de quem
-o está a resolver, e só o resolver o tira de lá. A mudança vai para o topo da
+pai que está em A fazer, Human Tests, Para depois, Staging, Adiado ou Produção
+(worker/src/lib/kanban.js:COLUNAS_QUE_SEGUEM): em Auto Tests é de quem o está a
+resolver, e só o resolver o tira de lá. O resolver de um pai sem --teste leva-o
+à coluna que os subtickets mandam depois dele: Human Tests quando algum volta a
+testar; com todos já decididos, a do resultado, e diz onde ficou. A mudança vai para o topo da
 coluna, com o concluido_at acertado, a linha «coluna» no histórico do pai
 assinada pelos Subtickets (worker/src/lib/kanban.js:SUBTICKETS, com o subticket e
 quem mexeu, e o back office diz «Seguiu os subtickets: de … para …»:

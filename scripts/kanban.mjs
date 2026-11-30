@@ -40,7 +40,8 @@
 // subtickets); o comecar, o resolver, o reabrir e o partir mexem nele, e o
 // promover.mjs fechar também. Todos os comandos aceitam a chave KAN-N-X. O resolver com dois ou mais
 // --teste cria-os (com um só, é o --testar de sempre); resolver o pai de novo
-// traz os que voltaram a A fazer para Human Tests, ou, com --teste, troca os
+// traz os que voltaram a A fazer para Human Tests (com todos já decididos, o
+// pai vai para a coluna do resultado e diz onde ficou), ou, com --teste, troca os
 // que ainda não foram aceites pelos novos (os aceites ficam). partir faz o
 // mesmo a um cartão que já está em Human Tests e ainda não tem subtickets
 // (para os que foram resolvidos antes disto). O comecar, o resolver e o
@@ -2415,7 +2416,9 @@ function comOTicket(det) {
    subtickets que ainda não tinham sido aceites (em A fazer, Auto Tests,
    Human Tests ou Para depois) saem, trocados pelos novos, e os aceites (Staging, Adiado,
    Produção) ficam. Sem --teste, os que voltaram a A fazer ou a Auto Tests
-   (comentados) vão de novo a Human Tests com o pai.
+   (comentados) vão de novo a Human Tests com o pai; com os subtickets todos
+   já decididos (aceites, adiados ou para depois), o pai vai para a coluna
+   que eles mandam (lib/kanban.js:colunaDoPai), não a Human Tests, e diz-se.
    Recebe: o — as opções lidas; d — as dependências.
    Devolve: o texto com de onde para onde e o que ficou. */
 function cmdResolver(o, d) {
@@ -2454,10 +2457,16 @@ function cmdResolver(o, d) {
     repostos = vivos.filter((f) => FILA.includes(f.coluna_id));
     filhosSql = repostos.flatMap((f) => sqlMover({ id: f.id, chave: chaveDe(f.numero), coluna_id: f.coluna_id }, destino, agora, CLAUDE, 'kanban.resolver'));
   }
+  // o pai virtual vai para onde os subtickets mandam depois disto (lib/kanban.js:colunaDoPai): Human
+  // Tests quando algum vai a testar; com todos já decididos (KAN-171: aceites a partir de A fazer, e o
+  // pai preso lá), a coluna do resultado, e diz-se
+  const resultado = !o.testes.length && vivos.length
+    ? colunaDoPai(vivos.map((f) => (FILA.includes(f.coluna_id) ? destino.id : f.coluna_id))) : destino.id;
+  const paraOPai = colunas.find((x) => x.id === resultado) || destino;
   const nota = notaDoResolver(o.nota, o.commit);
   const uuids = [d.uuid(), testar ? d.uuid() : null];
-  escrever(d, a, sqlDoTicketQa(det, destino.id, agora, resolucaoDoTicketQa(o.nota, o.commit, testar))
-    .concat(filhosSql, sqlResolver(k, destino, nota, testar, agora + 1, uuids)));
+  escrever(d, a, sqlDoTicketQa(det, paraOPai.id, agora, resolucaoDoTicketQa(o.nota, o.commit, testar))
+    .concat(filhosSql, sqlResolver(k, paraOPai, nota, testar, agora + 1, uuids)));
   const [ficou, coms, depois] = ler(d, a, [
     instrucao('SELECT coluna_id FROM kanban_cartoes WHERE numero = ?', [o.numero]),
     instrucao('SELECT id FROM kanban_comentarios WHERE id IN (?, ?)', [uuids[0], uuids[1] || uuids[0]]),
@@ -2466,9 +2475,16 @@ function cmdResolver(o, d) {
   const novosVivos = depois.filter((f) => f.removed_at == null);
   const faltam = criados.filter((c) => !novosVivos.some((f) => chaveDe(f.numero) === c.chave && f.coluna_id === destino.id))
     .concat(repostos.filter((f) => !novosVivos.some((x) => x.id === f.id && x.coluna_id === destino.id)).map((f) => ({ chave: chaveDe(f.numero) })));
-  if (!ficou[0] || ficou[0].coluna_id !== destino.id || coms.length !== (testar ? 2 : 1) || faltam.length) {
-    throw new ErroKanban('O ' + k.chave + ' não ficou como devia (em «' + destino.nome + '», com ' + (testar ? 'os dois comentários' : 'a nota')
+  if (!ficou[0] || ficou[0].coluna_id !== paraOPai.id || coms.length !== (testar ? 2 : 1) || faltam.length) {
+    throw new ErroKanban('O ' + k.chave + ' não ficou como devia (em «' + paraOPai.nome + '», com ' + (testar ? 'os dois comentários' : 'a nota')
       + (faltam.length ? ', e os subtickets ' + faltam.map((c) => c.chave).join(', ') : '') + '): vê-o com o ver.');
+  }
+  if (paraOPai.id !== destino.id) {
+    return k.chave + ': «' + nome(k.coluna_id) + '» → «' + paraOPai.nome + '» (no topo) ' + ondeFica(a) + ', com a nota'
+      + (o.commit ? ' (commit ' + o.commit.slice(0, 7) + ')' : ' (sem commit)') + (testar ? ' e o que testar, como comentários do Claude.' : ', como comentário do Claude.')
+      + (comOTicket(det) ? comOTicket(det).replace(/\.$/, ', com a resolução.') : '')
+      + '\nNão foi a «' + destino.nome + '»: os subtickets já estão todos decididos ('
+      + vivos.map((f) => chaveDe(f.numero) + ' em «' + nome(f.coluna_id) + '»').join(', ') + '), e o pai fica onde eles mandam.';
   }
   return k.chave + ': «' + nome(k.coluna_id) + '» → «' + destino.nome + '» (no topo) ' + ondeFica(a) + ', com a nota'
     + (o.commit ? ' (commit ' + o.commit.slice(0, 7) + ')' : ' (sem commit)') + (testar ? ' e o que testar, como comentários do Claude.' : ', como comentário do Claude.')

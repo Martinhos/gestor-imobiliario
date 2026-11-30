@@ -5144,3 +5144,13 @@ selos da origem (KAN-179). O atual é o último usado ou gravado nessa conta, le
 qa_modelos. Atualizar um cenário de base transforma essa linha num modelo gravado e o cenário volta a nascer, para
 nunca se perder o cenário do código; o momento da atualização fica no resumo gravado, porque a coluna atualizado_em muda
 também ao renomear e ao reordenar.
+
+O pai em A fazer segue os filhos (KAN-171). O comentário de teste no pai devolveu-o com os filhos a A fazer; o Martinho
+aceitou os filhos a partir de lá, e o pai, que em A fazer não seguia, ficou preso com os dois em Staging. Como o pai é
+virtual («o resultado de todos os filhos», 2026-11-28), A fazer passou a seguir; Auto Tests não, porque é o Claude a
+trabalhar nele. O cabeçalho do contentor aparecia cru no back office porque as regras novas tinham ficado fora do bloco
+do QA, o único que o back office recebe; um teste guarda-o agora (KAN-174). O menu do «Mover» saía do ecrã no back
+office: a correção do KAN-121 vivia no componentes.js, que o back office não carrega, e a camada recebeu a mesma
+(KAN-177). «Devo poder mudar o nome das colunas no kanban. O pill segue sempre o kanban»: os nomes saem do quadro em
+todo o lado, e as ações que não são colunas ficam como estavam (decisão de 2026-11-24) (KAN-178). O épico na pílula
+mostra-se como no quadro, num cartão próprio (KAN-182), para o commit não ficar preso ao épico do IRS no promove.

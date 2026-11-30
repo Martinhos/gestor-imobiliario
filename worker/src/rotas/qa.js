@@ -431,23 +431,62 @@ async function listarTickets(env) {
     ).bind(KAN_PRODUCAO, TETO_LISTA).all()
   ).results;
   await nomesEmFalta(env, rows);
-  return json({ colunas: await colunasDoKanban(env), tickets: comSubtickets(rows) });
+  const [colunas, filhos] = await Promise.all([colunasDoKanban(env), filhosDosCartoes(env)]);
+  return json({ colunas, tickets: comSubtickets(rows, filhos) });
+}
+
+/* Os filhos vivos (pai_id) dos cartões que a pílula mostra — os pais vivos
+   que não estão em Produção —, também os que já estão em Produção, para a
+   pílula contar e listar as subtarefas como o quadro (KAN-182: o «4/6» do
+   cartão e o «Neste épico» do painel): o pai, a chave, o X (null numa
+   subtarefa comum), o tipo, o título, a coluna e se ela é de fim, pela chave.
+   Uma consulta só, sem uma lista de ids (o teto de parâmetros do D1).
+   Recebe: env — o ambiente do worker (D1 em env.DB).
+   Devolve: promessa das linhas [{pai_id, numero, sub, tipo, titulo, coluna_id, fim}]. */
+async function filhosDosCartoes(env) {
+  return (
+    await env.DB.prepare(
+      `SELECT f.pai_id, f.numero, f.sub, f.tipo, f.titulo, f.coluna_id, COALESCE(c.fim, 0) AS fim
+         FROM kanban_cartoes f
+         JOIN kanban_cartoes p ON p.id = f.pai_id AND p.removed_at IS NULL AND p.coluna_id <> ?
+         LEFT JOIN kanban_colunas c ON c.id = f.coluna_id
+        WHERE f.removed_at IS NULL
+        ORDER BY f.numero`
+    ).bind(KAN_PRODUCAO).all()
+  ).results || [];
 }
 
 /* Os itens da pílula, com os subtickets (KAN-162) de cada pai que os tem:
    a lista dos filhos vivos que vieram na mesma leitura (os que não estão em
-   Produção), cada um com a chave, o título e a coluna, pelo X.
-   Recebe: rows — as linhas de listarTickets.
-   Devolve: os itens (itemParaFora), os pais com subtickets: [{cartao, titulo, status}]. */
-function comSubtickets(rows) {
-  const filhos = new Map();
+   Produção), cada um com a chave, o título e a coluna, pelo X. E, com os
+   filhos de filhosDosCartoes (KAN-182), num cartão que os tem: o progresso
+   como o do cartão do quadro ({total: os filhos vivos todos, feitas: os que
+   estão numa coluna de fim}, rotas/kanban.js:sqlDosCartoes) e as
+   subtarefas que não são subtickets (num épico, os cartões dele), também
+   as de Produção, pela chave.
+   Recebe: rows — as linhas de listarTickets; todos (opcional) — as linhas de filhosDosCartoes.
+   Devolve: os itens (itemParaFora), os pais com subtickets: [{cartao, titulo, status}], e os
+   que têm filhos com progresso: {total, feitas} e subtarefas: [{cartao, titulo, tipo, status}]. */
+function comSubtickets(rows, todos) {
+  const filhos = new Map(), deCada = new Map();
   rows.filter((r) => r.sub != null && r.pai_id).sort((a, b) => a.sub - b.sub).forEach((r) => {
     if (!filhos.has(r.pai_id)) filhos.set(r.pai_id, []);
     filhos.get(r.pai_id).push({ cartao: chaveDe(r.numero), titulo: r.titulo || '', status: r.coluna_id });
   });
+  (todos || []).forEach((f) => {
+    if (!deCada.has(f.pai_id)) deCada.set(f.pai_id, []);
+    deCada.get(f.pai_id).push(f);
+  });
   return rows.map((r) => {
     const item = itemParaFora(r);
     if (filhos.has(r.k_id)) item.subtickets = filhos.get(r.k_id);
+    const fs = deCada.get(r.k_id);
+    if (fs && fs.length) {
+      item.progresso = { total: fs.length, feitas: fs.filter((f) => !!f.fim).length };
+      const subtarefas = fs.filter((f) => f.sub == null)
+        .map((f) => ({ cartao: chaveDe(f.numero), titulo: f.titulo || '', tipo: f.tipo || 'tarefa', status: f.coluna_id }));
+      if (subtarefas.length) item.subtarefas = subtarefas;
+    }
     return item;
   });
 }
@@ -561,15 +600,17 @@ function papelDoRasto(c) {
 async function moverQuemTesta(env, k, acao, quem, papel) {
   const ida = IDAS_DE_QUEM_TESTA[acao];
   const agora = await env.DB.prepare(
-    'SELECT k.coluna_id, ' + sqlVeioDe('k') + ' AS veio_de, (SELECT nome FROM kanban_colunas WHERE id = ?) AS destino' +
-    ' FROM kanban_cartoes k WHERE k.id = ? AND k.removed_at IS NULL'
-  ).bind(ida.para, k.id).first();
+    'SELECT k.coluna_id, ' + sqlVeioDe('k') + ' AS veio_de, (SELECT nome FROM kanban_colunas WHERE id = ?) AS destino,' +
+    ' (SELECT nome FROM kanban_colunas WHERE id = ?) AS partida FROM kanban_cartoes k WHERE k.id = ? AND k.removed_at IS NULL'
+  ).bind(ida.para, ida.de, k.id).first();
   if (!agora) return naoExiste();
+  // as frases dizem as colunas pelo nome que têm no quadro (KAN-178: o master renomeia-as)
+  const de = agora.partida || ida.de, para = agora.destino || ida.para;
   if (agora.coluna_id !== ida.de) {
-    return err(409, acao === 'voltar' ? 'Este ticket já não está em Para depois.' : 'Só um ticket em Human Tests passa a Para depois.');
+    return err(409, acao === 'voltar' ? 'Este ticket já não está em ' + de + '.' : 'Só um ticket em ' + de + ' passa a ' + para + '.');
   }
-  if (acao === 'voltar' && agora.veio_de !== QA_RESOLVIDO) return err(409, 'Este ticket não veio de Human Tests: move-o pelo «Mover».');
-  if (!agora.destino) return err(409, 'O quadro já não tem a coluna ' + (acao === 'voltar' ? 'Human Tests' : 'Para depois') + '.');
+  if (acao === 'voltar' && agora.veio_de !== QA_RESOLVIDO) return err(409, 'Este ticket não veio de ' + para + ': move-o pelo «Mover».');
+  if (!agora.destino) return err(409, 'O quadro já não tem a coluna para onde isto ia: o master removeu-a.');
   const t = now();
   const passos = passosDeQuemTesta(acao, { id: k.id, chave: chaveDe(k.numero) }, quem, papel, t).concat(paiSegue(k, quem, t));
   await env.DB.batch(passos.map((p) => env.DB.prepare(p.sql).bind(...p.params)));

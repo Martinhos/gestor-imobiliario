@@ -126,7 +126,7 @@ describe('a coluna do pai é o resultado dos filhos', () => {
     for (const [cols, alvo, porque] of CASOS) assert.equal(colunaDoPai(cols), alvo, porque);
     assert.equal(colunaDoPai([]), null);
     assert.ok(COLUNAS_QUE_SEGUEM.includes('para-depois'), 'um pai em Para depois segue os filhos');
-    assert.ok(!COLUNAS_QUE_SEGUEM.includes('a-fazer') && !COLUNAS_QUE_SEGUEM.includes('auto-tests'), 'em A fazer e Auto Tests o pai é do Claude');
+    assert.ok(COLUNAS_QUE_SEGUEM.includes('a-fazer') && !COLUNAS_QUE_SEGUEM.includes('auto-tests'), 'em A fazer o pai segue os filhos (KAN-171); em Auto Tests é do Claude');
     assert.equal(PAI_VIRTUAL, 'Decide-se em cada subticket');
   });
 
@@ -142,14 +142,14 @@ describe('a coluna do pai é o resultado dos filhos', () => {
     });
   });
 
-  test('um pai em A fazer ou em Auto Tests fica (é do Claude); um pai sem subtickets, ou só com Subtarefas comuns, não segue nada', () => {
+  test('um pai em A fazer segue (KAN-171); em Auto Tests fica (é do Claude); um pai sem subtickets, ou só com Subtarefas comuns, não segue nada', () => {
     const db = novaBase();
     comFilhos(db, 400, 'a-fazer', ['staging']);
     comFilhos(db, 401, 'auto-tests', ['para-depois']);
     poeCartao(db, 402, 'human-tests');
     poeCartao(db, 403, 'staging', { id: 'k403', pai_id: 'k402', tipo: 'subtarefa' });
     ['k400-1', 'k401-1', 'k403'].forEach((id) => passosDoPaiSegue(id, { chave: 'x' }, 9).forEach((p) => db.prepare(p.sql).run(...p.params)));
-    assert.deepEqual(['KAN-400', 'KAN-401', 'KAN-402'].map((k) => colunaDe(db, k)), ['a-fazer', 'auto-tests', 'human-tests']);
+    assert.deepEqual(['KAN-400', 'KAN-401', 'KAN-402'].map((k) => colunaDe(db, k)), ['staging', 'auto-tests', 'human-tests']);
   });
 });
 
