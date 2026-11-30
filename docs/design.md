@@ -4574,6 +4574,22 @@ app tem um dono só, sem comproprietários fora da app escritos, a janela pede
 as quotas dos outros donos na ficha do imóvel, com «Escrever as quotas»
 (splitwise.js:swEscreverQuotas).
 
+A janela tem um seletor por campo do movimento — Data, Montante,
+Descrição, Categoria e Moeda (splitwise.js:swCamposHtml) —, e cada opção é
+uma coluna do CSV, com o nome do cabeçalho e o exemplo da primeira linha.
+Abrem com o que a app adivinha pelo nome do cabeçalho nas línguas do
+Splitwise (splitwise.js:swAdivinhar), e cada CSV novo volta a esse ponto.
+A Data e o Montante são obrigatórios: sem eles a pré-visualização pede-os e
+o Importar dá o erro junto do seletor. Sem a Descrição, a despesa fica
+«Despesa Splitwise»; sem a Categoria, conta só a descrição; sem a Moeda, é
+euro. A mesma coluna não serve dois campos: escolhida num, o outro passa a
+«Nenhuma» (ou fica por escolher, se é obrigatório), e a janela diz qual
+(splitwise.js:swCampoMudou). As pessoas do grupo são as colunas depois da
+última escolhida (splitwise.js:swColunas), e a janela lista-as. A escolha
+manda em tudo o que lê colunas — a pré-visualização, a pergunta de quem não
+é dono, a quota e a chave da linha —, por isso reimportar com outra escolha
+pode não reconhecer as linhas já importadas.
+
 A categoria vem da categoria do Splitwise e, quando ela não diz nada
 («General»), da descrição (splitwise.js:mapCat): o IMI e o AIMI às
 subcategorias que o IRS lê, a prestação do crédito à habitação, o

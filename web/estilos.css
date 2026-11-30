@@ -6571,3 +6571,13 @@ label.check:has(>input[type=checkbox][role=switch]:disabled){cursor:not-allowed}
   border:2px solid currentColor;border-right-color:transparent;animation:roda var(--volta) linear infinite}
 @media(prefers-reduced-motion:reduce){.imv-roda{animation:none}}
 /* === fim: kanban-11-30 leaf-1.4 === */
+/* === kanban-11-30-qa leaf-1.1: as colunas da importação do Splitwise === */
+/* Os seletores da coluna de cada campo, lado a lado no computador
+   (splitwise.js:swCamposHtml): quando o exemplo de uma coluna parte o botão
+   em duas linhas, o do lado fica alinhado por cima, com o rótulo à mesma
+   altura, em vez de descer para o meio. */
+.row.sw-campos{align-items:start}
+/* o aviso da coluna largada e as pessoas do grupo, vazios, não somam mais um
+   intervalo da grelha do .form antes do imóvel */
+#swCampoAviso:empty,#swCamposInfo:empty{display:none}
+/* === fim: kanban-11-30-qa leaf-1.1 === */

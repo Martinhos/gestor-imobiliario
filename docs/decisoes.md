@@ -5163,3 +5163,14 @@ cabeçalho da coluna leva as mesmas ações do ⋯ das Colunas, porque é o que 
 existiam; só o master o vê, como a lista e as rotas. As de ordem dizem «para a esquerda» e «para a direita», porque no
 quadro as colunas estão lado a lado. Vindo do quadro, cada ação fecha a janela em vez de abrir a lista, porque quem está
 no quadro quer ver o resultado lá.
+
+## 2026-11-30 · Na importação do Splitwise escolhe-se a coluna de cada campo (KAN-185)
+
+«Ao importar do splitwise, devo poder atribuir colunas do splitwise às colunas dos movimentos criados na app» (ticket de
+QA 4d285156, «bloqueia»). A janela só dizia que colunas tinha adivinhado: um cabeçalho que o SW_COLS não conhece deixava
+todas as linhas sem data, e uma coluna a mais antes das pessoas contava como uma pessoa do grupo, e entrava na pergunta
+de quem não é dono e na quota. Os cinco campos que a importação lê passaram a seletores, já com o que a app adivinha.
+São só as colunas: um mapa das categorias do Splitwise para as da app fica de fora, porque o mapCat já lê a categoria e
+a descrição. A mesma coluna em dois campos deixa o outro em «Nenhuma», em vez de dar erro, porque o caso típico é trocar
+duas colunas e o erro encravava a troca. A chave da linha segue as colunas escolhidas: é a regra de sempre (as colunas
+do CSV), e não muda o que o D11 e o D122 a D129 fazem com as linhas.

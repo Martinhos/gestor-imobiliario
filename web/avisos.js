@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 88,
+    data: '2026-11-30',
+    titulo: 'As colunas do Splitwise',
+    seccoes: [
+      {
+        titulo: 'Movimentos',
+        afeta: ['movimentos'],
+        itens: [
+          'Na importação do Splitwise escolhes a coluna do CSV de cada campo (data, descrição, montante, categoria e moeda), e um CSV feito à mão já se importa.',
+        ],
+      },
+    ],
+  },
+  {
     v: 87,
     data: '2026-11-30',
     titulo: 'A seta das janelas, os quartos em cartões e as rendas pagas em parte',

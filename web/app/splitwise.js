@@ -12,7 +12,9 @@
    (D127), listadas as que
    não estão no imóvel. Num grupo com quem não é dono (o inquilino), a janela
    pergunta quem e a parte dessas pessoas sai do custo (D11). O «Anular» anula
-   só um lote meu, e diz quanto sai de cada ano (D128). */
+   só um lote meu, e diz quanto sai de cada ano (D128). A coluna do CSV de
+   cada campo do movimento (data, descrição, montante, categoria, moeda)
+   escolhe-se na janela, a partir do que a app adivinha (swEscolha, KAN-185). */
 let swRows=null,swHead=null;
 /* Os valores em euros escritos na janela para as linhas noutra moeda (D129),
    pelo índice da linha no CSV: ficam quando se muda o imóvel ou o «Só desde»,
@@ -23,6 +25,12 @@ let swEuros={};
    colunas das pessoas que não são donas ({índice: true}). Volta ao princípio
    a cada CSV lido (swParse). */
 let swGrupo={resp:'',nao:{}};
+/* A coluna do CSV de cada campo do movimento, escolhida na janela (KAN-185):
+   {head, data, desc, custo, cat, moeda}, cada campo um índice ou -1
+   («Nenhuma»). Só vale para o cabeçalho com que foi feita (head, o próprio
+   swHead): a cada CSV lido (swParse) volta ao que a app adivinha
+   (swAdivinhar), como o swGrupo. null: o adivinhado. */
+let swEscolha=null;
 // Recebe o ficheiro escolhido no <input type=file>, lê-o como texto e passa-o ao swParse.
 // Limpa o input para que escolher o mesmo ficheiro volte a disparar o evento.
 // Recebe: input — o próprio elemento <input type=file> (usa input.files[0]).
@@ -61,15 +69,18 @@ function parseCsv(text,d){
   return rows.filter(r=>r.some(x=>String(x).trim()!==''));
 }
 // Ponto de entrada da importação (ficheiro ou colagem): analisa o CSV, guarda cabeçalho e
-// linhas em swHead/swRows e abre o modal de mapeamento. Avisa por toast se não houver nada aproveitável.
+// linhas em swHead/swRows, põe a escolha das colunas no que a app adivinha (swEscolha) e abre o modal
+// da importação. Avisa por toast se não houver nada aproveitável. Um CSV em que a app não acha a data
+// ou o custo abre a janela na mesma, com esses seletores por escolher.
 // Recebe: text — o conteúdo do CSV como string (vindo do ficheiro ou da colagem).
-// Devolve: nada — guarda o estado em swHead/swRows e abre o modal (ou avisa por toast).
+// Devolve: nada — guarda o estado em swHead/swRows/swEscolha e abre o modal (ou avisa por toast).
 function swParse(text){
   text=String(text||'').trim();
   if(!text)return toast('Não recebi nenhum texto.');
   const rows=parseCsv(text,splitDelim(text.split('\n')[0]));
   if(rows.length<2)return toast('Não consegui ler linhas neste ficheiro.');
-  swHead=rows[0].map(h=>String(h).trim());swRows=rows.slice(1);swEuros={};swGrupo={resp:'',nao:{}};closeAllModals();swMapModal();
+  swHead=rows[0].map(h=>String(h).trim());swRows=rows.slice(1);swEuros={};swGrupo={resp:'',nao:{}};
+  swEscolha=Object.assign({head:swHead},swAdivinhar());closeAllModals();swMapModal();
 }
 /* Um cabeçalho do CSV na forma em que se compara: minúsculas, sem acentos e só
    letras — «Descrição» fica «descricao» (antes o «ã» saía e a coluna não se
@@ -86,17 +97,140 @@ const findCol=(...names)=>{const hs=(swHead||[]).map(swNomeCol);for(const n of n
 const SW_COLS={data:['date','data','fecha','datum'],desc:['description','descrição','descripción','beschreibung','descrizione','libellé'],
   custo:['cost','custo','amount','valor','coste','costo','coût','kosten','betrag','importo','montant'],
   cat:['category','categoria','categoría','catégorie','kategorie'],moeda:['currency','moeda','moneda','devise','währung','valuta']};
-/* As colunas do CSV: as conhecidas (SW_COLS) e as das pessoas do grupo — as que
-   vêm depois delas, com o saldo de cada pessoa em cada linha (o que pagou menos
-   o que lhe cabe).
+/* O que a app adivinha de cada campo, pelo nome do cabeçalho nas línguas do
+   Splitwise (SW_COLS): é a escolha com que a janela abre (swParse).
    Recebe: nada (lê o swHead).
+   Devolve: {data, desc, custo, cat, moeda} — índices, -1 quando não acha. */
+function swAdivinhar(){
+  const c={};Object.keys(SW_COLS).forEach(k=>{c[k]=findCol(...SW_COLS[k])});
+  return c;
+}
+/* As colunas do CSV: a de cada campo do movimento — a escolhida na janela
+   (swEscolha, KAN-185), ou a adivinhada (swAdivinhar) quando a escolha é de
+   outro cabeçalho ou ainda não há — e as das pessoas do grupo: as que vêm
+   depois da última coluna escolhida, com o saldo de cada pessoa em cada linha
+   (o que pagou menos o que lhe cabe). Uma coluna escolhida para um campo
+   nunca é de uma pessoa. Sem a data ou sem o custo não se sabe onde acabam os
+   campos, e não há pessoas.
+   Recebe: nada (lê o swHead e o swEscolha).
    Devolve: {data, desc, custo, cat, moeda} — índices, -1 quando não há —, e
    pessoas — os índices das colunas das pessoas (array). */
 function swColunas(){
-  const c={};Object.keys(SW_COLS).forEach(k=>{c[k]=findCol(...SW_COLS[k])});
+  const n=(swHead||[]).length,e=swEscolha&&swEscolha.head===swHead?swEscolha:swAdivinhar(),c={};
+  Object.keys(SW_COLS).forEach(k=>{const i=Number(e[k]);c[k]=Number.isInteger(i)&&i>=0&&i<n?i:-1});
   const usadas=Object.keys(SW_COLS).map(k=>c[k]).filter(i=>i>-1),depois=usadas.length?Math.max(...usadas):-1;
-  c.pessoas=(swHead||[]).map((h,i)=>i).filter(i=>i>depois&&String(swHead[i]||'').trim()!=='');
+  c.pessoas=c.data<0||c.custo<0?[]:(swHead||[]).map((h,i)=>i).filter(i=>i>depois&&usadas.indexOf(i)<0&&String(swHead[i]||'').trim()!=='');
   return c;
+}
+/* Os campos do movimento que a janela da importação deixa escolher, pela
+   ordem dos seletores: a chave do swColunas, o rótulo, como se diz numa frase
+   («da data», «a data») e se é obrigatório (sem ele não se importa). */
+const SW_CAMPOS=[{k:'data',nome:'Data',de:'da data',o:'a data',obrig:true},{k:'custo',nome:'Montante',de:'do montante',o:'o montante',obrig:true},
+  {k:'desc',nome:'Descrição',de:'da descrição',o:'a descrição'},{k:'cat',nome:'Categoria',de:'da categoria',o:'a categoria'},{k:'moeda',nome:'Moeda',de:'da moeda',o:'a moeda'}];
+/* O nome de uma coluna do CSV para ler: o cabeçalho, ou «Coluna N» quando
+   ele vem vazio.
+   Recebe: i — o índice da coluna.
+   Devolve: o texto (sem escapar). */
+const swNomeColuna=i=>String((swHead||[])[i]||'').trim()||'Coluna '+(i+1);
+/* As opções do seletor de um campo: a vazia («—» num obrigatório, que fica
+   por escolher; «Nenhuma» nos outros) e uma por coluna do CSV, com o nome do
+   cabeçalho e o exemplo da primeira linha que tem essa coluna preenchida,
+   cortado aos 20 caracteres, para se reconhecer a coluna.
+   Recebe: f — o campo (um de SW_CAMPOS).
+   Devolve: [{v, label}] para o sel(). */
+function swOpcoesCampo(f){
+  const ops=[{v:'',label:f.obrig?'—':'Nenhuma'}];
+  (swHead||[]).forEach((h,i)=>{
+    const r=(swRows||[]).find(x=>String(x[i]==null?'':x[i]).trim()!==''),ex=r?String(r[i]).trim():'';
+    ops.push({v:String(i),label:swNomeColuna(i)+(ex?' · '+(ex.length>20?ex.slice(0,20)+'…':ex):'')});
+  });
+  return ops;
+}
+/* Os cinco seletores da janela, um por campo do movimento (KAN-185), cada um
+   com a coluna de agora (swColunas): a Data e o Montante lado a lado, a
+   Descrição sozinha (os exemplos dela são os mais compridos), a Categoria e
+   a Moeda lado a lado; a .row empilha-os no telemóvel, e a .sw-campos
+   alinha-os por cima quando um rótulo parte em duas linhas. Data e Montante
+   com o asterisco: sem eles não se importa.
+   Recebe: c — as colunas (swColunas).
+   Devolve: o HTML (texto). */
+function swCamposHtml(c){
+  const um=f=>`<label>${f.nome}${f.obrig?' <span class="req">*</span>':''}${sel('sw_col_'+f.k,c[f.k]>-1?String(c[f.k]):'',swOpcoesCampo(f),'swCampoMudou','rascunho')}</label>`;
+  return `<div class="row sw-campos">${um(SW_CAMPOS[0])}${um(SW_CAMPOS[1])}</div>${um(SW_CAMPOS[2])}<div class="row sw-campos">${um(SW_CAMPOS[3])}${um(SW_CAMPOS[4])}</div>`;
+}
+/* Uma lista de nomes para uma frase: «Ana», «Ana e Bruno», «Ana, Bruno e Tiago».
+   Recebe: xs — os textos (já em HTML).
+   Devolve: o texto. */
+const swLista=xs=>xs.length<2?xs.join(''):xs.slice(0,-1).join(', ')+' e '+xs[xs.length-1];
+/* O que a escolha das colunas dá, por baixo dos seletores: as pessoas do grupo
+   (as colunas depois da última escolhida) e o aviso âmbar sem a descrição.
+   Recebe: c — as colunas (swColunas).
+   Devolve: o HTML (texto). */
+function swCamposInfoHtml(c){
+  const ps=c.pessoas.map(i=>'<b>'+esc(swNomeColuna(i))+'</b>');
+  const pessoas=c.data<0||c.custo<0?''
+    :ps.length?`<div class="hint">As colunas depois da última escolhida são as das pessoas do grupo: ${swLista(ps)}.</div>`
+    :'<div class="hint">Não há colunas das pessoas do grupo depois da última escolhida.</div>';
+  return pessoas+(c.desc<0?'<p class="small amber">Sem a coluna da descrição, as despesas ficam «Despesa Splitwise», e duas com a mesma data, custo e categoria só se distinguem por quantas são.</p>':'');
+}
+/* Escolhe a coluna de um campo (KAN-185). A mesma coluna não serve dois
+   campos: o campo que a tinha passa a «Nenhuma». A escolha fica no swEscolha,
+   presa ao cabeçalho de agora.
+   Recebe: campo — 'data', 'desc', 'custo', 'cat' ou 'moeda'; i — o índice da coluna (-1: «Nenhuma»).
+   Devolve: a chave do campo que largou a coluna, ou ''. */
+function swEscolher(campo,i){
+  const c=swColunas(),nova={head:swHead};let largou='';
+  SW_CAMPOS.forEach(f=>{nova[f.k]=c[f.k]});
+  nova[campo]=Number.isInteger(i)&&i>=0?i:-1;
+  if(nova[campo]>-1)SW_CAMPOS.forEach(f=>{if(f.k!==campo&&nova[f.k]===nova[campo]){nova[f.k]=-1;largou=f.k}});
+  swEscolha=nova;
+  return largou;
+}
+/* Mostra um valor num sel() já desenhado sem chamar o onchange e sem trocar o
+   nó (o campo escondido, o rótulo do botão e a opção marcada): trocar o nó
+   tocado a meio do toque, dentro de um label, volta a abrir o menu
+   (docs/armadilhas.md).
+   Recebe: id — o id do sel(); v — o valor (texto).
+   Devolve: nada. */
+function swSelMostra(id,v){
+  const cfg=(window.__sel||{})[id];if(!cfg)return;
+  const i=cfg.options.findIndex(o=>!o.div&&String(o.v)===String(v));if(i<0)return;
+  const inp=document.getElementById(id);if(inp)inp.value=String(v);
+  const lab=document.getElementById('lab_'+id);if(lab)lab.textContent=cfg.options[i].label;
+  const pop=document.getElementById('pop_'+id);
+  if(pop&&typeof pop.querySelectorAll==='function')[].slice.call(pop.querySelectorAll('.selopt')).forEach(b=>{
+    const j=Number(b.getAttribute('data-i')),oj=cfg.options[j];if(!oj)return;
+    const d=selOpcaoDesenho(oj,j===i);b.className=d.cls;b.setAttribute('aria-selected',d.sel);b.innerHTML=d.miolo;
+  });
+}
+/* Mudou um dos seletores das colunas (o onchange do sel): acha qual, pelo
+   que difere da escolha de agora, escolhe-o (swEscolher), deixa em «Nenhuma»
+   o campo que tinha a mesma coluna e di-lo por baixo dos seletores (âmbar
+   quando é a data ou o montante, que fazem falta), larga o erro do seletor
+   mudado, e refaz o resto da janela (swRefresh): as pessoas, a pergunta de
+   quem não é dono, a quota e a pré-visualização.
+   Recebe: nada (lê os campos escondidos sw_col_*).
+   Devolve: nada. */
+function swCampoMudou(){
+  const c=swColunas();let campo='',i=-1;
+  SW_CAMPOS.forEach(f=>{
+    const e=document.getElementById('sw_col_'+f.k);if(!e||typeof e.value!=='string')return;
+    const v=e.value===''?-1:Number(e.value);
+    if(Number.isInteger(v)&&v!==c[f.k]&&!campo){campo=f.k;i=v}
+  });
+  if(!campo)return swRefresh();
+  swGuardarEuros();swGuardarGrupo();
+  const largou=swEscolher(campo,i),aviso=document.getElementById('swCampoAviso');
+  const erro=document.getElementById('sw_col_'+campo+'-erro');if(erro)erro.remove();
+  const inp=document.getElementById('sw_col_'+campo);
+  if(inp){inp.classList.remove('err');inp.removeAttribute('aria-invalid');inp.removeAttribute('aria-describedby')}
+  let txt='';
+  if(largou){
+    const f=SW_CAMPOS.find(x=>x.k===largou);swSelMostra('sw_col_'+largou,'');
+    txt=`<p class="small${f.obrig?' amber':''}">«${esc(swNomeColuna(i))}» era a coluna ${f.de}: ${f.o} ficou ${f.obrig?'por escolher':'em «Nenhuma»'}.</p>`;
+  }
+  if(aviso)aviso.innerHTML=txt;
+  swRefresh();
 }
 /* Os nomes do acerto do Splitwise (quando uma pessoa paga a outra o que lhe
    deve), na categoria ou na descrição, nas línguas em que a app lê os
@@ -218,7 +352,7 @@ function swNaoDonosHtml(c){
    Devolve: nada. */
 function swGuardarGrupo(){
   const e=document.getElementById('sw_naoDonos');if(e)swGrupo.resp=String(e.value||'');
-  const c=window._swCols||swColunas();
+  const c=swColunas();
   ((c&&c.pessoas)||[]).forEach(i=>{const x=document.getElementById('sw_nd_'+i);if(x&&swGrupo.resp==='1')swGrupo.nao[i]=!!x.checked});
 }
 /* O saldo de uma pessoa numa linha do CSV, em cêntimos arredondados: o que
@@ -256,18 +390,20 @@ function swEscreverQuotas(){
   const pid=val('sw_prop');closeAllModals();
   if(pid&&servicoLigado('properties'))propModal(pid);
 }
-/* Depois de ler o CSV: deteta as colunas (swColunas), guarda-as em
-   window._swCols e abre a janela da importação — o imóvel, a pergunta de
-   quem do grupo não é dono (swNaoDonosHtml, D11), a linha da quota
-   (swQuotaHtml), o «Só desde» (por omissão só quando há que cortar,
+/* Depois de ler o CSV: abre a janela da importação — os seletores da coluna
+   de cada campo do movimento, já com a escolha de agora (swCamposHtml,
+   KAN-185), as pessoas do grupo que daí saem (swCamposInfoHtml), o imóvel, a
+   pergunta de quem do grupo não é dono (swNaoDonosHtml, D11), a linha da
+   quota (swQuotaHtml), o «Só desde» (por omissão só quando há que cortar,
    swDesdeOmissao) e a pré-visualização (swPrevHtml).
    Devolve: nada — abre o modal de importação. */
 function swMapModal(){
-  const c=swColunas(),pid=(db.properties[0]||{}).id||'',desde=swDesdeOmissao(pid),nome=i=>esc(i>-1?swHead[i]:'?');
-  window._swCols=c;
+  const c=swColunas(),pid=(db.properties[0]||{}).id||'',desde=swDesdeOmissao(pid);
   openModal('Importar do Splitwise',`<div class="form">
-    <div class="hint">Encontrei <b>${swRows.length}</b> ${swRows.length===1?'linha':'linhas'}. Colunas: data → <b>${nome(c.data)}</b>, descrição → <b>${nome(c.desc)}</b>, custo → <b>${nome(c.custo)}</b>, categoria → <b>${nome(c.cat)}</b>, moeda → <b>${nome(c.moeda)}</b>.</div>
-    ${c.desc<0?'<p class="small amber">Não encontrei a coluna da descrição: as despesas ficam «Despesa Splitwise», e duas com a mesma data, custo e categoria só se distinguem por quantas são.</p>':''}
+    <div class="hint">Encontrei <b>${swRows.length}</b> ${swRows.length===1?'linha':'linhas'}. Escolhe a coluna do CSV de cada campo: as despesas entram com estes campos.</div>
+    ${swCamposHtml(c)}
+    <div id="swCampoAviso"></div>
+    <div id="swCamposInfo">${swCamposInfoHtml(c)}</div>
     <label>Lançar em que imóvel? <span class="req">*</span>${sel('sw_prop',pid,db.properties.map(p=>({v:p.id,label:p.name})),'swPropMudou','rascunho')}</label>
     <div id="swGrupo">${swNaoDonosHtml(c)}</div>
     <div id="swQuota">${swQuotaHtml(pid,c.pessoas.length)}</div>
@@ -287,17 +423,19 @@ function swPropMudou(){
    moeda (sw_eur_N), antes de a pré-visualização se voltar a desenhar.
    Devolve: nada. */
 function swGuardarEuros(){
-  const c=window._swCols||swColunas();if(c.moeda<0)return;
+  const c=swColunas();if(c.moeda<0)return;
   (swRows||[]).forEach((r,i)=>{
     if(swEmEuros(r[c.moeda]))return;
     const e=document.getElementById('sw_eur_'+i);if(e)swEuros[i]=String(e.value||'');
   });
 }
-// Refaz a pergunta de quem não é dono, a linha da quota e a pré-visualização quando se muda o imóvel, a resposta, o «Só desde» ou um valor em euros.
+// Refaz as pessoas do grupo, a pergunta de quem não é dono, a linha da quota e a pré-visualização quando se
+// muda a coluna de um campo, o imóvel, a resposta, o «Só desde» ou um valor em euros.
 // Devolve: nada — redesenha no DOM.
 function swRefresh(){
   swGuardarEuros();swGuardarGrupo();
-  const c=window._swCols||swColunas(),pid=val('sw_prop');
+  const c=swColunas(),pid=val('sw_prop');
+  const inf=document.getElementById('swCamposInfo');if(inf)inf.innerHTML=swCamposInfoHtml(c);
   const g=document.getElementById('swGrupo');if(g)g.innerHTML=swNaoDonosHtml(c);
   const q=document.getElementById('swQuota');if(q)q.innerHTML=swQuotaHtml(pid,c.pessoas.length);
   const e=document.getElementById('swPrev');if(e)e.innerHTML=swPrevHtml(swPrepare({pid,desde:val('sw_desde'),euros:swEuros,naoDonos:swNaoDonos(c)}));
@@ -496,10 +634,13 @@ function swTabelaLinhas(ls){
    propósito, as de antes do «Só desde» (D127, com a lista das que não estão
    no imóvel: uma lançada tarde no Splitwise vê-se aqui), as que cabem só a
    quem não é dono e as que os saldos não dizem quem pagou (D11) — e as linhas
-   noutra moeda, cada uma com o campo do valor em euros (D129).
+   noutra moeda, cada uma com o campo do valor em euros (D129). Sem a coluna
+   da data ou a do montante escolhida (KAN-185), só o pedido de as escolher.
    Recebe: prep — o que o swPrepare devolve.
    Devolve: string de HTML da pré-visualização, pronta a inserir com innerHTML. */
 function swPrevHtml(prep){
+  const cs=prep&&prep.cols;
+  if(cs&&(cs.data<0||cs.custo<0))return '<div class="hint">Escolhe a coluna da data e a do montante para veres o que entra.</div>';
   const ls=(prep&&prep.linhas)||[],imp=ls.filter(swImporta),de=t=>ls.filter(l=>l.tipo===t);
   const ps=[];
   if(imp.length){
@@ -561,7 +702,8 @@ function swPrevHtml(prep){
    deixa entrar (swImporta), com o custo total (ou o valor em euros escrito,
    numa linha noutra moeda, e a moeda de origem nas notas), a categoria, a
    chave da linha (swKey) e o lote (batch, 'b' + o instante) que o undoImport
-   anula. Não guarda nenhuma quota (D122). Num grupo de duas ou mais pessoas a
+   anula. Sem a coluna da data ou a do montante escolhida não avança, com o
+   erro junto do seletor (KAN-185). Não guarda nenhuma quota (D122). Num grupo de duas ou mais pessoas a
    pergunta de quem não é dono é obrigatória (D11), e com pessoas que não são
    donas cada despesa entra com a parte dos donos, com o custo do Splitwise e
    a parte que saiu nas notas. Um valor em euros escrito que não é um número
@@ -570,10 +712,12 @@ function swPrevHtml(prep){
    Devolve: nada — grava, fecha o modal, redesenha a vista e avisa por toast. */
 function swDo(){
   if(!db.properties.length)return toast('Cria primeiro um imóvel.');
+  const c=swColunas();
+  if(c.data<0)return falhaCampo('sw_col_data','Escolhe a coluna da data.');
+  if(c.custo<0)return falhaCampo('sw_col_custo','Escolhe a coluna do montante.');
   const pid=val('sw_prop');
   if(!pid||!prop(pid))return falhaCampo('sw_prop','Escolhe o imóvel.');
   swGuardarEuros();swGuardarGrupo();
-  const c=window._swCols||swColunas();
   if((c.pessoas||[]).length>=2){
     if(swGrupo.resp!=='0'&&swGrupo.resp!=='1')return falhaCampo('sw_naoDonos','Diz se o grupo tem alguém que não é dono deste imóvel.');
     if(swGrupo.resp==='1'&&!swNaoDonos(c).length)return falhaCampo('sw_nd_'+c.pessoas[0],'Marca quem não é dono.');
