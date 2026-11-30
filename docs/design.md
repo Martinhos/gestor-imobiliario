@@ -8792,7 +8792,9 @@ assets tal e qual (worker/src/equipa-qa.js:montarGuiaoDoQa). Os nomes ficam
 dentro da função — o guião do back office tem um esc e um ic com outras
 assinaturas — e para o window só vai o CW. As ações correm por uma gramática
 pequena, sem eval, e só chamam as funções da tabela QA_ACOES (as qa… do
-qa.js e as da camada). O /equipa/qa.css junta os tokens que faltam ao back
+qa.js e as da camada), com textos, números, this, event, true, false e null
+como argumentos — nunca uma propriedade como o this.value: a ação passa o
+elemento e a função lê-o (cloud/modelos.js:mdlProcurar). O /equipa/qa.css junta os tokens que faltam ao back
 office, os componentes da camada (CSS_QA_EQUIPA, presos às classes do QA) e o
 bloco do QA do estilos.css, cortado pelos marcadores
 (worker/src/equipa-qa.js:cortarCssDoQa); mudar o desenho da pílula na app

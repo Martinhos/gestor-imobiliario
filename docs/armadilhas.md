@@ -611,3 +611,15 @@ Latin-1, e «não» sai «nÃ£o» (KAN-126-5, 2026-11-26). O Excel lê a marca 
 sofre disto. Um CSV que vai para fora leva um acento logo no cabeçalho
 (fisco-exportar.js:FISCO_CSV_NOMES); o testes/irs-csv-seccoes.test.js obriga o primeiro
 carácter fora do ASCII a vir antes do byte 64.
+
+## Uma ação da pílula não lê propriedades
+O cloud/qa.js e o cloud/modelos.js correm em dois sítios: na app, pelo
+app/eventos.js, cuja gramática deixa ler `this.value`, e no back office e nas
+páginas públicas, pela camada da pílula, cujas ações só levam textos,
+números, `this`, `event`, `true`, `false` e `null`
+(worker/src/equipa-qa.js:qaArgumentos). Um `data-input="f(this.value)"`
+funciona na app e rebenta a cada tecla no back office, sem fazer nada: foi a
+pesquisa dos Modelos de dados (KAN-179). A ação passa o elemento (`f(this)`)
+e a função lê o value dele (cloud/modelos.js:mdlProcurar). O
+testes/qa-equipa.test.js corre todas as ações dos dois ficheiros pela camada
+de verdade, com os argumentos.
