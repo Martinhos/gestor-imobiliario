@@ -1166,7 +1166,8 @@ describe('a pílula é a vista do kanban: todos os cartões fora de Produção (
     app.qaLista.colunas = app.qaColunasDe(COLUNAS);
     const tarefa = K('KAN-8', { tipo: 'tarefa', titulo: 'Arrumar o quadro' });
     assert.equal(app.qaTituloDaJanela(tarefa), 'Tarefa KAN-8');
-    assert.match(app.qaHtmlLinha(tarefa), /<span class="small qa-tipo">Tarefa<\/span><span class="num qa-cartao">KAN-8<\/span>/);
+    // o tipo com o ícone do quadro (KAN-182)
+    assert.match(app.qaHtmlLinha(tarefa), /<span class="small qa-tipo"><span class="qa-tipo-ic qa-t-tarefa"><svg [^>]*aria-hidden="true">[^]*?<\/svg><\/span>Tarefa<\/span><span class="num qa-cartao">KAN-8<\/span>/);
     assert.equal(app.qaNomeDoTipo(K('KAN-9', { tipo: 'erro' })), '');
     assert.equal(app.qaTituloDaJanela(K('KAN-9', { tipo: 'erro' })), 'Erro KAN-9');
     assert.equal(app.qaNomeDoTipo(K('KAN-9', { tipo: 'inventado' })), '', 'um tipo que não se conhece não se diz');

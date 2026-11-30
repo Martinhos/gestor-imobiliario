@@ -133,7 +133,7 @@ describe('Para depois e Voltar a Human Tests no servidor (KAN-171)', () => {
     poeCartao(db, 520, 'human-tests');
     const r = await posta(env, '/KAN-520/para-depois');
     assert.equal(r.status, 409);
-    assert.match(r.error, /já não tem a coluna Para depois/);
+    assert.match(r.error, /já não tem a coluna para onde isto ia: o master removeu-a/);
     assert.equal(colunaDe(db, 'k520'), 'human-tests');
   });
 

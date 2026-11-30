@@ -574,10 +574,12 @@ export function passosDeQuemTesta(acao, k, autor, papel, agora) {
 // Quem assina, no histórico e no rasto, o que o pai faz por seguir os subtickets (passosDoPaiSegue).
 export const SUBTICKETS = { id: 'subtickets', nome: 'Subtickets' };
 
-// As colunas onde um pai segue os subtickets: as de quem testa (Human Tests e, desde o pai virtual,
-// Para depois) e as de fim. Em A fazer, em Auto Tests (alguém está a trabalhar nele: só o resolver o
-// tira de lá) ou noutra coluna, o pai fica onde está.
-export const COLUNAS_QUE_SEGUEM = [QA_RESOLVIDO, KAN_PARA_DEPOIS, KAN_STAGING, KAN_ADIADO, KAN_PRODUCAO];
+// As colunas onde um pai segue os subtickets: A fazer (desde 2026-11-30, KAN-171: o comentário no pai
+// devolvia-o a A fazer com os filhos, quem testa aceitava os filhos a partir de lá e o pai ficava
+// preso em A fazer com eles em Staging), as de quem testa (Human Tests e Para depois) e as de fim.
+// Em Auto Tests (o Claude está a trabalhar nele: só o resolver o tira de lá) ou noutra coluna, o
+// pai fica onde está.
+export const COLUNAS_QUE_SEGUEM = [QA_NOVO, QA_RESOLVIDO, KAN_PARA_DEPOIS, KAN_STAGING, KAN_ADIADO, KAN_PRODUCAO];
 
 /* O pai virtual (a decisão do Martinho, 2026-11-28, KAN-171 e KAN-174: «O
    pai é virtual. É o resultado de todos os filhos. Portanto, onde houver

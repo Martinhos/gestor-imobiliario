@@ -283,8 +283,91 @@ function closePops() {
   });
 }
 
+// a margem que um menu deixa nas pontas do espaço onde cabe (px), como na app
+var QA_MENU_FOLGA = 10;
+
+/* Para que lado abre um menu e a que altura encolhe, como o
+   componentes.js:posicaoPop da app (a camada não carrega o componentes.js):
+   para cima só quando lá cabe melhor; encolhe, nunca cresce, nunca abaixo
+   de 60px.
+   Recebe: botao — {top, bottom} do botão (px do ecrã); limite — {top,
+   bottom} do espaço que se vê; quer — a altura do menu (px, sem transform).
+   Devolve: {lado: 'cima' ou 'baixo', maxHeight: px ou null}. */
+function qaPosicaoMenu(botao, limite, quer) {
+  var abaixo = limite.bottom - botao.bottom - QA_MENU_FOLGA, acima = botao.top - limite.top - QA_MENU_FOLGA;
+  var paraCima = quer > abaixo && acima > abaixo, espaco = paraCima ? acima : abaixo;
+  return { lado: paraCima ? 'cima' : 'baixo', maxHeight: quer > espaco ? Math.max(60, Math.floor(espaco)) : null };
+}
+
+/* Onde fica, na horizontal, um menu que o CSS encostou à direita do botão,
+   como o componentes.js:encostoPop da app (KAN-177: no back office, o menu
+   do «Mover», à esquerda do rodapé, abria com a borda esquerda fora do
+   ecrã): onde está, se cabe; senão encostado ao outro lado do botão; senão
+   dentro do limite, o mais perto possível; mais largo do que o limite,
+   começa na ponta da esquerda.
+   Recebe: botao — {left, right} do botão (px do ecrã); limite — {left,
+   right}; largura — a do menu (px, sem transform); esq — a esquerda que o
+   CSS lhe deu (px do ecrã).
+   Devolve: a esquerda nova (px do ecrã), ou null quando já cabe. */
+function qaEncostoMenu(botao, limite, largura, esq) {
+  var min = limite.left + QA_MENU_FOLGA, max = limite.right - QA_MENU_FOLGA - largura;
+  var cabe = function (x) { return x >= min - 0.5 && x <= max + 0.5; };
+  if (cabe(esq)) return null;
+  var lados = [botao.right - largura, botao.left];
+  for (var i = 0; i < lados.length; i++) if (cabe(lados[i])) return lados[i];
+  return max < min ? min : Math.min(Math.max(esq, min), max);
+}
+
+/* Põe um menu aberto dentro do que se vê, como o componentes.js:ajustarPop
+   da app: mede o espaço que os antepassados que cortam (a folha da janela,
+   o corpo) e o ecrã deixam, vira-o para cima ou encolhe-o quando não cabe
+   em altura (no rodapé de uma janela já abre para cima pelo CSS: aí só
+   encolhe), e encosta-o ao lado do botão onde cabe (qaEncostoMenu). O que
+   este ajuste escreveu desfaz-se na abertura seguinte (data-encosto).
+   Recebe: p — o .menupop aberto; b — o botão que o abriu (ou null).
+   Devolve: nada (escreve top, bottom, maxHeight, left, right e width no estilo do menu). */
+function qaAjustarMenu(p, b) {
+  p.style.top = ''; p.style.bottom = ''; p.style.maxHeight = '';
+  if (p.hasAttribute('data-encosto')) {
+    p.style.left = ''; p.style.right = ''; p.style.width = ''; p.style.transformOrigin = '';
+    p.removeAttribute('data-encosto');
+  }
+  if (!b) return;
+  var limite = { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth };
+  for (var a = p.parentElement; a && a !== document.body; a = a.parentElement) {
+    var cs = getComputedStyle(a);
+    if (/hidden|auto|scroll|clip/.test(cs.overflow + cs.overflowX + cs.overflowY)) {
+      var ra = a.getBoundingClientRect();
+      limite = { top: Math.max(limite.top, ra.top), bottom: Math.min(limite.bottom, ra.bottom),
+        left: Math.max(limite.left, ra.left), right: Math.min(limite.right, ra.right) };
+    }
+  }
+  var r = b.getBoundingClientRect(), alto = p.offsetHeight || 0, lado = 'baixo';
+  // offsetTop negativo: o CSS já o abriu para cima (o rodapé de uma janela)
+  if (p.offsetTop < 0) {
+    lado = 'cima';
+    var acima = r.top - limite.top - QA_MENU_FOLGA;
+    if (alto > acima) p.style.maxHeight = Math.max(60, Math.floor(acima)) + 'px';
+  } else {
+    var d = qaPosicaoMenu(r, limite, alto);
+    lado = d.lado;
+    if (d.lado === 'cima') { p.style.top = 'auto'; p.style.bottom = 'calc(100% + 6px)'; }
+    if (d.maxHeight) p.style.maxHeight = d.maxHeight + 'px';
+  }
+  var op = p.offsetParent;
+  if (!op) return;
+  var ro = op.getBoundingClientRect(), base = ro.left + op.clientLeft - op.scrollLeft;
+  var w = p.offsetWidth, x = qaEncostoMenu(r, limite, w, base + p.offsetLeft);
+  if (x == null) return;
+  p.setAttribute('data-encosto', '');
+  // a largura fica presa (sem o right, o max-content podia encolher), e a entrada nasce do botão
+  p.style.width = w + 'px'; p.style.right = 'auto'; p.style.left = Math.round(x - base) + 'px';
+  p.style.transformOrigin = Math.round(Math.min(Math.max(r.left + r.width / 2 - x, 0), w)) + 'px ' + (lado === 'cima' ? 'bottom' : 'top');
+}
+
 /* Abre (ou fecha) o menu de um botão, como o menuOpen da app: para baixo,
-   ou para cima quando não cabe (o bottom escrito, que o qa.js lê).
+   ou para cima quando não cabe (o bottom escrito, que o qa.js lê), e
+   sempre dentro do ecrã (qaAjustarMenu).
    Recebe: e — o evento do clique; id — o fim do id do menu (menu_<id>).
    Devolve: nada. */
 function menuOpen(e, id) {
@@ -295,12 +378,7 @@ function menuOpen(e, id) {
   p.classList.add('on');
   var b = p.parentNode && p.parentNode.querySelector('[aria-expanded]');
   if (b) b.setAttribute('aria-expanded', 'true');
-  p.style.top = ''; p.style.bottom = '';
-  var r = b ? b.getBoundingClientRect() : null, alto = p.offsetHeight || 0;
-  if (r && r.bottom + 6 + alto > window.innerHeight && r.top - 6 - alto > 0) {
-    p.style.top = 'auto';
-    p.style.bottom = 'calc(100% + 6px)';
-  }
+  qaAjustarMenu(p, b);
 }
 
 /* -------------------------------------------------------------- a dobra */
@@ -583,7 +661,7 @@ export const CSS_QA_EQUIPA = String.raw`/* Os tokens da app que o back office n�
 .qa-pilula .menuwrap,.qa-camada .menuwrap{position:relative}
 .qa-pilula .menupop,.qa-camada .menupop{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--card);
   border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;min-width:200px;
-  width:max-content;max-width:min(320px,calc(100vw - 32px))}
+  width:max-content;max-width:min(320px,calc(100vw - 32px));overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box}
 .qa-pilula .menupop.on,.qa-camada .menupop.on{display:block;animation:popEntra var(--medio) var(--curva);transform-origin:top right}
 /* no rodapé de uma janela o menu abre para cima: para baixo, a folha (overflow:hidden) cortava-o */
 .qa-camada .foot .menupop{top:auto;bottom:calc(100% + 6px)}
