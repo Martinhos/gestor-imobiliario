@@ -1046,33 +1046,62 @@ function editarMovimento(id){
   txModal({id:id});
 }
 /* A ficha de um movimento: o que tocar numa linha de movimento passa a abrir.
+   Aberta de uma linha da lista dos Movimentos (lista-movimentos.js:txNavDaLista),
+   anda por ela (KAN-187): as setas ‹ «k de N» › no cabeçalho, o deslize de
+   lado e ← →, pela ordem das linhas à vista quando abriu — com os filtros, a
+   pesquisa e a ordem de então; um lote é uma linha —, que fica igual até
+   fechar (componentes.js:fichaComNav). Passar troca o movimento na mesma
+   janela: o título, o corpo, o menu ⋯ e o Editar leem o o.id, o movimento à
+   vista. O que é apagado ou deixa de passar no filtro sai da ordem
+   (txVivoNaLista). Aberta de outro sítio (um aviso, a Visão geral, os saldos),
+   não tem setas.
    Recebe: id — o id do movimento.
    Devolve: nada — abre a janela. */
 function txView(id){
   const t=(db.transactions||[]).find(x=>x.id===id);if(!t)return;
-  /* uma parte de um lote edita-se e apaga-se com o lote inteiro (recusaDoLote) */
-  const ok=podeEditar(t.propertyId,'tx.add',t)&&!recusaDoLote(t);
-  abrirFicha({
-    titulo:()=>{const x=(db.transactions||[]).find(y=>y.id===id);return x?(x.label||'Movimento'):'Movimento'},
-    corpo:()=>txFicha(id),
-    menu:()=>{
-      const x=(db.transactions||[]).find(y=>y.id===id);if(!x)return '';
-      const it=[];
-      /* os atalhos para outros serviços só com eles ligados nesta conta:
-         desligados, a ficha continua a dizer o imóvel, o contrato e a
-         hipoteca em texto, mas não promete um ecrã que não existe */
-      if(servicoLigado('properties')&&x.propertyId&&prop(x.propertyId))it.push({label:'Ver imóvel',icon:'building',toca:'camada',act:`propView('${jsq(x.propertyId)}')`});
-      if(servicoLigado('contracts')&&x.contractId&&contract(x.contractId)&&pode(x.propertyId,'contract.view'))
-        it.push({label:'Ver contrato',icon:'contract',toca:'camada',act:`ctView('${jsq(x.contractId)}')`});
-      /* num pagamento de crédito a pergunta seguinte é «quanto é que ainda
-         falta», e a ficha da hipoteca é onde isso está por inteiro */
-      if(servicoLigado('credits')&&x.kind==='loan'&&pode(x.propertyId,'loan.view')&&findLoan(prop(x.propertyId),x.loanId))
-        it.push({label:'Ver hipoteca',icon:'bank',toca:'camada',act:`mortView('${jsq(x.propertyId)}','${jsq(x.loanId)}')`});
-      if(ok)it.push({label:'Apagar movimento',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delTx('${jsq(id)}')`});
-      return it.length?menu('fichaTx',it):'';
-    },
-    editar:ok?{rotulo:'Editar',act:`editarMovimento('${jsq(id)}')`}:null,
-  });
+  const ids=txNavDaLista(id);
+  const o={
+    id,
+    titulo:()=>{const x=txDaFicha(o.id);return x?(x.label||'Movimento'):'Movimento'},
+    corpo:()=>txFicha(o.id),
+    menu:()=>txMenuDaFicha(o.id),
+    get editar(){return txPodeEditarNaFicha(o.id)?{rotulo:'Editar',act:`editarMovimento('${jsq(o.id)}')`}:null},
+    nav:ids?{ids,existe:y=>!!txDaFicha(y),vivo:txVivoNaLista,
+      rotulos:{grupo:'Percorrer os movimentos',anterior:'Movimento anterior',seguinte:'Movimento seguinte'}}:null,
+  };
+  abrirFicha(o);
+}
+/* O movimento de uma ficha, lido da base de agora.
+   Recebe: id — o id do movimento.
+   Devolve: o movimento, ou undefined se já não existir. */
+function txDaFicha(id){return (db.transactions||[]).find(x=>x.id===id)}
+/* O movimento pode alterar-se e apagar-se a partir da ficha? Uma parte de um
+   lote edita-se e apaga-se com o lote inteiro (recusaDoLote).
+   Recebe: id — o id do movimento.
+   Devolve: true ou false (false se já não existir). */
+function txPodeEditarNaFicha(id){
+  const t=txDaFicha(id);
+  return !!t&&podeEditar(t.propertyId,'tx.add',t)&&!recusaDoLote(t);
+}
+/* O menu ⋯ da ficha de um movimento: os atalhos para o imóvel, o contrato e
+   a hipoteca dele, e «Apagar movimento» a quem pode.
+   Recebe: id — o id do movimento à vista.
+   Devolve: o HTML do menu, ou '' sem nenhuma opção. */
+function txMenuDaFicha(id){
+  const x=txDaFicha(id);if(!x)return '';
+  const it=[];
+  /* os atalhos para outros serviços só com eles ligados nesta conta:
+     desligados, a ficha continua a dizer o imóvel, o contrato e a
+     hipoteca em texto, mas não promete um ecrã que não existe */
+  if(servicoLigado('properties')&&x.propertyId&&prop(x.propertyId))it.push({label:'Ver imóvel',icon:'building',toca:'camada',act:`propView('${jsq(x.propertyId)}')`});
+  if(servicoLigado('contracts')&&x.contractId&&contract(x.contractId)&&pode(x.propertyId,'contract.view'))
+    it.push({label:'Ver contrato',icon:'contract',toca:'camada',act:`ctView('${jsq(x.contractId)}')`});
+  /* num pagamento de crédito a pergunta seguinte é «quanto é que ainda
+     falta», e a ficha da hipoteca é onde isso está por inteiro */
+  if(servicoLigado('credits')&&x.kind==='loan'&&pode(x.propertyId,'loan.view')&&findLoan(prop(x.propertyId),x.loanId))
+    it.push({label:'Ver hipoteca',icon:'bank',toca:'camada',act:`mortView('${jsq(x.propertyId)}','${jsq(x.loanId)}')`});
+  if(txPodeEditarNaFicha(id))it.push({label:'Apagar movimento',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delTx('${jsq(id)}')`});
+  return it.length?menu('fichaTx',it):'';
 }
 
 /* As opções do seletor do imóvel no formulário do movimento. Quem pode

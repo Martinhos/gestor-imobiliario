@@ -2439,6 +2439,7 @@ var ACOES_RASTO = {
   fiscoAvMarcarRecibos: 'Marcar os recibos como emitidos', pzMarcarRecibos: 'Marcar como emitido',
   fiscoAvEIndemnizacao: 'É uma indemnização', fiscoAvConfirmarNaoAceites: 'Confirmar as despesas que não contam',
   fiscoAvJaVi: 'Já vi', fiscoAvMostrarVistos: 'Mostrar os avisos vistos',
+  fichaPassar: 'Movimento anterior ou seguinte',
   recConfirmarComRecibo: 'Confirmar e emiti o recibo', imvAbrirNoCampo: 'Preencher o campo do imóvel',
   imvTerminarDoFormulario: 'Terminar o contrato', imvSoMeu: 'É só meu',
   txConfirmarDia: 'Confirmar o dia em que entrou', txAbrirRetencao: 'O inquilino reteve IRS?',
