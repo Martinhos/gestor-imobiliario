@@ -979,9 +979,47 @@ function fiscoAvNaoAceites(r){
   const item=d=>d.nome+', '+euroS(Number(d.valor)||0),resto=ds.slice(5);
   const lista=ds.slice(0,5).map(item).join('; ')+(resto.length?'; e mais '+resto.length+', '+euroS(sum(resto.map(d=>Number(d.valor)||0))):'');
   const pq=ks.map(k=>FISCO_AV_SEM_DEDUCAO[k].porque);
+  /* o «Confirmar» (KAN-184): só com alguma que eu possa alterar */
+  const posso=servicoLigado('transactions')&&ds.some(d=>fiscoAvPodeConfirmar(fiscoAvTx(d.txId)));
+  const nao=(IRS_COLUNAS.find(c=>c[0]==='nao')||[])[1]||'Não dedutível';
   return [fiscoAvNovo((um?'Despesa de '+ano+' que não conta nos gastos: ':fiscoN(ds.length,'despesa','despesas')+' de '+ano+' ('+euroS(sum(ds.map(d=>Number(d.valor)||0)))+') não contam nos gastos: ')+lista
-    +'. A AT não '+(um?'a':'as')+' aceita: '+pq.join('; ')+'. Se copiaste daqui gastos de '+ano+' antes desta versão, confere-os — até aí a app contava-'+(um?'a':'as'),
-    fiscoAvToqueMovs(ds,ano,'expense'),'info')];
+    +'. A AT não '+(um?'a':'as')+' aceita: '+pq.join('; ')+'. Se copiaste daqui gastos de '+ano+' antes desta versão, confere-os — até aí a app contava-'+(um?'a':'as')
+    +(posso?(um?'. Se está certa, confirma-a: fica com a coluna «'+nao+'» escolhida e sai daqui (muda-se na ficha dela)'
+      :'. Se estão certas, confirma-as: cada uma fica com a coluna «'+nao+'» escolhida e sai daqui (muda-se na ficha de cada uma)'):''),
+    fiscoAvToqueMovs(ds,ano,'expense'),'info',
+    posso?fiscoAvAcao('transactions',`fiscoAvConfirmarNaoAceites(${Number(ano)},'${jsq(r.titularId||'')}')`,um?'Confirmar':'Confirmar as '+ds.length,'dados'):null)];
+}
+/* Uma despesa que o aviso das que não contam lista pode ser confirmada por
+   mim (KAN-184)? A mesma regra do recibo (prazos.js:pzPodeMarcarRecibo): ao
+   meu alcance e sem ser parte de um lote (uma parte muda-se com o lote, na
+   ficha).
+   Recebe: t — o movimento (aguenta null).
+   Devolve: true ou false. */
+function fiscoAvPodeConfirmar(t){
+  return !!t&&!t.lote&&!!podeEditar(t.propertyId,'tx.add',t);
+}
+/* O «Confirmar as N» do aviso das despesas que não contam nos gastos
+   (KAN-184): recalcula a lista do ano com quem declara (resumoFiscal, como o
+   aviso), fica com as que posso alterar (fiscoAvPodeConfirmar) e escreve-lhes
+   a coluna «Não dedutível» (t.irsCol 'nao', irs-papeis.js:irsColunaDe —
+   origem 'movimento'), que é escolher a coluna em cada uma: os gastos não
+   mudam, e o aviso deixa de as listar. Com «Anular», que repõe a coluna que
+   cada uma tinha; as que não posso alterar ficam, e o toast diz porquê.
+   Recebe: ano — o ano da Declaração; eu — o titular do resumo do aviso
+   (r.titularId; '' por inteiro).
+   Devolve: nada. */
+function fiscoAvConfirmarNaoAceites(ano,eu){
+  const ts=fiscoAvSemDeducao(resumoFiscal(ano,String(eu||''))).map(d=>fiscoAvTx(d.txId)).filter(Boolean);
+  if(!ts.length)return toast('Não há despesas por confirmar em '+ano+'.');
+  const ok=ts.filter(fiscoAvPodeConfirmar),fora=ts.length-ok.length;
+  if(!ok.length)return toast('Só quem as registou as pode confirmar: pede-lhe que escolha a coluna em cada uma.');
+  const antes=ok.map(t=>({id:t.id,col:t.irsCol||''}));
+  ok.forEach(t=>{t.irsCol='nao'});
+  save();render();
+  comDesfazer((ok.length===1?'Despesa confirmada: não conta nos gastos.':ok.length+' despesas confirmadas: não contam nos gastos.')
+    +(fora?' '+(fora===1?'Outra foi registada':fora+' outras foram registadas')+' por outra pessoa: só ela '+(fora===1?'a':'as')+' pode confirmar.':''),()=>{
+    antes.forEach(a=>{const t=fiscoAvTx(a.id);if(t)t.irsCol=a.col});
+  });
 }
 /* A tributação conjunta sem o cônjuge escolhido (D30; D5, N020): só entram as
    rendas de quem declara. O que fazer depende de haver quem escolher
@@ -1251,6 +1289,71 @@ function fiscoAvOutraQuota(r){
 function fiscoAvNomeDoId(tk,id,origem){
   const x=catDoIdIrs(tk,id);
   return x&&x.category?(x.sub?x.category+' › '+x.sub:x.category):origem;
+}
+/* Onde se muda uma receita para a Indemnização das rendas, pelos dois campos
+   do formulário (KAN-183: «muda-lhe a categoria para Rendas › Indemnização»
+   não dizia que são a Categoria e a Subcategoria), com os nomes desta conta
+   (dados.js:catDoIdIrs) ou os de origem.
+   Recebe: nada.
+   Devolve: o texto «a Categoria para Rendas e a Subcategoria para Indemnização». */
+function fiscoAvCamposDaIndemnizacao(){
+  const x=catDoIdIrs('catsIn','rendas/indemnizacao'),cat=(x&&x.category)||'Rendas',sub=x?x.sub:'Indemnização';
+  return 'a Categoria para '+cat+(sub?' e a Subcategoria para '+sub:'');
+}
+/* A receita de um aviso pode passar já a Indemnização pelo botão
+   «É uma indemnização» (KAN-183)? Com os Movimentos ligados, a subcategoria
+   da Indemnização nesta conta (dados.js:catDoIdIrs, também com o nome
+   mudado), e a receita ao meu alcance como na ficha dela
+   (movimento.js:txView: podeEditar e sem ser parte de um lote).
+   Recebe: t — o movimento (aguenta null).
+   Devolve: true ou false. */
+function fiscoAvPodeIndemnizacao(t){
+  return !!t&&!t.lote&&t.kind==='income'&&servicoLigado('transactions')&&!!catDoIdIrs('catsIn','rendas/indemnizacao')&&!!podeEditar(t.propertyId,'tx.add',t);
+}
+/* O botão «É uma indemnização» de um aviso do reembolso do seguro (KAN-183),
+   só com um movimento e quando ele pode passar (fiscoAvPodeIndemnizacao). O
+   toque é 'camada' quando a receita vai pedir o contrato (abre o formulário).
+   Recebe: ds — os movimentos do aviso ([{txId}]).
+   Devolve: {acao, acaoTexto, acaoToca} (fiscoAvAcao), ou {} sem o botão. */
+function fiscoAvAcaoIndemnizacao(ds){
+  const t=ds&&ds.length===1?fiscoAvTx(ds[0].txId):null;
+  if(!fiscoAvPodeIndemnizacao(t))return {};
+  return fiscoAvAcao('transactions',`fiscoAvEIndemnizacao('${jsq(t.id)}')`,'É uma indemnização',fiscoAvPedeContrato(t)?'camada':'dados');
+}
+/* A receita que passa a Indemnização tem um contrato para ligar? Sem
+   contrato ligado, num imóvel com contratos que a receita pode ter
+   (movimento.js:txContratosDaReceita: os vivos e os que acabaram há pouco —
+   a indemnização pela ocupação, o seguro de renda).
+   Recebe: t — o movimento.
+   Devolve: true ou false. */
+function fiscoAvPedeContrato(t){
+  if(!t||t.contractId||!servicoLigado('contracts')||typeof txContratosDaReceita!=='function')return false;
+  return txContratosDaReceita(t).length>0;
+}
+/* O «É uma indemnização» do aviso do reembolso do seguro (KAN-183): a
+   receita passa a Rendas › Indemnização pelo id (dados.js:catDoIdIrs, com os
+   nomes desta conta). Com um contrato para ligar (fiscoAvPedeContrato), abre
+   o formulário dela já com a categoria mudada, no campo Contrato: o Guardar
+   grava as duas coisas, e o Cancelar não muda nada. Sem contrato para ligar,
+   grava logo, com «Anular» (componentes.js:comDesfazer).
+   Recebe: id — o id da receita.
+   Devolve: nada. */
+function fiscoAvEIndemnizacao(id){
+  const t=fiscoAvTx(id);if(!t)return;
+  if(!fiscoAvPodeIndemnizacao(t))return toast(motivoRecusa(t.propertyId,'tx.add',t)||'Só quem registou esta receita a pode mudar.');
+  const x=catDoIdIrs('catsIn','rendas/indemnizacao'),nome=x.sub?x.category+' › '+x.sub:x.category;
+  if(fiscoAvPedeContrato(t)&&typeof txModal==='function'&&typeof repaintTx==='function'){
+    txModal({id:id});
+    if(typeof tForm==='undefined'||!tForm||tForm.id!==id)return;
+    tForm.category=x.category;tForm.sub=x.sub;repaintTx();
+    const b=document.getElementById('selb_t_ct');
+    if(b){try{b.scrollIntoView({block:'center'})}catch(e){}try{b.focus({preventScroll:true})}catch(e){}}
+    return toast('Escolhe o contrato e guarda: a receita passa a '+nome+'.');
+  }
+  const antes={category:t.category,sub:t.sub};
+  t.category=x.category;t.sub=x.sub;
+  save();render();
+  comDesfazer('A receita passou a '+nome+'.',()=>{const y=fiscoAvTx(id);if(y){y.category=antes.category;y.sub=antes.sub}});
 }
 /* O toque do aviso do selo do contrato (D27, N134): abre a despesa nova já
    com o imóvel, Impostos › Imposto do selo (pelo id), 10 % da renda e uma
@@ -2028,12 +2131,15 @@ function fiscoAvisos(r){
      declara com a natureza 05 (CIRS art. 8.º n.º 2 g)) */
   const SR=movs(r.seguroDeRenda);
   if(SR.length){
-    const um=SR.length===1,nat=(v.naturezas||{}).indemnizacao;
+    /* KAN-183: os dois campos pelo nome (fiscoAvCamposDaIndemnizacao) e, com
+       um movimento ao meu alcance, o botão que faz a mudança */
+    const um=SR.length===1,nat=(v.naturezas||{}).indemnizacao,botao=fiscoAvAcaoIndemnizacao(SR);
     add((um?'Reembolso do seguro de '+ano+' num imóvel com seguro de renda: '+listaMov(SR)+'. Se compensa rendas que não recebeste, é uma indemnização'
       :fiscoN(SR.length,'reembolso','reembolsos')+' do seguro de '+ano+' em imóveis com seguro de renda ('+totalDe(SR)+'): '+listaMov(SR)+'. Os que compensam rendas que não recebeste são indemnizações')
-      +(nat?' (natureza '+nat+')':'')+' e '+(um?'declara-se: muda-lhe':'declaram-se: muda-lhes')+' a categoria para '+fiscoAvNomeDoId('catsIn','rendas/indemnizacao','Rendas › Indemnização')+' e '+(um?'liga-a':'liga-as')+' ao contrato. '
+      +(nat?' (natureza '+nat+')':'')+' e '+(um?'declara-se: muda-lhe ':'declaram-se: muda-lhes ')+fiscoAvCamposDaIndemnizacao()
+      +(botao.acao?' (o botão «É uma indemnização» faz a mudança)':um?' (Editar, na ficha dela)':' (Editar, na ficha de cada um)')+' e '+(um?'liga-a':'liga-os')+' ao contrato. '
       +(um?'Se reembolsa uma despesa, abate-o a essa despesa':'Os que reembolsam uma despesa abatem-se a ela'),
-      ...toqueMov(SR,'income'),'aviso');
+      ...toqueMov(SR,'income'),'aviso',botao);
   }
   /* as rendas numa categoria «Fora dos totais» continuam a declarar-se
      (r.rendasForaDosTotais, D19): só se diz */
@@ -2265,14 +2371,15 @@ function fiscoAvisos(r){
   const RG=movs(r.reembolsosGasto),RC=RG.filter(d=>d.tipo==='condominio'&&Number(d.abatido)>0);
   const RS=RG.filter(d=>d.tipo!=='condominio'&&d.tipo!=='estado');
   const RE=RG.filter(d=>d.tipo==='estado'&&(typeof d.impostosNosGastos!=='number'||d.impostosNosGastos>0));
-  const natI=(v.naturezas||{}).indemnizacao,nomeInd=fiscoAvNomeDoId('catsIn','rendas/indemnizacao','Rendas › Indemnização');
+  const natI=(v.naturezas||{}).indemnizacao;
   if(RS.length){
-    const um=RS.length===1;
+    /* KAN-183: a Categoria e a Subcategoria pelo nome, e o botão com um movimento ao meu alcance */
+    const um=RS.length===1,botao=fiscoAvAcaoIndemnizacao(RS),campos=fiscoAvCamposDaIndemnizacao();
     add((um?'Reembolso do seguro de '+ano+': '+listaMov(RS)+'. Se compensa rendas que não recebeste (um seguro de renda), é uma indemnização'+(natI?' (natureza '+natI+')':'')
-      +' e declara-se: muda-lhe a categoria para '+nomeInd+' e liga-a ao contrato. Se reembolsa uma despesa que está nos gastos, abate-o a ela (diminui-lhe o valor)'
+      +' e declara-se: muda-lhe '+campos+(botao.acao?' (o botão «É uma indemnização» faz a mudança)':' (Editar, na ficha dela)')+' e liga-a ao contrato. Se reembolsa uma despesa que está nos gastos, abate-o a ela (diminui-lhe o valor)'
       :fiscoN(RS.length,'reembolso','reembolsos')+' do seguro de '+ano+' ('+totalDe(RS)+'): '+listaMov(RS)+'. Os que compensam rendas que não recebeste (um seguro de renda) são indemnizações'+(natI?' (natureza '+natI+')':'')
-      +' e declaram-se: muda-lhes a categoria para '+nomeInd+' e liga-os ao contrato. Os que reembolsam uma despesa que está nos gastos abatem-se a ela (diminui-lhe o valor)')
-      +': só conta o que pagaste de facto, e um gasto que outro pagou não é teu (CIRS art. 41.º n.º 1)',...toqueMov(RS,'income'),'aviso');
+      +' e declaram-se: muda-lhes '+campos+' (Editar, na ficha de cada um) e liga-os ao contrato. Os que reembolsam uma despesa que está nos gastos abatem-se a ela (diminui-lhe o valor)')
+      +': só conta o que pagaste de facto, e um gasto que outro pagou não é teu (CIRS art. 41.º n.º 1)',...toqueMov(RS,'income'),'aviso',botao);
   }
   if(RE.length){
     const um=RE.length===1;

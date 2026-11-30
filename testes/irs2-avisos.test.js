@@ -220,7 +220,10 @@ describe('as despesas que a AT não aceita (N117)', () => {
     assert.equal(a[0].nivel, 'info');
     assert.match(a[0].texto, /^5 despesas de 2025 \(500 €\) não contam nos gastos: Seguro multirriscos, 180 €; Fundo de reserva, 120 €; Reparação da máquina, 90 €; Registo predial, 70 €; Avaliação, 40 €\. A AT não as aceita: /);
     assert.match(a[0].texto, /o notário e os registos são da compra ou da venda do imóvel, e não das rendas; a avaliação do imóvel não é um gasto de obter as rendas\./);
-    assert.match(a[0].texto, /Se copiaste daqui gastos de 2025 antes desta versão, confere-os — até aí a app contava-as$/);
+    assert.match(a[0].texto, /Se copiaste daqui gastos de 2025 antes desta versão, confere-os — até aí a app contava-as\. Se estão certas, confirma-as: cada uma fica com a coluna «Não dedutível» escolhida e sai daqui \(muda-se na ficha de cada uma\)$/);
+    // KAN-184: o botão que as confirma
+    assert.equal(a[0].acaoTexto, 'Confirmar as 5');
+    assert.match(a[0].acao, /^fiscoAvConfirmarNaoAceites\(2025,'[^']*'\)$/);
     assert.equal(avisos(/não contam nos gastos/, 2026).length, 0, 'noutro ano sem elas, nada');
   });
 });

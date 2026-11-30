@@ -298,7 +298,8 @@ describe('a vista, o texto e o CSV', () => {
     assert.match(html, /<span class="badge red fis-num">1<\/span><p>A app não tem as regras de 2024: [^<]*Não uses estes números para a declaração desse ano\.<\/p><\/div>/);
     assert.match(html, /<span class="badge amber fis-num">2<\/span><p>Sem sessão não se sabe qual dos proprietários és: os valores vão por inteiro/);
     assert.match(html, /<span class="badge red fis-num">3<\/span><p>Contrato Arroios: declarado à AT, sem o n\.º do contrato<\/p><button type="button" class="btn sm" data-toca="camada" data-click="ctView\('C1'\)">Abrir contrato<\/button>/);
-    assert.match(html, /<span class="badge grey fis-num">\d+<\/span><p>1 contrato marcado como não declarado fica fora deste resumo\.<\/p><\/div>/, 'o que só se diz não tem botão');
+    // o que só se diz não tem toque: só o «Já vi», que o tira da lista (KAN-184)
+    assert.match(html, /<span class="badge grey fis-num">\d+<\/span><p>1 contrato marcado como não declarado fica fora deste resumo\.<\/p><span class="chips-fila fis-ob-acoes"><button type="button" class="btn sm ghost" data-toca="dados" data-click="fiscoAvJaVi\('\d{4}:id_[0-9a-f]+'\)">Já vi<\/button><\/span><\/div>/, 'o que só se diz tem só o «Já vi»');
     assert.match(html, /<span class="badge red">N\.º do contrato na AT<\/span>/, 'o resumo dos quadros diz o que falta num selo');
   });
 

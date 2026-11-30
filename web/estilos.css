@@ -3681,6 +3681,9 @@ button.ava-barra-bloco:focus-visible,.ava-pct-btn:focus-visible{outline:2px soli
 .fis-ob .btn{flex:0 1 auto;max-width:100%;margin-left:auto}
 .fis-ob .fis-ob-acoes{flex:0 1 auto;min-width:0;max-width:100%;margin-left:auto}
 .fis-ob .fis-ob-acoes>.btn{margin-left:0}
+/* os avisos cinzentos escondidos com o «Já vi» (KAN-184): quantos, e o
+   «Mostrar» que os devolve, numa linha por baixo da lista */
+.fis-vistos{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 0;border-top:1px solid var(--line);color:var(--muted)}
 /* a situação fiscal em linhas (M-SituacaoFiscal): interruptores e o A/B */
 .fis-sit{gap:0;padding:0;overflow:hidden}
 .fis-sit .ana-cab{padding:16px 16px 10px}

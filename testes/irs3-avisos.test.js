@@ -261,7 +261,9 @@ describe('as receitas (N024, N027, N006, N071, N072, N079)', () => {
       sub: 'Seguro', abatido: 0 }] });
     const a = avisosMao(r, /Reembolso do seguro/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /Se compensa rendas que não recebeste \(um seguro de renda\), é uma indemnização \(natureza 05\) e declara-se: muda-lhe a categoria para Rendas › Indemnização e liga-a ao contrato\./);
+    // KAN-183: os dois campos pelo nome; sem o movimento na base não há o botão, e diz-se onde se muda
+    assert.match(a[0].texto, /Se compensa rendas que não recebeste \(um seguro de renda\), é uma indemnização \(natureza 05\) e declara-se: muda-lhe a Categoria para Rendas e a Subcategoria para Indemnização \(Editar, na ficha dela\) e liga-a ao contrato\./);
+    assert.equal(a[0].acao, undefined);
     assert.match(a[0].texto, /Se reembolsa uma despesa que está nos gastos, abate-o a ela/);
   });
 
