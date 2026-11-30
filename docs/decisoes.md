@@ -5138,3 +5138,9 @@ As rendas pagas só em parte entram no «Registar as rendas em falta» com o res
 valor em falta como predefinição»). O Martinho decidiu tratá-lo apesar de o KAN-129 estar bloqueado pelo KAN-128, que
 só estava em Para depois por um subticket adiado. O resto calcula-se pelas funções que já o davam (ctRendasEmDivida,
 recRestoDaRenda), sem segunda conta.
+
+No Lab, os modelos procuram-se pelo nome, o modelo atual atualiza-se com os dados de agora, e as linhas deixam de ter
+selos da origem (KAN-179). O atual é o último usado ou gravado nessa conta, lembrado no aparelho, sem coluna nova na
+qa_modelos. Atualizar um cenário de base transforma essa linha num modelo gravado e o cenário volta a nascer, para
+nunca se perder o cenário do código; o momento da atualização fica no resumo gravado, porque a coluna atualizado_em muda
+também ao renomear e ao reordenar.

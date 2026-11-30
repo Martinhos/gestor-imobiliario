@@ -9,7 +9,14 @@
    (KAN-167-2), e o ⋯ tem «Renomear» e, nos que não são de base, «Remover»
    (com o Anular). A lista ordena-se pela ordem personalizada (arrastando pela pega,
    ou com as setas nela), pelo nome ou pela data de criação; a escolha é do
-   aparelho, a ordem personalizada é do servidor.
+   aparelho, a ordem personalizada é do servidor. O campo de cima procura
+   pelo nome (KAN-179), sem olhar a acentos nem a maiúsculas; com a pesquisa
+   escrita não há arrasto (a ordem personalizada mexe-se com a lista toda).
+
+   O modelo atual (KAN-179) é o último usado ou gravado nesta conta, que o
+   aparelho lembra (mdlAtualId). Vê-se na lista pela borda e pelo visto, e o
+   rodapé oferece «Atualizar «Nome»»: grava os dados de agora da conta nesse
+   modelo (worker/src/rotas/modelos.js:atualizarModelo), sem criar outro.
 
    Usar substitui os dados da conta pelos do modelo, depois da confirmação que
    diz o que se perde, e só numa conta de teste (o servidor recusa as outras:
@@ -46,10 +53,14 @@ var MDL_LIMIAR = 6;
 var MDL_ENGOLE_MS = 350;
 // quanto tempo (ms) se espera pelo envio do que está por enviar, antes de desistir
 var MDL_ESPERA_ENVIO = 15000;
+// o modelo atual de cada conta neste aparelho: {<id da conta>: <id do modelo>}, em JSON
+var MDL_LS_ATUAL = 'gi_mdl_atual';
 
 var mdlLista = { modelos: null, falhou: false, aPedir: null };   // modelos: null quer dizer «ainda não se sabe»
 var mdlCamada = null;        // a camada da janela «Modelos de dados», enquanto aberta
 var mdlOrdemAqui = '';       // a ordem escolhida, para quando o armazenamento está vedado
+var mdlAtualAqui = {};       // o modelo atual de cada conta, para quando o armazenamento está vedado
+var mdlBusca = '';           // o que está escrito na pesquisa da janela aberta
 var mdlArr = null;           // o arrasto em curso
 var mdlEngoleAte = 0;        // até quando (Date.now) se engole o clique a seguir a um arrasto
 var mdlOcupado = false;      // um usar ou um gravar a caminho
@@ -166,7 +177,7 @@ function mdlResumoLegivel(r) {
 }
 
 /* A linha que diz o que um modelo permite testar: a descrição do cenário,
-   ou, num gravado, quando e o que tem.
+   ou, num gravado, quando foi gravado (ou atualizado, a última vez) e o que tem.
    Recebe: m — o modelo.
    Devolve: o texto. */
 function mdlDescricao(m) {
@@ -175,16 +186,47 @@ function mdlDescricao(m) {
     if (!c) return mdlNaEquipa() ? 'Cenário do código: ' + m.cenario + '.' : 'Este cenário já não existe nesta versão da app.';
     return String(c.descricao || '');
   }
-  return 'Gravado a ' + mdlData(m.criadoEm) + ': ' + mdlResumoLegivel(m.resumo) + '.';
+  return (m.atualizadoEm ? 'Atualizado a ' + mdlData(m.atualizadoEm) : 'Gravado a ' + mdlData(m.criadoEm)) + ': ' + mdlResumoLegivel(m.resumo) + '.';
 }
 
-/* O selo da origem: «Base», «Do ticket KAN-N» ou «Gravado».
-   Recebe: m — o modelo.
-   Devolve: o texto. */
-function mdlOrigemLegivel(m) {
-  if (m.origem === 'base') return 'Base';
-  if (m.origem === 'ticket') return m.ticket ? 'Do ticket ' + m.ticket : 'De um ticket';
-  return 'Gravado';
+/* --------------------------------------------------------- o modelo atual */
+
+/* O mapa dos modelos atuais deste aparelho, por conta.
+   Devolve: o objeto {<id da conta>: <id do modelo>}. */
+function mdlMapaAtual() {
+  var m = mdlAtualAqui;
+  try {
+    var t = localStorage.getItem(MDL_LS_ATUAL);
+    if (t) m = JSON.parse(t);
+  } catch (e) {}
+  return m && typeof m === 'object' && !Array.isArray(m) ? m : {};
+}
+
+/* O id do modelo atual desta conta: o último usado ou gravado nela, neste
+   aparelho. Só onde há uma conta (mdlComConta).
+   Devolve: o id, ou ''. */
+function mdlAtualId() {
+  if (!mdlComConta()) return '';
+  var v = mdlMapaAtual()[String(CW.user.id)];
+  return typeof v === 'string' ? v : '';
+}
+
+/* Lembra (ou esquece) o modelo atual desta conta.
+   Recebe: id — o do modelo, ou '' para esquecer.
+   Devolve: nada. */
+function mdlLembrarAtual(id) {
+  if (!mdlComConta()) return;
+  var m = mdlMapaAtual(), k = String(CW.user.id);
+  if (id) m[k] = String(id); else delete m[k];
+  mdlAtualAqui = m;
+  try { localStorage.setItem(MDL_LS_ATUAL, JSON.stringify(m)); } catch (e) {}
+}
+
+/* O modelo atual desta conta, se ainda está na lista.
+   Devolve: o modelo, ou null. */
+function mdlAtual() {
+  var id = mdlAtualId();
+  return id ? mdlDe(id) : null;
 }
 
 /* Pode usar-se este modelo aqui? Numa conta de teste, com o cenário
@@ -239,19 +281,41 @@ function mdlOrdenar(v) {
    pílula do Lab chama.
    Devolve: nada. */
 function mdlAbrir() {
-  var foot = '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>' +
-    (mdlComConta() ? '<button type="button" class="btn primary" data-toca="camada" data-click="mdlGuardarNovo()">' + ic('plus', 16) + ' Guardar como modelo novo</button>' : '');
-  var L = openModal('Modelos de dados', mdlHtmlJanela(), foot);
+  mdlBusca = '';
+  var rodape = mdlHtmlRodape();
+  var L = openModal('Modelos de dados', mdlHtmlJanela(), rodape);
   mdlCamada = L || null;
   if (L && typeof qaMarcarJanela === 'function') qaMarcarJanela(L);
   if (L && L.el && L.el.classList) L.el.classList.add('mdl-janela');
+  var pe = L && L.el ? L.el.querySelector('.foot') : null;
+  if (pe) pe.mdlRodape = rodape;   // o que lá está: o mdlPintar só o reescreve quando mudar
+  var campo = L && L.el ? L.el.querySelector('.mdl-busca-campo') : null;
+  if (campo && campo.addEventListener) campo.addEventListener('keydown', mdlBuscaTecla);
   if (L) L.aoFechar = function () { mdlLargarArrasto(); if (mdlCamada === L) mdlCamada = null; };
   mdlCarregar();
 }
 
+/* O rodapé da janela: «Fechar» e, onde há uma conta, «Guardar como modelo
+   novo» e, com um modelo atual que ainda está na lista, «Atualizar «Nome»»
+   numa linha inteira por cima (o primário, então: é a ação de quem partiu
+   desse modelo e o acertou). Sem ids: a janela de baixo perde-os enquanto
+   outra está por cima (componentes.js:demote).
+   Devolve: o HTML (texto). */
+function mdlHtmlRodape() {
+  var conta = mdlComConta(), atual = conta ? mdlAtual() : null;
+  var nome = atual ? mdlNome(atual) : '';
+  return (atual
+      ? '<button type="button" class="btn primary mdl-atualizar" data-toca="camada" aria-label="' + esc('Atualizar o modelo ' + nome + ' com os dados desta conta') +
+        '" data-click="mdlAtualizar(\'' + jsq(String(atual.id)) + '\')">' + ic('repetir', 16) + '<span class="mdl-atualizar-txt">Atualizar «' + esc(nome) + '»</span></button>'
+      : '') +
+    '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>' +
+    (conta ? '<button type="button" class="btn' + (atual ? '' : ' primary') + '" data-toca="camada" data-click="mdlGuardarNovo()">' + ic('plus', 16) + ' Guardar como modelo novo</button>' : '');
+}
+
 /* O corpo da janela: a frase do que é (só onde se pode usar), o aviso da
-   conta normal (ou de onde só se organiza), o
-   segmentado da ordem e a lista.
+   conta normal (ou de onde só se organiza), a pesquisa pelo nome, o
+   segmentado da ordem e a lista. A pesquisa fica fora da #mdlLista, que é o
+   que se repinta: escrever não perde o foco nem o cursor.
    Devolve: o HTML (texto). */
 function mdlHtmlJanela() {
   var aviso = '';
@@ -260,6 +324,10 @@ function mdlHtmlJanela() {
   var ordem = mdlOrdem();
   return '<div class="mdl">' +
     (mdlComConta() && mdlContaDeTeste() ? '<p class="hint">Carrega um cenário pronto nesta conta de teste. Usar um modelo substitui os dados da conta pelos dele.</p>' : '') + aviso +
+    '<label class="mdl-busca"><span class="mdl-lupa" aria-hidden="true"></span>' +
+      '<input type="search" class="mdl-busca-campo" value="' + esc(mdlBusca) + '" placeholder="Pesquisar…" aria-label="Procurar modelos pelo nome" autocomplete="off" enterkeyhint="search"' +
+      ' data-input="mdlProcurar(this.value)">' +
+      '<button type="button" class="mdl-limpar" aria-label="Limpar a pesquisa" data-toca="vista" data-click="mdlLimparBusca()"' + (mdlBusca ? '' : ' hidden') + '>' + ic('x', 14) + '</button></label>' +
     '<div class="segm mdl-ordem" role="radiogroup" aria-label="Ordenar os modelos">' + MDL_ORDENS.map(function (o) {
       return '<button type="button" role="radio" data-o="' + o.v + '" aria-checked="' + (o.v === ordem ? 'true' : 'false') + '" data-toca="vista" data-click="mdlOrdenar(\'' + o.v + '\')">' + o.rotulo + '</button>';
     }).join('') + '</div>' +
@@ -268,8 +336,66 @@ function mdlHtmlJanela() {
     '</div>';
 }
 
+/* Um texto na forma em que se compara na pesquisa: minúsculas e sem acentos
+   (o formato.js:deacc da app, que o back office e as páginas também
+   carregam; aqui com a mesma conta quando ele falta).
+   Recebe: t — o texto.
+   Devolve: o texto normalizado. */
+function mdlSemAcentos(t) {
+  if (typeof deacc === 'function') return deacc(t);
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+
+/* Os modelos cujo nome tem todas as palavras escritas na pesquisa, em
+   qualquer ordem, sem olhar a acentos nem a maiúsculas.
+   Recebe: ms — os modelos; q — o que está escrito.
+   Devolve: uma lista nova (todos, com a pesquisa vazia). */
+function mdlFiltrados(ms, q) {
+  var palavras = mdlSemAcentos(q).split(/\s+/).filter(Boolean);
+  return (ms || []).filter(function (m) {
+    var n = mdlSemAcentos(mdlNome(m));
+    return palavras.every(function (p) { return n.indexOf(p) > -1; });
+  });
+}
+
+/* A pesquisa mudou (cada tecla): repinta só a lista, mostra o «Limpar» com
+   texto e volta a tirar o retrato da janela, para escrever na pesquisa não
+   contar como alteração por guardar ao fechar (componentes.js:closeModal).
+   Recebe: v — o que está escrito.
+   Devolve: nada. */
+function mdlProcurar(v) {
+  mdlBusca = String(v || '');
+  var L = mdlCamada;
+  var x = L && L.el ? L.el.querySelector('.mdl-limpar') : null;
+  if (x && x.toggleAttribute) x.toggleAttribute('hidden', !mdlBusca);
+  mdlPintar();
+  if (L && L.el && typeof modalSnap === 'function') L.snap = modalSnap(L.el);
+}
+
+/* O Enter na pesquisa fecha o teclado (a lista já está filtrada): um
+   ouvinte posto ao abrir a janela, e não um data-keydown, porque a camada
+   do back office só despacha cliques e escritas.
+   Recebe: e — o keydown.
+   Devolve: nada. */
+function mdlBuscaTecla(e) {
+  if (!e || e.key !== 'Enter') return;
+  e.preventDefault();
+  try { e.currentTarget.blur(); } catch (x) {}
+}
+
+/* «Limpar a pesquisa»: o campo fica vazio, a lista inteira volta e o foco
+   fica no campo, para escrever outra coisa.
+   Devolve: nada. */
+function mdlLimparBusca() {
+  var L = mdlCamada, i = L && L.el ? L.el.querySelector('.mdl-busca-campo') : null;
+  if (i) i.value = '';
+  mdlProcurar('');
+  if (i) { try { i.focus(); } catch (e) {} }
+}
+
 /* A lista: a espera, a falha com «Tentar de novo», o vazio, ou os modelos
-   pela ordem escolhida, com a dica do arrasto na ordem personalizada.
+   pela ordem escolhida (só os da pesquisa, quando há), com a dica do arrasto
+   na ordem personalizada sem pesquisa.
    Devolve: o HTML (texto). */
 function mdlHtmlLista() {
   var ms = mdlLista.modelos;
@@ -278,32 +404,38 @@ function mdlHtmlLista() {
     return '<div class="mdl-estado"><p class="hint">A carregar os modelos…</p></div>';
   }
   if (!ms.length) return '<div class="mdl-estado"><p class="hint">Ainda não tens modelos.</p></div>';
-  var ordem = mdlOrdem(), arrasta = ordem === 'personalizada' && ms.length > 1;
+  var procura = !!mdlBusca.trim(), vistos = procura ? mdlFiltrados(ms, mdlBusca) : ms;
+  if (!vistos.length) return '<div class="mdl-estado"><p class="hint">Nenhum modelo com esse nome.</p></div>';
+  var ordem = mdlOrdem(), arrasta = ordem === 'personalizada' && !procura && ms.length > 1;
+  var atual = mdlAtualId();
   return (arrasta ? '<p class="small mdl-dica">Arrasta pela pega para mudar a ordem.</p>' : '') +
-    '<ul class="mdl-lista' + (arrasta ? ' arrasta' : '') + '">' + mdlOrdenados(ms, ordem).map(function (m) { return mdlHtmlLinha(m, arrasta); }).join('') + '</ul>';
+    '<ul class="mdl-lista' + (arrasta ? ' arrasta' : '') + '">' + mdlOrdenados(vistos, ordem).map(function (m) { return mdlHtmlLinha(m, arrasta, !!atual && m.id === atual); }).join('') + '</ul>';
 }
 
-/* Uma linha da lista: a pega (na ordem personalizada), o nome, o selo da
-   origem, a linha do que permite testar e o ⋯. Onde há uma conta (a app),
+/* Uma linha da lista: a pega (na ordem personalizada), o nome (com o visto,
+   no modelo atual), a linha do que permite testar e o ⋯. Onde há uma conta (a app),
    tocar na linha é usar o modelo (KAN-167-2: «o clicar no cartão conta como
    selecionar o modelo de dados»): o texto é um botão (.mdl-usar) cujo alvo
    cresce para a linha inteira (estilos.css, o bloco dos modelos de dados),
    com a pega e o ⋯ por cima, alvos à parte. Num modelo que aqui não se usa
    (uma conta normal, um cenário que esta versão não tem) o botão fica
    aria-disabled e o toque diz porquê (mdlUsar). No back office e nas
-   páginas, onde não há conta, o texto é só texto.
-   Recebe: m — o modelo; arrasta — true com a pega.
+   páginas, onde não há conta, o texto é só texto. O modelo atual
+   (mdlAtualId) leva a borda e o visto na cor de destaque, que o escuro
+   forçado do Samsung mantém, e o leitor de ecrã ouve-o no nome do botão.
+   Recebe: m — o modelo; arrasta — true com a pega; atual — true no modelo atual.
    Devolve: o HTML (texto). */
-function mdlHtmlLinha(m, arrasta) {
+function mdlHtmlLinha(m, arrasta, atual) {
   var nome = mdlNome(m), id = String(m.id);
   var conta = mdlComConta(), pode = mdlPodeUsar(m), descId = 'mdlDesc-' + id;
-  var texto = '<span class="mdl-cima"><b class="mdl-nome">' + esc(nome) + '</b><span class="mdl-selo" data-origem="' + esc(m.origem) + '">' + esc(mdlOrigemLegivel(m)) + '</span></span>' +
+  var texto = '<span class="mdl-cima"><b class="mdl-nome">' + esc(nome) + '</b>' +
+      (atual ? '<span class="mdl-visto" aria-hidden="true">' + ic('check', 16) + '</span>' : '') + '</span>' +
     '<span class="small mdl-desc"' + (conta ? ' id="' + esc(descId) + '"' : '') + '>' + esc(mdlDescricao(m)) + '</span>';
-  return '<li class="mdl-linha' + (conta ? ' mdl-toca' : '') + '" data-id="' + esc(id) + '">' +
+  return '<li class="mdl-linha' + (conta ? ' mdl-toca' : '') + (atual ? ' mdl-atual' : '') + '" data-id="' + esc(id) + '">' +
     (arrasta ? '<button type="button" class="mdl-pega" data-toca="dados" aria-label="' + esc('Mudar a ordem: ' + nome) + '" aria-describedby="mdlDicaPega">' + ic('grip', 18) + '</button>' : '') +
     (conta
       ? '<button type="button" class="mdl-texto mdl-usar" data-toca="camada"' + (pode ? '' : ' aria-disabled="true"') +
-        ' aria-label="' + esc('Usar o modelo ' + nome) + '" aria-describedby="' + esc(descId) + '" data-click="mdlUsar(\'' + jsq(id) + '\')">' + texto + '</button>'
+        ' aria-label="' + esc('Usar o modelo ' + nome + (atual ? ' (o atual)' : '')) + '" aria-describedby="' + esc(descId) + '" data-click="mdlUsar(\'' + jsq(id) + '\')">' + texto + '</button>'
       : '<div class="mdl-texto">' + texto + '</div>') +
     mdlHtmlOpcoes(m) +
     '</li>';
@@ -324,7 +456,8 @@ function mdlHtmlOpcoes(m) {
     '</div></span>';
 }
 
-/* Repinta só a lista (e o segmentado), na janela aberta, e liga o arrasto.
+/* Repinta só a lista (e o segmentado e, quando mudou, o rodapé), na janela
+   aberta, e liga o arrasto.
    Devolve: nada. */
 function mdlPintar() {
   var L = mdlCamada;
@@ -332,6 +465,9 @@ function mdlPintar() {
   mdlLargarArrasto();
   var caixa = L.el.querySelector('#mdlLista');
   if (caixa) caixa.innerHTML = mdlHtmlLista();
+  // o rodapé só se reescreve quando muda (o «Atualizar» aparece, sai ou troca de nome): um botão com o foco fica
+  var pe = L.el.querySelector('.foot'), rodape = mdlHtmlRodape();
+  if (pe && (pe.mdlRodape || pe.innerHTML) !== rodape) { pe.innerHTML = rodape; pe.mdlRodape = rodape; }
   var ordem = mdlOrdem();
   [].slice.call(L.el.querySelectorAll('.mdl-ordem>[data-o]')).forEach(function (b) {
     b.setAttribute('aria-checked', b.getAttribute('data-o') === ordem ? 'true' : 'false');
@@ -350,7 +486,8 @@ function mdlPintar() {
 }
 
 /* Pede a lista dos modelos ao servidor (com os ids dos cenários de base, que
-   o servidor semeia na primeira vez) e repinta-a.
+   o servidor semeia na primeira vez) e repinta-a; o modelo atual que já não
+   vem nela esquece-se.
    Devolve: a promessa do pedido (nunca rejeita). */
 function mdlCarregar() {
   if (mdlLista.aPedir) return mdlLista.aPedir;
@@ -358,7 +495,10 @@ function mdlCarregar() {
   if (mdlLista.modelos === null) mdlPintar();
   var base = mdlIdsDeBase();
   var p = api('GET', mdlCaminho('/api/modelos' + (base.length ? '?base=' + encodeURIComponent(base.join(',')) : '')))
-    .then(function (j) { mdlLista.modelos = Array.isArray(j && j.modelos) ? j.modelos : []; })
+    .then(function (j) {
+      mdlLista.modelos = Array.isArray(j && j.modelos) ? j.modelos : [];
+      if (mdlAtualId() && !mdlAtual()) mdlLembrarAtual('');   // o atual saiu (removido noutro aparelho, ou apagado de vez)
+    })
     .catch(function () { mdlLista.falhou = true; mdlLista.modelos = mdlLista.modelos && mdlLista.modelos.length ? mdlLista.modelos : null; })
     .then(function () { mdlLista.aPedir = null; mdlPintar(); });
   mdlLista.aPedir = p;
@@ -505,7 +645,8 @@ function mdlEntidadesDoCenario(c) {
 }
 
 /* «Substituir os dados»: envia o que está por enviar, constrói o cenário (num
-   de cenário), pede ao servidor a troca e lê o estado novo. Fecha as janelas
+   de cenário), pede ao servidor a troca e lê o estado novo. O modelo passa a
+   ser o atual desta conta (mdlLembrarAtual). Fecha as janelas
    e diz que acabou (ou, se a leitura do estado falhou, que a app os mostra
    quando a ligação voltar); uma recusa (a conta normal, o travão, a rede) fica escrita
    na janela, com o botão de volta.
@@ -532,6 +673,7 @@ function mdlConfirmarUsar(id) {
   }).then(function (leu) {
     if (typeof refreshKnown === 'function') refreshKnown();   // os planeados do modelo não são «novos» (cloud/painel.js:offerFill)
     mdlOcupado = false;
+    mdlLembrarAtual(id);   // é o modelo de onde a conta parte: o «Atualizar» volta a gravá-lo
     if (typeof closeAllModals === 'function') closeAllModals(); else closeModal();
     toast(leu ? 'Os dados desta conta são agora os do modelo «' + mdlNome(m) + '».'
       : 'Os dados foram trocados no servidor. A app mostra-os quando a ligação voltar.');
@@ -593,7 +735,7 @@ function mdlNomeEscrito() {
 
 /* Grava a conta como modelo novo: envia o que está por enviar e pede ao
    servidor que a grave (worker/src/rotas/modelos.js:gravarConta). O modelo
-   novo entra na lista, no fim.
+   novo entra na lista, no fim, e passa a ser o atual desta conta.
    Devolve: a promessa do trabalho (nunca rejeita). */
 function mdlGravar() {
   var nome = mdlNomeEscrito();
@@ -606,6 +748,7 @@ function mdlGravar() {
   }).then(function (j) {
     mdlOcupado = false;
     if (j && j.modelo && Array.isArray(mdlLista.modelos)) mdlLista.modelos.push(j.modelo);
+    if (j && j.modelo) mdlLembrarAtual(j.modelo.id);   // os dados da conta são agora os deste modelo
     closeModal();
     mdlPintar();
     toast('Modelo «' + nome + '» guardado.');
@@ -614,6 +757,64 @@ function mdlGravar() {
     var el = document.getElementById('mdl_nome_e');
     if (el) el.textContent = (e && e.message) || 'Não foi possível guardar o modelo.';
     mdlBotaoOcupado('mdl_nome_ok', false, 'Guardar modelo');
+  });
+}
+
+/* ------------------------------------------------------------ atualizar */
+
+/* «Atualizar «Nome»» (o rodapé, com um modelo atual): a janela que pergunta,
+   com o que se perde e o que vai. Num cenário diz também que ele volta à
+   lista (o de base nasce de novo; worker/src/rotas/modelos.js:atualizarModelo).
+   Recebe: id — o do modelo atual.
+   Devolve: nada. */
+function mdlAtualizar(id) {
+  var m = mdlDe(id);
+  if (!m || !mdlComConta()) return;
+  var nome = mdlNome(m);
+  var corpo = '<div class="mdl-confirmar">' +
+    '<p>Atualizar o modelo «' + esc(nome) + '» com os dados atuais desta conta? O que o modelo tinha perde-se.</p>' +
+    '<p class="hint">Vão os imóveis, os contratos, as pessoas, os movimentos e os planeados desta conta, com as datas como estão. As fotos e os anexos não vão.</p>' +
+    (m.origem === 'base' ? '<p class="hint">O cenário de base «' + esc(nome) + '» volta a aparecer na lista, como estava.</p>' : '') +
+    '<p class="erro-campo" id="mdl_atualizar_e" role="alert"></p></div>';
+  var L = openModal('Atualizar o modelo?', corpo,
+    '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
+    '<button type="button" class="btn primary" id="mdl_atualizar_ok" data-toca="dados" data-click="mdlConfirmarAtualizar(\'' + jsq(id) + '\')">Atualizar</button>');
+  if (L && typeof qaMarcarJanela === 'function') qaMarcarJanela(L);
+}
+
+/* «Atualizar» na pergunta: envia o que está por enviar e pede ao servidor
+   que grave os dados da conta neste modelo. O modelo fica no mesmo lugar da
+   lista, com a descrição nova, e continua a ser o atual; num cenário a lista
+   lê-se de novo (o de base volta). Uma recusa fica escrita na pergunta, com
+   o botão de volta.
+   Recebe: id — o do modelo.
+   Devolve: a promessa do trabalho (nunca rejeita). */
+function mdlConfirmarAtualizar(id) {
+  var m = mdlDe(id);
+  if (!m || mdlOcupado) return Promise.resolve();
+  var nome = mdlNome(m), eraCenario = m.tipo === 'cenario';
+  mdlOcupado = true;
+  mdlBotaoOcupado('mdl_atualizar_ok', true);
+  return mdlEnviarPendentes().then(function (limpo) {
+    if (!limpo) throw new Error('Há alterações desta conta por enviar ao servidor. Espera pela ligação e tenta de novo.');
+    return api('POST', mdlCaminho('/api/modelos/' + encodeURIComponent(id) + '/atualizar'), { nome: nome });
+  }).then(function (j) {
+    mdlOcupado = false;
+    var l = mdlLista.modelos;
+    if (j && j.modelo && Array.isArray(l)) {
+      var i = l.indexOf(mdlDe(id));
+      if (i > -1) l[i] = j.modelo; else l.push(j.modelo);
+    }
+    mdlLembrarAtual(id);
+    closeModal();
+    mdlPintar();
+    if (eraCenario) mdlCarregar();
+    toast('Modelo «' + nome + '» atualizado.');
+  }).catch(function (e) {
+    mdlOcupado = false;
+    var el = document.getElementById('mdl_atualizar_e');
+    if (el) el.textContent = (e && e.message) || 'Não foi possível atualizar o modelo. Tenta de novo.';
+    mdlBotaoOcupado('mdl_atualizar_ok', false, 'Atualizar');
   });
 }
 
@@ -654,17 +855,21 @@ function mdlGuardarNome(id) {
 }
 
 /* «Remover» (só os que não são de base): sai logo da lista, e o aviso traz o
-   Anular, que o repõe no sítio. Se o servidor recusar, volta.
+   Anular, que o repõe no sítio. Se o servidor recusar, volta. O modelo
+   atual removido esquece-se (o «Atualizar» sai do rodapé), e volta a ser o
+   atual se voltar.
    Recebe: id — o do modelo.
    Devolve: a promessa do pedido (nunca rejeita). */
 function mdlRemover(id) {
   var m = mdlDe(id);
   if (!m || !Array.isArray(mdlLista.modelos)) return Promise.resolve();
-  var i = mdlLista.modelos.indexOf(m);
+  var i = mdlLista.modelos.indexOf(m), eraAtual = mdlAtualId() === id;
   mdlLista.modelos.splice(i, 1);
+  if (eraAtual) mdlLembrarAtual('');
   mdlPintar();
   var volta = function () {
     if (!mdlDe(id)) mdlLista.modelos.splice(Math.min(i, mdlLista.modelos.length), 0, m);
+    if (eraAtual && !mdlAtualId()) mdlLembrarAtual(id);
     mdlPintar();
   };
   return api('DELETE', mdlCaminho('/api/modelos/' + encodeURIComponent(id))).then(function () {

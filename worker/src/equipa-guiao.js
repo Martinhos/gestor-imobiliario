@@ -2541,6 +2541,7 @@ var ACOES_RASTO = {
   mdlAbrir: 'Modelos de dados', mdlOrdenar: 'Ordenar os modelos', mdlCarregar: 'Tentar de novo', mdlUsar: 'Usar um modelo',
   mdlConfirmarUsar: 'Substituir os dados', mdlGuardarNovo: 'Guardar como modelo novo', mdlGravar: 'Guardar modelo',
   mdlRenomear: 'Renomear um modelo', mdlGuardarNome: 'Guardar o nome', mdlRemover: 'Remover um modelo',
+  mdlAtualizar: 'Atualizar o modelo atual', mdlConfirmarAtualizar: 'Atualizar o modelo com os dados de agora', mdlLimparBusca: 'Limpar a pesquisa dos modelos',
   // conta, entrada, termos e documentos
   'CW.showAuth': 'Iniciar sessão', 'CW.submitAuth': 'Entrar ou criar conta', 'CW.modoDaEntrada': 'Entrar ou criar conta',
   'CW.verPalavraPasse': 'Mostrar a palavra-passe', 'CW.esqueci': 'Esqueci-me da palavra-passe', fecharRepor: 'Cancelar',

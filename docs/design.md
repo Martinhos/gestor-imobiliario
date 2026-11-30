@@ -8482,13 +8482,25 @@ não serve só para os tickets (KAN-167).
 teste em que se está. Os de base vêm do código (app/modelos-cenarios.js:MODELOS_CENARIOS),
 geram as datas ao construir, a partir de hoje, e nascem a cada pessoa na
 primeira vez; os que o Claude cria para um ticket (scripts/modelos.mjs criar
---cenario <id> --para <KAN-N>) vão para quem o escreveu, com o selo «Do ticket
-KAN-N»; os gravados da conta («Guardar como modelo novo») têm o selo «Gravado» e
-guardam as datas como estavam. São da pessoa do Discord e não da conta
-(worker/src/rotas/modelos.js:donoDaConta): sobrevivem a trocar de conta de teste e à
-limpeza do dev. Cada linha tem a pega (só na ordem personalizada), o nome, o
-selo, a linha do que permite testar, «Usar» e o ⋯ com «Renomear» e, fora dos de
-base, «Remover» com o Anular. A ordem é a personalizada (guardada no servidor),
+--cenario <id> --para <KAN-N>) vão para quem o escreveu; os gravados da conta
+(«Guardar como modelo novo») guardam as datas como estavam. São da pessoa do
+Discord e não da conta (worker/src/rotas/modelos.js:donoDaConta): sobrevivem a
+trocar de conta de teste e à limpeza do dev. Cada linha tem a pega (só na ordem
+personalizada e sem pesquisa), o nome, a linha do que permite testar, «Usar» e o
+⋯ com «Renomear» e, fora dos de base, «Remover» com o Anular. As linhas não têm
+selos da origem: a descrição diz o que o modelo permite testar e, num gravado,
+quando foi gravado ou atualizado. Por cima da lista há a pesquisa pelo nome
+(cloud/modelos.js:mdlFiltrados): filtra enquanto se escreve, sem olhar a acentos
+nem a maiúsculas, com as palavras em qualquer ordem, e combina com a ordem
+escolhida; sem resultados, diz «Nenhum modelo com esse nome.». O modelo atual é
+o último usado ou gravado nesta conta, que o aparelho lembra por conta
+(cloud/modelos.js:mdlAtualId), e vê-se pela borda e pelo visto na cor de
+destaque, nunca por um selo. Com ele, o rodapé tem «Atualizar «Nome»», que
+pergunta e grava os dados de agora da conta nesse modelo
+(worker/src/rotas/modelos.js:atualizarModelo): o modelo fica com o id, o nome e
+o lugar. Atualizar um cenário, de base ou de um ticket, torna-o um modelo
+gravado com o mesmo nome, e o cenário de base volta a nascer no fim da lista.
+Remover o atual esquece-o. No back office e nas páginas não há atual. A ordem é a personalizada (guardada no servidor),
 por nome ou por criação; o arrasto é o das fotos do imóvel. «Usar» só existe numa
 conta de teste: confirma com o que se perde e substitui os dados da conta numa
 transação só, nunca numa conta normal nem em produção; no back office e nas
