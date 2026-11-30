@@ -5123,3 +5123,7 @@ não de sair. Com uma janela só nada muda.
 Os quartos de um imóvel por quartos são cartões, com o cabeçalho alinhado às percentagens (KAN-152-5: «Cada quarto
 deve ter o seu cartão horizontal. A 1a linha deve estar alinhada com as percentagens»). O remover depois da parte
 deslocava o «Parte da casa» para o fim da linha; o cabeçalho usa agora as colunas dos cartões.
+
+O «É só meu» dá sinal e não repete (KAN-154-6: «tive de clicar várias vezes. Não tive nenhum feedback»). Com sessão, a
+resposta vai ao servidor e o ecrã só mudava quando ela voltava; cada toque mandava outra proposta. O botão fica ocupado
+logo ao toque e o aviso sai quando a resposta chega, não antes (a app não afirma antes de saber).

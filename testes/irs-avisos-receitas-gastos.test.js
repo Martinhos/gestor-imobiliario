@@ -233,7 +233,7 @@ describe('D08 — o imóvel por inteiro sem os donos fora da app confirmados', (
     // (imovel.js:imvAbrirQuotas)
     assert.deepEqual(a, [{ texto: 'Imóvel T2 Arroios: há mais donos além de ti? Conta por inteiro nesta declaração. Se tem outros donos fora da app — um irmão, um herdeiro, '
       + 'o teu cônjuge se o imóvel está em nome dos dois —, escreve-os com a quota de cada um: cada dono declara só a sua parte (CIRS art. 19.º)',
-      abrir: "imvAbrirQuotas('v1','sim')", toca: 'camada', nivel: 'aviso', abrirTexto: 'Há outros donos', acao: "imvSoMeu('v1')", acaoTexto: 'É só meu', acaoToca: 'camada' }]);
+      abrir: "imvAbrirQuotas('v1','sim')", toca: 'camada', nivel: 'aviso', abrirTexto: 'Há outros donos', acao: "imvSoMeu('v1')", acaoTexto: 'É só meu', acaoToca: 'dados' }]);
   });
 
   test('com «Não, mais ninguém», com os de fora escritos ou com dois donos na app, não', () => {

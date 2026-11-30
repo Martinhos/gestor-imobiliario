@@ -6513,4 +6513,14 @@ button.qa-pai-cab:active{background:var(--press)}
 .imv-quarto>input{min-width:0}
 .imv-quarto>.btn.so-icone{justify-self:center}
 @media(pointer:coarse){.imv-quartos-cab{margin-bottom:13px}.imv-quartos-cab>.imv-ajuda{margin:-6px 0 -13px}}
+/* «É só meu» a caminho do servidor (KAN-154-6, imovel.js:imvBotoesOcupados):
+   «A guardar…» com a roda pequena na cor da letra do botão (a frente, que o
+   escurecimento forçado do Samsung não apaga), o cursor de espera, e sem o
+   desbotado de um botão desativado — está a trabalhar, não está proibido.
+   A roda gira a velocidade constante (a --volta da casa, linear); com menos
+   movimento, fica parada. */
+.btn[aria-busy="true"][data-rotulo]{cursor:progress;opacity:.85}
+.imv-roda{display:inline-block;flex:0 0 14px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;
+  border:2px solid currentColor;border-right-color:transparent;animation:roda var(--volta) linear infinite}
+@media(prefers-reduced-motion:reduce){.imv-roda{animation:none}}
 /* === fim: kanban-11-30 leaf-1.4 === */

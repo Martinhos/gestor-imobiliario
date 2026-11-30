@@ -560,6 +560,6 @@ describe('a forma dos avisos', () => {
     });
     imovel({ comproprietariosFora: null }); contrato(); rendas(1000);
     const d = avisos(/há mais donos além de ti/)[0];
-    assert.equal(d.acaoToca, 'camada');
+    assert.equal(d.acaoToca, 'dados', '«É só meu» escreve (data-toca dados)');
   });
 });
