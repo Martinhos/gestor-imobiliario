@@ -238,6 +238,13 @@ describe('a ordem de cada coluna', () => {
     ctx.kbOrdens = {};
     const solto = ctx.kbColunaCabAcoes({ id: 'a', nome: 'A <fazer>' });
     assert.match(solto, /class="kb-ord" aria-haspopup="dialog" title="Ordenar" aria-label="Ordenar A &lt;fazer&gt;" data-acao="kbOrdenar" data-arg="a"/);
+    // o ⋯ da coluna, a seguir, é só do master
+    const estado = ctx.kbEstado;
+    ctx.kbEstado = { colunas: [], cartoes: [], eu: { id: 'x', nome: 'X', master: false } };
+    assert.doesNotMatch(ctx.kbColunaCabAcoes({ id: 'a', nome: 'A fazer' }), /kb-col-menu/, 'quem não é master só tem o de ordenar');
+    ctx.kbEstado = { colunas: [], cartoes: [], eu: { id: 'eu1', nome: 'Eu', master: true } };
+    assert.match(ctx.kbColunaCabAcoes({ id: 'a', nome: 'A fazer' }), /<\/button><button type="button" class="kb-col-menu"/, 'o master tem o ⋯ logo a seguir');
+    ctx.kbEstado = estado;
     ctx.kbOrdens = { a: 'prioridade:desc' };
     const ordenada = ctx.kbColunaCabAcoes({ id: 'a', nome: 'A fazer' });
     assert.match(ordenada, /class="kb-ord kb-ord-on"/);

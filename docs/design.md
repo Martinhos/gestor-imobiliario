@@ -8962,7 +8962,17 @@ estão vazias (worker/src/equipa-kanban-janela.js:kbColunas): uma linha por
 coluna, com a pega, o nome, os selos e a contagem, e um ⋯ com as ações dela
 (Renomear, Marcar de fim, Remover, e Subir e Descer para o teclado); a ordem
 muda-se a arrastar pela pega, como as tarefas da app, e grava-se ao largar
-(worker/src/equipa-kanban-janela.js:kbColunasGravar). As seis primeiras
+(worker/src/equipa-kanban-janela.js:kbColunasGravar). No quadro, o cabeçalho
+de cada coluna tem, só para o master, um ⋯ logo a seguir às setas de ordenar
+(worker/src/equipa-kanban-filtros.js:kbColunaCabAcoes), do tamanho delas e com
+o mesmo alvo de 44px no dedo. Abre as ações da coluna numa janela de opções
+(worker/src/equipa-kanban-janela.js:kbColunaMenu no modo do quadro): Mover
+para a esquerda e Mover para a direita (no quadro as colunas estão lado a
+lado), Renomear, Marcar ou Tirar de fim, e Remover fora das fixas; o pé diz
+Fechar. Feita a ação, a janela fecha, o quadro relê-se e mostra o resultado
+com a coluna à vista, e o aviso diz o que se fez
+(worker/src/equipa-kanban-janela.js:kbColunaFeitaNoQuadro); a lista
+«Colunas» não se abre. Uma recusa do servidor fica na janela. As seis primeiras
 são fixas (worker/src/lib/kanban.js:COLUNAS_FIXAS): a automação usa-as, e
 mudam de nome mas não saem. Staging, Adiado e Produção são de fim (o
 progresso dos épicos, a data de feito): Staging é o que quem testa aceitou e

@@ -139,6 +139,7 @@ confere que cada uma aponta para código que existe.
 - 2026-11-27 · O Lab para uma sessão de testes seguida: tocar no modelo, setas entre tickets, Para depois e os subtickets por pai (KAN-165, KAN-167, KAN-168, KAN-171, KAN-172, KAN-173, KAN-174, KAN-164)
 - 2026-11-28 · As respostas do Martinho à ronda de 11-27: as freguesias do INE, o pai virtual, os movimentos numa folha de cálculo e os Termos (KAN-173, KAN-171, KAN-174, KAN-175, KAN-176)
 - 2026-11-30 · A ronda do kanban de 30/11: a seta das janelas, o seletor da coluna, a página IRS, os quartos, o «É só meu», as rendas pagas em parte, o Lab e a pílula (KAN-129, KAN-151, KAN-152, KAN-153, KAN-154, KAN-171, KAN-174, KAN-177, KAN-178, KAN-179, KAN-180, KAN-181, KAN-182)
+- 2026-11-30 · O nome da coluna muda-se no próprio quadro (KAN-178)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5154,3 +5155,11 @@ office: a correção do KAN-121 vivia no componentes.js, que o back office não 
 (KAN-177). «Devo poder mudar o nome das colunas no kanban. O pill segue sempre o kanban»: os nomes saem do quadro em
 todo o lado, e as ações que não são colunas ficam como estavam (decisão de 2026-11-24) (KAN-178). O épico na pílula
 mostra-se como no quadro, num cartão próprio (KAN-182), para o commit não ficar preso ao épico do IRS no promove.
+
+## 2026-11-30 · O nome da coluna muda-se no próprio quadro (KAN-178)
+
+«Devo poder alterar o nome também diretamente no kanban. Um kebab ao lado das setas para reordenar» (KAN-178-1). O ⋯ do
+cabeçalho da coluna leva as mesmas ações do ⋯ das Colunas, porque é o que o kebab de uma coluna faz e as ações já
+existiam; só o master o vê, como a lista e as rotas. As de ordem dizem «para a esquerda» e «para a direita», porque no
+quadro as colunas estão lado a lado. Vindo do quadro, cada ação fecha a janela em vez de abrir a lista, porque quem está
+no quadro quer ver o resultado lá.
