@@ -887,6 +887,8 @@ Object.defineProperty(window,'onSave',{configurable:true,
   set(v){const t=modalTop();if(t)t.onSave=v}});
 // Constrói e devolve o esqueleto DOM de uma janela vazia (véu, cabeçalho com X,
 // corpo e rodapé) — quem chama pendura-o no body e preenche-o com o fillModal.
+// A seta para trás não nasce aqui: o setaDaPilha põe-na quando a janela fica
+// por cima de outra.
 // Devolve: o elemento DOM da janela (div.modal.open), ainda por pendurar no documento.
 function modalLayer(){
   const m=document.createElement('div');m.className='modal open';
@@ -926,6 +928,39 @@ function demote(el){
 function promote(el){
   [].slice.call(el.querySelectorAll('[data-mid]')).forEach(x=>{x.id=x.getAttribute('data-mid');x.removeAttribute('data-mid')});
   el.classList.remove('under');el.removeAttribute('aria-hidden');try{el.inert=false}catch(e){}
+}
+/* A seta para trás das janelas empilhadas (KAN-180: «Quando há vários
+   modais sobrepostos, no header deve aparecer uma seta para trás que fecha o
+   modal atual. O X fecha todos os modais de uma só vez»). Com duas ou mais
+   janelas, a de cima tem, à esquerda do título, a seta que dá um passo atrás
+   — o mesmo caminho do «voltar» do Android (closeModal('voltar'): com
+   alterações por guardar, pergunta) — e o X passa a dizer que fecha todas
+   (closeModal('x') despeja a pilha, fecharTodas). Com uma janela só, não há
+   seta e o X é o de sempre. A seta nasce e sai do DOM, e não se esconde: o
+   primeiro botão do cabeçalho de uma janela sozinha continua a ser o X.
+   Corre sempre que a janela de cima muda (openModal, closeModal, fecharTodas):
+   as de baixo ficam como estavam, inertes, e acertam-se quando voltarem a
+   ser a de cima.
+   Devolve: nada — põe ou tira a seta da janela de cima, a marca .empilhada
+   (estilos.css: .modal.empilhada, .jan-voltar) e o rótulo do X. */
+function setaDaPilha(){
+  const L=modalTop(),el=L&&L.el;
+  if(!el||typeof el.querySelector!=='function')return;
+  const cab=el.querySelector('.head');
+  if(!cab||typeof cab.querySelector!=='function')return;
+  const quer=modalStack.length>1,tem=cab.querySelector('.jan-voltar');
+  if(quer&&!tem)cab.insertAdjacentHTML('afterbegin',`<button type="button" class="iconbtn jan-voltar" data-toca="camada" data-click="closeModal('voltar')" aria-label="Voltar">${ic('chev')}</button>`);
+  else if(!quer&&tem)tem.remove();
+  const x=cab.querySelector(`[data-click="closeModal('x')"]`);
+  if(x)x.setAttribute('aria-label',quer?'Fechar todas as janelas':'Fechar');
+  if(el.classList&&typeof el.classList.add==='function'){if(quer)el.classList.add('empilhada');else el.classList.remove('empilhada')}
+}
+/* A janela tem alterações por guardar? Só conta o que veio de um dedo ou de
+   um teclado (tocado) e que ainda difere do que ela tinha ao abrir (snap).
+   Recebe: L — a camada.
+   Devolve: true se fechá-la deita trabalho fora. */
+function porGuardar(L){
+  return !!(L&&L.tocado&&L.snap!=null&&L.el&&modalSnap(L.el)!==L.snap);
 }
 /* As etiquetas que se tiram de todo o HTML que entra numa janela, por mais
    nenhuma razão senão defesa em profundidade: uma ação declarada chega às
@@ -1124,6 +1159,7 @@ function openModal(title,body,foot,menuHtml){
      perguntavam "queres sair?" a quem nunca tocou em nada */
   el.addEventListener('input',e=>{if(e.isTrusted)L.tocado=true},true);
   el.addEventListener('change',e=>{if(e.isTrusted)L.tocado=true},true);
+  setaDaPilha();                   // por cima de outra: a seta para trás, e o X que fecha todas
   focarModal(el);                  // o foco entra na janela, não fica atrás do véu
   avisoAcimaDoRodape();            // um aviso ainda no ecrã sobe, para não tapar o rodapé
   avisoQuandoAssentar();           // e outra vez quando a folha parar de deslizar
@@ -1199,10 +1235,14 @@ function fecharComSaida(el){
   setTimeout(fora,(typeof msDoToken==='function'?msDoToken('--medio',200):200)+120);
 }
 /* Fecha a janela de cima. `origem` diz por onde se saiu ('fundo', 'x',
-   'esc', 'voltar', 'arrasto' — a folha largada em baixo, folhaFecha): esses
+   'esc', 'voltar' — o do Android e a seta das janelas empilhadas —,
+   'arrasto' — a folha largada em baixo, folhaFecha): esses
    caminhos de abandono, com alterações por guardar, abrem primeiro a
    pergunta "Sair sem guardar?". Sem origem (Guardar, Cancelar), fecha sem
    perguntar — são decisões, não acidentes.
+   O X ('x') com duas ou mais janelas fecha todas de uma vez (fecharTodas,
+   KAN-180); os outros caminhos continuam a ser um passo atrás. Na própria
+   pergunta, o X é o caminho seguro: fecha só a pergunta, nunca tudo.
    Recebe: origem (opcional) — string com o caminho de saída ('fundo', 'x',
    'esc', 'voltar', 'arrasto'); presente, e havendo alterações, abre
    primeiro a pergunta.
@@ -1210,16 +1250,12 @@ function fecharComSaida(el){
 function closeModal(origem){
   closePops();
   const L=modalTop();
-  if(L&&!_forcaFecho&&typeof origem==='string'&&L.tocado&&L.snap!=null&&modalSnap(L.el)!==L.snap&&!navigator.webdriver){
-    /* a pergunta veste o tema da app, não o do browser. Abrir a pergunta
-       por cima também rearma o histórico (openModal→pushHist), por isso o
-       "voltar" que trouxe até aqui fica tratado sozinho. */
-    /* o caminho seguro é o primário (o canvas, M-Visita): quem carregou no X
-       por engano continua com um toque; sair é a escolha deliberada */
-    openModal('Sair sem guardar?',
-      `<div class="hint u-fs-14px">Tens alterações por guardar nesta janela. Se saíres agora, perdes estas alterações.</div>`,
-      `<button class="btn" data-toca="camada" data-click="_sairSemGuardar()">Sair sem guardar</button>
-       <button class="btn primary" data-toca="camada" data-click="closeModal()">Continuar a editar</button>`);
+  if(L&&origem==='x'&&modalStack.length>1&&!_forcaFecho){
+    if(L.pergunta)return closeModal();   // continuar a editar
+    return fecharTodas(origem);
+  }
+  if(L&&!_forcaFecho&&typeof origem==='string'&&porGuardar(L)&&!navigator.webdriver){
+    perguntarSair(false);
     return;
   }
   const M=modalStack.pop();lockPage();if(!M)return;
@@ -1234,14 +1270,69 @@ function closeModal(origem){
   avisoAcimaDoRodape();            // sem rodapé por baixo, o aviso volta ao sítio
   avisoQuandoAssentar();
   const top=modalTop();
-  if(top){promote(top.el);focarModal(top.el)}
+  if(top){promote(top.el);setaDaPilha();focarModal(top.el)}
   else{try{M.gatilho&&M.gatilho.focus&&M.gatilho.focus()}catch(e){}}
 }
-// resposta ao "Sair sem guardar": fecha a pergunta e a janela por baixo, sem voltar a perguntar
-// Devolve: nada — fecha as duas janelas.
+/* A pergunta «Sair sem guardar?», por cima da janela de cima. A pergunta
+   veste o tema da app, não o do browser. Abrir a pergunta por cima também
+   rearma o histórico (openModal→pushHist), por isso o "voltar" que trouxe
+   até aqui fica tratado sozinho. O caminho seguro é o primário (o canvas,
+   M-Visita): quem carregou no X por engano continua com um toque; sair é a
+   escolha deliberada. O X, a seta, o véu, o Escape e o «voltar» da pergunta
+   são também o caminho seguro (fecham só a pergunta: closeModal).
+   Recebe: todas — true quando a pergunta vem do X que fecha a pilha toda
+   (fecharTodas), e é pelas alterações de qualquer uma das janelas abertas.
+   Devolve: nada — abre a pergunta, marcada na camada (pergunta: 'uma' ou
+   'todas') para o _sairSemGuardar e o X dela. */
+function perguntarSair(todas){
+  const L=openModal('Sair sem guardar?',
+    `<div class="hint u-fs-14px">${todas?'Tens alterações por guardar nas janelas abertas.':'Tens alterações por guardar nesta janela.'} Se saíres agora, perdes estas alterações.</div>`,
+    `<button class="btn" data-toca="camada" data-click="_sairSemGuardar()">Sair sem guardar</button>
+       <button class="btn primary" data-toca="camada" data-click="closeModal()">Continuar a editar</button>`);
+  if(L)L.pergunta=todas?'todas':'uma';
+}
+// resposta ao "Sair sem guardar": fecha a pergunta e a janela por baixo (ou,
+// vinda do X de uma pilha, todas as janelas), sem voltar a perguntar
+// Devolve: nada — fecha as janelas.
 function _sairSemGuardar(){
+  const L=modalTop(),todas=!!(L&&L.pergunta==='todas');
   _forcaFecho=true;
-  try{closeModal();closeModal()}finally{_forcaFecho=false}   // a pergunta e a janela por baixo
+  try{
+    if(todas)fecharTodas('x');      // a pergunta e todas as que estavam por baixo
+    else{closeModal();closeModal()}   // a pergunta e a janela por baixo
+  }finally{_forcaFecho=false}
+}
+/* O X de uma pilha de janelas: fecha todas de uma vez (KAN-180). Se alguma
+   tiver alterações por guardar, pergunta uma vez (perguntarSair(true)) e
+   «Continuar a editar» deixa tudo como estava. Saem todas ao mesmo tempo,
+   pela saída de cada uma (fecharComSaida), sem a de baixo voltar a acender
+   pelo meio (sem promote): é a pilha inteira que desce. Cada camada corre o
+   seu aoFechar com a origem, como no closeModal. Os toques a meio da saída
+   engolem-se (o _saidaAte, KAN-140): o que fica por baixo é a página, e o
+   X estava em cima dela. Se um aoFechar abrir uma janela nova pelo caminho
+   (a pergunta das apresentações), fica essa à frente.
+   Recebe: origem — o caminho do fecho ('x'), passado a cada aoFechar.
+   Devolve: nada — esvazia a pilha (ou abre a pergunta) e devolve o foco a
+   quem abriu a primeira janela. */
+function fecharTodas(origem){
+  closePops();
+  if(!_forcaFecho&&!navigator.webdriver&&modalStack.some(porGuardar)){perguntarSair(true);return}
+  const todas=modalStack.slice(),base=todas[0];
+  for(let i=todas.length-1;i>=0;i--){
+    const M=todas[i],k=modalStack.indexOf(M);
+    if(k<0)continue;               // um aoFechar de cima já a fechou
+    modalStack.splice(k,1);
+    if(typeof M.aoFechar==='function')try{M.aoFechar(typeof origem==='string'?origem:'')}catch(e){}
+    fecharComSaida(M.el);
+  }
+  lockPage();
+  avisoAcimaDoRodape();
+  avisoQuandoAssentar();
+  const top=modalTop();
+  if(top){promote(top.el);setaDaPilha();focarModal(top.el);return}
+  esquecerPendentes();
+  _saidaAte=saidaAte(Date.now());
+  try{base&&base.gatilho&&base.gatilho.focus&&base.gatilho.focus()}catch(e){}
 }
 // despeja a pilha inteira de janelas (closeModal sem origem: fecha sem perguntar)
 // Devolve: nada — fecha todas as janelas da pilha.

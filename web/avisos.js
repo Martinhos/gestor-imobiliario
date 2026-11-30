@@ -32,6 +32,13 @@ var AVISOS = [
     titulo: 'A seta das janelas, os quartos em cartões e as rendas pagas em parte',
     seccoes: [
       {
+        titulo: 'Janelas',
+        afeta: ['app'],
+        itens: [
+          'Com várias janelas abertas umas sobre as outras, a seta no topo volta à anterior e o X fecha todas de uma vez.',
+        ],
+      },
+      {
         titulo: 'O IRS',
         afeta: ['app'],
         itens: [

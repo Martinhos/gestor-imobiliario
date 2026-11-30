@@ -41,13 +41,13 @@ describe('os toques a meio da saída de uma janela (KAN-140)', () => {
       app.semMovimento = () => false;
       app.modalStack.push(camada('Tarefas'), camada('Ticket de QA'));
       assert.equal(app.cliqueASair(clique(), Date.now()), false, 'com as duas abertas, os toques passam');
-      app.closeModal('x');
+      app.closeModal('fundo');   // um passo atrás (o X, numa pilha, fecha todas: KAN-180)
       const agora = Date.now();
       assert.equal(app.modalStack.length, 1, 'só o ticket fechou');
-      assert.equal(app.cliqueASair(clique(), agora + 50), true, 'o segundo toque no X, a meio da saída, engole-se');
+      assert.equal(app.cliqueASair(clique(), agora + 50), true, 'o segundo toque, a meio da saída, engole-se');
       assert.equal(app.cliqueASair(clique(false), agora + 50), false, 'um clique da própria app não');
       assert.equal(app.cliqueASair(clique(), agora + 2000), false, 'depois da saída, os toques voltam');
-      app.closeModal('x');
+      app.closeModal('x');   // sozinha, o X fecha-a
       assert.equal(app.modalStack.length, 0);
     } finally { app.semMovimento = sm; }
   });
