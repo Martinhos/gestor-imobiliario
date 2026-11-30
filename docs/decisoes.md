@@ -112,6 +112,34 @@ confere que cada uma aponta para código que existe.
 - 2026-11-12 · A leitura da FINE sai do dev, e a política de privacidade di-la (KAN-14)
 - 2026-11-12 · A Declaração chega a produção
 - 2026-11-12 · A Declaração na montra, no quarto ecrã
+- 2026-11-13 · A Análise com abas, e a casca do telemóvel
+- 2026-11-13 · A montra muda de foco: as rendas organizadas e o IRS preparado (KAN-123)
+- 2026-11-13 · Os movimentos aceitam anexos: a fatura fica junto da despesa (KAN-122)
+- 2026-11-14 · As rendas antigas de um contrato terminado, e o valor de cada mês (KAN-131, KAN-132, KAN-133)
+- 2026-11-14 · As secções das tarefas passam a ser pastas (KAN-136, KAN-135)
+- 2026-11-14 · Sem zoom na app, e as rendas antigas de um contrato em vigor (pedidos)
+- 2026-11-15 · Comentar devolve a A fazer, e um toque a meio da saída de uma janela não carrega na de baixo (KAN-140)
+- 2026-11-15 · A secção aberta pelo arrasto volta a fechar se nada lá cair (KAN-135)
+- 2026-11-16 · Os cartões dos pedidos entram nas regras de Human Tests, e o back office sem zoom (KAN-137, KAN-138)
+- 2026-11-16 · Confirmar um planeado regista o movimento no dia em que se confirma (KAN-141)
+- 2026-11-17 · A pinça trava-se no próprio toque: o Samsung Internet passa por cima do viewport (KAN-137)
+- 2026-11-17 · A vaga 1 da auditoria ao IRS: dados, motor, versões, termos, guia e a Declaração (KAN-126)
+- 2026-11-17 · A vaga 2 da auditoria ao IRS: o fim dos contratos, os prazos da AT, a situação de cada ano e o reporte (KAN-127)
+- 2026-11-18 · A vaga 3 da auditoria ao IRS: o bloco fiscal do contrato, as receitas da Declaração, os quadros raros e o guia (KAN-128)
+- 2026-11-18 · A vaga 4 da auditoria ao IRS: os quadros raros nos formulários e na Declaração, a renda abaixo e os encargos do inquilino (KAN-129)
+- 2026-11-23 · A ronda 1 das correções da auditoria ao IRS de raiz: o quadro 10, as categorias pelo id, as cópias e as quotas (KAN-147, KAN-148, KAN-149)
+- 2026-11-23 · A ronda 2 das correções da auditoria ao IRS de raiz: rendas, taxas, gastos, textos e o caminho linear (KAN-150 a KAN-154)
+- 2026-11-24 · O consumo à cabeça da Operação, com o gráfico de cada valor (KAN-144)
+- 2026-11-24 · Staging, Adiado e Produção; a pílula «Tickets»; o promove só do que está em Staging (KAN-155 a KAN-158)
+- 2026-11-25 · A data de celebração à vista, e as explicações do bloco fiscal no «?» (KAN-160, KAN-161)
+- 2026-11-25 · Os subtickets KAN-N-X e o «O que testar» em lista numerada (KAN-159, KAN-162)
+- 2026-11-26 · O Lab e os modelos de dados (KAN-167)
+- 2026-11-27 · O IRS que o Martinho testou no telemóvel: a situação fiscal à cabeça, a folha de cálculo e a parte de cada quarto (KAN-126, KAN-127, KAN-128, KAN-129, KAN-152, KAN-153, KAN-154, KAN-170)
+- 2026-11-27 · O contrato e os planeados como o Martinho os testou: a taxa, a comunicação, os encargos do inquilino e a renda paga em parte (KAN-169, KAN-126-10, KAN-127-18, KAN-129-3, KAN-129-4)
+- 2026-11-27 · O Lab para uma sessão de testes seguida: tocar no modelo, setas entre tickets, Para depois e os subtickets por pai (KAN-165, KAN-167, KAN-168, KAN-171, KAN-172, KAN-173, KAN-174, KAN-164)
+- 2026-11-28 · As respostas do Martinho à ronda de 11-27: as freguesias do INE, o pai virtual, os movimentos numa folha de cálculo e os Termos (KAN-173, KAN-171, KAN-174, KAN-175, KAN-176)
+- 2026-11-30 · A ronda do kanban de 30/11: a seta das janelas, o seletor da coluna, a página IRS, os quartos, o «É só meu», as rendas pagas em parte, o Lab e a pílula (KAN-129, KAN-151, KAN-152, KAN-153, KAN-154, KAN-171, KAN-174, KAN-177, KAN-178, KAN-179, KAN-180, KAN-181, KAN-182)
+- 2026-11-30 · O nome da coluna muda-se no próprio quadro (KAN-178)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -3465,7 +3493,7 @@ numa coluna, lia-se como um cartão que falava dos dois quadros, e o Martinho
 ficou «sem perceber onde preencher» (ticket de QA 5cbde185). Das três saídas
 (um cartão por quadro, o resumo em duas tabelas, ou só mudar o texto) escolheu
 um cartão por quadro: o resumo misto saiu, e cada quadro abre com onde se
-preenche e os contratos dele (fisco.js:fiscoQuadroResumoHtml), em linhas e não
+preenche e os contratos dele (fisco-quadros.js:fiscoQuadroResumoHtml), em linhas e não
 numa tabela, para não voltar a rolar de lado no telemóvel. O PDF já ia por
 quadro e não mudou.
 
@@ -3803,7 +3831,7 @@ na conversa: «Só eu, sem seletor», com a conjunta a juntar o B. O seletor dav
 outro proprietário, ou a de todos «por inteiro», e nenhuma das duas é a que alguém entrega: o
 Anexo F é por titular (CIRS art. 19.º), e num imóvel a meias cada um declara a sua quota.
 
-Ficou assim. A Declaração é a de quem tem a sessão (fisco.js:fiscoTitulares): só os imóveis onde
+Ficou assim. A Declaração é a de quem tem a sessão (fisco-titulares.js:fiscoTitulares): só os imóveis onde
 essa conta tem quota, e as rendas, as retenções, os gastos, as obras dos 24 meses e o AIMI pela
 quota-parte dela. A resposta à segunda pergunta é a quota-parte, e não o total. Em tributação
 conjunta entra também a parte do proprietário marcado como B na «A tua situação fiscal» (o
@@ -3907,3 +3935,1231 @@ IMI que os Planeados mostram. O título e a descrição da montra ficam sem o IR
 com o guia na pesquisa. A guarda testes/landing.test.js:promessasDoIrs deixou de proibir o IRS e o
 Anexo F e passou a proibir o que a app não faz: declarar, entregar, submeter ou enviar por ti, a AT
 e o Modelo 2.
+
+## 2026-11-13 · A Análise com abas, e a casca do telemóvel
+
+A Avaliação, as Projeções e o IRS · Anexo F eram três ecrãs soltos no telemóvel (o ticket de QA do
+KAN-120: «deveriam estar organizados por abas como os outros grupos de menus»). A Análise passou a
+ser uma área (navegacao.js:AREAS), com as abas, o carrossel, o nome no cabeçalho e a memória do
+último separador das Casas e do Dinheiro. Continua fora da barra de baixo, que fica com quatro
+destinos (a decisão de 2026-10): abre-se pela gaveta. A aba do IRS leva o rótulo inteiro, porque as
+três cabem aos 360px.
+
+No KAN-22 o Martinho decidiu, sobre as maquetes, o subtítulo no telemóvel por baixo do nome da área
+(a opção A, no cabeçalho, e não por baixo das abas), com o estado dos Contratos («4 em vigor · 1 a
+acabar») no lugar da descrição; a faixa sem rede com «— sobem quando houver rede» (continua a só
+existir sem ligação); e, depois da auditoria dos rodapés, o «Fechar» sozinho azul em todas as
+janelas, quando a sugestão era o branco da ficha. O ecrã «Palavra-passe nova» fica com os botões
+dentro do cartão: é uma página de entrada, fora da app. O título da área no cabeçalho e os botões
+dos formulários no fundo ficam como estavam.
+
+## 2026-11-13 · A montra muda de foco: as rendas organizadas e o IRS preparado (KAN-123)
+
+Num ticket de QA, o Martinho pediu para passar o foco da montra de «Nenhuma renda te passa
+despercebida» para organizar as rendas e o portefólio, e preparar o IRS. Dos três títulos
+propostos escolheu o primeiro, com uma palavra dele: «As rendas organizadas e o IRS preparado.»
+O subtítulo diz o como: «Imóveis, contratos, rendas e despesas num só sítio. Cada pagamento fica
+planeado e, quando chega a altura, o Anexo F já está resumido.» Com a Declaração em produção, o
+IRS deixou de ser só o guia e passou a ser uma das razões fortes para usar a app.
+
+Muda também a decisão de 2026-11-12 sobre os metadados: a descrição e o og:title passam a levar o
+IRS (landing.js:DESCRICAO, landing.js:TITULO_PARTILHA), e o title fica «Rendorium — gestão de
+arrendamento para senhorios», para a pesquisa pelo IRS continuar a chegar ao guia. A imagem de
+partilha volta a tirar-se do topo novo. A guarda testes/landing.test.js:promessasDoIrs não muda:
+«preparado» e «resumido» dizem o que a app faz, e quem declara continua a ser a pessoa. A frase
+antiga fica nas boas-vindas da app, que são outra coisa.
+
+## 2026-11-13 · Os movimentos aceitam anexos: a fatura fica junto da despesa (KAN-122)
+
+O ticket de QA 209e937f: «Os movimentos devem poder aceitar ficheiros. Imagens ou PDF. É
+recomendado inserir uma fatura nas despesas dedutíveis.» A fatura de uma despesa dedutível é o que
+as Finanças pedem se quiserem ver a despesa, e o sítio dela é o próprio movimento. Os contratos, as
+fichas das pessoas e as hipotecas já aceitavam anexos; os movimentos não tinham onde os juntar.
+
+O Martinho respondeu a duas perguntas. A recomendação é só uma dica no formulário, numa despesa que
+entra no Anexo F: sem pontos «A tratar» no IRS nem selos na lista dos Movimentos. E os movimentos
+divididos por vários imóveis (um grupo, «Todos os imóveis») também aceitam anexos: o anexo vai com
+o movimento inteiro, quem o carregou vê-o sempre, e um comproprietário vê-o se partilhar o imóvel
+a que ficou preso.
+
+Ficou assim. O formulário tem o grupo «Anexos» antes dos Comentários, em todos os tipos, nos
+divididos e no confirmar de um planeado, com o bloco de ficheiros do contrato a aceitar imagens e
+PDF (movimento.js:txAnexosSect). A dica pede a fatura quando a coluna do Anexo F da despesa conta
+(movimento.js:txDicaDosAnexos), e é neutra no resto. Os modelos e os planeados não têm anexos: uma
+fatura é de um movimento, e não de um molde. A ficha lista os anexos, e tocar abre cada um
+(movimento.js:txAnexosDaFicha). Cada parte de um lote leva a mesma lista. O servidor não mudou: já
+prendia a uma casa os anexos que um registo refere (worker/src/files.js:linkFiles).
+
+Num dividido, o anexo fica preso à casa da última parte pela ordem dos imóveis, e não à da
+primeira, como se supôs ao começar. O servidor prende-o a cada parte que grava, e as partes sobem
+pela ordem dos imóveis (cloud/nucleo.js:exportEntities), por isso fica a última. O cliente diz a
+mesma casa ao subir o ficheiro (cloud/anexos.js:casaDoMovimento). Se dissesse a primeira, o
+reenvio de cada sessão mudava o anexo de casa, e a gravação seguinte do lote devolvia-o à última.
+Mediu-se contra o servidor de teste (testes/movimentos-anexos.test.js). Um movimento sem imóvel
+não tem casa: o anexo fica solto, e só quem o carregou o vê.
+
+Duas armadilhas tinham de ficar fechadas antes de se poder juntar um ficheiro. A arrumação do
+arranque apaga do aparelho o que não está na lista do que deve existir, e essa lista não conhecia
+os movimentos (web/app/anexos.js:allFileMetas). Aplicar um modelo a um movimento aberto trocava o
+movimento do formulário inteiro e largava-lhe os anexos (planeados.js:applyTemplate). Apagar um
+movimento, um lote ou os marcados na seleção leva os ficheiros quando o Anular expira, como num
+contrato, e só os que nenhum registo ainda refere (web/app/anexos.js:apagarAnexosSemRegisto).
+
+## 2026-11-14 · As rendas antigas de um contrato terminado, e o valor de cada mês (KAN-131, KAN-132, KAN-133)
+
+Três tickets de QA do Martinho na ficha de um contrato. Um contrato adicionado já terminado não
+tinha como registar as rendas dele de uma vez: a janela «Preencher N períodos» vive de um planeado,
+e um contrato terminado não ganha planeado (planeados.js:syncContractRec só os quer vivos). E a
+janela registava tudo ao valor atual, sem lugar para um aumento ou um mês diferente.
+
+O Martinho escolheu: a oferta abre sozinha ao adicionar um contrato já terminado, uma vez, e fica
+na ficha um botão enquanto faltarem rendas; e um valor por mês, numa lista, em vez de um campo para
+todos. O plano de um contrato terminado é o que ele teria, sem ir para db.recurring
+(planeados.js:ctPlanoTerminado): assim as mesmas datasEmFalta, jaRegistado e recTx servem, e não há
+planeado fantasma a sincronizar nem a aparecer nos Planeados. A oferta automática de um terminado
+basta com uma renda em falta, porque não há Confirmar que a registe. Um valor vazio deixa esse mês
+por registar: é o mês que não foi pago.
+
+O aviso do Modelo 2 dizia o que fazer mas não levava lá; ganhou «Ver na ficha», que rola até ao
+cartão «Perante a AT». O da comunicação de fevereiro também, porque o «Marcar como comunicada» vive
+no mesmo cartão. O da cessação não: o cartão não tem nada sobre ela.
+
+## 2026-11-14 · As secções das tarefas passam a ser pastas (KAN-136, KAN-135)
+
+Dois tickets de QA do Martinho na janela das tarefas de um imóvel: as secções deviam ser como
+diretorias, umas dentro das outras, com o caminho escrito com «/»; e, a arrastar uma tarefa,
+parar uns instantes no nome de uma secção recolhida devia abri-la.
+
+O Martinho escolheu a árvore indentada (a subsecção dentro da mãe, recuada, com a sua seta), o
+caminho com «/» ao criar e ao mudar o nome, o «Mover secção» no ⋯ e também o arrasto pela pega do
+cabeçalho, e a conta da mãe a somar tudo o que tem dentro. Cada secção guarda só a mãe (pai) e a
+ordem entre irmãs continua a ser a do array: não há campo de caminho para manter certo quando uma
+secção muda de nome ou de sítio, e a fusão a três da casa funde o pai campo a campo, como o nome.
+Duas fusões podem cruzar dois «mover» e fechar um ciclo; o normTarefas desfaz-o na primeira
+secção do ciclo, que vai para o topo, em vez de a perder.
+
+O caminho é sempre a partir do topo, e o «Mudar o nome» abre com o caminho inteiro: assim tirar o
+prefixo leva a secção para o topo, e não há caminho relativo a adivinhar. Um caminho que já é de
+outra secção recusa, em vez de fundir duas secções sem se ver. Largar uma secção no nome de outra
+põe-na em 1.º lugar, como uma tarefa. A secção agarrada levanta-se recolhida: uma mãe com vinte
+tarefas a flutuar tapava a lista toda.
+
+A secção aberta por parar em cima fica aberta, como se se tivesse tocado no cabeçalho: largada lá
+dentro, a tarefa vê-se onde ficou, e fechar outra vez era voltar a esconder o que se acabou de
+mover. 600 ms chegam para não abrir as que se atravessam a caminho de outra.
+
+Uma versão antiga da app normaliza as secções sem o pai e achataria a árvore ao gravar a casa;
+por isso a versão mínima sobe para a desta mudança.
+
+## 2026-11-14 · Sem zoom na app, e as rendas antigas de um contrato em vigor (pedidos)
+
+Três pedidos da mesma pessoa, de um iPhone, na produção (v68), aceites pelo Martinho com
+alterações.
+
+Dois eram o mesmo problema: ao escrever um pedido na Ajuda a página ficava ampliada e, depois de
+enviar, «torta». Os campos da app têm 15px, e o Safari do iOS amplia a página ao focar um campo com
+letra abaixo de 16px e não volta atrás sozinho. Acontecia em todos os campos, a Ajuda foi só onde
+se notou. O Martinho decidiu ir mais longe do que tirar o zoom automático: «Não deve ser possível
+fazer zoom». Sabe-se o preço — quem vê mal perde a pinça —, e por isso a regra fica só na app; a
+montra, os guias e os documentos legais, que são para ler, continuam a deixar ampliar. Subir a
+letra dos campos para 16px também tirava o zoom automático, mas mudava o desenho de todos os
+formulários e não tirava a pinça. O iOS ignora o user-scalable=no desde o 10 (acessibilidade), por
+isso a pinça trava-se nos gesturestart/gesturechange do WebKit; um touchmove não passivo no window
+também a travava, mas atrasava o scroll em todos os aparelhos, e ficou de fora. O back office usa o
+mesmo estilos.css e perde só o duplo toque.
+
+O terceiro: «Contrato antigo. Não se encontra o cartão para preencher automaticamente as rendas
+antigas.» A janela «Preencher N períodos» abre-se sozinha uma vez ao adicionar um contrato com
+rendas para trás; depois disso o único caminho era o ⋯ de uma linha por confirmar em Planeados — e
+o planeado de um contrato novo arranca no mês corrente, por isso até ao dia da renda nem essa linha
+há. Os terminados já tinham o botão «Registar as N rendas em falta» na ficha (KAN-132); passa a
+haver o mesmo nos em vigor, a abrir a janela do planeado (com o «Começar a partir de hoje» a quem o
+pode). Num em vigor só com duas ou mais: uma só é a renda do mês, que o «Registar renda» do mesmo
+cartão já regista.
+
+## 2026-11-15 · Comentar devolve a A fazer, e um toque a meio da saída de uma janela não carrega na de baixo (KAN-140)
+O Martinho, num ticket de QA: «Quando comentei um ticket e voltou para auto tests (em vez de auto tests
+deve ir para A Fazer) quis fechar o modal e pergunta-me se quero fechar e diz que vou perder coisas
+guardadas.» São duas coisas.
+
+A primeira muda as regras de 2026-11-11 (KAN-107) e de 2026-11-12 (KAN-116). Auto Tests é a marca de
+quem pegou no cartão (o comecar do qa.mjs e do kanban.mjs); um comentário não é pegar, é pedir. Por
+isso comentar um ticket de QA leva-o a A fazer (lib/kanban.js:colunaDoComentarioQa), e o comentário de
+uma pessoa num cartão em Human Tests também (lib/kanban.js:colunaDepoisDoComentario) — perguntado, o
+Martinho escolheu as duas. Um ticket que já está na fila (A fazer ou Auto Tests) fica onde está: quem
+já pegou nele não o perde, e o comentário aparece como por responder.
+
+A segunda: com a janela das Tarefas por guardar por baixo da pílula, o X do ticket abria o «Sair sem
+guardar?» com o ticket ainda à vista. Reproduzido com três toques seguidos no X (.unlazy/qa-modal-por-
+baixo/reproduzir.mjs): enquanto o ticket sai do ecrã (200 ms), a lista já é a de cima e o X dela está
+no mesmo sítio, por isso o segundo toque fechava a lista e o terceiro chegava às Tarefas. Até ao fim
+da saída, os cliques de um dedo ou de um rato engolem-se (componentes.js:cliqueASair); o teclado, o
+«voltar» e a automação passam. Vale para todas as janelas, não só as do QA: a cascata era a mesma em
+qualquer pilha.
+
+## 2026-11-15 · A secção aberta pelo arrasto volta a fechar se nada lá cair (KAN-135)
+
+O Martinho reabriu o KAN-135: a secção recolhida que abre ao parar em cima dela, a arrastar, ficava
+aberta mesmo quando a tarefa acabava largada noutro sítio. Agora o arrasto lembra-se das secções que
+abriu e, no fim do gesto, fecha as que não contêm o sítio onde caiu; a secção onde se largou (e as
+mães dela) fica aberta, porque lá dentro vê-se o que se acabou de mover. Fecha-se no fim e não ao
+sair do nome a meio do arrasto: fechar a meio encolhia a lista debaixo do dedo e mudava o alvo. O Esc
+e o pointercancel fecham todas as que o arrasto abriu; as que já estavam abertas não se tocam.
+
+## 2026-11-16 · Os cartões dos pedidos entram nas regras de Human Tests, e o back office sem zoom (KAN-137, KAN-138)
+O KAN-140 fez o comentário de uma pessoa num cartão em Human Tests devolvê-lo a A fazer, e o KAN-117 pôs
+no cartão aberto a barra com o Aceitar e o Comentar. As duas regras deixavam de fora os cartões de
+pedidos, porque «a coluna deles segue o pedido, que se decide nos Pedidos». Desde 2026-11-15, porém, o
+cartão de um pedido da produção vai a Human Tests à mão quando a correção está no dev, e o Martinho
+testa-o no quadro como os outros. Comentou o KAN-137 e o cartão ficou em Human Tests: «Este ticket não
+passou para a fazer quando comentei. Porquê?». No KAN-138: «Todos os tickets deve ter a opção de
+aceitar que passa para concluído».
+
+A exceção sai (lib/kanban.js:colunaDepoisDoComentario, equipa-kanban.js:kbDecidirHtml). Aceitar e
+comentar só mexem no cartão: o pedido decide-se, responde-se e fecha-se nos Pedidos, depois do
+promove. A sincronização só mexe num cartão de pedido quando o estado do pedido muda, e nunca o tira
+de Concluído a não ser quando o pedido reabre: um cartão aceite fica em Concluído quando, depois do
+promove, o pedido ganha a resposta proposta ou fecha (preso em testes/kanban-servidor.test.js).
+
+E «O backoffice deve ser igual»: as páginas do /equipa (equipa-vista.js:pagina) e a Documentação
+(docs-vista.js) têm o viewport da app (maximum-scale=1,user-scalable=no), o touch-action:manipulation
+no html e a pinça do iOS travada no guião (equipa-guiao.js:travarZoom). Os campos ficam com o tamanho
+que têm, como na app: é o maximum-scale=1 que tira ao iPhone o zoom ao tocar num campo. O ecrã de
+entrada sem sessão não carrega guião, e lá só a pinça do iOS fica por travar.
+
+## 2026-11-16 · Confirmar um planeado regista o movimento no dia em que se confirma (KAN-141)
+O movimento que nasce de confirmar um planeado tinha a data prevista (r.next). Num planeado em atraso
+essa data já passou: a renda de outubro confirmada a 15 de novembro ficava com 1 de outubro, como se o
+dinheiro tivesse entrado nesse dia. O Martinho pediu (ticket de QA e8ec9555) que tenha a data do dia em
+que se confirma, para todos os planeados. Perguntado, escolheu também que o «Rever» abra com a data de
+hoje (editável) e que o «Preencher N em falta» mantenha a data de cada mês, porque são estimativas de
+meses passados lançadas de uma vez.
+
+O mês previsto vai no periodo (o «Mês a que respeita», planeados.js:recPeriodo). Sem ele, a data de hoje
+fazia da renda de outubro a de novembro: o rendaJaLancada via novembro lançado e o cursor saltava-o.
+Numa despesa ou numa prestação o problema era o mesmo pelo jaRegistado, que lia o mês da data: a
+despesa de setembro confirmada em novembro dava novembro por registado, e o «Preencher N em falta»
+deixava de o pedir. Por isso todos os confirmados guardam o mês previsto, e o jaRegistado lê o periodo
+antes da data. O IRS só o lê nas rendas (fisco.js, os anos anteriores do Anexo F), onde uma renda de
+dezembro confirmada em janeiro entra no ano em que o dinheiro entrou, marcada como de um ano anterior.
+
+Rejeitado: exceções para a prestação e a despesa (o pedido é para todos os planeados), e pôr o periodo
+dentro do recTx (o fillCriar partilha-o e passa a data de cada mês).
+
+## 2026-11-17 · A pinça trava-se no próprio toque: o Samsung Internet passa por cima do viewport (KAN-137)
+Depois do 27357fa, o Martinho comentou o KAN-137: «Estou a conseguir fazer zoom no tlm». Foi no back
+office, com os dedos a afastar, no Samsung Internet; na app não, porque no telemóvel dele a app é a APK,
+um WebView com o zoom desligado (setSupportZoom(false)). O user-scalable=no é um pedido que o browser
+pode ignorar: o Samsung Internet com o «Zoom manual» e o Chrome com o «Forçar zoom» ampliam qualquer
+página, e o touch-action:manipulation do html deixava a pinça (é pan-x pan-y pinch-zoom).
+
+O que segura a pinça em qualquer browser é cancelar o próprio toque: um touchmove com dois ou mais dedos
+com preventDefault nunca chega a gesto. O travarZoom (arranque.js, equipa-guiao.js e o do GUIAO_DOCS)
+pendura esse ouvinte fora do iOS, onde os eventos de gesto do WebKit já chegam, e a app também fora da
+APK (window.Android). O html passa a touch-action:pan-x pan-y, que tira a pinça ao compositor nos
+browsers que o respeitam, sem custo. A prova (.unlazy/zoom-backoffice/prova.mjs, fora do git) mostra os
+toques de dois dedos cancelados e o de um dedo a passar.
+
+Isto muda a decisão de 2026-11-14 «nada de touchmove não passivo»: o ouvinte não passivo faz o primeiro
+touchmove de cada toque esperar pela linha principal antes de a rolagem começar (depois de começar, o
+browser já não espera). Aceita-se esse custo onde não há outra forma de cumprir «Não deve ser possível
+fazer zoom»; no iOS e na APK, onde há, não se paga.
+
+Rejeitado: o touch-action:none no html (travava também a rolagem da página) e pendurar o ouvinte só
+quando o segundo dedo pousa (o browser decide se um toque espera pela página quando o primeiro dedo
+pousa, e um ouvinte novo a meio já não conta).
+
+## 2026-11-17 · A vaga 1 da auditoria ao IRS: dados, motor, versões, termos, guia e a Declaração (KAN-126)
+A auditoria de 2026-11-13 (KAN-124) achou 125 defeitos confirmados no IRS da app. A vaga 1 corrige os que não precisam
+dos formulários novos (esses são das vagas 2 a 4). As decisões que ficam:
+
+- **Os termos** têm a cláusula do IRS que o Martinho aprovou, palavra por palavra, no §2 a seguir às minutas: o resumo
+  é um apoio ao preenchimento, o imposto é uma estimativa, quem declara é a pessoa. A versão dos documentos passa de
+  2026-11-12 a 2026-11-17 nos dois lados (legal.js:VERSION, http.js:TERMS_VERSION): toda a gente aceita de novo depois
+  do promove. O aviso curto (irs.js:IRS_AVISO) vai em todas as saídas da Declaração e no guia.
+- **A Declaração requer os Contratos e os Movimentos** (D57): sem eles o quadro ficava vazio e as rendas iam a «sem
+  contrato». Uma conta que os tenha desligados perde a Declaração no promove.
+- **Na Declaração a taxa é a da lei do ano** (Q9/D17, art. 72.º); a escrita no contrato fica como nota e aviso, e
+  continua a mandar fora da Declaração (as projeções, a renda líquida).
+- **As renovações dos dois regimes contam-se pelo OC 20217/2020** (Q1/D40): cada uma a partir da taxa do período
+  anterior, com o limite global de 10 pontos, nunca pior do que a do seu escalão e nunca acima da anterior. Substitui
+  a leitura «renovações de igual duração» de 2026-10-08. Uma renovação que vem de um período sem redução (2019 a 23 %
+  renovado por 5 anos; 3 anos a 25 % renovado por 5) fica com a taxa do escalão da renovação, 15 % (o Martinho, a
+  2026-11-17: «15 %, o do escalão»). O bónus do n.º 24 não entra na cadeia.
+  *Nota de 2026-11-23:* na renovação que atravessa a mudança de regime (um contrato do regime de 2019 renovado
+  depois de 7/10/2023), o «15 %, o do escalão» fica substituído pelos 13 % do OC 20268/2024, ponto 8 (D1, N028):
+  ver a entrada de 2026-11-23.
+- **O n.º 24 do art. 72.º vale desde 7/10/2023** (Lei 56/2023), e não desde 1/1/2024 — corrige a de 2026-10-12.
+- **A dispensa dos recibos usa o IAS do ano das rendas** (o folheto do Modelo 44 e a FAQ 5929; a FAQ 5937 diz o do ano
+  da dispensa — fica INCERTO, com o limite mais baixo).
+- **As categorias que o IRS lê têm um identificador fixo** (Q6/D19): o nome muda à vontade. Uma categoria renomeada
+  antes da migração fica sem id, porque não se adivinha.
+- **Na dúvida, a app não deduz**: o que não tem regra, e o que depende do caso (os seguros, a água e luz, a caldeira,
+  os serviços profissionais, «Outros»), fica «a confirmar» e só conta depois de a pessoa escolher a coluna. O AIMI
+  nunca é gasto (D66).
+- **O papel das receitas**: «Reembolsos › Condomínio» sem contrato abate ao gasto do condomínio, sem aviso (Q7: «não
+  faz sentido ser o inquilino a pagar renda sendo que é um reembolso do condomínio»); com contrato é renda. O «Fora
+  dos totais» só se ignora dentro das Rendas: fora delas, uma receita excluída fica fora. Nas despesas, o IMI, o selo
+  e as Devoluções ao inquilino contam mesmo fora dos totais.
+- **O imposto estimado é titular a titular** (CIRS art. 55.º): a perda de um titular nunca abate às rendas do outro,
+  e nenhuma linha tem imposto negativo. A falta a pagar do KPI e do PDF já conta com o abate estimado do AIMI.
+- **A regularização do n.º 20** (D10, vaga 2) segue a lei: a taxa da duração efetivamente decorrida do período em que
+  o contrato acabou (irs.js:irsTaxaDecorrida), e não «taxa base menos a da linha», que o plano dizia.
+- **As quotas com data**: uma proposta leva os comproprietários sem conta e o dia em que muda (migração 0030); o dia
+  é o de Lisboa; a soma acerta-se na última quota (0,05 pontos por percentagem); com um dono só aplica-se logo. Uma
+  data para trás corta os períodos seguintes (é o que deixa corrigir uma data errada); sem data, confirmar os de fora
+  vale também para trás, nos períodos por confirmar; passar de «por confirmar» a «não há outros» não abre período; na
+  purga, a quota de quem apaga a conta sai, com histórico. Sair, apagar a conta, deixar de partilhar e tirar a casa
+  de um grupo fecham o período, e a proposta pendente cai. Substitui o «Quotas por data ficam para outra vez» de
+  2026-10-22.
+- **As migrações das definições sobem uma vez à nuvem** (nucleo.js:definicoesDaBase): sem isso, a escolha de
+  propósito de uma pessoa numa chave migrada voltava a «a confirmar» na leitura seguinte. Uma conta sem as marcas no
+  servidor envia as definições uma vez, mesmo sem nenhum valor mudado.
+- **As isenções do 6H (rendas antigas) e do 6F (ex-alojamento local)** estão nas versões, mas o formulário do contrato
+  só as oferece quando chegarem as perguntas que as confirmam, na vaga 3 (o Martinho, 2026-11-17: «Esconder até à
+  vaga 3»).
+- **O guia** segue a AT na caução (OC 20256) e diz as rendas isentas, os quadros 4.4/5/6D/6F/6H, o prazo do 8B, a quem
+  é o Modelo 44 e os limites do n.º 23 desde a Portaria 454/2026/1; a montra estima à taxa do ano; sem ressalva no
+  hero (Q8). Ficam para o Martinho rever antes do promove: o texto novo do guia, as regiões autónomas no limite dos
+  2 300 € (D109) e se um contrato de 2024 a agosto de 2026 se mede, nas rendas de 2026, pela tabela antiga ou pela
+  nova (D78).
+- **Iguais à omissão do plano** (o Martinho, 2026-11-17): várias frações por contrato não se suportam (Q3: a falta e a
+  frase); sem as letras F e D/DG (Q4: a nota); sem regras de 2023 e 2024 (Q5: o aviso vermelho); imóvel no
+  estrangeiro sem estimativa (Q12); o n.º 24 com a renda de hoje (Q2).
+
+Por decidir (vaga 2): quem envia a migração das comunicações (c.fisco.comunicacoesV) de um contrato partilhado, que
+hoje não sobe à nuvem; e remover uma categoria com id.
+
+## 2026-11-17 · A vaga 2 da auditoria ao IRS: o fim dos contratos, os prazos da AT, a situação de cada ano e o reporte (KAN-127)
+A vaga 2 corrige os defeitos que pediam os formulários e os ecrãs: o contrato, os prazos, os planeados, os
+movimentos, os inquilinos, o imóvel, as Definições, os titulares, o resumo, os avisos, a situação do ano e a
+exportação. As duas perguntas que a vaga 1 deixou «por decidir» decidiu-as o Martinho a 2026-11-17, com a
+recomendação:
+
+- **As categorias que o IRS lê não se removem** (as de dados.js:CATS_DO_IRS com id, e as subcategorias com id): o
+  «Remover» não aparece nelas, e uma nota diz «O IRS usa esta categoria: podes mudar-lhe o nome»
+  (definicoes.js:menuDaCategoria, definicoes.js:catDoIrs). Removida, a Declaração perdia as rendas ou o IMI sem
+  aviso; com outro nome continua a reconhecê-las, porque o id segue o nome (definicoes.js:moverEscolhas). Rejeitado:
+  remover com a confirmação a dizer o que o IRS deixa de reconhecer.
+- **A migração das comunicações de um contrato sobe com a primeira alteração dele** (nucleo.js:comunicacoesPorMigrar):
+  a base de um contrato que o servidor ainda não tem migrado fica com as comunicações de antes da migração, e o
+  primeiro envio dele — só quando muda — leva as chaves novas e a marca. Sem isto, desmarcar ou mudar a data de uma
+  comunicação migrada voltava atrás na leitura seguinte. Rejeitado: subir logo a seguir à leitura, como as
+  definições, que escrevia em todos os contratos antigos de todas as contas, com autor, data e linhas de histórico
+  que ninguém fez, quando cada aparelho já migra igual ao ler (dados.js:migrarComunicacoes é determinística e
+  idempotente). Fica o limite das definições: um aparelho que leu antes de outro desmarcar e altera o mesmo contrato
+  dentro de um minuto ainda repõe a comunicação.
+
+O porquê do resto:
+
+- **O termo e o dia em que acabou são duas datas** (D02/D39): o «Terminar» grava fisco.cessacao e nunca o c.end
+  (contrato.js:ctTerminar). A alternativa, c.end = o mais cedo dos dois, mudava o escalão da redução dos anos já
+  entregues. Pela mesma razão o «Reativar» deixou de apagar o fim (D14): limpa a cessação, e com o termo passado é
+  uma renovação. O motivo é o código do impresso (D09), porque é o que o quadro 10 pede e o que decide a
+  regularização do n.º 20; é obrigatório só num contrato declarado. Os contratos terminados à moda antiga, sem o
+  dia, não se migram (não se distinguem de um fim escrito): a Declaração pede-lhes o dia
+  (fisco-avisos.js:fiscoAvSemCessacao).
+- **A regularização do n.º 20** (D10) segue a lei: a taxa da duração efetivamente decorrida, só no período em que o
+  contrato acabou, estimada sem os juros compensatórios, e acresce à falta a pagar do ano da cessação, na página e
+  nas exportações (fisco-resumo.js:fiscoRegularizacoes, fisco.js:fiscoRegularizacao).
+- **A comunicação da duração é por período, e não por ano** (D01/D12/D35; Portaria 110/2019, FAQ 5936): só assim o
+  aviso da Declaração pode existir sem acender em todos os contratos a partir do 2.º ano. A janela de marcar deixou
+  de propor o dia do prazo: passava por um dia que a pessoa sabia e respondia SIM no 4.2A a uma comunicação fora de
+  prazo. Um período que acabou antes do ano anterior já não avisa (não pesa em nenhuma declaração por entregar), para
+  quem regista contratos antigos não ver uma fila de prazos de 2020.
+- **Os prazos da AT pela lei** (D02/D44/D45/D46/D82/D83/D85/D91): a cessação comunica-se quando acontece (CIS art.
+  60.º), e um contrato ativo com o termo passado renovou-se (CC art. 1096.º); a oposição segue o art. 1097.º n.os 1
+  e 3, pela duração do período; o recibo é de quitação e passa-se no dia em que se recebe (CIRS art. 115.º); a
+  atualização legal da renda não se comunica (FAQ 5005); o Modelo 2 só existe desde 1/4/2015; a caução pede recibo
+  (OC 20256, a decisão D03); a dispensa e o Modelo 44 são de cada ano. O aviso do IHRU fica depois do prazo, porque
+  é o único sítio onde se grava o dia do envio. As chaves dos recibos mudaram de forma: um recibo silenciado antes
+  volta uma vez.
+- **Confirmar uma renda de outro ano pergunta o dia em que entrou** (D22): a renda conta no ano em que se recebe, e o
+  KAN-141 (2026-11-16) pôs a data de hoje em todos os confirmados — certa no mesmo ano, mas a renda de dezembro
+  confirmada a 5 de janeiro pode ter entrado a 30 de dezembro. Só nas rendas (planeados.js:recPedeODia). Rejeitado:
+  abrir o formulário inteiro do movimento (a data vinha escrita com a de hoje e o Guardar confirmava-a sem a ler, e o
+  «Pede atenção» abria por cima dele), e um dia já escrito na folha, pela mesma razão. O «Rever» continua a abrir o
+  formulário com a data de hoje.
+- **O mês a que respeita vem do planeado, e não da data** (D54; movimento.js:txSugereMesDaRenda): a renda de dezembro
+  paga em janeiro saía como a de janeiro e perdia o quadro 8. Risco aceite: um planeado deixado por confirmar há
+  meses faz cada renda à mão sugerir esse mês; a dica diz de onde veio. A sugestão do contrato e da categoria
+  desfaz-se com o montante mudado (D05): uma caução escrita à mão não pode ficar Renda mensal, que marcava o mês do
+  planeado como pago.
+- **O planeado da renda guarda o que entra** (D23; planeados.js:recRendaComRetencao): a retenção acompanha a renda na
+  mesma proporção porque é uma taxa da renda; um montante igual à renda inteira, com a retenção por cima, contava-a
+  duas vezes.
+- **Um contrato com rendas depois do termo continua** (D15): renovou-se sozinho (CC art. 1096.º), e o planeado da
+  renda fica sem fim; o resumo dá-lhe a taxa base nesses meses e conta os gastos (fisco-resumo.js:fiscoFimDaVida),
+  em vez de cortar no termo. O planeado só volta quando há uma renda registada depois do termo; manter o de todos
+  os contratos ativos com o termo passado seria outra decisão.
+- **Os donos fora da app e as quotas escrevem-se em % da casa toda** (D08/D29/D93): é o que está na escritura; o
+  servidor continua a guardar as quotas entre as contas (os Saldos não mudam) e a conversão faz-se na janela.
+  Confirmar os de fora pela primeira vez não pede dia (vale para trás): o irmão que herdou a meias não entrou na casa
+  no dia em que alguém o escreveu. As quotas já não se normalizam em silêncio: 25/25/25 sem a quarta herdeira
+  recusa-se.
+- **A maior quota do ano decide se a casa entra** (D29; fisco-titulares.js:fiscoQuotaNoAno): quem vendeu a quota em
+  julho declara as rendas de janeiro a junho. Por inteiro, sem saber quem declara, a parte dos de fora não entra.
+- **O imóvel vendido** (D33): os «anos por entregar» são o corrente e o anterior até 30 de junho (as declarações de
+  substituição de anos mais antigos não avisam); num vendido o «Novo contrato» sai da ficha e o «Registar despesa»
+  fica, porque o IMI do ano da venda chega depois. Os planeados param no dia da venda sem se apagar nada, para o
+  «Desfazer venda» os devolver; o condutor estendeu o corte à grelha da agenda (calendario.js:calPlaneados).
+- **Em conjunta entra o cônjuge escolhido, não a letra** (D30): «todos os de letra diferente da minha» punha na
+  conjunta os irmãos e os sócios com casas partilhadas, porque a letra por omissão é A. As letras são a posição no
+  Rosto. Quem usou o contorno de antes (eu B e o cônjuge B, nos campos de topo) perde o cônjuge até o escolher; a
+  falta «conjunta sem o cônjuge escolhido» di-lo.
+- **A situação grava-se por ano** (D91/D111): é a do último dia do ano (CIRS art. 13.º) e a conjunta opta-se ano a
+  ano (art. 59.º); os campos de topo ficam só como o ano de omissão, porque reescrevê-los refazia as declarações já
+  entregues. Saíram o fiscoSetIrs e o fiscoSetTitular, que gravavam no topo, para o
+  fisco.js:fiscoSetSituacao; o cartão chama-se «A tua
+  situação fiscal em AAAA», e uma situação herdada diz de que ano vem.
+- **O AIMI é pessoal** (D32; CIMI art. 135.º-C): multiplicá-lo pela quota de um imóvel dava metade ao que pagou e
+  metade ao que não pagou. **A afetação decide o quadro 9, e não a finalidade do contrato** (D71): é a classificação
+  da matriz que o CIMI art. 135.º-B n.º 2 usa; uma loja sem afetação escrita fica, e diz-se.
+- **O prejuízo dos anos anteriores abate ao imposto estimado** (Q10/D73, a decisão do Martinho de 2026-11-17): com
+  o que a app sabe, titular a titular, seis anos para trás (CIRS art. 55.º n.º 1 b)), com um aviso do que pode faltar
+  — imóveis fora da app, anos sem registos, os 36 meses do n.º 8, que só se sabem depois. Os totais dos quadros não
+  mudam; o KPI, a falta a pagar e as exportações usam o imposto depois do abate. Substitui a linha «só informação»
+  do plano.
+- **O que não se sabe, diz-se, e não se decide** (D12/D47): a app não tira a redução por um 4.2C em «Não sei» nem
+  muda a natureza de um inquilino empresa; aponta o que falta. A pergunta do inquilino empresa
+  (fisco.empresaHabitacao) era da vaga 3 e veio para esta (contrato.js:ctEmpresaVisivel, contrato.js:ctResponderEmpresa):
+  sem ela, a falta acendia e não havia onde a calar. O selo da compra calava o aviso do selo do contrato (D27).
+- **As exportações dizem o mesmo que a página**: o reducao_4_2b do CSV passou a dizer «o 4.2B preenche-se» (era «a
+  taxa desceu», que escondia o 4.2B dos contratos já no mínimo — D36); a descida fica no taxa_desceu_4_2b. As
+  colunas novas vão sempre depois das antigas. O CSV do Anexo F das Definições é o da Declaração (D75): o
+  exportarSoMeu tirava o imóvel do cônjuge partilhado como colaboração, e o CSV ficava com menos linhas do que a
+  página.
+- **As Projeções explicam, não recalculam** (D100): a projeção não sabe repartir os gastos dedutíveis pelos contratos
+  e pelas taxas, por isso o texto diz que o IRS é sobre a renda bruta. Escolher o vazio numa categoria com regra de
+  origem grava «a confirmar» (D61): apagar a chave fazia a regra de origem voltar no fillCats seguinte.
+- **A versão mínima sobe para 78** (web/avisos.js:VERSAO_MINIMA): o «Terminar» da v77 ainda escrevia por cima do fim
+  do contrato (c.end), o que esta vaga proíbe; uma app velha a gravar um contrato estragava o escalão.
+
+Ficam INCERTOS, ditos no código e nos handbacks: a consequência exata de comunicar fora do prazo (a app diz «pode»),
+o «outros fins» fora do quadro 9, o 9102 da demonstração antes ou depois da dedução, o NIF do senhorio do quadro 5
+só português, os prejuízos de 2022 e antes com a mesma janela, e o recibo devido no dia (a lei não lhe dá prazo).
+
+Ficou decidido o que a entrada da vaga 1 deixava «por decidir (vaga 2)»: as duas decisões acima.
+
+## 2026-11-18 · A vaga 3 da auditoria ao IRS: o bloco fiscal do contrato, as receitas da Declaração, os quadros raros e o guia (KAN-128)
+A vaga 3 corrige os defeitos que pediam as perguntas novas do contrato, o papel de cada receita no resumo, os quadros
+raros da ronda 2 no motor e nos dados, e o guia. Duas decisões do Martinho de 2026-11-17 mudam o plano:
+
+- **Sem alojamento local na app** (o Martinho: «Esta aplicação é exclusiva para senhorios que fazem arrendamento com
+  contratos»). Anula a Q11 (D130 na parte do AL, D131, D132): não há categoria «Alojamento local», nem migração
+  catsV=3, nem papel `al` no irs-papeis.js:irsReceitaDe — uma categoria da pessoa com esse nome fica por classificar,
+  como as outras —, nem texto do AL no guia. A única menção que fica no guia é a isenção do 6F, que é de
+  arrendamento: o imóvel que passou do AL a habitação permanente. O exemplo de uma categoria de receitas nova é
+  «Garagem». A parte do D130 sobre as rendas recebidas antes do início do contrato fica para a vaga 4.
+- **A caução não conta para o limite dos 2 300 € das rendas moderadas** (o Martinho: «Não deve contar»): o
+  irs.js:irsRendaMensalDoTeste soma só as receitas com o papel de renda — também as das Rendas «Fora dos totais» e
+  o reembolso do inquilino —, sem a caução, a indemnização (05) e as outras receitas prediais (02). O DL 97/2026,
+  art. 3.º, fala da renda; uma caução de dois meses no primeiro mês subia a média do ano e podia passar o limite. No
+  resumo a caução continua a ser renda do ano em que se recebe (D03).
+
+O porquê do resto:
+
+- **As isenções com condições que a app não vê só contam com a confirmação da pessoa** (D18, D46): o motor já o
+  fazia; o formulário pergunta-o e oferece só as isenções cujas datas servem à celebração. As do 6H e do 6F voltam ao
+  formulário com a pergunta delas (era o «Esconder até à vaga 3» da vaga 1). A renda antiga oferece-se a qualquer
+  contrato, porque a versão não escreve o dia do RAU (14 ou 18 de novembro de 1990, INCERTO); o 6F junta numa
+  pergunta o registo do AL até 31/12/2022 e a inscrição do contrato até 31/12/2024.
+- **A pergunta das obras dos 24 meses não exclui o primeiro contrato do imóvel** (D28): é o caso típico do art. 41.º
+  n.º 7 (PIV 26713). Até à resposta «Sim», as obras ficam por confirmar e não passam a conservação.
+- **As rendas antecipadas e a caução registam-se com o dia em que se receberam** (D56): é o ano do recibo (OC 20256).
+  O planeado arranca depois delas, e o «em falta» propunha-as no mês a que respeitam, no ano errado. A caução só se
+  propõe com a subcategoria dela na conta: sem ela, ia às rendas sem se saber que é a caução.
+- **A Declaração escolhe as receitas pelo papel, e não pelo nome** (D19, D20, D21, D51): renomear as Rendas, ou
+  pô-las fora dos totais, tirava rendas do Anexo F. A caução segue a AT (OC 20256, D03). A devolução de uma renda
+  nunca é gasto (art. 41.º), nem com a coluna escolhida à mão: abate às rendas. O reembolso do seguro não abate
+  sozinho, porque não se sabe a que coluna pertence o gasto.
+- **A indemnização (05) e as outras receitas prediais (02) vão à taxa base da finalidade**, sem a redução pela
+  duração, as rendas moderadas nem a isenção do contrato: a lei dá-as às rendas do contrato e não diz se valem para
+  a indemnização ou a cedência de uso (INCERTO).
+- **O quadro 5 vai à taxa base, e a diferença negativa não abate às outras rendas** (D52; art. 41.º n.º 6). Se a AT
+  a reporta fica INCERTO. A renda paga ao senhorio estima-se pela renda escrita no imóvel e pelos meses do
+  subarrendamento, e não pelas despesas, que podem ter outra categoria.
+- **Os 5 % do 6A seguem a PIV 28153** (D117; despacho de 2026-09-25: quem era dono a 6/10/2023, reabilitação iniciada
+  entre 2/1/2008 e 6/10/2023), a doutrina mais recente, contra a PIV 23119 (2025: só até às rendas de 2024); o
+  benefício leva um aviso da mudança de posição. Os quadros raros (6A, 6B, 6C, 4.3) suportam-se todos, decisão do
+  Martinho de 2026-11-13 (D117–D121). O 6C guarda a vigência da lei (até 31/12/2026): sem nova prorrogação, não conta
+  em 2027. O 6B pode ter caducado pelo art. 3.º do EBF (INCERTO); descreve-se como as instruções do Anexo F em vigor.
+- **O direito real de habitação duradoura guarda-se já, mas só entra no formulário com o 4.3 na Declaração**
+  (D120; dados.js:FISCO_FINALIDADES_TODAS): escolhido antes, a linha ia ao 4.1.
+- **O código da freguesia tem letras** (D136): a tabela da AT das freguesias repostas em 2025 tem códigos como 0302FE
+  (Barcelos, Guimarães), nas uniões e nas repostas. A base guarda-os em maiúsculas; um número perde o zero à
+  esquerda e não casa com as uniões dos distritos 01 a 09. Bicos (Odemira) repõe-se a partir de duas uniões: são 303
+  linhas e 302 códigos novos.
+- **O guia** diz a renda do recibo (antes da retenção, da comissão e de descontos), com a gestora e a obra
+  descontada na renda (D112, D113); o que não vai ao Anexo F (a categoria B nos dois casos, os imóveis de fora no
+  Anexo J); os 5 % da reabilitação pela PIV 28153, com a mudança de posição; os quadros 4.3, 6A, 6B e 6C; e a
+  caderneta atual depois da reposição das freguesias («cerca de 300»: a imprensa disse 302, a tabela tem 303). A
+  montra diz «de cada imóvel arrendado». As frases novas ficam para o Martinho verificar antes do promove.
+- **A ficha de um movimento diz o recibo eletrónico** nas receitas que o resumo conta nos recibos por emitir — a
+  renda, a caução e o reembolso do inquilino de um contrato declarado —: a ficha lia o ehRenda, pelo nome, e o recibo
+  da caução que a Declaração pede não se via nela.
+- **Os códigos da natureza guardam-se por ano** (irs.js:irsNaturezasDoAno): o papel lido por receita custava ao
+  resumo mais de metade do tempo novo só no irsAno de cada natureza.
+
+Os avisos, os cartões, a exportação e o Splitwise (lote B):
+
+- **«A tratar» avisa o que a Declaração não sabe arrumar**, sem decidir por ninguém. A casa que conta por inteiro sem
+  os donos fora da app confirmados é âmbar (D08, decisão do Martinho de 2026-11-13: avisar uma casa a 100 % não
+  confirmada), e as quotas que mudaram no ano dizem-se (D29). Com o cônjuge escolhido, um âmbar diz que só entram os
+  imóveis dele partilhados com esta conta (D31, a mesma decisão): a app não vê as casas da outra conta, por isso não
+  sabe se faltam, e o aviso não se cala. O reembolso do condomínio sem contrato abate sem pedir o contrato (Q7). As
+  receitas fora das Rendas dão um aviso condicional (D05, D51): a app não sabe se são do imóvel; a compensação do
+  IHRU aos contratos anteriores ao RAU (DL 132/2023 e o corte a 18/11/1990 ficam INCERTOS) não é rendimento.
+- **Os imóveis do exemplo têm os donos fora da app confirmados** (arranque.js:seed, comproprietariosFora vazio): sem
+  isso, uma conta nova via um âmbar por imóvel do exemplo.
+- **Os nomes das colunas são os do impresso, lidos da versão** (D90): é a referência de quem copia para o Portal. O
+  CSV fica com os ids no cabeçalho, porque são chaves de máquina e não mudam de sítio.
+- **Um inquilino de fora sem NIF português leva o país, e não um código inventado** (D59): a app não tem a tabela X
+  do Anexo J para as pessoas, e o cartão manda escolher o código no Portal. O número estrangeiro não é falta
+  (fisco-resumo.js:fiscoFaltaDoInquilino); sem NIF nem país, é. O nif_ou_pais do CSV deixou de repetir o número
+  estrangeiro (a vaga 1 tinha-o deixado como era): é a coluna que se copia, e o impresso não o aceita.
+- **A quota mostra-se com as casas decimais que tem** (D93): arredondar 50,2 % a 50 % escondia a quota que a
+  Declaração usou. As quotas escritas que não somam 100 % dizem-se.
+- **Em conjunta, as letras A e B são as do Rosto** (D30): o subtítulo do PDF dizia sempre «titular B», e a pessoa
+  pode ser a B com o cônjuge A.
+- **O quadro 5 e as linhas 05/02 à taxa base** (herdado da 2.3.2): o cartão diz o que a app faz («não abate uma
+  diferença negativa às outras rendas»), e não o que a lei diz. A coluna da atualização de 2023 vai no quadro 5 pelo
+  contrato, e não nas linhas 05/02 (INCERTO).
+- **A importação do Splitwise lança o custo total** (D122): a Declaração já reparte pela quota do imóvel com data
+  (D08), e uma despesa cortada pela quota não se distingue de outra; a quota-parte da importação aplicava-se duas
+  vezes. O «Só desde» por omissão é o dia da última importação (D127): o dia a seguir à despesa mais recente andava
+  para trás quando se apagavam as últimas, e elas voltavam. «Meu» é quem criou (_createdBy), e não quem escreveu por
+  último (D128): uma correção do outro dono a uma despesa minha não muda de quem é o lote. Os reembolsos ficam de
+  fora e listados (D125), sem os lançar como receita «Reembolsos»: não se sabe que despesa abatem, e o Splitwise
+  não traz o contrato. Uma repetida não se importa à força (D126): pela chave e por multiplicidade, é a mesma linha.
+  Os nomes do acerto e das colunas noutras línguas não se confirmaram numa exportação real (INCERTO), por isso há a
+  rede pela forma da linha.
+- **«Como a categoria» grava-se numa subcategoria com regra de origem** (dados.js:IRS_MAPA_HERDA,
+  definicoes.js:setIrsMapa): apagar a chave fazia a regra de origem voltar no fillCats seguinte, como o vazio de uma
+  categoria, que grava «a confirmar» (D61).
+
+## 2026-11-18 · A vaga 4 da auditoria ao IRS: os quadros raros nos formulários e na Declaração, a renda abaixo e os encargos do inquilino (KAN-129)
+A vaga 4 leva aos formulários e à Declaração o que as vagas 1 a 3 deixaram nos dados e no motor: o direito real de
+habitação duradoura (4.3), o 6A, o 6B e o 6C, a categoria B, os imóveis fora de Portugal (Anexo J), o código da
+freguesia com letras, a renda abaixo da do planeado e os encargos a cargo do inquilino. As decisões do Martinho de
+hoje:
+
+- **O aviso da conjunta sobre os imóveis do cônjuge que não estão partilhados é informativo** (o Martinho: «os imóveis
+  do cônjuge que não estiverem na aplicação devem ser inseridos no portal das finanças manualmente»). Substitui o âmbar
+  da vaga 3 (D31): a app não vê as casas da outra conta, e a pessoa não tem nada a tratar na app.
+- **A natureza 03 do 4.3 é só um aviso em «A tratar»**: a parte da caução de um DHD que o proprietário fica por
+  incumprimento do morador (CIRS art. 8.º n.º 5 b)) é rendimento do ano, mas a app não sabe que parte da caução foi
+  retida. Sem campo nem marca: o aviso diz que se declara à mão, no 4.3, com a natureza 03.
+- **Num imóvel fora de Portugal, os prazos do Código Civil português não aparecem** (o Martinho pediu «o que diz a
+  lei»): o arrendamento rege-se pela lei do país do imóvel, salvo escolha das partes (Regulamento Roma I, arts. 3.º e
+  4.º n.º 1 c)). Sem a oposição à renovação, o fim nem o aumento da renda; a ficha e o formulário dizem porquê
+  (prazos.js:PZ_LEI_DO_PAIS). O contrato continua com as datas, os planeados e as rendas.
+- **As de antes que mudam esta vaga**: sem alojamento local (2026-11-17; fica do D130 só a renda recebida antes do
+  início do contrato); o imóvel no estrangeiro sem estimativa (Q12), fora do Anexo F, com as rendas, os gastos, o país
+  e o imposto pago lá, para o quadro 7A do Anexo J; os encargos a cargo do inquilino (Q13), com o campo no contrato e
+  a suspensão do planeado desse encargo; sem campo «Descontado» (D112–D116): uma pergunta ao gravar uma renda abaixo,
+  com o pagamento parcial e os descontos.
+
+O porquê do resto (lote A):
+
+- **O DHD sem aviso nos contratos sem termo**: apanharia os de duração indeterminada. Pela mesma razão do 4.3, a caução
+  inicial de um DHD não é rendimento (CIRS art. 8.º n.º 5 b), na redação da Lei 2/2020): não pede recibo, não entra
+  nas rendas, e devolvê-la não é gasto; a prestação anual do 11.º ano em diante é. A regularização de um DHD cessado
+  por acordo segue o art. 72.º n.º 20, «desde o início do contrato», à taxa base, porque o DHD não tem escalões de
+  duração. O momento e o valor da prestação anual (5 % da caução, no aniversário da escritura) ficam INCERTOS.
+- **Sem estimativa fora de Portugal e na categoria B**: fora de Portugal por decisão do Martinho (Q12); na categoria B
+  porque a taxa depende do regime da atividade, e inventá-la seria pior do que não a dar. A categoria B guarda o Modelo
+  2 e os recibos; se nas rendas da atividade o documento é a fatura fica INCERTO.
+- **O 6C pela letra da lei**: o EBF art. 59.º-G n.º 11 diz «50 % do seu valor» — o fator é das rendas, e os gastos
+  deduzem-se por inteiro. O plano dizia «50 % do líquido» e cedeu.
+- **A pergunta da freguesia deixa guardar sem confirmar**: quem não tem a caderneta à mão não fica preso, e nas
+  declarações de substituição de 2024 e antes o código da união é o certo. A app nunca troca o código: escolher uma
+  reposta sem a caderneta era adivinhar. A Loja com História só se pergunta num imóvel de afetação não habitacional,
+  para não encher o formulário de quem não a tem; com o 6A a data de aquisição é obrigatória, porque sem ela o motor
+  não dá os 5 %.
+- **A renda abaixo compara-se com o planeado desse mês, e não com o c.rent**: o contrato não guarda o histórico da
+  renda, e o c.rent de hoje acusava as rendas de antes de uma atualização. O parcial não fecha o mês, para o resto
+  continuar a pedir-se; o desconto abre a despesa num formulário em vez de a gravar sozinha, porque a categoria (e,
+  numa obra, a fatura em nome do senhorio) é da pessoa. A comissão da gestora vai a Gestão e mediação › Gestão do
+  imóvel (a comissão de quem cobra a renda), com a coluna Outros. Na Declaração, a renda abaixo tem uma folga de 7 %
+  por ano (o maior coeficiente legal desde 2020 é 1,0694), para nunca acusar uma atualização.
+- **A suspensão dos encargos passa à frente só o que já venceu**: um contrato que acabe antes não deixa meses por
+  pedir. Só se reconhecem pelo id ou pela coluna do IRS: o seguro e os consumos feitos à mão, sem id fixo, não se
+  suspendem.
+
+O porquê do lote B (os avisos, os cartões e a exportação):
+
+- **A conjunta é cinzenta** (a decisão do Martinho de hoje, acima): o aviso diz o mesmo, mas não há nada a corrigir na
+  app. **A natureza 03 é um âmbar num DHD que acabou no ano com caução**, sem campo novo (a decisão de hoje): é nesse
+  ano que o proprietário faz a dedução (CIRS art. 8.º n.º 5 b)); se a caução se acerta depois do fim, o ano é o do
+  acerto (INCERTO).
+- **As despesas do Splitwise cortadas repõem-se num toque, e as repetidas não** (D122): uma despesa com outra igual no
+  mesmo imóvel pode ser a parte de cada dono, e repor dobrava a dedução. O total é o valor a dividir pela quota de hoje
+  (a da importação não ficou guardada), e a confirmação mostra cada um para o conferir no Splitwise. A chave que o
+  repor grava não tem a categoria do CSV, que a app não guardou: a reimportação procura também a chave sem ela
+  (splitwise.js:swPrepare), senão a despesa reposta entrava outra vez.
+- **A frase da informação vinculativa só nas condições da reabilitação** (D117): é aí que a doutrina da AT mudou
+  (PIV 23119 para a PIV 28153).
+- **O 6A, o 6B e o 6C em cartões à parte, como o 6D**: o impresso pede em cada um o campo do 4.1 da linha, e não uma
+  coluna da linha. A ordem das linhas pelos campos 01 a 05 do quadro fica INCERTA.
+- **A união de freguesias extinta é um aviso na página e uma falta na exportação** (D135): na exportação é a falta que
+  se copia para o Portal; confirmada na caderneta, deixa de o ser. A confirmação conta com qualquer data, porque o
+  campo só existe depois da reposição de outubro de 2025.
+- **O Anexo J sem estimativa** (Q12): o cartão, o texto, o CSV e o PDF dizem as rendas, os gastos, o líquido e o
+  imposto pago lá, e nenhum soma ao imposto da página. As colunas do quadro 7A seguem o achado (INCERTO: não se abriu
+  o impresso).
+
+## 2026-11-23 · A ronda 1 das correções da auditoria ao IRS de raiz: o quadro 10, as categorias pelo id, as cópias e as quotas (KAN-147, KAN-148, KAN-149)
+A segunda auditoria ao IRS (KAN-143), feita de raiz sobre o código de 2026-11-18 e a lei, deixou os achados N001 a
+N156 e dezassete perguntas (D1 a D17). O Martinho leu o relatório a 2026-11-23 e respondeu: D1, 13 %, como a AT; D6,
+quem sai da app também sai da casa; D8, as maquetes da linearidade antes; as outras, as recomendações do relatório. A
+ronda 1 corrige as vagas V1 (o fim dos contratos e o quadro 10), V2 (as categorias com id, as cópias, a
+sincronização e o Splitwise) e V3 (as quotas dos comproprietários). As decisões:
+
+- **D1 · A renovação que atravessa a mudança de regime paga 13 %** (N028; OC 20268/2024, ponto 8, que trata este caso
+  exato e vincula a AT). Substitui, só para este caso, o «15 %, o do escalão» da entrada de 2026-11-17, que fica como
+  estava, com uma nota. O que se copia para o Anexo F é o mesmo nos dois casos; muda a taxa mostrada e o imposto
+  estimado. O motor muda com a vaga V5 (KAN-151), na ronda 2: até lá, a app continua a dar 15 % neste caso.
+  *Nota de 2026-11-23, mais tarde:* o motor mudou na ronda 2 (KAN-151) e a app já dá 13 % neste caso
+  (irs.js:irsPassoDaCadeia); ver a entrada da ronda 2.
+- **D6 · Quem sai da app também sai da casa** (N021, N067, N068): a regra de 2026-10-22 fica — deixa de ser dono no
+  dia em que sai, e a quota passa aos que ficam desse dia em diante, nunca para trás. O relatório recomendava manter
+  a quota de quem sai até alguém registar a mudança (CIRS art. 19.º: conta quem é dono, não quem está na app); o
+  Martinho preferiu a regra simples, e a app passa a avisar: o sino de quem fica diz o dia e para quem passou a quota
+  (worker/src/lib/acesso.js:avisoDeSaida, notificacoes.js:notifFraseDoAviso), também quando a ligação ou a partilha
+  deixa de dar a casa, quando o outro apaga a conta (`casa.sair_conta`) e quando o criador apaga o imóvel ou a conta
+  com ele (`casa.apagada`, `casa.apagada_conta`); «A tratar» diz a saída do ano a quem fica
+  (fisco-avisos.js:fiscoAvQuotasDasCasas). Quem sai leva o PDF dos meses em que foi dono, como já levava (N068 fica).
+  A quota de uma conta apagada passa pelos que ficam, como uma saída (N136; antes as quotas ficavam a somar 70 %).
+  Uma conta apagada não deixa nome nos avisos nem nos períodos das quotas: diz-se «Um comproprietário».
+- **D5 · A conjunta com o cônjuge sem conta** (N020): o «Escolhe-o» mandava escolher quem não existe. A falta diz o
+  caminho (os imóveis do cônjuge fora da app inserem-se à mão no Portal) e a situação do ano tem «Os bens são comuns
+  do casal» (fisco.js:fiscoBensComunsHtml): num imóvel com um só dono fora da app, esse dono é o cônjuge, e a quota
+  dele vai a uma linha da letra dele, como com o cônjuge com conta (2026-11-12). Com dois ou mais donos de fora não se
+  adivinha; sem nenhum, a linha fica inteira em quem declara. Como a AT quer um bem comum do casal em conjunta fica
+  INCERTO (o verificador da lei não encontrou FAQ). A escolha é do ano e não do imóvel: numa casa com um só dono de
+  fora que não é o cônjuge, ele conta como cônjuge, e o aviso mostra quem conta como tal em cada imóvel.
+- **D10 · O resumo de 2025 mudou, e as Novidades dizem-no** (N007, N117): quem tem contas de antes vê o resumo de
+  2025 mudar — a caução passou a renda do ano em que se recebe (OC 20256), e o seguro multirriscos, o fundo de
+  reserva, a reparação de eletrodomésticos, o notário e a avaliação deixaram de se deduzir. Ninguém entregou 2025 no
+  prazo com números da app, mas pode haver declarações de substituição: a entrada da v81 manda conferir. «A tratar»
+  lista essas despesas a cinzento, com o porquê (fisco-avisos.js:fiscoAvNaoAceites). Sem recalcular o resumo antigo.
+- **D11 · O Splitwise lança o custo dos donos** (N038): o custo total só é o gasto suportado quando o grupo é o dos
+  donos (CIRS art. 41.º n.º 1). Num grupo de duas ou mais pessoas a janela pergunta, obrigatória, se alguém não é dono,
+  e a parte dessas pessoas sai do custo pelos saldos do CSV (splitwise.js:swParteDosDonos); a linha cujos saldos não
+  dizem quem pagou fica de fora, listada, em vez de se adivinhar. Atualiza a de 2026-11-18 («lança o custo total»,
+  D122): num grupo só de donos continua a lançar o total, e a quota-parte continua a ser da Declaração.
+- **D14 · O ano da cessação** (N100, N101): o motivo continua obrigatório em todos os contratos declarados, com a
+  frase certa — só diz que o quadro 10 o pede quando o contrato lá vai nesse ano (contrato.js:ctMotivoDica). A linha
+  com a redução caída toda pelo n.º 20 fica no 4.2, com a marca e o porquê (fisco-quadros.js:fiscoReducaoCaida), até a
+  AT responder pelo e-balcão se vai ao 4.1: as instruções dizem-no pela letra, mas não se muda o quadro sem a
+  confirmar. Só os textos mudam, e os avisos da comunicação deixam de falar de uma redução que já caiu.
+- **D15 · A devolução da caução** (N084): é gasto de quem é senhorio no dia em que a devolve, mesmo sem a ter recebido
+  (ficha 26360). O «Terminar» pergunta «Já devolvi a caução», com o dia e o valor, e a ficha de um contrato terminado
+  pergunta «Devolveste a caução?» (contrato.js:ctDevolucaoCampos, contrato.js:ctDevolucaoCaucao); a despesa nasce pelo
+  id, também com a categoria renomeada. O aviso de um ano sem rendas desse imóvel (as instruções mandam não referir
+  prédios sem rendimento, N024) fica para a vaga V4.
+- **D16 · O inquilino empresa** (N034): para a AT basta o contrato identificar quem lá mora (PIV 28246, 26024, 30248);
+  a proibição de sublocar não é condição (PIV 30723). Substitui a pergunta junta da vaga 2 (D47,
+  fisco.empresaHabitacao): a nova (fisco.empresaMorador, irs.js:irsEmpresaMorador) pergunta só a identificação, e com
+  «Não» a Declaração aplica a natureza do não habitacional (06, 28 %, no 4.1, sem a redução), em vez de só pedir que
+  se mude a finalidade — corrige o «nem muda a natureza de um inquilino empresa» de 2026-11-17. Um «Não» antigo, da
+  pergunta junta, é ambíguo: volta a por responder, e não passa sozinho a 06.
+- **D17 · Os anos depois da última versão** (N122): a decisão «um ano sem versão mostra um aviso vermelho, sem taxa
+  nem imposto» falava de 2023 e de 2024, antes da primeira versão. Um ano depois da última usa a versão mais recente,
+  com as datas passadas e o aviso (irs.js:irsAno, o `exato`), como o design.md já dizia; a frase das decisões de
+  produto foi acertada, e o código não muda.
+
+O porquê do resto, por vaga:
+
+- **O quadro 10 aparece, e diz tudo o que o impresso pede** (N001, N008, N040): o cartão existia e não se desenhava
+  (fisco.js:vFisco). As instruções mandam preencher a matriz, o titular e o NIF ou o país «conforme as instruções do
+  quadro 4.1», e um contrato que acaba sem rendas no ano não tem linha do 4.x de onde os copiar: o resumo junta-os a
+  cada entrada, uma por titular (fisco-resumo.js:fiscoCessadosDoAno). O art. 72.º n.º 20 manda declarar a cessação no
+  ano em que acontece, com ou sem rendas, e a regularização é imposto dessa declaração: um ano só com o quadro 10 tem
+  página e PDF. Se o Anexo F é obrigatório só pelo quadro 10, sem outro rendimento predial, fica INCERTO; as saídas
+  dizem só que o quadro não depende de haver rendas.
+- **O ano de início do benefício vai «a confirmar»** (N009): as instruções pedem o ano da primeira declaração com o
+  benefício, que a app não conhece; sabe o início do período com o regime e as rendas que tem. Por isso estima a
+  partir do período (fisco-resumo.js:fiscoAnoInicioBeneficio) e diz «a confirmar» quando não tem as rendas desse ano
+  nem a comunicação do período no prazo, em vez de dar como certo o primeiro ano com rendas na app.
+- **Terminar com o termo passado pergunta se o contrato continuou** (N002): o CC art. 1096.º renova o contrato de
+  prazo certo no termo, salvo estipulação, e a folha propunha o termo antigo com o motivo do fim do prazo (03), que
+  apagava as renovações e o condomínio de três anos. A duração da renovação não é pacífica (há acórdãos que leem os 3
+  anos como imperativos e outros como supletivos) e decide a taxa no 4.2 (OC 20217/2020): num contrato com redução, a
+  folha deixa-a em branco. A oposição à renovação é o caso em que o termo antigo está certo: por isso pergunta, e não
+  escolhe o 03. O «Renovar…» da ficha continua a propor a duração, também num contrato com redução.
+- **O prazo da cessação só para as do ano de hoje e do anterior** (N097): o mesmo limite para o dia do «Terminar» e
+  para o fim de um terminado de antes (o verificador do código corrigiu o auditor: o limite só no c.end deixava
+  passar uma cessação de 2022 com dia). A obrigação não caduca, por isso a ficha continua a dizê-la, sem alarme.
+- **Apagar um contrato ou um inquilino diz o que a Declaração perde** (N036): uma linha por entregar perdia a taxa, as
+  datas e o NIF sem ninguém o saber; terminar é quase sempre o que se queria.
+- **A comunicação marcada na app antiga fica por confirmar** (N003): a marca anual dizia «comuniquei as rendas de
+  AAAA», e não quando se comunicou a duração do período; a migração da vaga 2 passava-a a dia da comunicação, e uma
+  data depois do prazo dava NÃO no 4.2A (Portaria 110/2019, art. 2.º b)), o que pode custar a redução. Só uma data
+  até ao prazo passa (dados.js:migrarComunicacoes); as outras ficam por confirmar e a ficha, os avisos e as saídas
+  perguntam o dia, sem afirmar o NÃO. Os contratos já migrados no dev pela v77 a v80 não se distinguem de uma data
+  tardia escrita à mão e ficam como estão (a produção, na v68, ainda não migrou nenhum).
+- **O papel fiscal viaja com o movimento** (N005, N006, N073, N074, N043): as categorias e as árvores vivem em cada
+  conta, e os movimentos de uma casa partilhada levam os nomes de quem os gravou; ler pela árvore de quem lê tirava as
+  rendas e o IMI da Declaração da outra conta, e mudar o nome às Rendas tirava as dos planeados (D19). A marca t.catIrs
+  leva os nomes de então para não ficar velha quando a categoria muda num cliente que não a conhece
+  (dados.js:txCatIrsId). Os planeados que já ficaram com o nome antigo não se reescrevem — duas contas com árvores
+  diferentes reescreviam-nos uma à outra a cada gravação —: leem-se pelo nome de origem. O renameCat continua a mudar
+  o nome também aos movimentos que a outra conta registou (INCERTO de produto: ela passa a ver os nomes de quem
+  renomeou). Apagar uma subcategoria «Não dedutível» fixa a coluna em cada despesa, também a «a confirmar» (o
+  verificador da lei: «seja ela qual for»), para os gastos não mudarem sem ninguém o decidir.
+- **As datas que não existem não se guardam** (N104): um 30 de fevereiro ou um mês 13 passavam na base e no CSV do
+  Splitwise.
+- **Os avisos do resumo** (N031, N032, N033, N035, N069, N070, N098, N135, N136, N138): a regularização diz os anos do
+  período que faltam na app, porque também se regularizam; as rendas depois do termo num contrato curto sem redução
+  repetiam uma falta todos os anos com uma redução que nunca houve, e o 4.1 não pede o termo — ficam uma nota, e só a
+  renovação de 5 anos ou mais a pode ter (num contrato de habitação permanente); as rendas depois do dia da cessação e
+  as casas sem histórico das quotas com movimentos de quem já saiu perguntam, porque a app não sabe o que está certo; o
+  «Terminar» até à v77 escrevia o dia da saída no termo, e seguir o aviso não repunha o prazo
+  (fisco-avisos.js:fiscoAvTermoNoFim). A renda de um mês conta pela quota de quem era dono nesse mês (CC art. 213.º n.º 2) e o IMI pela
+  de 31 de dezembro do ano anterior (CIMI art. 8.º n.º 1), salvo a nota própria («suportado e pago»); a renda
+  antecipada conta pelo dia (CIRS art. 8.º). O AIMI de um prédio comprado depois de 1 de janeiro não incidiu sobre ele
+  (CIMI art. 135.º-A n.º 3). O âmbar de quem está sozinho sem os de fora confirmados alarga-se às casas de várias
+  contas (a herança a três com dois na app), e as quotas que não somam 100 % e a proposta à espera dizem-se.
+- **O usufruto** (N137): o Anexo F é de quem tem direito às rendas, pela sua quota-parte — havendo usufruto, o
+  usufrutuário, e não quem tem só a nua-propriedade (PIV 25058, 2025-11-13).
+- **Repor uma cópia com sessão é registo a registo** (N004): repor uma cópia antiga com sessão apagava no servidor as
+  rendas que o comproprietário e os outros aparelhos registaram depois dela, e punha por cima a cessação vazia; recusar
+  com sessão deixava sem saída quem quer mesmo repor. A reposição com sessão nunca tira o que é dos outros nem o que é
+  mais recente do que a cópia (copias.js:planoDaReposicao). Fica INCERTO o relógio de uma cópia sem sessão, que compara
+  o relógio do aparelho com o do servidor: um telemóvel muito adiantado faria contar como antigas escritas recentes,
+  que então podiam sair, só nas casas só minhas.
+- **A versão mínima também no servidor** (N103): a mínima só no cliente deixava escrever uma versão velha aberta sem
+  rede. O servidor recusa só quem diz a versão (worker/src/rotas/estado.js:recusaPelaVersao): os clientes de antes do
+  cabeçalho continuam a escrever, para não obrigar todos a atualizar de uma vez. Ao voltar a rede a app lê só a
+  mínima, e não instala a versão nova, que recarregava a meio de um formulário.
+- **O «Só desde» por omissão do Splitwise** (N037): o corte pelo dia da última importação (D127, 2026-11-18) tirava as
+  despesas lançadas tarde, que são gastos dedutíveis. Fica onde protege: as importações sem chave e, até a marca das
+  apagadas viver no imóvel (N102, ronda 2), as casas com outras contas.
+  *Nota de 2026-11-23, mais tarde:* a marca passou a viver no imóvel na ronda 2, e o corte das casas com outras contas
+  saiu.
+- **A entrada também fecha o período das quotas** (N017, N018, N019, N059, N139): «partes iguais para trás» dava a
+  casa a quem comprou a meio, e as quotas escritas antes de partilhar perdiam-se no modal. A partilha parte da divisão
+  real e pergunta «… já era dono deste imóvel?»; o «desde sempre» por omissão mantém o caso comum (o casal dono desde
+  sempre) num toque (worker/src/lib/acesso.js:DESDE_SEMPRE). Num imóvel só meu com conta, a pergunta dos donos de fora
+  está no formulário, e uma casa nova guarda no servidor os de fora e o histórico
+  (worker/src/lib/acesso.js:quotasDaCriacao). A primeira resposta «Desde um dia» deixa o período anterior por
+  confirmar, que conta a casa toda para os donos da app — certo para quem passou a ter um dono de fora nesse dia; um
+  «e antes?» para quem tinha outro dono de fora antes fica por fazer (INCERTO). As outras portas de entrada (os grupos
+  e os pedidos de partilha aceites) ainda não fecham o período.
+  *Nota de 2026-11-23, mais tarde:* fecham desde a ronda 2 (N018), com a mesma pergunta; ver a entrada da ronda 2.
+- **A versão mínima sobe para 81** (avisos.js:VERSAO_MINIMA): um cliente 79 ou 80 que lesse um contrato por migrar
+  migrava-o à maneira antiga — gravava a data tardia como dia da comunicação e subia a marca, sem volta —, lia pelo
+  nome os movimentos da casa partilhada, e partilhava casas sem a proposta, deixando o recém-chegado a 0 % para trás
+  sem ninguém o dizer. Os clientes 79 e 80 também repunham uma cópia à maneira antiga, que apaga.
+
+Ficam para o Martinho: o «e antes?» da primeira resposta «Desde um dia»; se o «Renovar…» da ficha também deve deixar
+a duração em branco num contrato com redução; e se renomear uma categoria deve mudar o nome aos registos de uma casa
+com outros participantes.
+
+## 2026-11-23 · A ronda 2 das correções da auditoria ao IRS de raiz: rendas, taxas, gastos, textos e o caminho linear (KAN-150 a KAN-154)
+A ronda 2 corrige as vagas V4 (as rendas e as outras receitas, KAN-150), V5 (as taxas, as isenções e o imposto
+estimado, KAN-151), V6 (os gastos, KAN-152), V7 (os textos, o guia e as exportações, KAN-153) e V8 (um caminho
+linear: cada opção só quando conta, KAN-154), em doze folhas sobre a ronda 1. A V8 só mexeu nos formulários depois de
+o Martinho ver o antes e o depois de cada ecrã e aprovar as seis maquetes (D8). As decisões:
+
+- **D1 · 13 % na renovação que atravessa a mudança de regime** (N028): o período de antes recontado no regime novo
+  desde o início da cadeia (OC 20268/2024, pontos 7 e 8, «ab initio»), e a renovação desce a partir daí
+  (irs.js:irsPassoDaCadeia). A segunda renovação no regime novo desce a partir do resultado (11 %): o ofício só tem um
+  exemplo, INCERTO. Vinda de um período sem redução (os 26 % de um contrato de 3 anos), o ofício não decide e fica o
+  «15 %, o do escalão».
+- **D2 · O teste dos 2 300 €** (N013, N054): o que se recebeu, a dividir pelos meses decorridos do contrato no ano (a
+  letra do art. 3.º n.º 3 do DL 97/2026), com aviso quando difere da renda do contrato (irs.js:irsTesteModerada). Um
+  mês decorrido por pagar baixa a média; os meses que ainda não chegaram não contam, e um pagamento de três meses de
+  uma vez já não tira os 10 %. Os quartos da mesma fração só se avisam, sem somar (irs.js:irsModeradaPorFracao).
+- **D3 · O n.º 23 nas rendas de 2026** (N092): a página diz as portarias do ano com as datas, como o PDF, e a nota
+  da versão sobre o DL 97/2026, art. 14.º b) (fisco-quadros.js:fiscoLimitesDoN23).
+- **D4 · Por quartos e contratos seguidos** (N012, N049): a lei manda repartir os gastos da casa pela área (CIRS art.
+  41.º n.º 4, supletivo; instruções do Anexo F; PIV 27168), e a omissão aceite é a dos quartos com contrato sobre o
+  total, dia a dia, com a parte da área escrita na ficha a mandar (fisco-resumo.js:fiscoParteArrendada). O IMI conta
+  pela parte com contrato algum dia do ano, como a casa inteira conta o IMI todo no ano em que deu rendas. Com
+  contratos seguidos, um gasto pago com o primeiro em vigor não serviu as rendas do segundo: vai ao contrato do dia
+  (fisco-resumo.js:fiscoAlvoDoGasto; INCERTO como a AT o quer).
+- **D7 · A categoria B atrás de uma pergunta** (N015, N056, N029): «Tens atividade aberta com estas rendas na
+  categoria B?», dentro da particularidade fiscal; ligada, vê-se em qualquer estado, porque a categoria B não depende
+  de o contrato estar comunicado (o CIS art. 60.º é do Imposto do Selo). Só a correção (a) do N056: a (b) poria no
+  Anexo F as rendas de um contrato da B ainda não comunicado. O recibo de renda é só de quem não optou pela
+  categoria B (Portaria 98-A/2015, art. 5.º n.º 1): o documento é a fatura da atividade, e isto fecha o INCERTO de
+  2026-11-18.
+- **D8 · As seis maquetes aprovadas, com as condições da lei.** (1) O contrato depois de «Sim, tem n.º» pede o n.º e
+  a finalidade, e o raro fica atrás de «Este contrato tem alguma particularidade fiscal?». A celebração e o que se
+  paga à parte ficam à vista como perguntas próprias, e não dentro da particularidade: perto de 1/1/2019, 1/1/2024,
+  31/12/2024 e 1/9/2026 a data muda o regime, e o DL 97/2026 soma os móveis à parte mesmo em contrato separado —
+  esconder pela renda dava 10 % sem razão. (2) A renda só mostra «Retido na fonte» quando conta: à vista, convidava a
+  escrever a comissão da gestora, que abatia ao imposto (N016); a ligação «O inquilino reteve IRS?» fica sempre,
+  porque um empresário em nome individual com contabilidade organizada retém (CIRS art. 101.º n.º 1). (3) A coluna do
+  Anexo F numa linha com «Mudar», e o seletor só quando a categoria não decide; decide-se por haver rendas ou
+  contratos no ano e não pelo destino de hoje (um imóvel arrendado até junho tem linha). (4) «Confirmar e emiti o
+  recibo» no Confirmar da renda: o prazo e o aviso dos recibos nasciam de cada renda confirmada e só se resolviam a
+  editá-la, quatro toques por renda (planeados.js:recConfirmarComRecibo). (5) O aviso dos donos com «É só meu» e «Há
+  outros donos», um por imóvel: um botão para vários confirmava por engano um imóvel herdado (imovel.js:imvSoMeu).
+  (6) A Declaração começa pelo que se copia — os números, «A tratar» e os quadros —, com a situação fiscal numa linha
+  depois dos quadros e os prazos só se houver (fisco.js:vFisco). No imóvel, os campos do Anexo F ficam opcionais para
+  guardar (obrigatórios bloqueavam quem não tem a caderneta à mão) e a ficha diz o que falta meses antes da época; a
+  fração fica em todos os tipos (num rústico é a secção) e o tipo de prédio não se infere. «Não vou declarar» diz que
+  o Modelo 2 é do Imposto do Selo, para não sugerir que deixa de ser devido (N061).
+- **D9 · Os gastos** (N044, N045, N046, N041): (a) a quota do condomínio com o fundo de reserva — o fundo só se deduz
+  no ano em que o condomínio o gasta numa obra (DL 268/94, art. 4.º; PIV 13921, 27168): a regra diz-se onde se
+  escreve o valor, sem partir o planeado. (b) Os gastos pagos antes do contrato ficam fora, e o guia alinha com a
+  app: «Na dúvida, não os abatas» (o processo 26713, de 2024, ponto 7, só aceita as obras). A obra sem subcategoria, a
+  cozinha, a casa de banho e a remodelação passam a «a confirmar» (irsMapaV=3, dados.js:IRS_MAPA_MIGRA3): tanto são
+  conservação (PIV 11676) como beneficiação (PIV 23775, 26713), e «na dúvida, a app não deduz» passa a valer também
+  para as obras; o que é conservação por natureza (a pintura, a canalização) continua a deduzir-se sozinho. (c) A
+  nota própria pergunta-se — «É o total da casa» ou «É só a minha parte» — em qualquer despesa de um imóvel com mais
+  de um dono, obrigatória só no IMI.
+- **D12 · Natureza 02 e reembolsos fora dos totais** (N076, N078): a linha 02 leva o NIF de quem paga e o n.º da
+  cedência (fisco-resumo.js:fiscoPagadorDe), e uma 02 sem contrato tem linha própria. O reembolso do inquilino e o
+  do condomínio com contrato são renda (CIRS art. 8.º n.º 2 a), art. 115.º n.º 5 a)) e ficam na Declaração mesmo com
+  «Reembolsos» fora dos totais. **A extensão decidida pelo condutor (2026-11-23):** com «Reembolsos» fora dos totais,
+  o do seguro, o do condomínio sem contrato e o do Estado num imóvel saíam da Declaração e deixavam de abater ao gasto
+  que devolvem — uma dedução a mais, contra a AT. Ficam todos na Declaração a abater-lhe (irs-papeis.js:irsReceitaDe;
+  CIRS art. 41.º n.º 1: só conta o gasto suportado); fora fica só o do Estado sem imóvel (o do IRS) e um reembolso
+  sem subcategoria. Muda a regra «o «Fora dos totais» só se ignora dentro das Rendas»: uma escolha dos gráficos não
+  tira da Declaração o que a lei manda declarar ou abater.
+- **D15 · A caução devolvida num ano sem rendas** (N024): sem linha (as instruções mandam não referir prédios sem
+  rendimento; OC 20256 n.º 6), só o aviso com o valor (fisco-avisos.js:fiscoAvCaucoesSemLinha).
+- **D6 · As outras portas de entrada e de saída** (N018, N021): o grupo e o pedido de partilha eram portas que
+  faltavam. Por elas, quem entrava ficava dono desde sempre e a quota de quem saía passava sem ninguém saber. Agora
+  fazem às quotas o mesmo que a ligação, com a mesma pergunta «já era dono?» (cloud/partilha.js:abrirJanelasDaEntrada),
+  e quem fica com as casas recebe o aviso da saída também por um grupo. Num grupo grande isto dá uma janela por casa
+  e um aviso por casa e por membro: é o D6 à letra.
+
+O porquê do resto, por vaga:
+
+- **As rendas e as outras receitas (V4).** Uma renda recebida depois da venda é do ano em que se recebe (CIRS art. 8.º
+  n.º 1), e por isso o imóvel vendido entra nesse ano; os outros gastos do ano a seguir à venda ficam fora (incluí-los
+  seria decisão a tomar de propósito) (N022). Na sublocação, só a renda da parte subarrendada abate, e a app pede o
+  valor em euros porque a lei não fixa o critério (N023). A 02 paga 28 % porque não é arrendamento habitacional (CIRS
+  art. 72.º n.º 1 e)) e pede recibo como a renda (art. 115.º n.º 5 a)) (N075, N077); a indemnização continua sem
+  recibo. A escolha do imóvel e do contrato numa receita nova evita rendas fora de todas as linhas (N027, N083), e um
+  contrato que acabou continua a receber a renda em atraso (N025). A regra do dia do Confirmar valia só num dos três
+  caminhos (N026); a renda de janeiro pergunta o dia porque o regime supletivo a vence no mês anterior (CC art. 1075.º
+  n.º 2) e o IRS é o do dia em que entrou (N146). As rendas por estimativa contam como recebidas e por isso pedem-se
+  conferidas (N079). A renda abaixo compara também com a do contrato sem planeado, e a retenção na fonte é uma saída
+  da pergunta (N080, N081). O reembolso do Estado num imóvel reduz o gasto suportado (N071), e o seguro de renda
+  conta-se pago no ano ou no anterior — «em qualquer ano» apanharia um seguro de há muitos anos (N072). O email dos
+  atrasos repete no servidor a regra do cliente, porque o cliente só passa os encargos à frente quando a app abre
+  (N147). O mínimo de 25 € da retenção vale desde 1/7/2025 (DL 49/2025), e os 10 % da retenção desde 25/5/2026: o DL
+  97/2026 não tem dia de entrada em vigor, e conta a Lei 74/98 (N148, INCERTO).
+- **As taxas, as isenções e o imposto estimado (V5).** O regime conta-se pela celebração, como a lei e a AT definem
+  os contratos novos (Lei 56/2023, art. 50.º n.º 7; OC 20268/2024, ponto 2 b)) e como a dica do campo já prometia; a
+  AT pode ler a data de início comunicada (N086, INCERTO). As isenções leem as datas da versão: o PAA desde
+  1/7/2019, o ex-alojamento local com o AL registado e afeto «a 31/12/2022» (a PIV 25740 recusou um AL fechado em
+  setembro de 2022), a renda antiga só pela celebração escrita até ao fim de 1990 (N150, N156). O RSAA confere o prazo
+  mínimo (N088). Os 5 % do 6A começam no mês a seguir à conclusão: a renda do mês da conclusão ainda paga, em parte,
+  um imóvel em obras; não há doutrina, e o aviso manda confirmar (N091, INCERTO). A regra do quadro 5 vive no motor,
+  porque as análises a usam com a Declaração desligada; os 10 % no subarrendamento estão por confirmar pela AT (DL
+  97/2026, art. 2.º n.º 1 b); N053). A renda de outro ano paga as regras do ano em que se recebe (N014). Um imóvel lá
+  fora e a categoria B não têm estimativa em lado nenhum (N052), e as Projeções testam os 10 % com a renda projetada
+  (N121). Na regularização, os anos sem versão saem da soma: o art. 72.º n.º 20 usa a taxa de cada ano, e a app não
+  tem as de antes de 2025 (N125). O KPI diz à vista as taxas do continente (nos Açores descem 30 %, DLR 2/99/A, art.
+  4.º; na Madeira as especiais não, DLR 3/2001/M — N120), «sem estimativa» sem linhas do Anexo F (N051) e «—» num ano
+  sem regras (N050); o número de cima continua o de depois do reporte (D73), com o par de nomes «imposto estimado» /
+  «depois dos prejuízos de anos anteriores» (N123), e os prejuízos dos anos que não estão na app só no porquê (N124).
+  Os benefícios fiscais só valem sem dívidas por regularizar (EBF art. 14.º n.os 5 a 7; PIV 30751), e não se diz nas
+  reduções pela duração (N151).
+- **Os gastos (V6).** A coluna escolhida à mão numa categoria «a confirmar» já não fura sozinha o período arrendado:
+  só a ligação ao contrato o faz, que é a resposta própria que existe (PIV 26713: gastos contemporâneos do contrato;
+  N048). O «Fora dos totais» continua a tirar a despesa (D19), mas já não em silêncio (N042). A divisão própria longe
+  da quota diz-se a 20 pontos, e a regra continua a quota: os gastos seguem a proporção das rendas, desde que
+  suportados (CIRS art. 41.º; PIV 25058; N115). Os encargos que o contrato põe a cargo do inquilino dizem-se sem o IMI,
+  que a AT liquida ao dono (N111). Frações do mesmo prédio repartem os encargos comuns pela permilagem (CIRS art. 41.º
+  n.º 3), e a frase aponta para «Quotas a definir», que leva o número do título sem contas (N114). A marca de uma linha
+  apagada do Splitwise é da casa, não de quem apagou, numa lista com ids para dois aparelhos ou duas contas não se
+  esmagarem, e um resumo da chave porque a ficha também a lê quem colabora (N102).
+- **Os textos, o guia e as exportações (V7).** A dispensa do arrendamento rural é das rendas desses contratos e não
+  da pessoa (Portaria 98-A/2015, art. 5.º n.º 3 a)), e o Modelo 44 delas é opcional (art. 8.º n.º 4; Portaria 2/2024)
+  (N030, N093). O Anexo J é individual (instruções do Anexo J, quadro 3A) e o 7A não tem coluna de titular: um total
+  dos dois punha a quota do cônjuge no anexo de quem declara (N010). O 4.2C é resposta obrigatória sempre que o 4.2 tem
+  contratos de 2024 em diante, e o CSV não a pode calar (N039). O quadro 8 só o preenche quem quer o regime do art.
+  74.º: lido como obrigação, levava a preencher o 8B sem entregar a substituição (N082, N110). No PDF o que se vê é o
+  que se copia: o NIF vai seguido, e os euros mantêm o formato da app; na página os separadores são do CSS (N107). O
+  guia explica os contratos longos (N095, com o OC 20268/2024), o IMI e o selo pagos com a casa vazia (art. 41.º n.º 5;
+  N094), a cozinha e a casa de banho (N045) e os benefícios com dívidas (N151); o quadro 10 também dos programas
+  (N155). A pergunta da retenção do inquilino esconde-se num particular de habitação, porque a maior parte não
+  retém, e fica a ligação (N128).
+- **O código de uma união de freguesias extinta nunca se dá por confirmado (N087).** Desde outubro de 2025 nenhum
+  código de união está numa caderneta atual (Lei 25-A/2025; a tabela da AT tem 135 uniões e nenhuma coincide com
+  uma reposta): a marca «Confirmei na caderneta» calava um código que a matriz já não tem. O aviso, o cartão do
+  quadro, o texto, o CSV e o PDF dão-no como falta, e o imóvel só oferece «Corrigir o código» ou «Guardar assim»
+  (o código da união ainda serve nas substituições de 2024 e antes); a caixa da caderneta fica para os outros
+  códigos. Na integração, o cartão e as exportações ainda diziam «confirmado» depois da marca: passaram a seguir
+  o aviso.
+- **A versão mínima sobe para 82** (avisos.js:VERSAO_MINIMA): um cliente 81 que grave um imóvel subarrendado
+  reconstrói o subarrendamento só com o NIF e a renda, e a parte subarrendada perde-se; e o formulário da despesa da
+  81 põe «É só a minha parte» a falso fora do IMI ao editar, e a Declaração volta a cortar pela quota.
+
+Ficam para o Martinho:
+
+- **N088:** a pergunta «A renda cabe no limite da tipologia no concelho?» do RSAA, com «Não sei» a tirar a isenção.
+  Pedia o campo, a pergunta e a condição na versão ao mesmo tempo; a forma está pronta (fisco.rsaaLimite e
+  pede: 'rsaaLimite'). Até lá conta o prazo mínimo, e o texto da isenção diz o limite.
+- **O inquilino empresa ficou fora da particularidade fiscal** (a maqueta 1 punha-o lá dentro): só aparece com um NIF
+  coletivo num contrato de habitação, e lá dentro um «Não» à particularidade apagava uma resposta que dá 28 %.
+- **A renda de janeiro pergunta o dia sempre** que se confirma no próprio ano, uma vez por ano e por contrato, e não
+  só nos primeiros dias de janeiro; a renda do contrato supõe a atualização no aniversário do início.
+- **O tipo de prédio por omissão** (D8 g): nasce «—»; «Urbano» quando há tipologia ou fração fica por decidir.
+- **O campo «dos quais, fundo de reserva»** no condomínio (D9 a, sem recomendação): hoje só a frase.
+- **Um campo de permilagem** na ficha: hoje a frase só aparece quando a ficha diz que as frações são do mesmo prédio.
+- **«Conta mesmo com a casa vazia»** numa despesa «a confirmar»: não existe; hoje a saída é ligar a despesa ao
+  contrato.
+- **«É o total da casa» por omissão** fora do IMI: no IMI a resposta é obrigatória; se a quiser obrigatória em todas,
+  muda-se uma regra.
+- **O nome do programa no quadro 10:** «Programa de Apoio ao Arrendamento» (as instruções do Anexo F) contra
+  «Programa de Arrendamento Acessível» (a parte 1 do guia); e as frases novas do guia (GUIA_REVISTO 2026-11-23),
+  conferidas por ele antes do promove.
+- **Outros sem resposta escolhida:** a moradia inteira arrendada com o dono a viver noutra parte (a parte arrendada
+  só se pergunta por quartos); «É só meu» com nuvem sem Anular; os selos da lista dos contratos com os rótulos antigos
+  (Por indicar, Declarado, Não declarado); o imóvel vendido a escolher numa receita depois da venda; o limite dos
+  contratos terminados no seletor da receita (desde 1 de janeiro do ano antes do anterior).
+- **Os INCERTOS de lei, por confirmar com a AT:** a segunda renovação no regime novo a 11 % (N028); o regime pela
+  celebração (N086); os 5 % do 6A desde o mês a seguir à conclusão, e como declarar as rendas de antes (N091); o dia
+  25/5/2026 da retenção a 10 % (N148); os 10 % no subarrendamento (N053); os gastos de dois contratos seguidos (N049);
+  a diferença negativa do quadro 5 e o líquido negativo do Anexo J (N140, N142); o início das obras noutro ano
+  (N116); o que o Portal faz ao colar um valor (N107); «os imóveis do mesmo país somam-se numa linha» no Anexo J; o
+  número do art. 74.º no prazo das substituições; a presunção do arrendamento rural num rústico (N093, parte de
+  «Não»); o vermelho do código de uma união extinta (o verificador preferia âmbar, N087).
+
+## 2026-11-24 · O consumo à cabeça da Operação, com o gráfico de cada valor (KAN-144)
+O Martinho, num ticket de QA no back office, no Samsung: «O consumo deve ser a primeira secção. Os valores
+devem abrir cartões com gráficos que mostram a evolução ao longo do tempo. Devo poder selecionar o horizonte
+temporal por gráfico. 1d, 7d, 14d, 1m, 3m, 1a». O consumo era a fotografia do momento, sem histórico nenhum, e a
+tendência não se via.
+
+O Consumo passa a primeira secção, antes da sessão de teste e das tarefas. Para haver gráfico tinha de haver
+histórico, e não havia: a migração 0031 cria a tabela consumo_amostras (medida, instante, valor), e a vigia de
+hora a hora grava lá uma amostra por hora — os números da D1 e os tectos da Cloudflare que vieram com número —
+num só INSERT (o json_each de um texto JSON, um bind só) e apaga o que passar dos 400 dias
+(worker/src/lib/consumo-serie.js:amostraDaVigia). A vigia pede o consumo à Cloudflare uma vez e dá-o aos
+avisos e à amostra (notify.js:watchLimits aceita-o pronto); a amostra corre à parte, e uma falha dela fica no
+op_log como «consumo» sem calar os avisos. A tabela não entra na cópia diária (salvaguarda.js): não são dados
+de ninguém, e um ano dela eram umas duzentas páginas de consultas a mais numa invocação que já as conta.
+
+O passado só se reconstrói onde a D1 o diz com honestidade: as contas, pelo created_at e pelo deleted_at (uma
+conta apagada fica na tabela com a hora). O pedido falava também das casas e dos registos «pelos created_at»,
+mas essas tabelas não têm created_at — só o updated_at e o deleted, que não dizem quando nasceram nem quando se
+apagaram —, por isso começam no deploy, como os ativos, os erros, os pedidos e os tectos. O gráfico diz «Sem
+dados antes de <dia>» em vez de inventar. O passado das contas faz-se uma vez: a vigia vê que a amostra mais
+antiga das contas é mais nova do que a primeira conta e preenche-o, dia a dia, sem marca à parte.
+
+Cada intervalo do gráfico é o pico nos tectos (o que interessa é se passou perto) e o valor no fim nos outros.
+O horizonte é de cada gráfico e lembra-se por medida na sessão do browser, como o Martinho pediu («por
+gráfico»), e abre no 7d. O gráfico é escrito no guião (o back office não tem o graficos.js da app) mas lê-se
+como os da app, com a leitura no canto e o gesto horizontal. O «Casas · registos» do resumo partiu-se em dois
+quadrados para cada número ter o seu gráfico; o resumo diário e o /uso do Discord ficam iguais.
+
+## 2026-11-24 · Staging, Adiado e Produção; a pílula «Tickets»; o promove só do que está em Staging (KAN-155 a KAN-158)
+O Martinho, em quatro tickets de QA no Samsung: «Quando disser promove, só promoves o que estiver na coluna para
+produção», «Deve haver a opção para enviar para produção (staging) ou adiar a produção», «O pill de qa deve mudar
+de nome. Não é só para QA, é para todos os tickets» e «A skill qa deve desaparecer. Já não faz sentido. Fica tudo
+como kanban». Até aqui o Aceitar de Human Tests levava o cartão a Concluído, e o promove levava o dev inteiro ao
+main num PR com merge commit: tudo o que estava no dev ia junto, testado ou não, e um cartão aceite não dizia se ia
+ou ficava.
+
+**As colunas.** O Aceitar passa a ter duas saídas, com os nomes que ele escolheu: «Enviar para produção» leva o
+cartão a **Staging** (vai no próximo promove) e «Adiar a produção» a **Adiado** (resolvido e testado, mas fica no
+dev; vai a Staging quando ele quiser). Concluído passa a chamar-se **Produção** e é para onde o promove leva os
+cartões de Staging depois do deploy de produção. O id fica `concluido`: está no qa_tickets.status, nos scripts e em
+dezenas de regras, e mudar o nome não pede migrar nada disso. Staging e Adiado são fixas (a automação usa-as) e de
+fim (contam como feitas num épico e, num ticket de QA, o resolved_at fica posto). Os cartões que já estavam em
+Concluído ficam em Produção: são o histórico, e só daqui para a frente o Aceitar vai a Staging. A migração é a 0032.
+
+**A pílula.** A pílula do dev chama-se «Tickets» e lista todos os cartões que não estão em Produção, por coluna,
+porque quem testa quer ver tudo o que está por acabar e não só os tickets que escreveu. Os cartões dos pedidos das
+pessoas aparecem só com a chave e o título: a pílula abre-se com as contas de teste do /test, e o texto, o nome e o
+email de quem pediu ajuda não são para elas. O filtro faz-se no servidor, não no ecrã.
+
+**A skill qa acabou.** O cartão de um ticket de QA trata-se como os outros, pela skill kanban e pelo
+scripts/kanban.mjs: o comecar, o resolver e o reabrir levam o ticket com o cartão na mesma escrita, o ticket
+primeiro (worker/src/lib/kanban.js:ticketQaNaColuna, a regra que as rotas e o scripts/qa.mjs já usavam), o
+resolver grava a resolução no ticket (a nota, o commit e o que testar, que é o que a pílula mostra) e a fila mostra
+o ticket por extenso (quem, a gravidade, o contexto do ecrã, a captura e a resolução anterior), com a captura a
+descarregar-se pelo anexo. Havia duas maneiras de mexer no mesmo cartão, com regras quase iguais, e a de QA obrigava
+a saber o id do ticket em vez da chave. O scripts/qa.mjs fica como módulo do kanban.mjs (o contexto, o «quem», a
+nota) e como ferramenta de recurso; nenhuma skill o manda usar. A skill ticket fica, porque tem os tickets de
+produção; os pedidos das pessoas continuam a ser dela.
+
+**O promove selectivo.** O promove leva só os commits dos cartões em Staging, por cherry-pick, num ramo
+`promover/AAAA-MM-DD` a partir do main (o scripts/promover.mjs, e a skill promove com o fluxo). Cada commit diz os
+KAN-N na mensagem, e é por eles que se sabe de que cartões é. Um commit que também traz um cartão que não está em
+Staging, um sem KAN-N, um cujos cartões já estão em Produção mas que nunca chegou ao main, ou um de um cartão fora do
+quadro pergunta-se ao Martinho antes do ramo, sempre. O cherry-pick é com `-x`, para o trailer «(cherry picked from
+commit …)» dizer de onde veio cada commit: é por ele (e, sem ele, pelo patch) que o próximo plano sabe o que já foi,
+e que o `publicado --prod` do scripts/ticket.mjs reconhece um commit do dev que chegou à produção sem ser
+antepassado do main. Um cherry-pick que não aplica limpo pára o ramo e pergunta-se: nunca se resolve um conflito às
+cegas. A exceção é o web/versao.json, que não se escreve à mão (um desencontro com o web/avisos.js faz a app
+recarregar em ciclo): gera-se do avisos.js do ramo com o scripts/versao.js, no conflito e no fim, e confere-se a
+versão e a VERSAO_MINIMA contra as do main e do dev. O script nunca faz push nem abre o PR: isso fica com o
+Martinho, e o PR junta-se com merge commit, para os trailers chegarem ao main. Depois do deploy de produção, o
+`promover.mjs fechar` leva a Produção os cartões de Staging cujos commits estão todos na etiqueta `publicado`.
+
+O preço: o main deixa de ser um antepassado do dev. Os commits do dev que já foram por cherry-pick continuam a
+aparecer no `git log origin/main..origin/dev`, e só o plano (pelos trailers e pelo patch) sabe que já lá estão.
+Foi a escolha do Martinho («só os commits desses cartões»), e a alternativa — um ramo por cartão, ou
+reverter no main o que não vai — trocava um log menos limpo por conflitos maiores a cada promove.
+
+## 2026-11-25 · A data de celebração à vista, e as explicações do bloco fiscal no «?» (KAN-160, KAN-161)
+Dois tickets de QA do Martinho, os dois escritos no telemóvel com o «Editar contrato» aberta: «Em vez de uma
+seleção se o contrato foi assinado noutro dia, deve haver um seletor de data pré-preenchido com o dia de
+hoje.» e «As especificidades do IRS têm muito texto. Cada uma deve ter um "?" que abre um modal a explicar.»
+Medido no 8789, a 384×785, num contrato declarado com a particularidade fiscal aberta: 1441 caracteres de
+texto à vista no grupo do contrato perante a AT; depois, 604.
+
+A celebração. O interruptor «Foi assinado noutro dia» obrigava a um passo a mais para a data que decide o
+regime da redução (2019, 2024, setembro de 2026). Fica um campo de data sempre à vista no declarado. Hoje só
+nos novos (decisão do Martinho, às perguntas de 2026-11-25): um contrato novo abre com hoje; um que já existe
+e não tem celebração abre com o início, porque em branco a app sempre contou o início — e o dia do início
+grava-se em branco, que quer dizer o mesmo, para um contrato antigo aberto e gravado sem mexer não mudar de
+regime nem ganhar uma data que ninguém escreveu. Um contrato é novo enquanto o id do formulário não está na
+base (o ctModal sem id cria um id novo que só entra ao guardar). A data que veio do início segue-o quando o
+início muda, até ser escrita à mão: sem isto, corrigir o início de um contrato antigo gravava o início de
+antes como dia da assinatura. O risco do hoje está num contrato antigo registado agora: a assinatura depois
+do início diz-se por baixo, na cor de aviso («Esta data é depois do início (…). Se assinaram antes ou no
+próprio dia, corrige-a.»). Depois de lida uma vez, a data em branco de um novo é o início, e não volta a hoje
+num repaint (quem escreveu o dia do início não o vê trocado).
+
+O «?». A lei, o que é e onde vai no Anexo F saíram de baixo das perguntas para uma janela por cima do
+formulário (decisão do Martinho: explicações no «?»). Já havia janela por cima de janela — o openModal
+empilha, a de baixo fica inerte e sem ids e volta intacta —, por isso não nasceu componente novo: a janela é
+um openModal com o título da pergunta, o texto e um «Fechar». O texto lê-se no toque, do contrato como está
+escrito, porque várias explicações mudam com as respostas (a finalidade DHD, a categoria B ligada, a isenção
+escolhida, o prazo do IHRU pela celebração); e lê-se ANTES de a janela abrir, porque o openModal tira os ids
+à de baixo. O «?» fica fora do <label>: dentro, era o primeiro elemento rotulável e o rótulo rotulava-o a
+ele em vez do campo, e o nome dele («Explicar: …») entrava no do campo. Por baixo de cada pergunta ficou só o
+que diz deste contrato agora, quando o há: as frases partiram-se das que já existiam, sem reescrever a lei.
+Os «Em branco: …» ficaram à vista, por serem a regra dos formulários. Os encargos do inquilino e o imposto,
+fora do bloco fiscal, ficaram como estavam.
+
+## 2026-11-25 · Os subtickets KAN-N-X e o «O que testar» em lista numerada (KAN-159, KAN-162)
+O Martinho, em dois tickets de QA no telemóvel: «Os passos a seguir para testar devem estar formatados como lista
+numerada» e «Um ticket do kanban que tenha várias coisas para testar deve abrir vários subtickets. Devem ficar com o
+número do ticket pai com "-X" no final», com o comentário «Aplica aos tickets em aberto». Até aqui cada cartão
+resolvido chegava a Human Tests com um «O que testar» só, muitas vezes com várias coisas diferentes seguidas num
+parágrafo corrido: ele testava tudo de uma vez, e uma coisa que falhava devolvia o cartão inteiro a A fazer,
+escondendo as que tinham passado.
+
+**Uma coisa a testar, um subticket.** Perguntado, escolheu cartões próprios, com o pai a segui-los, mas não um
+cartão por passo: um subticket é uma coisa diferente a testar, com os seus passos numerados; um teste de vários
+passos é um subticket só. Quem decide as divisões é quem resolve (o Claude, no scripts/kanban.mjs resolver, com um
+`--teste "Título :: passos"` por coisa), porque é quem sabe o que mudou e o que pode falhar sozinho. O `--testar`
+de sempre fica para um teste só. Os cartões que já estavam em Human Tests partem-se com o `partir`, um a um, porque
+separar os passos em coisas diferentes é juízo e não regra.
+
+**A chave no modelo.** O kanban_cartoes.numero é NOT NULL UNIQUE desde a 0028, e as rotas, o quadro, a pesquisa, o
+endereço do cartão e os scripts procuram todos pelo numero e escrevem a chave com o chaveDe. Um subticket podia ter
+um numero do contador e a chave guardada à parte, mas isso queimava números KAN (o KAN-163 passava a ser um
+subticket escondido) e pedia que trinta sítios soubessem ler outra coluna. Ficou o numero do pai e o X num inteiro
+negativo, -(N × 1000 + X), mais a coluna sub com o X (a 0033, só aditiva): o chaveDe e o numeroDaChave conhecem os
+dois, o contador sobe pelo MAX(numero) e um negativo nunca o mexe, e nenhum numero de subticket bate numa chave
+KAN-N. O preço é o teto de 999 subtickets por pai. O X conta de 1 por pai e não se repete (um subticket trocado por
+outro guarda o seu).
+
+**O pai segue os filhos.** As regras que o Martinho não detalhou, e que ficaram: todos os subtickets em Staging → o
+pai vai a Staging; todos em Staging ou Adiado, com algum Adiado → o pai vai a Adiado, porque um commit não se
+promove aos bocados (o promove lê o KAN-N do pai na mensagem, e um subticket adiado deixa o commit no dev); um
+subticket comentado (volta a A fazer) → o pai volta a A fazer; resolver o pai de novo traz para Human Tests os que
+voltaram a A fazer, e, com um `--teste` novo, troca os que ainda não foram aceites pelos novos (os aceites ficam,
+porque o Martinho já os testou). Um desvio do pressuposto, pelo código: o pai só segue quando está em Human Tests,
+Staging, Adiado ou Produção. Em A fazer e em Auto Tests alguém está a trabalhar nele, e um subticket aceite a meio
+não o deve tirar da fila antes de o resolver. Cada mudança automática fica no histórico do pai assinada pelos
+«Subtickets» (com o subticket e quem mexeu) e no rasto como `kanban.seguir`, para se ver que não foi uma pessoa.
+Enquanto algum subticket espera em Human Tests, o pai não tem o Aceitar, nem na pílula nem no quadro: decide-se em
+cada subticket, que é o que ele pediu, e evita um pai aceite com testes por fazer. Um cartão sem subtickets funciona
+como antes.
+
+**A lista numerada.** O texto continua a guardar-se como texto («O que testar: 1. … 2. …»): a lista é só a forma de
+o mostrar, e um texto sem passos fica como sempre. A regra de partir os passos é uma só (lib/kanban.js:passosDoTexto),
+porque a pílula e o back office são código diferente e duas regras parecidas acabavam por divergir; a pílula, que
+não importa módulos, tem uma cópia, e o guião do back office outra (um guião String.raw não leva o texto de outro
+ficheiro sem quebrar a regra de ser o texto dos seus ficheiros tal e qual); um teste obriga as três a serem iguais
+letra a letra.
+
+## 2026-11-26 · O Lab e os modelos de dados (KAN-167)
+
+O Martinho pediu que os dados de teste deixassem de ser um exemplo fixo: cenários prontos, gravar a conta como
+modelo novo, renomear e ordenar, e um cenário novo sempre que um ticket precise de dados que não há (vários subtickets
+do IRS voltaram com «não há dados para testar»). Decidiu: a pílula passa de «Tickets» a «Lab», com o frasco, porque já
+não é só para bugs; os modelos são de cada pessoa (o dono das contas de teste), e os que o Claude cria para um ticket vão
+para quem o escreveu; usar um modelo substitui os dados da conta de teste em que se está, depois de confirmar; os modelos
+escritos em código geram as datas ao carregar, relativas a hoje, para não envelhecerem, e os gravados da conta guardam as
+datas tal como estavam. O Exemplo completo é o mesmo dadosDoExemplo do «Carregar exemplo».
+
+## 2026-11-27 · O IRS que o Martinho testou no telemóvel: a situação fiscal à cabeça, a folha de cálculo e a parte de cada quarto (KAN-126, KAN-127, KAN-128, KAN-129, KAN-152, KAN-153, KAN-154, KAN-170)
+
+A situação fiscal passou para a cabeça da Declaração (KAN-127-17). O Martinho pediu-a «logo no início», com os textos
+de ajuda num «?» e só uma ou duas linhas para se saber se o botão interessa. Troca a maqueta 6 da vaga V8 (D8), que a
+tinha posto no fim: o cartão é o primeiro, antes dos números, porque é a situação que decide o que entra neles (a
+conjunta junta as rendas do cônjuge e o imposto muda). As explicações foram para trás de um «?» por escolha, e o «Quem
+tem dispensa?» saiu (a explicação está no «?» da dispensa).
+
+Os números da Declaração abrem numa janela, como os da Visão geral (KAN-170): o porquê a abrir por baixo deixava a
+página «muito comprida».
+
+O Anexo F exporta-se numa folha de cálculo .xlsx, e não em CSV (KAN-126-8). A captura do Martinho mostrava «ï»¿"ano"»
+na primeira célula: a app do Google Sheets no Android lê o CSV como Latin-1 e ignora a marca de ordem de bytes, por
+isso a correção de 2026-11-26 (os acentos no cabeçalho, para o Sheets da web adivinhar a codificação) não chegava ao
+telemóvel. Das três saídas (juntar o .xlsx, o CSV em Latin-1, trocar), o Martinho escolheu trocar. O .xlsx escreve-se
+no aparelho, sem bibliotecas (a CSP não deixa carregar de fora): um zip sem compressão, com o CRC32 calculado. O CSV
+dos Movimentos não foi pedido e fica.
+
+A parte arrendada de um imóvel por quartos passou a ser uma parte por quarto (KAN-152-1). O Martinho perguntou «Onde
+escrevo a parte arrendada? Devo fazê-lo nos quartos? Cada quarto tem uma parte atribuída?», e escolheu, entre manter
+o campo único da casa e uma parte por quarto, a parte por quarto: fica certo com quartos de tamanhos diferentes e
+quando mudam a meio do ano, porque a app soma, dia a dia, as partes dos quartos com contrato. Os quartos sem parte
+dividem em partes iguais o que sobra até 100 %. O campo único (de 2026-11-23, nunca em produção) saiu.
+
+Copiar um valor da Declaração levava o espaço dos milhares (KAN-153-2): os valores estavam dentro de cartões que se
+tocam (o .tap traz o user-select:none), e as linhas levam o espaço no próprio texto. Um copiar dentro da página passou
+a limpar os euros e o NIF, venha de onde vier.
+
+Os cartões que «não apareciam» (o Anexo J de um imóvel em França, KAN-129-2; o aviso dos donos num imóvel novo,
+KAN-154-4) tinham a regra certa: só aparecem com rendas no ano. O que faltava era a página dizer porque não havia
+nada; o vazio e o cartão do Anexo J passaram a dizê-lo. O corte do valor no cartão «Fora do Anexo F» (KAN-129-5) era
+o min-width:0 das linhas a deixar o valor encolher.
+
+## 2026-11-27 · O contrato e os planeados como o Martinho os testou: a taxa, a comunicação, os encargos do inquilino e a renda paga em parte (KAN-169, KAN-126-10, KAN-127-18, KAN-129-3, KAN-129-4)
+
+O «Escrever outra taxa» era um botão fantasma, que se lia como texto solto, e a dica do imposto, posta fora do
+.form, ficava por cima do campo (a margem negativa do .ct-colado conta com o espaço da grelha) (KAN-169).
+
+As isenções 6H e 6F no contrato (KAN-126-10) estavam certas no motor: o teste estava mal escrito (um contrato sem
+isenção mostra a particularidade desligada e «Nenhuma»; e «aparece só X» é falso, porque os programas do 6D também se
+oferecem). Ficou a frase que nomeia a isenção que as datas abrem, para se saber que ela existe sem ligar nada, e o
+modelo «Isenções 6H e 6F» passou a trazer também um contrato com cada uma já escolhida.
+
+A comunicação da duração (KAN-127-18) tinha a condição certa, mas vivia no fim das notas do «Perante a AT», depois de
+um parágrafo longo: o Martinho não a viu. Passou para a cabeça do cartão.
+
+O encargo a cargo do inquilino (KAN-129-3) só passava à frente as ocorrências vencidas, e o planeado continuava na
+lista com a próxima do mês seguinte; desmarcar perdia a quota do mês. Passou a suspender o planeado (fora da lista, do
+«Por confirmar» e do calendário) e a devolver as ocorrências desde r.saltadoDesde ao desligar. O contrato não guarda
+desde quando o encargo é do inquilino, por isso vale para o contrato todo, como o datasEmFalta já fazia.
+
+A renda paga em parte (KAN-129-4) deixava o resto em dívida (D115), mas o «Por confirmar», o sino e a Visão geral
+mostravam a renda inteira. Passaram a mostrar o resto, e as fichas do contrato e do inquilino as rendas por receber.
+
+## 2026-11-27 · O Lab para uma sessão de testes seguida: tocar no modelo, setas entre tickets, Para depois e os subtickets por pai (KAN-165, KAN-167, KAN-168, KAN-171, KAN-172, KAN-173, KAN-174, KAN-164)
+
+Pedidos do Martinho escritos no Samsung enquanto testava. «O clicar no cartão conta como selecionar o modelo de dados»:
+tocar na linha usa o modelo, e o botão «Usar» saiu. Arrastar um modelo levava a janela: a folha pegava em qualquer
+gesto que começasse no corpo, também no da pega; passou a não pegar num gesto que começa num elemento que se arrasta
+por si, em todas as folhas. As setas e o deslize no topo dos tickets, e a janela a seguir para o que ficou no lugar
+depois de uma decisão, para continuar a testar sem voltar à lista. «Devo poder mover um ticket de Human Tests para
+Depois»: o Para depois, com o Voltar a Human Tests, e o pai de um subticket em Para depois a ficar em Human Tests (os
+pormenores ficaram como pressupostos, para ele corrigir). Os subtickets com a aparência de um ticket, juntos e cada
+grupo de um pai só: quando o pai voltava a A fazer, os subtickets de pais diferentes apareciam juntos como se fossem do
+mesmo.
+
+O KAN-165 (os anexos nos tickets) ficou preso em A fazer sem nada por fazer: o comentário de teste do Martinho devolveu
+o subticket, e o pai com ele; aceite o subticket, o pai já estava em A fazer, onde não segue os subtickets. É o
+comportamento escrito (em A fazer o cartão é de quem o trata), e resolveu-se de novo.
+
+Uma escolha de sim/não é sempre o interruptor, nunca uma caixa de visto (KAN-172: «Quero o pill»): o input desenha-se
+como o .interruptor pelo CSS, para não mexer em nove ficheiros; ficam caixas as listas de seleção, a marca das tarefas
+na lista e os termos. O código da freguesia preenche o distrito e o concelho (KAN-173), com os códigos do INE (revisão
+de 2025), conferidos com a tabela da AT de 2025; os nomes das freguesias só das repostas em 2025, porque a lista
+completa do INE é um ficheiro por descarregar, e descarregar pede o sim do Martinho.
+
+As ligações do guia a um artigo de lei (KAN-164, reaberto: «O link deve ser para o documento no Diário da República, e
+não para o artigo em si») vão ao documento consolidado do DR, com um fragmento de texto (#:~:text=Artigo N.º-,epígrafe)
+para o browser saltar para o artigo. A página do artigo tem o texto, mas no telemóvel abre com o «Relacionados» e o
+«Em vigor» por cima. O DR não tem âncoras nem um parâmetro para o artigo, e desenha o diploma depois de a página
+carregar: o salto só acontece quando o texto chega a tempo (nos códigos grandes, o CIRS, o EBF, muitas vezes não), e
+sem ele o documento abre no topo.
+
+## 2026-11-28 · As respostas do Martinho à ronda de 11-27: as freguesias do INE, o pai virtual, os movimentos numa folha de cálculo e os Termos (KAN-173, KAN-171, KAN-174, KAN-175, KAN-176)
+
+Os nomes das freguesias vêm do INE (KAN-173, reaberto: «Sim. Guarda a versão atual. Se houver alterações, consegues
+atualizar»): a exportação total do SMI, versão V00017 (Revisão 2025), guardada tal como veio em
+scripts/dados/freguesias-ine/, com o pedido, a data e o sha256 no fonte.json. O web/freguesias-ine.json é gerado dela
+pelo scripts/freguesias-ine.mjs, carrega só quando o formulário do imóvel abre (não pesa no arranque de toda a gente) e
+fica na SHELL do service worker, para o formulário funcionar sem rede. O distrito e o concelho continuam nas tabelas do
+freguesias.js, conferidas com a lista pelo `conferir`; dois nomes de concelho passaram a ser os do INE (Castanheira de
+Pêra, Vila da Praia da Vitória). O `verificar` e o `atualizar` correm à mão quando o INE publicar uma revisão: um cron
+seria decisão do Martinho.
+
+Os movimentos exportam-se numa folha de cálculo .xlsx (KAN-175, «Passa»), como o Anexo F desde o KAN-126-8: o CSV
+abria mal no Google Sheets do telemóvel. O cabeçalho fica com os nomes técnicos de sempre, para não partir as folhas que
+já os leem, e a data vai como texto AAAA-MM-DD, porque o escritor não tem datas. O escritor passou para a base
+(copias.js:xlsxBytes), porque a base não chama um serviço sem guarda; o Anexo F sai igual byte a byte.
+
+Os Termos dizem «a folha de cálculo» onde diziam «o CSV» (KAN-176, «Agora»), e a versão dos documentos subiu para
+2026-11-28 dos dois lados: um texto legal que muda em silêncio é sempre o que a pessoa leu. A cláusula veio do a60edf4
+(KAN-126), e por isso o KAN-176 não vai a produção sem ele.
+
+O pai de um cartão partido em subtickets é virtual (KAN-171, KAN-174). Ao pressuposto «um subticket em Para depois deixa
+o pai em Human Tests», o Martinho respondeu: «O pai é virtual. É o resultado de todos os filhos. Portanto, onde houver
+subtarefas, deve haver um "container" que é o pai». Para depois fica entre Human Tests e as colunas de fim: enquanto há
+um filho por testar agora, o pai está em Human Tests; quando os que sobram estão todos em Para depois, o pai vai para
+lá, e o commit dele não vai no promove. Na pílula e no quadro, o pai deixa de ser uma linha e passa a ser o contentor
+dos filhos em cada coluna. Não se decide nem se move à mão. O comentário no pai devolve a A fazer os filhos que esperam
+em Human Tests («Devolve os filhos», 2026-11-28): ficar só escrito no pai escondia-o da fila de quem programa, que só
+lê A fazer e Auto Tests. Os de Para depois ficam, porque estão de lado por decisão de quem testa. No quadro, os subtickets ficam irmãos na lista e o contentor é o cabeçalho com o contorno
+desenhado, para o arrasto não mudar. «Onde houver subtarefas» lê-se como os subtickets: as Subtarefas comuns e os
+épicos ficam como estavam.
+
+## 2026-11-30 · A ronda do kanban de 30/11: a seta das janelas, o seletor da coluna, a página IRS, os quartos, o «É só meu», as rendas pagas em parte, o Lab e a pílula (KAN-129, KAN-151, KAN-152, KAN-153, KAN-154, KAN-171, KAN-174, KAN-177, KAN-178, KAN-179, KAN-180, KAN-181, KAN-182)
+
+A coluna do Anexo F de uma despesa volta a ser sempre o seletor (KAN-181). O Martinho testou a linha de leitura com
+«Mudar» da maqueta 3 (N064, D8) e escreveu «O botão de mudar a coluna do IRS não deve haver. Deve manter o dropdown
+menu»: um toque a mais para mudar o que ele quer ver e mudar logo. A regra da categoria continua à cabeça, como a
+primeira opção («Pela categoria: …»), e a regra geral do art. 41.º fica sempre por baixo.
+
+A página chama-se só «IRS» (KAN-153): «Se pode haver mais anexos, então a página deve chamar-se só IRS, e não anexo
+F». Desde a ronda 2 a página tem o Anexo J por titular e a categoria B fora do Anexo F. O PDF e a maqueta da montra
+dizem o mesmo; as Novidades antigas ficam como foram escritas.
+
+As janelas empilhadas têm a seta para trás e o X fecha todas (KAN-180, pedido do Martinho no ticket 403b465e). A seta é
+um passo atrás e pergunta só por essa janela; o X pergunta uma vez se alguma tiver alterações. Na pergunta «Sair sem
+guardar?» o X e a seta são o caminho seguro, porque quem carrega no X de uma pergunta quer fugir dela, não deitar fora
+o trabalho. O véu, o Escape, o «voltar» do Android e o arrasto continuam a ser um passo atrás: são gestos de recuar,
+não de sair. Com uma janela só nada muda.
+
+Os quartos de um imóvel por quartos são cartões, com o cabeçalho alinhado às percentagens (KAN-152-5: «Cada quarto
+deve ter o seu cartão horizontal. A 1a linha deve estar alinhada com as percentagens»). O remover depois da parte
+deslocava o «Parte da casa» para o fim da linha; o cabeçalho usa agora as colunas dos cartões.
+
+O «É só meu» dá sinal e não repete (KAN-154-6: «tive de clicar várias vezes. Não tive nenhum feedback»). Com sessão, a
+resposta vai ao servidor e o ecrã só mudava quando ela voltava; cada toque mandava outra proposta. O botão fica ocupado
+logo ao toque e o aviso sai quando a resposta chega, não antes (a app não afirma antes de saber).
+
+A renda moderada paga com dois meses de uma vez (KAN-151-2: «Como posso associar um movimento a 2 rendas?»): um
+movimento não se associa a duas rendas, e não precisa. Lança-se um só movimento com o valor das duas, e o teste das
+rendas moderadas divide o recebido pelos meses em vigor (N013). O cenário «Renda moderada paga de uma vez» mostra-o no
+Lab. O aviso que pede para partir um pagamento de vários meses dizia que «o limite das rendas moderadas» se contava
+assim, o que deixou de ser verdade com a N013 e provavelmente motivou a pergunta: passou a falar só dos meses.
+
+As rendas pagas só em parte entram no «Registar as rendas em falta» com o resto escrito (KAN-129-9: «Deve aparecer com o
+valor em falta como predefinição»). O Martinho decidiu tratá-lo apesar de o KAN-129 estar bloqueado pelo KAN-128, que
+só estava em Para depois por um subticket adiado. O resto calcula-se pelas funções que já o davam (ctRendasEmDivida,
+recRestoDaRenda), sem segunda conta.
+
+No Lab, os modelos procuram-se pelo nome, o modelo atual atualiza-se com os dados de agora, e as linhas deixam de ter
+selos da origem (KAN-179). O atual é o último usado ou gravado nessa conta, lembrado no aparelho, sem coluna nova na
+qa_modelos. Atualizar um cenário de base transforma essa linha num modelo gravado e o cenário volta a nascer, para
+nunca se perder o cenário do código; o momento da atualização fica no resumo gravado, porque a coluna atualizado_em muda
+também ao renomear e ao reordenar.
+
+O pai em A fazer segue os filhos (KAN-171). O comentário de teste no pai devolveu-o com os filhos a A fazer; o Martinho
+aceitou os filhos a partir de lá, e o pai, que em A fazer não seguia, ficou preso com os dois em Staging. Como o pai é
+virtual («o resultado de todos os filhos», 2026-11-28), A fazer passou a seguir; Auto Tests não, porque é o Claude a
+trabalhar nele. O cabeçalho do contentor aparecia cru no back office porque as regras novas tinham ficado fora do bloco
+do QA, o único que o back office recebe; um teste guarda-o agora (KAN-174). O menu do «Mover» saía do ecrã no back
+office: a correção do KAN-121 vivia no componentes.js, que o back office não carrega, e a camada recebeu a mesma
+(KAN-177). «Devo poder mudar o nome das colunas no kanban. O pill segue sempre o kanban»: os nomes saem do quadro em
+todo o lado, e as ações que não são colunas ficam como estavam (decisão de 2026-11-24) (KAN-178). O épico na pílula
+mostra-se como no quadro, num cartão próprio (KAN-182), para o commit não ficar preso ao épico do IRS no promove.
+
+## 2026-11-30 · O nome da coluna muda-se no próprio quadro (KAN-178)
+
+«Devo poder alterar o nome também diretamente no kanban. Um kebab ao lado das setas para reordenar» (KAN-178-1). O ⋯ do
+cabeçalho da coluna leva as mesmas ações do ⋯ das Colunas, porque é o que o kebab de uma coluna faz e as ações já
+existiam; só o master o vê, como a lista e as rotas. As de ordem dizem «para a esquerda» e «para a direita», porque no
+quadro as colunas estão lado a lado. Vindo do quadro, cada ação fecha a janela em vez de abrir a lista, porque quem está
+no quadro quer ver o resultado lá.

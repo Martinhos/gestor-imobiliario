@@ -2,7 +2,11 @@
 <html lang="pt" id="raiz">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Sem zoom na app (pedido de 2026-11-14; arranque.js:travarZoom): o
+     maximum-scale=1 tira ao iPhone o zoom automático ao tocar num campo, e o
+     user-scalable=no a pinça no Android, quando o browser o respeita (os que
+     não respeitam travam-se no arranque.js). -->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <!-- "light dark" = a página sabe apresentar-se das duas maneiras. Declarar só
      "light" é dizer ao motor que não há tema escuro, e há motores (WebKit, e
      o WebView do Android) que respondem a isso com prefers-color-scheme:light
@@ -255,6 +259,7 @@
 <script src="app/registos.js"></script>
 <script src="app/tipos.js"></script>
 <script src="app/irs.js"></script>
+<script src="app/irs-papeis.js"></script>
 <script src="app/saldos.js"></script>
 <script src="app/ambito.js"></script>
 <script src="app/icones.js"></script>
@@ -282,6 +287,8 @@
 <script src="app/contrato.js"></script>
 <script src="app/tarefas.js"></script>
 <script src="app/planeados.js"></script>
+<script src="app/irs-freguesias-2025.js"></script>
+<script src="app/freguesias.js"></script>
 <!-- as regras do IRS de cada ano dos rendimentos (irs.js:registarAnoIrs): antes
      do primeiro que as lê ao correr, os prazos; um ano novo entra aqui -->
 <script src="app/irs-2025.js"></script>
@@ -295,10 +302,16 @@
 <script src="app/splitwise.js"></script>
 <script src="app/contrato-pdf.js"></script>
 <script src="app/avaliacao.js"></script>
+<script src="app/fisco-titulares.js"></script>
+<script src="app/fisco-resumo.js"></script>
+<script src="app/fisco-avisos.js"></script>
+<script src="app/fisco-quadros.js"></script>
 <script src="app/fisco.js"></script>
+<script src="app/fisco-exportar.js"></script>
 <script src="app/fisco-pdf.js"></script>
 <script src="app/definicoes.js"></script>
 <script src="app/copias.js"></script>
+<script src="app/modelos-cenarios.js"></script>
 <script src="app/arranque.js"></script>
 <script src="avisos.js"></script>
 <script src="legal.js"></script>
@@ -313,7 +326,8 @@
      as apresentações que regista: apresentacao-casas, apresentacao-dinheiro e
      apresentacao-analise; avisos-email (a linha «Avisos por email» das
      Definições e as ligações do email dos planeados em atraso); qa (o botão
-     dos tickets de QA, só fora de produção)
+     dos tickets de QA, só fora de produção), modelos (a janela dos modelos de
+     dados que o menu dele abre)
      e rasto (o rasto das pessoas, só com o sim delas, que embrulha o render,
      o go e as janelas de todos os de cima) fecham a lista. De que serviço
      é cada um di-lo o catálogo (app/servicos.js), e o arnês dos testes
@@ -339,6 +353,7 @@
 <script src="cloud/apresentacao-analise.js"></script>
 <script src="cloud/avisos-email.js"></script>
 <script src="cloud/qa.js"></script>
+<script src="cloud/modelos.js"></script>
 <script src="cloud/rasto.js"></script>
 </body>
 </html>

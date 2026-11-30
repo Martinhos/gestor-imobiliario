@@ -5,13 +5,31 @@ let pForm={};
    Ao guardar valida o nome (e, nas hipotecas, o capital, o início e os meses
    de uma redução de spread), escreve em db.properties e repinta a app; o
    novo diz «Imóvel adicionado.» com o «Ver» para a ficha (componentes.js:avisoComVer).
+   Sem nuvem, as quotas e os comproprietários fora da app escrevem-se aqui
+   (imvQuotasDoFormulario: somam 100 com os de fora, D93); mudá-las num
+   imóvel que já existe pergunta desde quando valem (imvPerguntarDesde) e
+   guarda as de antes no quotasHist (imvFecharQuotas, D29). O
+   subarrendamento pede o NIF do senhorio e a renda paga (D52). O código da
+   freguesia aceita as letras da AT (D136), e o de uma união desagregada em
+   2025 por confirmar pergunta antes de gravar (imvPerguntarFreguesia, D135);
+   o imóvel reabilitado (6A) pede as datas e a data de aquisição (D117), e o
+   país fora de Portugal (o interruptor «O imóvel fica fora de Portugal»)
+   pede o nome e aceita o código da tabela X com 1 a 3 algarismos (D133,
+   N105). O subarrendamento pede se é a casa toda ou uma parte e, sendo
+   parte, a renda dessa parte (N023); a parte da casa de cada quarto, num
+   imóvel por quartos, se escrita, é uma percentagem até 100, e as dos
+   quartos somam até 100 (imvPartesErro, KAN-152).
    Recebe: id (opcional) — o id do imóvel a editar; sem id, cria um imóvel novo.
    Devolve: nada — abre o modal e deixa a gravação pendurada em onSave. */
 function propModal(id){
   /* num imóvel onde só colaboro sem «Editar a ficha», a ficha é só de leitura */
   if(id&&!pode(id,'house.edit'))return propView(id);
-  foldState={};_propPaint=null;
+  foldState={};_propPaint=null;_imvForaPT=null;
   pForm=normProp(id?JSON.parse(JSON.stringify(prop(id))):null);
+  imvForaIniciar('p',pForm.comproprietariosFora);
+  _imvFormVez++;_imvLugarPendente=false;_imvLugarPedidoVez=-1;
+  _imvLugarAuto=imvLugarValores(pForm.freguesiaCodigo);   /* o que o código guardado preencheu continua a ser dele (KAN-173) */
+  imvLugarPedirDados();   /* os nomes de todas as freguesias, do INE: chegam enquanto se escreve */
   const m=id&&imvPossoApagar(id)?menu('prop',[{label:'Apagar imóvel',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delProp('${id}')`}]):'';
   openModal(id?'Editar imóvel':'Novo imóvel',propBody(),null,m);
   paintThumbs(pForm.photos);
@@ -19,12 +37,29 @@ function propModal(id){
     collectProp();
     if(pForm.id&&prop(pForm.id)&&!pode(pForm.id,'house.edit'))return toast(fraseSemPerm('house.edit'));
     if(!pForm.name.trim())return falhaCampo('p_name','Dá um nome ao imóvel.');
-    /* o campo vive numa dobra que pode estar fechada (display:none): o falhaCampo
-       não chega a um campo escondido, por isso abre-se a dobra primeiro */
-    if(pForm.freguesiaCodigo&&!/^\d{6}$/.test(pForm.freguesiaCodigo)){
-      const f=document.getElementById('fold_reg');if(f&&!f.classList.contains('open'))toggleFold('reg');
-      return falhaCampo('p_freguesiaCodigo','O código da freguesia tem 6 dígitos.');
+    /* o código da AT: quatro algarismos (distrito e concelho) e dois caracteres
+       que podem ser letras (0302FE, 0308FA — D136); vive no grupo do Anexo F,
+       sempre aberto */
+    if(pForm.freguesiaCodigo&&!IMV_FREGUESIA_FORMATO.test(pForm.freguesiaCodigo))
+      return falhaCampo('p_freguesiaCodigo','O código da freguesia tem 6 caracteres (distrito, concelho e freguesia), como na caderneta.');
+    const errSub=imvPaisErro(pForm)||imvPartesErro(pForm)||imvSubErro(pForm)||imvReabErro(pForm);
+    if(errSub){
+      /* o 6A vive numa dobra que pode estar fechada (display:none): o falhaCampo
+         não chega a um campo escondido, por isso abre-se a dobra primeiro; o
+         resto (o país, a parte de cada quarto, o subarrendamento, a data de
+         aquisição) está em grupos sempre abertos */
+      const f=/^p_reab/.test(errSub.campo)?document.getElementById('fold_reg'):null;if(f&&f.classList&&!f.classList.contains('open'))toggleFold('reg');
+      falhaCampo(errSub.campo,errSub.msg);imvParteErroNoSitio(errSub.campo);return;
     }
+    /* as quotas à mão só existem sem nuvem (com ela são da proposta, cloud/utilizadores.js);
+       com nuvem, num imóvel só da minha conta, a pergunta dos donos de fora responde-se
+       aqui (N059) e segue com o imóvel (novo) ou numa proposta de um dono só (guardado) */
+    const locais=imvDonosLocais(),soMinha=!locais&&imvSoMinhaNaNuvem(pForm);
+    if(locais){const q=imvQuotasDoFormulario();if(q.erro)return falhaCampo(q.erro.campo,q.erro.msg)}
+    else if(soMinha){const v=imvForaValidar('p');if(v.erro)return falhaCampo(v.erro.campo,v.erro.msg);pForm.comproprietariosFora=v.fora===null?null:normForaDaApp(v.fora)}
+    /* o dia da primeira resposta com donos de fora, quando não é «desde sempre» (N019) */
+    const q1=locais||soMinha?imvForaQuando('p'):{desde:''};
+    if(q1.erro)return falhaCampo(q1.erro.campo,q1.erro.msg);
     /* o capital de cada hipoteca é obrigatório (o asterisco de loanSect); o
        grupo das hipotecas está sempre aberto, e o falhaCampo chega ao campo */
     const semCapital=servicoLigado('credits')?(pForm.loans||[]).find(l=>!(capitalDoInicio(l,db.transactions)>0)):null;
@@ -35,24 +70,447 @@ function propModal(id){
     /* a redução de spread tem «Durante (meses)» obrigatório (loanProdLinha) */
     const semMeses=servicoLigado('credits')?loanProdSemMeses(pForm.loans):'';
     if(semMeses)return falhaCampo(semMeses,LOAN_PROD_FRASES.semMeses);
-    (pForm.loans||[]).forEach(l=>{l.name=l.name||l.bank||'Hipoteca'});   /* a recorrência identifica-se pelo nome */
-    /* a pergunta pelas prestações desde o início (creditos.js) cria movimentos numa hipoteca:
-       corre com os Créditos e os Movimentos ligados nesta conta; o planeado da prestação só
-       com os Planeados */
-    const historia=servicoLigado('credits')&&servicoLigado('transactions');
-    const antes=historia?loanStartsAntes(prop(pForm.id)):null;   /* antes de trocar o objeto na db */
-    const i=db.properties.findIndex(x=>x.id===pForm.id);
-    if(i<0)db.properties.push(pForm);else db.properties[i]=pForm;
-    /* os planeados da ficha (IMI, condomínio, seguro) e os das hipotecas são dos Planeados */
-    if(servicoLigado('recurring')){syncPropRecs(pForm);syncAllLoanRecs()}
-    save();closeModal();render();
-    const casa=pForm;
-    if(historia)perguntarPrestacoesEmFalta(casa,antes);
-    /* o aviso vem depois da pergunta das prestações: aberta, ele não leva
-       «Ver» por cima dela (componentes.js:avisoComVer) */
-    if(id)toast('Imóvel atualizado.');
-    else avisoComVer('Imóvel adicionado.','properties',()=>propView(casa.id));
+    const seguir=()=>{
+      const guardado=locais||soMinha?prop(pForm.id):null;
+      if(soMinha)return imvGravarComForaNaNuvem(id,guardado,q1.desde);
+      /* as quotas de um imóvel que já existe mudaram: desde quando valem as novas? (D29);
+         a primeira resposta com donos de fora já disse desde quando no formulário (N019) */
+      const muda=guardado?imvComoMudamAsQuotas(guardado,pForm):'';
+      const primeira=!!guardado&&!Array.isArray(guardado.comproprietariosFora)&&Array.isArray(pForm.comproprietariosFora)&&pForm.comproprietariosFora.length>0;
+      if(muda&&primeira)imvFecharQuotas(pForm,guardado,q1.desde);
+      else if(muda==='paraTras')imvFecharQuotas(pForm,guardado,'');
+      else if(muda==='comData')return imvPerguntarDesde(desde=>{imvFecharQuotas(pForm,guardado,desde);imvGravarFormulario(id)});
+      /* um imóvel novo cujos donos de fora começaram num dia: até à véspera, só os da app */
+      if(!guardado&&q1.desde)imvFecharQuotas(pForm,{ownerIds:pForm.ownerIds||[],ownerShares:pForm.ownerShares||{},comproprietariosFora:null},q1.desde);
+      imvGravarFormulario(id);
+    };
+    /* o código de uma união de freguesias desagregada em 2025: pergunta antes
+       de gravar (D135), também com a marca da caderneta — um código de união
+       já não está em nenhuma caderneta atual (N087) */
+    const uniao=imvFreguesiaUniao(pForm);
+    if(uniao)return imvPerguntarFreguesia(uniao,seguir);
+    seguir();
   };
+}
+/* O formato do código da freguesia da AT (D136): distrito e concelho em quatro
+   algarismos e a freguesia em dois caracteres, que podem ser letras — 110623,
+   0302FE, 0308FA. É o que o formulário aceita; o dados.js:normProp guarda as
+   maiúsculas cortadas a seis sem impor o formato inteiro. */
+const IMV_FREGUESIA_FORMATO=/^\d{4}[0-9A-Z]{2}$/;
+/* O código de freguesia como o formulário o guarda: sem espaços e em maiúsculas
+   (a caderneta escreve 0302FE; quem digita escreve 0302fe).
+   Recebe: v — o que está no campo.
+   Devolve: o código (texto; '' sem nada). */
+function imvCodigoFreguesia(v){return String(v==null?'':v).replace(/\s+/g,'').toUpperCase()}
+/* A união de freguesias extinta em outubro de 2025 (Lei 25-A/2025) a que
+   pertence o código de um imóvel em Portugal (irs-freguesias-2025.js:freguesiaReposta).
+   Um imóvel fora de Portugal não tem freguesia da AT.
+   Recebe: p — o imóvel (o do formulário ou o da base).
+   Devolve: {uniao:{codigo, nome}, repostas:[{codigo, nome}]}, ou null. */
+function imvFreguesiaUniao(p){
+  if(!p||String(p.pais||'').trim())return null;
+  const c=imvCodigoFreguesia(p.freguesiaCodigo);
+  return c?freguesiaReposta(c):null;
+}
+/* A frase do aviso de uma união extinta, com as freguesias repostas pelo
+   código e pelo nome (os da tabela da AT; o nome da união não se mostra: na
+   tabela vem em maiúsculas e às vezes abreviado).
+   Recebe: rep — o que imvFreguesiaUniao devolve.
+   Devolve: o texto (sem HTML; quem o põe na página escapa-o). */
+function imvFreguesiaFrase(rep){
+  const rs=((rep&&rep.repostas)||[]).map(r=>r.codigo+' '+r.nome);
+  const lista=rs.length<2?(rs[0]||''):rs.slice(0,-1).join(', ')+' ou '+rs[rs.length-1];
+  return 'O código '+rep.uniao.codigo+' é o de uma união de freguesias desagregada em outubro de 2025 (Lei 25-A/2025). '
+    +'O prédio passou para '+(rs.length>1?'uma destas: ':'')+lista+', e o artigo pode ter mudado. Confirma na caderneta predial atual.';
+}
+/* O que a pergunta da união extinta corre quando a pessoa responde (a gravação
+   do formulário); null sem pergunta aberta. */
+let imvFreguesiaSeguir=null;
+/* A pergunta ao guardar um imóvel com o código de uma união extinta (D135):
+   corrigir o código ou guardar assim. Um código de união já não está em
+   nenhuma caderneta atual, por isso não há «Confirmei na caderneta» (N087).
+   A app não troca o código: só a caderneta diz qual das freguesias repostas
+   é a do prédio.
+   Recebe: rep — a união (imvFreguesiaUniao); seguir — a função que grava.
+   Devolve: nada — abre a pergunta. */
+function imvPerguntarFreguesia(rep,seguir){
+  imvFreguesiaSeguir=seguir;
+  openModal('Este código de freguesia mudou',`<div class="form"><div class="hint u-fs-14px">${esc(imvFreguesiaFrase(rep))}</div>
+    <div class="hint">Nas declarações de substituição de 2024 e antes, o código da união é o certo. Sem a caderneta à mão, guarda assim: a ficha e a Declaração lembram-te.</div></div>`,
+    `<button type="button" class="btn" data-toca="dados" data-click="imvFreguesiaGuardar(0)">Guardar assim</button><button type="button" class="btn primary" data-toca="camada" data-click="imvFreguesiaCorrigir()">Corrigir o código</button>`);
+}
+/* A resposta «Guardar assim» à pergunta da união extinta: fecha-a e grava o
+   imóvel com o código como está (N087: nunca o dá por confirmado).
+   Recebe: confirmei — ignorado (o 1 de uma janela antiga grava como o 0).
+   Devolve: nada. */
+function imvFreguesiaGuardar(confirmei){
+  const f=imvFreguesiaSeguir;imvFreguesiaSeguir=null;
+  closeModal();
+  if(f)f();
+}
+/* «Corrigir o código»: fecha a pergunta e volta ao campo do código, no grupo
+   do Anexo F (sempre aberto).
+   Devolve: nada. */
+function imvFreguesiaCorrigir(){
+  imvFreguesiaSeguir=null;
+  closeModal();
+  imvFocarCampo('p_freguesiaCodigo');
+}
+/* Se o código e o artigo se confirmaram na caderneta atual (D135): o pedaço do
+   formulário por baixo do código e do artigo, que se repinta sozinho enquanto
+   se escreve (imvMatrizEscrito). Com o código de uma união extinta, só o aviso
+   de que mudou, sem a caixa: esse código já não está em nenhuma caderneta
+   atual (N087). Só num imóvel em Portugal com o código ou o artigo escritos.
+   Recebe: p — o imóvel do formulário.
+   Devolve: o HTML (texto; '' sem nada a dizer). */
+function imvMatrizHtml(p){
+  if(!p||String(p.pais||'').trim()||!(p.freguesiaCodigo||String(p.matrix||'').trim()))return '';
+  const rep=imvFreguesiaUniao(p),conf=p.matrizConfirmada;
+  if(rep)return `<div class="imv-nota imv-nota-aviso small">${esc(imvFreguesiaFrase(rep))}</div>`;
+  return `<label class="check"><input type="checkbox" role="switch" id="p_matrizConfirmada"${conf?' checked':''}> Confirmei o código e o artigo na caderneta predial atual</label>
+      <div class="hint u-mt-n4px">${conf?'Confirmado a '+dPT(conf)+'. Mudar o código ou o artigo pede outra confirmação.':'Opcional. A Declaração lembra-te dos códigos que mudaram desde então.'}</div>`;
+}
+/* O código da freguesia ou o artigo mudou no formulário: guarda-os em pForm, e
+   a confirmação na caderneta, que era a dos de antes, cai (D135). Repinta só o
+   pedaço de baixo (imvMatrizHtml): o foco fica no campo.
+   Devolve: nada. */
+function imvMatrizEscrito(){
+  const c=imvCodigoFreguesia(val('p_freguesiaCodigo')),m=val('p_matrix');
+  const outroCodigo=c!==imvCodigoFreguesia(pForm.freguesiaCodigo);
+  if(outroCodigo||String(m)!==String(pForm.matrix||'')){pForm.freguesiaCodigo=c;pForm.matrix=m;pForm.matrizConfirmada=''}
+  const b=document.getElementById('imv_matriz');if(b)b.innerHTML=imvMatrizHtml(pForm);
+  if(outroCodigo)imvLugarPreencher();
+}
+/* O que o código da freguesia escreveu por último no distrito, no concelho e
+   na freguesia dos Dados registais (KAN-173): um campo vazio, ou com esse
+   texto, é do código, e o código seguinte pode trocá-lo; o que a pessoa
+   escreveu fica. Nasce, em cada formulário, com o lugar do código já guardado
+   (propModal): o que ele preencheu antes continua a ser dele. */
+let _imvLugarAuto=null;
+/* Os campos dos Dados registais que o código da freguesia preenche. */
+const IMV_LUGAR_CAMPOS=['distrito','concelho','freguesia'];
+/* O lugar de um código de freguesia (freguesias.js:freguesiaLugar), com os três
+   campos sempre presentes.
+   Recebe: c — o código (texto).
+   Devolve: {distrito, concelho, freguesia}, com '' no que o código não diz. */
+function imvLugarValores(c){
+  const l=freguesiaLugar(c);
+  return {distrito:l?l.distrito:'',concelho:l?l.concelho:'',freguesia:l?l.freguesia:''};
+}
+/* Se dois textos de um campo são o mesmo (sem os espaços das pontas e sem
+   olhar às maiúsculas).
+   Recebe: a, b — os textos.
+   Devolve: true ou false. */
+function imvMesmoTexto(a,b){return String(a==null?'':a).trim().toLocaleLowerCase('pt')===String(b==null?'':b).trim().toLocaleLowerCase('pt')}
+/* O valor de um dos campos do lugar no formulário: o do ecrã ou, sem o campo,
+   o de pForm (a freguesia antiga vivia em parish).
+   Recebe: k — 'distrito', 'concelho' ou 'freguesia'.
+   Devolve: o texto. */
+function imvLugarCampo(k){
+  const e=document.getElementById('p_'+k);
+  return e?String(e.value||''):String((k==='freguesia'?(pForm.freguesia||pForm.parish):pForm[k])||'');
+}
+/* A vez do formulário do imóvel: sobe a cada propModal, para os nomes do INE
+   que chegam tarde saberem se o formulário que os pediu ainda é o aberto. */
+let _imvFormVez=0;
+/* A vez do formulário que já pediu os nomes do INE (-1: nenhum, ou o pedido
+   falhou e o próximo código tenta de novo). */
+let _imvLugarPedidoVez=-1;
+/* Se o código mudou antes de os nomes do INE chegarem: quando chegam, o
+   preenchimento corre de novo e a freguesia entra. */
+let _imvLugarPendente=false;
+/* Pede os nomes de todas as freguesias (freguesias.js:fregIneCarregar), uma
+   vez por formulário, e quando chegam, com o mesmo formulário aberto, passa-os
+   ao formulário (imvLugarDadosChegaram). Sem rede não diz nada: o distrito e o
+   concelho já estão, das tabelas de sempre.
+   Devolve: nada. */
+function imvLugarPedirDados(){
+  if(fregIneTem()||_imvLugarPedidoVez===_imvFormVez)return;
+  const vez=_imvLugarPedidoVez=_imvFormVez;
+  fregIneCarregar().then(ok=>{if(ok)imvLugarDadosChegaram(vez);else if(_imvLugarPedidoVez===vez)_imvLugarPedidoVez=-1});
+}
+/* Os nomes do INE chegaram: o que o código guardado já tinha escrito com esse
+   nome passa a ser do código (o seguinte pode trocá-lo), e um código escrito
+   à espera deles preenche de novo, agora com a freguesia; senão só se repintam
+   as linhas do lugar. Nada, se o formulário que os pediu já fechou.
+   Recebe: vez — a _imvFormVez do formulário que os pediu.
+   Devolve: nada. */
+function imvLugarDadosChegaram(vez){
+  if(vez!==_imvFormVez||!pForm||!document.getElementById('p_freguesiaCodigo'))return;
+  const novo=imvLugarValores(imvCodigoFreguesia(pForm.freguesiaCodigo)),auto=_imvLugarAuto;
+  if(auto)IMV_LUGAR_CAMPOS.forEach(k=>{if(novo[k]&&imvMesmoTexto(imvLugarCampo(k),novo[k]))auto[k]=novo[k]});
+  if(_imvLugarPendente){_imvLugarPendente=false;imvLugarPreencher()}
+  else imvLugarPintar();
+}
+/* O código da freguesia mudou (KAN-173): escreve o distrito e o concelho (o
+   código tem-nos sempre) e a freguesia (o nome do INE; antes de os dados
+   chegarem, só o das repostas em 2025, e o resto entra quando chegam,
+   imvLugarDadosChegaram) nos campos vazios ou que foram dele, nunca por cima
+   do que a pessoa escreveu; o que deixou de estar no código sai dos campos
+   que eram dele. Só com o código inteiro, num imóvel em Portugal. Repinta as
+   linhas que dizem de onde veio (imvLugarPintar).
+   Devolve: nada. */
+function imvLugarPreencher(){
+  if(!pForm||!imvEmPortugal(pForm))return imvLugarPintar();
+  const c=imvCodigoFreguesia(pForm.freguesiaCodigo);
+  if(!IMV_FREGUESIA_FORMATO.test(c))return imvLugarPintar();
+  if(!fregIneTem()){_imvLugarPendente=true;imvLugarPedirDados()}
+  const novo=imvLugarValores(c),auto=_imvLugarAuto||(_imvLugarAuto={distrito:'',concelho:'',freguesia:''});
+  IMV_LUGAR_CAMPOS.forEach(k=>{
+    const atual=imvLugarCampo(k);
+    if(atual.trim()&&!imvMesmoTexto(atual,auto[k]))return;   /* escrito pela pessoa: fica */
+    const e=document.getElementById('p_'+k);if(e)e.value=novo[k];
+    pForm[k]=novo[k];if(k==='freguesia')pForm.parish='';
+    auto[k]=novo[k];
+  });
+  imvLugarPintar();
+}
+/* Se algum campo do lugar tem o que o código da freguesia lá escreve (a nota
+   «Preenchido pelo código da freguesia»).
+   Recebe: p — o imóvel do formulário.
+   Devolve: true ou false. */
+function imvLugarDoCodigo(p){
+  const c=imvCodigoFreguesia(p.freguesiaCodigo);
+  if(!IMV_FREGUESIA_FORMATO.test(c))return false;
+  const l=imvLugarValores(c),v={distrito:p.distrito,concelho:p.concelho,freguesia:p.freguesia||p.parish};
+  return IMV_LUGAR_CAMPOS.some(k=>!!l[k]&&imvMesmoTexto(v[k],l[k]));
+}
+/* A linha por baixo do código da freguesia, no grupo do Anexo F (KAN-173): o
+   lugar que o código diz — a freguesia, quando a app lhe sabe o nome («União
+   das freguesias de …» sem o «Freguesia» à frente), o concelho e o distrito
+   (ou a região autónoma) — e, quando estão nos Dados
+   registais, que foram para lá; um código de um concelho que não existe diz
+   para o confirmar na caderneta. Só com o código inteiro, em Portugal.
+   Recebe: p — o imóvel do formulário.
+   Devolve: o HTML ('' sem nada a dizer). */
+function imvLugarHtml(p){
+  const c=imvCodigoFreguesia(p.freguesiaCodigo);
+  if(!IMV_FREGUESIA_FORMATO.test(c)||!imvEmPortugal(p))return '';
+  const l=freguesiaLugar(c);
+  if(!l)return `<div class="hint imv-lugar-desconhecido">Os primeiros quatro algarismos do código não são de nenhum concelho: confirma o código na caderneta.</div>`;
+  const regiao=/^Região/.test(l.distrito),uniao=/^Uni[ãa]o das freguesias\b/i.test(l.freguesia);
+  const partes=[l.freguesia?(uniao?l.freguesia:'Freguesia '+l.freguesia):'',(l.freguesia?'concelho ':'Concelho ')+l.concelho,regiao?l.distrito:'distrito '+l.distrito].filter(Boolean);
+  return `<div class="hint imv-colado">${esc(partes.join(' · '))}.${imvLugarDoCodigo(p)?' Preenchido nos Dados registais.':''}</div>`;
+}
+/* A nota por baixo da freguesia, do concelho e do distrito, nos Dados
+   registais (KAN-173), quando algum deles tem o que o código lá escreve.
+   Recebe: p — o imóvel do formulário.
+   Devolve: o HTML ('' sem nota). */
+function imvLugarNotaHtml(p){return imvEmPortugal(p)&&imvLugarDoCodigo(p)?'<div class="hint imv-colado">Preenchido pelo código da freguesia.</div>':''}
+/* Repinta as duas linhas do lugar (imvLugarHtml, imvLugarNotaHtml) com o que
+   está nos campos agora; o foco fica onde está.
+   Devolve: nada. */
+function imvLugarPintar(){
+  if(!pForm)return;
+  IMV_LUGAR_CAMPOS.forEach(k=>{const e=document.getElementById('p_'+k);if(e){pForm[k]=e.value;if(k==='freguesia')pForm.parish=''}});
+  const a=document.getElementById('imv_lugar');if(a)a.innerHTML=imvLugarHtml(pForm);
+  const b=document.getElementById('imv_lugarNota');if(b)b.innerHTML=imvLugarNotaHtml(pForm);
+}
+/* «Corrigir», no aviso da ficha: o formulário do imóvel com o foco no código
+   da freguesia (imvAbrirNoCampo).
+   Recebe: id — o id do imóvel.
+   Devolve: nada — abre o formulário. */
+function imvMatrizCorrigir(id){imvAbrirNoCampo(id,'p_freguesiaCodigo')}
+/* Abre o formulário do imóvel numa pergunta: o toque dos avisos da
+   Declaração (fisco-avisos.js) e do «Preencher» da ficha. O campo de uma
+   dobra abre-a primeiro (o falhaCampo e o foco não chegam a um campo
+   escondido); o de um seletor (sel) leva o foco ao botão dele.
+   Recebe: pid — o id do imóvel; campo — o id do campo ('p_freguesiaCodigo',
+   'p_room_parte_<id do quarto>', 'p_sub_parte'…).
+   Devolve: nada — abre o formulário (a ficha só de leitura, a quem não pode editar). */
+function imvAbrirNoCampo(pid,campo){
+  if(!prop(pid))return;
+  propModal(pid);
+  imvFocarCampo(campo);
+}
+/* Leva o foco a um campo do formulário do imóvel aberto, com a dobra dele
+   aberta e ao centro do ecrã.
+   Recebe: campo — o id do campo (de um sel(), o do valor: o foco vai ao botão).
+   Devolve: nada. */
+function imvFocarCampo(campo){
+  const id=String(campo||''),e=id?document.getElementById('selb_'+id)||document.getElementById(id):null;
+  if(!e)return;
+  const dobra=typeof e.closest==='function'?e.closest('.fold'):null;
+  if(dobra&&dobra.id&&!dobra.classList.contains('open'))toggleFold(dobra.id.replace(/^fold_/,''));
+  try{e.scrollIntoView({block:'center'})}catch(x){}
+  try{e.focus({preventScroll:true})}catch(x){}
+}
+/* O interruptor «O imóvel fica fora de Portugal» de cada formulário aberto
+   (D133, N058): ligado, pede o país e o código da tabela X, e esconde o que
+   é só de Portugal (o grupo do Anexo F, a freguesia, o concelho, o
+   distrito, o VPT, a afetação, o 6A e o 6B). Nasce ligado num imóvel com
+   país; a escolha vive aqui até haver país escrito. null entre formulários
+   (o propModal deita-a fora). */
+let _imvForaPT=null;
+/* O imóvel do formulário fica fora de Portugal: o interruptor ligado, ou um
+   país escrito.
+   Devolve: true ou false. */
+function imvForaDePortugal(){
+  const pid=(pForm&&pForm.id)||'',tem=!!paisDoImovel((pForm||{}).pais);
+  if(!_imvForaPT||_imvForaPT.pid!==pid)_imvForaPT={pid,on:tem};
+  return _imvForaPT.on||tem;
+}
+/* O imóvel do formulário é em Portugal (o contrário do imvForaDePortugal).
+   Recebe: p — o imóvel do formulário.
+   Devolve: true ou false. */
+function imvEmPortugal(p){return p===pForm?!imvForaDePortugal():!paisDoImovel((p||{}).pais)}
+/* O interruptor «O imóvel fica fora de Portugal» mudou: ligado, aparecem o
+   país e o código; desligado, o imóvel é em Portugal e o país e o código
+   saem (é a resposta da pessoa, não um campo escondido).
+   Devolve: nada — repinta o formulário. */
+function imvForaPTMudou(){
+  collectProp();
+  const on=chk('p_foraPT');
+  imvForaDePortugal();_imvForaPT.on=on;
+  if(!on){pForm.pais='';pForm.paisCodigo=''}
+  repaintProp();
+  /* ligado, o foco vai ao país, o campo que passou a faltar */
+  if(on)try{const e=document.getElementById('p_pais');if(e&&e.focus)e.focus({preventScroll:true})}catch(x){}
+}
+/* O interruptor do país e, ligado, o país (obrigatório) e o código da
+   tabela X (imvPaisHtml) — no primeiro grupo, por baixo da morada.
+   Recebe: p — o imóvel do formulário.
+   Devolve: o HTML do campo. */
+function imvForaPTHtml(p){
+  const on=imvForaDePortugal();
+  return `<div class="imv-campo" data-parte="fora-pt"><label class="check"><input type="checkbox" role="switch" id="p_foraPT"${on?' checked':''} data-change="imvForaPTMudou()"> O imóvel fica fora de Portugal</label>
+      ${on?`<label>País <span class="req">*</span><input id="p_pais" value="${esc(p.pais||'')}" placeholder="Ex: Espanha" autocomplete="off" data-input="imvPaisEscrito()"></label>
+      <div id="imv_pais" class="imv-campo">${imvPaisHtml(p)}</div>`:''}</div>`;
+}
+/* O código do país e a frase do Anexo J de um imóvel fora de Portugal
+   (D133, N105): a tabela X das instruções escreve muitos códigos com 1 ou 2
+   algarismos (Brasil 76), e o campo aceita-os assim.
+   Recebe: p — o imóvel do formulário.
+   Devolve: o HTML (texto). */
+function imvPaisHtml(p){
+  return `<label>Código do país na tabela X (opcional)<input id="p_paisCodigo" value="${esc(p.paisCodigo||'')}" inputmode="numeric" maxlength="3" placeholder="Ex: 724" autocomplete="off"></label>
+      <div class="hint u-mt-n4px">Um imóvel fora de Portugal não vai ao Anexo F: as rendas, os gastos e o imposto pago lá declaram-se no Anexo J (quadro 7A), com o código do país da tabela X das instruções (Espanha 724, França 250, Brasil 76). Sem freguesia, artigo, Modelo 2 nem recibos da AT.</div>`;
+}
+/* O país mudou no formulário: guarda-o em pForm (o código também), sem
+   repintar — o foco fica no campo.
+   Devolve: nada. */
+function imvPaisEscrito(){
+  const e=document.getElementById('p_paisCodigo');if(e)pForm.paisCodigo=String(e.value||'').trim();
+  pForm.pais=val('p_pais');
+}
+/* O código do país como se grava: a tabela X escreve muitos sem os zeros da
+   frente (Brasil 76, Bélgica 56), e o Anexo J leva três algarismos — 1 a 3
+   algarismos ganham os zeros (N105); o resto fica como está, para o erro.
+   Recebe: v — o que está no campo.
+   Devolve: o texto. */
+function imvCodigoPais(v){const s=String(v==null?'':v).trim();return /^\d{1,3}$/.test(s)?s.padStart(3,'0'):s}
+/* O que está mal no país do formulário: com o interruptor ligado, o país é
+   obrigatório e não pode ser Portugal (o «PT» levava o imóvel ao Anexo J);
+   o código da tabela X, se escrito, são 1 a 3 algarismos (imvCodigoPais,
+   dados.js:codigoDoPais).
+   Recebe: p — o imóvel do formulário.
+   Devolve: {campo, msg} ou null. */
+function imvPaisErro(p){
+  if(!p)return null;
+  if(p===pForm&&imvForaDePortugal()){
+    const e=document.getElementById('p_pais'),cru=String((e&&e.value)||p.pais||'').trim();
+    if(/^(pt|prt|portugal)\.?$/i.test(cru))return {campo:'p_pais',msg:'Um imóvel em Portugal não leva país: desliga «O imóvel fica fora de Portugal».'};
+    if(!paisDoImovel(p.pais))return {campo:'p_pais',msg:'Escreve o país onde fica o imóvel.'};
+  }
+  if(!paisDoImovel(p.pais)||!String(p.paisCodigo||'').trim())return null;
+  return codigoDoPais(imvCodigoPais(p.paisCodigo))?null:{campo:'p_paisCodigo',msg:'O código do país são 1 a 3 algarismos, como na tabela X das instruções do Anexo J (o Brasil é 76).'};
+}
+/* Um benefício do quadro 6 tal como a versão das regras do ano o escreve
+   (irs-AAAA.js:beneficios): as condições e os textos vêm de lá.
+   Recebe: id — 'reab71' (6A) ou 'lojaHistoria' (6B).
+   Devolve: o objeto da versão do ano corrente, ou null. */
+function imvBeneficio(id){return (irsAno(YEAR).beneficios||[]).find(b=>b&&b.id===id)||null}
+/* Uma data das regras escrita por extenso: «6 de outubro de 2023».
+   Recebe: d — 'AAAA-MM-DD'.
+   Devolve: o texto ('' sem data). */
+function imvDiaPorExtenso(d){const s=String(d||''),dm=irsDiaMes(s);return dm?dm+' de '+s.slice(0,4):''}
+/* As afetações da caderneta que não são habitação: só nelas se pergunta pela
+   Loja com História (o 6B é de imóveis não habitacionais). */
+const IMV_NAO_HABITACAO=['comercio','servicos','industria','outros'];
+/* Os benefícios do quadro 6 que são do imóvel (D117, D121): o imóvel
+   reabilitado (6A), com o tipo, o início e a conclusão, o certificado da
+   câmara e a data de aquisição (diz se já eras dono no dia que a versão
+   escreve), e a Loja com História (6B), só num imóvel não habitacional (ou já
+   marcado, para se poder desmarcar). As condições lê-as o motor
+   (irs.js:irsBeneficiosAvaliados); aqui escreve-se o que ele usa.
+   Cada um só quando conta (N058): o 6A num imóvel em Portugal, que não é
+   rústico (o tipo nasce «—»: em branco pergunta-se), de arrendamento
+   (imvArrenda — o destino ou rendas num ano que a Declaração resume) e de
+   quem é dono; a dica da lei só depois de uma resposta que não seja «Não».
+   O 6B em Portugal e de quem é dono. Marcados, ficam sempre à vista (e
+   nunca saem sozinhos: a marca de rendas já recebidas tem efeito).
+   Recebe: p — o imóvel do formulário.
+   Devolve: o HTML (texto). */
+function imvBeneficiosHtml(p){
+  const R=p.reabilitacao||{},b=imvBeneficio('reab71'),l=imvBeneficio('lojaHistoria');
+  const pt=imvEmPortugal(p),dono=!imvSubAtivo(p);
+  const tipos=[{v:'',label:'Não'},{v:'aru',label:'Sim, numa área de reabilitação urbana (ARU)'},{v:'nrau',label:'Sim, arrendado no NRAU e reabilitado'}];
+  const reab=R.tipo||(pt&&dono&&p.tipoPredio!=='R'&&imvArrenda(p))?`<label>Imóvel reabilitado (quadro 6A)${sel('p_reabTipo',R.tipo||'',tipos,'imvReabMudou','rascunho')}</label>
+      ${R.tipo?`<div class="row">
+        <label>Início da reabilitação <span class="req">*</span><input id="p_reabInicio" type="date" value="${esc(R.inicio||'')}"></label>
+        <label>Conclusão <span class="req">*</span><input id="p_reabConclusao" type="date" value="${esc(R.conclusao||'')}"></label></div>
+      <label class="check"><input type="checkbox" role="switch" id="p_reabCertificado"${R.certificado?' checked':''}> Tenho o certificado da câmara do início e da conclusão</label>
+      <div class="hint u-mt-n4px">${b?esc(b.texto)+' A data de aquisição, em Valores, diz se já eras dono'+(b.donoEm?' a '+imvDiaPorExtenso(b.donoEm):'')+'.'+(b.aviso?' '+esc(b.aviso):''):''}</div>`:''}`:'';
+  const loja=l&&(p.lojaComHistoria||(pt&&dono&&IMV_NAO_HABITACAO.indexOf(p.afetacao)>-1))?`<label class="check"><input type="checkbox" role="switch" id="p_lojaHistoria"${p.lojaComHistoria?' checked':''}> Reconhecido como Loja com História (Lei 42/2017)</label>
+      <div class="hint u-mt-n4px">${esc(l.texto)} Quadro 6B.</div>`:'';
+  return reab+loja;
+}
+/* O tipo da reabilitação mudou: com «Não» os dados dela escondem-se (e saem ao
+   guardar); com um tipo, aparecem o início, a conclusão e o certificado.
+   Devolve: nada — repinta o formulário. */
+function imvReabMudou(){collectProp();repaintProp()}
+/* A afetação mudou: mostra (ou esconde) a Loja com História.
+   Devolve: nada — repinta o formulário. */
+function imvAfetacaoMudou(){collectProp();repaintProp()}
+/* O que falta no imóvel reabilitado (6A) marcado: o início e a conclusão (a
+   conclusão não antes do início) e a data de aquisição, que diz se já eras
+   dono no dia da versão (PIV 28153).
+   Recebe: p — o imóvel do formulário.
+   Devolve: {campo, msg} ou null. */
+function imvReabErro(p){
+  const R=(p&&p.reabilitacao)||{};
+  if(!R.tipo)return null;
+  if(!dataExiste(String(R.inicio||'')))return {campo:'p_reabInicio',msg:'Indica quando começou a reabilitação.'};
+  if(!dataExiste(String(R.conclusao||'')))return {campo:'p_reabConclusao',msg:'Indica quando ficou concluída a reabilitação.'};
+  if(R.conclusao<R.inicio)return {campo:'p_reabConclusao',msg:'A conclusão é antes do início.'};
+  const b=imvBeneficio('reab71'),dono=b&&b.donoEm?imvDiaPorExtenso(b.donoEm):'';
+  if(!dataExiste(String(p.purchaseDate||'')))return {campo:'p_purchaseDate',msg:'Indica a data de aquisição: o 6A só vale se já eras dono'+(dono?' a '+dono:'')+'.'};
+  return null;
+}
+/* O fim do Guardar do formulário do imóvel, já validado: as hipotecas com
+   nome, a reabilitação e o país na forma guardada, o imóvel na base, os
+   planeados da ficha, a pergunta das prestações
+   em falta e o aviso. Fecha a janela de cima, que é a do formulário (a
+   pergunta «Desde quando?» fecha a dela antes de chamar).
+   Recebe: id — o id com que o formulário abriu ('' ou nada num imóvel novo).
+   Devolve: nada. */
+function imvGravarFormulario(id){
+  (pForm.loans||[]).forEach(l=>{l.name=l.name||l.bank||'Hipoteca'});   /* a recorrência identifica-se pelo nome */
+  /* os campos da ronda 2 na forma do dados.js:normProp: a reabilitação desmarcada
+     sai inteira, e o código do país só fica com país */
+  if(!(pForm.reabilitacao||{}).tipo)pForm.reabilitacao={tipo:'',inicio:'',conclusao:'',certificado:false};
+  pForm.pais=paisDoImovel(pForm.pais);pForm.paisCodigo=pForm.pais?codigoDoPais(imvCodigoPais(pForm.paisCodigo)):'';
+  /* a renda da parte subarrendada só conta com «Só uma parte» (N023); a parte
+     de cada quarto, um número até 100 ou nada (KAN-152) */
+  const sub=pForm.subarrendamento||{};if(sub.parte!=='parte')sub.rendaParte=0;
+  (pForm.rooms||[]).forEach(r=>{const v=imvParteDoQuarto(r.parte);r.parte=typeof v==='number'?v:null});
+  delete pForm.parteArrendada;
+  /* a pergunta pelas prestações desde o início (creditos.js) cria movimentos numa hipoteca:
+     corre com os Créditos e os Movimentos ligados nesta conta; o planeado da prestação só
+     com os Planeados */
+  const historia=servicoLigado('credits')&&servicoLigado('transactions');
+  const antes=historia?loanStartsAntes(prop(pForm.id)):null;   /* antes de trocar o objeto na db */
+  const i=db.properties.findIndex(x=>x.id===pForm.id);
+  if(i<0)db.properties.push(pForm);else db.properties[i]=pForm;
+  /* os planeados da ficha (IMI, condomínio, seguro) e os das hipotecas são dos Planeados */
+  if(servicoLigado('recurring')){syncPropRecs(pForm);syncAllLoanRecs()}
+  save();closeModal();render();
+  const casa=pForm;
+  if(historia)perguntarPrestacoesEmFalta(casa,antes);
+  /* o aviso vem depois da pergunta das prestações: aberta, ele não leva
+     «Ver» por cima dela (componentes.js:avisoComVer) */
+  if(id)toast('Imóvel atualizado.');
+  else avisoComVer('Imóvel adicionado.','properties',()=>propView(casa.id));
 }
 /* ---- a data de compra: o dia antes do qual a casa não tem história ----
    Um contrato, um movimento ou uma hipoteca de uma casa não começam antes de
@@ -124,7 +582,7 @@ function propFicha(id){
   const v={ct:pode(id,'contract.view')&&servicoLigado('contracts'),loan:pode(id,'loan.view')&&servicoLigado('credits'),
     rep:pode(id,'report.view'),file:pode(id,'file.view')};
   const c=cargoDe(id);
-  const cartoes=[imvPorConfirmar(p,c),imvQuartos(p,v.ct),imvContratos(p,v.ct),v.loan?imvHipotecas(p):'',imvFixas(p,c),
+  const cartoes=[imvPorConfirmar(p,c),imvQuartos(p,v.ct),imvContratos(p,v.ct),v.loan?imvHipotecas(p):'',imvFixas(p,c),imvQuotasCartao(p,c),
     tfCartaoDaFicha('imovel',id),imvRegistais(p,v.rep),
     p.listing?`<div class="card imv-sec"><div class="imv-sec-cab"><h3>Anúncio</h3></div><p class="imv-texto">${esc(p.listing)}</p></div>`:''].filter(Boolean).join('');
   return `<div class="imv-ficha">
@@ -165,13 +623,16 @@ function imvTopoDaFicha(p,vCt,c){
   const st=vCt?propStatus(p):null;
   const destino=p.use==='proprio'?(st?'':'Uso próprio'):'Arrendamento · '+(p.rentalMode==='quartos'?'por quartos':'imóvel inteiro');
   const futuros=vCt?contractsOf(p.id).filter(x=>ctEstado(x)==='futuro').length:0;
-  const selos=[st?`<span class="badge ${imvCorDoEstado(st.key)}">${esc(st.label)}</span>`:'',destino?`<span class="badge grey">${destino}</span>`:'',
+  const selos=[imvSeloVenda(p),st&&!imovelVendido(p)?`<span class="badge ${imvCorDoEstado(st.key)}">${esc(st.label)}</span>`:'',destino?`<span class="badge grey">${destino}</span>`:'',
     futuros?`<span class="badge">${futuros===1?'1 contrato por começar':futuros+' contratos por começar'}</span>`:'',seloColaboradores(p)].join('');
   const donos=(p.ownerIds||[]).map(owner).filter(Boolean);
   let linha='';
   if(c.dono&&donos.length){
-    const sh2=donos.length>1?sharesOf(p):null;
-    linha=donos.map(o=>esc(o.name)+(sh2?' '+pct(sh2[o.id]||0,0):'')).join(' · ');
+    /* com os donos fora da app, a quota de cada um é a da casa toda (saldos.js:quotasFiscais) */
+    const fora=quotasForaLimpos(p.comproprietariosFora)||[];
+    const sh2=donos.length>1||fora.length?quotasFiscais(p,''):null;
+    linha=donos.map(o=>esc(o.name)+(sh2?' '+pct(sh2[o.id]||0,0):''))
+      .concat(fora.map(f=>esc(f.nome)+' '+pct(f.quota/100,0)+' (fora da app)')).join(' · ');
     const primeiro=oid=>{const o=owner(oid);return o?o.name.split(' ')[0]:''};
     const contas=donos.length>1?settlePlan(ownerBalances(p.id)).filter(t=>primeiro(t.from)&&primeiro(t.to))
       .map(t=>`${esc(primeiro(t.from))} deve ${euro2(t.amount)} a ${esc(primeiro(t.to))}`):[];
@@ -194,7 +655,7 @@ function imvNotaDeColaborador(p,c){
 }
 /* As ações rápidas da ficha, em chips, só as que o cargo e os serviços
    ligados deixam: à frente e aceso, «Movimentos · N» (os do imóvel); ao
-   dono, «Novo contrato» (num imóvel de arrendamento), «Registar despesa» e
+   dono, «Novo contrato» (num imóvel de arrendamento que não foi vendido), «Registar despesa» e
    «Pagamento de crédito» (com hipoteca viva e podendo abater capital —
    acessos.js:motivoCredito); a quem colabora, as do cargo
    (acessos.js:acoesNoImovel). Um
@@ -204,7 +665,7 @@ function imvNotaDeColaborador(p,c){
 function imvAcoesRapidas(p,c){
   const id=p.id,q=jsq(id),a=[];
   if(c.dono){
-    if(servicoLigado('contracts')&&p.use==='investimento'&&pode(id,'contract.add'))a.push({rotulo:'Novo contrato',icon:'plus',toca:'camada',act:`ctModal(null,'${q}')`});
+    if(servicoLigado('contracts')&&p.use==='investimento'&&!imovelVendido(p)&&pode(id,'contract.add'))a.push({rotulo:'Novo contrato',icon:'plus',toca:'camada',act:`ctModal(null,'${q}')`});
     if(servicoLigado('transactions')&&pode(id,'tx.add'))a.push({rotulo:'Registar despesa',icon:'dn',toca:'camada',act:`despesaNoImovel('${q}')`});
     if(servicoLigado('credits')&&servicoLigado('transactions')&&liveLoans(p).length&&!motivoCredito(id))
       a.push({rotulo:'Pagamento de crédito',icon:'bank',toca:'camada',act:`pagamentoNoImovel('${q}')`});
@@ -246,7 +707,11 @@ function imvCab(titulo,dir){return `<div class="imv-sec-cab"><h3>${esc(titulo)}<
    O alvo de «rever» é o bloco do texto, e o «Confirmar» é irmão dele, fora:
    com a linha inteira tocável (o tornarFocavel dá-lhe role="button"), o botão
    ficava dentro de outro botão, e para um leitor de ecrã os filhos de um
-   botão são só texto — o «Confirmar» podia nem ser anunciado.
+   botão são só texto — o «Confirmar» podia nem ser anunciado. A renda que
+   pede o recibo eletrónico (planeados.js:recPedeRecibo) tem também
+   «Confirmar e emiti o recibo» (planeados.js:recConfirmarComRecibo, N062):
+   os dois botões numa fila por baixo do texto, que no telemóvel não cabem
+   ao lado dele.
    Recebe: p — o imóvel; c — o cargo (acessos.js:cargoDe).
    Devolve: o HTML do cartão, ou '' sem nada por confirmar. */
 function imvPorConfirmar(p,c){
@@ -255,11 +720,13 @@ function imvPorConfirmar(p,c){
   const rs=recActive().filter(r=>r.tx&&r.tx.propertyId===p.id);
   if(!rs.length)return '';
   const linhas=rs.map(r=>{
-    const late=recIsLate(r),conf=!recusaConfirmar(r)&&!recSemCredito(r)&&!recCreditoPago(r);
-    return `<div class="imv-linha imv-pend">
-      <div class="imv-linha-txt tap" data-toca="camada" data-click="confirmRec('${jsq(r.id)}')"><b>${esc(r.name)}</b><span class="small num">${dPT(r.next)}${r.until&&r.until!==r.next?' – '+dPT(r.until):''}${r.tx.amount?' · '+euro2(r.tx.amount):''}</span>
+    const late=recIsLate(r),conf=!recusaConfirmar(r)&&!recSemCredito(r)&&!recCreditoPago(r),q=jsq(r.id);
+    const recibo=conf&&recPedeRecibo(r);
+    const ok=conf?`<button type="button" class="btn sm primary" data-toca="dados" data-click="quickConfirmRec('${q}')">Confirmar</button>`:'';
+    return `<div class="imv-linha imv-pend${recibo?' imv-pend-recibo':''}">
+      <div class="imv-linha-txt tap" data-toca="camada" data-click="confirmRec('${q}')"><b>${esc(r.name)}</b><span class="small num">${dPT(r.next)}${r.until&&r.until!==r.next?' – '+dPT(r.until):''}${r.tx.amount?' · '+euro2(r.tx.amount):''}</span>
         <span class="badge${late?' red':''}">${late?'Em atraso':'Por confirmar'}</span></div>
-      ${conf?`<button type="button" class="btn sm primary" data-toca="dados" data-click="quickConfirmRec('${jsq(r.id)}')">Confirmar</button>`:''}</div>`;
+      ${recibo?`<div class="imv-botoes">${ok}<button type="button" class="btn sm" data-toca="dados" data-click="recConfirmarComRecibo('${q}')">Confirmar e emiti o recibo</button></div>`:ok}</div>`;
   }).join('');
   return `<div class="card imv-sec">${imvCab('Por confirmar',`<span class="small num">${rs.length}</span>`)}${linhas}</div>`;
 }
@@ -267,12 +734,13 @@ function imvPorConfirmar(p,c){
    mora e até quando (ou desde quando), a renda; tocar abre a ficha do
    contrato (contrato.js:ctView). Um contrato que ainda não começou diz-o.
    Recebe: ct — o contrato; rotulo — o nome do quarto ('' num imóvel inteiro:
-   a linha leva então o nome de quem lá mora).
+   a linha leva então o nome de quem lá mora); parte (opcional) — a parte da
+   casa do quarto, já em texto («18 % da casa», KAN-152).
    Devolve: o HTML da linha. */
-function imvLinhaContrato(ct,rotulo){
+function imvLinhaContrato(ct,rotulo,parte){
   const futuro=ctEstado(ct)==='futuro';
   const quando=futuro?(ct.start?'a partir de '+dPT(ct.start):''):ct.end?'até '+dPT(ct.end):ct.start?'desde '+dPT(ct.start):'';
-  const sub=(rotulo?[esc(ctNames(ct)),quando]:[quando]).filter(Boolean).join(' · ');
+  const sub=(rotulo?[esc(ctNames(ct)),quando,esc(parte||'')]:[quando]).filter(Boolean).join(' · ');
   return `<div class="imv-linha tap" data-toca="camada" data-click="ctView('${jsq(ct.id)}')">
     <div class="imv-linha-txt"><b>${esc(rotulo||ctNames(ct))}</b>${sub?`<span class="small num">${sub}</span>`:''}${futuro?'<span class="badge">Por começar</span>':''}</div>
     <b class="num">${euro2(ct.rent)}</b><span class="seta">${ic('chevR',18)}</span></div>`;
@@ -282,22 +750,24 @@ function imvLinhaContrato(ct,rotulo){
    «Marcar visita» para quem pode — a visita já com ESSE quarto, que foi onde
    se tocou: com a casa inteira por omissão, num imóvel com dois quartos
    livres era preciso escolher de novo). Sem poder ver os contratos, só os nomes
-   dos quartos — o que o servidor não manda não se adivinha.
+   dos quartos — o que o servidor não manda não se adivinha. Cada quarto diz
+   a parte da casa que lhe foi escrita (KAN-152).
    Recebe: p — o imóvel; vCt — se o cargo e os serviços deixam ver os contratos.
    Devolve: o HTML do cartão, ou ''. */
 function imvQuartos(p,vCt){
   const rooms=p.rooms||[];
   if(p.use!=='investimento'||p.rentalMode!=='quartos'||!rooms.length)return '';
-  if(!vCt)return `<div class="card imv-sec">${imvCab('Quartos',`<span class="small num">${rooms.length}</span>`)}${rooms.map(r=>`<div class="imv-linha"><div class="imv-linha-txt"><b>${esc(r.name||'Quarto')}</b></div></div>`).join('')}</div>`;
+  const parte=r=>{const v=imvParteDoQuarto(r.parte);return typeof v==='number'?dec(v)+' % da casa':''};
+  if(!vCt)return `<div class="card imv-sec">${imvCab('Quartos',`<span class="small num">${rooms.length}</span>`)}${rooms.map(r=>`<div class="imv-linha"><div class="imv-linha-txt"><b>${esc(r.name||'Quarto')}</b>${parte(r)?`<span class="small num">${esc(parte(r))}</span>`:''}</div></div>`).join('')}</div>`;
   const vivos=contractsOf(p.id).filter(ctVivo),q=jsq(p.id);
   const podeCt=servicoLigado('contracts')&&pode(p.id,'contract.add'),podeVis=servicoLigado('visits')&&pode(p.id,'visit.add');
   let ocupados=0;
   const linhas=rooms.map(r=>{
     const ct=vivos.find(x=>x.roomId===r.id&&isActive(x))||vivos.find(x=>x.roomId===r.id);
-    if(ct){if(isActive(ct))ocupados++;return imvLinhaContrato(ct,r.name||'Quarto')}
+    if(ct){if(isActive(ct))ocupados++;return imvLinhaContrato(ct,r.name||'Quarto',parte(r))}
     const botoes=[podeVis?`<button type="button" class="btn sm" data-toca="camada" data-click="marcarVisitaNoImovel('${q}','${jsq(r.id)}')">Marcar visita</button>`:'',
       podeCt?`<button type="button" class="btn sm" data-toca="camada" data-click="contratoNoQuarto('${q}','${jsq(r.id)}')">Novo contrato</button>`:''].join('');
-    return `<div class="imv-linha imv-livre"><div class="imv-linha-txt"><b>${esc(r.name||'Quarto')}</b><span class="small">Sem contrato</span></div>
+    return `<div class="imv-linha imv-livre"><div class="imv-linha-txt"><b>${esc(r.name||'Quarto')}</b><span class="small">${['Sem contrato',parte(r)].filter(Boolean).map(esc).join(' · ')}</span></div>
       <span class="badge amber">Livre</span>${botoes?`<div class="imv-botoes">${botoes}</div>`:''}</div>`;
   });
   vivos.filter(x=>!x.roomId||!rooms.some(r=>r.id===x.roomId)).forEach(x=>linhas.push(imvLinhaContrato(x,'Sem quarto')));
@@ -305,16 +775,26 @@ function imvQuartos(p,vCt){
 }
 /* O cartão do contrato de um imóvel arrendado inteiro: os contratos em vigor
    e os que ainda não começaram, um por linha. Por quartos, é o cartão dos
-   quartos que os mostra.
+   quartos que os mostra. Num imóvel de «Uso próprio» com contratos que não
+   acabaram, o cartão continua, com a nota de que as rendas deles contam na
+   Declaração e de que se terminam na ficha de cada um (N129): mudar o
+   destino não termina um contrato, e a ficha não pode esconder o que conta.
    Recebe: p — o imóvel; vCt — se o cargo e os serviços deixam ver os contratos.
    Devolve: o HTML do cartão, ou '' sem contratos. */
 function imvContratos(p,vCt){
-  if(!vCt||p.use!=='investimento'||p.rentalMode==='quartos')return '';
+  const proprio=p.use!=='investimento';
+  if(!vCt||(!proprio&&p.rentalMode==='quartos'))return '';
   const vivos=contractsOf(p.id).filter(ctVivo);if(!vivos.length)return '';
   const nA=vivos.filter(isActive).length,nF=vivos.length-nA;
   const sub=[nA?nA+' em vigor':'',nF?nF+' por começar':''].filter(Boolean).join(' · ');
-  return `<div class="card imv-sec">${imvCab(vivos.length===1?'Contrato':'Contratos',`<span class="small">${sub}</span>`)}${vivos.map(x=>imvLinhaContrato(x,'')).join('')}</div>`;
+  const nota=proprio?`<p class="small imv-texto">O imóvel está em «Uso próprio», mas ${vivos.length===1?'este contrato não acabou: as rendas dele contam':'estes contratos não acabaram: as rendas deles contam'} na Declaração. ${vivos.length===1?'Se acabou, termina-o na ficha do contrato':'Os que acabaram terminam-se na ficha de cada um'}, com o dia e o motivo.</p>`:'';
+  return `<div class="card imv-sec">${imvCab(vivos.length===1?'Contrato':'Contratos',`<span class="small">${sub}</span>`)}${nota}${vivos.map(x=>imvLinhaContrato(x,p.rentalMode==='quartos'?imvNomeDoQuarto(p,x):'')).join('')}</div>`;
 }
+/* O nome do quarto de um contrato, para a linha do cartão dos contratos de
+   um imóvel por quartos que passou a «Uso próprio».
+   Recebe: p — o imóvel; c — o contrato.
+   Devolve: o nome ('' sem quarto: a linha leva quem lá mora). */
+function imvNomeDoQuarto(p,c){const r=(p.rooms||[]).find(x=>x.id===c.roomId);return r?(r.name||'Quarto'):''}
 /* Um cartão por hipoteca (dos Créditos): o tipo de taxa, a taxa e as
    prestações por pagar, a prestação e o que está em dívida hoje, e os botões
    do plano de amortização (creditos.js:amortModal) e da ficha da hipoteca
@@ -350,22 +830,99 @@ function imvFixas(p,c){
   return `<div class="card imv-sec">${imvCab('Despesas fixas','<span class="small">viram planeados</span>')}
     ${linhas.map(([n,q,x])=>`<div class="imv-linha imv-fixa num"><span class="imv-fixa-n">${n}</span><span class="small">${q}</span><b>${x}</b></div>`).join('')}</div>`;
 }
+/* A parte arrendada do ano corrente que a Declaração usa num imóvel por
+   quartos (KAN-152): a média do ano das partes dos quartos com contrato
+   (fisco-resumo.js:fiscoParteArrendadaDoAno, do serviço da Declaração), com
+   «por omissão» quando nenhum quarto tem parte escrita (cada um conta o mesmo).
+   Recebe: p — o imóvel.
+   Devolve: o texto ('' fora de um imóvel por quartos, sem a Declaração ou sem
+   quartos arrendados no ano). */
+function imvParteDoAnoTexto(p){
+  if(!p||p.use!=='investimento'||p.rentalMode!=='quartos'||!p.id)return '';
+  if(!servicoLigado('fisco'))return '';
+  const o=fiscoParteArrendadaDoAno(p,YEAR)||{},v=Number(o.parte);
+  if(!(isFinite(v)&&v>0))return '';
+  return 'parte arrendada em '+YEAR+': '+dec(Math.round(v*1000)/10)+' % da casa'+(o.porOmissao?' (por omissão: os quartos contam o mesmo)':'');
+}
 /* O cartão dos dados registais e fiscais: o registo (freguesia, concelho,
    distrito, tipo, tipologia, fração, andar, descrição, artigo, classe e
    validade do certificado energético) e, para quem vê os valores, o fiscal —
    o VPT (reparte os gastos quando só se arrenda parte do imóvel) e o dia em
-   que o imóvel foi comprado (o Anexo G).
+   que o imóvel foi comprado (o Anexo G). O país de um imóvel fora de
+   Portugal (D133), os benefícios do quadro 6 marcados (6A, 6B — D117, D121),
+   o dia em que o código e o artigo se confirmaram na caderneta e, num código
+   de uma união desagregada em 2025 por confirmar, o aviso com as freguesias
+   repostas e, a quem edita, «Corrigir» e «Confirmei na caderneta» (D135).
+   Num imóvel que vai ao Anexo F (imvFaltaAnexoF) o cartão aparece sempre e,
+   faltando o código da freguesia, o tipo de prédio ou o artigo, diz «Falta
+   para o Anexo F: …» com o «Preencher», que abre o formulário no primeiro
+   que falta (N057) — meses antes da época da entrega, e não só na Declaração.
+   A parte arrendada do ano, num imóvel por quartos (imvParteDoAnoTexto,
+   KAN-152), e a parte subarrendada (N023) vão na linha fiscal.
    Recebe: p — o imóvel; vRep — se o cargo deixa ver os valores.
-   Devolve: o HTML do cartão, ou '' sem nada escrito. */
+   Devolve: o HTML do cartão, ou '' sem nada escrito nem nada em falta. */
 function imvRegistais(p,vRep){
-  const reg=[p.freguesia||p.parish,p.freguesiaCodigo?'freguesia n.º '+p.freguesiaCodigo:'',p.concelho,p.distrito,
+  const R=p.reabilitacao||{},pais=String(p.pais||'').trim();
+  const reg=[pais?'país: '+pais+(p.paisCodigo?' (código '+p.paisCodigo+')':''):'',
+    p.freguesia||p.parish,p.freguesiaCodigo?'freguesia n.º '+p.freguesiaCodigo:'',p.concelho,p.distrito,
     p.tipoPredio==='U'?'urbano':p.tipoPredio==='R'?'rústico':'',p.tipologia,
-    p.fraction?'fração '+p.fraction:'',p.floor,p.registry?'descrição predial n.º '+p.registry:'',p.matrix?'artigo '+p.matrix:'',p.energyClass?'classe '+p.energyClass:'',
+    p.fraction?'fração '+p.fraction:'',p.floor,p.registry?'descrição predial n.º '+p.registry:'',p.matrix?'artigo '+p.matrix:'',
+    p.matrizConfirmada?'confirmados na caderneta a '+dPT(p.matrizConfirmada):'',
+    p.afetacao?'afetação: '+imvAfetacaoNome(p.afetacao):'',p.energyClass?'classe '+p.energyClass:'',
     p.energyValid?'certificado válido até '+dPT(p.energyValid):''].filter(Boolean).map(esc).join(' · ');
-  const fisco=vRep?[p.vpt?'VPT '+euro(p.vpt):'',p.purchaseDate?'adquirido a '+dPT(p.purchaseDate):''].filter(Boolean).join(' · '):'';
-  if(!reg&&!fisco)return '';
+  const sub=p.subarrendamento||{};
+  const benef=[R.tipo?'imóvel reabilitado ('+(R.tipo==='aru'?'ARU':'NRAU')+(R.certificado?', com certificado':', sem certificado')+') · quadro 6A':'',
+    p.lojaComHistoria?'Loja com História · quadro 6B':''].filter(Boolean).map(esc).join(' · ');
+  const parteSub=sub.parte==='parte'&&Number(sub.rendaParte)>0?', dos quais '+euro2(sub.rendaParte)+' pela parte subarrendada':sub.parte==='toda'?', pela casa toda':'';
+  const pa=imvParteDoAnoTexto(p);
+  const fisco=[vRep?[p.vpt?'VPT '+euro(p.vpt):'',p.purchaseDate?'adquirido a '+dPT(p.purchaseDate):'',
+    p.vendido?'vendido a '+dPT(p.vendido):'',pa,
+    sub.ativo?'subarrendado: pagas '+euro2(sub.rendaMensal)+'/mês ao senhorio'+parteSub+(sub.nifSenhorio?' (NIF '+esc(sub.nifSenhorio)+')':''):''].filter(Boolean).join(' · '):'',benef].filter(Boolean).join(' · ');
+  /* o código de uma união extinta avisa sempre, também com a marca da
+     caderneta, e só se corrige (N087) */
+  const rep=imvFreguesiaUniao(p),q=jsq(p.id),ed=rep&&!!p.id&&pode(p.id,'house.edit');
+  const aviso=rep?`<div class="imv-nota imv-nota-aviso small">${esc(imvFreguesiaFrase(rep))}${ed?`
+      <div class="imv-botoes u-mt-12px"><button type="button" class="btn sm" data-toca="camada" data-click="imvMatrizCorrigir('${q}')">Corrigir</button></div>`:''}</div>`:'';
+  /* o que o Anexo F pede e falta (N057): a quem pode editar, o «Preencher» no primeiro */
+  const falta=imvFaltaAnexoF(p),podeEd=!!p.id&&pode(p.id,'house.edit');
+  const faltaHtml=falta.length?`<div class="imv-nota imv-nota-falta small">Falta para o Anexo F: ${esc(listaE(falta.map(f=>f.nome)))}. Vêm da caderneta predial atual ou da nota de cobrança do IMI.${podeEd?`
+      <div class="imv-botoes u-mt-12px"><button type="button" class="btn sm" data-toca="camada" data-click="imvAbrirNoCampo('${q}','${falta[0].campo}')">Preencher</button></div>`:''}</div>`:'';
+  if(!reg&&!fisco&&!faltaHtml)return '';
   return `<div class="card imv-sec">${imvCab('Dados registais e fiscais')}<div class="imv-sec-corpo">
-    ${reg?`<p class="small num"><b class="imv-rot">Registo</b> ${reg}</p>`:''}${fisco?`<p class="small num"><b class="imv-rot">Fiscal</b> ${fisco}</p>`:''}</div></div>`;
+    ${faltaHtml}${reg?`<p class="small num"><b class="imv-rot">Registo</b> ${reg}</p>`:''}${aviso}${fisco?`<p class="small num"><b class="imv-rot">Fiscal</b> ${fisco}</p>`:''}</div></div>`;
+}
+/* O imóvel é de arrendamento para o IRS: o destino de hoje é «Arrendamento»,
+   ou teve rendas num ano que a Declaração resume (imvTeveRendasDeclaradas) —
+   um imóvel arrendado até junho e passado a «Uso próprio» tem linha no
+   Anexo F desse ano (nota do verificador da lei, N057/N058). Um vendido só
+   pelas rendas: o destino de quando era da pessoa já não diz nada.
+   Recebe: p — o imóvel (o do formulário ou o da base).
+   Devolve: true ou false. */
+function imvArrenda(p){return !!p&&((p.use==='investimento'&&!p.vendido)||imvTeveRendasDeclaradas(p))}
+/* O imóvel teve rendas num dos anos que a Declaração resume (as versões das
+   regras: irs.js:irsAnosConhecidos, hoje 2025 e 2026): um contrato dele que
+   viveu nesse ano — do início ao dia em que acabou mesmo (fisco.cessacao) ou
+   ao termo com as renovações —, ou uma renda registada nele nesse ano.
+   Recebe: p — o imóvel.
+   Devolve: true ou false. */
+function imvTeveRendasDeclaradas(p){
+  if(!p||!p.id)return false;
+  const anos=irsAnosConhecidos();if(!anos.length)return false;
+  const ini=anos[0]+'-01-01',fim=anos[anos.length-1]+'-12-31';
+  const viveu=c=>{const s=String(c.start||''),e=irsCessacao(c).data||irsFimEfetivo(c);return (!s||s<=fim)&&(!e||e>=ini)};
+  return contractsOf(p.id).some(viveu)||(db.transactions||[]).some(t=>t&&t.propertyId===p.id&&ehRenda(t)&&String(t.date||'')>=ini&&String(t.date||'')<=fim);
+}
+/* O que o Anexo F pede da caderneta e o imóvel não tem (N057): o código da
+   freguesia, o tipo de prédio e o artigo matricial, que vão em cada linha do
+   quadro das rendas — num imóvel em Portugal, de arrendamento (imvArrenda) e
+   que não seja subarrendado (o quadro 5 não os pede). A fração não falta:
+   uma moradia não a tem.
+   Recebe: p — o imóvel.
+   Devolve: [{nome, campo}] pela ordem do formulário; [] sem nada em falta. */
+function imvFaltaAnexoF(p){
+  if(!p||paisDoImovel(p.pais)||(p.subarrendamento||{}).ativo||!imvArrenda(p))return [];
+  return [!p.freguesiaCodigo?{nome:'código da freguesia',campo:'p_freguesiaCodigo'}:null,!p.tipoPredio?{nome:'tipo de prédio',campo:'p_tipoPredio'}:null,
+    !String(p.matrix||'').trim()?{nome:'artigo matricial',campo:'p_matrix'}:null].filter(Boolean);
 }
 /* A galeria das fotos de um imóvel, numa janela: as miniaturas em grelha, e
    tocar numa abre-a (componentes.js:openMeta). É o botão da capa da ficha.
@@ -376,7 +933,7 @@ function imvGaleria(id){
   const fs=p.photos||[];if(!fs.length)return;
   openModal('Fotos · '+p.name,`<div class="imv-galeria">${fs.map((f,i)=>
     `<button type="button" class="imv-gfoto pcover" id="th_${esc(f.id)}" data-toca="camada" data-click="openMeta('${jsq(f.id)}')" aria-label="${esc(f.name||('Foto '+(i+1)))}">${i===0?'<span class="imv-nfotos">capa</span>':''}</button>`).join('')}</div>`,
-    `<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>`);
+    `<button type="button" class="btn primary" data-toca="camada" data-click="closeModal()">Fechar</button>`);
   paintThumbs(fs);
 }
 /* «Registar despesa» da ficha: o formulário da despesa já com o imóvel (é
@@ -489,27 +1046,209 @@ function imvEurosNoCampo(v){const n=Number(v)||0;return n?dec(r2(n)):''}
    seguro e o mês dele, e por baixo a frase das prestações do IMI. Cada valor
    cria um planeado (planeados.js:syncPropRecs), e a explicação diz em que
    datas — é dos Planeados, e sem esse serviço na conta não se pede o que não
-   criaria nada.
+   criaria nada. Por baixo do condomínio, quando tem valor, a regra do fundo
+   comum de reserva (imvFraseCondominio, N044). Num imóvel subarrendado (quem
+   não é dono) o IMI não se pede, a não ser que já tenha valor (N058).
    Devolve: o HTML do grupo (texto); '' sem os Planeados. */
 function fixasSect(){
   if(!servicoLigado('recurring'))return '';
   const p=pForm,meses=[{v:0,label:'O mês em que o guardares'}].concat([...Array(12)].map((_,i)=>({v:i+1,label:nomeDoMes(i+1)})));
-  const frase=imvFraseImi(p.imi);
+  const frase=imvFraseImi(p.imi),cond=imvFraseCondominio(p.condominio),imi=!imvSubAtivo(p)||p.imi>0;
   /* o seguro e o mês dele numa fila à parte: no telemóvel ela passa a uma
      coluna (estilos.css:.imv-2col-largo), porque «O mês em que o guardares»
      não cabe em meia coluna e cortado não se lê */
   return `<div class="sect imv-grupo">
       ${imvCab('Despesas fixas do imóvel','<span class="small">viram planeados</span>')}
       <div class="imv-2col">
-        <label>IMI (€/ano)<input id="p_imi" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.imi)}" placeholder="Opcional" data-input="imvImiMudou(this.value)" autocomplete="off"></label>
-        <label>Condomínio (€/mês)<input id="p_condominio" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.condominio)}" placeholder="Opcional" autocomplete="off"></label></div>
+        ${imi?`<label>IMI do prédio (€/ano)<input id="p_imi" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.imi)}" placeholder="Opcional" data-input="imvImiMudou(this.value)" autocomplete="off"></label>`:''}
+        <label>Condomínio (€/mês)<input id="p_condominio" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.condominio)}" placeholder="Opcional" data-input="imvCondominioMudou(this.value)" autocomplete="off"></label></div>
+      <p class="hint imv-colado${cond?'':' u-d-none'}" id="imv_cond_frase" aria-live="polite">${esc(cond)}</p>
       <div class="imv-2col imv-2col-largo">
         <label>Seguro (€/ano)<input id="p_seguro" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.seguro)}" placeholder="Opcional" autocomplete="off"></label>
         <label>Mês do seguro${sel('p_seguroMes',p.seguroMes||0,meses,'','rascunho')}</label></div>
       <p class="imv-frase num${frase?'':' u-d-none'}" id="imv_imi_frase" aria-live="polite">${esc(frase)}</p>
       <div class="hint">Cada valor cria um planeado que pede confirmação na data, e o valor vive aqui: apagar o planeado apaga-o daqui.
+        ${imi?`O IMI é o do prédio todo: havendo mais donos, a soma das notas de todos.
         O IMI sai nas prestações da lei: até 100 € numa só, em maio; de 100 a 500 € em maio e novembro; acima de 500 € em maio, agosto e novembro — no último dia do mês.
-        O condomínio no dia 1 de cada mês; o seguro uma vez por ano, no fim do mês escolhido.</div></div>`;
+        `:''}O condomínio no dia 1 de cada mês; o seguro uma vez por ano, no fim do mês escolhido.</div></div>`;
+}
+/* A regra do fundo comum de reserva por baixo do condomínio (N044): a quota
+   cobrada traz o fundo lá dentro (pelo menos 10 %), e a AT só aceita o fundo
+   no ano em que o condomínio o gasta numa obra. O texto da regra é o do mapa
+   das categorias (dados.js:IRS_MAPA_NOTAS, o do planeado «Condomínio › Quota
+   mensal» que o campo cria): a ficha, as Definições e a despesa dizem o mesmo.
+   Recebe: v — o condomínio (número ou o texto do campo).
+   Devolve: a frase (texto, por escapar); '' sem condomínio. */
+function imvFraseCondominio(v){
+  const n=typeof v==='number'?v:num(v);
+  if(!(n>0))return '';
+  const regra=IRS_MAPA_NOTAS['Condomínio / Quota mensal']||'Se a quota inclui o fundo comum de reserva (pelo menos 10 %), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra.';
+  return regra+' Nesse caso, escreve aqui a quota sem o fundo.';
+}
+/* O campo do condomínio mudou: mostra (ou esconde) a regra do fundo de reserva.
+   Recebe: v — o texto do campo.
+   Devolve: nada — mexe só na frase. */
+function imvCondominioMudou(v){
+  const e=document.getElementById('imv_cond_frase');if(!e)return;
+  const t=imvFraseCondominio(v);e.textContent=t;e.classList.toggle('u-d-none',!t);
+}
+/* As afetações da caderneta predial, para o seletor do formulário (D71):
+   o AIMI só incide nos prédios urbanos de habitação (e nos terrenos para
+   construção), e a Declaração lê daqui quais deixa de fora do quadro 9. */
+const IMV_AFETACOES=[{v:'',label:'—'},{v:'habitacao',label:'Habitação'},{v:'comercio',label:'Comércio'},{v:'servicos',label:'Serviços'},
+  {v:'industria',label:'Indústria'},{v:'outros',label:'Outros fins'}];
+/* A afetação como a ficha a escreve, em minúsculas.
+   Recebe: v — a afetação guardada ('' sem ela).
+   Devolve: o texto ('' sem afetação). */
+function imvAfetacaoNome(v){const o=IMV_AFETACOES.find(x=>x.v&&x.v===v);return o?o.label.toLowerCase():''}
+/* Os campos que só os donos escrevem (o subarrendamento, a venda — o
+   servidor não aceita os de quem colabora: worker/src/lib/permissoes.js:SO_DOS_DONOS):
+   num imóvel novo ou meu, sim; num onde colaboro, não se mostram.
+   Recebe: p — o imóvel (o do formulário).
+   Devolve: true se os campos de dono se mostram. */
+function imvVejoCamposDeDono(p){return !p||!p.id||!prop(p.id)||souDono(p.id)}
+/* As respostas a «Subarrendas a casa toda ou só uma parte?» (N023). */
+const IMV_SUB_PARTES=[{v:'',label:'—'},{v:'toda',label:'A casa toda'},{v:'parte',label:'Só uma parte (um quarto, por exemplo)'}];
+/* O imóvel do formulário está subarrendado (quem não é dono), com os campos
+   de dono à vista: o que esconde as quotas, a aquisição, as hipotecas, o IMI
+   e o 6A que não sejam já escritos (N058).
+   Recebe: p — o imóvel do formulário.
+   Devolve: true ou false. */
+function imvSubAtivo(p){return !!((p||{}).subarrendamento||{}).ativo&&imvVejoCamposDeDono(p)}
+/* O subarrendamento no formulário (D52, N023, N058): «Não sou dono: arrendo-o
+   e subarrendo-o», no primeiro grupo, depois do destino — a resposta que
+   decide o que se pergunta a seguir — e, ligado, o NIF do senhorio, a renda
+   que se lhe paga pela casa e se se subarrenda a casa toda ou só uma parte;
+   sendo parte, a renda dessa parte, que é a que o quadro 5 do Anexo F
+   abate (a 12.ª coluna: «a renda paga ao senhorio, correspondente à parte
+   sublocada»). A app pede o valor e não inventa uma proporção: a lei não diz
+   o critério. Só para quem é dono (imvVejoCamposDeDono), num imóvel de
+   arrendamento (imvArrenda) ou já subarrendado.
+   Recebe: p — o imóvel do formulário.
+   Devolve: o HTML (texto); '' a quem colabora e num de uso próprio sem rendas. */
+function imvSubSect(p){
+  if(!imvVejoCamposDeDono(p))return '';
+  const sub=p.subarrendamento||{},on=!!sub.ativo;
+  if(!on&&!imvArrenda(p))return '';
+  const parte=sub.parte==='parte';
+  return `<div class="imv-campo" data-parte="sub"><label class="check"><input type="checkbox" role="switch" id="p_sub_ativo"${on?' checked':''} data-change="imvSubMudou()"> Não sou dono: arrendo-o ao senhorio e subarrendo-o</label>
+      <div class="hint">Quem não é dono e subarrenda declara no quadro 5 do Anexo F a renda que recebe e a que paga ao senhorio, sem gastos.</div>
+      ${on?`<div class="row">
+        <label>NIF do senhorio <span class="req">*</span><input id="p_sub_nif" value="${esc(sub.nifSenhorio||'')}" inputmode="numeric" maxlength="9" placeholder="Ex: 123456789" autocomplete="off"></label>
+        <label>Renda que pagas (€/mês) <span class="req">*</span><input id="p_sub_renda" type="text" inputmode="decimal" value="${imvEurosNoCampo(sub.rendaMensal)}" placeholder="Ex: 600" autocomplete="off"></label></div>
+      <label>Subarrendas a casa toda ou só uma parte? <span class="req">*</span>${sel('p_sub_parte',sub.parte||'',IMV_SUB_PARTES,'imvSubMudou','rascunho')}</label>
+      ${parte?`<label>Renda que pagas pela parte subarrendada (€/mês) <span class="req">*</span><input id="p_sub_rendaParte" type="text" inputmode="decimal" value="${imvEurosNoCampo(sub.rendaParte)}" placeholder="Ex: 300" autocomplete="off"></label>
+      <div class="hint">A parte da renda que corresponde ao que subarrendas (o quarto e a sua parte das zonas comuns): a que combinaste com o senhorio ou, sem isso, pela área. O quadro 5 só abate esta à renda que recebes.</div>`:''}`:''}</div>`;
+}
+/* A parte da casa de cada quarto, num imóvel por quartos (KAN-152, decisão
+   do Martinho de 2026-11-27: uma parte por quarto). Os gastos da casa inteira
+   (o IMI, o condomínio, as obras) só contam na parte arrendada (CIRS art. 41.º
+   n.º 1 e n.º 4: pelo VPT ou, na falta, pela área — um quarto não tem VPT
+   próprio, por isso a área): a de cada quarto é a área dele com a sua parte
+   das zonas comuns, sobre a área da casa. A Declaração soma, dia a dia, as
+   dos quartos com contrato (fisco-resumo.js:fiscoParteArrendadaDoAno); os
+   quartos sem parte dividem em partes iguais o que sobra até 100 %, e sem
+   nenhuma escrita cada quarto conta 1/n. */
+const IMV_PARTE_QUARTO_AJUDA={titulo:'Parte da casa de cada quarto',
+  texto:'A parte da casa de um quarto é a área dele com a sua parte das zonas comuns (a cozinha, a sala, as casas de banho), sobre a área da casa toda. Os gastos da casa inteira, como o IMI, o condomínio ou as obras, só contam na parte dos quartos com contrato, dia a dia (CIRS art. 41.º n.º 4). Os quartos somam até 100 %: o que fica de fora é a parte que não arrendas. Em branco, os quartos sem parte dividem em partes iguais o que sobra até 100 %; sem nenhuma escrita, cada quarto conta o mesmo.'};
+/* A parte de um quarto como o formulário a lê: um número em ]0, 100] ao
+   centésimo, null em branco, ou NaN quando o que está escrito não serve
+   (imvPartesErro diz porquê).
+   Recebe: v — o que está no campo (texto) ou o valor guardado.
+   Devolve: o número, null ou NaN. */
+function imvParteDoQuarto(v){
+  if(v===null||v===undefined||String(v).trim()==='')return null;
+  const n=imvLerQuota(v);
+  return isFinite(n)&&n>0&&n<=100?n:NaN;
+}
+/* A soma das partes escritas dos quartos do formulário, em %.
+   Recebe: p — o imóvel do formulário.
+   Devolve: {soma, escritas} — a soma ao centésimo e quantos quartos têm parte. */
+function imvPartesSoma(p){
+  const xs=(p.rooms||[]).map(r=>imvParteDoQuarto(r.parte)).filter(v=>typeof v==='number'&&isFinite(v));
+  return {soma:Math.round(xs.reduce((a,b)=>a+b,0)*100)/100,escritas:xs.length};
+}
+/* A linha por baixo da lista dos quartos: quanto somam as partes escritas
+   («Os quartos somam 40 % da casa»), e acima de 100, que não pode, na cor do
+   perigo. Sem nenhuma escrita, nada.
+   Recebe: p — o imóvel do formulário.
+   Devolve: o HTML (texto; '' sem partes escritas). */
+function imvPartesSomaHtml(p){
+  const s=imvPartesSoma(p);if(!s.escritas)return '';
+  const passa=s.soma>100;
+  return `<div class="hint${passa?' imv-soma-erro':''}">Os quartos somam ${esc(dec(s.soma))} % da casa${passa?': a soma não pode passar de 100 %.':'.'}</div>`;
+}
+/* Uma parte de um quarto mudou: guarda as partes em pForm e repinta só a
+   soma — o foco fica no campo.
+   Devolve: nada. */
+function imvPartesEscritas(){
+  (pForm.rooms||[]).forEach(r=>{const e=document.getElementById('p_room_parte_'+r.id);if(e){const v=imvParteDoQuarto(e.value);r.parte=typeof v==='number'?v:(String(e.value).trim()?e.value:null)}});
+  const b=document.getElementById('imv_partesSoma');if(b)b.innerHTML=imvPartesSomaHtml(pForm);
+}
+/* O que está mal nas partes dos quartos (KAN-152): cada uma é uma
+   percentagem acima de 0 e até 100, e todas juntas não passam de 100. O erro
+   vai para o campo do quarto que falha ou, na soma, para o último escrito.
+   Só num imóvel de arrendamento por quartos, onde se pergunta.
+   Recebe: p — o imóvel do formulário.
+   Devolve: {campo, msg} ou null. */
+function imvPartesErro(p){
+  if(!p||p.use!=='investimento'||p.rentalMode!=='quartos')return null;
+  const rs=p.rooms||[];
+  const mal=rs.find(r=>Number.isNaN(imvParteDoQuarto(r.parte)));
+  if(mal)return {campo:'p_room_parte_'+mal.id,msg:'A parte de um quarto é uma percentagem acima de 0 e até 100.'};
+  const s=imvPartesSoma(p);if(s.soma<=100)return null;
+  const ult=rs.filter(r=>typeof imvParteDoQuarto(r.parte)==='number').pop();
+  return {campo:'p_room_parte_'+ult.id,msg:'Os quartos somam '+dec(s.soma)+' % da casa: a soma das partes não pode passar de 100 %.'};
+}
+/* O erro de uma parte de um quarto no sítio certo: o falhaCampo escreve-o
+   logo a seguir ao campo, dentro da caixa com o «%», e partia a linha do
+   quarto. Uma parte que não serve leva o erro para baixo da linha do quarto;
+   a soma acima de 100 já se diz na linha da soma (imvPartesSomaHtml), que
+   passa a ser a descrição do campo, sem o repetir. Os outros campos ficam.
+   Recebe: campo — o id do campo do erro.
+   Devolve: nada. */
+function imvParteErroNoSitio(campo){
+  if(!/^p_room_parte_/.test(String(campo||'')))return;
+  const e=document.getElementById(campo),p=document.getElementById(campo+'-erro');
+  if(!e||!p||typeof e.closest!=='function'||typeof p.remove!=='function')return;
+  if(imvPartesSoma(pForm).soma>100&&document.getElementById('imv_partesSoma')){p.remove();e.setAttribute('aria-describedby','imv_partesSoma');return}
+  const linha=e.closest('.roomrow');if(linha)linha.insertAdjacentElement('afterend',p);
+}
+/* O «?» da parte da casa de cada quarto: abre a explicação numa janela por
+   cima do formulário (o empilhar do componentes.js:openModal: o formulário
+   fica por baixo, com o que está escrito), só de leitura, com o «Fechar»; o
+   foco volta ao «?» quando lá estava.
+   Devolve: nada — abre a janela. */
+function imvExplicarParte(){
+  const a=IMV_PARTE_QUARTO_AJUDA;
+  const L=openModal(a.titulo,`<p class="ct-explica">${esc(a.texto)}</p>`,
+    `<button type="button" class="btn primary" data-toca="camada" data-click="closeModal()">Fechar</button>`);
+  const g=L&&L.gatilho;
+  if(L&&g&&g.classList&&g.classList.contains('imv-ajuda'))
+    L.aoFechar=()=>setTimeout(()=>{try{g.focus({preventScroll:true})}catch(e){}},0);
+}
+/* A caixa do subarrendamento, ou a resposta da casa toda ou parte, mudou:
+   mostra (ou esconde) o que depende dela.
+   Devolve: nada — repinta o formulário. */
+function imvSubMudou(){collectProp();repaintProp()}
+/* O que falta no subarrendamento ligado: o NIF do senhorio (9 algarismos
+   que passam o dígito de controlo, irs-papeis.js:nifValido), a renda paga,
+   se é a casa toda ou uma parte e, sendo parte, a renda dessa parte — nunca
+   acima da da casa (N023).
+   Recebe: p — o imóvel do formulário.
+   Devolve: {campo, msg} ou null. */
+function imvSubErro(p){
+  const sub=(p&&p.subarrendamento)||{};
+  if(!sub.ativo||!imvVejoCamposDeDono(p))return null;
+  const nif=String(sub.nifSenhorio||'');
+  if(!/^\d{9}$/.test(nif)||!nifValido(nif))return {campo:'p_sub_nif',msg:'Escreve o NIF do senhorio (9 algarismos).'};
+  if(!(Number(sub.rendaMensal)>0))return {campo:'p_sub_renda',msg:'Escreve a renda que pagas ao senhorio.'};
+  if(sub.parte!=='toda'&&sub.parte!=='parte')return {campo:'selb_p_sub_parte',msg:'Diz se subarrendas a casa toda ou só uma parte.'};
+  if(sub.parte==='parte'){
+    if(!(Number(sub.rendaParte)>0))return {campo:'p_sub_rendaParte',msg:'Escreve a renda que pagas pela parte que subarrendas.'};
+    if(Number(sub.rendaParte)>Number(sub.rendaMensal)+0.005)return {campo:'p_sub_rendaParte',msg:'A renda da parte subarrendada não pode passar a que pagas pela casa ('+euro2(sub.rendaMensal)+').'};
+  }
+  return null;
 }
 /* Ponto de extensão da secção dos proprietários do formulário do imóvel.
    Com contas, os proprietários são os utilizadores e as quotas mudam por
@@ -526,14 +1265,15 @@ function seccaoDosDonos(){
   return donosSect();
 }
 /* O grupo «Proprietários e quota-parte» sem contas: um proprietário por
-   linha com a percentagem (em branco, partes iguais — o exemplo diz quanto) e
-   o remover, a frase que explica a divisão, e os botões de adicionar um que
-   já existe e de criar um novo (este dos Proprietários: só com o serviço
-   ligado nesta conta).
+   linha com a percentagem da casa toda (em branco, partes iguais do que não é
+   dos de fora — o exemplo diz quanto) e o remover, a frase que explica a
+   divisão, o botão de adicionar um que já existe, e a pergunta pelos donos
+   fora da app (imvForaHtml, D08): com eles, as percentagens somam 100 com as
+   deles.
    Devolve: o HTML do grupo. */
 function donosSect(){
   const p=pForm,owners=(p.ownerIds||[]).map(owner).filter(Boolean);
-  const shares=sharesOf(p),custom=hasShares(p);
+  const shares=quotasFiscais(Object.assign({},p,{comproprietariosFora:imvForaRascunho('p')}),''),custom=hasShares(p);
   const sumSh=sum(owners.map(o=>Number((p.ownerShares||{})[o.id])||0));
   return `<div class="sect imv-grupo">
     ${imvCab('Proprietários e quota-parte')}
@@ -544,7 +1284,297 @@ function donosSect(){
     <div class="hint" id="shareHint">${shareHint(owners,custom,sumSh)}</div>
     <div class="imv-botoes">
       <button type="button" class="btn sm" data-toca="camada" data-click="addPropOwner()">${ic('plus',16)} Adicionar proprietário</button></div>
+    ${imvForaNoFormulario()?imvForaHtml('p'):''}
   </div>`;
+}
+/* A pergunta «Há outros donos fora da app?» no formulário: não é de quem
+   subarrenda (não é dono: o quadro 5 não tem quotas, e a Declaração não
+   pergunta pelos donos de um imóvel do quadro 5), a não ser que já tenha
+   donos escritos (N058).
+   Devolve: true quando a pergunta se mostra. */
+function imvForaNoFormulario(){return !imvSubAtivo(pForm)||imvForaEd('p').estado==='sim'}
+/* ---------- As quotas: os de fora da app, o acerto e a data (D08, D29, D93) ----------
+   Os comproprietários sem conta na app escrevem-se no formulário do imóvel
+   (sem nuvem) e na proposta das quotas (com nuvem, cloud/utilizadores.js:
+   CW.proposeShares), com o mesmo bloco: «Há outros donos fora da app?» —
+   por confirmar (null), «Não, mais ninguém» ([]) ou «Sim» com o nome e a
+   quota de cada um em % da casa toda. A edição de cada janela vive em
+   _imvFora[pref] ('p' no formulário, 'cwq' na proposta): o estado escolhido e
+   as linhas como estão escritas, para repintar sem perder nada. */
+let _imvFora={};
+/* As escolhas da pergunta dos de fora. */
+const IMV_FORA_ESTADOS=[{v:'',label:'Por confirmar'},{v:'nao',label:'Não, mais ninguém'},{v:'sim',label:'Sim, fora da app'}];
+/* Começa a edição dos de fora numa janela, a partir do que está guardado.
+   Recebe: pref — 'p' (o formulário) ou 'cwq' (a proposta); fora — o
+   comproprietariosFora guardado (null, [] ou a lista); pid (opcional) — o
+   imóvel (por omissão, o do formulário aberto).
+   Devolve: nada. */
+function imvForaIniciar(pref,fora,pid){
+  _imvFora[pref]={pid:pid!=null?pid:(pForm&&pForm.id)||'',estado:Array.isArray(fora)?(fora.length?'sim':'nao'):'',
+    linhas:(Array.isArray(fora)?fora:[]).map(f=>({id:f&&f.id?String(f.id):'',nome:String((f&&f.nome)||''),quota:f&&f.quota!=null?dec(f.quota):''})),
+    /* a primeira resposta (os de fora ainda por confirmar) pergunta desde quando é assim (N019) */
+    primeira:!Array.isArray(fora),quando:'sempre',dia:'',semQuando:false};
+}
+/* As escolhas de «Desde quando é assim?», a pergunta da primeira resposta
+   com donos fora da app (N019): «Desde sempre» vale também para trás (quem
+   herdou ou comprou a casa com eles); «Desde um dia» pede o dia, e até à
+   véspera a casa conta só para os donos da app. */
+const IMV_FORA_QUANDO=[{v:'sempre',label:'Desde sempre (já era assim)'},{v:'dia',label:'Desde um dia'}];
+/* O bloco «Há outros donos fora da app?»: o seletor e, com «Sim», uma linha
+   por dono (o nome, a quota em % da casa toda e o remover) e o «Adicionar».
+   Os campos de cada linha têm o índice no id (pref_fn_0, pref_fq_0). Na
+   primeira resposta com «Sim» (os de fora estavam por confirmar), «Desde
+   quando é assim?» (imvForaQuandoHtml, N019) — nunca um campo de data que não
+   se usa. A dica diz quem conta: quem tem direito às rendas — havendo
+   usufruto, os usufrutuários (PIV 25058, N137) — e que se regista a casa
+   toda (a Declaração conta a cada um a sua parte).
+   Recebe: pref — a janela ('p' ou 'cwq').
+   Devolve: o HTML do bloco. */
+function imvForaHtml(pref){
+  const ed=imvForaEd(pref),sim=ed.estado==='sim';
+  const muda=pref==='p'?'imvForaMudouNoForm':'imvForaMudouNaProposta';
+  return `<div class="imv-campo" id="${pref}_fora"><label>Há outros donos fora da app?${sel(pref+'_foraEstado',ed.estado,IMV_FORA_ESTADOS,muda,'rascunho')}</label>
+    ${sim?`<div class="imv-donos-lista">${ed.linhas.map((f,i)=>`<div class="imv-dono">
+      <span class="imv-dono-nome"><input id="${pref}_fn_${i}" value="${esc(f.nome)}" placeholder="Ex: Rui Costa" aria-label="Nome de quem é dono fora da app" autocomplete="off"></span>
+      <span class="imv-pct"><input id="${pref}_fq_${i}" type="text" inputmode="decimal" value="${esc(f.quota)}" placeholder="Ex: 50" aria-label="Quota de ${esc(f.nome||'quem é dono fora da app')} (% da casa toda)" data-input="${pref==='p'?'liveShares()':'imvPropostaAoVivo()'}" autocomplete="off"><span aria-hidden="true">%</span></span>
+      <button type="button" class="btn ghost so-icone" aria-label="Remover ${esc(f.nome||'esta linha')}" data-toca="rascunho" data-click="imvForaRemover('${pref}',${i})">${ic('x',18)}</button></div>`).join('')}</div>
+    <div class="imv-botoes"><button type="button" class="btn" data-toca="rascunho" data-click="imvForaAdicionar('${pref}')">${ic('plus',16)} Adicionar dono fora da app</button></div>${imvForaQuandoHtml(pref)}`:''}
+    <div class="hint">Conta quem tem direito às rendas: os donos ou, havendo usufruto, os usufrutuários (quem tem só a nua-propriedade não conta). ${sim?'A quota de cada um é a parte das rendas que lhe cabe, em % do total. ':''}Regista as rendas e os gastos da casa toda: a Declaração conta a cada um só a sua parte (CIRS art. 19.º). ${ed.estado?'':'Até responderes, a Declaração conta a casa como só dos donos da app.'}</div></div>`;
+}
+/* «Desde quando é assim?» na primeira resposta com donos fora da app (N019):
+   o seletor e, com «Desde um dia», o dia (hoje ou antes). Não aparece quando
+   os de fora já estavam confirmados (a mudança pede o dia à parte), nem na
+   janela das quotas aberta depois de uma partilha, que faz a pergunta dela
+   (ed.semQuando).
+   Recebe: pref — a janela ('p' ou 'cwq').
+   Devolve: o HTML ('' quando não se pergunta). */
+function imvForaQuandoHtml(pref){
+  const ed=imvForaEd(pref);
+  if(!ed.primeira||ed.semQuando||ed.estado!=='sim')return '';
+  const hoje=today(),dia=ed.quando==='dia';
+  const muda=pref==='p'?'imvForaQuandoNoForm':'imvForaQuandoNaProposta';
+  return `<label>Desde quando é assim?${sel(pref+'_foraQuando',ed.quando,IMV_FORA_QUANDO,muda,'rascunho')}</label>
+    ${dia?`<label>Desde que dia <span class="req">*</span><input id="${pref}_foraDia" type="date" value="${esc(ed.dia||hoje)}" max="${hoje}"></label>`:''}
+    <div class="hint">${dia?'O primeiro dia com estes donos (a compra ou a venda de uma parte, a herança, as partilhas). Até à véspera, a casa conta só para os donos da app.':'Vale também para trás: estes donos já o eram quando a casa passou a ser tua.'}</div>`;
+}
+/* A escolha de «Desde quando é assim?» do formulário mudou: mostra (ou
+   esconde) o dia.
+   Devolve: nada — repinta o formulário. */
+function imvForaQuandoNoForm(){imvForaQuandoEscolha('p',val('p_foraQuando'))}
+/* A escolha de «Desde quando é assim?» da janela das quotas mudou.
+   Devolve: nada — repinta a janela. */
+function imvForaQuandoNaProposta(){imvForaQuandoEscolha('cwq',val('cwq_foraQuando'))}
+/* Aplica a escolha de «Desde quando é assim?» numa janela.
+   Recebe: pref — a janela; v — 'sempre' ou 'dia'.
+   Devolve: nada — repinta a janela. */
+function imvForaQuandoEscolha(pref,v){
+  const ed=imvForaEd(pref);
+  imvForaColher(pref);
+  ed.quando=v==='dia'?'dia':'sempre';
+  if(ed.quando==='dia'&&!ed.dia)ed.dia=today();
+  imvForaRepintar(pref);
+}
+/* Desde quando valem os de fora da primeira resposta, validado (N019).
+   Recebe: pref — a janela.
+   Devolve: {desde:''} para «desde sempre» (ou quando não se pergunta),
+   {desde:'AAAA-MM-DD'} com o dia, ou {erro:{campo, msg}}. */
+function imvForaQuando(pref){
+  imvForaColher(pref);
+  const ed=imvForaEd(pref);
+  if(!ed.primeira||ed.semQuando||ed.estado!=='sim'||ed.quando!=='dia')return {desde:''};
+  const e=imvDesdeErro(ed.dia);
+  return e?{erro:{campo:pref+'_foraDia',msg:e}}:{desde:String(ed.dia).slice(0,10)};
+}
+/* A edição dos de fora de uma janela: a do formulário recomeça do que o
+   pForm tem quando é de outro imóvel (o formulário pintado sem passar pelo
+   propModal).
+   Recebe: pref — a janela.
+   Devolve: {pid, estado, linhas}. */
+function imvForaEd(pref){
+  const ed=_imvFora[pref];
+  if(pref==='p'&&(!ed||ed.pid!==((pForm&&pForm.id)||'')))imvForaIniciar('p',pForm?pForm.comproprietariosFora:null);
+  return _imvFora[pref]||(_imvFora[pref]={pid:'',estado:'',linhas:[]});
+}
+/* Lê do ecrã o nome e a quota de cada linha dos de fora, e o dia de «Desde
+   quando é assim?» (o que não está no ecrã fica como estava).
+   Recebe: pref — a janela.
+   Devolve: nada — atualiza _imvFora[pref].linhas. */
+function imvForaColher(pref){
+  const ed=imvForaEd(pref);if(ed.estado!=='sim')return;
+  const d=document.getElementById(pref+'_foraDia');if(d)ed.dia=String(d.value==null?'':d.value);
+  ed.linhas.forEach((f,i)=>{
+    const n=document.getElementById(pref+'_fn_'+i),q=document.getElementById(pref+'_fq_'+i);
+    if(n)f.nome=String(n.value==null?'':n.value);
+    if(q)f.quota=String(q.value==null?'':q.value);
+  });
+}
+/* Os de fora como estão escritos, para as contas ao vivo (o exemplo das
+   quotas, a frase): só as linhas com nome e quota válidos.
+   Recebe: pref — a janela.
+   Devolve: null (por confirmar), [] ou a lista [{nome, quota}]. */
+function imvForaRascunho(pref){
+  const ed=imvForaEd(pref);
+  if(!ed.estado)return null;
+  if(ed.estado==='nao')return [];
+  return ed.linhas.map(f=>({nome:String(f.nome||'').trim(),quota:imvLerQuota(f.quota)})).filter(f=>f.nome&&f.quota>0&&f.quota<100);
+}
+/* Uma percentagem escrita, lida como as taxas (a vírgula e o ponto são
+   decimais) e arredondada ao centésimo.
+   Recebe: v — o texto do campo (ou um número).
+   Devolve: o número; NaN quando está em branco. */
+function imvLerQuota(v){
+  if(typeof v==='number')return isFinite(v)?Math.round(v*100)/100:NaN;
+  const s=String(v==null?'':v).trim();if(!s||!/\d/.test(s))return NaN;
+  return Math.round(numTaxa(s)*100)/100;
+}
+/* Os de fora validados, para gravar ou enviar: as linhas em branco caem; cada
+   uma com nome e quota entre 0 e 100 (as regras do servidor,
+   worker/src/lib/acesso.js:validarFora); a soma abaixo de 100; com «Sim»,
+   pelo menos um.
+   Recebe: pref — a janela.
+   Devolve: {fora} (null, [] ou [{id?, nome, quota}]) ou {erro:{campo, msg}}. */
+function imvForaValidar(pref){
+  imvForaColher(pref);
+  const ed=imvForaEd(pref);
+  if(!ed.estado)return {fora:null};
+  if(ed.estado==='nao')return {fora:[]};
+  const out=[];let soma=0,ultimo='';
+  for(let i=0;i<ed.linhas.length;i++){
+    const f=ed.linhas[i],nome=String(f.nome||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,80),q=imvLerQuota(f.quota);
+    if(!nome&&!String(f.quota||'').trim())continue;
+    if(!nome)return {erro:{campo:pref+'_fn_'+i,msg:'Escreve o nome de quem é dono.'}};
+    if(!(q>0&&q<100))return {erro:{campo:pref+'_fq_'+i,msg:'A quota é uma percentagem entre 0 e 100.'}};
+    soma+=Math.round(q*100);ultimo=pref+'_fq_'+i;
+    out.push(Object.assign(f.id?{id:f.id}:{},{nome,quota:q}));
+  }
+  if(!out.length)return {erro:{campo:'selb_'+pref+'_foraEstado',msg:'Adiciona quem é dono fora da app, ou escolhe «Não, mais ninguém».'}};
+  if(soma>=10000)return {erro:{campo:ultimo,msg:'As quotas de quem está fora da app têm de somar menos de 100 %.'}};
+  return {fora:out};
+}
+/* Repinta a janela onde os de fora estão a ser escritos: o formulário do
+   imóvel ou a proposta.
+   Recebe: pref — a janela.
+   Devolve: nada. */
+function imvForaRepintar(pref){
+  if(pref==='p'){collectProp();repaintProp();return}
+  imvPropostaRepintar();
+}
+/* O seletor «Há outros donos fora da app?» do formulário mudou: com «Sim» e
+   sem linhas, nasce uma em branco.
+   Devolve: nada — repinta o formulário. */
+function imvForaMudouNoForm(){imvForaEscolha('p',val('p_foraEstado'))}
+/* Aplica a escolha da pergunta dos de fora numa janela.
+   Recebe: pref — a janela; v — '', 'nao' ou 'sim'.
+   Devolve: nada — repinta a janela. */
+function imvForaEscolha(pref,v){
+  const ed=imvForaEd(pref);
+  imvForaColher(pref);
+  ed.estado=['nao','sim'].indexOf(v)>-1?v:'';
+  if(ed.estado==='sim'&&!ed.linhas.length)ed.linhas.push({id:'',nome:'',quota:''});
+  imvForaRepintar(pref);
+}
+/* «Adicionar dono fora da app»: uma linha em branco no fim.
+   Recebe: pref — a janela.
+   Devolve: nada — repinta a janela. */
+function imvForaAdicionar(pref){
+  const ed=imvForaEd(pref);
+  imvForaColher(pref);
+  ed.estado='sim';ed.linhas.push({id:'',nome:'',quota:''});
+  imvForaRepintar(pref);
+}
+/* O remover de uma linha dos de fora; sem linhas, a resposta volta a «Não».
+   Recebe: pref — a janela; i — o índice da linha.
+   Devolve: nada — repinta a janela. */
+function imvForaRemover(pref,i){
+  const ed=imvForaEd(pref);
+  imvForaColher(pref);
+  ed.linhas.splice(Number(i),1);
+  if(!ed.linhas.length)ed.estado='nao';
+  imvForaRepintar(pref);
+}
+/* As percentagens entre as contas acertadas como o servidor as acerta
+   (worker/src/lib/acesso.js:acertarQuotas, D93): cada uma ao centésimo e a
+   soma exatamente 100, com o que falta (ou sobra) do arredondamento na
+   última — só o arredondamento, até 0,05 pontos por percentagem; 50/49,6
+   não passa. Se a última ficasse negativa, o acerto vai para a maior.
+   Recebe: shares — {id: percentagem}, pela ordem do ecrã.
+   Devolve: {quotas} ou {erro, soma} (a soma escrita, para a frase). */
+function imvAcertarQuotas(shares){
+  const ids=Object.keys(shares||{});
+  const cent=ids.map(k=>Math.round(Number(shares[k])*100));
+  const soma=cent.reduce((n,v)=>n+v,0)/100;
+  if(!ids.length||cent.some(v=>!isFinite(v)||v<0))return {erro:'Percentagens inválidas.',soma};
+  const falta=10000-cent.reduce((n,v)=>n+v,0);
+  if(Math.abs(falta)>5*ids.length)return {erro:'As percentagens têm de somar 100 (agora somam '+dec(soma)+').',soma};
+  let k=ids.length-1;
+  if(cent[k]+falta<0)cent.forEach((v,j)=>{if(v>cent[k])k=j});
+  cent[k]+=falta;
+  const quotas={};ids.forEach((u,j)=>{quotas[u]=cent[j]/100});
+  return {quotas};
+}
+/* As percentagens da casa toda de cada conta, com os de fora a abater,
+   passadas a percentagens entre as contas (o ownerShares, que soma 100 entre
+   elas — o que os Saldos e o servidor guardam) e acertadas.
+   Recebe: casa — {id: % da casa toda}; foraSoma — a soma dos de fora (%).
+   Devolve: {quotas} ou {erro, soma} — a soma da casa toda, com os de fora. */
+function imvQuotasEntreContas(casa,foraSoma){
+  const ids=Object.keys(casa||{}),f=Number(foraSoma)||0;
+  const total=Math.round((sum(ids.map(u=>Number(casa[u])||0))+f)*100)/100;
+  if(ids.some(u=>!(Number(casa[u])>=0)))return {erro:'Percentagens inválidas.',soma:total};
+  if(Math.abs(total*100-10000)>5*(ids.length+1))return {erro:'As percentagens têm de somar 100 (agora somam '+dec(total)+').',soma:total};
+  const resto=100-f,rel={};
+  ids.forEach(u=>{rel[u]=resto>0?Math.round(Number(casa[u])/resto*10000)/100:0});
+  const a=imvAcertarQuotas(rel);
+  return a.erro?Object.assign(a,{soma:total}):a;
+}
+/* As percentagens das contas como ficam gravadas, a partir das escritas
+   (em % da casa toda) e dos de fora: em branco, partes iguais do que sobra;
+   escritas todas, têm de somar 100 com os de fora, a menos do arredondamento
+   (0,05 pontos por percentagem, a tolerância do servidor) — a diferença não
+   se espalha em silêncio pelas escritas: é de alguém, e diz-se quem nos de
+   fora (D93). As escritas ficam como estão (o sharesOf divide-as entre as
+   contas, e três de 33,33 dão um terço a cada). Com os de fora e
+   algum em branco, os em branco ficam escritos com a sua parte do que sobra,
+   para o sharesOf (que divide entre as contas) dar a quota certa.
+   Recebe: os — os ids das contas com ficha; raw — o ownerShares escrito;
+   fora — os de fora (null, [] ou a lista, já válidos).
+   Devolve: {sh, soma, falha} — o ownerShares a gravar, a soma da casa toda
+   com os de fora (só com alguma escrita), e falha true quando não somam 100. */
+function imvQuotasCalcular(os,raw,fora){
+  raw=raw||{};
+  const fs=sum((fora||[]).map(f=>Number(f.quota)||0));
+  const tem=o=>raw[o]!=null&&raw[o]!==''&&isFinite(Number(raw[o]))&&Number(raw[o])>=0;
+  const escritas=os.filter(tem),branco=os.filter(o=>!tem(o)),sh=Object.assign({},raw);
+  if(!escritas.length)return {sh,soma:null,falha:false};
+  const soma=Math.round((sum(escritas.map(o=>Number(raw[o])))+fs)*100)/100;
+  if(!branco.length&&Math.abs(soma*100-10000)>5*(escritas.length+(fora||[]).length))return {sh,soma,falha:true};
+  if(branco.length&&soma>100.005)return {sh,soma,falha:true};
+  if(branco.length&&fs>0){
+    const resto=Math.max(0,100-soma),cada=Math.floor(resto/branco.length*100)/100;
+    branco.forEach((o,i)=>{sh[o]=i===branco.length-1?Math.round((resto-cada*(branco.length-1))*100)/100:cada});
+  }
+  return {sh,soma,falha:false};
+}
+/* A frase de quando as quotas escritas não somam 100.
+   Recebe: soma — a soma da casa toda, com os de fora (%).
+   Devolve: a frase (texto). */
+function imvFraseQuotasSoma(soma){
+  return 'As quotas somam '+dec(Math.round(soma*100)/100)+' %, e têm de somar 100 %. Se o resto é de alguém sem conta na app, diz quem em «Há outros donos fora da app?».';
+}
+/* As quotas do formulário sem nuvem, validadas e prontas a gravar (D08,
+   D93): os de fora (imvForaValidar) e as percentagens das contas, escritas
+   como % da casa toda (imvQuotasCalcular).
+   Devolve: {ok:true} — e o pForm com o comproprietariosFora e o ownerShares
+   novos — ou {erro:{campo, msg}} sem mexer em nada. */
+function imvQuotasDoFormulario(){
+  const p=pForm,v=imvForaValidar('p');
+  if(v.erro)return v;
+  const fora=v.fora===null?null:normForaDaApp(v.fora);
+  const os=(p.ownerIds||[]).filter(o=>owner(o)),c=imvQuotasCalcular(os,p.ownerShares,fora);
+  if(c.falha){const o=os.find(x=>(p.ownerShares||{})[x]!=null&&p.ownerShares[x]!=='')||os[0];return {erro:{campo:'p_share_'+o,msg:imvFraseQuotasSoma(c.soma)}}}
+  p.comproprietariosFora=fora;
+  p.ownerShares=c.sh;
+  return {ok:true};
 }
 /* Um segmentado de duas escolhas do formulário (o destino, o tipo de
    arrendamento), com a frase da escolha feita por baixo. O realce é uma peça
@@ -566,36 +1596,58 @@ function imvSegmentado(rotulo,ops,atual,fn){
     <div class="hint imv-seg-frase">${on[2]}</div></div>`;
 }
 /* Constrói o HTML do formulário do imóvel a partir de pForm, em grupos como
-   a prancheta M-NovoImovel: o nome, a morada, o destino e o tipo de
-   arrendamento (com os quartos); os proprietários e as quotas-partes; os
-   valores; as hipotecas; as despesas fixas; e, recolhidos, as fotos, os dados
-   registais e fiscais, e o anúncio com os comentários. Só lê — quem escreve de
-   volta é collectProp().
+   a prancheta M-NovoImovel, pela ordem das respostas (N057, N058): o nome, a
+   morada e «O imóvel fica fora de Portugal» (com o país e o código da
+   tabela X), o destino (com a nota dos contratos por acabar num «Uso
+   próprio», N129), o tipo de arrendamento com os quartos e a parte
+   arrendada de cada quarto (KAN-152: cada quarto num cartão, com o nome, a
+   parte e o remover numa linha, e o cabeçalho com as mesmas colunas, o
+   «Parte da casa» por cima dos campos da parte — estilos.css:.imv-quarto), e «Não sou dono: arrendo-o e subarrendo-o» (N023); o
+   grupo «Para o Anexo F», sempre aberto, com o código da freguesia, o tipo
+   de prédio, o artigo e a fração ou secção; os proprietários e as
+   quotas-partes; os valores; as hipotecas; as despesas fixas; e, recolhidos,
+   as fotos, os dados registais (os do contrato em PDF, o VPT, a afetação, o
+   6A e o 6B) e o anúncio com os comentários.
+   Cada campo aparece quando as respostas de cima o fazem contar — e sempre
+   que já tem valor, para nunca se gravar um campo escondido: o que é só de
+   Portugal (imvEmPortugal), o que é de um imóvel com rendas num ano que a
+   Declaração resume (imvArrenda, e não só o destino de hoje), o que é de um
+   urbano (o tipo nasce «—» e só «Rústico» esconde) e o que é de quem é dono
+   (imvSubAtivo). Só lê — quem escreve de volta é collectProp().
    Devolve: string de HTML do formulário, pronta a inserir com innerHTML. */
 function propBody(){
-  const p=pForm,ls=p.loans||[];
+  const p=pForm,ls=p.loans||[],R=p.reabilitacao||{},sub=imvSubAtivo(p);
+  /* a aquisição e as hipotecas não são de quem subarrenda (N058) */
+  const aquisicao=!sub||p.purchase>0||!!p.purchaseDate||!!R.tipo,hipotecas=servicoLigado('credits')&&(!sub||ls.length>0);
   return `<div class="form imv-form">
     <div class="sect imv-grupo">
       <label data-parte="nome">Nome <span class="req">*</span><input id="p_name" value="${esc(p.name)}" placeholder="Ex: T2 Lisboa" autocomplete="off"></label>
       <label data-parte="morada">Morada<input id="p_addr" value="${esc(p.address)}" placeholder="Opcional" autocomplete="off"></label>
+      ${imvForaPTHtml(p)}
       ${imvSegmentado('Destino do imóvel',[['investimento','Arrendamento','Para render: tem contratos e rendas.'],['proprio','Uso próprio','Para ti ou para a família, sem rendas.']],p.use,'setUse')}
+      ${imvUsoProprioAviso(p)}
       ${p.use==='investimento'?imvSegmentado('Tipo de arrendamento',[['inteiro','Imóvel inteiro','Um contrato só, para o imóvel todo.'],['quartos','Por quartos','Um contrato por quarto.']],p.rentalMode,'setMode'):''}
-      ${p.use==='investimento'&&p.rentalMode==='quartos'?`<div class="imv-campo" data-parte="quartos"><div class="flabel">Quartos (nome opcional)</div>
-        <div class="imv-quartos">${(p.rooms||[]).map(r=>`<div class="roomrow" data-parte="q-${esc(r.id)}">
+      ${p.use==='investimento'&&p.rentalMode==='quartos'?`<div class="imv-campo" data-parte="quartos"><div class="imv-quartos-cab"><div class="flabel">Quartos <span class="imv-quartos-nome">(nome&nbsp;opcional)</span></div>
+          <span class="imv-quartos-parte">Parte da casa</span><button type="button" class="imv-ajuda" data-toca="camada" data-click="imvExplicarParte()" aria-label="Explicar: ${esc(IMV_PARTE_QUARTO_AJUDA.titulo)}" aria-haspopup="dialog">${ic('ajuda',18)}</button></div>
+        <div class="imv-quartos">${(p.rooms||[]).map(r=>{const v=imvParteDoQuarto(r.parte);return `<div class="roomrow imv-quarto" data-parte="q-${esc(r.id)}">
           <input id="p_room_${r.id}" value="${esc(r.name)}" placeholder="Ex: Quarto da varanda" aria-label="Nome do quarto (opcional)" autocomplete="off">
-          <button type="button" class="btn ghost so-icone" aria-label="Remover ${esc(r.name||'o quarto')}" data-toca="rascunho" data-click="delRoom('${r.id}')">${ic('x',18)}</button></div>`).join('')}
-          <button type="button" class="btn sm imv-mais" data-parte="q-mais" data-toca="rascunho" data-click="addRoom()">${ic('plus',16)} Adicionar quarto</button></div></div>`:''}
+          <span class="imv-pct"><input id="p_room_parte_${r.id}" type="text" inputmode="decimal" value="${typeof v==='number'?esc(dec(v)):esc(r.parte==null?'':String(r.parte))}" placeholder="Opcional" aria-label="Parte da casa de ${esc(r.name||'o quarto')} (%, opcional)" data-input="imvPartesEscritas()" autocomplete="off"><span aria-hidden="true">%</span></span>
+          <button type="button" class="btn ghost so-icone" aria-label="Remover ${esc(r.name||'o quarto')}" data-toca="rascunho" data-click="delRoom('${r.id}')">${ic('x',18)}</button></div>`}).join('')}
+          <button type="button" class="btn sm imv-mais" data-parte="q-mais" data-toca="rascunho" data-click="addRoom()">${ic('plus',16)} Adicionar quarto</button></div>
+        <div id="imv_partesSoma" class="imv-lugar" aria-live="polite">${imvPartesSomaHtml(p)}</div></div>`:''}
+      ${imvSubSect(p)}
     </div>
+    ${imvAnexoFSect(p)}
     ${seccaoDosDonos()}
     <div class="sect imv-grupo">
       ${imvCab('Valores')}
       <div class="imv-2col">
         <label>Valor de mercado (€)<input id="p_value" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.value)}" placeholder="Opcional" autocomplete="off"></label>
-        <label>Valor de aquisição (€)<input id="p_purchase" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.purchase)}" placeholder="Opcional" autocomplete="off"></label></div>
-      <label>Data de aquisição<input id="p_purchaseDate" type="date" value="${p.purchaseDate||''}"></label>
-      <div class="hint imv-colado">Serve para o Anexo G, se um dia venderes.</div>
+        ${aquisicao?`<label>Valor de aquisição (€)<input id="p_purchase" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.purchase)}" placeholder="Opcional" autocomplete="off"></label>`:''}</div>
+      ${aquisicao?`<label>Data de aquisição${R.tipo?' <span class="req">*</span>':''}<input id="p_purchaseDate" type="date" value="${p.purchaseDate||''}"></label>
+      <div class="hint imv-colado">Serve para o Anexo G, se um dia venderes${R.tipo?', e para o quadro 6A do imóvel reabilitado':''}.</div>`:''}
     </div>
-    ${!servicoLigado('credits')?'':`<div class="sect imv-grupo">
+    ${!hipotecas?'':`<div class="sect imv-grupo">
       ${imvCab('Hipotecas',`<span class="small num">${ls.length?(ls.length+(ls.length===1?' hipoteca · ':' hipotecas · ')+euro2(payOf(p))+'/mês'):'nenhuma'}</span>`)}
       ${ls.map((l,i)=>loanSect(l,i)).join('')}
       ${ls.length>1?`<div class="card u-bg-v-tint u-p-12px">
@@ -606,42 +1658,86 @@ function propBody(){
     </div>`}
     ${fixasSect()}
     ${fold('photos','Fotos',fileBlock('',p.photos||[],'p_photoin','propAddPhotos','delPropPhoto',{photos:true,move:1,hint:'A primeira foto é a capa do imóvel. Arrasta pelo puxador para reordenar.'}),{icon:'photo',open:!!(p.photos||[]).length,summary:(p.photos||[]).length?p.photos.length+' foto'+(p.photos.length===1?'':'s'):'a primeira é a capa'})}
-    ${fold('reg','Dados registais e fiscais',`
-      <div class="row">
-        <label>Freguesia<input id="p_freguesia" value="${esc(p.freguesia||p.parish||'')}" placeholder="Opcional"></label>
-        <label>Concelho<input id="p_concelho" value="${esc(p.concelho||'')}" placeholder="Opcional"></label></div>
-      <div class="row3">
-        <label>Distrito<input id="p_distrito" value="${esc(p.distrito||'')}" placeholder="Opcional"></label>
-        <label>Código da freguesia (opcional)<input id="p_freguesiaCodigo" value="${esc(p.freguesiaCodigo||'')}" inputmode="numeric" maxlength="6" placeholder="Ex: 110623" autocomplete="off"></label>
-        <label>Tipo de prédio${sel('p_tipoPredio',p.tipoPredio||'',[{v:'',label:'—'},{v:'U',label:'Urbano'},{v:'R',label:'Rústico'}],'','rascunho')}</label></div>
-      <div class="row">
-        <label>Tipologia${sel('p_tipologia',p.tipologia||'',[{v:'',label:'—'}].concat(['T0','T1','T2','T3','T4','T5','T6'].map(x=>({v:x,label:x}))),'','rascunho')}</label>
-        <label>VPT (€)<input id="p_vpt" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.vpt)}" placeholder="Opcional" autocomplete="off"></label></div>
-      <div class="row3">
-        <label>Fração autónoma (opcional)<input id="p_fraction" value="${esc(p.fraction||'')}" placeholder="Ex: A"></label>
-        <label>Andar (opcional)<input id="p_floor" value="${esc(p.floor||'')}" placeholder="Ex: 2.º"></label>
-        <label>Descrição predial n.º (opcional)<input id="p_registry" value="${esc(p.registry)}" placeholder="Ex: 15937"></label></div>
-      <div class="row3">
-        <label>Rua<input id="p_street" value="${esc(p.street||'')}" placeholder="Opcional"></label>
-        <label>Número da porta<input id="p_doorNumber" value="${esc(p.doorNumber||'')}" placeholder="Opcional"></label>
-        <label>Código postal (opcional)<input id="p_postalCode" value="${esc(p.postalCode||'')}" placeholder="Ex: 1200-195"></label></div>
-      <label>Localidade<input id="p_locality" value="${esc(p.locality||'')}" placeholder="Opcional"></label>
-      <div class="row">
-        <label>Artigo matricial (opcional)<input id="p_matrix" value="${esc(p.matrix)}" placeholder="Ex: 4651"></label>
-        <label>Licença de utilização (opcional)<input id="p_licence" value="${esc(p.licence)}" placeholder="Ex: Alvará n.º 26/2013"></label></div>
-      <div class="row3">
-        <label>Certificado energético (opcional)<input id="p_energyCert" value="${esc(p.energyCert)}" placeholder="Ex: SCE395442330"></label>
-        <label>Classe (opcional)<input id="p_energyClass" value="${esc(p.energyClass)}" placeholder="Ex: D"></label>
-        <label>Válido até<input id="p_energyValid" type="date" value="${p.energyValid||''}"></label></div>
-      <div class="hint">Usados nas cláusulas do contrato em PDF e no resumo do Anexo F. Deixa em branco o que não se aplicar — as frases correspondentes são omitidas.
-        O código da freguesia (6 dígitos), o tipo de prédio e o artigo vêm da caderneta predial ou da nota de cobrança do IMI; o Anexo F pede-os em cada linha do quadro das rendas.
-        O VPT serve para repartir os gastos quando só se arrenda parte do imóvel.</div>`,
-      {icon:'recibo',summary:[esc(p.freguesia||p.parish||''),p.freguesiaCodigo?'freguesia n.º '+esc(p.freguesiaCodigo):'',p.registry?'descrição predial n.º '+esc(p.registry):''].filter(Boolean).join(' · ')||'para o contrato e o Anexo F'})}
+    ${fold('reg','Dados registais',imvRegistaisCampos(p),
+      {icon:'recibo',summary:[esc(p.freguesia||p.parish||''),p.freguesiaCodigo?'freguesia n.º '+esc(p.freguesiaCodigo):'',p.registry?'descrição predial n.º '+esc(p.registry):''].filter(Boolean).join(' · ')||'para o contrato em PDF'})}
     ${fold('text','Anúncio e comentários',`<label>Descrição para anúncios<textarea id="p_listing" placeholder="Opcional">${esc(p.listing||'')}</textarea></label>
       ${richEditor('Comentários dos proprietários','p_notes',p.notes,'Opcional')}
       <div class="hint">Os comentários dos proprietários nunca chegam a quem colabora.</div>`,
       {icon:'lista',open:!!(p.listing||p.notes),summary:p.listing||p.notes?'com texto':'os comentários ficam entre os donos'})}
     <div class="hint">A renda, as datas e os inquilinos ficam no contrato, não aqui.</div></div>`;
+}
+/* O grupo «Para o Anexo F» do formulário, sempre aberto (N057): o código da
+   freguesia, o tipo de prédio, o artigo matricial e a fração — a
+   identificação matricial que o Anexo F pede em cada linha das rendas. Num
+   rústico, o campo da fração leva a secção (como no artigo R 155 G); o tipo
+   nunca se adivinha pela fração (a de um rústico é a secção). Aparece num
+   imóvel em Portugal de arrendamento (imvArrenda: o destino, ou rendas num
+   ano que a Declaração resume), e sempre que algum dos quatro já está
+   escrito. Os campos continuam opcionais para guardar (a regra dos
+   formulários: o exemplo com «(opcional)» no rótulo); a dica diz que o
+   Anexo F os pede, e a ficha e a Declaração dizem o que falta.
+   Recebe: p — o imóvel do formulário.
+   Devolve: o HTML do grupo ('' quando não se aplica). */
+function imvAnexoFSect(p){
+  const escrito=!!(p.freguesiaCodigo||p.tipoPredio||String(p.matrix||'').trim()||String(p.fraction||'').trim());
+  if(!escrito&&!(imvEmPortugal(p)&&imvArrenda(p)))return '';
+  const rus=p.tipoPredio==='R';
+  return `<div class="sect imv-grupo" id="imv_anexoF">
+      ${imvCab('Para o Anexo F','<span class="small">da caderneta predial</span>')}
+      <div class="imv-2col">
+        <label>Código da freguesia (opcional)<input id="p_freguesiaCodigo" value="${esc(p.freguesiaCodigo||'')}" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="Ex: 110623" autocomplete="off" data-input="imvMatrizEscrito()"></label>
+        <label>Tipo de prédio${sel('p_tipoPredio',p.tipoPredio||'',[{v:'',label:'—'},{v:'U',label:'Urbano'},{v:'R',label:'Rústico'}],'imvTipoPredioMudou','rascunho')}</label></div>
+      <div id="imv_lugar" class="imv-lugar">${imvLugarHtml(p)}</div>
+      <div class="imv-2col">
+        <label>Artigo matricial (opcional)<input id="p_matrix" value="${esc(p.matrix)}" placeholder="Ex: 4651" autocomplete="off" data-input="imvMatrizEscrito()"></label>
+        <label>${rus?'Secção (opcional)':'Fração autónoma (opcional)'}<input id="p_fraction" value="${esc(p.fraction||'')}" placeholder="Ex: ${rus?'G':'A'}" autocomplete="off"></label></div>
+      <div id="imv_matriz">${imvMatrizHtml(p)}</div>
+      <div class="hint">O código da freguesia (6 caracteres), o tipo de prédio e o artigo vêm da caderneta predial atual (no Portal das Finanças) ou da nota de cobrança do IMI mais recente; o Anexo F pede-os em cada linha do quadro das rendas. Podes guardar sem eles: a ficha e a Declaração dizem o que falta.
+        ${rus?'Num prédio rústico, a secção vai no campo da fração (no artigo R 155 G, a secção é a G).':'A fração é a letra do prédio em propriedade horizontal; uma moradia não a tem.'}
+        Em outubro de 2025 foram repostas cerca de 300 freguesias que estavam em uniões (Lei 25-A/2025): se o prédio era de uma união, o código e o artigo podem ter mudado — usa a caderneta de agora, não a da compra.</div></div>`;
+}
+/* O tipo de prédio mudou: num rústico, o campo da fração passa a «Secção» e
+   a tipologia, o andar, o certificado energético e o 6A deixam de se pedir
+   (o que já tem valor fica à vista).
+   Devolve: nada — repinta o formulário. */
+function imvTipoPredioMudou(){collectProp();repaintProp()}
+/* Os campos da dobra «Dados registais»: os do contrato em PDF (a freguesia,
+   o concelho e o distrito por extenso, a tipologia, o andar, a descrição
+   predial, a rua, a porta, o código postal, a localidade, a licença e o
+   certificado energético), o VPT, a afetação e os benefícios do quadro 6
+   (imvBeneficiosHtml). O que é só de Portugal (a freguesia, o concelho, o
+   distrito, o VPT, a afetação) sai num imóvel lá fora, o que é de um
+   urbano (a tipologia, o andar, o certificado energético) num rústico, e a
+   afetação num subarrendado — menos o que já tem valor (N058).
+   Recebe: p — o imóvel do formulário.
+   Devolve: o HTML (texto). */
+function imvRegistaisCampos(p){
+  const pt=imvEmPortugal(p),rus=p.tipoPredio==='R',sub=imvSubAtivo(p);
+  const tem=v=>!!String(v==null?'':v).trim();
+  const vpt=pt||p.vpt>0,af=(pt&&!sub)||tem(p.afetacao);
+  const fila=xs=>{const v=xs.filter(Boolean);return !v.length?'':v.length===1?v[0]:`<div class="${v.length>2?'row3':'row'}">${v.join('')}</div>`};
+  return `${fila([pt||tem(p.freguesia||p.parish)?`<label>Freguesia<input id="p_freguesia" value="${esc(p.freguesia||p.parish||'')}" placeholder="Opcional" data-input="imvLugarPintar()"></label>`:'',
+      pt||tem(p.concelho)?`<label>Concelho<input id="p_concelho" value="${esc(p.concelho||'')}" placeholder="Opcional" data-input="imvLugarPintar()"></label>`:'',
+      pt||tem(p.distrito)?`<label>Distrito<input id="p_distrito" value="${esc(p.distrito||'')}" placeholder="Opcional" data-input="imvLugarPintar()"></label>`:''])}
+      <div id="imv_lugarNota" class="imv-lugar">${imvLugarNotaHtml(p)}</div>
+      ${fila([!rus||tem(p.tipologia)?`<label>Tipologia${sel('p_tipologia',p.tipologia||'',[{v:'',label:'—'}].concat(['T0','T1','T2','T3','T4','T5','T6'].map(x=>({v:x,label:x}))),'','rascunho')}</label>`:'',
+      vpt?`<label>VPT (€)<input id="p_vpt" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.vpt)}" placeholder="Opcional" autocomplete="off"></label>`:''])}
+      ${af?`<label>Afetação (da caderneta)${sel('p_afetacao',p.afetacao||'',IMV_AFETACOES,'imvAfetacaoMudou','rascunho')}</label>`:''}
+      ${fila([!rus||tem(p.floor)?`<label>Andar (opcional)<input id="p_floor" value="${esc(p.floor||'')}" placeholder="Ex: 2.º"></label>`:'',
+      `<label>Descrição predial n.º (opcional)<input id="p_registry" value="${esc(p.registry)}" placeholder="Ex: 15937"></label>`])}
+      <div class="row3">
+        <label>Rua<input id="p_street" value="${esc(p.street||'')}" placeholder="Opcional"></label>
+        <label>Número da porta<input id="p_doorNumber" value="${esc(p.doorNumber||'')}" placeholder="Opcional"></label>
+        <label>Código postal (opcional)<input id="p_postalCode" value="${esc(p.postalCode||'')}" placeholder="Ex: 1200-195"></label></div>
+      <div class="row">
+        <label>Localidade<input id="p_locality" value="${esc(p.locality||'')}" placeholder="Opcional"></label>
+        <label>Licença de utilização (opcional)<input id="p_licence" value="${esc(p.licence)}" placeholder="Ex: Alvará n.º 26/2013"></label></div>
+      ${!rus||tem(p.energyCert)||tem(p.energyClass)||tem(p.energyValid)?`<div class="row3">
+        <label>Certificado energético (opcional)<input id="p_energyCert" value="${esc(p.energyCert)}" placeholder="Ex: SCE395442330"></label>
+        <label>Classe (opcional)<input id="p_energyClass" value="${esc(p.energyClass)}" placeholder="Ex: D"></label>
+        <label>Válido até<input id="p_energyValid" type="date" value="${p.energyValid||''}"></label></div>`:''}
+      <div class="hint">Usados nas cláusulas do contrato em PDF. Deixa em branco o que não se aplicar — as frases correspondentes são omitidas.${vpt?' O VPT serve para repartir os gastos quando só se arrenda parte do imóvel.':''}${af?' A afetação decide o AIMI: só contam os prédios urbanos de habitação e os terrenos para construção. Num imóvel que não é de habitação, pergunta-se também pela Loja com História (quadro 6B).':''}</div>
+      ${imvBeneficiosHtml(p)}`;
 }
 // Secção de uma hipoteca no formulário: no topo, o «Ler a partir da FINE ou
 // do contrato» (fine.js:fineSect, só fora de produção); depois os campos
@@ -684,13 +1780,13 @@ function loanSect(l,i){
       ${l.type==='mista'?`<label${fineMarca(l,'amortFeeFix')}>Comissão amort. — fase fixa (%)<input id="l_ffix_${l.id}" type="text" inputmode="decimal" value="${l.amortFeeFix!=null?dec(l.amortFeeFix):''}" placeholder="Opcional" autocomplete="off" data-input="liveLoan('${l.id}')"></label>`:''}
       <label${fineMarca(l,'amortFeeVar')}>Comissão amort. — taxa variável (%)<input id="l_fvar_${l.id}" type="text" inputmode="decimal" value="${l.amortFeeVar!=null?dec(l.amortFeeVar):''}" placeholder="Opcional" autocomplete="off" data-input="liveLoan('${l.id}')"></label></div>`:''}
     ${loanProdSect(l)}
-    <label class="check"><input type="checkbox" id="l_stamp_${l.id}" ${l.stampTax?'checked':''} data-change="toggleStamp('${l.id}')">
+    <label class="check"><input type="checkbox" role="switch" id="l_stamp_${l.id}" ${l.stampTax?'checked':''} data-change="toggleStamp('${l.id}')">
       Pagar imposto do selo sobre os juros (${dec(db.settings.stampPct??4)}%)</label>
     <div class="hint u-mt-n4px">Créditos mais antigos podem não o ter. Desliga se a tua prestação não o inclui.</div>
     <div class="card u-bg-v-tint" id="loanBox_${l.id}">${loanBox(l)}</div>
     ${fileBlock('FINE e outros documentos',l.files||[],'l_filein_'+l.id,'loanAddFiles','delLoanFile',
       {arg:l.id,addLabel:'Anexar documento',hint:'Ficha de Informação Normalizada Europeia, escritura, plano de amortização, cartas do banco.'})}
-    <label class="check"><input type="checkbox" id="l_autorec_${l.id}" ${l.autoRec!==false?'checked':''}> Criar movimento recorrente da prestação</label>
+    <label class="check"><input type="checkbox" role="switch" id="l_autorec_${l.id}" ${l.autoRec!==false?'checked':''}> Criar movimento recorrente da prestação</label>
     <div class="hint u-mt-n4px">Todos os meses a app pede para confirmar a prestação em Planeados, já com a hipoteca associada.</div>
     </div>`;
 }
@@ -707,9 +1803,23 @@ function collectProp(){
   if(has('p_vpt'))p.vpt=Math.max(0,num(val('p_vpt')));
   ['imi','condominio','seguro'].forEach(k=>{if(has('p_'+k))p[k]=Math.max(0,Math.round(num(val('p_'+k))*100)/100)});
   if(has('p_seguroMes'))p.seguroMes=Math.min(12,Math.max(0,Math.round(num(val('p_seguroMes')))));
-  ['parish','freguesia','concelho','distrito','freguesiaCodigo','tipoPredio','tipologia','purchaseDate','fraction','floor','street','doorNumber','postalCode','locality','registry','matrix','licence','energyCert','energyClass','energyValid'].forEach(k=>{
+  ['parish','freguesia','concelho','distrito','freguesiaCodigo','tipoPredio','tipologia','afetacao','purchaseDate','fraction','floor','street','doorNumber','postalCode','locality','registry','matrix','licence','energyCert','energyClass','energyValid'].forEach(k=>{
     const e=document.getElementById('p_'+k);if(e)p[k]=e.value});
-  p.freguesiaCodigo=String(p.freguesiaCodigo||'').trim();   /* a validação ao guardar conta dígitos, não espaços */
+  p.freguesiaCodigo=imvCodigoFreguesia(p.freguesiaCodigo);   /* sem espaços e em maiúsculas: 0302fe é 0302FE (D136) */
+  /* o país (D133): em branco, ou «Portugal», é Portugal; o código da tabela X só fora dele */
+  if(has('p_pais'))p.pais=paisDoImovel(val('p_pais'));
+  if(has('p_paisCodigo'))p.paisCodigo=String(val('p_paisCodigo')||'').trim();
+  if(!paisDoImovel(p.pais))p.paisCodigo='';
+  /* o imóvel reabilitado (6A, D117): com «Não», os dados dele saem ao guardar (imvGravarFormulario) */
+  const R=Object.assign({tipo:'',inicio:'',conclusao:'',certificado:false},p.reabilitacao||{});
+  if(has('p_reabTipo'))R.tipo=['aru','nrau'].indexOf(val('p_reabTipo'))>-1?val('p_reabTipo'):'';
+  if(has('p_reabInicio'))R.inicio=val('p_reabInicio');
+  if(has('p_reabConclusao'))R.conclusao=val('p_reabConclusao');
+  if(has('p_reabCertificado'))R.certificado=chk('p_reabCertificado');
+  p.reabilitacao=R;
+  if(has('p_lojaHistoria'))p.lojaComHistoria=chk('p_lojaHistoria');
+  /* «Confirmei na caderneta» (D135): marcado, o dia em que se confirmou (o de antes, ou hoje) */
+  if(has('p_matrizConfirmada'))p.matrizConfirmada=chk('p_matrizConfirmada')?(p.matrizConfirmada||today()):'';
   if(document.getElementById('p_notes'))p.notes=richVal('p_notes');
   if(has('p_listing'))p.listing=val('p_listing');
   (p.rooms||[]).forEach(r=>{const e=document.getElementById('p_room_'+r.id);if(e)r.name=e.value});
@@ -717,6 +1827,20 @@ function collectProp(){
   const shr={};(p.ownerIds||[]).forEach(oid=>{const e=document.getElementById('p_share_'+oid);
     if(e&&String(e.value).trim()!==''){const v=numTaxa(e.value);if(v>=0)shr[oid]=v}else if(!e&&p.ownerShares&&p.ownerShares[oid]!=null&&p.ownerShares[oid]>=0)shr[oid]=p.ownerShares[oid]});
   p.ownerShares=shr;
+  imvForaColher('p');
+  /* o subarrendamento (D52) só o dono o vê e escreve: sem os campos no ecrã, fica o guardado */
+  const sub=Object.assign({ativo:false,nifSenhorio:'',rendaMensal:0,parte:'',rendaParte:0},p.subarrendamento||{});
+  if(has('p_sub_ativo')&&imvVejoCamposDeDono(p))sub.ativo=chk('p_sub_ativo');
+  if(sub.ativo&&has('p_sub_nif'))sub.nifSenhorio=String(val('p_sub_nif')).replace(/\D/g,'').slice(0,9);
+  if(sub.ativo&&has('p_sub_renda'))sub.rendaMensal=Math.max(0,Math.round(num(val('p_sub_renda'))*100)/100);
+  /* a casa toda ou uma parte e, sendo parte, a renda dela (N023) */
+  if(sub.ativo&&has('p_sub_parte')){const v=val('p_sub_parte');sub.parte=v==='toda'||v==='parte'?v:''}
+  if(sub.ativo&&sub.parte==='parte'&&has('p_sub_rendaParte'))sub.rendaParte=Math.max(0,Math.round(num(val('p_sub_rendaParte'))*100)/100);
+  p.subarrendamento=sub;
+  /* a parte da casa de cada quarto (KAN-152): em branco, null; escrita, a
+     percentagem, ou o texto como está para o imvPartesErro o recusar ao guardar */
+  (p.rooms||[]).forEach(r=>{const e=document.getElementById('p_room_parte_'+r.id);if(!e)return;
+    const v=imvParteDoQuarto(e.value);r.parte=typeof v==='number'?v:(String(e.value).trim()?String(e.value):null)});
   (p.loans||[]).forEach(l=>{
     const g=k=>document.getElementById('l_'+k+'_'+l.id);
     if(g('stamp'))l.stampTax=chk('l_stamp_'+l.id);
@@ -742,18 +1866,26 @@ function collectProp(){
     l.outstanding=saldoEmDivida(l,db.transactions);
   });
 }
-// Frase que explica a divisão das quotas-partes: partes iguais, soma 100%,
-// restante para quem não tem percentagem, ou soma diferente normalizada.
-// Recebe: owners — os proprietários do imóvel (objetos de pessoa, já filtrados);
-// custom — se há percentagens escritas à mão (booleano); sumSh — a soma dessas
-// percentagens (número, em %).
-// Devolve: string de HTML com a frase, para pôr no hint das quotas.
+/* A frase que explica a divisão das quotas-partes, com os de fora da app
+   (imvForaRascunho): partes iguais do que sobra, soma 100, o restante para
+   quem não tem percentagem, ou — escritas e a não somar 100 — o que falta e
+   onde se diz de quem é (não se normaliza em silêncio, D93).
+   Recebe: owners — os proprietários do imóvel (objetos de pessoa, já filtrados);
+   custom — se há percentagens escritas à mão (booleano); sumSh — a soma dessas
+   percentagens (número, em %).
+   Devolve: string de HTML com a frase, para pôr no hint das quotas. */
 function shareHint(owners,custom,sumSh){
   if(!owners.length)return 'Sem proprietários. Podes filtrar a visão geral por proprietário e as contas entre donos dividem-se pela quota-parte.';
-  if(!custom)return owners.length>1?`Partes iguais (${dec(Math.round(1000/owners.length)/10)}% cada). Escreve as percentagens para uma divisão diferente.`:'Proprietário único.';
-  const sh2=sharesOf(pForm),parts=owners.map(o=>`${esc(o.name.split(' ')[0])} ${pct(sh2[o.id],0)}`).join(' · ');
-  if(Math.abs(sumSh-100)<0.01)return `Soma 100%. ${parts}`;
-  return (sumSh<100?`Quem não tem percentagem fica com o restante. `:`Soma ${dec(Math.round(sumSh*100)/100)}%, normalizado. `)+parts;
+  const fora=imvForaRascunho('p')||[],fs=sum(fora.map(f=>f.quota)),resto=Math.max(0,100-fs);
+  const deFora=fora.length?` O resto (${dec(Math.round(fs*100)/100)}%) é de quem está fora da app.`:'';
+  if(!custom)return owners.length>1?`Partes iguais (${dec(Math.round(resto*10/owners.length)/10)}% cada). Escreve as percentagens para uma divisão diferente.${deFora}`
+    :(fora.length?`${esc(owners[0].name.split(' ')[0])} fica com ${dec(Math.round(resto*100)/100)}%.${deFora}`:'Proprietário único.');
+  const c=imvQuotasCalcular(owners.map(o=>o.id),pForm.ownerShares,fora);
+  if(c.falha)return esc(imvFraseQuotasSoma(c.soma));
+  const fis=quotasFiscais(Object.assign({},pForm,{ownerShares:c.sh,comproprietariosFora:fora}),'');
+  const parts=owners.map(o=>`${esc(o.name.split(' ')[0])} ${pct(fis[o.id]||0,0)}`).join(' · ');
+  const branco=owners.some(o=>(pForm.ownerShares||{})[o.id]==null);
+  return (branco?'Quem não tem percentagem fica com o restante. ':`Soma 100%${fora.length?' com quem está fora da app':''}. `)+parts;
 }
 // oninput das percentagens: relê o formulário e actualiza a frase das quotas.
 // Devolve: nada — reescreve o hint das quotas no DOM.
@@ -762,6 +1894,9 @@ function liveShares(){
   const owners=(pForm.ownerIds||[]).map(owner).filter(Boolean);
   const e=document.getElementById('shareHint');
   if(e)e.innerHTML=shareHint(owners,hasShares(pForm),sum(owners.map(o=>Number((pForm.ownerShares||{})[o.id])||0)));
+  /* com nuvem, num imóvel só meu, a minha quota ao lado dos de fora (imvQuotasSoTeu) */
+  const m=document.getElementById('p_minhaQuota');
+  if(m){imvForaColher('p');m.textContent=imvPropostaMinha('p')}
 }
 let _propPaint=null;
 // Repinta o corpo do modal a partir de pForm (ou do pintor alternativo em
@@ -812,6 +1947,43 @@ function imvSegTemFoco(fn){
    Devolve: nada — mexe só no foco. */
 function imvSegFocar(fn){
   try{const b=document.querySelector('#imv_segm_'+fn+' [aria-checked="true"]');if(b)b.focus({preventScroll:true})}catch(e){}
+}
+/* «Uso próprio» num imóvel com contratos que não acabaram (N129): mudar o
+   destino não termina um contrato — as rendas dele continuam na Declaração e
+   a renda planeada continua a pedir confirmação. Por baixo do destino, o
+   formulário diz quantos há e oferece «Terminar o contrato» (a folha de
+   sempre, contrato.js:endContract, com o dia em que acabou e o motivo: o
+   quadro 10 e a comunicação da cessação dependem deles); um que ainda não
+   começou abre-se na ficha (apaga-se lá). A mudança não termina nada
+   sozinha: o dia e o motivo são da pessoa.
+   Recebe: p — o imóvel do formulário.
+   Devolve: o HTML da nota ('' sem nada a dizer). */
+function imvUsoProprioAviso(p){
+  if(p.use!=='proprio'||!p.id||!prop(p.id)||!servicoLigado('contracts')||!pode(p.id,'contract.view'))return '';
+  const vivos=contractsOf(p.id).filter(ctVivo);if(!vivos.length)return '';
+  const quem=c=>ctNames(c)+(isActive(c)?(c.end?', até '+dPT(c.end):''):c.start?', a partir de '+dPT(c.start):'');
+  const um=vivos.length===1,c0=vivos[0];
+  const frase=(um?'Este imóvel tem um contrato '+(isActive(c0)?'em vigor':'por começar')+' ('+quem(c0)+')':'Este imóvel tem '+vivos.length+' contratos que não acabaram ('+vivos.map(quem).join('; ')+')')
+    +'. Passar a «Uso próprio» não '+(um?'o':'os')+' termina: as rendas continuam na Declaração e a renda planeada continua a pedir confirmação. Se o inquilino saiu, termina primeiro o contrato, com o dia em que acabou e o motivo.';
+  const podeT=pode(p.id,'contract.add');
+  const botoes=vivos.map(c=>{const nome=um?'':' «'+ctName(c)+'»',q=jsq(c.id);
+    return isActive(c)?(podeT?`<button type="button" class="btn sm" data-toca="camada" data-click="imvTerminarDoFormulario('${q}')">Terminar o contrato${esc(nome)}</button>`:'')
+      :`<button type="button" class="btn sm" data-toca="camada" data-click="ctView('${q}')">Ver o contrato${esc(nome)}</button>`}).join('');
+  return `<div class="imv-nota imv-nota-aviso small" data-parte="uso-proprio" id="imv_uso_proprio">${esc(frase)}${botoes?`<div class="imv-botoes u-mt-12px">${botoes}</div>`:''}</div>`;
+}
+/* «Terminar o contrato», na nota do «Uso próprio» (N129): a folha de sempre
+   (contrato.js:endContract) por cima do formulário, que fica como está; ao
+   fechar a folha, o formulário repinta-se com o que tem escrito (a nota sai
+   se já não houver contratos por acabar).
+   Recebe: cid — o id do contrato.
+   Devolve: nada. */
+function imvTerminarDoFormulario(cid){
+  collectProp();
+  const form=modalTop();
+  chamarServico('contracts','endContract',cid);
+  const L=modalTop();if(!L||L===form)return;
+  const antes=L.aoFechar;
+  L.aoFechar=o=>{if(typeof antes==='function')antes(o);setTimeout(()=>{if(modalTop()===form){collectProp();repaintProp()}},0)};
 }
 // Muda o destino do imóvel (arrendamento/uso próprio) e repinta — os campos
 // visíveis dependem dele: o realce desliza, o grupo cresce até eles, e o foco
@@ -1391,7 +2563,10 @@ function acertarLotesSemImovel(id,txs){
    hipotecas só saem do IndexedDB quando o Anular expira. As partes que o
    imóvel tinha em movimentos de vários imóveis saem com ele, e o resto desses
    movimentos acerta-se (acertarLotesSemImovel). Só quem o criou o apaga: num
-   imóvel que não criei, «Apagar» é sair dele (imvSair).
+   imóvel que não criei, «Apagar» é sair dele (imvSair). Com rendas de um ano
+   por entregar, a confirmação diz quanto sai da Declaração e propõe marcá-lo
+   vendido (imvAvisoDeApagar, D33); com outros donos na app, diz quem mais o
+   perde e propõe transferir o controlo (imvAvisoDeApagarPartilhado, N067).
    Recebe: id — o id do imóvel a apagar.
    Devolve: nada — abre a confirmação; só se apaga depois do sim. */
 function delProp(id){
@@ -1399,7 +2574,8 @@ function delProp(id){
   if(!p)return;
   /* um comproprietário ou um colaborador não apaga o imóvel de outro: sai dele */
   if(!souCriador(id))return imvSair(id);
-  confirmModal('Apagar imóvel',`Apagar “${esc(p.name)}”${n===1?', o seu contrato':n?`, os seus ${n} contratos`:''} e todos os movimentos associados?`,()=>{
+  const aviso=imvAvisoDeApagar(p),outros=imvAvisoDeApagarPartilhado(p);
+  confirmModal('Apagar imóvel',`Apagar “${esc(p.name)}”${n===1?', o seu contrato':n?`, os seus ${n} contratos`:''} e todos os movimentos associados?${outros?' '+outros:''}${aviso?' '+aviso:''}`,()=>{
     /* a cópia primeiro, os blobs só quando o Anular expirar: uma cascata
        destas confirmada por hábito era irrecuperável */
     const copia={p:JSON.parse(JSON.stringify(p)),
@@ -1421,6 +2597,731 @@ function delProp(id){
       (copia.p.loans||[]).forEach(l=>(l.files||[]).forEach(f=>idbDel(f.id).catch(()=>{})));
     });
   });
+}
+/* ---------- O imóvel vendido (D33) ----------
+   «Marcar como vendido» no ⋯ da ficha guarda o dia da venda (p.vendido): a
+   partir dele o imóvel sai das listas do dia a dia (lista-imoveis.js, com o
+   filtro «Vendidos») e da visão geral (painel-geral.js:dashSemVendidos), e as
+   rendas e os gastos ficam na Declaração dos anos em que foi da pessoa
+   (dados.js:imovelVendido). «Desfazer venda» limpa a data. É dos donos: o
+   servidor não aceita a venda de quem colabora. */
+/* Os anos cuja Declaração ainda está por entregar: o corrente e, até ao fim
+   da entrega (30 de junho; irsAno(ano).entrega.ate), o anterior.
+   Recebe: hoje (opcional) — 'AAAA-MM-DD' (por omissão, o dia de hoje).
+   Devolve: array de anos (números), do mais antigo para o mais recente. */
+function imvAnosPorEntregar(hoje){
+  const h=String(hoje||today()).slice(0,10),y=Number(h.slice(0,4));
+  let ate=y+'-06-30';
+  try{const v=irsAno(y-1);if(v&&v.entrega&&v.entrega.ate)ate=v.entrega.ate}catch(e){}
+  return h<=ate?[y-1,y]:[y];
+}
+/* As rendas de um imóvel em cada ano por entregar (irs-papeis.js:ehRenda), por inteiro.
+   Recebe: pid — o id do imóvel; hoje (opcional) — 'AAAA-MM-DD'.
+   Devolve: array de {ano, total}, só dos anos com rendas. */
+function imvRendasPorEntregar(pid,hoje){
+  return imvAnosPorEntregar(hoje).map(ano=>({ano,total:Math.round(sum((db.transactions||[])
+    .filter(t=>t.propertyId===pid&&String(t.date||'').startsWith(String(ano))&&ehRenda(t)).map(t=>Number(t.amount)||0))*100)/100}))
+    .filter(x=>x.total>0);
+}
+/* O que a confirmação de apagar acrescenta quando o imóvel tem rendas de um
+   ano por entregar: quanto sai da Declaração e, se ainda não está vendido, o
+   «Marcar como vendido», que fecha a pergunta e abre o da venda.
+   Recebe: p — o imóvel; antes (opcional) — o código a correr antes de abrir
+   a venda, depois de fechar a pergunta (a seleção sai: 'CW.selLSair();').
+   Devolve: o HTML (frase e botão), ou '' sem rendas por declarar. */
+function imvAvisoDeApagar(p,antes){
+  const rs=imvRendasPorEntregar(p.id);if(!rs.length)return '';
+  const um=rs.length===1;
+  const quais=um?`de ${rs[0].ano} deste imóvel (${euro2(rs[0].total)})`:`${listaE(rs.map(r=>'de '+r.ano+' ('+euro2(r.total)+')'))} deste imóvel`;
+  const frase=`As rendas ${quais} deixam de entrar na Declaração do IRS, e ${um?'esse ano ainda está':'esses anos ainda estão'} por entregar.`;
+  if(p.vendido)return frase+' Já está marcado como vendido: não precisas de o apagar para o tirar das listas.';
+  return frase+` Se o vendeste, marca-o como vendido: sai das listas do dia a dia, e as rendas e os gastos ficam na Declaração dos anos em que foi teu.`
+    +`<div class="imv-botoes u-mt-12px"><button type="button" class="btn" data-toca="camada" data-click="closeModal();${antes||''}imvVendidoModal('${jsq(p.id)}')">Marcar como vendido</button></div>`;
+}
+/* O que a confirmação de apagar acrescenta num imóvel com outros donos na
+   app (N067): quem mais o perde — sai da lista e da Declaração do IRS de cada
+   um, também nos meses em que foi dono, e recebe um aviso (o servidor deixa-o:
+   worker/src/lib/acesso.js:apagarCasa) — e, a quem o pode fazer, «Transferir
+   o controlo» em vez de apagar (imvTransferir), que deixa o imóvel aos outros.
+   Recebe: p — o imóvel.
+   Devolve: o HTML (frase e botão; nomes escapados), ou '' sem outros donos. */
+function imvAvisoDeApagarPartilhado(p){
+  const eu=meuId(),outros=((p&&p.ownerIds)||[]).filter(u=>u&&u!==eu);
+  if(!outros.length)return '';
+  const nomes=listaE(outros.map(u=>'<b>'+esc(nomeUtilizador(u))+'</b>')),um=outros.length===1;
+  const frase=um?`O imóvel desaparece também para ${nomes}, que deixa de o ter na lista e na Declaração do IRS, também nos meses em que foi dono, e recebe um aviso.`
+    :`O imóvel desaparece também para ${nomes}, que deixam de o ter na lista e na Declaração do IRS, também nos meses em que foram donos, e recebem um aviso.`;
+  if(!imvPossoTransferir(p.id))return frase;
+  return frase+` Se só queres deixar de o gerir, transfere o controlo: o imóvel continua para ${um?'quem fica':'os outros'}.`
+    +`<div class="imv-botoes u-mt-12px"><button type="button" class="btn" data-toca="camada" data-click="closeModal();imvTransferir('${jsq(p.id)}')">Transferir o controlo</button></div>`;
+}
+/* O mesmo aviso para vários imóveis apagados de uma vez (a seleção das Casas,
+   cloud/selecao-listas.js:selLApagarImoveis): com um só, o de um
+   (imvAvisoDeApagar); com vários, quanto sai de cada um — pelo ano, quando é
+   o mesmo para todos — e um «Marcar «Nome» como vendido» por cada um que
+   ainda não está vendido.
+   Recebe: ps — os imóveis que se apagam; antes (opcional) — o código a correr
+   antes de abrir a venda (como no imvAvisoDeApagar).
+   Devolve: o HTML (frase e botões), ou '' sem rendas por declarar. */
+function imvAvisoDeApagarVarios(ps,antes){
+  const com=(ps||[]).map(p=>({p,rs:imvRendasPorEntregar(p.id)})).filter(x=>x.rs.length);
+  if(!com.length)return '';
+  if(com.length===1)return imvAvisoDeApagar(com[0].p,antes);
+  const anos=[...new Set(com.flatMap(x=>x.rs.map(r=>r.ano)))].sort();
+  const umAno=anos.length===1,nome=p=>'«'+esc(p.name||'Sem nome')+'»';
+  const cada=com.map(x=>'de '+nome(x.p)+' ('+(umAno?euro2(x.rs[0].total):x.rs.map(r=>r.ano+': '+euro2(r.total)).join('; '))+')');
+  const frase=`As rendas ${umAno?'de '+anos[0]+' ':''}${listaE(cada)} deixam de entrar na Declaração do IRS, e ${umAno?'esse ano ainda está':'esses anos ainda estão'} por entregar.`;
+  const porVender=com.filter(x=>!x.p.vendido);
+  if(!porVender.length)return frase+' Já estão marcados como vendidos: não precisas de os apagar para os tirar das listas.';
+  return frase+` Se os vendeste, marca-os como vendidos: saem das listas do dia a dia, e as rendas e os gastos ficam na Declaração dos anos em que foram teus.`
+    +`<div class="imv-botoes u-mt-12px">${porVender.map(x=>`<button type="button" class="btn" data-toca="camada" data-click="closeModal();${antes||''}imvVendidoModal('${jsq(x.p.id)}')">Marcar ${nome(x.p)} como vendido</button>`).join('')}</div>`;
+}
+/* O selo da venda na ficha e no cartão da lista: «Vendido a …» depois do
+   dia, «Venda a …» antes dele.
+   Recebe: p — o imóvel.
+   Devolve: o HTML do selo, ou '' sem venda. */
+function imvSeloVenda(p){
+  if(!p||!p.vendido)return '';
+  return imovelVendido(p)?`<span class="badge grey">Vendido a ${dPT(p.vendido)}</span>`:`<span class="badge">Venda a ${dPT(p.vendido)}</span>`;
+}
+/* «Marcar como vendido»: a data da venda (hoje por omissão, nunca antes da
+   compra) e o botão que a grava no imóvel.
+   Recebe: id — o id do imóvel.
+   Devolve: nada — abre a janela. */
+function imvVendidoModal(id){
+  const p=prop(id);if(!p)return;
+  if(!souDono(id))return toast('Só os donos marcam um imóvel como vendido.');
+  const hoje=today(),compra=dataDeCompra(p);
+  openModal('Marcar como vendido',`<div class="form">
+    <label>Data da venda <span class="req">*</span><input id="imv_vendido" type="date" value="${hoje}"${compra?` min="${compra}"`:''}></label>
+    <div class="hint">O dia da escritura. A partir dele, «${esc(p.name||'Sem nome')}» sai das listas do dia a dia e da visão geral; as rendas e os gastos ficam na Declaração dos anos em que foi teu. Desfaz-se no ⋯ da ficha.</div></div>`,
+    `<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button type="button" class="btn primary" data-toca="dados" data-click="onSave&&onSave()">Marcar como vendido</button>`);
+  onSave=()=>{
+    const d=String(val('imv_vendido')||'').slice(0,10);
+    if(!dataExiste(d))return falhaCampo('imv_vendido','Escolhe o dia da venda.');
+    if(compra&&d<compra)return falhaCampo('imv_vendido','O imóvel foi comprado a '+dPT(compra)+': a venda não pode ser antes.');
+    const x=prop(id);if(!x)return closeModal();
+    x.vendido=d;save();closeModal();render();toast('Imóvel marcado como vendido.');
+  };
+}
+/* «Desfazer venda»: o imóvel volta às listas.
+   Recebe: id — o id do imóvel.
+   Devolve: nada. */
+function imvDesfazerVenda(id){
+  const x=prop(id);if(!x||!souDono(id))return;
+  x.vendido='';save();render();toast('Venda desfeita: o imóvel volta às listas.');
+}
+/* O PDF ou a folha de cálculo (.xlsx) da Declaração de um ano, a partir da saída de um imóvel
+   (imvFraseSaida): o mesmo da página (fisco-pdf.js:fiscoPdf,
+   fisco-exportar.js:fiscoCsv) com o ano pedido, sem mudar o ano escolhido na
+   página. Só com a Declaração ligada nesta conta.
+   Recebe: tipo — 'pdf' ou 'csv' (o nome antigo da folha de cálculo); ano — o ano dos rendimentos.
+   Devolve: nada — descarrega o ficheiro (ou diz porque não). */
+function imvExportarAno(tipo,ano){
+  if(!servicoLigado('fisco'))return toast(hintServicoDesligado('fisco'));
+  /* o ano da página é o fiscoAno (fisco.js): o pedido usa o deste imóvel, e a página fica como estava */
+  const antes=fiscoAno;fiscoAno=String(ano);
+  try{const r=tipo==='csv'?fiscoCsv():fiscoPdf();if(r&&typeof r.catch==='function')r.catch(()=>{})}finally{fiscoAno=antes}
+}
+/* ---------- As quotas que mudam (D29) ---------- */
+/* As quotas à mão são as do formulário (donosSect): sem nuvem. Com sessão, a
+   secção é a da nuvem (cloud/utilizadores.js:cwOwnersBlock) e as quotas
+   mudam pela proposta.
+   Devolve: true quando o formulário tem as quotas à mão. */
+function imvDonosLocais(){
+  if(!donosDoFormulario)return true;
+  try{return !donosDoFormulario()}catch(e){return true}
+}
+/* Com sessão, um imóvel só da minha conta — novo, ou guardado com a minha
+   conta como única dona: a pergunta dos donos de fora responde-se no próprio
+   formulário (N059), como sem nuvem; a janela das quotas fica para os
+   imóveis com mais de uma conta. Um em que só colaboro não é.
+   Recebe: p — o imóvel (o do formulário, ou o da base).
+   Devolve: true quando é só meu na nuvem. */
+function imvSoMinhaNaNuvem(p){
+  const eu=meuId();if(!eu||!(window.CW&&CW.user))return false;
+  const live=(p&&p.id&&prop(p.id))||p||{},parts=(live.ownerIds||[]).filter(Boolean);
+  return parts.length===0||(parts.length===1&&parts[0]===eu);
+}
+/* O Guardar do formulário de um imóvel só meu, com sessão (N059): grava o
+   imóvel como sempre (imvGravarFormulario) e leva a resposta dos donos de
+   fora ao servidor. Num imóvel novo vai com ele (o servidor aceita-a ao
+   criar a casa, worker/src/lib/acesso.js:preserveOwnership, N139), com o
+   período até à véspera quando começou num dia; num guardado, numa proposta
+   de um dono só, que se aplica logo (cloud/utilizadores.js:enviarProposta):
+   a primeira resposta com o dia escolhido no formulário, ou «desde sempre»;
+   uma mudança de quem já estava confirmado, com o dia de «Desde quando?»
+   (imvPerguntarDesde). Sem mudança, só grava.
+   Recebe: id — o id com que o formulário abriu; guardado — o imóvel da base
+   (null num novo); desde — o dia da primeira resposta ('' para «desde sempre»).
+   Devolve: nada. */
+function imvGravarComForaNaNuvem(id,guardado,desde){
+  const fora=pForm.comproprietariosFora,eu=meuId();
+  if(!guardado){
+    if(desde)imvFecharQuotas(pForm,{ownerIds:[eu],ownerShares:{},comproprietariosFora:null},desde);
+    return imvGravarFormulario(id);
+  }
+  const antes=quotasForaLimpos(guardado.comproprietariosFora);
+  if(imvForaChave(antes)===imvForaChave(fora))return imvGravarFormulario(id);
+  const hid=pForm.id;
+  const enviar=d=>{
+    imvGravarFormulario(id);
+    if(typeof enviarProposta!=='function')return toast('As quotas precisam do servidor. Tenta outra vez daqui a pouco.');
+    Promise.resolve(enviarProposta(hid,{[eu]:100},{fora,desde:d}))
+      .then(()=>typeof pullNow==='function'?pullNow(true):null)
+      .then(()=>render(),e=>toast('As quotas não seguiram: '+String((e&&e.message)||'tenta outra vez').replace(/\.$/,'')+'.'));
+  };
+  if(antes===null)return enviar(desde||'sempre');
+  imvPerguntarDesde(enviar);
+}
+/* Abre a resposta às quotas de um imóvel, o toque dos avisos da Declaração
+   (fisco-avisos.js) e do cartão das quotas: com mais de uma conta na casa, a
+   janela das quotas (CW.proposeShares); só minha (com ou sem nuvem), o
+   formulário do imóvel com a pergunta «Há outros donos fora da app?» à vista
+   (N059, N135). Com estado 'sim' — o «Há outros donos» do aviso dos donos
+   (N065, maqueta 5) —, o formulário abre já com «Sim, fora da app» e uma
+   linha em branco para o nome e a quota (só num imóvel em que a pergunta se
+   responde no formulário; a janela das quotas pergunta o mesmo).
+   Recebe: hid — o id do imóvel; estado (opcional) — 'sim' para abrir na resposta «Sim».
+   Devolve: nada. */
+function imvAbrirQuotas(hid,estado){
+  const p=prop(hid);if(!p)return;
+  const nuvem=!!(window.CW&&CW.user&&typeof CW.proposeShares==='function');
+  if(nuvem&&!imvSoMinhaNaNuvem(p))return CW.proposeShares(hid);
+  propModal(hid);
+  if(estado==='sim'&&pode(hid,'house.edit')&&pForm&&pForm.id===hid&&imvForaEd('p').estado!=='sim'&&!imvSubAtivo(pForm)&&modalBodyEl())imvForaEscolha('p','sim');
+  const e=document.getElementById(estado==='sim'?'p_fn_0':'p_fora');
+  if(e&&typeof e.scrollIntoView==='function')try{e.scrollIntoView({block:'center'})}catch(x){}
+  if(estado==='sim'&&e)try{e.focus({preventScroll:true})}catch(x){}
+}
+/* As ações a caminho do servidor, pelo texto da ação (o data-click do botão,
+   «imvSoMeu('id')»): enquanto lá estão, os botões dessa ação ficam ocupados
+   (imvBotoesOcupados, imvBotaoDaAcao) e quem a corre não a manda outra vez. */
+const IMV_ACOES_A_CAMINHO={};
+/* O que um botão ocupado diz: a roda pequena e «A guardar…». */
+const IMV_A_GUARDAR='<span class="imv-roda" aria-hidden="true"></span>A guardar…';
+/* Uma ação está a caminho do servidor?
+   Recebe: acao — o texto da ação.
+   Devolve: true enquanto não voltou. */
+function imvAcaoACaminho(acao){return Object.prototype.hasOwnProperty.call(IMV_ACOES_A_CAMINHO,String(acao))}
+/* Uma ação partiu para o servidor: fica a caminho e os botões dela, no ecrã,
+   ficam ocupados.
+   Recebe: acao — o texto da ação.
+   Devolve: a função que a dá por acabada (os botões voltam ao que eram). */
+function imvAcaoComecou(acao){
+  const k=String(acao);IMV_ACOES_A_CAMINHO[k]=1;imvBotoesOcupados(k,true);
+  return ()=>{delete IMV_ACOES_A_CAMINHO[k];imvBotoesOcupados(k,false)};
+}
+/* Os botões do ecrã com esta ação, ocupados ou livres: ocupados dizem
+   «A guardar…» com a roda, com aria-busy e aria-disabled (e não disabled: o
+   foco fica no botão, como em cloud/avisos-email.js), e guardam o rótulo em
+   data-rotulo; livres voltam a ele. Só mexe nos botões, sem repintar: o
+   toque que chegou fica onde estava.
+   Recebe: acao — o texto da ação; sim — true ocupa, false liberta.
+   Devolve: nada. */
+function imvBotoesOcupados(acao,sim){
+  if(typeof document==='undefined'||typeof document.querySelectorAll!=='function')return;
+  Array.from(document.querySelectorAll('button[data-click]')||[]).filter(b=>b.getAttribute('data-click')===acao).forEach(b=>{
+    if(sim){
+      if(b.getAttribute('data-rotulo')==null)b.setAttribute('data-rotulo',b.textContent);
+      b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true');b.innerHTML=IMV_A_GUARDAR;
+    }else if(b.getAttribute('aria-busy')==='true'){
+      const r=b.getAttribute('data-rotulo');
+      b.removeAttribute('aria-busy');b.removeAttribute('aria-disabled');b.removeAttribute('data-rotulo');
+      if(r!=null)b.textContent=r;
+    }
+  });
+}
+/* O botão de uma ação que vai ao servidor, já ocupado se ela estiver a
+   caminho (um render a meio não o devolve ao rótulo): o do cartão das quotas
+   e o dos avisos da Declaração (fisco.js:fiscoObrigacoesCard).
+   Recebe: classe — as classes do botão; toca — o data-toca; acao — o
+   data-click (já escapado para o atributo); texto — o rótulo.
+   Devolve: o HTML do botão. */
+function imvBotaoDaAcao(classe,toca,acao,texto){
+  const oc=imvAcaoACaminho(acao);
+  return `<button type="button" class="${classe}" data-toca="${toca}" data-click="${acao}"${oc?` aria-busy="true" aria-disabled="true" data-rotulo="${esc(texto)}"`:''}>${oc?IMV_A_GUARDAR:esc(texto)}</button>`;
+}
+/* «É só meu», no aviso dos donos da Declaração (N065, maqueta 5 do D8,
+   fisco-avisos.js) e no cartão das quotas da ficha: responde «Não, mais
+   ninguém» à pergunta dos donos fora da app sem abrir o formulário — uma
+   resposta por imóvel, com o nome dele à vista (nunca vários de uma vez:
+   um herdado ou comprado a meias confirmava-se por engano). Vale também
+   para trás, como o «desde sempre» do formulário: os períodos das quotas
+   por confirmar passam a confirmados sem ninguém. Sem nuvem grava aqui, com
+   «Anular» (comDesfazer) a devolver o que estava; com nuvem, numa casa só
+   da minha conta, vai numa proposta de um dono só com «desde sempre»
+   (cloud/utilizadores.js:enviarProposta, o que a pergunta do formulário
+   faz: os donos de fora só o servidor os escreve). Não grava, e abre onde
+   se responde: com mais de uma conta na casa (a resposta é de todos: a
+   janela das quotas) ou com donos de fora já escritos (não os apaga:
+   imvAbrirQuotas). A quem não é dono, ou não pode editar a ficha, a recusa
+   num toast. Com nuvem, enquanto a proposta e a leitura do estado não
+   voltam, os botões «É só meu» desta casa dizem «A guardar…» e um toque a
+   mais não faz nada (imvAcaoComecou, KAN-154-6); numa falha voltam ao que
+   eram e o aviso diz porquê.
+   Recebe: hid — o id do imóvel.
+   Devolve: nada; com nuvem, a promessa que acaba quando a resposta chegou
+   (ou falhou) e o ecrã já a mostra. */
+function imvSoMeu(hid){
+  const p=prop(hid);if(!p)return toast('Este imóvel já não existe.');
+  if(!souDono(hid)||!pode(hid,'house.edit'))return toast(fraseSemPerm('house.edit'));
+  const nuvem=!!(window.CW&&CW.user&&typeof CW.proposeShares==='function');
+  if(nuvem&&!imvSoMinhaNaNuvem(p))return CW.proposeShares(hid);
+  const fora=p.comproprietariosFora;
+  if(Array.isArray(fora)&&fora.length)return imvAbrirQuotas(hid);
+  const nome=String(p.name||'O imóvel'),frase=nome+': guardado que não há outros donos fora da app.';
+  if(nuvem){
+    /* com nuvem a resposta só se sabe quando o servidor responde (KAN-154-6):
+       os botões desta casa ficam ocupados até lá, e um segundo toque não
+       manda outra proposta. O aviso sai com o estado novo, e não antes */
+    const eu=meuId(),acao=`imvSoMeu('${jsq(hid)}')`;
+    if(imvAcaoACaminho(acao))return;
+    if(typeof enviarProposta!=='function')return toast('As quotas precisam do servidor. Tenta outra vez daqui a pouco.');
+    const fim=imvAcaoComecou(acao);let seguiu=false;
+    return new Promise(ok=>ok(enviarProposta(hid,{[eu]:100},{fora:[],desde:'sempre'})))
+      .then(()=>{seguiu=true;return typeof pullNow==='function'?pullNow(true):null})
+      /* a leitura do estado que falha não desfaz a resposta, que já seguiu */
+      .catch(e=>{if(!seguiu)throw e})
+      .then(()=>{fim();render();toast(frase)},e=>{fim();toast('A resposta não seguiu: '+String((e&&e.message)||'tenta outra vez').replace(/\.$/,'')+'.')});
+  }
+  const antes={fora:fora===undefined?null:fora,hist:JSON.parse(JSON.stringify(p.quotasHist||[]))};
+  p.comproprietariosFora=[];
+  p.quotasHist=(p.quotasHist||[]).map(e=>e&&typeof e==='object'&&!Array.isArray(e.fora)?Object.assign({},e,{fora:[]}):e);
+  save();render();
+  comDesfazer(frase,()=>{const x=prop(hid);if(x){x.comproprietariosFora=antes.fora;x.quotasHist=antes.hist}});
+}
+/* Um estado das quotas reduzido ao que conta para o imposto: a fração da
+   casa toda de cada conta (quotasEntre, com os de fora a abater) e os de
+   fora pelo nome e pela quota. Dois estados com a mesma chave valem o mesmo
+   na Declaração (null e [] também: «por confirmar» e «não há outros»).
+   Recebe: e — {ownerIds, ownerShares, fora}.
+   Devolve: a chave (texto). */
+function imvChaveQuotas(e){
+  const ids=[...new Set(((e&&e.ownerIds)||[]).filter(x=>typeof x==='string'&&x))];
+  const q=quotasEntre(ids,(e&&e.ownerShares)||{}),f=quotasForaLimpos(e&&e.fora)||[],k=Math.max(0,100-sum(f.map(x=>x.quota)))/100;
+  return JSON.stringify(Object.keys(q).sort().map(o=>[o,Math.round(q[o]*k*1e6)]).filter(x=>x[1]))
+    +'|'+f.map(x=>x.nome.trim()+'|'+Math.round(x.quota*100)).sort().join(';');
+}
+/* A quota da casa toda de cada dono com conta, hoje: a do saldos.js:quotasFiscais
+   sem olhar para as fichas (um dono cuja ficha ainda não chegou também
+   aparece), para a ficha e para a secção dos proprietários.
+   Recebe: p — o imóvel.
+   Devolve: {id: fração 0–1 da casa toda}, pela ordem dos donos. */
+function imvQuotasDaCasa(p){
+  const ids=[...new Set(((p&&p.ownerIds)||[]).filter(x=>typeof x==='string'&&x))];
+  const q=quotasEntre(ids,(p&&p.ownerShares)||{}),f=quotasForaLimpos(p&&p.comproprietariosFora)||[];
+  const k=Math.max(0,100-sum(f.map(x=>x.quota)))/100,out={};
+  ids.forEach(u=>{out[u]=(q[u]||0)*k});
+  return out;
+}
+/* O estado das quotas de um imóvel (o de hoje), para o histórico.
+   Recebe: p — o imóvel.
+   Devolve: {ownerIds, ownerShares, fora}. */
+function imvEstadoQuotas(p){return {ownerIds:(p&&p.ownerIds)||[],ownerShares:(p&&p.ownerShares)||{},fora:p?p.comproprietariosFora:null}}
+/* Como mudam as quotas de um imóvel entre o guardado e o formulário: não
+   mudam (''); só se confirmam os de fora, que estavam por confirmar —
+   confirmar quem mais é dono vale para trás, sem data ('paraTras', como o
+   servidor faz sem desde: worker/src/lib/acesso.js:aplicarQuotas); ou mudam
+   e valem a partir de um dia ('comData').
+   Recebe: antes — o imóvel guardado; novo — o do formulário.
+   Devolve: '', 'paraTras' ou 'comData'. */
+function imvComoMudamAsQuotas(antes,novo){
+  const A=imvEstadoQuotas(antes),N=imvEstadoQuotas(novo);
+  if(imvChaveQuotas(A)===imvChaveQuotas(N))return '';
+  const semFora=e=>imvChaveQuotas(Object.assign({},e,{fora:null}));
+  if(A.fora===null&&Array.isArray(N.fora)&&N.fora.length&&semFora(A)===semFora(N))return 'paraTras';
+  return 'comData';
+}
+/* Fecha o período das quotas que acaba, sem nuvem (saldos.js:quotasFecharPeriodo,
+   a regra do servidor): o estado guardado vai para o quotasHist até à
+   véspera de desde, e o último período igual ao novo sai. Sem desde, os de
+   fora acabados de confirmar valem também nos períodos por confirmar.
+   Recebe: p — o imóvel do formulário (alterado: p.quotasHist); antes — o
+   guardado; desde — 'AAAA-MM-DD', ou '' para «vale para trás».
+   Devolve: o p.quotasHist novo. */
+function imvFecharQuotas(p,antes,desde){
+  if(!desde){
+    p.quotasHist=(p.quotasHist||[]).map(e=>e&&e.fora===null?Object.assign({},e,{fora:p.comproprietariosFora}):e);
+    return p.quotasHist;
+  }
+  quotasFecharPeriodo(p,imvEstadoQuotas(antes),desde);
+  const l=p.quotasHist;
+  if(l.length&&imvChaveQuotas(l[l.length-1])===imvChaveQuotas(imvEstadoQuotas(p)))l.pop();
+  return p.quotasHist;
+}
+/* O que está mal no dia em que as quotas novas começam: tem de ser um dia,
+   hoje ou antes (o servidor recusa depois de hoje: worker/src/rotas/casas.js:propostaDoCorpo).
+   Recebe: d — 'AAAA-MM-DD' (ou vazio).
+   Devolve: a frase do erro, ou ''. */
+function imvDesdeErro(d){
+  if(!dataExiste(String(d||'')))return 'Escolhe o dia em que as quotas novas começam.';
+  if(String(d)>today())return 'As quotas novas não podem começar depois de hoje.';
+  return '';
+}
+/* «Desde quando?», a pergunta de quando as quotas de um imóvel que já existe
+   mudam no formulário sem nuvem: o dia em que as novas começam (hoje por
+   omissão, nunca depois). Guardar fecha a pergunta e segue.
+   Recebe: seguir — função chamada com o dia ('AAAA-MM-DD').
+   Devolve: nada — abre a pergunta. */
+function imvPerguntarDesde(seguir){
+  const hoje=today();
+  openModal('Desde quando?',`<div class="form"><div class="hint">As quotas deste imóvel mudaram. A Declaração de cada ano conta com as quotas desse ano: diz desde que dia valem as novas.</div>
+    <label>Valem desde <span class="req">*</span><input id="imv_desde" type="date" value="${hoje}" max="${hoje}"></label>
+    <div class="hint">Hoje ou antes. As de antes ficam guardadas até à véspera. Se só corriges um engano, escolhe o dia em que as de antes começaram.</div></div>`);
+  onSave=()=>{
+    const d=String(val('imv_desde')||'').slice(0,10),e=imvDesdeErro(d);
+    if(e)return falhaCampo('imv_desde',e);
+    closeModal();seguir(d);
+  };
+}
+/* O cartão das quotas na ficha do dono (D08, D29): cada conta e cada dono
+   fora da app com a sua quota da casa toda (saldos.js:quotasFiscais), desde
+   quando valem, se os de fora estão por confirmar, a proposta pendente, e o
+   caminho para as mudar (imvAbrirQuotas) — a janela das quotas com mais de
+   uma conta, o formulário num imóvel só meu, com ou sem nuvem.
+   Recebe: p — o imóvel; c — o cargo (acessos.js:cargoDe).
+   Devolve: o HTML do cartão; '' a quem colabora. */
+function imvQuotasCartao(p,c){
+  if(!c||!c.dono)return '';
+  const nuvem=!!(window.CW&&CW.user&&typeof CW.proposeShares==='function'),q=jsq(p.id);
+  const fis=imvQuotasDaCasa(p),fora=quotasForaLimpos(p.comproprietariosFora);
+  const donos=Object.keys(fis);
+  const nomeDe=u=>((owner(u)||{}).name)||nomeUtilizador(u)||'Sem nome';
+  const linha=(n,sub,v)=>`<div class="imv-linha imv-fixa num"><span class="imv-fixa-n">${n}</span><span class="small">${sub}</span><b>${v}</b></div>`;
+  const linhas=donos.map(u=>linha(esc(nomeDe(u))+(nuvem&&u===meuId()?' (tu)':''),'',imvQuotaTexto(fis[u])))
+    .concat((fora||[]).map(f=>linha(esc(f.nome),'fora da app',imvQuotaTexto(f.quota/100)))).join('');
+  const hist=quotasPeriodos(p),desde=hist.length?addDays(hist[hist.length-1].ate,1):'';
+  const prp0=nuvem&&window.CW.state?(CW.state.proposals||[]).find(x=>x.houseId===p.id):null;
+  /* uma proposta igual à divisão de hoje não é uma nova divisão (KAN-127-7) */
+  const prp=prp0&&!imvPropostaSemMudanca(p,prp0)?prp0:null;
+  const notas=[fora===null?`Há outros donos fora da app? Está por confirmar: até responderes, a Declaração conta a casa como só ${donos.length>1?'dos donos da app':'tua'}.`:'',
+    prp?'Há uma nova divisão proposta, à espera de confirmação.':''].filter(Boolean);
+  /* a resposta: a janela das quotas com mais de uma conta, o formulário num só meu (imvAbrirQuotas, N059);
+     por confirmar, responde-se aqui mesmo, como no aviso da Declaração (imvSoMeu, N065) — menos com
+     várias contas, em que a resposta é de todos */
+  const aqui=!prp&&fora===null&&pode(p.id,'house.edit')&&(!nuvem||donos.length<2);
+  const act=prp?`propModal('${q}')`:`imvAbrirQuotas('${q}')`;
+  const rot=prp?'Ver a proposta':fora===null?'Responder':'Mudar as quotas';
+  const botoes=aqui?`${imvBotaoDaAcao('btn sm','dados',`imvSoMeu('${q}')`,donos.length>1?'Não há mais donos':'É só meu')}<button type="button" class="btn sm" data-toca="camada" data-click="imvAbrirQuotas('${q}','sim')">Há outros donos</button>`
+    :`<button type="button" class="btn sm" data-toca="camada" data-click="${act}">${rot}</button>`;
+  return `<div class="card imv-sec">${imvCab('Quotas',desde?`<span class="small num">desde ${dPT(desde)}</span>`:'')}${linhas}
+    ${notas.map(t=>`<p class="small imv-texto">${esc(t)}</p>`).join('')}
+    <div class="imv-botoes">${botoes}</div></div>`;
+}
+/* ---------- As quotas com nuvem: a secção do formulário e a janela da proposta ----------
+   Com sessão, a secção dos proprietários do formulário é a da nuvem
+   (cloud/utilizadores.js:cwOwnersBlock), que pede aqui o que é das quotas, e
+   as quotas mudam pela proposta (CW.proposeShares abre a janela daqui; a rota
+   é a do cloud/utilizadores.js:enviarProposta). */
+/* As linhas dos comproprietários fora da app na secção da nuvem: o nome,
+   «fora da app» e a quota da casa toda; com seta, a da proposta.
+   Recebe: lista — [{nome, quota}] (quota em % da casa toda); seta — true
+   para as escrever como as da proposta pendente.
+   Devolve: o HTML das linhas ('' sem nenhuma). */
+function imvForaLinhasNuvem(lista,seta){
+  return (lista||[]).map(f=>{const v=imvQuotaTexto(f.quota/100);
+    return `<div class="stat"><span>${esc(f.nome)} <span class="small">fora da app</span></span><b class="num">${seta?`<span class="u-c-v-warn">→ ${v}</span>`:v}</b></div>`}).join('');
+}
+/* O que a secção da nuvem diz de um imóvel que só tem a minha conta (D08,
+   N059): a própria pergunta «Há outros donos fora da app?» (imvForaHtml, com
+   «Desde quando é assim?» na primeira resposta) e, com «Sim», a minha quota,
+   que acompanha o que se escreve. Responde-se no formulário, novo ou
+   guardado — o Guardar leva a resposta (imvGravarComForaNaNuvem); a janela
+   das quotas fica para os imóveis com mais de uma conta.
+   Recebe: live — o imóvel da base (ou o do formulário, num novo); myId — o meu id.
+   Devolve: o HTML. */
+function imvQuotasSoTeu(live,myId){
+  const sim=imvForaEd('p').estado==='sim';
+  /* num imóvel subarrendado a pergunta não se faz (imvForaNoFormulario, N058) */
+  if(!imvForaNoFormulario())return '';
+  return imvForaHtml('p')+(sim?`<div class="hint" id="p_minhaQuota">${esc(imvPropostaMinha('p'))}</div>`:'');
+}
+/* As linhas das quotas na secção da nuvem com várias contas: a de cada uma,
+   da casa toda, e — com proposta pendente — a nova (as percentagens dela
+   entre as contas, vezes o que os de fora deixam: os dela, ou os de agora se
+   não os traz), os de fora de agora e os da proposta, e o dia em que ela
+   começa (ou que vale também para trás, com o desde 'sempre').
+   Recebe: live — o imóvel da base; parts — os participantes; prp — a
+   proposta pendente (ou nada); myId — o meu id.
+   Devolve: o HTML das linhas. */
+function imvQuotasDaProposta(live,parts,prp,myId){
+  /* «50 % → 50 %» não é uma divisão nova: escreve-se só a de hoje (KAN-127-7) */
+  if(prp&&imvPropostaSemMudanca(live,prp))prp=null;
+  const fora=quotasForaLimpos(live.comproprietariosFora),q=imvQuotasDaCasa(live);
+  const traz=!!prp&&Object.prototype.hasOwnProperty.call(prp,'fora');
+  const prpFora=traz?quotasForaLimpos(prp.fora):fora,prpRel=prp?quotasEntre(parts,prp.shares||{}):{};
+  const fator=Math.max(0,100-sum((prpFora||[]).map(f=>f.quota)))/100;
+  return parts.map(u=>{const o=owner(u)||{name:u};
+    return `<div class="stat"><span>${esc(o.name)}${u===myId?' (tu)':''}</span><b class="num">${pct(q[u]||0,0)}${prp?` <span class="u-c-v-warn">→ ${imvQuotaTexto((prpRel[u]||0)*fator)}</span>`:''}</b></div>`}).join('')
+    +imvForaLinhasNuvem(fora)+(traz?imvForaLinhasNuvem(prpFora,true):'')
+    +(prp&&prp.desde?`<div class="hint">${prp.desde==='sempre'?'Valem também para trás: já era assim.':'Valem desde '+dPT(prp.desde)+'.'}</div>`:'');
+}
+/* A proposta pendente deixa as quotas de hoje como estão? As mesmas frações
+   da casa de cada conta, com a folga de arredondamento do servidor (0,05
+   pontos: 49,99/50,01 é 50/50), e os de fora iguais ou não trazidos — a
+   regra do worker/src/rotas/casas.js:propostaSemMudanca, que desde o
+   KAN-127-7 já não guarda uma assim. As que lá ficaram de antes (o «50/50 →
+   50/50» de uma partilha a meias) não se mostram: não há nova divisão nenhuma.
+   Recebe: p — o imóvel; prp — a proposta ({shares, fora?}), ou nada.
+   Devolve: true quando não muda nada; false sem proposta ou quando muda. */
+function imvPropostaSemMudanca(p,prp){
+  if(!p||!prp||!prp.shares)return false;
+  const ids=[...new Set(((p.ownerIds)||[]).filter(x=>typeof x==='string'&&x))];
+  const a=quotasEntre(ids,p.ownerShares||{}),b=quotasEntre(ids,prp.shares||{});
+  if(ids.some(u=>Math.abs((a[u]||0)-(b[u]||0))>0.0005))return false;
+  if(!Object.prototype.hasOwnProperty.call(prp,'fora'))return true;
+  const chave=f=>(quotasForaLimpos(f)||[]).map(x=>x.nome.trim()+'|'+Math.round(x.quota*100)).sort().join(';');
+  return chave(p.comproprietariosFora)===chave(prp.fora);
+}
+/* A janela das quotas aberta (imvPropostaAbrir): a casa, os participantes,
+   se veio de uma partilha, as percentagens escritas e o dia escrito — para a
+   repintar (os de fora mudam o que ela mostra) sem perder nada. null sem
+   janela. */
+let _imvProposta=null;
+/* O nome de quem é dono na janela das quotas, com «(tu)» para mim.
+   Recebe: u — o id da conta.
+   Devolve: o texto (por escapar). */
+function imvPropostaNome(u){return (owner(u)||{name:u}).name+(u===meuId()?' (tu)':'')}
+/* A frase da minha quota com um dono só: o que os de fora deixam.
+   Recebe: pref (opcional) — a janela ('cwq', a das quotas, por omissão; 'p', o formulário).
+   Devolve: o texto. */
+function imvPropostaMinha(pref){
+  const fora=imvForaRascunho(pref||'cwq')||[];
+  return 'A tua quota: '+dec(Math.round(Math.max(0,100-sum(fora.map(f=>f.quota)))*100)/100)+' %.';
+}
+/* As escolhas da pergunta de quem acabou de entrar na casa (N018): já era
+   dono antes de entrar na app — as quotas valem também para trás —, ou é
+   dono desde um dia. */
+const IMV_ENTROU_QUANDO=[{v:'sempre',label:'Sim, desde sempre'},{v:'dia',label:'Não, desde um dia'}];
+/* O corpo da janela das quotas: as percentagens das contas (da casa toda,
+   a começar na divisão de agora; com um dono só, a frase da minha quota), a
+   pergunta dos donos fora da app (imvForaHtml, com «Desde quando é assim?»
+   na primeira resposta) e desde quando valem. Depois de uma partilha
+   (N017, N018): o que a casa conta até lá dito como é, a pergunta «… já era
+   dono antes de entrar na app?» (desde sempre, por omissão, ou desde um dia)
+   e, havendo donos fora da app, se algum deles é quem entrou
+   (imvPropostaForaConta). Quando quem entrou fui eu (um pedido de partilha
+   aceite, ou um grupo — worker/src/rotas/colaboradores.js, grupos.js), a
+   janela fala comigo: «Aceitaste a partilha de…», «Já eras dono antes de
+   entrar na app?». Fora disso, o «Desde quando valem?» só aparece
+   quando a divisão muda (imvPropostaMuda, N059).
+   Devolve: o HTML do corpo. */
+function imvPropostaCorpo(){
+  const s=_imvProposta,um=s.parts.length<2,hoje=today(),entrada=s.entrou.length>0;
+  /* quem entrou fui eu (um pedido de partilha aceite, ou um grupo): a janela fala comigo */
+  const soEu=s.entrou.length===1&&s.entrou[0]===meuId();
+  const quem=listaE(s.entrou.map(u=>'<b>'+esc(imvPropostaNome(u))+'</b>'));
+  const intro=entrada?(soEu?`Aceitaste a partilha de <b>${esc(s.nome||'esta casa')}</b>. Indica a quota de cada um, da casa toda, e desde quando és dono. Só entra em vigor quando os outros comproprietários confirmarem; até lá, a casa conta como está na ficha.`
+      :`Acabaste de partilhar <b>${esc(s.nome||'esta casa')}</b> com ${quem}. Indica a quota de cada um, da casa toda, e desde quando ${s.entrou.length>1?'são donos':'é dono'}. Só entra em vigor quando os outros comproprietários confirmarem; até lá, a casa conta como está na ficha.`)
+    :um?'Diz se o imóvel tem outros donos fora da app, e a quota de cada um. Com uma conta só, as quotas valem logo.'
+    :'Define a percentagem de cada comproprietário, da casa toda. A nova divisão só entra em vigor depois de todos confirmarem.';
+  const contas=um?`<div class="hint" id="cwq_minha">${esc(imvPropostaMinha())}</div>`
+    :s.parts.map(u=>`<label>${esc(imvPropostaNome(u))} (%)<input id="cw_pp_${u}" type="text" inputmode="decimal" value="${esc(s.vals[u])}" data-input="imvPropostaAoVivo()" autocomplete="off"></label>`).join('');
+  let quando;
+  if(entrada){
+    const dia=s.quando==='dia';
+    quando=`<label>${soEu?'Já eras dono':quem+' já '+(s.entrou.length>1?'eram donos':'era dono')} antes de entrar na app?${sel('cwq_quando',s.quando,IMV_ENTROU_QUANDO,'imvPropostaQuandoMudou','rascunho')}</label>
+    ${dia?`<label>Desde que dia <span class="req">*</span><input id="cwq_desde" type="date" value="${esc(s.desde||hoje)}" max="${hoje}"></label>`:''}
+    <div class="hint">${dia?'O dia da compra, da doação ou da herança. Até à véspera, a casa conta como antes da partilha.':soEu?'As quotas valem também para trás, como se tivesses entrado na app no dia em que passaste a ser dono.':'As quotas valem também para trás, como se tivesse entrado na app no dia em que passou a ser dono.'}</div>`;
+  }else if(um&&!Array.isArray((prop(s.hid)||{}).comproprietariosFora)){
+    /* uma conta só, com os de fora por confirmar: a única mudança é a primeira
+       resposta, que pergunta desde quando no bloco dos de fora (N019) */
+    quando='';
+  }else{
+    quando=`<div id="cwq_quando" class="${imvPropostaMuda()?'':'u-d-none'}"><label>Desde quando valem?<input id="cwq_desde" type="date" value="${esc(s.desde||hoje)}" max="${hoje}"></label>
+    <div class="hint">O primeiro dia das quotas novas, hoje ou antes: a Declaração de cada ano conta com as quotas desse ano. Se só corriges um engano, escolhe o dia em que as de antes começaram.</div></div>`;
+  }
+  return `<div class="form"><div class="hint">${intro}</div>${contas}${imvForaHtml('cwq')}${imvPropostaForaConta()}${quando}</div>`;
+}
+/* Depois de uma partilha com uma pessoa só, havendo donos fora da app: «Rui
+   era um dos donos fora da app?», com um botão por cada um — o «É este»
+   tira-o dos de fora e dá a quota dele à conta que entrou (o irmão que
+   criou conta passa a ser ele, N017).
+   Devolve: o HTML ('' sem nada a perguntar). */
+function imvPropostaForaConta(){
+  const s=_imvProposta;if(!s||s.entrou.length!==1)return '';
+  const ed=imvForaEd('cwq');if(ed.estado!=='sim')return '';
+  const nomes=ed.linhas.map((f,i)=>({i,nome:String(f.nome||'').trim()})).filter(x=>x.nome);
+  if(!nomes.length)return '';
+  const quem=esc(imvPropostaNome(s.entrou[0])),soEu=s.entrou[0]===meuId();
+  return `<div class="hint">${soEu?'Eras um dos donos fora da app? Assim, a quota passa para a tua conta e sai dos de fora.':quem+' era um dos donos fora da app? Assim, a quota passa para a conta e sai dos de fora.'}</div>
+    <div class="imv-botoes">${nomes.map(x=>`<button type="button" class="btn sm" data-toca="rascunho" data-click="imvPropostaForaEConta(${x.i})">Sim, era ${esc(x.nome)}</button>`).join('')}</div>`;
+}
+/* «Sim, era …»: o dono fora da app da linha i é a conta que entrou — sai dos
+   de fora, e a quota dele junta-se à dela (sem o «Sim» da pergunta dos de
+   fora, sem linhas, fica «Não, mais ninguém»).
+   Recebe: i — o índice da linha dos de fora.
+   Devolve: nada — repinta a janela. */
+function imvPropostaForaEConta(i){
+  const s=_imvProposta;if(!s||s.entrou.length!==1)return;
+  imvPropostaColher();
+  const ed=imvForaEd('cwq'),f=ed.linhas[Number(i)];if(!f)return;
+  const u=s.entrou[0],q=imvLerQuota(f.quota),antes=imvLerQuota(s.vals[u]);
+  s.vals[u]=dec(Math.round(((antes>=0?antes:0)+(q>0?q:0))*100)/100);
+  ed.linhas.splice(Number(i),1);
+  if(!ed.linhas.length)ed.estado='nao';
+  const b=modalBodyEl();if(b)b.innerHTML=imvPropostaCorpo();
+}
+/* A escolha de «… já era dono antes de entrar na app?» mudou: mostra (ou
+   esconde) o dia.
+   Devolve: nada — repinta a janela. */
+function imvPropostaQuandoMudou(){
+  const s=_imvProposta;if(!s)return;
+  imvPropostaColher();
+  s.quando=val('cwq_quando')==='dia'?'dia':'sempre';
+  const b=modalBodyEl();if(b)b.innerHTML=imvPropostaCorpo();
+}
+/* A divisão escrita na janela das quotas é diferente da de agora: alguma
+   percentagem da casa toda (a mais de 0,05 pontos, o arredondamento) ou os
+   de fora, quando já estavam confirmados. Na primeira resposta com donos de
+   fora, não: ela pergunta à parte (imvForaQuandoHtml), e um segundo dia
+   ficava à vista sem se usar. É o que mostra o «Desde quando valem?».
+   Devolve: true quando muda. */
+function imvPropostaMuda(){
+  const s=_imvProposta,live=s?prop(s.hid):null;if(!live)return false;
+  const cur=imvQuotasDaCasa(live),antesFora=quotasForaLimpos(live.comproprietariosFora);
+  /* a primeira resposta com donos de fora já pergunta desde quando, no bloco deles */
+  if(antesFora===null&&imvForaEd('cwq').estado==='sim')return false;
+  const contas=s.parts.length>1&&s.parts.some(u=>{const x=imvLerQuota(s.vals[u]);return Math.abs((x>=0?x:0)-Math.round((cur[u]||0)*10000)/100)>0.05});
+  return contas||(antesFora!==null&&imvForaChave(antesFora)!==imvForaChave(imvForaRascunho('cwq')));
+}
+/* Lê da janela das quotas as percentagens e o dia escritos (e as linhas dos
+   de fora, imvForaColher).
+   Devolve: nada — atualiza o _imvProposta. */
+function imvPropostaColher(){
+  const s=_imvProposta;if(!s)return;
+  s.parts.forEach(u=>{const e=document.getElementById('cw_pp_'+u);if(e)s.vals[u]=String(e.value==null?'':e.value)});
+  const d=document.getElementById('cwq_desde');if(d)s.desde=String(d.value||'');
+  imvForaColher('cwq');
+}
+/* Repinta a janela das quotas (os de fora mudaram), com o que lá estava escrito.
+   Devolve: nada. */
+function imvPropostaRepintar(){
+  if(!_imvProposta)return;
+  imvPropostaColher();
+  const b=modalBodyEl();if(b)b.innerHTML=imvPropostaCorpo();
+}
+/* Escreve-se uma percentagem ou uma quota dos de fora na janela das quotas:
+   com um dono só, a frase da minha quota acompanha; e o «Desde quando
+   valem?» aparece quando a divisão escrita deixa de ser a de agora
+   (imvPropostaMuda), e desaparece quando volta a ser.
+   Devolve: nada. */
+function imvPropostaAoVivo(){
+  imvPropostaColher();
+  const e=document.getElementById('cwq_minha');if(e)e.textContent=imvPropostaMinha();
+  const w=document.getElementById('cwq_quando');if(w&&w.classList)w.classList.toggle('u-d-none',!imvPropostaMuda());
+}
+/* O seletor «Há outros donos fora da app?» da janela das quotas mudou.
+   Devolve: nada — repinta a janela. */
+function imvForaMudouNaProposta(){imvForaEscolha('cwq',val('cwq_foraEstado'))}
+/* A chave dos de fora, para saber se mudaram: null (por confirmar), [] e
+   cada lista pelos nomes e pelas quotas.
+   Recebe: f — null, [] ou a lista.
+   Devolve: o texto. */
+function imvForaChave(f){
+  if(!Array.isArray(f))return 'null';
+  return f.map(x=>String(x.nome||'').trim()+'|'+Math.round(Number(x.quota)*100)).sort().join(';');
+}
+/* A próxima proposta em fila depois de uma partilha (cloud/partilha.js:nextShareProposal).
+   Devolve: nada. */
+function imvProximaProposta(){if(typeof nextShareProposal==='function')nextShareProposal()}
+/* A janela das quotas da casa hid, com sessão (CW.proposeShares). Com
+   várias contas, propor nova divisão: as percentagens da casa toda de cada
+   uma, os donos fora da app e desde quando valem — só entra em vigor quando
+   todos os comproprietários confirmarem; com um dono só (D08), os de fora e a
+   minha quota, que valem logo. As percentagens das contas passam a quotas
+   entre elas e acertam-se a somar 100 antes de ir (imvQuotasEntreContas,
+   D93): 50/49,6 não vai, e diz quanto somam. O dia (D29) só vai quando as
+   quotas mudam (o campo só aparece aí, N059); a primeira resposta com donos
+   de fora diz desde quando é assim — «desde sempre» vai como 'sempre'
+   (worker/src/lib/acesso.js:DESDE_SEMPRE) ou o dia (N019). Uma divisão igual
+   à atual não gera proposta — menos depois de uma partilha (N017, N018): a
+   divisão parte da de agora, com quem entrou (a real, não partes iguais), e
+   segue sempre, com a resposta a «… já era dono antes de entrar na app?»
+   («desde sempre», por omissão, tira o período que o servidor fechou na
+   entrada; «desde um dia», o dia). No fim segue para a próxima proposta em
+   fila (cloud/partilha.js:nextShareProposal).
+   Recebe: hid — o id da casa; fromShare (opcional) — depois de uma partilha:
+   {entrou: [ids]} com quem entrou (true, sem quem, é quem não estava no
+   último período guardado).
+   Devolve: nada — abre o modal; o envio à API (cloud/utilizadores.js:enviarProposta) acontece no Guardar. */
+function imvPropostaAbrir(hid,fromShare){
+  const live=prop(hid);if(!live)return imvProximaProposta();
+  const parts=live.ownerIds||[];
+  if(!parts.length||(parts.length<2&&fromShare))return imvProximaProposta();
+  /* a quota da casa toda de cada conta, ao centésimo (como o servidor as guarda: 33,33 e não 33,3) */
+  const cur=imvQuotasDaCasa(live),rel=quotasEntre(parts,live.ownerShares||{}),vals={};
+  parts.forEach(u=>{vals[u]=dec(Math.round((cur[u]||0)*10000)/100)});
+  const ult=quotasPeriodos(live).slice(-1)[0];
+  const entrou=!fromShare?[]:Array.isArray(fromShare.entrou)?fromShare.entrou.filter(u=>parts.indexOf(u)>-1&&u!==meuId())
+    :ult?parts.filter(u=>(ult.ownerIds||[]).indexOf(u)<0):[];
+  _imvProposta={hid,parts,fromShare:!!fromShare,entrou,nome:live.name||'',vals,desde:'',quando:'sempre'};
+  imvForaIniciar('cwq',live.comproprietariosFora,hid);
+  /* depois de uma partilha, a pergunta de quem entrou responde também pelos de fora */
+  if(entrou.length)imvForaEd('cwq').semQuando=true;
+  openModal(parts.length<2?'Quotas · '+(live.name||''):fromShare?'Divisão de quotas · '+(live.name||''):'Propor nova divisão',imvPropostaCorpo());
+  onSave=()=>{
+    imvPropostaColher();
+    const v=imvForaValidar('cwq');
+    if(v.erro)return falhaCampo(v.erro.campo,v.erro.msg);
+    const fora=v.fora,fs=sum((fora||[]).map(f=>f.quota));
+    let shares;
+    if(parts.length<2)shares={[parts[0]]:100};
+    else{
+      const casa={};
+      for(const u of parts){
+        const x=imvLerQuota(_imvProposta.vals[u]);   /* é uma percentagem: «33,333» são 33,333, não 33 333 */
+        if(!(x>=0))return toast('Percentagens inválidas.');
+        casa[u]=x;
+      }
+      const a=imvQuotasEntreContas(casa,fs);
+      if(a.erro)return toast(a.erro);
+      shares=a.quotas;
+    }
+    const antesFora=quotasForaLimpos(live.comproprietariosFora),foraMudou=imvForaChave(antesFora)!==imvForaChave(fora);
+    /* o que se escreve ao centésimo da casa toda volta às quotas entre as contas
+       com um erro de arredondamento: até 0,05 pontos é a mesma divisão, e vai a de agora */
+    const sharesMudaram=parts.some(u=>Math.abs((shares[u]||0)-(rel[u]||0)*100)>0.05);
+    if(!sharesMudaram&&parts.length>1){
+      const agora={};parts.forEach(u=>{agora[u]=(rel[u]||0)*100});
+      shares=imvAcertarQuotas(agora).quotas||shares;
+    }
+    const s=_imvProposta,entrada=s.entrou.length>0;
+    /* igual à divisão atual: não há nada para os outros confirmarem — menos
+       depois de uma partilha, em que segue sempre com desde quando é dono */
+    if(!entrada&&!foraMudou&&!sharesMudaram){closeModal();toast('A divisão fica como está.');return imvProximaProposta()}
+    const extra={};
+    if(foraMudou)extra.fora=fora;
+    const primeira=antesFora===null&&Array.isArray(fora)&&fora.length>0;
+    if(entrada){
+      /* quem entrou já era dono: vale também para trás; ou é dono desde um dia */
+      if(s.quando==='dia'){
+        const d=String(val('cwq_desde')||'').slice(0,10),e=imvDesdeErro(d);
+        if(e)return falhaCampo('cwq_desde',e);
+        extra.desde=d;
+      }else extra.desde='sempre';
+    }else if(primeira){
+      /* a primeira resposta com donos de fora: desde sempre, ou desde o dia escolhido (N019) */
+      const q=imvForaQuando('cwq');
+      if(q.erro)return falhaCampo(q.erro.campo,q.erro.msg);
+      extra.desde=q.desde||'sempre';
+    }else if(sharesMudaram||(foraMudou&&antesFora!==null)){
+      const d=String(val('cwq_desde')||'').slice(0,10)||today(),e=imvDesdeErro(d);
+      if(e)return falhaCampo('cwq_desde',e);
+      extra.desde=d;
+    }
+    if(typeof enviarProposta!=='function')return toast('Essa ação não está disponível.');
+    const um=parts.length<2;
+    enviarProposta(hid,shares,extra)
+      .then(r=>{
+        closeModal();
+        toast(um||(r&&r.applied)?'Quotas guardadas.':'Proposta enviada — falta a confirmação dos outros comproprietários.');
+        return typeof pullNow==='function'?pullNow(true):null;
+      })
+      .then(()=>{if(typeof refreshPropModal==='function')refreshPropModal(hid);imvProximaProposta()})
+      .catch(e=>toast(e.message));
+  };
 }
 /* Num imóvel que não criei, «Apagar» é sair dele: com sessão (a nuvem traz o
    CW.sairDaCasa, cloud/partilha.js) e só num que ainda está na base.
@@ -1464,17 +3365,23 @@ function imvFraseDaQuota(p){
    permissões são retiradas, o imóvel sai da lista, o registado fica, não se
    desfaz e como se volta (o colaborador pede um convite novo ao dono; ao
    comproprietário, quem o criou tem de voltar a partilhá-lo). Ao
-   comproprietário diz também para onde vai a quota (imvFraseDaQuota) e que
-   os saldos e o IRS passam a contar com as quotas novas — as quotas não são
-   por data, valem para os movimentos já registados.
+   comproprietário diz também para onde vai a quota (imvFraseDaQuota), que as
+   de antes ficam guardadas até ontem (o servidor fecha o período:
+   worker/src/lib/acesso.js:fecharQuotasHoje) e os saldos passam a contar com
+   as novas, e que o imóvel sai da Declaração dele — com o PDF e o CSV dos
+   anos por entregar à mão (imvExportarAno, D29).
    Recebe: p — o imóvel.
-   Devolve: a frase (HTML, com os nomes escapados). */
+   Devolve: a frase (HTML, com os nomes escapados, e os botões da exportação). */
 function imvFraseSaida(p){
   const nome='<b>'+esc(p.name||'Sem nome')+'</b>',dono=esc(imvNomeDoDono(p));
   if(imvComoSaio(p.id)==='colaborador')
     return `Deixas de colaborar em ${nome}: as tuas permissões neste imóvel são retiradas e ele sai da tua lista. O que registaste fica com ${dono||'o dono'}. Não se desfaz: para voltares a ter acesso, pede ${dono?'a '+dono:'ao dono'} um convite novo.`;
   const quota=imvFraseDaQuota(p);
-  return `Sais da compropriedade de ${nome}: as tuas permissões são retiradas e ele sai da tua lista.${quota?' '+quota:''} Os saldos e o IRS do imóvel passam a contar com as quotas novas, também nos movimentos já registados. O que registaste fica. Não se desfaz: para voltares, ${dono||'quem o criou'} tem de voltar a partilhá-lo contigo.`;
+  const anos=servicoLigado('fisco')?imvAnosPorEntregar().filter(a=>(db.transactions||[]).some(t=>t.propertyId===p.id&&String(t.date||'').startsWith(String(a)))):[];
+  const exportar=anos.length?`<div class="imv-botoes u-mt-12px">${anos.map(a=>
+    `<button type="button" class="btn" data-toca="nada" data-click="imvExportarAno('pdf',${a})">PDF de ${a}</button><button type="button" class="btn" data-toca="nada" data-click="imvExportarAno('csv',${a})">Folha de cálculo de ${a}</button>`).join('')}</div>`:'';
+  return `Sais da compropriedade de ${nome}: as tuas permissões são retiradas e ele sai da tua lista.${quota?' '+quota:''} As quotas de antes ficam guardadas até ontem: o IRS dos outros conta com elas nos dias em que eras dono, e os saldos passam a contar com as novas, também nos movimentos já registados. `
+    +`O imóvel deixa de entrar na tua Declaração do IRS, também nos anos em que foste dono${anos.length?': antes de saíres, guarda o PDF ou a folha de cálculo '+listaE(anos.map(a=>'de '+a)):''}. O que registaste fica. Não se desfaz: para voltares, ${dono||'quem o criou'} tem de voltar a partilhá-lo contigo.${exportar}`;
 }
 /* Sair de um imóvel que não criei — o «Apagar imóvel» do ⋯ da ficha, do
    formulário e do toque longo de quem não o criou (delProp encaminha para
@@ -1524,8 +3431,11 @@ let _trf=null;
    Recebe: id — o id do imóvel.
    Devolve: os itens do menu() (array; vazio sem nenhum). */
 function imvMenuDaFicha(id){
-  const q=jsq(id),it=[];
+  const q=jsq(id),it=[],p=prop(id);
   if(imvPossoTransferir(id))it.push({label:'Transferir o controlo',icon:'swap',toca:'camada',act:`imvTransferir('${q}')`});
+  /* a venda é dos donos (o servidor não a aceita de quem colabora) */
+  if(p&&souDono(id))it.push(p.vendido?{label:'Desfazer venda',icon:'repetir',toca:'dados',act:`imvDesfazerVenda('${q}')`}
+    :{label:'Marcar como vendido',icon:'tag',toca:'camada',act:`imvVendidoModal('${q}')`});
   if(imvPossoApagar(id))it.push({label:'Apagar imóvel',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delProp('${q}')`});
   return it;
 }

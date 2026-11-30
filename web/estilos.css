@@ -100,6 +100,11 @@
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 *{box-sizing:border-box}
 html,body{height:100%}
+/* Sem zoom na app (arranque.js:travarZoom): o pan-x pan-y deixa ao browser
+   só a rolagem — nem a pinça nem o duplo toque. Os touch-action com
+   pinch-zoom mais abaixo ficam sem a pinça (o efetivo é a interseção com o
+   do html). */
+html{touch-action:pan-x pan-y}
 /* A Geist no texto, a 15px com entrelinha de 1.45; o antialiasing de tons de
    cinzento porque o subpixel engrossa a letra clara sobre fundo escuro. */
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--letra);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
@@ -154,7 +159,7 @@ header.top{position:sticky;top:0;z-index:20;background:var(--blur);-webkit-backd
   display:flex;align-items:center;gap:12px}
 body.rolada header.top{border-bottom-color:var(--line)}
 /* o título da página na Bricolage: 32px no computador, 22 no telemóvel
-   (a @media de baixo), com o subtítulo só no computador */
+   (a @media de baixo), com o subtítulo por baixo nos dois */
 header.top h1{font-size:32px;line-height:1.1;margin:0}
 header.top .sub{color:var(--muted);font-size:14px;margin-top:4px}
 .burger{display:none;border:0;background:transparent;border-radius:12px;padding:0;width:44px;height:44px;cursor:pointer;color:var(--ink);margin-left:-8px}
@@ -171,7 +176,9 @@ header.top .sub{color:var(--muted);font-size:14px;margin-top:4px}
   .wrap{padding:4px calc(16px + var(--inset-right)) calc(44px + var(--inset-bottom)) calc(16px + var(--inset-left))}
   header.top{padding:calc(10px + var(--inset-top)) calc(8px + var(--inset-right)) 6px calc(8px + var(--inset-left));gap:4px}
   header.top h1{font-size:22px}
-  header.top .sub{display:none}
+  /* o subtítulo por baixo do nome da área, numa linha (o KAN-22): o estado do
+     separador (navegacao.js:subtituloDoEcra); o que não cabe acaba em … */
+  header.top .sub{font-size:12.5px;line-height:1.3;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .burger{margin-left:0}
 }
 @media(max-width:520px){.hideS{display:none}}
@@ -1098,6 +1105,14 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:0;paddi
    «Começar a partir de hoje» numa linha inteira por cima de Cancelar e Registar */
 .sheet .foot:has(>.preencher-hoje){flex-wrap:wrap}
 .sheet .foot .btn.preencher-hoje{flex:1 1 100%}
+/* a lista dos valores da janela do preenchimento (cloud/painel.js:fillLista):
+   uma linha por período, o mês à esquerda e o valor à direita; com dezenas de
+   meses rola dentro de si, para o total e o aviso ficarem à vista */
+.fill-lista{display:flex;flex-direction:column;gap:6px;max-height:min(46vh,340px);max-height:min(46dvh,340px);overflow-y:auto;overscroll-behavior:contain;
+  border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.fill-lista .fill-linha{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}
+.fill-lista .fill-linha span{font-size:14px;color:var(--ink)}
+.fill-lista .fill-linha input{width:120px;flex:0 0 120px;min-height:44px;text-align:right}
 .iconbtn{border:0;background:transparent;padding:7px;border-radius:10px;cursor:pointer;color:var(--muted);display:inline-flex;align-items:center;justify-content:center}
 @media(hover:hover) and (pointer:fine){.iconbtn:hover{background:var(--chip);color:var(--ink)}}
 /* A porta das opções de um registo, e é a mesma em toda a app: o kebab das
@@ -1789,10 +1804,17 @@ body.sel-on #hdrFilt.mov-hdr-sel{display:none}
 #raiz#raiz .tf-sem-menu{flex:0 0 32px}
 @media(pointer:coarse){#raiz#raiz .tf-sem-menu{flex-basis:44px}}
 #raiz#raiz .tf-chev{display:flex;flex:0 0 auto;color:var(--muted);transition:transform var(--medio) var(--curva)}
-#raiz#raiz .tf-recolhida .tf-chev{transform:rotate(-90deg)}
-#raiz#raiz .tf-recolhida .tf-itens{display:none}
+#raiz#raiz .tf-recolhida>.tf-cab .tf-chev{transform:rotate(-90deg)}
+#raiz#raiz .tf-recolhida>.tf-corpo,#raiz#raiz .tf-a-levar>.tf-corpo{display:none}
+/* As secções de dentro (tarefas.js:tfRamoHtml) vêm recuadas, com um fio à
+   esquerda que diz de quem são; o recuo deixa de crescer a partir do 4.º
+   nível, para a 390 px o nome continuar a caber. */
+#raiz#raiz .tf-filhas{margin-left:6px;padding-left:10px;border-left:1px solid var(--line)}
+#raiz#raiz .tf-seccao.tf-n4>.tf-corpo>.tf-filhas{margin-left:0;padding-left:0;border-left:0}
+#raiz#raiz .tf-cab>.tf-pega+.tf-dobra{margin-left:-4px}
 #raiz#raiz .tf-so-alvo{display:none}
 #raiz#raiz .tf-a-arrastar .tf-so-alvo{display:block}
+#raiz#raiz .tf-a-arrastar.tf-arr-sec .tf-so-alvo{display:none}
 @media(hover:hover) and (pointer:fine){#raiz#raiz button.tf-dobra:hover{background:var(--tint)}}
 #raiz#raiz button.tf-dobra:active{background:var(--press)}
 /* A pega de arrastar (tarefas.js:tfArrastar): à esquerda da caixa, com a
@@ -1810,7 +1832,9 @@ body.sel-on #hdrFilt.mov-hdr-sel{display:none}
 #raiz#raiz .tf-a-arrastar{-webkit-user-select:none;user-select:none}
 #raiz#raiz .tf-a-arrastar .tf-pega{cursor:grabbing}
 #raiz#raiz .tf-seccao.tf-alvo{background:var(--accent-soft);box-shadow:0 0 0 6px var(--accent-soft),0 0 0 8px var(--accent)}
-#raiz#raiz .tf-seccao.tf-alvo .tf-cab{border-bottom-color:transparent}
+#raiz#raiz .tf-seccao.tf-alvo>.tf-cab{border-bottom-color:transparent}
+#raiz#raiz .tf-seccao.tf-agarrada{position:relative;z-index:5;background:var(--card);box-shadow:var(--shadow)}
+#raiz#raiz .tf-seccao.tf-agarrada>.tf-cab{border-bottom-color:transparent}
 #raiz#raiz .tf-item.tf-agarrada{position:relative;z-index:5;background:var(--card);border-radius:12px;border-bottom-color:transparent;box-shadow:var(--shadow)}
 /* a tarefa agarrada flutua logo acima do dedo e a linha fica onde o dedo
    está; se uma tarefa alta se chegar a ela, a linha continua por cima */
@@ -1859,6 +1883,13 @@ body.sel-on #hdrFilt.mov-hdr-sel{display:none}
 /* a ação no canto da cabeça de um cartão: depois da .vg-ligacao, que lhe
    apagava a margem da esquerda */
 .vg-cab-acao{margin-left:auto;align-self:center}
+/* o «Marcar como …» de um prazo da AT, ao lado do ✕ (prazos.js:prazosCard);
+   numa coluna estreita desce para uma segunda linha, à direita, com o ✕, em
+   vez de apertar o título até a palavra mais longa sair da caixa */
+.vg-feito{flex:0 0 auto;white-space:nowrap;margin:4px 0 8px auto}
+.vg-item:has(.vg-feito){flex-wrap:wrap}
+.vg-item:has(.vg-feito)>.vg-item-abrir{flex:1 1 220px}
+@media(pointer:coarse){.btn.sm.vg-feito{min-height:44px}}
 /* uma ligação no canto lê-se na linha de base do título, como no canvas
    («Portefólio» · «Avaliação»): ao centro, com os 44px do dedo, descia 11px; a
    margem negativa deixa o alvo inteiro sem engrossar a cabeça */
@@ -2144,6 +2175,7 @@ button.vg-item-abrir:active{background:var(--press)}
 .imv-fmorada{margin:0;font-size:15px;color:var(--muted)}
 .imv-donos{margin:0;font-size:14px;color:var(--ink)}
 .imv-nota{padding:12px 14px;border-radius:14px;background:var(--chip);color:var(--ink)}
+.imv-nota.imv-nota-aviso,.imv-nota.imv-nota-falta{background:var(--warn-soft);color:var(--ink);border-left:3px solid var(--warn)}
 .imv-nota-podes{display:block;margin-top:4px;color:var(--muted)}
 .card.imv-numeros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:14px}
 @media(min-width:900px){.card.imv-numeros{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));padding:18px}}
@@ -2174,6 +2206,8 @@ button.vg-item-abrir:active{background:var(--press)}
 .imv-linha.imv-pend{align-items:stretch;padding:0 14px 0 0}
 .imv-pend>.imv-linha-txt{justify-content:center;padding:10px 0 10px 14px}
 .imv-pend>.btn{align-self:center}
+.imv-linha.imv-pend.imv-pend-recibo{flex-wrap:wrap}
+.imv-pend-recibo>.imv-botoes{flex:1 0 100%;padding:0 0 10px 14px}
 .imv-linha-txt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 .imv-linha-txt>b{font-weight:600;overflow-wrap:anywhere}
 .imv-linha-txt>.badge{margin-top:2px}
@@ -2471,8 +2505,14 @@ button.vg-item-abrir:active{background:var(--press)}
 .ct-tres b.disp{font-size:19px;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ct-tres .small+b+.small{font-size:11.5px}
 .ct-sem-renda{margin:0;padding:14px}
-.ct-botoes{display:flex;gap:8px;padding:12px 14px 14px;border-top:1px solid var(--line)}
-.ct-botoes>.btn{flex:1 1 0}
+/* Os botões dos valores (Registar renda, Registar as N rendas em falta, Ver
+   movimentos) partem a linha entre eles, nunca por dentro: cada um parte da
+   largura do que diz e cresce para encher; quando não cabem lado a lado,
+   desce e fica com a linha inteira, como as decisões do QA (.qa-decisoes).
+   Em partes iguais (flex:1 1 0) o das rendas em falta ficava com 95px a 384
+   e partia-se em quatro linhas (KAN-142). */
+.ct-botoes{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px 14px;border-top:1px solid var(--line)}
+.ct-botoes>.btn{flex:1 0 auto;white-space:nowrap}
 .ct-pessoa{display:flex;align-items:center;gap:12px;padding:8px 14px 12px}
 .ct-pessoa+.ct-pessoa{padding-top:12px;border-top:1px solid var(--line)}
 .avatar.ct-av{width:40px;height:40px;flex:0 0 40px;font-size:14px}
@@ -2559,11 +2599,16 @@ button.vg-item-abrir:active{background:var(--press)}
 label.ct-sw-linha{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:400;cursor:pointer}
 .ct-sw-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .ct-sw-txt>b{font-weight:600}
-.ct-form input.ct-sw{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 46px;width:46px;height:28px;min-height:0;margin:0;padding:0;border:0;border-radius:999px;background:var(--line2);box-shadow:none;cursor:pointer;transition:background-color var(--rapido) var(--curva)}
-.ct-form input.ct-sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px rgba(16,24,40,.2);transition:transform var(--rapido) var(--curva)}
-.ct-form input.ct-sw:checked{background:var(--accent)}
-.ct-form input.ct-sw:checked::after{transform:translateX(18px)}
-.ct-form input.ct-sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ct-form input.ct-sw,.mov-form input.ct-sw{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 46px;width:46px;height:28px;min-height:0;margin:0;padding:0;border:0;border-radius:999px;background:var(--line2);box-shadow:none;cursor:pointer;transition:background-color var(--rapido) var(--curva)}
+.ct-form input.ct-sw::after,.mov-form input.ct-sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px rgba(16,24,40,.2);transition:transform var(--rapido) var(--curva)}
+.ct-form input.ct-sw:checked,.mov-form input.ct-sw:checked{background:var(--accent)}
+.ct-form input.ct-sw:checked::after,.mov-form input.ct-sw:checked::after{transform:translateX(18px)}
+.ct-form input.ct-sw:focus-visible,.mov-form input.ct-sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* o recibo eletrónico da renda no formulário do movimento
+   (movimento.js:txReciboLinha): um cartão com borda, que passa a cobalto
+   ligado — a cor da frente, que o escuro forçado do Samsung deixa ficar */
+label.ct-sw-linha.mov-recibo{border:1.5px solid var(--line2);border-radius:12px;padding:12px 14px;min-height:64px}
+label.ct-sw-linha.mov-recibo:has(input:checked){border-color:var(--accent)}
 .segm.ct-at-segm>button{padding:0 4px}
 .ct-contacto{display:flex;flex-direction:column;gap:12px;min-width:0}
 .ct-contacto+.ct-contacto{padding-top:16px;border-top:1px solid var(--line)}
@@ -2944,10 +2989,10 @@ a.pes-liga:focus-visible,.pes-kv.tap:focus-visible,.pes-linha-f.tap:focus-visibl
    parte em linhas e um nome que não caiba sozinho numa linha parte dentro do
    chip — nunca reticências; o visto só no aceso, que a cor sozinha não chega;
    no dedo, 44px */
-.pago-por .chip{white-space:normal;max-width:100%;text-align:left;padding:6px 14px;line-height:1.25}
-.pago-por .chip svg{display:none}
-.pago-por .chip.on svg{display:block}
-@media(pointer:coarse){.pago-por .chip{min-height:44px}}
+.pago-por .chip,.pes-retem .chip{white-space:normal;max-width:100%;text-align:left;padding:6px 14px;line-height:1.25}
+.pago-por .chip svg,.pes-retem .chip svg{display:none}
+.pago-por .chip.on svg,.pes-retem .chip.on svg{display:block}
+@media(pointer:coarse){.pago-por .chip,.pes-retem .chip{min-height:44px}}
 .mov-grelha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
 .mov-ligado .selbtn{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-text);font-weight:600}
 .mov-ligado .selbtn svg{color:var(--accent-text)}
@@ -2994,6 +3039,19 @@ label.mov-interr{display:flex;align-items:center;gap:12px;min-height:44px;paddin
 .mov-form .tag{min-height:36px;border-color:transparent;background:var(--accent-soft);color:var(--accent-text)}
 .mov-form .tag button{color:var(--accent-text)}
 .mov-form .tagadd{min-height:36px}
+/* Os anexos do movimento (movimento.js:txAnexosSect): o bloco de ficheiros da
+   casa (componentes.js:fileBlock) num grupo do formulário. O nome de cada
+   ficheiro abre-o, e ocupa a linha toda até ao lixo. No dedo, 44px no
+   «Adicionar ficheiro», no lixo e no nome: o lixo traz os utilitários
+   u-minw-40px e u-minh-40px do fileBlock, e só um seletor com o #raiz#raiz
+   deles lhes ganha — aqui, e não no fileBlock, para os outros formulários
+   não mudarem. */
+#raiz#raiz .mov-anexos .card .u-cur-pointer{flex:1 1 auto}
+@media(pointer:coarse){
+  #raiz#raiz .mov-anexos .btn.sm{min-height:44px}
+  #raiz#raiz .mov-anexos .btn.sm.danger{min-width:44px}
+  #raiz#raiz .mov-anexos .card .u-cur-pointer{display:flex;flex-direction:column;justify-content:center;min-height:44px}
+}
 /* ===== fim: 1.3.5 ===== */
 /* ===== ajustes-v40b: 1.1 — as listas como os Movimentos ===== */
 /* (vistas.js:lfCabeca) A barra, os chips e o painel das listas são os dos
@@ -3142,7 +3200,7 @@ body.sel-on #hdrFilt.lst-hdr-sel{display:none}
 .plan-pend-linha .plan-txt.tap:active{background:var(--press)}
 .plan-valor{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:0 0 auto}
 .plan-num{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.plan-acoes{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto;margin-left:auto}
+.plan-acoes{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;flex:0 1 auto;max-width:100%;margin-left:auto}
 @media(max-width:520px){
   .plan-pend-cab{padding:14px}
   .plan-pend-linhas.list{padding:0 14px}
@@ -3594,19 +3652,39 @@ button.ava-barra-bloco:focus-visible,.ava-pct-btn:focus-visible{outline:2px soli
 .fis-kpis>.kpi:last-child .value{color:var(--side-ink)}
 .fis-kpis>.kpi:last-child .expl{border-top-color:var(--side-line)}
 .fis-kpis>.kpi:last-child::after{background:var(--side-on);color:var(--side-ink)}
-/* as obrigações à esquerda, a situação e os prazos empilhados à direita: com
-   três cartões em duas colunas, o terceiro ficava sozinho numa fila, com um
-   buraco ao lado; numa coluna só, um por baixo do outro */
+/* a grelha de «A tratar» (a situação fiscal e os prazos passaram para depois
+   dos quadros, D8): numa coluna só em ecrãs estreitos */
 .fis-grelha{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:14px;align-items:start}
 .fis-grelha>.fis-tratar{grid-row:span 2}
 .fis-tratar{gap:10px}
+/* o aviso aprovado, discreto, no fim da Declaração e ao pé do CSV e do PDF
+   (fisco.js:fiscoAvisoCard): tracejado, sem fundo nem sombra */
+.fis-aviso{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:transparent;box-shadow:none;border-style:dashed;border-color:var(--line2)}
+.fis-aviso .hint{margin:0;flex:1 1 220px}
+.fis-aviso .btn{gap:6px}
+/* a taxa escrita no contrato que não é a da lei do ano (fisco-quadros.js:fiscoTaxaEscritaOutra):
+   cor de frente, que aguenta o escuro forçado do Samsung */
+.fis-ctc-nota{margin:0;font-size:13.5px;color:var(--warn)}
+/* a linha do quadro 4.4, com a ligação ao guia (fisco-quadros.js:fiscoMudanca100kmHtml) */
+.fis-q44{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
+.fis-q44 .hint{flex:1 1 220px;margin:0}
 .fis-ob{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-top:1px solid var(--line)}
 .fis-ob .fis-num{flex:0 0 26px;width:26px;justify-content:center;padding:0}
 .fis-ob p{flex:1 1 200px;min-width:0;font-size:14.5px}
-.fis-ob .btn{flex:0 0 auto;margin-left:auto}
+/* os botões de um aviso encolhem até à largura da linha, e os dois de um
+   aviso com ação («Marcar as 10 como emitidas» e «Ver as rendas») partem em
+   duas linhas. Com flex:0 0 auto a fila não encolhia: passava a borda do
+   cartão e alargava o documento (407px num ecrã de 384), e no telemóvel a
+   página inteira, cabeçalho incluído, rolava de lado e na vertical — o
+   browser alarga a janela de layout para o documento caber, e a janela
+   visível passa a andar dentro dela (KAN-166) */
+.fis-ob .btn{flex:0 1 auto;max-width:100%;margin-left:auto}
+.fis-ob .fis-ob-acoes{flex:0 1 auto;min-width:0;max-width:100%;margin-left:auto}
+.fis-ob .fis-ob-acoes>.btn{margin-left:0}
 /* a situação fiscal em linhas (M-SituacaoFiscal): interruptores e o A/B */
 .fis-sit{gap:0;padding:0;overflow:hidden}
 .fis-sit .ana-cab{padding:16px 16px 10px}
+.fis-sit:not(.aberta)>.ana-cab{padding-bottom:16px}
 .fis-linha{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;border-top:1px solid var(--line)}
 .fis-linha-txt{flex:1;min-width:0;margin:0}
 .fis-linha-txt b{display:block;font-weight:600}
@@ -3614,6 +3692,10 @@ button.ava-barra-bloco:focus-visible,.ava-pct-btn:focus-visible{outline:2px soli
 .fis-sit-nota{padding:0 16px 14px}
 .fis-sit-lbl{margin:0;padding:12px 16px 2px;border-top:1px solid var(--line)}
 .fis-sit-lbl+.fis-linha{border-top:0}
+/* a escolha do cônjuge e da letra (fisco.js:fiscoSituacaoCard); os botões
+   de um prazo da AT com «feito», por baixo do texto (fisco.js:fisPrazosCard) */
+.fis-sit-campo{padding-top:6px}
+.fis-pz-acoes{margin-top:8px}
 /* a linha de um interruptor é o rótulo dele: toca-se inteira */
 .fis-linha-toque{font-size:inherit;font-weight:400;cursor:pointer;transition:background-color var(--rapido) var(--curva)}
 @media(hover:hover) and (pointer:fine){.fis-linha-toque:hover{background:var(--tint)}}
@@ -3631,7 +3713,7 @@ button.ava-barra-bloco:focus-visible,.ava-pct-btn:focus-visible{outline:2px soli
 .fis-pz .small{display:block}
 .fis-pz .badge{flex:0 0 auto}
 @media(max-width:520px){.fis-pz.tap{margin:0 -14px;padding:10px 14px}}
-/* o começo do cartão de um quadro (fisco.js:fiscoQuadroResumoHtml): onde se
+/* o começo do cartão de um quadro (fisco-quadros.js:fiscoQuadroResumoHtml): onde se
    preenche, e os contratos desse quadro em linhas — o contrato à esquerda, as
    rendas e o imposto à direita —, sem tabela a rolar de lado; o total no fim */
 .fis-onde{margin:0 0 6px;font-size:14.5px}
@@ -3673,6 +3755,10 @@ button.ava-barra-bloco:focus-visible,.ava-pct-btn:focus-visible{outline:2px soli
 .fis-campo dd{flex:0 1 auto;min-width:0;margin:0;text-align:right;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .fis-campo dd .badge{margin-left:4px;vertical-align:1px}
 .fis-campo dd>.badge:first-child{margin-left:0}
+/* um selo com uma frase («por comunicar · até 15/02/2027», «campo do modelo
+   novo por conhecer») parte em linhas: o .badge é de uma linha só, e a 375px
+   empurrava a página para o lado (fisco-quadros.js:fiscoContratoHtml) */
+.fis-campo dd .badge{white-space:normal;max-width:100%;text-align:left}
 .fis-ctc-total{background:var(--chip);border-color:var(--chip)}
 .fis-ctc-total .fis-campo{border-top-color:var(--line2)}
 @media(pointer:coarse){
@@ -3682,7 +3768,8 @@ button.ava-barra-bloco:focus-visible,.ava-pct-btn:focus-visible{outline:2px soli
 }
 @media(max-width:520px){
   .ana-barra{gap:8px}
-  .fis-ob .btn{margin-left:38px}
+  .fis-ob .btn,.fis-ob .fis-ob-acoes{margin-left:38px}
+  .fis-ob .fis-ob-acoes>.btn{margin-left:0}
   /* o botão do canto do cabeçalho (o ⓘ das contas) fica à direita do título
      e do subtítulo, em vez de cair numa fila só dele por baixo */
   .ana-cab:has(>.ana-extra){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px}
@@ -3836,6 +3923,15 @@ button.def-cat-abre:active{background:var(--press)}
 /* as opções da coluna do Anexo F partem em linhas em vez de se cortarem:
    «Obras antes do arrendamento (24 meses)» tem a regra no nome */
 .def-cat-col .selopt span{white-space:normal;overflow:visible;text-overflow:clip}
+/* a coluna «a confirmar» a âmbar (pela cor da letra: o escuro forçado do
+   Samsung só deixa a da frente); o AIMI fixo, sem seletor (definicoes.js:colunaDoAimi);
+   a nota de uma categoria que o IRS lê por baixo da linha (definicoes.js:notaDaCategoria) */
+.def-cat-col.confirmar .selbtn span{color:var(--warn)}
+.def-cat-fixa{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;min-height:36px;padding:0 10px;font-size:13.5px}
+.def-cat-nota{margin:0;padding:0 14px 10px 52px;color:var(--muted)}
+/* as categorias que a Declaração não reconhece (definicoes.js:cartaoDasCategoriasDoIrs) */
+.def-irs-id{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.def-irs-id-txt{min-width:0}
 /* A linha parte-se em duas quando a TABELA é estreita, e não o ecrã: dos
    901px para cima a navegação lateral das Definições come 274px, e a 920px a
    tabela ficava com 360 (os nomes com 0px e os títulos uns por cima dos
@@ -3856,6 +3952,7 @@ button.def-cat-abre:active{background:var(--press)}
     .def-so-tel{display:inline}
     .def-sub .def-cat-nome{padding-left:16px}
     .def-cat-col .selpop{right:auto;width:max-content;min-width:100%;max-width:calc(100cqi - 24px)}
+    .def-cat-nota{padding:0 8px 10px 12px}
   }
   @container defcat (min-width:760px){
     .def-cat-col .selpop{right:auto;width:max-content;min-width:100%;max-width:340px}
@@ -3873,6 +3970,7 @@ button.def-cat-abre:active{background:var(--press)}
     .def-cat-menu{grid-area:menu}
     .def-so-tel{display:inline}
     .def-sub .def-cat-nome{padding-left:16px}
+    .def-cat-nota{padding:0 8px 10px 12px}
   }
 }
 /* «Repor as colunas do Anexo F» numa linha só dela, por baixo da nota: no
@@ -5766,7 +5864,19 @@ body:has(.modal.open.qa-janela) .qa-pilula{z-index:60}
 .qa-quem{color:var(--muted);min-width:0;overflow-wrap:anywhere}
 p.qa-quem{margin:0}
 .qa-tem-img{display:inline-flex;color:var(--muted)}
-.qa-linha-cab .qa-cartao{color:var(--muted);font-variant-numeric:tabular-nums}
+/* A chave do cartão (KAN-N, KAN-N-X: cloud/qa.js:qaHtmlTopo, qaHtmlLinha,
+   qaHtmlSubtickets, qaHtmlDoPai) num selo realçado, igual na app, nas
+   páginas públicas e no back office (KAN-163: «O número do ticket está num
+   pill realçado. Gosto assim.»): o fundo e a letra do realce, os algarismos
+   da mesma largura. Duas classes (.num.qa-cartao) para ganhar ao .num das
+   páginas públicas (o selo grande dos números do guia), que vem antes. No
+   escurecimento forçado do Samsung o fundo muda e a letra do realce fica. */
+.num.qa-cartao{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:0;height:auto;min-height:22px;padding:0 8px;
+  border:0;border-radius:999px;background:var(--accent-soft);color:var(--accent-text);font-family:inherit;font-size:12px;font-weight:650;
+  line-height:1;letter-spacing:0;white-space:nowrap;font-variant-numeric:tabular-nums;align-self:center}
+.qa-ver-cab .num.qa-cartao{min-height:26px;padding:0 10px;font-size:13px}
+/* o tipo de um cartão que não é um Erro (Tarefa, História, Pedido…: cloud/qa.js:qaNomeDoTipo), discreto como a chave */
+.qa-linha-cab .qa-tipo{color:var(--muted);font-weight:600}
 /* A prioridade do cartão (cloud/qa.js:qaSelo), como o selo do quadro do kanban:
    o ícone e a palavra na cor dela, na letra e no contorno, sem fundo — o
    escurecimento forçado do Samsung apaga um fundo, mas a frente fica. A Média
@@ -5787,20 +5897,24 @@ p.qa-quem{margin:0}
 .qa-janela .foot .qa-mover{flex:1;display:flex}
 .qa-janela .foot .qa-mover>.btn{flex:1;white-space:nowrap}
 /* Em Human Tests, o «Remover» e as três decisões (cloud/qa.js:qaHtmlDecisoes)
-   no lugar do «Mover»: numa linha só quando cabem; quando não cabem, as
-   decisões passam juntas para a linha delas, da largura toda, e o «Remover»
-   fica na de cima. Nenhum botão encolhe abaixo do texto. Os outros rodapés
-   não mudam (o :has só os apanha a eles) */
+   no lugar do «Mover»: a caixa das decisões desfaz-se (display:contents) e os
+   quatro são irmãos numa linha que dobra — numa linha só quando cabem; quando
+   não, o «Enviar para produção» (o primário, o último) desce para a linha
+   dele, da largura toda, e o «Remover», o «Recusar» e o «Adiar a produção»
+   ficam na de cima. O «Remover» fica do tamanho dele; nenhum botão encolhe
+   abaixo do texto. Os outros rodapés não mudam (o :has só os apanha a eles) */
 .qa-janela .foot:has(>.qa-decisoes){flex-wrap:wrap}
-.qa-janela .foot:has(>.qa-decisoes)>.qa-remover{flex:1 0 auto}
-.qa-janela .foot>.qa-decisoes{flex:999 1 auto;display:flex;gap:10px;min-width:0}
+.qa-janela .foot:has(>.qa-decisoes)>.qa-remover{flex:0 0 auto}
+.qa-janela .foot>.qa-decisoes{display:contents}
 .qa-janela .foot>.qa-decisoes>.btn{flex:1 0 auto;white-space:nowrap}
-/* No telemóvel, menos enchimento de lado e, até 420px, o «Remover» só com o
-   caixote (o nome fica para o leitor de ecrã, e o aviso traz o Anular): a
-   384px os quatro cabem numa linha, com o alvo de 48px. Abaixo dos 341px já
-   não cabem — as decisões descem para a linha delas, e o «Remover» volta a
-   dizer o nome */
-@media(max-width:520px){.qa-janela .foot:has(>.qa-decisoes) .btn{padding:0 10px}}
+/* No telemóvel, menos enchimento de lado, o «Enviar para produção» sempre na
+   linha dele e, até 420px, o «Remover» só com o caixote (o nome fica para o
+   leitor de ecrã, e o aviso traz o Anular). Abaixo dos 341px o «Remover»
+   volta a dizer o nome */
+@media(max-width:520px){
+  .qa-janela .foot:has(>.qa-decisoes) .btn{padding:0 10px}
+  .qa-janela .foot>.qa-decisoes>.btn.primary{flex-basis:100%}
+}
 @media(min-width:341px) and (max-width:420px){
   .qa-janela .foot:has(>.qa-decisoes)>.qa-remover{min-width:48px}
   .qa-janela .foot:has(>.qa-decisoes)>.qa-remover>.qa-remover-txt{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
@@ -5833,8 +5947,168 @@ p.qa-quem{margin:0}
 .qa-com-txt{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.45}
 .qa-coms-falhou{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .qa-coms-lista>.hint{margin:0}
-/* O campo para comentar (cloud/qa.js:qaHtmlComentar): o botão à direita, por baixo */
-.qa-comentar>.btn{justify-self:end}
+/* O campo para comentar (cloud/qa.js:qaHtmlComentar): os ficheiros a
+   anexar por baixo do texto e, à direita, «Anexar» e «Comentar» */
+.qa-comentar-acoes{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+/* --- os passos numerados e os subtickets (KAN-159, KAN-162), no bloco do QA para irem também para as páginas públicas e o back office (KAN-163) --- */
+/* Um texto com passos (cloud/qa.js:qaHtmlTexto): o começo do bloco («O que
+   testar:») e, por baixo, a lista numerada, com os números na cor da frente
+   (o escurecimento forçado do Samsung Internet mexe nos fundos, não nela) */
+.qa-texto{display:grid;gap:6px;min-width:0}
+.qa-passos{margin:0;padding:0 0 0 1.7em;display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.qa-passos>li{padding-left:2px}
+.qa-passos>li::marker{font-weight:650;font-variant-numeric:tabular-nums}
+.qa-com .qa-passos{font-size:14.5px}
+/* O subticket diz de quem é numa linha discreta logo debaixo do cabeçalho
+   (cloud/qa.js:qaHtmlDoPai, KAN-163: o retângulo grande de antes saiu):
+   «Subticket do», o selo do pai, que se toca — o alvo do dedo cresce para
+   44px por um ::after, sem a linha crescer —, e o título do pai, numa
+   linha só, cortado */
+.qa-do-pai{display:flex;align-items:center;gap:6px;min-width:0;margin:0;color:var(--muted)}
+.qa-do-pai-de{flex:none}
+.qa-do-pai-tit{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qa-cartao-toca{position:relative;cursor:pointer}
+.qa-cartao-toca::after{content:"";position:absolute;inset:-11px -6px}
+.qa-cartao-toca:active{background:var(--press)}
+@media(hover:hover) and (pointer:fine){.qa-cartao-toca:hover{text-decoration:underline}}
+.qa-cartao-toca:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* O pai lista os seus (qaHtmlSubtickets): botões da largura toda, de 44px
+   no toque, com a chave no selo e a coluna de cada um no selo dela */
+.qa-sub{display:flex;align-items:center;gap:6px 10px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);
+  border-radius:12px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.qa-sub-tit{flex:1 1 0;min-width:0;overflow-wrap:anywhere;font-size:14.5px;line-height:1.35}
+.qa-sub:active{background:var(--press)}
+@media(hover:hover) and (pointer:fine){.qa-sub:hover{background:var(--chip)}}
+.qa-sub:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.qa-subs{display:grid;gap:8px;min-width:0}
+.qa-subs>.hint{margin:0}
+.qa-subs-lista{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+/* A janela de um ticket (KAN-168): no cabeçalho, as setas para o anterior e
+   o seguinte (44px, desligadas nas pontas: a cor da frente esbate-se, que o
+   escuro forçado do Samsung mantém) e a posição («3 de 12») no meio; o
+   título encolhe com reticências para lhes dar lugar */
+.qa-janela-ticket .head h2{flex:0 1 auto;min-width:0;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qa-nav{display:inline-flex;align-items:center;gap:0;flex:none}
+.qa-janela-ticket .head{gap:4px}
+.qa-nav-seta{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:12px;
+  background:transparent;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.qa-nav-seta:disabled{color:var(--muted);opacity:.4;cursor:default}
+.qa-nav-seta:not(:disabled):active{background:var(--press)}
+@media(hover:hover) and (pointer:fine){.qa-nav-seta:not(:disabled):hover{background:var(--chip)}}
+.qa-nav-seta:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.qa-nav-pos{min-width:40px;padding:0 2px;text-align:center;font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* O deslize de lado entre tickets (cloud/qa.js:qaDeslizePousar): o corpo
+   entrega ao browser só o gesto vertical e o zoom (o de lado é da app, como
+   no #view dos separadores) e corta o que passa da largura; o vizinho que
+   entra colado é pintado por cima, inerte, à altura do que se vê. O que se
+   vê segue o dedo sem transição (é manipulação direta); a viagem e o
+   regresso correm pela WAAPI (--lento/--curva-fita nas setas, --medio/
+   --curva-entra ao largar). Sem movimento nada segue o dedo (o qa.js não
+   mexe), e a troca é seca */
+.qa-janela-ticket .body{position:relative;overflow-x:hidden;touch-action:pan-y pinch-zoom}
+.qa-janela-ticket .body.qa-a-deslizar{user-select:none;-webkit-user-select:none}
+.qa-vizinho{position:absolute;overflow:hidden;pointer-events:none;will-change:transform}
+.qa-janela-ticket .body.qa-a-deslizar>.qa-ver{will-change:transform}
+/* Os anexos (KAN-165). No «Novo ticket» e na resposta, os ficheiros
+   escolhidos (cloud/qa.js:qaHtmlEscolhidos): uma linha cada, com a
+   miniatura (uma imagem) ou o ícone, o nome cortado, o tipo e o tamanho (ou
+   o erro, na cor do perigo, na letra e no contorno: o escurecimento
+   forçado do Samsung muda os fundos) e «Remover» com 44px */
+.qa-anexar{display:grid;gap:8px;min-width:0}
+.qa-anexar .flabel{margin-bottom:0}
+.qa-anexar>div{display:grid;gap:8px;justify-items:start;min-width:0}
+.qa-anexar>div>.hint{margin:0}
+.qa-anexar .erro-campo{margin:0}
+.qa-anexar .erro-campo:empty,.qa-anexar>div:empty{display:none}
+.qa-escolhidos{list-style:none;margin:0;padding:0;display:grid;gap:6px;width:100%;min-width:0}
+.qa-escolhido{display:flex;align-items:center;gap:10px;min-width:0;padding:4px 4px 4px 6px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.qa-escolhido.falhou{border-color:var(--danger)}
+.qa-escolhido.falhou .small{color:var(--danger)}
+.qa-escolhido-mini,.qa-escolhido-ic,.qa-anexo-ic{flex:none;width:40px;height:40px;border-radius:8px;background:var(--chip)}
+.qa-escolhido-mini{display:block;object-fit:cover}
+.qa-escolhido-ic,.qa-anexo-ic{display:grid;place-items:center;color:var(--muted)}
+.qa-escolhido-txt,.qa-anexo-txt{flex:1 1 0;min-width:0;display:grid;gap:2px;line-height:1.3}
+.qa-escolhido-nome,.qa-anexo-nome{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:var(--ink)}
+.qa-escolhido-x{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
+.qa-escolhido-x:active{background:var(--press)}
+@media(hover:hover) and (pointer:fine){.qa-escolhido-x:hover{background:var(--chip);color:var(--ink)}}
+.qa-escolhido-x:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* Os que já estão no ticket ou num comentário (cloud/qa.js:qaHtmlAnexos):
+   as imagens em miniaturas quadradas, que abrem em grande (qaVerAnexo); os
+   documentos numa linha com o ícone, o nome, o tipo e o tamanho, que
+   descarrega (qaAbrirAnexo) */
+.qa-anx-item:empty{display:none}
+.qa-anexos{display:grid;gap:8px;min-width:0}
+.qa-anexos-imgs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.qa-anexo-img{display:block;width:100%;aspect-ratio:1;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--chip);overflow:hidden;cursor:zoom-in;font:inherit;color:inherit}
+.qa-anexo-mini{display:grid;place-items:center;width:100%;height:100%}
+.qa-anexo-mini img{display:block;width:100%;height:100%;object-fit:cover}
+.qa-anexo-mini.falhou{padding:6px;text-align:center}
+.qa-anexos-docs{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.qa-anexo-doc{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:5px 12px 5px 5px;border:1px solid var(--line);border-radius:12px;
+  background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.qa-anexo-img:active,.qa-anexo-doc:active{background:var(--press)}
+@media(hover:hover) and (pointer:fine){.qa-anexo-doc:hover{background:var(--chip)}}
+@media(hover:hover) and (pointer:fine){.qa-anexo-img:hover{border-color:var(--line2)}}
+.qa-anexo-img:focus-visible,.qa-anexo-doc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* num comentário, por baixo do texto; o que vai a caminho diz os nomes */
+.qa-com .qa-anexos{margin-top:4px}
+.qa-com-a-anexar{display:flex;align-items:center;gap:6px;margin:0;overflow-wrap:anywhere}
+/* a imagem em grande, na janela dela */
+.qa-anexo-grande img{display:block;max-width:100%;max-height:70vh;max-height:70dvh;margin:0 auto;border-radius:12px;object-fit:contain;background:var(--chip)}
+/* O menu do Lab (KAN-167): o título da secção «Tickets» (só para os olhos: os
+   botões dizem o que fazem) e os traços entre os tickets, os modelos de dados
+   e as idas. O traço é o .sdiv da app, repetido aqui para o back office e as
+   páginas, que não têm a folha da app. */
+.qa-menu .qa-menu-titulo{margin:4px 12px 2px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.qa-menu .sdiv{height:1px;background:var(--line);margin:5px 6px}
+/* O contentor de um pai na lista «Tickets» (cloud/qa.js:qaHtmlGrupoDoPai, a
+   decisão do Martinho de 2026-11-28: o pai é o resultado dos filhos e, onde
+   há subtickets, é o contentor deles): o contorno na cor do realce, o
+   cabeçalho com o selo da chave, o título e quantos subtickets tem na secção
+   (um botão de 44px que abre a janela do pai), e por baixo as linhas dos
+   subtickets, iguais às de um ticket. A letra e o contorno do realce
+   distinguem-no das linhas mesmo no escurecimento forçado do Samsung, que
+   apaga os fundos. O cabeçalho e as linhas são irmãos: nenhum botão dentro
+   de outro. Vive dentro do bloco do QA (KAN-174): o back office e as páginas
+   públicas só recebem o que está entre os marcadores (equipa-qa.js:cortarCssDoQa) */
+.qa-pai{display:grid;min-width:0;border:1.5px solid var(--accent);border-radius:16px;background:transparent}
+.qa-pai-cab{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:44px;margin:0;padding:8px 12px;box-sizing:border-box;
+  border:0;border-bottom:1px solid var(--accent);border-radius:14.5px 14.5px 0 0;background:var(--accent-soft);color:var(--accent-text);
+  font:inherit;font-size:14px;font-weight:650;letter-spacing:inherit;text-align:left;cursor:pointer;transition:background-color var(--rapido) var(--curva)}
+.qa-pai-cab-so{cursor:default}
+.qa-pai-tit{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qa-pai-n{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;
+  border:1px solid currentColor;border-radius:11px;font-size:12px;font-variant-numeric:tabular-nums}
+.qa-pai-seta{flex:none;display:flex}
+button.qa-pai-cab:active{background:var(--press)}
+@media(hover:hover) and (pointer:fine){button.qa-pai-cab:hover{background:var(--tint)}}
+.qa-pai-cab:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.qa-pai-linhas{padding:8px}
+/* kanban-11-30 quadro: um cartão com subtarefas como no quadro (KAN-182).
+   O tipo leva o ícone do quadro na cor dele (cloud/qa.js:qaHtmlTipo; a
+   mesma do equipa-kanban.js:kbTipoHtml, na letra, que o escuro forçado do
+   Samsung não apaga); na linha, o progresso como no cartão do quadro (a
+   barra e «4/6»: qaHtmlProgresso); na janela, a secção «Neste épico» ou
+   «Subtarefas» com a barra larga e os cartões (qaHtmlSubtarefas), os que a
+   pílula não traz (já em Produção) só para ler */
+.qa-tipo{display:inline-flex;align-items:center;gap:4px;min-width:0}
+.qa-tipo-ic{display:inline-flex;flex:none}
+.qa-t-epico{color:var(--warn)}
+.qa-t-historia{color:var(--in)}
+.qa-t-tarefa{color:var(--accent)}
+.qa-t-subtarefa{color:var(--accent-text)}
+.qa-t-erro{color:var(--danger)}
+.qa-ver-cab .qa-tipo{color:var(--muted);font-weight:600}
+.qa-prog{display:inline-flex;align-items:center;gap:5px;flex:none;color:var(--muted);font-size:12px;font-weight:600}
+.qa-barra{width:44px;height:6px;border:0;border-radius:3px;background:var(--line);overflow:hidden;-webkit-appearance:none;appearance:none;color:var(--in);vertical-align:middle}
+.qa-barra::-webkit-progress-bar{background:var(--line);border-radius:3px}
+.qa-barra::-webkit-progress-value{background:var(--in);border-radius:3px}
+.qa-barra::-moz-progress-bar{background:var(--in);border-radius:3px}
+.qa-barra-larga{display:block;width:100%;height:8px;border-radius:4px}
+.qa-subt-n{color:var(--muted);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.qa-sub .qa-tipo-ic{align-self:center}
+.qa-sub-fora{cursor:default;border-style:dashed;pointer-events:none}
 /* === fim: tickets de QA === */
 /* === qa-ronda2: visão geral === */
 /* Os meses previstos das entradas e saídas (graficos.js:cBars, previstoDe): a
@@ -6005,3 +6279,295 @@ label.fine-lido>input,label.fine-lido .selbtn{border-color:var(--accent);box-sha
 .mov-seccao+.mov-seccao{padding-top:16px;border-top:1px solid var(--line)}
 @media(pointer:coarse){.mov-chips>.chip.limpar{position:relative}.mov-chips>.chip.limpar::after{content:"";position:absolute;inset:-5px 0}}
 /* === fim: o painel dos filtros em secções sem nome === */
+/* os valores a copiar para o Portal (formato.js:fmtCopiavel): os separadores dos
+   milhares e o € desenham-se aqui, e o que se copia sai limpo (N107) */
+.cp-g::before{content:"\202F"}
+.cp-eur{white-space:nowrap}
+.cp-eur::after{content:"\202F€"}
+/* === g2 kanban-2026-11-25: o «?» das perguntas do bloco fiscal e a data de celebração ===
+   (contrato.js:ctQ, contrato.js:ctAjudaBtn, contrato.js:ctCasoHtml; KAN-160 e
+   KAN-161) Cada pergunta do bloco fiscal leva um «?» ao lado do texto, que abre
+   a explicação numa janela por cima (contrato.js:ctExplicar). O «?» fica FORA do
+   <label> — dentro, o rótulo passava-lhe o toque e o nome dele entrava no do
+   campo —, pousado à direita da primeira linha: o rótulo guarda-lhe uma coluna
+   (a do texto encolhe 32px e o campo ocupa a linha toda), por isso um rótulo
+   curto não parte em duas linhas a 384px. No rato mede 32px; no dedo 44, para
+   fora da coluna (top e right negativos), sem mexer no desenho do ícone. */
+.ct-q{position:relative;min-width:0}
+.ct-q>label{grid-template-columns:minmax(0,1fr) 32px}
+.ct-q>label>:not(span){grid-column:1/-1}
+.ct-ajuda{position:absolute;top:-6px;right:-6px;width:32px;height:32px;display:grid;place-items:center;margin:0;padding:0;border:0;border-radius:50%;
+  background:transparent;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ct-ajuda[hidden]{display:none}
+.ct-ajuda>svg{pointer-events:none}
+.ct-ajuda:active{background:var(--press);color:var(--ink)}
+.ct-ajuda:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media(hover:hover) and (pointer:fine){.ct-ajuda:hover{background:var(--chip);color:var(--ink)}}
+/* um interruptor: o «?» entre o texto e o interruptor (46px e o espaço de 12) */
+.ct-q-sw>label.ct-sw-linha>.ct-sw-txt{padding-right:36px}
+.ct-q-sw>.ct-ajuda{top:calc(50% - 16px);right:58px}
+/* um título de grupo ou uma nota: o texto deixa o lugar do «?» */
+.ct-q-fl>.flabel,.ct-q-fl>.hint{display:block;padding-right:36px}
+.ct-campo>.ct-q-fl>.flabel{margin:0}
+@media(pointer:coarse){
+  .ct-ajuda{width:44px;height:44px;top:-12px;right:-12px}
+  .ct-q-sw>.ct-ajuda{top:calc(50% - 22px);right:52px}
+  .ct-q-sw>label.ct-sw-linha>.ct-sw-txt{padding-right:40px}
+}
+/* a frase curta do caso deste contrato; o aviso (a celebração depois do
+   início) diz-se pela cor da frente, que o escuro forçado do Samsung mantém */
+.ct-caso-aviso{color:var(--warn)}
+/* a explicação, na janela do «?» */
+.ct-explica{margin:0;font-size:15px;line-height:1.55;color:var(--ink)}
+/* === fim: o «?» das perguntas do bloco fiscal === */
+/* === modelos de dados: a janela do Lab (cloud/modelos.js; KAN-167) ===
+   A pesquisa pelo nome por cima, e a lista dos modelos da pessoa, cada linha
+   com a pega (só na ordem personalizada e sem pesquisa), o nome (com o visto
+   no modelo atual), a linha do que permite testar e o ⋯. Na app tocar na linha usa o modelo (KAN-167-2): o texto é um botão
+   (.mdl-usar) cujo alvo cresce para a linha inteira por um ::after, com a
+   pega e o ⋯ por cima (a pega com z-index; o ⋯ vem depois no documento). O
+   toque acende a linha (--press) e o foco do teclado contorna-a. O segmentado da ordem tem alvos de 44px; a escolha acesa vê-se
+   pelo texto e pelo contorno no --accent (a cor da frente, que o escuro forçado
+   do Samsung mantém). O arrasto segue o das fotos do imóvel: a linha agarrada
+   não tem transição (é manipulação direta) e as outras abrem o lugar no
+   --rapido; a largada assenta pela WAAPI (cloud/modelos.js:mdlAssenta). */
+.mdl{display:flex;flex-direction:column;gap:12px;min-width:0}
+.mdl>.hint{margin:0}
+.mdl-aviso{padding:10px 12px;border:1px solid var(--warn);border-radius:12px;color:var(--warn)}
+.mdl-ordem.segm>button{min-height:44px}
+.mdl-ordem.segm>[aria-checked="true"]{outline:1.5px solid var(--accent);outline-offset:-1.5px}
+.mdl-dica{margin:0;color:var(--muted)}
+.mdl-estado{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:8px 0}
+.mdl-estado>.hint{margin:0}
+.mdl-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.mdl-linha{position:relative;display:flex;align-items:center;gap:8px;min-width:0;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:14px;
+  background:var(--card);transition:transform var(--rapido) var(--curva)}
+.mdl-lista.arrasta>.mdl-linha{padding-left:4px}
+.mdl-linha.a-levar{position:relative;z-index:5;transition:none;will-change:transform;box-shadow:0 10px 26px rgba(0,0,0,.25);border-color:var(--accent)}
+.mdl-lista.pousar>.mdl-linha{transition:none}
+.mdl-lista.a-arrastar{user-select:none;-webkit-user-select:none}
+.mdl-pega{position:relative;z-index:1;flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;margin:0;padding:0;border:0;border-radius:10px;
+  background:transparent;color:var(--muted);cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}
+.mdl-pega>svg{pointer-events:none}
+.mdl-pega:active,.mdl-linha.a-levar .mdl-pega{color:var(--accent);cursor:grabbing}
+.mdl-pega:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mdl-texto{flex:1 1 auto;min-width:0}
+button.mdl-texto{display:block;min-height:44px;margin:0;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+button.mdl-texto::after{content:"";position:absolute;inset:0;border-radius:14px}
+button.mdl-texto[aria-disabled="true"]{cursor:default}
+button.mdl-texto:focus-visible{outline:none}
+.mdl-linha:has(>.mdl-usar:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.mdl-linha.mdl-toca:has(>.mdl-usar:active){background:var(--press)}
+@media(hover:hover) and (pointer:fine){.mdl-linha.mdl-toca:has(>.mdl-usar:not([aria-disabled="true"]):hover){background:var(--chip)}}
+.mdl-cima{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0}
+.mdl-nome{font-weight:650;color:var(--ink);overflow-wrap:anywhere}
+.mdl-desc{display:block;margin:2px 0 0;color:var(--muted);overflow-wrap:anywhere}
+/* o modelo atual (KAN-179): a borda e o visto no --accent, a cor da frente que
+   o escuro forçado mantém; a borda de 2px tira 1px ao padding para nada saltar */
+.mdl-linha.mdl-atual{border:2px solid var(--accent);padding:7px 7px 7px 11px}
+.mdl-lista.arrasta>.mdl-linha.mdl-atual{padding-left:3px}
+.mdl-visto{display:inline-grid;place-items:center;align-self:center;color:var(--accent)}
+.mdl-visto>svg{display:block}
+/* a pesquisa pelo nome (KAN-179): o campo com a lupa à esquerda e o «Limpar»
+   à direita, desenhado aqui para valer também no back office e nas páginas */
+.mdl-busca{position:relative;display:block;min-width:0;margin:0}
+.mdl-busca-campo{display:block;width:100%;min-height:44px;margin:0;padding:0 44px;border:1px solid var(--line2);border-radius:12px;
+  background:var(--field);color:var(--ink);font:inherit;font-size:15px;-webkit-appearance:none;appearance:none}
+.mdl-busca-campo::placeholder{color:var(--faint);opacity:1}
+.mdl-busca-campo::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+input.mdl-busca-campo:focus{outline:3px solid var(--accent-soft);outline-offset:0;border-color:var(--accent)}
+.mdl-lupa{position:absolute;left:13px;top:50%;width:18px;height:18px;margin-top:-9px;background:var(--faint);pointer-events:none;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4'/%3E%3C/svg%3E") center/18px 18px no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4'/%3E%3C/svg%3E") center/18px 18px no-repeat}
+.mdl-limpar{position:absolute;right:0;top:0;width:44px;height:44px;display:grid;place-items:center;margin:0;padding:0;border:0;border-radius:12px;
+  background:transparent;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mdl-limpar[hidden]{display:none}
+.mdl-limpar:active{color:var(--ink)}
+.mdl-limpar:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* o rodapé com o «Atualizar «Nome»»: ele numa linha inteira por cima, com o nome cortado no fim */
+.sheet .foot:has(>.mdl-atualizar){flex-wrap:wrap}
+.sheet .foot .btn.mdl-atualizar{flex:1 1 100%;min-width:0;gap:6px}
+.mdl-atualizar>svg{flex:0 0 auto}
+.mdl-atualizar-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mdl-linha>.menuwrap{flex:0 0 auto}
+/* o ⋯ (o .iconbtn da app), desenhado aqui também para o back office e as páginas */
+.mdl-linha .mdl-opcoes{width:44px;height:44px;display:grid;place-items:center;margin:0;padding:0;border:0;border-radius:10px;
+  background:transparent;color:var(--muted);cursor:pointer}
+.mdl-linha .mdl-opcoes:active{background:var(--press);color:var(--ink)}
+.mdl-linha .mdl-opcoes:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mdl-confirmar>p{margin:0 0 10px}
+.mdl-confirmar>p:first-child{font-size:15px;font-weight:600;color:var(--ink)}
+.mdl-form{display:flex;flex-direction:column;gap:8px}
+.mdl-form>.hint{margin:0}
+.mdl-so-leitor{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media(hover:hover) and (pointer:fine){.mdl-pega:hover,.mdl-linha .mdl-opcoes:hover,.mdl-limpar:hover{background:var(--chip);color:var(--ink)}}
+/* no telemóvel a linha encosta mais: o ⋯ no canto, a pega e o texto com a largura que sobra */
+@media(max-width:520px){.mdl-linha{gap:4px;padding-right:4px}.mdl-linha.mdl-atual{padding-right:3px}}
+@media(prefers-reduced-motion:reduce){.mdl-linha{transition:none}}
+/* === fim: modelos de dados === */
+/* === kanban-11-27 formularios: as escolhas de sim/não são o interruptor (KAN-172), o lugar pelo código da freguesia (KAN-173) e a parte de cada quarto (KAN-152) === */
+/* Uma escolha de sim/não numa janela é sempre o interruptor da casa (o
+   .interruptor: 46×28, desligado --line2, ligado --accent, o botão do --card
+   a deslizar 18px), nunca uma caixa de visto. É o próprio input type=checkbox
+   com role=switch que se desenha assim: o checked, o data-change e o código
+   que lê .checked não mudam. O botão é um gradiente no fundo, e não um
+   ::after (num input, o ::after não vale em todos os browsers); desliza pelo
+   background-position, na transição do .interruptor (--rapido, --curva), e a
+   regra geral do prefers-reduced-motion tira-a. O contorno de 2px tem a cor do
+   fundo (não se vê nos temas da app), mas é cor da frente: no escuro forçado
+   do Samsung Internet, que escurece os fundos, fica um anel azul no ligado e
+   cinzento no desligado, e o estado lê-se por ele. A linha (label.check) passa
+   a linha de interruptor: o texto à esquerda, o interruptor à direita
+   (order), a linha inteira a tocar, 44px. As caixas das listas de seleção,
+   da marca das tarefas e dos termos da entrada não levam role=switch e ficam
+   caixas; o .ct-sw do contrato e do movimento já era interruptor e tem as
+   regras dele. */
+input[type=checkbox][role=switch]:not(.ct-sw){appearance:none;-webkit-appearance:none;position:relative;flex:0 0 46px;order:2;box-sizing:border-box;width:46px;height:28px;min-height:0;margin:0;padding:0;border:2px solid var(--line2);border-radius:999px;
+  background:radial-gradient(circle closest-side,var(--card) calc(100% - 1px),transparent) 3px 3px/22px 22px no-repeat border-box,
+    radial-gradient(circle closest-side,rgba(16,24,40,.22),transparent) 3px 4px/22px 22px no-repeat border-box var(--line2);
+  box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:background-color var(--rapido) var(--curva),background-position var(--rapido) var(--curva),border-color var(--rapido) var(--curva)}
+input[type=checkbox][role=switch]:not(.ct-sw):checked{background-color:var(--accent);border-color:var(--accent);background-position:21px 3px,21px 4px}
+input[type=checkbox][role=switch]:not(.ct-sw):disabled{opacity:.45;cursor:not-allowed}
+input[type=checkbox][role=switch]:not(.ct-sw):focus{outline:none}
+input[type=checkbox][role=switch]:not(.ct-sw):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.check:has(>input[type=checkbox][role=switch]){justify-content:space-between;gap:12px;min-height:44px;-webkit-tap-highlight-color:transparent}
+label.check:has(>input[type=checkbox][role=switch]:disabled){cursor:not-allowed}
+/* As linhas que se repintam enquanto se escreve — o lugar pelo código da
+   freguesia, a nota «Preenchido pelo código da freguesia» nos Dados
+   registais e a soma das partes dos quartos — só ocupam lugar quando dizem
+   alguma coisa. */
+.imv-lugar:empty{display:none}
+.imv-lugar-desconhecido{color:var(--warn)}
+/* A parte da casa de cada quarto: o «%» dentro do campo (o .imv-pct das
+   quotas, com menos folga por dentro para o «Opcional» caber a 384px), o título da coluna com o «?» por cima, à direita, e
+   a soma por baixo da lista; acima de 100, a soma diz-se na cor do perigo. */
+.imv-quartos-cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;margin-bottom:7px}
+.imv-quartos-cab>.flabel{margin-bottom:0}
+.imv-quartos-parte{display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:600;color:var(--ink)}
+.roomrow>.imv-pct{flex:0 0 104px;width:104px}
+.roomrow>.imv-pct input{padding-left:8px;padding-right:26px}
+.roomrow>.imv-pct>span{right:10px}
+.imv-ajuda{flex:0 0 32px;width:32px;height:32px;display:grid;place-items:center;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;
+  transition:background-color var(--rapido) var(--curva),color var(--rapido) var(--curva)}
+.imv-ajuda>svg{pointer-events:none}
+.imv-ajuda:active{background:var(--press);color:var(--ink)}
+.imv-ajuda:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media(hover:hover) and (pointer:fine){.imv-ajuda:hover{background:var(--chip);color:var(--ink)}}
+@media(pointer:coarse){.imv-ajuda{flex-basis:44px;width:44px;height:44px;margin:-6px -6px -6px -4px}}
+.imv-soma-erro{color:var(--danger)}
+/* === fim: kanban-11-27 formularios === */
+/* === kanban-11-27 contrato: os botões que abrem um campo, a comunicação da duração, a renda em dívida === */
+/* «Escrever outra taxa» e «Outro encargo» (contrato.js:ctTaxaOutra,
+   contrato.js:ctEncargosOutros): o botão pequeno da casa, com o contorno e a
+   letra de ação — o fantasma de antes lia-se como texto solto (KAN-169). A
+   cor da frente fica no escuro forçado do Samsung. */
+.ct-form .btn.ct-abre{color:var(--accent-text);border-color:var(--accent)}
+/* A comunicação da duração à cabeça do cartão «Perante a AT»
+   (contrato.js:ctComunicacaoBloco, KAN-127-18): por marcar, com a borda de
+   aviso; feita, com a borda das linhas. */
+.ct-com{display:flex;flex-direction:column;gap:6px;margin:4px 14px 12px;padding:12px 14px;border:1.5px solid var(--warn);border-radius:12px;font-size:14px;line-height:1.45}
+.ct-com.ct-com-feita{border-color:var(--line2)}
+.ct-com-tit{margin:0;font-weight:600;color:var(--ink)}
+.ct-com-tit>span{font-weight:500;color:var(--warn)}
+.ct-com.ct-com-feita .ct-com-tit>span{color:var(--muted)}
+.ct-com-txt{color:var(--muted)}
+.ct-com .toolbar{margin:4px 0 0}
+/* As rendas em falta de um contrato na ficha (planeados.js:ctRendasEmDivida,
+   KAN-129-4): uma por linha, com o valor dela; o resto de uma renda paga em
+   parte diz «em dívida». */
+.ct-kv>b:has(>.ct-dividas){min-width:0}
+.ct-dividas{display:flex;flex-direction:column;gap:2px;text-align:right}
+.ct-dividas>span{overflow-wrap:anywhere}
+/* === fim: kanban-11-27 contrato === */
+/* === kanban-11-27 declaracao: a situação fiscal à cabeça com os «?», os números em janela, os valores inteiros e o copiar === */
+/* o «?» ao lado do título da situação fiscal (fisco.js:fisAjudaBtn): o
+   desenho do das perguntas do contrato (.ct-ajuda), mas no fluxo, à direita
+   do título (no .ana-extra), e não pousado por cima */
+.fis-sit .ana-extra>.fis-ajuda{position:static}
+/* uma escolha com o «?» (fisco.js:fiscoSituacaoCard): o «?» fica FORA do
+   <label> — dentro, o rótulo passava-lhe o toque e o nome dele entrava no do
+   campo —, entre o texto e o interruptor (46px, o espaço de 12 e os 16 da
+   margem), e o texto guarda-lhe o lugar; no dedo mede 44px */
+.fis-q{position:relative;min-width:0}
+.fis-q-sw>.fis-linha .fis-linha-txt{padding-right:36px}
+.fis-q-sw>.fis-ajuda{top:calc(50% - 16px);right:74px}
+.fis-q-ab>.fis-ajuda{right:122px}
+.fis-q-ab>.fis-linha .fis-linha-txt{padding-right:36px}
+.fis-q-campo>.fis-ajuda{top:2px;right:10px}
+.fis-q-campo>.fis-sit-campo{padding-right:52px}
+@media(pointer:coarse){
+  .fis-q-sw>.fis-ajuda{top:calc(50% - 22px);right:68px}
+  .fis-q-ab>.fis-ajuda{right:116px}
+  .fis-q-sw>.fis-linha .fis-linha-txt{padding-right:44px}
+  .fis-q-campo>.fis-ajuda{top:-4px;right:4px}
+}
+.fis-sit-mudar{padding-top:0}
+.fis-explica{gap:12px}
+/* os números da Declaração abrem o porquê numa janela (vistas.js:kpiJanela,
+   KAN-170): o cartão não abre por baixo nem muda o «?» do canto */
+.kpi.janela .expl{display:none}
+.kpi-janela{gap:12px}
+.kpi-janela-valor{font-family:var(--letra-titulo);font-size:28px;font-weight:650;letter-spacing:-.015em;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--ink)}
+.kpi-janela-valor.neg{color:var(--out)}
+.kpi-janela-linhas{margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--ink)}
+.kpi-janela-porque{margin:0;font-size:15px;line-height:1.55;color:var(--muted)}
+/* o valor de uma linha de um cartão da Declaração cabe sempre inteiro
+   (KAN-129-5): o .row-between põe min-width:0 em todos os filhos, e o valor
+   («12 450,00 €», com espaços que não partem) encolhia até ficar cortado. O
+   valor não encolhe; quem encolhe e parte em linhas é o texto ao lado */
+.fis .row-between>b:last-child,.fis .stat>b:last-child{flex:0 0 auto;min-width:max-content;white-space:nowrap;text-align:right}
+.fis .stat>span:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.fis .row-between>.u-minw-0{flex:1 1 auto;overflow-wrap:anywhere}
+/* os valores dos campos e das linhas selecionam-se com o dedo também dentro de um cartão
+   que se toca (o .tap tira a seleção), para se copiarem para o Portal
+   (fisco.js:fisCopiaLimpa, KAN-153-2) */
+.fis .fis-campo dd,.fis .cp-eur,.fis .row-between>b:last-child,.fis .stat>b:last-child{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* === fim: kanban-11-27 declaracao === */
+/* === kanban-11-30 leaf-1.3: a seta das janelas empilhadas === */
+/* Com duas ou mais janelas, a de cima tem a seta para trás à esquerda do
+   título (componentes.js:setaDaPilha, KAN-180). É um .iconbtn como o X (44px
+   ao dedo, a cor do X); o cabeçalho encolhe a margem da esquerda para o ícone
+   da seta ficar alinhado com o texto do corpo (20px), em vez de o título
+   andar 44px para dentro. Sem movimento próprio: a seta chega com a janela,
+   que já entra desenhada. */
+.jan-voltar{flex:0 0 auto;margin:0}
+.modal.empilhada .sheet .head{padding-left:13px}
+@media(pointer:coarse){.modal.empilhada .sheet .head{padding-left:8px}}
+/* O título de uma janela nunca empurra o X (nem a seta) para fora: encolhe,
+   parte em duas linhas no máximo e corta com reticências. A janela de um
+   ticket tem a regra dela (uma linha só, estilos.css:.qa-janela-ticket) */
+.modal:not(.qa-janela-ticket) .sheet .head h2{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+/* === fim: kanban-11-30 leaf-1.3 === */
+/* === kanban-11-30 leaf-1.4: os quartos em cartões e o «É só meu» ocupado === */
+/* Cada quarto do formulário do imóvel num cartão (KAN-152-5, imovel.js:propBody):
+   o nome, a parte da casa e o remover numa linha, nas três colunas de
+   sempre (o nome estica, a parte com 104px, o remover com 44). O cabeçalho
+   usa as mesmas colunas, recuado o contorno e a folga do cartão (1 + 7px):
+   «Parte da casa» fica centrado por cima dos campos da parte, e o «?» por
+   cima da coluna do remover. A 384px o «(nome opcional)» passa à linha de
+   baixo, inteiro. O contorno do cartão fica no escuro forçado do Samsung. */
+.imv-quartos-cab{display:grid;grid-template-columns:minmax(0,1fr) 104px 44px;column-gap:8px;align-items:end;justify-content:normal;padding:0 8px}
+.imv-quartos-cab>.flabel{grid-column:1;min-width:0;line-height:1.3}
+.imv-quartos-nome{font-weight:400;color:var(--muted)}
+.imv-quartos-cab>.imv-quartos-parte{grid-column:2;justify-self:center;white-space:nowrap;line-height:1.3}
+/* o «?» desce até ao meio da última linha do texto (a linha tem 18px: o meio a
+   9px do fundo), em vez de ficar acima dela, sobretudo com o título em duas linhas */
+.imv-quartos-cab>.imv-ajuda{grid-column:3;justify-self:center;align-self:end;margin:0 0 -7px}
+.imv-quarto{display:grid;grid-template-columns:minmax(0,1fr) 104px 44px;column-gap:8px;align-items:center;
+  padding:6px 7px;border:1px solid var(--line);border-radius:14px;background:var(--tint)}
+.imv-quarto>input{min-width:0}
+.imv-quarto>.btn.so-icone{justify-self:center}
+@media(pointer:coarse){.imv-quartos-cab{margin-bottom:13px}.imv-quartos-cab>.imv-ajuda{margin:-6px 0 -13px}}
+/* «É só meu» a caminho do servidor (KAN-154-6, imovel.js:imvBotoesOcupados):
+   «A guardar…» com a roda pequena na cor da letra do botão (a frente, que o
+   escurecimento forçado do Samsung não apaga), o cursor de espera, e sem o
+   desbotado de um botão desativado — está a trabalhar, não está proibido.
+   A roda gira a velocidade constante (a --volta da casa, linear); com menos
+   movimento, fica parada. */
+.btn[aria-busy="true"][data-rotulo]{cursor:progress;opacity:.85}
+.imv-roda{display:inline-block;flex:0 0 14px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;
+  border:2px solid currentColor;border-right-color:transparent;animation:roda var(--volta) linear infinite}
+@media(prefers-reduced-motion:reduce){.imv-roda{animation:none}}
+/* === fim: kanban-11-30 leaf-1.4 === */

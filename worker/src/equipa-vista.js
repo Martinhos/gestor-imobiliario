@@ -46,12 +46,18 @@ const ICONE_FECHAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><pat
    titulo — o título da janela (string, aparece como "titulo · Rendorium Equipa");
    comQa (opcional) — true no back office do dev: junta o CSS do kanban (logo a
    seguir ao estilos.css) e o da pílula do QA.
+   Sem zoom no telemóvel, como a app (KAN-137, 2026-11-16: «O backoffice deve
+   ser igual»): o maximum-scale=1 tira ao iPhone o zoom automático ao tocar
+   num campo, o user-scalable=no a pinça no Android quando o browser o
+   respeita; o html{touch-action:pan-x pan-y} do CSS_EQUIPA a pinça e o duplo
+   toque; e a pinça dos browsers que passam por cima (o Safari do iOS, o
+   Samsung Internet com o «Zoom manual») trava-se no equipa-guiao.js:travarZoom.
    Devolve: string com o documento HTML completo, pronta a ir numa Response. */
 function pagina(corpo, titulo, comQa) {
   return `<!doctype html>
 <html lang="pt-PT"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#161A23">
 <meta name="robots" content="noindex,nofollow">
@@ -114,7 +120,9 @@ export const CSS_EQUIPA = `/* As letras da app, servidas de /fonts/ (a CSP só d
    :active de cada botão, e o foco que o toque deixava sai depois da ação
    (equipa-guiao.js:largarFocoDoToque) */
 *{-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* sem zoom, como a app (KAN-137; equipa-guiao.js:travarZoom): o pan-x pan-y
+   deixa ao browser só a rolagem — nem a pinça nem o duplo toque */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--letra);font-size:15px;line-height:1.45;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 h1,h2,h3{font-family:var(--letra-titulo);font-weight:650;letter-spacing:-.015em;margin:0;line-height:1.2}
@@ -616,6 +624,77 @@ html.eq-trava body{position:fixed;left:0;right:0;width:100%}
 .barra.wa::-moz-progress-bar{background:var(--warn)}
 .barra.dg::-webkit-progress-value{background:var(--danger)}
 .barra.dg::-moz-progress-bar{background:var(--danger)}
+/* o consumo à cabeça (KAN-144): cada quadrado e cada linha dos tectos é um
+   botão que abre o gráfico do valor (equipa-guiao.js:verSerie); o ícone do
+   gráfico ao lado do nome diz que se toca. O sinal do dedo é o :active; o
+   :hover só com rato */
+.op-consumo-cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.st-topo{display:flex;align-items:center;gap:6px;min-width:0}
+.st-topo .sub{flex:1;min-width:0}
+.st-ic,.lm-ic{color:var(--faint);flex:none}
+.st-toque{font:inherit;color:inherit;text-align:left;cursor:pointer;
+  transition:background-color var(--rapido) var(--curva),border-color var(--rapido) var(--curva)}
+.st-toque:active{background:var(--press)}
+@media(hover:hover) and (pointer:fine){.st-toque:hover{background:var(--tint);border-color:var(--line2)}.st-toque:hover .st-ic{color:var(--accent)}}
+.lm-toque{width:100%;margin:0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;font:inherit;color:inherit;
+  text-align:left;cursor:pointer;transition:background-color var(--rapido) var(--curva)}
+.lm-toque:active{background:var(--press)}
+@media(hover:hover) and (pointer:fine){.lm-toque:hover{background:var(--tint)}.lm-toque:hover .lm-ic{color:var(--accent)}}
+.lm-toque:focus-visible,.st-toque:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.lm-ic{align-self:center}
+/* o cartão do gráfico, na janela do back office: o título com o Fechar, os
+   seis horizontes numa grelha (cabem a 390 numa linha só), e o gráfico. O
+   horizonte escolhido muda a letra, a borda e o peso — o escurecimento
+   forçado do Samsung Internet apaga as diferenças de fundo, não as da frente */
+.sr-janela{gap:12px}
+.sr-cab{display:flex;align-items:center;gap:8px;margin:-6px -8px 0 0}
+.sr-cab h2{flex:1;min-width:0;overflow-wrap:anywhere}
+.sr-horizontes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.sr-horizontes .chip{justify-content:center;padding:0 4px}
+.sr-horizontes .chip.on{font-weight:700}
+.sr-corpo{min-height:262px;display:flex;flex-direction:column}
+.sr-estado{flex:1;display:flex;flex-direction:column;justify-content:center}
+.sr-grafico{display:flex;flex-direction:column;gap:6px}
+/* a cabeça: o que cada ponto é (e o tecto) à esquerda, a leitura no canto
+   direito, por cima do desenho; o lugar dela existe sempre, do tamanho do
+   molde com todas as leituras empilhadas (design.md «Um gráfico lê-se com o dedo») */
+.sr-cabeca{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 8px}
+.sr-legenda{flex:1 1 13em;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
+.sr-leg-tecto{display:inline-flex;align-items:center;gap:6px;color:var(--danger);font-weight:600;white-space:nowrap}
+.sr-amostra{width:16px;height:0;border-top:2px dashed var(--danger)}
+.sr-ler{display:grid;justify-items:end;margin-left:auto;max-width:100%}
+.sr-ler>*,.sr-molde>span{grid-area:1/1}
+.sr-molde{display:grid;justify-items:end;visibility:hidden}
+.sr-molde>span,.sr-leitura{font-size:13.5px;font-weight:600;white-space:nowrap;padding:4px 10px;border-radius:8px;border:1px solid transparent}
+.sr-leitura{background:var(--chip);border-color:var(--line2);color:var(--ink);font-variant-numeric:tabular-nums}
+.sr-desenho{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.sr-y{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;font-size:11.5px;color:var(--faint);padding:2px 0}
+.sr-y span{line-height:1}
+/* o gesto é horizontal: o pan-y deixa a rolagem vertical ao browser e dá o resto ao dedo que lê */
+.sr-caixa{position:relative;height:180px;touch-action:pan-y;cursor:crosshair;border-radius:6px;-webkit-user-select:none;user-select:none}
+.sr-caixa:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr-svg{display:block;width:100%;height:100%;overflow:visible}
+.sr-grade{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.sr-tecto{stroke:var(--danger);stroke-width:1.5;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+.sr-area{fill:var(--accent);opacity:.12}
+.sr-linha{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.sr-so{stroke:var(--accent);stroke-width:8;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.sr-guia{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.sr-ponto{stroke:var(--accent);stroke-width:10;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.sr-guia.off,.sr-ponto.off{display:none}
+.sr-x{display:flex;justify-content:space-between;padding-left:0}
+/* a passagem do dia (1d e 7d): a linha tracejada na cor da frente das linhas secundárias,
+   por baixo da série (como a passagem do ano nos gráficos da app, graficos.js:divisoesSvg), e o
+   dia novo numa faixa de 14px por cima do desenho, para nunca ficar por cima da linha da série;
+   o eixo dos valores desce o mesmo para continuar alinhado com a grade */
+.sr-divisao{stroke:var(--line2);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.sr-com-dias .sr-caixa{padding-top:14px}
+.sr-com-dias .sr-y{padding-top:16px}
+.sr-dias{position:absolute;top:0;left:0;right:0;height:14px;pointer-events:none}
+.sr-dia{position:absolute;top:0;left:0;transform:translateX(3px);font-size:10.5px;line-height:14px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sr-dia.esq{transform:translateX(calc(-100% - 3px))}
+.sr-dia.off{display:none}
+.sr-nota{padding-top:2px}
 .ps{display:flex;gap:10px;align-items:baseline;font-size:14px;padding:8px 0;border-top:1px solid var(--line)}
 .ps:first-of-type{border-top:0}
 .ps code{flex:1;min-width:0;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}

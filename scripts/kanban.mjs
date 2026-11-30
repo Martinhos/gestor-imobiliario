@@ -20,11 +20,36 @@
 //   node scripts/kanban.mjs fila [--json] [--local]
 //   node scripts/kanban.mjs anexo <KAN-N> [<id-do-anexo>] [--para <pasta>] [--local]
 //   node scripts/kanban.mjs comecar <KAN-N> [<KAN-N>…] [--local]
-//   node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit) [--testar "…"] [--local]
+//   node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit)
+//        [--testar "…" | --teste "Título :: 1. … 2. …" --teste "…"] [--local]
 //   node scripts/kanban.mjs reabrir <KAN-N> [--local]
+//   node scripts/kanban.mjs partir <KAN-N> --teste "Título :: 1. … 2. …" --teste "…" [--local]
+//
+// Os subtickets (KAN-162, as decisões do Martinho, 2026-11-25): um cartão que
+// testa várias coisas diferentes parte-se em cartões próprios, um por teste,
+// com a chave do pai e «-X» (KAN-126-1, KAN-126-2…), Subtarefas do pai em
+// Human Tests, cada uma com o seu «O que testar» numerado na descrição, os
+// seus comentários e o seu Aceitar. O pai é virtual (a decisão do Martinho,
+// 2026-11-28): é o contentor dos filhos, e a coluna dele é o resultado de
+// todos (worker/src/lib/kanban.js:colunaDoPai, passosDoPaiSegue): algum em A
+// fazer ou Auto Tests (um comentado) → A fazer; algum em Human Tests → Human
+// Tests; os que sobram em Para depois → Para depois; algum Adiado com os
+// outros em Staging ou Produção → Adiado; todos em Staging ou Produção →
+// Staging; todos em Produção → Produção. O mover recusa um pai com
+// subtickets vivos para outra coluna que não a do resultado (move-se os
+// subtickets); o comecar, o resolver, o reabrir e o partir mexem nele, e o
+// promover.mjs fechar também. Todos os comandos aceitam a chave KAN-N-X. O resolver com dois ou mais
+// --teste cria-os (com um só, é o --testar de sempre); resolver o pai de novo
+// traz os que voltaram a A fazer para Human Tests (com todos já decididos, o
+// pai vai para a coluna do resultado e diz onde ficou), ou, com --teste, troca os
+// que ainda não foram aceites pelos novos (os aceites ficam). partir faz o
+// mesmo a um cartão que já está em Human Tests e ainda não tem subtickets
+// (para os que foram resolvidos antes disto). O comecar, o resolver e o
+// reabrir de um subticket recusam-se: trata-se o pai, que os leva; o reabrir
+// do pai devolve a A fazer os que ainda estavam em Human Tests.
 //
 // listar mostra o quadro por coluna (chave, tipo, prioridade, etiquetas e
-// título de cada cartão), sem as colunas de fim (Concluído) a não ser com
+// título de cada cartão), sem as colunas de fim (Staging, Adiado, Produção) a não ser com
 // --todos ou --coluna; --json dá as colunas e os cartões na forma da rota
 // GET /api/equipa/kanban. ver mostra um cartão inteiro: a descrição, a origem,
 // as subtarefas, as ligações, os anexos, os comentários e o histórico. criar
@@ -44,23 +69,34 @@
 // busca os anexos e os comentários todos, com os por responder (os de
 // pessoas depois do último do Claude, qa.mjs:porResponder) contados e
 // marcados. Lê tudo numa só chamada ao wrangler, sejam quantos forem os
-// cartões. Um cartão com origem trata-se pelo script dela, e a fila diz o
-// comando: o ticket de QA pelo scripts/qa.mjs (a skill qa), o pedido pelo
-// scripts/ticket.mjs (a skill ticket; um pedido que não está na base do dev
-// é da produção, --prod). anexo descarrega os anexos de um cartão do R2
+// cartões. O cartão de um ticket de QA trata-se aqui, como os outros (desde
+// 2026-11-24, KAN-158: fica tudo como kanban), e a fila mostra o ticket por
+// extenso: a gravidade, quem o escreveu, o contexto do ecrã
+// (qa.mjs:contextoLegivel), se tem captura e a resolução anterior. O cartão de
+// um pedido trata-se pelo scripts/ticket.mjs (a skill ticket; um pedido que
+// não está na base do dev é da produção, --prod), e a fila diz o comando.
+// anexo descarrega os anexos de um cartão do R2
 // (kanban/<cartao>/<anexo>, as rotas) — imagens, PDF, Word, Excel,
-// PowerPoint, texto e CSV — para os.tmpdir()/rendorium-kanban (ou --para),
+// PowerPoint, texto e CSV — e, num cartão de QA, a captura do ticket
+// (qa/<id>, com o id «captura»), para os.tmpdir()/rendorium-kanban (ou --para),
 // com a extensão do tipo verdadeiro (worker/src/lib/imagens.js:tipoDoFicheiro,
 // o mesmo das rotas). comecar leva os cartões a Auto
 // Tests, no topo; confere-os todos antes de escrever e recusa sem mexer em
 // nenhum se um não existe, foi removido, está em Human Tests ou numa coluna
-// de fim (reabre-se primeiro) ou tem origem. resolver leva um cartão sem
-// origem de A fazer ou de Auto Tests a Human Tests, numa só escrita, com a
-// nota como comentário do Claude (e «Commit: <sha curto>» por baixo) e, com
-// --testar, o comentário «O que testar: …»; com --commit, e fora da base
-// isolada, só se o commit estiver publicado no dev (ticket.mjs:publicadoDev:
-// no origin/dev e com o CI verde). reabrir devolve um cartão sem origem ao
-// topo de A fazer, de qualquer coluna.
+// de fim (reabre-se primeiro), vem de um pedido ou de um ticket de QA
+// removido. resolver leva um cartão de A fazer ou de Auto Tests a Human
+// Tests, numa só escrita, com a nota como comentário do Claude (e «Commit:
+// <sha curto>» por baixo) e, com --testar, o comentário «O que testar: …»;
+// com --commit, e fora da base isolada, só se o commit estiver publicado no
+// dev (ticket.mjs:publicadoDev: no origin/dev e com o CI verde). reabrir
+// devolve um cartão ao topo de A fazer, de qualquer coluna. Num cartão de
+// QA, os três levam o ticket na mesma escrita, antes do cartão
+// (worker/src/lib/kanban.js:ticketQaNaColuna, a regra das rotas e do
+// qa.mjs), e o resolver grava a resolução no ticket (a nota, o commit e o
+// que testar: é o que a pílula mostra); o reabrir guarda-a.
+// Depois da Human Tests, o Aceitar do quadro leva o cartão a Staging (vai no
+// próximo «promove») ou a Adiado (resolvido, fica no dev); Produção (o id
+// concluido) é do scripts/promover.mjs fechar, depois do deploy de produção.
 // importar-jira lê a exportação do board KAN ({issues: {nodes: [{key,
 // fields}]}}) e cria os cartões com as mesmas chaves, as colunas pelos
 // estados, os tipos, as prioridades, as etiquetas, o pai, o prazo, a
@@ -74,7 +110,9 @@
 //
 // Os alvos são dois para ler e escrever: o dev na Cloudflare (a base
 // gestor-imobiliario-dev, por omissão) e a base isolada do servidor 8788
-// (--local: gestor-imobiliario em .wrangler/state-revisao). A produção nunca
+// (--local: gestor-imobiliario em .wrangler/state-revisao; a variável de
+// ambiente KANBAN_PERSIST=<pasta> muda a pasta, para provas numa base própria
+// sem tocar na de um servidor de pé). A produção nunca
 // para escrever: confereAlvo recusa-a antes de o wrangler correr, e não há
 // opção que o mude. Só o sincronizar a lê, e só com SELECT (confereLeitura
 // recusa outra coisa), pela mesma via do scripts/ticket.mjs: o wrangler.toml
@@ -98,13 +136,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  chaveDe, numeroDaChave, estadoDoPedido, cartaoDoPedido, passosDaSincronizacao, sqlEmTexto,
-  TIPOS, NOMES_DOS_TIPOS, PRIORIDADES, NOMES_DAS_PRIORIDADES,
+  chaveDe, numeroDaChave, estadoDoPedido, cartaoDoPedido, passosDaSincronizacao, sqlEmTexto, ticketQaNaColuna,
+  TIPOS, NOMES_DOS_TIPOS, PRIORIDADES, NOMES_DAS_PRIORIDADES, numeroDoSubticket, numeroDoPai, passosDoPaiSegue, SUB_BASE,
+  colunaDoPai, PAI_VIRTUAL,
 } from '../worker/src/lib/kanban.js';
 import {
   configDoAlvo, comRepeticao, erroDoWrangler as erroDoWranglerTicket, lerJsonDoWrangler, ErroTicket, publicadoDev,
 } from './ticket.mjs';
-import { porResponder, comentariosPorExtenso } from './qa.mjs';
+import { porResponder, comentariosPorExtenso, contextoLegivel, quemDoTicket, ticketDaLinha, notaDaResolucao } from './qa.mjs';
 import { tipoDoFicheiro, TIPOS_DOS_ANEXOS } from '../worker/src/lib/imagens.js';
 
 // O worker/src não tem um package.json com "type": "module", e o Node avisa no
@@ -116,11 +155,31 @@ process.on('warning', (w) => { if (!(w && w.code === 'MODULE_TYPELESS_PACKAGE_JS
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WRANGLER = path.join(RAIZ, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
-const PERSIST = path.join(RAIZ, '.wrangler', 'state-revisao');
+// a pasta da base isolada (--local): a do 8788, ou a de KANBAN_PERSIST (relativa ao app/)
+const PERSIST = pastaDaBaseIsolada(process.env.KANBAN_PERSIST);
 const PASTA_TEMP = path.join(os.tmpdir(), 'rendorium-kanban');
 
+/* A pasta da base isolada do --local: a .wrangler/state-revisao do 8788 ou,
+   com a variável KANBAN_PERSIST, a que ela disser (relativa ao app/ ou
+   absoluta), para provar escritas numa base própria enquanto o 8788 usa a
+   dele (dois wrangler no mesmo state rebentam o SQLite).
+   Recebe: valor — o da variável (ou nada).
+   Devolve: o caminho absoluto. */
+export function pastaDaBaseIsolada(valor) {
+  const v = String(valor == null ? '' : valor).trim();
+  return v ? path.resolve(RAIZ, v) : path.join(RAIZ, '.wrangler', 'state-revisao');
+}
+
+/* A pasta da base isolada como se escreve num comando (relativa ao app/, com /).
+   Recebe: nada.
+   Devolve: o texto («.wrangler/state-revisao», ou a de KANBAN_PERSIST). */
+function persistDito() {
+  const r = path.relative(RAIZ, PERSIST);
+  return (r && !r.startsWith('..') && !path.isAbsolute(r) ? r : PERSIST).split(path.sep).join('/');
+}
+
 export const COMANDOS = ['listar', 'ver', 'criar', 'editar', 'mover', 'comentar', 'ligar', 'importar-jira', 'sincronizar',
-  'fila', 'anexo', 'comecar', 'resolver', 'reabrir'];
+  'fila', 'anexo', 'comecar', 'resolver', 'reabrir', 'partir'];
 // os dois sítios onde o script lê e escreve, e só estes
 export const ALVOS = {
   remoto: { nome: 'dev', local: false, base: 'gestor-imobiliario-dev' },
@@ -131,6 +190,8 @@ const BUCKETS = { dev: 'gestor-imobiliario-dev', local: 'gestor-imobiliario' };
 // a fila de trabalho: as colunas que o fila mostra, pela ordem do quadro
 export const FILA = ['a-fazer', 'auto-tests'];
 const A_FAZER = 'a-fazer', AUTO_TESTS = 'auto-tests', HUMAN_TESTS = 'human-tests';
+// Para depois: o que quem testa tirou da frente (KAN-171); um subticket lá conta como por decidir
+const PARA_DEPOIS = 'para-depois';
 // a produção, só para o sincronizar LER os pedidos aceites (nunca para escrever)
 export const PRODUCAO = { nome: 'prod', local: false, base: 'gestor-imobiliario' };
 // quem assina o que o script escreve, e os comentários que vêm do Jira
@@ -146,6 +207,8 @@ const TETO_TEXTO_JIRA = 50000;       // uma instrução da D1 não passa dos 100
 const TETO_ETIQUETAS = 20;
 const TETO_NOTA = 4000;              // a nota e o «o que testar» do resolver (os do qa.mjs)
 const TIPOS_DE_LIGACAO = ['bloqueia', 'bloqueado', 'relaciona'];
+// o id com que o anexo dá a captura de um ticket de QA (as dos anexos são uuid)
+export const ID_DA_CAPTURA = 'captura';
 
 // os estados do board KAN e a coluna de cada um (o nome sem caixa nem acentos)
 export const ESTADOS_DO_JIRA = { 'a fazer': 'a-fazer', 'auto tests': 'auto-tests', 'human tests': 'human-tests', concluido: 'concluido', 'para depois': 'para-depois' };
@@ -166,11 +229,16 @@ export const USO = [
   '  node scripts/kanban.mjs fila [--json] [--local]',
   '  node scripts/kanban.mjs anexo <KAN-N> [<id-do-anexo>] [--para <pasta>] [--local]',
   '  node scripts/kanban.mjs comecar <KAN-N> [<KAN-N>…] [--local]',
-  '  node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit) [--testar "…"] [--local]',
+  '  node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit) [--testar "…" | --teste "Título :: 1. … 2. …" --teste "…"] [--local]',
   '  node scripts/kanban.mjs reabrir <KAN-N> [--local]',
+  '  node scripts/kanban.mjs partir <KAN-N> --teste "Título :: 1. … 2. …" --teste "…" [--local]',
   '',
+  'As chaves aceitam os subtickets (KAN-N-X). Um --teste é uma coisa diferente a testar: o título curto, «::», e os passos.',
+  'Com dois ou mais, o resolver (e o partir, num cartão já em Human Tests) cria um subticket por teste, KAN-N-1, KAN-N-2…,',
+  'em Human Tests, e o pai segue-os (todos em Staging → Staging; algum em Adiado → Adiado; um comentado → A fazer).',
   'Tipos: ' + TIPOS.join(', ') + '. Prioridades: 1 (Mais alta) a 5 (Mais baixa), 3 é a Média.',
-  'Sem --local é o kanban do dev na Cloudflare (gestor-imobiliario-dev); com --local, a base isolada do 8788 (.wrangler/state-revisao).',
+  'Sem --local é o kanban do dev na Cloudflare (gestor-imobiliario-dev); com --local, a base isolada do 8788 (.wrangler/state-revisao;',
+  'KANBAN_PERSIST=<pasta> muda-a, para provas numa base própria).',
 ].join('\n');
 
 // O erro que a linha de comandos mostra sem pilha: a mensagem chega para agir.
@@ -378,6 +446,20 @@ export function confereNota(texto, opcao) {
   return t;
 }
 
+/* Um --teste do resolver e do partir: uma coisa diferente a testar, «Título
+   curto :: os passos» (os passos numerados, «1. … 2. …», numa linha ou em
+   várias). O título vai até 120 caracteres; os passos são um texto
+   obrigatório como o --testar (até 4000).
+   Recebe: texto — o que veio.
+   Devolve: { titulo, passos }; lança ErroKanban (código 2) sem o «::», sem
+   título ou sem passos. */
+export function confereTeste(texto) {
+  const t = limpo(texto);
+  const i = t.indexOf('::');
+  if (i < 0) throw new ErroKanban('O --teste escreve-se «Título curto :: 1. … 2. …» (o título, dois pontos duas vezes e os passos): «' + t.slice(0, 80) + '».', 2);
+  return { titulo: confereTitulo(t.slice(0, i), 120), passos: confereNota(t.slice(i + 2), '--teste (os passos)') };
+}
+
 /* O id de um anexo (o uuid que a rota lhe dá, como o ver e a fila o mostram),
    antes de chegar ao SQL.
    Recebe: texto — o que veio.
@@ -398,8 +480,9 @@ const OPCOES = {
   fila: { sinais: ['--local', '--json'], valores: [], soltos: [] },
   anexo: { sinais: ['--local'], valores: ['--para'], soltos: ['a chave do cartão'], opcionais: ['o id do anexo'] },
   comecar: { sinais: ['--local'], valores: [], soltos: ['a chave do cartão'], varios: true },
-  resolver: { sinais: ['--local', '--sem-commit'], valores: ['--nota', '--commit', '--testar'], soltos: ['a chave do cartão'] },
+  resolver: { sinais: ['--local', '--sem-commit'], valores: ['--nota', '--commit', '--testar'], repetidos: ['--teste'], soltos: ['a chave do cartão'] },
   reabrir: { sinais: ['--local'], valores: [], soltos: ['a chave do cartão'] },
+  partir: { sinais: ['--local'], valores: [], repetidos: ['--teste'], soltos: ['a chave do cartão'] },
   listar: { sinais: ['--local', '--todos', '--json'], valores: ['--coluna', '--etiqueta'], soltos: [] },
   ver: { sinais: ['--local', '--json'], valores: [], soltos: ['a chave do cartão'] },
   criar: { sinais: ['--local'], valores: CAMPOS.concat(['--coluna']), soltos: [] },
@@ -437,12 +520,13 @@ export function lerArgumentos(argv) {
   const falha = (porque) => { throw new ErroKanban(porque + '\n\n' + USO, 2); };
   if (!comando) falha('Falta o comando.');
   if (!COMANDOS.includes(comando)) falha('Não conheço o comando «' + comando + '».');
-  const { sinais, valores, soltos: pedidos, opcionais = [], varios = false } = OPCOES[comando];
+  const { sinais, valores, repetidos = [], soltos: pedidos, opcionais = [], varios = false } = OPCOES[comando];
   const r = {
     comando, local: false, todos: false, json: false, numero: null, numeros: null, outro: null, coluna: null, etiqueta: null,
-    ligacao: null, ficheiro: null, texto: null, campos: {}, anexo: null, para: null, nota: null, commit: null, semCommit: false, testar: null,
+    ligacao: null, ficheiro: null, texto: null, campos: {}, anexo: null, para: null, nota: null, commit: null, semCommit: false, testar: null, testes: [],
   };
   const dados = {};
+  const varias = {};
   const soltos = [];
   for (let i = 0; i < lista.length; i++) {
     const a = String(lista[i]);
@@ -452,15 +536,16 @@ export function lerArgumentos(argv) {
     if (sinais.includes(nome)) {
       if (igual > 0) falha('A opção ' + nome + ' não leva valor.');
       r[nome === '--sem-commit' ? 'semCommit' : nome.slice(2)] = true;
-    } else if (valores.includes(nome)) {
+    } else if (valores.includes(nome) || repetidos.includes(nome)) {
       let v;
       if (igual > 0) v = a.slice(igual + 1);
       else {
         v = lista[++i];
         if (v === undefined || String(v).startsWith('--')) falha('A opção ' + nome + ' precisa de um valor (um valor que comece por -- escreve-se ' + nome + '=valor).');
       }
-      if (Object.prototype.hasOwnProperty.call(dados, nome)) falha('A opção ' + nome + ' vem duas vezes.');
-      dados[nome] = String(v);
+      if (repetidos.includes(nome)) (varias[nome] = varias[nome] || []).push(String(v));
+      else if (Object.prototype.hasOwnProperty.call(dados, nome)) falha('A opção ' + nome + ' vem duas vezes.');
+      else dados[nome] = String(v);
     } else falha('O comando ' + comando + ' não aceita a opção ' + nome + '.');
   }
   if (soltos.length < pedidos.length) falha('Falta ' + pedidos[soltos.length] + '.');
@@ -468,7 +553,8 @@ export function lerArgumentos(argv) {
   if (!varios && soltos.length > cabem) falha('Não sei o que fazer com «' + soltos.slice(cabem).join(' ') + '».');
   const tem = (k) => Object.prototype.hasOwnProperty.call(dados, k);
 
-  if (['ver', 'editar', 'mover', 'comentar', 'ligar', 'anexo', 'comecar', 'resolver', 'reabrir'].includes(comando)) r.numero = confereChave(soltos[0]);
+  if (['ver', 'editar', 'mover', 'comentar', 'ligar', 'anexo', 'comecar', 'resolver', 'reabrir', 'partir'].includes(comando)) r.numero = confereChave(soltos[0]);
+  r.testes = (varias['--teste'] || []).map(confereTeste);
   if (comando === 'comecar') r.numeros = soltos.map(confereChave).filter((n, i, todos) => todos.indexOf(n) === i);
   if (comando === 'anexo') {
     if (soltos.length > 1) r.anexo = confereIdDoAnexo(soltos[1]);
@@ -484,7 +570,14 @@ export function lerArgumentos(argv) {
     if (!tem('--commit') && !r.semCommit) falha('O resolver precisa de --commit <sha> (a mudança, publicada no dev) ou de --sem-commit (não houve código a mudar).');
     if (tem('--commit')) r.commit = confereCommit(dados['--commit']);
     if (tem('--testar')) r.testar = confereNota(dados['--testar'], '--testar');
+    if (r.testar && r.testes.length) falha('Ou --testar (um teste só) ou --teste (um por coisa diferente a testar), não os dois.');
+    // um --teste só é um teste só: vai como o --testar de sempre, sem subtickets
+    if (r.testes.length === 1) { r.testar = r.testes[0].titulo + ': ' + r.testes[0].passos; r.testes = []; }
   }
+  if (comando === 'partir' && r.testes.length < 2) {
+    falha('O partir precisa de dois ou mais --teste "Título :: passos" (um subticket por coisa diferente a testar).');
+  }
+  if (r.testes.length > SUB_BASE - 1) falha('Um cartão leva até ' + (SUB_BASE - 1) + ' subtickets.');
   if (comando === 'mover') r.coluna = confereColunaDada(soltos[1]);
   if (comando === 'ligar') {
     const tipo = normal(soltos[1]);
@@ -619,7 +712,7 @@ export function textoDoFicheiro(instrucoes, marca) {
 }
 
 // as colunas de um cartão na forma curta (a CartaoCurto das rotas); c é o cartão, p o pai, k a coluna
-const CURTO = 'c.id, c.numero, c.tipo, c.titulo, c.coluna_id, c.posicao, c.prioridade, c.responsavel_id, c.responsavel_nome, c.prazo,'
+const CURTO = 'c.id, c.numero, c.sub, c.tipo, c.titulo, c.coluna_id, c.posicao, c.prioridade, c.responsavel_id, c.responsavel_nome, c.prazo,'
   + ' c.origem_tipo, c.origem_id, c.origem_estado, c.created_at, c.updated_at, c.concluido_at, c.removed_at,'
   + ' p.numero AS pai_numero, p.titulo AS pai_titulo, p.tipo AS pai_tipo,'
   + " (SELECT GROUP_CONCAT(e.etiqueta, ',') FROM kanban_etiquetas e WHERE e.cartao_id = c.id) AS etiquetas,"
@@ -645,7 +738,7 @@ export function sqlColunas() {
 
 /* O listar numa só chamada: as colunas e os cartões não removidos, por coluna
    e posição; sem todos, só os das colunas que não são de fim.
-   Recebe: todos — true para juntar os das colunas de fim (Concluído).
+   Recebe: todos — true para juntar os das colunas de fim (Staging, Adiado, Produção).
    Devolve: as duas instruções (array de texto). */
 export function sqlListar(todos) {
   return [sqlColunas(), 'SELECT ' + CURTO + DE_CARTOES + ' WHERE c.removed_at IS NULL' + (todos ? '' : ' AND COALESCE(k.fim, 0) = 0') + ORDEM_DO_QUADRO];
@@ -668,9 +761,9 @@ export function sqlVer(numero) {
       + ' FROM kanban_ligacoes l JOIN (SELECT id FROM kanban_cartoes WHERE numero = ?) x ON l.de_id = x.id OR l.para_id = x.id'
       + ' JOIN kanban_cartoes o ON o.id = CASE WHEN l.de_id = x.id THEN l.para_id ELSE l.de_id END'
       + ' ORDER BY l.created_at, l.id', [numero]),
-    instrucao('SELECT id, nome, tipo, tamanho, autor_id, autor_nome, created_at FROM kanban_anexos WHERE cartao_id = ' + id + ' ORDER BY created_at, id', [numero]),
-    instrucao("SELECT 'qa' AS tipo, q.id, q.status AS estado, q.body AS resumo FROM qa_tickets q JOIN kanban_cartoes c ON c.origem_tipo = 'qa' AND c.origem_id = q.id WHERE c.numero = ?"
-      + " UNION ALL SELECT 'pedido', t.id, t.status, t.subject FROM tickets t JOIN kanban_cartoes c ON c.origem_tipo = 'pedido' AND c.origem_id = t.id WHERE c.numero = ?", [numero, numero]),
+    // a.* e não a lista: o comentario_id (a 0034, KAN-165) vem quando a base já o tem, e uma base de antes não rebenta
+    instrucao('SELECT a.* FROM kanban_anexos a WHERE a.cartao_id = ' + id + ' ORDER BY a.created_at, a.id', [numero]),
+    sqlOrigens('c.numero = ?', [numero]),
     sqlColunas(),
   ];
 }
@@ -692,15 +785,21 @@ export function sqlArvore() {
 // os cartões da fila (não removidos, nas colunas de FILA), para as subconsultas
 const IDS_DA_FILA = 'SELECT id FROM kanban_cartoes WHERE removed_at IS NULL AND coluna_id IN (' + FILA.map(() => '?').join(', ') + ')';
 
+// o que se lê de um ticket de QA para o tratar pelo cartão (os nomes de qa.mjs:ticketDaLinha)
+const DO_TICKET_QA = ['q.body', 'q.severity', 'q.context', 'q.image_key', 'q.resolution', 'q.resolved_at', 'q.created_at', 'q.updated_at',
+  'q.removed_at AS ticket_removed_at', 'q.user_id', 'q.discord_id', 'q.discord_nome', 'u.name AS autor_nome', 'u.email AS autor_email'];
+
 /* A origem dos cartões dados (o ticket de QA ou o pedido, se estiver nesta
    base): o tipo, o id, o estado e o resumo (o texto do ticket, o assunto do
-   pedido), com o número do cartão.
+   pedido), com o número do cartão; num ticket de QA, também o resto do
+   ticket (DO_TICKET_QA: a gravidade, o contexto, a captura, a resolução,
+   quem o escreveu e se foi removido), que num pedido vem a NULL.
    Recebe: onde — a condição sobre os cartões c (texto com ?); params — os valores dela.
    Devolve: a instrução (texto). */
 function sqlOrigens(onde, params) {
-  return instrucao("SELECT c.numero, 'qa' AS tipo, q.id, q.status AS estado, q.body AS resumo FROM qa_tickets q"
-    + " JOIN kanban_cartoes c ON c.origem_tipo = 'qa' AND c.origem_id = q.id WHERE " + onde
-    + " UNION ALL SELECT c.numero, 'pedido', t.id, t.status, t.subject FROM tickets t"
+  return instrucao("SELECT c.numero, 'qa' AS tipo, q.id, q.status AS estado, q.body AS resumo, " + DO_TICKET_QA.join(', ') + ' FROM qa_tickets q'
+    + " JOIN kanban_cartoes c ON c.origem_tipo = 'qa' AND c.origem_id = q.id LEFT JOIN users u ON u.id = q.user_id WHERE " + onde
+    + " UNION ALL SELECT c.numero, 'pedido', t.id, t.status, t.subject, " + DO_TICKET_QA.map(() => 'NULL').join(', ') + ' FROM tickets t'
     + " JOIN kanban_cartoes c ON c.origem_tipo = 'pedido' AND c.origem_id = t.id WHERE " + onde, params.concat(params));
 }
 
@@ -726,7 +825,8 @@ export function sqlFila() {
       + ' FROM kanban_ligacoes l JOIN (SELECT id, numero FROM kanban_cartoes WHERE id IN (' + IDS_DA_FILA + ')) x ON l.de_id = x.id OR l.para_id = x.id'
       + ' JOIN kanban_cartoes o ON o.id = CASE WHEN l.de_id = x.id THEN l.para_id ELSE l.de_id END'
       + ' ORDER BY l.created_at, l.id', FILA),
-    instrucao('SELECT x.numero AS cartao, a.id, a.nome, a.tipo, a.tamanho, a.autor_id, a.autor_nome, a.created_at'
+    // a.*, como no sqlVer: com o comentario_id de um anexo que veio com uma resposta da pílula (a 0034), quando a base o tem
+    instrucao('SELECT x.numero AS cartao, a.*'
       + ' FROM kanban_anexos a JOIN kanban_cartoes x ON x.id = a.cartao_id WHERE a.cartao_id IN (' + IDS_DA_FILA + ') ORDER BY a.created_at, a.id', FILA),
     sqlOrigens(naFila, FILA),
   ];
@@ -746,14 +846,17 @@ export function sqlConferir(numeros) {
   ];
 }
 
-/* Os anexos de um cartão, com a chave do R2, e o próprio cartão (para dizer
-   se não existe).
+/* Os anexos de um cartão, com a chave do R2, o próprio cartão (para dizer
+   se não existe) e, num cartão de QA, a captura do ticket (se a tiver e o
+   ticket não foi removido).
    Recebe: numero — o N.
-   Devolve: as duas instruções (array de texto). */
+   Devolve: as três instruções (array de texto). */
 export function sqlAnexos(numero) {
   return [
     instrucao('SELECT id, numero, removed_at FROM kanban_cartoes WHERE numero = ?', [numero]),
     instrucao('SELECT a.id, a.chave, a.nome, a.tipo, a.tamanho FROM kanban_anexos a WHERE a.cartao_id = ' + ID_DO_NUMERO + ' ORDER BY a.created_at, a.id', [numero]),
+    instrucao("SELECT q.id, q.image_key FROM qa_tickets q JOIN kanban_cartoes c ON c.origem_tipo = 'qa' AND c.origem_id = q.id"
+      + ' WHERE c.numero = ? AND q.removed_at IS NULL AND q.image_key IS NOT NULL', [numero]),
   ];
 }
 
@@ -883,6 +986,77 @@ export function notaDoResolver(nota, commit) {
   return commit ? n + '\n\nCommit: ' + String(commit).slice(0, 7) : n;
 }
 
+/* Os subtickets de um cartão, também os removidos (o X não se repete): o
+   id, o numero, o X, a coluna, o título e se foi removido.
+   Recebe: paiId — o id do pai.
+   Devolve: a instrução (texto). */
+export function sqlSubtickets(paiId) {
+  return instrucao('SELECT id, numero, sub, coluna_id, titulo, removed_at FROM kanban_cartoes WHERE pai_id = ? AND sub IS NOT NULL ORDER BY sub', [paiId]);
+}
+
+/* A descrição de um subticket: o «O que testar» com os passos dele (a
+   pílula e o back office mostram-nos como lista numerada:
+   lib/kanban.js:passosDoTexto).
+   Recebe: passos — o texto dos passos.
+   Devolve: o texto. */
+export function descricaoDoSubticket(passos) {
+  return 'O que testar: ' + String(passos).trim();
+}
+
+/* Os subtickets novos de um pai: um cartão por teste, Subtarefa do pai, com
+   a chave KAN-N-X (o numero de lib/kanban.js:numeroDoSubticket e o X no
+   sub), o título do teste, o «O que testar» na descrição, a prioridade e as
+   etiquetas do pai, na coluna dada (Human Tests), no topo e pela ordem (o 1
+   em cima), com a linha «criado» do histórico e o rasto de cada um.
+   Recebe: pai — o cartão (id, numero, prioridade, etiquetas); testes —
+   [{titulo, passos}]; x0 — o X do primeiro; coluna — {id}; agora — ms;
+   uuids — um id por teste.
+   Devolve: as instruções (array de texto). */
+export function sqlCriarSubtickets(pai, testes, x0, coluna, agora, uuids) {
+  const out = [];
+  testes.map((t, i) => ({ t, x: x0 + i, uuid: uuids[i] })).reverse().forEach(({ t, x, uuid }) => {
+    const numero = numeroDoSubticket(pai.numero, x);
+    out.push(instrucao('INSERT INTO kanban_cartoes (id, numero, sub, tipo, titulo, descricao, coluna_id, posicao, prioridade, relator_id, relator_nome,'
+      + " pai_id, created_at, updated_at) SELECT ?, ?, ?, 'subtarefa', ?, ?, ?,"
+      + ' (SELECT COALESCE(MIN(posicao), 1024) - 1024 FROM kanban_cartoes WHERE coluna_id = ? AND removed_at IS NULL), ?, ?, ?, ?, ?, ?',
+    [uuid, numero, x, t.titulo, descricaoDoSubticket(t.passos), coluna.id, coluna.id, pai.prioridade, CLAUDE.id, CLAUDE.nome, pai.id, agora, agora]));
+    (pai.etiquetas || []).forEach((e) => out.push(instrucao('INSERT OR IGNORE INTO kanban_etiquetas (cartao_id, etiqueta) VALUES (?, ?)', [uuid, e])));
+    out.push(sqlHistorico(uuid, agora, CLAUDE, 'criado', null, coluna.id));
+    out.push(sqlAuditoria('kanban.criar', chaveDe(numero), 'subticket de ' + chaveDe(pai.numero) + ': ' + t.titulo, agora));
+  });
+  return out;
+}
+
+/* Um subticket que sai (remoção branda, como a do master: repõe-se no back
+   office) porque o «O que testar» novo do pai o redefine.
+   Recebe: f — o subticket ({id, numero}); agora — ms.
+   Devolve: as instruções (array de texto). */
+export function sqlRemoverSubticket(f, agora) {
+  return [
+    instrucao('UPDATE kanban_cartoes SET removed_at = ?, removed_by = ?, updated_at = ? WHERE id = ? AND removed_at IS NULL', [agora, CLAUDE.id, agora, f.id]),
+    sqlHistorico(f.id, agora, CLAUDE, 'removido', null, null),
+    sqlAuditoria('kanban.remover', chaveDe(f.numero), 'trocado pelo «O que testar» novo do pai', agora),
+  ];
+}
+
+/* O «O que testar» do pai quando se parte em subtickets: quantos, e a chave
+   e o título de cada um (os passos vivem em cada subticket).
+   Recebe: criados — [{chave, titulo}].
+   Devolve: o texto (sem o «O que testar:» da frente). */
+export function testarDosSubtickets(criados) {
+  return 'em ' + criados.length + ' subtickets, cada um com os seus passos, aceite ou comentado à parte (o cartão segue-os):\n'
+    + criados.map((c) => c.chave + ' — ' + c.titulo).join('\n');
+}
+
+/* Os passos de «o pai segue» de um subticket que mudou, em texto para o
+   wrangler (lib/kanban.js:passosDoPaiSegue).
+   Recebe: k — o cartão que mudou (id, chave, sub); agora — ms.
+   Devolve: as instruções (array de texto; vazio num cartão que não é subticket). */
+function sqlPaiSegue(k, agora) {
+  if (!k || k.sub == null) return [];
+  return passosDoPaiSegue(k.id, { chave: k.chave, nome: CLAUDE.nome }, agora).map((p) => instrucao(p.sql, p.params));
+}
+
 /* O comentar: o comentário, assinado pelo autor, e o updated_at do cartão.
    Recebe: cartao — o cartão (id, chave); texto — o comentário; agora — ms;
    uuid — o id do comentário; autor — {id, nome}.
@@ -927,12 +1101,13 @@ function etiquetasDe(texto) {
   return texto ? String(texto).split(',').filter(Boolean).sort() : [];
 }
 
-/* Uma linha da base na forma curta das rotas (CartaoCurto), com o id.
+/* Uma linha da base na forma curta das rotas (CartaoCurto), com o id e o
+   sub (o X de um subticket, KAN-N-X; null nos outros).
    Recebe: l — a linha (as colunas de CURTO).
    Devolve: o cartão. */
 export function cartaoDaLinha(l) {
   return {
-    id: l.id, chave: chaveDe(l.numero), numero: Number(l.numero), tipo: l.tipo, titulo: l.titulo, coluna_id: l.coluna_id,
+    id: l.id, chave: chaveDe(l.numero), numero: Number(l.numero), sub: l.sub == null ? null : Number(l.sub), tipo: l.tipo, titulo: l.titulo, coluna_id: l.coluna_id,
     posicao: Number(l.posicao), prioridade: Number(l.prioridade), etiquetas: etiquetasDe(l.etiquetas),
     responsavel: l.responsavel_id ? { id: l.responsavel_id, nome: l.responsavel_nome || '' } : null,
     pai: l.pai_numero != null ? { chave: chaveDe(l.pai_numero), titulo: l.pai_titulo, tipo: l.pai_tipo } : null,
@@ -1073,13 +1248,26 @@ function detalheDoCartao(l, partes) {
     })),
     anexos: (partes.anexos || []).map((a) => ({
       id: a.id, nome: a.nome, tipo: a.tipo, tamanho: Number(a.tamanho) || 0, url: '/api/equipa/kanban/anexos/' + a.id, autor: pessoa(a.autor_id, a.autor_nome), created_at: a.created_at,
+      comentario_id: a.comentario_id || null,
     })),
-    origem: l.origem_tipo ? {
+    origem: l.origem_tipo ? Object.assign({
       tipo: l.origem_tipo, id: l.origem_id, estado: l.origem_estado == null ? null : l.origem_estado,
       resumo: o && o.resumo != null ? String(o.resumo).slice(0, 600) : null, estado_do_ticket: o ? o.estado : null, naBase: !!o,
-    } : null,
+    }, o && l.origem_tipo === 'qa' ? { ticket: ticketQaDaOrigem(o) } : {}) : null,
     colunas: partes.colunas || [],
   };
+}
+
+/* O ticket de QA de um cartão, na forma do qa.mjs:ticketDaLinha (a do GET
+   /api/qa: gravidade, contexto como objeto, imagem, resolução, autor), com
+   removido.
+   Recebe: o — a linha da origem (sqlOrigens, tipo 'qa').
+   Devolve: { id, body, severity, context, imagem, status, resolution,
+   resolved_at, created_at, updated_at, autor, removido }. */
+function ticketQaDaOrigem(o) {
+  const t = ticketDaLinha(Object.assign({}, o, { status: o.estado, cartao: null }));
+  delete t.cartao;
+  return Object.assign(t, { removido: o.ticket_removed_at != null });
 }
 
 /* As linhas da fila (sqlFila) em cartões por extenso, pela ordem da base.
@@ -1126,27 +1314,47 @@ export function alvoDoPedido(origem, local) {
   return local ? '--local' : '--dev';
 }
 
-/* O comando com que se trata um cartão com origem, no script da origem: o
-   ticket de QA pelo scripts/qa.mjs, o pedido pelo scripts/ticket.mjs.
+/* O comando com que se trata um cartão com origem: o de um ticket de QA
+   aqui mesmo, pela chave (o kanban.mjs leva o ticket com o cartão); o de um
+   pedido pelo scripts/ticket.mjs, com o id do pedido.
    Recebe: origem — a do detalhe ({tipo, id, naBase}); local — true na base
-   isolada; acao — 'comecar', 'resolver' ou 'reabrir'.
+   isolada; acao — 'comecar', 'resolver' ou 'reabrir'; chave (num de QA) — 'KAN-N'.
    Devolve: o comando (texto). */
-export function comandoDaOrigem(origem, local, acao) {
+export function comandoDaOrigem(origem, local, acao, chave) {
   if (origem.tipo === 'qa') {
-    const resto = acao === 'resolver' ? ' --nota "…" [--commit <sha>]' : '';
-    return 'node scripts/qa.mjs ' + acao + ' ' + origem.id + resto + (local ? ' --local' : '');
+    const resto = acao === 'resolver' ? ' --nota "…" (--commit <sha> | --sem-commit) [--testar "…"]' : '';
+    return 'node scripts/kanban.mjs ' + acao + ' ' + chave + resto + (local ? ' --local' : '');
   }
   const resto = acao === 'resolver' ? ' --resposta "…" --nota "…" (--commit <sha> | --sem-commit)' : '';
   return 'node scripts/ticket.mjs ' + (acao === 'resolver' ? 'propor' : acao) + ' ' + origem.id + resto + ' ' + alvoDoPedido(origem, local);
 }
 
-/* A frase que diz por onde se trata um cartão com origem, com o comando.
-   Recebe: origem — a do detalhe; local — true na base isolada; acao — como em comandoDaOrigem.
-   Devolve: o texto («trata-se pelo scripts/qa.mjs (a skill qa): node scripts/qa.mjs comecar …»). */
+/* A frase que diz por onde se trata o cartão de um pedido, com o comando.
+   Recebe: origem — a do detalhe (um pedido); local — true na base isolada; acao — como em comandoDaOrigem.
+   Devolve: o texto («trata-se pelo scripts/ticket.mjs (a skill ticket), com o id do pedido: node scripts/ticket.mjs comecar …»). */
 export function porOndeSeTrata(origem, local, acao) {
-  const qa = origem.tipo === 'qa';
-  return 'trata-se pelo scripts/' + (qa ? 'qa' : 'ticket') + '.mjs (a skill ' + (qa ? 'qa' : 'ticket') + '), com o id do '
-    + (qa ? 'ticket' : 'pedido') + ': ' + comandoDaOrigem(origem, local, acao);
+  return 'trata-se pelo scripts/ticket.mjs (a skill ticket), com o id do pedido: ' + comandoDaOrigem(origem, local, acao);
+}
+
+/* As linhas do ticket de QA de um cartão, como a fila e o ver as escrevem:
+   quem o escreveu e quando, a gravidade, a captura (com o comando do anexo),
+   o contexto do ecrã (qa.mjs:contextoLegivel) e, num reaberto, a resolução
+   anterior; num ticket removido, só isso.
+   Recebe: t — o ticket (ticketQaDaOrigem); chave — 'KAN-N'; local — true na base isolada.
+   Devolve: as linhas (array de texto), já indentadas. */
+export function linhasDoTicketQa(t, chave, local) {
+  if (t.removido) return ['  O TICKET FOI REMOVIDO na app: não se mexe no cartão (remover e repor é do Martinho).'];
+  const L = ['  Quem: ' + quemDoTicket(t) + ' · ' + (quando(t.created_at) || '?')];
+  L.push('  Gravidade: ' + (t.severity || 'nenhuma escolhida'));
+  L.push('  Captura: ' + (t.imagem ? 'sim — ' + comandoDoAnexo(chave, 'captura', local) : 'não'));
+  const ctx = contextoLegivel(t.context);
+  L.push('  Contexto:' + (ctx.length ? '' : ' nenhum'));
+  ctx.forEach((l) => L.push('    ' + l));
+  if (t.resolution) {
+    L.push('  ' + (t.resolved_at != null ? 'Resolução (o que a pílula mostra):' : 'Resolução anterior (foi reaberto — o que já se tentou):'));
+    L.push(indenta(t.resolution, '    '));
+  }
+  return L;
 }
 
 /* O comando que descarrega um anexo (ou todos, sem id).
@@ -1183,20 +1391,34 @@ export function textoDoCartao(det, local, opcoes = {}) {
   L.push('Responsável: ' + (k.responsavel ? k.responsavel.nome + ' (' + k.responsavel.id + ')' : 'ninguém'));
   L.push('Relator: ' + (k.relator.nome || '?') + ' (' + k.relator.id + ')');
   if (k.pai) L.push('Pai: ' + k.pai.chave + ' «' + k.pai.titulo + '» (' + (NOMES_DOS_TIPOS[k.pai.tipo] || k.pai.tipo) + ')');
+  if (k.sub != null) {
+    L.push('Subticket ' + k.sub + ' do ' + (k.pai ? k.pai.chave : '?') + ': trata-se pelo pai (comecar, resolver e reabrir ' + (k.pai ? k.pai.chave : 'o pai')
+      + '), que o leva com ele; o pai segue os subtickets.');
+  }
   if (k.prazo) L.push('Prazo: ' + k.prazo);
   if (det.origem) {
     const og = det.origem;
     L.push('Origem: ' + (og.tipo === 'qa' ? 'ticket de QA ' : 'pedido ') + og.id + ' (último estado visto: ' + (og.estado || '?') + ')'
       + (og.resumo == null ? ' — não está nesta base' + (og.tipo === 'pedido' ? ' (um pedido da produção)' : '') : ':'));
     if (og.resumo != null) L.push(indenta(og.resumo, '  '));
-    L.push('  Este cartão ' + porOndeSeTrata(og, local, 'comecar'));
+    if (og.tipo === 'qa') {
+      if (og.ticket) L.push(...linhasDoTicketQa(og.ticket, k.chave, local));
+      if (!og.ticket || !og.ticket.removido) L.push('  Trata-se aqui, pela chave: o comecar, o resolver e o reabrir levam o ticket com o cartão.');
+    } else {
+      L.push('  Este cartão ' + porOndeSeTrata(og, local, 'comecar'));
+    }
   }
   L.push('Criado: ' + quando(k.created_at) + ' · atualizado: ' + quando(k.updated_at) + (k.concluido_at != null ? ' · concluído: ' + quando(k.concluido_at) : ''));
   L.push('Descrição:' + (k.descricao ? '' : ' nenhuma'));
   if (k.descricao) L.push(indenta(k.descricao, '  '));
-  if (det.subtarefas.length) {
+  const subtickets = det.subtarefas.filter((s) => s.sub != null), outras = det.subtarefas.filter((s) => s.sub == null);
+  if (subtickets.length) {
+    L.push('Subtickets (' + subtickets.length + '; o cartão segue-os):');
+    subtickets.forEach((s) => L.push('  ' + linhaDoCartao(s) + ' · «' + nomeDaColuna(s.coluna_id) + '»'));
+  }
+  if (outras.length) {
     L.push('Subtarefas (' + k.subtarefas.feitas + ' de ' + k.subtarefas.total + ' feitas):');
-    det.subtarefas.forEach((s) => L.push('  ' + linhaDoCartao(s) + ' · «' + nomeDaColuna(s.coluna_id) + '»'));
+    outras.forEach((s) => L.push('  ' + linhaDoCartao(s) + ' · «' + nomeDaColuna(s.coluna_id) + '»'));
   }
   if (det.ligacoes.length) {
     L.push('Ligações:');
@@ -1206,19 +1428,33 @@ export function textoDoCartao(det, local, opcoes = {}) {
   if (det.anexos.length) {
     L.push('Anexos (' + det.anexos.length + '; ' + (det.anexos.length === 1 ? 'busca-se' : 'todos') + ' com ' + comandoDoAnexo(k.chave, null, local) + '):');
     det.anexos.forEach((a) => L.push('  ' + (a.nome || a.id) + ' (' + a.tipo + ', ' + Math.max(1, Math.round(a.tamanho / 1024)) + ' KB) — ' + (a.autor.nome || a.autor.id) + ', ' + quando(a.created_at)
-      + ' — ' + comandoDoAnexo(k.chave, a.id, local)));
+      + deQueComentario(a, det.comentarios) + ' — ' + comandoDoAnexo(k.chave, a.id, local)));
   }
   L.push('Comentários (' + det.comentarios.length + (porResp.length ? ', ' + porResp.length + ' por responder' : '') + '):' + (det.comentarios.length ? '' : ' nenhum'));
   det.comentarios.forEach((m) => {
     L.push('  ' + (m.autor.nome || m.autor.id) + ' · ' + quando(m.created_at) + (m.updated_at !== m.created_at ? ' (editado a ' + quando(m.updated_at) + ')' : '')
       + (marcados.has(m.id) ? ' · POR RESPONDER' : ''));
     L.push(indenta(m.texto, '    '));
+    const comEle = det.anexos.filter((a) => a.comentario_id === m.id);
+    if (comEle.length) L.push('    Com ' + conta(comEle.length, 'anexo', 'anexos') + ': ' + comEle.map((a) => (a.nome || a.id) + ' (' + comandoDoAnexo(k.chave, a.id, local) + ')').join(', '));
   });
   if (!opcoes.fila) {
     L.push('Histórico:');
     det.historico.forEach((h) => L.push('  ' + quando(h.at) + ' · ' + (h.autor.nome || h.autor.id) + ' · ' + textoDoHistorico(h, nomeDaColuna)));
   }
   return L.join('\n');
+}
+
+/* De que comentário vem um anexo, para a linha dele no ver e na fila
+   (KAN-165: o que se anexa a uma resposta na pílula fica ligado a ela): o
+   autor e a hora do comentário, ou que o comentário foi removido; nada num
+   anexo do próprio cartão.
+   Recebe: a — o anexo ({comentario_id}); comentarios — os do cartão (detalheDoCartao).
+   Devolve: o texto a juntar à linha ('' num anexo do cartão). */
+export function deQueComentario(a, comentarios) {
+  if (!a || !a.comentario_id) return '';
+  const m = (comentarios || []).find((c) => c.id === a.comentario_id);
+  return m ? ' — do comentário de ' + (m.autor.nome || m.autor.id) + ' de ' + quando(m.created_at) : ' — de um comentário removido';
 }
 
 /* As colunas da fila (A fazer e Auto Tests), com o nome e pela ordem que têm
@@ -1243,11 +1479,13 @@ export function textoDaFila(fila, local) {
   const deles = (id) => fila.cartoes.filter((c) => c.cartao.coluna_id === id);
   const porResp = fila.cartoes.reduce((n, c) => n + c.comentariosPorResponder.length, 0);
   const bloqueados = fila.cartoes.filter((c) => c.bloqueadoPor.length).length;
-  const comOrigem = fila.cartoes.filter((c) => c.origem).length;
+  const deQa = fila.cartoes.filter((c) => c.origem && c.origem.tipo === 'qa').length;
+  const dePedidos = fila.cartoes.filter((c) => c.origem && c.origem.tipo === 'pedido').length;
   const extra = [];
   if (porResp) extra.push(comentariosPorExtenso(porResp));
   if (bloqueados) extra.push(conta(bloqueados, 'bloqueado', 'bloqueados'));
-  if (comOrigem) extra.push(conta(comOrigem, 'com origem (trata-se pelo script dela)', 'com origem (tratam-se pelo script delas)'));
+  if (deQa) extra.push(conta(deQa, 'de um ticket de QA', 'de tickets de QA'));
+  if (dePedidos) extra.push(conta(dePedidos, 'de um pedido (trata-se pela skill ticket)', 'de pedidos (tratam-se pela skill ticket)'));
   const L = ['Fila do kanban ' + onde + ': ' + colunas.map((k) => k.nome + ' ' + deles(k.id).length).join(', ') + ' (' + conta(fila.cartoes.length, 'cartão', 'cartões') + ')'
     + (extra.length ? '; ' + extra.join(', ') : '') + '.'];
   colunas.forEach((k) => {
@@ -1555,7 +1793,7 @@ export function mensagemPorMigrar(a, tabela) {
   const doKanban = /^kanban_/.test(String(tabela || ''));
   if (a && a.local) {
     return 'A tabela ' + tabela + ' ainda não existe na base isolada' + (doKanban
-      ? ': aplica a 0028 com `npx wrangler d1 execute gestor-imobiliario --local --persist-to .wrangler/state-revisao --file migrations/0028_kanban.sql` (nunca o migrations apply com o 8788 de pé).'
+      ? ': aplica a 0028 com `npx wrangler d1 execute gestor-imobiliario --local --persist-to ' + persistDito() + ' --file migrations/0028_kanban.sql` (nunca o migrations apply com o 8788 de pé).'
       : ' (falta uma migração).');
   }
   if (a && a.nome === 'prod') return 'A tabela ' + tabela + ' não existe na produção (só se lê de lá).';
@@ -1748,6 +1986,20 @@ function umCartao(d, a, numero) {
   return Object.assign(cartaoDaLinha(l), { descricao: l.descricao || '' });
 }
 
+/* O quadro inteiro, para quem o lê de fora (o scripts/promover.mjs: os
+   cartões em Staging e as colunas dos que os commits citam): as colunas e os
+   cartões não removidos, numa só leitura, só com SELECT.
+   Recebe: local — true para a base isolada; deps (opcional) — as
+   dependências a trocar ({ ler }), para os testes.
+   Devolve: { alvo, colunas (colunaDaLinha), cartoes (cartaoDaLinha) }; lança
+   ErroKanban (com .tipo 'por-migrar' sem as tabelas). */
+export function lerQuadro(local, deps) {
+  const d = dependencias(deps);
+  const a = alvoDe(local);
+  const [cols, cs] = ler(d, a, sqlListar(true));
+  return { alvo: a, colunas: cols.map(colunaDaLinha), cartoes: cs.map(cartaoDaLinha) };
+}
+
 /* listar: o quadro em texto ou em JSON. Sem as tabelas (o dev antes do
    deploy da 0028) não é um erro: diz-se e sai bem.
    Recebe: o — as opções lidas; d — as dependências.
@@ -1816,24 +2068,52 @@ function cmdEditar(o, d) {
   return k.chave + ' editado ' + ondeFica(a) + ': ' + mudancas.map((m) => NOMES_DOS_CAMPOS[m.campo] || m.campo).join(', ') + '.';
 }
 
-/* mover: o cartão para o topo da coluna (o id ou o nome dela).
+/* Os subtickets vivos de um cartão pelo número dele: o numero e a coluna de cada um, pelo X.
+   Recebe: numero — o N do pai.
+   Devolve: a instrução (texto). */
+export function sqlSubticketsVivos(numero) {
+  return instrucao('SELECT numero, coluna_id FROM kanban_cartoes WHERE pai_id = ' + ID_DO_NUMERO + ' AND sub IS NOT NULL AND removed_at IS NULL ORDER BY sub', [numero]);
+}
+
+/* mover: o cartão para o topo da coluna (o id ou o nome dela). Num
+   subticket, o pai segue-o na mesma escrita (sqlPaiSegue), e diz-se onde ficou.
+   Um pai virtual (com subtickets vivos: lib/kanban.js:PAI_VIRTUAL) só vai para
+   a coluna que os subtickets dizem (lib/kanban.js:colunaDoPai: é o que o
+   promover.mjs fechar pede depois de os levar a Produção); para outra,
+   recusa-se sem mexer, e diz-se que se movem os subtickets.
    Recebe: o — as opções lidas; d — as dependências.
    Devolve: o texto com de onde para onde. */
 function cmdMover(o, d) {
   const a = alvoDe(o.local);
-  const [cs, cols] = ler(d, a, [sqlUmCartao(o.numero), sqlColunas()]);
+  const [cs, cols, filhos] = ler(d, a, [sqlUmCartao(o.numero), sqlColunas(), sqlSubticketsVivos(o.numero)]);
   if (!cs[0]) throw new ErroKanban('Não há nenhum cartão ' + chaveDe(o.numero) + ' ' + ondeFica(a) + ' (confirma com o listar; é --local?).');
   if (cs[0].removed_at != null) throw new ErroKanban('O ' + chaveDe(o.numero) + ' foi removido: repor é do master, no back office.');
   const k = cartaoDaLinha(cs[0]);
   const colunas = cols.map(colunaDaLinha);
   const coluna = colunaPorTexto(colunas, o.coluna);
+  const vivos = filhos || [];
+  if (vivos.length && coluna.id !== colunaDoPai(vivos.map((f) => f.coluna_id))) {
+    throw new ErroKanban(PAI_VIRTUAL + ': o ' + k.chave + ' tem ' + conta(vivos.length, 'subticket', 'subtickets') + ' (' + vivos.map((f) => chaveDe(f.numero)).join(', ')
+      + ') e é o resultado deles. Move os subtickets (node scripts/kanban.mjs mover ' + chaveDe(vivos[0].numero) + ' <coluna>' + (o.local ? ' --local' : '') + '); não mexi em nada.');
+  }
   const daqui = colunas.find((x) => x.id === k.coluna_id);
-  escrever(d, a, sqlMover(k, coluna, d.agora()));
+  const agora = d.agora();
+  const paiDe = () => { try { return umCartao(d, a, numeroDaChave(k.pai.chave)); } catch (e) { return null; } };
+  const paiAntes = k.sub != null && k.pai ? paiDe() : null;
+  escrever(d, a, sqlMover(k, coluna, agora).concat(sqlPaiSegue(k, agora)));
   const depois = umCartao(d, a, o.numero);
   if (depois.coluna_id !== coluna.id) throw new ErroKanban('O ' + k.chave + ' não ficou em «' + coluna.nome + '»: vê o listar.');
-  return k.coluna_id === coluna.id
+  const nomeDe = (id) => (colunas.find((x) => x.id === id) || { nome: id }).nome;
+  let doPai = '';
+  if (paiAntes) {
+    const pai = paiDe() || paiAntes;
+    doPai = pai.coluna_id !== paiAntes.coluna_id ? ' O pai ' + pai.chave + ' seguiu os subtickets: «' + nomeDe(paiAntes.coluna_id) + '» → «' + nomeDe(pai.coluna_id) + '».'
+      : ' O pai ' + pai.chave + ' fica em «' + nomeDe(pai.coluna_id) + '».';
+  }
+  return (k.coluna_id === coluna.id
     ? k.chave + ' subiu ao topo de «' + coluna.nome + '» ' + ondeFica(a) + '.'
-    : k.chave + ': «' + (daqui ? daqui.nome : k.coluna_id) + '» → «' + coluna.nome + '» (no topo) ' + ondeFica(a) + '.';
+    : k.chave + ': «' + (daqui ? daqui.nome : k.coluna_id) + '» → «' + coluna.nome + '» (no topo) ' + ondeFica(a) + '.'
+      + (k.origem && k.origem.tipo === 'qa' ? ' O ticket de QA ' + k.origem.id + ' foi com ele.' : '')) + doPai;
 }
 
 /* comentar: o comentário do Claude no cartão.
@@ -1935,7 +2215,7 @@ function cmdSincronizar(o, d) {
     L.push(m.movidos.length ? (m.movidos.length === 1 ? 'Movi 1 cartão: ' : 'Movi ' + m.movidos.length + ' cartões: ')
       + m.movidos.map((x) => chaveDe(x.linha.numero) + ' ' + nomeDaColuna(x.de) + ' → ' + nomeDaColuna(x.linha.coluna_id)).join(', ') + '.' : 'Não movi nenhum cartão.');
     const parados = plano.aMexer.length - m.criados.length - m.movidos.length;
-    if (parados > 0) L.push(conta(parados, 'cartão mudou', 'cartões mudaram') + ' só o estado visto (estava numa coluna que a regra não desfaz, como Concluído ou Para depois).');
+    if (parados > 0) L.push(conta(parados, 'cartão mudou', 'cartões mudaram') + ' só o estado visto (estava numa coluna que a regra não desfaz, como Produção ou Para depois).');
   } else {
     L.push('Nada a acertar: criei 0 cartões e movi 0.');
   }
@@ -1970,8 +2250,9 @@ export function filaParaJson(fila, a, local) {
       bloqueadoPor: det.bloqueadoPor,
       anexos: det.anexos.map((x) => Object.assign({}, x, { comando: comandoDoAnexo(k.chave, x.id, local) })),
       origem: det.origem ? Object.assign({}, det.origem, {
-        script: det.origem.tipo === 'qa' ? 'scripts/qa.mjs' : 'scripts/ticket.mjs', skill: det.origem.tipo === 'qa' ? 'qa' : 'ticket',
-        comando: comandoDaOrigem(det.origem, local, 'comecar'),
+        script: det.origem.tipo === 'qa' ? 'scripts/kanban.mjs' : 'scripts/ticket.mjs', skill: det.origem.tipo === 'qa' ? 'kanban' : 'ticket',
+        comando: comandoDaOrigem(det.origem, local, 'comecar', k.chave),
+        captura: det.origem.ticket && det.origem.ticket.imagem ? comandoDoAnexo(k.chave, 'captura', local) : null,
       }) : null,
       comentarios: det.comentarios.map((m) => Object.assign({}, m, { porResponder: marcados.has(m.id) })),
       comentariosPorResponder: det.comentariosPorResponder,
@@ -2010,9 +2291,11 @@ function conferidos(d, a, numeros) {
   return { porNumero, colunas };
 }
 
-/* O que impede um comando do fluxo (comecar, resolver, reabrir) de mexer num
-   cartão: não existe, foi removido, ou tem origem (trata-se pelo script
-   dela, e diz-se o comando). A coluna confere-a cada comando.
+/* O que impede um comando do fluxo (comecar, resolver, reabrir, partir) de mexer num
+   cartão: não existe, foi removido, é um subticket (trata-se o pai), vem de um pedido (trata-se pelo
+   scripts/ticket.mjs, e diz-se o comando) ou de um ticket de QA que foi
+   removido na app. O de um ticket de QA vivo segue (o comando leva o ticket
+   com ele). A coluna confere-a cada comando.
    Recebe: det — o detalhe (ou undefined); numero — o N; a — o alvo; acao — o comando.
    Devolve: a razão (texto), ou null se se pode seguir. */
 function impedimento(det, numero, a, acao) {
@@ -2020,13 +2303,46 @@ function impedimento(det, numero, a, acao) {
   if (!det) return chave + ' não existe ' + ondeFica(a) + ' (confirma com a fila; é --local?)';
   const k = det.cartao;
   if (k.removed_at != null) return chave + ' foi removido a ' + quando(k.removed_at) + ' (repor é do master, no back office)';
+  if (k.sub != null) {
+    const pai = k.pai ? k.pai.chave : chaveDe(numeroDoPai(numero));
+    return chave + ' é um subticket do ' + pai + ': trata-se o pai (node scripts/kanban.mjs ' + acao + ' ' + pai + (a.local ? ' --local' : '') + '), que o leva com ele';
+  }
   const og = det.origem;
   if (!og) return null;
-  const vem = chave + ' vem ' + (og.tipo === 'qa' ? 'do ticket de QA ' : 'do pedido ') + og.id + ': ';
-  if (acao === 'reabrir' && og.tipo === 'pedido') {
+  if (og.tipo === 'qa') {
+    return og.ticket && og.ticket.removido ? chave + ' vem do ticket de QA ' + og.id + ', que foi removido na app: não se mexe (remover e repor é do Martinho)' : null;
+  }
+  const vem = chave + ' vem do pedido ' + og.id + ': ';
+  if (acao === 'reabrir') {
     return vem + 'reabrir um pedido é da equipa, no back office, ou, se estiver em resolução, ' + comandoDaOrigem(og, a.local, 'reabrir');
   }
   return vem + porOndeSeTrata(og, a.local, acao);
+}
+
+/* O UPDATE que leva o ticket de QA de um cartão para a coluna dada, na mesma
+   escrita e antes do mover do cartão (worker/src/lib/kanban.js:
+   ticketQaNaColuna, a regra das rotas e do qa.mjs): o status, o resolved_at
+   e, com resolucao, a resolução. O gatilho kanban_qa_coluna (a 0029) faria o
+   resto do status sozinho; escrever o ticket primeiro deixa a resolução e o
+   resolved_at como o qa.mjs os deixava. Um cartão sem ticket de QA nesta
+   base não leva nada.
+   Recebe: det — o detalhe do cartão; coluna — o id; agora — ms; resolucao (opcional) — o texto.
+   Devolve: as instruções (array de texto, vazio sem ticket de QA). */
+export function sqlDoTicketQa(det, coluna, agora, resolucao) {
+  const og = det && det.origem;
+  if (!og || og.tipo !== 'qa' || !og.ticket) return [];
+  const extra = resolucao == null ? undefined : { sql: ', resolution = ?', params: [String(resolucao)] };
+  const p = ticketQaNaColuna(og.id, coluna, agora, extra);
+  return [instrucao(p.sql, p.params)];
+}
+
+/* A resolução que fica no ticket de QA quando o cartão vai a Human Tests: a
+   do qa.mjs (a nota e «Commit: <sha>» por baixo) e, havendo, o que testar.
+   É o que a pílula mostra a quem testa.
+   Recebe: nota; commit (opcional); testar (opcional).
+   Devolve: o texto. */
+export function resolucaoDoTicketQa(nota, commit, testar) {
+  return notaDaResolucao(nota, commit) + (testar ? '\n\nO que testar: ' + testar : '');
 }
 
 /* Recusa um comando do fluxo sem mexer em nada, com as razões todas.
@@ -2039,9 +2355,11 @@ function recusaSemMexer(razoes, varios) {
 
 /* comecar: leva os cartões dados ao topo de Auto Tests, logo que se pega
    neles. Confere-os todos antes de escrever: um que não existe, foi removido,
-   tem origem (o comando certo) ou está em Human Tests ou numa coluna de fim
-   (reabre-se primeiro) faz recusar tudo. Um que já estava em Auto Tests fica
-   e diz-se. Os outros vão numa só escrita, e confirma-se que ficaram.
+   vem de um pedido (o comando certo) ou de um ticket de QA removido, ou está
+   em Human Tests ou numa coluna de fim (reabre-se primeiro) faz recusar tudo.
+   Um que já estava em Auto Tests fica e diz-se. Os outros vão numa só
+   escrita (o ticket de QA de cada um antes do cartão: sqlDoTicketQa), e
+   confirma-se que ficaram.
    Recebe: o — as opções lidas (o.numeros); d — as dependências.
    Devolve: o texto com o que ficou em cada um. */
 function cmdComecar(o, d) {
@@ -2060,27 +2378,47 @@ function cmdComecar(o, d) {
     }
   });
   if (razoes.length) recusaSemMexer(razoes, o.numeros.length > 1);
-  const mexer = o.numeros.map((n) => porNumero.get(n).cartao).filter((k) => k.coluna_id !== destino.id);
+  const aMexer = o.numeros.map((n) => porNumero.get(n)).filter((det) => det.cartao.coluna_id !== destino.id);
+  const mexer = aMexer.map((det) => det.cartao);
   const agora = d.agora();
-  // ao contrário, para o primeiro dado ficar no topo
-  escrever(d, a, mexer.slice().reverse().reduce((sql, k, i) => sql.concat(sqlMover(k, destino, agora + i, CLAUDE, 'kanban.comecar')), []));
+  // ao contrário, para o primeiro dado ficar no topo; o ticket de QA antes do seu cartão
+  escrever(d, a, aMexer.slice().reverse().reduce((sql, det, i) => sql.concat(sqlDoTicketQa(det, destino.id, agora + i),
+    sqlMover(det.cartao, destino, agora + i, CLAUDE, 'kanban.comecar')), []));
   if (mexer.length) {
     const ficaram = ler(d, a, [instrucao('SELECT numero, coluna_id FROM kanban_cartoes WHERE numero IN (' + mexer.map(() => '?').join(', ') + ')', mexer.map((k) => k.numero))])[0];
     const falhou = mexer.filter((k) => !ficaram.some((l) => Number(l.numero) === k.numero && l.coluna_id === destino.id));
     if (falhou.length) throw new ErroKanban('Não ficaram em «' + destino.nome + '»: ' + falhou.map((k) => k.chave).join(', ') + ' (vê a fila).');
   }
   return o.numeros.map((n) => {
-    const k = porNumero.get(n).cartao;
+    const det = porNumero.get(n), k = det.cartao;
     return k.coluna_id === destino.id ? k.chave + ' já estava em «' + destino.nome + '».'
-      : k.chave + ': «' + nome(k.coluna_id) + '» → «' + destino.nome + '» (no topo) ' + ondeFica(a) + '.';
+      : k.chave + ': «' + nome(k.coluna_id) + '» → «' + destino.nome + '» (no topo) ' + ondeFica(a) + '.' + comOTicket(det);
   }).join('\n');
 }
 
-/* resolver: leva um cartão sem origem, de A fazer ou de Auto Tests, a Human
-   Tests: confere o cartão, depois (com --commit, fora da base isolada) que o
-   commit está publicado no dev (ticket.mjs:publicadoDev: no origin/dev e com
-   o CI verde), e só então escreve, numa transação, a nota (com o commit) e o
-   que testar como comentários do Claude e o mover; confirma no fim.
+/* O fim da frase de um comando que levou o ticket de QA com o cartão.
+   Recebe: det — o detalhe do cartão.
+   Devolve: ' O ticket de QA <id> foi com ele.', ou '' sem ticket de QA nesta base. */
+function comOTicket(det) {
+  const og = det && det.origem;
+  return og && og.tipo === 'qa' && og.ticket ? ' O ticket de QA ' + og.id + ' foi com ele.' : '';
+}
+
+/* resolver: leva um cartão que não vem de um pedido, de A fazer ou de Auto
+   Tests, a Human Tests: confere o cartão, depois (com --commit, fora da base
+   isolada) que o commit está publicado no dev (ticket.mjs:publicadoDev: no
+   origin/dev e com o CI verde), e só então escreve, numa transação, o ticket
+   de QA com a resolução (resolucaoDoTicketQa), a nota (com o commit) e o que
+   testar como comentários do Claude e o mover; confirma no fim.
+   Os subtickets (KAN-162): com dois ou mais --teste, cria um subticket por
+   teste em Human Tests (sqlCriarSubtickets), por baixo do pai, e o «O que
+   testar» do pai (e a resolução do ticket de QA) diz quais são; os
+   subtickets que ainda não tinham sido aceites (em A fazer, Auto Tests,
+   Human Tests ou Para depois) saem, trocados pelos novos, e os aceites (Staging, Adiado,
+   Produção) ficam. Sem --teste, os que voltaram a A fazer ou a Auto Tests
+   (comentados) vão de novo a Human Tests com o pai; com os subtickets todos
+   já decididos (aceites, adiados ou para depois), o pai vai para a coluna
+   que eles mandam (lib/kanban.js:colunaDoPai), não a Human Tests, e diz-se.
    Recebe: o — as opções lidas; d — as dependências.
    Devolve: o texto com de onde para onde e o que ficou. */
 function cmdResolver(o, d) {
@@ -2093,7 +2431,8 @@ function cmdResolver(o, d) {
   const nome = (id) => (colunas.find((x) => x.id === id) || { nome: id }).nome;
   if (!FILA.includes(k.coluna_id)) {
     recusaSemMexer([k.chave + ' está em «' + nome(k.coluna_id) + '»: o resolver só leva a Human Tests um cartão de A fazer ou de Auto Tests'
-      + (k.coluna_id === HUMAN_TESTS ? ' (este já lá está)' : ' (se voltou ao trabalho, reabre-o primeiro: node scripts/kanban.mjs reabrir ' + k.chave + (o.local ? ' --local' : '') + ')')], false);
+      + (k.coluna_id === HUMAN_TESTS ? ' (este já lá está' + (o.testes.length ? '; para o partir em subtickets: node scripts/kanban.mjs partir ' + k.chave + ' --teste …' : '') + ')'
+        : ' (se voltou ao trabalho, reabre-o primeiro: node scripts/kanban.mjs reabrir ' + k.chave + (o.local ? ' --local' : '') + ')')], false);
   }
   const destino = colunaPorTexto(colunas, HUMAN_TESTS);
   if (o.commit && !o.local) {
@@ -2102,22 +2441,64 @@ function cmdResolver(o, d) {
       throw new ErroKanban('O commit ' + o.commit + ' ainda não está publicado no dev, e não mexi no ' + k.chave + '. POR PUBLICAR: ' + ((p && p.razao) || 'sem razão'));
     }
   }
+  const filhos = ler(d, a, [sqlSubtickets(k.id)])[0];
+  const vivos = filhos.filter((f) => f.removed_at == null);
+  const agora = d.agora();
+  let testar = o.testar, filhosSql = [], criados = [], trocados = [], repostos = [];
+  if (o.testes.length) {
+    const x0 = filhos.reduce((m, f) => Math.max(m, Number(f.sub) || 0), 0) + 1;
+    if (x0 + o.testes.length - 1 > SUB_BASE - 1) throw new ErroKanban('O ' + k.chave + ' já não leva mais subtickets (até ' + (SUB_BASE - 1) + ').');
+    trocados = vivos.filter((f) => FILA.includes(f.coluna_id) || f.coluna_id === HUMAN_TESTS || f.coluna_id === PARA_DEPOIS);
+    criados = o.testes.map((t, i) => ({ chave: chaveDe(numeroDoSubticket(k.numero, x0 + i)), titulo: t.titulo }));
+    filhosSql = trocados.flatMap((f) => sqlRemoverSubticket(f, agora))
+      .concat(sqlCriarSubtickets(k, o.testes, x0, destino, agora, o.testes.map(() => d.uuid())));
+    testar = testarDosSubtickets(criados);
+  } else {
+    repostos = vivos.filter((f) => FILA.includes(f.coluna_id));
+    filhosSql = repostos.flatMap((f) => sqlMover({ id: f.id, chave: chaveDe(f.numero), coluna_id: f.coluna_id }, destino, agora, CLAUDE, 'kanban.resolver'));
+  }
+  // o pai virtual vai para onde os subtickets mandam depois disto (lib/kanban.js:colunaDoPai): Human
+  // Tests quando algum vai a testar; com todos já decididos (KAN-171: aceites a partir de A fazer, e o
+  // pai preso lá), a coluna do resultado, e diz-se
+  const resultado = !o.testes.length && vivos.length
+    ? colunaDoPai(vivos.map((f) => (FILA.includes(f.coluna_id) ? destino.id : f.coluna_id))) : destino.id;
+  const paraOPai = colunas.find((x) => x.id === resultado) || destino;
   const nota = notaDoResolver(o.nota, o.commit);
-  const uuids = [d.uuid(), o.testar ? d.uuid() : null];
-  escrever(d, a, sqlResolver(k, destino, nota, o.testar, d.agora(), uuids));
-  const [ficou, coms] = ler(d, a, [
+  const uuids = [d.uuid(), testar ? d.uuid() : null];
+  escrever(d, a, sqlDoTicketQa(det, paraOPai.id, agora, resolucaoDoTicketQa(o.nota, o.commit, testar))
+    .concat(filhosSql, sqlResolver(k, paraOPai, nota, testar, agora + 1, uuids)));
+  const [ficou, coms, depois] = ler(d, a, [
     instrucao('SELECT coluna_id FROM kanban_cartoes WHERE numero = ?', [o.numero]),
     instrucao('SELECT id FROM kanban_comentarios WHERE id IN (?, ?)', [uuids[0], uuids[1] || uuids[0]]),
+    sqlSubtickets(k.id),
   ]);
-  if (!ficou[0] || ficou[0].coluna_id !== destino.id || coms.length !== (o.testar ? 2 : 1)) {
-    throw new ErroKanban('O ' + k.chave + ' não ficou como devia (em «' + destino.nome + '», com ' + (o.testar ? 'os dois comentários' : 'a nota') + '): vê-o com o ver.');
+  const novosVivos = depois.filter((f) => f.removed_at == null);
+  const faltam = criados.filter((c) => !novosVivos.some((f) => chaveDe(f.numero) === c.chave && f.coluna_id === destino.id))
+    .concat(repostos.filter((f) => !novosVivos.some((x) => x.id === f.id && x.coluna_id === destino.id)).map((f) => ({ chave: chaveDe(f.numero) })));
+  if (!ficou[0] || ficou[0].coluna_id !== paraOPai.id || coms.length !== (testar ? 2 : 1) || faltam.length) {
+    throw new ErroKanban('O ' + k.chave + ' não ficou como devia (em «' + paraOPai.nome + '», com ' + (testar ? 'os dois comentários' : 'a nota')
+      + (faltam.length ? ', e os subtickets ' + faltam.map((c) => c.chave).join(', ') : '') + '): vê-o com o ver.');
+  }
+  if (paraOPai.id !== destino.id) {
+    return k.chave + ': «' + nome(k.coluna_id) + '» → «' + paraOPai.nome + '» (no topo) ' + ondeFica(a) + ', com a nota'
+      + (o.commit ? ' (commit ' + o.commit.slice(0, 7) + ')' : ' (sem commit)') + (testar ? ' e o que testar, como comentários do Claude.' : ', como comentário do Claude.')
+      + (comOTicket(det) ? comOTicket(det).replace(/\.$/, ', com a resolução.') : '')
+      + '\nNão foi a «' + destino.nome + '»: os subtickets já estão todos decididos ('
+      + vivos.map((f) => chaveDe(f.numero) + ' em «' + nome(f.coluna_id) + '»').join(', ') + '), e o pai fica onde eles mandam.';
   }
   return k.chave + ': «' + nome(k.coluna_id) + '» → «' + destino.nome + '» (no topo) ' + ondeFica(a) + ', com a nota'
-    + (o.commit ? ' (commit ' + o.commit.slice(0, 7) + ')' : ' (sem commit)') + (o.testar ? ' e o que testar, como comentários do Claude.' : ', como comentário do Claude.');
+    + (o.commit ? ' (commit ' + o.commit.slice(0, 7) + ')' : ' (sem commit)') + (testar ? ' e o que testar, como comentários do Claude.' : ', como comentário do Claude.')
+    + (comOTicket(det) ? comOTicket(det).replace(/\.$/, ', com a resolução.') : '')
+    + (criados.length ? '\nSubtickets em «' + destino.nome + '»: ' + criados.map((c) => c.chave + ' «' + c.titulo + '»').join(', ') + '.' : '')
+    + (trocados.length ? '\nSaíram (trocados pelos novos): ' + trocados.map((f) => chaveDe(f.numero)).join(', ') + '.' : '')
+    + (repostos.length ? '\nDe volta a «' + destino.nome + '» com o pai: ' + repostos.map((f) => chaveDe(f.numero)).join(', ') + '.' : '');
 }
 
-/* reabrir: devolve um cartão sem origem ao topo de A fazer, de qualquer
-   coluna; um que já está em A fazer fica, sem se escrever nada.
+/* reabrir: devolve um cartão que não vem de um pedido ao topo de A fazer,
+   de qualquer coluna (o ticket de QA vai com ele e guarda a resolução); um
+   que já está em A fazer fica, sem se escrever nada. Os subtickets dele que
+   ainda estavam à espera em Human Tests voltam com ele a A fazer (o
+   resolver trá-los de volta); os aceites ficam.
    Recebe: o — as opções lidas; d — as dependências.
    Devolve: o texto com de onde para onde. */
 function cmdReabrir(o, d) {
@@ -2130,29 +2511,100 @@ function cmdReabrir(o, d) {
   const destino = colunaPorTexto(colunas, A_FAZER);
   if (k.coluna_id === destino.id) return k.chave + ' já está em «' + destino.nome + '» ' + ondeFica(a) + ': não mexi.';
   const daqui = (colunas.find((x) => x.id === k.coluna_id) || { nome: k.coluna_id }).nome;
-  escrever(d, a, sqlMover(k, destino, d.agora(), CLAUDE, 'kanban.reabrir'));
+  const agora = d.agora();
+  const voltam = ler(d, a, [sqlSubtickets(k.id)])[0].filter((f) => f.removed_at == null && f.coluna_id === HUMAN_TESTS);
+  escrever(d, a, sqlDoTicketQa(det, destino.id, agora).concat(
+    voltam.flatMap((f) => sqlMover({ id: f.id, chave: chaveDe(f.numero), coluna_id: f.coluna_id }, destino, agora, CLAUDE, 'kanban.reabrir')),
+    sqlMover(k, destino, agora + 1, CLAUDE, 'kanban.reabrir')));
   const ficou = ler(d, a, [instrucao('SELECT coluna_id FROM kanban_cartoes WHERE numero = ?', [o.numero])])[0][0];
   if (!ficou || ficou.coluna_id !== destino.id) throw new ErroKanban('O ' + k.chave + ' não ficou em «' + destino.nome + '»: vê-o com o ver.');
-  return k.chave + ' reaberto: «' + daqui + '» → «' + destino.nome + '» (no topo) ' + ondeFica(a) + '.';
+  return k.chave + ' reaberto: «' + daqui + '» → «' + destino.nome + '» (no topo) ' + ondeFica(a) + '.'
+    + (comOTicket(det) ? comOTicket(det).replace(/\.$/, ' (a resolução fica à vista, como «Resolução anterior»).') : '')
+    + (voltam.length ? ' Voltaram com ele: ' + voltam.map((f) => chaveDe(f.numero)).join(', ') + '.' : '');
+}
+
+/* A resolução de um ticket de QA com o «O que testar» trocado pelo dos
+   subtickets (o partir): o bloco que começa em «O que testar:» sai e entra o
+   novo; sem ele, junta-se no fim.
+   Recebe: resolucao — a que o ticket tem (ou nada); testar — o texto novo
+   (testarDosSubtickets).
+   Devolve: o texto. */
+export function resolucaoPartida(resolucao, testar) {
+  const r = String(resolucao == null ? '' : resolucao).replace(/(?:^|\n\n)O que testar:[\s\S]*$/, '').trim();
+  return (r ? r + '\n\n' : '') + 'O que testar: ' + testar;
+}
+
+/* partir: parte o «O que testar» de um cartão que já está em Human Tests em
+   subtickets, um por --teste (dois ou mais), para os cartões resolvidos
+   antes dos subtickets (KAN-162: «Aplica aos tickets em aberto»). O cartão
+   fica em Human Tests; os subtickets nascem por baixo dele, com o comentário
+   do Claude no pai a dizer quais são e, num cartão de QA, a resolução do
+   ticket com o «O que testar» trocado (resolucaoPartida). Recusa sem mexer
+   num cartão fora de Human Tests ou que já tem subtickets vivos (para os
+   redefinir, reabre-se e resolve-se de novo com --teste).
+   Recebe: o — as opções lidas (o.testes); d — as dependências.
+   Devolve: o texto com os subtickets criados. */
+function cmdPartir(o, d) {
+  const a = alvoDe(o.local);
+  const { porNumero, colunas } = conferidos(d, a, [o.numero]);
+  const det = porNumero.get(o.numero);
+  const r = impedimento(det, o.numero, a, 'partir');
+  if (r) recusaSemMexer([r], false);
+  const k = det.cartao;
+  const destino = colunaPorTexto(colunas, HUMAN_TESTS);
+  if (k.coluna_id !== destino.id) {
+    const daqui = (colunas.find((x) => x.id === k.coluna_id) || { nome: k.coluna_id }).nome;
+    recusaSemMexer([k.chave + ' está em «' + daqui + '»: o partir é para um cartão em «' + destino.nome + '» (num de A fazer ou Auto Tests, o resolver com --teste já os cria)'], false);
+  }
+  const filhos = ler(d, a, [sqlSubtickets(k.id)])[0];
+  const vivos = filhos.filter((f) => f.removed_at == null);
+  if (vivos.length) {
+    recusaSemMexer([k.chave + ' já tem subtickets (' + vivos.map((f) => chaveDe(f.numero)).join(', ') + '): para os redefinir, reabre-o e resolve-o de novo com --teste'], false);
+  }
+  const x0 = filhos.reduce((m, f) => Math.max(m, Number(f.sub) || 0), 0) + 1;
+  if (x0 + o.testes.length - 1 > SUB_BASE - 1) throw new ErroKanban('O ' + k.chave + ' já não leva mais subtickets (até ' + (SUB_BASE - 1) + ').');
+  const criados = o.testes.map((t, i) => ({ chave: chaveDe(numeroDoSubticket(k.numero, x0 + i)), titulo: t.titulo }));
+  const testar = testarDosSubtickets(criados);
+  const agora = d.agora();
+  const uuid = d.uuid();
+  const og = det.origem;
+  const doTicket = og && og.tipo === 'qa' && og.ticket && !og.ticket.removido
+    ? [instrucao('UPDATE qa_tickets SET resolution = ?, updated_at = ? WHERE id = ? AND removed_at IS NULL', [resolucaoPartida(og.ticket.resolution, testar), agora, og.id])] : [];
+  escrever(d, a, doTicket.concat(
+    sqlCriarSubtickets(k, o.testes, x0, destino, agora, o.testes.map(() => d.uuid())),
+    sqlComentar(k, 'Parti o que testar em subtickets.\n\nO que testar: ' + testar, agora + 1, uuid),
+    // o pai sobe ao topo, por cima dos subtickets
+    [instrucao('UPDATE kanban_cartoes SET posicao = (SELECT COALESCE(MIN(x.posicao), 1024) - 1024 FROM kanban_cartoes x WHERE x.coluna_id = ? AND x.removed_at IS NULL AND x.id <> ?) WHERE id = ?',
+      [destino.id, k.id, k.id]),
+    sqlAuditoria('kanban.partir', k.chave, criados.map((c) => c.chave).join(', '), agora + 1)]));
+  const depois = ler(d, a, [sqlSubtickets(k.id)])[0].filter((f) => f.removed_at == null && f.coluna_id === destino.id);
+  const faltam = criados.filter((c) => !depois.some((f) => chaveDe(f.numero) === c.chave));
+  if (faltam.length) throw new ErroKanban('Os subtickets ' + faltam.map((c) => c.chave).join(', ') + ' não ficaram em «' + destino.nome + '»: vê o ' + k.chave + ' com o ver.');
+  return k.chave + ' partido em ' + criados.length + ' subtickets em «' + destino.nome + '» ' + ondeFica(a) + ': ' + criados.map((c) => c.chave + ' «' + c.titulo + '»').join(', ') + '.'
+    + (doTicket.length ? ' A resolução do ticket de QA ' + og.id + ' diz agora quais são.' : '');
 }
 
 /* anexo: descarrega os anexos de um cartão (todos, ou o dado) do R2 do alvo
    para os.tmpdir()/rendorium-kanban (ou --para), cada um com a extensão do
    tipo verdadeiro, lido dos bytes como as rotas o leem
    (worker/src/lib/imagens.js:tipoDoFicheiro: .png, .pdf, .docx, .txt…; .bin
-   se não for nenhum), e diz os caminhos. Confere as chaves todas antes de
-   descarregar alguma: só as do espaço kanban/ das rotas.
+   se não for nenhum), e diz os caminhos; num cartão de QA, também a captura
+   do ticket (o id ID_DA_CAPTURA, a chave qa/<id> de rotas/qa.js). Confere as
+   chaves todas antes de descarregar alguma: só as do espaço kanban/ das
+   rotas e, na captura, a do qa/.
    Recebe: o — as opções lidas; d — as dependências.
    Devolve: o texto com os caminhos; lança ErroKanban se algum falhar (com os que ficaram). */
 function cmdAnexo(o, d) {
   const a = alvoDe(o.local);
   const chave = chaveDe(o.numero);
-  const [cs, anexos] = ler(d, a, sqlAnexos(o.numero));
+  const [cs, doCartao, capturas] = ler(d, a, sqlAnexos(o.numero));
   if (!cs[0]) throw new ErroKanban('Não há nenhum cartão ' + chave + ' ' + ondeFica(a) + ' (confirma com a fila; é --local?).');
+  // a captura do ticket de QA entra como mais um anexo, com o id «captura», no espaço qa/ das rotas
+  const anexos = doCartao.concat((capturas || []).slice(0, 1).map((q) => ({ id: ID_DA_CAPTURA, chave: q.image_key, nome: 'captura do ticket de QA ' + q.id, captura: true })));
   if (!anexos.length) throw new ErroKanban('O ' + chave + ' não tem anexos ' + ondeFica(a) + '.');
   const escolhidos = o.anexo ? anexos.filter((x) => x.id === o.anexo) : anexos;
   if (!escolhidos.length) throw new ErroKanban('O ' + chave + ' não tem o anexo ' + o.anexo + '. Os dele: ' + anexos.map((x) => x.id + ' («' + x.nome + '»)').join(', ') + '.');
-  const estranhos = escolhidos.filter((x) => !/^kanban\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/.test(String(x.chave)));
+  const estranhos = escolhidos.filter((x) => !(x.captura ? /^qa\/[A-Za-z0-9_-]+$/ : /^kanban\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/).test(String(x.chave)));
   if (estranhos.length) throw new ErroKanban('A chave do R2 de ' + estranhos.map((x) => x.id + ' («' + x.chave + '»)').join(', ') + ' não é do espaço kanban/: não descarrego nada.');
   const pasta = path.resolve(o.para || PASTA_TEMP);
   mkdirSync(pasta, { recursive: true });
@@ -2197,7 +2649,7 @@ export function principal(argv, deps, saida) {
     const fazer = {
       listar: cmdListar, ver: cmdVer, criar: cmdCriar, editar: cmdEditar, mover: cmdMover, comentar: cmdComentar,
       ligar: cmdLigar, 'importar-jira': cmdImportarJira, sincronizar: cmdSincronizar,
-      fila: cmdFila, anexo: cmdAnexo, comecar: cmdComecar, resolver: cmdResolver, reabrir: cmdReabrir,
+      fila: cmdFila, anexo: cmdAnexo, comecar: cmdComecar, resolver: cmdResolver, reabrir: cmdReabrir, partir: cmdPartir,
     }[o.comando];
     out(fazer(o, d) + '\n');
     return 0;

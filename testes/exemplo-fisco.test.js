@@ -1,9 +1,9 @@
-// Os dados de exemplo contam a história do IRS, e o CSV leva o que o Anexo F
-// pede. O exemplo é a primeira coisa que alguém vê da página Fisco: se os NIFs
+// Os dados de exemplo contam a história do IRS, e a folha de cálculo dos
+// movimentos leva o que o Anexo F pede. O exemplo é a primeira coisa que alguém vê da página Fisco: se os NIFs
 // não batem certo, se os contratos declarados não têm o número da AT, se as
 // rendas não sabem a que mês respeitam, a página aponta faltas que a própria
 // app inventou — e a promessa da landing («resume, e aponta o que falta»)
-// fica desmentida pelo exemplo. O CSV é a saída de quem faz o IRS noutro lado:
+// fica desmentida pelo exemplo. A folha de cálculo é a saída de quem faz o IRS noutro lado:
 // tem de levar o mês, a retenção, o recibo, a coluna e o estado do contrato.
 
 import { test, describe, afterEach } from 'node:test';
@@ -106,28 +106,35 @@ describe('o exemplo traz o que o Anexo F e o Modelo 2 pedem', () => {
   });
 });
 
-describe('o CSV leva o que o IRS pede', () => {
-  /* cada campo vai entre aspas, ponto e vírgula a separar; uma aspa dentro dobra-se */
-  const campos = (linha) => linha.replace(/^"|"$/g, '').split('";"').map((x) => x.split('""').join('"'));
+describe('a folha de cálculo dos movimentos leva o que o IRS pede', () => {
+  /* a folha «Movimentos» (copias.js:movimentosFolha); cada célula em texto, vazia como '' */
   let guardado = null;
   app.download = (name, mime, content) => { guardado = { name, mime, content }; };
-  app.downloadCsv();
-  const linhas = guardado.content.split('\n');
-  const cab = campos(linhas[0]);
+  app.movimentosXlsx();
+  const folha = app.movimentosFolha();
+  const txt = (c) => (c == null ? '' : String(c.v));
+  const cab = [...folha.linhas[0]].map(txt);
   const col = (nome) => cab.indexOf(nome);
-  const rows = linhas.slice(1).map(campos);
+  const rows = [...folha.linhas].slice(1).map((l) => cab.map((_, i) => txt(l[i])));
   const row = (label) => rows.filter((r) => r[col('descricao')] === label);
 
-  test('o ficheiro sai com o nome e o tipo de sempre', () => {
-    assert.equal(guardado.name, 'movimentos-imobiliarios.csv');
-    assert.match(guardado.mime, /^text\/csv/);
+  test('o ficheiro sai como folha de cálculo, com o nome de sempre e a extensão .xlsx', () => {
+    assert.equal(guardado.name, 'movimentos-imobiliarios.xlsx');
+    assert.equal(guardado.mime, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   });
 
-  test('o cabeçalho acaba nas seis colunas do IRS, e cada linha tem as mesmas colunas', () => {
+  /* Os valores vão como números, que se somam; nenhum valor é texto. */
+  test('os valores dos movimentos são números, um por linha', () => {
+    folha.linhas.slice(1).forEach((l, i) => {
+      assert.equal(l[col('valor')].t, 'n', 'linha ' + (i + 1));
+      assert.equal(typeof l[col('valor')].v, 'number', 'linha ' + (i + 1));
+    });
+  });
+
+  test('o cabeçalho acaba nas seis colunas do IRS, e nenhuma linha passa das colunas do cabeçalho', () => {
     assert.deepEqual(cab.slice(-6), ['mes_renda', 'retencao', 'recibo', 'coluna_irs', 'contrato_fisco', 'contrato_at']);
-    assert.equal(rows.length, db.transactions.length, 'uma linha por movimento — nenhum comentário parte uma linha');
-    rows.forEach((r, i) => assert.equal(r.length, cab.length, 'linha ' + (i + 1) + ' com ' + r.length + ' campos'));
-    assert.ok(linhas.every((l) => l.startsWith('"') && l.endsWith('"')), 'tudo entre aspas');
+    assert.equal(rows.length, db.transactions.length, 'uma linha por movimento');
+    folha.linhas.forEach((l, i) => assert.equal(l.length, cab.length, 'linha ' + i + ' com ' + l.length + ' células'));
   });
 
   test('uma renda de contrato declarado leva o mês, o recibo e o número da AT', () => {
@@ -156,7 +163,9 @@ describe('o CSV leva o que o IRS pede', () => {
   });
 
   test('uma despesa leva a coluna do Anexo F pelo nome; o que não é despesa nem renda vai vazio', () => {
-    assert.equal(row('Pintura do quarto')[0][col('coluna_irs')], 'Conservação e manutenção');
+    // a folha diz o que a Declaração faz à despesa, como a ficha (N113): a pintura do exemplo é de antes do
+    // arrendamento do quarto, e vai às obras dos 24 meses desse contrato, não à conservação do ano
+    assert.equal(row('Pintura do quarto')[0][col('coluna_irs')], 'Obras dos 24 meses');
     assert.equal(row('Substituição do esquentador')[0][col('coluna_irs')], 'Conservação e manutenção');
     assert.equal(row('Quota do condomínio')[0][col('coluna_irs')], 'Condomínio');
     assert.equal(row('IMI ' + YEAR)[0][col('coluna_irs')], 'IMI');

@@ -1,5 +1,9 @@
 /* ================= PESSOAS (inquilinos e proprietários) ================= */
 let perForm={},perKind='tenant',perAfter=null;
+/* A pergunta da retenção foi aberta à mão neste formulário (a ligação «Este
+   inquilino retém IRS?», ou um NIF de empresa escrito): um repinte (juntar
+   um documento) não a volta a esconder. Volta a false a cada formulário. */
+let perRetemAberta=false;
 /* Posso mesmo alterar a ficha desta pessoa?
 
    Num inquilino é a regra de sempre: quem o adicionou, ou o dono. Num
@@ -159,8 +163,10 @@ function pesLinhasDaPessoa(p,kind){
   const contactos=(tel?pesKv('Telemóvel',esc(fmtPhone(tel)),'tel:'+fmtPhone(tel).replace(/\s+/g,'')):'')+
     (mail?pesKv('Email',esc(mail),/@/.test(mail)?'mailto:'+mail:''):'');
   /* um NIF que não bate certo diz-se aqui, ao lado do número: é onde se lê
-     antes de ir para o contrato em PDF ou para o Anexo F */
-  const nif=p.nif?esc(fmtNIF(p.nif))+(nifValido(p.nif)===false?'<span class="pes-mau">não bate certo</span>':''):'';
+     antes de ir para o contrato em PDF ou para o Anexo F. Um número
+     estrangeiro com o país não é um erro: não vai ao Anexo F, vai o país (D59) */
+  const nif=p.nif?esc(fmtNIF(p.nif))+(pesNumeroEstrangeiro(p.nif,p.pais)?'<span class="small">número estrangeiro: no Anexo F conta o país</span>'
+    :nifValido(p.nif)===false?'<span class="pes-mau">não bate certo</span>':''):'';
   /* o número e a validade são campos à parte no formulário: a validade
      gravada lê-se aqui mesmo sem o número (o selo do topo só a diz nos dias
      de aviso) */
@@ -169,9 +175,54 @@ function pesLinhasDaPessoa(p,kind){
     pesKv('Data de nascimento',p.birth?dPT(p.birth):'')+pesKv('Estado civil',esc(pesEstadoCivil(p)))+
     pesKv('Nacionalidade',p.nationality&&p.nationality!=='Portuguesa'?esc(p.nationality):'')+
     pesKv('País',esc(p.pais||''))+
-    (kind==='tenant'&&p.retem?pesKv('Retenção na fonte','retém IRS ao pagar a renda'):'')+
+    (kind==='tenant'?pesKv('Retenção na fonte',pesRetencaoTexto(p)):'')+
     pesKv('Morada fiscal',esc(String(p.taxAddress||'').trim()).replace(/\n/g,'<br>'));
   return {contactos,ident};
+}
+/* O que a ficha de um inquilino diz da retenção na fonte: que retém, quando a
+   ficha o diz; num NIF de empresa ou de outra entidade que não uma pessoa
+   (irs-papeis.js:nifColetivo — um sinal, não o critério da lei), que está por
+   confirmar; e que se confirmou que não retém (retemVisto, D58), seja qual
+   for o NIF (o formulário pergunta-o também a um empresário em nome
+   individual: N128). Num NIF de pessoa sem resposta, nada.
+   Recebe: p — o inquilino.
+   Devolve: o texto da linha (sem HTML), ou ''. */
+function pesRetencaoTexto(p){
+  if(!p)return '';
+  if(p.retem)return 'retém IRS ao pagar a renda';
+  if(p.retemVisto)return 'confirmaste que não retém';
+  if(!nifColetivo(p.nif))return '';
+  return 'por confirmar: uma empresa com contabilidade organizada retém IRS ao pagar a renda';
+}
+/* O «Confirmei: não retém» na ficha de um inquilino empresa (D58): só num NIF
+   coletivo que a ficha não diz que retém nem já se confirmou, e a quem pode
+   alterar a ficha. Uma linha da casa (.pes-mais), com 52px de alvo.
+   Recebe: p — o inquilino.
+   Devolve: o HTML do botão, ou ''. */
+function pesNaoRetemBotao(p){
+  if(!p||p.retem||p.retemVisto||!nifColetivo(p.nif)||!podeEditarInquilino(p))return '';
+  return `<button type="button" class="pes-mais" data-toca="dados" data-click="pesNaoRetem('${jsq(p.id)}')">${ic('check',20)} Confirmei: não retém</button>`;
+}
+/* Toque no «Confirmei: não retém»: grava retemVisto na ficha do inquilino, que
+   cala na Declaração o aviso do inquilino empresa sem retenção (D58), com
+   «Anular». A permissão volta a ver-se no momento de gravar.
+   Recebe: id — o id do inquilino.
+   Devolve: nada — grava e repinta (a ficha aberta repinta-se sozinha). */
+function pesNaoRetem(id){
+  const p=(db.tenants||[]).find(x=>x.id===id);if(!p)return;
+  const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p);if(recusa)return toast(recusa);
+  p.retemVisto=true;save();render();
+  comDesfazer('Fica registado que este inquilino não retém.',()=>{const x=(db.tenants||[]).find(y=>y.id===id);if(x)x.retemVisto=false});
+}
+/* O número escrito no NIF é de outro país? Com o país preenchido e um número
+   que nem tem a forma de um NIF português (nove algarismos), não é um erro de
+   dedo: não vai na coluna do NIF do Anexo F, onde conta o país (D59). Um NIF
+   de nove algarismos que não bate certo continua a ser um erro a conferir.
+   Recebe: nif — o número escrito; pais — o país de residência.
+   Devolve: true ou false. */
+function pesNumeroEstrangeiro(nif,pais){
+  const s=String(nif==null?'':nif).replace(/\s/g,'');
+  return !!s&&!!String(pais||'').trim()&&!/^\d{9}$/.test(s);
 }
 /* Uma linha de contrato na ficha de um inquilino: onde, desde e até quando,
    a renda e — num contrato em vigor — o estado da renda. Toca para abrir o
@@ -183,8 +234,12 @@ function pesLinhaContrato(c,modo){
   const datas=modo==='futuro'?(c.start?'a partir de '+dPT(c.start):''):modo==='findo'?(c.end?'terminou a '+dPT(c.end):''):
     [c.start?'desde '+dPT(c.start):'',c.end?'até '+dPT(c.end):''].filter(Boolean).join(' · ');
   const r=modo==='ativo'?pesRenda(c):null;
+  /* as rendas por receber, cada uma com o seu valor — o resto de uma paga só
+     em parte diz «em dívida» (planeados.js:ctRendasEmDivida, KAN-129-4) */
+  const falta=r&&r.cls!=='in'&&servicoLigado('recurring')?ctRendasEmDivida(c):[];
+  const porReceber=falta.length?'Por receber: '+falta.map(x=>x.nome+' '+euro2(x.valor)+(x.divida?' em dívida':'')).join(' · '):'';
   return `<div class="pes-linha-f${ver?' tap':''}"${ver?` data-toca="camada" data-click="ctView('${jsq(c.id)}')"`:''}>
-    <span class="pes-linha-txt"><b>${esc(ctLabel(c))}</b>${datas?`<span class="small num">${datas}</span>`:''}${r?`<span class="badge${r.cls?' '+r.cls:''}">${r.txt}</span>`:''}</span>
+    <span class="pes-linha-txt"><b>${esc(ctLabel(c))}</b>${datas?`<span class="small num">${datas}</span>`:''}${r?`<span class="badge${r.cls?' '+r.cls:''}">${r.txt}</span>`:''}${porReceber?`<span class="small num">${esc(porReceber)}</span>`:''}</span>
     ${Number(c.rent)>0?`<b class="num pes-renda">${euro2(c.rent)}<span class="small">/mês</span></b>`:''}
     ${ver?`<span class="seta">${ic('chevR',18)}</span>`:''}</div>`;
 }
@@ -203,7 +258,8 @@ function personFicha(kind,id){
 }
 /* A ficha de um inquilino (o canvas M-Inquilino): o avatar com o selo do
    contrato, as ações rápidas, onde mora (e onde vai morar, e onde morou), os
-   contactos que tocam, a identificação, os documentos e as notas.
+   contactos que tocam, a identificação (com o «Confirmei: não retém» de um
+   inquilino empresa, pesNaoRetemBotao), os documentos e as notas.
 
    A guarda é a do cargo no imóvel do inquilino, e diz-se ANTES de tudo:
    pode(null,perm) devolve sempre true, e numa ficha só minha não há casa.
@@ -246,7 +302,7 @@ function pesFichaInquilino(p){
     ${pesCartao('Mora em',s.ativos.map(c=>pesLinhaContrato(c,'ativo')).join(''))}
     ${pesCartao('Vai morar em',s.futuros.map(c=>pesLinhaContrato(c,'futuro')).join(''))}
     ${pesCartao('Contactos',L.contactos)}
-    ${pesCartao('Identificação',L.ident)}
+    ${pesCartao('Identificação',L.ident+(ver?pesNaoRetemBotao(p):''))}
     ${pesCartao('Documentos',docs,fs.length?`<span class="small num">${fs.length}</span>`:'')}
     ${pesCartao('Notas',notas)}
     ${pesCartao('Contratos anteriores',s.findos.map(c=>pesLinhaContrato(c,'findo')).join(''))}
@@ -391,7 +447,10 @@ function casasPartilhadasDaFicha(kind,p){
    fecho normal — é assim que o contrato cria um inquilino sem perder o fluxo.
    Quem não é dono de imóvel nenhum só cria fichas presas a um imóvel onde
    pode «Adicionar inquilinos» (senão a ficha ficava privada e nunca chegava
-   ao dono): com um só, fica esse; com vários, escolhe-se primeiro.
+   ao dono): com um só, fica esse; com vários, escolhe-se primeiro. Um
+   inquilino que passa a reter IRS propõe, depois de guardar e com os
+   Planeados ligados, levar a retenção ao planeado da renda
+   (planeados.js:recPropoeRetencaoDoInquilino) — não no caminho do `after`.
    Recebe: kind — 'owner' ou 'tenant', diz que lista se usa; id (opcional) —
    id da ficha a editar, sem ele cria uma nova; after (opcional) — função
    chamada com o id da ficha depois de guardar; houseId (opcional) — o imóvel
@@ -413,7 +472,7 @@ function personModal(kind,id,after,houseId){
   const _p=id?((kind==='owner'?db.owners:db.tenants)||[]).find(x=>x.id===id):null;
   if(kind==='tenant'&&_p&&!podeEditarInquilino(_p))return personView(kind,id);
   if(kind==='owner'&&_p&&!personEditavel('owner',_p))return personView(kind,id);
-  perKind=kind;perAfter=after||null;
+  perKind=kind;perAfter=after||null;perRetemAberta=false;
   const listOf=kind==='owner'?db.owners:db.tenants,orig=id?listOf.find(x=>x.id===id):null;
   perForm=normPerson(orig?JSON.parse(JSON.stringify(orig)):null);
   if(!orig&&houseId&&kind==='tenant')perForm.houseId=houseId;
@@ -426,19 +485,24 @@ function personModal(kind,id,after,houseId){
     if(perKind==='tenant'){const recusa=motivoRecusa(casaDoInquilino(orig||perForm),'tenant.add',orig);if(recusa)return toast(recusa)}
     const list=perKind==='owner'?db.owners:db.tenants;
     const i=list.findIndex(x=>x.id===perForm.id);
+    /* o inquilino passou a reter (N081): depois de gravar, propõe levar a
+       retenção ao planeado da renda (planeados.js:recPropoeRetencaoDoInquilino) */
+    const passouAReter=perKind==='tenant'&&perForm.retem===true&&!(orig&&orig.retem===true);
     if(i<0)list.push(perForm);else list[i]=perForm;
     save();
     const cb=perAfter,nid=perForm.id;perAfter=null;
     if(cb){cb(nid);return}
     closeModal();render();
-    if(i>-1)return toast('Ficha guardada.');
+    if(i>-1)toast('Ficha guardada.');
     /* nova: o aviso diz quem se adicionou e leva o «Ver» para a ficha */
-    const k=perKind;
-    avisoComVer(k==='owner'?'Proprietário adicionado.':'Inquilino adicionado.',k==='owner'?'owners':'tenants',()=>personView(k,nid));
+    else{const k=perKind;avisoComVer(k==='owner'?'Proprietário adicionado.':'Inquilino adicionado.',k==='owner'?'owners':'tenants',()=>personView(k,nid))}
+    if(passouAReter&&servicoLigado('recurring'))recPropoeRetencaoDoInquilino(nid);
   };
 }
 // HTML do formulário da ficha, montado a partir de perForm. Proprietários
-// não têm a secção de documentos nem as notas.
+// não têm a secção de documentos nem as notas, nem a retenção na fonte. O país
+// só aparece quando conta (pessoas.js:pessoaPedePais), e a retenção do
+// inquilino é uma pergunta de três respostas (pessoas.js:pessoaRetemHtml).
 // Devolve: string com o HTML do formulário da ficha.
 function personBody(){
   const t=perForm;
@@ -457,12 +521,12 @@ function personBody(){
     <div class="row">
       <label>N.º do Cartão de Cidadão (opcional)<input id="pe_cc" value="${esc(t.cc)}" placeholder="Ex: 12345678 9 ZX4" autocomplete="off"></label>
       <label>Validade do CC<input id="pe_ccv" type="date" value="${t.ccValid||''}"></label></div>
-    <label>NIF<input id="pe_nif" value="${esc(t.nif)}" placeholder="Opcional" inputmode="numeric" data-input="pessoaNifHint()" autocomplete="off"></label>
-    <div class="hint u-mt-n4px" id="pe_nifHint"${pessoaNifHint(t.nif)?'':' hidden'}>${esc(pessoaNifHint(t.nif))}</div>
-    <label>País (opcional; só sem NIF português)<input id="pe_pais" value="${esc(t.pais)}" placeholder="Ex: Espanha" autocomplete="off"></label>
-    <div class="hint u-mt-n4px">Sem NIF português, o Anexo F identifica a pessoa pelo país.</div>
-    ${perKind==='tenant'?`<label class="check"><input type="checkbox" id="pe_retem" ${t.retem?'checked':''}> Retém IRS na fonte</label>
-    <div class="hint u-mt-n4px">Uma empresa com contabilidade organizada retém IRS ao pagar a renda. A retenção regista-se em cada renda; aqui fica só o aviso.</div>`:''}
+    <label>NIF<input id="pe_nif" value="${esc(t.nif)}" placeholder="Opcional" inputmode="numeric" data-input="pessoaNifEscrito()" autocomplete="off"></label>
+    <div class="hint u-mt-n4px" id="pe_nifHint"${pessoaNifHint(t.nif,t.pais)?'':' hidden'}>${esc(pessoaNifHint(t.nif,t.pais))}</div>
+    <div id="pe_paisL"${pessoaPedePais(t.nif,t.pais)?'':' hidden'}>
+      <label>País (opcional)<input id="pe_pais" value="${esc(t.pais)}" placeholder="Ex: Espanha" data-input="pessoaNifEscrito()" autocomplete="off"></label>
+      <div class="hint u-mt-8px">Sem NIF português, o Anexo F identifica a pessoa pelo país.</div></div>
+    ${perKind==='tenant'?pessoaRetemHtml(t):''}
     <label>Morada fiscal (opcional)<textarea id="pe_addr" class="u-minh-66px" placeholder="Ex: Rua das Flores 12, 1200-195 Lisboa">${esc(t.taxAddress)}</textarea></label>
     <div class="hint">A morada com rua, número, código postal e localidade. Estes dados identificam as partes no contrato em PDF; o NIF e o país entram no resumo do Anexo F.</div>`,
       {icon:'contract',summary:[t.nif?'NIF '+esc(fmtNIF(t.nif)):'',t.cc?'CC':''].filter(Boolean).join(' · ')||'para o contrato'})}
@@ -474,16 +538,98 @@ function personBody(){
 }
 /* A dica por baixo do NIF: avisa quando o dígito de controlo não bate certo — um
    erro de dedo apanhado antes de ir para o contrato em PDF ou para o Anexo F.
-   Vazio não se julga: pode não haver NIF, ou a pessoa ser de fora. Serve nos dois
-   momentos: ao montar o formulário (com o NIF, devolve o texto) e a cada tecla no
-   campo (sem argumento: lê o campo e reescreve a dica no ecrã).
-   Recebe: nif (opcional) — o NIF a avaliar; sem ele, lê o campo pe_nif.
+   Vazio não se julga: pode não haver NIF, ou a pessoa ser de fora. Com o país
+   preenchido, um número que não é um NIF português não vai na coluna do NIF do
+   Anexo F, onde conta o país (D59): um que nem tem a forma de um
+   (pesNumeroEstrangeiro) di-lo só; um de nove algarismos que não bate certo
+   pode ser os dois, e diz os dois. Serve nos dois momentos: ao montar o
+   formulário (com o NIF, devolve o texto) e a cada tecla no NIF ou no país (sem
+   argumento: lê os campos e reescreve a dica no ecrã).
+   Recebe: nif (opcional) — o NIF a avaliar; sem ele, lê os campos pe_nif e
+   pe_pais; pais (opcional) — o país de residência, com o nif.
    Devolve: o texto da dica, ou '' quando não há nada a dizer. */
-function pessoaNifHint(nif){
-  const txt=nifValido(nif===undefined?val('pe_nif'):nif)===false?'Este NIF não bate certo: confere os dígitos.':'';
+function pessoaNifHint(nif,pais){
+  const ler=nif===undefined,n=ler?val('pe_nif'):nif,ps=String((ler?val('pe_pais'):pais)||'').trim();
+  const fora='Um número estrangeiro não vai na coluna do NIF: no Anexo F, conta o país.';
+  const txt=pesNumeroEstrangeiro(n,ps)?fora
+    :nifValido(n)===false?'Este NIF não bate certo: confere os dígitos.'+(ps?' '+fora:''):'';
   /* vazia, a dica esconde-se: um div sem nada ainda abria o gap do formulário */
-  if(nif===undefined){const e=document.getElementById('pe_nifHint');if(e){e.textContent=txt;e.hidden=!txt}}
+  if(ler){const e=document.getElementById('pe_nifHint');if(e){e.textContent=txt;e.hidden=!txt}}
   return txt;
+}
+/* Escreveu-se no NIF ou no país: refaz a dica do NIF (pessoaNifHint), mostra
+   o país só quando ele conta (pessoaPedePais) — sem o esconder enquanto se
+   escreve nele — e, num inquilino, abre a pergunta da retenção quando o NIF
+   passa a ser de uma pessoa coletiva (pessoaRetemVisivel). Uma pergunta
+   aberta não se fecha ao escrever: quem a abriu, ou já lhe respondeu,
+   continua a vê-la.
+   Devolve: nada — mexe na dica, no país e na pergunta, no ecrã. */
+function pessoaNifEscrito(){
+  pessoaNifHint();
+  const nif=val('pe_nif'),pa=document.getElementById('pe_paisL');
+  const noPais=!!document.activeElement&&document.activeElement.id==='pe_pais';
+  if(pa&&!noPais)pa.hidden=!pessoaPedePais(nif,val('pe_pais'));
+  if(nifColetivo(nif))pessoaRetemAbrir();
+}
+/* O país aparece no formulário de uma pessoa? Só quando conta para o Anexo F,
+   que identifica pelo país quem não tem NIF português: com o NIF em branco
+   ou que não é um NIF português válido (irs-papeis.js:nifValido), ou com o
+   país já escrito — para se poder ler e apagar (N128).
+   Recebe: nif — o NIF escrito; pais — o país escrito.
+   Devolve: true ou false. */
+function pessoaPedePais(nif,pais){return !!String(pais||'').trim()||nifValido(nif)!==true}
+/* A pergunta da retenção na fonte está à vista no formulário do inquilino, sem
+   a ligação «Este inquilino retém IRS?» (N128)? Num NIF de pessoa coletiva
+   (irs-papeis.js:nifColetivo — um sinal, não o critério da lei), num
+   inquilino de um contrato não habitacional, e sempre que já tem resposta
+   (retém, ou confirmou-se que não retém). Num NIF de pessoa fica atrás da
+   ligação: um empresário em nome individual com contabilidade organizada
+   também retém (CIRS art. 101.º n.º 1), mas a maior parte não.
+   Recebe: t — o inquilino (a ficha do formulário).
+   Devolve: true ou false. */
+function pessoaRetemVisivel(t){
+  if(!t)return false;
+  if(t.retem===true||t.retemVisto===true||nifColetivo(t.nif))return true;
+  return !!t.id&&contractsOfTenant(t.id).some(c=>fiscoDe(c).finalidade==='nh');
+}
+/* As três respostas da retenção na fonte, pela ordem em que se mostram.
+   O valor é o do #pe_retemR: 'sim' (retém), 'nao' (confirmou-se que não
+   retém: retemVisto, D58) ou '' (por confirmar). */
+const PES_RETEM=[['sim','Retém'],['nao','Não retém'],['','Por confirmar']];
+/* A retenção na fonte no formulário do inquilino (N128): uma pergunta só, de
+   três respostas — «Retém», «Não retém», «Por confirmar» —, em chips (como o
+   «Pago por» do movimento), à vista quando conta (pessoaRetemVisivel); senão,
+   a ligação «Este inquilino retém IRS?» abre-a (pessoaRetemAbrir). A resposta
+   vive no #pe_retemR, que o collectPerson lê; a retenção de cada renda
+   regista-se na renda.
+   Recebe: t — o inquilino (a ficha do formulário).
+   Devolve: o HTML (texto). */
+function pessoaRetemHtml(t){
+  const v=t.retem===true?'sim':t.retemVisto===true?'nao':'',ve=perRetemAberta||pessoaRetemVisivel(t);
+  return `<div id="pe_retemLig"${ve?' hidden':''}><button type="button" class="ct-ligacao" data-toca="nada" data-click="pessoaRetemAbrir()">Este inquilino retém IRS?</button></div>
+    <div id="pe_retemBox"${ve?'':' hidden'}><span class="flabel" id="pe_retemRot">Retém IRS na fonte?</span><input type="hidden" id="pe_retemR" value="${v}">
+      <div class="chips-fila pes-retem" role="radiogroup" aria-labelledby="pe_retemRot">${PES_RETEM.map(([k,r])=>{const on=v===k;
+        return `<button type="button" role="radio" aria-checked="${on}" class="chip${on?' on':''}" data-v="${k}" data-toca="rascunho" data-click="pessoaRetem('${k}')">${ic('check',14)}<span>${r}</span></button>`}).join('')}</div>
+      <div class="hint u-mt-8px">Retém quem tem, ou devia ter, contabilidade organizada: uma empresa, e às vezes um empresário em nome individual. O que retém regista-se em cada renda; aqui fica só se retém. Com «Não retém», a Declaração deixa de o perguntar.</div></div>`;
+}
+/* Toque na ligação «Este inquilino retém IRS?» (ou um NIF de pessoa coletiva
+   acabado de escrever): mostra a pergunta e esconde a ligação, e lembra-o
+   para os repintes deste formulário (perRetemAberta). Não repinta.
+   Devolve: nada — mexe no ecrã. */
+function pessoaRetemAbrir(){
+  const b=document.getElementById('pe_retemBox'),l=document.getElementById('pe_retemLig');
+  if(!b)return;
+  b.hidden=false;if(l)l.hidden=true;perRetemAberta=true;
+}
+/* Toque numa resposta da retenção: escreve no #pe_retemR e acende o chip
+   tocado. Não repinta o formulário: o resto não depende disto.
+   Recebe: v — 'sim', 'nao' ou ''.
+   Devolve: nada — mexe no campo e nos chips. */
+function pessoaRetem(v){
+  const k=v==='sim'||v==='nao'?v:'',h=document.getElementById('pe_retemR');if(h)h.value=k;
+  const g=document.querySelector('#pe_retemBox .pes-retem');
+  if(g)[].slice.call(g.querySelectorAll('[role="radio"]')).forEach(b=>{const on=(b.getAttribute('data-v')||'')===k;
+    b.setAttribute('aria-checked',on?'true':'false');b.classList.toggle('on',on)});
 }
 // Copia os campos do modal para perForm. Chamar antes de repintar ou de
 // mexer nos documentos, senão perde-se o que o utilizador escreveu.
@@ -494,7 +640,10 @@ function collectPerson(){
   t.gender=val('pe_gender');t.marital=val('pe_marital');t.nationality=val('pe_nat');
   t.birth=val('pe_birth');t.cc=val('pe_cc');t.ccValid=val('pe_ccv');
   t.nif=val('pe_nif');t.taxAddress=val('pe_addr');t.pais=val('pe_pais');
-  if(document.getElementById('pe_retem'))t.retem=chk('pe_retem');   /* só o inquilino tem a caixa; num proprietário fica o que estava */
+  /* a retenção (N128): só o inquilino tem a pergunta; num proprietário fica o
+     que estava. «Não retém» é o retemVisto (D58), nunca com o «retém» */
+  if(document.getElementById('pe_retemR')){const r=val('pe_retemR');t.retem=r==='sim';t.retemVisto=r==='nao'}
+  t.retemVisto=t.retemVisto===true&&!t.retem;
   if(document.getElementById('pe_notes'))t.notes=val('pe_notes');
   (t.files||[]).forEach(f=>{const e=document.getElementById('fn_'+f.id);if(e)f.name=e.value});
 }
@@ -516,8 +665,12 @@ function repaintPerson(){const b=modalBodyEl();if(!b)return;b.innerHTML=personBo
 // Devolve: nada — repinta o formulário.
 function delPersonFile(fid){collectPerson();perForm.files=(perForm.files||[]).filter(f=>f.id!==fid);idbDel(fid).catch(()=>{});repaintPerson()}
 /* Apaga a ficha, com confirmação: a pessoa sai da lista e o seu id é tirado
-   dos imóveis (proprietário) ou contratos (inquilino), que se mantêm. Os
-   documentos saem já do IndexedDB — aqui não há desfazer.
+   dos imóveis (proprietário) ou contratos (inquilino), que se mantêm. Um
+   inquilino de um contrato com rendas de um ano por entregar: a confirmação
+   diz que a linha desse contrato na Declaração fica sem ele, e propõe
+   terminar o contrato (contrato.js:ctAvisoDeApagarInquilino, só com os
+   Contratos ligados). Os documentos saem já do IndexedDB — aqui não há
+   desfazer.
    Recebe: kind — 'owner' ou 'tenant', diz em que lista procurar; id — id da
    ficha a apagar.
    Devolve: nada — pede confirmação e, se aceite, grava e redesenha a vista. */
@@ -529,7 +682,9 @@ function delPerson(kind,id){
   /* a contagem só fala do que a conta vê: com os Imóveis ou os Contratos
      desligados, o id sai deles na mesma, mas a pergunta não os nomeia */
   const used=kind==='owner'?(servicoLigado('properties')?propsOf(id).length:0):(servicoLigado('contracts')?contractsOfTenant(id).length:0);
-  confirmModal('Apagar '+word,`Apagar “${esc(p.name)}”?${used?` Sai de ${used} ${kind==='owner'?'imóvel(is)':'contrato(s)'}, que se mantêm.`:''}`,()=>{
+  const sai=!used?'':' Sai de '+used+' '+(kind==='owner'?(used===1?'imóvel, que se mantém.':'imóveis, que se mantêm.'):(used===1?'contrato, que se mantém.':'contratos, que se mantêm.'));
+  const aviso=kind==='tenant'&&used?ctAvisoDeApagarInquilino(id):'';
+  confirmModal('Apagar '+word,`Apagar “${esc(p.name)}”?${sai}${aviso?' '+aviso:''}`,()=>{
     (p.files||[]).forEach(f=>idbDel(f.id).catch(()=>{}));
     if(kind==='owner'){db.owners=db.owners.filter(x=>x.id!==id);db.properties.forEach(x=>{x.ownerIds=(x.ownerIds||[]).filter(o=>o!==id)});if(ownerFilter===id)ownerFilter=''}
     else{db.tenants=db.tenants.filter(x=>x.id!==id);db.contracts.forEach(c=>{c.tenantIds=(c.tenantIds||[]).filter(t=>t!==id)})}

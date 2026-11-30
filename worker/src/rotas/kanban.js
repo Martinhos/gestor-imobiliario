@@ -32,7 +32,7 @@
 import { json, err, body, badId, now, CSP_ANEXO } from '../lib/http.js';
 import { auditar } from '../lib/auditoria.js';
 import { PAPEIS, comoLista, catsDe } from '../lib/papeis.js';
-import { PREFIXO, TIPOS, PRIORIDADES, AUTOMATICO, QA_EM_CURSO, chaveDe, numeroDaChave, passosDaSincronizacao, passosDoComentarioQa, passosDoComentario, colunaDepoisDoComentario, ticketSaiComOCartao, ticketVoltaComOCartao } from '../lib/kanban.js';
+import { PREFIXO, TIPOS, PRIORIDADES, AUTOMATICO, chaveDe, numeroDaChave, passosDaSincronizacao, passosDoComentarioQa, colunaDoComentarioQa, passosDoComentario, colunaDepoisDoComentario, passosDoComentarioNoPai, ticketSaiComOCartao, ticketVoltaComOCartao, passosDoPaiSegue, sqlEPaiVirtual, PAI_VIRTUAL } from '../lib/kanban.js';
 import { lerAte, tipoDoFicheiro, TIPOS_DOS_ANEXOS, FRASE_DOS_TIPOS, nomePorOmissao, comExtensao, disposicaoDeDescarga } from '../lib/imagens.js';
 
 // O começo de todos os caminhos daqui.
@@ -68,9 +68,10 @@ const LIGACOES = ['bloqueia', 'bloqueado', 'relaciona'];
 // O Claude entra nas pessoas do quadro mesmo sem ter passado pelo back office.
 const CLAUDE = { id: 'claude', nome: 'Claude' };
 
-// As colunas com o total de cartões de cada uma (sem filtros); junta-se o WHERE e o ORDER BY.
+// As colunas com o total de cartões de cada uma (sem filtros; um pai virtual não conta: é o contentor
+// dos subtickets, lib/kanban.js:PAI_VIRTUAL); junta-se o WHERE e o ORDER BY.
 const SQL_COLUNAS = 'SELECT c.id, c.nome, c.ordem, c.fim, c.fixa, COALESCE(n.total, 0) AS total FROM kanban_colunas c' +
-  ' LEFT JOIN (SELECT coluna_id, COUNT(*) AS total FROM kanban_cartoes WHERE removed_at IS NULL GROUP BY coluna_id) n' +
+  ' LEFT JOIN (SELECT coluna_id, COUNT(*) AS total FROM kanban_cartoes WHERE removed_at IS NULL AND NOT ' + sqlEPaiVirtual('kanban_cartoes') + ' GROUP BY coluna_id) n' +
   ' ON n.coluna_id = c.id';
 
 // Quem aparece no rasto da equipa e nos cartões, com o instante mais recente de cada um.
@@ -253,6 +254,16 @@ function naoHaCartao() {
   return err(404, 'Cartão não encontrado.');
 }
 
+/* Os passos de «o pai segue os subtickets» (lib/kanban.js:passosDoPaiSegue)
+   ligados à base, a juntar ao lote de uma escrita que mexeu num subticket;
+   num cartão que não é subticket, nenhum.
+   Recebe: env; k — o cartão (id, numero, sub); eu — a sessão (quem mexeu); agora — ms.
+   Devolve: a lista das instruções preparadas. */
+function paiSegue(env, k, eu, agora) {
+  if (!k || k.sub == null) return [];
+  return passosDoPaiSegue(k.id, { chave: chaveDe(k.numero), nome: quem(eu).nome }, agora).map((p) => env.DB.prepare(p.sql).bind(...p.params));
+}
+
 /* A resposta quando a auditoria não escreveu: sem rasto, o kanban não se mexe.
    Recebe: nada.
    Devolve: a Response 500. */
@@ -406,12 +417,12 @@ async function responsavelValido(env, eu, v) {
    true para trazer também a descrição e o relator (o detalhe de um cartão).
    Devolve: o texto do SQL, por coluna e posição. */
 function sqlDosCartoes(onde, completo) {
-  return 'SELECT k.id, k.numero, k.tipo, k.titulo, k.coluna_id, k.posicao, k.prioridade, k.responsavel_id, k.responsavel_nome,' +
+  return 'SELECT k.id, k.numero, k.sub, k.tipo, k.titulo, k.coluna_id, k.posicao, k.prioridade, k.responsavel_id, k.responsavel_nome,' +
     ' k.prazo, k.origem_tipo, k.origem_id, k.origem_estado, k.created_at, k.updated_at, k.concluido_at,' +
     (completo ? ' k.descricao, k.relator_id, k.relator_nome,' : '') +
     ' p.numero AS pai_numero, p.titulo AS pai_titulo, p.tipo AS pai_tipo,' +
     ' COALESCE(cm.n, 0) AS n_comentarios, COALESCE(ax.n, 0) AS n_anexos,' +
-    ' COALESCE(st.total, 0) AS sub_total, COALESCE(st.feitas, 0) AS sub_feitas,' +
+    ' COALESCE(st.total, 0) AS sub_total, COALESCE(st.feitas, 0) AS sub_feitas, COALESCE(st.subtickets, 0) AS n_subtickets,' +
     ' (bl.para_id IS NOT NULL) AS bloqueado, et.lista AS etiquetas,' +
     // se o ticket de origem está nesta base (um pedido sincronizado da produção não está): um EXISTS pela chave primária
     " CASE k.origem_tipo WHEN 'pedido' THEN EXISTS (SELECT 1 FROM tickets ot WHERE ot.id = k.origem_id)" +
@@ -422,7 +433,8 @@ function sqlDosCartoes(onde, completo) {
     ' LEFT JOIN (SELECT cartao_id, COUNT(*) AS n FROM kanban_comentarios WHERE removed_at IS NULL GROUP BY cartao_id) cm' +
     ' ON cm.cartao_id = k.id' +
     ' LEFT JOIN (SELECT cartao_id, COUNT(*) AS n FROM kanban_anexos GROUP BY cartao_id) ax ON ax.cartao_id = k.id' +
-    ' LEFT JOIN (SELECT f.pai_id, COUNT(*) AS total, SUM(CASE WHEN fc.fim = 1 THEN 1 ELSE 0 END) AS feitas' +
+    ' LEFT JOIN (SELECT f.pai_id, COUNT(*) AS total, SUM(CASE WHEN fc.fim = 1 THEN 1 ELSE 0 END) AS feitas,' +
+    ' SUM(CASE WHEN f.sub IS NOT NULL THEN 1 ELSE 0 END) AS subtickets' +
     ' FROM kanban_cartoes f LEFT JOIN kanban_colunas fc ON fc.id = f.coluna_id' +
     ' WHERE f.removed_at IS NULL AND f.pai_id IS NOT NULL GROUP BY f.pai_id) st ON st.pai_id = k.id' +
     ' LEFT JOIN (SELECT DISTINCT l.para_id FROM kanban_ligacoes l' +
@@ -456,9 +468,11 @@ function descricaoOculta(r, ve) {
 
 /* Uma linha de sqlDosCartoes na forma que sai (o CartaoCurto do contrato).
    Recebe: r — a linha; ve — se a sessão vê os pedidos (vePedidos).
-   Devolve: o cartão {id, chave, numero, tipo, titulo, coluna_id, posicao,
+   Devolve: o cartão {id, chave, numero, sub (o X de um subticket KAN-N-X, ou null), tipo, titulo, coluna_id, posicao,
    prioridade, etiquetas, responsavel, pai, prazo, origem, comentarios,
-   anexos, subtarefas, bloqueado, created_at, updated_at, concluido_at}, e
+   anexos, subtarefas, subtickets (quantos subtickets vivos tem: com algum, é
+   um pai virtual, que o quadro mostra como o contentor deles e não como um
+   cartão — lib/kanban.js:PAI_VIRTUAL), bloqueado, created_at, updated_at, concluido_at}, e
    descricaoOculta: true quando a descrição dele não é para esta sessão. A
    origem leva existe: se o ticket dela está nesta base (um pedido que o
    scripts/kanban.mjs sincronizar trouxe da produção não está). */
@@ -467,6 +481,7 @@ function cartaoCurto(r, ve) {
     id: r.id,
     chave: chaveDe(r.numero),
     numero: r.numero,
+    sub: r.sub == null ? null : r.sub,
     tipo: r.tipo,
     titulo: r.titulo,
     coluna_id: r.coluna_id,
@@ -480,6 +495,7 @@ function cartaoCurto(r, ve) {
     comentarios: r.n_comentarios || 0,
     anexos: r.n_anexos || 0,
     subtarefas: { total: r.sub_total || 0, feitas: r.sub_feitas || 0 },
+    subtickets: r.n_subtickets || 0,
     bloqueado: !!r.bloqueado,
     created_at: r.created_at,
     updated_at: r.updated_at,
@@ -505,7 +521,7 @@ async function cartaoParaMexer(env, chave, comRemovidos) {
   const n = numeroDaChave(chave);
   if (!n) return null;
   return env.DB.prepare(
-    'SELECT k.*, p.numero AS pai_numero, col.fim AS coluna_fim,' +
+    'SELECT k.*, p.numero AS pai_numero, col.fim AS coluna_fim, ' + sqlEPaiVirtual('k') + ' AS pai_virtual,' +
     ' (SELECT json_group_array(e.etiqueta) FROM kanban_etiquetas e WHERE e.cartao_id = k.id) AS etiquetas_json' +
     ' FROM kanban_cartoes k LEFT JOIN kanban_cartoes p ON p.id = k.pai_id LEFT JOIN kanban_colunas col ON col.id = k.coluna_id' +
     ' WHERE k.numero = ?' + (comRemovidos ? '' : ' AND k.removed_at IS NULL')
@@ -548,7 +564,8 @@ async function pessoasDoQuadro(env, eu) {
   return [...vistas.values()].sort((a, b) => (a.nome || a.id).localeCompare(b.nome || b.id, 'pt'));
 }
 
-/* Os filtros do quadro, da query: q (chave, título ou descrição), tipo,
+/* Os filtros do quadro, da query: q (chave, título ou descrição; e os
+   subtickets de um pai que ela apanha pela chave ou pelo título), tipo,
    etiqueta, responsavel (um id, ou eu), prioridade e pai (a chave de um
    épico). Cada um aceita vários valores separados por vírgula (ou repetidos),
    que somam (um OU dentro do filtro, um E entre filtros).
@@ -567,8 +584,12 @@ function filtrosDoQuadro(url, eu) {
     // a quem não vê os pedidos, a descrição de um pedido não se procura: senão a pesquisa adivinhava-a
     const naDescricao = vePedidos(eu) ? "k.descricao LIKE ? ESCAPE '\\'"
       : "(k.descricao LIKE ? ESCAPE '\\' AND COALESCE(k.origem_tipo, '') <> 'pedido')";
-    onde.push("(k.numero = ? OR k.titulo LIKE ? ESCAPE '\\' OR " + naDescricao + ')');
-    vals.push(numeroDaChave(q) || -1, like, like);
+    /* os subtickets de um pai que a pesquisa apanha pela chave ou pelo título também aparecem (o pai
+       virtual é o contentor deles: no quadro vê-se pelos filhos, lib/kanban.js:PAI_VIRTUAL) */
+    const doPai = "(k.sub IS NOT NULL AND EXISTS (SELECT 1 FROM kanban_cartoes pq WHERE pq.id = k.pai_id AND pq.removed_at IS NULL" +
+      " AND (pq.numero = ? OR pq.titulo LIKE ? ESCAPE '\\')))";
+    onde.push("(k.numero = ? OR k.titulo LIKE ? ESCAPE '\\' OR " + naDescricao + ' OR ' + doPai + ')');
+    vals.push(numeroDaChave(q) || -1, like, like, numeroDaChave(q) || -1, like);
   }
   const tipos = lista('tipo');
   if (tipos.length) {
@@ -651,7 +672,7 @@ async function lerCartao(env, eu, chave) {
     env.DB.prepare('SELECT l.id, l.tipo, l.de_id, o.numero, o.titulo, o.tipo AS cartao_tipo, o.coluna_id FROM kanban_ligacoes l' +
       ' JOIN kanban_cartoes o ON o.id = CASE WHEN l.de_id = ? THEN l.para_id ELSE l.de_id END' +
       ' WHERE (l.de_id = ? OR l.para_id = ?) AND o.removed_at IS NULL ORDER BY l.created_at, o.numero').bind(id, id, id).all(),
-    env.DB.prepare('SELECT id, nome, tipo, tamanho, autor_id, autor_nome, created_at FROM kanban_anexos' +
+    env.DB.prepare('SELECT id, nome, tipo, tamanho, autor_id, autor_nome, created_at, comentario_id FROM kanban_anexos' +
       ' WHERE cartao_id = ? ORDER BY created_at, rowid').bind(id).all(),
     origemSql ? env.DB.prepare(origemSql).bind(r.origem_id).first() : Promise.resolve(null),
   ]);
@@ -694,13 +715,14 @@ function comentarioParaFora(c, eu) {
   };
 }
 
-/* Um anexo na forma que sai, com o endereço de onde se lê.
+/* Um anexo na forma que sai, com o endereço de onde se lê e, num anexo que
+   veio com uma resposta da pílula (KAN-165), o id desse comentário.
    Recebe: a — a linha de kanban_anexos.
-   Devolve: {id, nome, tipo, tamanho, url, autor: {id, nome}, created_at}. */
-function anexoParaFora(a) {
+   Devolve: {id, nome, tipo, tamanho, url, autor: {id, nome}, created_at, comentario_id (ou null)}. */
+export function anexoParaFora(a) {
   return {
     id: a.id, nome: a.nome, tipo: a.tipo, tamanho: a.tamanho, url: BASE + '/anexos/' + a.id,
-    autor: { id: a.autor_id, nome: a.autor_nome || '' }, created_at: a.created_at,
+    autor: { id: a.autor_id, nome: a.autor_nome || '' }, created_at: a.created_at, comentario_id: a.comentario_id || null,
   };
 }
 
@@ -777,6 +799,9 @@ async function editarCartao(env, request, eu, chave) {
   };
 
   const tipo = tem('tipo') ? tipoValido(b.tipo) : k.tipo;
+  // um subticket é a Subtarefa do seu pai pela chave (KAN-N-X): nem o tipo nem o pai mudam
+  if (k.sub != null && tipo !== k.tipo) throw recusa(400, 'Um subticket é sempre uma subtarefa do pai.', 'tipo');
+  if (k.sub != null && tem('pai') && numeroDaChave(b.pai) !== k.pai_numero) throw recusa(400, 'Um subticket fica com o pai da chave dele.', 'pai');
   if (tipo !== k.tipo) muda('tipo', 'tipo', tipo, k.tipo, tipo);
   if (tem('titulo')) {
     const t = tituloValido(b.titulo);
@@ -868,11 +893,16 @@ function lugarNaColuna(lista, i) {
    de 1024 em 1024 numa instrução (a ordem nova por json_each). Mudar de
    coluna deixa a linha «coluna» no histórico e acerta o concluido_at pela
    coluna de fim; reordenar não deixa linha. O ticket de QA de origem vai com o cartão (o gatilho kanban_qa_coluna da migração 0029); um pedido nunca muda.
+   Um subticket (KAN-N-X) que muda de coluna leva o pai, no mesmo lote (paiSegue).
+   Um pai virtual (com subtickets vivos) recusa-se com 409 (lib/kanban.js:PAI_VIRTUAL),
+   e o indice conta-se sem os pais virtuais da coluna: o quadro não os mostra como cartões.
    Recebe: env; request — o corpo; eu — a sessão; chave — a do cartão.
    Devolve: promessa da Response {cartao}, 404 ou a recusa. */
 async function moverCartao(env, request, eu, chave) {
   const k = await cartaoParaMexer(env, chave);
   if (!k) return naoHaCartao();
+  // um pai virtual não se move à mão: a coluna dele é o resultado dos subtickets (lib/kanban.js:PAI_VIRTUAL)
+  if (k.pai_virtual) throw recusa(409, PAI_VIRTUAL + ': o ' + chaveDe(k.numero) + ' é o resultado deles e segue-os. Move os subtickets.', 'coluna_id');
   const b = await corpoObjeto(request);
   const colunaId = typeof b.coluna_id === 'string' ? b.coluna_id : '';
   if (!colunaId || badId(colunaId)) throw recusa(400, 'Escolhe a coluna para onde vai.', 'coluna_id');
@@ -881,8 +911,9 @@ async function moverCartao(env, request, eu, chave) {
   }
   const col = await env.DB.prepare('SELECT id, fim FROM kanban_colunas WHERE id = ?').bind(colunaId).first();
   if (!col) throw recusa(400, 'Essa coluna não existe.', 'coluna_id');
-  const todos = (await env.DB.prepare('SELECT id, posicao FROM kanban_cartoes WHERE coluna_id = ? AND removed_at IS NULL ORDER BY posicao, numero')
-    .bind(col.id).all()).results || [];
+  // os cartões da coluna como o quadro os mostra: sem os pais virtuais, que lá são contentores (o indice conta-se sem eles)
+  const todos = (await env.DB.prepare('SELECT id, posicao FROM kanban_cartoes WHERE coluna_id = ? AND removed_at IS NULL AND NOT ' + sqlEPaiVirtual('kanban_cartoes') +
+    ' ORDER BY posicao, numero').bind(col.id).all()).results || [];
   const atual = todos.findIndex((x) => x.id === k.id);
   const lista = todos.filter((x) => x.id !== k.id);
   const i = Math.min(b.indice == null ? 0 : b.indice, lista.length);
@@ -907,6 +938,8 @@ async function moverCartao(env, request, eu, chave) {
   if (mudaColuna) {
     passos.push(env.DB.prepare("INSERT INTO kanban_historico (cartao_id, at, autor_id, autor_nome, campo, antes, depois) VALUES (?, ?, ?, ?, 'coluna', ?, ?)")
       .bind(k.id, agora, autor.id, autor.nome, k.coluna_id, col.id));
+    // um subticket que muda de coluna leva o pai atrás (KAN-162)
+    passos.push(...paiSegue(env, k, eu, agora));
   }
   await env.DB.batch(passos);
   return devolverCartao(env, k.id, eu);
@@ -916,7 +949,8 @@ async function moverCartao(env, request, eu, chave) {
    (removed_at), para o Anular; sai do quadro e deixa a linha «removido». O
    cartão de um ticket de QA leva o ticket, no mesmo lote e com o mesmo
    removed_at (lib/kanban.js:ticketSaiComOCartao): sai da pílula e do
-   scripts/qa.mjs listar, e o Anular repõe os dois.
+   scripts/qa.mjs listar, e o Anular repõe os dois. Um subticket que sai
+   deixa de contar para o pai, que segue os que ficam (paiSegue).
    Recebe: env; eu — a sessão; chave — a do cartão.
    Devolve: promessa da Response {ok}, 403 ou 404. */
 async function removerCartao(env, eu, chave) {
@@ -930,7 +964,8 @@ async function removerCartao(env, eu, chave) {
       .bind(agora, autor.id, agora, k.id),
     env.DB.prepare("INSERT INTO kanban_historico (cartao_id, at, autor_id, autor_nome, campo, antes, depois) VALUES (?, ?, ?, ?, 'removido', NULL, NULL)")
       .bind(k.id, agora, autor.id, autor.nome),
-  ].concat(k.origem_tipo === 'qa' && k.origem_id ? [ticketSaiComOCartao(k.origem_id, agora)].map((p) => env.DB.prepare(p.sql).bind(...p.params)) : []));
+  ].concat(k.origem_tipo === 'qa' && k.origem_id ? [ticketSaiComOCartao(k.origem_id, agora)].map((p) => env.DB.prepare(p.sql).bind(...p.params)) : [],
+    paiSegue(env, k, eu, agora)));
   return json({ ok: true });
 }
 
@@ -939,7 +974,8 @@ async function removerCartao(env, eu, chave) {
    dele entretanto saiu) e deixa a linha «reposto». O ticket de QA que saiu
    com ele volta também (lib/kanban.js:ticketVoltaComOCartao: o do mesmo
    removed_at; um que a limpeza das 24 h já apagou não volta). Um que não
-   está removido responde como está, sem escrever.
+   está removido responde como está, sem escrever. Um subticket que volta
+   volta a contar para o pai (paiSegue).
    Recebe: env; eu — a sessão; chave — a do cartão.
    Devolve: promessa da Response {cartao}, 403 ou 404. */
 async function reporCartao(env, eu, chave) {
@@ -955,7 +991,8 @@ async function reporCartao(env, eu, chave) {
       ' WHERE id = ?').bind(agora, k.id),
     env.DB.prepare("INSERT INTO kanban_historico (cartao_id, at, autor_id, autor_nome, campo, antes, depois) VALUES (?, ?, ?, ?, 'reposto', NULL, NULL)")
       .bind(k.id, agora, autor.id, autor.nome),
-  ].concat(k.origem_tipo === 'qa' && k.origem_id ? [ticketVoltaComOCartao(k.origem_id, k.removed_at, agora)].map((p) => env.DB.prepare(p.sql).bind(...p.params)) : []));
+  ].concat(k.origem_tipo === 'qa' && k.origem_id ? [ticketVoltaComOCartao(k.origem_id, k.removed_at, agora)].map((p) => env.DB.prepare(p.sql).bind(...p.params)) : [],
+    paiSegue(env, k, eu, agora)));
   return devolverCartao(env, k.id, eu);
 }
 
@@ -972,13 +1009,18 @@ function textoDoComentario(v) {
 
 /* POST /api/equipa/kanban/cartoes/:chave/comentarios: um comentário novo da sessão.
    O cartão de um ticket de QA que ainda existe faz como o comentário na
-   pílula (rotas/qa.js:comentarTicket): o ticket e o cartão passam a Auto
-   Tests, de qualquer coluna, no mesmo lote que o comentário
+   pílula (rotas/qa.js:comentarTicket): o ticket e o cartão passam a A
+   fazer (ficam, se já estão na fila), no mesmo lote que o comentário
    (lib/kanban.js:passosDoComentarioQa) — um comentário é o que há para
    responder. Nos outros, o comentário de uma pessoa num cartão em Human
-   Tests devolve-o ao topo de Auto Tests (recusar é comentar o que está mal),
-   menos o de um pedido; noutra coluna fica onde está
-   (lib/kanban.js:passosDoComentario).
+   Tests devolve-o ao topo de A fazer (recusar é comentar o que está mal),
+   também o de um pedido desde 2026-11-16 (KAN-137), sem mexer no pedido;
+   noutra coluna fica onde está (lib/kanban.js:passosDoComentario). O
+   comentário num subticket (KAN-N-X) em Human Tests devolve-o, e ao pai, a A
+   fazer (paiSegue): há o que responder. Num pai virtual (com subtickets
+   vivos, com ou sem ticket de QA) o comentário fica no pai e devolve os
+   filhos (lib/kanban.js:passosDoComentarioNoPai): os subtickets em Human
+   Tests voltam a A fazer, e o pai (e o ticket dele) segue-os.
    Recebe: env; request — o corpo {texto*}; eu — a sessão; chave — a do cartão.
    Devolve: promessa da Response {comentario, coluna_id (a do cartão depois)}, 404 ou a recusa. */
 async function comentar(env, request, eu, chave) {
@@ -987,22 +1029,33 @@ async function comentar(env, request, eu, chave) {
   const texto = textoDoComentario((await corpoObjeto(request)).texto);
   if (!(await auditar(env, eu, 'kanban.comentar', chaveDe(k.numero), cortar(texto, 120)))) return semRasto();
   const id = crypto.randomUUID(), agora = now(), autor = quem(eu);
+  if (k.pai_virtual) {
+    // o pai virtual: o comentário devolve os filhos que esperam em Human Tests, e o pai segue-os
+    const ps = passosDoComentarioNoPai({ cartao: { id: k.id, chave: chaveDe(k.numero) }, autor, texto, uuid: id, agora });
+    await env.DB.batch(ps.map((p) => env.DB.prepare(p.sql).bind(...p.params)));
+    const depois = await env.DB.prepare('SELECT coluna_id FROM kanban_cartoes WHERE id = ?').bind(k.id).first();
+    return json({
+      comentario: comentarioParaFora({ id, autor_id: autor.id, autor_nome: autor.nome, texto, created_at: agora, updated_at: agora }, autor.id),
+      coluna_id: depois ? depois.coluna_id : k.coluna_id,
+    });
+  }
   const q = k.origem_tipo === 'qa' && k.origem_id
-    ? await env.DB.prepare('SELECT id, body, severity FROM qa_tickets WHERE id = ? AND removed_at IS NULL').bind(k.origem_id).first()
+    ? await env.DB.prepare('SELECT id, body, severity, status FROM qa_tickets WHERE id = ? AND removed_at IS NULL').bind(k.origem_id).first()
     : null;
   if (q) {
-    const passos = passosDoComentarioQa({ ticket: { id: q.id, body: q.body, severity: q.severity }, autor, texto, uuid: id, cartaoUuid: crypto.randomUUID(), agora });
+    const passos = passosDoComentarioQa({ ticket: { id: q.id, body: q.body, severity: q.severity, status: q.status }, autor, texto, uuid: id, cartaoUuid: crypto.randomUUID(), agora });
     await env.DB.batch(passos.map((p) => env.DB.prepare(p.sql).bind(...p.params)));
     return json({
       comentario: comentarioParaFora({ id, autor_id: autor.id, autor_nome: autor.nome, texto, created_at: agora, updated_at: agora }, autor.id),
-      coluna_id: QA_EM_CURSO,
+      coluna_id: colunaDoComentarioQa(q.status),
     });
   }
-  const passos = passosDoComentario({ cartao: { id: k.id, coluna_id: k.coluna_id, origem_tipo: k.origem_tipo }, autor, texto, uuid: id, agora });
-  await env.DB.batch(passos.map((p) => env.DB.prepare(p.sql).bind(...p.params)));
+  const cartao = { id: k.id, coluna_id: k.coluna_id, origem_tipo: k.origem_tipo };
+  const passos = passosDoComentario({ cartao, autor, texto, uuid: id, agora });
+  await env.DB.batch(passos.map((p) => env.DB.prepare(p.sql).bind(...p.params)).concat(paiSegue(env, k, eu, agora)));
   return json({
     comentario: comentarioParaFora({ id, autor_id: autor.id, autor_nome: autor.nome, texto, created_at: agora, updated_at: agora }, autor.id),
-    coluna_id: colunaDepoisDoComentario(k, autor.id),
+    coluna_id: colunaDepoisDoComentario(cartao, autor.id),
   });
 }
 
@@ -1153,56 +1206,87 @@ const grandeDeMais = () => err(413, 'O ficheiro é grande de mais (máx. 10 MB).
    os bytes no corpo. Só os tipos da lista fechada (lib/imagens.js:TIPOS_DOS_ANEXOS),
    reconhecidos pelos próprios bytes (lib/imagens.js:tipoDoFicheiro) e não
    pelo Content-Type nem pelo nome, até 10 MB (lido aos bocados por
-   lib/imagens.js:lerAte). Vai para o R2 em kanban/<cartao_id>/<anexo_id> e
-   só depois para a base; se a base falhar, o ficheiro sai do R2.
+   lib/imagens.js:lerAte): ficheiroDoPedido. Grava-o o guardarAnexo (o R2 e
+   depois a base), com a linha no audit_log antes.
    Recebe: env; request — o pedido (os bytes, e o nome em X-Nome); eu — a
    sessão; chave — a do cartão.
    Devolve: promessa da Response 201 {anexo}, ou 404, 413, 415 ou 400 (vazia). */
 async function anexar(env, request, eu, chave) {
   const k = await cartaoParaMexer(env, chave);
   if (!k) return naoHaCartao();
-  if (Number(request.headers.get('Content-Length') || 0) > MAX_ANEXO) return grandeDeMais();
+  const lido = await ficheiroDoPedido(request);
+  if (lido.recusa) return lido.recusa;
+  if (!(await auditar(env, eu, 'kanban.anexar', chaveDe(k.numero), lido.nome + ' (' + lido.corpo.byteLength + ' bytes)'))) return semRasto();
+  return json({ anexo: await guardarAnexo(env, k.id, lido, quem(eu), null) }, 201);
+}
+
+/* Os bytes de um anexo que chega num PUT, conferidos: o teto de 10 MB (o
+   Content-Length dito e os bytes lidos, lib/imagens.js:lerAte), não vazio, e
+   um tipo da lista fechada lido dos próprios bytes (lib/imagens.js:tipoDoFicheiro,
+   nunca o Content-Type), com o nome do X-Nome limpo (nomeDoAnexo). A mesma
+   porta para o kanban e para a pílula (rotas/qa.js).
+   Recebe: request — o pedido (os bytes no corpo e o nome em X-Nome, com encodeURIComponent).
+   Devolve: promessa de {corpo (Uint8Array), tipo, nome}, ou de {recusa: a Response 413, 400 ou 415}. */
+export async function ficheiroDoPedido(request) {
+  if (Number(request.headers.get('Content-Length') || 0) > MAX_ANEXO) return { recusa: grandeDeMais() };
   const corpo = await lerAte(request, MAX_ANEXO);
-  if (!corpo) return grandeDeMais();
-  if (!corpo.byteLength) return err(400, 'O ficheiro chegou vazio.');
+  if (!corpo) return { recusa: grandeDeMais() };
+  if (!corpo.byteLength) return { recusa: err(400, 'O ficheiro chegou vazio.') };
   const tipo = tipoDoFicheiro(corpo, nomeLimpo(request.headers.get('X-Nome')));
-  if (!tipo) return err(415, FRASE_DOS_TIPOS);
-  const nome = nomeDoAnexo(request.headers.get('X-Nome'), tipo);
-  if (!(await auditar(env, eu, 'kanban.anexar', chaveDe(k.numero), nome + ' (' + corpo.byteLength + ' bytes)'))) return semRasto();
-  const id = crypto.randomUUID(), agora = now(), autor = quem(eu);
-  const chaveR2 = 'kanban/' + k.id + '/' + id;
-  await env.FILES.put(chaveR2, corpo, { httpMetadata: { contentType: tipo } });
+  if (!tipo) return { recusa: err(415, FRASE_DOS_TIPOS) };
+  return { corpo, tipo, nome: nomeDoAnexo(request.headers.get('X-Nome'), tipo) };
+}
+
+/* Grava um anexo já conferido (ficheiroDoPedido) num cartão: primeiro o R2,
+   em kanban/<cartao_id>/<anexo_id>, e só depois a base (o anexo, a linha
+   «anexo» no histórico e o updated_at do cartão, num lote); se a base
+   falhar, o ficheiro sai do R2. Com comentarioId, o anexo é desse
+   comentário (KAN-165, migrations/0034_anexos_dos_comentarios.sql): a
+   resposta da pílula que o trouxe.
+   Recebe: env; cartaoId — o id do cartão; f — {corpo, tipo, nome}; autor —
+   {id, nome}; comentarioId — o id do comentário, ou null.
+   Devolve: promessa do anexo na forma que sai (anexoParaFora). */
+export async function guardarAnexo(env, cartaoId, f, autor, comentarioId) {
+  const id = crypto.randomUUID(), agora = now();
+  const chaveR2 = 'kanban/' + cartaoId + '/' + id;
+  await env.FILES.put(chaveR2, f.corpo, { httpMetadata: { contentType: f.tipo } });
   try {
     await env.DB.batch([
-      env.DB.prepare('INSERT INTO kanban_anexos (id, cartao_id, chave, nome, tipo, tamanho, autor_id, autor_nome, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(id, k.id, chaveR2, nome, tipo, corpo.byteLength, autor.id, autor.nome, agora),
+      env.DB.prepare('INSERT INTO kanban_anexos (id, cartao_id, chave, nome, tipo, tamanho, autor_id, autor_nome, created_at, comentario_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(id, cartaoId, chaveR2, f.nome, f.tipo, f.corpo.byteLength, autor.id, autor.nome || '', agora, comentarioId || null),
       env.DB.prepare("INSERT INTO kanban_historico (cartao_id, at, autor_id, autor_nome, campo, antes, depois) VALUES (?, ?, ?, ?, 'anexo', NULL, ?)")
-        .bind(k.id, agora, autor.id, autor.nome, nome),
-      env.DB.prepare('UPDATE kanban_cartoes SET updated_at = ? WHERE id = ?').bind(agora, k.id),
+        .bind(cartaoId, agora, autor.id, autor.nome || '', f.nome),
+      env.DB.prepare('UPDATE kanban_cartoes SET updated_at = ? WHERE id = ?').bind(agora, cartaoId),
     ]);
   } catch (e) {
     try { await env.FILES.delete(chaveR2); } catch (e2) { /* fica órfão no R2; a base não o conhece */ }
     throw e;
   }
-  return json({
-    anexo: anexoParaFora({ id, nome, tipo, tamanho: corpo.byteLength, autor_id: autor.id, autor_nome: autor.nome, created_at: agora }),
-  }, 201);
+  return anexoParaFora({ id, nome: f.nome, tipo: f.tipo, tamanho: f.corpo.byteLength, autor_id: autor.id, autor_nome: autor.nome, created_at: agora, comentario_id: comentarioId || null });
 }
 
-/* GET /api/equipa/kanban/anexos/:id: os bytes de um anexo, com o tipo lido
-   outra vez dos próprios bytes (lib/imagens.js:tipoDoFicheiro), sem cache e
-   na caixa de areia dos anexos (CSP_ANEXO, nosniff), como o servirImagem do
-   QA. Só as imagens abrem no sítio. O resto desce como ficheiro (attachment,
-   com o nome e a extensão do tipo: lib/imagens.js:disposicaoDeDescarga) —
-   também o PDF: o visor de PDF do Chrome não abre um documento em caixa de
-   areia (cancela-o com ERR_BLOCKED_BY_CLIENT), e tirar o sandbox a um
-   ficheiro escrito por outros na origem do back office não se faz. O texto
-   vai em UTF-8; um tipo que já não se reconheça, em application/octet-stream.
+/* GET /api/equipa/kanban/anexos/:id: os bytes de um anexo (respostaDoAnexo).
    Recebe: env; id — o do anexo.
    Devolve: promessa da Response com o ficheiro, ou 404. */
 async function servirAnexo(env, id) {
   const a = badId(id) ? null : await env.DB.prepare('SELECT chave, nome FROM kanban_anexos WHERE id = ?').bind(id).first();
   if (!a) return err(404, 'Anexo não encontrado.');
+  return respostaDoAnexo(env, a);
+}
+
+/* Os bytes de um anexo do kanban, com o tipo lido outra vez dos próprios
+   bytes (lib/imagens.js:tipoDoFicheiro), sem cache e na caixa de areia dos
+   anexos (CSP_ANEXO, nosniff), como o servirImagem do QA. Só as imagens
+   abrem no sítio. O resto desce como ficheiro (attachment, com o nome e a
+   extensão do tipo: lib/imagens.js:disposicaoDeDescarga) — também o PDF: o
+   visor de PDF do Chrome não abre um documento em caixa de areia (cancela-o
+   com ERR_BLOCKED_BY_CLIENT), e tirar o sandbox a um ficheiro escrito por
+   outros na origem do back office não se faz. O texto vai em UTF-8; um tipo
+   que já não se reconheça, em application/octet-stream. A mesma resposta
+   para o kanban e para a pílula (rotas/qa.js).
+   Recebe: env; a — a linha do anexo ({chave, nome}).
+   Devolve: promessa da Response com o ficheiro, ou 404 quando o R2 já não o tem. */
+export async function respostaDoAnexo(env, a) {
   const obj = await env.FILES.get(a.chave);
   if (!obj) return err(404, 'Anexo não encontrado.');
   const corpo = new Uint8Array(await new Response(obj.body).arrayBuffer());

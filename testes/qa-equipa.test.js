@@ -25,8 +25,8 @@ import { fileURLToPath } from 'node:url';
 import { ambiente, conta, pedir, resp } from './lib/api.js';
 import { chamar, corpoDe, DEV, SUPORTE, MARKETING } from './lib/equipa.js';
 import {
-  CAMADA_QA, FIM_DA_CAMADA, CSS_QA_EQUIPA, FICHEIROS_DO_QA, ACOES_DA_CAMADA, MARCA_CSS_FIM,
-  montarGuiaoDoQa, montarCssDoQa, cortarCssDoQa, funcoesDeTopo, recursoDoQa,
+  CAMADA_QA, FIM_DA_CAMADA, CSS_QA_EQUIPA, FICHEIROS_DO_QA, ACOES_DA_CAMADA, MARCA_CSS_FIM, MARCA_CSS_MODELOS_FIM,
+  montarGuiaoDoQa, montarCssDoQa, cortarCssDoQa, cortarCssDosModelos, funcoesDeTopo, recursoDoQa,
   CAMADA_DAS_PAGINAS, FIM_DAS_PAGINAS, CSS_QA_PAGINAS, pilulaDasPaginas, recursoDoQaDasPaginas,
 } from '../worker/src/equipa-qa.js';
 import { autorDaEquipa } from '../worker/src/rotas/qa.js';
@@ -123,47 +123,53 @@ describe('as rotas do QA no back office', () => {
     assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM qa_tickets').first()).n, 0);
   });
 
-  test('comentar no back office: o autor é a pessoa da equipa pelo Discord, o mesmo do kanban, e o ticket vai a Auto Tests (KAN-107)', async () => {
+  test('comentar no back office: o autor é a pessoa da equipa pelo Discord, o mesmo do kanban, e o ticket vai a A fazer (KAN-107, KAN-140)', async () => {
     const env = ambiente();
     const { id } = await criar(env, DEV, { body: 'x' });
     await env.DB.prepare("UPDATE kanban_cartoes SET coluna_id = 'human-tests', updated_at = 5 WHERE origem_tipo = 'qa' AND origem_id = ?").bind(id).run();
+    await env.DB.prepare("UPDATE qa_tickets SET status = 'human-tests' WHERE id = ?").bind(id).run();
     const r = await corpoDe(await chamar(env, SUPORTE, 'POST', '/api/equipa/qa/' + id + '/comentarios', { texto: 'Não ficou bem.' }));
     assert.equal(r.status, 201);
     assert.deepEqual(r.comentario.autor, { id: 's1', nome: 'Sofia' }, 'o id do Discord, como os comentários do kanban');
-    assert.equal((await listar(env, DEV))[0].status, 'auto-tests');
+    assert.equal((await listar(env, DEV))[0].status, 'a-fazer');
     const lidos = await corpoDe(await chamar(env, SUPORTE, 'GET', '/api/equipa/qa/' + id + '/comentarios'));
     assert.deepEqual(lidos.comentarios.map((c) => [c.texto, c.meu]), [['Não ficou bem.', true]]);
     // no kanban é o mesmo comentário, e é dela: muda-o lá
     const k = await env.DB.prepare("SELECT numero FROM kanban_cartoes WHERE origem_tipo = 'qa' AND origem_id = ?").bind(id).first();
     const cartao = await corpoDe(await chamar(env, SUPORTE, 'GET', '/api/equipa/kanban/cartoes/KAN-' + k.numero));
     assert.deepEqual(cartao.comentarios.map((c) => [c.texto, c.meu]), [['Não ficou bem.', true]]);
-    assert.equal(cartao.cartao.coluna_id, 'auto-tests');
+    assert.equal(cartao.cartao.coluna_id, 'a-fazer');
     const mudado = await corpoDe(await chamar(env, SUPORTE, 'PATCH', '/api/equipa/kanban/comentarios/' + r.comentario.id, { texto: 'Não ficou bem no escuro.' }));
     assert.equal(mudado.comentario.texto, 'Não ficou bem no escuro.');
   });
 
-  test('comentar no kanban um cartão de QA passa o ticket a Auto Tests, de qualquer coluna; um cartão sem ticket fica onde está (KAN-107)', async () => {
+  test('comentar no kanban um cartão de QA passa o ticket a A fazer, de fora da fila; um cartão sem ticket fica onde está (KAN-107, KAN-140)', async () => {
     const env = ambiente();
     const ana = await conta(env, 'Ana');
     const { id } = await resp(pedir(env, ana, '/api/qa', 'POST', { body: 'O botão some' }));
     const k = await env.DB.prepare("SELECT numero, id FROM kanban_cartoes WHERE origem_tipo = 'qa' AND origem_id = ?").bind(id).first();
     const chave = 'KAN-' + k.numero;
-    for (const col of ['concluido', 'human-tests', 'para-depois']) {
+    for (const col of ['staging', 'human-tests', 'adiado', 'para-depois']) {
       assert.equal((await chamar(env, DEV, 'POST', '/api/equipa/kanban/cartoes/' + chave + '/mover', { coluna_id: col, indice: 0 })).status, 200);
       assert.equal((await resp(pedir(env, ana, '/api/qa'))).tickets[0].status, col, 'o ticket foi com o cartão');
       const r = await corpoDe(await chamar(env, DEV, 'POST', '/api/equipa/kanban/cartoes/' + chave + '/comentarios', { texto: 'Falta o caso ' + col }));
       assert.equal(r.status, 200);
-      assert.equal(r.coluna_id, 'auto-tests');
+      assert.equal(r.coluna_id, 'a-fazer');
       assert.deepEqual(r.comentario.autor, { id: 'd1', nome: 'Dina' });
       const t = (await resp(pedir(env, ana, '/api/qa'))).tickets[0];
-      assert.equal(t.status, 'auto-tests', 'de ' + col);
+      assert.equal(t.status, 'a-fazer', 'de ' + col);
       assert.equal(t.resolved_at, null);
       const h = await env.DB.prepare("SELECT antes, depois, autor_id FROM kanban_historico WHERE cartao_id = ? AND campo = 'coluna' ORDER BY id DESC LIMIT 1").bind(k.id).first();
-      assert.deepEqual({ ...h }, { antes: col, depois: 'auto-tests', autor_id: 'd1' });
+      assert.deepEqual({ ...h }, { antes: col, depois: 'a-fazer', autor_id: 'd1' });
     }
     // a app lê os mesmos comentários
     const lidos = (await resp(pedir(env, ana, '/api/qa/' + id + '/comentarios'))).comentarios;
-    assert.deepEqual(lidos.map((c) => c.texto), ['Falta o caso concluido', 'Falta o caso human-tests', 'Falta o caso para-depois']);
+    assert.deepEqual(lidos.map((c) => c.texto), ['Falta o caso staging', 'Falta o caso human-tests', 'Falta o caso adiado', 'Falta o caso para-depois']);
+    // em Produção o ticket sai da pílula (KAN-155), mas comentar no kanban devolve-o a A fazer como antes
+    assert.equal((await chamar(env, DEV, 'POST', '/api/equipa/kanban/cartoes/' + chave + '/mover', { coluna_id: 'concluido', indice: 0 })).status, 200);
+    assert.deepEqual((await resp(pedir(env, ana, '/api/qa'))).tickets, [], 'o de Produção não está na pílula');
+    assert.equal((await corpoDe(await chamar(env, DEV, 'POST', '/api/equipa/kanban/cartoes/' + chave + '/comentarios', { texto: 'Voltou a falhar' }))).coluna_id, 'a-fazer');
+    assert.equal((await resp(pedir(env, ana, '/api/qa'))).tickets[0].status, 'a-fazer', 'e volta a estar na pílula');
     // um cartão que não é de QA só sai do sítio em Human Tests, onde comentar é recusar (KAN-116)
     const novo = await corpoDe(await chamar(env, DEV, 'POST', '/api/equipa/kanban/cartoes', { tipo: 'tarefa', titulo: 'Outra', coluna_id: 'a-fazer' }));
     const c2 = await corpoDe(await chamar(env, DEV, 'POST', '/api/equipa/kanban/cartoes/' + novo.cartao.chave + '/comentarios', { texto: 'ok' }));
@@ -173,15 +179,18 @@ describe('as rotas do QA no back office', () => {
     assert.equal((await chamar(env, DEV, 'POST', '/api/equipa/kanban/cartoes/' + chave + '/comentarios', { texto: 'ainda?' })).status, 404);
   });
 
-  test('a pílula do back office mostra um cartão de pedido mudado para Erro só a quem vê os pedidos (KAN-115)', async () => {
+  test('a pílula do back office mostra o cartão de um pedido só com a chave e o título, a toda a gente, e as rotas não lhe chegam (KAN-155)', async () => {
     const env = ambiente();
     const agora = Date.now();
     await env.DB.prepare("INSERT INTO kanban_cartoes (id, numero, tipo, titulo, descricao, coluna_id, posicao, prioridade, relator_id, relator_nome, origem_tipo, origem_id, created_at, updated_at)" +
-      " VALUES ('cp', 600, 'erro', 'Exportar', 'O texto da pessoa.', 'a-fazer', 0, 3, 's1', 'Sofia', 'pedido', 'p1', ?, ?)").bind(agora, agora).run();
-    assert.deepEqual((await listar(env, SUPORTE)).map((t) => [t.cartao, t.body]), [['KAN-600', 'O texto da pessoa.']], 'o suporte vê os pedidos');
-    assert.deepEqual(await listar(env, MARKETING), [], 'o marketing não');
-    assert.equal((await chamar(env, MARKETING, 'GET', '/api/equipa/qa/KAN-600/comentarios')).status, 404);
-    assert.equal((await chamar(env, SUPORTE, 'GET', '/api/equipa/qa/KAN-600/comentarios')).status, 200);
+      " VALUES ('cp', 600, 'historia', 'Exportar', 'O texto da pessoa.', 'a-fazer', 0, 3, 's1', 'Sofia', 'pedido', 'p1', ?, ?)").bind(agora, agora).run();
+    for (const quem of [SUPORTE, MARKETING]) {
+      const lista = await listar(env, quem);
+      assert.deepEqual(lista.map((t) => [t.cartao, t.titulo, t.body, t.pedido, t.autor.nome]), [['KAN-600', 'Exportar', '', true, '']], quem.nome + ': só a chave e o título');
+      assert.doesNotMatch(JSON.stringify(lista), /O texto da pessoa/, quem.nome + ': o texto não sai');
+      assert.equal((await chamar(env, quem, 'GET', '/api/equipa/qa/KAN-600/comentarios')).status, 404, quem.nome + ': as rotas não lhe chegam');
+      assert.equal((await chamar(env, quem, 'POST', '/api/equipa/qa/KAN-600/mover', { coluna: 'staging' })).status, 404);
+    }
   });
 });
 
@@ -245,9 +254,11 @@ describe('o /equipa/qa.js e o /equipa/qa.css', () => {
     for (const n of ['qaNovoTicket', 'qaVerTickets', 'qaEnviar', 'qaAbrirTicket', 'qaRemover', 'qaReabrir', 'qaDobrar', 'qaMenuAbriu', ...ACOES_DA_CAMADA]) {
       assert.ok(nomes.includes(n), n + ' na tabela');
     }
-    assert.ok(nomes.every((n) => /^qa/.test(n) || ACOES_DA_CAMADA.includes(n)), 'só as do QA');
-    // todas as ações que o qa.js escreve no HTML estão na tabela
-    const qa = daWeb('/cloud/qa.js');
+    // e as do modelos.js (a janela dos modelos de dados do Lab, KAN-167)
+    for (const n of ['mdlAbrir', 'mdlOrdenar', 'mdlRenomear', 'mdlGuardarNome', 'mdlRemover', 'mdlCarregar']) assert.ok(nomes.includes(n), n + ' na tabela');
+    assert.ok(nomes.every((n) => /^qa/.test(n) || /^mdl/.test(n) || ACOES_DA_CAMADA.includes(n)), 'só as do QA e dos modelos');
+    // todas as ações que o qa.js e o modelos.js escrevem no HTML estão na tabela
+    const qa = daWeb('/cloud/qa.js') + '\n' + daWeb('/cloud/modelos.js');
     for (const m of qa.matchAll(/data-(?:click|input|change)="([^"]*)"/g)) {
       // só os nomes que abrem uma instrução (o jsq(…) de dentro de uma concatenação é do JS que escreve o HTML)
       for (const chamada of m[1].matchAll(/(?:^|;)\s*([A-Za-z_$][\w$]*)\(/g)) {
@@ -257,18 +268,21 @@ describe('o /equipa/qa.js e o /equipa/qa.css', () => {
     new vm.Script(js, { filename: 'equipa-qa.js' });
   });
 
-  test('o CSS leva o da camada e o bloco do QA do estilos.css, sem o resto da folha', async () => {
+  test('o CSS leva o da camada e os blocos do QA e dos modelos de dados do estilos.css, sem o resto da folha', async () => {
     const r = await recursoDoQa({ ASSETS: assetsFalsos(), ENV_NAME: 'dev' }, URL_CSS, 'GET', DEV);
     assert.equal(r.headers.get('Content-Type'), 'text/css; charset=utf-8');
     const css = await r.text();
     const estilos = daWeb('/estilos.css');
     assert.ok(css.startsWith(CSS_QA_EQUIPA));
     assert.ok(css.includes(cortarCssDoQa(estilos)));
+    assert.ok(css.includes(cortarCssDosModelos(estilos)));
     assert.match(css, /\.qa-pilula\{position:fixed/);
-    assert.ok(css.trimEnd().endsWith(MARCA_CSS_FIM));
+    assert.match(css, /\.mdl-linha\{/);
+    assert.ok(css.indexOf(MARCA_CSS_FIM) > 0 && css.trimEnd().endsWith(MARCA_CSS_MODELOS_FIM));
     assert.doesNotMatch(css, /^aside\{/m, 'o resto da folha da app não vem');
     assert.equal(montarCssDoQa(estilos), css);
     assert.throws(() => cortarCssDoQa('.x{}'), /marcadores/);
+    assert.throws(() => cortarCssDosModelos('.x{}'), /marcadores/);
   });
 
   test('a camada vai num String.raw: sem crases nem cifrão com chaveta', () => {
@@ -375,6 +389,26 @@ describe('a camada no browser', () => {
     for (const mau of ['alert(1)', 'qaAbrir(x)', 'qaAbrir(1+1)', 'qaAbrir()+1', 'constructor()', 'qaAbrir(window)', 'qaAbrir();fetch("/x")']) {
       assert.throws(() => t.qaCorrerAcao(mau, este, ev), /QA:/, mau);
     }
+  });
+
+  test('todas as ações que o qa.js e o modelos.js escrevem correm na camada, com os argumentos (a pesquisa dos modelos com this.value não corria, KAN-179)', () => {
+    // o texto de cada data-click|input|change como fica no HTML: o que vem de uma concatenação (' + jsq(id) + ') passa a x
+    const fonte = daWeb('/cloud/qa.js') + '\n' + daWeb('/cloud/modelos.js');
+    const acoes = [];
+    for (const m of fonte.matchAll(/data-(?:click|input|change)="([^"]*)"/g)) {
+      const texto = m[1].replace(/'\s*\+\s*.+?\s*\+\s*'/g, 'x').replace(/\\'/g, '\'');
+      if (/^[A-Za-z_$][\w$]*\(/.test(texto)) acoes.push(texto);
+    }
+    assert.ok(acoes.length > 40, 'apanhou as ações (' + acoes.length + ')');
+    assert.ok(acoes.some((a) => /^mdlProcurar\(/.test(a)), 'a da pesquisa dos modelos vai no lote');
+    const nomes = new Set(acoes.flatMap((a) => [...a.matchAll(/(?:^|;)\s*([A-Za-z_$][\w$]*)\(/g)].map((x) => x[1])));
+    const b = browserFalso();
+    b.ctx.chamadas = [];
+    vm.runInContext('(function () {\n' + CAMADA_QA + '\nvar QA_ACOES = {' +
+      [...nomes].map((n) => JSON.stringify(n) + ': function () { chamadas.push(' + JSON.stringify(n) + '); }').join(',') +
+      '};\nwindow.t = { qaCorrerAcao: qaCorrerAcao };\n})();', b.ctx);
+    const este = { id: 'eu', value: 'prejuizo' }, ev = { type: 'input' };
+    for (const a of acoes) assert.doesNotThrow(() => b.ctx.t.qaCorrerAcao(a, este, ev), '«' + a + '» corre na camada do back office');
   });
 
   test('os caminhos do QA vão para /api/equipa/qa, e o api() devolve o erro do servidor', async () => {
@@ -507,7 +541,7 @@ describe('o /paginas/qa.js e o /paginas/qa.css (recursoDoQaDasPaginas)', () => {
     assert.doesNotMatch(js, /QA_PAGINAS =|Abriu /, 'nada das páginas');
     const estilos = daWeb('/estilos.css');
     assert.equal(montarCssDoQa(estilos, 'equipa'), montarCssDoQa(estilos));
-    assert.equal(montarCssDoQa(estilos), CSS_QA_EQUIPA + '\n' + cortarCssDoQa(estilos) + '\n');
+    assert.equal(montarCssDoQa(estilos), CSS_QA_EQUIPA + '\n' + cortarCssDoQa(estilos) + '\n' + cortarCssDosModelos(estilos) + '\n');
   });
 });
 

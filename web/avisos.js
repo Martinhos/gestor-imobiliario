@@ -27,6 +27,630 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 87,
+    data: '2026-11-30',
+    titulo: 'A seta das janelas, os quartos em cartões e as rendas pagas em parte',
+    seccoes: [
+      {
+        titulo: 'Janelas',
+        afeta: ['app'],
+        itens: [
+          'Com várias janelas abertas umas sobre as outras, a seta no topo volta à anterior e o X fecha todas de uma vez.',
+        ],
+      },
+      {
+        titulo: 'O IRS',
+        afeta: ['app'],
+        itens: [
+          'A página chama-se só «IRS»: além do Anexo F, tem o Anexo J e a categoria B.',
+        ],
+      },
+      {
+        titulo: 'Imóveis',
+        afeta: ['imoveis'],
+        itens: [
+          'Num imóvel arrendado por quartos, cada quarto tem o seu cartão, com a parte da casa por baixo do título.',
+          'O «É só meu» dos donos mostra que está a guardar, e um segundo toque já não manda outra vez.',
+        ],
+      },
+      {
+        titulo: 'Movimentos',
+        afeta: ['movimentos'],
+        itens: [
+          'A coluna do Anexo F de uma despesa volta a escolher-se num menu, com a da categoria já escolhida.',
+          'As rendas pagas só em parte entram no «Registar as rendas em falta» com o que falta delas já escrito.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 86,
+    data: '2026-11-28',
+    titulo: 'O nome de qualquer freguesia e os movimentos numa folha de cálculo',
+    seccoes: [
+      {
+        titulo: 'Imóveis',
+        afeta: ['imoveis'],
+        itens: [
+          'O código da freguesia preenche o nome de qualquer freguesia do país, com a designação oficial do INE, além do distrito e do concelho.',
+        ],
+      },
+      {
+        titulo: 'Movimentos',
+        afeta: ['movimentos'],
+        itens: [
+          'Os movimentos exportam-se numa folha de cálculo (.xlsx), que abre certa no Excel, no Numbers e no Google Sheets do telemóvel, com os valores como números.',
+        ],
+      },
+      {
+        titulo: 'Termos',
+        afeta: ['app'],
+        itens: [
+          'Os Termos falam da folha de cálculo do Anexo F em vez do CSV: vais vê-los outra vez para os aceitares.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 85,
+    data: '2026-11-28',
+    titulo: 'A situação fiscal no topo, a folha de cálculo do Anexo F e a parte de cada quarto',
+    seccoes: [
+      {
+        titulo: 'A Declaração',
+        afeta: ['app'],
+        itens: [
+          'A tua situação fiscal está no topo da página do IRS, numa ou duas linhas; as explicações estão num «?».',
+          'Os números do topo abrem numa janela, com o que contam, em vez de esticarem a página.',
+          'Copiar um valor dá-o sem espaços nem €, pronto a colar no Portal, e o NIF com os nove algarismos seguidos.',
+          'O Anexo F exporta-se numa folha de cálculo (.xlsx), que abre certa também no Google Sheets do telemóvel: as linhas dos quadros, o que fica a tratar e a estimativa, cada um na sua folha.',
+          'Sem rendas no ano, a página diz que contratos ainda não as têm e o que aparece com a primeira; um imóvel lá fora sem rendas tem o cartão do Anexo J a dizê-lo.',
+          'Os valores dos cartões já não ficam cortados no telemóvel.',
+        ],
+      },
+      {
+        titulo: 'Imóveis',
+        afeta: ['imoveis'],
+        itens: [
+          'Num imóvel por quartos, cada quarto tem a sua parte da casa (%), e a Declaração conta os gastos da casa pela soma dos quartos arrendados em cada dia.',
+          'O código da freguesia preenche o distrito e o concelho (e a freguesia, quando a app sabe o nome) sem mexer no que escreveste.',
+          'As escolhas de sim ou não dos formulários são todas interruptores.',
+        ],
+      },
+      {
+        titulo: 'Contratos e planeados',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'Na ficha do contrato, a comunicação da duração às Finanças aparece à cabeça do «Perante a AT», com o botão para a marcar.',
+          'Por baixo de «Este contrato tem alguma particularidade fiscal?», a app diz que isenção as datas do contrato permitem.',
+          '«Escrever outra taxa» tem a forma de um botão, e o campo do imposto abre no lugar dele.',
+          'Um encargo a cargo do inquilino suspende o planeado dele (fica em «Suspensos»), e volta quando o desligas.',
+          'Uma renda paga em parte mostra o que fica em dívida, no «Por confirmar», no sino, na vista geral e nas fichas do contrato e do inquilino.',
+        ],
+      },
+      {
+        titulo: 'O guia do IRS',
+        afeta: ['app'],
+        itens: [
+          'No guia de declarar as rendas, cada artigo abre o texto da lei no Diário da República.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 84,
+    data: '2026-11-26',
+    titulo: 'A situação fiscal mais clara, o + no imóvel do filtro e o CSV para o Google Sheets',
+    seccoes: [
+      {
+        titulo: 'A Declaração',
+        afeta: ['app'],
+        itens: [
+          'O cartão da situação fiscal de cada ano diz em frases o que está escolhido e porque importa, com o botão «Mudar a situação fiscal».',
+          'No CSV do Anexo F, os avisos e as notas vêm em secções à parte, depois de uma linha em branco, para não se confundirem com as linhas da declaração; e o ficheiro abre com os acentos certos também no Google Sheets.',
+          'O ⋯ das categorias que o IRS usa já não tem o texto de ajuda: só as ações.',
+        ],
+      },
+      {
+        titulo: 'Movimentos e planeados',
+        afeta: ['movimentos', 'imoveis'],
+        itens: [
+          'Com o filtro num só imóvel, o + já abre a receita ou a despesa nesse imóvel, ligada ao contrato.',
+          'Um imóvel marcado como vendido deixa de mostrar os planeados depois da venda (a prestação do crédito, a renda do contrato e os outros); «Desfazer venda» devolve-os.',
+        ],
+      },
+      {
+        titulo: 'Partilha',
+        afeta: ['partilha'],
+        itens: [
+          'Partilhar uma casa com a mesma divisão que já tinha deixou de pedir confirmação aos outros donos.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 83,
+    data: '2026-11-25',
+    titulo: 'A data de celebração à vista, e um «?» em cada pergunta do IRS no contrato',
+    seccoes: [
+      {
+        titulo: 'O contrato',
+        afeta: ['contratos'],
+        itens: [
+          'A data de celebração escreve-se diretamente, sem «Foi assinado noutro dia». Num contrato novo vem com o dia de hoje; num que já tinhas vem com o início, e gravar sem mexer não muda nada.',
+          'Se a data de celebração ficar depois do início, o contrato avisa logo por baixo, para corrigires se assinaram antes.',
+          'As perguntas do IRS no contrato têm agora um «?» ao lado. Toca nele para leres a explicação; por baixo da pergunta fica só o que diz respeito a este contrato.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 82,
+    data: '2026-11-23',
+    titulo: 'Formulários mais curtos, e a Declaração mais certa nas rendas, nas taxas e nos gastos',
+    seccoes: [
+      {
+        titulo: 'O contrato',
+        afeta: ['contratos'],
+        itens: [
+          'O formulário do contrato ficou mais curto: cada pergunta só aparece quando conta. «Já o comunicaste às Finanças?» responde-se com «Ainda não», «Sim, tem n.º» ou «Não vou declarar».',
+          'Depois de «Sim, tem n.º», o contrato pede o n.º e a finalidade. O que é raro, como uma isenção ou rendas na categoria B, fica atrás de «Este contrato tem alguma particularidade fiscal?».',
+          'O imposto sobre a renda já não é um campo à vista: a app usa a taxa do ano, e se quiseres outra tocas em «Escrever outra taxa».',
+          'Os encargos que o inquilino paga abrem com uma pergunta, e a água, a luz e o gás escolhem-se numa só: pagos à parte, incluídos na renda ou não se aplica.',
+          'Num prédio rústico, o contrato pergunta se é um arrendamento rural. As rendas dele não pedem recibo eletrónico.',
+          'Um contrato que já acabou tem «Registar recebimento», para a renda em atraso ou a indemnização ficarem ligadas a ele.',
+        ],
+      },
+      {
+        titulo: 'As rendas',
+        afeta: ['movimentos', 'contratos'],
+        itens: [
+          'O formulário da renda só mostra «Retido na fonte» quando o inquilino retém. Nos outros casos, tocas em «O inquilino reteve IRS?».',
+          'A pergunta «Entrou menos do que a renda: porquê?» ganhou a retenção na fonte, e aparece também sem planeado, quando a renda fica abaixo da do contrato.',
+          'Ao confirmar uma renda, há agora «Confirmar e emiti o recibo»: marca o recibo eletrónico no mesmo toque.',
+          'O Confirmar pergunta o que muda a Declaração: o dia em que entrou a renda de janeiro, a retenção que a renda anterior teve, uma renda abaixo da do contrato e duas rendas no mesmo mês.',
+          'Numa casa com vários contratos, a renda pede o contrato a que pertence, e numa receita nova escolhes o imóvel ou «Sem imóvel». Assim nenhuma renda fica fora da Declaração.',
+          'A cedência de uso de uma parte do prédio, como um cartaz ou uma antena, pede o NIF de quem paga e o n.º da cedência, e pede recibo eletrónico como a renda.',
+        ],
+      },
+      {
+        titulo: 'As despesas',
+        afeta: ['movimentos'],
+        itens: [
+          'Numa despesa, a coluna do Anexo F diz-se numa linha, com «Mudar». A escolha só aparece quando a categoria não decide sozinha.',
+          'Numa casa com outros donos, dizes se a despesa é o total da casa ou só a tua parte. No IMI, a resposta é obrigatória.',
+          'As obras sem subcategoria, a cozinha, a casa de banho e as remodelações passam a «a confirmar»: reparar o que existia deduz-se, o que acrescenta valor não. As que já tinhas aparecem em «A tratar».',
+          'A ficha de cada despesa diz o que a Declaração faz com ela, por exemplo quando foi paga com a casa sem contrato.',
+          'Os reembolsos contam na Declaração mesmo com «Reembolsos» fora dos totais: o do inquilino como renda, e os do seguro, do condomínio e do Estado a abater ao gasto que devolvem.',
+          'As despesas do Splitwise que alguém da casa apagou já não voltam quando outra pessoa importa o grupo outra vez.',
+        ],
+      },
+      {
+        titulo: 'Os imóveis',
+        afeta: ['imoveis'],
+        itens: [
+          'O formulário do imóvel pergunta só o que conta para ti. O que o Anexo F pede da caderneta fica num grupo à vista, e a ficha diz o que falta, com «Preencher».',
+          'Um imóvel no estrangeiro marca-se com «O imóvel fica fora de Portugal», e os campos que só servem em Portugal saem do formulário.',
+          'Num imóvel arrendado por quartos podes dizer que parte da casa se arrenda. Os gastos da casa contam só nessa parte.',
+          'Quem subarrenda um quarto escreve a renda que paga por essa parte, e só essa abate na Declaração.',
+          'Com «Uso próprio» e contratos ainda em vigor, o formulário avisa e oferece «Terminar o contrato».',
+          'Por baixo do condomínio, a app explica o fundo comum de reserva: escreve a quota sem ele.',
+        ],
+      },
+      {
+        titulo: 'A Declaração',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'A Declaração começa pelo que se copia: os números, o que falta tratar e os quadros. A tua situação fiscal fica numa linha no fim, com «Mudar», e os prazos só aparecem quando há algum.',
+          'Em «A tratar», alguns avisos resolvem-se no próprio sítio: «É só meu» no dos donos, «Marcar as N como emitidas» no dos recibos, e o do imposto do selo abre a despesa já preenchida.',
+          'A renovação feita desde outubro de 2023 de um contrato de 2019 a 2023 passa a 13 %, como a AT.',
+          'O limite dos 2 300 € das rendas a 10 % conta o que recebeste a dividir pelos meses do contrato no ano: pagar três meses de uma vez já não te faz perder os 10 %.',
+          'Cada gasto vai ao contrato que estava em vigor quando o pagaste, e a renda recebida depois de venderes o imóvel já não se perde.',
+          'O imposto estimado diz à vista que usa as taxas do continente e o que não estima. Num ano sem regras já não mostra um número.',
+          'O PDF e o CSV seguem a ordem das colunas do impresso, dizem a resposta do quadro 4.2C, separam o Anexo J de cada titular na declaração conjunta e dizem que o quadro 8 é facultativo.',
+          'A Declaração avisa agora as rendas registadas por estimativa, a renda sempre abaixo da do contrato, a caução devolvida num ano sem rendas e o código de uma freguesia que deixou de existir.',
+        ],
+      },
+      {
+        titulo: 'Os imóveis partilhados',
+        afeta: ['imoveis', 'partilha'],
+        itens: [
+          'Quando alguém entra num grupo de imóveis, ou aceitas um pedido de partilha, a app pergunta desde quando a pessoa é dona: desde sempre ou desde um dia.',
+          'Quando alguém sai de um grupo, é removido ou o grupo é apagado, quem fica com os imóveis recebe um aviso.',
+          'O cartão das quotas responde-se na ficha do imóvel, com «É só meu» ou «Há outros donos».',
+        ],
+      },
+      {
+        titulo: 'Os prazos e os recibos',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'O aviso do recibo por emitir tem «Marcar como emitido»: um toque, com Anular.',
+          'As rendas da categoria B e as de um arrendamento rural deixam de pedir recibo eletrónico. A categoria B usa a fatura da tua atividade.',
+          'No formulário do inquilino, a retenção é uma pergunta de três respostas. Marcar que retém propõe a retenção na renda planeada.',
+          'O guia do IRS explica os contratos longos de antes de 2023, o IMI pago com a casa vazia e o que pede cuidado na cozinha e na casa de banho.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 81,
+    data: '2026-11-23',
+    titulo: 'A Declaração: o resumo de 2025, o quadro 10 e os imóveis partilhados',
+    seccoes: [
+      {
+        titulo: 'O resumo de 2025 mudou',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'O resumo de 2025 muda com esta versão: a caução passa a contar como renda do ano em que a recebes, e o seguro multirriscos, o fundo de reserva, a reparação de eletrodomésticos, o notário e a avaliação deixaram de se deduzir, porque a AT não os aceita. «A tratar» mostra essas despesas e porque não contam.',
+          'Se já entregaste a declaração de 2025 com números da app, confere-a com o resumo de agora e vê se precisas de entregar uma declaração de substituição.',
+        ],
+      },
+      {
+        titulo: 'Os contratos',
+        afeta: ['contratos'],
+        itens: [
+          'Terminar um contrato cujo prazo já tinha acabado pergunta se ele continuou: com «Sim», a app regista as renovações e guarda o dia em que acabou mesmo.',
+          'Ao terminar, podes registar logo a devolução da caução, que é um gasto do ano em que a devolves. Num contrato já terminado, a ficha pergunta se a devolveste.',
+          'Com um inquilino empresa, o contrato pergunta só se identifica pelo nome quem lá mora. Se não identifica, a Declaração conta-o como não habitacional, e a ficha diz porquê.',
+          'Se marcaste na app antiga a comunicação das rendas de um ano, a ficha do contrato pergunta agora o dia em que comunicaste a duração do contrato, em vez de dizer que foi fora do prazo.',
+          'Apagar um contrato ou um inquilino com rendas de um ano ainda por declarar diz o que a Declaração perde e propõe terminar o contrato.',
+        ],
+      },
+      {
+        titulo: 'A Declaração',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'A Declaração mostra o quadro 10 dos contratos que acabaram, com a identificação do prédio, o titular e o inquilino, mesmo num ano sem rendas, e pede-te para confirmar o ano de início do benefício quando a app não o sabe. O PDF, o CSV e o texto dizem o mesmo.',
+          'Na tributação conjunta com o cônjuge sem conta na app, podes dizer que os bens são comuns do casal: a parte dele entra numa linha própria.',
+          '«A tratar» avisa quando um comproprietário saiu do imóvel, quando há uma divisão de quotas à espera de confirmação ou quotas que não somam 100 %, e quando há rendas de meses depois do fim de um contrato. As rendas depois do prazo num contrato sem redução deixam de ser uma falta.',
+        ],
+      },
+      {
+        titulo: 'Os imóveis partilhados',
+        afeta: ['imoveis', 'partilha'],
+        itens: [
+          'Ao partilhar um imóvel, a app parte das quotas que já escreveste e pergunta desde quando a outra pessoa é dona: desde sempre ou desde um dia. A Declaração conta cada ano com quem era dono nesse ano.',
+          'Num imóvel só teu, a pergunta dos outros donos fora da app está no próprio formulário. Contam os donos ou, havendo usufruto, os usufrutuários.',
+          'Quando um comproprietário sai, apaga a conta ou apaga um imóvel que partilhavas, recebes um aviso com o dia e com quem ficou com a quota dele.',
+        ],
+      },
+      {
+        titulo: 'As categorias, as cópias e o Splitwise',
+        afeta: ['movimentos', 'app'],
+        itens: [
+          'Mudar o nome a uma categoria que o IRS lê já não deixa de fora da Declaração as rendas e o IMI dos planeados, nem o que outra conta da mesma casa regista, e «Repor as de origem» devolve-lhes o nome de origem.',
+          'Repor uma cópia de segurança com sessão iniciada já não apaga o que os comproprietários e os teus outros aparelhos registaram depois dela, e a pergunta diz a data da cópia e o que sai.',
+          'Na importação do Splitwise, se o grupo tem o inquilino ou outra pessoa que não é dona, a app pergunta quem e lança só a parte dos donos. Uma despesa lançada tarde no Splitwise já não fica de fora.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 80,
+    data: '2026-11-18',
+    titulo: 'A Declaração: os quadros raros, o Anexo J e a renda abaixo do recibo',
+    seccoes: [
+      {
+        titulo: 'Os contratos',
+        afeta: ['contratos'],
+        itens: [
+          'O contrato conhece o direito real de habitação duradoura (quadro 4.3), as rendas tributadas na categoria B, os prédios rústicos arrendados a entidades de gestão florestal (quadro 6C) e os imóveis fora de Portugal, com o imposto que pagaste lá. Num imóvel fora de Portugal, os prazos seguem a lei do país do imóvel.',
+          'Podes marcar os encargos que ficam a cargo do inquilino (condomínio, IMI, seguro, água, luz e gás): o planeado desse encargo deixa de se pedir enquanto o contrato estiver em vigor.',
+        ],
+      },
+      {
+        titulo: 'Os imóveis',
+        afeta: ['imoveis'],
+        itens: [
+          'O código da freguesia aceita as letras da AT (como 0302FE), e um código de uma união de freguesias desagregada em outubro de 2025 mostra as freguesias repostas e pede que o confirmes na caderneta.',
+          'Podes marcar um imóvel reabilitado (quadro 6A), uma Loja com História (quadro 6B) e o país de um imóvel fora de Portugal (Anexo J).',
+        ],
+      },
+      {
+        titulo: 'As rendas',
+        afeta: ['movimentos', 'contratos'],
+        itens: [
+          'Quando registas uma renda abaixo da do planeado, a app pergunta porquê. Um pagamento parcial deixa o resto em dívida. Uma comissão, uma obra ou um encargo descontado ficam com a renda inteira e a despesa à parte, como o IRS pede.',
+        ],
+      },
+      {
+        titulo: 'A Declaração',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'A Declaração mostra o quadro 4.3, os quadros 6A, 6B e 6C, as rendas de imóveis no estrangeiro para o Anexo J (sem estimativa do imposto) e as da categoria B à parte. O PDF, o CSV e o texto dizem o mesmo.',
+          '«A tratar» pergunta pelas rendas abaixo do recibo e pelas recebidas antes do início do contrato, avisa das retenções de inquilinos particulares e dos códigos de freguesia que mudaram em 2025, e repõe num toque o custo total das despesas antigas do Splitwise. A nota da tributação conjunta passa a só informar.',
+          'A simulação do englobamento saiu: o guia explica a escolha e o Portal das Finanças simula as duas.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 79,
+    data: '2026-11-18',
+    titulo: 'A Declaração: cauções, reembolsos, quadro 5 e Splitwise',
+    seccoes: [
+      {
+        titulo: 'Os contratos',
+        afeta: ['contratos'],
+        itens: [
+          'O contrato pergunta o que a Declaração precisa de saber: a isenção das rendas antigas e do ex-alojamento local passado a arrendamento, o envio ao IHRU, se a renda inclui a água, a luz e o gás, o que se paga à parte e as obras antes do início.',
+          'Ao guardar um contrato com rendas antecipadas ou caução, a app propõe registá-las com o dia em que as recebeste.',
+        ],
+      },
+      {
+        titulo: 'A Declaração',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'A caução conta no ano em que a recebes, tal como os reembolsos que o inquilino te paga e as indemnizações, que têm linha própria. As rendas que devolveste abatem. A caução não conta para o limite das rendas moderadas.',
+          'Quem subarrenda tem o quadro 5. As colunas têm os nomes do impresso, os contratos antigos mostram a pergunta da atualização de 2023, e o quadro 9 lista os prédios.',
+          '«A tratar» mostra as receitas que a app não conta como renda, os reembolsos do seguro, as despesas sem imóvel, as obras por confirmar e os imóveis em que falta dizer se há outros donos fora da app. O PDF, o CSV e o texto dizem o mesmo que a página.',
+        ],
+      },
+      {
+        titulo: 'Os movimentos',
+        afeta: ['movimentos'],
+        itens: [
+          'A ficha de uma caução ou de um reembolso do inquilino diz se o recibo eletrónico já foi emitido, como a de uma renda.',
+          'A importação do Splitwise lança o custo total de cada despesa e deixa a tua quota à Declaração. Reconhece o IMI, o AIMI, a prestação do crédito e os acertos entre vocês. Deixa de fora os reembolsos e as despesas noutra moeda, até escreveres o valor em euros. Não repete o que já importaste nem o que apagaste, e diz quanto entra em cada ano.',
+        ],
+      },
+      {
+        titulo: 'O guia do IRS',
+        afeta: ['app'],
+        itens: [
+          'O guia «Declarar as rendas» diz o que não vai ao Anexo F (as rendas da categoria B e os imóveis fora de Portugal), que renda declaras quando uma gestora ou uma obra a desconta, a taxa de 5 % dos imóveis reabilitados e onde tirar o código da freguesia depois da reposição de 2025.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 78,
+    data: '2026-11-17',
+    titulo: 'Contratos, prazos e Declaração: o que a AT pede',
+    seccoes: [
+      {
+        titulo: 'Os contratos',
+        afeta: ['contratos'],
+        itens: [
+          'Terminar um contrato pergunta o dia em que acabou e o motivo, e o fim do contrato fica o do prazo: a Declaração usa-os para o quadro 10 e para a taxa. Reativar já não apaga o fim, e com o prazo passado oferece renovar.',
+          'A comunicação da duração às Finanças marca-se uma vez por contrato e por renovação, com o dia em que a fizeste. O início do contrato passa a ser obrigatório.',
+          'Com um inquilino empresa num contrato de habitação, o contrato pergunta se identifica quem lá mora e proíbe a sublocação, que é o que a AT pede para ser habitação.',
+        ],
+      },
+      {
+        titulo: 'Os prazos da AT',
+        afeta: ['contratos'],
+        itens: [
+          'Os prazos seguem a lei: a comunicação da duração pede-se uma vez por contrato e por renovação, a cessação só quando o contrato acabou mesmo, o recibo (também o da caução) no dia em que recebes, e a oposição à renovação com a antecedência do período. O envio ao IHRU e a comunicação de fevereiro marcam-se no próprio aviso.',
+        ],
+      },
+      {
+        titulo: 'As rendas e os planeados',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'Confirmar uma renda de dezembro em janeiro pergunta o dia em que entrou: a renda conta no IRS do ano em que a recebes. Com retenção na fonte, a renda planeada guarda o que entra, e a retenção acompanha a renda.',
+          'Uma renda registada pelo + já vem ligada ao contrato e à categoria Rendas, com o mês a que respeita; numa renda em atraso o mês é obrigatório. Na ficha de um inquilino empresa podes confirmar que ele não retém.',
+        ],
+      },
+      {
+        titulo: 'Os imóveis',
+        afeta: ['imoveis', 'partilha'],
+        itens: [
+          'Na ficha do imóvel podes dizer quem mais é dono fora da app e a quota de cada um, e cada mudança das quotas fica com o dia em que começa: a Declaração usa a quota de cada dia.',
+          'Um imóvel vendido marca-se no ⋯ da ficha: sai das listas e os planeados dele param no dia da venda, e as rendas ficam na Declaração dos anos em que foi teu.',
+        ],
+      },
+      {
+        titulo: 'As categorias',
+        afeta: ['app'],
+        itens: [
+          'Mudar o nome a uma categoria que o IRS lê (as Rendas, o IMI, as Devoluções…) já não a tira da Declaração, e essas categorias já não se removem por engano. As colunas do Anexo F ganham «A confirmar em cada despesa», e as Projeções dizem que o IRS é sobre as rendas brutas.',
+        ],
+      },
+      {
+        titulo: 'A Declaração',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'A tua situação fiscal é de cada ano: ligar a tributação conjunta em 2026 já não muda 2025. Na conjunta escolhes o cônjuge e a tua letra no Rosto.',
+          'Um ano com uma renovação a meio reparte as rendas pelas taxas de cada período; os contratos que acabaram vão ao quadro 10, com a regularização quando acabaram antes do prazo; e o imposto estimado já abate os prejuízos de anos anteriores.',
+          'O AIMI conta inteiro para quem o pagou, sem lojas nem rústicos no quadro 9, e «A tratar» aponta os meses sem renda registada, a comunicação por fazer e os contratos terminados sem o dia em que acabaram. O PDF e o CSV dizem o mesmo que a página.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 77,
+    data: '2026-11-17',
+    titulo: 'A Declaração revista: taxas, avisos e exportação',
+    seccoes: [
+      {
+        titulo: 'Os termos',
+        afeta: ['conta'],
+        itens: [
+          'Os Termos têm uma cláusula nova sobre o IRS: a Declaração, o PDF, o CSV e o guia ajudam-te a preencher o Anexo F, mas quem declara és tu, e o imposto é uma estimativa. Vais ver os termos novos para aceitar.',
+        ],
+      },
+      {
+        titulo: 'As taxas',
+        afeta: ['contratos'],
+        itens: [
+          'Na Declaração, a taxa de cada contrato é a da lei do ano; a que escreveste no contrato aparece ao lado quando é outra.',
+          'Cada renovação conta a partir da taxa da anterior, como faz a AT, e um ano com uma renovação a meio fica com as duas taxas. A comunicação da duração faz-se uma vez por contrato e por renovação, e já não se pede todos os anos.',
+          'O limite dos 2 300 € das rendas moderadas mede-se com as rendas do ano, e não com a renda de hoje. As regras de 2025 e 2026 foram revistas: o quadro 10 com os códigos oficiais, os limites do arrendamento acessível da Portaria 454/2026/1, e a redução de 5 pontos por renda mais baixa também nos contratos de outubro a dezembro de 2023.',
+        ],
+      },
+      {
+        titulo: 'O resumo e os avisos',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'O imposto estimado faz-se titular a titular: a perda de um titular já não baixa o imposto do outro, e nenhuma linha mostra imposto negativo — aparece o prejuízo a reportar, com a condição dos 36 meses.',
+          'As despesas sem regra e as que dependem do caso (os seguros, a água e a luz, os honorários, «Outros») só contam depois de escolheres a coluna do Anexo F, e a Declaração lista-as uma a uma. O AIMI nunca entra nos gastos.',
+          'A Declaração avisa mais: contratos sem finalidade ou sem data de início, rendas depois do fim do contrato sem renovação, retenções que não batem com a renda, meses com duas rendas, rendas antecipadas por registar e rendas sem contrato, com o valor, porque também se declaram.',
+          'Cada linha dos quadros traz o número do campo do Anexo F (4001, 4501…) para preencheres por esta ordem, e no fim da página há o aviso de que quem declara és tu, ao lado do CSV e do PDF.',
+        ],
+      },
+      {
+        titulo: 'O CSV',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'O CSV do Anexo F passa a ter vírgula decimal e duas casas (6147,00), e os códigos (freguesia, natureza, campo) saem com os zeros à esquerda. Se já tinhas uma folha montada sobre ele, confere as fórmulas: as colunas antigas estão no mesmo sítio, e há colunas e linhas novas no fim.',
+        ],
+      },
+      {
+        titulo: 'O guia',
+        afeta: ['app'],
+        itens: [
+          'O guia do IRS das rendas está mais completo: a caução, as rendas isentas e os quadros onde se declaram, a dedução da renda da casa nova (quadro 4.4), o prazo das declarações de substituição e quem entrega o Modelo 44.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 76,
+    data: '2026-11-17',
+    titulo: 'Sem zoom também no browser do telemóvel',
+    seccoes: [
+      {
+        titulo: 'Telemóvel',
+        afeta: ['app'],
+        itens: [
+          'A app aberta no browser do telemóvel já não amplia com a pinça, mesmo nos browsers que deixam ampliar qualquer página, como o Samsung Internet com o «Zoom manual» ligado.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 75,
+    data: '2026-11-17',
+    titulo: 'Confirmar regista o movimento no dia de hoje',
+    seccoes: [
+      {
+        titulo: 'Planeados',
+        afeta: ['movimentos'],
+        itens: [
+          'Confirmar um planeado regista o movimento com a data do dia em que confirmas, e não com a data prevista. No «Rever» a data começa no dia de hoje e podes mudá-la.',
+          'Um planeado confirmado depois do mês continua a ser desse mês: a renda de outubro confirmada em novembro fica com outubro no «Mês a que respeita».',
+        ],
+      },
+      {
+        titulo: 'Contratos',
+        afeta: ['contratos'],
+        itens: [
+          'Na ficha de um contrato, os botões de registar as rendas já não se partem em várias linhas no telemóvel: quando não cabem lado a lado, cada um fica com a linha inteira.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 74,
+    data: '2026-11-15',
+    titulo: 'A secção que abriu ao arrastar volta a fechar',
+    seccoes: [
+      {
+        titulo: 'Tarefas',
+        afeta: ['imoveis', 'contratos'],
+        itens: [
+          'A arrastar uma tarefa, a secção recolhida que abre quando paras em cima dela volta a fechar se acabares por largar a tarefa noutro sítio.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 73,
+    data: '2026-11-14',
+    titulo: 'Sem zoom no telemóvel e as rendas antigas na ficha',
+    seccoes: [
+      {
+        titulo: 'Telemóvel',
+        afeta: ['app'],
+        itens: [
+          'A app já não amplia no telemóvel: tocar num campo (na Ajuda ou em qualquer formulário) não faz zoom, e a pinça e o duplo toque também não.',
+        ],
+      },
+      {
+        titulo: 'Contratos',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'Num contrato em vigor que começou há meses, a ficha tem «Registar as N rendas em falta» no cartão dos valores enquanto faltarem rendas desde o início: abre a janela para as registar de uma vez, com o valor de cada mês.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 72,
+    data: '2026-11-14',
+    titulo: 'Secções dentro de secções',
+    seccoes: [
+      {
+        titulo: 'Tarefas',
+        afeta: ['imoveis', 'contratos'],
+        itens: [
+          'As secções das tarefas funcionam como pastas: uma secção pode ter outras dentro, a qualquer profundidade, e a conta de cada uma soma tudo o que tem dentro.',
+          'Ao criar uma secção, escreve o caminho com «/» (por exemplo, «Obras/Cozinha/Elétrica»): as que faltam criam-se umas dentro das outras. No «Mudar o nome», mudar o caminho leva a secção, com o que tem dentro, para outro sítio.',
+          'Para mudar uma secção de sítio, arrasta-a pela pega do cabeçalho ou usa «Mover secção» no ⋯ dela.',
+          'A arrastar uma tarefa ou uma secção, para uns instantes por cima do nome de uma secção recolhida e ela abre-se.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 71,
+    data: '2026-11-14',
+    titulo: 'Rendas antigas, mês a mês',
+    seccoes: [
+      {
+        titulo: 'Contratos',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'Ao adicionar um contrato que já terminou, a app propõe registar as rendas dele de uma vez, ao valor do contrato. Se ficar para depois, a ficha do contrato tem o botão «Registar as rendas em falta».',
+          'Na janela «Preencher períodos», cada mês tem o seu valor: muda o de um aumento ou de um mês diferente, e deixa vazio o que não foi pago. O total acompanha.',
+          'Na ficha do contrato, o aviso de comunicar o contrato à AT (e o da comunicação de fevereiro) tem «Ver na ficha», que te leva ao cartão «Perante a AT».',
+          'No formulário de uma renda, o recibo eletrónico emitido marca-se num interruptor maior, que se toca na linha inteira.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 70,
+    data: '2026-11-13',
+    titulo: 'Anexos nos movimentos',
+    seccoes: [
+      {
+        titulo: 'Movimentos',
+        afeta: ['movimentos', 'anexos'],
+        itens: [
+          'Os movimentos passam a ter anexos: a fatura, o recibo ou o comprovativo, em imagem ou PDF. Adiciona-os no formulário do movimento, na secção «Anexos», antes dos Comentários.',
+          'Numa despesa que conta no Anexo F, o formulário lembra-te de juntar a fatura: é o que as Finanças pedem se quiserem ver a despesa.',
+          'Na ficha do movimento, os anexos ficam numa lista, e tocar abre cada um. Num movimento dividido por vários imóveis, o anexo vai com o movimento inteiro.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 69,
+    data: '2026-11-13',
+    titulo: 'A Análise com abas',
+    seccoes: [
+      {
+        titulo: 'Navegação',
+        afeta: ['app'],
+        itens: [
+          'A Avaliação, as Projeções e o IRS · Anexo F passam a ter abas no topo, como as Casas e o Dinheiro. No telemóvel, desliza de lado para passar de um para o outro.',
+          'No telemóvel, por baixo do nome da área, uma linha diz o estado do ecrã. Nos Contratos, quantos estão em vigor, a acabar e por começar.',
+          'Sem rede, a faixa vermelha diz que as alterações por enviar sobem quando houver rede.',
+          'Nas janelas com um botão só, o «Fechar» é azul em todas.',
+        ],
+      },
+      {
+        titulo: 'Menus',
+        afeta: ['app'],
+        itens: [
+          'Um menu aberto junto à ponta esquerda do ecrã já não sai pelo lado. Era o caso do «Mover» na janela de um ticket.',
+        ],
+      },
+    ],
+  },
+  {
     v: 68,
     data: '2026-11-12',
     titulo: 'O IRS das rendas, para toda a gente',
@@ -1636,7 +2260,7 @@ var VERSAO = AVISOS[0].v;
 /* Versão mínima aceite. Subir isto obriga toda a gente a atualizar antes de
    continuar a usar a app — é para quando uma versão antiga passa a estar
    errada, não para empurrar novidades. */
-var VERSAO_MINIMA = 58;
+var VERSAO_MINIMA = 82;
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { AVISOS: AVISOS, VERSAO: VERSAO, VERSAO_MINIMA: VERSAO_MINIMA, FUNCIONALIDADES: FUNCIONALIDADES };

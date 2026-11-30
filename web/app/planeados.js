@@ -27,13 +27,16 @@ function ctRecOf(c){return (db.recurring||[]).find(r=>r.auto&&r.tx&&r.tx.contrac
    a caução e os empréstimos recebidos são dinheiro que se devolve e não pagam
    mês nenhum — e a caução entra quase sempre no mês de início, que era o mês
    cuja renda planeada ficava calada. E conta pelo mês a que a renda respeita
-   (mesDaRenda): a de agosto paga a 3 de setembro é de agosto.
+   (mesDaRenda): a de agosto paga a 3 de setembro é de agosto. Uma renda
+   paga só em parte (t.parcial, a resposta «Pagamento parcial» do
+   movimento.js:txPerguntarRendaAbaixo) não fecha o mês: o resto fica em
+   dívida, e o planeado continua a pedi-lo (D115).
    Recebe: c — o contrato; iso — uma data AAAA-MM-DD.
    Devolve: true se já existe uma renda desse contrato para esse mês. */
 function rendaJaLancada(c,iso){
   if(!c||!iso)return false;
   const mes=String(iso).slice(0,7);
-  return (db.transactions||[]).some(t=>t.contractId===c.id&&ehRenda(t)&&mesDaRenda(t)===mes);
+  return (db.transactions||[]).some(t=>t.contractId===c.id&&ehRenda(t)&&!t.parcial&&mesDaRenda(t)===mes);
 }
 /* O mês a que uma renda respeita: o que o movimento diz (periodo), e a data
    nos que não o dizem (os de antes do campo, os que vêm de um planeado).
@@ -70,9 +73,11 @@ function primeiraDesdeACompra(id,dia){
    início antes — um contrato «desde 1870» numa casa comprada em 2020 pedia
    600 rendas em atraso (ticket de QA a3a6d2d4).
    Recebe: c — o contrato; next — o cursor atual; minNext — a primeira
-   ocorrência que o contrato permite; from — o dia de pagamento.
+   ocorrência que o contrato permite; from — o dia de pagamento; semFim
+   (opcional) — true para não parar no fim do contrato (o que continua depois
+   do termo, ctRendaDepoisDoTermo).
    Devolve: a data do cursor, ou '' se já passou do fim do contrato. */
-function cursorDaRenda(c,next,minNext,from){
+function cursorDaRenda(c,next,minNext,from,semFim){
   const passo=(iso,n)=>{const d=new Date(iso+'T00:00:00');let y=d.getFullYear(),m=d.getMonth()+n;
     y+=Math.floor(m/12);m=((m%12)+12)%12;return dayInMonth(y,m,from)};
   const chao=primeiraDesdeACompra((c||{}).propertyId,from);
@@ -96,8 +101,116 @@ function cursorDaRenda(c,next,minNext,from){
     if(rendaJaLancada(c,ant))break;
     x=ant;
   }
-  if(c.end&&x>c.end)return '';     // já não há renda nenhuma a pedir
+  if(!semFim&&c.end&&x>c.end)return '';     // já não há renda nenhuma a pedir
   return x;
+}
+/* O contrato continua depois do termo? Um contrato com prazo certo
+   renova-se sozinho no termo (Código Civil, art. 1096.º), e muita gente
+   continua a registar as rendas sem carregar em «Renovar…». Com o termo (o
+   c.end com as renovações registadas, irs.js:irsFimEfetivo) já passado, sem
+   «Terminar contrato» (active a false, ou o dia da cessação,
+   irs.js:irsCessacao) e com uma renda de um mês depois do termo (mesDaRenda:
+   a do último mês paga com atraso não conta), o planeado da renda fica e
+   continua a pedir as seguintes. Apagá-lo calava as rendas que a pessoa
+   continua a receber, e que se declaram (D15); a Declaração diz o resto
+   (fisco-avisos.js).
+   Recebe: c — o contrato.
+   Devolve: true ou false. */
+function ctRendaDepoisDoTermo(c){
+  if(!c||c.active===false)return false;
+  const fim=String(irsFimEfetivo(c)||'');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(fim)||fim>=today())return false;
+  if(irsCessacao(c).data)return false;
+  const mes=fim.slice(0,7);
+  return (db.transactions||[]).some(t=>t.contractId===c.id&&ehRenda(t)&&mesDaRenda(t)>mes);
+}
+/* O molde do movimento da renda de um contrato: receita, na categoria das
+   Rendas (e na Renda mensal) quando existem — pelo id, com o nome que tiverem
+   nesta conta (dados.js:catDoIdIrs, N005) —, com o imóvel e o contrato. É o tx
+   do planeado da renda (syncContractRec) e o do plano de um contrato terminado
+   (ctPlanoTerminado).
+   Recebe: c — o contrato.
+   Devolve: o molde (objeto). */
+function ctMoldeDaRenda(c){
+  const n=catDoIdIrs('catsIn','rendas/renda-mensal')||catDoIdIrs('catsIn','rendas')||{category:'',sub:''};
+  return {kind:'income',label:'Renda '+ctName(c),amount:c.rent,propertyId:c.propertyId,contractId:c.id,category:n.category,sub:n.sub,split:null};
+}
+/* Um contrato que já terminou não tem planeado de renda (syncContractRec só
+   os quer vivos), e por isso a janela do preenchimento não tinha por onde lhe
+   pegar: quem adiciona um contrato antigo, já acabado, ficava sem maneira de
+   registar as rendas dele de uma vez (KAN-132). Este é o plano que ele teria,
+   sem ir para db.recurring: o molde da renda, mensal, no dia do pagamento, do
+   início ao dia em que o contrato acabou mesmo (a cessação, fisco.cessacao —
+   irs.js:irsCessacao), ou ao termo estipulado (c.end) quando não a há, ou até
+   hoje, num terminado sem fim escrito. Contava sempre até ao c.end, e um
+   contrato que acabou a 30/06 com o termo em 2029 pedia as rendas de julho a
+   hoje, que nunca existiram (N031).
+   Recebe: c — o contrato.
+   Devolve: o plano ({id, virtual, every, next, end, name, tx}), ou null quando
+   o contrato não terminou, não tem renda nem início, ou tem planeado. */
+function ctPlanoTerminado(c){
+  if(!c||ctEstado(c)!=='terminado'||!(c.rent>0)||!/^\d{4}-\d{2}-\d{2}$/.test(String(c.start||'')))return null;
+  if(ctRecOf(c))return null;
+  const from=Math.max(1,Math.min(31,c.payDay||1)),tx=ctMoldeDaRenda(c);
+  return {id:'ct-fim:'+c.id,virtual:true,every:'month',next:dayInMonth(Number(c.start.slice(0,4)),Number(c.start.slice(5,7))-1,from),
+    until:'',end:irsCessacao(c).data||c.end||today(),name:tx.label,tx};
+}
+/* As rendas que faltam a um contrato terminado: as datas do plano dele
+   (ctPlanoTerminado) sem renda registada nesse mês (datasEmFalta).
+   Recebe: c — o contrato.
+   Devolve: array de datas AAAA-MM-DD; vazio quando não é o caso. */
+function ctRendasEmFalta(c){
+  const r=ctPlanoTerminado(c);
+  return r?datasEmFalta(r):[];
+}
+/* As rendas por registar de qualquer contrato, para o botão da ficha
+   (contrato.js:ctValores). Num terminado, as do plano dele (ctRendasEmFalta).
+   Num em vigor, as do planeado da renda desde o início do contrato
+   (datasEmFalta), e também no que continua depois do termo
+   (ctRendaDepoisDoTermo), que guarda o planeado — o planeado de um contrato novo arranca no mês corrente, e
+   até ao dia da renda nem há linha por confirmar em Planeados, por isso a
+   janela que abre ao adicioná-lo era o único caminho até elas (pedido de
+   2026-11-14). Só com duas ou mais, como no ⋯ da linha por confirmar: uma só é
+   a deste mês, que o «Registar renda» já trata. O resto de uma renda paga só
+   em parte conta como uma delas (linhasPorPreencher, KAN-129-9), e basta ele
+   para o botão aparecer: não há outro caminho para o registar de uma vez.
+   Recebe: c — o contrato.
+   Devolve: {datas, recId} — as datas AAAA-MM-DD (as em falta e as dos restos,
+   pela ordem dos meses) e o id do planeado (vazio num terminado); datas vazio
+   quando não há nada a mostrar. */
+function ctRendasPorRegistar(c){
+  const rt=ctPlanoTerminado(c),fim=rt?linhasPorPreencher(rt):[];
+  if(fim.length)return {datas:fim.map(x=>x.date),recId:''};
+  const r=c&&(ctEstado(c)!=='terminado'||ctRendaDepoisDoTermo(c))&&servicoLigado('recurring')?ctRecOf(c):null;
+  const ls=r&&!(r.tx||{}).loanId?linhasPorPreencher(r):[];
+  return ls.length>=2||ls.some(x=>x.resto)?{datas:ls.map(x=>x.date),recId:r.id}:{datas:[],recId:''};
+}
+/* As rendas de um contrato que estão por receber, cada uma com o seu valor
+   (KAN-129-4: com várias em falta, o resto de uma renda paga só em parte
+   ficava escondido, e só se via a renda inteira). Os meses com rendas pagas
+   só em parte (t.parcial, D115) cuja soma fica abaixo da renda desse mês —
+   a do contrato nesse mês (recRendaDoContrato), senão a de hoje —, com o
+   resto e divida:true; e os meses sem renda nenhuma, do planeado da renda
+   (datasEmFalta) ou, num terminado, do plano dele (ctRendasEmFalta), com a
+   renda do mês. Pela ordem dos meses.
+   Recebe: c — o contrato.
+   Devolve: [{mes:'AAAA-MM', nome, valor, divida}] — nome é o mês por
+   extenso (recMesPorExtenso) —, vazio sem nada por receber. */
+function ctRendasEmDivida(c){
+  if(!c)return [];
+  const renda=mes=>recRendaDoContrato(c,mes)||r2(Number(c.rent)||0),porMes={};
+  (db.transactions||[]).forEach(t=>{
+    if(!t||t.contractId!==c.id||!ehRenda(t))return;
+    const m=mesDaRenda(t);if(!m)return;
+    const x=porMes[m]||(porMes[m]={pago:0,parcial:false});
+    x.pago=r2(x.pago+rendaBruta(t));if(t.parcial)x.parcial=true;
+  });
+  const out=Object.keys(porMes).filter(m=>porMes[m].parcial&&porMes[m].pago<renda(m)-0.005)
+    .map(m=>({mes:m,valor:r2(renda(m)-porMes[m].pago),divida:true}));
+  const r=servicoLigado('recurring')&&(ctEstado(c)!=='terminado'||ctRendaDepoisDoTermo(c))?ctRecOf(c):null;
+  const datas=r?datasEmFalta(r):ctRendasEmFalta(c);
+  datas.forEach(d=>{const m=String(d).slice(0,7);if(!porMes[m]&&!out.some(o=>o.mes===m))out.push({mes:m,valor:renda(m),divida:false})});
+  return out.sort((a,b)=>a.mes.localeCompare(b.mes)).map(x=>Object.assign(x,{nome:recMesPorExtenso(x.mes)}));
 }
 /* Mantém a recorrência automática da renda de um contrato: cria-a, atualiza-a
    ou remove-a conforme o contrato esteja ativo, com renda e com o automático
@@ -105,21 +218,28 @@ function cursorDaRenda(c,next,minNext,from){
    adiam a primeira ocorrência. A atualização passa pelo aplicaPlanoNaRec, o
    mesmo das prestações: despejar o modelo inteiro por cima apagava a divisão
    entre proprietários que o utilizador tinha dado à renda (o modelo traz
-   split:null) e a categoria escolhida à mão. Mexe em db.recurring — quem
-   chama grava.
+   split:null) e a categoria escolhida à mão. Antes, passa à frente as
+   ocorrências já vencidas dos encargos do imóvel que o contrato põe a cargo
+   do inquilino (recSaltarEncargosDoInquilino, Q13). Mexe em db.recurring —
+   quem chama grava.
    Recebe: c — o contrato a sincronizar (objeto de db.contracts).
    Devolve: nada — mexe em db.recurring; quem chama grava. */
 function syncContractRec(c){
+  /* os encargos do imóvel que este contrato põe a cargo do inquilino (Q13)
+     deixam de se pedir ao senhorio nos meses em que ele está em vigor */
+  recSaltarEncargosDoInquilino((c||{}).propertyId);
   /* ctVivo e não isActive: um contrato que só começa daqui a um ano tem de
      ter a renda marcada desde já. Com o isActive, ela era apagada no arranque
      seguinte — e com ela a divisão entre proprietários e a categoria que a
      pessoa lhe tinha dado. O cálculo do «next», logo abaixo, já nunca marca
      nada antes do início. */
-  const r=ctRecOf(c),want=ctVivo(c)&&c.rent>0&&c.autoRec!==false;
+  /* nem o que continua depois do termo (ctRendaDepoisDoTermo): esse fica,
+     sem fim, até alguém o renovar ou terminar (D15) */
+  const depois=ctRendaDepoisDoTermo(c),fimDoPlano=depois?'':(c.end||'');
+  const r=ctRecOf(c),want=(ctVivo(c)||depois)&&c.rent>0&&c.autoRec!==false;
   if(!want){if(r)db.recurring=db.recurring.filter(x=>x.id!==r.id);return}
   const from=Math.max(1,Math.min(31,c.payDay||1)),to=Math.max(from,Math.min(31,c.payDayTo||from));
-  const inc=catsIn(),cat='Rendas' in inc?'Rendas':'',sub=cat&&(inc[cat]||[]).indexOf('Renda mensal')>-1?'Renda mensal':'';
-  const tx={kind:'income',label:'Renda '+ctName(c),amount:c.rent,propertyId:c.propertyId,contractId:c.id,category:cat,sub,split:null};
+  const tx=ctMoldeDaRenda(c);
   /* A primeira ocorrência nunca é antes do início do contrato — nem antes dos
      meses de renda antecipada, quando os há. Vale para os dois ramos abaixo:
      o que cria a recorrência e o que atualiza uma que já existe. Só o
@@ -135,7 +255,11 @@ function syncContractRec(c){
     if(!(c.advance>0)&&c.start>dayInMonth(y2,m2,to)){m2++;if(m2>11){m2=0;y2++}}
     minNext=dayInMonth(y2,m2,from);
   }
-  if(r){aplicaPlanoNaRec(r,tx,tx.label);r.end=c.end||'';
+  if(r){
+    /* com retenção na fonte, o montante é o que entra (recRendaComRetencao) */
+    const v=recRendaComRetencao(r,c);tx.amount=v.amount;
+    aplicaPlanoNaRec(r,tx,tx.label);r.end=fimDoPlano;
+    if(v.retencao!==(Number(r.tx.retencao)||0))r.tx.retencao=v.retencao;
     /* se os dias da janela mudarem no contrato, a janela acompanha (mantendo o mês em curso) */
     if(r.next){const d=new Date(r.next+'T00:00:00');r.next=dayInMonth(d.getFullYear(),d.getMonth(),from);r.until=to>from?dayInMonth(d.getFullYear(),d.getMonth(),to):''}
     /* O cursor acompanha o contrato nos DOIS sentidos, e nunca passa por cima
@@ -148,7 +272,7 @@ function syncContractRec(c){
        desse mês: sem isto, o arranque seguinte voltava a pedir os meses
        largados de propósito. */
     const desde=recDesde(r),chaoRec=desde?dayInMonth(Number(desde.slice(0,4)),Number(desde.slice(5,7))-1,from):'';
-    const x=cursorDaRenda(c,r.next,chaoRec&&(!minNext||minNext<chaoRec)?chaoRec:minNext,from);
+    const x=cursorDaRenda(c,r.next,chaoRec&&(!minNext||minNext<chaoRec)?chaoRec:minNext,from,depois);
     if(!x){db.recurring=db.recurring.filter(y=>y.id!==r.id);return}
     if(x!==r.next){const d=new Date(x+'T00:00:00');r.next=x;r.until=to>from?dayInMonth(d.getFullYear(),d.getMonth(),to):''}
     return}
@@ -156,11 +280,146 @@ function syncContractRec(c){
   const t=new Date(today()+'T00:00:00');let y=t.getFullYear(),m=t.getMonth();
   if(today()>dayInMonth(y,m,to)){m++;if(m>11){m=0;y++}}
   let next=dayInMonth(y,m,from),until=to>from?dayInMonth(y,m,to):'';
-  const x0=cursorDaRenda(c,next,minNext,from);
+  const x0=cursorDaRenda(c,next,minNext,from,depois);
   if(!x0)return;                   // um contrato que já acabou não estreia planeado nenhum
   if(x0!==next){const d=new Date(x0+'T00:00:00');next=x0;until=to>from?dayInMonth(d.getFullYear(),d.getMonth(),to):''}
   db.recurring=db.recurring||[];
-  db.recurring.push(normRec({auto:true,name:tx.label,autoName:tx.label,every:'month',next,until,end:c.end||'',tx}));
+  db.recurring.push(normRec({auto:true,name:tx.label,autoName:tx.label,every:'month',next,until,end:fimDoPlano,tx}));
+}
+/* O montante e a retenção do planeado da renda de um contrato (D23). A renda
+   do contrato (c.rent) é a renda bruta, e o movimento guarda o que entrou: com
+   retenção na fonte no planeado, o montante é a renda menos a retenção
+   (irs-papeis.js:rendaBruta soma-as de volta). Era sempre a renda inteira, e
+   a retenção por cima: 1 000 € de renda com 250 € retidos davam 1 250 € de
+   renda ilíquida no Anexo F. Quando a renda do contrato muda, a retenção
+   acompanha-a na mesma proporção (é uma taxa da renda: 25 %). Um planeado com
+   o montante ainda igual à renda inteira (o que a app lá punha) fica com a
+   retenção que tem, e o montante passa a ser a renda menos ela.
+   Recebe: r — o planeado da renda (null quando ainda não existe); c — o contrato.
+   Devolve: {amount, retencao} — em euros, ao cêntimo; retencao 0 sem retenção. */
+function recRendaComRetencao(r,c){
+  const renda=r2(Number((c||{}).rent)||0),t=(r&&r.tx)||{};
+  let ret=r2(Number(t.retencao)||0);
+  if(!(ret>0)||!(renda>0))return {amount:renda,retencao:ret>0?ret:0};
+  const a=r2(Number(t.amount)||0),bruto=r2(a+ret),difere=(x,y)=>Math.abs(x-y)>0.005;
+  if(difere(bruto,renda)&&difere(a,renda)&&bruto>0)ret=r2(ret*renda/bruto);
+  ret=Math.min(ret,renda);
+  return {amount:r2(renda-ret),retencao:ret};
+}
+/* A renda do contrato num mês, quando se sabe que é a de hoje (c.rent): sem
+   atualização anual (c.increase vazio ou 0), desde o início do contrato; com
+   ela, desde o último aniversário do início até hoje — antes dele a renda
+   era outra, e a app não guarda a história. É a renda com que o Confirmar
+   (recAbaixoDoContrato) e o formulário da renda (movimento.js:txRendaAbaixo,
+   N080) comparam o que entra: um planeado com o que a gestora transfere
+   (950 € numa renda de 1 000 €) não é a renda do recibo.
+   Recebe: c — o contrato; mes — 'AAAA-MM'.
+   Devolve: a renda em euros (número), ou 0 quando não se sabe (antes do
+   início, antes da última atualização, sem renda). */
+function recRendaDoContrato(c,mes){
+  const renda=r2(Number((c||{}).rent)||0),ini=String((c||{}).start||'');
+  if(!(renda>0)||!/^\d{4}-\d{2}$/.test(String(mes||'')))return 0;
+  const temIni=/^\d{4}-\d{2}-\d{2}$/.test(ini);
+  if(temIni&&mes<ini.slice(0,7))return 0;
+  if(c.increase==null||Number(c.increase)===0||!temIni)return renda;
+  const h=today();let y=Number(h.slice(0,4));
+  if(String(y)+ini.slice(4)>h)y--;
+  const desde=y<Number(ini.slice(0,4))?ini.slice(0,7):String(y)+ini.slice(4,7);
+  return mes>=desde?renda:0;
+}
+/* A renda seguinte com a retenção que a anterior teve (N081). Com janeiro e
+   fevereiro registados com o retido na fonte e o planeado sem retenção, o
+   Confirmar de março gravava a renda sem ela, e o aviso da Declaração calava-
+   se (já havia retenções no ano). A proposta: a última renda registada deste
+   contrato antes do mês do planeado (pelo mês a que respeita, sem as pagas só
+   em parte) teve retenção, e o planeado não tem; a mesma taxa sobre a renda
+   do contrato nesse mês (recRendaDoContrato) ou, sem ela, sobre o montante
+   do planeado.
+   Recebe: r — o planeado.
+   Devolve: {amount, retencao, mes, retAntes, brutaAntes} — o que entra, o
+   retido, o mês da renda anterior e o que ela teve —, ou null. */
+function recRetencaoProposta(r){
+  const t=(r&&r.tx)||{},mes=recPeriodo(r);
+  if(t.kind!=='income'||!t.contractId||!mes||(Number(t.retencao)||0)>0)return null;
+  const c=contract(t.contractId);
+  if(!c||irsReceitaDe(Object.assign({},t,{date:r.next})).papel!=='renda')return null;
+  const ant=(db.transactions||[]).filter(x=>x&&x.contractId===c.id&&ehRenda(x)&&!x.parcial&&mesDaRenda(x)<mes)
+    .sort((a,b)=>mesDaRenda(b).localeCompare(mesDaRenda(a))||String(b.date||'').localeCompare(String(a.date||'')))[0];
+  const ret=ant?r2(Number(ant.retencao)||0):0,bruta=ant?r2(rendaBruta(ant)):0;
+  if(!(ret>0)||!(bruta>0))return null;
+  const base=r2(recRendaDoContrato(c,mes)||Number(t.amount)||0);
+  if(!(base>0))return null;
+  const nova=Math.min(base,r2(base*ret/bruta));
+  return {amount:r2(base-nova),retencao:nova,mes:mesDaRenda(ant),retAntes:ret,brutaAntes:bruta};
+}
+/* Leva a retenção na fonte ao planeado da renda de um contrato: a taxa sobre
+   a renda do contrato, e o montante passa a ser o que entra (D23; o
+   syncContractRec mantém-na quando a renda muda, recRendaComRetencao). Só a
+   quem pode alterar o planeado.
+   Recebe: c — o contrato; taxa — a percentagem da renda retida (ex.: 25).
+   Devolve: true se mudou o planeado; false sem planeado, sem renda, sem
+   permissão ou com uma taxa fora de (0, 100). */
+function recLevarRetencao(c,taxa){
+  const r=c?ctRecOf(c):null,tx=Number(taxa),renda=r2(Number((c||{}).rent)||0);
+  if(!r||!r.tx||!(tx>0)||tx>=100||!(renda>0))return false;
+  if(!podeEditar(c.propertyId,'rec.add',r))return false;
+  const ret=r2(renda*tx/100);
+  r.tx.retencao=ret;r.tx.amount=r2(renda-ret);
+  return true;
+}
+/* As taxas de retenção que um contrato pode ter num ano: as do bloco
+   retencao da versão desse ano (irs-AAAA.js), pelo fisco-avisos.js:
+   fiscoAvRetencaoCerta quando a Declaração está nesta conta (a renda
+   moderada só nas rendas que cabem nela); sem ela, a taxa geral.
+   Recebe: c — o contrato; ano — o ano (número).
+   Devolve: {taxas:[%], minimo:€} — taxas vazio quando a versão não as diz. */
+function recTaxasDeRetencao(c,ano){
+  const certa=servicoLigado('fisco')?fiscoAvRetencaoCerta(c,{date:today()},ano):null;
+  if(certa)return {taxas:certa.taxas.filter(x=>Number(x)>0),minimo:Number(certa.minimo)||0};
+  const R=(irsAno(ano)||{}).retencao;
+  return {taxas:R&&Number(R.taxa)>0?[Number(R.taxa)]:[],minimo:0};
+}
+/* Ao marcar «Retém IRS na fonte» na ficha de um inquilino (pessoas.js),
+   propõe levar a retenção ao planeado da renda dos contratos dele que estão
+   em vigor e cujo planeado ainda não a tem (N081): sem isto, cada Confirmar
+   registava a renda inteira sem retido, e as Retenções na fonte do Anexo F
+   ficavam a 0 €. Uma folha com a taxa (ou as taxas) do ano e «Agora não»;
+   escolhida, recLevarRetencao em cada um, com Anular. Uma retenção abaixo do
+   mínimo da versão não se propõe.
+   Recebe: tid — o id do inquilino.
+   Devolve: true se abriu a pergunta; false quando não há o que propor. */
+function recPropoeRetencaoDoInquilino(tid){
+  if(!tid)return false;
+  const ano=Number(today().slice(0,4));
+  const alvos=(db.contracts||[]).filter(c=>c&&(c.tenantIds||[]).indexOf(tid)>-1&&Number(c.rent)>0&&(ctVivo(c)||ctRendaDepoisDoTermo(c)))
+    .map(c=>({c,r:ctRecOf(c),tx:recTaxasDeRetencao(c,ano)}))
+    .filter(x=>x.r&&x.r.tx&&!((Number(x.r.tx.retencao)||0)>0)&&x.tx.taxas.length&&podeEditar(x.c.propertyId,'rec.add',x.r));
+  if(!alvos.length)return false;
+  const taxas=[...new Set([].concat(...alvos.map(x=>x.tx.taxas)))].sort((a,b)=>b-a);
+  const um=alvos.length===1?alvos[0]:null;
+  const cabe=(x,tx)=>x.tx.taxas.indexOf(tx)>-1&&!(x.tx.minimo>0&&r2(Number(x.c.rent)*tx/100)<x.tx.minimo);
+  const moderada=Number(((irsAno(ano)||{}).retencao||{}).moderada)||0;
+  const opts=taxas.filter(tx=>alvos.some(x=>cabe(x,tx))).map(tx=>{
+    const ret=um?r2(Number(um.c.rent)*tx/100):0;
+    return {v:tx,label:'Reter '+dec(tx)+' %'+(taxas.length>1&&tx===moderada?' (renda moderada)':''),icon:'check',
+      sub:um?euro2(r2(Number(um.c.rent)-ret))+' entram e '+euro2(ret)+' ficam retidos, em cada renda.'
+        :'Nas rendas planeadas de '+listaE(alvos.filter(x=>cabe(x,tx)).map(x=>ctName(x.c)))+'.'};
+  });
+  if(!opts.length)return false;
+  opts.push({v:0,label:'Agora não',icon:'x',sub:'O planeado fica sem retenção: o retido regista-se em cada renda, ao confirmar.'});
+  const nomes=listaE(alvos.map(x=>ctName(x.c)));
+  pickModal('O inquilino retém IRS: e a renda planeada?',opts,o=>{
+    closeModal();
+    if(!o||!(o.v>0))return;
+    const antes=alvos.map(x=>({id:x.r.id,amount:x.r.tx.amount,retencao:x.r.tx.retencao}));
+    const feitos=alvos.filter(x=>cabe(x,o.v)&&recLevarRetencao(x.c,o.v));
+    if(!feitos.length)return;
+    save();buildNav();render();
+    comDesfazer('A renda planeada passa a ter '+dec(o.v)+' % retidos na fonte.',()=>{
+      antes.forEach(a=>{const r=(db.recurring||[]).find(y=>y.id===a.id);if(r&&r.tx){r.tx.amount=a.amount;r.tx.retencao=a.retencao}});
+    });
+  },`<div class="hint u-fs-14px">Quem retém entrega à AT parte da renda por ti, e o recibo diz quanto. ${um?'A renda planeada de '+esc(nomes)+', '+euro2(um.c.rent)+', está':'As rendas planeadas de '+esc(nomes)+' estão'} sem retenção: com ela, o Confirmar regista o que entra e o retido, e as Retenções na fonte do Anexo F ficam certas.</div>`);
+  return true;
 }
 /* Varre as recorrências automáticas de contratos: apaga as órfãs (o contrato
    já não existe) e sincroniza cada contrato com syncContractRec. Uma
@@ -267,18 +526,30 @@ function proximoFimDoMes(mes){
    existem sem mexer no next que a pessoa acertou (aplicaPlanoNaRec), e apaga
    os que ficaram sem valor na ficha. Quando o número de prestações do IMI
    muda, refaz as prestações do zero; quando o mês do seguro muda, o planeado
-   vai para o fim desse mês. A categoria é a da árvore (Impostos / IMI,
-   Condomínio / Quota mensal, Seguros / Multirriscos) enquanto ela lá estiver,
+   vai para o fim desse mês. A categoria é a da árvore: o IMI pelo id do IRS
+   ('impostos/imi', com o nome que tiver nesta conta — dados.js:catDoIdIrs,
+   N005); o condomínio e o seguro, que não têm id, por Condomínio / Quota mensal
+   e Seguros / Multirriscos ou, com a categoria noutro nome, pela categoria
+   (sem id do IRS) que tem essa subcategoria — enquanto ela lá estiver,
    como a renda faz com as Rendas. Só nos imóveis de que sou dono: quem
    colabora recebe os planeados do dono com os registos da casa, e não os
-   cria por ele. Mexe em db.recurring — quem chama grava.
+   cria por ele. No fim passa à frente as ocorrências vencidas dos encargos
+   que um contrato em vigor põe a cargo do inquilino
+   (recSaltarEncargosDoInquilino, Q13). Mexe em db.recurring — quem chama grava.
    Recebe: p — o imóvel (objeto de db.properties).
    Devolve: nada — mexe em db.recurring; quem chama grava. */
 function syncPropRecs(p){
   if(!p||!cargoDe(p.id).dono)return;
-  const arv=cats(),catDe=(c,s)=>({category:c in arv?c:'',sub:c in arv&&(arv[c]||[]).indexOf(s)>-1?s:''});
+  const arv=cats(),catDe=(c,s)=>{
+    if(c in arv)return {category:c,sub:(arv[c]||[]).indexOf(s)>-1?s:''};
+    const k=Object.keys(arv).find(x=>Array.isArray(arv[x])&&arv[x].indexOf(s)>-1&&!catIrsId('cats',x));
+    return k?{category:k,sub:s}:{category:'',sub:''};
+  };
+  /* o IMI pelo id (N005): com os Impostos noutro nome, o planeado nasce na
+     categoria certa, e o IMI vai ao campo dele */
+  const imiCat=catDoIdIrs('cats','impostos/imi')||catDoIdIrs('cats','impostos')||catDe('Impostos','IMI');
   const imi=imiPrestacoes(p.imi),quer=imi.map(x=>({propRec:'imi',propRecN:x.n,amount:x.amount,every:'year',next:proximoFimDoMes(x.mes),
-    name:'IMI · '+p.name+(imi.length>1?' ('+x.n+'.ª de '+imi.length+')':''),cat:catDe('Impostos','IMI')}));
+    name:'IMI · '+p.name+(imi.length>1?' ('+x.n+'.ª de '+imi.length+')':''),cat:{category:imiCat.category,sub:imiCat.sub}}));
   /* o mês de hoje em 1–12 é, em base 0, o mês seguinte: o dia 1 que vem */
   if(p.condominio>0){let y=Number(today().slice(0,4)),m=Number(today().slice(5,7));if(m>11){m=0;y++}
     quer.push({propRec:'condominio',propRecN:0,amount:r2(p.condominio),every:'month',next:dayInMonth(y,m,1),name:'Condomínio · '+p.name,cat:catDe('Condomínio','Quota mensal')})}
@@ -296,6 +567,8 @@ function syncPropRecs(p){
     db.recurring.push(normRec({auto:true,name:q.name,autoName:q.name,every:q.every,next:q.next,tx}));
   });
   propRecsOf(p).forEach(r=>{if(!quer.some(q=>q.propRec===r.tx.propRec&&q.propRecN===(r.tx.propRecN||0)))db.recurring=db.recurring.filter(x=>x.id!==r.id)});
+  /* os que um contrato em vigor põe a cargo do inquilino não se pedem (Q13) */
+  recSaltarEncargosDoInquilino(p.id);
 }
 // Apaga os planeados da ficha de imóveis que já não existem e sincroniza os
 // dos imóveis vivos (syncPropRecs).
@@ -305,6 +578,240 @@ function syncAllPropRecs(){
   if(!servicoLigado('properties'))return;
   (db.recurring||[]).slice().forEach(r=>{if(r.auto&&(r.tx||{}).propRec&&!prop(r.tx.propertyId))db.recurring=db.recurring.filter(x=>x.id!==r.id)});
   db.properties.forEach(syncPropRecs);
+}
+/* ---- os encargos do imóvel a cargo do inquilino (Q13, D114) ----
+   O contrato diz que encargos do imóvel paga o inquilino (c.encargosInquilino,
+   ids de dados.js:ENCARGOS_DO_INQUILINO). Nos meses em que esse contrato está
+   em vigor, o planeado desse encargo do mesmo imóvel não se pede nem se
+   confirma: quem o confirmava deduzia o que não pagou. */
+/* O encargo do imóvel que um planeado paga: pelo planeado automático da ficha
+   do imóvel (tx.propRec: 'imi', 'condominio', 'seguro', ids fixos) e, num
+   planeado feito à mão, pela categoria que o IRS lê — o id do IMI
+   (dados.js:txCatIrsId, 'impostos/imi') ou a coluna do Anexo F
+   (irs-papeis.js:irsColunaDe: 'imi' ou 'condominio'). Nunca pelo nome: a
+   categoria pode ter outro nesta conta. O seguro e a água, luz e gás não têm
+   id nem coluna própria: feitos à mão não se reconhecem.
+   Recebe: r — o planeado (ou o molde, {tx}).
+   Devolve: o id do encargo ('condominio', 'imi', 'seguro'…), ou ''. */
+function recEncargoDoInquilino(r){
+  const t=(r&&r.tx)||{};
+  if(t.kind!=='expense'||!t.propertyId)return '';
+  const ids=ENCARGOS_DO_INQUILINO.map(e=>e.id);
+  if(t.propRec)return ids.indexOf(t.propRec)>-1?t.propRec:'';
+  if(txCatIrsId(t,true)==='impostos/imi')return 'imi';
+  const col=irsColunaDe(t).col;
+  return (col==='imi'||col==='condominio')&&ids.indexOf(col)>-1?col:'';
+}
+/* O contrato está em vigor neste mês, para os encargos que põe a cargo do
+   inquilino? Do mês do início ao mês do último dia em vigor: a cessação, o
+   termo de um terminado, ou o termo com as renovações (irs.js:irsFimReal).
+   Um contrato que continua depois do termo (ctRendaDepoisDoTermo) não tem
+   fim; um terminado sem data nenhuma não está em vigor.
+   Recebe: c — o contrato; mes — 'AAAA-MM'.
+   Devolve: true ou false. */
+function ctEmVigorNoMes(c,mes){
+  if(!c||!/^\d{4}-\d{2}$/.test(String(mes||'')))return false;
+  const ini=String(c.start||'').slice(0,7);
+  if(ini&&mes<ini)return false;
+  const fim=String(irsFimReal(c)||'');
+  if(!fim)return c.active!==false;
+  if(ctRendaDepoisDoTermo(c))return true;
+  return mes<=fim.slice(0,7);
+}
+/* Esta ocorrência do planeado é de um encargo que o inquilino paga? Um
+   contrato do mesmo imóvel, em vigor no mês dela (ctEmVigorNoMes), com esse
+   encargo em c.encargosInquilino (lido com cuidado: um contrato sem o campo
+   não suspende nada).
+   Recebe: r — o planeado; d — a data 'AAAA-MM-DD' da ocorrência.
+   Devolve: o contrato que o põe a cargo do inquilino, ou null. */
+function recSuspensaPeloInquilino(r,d){
+  const pid=((r||{}).tx||{}).propertyId;
+  if(!pid||!/^\d{4}-\d{2}-\d{2}$/.test(String(d||'')))return null;
+  /* primeiro os contratos da casa com encargos marcados: sem nenhum (o caso de
+     quase todos), nem se procura o encargo do planeado — isto corre a cada pintura */
+  const cs=(db.contracts||[]).filter(c=>c&&c.propertyId===pid&&Array.isArray(c.encargosInquilino)&&c.encargosInquilino.length);
+  if(!cs.length)return null;
+  const enc=recEncargoDoInquilino(r),mes=String(d).slice(0,7);
+  return enc?cs.find(c=>c.encargosInquilino.indexOf(enc)>-1&&ctEmVigorNoMes(c,mes))||null:null;
+}
+/* O planeado está suspenso pelo inquilino? A próxima ocorrência dele é de um
+   encargo que um contrato em vigor nesse mês põe a cargo do inquilino
+   (recSuspensaPeloInquilino). As vencidas já passaram à frente
+   (recSaltarEncargosDoInquilino), e a próxima é a que diz se o planeado está
+   parado: a lista dos Planeados põe-no à parte, em «Suspensos», e o
+   calendário não o mostra (KAN-129-3: marcar o condomínio no contrato
+   deixava o planeado na lista, como se continuasse a pedir-se). Volta sozinho
+   quando o contrato acaba ou o encargo se desliga.
+   Recebe: r — o planeado.
+   Devolve: o contrato que o suspende, ou null. */
+function recSuspenso(r){
+  return r&&r.next?recSuspensaPeloInquilino(r,r.next):null;
+}
+/* A frase curta de um planeado suspenso, na linha da lista: de quem é o
+   encargo e até quando.
+   Recebe: c — o contrato que o suspende (recSuspenso).
+   Devolve: o texto. */
+function recSuspensoTexto(c){
+  const fim=String(irsFimReal(c)||'');
+  return 'A cargo do inquilino ('+ctName(c)+')'+(fim&&!ctRendaDepoisDoTermo(c)?' até '+dPT(fim):' enquanto o contrato estiver em vigor');
+}
+/* O que o Confirmar diz de um planeado de um encargo que o inquilino paga
+   (recSuspensaPeloInquilino): de quem é, e até quando, sem o registar.
+   Recebe: c — o contrato que o põe a cargo do inquilino.
+   Devolve: a frase (texto). */
+function recFraseDoInquilino(c){
+  const fim=String(irsFimReal(c)||'');
+  return 'Este encargo é do inquilino enquanto o contrato '+ctName(c)+' estiver em vigor'+
+    (fim&&!ctRendaDepoisDoTermo(c)?' (até '+dPT(fim)+')':'')+': o planeado não o pede nesses meses. Se o pagaste tu, regista-o como despesa.';
+}
+/* Passa um planeado à ocorrência seguinte, sem mais nada: a largura da janela
+   next..until fica; «uma só vez», ou a seguinte para lá do fim (end), sai da
+   base. É o passo do recAdvance, sem o aviso e sem mexer no silêncio.
+   Recebe: r — o planeado (objeto de db.recurring).
+   Devolve: true se ficou, false se saiu. */
+function recPassarUma(r){
+  if(r.every==='once'){db.recurring=db.recurring.filter(x=>x.id!==r.id);return false}
+  const gap=r.until&&r.until>r.next?Math.round((new Date(r.until+'T00:00:00')-new Date(r.next+'T00:00:00'))/864e5):0;
+  r.next=nextDate(r.next,r.every);r.until=gap?addDays(r.next,gap):'';
+  if(r.end&&r.next>r.end){db.recurring=db.recurring.filter(x=>x.id!==r.id);return false}
+  return true;
+}
+/* Passa à frente, nos planeados das despesas de um imóvel, as ocorrências já
+   vencidas (até hoje) de um encargo que o inquilino paga nesse mês
+   (recSuspensaPeloInquilino). Sem isto o planeado ficava parado no primeiro
+   mês do contrato e, quando ele acabasse, pedia de uma vez todos os meses
+   que o inquilino pagou. As de hoje em diante esperam pelo dia delas: o
+   contrato pode acabar antes. O primeiro dia passado à frente fica no
+   planeado (r.saltadoDesde): quando o encargo se desliga no contrato, ou o
+   contrato acaba mais cedo, as ocorrências desde esse dia que já não são do
+   inquilino voltam a pedir-se. Só a quem é dono da casa, como o syncPropRecs:
+   quem colabora não mexe nos planeados do dono, e o recPorConfirmar já não
+   lhos pede.
+   Recebe: pid — o id do imóvel.
+   Devolve: nada — mexe em db.recurring; quem chama grava. */
+function recSaltarEncargosDoInquilino(pid){
+  if(!pid||!cargoDe(pid).dono)return;
+  const hoje=today(),iso=/^\d{4}-\d{2}-\d{2}$/;
+  (db.recurring||[]).slice().forEach(r=>{
+    if(!r||!r.tx||r.tx.propertyId!==pid||!recEncargoDoInquilino(r))return;
+    /* o encargo desligou-se (ou o contrato acabou mais cedo): as ocorrências
+       passadas à frente que já não são do inquilino voltam a pedir-se, desde
+       a primeira (r.saltadoDesde) — sem isto, marcar e desmarcar o condomínio
+       perdia a quota deste mês (KAN-129-3) */
+    const sd=String(r.saltadoDesde||'');
+    if(iso.test(sd)&&iso.test(String(r.next||''))&&sd<r.next){
+      let d=sd,g=0;
+      while(g++<1200&&d<r.next&&(recSuspensaPeloInquilino(r,d)||jaRegistado(r,d))){const s=nextDate(d,r.every);if(!(s>d))break;d=s}
+      if(d<r.next){
+        const gap=r.until&&r.until>r.next?Math.round((new Date(r.until+'T00:00:00')-new Date(r.next+'T00:00:00'))/864e5):0;
+        r.next=d;r.until=gap?addDays(d,gap):'';
+      }
+    }
+    if(r.saltadoDesde&&!(iso.test(String(r.next||''))&&recSuspensaPeloInquilino(r,r.next)))delete r.saltadoDesde;
+    const antes=String(r.next||'');
+    let guarda=0;
+    while(guarda++<1200&&iso.test(String(r.next||''))&&r.next<=hoje&&recSuspensaPeloInquilino(r,r.next)){
+      if(!recPassarUma(r))break;
+    }
+    /* o primeiro dia passado à frente fica guardado, para voltar ao desligar */
+    if(r.next!==antes&&!r.saltadoDesde&&(db.recurring||[]).indexOf(r)>-1)r.saltadoDesde=antes;
+  });
+}
+/* O planeado de um encargo do imóvel com a ocorrência neste mês: o que a
+   pergunta da renda abaixo (movimento.js:txPerguntarRendaAbaixo) oferece
+   saltar, quando o inquilino descontou o encargo na renda.
+   Recebe: pid — o id do imóvel; enc — o id do encargo (ENCARGOS_DO_INQUILINO);
+   mes — 'AAAA-MM'.
+   Devolve: o planeado, ou null. */
+function recDoEncargoNoMes(pid,enc,mes){
+  if(!pid||!enc||!mes)return null;
+  return (db.recurring||[]).find(r=>r&&r.tx&&r.tx.propertyId===pid&&recEncargoDoInquilino(r)===enc&&String(r.next||'').slice(0,7)===mes)||null;
+}
+/* Salta a ocorrência deste mês do planeado de um encargo (recDoEncargoNoMes),
+   sem registar nada: o inquilino pagou-o e descontou-o na renda, e confirmá-lo
+   também deduzia o mesmo dinheiro duas vezes (D114).
+   Recebe: id — o id do planeado.
+   Devolve: nada — mexe em db.recurring; quem chama grava. */
+function recSaltarEncargo(id){
+  const r=(db.recurring||[]).find(x=>x.id===id);if(r)recPassarUma(r);
+}
+/* ---- a renda paga só em parte (D115) ---- */
+/* O planeado da renda de um contrato com a ocorrência no mês a que uma renda
+   respeita: o que confirmo (recId), ou o automático do contrato (ctRecOf).
+   O montante dele mais a retenção é a renda em vigor nesse mês — nunca o
+   c.rent de hoje, que depois de uma atualização dava falsos alarmes nos meses
+   de antes. Sem planeado nesse mês, não há com que comparar.
+   Recebe: c — o contrato; mes — 'AAAA-MM'; recId (opcional) — o planeado que
+   se está a confirmar.
+   Devolve: o planeado, ou null. */
+function recDaRendaNoMes(c,mes,recId){
+  if(!c||!mes)return null;
+  const r=recId?(db.recurring||[]).find(x=>x.id===recId):ctRecOf(c);
+  if(!r||!r.tx||r.tx.kind!=='income'||r.tx.contractId!==c.id)return null;
+  return recPeriodo(r)===mes?r:null;
+}
+/* O que falta da renda do mês de um planeado, depois de uma renda paga só em
+   parte (t.parcial): a renda do planeado (montante mais retenção) menos as
+   rendas desse contrato já registadas nesse mês (mesDaRenda); a retenção do
+   resto é a do planeado menos a já retida. É o que o Confirmar regista, em
+   vez da renda inteira outra vez. Um planeado abaixo da renda do contrato
+   (o que a gestora transfere, N080) conta a renda do contrato quando ela se
+   sabe nesse mês (recRendaDoContrato): o pagamento parcial de 950 € num
+   planeado de 950 € deixava um resto de 0, e o Confirmar seguinte pedia a
+   renda inteira outra vez.
+   Recebe: r — o planeado.
+   Devolve: {amount, retencao} do resto, ou null quando não há renda nenhuma
+   desse mês (ou o planeado não é de uma renda de contrato). */
+function recRestoDaRenda(r){
+  const t=(r&&r.tx)||{},mes=recPeriodo(r);
+  if(t.kind!=='income'||!t.contractId||!mes)return null;
+  const ja=(db.transactions||[]).filter(x=>x.contractId===t.contractId&&ehRenda(x)&&mesDaRenda(x)===mes);
+  if(!ja.length)return null;
+  const c=contract(t.contractId);
+  const bruto=Math.max(r2((Number(t.amount)||0)+(Number(t.retencao)||0)),c?recRendaDoContrato(c,mes):0),resto=r2(bruto-sum(ja.map(rendaBruta)));
+  if(!(resto>0.005))return null;
+  const ret=Math.min(resto,Math.max(0,r2((Number(t.retencao)||0)-sum(ja.map(x=>Number(x.retencao)||0)))));
+  return {amount:r2(resto-ret),retencao:ret};
+}
+/* O que um planeado da renda pede agora quando o mês dele foi pago só em
+   parte (KAN-129-4: o cartão «Por confirmar» dizia a renda inteira, e o
+   resto em dívida não se via): o resto (recRestoDaRenda), com a renda do mês
+   e o que já entrou. Só numa renda de contrato com algum pagamento nesse mês.
+   Recebe: r — o planeado.
+   Devolve: {amount, retencao, renda, pago, mes} — o resto que entra, a
+   retenção dele, a renda do mês (bruta), o que já entrou (bruto) e o mês —,
+   ou null. */
+function recEmDivida(r){
+  const resto=recRestoDaRenda(r);if(!resto)return null;
+  const t=r.tx||{},mes=recPeriodo(r),c=contract(t.contractId);
+  const renda=Math.max(r2((Number(t.amount)||0)+(Number(t.retencao)||0)),c?recRendaDoContrato(c,mes):0);
+  return {amount:resto.amount,retencao:resto.retencao,renda,pago:r2(renda-resto.amount-resto.retencao),mes};
+}
+/* O nome de um mês por extenso, com o ano quando não é o corrente:
+   «setembro», «dezembro de 2025».
+   Recebe: mes — 'AAAA-MM'.
+   Devolve: o texto ('' com um mês inválido). */
+function recMesPorExtenso(mes){
+  const s=String(mes||'');if(!/^\d{4}-\d{2}$/.test(s))return '';
+  const nome=new Date(Number(s.slice(0,4)),Number(s.slice(5,7))-1,1).toLocaleDateString('pt-PT',{month:'long'});
+  return nome+(s.slice(0,4)!==today().slice(0,4)?' de '+s.slice(0,4):'');
+}
+/* A frase do resto em dívida de uma renda paga só em parte: «Em dívida:
+   300,00 € da renda de setembro (pagos 500,00 € de 800,00 €)».
+   Recebe: r — o planeado; d — o que recEmDivida devolveu.
+   Devolve: o texto. */
+function recEmDividaTexto(r,d){
+  const nome=recMesPorExtenso(d.mes);
+  return 'Em dívida: '+euro2(r2(d.amount+d.retencao))+' da renda de '+nome+' (pagos '+euro2(d.pago)+' de '+euro2(d.renda)+')';
+}
+/* O montante que um planeado pede agora: o resto de uma renda paga só em
+   parte (recEmDivida), senão o do planeado. É o valor das linhas por
+   confirmar e do total delas (pendLinha, pendTotal).
+   Recebe: r — o planeado.
+   Devolve: euros (número). */
+function recMontanteAPedir(r){
+  const d=recPorConfirmar(r)?recEmDivida(r):null;
+  return d?d.amount:(Number(((r||{}).tx||{}).amount)||0);
 }
 /* Este planeado é mesmo a prestação mensal da hipoteca l? Um pagamento de
    crédito mensal, que não é amortização antecipada, com um montante da ordem
@@ -403,6 +910,8 @@ function planoAntesDaCompra(r){
    mês — pela mesma regra do rendaJaLancada (só renda, e pelo mês a que
    respeita: uma caução não é a renda do mês de início); numa hipoteca, um
    pagamento dela; sem eles, um movimento do mesmo imóvel com a mesma descrição.
+   Fora dos contratos o mês é também o do periodo, quando o há (o mês previsto
+   que o confirmar guarda, recPeriodo), e senão o da data.
    Recebe: r — o plano recorrente; d — a data AAAA-MM-DD cujo mês se verifica.
    Devolve: true/false — se nesse mês o plano já tem o seu movimento. */
 function jaRegistado(r,d){
@@ -412,7 +921,7 @@ function jaRegistado(r,d){
   const alvo=r.tx.groupId?'g:'+r.tx.groupId:(r.tx.todos?'todos':'');
   return (db.transactions||[]).some(t=>{
     if(r.tx.contractId)return t.contractId===r.tx.contractId&&ehRenda(t)&&mesDaRenda(t)===mo;
-    if(String(t.date||'').indexOf(mo)!==0)return false;
+    if(mesDaRenda(t)!==mo)return false;
     if(r.tx.loanId)return t.loanId===r.tx.loanId;
     if(alvo&&t.lote&&t.lote.alvo===alvo)return t.label===r.tx.label;
     return t.propertyId===r.tx.propertyId&&t.label===r.tx.label;
@@ -428,7 +937,7 @@ function planoPrestacoesEmFalta(r){
   if(!x||r.tx.kind!=='loan'||r.tx.payType==='amortizacao')return [];
   const lista=loanPrestacoesEmFalta(x.l,db.transactions,today(),r.next||''),chao=recDesde(r);
   /* as de antes do «Começar a partir de hoje» ficam por registar */
-  return chao?lista.filter(p=>p.date>=chao):lista;
+  return lista.filter(p=>(!chao||p.date>=chao)&&!recDepoisDaVenda(r,p.date));
 }
 /* As datas do plano que já passaram sem movimento registado, da origem
    (início do contrato ou da hipoteca) até hoje, respeitando o fim do plano.
@@ -462,18 +971,98 @@ function datasEmFalta(r){
     d=seg;
     if(r.end&&d>r.end)break;
   }
-  return datas.filter(x=>!jaRegistado(r,x));
+  /* nem as de um encargo que o inquilino pagou nesse mês (Q13) */
+  return datas.filter(x=>!jaRegistado(r,x)&&!recDepoisDaVenda(r,x)&&!recSuspensaPeloInquilino(r,x));
 }
-/* recorrências vencidas (a data prevista já passou ou é hoje)
+/* Os restos em dívida do plano da renda de um contrato (KAN-129-9): o mês
+   com uma renda paga só em parte (t.parcial, D115) já tem renda, e por isso
+   não está nas datas em falta (datasEmFalta), mas o resto dele ainda se deve.
+   São os meses que o ctRendasEmDivida dá com divida, cada um com o resto que
+   o Confirmar registaria nesse mês (recRestoDaRenda, com a retenção dele),
+   no dia de pagamento do plano nesse mês; só os de até hoje, como as datas
+   em falta. Não há conta nova: as duas funções são as da ficha do contrato e
+   do «Por confirmar».
+   Recebe: r — o plano (o planeado da renda ou o planeados.js:ctPlanoTerminado).
+   Devolve: [{date, amount, retencao}] pela ordem dos meses; vazio fora das
+   rendas de contrato. */
+function recRestosEmDivida(r){
+  const t=(r&&r.tx)||{},c=t.kind==='income'&&t.contractId&&r.next?contract(t.contractId):null;
+  if(!c)return [];
+  const dia=Number(String(r.next).slice(8,10))||1,hoje=today();
+  return ctRendasEmDivida(c).filter(x=>x.divida).map(x=>{
+    const date=dayInMonth(Number(x.mes.slice(0,4)),Number(x.mes.slice(5,7))-1,dia);
+    const resto=date<=hoje?recRestoDaRenda(Object.assign({},r,{next:date})):null;
+    return resto?{date,amount:resto.amount,retencao:resto.retencao}:null;
+  }).filter(Boolean);
+}
+/* As linhas da janela do preenchimento de um plano (cloud/painel.js:fillAbrir)
+   e a conta dela nos botões que a abrem: as datas em falta (datasEmFalta) e,
+   numa renda de contrato, os restos das pagas só em parte (recRestosEmDivida),
+   cada um no lugar do seu mês.
+   Recebe: r — o plano.
+   Devolve: [{date, resto}] pela ordem das datas — resto é {amount, retencao}
+   numa renda paga só em parte, null nas que faltam inteiras. */
+function linhasPorPreencher(r){
+  const restos=recRestosEmDivida(r),meses={};
+  restos.forEach(x=>{meses[x.date.slice(0,7)]=1});
+  return datasEmFalta(r).filter(d=>!meses[String(d).slice(0,7)]).map(d=>({date:d,resto:null}))
+    .concat(restos.map(x=>({date:x.date,resto:{amount:x.amount,retencao:x.retencao}})))
+    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+}
+/* O dia em que foi vendido o imóvel de um planeado (p.vendido, que o «Marcar
+   como vendido» escreve; dados.js:imovelVendido), também quando a venda está
+   marcada para um dia que ainda não chegou.
+   Recebe: r — o planeado (ou o molde, {tx}).
+   Devolve: 'AAAA-MM-DD', ou '' sem imóvel, sem venda ou com a venda desfeita. */
+function recVendidoEm(r){
+  const pid=((r||{}).tx||{}).propertyId;if(!pid)return '';
+  const p=(db.properties||[]).find(x=>x&&x.id===pid);
+  const v=p&&typeof p.vendido==='string'?p.vendido:'';
+  return /^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
+}
+/* Esta ocorrência do planeado é de depois da venda do imóvel (D33)? Depois
+   do dia da venda a casa já não é minha: o IMI, o condomínio, o seguro, a
+   renda e o resto desse imóvel deixam de pedir confirmação (Pede atenção,
+   Planeados, agenda, preenchimento), e as de antes continuam. Não se apaga
+   nada: é a data que corta, e o «Desfazer venda» devolve-as.
+   Recebe: r — o planeado; d — a data 'AAAA-MM-DD' da ocorrência.
+   Devolve: true quando a casa já estava vendida nesse dia. */
+function recDepoisDaVenda(r,d){
+  const v=recVendidoEm(r);
+  return !!v&&/^\d{4}-\d{2}-\d{2}$/.test(String(d||''))&&String(d)>v;
+}
+/* O planeado acabou com a venda do imóvel? A próxima ocorrência dele já é
+   de depois do dia da venda (recDepoisDaVenda), e por isso não volta a
+   pedir nada: a prestação da hipoteca, a renda do contrato, o IMI e o
+   condomínio de um imóvel vendido. Sai da lista dos Planeados (vRecurring) e
+   da «Próxima renda» da ficha do contrato (contrato.js:ctValoresDaFicha):
+   chegavam lá com a próxima data depois da venda (KAN-127-6). Não se apaga
+   nada — o «Desfazer venda» devolve-os; os de antes da venda continuam até
+   serem confirmados.
+   Recebe: r — o planeado.
+   Devolve: true ou false. */
+function recAcabouNaVenda(r){return !!(r&&r.next&&recDepoisDaVenda(r,r.next))}
+/* O planeado está por confirmar? A data prevista já passou ou é hoje, não é
+   de depois da venda do imóvel (recDepoisDaVenda), nem de um encargo que um
+   contrato em vigor nesse mês põe a cargo do inquilino
+   (recSuspensaPeloInquilino, Q13): esse não se pede, nem fica em atraso.
+   Recebe: r — o planeado.
+   Devolve: true ou false. */
+function recPorConfirmar(r){
+  return !!(r&&r.next&&r.next<=today()&&!recDepoisDaVenda(r,r.next)&&!recSuspensaPeloInquilino(r,r.next));
+}
+/* recorrências vencidas (a data prevista já passou ou é hoje), sem as de
+   depois da venda do imóvel (recPorConfirmar)
    Devolve: a lista dessas recorrências (array de objetos de db.recurring). */
-function recPending(){const t=today();return (db.recurring||[]).filter(r=>r.next&&r.next<=t)}
+function recPending(){return (db.recurring||[]).filter(recPorConfirmar)}
 /* silenciada: continua por confirmar em Planeados, mas não avisa nem conta no menu
    Devolve: as vencidas que não estão silenciadas (array de objetos de db.recurring). */
 function recActive(){return recPending().filter(r=>!r.muted)}
-/* em atraso: passou o último dia da janela sem confirmação
+/* em atraso: passou o último dia da janela sem confirmação (e não é de
+   depois da venda do imóvel)
    Recebe: r — o planeado.
    Devolve: true se está em atraso. */
-const recIsLate=r=>!!(r.next&&r.next<=today()&&(r.until||r.next)<today());
+const recIsLate=r=>!!(recPorConfirmar(r)&&(r.until||r.next)<today());
 // as vencidas que ainda avisam e cuja janela já fechou — alimenta os alertas de atraso
 // Devolve: essas recorrências em atraso (array de objetos de db.recurring).
 function recLate(){return recActive().filter(recIsLate)}
@@ -485,10 +1074,8 @@ function recLate(){return recActive().filter(recIsLate)}
    Devolve: nada — altera r (ou tira-a de db.recurring); quem chama grava. */
 function recAdvance(r){
   r.muted=false;
-  if(r.every==='once'){db.recurring=db.recurring.filter(x=>x.id!==r.id);return}
-  const gap=r.until&&r.until>r.next?Math.round((new Date(r.until+'T00:00:00')-new Date(r.next+'T00:00:00'))/864e5):0;
-  r.next=nextDate(r.next,r.every);r.until=gap?addDays(r.next,gap):'';
-  if(r.end&&r.next>r.end){db.recurring=db.recurring.filter(x=>x.id!==r.id);toast('“'+r.name+'” chegou ao fim: deixa de se repetir.')}
+  /* o passo é o do recPassarUma; só o fim de um que se repetia se diz */
+  if(!recPassarUma(r)&&r.every!=='once')toast('“'+r.name+'” chegou ao fim: deixa de se repetir.');
 }
 /* Um planeado que termina ao ser confirmado: «uma só vez», ou com fim e a
    ocorrência seguinte já para lá dele — o que o recAdvance apaga em vez de
@@ -649,12 +1236,51 @@ function recTx(r,date){
   if(t.kind==='loan')t.loanId=recLoanId(r);
   return t;
 }
-/* confirmar sem abrir: cria o movimento na data prevista e passa à seguinte
-   Recebe: id — o id da recorrência a confirmar.
-   Devolve: nada — regista o movimento, grava e redesenha. */
-function quickConfirmRec(id){
+/* O mês a que respeita o movimento que confirmar um planeado regista: o da
+   data prevista (r.next). Confirmar regista o dinheiro no dia de hoje, e a
+   renda de outubro confirmada a 15 de novembro continua a ser a de outubro —
+   para o cursor (rendaJaLancada, mesDaRenda) e para o IRS (fisco.js, os anos
+   anteriores, só nas rendas). Vale para todos os planeados: a despesa ou a
+   prestação de setembro confirmada em novembro é a de setembro para o
+   jaRegistado, senão o «Preencher N em falta» dava novembro por registado.
+   Recebe: r — a recorrência a confirmar.
+   Devolve: 'AAAA-MM' (texto), ou '' sem data prevista. */
+function recPeriodo(r){
+  return /^\d{4}-\d{2}/.test(String((r&&r.next)||''))?String(r.next).slice(0,7):'';
+}
+/* Confirmar sem abrir: cria o movimento com a data de hoje (o dia em que o
+   dinheiro se regista, e não a data prevista, que num planeado em atraso já
+   passou; ticket de QA e8ec9555) e passa à seguinte. A renda de um contrato
+   leva o mês previsto em periodo (recPeriodo). O «Preencher N em falta»
+   (cloud/painel.js:fillCriar) não é confirmar: fica com a data de cada mês.
+   Numa renda cujo dia previsto é de outro ano que hoje (recPedeODia), não
+   regista: pergunta primeiro o dia em que entrou (recPerguntarDia), porque a
+   renda conta no IRS do ano em que se recebe (D22, decisão do Martinho).
+   O encargo que um contrato em vigor põe a cargo do inquilino não se confirma
+   (recSuspensaPeloInquilino, Q13), e a renda de um mês pago só em parte
+   regista o resto (recRestoDaRenda, D115).
+   Numa renda, antes de registar, as perguntas que mudam o que se regista,
+   uma de cada vez e só quando é o caso: o mês anterior com duas rendas (uma
+   delas pode ser esta, paga antes do dia: N146, recDuasRendasAntes); a
+   retenção que a renda anterior teve e o planeado não tem (N081,
+   recRetencaoProposta); o planeado abaixo da renda do contrato (N080,
+   recAbaixoDoContrato); e o dia em que entrou (D22). As respostas seguem no
+   `o` para a pergunta seguinte. Com o recibo (o «Confirmar e emiti o
+   recibo», recConfirmarComRecibo, D8), a renda nasce com ele marcado.
+   Recebe: id — o id da recorrência a confirmar; o (opcional) — as respostas
+   já dadas: {dia — o dia AAAA-MM-DD em que entrou (sem ele, hoje); recibo —
+   true para marcar o recibo eletrónico; duas — o mês anterior já
+   respondido; ret — a retenção aceite ({amount, retencao}) ou false;
+   abaixo — a renda do contrato aceite ({amount, retencao}) ou false}; um
+   texto em vez do objeto é o dia (a forma de antes).
+   Devolve: nada — regista o movimento, grava e redesenha (ou abre a pergunta). */
+function quickConfirmRec(id,o){
   const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
+  o=typeof o==='string'?{dia:o}:o&&typeof o==='object'?o:{};
+  const dia=/^\d{4}-\d{2}-\d{2}$/.test(String(o.dia||''))?String(o.dia):'';
   const recusa=recusaConfirmar(r);if(recusa)return toast(recusa);
+  if(recDepoisDaVenda(r,r.next))return toast('O imóvel foi vendido a '+dPT(recVendidoEm(r))+': o planeado já não pede nada depois disso.');
+  const sus=recSuspensaPeloInquilino(r,r.next);if(sus)return toast(recFraseDoInquilino(sus));
   /* sem saber a que hipoteca abate, o movimento saía sem crédito: abre-se para escolher */
   if(recSemCredito(r))return toast('Sem crédito associado — abre o planeado para escolher a hipoteca.');
   /* a mesma frase do formulário: confirmar depressa não pode aceitar o que o Guardar recusa */
@@ -668,14 +1294,264 @@ function quickConfirmRec(id){
     const mes=r.next;recAdvance(r);save();buildNav();render();
     return toast('Já havia a renda deste contrato de '+mesPt(mes)+' — o planeado saltou para o seguinte.');
   }
+  /* depois de um pagamento parcial, o que entra é o resto da renda, e não ela
+     outra vez (D115): as perguntas de baixo não são para ele */
+  const resto=recRestoDaRenda(r);
+  /* As perguntas abrem depois de quem chamou acabar: o «Pede atenção» refaz
+     a janela dele a seguir ao Confirmar (notificacoes.js), e a pergunta tem
+     de ficar por cima */
+  if(!resto&&!o.duas){const d=recDuasRendasAntes(r);if(d){setTimeout(()=>recPerguntarDuas(id,o,d),0);return}}
+  if(!resto&&o.ret===undefined){const p=recRetencaoProposta(r);if(p){setTimeout(()=>recPerguntarRetencao(id,o,p),0);return}}
+  /* o que entra: o resto, a retenção aceite, a renda do contrato aceite, ou o planeado */
+  const v=resto?{amount:resto.amount,retencao:resto.retencao}:o.abaixo?o.abaixo:o.ret?o.ret:null;
+  if(!resto&&o.abaixo===undefined){
+    const a=recAbaixoDoContrato(r,v||{amount:r.tx.amount,retencao:r.tx.retencao});
+    if(a){setTimeout(()=>recPerguntarAbaixo(id,o,a),0);return}
+  }
+  /* a renda de dezembro confirmada em janeiro (ou a de janeiro, que pode ter
+     entrado em dezembro): o ano do IRS é o do dia em que entrou, e esse
+     pergunta-se; as respostas de cima esperam por ele (recRespostas) */
+  if(!dia&&recPedeODia(r)){recRespostas={id,o};setTimeout(()=>recPerguntarDia(id),0);return}
   /* um planeado de um grupo ou de «Todos os imóveis» entra partido por imóvel,
      como pelo formulário (movimento.js:registarMolde); o que não se parte
      (um grupo sem imóveis) não avança o planeado */
-  const reg=registarMolde(recTx(r));if(reg.erro)return toast(reg.erro);
+  const mol=recTx(r,dia||today()),periodo=recPeriodo(r);if(periodo)mol.periodo=periodo;
+  if(v){mol.amount=v.amount;mol.retencao=v.retencao}
+  /* o «Confirmar e emiti o recibo» (D8): só onde a renda o pede */
+  if(o.recibo&&recPedeRecibo(r,dia||today()))mol.recibo=true;
+  const reg=registarMolde(mol);if(reg.erro)return toast(reg.erro);
   reg.partes.forEach(t=>{if(t.kind==='loan')applyLoan(t);db.transactions.push(t)});
   /* o movimento nasce aqui: o «Ver» abre a ficha dele (de vários imóveis, a primeira parte, que a ficha lê como o lote) */
   const nid=reg.partes[0].id;
-  recAdvance(r);save();buildNav();render();avisoComVer('Movimento confirmado.','transactions',()=>chamarServico('transactions','txView',nid));
+  recAdvance(r);save();buildNav();render();
+  avisoComVer(mol.recibo?'Renda confirmada, com o recibo eletrónico emitido.':'Movimento confirmado.','transactions',()=>chamarServico('transactions','txView',nid));
+}
+/* As respostas de um Confirmar que espera pela pergunta do dia (a última):
+   {id, o} — o planeado e o que já se respondeu (quickConfirmRec, confirmRec).
+   O «Confirmar» da folha do dia (recConfirmarNoDia) leva-as consigo; um
+   Confirmar novo de outro planeado substitui-as. null sem nenhum à espera. */
+let recRespostas=null;
+/* O «Confirmar e emiti o recibo» do Confirmar da renda (D8, maqueta 4): o
+   mesmo Confirmar, com o recibo eletrónico marcado na renda que nasce — num
+   toque, sem abrir o formulário e o «Editar» da renda depois (N062). As
+   perguntas do quickConfirmRec seguem como no Confirmar.
+   Recebe: id — o id do planeado.
+   Devolve: nada — confirma (ou abre a pergunta). */
+function recConfirmarComRecibo(id){quickConfirmRec(id,{recibo:true})}
+/* O Confirmar deste planeado cria uma renda que pede o recibo de renda
+   eletrónico? Uma receita de um contrato com o papel que o pede
+   (prazos.js:PZ_PAPEIS_RECIBO: a renda, a caução e as outras receitas
+   prediais da natureza 02; nunca a caução de um
+   direito real de habitação duradoura, pzCaucaoDoDhd), num contrato cujas
+   rendas o pedem (prazos.js:pzPedeRecibo: declarado, fora da categoria B e do
+   arrendamento rural, num imóvel em Portugal), sem a dispensa dos recibos no
+   ano do dia em que entra (irs-papeis.js:irsSituacao). É o que mostra o
+   «Confirmar e emiti o recibo» (D8) e o que o deixa marcar.
+   Recebe: r — o planeado; dia (opcional) — o dia AAAA-MM-DD da renda (hoje
+   por omissão).
+   Devolve: true ou false. */
+function recPedeRecibo(r,dia){
+  const t=(r&&r.tx)||{};
+  if(t.kind!=='income'||!t.contractId)return false;
+  const c=contract(t.contractId);if(!c)return false;
+  const d=/^\d{4}-\d{2}-\d{2}$/.test(String(dia||''))?String(dia):today();
+  const papel=irsReceitaDe(Object.assign({},t,{date:d})).papel;
+  if(PZ_PAPEIS_RECIBO.indexOf(papel)<0||pzCaucaoDoDhd(papel,c)||!pzPedeRecibo(c))return false;
+  return !irsSituacao(Number(d.slice(0,4))).dispensaRecibos;
+}
+/* O mês antes de outro.
+   Recebe: mes — 'AAAA-MM'.
+   Devolve: 'AAAA-MM'. */
+function recMesAnterior(mes){
+  const y=Number(String(mes).slice(0,4)),m=Number(String(mes).slice(5,7));
+  return m>1?y+'-'+String(m-1).padStart(2,'0'):(y-1)+'-12';
+}
+/* O mês antes do da renda deste planeado tem duas rendas do contrato, e a
+   segunda pode ser a deste mês, paga antes do dia (N146): a de dezembro paga
+   a 28/11 e registada pelo «+» com o mês da data ficou como a segunda de
+   novembro, e o planeado volta a pedir dezembro — quem a confirmava por
+   hábito registava uma renda que não recebeu. Só com duas ou mais rendas
+   inteiras (sem as pagas só em parte) que juntas passam de uma renda e meia
+   do planeado, e só quando posso alterar a mais recente.
+   Recebe: r — o planeado.
+   Devolve: {mes, t, n} — o mês anterior, a renda mais recente dele e quantas
+   tem —, ou null. */
+function recDuasRendasAntes(r){
+  const tx=(r&&r.tx)||{},mes=recPeriodo(r);
+  if(tx.kind!=='income'||!tx.contractId||!mes)return null;
+  const c=contract(tx.contractId);if(!c)return null;
+  const ant=recMesAnterior(mes);
+  const rs=(db.transactions||[]).filter(x=>x&&x.contractId===c.id&&ehRenda(x)&&!x.parcial&&mesDaRenda(x)===ant)
+    .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+  if(rs.length<2)return null;
+  const bruto=r2((Number(tx.amount)||0)+(Number(tx.retencao)||0));
+  if(bruto>0&&sum(rs.map(rendaBruta))<bruto*1.5)return null;
+  const t=rs[rs.length-1];
+  return podeEditar(t.propertyId,'tx.add',t)?{mes:ant,t,n:rs.length}:null;
+}
+/* A pergunta do mês anterior com duas rendas (recDuasRendasAntes): a mais
+   recente é a deste mês — passa a ser dela, e não se regista outra
+   (recEraDesteMes) — ou regista-se esta (o Confirmar segue).
+   Recebe: id — o id do planeado; o — as respostas já dadas; d — o que o
+   recDuasRendasAntes devolveu.
+   Devolve: nada — abre a folha. */
+function recPerguntarDuas(id,o,d){
+  const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
+  const este=pzMes(recPeriodo(r)),antes=pzMes(d.mes),quando=dPT(d.t.date);
+  pickModal(antes.charAt(0).toUpperCase()+antes.slice(1)+' tem '+d.n+' rendas deste contrato',[
+    {v:'era',label:'A de '+quando+' é a de '+este,icon:'check',sub:'Passa a ser a renda de '+este+', e não se regista outra.'},
+    {v:'nova',label:'Registar a renda de '+este,icon:'plus',sub:'As '+d.n+' são de '+antes+', e a de '+este+' entrou agora.'}],
+    x=>{closeModal();if(x&&x.v==='era')recEraDesteMes(id,d.t.id);else quickConfirmRec(id,Object.assign({},o,{duas:true}));recRefazAtencao()},
+    `<div class="hint u-fs-14px">A renda de ${esc(este)} pode já ter entrado: a de ${quando} (${euro2(rendaBruta(d.t))}) ficou como renda de ${esc(antes)}.</div>`);
+}
+/* «É a deste mês», na pergunta das duas rendas: a renda mais recente do mês
+   anterior passa a ser a do mês do planeado (o periodo), o planeado passa à
+   seguinte sem registar nada, com Anular.
+   Recebe: id — o id do planeado; tid — o id da renda.
+   Devolve: nada — grava e redesenha. */
+function recEraDesteMes(id,tid){
+  const r=(db.recurring||[]).find(x=>x.id===id),t=(db.transactions||[]).find(x=>x.id===tid);
+  if(!r||!t)return;
+  const mes=recPeriodo(r),antesT=t.periodo||'',antesR=JSON.parse(JSON.stringify(r));
+  t.periodo=mes;
+  recAdvance(r);save();buildNav();render();
+  comDesfazer('A renda de '+dPT(t.date)+' passou a ser a de '+pzMes(mes)+'.',()=>{
+    const x=(db.transactions||[]).find(y=>y.id===tid);if(x)x.periodo=antesT;
+    const i=(db.recurring||[]).findIndex(y=>y.id===id);
+    if(i>-1)db.recurring[i]=antesR;else{db.recurring=db.recurring||[];db.recurring.push(antesR)}
+  });
+}
+/* A pergunta da retenção (recRetencaoProposta): a renda anterior teve o
+   retido na fonte e o planeado não o tem. «Também teve» regista a renda com a
+   mesma taxa e leva-a ao planeado (para não voltar a perguntar); «Não teve»
+   regista o planeado como está.
+   Recebe: id — o id do planeado; o — as respostas já dadas; p — a proposta.
+   Devolve: nada — abre a folha. */
+function recPerguntarRetencao(id,o,p){
+  const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
+  const base=r2(Number(r.tx.amount)||0),ant=pzMes(p.mes);
+  pickModal('A renda de '+ant+' teve retenção na fonte',[
+    {v:'sim',label:'Também teve: '+euro2(p.amount)+' e '+euro2(p.retencao)+' retidos',icon:'check',sub:'O planeado passa a pedir a renda com a retenção.'},
+    {v:'nao',label:'Não teve: '+euro2(base),icon:'x',sub:'Regista o que o planeado diz, sem retenção.'}],
+    x=>{
+      closeModal();
+      if(x&&x.v==='sim'){
+        const rr=(db.recurring||[]).find(y=>y.id===id);
+        if(rr&&rr.tx&&podeEditar((rr.tx||{}).propertyId,'rec.add',rr)){rr.tx.amount=p.amount;rr.tx.retencao=p.retencao}
+        quickConfirmRec(id,Object.assign({},o,{ret:{amount:p.amount,retencao:p.retencao}}));
+      }else quickConfirmRec(id,Object.assign({},o,{ret:false}));
+      recRefazAtencao();
+    },
+    `<div class="hint u-fs-14px">Em ${esc(ant)}, o inquilino reteve ${euro2(p.retAntes)} de ${euro2(p.brutaAntes)} e entregou-os à AT por ti (vêm no recibo). O IRS conta a renda inteira, e o retido vai às Retenções na fonte. E esta renda?</div>`);
+}
+/* O planeado de uma renda está abaixo da renda do contrato (N080)? Quem
+   escreve no planeado o que a gestora transfere (950 € numa renda de
+   1 000 €) confirmava doze meses sem pergunta, e a Declaração ficava com a
+   renda líquida. Só numa renda de contrato do mês corrente ou do anterior —
+   onde o formulário (movimento.js:txRendaAbaixo) também compara com a renda
+   do contrato —, e só quando ela se sabe (recRendaDoContrato).
+   Recebe: r — o planeado; v — o que se vai registar ({amount, retencao}).
+   Devolve: {renda, bruto} — a renda do contrato e a do planeado —, ou null. */
+function recAbaixoDoContrato(r,v){
+  const t=(r&&r.tx)||{},mes=recPeriodo(r);
+  if(t.kind!=='income'||!t.contractId||!mes)return null;
+  const c=contract(t.contractId);
+  if(!c||irsReceitaDe(Object.assign({},t,{date:r.next})).papel!=='renda')return null;
+  const hoje=today().slice(0,7);
+  if(mes>hoje||mes<recMesAnterior(hoje))return null;
+  const renda=recRendaDoContrato(c,mes),bruto=r2((Number((v||{}).amount)||0)+(Number((v||{}).retencao)||0));
+  return renda>0&&bruto>0&&renda-bruto>0.005?{renda,bruto}:null;
+}
+/* A pergunta do planeado abaixo da renda do contrato (recAbaixoDoContrato):
+   «A renda é a do contrato» regista-a (com a retenção na mesma proporção) e
+   o planeado passa a pedi-la; «Entraram X» abre a renda no formulário, cujo
+   Guardar pergunta porquê — pagamento parcial, comissão da gestora, retenção
+   ou outro desconto (movimento.js:txPerguntarRendaAbaixo).
+   Recebe: id — o id do planeado; o — as respostas já dadas; a — o que o
+   recAbaixoDoContrato devolveu.
+   Devolve: nada — abre a folha. */
+function recPerguntarAbaixo(id,o,a){
+  const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
+  const v=o.ret?o.ret:{amount:r2(Number(r.tx.amount)||0),retencao:r2(Number(r.tx.retencao)||0)};
+  const ret=v.retencao>0?r2(v.retencao*a.renda/a.bruto):0,cheia={amount:r2(a.renda-ret),retencao:ret};
+  const c=contract(r.tx.contractId);
+  pickModal('O planeado está abaixo da renda do contrato',[
+    {v:'inteira',label:'A renda é a do contrato: '+euro2(a.renda),icon:'check',sub:'Regista-a, e o planeado passa a pedir esta renda.'},
+    {v:'menos',label:'Entraram '+euro2(v.amount),icon:'pen',sub:'Abre a renda para dizeres porquê: pagamento parcial, comissão da gestora, retenção ou outro desconto.'}],
+    x=>{
+      closeModal();
+      if(x&&x.v==='inteira'){
+        const rr=(db.recurring||[]).find(y=>y.id===id);
+        if(rr&&rr.tx&&podeEditar((rr.tx||{}).propertyId,'rec.add',rr)){rr.tx.amount=cheia.amount;rr.tx.retencao=cheia.retencao}
+        quickConfirmRec(id,Object.assign({},o,{abaixo:cheia}));
+      }else if(x)confirmRec(id,Object.assign({},o,{valores:v}));
+      recRefazAtencao();
+    },
+    `<div class="hint u-fs-14px">A renda do contrato ${esc(ctName(c))} é ${euro2(a.renda)}, e este planeado regista ${euro2(a.bruto)}. O IRS conta a renda do recibo, antes da comissão da gestora e de descontos, que se registam à parte, como despesa.</div>`);
+}
+/* Depois de uma resposta às perguntas do Confirmar, o «Pede atenção» de
+   baixo refaz-se, como depois do Confirmar dele: a linha com o mês já
+   confirmado confirmava outro ao segundo toque.
+   Devolve: nada. */
+function recRefazAtencao(){
+  const top=modalTop();
+  if(top&&top.title==='Pede atenção')notifModal(_atencaoFiltro);
+}
+/* O «Confirmar» de uma renda pergunta o dia em que entrou? Só numa renda (o
+   papel da Declaração, irs-papeis.js:irsReceitaDe: a renda e a caução, que
+   contam no ano em que se recebem) cujo dia previsto (r.next) é de outro ano
+   que hoje: a de dezembro confirmada em janeiro entrou em dezembro ou em
+   janeiro, e cada um é a Declaração de um ano diferente (D22, decisão do
+   Martinho). E na renda de janeiro confirmada em janeiro (N146): paga antes
+   do dia — o regime supletivo do Código Civil (art. 1075.º n.º 2) vence-a no
+   1.º dia útil do mês anterior —, pode ter entrado ainda em dezembro, e é do
+   IRS desse ano. Nos outros meses do mesmo ano a data de hoje serve (o ano do
+   IRS é o mesmo). As prestações e as despesas não perguntam.
+   Recebe: r — o planeado.
+   Devolve: true ou false. */
+function recPedeODia(r){
+  const t=(r&&r.tx)||{},n=String((r&&r.next)||''),h=today();
+  if(t.kind!=='income'||!/^\d{4}-\d{2}-\d{2}$/.test(n))return false;
+  if(n.slice(0,4)===h.slice(0,4)&&n.slice(5,7)!=='01')return false;
+  const papel=irsReceitaDe(Object.assign({},t,{date:n})).papel;
+  return papel==='renda'||papel==='caucao';
+}
+/* A pergunta do dia em que a renda entrou (recPedeODia): uma folha só com o
+   dia, por preencher — é ele que decide o ano da Declaração, e um valor já
+   escrito confirmava-se sem ninguém o ler. O mês a que respeita fica o
+   previsto (recPeriodo). Na renda de janeiro do ano de hoje, diz que a que
+   entrou ainda em dezembro é do IRS do ano anterior.
+   Recebe: id — o id do planeado.
+   Devolve: nada — abre a folha. */
+function recPerguntarDia(id){
+  const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
+  const n=String(r.next||''),janeiro=n.slice(0,4)===today().slice(0,4);
+  openModal('Em que dia entrou?',
+    `<div class="form"><div class="hint u-fs-14px"><b>${esc(r.name)}</b>, prevista para ${dPT(r.next)}, conta no IRS do ano em que a recebeste, e não no do mês a que respeita${janeiro?': se entrou ainda em dezembro, é do IRS de '+(Number(n.slice(0,4))-1):''}. Indica o dia em que entrou.</div>
+    <label>Dia em que entrou <span class="req">*</span><input id="rec_dia" type="date" value="" max="${today()}"></label>
+    <div class="hint u-mt-n6px">O mês a que respeita fica o da renda prevista, ${esc(mesPt(r.next))}.</div></div>`,
+    `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>`+
+    `<button class="btn primary" data-toca="dados" data-click="recConfirmarNoDia('${jsq(id)}')">Confirmar</button>`);
+}
+/* O «Confirmar» da pergunta do dia (recPerguntarDia): o dia é obrigatório,
+   não passa de hoje nem fica antes da compra da casa (a regra do formulário
+   do movimento); fecha a folha e segue com esse dia e as respostas que
+   esperavam por ele (recRespostas): o Confirmar (quickConfirmRec) ou, vindo
+   do «Rever» e do «Confirmar» da ficha, o formulário com esse dia
+   (confirmRec). O «Pede atenção» de baixo refaz-se (recRefazAtencao).
+   Recebe: id — o id do planeado.
+   Devolve: nada — confirma, ou diz o erro junto ao campo. */
+function recConfirmarNoDia(id){
+  const dia=String(val('rec_dia')||'');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dia))return falhaCampo('rec_dia','Indica o dia em que a renda entrou.');
+  if(dia>today())return falhaCampo('rec_dia','O dia em que entrou não pode ser depois de hoje.');
+  const r=(db.recurring||[]).find(x=>x.id===id),compra=r?compraDaCasa((r.tx||{}).propertyId):'';
+  if(compra&&dia<compra)return falhaCampo('rec_dia','O imóvel foi comprado a '+dPT(compra)+': uma receita não pode ser de antes.');
+  const o=Object.assign({},recRespostas&&recRespostas.id===id?recRespostas.o:{},{dia});
+  recRespostas=null;
+  closeModal();
+  if(o.rever)confirmRec(id,o);else quickConfirmRec(id,o);
+  recRefazAtencao();
 }
 // Silencia ou reativa a recorrência: silenciada fica em Planeados à espera de
 // confirmação, mas sem avisos nem contagem no menu. Grava e redesenha.
@@ -700,14 +1576,42 @@ function recusaConfirmar(r){
   if((r&&r.tx||{}).kind==='loan')return motivoCredito(hid);
   return '';
 }
-/* abrir para rever antes de confirmar
-   Recebe: id — o id da recorrência a confirmar.
-   Devolve: nada — abre o formulário do movimento em modo de confirmação. */
-function confirmRec(id){
+/* Abrir para rever antes de confirmar. A data começa no dia de hoje, como no
+   Confirmar (quickConfirmRec), e continua editável; a renda de um contrato
+   traz o mês previsto no «Mês a que respeita» (recPeriodo) — sem ele, o
+   formulário tirava-o da data de hoje (movimento.js:prefill). Num mês pago
+   só em parte, o montante e a retenção são o resto (recRestoDaRenda); o
+   encargo que o inquilino paga não abre (recSuspensaPeloInquilino).
+   É o «Rever», o «Confirmar» da ficha do planeado (recView) e o toque no
+   «Por confirmar» da ficha do imóvel. Numa renda que pede o dia em que
+   entrou (recPedeODia: a de dezembro em janeiro, a de janeiro), pergunta-o
+   primeiro, como o Confirmar (N026): o formulário abria com o dia de hoje, e
+   a renda de dezembro guardada assim ia à Declaração do ano seguinte; abre
+   depois com o dia dito, e o Guardar não volta a perguntar enquanto a data
+   for essa (movimento.js, txModo.diaPerguntado). Com a renda anterior a ter o
+   retido na fonte e o planeado sem ele, abre já com a retenção
+   (recRetencaoProposta, N081), que se vê e se corrige no campo.
+   Recebe: id — o id da recorrência a confirmar; o (opcional) — as respostas
+   do Confirmar ({dia, recibo, ret, valores: o montante e a retenção com que
+   abre}).
+   Devolve: nada — abre o formulário do movimento em modo de confirmação (ou a pergunta do dia). */
+function confirmRec(id,o){
   const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
+  o=typeof o==='string'?{dia:o}:o&&typeof o==='object'?o:{};
+  const dia=/^\d{4}-\d{2}-\d{2}$/.test(String(o.dia||''))?String(o.dia):'';
   const recusa=recusaConfirmar(r);if(recusa)return toast(recusa);
-  txModal({kind:r.tx.kind,propId:r.tx.propertyId,ctId:r.tx.contractId,
-    preset:Object.assign({},JSON.parse(JSON.stringify(r.tx)),{date:r.next,label:r.tx.label||r.name}),modo:'confirmar',recId:id});
+  if(recDepoisDaVenda(r,r.next))return toast('O imóvel foi vendido a '+dPT(recVendidoEm(r))+': o planeado já não pede nada depois disso.');
+  const sus=recSuspensaPeloInquilino(r,r.next);if(sus)return toast(recFraseDoInquilino(sus));
+  if(!dia&&recPedeODia(r)){recRespostas={id,o:Object.assign({},o,{rever:true})};setTimeout(()=>recPerguntarDia(id),0);return}
+  const preset=Object.assign({},JSON.parse(JSON.stringify(r.tx)),{date:dia||today(),label:r.tx.label||r.name});
+  const periodo=recPeriodo(r);if(periodo)preset.periodo=periodo;
+  /* depois de um pagamento parcial, o formulário abre com o resto (D115) */
+  const resto=recRestoDaRenda(r);
+  if(resto){preset.amount=resto.amount;preset.retencao=resto.retencao}
+  else if(o.valores){preset.amount=o.valores.amount;preset.retencao=o.valores.retencao}
+  else{const p=o.ret===false?null:o.ret||recRetencaoProposta(r);if(p){preset.amount=p.amount;preset.retencao=p.retencao}}
+  if(o.recibo&&recPedeRecibo(r,dia||today()))preset.recibo=true;
+  txModal({kind:r.tx.kind,propId:r.tx.propertyId,ctId:r.tx.contractId,preset,modo:'confirmar',recId:id,diaPerguntado:dia});
 }
 /* Onde fica o movimento de um molde (um planeado ou um modelo), na ficha e no
    cartão: o imóvel; o grupo; «Todos os imóveis» num molde de todos os imóveis
@@ -722,25 +1626,44 @@ function imovelDoMolde(t){
   if(t.groupId){const g=grp(t.groupId);return g?g.name:'Grupo que não está nesta conta'}
   return t.todos||t.kind==='settle'?'Todos os imóveis':'Sem imóvel';
 }
+/* O que o IRS faz ao seguro da ficha do imóvel, para a ficha do planeado
+   (D06). O campo «Seguro» da ficha cria um planeado em Seguros › Multirriscos,
+   e o multirriscos não é gasto do Anexo F (a AT, proc. 1115/2017: é
+   facultativo). Diz-se pela coluna que a despesa teria
+   (irs-papeis.js:irsColunaDe), com a nota da regra (dados.js:IRS_MAPA_NOTAS): quem mudou a
+   categoria do planeado para uma que deduz não lê que não deduz.
+   Recebe: t — o tx do planeado.
+   Devolve: o texto (com um espaço à frente), ou '' fora do seguro da ficha ou
+   quando a despesa entra no Anexo F. */
+function recSeguroNoIrs(t){
+  if(!t||t.propRec!=='seguro')return '';
+  if(irsColunaDe(Object.assign({},t,{kind:'expense'})).col!=='nao')return '';
+  const k=[t.category,t.sub].filter(Boolean).join(' / '),nota=Object.prototype.hasOwnProperty.call(IRS_MAPA_NOTAS,k)?IRS_MAPA_NOTAS[k]:'';
+  return ' Não entra no Anexo F do IRS: este seguro não é um gasto que se deduza das rendas.'+(nota?' '+esc(nota):'');
+}
 /* O corpo da ficha de um movimento planeado.
 
    «O que é isto que me estão a pedir para confirmar, de quanto, de onde vem,
    e desde quando está à espera?» O «de onde vem» é o que explica porque é
-   que um planeado automático volta sozinho depois de apagado.
+   que um planeado automático volta sozinho depois de apagado. Um encargo que
+   o inquilino paga nesse mês (recSuspensaPeloInquilino) diz porque não se pede.
    Recebe: id — o id do planeado.
    Devolve: o HTML do corpo, ou vazio se o planeado já não existir. */
 function recFicha(id){
   const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return '';
-  const t=r.tx||{};
+  const t=r.tx||{},sus=recSuspensaPeloInquilino(r,r.next);
   const vem=r.auto?(t.loanId?'Prestação da hipoteca '+esc(loanName(((anyLoan(t.loanId)||{}).l)||null))
     :(t.contractId&&contract(t.contractId)?'Renda do contrato '+esc(ctName(contract(t.contractId)))
-    :(t.propRec?({imi:'IMI',condominio:'Condomínio',seguro:'Seguro'})[t.propRec]+' do imóvel '+esc(propName(t.propertyId))+' — o valor vive na ficha do imóvel; apagar este planeado remove-o de lá.':''))):'';
+    :(t.propRec?({imi:'IMI',condominio:'Condomínio',seguro:'Seguro'})[t.propRec]+' do imóvel '+esc(propName(t.propertyId))+' — o valor vive na ficha do imóvel; apagar este planeado remove-o de lá.'+recSeguroNoIrs(t):''))):'';
   return ficha([
     {tipo:'nota',valor:esc(motivoRecusa(t.propertyId,'rec.add',r))},
     t.amount?{rotulo:'Montante',valor:euro2(t.amount)}:null,
     {rotulo:'Quando',valor:dPT(r.next||'')+(r.until&&r.until!==r.next?' a '+dPT(r.until):'')+(r.every?' · '+esc(EVERY[r.every]||r.every):'')},
     {rotulo:'Estado',valor:(recIsLate(r)?'<span class="perigo">Em atraso</span> desde '+dPT(r.until||r.next||'')
-      :(r.next&&r.next<=today()?'Por confirmar':'Em dia'))+(r.muted?' · silenciada':'')},
+      :(recPorConfirmar(r)?'Por confirmar':(recDepoisDaVenda(r,r.next)?'Imóvel vendido a '+dPT(recVendidoEm(r))
+      :(sus?'Pago pelo inquilino':'Em dia'))))+(r.muted?' · silenciada':'')},
+    /* o encargo que um contrato em vigor põe a cargo do inquilino (Q13) diz porque não se pede */
+    sus?{tipo:'nota',valor:esc(recFraseDoInquilino(sus))}:null,
     {rotulo:'Tipo',valor:esc((KIND[t.kind]||{}).short||'')},
     /* um planeado pode estar num grupo de imóveis, ou em «Todos», em vez de num imóvel */
     {rotulo:'Imóvel',valor:esc(imovelDoMolde(t))},
@@ -762,7 +1685,7 @@ function recFicha(id){
 function recView(id){
   const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
   const hid=(r.tx||{}).propertyId;
-  const podeConf=r.next&&r.next<=today()&&!recusaConfirmar(r)&&!recSemCredito(r)&&!recCreditoPago(r);
+  const podeConf=recPorConfirmar(r)&&!recusaConfirmar(r)&&!recSemCredito(r)&&!recCreditoPago(r);
   const podeEd=podeEditar(hid,'rec.add',r);
   abrirFicha({
     titulo:()=>{const x=(db.recurring||[]).find(y=>y.id===id);return x?x.name:'Planeado'},
@@ -770,6 +1693,8 @@ function recView(id){
     menu:()=>{const x=(db.recurring||[]).find(y=>y.id===id);if(!x)return '';
       const it=[];
       if(podeConf)it.push({label:'Confirmar sem rever',icon:'check',toca:'dados',act:`quickConfirmRec('${jsq(id)}')`});
+      /* o «Confirmar e emiti o recibo» (D8), sem rever, na renda que o pede */
+      if(podeConf&&recPedeRecibo(x))it.push({label:'Confirmar e emiti o recibo',icon:'check',toca:'dados',act:`recConfirmarComRecibo('${jsq(id)}')`});
       if(podeEditar(hid,'rec.add',x,'confirmar'))it.push({label:x.muted?'Reativar avisos':'Silenciar',icon:'clock',toca:'dados',act:`skipRec('${jsq(id)}')`});
       if(podeConf&&podeEd)it.push({label:'Editar',icon:'pen',toca:'camada',act:`editRec('${jsq(id)}')`});
       if(podeEditar(hid,'rec.add',x,true))it.push({label:'Apagar',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delRec('${jsq(id)}')`});
@@ -1012,9 +1937,11 @@ function delTpl(id){
   confirmModal('Apagar modelo',`Apagar o modelo “${esc(x.name)}”?`,()=>{db.templates=db.templates.filter(y=>y.id!==id);save();closeAllModals();render();toast('Modelo apagado.')});
 }
 /* Despeja o tx do modelo no formulário aberto, preservando o que é da sessão
-   de edição (o id, a data e se é uma edição). O modo do formulário vive à
-   parte (movimento.js:txModo), e por isso não há marcas a enumerar para ele
-   não se trocar. Redesenha o modal.
+   de edição (o id, a data e se é uma edição) e os anexos do movimento (a
+   fatura é dele, e o modelo não os tem: sem os guardar, gravar deixava o
+   ficheiro sem registo, e a arrumação do arranque apagava-o). O modo do
+   formulário vive à parte (movimento.js:txModo), e por isso não há marcas a
+   enumerar para ele não se trocar. Redesenha o modal.
    Recebe: x — o modelo a aplicar (objeto com tx, p. ex. de db.templates).
    Devolve: nada — substitui tForm e redesenha o modal. */
 function applyTemplate(x){
@@ -1022,6 +1949,7 @@ function applyTemplate(x){
   /* o criado também fica: um movimento já guardado não salta para o topo do dia só por lhe aplicar um modelo */
   const keep={id:tForm.id,date:tForm.date,_edit:tForm._edit};
   if(tForm.criado)keep.criado=tForm.criado;
+  if(tForm.files)keep.files=tForm.files;
   tForm=normTx(Object.assign({},JSON.parse(JSON.stringify(x.tx))));Object.assign(tForm,keep);
   if(tForm.amount)tForm._aA=tForm.amount;
   repaintTx();toast('Modelo aplicado.');
@@ -1109,7 +2037,8 @@ function pendMenuItens(r,ok,podeConf){
   const id=jsq(r.id),it=[],nuvem=typeof window!=='undefined'&&window.CW?window.CW:null;
   if(ok)it.push({label:r.muted?'Reativar avisos':'Silenciar avisos',icon:'clock',toca:'dados',act:`skipRec('${id}')`});
   if(ok&&nuvem&&typeof nuvem.rejectRec==='function')it.push({label:'Recusar desta vez',icon:'x',toca:'camada',act:`CW.rejectRec('${id}')`});
-  const n=podeConf&&nuvem&&typeof nuvem.fillMissed==='function'?datasEmFalta(r).length:0;
+  /* a conta é a das linhas da janela: os restos das rendas pagas só em parte também (linhasPorPreencher) */
+  const n=podeConf&&nuvem&&typeof nuvem.fillMissed==='function'?linhasPorPreencher(r).length:0;
   if(n>=2)it.push({label:'Preencher '+n+' em falta',icon:'lista',toca:'camada',act:`CW.fillMissed('${id}')`});
   if(ok&&nuvem&&typeof nuvem.startFromToday==='function'&&recPodeComecarHoje(r))
     it.push({label:'Começar a partir de hoje',icon:'cal',toca:'camada',act:`CW.startFromToday('${id}')`});
@@ -1124,34 +2053,40 @@ function pendMenuItens(r,ok,podeConf){
    paga não se confirma às cegas — fica o Rever, que abre o formulário. O
    texto e o valor vão juntos (.plan-pend-topo): num cartão estreito só as
    ações descem, e um valor largo («1 250,00 €») já não arrasta o valor e o
-   selo para baixo dos botões.
+   selo para baixo dos botões. A renda de um mês pago só em parte mostra o
+   resto, que é o que o Confirmar regista, e diz «Em dívida» com o que já
+   entrou (recEmDivida, KAN-129-4).
    Recebe: r — o planeado por confirmar.
    Devolve: o HTML da linha (texto). */
 function pendLinha(r){
   const t=r.tx||{},semCred=recSemCredito(r),pago=!semCred&&recCreditoPago(r);
   const ok=podeEditar(t.propertyId,'rec.add',r,'confirmar'),recusa=recusaConfirmar(r),conf=!recusa&&!semCred&&!pago;
-  const id=jsq(r.id),onde=imovelDoMolde(t),itens=pendMenuItens(r,ok,!recusa);
+  const id=jsq(r.id),onde=imovelDoMolde(t),itens=pendMenuItens(r,ok,!recusa),div=recEmDivida(r);
   const acoes=(conf?`<button type="button" class="btn sm primary" data-toca="dados" data-click="quickConfirmRec('${id}')">${ic('check',16)} Confirmar</button>`:'')
+    /* a renda de um contrato que pede o recibo eletrónico: o segundo botão (D8, maqueta 4) */
+    +(conf&&recPedeRecibo(r)?`<button type="button" class="btn sm" data-toca="dados" data-click="recConfirmarComRecibo('${id}')">Confirmar e emiti o recibo</button>`:'')
     +(recusa?'':`<button type="button" class="btn sm" data-toca="camada" data-click="confirmRec('${id}')">Rever</button>`)
     +(itens.length?menu('pend_'+r.id,itens):'');
   return `<div class="plan-pend-linha" data-fk="rec:${esc(r.id)}">
     <div class="plan-pend-topo"><div class="plan-txt tap" data-toca="camada" data-click="recView('${id}')">
       <p class="title">${esc(r.name)}</p>
       <p class="small num">${[onde?esc(onde):'',esc(recQuando(r))].filter(Boolean).join(' · ')}</p>
+      ${div?`<p class="small"><b class="amber">${esc(recEmDividaTexto(r,div))}</b></p>`:''}
       ${semCred?'<p class="small"><b class="amber">Sem crédito associado — abre para escolher</b></p>':''}
       ${pago?'<p class="small"><b class="amber">Hipoteca já paga — abre para rever</b></p>':''}</div>
-    <div class="plan-valor">${recValor(t)}${recSelo(r)}</div></div>
+    <div class="plan-valor">${recValor(div?Object.assign({},t,{amount:div.amount}):t)}${recSelo(r)}</div></div>
     ${acoes?`<div class="plan-acoes">${acoes}</div>`:''}</div>`;
 }
 /* O total do cabeçalho do cartão «Por confirmar», com o sinal das linhas por
    baixo (planeados.js:recValor): o que entra soma, o que sai (a prestação
    incluída) subtrai, a transferência conta zero. Somava os montantes todos
    como positivos — com uma renda de 425 € e um condomínio de 85 € dizia
-   510 €, e as linhas diziam +425 e −85.
+   510 €, e as linhas diziam +425 e −85. Uma renda paga só em parte conta o
+   resto (recMontanteAPedir), como a linha dela.
    Recebe: pend — os planeados por confirmar (array).
    Devolve: euros com sinal (número, arredondado ao cêntimo). */
 function pendTotal(pend){
-  return r2(sum((pend||[]).map(r=>{const t=r.tx||{},v=Number(t.amount)||0;return isIn(t.kind)?v:isOut(t.kind)?-v:0})));
+  return r2(sum((pend||[]).map(r=>{const t=r.tx||{},v=recMontanteAPedir(r);return isIn(t.kind)?v:isOut(t.kind)?-v:0})));
 }
 /* HTML do cartão «Por confirmar». Com all mostra também as silenciadas (é
    assim que a página Planeados o usa); sem all, só as que avisam (vista
@@ -1265,19 +2200,28 @@ function recRetroMeses(datas,every){
 }
 /* A faixa de quem vem de trás, por cima dos por confirmar: um planeado de cada
    vez (o primeiro dos recRetroCandidatos), a dizer desde quando, o que falta,
-   quanto se regista e com que etiqueta. Só com a nuvem, que é quem regista
-   (CW.fillMissed).
+   quanto se regista e com que etiqueta — e, numa renda com o mês do planeado
+   pago só em parte, o resto em dívida (recEmDivida). Os restos das rendas
+   pagas só em parte entram na janela com os meses em falta
+   (linhasPorPreencher, KAN-129-9): a faixa conta-os no total e no botão.
+   Só com a nuvem, que é quem regista (CW.fillMissed).
    Devolve: o HTML da faixa (texto), ou '' sem nada a dizer. */
 function recRetroFaixa(){
   if(!(typeof window!=='undefined'&&window.CW&&typeof window.CW.fillMissed==='function'))return '';
   const cs=recRetroCandidatos();if(!cs.length)return '';
   const {r,datas}=cs[0],n=datas.length,v=Number((r.tx||{}).amount)||0,mais=cs.length-1;
+  const restos=recRestosEmDivida(r),k=restos.length,tot=r2(v*n+sum(restos.map(x=>x.amount)));
+  /* o resto de uma renda paga só em parte não é um mês em falta: diz-se à
+     parte, para não ficar escondido atrás dos que faltam (KAN-129-4) */
+  const div=recPorConfirmar(r)?recEmDivida(r):null,divNaJanela=!!div&&restos.some(x=>x.date.slice(0,7)===div.mes);
+  const comRestos=k?' e '+(k===1?'o resto da renda paga só em parte':'os restos das '+k+' rendas pagas só em parte'):'';
   return `<section class="plan-retro" aria-labelledby="planRetroTit">
     <h2 id="planRetroTit">«${esc(r.name)}» vem de trás</h2>
-    <p class="num">Começa a ${dPT(origemDoPlano(r))}: ${esc(recRetroMeses(datas,r.every))}. Registamos ${n} movimentos de ${euro2(v)} (${euro2(r2(v*n))}), com a etiqueta «Estimativa»?</p>
+    <p class="num">Começa a ${dPT(origemDoPlano(r))}: ${esc(recRetroMeses(datas,r.every))}. Registamos ${n} movimentos de ${euro2(v)}${comRestos} (${euro2(tot)}), com a etiqueta «Estimativa»?</p>
+    ${div?`<p class="small num"><b class="amber">${esc(recEmDividaTexto(r,div))}</b>${divNaJanela?': entra também, com o valor do resto.':': fica no «Por confirmar», com o valor do resto.'}</p>`:''}
     ${mais?`<p class="small plan-retro-mais">Há mais ${mais} ${mais===1?'planeado':'planeados'} assim; aparecem a seguir.</p>`:''}
     <div class="plan-retro-acoes">
-      <button type="button" class="btn sm primary" data-toca="camada" data-click="CW.fillMissed('${jsq(r.id)}')">Registar os ${n}</button>
+      <button type="button" class="btn sm primary" data-toca="camada" data-click="CW.fillMissed('${jsq(r.id)}')">Registar os ${n+k}</button>
       <button type="button" class="btn sm" data-toca="vista" data-click="recRetroAgoraNao('${jsq(r.id)}')">Agora não</button></div></section>`;
 }
 /* «Agora não» na faixa de quem vem de trás: guarda no aparelho quantos
@@ -1313,19 +2257,24 @@ function recChip(v){
    (ou, chegada a data, quando pede confirmação), o tipo e o imóvel, o selo da
    origem e o do estado, e o valor com a cor do dinheiro. Tocar abre a ficha,
    com as opções no ⋯; o toque longo entra na seleção de vários com ela
-   marcada (cloud/selecao-listas.js:lpLongo).
+   marcada (cloud/selecao-listas.js:lpLongo). Suspenso pelo inquilino
+   (recSuspenso), diz de quem é o encargo e até quando, com o selo
+   «Suspenso» no lugar do estado; a renda de um mês pago só em parte
+   (recEmDivida) mostra o resto, com «em dívida».
    Recebe: r — o planeado.
    Devolve: o HTML da linha (texto). */
 function recLinha(r){
-  const t=r.tx||{},pend=r.next&&r.next<=today(),onde=imovelDoMolde(t);
+  const t=r.tx||{},pend=recPorConfirmar(r),onde=imovelDoMolde(t),sus=recSuspenso(r),div=pend?recEmDivida(r):null;
   return `<div class="plan-linha tap" data-lp="rec:${esc(r.id)}" data-fk="recl:${esc(r.id)}" data-toca="camada" data-click="recView('${jsq(r.id)}')">
     <div class="plan-txt">
       <p class="title">${esc(r.name)}</p>
-      <p class="small num">${esc(recRepete(r))}${r.next?' · '+(pend?esc(recQuando(r)):'próxima '+recDiaCurto(r.next)):''}${r.end?' · termina '+dPT(r.end):''}</p>
+      <p class="small num">${esc(recRepete(r))}${r.next&&!sus?' · '+(pend?esc(recQuando(r)):'próxima '+recDiaCurto(r.next)):''}${r.end?' · termina '+dPT(r.end):''}</p>
       <p class="small">${esc((KIND[t.kind]||{}).short||'')}${onde?' · '+esc(onde):''}${t.category?' · '+esc(t.category):''}</p>
+      ${sus?`<p class="small">${esc(recSuspensoTexto(sus))}</p>`:''}
+      ${div?`<p class="small"><b class="amber">${esc(recEmDividaTexto(r,div))}</b></p>`:''}
       ${recSemCredito(r)?'<p class="small"><b class="amber">Sem crédito associado — abre para escolher</b></p>':''}
-      <div class="plan-selos">${recOrigem(r)}${recSelo(r)}</div></div>
-    ${recValor(t)}</div>`;
+      <div class="plan-selos">${recOrigem(r)}${sus?'<span class="badge grey">Suspenso</span>':recSelo(r)}</div></div>
+    ${recValor(div?Object.assign({},t,{amount:div.amount}):t)}</div>`;
 }
 /* Um planeado (ou um modelo) passa no filtro «Imóvel» da lista? Vazio, todos;
    um id, esse imóvel; 'g:ID' (um grupo de imóveis,
@@ -1355,8 +2304,9 @@ function recGrupoTemPlaneados(g){
    Movimentos (vistas.js:lfCabeca) — a pesquisa à vista com o funil do painel
    completo e os chips do estado (Automáticos, Personalizados, Silenciados,
    Por confirmar, Em dia, cada um com quantos há: planeados.js:recChip), do
-   tipo e, no ecrã largo, do imóvel —; depois a lista dos planeados num cartão
-   e os modelos em chips com o valor. O «Novo recorrente» vive no cabeçalho
+   tipo e, no ecrã largo, do imóvel —; depois a lista dos planeados num cartão,
+   os suspensos pelo inquilino à parte (recSuspensosHtml), e os modelos em
+   chips com o valor. O «Novo recorrente» vive no cabeçalho
    (navegacao.js:#hdrAcao) e no +, e o modelo novo no + (à cabeça, aqui:
    acessos.js:outrasDoSeparador) — a secção dos Modelos já não tem botão ao
    lado do título; os vazios têm o seu botão, e com filtros são o vazio dos
@@ -1366,11 +2316,12 @@ function recGrupoTemPlaneados(g){
 function vRecurring(){
   const K='lrec',s=lf(K);
   const hit=(name,tx)=>lfHit(K,[name,tx.label,tx.category,tx.sub,tx.creditor,propName(tx.propertyId),String(tx.amount||''),(tx.tags||[]).join(' '),tx.notes].join(' '));
-  const base=r=>((!s.k||r.tx.kind===s.k)&&recNoImovel(r.tx,s.p)&&hit(r.name,r.tx));
+  /* os de um imóvel vendido que já só pediam depois da venda não estão (recAcabouNaVenda) */
+  const base=r=>(!recAcabouNaVenda(r)&&(!s.k||r.tx.kind===s.k)&&recNoImovel(r.tx,s.p)&&hit(r.name,r.tx));
   /* um planeado está num estado? (o filtro e as contagens do chip) */
   const noEstado=(r,st)=>{
-    if(st==='pend')return !!(r.next&&r.next<=today()&&!r.muted);
-    if(st==='ok')return !!(r.next&&r.next>today());
+    if(st==='pend')return !!(recPorConfirmar(r)&&!r.muted);
+    if(st==='ok')return !!(r.next&&r.next>today()&&!recSuspenso(r));
     if(st==='muted')return !!r.muted;
     if(st==='auto')return !!r.auto;
     if(st==='manual')return !r.auto;
@@ -1396,8 +2347,13 @@ function vRecurring(){
   const adiciona=podeSemImovel()||casasComo('rec.add').length;
   /* com filtros, o vazio é o dos filtros, com «Limpar filtros» (vistas.js:vazioFiltro) */
   const filtrado=lfCount('lrec')>0;
-  const recs=rcS.length?`<div class="card plan-lista">${listaViva('recorrentes',rcS.map(r=>({chave:'rec:'+r.id,html:recLinha(r)})),'plan-linhas')}</div>`
-    :filtrado?vazioFiltro():`<div class="empty u-p-24px"><b>Sem movimentos recorrentes</b>Repete-se sozinho e pede confirmação todos os meses.${recOrigensFrase()}${adiciona?saida('Novo movimento recorrente','newRec()','camada'):''}</div>`;
+  /* os suspensos pelo inquilino (recSuspenso, KAN-129-3) saem da lista e
+     ficam à parte, por baixo, a dizer porquê */
+  const ativos=rcS.filter(r=>!recSuspenso(r)),susp=rcS.filter(r=>recSuspenso(r));
+  const recs=(ativos.length?`<div class="card plan-lista">${listaViva('recorrentes',ativos.map(r=>({chave:'rec:'+r.id,html:recLinha(r)})),'plan-linhas')}</div>`
+    :susp.length?''
+    :filtrado?vazioFiltro():`<div class="empty u-p-24px"><b>Sem movimentos recorrentes</b>Repete-se sozinho e pede confirmação todos os meses.${recOrigensFrase()}${adiciona?saida('Novo movimento recorrente','newRec()','camada'):''}</div>`)
+    +recSuspensosHtml(susp);
   /* um modelo não tem data nem origem: com um estado escolhido (Automáticos,
      Silenciados, Por confirmar, Em dia) a secção sai, em vez de dizer sempre
      que não há nada; «Personalizados» deixa-os, que são todos da pessoa */
@@ -1406,6 +2362,19 @@ function vRecurring(){
     :filtrado?vazioFiltro():`<div class="empty u-p-24px"><b>Sem modelos</b>Um modelo é um movimento guardado para copiar à mão quando precisares.${adiciona?saida('Novo modelo','newTpl()','camada'):''}</div>`;
   return recRetroFaixa()+pendingCard(true)+head+recs
     +`<div class="plan-cab"><h2>Modelos</h2></div>${tpls}`;
+}
+/* A secção «Suspensos» dos Planeados, por baixo da lista (KAN-129-3): os
+   planeados de um encargo que um contrato em vigor põe a cargo do inquilino
+   (recSuspenso) — o condomínio, o IMI, o seguro da ficha —, que não se pedem
+   nem se confirmam enquanto isso durar. Continuam a abrir a ficha (editar,
+   apagar), e voltam à lista quando o contrato acaba ou o encargo se desliga.
+   Recebe: susp — os planeados suspensos (array).
+   Devolve: o HTML (texto), ou '' sem nenhum. */
+function recSuspensosHtml(susp){
+  if(!susp||!susp.length)return '';
+  return `<div class="plan-cab" id="planSuspensos"><h2>Suspensos</h2></div>
+    <div class="card plan-lista">${listaViva('suspensos',susp.map(r=>({chave:'sus:'+r.id,html:recLinha(r)})),'plan-linhas')}</div>
+    <p class="hint">Encargos que o contrato põe a cargo do inquilino: não se pedem nem se confirmam enquanto ele estiver em vigor, e voltam quando acabar ou quando os desligares no contrato.</p>`;
 }
 /* secção do formulário de um planeado: a periodicidade, a janela e o fim — os
    campos do planeado, que vivem no modo do formulário (movimento.js:txModo) e
@@ -1445,7 +2414,10 @@ function recCracha(){
 function lpPlaneado(a){
   const id=a[1],r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
   const hid=(r.tx||{}).propertyId,conf=podeEditar(hid,'rec.add',r,'confirmar'),edita=podeEditar(hid,'rec.add',r),opts=[];
-  if(r.next&&r.next<=today()&&!recusaConfirmar(r))opts.push({label:'Confirmar',icon:'check',act:()=>quickConfirmRec(id)});
+  if(recPorConfirmar(r)&&!recusaConfirmar(r)){
+    opts.push({label:'Confirmar',icon:'check',act:()=>quickConfirmRec(id)});
+    if(recPedeRecibo(r))opts.push({label:'Confirmar e emiti o recibo',icon:'check',act:()=>recConfirmarComRecibo(id)});
+  }
   if(conf)opts.push({label:r.muted?'Reativar avisos':'Silenciar',icon:'clock',act:()=>skipRec(id)});
   lpExtrasDe('rec',a).forEach(o=>opts.push(o));
   if(edita)opts.push({label:'Editar',icon:'pen',act:()=>editRec(id)},{label:'Apagar',icon:'trash',act:()=>delRec(id)});

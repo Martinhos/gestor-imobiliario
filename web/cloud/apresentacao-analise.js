@@ -1,6 +1,6 @@
 /* ===== APRESENTAÇÃO DA VISÃO GERAL, DA ANÁLISE E DAS DEFINIÇÕES ===== */
 /* As apresentações da Visão geral, da Análise (Avaliação, Projeções,
-   IRS · Anexo F) e das Definições. Cada uma regista-se em
+   IRS) e das Definições. Cada uma regista-se em
    cloud/apresentacao.js:registarApresentacao ao carregar, e desenha as
    imagens com o kit de lá (aprCena, aprTela, aprCartao…) e as peças
    daqui (aprAKpi, aprAColunas, aprATraco…), com o CSS no bloco «a Visão
@@ -16,6 +16,11 @@
    acesso às finanças, o «O que podes fazer». Quem
    cria conta já a tem por vista (as boas-vindas marcam-na): esta é
    sobretudo das contas de antes, e de quem a revê pela Ajuda.
+
+   Os ecrãs da Avaliação, das Projeções e do IRS são os de uma área, como
+   a app os mostra no telemóvel desde o KAN-120: o nome «Análise» no
+   cabeçalho e as abas por baixo dele, com a do separador acesa
+   (aprAEcraDaAnalise).
 
    Os números são os do portefólio inventado (apresentacao.js:APR_EXEMPLO):
    o ano soma os meses dele (aprAAno), a Avaliação reparte-o pelos imóveis
@@ -156,21 +161,23 @@ function aprAProjecao() {
   return { anos: anos, fimQuarto3: fim };
 }
 
-/* O ano dos rendimentos que a página do IRS mostraria (fisco.js:fiscoAnoAtual
+/* O ano dos rendimentos que a página do IRS mostraria (fisco-resumo.js:fiscoAnoAtual
    sem a escolha da pessoa): o corrente — o do exemplo, que tem os meses dele.
    Devolve: o ano (número). */
 function aprAFiscoAno() { return Number(today().slice(0, 4)); }
 
 /* O resumo do IRS do exemplo, num ano: as rendas do ano do exemplo, os
-   gastos que a regra das categorias deduz (o condomínio, a manutenção, a
-   primeira prestação do IMI e o seguro, que cai em «Outros gastos»), o
-   líquido e o imposto estimado à taxa desse ano (aprATaxa — as rendas são
-   todas de habitação e abaixo do limite das moderadas) — sem englobamento,
-   como a página.
+   gastos que a regra das categorias deduz (o condomínio, a manutenção e a
+   primeira prestação do IMI), o líquido e o imposto estimado à taxa desse
+   ano (aprATaxa — as rendas são todas de habitação e abaixo do limite das
+   moderadas) — sem englobamento, como a página. O seguro do exemplo (o da
+   ficha de cada imóvel, 401 € no ano) não entra: desde a auditoria ao IRS
+   (D07, 2026-11-17) os «Seguros» ficam «a confirmar» e só o seguro de renda
+   se deduz; antes a maquete deduzia-o em «Outros gastos».
    Recebe: ano — o ano dos rendimentos.
    Devolve: {rendas, gastos, liquido, imposto, taxa}. */
 function aprAFisco(ano) {
-  var a = aprAAno(), gastos = aprACent(1350 + 1980 + 469.2 + 401), liquido = aprACent(a.receita - gastos);
+  var a = aprAAno(), gastos = aprACent(1350 + 1980 + 469.2), liquido = aprACent(a.receita - gastos);
   var taxa = aprATaxa(APR_EXEMPLO.contrato('c4'), ano), imposto = aprACent(liquido * taxa / 100);
   return { rendas: a.receita, gastos: gastos, liquido: liquido, imposto: imposto, taxa: taxa };
 }
@@ -375,16 +382,45 @@ function aprADireita(qual) {
 }
 
 /* O ecrã do telemóvel de um separador desta folha: o aprTela com o
-   cabeçalho e os botões dele, e a barra de baixo — acesa no Início na
-   Visão geral, apagada na Análise e nas Definições, que vivem no menu.
+   cabeçalho e os botões dele, as abas da área (na Análise) e a barra de
+   baixo — acesa no Início na Visão geral, apagada na Análise e nas
+   Definições, que não são destinos dela.
    Recebe: titulo — o do cabeçalho; direita — os botões (aprADireita);
-   corpo — o HTML; inicio (opcional) — verdade na Visão geral.
+   corpo — o HTML; inicio (opcional) — verdade na Visão geral; abas
+   (opcional) — o HTML das abas por baixo do cabeçalho (apresentacao.js:aprAbas).
    Devolve: o HTML (o ecrã, para dentro de uma aprCena com arranjo 'tela'). */
-function aprAEcra(titulo, direita, corpo, inicio) {
+function aprAEcra(titulo, direita, corpo, inicio, abas) {
   /* o desenho do apresentacao.js:aprTela, com o cabeçalho de cada ecrã: o
      aprTela escreve-o sempre com o sino e o selecionar das listas */
-  return '<div class="apr-tela com-barra">' + aprCabeca(titulo, { direita: direita }) +
+  return '<div class="apr-tela com-barra">' + aprCabeca(titulo, { direita: direita }) + (abas || '') +
     '<div class="apr-tela-corpo">' + (corpo || '') + '</div>' + aprBarra(inicio ? 'inicio' : '') + '</div>';
+}
+
+/* As abas da Análise que esta conta vê, como navegacao.js:abasDaArea as
+   escreve: as portas da área (navegacao.js:AREAS) que não estão escondidas
+   (acessos.js:separadoresEscondidos — um cargo, a Declaração desligada),
+   com o rótulo de cada separador. Lidas da app, e não escritas à mão como
+   as das Casas e do Dinheiro (apresentacao.js:APR_ABAS_CASAS): a do IRS
+   some com o serviço dele, e a maquete não pode mostrar uma aba que a
+   página não tem.
+   Devolve: os rótulos (array), ou null com uma porta só à vista — aí a app
+   não escreve a fila, e o título é o do separador. */
+function aprAAbasDaAnalise() {
+  var fora = typeof separadoresEscondidos === 'function' ? separadoresEscondidos() : [];
+  var nomes = AREAS.analise.ids.filter(function (id) { return portaVisivel(id, fora); })
+    .map(function (id) { return rotuloDaPorta(id).label; });
+  return nomes.length > 1 ? nomes : null;
+}
+
+/* O ecrã do telemóvel de um separador da Análise, como a app o mostra
+   desde o KAN-120: o nome da área no cabeçalho (navegacao.js:tituloDoEcraHtml)
+   e as abas por baixo dele, com a deste separador acesa (aprAAbasDaAnalise).
+   Recebe: aba — o rótulo do separador (o de TABS); direita — os botões
+   (aprADireita); corpo — o HTML.
+   Devolve: o HTML (o ecrã, para dentro de uma aprCena com arranjo 'tela'). */
+function aprAEcraDaAnalise(aba, direita, corpo) {
+  var abas = aprAAbasDaAnalise();
+  return abas ? aprAEcra(AREAS.analise.label, direita, corpo, false, aprAbas(abas, aba)) : aprAEcra(aba, direita, corpo);
 }
 
 /* ------------------------------------------------------ a Visão geral */
@@ -708,7 +744,7 @@ function aprAHeroi(valor, noiAnual, conta) {
    Devolve: o HTML da imagem. */
 function aprAAvaliacaoHeroi() {
   var a = aprAAno();
-  return aprCena(aprAEcra('Avaliação', aprADireita('roda'),
+  return aprCena(aprAEcraDaAnalise('Avaliação', aprADireita('roda'),
     '<span class="apr-a-topo">' + aprAChipImovel('') + '<span class="apr-a-icobotao">' + ic('partilhar', 12) + '</span></span>' +
     aprCartao(aprAHeroi(a.valor, a.noiAnual, true), { classe: 'apr-a-cartao-heroi' })),
     { tom: 't0', arranjo: 'tela' });
@@ -767,7 +803,7 @@ function aprAAvaliacaoOpcoes() {
     aprFolha('Opções da avaliação', '<span class="apr-a-opcao"><span><b>Yield exigido</b><span class="apr-m-sub">O resultado anual de cada imóvel a dividir por este yield dá o valor por rendimento</span></span>' +
       '<span class="apr-m-caixa apr-a-valor apr-alvo">' + esc(dec(y.toFixed(1))) + '<span class="apr-m-sub">%</span></span></span>' +
       '<span class="apr-m-sub">Tem de ser maior que zero; em branco volta aos 5 %.</span>'),
-    aprCartao(aprLinha({ icone: 'partilhar', titulo: 'Partilhar avaliação' }) + aprLinha({ icone: 'down', titulo: 'Exportar movimentos (CSV)' }), { flutua: true, classe: 'apr-a-menu' })
+    aprCartao(aprLinha({ icone: 'partilhar', titulo: 'Partilhar avaliação' }) + aprLinha({ icone: 'down', titulo: 'Exportar movimentos (folha de cálculo)' }), { flutua: true, classe: 'apr-a-menu' })
   ), { tom: 't3', arranjo: 'par' });
 }
 
@@ -807,7 +843,7 @@ function aprAColunasDaProjecao(anos) {
    Devolve: o HTML da imagem. */
 function aprAProjecoesFluxos() {
   var pj = aprAProjecao().anos, ini = pj[0], fim = pj[pj.length - 1];
-  return aprCena(aprAEcra('Projeções', aprADireita('roda'),
+  return aprCena(aprAEcraDaAnalise('Projeções', aprADireita('roda'),
     aprAKpis([aprAKpi('Renda anual hoje', money(ini.rendas), { nota: 'a preços de ' + ini.ano }),
       aprAKpi('Cashflow em ' + fim.ano, money(fim.cashflow), { tom: fim.cashflow >= 0 ? 'pos' : 'neg', nota: 'com IRS, despesas e prestações' })]) +
     aprACartao('Entradas e saídas por ano', '', aprALegenda([['Rendas', 'in'], ['IRS', 'irs'], ['Despesas', 'out'], ['Prestações', 'loan']]) +
@@ -887,7 +923,7 @@ registarApresentacao('projections', {
   ],
 });
 
-/* ---------------------------------------------------- o IRS · Anexo F */
+/* ---------------------------------------------------- o IRS */
 
 /* A Declaração existe nesta conta? Só com o serviço ligado
    (servicos.js:servicoLigado): desligada, a apresentação fica sem imagens,
@@ -895,9 +931,9 @@ registarApresentacao('projections', {
    Devolve: true/false. */
 function aprAFiscoAqui() { return typeof servicoLigado === 'function' && servicoLigado('fisco'); }
 
-/* A barra do IRS · Anexo F em miniatura (fisco.js:fisBarra): só as ações,
+/* A barra do IRS em miniatura (fisco.js:fisBarra): só as ações,
    juntas à direita — o «Guia», com o livro, e o botão de partilha, só de
-   ícone. O ano e o titular não estão nela: escolhem-se no funil.
+   ícone. O ano não está nela: escolhe-se no funil.
    Recebe: alvo — o «Guia» em destaque.
    Devolve: o HTML. */
 function aprAFiscoBarra(alvo) {
@@ -905,10 +941,10 @@ function aprAFiscoBarra(alvo) {
     '<span class="apr-a-icobotao">' + ic('partilhar', 12) + '</span></span>';
 }
 
-/* A imagem do resumo: o ecrã do IRS · Anexo F com a barra das ações
+/* A imagem do resumo: o ecrã do IRS com a barra das ações
    (aprAFiscoBarra), e o começo do cartão do quadro 4.1 — onde se preenche e
    um contrato por linha, com as rendas e o imposto estimado
-   (fisco.js:fiscoQuadroResumoHtml). Um cartão por quadro, como a página: o
+   (fisco-quadros.js:fiscoQuadroResumoHtml). Um cartão por quadro, como a página: o
    4.2 tem o seu.
    Devolve: o HTML da imagem. */
 function aprAFiscoResumo() {
@@ -918,7 +954,7 @@ function aprAFiscoResumo() {
     var c = ex.contrato(id), r = c.renda * n;
     return [esc(c.inquilino), esc(aprDinheiro(r)), '<b>' + esc(aprDinheiro(f.imposto * r / f.rendas)) + '</b>'];
   };
-  return aprCena(aprAEcra('IRS · Anexo F', aprADireita('funil'),
+  return aprCena(aprAEcraDaAnalise('IRS', aprADireita('funil'),
     aprAFiscoBarra(false) +
     aprACartao('Quadro 4.1 · sem redução', 'preenche no quadro 4.1', aprATabela(['Contrato', 'Rendas', 'Imposto'],
       [linha('c5'), linha('c1')], { cols: 'c3' }), { classe: 'apr-a-cartao-quadros' })),
@@ -961,17 +997,19 @@ function aprAFiscoSituacao() {
   { tom: 't2', arranjo: 'coluna' });
 }
 
-/* A imagem do titular e do guia: o painel do funil com o titular escolhido
-   e o ano (fisco.js:vFisco) atrás — é só lá que se escolhem — e, à frente, a
-   barra das ações (aprAFiscoBarra) com o «Guia» em destaque, que abre o guia
-   público de como declarar as rendas, e o botão de partilha, com o CSV e o
-   PDF (fisco.js:fisBarra).
+/* A imagem da declaração e do guia: o painel do funil só com o ano
+   (fisco.js:vFisco) atrás, e a frase dele — a declaração é a de quem tem a
+   sessão, pela quota-parte dele; não há titular a escolher desde o KAN-73
+   (2026-11-12; até à auditoria ao IRS, D81, a imagem ainda o mostrava) —
+   e, à frente, a barra das ações (aprAFiscoBarra) com o «Guia» em destaque,
+   que abre o guia público de como declarar as rendas, e o botão de
+   partilha, com o CSV e o PDF (fisco.js:fisBarra).
    Devolve: o HTML da imagem. */
 function aprAFiscoTitular() {
-  var h = APR_EXEMPLO.proprietarios[0], ano = aprAFiscoAno();
+  var ano = aprAFiscoAno();
   return aprCena(aprPar(
-    aprCartao(aprASeletor(h.nome, true) + aprASeletor(String(ano)) +
-      '<span class="apr-m-sub">O Anexo F é por titular: com um escolhido, rendas e gastos entram na quota-parte dele.</span>' +
+    aprCartao(aprASeletor(String(ano), true) +
+      '<span class="apr-m-sub">A declaração é a tua: rendas, retenções e gastos entram pela tua quota-parte de cada imóvel.</span>' +
       '<span class="apr-a-pe">' + aprBotao('Limpar', { pequeno: true, icone: 'x' }) + aprBotao('Fechar', { primario: true, pequeno: true, icone: 'check' }) + '</span>',
     { classe: 'apr-a-painel-filtro' }),
     aprCartao(aprAFiscoBarra(true), { flutua: true, classe: 'apr-a-cartao-titular' })
@@ -979,11 +1017,11 @@ function aprAFiscoTitular() {
 }
 
 registarApresentacao('fisco', {
-  nome: 'IRS · Anexo F',
+  nome: 'IRS',
   resumo: 'O resumo para preencheres o Anexo F',
   imagens: [
     { titulo: 'O resumo para o Anexo F',
-      texto: 'Em <b>Análise → IRS · Anexo F</b>, as rendas e os gastos de cada contrato chegam arrumados pelos quadros 4.1 e 4.2, com o imposto estimado. A app resume; quem declara és tu, no Portal das Finanças.',
+      texto: 'Em <b>Análise → IRS</b>, as rendas e os gastos de cada contrato chegam arrumados pelos quadros 4.1 e 4.2, com o imposto estimado. A app resume; quem declara és tu, no Portal das Finanças.',
       maquete: aprAFiscoResumo, quando: aprAFiscoAqui },
     { titulo: 'O que falta, antes de entregar',
       texto: '<b>A tratar antes de entregar</b> numera o que falta nos teus dados, como um NIF ou um artigo matricial, com o botão que abre o sítio onde se trata. A app não inventa códigos nem números.',
@@ -991,8 +1029,8 @@ registarApresentacao('fisco', {
     { titulo: 'O que só tu sabes',
       texto: 'Em <b>A tua situação fiscal</b> dizes se há tributação conjunta e se tens dispensa dos recibos eletrónicos. Com a dispensa, a página lembra-te o Modelo 44 e o prazo dele.',
       maquete: aprAFiscoSituacao, quando: aprAFiscoAqui },
-    { titulo: 'Por titular, com o guia ao lado',
-      texto: 'O Anexo F é por titular: escolhe-o no <b>funil</b> do cabeçalho, com o ano, e as rendas e os gastos entram na quota-parte dele. <b>Guia</b> abre o guia de como declarar as rendas; a partilha exporta o CSV ou o PDF.',
+    { titulo: 'A tua declaração, com o guia ao lado',
+      texto: 'A declaração é a tua: as rendas e os gastos entram pela tua quota-parte de cada imóvel. No <b>funil</b> escolhes o ano. <b>Guia</b> abre o guia de como declarar as rendas; a partilha exporta o CSV ou o PDF.',
       maquete: aprAFiscoTitular, quando: aprAFiscoAqui },
   ],
 });
@@ -1075,7 +1113,7 @@ function aprADefinicoesApp() {
   var versao = typeof VERSAO !== 'undefined' ? ' · versão ' + VERSAO : '';
   return aprCena(aprColuna([
     aprCartao('<span class="apr-m-cartao-cab"><b>Tema</b><span class="apr-m-sub">Vale só neste aparelho</span></span>' + aprSegmentado(['Automático', 'Claro', 'Escuro'], nomeTema)),
-    aprCartao(aprLinha({ icone: 'down', titulo: 'Importar e cópias', sub: 'Cópia de segurança, CSV, Splitwise', seta: true }) +
+    aprCartao(aprLinha({ icone: 'down', titulo: 'Importar e cópias', sub: 'Cópia de segurança, folha de cálculo, Splitwise', seta: true }) +
       aprLinha({ icone: 'ajuda', titulo: 'Ajuda e sugestões', sub: 'Como se faz, apresentações e pedidos', seta: true, alvo: true }) +
       aprLinha({ icone: 'info', titulo: 'Novidades', sub: 'O que mudou' + versao, seta: true }), { flutua: true }),
   ]), { tom: 't3', arranjo: 'coluna' });

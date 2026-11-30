@@ -62,27 +62,30 @@ const GUARDA = SEM_CACHE.indexOf(hn) < 0 && !DEV_WD;
    nos comentários de dentro: o scripts/chegada.js lê-a pelo texto. */
 const APP = [
   // a base
-  'eventos', 'estilos-calculados', 'dados', 'anexos', 'formato', 'espera', 'registos', 'tipos', 'irs', 'saldos', 'ambito', 'icones', 'tema',
+  'eventos', 'estilos-calculados', 'dados', 'anexos', 'formato', 'espera', 'registos', 'tipos', 'irs', 'irs-papeis', 'saldos', 'ambito', 'icones', 'tema',
   'lista', 'continuidade', 'graficos', 'credito', 'componentes', 'metricas', 'navegacao', 'servicos', 'acessos', 'vistas',
-  'irs-2025', 'irs-2026', 'prazos', 'notificacoes', 'splitwise', 'definicoes', 'copias', 'arranque',
+  'irs-freguesias-2025', 'freguesias', 'irs-2025', 'irs-2026', 'prazos', 'notificacoes', 'splitwise', 'definicoes', 'copias', 'modelos-cenarios', 'arranque',
   // os serviços
   'painel-geral', 'lista-imoveis', 'lista-contratos', 'lista-pessoas', 'lista-colaboradores',
   'lista-movimentos', 'projecoes', 'imovel', 'fine', 'pessoas', 'contrato', 'tarefas', 'planeados', 'visitas', 'calendario', 'movimento',
-  'creditos', 'contrato-pdf', 'avaliacao', 'fisco', 'fisco-pdf',
+  'creditos', 'contrato-pdf', 'avaliacao', 'fisco-titulares', 'fisco-resumo', 'fisco-avisos', 'fisco-quadros', 'fisco', 'fisco-exportar', 'fisco-pdf',
 ].map((n) => '/app/' + n + '.js');
 const NUVEM = ['nucleo', 'anexos', 'utilizadores', 'partilha', 'colaboradores', 'grupos', 'ajuda', 'painel',
   'filtros', 'entrada', 'novidades', 'selecao', 'selecao-listas', 'guia',
-  'apresentacao', 'apresentacao-casas', 'apresentacao-dinheiro', 'apresentacao-analise', 'avisos-email', 'qa', 'rasto'].map((n) => '/cloud/' + n + '.js');
+  'apresentacao', 'apresentacao-casas', 'apresentacao-dinheiro', 'apresentacao-analise', 'avisos-email', 'qa', 'modelos', 'rasto'].map((n) => '/cloud/' + n + '.js');
 /* O «/» e NÃO o «/index.html». O Cloudflare responde ao /index.html com um 307
    para «/» (o tratamento de HTML dos assets), o addAll segue o
    redirecionamento, e o que ficava guardado era uma resposta marcada como
    redirecionada — que o browser recusa entregar a uma navegação. O «/» é o
    mesmo documento e responde direto. */
 /* As duas letras da app (estilos.css, os @font-face) entram na concha: sem
-   elas a app abria offline na letra do sistema, com outra cara. */
+   elas a app abria offline na letra do sistema, com outra cara. Os nomes das
+   freguesias do INE (freguesias-ine.json, uns 100 KB) também: não carregam no
+   arranque, só quando o formulário do imóvel os pede (freguesias.js:fregIneCarregar),
+   e assim chegam sem rede. */
 const SHELL = ['/', '/estilos.css', '/avisos.js', '/legal.js', '/manifest.webmanifest',
   '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png',
-  '/fonts/geist.woff2', '/fonts/bricolage-grotesque.woff2'].concat(APP, NUVEM);
+  '/fonts/geist.woff2', '/fonts/bricolage-grotesque.woff2', '/freguesias-ine.json'].concat(APP, NUVEM);
 
 /* NÃO se chama skipWaiting() no install. Chamava-se, e foi por isso que a v31
    partiu em produção: o worker novo assumia o controlo a meio de um

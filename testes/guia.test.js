@@ -12,13 +12,14 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { paginaGuia, seccoesDoGuia, CSS_GUIA, CAMINHO_GUIA, H1 } from '../worker/src/guia-vista.js';
+import { paginaGuia, seccoesDoGuia, CSS_GUIA, CAMINHO_GUIA, H1, GUIA_REVISTO, dataPorExtenso } from '../worker/src/guia-vista.js';
 import { CSS_LANDING } from '../worker/src/landing.js';
 
 const html = await paginaGuia({ raiz: true }).text();
 const previa = await paginaGuia({ raiz: false }).text();
 // Recebe: h — o HTML. Devolve: o texto visível, sem etiquetas.
-const texto = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+// (as ligações das referências, KAN-164, saem sem espaço à volta: a frase lê-se como no ecrã)
+const texto = (h) => h.replace(/<\/?a\b[^>]*>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 // Recebe: h — o HTML; classe — a classe da lista. Devolve: as linhas dessa lista, todas.
 const linhas = (h, classe) => {
   const listas = h.match(new RegExp('<ul class="lista ' + classe + '">[\\s\\S]*?</ul>', 'g')) || [];
@@ -90,7 +91,9 @@ describe('o guia «Declarar as rendas»', () => {
   });
 
   test('o texto verificado chega inteiro: cada lista com as suas linhas', () => {
-    assert.equal(linhas(html, 'sim').length, 3 + 3 + 9 + 1 + 3, 'o que podes deduzir');
+    // a conservação perdeu os armários e bancadas e a sanita (N045: passaram à nota «Cozinha e casa de banho»), e
+    // os serviços juntaram o certificado e a comissão numa linha, pagos com o imóvel arrendado (N046)
+    assert.equal(linhas(html, 'sim').length, 3 + 3 + 7 + 1 + 2, 'o que podes deduzir');
     assert.equal(linhas(html, 'nao').length, 17, 'o que não podes deduzir');
     assert.equal(linhas(html, 'doc').length, 14, 'os documentos a guardar');
     // a regra geral (5), a mudança de habitação (4), a água e a luz (3), os quatro pontos do Anexo F (4)
@@ -112,7 +115,8 @@ describe('o guia «Declarar as rendas»', () => {
       'e-balcão',
       'No Anexo F da declaração Modelo 3',
       'o mais seguro é não a deduzir até teres uma resposta escrita da AT',
-      '9 de novembro de 2026',
+      // a ficha diz a data da última verificação, por extenso (a de GUIA_REVISTO)
+      'Verificado a ' + dataPorExtenso(GUIA_REVISTO),
       'sem teres escolhido as regras da categoria B',
     ]) assert.ok(t.includes(frase), 'falta: ' + frase);
   });
@@ -156,7 +160,8 @@ describe('o guia «Declarar as rendas»', () => {
     for (const frase of ['rendimentos prediais, da categoria F do IRS', 'a Modelo 3, com o Anexo F',
       'de 1 de abril a 30 de junho do ano seguinte ao das rendas', 'de 1 de abril a 30 de junho de 2027 (artigo 60.º, n.º 1)',
       '25 % nas rendas de arrendamento habitacional (artigo 72.º, n.º 2)', '28 % nas outras rendas prediais',
-      '10 % nas rendas de 2026 a 2029', '2 300 € no continente', 'artigo 45.º-C do Estatuto dos Benefícios Fiscais',
+      '10 % nas rendas de 2026 a 2029', '2,5 vezes o valor da retribuição mínima mensal prevista para 2026',
+      '(2 300 €, com a retribuição de 920 € do Decreto-Lei n.º 139/2025)', 'artigo 45.º-C do Estatuto dos Benefícios Fiscais',
       'menos 20 pontos percentuais',
       '(artigo 72.º, n.º 23)', '(artigo 72.º, n.º 20)', 'até 15 de fevereiro do ano seguinte', 'podes optar por englobar',
       '(artigo 22.º, n.º 5)']) assert.ok(t1.includes(frase), '1, falta: ' + frase);
@@ -166,18 +171,22 @@ describe('o guia «Declarar as rendas»', () => {
     for (const frase of ['só se entregam por transmissão eletrónica de dados', 'o teu NIF e a senha de acesso',
       'Chave Móvel Digital', 'registas-te no Portal']) assert.ok(t2.includes(frase), '2, falta: ' + frase);
     // ticket 720b5908: o botão leva à entrega do IRS (a autenticação do Modelo 3), e não à página inicial do Portal
-    assert.match(p2, /<p class="ir"><a class="btn" href="https:\/\/irs\.portaldasfinancas\.gov\.pt\/app\/entrega" rel="noopener"><span>Entregar o IRS no Portal das Finanças<\/span><svg class="i seguir"/);
+    assert.match(p2, /<p class="ir"><a class="btn" href="https:\/\/irs\.portaldasfinancas\.gov\.pt\/app\/entrega" target="_blank" rel="noopener noreferrer"><span>Entregar o IRS no Portal das Finanças<\/span><svg class="i seguir"/);
     assert.doesNotMatch(html, /href="https:\/\/www\.portaldasfinancas\.gov\.pt\/"/, 'nenhuma ligação à página inicial do Portal');
-    for (const frase of ['Cada prédio vai numa linha própria', 'código da freguesia, de seis dígitos', 'pelo valor ilíquido',
+    for (const frase of ['Cada prédio vai numa linha própria', 'código da freguesia, de seis caracteres','pelo valor ilíquido',
       '07 no arrendamento habitacional, 06 no não habitacional', 'retenções na fonte', 'O NIF português do inquilino',
       'nos 24 meses antes do arrendamento', 'Quadro 4.1', 'Quadro 4.2', 'quadro 4.2A', 'Quadro 6G']) {
       assert.ok(t3.includes(frase), '3, falta: ' + frase);
     }
-    // a fonte principal de cada parte, no fim, ligada ao sítio oficial
-    for (const [p, fonte] of [[p1, 'irs72\\.aspx'], [p2, 'portaria-104-2026-1\\.pdf'], [p3, 'Mod_3_anexo_F\\.pdf']]) {
-      assert.match(p, new RegExp('<p class="fonte"><a href="https://info\\.portaldasfinancas\\.gov\\.pt/[^"]*' + fonte +
-        '" rel="noopener">Fonte principal: [^<]+</a></p>\\n {2}</section>$'));
+    // a fonte principal de cada parte, no fim, ligada ao sítio oficial: a lei ao Diário da República (KAN-164), as
+    // instruções do Anexo F à AT
+    for (const [p, fonte] of [[p1, 'diariodarepublica\\.pt/dr/legislacao-consolidada/lei/2014-70048167#:~:text=Artigo%2072\\.%C2%BA-,Taxas%20especiais'],
+      [p2, 'diariodarepublica\\.pt/dr/detalhe/portaria/104-2026-1066993467#:~:text=Artigo%202\\.%C2%BA-,Cumprimento%20da%20obriga%C3%A7%C3%A3o'],
+      [p3, 'info\\.portaldasfinancas\\.gov\\.pt/[^"]*Mod_3_anexo_F\\.pdf']]) {
+      assert.match(p, new RegExp('<p class="fonte"><a href="https://' + fonte +
+        '" target="_blank" rel="noopener noreferrer">Fonte principal: [^<]+</a></p>\\n {2}</section>$'));
     }
+    assert.match(p1, /Fonte principal: artigo 72\.º do Código do IRS, Diário da República\./);
     // os factos soltos levam o ponto, sem o visto nem a cruz do que se deduz
     for (const l of linhas(p1 + p3, 'info')) assert.match(l, /^<li><span class="ponto" aria-hidden="true"><\/span><span>/);
     assert.equal(linhas(p1 + p2 + p3, 'sim').length + linhas(p1 + p2 + p3, 'nao').length, 0);
@@ -200,10 +209,10 @@ describe('o guia «Declarar as rendas»', () => {
     const p3 = /<section class="bloco" id="como-preencher"[\s\S]*?\n {2}<\/section>/.exec(html)[0];
     const t3 = texto(p3);
     const grupos = [...p3.matchAll(/<div class="grupo">\s*<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
-    assert.deepEqual(grupos, ['Linha a linha', 'O quadro de cada contrato', 'Os outros quadros', 'Se os gastos passarem as rendas',
-      'Depois de entregares', 'O que mudou em 2025'], 'os grupos da parte 3, pela ordem');
+    assert.deepEqual(grupos, ['Linha a linha', 'Quando a renda não chega inteira', 'A caução', 'O quadro de cada contrato', 'Os outros quadros',
+      'Se os gastos passarem as rendas', 'Depois de entregares', 'O que mudou em 2025'], 'os grupos da parte 3, pela ordem');
     for (const frase of [
-      'O B só se usa quando és casado ou unido de facto e optam pela tributação conjunta',
+      'O B só existe quando és casado ou unido de facto e optam pela tributação conjunta',
       'Quadro 8: as rendas de anos anteriores', 'no 8A, se englobares', '(artigo 74.º, n.º 1)',
       'até ao quinto ano anterior ao do pagamento (artigo 74.º, n.º 3)',
       'Quadro 9: o Adicional ao IMI (AIMI)', 'Não entra nos gastos da linha, mas abate-se ao imposto',
@@ -221,13 +230,14 @@ describe('o guia «Declarar as rendas»', () => {
     assert.doesNotMatch(p3, /\d €|\d %/, 'nenhum espaço normal antes de € ou %');
     // o que a app dizia sem fonte oficial confirmada não entra
     assert.doesNotMatch(t3, /IRS Automático|sobe para|simula/i);
-    // as fontes novas, cada uma na lista com o endereço da AT
+    // as fontes novas, cada uma na lista, no Diário da República (KAN-164: a lei liga ao DR, o artigo à versão
+    // consolidada)
     const lista = /<ul class="fontes">([\s\S]*?)<\/ul>/.exec(html)[1];
-    for (const u of ['cirs_rep/Pages/irs74.aspx', 'cirs_rep/Pages/irs78.aspx', 'cimi/Pages/cimi135i.aspx', 'cirs_rep/Pages/irs55.aspx',
-      'cirs_rep/Pages/irs128.aspx', 'cirs_rep/Pages/irs101b.aspx', 'civa_rep/Pages/artigo-53-o-do-civa.aspx',
-      'cirs_rep/Pages/irs115.aspx', 'selo/Pages/selo60.aspx', 'Documents/Portaria_106_2025_1.pdf']) {
-      assert.match(lista, new RegExp('href="https://info\\.portaldasfinancas\\.gov\\.pt/pt/informacao_fiscal/[^"]*' +
-        u.replace(/[.]/g, '\\.') + '"'), 'a fonte ' + u);
+    for (const nome of ['Código do IRS, artigo 74.º', 'Código do IRS, artigo 78.º', 'Código do IMI, artigo 135.º-I',
+      'Código do IRS, artigo 55.º', 'Código do IRS, artigo 128.º', 'Código do IRS, artigo 101.º-B', 'Código do IVA, artigo 53.º',
+      'Código do IRS, artigo 115.º', 'Código do Imposto do Selo, artigo 60.º', 'Portaria n.º 106/2025/1']) {
+      assert.match(lista, new RegExp('href="https://diariodarepublica\\.pt/dr/[^"]+"[^>]*>Diário da República, ' +
+        nome.replace(/[.]/g, '\\.') + '[,:]'), 'a fonte ' + nome);
     }
     // as partes 1 a 3 são informação: não falam da app nem prometem fazer o IRS por ti
     const corpo = texto(html.slice(html.indexOf('<section class="bloco" id="tens-de-declarar"'), html.indexOf('<section class="parte" id="deducoes"')));
@@ -237,9 +247,18 @@ describe('o guia «Declarar as rendas»', () => {
   test('as fontes apontam só para domínios oficiais', () => {
     const fontes = /<ul class="fontes">([\s\S]*?)<\/ul>/.exec(html)[1];
     const urls = [...fontes.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    assert.equal((fontes.match(/<li>/g) || []).length, 22 + 9, 'as vinte e duas das partes 1 a 3 e as nove das deduções');
-    assert.equal(urls.length, 31, 'todas com o endereço confirmado');
+    // as oito de 2026-11-17 (auditoria ao IRS): a 454/2026/1, o DL 68/2019, os EBF 71.º-A, 74.º-A e 46.º-A, o CIRS 59.º, o OC 20256 e a 98-A/2015;
+    // e as catorze da ronda 2 (KAN-128): os CIRS 3.º, 4.º, 15.º e 81.º, os Anexos B e J, o EBF 71.º de antes de 2023,
+    // os processos 28153 e 23119, os EBF 59.º-I e 59.º-G, o CIMI 113.º, a reposição das freguesias e a Lei 25-A/2025
+    // e as três da segunda auditoria de raiz (2026-11-23): o EBF 14.º e o OC 20268/2024 nas partes 1 a 3, o processo
+    // 26713 nas deduções. Desde o KAN-164 (2026-11-26) cada referência do texto é uma ligação, e a lista tem todas as
+    // que o texto liga: a lei no Diário da República (55, cada artigo pela versão consolidada), a AT na AT (18). Desde o
+    // KAN-164 reaberto (2026-11-27) cada artigo abre o documento no artigo, e os dois artigos citados das Portarias
+    // 454/2026/1 e 104/2026/1 têm a fonte deles: a lei no DR passa a 57
+    assert.equal((fontes.match(/<li>/g) || []).length, 75, 'as setenta e cinco fontes');
+    assert.equal(urls.length, 75, 'todas com o endereço confirmado');
     assert.equal(new Set(urls).size, urls.length, 'nenhuma repetida');
+    assert.equal(urls.filter((u) => u.startsWith('https://diariodarepublica.pt/dr/')).length, 57, 'a lei no DR');
     for (const u of urls) {
       assert.match(u, /^https:\/\/(?:info\.portaldasfinancas\.gov\.pt|irs\.portaldasfinancas\.gov\.pt|diariodarepublica\.pt)\//, u);
     }
@@ -337,7 +356,8 @@ describe('o guia «Declarar as rendas»', () => {
     assert.equal(a.inLanguage, 'pt-PT');
     assert.equal(a.url, url);
     assert.equal(a.mainEntityOfPage, url);
-    assert.equal(a.dateModified, '2026-11-09', 'a data fixa da revisão');
+    assert.equal(a.dateModified, GUIA_REVISTO, 'a data da última verificação');
+    assert.equal(a.datePublished, '2026-11-09', 'e a de publicação, que não muda com as revisões');
     assert.deepEqual([a.publisher['@type'], a.publisher.name], ['Organization', 'Rendorium']);
     assert.match(a.publisher.logo.url, /^https:\/\/rendorium\.com\/icon-512\.png$/);
     assert.doesNotMatch(previa, /ld\+json/, 'a pré-visualização não se apresenta como a original');

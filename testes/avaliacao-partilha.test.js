@@ -1,4 +1,4 @@
-// Na Avaliação, «Partilhar avaliação» e «Exportar movimentos (CSV)» vivem num
+// Na Avaliação, «Partilhar avaliação» e «Exportar movimentos (folha de cálculo)» vivem num
 // botão só, com o ícone de partilha e o nome «Partilhar», que abre o menu de
 // ações da casa (.menupop, aberto pelo menuOpen) com as duas. O botão tem
 // 44×44, fica na linha do chip também no telemóvel, e o menu não parte as
@@ -49,7 +49,7 @@ describe('o botão de partilha da Avaliação', () => {
     const itens = [...m.matchAll(/<button type="button" data-toca="nada" data-click="([^"]*)">(<svg[\s\S]*?<\/svg>) ([^<]*)<\/button>/g)];
     assert.deepEqual(itens.map((i) => [i[1], i[3]]), [
       ['closePops();shareReport()', 'Partilhar avaliação'],
-      ['closePops();downloadCsv()', 'Exportar movimentos (CSV)'],
+      ['closePops();movimentosXlsx()', 'Exportar movimentos (folha de cálculo)'],
     ]);
     assert.equal(itens[0][2], app.ic('partilhar', 17));
     assert.equal(itens[1][2], app.ic('down', 17));
@@ -60,7 +60,7 @@ describe('o botão de partilha da Avaliação', () => {
   test('cada ação aparece uma vez na página: só no menu', () => {
     const h = app.vReports();
     assert.equal((h.match(/shareReport\(\)/g) || []).length, 1);
-    assert.equal((h.match(/downloadCsv\(\)/g) || []).length, 1);
+    assert.equal((h.match(/movimentosXlsx\(\)/g) || []).length, 1);
     assert.equal((h.match(/id="menu_avaPartilha"/g) || []).length, 1);
   });
 

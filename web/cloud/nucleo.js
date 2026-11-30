@@ -148,6 +148,8 @@ function loadBases() {
   var lidas = {};
   try { lidas = JSON.parse(localStorage.getItem(baseKey()) || '{}') || {}; } catch (e) { lidas = {}; }
   bases = {}; basesPorEnviar = {};
+  // uma base por migrar guardada (das definições, de um contrato) é de uma leitura antiga: espera pela próxima (pushNow)
+  migracoesLidasEm = 0; migracoesPorLer = false;
   Object.keys(lidas).forEach(function (id) {
     try {
       if (!lidas[id] || typeof lidas[id] !== 'object') return;
@@ -170,17 +172,18 @@ function loadBases() {
 /* Uma base guardada (ou o que o servidor manda), na forma local desta versão:
    pela normalização do tipo (normalizarDaChave) e sem as chaves de trabalho
    (strip; numa casa, também sem os donos e as quotas; nas definições, sem o
-   tema, que é do aparelho).
+   tema, que é do aparelho, e sem as migrações que o servidor ainda não
+   tinha: definicoesDaBase; num contrato, com as comunicações por migrar
+   quando o servidor as tinha assim: contratoDaBase).
    Recebe: id — a chave da base (o id de uma casa, ou a chave do retrato de
    um registo); v — o objeto.
    Devolve: o objeto na forma local, ou null quando o tipo não se conhece. */
 function baseNaFormaLocal(id, v) {
   if (id.indexOf(':') < 0) return stripHouse(normProp(v));
+  if (parseKey(id).kind === 'settings') return definicoesDaBase(v);
+  if (parseKey(id).kind === 'contract') return contratoDaBase(v);
   var n = normalizarDaChave(parseKey(id), v);
-  if (!n) return null;
-  n = strip(n);
-  if (parseKey(id).kind === 'settings') delete n.theme;
-  return n;
+  return n ? strip(n) : null;
 }
 
 /* Um registo pela normalização desta versão, pelo tipo da chave — a mesma
@@ -199,6 +202,185 @@ function normalizarDaChave(pk, v) {
   return norm ? norm(v) : null;
 }
 
+/* As migrações das definições com marca (web/app/dados.js:fillCats): a marca e
+   os campos que cada uma muda. Correm em cada leitura (rebuildDb,
+   normalizarDaChave), mas a marca não sobe sozinha: a base da fusão a três
+   era a forma local já migrada, igual ao que este aparelho tem, e por isso o
+   envio nunca levava nem a marca nem os valores migrados (fusaoValor: igual
+   à base, fica o do servidor). Sem a marca no servidor, a leitura seguinte
+   migrava outra vez — a escolha de propósito de «Outros gastos» numa das
+   chaves do mapa voltava a «a confirmar», e a subcategoria nova removida
+   voltava. Ver definicoesDaBase. */
+var MIGRACOES_DAS_DEFINICOES = [
+  { marca: 'catsV', campos: ['cats', 'catsIn', 'catIds'] },
+  { marca: 'irsMapaV', campos: ['irsMapa'] }
+];
+
+/* O valor de uma marca de migração: um número > 0, ou 0 (sem marca, ou lixo),
+   como o fillCats a lê.
+   Recebe: v — a marca guardada.
+   Devolve: o número. */
+function marcaDe(v) {
+  return Number(v) > 0 ? Number(v) : 0;
+}
+
+/* As migrações das definições que umas definições ainda não têm e outras já:
+   as de cru com a marca abaixo da de migradas.
+   Recebe: cru — as definições como estão (do servidor, ou uma base);
+   migradas — as mesmas depois do fillCats (ou o que este aparelho tem).
+   Devolve: a lista das entradas de MIGRACOES_DAS_DEFINICOES em falta ([] se nenhuma). */
+function definicoesAbaixo(cru, migradas) {
+  cru = fusaoObjeto(cru) ? cru : {};
+  migradas = fusaoObjeto(migradas) ? migradas : {};
+  return MIGRACOES_DAS_DEFINICOES.filter(function (m) { return marcaDe(cru[m.marca]) < marcaDe(migradas[m.marca]); });
+}
+
+/* As definições na forma local, como a base de u:settings:main (sem as
+   chaves de trabalho nem o tema, que é do aparelho). Quando o servidor ainda
+   não tem uma das migrações (a marca abaixo da desta versão), a base fica
+   com a marca dele e, nos campos que a migração mudou, com o valor de antes
+   dela: o envio seguinte leva a marca e os valores migrados, uma vez
+   (baseParcial vê-os mudados), e o servidor deixa de migrar. Os outros
+   campos ficam normalizados, como sempre — uma diferença só de forma não
+   sobe. Idempotente: a base que isto dá, guardada e lida outra vez
+   (loadBases), dá a mesma.
+   Recebe: v — as definições como o servidor as tem (ou uma base guardada).
+   Devolve: um objeto novo. */
+function definicoesDaBase(v) {
+  var pk = { kind: 'settings' }, cru = fusaoObjeto(v) ? v : {};
+  var limpa = function (s) { s = strip(s); delete s.theme; return s; };
+  var mig = limpa(normalizarDaChave(pk, cru));
+  var abaixo = definicoesAbaixo(cru, mig);
+  if (!abaixo.length) return mig;
+  // as mesmas definições sem migrar: com as marcas já no fim, o fillCats só normaliza
+  var fixo = Object.assign({}, cru);
+  MIGRACOES_DAS_DEFINICOES.forEach(function (m) { fixo[m.marca] = mig[m.marca]; });
+  var sem = limpa(normalizarDaChave(pk, fixo));
+  abaixo.forEach(function (m) {
+    if (cru[m.marca] === undefined) delete mig[m.marca]; else mig[m.marca] = JSON.parse(JSON.stringify(cru[m.marca]));
+    m.campos.forEach(function (c) {
+      if (fusaoIguais(mig[c], sem[c])) return;
+      if (sem[c] === undefined) delete mig[c]; else mig[c] = sem[c];
+    });
+  });
+  return mig;
+}
+
+/* As definições de uma base como o fillCats as deixa (migradas), sem as
+   chaves de trabalho nem o tema: é a base da fusão ao ler (fundirRegistoLocal).
+   O que este aparelho tem e o que o servidor manda já vêm migrados; com a
+   base por migrar (definicoesDaBase), a migração contava como «mudei aqui» e
+   desfazia o que outro aparelho escolheu depois de migrar.
+   Recebe: b — a base das definições.
+   Devolve: um objeto novo. */
+function definicoesMigradas(b) {
+  var s = strip(normalizarDaChave({ kind: 'settings' }, fusaoObjeto(b) ? b : {}));
+  delete s.theme;
+  return s;
+}
+
+/* A migração das comunicações de um contrato (web/app/dados.js:
+   migrarComunicacoes, a marca fisco.comunicacoesV) que o servidor ainda não
+   tem: a marca do contrato como está (cru) abaixo da do mesmo depois do
+   normContract (migrado). Como as das definições, corre em cada leitura e
+   não sobe sozinha: a base da fusão era a forma local já migrada, e o envio
+   nunca levava a marca nem as chaves novas — desmarcar ou mudar a data de
+   uma comunicação migrada voltava atrás na leitura seguinte. Ver
+   comunicacoesPorMigrar.
+   Recebe: cru — o contrato como o servidor o tem (ou uma base); migrado — o
+   mesmo pelo normContract (ou o que este aparelho tem).
+   Devolve: true quando cru ainda não tem a migração que migrado tem. */
+function contratoAbaixo(cru, migrado) {
+  var f = function (c) { return fusaoObjeto(c) && fusaoObjeto(c.fisco) ? c.fisco : {}; };
+  return marcaDe(f(cru).comunicacoesV) < marcaDe(f(migrado).comunicacoesV);
+}
+
+/* Um contrato na forma local com as comunicações como o servidor as tem,
+   quando ele ainda não tem a migração (contratoAbaixo): fisco.comunicacoes
+   pela normalização mas sem migrar, e fisco.comunicacoesV a dele (sem ela,
+   se ele não a tem). É a base da fusão desse contrato: o retrato fica o da
+   forma migrada, e por isso nada sobe enquanto o contrato não mudar — cada
+   aparelho migra igual ao ler —, mas o primeiro envio dele (uma alteração
+   qualquer, de quem tem permissão) vê o bloco fiscal mudado (baseParcial) e
+   leva a migração com a marca, uma vez. As marcas das comunicações por
+   confirmar (fisco.comunicacoesPorConfirmar, que a migração escreve junto
+   com a marca) vão também como o servidor as tem: sem isso a base era igual
+   ao que o aparelho tem nesse campo, a fusão ficava com o do servidor (nada)
+   e a marca perdia-se no primeiro envio — e a comunicacoesV já não deixava
+   migrar outra vez. Os outros campos ficam como estão.
+   Recebe: forma — o contrato na forma local (migrado, sem as chaves de
+   trabalho); cru — o mesmo contrato como o servidor o tem.
+   Devolve: a própria forma quando o servidor já tem a migração; senão, uma
+   cópia. */
+function comunicacoesPorMigrar(forma, cru) {
+  if (!fusaoObjeto(forma) || !fusaoObjeto(forma.fisco) || !contratoAbaixo(cru, forma)) return forma;
+  var out = JSON.parse(JSON.stringify(forma));
+  var fc = fusaoObjeto(cru) && fusaoObjeto(cru.fisco) ? cru.fisco : {};
+  var nf = normFisco(fc);
+  out.fisco.comunicacoes = nf.comunicacoes;
+  if (fc.comunicacoesV === undefined) delete out.fisco.comunicacoesV;
+  else out.fisco.comunicacoesV = JSON.parse(JSON.stringify(fc.comunicacoesV));
+  if (fc.comunicacoesPorConfirmar === undefined || (nf || {}).comunicacoesPorConfirmar === undefined) delete out.fisco.comunicacoesPorConfirmar;
+  else out.fisco.comunicacoesPorConfirmar = JSON.parse(JSON.stringify(nf.comunicacoesPorConfirmar));
+  return out;
+}
+
+/* Um contrato como a base dele (sem as chaves de trabalho), pela
+   normalização desta versão e com as comunicações por migrar quando ainda o
+   estão (comunicacoesPorMigrar). Idempotente: a base que isto dá, guardada e
+   lida outra vez (loadBases), dá a mesma.
+   Recebe: v — o contrato como o servidor o tem (ou uma base guardada).
+   Devolve: um objeto novo. */
+function contratoDaBase(v) {
+  var cru = fusaoObjeto(v) ? v : {};
+  return comunicacoesPorMigrar(strip(normContract(cru)), cru);
+}
+
+/* A base de um contrato como o normContract a deixa (migrada), quando estava
+   por migrar: é a base da fusão ao ler (fundirRegistoLocal). O que este
+   aparelho tem e o que o servidor manda já vêm migrados; com a base por
+   migrar, a migração contava como «mudei aqui» e desfazia o que outro
+   aparelho escolheu depois de migrar.
+   Recebe: b — a base do contrato.
+   Devolve: b, ou um objeto novo migrado. */
+function contratoMigrado(b) {
+  if (!fusaoObjeto(b)) return b;
+  var m = strip(normContract(b));
+  return contratoAbaixo(b, m) ? m : b;
+}
+
+/* Uma base de um contrato com as comunicações por migrar
+   (comunicacoesPorMigrar): guarda-se no aparelho (saveBases).
+   Recebe: id — a chave da base; b — a base.
+   Devolve: true ou false. */
+function basePorMigrar(id, b) {
+  if (id.indexOf(':') < 0 || !fusaoObjeto(b) || parseKey(id).kind !== 'contract') return false;
+  return contratoAbaixo(b, strip(normContract(b)));
+}
+
+/* Quando o applyState deu uma base sem as migrações do servidor (às
+   definições, definicoesDaBase; a um contrato, comunicacoesPorMigrar), em
+   ms; 0 sem nenhuma, ou numa página nova. Essa base é o que o servidor
+   tinha NESSA leitura: um envio muito depois (o aparelho ficou sem rede, ou
+   a app fechou e voltou a abrir) podia levar a migração por cima de uma
+   escolha feita entretanto noutro aparelho que já tinha migrado — e a fusão
+   do servidor não distingue «outros» por migrar de «outros» escolhido, nem
+   a comunicação por migrar da que outro aparelho desmarcou. Passado
+   MIGRACOES_FRESCAS_MS, as definições e os contratos com a base por migrar
+   esperam pela leitura seguinte, que refaz a base (pushNow). */
+var migracoesLidasEm = 0;
+var MIGRACOES_FRESCAS_MS = 60000;
+
+/* As definições da conta como o servidor as tem, no estado (o u:settings:main
+   de userRecords; o rebuildDb lê as mesmas).
+   Recebe: st — o estado de GET /api/state.
+   Devolve: o objeto, ou null quando o estado não as traz. */
+function definicoesDoEstado(st) {
+  var r = ((st && st.userRecords) || []).filter(function (x) { return x && x.kind === 'settings'; }).pop();
+  return r && fusaoObjeto(r.data) ? r.data : null;
+}
+var migracoesPorLer = false;   // o pushNow deixou uma base por migrar à espera de uma leitura (syncCycle lê já)
+
 /* A chave da base de uma entidade: o id da casa, ou a chave do retrato.
    Recebe: k — a chave do retrato ('h:…', 'r:…', 'u:…').
    Devolve: a chave em bases. */
@@ -207,14 +389,19 @@ function chaveDaBase(k) {
 }
 
 // Guarda as bases no aparelho, como o saveSnap guarda o retrato (sem sessão
-// não grava; uma recusa do localStorage diz-se uma vez): as das casas e as
-// dos registos por enviar (basesPorEnviar). Sem a base de um registo, o
-// envio seguinte dele é o de sem base: junta, não remove.
+// não grava; uma recusa do localStorage diz-se uma vez): as das casas, as
+// dos registos por enviar (basesPorEnviar) e as dos contratos por migrar
+// (basePorMigrar). Sem a base de um registo, o envio seguinte dele é o de
+// sem base: junta, não remove; a de um registo igual ao retrato tira-se do
+// próprio registo ao carregar (loadBases) — num contrato por migrar, essa
+// sairia migrada, e a alteração seguinte não levava a migração.
 // Devolve: nada — grava bases no localStorage.
 function saveBases() {
   if (!CW.user) return;
   var guardar = {};
-  Object.keys(bases).forEach(function (id) { if (id.indexOf(':') < 0 || basesPorEnviar[id]) guardar[id] = bases[id]; });
+  Object.keys(bases).forEach(function (id) {
+    if (id.indexOf(':') < 0 || basesPorEnviar[id] || basePorMigrar(id, bases[id])) guardar[id] = bases[id];
+  });
   try { localStorage.setItem(baseKey(), JSON.stringify(guardar)); } catch (e) {
     if (saveBases._avisado) return;
     saveBases._avisado = 1;
@@ -254,13 +441,63 @@ var TEMPO_API = { estado: 45000, sync: 45000, outros: 20000 };
    escrevem dados. */
 var LIVRES_DA_TRANCA = { '/api/reports': 1, '/api/auth/logout': 1 };
 
+/* A versão desta app (o VERSAO do avisos.js), para o X-Versao de cada
+   pedido. O avisos.js pode não ter carregado (index.html): aí é 0, e o
+   pedido segue sem o cabeçalho, como o de uma versão de antes dele.
+   Recebe: nada.
+   Devolve: o número da versão, ou 0. */
+function versaoDestaApp() {
+  try { var v = Number(VERSAO); return isFinite(v) && v > 0 ? v : 0; } catch (e) { return 0; }
+}
+
+/* Tranca a app porque esta versão está abaixo da mínima: o servidor recusou
+   uma escrita com 426 (worker/src/rotas/estado.js), ou o /versao.json lido ao
+   voltar a rede o diz (versaoMinimaAoVoltar). É a mesma tranca do arranque
+   (novidades.js:gateAtualizar): nada que escreva sai, o envio agendado
+   desarma-se, e o ecrã de atualizar tapa a app. O que ficou por enviar fica
+   no aparelho e sobe depois de atualizar.
+   Recebe: minima — a versão mais antiga aceite (0 quando não se sabe).
+   Devolve: nada. */
+function trancarPelaVersao(minima) {
+  CW.trancado = true;
+  try { clearTimeout(pushTimer); pushTimer = null; } catch (e) {}
+  try { if (typeof gateAtualizar === 'function') gateAtualizar(minima > 0 ? minima : versaoDestaApp() + 1); } catch (e) {}
+}
+
+/* Quando se perguntou pela última vez a versão mínima (versaoMinimaAoVoltar), em ms. */
+var versaoVistaEm = 0;
+/* Ao voltar a rede (e ao voltar à frente, no máximo de 10 em 10 minutos):
+   lê o /versao.json e, abaixo da mínima, tranca (trancarPelaVersao). O
+   CW.verificarVersao (novidades.js) só corria no arranque, e uma app aberta
+   sem rede, ou dias em segundo plano, escrevia com o código velho quando a
+   rede voltava. Só a mínima: a versão nova, que o arranque descarrega e
+   recarrega sozinho, não se instala aqui — recarregar a meio de um
+   formulário perdia o que estava escrito. Sem rede não faz nada.
+   Recebe: espacar (opcional) — true para não perguntar outra vez antes de 10 minutos.
+   Devolve: Promise que resolve quando acabar (nunca rejeita). */
+function versaoMinimaAoVoltar(espacar) {
+  if (CW.trancado || !versaoDestaApp()) return Promise.resolve();
+  if (espacar && Date.now() - versaoVistaEm < 600000) return Promise.resolve();
+  versaoVistaEm = Date.now();
+  return Promise.resolve().then(function () { return fetch('/versao.json', { cache: 'no-store' }); })
+    .then(function (r) { return r && r.ok ? r.json() : null; })
+    .then(function (d) {
+      var m = Number(d && d.minima);
+      if (isFinite(m) && m > versaoDestaApp()) trancarPelaVersao(m);
+    })
+    .catch(function () { /* sem rede: fica como está */ });
+}
+
 /* Chamada à API. A sessão vai no cookie HttpOnly que o servidor põe ao entrar
    (credentials: 'same-origin'), e o token não se guarda no aparelho: um script
    na página não o lê. O Bearer só segue quando há um token cá — os fluxos de
    teste (?entrar=, o seletor de contas de teste) e as sessões guardadas antes
    de o token sair das respostas (largarTokenAntigo) — e com ele o
    X-Rendorium-Token: 1, para o servidor de teste devolver o token novo quando
-   roda a sessão (sessaoRodada). Serializa 'data' em JSON, tem tempo-limite
+   roda a sessão (sessaoRodada). Cada pedido diz a versão da app no X-Versao
+   (versaoDestaApp): o servidor recusa com 426 a escrita de uma versão abaixo
+   da mínima (worker/src/rotas/estado.js), e a app tranca como no arranque
+   (trancarPelaVersao). Serializa 'data' em JSON, tem tempo-limite
    (TEMPO_API), e com a app trancada recusa o que escreve. Um 401 de sessão
    encerra a sessão local (sessaoCaiu). Resposta não-ok rejeita com um Error
    cuja mensagem vem do servidor e com .status preenchido.
@@ -280,6 +517,7 @@ function api(method, path, data, opcoes) {
     return Promise.reject(tr);
   }
   var opts = { method: method, headers: {}, credentials: 'same-origin' };
+  if (versaoDestaApp()) opts.headers['X-Versao'] = String(versaoDestaApp());
   if (CW.user && CW.user.token) {
     opts.headers['Authorization'] = 'Bearer ' + CW.user.token;
     opts.headers['X-Rendorium-Token'] = '1';
@@ -304,6 +542,8 @@ function api(method, path, data, opcoes) {
       if (!r.ok) {
         var e = new Error(j.error || ('Erro ' + r.status)); e.status = r.status;
         if (j.erro) e.erro = j.erro;
+        // uma versão abaixo da mínima: o servidor não grava, e a app tranca já
+        if (r.status === 426) trancarPelaVersao(Number(j.minima) || 0);
         /* passaram os 7 dias sem confirmar o email: o servidor só deixa o
            essencial (worker/src/api.js:portaoDoEmail), e a app abre o ecrã
            que o diz (cloud/entrada.js:emailPorConfirmar) */
@@ -935,6 +1175,20 @@ function pushNow() {
        que a traz: subia sem base, com os campos de uma cópia que pode ser
        velha por cima dos do servidor */
     if (!b && (k in snap) && !sabeOServidor) return;
+    /* as definições ou um contrato com uma base por migrar
+       (definicoesDaBase, comunicacoesPorMigrar) de uma leitura que já não
+       é fresca: a migração podia ir por cima do que outro aparelho
+       escolheu entretanto. Esperam pela leitura seguinte (syncCycle lê
+       já), que refaz a base — e a base fica no aparelho, para a fusão
+       dessa leitura (reporPendentes) */
+    // uma casa que o servidor ainda não tem (quotasQueNaoVieram)
+    if (op.scope === 'house' && !(k in snap)) op._nova = true;
+    var porMigrar = b && (k === 'u:settings:main' ? definicoesAbaixo(b, op.data).length > 0
+      : op.kind === 'contract' && contratoAbaixo(b, op.data));
+    if (porMigrar && !(migracoesLidasEm && Date.now() - migracoesLidasEm <= MIGRACOES_FRESCAS_MS)) {
+      basesPorEnviar[k] = 1; migracoesPorLer = true;
+      return;
+    }
     if (b) {
       op.base = baseParcial(b, op.data);
       /* igual à versão do servidor que este aparelho leu: não há nada a
@@ -966,6 +1220,7 @@ function pushNow() {
      logo na primeira contagem) para o push partir. Os «put» seguem: o que
      desapareceu espera pelo applyState, que refaz o retrato por inteiro
      (sabeOServidor, lá em cima). */
+  var protecao = reposicaoEmCurso();
   Object.keys(snap).forEach(function (k) {
     if (k in map) return;
     if (!sabeOServidor) return;
@@ -979,9 +1234,16 @@ function pushNow() {
     // casas dos outros — só remoções pontuais (a casa continua presente)
     var houseGone = pk.houseId && !('h:' + pk.houseId in map);
     if (sharedHouses[pk.houseId] && houseGone) { delete snap[k]; return; }
+    // e depois de repor uma cópia com sessão: o que a reposição tirou e é de
+    // uma casa com outras pessoas, de outra conta ou mais recente do que a
+    // cópia não sai do servidor — o estado seguinte devolve-o ao aparelho
+    if (protecao && protecao.chaves[k] && protegidoNaReposicao(protecao, pk)) { delete snap[k]; return; }
     ops.push(Object.assign({ _key: k, op: 'del' }, pk));
   });
-  if (!ops.length) { pushing = false; return Promise.resolve(); }
+  if (!ops.length) {
+    if (protecao && reposicaoArmada === protecao) reposicaoArmada = null;   // a reposição não tinha nada a enviar
+    pushing = false; return Promise.resolve();
+  }
   // enviar muda o servidor (ou tenta): o selo do último estado deixa de valer
   seloAplicado = ''; resumoAplicado = '';
 
@@ -1008,6 +1270,7 @@ function pushNow() {
               // o que subiu passa a ser o que este aparelho sabe que o servidor tem
               bases[chaveDaBase(o._key)] = o.data;
               delete basesPorEnviar[o._key];
+              if (o._nova) lembrarQuotasDaCasaNova(o.houseId, o.data);
             }
             // um serviço desligado nesta conta: diz-se a razão certa, e não se insiste
             else if (sid) recusaPorServico(o, sid);
@@ -1030,6 +1293,8 @@ function pushNow() {
     .then(function () {
       saveSnap(); saveBases();
       ligou();
+      // o envio da reposição chegou ao servidor: a proteção dela acaba aqui
+      if (protecao && reposicaoArmada === protecao) reposicaoArmada = null;
       /* um 200 com operações recusadas lá dentro ficava 'ok' para sempre,
          com o selo verde e os dados sem subir — e «Sem ligação» também não
          é: o servidor respondeu. Ficam por enviar, e o ciclo volta a tentar */
@@ -1083,8 +1348,9 @@ function pushNow() {
         ligou();
         setSyncBadge('pend', porEnviar(ops));
         /* o email por confirmar diz-se no ecrã dele (cloud/entrada.js); em
-           aviso aparecia por cima da janela do «Pedir ajuda» */
-        if (e.erro !== 'email_por_confirmar') avisoDoServidor(e.message);
+           aviso aparecia por cima da janela do «Pedir ajuda». A versão abaixo
+           da mínima (426) também: o ecrã de atualizar já está por cima */
+        if (e.erro !== 'email_por_confirmar' && e.status !== 426) avisoDoServidor(e.message);
       } else {
         caiuALigacao();   // sem rede, ou sem resposta a tempo
       }
@@ -1599,14 +1865,24 @@ function fundirTres(base, chega, atual) {
 }
 // </fusao>
 
+/* Os campos de uma casa que só o servidor escreve (worker/src/lib/acesso.js:
+   CAMPOS_DAS_QUOTAS, preserveOwnership): os donos e as quotas entre as
+   contas, os comproprietários sem conta e o histórico das quotas. Mudam
+   pelas propostas, ao sair, ao deixar de partilhar e ao apagar uma conta —
+   nunca pelo que este aparelho grava. */
+var CAMPOS_DO_SERVIDOR = ['ownerIds', 'ownerShares', 'comproprietariosFora', 'quotasHist'];
+
 /* O objeto local com o que é do servidor: as marcas (os campos com '_' —
-   quem escreveu e quando, o cargo, de quem é) e, numa casa, os donos e as
-   quotas, que só mudam por proposta confirmada. O resto é o que foi escrito
+   quem escreveu e quando, o cargo, de quem é) e, numa casa, os donos, as
+   quotas, os de fora e o histórico delas (CAMPOS_DO_SERVIDOR), que só mudam
+   no servidor: uma cópia velha deles aqui (uma casa mexida sem rede antes
+   de uma proposta aceite) não fica por cima até à leitura seguinte, nem a
+   lista dos de fora se junta à do servidor. O resto é o que foi escrito
    aqui e ainda não subiu.
    Recebe: local — o objeto deste aparelho; servidor — a versão da base refeita.
    Devolve: um objeto novo. */
 function fundidoComServidor(local, servidor) {
-  var doServidor = function (k) { return k.charAt(0) === '_' || k === 'ownerIds' || k === 'ownerShares'; };
+  var doServidor = function (k) { return k.charAt(0) === '_' || CAMPOS_DO_SERVIDOR.indexOf(k) > -1; };
   var c = JSON.parse(JSON.stringify(local));
   Object.keys(c).forEach(function (k) { if (doServidor(k)) delete c[k]; });
   Object.keys(servidor || {}).forEach(function (k) { if (doServidor(k)) c[k] = servidor[k]; });
@@ -1668,14 +1944,17 @@ function fundirCasaLocal(local, servidor, base) {
    fundido com o que o servidor acabou de mandar e com a base deste aparelho,
    como a casa (fundirCasaLocal): passa pela normalização do tipo, e as
    marcas são do servidor. Nas definições o tema fica de fora (é do
-   aparelho). Um tipo que esta versão não conhece fica como está aqui.
+   aparelho), e a base entra migrada (definicoesMigradas; num contrato,
+   contratoMigrado), como o local e o do servidor já vêm. Um tipo que esta
+   versão não conhece fica como está aqui.
    Recebe: pk — o resultado de parseKey; local — o objeto deste aparelho;
    servidor — o da base refeita; base — a base que este aparelho tinha
    (forma local), ou undefined.
    Devolve: um objeto novo. */
 function fundirRegistoLocal(pk, local, servidor, base) {
   var l = strip(local), s = strip(servidor);
-  if (pk.kind === 'settings') { delete l.theme; delete s.theme; }
+  if (pk.kind === 'settings') { delete l.theme; delete s.theme; if (base) base = definicoesMigradas(base); }
+  if (pk.kind === 'contract' && base) base = contratoMigrado(base);
   var f = normalizarDaChave(pk, fundirTres(base || baseSemListas(l), l, s));
   return fundidoComServidor(f || local, servidor);
 }
@@ -1764,7 +2043,8 @@ function reporPendentes(d, pend) {
    cliente não sabe ler — um kind de uma versão mais nova, um registo que não
    normaliza — nunca: fica congelado, para a versão que o sabe ler. Nem o que
    não sobe por falta de permissão num imóvel de colaboração: isso é do dono.
-   Grava tudo no aparelho e redesenha.
+   Uma casa nova que subiu com quotas escritas e voltou sem elas diz-se
+   (quotasQueNaoVieram). Grava tudo no aparelho e redesenha.
    Recebe: st — o estado vindo de GET /api/state (o mesmo que rebuildDb
    recebe); selo, resumoSt (opcionais) — o ETag e o resumo da resposta, que a
    leitura seguinte usa para saber se mudou alguma coisa.
@@ -1796,6 +2076,8 @@ function applyState(st, selo, resumoSt) {
   if (!Array.isArray(st.sharedGroupRequests.incoming)) st.sharedGroupRequests.incoming = [];
   if (!Array.isArray(st.sharedGroupRequests.outgoing)) st.sharedGroupRequests.outgoing = [];
   CW.state = st;
+  // as casas novas que subiram com quotas escritas e voltaram sem elas (dito no fim)
+  var quotasPerdidas = quotasQueNaoVieram(st);
   /* os serviços desligados nesta conta vêm no estado (servicos.desligados);
      sem o campo, está tudo ligado — e o separador onde estávamos, se ficou
      desligado, dá lugar ao primeiro que abre */
@@ -1820,6 +2102,30 @@ function applyState(st, selo, resumoSt) {
     if (!serverKeys[k]) return;
     snap[k] = resumoDeTexto(JSON.stringify(map[k].data));
     bases[chaveDaBase(k)] = map[k].data;
+  });
+  // as definições que o servidor ainda não tem migradas: a base é a dele sem
+  // as migrações, e o envio seguinte leva-as, uma vez (definicoesDaBase)
+  migracoesLidasEm = 0; migracoesPorLer = false;
+  var defsDoServidor = definicoesDoEstado(st);
+  if (defsDoServidor && bases['u:settings:main'] && definicoesAbaixo(defsDoServidor, db.settings).length) {
+    var baseDefs = definicoesDaBase(defsDoServidor);
+    bases['u:settings:main'] = baseDefs;
+    snap['u:settings:main'] = resumoDeTexto(JSON.stringify(baseDefs));
+    basesPorEnviar['u:settings:main'] = 1;
+    migracoesLidasEm = Date.now();
+  }
+  // os contratos que o servidor ainda não tem migrados: a base fica com as
+  // comunicações de antes da migração (comunicacoesPorMigrar), e o retrato
+  // com a forma migrada — nada sobe enquanto o contrato não mudar, e a
+  // primeira alteração leva a migração com ela
+  (st.records || []).forEach(function (r) {
+    if (!r || r.kind !== 'contract') return;
+    var kc = 'r:' + r.houseId + ':contract:' + r.id;
+    if (!bases[kc]) return;
+    var bc = comunicacoesPorMigrar(bases[kc], r.data);
+    if (bc === bases[kc]) return;
+    bases[kc] = bc;
+    migracoesLidasEm = Date.now();
   });
   // o que o servidor tem e o cliente decidiu deixar de exportar fica marcado
   // para o próximo push apagar; o que ele não sabe ler, e o que não sobe por
@@ -1857,6 +2163,7 @@ function applyState(st, selo, resumoSt) {
   try { scheduleReminders(); } catch (e) {}
   applyLocalTheme(); buildNav(); render();
   setSyncBadge('ok');
+  avisarQuotasQueNaoVieram(quotasPerdidas);
   schedulePush(); // envia o que ainda faltar no servidor
 }
 
@@ -1892,9 +2199,16 @@ function pedirEstado(condicional) {
 // O servidor está como estava no último estado aplicado: não há nada para
 // refazer nem para repintar. Se esta leitura era uma tentativa de ligar (a
 // última conversa tinha falhado por falta de rede), o «A ligar» acaba em
-// «Guardado» — e vê-se se há por enviar.
+// «Guardado» — e vê-se se há por enviar. As bases por migrar à espera de
+// uma leitura (migracoesPorLer: as definições, um contrato) têm-na: o
+// servidor não mudou desde a base que o último estado lhes deu, e ela volta
+// a valer.
 // Devolve: nada.
 function estadoIgual() {
+  if (migracoesPorLer) {
+    migracoesPorLer = false;
+    if (migracoesLidasEm) { migracoesLidasEm = Date.now(); schedulePush(); }
+  }
   if (!ligou()) return;
   setSyncBadge('ok');
   schedulePush();
@@ -1943,6 +2257,9 @@ function intervaloDeLeitura(agora) {
 // de uma hora parada é de meia hora, e o selo ficava vermelho esse tempo todo
 // com a rede já de volta —, salvo se o envio deste ciclo já tentou. Com o
 // separador escondido só envia: ninguém está a ver, e voltar à frente lê.
+// As bases por migrar que o envio deixou à espera de uma leitura
+// (migracoesPorLer: as definições, um contrato) leem-se já, sem esperar pelo
+// intervalo.
 // Devolve: nada — dispara o push (e talvez o pull) e segue.
 function syncCycle() {
   if (!CW.user) return;
@@ -1953,7 +2270,7 @@ function syncCycle() {
   pushNow().then(function () {
     if (document.hidden || modalStack.length || aEscreverNumCampo()) return;
     var ler = semLigacao ? ultimaTentativa < desde : Date.now() - lastPull > intervaloDeLeitura();
-    if (ler) pullNow();
+    if (ler || migracoesPorLer) pullNow();
   });
 }
 
@@ -1963,8 +2280,9 @@ function syncCycle() {
    aparelho tem (applyState: o que ficou por enviar da sessão anterior fica
    por cima do servidor e sobe a seguir; a migração de quem usava a app sem
    conta, com o servidor vazio, sobe o que tinha). Liga, uma vez por página,
-   o ciclo de 30s, as sincronizações ao voltar online ou à frente, e o envio
-   imediato do que estava agendado quando a app vai para segundo plano.
+   o ciclo de 30s, as sincronizações ao voltar online ou à frente (com a
+   versão mínima, versaoMinimaAoVoltar), e o envio imediato do que estava
+   agendado quando a app vai para segundo plano.
 
    O `pedido` é a leitura já em curso, quando quem chama a mandou adiantar (o
    entrada.js dispara-a ao mesmo tempo que o /api/me, em vez de esperar por
@@ -1989,10 +2307,11 @@ function startSync(pedido) {
   if (startSync._armado) return;   // entrar de novo na mesma página não arma um segundo ciclo
   startSync._armado = 1;
   setInterval(syncCycle, 30000);
-  window.addEventListener('online', syncCycle);
+  // ao voltar a rede e à frente, a versão mínima também (versaoMinimaAoVoltar)
+  window.addEventListener('online', function () { versaoMinimaAoVoltar(); syncCycle(); });
   window.addEventListener('pagehide', despacharJa);
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) despacharJa(); else { marcarAtividade(); syncCycle(); }
+    if (document.hidden) despacharJa(); else { marcarAtividade(); versaoMinimaAoVoltar(true); syncCycle(); }
   });
   ['pointerdown', 'keydown', 'scroll'].forEach(function (ev) {
     document.addEventListener(ev, marcarAtividade, { capture: true, passive: true });
@@ -2043,6 +2362,248 @@ function dropUnsafe(d) {
   return d;
 }
 dropUnsafe(db);
+
+/* ---------------- repor uma cópia com sessão ----------------
+   Repor uma cópia antiga com sessão iniciada substituía a base inteira, e o
+   envio seguinte apagava no servidor tudo o que a cópia não trazia — as
+   rendas que o comproprietário registou depois dela, as dos outros
+   aparelhos — e, na fusão a três, os valores antigos da cópia ganhavam (a
+   cessação de um contrato voltava a vazia, e a Declaração do outro dono
+   perdia as rendas). A reposição é registo a registo
+   (copias.js:planoDaReposicao), com as regras daqui (regrasDaReposicao): lê
+   a conta primeiro; o que o servidor tem mais recente do que a cópia fica
+   como está; o que é de uma casa com outras pessoas (de outro dono, de
+   colaboração, com comproprietários ou colaboradores) ou que outra conta
+   criou ou escreveu nunca sai; o que a cópia tem e a conta já não tem volta,
+   salvo o que outra conta criou numa casa com outras pessoas. E o envio que
+   se segue não manda o «del» dessas chaves, mesmo que a conta tenha mudado
+   entretanto (reposicaoArmada). */
+
+/* O instante do servidor até onde este aparelho leu: a escrita mais recente
+   do último estado (casas, registos, dados da conta). Vai no cabeçalho de
+   cada cópia (cabecalhoDaCopia): o que o servidor escreveu depois é mais
+   recente do que a cópia, medido pelo relógio do servidor (o do aparelho
+   pode estar adiantado ou atrasado).
+   Recebe: st (opcional) — o estado (CW.state por omissão).
+   Devolve: os milissegundos, ou 0 sem nada lido. */
+function servidorLidoAte(st) {
+  st = st || CW.state || {};
+  var m = 0;
+  [st.houses, st.records, st.userRecords].forEach(function (l) {
+    (l || []).forEach(function (x) { var t = Number(x && x.updatedAt) || 0; if (t > m) m = t; });
+  });
+  return m;
+}
+
+var _cabecalhoDaCopia = cabecalhoDaCopia;
+/* O cabeçalho da cópia de segurança com sessão: o da base (copias.js) e,
+   com um estado lido, o servidorAte (servidorLidoAte), que a reposição usa
+   como fronteira do que é mais recente do que a cópia.
+   Recebe: nada.
+   Devolve: {feitaEm, servidorAte?}. */
+cabecalhoDaCopia = function () {
+  var c = _cabecalhoDaCopia();
+  if (CW.user && CW._pulled) { var t = servidorLidoAte(); if (t) c.servidorAte = t; }
+  return c;
+};
+
+/* O kind de cada lista da base (o inverso de listaDe), para a chave de
+   entidade de um registo (entidadeNaReposicao). */
+var KINDS_DAS_LISTAS = { contracts: 'contract', transactions: 'tx', recurring: 'rec', visits: 'visit', tenants: 'tenant', templates: 'tpl', groups: 'group' };
+
+/* A chave de entidade de um registo da base, como a do entidadeDe: o mesmo
+   registo em r: e em u: é a mesma entidade.
+   Recebe: lista — a lista da base ('properties', 'contracts', …, ou
+   'owners' para o meu perfil e 'settings' para as definições); x — o registo.
+   Devolve: 'h:<id>', '<kind>:<id>', 'profile:main' ou 'settings:main'. */
+function entidadeNaReposicao(lista, x) {
+  if (lista === 'properties') return 'h:' + (x && x.id);
+  if (lista === 'owners') return 'profile:main';
+  if (lista === 'settings') return 'settings:main';
+  return KINDS_DAS_LISTAS[lista] + ':' + (x && x.id);
+}
+
+/* O que o servidor sabe de cada entidade, para a reposição: quando a
+   escreveu (pela chave de entidade; a ficha que vem em duas chaves fica com
+   a escrita mais recente), que casas têm outras pessoas (de outro dono, de
+   colaboração, com comproprietários ou com colaboradores), as de
+   colaboração, e que registos outra conta criou ou escreveu.
+   Recebe: st — o estado.
+   Devolve: {em: {chave: ms}, comOutros: {casa: true}, colab: {casa: true},
+   deOutros: {chave: true}}. */
+function indiceDaReposicao(st) {
+  var eu = CW.user ? CW.user.id : '';
+  var em = {}, comOutros = {}, colab = {}, deOutros = {};
+  var poe = function (k, t) { t = Number(t) || 0; if (!(k in em) || t > em[k]) em[k] = t; };
+  (st.houses || []).forEach(function (h) {
+    poe('h:' + h.id, h.updatedAt);
+    if (h.collab) colab[h.id] = true;
+    if (!h.mine || h.collab || (h.participants || []).length > 1 || (h.collaborators || []).length) comOutros[h.id] = true;
+  });
+  (st.records || []).forEach(function (r) {
+    var k = r.kind + ':' + r.id;
+    poe(k, r.updatedAt);
+    if ((r.createdBy && r.createdBy !== eu) || (r.author && r.author !== eu)) deOutros[k] = true;
+  });
+  (st.userRecords || []).forEach(function (r) { poe(r.kind + ':' + r.id, r.updatedAt); });
+  return { em: em, comOutros: comOutros, colab: colab, deOutros: deOutros };
+}
+
+var _regrasDaReposicao = regrasDaReposicao;
+/* As regras da reposição com sessão iniciada (copias.js:planoDaReposicao;
+   o porquê no cabeçalho desta secção). Sem sessão, as da base: nenhumas.
+   Recebe: quando — o instante da cópia (copias.js:instanteDaCopia: ms, do
+   relógio do aparelho; servidorAte, do relógio do servidor).
+   Devolve: null sem sessão; senão {eu, ler(), antes(), manter(lista, atual,
+   daCopia), sair(lista, atual), voltar(lista, daCopia), manterDefinicoes(),
+   depois()}. */
+regrasDaReposicao = function (quando) {
+  if (!CW.user) return _regrasDaReposicao(quando);
+  var q = quando || {};
+  /* a fronteira: até onde o aparelho da cópia tinha lido o servidor (o
+     relógio do servidor) ou, numa cópia sem isso, quando se fez (o relógio
+     do aparelho; desde a meia-noite, numa cópia só com o dia no nome) */
+  var lim = Number(q.servidorAte) || Number(q.ms) || 0;
+  var ix = null;
+  var indice = function () { return ix || (ix = indiceDaReposicao(CW.state || {})); };
+  /* O servidor tem a entidade mais recente do que a cópia: escrita depois da
+     versão que a cópia tem (o _atServidor dela, pelo mesmo relógio), ou
+     depois da fronteira; sem nada com que medir, conta como mais recente. O
+     que o servidor não tem (por enviar daqui) também: não é a cópia que o
+     desfaz. */
+  var maisRecente = function (k, daCopia) {
+    var at = indice().em[k];
+    if (!at) return true;
+    var dela = daCopia ? Number(daCopia._atServidor) || 0 : 0;
+    if (dela) return at > dela;
+    return !lim || at > lim;
+  };
+  return {
+    eu: CW.user.id,
+    // lê a conta primeiro: as regras medem pelo que o servidor tem agora
+    ler: function () { return pullNow(true); },
+    // o que impede repor agora (o texto do aviso), ou '' para seguir
+    antes: function () {
+      ix = null;
+      if (CW.trancado) return 'Esta versão da app tem de ser atualizada antes de repor uma cópia.';
+      if (!CW._pulled || semLigacao) return 'Para repor uma cópia com sessão iniciada, a app tem de ler a tua conta primeiro. Liga-te à internet e tenta outra vez.';
+      return '';
+    },
+    // nas duas: fica a de agora numa casa de colaboração ou quando o servidor a tem mais recente
+    manter: function (lista, atual, daCopia) {
+      var h = casaNaReposicao(lista, atual);
+      if (h && indice().colab[h]) return true;
+      return maisRecente(entidadeNaReposicao(lista, atual), daCopia);
+    },
+    // só agora: sai o que é só meu, e que o servidor já tinha antes da cópia
+    sair: function (lista, atual) {
+      var h = casaNaReposicao(lista, atual), k = entidadeNaReposicao(lista, atual), i = indice();
+      if ((h && i.comOutros[h]) || i.deOutros[k]) return false;
+      return !maisRecente(k, null);
+    },
+    // só na cópia: volta, salvo uma casa que não era minha ou o que outra conta criou numa casa com outras pessoas
+    voltar: function (lista, daCopia) {
+      if (lista === 'properties') return !daCopia._sharedFrom && !daCopia._cargo && !daCopia._ownerUserId;
+      var h = casaNaReposicao(lista, daCopia);
+      return !(h && indice().comOutros[h] && daCopia._createdBy && daCopia._createdBy !== CW.user.id);
+    },
+    manterDefinicoes: function () { return maisRecente('settings:main', null); },
+    depois: function () { armarReposicao(lim); },
+  };
+};
+
+/* O envio que se segue a uma reposição com sessão (copias.js:bkLoad): as
+   chaves que ela tirou (no retrato e fora da exportação), a fronteira da
+   cópia e até quando vale. Só essas se vigiam, e só até um envio chegar ao
+   servidor (pushNow) — ou dez minutos, sem rede: o que a pessoa apagar
+   depois sai como sempre. null sem reposição por enviar. */
+var reposicaoArmada = null;
+
+/* Arma a vigia do envio da reposição (reposicaoArmada), com a base nova já
+   posta e antes de gravar.
+   Recebe: lim — a fronteira da cópia (ms; 0 sem ela).
+   Devolve: nada. */
+function armarReposicao(lim) {
+  var map = exportEntities(), chaves = {};
+  Object.keys(snap).forEach(function (k) { if (!(k in map)) chaves[k] = 1; });
+  reposicaoArmada = { lim: lim || 0, chaves: chaves, ate: Date.now() + 600000 };
+}
+
+/* A vigia do envio da reposição, se ainda vale, com o índice do servidor de
+   agora (indiceDaReposicao) — para o pushNow.
+   Recebe: nada.
+   Devolve: {lim, chaves, ate, ix}, ou null. */
+function reposicaoEmCurso() {
+  var a = reposicaoArmada;
+  if (!a) return null;
+  if (Date.now() > a.ate) { reposicaoArmada = null; return null; }
+  a.ix = indiceDaReposicao(CW.state || {});
+  return a;
+}
+
+/* Uma remoção que o envio da reposição não manda: de uma casa com outras
+   pessoas, de um registo que outra conta criou ou escreveu, ou de uma
+   entidade mais recente no servidor do que a cópia (sem fronteira, todas).
+   Recebe: a — o que reposicaoEmCurso devolve; pk — a chave decomposta (parseKey).
+   Devolve: true quando não sai. */
+function protegidoNaReposicao(a, pk) {
+  var i = a.ix, k = entidadeDe(pk);
+  if ((pk.houseId && i.comOutros[pk.houseId]) || i.deOutros[k]) return true;
+  return !a.lim || (i.em[k] || 0) > a.lim;
+}
+
+/* ---------------- as quotas de uma casa nova ----------------
+   Uma casa que sobe pela primeira vez (a migração dos dados de quem usava a
+   app sem conta, ou uma casa que volta ao repor uma cópia) leva os
+   comproprietários sem conta e o histórico das quotas que o aparelho tinha;
+   o servidor aceita-os validados (worker/src/lib/acesso.js:preserveOwnership)
+   e deixa cair o que não passa. Se a casa voltar sem eles, diz-se: calado, a
+   Declaração passava a contar a casa por inteiro, ou com as quotas de agora
+   nos anos de antes. */
+
+/* As casas novas enviadas com quotas escritas, à espera do estado seguinte:
+   id -> {nome, fora, hist}. */
+var casasNovasComQuotas = {};
+
+/* Lembra uma casa nova que subiu com os de fora (uma lista, mesmo vazia) ou
+   com períodos no histórico das quotas (pushNow).
+   Recebe: id — o id da casa; d — a ficha que subiu.
+   Devolve: nada. */
+function lembrarQuotasDaCasaNova(id, d) {
+  d = d || {};
+  var fora = Array.isArray(d.comproprietariosFora), hist = Array.isArray(d.quotasHist) && d.quotasHist.length > 0;
+  if (id && (fora || hist)) casasNovasComQuotas[id] = { nome: String(d.name || ''), fora: fora, hist: hist };
+}
+
+/* As casas novas cujas quotas não voltaram no estado (applyState): os de
+   fora vêm nulos, ou o histórico vem sem períodos, quando o aparelho os
+   tinha. Cada casa lembrada sai da lista quando chega no estado.
+   Recebe: st — o estado lido.
+   Devolve: os nomes dessas casas (array). */
+function quotasQueNaoVieram(st) {
+  var nomes = [];
+  (st.houses || []).forEach(function (h) {
+    var e = casasNovasComQuotas[h.id];
+    if (!e) return;
+    delete casasNovasComQuotas[h.id];
+    var d = fusaoObjeto(h.data) ? h.data : {};
+    var semFora = e.fora && !Array.isArray(d.comproprietariosFora);
+    var semHist = e.hist && !(Array.isArray(d.quotasHist) && d.quotasHist.length);
+    if (semFora || semHist) nomes.push(e.nome || String(d.name || '') || 'uma casa');
+  });
+  return nomes;
+}
+
+/* O aviso das quotas que não voltaram (quotasQueNaoVieram), uma vez.
+   Recebe: nomes — os nomes das casas.
+   Devolve: nada. */
+function avisarQuotasQueNaoVieram(nomes) {
+  if (!nomes || !nomes.length) return;
+  var onde = nomes.length === 1 ? nomes[0] : nomes.length === 2 ? nomes[0] + ' e em ' + nomes[1] : nomes[0] + ' e em mais ' + (nomes.length - 1) + ' casas';
+  try {
+    toast('As quotas que tinhas escritas em ' + onde + ' não vieram: confirma-as na ' + (nomes.length === 1 ? 'ficha do imóvel.' : 'ficha de cada imóvel.'), { ms: 8000 });
+  } catch (e) {}
+}
 
 /* ---------------- embrulhos da base ----------------
    A base não sabe da nuvem: a nuvem embrulha-a por reatribuição (guarda a

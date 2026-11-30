@@ -72,8 +72,9 @@ var kbRascQuadro = null;
 var KB_TIPOS = ['epico', 'historia', 'tarefa', 'subtarefa', 'erro'];
 var KB_NOMES_TIPOS = { epico: 'Épico', historia: 'História', tarefa: 'Tarefa', subtarefa: 'Subtarefa', erro: 'Erro' };
 var KB_PRIORIDADES = { 1: 'Mais alta', 2: 'Alta', 3: 'Média', 4: 'Baixa', 5: 'Mais baixa' };
-// Human Tests decide-se: Aceitar leva a Concluído; comentar (recusar) devolve a Auto Tests. As três são colunas fixas.
-var KB_A_DECIDIR = 'human-tests', KB_ACEITE = 'concluido', KB_RECUSADO = 'auto-tests';
+// Human Tests decide-se (KAN-157): «Enviar para produção» leva a Staging (vai no próximo promove), «Adiar a produção» a
+// Adiado (resolvido, fica no dev; de lá vai a Staging); comentar (recusar) devolve a A fazer (KAN-140). Todas fixas (0032).
+var KB_A_DECIDIR = 'human-tests', KB_STAGING = 'staging', KB_ADIADO = 'adiado', KB_RECUSADO = 'a-fazer';
 var KB_LIGACOES ={ bloqueia: 'Bloqueia', bloqueado: 'É bloqueado por', relaciona: 'Relaciona-se com' };
 var KB_FILTROS = { tipo: 'tipo', etiqueta: 'etiqueta', responsavel: 'responsável', prioridade: 'prioridade', pai: 'épico' };
 // os estados de um pedido e as marcas de um ticket de QA, como a origem os diz (lib/kanban.js); o estado de
@@ -119,6 +120,9 @@ ICONES.kbEditar = '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>';
 ICONES.kbFiltro = '<path d="M4 6h16M7 12h10M10 18h4"/>';
 ICONES.kbColunas = '<path d="M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z"/>';
 ICONES.kbVisto = '<path d="M5 12l5 5 9-10"/>';
+// as duas saídas do Aceitar: Enviar para produção (a seta a sair da caixa) e Adiar a produção (o relógio)
+ICONES.kbProducao = '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>';
+ICONES.kbAdiar = '<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"/>';
 ICONES.kbPrazo = '<path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/>';
 // as opções do cartão: mover (uma seta a entrar noutra coluna), abrir (o painel ao lado) e remover (o caixote)
 ICONES.kbMover = '<path d="M4 4h6v16H4zM13 12h8M18 9l3 3-3 3"/>';
@@ -167,12 +171,55 @@ function kbHoje() {
   var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
 }
-// Uma chave de cartão escrita de qualquer maneira (KAN-7, kan-7, 7) na forma certa.
+// Uma chave de cartão escrita de qualquer maneira (KAN-7, kan-7, 7) na forma certa; também a de um
+// subticket (KAN-7-2, KAN-162).
 // Recebe: t — o texto.
-// Devolve: 'KAN-7', ou '' quando não é uma chave.
+// Devolve: 'KAN-7' ou 'KAN-7-2', ou '' quando não é uma chave.
 function kbChave(t) {
-  var m = /^\s*(?:kan-)?(\d{1,7})\s*$/i.exec(String(t == null ? '' : t));
-  return m ? 'KAN-' + Number(m[1]) : '';
+  var m = /^\s*(?:kan-)?(\d{1,7})(?:-([1-9]\d{0,2}))?\s*$/i.exec(String(t == null ? '' : t));
+  return m ? 'KAN-' + Number(m[1]) + (m[2] ? '-' + Number(m[2]) : '') : '';
+}
+/* Os passos de um «O que testar» (KAN-159): a cópia, letra a letra, de
+   lib/kanban.js:passosDoTexto (o guião não importa módulos; o
+   testes/kanban-subtickets.test.js obriga as duas a serem iguais). Parte o
+   texto em blocos pelas linhas em branco e, em cada um, os passos «1. … 2. …»
+   numerados de seguida a partir do 1; um bloco com menos de dois fica como está.
+   Recebe: texto — o texto (qualquer valor).
+   Devolve: null sem passos em nenhum bloco; ou os blocos, cada um {texto} ou
+   {antes, passos: [texto, …]}. */
+function kbPassosDoTexto(texto) {
+  var t = String(texto == null ? '' : texto).replace(/\r\n?/g, '\n');
+  var algum = false;
+  var blocos = t.split(/\n[ \t]*\n/).map(function (b) {
+    var re = /(^|\s)(\d{1,2})[.)](?=\s)/g, marcas = [], m, n = 1;
+    while ((m = re.exec(b))) {
+      if (Number(m[2]) !== n) continue;
+      marcas.push({ i: m.index + m[1].length, fim: re.lastIndex });
+      n++;
+    }
+    if (marcas.length < 2) return { texto: b.trim() };
+    var passos = marcas.map(function (x, j) { return b.slice(x.fim, j + 1 < marcas.length ? marcas[j + 1].i : b.length).replace(/\s+/g, ' ').trim(); });
+    if (passos.some(function (p) { return !p; })) return { texto: b.trim() };
+    algum = true;
+    return { antes: b.slice(0, marcas[0].i).trim(), passos: passos };
+  }).filter(function (x) { return x.passos || x.texto; });
+  return algum ? blocos : null;
+}
+/* Um texto do cartão aberto (a descrição, um comentário) em HTML: como
+   sempre, num parágrafo com as mudanças de linha, quando não tem passos; com
+   passos (KAN-159: kbPassosDoTexto, a regra de lib/kanban.js:passosDoTexto),
+   um parágrafo por bloco e os passos numa lista numerada (.kb-passos), com o
+   começo do bloco («O que testar:») por cima.
+   Recebe: texto — o texto; cls — a classe dos parágrafos ('kb-texto', 'ms-texto').
+   Devolve: o HTML. */
+function kbTextoHtml(texto, cls) {
+  var p = function (t) { return '<p class="' + cls + '">' + esc(t) + '</p>'; };
+  var blocos = kbPassosDoTexto(texto);
+  if (!blocos) return p(String(texto == null ? '' : texto));
+  return '<div class="kb-texto-passos">' + blocos.map(function (b) {
+    if (!b.passos) return p(b.texto);
+    return (b.antes ? p(b.antes) : '') + '<ol class="kb-passos">' + b.passos.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>';
+  }).join('') + '</div>';
 }
 // O caminho da API de um cartão.
 // Recebe: chave — a chave (KAN-7); resto (opcional) — o que vem a seguir (/mover…).
@@ -224,6 +271,21 @@ function kbCartao(chave) {
 function kbDaColuna(id) {
   return ((kbEstado && kbEstado.cartoes) || []).filter(function (c) { return c.coluna_id === id; });
 }
+/* Um cartão é um pai virtual (a decisão do Martinho, 2026-11-28: «O pai é
+   virtual. É o resultado de todos os filhos»)? Tem subtickets vivos (o
+   servidor conta-os: rotas/kanban.js:cartaoCurto). Não é um cartão do
+   quadro: é o contentor deles (kbContentorHtml), e decide-se em cada um.
+   Recebe: c — o cartão (CartaoCurto).
+   Devolve: true ou false. */
+function kbEPaiVirtual(c) {
+  return !!c && Number(c.subtickets) > 0;
+}
+/* A chave do pai de um subticket (KAN-N-X), para o juntar no contentor dele.
+   Recebe: c — o cartão.
+   Devolve: a chave do pai, ou '' num cartão que não é um subticket. */
+function kbGrupoDe(c) {
+  return c && c.sub != null && c.pai && c.pai.chave ? String(c.pai.chave) : '';
+}
 
 /* ---------------------------- o quadro (pintar) -------------------------- */
 
@@ -265,13 +327,20 @@ function kbLer() {
     return { estado: kbNormalizar(rs[0]), q: texto && rs[1] ? kbChavesDe(rs[1], texto) : null };
   });
 }
-// O quadro como vem do servidor, com as listas garantidas.
-// Recebe: j — a resposta do GET.
-// Devolve: {colunas, cartoes, etiquetas, pessoas, eu}.
+/* O quadro como vem do servidor, com as listas garantidas. Os pais virtuais
+   (kbEPaiVirtual) não são cartões do quadro: saem dos cartoes para os pais
+   (pela chave), e no quadro veem-se como o contentor dos subtickets
+   (kbContentorHtml). Assim as contagens, os filtros e o arrasto contam só
+   cartões, como o servidor conta o lugar de um cartão que se move
+   (rotas/kanban.js:moverCartao, sem os pais virtuais da coluna).
+   Recebe: j — a resposta do GET.
+   Devolve: {colunas, cartoes, pais, etiquetas, pessoas, eu}. */
 function kbNormalizar(j) {
+  var todos = j.cartoes || [], pais = {};
+  todos.forEach(function (c) { if (kbEPaiVirtual(c)) pais[c.chave] = c; });
   return {
     colunas: (j.colunas || []).slice().sort(function (a, b) { return (a.ordem || 0) - (b.ordem || 0); }),
-    cartoes: j.cartoes || [], etiquetas: j.etiquetas || [], pessoas: j.pessoas || [],
+    cartoes: todos.filter(function (c) { return !kbEPaiVirtual(c); }), pais: pais, etiquetas: j.etiquetas || [], pessoas: j.pessoas || [],
     eu: j.eu || { id: eu.discordId, nome: eu.nome, master: !!eu.master },
   };
 }
@@ -331,7 +400,8 @@ function kbPintarQuadro() {
    servidor põe um cartão novo), os cartões que os filtros deixam ver — ou o
    vazio honesto — e o «Adicionar cartão». Os por enviar não contam no número
    (ainda não são cartões do quadro) e os filtros não os escondem (são teus e
-   estão à espera de ti).
+   estão à espera de ti). Os subtickets de um pai ficam juntos no contentor
+   dele (kbListaHtml), e o número conta os cartões, não os contentores.
    Recebe: c — a coluna ({id, nome, fim, total}).
    Devolve: o HTML. */
 function kbColunaHtml(c) {
@@ -350,7 +420,7 @@ function kbColunaHtml(c) {
     '<header class="kb-col-cab"><h2 class="kb-col-nome" id="kbCol-' + esc(c.id) + '">' + esc(c.nome) + '</h2>' +
     '<span class="kb-col-n n"><span class="so-leitor">, </span>' + n + '<span class="so-leitor"> ' + (todos.length === 1 && !filtrado ? 'cartão' : 'cartões') + '</span></span>' +
     (c.fim ? '<span class="kb-col-marca" title="Coluna de fim: o que chega aqui conta como feito">' + ic('kbVisto', 'i-sm') + '<span class="so-leitor">coluna de fim</span></span>' : '') + kbColunaCabAcoes(c) + '</header>' +
-    '<div class="kb-col-lista" data-coluna="' + esc(c.id) + '">' + rasc.map(kbRascunhoCartaoHtml).join('') + vis.map(kbCartaoHtml).join('') + vazio + '</div>' +
+    '<div class="kb-col-lista" data-coluna="' + esc(c.id) + '">' + rasc.map(kbRascunhoCartaoHtml).join('') + kbListaHtml(vis) + vazio + '</div>' +
     (semNenhum ? '' : '<div class="kb-col-pe">' + mais('btn sm ghost kb-col-mais') + '</div>') + '</section>';
 }
 // O ícone do tipo de um cartão, com o nome para o leitor de ecrã.
@@ -379,12 +449,15 @@ function kbPrioridadeHtml(p) {
    e o ⋯ (as ações) ficam por cima dele, como irmãos — nunca um botão dentro
    de outro. O resto (etiquetas, épico, progresso, contadores, responsável)
    é para ler. Com alterações tuas por enviar (o rascunho do Editar neste
-   aparelho), o pé começa pelo selo «Alterações por enviar».
-   Recebe: c — o cartão (CartaoCurto).
+   aparelho), o pé começa pelo selo «Alterações por enviar». Dentro do
+   contentor do pai (kbContentorHtml) não repete o «Pertence a»: o
+   cabeçalho do contentor já o diz.
+   Recebe: c — o cartão (CartaoCurto); o (opcional) — {noGrupo: true dentro
+   do contentor, fim: true no último dele}.
    Devolve: o HTML. */
-function kbCartaoHtml(c) {
-  var marcas = '', rasc = kbRascQuadro || kbRascunhosParaQuadro();
-  if (c.pai) {
+function kbCartaoHtml(c, o) {
+  var marcas = '', rasc = kbRascQuadro || kbRascunhosParaQuadro(), g = o && typeof o === 'object' && o.noGrupo ? o : null;
+  if (c.pai && !g) {
     marcas += '<span class="kb-pai' + (c.pai.tipo === 'epico' ? ' kb-pai-epico' : '') + '" title="' + esc(c.pai.chave + ' · ' + c.pai.titulo) + '">' +
       (c.pai.tipo === 'epico' ? ic('kbEpico', 'i-sm') : '') + '<span class="so-leitor">' + (c.pai.tipo === 'epico' ? 'Épico: ' : 'Pertence a ') + '</span>' +
       esc(c.pai.tipo === 'epico' ? c.pai.titulo : c.pai.chave) + '</span>';
@@ -409,7 +482,8 @@ function kbCartaoHtml(c) {
     '<span class="n">' + esc(c.anexos) + '</span><span class="so-leitor"> ' + (c.anexos === 1 ? 'anexo' : 'anexos') + '</span></span>';
   if (c.responsavel) pe += '<span class="kb-avatar" title="' + esc(c.responsavel.nome) + '">' + esc(iniciais(c.responsavel.nome)) +
     '<span class="so-leitor">, responsável: ' + esc(c.responsavel.nome) + '</span></span>';
-  return '<article class="kb-cartao' + (c.bloqueado ? ' kb-bloq' : '') + (c.chave === kbAberto ? ' kb-aberto' : '') + '" data-chave="' + esc(c.chave) + '">' +
+  return '<article class="kb-cartao' + (c.bloqueado ? ' kb-bloq' : '') + (c.chave === kbAberto ? ' kb-aberto' : '') +
+    (g ? ' kb-no-grupo' + (g.fim ? ' kb-grupo-fim' : '') : '') + '" data-chave="' + esc(c.chave) + '"' + (g ? ' data-grupo="' + esc(kbGrupoDe(c)) + '"' : '') + '>' +
     '<div class="kb-c-topo">' + kbTipoHtml(c.tipo) + '<span class="kb-chave n">' + esc(c.chave) + '</span>' + kbPrioridadeHtml(c.prioridade) +
     '<button type="button" class="kb-pega" aria-label="Mover ' + esc(c.chave) + '"' + comAcao('kbMoverPara', [c.chave]) + '>' + ic('kbPega') + '</button>' +
     '<button type="button" class="kb-mais" aria-label="Ações de ' + esc(c.chave) + '" aria-haspopup="dialog"' + comAcao('kbMenuCartao', [c.chave]) + '>' + ic('kbMais') + '</button></div>' +
@@ -417,6 +491,42 @@ function kbCartaoHtml(c) {
     '<span class="so-leitor">' + esc(c.chave) + ': </span>' + esc(c.titulo) + '</button></p>' +
     (marcas ? '<div class="kb-c-marcas">' + marcas + '</div>' : '') +
     (pe ? '<div class="kb-c-pe">' + pe + '</div>' : '') + '</article>';
+}
+/* Os cartões de uma coluna, pela ordem dela, com os subtickets de cada pai
+   juntos no contentor dele (o pai virtual, KAN-174): o contentor fica no
+   lugar do primeiro subticket que se vê e leva os outros desse pai que se
+   veem na coluna, pela ordem deles. Os cartões ficam irmãos na lista (o
+   contentor é o cabeçalho e o contorno à volta deles: kbContentorHtml),
+   para o arrasto os levar um a um como sempre (equipa-kanban-arrasto.js).
+   Recebe: vis — os cartões que se veem na coluna, pela ordem.
+   Devolve: o HTML. */
+function kbListaHtml(vis) {
+  var grupos = {}, itens = [];
+  (vis || []).forEach(function (c) {
+    var g = kbGrupoDe(c);
+    if (!g) { itens.push({ c: c }); return; }
+    if (!grupos[g]) { grupos[g] = { pai: c.pai, filhos: [] }; itens.push({ g: grupos[g] }); }
+    grupos[g].filhos.push(c);
+  });
+  return itens.map(function (x) { return x.c ? kbCartaoHtml(x.c) : kbContentorHtml(x.g); }).join('');
+}
+/* O contentor de um pai virtual numa coluna (a decisão do Martinho,
+   2026-11-28: «onde houver subtarefas, deve haver um "container" que é o
+   pai»): o cabeçalho — a chave e o título do pai, num botão de 44px que abre
+   o painel do pai (onde se veem os subtickets todos e se lê que se decide
+   em cada um) — e, por baixo, os cartões dos subtickets desta coluna, que se
+   arrastam e se movem um a um. Sem pega nem «Mover»: o pai não se move à
+   mão (rotas/kanban.js:moverCartao recusa-o). O contorno do contentor está
+   na cor da frente (o escuro forçado do Samsung apaga os fundos).
+   Recebe: g — {pai: {chave, titulo, tipo}, filhos: [CartaoCurto]}.
+   Devolve: o HTML. */
+function kbContentorHtml(g) {
+  var pai = g.pai || {}, chave = String(pai.chave || ''), n = g.filhos.length, aberto = chave === kbAberto;
+  return '<button type="button" class="kb-grupo-cab' + (aberto ? ' kb-aberto' : '') + '" data-grupo="' + esc(chave) + '"' + (aberto ? ' aria-current="true"' : '') +
+    comAcao('kbAbrir', [chave]) + '><span class="kb-grupo-chave n">' + esc(chave) + '</span><span class="kb-grupo-tit">' + esc(pai.titulo || '') + '</span>' +
+    '<span class="kb-grupo-n n" aria-hidden="true">' + n + '</span>' +
+    '<span class="so-leitor">: o pai de ' + kbConta(n, 'subticket', 'subtickets') + ' nesta coluna. Abre o ' + esc(chave) + '.</span></button>' +
+    g.filhos.map(function (f, i) { return kbCartaoHtml(f, { noGrupo: true, fim: i === n - 1 }); }).join('');
 }
 /* O selo do que está por enviar (o cartão novo e as alterações de um
    cartão): o ícone e a palavra na cor da frente, letra e contorno, que o
@@ -588,7 +698,7 @@ function kbAbrir(chave, foco) {
         e && e.status === 404 ? '' : '<button type="button" class="btn sm"' + comAcao('kbAbrir', [chave]) + '>Tentar outra vez</button>') + '</div></section>';
   });
 }
-// Marca no quadro o cartão aberto (contorno na cor da frente e aria-current).
+// Marca no quadro o cartão aberto (contorno na cor da frente e aria-current), ou os contentores do pai aberto.
 // Devolve: nada.
 function kbMarcarAberto() {
   var q = el('kbQuadro');
@@ -597,6 +707,12 @@ function kbMarcarAberto() {
     var on = n.getAttribute('data-chave') === kbAberto, b = n.querySelector('.kb-abrir');
     n.classList.toggle('kb-aberto', on);
     if (b) { if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
+  });
+  // o pai aberto marca-se no cabeçalho dos contentores dele
+  [].slice.call(q.querySelectorAll('.kb-grupo-cab')).forEach(function (n) {
+    var on = n.getAttribute('data-grupo') === kbAberto;
+    n.classList.toggle('kb-aberto', on);
+    if (on) n.setAttribute('aria-current', 'true'); else n.removeAttribute('aria-current');
   });
 }
 /* Fecha o cartão: o painel sai (a folha desce um pouco e apaga-se), o
@@ -614,7 +730,7 @@ function kbFechar() {
     if (el('kbVista')) el('kbVista').classList.remove('kb-com-painel');
   };
   if (p && !kbReduzido()) { p.classList.remove('kb-entra'); p.classList.add('kb-sai'); setTimeout(limpar, 160); } else limpar();
-  var q = el('kbQuadro'), b = q && q.querySelector('.kb-cartao[data-chave="' + chave + '"] .kb-abrir');
+  var q = el('kbQuadro'), b = q && (q.querySelector('.kb-cartao[data-chave="' + chave + '"] .kb-abrir') || q.querySelector('.kb-grupo-cab[data-grupo="' + chave + '"]'));
   if (b && b.focus) b.focus({ preventScroll: true });
 }
 /* O cimo do painel: o tipo e a chave, e à direita o ⋯ (as opções: Editar e,
@@ -633,40 +749,67 @@ function kbPainelCabHtml(c, chave) {
    Copiar a ligação, lado a lado; Editar e Remover vivem no ⋯ do cimo), a
    linha das alterações por enviar (kbPainelRascHtml), os campos, a
    descrição, a origem, as subtarefas, as ligações, os anexos, os
-   comentários e o histórico; em Human Tests, por baixo do corpo, a barra
-   do Aceitar (kbDecidirHtml), fixa no fundo do painel que rola.
+   comentários e o histórico; em Human Tests e em Adiado, por baixo do
+   corpo, a barra de decidir (kbDecidirHtml), fixa no fundo do painel que rola.
+   Num pai virtual (kbEPaiVirtual) não há «Mover para…», e a barra diz que se
+   decide em cada subticket, em qualquer coluna.
    Recebe: d — a resposta do GET do cartão; entra — true para a entrada animada.
    Devolve: o HTML. */
 function kbPainelHtml(d, entra) {
-  var c = d.cartao || {}, chave = c.chave, decidir = kbDecidirHtml(c, d.origem);
-  var acoes = '<div class="kb-p-acoes"><button type="button" class="btn sm"' + comAcao('kbMoverPara', [chave]) + '>' + ic('kbMover', 'i-sm') + 'Mover para…</button>' +
+  var c = d.cartao || {}, chave = c.chave, decidir = kbDecidirHtml(c, d.subtarefas || []), virtual = kbEPaiVirtual(c);
+  // um pai virtual não se move à mão (decide-se em cada subticket): só Copiar a ligação
+  var acoes = '<div class="kb-p-acoes">' + (virtual ? '' : '<button type="button" class="btn sm"' + comAcao('kbMoverPara', [chave]) + '>' + ic('kbMover', 'i-sm') + 'Mover para…</button>') +
     '<button type="button" class="btn sm"' + comAcao('kbCopiar', [chave]) + '>' + ic('kbCopiar', 'i-sm') + 'Copiar a ligação</button></div>';
   return '<section class="kb-painel card' + (entra ? ' kb-entra' : '') + '" aria-labelledby="kbPainelTit">' + kbPainelCabHtml(c, chave) +
     '<div class="kb-p-corpo"><h2 class="kb-p-tit" id="kbPainelTit" tabindex="-1">' + esc(c.titulo) + '</h2>' + acoes +
     '<div class="kb-p-rasc" id="kbPRasc">' + kbPainelRascHtml(c) + '</div>' +
     kbCamposHtml(c) +
     (c.descricaoOculta ? '<div class="kb-p-sec"><h3 class="lbl">Descrição</h3><p class="sub kb-oculta">O texto deste pedido só se mostra a quem vê os pedidos.</p></div>'
-      : c.descricao ? '<div class="kb-p-sec"><h3 class="lbl">Descrição</h3><p class="kb-texto">' + esc(c.descricao) + '</p></div>' : '') +
+      : c.descricao ? '<div class="kb-p-sec"><h3 class="lbl">Descrição</h3>' + kbTextoHtml(c.descricao, 'kb-texto') + '</div>' : '') +
     kbOrigemHtml(d.origem) + kbSubtarefasHtml(c, d.subtarefas || []) + kbLigacoesHtml(chave, d.ligacoes || []) +
-    kbAnexosHtml(chave, d.anexos || []) + kbComentariosHtml(chave, d.comentarios || [], !!decidir) + kbHistoricoHtml(d.historico || []) + '</div>' +
+    kbAnexosHtml(chave, d.anexos || []) + kbComentariosHtml(chave, d.comentarios || [], c.coluna_id === KB_A_DECIDIR && !virtual) + kbHistoricoHtml(d.historico || []) + '</div>' +
     decidir + '</section>';
 }
-/* A barra de decidir de um cartão em Human Tests (KAN-117): o Aceitar, que o
-   leva a Concluído, e a frase de como se recusa — comentando o que está mal,
-   o que o devolve a Auto Tests (o servidor move-o: rotas/kanban.js:comentar) —
-   com o Comentar, que leva à caixa. Vive fora do corpo, filha do painel que
-   rola, fixa no fundo (sticky): está sempre à vista e, no fim do scroll, fica
-   por baixo do último conteúdo em vez de o tapar. Um cartão que vem de um
-   pedido não a tem: decide-se nos Pedidos, e a coluna segue o pedido.
-   Recebe: c — o cartão do detalhe; origem — a origem do detalhe (ou null).
-   Devolve: o HTML ('' fora de Human Tests ou num cartão de um pedido). */
-function kbDecidirHtml(c, origem) {
-  var o = origem || (c && c.origem);
-  if (!c || !c.chave || c.coluna_id !== KB_A_DECIDIR || (o && o.tipo === 'pedido')) return '';
+/* A barra de decidir de um cartão em Human Tests (KAN-117) e em Adiado. Em
+   Human Tests, o aceitar tem duas saídas (KAN-157): «Enviar para produção»,
+   o primário, que o leva a Staging (vai no próximo promove), e «Adiar a
+   produção», que o leva a Adiado (resolvido, fica no dev); por cima, a frase
+   de como se recusa — comentando o que está mal, o que o devolve a A fazer (o
+   servidor move-o: rotas/kanban.js:comentar) — com o Comentar, que leva à
+   caixa. Em Adiado, a frase do que isso quer dizer e «Enviar para produção»,
+   que o leva a Staging. Vive fora do corpo, filha do painel que rola, fixa no
+   fundo (sticky): está sempre à vista e, no fim do scroll, fica por baixo do
+   último conteúdo em vez de o tapar. Todos os cartões nessas colunas a têm,
+   também os de pedidos desde 2026-11-16 (KAN-138): o cartão de um pedido da
+   produção chega a Human Tests à mão com a correção no dev e testa-se no
+   quadro como os outros. Decidir só mexe no cartão; o pedido fecha-se nos
+   Pedidos, depois do promove.
+   Um pai virtual (com subtickets vivos: o resultado deles, a decisão do
+   Martinho de 2026-11-28) não se decide aqui, em coluna nenhuma: a barra diz
+   que se decide em cada subticket, quantos estão por decidir, e que o
+   cartão os segue.
+   Recebe: c — o cartão do detalhe; subs (opcional) — os filhos (CartaoCurto).
+   Devolve: o HTML ('' fora de Human Tests e de Adiado, a não ser num pai virtual). */
+function kbDecidirHtml(c, subs) {
+  if (!c || !c.chave) return '';
+  var subtickets = (subs || []).filter(function (s) { return s.sub != null; });
+  if (subtickets.length || kbEPaiVirtual(c)) {
+    var porDecidir = subtickets.filter(function (s) { return s.coluna_id === KB_A_DECIDIR; }).length;
+    return '<div class="kb-p-decidir" role="group" aria-label="Decidir ' + esc(c.chave) + '">' +
+      '<p class="sub kb-p-decidir-txt">Decide-se em cada subticket' + (porDecidir ? ' (' + kbConta(porDecidir, 'por decidir', 'por decidir') + ')' : '') + ': este cartão segue-os.</p></div>';
+  }
+  if (c.coluna_id !== KB_A_DECIDIR && c.coluna_id !== KB_ADIADO) return '';
+  var enviar = '<button type="button" class="btn primary kb-p-enviar"' + comAcao('kbEnviarProducao', [c.chave]) + '>' + ic('kbProducao', 'i-sm') + 'Enviar para produção</button>';
+  if (c.coluna_id === KB_ADIADO) {
+    return '<div class="kb-p-decidir" role="group" aria-label="Decidir ' + esc(c.chave) + '">' +
+      '<p class="sub kb-p-decidir-txt">Resolvido e testado, mas fica no dev: não vai no próximo promove.</p>' +
+      '<div class="kb-p-decidir-bt">' + enviar + '</div></div>';
+  }
   return '<div class="kb-p-decidir" role="group" aria-label="Decidir ' + esc(c.chave) + '">' +
-    '<p class="sub kb-p-decidir-txt">Para recusar, comenta o que está mal: o cartão volta a ' + esc(kbNomeColuna(KB_RECUSADO)) + '.</p>' +
-    '<div class="kb-p-decidir-bt"><button type="button" class="btn kb-p-comentar"' + comAcao('kbIrComentar') + '>' + ic('kbComentario', 'i-sm') + 'Comentar</button>' +
-    '<button type="button" class="btn primary kb-p-aceitar"' + comAcao('kbAceitar', [c.chave]) + '>' + ic('kbVisto', 'i-sm') + 'Aceitar</button></div></div>';
+    '<div class="kb-p-decidir-linha"><p class="sub kb-p-decidir-txt">Para recusar, comenta o que está mal: o cartão volta a ' + esc(kbNomeColuna(KB_RECUSADO)) + '.</p>' +
+    '<button type="button" class="btn kb-p-comentar"' + comAcao('kbIrComentar') + '>' + ic('kbComentario', 'i-sm') + 'Comentar</button></div>' +
+    '<div class="kb-p-decidir-bt"><button type="button" class="btn kb-p-adiar"' + comAcao('kbAdiarProducao', [c.chave]) + '>' + ic('kbAdiar', 'i-sm') + 'Adiar a produção</button>' +
+    enviar + '</div></div>';
 }
 /* A linha das alterações por enviar no cartão aberto: há um rascunho do
    Editar deste cartão neste aparelho que ainda difere do que o servidor tem.
@@ -714,7 +857,7 @@ function kbCamposHtml(c) {
   if (c.bloqueado) linha('Estado', badge('dg', ic('kbBloqueado', 'i-sm') + 'Bloqueado'));
   linha('Criado', c.created_at ? data(c.created_at) : '');
   linha('Atualizado', c.updated_at && c.updated_at !== c.created_at ? data(c.updated_at) : '');
-  linha('Concluído', c.concluido_at ? data(c.concluido_at) : '');
+  linha('Feito', c.concluido_at ? data(c.concluido_at) : '');
   return '<dl class="kb-campos">' + linhas.join('') + '</dl>';
 }
 /* De onde veio o cartão: um ticket de QA (com o texto dele) ou um pedido de
@@ -738,10 +881,37 @@ function kbOrigemHtml(o) {
     (o.estado && !qa ? ' ' + badge('', esc(KB_ESTADOS_ORIGEM[o.estado] || o.estado)) : '') + '</p>' +
     (o.resumo ? '<p class="kb-texto' + (qa ? ' kb-texto-qa' : '') + '">' + esc(o.resumo) + '</p>' : '') + abrir + '</div>';
 }
-/* As subtarefas (ou, num épico, os cartões dele), com o progresso e o «Adicionar».
+/* Os filhos do cartão aberto: os subtickets (kbSubticketsHtml) e as outras
+   subtarefas (kbSoSubtarefasHtml).
    Recebe: c — o cartão; subs — os filhos (CartaoCurto).
-   Devolve: o HTML ('' numa subtarefa, que não tem filhos). */
+   Devolve: o HTML. */
 function kbSubtarefasHtml(c, subs) {
+  var subtickets = subs.filter(function (s) { return s.sub != null; }).sort(function (a, b) { return a.sub - b.sub; });
+  subs = subs.filter(function (s) { return s.sub == null; });
+  return kbSubticketsHtml(subtickets) + kbSoSubtarefasHtml(c, subs);
+}
+/* Os subtickets de um cartão (KAN-162): cada um com a chave KAN-N-X, o
+   título e a coluna onde está (a tocar abre-o), quantos já foram aceites
+   (Staging, Adiado ou Produção) e o que isso quer dizer: cada um aceita-se ou
+   comenta-se à parte, e o cartão segue-os.
+   Recebe: subs — os subtickets (CartaoCurto com sub).
+   Devolve: o HTML ('' sem subtickets). */
+function kbSubticketsHtml(subs) {
+  if (!subs.length) return '';
+  var aceites = subs.filter(function (s) { var k = kbColuna(s.coluna_id); return k && k.fim; }).length;
+  return '<div class="kb-p-sec kb-subtickets"><h3 class="lbl">Subtickets <span class="n">' + aceites + '/' + subs.length + '</span></h3>' +
+    '<p class="sub">Cada um aceita-se ou comenta-se à parte; este cartão segue-os.</p>' +
+    '<ul class="kb-lista">' + subs.map(function (s) {
+      var k = kbColuna(s.coluna_id);
+      return '<li><button type="button" class="kb-linha"' + comAcao('kbAbrir', [s.chave]) + '>' + kbTipoHtml(s.tipo) +
+        '<span class="kb-chave n">' + esc(s.chave) + '</span><span class="kb-linha-tit">' + esc(s.titulo) + '</span>' +
+        badge(k && k.fim ? 'ok' : s.coluna_id === KB_A_DECIDIR ? 'ac' : '', esc(kbNomeColuna(s.coluna_id))) + '</button></li>';
+    }).join('') + '</ul></div>';
+}
+/* As subtarefas que não são subtickets (ou, num épico, os cartões dele), com o progresso e o «Adicionar».
+   Recebe: c — o cartão; subs — os filhos (CartaoCurto), sem os subtickets.
+   Devolve: o HTML ('' numa subtarefa, que não tem filhos). */
+function kbSoSubtarefasHtml(c, subs) {
   if (c.tipo === 'subtarefa') return '';
   var epico = c.tipo === 'epico';
   var feitas = subs.filter(function (s) { var k = kbColuna(s.coluna_id); return k && k.fim; }).length;
@@ -832,7 +1002,7 @@ function kbComentariosHtml(chave, cs, aDecidir) {
   return '<div class="kb-p-sec"><h3 class="lbl">Comentários' + (cs.length ? ' <span class="n">' + cs.length + '</span>' : '') + '</h3>' +
     cs.map(function (x) {
       return '<div class="ms kb-coment"><p class="ms-quem">' + esc((x.autor && x.autor.nome) || 'Alguém') + ' · ' + data(x.created_at) +
-        (x.updated_at && x.updated_at !== x.created_at ? ' · editado' : '') + '</p><p class="ms-texto">' + esc(x.texto) + '</p>' +
+        (x.updated_at && x.updated_at !== x.created_at ? ' · editado' : '') + '</p>' + kbTextoHtml(x.texto, 'ms-texto') +
         (x.meu ? '<div class="kb-coment-acoes"><button type="button" class="btn sm ghost"' + comAcao('kbComentarioEditar', [x.id]) + '>Editar</button>' +
           '<button type="button" class="btn sm ghost texto-perigo"' + comAcao('kbComentarioRemover', [x.id]) + '>Remover</button></div>' : '') + '</div>';
     }).join('') +
@@ -855,7 +1025,9 @@ function kbHistoricoHtml(hs) {
     }).join('') + '</ol></details>';
 }
 /* Uma linha do histórico dita numa frase: «Moveu de A fazer para Auto Tests»,
-   «Mudou a prioridade de Média para Alta».
+   «Mudou a prioridade de Média para Alta»; a coluna que o pai mudou por
+   seguir os subtickets (assinada por eles: lib/kanban.js:passosDoPaiSegue),
+   «Seguiu os subtickets: de Human Tests para Staging».
    Recebe: h — a linha ({campo, antes, depois}).
    Devolve: o HTML (seguro). */
 function kbFrase(h) {
@@ -864,7 +1036,7 @@ function kbFrase(h) {
   var lista = function (t) { return t ? t.split(',').map(function (x) { return x.trim(); }).filter(Boolean).join(', ') : ''; };
   switch (h.campo) {
     case 'criado': return 'Criou o cartão' + (d ? ' em ' + esc(kbNomeColuna(d)) : '');
-    case 'coluna': return 'Moveu de ' + esc(kbNomeColuna(a)) + ' para ' + esc(kbNomeColuna(d));
+    case 'coluna': return (h.autor && h.autor.id === 'subtickets' ? 'Seguiu os subtickets: de ' : 'Moveu de ') + esc(kbNomeColuna(a)) + ' para ' + esc(kbNomeColuna(d));
     case 'titulo': return 'Mudou o título de ' + q(a) + ' para ' + q(d);
     case 'descricao': return d ? (a ? 'Editou a descrição' : 'Adicionou a descrição') : 'Removeu a descrição';
     case 'tipo': return 'Mudou o tipo de ' + esc(KB_NOMES_TIPOS[a] || a) + ' para ' + esc(KB_NOMES_TIPOS[d] || d);
@@ -967,14 +1139,16 @@ function kbRemover(chave) {
 }
 /* O aviso de baixo com o Anular (o avisar do guião só tem o fechar).
    Recebe: texto; chave — o cartão a repor (ou o rascunho); acao (opcional)
-   — a ação do Anular ('kbRepor', a de omissão, ou 'kbRascunhoRepor').
+   — a ação do Anular ('kbRepor', a de omissão, 'kbRascunhoRepor' ou
+   'kbDecisaoAnular'); arg2 (opcional) — o segundo valor da ação (a coluna
+   para onde o Anular de uma decisão devolve o cartão).
    Devolve: nada. */
-function kbAvisarComAnular(texto, chave, acao) {
+function kbAvisarComAnular(texto, chave, acao, arg2) {
   var a = el('aviso');
   if (!a) { avisar(texto); return; }
   var n = typeof avisoN === 'number' ? ++avisoN : 0;
   a.className = 'eq-toast on';
-  a.innerHTML = '<span class="eq-toast-txt">' + esc(texto) + '</span><button type="button" class="kb-anular"' + comAcao(acao || 'kbRepor', [chave]) + '>Anular</button>' +
+  a.innerHTML = '<span class="eq-toast-txt">' + esc(texto) + '</span><button type="button" class="kb-anular"' + comAcao(acao || 'kbRepor', arg2 ? [chave, arg2] : [chave]) + '>Anular</button>' +
     '<button type="button" class="eq-toast-x" aria-label="Fechar o aviso"' + comAcao('fecharAviso') + '>' + ic('fechar', 'i-sm') + '</button>';
   setTimeout(function () { if (typeof avisoN !== 'number' || n === avisoN) a.className = 'eq-toast'; }, 10000);
 }
@@ -1013,28 +1187,46 @@ function kbComentar(chave) {
     kbRecarregar();
   }).catch(function (e) { marcarErro('kbComentario', e.message || 'Não deu para comentar.'); });
 }
-/* Aceita um cartão em Human Tests: vai para o topo de Concluído pelo mesmo
-   caminho do «Mover para…» (kbMover: logo no ecrã, e de volta se o servidor
-   recusar), e o aviso traz o Anular. Sem o cartão no quadro (ainda a
-   carregar), vai direto ao servidor.
-   Recebe: chave.
+/* Decide um cartão: leva-o ao topo de uma coluna pelo mesmo caminho do
+   «Mover para…» (kbMover: logo no ecrã, e de volta se o servidor recusar),
+   e o aviso traz o Anular, que o devolve à coluna de onde saiu. Sem o cartão
+   no quadro (ainda a carregar), vai direto ao servidor.
+   Recebe: chave; para — o id da coluna (KB_STAGING ou KB_ADIADO); frase — o
+   aviso de quando correu bem; falha — o de quando falhou sem frase do servidor.
    Devolve: nada. */
-function kbAceitar(chave) {
-  var feito = function () { kbAvisarComAnular(chave + ' aceite: está em ' + kbNomeColuna(KB_ACEITE) + '.', chave, 'kbAceitarAnular'); };
-  if (kbCartao(chave)) { kbMover(chave, KB_ACEITE, 0, null, feito); return; }
-  enviar(kbRota(chave, '/mover'), { coluna_id: KB_ACEITE, indice: 0 }).then(function () {
+function kbDecidir(chave, para, frase, falha) {
+  var aqui = kbCartao(chave) || (kbDetalhe && kbDetalhe.cartao && kbDetalhe.cartao.chave === chave ? kbDetalhe.cartao : null);
+  var de = aqui && aqui.coluna_id ? aqui.coluna_id : KB_A_DECIDIR;
+  var feito = function () { kbAvisarComAnular(frase, chave, 'kbDecisaoAnular', de); };
+  if (kbCartao(chave)) { kbMover(chave, para, 0, null, feito); return; }
+  enviar(kbRota(chave, '/mover'), { coluna_id: para, indice: 0 }).then(function () {
     feito();
     kbRecarregar();
     if (kbAberto === chave) kbAbrir(chave, false);
-  }, function (e) { avisar((e && e.message) || 'Não deu para aceitar o cartão.', 'erro'); });
+  }, function (e) { avisar((e && e.message) || falha, 'erro'); });
 }
-/* O Anular do Aceitar: o cartão volta ao topo de Human Tests.
+/* «Enviar para produção» (de Human Tests ou de Adiado): o cartão vai a
+   Staging, e vai no próximo promove.
    Recebe: chave.
    Devolve: nada. */
-function kbAceitarAnular(chave) {
+function kbEnviarProducao(chave) {
+  kbDecidir(chave, KB_STAGING, chave + ' vai no próximo promove: está em ' + kbNomeColuna(KB_STAGING) + '.', 'Não deu para enviar o cartão para produção.');
+}
+/* «Adiar a produção» (de Human Tests): o cartão vai a Adiado — resolvido,
+   fica no dev até alguém o enviar para produção.
+   Recebe: chave.
+   Devolve: nada. */
+function kbAdiarProducao(chave) {
+  kbDecidir(chave, KB_ADIADO, chave + ' fica no dev: está em ' + kbNomeColuna(KB_ADIADO) + '.', 'Não deu para adiar a produção do cartão.');
+}
+/* O Anular de uma decisão: o cartão volta ao topo da coluna de onde saiu
+   (Human Tests, ou Adiado no Enviar de um adiado).
+   Recebe: chave; de — o id dessa coluna (Human Tests, se não vier).
+   Devolve: nada. */
+function kbDecisaoAnular(chave, de) {
   var a = el('aviso');
   if (a) a.className = 'eq-toast';
-  kbMover(chave, KB_A_DECIDIR, 0);
+  kbMover(chave, de || KB_A_DECIDIR, 0);
 }
 /* O Comentar da barra de decidir: leva à caixa do comentário (no meio do
    painel) e põe lá o foco, para escrever o que está mal.
@@ -1170,8 +1362,9 @@ ACOES.kbRepor = function (d) { kbRepor(d.arg); };
 ACOES.kbNovoSub = function (d) { kbNovoSub(d.arg); };
 ACOES.kbVerColuna = function (d) { kbVerColuna(d.arg); };
 ACOES.kbComentar = function (d) { kbComentar(d.arg); };
-ACOES.kbAceitar = function (d) { kbAceitar(d.arg); };
-ACOES.kbAceitarAnular = function (d) { kbAceitarAnular(d.arg); };
+ACOES.kbEnviarProducao = function (d) { kbEnviarProducao(d.arg); };
+ACOES.kbAdiarProducao = function (d) { kbAdiarProducao(d.arg); };
+ACOES.kbDecisaoAnular = function (d) { kbDecisaoAnular(d.arg, d.arg2); };
 ACOES.kbIrComentar = function () { kbIrComentar(); };
 ACOES.kbComentarioEditar = function (d) { kbComentarioEditar(d.arg); };
 ACOES.kbComentarioRemover = function (d) { kbComentarioRemover(d.arg); };
@@ -1298,6 +1491,27 @@ const CSS_KB_QUADRO = `/* ---- o segmentado das colunas (só no telemóvel) ----
 .kb-avatar{margin-left:auto;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);border:1px solid var(--accent);
   display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none}
 
+/* ---- o contentor de um pai virtual (kbContentorHtml): o cabeçalho do pai e o contorno à volta dos
+   subtickets dele nesta coluna. Os cartões continuam irmãos na lista (o arrasto leva-os um a um): o
+   contorno é o ::before de cada um, que se estica pelo vão de 8px de cima até ao de baixo, e o do
+   último fecha-o. Tudo na cor da frente (contorno e letra do realce): o escuro forçado do Samsung
+   apaga os fundos, e é a frente que distingue o contentor das linhas ---- */
+.kb-grupo-cab{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:2px 0 0;padding:6px 12px;box-sizing:border-box;
+  border:1px solid var(--accent);border-bottom:0;border-radius:14px 14px 0 0;background:var(--accent-soft);color:var(--accent-text);
+  font:inherit;font-size:13.5px;font-weight:650;text-align:left;cursor:pointer;transition:background-color var(--rapido) var(--curva)}
+.kb-grupo-cab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kb-grupo-cab:active{background:var(--press)}
+.kb-grupo-cab.kb-aberto{box-shadow:inset 0 3px 0 var(--accent)}
+.kb-grupo-chave{flex:none;font-size:12.5px;letter-spacing:.01em}
+.kb-grupo-tit{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}
+.kb-grupo-n{flex:none;min-width:22px;height:22px;padding:0 7px;border-radius:999px;border:1px solid currentColor;font-size:12px;
+  display:inline-flex;align-items:center;justify-content:center}
+.kb-no-grupo{margin:0 8px}
+.kb-no-grupo::before{content:'';position:absolute;left:-9px;right:-9px;top:-9px;bottom:-1px;border:solid var(--accent);border-width:0 1px;pointer-events:none}
+.kb-grupo-fim{margin-bottom:8px}
+.kb-grupo-fim::before{bottom:-9px;border-bottom-width:1px;border-radius:0 0 14px 14px}
+.kb-no-grupo.kb-no-ar::before{display:none}
+
 /* ---- o cartão aberto: ao lado no computador, a folha inteira no telemóvel ---- */
 .kb-painel-sitio:empty{display:none}
 .kb-painel-sitio{flex:0 0 420px;min-width:0;position:sticky;top:16px}
@@ -1337,6 +1551,12 @@ const CSS_KB_QUADRO = `/* ---- o segmentado das colunas (só no telemóvel) ----
 .kb-p-sec>div:last-child{align-self:flex-start}
 .kb-texto{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}
 .kb-texto-qa{padding:12px 14px;border-radius:12px;background:var(--chip);font-size:14px}
+/* Os passos de um «O que testar» (kbTextoHtml, KAN-159): o começo do bloco e a lista numerada por baixo */
+.kb-texto-passos{display:grid;gap:6px;min-width:0}
+.kb-texto-passos>p{margin:0}
+.kb-passos{margin:0;padding:0 0 0 1.7em;display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;font-size:14.5px;line-height:1.45}
+.kb-passos>li{padding-left:2px}
+.kb-passos>li::marker{font-weight:650;font-variant-numeric:tabular-nums}
 .kb-origem-tit{display:flex;flex-wrap:wrap;gap:6px}
 .kb-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .kb-lista>li+li{border-top:1px solid var(--line)}
@@ -1378,16 +1598,22 @@ a.kb-ficheiro-a:active{background:var(--press)}
 .kb-hist[open]>summary .st-seta{transform:none}
 .kb-hist-lista{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
 .kb-hist-lista li{display:flex;flex-direction:column;gap:2px;padding-left:12px;border-left:2px solid var(--line2);font-size:14px}
-/* a barra de decidir de Human Tests: filha do painel que rola, fixa no fundo
-   (sticky), sempre à vista; no fim do scroll fica por baixo do último
-   conteúdo, sem o tapar; com pouco conteúdo desce ao fundo (margin-top:auto).
-   Sem a barra de baixo do back office (acima dos 900px) respeita a zona segura */
+/* a barra de decidir de Human Tests e de Adiado: filha do painel que rola,
+   fixa no fundo (sticky), sempre à vista; no fim do scroll fica por baixo do
+   último conteúdo, sem o tapar; com pouco conteúdo desce ao fundo
+   (margin-top:auto). Sem a barra de baixo do back office (acima dos 900px)
+   respeita a zona segura. Em cima, a frase do recusar com o Comentar ao lado;
+   em baixo, as duas saídas do aceitar, o «Enviar para produção» (o primário)
+   mais largo; quando não cabem lado a lado, cada uma na sua linha */
 .kb-p-decidir{position:sticky;bottom:0;z-index:3;margin-top:auto;display:flex;flex-direction:column;gap:8px;
   padding:10px 18px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.kb-p-decidir-linha{display:flex;align-items:center;gap:10px}
+.kb-p-decidir-linha .kb-p-decidir-txt{flex:1 1 auto;min-width:0}
+.kb-p-decidir-linha .kb-p-comentar{flex:none;padding:0 12px}
 .kb-p-decidir-txt{margin:0;font-size:13.5px}
-.kb-p-decidir-bt{display:flex;gap:8px}
-.kb-p-decidir-bt .btn{flex:1 1 0;min-width:0;padding:0 12px;white-space:nowrap}
-.kb-p-decidir-bt .kb-p-aceitar{flex-grow:2}
+.kb-p-decidir-bt{display:flex;flex-wrap:wrap;gap:8px}
+.kb-p-decidir-bt .btn{flex:1 1 auto;min-width:0;padding:0 12px;white-space:nowrap}
+.kb-p-decidir-bt .kb-p-enviar{flex-grow:2}
 
 /* ---- o Anular no aviso de baixo ---- */
 .kb-anular{flex:none;min-height:36px;padding:0 12px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;
@@ -1398,6 +1624,8 @@ a.kb-ficheiro-a:active{background:var(--press)}
 @media(hover:hover) and (pointer:fine){
   .kb-cartao:hover{border-color:var(--line2)}
   .kb-cartao.kb-aberto:hover{border-color:var(--accent)}
+  .kb-grupo-cab:hover{background:var(--tint)}
+  .kb-grupo-cab:active{background:var(--press)}
   .kb-pega:hover,.kb-mais:hover{background:var(--tint);color:var(--ink)}
   .kb-linha:hover{background:var(--tint)}
   .kb-linha:active{background:var(--press)}

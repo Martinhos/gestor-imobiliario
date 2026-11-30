@@ -21,26 +21,34 @@ function dataDoInstante(ms){
   const d=new Date(n),dois=x=>String(x).padStart(2,'0');
   return dois(d.getDate())+'/'+dois(d.getMonth()+1)+'/'+d.getFullYear();
 }
-/* A última importação do Splitwise, para o botão de a anular dizer o que
-   anula: quantos movimentos e de que dia. Cada importação é um lote com o id
-   'b' + o instante em que se fez (splitwise.js:swDo), e o undoImport anula o
-   mais recente — o mesmo que se conta aqui.
+/* A minha última importação do Splitwise, para o botão de a anular dizer o
+   que anula: quantos movimentos e de que dia. Cada importação é um lote com o
+   id 'b' + o instante em que se fez (splitwise.js:swDo), e o undoImport anula
+   o meu mais recente (splitwise.js:swLotesMeus, D128) — numa casa partilhada,
+   a importação de outra pessoa não conta aqui.
    Recebe: nada.
-   Devolve: {n, data} — data em «dd/mm/aaaa», ou '' num id antigo —, ou null sem importações. */
+   Devolve: {n, data} — data em «dd/mm/aaaa», ou '' num id antigo —, ou null sem importações minhas. */
 function ultimaImportacao(){
-  const lotes=[...new Set(db.transactions.filter(t=>t.batch).map(t=>t.batch))].sort(),ult=lotes[lotes.length-1];
+  const ult=swLotesMeus().pop();
   if(!ult)return null;
-  return {n:db.transactions.filter(t=>t.batch===ult).length,data:dataDoInstante(String(ult).slice(1))};
+  return {n:ult.txs.length,data:dataDoInstante(String(ult.batch).slice(1))};
 }
 /* A subpágina «Importar e cópias» (o canvas de 2026-10, D-DefDados): a cópia de
    segurança e a exportação lado a lado; a importação do Splitwise — escolher o
-   ficheiro ou colar o texto, com o imóvel, a quota-parte e a pré-visualização
+   ficheiro ou colar o texto, com o imóvel, o «Só desde» e a pré-visualização
    na janela seguinte (splitwise.js:swMapModal), e o «Anular a última
-   importação» a dizer quantos movimentos e de que dia —; e apagar todos os
+   importação» (a minha) a dizer quantos movimentos e de que dia —; e apagar todos os
    dados. Com sessão iniciada, apagar aqui apagava também na conta e nos
    outros aparelhos: o cartão diz porquê e dá as duas saídas certas (terminar
    a sessão, apagar a conta) em vez do botão. As cópias e as exportações levam
-   só o que é teu (exportarSoMeu).
+   só o que é teu (exportarSoMeu) — salvo a folha de cálculo do Anexo F, que é a da
+   Declaração: o resumoFiscal já escolhe os imóveis dos titulares, e o
+   exportarSoMeu tirava-lhe o imóvel do cônjuge partilhado como colaboração
+   (D75). Por baixo dele, o que fica por tratar na Declaração (notaDoCsvDoAnexo, D34).
+   O cartão da cópia diz o que repor faz: sem sessão substitui os dados do aparelho;
+   com sessão é registo a registo, e o que outros registaram e o que é mais recente
+   do que a cópia fica (copias.js:planoDaReposicao, N004). O do Splitwise diz que se
+   lança o custo dos donos (D11, N038).
    Recebe: nada.
    Devolve: o HTML (texto) da subpágina, sem o Voltar. */
 function vImport(){
@@ -53,15 +61,18 @@ function vImport(){
     <div class="def-botoes"><button class="btn primary" data-toca="nada" data-click="exportarSoMeu(driveSave)">${ic('down',18)} Guardar cópia</button>
       <button class="btn" data-toca="camada" data-click="driveOpen()">Repor uma cópia</button>
       ${typeof window!=='undefined'&&window.Android?`<button class="btn ghost" data-toca="camada" data-click="bkPasteBox()">Colar cópia</button>`:''}</div>
-    <p class="small">Repor substitui tudo o que está na app e mostra antes quantos registos traz.</p></section>`;
+    <p class="small">${sessao
+      ?'Repor traz de volta o que a cópia tem e mostra antes o que muda; o que outros registaram e o que é mais recente do que a cópia fica.'
+      :'Repor substitui os dados deste aparelho pelos da cópia e mostra antes o que sai.'}</p></section>`;
   const exportar=`<section class="card def-bloco"><h3>Exportar</h3>
-    <p class="small">CSV que abre no Excel com os acentos certos.</p>
-    <div class="def-botoes"><button class="btn" data-toca="nada" data-click="exportarSoMeu(downloadCsv)">Movimentos (CSV)</button>
-      ${anexo?`<button class="btn" data-toca="nada" data-click="exportarSoMeu(fiscoCsv)">Anexo F${esc(ano)} (CSV)</button>`:''}</div>
-    ${fora?'<p class="small">Imóveis onde só colaboras ficam de fora da cópia e da exportação.</p>':''}</section>`;
+    <p class="small">${anexo?'Os movimentos e o Anexo F, cada um numa folha de cálculo (.xlsx)':'Os movimentos numa folha de cálculo (.xlsx)'}, que abre certa no Excel, no Numbers e no Google Sheets do telemóvel.</p>
+    <div class="def-botoes"><button class="btn" data-toca="nada" data-click="exportarSoMeu(movimentosXlsx)">Movimentos (folha de cálculo)</button>
+      ${anexo?`<button class="btn" data-toca="nada" data-click="fiscoCsv()">Anexo F${esc(ano)} (folha de cálculo)</button>`:''}</div>
+    ${anexo?notaDoCsvDoAnexo():''}
+    ${fora?`<p class="small">Imóveis onde só colaboras ficam de fora da cópia e da folha de cálculo dos movimentos${anexo?'; a do Anexo F é a mesma da Declaração, com os imóveis de quem declara contigo':''}.</p>`:''}</section>`;
   const splitwise=`<section class="card def-bloco"><div class="def-bloco-cab"><h3>Importar do Splitwise</h3>
       ${ult?`<button class="btn sm ghost" data-toca="dados" data-risco="destroi" data-click="undoImport()">Anular a última importação (${ult.n} ${ult.n===1?'movimento':'movimentos'}${ult.data?', '+ult.data:''})</button>`:''}</div>
-    <p class="small">No Splitwise: abre o grupo → <b>Export as spreadsheet</b> → guarda o CSV. A seguir escolhes o imóvel e a tua quota-parte, e vês as despesas antes de as importar.</p>
+    <p class="small">No Splitwise: abre o grupo → <b>Export as spreadsheet</b> → guarda o CSV. A seguir escolhes o imóvel e desde quando, e vês as despesas antes de as importar. A app lança o custo de cada uma — sem a parte de quem não é dono, se o grupo tiver o inquilino — e a Declaração conta a tua quota do imóvel.</p>
     <div class="def-ficheiro">
       <input type="file" id="swFile" class="u-d-none" data-change="swPick(this)">
       <button class="btn primary" data-toca="camada" data-click="swEscolherFicheiro()">Escolher ficheiro</button>
@@ -77,12 +88,29 @@ function vImport(){
   return `<div class="def-par">${copia}${exportar}</div>${splitwise}${apagar}`;
 }
 
-/* Corre uma exportação (cópia de segurança, CSV) sobre a base só com o que é
+/* A nota da folha de cálculo do Anexo F no cartão Exportar: ela leva, na folha
+   «A tratar», os pontos de «A tratar antes de entregar», mas quem trabalha pela
+   folha de cálculo não os vê como na
+   Declaração — a nota diz quantos há no ano e leva lá (D34). Conta como o
+   cartão da Declaração (fisco.js:fiscoObrigacoesCard): sem os «só se diz».
+   Um resumo que rebente não tira a página: fica a nota sem o número.
+   Recebe: nada (o ano é o da Declaração, fiscoAnoAtual, o mesmo da folha de cálculo).
+   Devolve: o HTML (texto) da nota com o botão. */
+function notaDoCsvDoAnexo(){
+  let n=-1,ano='';
+  try{if(servicoLigado('fisco')&&typeof resumoFiscal==='function'&&typeof fiscoAnoAtual==='function'){ano=String(fiscoAnoAtual());const r=resumoFiscal(Number(ano));n=(r.avisos||[]).filter(a=>a&&a.nivel!=='info').length}}catch(e){n=-1}
+  const txt=n>0
+    ?`A folha de cálculo leva, na folha «A tratar», ${n===1?'o ponto':'os '+n+' pontos'} de «A tratar antes de entregar» de ${esc(ano)}. Trata-${n===1?'o':'os'} na Declaração antes de entregares.`
+    :`A folha de cálculo leva, na folha «A tratar», o que a Declaração tem em «A tratar antes de entregar». Vê-a antes de entregares.`;
+  return `<p class="small">${txt}</p>
+    <div class="def-botoes"><button type="button" class="btn sm" data-toca="ecra" data-click="go('fisco')">${n>0?'Ver o que falta tratar':'Abrir a Declaração'}</button></div>`;
+}
+/* Corre uma exportação (cópia de segurança, folha de cálculo dos movimentos) sobre a base só com o que é
    meu: os imóveis onde colaboro e os registos deles ficam de fora. As funções
    de copias.js leem a db global no momento da chamada, por isso troca-se a
    base durante a chamada e repõe-se logo a seguir — sem imóveis de
    colaboração, corre tal e qual.
-   Recebe: fn — a função de exportar (sem argumentos), ex.: driveSave ou downloadCsv.
+   Recebe: fn — a função de exportar (sem argumentos), ex.: driveSave ou movimentosXlsx.
    Devolve: nada — o que fn devolver é ignorado. */
 function exportarSoMeu(fn){
   if(!casasDeColaboracao().length)return void fn();
@@ -231,7 +259,7 @@ const DEF_LINHAS=[
   {sec:'dinheiro',ordem:30,page:'defaults',label:'Valores por omissão',icon:'trend',sub:resumoDosValores},
   {sec:'dinheiro',ordem:40,page:'filtros',label:'Filtros comuns',icon:'filter',sub:resumoDosFiltros},
   {sec:'aplicacao',ordem:10,page:'tema',label:'Tema',linha:linhaDoTema},
-  {sec:'aplicacao',ordem:20,page:'dados',label:'Importar e cópias',icon:'down',sub:'Cópia de segurança, CSV, Splitwise'},
+  {sec:'aplicacao',ordem:20,page:'dados',label:'Importar e cópias',icon:'down',sub:'Cópia de segurança, folha de cálculo, Splitwise'},
   {sec:'sobre',ordem:50,html:()=>card('Rendorium','',`<div class="stat"><span>Versão</span><b>${typeof VERSAO!=='undefined'?esc(VERSAO):'—'}</b></div>
     <div class="stat"><span>Imóveis · contratos</span><b>${db.properties.length} · ${db.contracts.length}</b></div>
     <div class="stat"><span>Inquilinos · proprietários</span><b>${db.tenants.length} · ${db.owners.length}</b></div>
@@ -419,12 +447,12 @@ function vTema() {
 /* Os títulos e os subtítulos das subpáginas da base, como o canvas de 2026-10
    as chama — o cabeçalho lê-os de SUBPAGE (vistas.js:render). As categorias,
    as etiquetas e o IRS são uma página só; o 'irs' guarda o nome dele, porque é
-   por ele que a página do IRS · Anexo F manda cá (fisco.js). */
+   por ele que a página do IRS manda cá (fisco.js). */
 Object.assign(SUBPAGE,{
   cats:{label:'Categorias, etiquetas e IRS',sub:'Como arrumas os movimentos e em que coluna do Anexo F cai cada despesa'},
   tags:{label:'Categorias, etiquetas e IRS',sub:'Como arrumas os movimentos e em que coluna do Anexo F cai cada despesa'},
   defaults:{label:'Valores por omissão',sub:'Quando um contrato ou uma hipoteca não diz outra coisa'},
-  dados:{label:'Importar e cópias',sub:'Os teus dados à mão: uma cópia, o CSV para o Excel e as despesas do Splitwise'}});
+  dados:{label:'Importar e cópias',sub:'Os teus dados à mão: uma cópia, a folha de cálculo dos movimentos e as despesas do Splitwise'}});
 /* Vista principal das Definições: com setPage preenchido devolve a subpágina
    respetiva (com a cabeça das subpáginas: o Voltar no telemóvel, a navegação
    lateral no computador — backRow); sem ele, a raiz (raizDasDefinicoes). A
@@ -452,6 +480,13 @@ function vSettings(){
    Recebe: tk — a árvore ('cats' ou 'catsIn').
    Devolve: os movimentos cujo tipo usa essa árvore (array). */
 const treeTx=tk=>db.transactions.filter(t=>treeKey(t.kind)===tk);
+/* O que leva o nome de uma categoria desta árvore e muda com ele: os movimentos
+   (treeTx) e o tx de cada planeado e de cada modelo — um planeado com o nome antigo
+   fazia nascer as rendas confirmadas numa categoria que a árvore já não tem (N005).
+   Recebe: tk — a árvore ('cats' ou 'catsIn').
+   Devolve: array de movimentos e de tx de moldes (os próprios objetos, para mudar). */
+const txEMoldesDaArvore=tk=>treeTx(tk).concat((db.recurring||[]).concat(db.templates||[])
+  .map(x=>x&&x.tx).filter(x=>x&&typeof x==='object'&&treeKey(x.kind)===tk));
 /* A árvore de categorias à vista na página das categorias: os pagamentos
    ('cats', a que vai ao Anexo F, e a primeira — o canvas) ou as receitas
    ('catsIn'). Vive enquanto a app está aberta. */
@@ -489,20 +524,272 @@ function defCatAbrir(botao,tk,k){
    Recebe: tk — a árvore; k — o nome atual.
    Devolve: nada — abre o prompt. */
 function mudarNomeCategoria(tk,k){
-  promptModal('Mudar o nome da categoria','Nome da categoria',k,v=>renameCat(tk,k,v),tk==='catsIn'?'Alojamento local':'Jardim e piscina');
+  promptModal('Mudar o nome da categoria','Nome da categoria',k,v=>renameCat(tk,k,v),tk==='catsIn'?'Garagem':'Jardim e piscina');
 }
 /* A coluna do Anexo F de uma categoria ou subcategoria, na tabela: o menu de
    escolha (sel) com o nome dito ao leitor de ecrã, e a cor que diz o que é —
-   laranja no «Não dedutível», apagada na subcategoria que segue a categoria.
-   Os menus chamam o setIrsMapa sem argumentos, que os lê pela posição
-   (irsMapaChaves).
+   laranja no «Não dedutível», âmbar no «A confirmar» (escolhido, ou a omissão
+   de uma categoria sem regra, D61), apagada na subcategoria que segue a
+   categoria. Os menus chamam o setIrsMapa sem argumentos, que os lê pela
+   posição (irsMapaChaves). Uma subcategoria com o «Como a categoria» gravado
+   (dados.js:IRS_MAPA_HERDA) lê-se como o vazio: o menu nele, a classe herda.
    Recebe: m — o mapa (irsMapa()); chaves — irsMapaChaves(); chave — 'Categoria'
    ou 'Categoria / Sub'; nome — o que se lê; opts — as opções do menu; sub —
    true numa subcategoria.
    Devolve: o HTML (texto). */
 function colunaDoAnexo(m,chaves,chave,nome,opts,sub){
-  const v=m[chave]||'',cl=v==='nao'?' nao':(!v&&sub?' herda':'');
+  const v=m[chave]===IRS_MAPA_HERDA?'':(m[chave]||''),cl=v==='nao'?' nao':v==='confirmar'||(!v&&!sub)?' confirmar':(!v&&sub?' herda':'');
   return `<label class="def-cat-col${cl}"><span class="def-oculto">Coluna no Anexo F de ${esc(nome)}</span>${sel('irsm_'+chaves.indexOf(chave),v,opts,'setIrsMapa','dados')}</label>`;
+}
+/* Uma categoria (ou subcategoria) que o IRS lê, pelo id em settings.catIds
+   (dados.js:catIrsId): essas não se removem — decisão do Martinho, 2026-11-17
+   (contrato rev. 6 §6.6.1) —, só se lhes muda o nome. Uma subcategoria da pessoa
+   dentro de uma do IRS (sem id) remove-se.
+   Recebe: tk — a árvore; cat — a categoria; sub — a subcategoria ('' para a categoria).
+   Devolve: true quando tem id. */
+function catDoIrs(tk,cat,sub){return !!(sub?catIrsId(tk,cat,sub):catIrsId(tk,cat))}
+/* A frase de uma categoria do IRS que não se remove, no aviso do
+   delCat/delSub chamados com uma delas.
+   Recebe: sub — true numa subcategoria.
+   Devolve: o texto. */
+const notaNaoRemove=sub=>'O IRS usa esta '+(sub?'subcategoria':'categoria')+': podes mudar-lhe o nome.';
+/* O ⋯ de uma linha da tabela das categorias: as ações e, no fim, o «Apagar»;
+   numa categoria do IRS, só as ações, sem o «Apagar» e sem nota nenhuma
+   (KAN-127-9, decisão do Martinho, 2026-11-26: o texto de ajuda no ⋯ não fazia
+   falta — o «Mudar o nome…» está lá, e o delCat e o delSub dizem-no se forem
+   chamados com uma delas).
+   Recebe: id — o id do menu; itens — as ações; apagar — o item do «Apagar»;
+   doIrs — a linha é de uma categoria do IRS (catDoIrs).
+   Devolve: o HTML (texto) do menu. */
+function menuDaCategoria(id,itens,apagar,doIrs){
+  return menu(id,doIrs?itens:itens.concat([apagar]));
+}
+/* A coluna do AIMI (Impostos › AIMI, pelo id), fixa: o AIMI não é gasto, abate
+   ao imposto no quadro 9, e o irs-papeis.js:irsColunaDe ignora a escolha do
+   movimento e do mapa (D66). Um menu aqui mentia — escolher «Outros gastos»
+   não mudava nada.
+   Recebe: nada.
+   Devolve: o HTML (texto) da célula. */
+function colunaDoAimi(){
+  return `<span class="def-cat-col def-cat-fixa"><span class="neg">Não dedutível</span> <span class="small">· vai ao quadro 9</span></span>`;
+}
+/* O que o «Fora dos totais» faz a uma categoria no Anexo F. Tira-a dos totais e
+   dos gráficos e, quase sempre, também da Declaração; diz só o que o resumo faz
+   (fisco-resumo.js). Nas receitas, as Rendas (pelo id, e todas as subcategorias
+   delas) e o reembolso do inquilino continuam a declarar-se, e os reembolsos que
+   devolvem um gasto (do seguro, do condomínio, do Estado num imóvel) continuam a
+   abater-lhe — o do condomínio ligado a um contrato é renda: o resumo escolhe-os
+   pelo irs-papeis.js:irsReceitaDe, que ignora o «Fora dos totais» neles (D19,
+   N078/D12); as outras receitas saem. Nos gastos (irs-papeis.js:irsColunaDe), o IMI e o
+   imposto do selo (IRS_DESPESAS_SEMPRE) e a devolução da caução continuam a
+   contar, e a devolução de renda continua a abater às rendas
+   (irs-papeis.js:irsDevolucaoDeRenda não olha ao «Fora dos totais», D53).
+   Recebe: tk — a árvore; cat — a categoria; sub (opcional) — a subcategoria.
+   Devolve: 'tudo' (continua a declarar-se), 'abate' (um reembolso que continua a
+   abater na Declaração ao gasto que devolve: o do seguro, o do condomínio — ligado a
+   um contrato, renda —, o do Estado num imóvel), 'parte' (a categoria dos Impostos,
+   das Devoluções ou dos Reembolsos: só algumas subcategorias continuam) ou '' (sai
+   do Anexo F). */
+function defForaDeclara(tk,cat,sub){
+  if(tk==='catsIn'){
+    const cid=catIrsId(tk,cat);
+    if(cid==='rendas')return 'tudo';
+    if(cid!=='reembolsos')return '';
+    if(!sub)return 'parte';
+    const sid=catIrsId(tk,cat,sub);
+    return sid==='reembolsos/inquilino'?'tudo':['reembolsos/condominio','reembolsos/seguro','reembolsos/estado'].indexOf(sid)>-1?'abate':'';
+  }
+  if(tk!=='cats')return '';
+  const cid=catIrsId(tk,cat);
+  const sempre=IRS_DESPESAS_SEMPRE.concat(['devolucoes/caucao','devolucoes/renda']);
+  if(sub)return sempre.indexOf(catIrsId(tk,cat,sub))>-1?'tudo':'';
+  return cid==='impostos'||cid==='devolucoes'?'parte':'';
+}
+/* A nota de uma linha da tabela das categorias, por baixo dela: o que o «Fora
+   dos totais» ligado deixa no Anexo F (defForaDeclara) e a nota da regra de
+   origem da coluna (dados.js:IRS_MAPA_NOTAS — a quota mensal e o fundo de
+   reserva, a quota extraordinária, o multirriscos, a caldeira, as obras; D24,
+   D25, D07, N011, N044, N045). Numa categoria de pagamentos fora dos totais, a
+   nota diz que as despesas saem também do Anexo F (N042: a decisão D19 fica,
+   mas não em silêncio); nos Impostos, que só o IMI e o selo ficam. Nos
+   Reembolsos, o que fica na Declaração: o do inquilino como renda, os que
+   devolvem um gasto a abater-lhe (N078, D12). Numa subcategoria, a nota da regra
+   igual à da categoria não se repete.
+   Recebe: tk — a árvore; cat — a categoria; sub — a subcategoria ('' na da
+   categoria); fora — o «Fora dos totais» está ligado nela (ou na categoria).
+   Devolve: o HTML (texto) da nota, ou '' sem nada a dizer. */
+function notaDaCategoria(tk,cat,sub,fora){
+  const ps=[],q=sb=>'«'+sb+'»';
+  const dec=fora?defForaDeclara(tk,cat,sub):'';
+  /* um reembolso que devolve um gasto: o que fica na Declaração, pelo id */
+  const abate=s=>{const sid=catIrsId(tk,cat,s);
+    return sid==='reembolsos/condominio'?'Sai dos totais e dos gráficos, mas continua na Declaração: ligado a um contrato é renda; sem contrato abate ao condomínio.'
+      :sid==='reembolsos/estado'?'Sai dos totais e dos gráficos, mas num imóvel continua a abater na Declaração ao imposto que devolve; o reembolso do IRS fica fora.'
+      :'Sai dos totais e dos gráficos, mas continua a abater na Declaração ao gasto que devolve.'};
+  if(dec==='tudo')ps.push('Sai dos totais e dos gráficos, mas continua a declarar-se no Anexo F.');
+  else if(dec==='abate')ps.push(abate(sub));
+  else if(dec==='parte'){
+    const arv=(db.settings[tk]||{})[cat]||[],cid=catIrsId(tk,cat);
+    const ds=arv.filter(sb=>defForaDeclara(tk,cat,sb)==='tudo'),da=arv.filter(sb=>defForaDeclara(tk,cat,sb)==='abate');
+    let t='Sai dos totais e dos gráficos';
+    if(tk==='catsIn'){
+      /* os Reembolsos: o do inquilino é renda; os que devolvem um gasto abatem-lhe */
+      const ids=da.map(sb=>catIrsId(tk,cat,sb)),ressalvas=[];
+      if(ids.indexOf('reembolsos/condominio')>-1)ressalvas.push('o do condomínio ligado a um contrato é renda');
+      if(ids.indexOf('reembolsos/estado')>-1)ressalvas.push('o do Estado, só num imóvel: o do IRS fica fora');
+      const partes=[];
+      if(ds.length)partes.push(listaE(ds.map(q))+(ds.length===1?' continua':' continuam')+' a declarar-se como renda');
+      if(da.length)partes.push(listaE(da.map(q))+(da.length===1?' continua':' continuam')+' a abater ao gasto que '+(da.length===1?'devolve':'devolvem')+(ressalvas.length?' ('+ressalvas.join('; ')+')':''));
+      if(partes.length)t+='; na Declaração, '+partes.join(', e ');
+      t+='.';
+      if(cid==='reembolsos')t+=' Um reembolso sem subcategoria sai da Declaração.';
+    }else{
+      if(ds.length)t+='; no Anexo F, '+listaE(ds.map(q))+(ds.length===1?' continua':' continuam')+' a declarar-se';
+      t+='.';
+      /* as Devoluções ficam todas (irsColunaDe olha à categoria delas) */
+      if(cid!=='devolucoes')t+=' As outras despesas saem do Anexo F e não contam na Declaração.';
+    }
+    ps.push(t);
+  }
+  else if(fora&&tk==='cats')ps.push('Sai dos totais, dos gráficos e do Anexo F: estas despesas não contam na Declaração.');
+  const chave=sub?cat+' / '+sub:cat,tem=k=>Object.prototype.hasOwnProperty.call(IRS_MAPA_NOTAS,k);
+  if(tk==='cats'&&tem(chave)&&!(sub&&tem(cat)&&IRS_MAPA_NOTAS[cat]===IRS_MAPA_NOTAS[chave]))ps.push(IRS_MAPA_NOTAS[chave]);
+  return ps.length?`<p class="small def-cat-nota">${esc(ps.join(' '))}</p>`:'';
+}
+/* De cada categoria do IRS ao nome dela com o artigo, para as perguntas «Esta
+   categoria é a das Rendas?» (catIrsPerguntar). Pelo id das categorias (dados.js:
+   CATS_DO_IRS); as subcategorias dizem-se pelo nome de origem. */
+const CAT_IRS_ARTIGO={rendas:'das',reembolsos:'dos',impostos:'dos',devolucoes:'das'};
+/* O nome de origem de um id do IRS e o da categoria de origem dele, pela árvore
+   (dados.js:CATS_IRS_ORIGEM). Uma chave pode ter « / » dentro do nome da
+   subcategoria (Caldeira / AVAC): parte-se pela categoria de origem, não pelo texto.
+   Recebe: tk — a árvore; id — o id (de CATS_DO_IRS).
+   Devolve: {cat, sub} — os nomes de origem (sub '' num id de categoria) —, ou null. */
+function origemDoIdIrs(tk,id){
+  const ori=CATS_IRS_ORIGEM[tk]||{},k=Object.keys(ori).find(x=>ori[x]===id);
+  if(!k)return null;
+  const pai=id.split('/')[0],kp=Object.keys(ori).find(x=>ori[x]===pai)||k;
+  return id.indexOf('/')<0?{cat:k,sub:''}:{cat:kp,sub:k.slice(kp.length+3)};
+}
+/* As categorias que o IRS lê e que a app não encontra nesta conta: a migração
+   (dados.js:fillCats, catsV=2) só deu o id a quem ainda tinha o nome de origem,
+   e uma categoria renomeada antes ficou sem ele (rev. 5 §5.1, D19). De cada id
+   em falta, as candidatas a serem ela: as categorias sem id com um nome que não
+   é de origem (ou com o próprio nome de origem dele) — numa subcategoria, as da
+   categoria que já tem o id do pai. Fortes (forte:true) as que têm
+   subcategorias com os nomes de origem dele (uma «Arrendamento» com «Renda
+   mensal» e «Caução»), ou o nome de origem dele.
+   Recebe: nada (lê db.settings).
+   Devolve: array de {tk, id, nome (o de origem), cat (a categoria atual onde a
+   subcategoria vive; '' num id de categoria), candidatos:[{cat, sub, comuns:[nomes], forte}]}. */
+function catIdsEmFalta(){
+  const st=db.settings||{},out=[];
+  ['catsIn','cats'].forEach(tk=>{
+    const arv=st[tk]||{},m=(st.catIds&&st.catIds[tk])||{},tem=new Set(Object.values(m));
+    const arv0=tk==='cats'?CATS0:CATS_IN0;
+    CATS_DO_IRS.forEach(id=>{
+      const o=origemDoIdIrs(tk,id);if(!o||tem.has(id))return;
+      if(!o.sub){
+        const subs0=Object.keys(CATS_IRS_ORIGEM[tk]).filter(k=>k.indexOf(o.cat+' / ')===0).map(k=>k.slice(o.cat.length+3));
+        const cands=Object.keys(arv).filter(c=>!catIrsId(tk,c)&&(c===o.cat||!Object.prototype.hasOwnProperty.call(arv0,c))).map(c=>{
+          const comuns=(arv[c]||[]).filter(sb=>subs0.indexOf(sb)>-1);
+          return {cat:c,sub:'',comuns,forte:c===o.cat||comuns.length>0};
+        });
+        out.push({tk,id,nome:o.cat,cat:'',candidatos:cands});
+        return;
+      }
+      const pai=Object.keys(m).find(k=>m[k]===id.split('/')[0]);
+      if(!pai||!Object.prototype.hasOwnProperty.call(arv,pai))return;
+      const subs0=arv0[o.cat]||[];
+      const cands=(arv[pai]||[]).filter(sb=>!catIrsId(tk,pai,sb)&&(sb===o.sub||subs0.indexOf(sb)<0))
+        .map(sb=>({cat:pai,sub:sb,comuns:[],forte:sb===o.sub}));
+      out.push({tk,id,nome:o.sub,cat:pai,candidatos:cands});
+    });
+  });
+  return out.filter(e=>e.candidatos.length);
+}
+/* O cartão das categorias que a Declaração não reconhece (catIdsEmFalta), à
+   cabeça da página das categorias, com as duas árvores: uma linha por categoria
+   em falta, com «Escolher» (catIrsEscolher). Um id de categoria só aparece com
+   uma candidata forte — sem nenhuma, quem removeu de propósito as Devoluções
+   ao inquilino via o cartão para sempre; as fracas ficam no ⋯ de cada linha
+   (catIrsPerguntar).
+   Recebe: nada.
+   Devolve: o HTML (texto) do cartão, ou '' sem nada em falta. */
+function cartaoDasCategoriasDoIrs(){
+  const fs=catIdsEmFalta().filter(e=>e.cat||e.candidatos.some(c=>c.forte));
+  if(!fs.length)return '';
+  const linha=e=>`<div class="def-irs-id"><span class="def-irs-id-txt"><b>${esc(e.nome)}</b> <span class="small">${e.cat?'em '+esc(e.cat):e.tk==='catsIn'?'nas receitas':'nos pagamentos'}</span></span>
+    <button type="button" class="btn sm" data-toca="camada" data-click="catIrsEscolher('${jsq(e.tk)}','${jsq(e.id)}')">Escolher</button></div>`;
+  return `<section class="card def-bloco def-irs-ids"><h3>${fs.length===1?'Uma categoria que a Declaração não reconhece':fs.length+' categorias que a Declaração não reconhece'}</h3>
+    <p class="small">A Declaração reconhece as categorias que o IRS lê mesmo com outro nome, mas ${fs.length===1?'esta não a encontrou':'estas não as encontrou'} com o nome de origem. Se ${fs.length===1?'lhe mudaste':'lhes mudaste'} o nome, diz qual é; se ${fs.length===1?'a removeste':'as removeste'}, não precisas de fazer nada.</p>
+    ${fs.map(linha).join('')}</section>`;
+}
+/* «Escolher» de uma categoria do IRS em falta: as candidatas (catIdsEmFalta),
+   as fortes primeiro, cada uma com as subcategorias de origem que tem; escolher
+   uma dá-lhe o id (catIrsDar).
+   Recebe: tk — a árvore; id — o id em falta.
+   Devolve: nada — abre a lista. */
+function catIrsEscolher(tk,id){
+  const e=catIdsEmFalta().find(x=>x.tk===tk&&x.id===id);
+  if(!e)return toast('A Declaração já reconhece esta categoria.');
+  /* no pickModal o «sub» é a linha pequena; a subcategoria vai em «subcat» */
+  const ops=e.candidatos.slice().sort((a,b)=>(b.forte?1:0)-(a.forte?1:0)).map(c=>({label:c.sub||c.cat,icon:'tag',cat:c.cat,subcat:c.sub,
+    sub:c.comuns.length?'Tem '+listaE(c.comuns.map(x=>'«'+x+'»')):''}));
+  const titulo=e.cat?'Qual é a subcategoria «'+e.nome+'»?':'Qual é a categoria '+(CAT_IRS_ARTIGO[id]||'de')+' '+e.nome+'?';
+  pickModal(titulo,ops,o=>{closeModal();catIrsDar(tk,id,o.cat,o.subcat)},
+    `<p class="hint">${e.cat?'A Declaração passa a reconhecê-la mesmo com outro nome.':'A Declaração passa a reconhecê-la mesmo com outro nome, e as subcategorias dela com o nome de origem também.'}</p>`);
+}
+/* A pergunta do ⋯ de uma categoria sem id, quando falta uma do IRS: «Esta
+   categoria é a das Rendas?». Confirmar dá-lhe o id (catIrsDar).
+   Recebe: tk — a árvore; id — o id em falta; cat — a categoria; sub — a
+   subcategoria ('' numa categoria).
+   Devolve: nada — abre a confirmação. */
+function catIrsPerguntar(tk,id,cat,sub){
+  const o=origemDoIdIrs(tk,id);if(!o)return;
+  const titulo=sub?'Esta é a subcategoria «'+o.sub+'»?':'Esta categoria é a '+(CAT_IRS_ARTIGO[id]||'de')+' '+o.cat+'?';
+  confirmModal(titulo,`A Declaração passa a ler «${esc(sub||cat)}» como ${sub?'a subcategoria «'+esc(o.sub)+'», mesmo com outro nome.':'a categoria '+(CAT_IRS_ARTIGO[id]||'de')+' '+esc(o.cat)+', mesmo com outro nome, e as subcategorias dela com o nome de origem também.'}`,
+    ()=>catIrsDar(tk,id,cat,sub));
+}
+/* Dá a uma categoria (ou subcategoria) o identificador fixo de uma categoria do
+   IRS que a conta perdeu (settings.catIds, rev. 5 §5.1, D19). Recusa o que não
+   bate: um id que não é desta árvore, um id de subcategoria numa categoria (e o
+   contrário), uma subcategoria fora da categoria com o id do pai, uma chave que
+   já tem outro id. O id sai de qualquer outra chave que o tivesse. Numa
+   categoria, as subcategorias dela com o nome de origem (Caução, IMI…) levam o
+   id delas, se nenhuma outra chave o tem.
+   Recebe: tk — a árvore; id — o id (de CATS_DO_IRS); cat — a categoria; sub — a
+   subcategoria ('' para a categoria).
+   Devolve: true se gravou, false se recusou. */
+function catIrsDar(tk,id,cat,sub){
+  const st=db.settings,o=origemDoIdIrs(tk,id),arv=st&&st[tk];
+  if(!o||!arv||!Object.prototype.hasOwnProperty.call(arv,cat)||!!sub!==!!o.sub)return false;
+  if(sub&&((arv[cat]||[]).indexOf(sub)<0||catIrsId(tk,cat)!==id.split('/')[0]))return false;
+  const ids=st.catIds=st.catIds&&typeof st.catIds==='object'?st.catIds:{cats:{},catsIn:{}};
+  const m=ids[tk]=ids[tk]&&typeof ids[tk]==='object'?ids[tk]:{};
+  const k=sub?cat+' / '+sub:cat;
+  if(m[k]&&m[k]!==id)return false;
+  const poe=(chave,v)=>{Object.keys(m).forEach(x=>{if(m[x]===v&&x!==chave)delete m[x]});m[chave]=v};
+  poe(k,id);
+  if(!sub)Object.keys(CATS_IRS_ORIGEM[tk]).forEach(ko=>{
+    const v=CATS_IRS_ORIGEM[tk][ko];if(v.indexOf(id+'/')!==0)return;
+    const sb=ko.slice(o.cat.length+3),ks=cat+' / '+sb;
+    if((arv[cat]||[]).indexOf(sb)>-1&&!m[ks]&&Object.values(m).indexOf(v)<0)m[ks]=v;
+  });
+  st.catIds=normCatIds(ids,st);
+  save();render();
+  toast('A Declaração já reconhece «'+(sub||cat)+'» como '+(sub?'a subcategoria «'+o.sub+'»':'a categoria '+(CAT_IRS_ARTIGO[id]||'de')+' '+o.cat)+'.');
+  return true;
+}
+/* As perguntas «Esta categoria é a das Rendas?» do ⋯ de uma linha: uma por
+   categoria do IRS em falta de que ela é candidata (catIdsEmFalta).
+   Recebe: falta — o catIdsEmFalta() da pintura; tk — a árvore; cat — a
+   categoria; sub — a subcategoria ('' numa categoria).
+   Devolve: array de itens do menu ({label, icon, toca, act}). */
+function itensDoIdIrs(falta,tk,cat,sub){
+  return falta.filter(e=>e.tk===tk&&e.candidatos.some(c=>c.cat===cat&&c.sub===sub)).map(e=>({
+    label:sub?'É a subcategoria «'+e.nome+'»':'É a categoria '+(CAT_IRS_ARTIGO[e.id]||'de')+' '+e.nome,icon:'recibo',toca:'camada',
+    act:`catIrsPerguntar('${jsq(tk)}','${jsq(e.id)}','${jsq(cat)}','${jsq(sub)}')`}));
 }
 /* A tabela de uma árvore de categorias (o canvas, D-DefCategorias): por
    categoria, a seta das subcategorias, o nome, quantos movimentos a usam, a
@@ -511,13 +798,21 @@ function colunaDoAnexo(m,chaves,chave,nome,opts,sub){
    recolhidas, com o mesmo. Uma subcategoria de uma categoria fora dos totais
    fica fora com ela: o interruptor dela aparece ligado e parado. No telemóvel
    cada linha parte-se em duas, com os rótulos à vista.
+   A coluna oferece «A confirmar em cada despesa», e a omissão de uma
+   categoria sem regra é «A confirmar (por omissão)» — na dúvida a app não
+   deduz (D61). O AIMI tem a coluna fixa (colunaDoAimi, D66). Por baixo de
+   uma linha, a nota dela (notaDaCategoria): as regras de origem que pedem
+   explicação, e o que o «Fora dos totais» deixa no Anexo F nas categorias que
+   o IRS lê (D19). O ⋯ de uma categoria sem id pergunta se é uma das do IRS
+   que a conta perdeu (itensDoIdIrs); o de uma com id não tem «Apagar», só o
+   «Mudar o nome…» e as outras ações (menuDaCategoria).
    Recebe: tk — 'cats' ou 'catsIn'.
    Devolve: o HTML (texto) do cartão. */
 function tabelaDeCategorias(tk){
   const cs=db.settings[tk]||{},txs=treeTx(tk),irs=tk==='cats',ex=db.settings.exclude||{};
-  const m=irs?irsMapa():{},chaves=irs?irsMapaChaves():[];
-  const cols=IRS_COLUNAS.map(([v,label])=>({v,label}));
-  const optCat=[{v:'',label:'Outros gastos (por omissão)'}].concat(cols),optSub=[{v:'',label:'Como a categoria'}].concat(cols);
+  const m=irs?irsMapa():{},chaves=irs?irsMapaChaves():[],falta=catIdsEmFalta();
+  const cols=IRS_MAPA_VALORES.map(([v,label])=>({v,label}));
+  const optCat=[{v:'',label:'A confirmar (por omissão)'}].concat(cols),optSub=[{v:'',label:'Como a categoria'}].concat(cols);
   /* o interruptor vai num <label> com o rótulo: o toque no rótulo chega ao
      botão (é ele o controlo do label), e a área de toque cresce para lá dos
      28px do interruptor */
@@ -532,20 +827,23 @@ function tabelaDeCategorias(tk){
       <span class="def-cat-n">${n}<span class="def-so-tel"> ${n===1?'movimento':'movimentos'}</span></span>
       ${irs?colunaDoAnexo(m,chaves,k,k,optCat,false):''}
       ${fora(k,offCat,`toggleExc(${qs})`,false)}
-      <span class="def-cat-menu">${menu('dc_'+tk+'_'+i,[
+      <span class="def-cat-menu">${menuDaCategoria('dc_'+tk+'_'+i,[
         {label:'Mudar o nome…',icon:'pen',toca:'camada',act:`mudarNomeCategoria(${qs})`},
-        {label:'Nova subcategoria',icon:'plus',toca:'camada',act:`addSub(${qs})`},
-        {label:'Apagar categoria',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delCat(${qs})`}])}</span></div>`;
+        {label:'Nova subcategoria',icon:'plus',toca:'camada',act:`addSub(${qs})`}].concat(itensDoIdIrs(falta,tk,k,'')),
+        {label:'Apagar categoria',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delCat(${qs})`},catDoIrs(tk,k,''))}</span></div>`+notaDaCategoria(tk,k,'',offCat);
     const filhos=subs.map((sb,j)=>{
-      const qsb=`${qs},'${jsq(sb)}'`,nsb=txs.filter(t=>t.category===k&&t.sub===sb).length;
+      const qsb=`${qs},'${jsq(sb)}'`,nsb=txs.filter(t=>t.category===k&&t.sub===sb).length,offSub=offCat||!!ex[excKey(tk,k,sb)];
+      const col=!irs?'':catIrsId(tk,k,sb)==='impostos/aimi'?colunaDoAimi():colunaDoAnexo(m,chaves,k+' / '+sb,k+' › '+sb,optSub,true);
       return `<div class="def-cat def-sub">
         <span class="def-cat-nome"><span>${esc(sb)}</span></span>
         <span class="def-cat-n">${nsb}<span class="def-so-tel"> ${nsb===1?'movimento':'movimentos'}</span></span>
-        ${irs?colunaDoAnexo(m,chaves,k+' / '+sb,k+' › '+sb,optSub,true):''}
-        ${fora(k+' › '+sb,offCat||!!ex[excKey(tk,k,sb)],`toggleExc(${qsb})`,offCat)}
-        <span class="def-cat-menu">${menu('ds_'+tk+'_'+i+'_'+j,[
-          {label:'Mudar o nome…',icon:'pen',toca:'camada',act:`renameSub(${qsb})`},
-          {label:'Apagar subcategoria',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delSub(${qsb})`}])}</span></div>`;
+        ${col}
+        ${fora(k+' › '+sb,offSub,`toggleExc(${qsb})`,offCat)}
+        <span class="def-cat-menu">${menuDaCategoria('ds_'+tk+'_'+i+'_'+j,[
+          {label:'Mudar o nome…',icon:'pen',toca:'camada',act:`renameSub(${qsb})`}].concat(itensDoIdIrs(falta,tk,k,sb)),
+          {label:'Apagar subcategoria',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delSub(${qsb})`},catDoIrs(tk,k,sb))}</span></div>`+
+        /* fora com a categoria, a nota da categoria já diz o que fica no Anexo F */
+        notaDaCategoria(tk,k,sb,offCat?false:offSub);
     }).join('');
     return cab+(subs.length?`<div class="def-subs" id="defsub_${tk}_${i}"${aberta?'':' hidden'}>${filhos}</div>`:'');
   }).join('');
@@ -569,17 +867,25 @@ function cartaoDasEtiquetas(){
     <p class="small">Marcas livres, para cruzares com qualquer categoria.${tg.indexOf('Recorrente')>-1?' «Recorrente» marca uma despesa como já prevista pelos planeados: não conta como despesa de uma vez nas projeções.':''}</p></section>`;
 }
 /* O que o artigo 41.º do CIRS deixa deduzir, em três linhas (o canvas):
-   dedutível, não dedutível e o que depende, com o que a lei pede de cada
-   gasto. É a regra por omissão: a coluna escolhida na ficha de uma despesa
-   manda sobre a da categoria (irs.js:irsColunaDe).
+   dedutível, não dedutível e o que se confirma em cada despesa, com o que a
+   lei pede de cada gasto — o mesmo que o guia de declarar as rendas e as
+   regras de origem (dados.js:IRS_MAPA0) dizem (D07, D24–D27, D60): o
+   multirriscos facultativo, os eletrodomésticos (reparar também), o fundo de
+   reserva (também o que vem dentro da quota mensal, N044), o IMT e o selo da
+   compra, os registos e a avaliação não se deduzem; os consumos, os honorários,
+   a caldeira, a quota extraordinária e as obras que não são conservação por
+   natureza (sem subcategoria, cozinha, casa de banho, remodelação — N011, N045)
+   dependem do caso. É a regra por omissão: a coluna escolhida na ficha de uma despesa
+   manda sobre a da categoria (irs-papeis.js:irsColunaDe), e o que fica «a
+   confirmar» não conta até a pessoa a escolher.
    Recebe: nada.
    Devolve: o HTML (texto) do cartão. */
 function cartaoDoArt41(){
   return `<section class="card def-bloco def-art41"><h3>O que o art. 41.º do CIRS deixa deduzir</h3>
-    <p><b class="pos">Dedutível:</b> conservação e manutenção, condomínio, IMI, imposto do selo do contrato, taxas autárquicas, seguro de renda, comissão da imobiliária, certificado energético.</p>
-    <p><b class="neg">Não dedutível:</b> juros e outros gastos do crédito, depreciações, mobiliário, eletrodomésticos, decoração, o Adicional ao IMI (abate ao imposto, no quadro 9) e beneficiações — uma cozinha nova, uma remodelação que acrescenta valor.</p>
-    <p><b class="amber">Depende:</b> o seguro multirriscos facultativo e a água, a luz e o gás pagos por ti — na dúvida, segundo a AT.</p>
-    <p class="small">Conta o que pagaste enquanto o imóvel esteve arrendado, com fatura com o teu NIF e a identificação do imóvel. A coluna escolhida na ficha de uma despesa manda sobre a da categoria; a página do IRS · Anexo F diz quais caíram em «Outros gastos» só por omissão.</p></section>`;
+    <p><b class="pos">Dedutível:</b> conservação e manutenção — reparar ou substituir o que já existe: pintura, canalização, eletricidade, janelas —, as quotas do condomínio (sem o fundo comum de reserva: se a quota o inclui, regista essa parte em Fundo de reserva), IMI, imposto do selo do contrato, taxas autárquicas, seguro de renda, comissão da imobiliária, certificado energético.</p>
+    <p><b class="neg">Não dedutível:</b> juros e outros gastos do crédito, depreciações, mobiliário, eletrodomésticos — comprar, trocar ou reparar, o esquentador incluído —, decoração, o seguro multirriscos facultativo, o fundo comum de reserva enquanto o condomínio não o gastar numa obra, o IMT e o imposto do selo da compra, os registos e a avaliação, o Adicional ao IMI (abate ao imposto, no quadro 9) e as beneficiações, que acrescentam valor — uma ampliação, uma cozinha ou uma casa de banho novas, ar condicionado, painéis solares, uma reabilitação profunda.</p>
+    <p><b class="amber">A confirmar em cada despesa:</b> as obras sem subcategoria, as da cozinha e da casa de banho e as remodelações (reparar ou substituir o que já existia — armários fixos, bancada, loiças — é conservação; o que acrescenta valor não), a água, a luz, o gás e a Internet (só se o contrato os incluir na renda e a Modelo 2 o disser), os honorários de advogado e de contabilista, a caldeira (a inspeção e a manutenção da instalação deduzem-se; reparar ou trocar o aparelho não), a quota extraordinária para obras (em Conservação e manutenção, no ano em que o condomínio paga a obra) e o que não tem regra.</p>
+    <p class="small">Conta o que pagaste enquanto o imóvel esteve arrendado, com fatura com o teu NIF e a identificação do imóvel: a comissão e o certificado pagos antes do início do contrato ficam de fora. O IMI e o imposto do selo são a exceção: contam os do ano em que o imóvel deu rendas, mesmo pagos com ele vazio (art. 41.º n.º 5). A coluna escolhida na ficha de uma despesa manda sobre a da categoria. O que está a confirmar não conta em coluna nenhuma até a escolheres na ficha da despesa: a Declaração lista essas despesas em «A tratar antes de entregar».</p></section>`;
 }
 /* A página «Categorias, etiquetas e IRS» (o canvas de 2026-10,
    D-DefCategorias): as duas árvores num segmentado — Pagamentos e Receitas,
@@ -587,6 +893,9 @@ function cartaoDoArt41(){
    (na árvore à vista); a tabela (tabelaDeCategorias), com a coluna do Anexo F
    nos pagamentos; e, lado a lado, as etiquetas e o que o artigo 41.º deixa
    deduzir. Eram três páginas: os tipos de movimento, o IRS e as etiquetas.
+   À cabeça, só quando há, as categorias do IRS que a Declaração não
+   reconhece (cartaoDasCategoriasDoIrs, D19); a nota de baixo diz o que o
+   «Fora dos totais» faz no Anexo F.
    Recebe: forcar (opcional) — 'cats' ou 'catsIn', a árvore a mostrar (o
    'irs' abre nos pagamentos); sem ele, a que estava à vista.
    Devolve: o HTML (texto) da página, sem o Voltar. */
@@ -597,8 +906,9 @@ function vCats(forcar){
     <div class="segm def-abas" role="group" aria-label="Árvore de categorias">${aba('cats','Pagamentos')}${aba('catsIn','Receitas')}</div>
     <span class="def-cab-acoes"><button class="btn ghost" data-toca="dados" data-risco="destroi" data-click="resetCats()">Repor as de origem</button>
     <button class="btn primary" data-toca="camada" data-click="addCat('${jsq(tk)}')">${ic('plus',18)} Nova categoria</button></span></div>
+  ${cartaoDasCategoriasDoIrs()}
   ${tabelaDeCategorias(tk)}
-  <p class="hint def-nota">O número é quantos movimentos usam a categoria. Apagar uma categoria não apaga movimentos — ficam sem categoria. «Fora dos totais» deixa-os na lista, mas não somam.</p>
+  <p class="hint def-nota">O número é quantos movimentos usam a categoria. Apagar uma categoria não apaga movimentos — ficam sem categoria. Mudar o nome a uma categoria não muda o que a Declaração faz com ela. «Fora dos totais» tira-os do Anexo F${tk==='cats'?' — salvo o IMI, o imposto do selo do contrato e as devoluções da caução e de renda, que continuam a declarar-se —':' — salvo as rendas e os reembolsos, que continuam na Declaração: o do inquilino como renda, os do seguro, do condomínio e do Estado a abater ao gasto que devolvem —'} e deixa-os na lista, mas não somam.</p>
   ${tk==='cats'?`<div class="def-repor"><button type="button" class="def-ligacao" data-toca="dados" data-risco="destroi" data-click="resetIrsMapa()">Repor as colunas do Anexo F</button></div>`:''}
   <div class="def-par">${cartaoDasEtiquetas()}${cartaoDoArt41()}</div>`;
 }
@@ -877,7 +1187,7 @@ function promptModal(title,label,value,cb,exemplo,botao){
 // Pede o nome (com um exemplo da árvore) e cria uma categoria vazia na árvore tk; grava e repinta.
 // Recebe: tk — a árvore: 'cats' (pagamentos) ou 'catsIn' (receitas).
 // Devolve: nada — abre o prompt; só ao guardar cria e grava.
-function addCat(tk){promptModal('Nova categoria','Nome da categoria',null,v=>{const cs=db.settings[tk]||(db.settings[tk]={});if(!cs[v])cs[v]=[];save();render();toast('Categoria criada.')},tk==='catsIn'?'Alojamento local':'Jardim e piscina')}
+function addCat(tk){promptModal('Nova categoria','Nome da categoria',null,v=>{const cs=db.settings[tk]||(db.settings[tk]={});if(!cs[v])cs[v]=[];save();render();toast('Categoria criada.')},tk==='catsIn'?'Garagem':'Jardim e piscina')}
 /* Leva as escolhas guardadas por categoria (as exclusões dos totais, as colunas do
    Anexo F) das chaves antigas para as novas, ou tira-as. Vai chave a chave, e não
    por prefixo: «Obras/» apanhava também uma categoria chamada «Obras/Casa», que é
@@ -890,16 +1200,23 @@ function moverChaves(o,pares){
   pares.forEach(([a,n])=>{if(!Object.prototype.hasOwnProperty.call(o,a))return;if(n!=null)o[n]=o[a];delete o[a]});
 }
 /* Leva as escolhas de categorias e subcategorias para os nomes novos, ou tira-as, em
-   cada objeto de escolhas pela chave dele. O Anexo F só existe na árvore dos
-   pagamentos.
+   cada objeto de escolhas pela chave dele: as exclusões dos totais, o identificador
+   fixo das categorias que o IRS lê (settings.catIds, nas duas árvores — o id segue o
+   nome novo, e a Declaração continua a reconhecê-las; rev. 5 §5.1, D19) e a coluna do
+   Anexo F, que só existe na árvore dos pagamentos. O id só se move (não se tira).
    Recebe: tk — a árvore ('cats' ou 'catsIn'); pares — array de [de, para], cada um
    [categoria] ou [categoria, sub], com para null para tirar.
-   Devolve: nada — muda db.settings.exclude e .irsMapa. */
+   Devolve: nada — muda db.settings.exclude, .catIds[tk] e .irsMapa. */
 function moverEscolhas(tk,pares){
   const st=db.settings,com=f=>pares.map(([a,n])=>[f(a[0],a[1]),n?f(n[0],n[1]):null]);
+  const chave=(c,sb)=>c+(sb?' / '+sb:'');
   moverChaves(st.exclude,com((c,sb)=>excKey(tk,c,sb)));
+  /* o id só se move no mudar o nome: as categorias com id não se removem
+     (catDoIrs; decisão do Martinho, contrato rev. 6 §6.6.1), e uma chave órfã
+     sai no fillCats seguinte (dados.js:normCatIds) */
+  if(st.catIds&&typeof st.catIds==='object')moverChaves(st.catIds[tk],com(chave).filter(([,n])=>n!=null));
   if(tk!=='cats')return;
-  moverChaves(st.irsMapa,com((c,sb)=>c+(sb?' / '+sb:'')));
+  moverChaves(st.irsMapa,com(chave));
 }
 /* Os pares de moverEscolhas para uma categoria inteira: ela e cada subcategoria dela.
    Recebe: tk — a árvore; cat — a categoria; nova — o nome novo, ou null para tirar.
@@ -907,8 +1224,12 @@ function moverEscolhas(tk,pares){
 const paresDaCategoria=(tk,cat,nova)=>[[[cat],nova==null?null:[nova]]]
   .concat(((db.settings[tk]||{})[cat]||[]).map(sb=>[[cat,sb],nova==null?null:[nova,sb]]));
 /* Renomeia uma categoria mantendo a ordem (reconstrói o objeto) e atualiza os
-   movimentos dessa árvore que a usavam e as escolhas guardadas por nome (fora dos
-   totais, coluna do Anexo F). Nome vazio ou igual só repinta; o nome de
+   movimentos, os planeados e os modelos dessa árvore que a usavam
+   (txEMoldesDaArvore, N005) e as escolhas guardadas por nome (fora dos totais,
+   coluna do Anexo F, e o id das categorias que o IRS lê, que segue o nome novo —
+   D19). Ao gravar, os movimentos com o nome novo de uma categoria do IRS levam o id
+   (dados.js:carimbarCatIrs, N006): outra conta da mesma casa continua a lê-los.
+   Nome vazio ou igual só repinta; o nome de
    outra categoria que já existe não se aceita — fundia as duas e perdia as subcategorias.
    Recebe: tk — a árvore: 'cats' ou 'catsIn'; oldName — o nome atual;
    newName — o nome novo, tal como vem do campo (é-lhe feito trim).
@@ -921,21 +1242,25 @@ function renameCat(tk,oldName,newName){
   moverEscolhas(tk,paresDaCategoria(tk,oldName,newName));
   Object.keys(cs).forEach(k=>{out[k===oldName?newName:k]=cs[k]});
   db.settings[tk]=out;
-  treeTx(tk).forEach(t=>{if(t.category===oldName)t.category=newName});
+  txEMoldesDaArvore(tk).forEach(t=>{if(t.category===oldName)t.category=newName});
   save();render();toast('Categoria renomeada.');
 }
 // Apaga a categoria depois de confirmar com o impacto: os movimentos que a
 // usavam ficam sem categoria nem subcategoria (não se apagam), e as escolhas
-// dela (fora dos totais, coluna do Anexo F) saem com ela. A frase diz quantos,
-// no singular ou no plural.
+// dela (fora dos totais, coluna do Anexo F) saem com ela. Os planeados e os
+// modelos dela também ficam sem categoria (txEMoldesDaArvore): os movimentos que
+// nascerem deles não levam um nome que a árvore já não tem. A frase diz quantos
+// movimentos, no singular ou no plural. Uma categoria que o IRS lê (com id,
+// catDoIrs) não se remove: diz porquê e não faz nada (o ⋯ dela já não tem o «Apagar»).
 // Recebe: tk — a árvore: 'cats' ou 'catsIn'; k — o nome da categoria.
 // Devolve: nada — abre a confirmação; só ao confirmar apaga e grava.
 function delCat(tk,k){
+  if(catDoIrs(tk,k,''))return toast(notaNaoRemove(false));
   const used=treeTx(tk).filter(t=>t.category===k).length;
   confirmModal('Apagar categoria',`Apagar “${esc(k)}”?${used?` ${used===1?'1 movimento fica':used+' movimentos ficam'} sem categoria.`:''}`,()=>{
     moverEscolhas(tk,paresDaCategoria(tk,k,null));
     delete db.settings[tk][k];
-    treeTx(tk).forEach(t=>{if(t.category===k){t.category='';t.sub=''}});
+    txEMoldesDaArvore(tk).forEach(t=>{if(t.category===k){t.category='';t.sub=''}});
     save();render();toast('Categoria apagada.');
   });
 }
@@ -945,9 +1270,10 @@ function delCat(tk,k){
 function addSub(tk,k){promptModal('Nova subcategoria','Nome da subcategoria',null,v=>{
   const cs=db.settings[tk]||(db.settings[tk]={}),l=cs[k]||(cs[k]=[]);
   if(l.indexOf(v)<0)l.push(v);save();render();toast('Subcategoria criada.')},'Canalização')}
-/* Muda o nome de uma subcategoria via prompt: atualiza a lista, os movimentos
-   que a usavam e leva as escolhas dela (fora dos totais, coluna do Anexo F)
-   para o nome novo. O nome de outra subcategoria da mesma categoria
+/* Muda o nome de uma subcategoria via prompt: atualiza a lista, os movimentos,
+   os planeados e os modelos que a usavam (txEMoldesDaArvore, N005) e leva as
+   escolhas dela (fora dos totais, coluna do Anexo F, o id do IRS — D19) para o
+   nome novo. O nome de outra subcategoria da mesma categoria
    não se aceita: ficavam duas iguais.
    Recebe: tk — a árvore: 'cats' ou 'catsIn'; k — o nome da categoria;
    old — o nome atual da subcategoria.
@@ -958,34 +1284,124 @@ function renameSub(tk,k,old){
     const cs2=db.settings[tk]||{},l=cs2[k]||[];
     if(l.indexOf(nn)>-1)return toast('Já há uma subcategoria com esse nome.');
     const i=l.indexOf(old);if(i>-1)l[i]=nn;
-    treeTx(tk).forEach(t=>{if(t.category===k&&t.sub===old)t.sub=nn});
+    txEMoldesDaArvore(tk).forEach(t=>{if(t.category===k&&t.sub===old)t.sub=nn});
     moverEscolhas(tk,[[[k,old],[k,nn]]]);
     save();render();toast('Subcategoria renomeada.');
   },'Canalização');
 }
+/* As despesas (e os moldes dos planeados e dos modelos) de uma subcategoria cuja
+   coluna do Anexo F muda quando ela sai: a coluna que tinham pela subcategoria (ou
+   por estar fora dos totais) e a que passariam a ter pela categoria (N043). As
+   subcategorias de origem que dizem «isto não se deduz» dentro de uma categoria que
+   deduz (Condomínio › Fundo de reserva, Manutenção e reparações › Eletrodomésticos,
+   Obras e benfeitorias › Remodelação) e as que deixam a confirmar são as que contam.
+   Uma despesa com a coluna escolhida à mão não muda.
+   Recebe: tk — a árvore ('cats'; nas receitas não há colunas); k — a categoria;
+   sb — a subcategoria.
+   Devolve: array de {t, col, depois, molde} — o objeto (movimento, ou tx de um
+   molde), a coluna de agora, a da categoria, e se é de um molde. */
+function subColunasQueMudam(tk,k,sb){
+  if(tk!=='cats')return [];
+  const moldes=new Set((db.recurring||[]).concat(db.templates||[]).map(x=>x&&x.tx).filter(Boolean));
+  const out=[];
+  txEMoldesDaArvore(tk).forEach(t=>{
+    if(t.kind!=='expense'||t.category!==k||t.sub!==sb)return;
+    const antes=irsColunaDe(t).col,depois=irsColunaDe(Object.assign({},t,{sub:''})).col;
+    if(antes!==depois)out.push({t:t,col:antes,depois:depois,molde:moldes.has(t)});
+  });
+  return out;
+}
+/* A frase da confirmação de apagar uma subcategoria sobre o Anexo F (N043): as
+   despesas que mudariam de coluna ficam com a que tinham, escrita em cada uma.
+   Recebe: muda — o que o subColunasQueMudam devolve.
+   Devolve: o texto (já escapado, com o espaço à frente), ou '' sem despesas. */
+function fraseColunasQueFicam(muda){
+  const mv=muda.filter(x=>!x.molde),n=mv.length;
+  if(!n)return '';
+  const cols=[...new Set(mv.map(x=>x.col))],depois=[...new Set(mv.map(x=>x.depois))];
+  const para=depois.length===1?` e não ${n===1?'passa':'passam'} a «${esc(irsColunaNome(depois[0]))}»`:'';
+  if(cols.length===1)return ` No Anexo F, ${n===1?'a despesa continua':'as '+n+' despesas continuam'} em «${esc(irsColunaNome(cols[0]))}»${para}: a coluna fica escrita ${n===1?'nela':'em cada uma'}.`;
+  return ` No Anexo F, as ${n} despesas ficam com a coluna que tinham${para}: a coluna fica escrita em cada uma.`;
+}
 // Apaga a subcategoria depois de confirmar com o impacto: sai da lista, dos
-// movimentos que a usavam (ficam só sem subcategoria) e das escolhas guardadas.
-// A frase diz quantos, no singular ou no plural.
+// movimentos, dos planeados e dos modelos que a usavam (ficam só sem
+// subcategoria) e das escolhas guardadas. Uma despesa cuja coluna do Anexo F
+// mudava sem a subcategoria fica com a que tinha, escrita no próprio movimento
+// (t.irsCol, 'nao' e 'confirmar' incluídos — N043), e a confirmação di-lo.
+// A frase diz quantos, no singular ou no plural. Uma subcategoria que o IRS lê
+// (com id, catDoIrs) não se remove: diz porquê e não faz nada.
 // Recebe: tk — a árvore: 'cats' ou 'catsIn'; k — o nome da categoria;
 // sb — o nome da subcategoria.
 // Devolve: nada — abre a confirmação; só ao confirmar apaga e grava.
 function delSub(tk,k,sb){
+  if(catDoIrs(tk,k,sb))return toast(notaNaoRemove(true));
   /* apagar categoria e etiqueta confirmam com o impacto; a subcategoria
      executava logo — a mesma ação, na mesma página, ora protegia ora não */
   const usados=treeTx(tk).filter(t=>t.category===k&&t.sub===sb).length;
-  confirmModal('Apagar subcategoria',`“${esc(sb)}” sai de ${esc(k)}${usados?` e de ${usados===1?'1 movimento que a usa':usados+' movimentos que a usam'}`:''}.`,()=>{
+  const frase=fraseColunasQueFicam(subColunasQueMudam(tk,k,sb));
+  confirmModal('Apagar subcategoria',`“${esc(sb)}” sai de ${esc(k)}${usados?` e de ${usados===1?'1 movimento que a usa':usados+' movimentos que a usam'}`:''}.${frase}`,()=>{
+    /* a coluna fica escrita antes de a subcategoria sair (a regra dela vai-se com ela) */
+    subColunasQueMudam(tk,k,sb).forEach(x=>{x.t.irsCol=x.col});
     moverEscolhas(tk,[[[k,sb],null]]);
     const cs=db.settings[tk]||{};cs[k]=(cs[k]||[]).filter(x=>x!==sb);
-    treeTx(tk).forEach(t=>{if(t.category===k&&t.sub===sb)t.sub=''});
+    txEMoldesDaArvore(tk).forEach(t=>{if(t.category===k&&t.sub===sb)t.sub=''});
     save();render();toast('Subcategoria apagada.');
   });
 }
-// Repõe as duas árvores nas listas de origem, após confirmação; os movimentos
-// mantêm o texto de categoria que já tinham.
+/* As categorias e subcategorias que o IRS lê e que têm hoje um nome que não é o de
+   origem, por árvore: as subcategorias (o nome de agora e o de origem, dentro do
+   nome de agora da categoria) e as categorias (o nome de agora, o de origem e as
+   subcategorias delas já com o nome de origem). É o que o «Repor categorias» leva
+   de volta ao nome de origem (N073).
+   Devolve: array de {tk, cat, sub, para, subs} — numa subcategoria, cat e sub são
+   os nomes de agora e para o de origem da sub; numa categoria, sub é '', para o
+   nome de origem e subs as subcategorias (com os nomes que ficam). As subcategorias
+   vêm primeiro. */
+function catsDoIrsRenomeadas(){
+  const subs=[],cats=[];
+  ['cats','catsIn'].forEach(tk=>{
+    const ids=(db.settings.catIds&&db.settings.catIds[tk])||{},ori=CATS_IRS_ORIGEM[tk];
+    const aqui=chavesDaArvore(db.settings[tk]),origem=chavesDaArvore(tk==='catsIn'?CATS_IN0:CATS0);
+    const novoSub={};
+    Object.keys(ids).forEach(k=>{
+      const id=ids[k],o=Object.keys(ori).find(x=>ori[x]===id),s=aqui.get(k),so=o?origem.get(o):null;
+      if(!s||!so)return;
+      if(s.sub){if(s.sub!==so.sub){subs.push({tk:tk,cat:s.cat,sub:s.sub,para:so.sub});novoSub[k]=so.sub}}
+      else if(s.cat!==so.cat)cats.push({tk:tk,cat:s.cat,sub:'',para:so.cat});
+    });
+    cats.filter(x=>x.tk===tk).forEach(x=>{
+      x.subs=((db.settings[tk]||{})[x.cat]||[]).map(sb=>novoSub[x.cat+' / '+sb]||sb);
+    });
+  });
+  return subs.concat(cats);
+}
+// Repõe as duas árvores nas listas de origem, após confirmação. As categorias
+// que o IRS lê voltam com o identificador de origem (dados.js:catIdsDeOrigem):
+// sem ele, as Rendas repostas ficavam sem id, e a Declaração deixava de as
+// reconhecer (D19). As que tinham outro nome voltam ao de origem com os
+// movimentos, os planeados e os modelos delas e com as escolhas (fora dos
+// totais, coluna do Anexo F) — senão os movimentos ficavam com um nome que a
+// árvore reposta não tem, e as rendas saíam todas da Declaração (N073); a
+// confirmação diz quais. Os movimentos das categorias que a pessoa criou mantêm
+// o texto.
 // Devolve: nada — abre a confirmação; só ao confirmar repõe e grava.
 function resetCats(){
-  confirmModal('Repor categorias','Volta às listas de origem (receitas e pagamentos). As categorias que criaste desaparecem; os movimentos mantêm o texto.',()=>{
-    db.settings.cats=JSON.parse(JSON.stringify(CATS0));db.settings.catsIn=JSON.parse(JSON.stringify(CATS_IN0));save();render();toast('Categorias repostas.');
+  const ren=catsDoIrsRenomeadas();
+  const lista=ren.map(x=>x.sub?`“${esc(x.cat+' › '+x.sub)}” volta a “${esc(x.para)}”`:`“${esc(x.cat)}” volta a “${esc(x.para)}”`);
+  const frase=ren.length?` ${lista.length===1?'O nome que mudaste numa categoria que o IRS lê volta ao de origem':'Os nomes que mudaste nas categorias que o IRS lê voltam aos de origem'}, com os movimentos, os planeados e os modelos (${lista.join('; ')}): a Declaração continua a contá-los.`:'';
+  confirmModal('Repor categorias','Volta às listas de origem (receitas e pagamentos). As categorias que criaste desaparecem, e os movimentos delas mantêm o texto.'+frase,()=>{
+    catsDoIrsRenomeadas().forEach(x=>{
+      if(x.sub){
+        moverEscolhas(x.tk,[[[x.cat,x.sub],[x.cat,x.para]]]);
+        txEMoldesDaArvore(x.tk).forEach(t=>{if(t.category===x.cat&&t.sub===x.sub)t.sub=x.para});
+      }else{
+        moverEscolhas(x.tk,[[[x.cat],[x.para]]].concat(x.subs.map(sb=>[[x.cat,sb],[x.para,sb]])));
+        txEMoldesDaArvore(x.tk).forEach(t=>{if(t.category===x.cat)t.category=x.para});
+      }
+    });
+    db.settings.cats=JSON.parse(JSON.stringify(CATS0));db.settings.catsIn=JSON.parse(JSON.stringify(CATS_IN0));
+    db.settings.catIds=catIdsDeOrigem(db.settings.cats,db.settings.catsIn);
+    save();render();toast('Categorias repostas.');
   });
 }
 /* ===== IRS e dedução ===== */
@@ -997,24 +1413,41 @@ function resetCats(){
    Devolve: a lista de chaves (array de strings), pela ordem das categorias de pagamentos. */
 const irsMapaChaves=()=>{const cs=cats(),l=[];Object.keys(cs).forEach(k=>{l.push(k);(cs[k]||[]).forEach(sb=>l.push(k+' / '+sb))});return l};
 /* Grava a coluna do Anexo F de uma categoria ou subcategoria no mapa das
-   definições. Vazio apaga a regra: a categoria volta a «Outros gastos», a
-   subcategoria volta a seguir a categoria. Sem argumentos — é assim que os
+   definições. Vazio apaga a regra: a categoria fica a confirmar em cada despesa
+   (irs-papeis.js:irsColunaDe, origem 'omissao'), a subcategoria volta a seguir a
+   categoria. Numa chave com regra de origem (IRS_MAPA0) apagar não chegava — o
+   fillCats repunha a regra na leitura seguinte —, e o vazio grava-se: 'confirmar'
+   numa categoria, dados.js:IRS_MAPA_HERDA («Como a categoria») numa
+   subcategoria. Aceita as colunas do Anexo F, 'confirmar' (IRS_MAPA_VALORES, D61)
+   e o IRS_MAPA_HERDA (o mesmo que o vazio):
+   «A confirmar em cada despesa» é uma escolha, e não só a omissão. Sem argumentos — é assim que os
    menus da subpágina chamam, porque o sel chama o onchange pelo nome e sem
    dizer qual foi (componentes.js:selPick) — lê todos os menus pela posição
    (irsMapaChaves) e grava o que mudou, como imovel.js:liveLoanAll faz com as
    hipotecas. Só toca nos menus que existem no ecrã: fora da subpágina não
    apaga nada.
    Recebe: chave (opcional) — 'Categoria' ou 'Categoria / Sub'; col (opcional)
-   — o id da coluna (de IRS_COLUNAS), ou '' para apagar a regra.
+   — o id da coluna (de IRS_MAPA_VALORES), ou '' para apagar a regra.
    Devolve: nada — grava em db.settings.irsMapa e redesenha. */
 function setIrsMapa(chave,col){
   db.settings.irsMapa=db.settings.irsMapa||JSON.parse(JSON.stringify(IRS_MAPA0));
-  const m=db.settings.irsMapa,valida=v=>!v||IRS_COLUNAS.some(c=>c[0]===v);
-  const poe=(k,v)=>{if(v)m[k]=v;else delete m[k]};
+  const m=db.settings.irsMapa,valida=v=>!v||v===IRS_MAPA_HERDA||IRS_MAPA_VALORES.some(c=>c[0]===v);
+  /* o vazio de uma chave com regra de origem grava-se: 'confirmar' numa categoria (o
+     mesmo que a omissão), IRS_MAPA_HERDA numa subcategoria (segue a categoria);
+     apagada, a regra de origem voltava no fillCats seguinte */
+  const deOrigem=k=>Object.prototype.hasOwnProperty.call(IRS_MAPA0,k),ehCat=k=>Object.prototype.hasOwnProperty.call(cats(),k);
+  const poe=(k,v)=>{
+    if(v&&v!==IRS_MAPA_HERDA)m[k]=v;
+    else if(deOrigem(k)&&ehCat(k))m[k]='confirmar';
+    else if(deOrigem(k)&&k.indexOf(' / ')>0)m[k]=IRS_MAPA_HERDA;
+    else delete m[k];
+  };
+  /* o que o menu mostra: o «Como a categoria» gravado é o vazio */
+  const atual=k=>m[k]===IRS_MAPA_HERDA?'':(m[k]||'');
   if(chave!==undefined){if(!valida(col))return;poe(chave,col||'')}
   else irsMapaChaves().forEach((k,i)=>{
     const e=document.getElementById('irsm_'+i);if(!e)return;
-    const v=e.value||'';if(valida(v)&&(m[k]||'')!==v)poe(k,v);
+    const v=e.value||'';if(valida(v)&&atual(k)!==v)poe(k,v);
   });
   save();render();
 }

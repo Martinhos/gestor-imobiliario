@@ -50,6 +50,8 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - As regras do IRS têm uma versão por ano
 - O que o contrato diz ao IRS para lá das datas
 - A Declaração sabe a tua situação
+- As categorias que o IRS lê
+- A importação do Splitwise lança o custo dos donos
 - Segurar não é selecionar
 - Entrar na seleção é como nas Casas
 - A fita da barra de baixo
@@ -67,6 +69,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - O service worker e a versão
 - A app não afirma nem decide antes de saber
 - A sincronização: o que é daqui e o que é do servidor
+- Repor uma cópia com sessão não apaga o que é dos outros
 - As Definições
 - Grupos partilhados
 - Os colaboradores
@@ -642,7 +645,13 @@ escolhido volta a todos (definicoes.js:gruposApagarLocal). O menu vira-se para c
 encolhe para caber no primeiro antepassado que corta
 (componentes.js:posicaoPop, componentes.js:ajustarPop). Nunca cresce até
 ao espaço disponível: um menu de 16 categorias tomava 488px do ecrã (a
-nota do posicaoPop).
+nota do posicaoPop). Na horizontal fica também dentro do que corta
+(componentes.js:encostoPop): o .menupop encosta-se à direita do botão e
+cresce para a esquerda, e quando assim sai do ecrã (ou da janela) passa a
+alinhar-se à esquerda do botão; se nem assim couber, fica dentro do limite,
+a 10px da ponta. Só mexe quando sai: os menus que já cabiam ficam como o CSS
+os pôs (o ajustarPop marca os que encostou com data-encosto e só desfaz
+esses).
 
 menu(id,items) (componentes.js:menu) é o ⋯ das ações de um registo;
 {danger:true} pinta a opção de vermelho, e só o que destrói a leva. O que
@@ -715,7 +724,11 @@ janela de cima); o rodapé por omissão é Cancelar + Guardar
 (componentes.js:setModal). Fechar por um caminho de abandono (véu, X,
 Escape, voltar, arrastar a folha para baixo) com alterações por guardar pergunta «Sair sem guardar?»
 (componentes.js:closeModal); Guardar e Cancelar fecham sem perguntar,
-porque são decisões e não acidentes. A exceção é a janela das tarefas, onde o
+porque são decisões e não acidentes. Enquanto uma janela ainda sai do ecrã, a
+de baixo já é a de cima, com o X no mesmo sítio: até ao fim da saída, os
+cliques de um dedo ou de um rato engolem-se (componentes.js:cliqueASair), para
+um toque repetido no X não fechar as de baixo nem abrir a pergunta da que está
+por baixo de todas. O teclado e o «voltar» continuam, que são deliberados. A exceção é a janela das tarefas, onde o
 Cancelar encosta ao Guardar e deitava fora uma tarde de tarefas: com
 alterações, pergunta (tarefas.js:tfFechar). Só conta como mexido o que vier de um
 dedo ou de um teclado a sério (o isTrusted em componentes.js:openModal): a
@@ -796,6 +809,12 @@ na folha a meio do regresso apanha-a onde ela está, e uma janela nova por
 cima a meio do gesto acaba-o. Sem movimento (continuidade.js:semMovimento)
 não segue o dedo: desvanece (.sheet.pronto) quando largar já fecha, e fecha
 sem animar.
+
+Uma janela com um botão só no rodapé, o «Fechar», veste-o de primário (a
+ficha sem «Editar», componentes.js:fichaRodape; as listas de anexos e de
+fotos, os saldos, o grupo, as tarefas de quem só lê): é a única coisa a
+fazer ali, e era azul em três janelas e branco em cinco. Ao lado de outro
+botão, o «Fechar» é secundário e a ação é que é primária.
 
 confirmModal(title,text,cb) (componentes.js:confirmModal) é para quando
 NÃO há como desfazer. O botão diz o verbo do título e veste-se de perigo
@@ -994,7 +1013,7 @@ prestação --loan; movimento.js:txTipoSegm): o verde e o laranja, sob o
 escurecimento forçado, ficam escuros contra a pista (2.1:1 e 2.7:1).
 
 Os dois segmentados mais apertados — os cinco tipos do movimento
-(estilos.css:.mov-tipo-segm) e o Por indicar, Declarado, Não declarado do
+(estilos.css:.mov-tipo-segm) e o Ainda não, Sim, tem n.º, Não vou declarar do
 contrato (estilos.css:.ct-at-segm) — têm colunas iguais, a letra a 13px e
 menos enchimento (3px e 1px de cada lado); as abas da área ficam com 6px
 (estilos.css:.abas-area), mas não são flex:1 1 0: cada uma tem a largura do
@@ -1010,6 +1029,28 @@ caixa com o visto (icones.js:caixaVisto, o ☑) é o «Selecionar vários» em
 todas as listas com seleção — o visto sozinho lia-se como «concluir» —, e a
 roda dentada (icones.js:roda) abre as opções de uma análise (as Projeções e
 a Avaliação), que não é a engrenagem das Definições.
+
+Uma escolha de sim/não numa janela ou num formulário é sempre o interruptor,
+nunca uma caixa de visto. O input type="checkbox" com role="switch" dentro de
+um label.check desenha-se como o .interruptor (46×28, os mesmos fundos e a
+mesma transição), com o botão num gradiente do fundo — um ::after num input
+não se pinta em todos os browsers —, o texto à esquerda, o interruptor à
+direita e a linha inteira a tocar, com 44px; o contorno de 2px da cor do
+fundo é a frente que o escuro forçado não apaga. O checked e os data-change
+ficam como numa caixa. Ficam caixas só as listas de seleção (escolher vários
+itens), a marca das tarefas na lista e os termos da entrada; um teste percorre
+web/app e web/cloud e falha qualquer caixa nova fora disto
+(testes/formularios-11-27.test.js).
+
+Uma folha que se arrasta para fechar não pega num gesto que começa num
+elemento que se arrasta por si — com touch-action:none ou draggable, como a
+pega de uma lista ordenável (componentes.js:folhaTemArrastoProprio): arrastar
+uma linha nunca leva a janela. Puxar o cabeçalho para baixo continua a
+fechar.
+
+Um número da página que tem um porquê (o kpi com janela) abre-o numa janela,
+como os da Visão geral: o rótulo no título, o valor em grande, as linhas do
+cartão e o porquê (vistas.js:kpiJanela); o cartão nunca cresce para baixo.
 
 ## O motor das listas
 A app pinta trocando o innerHTML: a vista é gerada em texto e o browser
@@ -1410,7 +1451,7 @@ telemóvel (estilos.css:.ana-topo): o botão de partilha
 ligados), .btn.so-icone de 44×44, com o nome «Partilhar» (aria-label e
 title). Abre o menu de ações da casa (.menuwrap/.menupop, pelo
 componentes.js:menuOpen) com «Partilhar avaliação» (copias.js:shareReport) e
-«Exportar movimentos (CSV)» (copias.js:downloadCsv); cada opção fecha o menu
+«Exportar movimentos (folha de cálculo)» (copias.js:movimentosXlsx); cada opção fecha o menu
 antes de correr, e o menu fecha também ao tocar fora, ao rolar e com o
 Escape. O componentes.js:menu leva sempre o ⋯ e o nome «Opções», por isso o
 menu escreve-se à mão, com a mesma .menuwrap/.menupop, para fechar e se
@@ -1425,7 +1466,7 @@ vistas.js:pintarRoda; o «alternar» do registo da análise —
 projecoes.js:prjOpcoes, avaliacao.js:avaOpcoes). O nome é «Opções da
 projeção» / «Opções da avaliação» (aria-label e title); diz que abre um
 diálogo (aria-haspopup="dialog"), não diz aberto nem fechado, nunca acende e
-não leva o ponto dos filtros — o chip já está à vista. A Visão geral e o IRS · Anexo F continuam com o funil e o painel
+não leva o ponto dos filtros — o chip já está à vista. A Visão geral e o IRS continuam com o funil e o painel
 (vistas.js:anaPanelPadrao, fisco.js:vFisco). O da Visão geral tem o imóvel e,
 quando os há, os filtros comuns; o do IRS tem só o ano dos rendimentos, sem
 filtros comuns, e a frase de quem é a declaração — não há titular a escolher,
@@ -1433,7 +1474,7 @@ filtros comuns, e a frase de quem é a declaração — não há titular a escol
 só lá que se escolhe o ano: a barra do IRS (estilos.css:.ana-barra) tem só as
 ações da página e não o repete. Por isso o ponto do funil conta o ano, quando
 foi escolhido e não é o automático (fisco.js:fiscoAnaN,
-fisco.js:fiscoAnoAuto): sem o ano à vista na barra, o ponto diz que a página
+fisco-resumo.js:fiscoAnoAuto): sem o ano à vista na barra, o ponto diz que a página
 está noutro.
 
 A janela das opções (vistas.js:anaOpcoes) tem as linhas das Definições ›
@@ -1468,7 +1509,7 @@ como os cartões: cada serviço carrega sozinho.
 
 Um cartão da Análise tem o título na letra dos títulos, a 18px (16 no
 telemóvel), com o subtítulo ao lado (estilos.css:.ana-cartao;
-avaliacao.js:avaCartao, projecoes.js:prjCartao, fisco.js:fisCartao — três
+avaliacao.js:avaCartao, projecoes.js:prjCartao, fisco-quadros.js:fisCartao — três
 cópias, porque cada serviço carrega sozinho). As tabelas da Análise têm o
 cabeçalho em maiúsculas pequenas, rolam dentro da caixa e, as que começam
 pelo nome, prendem a primeira coluna ao rolar (estilos.css:.ana-fixa); a
@@ -1567,8 +1608,10 @@ primeira leitura — é ele que a marca e a grava (notificacoes.js:notifMarca).
 
 Na mesma atividade vai quem saiu de uma casa que fica comigo
 (notificacoes.js:notifSaidas, de CW.state.departures): «Rui deixou de
-colaborar em T2 Benfica.» (só ao dono) e «Rui deixou de ser comproprietário
-de T2 Benfica.» (a todos os que ficam), com a data e a hora por baixo e as
+colaborar em T2 Benfica.» (só ao dono) e «Rui saiu de T2 Benfica a
+10/07/2026: a quota que tinha passou para ti, desse dia em diante.» (a todos
+os que ficam; as outras frases das casas em notificacoes.js:notifFraseDoAviso,
+e em «Quem fica recebe um aviso», nos Grupos partilhados), com a data e a hora por baixo e as
 iniciais de quem saiu (notificacoes.js:notifQuem). A atividade e as saídas
 juntam-se pela hora (notificacoes.js:notifAtividade) — é o que o crachá conta
 (notificacoes.js:notifConta), a secção «Atividade nas casas partilhadas» do
@@ -1982,7 +2025,7 @@ conta tem, pela ordem do painel-geral.js:vDashboard
 vazio com eles, os números, e o «O que podes fazer» de quem só colabora sem
 finanças; o «Personalizar painel» só a quem pode registar movimentos
 (painel-geral.js:dashDepois). Como as boas-vindas a marcam como vista, ela é
-sobretudo das contas de antes e de quem a revê pela Ajuda. A do IRS · Anexo F
+sobretudo das contas de antes e de quem a revê pela Ajuda. A do IRS
 só existe fora de produção, como o separador (apresentacao-analise.js:aprAFiscoAqui),
 e diz o que a página faz e mais nada: quem declara é a pessoa, no Portal das
 Finanças.
@@ -2297,7 +2340,9 @@ Uma ficha mostra o que se sabe: uma linha sem valor não aparece, porque um
 rótulo com um traço à frente é ruído a fingir que é informação. As fichas do
 movimento, da hipoteca, do planeado e do modelo escrevem o corpo com
 componentes.js:ficha, que recebe linhas e deita fora as vazias, nas mesmas
-`.stat` que a app já usa em toda a parte (estilos.css:.stat). As que o canvas
+`.stat` que a app já usa em toda a parte (estilos.css:.stat); uma lista de
+linhas que se tocam — os anexos de um movimento — é o tipo 'lista', com o
+rótulo por cima e sem o texto pequeno do bloco. As que o canvas
 de 2026-10 redesenhou — o imóvel (imovel.js:propFicha), o contrato
 (contrato.js:ctFicha), a pessoa (pessoas.js:personFicha) e a visita
 (visitas.js:visFicha) — já não passam por ele e têm as peças do canvas:
@@ -2389,13 +2434,42 @@ perde e como se volta (imovel.js:imvFraseSaida). Ao colaborador: as
 permissões neste imóvel são retiradas, o que registou fica com o dono, não se
 desfaz, e para voltar pede ao dono um convite novo. Ao comproprietário: as
 permissões são retiradas, a quota vai para os que ficam na proporção das
-deles (imovel.js:imvFraseDaQuota), os saldos e o IRS passam a contar com as
-quotas novas também nos movimentos já registados, e para voltar quem o criou
+deles (imovel.js:imvFraseDaQuota), as quotas de antes ficam guardadas até
+ontem — o IRS dos outros conta com elas nos dias em que quem sai era dono
+(ver «As quotas com data», em «Grupos partilhados») — e os saldos passam a
+contar com as novas, também nos movimentos já registados. O imóvel deixa de
+entrar na Declaração de quem sai, também nos anos em que foi dono: a
+confirmação oferece o PDF e a folha de cálculo de cada ano por entregar com movimentos
+dele (imovel.js:imvFraseSaida, imovel.js:imvExportarAno). E
+para voltar quem o criou
 tem de o partilhar outra vez. Não há Anular: a saída é no servidor
 (cloud/partilha.js:CW.sairDaCasa). Só depois da resposta aparece o aviso
 «Saíste de Nome.», as janelas fecham, os filtros que apontavam para o imóvel
 limpam-se e o estado relê-se; o imóvel nunca sai da base à mão. Um erro diz a
 frase do servidor e não muda nada.
+
+O ⋯ da ficha do imóvel é «Transferir o controlo», «Marcar como vendido» (ou
+«Desfazer venda») e «Apagar imóvel» (imovel.js:imvMenuDaFicha). Um imóvel
+vendido marca-se com o dia da escritura, nunca antes da compra
+(imovel.js:imvVendidoModal), e desfaz-se com «Desfazer venda»
+(imovel.js:imvDesfazerVenda); a ficha e o cartão levam o selo «Vendido a
+dd/mm/aaaa», ou «Venda a …» antes do dia (imovel.js:imvSeloVenda). A partir
+desse dia sai da lista dos Imóveis — fica no chip «Vendidos · N», e só com
+vendidos o vazio leva ao filtro (lista-imoveis.js:imvCampoVendidos) —, do
+Portefólio da Visão geral e do «Cashflow por imóvel» de um ano em que já não
+era meu (painel-geral.js:dashSemVendidos), dos seletores das análises, menos
+o que está em foco (vistas.js:anaOpcoesImovel), do do contrato, salvo o do
+próprio contrato, e do do movimento numa data depois da venda
+(movimento.js:txVendidoNaData), e das
+ações de contrato da ficha; o «Registar despesa» fica, porque o IMI do ano da
+venda chega depois. As rendas e os gastos ficam na Declaração dos anos em
+que foi da pessoa (dados.js:imovelVendido). Os planeados dele param no dia da
+venda (planeados.js:recDepoisDaVenda): ver «Os Planeados, os Créditos e a
+Agenda». Apagar um imóvel com rendas de um ano por entregar (o corrente e,
+até 30 de junho, o anterior) diz quanto sai da Declaração e propõe marcá-lo
+vendido na própria confirmação (imovel.js:imvAvisoDeApagar); apagar vários na
+seleção das Casas avisa da mesma maneira, com um «Marcar «Nome» como
+vendido» por imóvel (imovel.js:imvAvisoDeApagarVarios).
 
 Com fotos, a capa toda da ficha abre a galeria (imovel.js:imvCapaDaFicha,
 estilos.css:.imv-capa-abre): quem vê uma fotografia toca nela. É um botão
@@ -2418,7 +2492,7 @@ pertence, só as imagens, pela ordem dele — a primeira é a capa
 miniaturas do componentes.js:fileBlock, que chamam `openMeta(id,true)`), a
 fila é a do formulário, com as fotos ainda por gravar e a ordem que lá
 estiver. Um imóvel com uma foto só, e os anexos de imagem que não são fotos
-de imóvel (contratos, pessoas, hipotecas), abrem sem carrossel: setas e «1
+de imóvel (contratos, pessoas, hipotecas, movimentos), abrem sem carrossel: setas e «1
 de 1» sem para onde ir eram ruído.
 
 As miniaturas em memória são sempre as de 220px (componentes.js:makeThumb),
@@ -2467,6 +2541,53 @@ src (o browser só larga a miniatura quando a inteira está pronta); se não
 existir, o palco diz «Esta foto não está neste aparelho.», como antes. Um imóvel
 com uma foto só e os anexos de imagem que não são fotos de imóvel continuam a
 abrir depois do blob (ver «Dúvidas»).
+
+Os movimentos também têm anexos: a fatura, o recibo, o comprovativo, em
+imagem ou PDF. Juntam-se no formulário, no grupo «Anexos» antes dos
+Comentários (movimento.js:txAnexosSect), com o bloco de ficheiros da casa e o
+accept do input em imagens e PDF (componentes.js:fileBlock, opts.accept); o
+«Adicionar ficheiro» e o lixo de cada um são os do contrato
+(movimento.js:txAddFiles, movimento.js:txDelFile). Está em todos os tipos e
+nos divididos, e no confirmar de um planeado; nos modelos e nos planeados não,
+porque uma fatura é de um movimento e não de um molde (dados.js:TX_TPL_KEYS
+não leva files, e aplicar um modelo a um movimento aberto guarda os anexos
+dele: planeados.js:applyTemplate). Só o vê quem pode juntar anexos onde o
+movimento fica, em cada imóvel de um dividido (movimento.js:txPodeJuntarAnexos):
+sem isso o servidor recusa a gravação inteira (worker/src/files.js:regraDosAnexos),
+e os anexos que lá estão ficam como estavam. A dica por baixo
+(movimento.js:txDicaDosAnexos) pede a fatura numa despesa que conta no Anexo F
+— a coluna dela não é «Não dedutível», nem a categoria está fora dos totais
+(irs-papeis.js:irsColunaDe): «Junta a fatura: é o que as Finanças pedem se quiserem
+ver esta despesa.» —, e no resto diz «Recibos, faturas ou comprovativos, em
+imagem ou PDF.». É só uma dica: nada de «A tratar» nem de selos na lista. A
+coluna escolhida à mão troca-a sem repintar (movimento.js:onIrsCol); a
+categoria repinta o formulário inteiro.
+
+Na ficha, «Anexos» é uma lista, uma linha por ficheiro com o clipe, o nome e a
+seta, e tocar abre-o — uma imagem numa janela, um PDF descarrega
+(movimento.js:txAnexosDaFicha, componentes.js:openMeta; o tipo 'lista' do
+componentes.js:ficha, com as linhas do contrato.js:ctVerAnexos). Só aparece com
+anexos e com «Ver fotos e documentos» no imóvel. Juntar e remover é no
+«Editar».
+
+Num dividido, o anexo vai com o movimento inteiro: cada parte do lote leva a
+mesma lista (movimento.js:partirMovimento), e editar o lote mantém-na igual em
+todas. Sobe para a casa do movimento (cloud/anexos.js:casaDoMovimento); num
+dividido, para a da última parte pela ordem dos imóveis, que é a casa a que o
+servidor o prende ao gravar o lote (worker/src/files.js:linkFiles prende-o a
+cada parte, pela ordem por que sobem: cloud/nucleo.js:exportEntities). Quem o
+carregou vê-o sempre; um comproprietário vê-o se partilhar essa casa. Um
+movimento sem imóvel não tem casa: o anexo fica solto, e só quem o carregou o
+vê.
+
+Os anexos dos movimentos estão na lista do que deve existir
+(web/app/anexos.js:allFileMetas): sem eles, a arrumação do arranque
+(web/app/anexos.js:cleanFiles) apagava-os do aparelho. Um anexo ainda por gravar abre-se
+do formulário (web/app/anexos.js:pendingMetas). Apagar um movimento, um lote ou os
+marcados na seleção leva os anexos só quando o Anular expira, e só os que já
+nenhum registo refere (web/app/anexos.js:apagarAnexosSemRegisto; movimento.js:delTx,
+movimento.js:apagarLote, cloud/selecao.js:CW.selApagar). Apagar um imóvel não
+os apaga um a um: as partes de um lote nos outros imóveis continuam a referi-los.
 
 O anel é CSS (estilos.css:.a-carregar::after, no bloco «fotos a carregar»): é a
 roda da espera da casa (estilos.css:.roda — o @keyframes roda, a --volta,
@@ -2585,12 +2706,32 @@ ficam por cima dela — a tabela da lista continua a juntá-los ao selo
 lista-contratos.js:ctPeriodo; ver «Um contrato tem três estados»). Os cartões
 dos prazos que já avisam — os mesmos do sino —, cada um com o título e a
 data, o selo do que falta, a frase do sino, Renovar e Terminar na oposição e
-no fim, e o ✕ que silencia (contrato.js:ctPrazosDoContrato,
-contrato.js:ctPrazoDaFicha, prazos.js:pzSilencia). Os valores
+no fim, «Ver na ficha» no Modelo 2 e na comunicação de fevereiro — rola até ao
+cartão «Perante a AT», onde se resolvem (contrato.js:ctIrParaAt, suave ou de
+uma vez com o movimento reduzido) —, o «feito» do aviso quando o tem («Marcar
+como comunicada», «Marcar como enviado», o mesmo botão do prazo no sino), e o
+✕ que silencia (contrato.js:ctPrazosDoContrato, contrato.js:ctPrazoDaFicha,
+prazos.js:pzSilencia). O título de cada prazo diz o que se faz: a cessação ou
+a renovação a comunicar, o recibo da renda recebida no dia, o registo no
+Portal sem data (contrato.js:ctTituloDoPrazo). A oposição à renovação diz a
+antecedência do período — «120 dias», ou «41 dias, um terço do prazo» — e
+aparece no topo até um mês antes dela; na primeira renovação, diz quando a
+oposição produz efeitos (contrato.js:ctOposicao, prazos.js:pzOposicao). Os valores
 (contrato.js:ctValoresDaFicha): a renda, o imposto e a líquida em três
 números, o pagamento, a próxima renda, as rendas registadas e o aumento, com
-«Registar renda» e «Ver movimentos» (contrato.js:ctVerMovimentos) — todos
-com cêntimos (formato.js:euro2), a caução incluída, como na folha do PDF. A
+«Registar renda» e «Ver movimentos» (contrato.js:ctVerMovimentos) e, num
+contrato com rendas em falta desde o início (planeados.js:ctRendasPorRegistar:
+num terminado, qualquer uma; num em vigor, duas ou mais, porque uma só é a do
+mês, que o «Registar renda» trata, ou o resto de uma renda paga só em parte,
+que basta sozinho), «Registar as N rendas em falta», que abre
+a janela do preenchimento (cloud/painel.js:CW.fillContrato) — todos
+com cêntimos (formato.js:euro2), a caução incluída, como na folha do PDF. Os
+botões dos valores partem a linha entre eles e nunca por dentro
+(estilos.css:.ct-botoes): cada um parte da largura do que diz, numa linha só,
+e cresce para encher; quando não cabem lado a lado, desce e fica com a linha
+inteira, como as decisões do QA (.qa-decisoes). No telemóvel ficam um por
+linha. Em partes iguais, o das rendas em falta partia-se em quatro linhas a
+384px. A
 renda planeada tem os três estados dos Planeados
 (contrato.js:ctRendaPlaneada): «Próxima renda … · planeada» antes do dia,
 «· por confirmar» com a janela do pagamento aberta e, com ela fechada
@@ -2598,8 +2739,18 @@ renda planeada tem os três estados dos Planeados
 com «· silenciada» quando o está. Nunca se chama «próxima» a uma renda em
 atraso. «Perante
 a AT» (contrato.js:ctAtDaFicha): o selo do estado, o número, a finalidade, a
-celebração, as renovações, os recibos eletrónicos das rendas do ano, o
-quadro do Anexo F e as notas do IRS. Os inquilinos
+celebração, as renovações, a comunicação da duração, uma linha por período
+(contrato.js:ctComunicacaoNota), a cessação com o dia, o motivo e, quando vai
+ao quadro 10, o ano dos rendimentos em que vai, os recibos eletrónicos das
+rendas do ano (só onde a lei os pede: nem na categoria B nem num
+arrendamento rural; a dispensa é a da situação fiscal do ano,
+irs-papeis.js:irsSituacao), o quadro do Anexo F e as notas do IRS. Um
+contrato terminado tem «Registar recebimento», nos valores e no ⋯
+(contrato.js:ctRegistarRecebimento): a renda em atraso e a indemnização
+registam-se ligadas a ele. Com um inquilino
+empresa num contrato de habitação, a linha «Inquilino empresa» diz a
+resposta, e por responder leva à pergunta (contrato.js:ctEmpresaDaFicha,
+contrato.js:ctResponderEmpresa). Os inquilinos
 (contrato.js:ctInquilinosDaFicha): as iniciais, o telefone e o email como
 ligações, cada uma na sua linha e com 44px de altura no dedo
 (estilos.css:.ct-pessoa-txt, o a) — só a quem pode ver inquilinos —, o
@@ -2650,7 +2801,21 @@ retenção na fonte e a morada fiscal —; os «Documentos», que abrem, com o
 tamanho, e «Adicionar documentos» a quem pode alterar a ficha e juntar
 anexos (pessoas.js:pesEscolherDocs, pessoas.js:pesJuntarDocs: o campo dos
 ficheiros nasce fora da janela, porque uma ficha não tem campos); as
-«Notas»; e os «Contratos anteriores».
+«Notas»; e os «Contratos anteriores». Um inquilino com NIF de empresa que não
+retém tem, na retenção, «por confirmar» e o botão «Confirmei: não retém»
+(pessoas.js:pesNaoRetem, com o Anular), que grava retemVisto e cala o aviso
+(pessoas.js:pesRetencaoTexto). No formulário, a retenção é uma pergunta de
+três respostas — «Retém», «Não retém», «Por confirmar» — em chips
+(pessoas.js:pessoaRetemHtml), à vista num NIF de pessoa coletiva, num
+inquilino de um contrato não habitacional ou já respondida, e atrás da
+ligação «Este inquilino retém IRS?» num NIF de pessoa
+(pessoas.js:pessoaRetemVisivel: um empresário em nome individual com
+contabilidade organizada também retém); «Não retém» grava retemVisto com
+qualquer NIF. Marcar «Retém» propõe a retenção no planeado da renda
+(planeados.js:recPropoeRetencaoDoInquilino). O país só aparece com o NIF em
+branco ou que não é português, ou já escrito (pessoas.js:pessoaPedePais). Um número estrangeiro com o país não é um NIF
+errado: não vai à coluna do NIF, vai o país, e a ficha e a dica do
+formulário dizem-no (pessoas.js:pesNumeroEstrangeiro).
 
 A do proprietário: o avatar com «Proprietário» e o selo da conta («O teu
 perfil», ou «Tem conta Rendorium» noutro com conta); no perfil de outro com
@@ -2694,8 +2859,9 @@ podes ver este registo» (componentes.js:lpShow) — uma decisão que já lá
 estava e que um «Ver» lá dentro tinha desfeito.
 
 ## As tarefas de um imóvel ou de um contrato
-Um imóvel e um contrato têm uma lista de tarefas, organizada em secções,
-onde se pesquisa pelo nome da tarefa, pelas notas dela, pela secção e pelas
+Um imóvel e um contrato têm uma lista de tarefas, organizada em secções —
+que são como pastas: uma secção pode ter outras dentro —, onde se pesquisa
+pelo nome da tarefa, pelas notas dela, pelo caminho da secção e pelas
 cumpridas ou por cumprir.
 
 A lista vive dentro do registo (`tarefas: {seccoes, itens}`,
@@ -2791,20 +2957,54 @@ componentes.js:comDesfazer, que grava ao anular; fechada a janela, o aviso
 sai do ecrã.
 
 O formulário de uma tarefa tem sempre o seletor da secção, mesmo sem
-secções: «Sem secção», as secções pela ordem, e no fim «+ Criar secção…»
+secções: «Sem secção», as secções pela ordem da árvore, cada uma pelo
+caminho («Obras / Cozinha»), e no fim «+ Criar secção…»
 (tarefas.js:tfOpcoesDoFormulario), como a categoria de um movimento
 (movimento.js:onCatChange). Escolher a última pede o nome
 (tarefas.js:tfSecMudou) e deixa a secção nova escolhida, sem tocar no nome
-que já se escreveu; um nome que já existe — sem olhar a acentos nem a
-maiúsculas — escolhe essa secção, com um aviso. A secção nova fica no
-formulário (tarefas.js:tfSecNovas) e entra no rascunho com a tarefa
-(tarefas.js:tfGuardarTarefa): cancelar a tarefa não deixa uma secção vazia
-para trás. O botão do formulário diz o que faz — «Adicionar» numa tarefa
+que já se escreveu. O nome pode ser um caminho com «/» («Obras/Cozinha»,
+o exemplo do campo): as secções que faltam criam-se umas dentro das outras
+(tarefas.js:tfResolverCaminho), e um caminho que já existe todo — sem olhar
+a acentos nem a maiúsculas — escolhe essa secção, com um aviso. As secções
+novas ficam no formulário (tarefas.js:tfSecNovas) e entram no rascunho com a
+tarefa (tarefas.js:tfGuardarTarefa): cancelar a tarefa não deixa secções
+vazias para trás. O botão do formulário diz o que faz — «Adicionar» numa tarefa
 nova, «Aplicar» numa que existe (tarefas.js:TF_BOTAO_NOVA,
 tarefas.js:TF_BOTAO_EDITAR) — e não «Guardar», porque ainda não grava nada.
 Cancelar o nome devolve o seletor à escolha de antes. Uma tarefa
 nova fica no fim da secção; editar e mudar de secção leva-a para o fim da
-nova. O «Adicionar secção» do ⋯ da janela continua lá.
+nova. O «Adicionar secção» do ⋯ da janela continua lá, e também aceita o
+caminho (tarefas.js:tfNovaSeccao): um caminho que já existe todo não cria
+nada e diz que já existe.
+
+As secções fazem uma árvore. Cada uma guarda a mãe (`pai`, '' no topo) e a
+ordem entre irmãs é a do array `seccoes` (dados.js:normTarefas, que manda
+para o topo uma secção cuja mãe não existe ou fecha um ciclo — duas fusões
+podem cruzar dois «mover»). O caminho escreve-se sempre a partir do topo
+(tarefas.js:tfPartes, tarefas.js:tfCaminhoTexto). Na lista
+(tarefas.js:tfRamoHtml), as de dentro vêm no corpo da mãe, a seguir às
+tarefas dela, recuadas e com um fio à esquerda (estilos.css:.tf-filhas); o
+recuo deixa de crescer a partir do 4.º nível, para o nome caber a 390 px. A
+conta do cabeçalho soma as tarefas da secção e as de todas as de dentro; uma
+mãe sem tarefas dela mas com secções dentro não diz «Sem tarefas nesta
+secção.». Com filtros, uma secção aparece se ela ou uma das de dentro tem
+tarefas à vista; o filtro de uma secção mostra também as de dentro
+(tarefas.js:tfRamo), e a pesquisa procura no caminho (quem procura «Obras»
+encontra as da Cozinha).
+
+O «Mudar o nome» do ⋯ de uma secção abre com o caminho inteiro
+(tarefas.js:tfMudarNomeSeccao): mudar a última parte muda o nome; mudar o
+resto leva a secção, com tudo o que tem dentro, para o sítio do caminho (as
+mães que faltam criam-se; sem mãe vai para o topo), para o fim das irmãs.
+Não pode ir para dentro dela própria nem de uma das de dentro, nem ficar
+com o caminho de outra secção — aí um aviso recusa e nada muda. O «Mover
+secção» do mesmo ⋯ (tarefas.js:tfMoverSeccao) escolhe «Dentro de» (o topo,
+ou uma secção que não seja ela nem uma das de dentro, tarefas.js:tfOpcoesDeMae)
+e a posição entre as irmãs, com o sítio de agora escolhido; a regra é uma
+função pura, como a das tarefas (tarefas.js:tfMoverSeccaoEm). Remover uma
+secção leva as de dentro e as tarefas de todas, e o aviso diz quantas
+(«Secção removida, com 1 subsecção e 4 tarefas.»); o Anular devolve tudo ao
+lugar.
 
 Cada tarefa pode ter notas: texto livre e opcional, no campo «Notas» do
 formulário, por baixo da secção (um textarea com o placeholder «Opcional»,
@@ -2828,7 +3028,9 @@ não da conta, como a gaveta: `gi_tf_recolhidas`, por registo e por secção
 existem; sem nada guardado — ou com o armazenamento fechado — está tudo
 aberto, e o toque vale em memória até recarregar. Recolhida, as tarefas
 continuam no HTML e é a folha que as esconde (estilos.css:.tf-recolhida): a
-pesquisa e o arrasto contam com elas.
+pesquisa e o arrasto contam com elas. Recolher uma mãe esconde o corpo todo,
+com as secções de dentro; as regras usam o combinador de filho, para a seta e
+o corpo de uma secção não seguirem os da mãe.
 
 As tarefas arrastam-se pela pega, à esquerda da caixa (tarefas.js:tfItemHtml,
 tarefas.js:tfArrastar), que só existe para quem pode alterar a lista
@@ -2852,7 +3054,31 @@ nenhuma está à vista (tarefas.js:tfSoltasAlvoHtml), e a lista rola o que ele
 empurrou para nada saltar debaixo do dedo. Perto das bordas, a lista rola
 sozinha (tarefas.js:tfArrastoRolagem). O Esc desfaz sem fechar a janela, e o
 pointercancel também. Largada numa secção recolhida, onde não se vê, um
-aviso diz para onde foi.
+aviso diz para onde foi. Numa árvore, cada secção conta com o que é dela —
+o cabeçalho e as tarefas dela, não as das de dentro, que contam por si
+(tarefas.js:tfArrastoAlvoTarefa) —, e ganha a mais perto do dedo.
+
+Com o alvo no nome de uma secção recolhida, parar 600 ms
+(tarefas.js:TF_ABRIR_MS) abre-a (tarefas.js:tfArrastoAbrir), como o toque
+no cabeçalho, e o alvo volta a medir-se, já com as tarefas e as secções dela
+à vista. Mudar de alvo antes, largar ou desfazer cancela a espera. No fim do
+gesto, as secções que o arrasto abriu e onde nada caiu voltam a fechar
+(tarefas.js:tfArrastoFechar): fica aberta a secção onde se largou e as mães
+dela; o Esc e o pointercancel fecham todas as que abriu. Fecha-se só no fim,
+e não ao sair do nome a meio, para a lista não mexer debaixo do dedo; as que
+já estavam abertas antes do arrasto não se tocam. Vale para as tarefas e
+para as secções.
+
+As secções também se arrastam, pela pega à esquerda do cabeçalho
+(tarefas.js:tfArrastarSeccao), que só existe para quem pode alterar a
+lista. A secção levanta-se recolhida — só o cabeçalho flutua acima do dedo
+(estilos.css:.tf-a-levar) —: uma mãe com vinte tarefas a flutuar tapava a
+lista. O alvo (tarefas.js:tfArrastoAlvoSeccao): por cima do nome de outra
+secção, que não seja ela nem uma das de dentro, fica dentro dessa, em 1.º
+lugar, e ela acende; senão é a linha entre irmãs, ao nível da lista de
+secções mais funda à altura do dedo (as de dentro de uma secção, ou o topo),
+antes da primeira irmã cujo nome está abaixo do dedo. Tocada sem arrastar,
+ou ao teclado, a pega abre o «Mover secção» (tarefas.js:tfPegaSecClique).
 
 A ordem é a do array `itens`, e mais nada: não há campo novo
 (tarefas.js:tfMoverEm, uma função pura — a tarefa sai de onde está e entra a
@@ -2870,16 +3096,12 @@ clique que o browser dispara logo a seguir a um arrasto engole-se
 (tarefas.js:tfPegaClique).
 
 ## Um contrato tem três estados
-A app sabia dois — ativo e não ativo — e um contrato assinado que ainda não
-começou caía no segundo. Bastava acrescentar o início ao `isActive` para as
-contas ficarem certas, e isso teria feito a app **mentir por escrito**: o
-cartão ganhava o selo «terminado» ao lado de «De 2028-01-01 a 2031-01-01», a
-ficha dizia «Estado: Terminado» três linhas acima do campo «Início», a ficha
-do inquilino arrumava-o em «Contratos anteriores» a dizer «terminou a
-2031-01-01», e o menu deixava de oferecer «Terminar contrato» e passava a
-oferecer «Reativar» — que apaga o `c.end`. Um clique destruía a data de fim,
-e como o contrato continuava não-ativo, o menu voltava a oferecê-lo, para
-sempre.
+Um contrato assinado que ainda não começou não está terminado. Contá-lo como
+não ativo fazia a app **mentir por escrito**: o cartão ganhava o selo
+«terminado» ao lado de «De 2028-01-01 a 2031-01-01», a ficha dizia «Estado:
+Terminado» três linhas acima do campo «Início», a ficha do inquilino
+arrumava-o em «Contratos anteriores», e o menu oferecia «Reativar» a um
+contrato que nunca acabou.
 
 São três (registos.js:ctEstado): **terminado**, **futuro**, **ativo**. E há
 duas perguntas diferentes a fazer-lhes, que é o que estava a ser confundido:
@@ -2911,6 +3133,50 @@ em vigor.
 A renda planeada acompanha o início nos dois sentidos, sem nunca voltar a
 pedir um mês que já tem renda (planeados.js:syncContractRec): a regra está
 em «A renda planeada e as rendas já lançadas».
+
+Terminar um contrato pergunta o dia em que acabou — hoje por omissão, nunca
+antes do início nem depois de hoje, e depois do termo só com a renovação —
+e o motivo, com os códigos do
+quadro 10 da versão do ano (contrato.js:ctMotivosCessacao; num isento de um
+programa, os do programa; num DHD, os do quadro 4.3), obrigatório num contrato declarado, numa folha
+(contrato.js:ctTerminarFolha, contrato.js:ctTerminar). A frase por baixo do
+motivo só diz que o Anexo F o pede quando o contrato vai ao quadro 10 nesse
+ano, ou ao 4.3 num DHD; nos outros diz que fica registado no contrato
+(contrato.js:ctMotivoDica, contrato.js:ctMotivoVaiAoAnexo). Com o termo já
+passado, o contrato renovou-se (Código Civil, art. 1096.º): a folha propõe
+hoje, não escolhe o motivo do fim do prazo e pergunta se o contrato
+continuou depois do termo. Com «Sim», pede até quando ia a renovação — em
+branco num contrato que teve redução, porque a duração da renovação decide a
+taxa, e proposta nos outros — e regista as renovações seguintes, com a mesma
+duração, até à que tem o dia em que acabou (contrato.js:ctRenovacoesAte); o
+termo vai ao fim da última, como no «Renovar…». Com «Não», o dia fica até ao
+termo, e o motivo escolhe-o a pessoa. O Anular desfaz as renovações, o termo
+e a cessação. Com a caução escrita no contrato e sem devolução registada, a
+folha tem «Já devolvi a caução», com o dia e o valor (nunca mais do que a
+caução), que cria a despesa Devoluções ao inquilino › Devolução da caução,
+pelo id, ligada ao contrato (contrato.js:ctDevolucaoCampos,
+dados.js:catDoIdIrs); a ficha de um contrato terminado no ano de hoje ou no
+anterior, com caução e sem devolução, pergunta «Devolveste a caução?»
+(contrato.js:ctDevolucaoCaucao). Grava-se em
+fisco.cessacao, com o Anular, e o termo (c.end) não muda: é ele que decide o
+escalão da redução. Com o motivo do senhorio num período com redução, a folha
+diz que a redução cai pelo art. 72.º n.º 20, com a taxa da duração decorrida
+e o ano em que a diferença se regulariza (contrato.js:ctCessacaoAviso).
+Desligar «Contrato em vigor» no formulário pede a mesma folha, e o formulário
+de um terminado mostra e corrige o dia e o motivo
+(contrato.js:ctCessacaoCampos). Reativar limpa a cessação e nunca apaga o
+termo (contrato.js:reactivateContract); com o termo passado, reativar é
+registar a renovação: abre o «Renovar…» com «Renovar e reativar». O menu da
+ficha, o do formulário e o da lista oferecem Reativar só a um contrato com
+active:false; um em vigor com o termo passado tem Renovar… e Terminar
+(contrato.js:ctTerminarOuReativar, lista-contratos.js:lpContrato). Um
+contrato por começar não se termina: apaga-se. Apagar um contrato com rendas
+de um ano cuja declaração ainda está por entregar diz quanto fica sem
+contrato e que a Declaração perde a linha dele (a taxa, as datas, a
+cessação), e num em vigor propõe terminá-lo (contrato.js:ctAvisoDeApagar);
+apagar um inquilino de um contrato assim diz que a linha fica sem ele e que
+o Anexo F pede o NIF dele (contrato.js:ctAvisoDeApagarInquilino). O valor só
+o vê quem vê os movimentos.
 
 ## A Avaliação e as Projeções
 A Avaliação lê-se do portefólio para o imóvel. O portefólio
@@ -2958,9 +3224,22 @@ para os Contratos (projecoes.js:prjRenovacoes) — a projeção corta no fim de
 cada contrato (projecoes.js:mesesEmVigor), e di-lo. Com créditos em uso, a
 dívida no fim do horizonte é um indicador e uma coluna da tabela; sem eles,
 fica a boa notícia (projecoes.js:livreDeDividas). A tabela chama-se «Ano a
-ano», e um contrato sem renda num ano escreve «—».
+ano», e um contrato sem renda num ano escreve «—». O IRS das Projeções
+é a renda bruta à taxa de cada contrato, no ano das rendas, e a página
+di-lo: o IMI, o condomínio e as obras baixam-no na declaração, e aqui não se
+descontam (projecoes.js:projDespesasTxt; o mesmo na explicação do cashflow,
+vistas.js:WHY). O IRS de cada ano usa a renda projetada desse ano no teste
+das rendas moderadas, com o limite de hoje, e o cabeçalho di-lo
+(projecoes.js:projTaxaDoAno); um contrato sem estimativa (fora de Portugal,
+na categoria B) fica sem IRS, e o cabeçalho conta-os.
 
 ## A Declaração resume, não declara
+Um movimento é de um mês só (o mês a que respeita): pagar dois meses de uma
+vez é uma receita com o valor das duas rendas num mês e nada no outro. O teste
+das rendas moderadas não se engana com isso, porque divide o recebido pelos
+meses em vigor (irs.js:irsTesteModerada); o aviso que pede para partir o
+pagamento fala só dos meses.
+
 À pergunta «este contrato foi comunicado à AT?» há três respostas, não duas:
 por indicar, declarado, não declarado (dados.js:normFisco, o `estado`). A
 terceira é uma escolha de quem assina, e a ficha apresenta-a como as outras
@@ -2968,7 +3247,7 @@ duas — sem selo vermelho, sem aviso, sem «devias» (contrato.js:ctBody). Um
 selo ali não mudava a escolha de ninguém; só afastava quem a fez. O que a
 escolha muda é o que a app faz com o contrato: um não declarado sai do
 resumo do Anexo F e fica listado à parte, com as suas rendas e em linguagem
-neutra, «fora da declaração» (fisco.js:resumoFiscal, a lista `fora`), e não
+neutra, «fora da declaração» (fisco-resumo.js:resumoFiscal, a lista `fora`), e não
 gera nenhum prazo da AT — nem Modelo 2, nem recibos, nem 15 de fevereiro
 (prazos.js:prazosDe). Lembrar a alguém um prazo que decidiu não cumprir não
 é ajudar: é insistir.
@@ -2978,12 +3257,40 @@ sabe e aponta o que falta — o código da freguesia, o número do contrato na
 AT, o NIF de um inquilino — em vez de deixar a célula em branco ou, pior, de
 a preencher (fisco.js:vFisco). Nunca se inventa um código nem um número: o
 que não está nos dados não está na página. E o que é conta da app vem dito
-como tal: os gastos de um imóvel com vários contratos repartem-se pelas
-linhas na proporção das rendas de cada uma — contando também as rendas que
-ficam fora do quadro, cuja parte não entra (fisco.js:fiscoReparte) —, e o
-imposto à cabeça é a estimativa sem englobamento; a página chama a cada uma
+como tal: um gasto do período arrendado vai às linhas do contrato que
+estava em vigor no dia em que se pagou, ou do contrato a que a despesa está
+ligada; o IMI, o selo, a devolução da caução sem contrato e o gasto sem
+contrato identificável repartem-se pelas rendas do imóvel no ano, e as rendas
+sem linha (não declaradas, da categoria B, sem contrato) pesam na repartição
+sem que a parte delas vá a linha nenhuma (fisco-resumo.js:fiscoAlvoDoGasto,
+fisco-resumo.js:fiscoReparte). Num imóvel por quartos os gastos da casa
+contam só na parte arrendada: a soma das partes da casa dos quartos com
+contrato em vigor no dia do gasto — no IMI e no selo, os quartos com contrato
+algum dia do ano (fisco-resumo.js:fiscoParteArrendada). A parte de cada
+quarto é a da ficha do imóvel (rooms[].parte: a área dele com a sua quota das
+zonas comuns, em %); os quartos sem parte dividem em partes iguais o que
+sobra até 100 %, e sem nenhuma indicada cada quarto pesa o mesmo
+(fisco-resumo.js:fiscoPartesDosQuartos). A Declaração diz a parte que usou. E o imposto à cabeça é a estimativa sem
+englobamento; a página chama a cada uma
 estimativa, porque é. Quem declara é a pessoa, no Portal das Finanças; a app
-poupa-lhe a soma e a procura, não a assinatura.
+poupa-lhe a soma e a procura, não a assinatura. Os Termos dizem-no na
+cláusula do IRS, no §2, a seguir às minutas, aprovada palavra por palavra
+(web/legal.js; o testes/irs-termos-aviso.test.js confere-a), e o aviso curto
+que a Declaração, o PDF, o CSV e o guia levam é o irs.js:IRS_AVISO.
+
+O código da freguesia é o da AT: seis caracteres, quatro algarismos e dois
+que podem ser letras (0302FE, em Barcelos e Guimarães). A base guarda-o em
+maiúsculas, só com algarismos e letras, cortado a seis (dados.js:normProp).
+As uniões de freguesias extintas em outubro de 2025 e as freguesias
+repostas de cada uma vivem numa tabela da AT, dados da base sem serviço
+(irs-freguesias-2025.js:IRS_FREGUESIAS_2025): dado um código, o
+irs-freguesias-2025.js:freguesiaReposta diz se é de uma união extinta e
+quais as repostas, sem lançar nem adivinhar. Na Declaração, um código fora
+do formato (um '0302' já cortado) é uma falta
+(fisco-resumo.js:FISCO_FREGUESIA_FORMATO), e o de uma união extinta vai na
+linha, com as freguesias repostas, nas declarações de 2025 em diante
+(fisco-resumo.js:fiscoFreguesiaUniao); «A tratar» pede que se corrija (ver
+abaixo).
 
 A página é a prancheta D-Declaracao, mais curta: a barra só tem as ações,
 juntas à direita e numa linha também no telemóvel (fisco.js:fisBarra,
@@ -2993,68 +3300,656 @@ dois .btn.sm (36px no rato, 44 no dedo): «Guia», com o livro (icones.js:ic, o
 diz no aria-label e no title «Guia de preenchimento do Anexo F»; e o botão de
 partilha, só de ícone, no feitio do da Avaliação (avaliacao.js:avaPartilha),
 que abre a janela de escolha da casa (componentes.js:pickModal,
-fisco.js:fiscoPartilha) com «Exportar CSV» e «Exportar PDF»
-(fisco-pdf.js:fiscoPdf, só com os Contratos ligados, onde vive o escritor do
-PDF), cada uma com o ícone e uma linha do que leva. Não há partilha do resumo
-em texto: o CSV e o PDF já levam os números. A app não tem guia
+fisco.js:fiscoPartilha) com «Exportar folha de cálculo» e «Exportar PDF»
+(fisco-exportar.js:fiscoXlsx, fisco-pdf.js:fiscoPdf; a Declaração requer os
+Contratos, e a janela leva sempre os dois), cada uma com o ícone e uma linha
+do que leva. Não há partilha do resumo em texto: a folha de cálculo e o PDF
+já levam os números. A folha de cálculo é um .xlsx, e não um CSV: a app do
+Google Sheets no Android lê um CSV como Latin-1, com ou sem a marca de ordem
+de bytes. Escreve-se no próprio aparelho, sem bibliotecas (um zip sem
+compressão), com três folhas — «Anexo F» (as linhas dos quadros), «A tratar»
+e «Estimativa e notas» —, os euros como números com duas casas, para se
+somarem, e os códigos (freguesia, natureza, n.º do contrato, quadro) como
+texto, com os zeros. O fiscoCsvTexto é a mesma tabela em texto, que os
+testes leem. A folha de cálculo, o PDF
+e o texto do resumo (fisco-exportar.js:fiscoTexto, que os testes leem) levam
+o campo de cada linha e o dos subquadros que se ligam a ela, as rendas sem
+contrato com o valor, o que há a tratar, a linha das regras
+(fisco-exportar.js:fiscoRegrasTexto: o ano, oficiais ou provisórias,
+revistas a, a versão da app) e o IRS_AVISO no fim. O imposto de uma linha
+nunca é negativo; o prejuízo a reportar é de cada titular
+(fisco-exportar.js:fiscoPrejuizos). O texto, a folha de cálculo e o PDF dizem o mesmo que
+os cartões: o 4.2A pelo período em que as rendas assentam, «Sim» só com a
+comunicação feita até ao prazo dele, e «a confirmar», nunca NÃO, quando falta
+o dia do período e a migração deixou por confirmar a marca da app antiga
+(fisco-exportar.js:fiscoExpComunicacao);
+o 4.2B sempre que o contrato o tem, mesmo que a estimativa não desça a taxa,
+com a renda de hoje, a que a app comparou
+(fisco-exportar.js:fiscoExpElegivel24); a taxa de cada período quando muda no
+ano (fisco-exportar.js:fiscoExpTaxa); a natureza 07 assumida; a taxa escrita
+no contrato como nota; no modelo provisório, o campo da taxa de 10 % por
+conhecer (fisco-exportar.js:fiscoExpPorConhecer); os quadros 6D, 6F e 6H,
+cada um com o campo do 4.1; o quadro 8 com as retenções de cada ano, que é
+facultativo e di-lo com o mesmo texto do cartão — as rendas já estão na
+linha e pagam imposto no ano em que entraram, o 8A e o 8B são só para quem
+quer o regime do art. 74.º, e cada linha leva o campo do 4.1, 4.2, 4.3 ou 5
+de onde a renda é, também as do quadro 5 (fisco-exportar.js:fiscoQuadro8Texto,
+fisco-exportar.js:fiscoExpAnosAnteriores); o 9101
+e o 9102 da demonstração do AIMI (fisco-exportar.js:fiscoExpQuadro9); o
+quadro 10 pela ordem do impresso — o regime, o n.º, o ano de início do
+benefício («a confirmar», com o porquê, quando a app não o sabe), a cessação,
+a identificação matricial, o titular e o NIF do inquilino ou o país, uma
+entrada por titular em conjunta —, com a regularização do motivo 01,
+estimada e sem juros, só na primeira entrada do contrato e só com os anos
+que têm regras na app; os anos do período sem rendas na app e os anos sem
+regras (por confirmar, com a diferença que as regras de 2025 dariam, fora da
+soma) dizem-se ao lado (fisco-exportar.js:fiscoExpQuadro10,
+fisco-exportar.js:fiscoExpIdent10, fisco-exportar.js:fiscoExpRegularizacaoFalta,
+fisco-pdf.js:fiscoPdfQuadro10); e o
+abate dos prejuízos de anos anteriores: o imposto estimado é o das linhas, e
+o de depois do abate chama-se «depois dos prejuízos de anos anteriores», como
+no KPI (fisco-exportar.js:fiscoExpReporteTexto), com a ressalva dos Açores
+(fisco-exportar.js:FISCO_EXP_ACORES) e, sem abate, a frase dos prejuízos de
+anos que não estão na app (fisco-exportar.js:fiscoExpPrejuizosForaTexto); as linhas 05 e 02 de cada contrato
+com o texto da natureza (fisco-exportar.js:fiscoExpNaturezaTexto); a caução,
+os reembolsos do inquilino e as rendas devolvidas que as rendas levam
+(fisco-exportar.js:fiscoExpReceitas); os gastos e as obras dos 24 meses com
+os nomes e os grupos do impresso, lidos da versão
+(fisco-exportar.js:fiscoExpColNome, fisco-exportar.js:fiscoExpGrupos), com a
+condição das obras e as que ficam por confirmar
+(fisco-exportar.js:fiscoExpObrasPorConfirmar,
+fisco-pdf.js:fiscoPdfObrasPorConfirmar); a coluna da atualização de 2023
+(fisco-exportar.js:fiscoExpAtualizacao); a quota com as casas decimais que
+tem, a de cada parte do ano e os comproprietários fora da app
+(fisco-exportar.js:fiscoExpQuota); o NIF português e, sem ele, o país, com o
+código da tabela X do Anexo J por escolher no Portal
+(fisco-exportar.js:fiscoExpPais); o quadro 5
+(fisco-exportar.js:fiscoExpQuadro5, fisco-pdf.js:fiscoPdfQuadro5); e os
+prédios do quadro 9 com o VPT (fisco-exportar.js:fiscoExpQuadro9Predios). Em
+conjunta, as letras A e B são as do Rosto e não mudam as rendas: o
+subtítulo diz a letra real do cônjuge (fisco-exportar.js:fiscoExpParte). Um
+ano só com sublocação dá PDF. Nenhuma saída diz que a caução fica de fora.
+Levam também o quadro 4.3 de um direito real de habitação duradoura, com as
+colunas das instruções — a escritura, a caução, a caução recebida que não é
+rendimento, os moradores, os gastos obrigatórios, a cessação e a
+regularização de um DHD cessado por acordo (fisco-exportar.js:fiscoExpDhd,
+fisco-pdf.js:fiscoPdfLinha43), e o caminho do imposto diz de que quadro é
+a regularização (fisco-exportar.js:fiscoExpRegularizacaoQuadros); os
+quadros 6A, 6B e 6C com o campo do 4.1 de cada linha
+(fisco-exportar.js:fiscoExpQuadros6, fisco-pdf.js:fiscoPdfBeneficios), e o
+líquido sobre que o imposto se estima à parte do líquido do quadro, que
+leva os valores por inteiro (fisco-exportar.js:fiscoExpLiquidoTributavel);
+o quadro 7A do Anexo J, sem imposto estimado, e em conjunta um Anexo J por
+titular, com o total de cada um e nunca o dos dois — o anexo é individual
+(fisco-exportar.js:fiscoExpAnexoJ, fisco-pdf.js:fiscoPdfAnexoJ), e as rendas da categoria B com o anexo para
+onde vão (fisco-exportar.js:fiscoExpCategoriaB, fisco-pdf.js:fiscoPdfCategoriaB);
+o código de uma união de freguesias extinta em 2025 diz «confirmar» no PDF
+e é uma falta no texto e no CSV até se confirmar na caderneta
+(fisco-exportar.js:fiscoExpFreguesia, fisco-pdf.js:fiscoPdfMatriz). O PDF
+lembra, no fim de cada quadro de linhas, que a identificação matricial é a
+da caderneta atual (fisco-exportar.js:FISCO_EXP_CADERNETA_NOTA), e que a
+renda ilíquida é a do recibo (fisco-exportar.js:FISCO_EXP_RENDA_DO_RECIBO).
+O PDF segue a ordem das colunas do impresso, como os cartões, com a taxa e a
+estimativa no fim de cada cartão (fisco-pdf.js:fiscoPdfLinha,
+fisco-pdf.js:fiscoPdfQuadro5), e o NIF vai com os nove algarismos seguidos
+(formato.js:nifCopia).
+Um ano só com o 4.3, o Anexo J, a categoria B, o quadro 10 ou a
+regularização do n.º 20 dá PDF; sem rendas nas linhas, o texto e o PDF dizem
+que o Anexo F desse ano os leva na mesma (fisco-exportar.js:fiscoExpSemRendasTexto).
+O caminho do imposto — o das
+linhas, depois dos prejuízos, depois do AIMI, com a regularização, depois das
+retenções — é o mesmo do KPI da página (fisco-exportar.js:fiscoExpImpostos).
+Num ano antes da primeira versão não há taxa nem imposto
+(fisco-exportar.js:fiscoExpSemRegras). O 4.2C cita os limites que a versão
+do ano escreve, com as datas (fisco-exportar.js:fiscoExpLimites23). No CSV,
+as colunas novas vão sempre depois das que já existiam, que não mudam de
+sítio, e há linhas próprias — «quadro 9», «quadro 9 · prédio», «quadro 10»
+(uma por contrato e titular, com a matriz, o titular e o NIF ou o país nas
+colunas de sempre, e o ano de início do benefício a confirmar nas faltas),
+«quadro 5», «anexo J», «categoria B», «obras por confirmar», «quadro 4.2C»
+(a resposta do n.º 23), «reporte» e «imposto», com a falta a pagar — antes
+da linha das regras; o limite_n23_4_2c é sim ou por confirmar nas linhas do
+4.2 celebradas desde a data do n.º 23 (fisco-exportar.js:fiscoExpLimite42C);
+o isencao_6d leva só o código, e sem ele fica vazio com o porquê nas faltas;
+o anexo_destino de um imóvel fora de Portugal diz, em conjunta, o Anexo J de
+que titular; o
+comunicacao_4_2a_resposta é sim, nao, a confirmar ou vazio; o reducao_4_2b
+diz que o 4.2B se preenche, e a descida da taxa vai no taxa_desceu_4_2b; o
+nif_ou_pais é o NIF português ou, sem ele, o país, nunca o número
+estrangeiro (fisco-exportar.js:fiscoCsvTexto). O cabeçalho da folha «Anexo F»
+leva os ids das colunas, que são chaves de máquina, com «início», «imóvel» e
+«fração» escritos com acento (fisco-exportar.js:FISCO_CSV_NOMES), a negrito e
+fixo no topo; os nomes do impresso vão no texto e no PDF. A app não tem guia
 próprio nem faixa das regras do ano: o prazo, o que mudou e os passos vivem
 no guia. Um ano sem versão própria das regras, ou com uma provisória, di-lo
-em «A tratar antes de entregar» (fisco.js:fiscoAvisos). Depois, os cinco
-números do ano, com as retenções na fonte à cabeça e o imposto estimado no
-cartão azul-noite (fisco.js:fiscoKpis); a grelha «A tratar antes de
-entregar», «A tua situação fiscal» e «Prazos da AT»; e um cartão por
-quadro, o 4.1 e o 4.2, com tudo o que é desse quadro lá dentro e nada do
-outro (fisco.js:fiscoQuadroCard): o título diz o quadro e o que lá vai
-(«Quadro 4.1 · sem redução pela duração»); abre com onde se preenche e o
-resumo dos contratos dele, um por linha, com as rendas, o imposto estimado e
-o que falta, e o total do quadro (fisco.js:fiscoQuadroResumoHtml); e depois
+em «A tratar antes de entregar» (fisco-avisos.js:fiscoAvisos). A página
+começa pelo que se copia: os cinco números do ano, com as retenções na fonte
+à cabeça e o imposto estimado no cartão azul-noite (fisco.js:fiscoKpis);
+«A tratar antes de entregar», sozinho na grelha; os quadros pela ordem do
+Anexo F — 4.1, 4.2, 4.3, 5, 6A a 6C, 6D, 6F e 6H, as obras dos 24 meses,
+8, 9, 10 —, o Anexo J, a categoria B e o que fica fora; depois «A tua
+situação fiscal», com o que está escolhido, porque importa e «Mudar a
+situação fiscal», e os «Prazos da AT» só
+com algum prazo na janela de aviso (fisco.js:vFisco, fisco.js:fisPrazosLista).
+Cada quadro tem um cartão, o 4.1 e o 4.2 com tudo o que é desse quadro lá dentro e nada do
+outro (fisco-quadros.js:fiscoQuadroCard): o título diz o quadro e o que lá vai
+(«Quadro 4.1 · sem redução pela duração»); abre com onde se preenche, por
+esta ordem — uma linha por prédio ou fração de cada contrato, com a renda que
+lhe cabe — e o resumo dos contratos dele, um por linha, com o n.º do campo, as
+rendas e o imposto estimado, ou o prejuízo; o total do quadro é a soma das
+linhas e bate com o KPI, e só aparece com mais de uma linha
+(fisco-quadros.js:fiscoQuadroResumoHtml); e depois
 os campos, num cartão por contrato, campo → valor pela ordem do impresso, sem
-rolar de lado (fisco.js:fiscoContratoHtml, fisco.js:fiscoCamposDe), com um
-cartão do total no fim. Nenhum cartão fala dos dois quadros ao mesmo tempo:
+rolar de lado (fisco-quadros.js:fiscoContratoHtml, fisco-quadros.js:fiscoCamposDe), com um
+cartão do total no fim quando há mais de uma linha. A dica do quadro diz cada
+coisa só no seu caso: a caução, os reembolsos e as devoluções; o grupo dos
+gastos; a repartição pelas rendas num imóvel com gastos e mais do que um
+contrato; a reposição das freguesias com uma união extinta. Nenhum cartão fala dos dois quadros ao mesmo tempo:
 uma tabela só, com o quadro numa coluna, não dizia onde se preenchia cada
-contrato. O PDF leva os mesmos
+contrato. A taxa da linha é a da lei do ano; a escrita no contrato, quando é
+outra, é uma nota no cartão (fisco-quadros.js:fiscoTaxaEscritaOutra). A
+natureza assumida vai com o selo de falta. O 4.2 não tem a data de início,
+que vai no 4.2A. O quadro 4.4 diz-se uma vez, no primeiro quadro, com a
+ligação ao guia (fisco-quadros.js:fiscoMudanca100kmHtml). Os campos têm os
+nomes e os grupos do impresso do ano, lidos da versão
+(irs-2026.js:colunasNomes, com o nome da coluna da atualização;
+fisco-quadros.js:fiscoNomesDoImpresso): os gastos no grupo «Após início do
+arrendamento», as obras dos 24 meses no grupo «Com obras de conservação e
+manutenção», e, nos contratos começados antes de 2022, a coluna
+«Atualização da renda superior a 1,02?», com Sim, Não ou o selo âmbar «por
+responder no contrato». O campo das rendas diz o que leva — a caução, os
+reembolsos do inquilino, as rendas devolvidas (fisco-quadros.js:fiscoRendasDiz)
+—, e as linhas 05 e 02 dizem o que são, à cabeça e no resumo do quadro
+(fisco-quadros.js:fiscoPapelTexto). O MOTIVO da taxa diz também «imóvel
+reabilitado» e «habitação duradoura (DHD)» (fisco-quadros.js:fiscoTaxaTexto).
+Um inquilino sem NIF português que mora fora de Portugal fica com o NIF
+vazio e o país, com o selo âmbar do código da tabela X a escolher no Portal
+(fisco-quadros.js:fiscoCamposInquilinos): a app não tem a tabela X e não
+inventa o código, e o número estrangeiro não é falta
+(fisco-resumo.js:fiscoFaltaDoInquilino); sem NIF nem país, é. O cartão do
+contrato diz a quota-parte com as casas decimais que tem (50,2 %, e não
+50 %: fisco-quadros.js:fiscoPctQuota), os comproprietários fora da app, as
+quotas escritas que não somam 100 % e as que mudaram no ano
+(fisco-quadros.js:fiscoQuotaNotas). O quadro 5 (a sublocação) tem cartão
+próprio, campo a campo pela ordem do impresso, com o rendimento — a renda
+recebida menos a paga ao senhorio, sem outros gastos — e o imposto; a
+diferença negativa diz «sem rendimento» (fisco-quadros.js:fiscoQuadro5Card); um ano só com ele não é «Sem rendas»,
+e o KPI das rendas diz o que se recebeu nele, à parte. O quadro 9 lista os
+prédios um a um, com a identificação matricial
+(fisco-quadros.js:fiscoMatrizDe: freguesia-tipo-artigo-fração), o campo da
+linha, o VPT e o total, e o n.º de cada linha do quadro (9001 a 9020 no
+impresso), que a versão escreve em quadros.campos, na chave '9'. As obras dos 24 meses por confirmar aparecem no cartão das
+obras, à parte, cada uma por responder ou com o «não» respondido, e o
+«Responder», que abre a pergunta do contrato (fisco-quadros.js:fiscoObrasCard).
+
+O quadro 4.3 tem cartão próprio (fisco-quadros.js:fiscoQuadroDhd), com as
+colunas e os nomes do impresso, lidos do quadro43 da versão: a escritura,
+a caução, a natureza, os moradores, os gastos obrigatórios em três colunas
+e a cessação com o motivo (fisco-quadros.js:fiscoCamposDhd); a caução
+recebida diz-se e não conta, a prestação anual do 11.º ano é uma linha à
+parte, e a regularização de um DHD cessado por acordo diz-se «do quadro
+4.3». Só com o 4.3, é ele o primeiro quadro. Os benefícios do quadro 6 têm
+um cartão por quadro, como o 6D: cada linha com o campo do 6 e o campo do
+4.1 que nele se indica, o que o benefício muda, a lei e o aviso da versão
+(fisco-quadros.js:fiscoBeneficiosCard). Com o 6B ou o 6C, o KPI do
+rendimento líquido diz o líquido que o imposto conta, e não diz que é a
+base do imposto (fisco.js:fiscoKpiLiquidoDoImposto). As rendas de um
+imóvel fora de Portugal têm o cartão «Anexo J · quadro 7A» — o código do
+rendimento (F01), o país com o código da tabela X, o titular, o líquido e
+o imposto pago lá, sem imposto estimado (fisco-quadros.js:fiscoAnexoJCard)
+—: em conjunta um cartão por titular, porque o Anexo J é individual, com o
+total de cada um e sem total conjunto; os imóveis do mesmo país podem
+somar-se numa linha, e o líquido negativo vai a âmbar, a confirmar no
+Portal. As da categoria B têm o cartão «Fora do Anexo F · categoria B», com
+o total, o anexo, as rendas com a caução contada à parte e os gastos do
+imóvel que saíram com elas; o contrato continua com o Modelo 2, sem recibos
+de renda — o documento é a fatura da atividade
+(fisco-quadros.js:fiscoCategoriaBCard). Nenhuma das duas
+entra nos totais nem no imposto, os KPI dizem-nas à parte
+(fisco.js:fiscoKpiForaDoF), e um ano só com elas não é «Sem rendas». O
+campo da freguesia de uma união extinta em 2025 vai a âmbar, com o artigo
+«pode ter mudado», até se confirmar na caderneta atual; fora do formato,
+a vermelho (fisco-quadros.js:fiscoCamposMatriz). O KPI das rendas
+ilíquidas diz que são a renda do recibo, antes da retenção, da comissão e
+de descontos, e que a comissão de uma gestora é um gasto (Outros).
+Os cartões abrem
+sempre a ficha: a Declaração requer os Contratos e os Movimentos. No fim da
+página, um cartão discreto com o aviso aprovado (irs.js:IRS_AVISO,
+fisco.js:fiscoAvisoCard) e o botão da folha de cálculo e do PDF. Sem
+rendas no ano, o vazio nomeia os contratos em vigor nele sem rendas
+registadas (fisco.js:fiscoContratosSemRendas), os que só começam mais à
+frente e os de um imóvel lá fora, e diz o que aparece com a primeira renda (a
+linha do quadro e o que houver a tratar, como os donos do imóvel); um imóvel
+lá fora com um contrato sem rendas no ano tem o cartão do Anexo J a dizê-lo
+(fisco.js:fiscoContratosAindaSemRendas). Um ano sem rendas mas com um
+contrato no quadro 10, ou com a regularização do n.º 20, não é «Sem rendas»:
+a página mostra-se, e o cartão do quadro 10 diz que vai na declaração desse
+ano (fisco.js:vFisco). O PDF leva os mesmos
 campos e os mesmos números. Não há simulação do englobamento: comparar com
 os escalões pedia os outros rendimentos do agregado e não se lia; o guia
 explica a escolha, e o imposto à cabeça diz «sem englobamento». «Fora da
 declaração» diz-se também quando não há nada fora
-(fisco.js:fisNadaForaCard). O NIF formatado nunca parte entre linhas (o
-.u-ws-nowrap; o fmtNIF continua com espaços normais).
+(fisco-quadros.js:fisNadaForaCard). O NIF formatado nunca parte entre linhas (o
+.u-ws-nowrap; o fmtNIF continua com espaços normais). Um valor que se copia
+para o Portal lê-se com o formato da app e copia-se limpo — o NIF com os nove
+algarismos, os euros sem milhares nem € —, porque os separadores são do CSS
+e o browser não os copia (formato.js:fmtCopiavel). Os valores dos cartões
+também se selecionam com o dedo (o .tap da casa traz o user-select:none, e a
+página devolve-o aos valores), e um copiar dentro da página limpa um valor
+em euros e um NIF da mesma forma, venha de onde vier na página; outro texto
+copia como está (formato.js:copiaLimpa, fisco.js:fisCopiaLimpa). O valor de
+uma linha não encolhe: quem parte em linhas é o texto ao lado.
 
 «A tratar antes de entregar» (fisco.js:fiscoObrigacoesCard) é numerado, e
 cada aviso leva o selo do seu nível — vermelho o que falta à AT, âmbar o que
 convém tratar, cinzento o que só se diz — e um botão que diz o sítio que
-abre (fisco.js:fiscoRotuloDoAviso). O nível vem do resumo
-(fisco.js:fiscoAvisos, o campo `nivel`), e os números do resumo não mudam
-com ele. Os prazos da AT
-estão na própria página (fisco.js:fisPrazosCard): os de prazos.js:prazosAtivos
-do Modelo 2, da cessação, dos recibos, da entrega, de fevereiro, do IHRU e do
-Modelo 44, os cinco primeiros, com o selo da urgência da linguagem («Passou
-há N dias» e «Faltam N dias» até sete a vermelho, até trinta a âmbar, o resto
-cinzento), e nada antes de o estado chegar (espera.js:sabemosOEstado).
+abre ou o que faz (fisco.js:fiscoRotuloDoAviso: «Abrir contrato», «Ver
+imóveis», «Marcar como enviado» no do IHRU, «Responder» no do inquilino
+empresa e nos que abrem uma pergunta do contrato). Um aviso que se resolve
+no próprio sítio leva também o botão que o faz, primeiro: «É só meu» no dos
+donos fora da app, «Marcar as N como emitidas» no dos recibos. Com vários
+movimentos, o botão abre os Movimentos já filtrados pelo ano, o imóvel, a
+categoria e o contrato (fisco-avisos.js:fiscoAvToqueMovs), e o do selo abre a
+despesa já preenchida, com 10 % da renda e o dia do pagamento
+(fisco-avisos.js:fiscoAvNovaDespesaDoSelo). O nível vem do resumo
+(fisco-avisos.js:fiscoAvisos, o campo `nivel`), e os números do resumo não mudam
+com ele. Um ano antes da primeira versão das regras é vermelho: os números
+não servem para a declaração desse ano, e a página, o PDF e o CSV escondem a
+taxa e o imposto (o semRegrasDoAno do resumo). As faltas dos contratos (sem início,
+sem finalidade — a 07 é assumida) e a fração com mais do que um código são
+vermelhas. As rendas depois do termo sem renovação registada dizem o termo
+do período que acabou: são vermelhas quando esse período estava num escalão
+da duração (a renovação muda a taxa), cinzentas num contrato de habitação
+permanente sem redução (só uma renovação de 5 anos ou mais a pode ter), e
+nos outros contratos não se dizem (fisco-avisos.js:fiscoAvAnaliseDasRendas).
+As rendas de meses depois do dia em que o contrato acabou são âmbar, por
+contrato: confirma-se o dia da cessação ou o mês de cada renda
+(fisco-avisos.js:fiscoAvDepoisDoFim). As rendas sem
+contrato também são vermelhas, com o valor: declaram-se na mesma. A taxa
+escrita que não é a da lei do ano dá um aviso. O fim de cada contrato
+diz-se: um terminado sem o dia em que acabou é vermelho quando o termo ainda
+não chegou ou não há termo — a app conta-o em vigor —, e âmbar quando o fim
+escrito já passou, para o confirmar (fisco-avisos.js:fiscoAvSemCessacao); num
+contrato de habitação permanente, o aviso diz que o fim escrito conta como o
+prazo, que decide a taxa reduzida. Uma cessação «antes do prazo» com o termo
+escrito nesse mesmo dia é vermelha: ou o motivo é o do fim do prazo, ou o
+termo é o prazo combinado (fisco-avisos.js:fiscoAvTermoNoFim). São
+vermelhos também o motivo em falta de um contrato do quadro 10, dito uma vez
+por contrato, e a regularização do art. 72.º n.º 20, com a diferença
+estimada sem juros e os anos do período de que a app não tem rendas, que
+também se regularizam; os anos sem regras na app ficam por confirmar, fora
+da estimativa, com o que dariam pelas regras de 2025. A
+comunicação da duração conta por período: por fazer é âmbar, passado o prazo
+vermelha, feita depois do prazo âmbar («o 4.2A é NÃO»); uma data da app
+antiga por confirmar pergunta o dia em que se comunicou, sem afirmar o NÃO.
+Com a redução já caída pelo n.º 20, os avisos da comunicação são âmbar e não
+falam de a perder, e o do 4.2C não diz que a app a conta. O 4.2C em «Não
+sei» pede para confirmar, sem tirar a redução. Um inquilino com NIF de
+pessoa coletiva num contrato de habitação, por responder se o contrato
+identifica pelo nome quem lá mora, é vermelho, e a natureza e a taxa não
+mudam; com «Não», a linha já vai como não habitacional e diz-se a cinzento.
+A isenção escolhida que não conta diz porquê, e sem
+o envio ao IHRU o toque abre a janela de o marcar. Os meses em vigor sem
+renda registada, pelo mês a que respeitam, e os contratos em vigor sem renda
+nenhuma são âmbar (fisco-avisos.js:fiscoAvCobertura). As rendas com a
+etiqueta «Estimativa» são âmbar, por contrato, até se conferirem com os
+recibos (fisco-avisos.js:fiscoAvEstimativas), e a renda constante abaixo da
+do contrato o ano inteiro, com recibo, pergunta se a renda do contrato está
+certa (fisco-avisos.js:fiscoAvRendaConstante). No teste das rendas
+moderadas, o que entrou e a renda do contrato de lados diferentes do limite,
+e os contratos do mesmo imóvel que juntos passam dele, são âmbar, a
+confirmar (fisco-avisos.js:fiscoAvModeradas); com um pagamento de vários
+meses num movimento, os avisos dos meses mandam partir o pagamento por mês,
+e nunca registar «as outras». Uma linha sem inquilino é vermelha: o 4.1 pede
+o NIF dele. O selo pago antes da
+celebração não é o do contrato (fisco-avisos.js:fiscoAvSeloDoContrato). A
+versão provisória é cinzenta até a entrega abrir, e âmbar daí em diante, com
+o dia da revisão. O prejuízo de anos anteriores que o imposto estimado abate
+diz-se a âmbar, com o que pode faltar. A conjunta sem o cônjuge escolhido é
+vermelha, e diz o que fazer quando não há ninguém para escolher: os imóveis
+do cônjuge fora da app inserem-se à mão no Portal, e a casa que é um bem
+comum do casal conta-se com o cônjuge escrito como dono fora da app e «Os
+bens são comuns do casal» ligado; com essa escolha é cinzenta, com quem conta
+como cônjuge em cada imóvel (âmbar com nomes diferentes), e o imóvel com mais
+do que um dono fora da app é âmbar
+(fisco-avisos.js:fiscoAvConjuntaSemConjuge). O AIMI sem quem o pagou numa casa partilhada e os prédios do
+quadro 9 sem a afetação, âmbar. As rendas de cada contrato
+conferem-se renda a renda, pelo mês a que respeitam, e nunca pelo total do
+ano (fisco-avisos.js:fiscoAvAnaliseDasRendas): a retenção que não bate com a
+renda, o inquilino que devia reter e o ano sem retenção, os meses com duas
+rendas e as antecipadas por lançar (fisco-avisos.js:fiscoAvAntecipadas).
+Dizem sempre «confirma no recibo», porque a app não sabe o que se reteve. As
+taxas da retenção vêm da versão (o bloco retencao,
+fisco-avisos.js:fiscoAvRetencaoCerta). As rendas de cada contrato leem-se
+pelo papel, como no resumo (fisco-avisos.js:fiscoAvRendasDe): as das Rendas
+«Fora dos totais» e as de umas Rendas com outro nome contam nos meses, nas
+retenções e nas antecipadas, e as «Fora dos totais» dizem-se a cinzento,
+porque continuam a declarar-se. A caução e o reembolso do inquilino sem
+recibo contam nos recibos por emitir, e o aviso di-lo. As despesas «a confirmar» aparecem uma
+por categoria, com o nome e o valor de cada uma. As receitas dos imóveis da
+declaração que a app não conta como renda (Outras receitas, Subsídios, as
+categorias da pessoa, a sem categoria nem contrato) são âmbar, com o nome e
+o valor de cada uma: se são rendimentos do imóvel, declaram-se, com a
+categoria Rendas e o contrato; num imóvel com um contrato anterior ao RAU,
+o aviso diz que a compensação do IHRU não é rendimento
+(fisco-avisos.js:fiscoAvAntesDoRau). As receitas por classificar lançadas
+noutra conta da casa dizem quem as lançou, e o toque leva a quem as pode
+mudar; as sem imóvel nem categoria são âmbar. O reembolso do seguro é âmbar
+e diz sempre as duas hipóteses: abate-se à despesa que reembolsa, ou é a
+indemnização (natureza 05); o do condomínio que já abateu é cinzento; o do
+Estado, num imóvel com IMI, selo ou taxas nos gastos, abate-se a eles, e o do
+IRS não conta. As despesas sem imóvel de quem declara são âmbar; as que
+contam com a casa vazia por a coluna ter sido escolhida à mão, cinzentas. As
+despesas pagas sem contrato em vigor dizem o nome, o valor, o imóvel e o
+intervalo, e as «a confirmar» da casa vazia propõem «Não dedutível» ou a
+ligação ao contrato que acabou. A caução devolvida num ano sem rendas do
+imóvel é âmbar, com o valor, sem linha
+(fisco-avisos.js:fiscoAvCaucoesSemLinha). Os encargos que o contrato põe a
+cargo do inquilino e estão nos gastos (sem o IMI), a divisão própria longe
+das quotas e a parte arrendada de um imóvel por quartos dizem-se
+(fisco-avisos.js:fiscoAvEncargos, fisco-avisos.js:fiscoAvDivisoes,
+fisco-avisos.js:fiscoAvParteArrendada). A sublocação sem a parte
+subarrendada dita é âmbar. As despesas de uma categoria «Fora dos totais»
+que o Anexo F contaria dizem-se a cinzento, com o caminho para as contar. As obras dos 24
+meses por responder são âmbar, com o «Responder» na pergunta do contrato;
+com «Não», cinzentas. As despesas do seguro multirriscos, do fundo de
+reserva, da reparação de eletrodomésticos, do notário e dos registos e da
+avaliação, que a AT não aceita, dizem-se a cinzento, com o total e o porquê
+de cada uma (fisco-avisos.js:fiscoAvNaoAceites). Um imóvel que conta por
+inteiro para um dono só, sem estar confirmado que não há outros donos fora
+da app, é âmbar, um aviso por imóvel, e pergunta «há mais donos além de
+ti?» — «É só meu» grava a resposta, «Há outros donos» abre a pergunta
+(fisco-avisos.js:fiscoAvSoDeUmDono) —, e o de mais do que uma
+conta nas mesmas condições também: conta só para os donos da app
+(fisco-avisos.js:fiscoAvPartilhadoPorConfirmar). São âmbar também, por
+imóvel (fisco-avisos.js:fiscoAvQuotasDasCasas): um dono que saiu no ano, com
+o dia e a quota que passou a contar para quem fica (quem sai da app sai da
+casa: só se diz); uma divisão de quotas à espera de confirmação; as quotas
+escritas que não somam 100 %; e uma casa sem histórico das quotas com
+movimentos do ano de quem já não é dono, que pergunta se as quotas foram as
+mesmas o ano todo. Os toques abrem as quotas do imóvel
+(imovel.js:imvAbrirQuotas, o botão «Indicar as quotas»), menos o da saída e
+o da proposta, que abrem a ficha. As quotas que mudaram no ano são
+cinzentas; a renda de um mês antes de a quota mudar e o IMI do ano anterior,
+que contam pela quota desse mês ou de 31 de dezembro, são âmbar
+(fisco-avisos.js:fiscoAvOutraQuota). Os imóveis do exemplo vêm com «Não, mais ninguém» já escolhido
+(comproprietariosFora vazio, arranque.js:seed), e o aviso não acende neles.
+Com o cônjuge escolhido, um cinzento diz que só entram os imóveis dele
+partilhados com esta conta: os outros declaram-se à mão no Portal. O que falta ao
+quadro 5 (o NIF e a renda paga ao senhorio, os do inquilino) é vermelho.
+
+«A tratar» pergunta também, sem mexer nos números. Uma renda abaixo da do
+contrato com o recibo emitido é âmbar, por contrato: se o recibo foi pela
+renda inteira, o quadro vai abaixo dele, o que se descontou regista-se
+como despesa, um encargo descontado não se confirma outra vez, e um
+pagamento parcial deixa o resto em dívida (fisco-avisos.js:fiscoAvRendasAbaixo).
+Uma renda recebida antes do início do contrato pergunta se é deste
+(fisco-avisos.js:fiscoAvAntesDoInicio), e as retenções de um inquilino
+particular pedem para as confirmar nos recibos
+(fisco-avisos.js:fiscoAvRetencoesParticulares). Um benefício do quadro 6
+marcado que não conta no ano é âmbar, com o porquê e o que muda — as
+rendas a 25 % e não a 5 %, por inteiro e não a 50 %, as obras a 100 % e
+não a 110 % —, e nas condições da reabilitação lembra que é a posição mais
+recente da AT; o aviso da versão de um benefício que conta é cinzento
+(fisco-avisos.js:fiscoAvBeneficios); no ano da conclusão, o do 6A diz que as
+rendas de antes não têm os 5 %. Uma isenção do quadro 6D que conta dá um
+cinzento por contrato, para se confirmar que o contrato está mesmo no
+programa. O código da freguesia fora do formato da AT é vermelho, e o de uma
+união desagregada em 2025 também, nas declarações de 2025 em diante, com as
+repostas pelo código e pelo nome e o «Corrigir o código»: deixou de existir
+na matriz, e a marca «Confirmei na caderneta» não o cala
+(fisco-avisos.js:fiscoAvFreguesias). O que sai do Anexo F — o imóvel lá
+fora para o quadro 7A do Anexo J, a categoria B para o Anexo B ou C — só se
+diz, a cinzento; sem o código do país da tabela X, é falta
+(fisco-avisos.js:fiscoAvForaDoAnexoF). Num direito real de habitação
+duradoura, sem o valor da caução ou, acabado no ano, sem o motivo, é
+falta; acabado no ano com caução, um âmbar diz que a parte que o
+proprietário fica por incumprimento do morador se declara à mão no 4.3,
+com a natureza 03, porque a app não a sabe; a caução recebida diz-se a
+cinzento, porque não é rendimento (fisco-avisos.js:fiscoAvDhd).
+
+As despesas do Splitwise importadas com o valor já cortado pela quota
+repõem-se num toque, «Repor o total» (fisco-avisos.js:fiscoAvReporSplitwise):
+o valor passa a custo total pela quota de hoje no imóvel, com a lista a
+confirmar e o «Anular», e a despesa ganha uma chave
+(fisco-avisos.js:fiscoAvChaveSplitwise), que a reimportação reconhece. As
+que têm outra igual no mesmo imóvel (a mesma data e descrição) não se
+repõem: o aviso diz para apagar a que está a mais
+(fisco-avisos.js:fiscoAvSplitwise). Sem avisos, «A tratar» diz
+«Não encontrámos nada em falta nos dados que registaste», e nunca que não
+falta nada. Os recibos por emitir marcam-se no próprio aviso, com
+confirmação e Anular (fisco-avisos.js:fiscoAvMarcarRecibos); a dispensa dos
+recibos lê-se do ano da Declaração, e o Modelo 44 só aparece com contratos
+que pedem recibo. Os prazos da AT
+estão na própria página, só quando há algum (fisco.js:fisPrazosCard): os de prazos.js:prazosAtivos
+do Modelo 2, da cessação, dos recibos, da entrega, de fevereiro, do IHRU, do
+Modelo 44 e do registo dos elementos mínimos, os cinco primeiros, com o selo
+da urgência da linguagem («Passou há N dias» e «Faltam N dias» até sete a
+vermelho, até trinta a âmbar, o resto cinzento; «Sem prazo» a cinzento no
+aviso sem data, pelo prazos.js:pzQuando e o prazos.js:pzSelo), e nada antes
+de o estado chegar (espera.js:sabemosOEstado). Um prazo que se marca no
+próprio aviso leva o botão dele e o que abre a ficha por baixo do texto, e a
+linha deixa de se tocar inteira; no «Pede atenção» do sino é igual, com os
+botões por baixo do prazo (notificacoes.js:atencaoCorpo).
 
 Os números seguem a regra de caixa da lei. Uma renda conta no ano em que se
 recebe, mesmo que respeite a outro, e a parte de anos anteriores fica
-apontada para o quadro 8 (fisco.js:fiscoAnosAnterioresCard). Um gasto conta
+apontada para o quadro 8 (fisco-quadros.js:fiscoAnosAnterioresCard), com o
+8B e o prazo das declarações de substituição (30 dias depois do fim da
+entrega). Um gasto conta
 no ano em que se pagou, e só se o imóvel tinha um contrato em vigor nesse
 dia — o condomínio de um mês com a casa vazia não é gasto de arrendamento;
 o IMI e o selo contam no ano em que o imóvel deu rendas
-(fisco.js:FISCO_SEM_PERIODO). A coluna escolhida à mão na despesa passa por
-cima disto: a pessoa decidiu, e a página diz quantos gastos ficaram de fora
-para ela poder decidir.
+(fisco-resumo.js:FISCO_SEM_PERIODO). O período arrendado vai do início ao
+dia em que o contrato acabou (fisco-resumo.js:fiscoFimDaVida: a cessação,
+nunca o termo; num terminado sem ela, o c.end), e um contrato que continua
+depois do termo continua em vigor, também com as renovações escritas no
+bloco (fisco-resumo.js:fiscoHaviaContrato). A coluna escolhida à mão manda
+sobre o período arrendado quando a categoria já decidia uma coluna: a pessoa
+decidiu, e os que contam só por essa escolha, com a casa vazia, o resumo
+lista-os à parte (foraPorEscolha). Numa categoria «a confirmar», escolher a
+coluna só classifica a despesa, e ela só conta com a casa vazia se estiver
+ligada a um contrato do imóvel (fisco-resumo.js:fiscoFuraPeriodo). As
+despesas que ficam fora dizem-se uma a uma, com o intervalo sem contrato
+(fisco-resumo.js:fiscoIntervaloSemContrato). A ficha e a dica da despesa
+dizem o que a Declaração faz com ela, pela mesma regra do resumo
+(fisco-resumo.js:fiscoDespesaNaDeclaracao).
+
+A Declaração escolhe as receitas pelo papel (irs-papeis.js:irsReceitaDe,
+pelo id fixo das categorias; fisco-resumo.js:fiscoPapelDe): renomear as
+Rendas ou pô-las «Fora dos totais» não as tira do Anexo F, e o resumo conta
+as que entraram assim (rendasForaDosTotais). Na linha das rendas de um
+contrato entram a renda, a caução — renda do ano em que se recebe, com o
+recibo e a retenção — e o reembolso do inquilino, e o do condomínio com
+contrato; a linha diz cada parte (caucao, reembolsos, devolucoes). O
+reembolso do condomínio sem contrato abate ao condomínio do imóvel; o do
+seguro e o do Estado num imóvel (um IMI, um selo ou uma taxa devolvidos)
+listam-se com o tipo (reembolsosGasto), o do seguro à parte quando o imóvel
+tem seguro de renda, pago no ano ou no anterior
+(fisco-resumo.js:fiscoEhSeguroDeRenda); o do Estado sem imóvel é o do IRS e
+fica fora. A devolução de uma renda abate às rendas da linha do
+contrato, tira o recibo da renda de igual valor e nunca é gasto, nem com uma
+coluna escolhida à mão (fisco-resumo.js:fiscoAbateDevolucao); a devolução da
+caução é gasto (Outros) do ano em que se devolve, sem a regra do período;
+num ano em que o imóvel não deu rendas não cria linha (as instruções mandam
+não referir prédios sem rendimento) e fica apontada com o valor
+(caucoesSemLinha). A indemnização que compensa rendas (natureza 05) vai a
+uma linha à parte do mesmo contrato, no 4.1, à taxa base da finalidade, sem
+redução nem isenção; as outras receitas prediais (02) também, mas a 28 %
+(não são arrendamento habitacional), com recibo, e a linha leva o NIF de quem
+paga e o n.º da cedência (fisco-resumo.js:fiscoLinhaDaReceita,
+fisco-resumo.js:fiscoPagadorDe); uma 02 sem contrato de arrendamento tem
+linha própria no imóvel (fisco-resumo.js:fiscoLinhaDaCedencia). As receitas
+que a Declaração não sabe arrumar — Outras receitas, Subsídios, as
+categorias da pessoa, a sem categoria nem contrato num imóvel da declaração,
+e a sem imóvel nem categoria de quem tem contratos vivos — ficam por
+classificar (porClassificar), e as despesas dedutíveis sem imóvel nenhum de
+quem declara ficam à parte (semImovel), em vez de contarem ou desaparecerem.
+Um imóvel vendido fica nas Declarações dos anos em que foi da pessoa e entra
+também na do ano seguinte à venda quando nele se receberam rendas dele ou se
+devolveu a caução, com a quota do dia da venda; só isso conta
+(fisco-resumo.js:fiscoVendidosComMovimentos).
+
+Um imóvel que se arrenda e se subarrenda vai ao quadro 5, e não ao 4.1 nem
+ao 4.2: a renda recebida, a paga ao senhorio e o NIF dele, sem gastos
+(fisco-resumo.js:fiscoQuadro5). A renda paga é a da parte subarrendada (a
+ficha pergunta se subarrendas a casa toda ou só uma parte), pelos meses em
+que viveu, repartida mês a mês por todos os contratos do imóvel em vigor, na
+proporção da renda (fisco-resumo.js:fiscoRendaPagaMensal). A taxa é a do
+quadro 5, que vive no motor: 28 % no não habitacional, e na habitação 10 %
+quando a renda cabe nas rendas moderadas, testada como nas linhas, senão a
+base, sem redução pela duração nem isenção; os 10 % vão marcados por
+confirmar pela AT (o moderadaPorConfirmar da entrada; irs.js:irsTaxaDoSubarrendamento),
+e a página não o diz. O imposto da diferença
+soma ao estimado e as retenções às da página; a diferença negativa não abate
+às outras rendas. A ficha, a lista e as análises de um contrato num imóvel
+subarrendado mostram essa taxa, sobre a diferença (irs.js:irsSublocacaoMensal). Os consumos («Água, luz e gás») contam em Outros num imóvel
+com um contrato em vigor nesse dia que diz que a renda os inclui
+(fisco-resumo.js:fiscoConsumosIncluidos); sem ele, ficam a confirmar. A
+despesa marcada «É só a minha parte» (a nota própria, em qualquer coluna)
+conta inteira, sem quota, para quem a pagou (fisco-resumo.js:fiscoParteDaNota).
+
+Um direito real de habitação duradoura vai ao quadro 4.3, campo 4901…, a
+5 %, com a escritura, a caução e a cessação na linha (o l.dhd), e os gastos
+pelas colunas do 4.3. A caução inicial não é rendimento: fica fora das
+rendas e do recibo, e devolvê-la não é gasto; a prestação anual do 11.º ao
+30.º ano, 5 % da caução, é uma linha 02 do 4.3 à taxa base
+(fisco-resumo.js:fiscoDhdPrestacaoAnual, fisco-resumo.js:fiscoLinhaDhdCaucao).
+Cessado por acordo (o motivo 01 do 4.3), os 5 % caem desde o início: o ano
+paga a base e a diferença dos anos anteriores estima-se
+(fisco-resumo.js:fiscoRegularizacoes). A parte da caução que o
+proprietário fica por incumprimento (natureza 03) a app não a sabe, e não a
+conta: «A tratar» di-lo.
+
+Os benefícios do quadro 6 vão na linha que os tem (l.beneficios), que o
+quadro 6 identifica pelo campo dela: o 6A só quando um troço com rendas
+pagou os 5 %, o 6B com obras dos 24 meses, o 6C com rendas. O imposto
+estimado usa-os — as rendas do 6C a 50 %, as obras do 6B a 110 %
+(fisco-resumo.js:fiscoLiquidoDoImposto, o liquidoTributavel) —, e o quadro
+leva os valores por inteiro.
+
+As rendas de um imóvel fora de Portugal saem do Anexo F para o quadro 7A
+do Anexo J (fisco-resumo.js:fiscoAnexoJ): as rendas, os gastos do período
+arrendado, o líquido, o país e o código dele, o código do rendimento da
+versão (anexoJ) e o imposto pago lá, sem imposto estimado; não entram no
+quadro 9, no 10 nem na regularização. As da categoria B também saem, à
+parte, e pesam na repartição dos gastos como as de fora da declaração
+(fisco-resumo.js:fiscoForaDoAnexoF); a categoria B ganha ao país.
+
+O resumo aponta, sem decidir, o que a pessoa tem de ver: a renda paga antes
+do início do contrato, que continua a contar (rendasAntesDoInicio); a renda
+abaixo da do contrato num mês com recibo emitido e sem pagamento parcial,
+com uma folga da atualização legal por cada ano, para nunca acusar uma
+atualização (fisco-resumo.js:fiscoRendasAbaixo,
+fisco-resumo.js:FISCO_ATUALIZACAO_MAX); as retenções de um contrato em que
+todos os inquilinos com NIF são particulares
+(fisco-resumo.js:fiscoRetencoesParticulares); e as despesas do Splitwise
+importadas sem chave num imóvel partilhado, com o valor cortado pela quota
+(fisco-resumo.js:fiscoSplitwiseCortadas). Aponta também os encargos que um
+contrato em vigor põe a cargo do inquilino e foram pagos nos gastos
+(encargosDoInquilino), a divisão própria de uma despesa a 20 pontos ou mais
+da quota de quem declara (fisco-resumo.js:fiscoDivisaoPropria — a regra
+continua a quota), e, nas entradas da categoria B, a parte dos gastos do
+imóvel que lhes coube, pelas mesmas regras.
 
 A coluna onde um gasto cai sai de uma regra que se vê e se muda: o mapa
 categoria → coluna vive nas Definições, na coluna do Anexo F da tabela das
 categorias, por categoria ou por «categoria / subcategoria», e repõe-se num
 toque (definicoes.js:vCats, definicoes.js:tabelaDeCategorias). A escolha
-feita no próprio movimento manda sobre a regra, a subcategoria manda sobre a
-categoria, e o que não tem regra cai em «outros gastos» com a origem à vista
-(irs.js:irsColunaDe) — para o resumo poder dizer «isto foi por
-omissão» em vez de o esconder num total.
+feita no próprio movimento manda sobre a regra, e a subcategoria manda sobre
+a categoria. O que não tem regra, e o que o mapa diz «a confirmar» (a coluna
+'confirmar'), não conta em coluna nenhuma: fica em aConfirmar, com o nome e o
+valor, até a pessoa escolher a coluna na despesa (fisco-resumo.js:resumoFiscal;
+irs-papeis.js:irsColunaDe), e a despesa diz de onde veio a coluna («sem
+regra: escolhe a coluna», «fixo por lei: vai ao quadro 9») em vez de o
+esconder num total. O AIMI é sempre não dedutível, à frente da escolha do
+movimento e do mapa: vai ao quadro 9. Na dúvida, a app não deduz. A migração
+irsMapaV=2 só muda uma chave do mapa cujo valor gravado é ainda o antigo de
+origem. A marca irsMapaV=3 põe as obras a confirmar: a categoria «Obras e
+benfeitorias» sem subcategoria, a Cozinha, a Casa de banho e a Remodelação
+ficam «a confirmar» (reparar ou substituir o que existia é conservação; o
+que acrescenta valor não), e a Pintura, a Canalização, a Eletricidade e as
+Janelas vão à conservação. Muda só a chave cujo valor gravado é ainda o
+antigo de origem (dados.js:IRS_MAPA_MIGRA3); onde a pessoa tinha escolhido
+outra coluna para as obras, as quatro subcategorias ficam a seguir a
+categoria (dados.js:IRS_MAPA_SEGUE3). Uma subcategoria criada pela pessoa
+segue a categoria. A subcategoria decide a coluna nas categorias «a
+confirmar» em que alguma subcategoria tem regra própria
+(irs-papeis.js:irsSubDecide): aí a opção vazia do formulário é «— escolhe —».
+Numa subcategoria, o valor dados.js:IRS_MAPA_HERDA quer dizer «como a
+categoria»: não é coluna, e o irs-papeis.js:irsColunaDe passa à categoria; o
+«Como a categoria» das Definições grava-o numa subcategoria com regra de
+origem (definicoes.js:setIrsMapa), e o dados.js:fillCats só o aceita numa
+subcategoria que existe — apagar a chave deixava a regra de origem voltar.
 
 As obras feitas nos 24 meses antes de um contrato, com a casa vazia, entram
-na linha dele no primeiro ano em que ele tem rendas, e só nesse
-(fisco.js:resumoFiscal): o ano do início pode não ter renda nenhuma, e a obra
-não pode ficar em ano nenhum nem em dois.
+na linha dele no ano em que ele começa, como pedem as instruções, mesmo com a
+primeira renda paga antes, na assinatura (fisco-resumo.js:resumoFiscal). Só
+quando o ano do início não tem renda nenhuma vão para o primeiro ano com
+rendas, para não ficarem em ano nenhum nem em dois; o cartão das obras di-lo.
+Só entram com a pergunta do contrato respondida «Sim» (o imóvel esteve só à
+espera de inquilino, CIRS art. 41.º n.º 7); por responder ou com «Não»,
+ficam por confirmar (obrasPorConfirmar) e não passam a conservação.
+
+O imposto estimado faz-se titular a titular
+(fisco-resumo.js:fiscoImpostoPorTitular; CIRS art. 55.º). A perda de um
+titular abate só às rendas dele no mesmo ano, repartida pelas linhas
+positivas na proporção do líquido, cada parte à taxa da sua linha, e nunca às
+do cônjuge. Nenhuma linha tem imposto negativo: a que tem o líquido negativo
+fica com o prejuízo. Os totais dos quadros são a soma das linhas
+(totais.imposto). O prejuízo dos anos anteriores abate ao imposto estimado,
+titular a titular, o mais antigo primeiro, seis anos para trás
+(fisco-resumo.js:fiscoReporte; CIRS art. 55.º), sem mudar os totais dos
+quadros. O KPI do imposto é o do resumo depois desse abate
+(fisco.js:fiscoImpostoDoKpi, o totais.impostoDepoisDoReporte), com a linha
+«depois dos prejuízos de anos anteriores: −X € ao rendimento (−Y € de
+imposto)», de cada titular em conjunta (fisco.js:fiscoReportePorTitular), e
+a explicação diz o imposto das linhas, quanto desce e que pode faltar
+informação (imóveis fora da app, anos sem registos, os 36 meses do n.º 8);
+sem abate, o porquê diz os anos da janela que não estão na app
+(fisco.js:fiscoKpiAnos), e com rendas a 10 %, isentas ou do 6A a 6C, que os
+benefícios fiscais caem com dívidas por regularizar
+(fisco.js:fiscoKpiBeneficiosEbf). À vista, o imposto diz que usa as taxas do
+continente (nos Açores a AT aplica menos 30 %) e o que não estima — as
+rendas do Anexo J e da categoria B; sem linhas do Anexo F nem quadro 5, o
+valor é «sem estimativa», e num ano sem regras é «—», sem reporte, AIMI nem
+regularização;
+com o quadro 9, uma linha «depois do AIMI», nunca mais do que o imposto
+depois do reporte; com a regularização do quadro 10, uma linha com ela
+somada à parte, «estimativa sem juros» (fisco.js:fiscoRegularizacao). A
+falta a pagar conta com os três.
+
+Cada renda paga a taxa do troço do mês a que respeita
+(fisco-resumo.js:fiscoTrocoDaRenda): com uma renovação a meio do ano o ano
+parte-se, e as rendas depois do termo sem a renovação registada pagam a taxa
+base. Uma renda de um contrato que não viveu no ano em que se recebe paga as
+regras desse ano, com a redução do período a que respeita, e a linha leva a
+marca (o semVidaNoAno; a página não a mostra). A linha vai ao 4.2 se algum troço com rendas tem redução, e diz os
+troços. O quadro 10 lista os contratos com redução ou isenção que acabaram no
+ano, uma entrada por titular, com a matriz, o titular e os inquilinos (NIF ou
+país), como as linhas do 4.x (fisco-resumo.js:fiscoCessadosDoAno). O ano de
+início do benefício é o do início do período com o regime — o contrato, ou a
+renovação em que começou — e vai «a confirmar» quando a app não tem rendas
+dele desse ano nem a comunicação da duração desse período feita no prazo
+(fisco-resumo.js:fiscoAnoInicioBeneficio). Com o motivo do n.º 20, a redução
+do período em que acabou cai: as rendas desse período no ano da cessação já
+pagam a taxa da duração decorrida, e a diferença dos anos anteriores
+estima-se à parte, sem juros, só com os anos que têm versão das regras; os
+anos do período que faltam na app e os anteriores a 2025, por confirmar,
+dizem-se à parte (fisco-resumo.js:fiscoRegularizacoes).
+Com a redução caída toda (a duração decorrida não chega a escalão), a linha
+fica no 4.2 e di-lo (o l.reducaoCaida), até a AT dizer se vai ao 4.1. As
+rendas de meses depois do dia em que o contrato acabou e as casas sem quotas
+com data que têm movimentos do ano de quem já não é dono apontam-se no
+resumo, sem mudar os números (fisco-resumo.js:fiscoRendasDepoisDoFim,
+fisco-resumo.js:fiscoQuotasSemHistorico). Os meses
+em vigor e os meses com renda de cada linha, e os contratos em vigor sem
+renda nenhuma, contam-se no resumo (fisco-resumo.js:fiscoCoberturaDoAno,
+fisco-resumo.js:fiscoSemRendasDoAno) para os avisos. Cada linha leva o n.º do campo do seu quadro (4001… no 4.1,
+4501… no 4.2), pela ordem da página (fisco-resumo.js:fiscoNumerarCampos). A
+finalidade por indicar (a natureza 07 é assumida), o início em falta e mais
+do que uma fração no mesmo campo são faltas. O contrato anterior do 4.2B é o
+do mesmo quarto, e já acabado.
 
 O contrato em PDF segue a mesma regra de não inventar. Uma frase sem o dado de
 que precisa sai, em vez de sair com um espaço em branco ou um valor por
@@ -3073,8 +3968,22 @@ vale para esses rendimentos: o prazo da entrega, se o Anexo F desse ano já
 foi aprovado (irs-2026.js:modelo), as taxas — a da habitação, a do não
 habitacional, os regimes da redução pela duração com as datas em que valem e
 a das rendas moderadas (irs-2026.js:rendaModerada) —, as colunas de gastos,
-os códigos da natureza, os quadros, a data da comunicação de fevereiro, o que
-mudou nesse ano e o guia de preenchimento. Uma versão é dados, nunca código,
+os códigos da natureza, os quadros, os códigos e textos das tabelas do
+impresso (as naturezas das rendas, o quadro 5, o regime e o motivo do quadro
+10 — irs-2026.js:quadro10 —, os nomes das colunas), as isenções com as
+condições que o motor confere (irs-2026.js:isencoes: desde, celebradoAte,
+ateAno, pede, pedeIhru, finalidade), os benefícios do quadro 6 que não são
+isenções, com as condições e a vigência (irs-2026.js:beneficios: os 5 % dos
+imóveis reabilitados do 6A, as obras a 110 % das Lojas com História do 6B,
+as rendas a 50 % dos rústicos arrendados a entidades de gestão florestal do
+6C), o quadro 4.3 do direito real de habitação duradoura
+(irs-2026.js:quadro43, com a taxa dele em taxas.dhd e os motivos da
+cessação), o quadro e o código do rendimento do Anexo J dos imóveis fora de
+Portugal (irs-2026.js:anexoJ), a portaria dos limites do n.º 23 por
+intervalo de datas (limiteRendaAlta.portaria), as taxas da retenção na fonte
+(o bloco retencao), o IAS do ano (ias), o dia da última revisão (revisto), a
+data da comunicação de fevereiro, o que mudou nesse ano e o guia de
+preenchimento. Uma versão é dados, nunca código,
 e cada dado tem a fonte no cabeçalho do ficheiro.
 
 O nome é o ano dos RENDIMENTOS, não o da entrega: o irs-2026.js é a
@@ -3084,110 +3993,618 @@ se aplica; o PDF diz sempre os dois (fisco-pdf.js:fiscoPdfDocumento).
 
 Quem lê é o motor (irs.js:irsAno, irs.js:irsTaxa, irs.js:irsReducao). A taxa
 de um contrato num ano sai da versão desse ano, e fica a mais baixa entre a
-base, a redução pela duração e a das rendas moderadas; a escrita no contrato
-manda sobre todas (irs.js:taxRateOf). A redução pela duração é o que manda um
+base, a redução pela duração e a das rendas moderadas. Fora da Declaração
+(as projeções, a renda líquida), a escrita no contrato manda sobre todas
+(irs.js:taxRateOf). Na Declaração a taxa é sempre a da lei do ano, e a
+escrita fica ao lado, em taxaEscrita, para a nota e o aviso
+(fisco-resumo.js:fiscoLinhaNova). A redução pela duração é o que manda um
 contrato para o quadro 4.2 e o que pede a comunicação de fevereiro
 (prazos.js:prazosDe); a taxa das rendas moderadas não pede nenhuma das duas.
-Por isso nenhum código pergunta se a taxa é menor do que 25 — com os 10 % de
-2026 essa pergunta acendia o aviso de fevereiro em quase todos os contratos.
+A redução só o é quando fica abaixo da taxa base da versão
+(taxas.habitacional): um contrato de 2 a 5 anos do regime de 2019 (26 %)
+paga os 25 % e não vai ao 4.2 (irs.js:irsReducaoDoPeriodo). A taxa das
+rendas moderadas nunca conta como redução. Um direito real de habitação
+duradoura paga a taxa dele (5 %) na prestação mensal, sem redução nem a
+moderada, e o quadro dele é o 4.3 (quadros.dhd); um imóvel reabilitado com o 6A paga 5 %
+quando não é mais do que a outra taxa, também no não habitacional, e fica no
+4.1 com o 6A, nunca no 4.2
+(irs.js:irsTaxaDoPeriodo). Um benefício só vale com as condições que a
+versão lhe escreve, e quando não vale o motor diz porquê
+(irs.js:irsBeneficiosAvaliados, irs.js:irsBeneficios); o do 6C guarda a
+vigência da lei (vigenteAte) e não vale no ano seguinte se o Orçamento não o
+prorrogar. Os códigos da natureza de cada ano leem-se pela versão, guardados
+por ano (irs.js:irsNaturezasDoAno), e registar uma versão esvazia o
+guardado.
+
+A taxa conta-se período a período, cada renovação a partir da do período
+anterior, nos dois regimes (OC 20217/2020; irs.js:irsCadeia), e um ano com
+uma renovação a meio, ou com rendas depois do termo sem renovação registada,
+parte-se em troços (irs.js:irsSegmentosDoAno). O regime do período inicial
+é o da data de celebração (sem ela, o início), e o de uma renovação o do dia
+em que começa. A renovação de um contrato do regime de 2019 com redução que
+começa no regime de 2023 conta o regime novo desde o início (OC 20268/2024,
+ponto 8: 23 % → 13 %; irs.js:irsPassoDaCadeia). No ano da conclusão de uma
+reabilitação, os 5 % do 6A só valem nas rendas desde o mês a seguir a ela,
+num troço à parte da mesma linha (irs.js:irsInicioDaReabilitacao).
+
+A versão tem também o mínimo de 25 € por retenção na fonte (desde 1/7/2025,
+no bloco retencao) e o dia desde o qual os 10 % das rendas moderadas valem
+na retenção (moderadaDesde, 25/5/2026).
 
 Um ano sem versão usa a mais recente antes dele, com as datas da AT passadas
 para o ano certo, e a página di-lo em vez de fingir (o `exato` do
 irs.js:irsAno). O ano novo funciona no dia 1 de janeiro, e a versão dele chega
 quando as regras forem conhecidas: o scripts/nova-versao-irs.js copia a
 última, passa as datas, marca o modelo como provisório, troca as novidades
-por uma frase verdadeira e regista o ficheiro no index.html, no sw.js, no
-arnês e no MAPA; depois alguém confirma com o Orçamento, a portaria do Modelo
-3 e o ofício-circulado da AT, e muda o que mudou. Os passos do guia não
+por uma frase verdadeira, deixa a data da revisão e o IAS em branco (são do
+ano e ninguém os conferiu), pára se os passos tiverem anos escritos e regista
+o ficheiro no index.html, no sw.js, no arnês e no MAPA; depois alguém
+confirma com o Orçamento, a portaria do Modelo 3 e o ofício-circulado da AT,
+e muda o que mudou. Só as datas do ano dos rendimentos andam com a cópia (a
+entrega e o 15 de fevereiro); as da lei — o desde de um regime, o
+celebradoAte do PAA, os intervalos da portaria do n.º 23 — copiam-se como
+estão. Os passos do guia não
 escrevem anos — dizem {ano} e {ate} — para a cópia não arrastar anos
 velhos; a página já não os mostra (vivem no guia público), mas ficam na
 versão como dados. O testes/irs-anos.test.js confere cada
 versão, o registo dela e o próprio guião, numa cópia da árvore.
 
 ## O que o contrato diz ao IRS para lá das datas
-A taxa de um contrato não sai só das datas e da renda: sai também de quatro
+A taxa de um contrato não sai só das datas e da renda: sai também das
 respostas que a pessoa dá no bloco fiscal (dados.js:normFisco). A isenção
-(`isencao`: PAA, RSAA, programa municipal ou de alojamento estudantil) vem
-antes de tudo — 0 % (irs.js:irsTaxa, irs.js:irsIsencao), na linha do 4.1 e
-com o quadro 6D a apontar para ela; a lista das isenções, com o código e a
-explicação, é da versão do ano (`isencoes` no irs-2026.js), e o RSAA não
-existe antes de 2026. Num contrato celebrado desde 2024, a renda acima de
+(`isencao`: PAA, RSAA, programa municipal ou de alojamento estudantil, renda
+antiga anterior ao RAU (6H) e ex-alojamento local (6F)) vem antes de tudo —
+0 % (irs.js:irsTaxa, irs.js:irsIsencao), na linha do 4.1 e com o quadro dela
+(o 6D, o 6F ou o 6H) a apontar para ela; a lista das isenções, com o quadro,
+o código e a explicação, é da versão do ano (`isencoes` no irs-2026.js), e o
+RSAA não existe antes de 2026. As isenções têm as condições na versão
+(desde, celebradoAte, ateAno, finalidade, pede, pedeIhru), e o motor diz qual
+falha (irs.js:irsIsencaoMotivo). O formulário oferece só as isenções cujas
+datas servem à celebração do contrato (sem ela, ao início), e só às
+finalidades dela: o PAA aos celebrados de 01/07/2019 a 31/08/2026, o RSAA
+desde 01/09/2026, o ex-alojamento local de 01/01/2023 a 31/12/2024
+(contrato.js:ctIsencoesOferecidas); a já escolhida fica à
+vista, e a dica diz porque não conta; mudar a data refaz a escolha
+(contrato.js:ctIsencoesRefaz). A renda antiga lê as datas só na celebração
+escrita (datasPelaCelebracao): com só o início depois de 1990, conta e avisa
+(irs.js:irsIsencaoAviso). O RSAA confere o prazo mínimo — 3 anos na
+habitação permanente, 3 meses na temporária (prazoMinimo) —, e um contrato
+sem termo não chumba. As que pedem uma confirmação trazem a
+pergunta dela, em Não sei, Sim, Não, com a lei por baixo: a renda antiga
+(6H) pergunta se o contrato é anterior ao RAU e ficou sujeito aos arts. 35.º
+ou 36.º do NRAU (nrau3536), o ex-alojamento local (6F) se o imóvel ainda
+estava em alojamento local, registado e afeto a esse fim, a 31/12/2022, e o
+contrato foi celebrado e registado entre as datas da versão
+(alRegistado2022, contrato.js:ctAlPergunta), e o RSAA pede o dia
+do envio ao IHRU, o mesmo campo do «Marcar como enviado»
+(contrato.js:ctIhruDica, contrato.js:ctFiscoErro). Sem a confirmação, a
+isenção não conta, e a ficha di-lo com «Responder», que abre o formulário
+na pergunta (contrato.js:ctIsencaoNaoContaDaFicha,
+contrato.js:ctIrParaPergunta). Num contrato celebrado desde 2024, a renda acima de
 150 % do limite do concelho faz perder a redução pela duração (CIRS art. 72.º
 n.º 23) e a renda pelo menos 5 % abaixo da do contrato anterior dá mais 5
 pontos no período inicial (n.º 24); os números vivem na versão
 (`taxas.limiteRendaAlta` e `taxas.bonusRendaMenor`), o motor só os lê
 (irs.js:irsReducao), e o formulário só pergunta quando a resposta conta
 (contrato.js:ctN23Visivel). A app não tem as tabelas dos limites por
-concelho: pergunta, e por indicar conta-se a redução.
+concelho: pergunta, e por indicar conta-se a redução. O limite das rendas
+moderadas testa-se com o que se recebeu: as receitas do contrato no ano com
+o papel de renda (irs-papeis.js:irsReceitaDe: também as das Rendas «Fora dos
+totais» e o reembolso do inquilino), por mês a que respeitam, a dividir pelos
+meses decorridos com o contrato em vigor (irs.js:irsMesesDecorridos — até ao
+mês de hoje, mais os que já têm renda), mais o que o inquilino paga à parte
+por móveis e serviços (extrasMensais); sem rendas ou sem meses no ano, a
+renda do contrato (irs.js:irsRendaMensalDoTeste). Quando o que entrou e a
+renda do contrato ficam de lados diferentes do limite, a Declaração avisa, e
+um pagamento de vários meses num movimento não pede as rendas «em falta»
+(irs.js:irsTesteModerada). Os quartos da mesma fração testam-se contrato a
+contrato, e a Declaração avisa quando juntos passam o limite
+(irs.js:irsModeradaPorFracao). A caução, a
+indemnização e as outras receitas prediais não contam para o limite: a
+caução continua a ser renda do ano em que se recebe no resumo, e só fica fora
+da média.
+
+O bloco fiscal é um caminho linear: cada pergunta só aparece quando a
+anterior a faz contar. O estado perante a AT responde a «Já o comunicaste às
+Finanças?» — Ainda não (as rendas contam, e o prazo do Modelo 2 avisa, no
+passado quando já passou), Sim, tem n.º, Não vou declarar (que diz que o
+Modelo 2 é do Imposto do Selo e a escolha só diz respeito ao IRS); num imóvel
+fora de Portugal, «Vais declarar estas rendas no IRS?»
+(contrato.js:ctSegmentoAt, contrato.js:ctPorIndicarDica). Num declarado
+ficam à vista o n.º, a finalidade e a data de celebração — um campo de data
+sempre à vista, e não um interruptor: num contrato novo vem com hoje, num que
+já existe e não a tem vem com o início (contrato.js:ctCelebracaoNoCampo,
+contrato.js:ctNovo), e o dia do início grava-se em branco, que quer dizer o
+mesmo (contrato.js:ctCelebracaoDoCampo, contrato.js:ctCelebracaoOutra) — um
+contrato antigo aberto e gravado sem mexer não muda de regime. A data que
+veio do início segue-o quando o início muda (contrato.js:ctInicioMudou) até
+ser escrita à mão (contrato.js:ctCelebracaoMudou); uma assinatura depois do
+início diz-se por baixo, na cor de aviso (contrato.js:ctCelebracaoCaso) —
+num contrato antigo registado agora, o hoje que o campo traz não é o dia em
+que assinaram —; e, nos contratos de habitação
+dos anos das rendas moderadas, seja qual for a renda, «O inquilino paga à
+parte móveis, equipamentos ou serviços?», que abre o valor
+(contrato.js:ctExtrasVisivel, contrato.js:ctExtrasDica: os móveis e
+equipamentos ligados ao imóvel com carácter de permanência e os serviços que
+o valorizam, mesmo num contrato separado, DL 97/2026, art. 3.º), que entra
+na estimativa ao vivo. A isenção e a categoria B vivem atrás de «Este
+contrato tem alguma particularidade fiscal?», aberta quando já têm valor
+(contrato.js:ctParticularidadeTem); a isenção só se oferece às finalidades
+dela (contrato.js:ctIsencaoVisivel). Só quando contam: o inquilino empresa,
+a gestão florestal e o arrendamento rural (num rústico ou já marcados), a
+renda acima do limite (n.º 23, contrato.js:ctN23Visivel, com as portarias do
+ano e as datas: contrato.js:ctN23Dica) e a renda do contrato anterior (n.º
+24, com a sua data: contrato.js:ctN24Visivel), as obras antes do início, a
+renda de 2023 e as renovações (contrato.js:ctRenovacoesVisivel: com
+renovações, o fim passado ou o início antes do ano anterior). Uma caixa
+fechada pela sua pergunta grava-se em branco (contrato.js:ctAberto): nada
+conta escondido. A categoria B e a isenção guardadas num contrato que não
+está declarado continuam à vista, para se trocarem, porque o motor as conta.
+O campo do imposto só aparece sem estimativa, com uma taxa escrita ou depois
+de «Escrever outra taxa» (contrato.js:ctTaxaVisivel); a caixa da renda
+líquida diz a estimada, e a dica diz só a taxa do ano em branco e que na
+Declaração conta sempre a da lei (contrato.js:ctTaxaDica). O «Renovável» não
+existe: nada no IRS o lê. Com obras de conservação pagas nos 24 meses antes do início, se o
+imóvel esteve só à espera de inquilino (obrasSemOutroUso,
+contrato.js:ctObrasAntes, contrato.js:ctObrasPergunta) — também no primeiro
+contrato do imóvel, só num declarado e com a Declaração ligada, e em «Não
+sei» as obras ficam fora do Anexo F; e, nos começados antes de 2022, se a
+renda de 2023 subiu mais de 2 % (atualizacao2023,
+contrato.js:ctAtualizacao2023Visivel). A taxa escrita no contrato serve só
+para a renda líquida: quando não é a da lei do ano, uma linha por baixo do
+campo di-lo enquanto se escreve (contrato.js:ctTaxaEscritaAviso). O «?» da
+celebração diz para que serve — o regime da redução e o 4.2C — e que no
+Anexo F vai a data de início (contrato.js:ctCelebracaoDica). Num contrato
+começado antes de 1 de abril de 2015, o formulário e a ficha não falam de
+Modelo 2: o n.º vem do registo dos elementos mínimos
+(contrato.js:ctAntesDoModelo2, contrato.js:ctNumeroDica,
+contrato.js:ctPorIndicarDica). O liveNet mostra e esconde cada pergunta
+quando a data ou a isenção mudam.
+
+Cada pergunta do bloco fiscal que tem explicação leva um «?» ao lado do
+rótulo: a lei, o que é e onde vai no Anexo F abrem numa janela por cima do
+«Editar contrato», só de leitura, com o nome curto da pergunta no título e um
+«Fechar» (contrato.js:CT_AJUDAS, contrato.js:ctExplicar, pelo empilhar do
+componentes.js:openModal — o formulário fica por baixo, inerte, com o que
+está escrito e a posição onde estava). O texto lê-se no toque, do contrato
+como está escrito (contrato.js:ctEmEdicao, contrato.js:ctAjudaTexto), e não
+do primeiro desenho. Por baixo da pergunta fica só a frase curta do caso
+deste contrato, quando a há, e o liveNet reescreve-a (contrato.js:ctCasoHtml):
+o prazo do Modelo 2 em «Ainda não» (contrato.js:ctPorIndicarCaso), o contrato
+de antes de abril de 2015 no n.º (contrato.js:ctNumeroCaso), a celebração
+depois do início, a isenção que não conta (contrato.js:ctIsencaoCaso), a
+gestão florestal que não conta (contrato.js:ctEgfCaso), o que fica de fora em
+«Não vou declarar» (contrato.js:ctNaoDeclaradoCaso) e a taxa reduzida com o
+quadro 4.2 (contrato.js:ctReduzidaCaso). Um «Em branco: …» fica à vista, como
+a regra dos formulários pede (a renda do contrato anterior, o imposto pago lá
+fora). O «?» da finalidade só existe no DHD; o do segmentado explica a
+resposta escolhida, menos o «Sim, tem n.º» de cá, que se explica pergunta a
+pergunta. Os encargos do inquilino e o imposto vivem fora do bloco fiscal e
+ficam com as dicas deles.
+
+Ao guardar um contrato novo, ou com as rendas antecipadas ou a caução
+mudadas, a app propõe registar o que se pagou na assinatura
+(contrato.js:ctAntecipadasProposta): um interruptor por renda antecipada e
+pela caução, todos ligados, e «Pago a» com o dia da celebração (sem ela, o
+início, ou hoje num contrato por começar; nunca depois de hoje). «Registar»
+cria as receitas com esse dia, o mês de cada renda no «Mês a que respeita» e
+a categoria pelo id do IRS, com «Anular» (contrato.js:ctAntecipadasOk, contrato.js:ctCatDoId). Não propõe
+um mês que já tem renda, uma caução já registada, nem a caução sem a
+subcategoria dela na conta (contrato.js:ctAntecipadasPorRegistar).
 
 Uma renovação regista-se, não se escreve por cima: o «Renovar…» da ficha
 (contrato.js:ctRenovar) e a pergunta do formulário quando o fim anda para a
 frente (contrato.js:ctFimPergunta) juntam a renovação ao histórico e levam o
 fim do contrato com ela; o período inicial acaba na véspera da primeira
 renovação (irs.js:irsPeriodos), para o escalão de cada período ser o dele.
+O termo do contrato (c.end) é sempre o estipulado e decide o escalão; o dia
+em que o contrato acabou mesmo vive em fisco.cessacao (irs.js:irsFimReal).
+Uma renovação escrita à mão que passa o fim leva o fim com ela ao gravar
+(contrato.js:ctFimPelasRenovacoes). Encurtar à mão o fim de um contrato que
+teve redução pergunta se é uma correção ou se acabou antes do prazo
+(contrato.js:ctFimCurtoPergunta): na correção grava-se o fim escrito; no
+outro caso o termo fica e o dia escrito vai à cessação, pela folha do
+«Terminar».
+
+Com um inquilino de NIF coletivo num contrato de habitação, o formulário
+pergunta se o contrato identifica pelo nome quem lá mora (Não sei, Sim, Não
+em fisco.empresaMorador; contrato.js:ctEmpresaVisivel; lido pelo
+irs.js:irsEmpresaMorador, com um empresaHabitacao «Sim» antigo a contar como
+«Sim» e um «Não» antigo como por responder). A proibição de sublocar não é
+condição. Com «Não», a Declaração trata o contrato como não habitacional
+(irs.js:irsFinalidade): natureza 06, 28 %, no 4.1, sem a redução pela
+duração, sem os 10 % e sem as isenções da habitação, e a ficha di-lo. A
+pergunta só se vê quando se aplica, e o valor guardado não se perde quando
+se esconde; o aviso da Declaração abre-a no formulário
+(contrato.js:ctResponderEmpresa).
+
+A finalidade inclui o direito real de habitação duradoura
+(dados.js:FISCO_FINALIDADES_TODAS): escolhida, a dica diz que vai ao quadro
+4.3 a 5 % na prestação mensal, que a escritura é o início do contrato e que
+a caução é a do contrato (contrato.js:ctFinalidadeDica), e a ficha diz o
+4.3 (contrato.js:ctQuadroDaFicha). Nenhum aviso pergunta se um contrato sem
+termo é um DHD. Terminar um DHD pede os motivos do quadro 4.3 da versão
+(quadro43.motivos), e as frases dizem esse quadro
+(contrato.js:ctQuadroDaCessacao); por acordo das partes, a folha diz que a
+taxa reduzida cai desde o início (contrato.js:ctCessacaoAviso). A caução de
+um DHD não pede recibo nem conta para a entrega (prazos.js:pzCaucaoDoDhd).
+
+As rendas tributadas na categoria B marcam-se com «Tens atividade aberta
+com estas rendas na categoria B?» (fisco.categoriaB,
+contrato.js:ctCategoriaBCampo, contrato.js:ctCategoriaBDica): saem do Anexo F
+para o Anexo B ou C, o estado não muda, e o contrato continua com o Modelo
+2, sem os recibos de renda eletrónicos — o documento é a fatura, a
+fatura-recibo ou o recibo da atividade (Portaria 98-A/2015, art. 5.º n.º 1;
+contrato.js:ctCategoriaBDocumento) —, nem a comunicação de fevereiro nem a
+da cessação (prazos.js:pzCategoriaB). Ligada, vê-se em qualquer estado e
+num imóvel fora de Portugal, e conta como no resumo: em qualquer estado
+menos o não declarado, antes do país (irs.js:irsSemEstimativa). Num prédio
+rústico em Portugal, o contrato pergunta se é um arrendamento rural
+(agrícola, florestal ou de campanha; fisco.arrendamentoRural,
+contrato.js:ctRuralVisivel): as rendas dele não pedem recibo, e um contrato
+urbano ao lado continua a pedi-lo; o Modelo 44 delas é uma opção
+(prazos.js:pzArrendamentoRural). Que rendas pedem o recibo diz-o uma regra
+só, para os prazos, a Declaração, o Confirmar da renda e o movimento
+(prazos.js:pzPedeRecibo). Num prédio rústico em Portugal, ou sempre que já
+está ligada, o contrato pergunta se está arrendado a uma entidade de gestão
+florestal (fisco.egf, quadro 6C, contrato.js:ctEgfCampo), e a dica diz
+porque não conta quando não conta (contrato.js:ctEgfDica, pelo
+irs.js:irsBeneficiosAvaliados). A dica sem
+isenção diz que um imóvel reabilitado não é isenção: marca-se na ficha do
+imóvel (quadro 6A).
+
+Num imóvel fora de Portugal (prazos.js:pzForaDePortugal), o bloco do
+declarado pede só o que o Anexo J precisa: o imposto pago lá, um campo por
+ano (contrato.js:ctImpostoEstrangeiroCampos), e a pergunta das obras. Não há
+estimativa do imposto, nem Modelo 2, recibos ou prazos da AT; a ficha, os
+valores e a dica do imposto dizem porquê (contrato.js:ctSemEstimativa, que
+repete a regra do irs.js:irsSemEstimativa; contrato.js:ctSemEstimativaTexto,
+contrato.js:ctTaxaDica). As rendas da categoria B também não têm estimativa:
+a taxa depende do regime da atividade, e nunca recebem 28 %. A lista dos
+contratos, a Avaliação e as Projeções mostram «—» e dizem quantos contratos
+ficaram de fora (irs.js:irsTaxaParaMostrar, irs.js:irsLiquidaParaMostrar,
+avaliacao.js:avaSemEstimativaTexto). Os prazos do Código Civil — a oposição à renovação, o fim, o
+aumento da renda — não aparecem num imóvel fora de Portugal: o arrendamento
+segue a lei do país do imóvel, salvo escolha das partes (Regulamento Roma I,
+art. 4.º n.º 1 c)), e a ficha e o formulário dizem-no
+(prazos.js:PZ_LEI_DO_PAIS, contrato.js:ctTopoDaFicha,
+contrato.js:ctFraseDoPrazo). A entrega do IRS diz os anexos das rendas do
+ano: o F, o B (ou C) das da categoria B e o J dos imóveis lá fora
+(prazos.js:prazosDe).
+
+Os encargos a cargo do inquilino abrem com «O inquilino paga algum encargo
+do imóvel?» (contrato.js:ctEncargosCampos), de dados.js:ENCARGOS_DO_INQUILINO:
+os que a ficha do imóvel tem com valor (os três quando não tem nenhum) e
+«Outro encargo», gravados pela ordem da constante, e os consumos numa escolha
+só — o inquilino paga-os à parte (o encargo 'consumos'), incluídos na renda
+(o campo 30 do Modelo 2, consumosIncluidos) ou não se aplica —, que nunca
+grava os dois (contrato.js:ctConsumosValor); a ficha diz quais
+(contrato.js:ctEncargosNomes). Enquanto o contrato está em
+vigor, os planeados do IMI e do condomínio do imóvel e o do seguro da ficha
+dele ficam suspensos (ver «A renda planeada e as rendas já lançadas»); a
+água, a luz e o gás e um seguro adicionado à mão não se reconhecem e
+continuam a pedir-se, e a dica di-lo.
 
 Os avisos da AT calam-se quando a coisa está feita, e não só silenciados: a
-comunicação de fevereiro de cada ano marca-se na ficha
-(contrato.js:ctMarcarComunicada, irs.js:irsComunicado) e o prazo desse ano
-desaparece. A dispensa do recibo eletrónico troca os avisos de recibos pelo
-Modelo 44 (prazos.js:prazosDe), e o RSAA traz o envio ao IHRU até 15 de
-janeiro do ano seguinte à celebração.
+comunicação da duração de cada período (o contrato e cada renovação), que
+vale em todos os anos dele (irs.js:irsComunicacaoDoAno), marca-se na ficha
+(contrato.js:ctMarcarComunicada, irs.js:irsComunicado) ou no próprio aviso
+(prazos.js:pzMarcarComunicada), pela chave do ano do início do período, com
+a marca comunicacoesV=2 no mesmo gesto, e o prazo desaparece. Um contrato sem
+a marca passa as chaves antigas uma vez (dados.js:migrarComunicacoes): só uma
+data até ao prazo do período passa a dia da comunicação; uma depois do prazo
+fica por confirmar (fisco.comunicacoesPorConfirmar, que só existe com
+perguntas por responder), porque a marca anual da app antiga não diz quando
+se comunicou a duração. A ficha pergunta então se se comunicou até ao prazo,
+com essa data como sugestão — «Comuniquei a …», «Noutro dia» ou «Não
+comuniquei» (contrato.js:ctResolverComunicacao, dados.js:resolverComunicacao)
+—, e um dia escrito responde à pergunta. A
+janela de marcar não propõe dia nenhum: a pessoa escreve o dia em que
+comunicou. Depois do prazo grava-se na mesma, e a janela, a ficha e o aviso
+dizem que no 4.2A a resposta é NÃO (contrato.js:ctComDiaMudou). O aviso
+nasce no ano seguinte ao início de cada período com redução, haja ou não
+rendas, e fica depois do dia até se marcar; um período que acabou antes do
+ano anterior já não avisa. No ano seguinte à cessação de um contrato com
+redução, o aviso de fevereiro pede a data e o motivo da cessação. A cessação
+comunica-se só quando o contrato acabou mesmo, até ao fim do mês seguinte ao
+dia em que acabou (prazos.js:pzDiaDaCessacao): um contrato ativo com o termo
+passado renovou-se e tem só o aviso do fim. O aviso da cessação só nasce de
+uma cessação do ano de hoje ou do anterior, venha do dia do «Terminar» ou do
+fim de um contrato terminado de antes (prazos.js:pzCessacaoRecente); a ficha
+de um terminado de antes diz, sem alarme, que a cessação se comunica e que,
+se nunca se comunicou, ainda se deve fazer. Um contrato de antes de 1 de
+abril de 2015 não tem Modelo 2: um aviso sem data («Sem prazo»,
+prazos.js:pzQuando) pede o registo dos elementos mínimos e o n.º. O recibo
+eletrónico passa-se quando se recebe: o aviso nasce no dia da renda, da
+caução, do reembolso do inquilino ou das outras receitas prediais da
+cedência de uso (as receitas que o pedem pelo papel,
+irs-papeis.js:irsReceitaDe, prazos.js:PZ_PAPEIS_RECIBO; a indemnização não),
+e marca-se como emitido no próprio aviso, num toque e com o Anular, a quem
+pode alterar o movimento (prazos.js:pzMarcarRecibos). O recibo eletrónico de uma
+renda marca-se no formulário dela,
+numa linha de interruptor que se toca inteira, num cartão com borda que passa
+a cobalto ligado (movimento.js:txReciboLinha), ou no próprio Confirmar do
+planeado da renda, com o segundo botão «Confirmar e emiti o recibo»
+(planeados.js:recConfirmarComRecibo), que só aparece onde a renda o pede e
+sem a dispensa do ano (planeados.js:recPedeRecibo) — nunca num modelo nem num
+planeado: marca-se na renda que o Confirmar cria. A ficha do movimento diz
+«Recibo eletrónico», emitido ou por emitir, nas receitas que pedem recibo
+(movimento.js:txPedeRecibo, pelo prazos.js:pzPedeRecibo). A dispensa do recibo eletrónico de cada
+ano (irs-papeis.js:irsSituacao) troca os avisos de recibos desse ano pelo
+Modelo 44 (prazos.js:prazosDe), só quando nesse ano houve rendas que pediam
+recibo. Os avisos da cessação de um contrato que vai ao quadro 10 dizem que
+comunicá-la à AT não o dispensa (prazos.js:pzQuadro10Frase). O RSAA traz o envio ao IHRU até 15 de
+janeiro do ano seguinte à celebração, que se marca com o dia no próprio aviso
+(prazos.js:pzMarcarIhru) e fica depois do prazo até se marcar. A oposição à
+renovação conta a antecedência pela duração do período que acaba no termo —
+240, 120, 60 dias ou um terço — e diz quando a primeira renovação só deixa
+de valer três anos depois da celebração (prazos.js:pzOposicao). A
+atualização legal da renda não se comunica; só o aumento combinado (Modelo
+2, com selo).
 
 ## A Declaração sabe a tua situação
-O que só o senhorio sabe vive nas definições, em `db.settings.irs`, e muda-se
-em «A tua situação fiscal» (fisco.js:fiscoSituacaoCard, a prancheta
-M-SituacaoFiscal), na grelha da página, ao lado dos prazos da AT: um cartão
-de linhas que gravam ao mexer — a tributação conjunta e a dispensa dos
-recibos eletrónicos em interruptores (role=switch), e a letra de cada
-proprietário num segmentado A/B (fisco.js:fiscoSetTitular, só de um
-proprietário que existe). A linha de um interruptor é o <label> dele, e
-toca-se inteira (60px), e não só no botão de 28px: <label class="fis-linha
+O que só o senhorio sabe vive nas definições, em `db.settings.irs.porAno`,
+ano a ano, e muda-se em «A tua situação fiscal em AAAA»
+(fisco.js:fiscoSituacaoCard, a prancheta M-SituacaoFiscal), o primeiro
+cartão da página, antes dos números, porque decide o que entra neles.
+Fechado, o cartão diz numa ou duas linhas o que está escolhido («Declaração
+em separado, és o titular A · passas recibos eletrónicos»,
+fisco.js:fiscoSituacaoResumo) e, por baixo, «Mudar a situação fiscal»
+(fisco.js:fiscoSitMudar), que aberto diz «Fechar» — nunca um «Mudar»
+sozinho no canto. Porque importa (o que entra no Anexo F e o imposto
+estimado; a dispensa muda o que fica a tratar, fisco.js:fiscoSituacaoPorque)
+vive atrás de um «?» ao lado do título, e, aberto, cada escolha tem o seu
+«?» (fisco.js:fisAjudaBtn), que abre uma janela só de leitura
+(fisco.js:fisExplicar), com o mesmo desenho que os «?» do contrato. À vista
+ficam só as frases curtas do caso de agora. Abre sozinho quando há uma escolha por fazer (a
+conjunta sem cônjuge, havendo quem). Aberto, é um cartão de linhas que gravam ao mexer, no
+ano da página (fisco.js:fiscoSetSituacao) — a tributação conjunta e a
+dispensa dos recibos eletrónicos em interruptores (role=switch); com a
+conjunta, o cônjuge, um proprietário escolhido numa lista
+(fisco.js:fiscoCandidatosConjuge), e a minha letra no Rosto num segmentado
+A/B, ficando o cônjuge com a outra. As letras são só a posição no Rosto e não
+decidem que rendas entram. A primeira escrita de um ano copia o que ele
+herdava (irs-papeis.js:irsSituacao), sem o AIMI; os campos de topo antigos
+nunca se escrevem, e mudar um ano não muda os anteriores. Com a conjunta, uma
+nota diz que só entram os imóveis do cônjuge que estão nesta app, ou que sem
+cônjuge escolhido entram só as minhas rendas e os imóveis só do cônjuge se
+inserem à mão no Portal das Finanças. Em conjunta sem cônjuge com conta
+escolhido — o casal em que só um usa a app —, o cartão tem «Os bens são
+comuns do casal» (fisco.js:fiscoBensComunsHtml, porAno[AAAA].bensComuns,
+herdado como a conjunta): num imóvel com um só dono fora da app, esse dono é
+o cônjuge, e a parte dele vai numa linha do titular dele
+(fisco-titulares.js:fiscoQuotaDoConjugeFora); com dois ou mais donos de
+fora, a app não adivinha e diz-o; sem nenhum, a linha fica inteira na minha
+letra. A dispensa diz o limite com o
+IAS do ano anterior, da versão das regras (fisco.js:fiscoLimiteDispensa), e
+quem tem dispensa diz-se no «?» dela, com o arrendamento rural à parte: marca-se no
+contrato, não dispensa os outros contratos, e o Modelo 44 dessas rendas é
+opcional. A categoria B diz-se no contrato e no cartão dela, não aqui.
+Uma situação herdada diz de que ano vem. A linha de um interruptor é o
+<label> dele, e toca-se inteira (60px), e não só no botão de 28px: <label class="fis-linha
 fis-linha-toque">, com hover e premido próprios e o peso normal, que o label
 da casa é a 600 (estilos.css:.fis-linha-toque). Dentro do <label> o texto vai
 em <span>, nunca em <p>. Gravar não tira o foco (ver «Padrões de página»).
 As Definições têm uma linha que leva à página (ver «As Definições»). Vai com as definições para o
 servidor, e uma base antiga ganha-o completo (dados.js:normIrsDefs) — sempre
-um objeto novo, nunca o do blank, que a nuvem copia por referência.
+um objeto novo, nunca o do blank, que a nuvem copia por referência. As
+letras que a app não escreve mudam-se no Portal: a F do ano do óbito do
+cônjuge diz-se só com a conjunta, e as D1, AF1 e DG1 das rendas de um
+dependente numa nota à parte, em conjunta ou em separado.
+
+A situação do IRS é de cada ano: irs-papeis.js:irsSituacao lê
+settings.irs.porAno, herda o ano anterior mais perto, e o AIMI da
+demonstração nunca se herda; o cônjuge é escolhido, não se adivinha pela
+letra.
 
 - De quem é. A declaração é sempre a de quem tem a sessão, sem seletor de
-  proprietário (fisco.js:fiscoTitulares): só os imóveis onde essa conta tem
-  quota, e as rendas, as retenções, os gastos, as obras dos 24 meses e o
-  AIMI pela quota-parte dela — o Anexo F é por titular (CIRS art. 19.º).
-  Sem sessão é a do único proprietário (fisco.js:fiscoEu); com vários, os
+  proprietário (fisco-titulares.js:fiscoTitulares): só os imóveis onde essa conta tem
+  quota, e as rendas, as retenções, os gastos e as obras dos 24 meses pela
+  quota-parte dela — o Anexo F é por titular (CIRS art. 19.º) —, cada
+  movimento pela quota do seu dia (fisco-titulares.js:fiscoQuota,
+  saldos.js:quotasFiscais: as quotas com data e os donos fora da app
+  abatidos). Um imóvel entra no ano se essa conta foi dona dele algum dia
+  (fisco-titulares.js:fiscoQuotaNoAno), e uma casa vendida antes de 1 de
+  janeiro só entra com rendas dela recebidas no ano ou a caução devolvida
+  (fisco-resumo.js:fiscoVendidosComMovimentos).
+  Sem sessão é a do único proprietário (fisco-titulares.js:fiscoEu); com vários, os
   valores vão por inteiro e «A tratar antes de entregar» di-lo. Um
   movimento sem imóvel é da conta que o registou: conta por inteiro para
   quem o recebeu ou pagou, se é titular da declaração, e sem «pago por»
   conta para quem declara; de outro, fica fora. Com imóveis à vista e
-  nenhum com quota (só colabora), a página diz «Nenhum imóvel teu».
+  nenhum com quota (só colabora), a página diz «Nenhum imóvel teu», com a
+  frase do art. 19.º: «O Anexo F é de quem tem direito às rendas, pela sua
+  quota-parte…» — o dono ou, havendo usufruto, o usufrutuário, e não quem
+  tem só a nua-propriedade; quem só recebe as rendas por conta do dono não as
+  declara (fisco.js:vFisco). A nota dos comproprietários fora da app diz o
+  mesmo: contam só os que têm direito às rendas
+  (fisco-quadros.js:fiscoQuotaNotas).
+  Cada movimento conta pela quota do seu dia, fora a renda em atraso de um
+  mês anterior, que conta pela quota desse mês (Código Civil, art. 213.º
+  n.º 2; fisco-resumo.js:fiscoDataDaQuota), e o IMI, que conta pela quota de
+  31 de dezembro do ano anterior (CIMI art. 8.º), salvo a nota própria; «A
+  tratar» di-lo.
 - Titular. Sem conjunta é sempre A (cada um entrega o seu Anexo F). Em
-  conjunta, quem declara leva a sua letra (A por omissão) e entra também a
-  parte de quem está marcado como B, o cônjuge: um imóvel dos dois dá duas
+  conjunta entram eu e o cônjuge escolhido na situação do ano, seja qual for
+  a letra (fisco-titulares.js:fiscoTitulares); as letras são só a posição de
+  cada um no Rosto: o cônjuge leva a outra que não a minha
+  (fisco-titulares.js:fiscoLetra). Sem cônjuge escolhido entra só quem
+  declara — a app não junta ninguém pela letra —, salvo o cônjuge sem conta
+  dos bens comuns do casal, que leva o nome do dono de fora no cabeçalho do
+  texto e do PDF (fisco.js:fiscoQuemDeclara). Um imóvel dos dois dá duas
   linhas, uma por titular, cada uma com a sua quota-parte, e o contrato
   conta uma vez nos avisos e nos totais de contratos
-  (fisco.js:fiscoTitularDe, fisco.js:fiscoNContratos). Os subtítulos dizem
+  (fisco-titulares.js:fiscoTitularDe, fisco-resumo.js:fiscoNContratos). Os subtítulos dizem
   a parte quando não é inteira — «a tua quota-parte», «a tua parte e a do
-  titular B» — e nunca o nome de um filtro (fisco.js:fiscoParte). A lista do
-  A/B tem os donos de todos os imóveis com rendas no ano, quem declara à
-  cabeça com « (eu)», para o cônjuge com um imóvel só dele poder ser
-  marcado (fisco.js:fiscoDonosDoAno).
-- Isentos (6D). Um contrato isento fica na linha do 4.1, porque as
-  instruções do 6D pedem o campo do 4.1 onde o imóvel foi identificado, com
+  titular B» — e nunca o nome de um filtro (fisco-resumo.js:fiscoParte). A
+  lista do cônjuge tem os proprietários que não sou eu, primeiro os dos
+  imóveis com rendas no ano (fisco.js:fiscoDonosDoAno,
+  fisco.js:fiscoCandidatosConjuge), para o cônjuge com um imóvel só dele
+  poder ser escolhido.
+- Isentos (6D, 6F, 6H). Um contrato isento fica na linha do 4.1, porque as
+  instruções pedem o campo do 4.1 onde o imóvel foi identificado, com
   imposto zero; as rendas contam nas rendas e nos gastos do quadro, mas não no
   líquido nem no imposto — vão a `totais.isentos`, que o englobamento usa só
-  para a taxa (fisco.js:fiscoIsentosCard).
-- AIMI (9). Nunca é gasto. A página soma o AIMI pago no ano e estima a parte
-  que abate ao imposto: a do VPT dos prédios com rendas sobre o VPT de todos
-  os urbanos, até ao imposto das rendas (fisco.js:fiscoAimi). Sem o VPT de um
-  prédio, não estima — diz qual falta.
-- 4.2A, 4.2B e 4.2C. Contrato a contrato, a comunicação de fevereiro
-  (comunicada a dd/mm/aaaa, ou por comunicar); os contratos com a descida do
-  n.º 24, com as duas rendas; e a resposta do 4.2C só quando todos os
-  contratos celebrados desde 2024 estão confirmados dentro do limite
-  (fisco.js:fiscoReducoesHtml).
-- Modelo 44. Com a dispensa dos recibos ligada, as rendas sem recibo deixam
-  de ser falta e «A tratar antes de entregar» ganha a linha do Modelo 44,
-  com o prazo (fim de fevereiro desde as rendas de 2025;
-  fisco.js:fiscoPrazoModelo44).
+  para a taxa (fisco-quadros.js:fiscoIsentosCard). Cada quadro das isenções
+  tem o seu cartão, com o campo do 4.1, o imóvel, o n.º e a isenção, e o
+  código só nos quadros que o têm; os códigos e a lei vêm da versão do ano
+  (fisco-quadros.js:fiscoIsentosDoQuadro).
+- A taxa de cada linha. Com mais do que um período no ano, ou rendas depois
+  do termo sem renovação registada, o cartão diz as taxas pelas datas — «15 %
+  até 28/02, 10 % depois» —, só dos troços com rendas
+  (fisco-quadros.js:fiscoTaxaPorPeriodos, fisco-quadros.js:fiscoTermoSemRenovacao).
+  Uma renda moderada num ano cujo Anexo F ainda não saiu diz que o campo da
+  taxa de 10 % está por conhecer, a âmbar (fisco-quadros.js:fiscoModeradaPorConhecer).
+  Antes da primeira versão das regras, os cartões escondem a taxa, o imposto e
+  a regularização (fisco-quadros.js:fiscoSemRegras).
+- Quadro 10. Os contratos com a redução pela duração ou com a isenção de um
+  programa que acabaram no ano, um cartão por contrato e titular (em
+  conjunta, um contrato dos dois tem dois), pela ordem do impresso: o
+  regime, o n.º, o ano de início do benefício, a data e o motivo da
+  cessação, com os códigos da versão, a identificação matricial, o titular e
+  o NIF do inquilino ou o país (fisco-quadros.js:fiscoCamposQuadro10). O ano
+  de início do benefício que a app não sabe ao certo vai a âmbar, «a
+  confirmar», com o porquê (fisco-quadros.js:fiscoAnoInicioPorConfirmar).
+  Com o motivo que regulariza, a diferença estimada, sem juros, uma vez por
+  contrato; sem escalão na duração decorrida, a taxa é a base, e diz-se
+  assim (fisco-quadros.js:fiscoQuadro10Card). O cartão está na página entre
+  o quadro 9 e o Anexo J (fisco.js:vFisco).
+- A redução caída. A linha com a redução caída toda pelo n.º 20 (o senhorio
+  fez cessar antes de qualquer escalão) fica no 4.2 e diz «a redução caiu
+  (n.º 20): confirma o quadro», com o porquê, até a AT dizer se vai ao 4.1
+  (fisco-quadros.js:fiscoReducaoCaida).
+- AIMI (9). Nunca é gasto. É de quem o pagou: conta inteiro, sem quota nem
+  peso, para o titular do «pago por», e sem ele para quem declara
+  (fisco-titulares.js:fiscoAimi). A lista do quadro 9 tem os prédios com
+  rendas sobre os quais o AIMI incide — sem os rústicos, os de afetação de
+  comércio, serviços, indústria ou outros fins (a da caderneta, não a
+  finalidade do contrato), os do PAA e os comprados depois de 1 de janeiro
+  do ano, sobre os quais o AIMI desse ano não incidiu (CIMI art. 135.º-A
+  n.º 3; fisco-titulares.js:fiscoAimiExclusao).
+  Com os dois números da demonstração de liquidação do ano, o 9101 e o 9102
+  são eles e a parte que abate sai deles; sem eles, a página estima: o AIMI
+  pago × o VPT dos prédios da lista ÷ o dos urbanos sujeitos, até ao imposto
+  das rendas. Sem o VPT de um prédio, não estima — diz qual falta. Os dois
+  números escrevem-se no próprio cartão do AIMI e gravam-se na situação desse
+  ano (fisco-quadros.js:fiscoAimiDemonstracao, fisco-quadros.js:fiscoAimiMudou,
+  fisco.js:fiscoSetSituacao).
+- 4.2A, 4.2B e 4.2C. Contrato a contrato, a comunicação da duração do
+  período (comunicada a dd/mm/aaaa, por comunicar, ou fora do prazo, que é
+  NÃO; com a marca da app antiga por confirmar, «a confirmar na ficha do
+  contrato», nunca NÃO, como no PDF e no CSV —
+  fisco-quadros.js:fiscoComunicacaoDe); os contratos com o facto do
+  n.º 24, com as duas rendas e a renda que a app comparou, mesmo quando a
+  taxa não desceu, porque a AT pode aplicar os 5 pontos
+  (fisco-quadros.js:fiscoElegivel24); e a resposta do 4.2C só quando todos os
+  contratos celebrados desde 2024 estão confirmados dentro do limite. Os
+  limites que o 4.2C diz são as portarias do ano com as datas em que valem,
+  como no PDF, e a nota da versão (fisco-quadros.js:fiscoLimitesDoN23 com o
+  resumo, fisco-quadros.js:fiscoReducoesHtml).
+- Modelo 44. Com a dispensa dos recibos ligada no ano da Declaração, as
+  rendas sem recibo deixam de ser falta e, havendo contratos que pedem
+  recibo, «A tratar antes de entregar» ganha a linha do Modelo 44, com o prazo (fim de fevereiro desde as rendas de 2025;
+  fisco-resumo.js:fiscoPrazoModelo44).
+
+## As categorias que o IRS lê
+O IRS reconhece Rendas, Reembolsos, Impostos › IMI/AIMI/Imposto do selo e
+Devoluções ao inquilino por um id fixo (dados.js:CATS_DO_IRS), guardado em
+settings.catIds pela chave do nome atual e lido pelo dados.js:catIrsId. O
+nome muda à vontade, o id segue-o. A migração catsV=2 dá o id, uma vez por
+conta, a quem ainda tem o nome de origem; uma categoria renomeada antes fica
+sem id, porque não se adivinha.
+
+Um movimento lê-se pelo id (dados.js:txCatIrsId): primeiro a marca que leva
+(t.catIrs — o id e os nomes com que se gravou, que o save() carimba quando o
+nome é de uma categoria do IRS que mudou de nome, dados.js:carimbarCatIrs),
+depois a árvore desta conta, e o nome de origem quando a categoria não é
+dela. As categorias vivem em cada conta, e os movimentos de uma casa
+partilhada levam os nomes de quem os gravou: o nome que uma conta deu às
+Rendas não as tira da Declaração da outra. A marca só vale enquanto a
+categoria e a subcategoria do movimento forem as desses nomes, e por isso
+desliga-se sozinha quando mudam, também num cliente que não a conhece. O
+ehRenda, o isPassivo, as colunas do mapa e os planeados leem pelo mesmo id
+(irs-papeis.js:ehRenda, tipos.js:isPassivo, planeados.js:ctMoldeDaRenda): a
+caução é a das Rendas, e uma «Caução» noutra categoria fica por classificar.
+
+Mudar o nome leva o id (definicoes.js:moverEscolhas, no renameCat e no
+renameSub) e o tx dos planeados e dos modelos (definicoes.js:txEMoldesDaArvore),
+e «Repor as de origem» devolve os ids de origem e o nome de origem às
+categorias do IRS que o tinham mudado, com os movimentos, os planeados, os
+modelos e as escolhas, e a confirmação diz quais
+(definicoes.js:resetCats, definicoes.js:catsDoIrsRenomeadas). Apagar uma
+subcategoria cuja coluna do Anexo F difere da da categoria escreve em cada
+despesa a coluna que ela dava (t.irsCol, 'confirmar' incluído;
+definicoes.js:subColunasQueMudam), e a confirmação di-lo. Uma categoria do IRS sem id aparece à cabeça da
+página das categorias (definicoes.js:cartaoDasCategoriasDoIrs), só com uma
+candidata forte (definicoes.js:catIdsEmFalta: tem subcategorias com os nomes
+de origem dela, ou o próprio nome), com «Escolher»
+(definicoes.js:catIrsEscolher); o ⋯ de cada candidata pergunta «Esta
+categoria é a das Rendas?» (definicoes.js:catIrsPerguntar), e a resposta
+dá-lhe o id, e às subcategorias com o nome de origem (definicoes.js:catIrsDar).
+O «Fora dos totais» ligado numa delas diz, por baixo da linha, o que continua
+a declarar-se (definicoes.js:notaDaCategoria) — só o que o resumo conta
+(definicoes.js:defForaDeclara): nas receitas, as Rendas e todas as
+subcategorias delas e o reembolso do inquilino (o do condomínio ligado a um
+contrato também é renda), e os reembolsos que devolvem um gasto — do seguro,
+do condomínio, do Estado num imóvel — continuam a abater-lhe
+(irs-papeis.js:irsReceitaDe); fora fica só o do Estado sem imóvel (o do IRS)
+e um reembolso sem subcategoria. Nos pagamentos, o IMI, o selo e as
+devoluções da caução e de renda. Numa categoria de pagamentos fora dos
+totais, a linha diz que as despesas saem também do Anexo F, e a Declaração
+lista-as com a coluna que teriam (irs-papeis.js:irsColunaSemFora). As categorias e subcategorias com id
+não se removem: o ⋯ delas não tem «Apagar» nem nota (definicoes.js:menuDaCategoria),
+e o delCat e o delSub recusam-nas com «O IRS usa esta categoria: podes
+mudar-lhe o nome.» (definicoes.js:catDoIrs). Uma sem id remove-se como as
+outras.
+
+## A importação do Splitwise lança o custo dos donos
+O Splitwise exporta o custo total de cada linha e o saldo de cada pessoa.
+Num grupo só de donos, a app lança o custo total tal e qual: a Declaração
+reparte-o pela quota do imóvel, e a janela di-lo (splitwise.js:swQuotaHtml).
+Não há quota-parte na importação: aplicava-se duas vezes. Num grupo de duas
+ou mais pessoas a janela pergunta, obrigatoriamente, se alguém do grupo não
+é dono do imóvel (o inquilino ou outra pessoa) e quem
+(splitwise.js:swNaoDonosHtml); a parte dessas pessoas sai do custo, pelos
+saldos do CSV (splitwise.js:swParteDosDonos), e o custo do Splitwise e a
+parte que saiu ficam nas notas: só se deduz o gasto suportado por quem
+declara. A linha cujos saldos não dizem quem pagou fica de fora, listada, e
+a que cabe toda a quem não é dono também. A chave da linha continua a do
+custo total. Só quando a pessoa diz que o grupo tem dois ou mais donos e a
+app tem um dono só, sem comproprietários fora da app escritos, a janela pede
+as quotas dos outros donos na ficha do imóvel, com «Escrever as quotas»
+(splitwise.js:swEscreverQuotas).
+
+A categoria vem da categoria do Splitwise e, quando ela não diz nada
+(«General»), da descrição (splitwise.js:mapCat): o IMI e o AIMI às
+subcategorias que o IRS lê, a prestação do crédito à habitação, o
+mobiliário e os eletrodomésticos aos não dedutíveis, o resto a «Outros», a
+confirmar. Os nomes de origem passam aos desta conta pelo id
+(splitwise.js:swNaConta). A pré-visualização mostra, por grupo, a categoria
+e a coluna do Anexo F, e diz quantas ficam a confirmar.
+
+Ficam de fora, contados: os acertos entre as pessoas, pelo nome e, como
+rede, pela forma da linha (splitwise.js:swEhAcerto); os custos negativos,
+que são reembolsos e não despesas; as linhas noutra moeda, até se escrever
+o valor em euros, e a moeda vai às notas; as que já estão na base do
+imóvel, pela chave da linha (t.swKey, splitwise.js:swChave), contadas por
+multiplicidade; as apagadas de propósito, por quem quer que seja da casa:
+vivem na ficha do imóvel (p.swIgnoradas, uma lista com ids, que a fusão a
+três junta, e cada id é um resumo da chave — dados.js:swIdDaChave —, sem a
+descrição nem o valor), e nas definições só as de quem não pode escrever a
+ficha (splitwise.js:swIgnorar, splitwise.js:swIgnoradasDoImovel); e as de
+antes do «Só desde». O «Só desde» por omissão só corta quando o imóvel tem
+despesas do Splitwise importadas sem a chave (de antes de a app a guardar),
+pela data delas (splitwise.js:swDesdeOmissao); sem isso, é o
+ficheiro todo, e as repetidas e as apagadas apanham-se pela chave. A
+pré-visualização lista as de antes do «Só desde» que não estão no imóvel,
+com a data, a descrição e o valor: uma despesa lançada tarde no Splitwise
+vê-se ali. Uma linha sem data, ou com uma data que não existe
+(splitwise.js:isoDate), também fica fora.
+A pré-visualização diz quantas e quanto entram em cada ano, a âmbar nos
+anos cujo prazo da declaração acabou (splitwise.js:swAnoEntregue), e o
+«Anular a última importação» diz o mesmo do que sai, ano a ano. Anula-se só
+uma importação minha: um lote em que todos os movimentos foram criados por
+mim (splitwise.js:swLotesMeus).
 
 ## Segurar não é selecionar
 Um toque longo é um dedo parado sobre texto, e é isso que o browser espera
@@ -3334,7 +4751,12 @@ mudar de área é mudar de página.
 ### Deslizar entre os separadores de uma área
 No telemóvel (até 900px), os separadores de uma área são um carrossel:
 Imóveis, Grupos, Contratos, Pessoas, Visitas nas Casas; Movimentos, Planeados,
-Créditos no Dinheiro. Arrastar de lado na vista leva a página com o dedo, e
+Créditos no Dinheiro; Avaliação, Projeções, IRS na Análise
+(navegacao.js:AREAS — as portas do grupo «Análise» da gaveta, pela mesma
+ordem; com uma só à vista, não há fila nem área). Na Avaliação e nas
+Projeções os gráficos leem-se com o dedo (.chartbox[data-lido], no
+navegacao.js:SEP_NAO_ROUBA) e as tabelas que rolam de lado ficam com o
+arrasto: virar de separador é fora deles. Arrastar de lado na vista leva a página com o dedo, e
 largar depois de um quarto da largura, ou com um sacudir, acaba a viagem até
 ao separador vizinho (navegacao.js:sepArrastar, navegacao.js:sepArrastoFim).
 Largar antes disso devolve a página ao sítio, no --medio e na --curva-entra.
@@ -3422,7 +4844,7 @@ o gesto acaba (navegacao.js:sepArrastoMove).
 
 ### As abas da área, fora do #view
 As abas da área (Imóveis, Grupos, Contratos, Pessoas, Visitas; Movimentos,
-Planeados, Créditos) vivem na casa delas, por cima do `#view` e fora dele
+Planeados, Créditos; Avaliação, Projeções, IRS) vivem na casa delas, por cima do `#view` e fora dele
 (index.html:#abasArea), para ficarem paradas enquanto o painel desliza. Quem
 pinta continua a escrevê-las à cabeça da vista, como sempre
 (vistas.js:render, vistas.js:refrescarListasVivas e
@@ -3488,11 +4910,122 @@ para antes da compra da casa: o chão do cursor é o primeiro dia de pagamento
 desde a data de compra (planeados.js:primeiraDesdeACompra), mesmo num contrato
 com o início mais antigo; ver «A data de compra é o chão das datas da casa».
 
-Renda é o que é renda (irs.js:ehRenda): a caução e os empréstimos são passivo
+Renda é o que é renda (irs-papeis.js:ehRenda): a caução e os empréstimos são passivo
 e não contam. E conta pelo mês a que respeita, não pelo dia em que entrou
 (planeados.js:mesDaRenda) — a renda de setembro paga a 3 de outubro é de
 setembro. Contar qualquer movimento do contrato fazia a caução do primeiro dia
 passar pela renda do primeiro mês, e o mês saltava sem ninguém o confirmar.
+Na Declaração o papel de cada receita vem do irs-papeis.js:irsReceitaDe, pelo
+identificador fixo das categorias (dados.js:txCatIrsId): a caução conta como
+renda do ano em que se recebe, os reembolsos do inquilino são renda, o do
+condomínio sem contrato abate ao gasto do condomínio e o do seguro só se
+lista, a indemnização e as outras receitas prediais vão a linhas próprias
+(05 e 02), e o «Fora dos totais» dentro das Rendas não tira nada do Anexo F
+(ver «A Declaração resume, não declara»). O ehRenda lê pelo mesmo id e conta
+as Rendas «Fora dos totais»: a escolha dos gráficos não tira o mês ao
+planeado. O isPassivo também: a caução é a das Rendas, com o nome que tiver
+(tipos.js:isPassivo).
+
+Confirmar regista o dinheiro **no dia em que se confirma**, e não na data
+prevista: o «Confirmar» cria o movimento com a data de hoje
+(planeados.js:quickConfirmRec), e o «Rever» abre o formulário com ela, que se
+pode mudar (planeados.js:confirmRec). Vale para todos os planeados — a renda,
+a despesa, a prestação. O mês previsto vai no «Mês a que respeita»
+(planeados.js:recPeriodo): a renda de outubro confirmada a 15 de novembro é a
+de outubro, e o cursor não salta um mês; numa despesa ou numa prestação é o
+que o planeados.js:jaRegistado lê, e o «Preencher N em falta» continua a pedir
+novembro. O «Preencher N em falta» não é confirmar: são estimativas de meses
+passados e ficam com a data de cada mês, e nas rendas o mês de cada data vai
+no «Mês a que respeita» (cloud/painel.js:fillCriar).
+
+Numa renda cujo dia previsto é de outro ano que hoje, ou na renda de janeiro
+confirmada no próprio ano (paga antes do dia, pode ter entrado em
+dezembro), o «Confirmar» não regista logo: pergunta o dia em que entrou,
+numa folha só com esse campo, vazio e obrigatório (planeados.js:recPedeODia,
+planeados.js:recPerguntarDia, planeados.js:recConfirmarNoDia). O «Rever», o
+«Confirmar» da ficha do planeado e o toque no «Por confirmar» do imóvel
+perguntam o mesmo antes de abrir o formulário (planeados.js:confirmRec), que
+abre com o dia dito e não volta a perguntar. A renda conta no IRS do ano em
+que se recebe, e a de dezembro confirmada em janeiro tanto pode ter entrado
+num ano como no outro; um dia já escrito confirmava-se sem ninguém o ler. O
+mês a que respeita fica o previsto. A despesa e a prestação não perguntam. A
+folha abre depois de quem chamou acabar (planeados.js:quickConfirmRec), para
+ficar por cima do «Pede atenção», que se refaz a seguir ao Confirmar.
+
+Antes de registar uma renda, o Confirmar pergunta, uma de cada vez e só
+quando é o caso: o mês anterior com duas rendas, em que uma pode ser a deste
+mês paga antes do dia (planeados.js:recDuasRendasAntes); a retenção na fonte
+que a renda anterior teve e o planeado não tem, que passa ao planeado
+(planeados.js:recRetencaoProposta); e o planeado abaixo da renda do contrato,
+no mês corrente e no anterior (planeados.js:recAbaixoDoContrato,
+planeados.js:recRendaDoContrato) — «Entraram X» abre o formulário, que
+pergunta porquê.
+
+Uma renda registada à mão sugere o mês a que respeita pelo planeado da renda
+por confirmar mais antigo do contrato (movimento.js:txSugereMesDaRenda), e
+diz de onde veio quando não é o da data; sem ele fica em branco, que é o da
+data. Com o mês da data já pago e o planeado a vencer nos 31 dias seguintes,
+sugere o mês do planeado: a renda foi paga antes do dia. Numa «Renda em
+atraso» o mês é obrigatório e vem em branco: é ele que leva a renda ao ano
+certo e ao quadro 8. Numa renda ou caução nova com o mês de outro ano que a
+data, a data ainda a de hoje e vinda de um planeado, o Guardar pergunta «Em
+que dia entrou?» (movimento.js:txPedeODia).
+
+O planeado da renda guarda o que entra: com retenção na fonte, o montante é a
+renda do contrato menos a retenção, e quando a renda muda a retenção
+acompanha-a na mesma proporção (planeados.js:recRendaComRetencao). A renda
+ilíquida é o montante mais a retenção (irs-papeis.js:rendaBruta), e um
+montante igual à renda inteira contava a retenção duas vezes.
+
+O IRS conta a renda do recibo, antes da retenção, da comissão e de
+descontos. No Guardar e no Confirmar (Rever) de uma renda ligada a um
+contrato, com o montante mais a retenção abaixo do planeado da renda desse
+mês — o montante e a retenção dele, que são a renda em vigor nesse mês, e
+nunca o c.rent de hoje, que depois de uma atualização dava falsos alarmes
+—, a app pergunta «Entrou menos do que a renda: porquê?»
+(movimento.js:txRendaAbaixo, movimento.js:txPerguntarRendaAbaixo). Sem
+planeado nesse mês, no mês corrente e no anterior, compara-se com a renda do
+contrato (movimento.js:txRendaDoContratoNoMes); com planeado, com a maior das
+duas. A retenção na fonte é uma das saídas, à cabeça quando é a razão
+provável — um inquilino que retém, ou o que falta bate com uma taxa certa da
+renda —, e fora quando o que falta fica abaixo do mínimo da retenção
+(movimento.js:txRetencaoProvavel); escolhida, soma a falta à retenção e
+grava o montante como está. «Pagamento parcial» grava a renda como
+está, com t.parcial: o resto fica em dívida, o planeado não avança, o
+cursor não dá o mês por pago (planeados.js:rendaJaLancada), e o Confirmar
+seguinte regista só o resto, contando a renda do contrato quando o planeado
+está abaixo dela (planeados.js:recRestoDaRenda). Um desconto — a
+comissão da gestora, uma obra de reparação ou de melhoria paga pelo
+inquilino, um encargo do imóvel — grava a renda inteira e abre a despesa
+dele, com o valor, o dia e a categoria (movimento.js:TX_DESCONTOS_RENDA; a
+coluna do Anexo F fixa-se no movimento quando a categoria desta conta não a
+dá), para a pessoa conferir e guardar (movimento.js:txRendaAbaixoDesconto).
+Num encargo com o planeado no mesmo mês, oferece saltá-lo
+(planeados.js:recDoEncargoNoMes, planeados.js:recSaltarEncargo). Não há
+campo «Descontado». O «Retido na fonte» só aparece quando conta
+(movimento.js:txRetencaoAberta, movimento.js:txFiscoSect), e a dica diz que
+lá entra só o IRS que o inquilino entregou à AT.
+
+Os encargos que o contrato põe a cargo do inquilino (c.encargosInquilino)
+não se pedem ao senhorio nos meses em que o contrato está em vigor
+(planeados.js:recSuspensaPeloInquilino, planeados.js:ctEmVigorNoMes): o
+planeado desse encargo do mesmo imóvel não fica por confirmar, nem em
+atraso, nem no «Preencher», o Confirmar diz de quem é, e a ficha diz «Pago
+pelo inquilino». O arranque, e gravar o contrato ou o imóvel, passam à
+frente as ocorrências já vencidas (planeados.js:recSaltarEncargosDoInquilino);
+as que vêm esperam pelo dia delas, porque o contrato pode acabar antes. O
+encargo do planeado reconhece-se pelo planeado da ficha do imóvel
+(tx.propRec) ou pela categoria que o IRS lê
+(planeados.js:recEncargoDoInquilino), nunca pelo nome.
+
+Um contrato com o termo passado, sem «Terminar», com rendas registadas de
+meses depois do termo (planeados.js:ctRendaDepoisDoTermo) guarda o planeado
+da renda, sem fim: renovou-se sozinho (Código Civil, art. 1096.º), e apagar
+o planeado calava as rendas que continuam a entrar e que se declaram.
+
+Recusar uma renda (cloud/painel.js:CW.rejectRec) ou largá-la com o «Começar
+a partir de hoje» (cloud/painel.js:comecarHojeFrase) diz que, se entrou, se
+declara na mesma (cloud/painel.js:rendaAindaSeDeclara).
 
 Chegou a empurrar só para a frente, com medo de ressuscitar confirmações. Era
 um medo mal posto: uma confirmação não é um estado do planeado, é um
@@ -3537,7 +5070,10 @@ data de facto: um planeado (a data é a próxima ocorrência) e um modelo que n�
 regista o movimento ficam de fora; um movimento sem imóvel não tem compra; o
 de um grupo ou de «Todos os imóveis» também não — «Todos» já só parte pelos
 imóveis comprados nessa data (saldos.js:imoveisDeTodos), e num grupo a compra
-de uma casa não diz nada da data do movimento inteiro.
+de uma casa não diz nada da data do movimento inteiro. Do mesmo modo, «Todos»
+não se reparte por um imóvel vendido antes da data do movimento (no dia da
+venda ainda entra; sem data, num planeado ou num modelo, os já vendidos até
+hoje ficam de fora).
 
 O preenchimento das rendas em falta segue a mesma regra: a origem de um plano
 nunca é antes da compra da casa (planeados.js:origemDoPlano), o cursor da
@@ -3655,6 +5191,22 @@ suave; as assinaturas vão duas por linha, num traço desenhado. Todas as
 páginas têm o rodapé «Feito com o Rendorium» e «Página N de M», escrito no
 fim, quando já se sabe o M. O escritor é o mesmo para o Anexo F
 (fisco-pdf.js:fiscoPdf), com os quadros num cartão por contrato.
+
+Os botões que abrem um campo dentro do formulário do contrato («Escrever outra
+taxa», «Outro encargo») são botões pequenos com contorno e letra de ação
+(estilos.css:.ct-abre); o imposto abre no lugar do botão, por baixo da renda
+líquida, com o campo e a dica dentro de um .form (contrato.js:ctTaxaOutra),
+sem nada por cima do campo.
+
+Por baixo de «Este contrato tem alguma particularidade fiscal?», quando as
+datas abrem uma isenção com confirmação (a renda antiga do 6H, o
+ex-alojamento local do 6F) e nenhuma está escolhida, uma frase nomeia-a, mesmo
+com o interruptor desligado (contrato.js:ctParticularidadeCaso).
+
+A comunicação da duração vive à cabeça do cartão «Perante a AT», num bloco
+com a borda de aviso enquanto está por marcar, com o botão para a marcar
+(que pede o dia, sem nenhum proposto); marcada, diz «feita»
+(contrato.js:ctComunicacaoBloco).
 
 ## As Pessoas e as Visitas
 «Pessoas» é a porta da casca para os Inquilinos, os Proprietários e os
@@ -3808,7 +5360,10 @@ que se mantêm.»; com um só, o nome; só com os Contratos ligados se fala
 deles); a ficha sai da lista e o id sai dos contratos. O Anular repõe as
 fichas, e cada uma no seu lugar nos contratos, sem tirar quem lá tenha
 entrado entretanto; os documentos só saem do IndexedDB quando o Anular
-expira.
+expira. Com rendas de um ano por entregar nos contratos deles, a confirmação
+diz o que a Declaração perde, como a ficha — com um, a mesma frase dela
+(cloud/selecao-listas.js:selLAvisoInquilinos); apagar contratos pela seleção
+diz o mesmo de cada um (cloud/selecao-listas.js:selLAvisoContratos).
 
 Nas visitas a barra tem Realizada, Falta e Apagar. Realizada e Falta só
 estão ligadas com todas as marcadas agendadas e que posso alterar
@@ -3929,6 +5484,11 @@ texto abre o painel com o foco na primeira escolhida
 (lista-movimentos.js:txEtiqAbrir), o × limpa-as, e o nome inteiro está no
 aria-label; desligado não há chip, porque o menu da casa é de escolha única.
 Saem com o «Limpar», com o limpar dos estados vazios e com o × do chip.
+Um aviso da Declaração leva aos Movimentos já filtrados
+(navegacao.js:goMovimentos): o ano, o imóvel, a categoria pelo id, o tipo e
+o contrato — este num chip com ×, que sai ao deixar os Movimentos (o txCt),
+e uma receita nova a partir do filtro já vem ligada a ele
+(lista-movimentos.js:newTxFromFilters).
 Tocar num chip da linha (lista-movimentos.js:txPorEtiqueta) repinta o painel
 por dentro e devolve o foco ao chip novo da mesma etiqueta. Um filtro comum
 não guarda etiquetas: aplicá-lo limpa as escolhidas
@@ -4033,7 +5593,11 @@ por «Apagar», para o botão ser vermelho: «Apagar 2 imóveis» só com os meu
 só com os de outros, e «Apagar 1 imóvel e sair de 2» com os dois. De um só
 imóvel de outra pessoa, a frase é a da ficha; de vários, a de
 cloud/selecao-listas.js:selLSaidaFrase; com os dois, acaba em «O Anular só
-repõe os teus.». Os meus apagam-se na base, com o Anular
+repõe os teus.». Nos meus com outros donos, a frase diz quem mais os perde
+— também nos meses em que foi dono — e oferece «Transferir o controlo»
+(cloud/selecao-listas.js:selLAvisoPartilhados); sair de vários diz o mesmo
+que sair de um: a quota a partir de hoje, as de antes guardadas até ontem, e
+o PDF e a folha de cálculo dos anos por entregar. Os meus apagam-se na base, com o Anular
 (cloud/selecao-listas.js:selLApagarImoveisLocal); dos outros saio no
 servidor. Os pedidos vão todos, um que falhe não trava os outros, e o aviso,
 um só, espera pelas respostas e diz o que ficou como estava
@@ -4146,6 +5710,17 @@ Confirmar (primário, quickConfirmRec), Rever (o formulário, confirmRec) e o
 mesmas linhas vão nas linhas dos contratos (cloud/painel.js:pendBlock; ver
 «Os Contratos»).
 
+Os planeados de um imóvel vendido param no dia da venda
+(planeados.js:recDepoisDaVenda, planeados.js:recPorConfirmar): o que é de
+antes continua por confirmar, e o de depois não aparece no «Pede atenção», no
+sino, nos Planeados, na grelha da agenda (calendario.js:calPlaneados) nem no
+preenchimento (cloud/painel.js:CW.doFillMissed), e o Confirmar recusa-o com
+o dia da venda. O «Estado» da ficha diz «Imóvel vendido a dd/mm/aaaa». Nada
+se apaga: é a data que corta, e o «Desfazer venda» devolve-os. Um planeado de
+um grupo ou de «Todos os imóveis» não se corta. A ficha do planeado do seguro
+da ficha do imóvel diz que não entra no Anexo F, pela coluna que a despesa
+teria (planeados.js:recSeguroNoIrs).
+
 «Começar a partir de hoje» (cloud/painel.js:CW.startFromToday) vive no ⋯ das
 linhas por confirmar quando há pelo menos uma data em atraso
 (planeados.js:recPodeComecarHoje), no toque longo e como primeiro botão da
@@ -4170,11 +5745,29 @@ de cada vez com dois ou mais períodos passados sem movimento
 gravar a hipoteca): desde quando, o que falta (planeados.js:recRetroMeses),
 quanto e com que etiqueta. «Registar os N» abre a janela do preenchimento
 (cloud/painel.js:CW.fillMissed), com as datas, o total e o aviso de que é uma
-estimativa; «Agora não» guarda no aparelho quantos faltavam
+estimativa — nas rendas de um contrato, que entram na Declaração como rendas
+recebidas, a conferir com os recibos, e que a etiqueta «Estimativa» se tira
+de cada uma depois de conferida; «Agora não» guarda no aparelho quantos faltavam
 (planeados.js:recRetroAgoraNao; a chave gi_retro_agora_nao é
 planeados.js:RETRO_LS), e a faixa só volta a esse planeado se passarem a
-faltar mais. Gravar um contrato antigo abre a mesma janela sozinha, uma vez
-por planeado novo (cloud/painel.js:offerFill); os planeados dos dados de
+faltar mais. Nos planos que não são hipoteca, a janela lista cada período
+com o seu valor, já escrito com o do plano (cloud/painel.js:fillLista): muda-se
+o de um aumento ou de um mês diferente, e um vazio (ou 0) não se regista; o
+total acompanha (cloud/painel.js:CW.fillTotal) e, sem valor nenhum, o erro fica
+junto da lista. Numa renda de contrato, o mês com uma renda paga só em parte
+entra na lista no lugar do seu mês, com «· resto» no rótulo e o que falta
+escrito (planeados.js:linhasPorPreencher, que lê planeados.js:ctRendasEmDivida
+e planeados.js:recRestoDaRenda, a retenção incluída); registá-lo cria a renda
+desse mês com esse valor, sem a marca de parcial, e o mês deixa de estar em
+dívida. A faixa «vem de trás» conta-o no total e no botão. Um contrato que já terminou não tem planeado, mas tem o plano
+que teria (planeados.js:ctPlanoTerminado), até ao dia em que acabou mesmo
+(a cessação) ou, sem ela, ao termo: a mesma janela abre-se para ele
+(cloud/painel.js:CW.fillContrato), sem «Começar a partir de hoje», e regista
+as rendas sem mexer em planeado nenhum. O botão da ficha de um contrato em
+vigor abre a do planeado da renda (cloud/painel.js:CW.fillMissed). Gravar um contrato antigo abre a mesma janela sozinha, uma vez
+por planeado novo (cloud/painel.js:offerFill) — ou, num contrato adicionado já
+terminado, uma vez por contrato, com uma só renda em falta que seja
+(cloud/painel.js:contratoTerminadoNovo); os planeados dos dados de
 exemplo nascem conhecidos (cloud/painel.js:refreshKnown, a seguir ao
 arranque.js:seed), e não a abrem para rendas de contratos inventados.
 
@@ -4302,6 +5895,21 @@ overflow-y:clip, que deixa os lados à vista), porque um vizinho de seis
 semanas tem mais uma fila do que um mês de cinco, e ela ficaria por cima da
 legenda. A fila a mais só aparece depois de largar, quando a fita abre o
 espaço (continuidade.js:aFitaAbreEspaco).
+
+Um planeado de um encargo que um contrato em vigor põe a cargo do inquilino
+está suspenso: sai da lista, do «Por confirmar» e do calendário, e fica numa
+secção «Suspensos» que diz de quem é o encargo e até quando
+(planeados.js:recSuspenso, planeados.js:recSuspensosHtml). O primeiro dia
+passado à frente fica em r.saltadoDesde; desligado o encargo, ou acabado o
+contrato mais cedo, as ocorrências desde esse dia que já não são do
+inquilino e não têm movimento voltam a pedir-se.
+
+Uma renda com o mês pago só em parte pede o resto: a linha e o total do «Por
+confirmar» (nos Planeados, na Agenda, no sino e na Visão geral) mostram-no,
+com «Em dívida: 300,00 € da renda de setembro (pagos 500,00 € de 800,00 €)»
+(planeados.js:recEmDivida, planeados.js:recMontanteAPedir); a faixa «vem de
+trás» di-lo à parte, e a ficha do contrato e a do inquilino listam as rendas
+por receber, cada uma com o seu valor (planeados.js:ctRendasEmDivida).
 
 ### A hipoteca lê-se da FINE ou do contrato
 No topo do formulário da hipoteca, antes de qualquer campo, está o «Ler a
@@ -4443,6 +6051,12 @@ Uma coisa fica de fora, de propósito: o **PDF do contrato** tem regras
 próprias e já escreve por extenso («5 de março de 2026»,
 contrato-pdf.js:dataLonga).
 
+As datas que o IRS lê só se guardam se existirem (dados.js:dataExiste): a
+celebração, as renovações (uma com o início que não existe cai, e um fim que
+não existe fica em branco), a data de compra, o mês da renda (01 a 12) e as
+datas do CSV do Splitwise, que com «12/31/2025» ou «2025-02-30» ficam sem
+data (splitwise.js:isoDate).
+
 A data que a conversão de uma visita escreve **dentro das notas** de um
 inquilino (visitas.js:visConverte) também mudou, e essa é prosa **gravada**,
 que sobe para o servidor. O que já está escrito nas fichas antigas fica como
@@ -4475,6 +6089,20 @@ estava a fazer.
 
 Era invisível no telemóvel, onde a gaveta está fora do ecrã — por isso durou.
 Fica um teste sobre a escada inteira.
+
+**Janelas empilhadas.** Com duas ou mais janelas abertas, a de cima mostra, à
+esquerda do título, a seta para trás («Voltar», um `.iconbtn` de 44px ao dedo,
+a primeira do foco), que fecha só essa pelo caminho do «voltar»: com
+alterações por guardar, pergunta «Sair sem guardar?» por essa janela. O X
+fecha todas de uma vez («Fechar todas as janelas»): se alguma tiver alterações
+por guardar, pergunta uma vez («Tens alterações por guardar nas janelas
+abertas.»), e «Continuar a editar» deixa tudo como estava. Saem todas ao mesmo
+tempo, e os toques a meio da saída engolem-se. O véu, o Escape, o «voltar» do
+Android e o arrasto da folha são sempre um passo atrás. Na pergunta «Sair sem
+guardar?», o X e a seta são o caminho seguro: fecham só a pergunta. Com uma
+janela só não há seta, e o X fecha-a. O título de uma janela encolhe até duas
+linhas e corta com reticências; nunca empurra o X para fora
+(componentes.js:setaDaPilha, componentes.js:fecharTodas).
 
 ## O hambúrguer só existe onde há gaveta
 
@@ -4657,6 +6285,20 @@ velha demais fica acima do de entrada e tranca também as escritas
 (novidades.js:gateAtualizar, e o CW.trancado que a api() respeita): velha
 demais para se usar é velha demais para escrever.
 
+O servidor também o sabe. A app diz a versão no cabeçalho X-Versao de cada
+pedido (nucleo.js:api, nucleo.js:versaoDestaApp), e o POST /api/sync de uma
+versão abaixo da mínima do /versao.json do deploy é recusado com 426, sem
+gravar (worker/src/rotas/estado.js:recusaPelaVersao,
+worker/src/lib/escritas.js:versaoRecusada); a app tranca com a mínima que o
+servidor disse (nucleo.js:trancarPelaVersao), e o que ficou por enviar fica
+no aparelho. Sem o cabeçalho, das versões de antes dele, ou sem se saber a
+mínima, passa: o servidor não obriga toda a gente a atualizar de uma vez. Ao
+voltar a rede, e à frente no máximo de dez em dez minutos, a app lê a mínima
+outra vez (nucleo.js:versaoMinimaAoVoltar); a versão nova só se instala no
+arranque, para não se perder um formulário a meio. A mínima
+(avisos.js:VERSAO_MINIMA) sobe quando uma versão antiga estragava os dados
+que a nova escreve.
+
 ## A app não afirma nem decide antes de saber
 Entre abrir a app e o primeiro estado do servidor chegar há uma janela — um
 instante com rede, seis segundos no pior caso. Nessa janela o que está no
@@ -4690,6 +6332,14 @@ cativo: o estado em que ela não decide não é «sem rede», é «antes de sabe
 Os dados de exemplo não se carregam em produção, e isso pergunta-se antes de
 escrever o botão (espera.js:podeExemplo), e não depois, a apagá-lo do DOM.
 
+Uma ação que só se cumpre quando o servidor responde ocupa o seu botão logo ao
+toque (imovel.js:imvAcaoComecou): «A guardar…» com a roda na cor da letra,
+aria-busy e aria-disabled (não disabled: o foco fica), e um toque a mais não
+manda o pedido outra vez. O ecrã muda quando a resposta chega, e não antes.
+Numa falha o botão volta ao rótulo e o aviso diz porquê. Um repinte a meio
+desenha o botão já ocupado (imovel.js:imvBotaoDaAcao). É o «É só meu» dos
+donos, no «A tratar» da Declaração e no cartão das quotas.
+
 ## A sincronização: o que é daqui e o que é do servidor
 A app escreve no aparelho e sincroniza depois: cada gravação agenda um envio
 das diferenças para o retrato do que o servidor já tem (nucleo.js:pushNow), e
@@ -4709,8 +6359,9 @@ aqui fica por cima (nucleo.js:pendentesLocais, nucleo.js:reporPendentes), e o
 push seguinte envia-o. Uma casa ou um registo que o servidor também tem não
 vai inteiro por cima: funde-se com o do servidor e com a base deste aparelho
 (nucleo.js:fundirCasaLocal, nucleo.js:fundirRegistoLocal; ver o parágrafo a
-seguir). As marcas (os campos com _), os donos e as quotas são sempre do
-servidor (nucleo.js:fundidoComServidor). Duas exceções: uma base de outra
+seguir). As marcas (os campos com _), os donos, as quotas, os de fora e o
+histórico das quotas são sempre do servidor (nucleo.js:fundidoComServidor).
+Duas exceções: uma base de outra
 conta cede ao servidor inteira, e sem retrato os dados locais só sobem se o
 servidor estiver vazio. Trocar o db pelo do servidor, como se fazia, perdia o
 que se escreveu offline e o que um 429 recusou.
@@ -4798,9 +6449,28 @@ outra maneira), o que o servidor já tem não sobe antes do primeiro estado
 (nucleo.js:pushNow), e ao ler os campos simples são os do servidor e as
 listas com ids juntam-se (nucleo.js:baseSemListas).
 
+As definições que o servidor ainda não tem migradas sobem uma vez, logo a
+seguir à leitura: a base fica sem a migração (nucleo.js:definicoesDaBase), e
+a diferença sobe com a marca. Uma leitura com mais de um minuto sem envio, ou
+vinda do arranque, não sobe a migração: espera pela leitura seguinte. Uma
+marca nova entra em nucleo.js:MIGRACOES_DAS_DEFINICOES com os campos que
+muda (ver nas armadilhas «Uma marca de migração nas definições não pode vir
+do blank, e não sobe sozinha»).
+
+Um contrato que o servidor ainda não tem com as comunicações migradas
+(fisco.comunicacoesV) não sobe por isso: cada aparelho migra igual ao ler, e
+o retrato é o da forma migrada. A base fica com as comunicações de antes da
+migração (nucleo.js:comunicacoesPorMigrar), guardada no aparelho, e a fusão
+ao ler usa-a migrada (nucleo.js:contratoMigrado); a migração sobe com a
+primeira alteração que alguém faça ao contrato. Como nas definições, uma base
+por migrar de uma leitura com mais de um minuto, ou vinda do arranque, espera
+pela leitura seguinte (nucleo.js:MIGRACOES_FRESCAS_MS).
+
 Os anexos sobem à parte dos registos. Guardar um anexo no aparelho é também subi-lo
 (cloud/anexos.js: o idbPut embrulhado → subirAnexo), com a casa a que pertence quando já se
-sabe (cloud/anexos.js:casaDoAnexo); uma foto começa a subir mal é escolhida, ainda sem casa,
+sabe (cloud/anexos.js:casaDoAnexo — a de um movimento é a do imóvel dele, e num dividido a da
+última parte, a mesma a que o servidor o prende: cloud/anexos.js:casaDoMovimento); uma foto
+começa a subir mal é escolhida, ainda sem casa,
 com o nome do ficheiro. Se a gravação do registo chegar ao servidor antes de o upload acabar
 — acontece com quatro em cinco fotos —, o linkFiles dela não encontrou o anexo; quando o
 upload acaba, o cliente pede ao servidor para o prender ao registo da casa que já o refere
@@ -4844,6 +6514,36 @@ um ritual só (nucleo.js:encerrarSessao): num simples sair a base e o retrato
 ficam, apagar a conta leva-os. E um 401 de uma palavra-passe errada não põe
 ninguém fora (nucleo.js:sessaoCaiu).
 
+## Repor uma cópia com sessão não apaga o que é dos outros
+Sem sessão, repor uma cópia de segurança substitui a base do aparelho. Com
+sessão, a reposição muda a conta e os outros aparelhos, e por isso é registo a
+registo (copias.js:planoDaReposicao, com as regras de
+nucleo.js:regrasDaReposicao): a app lê a conta primeiro, e sem a ler não
+repõe. O que o servidor tem mais recente do que a cópia fica como está; o que
+é de uma casa com outras pessoas (comproprietários, colaboradores, de outro
+dono) ou que outra conta criou ou escreveu nunca sai; o que a cópia tem e a
+conta já não tem volta, salvo o que outra conta criou numa casa com outras
+pessoas, ou uma casa que não era minha; e só sai o que é só meu e a conta já
+tinha antes da cópia. Um imóvel que sairia com registos que ficam, fica. As
+definições e o meu perfil seguem a regra de manter; os outros proprietários
+vêm do servidor.
+
+«Mais recente» mede-se pelo relógio do servidor: cada registo leva o
+instante da versão que o aparelho leu (_atServidor), e a cópia leva à frente
+um cabeçalho com o instante em que se fez e até onde o aparelho tinha lido
+(copia.feitaEm, copia.servidorAte; copias.js:cabecalhoDaCopia). Uma cópia sem
+cabeçalho usa o dia do nome do ficheiro, e sem nenhum dos dois nada do que
+está na conta sai. O envio que se segue não manda o «del» do que a reposição
+tirou e é protegido, até um envio chegar ao servidor ou passarem dez minutos
+(nucleo.js:reposicaoArmada). A pergunta diz a data da cópia, que com sessão
+muda a conta e os outros aparelhos, quantos movimentos (por ano) e contratos
+saem, o que volta e o que fica como está (copias.js:perguntaDaReposicao).
+
+Uma casa acabada de criar com os donos fora da app ou com o histórico das
+quotas escritos guarda-os no servidor (ver «Os donos fora da app», nos
+Grupos partilhados); se a casa voltar sem eles, a app avisa uma vez, para os
+confirmar na ficha (nucleo.js:avisarQuotasQueNaoVieram).
+
 ## As Definições
 A raiz é a do canvas de 2026-10 (M-Definicoes): três secções — Conta,
 Dinheiro e IRS, App —, cada uma com o rótulo e as linhas numa lista com
@@ -4865,7 +6565,7 @@ Uma linha diz a secção, a ordem, o rótulo, o ícone e o resumo (que pode ser
 uma função, lida a cada pintura), e mais: page, a subpágina que abre, ou ir,
 o separador onde a coisa vive (go), que nenhuma das de hoje usa: uma linha
 das Definições não leva para fora delas — a situação fiscal vive só na página
-do IRS · Anexo F, os Colaboradores nas Pessoas e os Grupos nas Casas; cracha,
+do IRS, os Colaboradores nas Pessoas e os Grupos nas Casas; cracha,
 uma função que devolve o número do crachá, que a navegação lateral mostra
 (nenhuma das de hoje o usa: o crachá dos pedidos dos Grupos vive na aba
 deles e na linha da gaveta, servicos.js:crachaDe); se, uma função que diz
@@ -4948,14 +6648,34 @@ As páginas:
   para goSet('irs')), e os textos que ensinam o caminho para as etiquetas e
   para a coluna do Anexo F de uma categoria dizem «Definições → Categorias,
   etiquetas e IRS» (movimento.js:addTxTag, cloud/selecao.js:CW.selEditar,
-  fisco.js:fiscoAvisos, fisco.js:fiscoKpis).
+  fisco-avisos.js:fiscoAvisos, fisco.js:fiscoKpis). A coluna do Anexo F
+  oferece «A confirmar em cada despesa», e a omissão de uma categoria sem
+  regra é «A confirmar (por omissão)», a âmbar; o vazio de uma categoria com
+  regra de origem grava-se «a confirmar», e o de uma subcategoria com regra
+  de origem grava «Como a categoria» (dados.js:IRS_MAPA_HERDA), que o menu
+  mostra como o vazio (definicoes.js:setIrsMapa, definicoes.js:colunaDoAnexo);
+  sem regra de origem, o vazio apaga a chave. O AIMI
+  não tem menu: «Não dedutível · vai ao quadro 9» (definicoes.js:colunaDoAimi).
+  As notas das regras de origem (dados.js:IRS_MAPA_NOTAS) ficam por baixo da
+  subcategoria, e o cartão do art. 41.º diz o mesmo que o guia de declarar as
+  rendas (definicoes.js:cartaoDoArt41). As categorias que o IRS lê não têm
+  «Apagar» (ver «As categorias que o IRS lê»).
 - «Importar e cópias» (definicoes.js:vImport, D-DefDados): a cópia de
-  segurança e a exportação lado a lado — os Movimentos e, com a Declaração
-  ligada, o Anexo F do ano (fisco.js:fiscoCsv), os dois só com o que é meu —;
-  o Splitwise, com o ficheiro escolhido ou colado (o imóvel, a quota-parte e
-  a pré-visualização ficam na janela seguinte, splitwise.js:swMapModal) e
-  «Anular a última importação (N movimentos, dd/mm/aaaa)»
-  (definicoes.js:ultimaImportacao); e «Apagar todos os dados» — com sessão, o
+  segurança (repor com sessão segue «Repor uma cópia com sessão não apaga o
+  que é dos outros»; o cartão diz o que a reposição faz — sem sessão,
+  substitui os dados deste aparelho e mostra antes o que sai; com sessão,
+  traz de volta o que a cópia tem e mantém o que outros registaram e o que é
+  mais recente) e a exportação lado a lado — os Movimentos só com o que é meu e,
+  com a Declaração ligada, o Anexo F do ano (fisco-exportar.js:fiscoCsv), que
+  é o da Declaração, com os imóveis de quem declara contigo; por baixo dele, a
+  nota diz quantos pontos ficam em «A tratar antes de entregar», com o botão
+  para a Declaração (definicoes.js:notaDoCsvDoAnexo) —;
+  o Splitwise, cujo cartão diz que a app lança o custo de cada despesa, sem a
+  parte de quem não é dono, e que a Declaração conta a quota do imóvel, com o ficheiro escolhido ou colado (o imóvel, o «Só desde» e
+  a pré-visualização ficam na janela seguinte, splitwise.js:swMapModal; ver
+  «A importação do Splitwise lança o custo dos donos») e «Anular a última
+  importação (N movimentos, dd/mm/aaaa)», só de uma importação minha
+  (definicoes.js:ultimaImportacao, splitwise.js:swLotesMeus); e «Apagar todos os dados» — com sessão, o
   cartão diz porque não se apaga aqui e dá «Terminar sessão» e «Apagar a
   conta» em vez do botão.
 - «Valores por omissão» (definicoes.js:vDefaults, M-ValoresOmissao): duas
@@ -5030,8 +6750,9 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
   «Editar casas partilhadas», na ficha do outro (ou «Casas partilhadas» em
   cada ligação, na Segurança sem os Proprietários), abre «Partilha com <nome>»
   (partilha.js:CW.sharesModal): as minhas casas com a caixa que as adiciona
-  ou remove (a nova traz as quotas ao marcá-la; a que sai diz que o outro
-  deixa de a ver), e por baixo as que o outro partilha comigo; cada casa
+  ou remove (a nova traz, ao marcá-la, a divisão real e a pergunta «… já era
+  dono deste imóvel?» — ver «Os donos fora da app», nos Grupos partilhados;
+  a que sai diz que o outro deixa de a ver), e por baixo as que o outro partilha comigo; cada casa
   partilhada mostra a divisão em vigor, a proposta por responder (confirmar,
   rejeitar ou cancelar ali mesmo) e «Propor nova divisão», que abre os
   campos com a divisão atual (partilha.js:quotasDaCasaHtml).
@@ -5247,8 +6968,117 @@ apaga-o.»); quem não tem acesso leva 404. É o grau que decide o caminho:
   (worker/src/lib/acesso.js:redistribuirQuotas: 2 casas decimais a somar
   exatamente 100, o resto do arredondamento para a maior; sem quotas
   guardadas, `ownerShares` sai e fica em partes iguais). `ownerIds` fica com
-  os que ficam, e a proposta pendente da casa apaga-se. É a única escrita das
-  quotas que não passa por uma proposta aceite.
+  os que ficam, e a proposta pendente da casa apaga-se.
+
+Sair, apagar uma conta, entrar numa casa pela partilha de uma ligação e as
+mudanças nas partilhas e nos grupos que tiram alguém de uma casa são as
+únicas escritas das quotas que não passam por uma proposta aceite. Todas fecham o período: as quotas de antes vão para o
+quotasHist da casa até ontem, em Lisboa
+(worker/src/lib/acesso.js:fecharQuotasHoje). Deixar de partilhar uma casa
+numa ligação, cortar a ligação, tirar a casa de um grupo, apagar o grupo,
+sair dele ou ser removido fecham-no como sair do imóvel
+(conexoes.js:fecharQuotasDeQuemSaiu): a quota de quem sai vai para os que
+ficam, e a proposta pendente cai; uma casa que quem saiu ainda tem por outro
+caminho não se toca. Apagar uma conta passa a quota dela pelos que ficam, como
+uma saída (worker/src/lib/acesso.js:redistribuirQuotas). A purga lê os donos
+de todas as casas numa consulta só
+(worker/src/lib/acesso.js:participantesDeCasas).
+
+Entrar também fecha o período: partilhar uma casa numa ligação, o dono de um
+grupo aceitar alguém nele, um imóvel entrar num grupo (também uma casa
+reposta, que desfaz a saída) ou um pedido de partilha aceite fecham-no na
+véspera (worker/src/rotas/conexoes.js:fecharQuotasDeQuemEntrou,
+worker/src/lib/acesso.js:fecharQuotasNaEntrada; worker/src/rotas/grupos.js:rotasGrupos,
+worker/src/rotas/colaboradores.js:rotasColaboradores), com os donos e as
+quotas de então e a marca `entrada` com quem entrou; quem entrou não é dono
+nesses dias até a proposta seguinte dizer desde quando. Em cada casa assim,
+a app abre a janela das quotas a perguntar se quem entrou já era dono antes
+de entrar na app — «desde sempre», por omissão, ou «desde um dia» —, como
+depois de uma partilha (cloud/partilha.js:abrirJanelasDaEntrada,
+cloud/partilha.js:entradasPorResponder); quando quem entrou sou eu, a janela
+di-lo na primeira pessoa («Já eras dono antes de entrar na app?»,
+imovel.js:imvPropostaCorpo). Uma entrada que não muda a Declaração (quem
+entra fica a 0 %) não abre período nem janela, e a proposta pendente cai.
+Criar um grupo e partilhá-lo não fecham nada: só o dono entra, com casas
+dele.
+
+**As quotas com data.** A quota de cada um muda com uma data. Uma proposta de
+divisão leva as percentagens entre as contas, acertadas a 2 casas decimais e
+a somar exatamente 100 — só se acerta o arredondamento, até 0,05 pontos por
+percentagem (worker/src/lib/acesso.js:acertarQuotas) —, os comproprietários
+sem conta, em % da casa inteira (null por confirmar, [] «não há outros»;
+worker/src/lib/acesso.js:validarFora), e desde quando valem: hoje ou antes,
+em Lisboa, nunca depois (worker/src/rotas/casas.js:propostaDoCorpo), ou
+`'sempre'` (worker/src/lib/acesso.js:DESDE_SEMPRE, «já era assim»): as quotas
+novas valem também para trás, o estado de hoje não fica guardado, os
+períodos fechados só porque quem agora é dono entrou na app saem, e os de
+fora por confirmar passam a confirmados; as mudanças guardadas antes (uma
+saída, uma proposta com data) ficam. As
+propostas pendentes chegam no /api/state com o fora e o desde, para quem
+aprova ver o que aprova (worker/src/rotas/estado.js:rotasEstado). Com um
+dono só aplica-se sem pedir. Aplicar (worker/src/lib/acesso.js:aplicarQuotas)
+põe o estado que acaba no quotasHist da casa, [{ate, ownerIds, ownerShares,
+fora}] por ordem de ate, com ate na véspera do primeiro dia do novo
+(worker/src/lib/acesso.js:quotasComHistorico). Uma data que cai num período
+já guardado corta esse período na véspera e tira os seguintes: é assim que
+se corrige uma data errada, e os donos de agora, todos de acordo, reescrevem
+um período em que estava quem já saiu. Sem data, confirmar os de fora vale
+também para trás, nos períodos em que estavam por confirmar; e de «por
+confirmar» a «não há outros» não abre período. Os donos, as quotas, os de
+fora e o histórico só o servidor os escreve: a ficha que o cliente grava
+fica com os da base (worker/src/lib/acesso.js:preserveOwnership, a lista
+worker/src/lib/acesso.js:CAMPOS_DAS_QUOTAS) — menos numa casa acabada de
+criar, que traz os de fora e o histórico validados, cada período com a conta
+de quem a cria (worker/src/lib/acesso.js:quotasDaCriacao) —, e um colaborador nem os vê nem
+os escreve (worker/src/lib/permissoes.js:projetarCasa,
+worker/src/lib/permissoes.js:fundirCasa). O saldos.js:quotasFiscais dá a
+quota de cada um num dia, com quem saiu a contar nos dias em que era dono; a
+Declaração conta com ela, movimento a movimento
+(fisco-titulares.js:fiscoQuota); os Saldos contam com as de hoje.
+
+**Os donos fora da app.** Uma casa pode ter donos sem conta na app (um
+irmão, um herdeiro). Sem nuvem, o formulário do imóvel pergunta «Há outros
+donos fora da app?» — Por confirmar, «Não, mais ninguém» ou «Sim», com o
+nome e a quota de cada um em % da casa toda — e as percentagens das contas
+escrevem-se também sobre a casa toda: têm de somar 100 com as deles, a menos
+do arredondamento, e não se normalizam em silêncio
+(imovel.js:imvQuotasDoFormulario); em branco, partes iguais do que sobra.
+Com nuvem, num imóvel só meu (novo incluído) a pergunta está no próprio
+formulário (imovel.js:imvQuotasSoTeu) e segue com o imóvel, ou numa proposta
+de um dono só, que vale logo (imovel.js:imvGravarComForaNaNuvem); com mais de
+uma conta, está na janela das quotas (imovel.js:imvPropostaAbrir, aberta
+pelo CW.proposeShares e pelo imovel.js:imvAbrirQuotas), e as percentagens da
+casa toda passam a quotas entre as contas, acertadas a somar 100 antes de ir
+(imovel.js:imvQuotasEntreContas, imovel.js:imvAcertarQuotas). A primeira
+resposta com «Sim» pergunta «Desde quando é assim?» — «Desde sempre (já era
+assim)», por omissão, ou «Desde um dia», com o dia
+(imovel.js:imvForaQuandoHtml). Mudar as quotas de uma casa que já existe
+pergunta desde quando valem (sem nuvem, imovel.js:imvPerguntarDesde e
+saldos.js:quotasFecharPeriodo; com nuvem, o campo «Desde quando valem?» da
+janela, que só aparece quando a divisão muda: imovel.js:imvPropostaMuda);
+nunca há um campo de data que não se usa. Confirmar os de fora que estavam
+por confirmar vale para trás, sem dia. A dica diz que contam os donos ou,
+havendo usufruto, os usufrutuários, e não quem tem só a nua-propriedade, que
+a quota é a parte das rendas que cabe a cada um, e que se regista a casa
+toda. Partilhar uma casa parte da divisão real (cloud/partilha.js:quotasHtml)
+e segue sempre com uma proposta e a pergunta «… já era dono deste imóvel?»
+(desde sempre ou desde um dia); a casa com quotas escritas ou donos de fora
+abre a janela das quotas depois de guardar
+(cloud/partilha.js:nextShareProposal), que pergunta o mesmo e se algum dos
+de fora é a conta que entrou. Apagar um imóvel com outros donos diz quem
+mais o perde e, a quem pode, oferece «Transferir o controlo»
+(imovel.js:imvAvisoDeApagarPartilhado); apagar a conta diz o que acontece
+aos imóveis com outros donos e às quotas nos dos outros
+(cloud/partilha.js:fraseApagarContaAosOutros). A ficha do dono tem, entre as despesas fixas e as tarefas, o cartão «Quotas»:
+cada conta e cada um de fora com a quota da casa toda, «desde» quando há
+histórico, «por confirmar» e a proposta pendente (imovel.js:imvQuotasCartao).
+A pergunta dos donos fora da app responde-se também onde aparece: o aviso
+dos donos da Declaração e o cartão das quotas têm «É só meu» («Não há mais
+donos» com várias fichas locais; imovel.js:imvSoMeu: «Não, mais ninguém»,
+também nos períodos por confirmar, com o Anular; com nuvem, uma proposta de
+um dono só «desde sempre»; uma resposta por imóvel, nunca várias de uma
+vez) e «Há outros donos», que abre o formulário já no «Sim»
+(imovel.js:imvAbrirQuotas).
 
 Duas escritas na mesma casa não se esmagam. Toda a escrita da app em
 `houses` passa por worker/src/lib/acesso.js:gravarCasa, que grava com uma
@@ -5283,8 +7113,19 @@ Regravar o mesmo conjunto de casas do grupo não a desfaz.
 
 Quem fica recebe um aviso: uma linha de `house_events` por destinatário, com
 o nome da casa e o de quem saiu lidos antes de qualquer escrita
-(worker/src/lib/acesso.js:avisoDeSaida). O `colab.sair` vai ao dono, e o
-`casa.sair` a cada um que fica. O /api/state manda-os em `departures`: os
+(worker/src/lib/acesso.js:avisoDeSaida). O `colab.sair` vai ao dono; o
+`casa.sair` a cada um que fica quando alguém sai do imóvel, ou quando a
+ligação, a partilha ou o grupo deixa de lho dar — sair do grupo, ser
+removido dele, o imóvel sair do grupo, o grupo apagado —, menos a quem fez a
+mudança, e quando saem várias pessoas de uma vez, um por cada uma; o
+`casa.sair_conta` quando um comproprietário apaga a conta; e o
+`casa.apagada` e o `casa.apagada_conta` a cada comproprietário quando o
+criador apaga o imóvel, ou a conta com ele. O sino diz o dia e para quem
+passou a quota, desse dia em diante (notificacoes.js:notifFraseDoAviso).
+Uma conta apagada não deixa nome: nem nos avisos que deu (ficam com quem os
+recebeu, sem nome, e dizem «Um comproprietário»), nem nos períodos das
+quotas; uma saída guarda no período que acaba o nome de quem saiu
+(`nomes`). O /api/state manda-os em `departures`: os
 meus dos últimos 90 dias, os mais recentes primeiro, até 50; sem os
 Colaboradores ligados, os `colab.sair` não vêm. O «Deixar de colaborar» do
 próprio também avisa o dono, um aviso por casa. O dono a remover um
@@ -5594,6 +7435,19 @@ todos os formulários:
   com dois decimais, «223,61» e «320,00», ao editar como no «Repor»
   (movimento.js:txMontanteNoCampo).
 
+Uma explicação longa de uma pergunta (a lei, o que é, onde vai) não vive num
+.hint por baixo dela: vai para um «?» ao lado do rótulo, que a abre numa
+janela por cima do formulário (o bloco fiscal do contrato, contrato.js:ctQ).
+O «?» é um botão só de ícone (o ic('ajuda')), com o nome «Explicar:
+<pergunta>», fora do <label>: dentro, o rótulo passava-lhe o toque e o nome
+dele entrava no do campo (o primeiro elemento rotulável de um <label> é o que
+ele rotula). A folha pousa-o à direita da primeira linha, numa coluna que o
+rótulo lhe guarda, e por isso um rótulo curto não parte em duas linhas a
+384px; num interruptor fica entre o texto e o interruptor (estilos.css:.ct-q,
+estilos.css:.ct-ajuda). No rato mede 32px; no dedo 44, sem mexer no desenho.
+Por baixo da pergunta fica só o que diz deste registo agora (o caso), e o «Em
+branco: …» de um valor por omissão.
+
 O ecrã de entrar e criar conta tem rótulos à vista, e não placeholders a
 fazer de rótulo, que desaparecem ao escrever
 (web/cloud/entrada.js:camposDaEntrada), com os ids, os tipos e o
@@ -5609,14 +7463,56 @@ imóvel (creditos.js:mortOpen, imovel.js:propModal) — o campo dizia
 testes de cada formulário (testes/lib/formularios.js:conferir).
 
 O formulário do imóvel vai em grupos .sect, como a prancheta M-NovoImovel
-(imovel.js:propBody): o nome, a morada, o destino e o tipo de arrendamento —
-dois segmentados, com a frase da escolha por baixo (imovel.js:imvSegmentado)
-— e os quartos; os proprietários e as quotas-partes (imovel.js:donosSect); os
-valores; as hipotecas, sempre abertas, para o capital, que é obrigatório,
-não ficar atrás de uma dobra; e as despesas fixas, com a frase das
-prestações do IMI escrita enquanto se escreve (imovel.js:imvFraseImi,
-imovel.js:imvImiMudou). Recolhidos ficam as fotos, os dados registais e
-fiscais e o anúncio com os comentários. Remover uma linha (um proprietário,
+(imovel.js:propBody), pela ordem das respostas: o nome, a morada e «O imóvel
+fica fora de Portugal», que ligado pede o país e o código da tabela X
+(imovel.js:imvForaPTHtml); o destino e o tipo de arrendamento — dois
+segmentados, com a frase da escolha por baixo (imovel.js:imvSegmentado) —,
+os quartos e, num imóvel por quartos, a parte da casa de cada quarto (em %,
+«Opcional», com o «?» da regra da área, imovel.js:imvExplicarParte), com «Os
+quartos somam X % da casa» por baixo — cada quarto é um cartão com o nome, a
+parte e o remover numa linha, em três colunas fixas (o nome estica, a parte
+com 104px, o remover com 44), e o cabeçalho usa as mesmas colunas, recuado o
+contorno e a folga do cartão: «Parte da casa» fica centrado por cima dos
+campos da parte e o «?» por cima da coluna do remover; uma soma acima de 100 recusa-se junto
+do campo (imovel.js:imvPartesErro); e, só para donos, «Não sou dono: arrendo-o
+ao senhorio e subarrendo-o», com o NIF do senhorio, a renda paga, se é a casa
+toda ou só uma parte e, sendo parte, a renda dessa parte, todos obrigatórios
+— o que o quadro 5 pede (imovel.js:imvSubSect, imovel.js:imvSubErro). Depois,
+sempre aberto, o grupo «Para o Anexo F · da caderneta predial»
+(imovel.js:imvAnexoFSect), em que o código da freguesia preenche o
+distrito, o concelho e, quando a app sabe o nome, a freguesia dos Dados
+registais — só nos campos vazios ou que foram preenchidos por ele, nunca por
+cima do que a pessoa escreveu —, com a linha do que preencheu por baixo
+(freguesias.js:freguesiaLugar, imovel.js:imvLugarPreencher; os distritos e os
+concelhos do INE, revisão de 2025; os nomes das freguesias só das repostas em
+2025); os proprietários e as quotas-partes
+(imovel.js:donosSect); os valores; as hipotecas, sempre abertas, para o
+capital, que é obrigatório, não ficar atrás de uma dobra; e as despesas
+fixas, com a frase das prestações do IMI escrita enquanto se escreve
+(imovel.js:imvFraseImi, imovel.js:imvImiMudou) e, por baixo do condomínio, a
+regra do fundo comum de reserva, a mesma do mapa das categorias
+(imovel.js:imvFraseCondominio). Recolhidos ficam as fotos, os dados
+registais (imovel.js:imvRegistaisCampos: os do contrato em PDF, o VPT, a
+afetação, o 6A e o 6B) e o anúncio com os comentários.
+
+Cada campo do imóvel aparece quando as respostas de cima o fazem contar, e
+sempre que já tem valor: nunca se grava um campo escondido nem se limpa ao
+guardar um valor que tem efeito. O que é só de Portugal sai com «O imóvel
+fica fora de Portugal» (imovel.js:imvEmPortugal); o grupo do Anexo F, o 6A e
+o subarrendamento decidem-se por o imóvel ser de arrendamento — o destino,
+ou rendas e contratos num ano que a Declaração resume, e não só o destino de
+hoje (imovel.js:imvArrenda, imovel.js:imvTeveRendasDeclaradas); num rústico
+saem a tipologia, o andar, o certificado energético e o 6A, e a fração é a
+secção; o tipo de prédio nasce «—» e nunca se adivinha; num subarrendado
+saem a aquisição, as hipotecas, o IMI, o 6A, a afetação e os donos fora da
+app (imovel.js:imvSubAtivo). O grupo «Para o Anexo F» leva o código da
+freguesia, o tipo, o artigo e a fração (ou secção), opcionais para guardar,
+com a dica de que o Anexo F os pede; a ficha de um imóvel que vai ao Anexo F
+diz o que falta, com «Preencher» no primeiro (imovel.js:imvFaltaAnexoF,
+imovel.js:imvAbrirNoCampo). Com «Uso próprio» e contratos que não acabaram, o
+formulário di-lo e oferece «Terminar o contrato»
+(imovel.js:imvUsoProprioAviso), e a ficha continua a mostrá-los, com a nota
+de que as rendas contam na Declaração (imovel.js:imvContratos). Remover uma linha (um proprietário,
 um quarto) é um botão fantasma de 44px com o X e o nome no aria-label;
 apagar uma hipoteca continua vermelho cheio, com aria-label. No dedo, os
 botões só de ícone das fichas e deste formulário medem 44×44
@@ -5630,7 +7526,47 @@ proprietário: um proprietário é uma conta Rendorium e chega pela partilha
 de extensão (imovel.js:seccaoDosDonos, imovel.js:donosDoFormulario), que a
 nuvem preenche com as quotas por proposta quando há sessão
 (cloud/utilizadores.js:cwOwnersBlock); sem ela fica a daqui, com as quotas
-escritas à mão.
+escritas à mão sobre a casa toda e a pergunta dos donos fora da app (ver «As
+quotas com data», em «Grupos partilhados»). O IMI das despesas fixas é o
+«IMI do prédio (€/ano)»: o do prédio todo, a soma das notas de todos os
+donos (imovel.js:fixasSect). Na dobra dos dados registais vai a «Afetação
+(da caderneta)» (imovel.js:IMV_AFETACOES), que decide o quadro 9 do AIMI.
+
+O código da freguesia aceita o formato da AT, quatro algarismos e dois
+algarismos ou letras (imovel.js:IMV_FREGUESIA_FORMATO), sem espaços e em
+maiúsculas (imovel.js:imvCodigoFreguesia), e o erro diz o formato sem
+prometer o que o Portal aceita. A dica da dobra manda tirar o código e o
+artigo da caderneta predial atual ou da nota do IMI mais recente, porque as
+freguesias repostas em outubro de 2025 os podem ter mudado. Um código de uma
+união extinta (imovel.js:imvFreguesiaUniao) pergunta ao guardar, com as
+repostas pelo código e pelo nome — nunca o nome da união, que a tabela da
+AT traz em maiúsculas e abreviado — e duas saídas: «Corrigir o código» e
+«Guardar assim», porque o código da união ainda serve nas substituições de
+2024 e antes (imovel.js:imvPerguntarFreguesia, imovel.js:imvFreguesiaGuardar).
+Um código de união já não está em nenhuma caderneta atual, por isso nunca
+se dá por confirmado: o formulário e a ficha avisam sempre, só com
+«Corrigir», e a caixa «Confirmei o código e o artigo na caderneta» só
+aparece com um código que não é de união (imovel.js:imvMatrizHtml); o
+cartão e as exportações da Declaração dão-no como falta, como o aviso
+(fisco-quadros.js:fiscoCamposMatriz, fisco-exportar.js:fiscoExpFreguesia).
+Confirmar grava o dia (matrizConfirmada), e mudar o código ou o artigo
+desmarca-a. A app nunca troca o código: só a caderneta diz qual das
+repostas é a do prédio. O
+aviso tem a cor de aviso na frente (estilos.css:.imv-nota-aviso).
+
+Com «O imóvel fica fora de Portugal», o país (obrigatório; «PT» ou
+«Portugal» recusam-se) e o código do país da tabela X, de 1 a 3 algarismos
+como a tabela os escreve, gravado com três (imovel.js:imvCodigoPais), e a
+frase do Anexo J, sem freguesia, artigo, Modelo 2 nem recibos
+(imovel.js:imvPaisHtml). Os benefícios do quadro 6 que são do imóvel
+marcam-se na dobra (imovel.js:imvBeneficiosHtml): o reabilitado do 6A — num
+imóvel em Portugal, não rústico e de arrendamento, com a dica da lei só
+depois de uma resposta que não seja «Não»; o tipo (ARU ou NRAU),
+o início e a conclusão, o certificado da câmara; com ele, a data de
+aquisição é obrigatória (imovel.js:imvReabErro) — e a Loja com História do
+6B, só num imóvel de afetação não habitacional
+(imovel.js:IMV_NAO_HABITACAO). Os textos e as datas vêm da versão do ano
+(irs-2026.js:beneficios), e as condições lê-as o motor.
 
 O formulário do contrato vai em grupos .sect, como a prancheta
 M-NovoContrato (contrato.js:ctBody): o que se arrenda — o imóvel, o quarto
@@ -5643,12 +7579,13 @@ escreve (contrato.js:ctFraseDoPrazo), a caução, as rendas antecipadas e o
 IBAN —; a renda recorrente e o contrato em vigor em interruptores
 (contrato.js:ctInterruptor: uma caixa de marcar com role switch e o aspeto
 do .interruptor, que o contrato.js:collectCt lê como sempre); a situação
-perante a AT num segmentado, que por indicar diz o prazo do Modelo 2
-(contrato.js:fiscoSect); e os contactos. Recolhidos ficam o inventário, as
+perante a AT num segmentado, que em «Ainda não» diz o prazo do Modelo 2, e o
+caminho linear do bloco fiscal (contrato.js:fiscoSect; ver «O que o contrato
+diz ao IRS para lá das datas»); e os contactos. Recolhidos ficam o inventário, as
 fotos, as chaves e os anexos; as notas vão no fim. O erro diz-se junto do
 campo (contrato.js:ctSaver, pelo componentes.js:falhaCampo): o imóvel, a
-renda, os inquilinos — o contorno vermelho vai na caixa das etiquetas — e as
-datas trocadas. No dedo chegam aos 44px os .btn.sm (os de ícone também de
+renda, os inquilinos — o contorno vermelho vai na caixa das etiquetas —, o
+início, que é obrigatório, e as datas trocadas. No dedo chegam aos 44px os .btn.sm (os de ícone também de
 largura), os chips do quarto, o «+ Adicionar» dos inquilinos e uma área de
 8px à volta do × de cada inquilino — pelos seletores da secção da folha
 (estilos.css:.ct-form, estilos.css:.ct-quartos, estilos.css:#c_tenants), sem
@@ -5738,8 +7675,14 @@ O formulário do movimento é a prancheta M-Novo movimento
 Bricolage, com o € dentro do campo, e os campos em grupos .sect — o que foi
 (o montante, a descrição, a data ao lado do imóvel, o resto do tipo e quem
 pagou), a classificação (a
-categoria, a coluna do Anexo F, as etiquetas em chips) e as divisões. O que
-se grava é o de sempre: os mesmos ids, lidos pelo movimento.js:collectTx.
+categoria, a coluna do Anexo F, as etiquetas em chips), as divisões e os
+anexos, logo antes dos Comentários (movimento.js:txAnexosSect: imagens e PDF,
+com a dica da fatura numa despesa que conta no Anexo F — a regra inteira
+está em «Tocar num registo é lê-lo», no parágrafo «Os movimentos também têm
+anexos»). O que se grava é o de sempre:
+os mesmos ids, lidos pelo movimento.js:collectTx; os anexos vivem no
+tForm.files, que o bloco escreve. No dedo, o «Adicionar ficheiro», o lixo e
+o nome de cada ficheiro medem 44px (estilos.css:.mov-anexos).
 Trocar de tipo no segmentado tira do formulário o que só o tipo antigo
 tinha, para nada se gravar escondido (movimento.js:limparDoTipo): a
 hipoteca e a distribuição, o contrato e o que o IRS pergunta a uma renda, a
@@ -5760,6 +7703,51 @@ aviso a vermelho, que é um erro (movimento.js:partesDaDivisaoHtml,
 movimento.js:splitHint, movimento.js:psplitHint). A dica das divisões abre
 com o modo numa frase sua, com maiúscula (movimento.js:txFraseDoModo), e a
 condição de quem pagou vem a seguir.
+
+O formulário diz o que o IRS faz com o movimento. O «+» de uma receita num
+imóvel com um só contrato em vigor sugere a renda, o contrato e Rendas ›
+Renda mensal juntos, achadas pelo id (movimento.js:txSugereContratoDaRenda);
+o movimento.js:keepTyped desfaz a sugestão inteira, e ela só volta com a
+descrição e o montante ainda por mudar — uma caução escrita à mão não fica
+Renda mensal. Na renda, o «Retido na fonte» só aparece quando conta
+(movimento.js:txRetencaoAberta): com retenção já escrita (no movimento ou no
+planeado), com um inquilino que retém ou com NIF coletivo, num contrato não
+habitacional; nos outros casos fica a ligação «O inquilino reteve IRS?»
+(«Quem te paga reteve IRS?» numa cedência de uso), que o abre — um
+empresário em nome individual retém com NIF de pessoa. Por baixo dele, uma
+dica diz que o montante é o que entrou depois da retenção, e quando o retido
+passa o que entrou (movimento.js:txDicaDaRetencao). A data de uma renda é o
+dia em que entrou e decide o ano. O contrato de uma receita lista também os
+que acabaram desde 1 de janeiro do ano antes do anterior («terminou a …») e
+o já ligado (movimento.js:txContratosDaReceita); a opção vazia é «Sem
+contrato». Num imóvel com mais de um contrato em vigor o contrato escolhe-se,
+com «Não é de nenhum contrato» como escolha (movimento.js:txPedeContrato);
+numa conta com contratos em vigor, o imóvel de uma receita nova também, com
+«Sem imóvel» como escolha (movimento.js:txPedeImovel). A Indemnização, as
+Outras receitas prediais e o reembolso do condomínio dizem o que são, com a
+natureza do ano (movimento.js:txDicaDaReceita), e a ficha de uma receita diz
+o papel dela no Anexo F (movimento.js:txAnexoFDaReceita). Uma cedência de uso
+pede, opcionais, o NIF de quem paga e o n.º da cedência
+(movimento.js:txCedenciaHtml), e pede recibo como a renda
+(movimento.js:txPedeRecibo). A coluna do Anexo F é sempre o seletor, com
+a regra da categoria na primeira opção («Pela categoria: Condomínio»)
+(movimento.js:txColunaHtml), e só numa despesa de um imóvel arrendado
+nesse ano ou que não é de uso próprio (movimento.js:txAnexoFAplica); «Pela
+categoria: a confirmar — escolhe a coluna» onde a categoria não decide, e
+até se escolher não conta (movimento.js:txDicaDaColunaHtml); numa categoria
+fora dos totais, «não conta no Anexo F»; o AIMI não tem coluna: vai ao
+quadro 9 (movimento.js:txFraseDoAimi). A dica diz o que a Declaração faz à
+despesa, pela regra do resumo (movimento.js:txFraseDoDestino), e uma coluna
+escolhida numa altura sem contrato diz se a despesa passa a contar
+(movimento.js:txContaForaDoContrato). Onde a subcategoria decide a coluna, a
+opção vazia é «— escolhe —». Numa despesa de um imóvel com mais de um dono
+na data, «É o total da casa» / «É só a minha parte» (t.notaPropria; no IMI,
+«É o IMI do prédio todo» / «É a minha nota de IMI», obrigatória:
+movimento.js:txParteHtml, movimento.js:txNotaPropriaAplica). Uma divisão
+própria diz que a app conta a quota de cada dono no imóvel, e não quem pagou
+nem a divisão escolhida (movimento.js:TX_IRS_QUOTA). O seletor do
+imóvel não mostra os vendidos antes da data do movimento
+(movimento.js:txVendidoNaData), e mudar a data repinta-o.
 
 Num modelo que se guarda sozinho (o modo tpl sem alsoTx: Planeados →
 Modelos, «Novo modelo» e «Editar modelo») o montante é opcional
@@ -5800,7 +7788,9 @@ que o faz chegar a quem partilha esse imóvel comigo, nos movimentos, nos
 totais e nas contas entre proprietários: guardado inteiro, sem imóvel, ficava
 nos meus registos, e num grupo partilhado os saldos de cada um discordavam.
 As partes levam o lote (o id, quantas são, o total, o alvo e a divisão), e o
-id de cada uma sai do lote e do imóvel, igual em qualquer aparelho.
+id de cada uma sai do lote e do imóvel, igual em qualquer aparelho. Os anexos
+vão com o movimento inteiro: cada parte leva a mesma lista, e o ficheiro sobe
+para a casa da última parte pela ordem dos imóveis (cloud/anexos.js:casaDoMovimento).
 
 Na lista, as partes de um lote que passam no filtro voltam a ser uma linha
 (lista-movimentos.js:linhasDaLista): sem filtro, o total e «dividido por N
@@ -5825,6 +7815,12 @@ da vista geral, não passa no filtro por um imóvel e divide-se, nas contas
 entre proprietários, por todos (metricas.js:txWeight,
 lista-movimentos.js:txMatch). Num acerto, a opção vazia continua a ser
 «Todos os imóveis», porque um acerto sem imóvel é mesmo de todas as contas.
+
+Com frações do mesmo prédio na divisão entre imóveis (saldos.js:mesmoPredio:
+o mesmo artigo urbano na mesma freguesia, ou a mesma rua e porta; sem dados
+não se adivinha), a dica diz a regra da permilagem do CIRS art. 41.º n.º 3 e
+manda para «Quotas a definir» com a permilagem do título
+(saldos.js:psplitFrasePermilagem).
 
 ## O capital em dívida deriva-se
 Uma hipoteca guarda o capital em dívida da DATA DE INÍCIO — é o campo
@@ -5911,7 +7907,7 @@ leva ao separador (navegacao.js:goSet). Uma página das
 Definições com porta própria acende a sua, e não a das Definições — a Ajuda
 —, porque o navegacao.js:goSet refaz a barra (navegacao.js:buildNav) antes
 de pintar. O separador fisco
-chama-se «IRS · Anexo F» (o serviço continua «Declaração» no catálogo e no
+chama-se «IRS» (o serviço continua «Declaração» no catálogo e no
 back office), e só existe fora de produção (ver «A app em serviços»).
 
 As secções com título recolhem-se (navegacao.js:gavetaHtml,
@@ -5949,8 +7945,8 @@ Não há filtro global de proprietário: nem na gaveta, nem numa faixa por
 cima da vista, nem nos filtros das listas, das análises ou dos filtros
 comuns. Os valores são por inteiro, e quem procura um proprietário
 encontra-o pela pesquisa (a dos Imóveis procura os donos) ou escolhe o
-imóvel. Nem o IRS · Anexo F tem titular a escolher: a declaração é a de
-quem tem a sessão (fisco.js:fiscoTitulares). Por isso nada na app escreve o
+imóvel. Nem o IRS tem titular a escolher: a declaração é a de
+quem tem a sessão (fisco-titulares.js:fiscoTitulares). Por isso nada na app escreve o
 ownerFilter a não ser para o pôr a '' (testes/sem-filtro-de-dono.test.js
 confere-o), e não há valor de antes que filtre um ecrã às escondidas.
 Um filtro comum guardado com proprietário aplica o resto e ignora essa
@@ -5963,11 +7959,16 @@ e o subtítulo, o estado da sincronização, o sino, os filtros, a ação
 secundária e, na ponta direita, a principal. O título de um ecrã de uma área
 leva os dois nomes (navegacao.js:tituloDoEcraHtml) e a folha escolhe — o do
 separador no computador, o da área no telemóvel (estilos.css:#pageTitle, o
-.tit-area). O subtítulo, só no computador, diz o estado do ecrã onde há um
+.tit-area). O subtítulo diz o estado do ecrã onde há um
 (navegacao.js:subtituloDoEcra: na Visão geral, o período dos indicadores,
-«Ano de 2026 · até hoje, 17/10/2026»; nos Colaboradores, quantas pessoas
+«Ano de 2026 · até hoje, 17/10/2026»; nos Contratos, quantos estão em vigor,
+a acabar — o fim a menos de meio ano — e por começar,
+lista-contratos.js:resumoDosContratos; nos Colaboradores, quantas pessoas
 colaboram e quantos convites esperam,
-cloud/colaboradores.js:resumoDosColaboradores). Antes do sino, o «?»
+cloud/colaboradores.js:resumoDosColaboradores) e, nos outros, a descrição do
+separador. No computador fica por baixo do nome do separador; no telemóvel,
+por baixo do nome da área, numa linha só a 12,5px, e o que não cabe acaba em
+reticências (estilos.css: header.top .sub). Antes do sino, o «?»
 (index.html:#hdrAjuda, navegacao.js:pintarBotaoAjuda,
 navegacao.js:abrirAjuda) abre a apresentação do separador onde se está, a
 mesma que a Ajuda revê em «Apresentações» (cloud/apresentacao.js:aprRever:
@@ -5983,7 +7984,7 @@ vezes na --chama e pára (navegacao.js:ajudaBrilhoTentar, a marca
 gi_ajuda_brilho); com movimento reduzido fica só o anel; tocar-lhe apaga-o
 (navegacao.js:ajudaBrilhoApagar). O estado da sincronização já não está no
 cabeçalho: é a faixa de «O que a app diz sobre o que guardou». A ação secundária é a de um ecrã que a
-tem — o «Exportar CSV» dos Movimentos (index.html:#hdrSec,
+tem — o «Exportar folha de cálculo» dos Movimentos (index.html:#hdrSec,
 navegacao.js:ACAO_SECUNDARIA) —, e a principal, só no computador
 (index.html:#hdrAcao, navegacao.js:pintarAcaoDoCabecalho), é «Novo
 movimento», «Novo contrato»… (nos Grupos, «Novo grupo de <tipo à vista>»,
@@ -6013,7 +8014,10 @@ há: «Pede atenção: N por ver» (notificacoes.js:notifSino).
 
 A barra de baixo tem quatro destinos, a um toque (navegacao.js:TABBAR,
 navegacao.js:buildTabbar): Início, Casas, Dinheiro e Agenda — duas portas e
-duas áreas (navegacao.js:AREAS). Uma área acende com qualquer dos seus
+duas áreas (navegacao.js:AREAS). A Análise também é uma área (com abas,
+carrossel, o nome «Análise» no cabeçalho do telemóvel e a área a lembrar o
+último separador), mas não é destino da barra: abre-se pela gaveta, e nos
+separadores dela nenhum destino da barra se acende. Uma área acende com qualquer dos seus
 separadores e lembra-se do último onde se esteve (navegacao.js:goBarra);
 some da barra só quando todas as portas dela estão escondidas
 (acessos.js:barraDeBaixo). A meio vai o + (ver «A fita da barra de baixo»). A
@@ -6048,7 +8052,7 @@ montra e os documentos pré-carregam-nas. Nada do Google Fonts.
 
 A montra (worker/src/landing.js:paginaLanding) diz o valor antes de tudo: o
 chapéu diz o que é («Gestão de arrendamento para senhorios»), o título diz a
-vantagem («Nenhuma renda te passa despercebida.»), e logo abaixo de «Do imóvel
+vantagem («As rendas organizadas e o IRS preparado.»), e logo abaixo de «Do imóvel
 à renda, tudo ligado» cada ecrã que a entrega tem a sua secção — Imóveis,
 Contratos, Planeados (landing.js:ECRAS) —, o texto de um lado e o telemóvel
 do outro, a alternar. Mostra o produto em maquetes de HTML e CSS — o
@@ -6062,13 +8066,17 @@ rótulos e as mesmas cores (o selo, o cartão do imóvel, a linha do contrato, o
 história (landing.js:RECEITA_MES, landing.js:DESPESA_MES,
 landing.js:PRESTACAO_MES, landing.js:CASAS): as rendas dos Imóveis somam o
 último mês do gráfico, e o que o hero diz estar por confirmar é o que os
-Planeados mostram. As alturas das barras são regras :nth-child geradas dos
+Planeados mostram. O imposto da maquete da montra é o que a app dá nesse ano
+(landing.js:IRS_DA_MAQUETE, landing.js:anoIrsDaMontra); quem acrescenta um
+ano à app acrescenta-o lá (o testes/irs-guia-textos.test.js obriga). As alturas das barras são regras :nth-child geradas dos
 dados (landing.js:alturasDasBarras), porque a página não tem atributos de
 estilo, e o único JavaScript que leva é o do rasto, a quem o aceitou («O rasto
-das pessoas»). A montra só promete o que a produção tem: nada do IRS
-enquanto a Declaração só existir em dev. O título e a descrição
+das pessoas»). A montra só promete o que a produção tem, e nunca que a app
+declara ou entrega o IRS. O título e a descrição
 (landing.js:TITULO, landing.js:DESCRICAO) ficam nos 60 e nos 160 caracteres,
-com os termos que um senhorio procura. Das capturas antigas fica só a imagem de
+com os termos que um senhorio procura; a descrição e o og:title
+(landing.js:TITULO_PARTILHA) dizem o foco do hero, e o título fica sem o
+IRS, que a pesquisa pelo IRS é do guia. Das capturas antigas fica só a imagem de
 partilha (og:image), que as redes mostram sem correr CSS, e que o
 scripts/capturas.js tira. Os documentos legais e a entrada de teste
 (worker/src/legal-vista.js, worker/src/teste.js) são da mesma família.
@@ -6081,12 +8089,18 @@ módulo e o HTML sai deles. É informação, não uma função da app: diz o que
 lei deixa deduzir às rendas e o que não deixa, e nunca que a Rendorium
 declara ou calcula alguma coisa. O que se deduz leva um visto verde e o que
 não se deduz uma cruz vermelha, e cada linha diz o sentido também ao leitor
-de ecrã; as condições levam um ponto, as notas âmbar o que pede cuidado. As
-fontes só ligam para endereços oficiais confirmados a abrir. A montra leva
+de ecrã; as condições levam um ponto, as notas âmbar o que pede cuidado. O
+guia é dos imóveis em Portugal, na categoria F: diz o que não vai ao Anexo F
+(as rendas da categoria B e as de um imóvel fora de Portugal) e para que
+anexo vai, sem o explicar. Não trata o alojamento local, que não é
+arrendamento com contrato: a única menção é a isenção do 6F, a do imóvel que
+passou do alojamento local a arrendamento. As fontes só ligam para endereços oficiais confirmados a abrir. A montra leva
 até ele pelo «IRS» do cabeçalho, por um cartão antes do fecho e pelo rodapé.
-O IRS aparece como guia, e só como guia: nenhuma frase diz que a app declara,
-calcula, preenche ou entrega o IRS, porque a Declaração ainda só existe em
-dev (testes/landing.test.js, «promessasDoIrs»). Quando houver mais guias, o
+Nenhuma frase da montra diz que a app declara, entrega, submete ou envia o
+IRS (testes/landing.test.js, «promessasDoIrs»). O guia é informação; a única
+frase sobre a app é o aviso da Declaração (IRS_AVISO, à letra,
+guia-vista.js:IRS_AVISO_GUIA) na nota do fim, porque a Declaração o abre no
+botão Guia. Quando houver mais guias, o
 «IRS» passa a «Guias» e leva a uma página /guias.
 
 O guia navega-se: um caminho no topo («Início › Guia do IRS das rendas», com
@@ -6122,7 +8136,10 @@ não é a da cópia: um número fixo de consultas, seja qual for o número de ca
 (nunca uma por casa — a D1 tem um teto de consultas por invocação), e no
 máximo 20 emails por execução, ficando os outros para a hora seguinte. Em
 atraso é a regra da app (planeados.js:recIsLate),
-com o dia em Lisboa (avisos-atraso.js:hojeEmLisboa). Recebe-o quem é dono da
+com o dia em Lisboa (avisos-atraso.js:hojeEmLisboa), sem o que a app também
+não pede: o planeado de depois da venda da casa (avisos-atraso.js:depoisDaVenda)
+e o encargo que um contrato em vigor nesse mês põe a cargo do inquilino
+(avisos-atraso.js:suspensoPeloInquilino). Recebe-o quem é dono da
 casa (o dono, os comproprietários e os membros dos grupos partilhados) e os
 colaboradores que veem os contratos dela, cada um só com o que o cargo deixa
 ver na app: com «Ver planeados» todos, só com «Ver contratos» as rendas dos
@@ -6204,6 +8221,61 @@ conclui-o sem mandar nada a ninguém. A linha da lista e o detalhe dizem
 reabre o ticket, por decidir. A skill ticket só pega num ticket de segurança
 com a resolução proposta.
 
+Na Operação, o Consumo vem à cabeça, logo a seguir ao cabeçalho e antes
+da sessão de teste e das tarefas agendadas: é o que se vem ver
+(equipa-guiao.js:verOperacao; KAN-144). Cada valor do consumo — os seis
+quadrados (as contas, os ativos, as casas, os registos, os pedidos abertos e
+os erros; o «Casas · registos» do resumo parte-se em dois) e cada linha dos
+tectos do plano gratuito — é um botão, com o ícone do gráfico ao lado do
+nome, que abre um cartão na janela do back office
+(equipa-guiao.js:verSerie): o nome da medida, os chips dos horizontes 1d · 7d
+· 14d · 1m · 3m · 1a e o gráfico de linha da evolução. O horizonte é de cada
+gráfico: o escolhido fica lembrado por medida na sessão do browser
+(equipa-guiao.js:horizonteDaMedida, equipa-guiao.js:mudarHorizonte), e
+abre no 7d. O chip escolhido leva o aria-pressed e diz-se pela frente — a
+letra no --accent-text, a borda no --accent e o peso a 700 —, que é o que o
+escurecimento forçado do Samsung Internet deixa ver. O gráfico é um SVG
+escrito no guião, sem o graficos.js da app, mas lê-se como os dela (ver «Um
+gráfico lê-se com o dedo»): a leitura no canto de cima, por cima do desenho,
+com o lugar sempre reservado por um molde com todas as leituras; a guia
+vertical e o ponto no desenho; o gesto horizontal (a caixa com
+touch-action:pan-y, para a rolagem vertical continuar); as setas no
+teclado; e a leitura nasce no valor de agora e volta a ele quando o dedo
+larga (equipa-guiao.js:pintarSerie, equipa-guiao.js:ligarLeitura). O eixo
+começa no 0 e acaba num topo redondo; num tecto, a linha do tecto vai
+tracejada a vermelho, com o valor na legenda; a legenda diz se cada ponto é o
+pico do intervalo (os tectos) ou o valor no fim dele (o resto). Os estados:
+a roda do mesmo tamanho enquanto lê, «Ainda sem dados.» sem amostras, e o
+erro com o Tentar outra vez; quando a série começa a meio do horizonte, a
+nota «Sem dados antes de <dia>» — o gráfico não inventa o que não se mediu.
+O 1d é as últimas 24 horas: começa ontem à hora em ponto de agora (às
+12:00, se agora são 12:17) e acaba no valor de agora; o 7d começa da mesma
+maneira, sete dias antes. A hora em ponto faz o primeiro ponto ser a amostra
+dessa hora, e o eixo nunca diz uma hora que nenhum ponto tem
+(worker/src/lib/consumo-serie.js:serieDe, o alinhado em HORIZONTES). O
+começo do eixo diz o dia: «ontem 12:00» no 1d, «18/11 12:00» no 7d; até 3
+meses, o dia e o mês; no 1a, o dia com o ano (equipa-guiao.js:comecoDoEixo).
+No 1d e no 7d, cada meia-noite na hora de quem vê é uma linha vertical
+tracejada na cor da frente das linhas secundárias (var(--line2), 3 3), por
+baixo da linha da série — como a passagem do ano nos gráficos da app —, com o
+dia novo pequeno, no --muted, numa faixa de 14px por cima do desenho, ao lado
+direito da linha: «25/11» no 1d, só «25» no 7d, que são sete rótulos e a
+384 px não cabem com o mês (equipa-guiao.js:meiasNoites). Um rótulo que
+passava da borda direita vai para o lado esquerdo da linha, e um que ainda
+assim tocava no anterior esconde-se, ficando a linha (equipa-guiao.js:arrumarDias).
+Do 14d para cima cada ponto já é 6 horas ou mais e o eixo diz o dia: sem
+linhas. A leitura de cada hora diz o dia e a hora (24/11 22:00), por isso o
+dedo nunca confunde ontem com hoje.
+Os pontos vêm da rota GET /api/equipa/operacao/serie (a guarda da Operação,
+quem vê a infraestrutura), que junta as amostras por hora (1d, 7d), por 6 h
+(14d), por dia (1m, 3m) ou por semana (1a) e acaba no valor de agora
+(worker/src/lib/consumo-serie.js:serieDe). As amostras grava-as a vigia de
+hora a hora, uma por hora e num só INSERT, cada fonte a falhar sozinha, e
+apaga-as aos 400 dias (worker/src/lib/consumo-serie.js:amostraDaVigia); o
+passado só se reconstrói para as contas, pelas datas da D1
+(worker/src/lib/consumo-serie.js:preencherPassado). As consultas mais pesadas
+são uma lista, e ficam sem gráfico.
+
 Fora de produção, a Operação do back office (master e admin) mostra as
 sessões de teste abertas (equipa-guiao.js:verSessoesTeste): cada browser onde
 uma ligação do /test foi aberta e ainda tem sessão, agrupado pela conta do
@@ -6277,7 +8349,10 @@ serviço, o id (o do separador), o nome, os ficheiros que o compõem, os
 kinds de registo que possui, o que requer (sem Imóveis não há Contratos) e
 o que usa quando está ligado. O espelho no servidor é
 worker/src/lib/servicos.js:SERVICOS, e um teste compara os dois
-(testes/servicos.test.js).
+(testes/servicos.test.js). A Declaração requer os Contratos e os Movimentos:
+cada linha do 4.1 e do 4.2 é um contrato com as rendas dele, e sem eles o
+quadro ficava vazio e as rendas iam a «sem contrato» (servicos.js:SERVICOS, o
+espelho worker/src/lib/servicos.js:SERVICOS).
 
 A base nunca nomeia um serviço: despacha pelo registo. Ao carregar, cada
 serviço diz o que tem (servicos.js:registarServico) — a vista do separador,
@@ -6330,7 +8405,8 @@ resposta): GET /api/equipa/pessoas/:id/servicos devolve {servicos: [{id,
 nome, ligado, requer}]}, um por serviço do catálogo e pela ordem dele; PUT
 /api/equipa/pessoas/:id/servicos/:servico com {ligado: true} ou {ligado:
 false} grava e devolve a mesma lista. Desligar desliga também os que dependem
-desse (Imóveis leva Contratos, Visitas, Colaboradores e Créditos); ligar exige
+desse (Imóveis leva Contratos, Visitas, Colaboradores, Créditos e a
+Declaração); ligar exige
 os requeridos ligados — senão 400, com a frase que diz o que ligar primeiro —
 e os dependentes ligam-se um a um. Uma conta que não existe dá 404, um serviço
 fora do catálogo 400, um papel que não vê pessoas 403. Cada mudança fica no
@@ -6362,7 +8438,11 @@ de ser autónomo de duas maneiras: carrega e rende só com a base e com o que
 requer (o arnês prova-o: testes/arnes.js:carregarServico carrega só isso, e
 cada folha tem o seu teste servico-*.test.js), e não rebenta quando outro
 está desligado — as chamadas cruzadas passam por servicos.js:servicoLigado
-(esconder o botão) ou servicos.js:chamarServico (o toast). Um verificador
+(esconder o botão) ou servicos.js:chamarServico (o toast). Um nome de
+web/app nunca se guarda com typeof, porque está sempre carregado: os do
+prazos.js e do planeados.js (pzOposicao, recDepoisDaVenda) chamam-se direto, e
+o typeof fica para o que vem da nuvem (o testes/correcao-servicos.test.js,
+«um idioma de guarda», prende-o). Um verificador
 lê os ficheiros de cada serviço e aponta as chamadas a outro serviço sem
 guarda (.unlazy/servicos/verificar.mjs, a bandeira --servico).
 
@@ -6391,18 +8471,57 @@ ordem de carregamento.
 
 ## Os tickets de QA
 
-Fora de produção há uma pílula «QA» que quem testa arrasta para onde estorvar
-menos e que abre «Novo ticket» e «Ver tickets». A pílula é uma vista do
-kanban da equipa: «Ver tickets» mostra os cartões do tipo Erro, venham de
-onde vierem — os dos tickets de QA, os criados à mão no quadro, os que a
-skill ticket cria —, nas colunas e com a prioridade deles, e o que se faz num
-lado vê-se no outro, porque os dados são os mesmos. Um cartão que passa a
-Erro entra na pílula, um que deixa de o ser sai, e um removido no kanban
-também. Os tickets de QA ficam na D1 do ambiente e quem programa lê-os e
-fecha-os com scripts/qa.mjs. Cada ticket tem o seu cartão e está sempre na
-coluna dele: o status é o id da coluna (A fazer, como nasce e como volta ao
-reabrir; Auto Tests, quando quem programa pega nele; Human Tests, resolvido e
-à espera de quem testa; Concluído; Para depois; e as que o master criar).
+Fora de produção há uma pílula «Lab», com o frasco (icones.js:ic, 'frasco'),
+que quem testa arrasta para onde estorvar menos. O menu começa pela secção
+«Tickets», com o título (cloud/qa.js:qaHtmlMenu, .qa-menu-titulo), «Novo ticket» e
+«Ver tickets»; um traço separa-a dos «Modelos de dados» (cloud/modelos.js:mdlAbrir),
+e outro separa as idas à montra, à app e ao back office. Chama-se Lab porque já
+não serve só para os tickets (KAN-167).
+
+**Os modelos de dados** (KAN-167). São cenários prontos a carregar na conta de
+teste em que se está. Os de base vêm do código (app/modelos-cenarios.js:MODELOS_CENARIOS),
+geram as datas ao construir, a partir de hoje, e nascem a cada pessoa na
+primeira vez; os que o Claude cria para um ticket (scripts/modelos.mjs criar
+--cenario <id> --para <KAN-N>) vão para quem o escreveu; os gravados da conta
+(«Guardar como modelo novo») guardam as datas como estavam. São da pessoa do
+Discord e não da conta (worker/src/rotas/modelos.js:donoDaConta): sobrevivem a
+trocar de conta de teste e à limpeza do dev. Cada linha tem a pega (só na ordem
+personalizada e sem pesquisa), o nome, a linha do que permite testar, «Usar» e o
+⋯ com «Renomear» e, fora dos de base, «Remover» com o Anular. As linhas não têm
+selos da origem: a descrição diz o que o modelo permite testar e, num gravado,
+quando foi gravado ou atualizado. Por cima da lista há a pesquisa pelo nome
+(cloud/modelos.js:mdlFiltrados): filtra enquanto se escreve, sem olhar a acentos
+nem a maiúsculas, com as palavras em qualquer ordem, e combina com a ordem
+escolhida; sem resultados, diz «Nenhum modelo com esse nome.». O modelo atual é
+o último usado ou gravado nesta conta, que o aparelho lembra por conta
+(cloud/modelos.js:mdlAtualId), e vê-se pela borda e pelo visto na cor de
+destaque, nunca por um selo. Com ele, o rodapé tem «Atualizar «Nome»», que
+pergunta e grava os dados de agora da conta nesse modelo
+(worker/src/rotas/modelos.js:atualizarModelo): o modelo fica com o id, o nome e
+o lugar. Atualizar um cenário, de base ou de um ticket, torna-o um modelo
+gravado com o mesmo nome, e o cenário de base volta a nascer no fim da lista.
+Remover o atual esquece-o. No back office e nas páginas não há atual. A ordem é a personalizada (guardada no servidor),
+por nome ou por criação; o arrasto é o das fotos do imóvel. «Usar» só existe numa
+conta de teste: confirma com o que se perde e substitui os dados da conta numa
+transação só, nunca numa conta normal nem em produção; no back office e nas
+páginas públicas a janela só organiza. Quando um ticket precisa de dados que
+nenhum modelo tem, o Claude escreve o cenário e cria-o para quem o pediu.
+
+A pílula abre «Novo ticket» e «Ver tickets». A pílula é uma vista
+do kanban da equipa: «Ver tickets» mostra todos os cartões que não estão em
+Produção, de todos os tipos e venham de onde vierem — os dos tickets de QA,
+os criados à mão no quadro, os que a skill ticket cria —, nas colunas e com a
+prioridade deles, e o que se faz num lado vê-se no outro, porque os dados são
+os mesmos. Um cartão que chega a Produção sai da pílula, e um removido no
+kanban também. Os cartões dos pedidos das pessoas aparecem só com a chave e o
+título (ver mais abaixo). Os tickets de QA ficam na D1 do ambiente e quem
+programa trata-os pelo kanban, como os outros cartões (scripts/kanban.mjs e a
+skill kanban). Cada ticket tem o seu cartão e está sempre na coluna dele: o
+status é o id da coluna (A fazer, como nasce e como volta ao reabrir; Auto
+Tests, quando quem programa pega nele; Human Tests, resolvido e à espera de
+quem testa; Staging, aceite e a ir no próximo promove; Adiado, aceite mas a
+ficar no dev; Produção, para onde o promove o leva; Para depois; e as que o
+master criar).
 Mover o cartão no kanban move o ticket (o gatilho kanban_qa_coluna da
 migração 0029), e mover o ticket move o cartão
 (worker/src/lib/kanban.js:passosDaSincronizacao). O ticket e o cartão também
@@ -6415,8 +8534,9 @@ corpo).
 
 A pílula vive no body, fora do #view, e aparece no render que traz o ambiente
 do servidor (cloud/qa.js:qaSincronizar). É a pega de pontos, o inseto
-(icones.js:ic, 'inseto'), «QA» e o número por resolver — os novos e os em
-resolução (cloud/qa.js:qaHtmlPilula, cloud/qa.js:qaRotuloDoBotao) —, em --loan para não se confundir com o cobalto das
+(icones.js:ic, 'inseto'), «Tickets» e o número por concluir — todos os que a
+lista mostra, os de Produção de fora (cloud/qa.js:qaHtmlPilula,
+cloud/qa.js:qaRotuloDoBotao, cloud/qa.js:qaColunaPorConcluir) —, em --loan para não se confundir com o cobalto das
 ações, com o contorno na cor da frente para o escurecimento forçado. A pega
 fica do lado da borda onde a pílula encostou: à esquerda à esquerda, e à
 direita depois do número, com o enchimento curto do lado dela (o order de
@@ -6499,19 +8619,28 @@ sempre, em grupos pela prioridade do cartão, com os nomes do kanban (Mais
 alta, Alta, Média, Baixa, Mais baixa), e em cada grupo do mais recente para o
 mais antigo (cloud/qa.js:qaSeccoes, qaHtmlGrupos; a API dá a mesma ordem), e
 as outras só quando têm itens — as por resolver pela mesma ordem numa lista
-só, as resolvidas (Human Tests e as de fim) do resolvido há menos tempo para
-trás. O número da pílula são os Erros em A fazer e em Auto Tests. Cada linha
+só, as resolvidas (Human Tests e as de fim: Staging e Adiado) do resolvido há
+menos tempo para trás. Produção não vem: o servidor não a manda. O número da
+pílula é o tamanho da lista, todos os que não estão em Produção. Cada linha
 tem o selo da prioridade como o do quadro — o ícone e a palavra na cor dela,
 na letra e no contorno, sem fundo, e nenhum na Média (cloud/qa.js:qaSelo,
-estilos.css:.qa-prio) —, a chave do cartão, o sinal da captura, quem e
+estilos.css:.qa-prio) —, o tipo quando não é um Erro (Tarefa, História…:
+cloud/qa.js:qaNomeDoTipo), a chave do cartão, o sinal da captura, quem e
 quando, e o título do cartão. Tocar abre o item para ler, com o selo da
 coluna (cloud/qa.js:qaSeloEstado: Auto Tests em --loan, Human Tests e as de
 fim em --in, as outras neutras), o da prioridade, a chave do cartão (KAN-N),
 o título e a descrição do cartão e a resolução (ou a «Resolução anterior» de
-um reaberto); um ticket de QA traz também a captura e o contexto. Um Erro
-que não veio de um ticket abre como «Erro KAN-N», com quem o criou no kanban
-no lugar do autor, sem captura nem contexto (cloud/qa.js:qaTemTicket,
-cloud/qa.js:qaTituloDaJanela).
+um reaberto); um ticket de QA traz também a captura e o contexto. Um cartão
+que não veio de um ticket abre com o tipo e a chave («Erro KAN-N», «Tarefa
+KAN-N»), com quem o criou no kanban no lugar do autor, sem captura nem
+contexto (cloud/qa.js:qaTemTicket, cloud/qa.js:qaTituloDaJanela).
+O cartão de um pedido de uma pessoa (pedido: true) é só a chave e o título: na
+linha, «Pedido», a chave e o título, sem prioridade nem quem nem quando; a
+janela, «Pedido KAN-N», tem a coluna, a chave, o título e a frase de que o
+texto se lê no back office, nos Pedidos, sem comentários e só com «Fechar»
+(cloud/qa.js:qaEPedido, cloud/qa.js:qaHtmlTopo, cloud/qa.js:qaRodapeTicket).
+A pílula abre-se com as contas de teste do /test do Discord, e o texto que a
+pessoa escreveu na Ajuda não é delas.
 As secções e cada grupo de prioridade de A fazer abrem e
 fecham como as secções da gaveta (cloud/qa.js:qaHtmlDobra, cloud/qa.js:qaDobrar):
 o título é um botão da largura toda, de 44px, com o nome, quantos tem e a
@@ -6519,32 +8648,39 @@ seta, aria-expanded e aria-controls; tocar troca a classe .fechada no nó vivo,
 sem repintar, e a altura anda por grid-template-rows de 1fr a 0fr
 (estilos.css:.qa-dobra-corpo), com o visibility a tirar as linhas do Tab só
 no fim do fecho. O estado é do aparelho (cloud/qa.js:QA_LS_DOBRAS), só com as
-secções que se tocaram; sem nada guardado, ou estragado, os abertos e os
-grupos abrem e as colunas de fim e o Para depois nascem recolhidos (cloud/qa.js:QA_DOBRAS_FECHADAS,
+secções que se tocaram; sem nada guardado, ou estragado, tudo nasce aberto
+— também Staging e Adiado, que são de fim mas não estão concluídas — menos o
+Para depois, que nasce recolhido (cloud/qa.js:QA_DOBRAS_FECHADAS,
 cloud/qa.js:qaDobraAberta). Com o armazenamento vedado, o toque vale nesta
 sessão (cloud/qa.js:qaDobrasAqui). A lista que o servidor repinta
 (cloud/qa.js:qaPintarLista) nasce já no estado guardado, sem transição.
 «Remover» só existe num ticket de QA, leva o cartão com ele e não pergunta:
-o aviso traz o Anular, que repõe os dois (cloud/qa.js:qaRemover). Num Erro
+o aviso traz o Anular, que repõe os dois (cloud/qa.js:qaRemover). Num cartão
 sem ticket não há «Remover»: remover um cartão é do master, no kanban.
 «Mover» passa o item (o ticket e o cartão) a outra coluna, logo no ecrã e
 reposto se o servidor recusar (cloud/qa.js:qaMover, cloud/qa.js:qaPassarDeColuna,
-cloud/qa.js:qaColunaNoEcra).
+cloud/qa.js:qaColunaNoEcra); Produção não está no menu, porque quem leva para
+lá é o promove (cloud/qa.js:qaHtmlMover).
 Em Human Tests o item está à espera de um sim ou de um não, e as três
 decisões de quem testa vêm em vez do «Mover», a seguir ao «Remover»
 (cloud/qa.js:qaRodapeTicket, cloud/qa.js:qaHtmlDecisoes): «Recusar» devolve o
 ticket a A fazer pelo reabrir, e a resolução fica como «Resolução anterior»
-(cloud/qa.js:qaRecusar); «Adiar» passa-o a Para depois, e só aparece quando o
-kanban tem essa coluna (cloud/qa.js:qaAdiar); «Aceitar», o primário, passa-o
-a Concluído (cloud/qa.js:qaAceitar). Todas mudam o ticket logo no ecrã e
-repõem-no se o servidor recusar, como o «Mover». Os quatro ficam numa linha
-quando cabem; quando não cabem, as decisões descem juntas para a linha delas,
-da largura toda (estilos.css:.qa-decisoes). No telemóvel os botões têm menos
-enchimento de lado e, entre 341px e 420px, o «Remover» é só o caixote, com o
-nome para o leitor de ecrã e um alvo de 48px: a 384px, a largura do Samsung
-do Martinho, cabem os quatro. «Reabrir» devolve um ticket de uma coluna de
-fim a A fazer (cloud/qa.js:qaReabrir); nas outras colunas há «Mover» e
-«Fechar».
+(cloud/qa.js:qaRecusar); «Adiar a produção» passa-o a Adiado, resolvido mas a
+ficar no dev (cloud/qa.js:qaAdiarProducao); «Enviar para produção», o
+primário, passa-o a Staging, e vai no próximo promove
+(cloud/qa.js:qaEnviarProducao). Todas mudam o ticket logo no ecrã e
+repõem-no se o servidor recusar, como o «Mover». A caixa das decisões
+desfaz-se (display:contents) e os quatro dobram numa linha só: ficam lado a
+lado quando cabem e, quando não, o «Enviar para produção» desce para a linha
+dele, da largura toda, com o «Remover» (do tamanho dele), o «Recusar» e o
+«Adiar a produção» na de cima (estilos.css:.qa-decisoes) — no computador a
+janela já não os leva aos quatro numa linha. No telemóvel (até 520px) os
+botões têm menos enchimento de lado e o «Enviar para produção» vai sempre
+para a linha dele; entre 341px e 420px o «Remover» é só o caixote, com o
+nome para o leitor de ecrã e um alvo de 48px. Em Adiado o primário é «Enviar para produção», que o
+leva a Staging, com o «Mover» ao lado; «Reabrir» devolve um ticket de outra
+coluna de fim a A fazer (cloud/qa.js:qaReabrir); nas outras colunas há
+«Mover» e «Fechar».
 
 Qualquer item leva comentários, e são os do cartão no kanban
 (kanban_comentarios): a mesma conversa na pílula, no back office e no
@@ -6553,10 +8689,13 @@ quadro, sem tabela nova. A janela do item pede-os à parte, só para ele
 mais antigo para o mais recente, com quem, quando e o texto com as mudanças
 de linha (cloud/qa.js:qaHtmlComentarios); por baixo, o campo «Comentário»,
 obrigatório, com o erro junto dele, e «Comentar» (cloud/qa.js:qaHtmlComentar).
-Comentar um ticket de QA passa-o a Auto Tests, de qualquer coluna: é o sinal
-de que há o que responder. Num Erro sem ticket o comentário é o do kanban: em
-Human Tests devolve-o a Auto Tests (recusar é comentar o que está mal), e
-noutra coluna fica onde está (cloud/qa.js:qaColunaDepoisDoComentario). Como o
+Comentar um ticket de QA passa-o a A fazer, a fila de quem programa: é o sinal
+de que há o que responder. Auto Tests só o marca quem pega no ticket, por isso
+um ticket que já está na fila (A fazer ou Auto Tests) fica onde está
+(worker/src/lib/kanban.js:colunaDoComentarioQa). Num Erro sem ticket o
+comentário é o do kanban: em Human Tests devolve-o a A fazer (recusar é
+comentar o que está mal), e noutra coluna fica onde está
+(cloud/qa.js:qaColunaDepoisDoComentario). Como o
 «Mover», é logo no ecrã — o comentário aparece «a enviar…», o campo
 esvazia-se e o item muda de coluna, quando muda — e, se o servidor
 recusar, o ticket volta à coluna de antes, o texto volta ao campo e o erro
@@ -6601,34 +8740,37 @@ apaga-se de vez com a captura, de passagem nas rotas
 (worker/src/rotas/qa.js:limparRemovidos), e o cartão reposto depois disso
 volta como um Erro sem ticket. Reabrir guarda a resolução.
 
-O GET /api/qa não lê os tickets: lê os cartões do tipo Erro que não estão
-removidos, com as colunas do kanban, e junta a cada cartão de um ticket de
-QA vivo o ticket dele (worker/src/rotas/qa.js:listarTickets). Cada item leva
-a chave do cartão, a prioridade, a coluna, o título e a descrição do cartão
+O GET /api/qa não lê os tickets: lê todos os cartões que não estão removidos
+nem em Produção (worker/src/lib/kanban.js:KAN_PRODUCAO), de todos os tipos,
+com as colunas do kanban, e junta a cada cartão de um ticket de QA vivo o
+ticket dele (worker/src/rotas/qa.js:listarTickets). Cada item leva a chave
+do cartão, o tipo, a prioridade, a coluna, o título e a descrição do cartão
 e, num ticket, o contexto, a captura, o autor e a resolução; sem ticket, o
 autor é o relator do cartão (worker/src/rotas/qa.js:itemParaFora). O id é o
-do ticket nos de QA — as rotas da captura e o scripts/qa.mjs continuam a
-usá-lo — e a chave KAN-N nos outros. As rotas /api/qa/:id aceitam as duas:
-a chave de um cartão com o ticket vivo vale o id dele, e a de um Erro sem
-ticket vai às rotas do cartão (worker/src/rotas/qa.js:cartaoDaPilula,
+do ticket nos de QA — as rotas da captura continuam a usá-lo — e a chave
+KAN-N nos outros. As rotas /api/qa/:id aceitam as duas: a chave de um cartão
+com o ticket vivo vale o id dele, e a de um cartão sem ticket vai às rotas
+do cartão (worker/src/rotas/qa.js:cartaoDaPilula,
 worker/src/rotas/qa.js:rotasDoCartao), que movem o cartão para o topo da
 coluna com a linha «coluna» no histórico assinada por quem mexeu
 (worker/src/lib/kanban.js:passosDoCartaoNaColuna), comentam como o kanban
 (worker/src/lib/kanban.js:passosDoComentario), recusam remover e repor com
-403 e não têm captura. A chave de outro tipo, de um removido ou que não
-existe é 404. Um cartão de um pedido que alguém mude para Erro só aparece a
-quem vê os pedidos (o suporte e o master no back office): a descrição dele é
-o texto que a pessoa escreveu na Ajuda, e as contas da app nunca a veem. Um
-ticket sem cartão nenhum (os de antes do kanban) não está no kanban e por
-isso não está na pílula; continua no scripts/qa.mjs listar. A ordem do GET é
-a das colunas do quadro, com as de fim no fim; nas por resolver pela
-prioridade e do mais recente; em Human Tests e nas de fim do resolvido há
-menos tempo.
+403 e não têm captura. A chave de um removido, de um pedido ou que não existe
+é 404. Um cartão de um pedido de uma pessoa — o que a sincronização criou, ou
+um com a etiqueta suporte (worker/src/rotas/qa.js:DE_PEDIDO) — vem só com a
+chave, o tipo e o título, para toda a gente, também para quem vê os pedidos
+no back office: a descrição é o texto que a pessoa escreveu na Ajuda e nem se
+lê da base (o CASE do SELECT), o autor vem vazio, e as rotas não lhe chegam.
+O texto vê-se nos Pedidos e no kanban, a quem vê os pedidos. Um ticket sem
+cartão nenhum (os de antes do kanban) não está no kanban e por isso não está
+na pílula. A ordem do GET é a das colunas do quadro, com as de fim no fim;
+nas por resolver pela prioridade e do mais recente; em Human Tests e nas de
+fim do resolvido há menos tempo.
 
 Um comentário entra por POST /api/qa/:id/comentarios {texto}, na conta e no
 back office (worker/src/rotas/qa.js:comentarTicket): aparado, de 1 a 4000
 caracteres, travado aos 60 por hora por pessoa. Numa transação só, o ticket
-passa a Auto Tests, o cartão nasce se o ticket ainda não o tinha e vai com
+passa a A fazer (fica, se já está na fila), o cartão nasce se o ticket ainda não o tinha e vai com
 ele, com a linha «coluna» do histórico assinada por quem comentou, e o
 comentário fica no cartão (worker/src/lib/kanban.js:passosDoComentarioQa).
 Quem assina é a pessoa do Discord quando a há — a da sessão de equipa, ou a
@@ -6650,11 +8792,33 @@ assets tal e qual (worker/src/equipa-qa.js:montarGuiaoDoQa). Os nomes ficam
 dentro da função — o guião do back office tem um esc e um ic com outras
 assinaturas — e para o window só vai o CW. As ações correm por uma gramática
 pequena, sem eval, e só chamam as funções da tabela QA_ACOES (as qa… do
-qa.js e as da camada). O /equipa/qa.css junta os tokens que faltam ao back
+qa.js e as da camada), com textos, números, this, event, true, false e null
+como argumentos — nunca uma propriedade como o this.value: a ação passa o
+elemento e a função lê-o (cloud/modelos.js:mdlProcurar). O /equipa/qa.css junta os tokens que faltam ao back
 office, os componentes da camada (CSS_QA_EQUIPA, presos às classes do QA) e o
 bloco do QA do estilos.css, cortado pelos marcadores
 (worker/src/equipa-qa.js:cortarCssDoQa); mudar o desenho da pílula na app
-muda-o nos dois sítios. Os pedidos vão às /api/equipa/qa
+muda-o nos dois sítios. Todas as regras da pílula vivem dentro do bloco do QA
+do estilos.css: o que fica fora não chega ao back office nem às páginas
+(testes/quadro-11-30.test.js o confere). Os menus da camada abrem dentro do
+que se vê, como os da app (worker/src/equipa-qa.js:qaAjustarMenu): viram-se ou
+encolhem em altura e encostam-se ao lado do botão onde cabem.
+
+**Os nomes das colunas são os do kanban.** Tudo o que a pílula mostra que
+nomeia uma coluna — as secções, os selos, o «Mover», o «Voltar a …», o botão
+da coluna Para depois, as dicas dos comentários, os avisos e as recusas do
+servidor — sai do nome que a coluna tem no quadro
+(web/cloud/qa.js:qaNomeDaColuna); as ações que não são colunas («Enviar para
+produção», «Adiar a produção») têm nome próprio. A janela aberta repinta-se
+quando um nome muda (web/cloud/qa.js:qaAssinatura).
+
+**Um cartão com subtarefas** mostra-se na pílula como no quadro: o tipo com o
+ícone do quadro na cor dele (web/cloud/qa.js:qaHtmlTipo), o progresso na linha
+(web/cloud/qa.js:qaHtmlProgresso: os filhos vivos todos, feitos os que estão
+numa coluna de fim) e, na janela, «Neste épico n/m» ou «Subtarefas n/m» com a
+barra e os cartões (web/cloud/qa.js:qaHtmlSubtarefas). O servidor manda os
+filhos também quando estão em Produção (worker/src/rotas/qa.js:filhosDosCartoes);
+esses ficam só para ler. Os pedidos vão às /api/equipa/qa
 (worker/src/rotas/qa.js:rotasQaDaEquipa), de toda a equipa seja qual for o
 cargo, e o autor é a pessoa da equipa pelo Discord (user_id 'equipa:<id>',
 worker/src/rotas/qa.js:autorDaEquipa). O contexto diz a secção do back office
@@ -6662,28 +8826,22 @@ worker/src/rotas/qa.js:autorDaEquipa). O contexto diz a secção do back office
 página não leva nada disto (worker/src/equipa-vista.js:htmlDoQa) e os dois
 recursos e as rotas respondem 404.
 
-Quem programa lê e fecha os tickets com `node scripts/qa.mjs listar | imagem |
-comecar | resolver | reabrir` (o uso está na cabeça do ficheiro), e a skill qa
-(.claude/skills/qa, na pasta acima do repositório) ensina o fluxo inteiro. O
-script só fala com a base e o bucket do dev, ou com a base isolada do 8788
-(--local), e recusa qualquer outro alvo antes de chamar o wrangler; corre o
-wrangler sem shell e escapa o SQL, porque as notas trazem texto livre. Só
-escreve com comecar (os novos passam a em resolução; recusa um resolvido),
-resolver (a nota e uma linha «Commit: <sha>») e reabrir. Remover
-não existe no script: é de quem testa, na app. O listar mostra, em cada
-ticket, os comentários por responder — no texto, no cabeçalho dele e por
-extenso; no --json, em comentariosPorResponder: os de pessoas escritos
-depois da última resposta do Claude, ou todos quando ele ainda não
-respondeu, sem os da sincronização (scripts/qa.mjs:porResponder). Um ticket
-cujo cartão foi removido no kanban não aparece (scripts/qa.mjs:sqlListar), e
-os Erros sem ticket ficam no scripts/kanban.mjs. A nota do
-resolver entra no cartão como comentário do Claude, e é essa a resposta: o
-ticket volta a Human Tests e os comentários deixam de estar por responder.
+Quem programa trata os tickets de QA pelo kanban, como os outros cartões: o
+`node scripts/kanban.mjs` (fila, comecar, resolver, reabrir, mover e o anexo,
+que traz também a captura do ticket) move o ticket com o cartão, e a skill
+kanban (.claude/skills/kanban, na pasta acima do repositório) ensina o fluxo
+inteiro, com o contexto, a captura e a gravidade do ticket. O script só fala
+com a base e o bucket do dev, ou com a base isolada (--local). Remover não
+existe no script: é de quem testa, na app. A nota do resolver entra no
+cartão como comentário do Claude, e é essa a resposta: o ticket volta a
+Human Tests e os comentários deixam de estar por responder. Quem leva um
+cartão de Human Tests a Staging ou a Adiado é quem testa, e a Produção é o
+promove (a skill promove).
 
 Os pedidos da Ajuda e os erros apanhados (a tabela tickets, de produção e do
 dev) leem-se e fecham-se com `node scripts/ticket.mjs listar | comecar | nota
-| publicado | propor | concluir | reabrir`, e a skill ticket (ao lado da qa)
-junta as três fontes num fluxo só. O script só vai às bases de produção e do
+| publicado | propor | concluir | reabrir`, e a skill ticket junta as fontes
+num fluxo só. O script só vai às bases de produção e do
 dev, ou à isolada, e recusa qualquer outro alvo antes do wrangler
 (scripts/ticket.mjs:confereAlvo); as escritas pedem sempre o alvo
 (scripts/ticket.mjs:lerArgumentos), e cada uma deixa a sua linha no rasto do
@@ -6692,10 +8850,99 @@ back office. Só começa um pedido de uma pessoa que a equipa aceitou
 grava a resposta proposta, que a equipa envia (scripts/ticket.mjs:sqlPropor).
 Fecha só o que está publicado no ambiente do ticket
 (scripts/ticket.mjs:publicadoDev, o CI verde no ramo dev;
-scripts/ticket.mjs:publicadoProd, o commit dentro da etiqueta publicado, que o
+scripts/ticket.mjs:publicadoProd, o commit, ou a cópia dele por cherry-pick, dentro da etiqueta publicado, que o
 deploy de produção move depois de a produção responder): um erro fechado antes
 disso reabria-se sozinho na ocorrência seguinte. Uma base sem a 0024 (a
 produção até ao «promove») lista na mesma, e lá nenhum pedido se implementa.
+
+**Os passos numerados** (KAN-159). O «O que testar» lê-se como lista numerada: a
+descrição, a resolução e os comentários de um item passam por
+cloud/qa.js:qaHtmlTexto, que parte o texto em blocos (pelas linhas em branco) e,
+num bloco com passos «1. … 2. …» (numa linha só ou em linhas, numerados de
+seguida a partir do 1, também «1)»), escreve o começo do bloco («O que testar:»)
+num parágrafo e os passos numa lista numerada (.qa-passos), com os números na
+cor da frente. Um bloco com menos de dois passos fica como sempre, num parágrafo
+com as mudanças de linha. A regra é uma só, worker/src/lib/kanban.js:passosDoTexto:
+a pílula, que não importa módulos, tem a cópia cloud/qa.js:qaPassosDoTexto, e o
+back office, cujo guião também não importa, tem outra,
+worker/src/equipa-kanban.js:kbPassosDoTexto (e escreve o HTML em
+worker/src/equipa-kanban.js:kbTextoHtml); o testes/kanban-subtickets.test.js
+obriga as três a serem iguais letra a letra.
+
+**Os subtickets na pílula** (KAN-162). Um subticket (KAN-N-X) é um item como os
+outros, com o tipo «Subticket» na linha (cloud/qa.js:qaNomeDoTipo); na lista vem
+logo por baixo do pai quando estão na mesma secção, recolhido para dentro e com
+um fio do lado (cloud/qa.js:qaFilhosAoPai, .qa-linha-sub). A janela dele diz de
+quem é numa linha discreta logo debaixo do cabeçalho: «Subticket do», o selo do
+pai (que se toca para o abrir; o alvo do dedo cresce para 44px sem a linha
+crescer) e o título do pai, numa linha só, cortado (cloud/qa.js:qaHtmlDoPai,
+KAN-163) — nunca um retângulo grande —, e mostra o seu «O que
+testar» numerado, os seus comentários e o seu Aceitar. A janela do pai lista os
+subtickets, cada um com a coluna (cloud/qa.js:qaHtmlSubtickets); enquanto algum
+estiver em Human Tests, o pai não tem as decisões no rodapé — decide-se em cada
+subticket e o pai segue-os (cloud/qa.js:qaRodapeTicket) —, só «Mover» e «Fechar».
+O GET /api/qa manda, num subticket, o sub e o pai, e num pai a lista dos
+subtickets que vieram na mesma leitura (worker/src/rotas/qa.js:comSubtickets).
+
+**A chave num selo** (KAN-163). A chave do cartão (KAN-N, KAN-N-X) vê-se sempre
+num selo realçado, no fundo e na letra do realce, na janela, nas linhas da lista
+e nos subtickets (.num.qa-cartao, no bloco «tickets de QA» do estilos.css). O
+bloco inteiro, passos e subtickets incluídos, vai também para as páginas
+públicas e para o back office (equipa-qa.js:montarCssDoQa): a janela de um
+ticket vê-se igual nos três sítios, e uma regra dos tickets que fique fora do
+bloco não chega lá.
+
+**Os anexos** (KAN-165). No «Novo ticket», além da captura, escolhem-se até dez
+anexos: imagens, que se encolhem aqui como a captura, e PDF, Word, Excel,
+PowerPoint, texto ou CSV até 10 MB cada (cloud/qa.js:qaJuntarAnexos). Uma imagem
+colada com a captura já posta vai para os anexos. A resposta de um ticket tem
+«Anexar» ao lado de «Comentar»; só com anexos, o comentário diz «Anexei N
+ficheiros.» (worker/src/rotas/qa.js:textoDoComentario). Os anexos são os do cartão no
+kanban (kanban_anexos), com a porta e a resposta do kanban
+(worker/src/rotas/kanban.js:ficheiroDoPedido, worker/src/rotas/kanban.js:respostaDoAnexo: o tipo lido dos bytes, a
+caixa de areia, nosniff, os documentos em attachment); o de uma resposta guarda
+o id do comentário (comentario_id, migrations/0034_anexos_dos_comentarios.sql).
+Na janela, as imagens são miniaturas que abrem em grande (cloud/qa.js:qaVerAnexo)
+e os documentos uma linha com o nome, o tipo e o tamanho, que descarrega
+(cloud/qa.js:qaAbrirAnexo); os de cada comentário vêm por baixo dele. Um anexo que
+falha deixa a janela aberta, com «Enviar os anexos», e nunca repete o ticket nem
+o comentário. O scripts/kanban.mjs fila e ver dizem de que comentário vem cada
+anexo.
+
+A janela de um ticket anda pela lista: no cabeçalho há ‹ «k de N» › (botões
+de 44px, desligados nas pontas), pela ordem da lista à vista quando a janela
+abriu — as secções e os grupos abertos; aberta de uma secção recolhida ou de
+dentro de outro ticket, a lista toda —, que fica igual até fechar
+(cloud/qa.js:qaNavDaLista). Deslizar o corpo para o lado faz o mesmo, com as
+regras do carrossel das fotos: o eixo decide-se aos 10px, vira passado um
+quarto da largura ou com um sacudir, o vizinho entra colado e nas pontas
+resiste; só com o dedo e a caneta, nunca a partir de campos, menus, de um
+toque longo ou do que rola de lado. As setas do teclado trocam sem animação.
+Depois de uma decisão que tira o ticket do sítio (Enviar para produção,
+Adiar, Recusar, Para depois, mover, reabrir, ou um comentário que o devolve a
+A fazer), a janela passa ao que ficou no lugar dele — no último, ao anterior;
+sem nenhum, volta à lista —, e o aviso diz a chave do que saiu; com uma
+resposta por enviar, a janela fica e diz porquê (cloud/qa.js:qaSeguirDepois).
+
+Em Human Tests há também «Para depois»: o «agora não consigo testar isto».
+Em Para depois, um ticket que veio de Human Tests (a última mudança de coluna
+no histórico) mostra «Voltar a Human Tests». O servidor só deixa partir da
+coluna certa e só para a outra (lib/kanban.js:IDAS_DE_QUEM_TESTA), com a
+linha no histórico e no rasto; um subticket em Para depois conta como por
+decidir, e o pai fica em Human Tests. O Claude não pega no que está em Para
+depois.
+
+Na lista, um subticket tem a linha de um ticket, e os de um pai ficam juntos
+debaixo de «Subtickets do KAN-N» com o título do pai: logo a seguir a ele
+quando o pai está na secção, senão no lugar do primeiro deles. Cada grupo é
+de um pai só. Em A fazer ficam no grupo de prioridade do pai
+(cloud/qa.js:qaBlocos).
+
+Nos «Modelos de dados», tocar na linha é usar o modelo, com a confirmação de
+sempre; a pega e o ⋯ são alvos à parte, por cima, e nunca o usam
+(cloud/modelos.js:mdlUsar). Um modelo do IRS traz a situação fiscal do ano
+(as definições do IRS): quem o usa fica com ela, e a conjunta de um modelo
+não passa ao seguinte.
 
 ## O kanban da equipa
 
@@ -6709,15 +8956,30 @@ produção não existe: as rotas respondem 404 sem ENV_NAME, como as do QA
 CSS dele, e a barra lateral e a de baixo não têm a secção. A limpeza do dev
 não lhe toca.
 
-As colunas são as do board — A fazer, Auto Tests, Human Tests, Concluído e
-Para depois — e o master acrescenta, muda de nome, reordena e remove as que
+As colunas são A fazer, Auto Tests, Human Tests, Staging, Adiado, Produção e
+Para depois (migrations/0032_staging_adiado.sql) — e o master acrescenta, muda de nome, reordena e remove as que
 estão vazias (worker/src/equipa-kanban-janela.js:kbColunas): uma linha por
 coluna, com a pega, o nome, os selos e a contagem, e um ⋯ com as ações dela
 (Renomear, Marcar de fim, Remover, e Subir e Descer para o teclado); a ordem
 muda-se a arrastar pela pega, como as tarefas da app, e grava-se ao largar
-(worker/src/equipa-kanban-janela.js:kbColunasGravar). As quatro primeiras
-são fixas: a sincronização usa-as, e mudam de nome mas não saem; o
-Concluído é a coluna de fim (o progresso dos épicos, a data de feito). Um
+(worker/src/equipa-kanban-janela.js:kbColunasGravar). No quadro, o cabeçalho
+de cada coluna tem, só para o master, um ⋯ logo a seguir às setas de ordenar
+(worker/src/equipa-kanban-filtros.js:kbColunaCabAcoes), do tamanho delas e com
+o mesmo alvo de 44px no dedo. Abre as ações da coluna numa janela de opções
+(worker/src/equipa-kanban-janela.js:kbColunaMenu no modo do quadro): Mover
+para a esquerda e Mover para a direita (no quadro as colunas estão lado a
+lado), Renomear e, fora das fixas, Marcar ou Tirar de fim e Remover; o pé diz
+Fechar. Feita a ação, a janela fecha, o quadro relê-se e mostra o resultado
+com a coluna à vista, e o aviso diz o que se fez
+(worker/src/equipa-kanban-janela.js:kbColunaFeitaNoQuadro); a lista
+«Colunas» não se abre. Uma recusa do servidor fica na janela. As seis primeiras
+são fixas (worker/src/lib/kanban.js:COLUNAS_FIXAS): a automação usa-as, e
+mudam de nome mas não saem nem mudam a marca de fim (o servidor recusa-o, e o ⋯
+delas não oferece essas ações). Staging, Adiado e Produção são de fim (o
+progresso dos épicos, a data de feito): Staging é o que quem testa aceitou e
+vai no próximo promove, Adiado o que aceitou mas fica no dev, e Produção o
+que o promove já levou — o id dela é o concluido de sempre, e quem a enche é
+o promove, depois do deploy de produção. Um
 cartão tem a chave, o tipo (Épico, História, Tarefa, Subtarefa ou Erro), o
 título, a descrição, a prioridade (de Mais alta a Mais baixa), as etiquetas,
 o responsável (uma pessoa da equipa, ou o Claude), o relator, o pai (o
@@ -6727,7 +8989,7 @@ os comentários (cada um muda e remove só os seus) e o histórico de
 cada mudança. Qualquer papel da equipa vê e mexe; remover um cartão é do
 master, e brando, com Anular no aviso; o cartão de um ticket de QA leva o
 ticket com ele, e o Anular repõe os dois (ver «Os tickets de QA»). Os
-cartões do tipo Erro são também a lista da pílula do QA.
+cartões que não estão em Produção são também a lista da pílula «Tickets».
 
 Os anexos de um cartão são uma lista fechada de tipos, cada um reconhecido
 pelos próprios bytes e nunca pelo Content-Type nem pelo nome
@@ -6804,23 +9066,35 @@ pede o Tipo e o Título, com o asterisco; o resto diz «Opcional» ou dá um
 exemplo, e o erro aparece ao lado do campo.
 
 Em Human Tests decide-se: ou se aceita, ou se recusa a explicar o que está
-mal. Um cartão aberto em Human Tests tem no fundo do painel uma barra fixa,
-sempre à vista enquanto o corpo rola, no computador e na folha do telemóvel
-(worker/src/equipa-kanban.js:kbDecidirHtml): a frase «Para recusar, comenta o
-que está mal: o cartão volta a Auto Tests.», o Comentar, que leva à caixa do
-comentário, e o Aceitar, o botão primário, que põe o cartão no topo de
-Concluído pelo caminho do «Mover para…», com o Anular no aviso
-(worker/src/equipa-kanban.js:kbAceitar). A barra é filha do painel que rola,
+mal. Aceitar tem duas saídas: «Enviar para produção» leva o cartão a
+Staging, e ele vai no próximo promove; «Adiar a produção» leva-o a Adiado,
+resolvido e testado mas a ficar no dev. Um cartão aberto em Human Tests tem
+no fundo do painel uma barra fixa, sempre à vista enquanto o corpo rola, no
+computador e na folha do telemóvel (worker/src/equipa-kanban.js:kbDecidirHtml):
+em cima a frase «Para recusar, comenta o que está mal: o cartão volta a A
+fazer.» com o Comentar ao lado, que leva à caixa do comentário; em baixo
+«Adiar a produção» e «Enviar para produção», o primário e o mais largo, lado
+a lado quando cabem e cada um na sua linha quando não. Os dois põem o cartão
+no topo da coluna pelo caminho do «Mover para…», e o aviso traz o Anular,
+que o devolve à coluna de onde saiu (worker/src/equipa-kanban.js:kbDecidir,
+worker/src/equipa-kanban.js:kbDecisaoAnular). Um cartão em Adiado tem a mesma
+barra com a frase do que isso quer dizer e só «Enviar para produção», que o
+leva a Staging. A barra é filha do painel que rola,
 por baixo do corpo: no fim do scroll fica depois do histórico, sem o tapar.
 Recusar é comentar: o comentário de uma pessoa num cartão em Human Tests
-leva-o ao topo de Auto Tests, a fila do Claude, no mesmo lote, com a linha
+leva-o ao topo de A fazer, a fila de quem programa, no mesmo lote, com a linha
 «coluna» do histórico assinada por quem comentou
 (worker/src/lib/kanban.js:colunaDepoisDoComentario), e o aviso diz que o
 cartão voltou. Noutra coluna o comentário não move nada, e o do Claude
-também não: a nota dele fica com o cartão já em Human Tests. Os cartões dos
-pedidos ficam de fora das duas regras: não têm a barra, e comentar não os
-move, porque a coluna deles segue o pedido, que se decide nos Pedidos. Num
-cartão por decidir, o exemplo da caixa é o de uma recusa.
+também não: a nota dele fica com o cartão já em Human Tests. As duas regras
+valem para todos os cartões, também os dos pedidos (KAN-137 e KAN-138,
+2026-11-16): o cartão de um pedido da produção vai a Human Tests à mão quando
+a correção está no dev, e testa-se no quadro como os outros. Decidir e
+comentar só mexem no cartão; o pedido decide-se e fecha-se nos Pedidos,
+depois do promove, e a sincronização só volta a mover o cartão quando o
+estado do pedido muda, nunca para fora de Staging, de Adiado nem de Produção
+(as de fim). Num cartão por decidir em Human Tests, o exemplo da caixa é o de
+uma recusa.
 
 As janelas do kanban (as escolhas, os formulários, o ⋯, as colunas) têm o
 cabeçalho, o corpo que rola sozinho e o pé com os botões sempre à vista
@@ -6888,8 +9162,8 @@ Sem armazenamento, o quadro e o formulário funcionam como se não houvesse
 rascunhos.
 
 Os tickets criam o seu cartão sozinhos, e movem-no quando mudam de estado
-(worker/src/lib/kanban.js:passosDaSincronizacao, a regra única que as rotas,
-o scripts/qa.mjs e o scripts/kanban.mjs correm). Um ticket de QA novo é um
+(worker/src/lib/kanban.js:passosDaSincronizacao, a regra única que as rotas
+e os scripts correm). Um ticket de QA novo é um
 Erro em A fazer, com o texto, a gravidade como prioridade e a etiqueta qa; em
 resolução vai para Auto Tests, resolvido para Human Tests (com a nota como
 comentário) e reaberto volta a A fazer. Um pedido de uma pessoa aceite no
@@ -6897,12 +9171,14 @@ back office é uma História em A fazer, com as alterações da aceitação; em
 resolução vai para Auto Tests, e com a resposta proposta ou concluído para
 Human Tests. Os erros e os tickets de segurança não criam cartão. Um cartão só
 se move sozinho quando o estado da origem muda, e mover um cartão à mão nunca
-mexe no ticket; um cartão em Concluído só sai de lá sozinho se o ticket
-reabrir. Os cartões dos tickets de QA são a exceção: estão sempre na coluna
+mexe no ticket; um cartão numa coluna de fim (Staging, Adiado, Produção) só
+sai de lá sozinho se o ticket reabrir. Os cartões dos tickets de QA são a exceção: estão sempre na coluna
 do ticket, nos dois sentidos (a migração 0029), e um comentário num deles,
-no quadro ou na pílula, passa ticket e cartão a Auto Tests, de qualquer
-coluna (worker/src/rotas/kanban.js:comentar); os outros cartões só voltam a
-Auto Tests a partir de Human Tests (acima). Os pedidos da produção vivem noutra base: o scripts/kanban.mjs
+no quadro ou na pílula, passa ticket e cartão a A fazer, de qualquer coluna
+menos da fila (A fazer e Auto Tests, onde ficam)
+(worker/src/rotas/kanban.js:comentar, worker/src/lib/kanban.js:colunaDoComentarioQa);
+os outros cartões, os dos pedidos incluídos, só voltam a A fazer a partir de
+Human Tests (acima). Os pedidos da produção vivem noutra base: o scripts/kanban.mjs
 sincronizar lê-os, só com SELECT, e leva-os ao kanban do dev; no cartão, a
 origem diz «Pedido da produção» e liga ao back office da produção. Os ganchos
 correm também na produção, onde não há kanban, e aí não fazem nada; uma falha
@@ -6912,7 +9188,9 @@ A descrição de um cartão de um pedido é o texto que a pessoa escreveu, e só
 vê quem vê os pedidos (worker/src/rotas/kanban.js:vePedidos — hoje, o suporte e
 o master): aos outros, o cartão diz que o texto só se mostra a quem vê os
 pedidos, a pesquisa não o procura, o histórico não o mostra e a descrição não
-se muda. O título — o assunto — e os comentários são de todos.
+se muda. O título — o assunto — e os comentários são de todos. Na pílula
+«Tickets» nem quem vê os pedidos lê o texto: lá o cartão de um pedido é só a
+chave e o título (ver «Os tickets de QA»).
 
 O detalhe de um pedido com cartão leva a ele, «Cartão KAN-N»
 (worker/src/equipa-guiao.js:detalhePedido). O Claude lê e escreve o kanban com
@@ -6923,12 +9201,82 @@ produção; cada escrita deixa a linha no histórico do cartão e no rasto da
 equipa. A fila são os cartões de A fazer e de Auto Tests, por coluna e, em
 cada uma, pela prioridade, cada um por extenso, com os bloqueios à cabeça, o
 comando que busca os anexos e os comentários por responder (os de pessoas
-depois do último do Claude). Os cartões que vêm de um ticket de QA ou de um
-pedido tratam-se pelo scripts/qa.mjs e pelo scripts/ticket.mjs: a fila diz o
-comando, e o comecar, o resolver e o reabrir recusam-nos com ele. O resolver
-só leva a Human Tests um cartão de A fazer ou de Auto Tests, com o commit já
-publicado no dev (scripts/ticket.mjs:publicadoDev), e deixa a nota e o que
-testar como comentários do Claude.
+depois do último do Claude). Os cartões dos tickets de QA tratam-se aqui como
+os outros, e o ticket anda com o cartão; os que vêm de um pedido tratam-se
+pelo scripts/ticket.mjs: a fila diz o comando, e o comecar, o resolver e o
+reabrir recusam-nos com ele. O resolver só leva a Human Tests um cartão de A
+fazer ou de Auto Tests, com o commit já publicado no dev
+(scripts/ticket.mjs:publicadoDev), e deixa a nota e o que testar como
+comentários do Claude. Daí em diante as colunas são de pessoas: quem testa
+leva o cartão a Staging ou a Adiado, e o promove leva os de Staging a
+Produção depois do deploy (a skill promove, com o scripts/promover.mjs, que
+leva para o main só os commits dos cartões em Staging).
+
+**Os subtickets** (KAN-162, as decisões do Martinho, 2026-11-25). Um cartão que
+testa várias coisas diferentes parte-se em subtickets: Subtarefas do pai com a
+chave dele e «-X» (KAN-126-1, KAN-126-2…), uma por **coisa diferente a testar**
+(um teste de vários passos é um subticket só), com o «O que testar» na
+descrição. A chave tem lugar no modelo pela coluna sub (o X;
+migrations/0033_subtickets.sql) e pelo numero, que num subticket é o do pai e o
+X num inteiro negativo, -(N × 1000 + X) (worker/src/lib/kanban.js:numeroDoSubticket):
+nunca bate numa chave KAN-N, não sobe o contador, e o
+worker/src/lib/kanban.js:chaveDe e o worker/src/lib/kanban.js:numeroDaChave
+servem os dois — as rotas, o quadro, a pesquisa pela chave, o endereço
+#kanban/KAN-N-X e os scripts procuram pelo numero sem saber que é um subticket.
+Quem os cria é o scripts/kanban.mjs (o resolver com --teste repetido, e o
+partir); um subticket não muda de tipo nem de pai (worker/src/rotas/kanban.js:editarCartao).
+
+**O pai é virtual** (KAN-171, KAN-174): um cartão com subtickets vivos é o
+contentor deles, e a coluna dele é o resultado de todos
+(worker/src/lib/kanban.js:colunaDoPai, e a gémea em SQL que as escritas usam):
+algum em A fazer ou Auto Tests → A fazer; algum em Human Tests ou noutra coluna
+→ Human Tests; algum em Para depois → Para depois; algum em Adiado → Adiado; os
+outros em Staging → Staging; todos em Produção → Produção. Cada escrita que mexe
+num subticket — o mover e o Aceitar do quadro, o comentário, o remover e o repor,
+as mesmas da pílula, e o mover dos scripts — leva no mesmo lote os passos que
+põem o pai nessa coluna (worker/src/lib/kanban.js:passosDoPaiSegue). Só segue um
+pai que está em A fazer, Human Tests, Para depois, Staging, Adiado ou Produção
+(worker/src/lib/kanban.js:COLUNAS_QUE_SEGUEM): em Auto Tests é de quem o está a
+resolver, e só o resolver o tira de lá. O resolver de um pai sem --teste leva-o
+à coluna que os subtickets mandam depois dele: Human Tests quando algum volta a
+testar; com todos já decididos, a do resultado, e diz onde ficou. A mudança vai para o topo da
+coluna, com o concluido_at acertado, a linha «coluna» no histórico do pai
+assinada pelos Subtickets (worker/src/lib/kanban.js:SUBTICKETS, com o subticket e
+quem mexeu, e o back office diz «Seguiu os subtickets: de … para …»:
+worker/src/equipa-kanban.js:kbFrase) e a kanban.seguir no rasto. O ticket de QA
+do pai vai com ele pelo gatilho kanban_qa_coluna, como num mover.
+
+**O contentor.** Na pílula (web/cloud/qa.js:qaHtmlGrupoDoPai) e no quadro
+(worker/src/equipa-kanban.js:kbContentorHtml), os subtickets de cada secção ou
+coluna ficam juntos dentro do contentor do pai, e o cabeçalho dele (a chave, o
+título e quantos, com 44px, o contorno e a letra na cor da frente) abre o pai. O
+pai não é uma linha nem um cartão solto, não conta nas contagens e as setas entre
+tickets não passam por ele. No quadro, os subtickets continuam irmãos na lista
+(o arrasto não muda), com o contorno desenhado à volta deles.
+
+**O pai não se decide nem se move à mão.** As rotas da pílula (Para depois,
+Voltar, Mover, Reabrir) e o mover e o arrasto do quadro respondem «Decide-se em
+cada subticket» (worker/src/lib/kanban.js:PAI_VIRTUAL), e o mover do
+scripts/kanban.mjs recusa-o para outra coluna que não a do resultado. Só o
+Claude (comecar, resolver, reabrir, partir) e o promove mexem nele. O comentário
+de uma pessoa no pai fica no pai e devolve a A fazer os subtickets que esperam em
+Human Tests, e o pai segue-os (worker/src/lib/kanban.js:passosDoComentarioNoPai):
+o comentário chega à fila de quem programa e o pai continua a ser o resultado
+dos filhos. Os de Para depois, Staging, Adiado e Produção ficam, e sem nenhum à
+espera o comentário fica só no pai.
+
+**A janela do pai** lista os subtickets à parte das outras subtarefas, pelo X,
+cada um com a coluna e quantos já foram aceites
+(worker/src/equipa-kanban.js:kbSubticketsHtml), e a barra de decidir diz que se
+decide em cada um, em qualquer coluna, em vez de mostrar o Aceitar
+(worker/src/equipa-kanban.js:kbDecidirHtml). A descrição e os comentários com
+passos saem em lista numerada (.kb-passos).
+
+Um subticket não tem commits seus: o commit diz o KAN-N do pai, e um «KAN-126-1»
+numa mensagem conta como o KAN-126 (scripts/promover.mjs:chavesDaMensagem). O
+plano não põe os subtickets nos «Em Staging sem commits»
+(scripts/promover.mjs:planoDoPromove), e o fechar julga-os pelos commits do pai e
+move-os antes dele (scripts/promover.mjs:cmdFechar).
 
 ## O rasto das pessoas
 Com o sim de quem usa, a app e a montra guardam onde se toca, e nunca o quê,
@@ -7371,12 +9719,41 @@ automáticas das hipotecas fica limitado a 28, para cair em todos os meses
 (formato.js:MES); o nome longo vem do toLocaleDateString('pt-PT') com a
 primeira letra posta à mão.
 
-Um CSV sai com a marca de ordem de bytes à frente, para o Excel em Windows ler
-os acentos (copias.js:download), e uma célula de texto que comece por =, +,
--, @, uma tabulação ou um retorno leva uma plica à frente, para não ser lida
-como fórmula (copias.js:celulaCsv); os números vão tal e qual.
+Os movimentos e o Anexo F saem numa folha de cálculo .xlsx escrita à mão pela
+base (copias.js:xlsxBytes, um zip sem compressão): os números como números,
+com duas casas; os códigos e as datas como texto; um texto nunca é uma
+fórmula. Os movimentos (copias.js:movimentosXlsx) levam as colunas de sempre,
+com os nomes técnicos e pela mesma ordem; o Anexo F
+(fisco-exportar.js:fiscoXlsx), as suas folhas. Uma coluna nova vai no fim,
+sem as que existem mudarem de sítio. Um CSV que ainda sai leva a marca de
+ordem de bytes à frente, para o Excel em Windows ler os acentos
+(copias.js:download), e uma célula de texto que comece por =, +, -, @, uma
+tabulação ou um retorno leva uma plica à frente, para não ser lida como
+fórmula (copias.js:celulaCsv); os sinais de largura inteira também levam a
+plica, e os números vão tal e qual.
 
 ## Toque e acessibilidade
+A app não amplia no telemóvel: nem o zoom automático do iPhone ao tocar num
+campo, nem a pinça, nem o duplo toque. São três camadas, porque há browsers
+que passam por cima das primeiras: o viewport do index.html tem
+maximum-scale=1 e user-scalable=no; o html tem touch-action:pan-x pan-y
+(estilos.css), que tira a pinça e o duplo toque ao compositor; e o
+arranque.js:travarZoom cancela o próprio gesto — no Safari do iOS, que ignora o
+user-scalable=no, os eventos de gesto do WebKit; nos outros browsers, o
+touchmove com dois ou mais dedos, porque o Samsung Internet («Zoom manual») e
+o Chrome («Forçar zoom») ampliam qualquer página. Esse touchmove não é
+passivo: só se pendura fora do iOS e fora da APK (o WebView tem o zoom
+desligado), e só cancela com dois dedos — um dedo é a rolagem. O back office é
+igual (KAN-137): as páginas do /equipa, a de entrada incluída
+(worker/src/equipa-vista.js:pagina), e a Documentação (docs-vista.js) têm o
+mesmo viewport, o CSS_EQUIPA e o CSS_DOCS o mesmo touch-action no html, e o
+guião de cada uma o mesmo travarZoom (equipa-guiao.js:travarZoom e o do
+GUIAO_DOCS). Os campos ficam com o tamanho que têm, como na app: é o
+maximum-scale=1 que tira o zoom automático do iPhone, não os 16px. As páginas
+públicas do worker (montra, guias, documentos legais) continuam a deixar
+ampliar. Os touch-action com pinch-zoom que há na app ficam sem a pinça (o
+efetivo é a interseção com o do html), e não se tiram.
+
 Em ecrã de dedo, nada abaixo do mínimo de toque, e só aí: no rato os
 tamanhos compactos continuam certos (estilos.css:@media(pointer:coarse)).
 44px os botões, os itens da gaveta e os cabeçalhos das dobras; 40 o
@@ -7384,6 +9761,11 @@ tamanhos compactos continuam certos (estilos.css:@media(pointer:coarse)).
 sem a nuvem abre as opções do cartão —, com vibração,
 e engole o clique que vem a seguir (componentes.js:_lpT e os ouvintes de
 pointer que o usam).
+
+O «?» de uma pergunta do formulário é o próprio botão a crescer para 44×44
+no dedo, posto para fora da coluna que o rótulo lhe guarda com top e right
+negativos (estilos.css:.ct-ajuda): é o tamanho da caixa que o percurso mede,
+e um ::after não contava.
 
 Onde uma folha precisa de mais do que a regra geral dá, sobe-o pelos
 seletores da sua secção, e não mexendo nas regras base (o .tag, o .tagadd).

@@ -14,10 +14,17 @@ function ownersOfProp(p){return (p.ownerIds||[]).filter(id=>owner(id))}
 /* quota-parte de cada proprietário (fração). Sem percentagens definidas: partes iguais.
    Recebe: p — o imóvel (objeto; aguenta null).
    Devolve: objeto {idDoDono: fração 0–1}; vazio se o imóvel não tiver donos com ficha. */
-function sharesOf(p){
-  const os=ownersOfProp(p||{}),out={};if(!os.length)return out;
-  const raw=(p&&p.ownerShares)||{};
-  const has=o=>raw[o]!==undefined&&raw[o]!==null&&raw[o]!==''&&isFinite(Number(raw[o]))&&Number(raw[o])>=0;
+function sharesOf(p){return quotasEntre(ownersOfProp(p||{}),(p&&p.ownerShares)||{})}
+/* As frações de uma lista de donos pelas percentagens escritas: a regra do
+   sharesOf, sem olhar para as fichas (um dono que já saiu ou apagou a conta
+   continua a contar num período antigo das quotas). O servidor tem a mesma
+   (worker/src/lib/acesso.js:fracoesDasQuotas).
+   Recebe: os — os ids dos donos (array); raw — o ownerShares ({id: percentagem}).
+   Devolve: objeto {idDoDono: fração 0–1}; vazio sem donos. */
+function quotasEntre(os,raw){
+  const out={};if(!os.length)return out;
+  raw=raw&&typeof raw==='object'?raw:{};
+  const has=o=>Object.prototype.hasOwnProperty.call(raw,o)&&raw[o]!==undefined&&raw[o]!==null&&raw[o]!==''&&isFinite(Number(raw[o]))&&Number(raw[o])>=0;
   const given=os.filter(has),blank=os.filter(o=>!has(o));
   if(!given.length){os.forEach(o=>{out[o]=1/os.length});return out}
   const sumG=sum(given.map(o=>Number(raw[o])));
@@ -26,6 +33,121 @@ function sharesOf(p){
   if(!(tot>0)){os.forEach(o=>{out[o]=0});return out}
   os.forEach(o=>{out[o]=has(o)?Number(raw[o])/tot:(blank.length?rest/blank.length/tot:0)});
   return out;
+}
+/* ---------- As quotas com data e os comproprietários sem conta (D08, D29) ----------
+   A quota de cada um muda com uma data. O que valia antes de cada mudança está
+   em p.quotasHist — [{ate:'AAAA-MM-DD', ownerIds, ownerShares, fora}], o que
+   valia até esse dia, inclusive —, e o de hoje é o ownerIds/ownerShares/
+   comproprietariosFora do imóvel. Na nuvem só o servidor os escreve (a
+   proposta, sair, uma conta apagada: worker/src/lib/acesso.js:aplicarQuotas);
+   sem nuvem, o formulário do imóvel com quotasFecharPeriodo. O ownerShares é
+   relativo entre as contas, como nos Saldos (o sharesOf não muda); os de fora
+   (comproprietariosFora: null por confirmar, [] não há outros, ou
+   [{id, nome, quota}] com a quota em % da casa inteira) abatem à casa toda:
+   a quota fiscal de cada conta é ownerShares × (100 − soma dos de fora)/100. */
+/* Os comproprietários sem conta de um estado, limpos: só os que têm nome e
+   quota entre 0 e 100.
+   Recebe: v — o fora guardado (null, [] ou a lista).
+   Devolve: null (por confirmar) ou a lista [{id, nome, quota}]. */
+function quotasForaLimpos(v){
+  if(!Array.isArray(v))return null;
+  return v.filter(f=>f&&typeof f.nome==='string'&&f.nome.trim()&&isFinite(Number(f.quota))&&Number(f.quota)>0&&Number(f.quota)<100)
+    .map(f=>({id:typeof f.id==='string'?f.id:'',nome:f.nome,quota:Number(f.quota)}));
+}
+/* Os períodos guardados de um imóvel, válidos e por ordem da data em que acabam.
+   Recebe: p — o imóvel (aguenta null).
+   Devolve: array de {ate, ownerIds, ownerShares, fora} (cópias rasas). */
+function quotasPeriodos(p){
+  return ((p&&Array.isArray(p.quotasHist))?p.quotasHist:[])
+    .filter(e=>e&&typeof e==='object'&&/^\d{4}-\d{2}-\d{2}$/.test(String(e.ate||'')))
+    .map(e=>Object.assign({},e)).sort((a,b)=>a.ate<b.ate?-1:a.ate>b.ate?1:0);
+}
+/* O estado das quotas em vigor numa data: o primeiro período guardado que
+   acaba nesse dia ou depois; sem nenhum (ou sem data), o de hoje.
+   Recebe: p — o imóvel; data — 'AAAA-MM-DD' (vazio ou outra coisa: o de hoje).
+   Devolve: {ownerIds, ownerShares, fora, atual} — atual true quando é o de hoje. */
+function quotasEstadoNaData(p,data){
+  const d=/^\d{4}-\d{2}-\d{2}/.test(String(data||''))?String(data).slice(0,10):'';
+  const e=d?quotasPeriodos(p).find(x=>x.ate>=d):null;
+  if(e)return {ownerIds:Array.isArray(e.ownerIds)?e.ownerIds:[],ownerShares:e.ownerShares||{},fora:quotasForaLimpos(e.fora),atual:false};
+  return {ownerIds:(p&&p.ownerIds)||[],ownerShares:(p&&p.ownerShares)||{},fora:quotasForaLimpos(p&&p.comproprietariosFora),atual:true};
+}
+/* A quota fiscal de cada dono com conta numa data: a fração da casa inteira,
+   com as quotas em vigor nesse dia e os de fora abatidos (CIRS art. 19.º).
+   Hoje — ou sem histórico — são as do sharesOf (as dos Saldos) vezes o que os
+   de fora deixam; num período antigo, as desse período, sem olhar para as
+   fichas (quem saiu continua a contar nos dias em que era dono).
+   Recebe: p — o imóvel (aguenta null); data — 'AAAA-MM-DD' do movimento (vazio: hoje).
+   Devolve: objeto {idDoDono: fração 0–1 da casa inteira}; vazio sem donos. */
+function quotasFiscais(p,data){
+  if(!p)return {};
+  const e=quotasEstadoNaData(p,data);
+  const base=e.atual?sharesOf(p):quotasEntre([...new Set(e.ownerIds.filter(x=>typeof x==='string'&&x))],e.ownerShares);
+  const fator=Math.max(0,100-Math.min(100,sum((e.fora||[]).map(f=>f.quota))))/100,out={};
+  Object.keys(base).forEach(o=>{out[o]=base[o]*fator});
+  return out;
+}
+/* Os comproprietários sem conta numa data, com a quota em % da casa inteira.
+   Recebe: p — o imóvel (aguenta null); data — 'AAAA-MM-DD' (vazio: hoje).
+   Devolve: array de {nome, quota} — vazio quando não há, e também quando
+   está por confirmar (quotasForaConfirmados diz qual dos dois). */
+function quotasForaNaData(p,data){
+  if(!p)return [];
+  return (quotasEstadoNaData(p,data).fora||[]).map(f=>({nome:f.nome,quota:f.quota}));
+}
+/* Os comproprietários sem conta numa data estão confirmados — a pessoa disse
+   quem são, ou que não há outros (o «Só eu»).
+   Recebe: p — o imóvel (aguenta null); data — 'AAAA-MM-DD' (vazio: hoje).
+   Devolve: true/false (false quando estão por confirmar). */
+function quotasForaConfirmados(p,data){
+  return !!p&&quotasEstadoNaData(p,data).fora!==null;
+}
+/* Os dias de um ano em que as quotas fiscais de algum dono mudaram (o
+   primeiro dia das novas). Só os que partem o ano: uma mudança a 1 de janeiro
+   vale o ano inteiro, e não entra; um período guardado igual ao seguinte
+   também não.
+   Recebe: p — o imóvel (aguenta null); ano — o ano dos rendimentos (número ou texto).
+   Devolve: array de 'AAAA-MM-DD', por ordem. */
+function quotasMudaramNoAno(p,ano){
+  const a=String(ano),out=[];
+  if(!p||!/^\d{4}$/.test(a))return out;
+  const igual=(x,y)=>{const k=[...new Set([...Object.keys(x),...Object.keys(y)])];return k.every(o=>Math.abs((x[o]||0)-(y[o]||0))<1e-9)};
+  quotasPeriodos(p).forEach(e=>{
+    const dia=addDays(e.ate,1);
+    if(dia.slice(0,4)!==a||dia===a+'-01-01'||out.includes(dia))return;
+    if(!igual(quotasFiscais(p,e.ate),quotasFiscais(p,dia)))out.push(dia);
+  });
+  return out.sort();
+}
+/* Fecha o período das quotas que acaba antes de desde, sem nuvem (na nuvem é
+   o servidor: worker/src/lib/acesso.js:quotasComHistorico, a mesma regra):
+   se desde vem depois do último período guardado, o estado antes entra no
+   fim com ate = a véspera de desde; se cai dentro de um período guardado (uma
+   correção, ou uma mudança com efeitos para trás), esse período acaba na
+   véspera e os seguintes saem. Dois períodos seguidos iguais juntam-se.
+   Chama-se com o estado de antes de gravar as quotas novas no imóvel.
+   Recebe: p — o imóvel (alterado: p.quotasHist); antes — o estado que acaba,
+   {ownerIds, ownerShares, fora} (ou um imóvel, com o comproprietariosFora);
+   desde — 'AAAA-MM-DD', o primeiro dia das quotas novas.
+   Devolve: o p.quotasHist novo. */
+function quotasFecharPeriodo(p,antes,desde){
+  const lista=quotasPeriodos(p);
+  const valido=/^\d{4}-\d{2}-\d{2}$/.test(String(desde||''));
+  const ate=valido?addDays(desde,-1):'';
+  if(!p||!ate){if(p)p.quotasHist=lista;return lista}
+  const a=antes||{},fora=a.fora!==undefined?a.fora:a.comproprietariosFora;
+  const ids=[...new Set((Array.isArray(a.ownerIds)?a.ownerIds:[]).filter(x=>typeof x==='string'&&x))],sh={};
+  ids.forEach(o=>{const v=(a.ownerShares||{})[o];if(v!==undefined&&v!==null&&v!==''&&isFinite(Number(v))&&Number(v)>=0)sh[o]=Number(v)});
+  const i=lista.findIndex(e=>e.ate>=ate);
+  let out;
+  if(i===-1)out=lista.concat([{ate,ownerIds:ids,ownerShares:sh,fora:quotasForaLimpos(fora)}]);
+  else{out=lista.slice(0,i+1);out[i].ate=ate}
+  /* dois seguidos iguais: o primeiro sai (o segundo cobre os dois períodos) */
+  const fiscal=e=>{const q=quotasEntre([...new Set((e.ownerIds||[]).filter(x=>typeof x==='string'&&x))],e.ownerShares),
+    f=quotasForaLimpos(e.fora)||[],k=Math.max(0,100-sum(f.map(x=>x.quota)))/100;
+    return JSON.stringify(Object.keys(q).sort().map(o=>[o,Math.round(q[o]*k*1e9)]).filter(x=>x[1]))+'|'+f.map(x=>x.nome.trim()+'|'+Math.round(x.quota*100)).sort().join(';')};
+  p.quotasHist=out.filter((e,k)=>k===out.length-1||fiscal(e)!==fiscal(out[k+1]));
+  return p.quotasHist;
 }
 // quota-parte (fração 0–1) do proprietário oid no imóvel p; 0 se não for dono.
 // Recebe: p — o imóvel (objeto); oid — o id do proprietário.
@@ -105,15 +227,18 @@ function txOwnerFrac(t,oid){
    Devolve: o texto ('em partes iguais', 'por ajuste'…); '' sem divisão escolhida. */
 const splitLabel=t=>({equal:'em partes iguais',pct:'por quotas a definir',percent:'por percentagem',amount:'por valor',adjust:'por ajuste'})[(t.split||{}).mode]||'';
 /* Os imóveis de «Todos os imóveis» numa data: os meus (dono ou comproprietário)
-   onde posso adicionar movimentos, e que já eram meus nessa data — comprados
-   até ela, ou sem data de compra. Os de colaboração ficam de fora: um
-   movimento de todos os imóveis é das minhas contas, não das de outro dono.
-   Sem data (um planeado ou um modelo, que só têm data ao registar), todos.
+   onde posso adicionar movimentos, e que ainda eram meus nessa data —
+   comprados até ela (ou sem data de compra) e não vendidos antes dela (no
+   dia da venda ainda contam; D33, dados.js:imovelVendido). Os de colaboração
+   ficam de fora: um movimento de todos os imóveis é das minhas contas, não
+   das de outro dono. Sem data (um planeado ou um modelo, que só têm data ao
+   registar), todos menos os já vendidos até hoje.
    Recebe: data (opcional) — 'AAAA-MM-DD'.
    Devolve: os imóveis (array de objetos de db.properties), pela ordem da base. */
 function imoveisDeTodos(data){
   const d=String(data||'');
-  return (db.properties||[]).filter(p=>souDono(p.id)&&pode(p.id,'tx.add')&&(!d||!p.purchaseDate||p.purchaseDate<=d));
+  return (db.properties||[]).filter(p=>souDono(p.id)&&pode(p.id,'tx.add')&&(!d||!p.purchaseDate||p.purchaseDate<=d)
+    &&(d?!(p.vendido&&p.vendido<d):!imovelVendido(p)));
 }
 /* imóveis abrangidos por um movimento (o próprio, os do grupo, ou os de
    «Todos os imóveis» à data dele — imoveisDeTodos)
@@ -181,6 +306,40 @@ function txGroupOwners(t){
    Recebe: t — o movimento.
    Devolve: o texto ('pelo valor de mercado'…); '' sem divisão escolhida. */
 const psplitLabel=t=>({equal:'em partes iguais',value:'pelo valor de mercado',purchase:'pelo valor de aquisição',pct:'por quotas a definir',percent:'por percentagem',amount:'por valor certo',adjust:'por ajuste'})[(t.psplit||{}).mode]||'';
+/* Dois imóveis são frações do mesmo prédio em propriedade horizontal (CIRS
+   art. 41.º n.º 3, N114) quando a ficha o diz: o mesmo artigo matricial
+   urbano na mesma freguesia (o artigo é o do prédio; a fração é que as
+   distingue), ou a mesma rua e o mesmo número de porta, sem códigos postais
+   nem localidades diferentes. Sem esses dados não se adivinha: dois imóveis
+   quaisquer de um grupo não são frações do mesmo prédio.
+   Recebe: a, b — os imóveis.
+   Devolve: true quando a ficha diz que são do mesmo prédio. */
+function mesmoPredio(a,b){
+  if(!a||!b||a.id===b.id)return false;
+  const n=v=>String(v==null?'':v).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^0-9a-z]/g,'');
+  const fa=n(a.freguesiaCodigo),ma=n(a.matrix);
+  if(fa&&ma&&a.tipoPredio!=='R'&&b.tipoPredio!=='R'&&fa===n(b.freguesiaCodigo)&&ma===n(b.matrix))return true;
+  const ra=n(a.street),pa=n(a.doorNumber);
+  if(!ra||!pa||ra!==n(b.street)||pa!==n(b.doorNumber))return false;
+  const igualOuFalta=(x,y)=>!x||!y||x===y;
+  return igualOuFalta(n(a.postalCode),n(b.postalCode))&&igualOuFalta(n(a.locality),n(b.locality));
+}
+/* A frase da permilagem, por baixo dos modos da divisão de um movimento de
+   grupo (ou de «Todos os imóveis») entre imóveis — quem a pinta é o
+   movimento.js:psplitSect: quando dois ou mais dos imóveis são frações do
+   mesmo prédio (mesmoPredio), os encargos comuns repartem-se pela
+   permilagem de cada fração (CIRS art. 41.º n.º 3), e a divisão por omissão
+   é em partes iguais. O modo «Quotas a definir» leva a permilagem tal como
+   está no título (800 e 200 dão 80 % e 20 %), sem contas. Entre imóveis que
+   não são frações do mesmo prédio, nada (a lei só fala delas).
+   Recebe: ps — os imóveis da divisão (array de objetos; txProps).
+   Devolve: o texto (por escapar), ou '' sem frações do mesmo prédio. */
+function psplitFrasePermilagem(ps){
+  const xs=(ps||[]).filter(Boolean),fr=xs.filter(p=>xs.some(q=>mesmoPredio(p,q)));
+  if(fr.length<2)return '';
+  return 'Frações do mesmo prédio ('+listaE(fr.map(p=>String(p.name||'Sem nome')))+'): os encargos comuns, como o condomínio, repartem-se pela permilagem de cada uma, a do título da propriedade horizontal (CIRS art. 41.º n.º 3). '
+    +'Escolhe «Quotas a definir» e escreve a permilagem de cada fração — 800 e 200, por exemplo.';
+}
 /* o que entra nas contas entre donos: receitas, despesas e prestações com pessoa indicada.
    Dívidas a terceiros (recebidas ou pagas) ficam de fora — são de quem as contraiu.
    Recebe: t — o movimento.
@@ -291,7 +450,7 @@ function balancesDetail(pid){
       <div class="small">${l.t.kind==='settle'?nm(l.t.paidBy)+' → '+nm(l.t.toId):(KIND[l.t.kind]||{}).short+' · '+(isIn(l.t.kind)?'recebeu ':'pagou ')+nm(l.t.paidBy)+(splitLabel(l.t)?' · '+splitLabel(l.t):' · quotas')}${!pid?' · '+esc(l.p.name):''} · <b>${euro2(l.t.amount)}</b></div>
       <div class="chips u-mt-6px">${ids.map(o=>`<span class="badge grey">${nm(o)} <b class="${l.eff[o]>0?'pos':l.eff[o]<0?'neg':''}">${l.eff[o]?(l.eff[o]>0?'+':'−')+euro2(Math.abs(l.eff[o])/100):'—'}</b> · saldo ${euro2(saldo[o]/100)}</span>`).join('')}</div></div>`}).join('')}</div>
     <div class="hint">"Saldo" é o acumulado até esse movimento: positivo a receber, negativo a pagar. Toca num movimento para o editar.</div></div>`,
-    `<button class="btn" data-click="closeModal()">Fechar</button>`);
+    `<button class="btn primary" data-toca="camada" data-click="closeModal()">Fechar</button>`);
 }
 /* saldos entre comproprietários, em euros por dono: quem pagou fica a crédito e a
    parte de cada um sai das quotas ou da divisão escolhida no movimento; as

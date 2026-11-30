@@ -68,7 +68,15 @@ function cartaoDe(html, nome) {
    Devolve: o HTML do <dd>, ou null. */
 function valorDe(h, campo) {
   const m = new RegExp('<dt>' + campo.replace(/[()]/g, '\\$&') + '(?:<span class="small">[^<]*</span>)?</dt><dd>(.*?)</dd>').exec(h);
-  return m ? m[1] : null;
+  return m ? semCopia(m[1]) : null;
+}
+/* um valor que se copia limpo (formato.js:fmtCopiavel, N107: os separadores no CSS) de
+   volta ao texto do euro2 e do fmtNIF, para o comparar com eles */
+function semCopia(h) {
+  const sep = app.euro2(1000).charAt(1), fim = app.euro2(1).slice(-2, -1), menos = app.euro2(-1).charAt(0), sepNif = app.fmtNIF('123456789').charAt(3);
+  const grupos = (gs, s) => gs.replace(/<span class="cp-g">(\d{3})<\/span>/g, s + '$1');
+  return String(h).replace(/<span class="cp-eur">(-?)(\d+)((?:<span class="cp-g">\d{3}<\/span>)*)(,\d+)?<\/span>/g,
+    (x, neg, a, gs, dec) => (neg ? menos : '') + a + grupos(gs, sep) + (dec || '') + fim + '€').replace(/<span class="cp-g">(\d{3})<\/span>/g, sepNif + '$1');
 }
 
 /* abre a janela do botão de partilha com o pickModal apanhado
@@ -83,14 +91,17 @@ function abrirPartilha() {
 describe('a barra', () => {
   test('só as ações, juntas: o guia (pequeno, com o livro) e o botão de partilha', () => {
     const html = app.vFisco();
-    const barra = html.slice(html.indexOf('<div class="ana-barra">'), html.indexOf('<div class="grid fis-kpis">'));
+    // a barra acaba onde começa o primeiro cartão, a situação fiscal (KAN-127-17)
+    const barra = html.slice(html.indexOf('<div class="ana-barra">'), html.indexOf('<section class="card ana-cartao fis-sit'));
     assert.equal(barra,
       '<div class="ana-barra"><div class="ana-acoes fis-acoes">'
       + '<a class="btn sm fis-guia" href="/guias/declarar-rendas" target="_blank" rel="noopener" data-toca="nada" aria-label="Guia de preenchimento do Anexo F" title="Guia de preenchimento do Anexo F">'
       + app.ic('livro', 18) + '<span>Guia</span></a>'
       + '<button type="button" class="btn sm so-icone" data-toca="camada" data-click="fiscoPartilha()" aria-haspopup="dialog" aria-label="Partilhar" title="Partilhar">'
       + app.ic('partilhar', 18) + '</button></div></div>');
-    assert.doesNotMatch(html, /Guia de preenchimento<\/a>|Exportar CSV|Exportar PDF|Partilhar resumo|fiscoAnoSel/, 'sem os botões soltos nem o ano na barra');
+    // o CSV e o PDF não são botões soltos na barra (o cartão do aviso, no fim, pode levar à mesma janela: é da página)
+    assert.doesNotMatch(barra, /Exportar CSV|Exportar PDF/, 'sem os botões soltos na barra');
+    assert.doesNotMatch(html, /Guia de preenchimento<\/a>|Partilhar resumo|fiscoAnoSel/, 'nem o ano na barra');
   });
 
   test('o livro do guia: no traço da casa, sem preenchimento', () => {
@@ -112,21 +123,21 @@ describe('a barra', () => {
     assert.doesNotMatch(html, /ana-barra|fiscoPartilha|Guia/, 'sem rendas, sem a barra das ações');
   });
 
-  test('a partilha abre a janela com o CSV e o PDF, cada um com o ícone e o que leva', () => {
+  test('a partilha abre a janela com a folha de cálculo e o PDF, cada um com o ícone e o que leva (KAN-126-8)', () => {
     const j = abrirPartilha();
     assert.equal(j.titulo, 'Partilhar');
-    assert.deepEqual(JSON.parse(JSON.stringify(j.opcoes.map((o) => [o.v, o.label, o.icon]))), [['csv', 'Exportar CSV', 'down'], ['pdf', 'Exportar PDF', 'contract']]);
-    assert.ok(j.opcoes.every((o) => o.sub && o.sub.length < 60), 'uma linha curta a dizer o que leva');
+    assert.deepEqual(JSON.parse(JSON.stringify(j.opcoes.map((o) => [o.v, o.label, o.icon]))), [['xlsx', 'Exportar folha de cálculo', 'down'], ['pdf', 'Exportar PDF', 'contract']]);
+    assert.ok(j.opcoes.every((o) => o.sub && o.sub.length < 80), 'uma linha curta a dizer o que leva');
     // escolher fecha a janela e exporta
-    const feito = [], antes = { closeModal: app.closeModal, fiscoCsv: app.fiscoCsv, fiscoPdf: app.fiscoPdf };
+    const feito = [], antes = { closeModal: app.closeModal, fiscoXlsx: app.fiscoXlsx, fiscoPdf: app.fiscoPdf };
     app.closeModal = () => feito.push('fechar');
-    app.fiscoCsv = () => feito.push('csv');
+    app.fiscoXlsx = () => feito.push('xlsx');
     app.fiscoPdf = () => feito.push('pdf');
     try {
       j.escolher(j.opcoes[0]);
       j.escolher(j.opcoes[1]);
     } finally { Object.assign(app, antes); }
-    assert.deepEqual(feito, ['fechar', 'csv', 'fechar', 'pdf']);
+    assert.deepEqual(feito, ['fechar', 'xlsx', 'fechar', 'pdf']);
   });
 
   test('os estilos: as ações juntas à direita, numa linha, e nada do ano nem do titular na barra', () => {
@@ -138,23 +149,30 @@ describe('a barra', () => {
     assert.match(css, /@media\(pointer:coarse\)\{\n {2}\.fis-ab>button,\.ana \.btn\.sm\{min-height:44px\}\n[^}]*\.ana \.btn\.sm\.so-icone\{width:44px\}/);
   });
 
-  test('sem o serviço Contratos (o do escritor do PDF), a janela só tem o CSV', () => {
+  // a Declaração requer os Contratos e os Movimentos (D57): sem um deles não há página, e o
+  // «só de leitura sem os Contratos» deixou de existir — os testes que desligavam os Contratos
+  // e chamavam o vFisco() à mão testavam um estado que já não se alcança
+  test('sem os Contratos ou sem os Movimentos, a Declaração desliga-se; com ela, o PDF está sempre', () => {
     assert.equal(typeof app.fiscoPdf, 'function', 'o fisco-pdf.js vem com o serviço da Declaração');
+    assert.equal(app.servicoLigado('fisco'), true);
     app.definirServicosDesligados(['contracts']);
-    const j = abrirPartilha();
-    assert.deepEqual(JSON.parse(JSON.stringify(j.opcoes.map((o) => o.v))), ['csv']);
-    assert.doesNotMatch(app.vFisco(), /fiscoPdf/);
+    assert.equal(app.servicoLigado('fisco'), false, 'sem os Contratos');
+    assert.equal(app.separadorLigado('fisco'), false, 'e o separador não abre');
+    app.definirServicosDesligados(['transactions']);
+    assert.equal(app.servicoLigado('fisco'), false, 'sem os Movimentos');
+    app.definirServicosDesligados([]);
+    assert.deepEqual(JSON.parse(JSON.stringify(abrirPartilha().opcoes.map((o) => o.v))), ['xlsx', 'pdf']);
   });
 });
 
 describe('o que saiu', () => {
-  test('sem o cartão azul, sem a dobra do guia e sem o englobamento; a grelha só com três cartões', () => {
+  test('sem o cartão azul, sem a dobra do guia e sem o englobamento; a grelha só com «A tratar» (D8, maqueta 6)', () => {
     const html = app.vFisco();
     assert.doesNotMatch(html, /fis-regras|fiscoVerGuia|fold_fiscoGuia|Como preencher, passo a passo|O que mudou em|Englobar ou não/);
     for (const f of ['fiscoAnoCard', 'fiscoVerGuia', 'fiscoGuiaCard', 'fiscoEnglobamentoCard', 'fiscoEscolherAno', 'fiscoLinhaHtml'])
       assert.equal(typeof app[f], 'undefined', f + ' saiu');
     const g = html.slice(html.indexOf('class="fis-grelha"'), html.indexOf('fiscoPilha'));
-    assert.equal((g.match(/<section class="card ana-cartao/g) || []).length, 3, 'A tratar, A tua situação fiscal e os Prazos da AT');
+    assert.equal((g.match(/<section class="card ana-cartao/g) || []).length, 1, 'só «A tratar»: a situação e os prazos vêm depois dos quadros');
     assert.match(g, /<section class="card ana-cartao fis-tratar">/);
   });
 
@@ -194,8 +212,10 @@ describe('um cartão por quadro', () => {
     // a Ana é a única proprietária, e tudo é dela: o subtítulo é só o ano (sem «por inteiro» nem quota)
     assert.match(q1, /^<h2 class="ana-tit">Quadro 4\.1 · sem redução pela duração<\/h2><span class="small">2025<\/span>/);
     assert.match(q2, /^<h2 class="ana-tit">Quadro 4\.2 · com redução pela duração<\/h2>/);
-    assert.match(q1, /<p class="fis-onde">Preenche no <b>quadro 4\.1<\/b> do Anexo F: uma linha por contrato\.<\/p>/);
-    assert.match(q2, /<p class="fis-onde">Preenche no <b>quadro 4\.2<\/b> do Anexo F: uma linha por contrato, e no 4\.2A as datas de cada um\.<\/p>/);
+    // D69 (a frase fixa: o Anexo F pede uma linha por prédio ou fração) e D77 (por esta ordem)
+    assert.match(q1, /<p class="fis-onde">Preenche no <b>quadro 4\.1<\/b> do Anexo F, <b>por esta ordem<\/b>: uma linha por prédio ou fração de cada contrato, com a renda que lhe cabe\./);
+    assert.match(q2, /<p class="fis-onde">Preenche no <b>quadro 4\.2<\/b> do Anexo F, <b>por esta ordem<\/b>: uma linha por prédio ou fração de cada contrato, com a renda que lhe cabe, e no 4\.2A as datas de cada um\./);
+    assert.doesNotMatch(html, /uma linha por contrato/);
     // o resumo de cada quadro só tem os contratos dele, antes dos campos
     const res1 = q1.slice(0, q1.indexOf('Os campos, contrato a contrato')), res2 = q2.slice(0, q2.indexOf('Os campos, contrato a contrato'));
     assert.match(res1, /<div class="fis-qr-nome"><b>Arroios<\/b>/);
@@ -204,16 +224,13 @@ describe('um cartão por quadro', () => {
     assert.doesNotMatch(res2, /<b>Arroios<\/b>/, 'nem o do 4.1 no do 4.2');
     // as rendas e o imposto de cada contrato, e o total do quadro
     const l1 = r.linhas.find((x) => x.contratoId === 'C1');
-    assert.ok(res1.includes('<div class="fis-qr-num"><b>' + app.euro2(l1.rendas) + '</b><span class="small">imposto ' + app.euro2(l1.imposto) + '</span></div>'));
-    assert.match(res1, /<b>Total do quadro 4\.1<\/b><span class="small">1 contrato · líquido /);
+    assert.ok(res1.includes('<div class="fis-qr-num"><b>' + app.euro2(l1.rendas) + '</b><span class="small">imposto estimado ' + app.euro2(l1.imposto) + '</span></div>'));
+    assert.doesNotMatch(res1, /Total do quadro 4\.1/, 'com uma linha só, sem o total que a repetia (D8, maqueta 6)');
     assert.match(res1, /T2 Arroios · art\. 4651 · fr\. A · n\.º 1234567 · 25 % taxa base/, 'o imóvel, o n.º na AT e a taxa');
     assert.match(res2, /<span class="fis-qr-falta"><span class="badge red">N\.º do contrato na AT<\/span> <span class="small">\+3<\/span><\/span>/, 'o que falta num selo');
-    // tocar numa linha do resumo abre o contrato; sem os Contratos, é só de leitura
+    // tocar numa linha do resumo abre o contrato
     assert.match(res1, /<div class="fis-qr-linha tap" data-toca="camada" data-click="ctView\('C1'\)" aria-label="Arroios: abrir o contrato">/);
     assert.doesNotMatch(res1, /<table|tablewrap/, 'linhas, e não uma tabela a rolar de lado');
-    app.definirServicosDesligados(['contracts']);
-    const so = quadroDe(app.vFisco(), '4.1');
-    assert.doesNotMatch(so.slice(0, so.indexOf('Os campos')), /data-click|fis-qr-linha tap/);
   });
 });
 
@@ -225,9 +242,10 @@ describe('os quadros em cartões', () => {
     assert.doesNotMatch(q, /<table|tablewrap/, 'sem tabela larga a rolar de lado');
     const c = cartaoDe(html, 'Arroios');
     assert.match(c, /<span class="small">T2 Arroios · taxa 25 % · base<\/span>/, 'o imóvel e a taxa à cabeça');
+    // D90: os gastos com os nomes do impresso, no grupo «Após início do arrendamento»
     const ordem = ['N.º do contrato', 'Data de início', 'Freguesia (código)', 'Tipo', 'Artigo', 'Fração ou secção', 'Titular',
       'Rendas (rendimento ilíquido)', 'Natureza', 'Retenções na fonte', 'NIF do inquilino',
-      'Conservação e manutenção', 'Condomínio', 'IMI', 'Imposto do selo', 'Taxas autárquicas', 'Outros gastos'];
+      'Conservação e manutenção', 'Condomínio', 'Imposto municipal sobre imóveis', 'Imposto do selo', 'Taxas autárquicas', 'Outros'];
     const pos = ordem.map((k) => c.indexOf('<dt>' + k));
     pos.forEach((p, i) => assert.ok(p > -1, ordem[i] + ' está no cartão'));
     pos.slice(1).forEach((p, i) => assert.ok(p > pos[i], ordem[i + 1] + ' vem depois de ' + ordem[i]));
@@ -244,14 +262,18 @@ describe('os quadros em cartões', () => {
     assert.match(c, /<dt>Natureza<span class="small">habitacional<\/span><\/dt>/);
     assert.equal(valorDe(c, 'Retenções na fonte'), app.euro2(250));
     assert.equal(valorDe(c, 'NIF do inquilino'), '<span class="u-ws-nowrap">' + app.fmtNIF('123456789') + '</span>');
-    assert.equal(valorDe(c, 'IMI'), app.euro2(l.gastos.imi));
+    assert.equal(valorDe(c, 'Imposto municipal sobre imóveis'), app.euro2(l.gastos.imi));
+    assert.match(c, /<p class="lbl fis-ctc-grupo">Após início do arrendamento<\/p>/, 'o grupo do impresso');
     assert.equal(valorDe(c, 'Condomínio'), app.euro2(l.gastos.condominio));
     assert.equal(valorDe(c, 'Imposto do selo'), '—', 'o que não há leva um traço, não um zero inventado');
     assert.match(c, /data-toca="camada" data-click="ctView\('C1'\)"/, 'tocar abre o contrato');
     assert.doesNotMatch(c, /fis-ctc-falta/, 'nada falta');
   });
 
-  test('o total do quadro no fim, com as somas das linhas', () => {
+  test('o total do quadro no fim, com as somas das linhas (com mais de uma linha)', () => {
+    app.db.contracts.push(app.normContract({ id: 'C3', name: 'Arroios quarto', propertyId: 'v1', tenantIds: ['t1'], rent: 400, start: '2024-01-01', active: true,
+      fisco: { estado: 'declarado', numero: '7654321', finalidade: 'hp' } }));
+    for (let i = 1; i <= 12; i++) mov({ kind: 'income', category: 'Rendas', amount: 400, contractId: 'C3', recibo: true, date: ANO + '-' + String(i).padStart(2, '0') + '-07' });
     const html = app.vFisco(), r = app.resumoFiscal(ANO, '');
     const q0 = quadroDe(html, '4.1'), q = q0.slice(q0.indexOf('Os campos, contrato a contrato'));
     const t = q.slice(q.indexOf('<b>Total do quadro 4.1</b>'));
@@ -260,7 +282,7 @@ describe('os quadros em cartões', () => {
     const soma = (f) => Math.round(ls.reduce((n, l) => n + f(l), 0) * 100) / 100;
     assert.equal(valorDe(t, 'Rendas (rendimento ilíquido)'), app.euro2(soma((l) => l.rendas)));
     assert.equal(valorDe(t, 'Retenções na fonte'), app.euro2(soma((l) => l.retencoes)));
-    assert.equal(valorDe(t, 'IMI'), app.euro2(soma((l) => l.gastos.imi)));
+    assert.equal(valorDe(t, 'Imposto municipal sobre imóveis'), app.euro2(soma((l) => l.gastos.imi)));
     assert.equal(valorDe(t, 'Imposto do selo'), app.euro2(0), 'no total, o zero diz-se');
   });
 
@@ -272,23 +294,28 @@ describe('os quadros em cartões', () => {
     assert.equal(valorDe(c, 'N.º do contrato'), '<span class="badge red">falta</span>');
     assert.equal(valorDe(c, 'Freguesia (código)'), '<span class="badge red">falta</span>');
     assert.equal(valorDe(c, 'Fração ou secção'), '—', 'a fração não é obrigatória');
-    assert.equal(valorDe(c, 'País do inquilino'), 'Espanha');
+    // D102: o 4.2 não tem a coluna da data de início — a data vai só no 4.2A
+    const linhaDoQuadro = c.slice(0, c.indexOf('<p class="lbl fis-ctc-grupo">'));
+    assert.doesNotMatch(linhaDoQuadro, /<dt>Data de início/, 'a linha do 4.2 sem «Data de início»');
+    // D59: sem NIF português, o NIF fica vazio e conta o país, com o código da tabela X a escolher no Portal
+    assert.equal(valorDe(c, 'NIF do inquilino'), '—');
+    assert.equal(valorDe(c, 'País do inquilino'), 'Espanha <span class="badge amber">no Portal, o código do país (tabela X)</span>');
     assert.match(c, /<dt>País do inquilino<span class="small">Vera<\/span><\/dt>/);
     assert.match(c, /<p class="lbl fis-ctc-grupo">Quadro 4\.2A<\/p>/);
-    assert.equal(valorDe(c, 'Comunicação'), '<span class="badge amber">por comunicar</span>');
+    // a comunicação é do período de 2024, com o prazo a 15/02/2025, já passado a 15/03/2026 (D01, D35, KAN-127)
+    assert.equal(valorDe(c, 'Comunicação'), '<span class="badge amber">por comunicar · o prazo acabou a 15/02/2025 — no 4.2A é NÃO</span>');
+    assert.match(c, /<dt>Comunicação<span class="small">do período desde 01\/03\/2024<\/span><\/dt>/);
     assert.equal(valorDe(c, 'Início'), '01/03/2024');
     assert.equal(valorDe(c, 'Termo'), '28/02/2034');
     assert.equal(valorDe(c, 'Última renovação'), '—');
-    assert.match(html, /<b>Total do quadro 4\.2<\/b>/);
+    assert.doesNotMatch(html, /<b>Total do quadro 4\.2<\/b>/, 'uma linha só no 4.2: sem o total (D8, maqueta 6)');
   });
 
-  test('um NIF que não bate certo vai como está, com o selo; sem o serviço dos Contratos o cartão é só de leitura', () => {
+  test('um NIF que não bate certo vai como está, com o selo; o cartão abre o contrato', () => {
     app.db.tenants.find((t) => t.id === 't1').nif = '123456780';
-    let c = cartaoDe(app.vFisco(), 'Arroios');
+    const c = cartaoDe(app.vFisco(), 'Arroios');
     assert.equal(valorDe(c, 'NIF do inquilino'), '<span class="u-ws-nowrap">' + app.fmtNIF('123456780') + '</span> <span class="badge red">não bate certo</span>');
-    app.definirServicosDesligados(['contracts']);
-    c = cartaoDe(app.vFisco(), 'Arroios');
-    assert.doesNotMatch(c, /data-click|class="fis-ctc tap"/);
+    assert.match(c, /^<div class="fis-ctc tap" data-toca="camada" data-click="ctView\('C1'\)">/);
   });
 
   test('o 4.2B no cartão do contrato: a renda dele e o n.º e a renda do anterior', () => {
@@ -307,10 +334,13 @@ describe('os quadros em cartões', () => {
 
   test('os campos são texto simples, na mesma ordem, para quem escreve o PDF', () => {
     const r = app.resumoFiscal(ANO, '');
-    const cs = app.fiscoCamposDe(r, r.linhas.find((x) => x.contratoId === 'C1'));
-    assert.deepEqual(JSON.parse(JSON.stringify(cs.slice(0, 3).map((c) => [c.grupo, c.campo, c.valor, c.falta]))),
-      [['', 'N.º do contrato', '1234567', false], ['', 'Data de início', '01/01/2024', false], ['', 'Freguesia (código)', '110623', false]]);
+    // o n.º do campo vem do resumo (l.campo); à cabeça, quando o há
+    const l = Object.assign({}, r.linhas.find((x) => x.contratoId === 'C1'), { campo: '4001' });
+    const cs = app.fiscoCamposDe(r, l);
+    assert.deepEqual(JSON.parse(JSON.stringify(cs.slice(0, 4).map((c) => [c.grupo, c.campo, c.valor, c.falta]))),
+      [['', 'Campo', '4001', false], ['', 'N.º do contrato', '1234567', false], ['', 'Data de início', '01/01/2024', false], ['', 'Freguesia (código)', '110623', false]]);
+    assert.equal(app.fiscoCamposDe(r, Object.assign({}, l, { campo: '' }))[0].campo, 'N.º do contrato', 'sem campo no resumo, não se inventa');
     assert.ok(cs.every((c) => !/[<>]/.test(c.valor)), 'sem HTML nos valores');
-    assert.deepEqual(JSON.parse(JSON.stringify([...new Set(cs.map((c) => c.grupo))])), ['', 'Gastos']);
+    assert.deepEqual(JSON.parse(JSON.stringify([...new Set(cs.map((c) => c.grupo))])), ['', 'Após início do arrendamento'], 'o grupo do impresso (D90)');
   });
 });

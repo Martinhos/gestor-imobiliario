@@ -157,8 +157,11 @@ function kbOrdenarLista(lista, ordem) {
    Devolve: true na ordem do quadro. */
 function kbOrdemManual(id) { return !kbOrdemDe(id); }
 /* O que o cabeçalho de uma coluna leva no fim (o quadro chama-o em
-   kbColunaHtml): o botão de ordenar. Ordenada, diz por quê na cor da frente
-   (letra e contorno), com o sentido no title e no nome para o leitor.
+   kbColunaHtml): o botão de ordenar e, só ao master, logo a seguir, o ⋯
+   com as ações da coluna (equipa-kanban-janela.js:kbColunaMenu no modo do
+   quadro: mover para os lados, Renomear, a marca de fim, Remover). Ordenada,
+   o de ordenar diz por quê na cor da frente (letra e contorno), com o
+   sentido no title e no nome para o leitor.
    Recebe: c — a coluna ({id, nome, fim}).
    Devolve: o HTML. */
 function kbColunaCabAcoes(c) {
@@ -168,7 +171,9 @@ function kbColunaCabAcoes(c) {
   return '<button type="button" class="kb-ord' + (o ? ' kb-ord-on' : '') + '" aria-haspopup="dialog"' +
     (o ? ' title="' + esc(diz) + '" aria-label="' + esc(diz) + '. Mudar a ordem de ' + nome + '"' : ' title="Ordenar" aria-label="Ordenar ' + nome + '"') +
     comAcao('kbOrdenar', [c.id]) + '>' + ic('kbOrdenar', 'i-sm') +
-    (o ? '<span class="kb-ord-txt" aria-hidden="true">' + esc(KB_ORDENS[o.chave][0]) + '</span>' : '') + '</button>';
+    (o ? '<span class="kb-ord-txt" aria-hidden="true">' + esc(KB_ORDENS[o.chave][0]) + '</span>' : '') + '</button>' +
+    (kbEu().master ? '<button type="button" class="kb-col-menu" aria-haspopup="dialog" title="Ações da coluna" aria-label="Ações da coluna ' + nome + '"' +
+      comAcao('kbColunaMenu', [c.id, 'quadro']) + '>' + ic('kbMais', 'i-sm') + '</button>' : '');
 }
 // o sentido escolhido na janela de ordenar: fica ao trocar de critério e ao passar pela ordem do quadro
 var kbOrdSentido = 'asc';
@@ -1104,7 +1109,7 @@ function kbRascunhosParaQuadro(agora) {
       var col = kbColunaOuOmissao(typeof x.campos.coluna === 'string' ? x.campos.coluna : '');
       if (!col) return;
       (novos[col] = novos[col] || []).push({ qual: k, campos: x.campos, t: x.t, c: x.c || x.t });
-    } else if (/^KAN-\d+$/.test(k)) edicoes[k] = true;
+    } else if (/^KAN-\d+(?:-\d+)?$/.test(k)) edicoes[k] = true;
   });
   Object.keys(novos).forEach(function (col) { novos[col].sort(function (a, b) { return b.c - a.c || (a.qual < b.qual ? -1 : 1); }); });
   return { novos: novos, edicoes: edicoes };
@@ -1442,8 +1447,25 @@ export const CSS_KB_FILTROS = `/* ---- a barra dos filtros, como a da app: a pes
 /* no dedo, os alvos pequenos crescem até 44px sem mudar o desenho */
 @media(pointer:coarse){
   .kb-selo-x::after{content:'';position:absolute;inset:-7px}
-  .kb-ord::after{content:'';position:absolute;inset:-8px}
+  /* 10px em cima e em baixo: a lista da coluna, por baixo do cabeçalho, come o último píxel */
+  .kb-ord::after{content:'';position:absolute;inset:-10px -8px}
 }
+/* === kanban-11-30b quadro: o ⋯ da coluna, logo a seguir ao de ordenar === */
+/* do tamanho do de ordenar e colado a ele; só o master o tem */
+.kb-col-menu{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;margin-left:-4px;
+  border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
+.kb-col-menu .i{stroke-width:2.8}
+.kb-col-menu:active{background:var(--press);color:var(--ink)}
+.kb-col-menu:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media(hover:hover) and (pointer:fine){
+  .kb-col-menu:hover{background:var(--tint);color:var(--ink)}
+}
+/* no dedo, cresce como o de ordenar (8px para os lados, 10px para cima e para baixo); os dois afastam-se 16px para os alvos se tocarem sem se taparem */
+@media(pointer:coarse){
+  .kb-col-menu{margin-left:8px}
+  .kb-col-menu::after{content:'';position:absolute;inset:-10px -8px}
+}
+/* === fim: kanban-11-30b quadro === */
 
 /* ---- os grupos de escolhas do formulário (rádios em chips) ---- */
 .kb-grupo{border:0;margin:0;padding:0;min-width:0}

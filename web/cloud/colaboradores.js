@@ -133,7 +133,7 @@ function nomesDeCasas(casas) {
 // Recebe: perm — a chave; rotulo — o texto ao lado; on — se começa marcada.
 // Devolve: o HTML do <label class="check">.
 function caixaPerm(perm, rotulo, on) {
-  return '<label class="check colab-perm-caixa"><input type="checkbox" data-perm="' + perm + '" id="cg_' + perm.replace('.', '_') + '"' +
+  return '<label class="check colab-perm-caixa"><input type="checkbox" role="switch" data-perm="' + perm + '" id="cg_' + perm.replace('.', '_') + '"' +
     (on ? ' checked' : '') + ' data-toca="rascunho" data-change="CW.cargoImplica()"><span>' + esc(rotulo) + '</span></label>';
 }
 
@@ -518,7 +518,9 @@ function pedidoDoEstado(id) {
 }
 
 // Aceita um pedido de partilha (POST /api/share-requests/:id/accept): passo a
-// comproprietário do imóvel de quem pediu.
+// comproprietário do imóvel de quem pediu. Se o servidor fechou o período das
+// quotas com a minha entrada, abre-se a janela das quotas a perguntar desde
+// quando já era dono (partilha.js:abrirJanelasDaEntrada, N018).
 // Recebe: id — o id do pedido.
 // Devolve: nada — chama a API, avisa e sincroniza.
 CW.pedidoAceitar = function (id) {
@@ -529,7 +531,10 @@ CW.pedidoAceitar = function (id) {
         (p && p.fromName ? ', de ' + p.fromName : '') + '.', { ms: 5000 });
       return pullNow(true);
     })
-    .then(function () { render(); })
+    .then(function () {
+      render();
+      if (p && p.houseId) abrirJanelasDaEntrada([p.houseId], [meuId()]);
+    })
     .catch(function (e) { toast(e.message); });
 };
 
@@ -935,7 +940,7 @@ CW.conviteModal = function () {
     var ligado = servicoLigado('properties');
     openModal('Convidar colaborador', '<div class="form"><p class="hint u-fs-14px">Ainda não tens imóveis teus para partilhar — um colaborador entra nos imóveis que criaste. Cria um primeiro.</p>' +
       (ligado ? '' : vazioServicoDesligado('properties')) + '</div>',
-      '<button class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>' +
+      '<button class="btn' + (ligado ? '' : ' primary') + '" data-toca="camada" data-click="closeModal()">Fechar</button>' +
       (ligado ? '<button class="btn primary" data-toca="camada" data-click="closeModal();propModal()">Adicionar imóvel</button>' : ''));
     return;
   }

@@ -31,7 +31,8 @@ beforeEach(() => {
   );
   app.db.contracts.push(
     app.normContract({ id: 'C1', name: 'Arroios', propertyId: 'v1', tenantIds: ['t1'], rent: 1000, start: `${ANO}-01-01`, active: true,
-      fisco: { estado: 'declarado', numero: '1234567', finalidade: 'hp' } }),
+      // a casa esteve só à espera de inquilino antes do C1: as obras dos 24 meses contam (D28)
+      fisco: { estado: 'declarado', numero: '1234567', finalidade: 'hp', obrasSemOutroUso: true } }),
     app.normContract({ id: 'C2', name: 'Benfica', propertyId: 'v2', tenantIds: ['t2'], rent: 400, start: `${ANO - 1}-06-01`, active: true,
       fisco: { estado: 'naoDeclarado' } }),
   );
@@ -152,23 +153,25 @@ describe('o resumo do quadro 4.1', () => {
     const a = r.avisos.find((x) => /recibo/.test(x.texto));
     assert.ok(a, 'há um aviso');
     assert.match(a.texto, /^2 rendas de 2024 sem recibo/);
-    assert.equal(a.abrir, "ctView('C1')");
-    assert.equal(a.toca, 'camada');
+    /* abre as rendas do contrato nos Movimentos (N134) */
+    assert.equal(a.abrir, "goMovimentos('2024','v1','rendas','income','C1')");
+    assert.equal(a.toca, 'ecra', 'muda de ecrã');
   });
 
-  test('uma despesa sem regra de dedução conta em Outros e é apontada', () => {
-    mov({ kind: 'expense', category: 'Coisas várias', amount: 50, date: ANO + '-06-10' });
+  test('uma despesa sem regra de dedução não conta: fica a confirmar, com o nome e o valor (D61)', () => {
+    const t = mov({ kind: 'expense', category: 'Coisas várias', label: 'Coisa', amount: 50, date: ANO + '-06-10' });
     const r = app.resumoFiscal(ANO, '');
-    assert.equal(r.semRegra, 1);
-    perto(r.linhas[0].gastos.outros, 50, 1e-9);
-    const a = r.avisos.find((x) => /sem regra de dedução/.test(x.texto));
-    assert.ok(a);
-    assert.match(a.texto, /Definições → Categorias, etiquetas e IRS/, 'o caminho que a raiz das Definições tem desde 2026-10');
-    assert.equal(a.abrir, "go('settings');goSet('irs')");
-    // uma despesa marcada à mão com a coluna manda sobre a categoria
+    assert.equal(r.semRegra, 1, 'o semRegra conta as da omissão dentro do aConfirmar');
+    perto(r.linhas[0].gastos.outros, 0, 1e-9, 'na dúvida a app não deduz: já não conta em Outros');
+    assert.equal(r.aConfirmar.length, 1);
+    assert.deepEqual(JSON.parse(JSON.stringify(r.aConfirmar[0])), { txId: t.id, nome: 'Coisa', data: ANO + '-06-10', valor: 50,
+      propertyId: 'v1', imovel: 'T2 Arroios', categoria: 'Coisas várias', sub: '', origem: 'omissao',
+      semContrato: false, semContratoDe: '', semContratoAte: '' });
+    // uma despesa marcada à mão com a coluna manda sobre a categoria, e conta
     mov({ kind: 'expense', category: 'Coisas várias', amount: 70, irsCol: 'taxas', date: ANO + '-06-11' });
     const r2 = app.resumoFiscal(ANO, '');
     assert.equal(r2.semRegra, 1);
+    assert.equal(r2.aConfirmar.length, 1, 'a escolhida à mão não está a confirmar');
     perto(r2.linhas[0].gastos.taxas, 70, 1e-9);
   });
 
@@ -182,11 +185,13 @@ describe('o resumo do quadro 4.1', () => {
     assert.equal(r.semContrato[0].n, 2);
     perto(r.linhas[0].rendas, 12500, 1e-9, 'não entram na linha');
     const a = r.avisos.find((x) => /sem contrato/.test(x.texto));
-    assert.equal(a.abrir, "go('transactions')");
+    /* abre as rendas do imóvel nos Movimentos (N134) */
+    assert.equal(a.abrir, "goMovimentos('2024','v1','rendas','income','')");
   });
 
   test('os gastos de um imóvel com dois contratos repartem-se pelas rendas de cada um', () => {
-    app.db.contracts.push(app.normContract({ id: 'C3', propertyId: 'v1', tenantIds: ['t2'], rent: 300, start: `${ANO}-01-01`, active: true, roomId: 'q' }));
+    app.db.contracts.push(app.normContract({ id: 'C3', propertyId: 'v1', tenantIds: ['t2'], rent: 300, start: `${ANO}-01-01`, active: true, roomId: 'q',
+      fisco: { obrasSemOutroUso: true } }));
     for (let i = 1; i <= 12; i++) mov({ kind: 'income', category: 'Rendas', amount: 250, contractId: 'C3', date: `${ANO}-${String(i).padStart(2, '0')}-06` });
     const r = app.resumoFiscal(ANO, '');
     const c1 = r.linhas.find((l) => l.contratoId === 'C1'), c3 = r.linhas.find((l) => l.contratoId === 'C3');
@@ -199,7 +204,7 @@ describe('o resumo do quadro 4.1', () => {
   test('um movimento de grupo é obra num imóvel vago e gasto corrente noutro, sem se perder nem se repetir', () => {
     app.db.properties.push(app.normProp({ id: 'v3', name: 'T0 Alvalade', ownerIds: ['ana'] }));
     app.db.contracts.push(app.normContract({ id: 'C4', propertyId: 'v3', tenantIds: ['t1'], rent: 500, start: `${ANO + 1}-01-01`, active: true,
-      fisco: { estado: 'declarado', numero: '999' } }));
+      fisco: { estado: 'declarado', numero: '999', obrasSemOutroUso: true } }));
     app.db.groups.push(app.normGroup({ id: 'G', name: 'Lisboa', kind: 'prop', ids: ['v1', 'v3'] }));
     mov({ kind: 'expense', category: 'Manutenção e reparações', amount: 1000, propertyId: null, groupId: 'G', date: ANO + '-06-01' });
     const r = app.resumoFiscal(ANO, '');
@@ -223,9 +228,11 @@ describe('o resumo do quadro 4.1', () => {
     assert.ok(a && /sem contrato a começar depois/.test(a.texto));
   });
 
-  test('uma caução não é renda, e uma renda de contrato futuro não conta antes de entrar', () => {
+  test('a caução é renda do ano em que se recebe (D03), e uma renda de contrato futuro não conta antes de entrar', () => {
     mov({ kind: 'income', category: 'Rendas', sub: 'Caução', amount: 2000, contractId: 'C1', date: ANO + '-01-02' });
-    perto(app.resumoFiscal(ANO, '').linhas[0].rendas, 12500, 1e-9);
+    const l = app.resumoFiscal(ANO, '').linhas[0];
+    perto(l.rendas, 12500 + 2000, 1e-9);
+    perto(l.caucao, 2000, 1e-9);
     assert.equal(app.resumoFiscal(ANO + 1, '').linhas.length, 0);
   });
 });
@@ -238,7 +245,7 @@ describe('a vista, o texto e o CSV', () => {
     assert.match(html, /A tratar antes de entregar/);
     assert.match(html, /Obras antes do arrendamento/);
     /* os cinco números da prancheta: rendas, retenções, gastos, líquido e imposto */
-    assert.equal((html.match(/class="card kpi why"/g) || []).length, 5, 'cinco indicadores com explicação');
+    assert.equal((html.match(/class="card kpi why janela"/g) || []).length, 5, 'cinco indicadores com explicação numa janela (KAN-170)');
     assert.ok(html.includes('class="label">Rendas ilíquidas</div><div class="value ">' + app.euro(12500)));
     assert.ok(html.includes('class="label">Retenções na fonte</div><div class="value ">' + app.euro(500)), 'as retenções que já iam no quadro, à cabeça');
     assert.match(html, /id="fiscoSel"/);
@@ -250,9 +257,12 @@ describe('a vista, o texto e o CSV', () => {
     assert.match(html, /<div class="fis-cts">/, 'os campos de cada quadro em cartões');
     /* um cartão por quadro, que abre com onde se preenche e o resumo dos contratos dele */
     assert.doesNotMatch(html, /Quadros 4\.1 e 4\.2|<th>Quadro<\/th>/, 'sem o resumo misto dos dois quadros');
-    assert.match(html, /<p class="fis-onde">Preenche no <b>quadro 4\.1<\/b> do Anexo F: uma linha por contrato\.<\/p>/);
+    /* uma linha por prédio ou fração, não por contrato (D69), e por esta ordem (D77): folha 2.1.11 */
+    assert.match(html, /<p class="fis-onde">Preenche no <b>quadro 4\.1<\/b> do Anexo F, <b>por esta ordem<\/b>: uma linha por prédio ou fração de cada contrato, com a renda que lhe cabe\./);
     const r = app.resumoFiscal(ANO, '');
-    assert.ok(html.includes('<span class="small">imposto ' + app.euro2(r.totais.imposto) + '</span>'), 'com um quadro só, o imposto do total do quadro é o dos cartões');
+    /* 2024 é antes da primeira versão das regras (D50): a taxa e o imposto escondem-se */
+    assert.equal(r.semRegrasDoAno, true);
+    assert.ok(!html.includes('<span class="small">imposto estimado ' + app.euro2(r.totais.imposto) + '</span>'), 'sem as regras do ano, o total do quadro não mostra o imposto');
     /* as obrigações, a situação e os prazos numa grelha; os quadros numa
        pilha com intervalo, e a coluna encolhe para a tabela do resumo rolar */
     const grelha = html.indexOf('class="fis-grelha"'), pilha = html.indexOf('class="fiscoPilha u-d-grid u-gtc-minmax-0-1fr u-g-14px"');
@@ -282,9 +292,10 @@ describe('a vista, o texto e o CSV', () => {
     assert.equal(app.fiscoRotuloDoAviso("propView('v1')"), 'Abrir imóvel');
     assert.equal(app.fiscoRotuloDoAviso("go('transactions')"), 'Ver movimentos');
     const html = app.vFisco();
-    /* 2024 não tem versão das regras: o aviso disso vem à cabeça, em âmbar e sem botão; e,
-       sem sessão com dois proprietários, logo a seguir o de que os valores vão por inteiro */
-    assert.match(html, /<span class="badge amber fis-num">1<\/span><p>Ainda não há versão das regras de 2024\. Usam-se as de 2025, a mais antiga que a app tem\.<\/p><\/div>/);
+    /* 2024 é antes da primeira versão das regras: o aviso disso vem à cabeça, a vermelho e
+       sem botão (D50, folha 2.1.9); e, sem sessão com dois proprietários, logo a seguir o de
+       que os valores vão por inteiro */
+    assert.match(html, /<span class="badge red fis-num">1<\/span><p>A app não tem as regras de 2024: [^<]*Não uses estes números para a declaração desse ano\.<\/p><\/div>/);
     assert.match(html, /<span class="badge amber fis-num">2<\/span><p>Sem sessão não se sabe qual dos proprietários és: os valores vão por inteiro/);
     assert.match(html, /<span class="badge red fis-num">3<\/span><p>Contrato Arroios: declarado à AT, sem o n\.º do contrato<\/p><button type="button" class="btn sm" data-toca="camada" data-click="ctView\('C1'\)">Abrir contrato<\/button>/);
     assert.match(html, /<span class="badge grey fis-num">\d+<\/span><p>1 contrato marcado como não declarado fica fora deste resumo\.<\/p><\/div>/, 'o que só se diz não tem botão');
@@ -324,31 +335,44 @@ describe('a vista, o texto e o CSV', () => {
     assert.match(t, /ANEXO F · QUADROS 4\.1 E 4\.2 — 2024/);
     assert.match(t, /\[4\.1\] n\.º 1234567/, 'cada contrato diz o seu quadro');
     assert.ok(t.includes('Rendas ilíquidas ' + app.euro2(12500)));
-    assert.ok(t.includes('IMI ' + app.euro2(300)));
+    assert.ok(t.includes('Imposto municipal sobre imóveis ' + app.euro2(300)), 'os nomes do impresso (D90)');
     assert.ok(t.includes('n.º 1234567'));
     assert.match(t, /FORA DA DECLARAÇÃO\n  Benfica — T1 Benfica: /);
-    assert.match(t, /Obras antes do arrendamento .* \(desde 01\/07\/2023\)/);
+    assert.match(t, /Com obras de conservação e manutenção: .*Data de início dos gastos \(ano, mês\) 07\/2023/, 'os nomes e as datas do impresso (D90)');
   });
 
-  test('o CSV tem um cabeçalho e uma linha por contrato, com o não declarado marcado', () => {
-    let guardado = null;
-    app.download = (nome, mime, conteudo) => { guardado = { nome, mime, conteudo }; };
-    app.fiscoCsv();
-    assert.ok(guardado, 'descarregou');
-    assert.equal(guardado.nome, 'anexo-f-2024.csv');
-    const linhas = guardado.conteudo.split('\n');
-    assert.equal(linhas.length, 3, 'cabeçalho + C1 + C2');
+  test('a tabela do Anexo F tem um cabeçalho e uma linha por contrato, com o não declarado marcado', () => {
+    let nome = '';
+    app.download = (n) => { nome = n; };
+    app.fiscoXlsx();
+    assert.equal(nome, 'anexo-f-2024.xlsx', 'descarrega-se a folha de cálculo (KAN-126-8)');
+    /* a tabela que a folha leva, em texto (fisco-exportar.js:fiscoCsvTexto) */
+    const linhas = app.fiscoCsvTexto(app.resumoFiscal(app.fiscoAnoAtual())).split('\n');
+    /* o formato do CSV é da folha 2.1.8 (D74: vírgula decimal e os códigos como texto; D34: as
+       linhas de «A tratar», a das regras e o aviso no fim); aqui fica o que o resumo põe nele */
     assert.match(linhas[0], /^"ano";"declarado";"contrato";"n_at"/);
     assert.match(linhas[0], /"conservacao";"condominio";"imi";"selo";"taxas";"outros";"obras24"/);
-    assert.match(linhas[1], /^"2024";"sim";"Arroios";"1234567";"2024-01-01";"T2 Arroios";"110623";"U";"4651";"A";"07";"Tiago";"123456789";"100";"12500";"500"/);
-    assert.match(linhas[1], /;"0";"120";"300";"0";"0";"0";"200";"2023-07-01";"2";"";/);
+    assert.match(linhas[1], /^"2024";"sim";"Arroios";="1234567";"2024-01-01";"T2 Arroios";="110623";"U";"4651";"A";="07";"Tiago";"123456789";"100";"12500,00";"500,00"/);
+    assert.match(linhas[1], /;"0,00";"120,00";"300,00";"0,00";"0,00";"0,00";"200,00";"2023-07-01";"2";"";/);
     // as colunas novas vão no fim: quadro, taxa, líquido (12 500 − 420 − 200), imposto a 25 %, anos anteriores, termo, renovação,
-    // e as do titular, do 6D, do 4.2A e do 4.2B
-    assert.match(linhas[1], /;"4\.1";"25";"11880";"2970";"";"";"";"A";"";"";"";""$/);
+    // as do titular, do 6D, do 4.2A e do 4.2B, e o n.º do campo (D77) e o prejuízo (D98)
+    // 2024 é antes da primeira versão das regras (D50): a taxa e o imposto vão vazios
+    assert.match(linhas[1], /;="4\.1";"";"11880,00";"";"";"";"";"A";"";"";"";"";="4001";"0,00";/);
     assert.match(linhas[2], /^"2024";"nao";"Benfica";"";"2023-06-01";"T1 Benfica"/);
-    assert.match(linhas[2], /"1200";"0"/);
-    const n = linhas[0].split(';').length;
-    linhas.forEach((l) => assert.equal(l.split(';').length, n, 'todas as linhas com as mesmas colunas'));
+    assert.match(linhas[2], /"1200,00";"0,00"/);
+    /* KAN-126-5: depois dos contratos, o que não é linha do Anexo F vem em secções, cada uma
+       depois de uma linha vazia e com o título na primeira coluna: os avisos e as notas */
+    const vazia = linhas[0].replace(/"[^"]*"/g, '""');
+    assert.equal(linhas[3], vazia, 'uma linha vazia separa os contratos dos avisos');
+    assert.match(linhas[4], /^"AVISOS: o que a app encontrou para tratares antes de entregar\. Não são linhas do Anexo F\.";"";/);
+    const fimAvisos = linhas.indexOf(vazia, 5);
+    assert.ok(fimAvisos > 5 && linhas.slice(5, fimAvisos).every((l) => /^"2024";"a tratar \((falta|aviso|nota)\)"/.test(l)), 'na secção dos avisos, só as linhas de «A tratar»');
+    assert.match(linhas[fimAvisos + 1], /^"NOTAS: as regras e o aviso\. Não são linhas do Anexo F\.";"";/, '2024 não tem regras: só as notas');
+    assert.deepEqual(linhas.slice(fimAvisos + 2).map((l) => l.split(';')[1]), ['"regras"', '"aviso"']);
+    // as células contam-se entre aspas: o texto de uma linha de «A tratar» pode levar «;»
+    const celulas = (l) => (l.match(/=?"(?:[^"]|"")*"/g) || []).length;
+    const n = celulas(linhas[0]);
+    linhas.forEach((l) => assert.equal(celulas(l), n, 'todas as linhas com as mesmas colunas'));
   });
 
   test('o ano automático: até junho o anterior, se tiver rendas', () => {
@@ -397,20 +421,24 @@ describe('a barra, a partilha e os cartões dos quadros', () => {
     assert.doesNotMatch(app.vFisco(), /Partilhar resumo/);
   });
 
-  test('no quadro, cada contrato é um cartão sem tabela, o total vem no fim e o NIF não parte entre linhas', () => {
+  test('no quadro, cada contrato é um cartão sem tabela, sem total com uma linha só, e o NIF não parte entre linhas', () => {
     const html = app.vFisco();
     const q = html.slice(html.indexOf('Quadro 4.1 · sem redução pela duração'));
     assert.doesNotMatch(q.slice(0, q.indexOf('</section>')), /<table/, 'o quadro já não é uma tabela larga');
-    assert.match(q, /<b>Total do quadro 4\.1<\/b><span class="small">1 contrato<\/span>/);
-    assert.ok(html.includes('<dt>NIF do inquilino<span class="small">Tiago</span></dt><dd><span class="u-ws-nowrap">' + app.fmtNIF('123456789') + '</span></dd>'));
+    /* D8 (maqueta 6): com uma linha só no quadro, o total repetia-a; volta com duas ou mais */
+    assert.doesNotMatch(q.slice(0, q.indexOf('</section>')), /Total do quadro 4\.1/);
+    /* o NIF numa caixa que não parte entre linhas (os grupos de algarismos por dentro são da página) */
+    const m = html.match(/<dt>NIF do inquilino<span class="small">Tiago<\/span><\/dt><dd><span class="u-ws-nowrap">(.*?)<\/dd>/);
+    assert.ok(m, 'o NIF do inquilino está numa caixa que não parte');
+    assert.equal(m[1].replace(/<[^>]+>/g, '').replace(/\s/g, ''), '123456789');
   });
 });
 
 describe('o separador e o registo', () => {
-  test('o IRS · Anexo F (id fisco) está em TABS, no fim do grupo Análise com a Avaliação e as Projeções, e a subpágina irs existe', () => {
+  test('o IRS (id fisco) está em TABS, no fim do grupo Análise com a Avaliação e as Projeções, e a subpágina irs existe', () => {
     const t = app.TABS.find((x) => x.id === 'fisco');
     assert.ok(t, 'TABS tem fisco');
-    assert.equal(t.label, 'IRS · Anexo F', 'o nome do canvas de 2026-10 — «Fisco» foi rejeitado como nome, e «Declaração» deu-lhe lugar');
+    assert.equal(t.label, 'IRS', 'só «IRS» desde o KAN-153: a página tem mais anexos do que o F (o J, a categoria B)');
     assert.ok(t.icon && app.ic(t.icon).indexOf('<path') > -1, 'o ícone existe no ic()');
     const g = app.NAV_GROUPS.find((x) => x.ids.indexOf('fisco') > -1);
     assert.ok(g, 'um NAV_GROUP contém-no');

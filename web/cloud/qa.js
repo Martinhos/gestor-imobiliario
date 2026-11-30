@@ -1,9 +1,14 @@
 /* ===== TICKETS DE QA ===== */
-/* O botão de QA do ambiente de desenvolvimento: uma pílula que se arrasta para
-   a borda que estorvar menos e abre «Novo ticket» e «Ver tickets». Os tickets
+/* A pílula «Lab» do ambiente de desenvolvimento (chamou-se «QA» e depois
+   «Tickets»; desde 2026-11-26, KAN-167, é o Lab, com o frasco: já não serve
+   só para os tickets). Arrasta-se para a borda que estorvar menos e abre o
+   menu: a secção «Tickets» («Novo ticket» e «Ver tickets»), os «Modelos de
+   dados» (cloud/modelos.js:mdlAbrir) e as idas à montra, à app e ao back
+   office. Os tickets de QA
    vão para a D1 do ambiente (worker/src/rotas/qa.js) com o contexto do ecrã,
-   e o Claude lê-os com scripts/qa.mjs. Em produção nada disto existe: nem a
-   pílula (CW.ambiente === 'producao') nem as rotas (404 sem ENV_NAME). */
+   cada um com o seu cartão no kanban da equipa, e o Claude trata-os pelo
+   kanban (scripts/kanban.mjs). Em produção nada disto existe: nem a pílula
+   (CW.ambiente === 'producao') nem as rotas (404 sem ENV_NAME). */
 'use strict';
 
 /* Um ticket está sempre numa coluna do kanban da equipa (as mesmas colunas,
@@ -11,27 +16,34 @@
    está o cartão dele (migrations/0029_qa_no_kanban.sql), e mover o cartão no
    kanban move o ticket, e vice-versa. As fixas: A fazer ('a-fazer', onde
    nasce e para onde volta ao reabrir), Auto Tests ('auto-tests', quando o
-   scripts/qa.mjs comecar pega nele), Human Tests ('human-tests', resolvido e
-   à espera de quem testa) e Concluído ('concluido', de fim); e as que o
-   master criar (Para depois, ou outras, com id uuid). O GET /api/qa traz as
-   colunas pela ordem do quadro, e a lista mostra uma secção por coluna.
-   «Por resolver» são os de A fazer e de Auto Tests: é esse o número da
-   pílula. Resolvido é estar em Human Tests ou numa coluna de fim: aí o
+   Claude pega nele), Human Tests ('human-tests', resolvido e à espera de
+   quem testa), Staging ('staging', vai no próximo promove), Adiado
+   ('adiado', resolvido, fica no dev) e Produção ('concluido', para onde o
+   promove leva os de Staging) — as três de fim (migrations/0032_staging_adiado.sql);
+   e as que o master criar (Para depois, ou outras, com id uuid). O GET
+   /api/qa traz as colunas pela ordem do quadro, e a lista mostra uma secção
+   por coluna. Resolvido é estar em Human Tests ou numa coluna de fim: aí o
    resolved_at está posto, e o ticket reabre-se. Em Human Tests quem testa
-   decide (Aceitar, Recusar, Adiar) em vez de mover. Qualquer ticket leva
-   comentários, que são os do cartão dele no kanban; comentar devolve-o a
-   Auto Tests, para quem programa responder (a nota do resolver é a
-   resposta).
+   decide (Recusar, Para depois, Adiar a produção, Enviar para produção) em
+   vez de mover, em Para depois volta-o a Human Tests, e em Adiado envia-o
+   para produção. A janela de um ticket anda pela lista (as setas e o
+   deslize, KAN-168) e, depois de uma decisão, passa ao que ficou no lugar. Qualquer ticket leva comentários, que
+   são os do cartão dele no kanban; comentar devolve-o a A fazer, para quem
+   programa responder (a nota do resolver é a resposta).
 
-   A lista é uma vista do kanban (pedido do Martinho, 2026-11-12, KAN-115):
-   os cartões do tipo Erro, venham de onde vierem, agrupados pela prioridade
-   do cartão. Os que vieram de um ticket de QA trazem a captura e o contexto
-   (ticket: true, com o id do ticket); os outros têm a chave do cartão
-   (KAN-N) como id, as mesmas ações escritas no cartão, e sem «Remover»
-   (remover um cartão é do master, no kanban).
+   A lista é uma vista do kanban (pedido do Martinho, 2026-11-12, KAN-115) e,
+   desde 2026-11-24, de todos os tickets (KAN-155: «Não é só para QA, é para
+   todos os tickets. Devo poder ver todos os tickets que não estão
+   concluídos»): todos os cartões que não estão em Produção, de todos os
+   tipos, venham de onde vierem; o número da pílula conta-os a todos. Os que
+   vieram de um ticket de QA trazem a captura e o contexto (ticket: true, com
+   o id do ticket); os outros têm a chave do cartão (KAN-N) como id, as
+   mesmas ações escritas no cartão, e sem «Remover» (remover um cartão é do
+   master, no kanban). Os dos pedidos das pessoas (pedido: true) vêm só com
+   a chave e o título — o servidor nem manda o texto — e abrem só para ler.
 
    O desenho (a opção C que o Martinho escolheu, 2026-10-28): a pega de pontos,
-   o ícone, «QA» e o número por resolver, num roxo (--loan) que não se confunde
+   o ícone (o frasco do Lab), «Lab» e o número por concluir, num roxo (--loan) que não se confunde
    com o cobalto das ações da app. A pega fica do lado da borda onde a pílula
    encostou (o data-lado que o qaPor escreve; a troca é da folha), e só muda
    ao largar, nunca a meio do arrasto. Na primeira vez, ao lado, a
@@ -74,6 +86,17 @@ var QA_ENGOLE_MS = 350;
 var QA_IMAGEM_LADO = 1600;
 // o teto do servidor para a captura (bytes): o PUT recusa acima disto
 var QA_IMAGEM_MAX = 3 * 1024 * 1024;
+// Os anexos (KAN-165): o teto de cada ficheiro (o do kanban, rotas/kanban.js:MAX_ANEXO),
+// quantos vão de uma vez (rotas/qa.js:TETO_ANEXOS_ENVIO) e o que o seletor
+// oferece — os tipos que o servidor aceita (lib/imagens.js:TIPOS_DOS_ANEXOS,
+// lidos lá dos bytes), mais o GIF e o HEIC, que se encolhem para WebP aqui
+var QA_ANEXO_MAX = 10 * 1024 * 1024;
+var QA_ANEXOS_ENVIO = 10;
+var QA_ANEXOS_ACEITA = 'image/png,image/jpeg,image/webp,image/gif,image/heic,image/heif,.png,.jpg,.jpeg,.webp,.gif,.heic,.heif,.pdf,.docx,.xlsx,.pptx,.txt,.log,.csv';
+// as extensões de um documento que o servidor aceita, e o nome curto de cada tipo para a linha do anexo
+var QA_EXT_DOCUMENTO = /\.(pdf|docx|xlsx|pptx|txt|log|csv)$/i;
+var QA_NOMES_DOS_FICHEIROS = { pdf: 'PDF', docx: 'Word', xlsx: 'Excel', pptx: 'PowerPoint', txt: 'Texto', log: 'Texto', csv: 'CSV', png: 'PNG', jpg: 'JPEG', jpeg: 'JPEG', webp: 'WebP' };
+var QA_SEQ_ANEXO = 0;         // o contador das chaves locais dos ficheiros escolhidos (qaJuntarAnexos)
 // quantas entradas do rasto vão com o ticket, e com quantos caracteres cada uma
 var QA_RASTO_MAX = 10;
 var QA_RASTO_LETRAS = 120;
@@ -92,24 +115,42 @@ var QA_PRIORIDADE_OMISSAO = 3;
 var QA_COL_NOVO = 'a-fazer';
 var QA_COL_EM_CURSO = 'auto-tests';
 var QA_COL_RESOLVIDO = 'human-tests';
-// para onde vão as decisões de quem testa um ticket em Human Tests: «Aceitar» e «Adiar» (qaRodapeTicket)
-var QA_COL_CONCLUIDO = 'concluido';
-var QA_COL_DEPOIS = 'para-depois';
+// as duas saídas de quem aceita um ticket em Human Tests (qaRodapeTicket, KAN-157): «Enviar para produção»
+// (Staging: vai no próximo promove) e «Adiar a produção» (Adiado: resolvido, fica no dev; lib/kanban.js: KAN_STAGING, KAN_ADIADO)
+var QA_COL_STAGING = 'staging';
+var QA_COL_ADIADO = 'adiado';
+// Produção (lib/kanban.js:KAN_PRODUCAO, o id de sempre): a pílula não mostra o que lá está, e quem leva para lá é o promove
+var QA_COL_PRODUCAO = 'concluido';
+// Para depois (lib/kanban.js:KAN_PARA_DEPOIS): o «agora não consigo testar isto» de quem testa, a partir de Human Tests (KAN-171)
+var QA_COL_PARA_DEPOIS = 'para-depois';
 // as colunas quando o servidor não as manda (um servidor de antes da 0029), pela ordem do quadro
 var QA_COLUNAS_OMISSAO = [
   { id: 'a-fazer', nome: 'A fazer', fim: false },
   { id: 'auto-tests', nome: 'Auto Tests', fim: false },
   { id: 'human-tests', nome: 'Human Tests', fim: false },
-  { id: 'concluido', nome: 'Concluído', fim: true },
+  { id: 'staging', nome: 'Staging', fim: true },
+  { id: 'adiado', nome: 'Adiado', fim: true },
+  { id: 'concluido', nome: 'Produção', fim: true },
   { id: 'para-depois', nome: 'Para depois', fim: false },
 ];
+// o nome de cada tipo de cartão do kanban (lib/kanban.js:NOMES_DOS_TIPOS), para o título da janela e a linha
+var QA_NOMES_DOS_TIPOS = { epico: 'Épico', historia: 'História', tarefa: 'Tarefa', subtarefa: 'Subtarefa', erro: 'Erro' };
+// o desenho do ícone de cada tipo, o mesmo do quadro do kanban (equipa-kanban.js, os ICONES.kbEpico… do
+// back office), aqui porque a pílula também corre na app e nas páginas, que não têm os ícones do quadro (KAN-182)
+var QA_ICONES_DOS_TIPOS = {
+  epico: '<path d="M13 3 5 14h6l-1 7 8-11h-6l1-7z"/>',
+  historia: '<path d="M7 4h10v16l-5-4-5 4z"/>',
+  tarefa: '<path d="M5 5h14v14H5zM9 12l2 2 4-4"/>',
+  subtarefa: '<path d="M4 4h8v8H4zM8 12v4a2 2 0 0 0 2 2h4M14 14h6v6h-6z"/>',
+  erro: '<path d="M8 10h8v6a4 4 0 0 1-8 0zM9 10V8a3 3 0 0 1 6 0v2M4 13h4M16 13h4M5 19l3-2M19 19l-3-2M5 7l3 2M19 7l-3 2"/>',
+};
 // a forma de um id de coluna (lib/kanban.js:ID_DE_COLUNA): os slugs das fixas e os uuid das que o master cria
 var QA_ID_COLUNA = /^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/;
 // as secções da lista que se tocaram neste aparelho: {chave: true (aberta) ou false (recolhida)}
 var QA_LS_DOBRAS = 'gi_qa_dobras';
 // as secções dos grupos de prioridade de A fazer ('p-1' a 'p-5'); as das colunas têm o id da coluna como chave
 var QA_DOBRAS_GRUPOS = QA_PRIORIDADES.map(function (x) { return 'p-' + x.p; });
-// as colunas que nascem recolhidas enquanto ninguém lhes tocou, além das de fim: o que fica para depois
+// as colunas que nascem recolhidas enquanto ninguém lhes tocou: o que fica para depois
 var QA_DOBRAS_FECHADAS = ['para-depois'];
 
 var qaPil = null;            // o elemento da pílula (#qaPilula); null fora do dev ou sem sessão
@@ -122,13 +163,16 @@ var qaArrastouAqui = false;  // o mesmo que QA_LS_ARRASTOU, para quando o armaze
 var qaPonteiro = '';         // o ponteiro do último toque na pílula: 'touch', 'mouse', 'pen' ou 'teclado'
 var qaContextoGuardado = null;   // o ecrã no momento em que se abriu o menu
 var qaLista = { tickets: null, falhou: false, aPedir: null, colunas: null };   // tickets: null quer dizer «ainda não se sabe»; colunas: as do kanban (null: as de omissão)
-var qaAbertos = null;        // quantos tickets por resolver (em A fazer e em Auto Tests); null enquanto não se sabe
-var qaRascunho = null;       // o ticket a ser escrito: {gravidade, imagem, url, id, aEnviar, contexto, camada}
-var qaCamadaLista = null;    // a camada da janela «Tickets de QA», enquanto aberta
+var qaAbertos = null;        // quantos tickets por concluir (todos os da lista: os que não estão em Produção); null enquanto não se sabe
+var qaRascunho = null;       // o ticket a ser escrito: {gravidade, imagem, url, id, aEnviar, contexto, camada, anexos, imagemSubiu}
+var qaCamadaLista = null;    // a camada da janela «Tickets», enquanto aberta
 var qaCamadaTicket = null;   // a camada da janela de um ticket, enquanto aberta
 var qaOcupado = {};          // id → 1: um pedido de remover, reabrir ou mover esse ticket a caminho
 var qaTamanhoPedido = 0;     // o requestAnimationFrame do reencaixe ao mudar de tamanho
 var qaDobrasAqui = {};       // o mesmo que QA_LS_DOBRAS, para quando o armazenamento está vedado
+var qaGesto = null;          // o deslize de lado na janela de um ticket, em curso (qaDeslizePousar)
+// o que nunca começa o deslize entre tickets: os campos, o toque longo, os menus e o vizinho pintado
+var QA_DESLIZE_NAO_ROUBA = 'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-lp],.menupop,.qa-vizinho';
 
 /* ------------------------------------------------------ existir ou não */
 
@@ -192,13 +236,13 @@ function qaBotao() {
 
 /* ------------------------------------------------------------ o desenho */
 
-/* O HTML de dentro da pílula: o botão (pega, ícone, «QA», número), o menu
+/* O HTML de dentro da pílula: o botão (pega, o frasco, «Lab», número), o menu
    da casa (.menupop, aberto pelo menuOpen — o closePops, o Escape e o
    aria-expanded são os de todos os menus ⋯), a frase para o leitor de ecrã,
    e a etiqueta da primeira vez. O data-menu="acoes" diz ao percurso que é um
    menu de ações com nome próprio, e não a porta das opções de um registo
    (testes/ui/invariantes.js, «a porta das opções é sempre a mesma»).
-   Recebe: n — quantos tickets por resolver (null se ainda não se sabe);
+   Recebe: n — quantos tickets por concluir (null se ainda não se sabe);
    comEtiqueta — true para mostrar «Arrasta para mudar de sítio».
    Devolve: o HTML (texto). */
 function qaHtmlPilula(n, comEtiqueta) {
@@ -206,8 +250,8 @@ function qaHtmlPilula(n, comEtiqueta) {
       '<button type="button" class="qa-botao" data-toca="camada" data-click="menuOpen(event,\'qa\');qaMenuAbriu(event)" ' +
         'aria-expanded="false" aria-label="' + esc(qaRotuloDoBotao(n)) + '" aria-describedby="qaDica">' +
         '<span class="qa-pega" aria-hidden="true">' + ic('grip', 16) + '</span>' +
-        '<span class="qa-ic" aria-hidden="true">' + ic('inseto', 16) + '</span>' +
-        '<span class="qa-nome" aria-hidden="true">QA</span>' +
+        '<span class="qa-ic" aria-hidden="true">' + ic('frasco', 16) + '</span>' +
+        '<span class="qa-nome" aria-hidden="true">Lab</span>' +
         '<span class="qa-n" aria-hidden="true"' + (n > 0 ? '' : ' hidden') + '>' + qaNumeroCurto(n) + '</span>' +
       '</button>' +
       '<div class="menupop qa-menu" id="menu_qa">' + qaHtmlMenu(n) + '</div>' +
@@ -218,7 +262,10 @@ function qaHtmlPilula(n, comEtiqueta) {
 
 /* global QA_EQUIPA -- definido pela camada do back office (worker/src/equipa-qa.js:CABECA_DA_EQUIPA); só se lê depois de o qaLugar dizer 'equipa' */
 
-/* As opções do menu da pílula, conforme o sítio (qaLugar):
+/* As opções do menu da pílula, conforme o sítio (qaLugar). Começa sempre
+   pela secção «Tickets» (o título e «Novo ticket», «Ver tickets») e pelos
+   «Modelos de dados» (cloud/modelos.js:mdlAbrir; KAN-167), separados das idas
+   por um traço:
    - na app: «Novo ticket», «Ver tickets», «Ver a montra» e «Back office»;
    - nas páginas públicas (a montra e o guia): «Novo ticket», «Ver tickets»,
      «Voltar à app» e «Back office»;
@@ -233,17 +280,21 @@ function qaHtmlPilula(n, comEtiqueta) {
    telemóvel. No back office, quem entrou pela sessão de teste
    (equipa.js:entrarPelaSessaoDeTeste) tem o cookie dela e passa a porta do
    dev; quem entrou pelo /entrar do Discord, sem ela, levaria o 404 da
-   porta, e então o menu fica só com os tickets.
-   Recebe: n — quantos tickets por resolver (null se ainda não se sabe).
+   porta, e então o menu fica só com os tickets e os modelos.
+   Recebe: n — quantos tickets por concluir (null se ainda não se sabe).
    Devolve: o HTML (texto). */
 function qaHtmlMenu(n) {
   var lugar = qaLugar();
   var daEquipaComApp = lugar === 'equipa' && !!QA_EQUIPA && QA_EQUIPA.app === true;
-  return '<button type="button" data-toca="camada" data-click="closePops();qaNovoTicket()">' + ic('plus', 17) + ' Novo ticket</button>' +
-    '<button type="button" class="qa-menu-ver" data-toca="camada" data-click="closePops();qaVerTickets()">' + ic('lista', 17) + ' ' + esc(qaRotuloVer(n)) + '</button>' +
-    (lugar === 'app' || daEquipaComApp ? '<button type="button" class="qa-menu-montra" data-toca="camada" data-click="closePops();qaVerMontra()">' + ic('door', 17) + ' Ver a montra</button>' : '') +
+  var idas = (lugar === 'app' || daEquipaComApp ? '<button type="button" class="qa-menu-montra" data-toca="camada" data-click="closePops();qaVerMontra()">' + ic('door', 17) + ' Ver a montra</button>' : '') +
     (lugar === 'paginas' || daEquipaComApp ? '<button type="button" class="qa-menu-app" data-toca="camada" data-click="closePops();qaVoltarApp()">' + ic('home', 17) + ' Voltar à app</button>' : '') +
     (lugar === 'equipa' ? '' : '<button type="button" class="qa-menu-equipa" data-toca="camada" data-click="closePops();qaBackOffice()">' + ic('users', 17) + ' Back office</button>');
+  return '<p class="qa-menu-titulo" aria-hidden="true">Tickets</p>' +
+    '<button type="button" data-toca="camada" data-click="closePops();qaNovoTicket()">' + ic('plus', 17) + ' Novo ticket</button>' +
+    '<button type="button" class="qa-menu-ver" data-toca="camada" data-click="closePops();qaVerTickets()">' + ic('lista', 17) + ' ' + esc(qaRotuloVer(n)) + '</button>' +
+    '<div class="sdiv" aria-hidden="true"></div>' +
+    '<button type="button" class="qa-menu-modelos" data-toca="camada" data-click="closePops();mdlAbrir()">' + ic('frasco', 17) + ' Modelos de dados</button>' +
+    (idas ? '<div class="sdiv" aria-hidden="true"></div>' + idas : '');
 }
 
 /* Onde está a pílula. A camada do worker (worker/src/equipa-qa.js) define,
@@ -284,7 +335,7 @@ function qaBackOffice() {
 }
 
 /* O número da pílula, curto: 99+ a partir de cem.
-   Recebe: n — quantos tickets por resolver.
+   Recebe: n — quantos tickets por concluir.
    Devolve: o texto ('' sem número). */
 function qaNumeroCurto(n) {
   if (!(n > 0)) return '';
@@ -292,22 +343,22 @@ function qaNumeroCurto(n) {
 }
 
 /* O nome do botão para o leitor de ecrã, com o número dito por extenso.
-   Recebe: n — quantos tickets por resolver (null se ainda não se sabe).
+   Recebe: n — quantos tickets por concluir (null se ainda não se sabe).
    Devolve: o texto. */
 function qaRotuloDoBotao(n) {
-  if (n == null) return 'Tickets de QA';
-  if (n === 0) return 'Tickets de QA, nenhum por resolver';
-  return 'Tickets de QA, ' + n + ' por resolver';
+  if (n == null) return 'Lab';
+  if (n === 0) return 'Lab, nenhum ticket por concluir';
+  return 'Lab, ' + n + (n === 1 ? ' ticket' : ' tickets') + ' por concluir';
 }
 
-/* O rótulo da segunda opção do menu: «Ver tickets (N)», com N os por resolver.
-   Recebe: n — quantos tickets por resolver (null se ainda não se sabe).
+/* O rótulo da segunda opção do menu: «Ver tickets (N)», com N os por concluir.
+   Recebe: n — quantos tickets por concluir (null se ainda não se sabe).
    Devolve: o texto. */
 function qaRotuloVer(n) {
   return n == null ? 'Ver tickets' : 'Ver tickets (' + n + ')';
 }
 
-/* Escreve o número por resolver na pílula e no menu, sem a refazer (o menu
+/* Escreve o número por concluir na pílula e no menu, sem a refazer (o menu
    pode estar aberto). A largura muda com o número, e à direita isso muda o
    x: reencaixa.
    Devolve: nada. */
@@ -647,7 +698,7 @@ function qaAoMudarTamanho() {
 
 /* Depois do menuOpen: se o menu ficou aberto, guarda o ecrã de agora (o que
    vai com um ticket novo), marca para o CSS quando o menu se virou para cima
-   (a origem da entrada), e pede o número por resolver.
+   (a origem da entrada), e pede o número por concluir.
    Recebe: e — o evento do clique (detail 0 quando veio do teclado).
    Devolve: nada. */
 function qaMenuAbriu(e) {
@@ -785,13 +836,13 @@ function qaQuando(ms) {
 
 /* Abre a janela «Novo ticket de QA» (folha de baixo no telemóvel): a
    descrição obrigatória, a gravidade opcional, a captura de ecrã (escolher,
-   ou colar com Ctrl+V em qualquer sítio da janela) e o que vai junto, já à
-   vista. O contexto é o do ecrã de quando se abriu o menu — com a janela já
+   ou colar com Ctrl+V em qualquer sítio da janela), os anexos (KAN-165:
+   imagens e documentos, até dez) e o que vai junto, já à vista. O contexto é o do ecrã de quando se abriu o menu — com a janela já
    aberta, seria o da própria janela.
    Devolve: nada — abre a janela. */
 function qaNovoTicket() {
   var ctx = qaContextoGuardado || qaContexto();
-  var r = { gravidade: '', imagem: null, url: '', id: '', aEnviar: false, contexto: ctx, camada: null };
+  var r = { gravidade: '', imagem: null, url: '', id: '', aEnviar: false, contexto: ctx, camada: null, anexos: [], imagemSubiu: false };
   qaRascunho = r;
   var L = openModal('Novo ticket de QA', qaHtmlNovo(ctx),
     '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
@@ -801,6 +852,7 @@ function qaNovoTicket() {
   qaMarcarJanela(L);
   L.aoFechar = function () {
     if (r.url) { try { URL.revokeObjectURL(r.url); } catch (e) {} r.url = ''; }
+    qaLargarEscolhidos(r.anexos);
     if (qaRascunho === r) qaRascunho = null;
   };
   if (L.el && typeof L.el.addEventListener === 'function') L.el.addEventListener('paste', qaColar);
@@ -817,7 +869,7 @@ function qaHtmlNovo(ctx) {
     '<div class="qa-campo"><label>Descrição <span class="req">*</span>' +
       '<textarea id="qa_desc" class="u-minh-130px" maxlength="4000" data-input="qaDescEscrita(this)" ' +
       'placeholder="Ex: Na lista dos contratos, tocar no filtro do imóvel fecha a janela em vez de a abrir."></textarea></label>' +
-      '<span class="small num qa-conta" id="qa_desc_n" aria-hidden="true">0 / 4000</span>' +
+      '<span class="small qa-conta" id="qa_desc_n" aria-hidden="true">0 / 4000</span>' +
       '<div class="hint">O que fizeste, o que esperavas e o que aconteceu.</div></div>' +
     '<div><div class="flabel" id="qa_grav_rot">Gravidade</div>' +
       '<div class="segm qa-gravidade" role="radiogroup" aria-labelledby="qa_grav_rot">' + opcao('', 'Nenhuma') +
@@ -827,6 +879,7 @@ function qaHtmlNovo(ctx) {
       '<p class="erro-campo" id="qa_img_erro" role="alert"></p>' +
       '<input type="file" id="qa_img_in" accept="image/png,image/jpeg,image/webp,image/gif" class="u-d-none" data-change="qaEscolheuImagem(this)">' +
       '<input type="hidden" id="qa_img_tem" value=""></div>' +
+    qaHtmlCaixaAnexos('novo') +
     fold('qaJunto', 'O que vai junto', '<p class="hint">Vai com o ticket, para quem o for resolver saber onde estavas. Quem o escreveu fica guardado com ele.</p>' + qaHtmlContexto(ctx), { icon: 'info' }) +
     '<div id="qa_e" class="small u-c-v-danger" role="alert"></div>' +
     '</div>';
@@ -879,12 +932,25 @@ function qaEscolheuImagem(input) {
 }
 
 /* Colar (Ctrl+V) na janela «Novo ticket»: se o que se cola traz uma imagem,
-   é a captura; texto cola-se na caixa como sempre.
+   é a captura — ou, com a captura já posta, mais um anexo (qaJuntarAnexos);
+   texto cola-se na caixa como sempre.
    Recebe: e — o ClipboardEvent do paste (ouvido na janela).
    Devolve: true se tinha uma imagem. */
 function qaColar(e) {
   var dados = e && e.clipboardData;
   if (!dados || !qaRascunho) return false;
+  var f = qaImagemColada(dados);
+  if (!f) return false;
+  if (typeof e.preventDefault === 'function') e.preventDefault();
+  if (qaRascunho.imagem) qaJuntarAnexos('novo', [f]);
+  else qaReceberImagem(f);
+  return true;
+}
+
+/* A imagem que vem num colar (Ctrl+V), nos ficheiros ou nos itens.
+   Recebe: dados — o clipboardData.
+   Devolve: o File, ou null sem imagem. */
+function qaImagemColada(dados) {
   var f = null;
   [].slice.call(dados.files || []).some(function (x) { if (x && /^image\//.test(x.type)) { f = x; return true; } return false; });
   if (!f) {
@@ -893,10 +959,7 @@ function qaColar(e) {
       return false;
     });
   }
-  if (!f) return false;
-  if (typeof e.preventDefault === 'function') e.preventDefault();
-  qaReceberImagem(f);
-  return true;
+  return f || null;
 }
 
 /* Uma imagem chegou (escolhida ou colada): encolhe-a (qaEncolherImagem) e
@@ -925,13 +988,15 @@ function qaReceberImagem(f) {
    (JPEG onde o browser não escreve WebP), e abaixo do teto do servidor.
    Nunca amplia. Sem o createImageBitmap, ou com uma imagem que ele não lê,
    sobe a original se for de um tipo aceite e couber.
-   Recebe: f — o File ou Blob da imagem.
+   Recebe: f — o File ou Blob da imagem; teto (opcional) — os bytes que
+   cabem (QA_IMAGEM_MAX na captura, QA_ANEXO_MAX num anexo).
    Devolve: Promise com o Blob pronto; rejeita com um Error de mensagem
    para a pessoa. */
-function qaEncolherImagem(f) {
+function qaEncolherImagem(f, teto) {
+  var max = teto || QA_IMAGEM_MAX;
   var original = function () {
-    if (/^image\/(png|jpeg|webp)$/.test(f.type || '') && f.size <= QA_IMAGEM_MAX) return f;
-    throw new Error(f.size > QA_IMAGEM_MAX ? 'A imagem é grande de mais. Escolhe uma até 3 MB.' : 'Esta imagem não se deixa ler. Experimenta um PNG, um JPEG ou um WebP.');
+    if (/^image\/(png|jpeg|webp)$/.test(f.type || '') && f.size <= max) return f;
+    throw new Error(f.size > max ? 'A imagem é grande de mais. Escolhe uma até ' + Math.round(max / 1048576) + ' MB.' : 'Esta imagem não se deixa ler. Experimenta um PNG, um JPEG ou um WebP.');
   };
   if (typeof createImageBitmap !== 'function') return Promise.resolve().then(original);
   return createImageBitmap(f).then(function (bm) {
@@ -942,7 +1007,7 @@ function qaEncolherImagem(f) {
     if (!g || typeof c.toBlob !== 'function') { try { bm.close(); } catch (e) {} return original(); }
     g.drawImage(bm, 0, 0, c.width, c.height);
     try { bm.close(); } catch (e) {}
-    var cabe = function (b, tipo) { return !!b && b.size > 0 && b.size <= QA_IMAGEM_MAX && (!tipo || b.type === tipo); };
+    var cabe = function (b, tipo) { return !!b && b.size > 0 && b.size <= max && (!tipo || b.type === tipo); };
     return qaCanvasBlob(c, 'image/webp', 0.85).then(function (b) {
       if (cabe(b, 'image/webp')) return b;
       return qaCanvasBlob(c, 'image/jpeg', 0.82).then(function (j) {
@@ -1008,7 +1073,7 @@ function qaErroImagem(msg) {
 
 /* O botão de enviar diz o que está a acontecer: «A enviar…» (desligado)
    durante o pedido; depois de o ticket já estar guardado e só a imagem ter
-   falhado, «Enviar a imagem».
+   falhado, «Enviar a imagem»; e só os anexos, «Enviar os anexos».
    Recebe: ocupado — true durante o envio.
    Devolve: nada. */
 function qaBotaoEnviar(ocupado) {
@@ -1016,14 +1081,17 @@ function qaBotaoEnviar(ocupado) {
   if (!b) return;
   b.disabled = !!ocupado;
   if (ocupado) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy');
-  b.textContent = ocupado ? 'A enviar…' : (r && r.id ? 'Enviar a imagem' : 'Enviar ticket');
+  b.textContent = ocupado ? 'A enviar…' : (r && r.id ? (r.imagem && !r.imagemSubiu ? 'Enviar a imagem' : 'Enviar os anexos') : 'Enviar ticket');
 }
 
 /* Envia o ticket: a descrição (obrigatória: componentes.js:falhaCampo), a
-   gravidade e o contexto num POST, e depois a captura num PUT. Se o ticket
-   ficou guardado e só a imagem falhou, a janela fica aberta, a dizê-lo, e
-   «Enviar a imagem» tenta outra vez só a imagem (nunca um ticket repetido).
-   Com tudo certo fecha e avisa, e o número por resolver atualiza-se.
+   gravidade e o contexto num POST, depois a captura num PUT e, a seguir, os
+   anexos, um a um (qaSubirEscolhidos). Se o ticket ficou guardado e só a
+   imagem ou algum anexo falhou, a janela fica aberta, a dizê-lo, e «Enviar
+   a imagem» (ou «Enviar os anexos») tenta outra vez só o que falta (nunca
+   um ticket repetido, nem um anexo que já subiu). Com uma imagem ainda a
+   preparar, espera-se por ela. Com tudo certo fecha e avisa, e o número
+   por concluir atualiza-se.
    Devolve: Promise com true se o ticket ficou enviado por inteiro. */
 function qaEnviar() {
   var r = qaRascunho;
@@ -1032,6 +1100,7 @@ function qaEnviar() {
   if (erro) erro.textContent = '';
   var texto = String(val('qa_desc') || '').trim();
   if (!r.id && !texto) { falhaCampo('qa_desc', 'Escreve o que viste.'); return Promise.resolve(false); }
+  if (qaAPreparar(r.anexos)) { qaErroAnexos('novo', 'Espera que as imagens fiquem prontas.'); return Promise.resolve(false); }
   r.aEnviar = true;
   qaBotaoEnviar(true);
   var criar = r.id ? Promise.resolve({ id: r.id }) :
@@ -1041,14 +1110,18 @@ function qaEnviar() {
     r.id = res.id;
     var desc = document.getElementById('qa_desc');
     if (desc) desc.readOnly = true;
-    if (!r.imagem) return true;
-    return qaSubirImagem(r.id, r.imagem).catch(function (e) { e.daImagem = true; throw e; });
+    if (!r.imagem || r.imagemSubiu) return true;
+    return qaSubirImagem(r.id, r.imagem).then(function () { r.imagemSubiu = true; return true; }, function (e) { e.daImagem = true; throw e; });
   }).then(function () {
+    return qaSubirEscolhidos(r.id, r.anexos, null, 'novo');
+  }).then(function (falha) {
+    if (falha) { var e = new Error(falha); e.dosAnexos = true; throw e; }
     r.aEnviar = false;
     var aberta = r.camada && typeof modalStack !== 'undefined' && modalStack.indexOf(r.camada) > -1;
     if (aberta && modalTop() === r.camada) closeModal();
     if (qaRascunho === r) qaRascunho = null;
-    toast(r.imagem ? 'Ticket enviado, com a captura.' : 'Ticket enviado.');
+    var n = r.anexos.length;
+    toast('Ticket enviado' + (r.imagem ? ', com a captura' : '') + (n ? (r.imagem ? ' e ' : ', com ') + (n === 1 ? 'um anexo' : n + ' anexos') : '') + '.');
     qaCarregar();
     return true;
   }).catch(function (e) {
@@ -1057,6 +1130,9 @@ function qaEnviar() {
     var msg = (e && e.message) || 'Não deu para enviar.';
     if (e && e.daImagem) {
       msg = 'O ticket ficou guardado, mas a captura não subiu: ' + msg + ' Toca em «Enviar a imagem» para tentar outra vez.';
+      qaCarregar();
+    } else if (e && e.dosAnexos) {
+      msg = 'O ticket ficou guardado, mas ' + msg + ' Toca em «Enviar os anexos» para tentar outra vez.';
       qaCarregar();
     }
     var el = document.getElementById('qa_e');
@@ -1090,10 +1166,369 @@ function qaSubirImagem(id, blob) {
     });
 }
 
+/* ----------------------------------------------------------- os anexos */
+
+/* Os anexos (KAN-165: «Devo poder anexar imagens ou documentos aos tickets
+   no pill. Responder a tickets com imagens ou ficheiros.»): no «Novo
+   ticket» (onde: 'novo', em qaRascunho.anexos) e na resposta de um ticket
+   aberto (onde: 'com', em qaCamadaTicket.qaEscolhidos) escolhem-se até dez
+   ficheiros — imagens, encolhidas aqui como a captura (qaEncolherImagem), e
+   PDF, Word, Excel, PowerPoint, texto e CSV até 10 MB —, que sobem um a um
+   para o cartão do ticket no kanban (PUT /api/qa/:id/anexos; o servidor lê
+   o tipo dos bytes, rotas/kanban.js:ficheiroDoPedido). Cada escolhido é
+   {chave, ficheiro (o Blob a subir), nome, tamanho, imagem (bool), url (a
+   miniatura, object URL), estado ('a-preparar', 'pronto', 'subiu' ou
+   'falhou'), erro}. */
+
+/* A lista dos escolhidos de um sítio.
+   Recebe: onde — 'novo' ou 'com'.
+   Devolve: a lista (vazia quando o sítio não está aberto). */
+function qaEscolhidosDe(onde) {
+  if (onde === 'novo') return qaRascunho ? qaRascunho.anexos : [];
+  var L = qaCamadaTicket;
+  if (!L) return [];
+  if (!Array.isArray(L.qaEscolhidos)) L.qaEscolhidos = [];
+  return L.qaEscolhidos;
+}
+
+/* A caixa dos anexos de um sítio, nasce com a janela: o rótulo (no «Novo
+   ticket»), os escolhidos (qaHtmlEscolhidos), o erro e o seletor escondido.
+   Recebe: onde — 'novo' ou 'com'.
+   Devolve: o HTML (texto). */
+function qaHtmlCaixaAnexos(onde) {
+  var p = onde === 'novo' ? 'qa_anx' : 'qa_com_anx';
+  return '<div class="qa-anexar' + (onde === 'novo' ? '' : ' qa-anexar-com') + '">' +
+    (onde === 'novo' ? '<div class="flabel" id="qa_anx_rot">Anexos</div>' : '') +
+    '<div id="' + p + '">' + qaHtmlEscolhidos(onde) + '</div>' +
+    '<p class="erro-campo" id="' + p + '_erro" role="alert"></p>' +
+    '<input type="file" id="' + p + '_in" multiple accept="' + QA_ANEXOS_ACEITA + '" class="u-d-none" data-change="qaEscolheuAnexos(this,\'' + onde + '\')">' +
+    '</div>';
+}
+
+/* Os escolhidos de um sítio, cada um com a miniatura (uma imagem) ou o
+   ícone do ficheiro, o nome, o tipo e o tamanho (ou «A preparar…», ou o
+   erro), e «Remover»; no «Novo ticket», por baixo, «Anexar ficheiros» e o
+   que se aceita (na resposta, o «Anexar» vive ao lado do «Comentar»).
+   Recebe: onde — 'novo' ou 'com'.
+   Devolve: o HTML (texto). */
+function qaHtmlEscolhidos(onde) {
+  var lista = qaEscolhidosDe(onde), seletor = onde === 'novo' ? 'qa_anx_in' : 'qa_com_anx_in';
+  var itens = lista.length ? '<ul class="qa-escolhidos" aria-label="Ficheiros a anexar">' + lista.map(function (a) {
+    var meta = a.estado === 'a-preparar' ? 'A preparar…' : a.estado === 'falhou' ? (a.erro || 'Não subiu.') : a.estado === 'subiu' ? 'Anexado' : qaMetaDoAnexo(a.nome, a.tamanho);
+    return '<li class="qa-escolhido' + (a.estado === 'falhou' ? ' falhou' : '') + '">' +
+      (a.imagem && a.url ? '<img class="qa-escolhido-mini" src="' + esc(a.url) + '" alt="">' : '<span class="qa-escolhido-ic" aria-hidden="true">' + (a.estado === 'a-preparar' ? '<span class="roda"></span>' : ic(a.imagem ? 'photo' : 'contract', 18)) + '</span>') +
+      '<span class="qa-escolhido-txt"><span class="qa-escolhido-nome">' + esc(a.nome) + '</span><span class="small">' + esc(meta) + '</span></span>' +
+      (a.estado === 'subiu' ? '' : '<button type="button" class="qa-escolhido-x" data-toca="rascunho" data-click="qaRemoverEscolhido(\'' + onde + '\',\'' + jsq(a.chave) + '\')" aria-label="Remover ' + esc(a.nome) + '">' + ic('x', 16) + '</button>') +
+      '</li>';
+  }).join('') + '</ul>' : '';
+  if (onde !== 'novo') return itens;
+  return itens + '<button type="button" class="btn sm" data-toca="rascunho" data-click="abrirSeletorFicheiros(\'' + seletor + '\')"' +
+    (lista.length >= QA_ANEXOS_ENVIO ? ' disabled' : '') + '>' + ic('clip', 14) + ' Anexar ficheiros</button>' +
+    '<p class="hint">Imagens, PDF, Word, Excel, PowerPoint, texto ou CSV, até 10 MB cada e ' + QA_ANEXOS_ENVIO + ' de uma vez.</p>';
+}
+
+/* O tipo e o tamanho de um anexo, numa linha curta: «PDF · 120 KB».
+   Recebe: nome — o nome do ficheiro; tamanho — em bytes.
+   Devolve: o texto. */
+function qaMetaDoAnexo(nome, tamanho) {
+  var m = /\.([A-Za-z0-9]{1,5})$/.exec(String(nome || ''));
+  var tipo = m && QA_NOMES_DOS_FICHEIROS[m[1].toLowerCase()] ? QA_NOMES_DOS_FICHEIROS[m[1].toLowerCase()] : 'Ficheiro';
+  return tipo + ' · ' + qaTamanhoLegivel(tamanho);
+}
+
+/* Um tamanho em bytes para ler: KB abaixo de 1 MB (pelo menos 1), MB com uma casa.
+   Recebe: n — os bytes.
+   Devolve: o texto («120 KB», «2,4 MB»). */
+function qaTamanhoLegivel(n) {
+  n = Number(n) || 0;
+  if (n < 1024 * 1024) return Math.max(1, Math.round(n / 1024)) + ' KB';
+  return (Math.round(n / 104857.6) / 10).toString().replace('.', ',') + ' MB';
+}
+
+/* O nome de uma imagem depois de encolhida: a extensão passa a ser a do
+   tipo novo (foto.heic que saiu em WebP fica foto.webp).
+   Recebe: nome — o nome original; tipo — o tipo do Blob.
+   Devolve: o nome. */
+function qaNomeComTipo(nome, tipo) {
+  var ext = tipo === 'image/webp' ? 'webp' : tipo === 'image/jpeg' ? 'jpg' : tipo === 'image/png' ? 'png' : '';
+  var base = String(nome || 'imagem').replace(/\.[A-Za-z0-9]{1,5}$/, '') || 'imagem';
+  return ext ? base + '.' + ext : String(nome || 'imagem');
+}
+
+/* Ficheiros escolhidos no seletor.
+   Recebe: input — o <input type="file" multiple> (o this da ação); onde — 'novo' ou 'com'.
+   Devolve: nada. */
+function qaEscolheuAnexos(input, onde) {
+  var fs = input && input.files ? [].slice.call(input.files) : [];
+  try { input.value = ''; } catch (e) {}
+  if (fs.length) qaJuntarAnexos(onde, fs);
+}
+
+/* Junta ficheiros aos escolhidos de um sítio: as imagens encolhem-se (até
+   o lado maior ter QA_IMAGEM_LADO, abaixo de QA_ANEXO_MAX), os documentos
+   vão como estão. Recusa logo, junto da caixa, o que passa das dez de uma
+   vez, o que não é de um tipo aceite (pela extensão; o servidor confirma
+   pelos bytes) e um documento acima de 10 MB.
+   Recebe: onde — 'novo' ou 'com'; fs — os File (ou Blob com nome).
+   Devolve: Promise que acaba quando as imagens estão prontas. */
+function qaJuntarAnexos(onde, fs) {
+  var lista = qaEscolhidosDe(onde), dono = onde === 'novo' ? qaRascunho : qaCamadaTicket;
+  if (!dono) return Promise.resolve(false);
+  var recusas = [], esperas = [];
+  qaErroAnexos(onde, '');
+  (fs || []).forEach(function (f) {
+    if (!f) return;
+    var nome = String(f.name || 'imagem');
+    var imagem = /^image\//.test(f.type || '') || /\.(png|jpe?g|webp|gif|heic|heif)$/i.test(nome);
+    if (lista.filter(function (a) { return a.estado !== 'subiu'; }).length >= QA_ANEXOS_ENVIO) { recusas.push('Vão até ' + QA_ANEXOS_ENVIO + ' ficheiros de cada vez.'); return; }
+    if (!imagem && !QA_EXT_DOCUMENTO.test(nome)) { recusas.push('«' + nome + '» não entra: aceitam-se imagens, PDF, Word, Excel, PowerPoint, texto e CSV.'); return; }
+    if (!imagem && f.size > QA_ANEXO_MAX) { recusas.push('«' + nome + '» é grande de mais (máx. 10 MB).'); return; }
+    var a = { chave: 'a' + (++QA_SEQ_ANEXO), ficheiro: imagem ? null : f, nome: nome, tamanho: f.size || 0, imagem: imagem, url: '', estado: imagem ? 'a-preparar' : 'pronto', erro: '' };
+    lista.push(a);
+    if (!imagem) return;
+    esperas.push(qaEncolherImagem(f, QA_ANEXO_MAX).then(function (blob) {
+      if (lista.indexOf(a) < 0) return;
+      a.ficheiro = blob; a.tamanho = blob.size; a.nome = qaNomeComTipo(nome, blob.type); a.estado = 'pronto';
+      try { a.url = URL.createObjectURL(blob); } catch (e) { a.url = ''; }
+      qaPintarEscolhidos(onde);
+    }, function (err) {
+      var i = lista.indexOf(a);
+      if (i > -1) lista.splice(i, 1);
+      qaPintarEscolhidos(onde);
+      qaErroAnexos(onde, '«' + nome + '»: ' + ((err && err.message) || 'não deu para ler esta imagem.'));
+    }));
+  });
+  if (onde === 'novo' && dono.camada && lista.length) dono.camada.tocado = true;
+  qaPintarEscolhidos(onde);
+  if (recusas.length) qaErroAnexos(onde, recusas.filter(function (x, i) { return recusas.indexOf(x) === i; }).join(' '));
+  return Promise.all(esperas).then(function () { return true; });
+}
+
+/* Tira um escolhido (ainda por subir) de um sítio, e larga a miniatura dele.
+   Recebe: onde — 'novo' ou 'com'; chave — a do escolhido.
+   Devolve: nada. */
+function qaRemoverEscolhido(onde, chave) {
+  var lista = qaEscolhidosDe(onde);
+  for (var i = 0; i < lista.length; i++) {
+    if (lista[i].chave !== chave) continue;
+    qaLargarEscolhidos(lista.splice(i, 1));
+    break;
+  }
+  qaErroAnexos(onde, '');
+  qaPintarEscolhidos(onde);
+  if (onde === 'com') qaBotaoComentar(false);
+}
+
+/* Liberta as miniaturas de uns escolhidos (os object URL).
+   Recebe: lista — os escolhidos.
+   Devolve: nada. */
+function qaLargarEscolhidos(lista) {
+  (lista || []).forEach(function (a) { if (a && a.url) { try { URL.revokeObjectURL(a.url); } catch (e) {} a.url = ''; } });
+}
+
+/* Há uma imagem ainda a encolher?
+   Recebe: lista — os escolhidos.
+   Devolve: true ou false. */
+function qaAPreparar(lista) {
+  return (lista || []).some(function (a) { return a.estado === 'a-preparar'; });
+}
+
+/* Repinta os escolhidos de um sítio, se a caixa estiver no ecrã.
+   Recebe: onde — 'novo' ou 'com'.
+   Devolve: nada. */
+function qaPintarEscolhidos(onde) {
+  var caixa = document.getElementById(onde === 'novo' ? 'qa_anx' : 'qa_com_anx');
+  if (caixa) caixa.innerHTML = qaSemEtiquetas(qaHtmlEscolhidos(onde));
+}
+
+/* Escreve (ou apaga) o erro dos anexos de um sítio, por baixo da caixa.
+   Recebe: onde — 'novo' ou 'com'; msg — a frase ('' apaga).
+   Devolve: nada. */
+function qaErroAnexos(onde, msg) {
+  var p = document.getElementById(onde === 'novo' ? 'qa_anx_erro' : 'qa_com_anx_erro');
+  if (p) p.textContent = msg || '';
+}
+
+/* Sobe os escolhidos que ainda não subiram, um de cada vez, para o cartão
+   do item (qaSubirAnexo), com o id do comentário numa resposta. Cada um
+   fica 'subiu' ou 'falhou' (com a frase do servidor), e a caixa repinta-se.
+   Recebe: id — o id do item; lista — os escolhidos; comentarioId — o do
+   comentário (ou null); onde — 'novo' ou 'com' (para repintar).
+   Devolve: Promise com '' quando subiram todos, ou a frase do que falhou. */
+function qaSubirEscolhidos(id, lista, comentarioId, onde) {
+  var porSubir = (lista || []).filter(function (a) { return a.estado !== 'subiu' && a.ficheiro; });
+  var falhas = [];
+  return porSubir.reduce(function (p, a) {
+    return p.then(function () {
+      return qaSubirAnexo(id, a, comentarioId).then(function () { a.estado = 'subiu'; a.erro = ''; }, function (e) {
+        a.estado = 'falhou'; a.erro = (e && e.message) || 'Não subiu.';
+        falhas.push(a);
+      }).then(function () { qaPintarEscolhidos(onde); });
+    });
+  }, Promise.resolve()).then(function () {
+    if (!falhas.length) return '';
+    return (falhas.length === 1 ? 'o anexo «' + falhas[0].nome + '» não subiu: ' : falhas.length + ' anexos não subiram: ') + falhas[0].erro;
+  });
+}
+
+/* Sobe um anexo para o cartão do item (PUT /api/qa/:id/anexos), com os
+   bytes no corpo, o nome no X-Nome e, numa resposta, o comentário no
+   X-Comentario, como a captura (qaSubirImagem).
+   Recebe: id — o id do item; a — o escolhido; comentarioId — o do comentário (ou null).
+   Devolve: Promise com o anexo que o servidor devolveu; rejeita com um Error
+   com a frase do servidor (ou «Sem ligação ao servidor.»). */
+function qaSubirAnexo(id, a, comentarioId) {
+  var h = typeof cabecalhosDaSessao === 'function' ? cabecalhosDaSessao() : {};
+  h['Content-Type'] = (a.ficheiro && a.ficheiro.type) || 'application/octet-stream';
+  h['X-Nome'] = encodeURIComponent(a.nome);
+  if (comentarioId) h['X-Comentario'] = String(comentarioId);
+  return fetch('/api/qa/' + encodeURIComponent(id) + '/anexos', { method: 'PUT', headers: h, body: a.ficheiro, credentials: 'same-origin' })
+    .then(function (resp) {
+      if (typeof rastoPoe === 'function') rastoPoe('PUT /api/qa/…/anexos → ' + resp.status);
+      return Promise.resolve(typeof resp.json === 'function' ? resp.json() : {}).catch(function () { return {}; }).then(function (j) {
+        if (resp.ok) return (j && j.anexo) || {};
+        var e = new Error((j && j.error) || ('Erro ' + resp.status + '.'));
+        e.status = resp.status;
+        throw e;
+      });
+    }, function () {
+      if (typeof rastoPoe === 'function') rastoPoe('PUT /api/qa/…/anexos → sem rede');
+      throw new Error('Sem ligação ao servidor.');
+    });
+}
+
+/* Os anexos que já estão num item ou num comentário, na janela do ticket:
+   as imagens numa grelha de miniaturas (que se pedem à parte, com a sessão:
+   qaCarregarMiniaturas) que abrem em grande (qaVerAnexo); os documentos
+   numa linha com o ícone, o nome, o tipo e o tamanho, que descarrega
+   (qaAbrirAnexo).
+   Recebe: lista — os anexos (rotas/qa.js:anexoDaPilula); rotulo — o nome da lista para o leitor de ecrã.
+   Devolve: o HTML (texto, '' sem anexos). */
+function qaHtmlAnexos(lista, rotulo) {
+  var as = (Array.isArray(lista) ? lista : []).filter(function (a) { return a && typeof a.id === 'string'; });
+  if (!as.length) return '';
+  var imgs = as.filter(function (a) { return a.imagem; }), docs = as.filter(function (a) { return !a.imagem; });
+  return '<div class="qa-anexos" role="group" aria-label="' + esc(rotulo || 'Anexos') + '">' +
+    (imgs.length ? '<ul class="qa-anexos-imgs">' + imgs.map(function (a) {
+      return '<li><button type="button" class="qa-anexo-img" data-toca="camada" data-click="qaVerAnexo(\'' + jsq(a.id) + '\')" aria-label="Ver a imagem ' + esc(a.nome) + '">' +
+        '<span class="qa-anexo-mini a-carregar" data-anx="' + esc(a.id) + '"></span></button></li>';
+    }).join('') + '</ul>' : '') +
+    (docs.length ? '<ul class="qa-anexos-docs">' + docs.map(function (a) {
+      return '<li><button type="button" class="qa-anexo-doc" data-toca="vista" data-click="qaAbrirAnexo(\'' + jsq(a.id) + '\')">' +
+        '<span class="qa-anexo-ic" aria-hidden="true">' + ic('contract', 18) + '</span>' +
+        '<span class="qa-anexo-txt"><span class="qa-anexo-nome">' + esc(a.nome) + '</span><span class="small">' + esc(qaMetaDoAnexo(a.nome, a.tamanho)) + '</span></span>' +
+        '<span class="qa-so-leitor">Descarregar</span></button></li>';
+    }).join('') + '</ul>' : '') +
+    '</div>';
+}
+
+/* Um anexo da janela de um ticket, pelo id: nos do cartão ou nos dos comentários.
+   Recebe: L — a camada do ticket; id — o id do anexo.
+   Devolve: o anexo, ou null. */
+function qaAnexoDaJanela(L, id) {
+  var todos = (Array.isArray(L && L.qaAnexos) ? L.qaAnexos : []).slice();
+  (Array.isArray(L && L.qaComs) ? L.qaComs : []).forEach(function (c) { if (c && Array.isArray(c.anexos)) todos = todos.concat(c.anexos); });
+  return todos.filter(function (a) { return a && a.id === id; })[0] || null;
+}
+
+/* Pede os bytes de um anexo do ticket aberto (GET /api/qa/:id/anexos/:anexo),
+   com a sessão, uma vez por anexo e por janela (o pedido fica em L.qaPedidosAnx).
+   Recebe: L — a camada do ticket; id — o id do anexo.
+   Devolve: Promise com o Blob; rejeita quando não veio. */
+function qaBytesDoAnexo(L, id) {
+  if (!L.qaPedidosAnx) L.qaPedidosAnx = {};
+  if (L.qaPedidosAnx[id]) return L.qaPedidosAnx[id];
+  var h = typeof cabecalhosDaSessao === 'function' ? cabecalhosDaSessao() : {};
+  var p = fetch('/api/qa/' + encodeURIComponent(L.qaId) + '/anexos/' + encodeURIComponent(id), { headers: h, credentials: 'same-origin' })
+    .then(function (resp) {
+      if (!resp.ok) throw new Error('Erro ' + resp.status);
+      return resp.blob();
+    });
+  L.qaPedidosAnx[id] = p;
+  p.catch(function () { if (L.qaPedidosAnx) delete L.qaPedidosAnx[id]; });
+  return p;
+}
+
+/* O object URL de uma imagem anexa do ticket aberto (feito uma vez e
+   guardado em L.qaUrlsAnx, que o fecho liberta).
+   Recebe: L — a camada; id — o id do anexo.
+   Devolve: Promise com o URL. */
+function qaUrlDoAnexo(L, id) {
+  if (!L.qaUrlsAnx) L.qaUrlsAnx = {};
+  if (L.qaUrlsAnx[id]) return Promise.resolve(L.qaUrlsAnx[id]);
+  return qaBytesDoAnexo(L, id).then(function (blob) {
+    if (!L.qaUrlsAnx[id]) L.qaUrlsAnx[id] = URL.createObjectURL(blob);
+    return L.qaUrlsAnx[id];
+  });
+}
+
+/* Põe as miniaturas nas imagens anexas da janela que ainda não as têm,
+   pedindo as que faltam; a que falha diz-o, discreta, na própria caixa.
+   Recebe: L — a camada do ticket.
+   Devolve: Promise que acaba quando todas chegaram (ou falharam). */
+function qaCarregarMiniaturas(L) {
+  if (!L || !L.el || typeof L.el.querySelectorAll !== 'function') return Promise.resolve();
+  var caixas = [].slice.call(L.el.querySelectorAll('[data-anx]'));
+  return Promise.all(caixas.map(function (cx) {
+    if (cx.querySelector && cx.querySelector('img')) return null;
+    var id = cx.getAttribute('data-anx'), a = qaAnexoDaJanela(L, id);
+    return qaUrlDoAnexo(L, id).then(function (url) {
+      cx.classList.remove('a-carregar');
+      cx.innerHTML = '<img src="' + esc(url) + '" alt="' + esc(a ? a.nome : 'Imagem anexa') + '">';
+    }, function () {
+      cx.classList.remove('a-carregar'); cx.classList.add('falhou');
+      cx.innerHTML = '<span class="small">Não carregou</span>';
+    });
+  }));
+}
+
+/* Abre uma imagem anexa em grande, numa janela por cima do ticket, com
+   «Descarregar» e «Fechar».
+   Recebe: id — o id do anexo.
+   Devolve: Promise que acaba quando a janela abre (ou o aviso diz que não deu). */
+function qaVerAnexo(id) {
+  var L = qaCamadaTicket, a = L ? qaAnexoDaJanela(L, id) : null;
+  if (!L || !a) return Promise.resolve(false);
+  return qaUrlDoAnexo(L, id).then(function (url) {
+    var J = openModal(a.nome || 'Imagem anexa', '<div class="qa-anexo-grande"><img src="' + esc(url) + '" alt="' + esc(a.nome || 'Imagem anexa') + '"></div>',
+      '<button type="button" class="btn" data-toca="vista" data-click="qaAbrirAnexo(\'' + jsq(id) + '\')">' + ic('down', 16) + ' Descarregar</button>' +
+      '<button type="button" class="btn primary" data-toca="camada" data-click="closeModal()">Fechar</button>');
+    qaMarcarJanela(J);
+    return true;
+  }, function () {
+    toast('Não deu para abrir a imagem.');
+    return false;
+  });
+}
+
+/* Descarrega um anexo do ticket aberto, com o nome dele: pelo
+   descarregarBlob da app quando existe (app/anexos.js), ou por um <a
+   download> temporário (no back office e nas páginas públicas).
+   Recebe: id — o id do anexo.
+   Devolve: Promise com true quando a descarga partiu. */
+function qaAbrirAnexo(id) {
+  var L = qaCamadaTicket, a = L ? qaAnexoDaJanela(L, id) : null;
+  if (!L || !a) return Promise.resolve(false);
+  return qaBytesDoAnexo(L, id).then(function (blob) {
+    if (typeof descarregarBlob === 'function') descarregarBlob(blob, a.nome || 'anexo');
+    else {
+      var url = URL.createObjectURL(blob), el = document.createElement('a');
+      el.href = url; el.download = a.nome || 'anexo';
+      document.body.appendChild(el); el.click(); el.remove();
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 60000);
+    }
+    toast('A descarregar «' + (a.nome || 'anexo') + '».');
+    return true;
+  }, function () {
+    toast('Não deu para descarregar o anexo.');
+    return false;
+  });
+}
+
 /* ------------------------------------------------------------- a lista */
 
 /* Vai buscar os tickets e as colunas do kanban (GET /api/qa), um pedido de
-   cada vez, e com eles o número por resolver; repinta a pílula, a lista e o
+   cada vez, e com eles o número por concluir; repinta a pílula, a lista e o
    ticket aberto. Corre ao aparecer a pílula, ao abrir o menu, ao abrir a
    lista, depois de criar, remover, repor, reabrir e mover, e ao voltar à
    app — nunca em ciclo. A falha não é uma lista vazia: diz-se, com «Tentar
@@ -1196,12 +1631,13 @@ function qaColunaResolvida(id) {
   return !!(c && c.fim);
 }
 
-/* Um ticket nesta coluna está por resolver (conta no número da pílula)? Em
-   A fazer e em Auto Tests.
+/* Um ticket nesta coluna está por concluir (conta no número da pílula)? Em
+   todas menos Produção (KAN-155: «todos os tickets que não estão
+   concluídos»), que o servidor nem manda: o número é o tamanho da lista.
    Recebe: id — o id da coluna.
    Devolve: true ou false. */
-function qaColunaPorResolver(id) {
-  return id === QA_COL_NOVO || id === QA_COL_EM_CURSO;
+function qaColunaPorConcluir(id) {
+  return id !== QA_COL_PRODUCAO;
 }
 
 /* Os tickets arrumados pelas colunas do kanban, uma secção por coluna pela
@@ -1211,10 +1647,13 @@ function qaColunaPorResolver(id) {
    prioridade do cartão (Mais alta a Mais baixa) e em cada prioridade do
    mais recente para o mais antigo; nas resolvidas (qaColunaResolvida) do
    resolvido há menos tempo para o resolvido há mais.
-   Recebe: ts — os itens da API (os Erros do kanban).
+   Um pai virtual (qaEPaiVirtual) não é um item da lista: é o contentor dos
+   subtickets dele (qaHtmlGrupoDoPai), e não conta nas secções nem no número
+   da pílula — contam os subtickets.
+   Recebe: ts — os itens da API (os cartões do kanban fora de Produção).
    Devolve: {seccoes: [{id, nome, fim, conhecida, ts}], abertos} (arrays
-   novos; abertos são os por resolver — os de A fazer e os de Auto Tests,
-   pela ordem das secções). */
+   novos; abertos são os por concluir — os de todas as colunas menos
+   Produção, pela ordem das secções). */
 function qaSeccoes(ts) {
   var lista = Array.isArray(ts) ? ts : [];
   var porPrioridade = function (a, b) {
@@ -1228,6 +1667,7 @@ function qaSeccoes(ts) {
   var porId = {};
   seccoes.forEach(function (s) { porId[s.id] = s; });
   lista.forEach(function (t) {
+    if (qaEPaiVirtual(t)) return;
     var id = String(t.status == null ? '' : t.status);
     if (!Object.prototype.hasOwnProperty.call(porId, id)) {
       porId[id] = { id: id, nome: id || 'Sem coluna', fim: false, conhecida: false, ts: [] };
@@ -1235,17 +1675,128 @@ function qaSeccoes(ts) {
     }
     porId[id].ts.push(t);
   });
-  seccoes.forEach(function (s) { s.ts.sort(qaColunaResolvida(s.id) ? porResolucao : porPrioridade); });
+  seccoes.forEach(function (s) { s.ts = qaFilhosAoPai(s.ts.sort(qaColunaResolvida(s.id) ? porResolucao : porPrioridade)); });
   var abertos = [];
-  seccoes.forEach(function (s) { if (qaColunaPorResolver(s.id)) abertos = abertos.concat(s.ts); });
+  seccoes.forEach(function (s) { if (qaColunaPorConcluir(s.id)) abertos = abertos.concat(s.ts); });
   return { seccoes: seccoes, abertos: abertos };
 }
 
-/* Abre a janela «Tickets de QA»: logo com o que já se sabe (ou a espera), e
+/* Os subtickets de uma secção juntos, pelo X, um grupo por pai (KAN-162,
+   KAN-174): logo a seguir ao pai quando ele está na mesma secção; quando
+   não está (voltou a A fazer, ou seguiu para outra coluna), no lugar do
+   primeiro deles pela ordem da secção. Os de pais diferentes nunca se
+   misturam (qaBlocos dá a cada grupo o nome do pai).
+   Recebe: ts — os itens da secção, já arrumados.
+   Devolve: a lista nova. */
+function qaFilhosAoPai(ts) {
+  var naSeccao = {}, foi = {}, out = [];
+  ts.forEach(function (t) { if (t.cartao) naSeccao[t.cartao] = true; });
+  var junta = function (chave) {
+    if (foi[chave]) return;
+    foi[chave] = true;
+    ts.filter(function (f) { return qaESubticket(f) && f.pai.cartao === chave; })
+      .sort(function (a, b) { return Number(a.sub) - Number(b.sub); })
+      .forEach(function (f) { out.push(f); });
+  };
+  ts.forEach(function (t) {
+    if (qaESubticket(t)) { if (!naSeccao[t.pai.cartao]) junta(t.pai.cartao); return; }
+    out.push(t);
+    if (t.cartao) junta(t.cartao);
+  });
+  return out;
+}
+
+/* Os blocos de uma secção (KAN-174), pela ordem de qaFilhosAoPai: cada
+   item que não é um subticket é um bloco seu; os subtickets seguidos do
+   mesmo pai, um bloco só, com o pai (a chave e o título): o contentor dele
+   (qaHtmlGrupoDoPai). A prioridade de um contentor é a do pai, quando ele
+   está na lista (os subtickets nascem com ela), ou a do primeiro
+   subticket; a de um grupo logo a seguir ao pai (um pai que não é virtual,
+   de um servidor de antes) é a do pai: um grupo de prioridade de A fazer
+   nunca parte um pai dos seus.
+   Recebe: ts — os itens da secção, pela ordem de qaFilhosAoPai.
+   Devolve: [{pai: null | {cartao, titulo}, p, ts}]. */
+function qaBlocos(ts) {
+  var bs = [];
+  (ts || []).forEach(function (t) {
+    var ult = bs[bs.length - 1];
+    if (qaESubticket(t)) {
+      if (ult && ult.pai && ult.pai.cartao === t.pai.cartao) { ult.ts.push(t); return; }
+      var logoAposOPai = !!(ult && !ult.pai && ult.ts[0].cartao === t.pai.cartao);
+      var oPai = qaItemDoCartao(t.pai.cartao);
+      bs.push({ pai: { cartao: t.pai.cartao, titulo: String(t.pai.titulo || '') }, p: logoAposOPai ? ult.p : oPai ? qaPrioridade(oPai) : qaPrioridade(t), ts: [t] });
+      return;
+    }
+    bs.push({ pai: null, p: qaPrioridade(t), ts: [t] });
+  });
+  return bs;
+}
+
+/* Os de A fazer em grupos pela prioridade, bloco a bloco (qaBlocos): os
+   blocos seguidos com a mesma prioridade, um grupo.
+   Recebe: ts — os itens de A fazer, pela ordem de qaSeccoes.
+   Devolve: [{p, blocos}]. */
+function qaGruposDePrioridade(ts) {
+  var grupos = [];
+  qaBlocos(ts).forEach(function (b) {
+    if (!grupos.length || grupos[grupos.length - 1].p !== b.p) grupos.push({ p: b.p, blocos: [] });
+    grupos[grupos.length - 1].blocos.push(b);
+  });
+  return grupos;
+}
+
+/* As linhas de uns blocos (qaBlocos): cada item a sua linha (qaHtmlLinha,
+   a mesma num subticket que num ticket, KAN-174), e cada grupo de
+   subtickets dentro do contentor do pai (qaHtmlGrupoDoPai).
+   Recebe: blocos — de qaBlocos.
+   Devolve: o HTML (texto). */
+function qaHtmlBlocos(blocos) {
+  return '<div class="qa-linhas">' + blocos.map(function (b) {
+    return b.pai ? qaHtmlGrupoDoPai(b) : b.ts.map(qaHtmlLinha).join('');
+  }).join('') + '</div>';
+}
+
+/* O contentor de um pai na lista (a decisão do Martinho, 2026-11-28: «O
+   pai é virtual. É o resultado de todos os filhos. Portanto, onde houver
+   subtarefas, deve haver um "container" que é o pai»; KAN-174: «devem ficar
+   todos juntos»): por cima, o cabeçalho do pai — o selo da chave, o título
+   e quantos subtickets tem nesta secção —, que se toca para abrir a janela
+   do pai (com a lista dos subtickets e sem decisões: qaRodapeTicket); por
+   baixo, as linhas dos subtickets, iguais às de um ticket. Um pai que não
+   está na lista tem o cabeçalho só para ler. O cabeçalho e as linhas são
+   irmãos (nunca um botão dentro de outro), e o contentor distingue-se das
+   linhas pela cor da frente — o contorno e a letra do realce —, que o
+   escurecimento forçado do Samsung não apaga.
+   Recebe: b — o bloco ({pai: {cartao, titulo}, ts}).
+   Devolve: o HTML (texto). */
+function qaHtmlGrupoDoPai(b) {
+  var chave = b.pai.cartao, tit = String(b.pai.titulo || '').trim(), n = b.ts.length;
+  var oPai = qaItemDoCartao(chave);
+  var de = n === 1 ? 'Subticket do' : 'Subtickets do';
+  var dentro = '<span class="num qa-cartao">' + esc(chave) + '</span>' +
+    '<span class="qa-pai-tit">' + esc(tit || chave) + '</span>' +
+    '<span class="qa-pai-n" aria-hidden="true">' + n + '</span>';
+  var cab = oPai
+    ? '<button type="button" class="qa-pai-cab" data-toca="camada" data-click="qaAbrirTicket(\'' + jsq(oPai.id) + '\')"' +
+      ' aria-label="' + esc('Abrir o ' + chave + (tit ? ': ' + tit : '') + ', o pai de ' + (n === 1 ? 'um subticket' : n + ' subtickets') + ' nesta secção') + '">' + dentro +
+      '<span class="qa-pai-seta" aria-hidden="true">' + ic('chevR', 16) + '</span></button>'
+    : '<div class="qa-pai-cab qa-pai-cab-so">' + dentro + '</div>';
+  return '<div class="qa-pai" role="group" aria-label="' + esc(de + ' ' + chave + (tit ? ': ' + tit : '')) + '">' + cab +
+    '<div class="qa-linhas qa-pai-linhas">' + b.ts.map(qaHtmlLinha).join('') + '</div></div>';
+}
+
+/* O item da lista de um cartão, pela chave (KAN-N).
+   Recebe: chave — 'KAN-N' ou 'KAN-N-X'.
+   Devolve: o item, ou null quando não está na lista. */
+function qaItemDoCartao(chave) {
+  return (qaLista.tickets || []).filter(function (x) { return x && x.cartao === chave; })[0] || null;
+}
+
+/* Abre a janela «Tickets»: logo com o que já se sabe (ou a espera), e
    pede outra vez ao servidor.
    Devolve: nada. */
 function qaVerTickets() {
-  var L = openModal('Tickets de QA', qaHtmlLista(),
+  var L = openModal('Tickets', qaHtmlLista(),
     '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>' +
     '<button type="button" class="btn primary" data-toca="camada" data-click="qaNovoTicket()">' + ic('plus', 16) + ' Novo ticket</button>');
   qaCamadaLista = L || null;
@@ -1257,7 +1808,7 @@ function qaVerTickets() {
 /* O corpo da lista: a espera, a falha com «Tentar de novo», o vazio, ou uma
    secção por coluna do kanban, pela ordem do quadro (qaSeccoes), com o nome
    da coluna e quantos tem, cada uma uma secção que abre e fecha
-   (qaHtmlDobra; por nascença as de fim e a Para depois recolhidas). A fazer
+   (qaHtmlDobra; por nascença a Para depois recolhida). A fazer
    está sempre à vista, mesmo vazia, e em grupos por prioridade; as outras
    só quando têm tickets. Com tickets já mostrados e uma atualização
    falhada, diz que é o que havia.
@@ -1272,14 +1823,14 @@ function qaHtmlLista() {
   }
   var aviso = qaLista.falhou ? '<div class="qa-desatual"><span>Não deu para atualizar: isto é o que havia.</span>' + deNovo + '</div>' : '';
   if (!ts.length) {
-    return aviso + '<div class="empty"><b>Ainda não há tickets.</b>Quando vires alguma coisa que não está bem, toca em QA e depois em Novo ticket.</div>';
+    return aviso + '<div class="empty"><b>Não há tickets por concluir.</b>Quando vires alguma coisa que não está bem, toca em Lab e depois em Novo ticket.</div>';
   }
   return '<div class="qa-lista">' + aviso + qaSeccoes(ts).seccoes.map(function (s) {
     var novos = s.id === QA_COL_NOVO;
     if (!novos && !s.ts.length) return '';
     var corpo = novos
       ? (s.ts.length ? qaHtmlGrupos(s.ts) : '<p class="hint">Nenhum ticket novo.</p>')
-      : '<div class="qa-linhas">' + s.ts.map(qaHtmlLinha).join('') + '</div>';
+      : qaHtmlBlocos(qaBlocos(s.ts));
     return qaHtmlDobra(s.id, 'h3', '<span class="qa-dobra-nome">' + esc(s.nome) + '</span><span class="qa-sec-n">' + s.ts.length + '</span>', corpo);
   }).join('') + '</div>';
 }
@@ -1287,21 +1838,52 @@ function qaHtmlLista() {
 /* Os de A fazer em grupos pela prioridade do cartão (Mais alta a Mais
    baixa, os nomes do kanban), cada um com o título e quantos tem, e cada um
    uma secção que abre e fecha (qaHtmlDobra, com a chave 'p-N'; os itens já
-   vêm arrumados por qaSeccoes).
+   vêm arrumados por qaSeccoes, e os subtickets de um pai ficam no grupo
+   dele: qaGruposDePrioridade).
    Recebe: novos — os itens de A fazer, pela ordem de qaSeccoes.
    Devolve: o HTML (texto). */
 function qaHtmlGrupos(novos) {
-  var grupos = [];
-  novos.forEach(function (t) {
-    var p = qaPrioridade(t);
-    if (!grupos.length || grupos[grupos.length - 1].p !== p) grupos.push({ p: p, ts: [] });
-    grupos[grupos.length - 1].ts.push(t);
-  });
-  return grupos.map(function (g) {
+  return qaGruposDePrioridade(novos).map(function (g) {
+    var n = g.blocos.reduce(function (k, b) { return k + b.ts.length; }, 0);
     return qaHtmlDobra('p-' + g.p, 'h4',
-      '<span class="qa-dobra-nome">' + qaNomeDaPrioridade(g.p) + '</span><span class="qa-grupo-n">' + g.ts.length + '</span>',
-      '<div class="qa-linhas">' + g.ts.map(qaHtmlLinha).join('') + '</div>');
+      '<span class="qa-dobra-nome">' + qaNomeDaPrioridade(g.p) + '</span><span class="qa-grupo-n">' + n + '</span>',
+      qaHtmlBlocos(g.blocos));
   }).join('');
+}
+
+/* A ordem da lista «Tickets» tal como se vê (KAN-168): as secções pela
+   ordem do quadro e, em A fazer, os grupos de prioridade — as mesmas de
+   qaHtmlLista —, cada item com a marca de estar à vista (a secção e o grupo
+   dele abertos).
+   Devolve: [{id, visivel}]. */
+function qaOrdemDaLista() {
+  var r = [];
+  qaSeccoes(qaLista.tickets || []).seccoes.forEach(function (s) {
+    if (!s.ts.length) return;
+    var aberta = qaDobraAberta(s.id);
+    if (s.id !== QA_COL_NOVO) { s.ts.forEach(function (t) { r.push({ id: t.id, visivel: aberta }); }); return; }
+    qaGruposDePrioridade(s.ts).forEach(function (g) {
+      var ve = aberta && qaDobraAberta('p-' + g.p);
+      g.blocos.forEach(function (b) { b.ts.forEach(function (t) { r.push({ id: t.id, visivel: ve }); }); });
+    });
+  });
+  return r;
+}
+
+/* Por onde as setas e o deslize andam na janela de um ticket que abre
+   agora (KAN-168): os tickets que se veem na lista, pela ordem dela; se o
+   que abre não está à vista (veio de uma secção recolhida, ou de um
+   subticket dentro de outro ticket), a lista toda. Fica assim enquanto a
+   janela está aberta — a ordem não muda por baixo de quem testa —, e o que
+   sai do sítio por uma decisão sai dela (qaSeguirDepois).
+   Recebe: id — o do ticket que abre.
+   Devolve: a lista dos ids. */
+function qaNavDaLista(id) {
+  var ordem = qaOrdemDaLista();
+  var vis = ordem.filter(function (x) { return x.visivel; }).map(function (x) { return x.id; });
+  if (vis.indexOf(id) > -1) return vis;
+  var todos = ordem.map(function (x) { return x.id; });
+  return todos.indexOf(id) > -1 ? todos : [id];
 }
 
 /* Uma secção da lista que abre e fecha, como as da gaveta
@@ -1356,15 +1938,15 @@ function qaChavesDasDobras() {
 }
 
 /* A secção está aberta? A escolha guardada neste aparelho; sem nenhuma, a
-   de nascença: as colunas de fim e as de QA_DOBRAS_FECHADAS recolhidas (o
-   que já acabou, e o que fica para depois), o resto aberto.
+   de nascença: as de QA_DOBRAS_FECHADAS recolhidas (o que fica para
+   depois), o resto aberto — também Staging e Adiado, que são de fim mas
+   ainda não estão concluídos (Produção não vem na lista).
    Recebe: chave — o id de uma coluna ou uma de QA_DOBRAS_GRUPOS.
    Devolve: true (aberta) ou false (recolhida). */
 function qaDobraAberta(chave) {
   var d = qaLerDobras();
   if (Object.prototype.hasOwnProperty.call(d, chave)) return d[chave];
-  var c = qaColuna(chave);
-  return !(c && c.fim) && QA_DOBRAS_FECHADAS.indexOf(chave) < 0;
+  return QA_DOBRAS_FECHADAS.indexOf(chave) < 0;
 }
 
 /* Abre ou recolhe uma secção da lista. É da família «nada», como a gaveta
@@ -1386,20 +1968,94 @@ function qaDobrar(chave) {
   return aberta;
 }
 
-/* Uma linha da lista: o selo da prioridade (nenhum na Média), a chave do
-   cartão, o sinal de que traz captura, quem e quando, e o título do cartão
-   (o começo da descrição, sem título). Tocar abre o item.
-   Recebe: t — o item (um Erro do kanban).
+/* Uma linha da lista: o selo da prioridade (nenhum na Média), o tipo do
+   cartão quando não é um Erro, com o ícone do quadro (qaHtmlTipo), a chave
+   do cartão no seu selo, o progresso das subtarefas como no cartão do
+   quadro (qaHtmlProgresso, KAN-182: «4/6» com a barra), os sinais de que
+   traz captura e anexos, quem e quando, e o título do cartão (o começo da
+   descrição, sem título). A de um pedido de uma pessoa tem só o tipo, a
+   chave e o título (KAN-155): nem prioridade, nem quem, nem quando. A de um
+   subticket é igual à de um ticket (KAN-174), e o grupo diz de quem é
+   (qaHtmlGrupoDoPai). Tocar abre o item.
+   Recebe: t — o item (um cartão do kanban).
    Devolve: o HTML (texto). */
 function qaHtmlLinha(t) {
+  var pedido = qaEPedido(t);
   return '<button type="button" class="qa-linha" data-toca="camada" data-click="qaAbrirTicket(\'' + jsq(t.id) + '\')">' +
-    '<span class="qa-linha-cab">' + qaSelo(qaPrioridade(t)) +
-      (typeof t.cartao === 'string' && t.cartao ? '<span class="small num qa-cartao">' + esc(t.cartao) + '</span>' : '') +
+    '<span class="qa-linha-cab">' + (pedido ? '' : qaSelo(qaPrioridade(t))) +
+      qaHtmlTipo(t) +
+      (typeof t.cartao === 'string' && t.cartao ? '<span class="num qa-cartao">' + esc(t.cartao) + '</span>' : '') +
+      qaHtmlProgresso(t) +
       (t.imagem ? '<span class="qa-tem-img">' + ic('photo', 15) + '<span class="qa-so-leitor">Com captura</span></span>' : '') +
-      '<span class="small qa-quem">' + esc(qaAutor(t, false)) + ' · ' + esc(qaQuando(t.created_at)) + '</span>' +
+      (Number(t.anexos) > 0 ? '<span class="qa-tem-img">' + ic('clip', 15) + '<span class="qa-so-leitor">' + (Number(t.anexos) === 1 ? 'Com um anexo' : 'Com ' + Number(t.anexos) + ' anexos') + '</span></span>' : '') +
+      (pedido ? '' : '<span class="small qa-quem">' + esc(qaAutor(t, false)) + ' · ' + esc(qaQuando(t.created_at)) + '</span>') +
     '</span>' +
     '<span class="qa-linha-txt">' + esc(qaResumo(t.titulo || t.body)) + '</span>' +
   '</button>';
+}
+
+/* O nome do tipo de um cartão, para a linha e para a janela: «Pedido» num
+   pedido de uma pessoa, «Subticket» num subticket (KAN-N-X), o do kanban
+   (QA_NOMES_DOS_TIPOS) nos outros tipos,
+   e nada num Erro (o que a pílula sempre mostrou) nem num item sem tipo (um
+   servidor de antes dos tipos).
+   Recebe: t — o item.
+   Devolve: o texto ('' sem nada a dizer). */
+function qaNomeDoTipo(t) {
+  if (qaEPedido(t)) return 'Pedido';
+  if (qaESubticket(t)) return 'Subticket';
+  var tipo = t && typeof t.tipo === 'string' ? t.tipo : '';
+  return tipo && tipo !== 'erro' && QA_NOMES_DOS_TIPOS[tipo] ? QA_NOMES_DOS_TIPOS[tipo] : '';
+}
+
+/* O ícone de um tipo de cartão, o do quadro (QA_ICONES_DOS_TIPOS), no traço
+   dos ícones da app (o icones.js:ic): herda a cor do texto onde fica.
+   Recebe: tipo — epico, historia, tarefa, subtarefa ou erro; lado (opcional) — px (15 por omissão).
+   Devolve: o SVG (texto; '' num tipo que não existe). */
+function qaIconeDoTipo(tipo, lado) {
+  if (!Object.prototype.hasOwnProperty.call(QA_ICONES_DOS_TIPOS, tipo)) return '';
+  var s = lado || 15;
+  return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    QA_ICONES_DOS_TIPOS[tipo] + '</svg>';
+}
+
+/* O tipo de um item como o quadro o mostra (KAN-182, «Isto é um "épico"
+   mas no pill não vejo o mesmo que no kanban»): o ícone do tipo na cor
+   dele (a mesma do quadro, na letra, que o escuro forçado do Samsung não
+   apaga) e o nome (qaNomeDoTipo); um subticket com o ícone da subtarefa, um
+   pedido só com o nome, e nada num Erro.
+   Recebe: t — o item.
+   Devolve: o HTML (texto; '' sem nada a dizer). */
+function qaHtmlTipo(t) {
+  var nome = qaNomeDoTipo(t);
+  if (!nome) return '';
+  var tipo = qaEPedido(t) ? '' : qaESubticket(t) ? 'subtarefa' : t.tipo;
+  var icone = tipo ? qaIconeDoTipo(tipo) : '';
+  return '<span class="small qa-tipo">' + (icone ? '<span class="qa-tipo-ic qa-t-' + esc(tipo) + '">' + icone + '</span>' : '') + esc(nome) + '</span>';
+}
+
+/* O progresso das subtarefas de um cartão, como no cartão do quadro
+   (equipa-kanban.js:kbCartaoHtml): a barra e «feitas/total» (feita é a que
+   está numa coluna de fim), com a frase para o leitor de ecrã. O servidor
+   conta os filhos vivos todos, também os que já estão em Produção
+   (rotas/qa.js:comSubtickets).
+   Recebe: t — o item ({progresso: {total, feitas}}).
+   Devolve: o HTML (texto; '' sem subtarefas). */
+function qaHtmlProgresso(t) {
+  var p = t && t.progresso, total = p ? Number(p.total) || 0 : 0;
+  if (total < 1) return '';
+  var feitas = Math.min(total, Math.max(0, Number(p.feitas) || 0));
+  return '<span class="qa-prog"><progress class="qa-barra" max="' + total + '" value="' + feitas + '" aria-hidden="true"></progress>' +
+    '<span class="num qa-prog-n" aria-hidden="true">' + feitas + '/' + total + '</span>' +
+    '<span class="qa-so-leitor">' + feitas + ' de ' + total + ' ' + (total === 1 ? 'subtarefa feita' : 'subtarefas feitas') + '</span></span>';
+}
+
+/* O item é o cartão de um pedido de uma pessoa? O servidor diz (pedido:
+   true) e manda-o só com a chave e o título: abre-se só para ler.
+   Recebe: t — o item.
+   Devolve: true ou false. */
+function qaEPedido(t) {
+  return !!t && t.pedido === true;
 }
 
 /* O selo da prioridade de um cartão, como o do quadro do kanban
@@ -1452,6 +2108,51 @@ function qaAutor(t, comEmail) {
   return nome;
 }
 
+/* Os passos de um «O que testar» (KAN-159): a cópia, letra a letra, de
+   worker/src/lib/kanban.js:passosDoTexto (a pílula não importa módulos; o
+   testes/kanban-subtickets.test.js obriga as duas a serem iguais). Parte o
+   texto em blocos pelas linhas em branco e, em cada um, os passos «1. … 2. …»
+   numerados de seguida a partir do 1; um bloco com menos de dois fica como está.
+   Recebe: texto — o texto (qualquer valor).
+   Devolve: null sem passos em nenhum bloco; ou os blocos, cada um {texto} ou
+   {antes, passos: [texto, …]}. */
+function qaPassosDoTexto(texto) {
+  var t = String(texto == null ? '' : texto).replace(/\r\n?/g, '\n');
+  var algum = false;
+  var blocos = t.split(/\n[ \t]*\n/).map(function (b) {
+    var re = /(^|\s)(\d{1,2})[.)](?=\s)/g, marcas = [], m, n = 1;
+    while ((m = re.exec(b))) {
+      if (Number(m[2]) !== n) continue;
+      marcas.push({ i: m.index + m[1].length, fim: re.lastIndex });
+      n++;
+    }
+    if (marcas.length < 2) return { texto: b.trim() };
+    var passos = marcas.map(function (x, j) { return b.slice(x.fim, j + 1 < marcas.length ? marcas[j + 1].i : b.length).replace(/\s+/g, ' ').trim(); });
+    if (passos.some(function (p) { return !p; })) return { texto: b.trim() };
+    algum = true;
+    return { antes: b.slice(0, marcas[0].i).trim(), passos: passos };
+  }).filter(function (x) { return x.passos || x.texto; });
+  return algum ? blocos : null;
+}
+
+/* Um texto da janela de um item (a descrição, a resolução, um comentário)
+   em HTML: como sempre, num parágrafo com as mudanças de linha, quando não
+   tem passos; com passos (qaPassosDoTexto), um parágrafo por bloco e os
+   passos numa lista numerada (.qa-passos), o começo do bloco («O que
+   testar:») por cima dela.
+   Recebe: texto — o texto; cls — a classe dos parágrafos ('qa-ver-txt',
+   'qa-com-txt', ou '' na resolução).
+   Devolve: o HTML (texto). */
+function qaHtmlTexto(texto, cls) {
+  var p = function (t) { return '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(t) + '</p>'; };
+  var blocos = qaPassosDoTexto(texto);
+  if (!blocos) return p(String(texto == null ? '' : texto));
+  return '<div class="qa-texto">' + blocos.map(function (b) {
+    if (!b.passos) return p(b.texto);
+    return (b.antes ? p(b.antes) : '') + '<ol class="qa-passos">' + b.passos.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>';
+  }).join('') + '</div>';
+}
+
 /* O começo do texto de um ticket, numa linha.
    Recebe: s — o texto.
    Devolve: até 180 caracteres, com reticências se cortou. */
@@ -1461,7 +2162,9 @@ function qaResumo(s) {
 }
 
 /* Repinta a lista, se estiver aberta (também por baixo de um ticket aberto),
-   e o ticket aberto, com o que chegou do servidor. O foco que ficou num nó
+   e o ticket aberto, com o que chegou do servidor (quando mudou o status, o
+   updated_at, ou o que qaAssinatura resume: os nomes das colunas e as
+   colunas dos filhos). O foco que ficou num nó
    que saiu volta à janela de cima.
    Devolve: nada. */
 function qaPintarLista() {
@@ -1477,7 +2180,7 @@ function qaPintarLista() {
   var T = qaCamadaTicket;
   if (T && pilha.indexOf(T) > -1 && qaLista.tickets) {
     var t = qaLista.tickets.filter(function (x) { return x.id === T.qaId; })[0];
-    if (t && (t.status !== T.qaStatus || t.updated_at !== T.qaAtualizado)) qaRepintarTicket(T, t);
+    if (t && (t.status !== T.qaStatus || t.updated_at !== T.qaAtualizado || qaAssinatura(t) !== T.qaAssinatura)) qaRepintarTicket(T, t);
   }
   try {
     var ativo = document.activeElement, top = typeof modalTop === 'function' ? modalTop() : null;
@@ -1489,10 +2192,16 @@ function qaPintarLista() {
 
 /* Abre um item para ler, por cima da lista: o título e a descrição do
    cartão, a captura (carregada com a sessão), a resolução, os comentários
-   (pedidos à parte: qaCarregarComentarios) com o campo para comentar, e o
-   contexto (os dois últimos e a captura só num ticket de QA); em baixo
-   «Remover» (só num ticket de QA) e, em Human Tests, as decisões; nas
-   outras colunas «Mover» e «Reabrir» (nas de fim) ou «Fechar».
+   (pedidos à parte: qaCarregarComentarios, com os anexos do cartão e os de
+   cada comentário) com o campo para comentar e anexar, e o contexto (os dois últimos e a captura só num ticket de QA); em baixo
+   «Remover» (só num ticket de QA) e, em Human Tests e em Adiado, as
+   decisões; nas outras colunas «Mover» e «Reabrir» (nas de fim) ou
+   «Fechar». O cartão de um pedido de uma pessoa abre só para ler: a chave,
+   a coluna e o título, sem comentários (qaHtmlTicket, qaRodapeTicket).
+   No cabeçalho, as setas para o anterior e o seguinte, pela ordem da lista
+   de onde se abriu (qaNavDaLista, qaHtmlNav; KAN-168), e o deslize de lado
+   no corpo faz o mesmo (qaDeslizePousar). Passar de ticket troca o que a
+   janela mostra, na mesma janela (qaTrocarTicket).
    Recebe: id — o id do item (o do ticket, ou a chave KAN-N de um cartão sem ticket).
    Devolve: nada — abre a janela. */
 function qaAbrirTicket(id) {
@@ -1501,23 +2210,484 @@ function qaAbrirTicket(id) {
   var L = openModal(qaTituloDaJanela(t), qaHtmlTicket(t), qaRodapeTicket(t));
   if (!L) return;
   qaMarcarJanela(L);
+  if (L.el && L.el.classList) L.el.classList.add('qa-janela-ticket');
   qaCamadaTicket = L;
-  L.qaId = id; L.qaStatus = t.status; L.qaAtualizado = t.updated_at; L.qaUrl = '';
-  L.qaComs = null; L.qaProvisorio = null;
+  L.qaNav = qaNavDaLista(id);
   L.aoFechar = function () {
-    if (L.qaUrl) { try { URL.revokeObjectURL(L.qaUrl); } catch (e) {} L.qaUrl = ''; }
-    if (qaCamadaTicket === L) qaCamadaTicket = null;
+    qaDeslizeLargar();
+    if (L.qaCorrida) { try { L.qaCorrida.cancelar(); } catch (e) {} L.qaCorrida = null; }
+    qaLargarTicket(L);
+    if (qaCamadaTicket === L) qaCamadaTicket = qaTicketPorBaixo(L);
   };
-  if (t.imagem) qaCarregarImagem(L, id);
-  qaCarregarComentarios(L);
+  if (L.el && typeof L.el.addEventListener === 'function') {
+    L.el.addEventListener('paste', qaColarNaResposta);
+    var corpo = typeof L.el.querySelector === 'function' ? L.el.querySelector('.body') : null;
+    if (corpo && typeof corpo.addEventListener === 'function') corpo.addEventListener('pointerdown', qaDeslizePousar);
+  }
+  qaPorTicket(L, t);
+}
+
+/* A janela de um ticket que fica à frente quando esta fecha: a de um ticket
+   aberto de dentro de outro (o pai, um subticket) fecha e a de baixo volta a
+   ser a do ticket aberto, com as setas e as decisões dela.
+   Recebe: L — a camada que fecha.
+   Devolve: a camada do ticket de baixo, ou null. */
+function qaTicketPorBaixo(L) {
+  var pilha = typeof modalStack !== 'undefined' ? modalStack : [];
+  for (var i = pilha.length - 1; i >= 0; i--) if (pilha[i] !== L && pilha[i] && pilha[i].qaNav) return pilha[i];
+  return null;
+}
+
+/* O que a janela de um ticket guarda do item que mostra, posto de novo
+   (ao abrir e a cada troca de ticket): o id, a coluna, a captura, os
+   comentários, os anexos e os ficheiros escolhidos para a resposta; depois
+   as setas (qaPintarNav), e pedem-se a captura e os comentários dele.
+   Recebe: L — a camada; t — o item.
+   Devolve: nada. */
+function qaPorTicket(L, t) {
+  L.qaId = t.id; L.qaStatus = t.status; L.qaAtualizado = t.updated_at; L.qaAssinatura = qaAssinatura(t); L.qaUrl = '';
+  L.qaComs = null; L.qaProvisorio = null; L.qaAnexos = null; L.qaEscolhidos = []; L.qaPendente = null;
+  L.qaUrlsAnx = {}; L.qaPedidosAnx = {};
+  qaPintarNav(L);
+  if (t.imagem) qaCarregarImagem(L, t.id);
+  if (!qaEPedido(t)) qaCarregarComentarios(L);
+}
+
+/* Solta o que a janela segurava do item que mostrava: os object URLs da
+   captura e dos anexos, e os ficheiros escolhidos para a resposta.
+   Recebe: L — a camada.
+   Devolve: nada. */
+function qaLargarTicket(L) {
+  if (L.qaUrl) { try { URL.revokeObjectURL(L.qaUrl); } catch (e) {} L.qaUrl = ''; }
+  Object.keys(L.qaUrlsAnx || {}).forEach(function (k) { try { URL.revokeObjectURL(L.qaUrlsAnx[k]); } catch (e) {} });
+  L.qaUrlsAnx = {};
+  qaLargarEscolhidos(L.qaEscolhidos || []);
+  L.qaEscolhidos = [];
+}
+
+/* ------------------------------------------- de um ticket ao seguinte (KAN-168) */
+
+/* As setas do cabeçalho da janela de um ticket: «Ticket anterior», a
+   posição («3 de 12», que o leitor de ecrã lê quando muda) e «Ticket
+   seguinte». Botões de 44px, desligados (e não escondidos) nas pontas.
+   Recebe: i — o lugar do ticket (de 0); n — quantos há.
+   Devolve: o HTML (texto). */
+function qaHtmlNav(i, n) {
+  return '<span class="qa-nav" role="group" aria-label="Percorrer os tickets">' +
+    '<button type="button" class="qa-nav-seta" data-nav="-1" data-toca="vista" data-click="qaPassarTicket(-1)" aria-label="Ticket anterior"' + (i > 0 ? '' : ' disabled') + '>' + ic('chev', 20) + '</button>' +
+    '<span class="qa-nav-pos" aria-live="polite">' + (i + 1) + ' de ' + n + '</span>' +
+    '<button type="button" class="qa-nav-seta" data-nav="1" data-toca="vista" data-click="qaPassarTicket(1)" aria-label="Ticket seguinte"' + (i < n - 1 ? '' : ' disabled') + '>' + ic('chevR', 20) + '</button>' +
+    '</span>';
+}
+
+/* Põe (ou acerta) as setas no cabeçalho da janela, no lugar do menu do
+   cabeçalho (o <span> antes do X). Já lá estando, só mudam o desligado e a
+   posição — o foco fica na seta que se tocou. Com um ticket só, nada.
+   Recebe: L — a camada do ticket.
+   Devolve: nada. */
+function qaPintarNav(L) {
+  var sitio = L && L.el && typeof L.el.querySelector === 'function' ? L.el.querySelector('.head > span') : null;
+  if (!sitio) return;
+  var nav = qaNavViva(L), i = nav.indexOf(L.qaId), n = nav.length;
+  if (n < 2 || i < 0) { sitio.innerHTML = ''; return; }
+  var el = typeof sitio.querySelector === 'function' ? sitio.querySelector('.qa-nav') : null;
+  if (!el) { sitio.innerHTML = qaHtmlNav(i, n); return; }
+  [].slice.call(el.querySelectorAll('[data-nav]')).forEach(function (b) {
+    var d = Number(b.getAttribute('data-nav'));
+    b.disabled = d < 0 ? i <= 0 : i >= n - 1;
+  });
+  var pos = el.querySelector('.qa-nav-pos');
+  if (pos) pos.textContent = (i + 1) + ' de ' + n;
+}
+
+/* Os tickets por onde a janela anda, sem os que já não estão na lista
+   (foram para Produção, ou removidos noutro sítio); o que ela mostra fica.
+   Recebe: L — a camada do ticket.
+   Devolve: a lista dos ids (também guardada em L.qaNav). */
+function qaNavViva(L) {
+  var ids = {};
+  (qaLista.tickets || []).forEach(function (x) { ids[x.id] = true; });
+  L.qaNav = (L.qaNav || []).filter(function (id) { return ids[id] || id === L.qaId; });
+  return L.qaNav;
+}
+
+/* O ticket ao lado do que a janela mostra, pela ordem dela.
+   Recebe: L — a camada; d — 1 (o seguinte) ou -1 (o anterior).
+   Devolve: o item, ou null na ponta. */
+function qaVizinho(L, d) {
+  var nav = qaNavViva(L), i = nav.indexOf(L.qaId), j = i + (d > 0 ? 1 : -1);
+  if (i < 0 || j < 0 || j >= nav.length) return null;
+  return (qaLista.tickets || []).filter(function (x) { return x.id === nav[j]; })[0] || null;
+}
+
+/* Há uma resposta por enviar na janela (texto no campo, ficheiros
+   escolhidos) ou um pedido a meio? Passar de ticket perdia-a.
+   Recebe: L — a camada do ticket.
+   Devolve: true se há. */
+function qaRespostaPorEnviar(L) {
+  var campo = L && L.el && typeof L.el.querySelector === 'function' ? L.el.querySelector('#qa_com') : null;
+  return !!(campo && String(campo.value || '').trim()) || !!(L && L.qaEscolhidos && L.qaEscolhidos.length) || !!(L && qaOcupado[L.qaId]);
+}
+
+/* Pode passar-se a outro ticket? Não com uma resposta por enviar: diz-se
+   porquê, e a janela fica.
+   Recebe: L — a camada do ticket.
+   Devolve: true ou false. */
+function qaPodePassar(L) {
+  if (!qaRespostaPorEnviar(L)) return true;
+  toast(L && qaOcupado[L.qaId] ? 'Espera que o pedido acabe.' : 'Tens uma resposta por enviar: envia-a ou apaga-a antes de passar a outro ticket.');
+  return false;
+}
+
+/* As setas do cabeçalho: o ticket anterior ou o seguinte, com a fita
+   (qaCorrer). Uma seta tocada a meio de uma viagem acaba essa primeiro.
+   Recebe: d — 1 (o seguinte) ou -1 (o anterior).
+   Devolve: true se passou. */
+function qaPassarTicket(d) {
+  var L = qaCamadaTicket;
+  if (!L || (typeof modalTop === 'function' && modalTop() !== L)) return false;
+  qaPararCorrida(L);
+  var t = qaVizinho(L, d);
+  if (!t || !qaPodePassar(L)) return false;
+  qaCorrer(L, t, d > 0 ? 1 : -1, 0, false);
+  return true;
+}
+
+/* ← e → passam de ticket na janela de cima, sem fita (um atalho de teclado
+   não anima). Não num campo, nem com uma tecla de modo, nem com um menu aberto.
+   Recebe: e — o keydown (ouvido no documento).
+   Devolve: true se passou. */
+function qaTeclaNaJanela(e) {
+  if (!e || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return false;
+  var L = qaCamadaTicket;
+  if (!L || qaGesto || (typeof modalTop === 'function' && modalTop() !== L)) return false;
+  var alvo = e.target;
+  if (alvo && (/^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName || '') || alvo.isContentEditable)) return false;
+  if (typeof document.querySelector === 'function' && document.querySelector('.menupop.on')) return false;
+  var d = e.key === 'ArrowRight' ? 1 : -1, t = qaVizinho(L, d);
+  if (!t) return false;
+  if (typeof e.preventDefault === 'function') e.preventDefault();
+  qaPararCorrida(L);
+  if (!qaPodePassar(L)) return false;
+  qaTrocarTicket(L, t);
+  return true;
+}
+
+/* Troca o ticket que a janela mostra, sem fechar nem abrir janela: o
+   título, o corpo (do topo) e o rodapé passam a ser os dele, e a captura e
+   os comentários pedem-se de novo (qaPorTicket). O foco que estava num nó
+   que saiu volta à janela.
+   Recebe: L — a camada; t — o item que passa a mostrar.
+   Devolve: nada. */
+function qaTrocarTicket(L, t) {
+  if (!L || !L.el || !t) return;
+  qaTirarVizinho(L);
+  qaLargarTicket(L);
+  var q = function (sel) { return typeof L.el.querySelector === 'function' ? L.el.querySelector(sel) : null; };
+  L.title = qaTituloDaJanela(t);
+  var h = q('.head h2'), corpo = q('.body'), pe = q('.foot');
+  if (h) h.textContent = L.title;
+  if (corpo) {
+    corpo.innerHTML = qaSemEtiquetas(qaHtmlTicket(t));
+    corpo.scrollTop = 0;
+    if (typeof tornarFocavel === 'function') tornarFocavel(corpo);
+  }
+  if (pe) pe.innerHTML = qaSemEtiquetas(qaRodapeTicket(t));
+  if (typeof modalSnap === 'function') L.snap = modalSnap(L.el);
+  L.tocado = false;
+  qaPorTicket(L, t);
+  try {
+    var ativo = document.activeElement;
+    if ((!ativo || ativo === document.body || !document.contains(ativo) || ativo.disabled) && typeof focarModal === 'function') focarModal(L.el);
+  } catch (e) {}
+}
+
+/* Depois de uma decisão que tira o ticket do sítio (Enviar para produção,
+   Adiar, Recusar, Para depois, Voltar, Mover, Reabrir, ou um comentário que
+   o devolve a A fazer), a janela passa para o ticket que ficou nesse lugar
+   (KAN-168: «a navegação segue para onde ele estava para poder continuar a
+   testar»): o seguinte; se era o último, o anterior; sem nenhum, volta à
+   lista. O que saiu sai da ordem da janela, e o aviso diz o que lhe
+   aconteceu (com a chave: a janela já mostra outro). Com uma resposta por
+   enviar a janela fica, só com o aviso. Noutra janela (ou com a dele
+   fechada), só o aviso.
+   Recebe: id — o do item que saiu; frase — o aviso ('' para nenhum).
+   Devolve: true se a janela passou a outro ticket (ou fechou). */
+function qaSeguirDepois(id, frase) {
+  var L = qaCamadaTicket;
+  var aqui = !!(L && L.qaId === id && (typeof modalTop !== 'function' || modalTop() === L) && (typeof modalStack === 'undefined' || modalStack.indexOf(L) > -1));
+  if (frase) toast(frase);
+  if (!aqui || qaRespostaPorEnviar(L)) return false;
+  qaPararCorrida(L);
+  var antes = qaNavViva(L), i = antes.indexOf(id);
+  L.qaNav = antes.filter(function (x) { return x !== id; });
+  var nav = L.qaNav;
+  if (!nav.length) { closeModal(); return true; }
+  var j = i < 0 ? 0 : Math.min(i, nav.length - 1);
+  var t = (qaLista.tickets || []).filter(function (x) { return x.id === nav[j]; })[0];
+  if (!t) { closeModal(); return true; }
+  qaCorrer(L, t, j >= i ? 1 : -1, 0, false);
+  return true;
+}
+
+/* As peças do deslize na janela de um ticket: o corpo (o que rola), o que
+   ele mostra (o .qa-ver) e o passo da fita (a largura do corpo).
+   Recebe: L — a camada.
+   Devolve: {corpo, atual, w}, ou null. */
+function qaPecasDoDeslize(L) {
+  var corpo = L && L.el && typeof L.el.querySelector === 'function' ? L.el.querySelector('.body') : null;
+  var atual = corpo && typeof corpo.querySelector === 'function' ? corpo.querySelector('.qa-ver') : null;
+  if (!corpo || !atual || typeof atual.animate !== 'function') return null;
+  return { corpo: corpo, atual: atual, w: corpo.clientWidth || 0 };
+}
+
+/* Pinta o ticket vizinho ao lado do que se vê, para entrar colado a ele
+   (como o vizinho dos separadores, navegacao.js:sepVizinho): o mesmo HTML
+   da janela, inerte e escondido do leitor de ecrã, à altura do que se vê do
+   corpo e com a largura do .qa-ver, a um passo para o lado d. Pinta-se uma
+   vez por lado e por gesto: já pintado para esse ticket, fica.
+   Recebe: L — a camada; t — o item vizinho; d — 1 (à direita) ou -1 (à esquerda); pc — de qaPecasDoDeslize.
+   Devolve: o elemento do vizinho. */
+function qaPintarVizinho(L, t, d, pc) {
+  var v = L.qaViz;
+  if (v && v.getAttribute('data-id') === String(t.id) && Number(v.getAttribute('data-d')) === d) return v;
+  qaTirarVizinho(L);
+  v = document.createElement('div');
+  v.className = 'qa-vizinho';
+  v.setAttribute('aria-hidden', 'true');
+  v.setAttribute('inert', '');
+  v.setAttribute('data-id', String(t.id));
+  v.setAttribute('data-d', String(d));
+  v.innerHTML = qaSemEtiquetas(qaHtmlTicket(t));
+  var topo = 0;
+  try { topo = parseFloat(getComputedStyle(pc.corpo).paddingTop) || 0; } catch (e) {}
+  v.style.top = (pc.corpo.scrollTop + topo) + 'px';
+  v.style.left = pc.atual.offsetLeft + 'px';
+  v.style.width = pc.atual.offsetWidth + 'px';
+  v.style.height = Math.max(0, pc.corpo.clientHeight - topo) + 'px';
+  v.style.transform = 'translateX(' + (d * pc.w) + 'px)';
+  pc.corpo.appendChild(v);
+  L.qaViz = v;
+  return v;
+}
+
+/* Tira o vizinho pintado (largou-se, virou-se, ou a janela fechou).
+   Recebe: L — a camada.
+   Devolve: nada. */
+function qaTirarVizinho(L) {
+  var v = L && L.qaViz;
+  if (L) L.qaViz = null;
+  if (v && v.parentNode) v.parentNode.removeChild(v);
+}
+
+/* Um token de curva da casa (continuidade.js:tokenTexto), ou o de omissão
+   onde ele não existe (o back office e as páginas públicas).
+   Recebe: nome — o token ('--curva-entra'…); omissao — o valor sem ele.
+   Devolve: o texto da curva. */
+function qaCurva(nome, omissao) {
+  return typeof tokenTexto === 'function' ? tokenTexto(nome, omissao) : omissao;
+}
+
+/* A viagem até outro ticket, com o vizinho colado (a fita das fotos,
+   anexos.js:fotoCorrer): o que se vê sai para um lado e o vizinho entra do
+   outro. Pelas setas e depois de uma decisão parte parada, no --lento e na
+   --curva-fita; largada por um dedo já vem a andar, e acaba no --medio e na
+   --curva-entra, à velocidade a que o dedo a deixou. No fim a janela passa
+   a mostrar o ticket de verdade (qaTrocarTicket) no mesmo instante em que o
+   vizinho sai — sem fotograma pelo meio. Sem movimento, troca logo.
+   Recebe: L — a camada; t — o item para onde vai; d — 1 (vem da direita) ou
+   -1 (da esquerda); desde — px de onde o que se vê parte; largado — true
+   se foi um dedo a largar.
+   Devolve: nada. */
+function qaCorrer(L, t, d, desde, largado) {
+  var pc = qaPecasDoDeslize(L);
+  if (!pc || !pc.w || semMovimento()) return qaTrocarTicket(L, t);
+  var v = qaPintarVizinho(L, t, d, pc);
+  pc.atual.style.transform = ''; v.style.transform = '';
+  var dur = largado ? msDoToken('--medio', 200) : msDoToken('--lento', 340);
+  var curva = largado ? qaCurva('--curva-entra', 'cubic-bezier(0,0,.2,1)') : qaCurva('--curva-fita', 'cubic-bezier(.4,0,.2,1)');
+  var de = desde || 0, o = { duration: dur, easing: curva, fill: 'forwards' };
+  var a1 = pc.atual.animate([{ transform: 'translateX(' + de + 'px)' }, { transform: 'translateX(' + (-d * pc.w) + 'px)' }], o);
+  var a2 = v.animate([{ transform: 'translateX(' + (de + d * pc.w) + 'px)' }, { transform: 'translateX(0px)' }], o);
+  var c = {};
+  var solta = function () { try { a1.cancel(); } catch (e) {} try { a2.cancel(); } catch (e) {} };
+  c.acabar = function () { if (L.qaCorrida !== c) return; L.qaCorrida = null; solta(); qaTrocarTicket(L, t); };
+  c.cancelar = function () { if (L.qaCorrida === c) L.qaCorrida = null; solta(); qaTirarVizinho(L); };
+  L.qaCorrida = c;
+  a1.onfinish = c.acabar;
+  // a rede de sempre: num separador escondido o onfinish não chega
+  setTimeout(c.acabar, dur + 120);
+}
+
+/* O que se vê volta ao sítio, de onde o dedo o deixou (--medio,
+   --curva-entra, como o regresso dos separadores e das fotos), e o vizinho
+   volta para fora com ele.
+   Recebe: L — a camada; desl — px a que estava; d — o lado do vizinho (0 sem nenhum).
+   Devolve: nada. */
+function qaAssentar(L, desl, d) {
+  var pc = qaPecasDoDeslize(L), v = L.qaViz;
+  if (pc) pc.atual.style.transform = '';
+  if (v) v.style.transform = 'translateX(' + (d * (pc ? pc.w : 0)) + 'px)';
+  if (!pc || !desl || semMovimento()) { qaTirarVizinho(L); return; }
+  var dur = msDoToken('--medio', 200), o = { duration: dur, easing: qaCurva('--curva-entra', 'cubic-bezier(0,0,.2,1)') };
+  var a1 = pc.atual.animate([{ transform: 'translateX(' + desl + 'px)' }, { transform: 'none' }], o);
+  var a2 = v && d ? v.animate([{ transform: 'translateX(' + (desl + d * pc.w) + 'px)' }, { transform: 'translateX(' + (d * pc.w) + 'px)' }], o) : null;
+  var c = {};
+  var solta = function () { try { a1.cancel(); } catch (e) {} try { if (a2) a2.cancel(); } catch (e) {} };
+  c.acabar = function () { if (L.qaCorrida !== c) return; L.qaCorrida = null; solta(); qaTirarVizinho(L); };
+  c.cancelar = c.acabar;
+  L.qaCorrida = c;
+  a1.onfinish = c.acabar;
+  setTimeout(c.acabar, dur + 120);
+}
+
+/* Acaba já a viagem (ou o regresso) em curso: uma seta tocada, ou um dedo
+   que pousa, a meio dela — a viagem chega ao fim de uma vez.
+   Recebe: L — a camada.
+   Devolve: nada. */
+function qaPararCorrida(L) {
+  var c = L && L.qaCorrida;
+  if (c) c.acabar();
+}
+
+/* Vira para o vizinho? Passado um quarto da largura, ou um sacudir para o
+   mesmo lado (a regra das fotos, anexos.js:fotoDecide).
+   Recebe: desl — px que o dedo levou (negativo para a esquerda); w — a
+   largura; vx — a velocidade (px/ms).
+   Devolve: 1 (o seguinte), -1 (o anterior) ou 0 (volta ao sítio). */
+function qaDecideDeslize(desl, w, vx) {
+  var vira = Math.abs(desl) > w / 4 || (Math.abs(desl) > 30 && Math.abs(vx) > 0.4 && (vx < 0) === (desl < 0));
+  return vira ? (desl < 0 ? 1 : -1) : 0;
+}
+
+/* Nas pontas, a página resiste: anda cada vez menos, nunca mais de meia
+   largura (como navegacao.js:sepElastico).
+   Recebe: dx — px que o dedo andou; w — a largura.
+   Devolve: px a que fica. */
+function qaElastico(dx, w) {
+  var m = Math.max(1, w / 2), a = Math.abs(dx);
+  return (dx < 0 ? -1 : 1) * m * (1 - 1 / (a / m * 0.55 + 1));
+}
+
+/* Alguma caixa entre o dedo e o corpo rola de lado (uma tabela, uma fila)?
+   Esse gesto é dela (navegacao.js:sepRolaDeLado, pela medida).
+   Recebe: el — onde o dedo pousou; corpo — o .body.
+   Devolve: true ou false. */
+function qaRolaDeLado(el, corpo) {
+  for (var x = el; x && x !== corpo; x = x.parentElement) {
+    if (typeof sepRolaDeLado === 'function') { if (sepRolaDeLado(x)) return true; continue; }
+    try {
+      var o = getComputedStyle(x).overflowX;
+      if ((o === 'auto' || o === 'scroll') && x.scrollWidth > x.clientWidth + 1) return true;
+    } catch (e) {}
+  }
+  return false;
+}
+
+/* O dedo (ou a caneta) pousou no corpo da janela de um ticket: talvez seja
+   um deslize de lado entre tickets. O gesto decide-se aos 10px
+   (qaDeslizeMove); um que começa num campo, num menu, no que tem toque
+   longo ou no que rola de lado nunca é dele. O rato não arrasta (seleciona
+   texto). Um dedo que pousa a meio de uma viagem acaba-a.
+   Recebe: e — o pointerdown no .body.
+   Devolve: nada — liga os ouvintes do documento. */
+function qaDeslizePousar(e) {
+  var L = qaCamadaTicket;
+  if (qaGesto || !L || !e || e.button > 0 || e.isPrimary === false || (e.pointerType !== 'touch' && e.pointerType !== 'pen')) return;
+  if (typeof modalTop === 'function' && modalTop() !== L) return;
+  var corpo = e.currentTarget, alvo = e.target;
+  if (!corpo || !alvo || typeof alvo.closest !== 'function' || alvo.closest(QA_DESLIZE_NAO_ROUBA) || qaRolaDeLado(alvo, corpo)) return;
+  qaPararCorrida(L);
+  if (qaNavViva(L).length < 2) return;
+  var t0 = Date.now();
+  qaGesto = { L: L, corpo: corpo, id: e.pointerId, x0: e.clientX, y0: e.clientY, ativo: false, desl: 0, d: 0, alvo: null, w: 0, vx: 0, xa: e.clientX, ta: t0, mexe: false };
+  document.addEventListener('pointermove', qaDeslizeMove);
+  document.addEventListener('pointerup', qaDeslizeFim);
+  document.addEventListener('pointercancel', qaDeslizeFim);
+}
+
+/* O dedo andou: aos 10px decide-se o eixo — na vertical é a rolagem do
+   corpo (ou a folha a fechar), e o gesto larga-se; na horizontal é dele, e
+   a folga de decidir não conta (arranca colado ao dedo). O que se vê segue o
+   dedo e o vizinho desse lado entra colado (qaPintarVizinho); na ponta não
+   há vizinho e resiste (qaElastico). Com uma resposta por enviar, não
+   arranca (qaPodePassar). Sem movimento não segue o dedo.
+   Recebe: e — o pointermove.
+   Devolve: nada. */
+function qaDeslizeMove(e) {
+  var g = qaGesto;
+  if (!g || e.pointerId !== g.id) return;
+  if (typeof modalTop === 'function' && modalTop() !== g.L) return qaDeslizeFim({ type: 'pointercancel', pointerId: g.id });
+  var dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+  if (!g.ativo) {
+    if (Math.abs(dx) <= 10 && Math.abs(dy) <= 10) return;
+    if (Math.abs(dy) >= Math.abs(dx)) return qaDeslizeLargar();
+    if (!qaPodePassar(g.L)) return qaDeslizeLargar();
+    var pc0 = qaPecasDoDeslize(g.L);
+    if (!pc0 || !pc0.w) return qaDeslizeLargar();
+    g.ativo = true;
+    g.x0 += dx < 0 ? -10 : 10;
+    dx = e.clientX - g.x0;
+    g.w = pc0.w;
+    g.mexe = !semMovimento();
+    try { g.corpo.setPointerCapture(g.id); } catch (x) {}
+    if (typeof closePops === 'function') closePops();
+    if (g.corpo.classList) g.corpo.classList.add('qa-a-deslizar');
+  }
+  var agora = Date.now(), dt = agora - g.ta;
+  // a velocidade dos últimos instantes, alisada: é ela que diz se foi um sacudir
+  if (dt > 0) g.vx = 0.6 * ((e.clientX - g.xa) / dt) + 0.4 * g.vx;
+  g.xa = e.clientX; g.ta = agora;
+  var d = dx < 0 ? 1 : -1, alvo = dx ? qaVizinho(g.L, d) : null;
+  g.alvo = alvo; g.d = alvo ? d : 0;
+  g.desl = alvo ? dx : qaElastico(dx, g.w);
+  if (!g.mexe) return;
+  var pc = qaPecasDoDeslize(g.L);
+  if (!pc) return;
+  if (alvo) {
+    var v = qaPintarVizinho(g.L, alvo, d, pc);
+    v.style.transform = 'translateX(' + (g.desl + d * pc.w) + 'px)';
+  } else qaTirarVizinho(g.L);
+  pc.atual.style.transform = 'translateX(' + g.desl + 'px)';
+}
+
+/* Tira os ouvintes do deslize e esquece-o.
+   Devolve: o gesto que estava em curso (ou null). */
+function qaDeslizeLargar() {
+  var g = qaGesto;
+  document.removeEventListener('pointermove', qaDeslizeMove);
+  document.removeEventListener('pointerup', qaDeslizeFim);
+  document.removeEventListener('pointercancel', qaDeslizeFim);
+  qaGesto = null;
+  if (g && g.corpo && g.corpo.classList) g.corpo.classList.remove('qa-a-deslizar');
+  return g;
+}
+
+/* O dedo saiu: passado um quarto da largura, ou com um sacudir, vira para
+   o vizinho (qaCorrer, a partir de onde o dedo o deixou); antes disso, ou
+   com um pointercancel, volta ao sítio (qaAssentar). O clique que o browser
+   dá a seguir a um deslize engole-se (qaEngoleClique).
+   Recebe: e — o pointerup ou o pointercancel.
+   Devolve: nada. */
+function qaDeslizeFim(e) {
+  var g = qaGesto;
+  if (!g || (e && e.pointerId !== g.id)) return;
+  qaDeslizeLargar();
+  if (!g.ativo) return;
+  qaEngoleAte = Date.now() + QA_ENGOLE_MS;
+  var vira = !!(e && e.type !== 'pointercancel' && g.alvo && qaDecideDeslize(g.desl, g.w, g.vx) === g.d);
+  if (!vira) return qaAssentar(g.L, g.mexe ? g.desl : 0, g.d);
+  if (!g.mexe) return qaTrocarTicket(g.L, g.alvo);
+  qaCorrer(g.L, g.alvo, g.d, g.desl, true);
 }
 
 /* O título da janela de um item: «Ticket de QA» quando veio de um ticket, e
-   «Erro KAN-N» num cartão sem ticket (o que se criou no kanban).
+   o tipo e a chave num cartão sem ticket («Erro KAN-N», «Tarefa KAN-N»,
+   «Pedido KAN-N»: qaNomeDoTipo).
    Recebe: t — o item.
    Devolve: o texto. */
 function qaTituloDaJanela(t) {
-  return qaTemTicket(t) ? 'Ticket de QA' : 'Erro ' + String(t.cartao || t.id || '');
+  return qaTemTicket(t) ? 'Ticket de QA' : (qaNomeDoTipo(t) || 'Erro') + ' ' + String(t.cartao || t.id || '');
 }
 
 /* O item veio de um ticket de QA (tem captura, contexto e remove-se na
@@ -1538,16 +2708,40 @@ function qaPalavra(id) {
   return t && !qaTemTicket(t) ? 'Cartão' : 'Ticket';
 }
 
-/* O corpo da janela de um item: o de cima (qaHtmlTopo), os comentários
-   (qaHtmlComentarios, à espera até chegarem), o campo para comentar
-   (qaHtmlComentar) e, num ticket de QA, o contexto dobrado. O de cima e os
+/* O item nos avisos de uma decisão, com a chave do cartão: «Ticket KAN-12»,
+   «Cartão KAN-40» (KAN-168: depois de decidir a janela passa ao seguinte, e
+   o aviso tem de dizer de qual se fala); sem chave, só a palavra.
+   Recebe: id — o id do item.
+   Devolve: o texto. */
+function qaItemDoAviso(id) {
+  var t = (qaLista.tickets || []).filter(function (x) { return x.id === id; })[0];
+  return qaPalavra(id) + (t && typeof t.cartao === 'string' && t.cartao ? ' ' + t.cartao : '');
+}
+
+/* O item está em Para depois e veio de Human Tests (a última mudança de
+   coluna, que o servidor diz em veioDe: rotas/qa.js:itemParaFora)? Então
+   volta-se lá com «Voltar a Human Tests» (KAN-171), e a resolução continua
+   a ser a de agora.
+   Recebe: t — o item.
+   Devolve: true ou false. */
+function qaParaDepoisDeTestes(t) {
+  return !!t && t.status === QA_COL_PARA_DEPOIS && t.veioDe === QA_COL_RESOLVIDO;
+}
+
+/* O corpo da janela de um item: o de cima (qaHtmlTopo), os anexos do item
+   (.qa-anx-item, pintados quando a conversa chega: qaPintarComentarios), os
+   comentários (qaHtmlComentarios, à espera até chegarem), o campo para
+   comentar e anexar (qaHtmlComentar) e, num ticket de QA, o contexto dobrado. O de cima e os
    comentários repintam-se sozinhos quando o item muda (qaRepintarTicket); o
    campo fica, com o que lá estiver escrito.
+   O de um pedido de uma pessoa é só o de cima, para ler.
    Recebe: t — o item.
    Devolve: o HTML (texto). */
 function qaHtmlTicket(t) {
+  if (qaEPedido(t)) return '<div class="form qa-ver"><div class="qa-ver-topo">' + qaHtmlTopo(t) + '</div></div>';
   return '<div class="form qa-ver">' +
     '<div class="qa-ver-topo">' + qaHtmlTopo(t) + '</div>' +
+    '<div class="qa-anx-item"></div>' +
     '<section class="qa-coms" aria-labelledby="qa_coms_tit"><h3 class="qa-coms-tit" id="qa_coms_tit">Comentários</h3>' +
       '<div class="qa-coms-lista">' + qaHtmlComentarios(null, t) + '</div></section>' +
     qaHtmlComentar() +
@@ -1556,23 +2750,145 @@ function qaHtmlTicket(t) {
 }
 
 /* O de cima da janela de um item: no cabeçalho, a coluna onde está, a
-   prioridade do cartão (qaSelo; nenhuma na Média) e, discreta, a chave do
-   cartão no kanban (KAN-N); quem e quando (o autor do ticket, ou quem criou
-   o cartão), o título e a descrição do cartão, a caixa da captura e a
-   resolução (ou a «Resolução anterior» de um reaberto).
+   prioridade do cartão (qaSelo; nenhuma na Média) e a chave do cartão no
+   kanban (KAN-N) no seu selo realçado (KAN-163: «O número do ticket está
+   num pill realçado. Gosto assim.»); num subticket, por baixo, a linha de
+   quem é (qaHtmlDoPai); quem e quando (o autor do ticket, ou quem criou o
+   cartão), o título e a descrição do cartão, a caixa da captura e a
+   resolução (ou a «Resolução anterior» de um reaberto). O de um pedido de
+   uma pessoa: a coluna, a chave e o título, e a frase de onde se lê o resto.
    Recebe: t — o item.
    Devolve: o HTML (texto). */
 function qaHtmlTopo(t) {
-  var resolvido = qaColunaResolvida(t.status);
-  var cartao = typeof t.cartao === 'string' && t.cartao ? '<span class="small num qa-cartao" title="O cartão no kanban da equipa">' + esc(t.cartao) + '</span>' : '';
+  var resolvido = qaColunaResolvida(t.status) || qaParaDepoisDeTestes(t);
+  var cartao = typeof t.cartao === 'string' && t.cartao ? '<span class="num qa-cartao" title="O cartão no kanban da equipa">' + esc(t.cartao) + '</span>' : '';
   var titulo = typeof t.titulo === 'string' && t.titulo.trim() ? '<p class="qa-ver-tit">' + esc(t.titulo) + '</p>' : '';
+  if (qaEPedido(t)) {
+    return '<div class="qa-ver-cab">' + qaSeloEstado(t.status) + cartao + '</div>' + titulo +
+      '<p class="hint">O texto deste pedido é de quem o escreveu na Ajuda: lê-se no back office, nos Pedidos.</p>';
+  }
   var texto = String(t.body || '').trim();
-  return '<div class="qa-ver-cab">' + qaSeloEstado(t.status) + qaSelo(qaPrioridade(t)) + cartao + '</div>' +
+  return '<div class="qa-ver-cab">' + qaSeloEstado(t.status) + qaSelo(qaPrioridade(t)) + qaHtmlTipo(t) + cartao + '</div>' +
+    qaHtmlDoPai(t) +
     '<p class="small qa-quem">' + esc(qaAutor(t, true)) + ' · ' + esc(qaQuando(t.created_at)) + '</p>' +
-    titulo + (texto ? '<p class="qa-ver-txt">' + esc(texto) + '</p>' : (titulo ? '' : '<p class="hint">Sem descrição.</p>')) +
+    titulo + (texto ? qaHtmlTexto(texto, 'qa-ver-txt') : (titulo ? '' : '<p class="hint">Sem descrição.</p>')) +
     (t.imagem ? '<div class="qa-ver-img a-carregar" aria-busy="true"><span class="qa-so-leitor">A carregar a captura</span></div>' : '') +
     (t.resolution ? '<div class="qa-resolucao' + (resolvido ? '' : ' anterior') + '"><b>' + (resolvido ? 'Resolução' : 'Resolução anterior') + '</b>' +
-      '<p>' + esc(t.resolution) + '</p>' + (resolvido && t.resolved_at ? '<span class="small">' + esc(qaQuando(t.resolved_at)) + '</span>' : '') + '</div>' : '');
+      qaHtmlTexto(t.resolution, '') + (resolvido && t.resolved_at ? '<span class="small">' + esc(qaQuando(t.resolved_at)) + '</span>' : '') + '</div>' : '') +
+    qaHtmlSubtickets(t) + qaHtmlSubtarefas(t);
+}
+
+/* As subtarefas de um cartão que não são subtickets, ou, num épico, os
+   cartões dele, como no painel do quadro (equipa-kanban.js:kbSoSubtarefasHtml,
+   KAN-182): «Neste épico» (num épico) ou «Subtarefas», quantas estão feitas
+   (numa coluna de fim) de quantas, a barra larga e a lista — o ícone do
+   tipo, a chave, o título e a coluna de cada um no selo dela. Os que estão
+   na lista da pílula abrem-se com um toque; os outros (os que já estão em
+   Produção, que a pílula não traz) ficam só para ler.
+   Recebe: t — o item ({subtarefas: [{cartao, titulo, tipo, status}]}).
+   Devolve: o HTML (texto; '' sem subtarefas). */
+function qaHtmlSubtarefas(t) {
+  var subs = t && Array.isArray(t.subtarefas) ? t.subtarefas.filter(function (s) { return s && typeof s.cartao === 'string'; }) : [];
+  if (!subs.length || qaEPedido(t)) return '';
+  var feitas = subs.filter(function (s) { return qaColunaDeFim(s.status); }).length;
+  var tit = t.tipo === 'epico' ? 'Neste épico' : 'Subtarefas';
+  return '<section class="qa-subs qa-subtarefas" aria-labelledby="qa_subt_tit"><h3 class="qa-coms-tit" id="qa_subt_tit">' + tit +
+    ' <span class="num qa-subt-n">' + feitas + '/' + subs.length + '</span></h3>' +
+    '<progress class="qa-barra qa-barra-larga" max="' + subs.length + '" value="' + feitas + '" aria-label="' + feitas + ' de ' + subs.length + (subs.length === 1 ? ' feita' : ' feitas') + '"></progress>' +
+    '<ul class="qa-subs-lista">' + subs.map(function (s) {
+      var tp = Object.prototype.hasOwnProperty.call(QA_ICONES_DOS_TIPOS, s.tipo) ? s.tipo : 'tarefa';
+      var dentro = '<span class="qa-tipo-ic qa-t-' + tp + '">' + qaIconeDoTipo(tp) + '<span class="qa-so-leitor">' + esc(QA_NOMES_DOS_TIPOS[tp]) + ' </span></span>' +
+        '<span class="num qa-cartao">' + esc(s.cartao) + '</span><span class="qa-sub-tit">' + esc(s.titulo || '') + '</span>' + qaSeloEstado(s.status);
+      var naLista = (qaLista.tickets || []).some(function (x) { return x.cartao === s.cartao; });
+      return '<li>' + (naLista
+        ? '<button type="button" class="qa-sub" data-toca="camada" data-click="qaAbrirTicket(\'' + jsq(qaIdDoCartao(s.cartao)) + '\')">' + dentro + '</button>'
+        : '<div class="qa-sub qa-sub-fora">' + dentro + '</div>') + '</li>';
+    }).join('') + '</ul></section>';
+}
+
+/* Uma coluna é de fim (o que lá chega conta como feito, como no quadro)?
+   Recebe: id — o id da coluna.
+   Devolve: true ou false. */
+function qaColunaDeFim(id) {
+  var c = qaColuna(id);
+  return !!(c && c.fim);
+}
+
+/* Num subticket (KAN-N-X, KAN-162), de quem é, numa linha discreta debaixo
+   do cabeçalho (KAN-163: «Os subtickets têm um retângulo grande a dizer que
+   são subtickets de algum outro. Não gosto.»): «Subticket do», o selo do
+   pai (o mesmo da chave, que se toca para abrir o pai; o alvo do dedo
+   cresce para fora dele) e o título do pai, numa linha só, cortado.
+   Recebe: t — o item.
+   Devolve: o HTML (texto, '' num cartão que não é subticket). */
+function qaHtmlDoPai(t) {
+  if (!qaESubticket(t)) return '';
+  var tit = String(t.pai.titulo || '').trim();
+  return '<p class="small qa-do-pai"><span class="qa-do-pai-de">Subticket do</span>' +
+    '<button type="button" class="num qa-cartao qa-cartao-toca" data-toca="camada" data-click="qaAbrirTicket(\'' + jsq(qaIdDoCartao(t.pai.cartao)) + '\')"' +
+    ' aria-label="Abrir o ' + esc(t.pai.cartao) + (tit ? ': ' + esc(tit) : '') + '">' + esc(t.pai.cartao) + '</button>' +
+    (tit ? '<span class="qa-do-pai-tit" aria-hidden="true">' + esc(tit) + '</span>' : '') + '</p>';
+}
+
+/* Os subtickets de um pai (KAN-162): cada um com a chave, o título e a
+   coluna onde está, a tocar para o abrir; por cima, o que isso quer dizer
+   — decide-se em cada um, e o cartão segue-os (é o resultado de todos: o
+   pai virtual, 2026-11-28), com quantos estão por decidir.
+   Recebe: t — o item.
+   Devolve: o HTML (texto, '' sem subtickets). */
+function qaHtmlSubtickets(t) {
+  var subs = qaSubticketsDe(t);
+  if (!subs.length) return '';
+  var porDecidir = subs.filter(function (s) { return s.status === QA_COL_RESOLVIDO; }).length;
+  return '<section class="qa-subs" aria-labelledby="qa_subs_tit"><h3 class="qa-coms-tit" id="qa_subs_tit">Subtickets</h3>' +
+    '<p class="hint">Decide-se em cada subticket' + (porDecidir ? ' (' + porDecidir + ' por decidir)' : '') + ': este cartão segue-os.</p>' +
+    '<ul class="qa-subs-lista">' + subs.map(function (s) {
+      return '<li><button type="button" class="qa-sub" data-toca="camada" data-click="qaAbrirTicket(\'' + jsq(qaIdDoCartao(s.cartao)) + '\')">' +
+        '<span class="num qa-cartao">' + esc(s.cartao) + '</span><span class="qa-sub-tit">' + esc(s.titulo || '') + '</span>' + qaSeloEstado(s.status) + '</button></li>';
+    }).join('') + '</ul></section>';
+}
+
+/* O item é um subticket (KAN-N-X, KAN-162)? O servidor diz-lhe o X e o pai.
+   Recebe: t — o item.
+   Devolve: true ou false. */
+function qaESubticket(t) {
+  return !!t && t.sub != null && !!t.pai && typeof t.pai.cartao === 'string';
+}
+
+/* O item é um pai virtual (a decisão do Martinho, 2026-11-28: «O pai é
+   virtual. É o resultado de todos os filhos»)? O servidor diz (virtual:
+   true, quando tem subtickets vivos) e manda-lhe os subtickets que estão na
+   lista. Não é uma linha: é o contentor deles (qaHtmlGrupoDoPai), e não se
+   decide nem se move (qaRodapeTicket).
+   Recebe: t — o item.
+   Devolve: true ou false. */
+function qaEPaiVirtual(t) {
+  return !!t && (t.virtual === true || qaSubticketsDe(t).length > 0);
+}
+
+/* Um comentário neste pai virtual devolve filhos a A fazer? Sim quando algum
+   subticket dele espera em Human Tests (os de Para depois, Staging, Adiado e
+   Produção ficam: lib/kanban.js:passosDoComentarioNoPai).
+   Recebe: t — o item (um pai virtual).
+   Devolve: true ou false. */
+function qaPaiDevolveOsFilhos(t) {
+  return qaSubticketsDe(t).some(function (x) { return x.status === QA_COL_RESOLVIDO; });
+}
+
+/* Os subtickets de um pai, como o servidor os manda ([{cartao, titulo, status}]).
+   Recebe: t — o item.
+   Devolve: a lista (vazia sem subtickets). */
+function qaSubticketsDe(t) {
+  return t && Array.isArray(t.subtickets) ? t.subtickets.filter(function (s) { return s && typeof s.cartao === 'string'; }) : [];
+}
+
+/* O id de um item na lista pela chave do cartão: o do ticket quando o cartão
+   tem um (os de QA), a própria chave nos outros.
+   Recebe: chave — 'KAN-N' ou 'KAN-N-X'.
+   Devolve: o id. */
+function qaIdDoCartao(chave) {
+  var t = (qaLista.tickets || []).filter(function (x) { return x.cartao === chave; })[0];
+  return t ? t.id : chave;
 }
 
 /* --------------------------------------------------------- os comentários */
@@ -1582,17 +2898,20 @@ function qaHtmlTopo(t) {
    enquanto não chegaram, a falha com «Tentar de novo», o vazio, ou a lista
    (quem, quando e o texto com as mudanças de linha; o que está a ir para o
    servidor diz «a enviar…»). Por baixo, o que comentar faz
-   (qaColunaDepoisDoComentario): num ticket fora de Auto Tests, passa-o para
-   lá; num cartão sem ticket, só em Human Tests (como no kanban).
+   (qaColunaDepoisDoComentario): num ticket fora da fila (A fazer e Auto
+   Tests), passa-o a A fazer; num cartão sem ticket, só em Human Tests (como
+   no kanban).
    Recebe: L — a camada do item (null antes de abrir: à espera); t — o item.
    Devolve: o HTML (texto). */
 function qaHtmlComentarios(L, t) {
   var coms = L ? L.qaComs : null, prov = L && L.qaProvisorio ? [L.qaProvisorio] : [];
-  var depois = t ? qaColunaDepoisDoComentario(t) : QA_COL_EM_CURSO;
-  var dica = !t || t.status === QA_COL_EM_CURSO
+  var depois = t ? qaColunaDepoisDoComentario(t) : QA_COL_NOVO;
+  var dica = t && qaEPaiVirtual(t) && qaPaiDevolveOsFilhos(t)
+    ? '<p class="hint qa-coms-dica">Comentar devolve a ' + esc(qaNomeDaColuna(QA_COL_NOVO)) + ' os subtickets que esperam em ' + esc(qaNomeDaColuna(QA_COL_RESOLVIDO)) + ', e este cartão segue-os.</p>'
+    : !t || t.status === QA_COL_EM_CURSO || (qaTemTicket(t) && t.status === QA_COL_NOVO)
     ? '<p class="hint qa-coms-dica">Quem programa responde aqui, ao resolver.</p>'
-    : depois === QA_COL_EM_CURSO
-      ? '<p class="hint qa-coms-dica">Comentar passa o ' + (qaTemTicket(t) ? 'ticket' : 'cartão') + ' a Auto Tests, para quem programa responder.</p>'
+    : depois !== t.status
+      ? '<p class="hint qa-coms-dica">Comentar passa o ' + (qaTemTicket(t) ? 'ticket' : 'cartão') + ' a ' + esc(qaNomeDaColuna(depois)) + ', para quem programa responder.</p>'
       : '<p class="hint qa-coms-dica">O comentário fica no cartão do kanban.</p>';
   if (coms === 'falhou') {
     return '<div class="qa-coms-falhou"><span class="small">Não deu para carregar os comentários.</span>' +
@@ -1606,33 +2925,56 @@ function qaHtmlComentarios(L, t) {
   return qaHtmlListaComentarios(todos) + dica;
 }
 
-/* A lista dos comentários, um por item.
-   Recebe: cs — os comentários ({autor: {nome}, texto, created_at, meu, aEnviar}).
+/* A lista dos comentários, um por item, cada um com os anexos que vieram
+   com ele (qaHtmlAnexos); o que vai a caminho diz os nomes dos ficheiros
+   que leva.
+   Recebe: cs — os comentários ({autor: {nome}, texto, created_at, meu, aEnviar, anexos?, aAnexar?}).
    Devolve: o HTML (texto, '' sem nenhum). */
 function qaHtmlListaComentarios(cs) {
   if (!cs.length) return '';
   return '<ol class="qa-coms-itens">' + cs.map(function (c) {
     var a = c.autor && typeof c.autor === 'object' ? c.autor : {};
     var quem = String(a.nome || a.id || 'Alguém') + (c.meu ? ' (eu)' : '');
+    var aAnexar = Array.isArray(c.aAnexar) && c.aAnexar.length ? '<p class="small qa-com-a-anexar">' + ic('clip', 14) + ' ' + esc(c.aAnexar.join(', ')) + '</p>' : '';
     return '<li class="qa-com' + (c.aEnviar ? ' a-enviar' : '') + '">' +
       '<p class="small qa-quem">' + esc(quem) + ' · ' + esc(c.aEnviar ? 'a enviar…' : qaQuando(c.created_at)) + '</p>' +
-      '<p class="qa-com-txt">' + esc(c.texto) + '</p></li>';
+      qaHtmlTexto(c.texto, 'qa-com-txt') + qaHtmlAnexos(c.anexos, 'Anexos do comentário') + aAnexar + '</li>';
   }).join('') + '</ol>';
 }
 
-/* O campo para comentar: o comentário (obrigatório; o erro aparece junto
-   dele: qaComentar) e «Comentar». Nasce com a janela e não se repinta.
+/* O campo para comentar: o comentário (obrigatório, a não ser que vá só
+   com anexos; o erro aparece junto dele: qaComentar), os ficheiros a anexar
+   (qaHtmlCaixaAnexos('com'), KAN-165) e, por baixo, «Anexar» e «Comentar».
+   Nasce com a janela e não se repinta (os escolhidos repintam-se sozinhos).
    Devolve: o HTML (texto). */
 function qaHtmlComentar() {
   return '<div class="qa-campo qa-comentar">' +
     '<label>Comentário <span class="req">*</span>' +
       '<textarea id="qa_com" maxlength="4000" rows="2" placeholder="Ex: Continua a acontecer no tema escuro."></textarea></label>' +
-    '<button type="button" class="btn" id="qa_com_btn" data-toca="dados" data-click="qaComentar()">Comentar</button>' +
+    qaHtmlCaixaAnexos('com') +
+    '<div class="qa-comentar-acoes">' +
+      '<button type="button" class="btn" id="qa_com_anexar" data-toca="rascunho" data-click="abrirSeletorFicheiros(\'qa_com_anx_in\')">' + ic('clip', 16) + ' Anexar</button>' +
+      '<button type="button" class="btn" id="qa_com_btn" data-toca="dados" data-click="qaComentar()">Comentar</button>' +
+    '</div>' +
     '</div>';
 }
 
-/* Pede os comentários do ticket aberto (GET /api/qa/:id/comentarios) e
-   pinta-os; falhando, diz que não deu, com «Tentar de novo». Só a janela de
+/* Colar (Ctrl+V) uma imagem na janela de um ticket: vai para os anexos da
+   resposta (qaJuntarAnexos('com')); o texto cola-se como sempre.
+   Recebe: e — o ClipboardEvent do paste (ouvido na janela).
+   Devolve: true se tinha uma imagem. */
+function qaColarNaResposta(e) {
+  var dados = e && e.clipboardData;
+  if (!dados || !qaCamadaTicket || !document.getElementById('qa_com')) return false;
+  var f = qaImagemColada(dados);
+  if (!f) return false;
+  if (typeof e.preventDefault === 'function') e.preventDefault();
+  qaJuntarAnexos('com', [f]);
+  return true;
+}
+
+/* Pede os comentários do ticket aberto (GET /api/qa/:id/comentarios, com
+   os anexos de cada um e os do cartão) e pinta-os; falhando, diz que não deu, com «Tentar de novo». Só a janela de
    um ticket os pede: a lista não os traz.
    Recebe: L — a camada do ticket.
    Devolve: Promise com true se chegaram. */
@@ -1640,10 +2982,14 @@ function qaCarregarComentarios(L) {
   if (!L || !L.qaId) return Promise.resolve(false);
   var id = L.qaId;
   return Promise.resolve().then(function () { return api('GET', '/api/qa/' + encodeURIComponent(id) + '/comentarios'); }).then(function (r) {
+    // a janela passou a outro ticket entretanto: esta conversa já não é a dela
+    if (L.qaId !== id) return false;
     L.qaComs = (r && Array.isArray(r.comentarios) ? r.comentarios : []).filter(function (c) { return c && typeof c === 'object' && c.id; });
+    L.qaAnexos = r && Array.isArray(r.anexos) ? r.anexos : [];
     qaPintarComentarios(L);
     return true;
   }, function () {
+    if (L.qaId !== id) return false;
     L.qaComs = 'falhou';
     qaPintarComentarios(L);
     return false;
@@ -1660,8 +3006,9 @@ function qaComentariosDeNovo() {
   qaCarregarComentarios(L);
 }
 
-/* Repinta só os comentários da janela de um ticket, se ela ainda estiver
-   aberta (o campo de comentar fica como está).
+/* Repinta só os comentários da janela de um ticket, e os anexos do item,
+   se ela ainda estiver aberta (o campo de comentar fica como está), e põe
+   as miniaturas das imagens (qaCarregarMiniaturas).
    Recebe: L — a camada do ticket.
    Devolve: nada. */
 function qaPintarComentarios(L) {
@@ -1671,6 +3018,9 @@ function qaPintarComentarios(L) {
   if (!caixa) return;
   var t = (qaLista.tickets || []).filter(function (x) { return x.id === L.qaId; })[0] || { status: L.qaStatus };
   caixa.innerHTML = qaSemEtiquetas(qaHtmlComentarios(L, t));
+  var anx = L.el.querySelector('.qa-anx-item');
+  if (anx) anx.innerHTML = qaSemEtiquetas(qaHtmlAnexos(L.qaAnexos, 'Anexos do ticket'));
+  qaCarregarMiniaturas(L);
 }
 
 /* O HTML sem etiquetas que correm (a segunda tranca da casa, quando existe).
@@ -1680,56 +3030,89 @@ function qaSemEtiquetas(h) {
   return typeof semEtiquetasQueCorrem === 'function' ? semEtiquetasQueCorrem(h) : h;
 }
 
-/* O botão «Comentar» ocupado (a enviar) ou livre.
+/* O botão «Comentar» ocupado (a enviar) ou livre; com uma resposta já
+   guardada a que faltam anexos (L.qaPendente), «Enviar os anexos».
    Recebe: ocupado — true durante o envio.
    Devolve: nada. */
 function qaBotaoComentar(ocupado) {
-  var b = document.getElementById('qa_com_btn');
+  var b = document.getElementById('qa_com_btn'), L = qaCamadaTicket;
   if (!b) return;
   b.disabled = !!ocupado;
   if (ocupado) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy');
-  b.textContent = ocupado ? 'A enviar…' : 'Comentar';
+  var pendente = !!(L && L.qaPendente && qaEscolhidosDe('com').some(function (a) { return a.estado !== 'subiu'; }));
+  b.textContent = ocupado ? 'A enviar…' : pendente ? 'Enviar os anexos' : 'Comentar';
 }
 
-/* «Comentar» no ticket aberto (POST /api/qa/:id/comentarios {texto}). O
-   comentário é obrigatório (o erro junto ao campo, componentes.js:falhaCampo)
-   e até 4000 caracteres. Otimista, como o mover (qaColunaNoEcra): o
-   comentário aparece logo na lista, «a enviar…», o campo esvazia-se e o
-   ticket passa a Auto Tests na lista, no número da pílula e no selo; com a
-   resposta, o comentário fica o do servidor e a lista pede-se outra vez.
-   Falhando, tudo volta a como estava — o ticket à coluna de antes, o texto
-   ao campo — e o erro diz porquê, junto ao campo. Um pedido de cada vez por
-   ticket (qaOcupado).
-   Devolve: Promise com true se o servidor guardou o comentário. */
+/* «Comentar» no ticket aberto (POST /api/qa/:id/comentarios {texto,
+   anexos?}). O comentário é obrigatório, a não ser que leve anexos (o
+   servidor escreve então «Anexei 2 ficheiros.»: rotas/qa.js:textoDoComentario;
+   o erro junto ao campo, componentes.js:falhaCampo), e até 4000 caracteres;
+   com uma imagem ainda a preparar, espera-se por ela. Otimista, como o
+   mover (qaColunaNoEcra): o comentário aparece logo na lista, «a enviar…»,
+   com os nomes dos ficheiros, o campo esvazia-se e o ticket passa a A
+   fazer (fora da fila) na lista, no número da pílula e no selo; com a
+   resposta, sobem os anexos, um a um, com o id do comentário
+   (qaSubirEscolhidos), e a conversa pede-se outra vez. Falhando o
+   comentário, tudo volta a como estava — o ticket à coluna de antes, o
+   texto ao campo — e o erro diz porquê, junto ao campo. Falhando só algum
+   anexo, o comentário fica, os que falharam ficam escolhidos com o erro, e
+   o botão passa a «Enviar os anexos», que os tenta outra vez no mesmo
+   comentário (qaEnviarPendentes). Um pedido de cada vez por ticket (qaOcupado).
+   Devolve: Promise com true se o servidor guardou o comentário (e os anexos). */
 function qaComentar() {
   var L = qaCamadaTicket;
   if (!L || !L.qaId) return Promise.resolve(false);
   var id = L.qaId, campo = document.getElementById('qa_com');
   if (qaOcupado[id]) return Promise.resolve(false);
+  var escolhidos = qaEscolhidosDe('com');
+  if (L.qaPendente && escolhidos.some(function (a) { return a.estado !== 'subiu'; })) return qaEnviarPendentes(L);
   var texto = String(campo ? campo.value : '').replace(/\r\n?/g, '\n').trim();
-  if (!texto) { falhaCampo('qa_com', 'Escreve o comentário.'); return Promise.resolve(false); }
+  if (qaAPreparar(escolhidos)) { qaErroAnexos('com', 'Espera que as imagens fiquem prontas.'); return Promise.resolve(false); }
+  var vao = escolhidos.filter(function (a) { return a.estado !== 'subiu'; });
+  if (!texto && !vao.length) { falhaCampo('qa_com', 'Escreve o comentário ou anexa um ficheiro.'); return Promise.resolve(false); }
   if (texto.length > 4000) { falhaCampo('qa_com', 'O comentário passa dos 4000 caracteres. Encurta-o.'); return Promise.resolve(false); }
   qaOcupado[id] = 1;
   var eu = window.CW && CW.user ? CW.user : {};
   var t = (qaLista.tickets || []).filter(function (x) { return x.id === id; })[0];
   var para = qaColunaDepoisDoComentario(t || { status: L.qaStatus });
-  var fica = (t ? t.status : L.qaStatus) === para;
-  var palavra = t && !qaTemTicket(t) ? 'O cartão' : 'O ticket';
-  L.qaProvisorio = { id: 'a-enviar', autor: { id: eu.id || '', nome: eu.name || eu.email || 'Eu' }, texto: texto, created_at: Date.now(), meu: true, aEnviar: true };
+  /* um pai virtual não sai do sítio (é o contentor dos filhos, e as setas não passam por ele): a
+     janela fica, e o aviso diz que os filhos voltaram; a lista vem do servidor (qaCarregar) */
+  var paiDevolve = !!(t && qaEPaiVirtual(t) && para !== t.status);
+  var fica = paiDevolve || (t ? t.status : L.qaStatus) === para;
+  var palavra = (t && !qaTemTicket(t) ? 'O cartão' : 'O ticket') + (t && t.cartao ? ' ' + t.cartao : '');
+  var n = vao.length;
+  L.qaProvisorio = {
+    id: 'a-enviar', autor: { id: eu.id || '', nome: eu.name || eu.email || 'Eu' }, created_at: Date.now(), meu: true, aEnviar: true,
+    texto: texto || (n === 1 ? 'Anexei um ficheiro.' : 'Anexei ' + n + ' ficheiros.'), aAnexar: vao.map(function (a) { return a.nome; }),
+  };
   if (campo) campo.value = '';
+  qaErroAnexos('com', '');
   qaBotaoComentar(true);
   qaPintarComentarios(L);
   var repor = fica ? function () {} : qaColunaNoEcra(id, para);
-  return api('POST', '/api/qa/' + encodeURIComponent(id) + '/comentarios', { texto: texto }).then(function (r) {
-    delete qaOcupado[id];
+  var corpo = n ? { texto: texto, anexos: n } : { texto: texto };
+  return api('POST', '/api/qa/' + encodeURIComponent(id) + '/comentarios', corpo).then(function (r) {
     L.qaProvisorio = null;
     if (r && r.comentario && Array.isArray(L.qaComs)) L.qaComs = L.qaComs.concat([r.comentario]);
-    qaBotaoComentar(false);
     if (Array.isArray(L.qaComs)) qaPintarComentarios(L);
-    else qaCarregarComentarios(L);
-    toast(fica ? 'Comentário enviado.' : 'Comentário enviado. ' + palavra + ' passou a ' + qaNomeDaColuna(para) + '.');
+    var frase = paiDevolve ? 'Comentário enviado. Os subtickets por testar voltaram a ' + qaNomeDaColuna(QA_COL_NOVO) + ', e ' + (t.cartao || 'o pai') + ' com eles.'
+      : fica ? 'Comentário enviado.' : 'Comentário enviado. ' + palavra + ' passou a ' + qaNomeDaColuna(para) + '.';
     qaCarregar();
-    return true;
+    if (!n || !r || !r.comentario || !r.comentario.id) {
+      delete qaOcupado[id];
+      qaBotaoComentar(false);
+      if (!Array.isArray(L.qaComs)) qaCarregarComentarios(L);
+      // devolvido a A fazer, sai do sítio: a janela passa ao seguinte (KAN-168)
+      if (fica) toast(frase); else qaSeguirDepois(id, frase);
+      return true;
+    }
+    toast(frase);
+    L.qaPendente = r.comentario.id;
+    return qaAnexarAoComentario(L, vao).then(function (subiram) {
+      // com os anexos todos em cima, sai do sítio como sem eles; falhando algum, fica para os tentar outra vez
+      if (subiram && !fica) qaSeguirDepois(id, '');
+      return subiram;
+    });
   }, function (e) {
     delete qaOcupado[id];
     L.qaProvisorio = null;
@@ -1737,23 +3120,70 @@ function qaComentar() {
     qaBotaoComentar(false);
     qaPintarComentarios(L);
     var c = document.getElementById('qa_com');
-    if (c && !String(c.value || '').trim()) c.value = texto;
+    if (c && texto && !String(c.value || '').trim()) c.value = texto;
     falhaCampo('qa_com', (e && e.message) || 'Não deu para enviar o comentário.');
     if (e && e.status === 404) qaCarregar();
     return false;
   });
 }
 
-/* Para onde vai um item quando se comenta nele, como o servidor faz: um
-   ticket de QA vai a Auto Tests de qualquer coluna
-   (lib/kanban.js:passosDoComentarioQa); um cartão sem ticket só sai de Human
-   Tests, para Auto Tests — recusar é comentar o que está mal — e noutra
-   coluna fica (lib/kanban.js:colunaDepoisDoComentario).
+/* Sobe os anexos de uma resposta já guardada (L.qaPendente: o id do
+   comentário), um a um, e pede a conversa outra vez para os mostrar no
+   comentário. Sobem só os que foram com ela (lista): um ficheiro escolhido
+   entretanto fica na caixa, para a resposta seguinte. Os que subiram saem
+   da caixa; falhando algum, ficam os que falharam, com o erro, e o botão
+   diz «Enviar os anexos». Com a janela já fechada (ou outra aberta), não
+   mexe no ecrã.
+   Recebe: L — a camada do ticket (com qaOcupado[L.qaId] já posto); lista — os escolhidos que vão.
+   Devolve: Promise com true se subiram todos. */
+function qaAnexarAoComentario(L, lista) {
+  var id = L.qaId;
+  return qaSubirEscolhidos(id, lista, L.qaPendente, 'com').then(function (falha) {
+    delete qaOcupado[id];
+    var subiram = lista.filter(function (a) { return a.estado === 'subiu'; });
+    qaLargarEscolhidos(subiram);
+    L.qaEscolhidos = (L.qaEscolhidos || []).filter(function (a) { return subiram.indexOf(a) < 0; });
+    if (!falha) L.qaPendente = null;
+    if (qaCamadaTicket !== L) return !falha;
+    qaPintarEscolhidos('com');
+    if (falha) qaErroAnexos('com', 'O comentário ficou, mas ' + falha + ' Toca em «Enviar os anexos» para tentar outra vez.');
+    qaBotaoComentar(false);
+    qaCarregarComentarios(L);
+    qaCarregar();
+    return !falha;
+  });
+}
+
+/* «Enviar os anexos»: os que faltaram de uma resposta já guardada, outra
+   vez, no mesmo comentário (qaAnexarAoComentario).
+   Recebe: L — a camada do ticket.
+   Devolve: Promise com true se subiram todos. */
+function qaEnviarPendentes(L) {
+  var id = L.qaId;
+  if (qaOcupado[id]) return Promise.resolve(false);
+  if (qaAPreparar(L.qaEscolhidos)) { qaErroAnexos('com', 'Espera que as imagens fiquem prontas.'); return Promise.resolve(false); }
+  qaOcupado[id] = 1;
+  qaErroAnexos('com', '');
+  qaBotaoComentar(true);
+  return qaAnexarAoComentario(L, (L.qaEscolhidos || []).filter(function (a) { return a.estado !== 'subiu'; }));
+}
+
+/* Para onde vai um item quando se comenta nele, como o servidor faz (pedido
+   do Martinho, 2026-11-15, KAN-140: para A fazer, não para Auto Tests): um
+   ticket de QA vai a A fazer de qualquer coluna, menos se já está na fila
+   (A fazer ou Auto Tests), onde fica (lib/kanban.js:colunaDoComentarioQa);
+   um cartão sem ticket só sai de Human Tests, para A fazer — recusar é
+   comentar o que está mal — e noutra coluna fica
+   (lib/kanban.js:colunaDepoisDoComentario). Um pai virtual devolve os
+   filhos (a decisão do Martinho, 2026-11-28: lib/kanban.js:passosDoComentarioNoPai):
+   com algum subticket à espera em Human Tests, eles voltam a A fazer e o
+   pai segue-os; sem nenhum, fica onde está (qaPaiDevolveOsFilhos).
    Recebe: t — o item ({status, ticket}).
    Devolve: o id da coluna depois do comentário. */
 function qaColunaDepoisDoComentario(t) {
-  if (qaTemTicket(t)) return QA_COL_EM_CURSO;
-  return t.status === QA_COL_RESOLVIDO ? QA_COL_EM_CURSO : t.status;
+  if (qaEPaiVirtual(t)) return qaPaiDevolveOsFilhos(t) ? QA_COL_NOVO : t.status;
+  if (qaTemTicket(t)) return t.status === QA_COL_NOVO || t.status === QA_COL_EM_CURSO ? t.status : QA_COL_NOVO;
+  return t.status === QA_COL_RESOLVIDO ? QA_COL_NOVO : t.status;
 }
 
 /* A cor do selo de uma coluna: Auto Tests no roxo do QA ('loan'), Human
@@ -1781,48 +3211,70 @@ function qaSeloEstado(status) {
    há, porque remover um cartão é do master, no kanban — e, a seguir:
    - em Human Tests, só as três decisões de quem testa (qaHtmlDecisoes), em
      vez do «Mover» (pedido do Martinho, 2026-11-11: «em vez do mover, não
-     adicionalmente») — o ticket está à espera de um sim ou de um não;
+     adicionalmente») — o ticket está à espera de um sim ou de um não; num
+     pai com subtickets ainda em Human Tests (KAN-162), nenhuma: decide-se em
+     cada subticket e o pai segue-os («Mover» e «Fechar», como nas outras);
+   - em Para depois, vindo de Human Tests, «Mover» e «Voltar a Human Tests»
+     (qaVoltarATestes, KAN-171);
    - nas outras colunas, «Mover» (as outras colunas do kanban, num menu de
-     ações: qaHtmlMover) e, a acabar, «Reabrir» numa coluna de fim (volta a
-     A fazer) ou «Fechar».
+     ações: qaHtmlMover) e, a acabar, «Enviar para produção» em Adiado (vai
+     a Staging: qaEnviarProducao), «Reabrir» numa outra coluna de fim (volta
+     a A fazer) ou «Fechar».
+   O cartão de um pedido de uma pessoa só se lê: só «Fechar». Um pai
+   virtual (qaEPaiVirtual: o contentor dos subtickets) também: decide-se em
+   cada subticket, e o servidor recusa movê-lo (rotas/qa.js:recusaDoPaiVirtual).
    Recebe: t — o ticket.
    Devolve: o HTML (texto). */
 function qaRodapeTicket(t) {
   var id = jsq(t.id);
+  var fechar = '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>';
+  if (qaEPedido(t) || qaEPaiVirtual(t)) return fechar;
   var remover = !qaTemTicket(t) ? '' : '<button type="button" class="btn qa-remover" data-toca="dados" data-risco="destroi" data-click="qaRemover(\'' + id + '\')">' + ic('trash', 16) + '<span class="qa-remover-txt"> Remover</span></button>';
-  if (t.status === QA_COL_RESOLVIDO) return remover + qaHtmlDecisoes(t);
-  var fim = qaColunaResolvida(t.status)
-    ? '<button type="button" class="btn primary" data-toca="dados" data-click="qaReabrir(\'' + id + '\')">Reabrir</button>'
-    : '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>';
+  // um pai com subtickets por decidir decide-se em cada um (KAN-162): o cartão segue-os
+  var decideNosFilhos = qaSubticketsDe(t).some(function (s) { return s.status === QA_COL_RESOLVIDO; });
+  if (t.status === QA_COL_RESOLVIDO && !decideNosFilhos) return remover + qaHtmlDecisoes(t);
+  if (t.status === QA_COL_RESOLVIDO) return remover + qaHtmlMover(t) + fechar;
+  if (qaParaDepoisDeTestes(t) && qaColuna(QA_COL_RESOLVIDO)) {
+    return remover + qaHtmlMover(t) + '<button type="button" class="btn primary" data-toca="dados" data-click="qaVoltarATestes(\'' + id + '\')">Voltar a ' + esc(qaNomeDaColuna(QA_COL_RESOLVIDO)) + '</button>';
+  }
+  var fim = t.status === QA_COL_ADIADO
+    ? '<button type="button" class="btn primary" data-toca="dados" data-click="qaEnviarProducao(\'' + id + '\')">Enviar para produção</button>'
+    : qaColunaResolvida(t.status)
+      ? '<button type="button" class="btn primary" data-toca="dados" data-click="qaReabrir(\'' + id + '\')">Reabrir</button>'
+      : fechar;
   return remover + qaHtmlMover(t) + fim;
 }
 
 /* As decisões sobre um ticket em Human Tests, juntas no rodapé a seguir ao
    «Remover» (.qa-decisoes: na mesma linha quando cabem, numa linha só delas
-   quando não): «Recusar» (volta a A fazer, pelo reabrir, que guarda a
-   resolução como anterior: qaRecusar), «Adiar» (para Para depois: qaAdiar;
-   só quando o kanban tem essa coluna, que o master pode apagar) e
-   «Aceitar» (para Concluído: qaAceitar), o primário, no fim.
+   quando não, e partidas em duas quando nem assim): «Recusar» (volta a A
+   fazer, pelo reabrir, que guarda a resolução como anterior: qaRecusar),
+   «Para depois» (o «agora não consigo testar isto», KAN-171: qaParaDepois;
+   só com a coluna no quadro), «Adiar a produção» (para Adiado, resolvido
+   mas a ficar no dev: qaAdiarProducao) e «Enviar para produção» (para
+   Staging, vai no próximo promove: qaEnviarProducao), o primário, no fim (KAN-157).
    Recebe: t — o ticket.
    Devolve: o HTML (texto). */
 function qaHtmlDecisoes(t) {
   var id = jsq(t.id);
   return '<div class="qa-decisoes">' +
     '<button type="button" class="btn" data-toca="dados" data-click="qaRecusar(\'' + id + '\')">Recusar</button>' +
-    (qaColuna(QA_COL_DEPOIS) ? '<button type="button" class="btn" data-toca="dados" data-click="qaAdiar(\'' + id + '\')">Adiar</button>' : '') +
-    '<button type="button" class="btn primary" data-toca="dados" data-click="qaAceitar(\'' + id + '\')">Aceitar</button>' +
+    (qaColuna(QA_COL_PARA_DEPOIS) ? '<button type="button" class="btn" data-toca="dados" data-click="qaParaDepois(\'' + id + '\')">' + esc(qaNomeDaColuna(QA_COL_PARA_DEPOIS)) + '</button>' : '') +
+    '<button type="button" class="btn" data-toca="dados" data-click="qaAdiarProducao(\'' + id + '\')">Adiar a produção</button>' +
+    '<button type="button" class="btn primary" data-toca="dados" data-click="qaEnviarProducao(\'' + id + '\')">Enviar para produção</button>' +
     '</div>';
 }
 
 /* «Mover»: o botão e o menu de ações da casa (.menupop, aberto pelo
    menuOpen; o data-menu="acoes" diz ao percurso que é um menu com nome
    próprio, como o da pílula) com as outras colunas do kanban, pela ordem do
-   quadro. Cada uma passa o ticket para lá (qaMover). Sem outra coluna para
+   quadro, menos Produção (quem leva para lá é o promove, e a pílula não a
+   mostra). Cada uma passa o ticket para lá (qaMover). Sem outra coluna para
    onde ir, nada.
    Recebe: t — o ticket.
    Devolve: o HTML (texto, '' sem outras colunas). */
 function qaHtmlMover(t) {
-  var outras = qaColunas().filter(function (c) { return c.id !== t.status; });
+  var outras = qaColunas().filter(function (c) { return c.id !== t.status && c.id !== QA_COL_PRODUCAO; });
   if (!outras.length) return '';
   var id = jsq(t.id);
   return '<span class="menuwrap qa-mover" data-menu="acoes">' +
@@ -1831,6 +3283,19 @@ function qaHtmlMover(t) {
         return '<button type="button" data-toca="dados" data-click="closePops();qaMover(\'' + id + '\',\'' + jsq(c.id) + '\')">' + ic('swap', 17) + ' ' + esc(c.nome) + '</button>';
       }).join('') + '</div>' +
     '</span>';
+}
+
+/* O que a janela de um item mostra e o próprio item não diz no status nem
+   no updated_at: os nomes das colunas do kanban (o master renomeia-as no
+   quadro, KAN-178: a janela aberta mostra o nome novo na leitura seguinte da
+   lista) e a coluna de cada subticket e de cada subtarefa (o filho de um
+   épico muda de coluna sem mexer no épico, KAN-182). Muda isto, repinta-se.
+   Recebe: t — o item.
+   Devolve: o texto que o resume. */
+function qaAssinatura(t) {
+  var filhos = function (l) { return (Array.isArray(l) ? l : []).map(function (s) { return s && s.cartao + ':' + s.status; }).join(','); };
+  return qaColunas().map(function (c) { return c.id + '=' + c.nome; }).join('|') + '#' + filhos(t && t.subtickets) + '#' + filhos(t && t.subtarefas) +
+    '#' + (t && t.progresso ? t.progresso.feitas + '/' + t.progresso.total : '');
 }
 
 /* Repinta a janela de um ticket com o que mudou (reaberto, comentado, ou
@@ -1843,16 +3308,19 @@ function qaHtmlMover(t) {
    Devolve: nada. */
 function qaRepintarTicket(L, t) {
   if (!L || !L.el) return;
-  L.qaStatus = t.status; L.qaAtualizado = t.updated_at;
+  L.qaStatus = t.status; L.qaAtualizado = t.updated_at; L.qaAssinatura = qaAssinatura(t);
   var q = typeof L.el.querySelector === 'function' ? function (s) { return L.el.querySelector(s); } : function () { return null; };
   var topo = q('.qa-ver-topo'), lista = q('.qa-coms-lista'), pe = q('.foot');
   if (topo && lista && pe) {
     topo.innerHTML = qaSemEtiquetas(qaHtmlTopo(t));
     lista.innerHTML = qaSemEtiquetas(qaHtmlComentarios(L, t));
     pe.innerHTML = qaSemEtiquetas(qaRodapeTicket(t));
+    qaCarregarMiniaturas(L);
   } else {
     fillModal(L.el, qaTituloDaJanela(t), qaHtmlTicket(t), qaRodapeTicket(t));
     qaPintarComentarios(L);
+    // o fillModal esvazia o sítio do menu do cabeçalho, que é o das setas
+    qaPintarNav(L);
   }
   if (L.qaUrl) qaMostrarImagem(L, L.qaUrl);
   else if (t.imagem) qaCarregarImagem(L, t.id);
@@ -1870,13 +3338,14 @@ function qaCarregarImagem(L, id) {
       return resp.blob();
     })
     .then(function (blob) {
-      if (typeof modalStack === 'undefined' || modalStack.indexOf(L) < 0) return false;
+      if (typeof modalStack === 'undefined' || modalStack.indexOf(L) < 0 || L.qaId !== id) return false;
       if (L.qaUrl) { try { URL.revokeObjectURL(L.qaUrl); } catch (e) {} }
       L.qaUrl = URL.createObjectURL(blob);
       qaMostrarImagem(L, L.qaUrl);
       return true;
     })
     .catch(function () {
+      if (L.qaId !== id) return false;
       var caixa = L.el && typeof L.el.querySelector === 'function' ? L.el.querySelector('.qa-ver-img') : null;
       if (!caixa) return false;
       caixa.classList.remove('a-carregar'); caixa.classList.add('falhou'); caixa.removeAttribute('aria-busy');
@@ -1956,16 +3425,55 @@ function qaRepor(id) {
    Devolve: Promise com true se ficou reaberto. */
 function qaReabrir(id) {
   var p = qaPalavra(id);
-  return qaPassarDeColuna(id, QA_COL_NOVO, '/reabrir', undefined, p + ' reaberto.', 'Não deu para reabrir o ' + p.toLowerCase() + '.');
+  return qaPassarDeColuna(id, QA_COL_NOVO, '/reabrir', undefined, qaItemDoAviso(id) + ' reaberto.', 'Não deu para reabrir o ' + p.toLowerCase() + '.');
 }
 
-/* «Aceitar» um ticket em Human Tests: passa a Concluído (POST
+/* «Enviar para produção» um ticket em Human Tests ou em Adiado: passa a
+   Staging, e vai no próximo promove (POST /api/qa/:id/mover). Otimista
+   (qaPassarDeColuna).
+   Recebe: id — o id do ticket.
+   Devolve: Promise com true se ficou em Staging. */
+function qaEnviarProducao(id) {
+  var p = qaPalavra(id);
+  return qaPassarDeColuna(id, QA_COL_STAGING, '/mover', { coluna: QA_COL_STAGING },
+    qaItemDoAviso(id) + ' em ' + qaNomeDaColuna(QA_COL_STAGING) + ': vai no próximo promove.', 'Não deu para enviar o ' + p.toLowerCase() + ' para produção.');
+}
+
+/* «Adiar a produção» de um ticket em Human Tests: passa a Adiado —
+   resolvido, fica no dev até alguém o enviar para produção (POST
    /api/qa/:id/mover). Otimista (qaPassarDeColuna).
    Recebe: id — o id do ticket.
-   Devolve: Promise com true se ficou aceite. */
-function qaAceitar(id) {
+   Devolve: Promise com true se ficou em Adiado. */
+function qaAdiarProducao(id) {
   var p = qaPalavra(id);
-  return qaPassarDeColuna(id, QA_COL_CONCLUIDO, '/mover', { coluna: QA_COL_CONCLUIDO }, p + ' aceite.', 'Não deu para aceitar o ' + p.toLowerCase() + '.');
+  return qaPassarDeColuna(id, QA_COL_ADIADO, '/mover', { coluna: QA_COL_ADIADO },
+    qaItemDoAviso(id) + ' em ' + qaNomeDaColuna(QA_COL_ADIADO) + ': fica no dev.', 'Não deu para adiar a produção do ' + p.toLowerCase() + '.');
+}
+
+/* «Para depois» um ticket em Human Tests (KAN-171: «Devo poder mover um
+   ticket de Human tests para Depois»): o «agora não consigo testar isto».
+   Passa a Para depois (POST /api/qa/:id/para-depois, que só aceita a partir
+   de Human Tests e só leva para lá), sai da frente, e a janela passa ao
+   seguinte (qaSeguirDepois). Num subticket, o pai fica em Human Tests. O
+   Claude não pega no que está em Para depois. Otimista (qaPassarDeColuna).
+   Recebe: id — o id do item.
+   Devolve: Promise com true se ficou em Para depois. */
+function qaParaDepois(id) {
+  var p = qaPalavra(id);
+  return qaPassarDeColuna(id, QA_COL_PARA_DEPOIS, '/para-depois', undefined,
+    qaItemDoAviso(id) + ' em ' + qaNomeDaColuna(QA_COL_PARA_DEPOIS) + ': volta a ' + qaNomeDaColuna(QA_COL_RESOLVIDO) + ' quando o puderes testar.',
+    'Não deu para passar o ' + p.toLowerCase() + ' a ' + qaNomeDaColuna(QA_COL_PARA_DEPOIS) + '.');
+}
+
+/* «Voltar a Human Tests» um ticket que foi para Para depois a partir de lá
+   (KAN-171; POST /api/qa/:id/voltar, que confere de onde veio). Otimista
+   (qaPassarDeColuna).
+   Recebe: id — o id do item.
+   Devolve: Promise com true se voltou. */
+function qaVoltarATestes(id) {
+  var p = qaPalavra(id);
+  return qaPassarDeColuna(id, QA_COL_RESOLVIDO, '/voltar', undefined,
+    qaItemDoAviso(id) + ' de volta a ' + qaNomeDaColuna(QA_COL_RESOLVIDO) + '.', 'Não deu para voltar o ' + p.toLowerCase() + ' a ' + qaNomeDaColuna(QA_COL_RESOLVIDO) + '.');
 }
 
 /* «Recusar» um ticket em Human Tests: volta a A fazer pelo reabrir (POST
@@ -1975,16 +3483,7 @@ function qaAceitar(id) {
    Devolve: Promise com true se ficou recusado. */
 function qaRecusar(id) {
   var p = qaPalavra(id);
-  return qaPassarDeColuna(id, QA_COL_NOVO, '/reabrir', undefined, p + ' recusado.', 'Não deu para recusar o ' + p.toLowerCase() + '.');
-}
-
-/* «Adiar» um ticket em Human Tests: passa a Para depois (POST
-   /api/qa/:id/mover). Otimista (qaPassarDeColuna).
-   Recebe: id — o id do ticket.
-   Devolve: Promise com true se ficou adiado. */
-function qaAdiar(id) {
-  var p = qaPalavra(id);
-  return qaPassarDeColuna(id, QA_COL_DEPOIS, '/mover', { coluna: QA_COL_DEPOIS }, p + ' adiado.', 'Não deu para adiar o ' + p.toLowerCase() + '.');
+  return qaPassarDeColuna(id, QA_COL_NOVO, '/reabrir', undefined, qaItemDoAviso(id) + ' recusado.', 'Não deu para recusar o ' + p.toLowerCase() + '.');
 }
 
 /* «Mover» uma coluna do kanban (POST /api/qa/:id/mover {coluna}): o
@@ -1995,17 +3494,18 @@ function qaMover(id, coluna) {
   if (typeof coluna !== 'string' || !QA_ID_COLUNA.test(coluna)) return Promise.resolve(false);
   var p = qaPalavra(id);
   return qaPassarDeColuna(id, coluna, '/mover', { coluna: coluna },
-    p + ' movido para ' + qaNomeDaColuna(coluna) + '.', 'Não deu para mover o ' + p.toLowerCase() + '.');
+    qaItemDoAviso(id) + ' movido para ' + qaNomeDaColuna(coluna) + '.', 'Não deu para mover o ' + p.toLowerCase() + '.');
 }
 
 /* Passa um ticket para outra coluna, à maneira otimista: a lista, o número
    da pílula e o ticket aberto mudam logo (o resolved_at como o servidor o
    põe: posto ao chegar a uma coluna resolvida, null nas outras), o pedido
-   segue, e no fim pede-se a lista outra vez. Falhando, o ticket volta a
-   como estava e o aviso diz porquê (num 404, o ticket já não existe: pede-se
-   a lista). Um pedido de cada vez por ticket (qaOcupado).
+   segue, e no fim pede-se a lista outra vez. Aceite, a janela do ticket
+   passa ao que ficou no lugar dele (qaSeguirDepois, KAN-168). Falhando, o
+   ticket volta a como estava e o aviso diz porquê (num 404, o ticket já não
+   existe: pede-se a lista). Um pedido de cada vez por ticket (qaOcupado).
    Recebe: id — o id do ticket; coluna — o id da coluna; fim — o fim do
-   caminho ('/reabrir' ou '/mover'); corpo — o corpo do POST (ou
+   caminho ('/reabrir', '/mover', '/para-depois' ou '/voltar'); corpo — o corpo do POST (ou
    undefined); frase — o aviso de quando correu bem; falha — o aviso de
    quando falhou sem frase do servidor.
    Devolve: Promise com true se o servidor aceitou. */
@@ -2017,7 +3517,7 @@ function qaPassarDeColuna(id, coluna, fim, corpo, frase, falha) {
   var pedido = corpo === undefined ? api('POST', caminho) : api('POST', caminho, corpo);
   return pedido.then(function () {
     delete qaOcupado[id];
-    toast(frase);
+    qaSeguirDepois(id, frase);
     qaCarregar();
     return true;
   }, function (e) {
@@ -2031,8 +3531,9 @@ function qaPassarDeColuna(id, coluna, fim, corpo, frase, falha) {
 
 /* Passa já, no ecrã, um ticket para outra coluna — a lista, o número da
    pílula e o ticket aberto —, com o resolved_at como o servidor o põe
-   (posto ao chegar a uma coluna resolvida, null nas outras), antes de o
-   servidor responder (qaPassarDeColuna, qaComentar).
+   (posto ao chegar a uma coluna resolvida, null nas outras) e, em Para
+   depois, de onde veio (veioDe), antes de o servidor responder
+   (qaPassarDeColuna, qaComentar).
    Recebe: id — o id do ticket; coluna — o id da coluna.
    Devolve: a função que o põe como estava (nada faz sem o ticket na lista). */
 function qaColunaNoEcra(id, coluna) {
@@ -2044,13 +3545,16 @@ function qaColunaNoEcra(id, coluna) {
     qaPintarLista();
   };
   if (!t) return function () {};
-  var antes = { status: t.status, resolved_at: t.resolved_at, updated_at: t.updated_at };
+  var antes = { status: t.status, resolved_at: t.resolved_at, updated_at: t.updated_at, veioDe: t.veioDe };
+  // em Para depois, o servidor diz de onde veio (veioDe): aqui já se sabe
+  if (coluna === QA_COL_PARA_DEPOIS) t.veioDe = antes.status; else delete t.veioDe;
   t.status = coluna;
   t.resolved_at = qaColunaResolvida(coluna) ? (t.resolved_at || Date.now()) : null;
   t.updated_at = Date.now();
   repintar();
   return function () {
     t.status = antes.status; t.resolved_at = antes.resolved_at; t.updated_at = antes.updated_at;
+    if (antes.veioDe === undefined) delete t.veioDe; else t.veioDe = antes.veioDe;
     repintar();
   };
 }
@@ -2099,12 +3603,14 @@ closeAllModals = function () {
   return r;
 };
 
-// o clique que vem a seguir a um arrasto da pílula engole-se na captura, antes da ação do botão
+// o clique que vem a seguir a um arrasto da pílula (ou a um deslize entre tickets) engole-se na captura, antes da ação do botão
 document.addEventListener('click', qaEngoleClique, true);
+// ← e → passam de ticket na janela de um ticket (KAN-168)
+document.addEventListener('keydown', qaTeclaNaJanela);
 // rodar o telemóvel ou mudar a janela de tamanho reencaixa a pílula
 window.addEventListener('resize', qaAoMudarTamanho);
 window.addEventListener('orientationchange', qaAoMudarTamanho);
-// voltar à app atualiza o número por resolver (sem sondar em ciclo)
+// voltar à app atualiza o número por concluir (sem sondar em ciclo)
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'visible' && qaPil) qaCarregar();
 });

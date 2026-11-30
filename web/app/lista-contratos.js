@@ -35,8 +35,9 @@ function pintarRendasDosGrupos(){
 const CT_ESTADOS_RAPIDOS=[['','Todos'],['on','Em vigor'],['fut','Por começar'],['off','Terminados']];
 /* Os tipos de prazo (prazos.js:prazosDe) cuja chave traz o id do contrato
    logo a seguir ao tipo («oposicao:<id>:<data>»). Os recibos trazem o id do
-   movimento, e chegam ao contrato por ele. */
-const CT_PRAZOS_DO_CONTRATO=['oposicao','fim','aumento','modelo2','cessacao','fev15','rsaa'];
+   movimento, e chegam ao contrato por ele. O «elementos» é o registo dos
+   elementos mínimos de um contrato de antes do Modelo 2 («elementos:<id>»). */
+const CT_PRAZOS_DO_CONTRATO=['oposicao','fim','aumento','modelo2','cessacao','fev15','rsaa','elementos'];
 /* Contratos agrupados por imóvel, como as pranchetas M-Contratos e
    D-Contratos: por cima, os filtros dos Movimentos (vistas.js:lfCabeca,
    montados pelo ctChipsHtml) — a pesquisa sempre à vista com o funil do
@@ -154,7 +155,9 @@ function ctContextoDaLista(){
 function ctDiaMes(iso){return dPT(iso).slice(0,5)}
 /* O selo curto de um prazo do contrato, como o canvas os escreve na lista
    («Oposição até 31/10», «Cessação por comunicar»). A frase inteira (o
-   porquê e o como) está na ficha e no «Pede atenção».
+   porquê e o como) está na ficha e no «Pede atenção». O de fevereiro diz o
+   que se comunica pelo evento do prazo (a duração, a renovação, a cessação);
+   o registo dos elementos mínimos não tem data.
    Recebe: p — o prazo (prazos.js:prazosDe).
    Devolve: o texto (por escapar). */
 function ctTextoDoPrazo(p){
@@ -165,7 +168,11 @@ function ctTextoDoPrazo(p){
     case 'aumento':return 'Aviso do aumento até '+dm;
     case 'modelo2':return passou?'Modelo 2 em atraso':'Modelo 2 até '+dm;
     case 'cessacao':return 'Cessação por comunicar';
-    case 'fev15':return passou?'Duração por comunicar':'Comunicar a duração até '+dm;
+    case 'elementos':return 'Registar no Portal';
+    case 'fev15':
+      if(p.evento==='cessacao')return passou?'Cessação por comunicar':'Comunicar a cessação até '+dm;
+      if(p.evento==='renovacao')return passou?'Renovação por comunicar':'Comunicar a renovação até '+dm;
+      return passou?'Duração por comunicar':'Comunicar a duração até '+dm;
     case 'rsaa':return 'Enviar ao IHRU até '+dm;
     case 'recibos':return 'Recibo por emitir';
   }
@@ -205,6 +212,25 @@ function ctSeloDoEstado(c){
   const d=c.end?pzDias(c.end):null;
   return {txt:'Em vigor'+(d!=null&&d>=0&&d<=180?(d===0?' · acaba hoje':d===1?' · falta 1 dia':' · faltam '+d+' dias'):''),cor:'in'};
 }
+/* O estado dos contratos numa linha, para o subtítulo do separador
+   (navegacao.js:subtituloDoEcra): «4 em vigor · 1 a acabar · 1 por começar».
+   «A acabar» são os em vigor com o fim a menos de meio ano, o mesmo prazo do
+   selo «faltam N dias» (ctSeloDoEstado). Só diz o que há (o pedido do
+   Martinho no KAN-22, a partir do canvas de 2026-10).
+   Devolve: o texto, ou '' sem nenhum contrato em vigor nem por começar. */
+function resumoDosContratos(){
+  let vigor=0,acabar=0,futuro=0;
+  (db.contracts||[]).forEach(c=>{
+    const e=ctEstado(c);
+    if(e==='futuro'){futuro++;return}
+    if(e!=='ativo')return;
+    vigor++;
+    const d=c.end?pzDias(c.end):null;
+    if(d!=null&&d>=0&&d<=180)acabar++;
+  });
+  if(!vigor&&!futuro)return '';
+  return [vigor?vigor+' em vigor':'',acabar?acabar+' a acabar':'',futuro?futuro+' por começar':''].filter(Boolean).join(' · ');
+}
 /* O período de um contrato numa linha curta, para o telemóvel: até quando,
    desde quando, quando começa ou quando terminou.
    Recebe: c — o contrato.
@@ -242,7 +268,10 @@ function ctSeloDaAt(c){
    abrir a ficha. Assim tocar no Confirmar de um por confirmar não abre também
    o contrato por baixo. No telemóvel vê-se quem, a parte e até quando, os
    selos (o estado quando não está em vigor, e os dois avisos mais graves) e a
-   renda com a líquida; no computador, as colunas da tabela.
+   renda com a líquida; no computador, as colunas da tabela. O imposto e a
+   líquida são os de irs.js:irsTaxaParaMostrar — sem taxa escrita, um
+   contrato do Anexo J ou da categoria B fica com «—» e «sem estimativa»
+   (N052), e um subarrendado com a taxa do quadro 5 sobre a diferença (N053).
    Recebe: c — o contrato; p — o imóvel dele; ctx — o ctContextoDaLista.
    Devolve: o HTML da linha. */
 function ctLinha(c,p,ctx){
@@ -251,7 +280,7 @@ function ctLinha(c,p,ctx){
   const st=ctSeloDoEstado(c),avisos=ctAvisos(c,p,ctx);
   const selo=x=>`<span class="badge${x.cor?' '+x.cor:''}">${esc(x.txt)}</span>`;
   const selosTel=(ctEstado(c)==='ativo'?[]:[st]).concat(avisos.slice(0,2)).map(selo).join('');
-  const escrita=Number(c.taxRate)>0,liq=euro2(netRent(c));
+  const tx=irsTaxaParaMostrar(c),lq=irsLiquidaParaMostrar(c),liq=lq==null?'—':euro2(lq);
   return `<div class="ct-linha" data-lp="ct:${esc(c.id)}" data-fk="ct:${esc(c.id)}">
     <div class="row-between ct-cols" data-toca="camada" data-click="ctAbrirDaLista('${jsq(c.id)}')">
       <div class="ct-c-quem"><b class="ct-nome">${esc(quem)}</b>
@@ -259,7 +288,7 @@ function ctLinha(c,p,ctx){
         ${selosTel?`<span class="ct-selos ct-so-estreito">${selosTel}</span>`:''}</div>
       <div class="ct-c-per"><span>${esc(ctPeriodo(c))}</span>${selo(st)}</div>
       <div class="ct-c-renda"><b>${euro2(c.rent)}</b><span class="small ct-so-estreito">líquida ${liq}</span></div>
-      <div class="ct-c-imp"><span>${dec(taxRateOf(c))}%</span><span class="small">${escrita?'escrita no contrato':esc(irsTaxaPorque(c))+' · estim.'}</span></div>
+      <div class="ct-c-imp"><span>${tx.taxa==null?'—':dec(tx.taxa)+'%'}</span><span class="small">${esc(tx.porque)+(tx.escrita||tx.taxa==null?'':' · estim.')}</span></div>
       <div class="ct-c-liq">${liq}</div>
       <div class="ct-c-at">${ctSeloDaAt(c)}${avisos.map(selo).join('')}</div>
       <span class="ct-c-seta" aria-hidden="true">${ic('chevR',18)}</span>
@@ -387,8 +416,13 @@ function lpContrato(a){
      entra logo a seguir a Editar, antes do PDF — a ordem de sempre */
   lpExtrasDe('ct',a).forEach(o=>opts.push(o));
   opts.push({label:'Gerar contrato em PDF',icon:'down',act:()=>ctPdfJanela(id)});
-  if(ok)opts.push(ctEstado(c)!=='terminado'?{label:'Terminar contrato',icon:'x',act:()=>endContract(id)}:{label:'Reativar contrato',icon:'check',act:()=>reactivateContract(id)},
-    {label:'Apagar contrato',icon:'trash',act:()=>delContract(id)});
+  /* Terminar ou Reativar pela mesma regra do menu da ficha
+     (contrato.js:ctTerminarOuReativar): um em vigor com o termo passado
+     termina-se (ou renova-se), e não se «reativa»; um por começar não se termina */
+  if(ok){
+    ctTerminarOuReativar(c).forEach(x=>opts.push({label:x.label,icon:x.icon,act:x.fn}));
+    opts.push({label:'Apagar contrato',icon:'trash',act:()=>delContract(id)});
+  }
   return lpShow(ctName(c),opts);
 }
 /* O que os Contratos acrescentam ao menu de toque longo de um IMÓVEL (data-lp

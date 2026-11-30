@@ -347,6 +347,23 @@ construir um registo de raiz num formulário, em vez de partir de uma cópia
 do que está guardado, remove sem querer os campos que não conhece — os
 formulários partem de normX(cópia) por isso.
 
+## Uma marca de migração nas definições não pode vir do blank, e não sobe sozinha
+A nuvem junta o blank.settings por baixo das definições do servidor
+(nucleo.js:normalizarDaChave, nucleo.js:rebuildDb). Uma marca (catsV,
+irsMapaV) posta no blank fazia uma conta antiga saltar a migração. E a
+migração corre em cada leitura sobre a forma local: a base da fusão saía já
+migrada, e o envio nunca levava a marca; a leitura seguinte voltava a migrar
+e desfazia o que a pessoa escolheu depois. Uma marca nova entra em
+nucleo.js:MIGRACOES_DAS_DEFINICOES com os campos que muda: a base fica sem a
+migração (nucleo.js:definicoesDaBase), a fusão ao ler usa-a migrada, e uma
+base por migrar que já não é fresca espera pela leitura seguinte. O mesmo
+vale para uma migração com marca dentro de um registo: a das comunicações de
+um contrato (c.fisco.comunicacoesV) deixa a base do contrato com as
+comunicações de antes da migração (nucleo.js:comunicacoesPorMigrar),
+guardada no aparelho, e a fusão ao ler usa-a migrada
+(nucleo.js:contratoMigrado). Essa não sobe logo: vai com a primeira
+alteração do contrato.
+
 ## O bloco da fusão vive em dois ficheiros
 O `// <fusao>` … `// </fusao>` de worker/src/lib/permissoes.js e o de
 web/cloud/nucleo.js são o mesmo texto (o do worker com `export`). Muda-se um,
@@ -483,3 +500,126 @@ scripts/kanban.mjs e os passos do cartão no scripts/qa.mjs partem a frase em
 `'BEGIN TRANS' || 'ACTION'` (o valor guardado é o mesmo). O UPDATE da nota no
 `qa.mjs resolver` e o scripts/ticket.mjs ainda não o fazem: uma nota com essas
 palavras não se escreve inteira.
+
+## Um menu encostado à direita de um botão do lado esquerdo sai do ecrã
+O .menupop tem right:0 (encosta-se à direita do botão) e cresce para a
+esquerda, com 200px no mínimo. Num botão que fica do lado esquerdo — o
+«Mover» da janela de um Erro sem ticket (cloud/qa.js:qaHtmlMover), sozinho à
+esquerda do rodapé porque não há «Remover» — o menu começava em -30px a 384 e
+em -42px a 360 (KAN-121). O ajustarPop só olhava para cima e para baixo.
+Agora mede também a esquerda (pelo offsetLeft, que o scale da entrada não
+toca) e o componentes.js:encostoPop decide. Um menu novo não precisa de CSS
+próprio para isto; um que o CSS já encoste à esquerda (a pílula com
+data-lado="esq") continua igual enquanto couber.
+
+## Um sítio novo para anexos tem de entrar em duas listas
+A arrumação do arranque (web/app/anexos.js:cleanFiles) apaga do IndexedDB
+tudo o que não está na lista do que deve existir
+(web/app/anexos.js:allFileMetas). Um registo que passe a guardar anexos e
+fique fora dessa lista perde os ficheiros deste aparelho no arranque
+seguinte, sem erro nenhum. A nuvem tem a sua lista: a casa a que o anexo
+sobe (cloud/anexos.js:casaDoAnexo), sem a qual ele fica solto e só quem o
+carregou o vê. Os movimentos entraram nas duas a 2026-11-13 (KAN-122). E
+quem troca o objeto de um formulário inteiro (planeados.js:applyTemplate,
+aplicar um modelo) guarda os anexos do que lá estava, ou eles saem do
+registo ao gravar.
+
+## O pronome depois do verbo leva o verbo sem o -s
+Com o pronome a seguir ao verbo, o -s do verbo cai e o pronome ganha o l:
+«declara-las», «paga-lo», e nunca «declaras-las». O guia tinha «declaras-las
+no quadro 4.4», e o teste que o guardava (testes/irs-guia-textos.test.js)
+fixava a forma errada. O testes/irs-guia-ronda2.test.js recusa agora, em
+todo o texto do guia, uma letra seguida de «s-lo», «s-la», «s-los» ou
+«s-las». Um texto novo da app com o verbo na 2.ª pessoa e o pronome depois
+segue a mesma regra.
+
+## O .badge é de uma linha só
+O estilos.css:.badge tem white-space:nowrap: serve para «arrendado» ou «Por
+começar», e não para uma frase. Um selo com uma frase («por comunicar · até
+15/02/2027», «campo do modelo novo por conhecer») ficava numa linha e, a
+375 px, empurrava a página da Declaração para 399 px, sem erro nenhum até o
+percurso do Interface medir a largura. Um selo que pode levar uma frase
+parte em linhas no sítio onde vive, como o .fis-campo dd .badge
+(white-space:normal, max-width:100%, fisco-quadros.js:fiscoContratoHtml); ou
+a frase vai num texto, e não num selo.
+
+## Uma linha de um contrato no resumo não é a linha das rendas dele
+Um contrato pode dar mais do que uma linha em r.linhas: a das rendas
+(papel 'renda') e as da indemnização (05) e das outras receitas prediais
+(02), por titular (fisco-resumo.js:fiscoLinhaDaReceita). Quando a das rendas
+vai ao 4.2 e há uma 05/02 no 4.1, a 05/02 vem primeiro no array. Quem
+deduplica por contrato (os avisos, um `visto` por contratoId) e fica com a
+primeira que encontra apanha a linha errada: prefere l.papel === 'renda'.
+
+## Um caminho novo que apaga movimentos tem de chamar o swIgnorar
+A importação do Splitwise salta as linhas que a pessoa apagou de propósito
+pela chave delas (t.swKey), guardada na ficha do imóvel do movimento
+(p.swIgnoradas, por um resumo da chave), ou nas definições
+(settings.swIgnoradas) quando quem apaga não pode escrever a ficha. Quem a escreve
+é quem apaga: o movimento.js:delTx e o movimento.js:apagarLote chamam o
+splitwise.js:swIgnorar antes de tirar o movimento, e o Anular deles o
+splitwise.js:swDesignorar. Um sítio novo que apague movimentos escolhidos e
+não o chame deixa a despesa apagada voltar na importação seguinte, se a
+pessoa limpar o «Só desde». Os hooks não gravam: grava quem apaga. O
+«Anular a última importação» não os chama, de propósito: anular deixa
+reimportar.
+
+## Uma chave do Splitwise escrita fora da importação não tem a categoria do CSV
+A chave de uma despesa importada (t.swKey, splitwise.js:swChave) junta a
+data, a descrição, o custo total e a categoria do CSV. O «Repor o total» da
+Declaração dá a chave a despesas importadas antes de ela existir, e a app
+não guardou a categoria do CSV: a chave sai com ela em branco
+(fisco-avisos.js:fiscoAvChaveSplitwise). Uma reimportação do mesmo grupo
+calcula a chave com a categoria e não a achava; e a despesa, já com chave,
+deixou de estar nas antigas sem chave — entrava repetida. O
+splitwise.js:swPrepare procura também a chave sem a categoria. Quem
+escrever outra chave fora da importação usa a mesma forma, ou acrescenta a
+procura dela ao swPrepare.
+
+## O gerar-docs não vê um comentário com mais de 39 linhas
+O scripts/gerar-docs.js:funcoesDe procura o `/*` do comentário de uma função
+até 39 linhas acima dela. Um bloco mais comprido não é visto, e a função
+conta como sem comentário: o gerador falha com «sem comentário», o
+testes/docs.test.js também, e a culpa parece ser de quem não escreveu nada.
+Morde quando se acrescenta um parágrafo a um comentário que já era grande
+(o do fisco-avisos.js:fiscoAvisos, o do fisco-exportar.js:fiscoCsvTexto).
+Encurta-se o comentário, ou leva-se o pormenor para dentro da função; não se
+sobe o limite, que é o que impede o gerador de agarrar o comentário da
+função de cima.
+
+## O atributo hidden não esconde um .btn nem um label
+A folha de estilos não tem uma regra `[hidden]` geral, e as regras que dão
+`display` a um .btn ou a um label ganham ao estilo do browser: um
+`<button class="btn" hidden>` continua à vista. O que abre e fecha pela
+resposta de uma pergunta vai embrulhado numa `<div hidden>` simples (as
+caixas do contrato.js:ctCaixaSegue), ou leva uma regra própria
+`.x[hidden]{display:none}`, como o .colab-perms.
+
+## O normQuotasHist tira a marca entrada
+A casa normalizada no cliente (dados.js:normQuotasHist) guarda os períodos
+das quotas sem a marca `entrada` que o servidor escreve quando alguém entra
+numa casa. Quem precisa de saber quem entrou lê o JSON que o servidor
+mandou, `CW.state.houses[].data`, depois do pullNow, e não a casa da base
+(cloud/partilha.js:entradasPorResponder): lida da base, a entrada nunca
+abria a janela das quotas.
+
+## Um CSV com o começo só em ASCII estraga-se no Google Sheets
+O Google Sheets adivinha a codificação pelo começo do ficheiro e não lhe
+chega a marca de ordem de bytes: um CSV em UTF-8 cujos primeiros milhares de
+bytes são só ASCII (o cabeçalho de máquina e linhas de "";) é lido como
+Latin-1, e «não» sai «nÃ£o» (KAN-126-5, 2026-11-26). O Excel lê a marca e não
+sofre disto. Um CSV que vai para fora leva um acento logo no cabeçalho
+(fisco-exportar.js:FISCO_CSV_NOMES); o testes/irs-csv-seccoes.test.js obriga o primeiro
+carácter fora do ASCII a vir antes do byte 64.
+
+## Uma ação da pílula não lê propriedades
+O cloud/qa.js e o cloud/modelos.js correm em dois sítios: na app, pelo
+app/eventos.js, cuja gramática deixa ler `this.value`, e no back office e nas
+páginas públicas, pela camada da pílula, cujas ações só levam textos,
+números, `this`, `event`, `true`, `false` e `null`
+(worker/src/equipa-qa.js:qaArgumentos). Um `data-input="f(this.value)"`
+funciona na app e rebenta a cada tecla no back office, sem fazer nada: foi a
+pesquisa dos Modelos de dados (KAN-179). A ação passa o elemento (`f(this)`)
+e a função lê o value dele (cloud/modelos.js:mdlProcurar). O
+testes/qa-equipa.test.js corre todas as ações dos dois ficheiros pela camada
+de verdade, com os argumentos.

@@ -1,25 +1,29 @@
 /* A pílula do QA no back office do dev (/equipa).
    ----------------------------------------------
-   A app tem a pílula «QA» (web/cloud/qa.js) e o Martinho quis a mesma no back
+   A app tem a pílula do Lab (web/cloud/qa.js; chamou-se «QA» e «Tickets»,
+   e desde o KAN-167 é o «Lab», com os modelos de dados do web/cloud/modelos.js
+   no menu) e o Martinho quis a mesma no back
    office, com as mesmas funções, a reaproveitar o próprio qa.js (a decisão
    dele, 2026-10-28). O back office é outra página, com outra sessão, outro
    CSS e o seu guião (equipa-guiao.js), que tem um esc e um ic globais com
    outras assinaturas. Por isso o qa.js não entra solto: o worker serve um
    /equipa/qa.js que embrulha, numa função só, a camada daqui (CAMADA_QA:
    o que o qa.js usa da app — as janelas, o aviso, o menu, a API, o
-   despacho das ações data-click), o web/app/icones.js, o web/app/formato.js
-   e o web/cloud/qa.js, lidos dos assets tal e qual. Os nomes ficam todos
+   despacho das ações data-click), o web/app/icones.js, o web/app/formato.js,
+   o web/cloud/qa.js, o web/app/modelos-cenarios.js (só os nomes e as
+   descrições dos cenários) e o web/cloud/modelos.js, lidos dos assets tal e qual. Os nomes ficam todos
    dentro da função e não chocam com os do guião; para o window só vai o CW,
    que o qa.js lê de lá.
 
    As ações que o qa.js escreve no HTML (data-click="qaEnviar()", …) não
    correm pelo eventos.js da app: a camada lê-as com uma gramática pequena
    (nome(argumentos);…) e só chama as funções da tabela QA_ACOES, que a
-   montagem escreve no fim com as funções do qa.js e as da camada.
+   montagem escreve no fim com as funções do qa.js (qa…), as do modelos.js
+   (mdl…) e as da camada.
 
    O /equipa/qa.css junta o que falta ao back office: os tokens que ele não
-   tem, os componentes que a camada desenha (CSS_QA_EQUIPA) e o bloco do QA
-   do web/estilos.css, cortado pelos seus marcadores.
+   tem, os componentes que a camada desenha (CSS_QA_EQUIPA) e os blocos do QA
+   e dos modelos de dados do web/estilos.css, cortados pelos seus marcadores.
 
    Só existe no dev (env.ENV_NAME) e só para quem tem sessão de equipa; as
    rotas que a pílula chama são as /api/equipa/qa (rotas/qa.js:rotasQaDaEquipa).
@@ -41,10 +45,14 @@ const JS = 'text/javascript; charset=utf-8';
 const CSS = 'text/css; charset=utf-8';
 
 // os ficheiros da app que entram no /equipa/qa.js, pela ordem
-export const FICHEIROS_DO_QA = ['/app/icones.js', '/app/formato.js', '/cloud/qa.js'];
+// (o modelos-cenarios.js só declara: dá os nomes e as descrições dos cenários à janela dos modelos)
+export const FICHEIROS_DO_QA = ['/app/icones.js', '/app/formato.js', '/cloud/qa.js', '/app/modelos-cenarios.js', '/cloud/modelos.js'];
 // os marcadores do bloco do QA no web/estilos.css
 export const MARCA_CSS_INICIO = '/* === tickets de QA:';
 export const MARCA_CSS_FIM = '/* === fim: tickets de QA === */';
+// os marcadores do bloco dos modelos de dados (a janela do Lab, cloud/modelos.js)
+export const MARCA_CSS_MODELOS_INICIO = '/* === modelos de dados:';
+export const MARCA_CSS_MODELOS_FIM = '/* === fim: modelos de dados === */';
 // as funções da camada que as ações do qa.js chamam (as do qa.js juntam-se na montagem)
 export const ACOES_DA_CAMADA = ['closePops', 'closeModal', 'menuOpen', 'abrirSeletorFicheiros', 'toggleFold'];
 
@@ -275,8 +283,91 @@ function closePops() {
   });
 }
 
+// a margem que um menu deixa nas pontas do espaço onde cabe (px), como na app
+var QA_MENU_FOLGA = 10;
+
+/* Para que lado abre um menu e a que altura encolhe, como o
+   componentes.js:posicaoPop da app (a camada não carrega o componentes.js):
+   para cima só quando lá cabe melhor; encolhe, nunca cresce, nunca abaixo
+   de 60px.
+   Recebe: botao — {top, bottom} do botão (px do ecrã); limite — {top,
+   bottom} do espaço que se vê; quer — a altura do menu (px, sem transform).
+   Devolve: {lado: 'cima' ou 'baixo', maxHeight: px ou null}. */
+function qaPosicaoMenu(botao, limite, quer) {
+  var abaixo = limite.bottom - botao.bottom - QA_MENU_FOLGA, acima = botao.top - limite.top - QA_MENU_FOLGA;
+  var paraCima = quer > abaixo && acima > abaixo, espaco = paraCima ? acima : abaixo;
+  return { lado: paraCima ? 'cima' : 'baixo', maxHeight: quer > espaco ? Math.max(60, Math.floor(espaco)) : null };
+}
+
+/* Onde fica, na horizontal, um menu que o CSS encostou à direita do botão,
+   como o componentes.js:encostoPop da app (KAN-177: no back office, o menu
+   do «Mover», à esquerda do rodapé, abria com a borda esquerda fora do
+   ecrã): onde está, se cabe; senão encostado ao outro lado do botão; senão
+   dentro do limite, o mais perto possível; mais largo do que o limite,
+   começa na ponta da esquerda.
+   Recebe: botao — {left, right} do botão (px do ecrã); limite — {left,
+   right}; largura — a do menu (px, sem transform); esq — a esquerda que o
+   CSS lhe deu (px do ecrã).
+   Devolve: a esquerda nova (px do ecrã), ou null quando já cabe. */
+function qaEncostoMenu(botao, limite, largura, esq) {
+  var min = limite.left + QA_MENU_FOLGA, max = limite.right - QA_MENU_FOLGA - largura;
+  var cabe = function (x) { return x >= min - 0.5 && x <= max + 0.5; };
+  if (cabe(esq)) return null;
+  var lados = [botao.right - largura, botao.left];
+  for (var i = 0; i < lados.length; i++) if (cabe(lados[i])) return lados[i];
+  return max < min ? min : Math.min(Math.max(esq, min), max);
+}
+
+/* Põe um menu aberto dentro do que se vê, como o componentes.js:ajustarPop
+   da app: mede o espaço que os antepassados que cortam (a folha da janela,
+   o corpo) e o ecrã deixam, vira-o para cima ou encolhe-o quando não cabe
+   em altura (no rodapé de uma janela já abre para cima pelo CSS: aí só
+   encolhe), e encosta-o ao lado do botão onde cabe (qaEncostoMenu). O que
+   este ajuste escreveu desfaz-se na abertura seguinte (data-encosto).
+   Recebe: p — o .menupop aberto; b — o botão que o abriu (ou null).
+   Devolve: nada (escreve top, bottom, maxHeight, left, right e width no estilo do menu). */
+function qaAjustarMenu(p, b) {
+  p.style.top = ''; p.style.bottom = ''; p.style.maxHeight = '';
+  if (p.hasAttribute('data-encosto')) {
+    p.style.left = ''; p.style.right = ''; p.style.width = ''; p.style.transformOrigin = '';
+    p.removeAttribute('data-encosto');
+  }
+  if (!b) return;
+  var limite = { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth };
+  for (var a = p.parentElement; a && a !== document.body; a = a.parentElement) {
+    var cs = getComputedStyle(a);
+    if (/hidden|auto|scroll|clip/.test(cs.overflow + cs.overflowX + cs.overflowY)) {
+      var ra = a.getBoundingClientRect();
+      limite = { top: Math.max(limite.top, ra.top), bottom: Math.min(limite.bottom, ra.bottom),
+        left: Math.max(limite.left, ra.left), right: Math.min(limite.right, ra.right) };
+    }
+  }
+  var r = b.getBoundingClientRect(), alto = p.offsetHeight || 0, lado = 'baixo';
+  // offsetTop negativo: o CSS já o abriu para cima (o rodapé de uma janela)
+  if (p.offsetTop < 0) {
+    lado = 'cima';
+    var acima = r.top - limite.top - QA_MENU_FOLGA;
+    if (alto > acima) p.style.maxHeight = Math.max(60, Math.floor(acima)) + 'px';
+  } else {
+    var d = qaPosicaoMenu(r, limite, alto);
+    lado = d.lado;
+    if (d.lado === 'cima') { p.style.top = 'auto'; p.style.bottom = 'calc(100% + 6px)'; }
+    if (d.maxHeight) p.style.maxHeight = d.maxHeight + 'px';
+  }
+  var op = p.offsetParent;
+  if (!op) return;
+  var ro = op.getBoundingClientRect(), base = ro.left + op.clientLeft - op.scrollLeft;
+  var w = p.offsetWidth, x = qaEncostoMenu(r, limite, w, base + p.offsetLeft);
+  if (x == null) return;
+  p.setAttribute('data-encosto', '');
+  // a largura fica presa (sem o right, o max-content podia encolher), e a entrada nasce do botão
+  p.style.width = w + 'px'; p.style.right = 'auto'; p.style.left = Math.round(x - base) + 'px';
+  p.style.transformOrigin = Math.round(Math.min(Math.max(r.left + r.width / 2 - x, 0), w)) + 'px ' + (lado === 'cima' ? 'bottom' : 'top');
+}
+
 /* Abre (ou fecha) o menu de um botão, como o menuOpen da app: para baixo,
-   ou para cima quando não cabe (o bottom escrito, que o qa.js lê).
+   ou para cima quando não cabe (o bottom escrito, que o qa.js lê), e
+   sempre dentro do ecrã (qaAjustarMenu).
    Recebe: e — o evento do clique; id — o fim do id do menu (menu_<id>).
    Devolve: nada. */
 function menuOpen(e, id) {
@@ -287,12 +378,7 @@ function menuOpen(e, id) {
   p.classList.add('on');
   var b = p.parentNode && p.parentNode.querySelector('[aria-expanded]');
   if (b) b.setAttribute('aria-expanded', 'true');
-  p.style.top = ''; p.style.bottom = '';
-  var r = b ? b.getBoundingClientRect() : null, alto = p.offsetHeight || 0;
-  if (r && r.bottom + 6 + alto > window.innerHeight && r.top - 6 - alto > 0) {
-    p.style.top = 'auto';
-    p.style.bottom = 'calc(100% + 6px)';
-  }
+  qaAjustarMenu(p, b);
 }
 
 /* -------------------------------------------------------------- a dobra */
@@ -575,7 +661,7 @@ export const CSS_QA_EQUIPA = String.raw`/* Os tokens da app que o back office n�
 .qa-pilula .menuwrap,.qa-camada .menuwrap{position:relative}
 .qa-pilula .menupop,.qa-camada .menupop{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--card);
   border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;min-width:200px;
-  width:max-content;max-width:min(320px,calc(100vw - 32px))}
+  width:max-content;max-width:min(320px,calc(100vw - 32px));overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box}
 .qa-pilula .menupop.on,.qa-camada .menupop.on{display:block;animation:popEntra var(--medio) var(--curva);transform-origin:top right}
 /* no rodapé de uma janela o menu abre para cima: para baixo, a folha (overflow:hidden) cortava-o */
 .qa-camada .foot .menupop{top:auto;bottom:calc(100% + 6px)}
@@ -747,6 +833,17 @@ export function cortarCssDoQa(estilos) {
   return s.slice(i, f + MARCA_CSS_FIM.length);
 }
 
+/* O bloco dos modelos de dados (a janela do Lab) do web/estilos.css, entre
+   os marcadores dele, para a mesma janela no back office e nas páginas.
+   Recebe: estilos — o texto do web/estilos.css.
+   Devolve: o bloco (texto); lança um Error sem os marcadores. */
+export function cortarCssDosModelos(estilos) {
+  const s = String(estilos || '');
+  const i = s.indexOf(MARCA_CSS_MODELOS_INICIO), f = s.indexOf(MARCA_CSS_MODELOS_FIM);
+  if (i < 0 || f < i) throw new Error('O bloco dos modelos de dados não está no web/estilos.css (os marcadores mudaram?).');
+  return s.slice(i, f + MARCA_CSS_MODELOS_FIM.length);
+}
+
 /* Os nomes das funções declaradas no topo de um ficheiro (function nome(),
    ao princípio da linha) — os do qa.js entram na tabela das ações.
    Recebe: src — o código.
@@ -785,10 +882,10 @@ function varianteDe(variante) {
 
 /* O guião da pílula inteiro (o /equipa/qa.js ou o /paginas/qa.js): a camada
    do sítio, os ficheiros da app e o fim, dentro de uma função só, e a
-   tabela QA_ACOES com as funções do qa.js e as da camada (cada entrada
+   tabela QA_ACOES com as funções do qa.js, as do modelos.js e as da camada (cada entrada
    chama o nome no momento: o qa.js troca o openModal e o closeModal por
    embrulhos dele, e é o de agora que tem de correr).
-   Recebe: textos — {'/app/icones.js': …, '/app/formato.js': …, '/cloud/qa.js': …};
+   Recebe: textos — {'/app/icones.js': …, '/app/formato.js': …, '/cloud/qa.js': …, '/cloud/modelos.js': …};
    variante (opcional) — 'equipa' (por omissão) ou 'paginas'.
    Devolve: o JavaScript (texto). */
 export function montarGuiaoDoQa(textos, variante) {
@@ -798,7 +895,8 @@ export function montarGuiaoDoQa(textos, variante) {
     if (typeof t !== 'string' || !t) throw new Error('Falta o ' + f + ' para montar o ' + v.js + '.');
     return '/* ---- ' + f + ' ---- */\n' + t;
   });
-  const nomes = funcoesDeTopo(textos['/cloud/qa.js']).filter((n) => /^qa/.test(n)).concat(ACOES_DA_CAMADA);
+  const nomes = funcoesDeTopo(textos['/cloud/qa.js']).filter((n) => /^qa/.test(n))
+    .concat(funcoesDeTopo(textos['/cloud/modelos.js']).filter((n) => /^mdl/.test(n)), ACOES_DA_CAMADA);
   const tabela = 'var QA_ACOES = {\n' + nomes.map((n) => '  ' + n + ': function () { return ' + n + '.apply(this, arguments); }').join(',\n') + '\n};\n';
   return v.cabeca + '(function () {\n' + v.camada + '\n' + tabela + partes.join('\n') + '\n' + v.fim + '\n})();\n';
 }
@@ -810,7 +908,7 @@ export function montarGuiaoDoQa(textos, variante) {
    'equipa' (por omissão) ou 'paginas'.
    Devolve: o CSS (texto). */
 export function montarCssDoQa(estilos, variante) {
-  const base = CSS_QA_EQUIPA + '\n' + cortarCssDoQa(estilos) + '\n';
+  const base = CSS_QA_EQUIPA + '\n' + cortarCssDoQa(estilos) + '\n' + cortarCssDosModelos(estilos) + '\n';
   return varianteDe(variante) === VARIANTES.paginas ? base + CSS_QA_PAGINAS + '\n' : base;
 }
 

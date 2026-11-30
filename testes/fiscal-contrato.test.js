@@ -61,27 +61,36 @@ describe('o formulário do contrato: a secção Fisco', () => {
     for (const v of ['', 'declarado', 'naoDeclarado']) assert.match(dobra, new RegExp("setFiscoEstado\\('" + v + "'\\)"), 'o botão «' + v + '»');
     // o segmentado da casa (role radio), com a escolha ligada
     assert.match(dobra, /<div class="segm ct-at-segm" role="radiogroup" aria-labelledby="c_fiscoRot">/);
-    assert.match(dobra, /role="radio" aria-checked="true" class="on" data-toca="rascunho" data-click="setFiscoEstado\(''\)">Por indicar</);
-    assert.match(dobra, /aria-checked="false"[^>]*>Declarado</);
-    assert.match(dobra, /aria-checked="false"[^>]*>Não declarado</);
-    assert.match(dobra, /Comunicaste este contrato às Finanças \(Modelo 2\)\?/);
+    // as três respostas respondem à pergunta do grupo (N061, D8 e)
+    assert.match(dobra, /<span class="flabel" id="c_fiscoRot">Já o comunicaste às Finanças\?<\/span>/);
+    assert.match(dobra, /role="radio" aria-checked="true" class="on" data-toca="rascunho" data-click="setFiscoEstado\(''\)">Ainda não</);
+    assert.match(dobra, /aria-checked="false"[^>]*>Sim, tem n\.º</);
+    assert.match(dobra, /aria-checked="false"[^>]*>Não vou declarar</);
+    // a explicação vive no «?» da pergunta (KAN-161) e lê-se do contrato no toque
+    assert.match(dobra, /id="c_aj_at"[^>]*aria-label="Explicar: Já o comunicaste às Finanças\?"/);
+    assert.match(app.ctAjudaTexto('at', app.cForm), /Com «Ainda não», as rendas contam no resumo do Anexo F e a app lembra-te o prazo do Modelo 2\./);
+    assert.doesNotMatch(dobra, /Com «Ainda não», as rendas contam/, 'por baixo fica só o caso');
     assert.doesNotMatch(dobra, /id="c_fnum"/, 'sem estado, nenhum campo do declarado');
     // o grupo vem logo a seguir ao do prazo
     assert.ok(html.indexOf('id="ct_prazo"') < html.indexOf('id="ct_fisco"'));
   });
 
-  test('por indicar, com o início escrito, diz até quando se entrega o Modelo 2', () => {
-    app.cForm = app.normContract({ propertyId: 'P1', tenantIds: ['T1'], rent: 800, start: '2026-03-10' });
-    assert.match(dobraFisco(app.ctBody()), /O prazo é 30\/04\/2026, o fim do mês seguinte ao início\./);
+  test('por indicar, com o início escrito, diz até quando se entrega o Modelo 2 (no passado, se já passou)', () => {
+    app.cForm = app.normContract({ propertyId: 'P1', tenantIds: ['T1'], rent: 800, start: (ANO + 1) + '-03-10' });
+    assert.match(dobraFisco(app.ctBody()), new RegExp('O prazo é 30/04/' + (ANO + 1) + ', o fim do mês seguinte ao início\\.'));
+    app.cForm = app.normContract({ propertyId: 'P1', tenantIds: ['T1'], rent: 800, start: (ANO - 1) + '-03-10' });
+    assert.match(dobraFisco(app.ctBody()), new RegExp('O prazo era 30/04/' + (ANO - 1) + ', o fim do mês seguinte ao início: comunica-o quanto antes\\.'));
   });
 
-  test('declarado: pede o número da AT, a finalidade, a celebração, se renova e as renovações', () => {
+  test('declarado: pede o número da AT, a finalidade, a celebração e as renovações; o «Renovável» saiu', () => {
     app.cForm = app.normContract({ propertyId: 'P1', tenantIds: ['T1'], rent: 800,
       fisco: { estado: 'declarado', numero: '1234567', finalidade: 'hnp', renovacoes: [{ id: 'R1', inicio: '2025-01-01', fim: '2025-12-31' }] } });
     const dobra = dobraFisco(app.ctBody());
-    for (const id of ['c_fnum', 'c_ffin', 'c_fcel', 'c_fren']) assert.match(dobra, new RegExp('id="' + id + '"'), id);
+    for (const id of ['c_fnum', 'c_ffin', 'c_fcel', 'c_aj_num', 'c_aj_cel']) assert.match(dobra, new RegExp('id="' + id + '"'), id);
+    assert.doesNotMatch(dobra, /c_fcelOutro|Foi assinado noutro dia/, 'o interruptor da celebração saiu (KAN-160)');
+    assert.doesNotMatch(dobra, /id="c_fren"/, 'nada no IRS lê o «Renovável» (N060)');
     assert.match(dobra, /id="c_fnum"[^>]*inputmode="numeric"[^>]*value="1234567"/);
-    assert.match(dobra, /Vem no comprovativo do Modelo 2/);
+    assert.match(app.ctAjudaTexto('num', app.cForm), /Vem no comprovativo do Modelo 2/);
     for (const [, rotulo] of app.FISCO_FINALIDADES) assert.match(dobra, new RegExp(rotulo), 'a finalidade «' + rotulo + '»');
     assert.match(dobra, /id="c_ffin" value="hnp"/, 'a finalidade guardada vem escolhida');
     assert.match(dobra, /Não sei/);
@@ -90,19 +99,22 @@ describe('o formulário do contrato: a secção Fisco', () => {
     assert.match(dobra, /delRenov\('R1'\)/);
     assert.match(dobra, /addRenov\(\)/);
     assert.match(dobra, /Adicionar renovação/);
-    assert.match(dobra, /quadro 4\.2A/);
-    assert.match(dobra, /aria-checked="true" class="on"[^>]*>Declarado</, 'o segmentado diz o estado');
+    assert.match(app.ctAjudaTexto('renov', app.cForm), /quadro 4\.2A/);
+    assert.match(dobra, /aria-checked="true" class="on"[^>]*>Sim, tem n\.º</, 'o segmentado diz o estado');
     assert.doesNotMatch(dobra, /id="c_fces"/, 'sem fim nem inatividade não há cessação');
   });
 
-  test('o motivo da cessação só quando o contrato tem fim ou está inativo', () => {
+  test('o dia em que acabou e o motivo só num contrato terminado, em qualquer estado perante a AT; o texto livre antigo já não se pede', () => {
     const base = { propertyId: 'P1', tenantIds: ['T1'], rent: 800, fisco: { estado: 'declarado' } };
     app.cForm = app.normContract(Object.assign({ end: (ANO + 1) + '-06-30' }, base));
-    assert.match(dobraFisco(app.ctBody()), /id="c_fces"/);
-    app.cForm = app.normContract(Object.assign({ active: false }, base));
-    assert.match(dobraFisco(app.ctBody()), /id="c_fces"/);
-    app.cForm = app.normContract(Object.assign({}, base, { fisco: { estado: 'naoDeclarado' }, end: (ANO + 1) + '-06-30' }));
-    assert.doesNotMatch(dobraFisco(app.ctBody()), /id="c_fces"/, 'só no declarado');
+    assert.doesNotMatch(dobraFisco(app.ctBody()), /id="c_cesData"|id="c_fces"/, 'em vigor, mesmo com fim, não há cessação');
+    app.cForm = app.normContract(Object.assign({}, base, { active: false, fisco: { estado: 'declarado', cessacao: { data: (ANO - 1) + '-05-31', motivo: '02' } } }));
+    const d = dobraFisco(app.ctBody());
+    assert.match(d, new RegExp('<label>Acabou a<input id="c_cesData" type="date" value="' + (ANO - 1) + '-05-31"'));
+    assert.match(d, /<input type="hidden" id="c_cesMot" value="02">/);
+    assert.doesNotMatch(d, /id="c_fces"/);
+    app.cForm = app.normContract(Object.assign({}, base, { active: false, fisco: { estado: 'naoDeclarado' } }));
+    assert.match(dobraFisco(app.ctBody()), /id="c_cesData"/, 'também no não declarado: o dia em que acabou é do contrato');
   });
 
   test('não declarado: nenhum campo, uma frase neutra, sem cor de aviso', () => {
@@ -110,17 +122,19 @@ describe('o formulário do contrato: a secção Fisco', () => {
     const dobra = dobraFisco(app.ctBody());
     assert.doesNotMatch(dobra, /id="c_fnum"/);
     assert.doesNotMatch(dobra, /id="c_ffin"|id="c_fcel"|id="c_fren"|id="c_fces"/);
-    assert.match(dobra, /fica fora do resumo do Anexo F e dos prazos da AT\. Podes mudar isto quando quiseres\./);
+    assert.match(dobra, /fica fora do resumo do Anexo F e dos prazos da AT\./);
+    assert.match(app.ctAjudaTexto('at', app.cForm), /fica fora do resumo do Anexo F e dos prazos da AT\. Podes mudar isto quando quiseres\./);
     assert.doesNotMatch(dobra, /class="[^"]*\b(danger|neg|amber|warn|late)\b/, 'sem cor de perigo nem de aviso');
     assert.doesNotMatch(dobra, /ilegal|obrigat|coima|multa|risco/i, 'sem ameaça');
-    assert.match(dobra, /aria-checked="true" class="on"[^>]*>Não declarado</);
+    assert.match(dobra, /aria-checked="true" class="on"[^>]*>Não vou declarar</);
   });
 
   test('a dica da taxa reduzida: só no declarado, e só em habitação permanente', () => {
     const longo = { propertyId: 'P1', tenantIds: ['T1'], rent: 800, start: ANO + '-01-01', end: (ANO + 6) + '-12-31' };
     assert.ok(app.irsRate(longo) < 25, 'sete anos dão taxa reduzida');
     app.cForm = app.normContract(Object.assign({ fisco: { estado: 'declarado' } }, longo));
-    assert.match(dobraFisco(app.ctBody()), /Taxa reduzida pela duração[^<]*15 de fevereiro/);
+    assert.match(dobraFisco(app.ctBody()), /Taxa reduzida pela duração[^<]*quadro 4\.2 do Anexo F\./);
+    assert.match(app.ctAjudaTexto('reduzida', app.cForm), /Taxa reduzida pela duração[^<]*15 de fevereiro/, 'o resto no «?»');
     app.cForm = app.normContract(Object.assign({ fisco: { estado: 'declarado', finalidade: 'hp' } }, longo));
     assert.match(dobraFisco(app.ctBody()), /Taxa reduzida pela duração/);
     app.cForm = app.normContract(Object.assign({ fisco: { estado: 'declarado', finalidade: 'nh' } }, longo));
@@ -169,32 +183,40 @@ describe('setFiscoEstado, addRenov, delRenov e collectCt', () => {
   });
 
   test('collectCt lê os campos do declarado e grava no formato do normFisco', () => {
-    app.cForm = app.normContract({ propertyId: 'P1', tenantIds: ['T1'], rent: 800,
-      fisco: { estado: 'declarado', renovacoes: [{ id: 'R1' }] } });
+    app.cForm = app.normContract({ propertyId: 'P1', tenantIds: ['T1'], rent: 800, fisco: { estado: 'declarado' } });
+    // a linha por preencher entra como a do addRenov: um contrato guardado não tem renovações sem início
+    app.cForm.fisco.renovacoes.push({ id: 'R1', inicio: '', fim: '' });
     desfazerDom = domCom({ c_fnum: ' 1234567 ', c_ffin: 'hp', c_fcel: '2024-03-01', c_fren: '1',
-      c_rini_R1: '2025-03-01', c_rfim_R1: '2026-02-28', c_fces: 'fim do prazo', c_rent: '800', c_active: true });
+      c_rini_R1: '2025-03-01', c_rfim_R1: '2026-02-28', c_fces: 'fim do prazo', c_cesData: '2026-01-31', c_cesMot: '02', c_rent: '800', c_active: true });
     app.collectCt();
     const f = app.cForm.fisco;
     assert.equal(f.estado, 'declarado', 'o estado não vem de um campo: só dos botões');
     assert.equal(f.numero, '1234567', 'aparado');
     assert.equal(f.finalidade, 'hp');
     assert.equal(f.celebracao, '2024-03-01');
-    assert.equal(f.renovavel, true);
+    assert.equal(f.renovavel, null, 'o «Renovável» já não se lê do ecrã (N060)');
     igual(f.renovacoes, [{ id: 'R1', inicio: '2025-03-01', fim: '2026-02-28' }]);
-    assert.equal(f.cessacaoMotivo, 'fim do prazo');
+    assert.equal(f.cessacaoMotivo, '', 'o texto livre antigo do motivo já não se escreve');
+    igual(f.cessacao, { data: '', motivo: '' }, 'em vigor, a cessação não se lê');
     assert.equal(app.cForm.rent, 800, 'o resto do formulário continua a ser lido');
+    // terminado: o dia em que acabou e o motivo leem-se
+    desfazerDom(); desfazerDom = domCom({ c_rent: '800', c_cesData: '2026-01-31', c_cesMot: '02' });
+    app.collectCt();
+    assert.equal(app.cForm.active, false);
+    igual(app.cForm.fisco.cessacao, { data: '2026-01-31', motivo: '02' });
   });
 
   test('collectCt: «Não» é false, «Não sei» é null, e o que não é válido cai', () => {
-    app.cForm = app.normContract({ propertyId: 'P1', tenantIds: ['T1'], rent: 800, fisco: { estado: 'declarado', renovavel: true, finalidade: 'hp' } });
-    desfazerDom = domCom({ c_fren: '0', c_ffin: 'inventada', c_fcel: 'ontem', c_rent: '800' });
+    app.cForm = app.normContract({ propertyId: 'P1', tenantIds: ['T1'], rent: 800, fisco: { estado: 'declarado', renovavel: true, finalidade: 'hp', obrasSemOutroUso: true } });
+    desfazerDom = domCom({ c_fobras: '0', c_ffin: 'inventada', c_fcel: 'ontem', c_rent: '800' });
     app.collectCt();
-    assert.equal(app.cForm.fisco.renovavel, false);
+    assert.equal(app.cForm.fisco.obrasSemOutroUso, false);
     assert.equal(app.cForm.fisco.finalidade, '', 'uma finalidade fora de FISCO_FINALIDADES não se guarda');
     assert.equal(app.cForm.fisco.celebracao, '', 'só datas ISO');
-    desfazerDom(); desfazerDom = domCom({ c_fren: '', c_rent: '800' });
+    assert.equal(app.cForm.fisco.renovavel, true, 'o «Renovável» antigo fica como estava: já não se pergunta (N060)');
+    desfazerDom(); desfazerDom = domCom({ c_fobras: '', c_rent: '800' });
     app.collectCt();
-    assert.equal(app.cForm.fisco.renovavel, null);
+    assert.equal(app.cForm.fisco.obrasSemOutroUso, null);
   });
 
   test('collectCt sem os campos no ecrã (contrato não declarado) não toca no bloco', () => {
@@ -202,8 +224,10 @@ describe('setFiscoEstado, addRenov, delRenov e collectCt', () => {
       fisco: { estado: 'naoDeclarado', numero: '1234567', finalidade: 'hp', renovavel: true } });
     desfazerDom = domCom({ c_rent: '800' });
     app.collectCt();
-    igual(app.cForm.fisco, { estado: 'naoDeclarado', numero: '1234567', finalidade: 'hp', celebracao: '', renovavel: true, renovacoes: [], cessacaoMotivo: '',
-      comunicacoes: {}, rendaAcimaDoLimite: null, rendaAnterior: 0, isencao: '' });
+    /* a forma é a do normFisco (os campos que ele vier a ganhar entram sozinhos) */
+    igual(app.cForm.fisco, JSON.parse(JSON.stringify(app.normFisco({ estado: 'naoDeclarado', numero: '1234567', finalidade: 'hp', renovavel: true, comunicacoesV: 2 }))));
+    for (const [k, v] of [['ihru', ''], ['nrau3536', null], ['alRegistado2022', null], ['consumosIncluidos', false], ['obrasSemOutroUso', null], ['extrasMensais', 0], ['atualizacao2023', '']])
+      assert.equal(app.cForm.fisco[k], v, k);
   });
 });
 
@@ -284,7 +308,7 @@ describe('o formulário do movimento', () => {
     let html = app.txBody();
     assert.match(html, new RegExp('id="t_periodo" type="month" value="' + ANO + '-09"'));
     assert.match(html, /id="t_retencao"[^>]*inputmode="decimal"[^>]*value="12,5"/);
-    assert.match(html, /a renda bruta é o montante mais isto/);
+    assert.match(html, /O montante é a renda do recibo menos o retido na fonte\. No retido entra só o IRS que o inquilino reteve e entregou à AT por ti/);
     assert.doesNotMatch(html, /id="t_recibo"/, 'por indicar: sem recibo');
     // e vem logo a seguir ao contrato
     assert.ok(html.indexOf('id="t_ct"') < html.indexOf('id="t_periodo"'));
@@ -292,8 +316,12 @@ describe('o formulário do movimento', () => {
     app.db.contracts[0].fisco.estado = 'declarado';
     app.tForm.recibo = true;
     html = app.txBody();
-    assert.match(html, /<input type="checkbox" id="t_recibo" checked> Recibo de renda eletrónico emitido/);
-    assert.match(html, /marcar aqui cala o aviso/);
+    // a linha de interruptor que se toca inteira, e não a caixa pequena (KAN-134)
+    assert.match(html, /<label class="ct-sw-linha mov-recibo"><span class="ct-sw-txt"><b>Recibo eletrónico emitido<\/b>/);
+    assert.match(html, /<input type="checkbox" role="switch" class="ct-sw" id="t_recibo" checked>/);
+    assert.match(html, /ligado, o aviso cala-se/);
+    app.tForm.recibo = false;
+    assert.match(app.txBody(), /class="ct-sw" id="t_recibo">/, 'por emitir: desligado');
     app.db.contracts[0].fisco.estado = 'naoDeclarado';
     assert.doesNotMatch(app.txBody(), /id="t_recibo"/, 'não declarado: sem recibo');
   });
@@ -302,7 +330,8 @@ describe('o formulário do movimento', () => {
     app.db.contracts[0].fisco.estado = 'declarado';
     /* o modo do formulário vive no txModo (movimento.js), à parte do movimento */
     for (const modo of [{ modo: 'tpl' }, { modo: 'tpl', tplId: 'X' }, { modo: 'rec' }, { modo: 'rec', recId: 'X' }]) {
-      app.tForm = app.normTx({ kind: 'income', propertyId: 'P1', contractId: 'C1' });
+      // a retenção só tem o campo quando conta (a maqueta 2 do movimento): aqui já tem valor
+      app.tForm = app.normTx({ kind: 'income', propertyId: 'P1', contractId: 'C1', retencao: 25 });
       app.txModo = modo;
       const nome = modo.modo + (modo.tplId || modo.recId ? ' a alterar' : ' novo');
       const html = app.txBody();
@@ -322,19 +351,35 @@ describe('o formulário do movimento', () => {
   });
 
   test('uma despesa escolhe a coluna do Anexo F, com a regra da categoria à cabeça', () => {
+    // o seletor está sempre lá, com a regra da categoria na primeira opção (KAN-181:
+    // a linha de leitura com «Mudar» da maqueta 3 saiu)
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'P1', category: 'Impostos', sub: 'IMI' });
+    assert.match(app.txBody(), /id="t_irscol"/);
+    assert.doesNotMatch(app.txBody(), /txMudarColuna/);
+    const aberta = (x) => app.normTx(x);
+    app.tForm = aberta({ kind: 'expense', propertyId: 'P1', category: 'Impostos', sub: 'IMI' });
     let html = app.txBody();
     assert.match(html, /id="t_irscol"/);
     assert.match(html, /Pela categoria: IMI/);
     for (const [, rotulo] of app.IRS_COLUNAS) assert.ok(html.includes(app.esc(rotulo)), 'a coluna «' + rotulo + '»');
     assert.match(html, /Só o que pagaste para obter a renda entra/);
-    // a primeira opção segue a categoria e a subcategoria
-    app.tForm = app.normTx({ kind: 'expense', propertyId: 'P1', category: 'Impostos' });
+    // a primeira opção segue a categoria e a subcategoria (os «Impostos» sem subcategoria
+    // passaram a «a confirmar» na vaga 1 do IRS, dados.js:IRS_MAPA0; o condomínio não mudou)
+    app.tForm = aberta({ kind: 'expense', propertyId: 'P1', category: 'Condomínio' });
+    assert.match(app.txBody(), /Pela categoria: Condomínio/);
+    app.tForm = aberta({ kind: 'expense', propertyId: 'P1', category: 'Impostos', sub: 'Taxas municipais' });
     assert.match(app.txBody(), /Pela categoria: Taxas autárquicas/);
-    app.tForm = app.normTx({ kind: 'expense', propertyId: 'P1', category: 'Manutenção e reparações', sub: 'Pragas' });
+    app.tForm = aberta({ kind: 'expense', propertyId: 'P1', category: 'Manutenção e reparações', sub: 'Pragas' });
     assert.match(app.txBody(), /Pela categoria: Conservação e manutenção/);
+    // a regra que depende do caso, e a omissão, dizem «A confirmar» — e não «Pela categoria: » vazio
+    // (o texto exato é do movimento.js: «a confirmar — escolhe a coluna», desde a vaga 2)
+    app.tForm = aberta({ kind: 'expense', propertyId: 'P1', category: 'Outros' });
+    assert.match(app.txBody(), /Pela categoria: [Aa] confirmar\b/);
+    assert.doesNotMatch(app.txBody(), /Pela categoria: </);
+    app.tForm = aberta({ kind: 'expense', propertyId: 'P1', category: 'Categoria da Ana' });
+    assert.match(app.txBody(), /Pela categoria: [Aa] confirmar\b/);
     // com uma coluna escolhida à mão, a primeira opção continua a dizer a regra — e a escolha fica marcada
-    app.tForm = app.normTx({ kind: 'expense', propertyId: 'P1', category: 'Impostos', sub: 'IMI', irsCol: 'obras24' });
+    app.tForm = aberta({ kind: 'expense', propertyId: 'P1', category: 'Impostos', sub: 'IMI', irsCol: 'obras24' });
     html = app.txBody();
     assert.match(html, /Pela categoria: IMI/);
     assert.match(html, /id="t_irscol" value="obras24"/);
@@ -343,9 +388,9 @@ describe('o formulário do movimento', () => {
     assert.doesNotMatch(app.txBody(), /id="t_irscol"/);
   });
 
-  test('prefill sugere o mês da renda a partir da data, só num movimento novo com contrato', () => {
+  test('prefill: o mês da renda só se sugere a partir do planeado dela (movimento.js:txSugereMesDaRenda), nunca da data, e nunca por cima do escrito', () => {
     const novo = (extra) => { app.tForm = app.normTx(Object.assign({ kind: 'income', propertyId: 'P1', contractId: 'C1', date: ANO + '-09-05' }, extra || {})); app.tForm._edit = false; app.prefill(); return app.tForm; };
-    assert.equal(novo().periodo, ANO + '-09');
+    assert.equal(novo().periodo, '', 'sem planeado da renda vencido fica em branco, que é o da data');
     assert.equal(novo({ periodo: ANO + '-08' }).periodo, ANO + '-08', 'um mês já escrito fica');
     assert.equal(novo({ contractId: null }).periodo, '', 'sem contrato não se adivinha');
     assert.equal(novo({ kind: 'expense' }).periodo, '');
@@ -401,7 +446,7 @@ describe('o formulário do movimento', () => {
       app.tForm = app.normTx({ kind: 'income', propertyId: 'P1', category: 'Rendas' });
       desfazerDom(); desfazerDom = domCom({ t_label: 'Renda', t_amount: '800', t_sub: 'Renda mensal' });
       app.onSubChange();
-      assert.equal(pintado, 1, 'numa receita nada depende da subcategoria');
+      assert.equal(pintado, 2, 'numa receita também: a «Renda em atraso» pede o mês (movimento.js:onSubChange)');
     } finally { app.repaintTx = original; }
   });
 });
@@ -431,24 +476,34 @@ describe('a ficha do movimento', () => {
     monta({ estado: 'naoDeclarado' });
     assert.doesNotMatch(renda({ periodo: ANO + '-09', recibo: true }), /Recibo eletrónico/);
     monta({ estado: 'declarado' });
-    assert.doesNotMatch(renda({ periodo: ANO + '-09', category: 'Rendas', sub: 'Caução' }), /Mês da renda|Recibo eletrónico/, 'uma caução não é renda');
+    const caucao = renda({ periodo: ANO + '-09', category: 'Rendas', sub: 'Caução' });
+    assert.doesNotMatch(caucao, /Mês da renda/, 'uma caução não é a renda de um mês');
+    assert.match(caucao, /<span>Recibo eletrónico<\/span><b>Por emitir<\/b>/, 'mas é renda do ano no Anexo F e pede recibo (D03), como o resumo conta');
+    assert.match(renda({ category: 'Reembolsos', sub: 'Inquilino' }), /<span>Recibo eletrónico<\/span><b>Por emitir<\/b>/, 'o reembolso do inquilino também');
     assert.doesNotMatch(renda({ kind: 'expense', category: 'Impostos', retencao: 250 }), /Retido na fonte/);
   });
 
   test('uma despesa diz a coluna do Anexo F e de onde veio a decisão', () => {
     monta();
+    // a linha lê a do resumo (a despesa só vai à Declaração num ano com rendas do imóvel): uma renda do C1 no ano
+    const rendaDoAno = app.normTx({ id: 'RA', kind: 'income', label: 'Renda', amount: 800, propertyId: 'P1', contractId: 'C1', category: 'Rendas', sub: 'Renda mensal', date: ANO + '-02-08' });
     const despesa = (extra) => {
-      app.db.transactions = [app.normTx(Object.assign({ id: 'D1', kind: 'expense', label: 'Gasto', amount: 100, propertyId: 'P1', date: ANO + '-03-01' }, extra || {}))];
+      app.db.transactions = [rendaDoAno, app.normTx(Object.assign({ id: 'D1', kind: 'expense', label: 'Gasto', amount: 100, propertyId: 'P1', date: ANO + '-03-01' }, extra || {}))];
       return app.txFicha('D1');
     };
     // o font-weight:400 da origem passou à classe utilitária: o atributo é class="small u-fw-400"
     const linha = (h) => { const m = /<span>Anexo F<\/span><b>([^<]*)(?:<span class="small(?: [^"]*)?"[^>]*>([^<]*)<\/span>)?<\/b>/.exec(h); assert.ok(m, 'a linha Anexo F'); return [m[1].trim(), m[2] || '']; };
     igual(linha(despesa({ category: 'Impostos', sub: 'IMI' })), ['IMI', 'pela subcategoria']);
-    igual(linha(despesa({ category: 'Impostos' })), ['Taxas autárquicas', 'pela categoria']);
+    igual(linha(despesa({ category: 'Condomínio' })), ['Condomínio', 'pela categoria']);
     igual(linha(despesa({ category: 'Impostos', sub: 'IMI', irsCol: 'obras24' })), ['Obras antes do arrendamento (24 meses)', 'escolhida neste movimento']);
-    igual(linha(despesa({ category: 'Categoria inventada' })), ['Outros gastos', 'sem regra, cai em Outros']);
+    // sem regra fica a confirmar (irs-papeis.js:irsColunaDe, D61); o texto da origem é do
+    // movimento.js (a folha do formulário do movimento muda-o), por isso só se confere a coluna
+    assert.equal(linha(despesa({ category: 'Categoria inventada' }))[0], 'A confirmar');
+    // o AIMI é «não dedutível» fixo, mesmo com outra coluna escolhida no movimento (D66)
+    assert.equal(linha(despesa({ category: 'Impostos', sub: 'AIMI', irsCol: 'outros' }))[0], 'Não dedutível');
     app.db.settings.exclude = { 'cats:Fora': true };
     igual(linha(despesa({ category: 'Fora' })), ['Não dedutível', 'não conta: categoria fora dos totais']);
-    assert.doesNotMatch(renda(), /Anexo F/, 'uma renda não tem coluna');
+    // uma renda não tem coluna de gastos (a linha dela, se a ficha a disser, é a do contrato)
+    assert.doesNotMatch(renda(), /pela (sub)?categoria|escolhida neste movimento/, 'uma renda não tem coluna');
   });
 });

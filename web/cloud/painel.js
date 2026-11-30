@@ -151,6 +151,8 @@ vTransactions = function () {
 // sem criar movimento nenhum (um "once" desaparece de vez). Numa renda de
 // contrato fixa o chão na nova data (planeados.js:recRecusadaFixa), para o
 // arranque seguinte não a puxar de volta ao mês recusado. Grava e re-renderiza.
+// Numa renda, a confirmação lembra que recusar não a tira do IRS
+// (rendaAindaSeDeclara).
 // Recebe: id — o id (string) do plano recorrente cuja ocorrência se recusa.
 // Devolve: nada — abre o modal de confirmação; só ao confirmar é que grava e redesenha.
 CW.rejectRec = function (id) {
@@ -159,7 +161,8 @@ CW.rejectRec = function (id) {
   var once = r.every === 'once';
   confirmModal('Recusar movimento',
     'Salta “' + esc(r.name) + '” desta vez: não cria nenhum movimento' +
-    (once ? ' e, como só acontecia uma vez, deixa de ser pedido.' : ' e passa à data seguinte. O plano continua ativo.'),
+    (once ? ' e, como só acontecia uma vez, deixa de ser pedido.' : ' e passa à data seguinte. O plano continua ativo.') +
+    rendaAindaSeDeclara(r, 1),
     function () {
       recAdvance(r);
       recRecusadaFixa(r);
@@ -167,6 +170,22 @@ CW.rejectRec = function (id) {
       toast(once ? 'Movimento recusado.' : 'Recusado — segue para a próxima data.');
     });
 };
+
+// Recusar uma renda, ou largá-la com o «Começar a partir de hoje», só mexe no
+// planeado: se o dinheiro entrou, a renda declara-se na mesma, e a Declaração
+// só conta as que estão registadas (D04). Uma renda é o que a Declaração lê
+// como tal (irs-papeis.js:irsReceitaDe); a caução e as outras receitas não
+// têm planeado que se recuse assim.
+// Recebe: r — o planeado; n — quantas rendas ficam por registar (1 ou mais).
+// Devolve: a frase (texto, com um espaço à frente), ou '' quando não é uma renda.
+function rendaAindaSeDeclara(r, n) {
+  var t = (r && r.tx) || {};
+  if (t.kind !== 'income') return '';
+  var papel = irsReceitaDe(Object.assign({}, t, { date: r.next || '' })).papel;
+  if (papel !== 'renda') return '';
+  return n === 1 ? ' Se recebeste esta renda, continua a declarar-se no IRS: sem a registar, a Declaração não a conta.'
+    : ' Se recebeste estas rendas, continuam a declarar-se no IRS: sem as registar, a Declaração não as conta.';
+}
 
 /* ---------------- começar um planeado a partir de hoje ----------------
    Um planeado que «começou» numa data passada (o contrato, a hipoteca, um
@@ -178,7 +197,8 @@ CW.rejectRec = function (id) {
    nenhum. Ticket de QA e0450533. */
 
 // O texto da confirmação: quantas datas ficam por registar, de quando a
-// quando, e para onde passa o planeado — ou que termina e é removido.
+// quando, e para onde passa o planeado — ou que termina e é removido. Numa
+// renda, que largá-las não as tira do IRS (rendaAindaSeDeclara).
 // Recebe: r — o planeado; s — o resumo do planeados.js:recComecarHojeResumo.
 // Devolve: HTML (string) para o corpo da confirmação.
 function comecarHojeFrase(r, s) {
@@ -189,7 +209,8 @@ function comecarHojeFrase(r, s) {
     (s.fim ? 'Como não há mais nenhuma data a partir de hoje, o planeado termina e é removido.'
       : 'O próximo fica a <b>' + dPT(s.next) + '</b>.') +
     ((r.tx || {}).loanId ? ' O capital em dívida da hipoteca não muda.' : '') +
-    (r.muted && !s.fim ? ' Os avisos voltam a ficar ligados.' : '');
+    (r.muted && !s.fim ? ' Os avisos voltam a ficar ligados.' : '') +
+    rendaAindaSeDeclara(r, n);
 }
 
 // Começar a partir de hoje: confirma, larga as datas em falta, passa o
@@ -214,7 +235,7 @@ CW.startFromToday = function (id, doPreencher) {
     return doPreencher ? CW.fillNext() : undefined;
   }
   openModal('Começar a partir de hoje', '<div class="hint u-fs-14px">' + comecarHojeFrase(r, s) + '</div>',
-    '<button class="btn" data-click="' + (doPreencher ? 'CW.fillNext()' : 'closeModal()') + '">Cancelar</button>' +
+    '<button class="btn" data-toca="camada" data-click="' + (doPreencher ? 'CW.fillNext()' : 'closeModal()') + '">Cancelar</button>' +
     '<button class="btn primary" data-toca="dados" data-click="_ok()">Confirmar</button>');
   _ok = function () {
     closeModal();
@@ -258,7 +279,7 @@ function comecarHojeAplicar(r) {
    Quem regista um contrato ou uma hipoteca que já vem de trás não vai
    confirmar dezenas de meses um a um. Oferecemos criá-los de uma vez,
    deixando claro que são estimativas. As funções puras (origemDoPlano,
-   jaRegistado, datasEmFalta, planoPrestacoesEmFalta) vivem em
+   jaRegistado, datasEmFalta, linhasPorPreencher, planoPrestacoesEmFalta) vivem em
    app/planeados.js, para os testes as apanharem sem a camada cloud.
    Numa hipoteca a lista é a simulada para a frente a partir do capital em
    dívida gravado (o da data de início), e cada prestação abate o seu capital. */
@@ -298,7 +319,89 @@ function planoQuem(r) {
 // Devolve: nada — abre o modal (ou avisa num toast que não há nada por preencher).
 CW.fillMissed = function (id) {
   var r = (db.recurring || []).find(function (x) { return x.id === id; });
-  if (!r) return;
+  if (r) fillAbrir(r);
+};
+
+// A mesma janela pelo botão da ficha de um contrato (contrato.js:ctValores).
+// Num que já terminou (KAN-132), o plano é o de planeados.js:ctPlanoTerminado,
+// que não vive em db.recurring, e a janela vem sem «Começar a partir de hoje»
+// (não há planeado a mudar). Num em vigor, é a do planeado da renda
+// (CW.fillMissed), desde o início do contrato (planeados.js:ctRendasPorRegistar).
+// Recebe: cid — o id do contrato.
+// Devolve: nada — abre a janela (ou avisa num toast que não falta nenhuma renda).
+CW.fillContrato = function (cid) {
+  var c = contract(cid);
+  var r = ctPlanoTerminado(c);
+  if (r && linhasPorPreencher(r).length) return fillAbrir(r);
+  var por = c ? ctRendasPorRegistar(c) : { recId: '' };
+  if (por.recId) return CW.fillMissed(por.recId);
+  toast('Não há rendas por registar neste contrato.');
+};
+
+// O nome de uma data na lista dos valores: o mês e o ano nos planos mensais
+// («jan 2024»), a data inteira nos outros.
+// Recebe: d — a data AAAA-MM-DD; every — o período do plano.
+// Devolve: o texto.
+function fillRotulo(d, every) {
+  if (every !== 'month') return dPT(d);
+  return (MES[Number(String(d).slice(5, 7)) - 1] || '') + ' ' + String(d).slice(0, 4);
+}
+
+// O valor com que uma linha da janela abre: o resto de uma renda paga só em
+// parte (planeados.js:linhasPorPreencher, KAN-129-9), senão o do plano.
+// Recebe: l — a linha ({date, resto}); val0 — o valor do plano.
+// Devolve: euros (número).
+function fillValorDaLinha(l, val0) {
+  return l && l.resto ? l.resto.amount : val0;
+}
+
+// A lista dos valores da janela do preenchimento (KAN-131): uma linha por
+// data, com o valor do plano já escrito e por mudar — um aumento, um mês
+// diferente; vazio ou 0, esse mês não se regista. A renda paga só em parte
+// vem no lugar do seu mês, com «· resto» e o que falta dela escrito.
+// Recebe: linhas — as de planeados.js:linhasPorPreencher; val0 — o valor do
+// plano; every — o período.
+// Devolve: o HTML da lista.
+function fillLista(linhas, val0, every) {
+  return '<div class="fill-lista" id="fill_lista" role="group" aria-label="Valor de cada período">' +
+    linhas.map(function (l, i) {
+      var x = fillValorDaLinha(l, val0), v = x ? String(x).replace('.', ',') : '';
+      var rot = fillRotulo(l.date, every) + (l.resto ? ' · resto' : '');
+      return '<label class="fill-linha"><span>' + esc(rot) + '</span>' +
+        '<input id="fill_v_' + i + '" type="text" inputmode="decimal" class="num" value="' + esc(v) + '" placeholder="Ex: ' + esc(v || '450') + '"' +
+        ' aria-label="' + esc(l.resto ? 'Valor do resto de ' + fillRotulo(l.date, every) : 'Valor de ' + rot) + '" autocomplete="off" data-toca="rascunho" data-input="CW.fillTotal()"></label>';
+    }).join('') + '</div>';
+}
+
+// Os valores escritos na lista da janela, um por linha, pela ordem delas;
+// sem a lista inteira no ecrã, o valor com que cada linha abre.
+// Recebe: linhas — as de planeados.js:linhasPorPreencher; val0 — o valor do plano.
+// Devolve: array de números (0 = esse período não se regista).
+function fillValores(linhas, val0) {
+  var els = [].slice.call(document.querySelectorAll('#fill_lista input'));
+  if (els.length !== linhas.length) return linhas.map(function (l) { return fillValorDaLinha(l, val0); });
+  return els.map(function (el) { return Math.max(0, num(el.value)); });
+}
+
+// Refaz o total e a contagem da janela ao escrever um valor.
+// Devolve: nada — muda o texto do total e a contagem dos que se registam.
+CW.fillTotal = function () {
+  var n = document.querySelectorAll('#fill_lista input').length, linhas = [];
+  for (var i = 0; i < n; i++) linhas.push({ resto: null });
+  var vs = fillValores(linhas, 0), tot = 0, k = 0;
+  vs.forEach(function (v) { if (v > 0) { tot += v; k++; } });
+  var t = document.getElementById('fill_total');
+  if (t) t.textContent = euro2(Math.round(tot * 100) / 100);
+  var c = document.getElementById('fill_conta');
+  if (c) c.textContent = k === n ? '' : ' · ' + k + ' de ' + n;
+};
+
+// Monta e abre a janela do preenchimento de um plano (um planeado de
+// db.recurring, ou o plano virtual de um contrato terminado).
+// Recebe: r — o plano.
+// Devolve: nada — abre a janela (ou avisa num toast que não há nada por preencher).
+function fillAbrir(r) {
+  var id = r.id, virtual = !!r.virtual;
   var body, n;
   if ((r.tx || {}).loanId) {
     var lista = planoPrestacoesEmFalta(r);
@@ -318,35 +421,116 @@ CW.fillMissed = function (id) {
       '<div class="hint">Ficam marcadas com a etiqueta <b>Estimativa</b> — procura por “estimativa” nos Movimentos para as veres todas.</div>' +
       '<div class="stat u-mt-6px"><span>Total a registar</span><b>' + euro2(total) + '</b></div></div>';
   } else {
-    var dates = datasEmFalta(r);
+    /* as datas em falta e, numa renda, os restos das pagas só em parte, cada
+       um no lugar do seu mês (planeados.js:linhasPorPreencher, KAN-129-9) */
+    var linhas = linhasPorPreencher(r);
+    var dates = linhas.map(function (l) { return l.date; });
     n = dates.length;
     if (!n) return toast('Não há períodos por preencher.');
     var val0 = Number(r.tx.amount) || 0;
     var per = EVERY_WORD[r.every] || 'período';
+    var k = linhas.filter(function (l) { return l.resto; }).length;
+    var total0 = linhas.reduce(function (a, l) { return a + fillValorDaLinha(l, val0); }, 0);
+    var quando = n === 1 ? ', a <b>' + dPT(dates[0]) + '</b>, ' : ', de <b>' + dPT(dates[0]) + '</b> a <b>' + dPT(dates[n - 1]) + '</b>, ';
+    var comValor = k === n
+      ? 'com o que falta ' + (k === 1 ? 'da renda paga só em parte' : 'de cada renda paga só em parte') + '.'
+      : 'com o valor ' + (virtual ? 'do contrato' : 'atual') + ', <b>' + euro2(val0) + '</b> por ' + per + '.' +
+        (k ? (k === 1 ? ' A renda paga só em parte entra com o que falta dela.' : ' As rendas pagas só em parte entram com o que falta de cada uma.') : '');
     // o plano começa antes da compra da casa: as datas começam nela, e diz-se porquê
     var compra = planoAntesDaCompra(r);
+    /* as rendas de um contrato vão à Declaração do IRS como rendas recebidas
+       (N079): a janela diz que são estimativas a conferir com os recibos, e
+       que a etiqueta se tira de cada uma depois de conferida — a Declaração
+       avisa enquanto houver rendas do ano com ela (fisco-avisos.js) */
+    var renda = (r.tx || {}).kind === 'income' && !!(r.tx || {}).contractId;
+    var ctR = renda ? contract(r.tx.contractId) : null;
+    var atualiza = !!ctR && ctR.increase != null && Number(ctR.increase) !== 0;
     body = '<div class="form">' +
       '<div class="hint">Vais registar <b>' + n + '</b> movimento' + (n === 1 ? '' : 's') +
-      ' de <b>' + esc(r.name) + '</b>, de <b>' + dPT(dates[0]) + '</b> a <b>' + dPT(dates[n - 1]) + '</b>, ' +
-      'todos com o valor atual de <b>' + euro2(val0) + '</b> por ' + per + '.</div>' +
+      ' de <b>' + esc(r.name) + '</b>' + quando + comValor +
+      (n === 1 ? ' Muda o valor se foi outro; vazio, não se regista.</div>' : ' Muda o valor de cada um se foi outro; vazio, esse não se regista.</div>') +
       planoQuem(r) +
       (compra ? '<div class="hint">O imóvel foi comprado a <b>' + compra + '</b>: antes disso não há nada a registar.</div>' : '') +
+      fillLista(linhas, val0, r.every) +
       '<div class="hint u-bl-3px-solid-v-warn u-pl-10px">' +
-      '<b>Isto é uma estimativa.</b> O valor de cada período pode não corresponder ao que foi realmente pago: ' +
-      'não entra em conta com aumentos de renda, meses em falta, atrasos nem valores diferentes. ' +
-      'Confere e corrige depois o que não bater certo.</div>' +
-      '<div class="hint">Ficam marcados com a etiqueta <b>Estimativa</b> — procura por “estimativa” nos Movimentos para os veres todos.</div>' +
-      '<div class="stat u-mt-6px"><span>Total a registar</span><b>' + euro2(val0 * n) + '</b></div></div>';
+      (renda
+        ? '<b>Isto é uma estimativa, e entra na Declaração do IRS como rendas recebidas</b>, cada uma no dia de pagamento do seu mês. Confere-as com os recibos: o valor' + (atualiza ? ' (antes da última atualização a renda era outra)' : '') + ', o dia em que entrou e os meses que não foram pagos.</div>' +
+          '<div class="hint">Ficam com a etiqueta <b>Estimativa</b>: tira-a de cada uma depois de a conferires (Editar, na renda). Enquanto houver rendas com ela, a Declaração avisa.</div>'
+        : '<b>Isto é uma estimativa.</b> Confere e corrige depois o que não bater certo: atrasos, aumentos ou meses por pagar.</div>' +
+          '<div class="hint">Ficam marcados com a etiqueta <b>Estimativa</b> — procura por “estimativa” nos Movimentos para os veres todos.</div>') +
+      '<div class="stat u-mt-6px"><span>Total a registar<span id="fill_conta"></span></span><b id="fill_total">' + euro2(Math.round(total0 * 100) / 100) + '</b></div></div>';
   }
   /* a outra resposta: não registar o que ficou para trás e começar hoje
      (CW.startFromToday), a quem pode recusar. Vai primeiro e numa linha só
      (estilos.css:.preencher-hoje): três botões lado a lado a 384px partiam o
-     rótulo em três linhas */
-  var hoje = podeEditar((r.tx || {}).propertyId, 'rec.add', r, 'confirmar') && recPodeComecarHoje(r);
+     rótulo em três linhas. Um contrato terminado não tem planeado a mudar. */
+  var hoje = !virtual && podeEditar((r.tx || {}).propertyId, 'rec.add', r, 'confirmar') && recPodeComecarHoje(r);
+  var registar = virtual ? 'CW.doFillContrato(\'' + jsq(r.tx.contractId) + '\')' : 'CW.doFillMissed(\'' + id + '\')';
   openModal('Preencher ' + n + ' ' + (n === 1 ? 'período' : 'períodos'), body,
     (hoje ? '<button class="btn preencher-hoje" data-toca="camada" data-click="CW.startFromToday(\'' + id + '\',1)">Começar a partir de hoje</button>' : '') +
     '<button class="btn" data-toca="camada" data-click="CW.fillNext()">Cancelar</button>' +
-    '<button class="btn primary" data-toca="dados" data-click="CW.doFillMissed(\'' + id + '\')">Registar estimativa</button>');
+    '<button class="btn primary" data-toca="dados" data-click="' + registar + '">Registar estimativa</button>');
+}
+
+/* Cria os movimentos de um plano que não é hipoteca, um por data, com o
+   valor escrito na lista da janela (fillValores; 0 salta a data) e a
+   etiqueta «Estimativa», partidos por imóvel quando o plano é de um grupo.
+   A renda de um contrato leva o mês da data em periodo. O resto de uma renda
+   paga só em parte é uma renda desse mês como as outras (não é parcial), com
+   a retenção que o Confirmar lhe daria (planeados.js:recRestoDaRenda): com
+   ela, o mês fica pago e deixa de estar em dívida.
+   Recebe: r — o plano; linhas — as de planeados.js:linhasPorPreencher (uma
+   data AAAA-MM-DD sozinha vale por uma linha sem resto).
+   Devolve: quantos movimentos criou (número). */
+function fillCriar(r, linhas) {
+  linhas = linhas.map(function (l) { return typeof l === 'string' ? { date: l, resto: null } : l; });
+  var val0 = Number(r.tx.amount) || 0, vs = fillValores(linhas, val0), n = 0;
+  var tags = db.settings.tags || (db.settings.tags = []);
+  for (var i = 0; i < linhas.length; i++) {
+    if (!(vs[i] > 0)) continue;
+    if (tags.indexOf('Estimativa') < 0) tags.push('Estimativa');
+    var d = linhas[i].date, t = recTx(r, d);
+    /* a renda guarda o mês a que respeita, como a que se confirma (D88): é o
+       mês da própria data, e fica escrito se a data mudar depois */
+    if (t.kind === 'income' && t.contractId) t.periodo = String(d).slice(0, 7);
+    if (linhas[i].resto) t.retencao = linhas[i].resto.retencao;
+    t.amount = Math.round(vs[i] * 100) / 100;
+    t.label = (t.label || r.name) + ' (estimativa)';
+    t.tags = (t.tags || []).concat(['Estimativa']);
+    if (t.kind === 'loan') applyLoan(t);
+    /* um planeado de grupo ou de «Todos os imóveis» entra partido por imóvel,
+       como no Confirmar (movimento.js:registarMolde); sem os Movimentos, ou se
+       não se partir, entra como sempre, e o arranque seguinte parte-o */
+    var reg = typeof registarMolde === 'function' ? registarMolde(t) : null;
+    (reg && reg.partes ? reg.partes : [t]).forEach(function (x) { db.transactions.push(x); });
+    n++;
+  }
+  return n;
+}
+
+// Sem nenhum valor na lista, a janela fica aberta com o erro junto dela.
+// Recebe: linhas — as de planeados.js:linhasPorPreencher; val0 — o valor do plano.
+// Devolve: true quando não há valor nenhum (e já disse o erro).
+function fillSemValores(linhas, val0) {
+  if (fillValores(linhas, val0).some(function (v) { return v > 0; })) return false;
+  falhaCampo('fill_v_0', 'Escreve o valor de pelo menos um período.');
+  return true;
+}
+
+// O «Registar estimativa» de um contrato terminado (CW.fillContrato): cria
+// as rendas com os valores da lista; não há planeado a empurrar.
+// Recebe: cid — o id do contrato.
+// Devolve: nada — grava, redesenha e diz quantas registou.
+CW.doFillContrato = function (cid) {
+  var c = contract(cid), r = ctPlanoTerminado(c);
+  if (!r) return closeModal();
+  if (!pode(c.propertyId, 'tx.add')) { closeModal(); return toast(motivoRecusa(c.propertyId, 'tx.add') || 'Não tens permissão para registar movimentos.'); }
+  var linhas = linhasPorPreencher(r);
+  if (fillSemValores(linhas, Number(r.tx.amount) || 0)) return;
+  var n = fillCriar(r, linhas);
+  save(); buildNav(); render(); closeAllModals();
+  toast(n + ' renda' + (n === 1 ? '' : 's') + ' registada' + (n === 1 ? '' : 's') + ' por estimativa.');
+  CW.fillNext();
 };
 
 /* Cria de facto os movimentos em falta. Numa hipoteca entrega a lista
@@ -370,7 +554,7 @@ CW.doFillMissed = function (id) {
     var n2 = 0, live2 = r, guard2 = 0;
     var tags2 = db.settings.tags || (db.settings.tags = []);
     while (live2 && live2.next && live2.next <= today() && guard2++ < 600) {
-      if (!jaRegistado(live2, live2.next)) {
+      if (!jaRegistado(live2, live2.next) && !recDepoisDaVenda(live2, live2.next)) {
         var t2 = recTx(live2, live2.next);
         t2.label = (t2.label || live2.name) + ' (estimativa)';
         t2.tags = (t2.tags || []).concat(['Estimativa']);
@@ -385,21 +569,11 @@ CW.doFillMissed = function (id) {
     CW.fillNext();
     return;
   }
-  var dates = datasEmFalta(r), n = 0;
-  var tags = db.settings.tags || (db.settings.tags = []);
-  if (tags.indexOf('Estimativa') < 0) tags.push('Estimativa');
-  for (var i = 0; i < dates.length; i++) {
-    var t = recTx(r, dates[i]);
-    t.label = (t.label || r.name) + ' (estimativa)';
-    t.tags = (t.tags || []).concat(['Estimativa']);
-    if (t.kind === 'loan') applyLoan(t);
-    /* um planeado de grupo ou de «Todos os imóveis» entra partido por imóvel,
-       como no Confirmar (movimento.js:registarMolde); sem os Movimentos, ou se
-       não se partir, entra como sempre, e o arranque seguinte parte-o */
-    var reg = typeof registarMolde === 'function' ? registarMolde(t) : null;
-    (reg && reg.partes ? reg.partes : [t]).forEach(function (x) { db.transactions.push(x); });
-    n++;
-  }
+  var linhas = linhasPorPreencher(r);
+  if (fillSemValores(linhas, Number(r.tx.amount) || 0)) return;
+  /* cada linha com o valor escrito na lista da janela (KAN-131), os restos
+     das rendas pagas só em parte também (KAN-129-9) */
+  var n = fillCriar(r, linhas);
   // as ocorrências já vencidas ficam saldadas: empurra o plano para a frente.
   // O guarda é largo: o cursor de uma renda pode estar 600 meses atrás (sem
   // data de compra na casa), e parar aos 600 deixava-o um ou dois meses aquém
@@ -426,13 +600,15 @@ CW.fillNext = function () {
 
 // Quem acabou de ganhar recorrência: o contrato gravado (ficha, terminar,
 // reativar) fica em CW.lastSaved, para o offerFill o preferir entre vários
-// planos novos da mesma gravação.
+// planos novos da mesma gravação. Um contrato novo já terminado também: não
+// ganha planeado, e é ele o candidato (contratoTerminadoNovo).
 var _syncContractRec = syncContractRec;
 syncContractRec = function (c) {
   var antes = ctRecOf(c);
   _syncContractRec(c);
   var depois = ctRecOf(c);
-  if (depois && (!antes || antes.id !== depois.id)) CW.lastSaved = { contractId: c.id, propertyId: c.propertyId || null };
+  if ((depois && (!antes || antes.id !== depois.id)) || (!depois && !knownCts[c.id] && ctEstado(c) === 'terminado'))
+    CW.lastSaved = { contractId: c.id, propertyId: c.propertyId || null };
 };
 
 // Depois de gravar um contrato antigo, perguntar uma vez.
@@ -451,12 +627,28 @@ function markAsked(ids) {
 
 // Só se pergunta por planos acabados de criar: nada de abordar o
 // utilizador por causa de recorrências que já lá estavam.
-var knownRecs = null;
-// fotografa os planos que existem neste momento, para reconhecer os acabados de criar
-// Devolve: nada — refaz o mapa knownRecs em memória.
+var knownRecs = null, knownCts = {};
+// fotografa os planos e os contratos que existem neste momento, para
+// reconhecer os acabados de criar
+// Devolve: nada — refaz os mapas knownRecs e knownCts em memória.
 function refreshKnown() {
-  knownRecs = {};
+  knownRecs = {}; knownCts = {};
   (db.recurring || []).forEach(function (r) { knownRecs[r.id] = 1; });
+  (db.contracts || []).forEach(function (c) { knownCts[c.id] = 1; });
+}
+
+// Um contrato acabado de adicionar que já terminou e tem rendas em falta
+// (planeados.js:ctRendasEmFalta), por que ainda não se perguntou neste
+// aparelho — o candidato do offerFill quando não há planeado novo (KAN-132).
+// Recebe: seen — os ids já perguntados (asked()).
+// Devolve: o contrato, ou null.
+function contratoTerminadoNovo(seen) {
+  var ls = CW.lastSaved || {};
+  var cs = (db.contracts || []).filter(function (c) {
+    return !knownCts[c.id] && !c._atServidor && !c._author && seen.indexOf('ct:' + c.id) < 0 &&
+      pode(c.propertyId, 'tx.add') && ctRendasEmFalta(c).length >= 1;
+  });
+  return cs.filter(function (c) { return c.id === ls.contractId; })[0] || cs[0] || null;
 }
 
 /* Os dados de exemplo (arranque.js:seed) não são contratos antigos acabados
@@ -490,12 +682,19 @@ function offerFill() {
   if (knownRecs === null) return refreshKnown();
   var novos = (db.recurring || []).filter(function (r) { return !knownRecs[r.id] && !r._atServidor && !r._author; });
   if (modalStack.length) return;   // sem marcar como conhecidos: tenta no save seguinte
-  refreshKnown();
   var seen = asked();
+  /* um contrato adicionado já terminado não ganha planeado: pergunta-se por
+     ele (uma vez, pela chave ct:<id>), mesmo com uma só renda em falta — não
+     há outro caminho para as registar de uma vez */
+  var terminado = contratoTerminadoNovo(seen);
+  refreshKnown();
   var cand = novos.filter(function (r) {
     return !(r.tx || {}).loanId && seen.indexOf(r.id) < 0 && datasEmFalta(r).length >= 2;
   });
-  if (!cand.length) return;
+  if (!cand.length) {
+    if (terminado) { markAsked(['ct:' + terminado.id]); CW._fillQueue = []; CW.fillContrato(terminado.id); }
+    return;
+  }
   var ls = CW.lastSaved || {};
   var alvo = cand.filter(function (r) { return ls.contractId && r.tx.contractId === ls.contractId; })[0] ||
     cand.filter(function (r) { return ls.propertyId && r.tx.propertyId === ls.propertyId; })[0] || cand[0];
@@ -553,7 +752,7 @@ lpMenu = function (v) {
   var a = s.split(':');
   if (a[0] === 'rec') {
     var r = (db.recurring || []).find(function (x) { return x.id === a[1]; });
-    var n = r ? datasEmFalta(r).length : 0;
+    var n = r ? linhasPorPreencher(r).length : 0;   // com os restos das rendas pagas só em parte
     if (n >= 2) {
       menuOption({ icon: 'clock', label: 'Preencher ' + n + ' períodos em falta', first: true,
         sub: (r.tx || {}).loanId ? 'prestações antigas do plano; o capital em dívida desce com elas' : 'de uma vez, por estimativa',

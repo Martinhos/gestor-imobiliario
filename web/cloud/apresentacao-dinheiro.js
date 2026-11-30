@@ -665,7 +665,7 @@ registarApresentacao('transactions', {
       texto: 'Em <b>Dinheiro → Movimentos</b> ficam as rendas, as despesas e as prestações, por mês e com o saldo de cada um. Os totais de cima somam o que a lista mostra: toca num para o veres mês a mês.',
       maquete: aprDMovimentosLista },
     { titulo: 'A pesquisa e os filtros',
-      texto: 'Escreve na pesquisa ou usa os chips do período, do tipo, do imóvel e da categoria; o × de um chip ligado limpa só esse. O funil abre o resto, e no computador o <b>Exportar CSV</b> leva os teus movimentos para o Excel.',
+      texto: 'Escreve na pesquisa ou usa os chips do período, do tipo, do imóvel e da categoria; o × de um chip ligado limpa só esse. O funil abre o resto, e no computador o <b>Exportar folha de cálculo</b> leva os teus movimentos para o Excel.',
       maquete: aprDMovimentosFiltros },
     { titulo: 'Tocar abre, segurar seleciona', texto: aprDMovimentosFichaTexto, maquete: aprDMovimentosFicha },
     { titulo: 'Registar um movimento', texto: aprDMovimentosCriarTexto, maquete: aprDMovimentosCriar,

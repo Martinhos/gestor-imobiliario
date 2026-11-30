@@ -14,7 +14,7 @@ import { chamar, corpoDe, MASTER, SUPORTE, DEV, ADMIN, COMERCIAL, SEM_CARGO } fr
 import { rotasEquipaApi } from '../worker/src/equipa-api.js';
 import { sincronizarKanban } from '../worker/src/rotas/kanban.js';
 import { CSP_ANEXO } from '../worker/src/lib/http.js';
-import { cartaoDoPedido, colunaDepoisDoComentario } from '../worker/src/lib/kanban.js';
+import { cartaoDoPedido, colunaDepoisDoComentario, colunaDoComentarioQa } from '../worker/src/lib/kanban.js';
 
 const K = '/api/equipa/kanban';
 // uma imagem PNG de 1×1, a mesma dos testes do QA
@@ -125,7 +125,7 @@ describe('as portas do kanban', () => {
       if (comCorpo) assert.equal(request.bodyUsed, false, method + ' ' + path + ' leu o corpo');
     }
     assert.equal(uma(env, 'SELECT COUNT(*) AS n FROM kanban_cartoes').n, 0);
-    assert.equal(uma(env, 'SELECT COUNT(*) AS n FROM kanban_colunas').n, 5, 'as colunas ficam como a migração as semeou');
+    assert.equal(uma(env, 'SELECT COUNT(*) AS n FROM kanban_colunas').n, 7, 'as colunas ficam como as migrações as semearam');
     assert.deepEqual(await auditoria(env), [], 'nada no rasto');
   });
 
@@ -560,44 +560,44 @@ describe('os comentários', () => {
 });
 
 /* KAN-116: em Human Tests o Martinho aceita ou recusa, e recusar é comentar
-   o que está mal — o comentário de uma pessoa devolve o cartão a Auto Tests,
-   a fila do Claude. Os cartões de um pedido seguem o pedido, e o Claude
-   comenta sem mexer na coluna. */
-describe('um comentário em Human Tests devolve o cartão a Auto Tests', () => {
+   o que está mal — o comentário de uma pessoa devolve o cartão a A fazer
+   (KAN-140; antes ia a Auto Tests, que só o Claude marca). Desde 2026-11-16 (KAN-137) também o cartão de
+   um pedido: o comentário devolve-o sem mexer no pedido. O Claude comenta sem mexer na coluna. */
+describe('um comentário em Human Tests devolve o cartão a A fazer', () => {
   // o Claude como o scripts/kanban.mjs o assina (autor id «claude»), se algum dia passar pela rota
   const CLAUDE = { discordId: 'claude', nome: 'Claude', papel: 'dev', papeis: ['dev'] };
   const comentar = (env, eu, chave, texto) => ir(env, eu, 'POST', K + '/cartoes/' + chave + '/comentarios', { texto });
   const linhasColuna = (env, id) => todas(env, "SELECT antes, depois, autor_id, autor_nome FROM kanban_historico WHERE cartao_id = ? AND campo = 'coluna' ORDER BY id", id);
 
-  test('de uma pessoa leva o cartão ao topo de Auto Tests, com a linha «coluna» assinada por ela', async () => {
+  test('de uma pessoa leva o cartão ao topo de A fazer, com a linha «coluna» assinada por ela', async () => {
     const env = ambiente();
-    const ja = await novoCartao(env, MASTER, { coluna_id: 'auto-tests' });
+    const ja = await novoCartao(env, MASTER, { coluna_id: 'a-fazer' });
     const c = await novoCartao(env, MASTER, { coluna_id: 'human-tests', titulo: 'O aviso no Samsung' });
     const r = await comentar(env, DEV, c.chave, 'No Samsung o aviso ainda não aparece.');
     assert.equal(r.status, 200);
-    assert.equal(r.coluna_id, 'auto-tests', 'a resposta diz a coluna nova');
+    assert.equal(r.coluna_id, 'a-fazer', 'a resposta diz a coluna nova');
     assert.equal(r.comentario.texto, 'No Samsung o aviso ainda não aparece.');
-    assert.deepEqual(await ordemDe(env, 'auto-tests'), [c.chave, ja.chave], 'no topo de Auto Tests');
+    assert.deepEqual(await ordemDe(env, 'a-fazer'), [c.chave, ja.chave], 'no topo de A fazer');
     assert.deepEqual(await ordemDe(env, 'human-tests'), []);
     const k = uma(env, 'SELECT coluna_id, concluido_at, updated_at FROM kanban_cartoes WHERE id = ?', c.id);
-    assert.deepEqual([k.coluna_id, k.concluido_at, k.updated_at], ['auto-tests', null, r.comentario.created_at]);
-    assert.deepEqual(linhasColuna(env, c.id), [{ antes: 'human-tests', depois: 'auto-tests', autor_id: 'd1', autor_nome: 'Dina' }]);
+    assert.deepEqual([k.coluna_id, k.concluido_at, k.updated_at], ['a-fazer', null, r.comentario.created_at]);
+    assert.deepEqual(linhasColuna(env, c.id), [{ antes: 'human-tests', depois: 'a-fazer', autor_id: 'd1', autor_nome: 'Dina' }]);
     assert.deepEqual(todas(env, 'SELECT texto, autor_id FROM kanban_comentarios WHERE cartao_id = ?', c.id),
       [{ texto: 'No Samsung o aviso ainda não aparece.', autor_id: 'd1' }]);
-    // já em Auto Tests: o comentário seguinte não mexe em nada
+    // já em A fazer: o comentário seguinte não mexe em nada
     const r2 = await comentar(env, SUPORTE, c.chave, 'E no Chrome também.');
-    assert.equal(r2.coluna_id, 'auto-tests');
+    assert.equal(r2.coluna_id, 'a-fazer');
     assert.equal(linhasColuna(env, c.id).length, 1);
     assert.deepEqual((await rastoKanban(env)).filter((x) => x.startsWith('kanban.comentar')), ['kanban.comentar ' + c.chave, 'kanban.comentar ' + c.chave]);
     // numa coluna vazia, o lugar é o 0, como o mover para o topo
     const v = await novoCartao(env, MASTER, { coluna_id: 'human-tests' });
-    await ir(env, DEV, 'POST', K + '/cartoes/' + ja.chave + '/mover', { coluna_id: 'a-fazer' });
-    await ir(env, DEV, 'POST', K + '/cartoes/' + c.chave + '/mover', { coluna_id: 'a-fazer' });
+    await ir(env, DEV, 'POST', K + '/cartoes/' + ja.chave + '/mover', { coluna_id: 'auto-tests' });
+    await ir(env, DEV, 'POST', K + '/cartoes/' + c.chave + '/mover', { coluna_id: 'auto-tests' });
     await comentar(env, DEV, v.chave, 'Falta o texto.');
     assert.equal(uma(env, 'SELECT posicao FROM kanban_cartoes WHERE id = ?', v.id).posicao, 0);
   });
 
-  test('noutra coluna, do Claude ou num cartão de um pedido, o comentário não move', async () => {
+  test('noutra coluna ou do Claude, o comentário não move; o cartão de um pedido volta a A fazer sem mexer no pedido (KAN-137)', async () => {
     const env = ambiente();
     for (const col of ['a-fazer', 'auto-tests', 'concluido', 'para-depois']) {
       const c = await novoCartao(env, MASTER, { coluna_id: col });
@@ -614,43 +614,96 @@ describe('um comentário em Human Tests devolve o cartão a Auto Tests', () => {
     assert.equal(rc.coluna_id, 'human-tests');
     assert.equal(uma(env, 'SELECT coluna_id FROM kanban_cartoes WHERE id = ?', doClaude.id).coluna_id, 'human-tests');
     assert.deepEqual(linhasColuna(env, doClaude.id), []);
-    // o cartão de um pedido segue o pedido: em Human Tests, comentar não o move nem mexe no pedido
+    // o cartão de um pedido em Human Tests também volta a A fazer (KAN-137), e o pedido fica como estava
     const pid = await novoPedido(env, await novaConta(env));
     await ir(env, SUPORTE, 'POST', '/api/equipa/pedidos/' + pid + '/aceitar');
     await ir(env, SUPORTE, 'POST', '/api/equipa/pedidos/' + pid + '/fechar');
     const k = cartaoDaOrigem(env, 'pedido', pid);
     assert.equal(k.coluna_id, 'human-tests');
     const pedidoAntes = uma(env, 'SELECT * FROM tickets WHERE id = ?', pid);
-    const rp = await comentar(env, SUPORTE, 'KAN-' + k.numero, 'Falei com a pessoa.');
-    assert.equal(rp.coluna_id, 'human-tests');
-    assert.equal(cartaoDaOrigem(env, 'pedido', pid).coluna_id, 'human-tests');
-    assert.deepEqual(uma(env, 'SELECT * FROM tickets WHERE id = ?', pid), pedidoAntes);
+    const rp = await comentar(env, MASTER, 'KAN-' + k.numero, 'O back office deve ser igual.');
+    assert.equal(rp.coluna_id, 'a-fazer', 'a resposta diz a coluna nova');
+    assert.equal(cartaoDaOrigem(env, 'pedido', pid).coluna_id, 'a-fazer');
+    assert.deepEqual(linhasColuna(env, k.id).pop(), { antes: 'human-tests', depois: 'a-fazer', autor_id: MASTER.discordId, autor_nome: MASTER.nome },
+      'a linha «coluna» assinada por quem comentou');
+    assert.deepEqual(uma(env, 'SELECT * FROM tickets WHERE id = ?', pid), pedidoAntes, 'o pedido não muda');
+    // e o Claude, num cartão de um pedido em Human Tests, também não o devolve
+    await ir(env, DEV, 'POST', K + '/cartoes/KAN-' + k.numero + '/mover', { coluna_id: 'human-tests' });
+    assert.equal((await comentar(env, CLAUDE, 'KAN-' + k.numero, 'Feito no dev.')).coluna_id, 'human-tests');
   });
 
-  test('num cartão de QA continua como antes: ticket e cartão a Auto Tests, de qualquer coluna', async () => {
+  /* KAN-137/KAN-138, como aconteceu: o cartão de um pedido da produção (sem
+     o ticket nesta base, trazido pelo kanban.mjs sincronizar) vai a Human
+     Tests à mão com o pedido ainda em resolução; o comentário devolve-o a A
+     fazer, e o Aceitar leva-o a Concluído. A sincronização seguinte não
+     desfaz nenhum dos dois: com o mesmo estado não mexe, e depois do promove
+     (a resposta proposta, o pedido fechado) não tira o cartão de Concluído. */
+  test('o comentário e o Aceitar num cartão de um pedido da produção ficam, sincronize-se o que se sincronizar', async () => {
     const env = ambiente();
-    for (const col of ['a-fazer', 'human-tests', 'concluido']) {
+    const t = { id: 'e9a0e3a6-0000-4000-8000-000000000137', subject: 'Bloquear zoom do tlm', body: 'O iPhone amplia.' };
+    const sinc = (estado, extra) => sincronizarKanban(env, Object.assign({ tipo: 'pedido', id: t.id, estado, agora: Date.now() }, extra));
+    assert.equal(await sinc('resolucao', { novo: Object.assign({ uuid: crypto.randomUUID() }, cartaoDoPedido(t)) }), true);
+    const k = cartaoDaOrigem(env, 'pedido', t.id);
+    const chave = 'KAN-' + k.numero;
+    assert.deepEqual([k.coluna_id, k.origem_estado], ['auto-tests', 'resolucao']);
+    // o Claude leva-o a Human Tests à mão, com o CI verde no dev
+    assert.equal((await ir(env, DEV, 'POST', K + '/cartoes/' + chave + '/mover', { coluna_id: 'human-tests' })).status, 200);
+    // o Martinho comenta: volta a A fazer
+    assert.equal((await comentar(env, MASTER, chave, 'Este ticket não passou para a fazer quando comentei. Porquê?')).coluna_id, 'a-fazer');
+    // o mesmo estado outra vez: nada se mexe
+    await sinc('resolucao');
+    assert.deepEqual([cartaoDaOrigem(env, 'pedido', t.id).coluna_id, cartaoDaOrigem(env, 'pedido', t.id).origem_estado], ['a-fazer', 'resolucao']);
+    // de novo em Human Tests, e o Aceitar (o mover para o topo de Concluído)
+    await ir(env, DEV, 'POST', K + '/cartoes/' + chave + '/mover', { coluna_id: 'human-tests' });
+    assert.equal((await ir(env, MASTER, 'POST', K + '/cartoes/' + chave + '/mover', { coluna_id: 'concluido', indice: 0 })).status, 200);
+    const aceite = cartaoDaOrigem(env, 'pedido', t.id);
+    assert.equal(aceite.coluna_id, 'concluido');
+    assert.ok(aceite.concluido_at);
+    const linhas = historicoDe(env, k.id).length;
+    // depois do promove: a resposta proposta e o pedido fechado não o tiram de Concluído
+    for (const estado of ['resolucao', 'proposta', 'concluido']) {
+      await sinc(estado);
+      const depois = cartaoDaOrigem(env, 'pedido', t.id);
+      assert.deepEqual([depois.coluna_id, depois.concluido_at], ['concluido', aceite.concluido_at], estado + ': fica em Concluído');
+    }
+    assert.equal(cartaoDaOrigem(env, 'pedido', t.id).origem_estado, 'concluido', 'o estado visto acompanha');
+    assert.equal(historicoDe(env, k.id).length, linhas, 'sem linhas de coluna novas');
+  });
+
+  test('num cartão de QA: ticket e cartão a A fazer de fora da fila; na fila ficam (KAN-140)', async () => {
+    const env = ambiente();
+    for (const [col, para] of [['a-fazer', 'a-fazer'], ['auto-tests', 'auto-tests'], ['human-tests', 'a-fazer'], ['concluido', 'a-fazer']]) {
       const { id } = await ir(env, DEV, 'POST', '/api/equipa/qa', { body: 'O botão não responde em ' + col, severity: 'incomoda' });
       const k = cartaoDaOrigem(env, 'qa', id);
       if (col !== 'a-fazer') await ir(env, DEV, 'POST', K + '/cartoes/KAN-' + k.numero + '/mover', { coluna_id: col });
+      const linhasAntes = linhasColuna(env, k.id).length;
       const r = await comentar(env, SUPORTE, 'KAN-' + k.numero, 'Ainda falha.');
-      assert.equal(r.coluna_id, 'auto-tests', col);
-      assert.equal(cartaoDaOrigem(env, 'qa', id).coluna_id, 'auto-tests', col + ': o cartão');
-      assert.equal(uma(env, 'SELECT status FROM qa_tickets WHERE id = ?', id).status, 'auto-tests', col + ': o ticket');
-      const ult = linhasColuna(env, k.id).pop();
-      assert.deepEqual([ult.antes, ult.depois, ult.autor_id], [col, 'auto-tests', 's1'], col + ': a linha assinada por quem comentou');
+      assert.equal(r.coluna_id, para, col);
+      assert.equal(cartaoDaOrigem(env, 'qa', id).coluna_id, para, col + ': o cartão');
+      assert.equal(uma(env, 'SELECT status FROM qa_tickets WHERE id = ?', id).status, para, col + ': o ticket');
+      if (para !== col) {
+        const ult = linhasColuna(env, k.id).pop();
+        assert.deepEqual([ult.antes, ult.depois, ult.autor_id], [col, para, 's1'], col + ': a linha assinada por quem comentou');
+      } else {
+        assert.equal(linhasColuna(env, k.id).length, linhasAntes, col + ': na fila, sem linha «coluna»');
+      }
       assert.equal(todas(env, 'SELECT id FROM kanban_comentarios WHERE cartao_id = ?', k.id).length, 1, col + ': o comentário uma vez');
     }
   });
 
-  test('a regra pura: só pessoas, só Human Tests, nunca pedidos', () => {
+  test('a regra pura: só pessoas, só Human Tests, os pedidos também (KAN-137)', () => {
     const k = (coluna_id, origem_tipo) => ({ coluna_id, origem_tipo: origem_tipo || null });
-    assert.equal(colunaDepoisDoComentario(k('human-tests'), 'd1'), 'auto-tests');
-    assert.equal(colunaDepoisDoComentario(k('human-tests', 'qa'), 'd1'), 'auto-tests');
-    assert.equal(colunaDepoisDoComentario(k('human-tests', 'pedido'), 'd1'), 'human-tests');
+    assert.equal(colunaDepoisDoComentario(k('human-tests'), 'd1'), 'a-fazer');
+    assert.equal(colunaDepoisDoComentario(k('human-tests', 'qa'), 'd1'), 'a-fazer');
+    assert.equal(colunaDepoisDoComentario(k('human-tests', 'pedido'), 'd1'), 'a-fazer');
+    assert.equal(colunaDepoisDoComentario(k('human-tests', 'pedido'), 'claude'), 'human-tests');
+    for (const col of ['a-fazer', 'auto-tests', 'concluido']) assert.equal(colunaDepoisDoComentario(k(col, 'pedido'), 'd1'), col);
     assert.equal(colunaDepoisDoComentario(k('human-tests'), 'claude'), 'human-tests');
     assert.equal(colunaDepoisDoComentario(k('human-tests'), 'automatico'), 'human-tests');
     for (const col of ['a-fazer', 'auto-tests', 'concluido', 'para-depois', 'uma-nova']) assert.equal(colunaDepoisDoComentario(k(col), 'd1'), col);
+    // um ticket de QA: A fazer de fora da fila; na fila (A fazer, Auto Tests) fica (KAN-140)
+    assert.deepEqual(['a-fazer', 'auto-tests', 'human-tests', 'concluido', 'para-depois', 'uma-nova'].map(colunaDoComentarioQa),
+      ['a-fazer', 'auto-tests', 'a-fazer', 'a-fazer', 'a-fazer', 'a-fazer']);
   });
 });
 
@@ -757,7 +810,7 @@ describe('as colunas', () => {
       assert.match(r.error, /Só o master/);
     }
     const r = await ir(env, MASTER, 'POST', K + '/colunas', { nome: '  Em   revisão ' });
-    assert.deepEqual({ ...r.coluna, id: 'x' }, { id: 'x', nome: 'Em revisão', ordem: 6, fim: false, fixa: false, total: 0 });
+    assert.deepEqual({ ...r.coluna, id: 'x' }, { id: 'x', nome: 'Em revisão', ordem: 8, fim: false, fixa: false, total: 0 });
     const col = r.coluna;
     let x = await ir(env, MASTER, 'POST', K + '/colunas', { nome: 'EM REVISÃO' });
     assert.equal(x.status, 409);
@@ -779,7 +832,7 @@ describe('as colunas', () => {
     assert.equal((await ir(env, MASTER, 'PATCH', K + '/colunas/a-fazer', { nome: 'feito' })).status, 409, 'nome repetido');
     assert.equal((await ir(env, MASTER, 'PATCH', K + '/colunas/nao-ha', { nome: 'Z' })).status, 404);
 
-    const ids = ['para-depois', col.id, 'a-fazer', 'auto-tests', 'human-tests', 'concluido'];
+    const ids = ['para-depois', col.id, 'a-fazer', 'auto-tests', 'human-tests', 'staging', 'adiado', 'concluido'];
     for (const mau of [ids.slice(1), ids.concat('a-fazer'), ['a-fazer', ...ids.slice(1).map((i) => (i === 'a-fazer' ? 'nao-ha' : i))], 'x']) {
       const o = await ir(env, MASTER, 'POST', K + '/colunas/ordem', { ids: mau });
       assert.equal(o.status, 400, JSON.stringify(mau));
@@ -803,7 +856,7 @@ describe('as colunas', () => {
 
   test('o quadro tem no máximo 20 colunas', async () => {
     const env = ambiente();
-    for (let i = 6; i <= 20; i++) assert.equal((await ir(env, MASTER, 'POST', K + '/colunas', { nome: 'C' + i })).status, 200);
+    for (let i = 8; i <= 20; i++) assert.equal((await ir(env, MASTER, 'POST', K + '/colunas', { nome: 'C' + i })).status, 200);
     assert.equal((await ir(env, MASTER, 'POST', K + '/colunas', { nome: 'C21' })).status, 409);
   });
 });
@@ -827,7 +880,8 @@ describe('o quadro', () => {
     const q = await quadro(env, SUPORTE);
     assert.deepEqual(q.colunas.map((x) => [x.id, x.nome, x.ordem, x.fim, x.fixa, x.total]), [
       ['a-fazer', 'A fazer', 1, false, true, 2], ['auto-tests', 'Auto Tests', 2, false, true, 1], ['human-tests', 'Human Tests', 3, false, true, 0],
-      ['concluido', 'Concluído', 4, true, true, 1], ['para-depois', 'Para depois', 5, false, false, 0],
+      ['staging', 'Staging', 4, true, true, 0], ['adiado', 'Adiado', 5, true, true, 0],
+      ['concluido', 'Produção', 6, true, true, 1], ['para-depois', 'Para depois', 7, false, false, 0],
     ]);
     assert.deepEqual(q.cartoes.map((x) => x.chave), [kq, a.chave, b.chave, c.chave], 'por coluna e, dentro dela, pela posição (sem o removido)');
     assert.equal(a.chave, 'KAN-91', 'o número segue o maior, mesmo de um removido');

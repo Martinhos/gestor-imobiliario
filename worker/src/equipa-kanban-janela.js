@@ -574,28 +574,98 @@ function kbColmFocar(id) {
     if (b && b.focus) b.focus();
   });
 }
-/* O ⋯ de uma coluna: as ações dela numa lista, no lugar da lista das
-   colunas (o pé diz Voltar): Subir e Descer, Renomear, Marcar de fim (ou
-   Tirar de fim) e Remover, que as fixas não têm. Feita a ação, a lista volta.
-   Recebe: id — o id da coluna.
-   Devolve: nada — troca o conteúdo da janela. */
-function kbColunaMenu(id) {
+/* O ⋯ de uma coluna: as ações dela numa lista. Vindo da lista das colunas,
+   fica no lugar dela (o pé diz Voltar): Subir e Descer, Renomear, Marcar de
+   fim (ou Tirar de fim) e Remover; feita a ação, a lista volta. As fixas só
+   têm a ordem e Renomear: não se removem, e a marca de fim delas o servidor
+   recusa (são as da sincronização: muda-se o nome, não o fim). Vindo do quadro (o ⋯ no cabeçalho da coluna,
+   equipa-kanban-filtros.js:kbColunaCabAcoes), é uma janela de opções sozinha
+   (o pé diz Fechar), com «Mover para a esquerda» e «Mover para a direita» no
+   lugar de Subir e Descer — no quadro as colunas estão lado a lado —; feita a
+   ação, a janela fecha e o quadro mostra o resultado (kbColunaFeitaNoQuadro).
+   Recebe: id — o id da coluna; modo (opcional) — 'quadro' quando vem do quadro.
+   Devolve: nada — troca o conteúdo da janela (ou abre-a, do quadro). */
+function kbColunaMenu(id, modo) {
   var c = kbColuna(id);
   if (!c || !kbEstado || !kbEu().master) return;
+  var doQuadro = modo === 'quadro';
   var ids = kbEstado.colunas.map(function (x) { return x.id; }), i = ids.indexOf(id), n = ids.length;
+  // do quadro, cada ação leva o modo no fim dos argumentos
   var op = function (acao, args, icone, rotulo, classe) {
-    return '<button type="button" class="btn lista kb-opcao' + (classe ? ' ' + classe : '') + '"' + comAcao(acao, args) + '>' + icone + rotulo + '</button>';
+    return '<button type="button" class="btn lista kb-opcao' + (classe ? ' ' + classe : '') + '"' + comAcao(acao, doQuadro ? args.concat(['quadro']) : args) + '>' + icone + rotulo + '</button>';
   };
-  var opcoes = (i > 0 ? op('kbColunaOrdem', [id, -1], ic('voltar', 'i-sm kb-i-cima'), 'Subir um lugar') : '') +
-    (i < n - 1 ? op('kbColunaOrdem', [id, 1], ic('voltar', 'i-sm kb-i-baixo'), 'Descer um lugar') : '') +
+  var antes = doQuadro ? [ic('voltar', 'i-sm'), 'Mover para a esquerda'] : [ic('voltar', 'i-sm kb-i-cima'), 'Subir um lugar'];
+  var depois = doQuadro ? [ic('voltar', 'i-sm kb-i-dir'), 'Mover para a direita'] : [ic('voltar', 'i-sm kb-i-baixo'), 'Descer um lugar'];
+  var opcoes = (i > 0 ? op('kbColunaOrdem', [id, -1], antes[0], antes[1]) : '') +
+    (i < n - 1 ? op('kbColunaOrdem', [id, 1], depois[0], depois[1]) : '') +
     op('kbColunaRenomear', [id], ic('kbEditar', 'i-sm'), 'Renomear') +
-    op('kbColunaFim', [id], ic('kbVisto', 'i-sm'), c.fim ? 'Tirar de fim' : 'Marcar de fim') +
+    (c.fixa ? '' : op('kbColunaFim', [id], ic('kbVisto', 'i-sm'), c.fim ? 'Tirar de fim' : 'Marcar de fim')) +
     (c.fixa ? '' : op('kbColunaRemover', [id], ic('kbRemover', 'i-sm'), 'Remover', 'texto-perigo'));
-  kbJanela(c.nome, '<div class="kb-opcoes">' + opcoes + '</div>', {
-    texto: kbColunaSelos(c) + ' ' + esc(kbConta(kbDaColuna(id).length, 'cartão', 'cartões')),
-    voltar: ['kbColunas', id], foco: '.kb-opcao',
+  var o = { texto: kbColunaSelos(c) + ' ' + esc(kbConta(kbDaColuna(id).length, 'cartão', 'cartões')), foco: '.kb-opcao' };
+  if (!doQuadro) o.voltar = ['kbColunas', id];
+  kbJanela(c.nome, '<div class="kb-opcoes">' + opcoes + '</div>', o);
+  kbJanelaAberta.vista = doQuadro ? 'quadro-menu' : 'colunas-menu';
+}
+/* O ⋯ de uma coluna no cabeçalho dela, no quadro.
+   Recebe: id — o id da coluna.
+   Devolve: o botão, ou null (sem quadro, ou a coluna já não existe). */
+function kbColunaMenuBotao(id) {
+  var q = el('kbQuadro');
+  if (!q) return null;
+  var bs = [].slice.call(q.querySelectorAll('.kb-col-menu'));
+  for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute('data-arg') === String(id)) return bs[i];
+  return null;
+}
+/* Leva a coluna à vista no quadro (no telemóvel, uma coluna de cada vez: a
+   que andou para o lado sai do ecrã), sem rolar a página mais do que é preciso.
+   Recebe: id — o id da coluna.
+   Devolve: nada. */
+function kbColunaAVista(id) {
+  var b = kbColunaMenuBotao(id), s = b && b.closest ? b.closest('.kb-col') : null;
+  if (s && typeof s.scrollIntoView === 'function') {
+    try { s.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: kbReduzido() ? 'auto' : 'smooth' }); } catch (e) { /* fica onde está */ }
+  }
+}
+/* As opções de uma janela de ⋯ enquanto o servidor responde: paradas, e a lista diz que espera.
+   Recebe: sim — true enquanto espera.
+   Devolve: nada. */
+function kbOpcoesOcupadas(sim) {
+  var d = el('dialogo');
+  if (!d || !d.querySelectorAll) return;
+  [].slice.call(d.querySelectorAll('.kb-opcao')).forEach(function (b) { b.disabled = !!sim; });
+  var l = d.querySelector('.kb-opcoes');
+  if (l) { if (sim) l.setAttribute('aria-busy', 'true'); else l.removeAttribute('aria-busy'); }
+}
+/* Uma ação do ⋯ de uma coluna no quadro: as opções esperam pelo servidor;
+   feita, kbColunaFeitaNoQuadro; recusada, a janela fica aberta com o porquê
+   (kbErroNasColunas) e as opções voltam a responder.
+   Recebe: j — a janela do ⋯; pedido — função que faz o pedido e devolve a
+   promessa; msg — a frase do aviso; foco (opcional) — o id da coluna que
+   recebe o foco e fica à vista.
+   Devolve: Promise. */
+function kbColunaNoQuadro(j, pedido, msg, foco) {
+  if (!j || j.ocupado) return Promise.resolve();
+  j.ocupado = true;
+  kbOpcoesOcupadas(true);
+  return pedido().then(function () { return kbColunaFeitaNoQuadro(j, msg, foco); }, function (e) {
+    if (kbJanelaAberta === j) { j.ocupado = false; kbOpcoesOcupadas(false); }
+    kbErroNasColunas(e);
   });
-  kbJanelaAberta.vista = 'colunas-menu';
+}
+/* Feita uma ação vinda do quadro: relê-o (o nome novo, a coluna no sítio
+   novo, a marca de fim), leva a coluna à vista, fecha a janela que a fez —
+   sem abrir a lista das colunas — e diz o que se fez. O foco, ao fechar,
+   vai para o ⋯ da coluna (o de antes foi desenhado de novo).
+   Recebe: j — a janela que fez a mudança; msg — a frase do aviso; foco (opcional) — o id da coluna.
+   Devolve: Promise. */
+function kbColunaFeitaNoQuadro(j, msg, foco) {
+  return kbRecarregar().then(function () {
+    var b = foco ? kbColunaMenuBotao(foco) : null;
+    if (j && b) j.origem = b;
+    if (foco) kbColunaAVista(foco);
+    if (j && kbJanelaAberta === j && !j.saindo) kbJanelaSai();
+    avisar(msg);
+  });
 }
 /* Depois de mudar as colunas: relê o quadro, volta à lista das colunas (se
    a janela ainda é a delas, ou a janela j que fez a mudança — o renomear e
@@ -640,37 +710,58 @@ function kbColunasGravar(ids, foco) {
     kbErroNasColunas(e);
   });
 }
-/* Sobe ou desce uma coluna um lugar (o ⋯ dela).
-   Recebe: id; dir — -1 sobe, 1 desce.
+/* Sobe ou desce uma coluna um lugar (o ⋯ dela). Do quadro, é para a
+   esquerda ou para a direita, e espera pelo servidor (kbColunaNoQuadro).
+   Recebe: id; dir — -1 sobe (esquerda), 1 desce (direita); modo (opcional) — 'quadro' quando vem do quadro.
    Devolve: nada. */
-function kbColunaOrdem(id, dir) {
+function kbColunaOrdem(id, dir, modo) {
   var ids = kbEstado.colunas.map(function (c) { return c.id; }), i = ids.indexOf(id), j = i + Number(dir);
   if (i < 0 || j < 0 || j >= ids.length) return;
-  kbColunasGravar(kbColmOrdem(ids, i, j), id);
+  var nova = kbColmOrdem(ids, i, j);
+  if (modo === 'quadro') {
+    var c = kbColuna(id);
+    kbColunaNoQuadro(kbJanelaAberta, function () { return enviar('/api/equipa/kanban/colunas/ordem', { ids: nova }); },
+      '«' + c.nome + '» passou um lugar para a ' + (Number(dir) < 0 ? 'esquerda' : 'direita') + '.', id);
+    return;
+  }
+  kbColunasGravar(nova, id);
 }
-/* Marca ou tira uma coluna de fim.
-   Recebe: id.
+/* Marca ou tira uma coluna de fim. Do quadro, a janela fecha no fim (kbColunaNoQuadro).
+   Recebe: id; modo (opcional) — 'quadro' quando vem do quadro.
    Devolve: nada. */
-function kbColunaFim(id) {
+function kbColunaFim(id, modo) {
   var c = kbColuna(id);
   if (!c) return;
-  pedir('/api/equipa/kanban/colunas/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fim: !c.fim }) })
-    .then(function () { return kbDepoisDasColunas(c.fim ? '«' + c.nome + '» deixou de ser de fim.' : '«' + c.nome + '» passou a ser de fim.', null, id); }).catch(kbErroNasColunas);
+  var msg = c.fim ? '«' + c.nome + '» deixou de ser de fim.' : '«' + c.nome + '» passou a ser de fim.';
+  var pedido = function () {
+    return pedir('/api/equipa/kanban/colunas/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fim: !c.fim }) });
+  };
+  if (modo === 'quadro') { kbColunaNoQuadro(kbJanelaAberta, pedido, msg, id); return; }
+  pedido().then(function () { return kbDepoisDasColunas(msg, null, id); }).catch(kbErroNasColunas);
 }
-/* Remove uma coluna (o servidor recusa as fixas e as que têm cartões, e diz porquê).
-   Recebe: id.
+/* Remove uma coluna (o servidor recusa as fixas e as que têm cartões, e diz
+   porquê). Do quadro, a janela fecha no fim e o foco vai para o ⋯ da coluna
+   que ficou no lugar dela (a seguinte, ou a de antes na última).
+   Recebe: id; modo (opcional) — 'quadro' quando vem do quadro.
    Devolve: nada. */
-function kbColunaRemover(id) {
-  var c = kbColuna(id);
-  pedir('/api/equipa/kanban/colunas/' + encodeURIComponent(id), { method: 'DELETE' })
-    .then(function () { return kbDepoisDasColunas('Coluna «' + (c ? c.nome : id) + '» removida.'); }).catch(kbErroNasColunas);
+function kbColunaRemover(id, modo) {
+  var c = kbColuna(id), msg = 'Coluna «' + (c ? c.nome : id) + '» removida.';
+  var pedido = function () { return pedir('/api/equipa/kanban/colunas/' + encodeURIComponent(id), { method: 'DELETE' }); };
+  if (modo === 'quadro') {
+    var ids = kbEstado.colunas.map(function (x) { return x.id; }), i = ids.indexOf(id);
+    kbColunaNoQuadro(kbJanelaAberta, pedido, msg, ids[i + 1] || ids[i - 1] || null);
+    return;
+  }
+  pedido().then(function () { return kbDepoisDasColunas(msg); }).catch(kbErroNasColunas);
 }
-/* Renomeia uma coluna; feito, a janela volta à lista das colunas.
-   Recebe: id.
+/* Renomeia uma coluna; feito, a janela volta à lista das colunas — ou,
+   vinda do quadro, fecha e o quadro mostra o nome novo (kbColunaFeitaNoQuadro).
+   Recebe: id; modo (opcional) — 'quadro' quando vem do quadro.
    Devolve: nada — abre a janela. */
-function kbColunaRenomear(id) {
+function kbColunaRenomear(id, modo) {
   var c = kbColuna(id);
   if (!c) return;
+  var doQuadro = modo === 'quadro';
   kbJanela('Renomear «' + c.nome + '»', kbCampoHtml('kbF-coluna-nome', 'Nome', true, 'text', c.nome, 'Ex: Em revisão', 60), {
     foco: '#kbF-coluna-nome',
     aoConfirmar: function () {
@@ -678,9 +769,12 @@ function kbColunaRenomear(id) {
       marcarErro('kbF-coluna-nome', nome ? '' : 'Escreve um nome.');
       if (!nome) return false;
       return pedir('/api/equipa/kanban/colunas/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: nome }) })
-        .then(function () { return kbDepoisDasColunas('Coluna renomeada.', j, id); });
+        .then(function () {
+          return doQuadro ? kbColunaFeitaNoQuadro(j, '«' + c.nome + '» passou a chamar-se «' + nome + '».', id) : kbDepoisDasColunas('Coluna renomeada.', j, id);
+        });
     },
   });
+  if (doQuadro) kbJanelaAberta.vista = 'quadro-renomear';
 }
 /* Adiciona uma coluna (vai para o fim do quadro); feito, a janela volta à lista das colunas.
    Devolve: nada — abre a janela. */
@@ -933,12 +1027,13 @@ function kbSairDaJanela(alvo) {
 ACOES.kbConfirmar = function () { kbConfirmar(); };
 ACOES.kbFecharJanela = function () { kbFecharJanela(); };
 ACOES.kbColunas = function (d) { kbColunas(d.arg); };
-ACOES.kbColunaMenu = function (d) { kbColunaMenu(d.arg); };
+// o ⋯ do cabeçalho de uma coluna no quadro leva 'quadro' (o clique que acaba um arrasto do quadro não o abre)
+ACOES.kbColunaMenu = function (d) { if (d.arg2 === 'quadro' && kbDepoisDeArrastar()) return; kbColunaMenu(d.arg, d.arg2); };
 ACOES.kbColunaNova = function () { kbColunaNova(); };
-ACOES.kbColunaRenomear = function (d) { kbColunaRenomear(d.arg); };
-ACOES.kbColunaOrdem = function (d) { kbColunaOrdem(d.arg, d.arg2); };
-ACOES.kbColunaFim = function (d) { kbColunaFim(d.arg); };
-ACOES.kbColunaRemover = function (d) { kbColunaRemover(d.arg); };
+ACOES.kbColunaRenomear = function (d) { kbColunaRenomear(d.arg, d.arg2); };
+ACOES.kbColunaOrdem = function (d) { kbColunaOrdem(d.arg, d.arg2, d.arg3); };
+ACOES.kbColunaFim = function (d) { kbColunaFim(d.arg, d.arg2); };
+ACOES.kbColunaRemover = function (d) { kbColunaRemover(d.arg, d.arg2); };
 
 /* Os ouvintes da janela: o dedo que pousa (na pega de uma coluna, ou na
    folha), e o clique que o browser dá a seguir a um arrasto da folha, que
@@ -1070,6 +1165,9 @@ dialog.janela.kb-dlg.kb-sai::backdrop{animation:kbVeuSai var(--medio) var(--curv
   transition:transform var(--rapido) var(--curva)}
 .kb-i-cima{transform:rotate(90deg)}
 .kb-i-baixo{transform:rotate(-90deg)}
+/* === kanban-11-30b quadro: a seta para a direita do ⋯ da coluna no quadro === */
+.kb-i-dir{transform:rotate(180deg)}
+/* === fim: kanban-11-30b quadro === */
 .kb-marcar{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer}
 .kb-marcar input{width:20px;height:20px;accent-color:var(--accent)}
 /* com menos movimento, a linha agarrada segue o dedo, mas as outras não deslizam: saltam para o lugar */

@@ -134,6 +134,32 @@ function posicaoPop(botao, limite, quer, folga){
   };
 }
 
+/* Onde fica, na horizontal, um menu que o CSS encostou a um lado do botão.
+
+   O .menupop encosta-se à direita do botão (right:0) e cresce para a
+   esquerda: num botão do lado esquerdo do ecrã saía por lá fora — medido no
+   «Mover» da janela de um Erro sem ticket (KAN-121), que fica sozinho à
+   esquerda do rodapé: o menu de 200px começava em -30px a 384 e em -42px a
+   360. Quando não cabe onde o CSS o pôs, encosta-se ao outro lado do botão
+   (alinhado à esquerda dele); se nem assim couber, fica dentro do limite,
+   o mais perto possível de onde estava. Um menu mais largo do que o limite
+   começa na ponta da esquerda (ler o princípio das opções vale mais).
+
+   Recebe: botao — {left,right} do botão em px do ecrã; limite — {left,right}
+   do espaço utilizável; largura — a do menu (px, sem transform); esq — onde o
+   CSS pôs a esquerda do menu (px do ecrã); folga (opcional) — margem a deixar
+   nas pontas (10 por omissão).
+   Devolve: a esquerda nova (px do ecrã), ou null quando já cabe onde está. */
+function encostoPop(botao, limite, largura, esq, folga){
+  folga = folga == null ? 10 : folga;
+  const min = limite.left + folga, max = limite.right - folga - largura;
+  const cabe = (x) => x >= min - 0.5 && x <= max + 0.5;
+  if(cabe(esq))return null;
+  /* os dois encostos ao botão: à direita dele (o do CSS) e à esquerda */
+  for(const x of [botao.right - largura, botao.left])if(cabe(x))return x;
+  return max < min ? min : Math.min(Math.max(esq, min), max);
+}
+
 /* Mede o que rodeia o menu e aplica o que o posicaoPop decidir.
 
    Sem isto, um menu perto do fundo abria para baixo e ficava cortado pelo
@@ -153,28 +179,47 @@ function ajustarPop(p){
   if(!p)return;
   const btn=p.parentNode.querySelector('.selbtn,.iconbtn')||p.previousElementSibling;
   if(!btn)return;
-  /* repor antes de medir: uma medição feita sobre o ajuste anterior herda-o */
+  /* repor antes de medir: uma medição feita sobre o ajuste anterior herda-o
+     (o encosto de lado só se desfaz quando foi este a pô-lo: o data-encosto) */
   p.style.top='';p.style.bottom='';p.style.maxHeight='';
+  if(typeof p.hasAttribute==='function'&&p.hasAttribute('data-encosto')){p.style.left='';p.style.right='';p.style.width='';p.style.transformOrigin='';p.removeAttribute('data-encosto');}
   /* O espaço é o que TODOS os antepassados que cortam deixam ver, e não só o
      primeiro: um grupo de formulário que corta (o .sect de cantos redondos)
      pode estar meio rolado para fora do corpo do modal, e medir só por ele
      abria o menu para cima por cima do corpo (6px cortados no telemóvel
      deitado). */
-  let limite={top:0,bottom:window.innerHeight};
+  let limite={top:0,bottom:window.innerHeight,left:0,right:window.innerWidth};
   for(let a=p.parentElement;a&&a!==document.body;a=a.parentElement){
     const cs=getComputedStyle(a);
     if(/hidden|auto|scroll/.test(cs.overflow+cs.overflowX+cs.overflowY)){
       const r=a.getBoundingClientRect();
-      limite={top:Math.max(limite.top,r.top),bottom:Math.min(limite.bottom,r.bottom)};
+      limite={top:Math.max(limite.top,r.top),bottom:Math.min(limite.bottom,r.bottom),
+        left:Math.max(limite.left,r.left),right:Math.min(limite.right,r.right)};
     }
   }
   /* offsetHeight e não getBoundingClientRect().height: o menu entra com um
      scale(.96) (index.html:.selpop.on) e o rect vem afetado pelo transform —
      media-se 4% a menos e a decisão de virar para cima saía errada à tangente.
      O offsetHeight é a caixa de maquetização, que o transform não toca. */
-  const d=posicaoPop(btn.getBoundingClientRect(),limite,p.offsetHeight);
+  const rb=btn.getBoundingClientRect();
+  const d=posicaoPop(rb,limite,p.offsetHeight);
   if(d.lado==='cima'){p.style.top='auto';p.style.bottom='calc(100% + 5px)';}
   if(d.maxHeight)p.style.maxHeight=d.maxHeight+'px';
+  /* Na horizontal, pelo mesmo princípio (encostoPop). A esquerda vem do
+     offsetLeft (sem o scale da entrada) somado à caixa do pai posicionado;
+     um menu solto em position:fixed (o popAnchor dos filtros) não tem
+     offsetParent e fica com o que esse lhe der. */
+  const op=p.offsetParent;
+  if(!op)return;
+  const ro=op.getBoundingClientRect(),base=ro.left+op.clientLeft-op.scrollLeft;
+  const w=p.offsetWidth,esq=base+p.offsetLeft;
+  const x=encostoPop(rb,limite,w,esq);
+  if(x==null)return;
+  p.setAttribute('data-encosto','');
+  /* a largura fica presa: um .selpop com left e right a 0 tirava-a dos dois */
+  p.style.width=w+'px';p.style.right='auto';p.style.left=Math.round(x-base)+'px';
+  /* a entrada cresce a partir do botão, e não do canto onde o CSS a pôs */
+  p.style.transformOrigin=Math.round(Math.min(Math.max(rb.left+rb.width/2-x,0),w))+'px '+(d.lado==='cima'?'bottom':'top');
 }
 
 // Abre o dropdown de um sel() — ou fecha-o, se já estava aberto. Fecha os
@@ -459,13 +504,15 @@ function abrirSeletorFicheiros(id){
    <input type=file> escondido; onPick — nome de uma função global chamada quando
    se escolhem ficheiros (recebe o input e, se opts.arg existir, esse argumento);
    delFn — nome de uma função global que apaga pelo id (só corre depois da
-   confirmação); opts (opcional) — {photos,move,arg,addLabel,hint}: modo
+   confirmação); opts (opcional) — {photos,move,arg,addLabel,hint,accept}: modo
    fotografias com miniaturas, puxador de reordenação, argumento extra do onPick,
-   rótulo do botão de adicionar e nota por baixo.
+   rótulo do botão de adicionar, nota por baixo (HTML, já escapado) e os tipos
+   que o seletor oferece (o accept do input: 'image/*,application/pdf' nos
+   movimentos; as fotografias são sempre 'image/*').
    Devolve: string de HTML do bloco, pronta a inserir com innerHTML. */
 function fileBlock(label,list,inputId,onPick,delFn,opts){
   opts=opts||{};
-  const photos=opts.photos;
+  const photos=opts.photos,accept=photos?'image/*':(opts.accept||'');
   return `<div>${label?`<div class="flabel">${esc(label)}</div>`:''}
     ${list.length?(photos?
       `<div class="list u-g-8px">${list.map((f,i)=>`<div class="prow">
@@ -480,7 +527,7 @@ function fileBlock(label,list,inputId,onPick,delFn,opts){
             <div class="small">${kb(f.size)}${f.added?' · '+dPT(f.added):''}</div></div>
           <button type="button" class="btn sm danger u-minw-40px u-minh-40px" aria-label="Apagar o ficheiro" data-click="delFileConfirm('${jsq(delFn)}','${jsq(f.id)}','ficheiro')">${ic('trash',14)}</button>
         </div></div>`).join('')}</div>`):''}
-    <input type="file" id="${esc(inputId)}" multiple ${photos?'accept="image/*"':''} class="u-d-none" data-change="escolherFicheirosDoBloco(this,'${jsq(onPick)}','${jsq(opts.arg||'')}')">
+    <input type="file" id="${esc(inputId)}" multiple ${accept?`accept="${esc(accept)}"`:''} class="u-d-none" data-change="escolherFicheirosDoBloco(this,'${jsq(onPick)}','${jsq(opts.arg||'')}')">
     <button type="button" class="btn sm u-mt-9px" data-click="abrirSeletorFicheiros('${jsq(inputId)}')">${ic(photos?'photo':'clip',14)} ${opts.addLabel||(photos?'Adicionar fotos':'Adicionar ficheiro')}</button>
     ${opts.hint?`<div class="hint u-mt-8px">${opts.hint}</div>`:''}</div>`;
 }
@@ -840,6 +887,8 @@ Object.defineProperty(window,'onSave',{configurable:true,
   set(v){const t=modalTop();if(t)t.onSave=v}});
 // Constrói e devolve o esqueleto DOM de uma janela vazia (véu, cabeçalho com X,
 // corpo e rodapé) — quem chama pendura-o no body e preenche-o com o fillModal.
+// A seta para trás não nasce aqui: o setaDaPilha põe-na quando a janela fica
+// por cima de outra.
 // Devolve: o elemento DOM da janela (div.modal.open), ainda por pendurar no documento.
 function modalLayer(){
   const m=document.createElement('div');m.className='modal open';
@@ -880,6 +929,39 @@ function promote(el){
   [].slice.call(el.querySelectorAll('[data-mid]')).forEach(x=>{x.id=x.getAttribute('data-mid');x.removeAttribute('data-mid')});
   el.classList.remove('under');el.removeAttribute('aria-hidden');try{el.inert=false}catch(e){}
 }
+/* A seta para trás das janelas empilhadas (KAN-180: «Quando há vários
+   modais sobrepostos, no header deve aparecer uma seta para trás que fecha o
+   modal atual. O X fecha todos os modais de uma só vez»). Com duas ou mais
+   janelas, a de cima tem, à esquerda do título, a seta que dá um passo atrás
+   — o mesmo caminho do «voltar» do Android (closeModal('voltar'): com
+   alterações por guardar, pergunta) — e o X passa a dizer que fecha todas
+   (closeModal('x') despeja a pilha, fecharTodas). Com uma janela só, não há
+   seta e o X é o de sempre. A seta nasce e sai do DOM, e não se esconde: o
+   primeiro botão do cabeçalho de uma janela sozinha continua a ser o X.
+   Corre sempre que a janela de cima muda (openModal, closeModal, fecharTodas):
+   as de baixo ficam como estavam, inertes, e acertam-se quando voltarem a
+   ser a de cima.
+   Devolve: nada — põe ou tira a seta da janela de cima, a marca .empilhada
+   (estilos.css: .modal.empilhada, .jan-voltar) e o rótulo do X. */
+function setaDaPilha(){
+  const L=modalTop(),el=L&&L.el;
+  if(!el||typeof el.querySelector!=='function')return;
+  const cab=el.querySelector('.head');
+  if(!cab||typeof cab.querySelector!=='function')return;
+  const quer=modalStack.length>1,tem=cab.querySelector('.jan-voltar');
+  if(quer&&!tem)cab.insertAdjacentHTML('afterbegin',`<button type="button" class="iconbtn jan-voltar" data-toca="camada" data-click="closeModal('voltar')" aria-label="Voltar">${ic('chev')}</button>`);
+  else if(!quer&&tem)tem.remove();
+  const x=cab.querySelector(`[data-click="closeModal('x')"]`);
+  if(x)x.setAttribute('aria-label',quer?'Fechar todas as janelas':'Fechar');
+  if(el.classList&&typeof el.classList.add==='function'){if(quer)el.classList.add('empilhada');else el.classList.remove('empilhada')}
+}
+/* A janela tem alterações por guardar? Só conta o que veio de um dedo ou de
+   um teclado (tocado) e que ainda difere do que ela tinha ao abrir (snap).
+   Recebe: L — a camada.
+   Devolve: true se fechá-la deita trabalho fora. */
+function porGuardar(L){
+  return !!(L&&L.tocado&&L.snap!=null&&L.el&&modalSnap(L.el)!==L.snap);
+}
 /* As etiquetas que se tiram de todo o HTML que entra numa janela, por mais
    nenhuma razão senão defesa em profundidade: uma ação declarada chega às
    funções que recebem HTML (openModal, fillModal, confirmModal, pickModal), e
@@ -902,7 +984,7 @@ function semEtiquetasQueCorrem(h){return String(h==null?'':h).replace(ETIQUETAS_
    o Chrome e o Android escrevem o formato sozinhos, o iPhone deixa o campo em
    branco. Corre depois de cada corpo posto no DOM (fillModal, render, os
    repintes dos formulários) e a cada input/change num campo de data
-   (eventos.js:ligarDatasVazias), que é o que tira a marca quando se escolhe
+   (eventos.js:datasVaziasDoEvento), que é o que tira a marca quando se escolhe
    uma data e a repõe quando se apaga.
    Recebe: raiz — o elemento onde procurar os campos, ou o próprio campo de
    data; com null não faz nada.
@@ -957,9 +1039,11 @@ const SEM_RODAPE='\u0000sem-rodape';
    Recebe: linhas — [{rotulo, valor, tipo}], com o valor já escrito e escapado
    por quem chama (é ele que sabe se é dinheiro, data ou nome). O tipo é
    'stat' (uma linha rótulo/valor, o normal), 'bloco' (o rótulo por cima e o
-   valor por baixo, para texto comprido ou várias linhas) ou 'nota' (só texto,
-   sem rótulo). Aceita nulos e falsos no meio, para quem monta a lista poder
-   escrever condições sem filtrar antes.
+   valor por baixo, para texto comprido ou várias linhas), 'lista' (o rótulo
+   por cima e, por baixo, linhas que se tocam — o valor é o contentor delas, com
+   as suas classes, sem o texto pequeno do bloco: os anexos de um movimento) ou
+   'nota' (só texto, sem rótulo). Aceita nulos e falsos no meio, para quem
+   monta a lista poder escrever condições sem filtrar antes.
    Devolve: o HTML do corpo da ficha. */
 function ficha(linhas){
   const html=(linhas||[]).filter(Boolean).map(function(l){
@@ -967,6 +1051,7 @@ function ficha(linhas){
     if(!v)return '';
     if(l.tipo==='nota')return `<div class="hint">${v}</div>`;
     if(l.tipo==='bloco')return `<div><div class="flabel">${esc(l.rotulo||'')}</div><div class="small">${v}</div></div>`;
+    if(l.tipo==='lista')return `<div><div class="flabel">${esc(l.rotulo||'')}</div>${v}</div>`;
     return `<div class="stat"><span>${esc(l.rotulo||'')}</span><b>${v}</b></div>`;
   }).join('');
   return `<div class="form">${html}</div>`;
@@ -975,11 +1060,13 @@ function ficha(linhas){
 /* O rodapé de uma ficha: fechar, e editar quando se pode.
 
    O «Editar» é primário porque é o que se quer a seguir a ler; e quando não
-   se pode editar não há botão nenhum a prometê-lo.
+   se pode editar não há botão nenhum a prometê-lo, e o «Fechar», sozinho,
+   passa a primário — o botão único de uma janela é azul em todas (decisão
+   do Martinho no KAN-22).
    Recebe: o descritor da ficha (o mesmo de abrirFicha).
    Devolve: o HTML do rodapé. */
 function fichaRodape(o){
-  return `<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>`+
+  return `<button type="button" class="btn${o.editar?'':' primary'}" data-toca="camada" data-click="closeModal()">Fechar</button>`+
     (o.editar?`<button type="button" class="btn primary" data-toca="camada" data-click="${o.editar.act}">${esc(o.editar.rotulo||'Editar')}</button>`:'');
 }
 
@@ -1059,6 +1146,7 @@ window.addEventListener('popstate',()=>{
    corre quando ela sai, com a origem do fecho ('' sem ela). */
 function openModal(title,body,foot,menuHtml){
   closePops();
+  _saidaAte=0;                     // a janela nova é a que se vê: os toques são para ela
   const top=modalTop();if(top)demote(top.el);
   const el=modalLayer();document.body.appendChild(el);
   const L={el,title,onSave:null,gatilho:document.activeElement,tocado:false};modalStack.push(L);lockPage();pushHist();
@@ -1071,6 +1159,7 @@ function openModal(title,body,foot,menuHtml){
      perguntavam "queres sair?" a quem nunca tocou em nada */
   el.addEventListener('input',e=>{if(e.isTrusted)L.tocado=true},true);
   el.addEventListener('change',e=>{if(e.isTrusted)L.tocado=true},true);
+  setaDaPilha();                   // por cima de outra: a seta para trás, e o X que fecha todas
   focarModal(el);                  // o foco entra na janela, não fica atrás do véu
   avisoAcimaDoRodape();            // um aviso ainda no ecrã sobe, para não tapar o rodapé
   avisoQuandoAssentar();           // e outra vez quando a folha parar de deslizar
@@ -1101,6 +1190,30 @@ function setModal(title,body,foot,menuHtml){
    (Sob automação, navigator.webdriver salta a pergunta: o percurso de
    testes não tem dedos mal postos.) */
 let _forcaFecho=false;
+/* Enquanto uma janela ainda sai do ecrã (fecharComSaida), a de baixo já é a
+   de cima e o X dela está no mesmo sítio: um segundo toque impaciente no X
+   fechava-a também, e um terceiro abria o «Sair sem guardar?» da que estava
+   por baixo de todas, com a primeira ainda à vista (KAN-140). Até ao fim da
+   saída, os cliques de um dedo ou de um rato engolem-se (o ouvinte no fim do
+   ficheiro); o teclado e o «voltar» continuam, que são gestos deliberados. */
+let _saidaAte=0;
+/* Até quando se engolem os toques depois de uma janela fechar: o tempo da
+   saída desenhada (o --medio e a folga do fecharComSaida); sem movimento,
+   a janela sai logo e nada se engole.
+   Recebe: agora — ms.
+   Devolve: ms (agora, sem movimento). */
+function saidaAte(agora){
+  if(typeof semMovimento==='function'&&semMovimento())return agora;
+  return agora+(typeof msDoToken==='function'?msDoToken('--medio',200):200)+120;
+}
+/* O clique chega a meio da saída de uma janela? Então não é para o que ficou
+   por baixo: engole-se. Sob automação (navigator.webdriver) não — o percurso
+   de testes fecha e toca logo a seguir, de propósito.
+   Recebe: e — o evento do clique; agora — ms.
+   Devolve: true se o clique se engole. */
+function cliqueASair(e,agora){
+  return !!e&&e.isTrusted===true&&agora<_saidaAte&&!navigator.webdriver;
+}
 /* Tira uma janela do ecrã com a saída desenhada (index.html:.modal.sai).
    Troca .open por .sai — as consultas a .modal.open deixam de a ver no
    mesmo instante — e remove o nó quando a animação acabar. Os ids saem já:
@@ -1122,10 +1235,14 @@ function fecharComSaida(el){
   setTimeout(fora,(typeof msDoToken==='function'?msDoToken('--medio',200):200)+120);
 }
 /* Fecha a janela de cima. `origem` diz por onde se saiu ('fundo', 'x',
-   'esc', 'voltar', 'arrasto' — a folha largada em baixo, folhaFecha): esses
+   'esc', 'voltar' — o do Android e a seta das janelas empilhadas —,
+   'arrasto' — a folha largada em baixo, folhaFecha): esses
    caminhos de abandono, com alterações por guardar, abrem primeiro a
    pergunta "Sair sem guardar?". Sem origem (Guardar, Cancelar), fecha sem
    perguntar — são decisões, não acidentes.
+   O X ('x') com duas ou mais janelas fecha todas de uma vez (fecharTodas,
+   KAN-180); os outros caminhos continuam a ser um passo atrás. Na própria
+   pergunta, o X é o caminho seguro: fecha só a pergunta, nunca tudo.
    Recebe: origem (opcional) — string com o caminho de saída ('fundo', 'x',
    'esc', 'voltar', 'arrasto'); presente, e havendo alterações, abre
    primeiro a pergunta.
@@ -1133,16 +1250,12 @@ function fecharComSaida(el){
 function closeModal(origem){
   closePops();
   const L=modalTop();
-  if(L&&!_forcaFecho&&typeof origem==='string'&&L.tocado&&L.snap!=null&&modalSnap(L.el)!==L.snap&&!navigator.webdriver){
-    /* a pergunta veste o tema da app, não o do browser. Abrir a pergunta
-       por cima também rearma o histórico (openModal→pushHist), por isso o
-       "voltar" que trouxe até aqui fica tratado sozinho. */
-    /* o caminho seguro é o primário (o canvas, M-Visita): quem carregou no X
-       por engano continua com um toque; sair é a escolha deliberada */
-    openModal('Sair sem guardar?',
-      `<div class="hint u-fs-14px">Tens alterações por guardar nesta janela. Se saíres agora, perdes estas alterações.</div>`,
-      `<button class="btn" data-click="_sairSemGuardar()">Sair sem guardar</button>
-       <button class="btn primary" data-click="closeModal()">Continuar a editar</button>`);
+  if(L&&origem==='x'&&modalStack.length>1&&!_forcaFecho){
+    if(L.pergunta)return closeModal();   // continuar a editar
+    return fecharTodas(origem);
+  }
+  if(L&&!_forcaFecho&&typeof origem==='string'&&porGuardar(L)&&!navigator.webdriver){
+    perguntarSair(false);
     return;
   }
   const M=modalStack.pop();lockPage();if(!M)return;
@@ -1153,17 +1266,73 @@ function closeModal(origem){
      poupados (anexos.js:esquecerPendentes) */
   if(!modalStack.length)esquecerPendentes();
   fecharComSaida(M.el);
+  _saidaAte=saidaAte(Date.now());   // os toques a meio da saída não chegam ao que fica por baixo
   avisoAcimaDoRodape();            // sem rodapé por baixo, o aviso volta ao sítio
   avisoQuandoAssentar();
   const top=modalTop();
-  if(top){promote(top.el);focarModal(top.el)}
+  if(top){promote(top.el);setaDaPilha();focarModal(top.el)}
   else{try{M.gatilho&&M.gatilho.focus&&M.gatilho.focus()}catch(e){}}
 }
-// resposta ao "Sair sem guardar": fecha a pergunta e a janela por baixo, sem voltar a perguntar
-// Devolve: nada — fecha as duas janelas.
+/* A pergunta «Sair sem guardar?», por cima da janela de cima. A pergunta
+   veste o tema da app, não o do browser. Abrir a pergunta por cima também
+   rearma o histórico (openModal→pushHist), por isso o "voltar" que trouxe
+   até aqui fica tratado sozinho. O caminho seguro é o primário (o canvas,
+   M-Visita): quem carregou no X por engano continua com um toque; sair é a
+   escolha deliberada. O X, a seta, o véu, o Escape e o «voltar» da pergunta
+   são também o caminho seguro (fecham só a pergunta: closeModal).
+   Recebe: todas — true quando a pergunta vem do X que fecha a pilha toda
+   (fecharTodas), e é pelas alterações de qualquer uma das janelas abertas.
+   Devolve: nada — abre a pergunta, marcada na camada (pergunta: 'uma' ou
+   'todas') para o _sairSemGuardar e o X dela. */
+function perguntarSair(todas){
+  const L=openModal('Sair sem guardar?',
+    `<div class="hint u-fs-14px">${todas?'Tens alterações por guardar nas janelas abertas.':'Tens alterações por guardar nesta janela.'} Se saíres agora, perdes estas alterações.</div>`,
+    `<button class="btn" data-toca="camada" data-click="_sairSemGuardar()">Sair sem guardar</button>
+       <button class="btn primary" data-toca="camada" data-click="closeModal()">Continuar a editar</button>`);
+  if(L)L.pergunta=todas?'todas':'uma';
+}
+// resposta ao "Sair sem guardar": fecha a pergunta e a janela por baixo (ou,
+// vinda do X de uma pilha, todas as janelas), sem voltar a perguntar
+// Devolve: nada — fecha as janelas.
 function _sairSemGuardar(){
+  const L=modalTop(),todas=!!(L&&L.pergunta==='todas');
   _forcaFecho=true;
-  try{closeModal();closeModal()}finally{_forcaFecho=false}   // a pergunta e a janela por baixo
+  try{
+    if(todas)fecharTodas('x');      // a pergunta e todas as que estavam por baixo
+    else{closeModal();closeModal()}   // a pergunta e a janela por baixo
+  }finally{_forcaFecho=false}
+}
+/* O X de uma pilha de janelas: fecha todas de uma vez (KAN-180). Se alguma
+   tiver alterações por guardar, pergunta uma vez (perguntarSair(true)) e
+   «Continuar a editar» deixa tudo como estava. Saem todas ao mesmo tempo,
+   pela saída de cada uma (fecharComSaida), sem a de baixo voltar a acender
+   pelo meio (sem promote): é a pilha inteira que desce. Cada camada corre o
+   seu aoFechar com a origem, como no closeModal. Os toques a meio da saída
+   engolem-se (o _saidaAte, KAN-140): o que fica por baixo é a página, e o
+   X estava em cima dela. Se um aoFechar abrir uma janela nova pelo caminho
+   (a pergunta das apresentações), fica essa à frente.
+   Recebe: origem — o caminho do fecho ('x'), passado a cada aoFechar.
+   Devolve: nada — esvazia a pilha (ou abre a pergunta) e devolve o foco a
+   quem abriu a primeira janela. */
+function fecharTodas(origem){
+  closePops();
+  if(!_forcaFecho&&!navigator.webdriver&&modalStack.some(porGuardar)){perguntarSair(true);return}
+  const todas=modalStack.slice(),base=todas[0];
+  for(let i=todas.length-1;i>=0;i--){
+    const M=todas[i],k=modalStack.indexOf(M);
+    if(k<0)continue;               // um aoFechar de cima já a fechou
+    modalStack.splice(k,1);
+    if(typeof M.aoFechar==='function')try{M.aoFechar(typeof origem==='string'?origem:'')}catch(e){}
+    fecharComSaida(M.el);
+  }
+  lockPage();
+  avisoAcimaDoRodape();
+  avisoQuandoAssentar();
+  const top=modalTop();
+  if(top){promote(top.el);setaDaPilha();focarModal(top.el);return}
+  esquecerPendentes();
+  _saidaAte=saidaAte(Date.now());
+  try{base&&base.gatilho&&base.gatilho.focus&&base.gatilho.focus()}catch(e){}
 }
 // despeja a pilha inteira de janelas (closeModal sem origem: fecha sem perguntar)
 // Devolve: nada — fecha todas as janelas da pilha.
@@ -1186,7 +1355,7 @@ const chk=id=>{const e=document.getElementById(id);return e?!!e.checked:false};
 function confirmModal(title,text,cb){
   const verbo=(/^(Apagar|Remover|Eliminar|Terminar)\b/.exec(title)||[])[1];
   openModal(title,`<div class="hint u-fs-14px">${text}</div>`,
-    `<button class="btn" data-click="closeModal()">Cancelar</button><button class="btn ${verbo?'danger':'primary'}" data-click="_ok()">${verbo||'Confirmar'}</button>`);
+    `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn ${verbo?'danger':'primary'}" data-toca="dados" data-click="_ok()">${verbo||'Confirmar'}</button>`);
   _ok=()=>{closeModal();cb()};
 }
 /* Desfazer em vez de (ou além de) confirmar. A confirmação trava o engano
@@ -1297,7 +1466,7 @@ function pickModal(title,options,onPick,extra){
         <span class="u-fx-1 u-minw-0 u-ta-left"><b class="u-d-block u-fs-14px">${esc(o.label)}</b>
         ${o.sub?`<span class="small">${esc(o.sub)}</span>`:''}</span></button>`).join('')}</div>`
       :`<div class="hint">Não há nada para escolher.</div>`}
-    ${extra||''}</div>`,`<button class="btn" data-click="closeModal()">Voltar</button>`);
+    ${extra||''}</div>`,`<button class="btn" data-toca="camada" data-click="closeModal()">Voltar</button>`);
   _pick=i=>onPick(options[i]);
 }
 
@@ -1676,7 +1845,8 @@ function avisoQuandoAssentar(){
    sempre; pelo corpo só com ele no topo do scroll e o gesto a começar para
    baixo — a subir, ou com o corpo a meio, é o scroll de sempre (folhaZona).
    Nunca arranca de um campo, de um toque longo, nem de quem já tem o seu
-   gesto (FOLHA_NAO_ARRANCA, e o que rola de lado).
+   gesto (FOLHA_NAO_ARRANCA, o que rola de lado, e o que é arrastável por si:
+   folhaTemArrastoProprio).
    A folha segue o dedo e o véu aclara à proporção (folhaVeu); para cima
    resiste (folhaElastico). Largar passada metade da altura dela, ou com um
    sacudir para baixo — a regra do aviso, avisoFechaAoLargar —, fecha pelo
@@ -1708,11 +1878,30 @@ function folhaZona(alvo,s){
   const cab=s.querySelector('.head'),corpo=s.querySelector('.body');
   const zona=alvo===s||(cab&&cab.contains(alvo))?'cab':(corpo&&corpo.contains(alvo)?'corpo':'');
   if(!zona)return '';
+  if(folhaTemArrastoProprio(alvo,s,cab))return '';
   for(let el=alvo;el&&el!==s;el=el.parentElement){
     if(zona==='corpo'&&el.scrollTop>0)return '';
     if(typeof sepRolaDeLado==='function'&&sepRolaDeLado(el))return '';
   }
   return zona;
+}
+/* O dedo pousou num elemento que é ele próprio arrastável? Quem declara
+   touch-action:none na folha diz que o gesto é dele — a pega de uma lista
+   que se reordena (modelos.js:mdlPousar, tarefas.js:tfArrastar), o puxador
+   das fotos — e o draggable também. A folha não pega nesse gesto, venha a
+   pega de onde vier (KAN-167-3: arrastar um modelo para baixo levava a
+   janela atrás). O cabeçalho da folha tem touch-action:none por ser dela
+   (estilos.css, a região da folha arrastável): a procura acaba nele.
+   Recebe: alvo — o elemento onde o dedo pousou; s — a .sheet; cab — o .head.
+   Devolve: true se o gesto é do elemento, e não da folha. */
+function folhaTemArrastoProprio(alvo,s,cab){
+  for(let el=alvo;el&&el!==s&&el!==cab;el=el.parentElement){
+    if(typeof el.getAttribute==='function'&&el.getAttribute('draggable')==='true')return true;
+    let ta='';
+    try{ta=String((getComputedStyle(el)||{}).touchAction||'')}catch(e){ta=''}
+    if(ta==='none')return true;
+  }
+  return false;
 }
 /* Para cima, a folha resiste: anda cada vez menos quanto mais se puxa, e
    nunca sobe mais de metade de FOLHA_RESISTE (a curva do avisoElastico). Uma
@@ -1920,3 +2109,5 @@ document.addEventListener('click',e=>{
   const engole=Date.now()<_folhaEngole;_folhaEngole=0;
   if(engole){e.stopPropagation();e.preventDefault()}
 },true);
+// o toque que chega enquanto uma janela ainda sai do ecrã não carrega na de baixo (cliqueASair)
+document.addEventListener('click',e=>{if(cliqueASair(e,Date.now())){e.stopPropagation();e.preventDefault()}},true);

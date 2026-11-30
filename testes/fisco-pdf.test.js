@@ -61,7 +61,7 @@ beforeEach(() => {
     app.normContract({ id: 'C1', name: 'Arroios', propertyId: 'v1', tenantIds: ['t1'], rent: 1000, start: '2020-01-01', active: true,
       fisco: { estado: 'declarado', numero: '111', finalidade: 'hp' } }),
     app.normContract({ id: 'L1', name: 'Benfica longo', propertyId: 'v2', tenantIds: ['t2'], rent: 900, start: '2024-03-01', end: '2034-02-28', active: true,
-      fisco: { estado: 'declarado', numero: '333', finalidade: 'hp', celebracao: '2024-02-15', comunicacoes: { 2025: '2026-02-10' }, rendaAnterior: 1000, rendaAcimaDoLimite: false } }),
+      fisco: { estado: 'declarado', numero: '333', finalidade: 'hp', celebracao: '2024-02-15', comunicacoes: { 2024: '2025-02-10' }, rendaAnterior: 1000, rendaAcimaDoLimite: false } }),
   );
   rendas('C1', 1000, 'v1', 250);
   rendas('L1', 900, 'v2');
@@ -96,7 +96,7 @@ describe('o PDF do Anexo F', () => {
     await app.fiscoPdf();
     const t = textos(guardado.bytes), junto = t.join('\n');
     // à cabeça, os totais do ano
-    assert.ok(t.includes('IRS · Anexo F'));
+    assert.ok(t.includes('IRS'));
     assert.ok(t.includes('Rendimentos de 2025 · entrega de 1 de abril a 30 de junho de 2026'));
     assert.ok(t.includes('Valores por inteiro, de todos os proprietários'));
     assert.ok(t.includes('Feito a 15/03/2026, com o que a app tem registado.'));
@@ -104,17 +104,18 @@ describe('o PDF do Anexo F', () => {
     assert.ok(t.includes('1 500,00 €'), 'gastos dedutíveis: IMI 300 + condomínio 1200');
     const T = r.totais;
     assert.ok(t.includes(app.fiscoPdfEuro(T.liquido)), 'o líquido da página');
-    assert.ok(t.includes(app.fiscoPdfEuro(T.imposto) + ' · sem englobamento'), 'o imposto estimado da página');
+    // o valor parte em linhas no cartão: lê-se junto; com a ressalva dos Açores (N120)
+    assert.ok(t.join(' ').includes(app.fiscoPdfEuro(T.imposto) + ' · sem englobamento · taxas do continente; nos Açores a AT aplica menos 30 %'), 'o imposto estimado da página');
     // o 4.1, campo a campo, e o total dele
     const q41 = junto.slice(junto.indexOf('Quadro 4.1 ·'), junto.indexOf('Quadro 4.2 ·'));
     for (const s of ['Arroios · T2 Arroios', '111', '01/01/2020', '25 % · taxa base', '110623', 'U', '4651', 'A',
-      'Tiago · NIF 123 456 789', '07 · arrendamento habitacional', '12 500,00 €', '500,00 €', '300,00 €', 'Total do quadro 4.1']) {
+      'Tiago · NIF 123456789', '07 · arrendamento habitacional', '12 500,00 €', '500,00 €', '300,00 €', 'Total do quadro 4.1']) {
       assert.ok(q41.split('\n').includes(s), 'no 4.1: ' + s);
     }
     // o 4.2, com o 4.2A, o 4.2B, o 4.2C e a falta do artigo
     const q42 = junto.slice(junto.indexOf('Quadro 4.2 ·'));
     for (const s of ['Benfica longo · T1 Benfica', '333', '10 800,00 €', '0,00 €', '1 200,00 €', 'falta',
-      'Sim (comunicada a 10/02/2026)', '01/03/2024', '28/02/2034', '900,00 € por mês', '1 000,00 € por mês',
+      'Sim (comunicada a 10/02/2025)', '01/03/2024', '28/02/2034', '900,00 € por mês · a de hoje no contrato', '1 000,00 € por mês',
       'Total do quadro 4.2', 'Sim (01)', 'Artigo matricial.']) {
       assert.ok(q42.split('\n').includes(s), 'no 4.2: ' + s);
     }
@@ -126,7 +127,9 @@ describe('o PDF do Anexo F', () => {
     app.db.transactions.push(app.normTx({ kind: 'expense', category: 'Sem regra', amount: 30000, date: ANO + '-05-01', propertyId: 'v1' }));
     await app.fiscoPdf();
     const t = textos(guardado.bytes);
-    assert.ok(t.every((s) => !s.includes('?')), 'sem «?»: ' + t.filter((s) => s.includes('?')).join(' | '));
+    /* um «?» que fecha uma pergunta (fim, espaço, », ) ou …) é do texto; o que fica no meio de uma palavra é uma letra perdida */
+    const perdido = (s) => /\?(?![\s»)…]|$)/.test(s);
+    assert.ok(t.every((s) => !perdido(s)), 'sem «?» no lugar de uma letra: ' + t.filter(perdido).join(' | '));
     assert.equal(app.fiscoPdfTxt('1 250,50 € − Definições → IRS'), '1 250,50 € - Definições › IRS');
     assert.equal(app.fiscoPdfTxt('Łukasz Ōta'), '?ukasz Ota', 'a letra base quando a há');
   });
@@ -153,7 +156,7 @@ describe('o PDF do Anexo F', () => {
     assert.ok(t.includes('Arroios · T2 Arroios · titular A'));
     assert.ok(t.includes('Arroios · T2 Arroios · titular B'));
     assert.ok(t.includes('Benfica longo · T1 Benfica · titular B'), 'o T1 Benfica, só do Bruno, entra pela letra dele');
-    assert.ok(t.includes('1 contrato com rendas em 2025 · a tua parte e a do titular B'), 'o Arroios conta uma vez');
+    assert.ok(t.some((s) => s.startsWith('1 contrato com rendas em 2025 · a tua parte e a do titular B')), 'o Arroios conta uma vez');
     assert.ok(t.includes('2 contratos nos quadros 4.1 e 4.2'));
     assert.ok(t.includes('6 250,00 €'), 'metade das rendas do Arroios, em cada linha');
   });
@@ -181,7 +184,7 @@ describe('o PDF do Anexo F', () => {
     app.fiscoAno = '2019';
     await app.fiscoPdf();
     assert.equal(guardado, null);
-    assert.deepEqual(avisos, ['Sem contratos nos quadros 4.1 e 4.2 em 2019: não há PDF para exportar.']);
+    assert.deepEqual(avisos, ['Sem rendas a declarar em 2019 (nos quadros 4.1, 4.2, 4.3 e 5 do Anexo F, nem no Anexo J): não há PDF para exportar.']);
   });
 
   test('no Android vai para o seletor nativo, em base64', async () => {
@@ -195,16 +198,13 @@ describe('o PDF do Anexo F', () => {
   });
 });
 
+/* Desde o D57 a Declaração requer os Contratos: o escritor do PDF (do serviço
+   Contratos) vem sempre com ela, e sem os Contratos não há Declaração. */
 describe('sem o serviço Contratos', () => {
-  test('não há escritor: um aviso a dizer porquê, e nada descarregado', async () => {
+  test('a Declaração traz o escritor com ela, e cai quando os Contratos se desligam', () => {
     const so = comPdf(carregarServico(['fisco'], { hoje: '2026-03-15' }));
-    assert.equal(typeof so.PDF, 'undefined', 'o escritor é do serviço Contratos');
-    let baixou = false; const ditos = [];
-    so.downloadBytes = () => { baixou = true; };
-    so.toast = (m) => { ditos.push(m); };
-    await so.fiscoPdf();
-    assert.equal(baixou, false);
-    assert.equal(ditos.length, 1);
-    assert.match(ditos[0], /^O PDF faz-se com o serviço Contratos\. O serviço Contratos está desligado nesta conta\./);
+    assert.equal(typeof so.PDF, 'function', 'o escritor é do serviço Contratos, que a Declaração requer');
+    so.definirServicosDesligados(['contracts']);
+    assert.ok(!so.servicoLigado('fisco'), 'sem os Contratos não há Declaração');
   });
 });

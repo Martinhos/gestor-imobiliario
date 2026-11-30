@@ -14,10 +14,15 @@ const TABS=[
   {id:'credits',icon:'bank',label:'Créditos',sub:'Hipotecas dos teus imóveis: o capital desce com cada pagamento registado'},
   {id:'projections',icon:'trend',label:'Projeções',sub:'Estimativa ano a ano, a partir dos contratos, planeados e hipotecas registados'},
   {id:'reports',icon:'bars',label:'Avaliação',sub:'Quanto rendem as casas, imóvel a imóvel'},
-  {id:'fisco',icon:'recibo',label:'IRS · Anexo F',sub:'O resumo para preencheres o Anexo F. A app resume; quem declara és tu.'},
+  {id:'fisco',icon:'recibo',label:'IRS',sub:'O resumo das rendas para a tua declaração de IRS. A app resume; quem declara és tu.'},
   {id:'settings',icon:'gear',label:'Definições',sub:'Tema, categorias e etiquetas'}
 ];
 let tab='dashboard',txFilter='',txProp='',txPaid='',txCat='',txSub='',txNoPayer=true,txSearch='',txDe='',txAte='',txSort='date',txDir='desc',repProp='',setPage='';
+/* O filtro dos Movimentos por um contrato (o id; '' sem filtro). Não tem
+   seletor no painel: só o põe quem chega de um aviso (goMovimentos), e mostra-se
+   num chip com o × (lista-movimentos.js:txChipsHtml). Sai ao deixar os
+   Movimentos (go), para não ficar a filtrar às escondidas na visita seguinte. */
+let txCt='';
 const SUBPAGE={tema:{label:'Tema',sub:'Claro, escuro ou o do telemóvel'},
                cats:{label:'Tipos de movimento',sub:'Como classificas o que entra e sai'},
                filtros:{label:'Filtros comuns',sub:'Define uma vez, aplica em qualquer vista'},
@@ -49,11 +54,20 @@ const NAV_GROUPS=[{label:'',ids:['dashboard']},{label:'Casas',ids:['properties',
    2026-10-20). Sem sessão na nuvem escondem-se (acessos.js:separadoresEscondidos),
    e o segmentado fica com os dois de sempre. */
 const PESSOAS=['tenants','owners','colaboradores'];
-/* As áreas da barra de baixo do telemóvel: cada uma é uma porta para vários
-   separadores, que no topo do ecrã se trocam por separadores segmentados
-   (abasDaArea). A Visão geral e a Agenda são um separador só cada uma. */
+/* As áreas do telemóvel: cada uma junta vários separadores, que no topo do
+   ecrã se trocam por abas (abasDaArea), se percorrem com o dedo
+   (vizinhoNaArea) e se lembram de onde se ficou (_ultimoNaArea); no
+   cabeçalho do telemóvel lê-se o nome da área (tituloDoEcraHtml). As Casas e
+   o Dinheiro são também destinos da barra de baixo (TABBAR). A Análise não:
+   a barra fica com quatro destinos e a Análise abre-se pela gaveta, mas lá
+   dentro é uma área como as outras — a Avaliação, as Projeções e o IRS ·
+   Anexo F eram três ecrãs soltos, e quem estava num não via os outros dois
+   (o pedido do Martinho no KAN-120). As portas são as do grupo da gaveta
+   com o mesmo nome (NAV_GROUPS), pela mesma ordem. A Visão geral e a Agenda
+   são um separador só cada uma. */
 const AREAS={casas:{label:'Casas',icon:'building',ids:['properties','groups','contracts','pessoas','visits']},
-  dinheiro:{label:'Dinheiro',icon:'carteira',ids:['transactions','recurring','credits']}};
+  dinheiro:{label:'Dinheiro',icon:'carteira',ids:['transactions','recurring','credits']},
+  analise:{label:'Análise',icon:'bars',ids:['reports','projections','fisco']}};
 /* o último separador visitado em cada área: voltar a «Casas» na barra de
    baixo volta aos Contratos se era lá que se estava, e não aos Imóveis */
 const _ultimoNaArea={};
@@ -67,9 +81,9 @@ function idsDaPorta(id){return id==='pessoas'?PESSOAS:[id]}
    Recebe: id — a porta; fora — os ids escondidos (separadoresEscondidos).
    Devolve: true/false. */
 function portaVisivel(id,fora){return idsDaPorta(id).some(x=>(fora||[]).indexOf(x)<0)}
-/* A área da barra de baixo onde vive um separador.
+/* A área onde vive um separador (AREAS).
    Recebe: id — um id de TABS.
-   Devolve: 'casas', 'dinheiro', ou '' quando não está em nenhuma. */
+   Devolve: 'casas', 'dinheiro', 'analise', ou '' quando não está em nenhuma. */
 function areaDe(id){
   return Object.keys(AREAS).find(a=>AREAS[a].ids.some(p=>idsDaPorta(p).indexOf(id)>-1))||'';
 }
@@ -296,7 +310,9 @@ function crachaHtml(id,onde){
    Início, as duas áreas — Casas e Dinheiro, cada uma com os seus separadores
    no topo — e a Agenda; o + vai a meio. São as mesmas portas da barra lateral,
    agrupadas: tudo o que se faz todos os dias fica a um toque, e a área
-   lembra-se do separador onde se estava (_ultimoNaArea). */
+   lembra-se do separador onde se estava (_ultimoNaArea). A Análise é uma
+   área sem lugar aqui (AREAS): abre-se pela gaveta, e lá dentro nenhum
+   destino da barra se acende. */
 const TABBAR=['dashboard','casas','dinheiro','calendar'];
 /* o rótulo e o ícone de cada destino da barra de baixo */
 const BARRA_ROTULO={dashboard:['Início','painel'],calendar:['Agenda','cal']};
@@ -445,6 +461,8 @@ function go(id){
   /* um separador de um serviço desligado nesta conta não abre: diz-se
      porquê e fica-se onde se está (um atalho antigo, um endereço guardado) */
   if(typeof separadorLigado==='function'&&!separadorLigado(id)){toast(hintServicoDesligado(servicoDoSeparador(id)));return}
+  /* o filtro do contrato é de quem veio de um aviso: sair dos Movimentos tira-o */
+  if(id!=='transactions')txCt='';
   const area=areaDe(id);if(area)_ultimoNaArea[area]=id;
   /* Quem chega pelo dedo já esteve à vista: o carrossel pintou-o a entrar
      (sepVizinho). Os gráficos não se desenham outra vez nem os números contam
@@ -456,9 +474,42 @@ function go(id){
   if(!lado||id===tab||typeof deslizarPainel!=='function')return pintar();
   return deslizarPainel(pintar,lado,desde);
 }
+/* Os Movimentos já filtrados, para um aviso levar ao sítio onde se resolve
+   (N134): o ano, o imóvel, a categoria, o tipo e o contrato. O go não leva
+   o filtro como segundo argumento — os embrulhos da nuvem (nucleo.js,
+   ajuda.js) chamam-no só com o id —: escreve-se o filtro e depois vai-se,
+   como o salto dos indicadores da visão geral (cloud/painel.js:kpiToTx). Os
+   outros filtros (a pesquisa, quem pagou, as etiquetas) saem, para a lista
+   mostrar o que o aviso diz. A categoria pode vir pelo id do IRS (o nome
+   que esta conta lhe dá, dados.js:catDoIdIrs — um id de subcategoria filtra
+   as duas; um que a conta não tem não filtra) ou pelo nome desta conta. Um
+   contrato que não existe ou que não posso ver não filtra.
+   Só textos nos argumentos, para se chamar de uma ação.
+   Recebe: ano — 'AAAA' ou ''; pid — o id do imóvel, ou ''; cat — o id do
+   IRS ('impostos/imposto-do-selo', 'rendas'…), o nome de uma categoria desta
+   conta, ou ''; kind — o tipo ('income', 'expense'…, ou ''); ct (opcional)
+   — o id do contrato, ou ''.
+   Devolve: nada — muda os filtros e vai para os Movimentos. */
+function goMovimentos(ano,pid,cat,kind,ct){
+  const y=String(ano==null?'':ano),c=String(cat==null?'':cat).trim(),k=String(kind==null?'':kind);
+  txFilter=['income','expense','loan','debt','owed','repay','settle'].indexOf(k)>-1?k:'';
+  txProp=pid&&prop(pid)?String(pid):'';
+  txCat='';txSub='';txPaid='';txNoPayer=true;txSearch='';
+  if(typeof txEtiq!=='undefined')txEtiq=[];
+  if(/^\d{4}$/.test(y)){txDe=y+'-01-01';txAte=y+'-12-31'}else{txDe='';txAte=''}
+  if(c&&CATS_DO_IRS.indexOf(c)>-1){
+    const tk=Object.values(CATS_IRS_ORIGEM.catsIn).indexOf(c)>-1?'catsIn':'cats',n=catDoIdIrs(tk,c);
+    if(n){txCat=n.category;txSub=n.sub||''}
+  }else if(c&&['catsIn','cats'].some(tk=>{const a=db.settings[tk];return !!a&&typeof a==='object'&&Object.prototype.hasOwnProperty.call(a,c)}))txCat=c;
+  const x=ct?contract(ct):null;
+  txCt=x&&pode(x.propertyId,'contract.view')?x.id:'';
+  if(txCt&&!txProp)txProp=x.propertyId;
+  go('transactions');
+}
 /* ---- deslizar entre os separadores de uma área ----
    No telemóvel, os separadores de uma área (Imóveis, Grupos, Contratos,
-   Pessoas, Visitas; Movimentos, Planeados, Créditos) são um carrossel: arrastar de
+   Pessoas, Visitas; Movimentos, Planeados, Créditos; Avaliação, Projeções,
+   IRS) são um carrossel: arrastar de
    lado na vista leva a página com o dedo, e largar depois de um quarto da
    largura, ou com um sacudir, acaba a viagem até ao vizinho pela fita da
    barra de baixo (continuidade.js:deslizarPainel), a partir de onde o dedo a
@@ -1003,8 +1054,9 @@ function ajudaBrilhoPasso(){
   if(++_ajudaBrilhoVoltas<AJUDA_BRILHO_VOLTAS)ajudaBrilhoArmar();
 }
 /* Os separadores de uma área, no topo do ecrã do telemóvel (o canvas, M-Casas
-   e M-Movimentos): Imóveis/Grupos/Contratos/Pessoas/Visitas e
-   Movimentos/Planeados/Créditos, num segmentado — com o crachá do separador
+   e M-Movimentos): Imóveis/Grupos/Contratos/Pessoas/Visitas,
+   Movimentos/Planeados/Créditos e Avaliação/Projeções/IRS, num
+   segmentado — com o crachá do separador
    na aba, quando o serviço dele registou um (o dos Grupos: os pedidos para
    entrar nos meus grupos partilhados). No computador escondem-se
    (estilos.css:.abas-area) — lá a barra lateral mostra as portas todas. E nas
@@ -1214,11 +1266,11 @@ const ROTULO_ACAO={movimento:'Novo movimento',imovel:'Novo imóvel',contrato:'No
   visita:'Marcar visita',planeado:'Novo recorrente',hipoteca:'Nova hipoteca'};
 /* As ações secundárias do cabeçalho do computador, por separador: só as que o
    canvas desenha no cabeçalho e que a app já tem. Hoje é uma — o «Exportar
-   CSV» dos Movimentos (D-Movimentos), a mesma exportação das Definições →
-   Dados (copias.js:downloadCsv, só com o que é meu: definicoes.js:exportarSoMeu).
+   folha de cálculo» dos Movimentos (D-Movimentos), a mesma exportação das Definições →
+   Dados (copias.js:movimentosXlsx, só com o que é meu: definicoes.js:exportarSoMeu).
    As da Avaliação e do IRS (partilhar, exportar) já estão na barra do topo
    dessas vistas, logo por baixo do cabeçalho, e não se repetem aqui. */
-const ACAO_SECUNDARIA={transactions:{rotulo:'Exportar CSV',act:'exportarSoMeu(downloadCsv)',toca:'nada',quando:()=>(db.transactions||[]).length>0}};
+const ACAO_SECUNDARIA={transactions:{rotulo:'Exportar folha de cálculo',act:'exportarSoMeu(movimentosXlsx)',toca:'nada',quando:()=>(db.transactions||[]).length>0}};
 /* A ação principal do ecrã, no cabeçalho do computador (o canvas: «Novo
    movimento» na Visão geral, «Novo contrato» nos Contratos), na ponta direita
    (index.html:#hdrAcao, a seguir ao sino e aos filtros). É a mesma da folha
@@ -1240,22 +1292,23 @@ function pintarAcaoDoCabecalho(){
   b.innerHTML=ic('plus',18)+'<span>'+(ROTULO_ACAO[a.id]||a.label)+'</span>';
   b.setAttribute('data-click',a.act);
 }
-/* A área com separadores onde o separador atual vive: Casas ou Dinheiro,
-   quando mostram mais do que uma porta (abasDaArea escreve-as no topo).
-   Uma área com uma porta só à vista (um cargo, um serviço desligado) não
-   conta: lá o separador é o ecrã inteiro.
+/* A área com separadores onde o separador atual vive: Casas, Dinheiro ou
+   Análise, quando mostram mais do que uma porta (abasDaArea escreve-as no
+   topo). Uma área com uma porta só à vista (um cargo, um serviço desligado
+   — a Declaração desligada deixa a Análise com duas) não conta: lá o
+   separador é o ecrã inteiro.
    Recebe: fora (opcional) — os ids escondidos (separadoresEscondidos); sem ele pergunta.
-   Devolve: 'casas', 'dinheiro', ou ''. */
+   Devolve: 'casas', 'dinheiro', 'analise', ou ''. */
 function areaComSeparadores(fora){
   const f=fora||(typeof separadoresEscondidos==='function'?separadoresEscondidos():[]);
   const area=areaDe(tab);
   return area&&AREAS[area].ids.filter(id=>portaVisivel(id,f)).length>1?area:'';
 }
-/* O título do cabeçalho. Numa área com separadores (Casas, Dinheiro) leva os
-   dois nomes, cada um no seu <span>: o do separador, que o computador mostra
-   (a barra lateral não diz em que área se está), e o da área, que o
-   telemóvel mostra (o canvas: M-Casas e M-Movimentos — os separadores logo
-   por baixo já dizem onde se está). Quem escolhe é a CSS
+/* O título do cabeçalho. Numa área com separadores (Casas, Dinheiro,
+   Análise) leva os dois nomes, cada um no seu <span>: o do separador, que o
+   computador mostra (a barra lateral não diz em que área se está), e o da
+   área, que o telemóvel mostra (o canvas: M-Casas e M-Movimentos — os
+   separadores logo por baixo já dizem onde se está). Quem escolhe é a CSS
    (estilos.css:#pageTitle .tit-area), e não uma medida no render: assim
    acompanha uma rotação ou um redimensionar sem repintar.
    Recebe: meta — o separador ou a subpágina das Definições ({label}).
@@ -1265,7 +1318,9 @@ function tituloDoEcraHtml(meta){
   if(!area)return esc(meta.label);
   return '<span class="tit-sep">'+esc(meta.label)+'</span><span class="tit-area">'+esc(AREAS[area].label)+'</span>';
 }
-/* O subtítulo do cabeçalho (só no computador): o do separador (TABS.sub) ou
+/* O subtítulo do cabeçalho — no computador por baixo do nome do separador,
+   no telemóvel por baixo do nome da área, numa linha (estilos.css: header.top
+   .sub; o KAN-22): o do separador (TABS.sub) ou
    o da subpágina das Definições; na Visão geral, com movimentos, o período
    dos indicadores (o canvas, Main: «Ano de 2026 · até hoje, 17/10/2026») —
    os indicadores somam o ano corrente inteiro (metricas.js:metrics), por
@@ -1273,10 +1328,13 @@ function tituloDoEcraHtml(meta){
    eles vão em vez de «até hoje». Nos Colaboradores, quantas pessoas
    colaboram e quantos convites esperam (cloud/colaboradores.js:resumoDosColaboradores),
    o que dizia a linha das Definições antes de eles passarem para as Pessoas.
+   Nos Contratos, o estado deles (lista-contratos.js:resumoDosContratos:
+   «4 em vigor · 1 a acabar»), ou a descrição quando não há nenhum vivo.
    Recebe: meta — o separador ou a subpágina ({sub}).
    Devolve: o texto (string). */
 function subtituloDoEcra(meta){
   if(tab==='colaboradores')return typeof resumoDosColaboradores==='function'?resumoDosColaboradores():meta.sub;
+  if(tab==='contracts')return (typeof resumoDosContratos==='function'&&resumoDosContratos())||meta.sub;
   if(tab!=='dashboard'||!(db.transactions||[]).length)return meta.sub;
   const hoje=today(),ano=String(YEAR);
   const ultimo=db.transactions.reduce((m,t)=>{const d=String(t.date||'');return d.indexOf(ano)===0&&d>m?d:m},'');

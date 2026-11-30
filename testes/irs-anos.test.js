@@ -59,9 +59,46 @@ describe('as versões por ano dos rendimentos', () => {
       assert.ok(v.modelo.texto.length > 40);
       assert.equal(v.taxas.habitacional, 25); assert.equal(v.taxas.naoHabitacional, 28);
       igualA(v.colunas, ['conservacao', 'condominio', 'imi', 'selo', 'taxas', 'outros']);
-      igualA(v.naturezas, { habitacional: '07', naoHabitacional: '06' });
+      igualA(v.naturezas, { habitacional: '07', naoHabitacional: '06', indemnizacao: '05', outras: '02', dhd: '01', mobiliario: '03' });
       assert.ok(v.novidades.length >= 1 && v.passos.length >= 5);
       v.passos.forEach((p) => assert.ok(p.titulo && p.texto.length > 20));
+      v.passos.forEach((p) => assert.doesNotMatch(p.texto, /\b(?:19|20)\d{2}\b/, 'os passos não escrevem anos: ' + p.titulo));
+    }
+  });
+
+  test('cada versão tem os campos da auditoria (KAN-126), com a forma que o motor e a página leem', () => {
+    for (const a of ANOS) {
+      const v = copia(app.irsAno(a));
+      // uma cópia acabada de sair do guião ainda não foi revista: revisto '' e ias null
+      assert.match(v.revisto, /^(\d{4}-\d{2}-\d{2})?$/, 'a data da última revisão');
+      if (v.revisto) assert.ok(typeof v.ias === 'number' && v.ias > 400 && v.ias < 1000, 'o IAS do ano');
+      else assert.ok(v.ias === null && v.modelo.oficial === false, 'sem revisão, o IAS fica por confirmar e o modelo provisório');
+      for (const k of ['quadro10', 'quadro5', 'colunasNomes', 'naturezasTexto']) assert.ok(v[k] && typeof v[k] === 'object', k);
+      assert.ok(v.quadro10.regimes.length === 10 && v.quadro10.motivos.length === 12);
+      v.quadro10.regimes.forEach((x) => assert.ok(/^\d{2}$/.test(x.codigo) && x.texto && (x.n || x.isencao), 'regime ' + x.codigo));
+      v.quadro10.motivos.forEach((x) => assert.ok(/^\d{2}$/.test(x.codigo) && x.texto && x.curto && x.para && x.quem, 'motivo ' + x.codigo));
+      v.colunas.forEach((k) => assert.ok(v.colunasNomes.apos[k], 'o nome do impresso de ' + k));
+      assert.equal(v.quadros.mudanca100km, '4.4'); assert.equal(v.quadros.sublocacao, '5'); assert.equal(v.quadros.cessados, '10');
+      const L = v.taxas.limiteRendaAlta;
+      assert.ok(Array.isArray(L.portaria) && L.portaria.length >= 1 && L.portaria[0].desde === L.desde);
+      L.portaria.forEach((p) => assert.ok(p.portaria && p.valoresDa && p.texto && /^\d{4}-\d{2}-\d{2}$/.test(p.desde) && (p.ate === '' || /^\d{4}-\d{2}-\d{2}$/.test(p.ate))));
+      v.taxas.duracao.forEach((r) => r.escaloes.forEach((e) => assert.ok([2, 3, 4, 5].includes(e.n), 'n do escalão')));
+      // a ronda 2 (KAN-128): o 4.3 do DHD, a taxa dele e os benefícios do quadro 6
+      assert.equal(v.quadros.dhd, '4.3'); assert.equal(v.taxas.dhd, 5); assert.equal(v.naturezas.dhd, '01');
+      assert.ok(v.quadro43.motivos.length === 6 && v.quadro43.reduzidas.length >= 1 && v.quadro43.colunas.length > 5);
+      igualA(v.beneficios.map((b) => [b.id, b.quadro]), [['reab71', '6A'], ['lojaHistoria', '6B'], ['egf', '6C']]);
+      v.beneficios.forEach((b) => {
+        assert.ok(b.campos.length === 5 && b.nome && b.curto && b.lei && b.texto && /^(imovel|contrato)\./.test(b.marca), b.id);
+        for (const k of ['inicioDesde', 'inicioAte', 'donoEm', 'contratosAte', 'vigenteAte']) if (b[k] != null) assert.match(b[k], /^\d{4}-\d{2}-\d{2}$/, b.id + '.' + k);
+      });
+      const isens = v.isencoes;
+      assert.ok(['paa', 'pma', 'pmae', 'prerau', 'al'].every((id) => isens.some((x) => x.id === id)));
+      isens.forEach((x) => {
+        if (x.finalidade) assert.ok(Array.isArray(x.finalidade) && x.finalidade.every((f) => ['hp', 'hnp', 'nh'].includes(f)), x.id);
+        for (const k of ['desde', 'celebradoAte']) if (x[k] != null) assert.match(x[k], /^\d{4}-\d{2}-\d{2}$/, x.id + '.' + k);
+        if (x.ateAno != null) assert.ok(Number.isInteger(x.ateAno), x.id);
+        if (x.pede != null) assert.ok(['nrau3536', 'alRegistado2022'].includes(x.pede), x.id);
+      });
     }
   });
 
@@ -94,10 +131,14 @@ describe('as taxas de cada ano', () => {
     assert.equal(r('2024-03-15', '2034-03-14'), 10);
     assert.equal(r('2024-01-01', '2043-12-31'), 5);
     assert.equal(r('2024-01-01', '2028-12-31', [{ inicio: '2029-01-01', fim: '2033-12-31' }]), 15, 'a renovação ainda não começou em 2025');
-    const longo = ct({ start: '2014-01-01', end: '2018-12-31', fisco: { finalidade: 'hp', renovacoes: [
-      { inicio: '2024-01-01', fim: '2028-12-31' }, { inicio: '2029-01-01', fim: '2033-12-31' }, { inicio: '2034-01-01', fim: '2038-12-31' },
-      { inicio: '2039-01-01', fim: '2043-12-31' }, { inicio: '2044-01-01', fim: '2048-12-31' }, { inicio: '2049-01-01', fim: '2053-12-31' }] } });
-    assert.equal(app.irsRate(longo, 2025), 13);
+    // renovações seguidas, como as do «Renovar…» (desde a 2.1.1 o c.end vai com a última, e o
+    // período inicial acaba na véspera da primeira); 2 500 € para os 10 % das rendas moderadas
+    // (2026 a 2029) não esconderem a duração
+    const longo = ct({ rent: 2500, start: '2023-11-01', end: '2028-10-31', fisco: { finalidade: 'hp', renovacoes: [
+      { inicio: '2028-11-01', fim: '2033-10-31' }, { inicio: '2033-11-01', fim: '2038-10-31' }, { inicio: '2038-11-01', fim: '2043-10-31' },
+      { inicio: '2043-11-01', fim: '2048-10-31' }, { inicio: '2048-11-01', fim: '2053-10-31' }] } });
+    assert.equal(app.irsRate(longo, 2025), 15, 'o contrato inicial');
+    assert.equal(app.irsRate(longo, 2029), 13, 'a primeira renovação igual: −2');
     assert.equal(app.irsRate(longo, 2050), 5, 'nunca abaixo do mínimo');
     const curtaDepois = ct({ rent: 2500, start: '2024-01-01', end: '2028-12-31', fisco: { finalidade: 'hp', renovacoes: [{ inicio: '2029-01-01', fim: '2030-12-31' }] } });
     assert.equal(app.irsRate(curtaDepois, 2029), 25, 'uma renovação de dois anos não tem redução (e acima de 2 300 € não há os 10 %)');
@@ -184,16 +225,18 @@ describe('o resumo do Anexo F', () => {
   const renda = (id, contractId, date, amount, extra) => app.db.transactions.push(app.normTx(Object.assign({ id, kind: 'income', category: 'Rendas', amount: amount || 500, date, propertyId: 'p1', contractId, recibo: true }, extra)));
   const gasto = (id, category, date, amount, extra) => app.db.transactions.push(app.normTx(Object.assign({ id, kind: 'expense', category, amount, date, propertyId: 'p1' }, extra)));
 
-  test('os gastos do imóvel repartem-se também pelas rendas que ficam fora (não declaradas e sem contrato), e essa parte não entra', () => {
+  test('os gastos do imóvel repartem-se pelas rendas que ficam fora (não declaradas e, nos gastos sem contrato identificável, as sem contrato), e essa parte não entra', () => {
     casa();
     app.db.contracts.push(app.normContract({ id: 'c1', propertyId: 'p1', tenantIds: ['t1'], rent: 500, start: '2025-01-01', fisco: { estado: 'declarado', numero: '1' } }));
     app.db.contracts.push(app.normContract({ id: 'c2', propertyId: 'p1', tenantIds: ['t2'], rent: 500, start: '2025-01-01', fisco: { estado: 'naoDeclarado' } }));
     renda('r1', 'c1', '2025-03-01'); renda('r2', 'c2', '2025-03-01'); renda('r3', null, '2025-04-01');
     gasto('d1', 'Condomínio', '2025-03-10', 150);
+    gasto('d2', 'Impostos', '2025-05-10', 150, { sub: 'IMI' });
     const r = app.resumoFiscal(2025, '');
     assert.equal(r.linhas.length, 1);
-    perto(r.linhas[0].gastos.condominio, 50, 1e-9, 'um terço: 500 de 1 500');
-    perto(r.totais.gastos.condominio, 50, 1e-9);
+    perto(r.linhas[0].gastos.condominio, 75, 1e-9, 'o condomínio vai aos contratos em vigor no dia (D4, N049): metade, e a do não declarado não entra');
+    perto(r.totais.gastos.condominio, 75, 1e-9);
+    perto(r.linhas[0].gastos.imi, 50, 1e-9, 'o IMI não tem contrato identificável: um terço, 500 de 1 500, com a renda sem contrato');
   });
 
   test('só o período arrendado conta: o condomínio com o imóvel vazio fica fora e diz-se; o IMI conta; a coluna escolhida à mão manda', () => {
@@ -203,14 +246,15 @@ describe('o resumo do Anexo F', () => {
     gasto('d1', 'Condomínio', '2025-03-10', 100);
     gasto('d2', 'Condomínio', '2025-08-10', 100);
     gasto('d3', 'Impostos', '2025-05-10', 300, { sub: 'IMI' });
-    gasto('d4', 'Seguros', '2025-02-01', 80, { irsCol: 'outros' });
+    gasto('d4', 'Condomínio', '2025-02-01', 80, { irsCol: 'outros' });
+    gasto('d5', 'Seguros', '2025-02-01', 60, { irsCol: 'outros' });
     const r = app.resumoFiscal(2025, '');
     perto(r.linhas[0].gastos.condominio, 100, 1e-9);
     perto(r.linhas[0].gastos.imi, 300, 1e-9, 'CIRS art. 41.º n.º 5: o IMI do ano em que o imóvel deu rendas');
-    perto(r.linhas[0].gastos.outros, 80, 1e-9, 'escolhida à mão: a pessoa decidiu');
-    assert.equal(r.foraDoPeriodo, 1);
+    perto(r.linhas[0].gastos.outros, 80, 1e-9, 'escolhida à mão numa categoria que já decide a coluna: a pessoa decidiu (D65)');
+    assert.equal(r.foraDoPeriodo.length, 2, 'o condomínio com o imóvel vazio, e o seguro «a confirmar» com a coluna escolhida e sem contrato (N048: escolher a coluna classifica, não fura o período)');
     const a = r.avisos.find((x) => /sem contrato em vigor/.test(x.texto));
-    assert.ok(a && /só conta o período arrendado/.test(a.texto));
+    assert.ok(a && /só conta o período arrendado/i.test(a.texto));
   });
 
   test('o 4.2 leva os contratos com redução pela duração, com as datas do 4.2A; o 4.1 os outros; a natureza e a taxa são do ano', () => {
@@ -245,7 +289,7 @@ describe('o resumo do Anexo F', () => {
     renda('r3', 'c1', '2025-03-01', 500, { periodo: '2025-03' });
     const r = app.resumoFiscal(2025, '');
     perto(r.linhas[0].rendas, 1500, 1e-9);
-    igualA(r.linhas[0].anosAnteriores, [{ ano: 2023, valor: 500 }, { ano: 2024, valor: 500 }]);
+    igualA(r.linhas[0].anosAnteriores, [{ ano: 2023, valor: 500, retencoes: 0 }, { ano: 2024, valor: 500, retencoes: 0 }]);
     perto(r.totais.anosAnteriores, 1000, 1e-9);
     app.fiscoAno = '2025';
     assert.match(app.vFisco(), /Rendas de anos anteriores[\s\S]*respeitam a 2024/);
@@ -361,6 +405,9 @@ describe('o guião do ano novo (scripts/nova-versao-irs.js)', () => {
       assert.match(txt, /modelo:\{oficial:false,/);
       assert.match(txt, new RegExp('Ainda sem novidades confirmadas para ' + novo));
       assert.doesNotMatch(txt, new RegExp("ano:" + ult + ","));
+      assert.match(txt, /\brevisto:'',/, 'ninguém reviu a cópia');
+      assert.match(txt, /\bias:null,/, 'o IAS é do ano: fica por confirmar');
+      assert.equal((txt.match(/celebradoAte:'\d{4}-\d{2}-\d{2}'/g) || []).join(), (readFileSync(new URL('web/app/irs-' + ult + '.js', RAIZ), 'utf8').match(/celebradoAte:'\d{4}-\d{2}-\d{2}'/g) || []).join(), 'as datas da lei copiam-se como estão');
       const ok = (rel, re, n) => assert.equal((readFileSync(join(tmp, rel), 'utf8').match(re) || []).length, n, rel);
       ok('web/index.html', new RegExp('<script src="app/irs-' + ult + '\\.js"></script>\\r?\\n<script src="app/irs-' + novo + '\\.js"></script>', 'g'), 1);
       ok('web/sw.js', new RegExp("'irs-" + novo + "'", 'g'), 1);
@@ -373,6 +420,10 @@ describe('o guião do ano novo (scripts/nova-versao-irs.js)', () => {
       runInNewContext('function registarAnoIrs(v){versoes.push(v)}\n' + txt, ctx);
       assert.equal(ctx.versoes[0].ano, novo);
       assert.equal(ctx.versoes[0].passos.length, copia(app.irsAno(ult)).passos.length, 'os passos vêm iguais, com os marcadores');
+      assert.equal(ctx.versoes[0].revisto, ''); assert.equal(ctx.versoes[0].ias, null);
+      assert.deepEqual(copia(ctx.versoes[0].quadro10), copia(app.irsAno(ult)).quadro10, 'as tabelas do quadro 10 vêm iguais até alguém as confirmar');
+      assert.deepEqual(copia(ctx.versoes[0].quadro43), copia(app.irsAno(ult)).quadro43, 'o quadro 4.3 vem igual');
+      assert.deepEqual(copia(ctx.versoes[0].beneficios), copia(app.irsAno(ult)).beneficios, 'os benefícios do quadro 6 vêm iguais: o vigenteAte do 6C é da lei, e só muda se o Orçamento o prorrogar');
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

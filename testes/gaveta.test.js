@@ -247,7 +247,7 @@ describe('o que a gaveta mostra', () => {
     assert.doesNotMatch(html, /<span class="txt">(Inquilinos|Proprietários)<\/span>/);
     assert.deepEqual(idsDe(seccao(html, 'Dinheiro')), ['transactions', 'recurring', 'credits']);
     assert.deepEqual(idsDe(seccao(html, 'Análise')), ['reports', 'projections', 'fisco']);
-    assert.match(seccao(html, 'Análise'), /<span class="txt">IRS · Anexo F<\/span>/);
+    assert.match(seccao(html, 'Análise'), /<span class="txt">IRS<\/span>/);
     assert.deepEqual(idsDe(seccao(html, 'Agenda')), ['calendar']);
     assert.doesNotMatch(html, /go\('colaboradores'\)/, 'os Colaboradores não têm porta própria');
     assert.doesNotMatch(html, /<span class="txt">Colaboradores<\/span>/);

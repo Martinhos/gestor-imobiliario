@@ -285,7 +285,7 @@ function notifTransfVer(lote){
   const fim=concluir?'Todos aceitaram: aceita para concluir.':!varios?'Nada muda até aceitares.':responder?'Nada muda até todos aceitarem.':'Nada muda até os outros aceitarem.';
   const l=jsq(lote),fechar='<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>';
   const aceitar=`<button type="button" class="btn primary" data-toca="dados" data-click="notifTransfAceitar('${l}')">Aceitar</button>`;
-  const pe=concluir?fechar+aceitar:responder?`<button type="button" class="btn" data-toca="dados" data-click="notifTransfRecusar('${l}')">Recusar</button>`+aceitar:fechar;
+  const pe=concluir?fechar+aceitar:responder?`<button type="button" class="btn" data-toca="dados" data-click="notifTransfRecusar('${l}')">Recusar</button>`+aceitar:fechar.replace('class="btn"','class="btn primary"');
   const L=openModal('Pedido de '+notifTransfNome(t.from),
     `<div class="form trf-ver"><p>${quem} quer transferir o controlo de ${nomes} a ${porQuem}.</p>${frases.map(f=>`<p class="small">${f}</p>`).join('')}${prog}<p class="small">${fim}</p></div>`,pe);
   if(L)L.trf=lote;
@@ -554,18 +554,29 @@ function notifSaidas(desde){
    recebam ou não), «Rui passou a gerir … na app.» (aos outros
    comproprietários) e «Rui passou a gerir …: continuas com o mesmo cargo.»
    ('colab.novo_dono', aos colaboradores de quem o geria). Nos dois últimos
-   o ator é quem recebeu o controlo. Um kind que a app não conhece — e o
-   'transf.pedido', que é um pedido por responder (notifPedidos) — não tem
-   frase.
-   Recebe: d — o aviso ({kind, houseId, houseName, actorId, actorName}).
+   o ator é quem recebeu o controlo. Quando um dono sai (D6, N021) — saiu do
+   imóvel, a ligação ou a partilha deixou de lho dar ('casa.sair'), ou apagou
+   a conta ('casa.sair_conta') —, a frase diz o dia e que a quota que tinha
+   passou para quem fica desse dia em diante (notifQuotaPassou). Quando o
+   criador apaga o imóvel ('casa.apagada') ou a conta com ele
+   ('casa.apagada_conta', N067), diz que o imóvel saiu da lista e da
+   Declaração. Um kind que a app não conhece — e o 'transf.pedido', que é um
+   pedido por responder (notifPedidos) — não tem frase.
+   Recebe: d — o aviso ({kind, houseId, houseName, actorId, actorName, at}).
    Devolve: {titulo, quem} (texto, por escapar; quem dá as iniciais do
    avatar), ou null. */
 function notifFraseDoAviso(d){
-  const quem=String((d&&d.actorName)||'').trim()||'Alguém';
+  const nome=String((d&&d.actorName)||'').trim(),quem=nome||'Alguém';
   const casa=String((d&&d.houseName)||'').trim()||propName(d&&d.houseId)||'um imóvel';
+  /* quem apagou a conta já não tem nome (o servidor tira-o com ela): diz-se o papel */
+  const dono=nome||'Um comproprietário',criador=nome||'Quem criou '+casa;
+  const saiu='saiu da tua lista e da tua Declaração do IRS, também nos meses em que foste dono.';
   switch(d&&d.kind){
     case 'colab.sair':return {titulo:quem+' deixou de colaborar em '+casa+'.',quem};
-    case 'casa.sair':return {titulo:quem+' deixou de ser comproprietário de '+casa+'.',quem};
+    case 'casa.sair':return {titulo:dono+' saiu de '+casa+notifNoDia(d)+': '+notifQuotaPassou(d),quem};
+    case 'casa.sair_conta':return {titulo:dono+' apagou a conta e deixou de ser dono de '+casa+notifNoDia(d)+': '+notifQuotaPassou(d),quem};
+    case 'casa.apagada':return {titulo:nome?nome+' apagou '+casa+': o imóvel '+saiu:criador+' apagou o imóvel: '+saiu,quem};
+    case 'casa.apagada_conta':return {titulo:nome?nome+' apagou a conta, e '+casa+' foi com ela: o imóvel '+saiu:'Quem criou '+casa+' apagou a conta, e o imóvel foi com ela: '+saiu,quem};
     case 'transf.aceite':return {titulo:'Todos aceitaram: '+quem+' passou a gerir '+casa+'.',quem};
     case 'transf.recusada':return {titulo:quem+' recusou o pedido para transferir o controlo de '+casa+'.',quem};
     case 'transf.cancelada':return {titulo:quem+' cancelou o pedido para transferir o controlo de '+casa+'.',quem};
@@ -575,6 +586,26 @@ function notifFraseDoAviso(d){
   return null;
 }
 
+/* « a 10/07/2026», o dia de um aviso das casas no relógio deste aparelho (o
+   dia de Lisboa em que o servidor fechou o período das quotas).
+   Recebe: d — o aviso ({at}: ms de época).
+   Devolve: o texto, com o espaço à frente; '' sem hora. */
+function notifNoDia(d){
+  const at=Number(d&&d.at);if(!(at>0))return '';
+  const t=new Date(at),dd=n=>String(n).padStart(2,'0');
+  return ' a '+dd(t.getDate())+'/'+dd(t.getMonth()+1)+'/'+t.getFullYear();
+}
+/* Para quem passou a quota de quem saiu (D6, N021): para mim, e para os
+   outros donos se o imóvel ainda os tem — desse dia em diante, nunca para
+   trás. Sem o imóvel na base, para os donos que ficaram.
+   Recebe: d — o aviso ({houseId}).
+   Devolve: a frase (texto, com o ponto final). */
+function notifQuotaPassou(d){
+  const p=d&&d.houseId?prop(d.houseId):null,eu=meuId();
+  if(!p)return 'a quota que tinha passou para os donos que ficaram, desse dia em diante.';
+  const outros=(p.ownerIds||[]).filter(u=>u&&u!==eu&&u!==(d&&d.actorId));
+  return 'a quota que tinha passou para ti'+(outros.length?' e para os outros donos':'')+', desse dia em diante.';
+}
 /* A atividade do sino: a dos outros nas casas partilhadas (notifPartilha) e
    quem saiu delas (notifSaidas), juntas e pela hora — é uma secção só no
    «Pede atenção» e um cartão só no painel geral, com a mesma marca de leitura.
@@ -710,7 +741,9 @@ function atencaoCorpo(){
       <button class="btn sm" data-toca="dados" data-click="${nao}">Recusar</button></div></div>`;
   };
   /* um por confirmar: o nome, de onde é, quando, o valor e o estado; Confirmar
-     regista já (quickConfirmRec), Rever abre o formulário (confirmRec) e
+     regista já (quickConfirmRec), «Confirmar e emiti o recibo» regista já com o
+     recibo marcado, numa renda que o pede (planeados.js:recPedeRecibo,
+     recConfirmarComRecibo; D8), Rever abre o formulário (confirmRec) e
      Silenciar cala-o sem o tirar (skipRec) — cada um só se o cargo deixa.
      Confirmar e Silenciar refazem a janela com o mesmo filtro: o planeado
      confirmado passa ao mês seguinte, e uma linha que ficasse à vista com a
@@ -724,10 +757,13 @@ function atencaoCorpo(){
     const podeEd=servicoLigado('recurring')&&podeEditar(t.propertyId,'rec.add',r,'confirmar');
     const onde=servicoLigado('recurring')?imovelDoMolde(t):'';
     const sai=flowOf(t.kind)==='out',cor=t.kind==='loan'?'prest':isIn(t.kind)?'pos':sai?'neg':'';
+    /* o que se pede agora: numa renda paga só em parte, o resto (planeados.js:recMontanteAPedir, KAN-129-4) */
+    const valor=servicoLigado('recurring')?recMontanteAPedir(r):(Number(t.amount)||0);
     return `<div class="atencao-linha"><div class="atencao-txt"><p class="title">${esc(r.name)}</p>
       <p class="small">${onde?esc(onde)+' · ':''}${r.until&&r.until!==r.next?'entre '+dPT(r.next)+' e '+dPT(r.until):dPT(r.next)}</p></div>
-      <div class="atencao-valor"><b class="num${cor?' '+cor:''}">${t.amount?(sai?'−':'')+euro2(t.amount):''}</b><span class="badge ${late?'red':''}">${late?'Em atraso':'Por confirmar'}</span></div>
+      <div class="atencao-valor"><b class="num${cor?' '+cor:''}">${valor?(sai?'−':'')+euro2(valor):''}</b><span class="badge ${late?'red':''}">${late?'Em atraso':'Por confirmar'}</span></div>
       <div class="chips-fila atencao-acoes">${podeConf?`<button class="btn sm primary" data-toca="dados" data-click="quickConfirmRec('${jsq(r.id)}');notifModal('${jsq(f)}')">Confirmar</button>`:''}
+      ${podeConf&&servicoLigado('recurring')&&recPedeRecibo(r)?`<button class="btn sm" data-toca="dados" data-click="recConfirmarComRecibo('${jsq(r.id)}');notifModal('${jsq(f)}')">Confirmar e emiti o recibo</button>`:''}
       <button class="btn sm" data-toca="camada" data-click="closeModal();confirmRec('${jsq(r.id)}')">Rever</button>
       ${podeEd?`<button class="btn sm ghost" data-toca="dados" data-click="skipRec('${jsq(r.id)}');notifModal('${jsq(f)}')">Silenciar</button>`:''}</div></div>`;
   };
@@ -735,9 +771,15 @@ function atencaoCorpo(){
      (prazos.js:pzQuando — «Falta 1 dia», «É hoje», «Passou há 3 dias») e
      com a mesma cor (prazos.js:pzSelo). Sem «abrir» (o serviço que o abria
      está desligado nesta conta) a linha não se apresenta como tocável — um
-     toque que só fecha a janela é um beco —, como no prazos.js:prazosCard */
+     toque que só fecha a janela é um beco —, como no prazos.js:prazosCard. Um
+     aviso sem data diz «Sem prazo», a cinzento (pzQuando, pzSelo). Um prazo que
+     se resolve no próprio aviso (a `acao` de prazos.js:prazosDe — «Marcar como
+     enviado», «Marcar como comunicada») não é uma linha-botão (um botão não
+     leva outro dentro): leva os botões por baixo, como os por confirmar — o da
+     ação, que fecha esta janela antes de abrir a do dia, e o «Ver» */
   const prazo=p=>{
     const dentro=`<div class="atencao-txt"><p class="title">${esc(p.titulo)}</p>${p.sub?'<p class="small">'+esc(p.sub)+'</p>':''}</div><span class="badge ${pzSelo(p)}">${pzQuando(p)}</span>`;
+    if(p.acao)return `<div class="atencao-linha">${dentro}<div class="chips-fila atencao-acoes"><button type="button" class="btn sm primary" data-toca="camada" aria-label="${esc(p.acaoTexto)}: ${esc(p.titulo)}" data-click="closeModal();${p.acao}">${esc(p.acaoTexto)}</button>${p.abrir?`<button type="button" class="btn sm" data-toca="camada" data-click="closeModal();${p.abrir}">Ver</button>`:''}</div></div>`;
     return p.abrir?`<button type="button" class="atencao-linha tap" data-toca="camada" data-click="closeModal();${p.abrir}">${dentro}</button>`:`<div class="atencao-linha">${dentro}</div>`;
   };
   /* uma linha da atividade: as iniciais de quem, o que fez e quando; leva ao
@@ -765,7 +807,7 @@ function atencaoCorpo(){
       <p class="small">${esc(notifTransfEspera(t))}</p></div>
       <button class="btn sm" data-toca="camada" aria-label="Ver o pedido de ${esc(notifTransfNome(t.from))}" data-click="notifTransfVer('${jsq(t.lote)}')">Ver</button></div>`;
   const enviadas=notifTransfEnviadas(),aEspera=notifTransfAEspera();
-  const total=conf.reduce((s,r)=>s+(Number((r.tx||{}).amount)||0),0),nl=servicoLigado('recurring')?conf.filter(recIsLate).length:0;
+  const total=conf.reduce((s,r)=>s+(servicoLigado('recurring')?recMontanteAPedir(r):(Number((r.tx||{}).amount)||0)),0),nl=servicoLigado('recurring')?conf.filter(recIsLate).length:0;
   const partes=[];
   if(ve('pedidos')&&pedidos.length)partes.push(cab('Pedidos por responder',String(pedidos.length))+pedidos.map(pedido).join(''));
   if(ve('pedidos')&&enviadas.length)partes.push(cab('À espera de resposta',String(enviadas.length))+`<div class="card atencao-lista">${enviadas.map(enviada).join('')}</div>`);
