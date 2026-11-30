@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 87,
+    data: '2026-11-30',
+    titulo: 'A seta das janelas, os quartos em cartões e as rendas pagas em parte',
+    seccoes: [
+      {
+        titulo: 'Movimentos',
+        afeta: ['movimentos'],
+        itens: [
+          'A coluna do Anexo F de uma despesa volta a escolher-se num menu, com a da categoria já escolhida.',
+        ],
+      },
+    ],
+  },
+  {
     v: 86,
     data: '2026-11-28',
     titulo: 'O nome de qualquer freguesia e os movimentos numa folha de cálculo',

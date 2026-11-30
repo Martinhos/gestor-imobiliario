@@ -138,6 +138,7 @@ confere que cada uma aponta para código que existe.
 - 2026-11-27 · O contrato e os planeados como o Martinho os testou: a taxa, a comunicação, os encargos do inquilino e a renda paga em parte (KAN-169, KAN-126-10, KAN-127-18, KAN-129-3, KAN-129-4)
 - 2026-11-27 · O Lab para uma sessão de testes seguida: tocar no modelo, setas entre tickets, Para depois e os subtickets por pai (KAN-165, KAN-167, KAN-168, KAN-171, KAN-172, KAN-173, KAN-174, KAN-164)
 - 2026-11-28 · As respostas do Martinho à ronda de 11-27: as freguesias do INE, o pai virtual, os movimentos numa folha de cálculo e os Termos (KAN-173, KAN-171, KAN-174, KAN-175, KAN-176)
+- 2026-11-30 · A ronda do kanban de 30/11: a seta das janelas, o seletor da coluna, a página IRS, os quartos, o «É só meu», as rendas pagas em parte, o Lab e a pílula (KAN-129, KAN-151, KAN-152, KAN-153, KAN-154, KAN-171, KAN-174, KAN-177, KAN-178, KAN-179, KAN-180, KAN-181, KAN-182)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5101,3 +5102,10 @@ em Human Tests («Devolve os filhos», 2026-11-28): ficar só escrito no pai esc
 lê A fazer e Auto Tests. Os de Para depois ficam, porque estão de lado por decisão de quem testa. No quadro, os subtickets ficam irmãos na lista e o contentor é o cabeçalho com o contorno
 desenhado, para o arrasto não mudar. «Onde houver subtarefas» lê-se como os subtickets: as Subtarefas comuns e os
 épicos ficam como estavam.
+
+## 2026-11-30 · A ronda do kanban de 30/11: a seta das janelas, o seletor da coluna, a página IRS, os quartos, o «É só meu», as rendas pagas em parte, o Lab e a pílula (KAN-129, KAN-151, KAN-152, KAN-153, KAN-154, KAN-171, KAN-174, KAN-177, KAN-178, KAN-179, KAN-180, KAN-181, KAN-182)
+
+A coluna do Anexo F de uma despesa volta a ser sempre o seletor (KAN-181). O Martinho testou a linha de leitura com
+«Mudar» da maqueta 3 (N064, D8) e escreveu «O botão de mudar a coluna do IRS não deve haver. Deve manter o dropdown
+menu»: um toque a mais para mudar o que ele quer ver e mudar logo. A regra da categoria continua à cabeça, como a
+primeira opção («Pela categoria: …»), e a regra geral do art. 41.º fica sempre por baixo.

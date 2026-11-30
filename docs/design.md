@@ -7691,10 +7691,9 @@ natureza do ano (movimento.js:txDicaDaReceita), e a ficha de uma receita diz
 o papel dela no Anexo F (movimento.js:txAnexoFDaReceita). Uma cedência de uso
 pede, opcionais, o NIF de quem paga e o n.º da cedência
 (movimento.js:txCedenciaHtml), e pede recibo como a renda
-(movimento.js:txPedeRecibo). A coluna do Anexo F diz-se numa linha com
-«Mudar» onde a categoria decide, e o seletor só aparece onde é preciso
-escolher ou já há coluna escolhida (movimento.js:txColunaHtml,
-movimento.js:txColunaAberta), e só numa despesa de um imóvel arrendado
+(movimento.js:txPedeRecibo). A coluna do Anexo F é sempre o seletor, com
+a regra da categoria na primeira opção («Pela categoria: Condomínio»)
+(movimento.js:txColunaHtml), e só numa despesa de um imóvel arrendado
 nesse ano ou que não é de uso próprio (movimento.js:txAnexoFAplica); «Pela
 categoria: a confirmar — escolhe a coluna» onde a categoria não decide, e
 até se escolher não conta (movimento.js:txDicaDaColunaHtml); numa categoria

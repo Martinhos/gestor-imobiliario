@@ -175,15 +175,15 @@ describe('N081 · a pergunta da renda abaixo tem a retenção na fonte', () => {
   });
 });
 
-describe('N064 · a coluna do Anexo F numa linha com «Mudar» (maqueta 3)', () => {
-  test('onde a categoria decide, a linha de leitura; onde não decide, o seletor; «Mudar» abre-o', () => {
+describe('KAN-181 · a coluna do Anexo F é sempre o seletor (a linha com «Mudar» da maqueta 3 saiu)', () => {
+  test('onde a categoria decide, o seletor com «Pela categoria: …» escolhido; sem «Mudar»', () => {
     casa(app);
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'p1', category: 'Condomínio', sub: 'Quota mensal', date: '2026-03-01' });
-    let h = app.txBody();
-    assert.doesNotMatch(h, /id="t_irscol"/);
-    assert.match(texto(h), /Conta no Anexo F como Condomínio \(pela categoria\) Mudar/);
-    semLer(app, () => app.txMudarColuna());
-    assert.match(app.txBody(), /id="t_irscol"/);
+    const h = app.txBody();
+    assert.match(h, /id="t_irscol"/);
+    assert.match(texto(h), /Pela categoria: Condomínio/);
+    assert.doesNotMatch(h, /txMudarColuna|>Mudar</);
+    assert.equal(typeof app.txMudarColuna, 'undefined', 'a ação do «Mudar» saiu');
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'p1', category: 'Seguros', date: '2026-03-01' });
     assert.match(app.txBody(), /id="t_irscol"/, 'Seguros sem subcategoria: a confirmar');
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'p1', category: 'Condomínio', irsCol: 'outros', date: '2026-03-01' });
@@ -199,7 +199,7 @@ describe('N064 · a coluna do Anexo F numa linha com «Mudar» (maqueta 3)', () 
     assert.doesNotMatch(app.txBody(), /Anexo F|id="t_irscol"/);
     // de uso próprio hoje, mas arrendado nesse ano: o destino de hoje não decide
     app.db.contracts.push(app.normContract({ id: 'C0', propertyId: 'p1', tenantIds: ['t1'], rent: 700, start: '2025-01-01', end: '2026-06-30', active: false }));
-    assert.match(texto(app.txBody()), /Conta no Anexo F como Condomínio/);
+    assert.match(texto(app.txBody()), /Coluna no Anexo F Pela categoria: Condomínio/);
   });
 
   test('as obras dos 24 meses só se oferecem num dia sem contrato em vigor; fora dos totais diz que não conta', () => {
