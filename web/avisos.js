@@ -58,6 +58,7 @@ var AVISOS = [
         afeta: ['movimentos'],
         itens: [
           'A coluna do Anexo F de uma despesa volta a escolher-se num menu, com a da categoria já escolhida.',
+          'As rendas pagas só em parte entram no «Registar as rendas em falta» com o que falta delas já escrito.',
         ],
       },
     ],

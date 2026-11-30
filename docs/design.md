@@ -2722,7 +2722,8 @@ números, o pagamento, a próxima renda, as rendas registadas e o aumento, com
 «Registar renda» e «Ver movimentos» (contrato.js:ctVerMovimentos) e, num
 contrato com rendas em falta desde o início (planeados.js:ctRendasPorRegistar:
 num terminado, qualquer uma; num em vigor, duas ou mais, porque uma só é a do
-mês, que o «Registar renda» trata), «Registar as N rendas em falta», que abre
+mês, que o «Registar renda» trata, ou o resto de uma renda paga só em parte,
+que basta sozinho), «Registar as N rendas em falta», que abre
 a janela do preenchimento (cloud/painel.js:CW.fillContrato) — todos
 com cêntimos (formato.js:euro2), a caução incluída, como na folha do PDF. Os
 botões dos valores partem a linha entre eles e nunca por dentro
@@ -5753,7 +5754,12 @@ faltar mais. Nos planos que não são hipoteca, a janela lista cada período
 com o seu valor, já escrito com o do plano (cloud/painel.js:fillLista): muda-se
 o de um aumento ou de um mês diferente, e um vazio (ou 0) não se regista; o
 total acompanha (cloud/painel.js:CW.fillTotal) e, sem valor nenhum, o erro fica
-junto da lista. Um contrato que já terminou não tem planeado, mas tem o plano
+junto da lista. Numa renda de contrato, o mês com uma renda paga só em parte
+entra na lista no lugar do seu mês, com «· resto» no rótulo e o que falta
+escrito (planeados.js:linhasPorPreencher, que lê planeados.js:ctRendasEmDivida
+e planeados.js:recRestoDaRenda, a retenção incluída); registá-lo cria a renda
+desse mês com esse valor, sem a marca de parcial, e o mês deixa de estar em
+dívida. A faixa «vem de trás» conta-o no total e no botão. Um contrato que já terminou não tem planeado, mas tem o plano
 que teria (planeados.js:ctPlanoTerminado), até ao dia em que acabou mesmo
 (a cessação) ou, sem ela, ao termo: a mesma janela abre-se para ele
 (cloud/painel.js:CW.fillContrato), sem «Começar a partir de hoje», e regista

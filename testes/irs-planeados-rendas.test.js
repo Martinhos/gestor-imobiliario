@@ -215,7 +215,7 @@ describe('D88 · a renda guarda o mês a que respeita', () => {
     const r = tudo.ctRecOf(c);
     const datas = tudo.datasEmFalta(r);
     igual(datas, ['2025-09-08', '2025-10-08', '2025-11-08', '2025-12-08']);
-    const n = tudo.fillCriar(r, datas);
+    const n = tudo.fillCriar(r, tudo.linhasPorPreencher(r));
     assert.equal(n, 4);
     igual(tudo.db.transactions.map((t) => [t.date, t.periodo]),
       [['2025-09-08', '2025-09'], ['2025-10-08', '2025-10'], ['2025-11-08', '2025-11'], ['2025-12-08', '2025-12']]);

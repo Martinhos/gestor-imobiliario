@@ -5133,3 +5133,8 @@ movimento não se associa a duas rendas, e não precisa. Lança-se um só movime
 rendas moderadas divide o recebido pelos meses em vigor (N013). O cenário «Renda moderada paga de uma vez» mostra-o no
 Lab. O aviso que pede para partir um pagamento de vários meses dizia que «o limite das rendas moderadas» se contava
 assim, o que deixou de ser verdade com a N013 e provavelmente motivou a pergunta: passou a falar só dos meses.
+
+As rendas pagas só em parte entram no «Registar as rendas em falta» com o resto escrito (KAN-129-9: «Deve aparecer com o
+valor em falta como predefinição»). O Martinho decidiu tratá-lo apesar de o KAN-129 estar bloqueado pelo KAN-128, que
+só estava em Para depois por um subticket adiado. O resto calcula-se pelas funções que já o davam (ctRendasEmDivida,
+recRestoDaRenda), sem segunda conta.

@@ -171,16 +171,19 @@ function ctRendasEmFalta(c){
    até ao dia da renda nem há linha por confirmar em Planeados, por isso a
    janela que abre ao adicioná-lo era o único caminho até elas (pedido de
    2026-11-14). Só com duas ou mais, como no ⋯ da linha por confirmar: uma só é
-   a deste mês, que o «Registar renda» já trata.
+   a deste mês, que o «Registar renda» já trata. O resto de uma renda paga só
+   em parte conta como uma delas (linhasPorPreencher, KAN-129-9), e basta ele
+   para o botão aparecer: não há outro caminho para o registar de uma vez.
    Recebe: c — o contrato.
-   Devolve: {datas, recId} — as datas AAAA-MM-DD e o id do planeado (vazio num
-   terminado); datas vazio quando não há nada a mostrar. */
+   Devolve: {datas, recId} — as datas AAAA-MM-DD (as em falta e as dos restos,
+   pela ordem dos meses) e o id do planeado (vazio num terminado); datas vazio
+   quando não há nada a mostrar. */
 function ctRendasPorRegistar(c){
-  const fim=ctRendasEmFalta(c);
-  if(fim.length)return {datas:fim,recId:''};
+  const rt=ctPlanoTerminado(c),fim=rt?linhasPorPreencher(rt):[];
+  if(fim.length)return {datas:fim.map(x=>x.date),recId:''};
   const r=c&&(ctEstado(c)!=='terminado'||ctRendaDepoisDoTermo(c))&&servicoLigado('recurring')?ctRecOf(c):null;
-  const d=r&&!(r.tx||{}).loanId?datasEmFalta(r):[];
-  return d.length>=2?{datas:d,recId:r.id}:{datas:[],recId:''};
+  const ls=r&&!(r.tx||{}).loanId?linhasPorPreencher(r):[];
+  return ls.length>=2||ls.some(x=>x.resto)?{datas:ls.map(x=>x.date),recId:r.id}:{datas:[],recId:''};
 }
 /* As rendas de um contrato que estão por receber, cada uma com o seu valor
    (KAN-129-4: com várias em falta, o resto de uma renda paga só em parte
@@ -970,6 +973,41 @@ function datasEmFalta(r){
   }
   /* nem as de um encargo que o inquilino pagou nesse mês (Q13) */
   return datas.filter(x=>!jaRegistado(r,x)&&!recDepoisDaVenda(r,x)&&!recSuspensaPeloInquilino(r,x));
+}
+/* Os restos em dívida do plano da renda de um contrato (KAN-129-9): o mês
+   com uma renda paga só em parte (t.parcial, D115) já tem renda, e por isso
+   não está nas datas em falta (datasEmFalta), mas o resto dele ainda se deve.
+   São os meses que o ctRendasEmDivida dá com divida, cada um com o resto que
+   o Confirmar registaria nesse mês (recRestoDaRenda, com a retenção dele),
+   no dia de pagamento do plano nesse mês; só os de até hoje, como as datas
+   em falta. Não há conta nova: as duas funções são as da ficha do contrato e
+   do «Por confirmar».
+   Recebe: r — o plano (o planeado da renda ou o planeados.js:ctPlanoTerminado).
+   Devolve: [{date, amount, retencao}] pela ordem dos meses; vazio fora das
+   rendas de contrato. */
+function recRestosEmDivida(r){
+  const t=(r&&r.tx)||{},c=t.kind==='income'&&t.contractId&&r.next?contract(t.contractId):null;
+  if(!c)return [];
+  const dia=Number(String(r.next).slice(8,10))||1,hoje=today();
+  return ctRendasEmDivida(c).filter(x=>x.divida).map(x=>{
+    const date=dayInMonth(Number(x.mes.slice(0,4)),Number(x.mes.slice(5,7))-1,dia);
+    const resto=date<=hoje?recRestoDaRenda(Object.assign({},r,{next:date})):null;
+    return resto?{date,amount:resto.amount,retencao:resto.retencao}:null;
+  }).filter(Boolean);
+}
+/* As linhas da janela do preenchimento de um plano (cloud/painel.js:fillAbrir)
+   e a conta dela nos botões que a abrem: as datas em falta (datasEmFalta) e,
+   numa renda de contrato, os restos das pagas só em parte (recRestosEmDivida),
+   cada um no lugar do seu mês.
+   Recebe: r — o plano.
+   Devolve: [{date, resto}] pela ordem das datas — resto é {amount, retencao}
+   numa renda paga só em parte, null nas que faltam inteiras. */
+function linhasPorPreencher(r){
+  const restos=recRestosEmDivida(r),meses={};
+  restos.forEach(x=>{meses[x.date.slice(0,7)]=1});
+  return datasEmFalta(r).filter(d=>!meses[String(d).slice(0,7)]).map(d=>({date:d,resto:null}))
+    .concat(restos.map(x=>({date:x.date,resto:{amount:x.amount,retencao:x.retencao}})))
+    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 }
 /* O dia em que foi vendido o imóvel de um planeado (p.vendido, que o «Marcar
    como vendido» escreve; dados.js:imovelVendido), também quando a venda está
@@ -1999,7 +2037,8 @@ function pendMenuItens(r,ok,podeConf){
   const id=jsq(r.id),it=[],nuvem=typeof window!=='undefined'&&window.CW?window.CW:null;
   if(ok)it.push({label:r.muted?'Reativar avisos':'Silenciar avisos',icon:'clock',toca:'dados',act:`skipRec('${id}')`});
   if(ok&&nuvem&&typeof nuvem.rejectRec==='function')it.push({label:'Recusar desta vez',icon:'x',toca:'camada',act:`CW.rejectRec('${id}')`});
-  const n=podeConf&&nuvem&&typeof nuvem.fillMissed==='function'?datasEmFalta(r).length:0;
+  /* a conta é a das linhas da janela: os restos das rendas pagas só em parte também (linhasPorPreencher) */
+  const n=podeConf&&nuvem&&typeof nuvem.fillMissed==='function'?linhasPorPreencher(r).length:0;
   if(n>=2)it.push({label:'Preencher '+n+' em falta',icon:'lista',toca:'camada',act:`CW.fillMissed('${id}')`});
   if(ok&&nuvem&&typeof nuvem.startFromToday==='function'&&recPodeComecarHoje(r))
     it.push({label:'Começar a partir de hoje',icon:'cal',toca:'camada',act:`CW.startFromToday('${id}')`});
@@ -2162,23 +2201,27 @@ function recRetroMeses(datas,every){
 /* A faixa de quem vem de trás, por cima dos por confirmar: um planeado de cada
    vez (o primeiro dos recRetroCandidatos), a dizer desde quando, o que falta,
    quanto se regista e com que etiqueta — e, numa renda com o mês do planeado
-   pago só em parte, o resto em dívida (recEmDivida). Só com a nuvem, que é
-   quem regista (CW.fillMissed).
+   pago só em parte, o resto em dívida (recEmDivida). Os restos das rendas
+   pagas só em parte entram na janela com os meses em falta
+   (linhasPorPreencher, KAN-129-9): a faixa conta-os no total e no botão.
+   Só com a nuvem, que é quem regista (CW.fillMissed).
    Devolve: o HTML da faixa (texto), ou '' sem nada a dizer. */
 function recRetroFaixa(){
   if(!(typeof window!=='undefined'&&window.CW&&typeof window.CW.fillMissed==='function'))return '';
   const cs=recRetroCandidatos();if(!cs.length)return '';
   const {r,datas}=cs[0],n=datas.length,v=Number((r.tx||{}).amount)||0,mais=cs.length-1;
+  const restos=recRestosEmDivida(r),k=restos.length,tot=r2(v*n+sum(restos.map(x=>x.amount)));
   /* o resto de uma renda paga só em parte não é um mês em falta: diz-se à
      parte, para não ficar escondido atrás dos que faltam (KAN-129-4) */
-  const div=recPorConfirmar(r)?recEmDivida(r):null;
+  const div=recPorConfirmar(r)?recEmDivida(r):null,divNaJanela=!!div&&restos.some(x=>x.date.slice(0,7)===div.mes);
+  const comRestos=k?' e '+(k===1?'o resto da renda paga só em parte':'os restos das '+k+' rendas pagas só em parte'):'';
   return `<section class="plan-retro" aria-labelledby="planRetroTit">
     <h2 id="planRetroTit">«${esc(r.name)}» vem de trás</h2>
-    <p class="num">Começa a ${dPT(origemDoPlano(r))}: ${esc(recRetroMeses(datas,r.every))}. Registamos ${n} movimentos de ${euro2(v)} (${euro2(r2(v*n))}), com a etiqueta «Estimativa»?</p>
-    ${div?`<p class="small num"><b class="amber">${esc(recEmDividaTexto(r,div))}</b>: fica no «Por confirmar», com o valor do resto.</p>`:''}
+    <p class="num">Começa a ${dPT(origemDoPlano(r))}: ${esc(recRetroMeses(datas,r.every))}. Registamos ${n} movimentos de ${euro2(v)}${comRestos} (${euro2(tot)}), com a etiqueta «Estimativa»?</p>
+    ${div?`<p class="small num"><b class="amber">${esc(recEmDividaTexto(r,div))}</b>${divNaJanela?': entra também, com o valor do resto.':': fica no «Por confirmar», com o valor do resto.'}</p>`:''}
     ${mais?`<p class="small plan-retro-mais">Há mais ${mais} ${mais===1?'planeado':'planeados'} assim; aparecem a seguir.</p>`:''}
     <div class="plan-retro-acoes">
-      <button type="button" class="btn sm primary" data-toca="camada" data-click="CW.fillMissed('${jsq(r.id)}')">Registar os ${n}</button>
+      <button type="button" class="btn sm primary" data-toca="camada" data-click="CW.fillMissed('${jsq(r.id)}')">Registar os ${n+k}</button>
       <button type="button" class="btn sm" data-toca="vista" data-click="recRetroAgoraNao('${jsq(r.id)}')">Agora não</button></div></section>`;
 }
 /* «Agora não» na faixa de quem vem de trás: guarda no aparelho quantos
