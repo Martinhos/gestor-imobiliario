@@ -607,7 +607,7 @@ function fiscoPdfCategoriaB(pdf,r){
   fiscoPdfCartao(pdf,'',cs);
   fiscoPdfNota(pdf,FISCO_EXP_CATEGORIA_B_NOTA+(B.totais.gastos>0?' '+FISCO_EXP_CATEGORIA_B_GASTOS:''));
 }
-/* O documento inteiro, a partir do resumo: o cabeçalho (IRS · Anexo F, o ano
+/* O documento inteiro, a partir do resumo: o cabeçalho (IRS, o ano
    dos rendimentos e o prazo da entrega, quem declara na quota-parte — com o
    titular B em conjunta, fisco.js:fiscoQuemDeclara — ou os valores por
    inteiro, a data, e a linha das regras com o ano, oficiais ou provisórias,
@@ -648,7 +648,7 @@ function fiscoPdfDocumento(r,nomeTit,hoje){
   const E=fiscoPdfEuro;
   let campos=[];
   const F=(c,x,o)=>campos.push([c,x,o]),cartao=(t,o)=>{fiscoPdfCartao(pdf,t,campos,o);campos=[]};
-  pdf.titulo('IRS · Anexo F',{size:22,after:10});
+  pdf.titulo('IRS',{size:22,after:10});
   pdf.text(fiscoPdfTxt('Rendimentos de '+r.ano+(e.de&&e.ate?' · entrega de '+irsDiaMes(e.de)+' a '+irsDiaMes(e.ate)+' de '+e.ate.slice(0,4):'')),{size:10.5,after:2});
   pdf.text(fiscoPdfTxt(r.porInteiro?'Valores por inteiro, de todos os proprietários'
     :r.titulares.length>1?'Titulares: '+fiscoQuemDeclara(r)+', cada um na sua quota-parte':'Titular: '+(nomeTit||'—')+', na quota-parte'),{size:10.5,after:2});

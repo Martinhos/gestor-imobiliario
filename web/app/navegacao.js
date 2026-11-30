@@ -14,7 +14,7 @@ const TABS=[
   {id:'credits',icon:'bank',label:'Créditos',sub:'Hipotecas dos teus imóveis: o capital desce com cada pagamento registado'},
   {id:'projections',icon:'trend',label:'Projeções',sub:'Estimativa ano a ano, a partir dos contratos, planeados e hipotecas registados'},
   {id:'reports',icon:'bars',label:'Avaliação',sub:'Quanto rendem as casas, imóvel a imóvel'},
-  {id:'fisco',icon:'recibo',label:'IRS · Anexo F',sub:'O resumo para preencheres o Anexo F. A app resume; quem declara és tu.'},
+  {id:'fisco',icon:'recibo',label:'IRS',sub:'O resumo das rendas para a tua declaração de IRS. A app resume; quem declara és tu.'},
   {id:'settings',icon:'gear',label:'Definições',sub:'Tema, categorias e etiquetas'}
 ];
 let tab='dashboard',txFilter='',txProp='',txPaid='',txCat='',txSub='',txNoPayer=true,txSearch='',txDe='',txAte='',txSort='date',txDir='desc',repProp='',setPage='';
@@ -509,7 +509,7 @@ function goMovimentos(ano,pid,cat,kind,ct){
 /* ---- deslizar entre os separadores de uma área ----
    No telemóvel, os separadores de uma área (Imóveis, Grupos, Contratos,
    Pessoas, Visitas; Movimentos, Planeados, Créditos; Avaliação, Projeções,
-   IRS · Anexo F) são um carrossel: arrastar de
+   IRS) são um carrossel: arrastar de
    lado na vista leva a página com o dedo, e largar depois de um quarto da
    largura, ou com um sacudir, acaba a viagem até ao vizinho pela fita da
    barra de baixo (continuidade.js:deslizarPainel), a partir de onde o dedo a
@@ -1055,7 +1055,7 @@ function ajudaBrilhoPasso(){
 }
 /* Os separadores de uma área, no topo do ecrã do telemóvel (o canvas, M-Casas
    e M-Movimentos): Imóveis/Grupos/Contratos/Pessoas/Visitas,
-   Movimentos/Planeados/Créditos e Avaliação/Projeções/IRS · Anexo F, num
+   Movimentos/Planeados/Créditos e Avaliação/Projeções/IRS, num
    segmentado — com o crachá do separador
    na aba, quando o serviço dele registou um (o dos Grupos: os pedidos para
    entrar nos meus grupos partilhados). No computador escondem-se

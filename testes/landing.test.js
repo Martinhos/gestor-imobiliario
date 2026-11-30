@@ -309,7 +309,7 @@ describe('a página de entrada', () => {
 
   /* Quem abre a página percebe em segundos o que ela faz: o chapéu diz o que
      é, o título diz a vantagem, e cada ecrã que a entrega (Imóveis,
-     Contratos, Planeados, IRS · Anexo F) tem a sua secção, com o título e o telemóvel. */
+     Contratos, Planeados, IRS) tem a sua secção, com o título e o telemóvel. */
   test('o valor primeiro, e cada ecrã na sua secção', () => {
     assert.equal((html.match(/<h1[ >]/g) || []).length, 1, 'um título só');
     // o «o IRS» e o «Anexo F» não se partem ao fim da linha (&nbsp;)

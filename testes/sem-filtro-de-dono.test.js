@@ -5,7 +5,7 @@
 // fica, e o seletor do imóvel da Visão geral lista também os proprietários,
 // cada um como os imóveis de que é comproprietário (não é o filtro global, e
 // as Projeções e a Avaliação não os têm). O ownerFilter é sempre '': nada na
-// app o escreve com outra coisa — nem o IRS · Anexo F, que deixou de ter
+// app o escreve com outra coisa — nem o IRS, que deixou de ter
 // titular a escolher (KAN-73: a Declaração é a de quem tem a sessão) —, e um
 // filtro comum guardado com proprietário aplica o resto e ignora essa parte.
 // O botão do cabeçalho: a camada do painel só despe o «Concluir» que
@@ -79,7 +79,7 @@ describe('a gaveta e o topo', () => {
     assert.match(html, /T1 Porto/);
   });
 
-  test('o IRS · Anexo F não tem titular a escolher: o painel só tem o ano, e o ponto do funil só o conta a ele', () => {
+  test('o IRS não tem titular a escolher: o painel só tem o ano, e o ponto do funil só o conta a ele', () => {
     elementos(app);
     app.tab = 'fisco';
     app.render();

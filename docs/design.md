@@ -1466,7 +1466,7 @@ vistas.js:pintarRoda; o «alternar» do registo da análise —
 projecoes.js:prjOpcoes, avaliacao.js:avaOpcoes). O nome é «Opções da
 projeção» / «Opções da avaliação» (aria-label e title); diz que abre um
 diálogo (aria-haspopup="dialog"), não diz aberto nem fechado, nunca acende e
-não leva o ponto dos filtros — o chip já está à vista. A Visão geral e o IRS · Anexo F continuam com o funil e o painel
+não leva o ponto dos filtros — o chip já está à vista. A Visão geral e o IRS continuam com o funil e o painel
 (vistas.js:anaPanelPadrao, fisco.js:vFisco). O da Visão geral tem o imóvel e,
 quando os há, os filtros comuns; o do IRS tem só o ano dos rendimentos, sem
 filtros comuns, e a frase de quem é a declaração — não há titular a escolher,
@@ -2025,7 +2025,7 @@ conta tem, pela ordem do painel-geral.js:vDashboard
 vazio com eles, os números, e o «O que podes fazer» de quem só colabora sem
 finanças; o «Personalizar painel» só a quem pode registar movimentos
 (painel-geral.js:dashDepois). Como as boas-vindas a marcam como vista, ela é
-sobretudo das contas de antes e de quem a revê pela Ajuda. A do IRS · Anexo F
+sobretudo das contas de antes e de quem a revê pela Ajuda. A do IRS
 só existe fora de produção, como o separador (apresentacao-analise.js:aprAFiscoAqui),
 e diz o que a página faz e mais nada: quem declara é a pessoa, no Portal das
 Finanças.
@@ -4744,7 +4744,7 @@ mudar de área é mudar de página.
 ### Deslizar entre os separadores de uma área
 No telemóvel (até 900px), os separadores de uma área são um carrossel:
 Imóveis, Grupos, Contratos, Pessoas, Visitas nas Casas; Movimentos, Planeados,
-Créditos no Dinheiro; Avaliação, Projeções, IRS · Anexo F na Análise
+Créditos no Dinheiro; Avaliação, Projeções, IRS na Análise
 (navegacao.js:AREAS — as portas do grupo «Análise» da gaveta, pela mesma
 ordem; com uma só à vista, não há fila nem área). Na Avaliação e nas
 Projeções os gráficos leem-se com o dedo (.chartbox[data-lido], no
@@ -4837,7 +4837,7 @@ o gesto acaba (navegacao.js:sepArrastoMove).
 
 ### As abas da área, fora do #view
 As abas da área (Imóveis, Grupos, Contratos, Pessoas, Visitas; Movimentos,
-Planeados, Créditos; Avaliação, Projeções, IRS · Anexo F) vivem na casa delas, por cima do `#view` e fora dele
+Planeados, Créditos; Avaliação, Projeções, IRS) vivem na casa delas, por cima do `#view` e fora dele
 (index.html:#abasArea), para ficarem paradas enquanto o painel desliza. Quem
 pinta continua a escrevê-las à cabeça da vista, como sempre
 (vistas.js:render, vistas.js:refrescarListasVivas e
@@ -6531,7 +6531,7 @@ Uma linha diz a secção, a ordem, o rótulo, o ícone e o resumo (que pode ser
 uma função, lida a cada pintura), e mais: page, a subpágina que abre, ou ir,
 o separador onde a coisa vive (go), que nenhuma das de hoje usa: uma linha
 das Definições não leva para fora delas — a situação fiscal vive só na página
-do IRS · Anexo F, os Colaboradores nas Pessoas e os Grupos nas Casas; cracha,
+do IRS, os Colaboradores nas Pessoas e os Grupos nas Casas; cracha,
 uma função que devolve o número do crachá, que a navegação lateral mostra
 (nenhuma das de hoje o usa: o crachá dos pedidos dos Grupos vive na aba
 deles e na linha da gaveta, servicos.js:crachaDe); se, uma função que diz
@@ -7869,7 +7869,7 @@ leva ao separador (navegacao.js:goSet). Uma página das
 Definições com porta própria acende a sua, e não a das Definições — a Ajuda
 —, porque o navegacao.js:goSet refaz a barra (navegacao.js:buildNav) antes
 de pintar. O separador fisco
-chama-se «IRS · Anexo F» (o serviço continua «Declaração» no catálogo e no
+chama-se «IRS» (o serviço continua «Declaração» no catálogo e no
 back office), e só existe fora de produção (ver «A app em serviços»).
 
 As secções com título recolhem-se (navegacao.js:gavetaHtml,
@@ -7907,7 +7907,7 @@ Não há filtro global de proprietário: nem na gaveta, nem numa faixa por
 cima da vista, nem nos filtros das listas, das análises ou dos filtros
 comuns. Os valores são por inteiro, e quem procura um proprietário
 encontra-o pela pesquisa (a dos Imóveis procura os donos) ou escolhe o
-imóvel. Nem o IRS · Anexo F tem titular a escolher: a declaração é a de
+imóvel. Nem o IRS tem titular a escolher: a declaração é a de
 quem tem a sessão (fisco-titulares.js:fiscoTitulares). Por isso nada na app escreve o
 ownerFilter a não ser para o pôr a '' (testes/sem-filtro-de-dono.test.js
 confere-o), e não há valor de antes que filtre um ecrã às escondidas.

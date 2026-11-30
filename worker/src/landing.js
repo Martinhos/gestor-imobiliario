@@ -293,7 +293,7 @@ export function rendasDaMaquete() {
   return [...CASAS.flatMap((c) => c.contratos.map((k) => k.renda)), 690];
 }
 
-/* O ecrã do IRS · Anexo F (web/app/fisco.js): o cartão «A tratar antes de
+/* O ecrã do IRS (web/app/fisco.js): o cartão «A tratar antes de
    entregar» com o que falta nos dados (fiscoObrigacoesCard), e o cartão do
    quadro 4.1 com as rendas e o imposto estimado de cada imóvel
    (fiscoQuadroResumoHtml), no ano de anoIrsDaMontra.
@@ -304,7 +304,7 @@ function ecraIrs(hoje) {
   const linhas = quadroDaMontra(ano);
   const imposto = linhas.reduce((a, l) => a + l.imposto, 0);
   const ponto = (num, texto, botao) => `<div class="m-ponto">${selo(String(num), 'red')}<span><span class="m-ponto-txt">${texto}</span><span class="botao-maquete pequeno">${botao}</span></span></div>`;
-  return `<p class="tit ecra-titulo">Análise</p>${abasDaMaquete(['Avaliação', 'Projeções', 'IRS · Anexo F'], 'IRS · Anexo F')}
+  return `<p class="tit ecra-titulo">Análise</p>${abasDaMaquete(['Avaliação', 'Projeções', 'IRS'], 'IRS')}
 <div class="m-cartao m-irs-cartao"><div class="m-entre"><span class="m-cab"><span class="tit">A tratar antes de entregar</span>${selo('2', 'amber')}</span></div>
 <span class="m-sub">2 pontos de ${ano}</span>
 ${ponto(1, 'Inquilino Tiago Lopes: sem NIF', 'Abrir inquilino')}
@@ -344,10 +344,10 @@ const ECRAS = [
     pontos: ['Confirmas num toque, e o seguinte fica agendado.', 'As rendas em atraso à vista, a vermelho, até as resolveres.', 'O sino junta tudo o que pede a tua atenção.'],
     rotulo: 'O ecrã dos Planeados num telemóvel: três rendas por confirmar, uma delas em atraso, cada uma com o botão Confirmar, e a seguir a prestação do crédito, o condomínio e o IMI que vêm aí.',
     ecra: ecraPlaneados },
-  { id: 'irs', chapeu: 'IRS · Anexo F', tom: 't3', titulo: 'O IRS das rendas, já resumido',
+  { id: 'irs', chapeu: 'IRS', tom: 't3', titulo: 'O IRS das rendas, já resumido',
     texto: 'As rendas e os gastos de cada imóvel arrendado chegam arrumados pelo quadro do Anexo F onde os escreves, com o imposto estimado. A app resume; quem declara és tu, no Portal das Finanças.',
     pontos: ['A tua declaração, pela tua quota-parte de cada imóvel.','O que falta nos teus dados, como um NIF ou um artigo matricial, antes de entregares.', 'O resumo em PDF ou numa folha de cálculo, e o guia de como declarar as rendas ao lado.'],
-    rotulo: 'O ecrã do IRS · Anexo F num telemóvel: dois pontos a tratar antes de entregar, um inquilino sem NIF e um imóvel sem artigo matricial, e o quadro 4.1 com as rendas e o imposto estimado de cada um dos quatro imóveis.',
+    rotulo: 'O ecrã do IRS num telemóvel: dois pontos a tratar antes de entregar, um inquilino sem NIF e um imóvel sem artigo matricial, e o quadro 4.1 com as rendas e o imposto estimado de cada um dos quatro imóveis.',
     ecra: ecraIrs },
 ];
 
@@ -946,7 +946,7 @@ ${alturasDasBarras()}
 .m-plan-lista .m-plan:last-child{padding-bottom:0}
 .m-valor{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 
-/* o ecrã do IRS · Anexo F: os pontos a tratar, e o quadro com uma linha por imóvel */
+/* o ecrã do IRS: os pontos a tratar, e o quadro com uma linha por imóvel */
 .m-irs-cartao{padding:10px;display:flex;flex-direction:column;gap:6px}
 .m-ponto{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;padding-top:6px;border-top:1px solid var(--line)}
 .m-ponto > span:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}

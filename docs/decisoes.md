@@ -5109,3 +5109,7 @@ A coluna do Anexo F de uma despesa volta a ser sempre o seletor (KAN-181). O Mar
 «Mudar» da maqueta 3 (N064, D8) e escreveu «O botão de mudar a coluna do IRS não deve haver. Deve manter o dropdown
 menu»: um toque a mais para mudar o que ele quer ver e mudar logo. A regra da categoria continua à cabeça, como a
 primeira opção («Pela categoria: …»), e a regra geral do art. 41.º fica sempre por baixo.
+
+A página chama-se só «IRS» (KAN-153): «Se pode haver mais anexos, então a página deve chamar-se só IRS, e não anexo
+F». Desde a ronda 2 a página tem o Anexo J por titular e a categoria B fora do Anexo F. O PDF e a maqueta da montra
+dizem o mesmo; as Novidades antigas ficam como foram escritas.

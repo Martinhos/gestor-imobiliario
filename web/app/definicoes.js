@@ -447,7 +447,7 @@ function vTema() {
 /* Os títulos e os subtítulos das subpáginas da base, como o canvas de 2026-10
    as chama — o cabeçalho lê-os de SUBPAGE (vistas.js:render). As categorias,
    as etiquetas e o IRS são uma página só; o 'irs' guarda o nome dele, porque é
-   por ele que a página do IRS · Anexo F manda cá (fisco.js). */
+   por ele que a página do IRS manda cá (fisco.js). */
 Object.assign(SUBPAGE,{
   cats:{label:'Categorias, etiquetas e IRS',sub:'Como arrumas os movimentos e em que coluna do Anexo F cai cada despesa'},
   tags:{label:'Categorias, etiquetas e IRS',sub:'Como arrumas os movimentos e em que coluna do Anexo F cai cada despesa'},
