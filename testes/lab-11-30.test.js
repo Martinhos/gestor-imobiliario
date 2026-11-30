@@ -439,7 +439,7 @@ describe('POST /api/modelos/:id/atualizar', () => {
     const a = await deTeste(env, await conta(env, 'A'), '503');
     const b = await deTeste(env, await conta(env, 'B'), '504');
     const [m] = await listar(env, a);
-    const eq = await rotasModelosDaEquipa({ env, path: '/api/equipa/modelos/' + m.id + '/atualizar', method: 'POST',
+    const eq = await rotasModelosDaEquipa({ env, path: '/api/equipa/lab/modelos/' + m.id + '/atualizar', method: 'POST',
       request: new Request('https://x', { method: 'POST', body: '{}' }), eu: { discordId: '503' } });
     assert.equal(eq.status, 403, 'no back office não há conta');
     assert.equal((await atualizar(env, b, m.id)).status, 404, 'o modelo de outra pessoa');

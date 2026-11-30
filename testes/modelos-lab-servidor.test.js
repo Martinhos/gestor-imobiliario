@@ -1,6 +1,6 @@
 // Os modelos de dados do Lab (KAN-167) — o servidor, contra o SQL a sério
 // (testes/lib/bd.js) com a migração 0035. Prova que em produção (sem
-// ENV_NAME, ou com o 'producao') as rotas /api/modelos e /api/equipa/modelos
+// ENV_NAME, ou com o 'producao') as rotas /api/modelos e /api/equipa/lab/modelos
 // respondem 404; que a lista semeia os de base uma vez por pessoa, e que a
 // pessoa é a do Discord por trás das contas de teste (duas contas de teste
 // do mesmo dono veem os mesmos modelos; uma conta normal tem os seus);
@@ -83,7 +83,7 @@ describe('os modelos só existem fora de produção', () => {
         ['/api/modelos/abc', 'PATCH', { nome: 'x' }], ['/api/modelos/abc', 'DELETE'], ['/api/modelos/abc/usar', 'POST', { confirmar: CONFIRMAR }]]) {
         assert.equal((await resp(pedir(env, eu, p, m, c))).status, 404, m + ' ' + p + ' com ENV_NAME ' + ENV_NAME);
       }
-      const r = await rotasModelosDaEquipa({ env, path: '/api/equipa/modelos', method: 'GET', seg: [], eu: { discordId: '1' } });
+      const r = await rotasModelosDaEquipa({ env, path: '/api/equipa/lab/modelos', method: 'GET', seg: [], eu: { discordId: '1' } });
       assert.equal(r.status, 404);
       assert.equal(ambienteDeTeste(env), false);
     }
@@ -136,12 +136,12 @@ describe('a lista, os de base e a pessoa', () => {
     const env = ambiente();
     const a = await deTeste(env, await conta(env, 'A'), '222');
     const ids = (await listar(env, a)).map((m) => m.id);
-    const r = await rotasModelosDaEquipa({ env, path: '/api/equipa/modelos', method: 'GET', url: new URL('https://x/api/equipa/modelos'), eu: { discordId: '222' } });
+    const r = await rotasModelosDaEquipa({ env, path: '/api/equipa/lab/modelos', method: 'GET', url: new URL('https://x/api/equipa/lab/modelos'), eu: { discordId: '222' } });
     assert.deepEqual((await r.json()).modelos.map((m) => m.id), ids);
     // gravar e usar pedem uma conta
-    const g = await rotasModelosDaEquipa({ env, path: '/api/equipa/modelos', method: 'POST', request: new Request('https://x', { method: 'POST', body: '{"nome":"x"}' }), eu: { discordId: '222' } });
+    const g = await rotasModelosDaEquipa({ env, path: '/api/equipa/lab/modelos', method: 'POST', request: new Request('https://x', { method: 'POST', body: '{"nome":"x"}' }), eu: { discordId: '222' } });
     assert.equal(g.status, 403);
-    const u = await rotasModelosDaEquipa({ env, path: '/api/equipa/modelos/' + ids[0] + '/usar', method: 'POST', request: new Request('https://x', { method: 'POST', body: '{}' }), eu: { discordId: '222' } });
+    const u = await rotasModelosDaEquipa({ env, path: '/api/equipa/lab/modelos/' + ids[0] + '/usar', method: 'POST', request: new Request('https://x', { method: 'POST', body: '{}' }), eu: { discordId: '222' } });
     assert.equal(u.status, 403);
   });
 });

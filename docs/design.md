@@ -8568,7 +8568,10 @@ Remover o atual esquece-o. No back office e nas páginas não há atual. A ordem
 por nome ou por criação; o arrasto é o das fotos do imóvel. «Usar» só existe numa
 conta de teste: confirma com o que se perde e substitui os dados da conta numa
 transação só, nunca numa conta normal nem em produção; no back office e nas
-páginas públicas a janela só organiza. Quando um ticket precisa de dados que
+páginas públicas a janela só organiza. No back office a janela fala com
+/api/equipa/lab/modelos (worker/src/rotas/modelos.js:LAB_DA_EQUIPA), e nunca
+com /api/equipa/modelos, que é das respostas-tipo dos pedidos: o Lab nesse
+caminho deixou a produção sem abrir nenhum pedido (KAN-186). Quando um ticket precisa de dados que
 nenhum modelo tem, o Claude escreve o cenário e cria-o para quem o pediu.
 
 A pílula abre «Novo ticket» e «Ver tickets». A pílula é uma vista

@@ -95,17 +95,23 @@ export async function rotasModelos(c) {
   return tratar(c, { dono, conta: c.me });
 }
 
-/* As mesmas rotas para o back office do dev (/api/equipa/modelos…), com a
-   pessoa da equipa no lugar da conta: lista, renomeia, ordena e remove os
-   modelos dela; gravar, atualizar e usar pedem uma conta, e aqui não há (403).
+/* O caminho dos modelos do Lab no back office. Não é o /api/equipa/modelos,
+   que é das respostas-tipo dos pedidos (equipa-api.js): com o Lab lá, fora
+   do dev nenhum pedido abria (KAN-186). */
+export const LAB_DA_EQUIPA = '/api/equipa/lab/modelos';
+
+/* As mesmas rotas para o back office do dev (/api/equipa/lab/modelos…,
+   LAB_DA_EQUIPA), com a pessoa da equipa no lugar da conta: lista, renomeia,
+   ordena e remove os modelos dela; gravar, atualizar e usar pedem uma conta,
+   e aqui não há (403).
    Recebe: c — o contexto do back office ({env, request, url, method, path,
    eu}, com eu a sessão de equipa).
    Devolve: a Response, ou nada (undefined) quando o caminho não é dos modelos. */
 export async function rotasModelosDaEquipa(c) {
   const path = c.path;
-  if (path !== '/api/equipa/modelos' && !path.startsWith('/api/equipa/modelos/')) return;
+  if (path !== LAB_DA_EQUIPA && !path.startsWith(LAB_DA_EQUIPA + '/')) return;
   if (!ambienteDeTeste(c.env)) return err(404, 'Rota desconhecida.');
-  const seg = ['api', 'modelos'].concat(path.slice('/api/equipa/modelos'.length).split('/').filter(Boolean));
+  const seg = ['api', 'modelos'].concat(path.slice(LAB_DA_EQUIPA.length).split('/').filter(Boolean));
   return tratar(Object.assign({}, c, { seg }), { dono: donoDaEquipa(c.eu), conta: null });
 }
 

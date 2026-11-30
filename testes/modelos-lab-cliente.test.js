@@ -89,13 +89,13 @@ async function abrir(respostas) {
 }
 
 describe('o caminho e a ordem', () => {
-  test('na app as rotas são /api/modelos; no back office, /api/equipa/modelos', () => {
+  test('na app as rotas são /api/modelos; no back office, /api/equipa/lab/modelos', () => {
     assert.equal(app.mdlCaminho('/api/modelos/x/usar'), '/api/modelos/x/usar');
     vm.runInContext('globalThis.QA_EQUIPA = { app: false };', app.__ctx);
     try {
-      assert.equal(app.mdlCaminho('/api/modelos'), '/api/equipa/modelos');
-      assert.equal(app.mdlCaminho('/api/modelos?base=a'), '/api/equipa/modelos?base=a');
-      assert.equal(app.mdlCaminho('/api/modelos/x/usar'), '/api/equipa/modelos/x/usar');
+      assert.equal(app.mdlCaminho('/api/modelos'), '/api/equipa/lab/modelos');
+      assert.equal(app.mdlCaminho('/api/modelos?base=a'), '/api/equipa/lab/modelos?base=a');
+      assert.equal(app.mdlCaminho('/api/modelos/x/usar'), '/api/equipa/lab/modelos/x/usar');
       assert.equal(app.mdlComConta(), false);
     } finally { vm.runInContext('delete globalThis.QA_EQUIPA;', app.__ctx); }
   });
