@@ -2103,9 +2103,10 @@ function fiscoAvisos(r){
   });
   /* os meses repetidos ou com o anterior vazio (D88): um pagamento de vários
      meses num movimento só (a renda ao trimestre, dois meses juntos) conta
-     como a renda de um mês — nos meses e no teste das rendas moderadas
-     (N013) —, e a renda de outro ano vai ao quadro 8: só se sabe pelo mês a
-     que respeita. O toque abre as rendas do contrato (N134) */
+     como a renda de um mês nos meses, e a renda de outro ano vai ao quadro 8:
+     só se sabe pelo mês a que respeita. O teste das rendas moderadas já não
+     depende disso (N013: divide o recebido pelos meses em vigor), e o aviso
+     deixou de o dizer (KAN-151). O toque abre as rendas do contrato (N134) */
   L.forEach(l=>{
     const x=analise[l.contratoId];if(!x||!x.dobradas.length)return;
     const ds=x.dobradas.map(d=>d.falta?pzMes(d.falta)+' sem renda e '+pzMes(d.mes)+' com '+euroS(d.valor)
@@ -2116,7 +2117,7 @@ function fiscoAvisos(r){
     const oque=nv&&dois?'confirma a que mês respeita cada renda, e parte num movimento por mês '+(nv===1?'o pagamento':'os pagamentos')+' de vários meses'
       :nv?(nv===1?'é um pagamento':'são pagamentos')+' de vários meses num movimento? Parte'+(nv===1?'-o':'-os')+' num movimento por mês, com o mês a que respeita cada um'
       :'confirma a que mês respeita cada renda';
-    add('Contrato '+l.nome+': '+listaE(ds)+' — '+oque+': os meses e o limite das rendas moderadas contam-se '+(nv?'assim':'por ele')+'. Uma renda de um ano anterior vai ao quadro 8',
+    add('Contrato '+l.nome+': '+listaE(ds)+' — '+oque+': os meses contam-se '+(nv?'assim':'por ele')+'. Uma renda de um ano anterior vai ao quadro 8',
       ...tq(fiscoAvVerMovimentos(ano,l.propertyId||'','rendas','income',l.contratoId)),'aviso');
   });
   /* as rendas antecipadas por lançar (D56); num imóvel fora de Portugal não

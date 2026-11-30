@@ -13,8 +13,8 @@
 // tributação conjunta (KAN-153-1, KAN-129-6), o imóvel em França (KAN-129-2),
 // os donos por confirmar (KAN-128-6, KAN-154-4), o bloco fiscal (KAN-128-3),
 // as obras antes do início (KAN-128-2), os encargos do inquilino (KAN-129-3),
-// a renda paga em parte (KAN-129-4), a categoria B (KAN-129-5) e o imóvel por
-// quartos (KAN-152-1); e as isenções já escolhidas (KAN-126-10) e a
+// a renda paga em parte (KAN-129-4), a categoria B (KAN-129-5), o imóvel por
+// quartos (KAN-152-1) e a renda moderada paga de uma vez (KAN-151-2); e as isenções já escolhidas (KAN-126-10) e a
 // comunicação da duração na ficha (KAN-127-18) nos de base.
 
 import { test, describe } from 'node:test';
@@ -79,7 +79,7 @@ describe('a lista dos modelos de base', () => {
   const app = montar('2026-11-26');
   const L = json(app.MODELOS_CENARIOS.map((m) => ({ id: m.id, nome: m.nome, descricao: m.descricao, f: typeof m.construir, base: m.base })));
   const DE_BASE = ['exemplo', 'vazio', 'prejuizo', 'isencoes-6h-6f', 'reducao', 'reducao-terminada', 'renda-dezembro'];
-  const DOS_TICKETS = ['conjunta', 'imovel-franca', 'donos-por-confirmar', 'bloco-fiscal', 'obras-antes', 'encargos-inquilino', 'renda-parcial', 'categoria-b', 'quartos'];
+  const DOS_TICKETS = ['conjunta', 'imovel-franca', 'donos-por-confirmar', 'bloco-fiscal', 'obras-antes', 'encargos-inquilino', 'renda-parcial', 'categoria-b', 'quartos', 'moderada-de-uma-vez'];
 
   test('cada um é {id, nome, descricao, construir}, com ids estáveis e sem repetir', () => {
     assert.deepEqual(L.map((m) => m.id), DE_BASE.concat(DOS_TICKETS));
@@ -505,6 +505,41 @@ for (const hoje of DIAS) {
       const av = r.avisos.find((a) => a.texto.includes('Imóvel ' + p.name) && /parte arrendada/.test(a.texto));
       assert.ok(av, 'o aviso da parte arrendada');
       assert.match(av.texto, /40 %/);
+    });
+
+    test('«Renda moderada paga de uma vez» (KAN-151-2): dois meses num movimento, e o contrato fica a 10 %', () => {
+      const { app, d } = cenario(hoje, 'moderada-de-uma-vez');
+      const c = d.contracts[0];
+      const A = Number(c.start.slice(0, 4)), r = app.resumoFiscal(A, EU.id);
+      assert.equal(c.rent, 2250);
+      igualSimples(c.fisco, { estado: 'declarado', finalidade: 'hp', isencao: '' });
+      assert.ok(app.irsAno(A).taxas.rendaModerada, A + ' tem as rendas moderadas');
+      // três meses seguidos do mesmo ano: a renda, nada, as duas de uma vez
+      const m1 = c.start.slice(0, 7), mes = (k) => { const n = Number(m1.slice(5, 7)) + k; return A + '-' + String(n).padStart(2, '0'); };
+      const doAno = d.transactions.filter((t) => t.kind === 'income' && t.contractId === c.id && t.periodo.slice(0, 4) === String(A));
+      assert.deepEqual(json(doAno.map((t) => [t.periodo, t.amount])), [[mes(0), 2250], [mes(2), 4500]]);
+      assert.ok(mes(2) <= app.today().slice(0, 7), 'o terceiro mês já chegou');
+      assert.ok(d.transactions.every((t) => t.date <= app.today()), 'nada depois de hoje');
+      // a regra (N013): o que entrou a dividir pelos meses em vigor, e não pelos meses com renda
+      const tm = app.irsTesteModerada(c, A);
+      assert.equal(tm.recebido, 6750);
+      assert.equal(tm.meses, 3, 'os três meses em vigor');
+      assert.equal(tm.mesesComRenda, 2);
+      assert.equal(tm.renda, 2250);
+      assert.equal(tm.cabe, true, 'dentro dos 2 300 €');
+      assert.ok(tm.recebido / tm.mesesComRenda > tm.limite, 'pelos meses com renda (' + tm.recebido / tm.mesesComRenda + ' €) passava o limite');
+      assert.deepEqual(json(tm.variosMeses), [{ mes: mes(2), valor: 4500, n: 1 }]);
+      // na Declaração: a linha do contrato a 10 %, com as rendas todas
+      const l = r.linhas.find((x) => x.contratoId === c.id);
+      assert.ok(l, 'a linha do contrato');
+      assert.equal(l.taxa, 10);
+      assert.equal(l.rendas, 6750);
+      assert.ok(!r.avisos.some((a) => /no limite das rendas moderadas/.test(a.texto)), 'sem o aviso das rendas moderadas (N013): o que entrou e a renda do contrato cabem os dois');
+      // «A tratar» vê o pagamento de dois meses e não manda registar a renda que falta outra vez
+      const cob = r.avisos.find((a) => a.texto.includes('Contrato ' + l.nome) && /só 2 rendas registadas/.test(a.texto));
+      assert.ok(cob, 'o aviso dos meses sem renda');
+      assert.match(cob.texto, /há pagamentos de vários meses num movimento: não registes as rendas outra vez/);
+      assert.ok(!r.avisos.some((a) => a.nivel === 'falta'), 'sem faltas: ' + r.avisos.filter((a) => a.nivel === 'falta').map((a) => a.texto).join(' | '));
     });
   });
 }

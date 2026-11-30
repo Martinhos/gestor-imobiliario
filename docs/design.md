@@ -3233,6 +3233,12 @@ das rendas moderadas, com o limite de hoje, e o cabeçalho di-lo
 na categoria B) fica sem IRS, e o cabeçalho conta-os.
 
 ## A Declaração resume, não declara
+Um movimento é de um mês só (o mês a que respeita): pagar dois meses de uma
+vez é uma receita com o valor das duas rendas num mês e nada no outro. O teste
+das rendas moderadas não se engana com isso, porque divide o recebido pelos
+meses em vigor (irs.js:irsTesteModerada); o aviso que pede para partir o
+pagamento fala só dos meses.
+
 À pergunta «este contrato foi comunicado à AT?» há três respostas, não duas:
 por indicar, declarado, não declarado (dados.js:normFisco, o `estado`). A
 terceira é uma escolha de quem assina, e a ficha apresenta-a como as outras
