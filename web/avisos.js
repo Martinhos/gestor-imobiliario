@@ -32,6 +32,13 @@ var AVISOS = [
     titulo: 'A seta das janelas, os quartos em cartões e as rendas pagas em parte',
     seccoes: [
       {
+        titulo: 'O IRS',
+        afeta: ['app'],
+        itens: [
+          'A página chama-se só «IRS»: além do Anexo F, tem o Anexo J e a categoria B.',
+        ],
+      },
+      {
         titulo: 'Movimentos',
         afeta: ['movimentos'],
         itens: [

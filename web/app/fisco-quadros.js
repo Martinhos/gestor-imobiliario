@@ -1,5 +1,5 @@
 /* ================= FISCO · QUADROS =================
-   Os cartões e os quadros da página do IRS · Anexo F, em HTML: o cartão
+   Os cartões e os quadros da página do IRS, em HTML: o cartão
    genérico, o quadro 4.1 e o 4.2 com os campos de cada contrato, as
    reduções, os isentos do 6D, o AIMI do quadro 9, as obras dos 24 meses,
    as rendas de anos anteriores e o que ficou fora. Só desenham o que o

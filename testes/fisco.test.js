@@ -435,10 +435,10 @@ describe('a barra, a partilha e os cartões dos quadros', () => {
 });
 
 describe('o separador e o registo', () => {
-  test('o IRS · Anexo F (id fisco) está em TABS, no fim do grupo Análise com a Avaliação e as Projeções, e a subpágina irs existe', () => {
+  test('o IRS (id fisco) está em TABS, no fim do grupo Análise com a Avaliação e as Projeções, e a subpágina irs existe', () => {
     const t = app.TABS.find((x) => x.id === 'fisco');
     assert.ok(t, 'TABS tem fisco');
-    assert.equal(t.label, 'IRS · Anexo F', 'o nome do canvas de 2026-10 — «Fisco» foi rejeitado como nome, e «Declaração» deu-lhe lugar');
+    assert.equal(t.label, 'IRS', 'só «IRS» desde o KAN-153: a página tem mais anexos do que o F (o J, a categoria B)');
     assert.ok(t.icon && app.ic(t.icon).indexOf('<path') > -1, 'o ícone existe no ic()');
     const g = app.NAV_GROUPS.find((x) => x.ids.indexOf('fisco') > -1);
     assert.ok(g, 'um NAV_GROUP contém-no');

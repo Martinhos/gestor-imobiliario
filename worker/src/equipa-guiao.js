@@ -2379,7 +2379,7 @@ var ECRAS_RASTO = {
   dashboard: 'Visão geral', properties: 'Imóveis', groups: 'Grupos', contracts: 'Contratos', visits: 'Visitas',
   tenants: 'Inquilinos', owners: 'Proprietários', colaboradores: 'Colaboradores', transactions: 'Movimentos',
   recurring: 'Planeados', calendar: 'Calendário', credits: 'Créditos', projections: 'Projeções', reports: 'Avaliação',
-  fisco: 'IRS · Anexo F', settings: 'Definições',
+  fisco: 'IRS', settings: 'Definições',
 };
 // as subpáginas das Definições (navegacao.js:SUBPAGE e as linhas de definicoes.js e da nuvem)
 var SUBPAGINAS_RASTO = {
@@ -2394,7 +2394,7 @@ var PAGINAS_RASTO = { '/': 'Início da montra', '/privacidade': 'Política de Pr
 // as secções da montra, pelo id (worker/src/landing.js)
 var SECCOES_RASTO = {
   inicio: 'Início', ligado: 'Do imóvel à renda, tudo ligado', imoveis: 'Imóveis', contratos: 'Contratos',
-  planeados: 'Planeados', irs: 'IRS · Anexo F', computador: 'No computador', resto: 'O resto da gestão', contas: 'Contas entre donos',
+  planeados: 'Planeados', irs: 'IRS', computador: 'No computador', resto: 'O resto da gestão', contas: 'Contas entre donos',
   dados: 'Os dados são teus', guia: 'IRS das rendas: como declarar e o que podes deduzir', comecar: 'Começa pelo primeiro imóvel',
   'rasto-de-utilizacao': 'Rasto de utilização',
 };

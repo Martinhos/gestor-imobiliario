@@ -1,6 +1,6 @@
 /* ===== APRESENTAÇÃO DA VISÃO GERAL, DA ANÁLISE E DAS DEFINIÇÕES ===== */
 /* As apresentações da Visão geral, da Análise (Avaliação, Projeções,
-   IRS · Anexo F) e das Definições. Cada uma regista-se em
+   IRS) e das Definições. Cada uma regista-se em
    cloud/apresentacao.js:registarApresentacao ao carregar, e desenha as
    imagens com o kit de lá (aprCena, aprTela, aprCartao…) e as peças
    daqui (aprAKpi, aprAColunas, aprATraco…), com o CSS no bloco «a Visão
@@ -923,7 +923,7 @@ registarApresentacao('projections', {
   ],
 });
 
-/* ---------------------------------------------------- o IRS · Anexo F */
+/* ---------------------------------------------------- o IRS */
 
 /* A Declaração existe nesta conta? Só com o serviço ligado
    (servicos.js:servicoLigado): desligada, a apresentação fica sem imagens,
@@ -931,7 +931,7 @@ registarApresentacao('projections', {
    Devolve: true/false. */
 function aprAFiscoAqui() { return typeof servicoLigado === 'function' && servicoLigado('fisco'); }
 
-/* A barra do IRS · Anexo F em miniatura (fisco.js:fisBarra): só as ações,
+/* A barra do IRS em miniatura (fisco.js:fisBarra): só as ações,
    juntas à direita — o «Guia», com o livro, e o botão de partilha, só de
    ícone. O ano não está nela: escolhe-se no funil.
    Recebe: alvo — o «Guia» em destaque.
@@ -941,7 +941,7 @@ function aprAFiscoBarra(alvo) {
     '<span class="apr-a-icobotao">' + ic('partilhar', 12) + '</span></span>';
 }
 
-/* A imagem do resumo: o ecrã do IRS · Anexo F com a barra das ações
+/* A imagem do resumo: o ecrã do IRS com a barra das ações
    (aprAFiscoBarra), e o começo do cartão do quadro 4.1 — onde se preenche e
    um contrato por linha, com as rendas e o imposto estimado
    (fisco-quadros.js:fiscoQuadroResumoHtml). Um cartão por quadro, como a página: o
@@ -954,7 +954,7 @@ function aprAFiscoResumo() {
     var c = ex.contrato(id), r = c.renda * n;
     return [esc(c.inquilino), esc(aprDinheiro(r)), '<b>' + esc(aprDinheiro(f.imposto * r / f.rendas)) + '</b>'];
   };
-  return aprCena(aprAEcraDaAnalise('IRS · Anexo F', aprADireita('funil'),
+  return aprCena(aprAEcraDaAnalise('IRS', aprADireita('funil'),
     aprAFiscoBarra(false) +
     aprACartao('Quadro 4.1 · sem redução', 'preenche no quadro 4.1', aprATabela(['Contrato', 'Rendas', 'Imposto'],
       [linha('c5'), linha('c1')], { cols: 'c3' }), { classe: 'apr-a-cartao-quadros' })),
@@ -1017,11 +1017,11 @@ function aprAFiscoTitular() {
 }
 
 registarApresentacao('fisco', {
-  nome: 'IRS · Anexo F',
+  nome: 'IRS',
   resumo: 'O resumo para preencheres o Anexo F',
   imagens: [
     { titulo: 'O resumo para o Anexo F',
-      texto: 'Em <b>Análise → IRS · Anexo F</b>, as rendas e os gastos de cada contrato chegam arrumados pelos quadros 4.1 e 4.2, com o imposto estimado. A app resume; quem declara és tu, no Portal das Finanças.',
+      texto: 'Em <b>Análise → IRS</b>, as rendas e os gastos de cada contrato chegam arrumados pelos quadros 4.1 e 4.2, com o imposto estimado. A app resume; quem declara és tu, no Portal das Finanças.',
       maquete: aprAFiscoResumo, quando: aprAFiscoAqui },
     { titulo: 'O que falta, antes de entregar',
       texto: '<b>A tratar antes de entregar</b> numera o que falta nos teus dados, como um NIF ou um artigo matricial, com o botão que abre o sítio onde se trata. A app não inventa códigos nem números.',

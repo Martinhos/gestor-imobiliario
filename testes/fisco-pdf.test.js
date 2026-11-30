@@ -96,7 +96,7 @@ describe('o PDF do Anexo F', () => {
     await app.fiscoPdf();
     const t = textos(guardado.bytes), junto = t.join('\n');
     // à cabeça, os totais do ano
-    assert.ok(t.includes('IRS · Anexo F'));
+    assert.ok(t.includes('IRS'));
     assert.ok(t.includes('Rendimentos de 2025 · entrega de 1 de abril a 30 de junho de 2026'));
     assert.ok(t.includes('Valores por inteiro, de todos os proprietários'));
     assert.ok(t.includes('Feito a 15/03/2026, com o que a app tem registado.'));

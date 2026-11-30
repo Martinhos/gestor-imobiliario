@@ -1,5 +1,5 @@
 // A Análise é uma área com abas, como as Casas e o Dinheiro: a Avaliação, as
-// Projeções e o IRS · Anexo F no topo do ecrã do telemóvel, com a acesa certa
+// Projeções e o IRS no topo do ecrã do telemóvel, com a acesa certa
 // (navegacao.js:AREAS, abasDaArea), o nome «Análise» no cabeçalho do telemóvel
 // (tituloDoEcraHtml), o carrossel entre as três (vizinhoNaArea), a área a
 // lembrar onde se ficou (destinoDe), as portas escondidas por um cargo ou por
@@ -46,12 +46,12 @@ describe('a área da Análise', () => {
     for (const id of ['reports', 'projections', 'fisco']) assert.equal(app.areaDe(id), 'analise', id);
   });
 
-  test('as abas no topo: Avaliação, Projeções e IRS · Anexo F, com a do separador acesa', () => {
+  test('as abas no topo: Avaliação, Projeções e IRS, com a do separador acesa', () => {
     em('reports');
     const html = app.abasDaArea();
     assert.match(html, /^<div class="abas"><nav class="segm abas-area" aria-label="Análise">/);
     igual(destinos(html), ['reports', 'projections', 'fisco']);
-    igual(rotulos(html), ['Avaliação', 'Projeções', 'IRS · Anexo F']);
+    igual(rotulos(html), ['Avaliação', 'Projeções', 'IRS']);
     assert.equal(acesa(html), 'reports');
     assert.equal((html.match(/class="on"/g) || []).length, 1, 'uma só acesa');
     for (const id of ['projections', 'fisco']) {
@@ -68,7 +68,7 @@ describe('a área da Análise', () => {
     em('fisco', ['reports', 'projections']);
     assert.equal(app.abasDaArea(), '', 'só o IRS à vista: o separador é o ecrã inteiro');
     assert.equal(app.areaComSeparadores(), '');
-    assert.equal(app.tituloDoEcraHtml({ label: 'IRS · Anexo F' }), 'IRS · Anexo F');
+    assert.equal(app.tituloDoEcraHtml({ label: 'IRS' }), 'IRS');
     igual(lados(), ['', '']);
   });
 
@@ -87,7 +87,7 @@ describe('a área da Análise', () => {
     em('projections');
     assert.equal(app.tituloDoEcraHtml({ label: 'Projeções' }), '<span class="tit-sep">Projeções</span><span class="tit-area">Análise</span>');
     app.tab = 'fisco';
-    assert.equal(app.tituloDoEcraHtml({ label: 'IRS · Anexo F' }), '<span class="tit-sep">IRS · Anexo F</span><span class="tit-area">Análise</span>');
+    assert.equal(app.tituloDoEcraHtml({ label: 'IRS' }), '<span class="tit-sep">IRS</span><span class="tit-area">Análise</span>');
   });
 
   test('o carrossel percorre as três, sem dar a volta nas pontas, e fecha o buraco de uma escondida', () => {
@@ -143,12 +143,12 @@ describe('as apresentações da Análise', () => {
 
   test('o ecrã de cada uma tem o título «Análise» e as três abas, com a dela acesa', () => {
     montar();
-    for (const [id, aba] of [['reports', 'Avaliação'], ['projections', 'Projeções'], ['fisco', 'IRS · Anexo F']]) {
+    for (const [id, aba] of [['reports', 'Avaliação'], ['projections', 'Projeções'], ['fisco', 'IRS']]) {
       const telas = app.aprImagensDe(id).map((im) => im.html).filter((h) => /apr-tela/.test(h));
       assert.ok(telas.length > 0, id + ': tem o ecrã do telemóvel');
       for (const h of telas) {
         assert.equal(cabeca(h), 'Análise', id + ': o cabeçalho diz a área, como no telemóvel');
-        igual(abas(h), [['Avaliação', 'Projeções', 'IRS · Anexo F'], aba], id);
+        igual(abas(h), [['Avaliação', 'Projeções', 'IRS'], aba], id);
         assert.doesNotMatch(h, /apr-m-barra-i on/, id + ': a barra de baixo sem nada aceso');
       }
     }

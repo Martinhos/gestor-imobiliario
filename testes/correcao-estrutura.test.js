@@ -204,7 +204,7 @@ describe('os vazios e o painel de análise, partilhados', () => {
     const onde = (re) => jsDe('web/app').filter((f) => re.test(ler(f)));
     assert.deepEqual(onde(/<b>Nada neste filtro<\/b><div/), ['web/app/vistas.js']);
     assert.deepEqual(onde(/O suporte pode ligá-lo quando quiseres/), ['web/app/servicos.js']);
-    // o último, o titular do IRS · Anexo F, saiu (KAN-73): a Declaração é a de quem tem a sessão
+    // o último, o titular do IRS, saiu (KAN-73): a Declaração é a de quem tem a sessão
     assert.deepEqual(onde(/sel\('ownerSel'/), []);
   });
 
