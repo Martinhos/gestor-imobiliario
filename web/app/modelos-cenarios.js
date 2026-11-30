@@ -33,7 +33,8 @@
    confirmar (KAN-128-6, KAN-154-4), o bloco fiscal do contrato (KAN-128-3),
    as obras antes do início (KAN-128-2), os encargos do inquilino (KAN-129-3),
    a renda paga em parte (KAN-129-4), a categoria B (KAN-129-5) e o imóvel por
-   quartos (KAN-152-1).
+   quartos (KAN-152-1); e, de 2026-11-30, a renda moderada paga de uma vez
+   (KAN-151-2).
    Cada cenário do IRS traz a situação fiscal do ano (settings, cenSituacao):
    quem o aplica junta-a às definições da conta, e por isso a conjunta de um
    não fica ligada no seguinte. */
@@ -503,6 +504,44 @@ function cenQuartos(){
   const txs=[].concat(cenRendas(cA,'Renda Quarto A',T),cenRendas(cB,'Renda Quarto B',T),cenAteHoje(gastos));
   return cenDados(o,{properties:[p],tenants:[tA,tB],contracts:[cA,cB],transactions:txs,settings:cenSituacao(T)});
 }
+/* O ano e os três meses do «Renda moderada paga de uma vez»: os três
+   últimos meses até hoje, no ano que a Declaração abre sozinha — os de
+   outubro a dezembro quando ela abre no ano passado —, e num ano com as
+   rendas moderadas (irs-AAAA.js, taxas.rendaModerada; o de 2025 não as tem:
+   aí, o ano corrente, até hoje).
+   Devolve: {T, meses:[m1, m2, m3]} — o ano e os três meses (1 a 12), seguidos. */
+function cenMesesModerada(){
+  let T=cenAnoDaDeclaracao();
+  if(!irsAno(T).taxas.rendaModerada)T=YEAR;
+  const ult=T<YEAR?12:Math.max(3,Number(today().slice(5,7)));
+  return {T:T,meses:[ult-2,ult-1,ult]};
+}
+/* «Renda moderada paga de uma vez» (KAN-151-2): um contrato de habitação de
+   2 250 € por mês, que começou há três meses, com a renda do primeiro mês
+   paga, nada no segundo e 4 500 € no terceiro — as duas rendas num
+   movimento só, com o mês a que respeita o terceiro. Um movimento é de um
+   mês só: pagar dois de uma vez é uma receita com o valor das duas. O teste
+   das rendas moderadas (irs.js:irsTesteModerada, N013) divide o que entrou
+   (6 750 €) pelos três meses em vigor: 2 250 € por mês, dentro dos 2 300 €,
+   e o contrato fica a 10 %. A média pelos meses com renda (dois) daria
+   3 375 € e passava o limite. Os meses do contrato contam-se de hoje, no ano
+   do IRS (cenMesesModerada).
+   Devolve: os dados (cenDados). */
+function cenModeradaDeUmaVez(){
+  const o=donoDoExemplo(),x=cenMesesModerada(),T=x.T,[m1,m2,m3]=x.meses;
+  const p=cenImovel(o,{name:'T3 Estrela',address:'Estrela, Lisboa',value:720000,purchase:540000,
+    distrito:'Lisboa',freguesiaCodigo:'110659',tipologia:'T3',vpt:196000,matrix:'4471',fraction:'L',purchaseDate:cenDia(T-8,4,22)});
+  const t=normPerson({name:'Beatriz Antunes',phone:'912 000 151',nif:'220000212',gender:'f',marital:'Casado(a)'});
+  const ini=cenDia(T,m1,1);
+  const c=cenContrato({propertyId:p.id,tenantIds:[t.id],rent:2250,deposit:4500,payDay:1,start:ini},
+    {numero:'1263318',celebracao:addDays(ini,-12)});
+  const renda=(m,valor,notas)=>normTx({kind:'income',label:'Renda T3 Estrela',amount:valor,date:cenDia(T,m,1),propertyId:p.id,contractId:c.id,
+    category:'Rendas',sub:'Renda mensal',periodo:cenDia(T,m,1).slice(0,7),recibo:true,notes:notas||''});
+  const mes=m=>['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][m-1];
+  const txs=cenAteHoje([renda(m1,2250),renda(m3,4500,'As rendas de '+mes(m2)+' e de '+mes(m3)+', pagas de uma vez.')])
+    .concat(T<YEAR?cenRendas(c,'Renda T3 Estrela',YEAR):[],cenSelo(c,o));
+  return cenDados(o,{properties:[p],tenants:[t],contracts:[c],transactions:txs,settings:cenSituacao(T)});
+}
 
 /* Os modelos de base, pela ordem em que nascem a cada pessoa no Lab. O id é
    o que fica gravado (qa_modelos, tipo «cenario»): nunca muda. O nome é curto
@@ -555,7 +594,10 @@ const MODELOS_CENARIOS=[
     construir:cenCategoriaB},
   {id:'quartos',nome:'Imóvel por quartos',base:false,
     descricao:'Três quartos com 18, 22 e 30 % da casa, dois arrendados e um vazio: os gastos da casa contam em 40 %.',
-    construir:cenQuartos}];
+    construir:cenQuartos},
+  {id:'moderada-de-uma-vez',nome:'Renda moderada paga de uma vez',base:false,
+    descricao:'Uma renda de 2 250 € com dois meses pagos num movimento de 4 500 €: a média pelos meses em vigor fica nos 10 %.',
+    construir:cenModeradaDeUmaVez}];
 /* Um modelo de base pelo id.
    Recebe: id — o id do cenário (texto).
    Devolve: o cenário ({id, nome, descricao, construir}), ou null. */

@@ -292,15 +292,15 @@ describe('as rendas de cada contrato (D15, D23, D58, D88, D56)', () => {
     renda('dez', 'C1', '2026-01-08', 1000);          // a de dezembro de 2025, sem o mês dito
     renda('jan', 'C1', '2026-01-30', 1000);
     const a = avisos(resumo([linha(c)]), /quadro 8/);
-    // N013, N134: diz que os meses e o limite das rendas moderadas se contam pelo mês de cada renda, e o toque abre as do contrato
-    igual(a, [{ texto: 'Contrato Loja: janeiro de 2026 com 2 rendas (' + app.euroS(2000) + ') — confirma a que mês respeita cada renda: os meses e o limite das rendas moderadas contam-se por ele. Uma renda de um ano anterior vai ao quadro 8',
+    // N013, N134, KAN-151: diz que os meses se contam pelo mês de cada renda (o limite das rendas moderadas não depende disso: divide-se pelos meses em vigor), e o toque abre as do contrato
+    igual(a, [{ texto: 'Contrato Loja: janeiro de 2026 com 2 rendas (' + app.euroS(2000) + ') — confirma a que mês respeita cada renda: os meses contam-se por ele. Uma renda de um ano anterior vai ao quadro 8',
       abrir: "goMovimentos('2026','p1','rendas','income','C1')", toca: 'ecra', nivel: 'aviso' }]);
     // fevereiro sem renda e março a dobrar
     app.db.transactions = [];
     renda('jan', 'C1', '2026-01-05', 1000);
     renda('mar', 'C1', '2026-03-05', 2000);
     assert.equal(avisos(resumo([linha(c)]), /quadro 8/)[0].texto,
-      'Contrato Loja: fevereiro de 2026 sem renda e março de 2026 com ' + app.euroS(2000) + ' — é um pagamento de vários meses num movimento? Parte-o num movimento por mês, com o mês a que respeita cada um: os meses e o limite das rendas moderadas contam-se assim. Uma renda de um ano anterior vai ao quadro 8');
+      'Contrato Loja: fevereiro de 2026 sem renda e março de 2026 com ' + app.euroS(2000) + ' — é um pagamento de vários meses num movimento? Parte-o num movimento por mês, com o mês a que respeita cada um: os meses contam-se assim. Uma renda de um ano anterior vai ao quadro 8');
     // abril em dois pagamentos que somam a renda: nada
     app.db.transactions = [];
     renda('a1', 'C1', '2026-04-05', 600); renda('a2', 'C1', '2026-04-25', 400);

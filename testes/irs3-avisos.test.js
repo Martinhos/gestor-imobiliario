@@ -186,7 +186,7 @@ describe('os toques que levam ao sítio onde se resolve (N134)', () => {
     mov({ kind: 'expense', category: 'Outros', amount: 70, date: '2026-06-01' });
     const xs = json(app.resumoFiscal(2026, 'ana').avisos);
     assert.equal(xs.filter((a) => a.abrir === "go('transactions')").length, 0);
-    const d = xs.find((a) => /abril de 2026 com 2 rendas .* confirma a que mês respeita cada renda: os meses e o limite das rendas moderadas contam-se por ele/.test(a.texto));
+    const d = xs.find((a) => /abril de 2026 com 2 rendas .* confirma a que mês respeita cada renda: os meses contam-se por ele/.test(a.texto));
     assert.ok(d, 'há o aviso dos meses dobrados');
     assert.equal(d.abrir, "goMovimentos('2026','v1','rendas','income','C1')");
     const o = xs.find((a) => /^Outros: 2 despesas/.test(a.texto));
@@ -317,7 +317,7 @@ describe('as rendas (N080, N013, N054, N055)', () => {
     // e os meses a dobrar dizem que são pagamentos de vários meses, a partir por mês
     const d = avisos(/vários meses num movimento\?/);
     assert.equal(d.length, 1);
-    assert.match(d[0].texto, /são pagamentos de vários meses num movimento\? Parte-os num movimento por mês, com o mês a que respeita cada um: os meses e o limite das rendas moderadas contam-se assim/);
+    assert.match(d[0].texto, /são pagamentos de vários meses num movimento\? Parte-os num movimento por mês, com o mês a que respeita cada um: os meses contam-se assim/);
   });
 
   test('N054: os quartos do mesmo imóvel que somam mais do que o limite, cada um abaixo dele, dão um aviso com os contratos e a soma', () => {

@@ -5127,3 +5127,9 @@ deslocava o «Parte da casa» para o fim da linha; o cabeçalho usa agora as col
 O «É só meu» dá sinal e não repete (KAN-154-6: «tive de clicar várias vezes. Não tive nenhum feedback»). Com sessão, a
 resposta vai ao servidor e o ecrã só mudava quando ela voltava; cada toque mandava outra proposta. O botão fica ocupado
 logo ao toque e o aviso sai quando a resposta chega, não antes (a app não afirma antes de saber).
+
+A renda moderada paga com dois meses de uma vez (KAN-151-2: «Como posso associar um movimento a 2 rendas?»): um
+movimento não se associa a duas rendas, e não precisa. Lança-se um só movimento com o valor das duas, e o teste das
+rendas moderadas divide o recebido pelos meses em vigor (N013). O cenário «Renda moderada paga de uma vez» mostra-o no
+Lab. O aviso que pede para partir um pagamento de vários meses dizia que «o limite das rendas moderadas» se contava
+assim, o que deixou de ser verdade com a N013 e provavelmente motivou a pergunta: passou a falar só dos meses.
