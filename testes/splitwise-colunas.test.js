@@ -226,3 +226,50 @@ describe('a escolha volta ao adivinhado a cada CSV novo', () => {
     assert.deepEqual(dito.toasts, ['1 despesa importada.']);
   });
 });
+
+describe('um CSV com os acentos estragados (codificado duas vezes) lê-se reparado', () => {
+  /* O UTF-8 lido como Latin-1 e gravado outra vez em UTF-8, como o CSV do
+     Splitwise que passou pelo WhatsApp («DescriÃ§Ã£o», «Martinho FÃ© Santos»). */
+  const estragar = (s) => Buffer.from(s, 'utf8').toString('latin1');
+  const DELE = ['Data,Descrição,Categoria,Custo,Moeda,Marina Martins,Martinho Fé Santos', ',,,,,,',
+    '2025-11-02,Intermarché,Produtos de limpeza,9.98,EUR,4.99,-4.99',
+    '2025-11-09,Detetor de água,Manutenção,20.46,EUR,-10.23,10.23',
+    '2026-01-12,Sofá,Móveis,300,EUR,150,-150',
+    '2026-10-20,Agua,Água,8.94,EUR,4.47,-4.47',
+    '2025-11-20,Martinho F. pagou Marina M.,Pagamento,1261.8,EUR,-1261.8,1261.8',
+    '2025-12-12,Liquidar todos os saldos,Geral,261.59,EUR,261.59,-261.59',
+    ',,,,,,', '2026-11-30,Saldo total,,,EUR,655.49,-655.49'];
+
+  test('o excerto do ficheiro do Martinho: o cabeçalho, as pessoas, as descrições e as categorias com acentos', () => {
+    const texto = estragar(DELE.join('\r\n'));
+    assert.match(texto, /DescriÃ§Ã£o/, 'controlo: o texto vem estragado');
+    const dito = abrir([texto]);
+    const c = app.swColunas();
+    assert.deepEqual(campos(c), [0, 1, 3, 2, 4], 'as cinco colunas adivinhadas, a descrição incluída');
+    assert.deepEqual(JSON.parse(JSON.stringify(c.pessoas.map((i) => app.swHead[i]))), ['Marina Martins', 'Martinho Fé Santos']);
+    assert.match(dito.janela.corpo, /O ficheiro vinha com os acentos estragados \(gravado duas vezes, como acontece quando passa por algumas apps de mensagens\): a app corrigiu-os\./);
+    const p = app.swPrepare({ pid: 'v1', desde: '' });
+    const desp = JSON.parse(JSON.stringify(p.linhas.filter((l) => l.tipo === 'despesa').map((l) => [l.label, l.category, l.sub])));
+    assert.deepEqual(desp, [['Intermarché', 'Limpeza e jardim', 'Limpeza'], ['Detetor de água', 'Manutenção e reparações', ''],
+      ['Sofá', 'Mobiliário e equipamento', 'Mobiliário'], ['Agua', 'Água, luz e gás', 'Água']]);
+    assert.equal(p.linhas.filter((l) => l.tipo === 'acerto').length, 2, 'o pagamento entre os dois e o «Liquidar todos os saldos» são acertos');
+  });
+
+  test('um CSV bom, com acentos de verdade, fica igual e a janela não diz nada', () => {
+    const bom = DELE.join('\n');
+    assert.equal(app.swRepararCodificacao(bom), bom);
+    assert.equal(app.swRepararCodificacao('Data,Descrição\n2026-01-01,Ã© de propósito'), 'Data,Descrição\n2026-01-01,Ã© de propósito',
+      'um «Ã©» no meio de texto bom não estraga o resto');
+    const dito = abrir(DELE);
+    assert.doesNotMatch(dito.janela.corpo, /acentos estragados/);
+    assert.equal(app.swHead[1], 'Descrição');
+  });
+
+  test('o «â€™» do Windows-1252 também volta a «’», e um CSV só com ASCII não muda', () => {
+    const w = Buffer.from('Data,Descrição\n2026-01-01,O ’Zé’ pagou', 'utf8');
+    const cp = [...w].map((b) => ({ 0x80: '€', 0x82: '‚', 0x84: '„', 0x85: '…', 0x91: '‘', 0x92: '’', 0x93: '“', 0x94: '”', 0x96: '–', 0x97: '—', 0x99: '™' })[b] || String.fromCharCode(b)).join('');
+    assert.notEqual(cp, 'Data,Descrição\n2026-01-01,O ’Zé’ pagou', 'controlo: vem estragado');
+    assert.equal(app.swRepararCodificacao(cp), 'Data,Descrição\n2026-01-01,O ’Zé’ pagou');
+    assert.equal(app.swRepararCodificacao('Date,Description\n2026-01-01,Rent'), 'Date,Description\n2026-01-01,Rent');
+  });
+});

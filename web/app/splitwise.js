@@ -31,6 +31,38 @@ let swGrupo={resp:'',nao:{}};
    swHead): a cada CSV lido (swParse) volta ao que a app adivinha
    (swAdivinhar), como o swGrupo. null: o adivinhado. */
 let swEscolha=null;
+/* O CSV lido vinha com os acentos estragados (codificado duas vezes) e a app
+   reparou-o (swRepararCodificacao): a janela di-lo. Volta a falso a cada CSV. */
+let swReparado=false;
+/* Os caracteres do Windows-1252 nos bytes 0x80–0x9F (os que não são do
+   Latin-1), pelo byte de onde vieram: um texto em UTF-8 lido como
+   Windows-1252 e gravado outra vez em UTF-8 traz «â€™» por «’». */
+const SW_CP1252={'€':0x80,'‚':0x82,'ƒ':0x83,'„':0x84,'…':0x85,'†':0x86,'‡':0x87,'ˆ':0x88,'‰':0x89,
+  'Š':0x8a,'‹':0x8b,'Œ':0x8c,'Ž':0x8e,'‘':0x91,'’':0x92,'“':0x93,'”':0x94,'•':0x95,'–':0x96,
+  '—':0x97,'˜':0x98,'™':0x99,'š':0x9a,'›':0x9b,'œ':0x9c,'ž':0x9e,'Ÿ':0x9f};
+/* Repara um CSV codificado duas vezes (KAN-185: o do Splitwise que passou
+   pelo WhatsApp trazia «DescriÃ§Ã£o» e «Martinho FÃ© Santos» — o UTF-8 lido
+   como Latin-1 e gravado outra vez em UTF-8 —, e a coluna da descrição e as
+   categorias com acentos não se reconheciam). Só com a assinatura disso (um
+   «Ã» ou «Â» seguido de um carácter dos bytes 0x80–0xBF): cada carácter
+   volta ao byte de onde veio (o do Latin-1, ou o do Windows-1252 pelo
+   SW_CP1252) e o todo lê-se como UTF-8 estrito. Se algum carácter não cabe
+   num byte, ou os bytes não são UTF-8 válido, o texto fica como estava — um
+   ficheiro bom com «ç» ou «ã» de verdade falha o UTF-8 estrito e não muda.
+   Recebe: s — o texto do CSV.
+   Devolve: o texto reparado, ou o mesmo. */
+function swRepararCodificacao(s){
+  const t=String(s||'');
+  if(!/[ÂÃ][\u0080-¿ŒœŠšŸŽžƒˆ˜–-…‰‹›€™]/.test(t))return t;
+  if(typeof TextDecoder!=='function')return t;
+  const b=new Uint8Array(t.length);
+  for(let i=0;i<t.length;i++){
+    const c=t.charCodeAt(i),v=c<256?c:SW_CP1252[t[i]];
+    if(v===undefined)return t;
+    b[i]=v;
+  }
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return t}
+}
 // Recebe o ficheiro escolhido no <input type=file>, lê-o como texto e passa-o ao swParse.
 // Limpa o input para que escolher o mesmo ficheiro volte a disparar o evento.
 // Recebe: input — o próprio elemento <input type=file> (usa input.files[0]).
@@ -71,11 +103,13 @@ function parseCsv(text,d){
 // Ponto de entrada da importação (ficheiro ou colagem): analisa o CSV, guarda cabeçalho e
 // linhas em swHead/swRows, põe a escolha das colunas no que a app adivinha (swEscolha) e abre o modal
 // da importação. Avisa por toast se não houver nada aproveitável. Um CSV em que a app não acha a data
-// ou o custo abre a janela na mesma, com esses seletores por escolher.
+// ou o custo abre a janela na mesma, com esses seletores por escolher. Um CSV codificado duas vezes
+// lê-se reparado (swRepararCodificacao), e a janela di-lo (swReparado).
 // Recebe: text — o conteúdo do CSV como string (vindo do ficheiro ou da colagem).
 // Devolve: nada — guarda o estado em swHead/swRows/swEscolha e abre o modal (ou avisa por toast).
 function swParse(text){
-  text=String(text||'').trim();
+  const bruto=String(text||'').trim();
+  text=swRepararCodificacao(bruto);swReparado=text!==bruto;
   if(!text)return toast('Não recebi nenhum texto.');
   const rows=parseCsv(text,splitDelim(text.split('\n')[0]));
   if(rows.length<2)return toast('Não consegui ler linhas neste ficheiro.');
@@ -234,8 +268,10 @@ function swCampoMudou(){
 }
 /* Os nomes do acerto do Splitwise (quando uma pessoa paga a outra o que lhe
    deve), na categoria ou na descrição, nas línguas em que a app lê os
-   cabeçalhos (D124), já na forma do deacc. */
-const SW_ACERTO=/^(payment|pagamento|pago|paiement|zahlung|settle up|settlement|acerto|acerto de contas|saldar|liquidacao)$/;
+   cabeçalhos (D124), já na forma do deacc — com o «Liquidar todos os saldos»
+   («Settle all balances») do grupo inteiro, que o CSV do Martinho trazia em
+   «Geral» (KAN-185). */
+const SW_ACERTO=/^(payment|pagamento|pago|paiement|zahlung|settle up|settlement|settle all balances|acerto|acerto de contas|saldar|liquidacao|liquidar todos os saldos)$/;
 /* Uma linha do CSV é um acerto entre as pessoas do grupo, e não uma despesa
    (D124)? Pelo nome da categoria ou da descrição (SW_ACERTO) e, como rede,
    pela forma: só duas pessoas com saldo na linha, simétricos e iguais ao
@@ -401,6 +437,7 @@ function swMapModal(){
   const c=swColunas(),pid=(db.properties[0]||{}).id||'',desde=swDesdeOmissao(pid);
   openModal('Importar do Splitwise',`<div class="form">
     <div class="hint">Encontrei <b>${swRows.length}</b> ${swRows.length===1?'linha':'linhas'}. Escolhe a coluna do CSV de cada campo: as despesas entram com estes campos.</div>
+    ${swReparado?'<div class="hint">O ficheiro vinha com os acentos estragados (gravado duas vezes, como acontece quando passa por algumas apps de mensagens): a app corrigiu-os.</div>':''}
     ${swCamposHtml(c)}
     <div id="swCampoAviso"></div>
     <div id="swCamposInfo">${swCamposInfoHtml(c)}</div>
