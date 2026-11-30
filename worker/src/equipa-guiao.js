@@ -2439,7 +2439,7 @@ var ACOES_RASTO = {
   fiscoAvMarcarRecibos: 'Marcar os recibos como emitidos', pzMarcarRecibos: 'Marcar como emitido',
   recConfirmarComRecibo: 'Confirmar e emiti o recibo', imvAbrirNoCampo: 'Preencher o campo do imóvel',
   imvTerminarDoFormulario: 'Terminar o contrato', imvSoMeu: 'É só meu',
-  txConfirmarDia: 'Confirmar o dia em que entrou', txAbrirRetencao: 'O inquilino reteve IRS?', txMudarColuna: 'Mudar a coluna do Anexo F',
+  txConfirmarDia: 'Confirmar o dia em que entrou', txAbrirRetencao: 'O inquilino reteve IRS?',
   txParte: 'Dizer se é o total da casa ou só a minha parte', goMovimentos: 'Ver os movimentos', txNovaDespesaCom: 'Adicionar a despesa',
   pessoaRetemAbrir: 'Este inquilino retém IRS?', pessoaRetem: 'Responder se o inquilino retém IRS',
   ctFimCurtoResposta: 'Responder se o fim mais cedo é uma correção', ctResponderEmpresa: 'Responder sobre o inquilino empresa',

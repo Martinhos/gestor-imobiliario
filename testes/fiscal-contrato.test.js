@@ -351,12 +351,12 @@ describe('o formulário do movimento', () => {
   });
 
   test('uma despesa escolhe a coluna do Anexo F, com a regra da categoria à cabeça', () => {
-    // onde a categoria decide, uma linha de leitura com «Mudar» (a maqueta 3 do movimento);
-    // o seletor abre-se com o «Mudar» (_colAberta), com uma coluna escolhida ou sem regra
+    // o seletor está sempre lá, com a regra da categoria na primeira opção (KAN-181:
+    // a linha de leitura com «Mudar» da maqueta 3 saiu)
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'P1', category: 'Impostos', sub: 'IMI' });
-    assert.doesNotMatch(app.txBody(), /id="t_irscol"/);
-    assert.match(app.txBody(), /data-click="txMudarColuna\(\)"/);
-    const aberta = (x) => Object.assign(app.normTx(x), { _colAberta: true });
+    assert.match(app.txBody(), /id="t_irscol"/);
+    assert.doesNotMatch(app.txBody(), /txMudarColuna/);
+    const aberta = (x) => app.normTx(x);
     app.tForm = aberta({ kind: 'expense', propertyId: 'P1', category: 'Impostos', sub: 'IMI' });
     let html = app.txBody();
     assert.match(html, /id="t_irscol"/);

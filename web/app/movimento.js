@@ -1572,14 +1572,13 @@ function txRefazDicaDaRetencao(){
 function txReciboLinha(on){
   return `<label class="ct-sw-linha mov-recibo"><span class="ct-sw-txt"><b>Recibo eletrónico emitido</b><span class="small">Emite-se no Portal das Finanças quando a renda entra; ligado, o aviso cala-se.</span></span><input type="checkbox" role="switch" class="ct-sw" id="t_recibo"${on?' checked':''}></label>`;
 }
-/* A coluna do Anexo F de uma despesa, no formulário (N064, maqueta 3 do D8),
-   só onde ela conta (txAnexoFAplica). Onde a categoria (ou a subcategoria)
-   decide, uma linha de leitura — «Conta no Anexo F como Condomínio (pela
-   categoria)» — com «Mudar», que abre o seletor (txMudarColuna). O seletor
-   está aberto quando é preciso escolher: a categoria deixa a despesa «a
-   confirmar» ou não tem regra (não conta até a pessoa escolher, D61, D07), ou
-   o movimento já tem a coluna escolhida à mão; a primeira opção diz o que a
-   categoria dá («Pela categoria: …»). A opção das obras dos 24 meses só num
+/* A coluna do Anexo F de uma despesa, no formulário, só onde ela conta
+   (txAnexoFAplica): sempre o seletor (KAN-181 — a linha de leitura com
+   «Mudar» da maqueta 3, N064, saiu: o Martinho quer ver e mudar a coluna
+   logo). A primeira opção diz o que a categoria (ou a subcategoria) dá
+   («Pela categoria: …»); onde a categoria deixa a despesa «a confirmar» ou
+   não tem regra, diz que é preciso escolher (não conta até a pessoa
+   escolher, D61, D07). A opção das obras dos 24 meses só num
    dia sem contrato em vigor no imóvel (CIRS art. 41.º n.º 7), ou já
    escolhida. O AIMI não tem coluna: a lei tira-o dos gastos e ele vai ao
    quadro do AIMI (irs-papeis.js:irsColunaDe, origem 'lei'; D66); uma
@@ -1596,12 +1595,6 @@ function txColunaHtml(t){
   if(pela.origem==='lei')return `<div class="mov-campo"><span class="flabel">Anexo F</span><div class="hint">${esc(txFraseDoAimi(t))}</div></div>`;
   const dica=`<div class="hint u-mt-n6px" id="t_irsDica">${txDicaDaColunaHtml(t)}</div>`;
   if(pela.origem==='excluido')return `<div class="mov-campo mov-anexof"><span class="flabel">Anexo F</span><p class="mov-anexof-linha u-m-0">${esc('Fora dos totais: não conta no Anexo F.')}</p>${dica}</div>`;
-  if(!txColunaAberta(t)){
-    const de=pela.origem==='sub'?'pela subcategoria':'pela categoria';
-    const diz=pela.col==='nao'?'<b>Não dedutível</b>: não conta no Anexo F ('+esc(de)+')':'Conta no Anexo F como <b>'+esc(irsColunaNome(pela.col))+'</b> ('+esc(de)+')';
-    return `<div class="mov-campo mov-anexof"><span class="flabel">Anexo F</span>
-      <p class="mov-anexof-linha u-d-flex u-ai-center u-fxw-wrap u-g-8px u-m-0"><span>${diz}</span><button type="button" class="ct-ligacao" data-toca="rascunho" data-click="txMudarColuna()">Mudar</button></p>${dica}</div>`;
-  }
   const primeira=pela.col==='confirmar'?'Pela categoria: a confirmar — escolhe a coluna':'Pela categoria: '+irsColunaNome(pela.col);
   const escrita=t.irsCol==='confirmar'?[{v:'confirmar',label:'A confirmar — escolhe a coluna'}]:[];
   /* as obras dos 24 meses são de antes de um arrendamento: num dia com contrato em vigor não se oferecem */
@@ -1610,19 +1603,6 @@ function txColunaHtml(t){
   return `<label>Coluna no Anexo F${sel('t_irscol',t.irsCol||'',[{v:'',label:primeira}].concat(escrita,cols.map(x=>({v:x[0],label:x[1]}))),'onIrsCol','rascunho')}</label>
       ${dica}`;
 }
-/* O seletor da coluna do Anexo F está aberto (N064)? Quando é preciso
-   escolher — a regra da categoria é «a confirmar», ou não há regra — ou a
-   despesa já tem a coluna escolhida à mão (um campo com valor nunca fica
-   escondido), ou a pessoa tocou em «Mudar» (t._colAberta).
-   Recebe: t — o movimento do formulário (tForm), uma despesa.
-   Devolve: true ou false. */
-function txColunaAberta(t){
-  return !!t.irsCol||!!t._colAberta||irsColunaDe(Object.assign({},t,{irsCol:''})).col==='confirmar';
-}
-/* O «Mudar» da linha da coluna do Anexo F: abre o seletor e repinta, com o
-   que já está escrito.
-   Devolve: nada — repinta o formulário. */
-function txMudarColuna(){collectTx();tForm._colAberta=true;repaintTx()}
 /* A frase do AIMI no formulário e na ficha: não é um gasto do Anexo F e vai
    ao quadro dele, com o n.º do quadro da versão do ano da despesa
    (irs.js:irsAno, quadros.aimi).
@@ -1632,8 +1612,9 @@ function txFraseDoAimi(t){
   const q=((irsAno(anoIrs(String((t&&t.date)||'').slice(0,4)))||{}).quadros||{}).aimi;
   return 'O AIMI não entra nos gastos do Anexo F: vai ao '+(q?'quadro '+q:'quadro do AIMI')+'.';
 }
-/* A dica por baixo da coluna do Anexo F. Com o seletor aberto, a regra geral
-   do art. 41.º. Numa despesa que a categoria deixa a confirmar, que não conta
+/* A dica por baixo da coluna do Anexo F. A regra geral do art. 41.º por
+   cima do seletor (fora do AIMI e do «Fora dos totais», que não o têm).
+   Numa despesa que a categoria deixa a confirmar, que não conta
    até se escolher — e, quando é a subcategoria que decide (irs-papeis.js:
    irsSubDecide: nos Impostos, nos Seguros), que é ela que se escolhe (N133);
    a nota da regra (dados.js:IRS_MAPA_NOTAS) nas que a têm, também nas que
@@ -1647,7 +1628,7 @@ function txDicaDaColunaHtml(t){
   const out=[],pela=irsColunaDe(Object.assign({},t,{irsCol:''}));
   const cat=String(t.category||'').trim(),sub=String(t.sub||'').trim();
   const nota=(sub&&IRS_MAPA_NOTAS[cat+' / '+sub])||IRS_MAPA_NOTAS[cat]||'';
-  if(txColunaAberta(t))out.push(esc('Só o que pagaste para obter a renda entra. Juros, mobiliário, eletrodomésticos e obras que acrescentam valor ficam de fora.'));
+  if(pela.origem!=='lei'&&pela.origem!=='excluido')out.push(esc('Só o que pagaste para obter a renda entra. Juros, mobiliário, eletrodomésticos e obras que acrescentam valor ficam de fora.'));
   if(!t.irsCol&&pela.col==='confirmar'){
     if(!sub&&irsSubDecide('expense',cat))out.push(esc('A subcategoria decide a coluna do Anexo F: escolhe-a, ou escolhe a coluna. Até lá, não conta na Declaração.'));
     else out.push(esc((nota?nota+' ':'')+'Até escolheres a coluna (ou «Não dedutível»), não conta na Declaração.'));

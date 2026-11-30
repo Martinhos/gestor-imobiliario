@@ -257,10 +257,11 @@ describe('a coluna do Anexo F no formulário e na ficha', () => {
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'p1', category: 'Manutenção e reparações', sub: 'Caldeira / AVAC', date: '2026-03-01' });
     html = texto(app.txBody());
     assert.ok(html.includes(app.IRS_MAPA_NOTAS['Manutenção e reparações / Caldeira / AVAC']), 'a nota da regra');
-    /* onde a categoria decide, uma linha de leitura com «Mudar» em vez do seletor (N064) */
+    /* onde a categoria decide, o seletor com a regra dela escolhida (KAN-181: a linha com «Mudar» saiu) */
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'p1', category: 'Condomínio', date: '2026-03-01' });
-    assert.match(texto(app.txBody()), /Conta no Anexo F como Condomínio \(pela categoria\) Mudar/);
-    assert.doesNotMatch(app.txBody(), /id="t_irscol"/);
+    assert.match(texto(app.txBody()), /Coluna no Anexo F Pela categoria: Condomínio/);
+    assert.match(app.txBody(), /id="t_irscol"/);
+    assert.doesNotMatch(app.txBody(), /txMudarColuna/);
     // a ficha
     const x = lancar(app, { kind: 'expense', label: 'Coima', amount: 150, category: 'Outros', date: '2026-03-01' });
     assert.match(texto(app.txFicha(x.id)), /Anexo F A confirmar pela categoria: escolhe a coluna/);
