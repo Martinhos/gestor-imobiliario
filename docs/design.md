@@ -5634,7 +5634,19 @@ rato, este só em @media(min-width:901px) and (hover:hover) and
 (estilos.css:.sel-fundo, o .sel-info com flex:1 0 auto): sem lugar, os
 botões descem. A edição em massa abre só a parte que o botão pede
 (CW.selEditar('cat'), CW.selEditar('tags'); o Editar abre as duas), e as
-etiquetas são chips com aria-pressed.
+etiquetas são chips com aria-pressed. A janela da categoria e a do Editar
+têm a Coluna no Anexo F (cloud/selecao.js:selColunaHtml) quando a seleção
+tem despesas que a levam: «— não mexer —», «Pela categoria» (tira a escolha
+à mão) e as colunas de dados.js:IRS_COLUNAS. Não a levam as receitas (numa
+receita o Anexo F lê a categoria), o AIMI, as despesas onde o Anexo F não se
+aplica (movimento.js:txAnexoFAplica) e as obras antes do arrendamento num
+dia com contrato em vigor (cloud/selecao.js:selColunaRecusa); a dica diz a
+quantas vale e porquê (cloud/selecao.js:selColDica). Com a categoria e a
+coluna na mesma janela, a coluna escolhida manda. As linhas que não posso
+alterar (acessos.js:podeEditar, movimento.js:recusaDoLote) ficam fora do
+Aplicar inteiro, e a janela e o aviso dizem-no. O Aplicar tem o Anular
+(componentes.js:comDesfazer), que repõe a categoria, a subcategoria, as
+etiquetas e a coluna.
 
 A seleção diz um número e um verbo. A confirmação de apagar soma com o sinal
 do dinheiro, como a barra (cloud/selecao.js:CW.selApagar usa o selSomaTexto):
