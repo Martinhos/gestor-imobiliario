@@ -391,6 +391,26 @@ describe('a camada no browser', () => {
     }
   });
 
+  test('todas as ações que o qa.js e o modelos.js escrevem correm na camada, com os argumentos (a pesquisa dos modelos com this.value não corria, KAN-179)', () => {
+    // o texto de cada data-click|input|change como fica no HTML: o que vem de uma concatenação (' + jsq(id) + ') passa a x
+    const fonte = daWeb('/cloud/qa.js') + '\n' + daWeb('/cloud/modelos.js');
+    const acoes = [];
+    for (const m of fonte.matchAll(/data-(?:click|input|change)="([^"]*)"/g)) {
+      const texto = m[1].replace(/'\s*\+\s*.+?\s*\+\s*'/g, 'x').replace(/\\'/g, '\'');
+      if (/^[A-Za-z_$][\w$]*\(/.test(texto)) acoes.push(texto);
+    }
+    assert.ok(acoes.length > 40, 'apanhou as ações (' + acoes.length + ')');
+    assert.ok(acoes.some((a) => /^mdlProcurar\(/.test(a)), 'a da pesquisa dos modelos vai no lote');
+    const nomes = new Set(acoes.flatMap((a) => [...a.matchAll(/(?:^|;)\s*([A-Za-z_$][\w$]*)\(/g)].map((x) => x[1])));
+    const b = browserFalso();
+    b.ctx.chamadas = [];
+    vm.runInContext('(function () {\n' + CAMADA_QA + '\nvar QA_ACOES = {' +
+      [...nomes].map((n) => JSON.stringify(n) + ': function () { chamadas.push(' + JSON.stringify(n) + '); }').join(',') +
+      '};\nwindow.t = { qaCorrerAcao: qaCorrerAcao };\n})();', b.ctx);
+    const este = { id: 'eu', value: 'prejuizo' }, ev = { type: 'input' };
+    for (const a of acoes) assert.doesNotThrow(() => b.ctx.t.qaCorrerAcao(a, este, ev), '«' + a + '» corre na camada do back office');
+  });
+
   test('os caminhos do QA vão para /api/equipa/qa, e o api() devolve o erro do servidor', async () => {
     const { t, pedidos, ctx } = camada({ 'GET /api/equipa/qa/x/imagem': { status: 404, corpo: { error: 'Este ticket não tem captura.' } } });
     assert.equal(t.qaCaminho('/api/qa'), '/api/equipa/qa');

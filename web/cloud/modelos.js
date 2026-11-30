@@ -326,7 +326,7 @@ function mdlHtmlJanela() {
     (mdlComConta() && mdlContaDeTeste() ? '<p class="hint">Carrega um cenário pronto nesta conta de teste. Usar um modelo substitui os dados da conta pelos dele.</p>' : '') + aviso +
     '<label class="mdl-busca"><span class="mdl-lupa" aria-hidden="true"></span>' +
       '<input type="search" class="mdl-busca-campo" value="' + esc(mdlBusca) + '" placeholder="Pesquisar…" aria-label="Procurar modelos pelo nome" autocomplete="off" enterkeyhint="search"' +
-      ' data-input="mdlProcurar(this.value)">' +
+      ' data-input="mdlProcurar(this)">' +
       '<button type="button" class="mdl-limpar" aria-label="Limpar a pesquisa" data-toca="vista" data-click="mdlLimparBusca()"' + (mdlBusca ? '' : ' hidden') + '>' + ic('x', 14) + '</button></label>' +
     '<div class="segm mdl-ordem" role="radiogroup" aria-label="Ordenar os modelos">' + MDL_ORDENS.map(function (o) {
       return '<button type="button" role="radio" data-o="' + o.v + '" aria-checked="' + (o.v === ordem ? 'true' : 'false') + '" data-toca="vista" data-click="mdlOrdenar(\'' + o.v + '\')">' + o.rotulo + '</button>';
@@ -361,9 +361,15 @@ function mdlFiltrados(ms, q) {
 /* A pesquisa mudou (cada tecla): repinta só a lista, mostra o «Limpar» com
    texto e volta a tirar o retrato da janela, para escrever na pesquisa não
    contar como alteração por guardar ao fechar (componentes.js:closeModal).
-   Recebe: v — o que está escrito.
+   O campo passa-se a si mesmo (data-input="mdlProcurar(this)") e não o
+   this.value: no back office e nas páginas públicas a janela corre na camada
+   da pílula, cujas ações só levam textos, números, this e event
+   (worker/src/equipa-qa.js:qaArgumentos), e o this.value rebentava a cada
+   tecla, sem filtrar (KAN-179).
+   Recebe: v — o campo da pesquisa, ou o texto escrito.
    Devolve: nada. */
 function mdlProcurar(v) {
+  if (v && typeof v === 'object') v = v.value;
   mdlBusca = String(v || '');
   var L = mdlCamada;
   var x = L && L.el ? L.el.querySelector('.mdl-limpar') : null;

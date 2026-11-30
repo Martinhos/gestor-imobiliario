@@ -106,7 +106,7 @@ describe('procurar os modelos pelo nome', () => {
     noDev();
     await abrir();
     const h = app.mdlHtmlJanela();
-    assert.match(h, /<label class="mdl-busca"><span class="mdl-lupa" aria-hidden="true"><\/span><input type="search" class="mdl-busca-campo" value="" placeholder="Pesquisar…" aria-label="Procurar modelos pelo nome"[^>]*data-input="mdlProcurar\(this\.value\)">/);
+    assert.match(h, /<label class="mdl-busca"><span class="mdl-lupa" aria-hidden="true"><\/span><input type="search" class="mdl-busca-campo" value="" placeholder="Pesquisar…" aria-label="Procurar modelos pelo nome"[^>]*data-input="mdlProcurar\(this\)">/);
     assert.ok(h.indexOf('mdl-busca') < h.indexOf('id="mdlLista"'), 'por cima da lista');
     assert.match(h, /class="mdl-limpar"[^>]*hidden>/, 'sem texto, sem o «Limpar»');
     assert.doesNotMatch(h, /\sstyle=|\son[a-z]+=/);
@@ -127,6 +127,9 @@ describe('procurar os modelos pelo nome', () => {
     assert.deepEqual(idsDe(app.mdlHtmlLista()), ['m4', 'm3'], 'pela criação, os mais recentes primeiro');
     app.mdlProcurar('prejuizo irs');
     assert.deepEqual(idsDe(app.mdlHtmlLista()), ['m3'], 'as palavras em qualquer ordem, sem acentos');
+    app.mdlProcurar({ value: 'ARVORE' });
+    assert.equal(app.mdlBusca, 'ARVORE', 'o campo passado pela ação: lê-se o value dele');
+    assert.deepEqual(idsDe(app.mdlHtmlLista()), ['m2']);
   });
 
   test('sem nada que sirva, o vazio próprio; limpar volta à lista inteira', async () => {
