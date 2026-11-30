@@ -8968,13 +8968,14 @@ de cada coluna tem, só para o master, um ⋯ logo a seguir às setas de ordenar
 o mesmo alvo de 44px no dedo. Abre as ações da coluna numa janela de opções
 (worker/src/equipa-kanban-janela.js:kbColunaMenu no modo do quadro): Mover
 para a esquerda e Mover para a direita (no quadro as colunas estão lado a
-lado), Renomear, Marcar ou Tirar de fim, e Remover fora das fixas; o pé diz
+lado), Renomear e, fora das fixas, Marcar ou Tirar de fim e Remover; o pé diz
 Fechar. Feita a ação, a janela fecha, o quadro relê-se e mostra o resultado
 com a coluna à vista, e o aviso diz o que se fez
 (worker/src/equipa-kanban-janela.js:kbColunaFeitaNoQuadro); a lista
 «Colunas» não se abre. Uma recusa do servidor fica na janela. As seis primeiras
 são fixas (worker/src/lib/kanban.js:COLUNAS_FIXAS): a automação usa-as, e
-mudam de nome mas não saem. Staging, Adiado e Produção são de fim (o
+mudam de nome mas não saem nem mudam a marca de fim (o servidor recusa-o, e o ⋯
+delas não oferece essas ações). Staging, Adiado e Produção são de fim (o
 progresso dos épicos, a data de feito): Staging é o que quem testa aceitou e
 vai no próximo promove, Adiado o que aceitou mas fica no dev, e Produção o
 que o promove já levou — o id dela é o concluido de sempre, e quem a enche é

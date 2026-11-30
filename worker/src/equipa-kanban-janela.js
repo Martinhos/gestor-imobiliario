@@ -576,8 +576,9 @@ function kbColmFocar(id) {
 }
 /* O ⋯ de uma coluna: as ações dela numa lista. Vindo da lista das colunas,
    fica no lugar dela (o pé diz Voltar): Subir e Descer, Renomear, Marcar de
-   fim (ou Tirar de fim) e Remover, que as fixas não têm; feita a ação, a
-   lista volta. Vindo do quadro (o ⋯ no cabeçalho da coluna,
+   fim (ou Tirar de fim) e Remover; feita a ação, a lista volta. As fixas só
+   têm a ordem e Renomear: não se removem, e a marca de fim delas o servidor
+   recusa (são as da sincronização: muda-se o nome, não o fim). Vindo do quadro (o ⋯ no cabeçalho da coluna,
    equipa-kanban-filtros.js:kbColunaCabAcoes), é uma janela de opções sozinha
    (o pé diz Fechar), com «Mover para a esquerda» e «Mover para a direita» no
    lugar de Subir e Descer — no quadro as colunas estão lado a lado —; feita a
@@ -598,7 +599,7 @@ function kbColunaMenu(id, modo) {
   var opcoes = (i > 0 ? op('kbColunaOrdem', [id, -1], antes[0], antes[1]) : '') +
     (i < n - 1 ? op('kbColunaOrdem', [id, 1], depois[0], depois[1]) : '') +
     op('kbColunaRenomear', [id], ic('kbEditar', 'i-sm'), 'Renomear') +
-    op('kbColunaFim', [id], ic('kbVisto', 'i-sm'), c.fim ? 'Tirar de fim' : 'Marcar de fim') +
+    (c.fixa ? '' : op('kbColunaFim', [id], ic('kbVisto', 'i-sm'), c.fim ? 'Tirar de fim' : 'Marcar de fim')) +
     (c.fixa ? '' : op('kbColunaRemover', [id], ic('kbRemover', 'i-sm'), 'Remover', 'texto-perigo'));
   var o = { texto: kbColunaSelos(c) + ' ' + esc(kbConta(kbDaColuna(id).length, 'cartão', 'cartões')), foco: '.kb-opcao' };
   if (!doQuadro) o.voltar = ['kbColunas', id];
