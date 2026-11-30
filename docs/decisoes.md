@@ -5119,3 +5119,7 @@ um passo atrás e pergunta só por essa janela; o X pergunta uma vez se alguma t
 guardar?» o X e a seta são o caminho seguro, porque quem carrega no X de uma pergunta quer fugir dela, não deitar fora
 o trabalho. O véu, o Escape, o «voltar» do Android e o arrasto continuam a ser um passo atrás: são gestos de recuar,
 não de sair. Com uma janela só nada muda.
+
+Os quartos de um imóvel por quartos são cartões, com o cabeçalho alinhado às percentagens (KAN-152-5: «Cada quarto
+deve ter o seu cartão horizontal. A 1a linha deve estar alinhada com as percentagens»). O remover depois da parte
+deslocava o «Parte da casa» para o fim da linha; o cabeçalho usa agora as colunas dos cartões.

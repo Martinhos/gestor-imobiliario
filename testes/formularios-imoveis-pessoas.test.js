@@ -68,7 +68,7 @@ describe('os formulários do imóvel e das pessoas, para lá do básico', () => 
     const quartos = cs.filter((c) => c.id.startsWith('p_room_') && !c.id.startsWith('p_room_parte_'));
     assert.equal(quartos.length, 2, 'os dois quartos');
     for (const q of quartos) { assert.ok(q.placeholder.startsWith(EX), q.id + ': ' + q.placeholder); assert.ok(!q.obrig, q.id); }
-    assert.match(html, /<div class="flabel">Quartos \(nome opcional\)<\/div>/);
+    assert.match(html, /<div class="flabel">Quartos <span class="imv-quartos-nome">\(nome&nbsp;opcional\)<\/span><\/div>/);
     assert.match(html, /id="p_room_R1" value="Quarto 1"/, 'o nome escrito fica no campo');
   });
 
