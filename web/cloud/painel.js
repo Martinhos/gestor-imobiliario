@@ -279,7 +279,7 @@ function comecarHojeAplicar(r) {
    Quem regista um contrato ou uma hipoteca que já vem de trás não vai
    confirmar dezenas de meses um a um. Oferecemos criá-los de uma vez,
    deixando claro que são estimativas. As funções puras (origemDoPlano,
-   jaRegistado, datasEmFalta, planoPrestacoesEmFalta) vivem em
+   jaRegistado, datasEmFalta, linhasPorPreencher, planoPrestacoesEmFalta) vivem em
    app/planeados.js, para os testes as apanharem sem a camada cloud.
    Numa hipoteca a lista é a simulada para a frente a partir do capital em
    dívida gravado (o da data de início), e cada prestação abate o seu capital. */
@@ -332,7 +332,7 @@ CW.fillMissed = function (id) {
 CW.fillContrato = function (cid) {
   var c = contract(cid);
   var r = ctPlanoTerminado(c);
-  if (r && datasEmFalta(r).length) return fillAbrir(r);
+  if (r && linhasPorPreencher(r).length) return fillAbrir(r);
   var por = c ? ctRendasPorRegistar(c) : { recId: '' };
   if (por.recId) return CW.fillMissed(por.recId);
   toast('Não há rendas por registar neste contrato.');
@@ -347,37 +347,48 @@ function fillRotulo(d, every) {
   return (MES[Number(String(d).slice(5, 7)) - 1] || '') + ' ' + String(d).slice(0, 4);
 }
 
+// O valor com que uma linha da janela abre: o resto de uma renda paga só em
+// parte (planeados.js:linhasPorPreencher, KAN-129-9), senão o do plano.
+// Recebe: l — a linha ({date, resto}); val0 — o valor do plano.
+// Devolve: euros (número).
+function fillValorDaLinha(l, val0) {
+  return l && l.resto ? l.resto.amount : val0;
+}
+
 // A lista dos valores da janela do preenchimento (KAN-131): uma linha por
 // data, com o valor do plano já escrito e por mudar — um aumento, um mês
-// diferente; vazio ou 0, esse mês não se regista.
-// Recebe: dates — as datas em falta; val0 — o valor do plano; every — o período.
+// diferente; vazio ou 0, esse mês não se regista. A renda paga só em parte
+// vem no lugar do seu mês, com «· resto» e o que falta dela escrito.
+// Recebe: linhas — as de planeados.js:linhasPorPreencher; val0 — o valor do
+// plano; every — o período.
 // Devolve: o HTML da lista.
-function fillLista(dates, val0, every) {
-  var v = val0 ? String(val0).replace('.', ',') : '';
+function fillLista(linhas, val0, every) {
   return '<div class="fill-lista" id="fill_lista" role="group" aria-label="Valor de cada período">' +
-    dates.map(function (d, i) {
-      var rot = fillRotulo(d, every);
+    linhas.map(function (l, i) {
+      var x = fillValorDaLinha(l, val0), v = x ? String(x).replace('.', ',') : '';
+      var rot = fillRotulo(l.date, every) + (l.resto ? ' · resto' : '');
       return '<label class="fill-linha"><span>' + esc(rot) + '</span>' +
         '<input id="fill_v_' + i + '" type="text" inputmode="decimal" class="num" value="' + esc(v) + '" placeholder="Ex: ' + esc(v || '450') + '"' +
-        ' aria-label="Valor de ' + esc(rot) + '" autocomplete="off" data-toca="rascunho" data-input="CW.fillTotal()"></label>';
+        ' aria-label="' + esc(l.resto ? 'Valor do resto de ' + fillRotulo(l.date, every) : 'Valor de ' + rot) + '" autocomplete="off" data-toca="rascunho" data-input="CW.fillTotal()"></label>';
     }).join('') + '</div>';
 }
 
-// Os valores escritos na lista da janela, um por data, pela ordem das
-// linhas; sem a lista inteira no ecrã, o valor do plano em todas.
-// Recebe: n — quantas datas; val0 — o valor do plano.
+// Os valores escritos na lista da janela, um por linha, pela ordem delas;
+// sem a lista inteira no ecrã, o valor com que cada linha abre.
+// Recebe: linhas — as de planeados.js:linhasPorPreencher; val0 — o valor do plano.
 // Devolve: array de números (0 = esse período não se regista).
-function fillValores(n, val0) {
+function fillValores(linhas, val0) {
   var els = [].slice.call(document.querySelectorAll('#fill_lista input'));
-  if (els.length !== n) { var out = []; for (var i = 0; i < n; i++) out.push(val0); return out; }
+  if (els.length !== linhas.length) return linhas.map(function (l) { return fillValorDaLinha(l, val0); });
   return els.map(function (el) { return Math.max(0, num(el.value)); });
 }
 
 // Refaz o total e a contagem da janela ao escrever um valor.
 // Devolve: nada — muda o texto do total e a contagem dos que se registam.
 CW.fillTotal = function () {
-  var n = document.querySelectorAll('#fill_lista input').length;
-  var vs = fillValores(n, 0), tot = 0, k = 0;
+  var n = document.querySelectorAll('#fill_lista input').length, linhas = [];
+  for (var i = 0; i < n; i++) linhas.push({ resto: null });
+  var vs = fillValores(linhas, 0), tot = 0, k = 0;
   vs.forEach(function (v) { if (v > 0) { tot += v; k++; } });
   var t = document.getElementById('fill_total');
   if (t) t.textContent = euro2(Math.round(tot * 100) / 100);
@@ -410,11 +421,21 @@ function fillAbrir(r) {
       '<div class="hint">Ficam marcadas com a etiqueta <b>Estimativa</b> — procura por “estimativa” nos Movimentos para as veres todas.</div>' +
       '<div class="stat u-mt-6px"><span>Total a registar</span><b>' + euro2(total) + '</b></div></div>';
   } else {
-    var dates = datasEmFalta(r);
+    /* as datas em falta e, numa renda, os restos das pagas só em parte, cada
+       um no lugar do seu mês (planeados.js:linhasPorPreencher, KAN-129-9) */
+    var linhas = linhasPorPreencher(r);
+    var dates = linhas.map(function (l) { return l.date; });
     n = dates.length;
     if (!n) return toast('Não há períodos por preencher.');
     var val0 = Number(r.tx.amount) || 0;
     var per = EVERY_WORD[r.every] || 'período';
+    var k = linhas.filter(function (l) { return l.resto; }).length;
+    var total0 = linhas.reduce(function (a, l) { return a + fillValorDaLinha(l, val0); }, 0);
+    var quando = n === 1 ? ', a <b>' + dPT(dates[0]) + '</b>, ' : ', de <b>' + dPT(dates[0]) + '</b> a <b>' + dPT(dates[n - 1]) + '</b>, ';
+    var comValor = k === n
+      ? 'com o que falta ' + (k === 1 ? 'da renda paga só em parte' : 'de cada renda paga só em parte') + '.'
+      : 'com o valor ' + (virtual ? 'do contrato' : 'atual') + ', <b>' + euro2(val0) + '</b> por ' + per + '.' +
+        (k ? (k === 1 ? ' A renda paga só em parte entra com o que falta dela.' : ' As rendas pagas só em parte entram com o que falta de cada uma.') : '');
     // o plano começa antes da compra da casa: as datas começam nela, e diz-se porquê
     var compra = planoAntesDaCompra(r);
     /* as rendas de um contrato vão à Declaração do IRS como rendas recebidas
@@ -426,18 +447,18 @@ function fillAbrir(r) {
     var atualiza = !!ctR && ctR.increase != null && Number(ctR.increase) !== 0;
     body = '<div class="form">' +
       '<div class="hint">Vais registar <b>' + n + '</b> movimento' + (n === 1 ? '' : 's') +
-      ' de <b>' + esc(r.name) + '</b>, de <b>' + dPT(dates[0]) + '</b> a <b>' + dPT(dates[n - 1]) + '</b>, ' +
-      'com o valor ' + (virtual ? 'do contrato' : 'atual') + ', <b>' + euro2(val0) + '</b> por ' + per + '. Muda o valor de cada um se foi outro; vazio, esse não se regista.</div>' +
+      ' de <b>' + esc(r.name) + '</b>' + quando + comValor +
+      (n === 1 ? ' Muda o valor se foi outro; vazio, não se regista.</div>' : ' Muda o valor de cada um se foi outro; vazio, esse não se regista.</div>') +
       planoQuem(r) +
       (compra ? '<div class="hint">O imóvel foi comprado a <b>' + compra + '</b>: antes disso não há nada a registar.</div>' : '') +
-      fillLista(dates, val0, r.every) +
+      fillLista(linhas, val0, r.every) +
       '<div class="hint u-bl-3px-solid-v-warn u-pl-10px">' +
       (renda
         ? '<b>Isto é uma estimativa, e entra na Declaração do IRS como rendas recebidas</b>, cada uma no dia de pagamento do seu mês. Confere-as com os recibos: o valor' + (atualiza ? ' (antes da última atualização a renda era outra)' : '') + ', o dia em que entrou e os meses que não foram pagos.</div>' +
           '<div class="hint">Ficam com a etiqueta <b>Estimativa</b>: tira-a de cada uma depois de a conferires (Editar, na renda). Enquanto houver rendas com ela, a Declaração avisa.</div>'
         : '<b>Isto é uma estimativa.</b> Confere e corrige depois o que não bater certo: atrasos, aumentos ou meses por pagar.</div>' +
           '<div class="hint">Ficam marcados com a etiqueta <b>Estimativa</b> — procura por “estimativa” nos Movimentos para os veres todos.</div>') +
-      '<div class="stat u-mt-6px"><span>Total a registar<span id="fill_conta"></span></span><b id="fill_total">' + euro2(Math.round(val0 * n * 100) / 100) + '</b></div></div>';
+      '<div class="stat u-mt-6px"><span>Total a registar<span id="fill_conta"></span></span><b id="fill_total">' + euro2(Math.round(total0 * 100) / 100) + '</b></div></div>';
   }
   /* a outra resposta: não registar o que ficou para trás e começar hoje
      (CW.startFromToday), a quem pode recusar. Vai primeiro e numa linha só
@@ -454,19 +475,25 @@ function fillAbrir(r) {
 /* Cria os movimentos de um plano que não é hipoteca, um por data, com o
    valor escrito na lista da janela (fillValores; 0 salta a data) e a
    etiqueta «Estimativa», partidos por imóvel quando o plano é de um grupo.
-   A renda de um contrato leva o mês da data em periodo.
-   Recebe: r — o plano; dates — as datas em falta.
+   A renda de um contrato leva o mês da data em periodo. O resto de uma renda
+   paga só em parte é uma renda desse mês como as outras (não é parcial), com
+   a retenção que o Confirmar lhe daria (planeados.js:recRestoDaRenda): com
+   ela, o mês fica pago e deixa de estar em dívida.
+   Recebe: r — o plano; linhas — as de planeados.js:linhasPorPreencher (uma
+   data AAAA-MM-DD sozinha vale por uma linha sem resto).
    Devolve: quantos movimentos criou (número). */
-function fillCriar(r, dates) {
-  var val0 = Number(r.tx.amount) || 0, vs = fillValores(dates.length, val0), n = 0;
+function fillCriar(r, linhas) {
+  linhas = linhas.map(function (l) { return typeof l === 'string' ? { date: l, resto: null } : l; });
+  var val0 = Number(r.tx.amount) || 0, vs = fillValores(linhas, val0), n = 0;
   var tags = db.settings.tags || (db.settings.tags = []);
-  for (var i = 0; i < dates.length; i++) {
+  for (var i = 0; i < linhas.length; i++) {
     if (!(vs[i] > 0)) continue;
     if (tags.indexOf('Estimativa') < 0) tags.push('Estimativa');
-    var t = recTx(r, dates[i]);
+    var d = linhas[i].date, t = recTx(r, d);
     /* a renda guarda o mês a que respeita, como a que se confirma (D88): é o
        mês da própria data, e fica escrito se a data mudar depois */
-    if (t.kind === 'income' && t.contractId) t.periodo = String(dates[i]).slice(0, 7);
+    if (t.kind === 'income' && t.contractId) t.periodo = String(d).slice(0, 7);
+    if (linhas[i].resto) t.retencao = linhas[i].resto.retencao;
     t.amount = Math.round(vs[i] * 100) / 100;
     t.label = (t.label || r.name) + ' (estimativa)';
     t.tags = (t.tags || []).concat(['Estimativa']);
@@ -482,10 +509,10 @@ function fillCriar(r, dates) {
 }
 
 // Sem nenhum valor na lista, a janela fica aberta com o erro junto dela.
-// Recebe: dates — as datas em falta; val0 — o valor do plano.
+// Recebe: linhas — as de planeados.js:linhasPorPreencher; val0 — o valor do plano.
 // Devolve: true quando não há valor nenhum (e já disse o erro).
-function fillSemValores(dates, val0) {
-  if (fillValores(dates.length, val0).some(function (v) { return v > 0; })) return false;
+function fillSemValores(linhas, val0) {
+  if (fillValores(linhas, val0).some(function (v) { return v > 0; })) return false;
   falhaCampo('fill_v_0', 'Escreve o valor de pelo menos um período.');
   return true;
 }
@@ -498,9 +525,9 @@ CW.doFillContrato = function (cid) {
   var c = contract(cid), r = ctPlanoTerminado(c);
   if (!r) return closeModal();
   if (!pode(c.propertyId, 'tx.add')) { closeModal(); return toast(motivoRecusa(c.propertyId, 'tx.add') || 'Não tens permissão para registar movimentos.'); }
-  var dates = datasEmFalta(r);
-  if (fillSemValores(dates, Number(r.tx.amount) || 0)) return;
-  var n = fillCriar(r, dates);
+  var linhas = linhasPorPreencher(r);
+  if (fillSemValores(linhas, Number(r.tx.amount) || 0)) return;
+  var n = fillCriar(r, linhas);
   save(); buildNav(); render(); closeAllModals();
   toast(n + ' renda' + (n === 1 ? '' : 's') + ' registada' + (n === 1 ? '' : 's') + ' por estimativa.');
   CW.fillNext();
@@ -542,10 +569,11 @@ CW.doFillMissed = function (id) {
     CW.fillNext();
     return;
   }
-  var dates = datasEmFalta(r);
-  if (fillSemValores(dates, Number(r.tx.amount) || 0)) return;
-  /* cada data com o valor escrito na lista da janela (KAN-131) */
-  var n = fillCriar(r, dates);
+  var linhas = linhasPorPreencher(r);
+  if (fillSemValores(linhas, Number(r.tx.amount) || 0)) return;
+  /* cada linha com o valor escrito na lista da janela (KAN-131), os restos
+     das rendas pagas só em parte também (KAN-129-9) */
+  var n = fillCriar(r, linhas);
   // as ocorrências já vencidas ficam saldadas: empurra o plano para a frente.
   // O guarda é largo: o cursor de uma renda pode estar 600 meses atrás (sem
   // data de compra na casa), e parar aos 600 deixava-o um ou dois meses aquém
@@ -724,7 +752,7 @@ lpMenu = function (v) {
   var a = s.split(':');
   if (a[0] === 'rec') {
     var r = (db.recurring || []).find(function (x) { return x.id === a[1]; });
-    var n = r ? datasEmFalta(r).length : 0;
+    var n = r ? linhasPorPreencher(r).length : 0;   // com os restos das rendas pagas só em parte
     if (n >= 2) {
       menuOption({ icon: 'clock', label: 'Preencher ' + n + ' períodos em falta', first: true,
         sub: (r.tx || {}).loanId ? 'prestações antigas do plano; o capital em dívida desce com elas' : 'de uma vez, por estimativa',
