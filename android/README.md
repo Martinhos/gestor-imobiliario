@@ -18,6 +18,7 @@ O que a concha nativa acrescenta ao site:
 | Ponte `Android.saveAs()` / `Android.openFile()` | Guardar/abrir cópias e PDFs pelo seletor do sistema (o Google Drive aparece como destino). |
 | Ponte `Android.shareText()` | O botão Partilhar da Avaliação abre o menu de partilha do sistema. |
 | `Android.scheduleReminders()` | Notificações locais dos movimentos por confirmar/em atraso (AlarmManager), mesmo com a app fechada. |
+| Ponte `Android.entrarComGoogle(desafio)` + `window.__appVoltou(codigo)` | Entrar com o Google pelo browser: a Google não deixa entrar dentro de uma WebView (ver [Entrar com o Google](#entrar-com-o-google-pelo-browser)). |
 | Interceção de downloads `blob:` | O WebView não sabe descarregar blobs (CSV, cópias, PDFs). |
 | Cookie persistente + `setDomStorageEnabled` | A sessão e a cache local sobrevivem a fechar a app; o service worker mantém a app a abrir offline. |
 | Insets da barra de estado | Desenho bordo a bordo sem tapar o cabeçalho. |
@@ -34,7 +35,8 @@ uma carrega o seu domínio. O que as distingue é o *product flavor* (dimensão
 | Nome | Rendorium | Rendorium DEV |
 | Ícone | casa a branco sobre cobalto liso (`#2952D9`, a cor da marca) | casa a branco sobre âmbar, com «DEV» por baixo |
 | `HOST` (`BuildConfig.HOST`) | `app.rendorium.com` | `dev.rendorium.com` |
-| `versionName` | `23.0` | `23.0-dev` (`versionNameSuffix`) |
+| `ESQUEMA_GOOGLE` (`BuildConfig` e `esquemaGoogle` do manifesto) | `rendorium` | `rendorium-dev` |
+| `versionName` | `24.0` | `24.0-dev` (`versionNameSuffix`) |
 | Recursos | `app/src/main/res` | `app/src/dev/res` sobrepõe-se a main pelo nome (`app_name`, `ic_launcher_background`, `ic_launcher_foreground`) |
 
 O Android distingue apps pelo `applicationId`, e é só por isso que as duas
@@ -76,6 +78,49 @@ lá, como o de um login.
   browser, e só abre a app se se ligar à mão em *Definições › Apps › Rendorium
   DEV › Abrir por predefinição › Adicionar ligação*; no **Android 10 e 11** o
   sistema pergunta com que app abrir.
+
+## Entrar com o Google (pelo browser)
+
+A Google não deixa entrar dentro de uma WebView, e o botão dela abria um popup
+que, na APK, acabava no browser sem caminho de volta: o ecrã ficava branco
+(KAN-189). Por isso a APK entra pelo browser, com um desafio do tipo PKCE
+(RFC 7636):
+
+1. No ecrã de entrada, a app vê `window.Android.entrarComGoogle` e desenha o
+   seu botão «Continuar com o Google» em vez do da Google
+   (`web/cloud/entrada.js`). Ao tocar, gera um verificador aleatório, guarda-o
+   no `localStorage` (10 minutos) e chama `Android.entrarComGoogle(desafio)`
+   só com o desafio, o SHA-256 dele em base64url (43 caracteres).
+2. A ponte confere o desafio e abre `https://<HOST>/entrar/google?desafio=…`
+   num **Custom Tab** (`androidx.browser`), por cima da app; sem browser que os
+   tenha, no browser inteiro; sem browser nenhum, diz-o numa mensagem.
+3. A página (`web/entrar/google.html`) entra com a Google e grava a entrada no
+   servidor com o desafio (`POST /api/auth/google/app`), que devolve um código.
+   Depois devolve a app à frente com `intent://google?codigo=…` para o esquema
+   e o pacote do flavor (o botão «Voltar à app», e uma tentativa sozinha).
+4. O intent-filter `VIEW` + `BROWSABLE` de `<esquema>://google` (em
+   `app/src/main/AndroidManifest.xml`, com o esquema do flavor pelo
+   `manifestPlaceholders`) traz a `MainActivity` à frente — o `singleTask`
+   fecha o separador que estava por cima. O código vai para `codigoGoogle`
+   (`onNewIntent`, ou o `onCreate` se a app tinha morrido entretanto).
+5. No `onResume` (e no `onPageFinished`, se a página ainda carregava) a app
+   chama `window.__appVoltou(codigo)`; sem código, `window.__appVoltou()`. A
+   página troca o verificador e o código pela sessão
+   (`POST /api/auth/google/app/trocar`, uso único). Sem código e com um pedido
+   pendente, diz junto do botão que a entrada não chegou a acabar.
+
+O esquema é `rendorium` na produção e `rendorium-dev` no dev: as duas apps
+instalam-se lado a lado e não podem disputar o mesmo endereço. O endereço de
+regresso não leva nada que sirva sozinho — a troca pede também o verificador,
+que nunca sai da página da app.
+
+Uma APK de antes desta (sem `entrarComGoogle`) não mostra o botão da Google:
+mostra a frase para instalar a versão nova, com a ligação
+`https://rendorium.com/gestor-imobiliario.apk` (outro domínio, por isso abre
+no browser do sistema, que a descarrega).
+
+No dev não se entra com o Google (a porta do dev só abre às contas de teste,
+que são @rendorium.com, e essas a Google recusa): prova-se em produção.
 
 ## Compilar
 
@@ -172,4 +217,4 @@ da app.
 - `applicationId`: `pt.gestorimobiliario.app` (produção) · `pt.gestorimobiliario.app.dev` (dev)
 - Mínimo: Android 10 (API 29) · Alvo: Android 15 (API 35)
 - AGP 8.7.3 · Gradle 8.9 · JDK 17
-- Dependências: `androidx.webkit`, `androidx.core`
+- Dependências: `androidx.webkit`, `androidx.core`, `androidx.browser` (Custom Tabs)

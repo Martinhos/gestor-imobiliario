@@ -83,9 +83,13 @@ describe('o manifesto do flavor dev', () => {
     assert.doesNotMatch(dentro, /android:scheme="http"|android:host="\*/, 'nem http nem hosts com asterisco');
   });
 
-  test('o manifesto de main (o da produção) não declara nada disto', () => {
+  test('o manifesto de main (o da produção) não declara o /test', () => {
     const main = ler('android/app/src/main/AndroidManifest.xml');
-    assert.doesNotMatch(main, /android\.intent\.action\.VIEW|BROWSABLE|autoVerify|t\/entrar|android:scheme/, 'a produção fica igual');
+    /* o único VIEW de main é o regresso da entrada com o Google (KAN-189), num
+       esquema próprio de cada flavor; tirado ele, não há mais nada */
+    const semGoogle = main.replace(/<!--(?:(?!-->)[\s\S])*?-->/g, '')
+      .replace(/<intent-filter>(?:(?!<\/intent-filter>)[\s\S])*\$\{esquemaGoogle\}[\s\S]*?<\/intent-filter>/, '');
+    assert.doesNotMatch(semGoogle, /android\.intent\.action\.VIEW|BROWSABLE|autoVerify|t\/entrar|android:scheme/, 'a produção só declara o regresso do Google');
     assert.match(main, /android:name="\.MainActivity"[\s\S]*?android:exported="true"[\s\S]*?android:launchMode="singleTask"/, 'a activity de main continua exported e singleTask');
   });
 
