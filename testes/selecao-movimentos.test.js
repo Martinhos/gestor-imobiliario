@@ -1,11 +1,12 @@
 // A seleção dos Movimentos tem o aspeto das Casas (cloud/selecao-listas.js):
 // a barra do fundo é a delas — × Cancelar, a contagem ao meio («2
 // selecionados», «toca nos movimentos») e as ações —, posta no body como a
-// delas, e guarda os botões dos Movimentos (Mudar categoria, Adicionar
-// etiquetas com etiquetas definidas, Editar, Apagar N), parados sem nada
-// marcado; a linha marcada leva o realce dos cartões (.sel-on-card); o botão
-// do cabeçalho entra e sai, sem o «⋯» de antes. No telemóvel a barra tem duas
-// linhas, com os rótulos curtos debaixo do ícone; no ecrã largo é a barra
+// delas, e guarda as duas ações dos Movimentos (Editar e Apagar N), as mesmas
+// em todos os tamanhos e paradas sem nada marcado; o Editar abre a janela de
+// tudo (categoria, subcategoria, coluna do Anexo F, etiquetas); a linha
+// marcada leva o realce dos cartões (.sel-on-card); o botão do cabeçalho
+// entra e sai. No telemóvel a barra tem duas linhas, com os dois botões a
+// meias em baixo; no ecrã largo é a barra
 // azul-noite. A tabela do ecrã largo continua com as caixas sempre à vista, a
 // caixa de tudo no cabeçalho dela e o sair ao desmarcar a última.
 
@@ -77,29 +78,30 @@ describe('a barra do fundo, a das Casas', () => {
     assert.match(h, /<p class="sel-info"><b id="selFundoN">toca nos movimentos<\/b><span id="selFundoSoma" class="small"><\/span><\/p>/);
     const botoes = h.slice(h.indexOf('class="sel-acoes"')).match(/<button[^>]*>[\s\S]*?<\/button>/g);
     const rotulos = botoes.map((b) => b.replace(/<svg[\s\S]*?<\/svg>/, '').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').replace(/^\||\|$/g, ''));
-    assert.deepEqual(rotulos, ['Categoria|Mudar categoria', 'Etiquetas|Adicionar etiquetas', 'Editar', 'Apagar']);
-    assert.ok(botoes.every((b) => /data-precisa/.test(b)), 'os quatro param sem nada marcado');
-    assert.match(botoes[0], /data-click="CW\.selEditar\('cat'\)"/);
-    assert.match(botoes[1], /data-click="CW\.selEditar\('tags'\)"/);
-    assert.match(botoes[2], /class="btn sel-acao sel-estreito"[^>]*data-click="CW\.selEditar\(\)"/);
-    assert.match(botoes[3], /class="btn sel-acao danger"[^>]*data-toca="dados" data-risco="destroi" data-click="CW\.selApagar\(\)"[\s\S]*<span id="selFundoApagar">/);
+    assert.deepEqual(rotulos, ['Editar', 'Apagar'], 'só o Editar e o Apagar: o Editar já muda a categoria e as etiquetas');
+    assert.ok(botoes.every((b) => /data-precisa/.test(b)), 'os dois param sem nada marcado');
+    assert.match(botoes[0], /^<button type="button" class="btn sel-acao" data-precisa data-toca="camada" data-click="CW\.selEditar\(\)">/, 'o Editar sem classe de tamanho: o mesmo em todos');
+    assert.match(botoes[1], /class="btn sel-acao danger"[^>]*data-toca="dados" data-risco="destroi" data-click="CW\.selApagar\(\)"[\s\S]*<span id="selFundoApagar">/);
+    assert.doesNotMatch(h, /Mudar categoria|Adicionar etiquetas|sel-rot-|sel-largo|sel-estreito|selEditar\('/, 'nem os botões de antes nem os dois rótulos');
   });
 
-  test('fica de render para render, e só se refaz quando as etiquetas aparecem ou somem', () => {
+  test('fica de render para render, com ou sem etiquetas: os botões são sempre os mesmos', () => {
     app.db.settings.tags = [];
     const d = corpoFalso();
     app.CW.selEntrar('A');
     const f = d.barra();
-    assert.doesNotMatch(f.innerHTML, /Adicionar etiquetas/, 'sem etiquetas definidas não há o que acrescentar');
+    const antes = f.innerHTML;
     app.render();
     app.CW.selToggle('B');
     assert.equal(d.barra(), f, 'o mesmo nó');
     assert.equal(d.postas.length, 1);
     app.db.settings.tags = ['Urgente'];
     app.render();
-    assert.ok(f.removido, 'a de antes saiu');
-    assert.notEqual(d.barra(), f);
-    assert.match(d.barra().innerHTML, /Adicionar etiquetas/);
+    assert.equal(d.barra(), f, 'definir etiquetas não refaz a barra');
+    assert.equal(f.removido, false);
+    assert.equal(d.postas.length, 1);
+    assert.equal(f.innerHTML, antes);
+    assert.equal(f.getAttribute('data-etiquetas'), null);
   });
 
   test('a contagem diz o que as Casas dizem, a soma vai com o sinal por baixo dela, e o «Apagar N» acompanha', () => {
@@ -225,46 +227,50 @@ describe('a tabela do ecrã largo', () => {
     assert.equal(app.CW.selMode, false);
   });
 
-  test('a edição em massa abre só a parte pedida pela barra', () => {
+  test('o Editar abre a janela de tudo: categoria, subcategoria, a coluna do Anexo F e as etiquetas (só com etiquetas definidas)', () => {
     app.db.settings.tags = ['Urgente', 'Dedutível'];
     const abertas = [];
     app.openModal = (t, b) => { abertas.push({ t, b }); };
     app.CW.selEntrar('A');
-    app.CW.selEditar('cat');
-    assert.equal(abertas[0].t, 'Mudar a categoria de 1 movimento');
-    assert.match(abertas[0].b, /id="selCat"/);
-    assert.doesNotMatch(abertas[0].b, /id="selTags"/);
-    app.CW.selEditar('tags');
-    assert.equal(abertas[1].t, 'Adicionar etiquetas a 1 movimento');
-    assert.doesNotMatch(abertas[1].b, /id="selCat"/);
-    assert.match(abertas[1].b, /<button type="button" class="chip" aria-pressed="false" data-tag="Urgente"/);
+    app.CW.selToggle('B');
     app.CW.selEditar();
-    assert.equal(abertas[2].t, 'Editar 1 movimento');
-    assert.match(abertas[2].b, /id="selCat"[\s\S]*id="selTags"/);
+    assert.equal(abertas[0].t, 'Editar 2 movimentos');
+    assert.match(abertas[0].b, /Só se altera o que preencheres\./);
+    // a coluna do Anexo F (só com despesas que a levam) prova-se em testes/selecao-coluna.test.js
+    assert.match(abertas[0].b, /id="selCat"[\s\S]*id="selSubBox"[\s\S]*id="selTags"/);
+    assert.match(abertas[0].b, /<button type="button" class="chip" aria-pressed="false" data-tag="Urgente"/);
+    app.CW.selToggle('B');
+    app.CW.selEditar('tags');
+    assert.equal(abertas[1].t, 'Editar 1 movimento', 'um argumento já não escolhe parte nenhuma');
+    assert.match(abertas[1].b, /id="selCat"[\s\S]*id="selTags"/);
+    app.db.settings.tags = [];
+    app.CW.selEditar();
+    assert.match(abertas[2].b, /id="selCat"/);
+    assert.doesNotMatch(abertas[2].b, /id="selTags"|Ainda não tens etiquetas/, 'sem etiquetas não há o que escolher, nem a dica');
   });
 });
 
 describe('a folha da barra', () => {
-  test('no telemóvel duas linhas: o Cancelar e a contagem em cima, os botões em partes iguais em baixo, com o rótulo curto debaixo do ícone', () => {
+  test('no telemóvel duas linhas: o Cancelar e a contagem em cima, o Editar e o Apagar a meias em baixo', () => {
     const tel = css.slice(css.indexOf('@media(max-width:900px){\n  .sel-fundo.mov-sel{'));
     const bloco = tel.slice(0, tel.indexOf('\n}'));
     assert.ok(bloco.length > 0, 'o bloco do telemóvel existe');
     assert.match(bloco, /\.sel-fundo\.mov-sel\{display:grid;grid-template-columns:1fr auto 1fr;/, 'a contagem ao meio da barra');
-    assert.match(bloco, /\.sel-fundo\.mov-sel \.sel-acoes\{grid-column:1\/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax\(0,1fr\)/);
-    assert.match(bloco, /\.sel-fundo\.mov-sel \.sel-acao\{flex-direction:column;[^}]*min-height:54px/, 'o ícone por cima do rótulo, com mais de 44px de alvo');
-    assert.match(bloco, /\.sel-fundo\.mov-sel \.sel-rot-longo\{display:none\}/);
+    assert.match(bloco, /\.sel-fundo\.mov-sel \.sel-acoes\{grid-column:1\/-1;display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, 'os dois botões a meias');
+    assert.match(bloco, /\.sel-fundo\.mov-sel \.sel-acao\{[^}]*min-height:48px/, 'mais de 44px de alvo');
+    assert.doesNotMatch(css, /sel-rot-curto|sel-rot-longo|\.sel-largo|\.sel-estreito/, 'as regras dos rótulos curto e longo saíram com eles');
     assert.match(css, /\.sel-fundo\.mov-sel #selFundoSoma:empty\{display:none\}/);
     assert.match(css, /body\.sel-mov \.wrap\{padding-bottom:calc\(140px \+ var\(--inset-bottom\)\)\}/, 'a última linha da lista para acima das duas linhas da barra');
     assert.match(css, /@media\(max-width:900px\)\{body\.sel-mov \.totop\{bottom:calc\(132px \+ var\(--inset-bottom\)\)\}\}/, 'e o «Topo» sobe para fora dela');
   });
 
-  test('no ecrã largo a barra azul-noite: a soma na mesma linha e sem se cortar, os rótulos por extenso, sem o Editar, e o realce só com rato', () => {
+  test('no ecrã largo a barra azul-noite: a soma na mesma linha e sem se cortar, os mesmos Editar e Apagar, e o realce só com rato', () => {
     const largo = css.slice(css.indexOf('@media(min-width:901px){\n  .sel-fundo{'), css.indexOf('@media(min-width:901px) and (hover:hover) and (pointer:fine){'));
     assert.ok(largo.length > 0, 'o bloco do ecrã largo vem antes do do rato');
     assert.doesNotMatch(largo, /:hover\{/, 'nenhum :hover fora do @media(hover:hover) and (pointer:fine)');
     assert.match(largo, /\.sel-fundo\.mov-sel \.sel-info\{display:block;flex:1 0 auto;white-space:nowrap;text-align:center\}/, 'a soma não se corta: os botões descem');
     assert.match(largo, /\.sel-fundo\.mov-sel #selFundoSoma::before\{content:" · "\}/);
-    assert.match(largo, /\.sel-fundo\.mov-sel \.sel-rot-curto,\.sel-fundo\.mov-sel \.sel-estreito\{display:none\}/);
+    assert.doesNotMatch(largo, /display:none/, 'nada da barra se esconde no ecrã largo: o Editar e o Apagar ficam');
     assert.match(css, /@media\(min-width:901px\) and \(hover:hover\) and \(pointer:fine\)\{\s*\.sel-fundo \.btn:hover\{background:var\(--side-on\)\}/);
     assert.match(css, /\.sel-fundo \.btn\{[^}]*background:var\(--side-hover\)/, 'os véus da barra lateral');
   });

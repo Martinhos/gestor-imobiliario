@@ -630,3 +630,11 @@ browser do sistema sem window.opener: ecrã branco. Na APK entra-se por um Custo
 web/entrar/google.html). A entrada com o Google também não se usa no dev: a porta do dev só abre às contas de teste,
 que são @rendorium.com, e a entrada com o Google recusa esses endereços. Prova-se no servidor local com uma ponte
 Android falsa, injetada antes de a página carregar, e em produção depois do promove.
+
+## Medir dentro do render prende o scroll
+Ler uma medida (getBoundingClientRect, offsetWidth, o abasAssentar das abas da área) obriga o browser a fazer o layout
+naquele instante. Nos Movimentos, o render põe a moldura com o #txLista vazio e só o «depois» o enche: medido antes
+disso, a página fica mais curta do que o ecrã, o browser prende o scrollY a 0, e a lista volta cheia com a página no
+topo. Mede-se só com a vista inteira (vistas.js:render, depois do «depois»). E um cabeçalho num estado intermédio
+mexe a ancoragem da rolagem, que uma mudança de padding a seguir já não desfaz: o body veste o modo antes de pintar
+(cloud/selecao.js:selVestirPagina).

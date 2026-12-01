@@ -5603,50 +5603,54 @@ nuvem. Ao contrário dos Movimentos, a caixa de tudo e o «Selecionar vários»
 ficam no ecrã largo (estilos.css:.lst-sel-cab, com a classe body.lst-sel),
 porque estas listas não têm caixas na tabela.
 
+A barra das ações dos Movimentos (cloud/selecao.js:selBarraHtml) é a das» e acabam em «…que repõe a categoria, a subcategoria, as etiquetas e a coluna.» por:
+
 A barra das ações dos Movimentos (cloud/selecao.js:selBarraHtml) é a das
 Casas: × Cancelar, a contagem ao meio — «2 selecionados», e sem nada marcado
-«toca nos movimentos», como o «toca nos cartões» delas — e as ações, que
-aqui são as dos Movimentos: Mudar categoria, Adicionar etiquetas (com
-etiquetas definidas), Editar e Apagar N, paradas sem nada marcado
-(data-precisa). É um nó do body, posto como o das Casas
+«toca nos movimentos», como o «toca nos cartões» delas — e as duas ações dos
+Movimentos, as mesmas em todos os tamanhos: Editar e Apagar N, paradas sem
+nada marcado (data-precisa). O Editar é a porta de tudo o que se muda de uma
+vez (categoria, subcategoria, coluna no Anexo F, etiquetas): não há botões
+à parte para uma só destas coisas. É um nó do body, posto como o das Casas
 (cloud/selecao.js:selBarraPor): fica de render para render, a selCabPintar
-só lhe acerta os números, e só se refaz quando as etiquetas aparecem ou
-somem. Não é da vista: não anda com o #view.
+só lhe acerta os números. Não é da vista: não anda com o #view.
 
-No telemóvel tem duas linhas, como na prévia que o Martinho escolheu: em
-cima o Cancelar e a contagem, com o quanto somam por baixo
-(«somam −223,61 €», cloud/selecao.js:selSomaTexto); em baixo os botões lado
-a lado, em partes iguais, cada um com o ícone por cima de um rótulo curto —
-«Categoria», «Etiquetas», «Editar», «Apagar 2» (cloud/selecao.js:selBotaoHtml,
-estilos.css:.sel-rot-curto). A 375px cabem os quatro sem régua, com 54px de
-alto. A contagem fica ao meio da barra: as duas colunas de lado repartem o
-resto, e a do Cancelar só cresce o que ele precisar. Com 120px, a barra abre
-espaço por baixo da lista e sobe o «Topo» flutuante (estilos.css:body.sel-mov,
-a classe que o render da seleção põe).
+No telemóvel tem duas linhas: em cima o Cancelar e a contagem, com o quanto
+somam por baixo («somam −223,61 €», cloud/selecao.js:selSomaTexto); em baixo
+o Editar e o Apagar lado a lado, a meias, com o ícone à frente do rótulo e
+48px de alto (cloud/selecao.js:selBotaoHtml, estilos.css:.sel-fundo.mov-sel).
+A contagem fica ao meio da barra: as duas colunas de lado repartem o resto,
+e a do Cancelar só cresce o que ele precisar. A barra abre espaço por baixo
+da lista e sobe o «Topo» flutuante (estilos.css:body.sel-mov, a classe que o
+render da seleção põe).
 
 A partir de 901px é a barra azul-noite das Casas e do canvas, numa linha:
-× Cancelar, «N selecionados · somam X» ao meio, e «Mudar categoria»,
-«Adicionar etiquetas» e «Apagar N» por extenso (estilos.css:.sel-rot-longo);
-o Editar sai, porque os outros dois o repartem. Os botões têm os fundos dos
-véus da barra lateral — --side-hover em repouso, --side-on por baixo do
-rato, este só em @media(min-width:901px) and (hover:hover) and
-(pointer:fine). A soma não se corta
-(estilos.css:.sel-fundo, o .sel-info com flex:1 0 auto): sem lugar, os
-botões descem. A edição em massa abre só a parte que o botão pede
-(CW.selEditar('cat'), CW.selEditar('tags'); o Editar abre as duas), e as
-etiquetas são chips com aria-pressed. A janela da categoria e a do Editar
-têm a Coluna no Anexo F (cloud/selecao.js:selColunaHtml) quando a seleção
-tem despesas que a levam: «— não mexer —», «Pela categoria» (tira a escolha
-à mão) e as colunas de dados.js:IRS_COLUNAS. Não a levam as receitas (numa
-receita o Anexo F lê a categoria), o AIMI, as despesas onde o Anexo F não se
-aplica (movimento.js:txAnexoFAplica) e as obras antes do arrendamento num
-dia com contrato em vigor (cloud/selecao.js:selColunaRecusa); a dica diz a
-quantas vale e porquê (cloud/selecao.js:selColDica). Com a categoria e a
-coluna na mesma janela, a coluna escolhida manda. As linhas que não posso
-alterar (acessos.js:podeEditar, movimento.js:recusaDoLote) ficam fora do
-Aplicar inteiro, e a janela e o aviso dizem-no. O Aplicar tem o Anular
+× Cancelar, «N selecionados · somam X» ao meio, «Editar» e «Apagar N». Os
+botões têm os fundos dos véus da barra lateral — --side-hover em repouso,
+--side-on por baixo do rato, este só em @media(min-width:901px) and
+(hover:hover) and (pointer:fine). A soma não se corta (estilos.css:.sel-fundo,
+o .sel-info com flex:1 0 auto): sem lugar, os botões descem. A janela do
+Editar (cloud/selecao.js:CW.selEditar, «Editar N movimentos») tem a
+categoria, a subcategoria, a Coluna no Anexo F (cloud/selecao.js:selColunaHtml)
+quando a seleção tem despesas que a levam, e as etiquetas como chips com
+aria-pressed quando há etiquetas definidas. A coluna tem «— não mexer —»,
+«Pela categoria» (tira a escolha à mão) e as colunas de dados.js:IRS_COLUNAS.
+Não a levam as receitas (numa receita o Anexo F lê a categoria), o AIMI, as
+despesas onde o Anexo F não se aplica (movimento.js:txAnexoFAplica) e as
+obras antes do arrendamento num dia com contrato em vigor
+(cloud/selecao.js:selColunaRecusa); a dica diz a quantas vale e porquê
+(cloud/selecao.js:selColDica). Com a categoria e a coluna na mesma janela,
+a coluna escolhida manda. As linhas que não posso alterar
+(acessos.js:podeEditar, movimento.js:recusaDoLote) ficam fora do Aplicar
+inteiro, e a janela e o aviso dizem-no. O Aplicar tem o Anular
 (componentes.js:comDesfazer), que repõe a categoria, a subcategoria, as
 etiquetas e a coluna.
+
+Entrar e sair da seleção não mexe na página: a linha tocada fica debaixo do
+dedo. O render mede as abas da área só com a vista inteira, depois do
+«depois» do separador (vistas.js:render, navegacao.js:abasAssentar), e a
+seleção dos Movimentos veste o cabeçalho e o body antes de o render pintar
+(cloud/selecao.js:selVestirPagina).
 
 A seleção diz um número e um verbo. A confirmação de apagar soma com o sinal
 do dinheiro, como a barra (cloud/selecao.js:CW.selApagar usa o selSomaTexto):
