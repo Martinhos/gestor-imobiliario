@@ -27,6 +27,7 @@ const SISTEMA = 'SISTEMA';
 export const LIMITES = {
   'login:': { o: 'tentativas de entrada', quem: 'ip' },
   'auth:': { o: 'registos, Google e recuperações de conta', quem: 'ip' },
+  'gtroca:': { o: 'trocas da entrada com o Google na app', quem: 'ip' },
   'acct:': { o: 'tentativas de entrada numa conta', quem: 'conta' },
   'pw:': { o: 'mudanças de palavra-passe', quem: 'conta' },
   'verif:': { o: 'reenvios do email de confirmação', quem: 'conta' },

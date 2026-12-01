@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 89,
+    data: '2026-12-01',
+    titulo: 'Entrar com o Google na app Android',
+    seccoes: [
+      {
+        titulo: 'Conta e entrada',
+        afeta: ['conta'],
+        itens: [
+          'Na app Android, entrar com o Google já funciona: abre-se o browser por cima da app, escolhes a conta e voltas à app com a sessão iniciada. Precisas da versão nova da app.',
+        ],
+      },
+    ],
+  },
+  {
     v: 87,
     data: '2026-11-30',
     titulo: 'A seta das janelas, os quartos em cartões e as rendas pagas em parte',

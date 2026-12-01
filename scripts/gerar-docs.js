@@ -34,7 +34,7 @@ const ler = (p) => readFileSync(new URL(p, raiz), 'utf8');
 const MAPA = [
   { id: 'auth', titulo: 'Autenticação e conta',
     ficheiros: ['worker/src/auth.js', 'worker/src/oauth.js', 'worker/src/rotas/auth.js',
-      'worker/src/rotas/conta.js', 'web/cloud/entrada.js'] },
+      'worker/src/rotas/conta.js', 'web/cloud/entrada.js', 'web/entrar/google.js'] },
   { id: 'sync', titulo: 'Sincronização e estado',
     ficheiros: ['worker/src/rotas/sync.js', 'worker/src/rotas/estado.js', 'worker/src/lib/escritas.js', 'web/cloud/nucleo.js',
       'web/app/dados.js', 'web/app/espera.js', 'web/app/arranque.js', 'web/app/copias.js'] },

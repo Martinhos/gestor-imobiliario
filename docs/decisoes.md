@@ -140,6 +140,7 @@ confere que cada uma aponta para código que existe.
 - 2026-11-28 · As respostas do Martinho à ronda de 11-27: as freguesias do INE, o pai virtual, os movimentos numa folha de cálculo e os Termos (KAN-173, KAN-171, KAN-174, KAN-175, KAN-176)
 - 2026-11-30 · A ronda do kanban de 30/11: a seta das janelas, o seletor da coluna, a página IRS, os quartos, o «É só meu», as rendas pagas em parte, o Lab e a pílula (KAN-129, KAN-151, KAN-152, KAN-153, KAN-154, KAN-171, KAN-174, KAN-177, KAN-178, KAN-179, KAN-180, KAN-181, KAN-182)
 - 2026-11-30 · O nome da coluna muda-se no próprio quadro (KAN-178)
+- 2026-12-01 · Na APK, o Google entra pelo browser (KAN-189)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5163,3 +5164,18 @@ cabeçalho da coluna leva as mesmas ações do ⋯ das Colunas, porque é o que 
 existiam; só o master o vê, como a lista e as rotas. As de ordem dizem «para a esquerda» e «para a direita», porque no
 quadro as colunas estão lado a lado. Vindo do quadro, cada ação fecha a janela em vez de abrir a lista, porque quem está
 no quadro quer ver o resultado lá.
+
+## 2026-12-01 · Na APK, o Google entra pelo browser (KAN-189)
+
+«Em prod, no apk não é possível fazer login com o GOOGLE. O ecrã fica branco depois de selecionar a conta google»
+(ticket de QA 729fbf87, bloqueia). A Google não deixa entrar dentro de uma WebView, e o popup do botão dela, na APK,
+abria no browser do sistema sem window.opener: escolhia-se a conta e a página ficava em branco. Havia três caminhos:
+nativo (a Credential Manager do Android, com dois clientes OAuth Android a criar na consola da Google), pelo browser
+(um Custom Tab e uma tabela nova), ou só um aviso. O Martinho escolheu o browser, sem mexer na consola da Google.
+
+O desenho é o do PKCE (RFC 7636), com um código no regresso. O verificador nunca sai da app, e o código vai do
+browser para a app de quem entrou. Só com o verificador, quem mandasse a outra pessoa uma ligação com o seu desafio
+ficava com a sessão dela; só com o código, quem apanhasse o endereço de regresso não tinha o verificador. Um desafio
+repetido derruba a linha (409): nem o primeiro a gravar entra. O token da Google não se grava, e a página do browser
+não cria sessão. A entrada com o Google não se prova no dev, porque a porta do dev só abre às contas de teste
+@rendorium.com, que a Google recusa: prova-se localmente com uma ponte falsa, e em produção depois do promove.

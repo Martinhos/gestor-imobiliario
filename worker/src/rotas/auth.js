@@ -94,8 +94,10 @@ export async function rotasAuth(c) {
 
   // ---- Autenticação (sem sessão) -----------------------------------------
 
-  // registo, entrada e entrada com Google: limitados por IP
-  if (path.startsWith('/api/auth/') && method === 'POST' && !path.endsWith('/logout')) {
+  /* registo, entrada e entrada com Google: limitados por IP. A troca da app
+     (/api/auth/google/app/trocar) fica fora deste teto de 5: a app chama-a
+     de cada vez que volta à frente com uma entrada pendente, e tem o seu. */
+  if (path.startsWith('/api/auth/') && method === 'POST' && !path.endsWith('/logout') && path !== ROTA_TROCAR) {
     const ip = clientIp(request);
     const isLogin = path.endsWith('/login');
     if (!(await rateLimit(env, (isLogin ? 'login:' : 'auth:') + ip, isLogin ? 10 : 5, 900))) {
@@ -293,78 +295,72 @@ export async function rotasAuth(c) {
   // Entrada com Google: o cliente envia o ID token do fornecedor;
   // verificamos a assinatura e criamos/ligamos a conta pelo email.
   if (path === '/api/auth/google' && method === 'POST') {
-    const provider = 'google';
-    const clientId = env.GOOGLE_CLIENT_ID;
-    if (!clientId) return err(400, 'Entrada com Google não está configurada.');
     const b = await body(request);
-    const token = b && (b.credential || b.id_token);
-    if (!token) return err(400, 'Falta o token do fornecedor.');
-    let payload;
-    try {
-      payload = await verifyIdToken(provider, token, clientId);
-    } catch (e) {
-      return err(401, 'Token rejeitado: ' + e.message);
-    }
-    const col = 'google_sub';
-    const email = String(payload.email || '').trim().toLowerCase();
+    const v = await tokenDaGoogle(env, b);
+    if (v.erro) return v.erro;
+    return entrarPelaGoogle(c, v.payload, b && b.name);
+  }
+
+  /* A entrada com o Google na app Android, pelo browser (KAN-189). A Google
+     não deixa entrar dentro de uma WebView, por isso a app abre a página
+     /entrar/google (web/entrar/google.html) num separador do browser, com o
+     desafio de um verificador que só ela conhece (RFC 7636). Esta rota é a
+     da página: verifica o token, grava o que a entrada precisa dele (nunca o
+     token) com o desafio, por 10 minutos, e devolve o código que a página
+     entrega à app pelo endereço de regresso. Não cria sessão nenhuma: quem
+     entra é a app, na troca, com o verificador e o código. */
+  if (path === '/api/auth/google/app' && method === 'POST') {
+    const b = await body(request);
+    const desafio = String((b && b.desafio) || '');
+    if (!DESAFIO_RE.test(desafio)) return err(400, FRASE_PEDIDO_INVALIDO);
+    const v = await tokenDaGoogle(env, b);
+    if (v.erro) return v.erro;
+    const email = String(v.payload.email || '').trim().toLowerCase();
     {
       const { dominioDaCasa } = await import('../lib/correio.js');
-      if (dominioDaCasa(email)) return err(400, 'Os endereços @rendorium.com são da casa — entra com o teu email pessoal.');
+      if (dominioDaCasa(email)) return err(400, FRASE_DA_CASA);
     }
-    let user = await env.DB.prepare(`SELECT * FROM users WHERE ${col} = ? AND deleted_at IS NULL`)
-      .bind(payload.sub)
-      .first();
-    if (!user && email) {
-      user = await env.DB.prepare('SELECT * FROM users WHERE email = ? AND deleted_at IS NULL').bind(email).first();
-      if (user) await env.DB.prepare(`UPDATE users SET ${col} = ? WHERE id = ?`).bind(payload.sub, user.id).run();
+    if (!v.payload.sub) return err(401, 'Token rejeitado: sem identificador da conta.');
+    const codigo = randomToken();
+    const agora = now();
+    // as entradas que ninguém foi buscar vão de caminho
+    await env.DB.prepare('DELETE FROM google_app_entradas WHERE expires_at < ?').bind(agora).run();
+    const gravou = await env.DB.prepare(
+      `INSERT OR IGNORE INTO google_app_entradas (desafio, codigo_hash, google_sub, email, name, created_at, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).bind(desafio, await sha256hex(codigo), String(v.payload.sub), email,
+      String((b && b.name) || v.payload.name || '').trim().slice(0, 120), agora, agora + GOOGLE_APP_VALIDADE).run();
+    if (!(gravou.meta && gravou.meta.changes === 1)) {
+      /* Um desafio que já lá estava: a app gera um por toque, por isso dois a
+         gravar com o mesmo não é ela. Nenhum dos dois fica — nem o primeiro,
+         que pode ser de quem viu o endereço e se adiantou para meter a sua
+         conta na app de outra pessoa. A app tenta de novo com outro. */
+      await env.DB.prepare('DELETE FROM google_app_entradas WHERE desafio = ?').bind(desafio).run();
+      return err(409, 'Este pedido de entrada já tinha sido usado. Volta à app e toca outra vez em «Continuar com o Google».');
     }
-    /* a conta nasce neste pedido? É o que a app precisa de saber para abrir as
-       boas-vindas (web/cloud/entrada.js:socialLogin), e só o servidor o sabe:
-       a resposta é a mesma para quem já tinha conta, mais o novo:true de quem
-       a acabou de criar */
-    let nova = false;
-    if (!user) {
-      if (!email) return err(400, 'O fornecedor não devolveu um email.');
-      const name = String((b && b.name) || payload.name || '').trim();
-      let id = newUserId();
-      while (await env.DB.prepare('SELECT 1 FROM users WHERE id = ?').bind(id).first()) id = newUserId();
-      // nasce confirmada: a Google só dá contas com o email confirmado (oauth.js)
-      await env.DB.prepare(
-        `INSERT INTO users (id, email, name, pass_hash, pass_salt, created_at, ${col}, email_verified_at) VALUES (?, ?, ?, '', '', ?, ?, ?)`
-      )
-        .bind(id, email, name, now(), payload.sub, now())
-        .run();
-      user = { id, email, name, email_verified_at: now() };
-      nova = true;
+    return json({ ok: true, codigo });
+  }
+
+  /* A troca: a app, de volta à frente, entrega o verificador e o código que a
+     página lhe passou, e recebe a sessão do /api/auth/google. Uso único e
+     atómico (um DELETE … RETURNING só de uma linha por expirar: dois pedidos
+     ao mesmo tempo, só um a encontra). Sem linha, a mesma resposta curta,
+     exista ou não, tenha expirado ou não. Fora do teto auth: (acima), com o
+     seu, mais largo: o verificador tem 256 bits, adivinhá-lo não é caminho. */
+  if (path === ROTA_TROCAR && method === 'POST') {
+    if (!(await rateLimit(env, 'gtroca:' + clientIp(request), TROCAS_POR_JANELA, 900))) {
+      return err(429, 'Demasiadas tentativas. Espera uns minutos e tenta de novo.');
     }
-    /* Uma conta de palavra-passe por confirmar com o mesmo email fica
-       confirmada: o fornecedor acabou de provar que o email é de quem entra.
-       E fecha-se a pré-apropriação (decisão do Martinho, 2026-10-29): quem
-       criou a conta com este email nunca provou que era dele, por isso a
-       palavra-passe sai (fica como uma conta só da Google, pass_hash '') e
-       as outras sessões caem (sess_epoch + 1; a sessão desta entrada já
-       nasce com o epoch novo). Quem a criou e quer palavra-passe usa o
-       «Esqueci-me da palavra-passe», que chega a este email. */
-    if (user.email_verified_at == null && email && String(user.email || '').toLowerCase() === email) {
-      await env.DB.batch([
-        env.DB.prepare(
-          `UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?), pass_hash = '', pass_salt = '',
-             sess_epoch = COALESCE(sess_epoch, 0) + 1 WHERE id = ?`
-        ).bind(now(), user.id),
-        // as ligações de repor que alguém tenha pedido com a palavra-passe antiga também deixam de valer
-        env.DB.prepare('UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL').bind(now(), user.id),
-      ]);
-      user.sess_epoch = (user.sess_epoch || 0) + 1;
-      user.pass_hash = '';
-    }
-    if (user.suspended_at) {
-      return err(403, 'Esta conta está suspensa.');
-    }
-    const token2 = await createSession(env, user.id, user.sess_epoch || 0);
-    await ligarAoEntrar(env, request, user.id);
-    return json({ id: user.id, email: user.email, name: user.name, ...(nova ? { novo: true } : {}), ...tokenNoCorpo(env, request, token2) }, 200, {
-      'Set-Cookie': sessionCookie(token2),
-    });
+    const b = await body(request);
+    const verificador = String((b && b.verificador) || '');
+    const codigo = String((b && b.codigo) || '');
+    if (!VERIFICADOR_RE.test(verificador) || !/^[a-f0-9]{64}$/.test(codigo)) return err(400, FRASE_PEDIDO_INVALIDO);
+    const linha = await env.DB.prepare(
+      `DELETE FROM google_app_entradas WHERE desafio = ? AND codigo_hash = ? AND expires_at >= ?
+       RETURNING google_sub, email, name`
+    ).bind(await desafioDoVerificador(verificador), await sha256hex(codigo), now()).first();
+    if (!linha) return err(404, 'Não há nenhuma entrada com o Google à espera. Tenta outra vez.');
+    return entrarPelaGoogle(c, { sub: linha.google_sub, email: linha.email, name: linha.name }, linha.name);
   }
 
   if (path === '/api/auth/logout' && method === 'POST') {
@@ -375,4 +371,124 @@ export async function rotasAuth(c) {
     for (const t of tokensDoPedido(request)) await destroySession(env, t);
     return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie('', true) });
   }
+}
+
+/* ------------------------- a entrada com a Google ------------------------- */
+
+// A rota da troca da app, que fica fora do teto auth: de 5 (rotasAuth).
+const ROTA_TROCAR = '/api/auth/google/app/trocar';
+// Quanto tempo a app tem para ir buscar a entrada que a página gravou: 10 minutos.
+export const GOOGLE_APP_VALIDADE = 10 * 60 * 1000;
+// O teto da troca, por IP, em 15 minutos: largo, porque a app chama-a a cada regresso à frente.
+export const TROCAS_POR_JANELA = 30;
+// O desafio: base64url(SHA-256), 32 bytes em 43 caracteres sem «=».
+const DESAFIO_RE = /^[A-Za-z0-9_-]{43}$/;
+// O verificador (RFC 7636, 4.1): 43 a 128 caracteres; a app manda 43, de 32 bytes aleatórios.
+const VERIFICADOR_RE = /^[A-Za-z0-9._~-]{43,128}$/;
+const FRASE_PEDIDO_INVALIDO = 'Esse pedido de entrada não é válido. Volta à app e toca outra vez em «Continuar com o Google».';
+const FRASE_DA_CASA = 'Os endereços @rendorium.com são da casa — entra com o teu email pessoal.';
+
+/* O desafio de um verificador, como a app o calcula
+   (web/cloud/entrada.js:apkGoogleDesafio): base64url, sem «=», do SHA-256
+   dos caracteres do verificador (RFC 7636, 4.2, o método S256).
+   Recebe: verificador — o texto do verificador.
+   Devolve: promessa do desafio (43 caracteres). */
+export async function desafioDoVerificador(verificador) {
+  const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(verificador))));
+  let s = '';
+  for (const x of b) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/* O ID token da Google que vem no corpo, verificado (assinatura, emissor,
+   audiência, validade e email confirmado: oauth.js:verifyIdToken).
+   Recebe: env — o ambiente do worker (GOOGLE_CLIENT_ID); b — o corpo do
+   pedido, com o token em credential (ou id_token).
+   Devolve: promessa de {payload} com o conteúdo do token, ou de {erro} com a
+   Response a devolver (400 sem configuração ou sem token, 401 rejeitado). */
+async function tokenDaGoogle(env, b) {
+  const clientId = env.GOOGLE_CLIENT_ID;
+  if (!clientId) return { erro: err(400, 'Entrada com Google não está configurada.') };
+  const token = b && (b.credential || b.id_token);
+  if (!token) return { erro: err(400, 'Falta o token do fornecedor.') };
+  try {
+    return { payload: await verifyIdToken('google', token, clientId) };
+  } catch (e) {
+    return { erro: err(401, 'Token rejeitado: ' + e.message) };
+  }
+}
+
+/* A entrada pela Google a partir de um token já verificado, igual para o
+   botão da web (/api/auth/google) e para a troca da app
+   (/api/auth/google/app/trocar): recusa os endereços da casa, acha a conta
+   pelo google_sub ou pelo email (e liga-lhe o google_sub), cria-a se não há
+   (nasce confirmada), fecha a pré-apropriação de uma conta por confirmar,
+   recusa uma suspensa, cria a sessão e liga o rasto.
+   Recebe: c — o contexto do pedido (env, request); payload — {sub, email,
+   name} do token; nome (opcional) — o nome que o cliente mandou, que ganha ao
+   do token numa conta nova.
+   Devolve: promessa da Response — {id, email, name, novo?} com o cookie da
+   sessão, ou o erro (400 da casa ou sem email, 403 suspensa). */
+export async function entrarPelaGoogle(c, payload, nome) {
+  const { env, request } = c;
+  const col = 'google_sub';
+  const email = String(payload.email || '').trim().toLowerCase();
+  {
+    const { dominioDaCasa } = await import('../lib/correio.js');
+    if (dominioDaCasa(email)) return err(400, FRASE_DA_CASA);
+  }
+  let user = await env.DB.prepare(`SELECT * FROM users WHERE ${col} = ? AND deleted_at IS NULL`)
+    .bind(payload.sub)
+    .first();
+  if (!user && email) {
+    user = await env.DB.prepare('SELECT * FROM users WHERE email = ? AND deleted_at IS NULL').bind(email).first();
+    if (user) await env.DB.prepare(`UPDATE users SET ${col} = ? WHERE id = ?`).bind(payload.sub, user.id).run();
+  }
+  /* a conta nasce neste pedido? É o que a app precisa de saber para abrir as
+     boas-vindas (web/cloud/entrada.js:socialLogin), e só o servidor o sabe:
+     a resposta é a mesma para quem já tinha conta, mais o novo:true de quem
+     a acabou de criar */
+  let nova = false;
+  if (!user) {
+    if (!email) return err(400, 'O fornecedor não devolveu um email.');
+    const name = String(nome || payload.name || '').trim();
+    let id = newUserId();
+    while (await env.DB.prepare('SELECT 1 FROM users WHERE id = ?').bind(id).first()) id = newUserId();
+    // nasce confirmada: a Google só dá contas com o email confirmado (oauth.js)
+    await env.DB.prepare(
+      `INSERT INTO users (id, email, name, pass_hash, pass_salt, created_at, ${col}, email_verified_at) VALUES (?, ?, ?, '', '', ?, ?, ?)`
+    )
+      .bind(id, email, name, now(), payload.sub, now())
+      .run();
+    user = { id, email, name, email_verified_at: now() };
+    nova = true;
+  }
+  /* Uma conta de palavra-passe por confirmar com o mesmo email fica
+     confirmada: o fornecedor acabou de provar que o email é de quem entra.
+     E fecha-se a pré-apropriação (decisão do Martinho, 2026-10-29): quem
+     criou a conta com este email nunca provou que era dele, por isso a
+     palavra-passe sai (fica como uma conta só da Google, pass_hash '') e
+     as outras sessões caem (sess_epoch + 1; a sessão desta entrada já
+     nasce com o epoch novo). Quem a criou e quer palavra-passe usa o
+     «Esqueci-me da palavra-passe», que chega a este email. */
+  if (user.email_verified_at == null && email && String(user.email || '').toLowerCase() === email) {
+    await env.DB.batch([
+      env.DB.prepare(
+        `UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?), pass_hash = '', pass_salt = '',
+           sess_epoch = COALESCE(sess_epoch, 0) + 1 WHERE id = ?`
+      ).bind(now(), user.id),
+      // as ligações de repor que alguém tenha pedido com a palavra-passe antiga também deixam de valer
+      env.DB.prepare('UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL').bind(now(), user.id),
+    ]);
+    user.sess_epoch = (user.sess_epoch || 0) + 1;
+    user.pass_hash = '';
+  }
+  if (user.suspended_at) {
+    return err(403, 'Esta conta está suspensa.');
+  }
+  const token2 = await createSession(env, user.id, user.sess_epoch || 0);
+  await ligarAoEntrar(env, request, user.id);
+  return json({ id: user.id, email: user.email, name: user.name, ...(nova ? { novo: true } : {}), ...tokenNoCorpo(env, request, token2) }, 200, {
+    'Set-Cookie': sessionCookie(token2),
+  });
 }

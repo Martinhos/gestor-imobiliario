@@ -16,6 +16,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import androidx.browser.customtabs.CustomTabsIntent;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -55,6 +56,15 @@ public class MainActivity extends Activity {
     private static final String CAMINHO_TESTE = "/t/entrar";
     private static final String KEY_LIGACAO_ABERTA = "ligacaoAberta";
 
+    // A volta da entrada com o Google pelo browser (KAN-189): a pagina
+    // /entrar/google devolve a app a frente com <ESQUEMA_GOOGLE>://google?codigo=...
+    // O esquema e de cada flavor (buildConfigField e manifestPlaceholders em
+    // app/build.gradle), para as duas apps instaladas lado a lado nao
+    // disputarem o mesmo endereco.
+    private static final String ESQUEMA_GOOGLE = BuildConfig.ESQUEMA_GOOGLE;
+    private static final String HOST_DA_VOLTA = "google";
+    private static final String CAMINHO_GOOGLE = "/entrar/google";
+
     private static final int REQ_PICK_FORM = 11;   // <input type="file"> da pagina
     private static final int REQ_CREATE_DOC = 12;  // guardar copia (Drive, Ficheiros, ...)
     private static final int REQ_OPEN_DOC = 13;    // abrir copia
@@ -65,6 +75,7 @@ public class MainActivity extends Activity {
     private String insetsJs;
     private boolean ligacaoAberta;    // esta activity ja abriu a ligacao do intent com que nasceu
     private boolean limparHistorico;  // a pagina a seguir a ligacao apaga o historico de antes
+    private String codigoGoogle;      // o codigo que o browser devolveu, por entregar a pagina
 
     @Override
     protected void onCreate(Bundle state) {
@@ -176,6 +187,8 @@ public class MainActivity extends Activity {
                     v.clearHistory();
                     limparHistorico = false;
                 }
+                // a app voltou do browser com o codigo enquanto a pagina carregava
+                if (codigoGoogle != null) entregarRegresso();
             }
         });
 
@@ -195,6 +208,10 @@ public class MainActivity extends Activity {
         // ao inicio. Mas uma vez so: se a activity se recria (o sistema matou o
         // processo, mudou o tema), o intent e o mesmo e a ligacao ja foi gasta.
         ligacaoAberta = state != null && state.getBoolean(KEY_LIGACAO_ABERTA, false);
+        // a volta do browser com a app fechada: o codigo espera pela pagina
+        // (onPageFinished). So num arranque novo: recriada, a activity traz o
+        // intent antigo, com um codigo ja entregue.
+        if (state == null) codigoGoogle = codigoDoIntent(getIntent());
         String ligacao = ligacaoAberta ? null : ligacaoDoIntent(getIntent());
         if (ligacao != null) {
             abrirLigacao(ligacao);
@@ -211,6 +228,79 @@ public class MainActivity extends Activity {
         setIntent(intent);
         String ligacao = ligacaoDoIntent(intent);
         if (ligacao != null && web != null) abrirLigacao(ligacao);
+        // a volta do browser com a app aberta: o onResume, a seguir, entrega-o
+        String codigo = codigoDoIntent(intent);
+        if (codigo != null) codigoGoogle = codigo;
+    }
+
+    // De volta a frente (do browser, ou de outra app): a pagina fica a saber,
+    // com o codigo do browser se o ha (window.__appVoltou, cloud/entrada.js).
+    @Override
+    protected void onResume() {
+        super.onResume();
+        entregarRegresso();
+    }
+
+    /**
+     * Chama o gancho da pagina, window.__appVoltou(codigo) — sem codigo quando
+     * a app so voltou a frente. O codigo so sai daqui quando a pagina tinha o
+     * gancho (a avaliacao devolve 1): a meio de um carregamento fica para o
+     * onPageFinished.
+     */
+    private void entregarRegresso() {
+        if (web == null) return;
+        final String codigo = codigoGoogle;
+        String js = "(function(){if(!window.__appVoltou)return 0;window.__appVoltou("
+                + (codigo == null ? "" : JSONObject.quote(codigo)) + ");return 1})()";
+        web.evaluateJavascript(js, r -> {
+            if (codigo != null && "1".equals(r) && codigo.equals(codigoGoogle)) codigoGoogle = null;
+        });
+    }
+
+    /**
+     * E o endereco de regresso da entrada com o Google deste flavor? O esquema
+     * igual ao do flavor, o host "google", e um codigo de 64 hex na query.
+     * Funcao pura: nao le nada da activity.
+     */
+    static String codigoDoRegresso(Uri u, String esquema) {
+        if (u == null || esquema == null) return null;
+        if (!esquema.equals(u.getScheme()) || !HOST_DA_VOLTA.equals(u.getHost())) return null;
+        String c = u.getQueryParameter("codigo");
+        return c != null && c.matches("[a-f0-9]{64}") ? c : null;
+    }
+
+    /**
+     * O codigo da entrada com o Google que o intent traz, ou null. Como a
+     * ligacao do /test: so um ACTION_VIEW que nao venha dos recentes.
+     */
+    private static String codigoDoIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return null;
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return null;
+        return codigoDoRegresso(intent.getData(), ESQUEMA_GOOGLE);
+    }
+
+    /** O desafio da entrada com o Google: base64url de 32 bytes, 43 caracteres. Funcao pura. */
+    static boolean eDesafio(String d) {
+        return d != null && d.matches("[A-Za-z0-9_-]{43}");
+    }
+
+    /**
+     * Abre a pagina da entrada com o Google num separador do browser por cima
+     * da app (Custom Tab). Sem browser que os tenha, o browser inteiro; sem
+     * browser nenhum, diz-se.
+     */
+    private void abrirNoBrowser(Uri u) {
+        try {
+            new CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, u);
+            return;
+        } catch (ActivityNotFoundException e) {
+            // segue para o browser inteiro
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, u));
+        } catch (ActivityNotFoundException e) {
+            toast("Nao ha nenhum browser para entrar com o Google.");
+        }
     }
 
     /**
@@ -330,6 +420,19 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void toast(String msg) { MainActivity.this.toast(msg); }
+
+        /**
+         * A entrada com o Google pelo browser (KAN-189): a pagina manda so o
+         * desafio (o verificador fica nela) e a app abre
+         * https://HOST/entrar/google?desafio=... num Custom Tab. Um desafio
+         * mal formado nao abre nada.
+         */
+        @JavascriptInterface
+        public void entrarComGoogle(final String desafio) {
+            if (!eDesafio(desafio)) return;
+            final Uri u = Uri.parse("https://" + HOST + CAMINHO_GOOGLE + "?desafio=" + desafio);
+            runOnUiThread(() -> abrirNoBrowser(u));
+        }
 
         /** A pagina entrega a lista de lembretes futuros: [{id,at,title,text}] (at em epoch ms). */
         @JavascriptInterface
