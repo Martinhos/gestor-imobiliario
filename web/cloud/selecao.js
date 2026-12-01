@@ -309,54 +309,42 @@ function selCaixaTudoHtml() {
     : '<span class="selbox mov-cab-caixa" data-sel-tudo role="checkbox" aria-checked="false" aria-label="Selecionar todos os movimentos à vista" data-toca="modo" data-click="CW.selEntrarTodos(event)">' + caixa(false) + '</span>';
 }
 
-/* Um botão das ações da barra, com o ícone e dois rótulos: o curto, que o
-   telemóvel mostra por baixo do ícone («Categoria»), e o longo, que o ecrã
-   largo mostra ao lado dele («Mudar categoria»). A folha esconde um dos dois
-   (estilos.css:.sel-rot-curto, .sel-rot-longo), e o nome acessível é o que se
-   lê. Sem rótulo longo, o curto serve nos dois.
-   Recebe: o — {cls, ic, curto, longo, click, toca, risco, id} — a classe extra,
-   o ícone (icones.js), os rótulos, o data-click, o data-toca, o data-risco e o
-   id do rótulo (para o «Apagar N», que a selCabPintar enche).
+/* Um botão das ações da barra: o ícone e o rótulo, o mesmo em todos os
+   tamanhos, parado sem nada marcado (data-precisa).
+   Recebe: o — {cls, ic, rot, click, toca, risco, id} — a classe extra, o ícone
+   (icones.js), o rótulo, o data-click, o data-toca, o data-risco e o id do
+   rótulo (para o «Apagar N», que a selCabPintar enche).
    Devolve: o HTML do botão (texto). */
 function selBotaoHtml(o) {
-  var rot = o.longo
-    ? '<span class="sel-rot-curto">' + o.curto + '</span><span class="sel-rot-longo">' + o.longo + '</span>'
-    : '<span' + (o.id ? ' id="' + o.id + '"' : '') + '>' + o.curto + '</span>';
   return '<button type="button" class="btn sel-acao' + (o.cls ? ' ' + o.cls : '') + '" data-precisa data-toca="' + o.toca + '"' +
-    (o.risco ? ' data-risco="' + o.risco + '"' : '') + ' data-click="' + o.click + '">' + ic(o.ic, 18) + rot + '</button>';
+    (o.risco ? ' data-risco="' + o.risco + '"' : '') + ' data-click="' + o.click + '">' + ic(o.ic, 18) +
+    '<span' + (o.id ? ' id="' + o.id + '"' : '') + '>' + o.rot + '</span></button>';
 }
 
 /* A barra das ações da seleção, a das Casas (selecao-listas.js:selLBarraHtml):
    × Cancelar, a contagem ao meio («2 selecionados», com o quanto somam por
-   baixo) e as ações — aqui as dos Movimentos: Mudar categoria, Adicionar
-   etiquetas (com etiquetas definidas), Editar (as duas de uma vez) e Apagar
-   N, paradas sem nada marcado (data-precisa). No telemóvel são duas linhas,
-   como na prévia que o Martinho escolheu: em cima o Cancelar e a contagem, em
-   baixo os botões lado a lado, cada um com o ícone por cima de um rótulo
-   curto — a 375px cabem quatro sem régua. A partir de 901px é a barra
-   azul-noite das Casas e do canvas, numa linha só, com os rótulos por
-   extenso e sem o Editar, que os outros dois já repartem. A folha mostra as
-   peças de cada um (estilos.css:.sel-fundo.mov-sel). A contagem, a soma e o
-   número do «Apagar» enche-os a selCabPintar.
-   Recebe: etiquetas — true com etiquetas definidas (o «Adicionar etiquetas»).
+   baixo) e as duas ações dos Movimentos, em todos os tamanhos: Editar (a
+   janela de tudo o que se muda de uma vez, CW.selEditar) e Apagar N, paradas
+   sem nada marcado (data-precisa). No telemóvel são duas linhas: em cima o
+   Cancelar e a contagem, em baixo os dois botões lado a lado, a meias. A
+   partir de 901px é a barra azul-noite das Casas e do canvas, numa linha só.
+   A folha arruma as peças de cada um (estilos.css:.sel-fundo.mov-sel). A
+   contagem, a soma e o número do «Apagar» enche-os a selCabPintar.
    Devolve: o HTML de dentro da barra (texto). */
-function selBarraHtml(etiquetas) {
+function selBarraHtml() {
   return '<button type="button" class="btn sel-fim" data-toca="modo" data-click="CW.selSair()">' + ic('x', 15) + ' Cancelar</button>' +
     '<p class="sel-info"><b id="selFundoN">toca nos movimentos</b><span id="selFundoSoma" class="small"></span></p>' +
     '<div class="sel-acoes">' +
-      selBotaoHtml({ cls: 'sel-largo', ic: 'layers', curto: 'Categoria', longo: 'Mudar categoria', toca: 'camada', click: 'CW.selEditar(\'cat\')' }) +
-      (etiquetas ? selBotaoHtml({ cls: 'sel-largo', ic: 'tag', curto: 'Etiquetas', longo: 'Adicionar etiquetas', toca: 'camada', click: 'CW.selEditar(\'tags\')' }) : '') +
-      selBotaoHtml({ cls: 'sel-estreito', ic: 'pen', curto: 'Editar', toca: 'camada', click: 'CW.selEditar()' }) +
-      selBotaoHtml({ cls: 'danger', ic: 'trash', curto: 'Apagar', id: 'selFundoApagar', toca: 'dados', risco: 'destroi', click: 'CW.selApagar()' }) +
+      selBotaoHtml({ ic: 'pen', rot: 'Editar', toca: 'camada', click: 'CW.selEditar()' }) +
+      selBotaoHtml({ cls: 'danger', ic: 'trash', rot: 'Apagar', id: 'selFundoApagar', toca: 'dados', risco: 'destroi', click: 'CW.selApagar()' }) +
     '</div>';
 }
 
 /* Põe a barra no fundo, como as Casas a põem (selecao-listas.js:selLDecorar):
    um nó do body, e não da vista — fica de render para render (a selCabPintar
-   só lhe acerta os números), e não anda com o #view quando ele desliza. Só
-   se refaz quando as etiquetas aparecem ou somem, que é o que lhe muda os
-   botões; uma barra de outra lista sai. Fora da seleção dos Movimentos tira a
-   sua (a das Casas é de quem a pôs).
+   só lhe acerta os números), e não anda com o #view quando ele desliza. Uma
+   barra de outra lista sai. Fora da seleção dos Movimentos tira a sua (a das
+   Casas é de quem a pôs).
    Devolve: nada — mexe no body. */
 function selBarraPor() {
   var f = document.querySelector('.sel-fundo');
@@ -364,15 +352,13 @@ function selBarraPor() {
     if (f && f.classList.contains('mov-sel')) f.remove();
     return;
   }
-  var etiquetas = (db.settings && db.settings.tags || []).length > 0;
-  if (f && (!f.classList.contains('mov-sel') || f.getAttribute('data-etiquetas') !== String(etiquetas))) { f.remove(); f = null; }
+  if (f && !f.classList.contains('mov-sel')) { f.remove(); f = null; }
   if (f) return;
   f = document.createElement('div');
   f.className = 'sel-fundo mov-sel';
   f.setAttribute('role', 'toolbar');
   f.setAttribute('aria-label', 'Seleção');
-  f.setAttribute('data-etiquetas', String(etiquetas));
-  f.innerHTML = selBarraHtml(etiquetas);
+  f.innerHTML = selBarraHtml();
   document.body.appendChild(f);
 }
 
@@ -601,7 +587,7 @@ CW.selColMudou = function () {
   if (d) d.innerHTML = selColDica(val('selCol'));
 };
 
-/* O seletor da coluna do Anexo F na janela da categoria e na do Editar,
+/* O seletor da coluna do Anexo F na janela do Editar (CW.selEditar),
    quando a seleção tem despesas que a levam (selColunaRecusa): «— não mexer
    —», «Pela categoria» (tira a escolha à mão, e a despesa volta a seguir a
    regra da categoria — irs-papeis.js:irsColunaDe) e as colunas pelos nomes de
@@ -620,15 +606,14 @@ function selColunaHtml(r) {
     '<div class="hint" id="selColDica">' + selColDica('', r) + '</div></div>';
 }
 
-/* Abre a janela de edição em massa: categoria, subcategoria, a coluna do
-   Anexo F das despesas e etiquetas. Só se aplica o que for preenchido — o
-   resto de cada movimento fica como está, e as etiquetas só se acrescentam.
-   As linhas que não posso alterar ficam de fora, e a janela di-lo por cima
+/* Abre a janela de edição em massa, a do «Editar» da barra: categoria,
+   subcategoria, a coluna do Anexo F das despesas e, com etiquetas
+   definidas, as etiquetas. Só se aplica o que for preenchido — o resto de
+   cada movimento fica como está, e as etiquetas só se acrescentam. As linhas
+   que não posso alterar ficam de fora, e a janela di-lo por cima
    (selRazoes, selForaFrase). O Aplicar é o selGravar.
-   Recebe: parte (opcional) — 'cat' a categoria, a subcategoria e a coluna,
-   'tags' só as etiquetas; sem ela, tudo.
    Devolve: nada — abre o modal de edição em massa (ou nada, sem marcas). */
-CW.selEditar = function (parte) {
+CW.selEditar = function () {
   var n = selN();
   if (!n) return;
   var tree = allCats('');
@@ -636,26 +621,20 @@ CW.selEditar = function (parte) {
     Object.keys(tree).map(function (c) { return { v: c, label: c }; })
   );
   var tags = (db.settings.tags || []);
-  /* a barra do ecrã largo abre só uma das partes (o «Mudar categoria» e o
-     «Adicionar etiquetas» do canvas); o «Editar» do telemóvel, as duas */
-  var comCat = parte !== 'tags', comTags = parte !== 'cat' && tags.length;
-  var quantos = n + (n === 1 ? ' movimento' : ' movimentos');
   var r = selRepartir(''), ficam = selRazoes(r.contas, ['semPerm', 'alheio']).concat(selForaFrase(r.fora) ? [selForaFrase(r.fora)] : []);
 
-  openModal(parte === 'cat' ? 'Mudar a categoria de ' + quantos : parte === 'tags' ? 'Adicionar etiquetas a ' + quantos : 'Editar ' + quantos,
+  openModal('Editar ' + n + (n === 1 ? ' movimento' : ' movimentos'),
     '<div class="form">' +
-      (parte ? '' : '<div class="hint">Só se altera o que preencheres. O resto de cada movimento fica como está.</div>') +
+      '<div class="hint">Só se altera o que preencheres. O resto de cada movimento fica como está.</div>' +
       (ficam.length ? '<div class="hint amber">' + esc(ficam.join(' ')) + '</div>' : '') +
-      (comCat
-        /* a função, e não o nome: o selPick resolve um nome pelo funcaoDaApp,
-           que só conhece nomes de topo — «CW.selCatMudou» não o é, e a
-           subcategoria nunca acompanhava a categoria */
-        ? '<label>Categoria' + sel('selCat', '', cats, CW.selCatMudou, 'rascunho') + '</label>' +
-          '<div id="selSubBox"><label>Subcategoria' +
-            sel('selSub', '', [{ v: '', label: '— não mexer —' }], '', 'rascunho') + '</label></div>' +
-          selColunaHtml(r)
-        : '') +
-      (comTags
+      /* a função, e não o nome: o selPick resolve um nome pelo funcaoDaApp,
+         que só conhece nomes de topo — «CW.selCatMudou» não o é, e a
+         subcategoria nunca acompanhava a categoria */
+      '<label>Categoria' + sel('selCat', '', cats, CW.selCatMudou, 'rascunho') + '</label>' +
+      '<div id="selSubBox"><label>Subcategoria' +
+        sel('selSub', '', [{ v: '', label: '— não mexer —' }], '', 'rascunho') + '</label></div>' +
+      selColunaHtml(r) +
+      (tags.length
         ? '<div><div class="flabel" id="selTagsL">Etiquetas</div>' +
           '<div class="chips-fila" id="selTags" role="group" aria-labelledby="selTagsL">' + tags.map(function (g) {
             return '<button type="button" class="chip" aria-pressed="false" data-tag="' + esc(g) +
@@ -664,7 +643,6 @@ CW.selEditar = function (parte) {
           '<div class="hint u-mt-7px">As que marcares são <b>acrescentadas</b>. ' +
           'Nenhuma etiqueta é removida.</div></div>'
         : '') +
-      (parte === 'tags' && !tags.length ? '<div class="hint">Ainda não tens etiquetas: cria-as em Definições → Categorias, etiquetas e IRS.</div>' : '') +
     '</div>',
     '<button class="btn" data-toca="camada" data-click="closeAllModals()">Cancelar</button>' +
     '<button class="btn primary" data-toca="dados" data-click="CW.selGravar()">Aplicar</button>');
@@ -834,16 +812,39 @@ go = function (t) {
   return _go_sel(t);
 };
 
+/* O cabeçalho e o corpo da página com o modo de agora: a caixa de tudo e a
+   contagem no lugar do título (patchHdrSel, que a CSS troca com o
+   body.sel-on), e o espaço da barra do fundo, que nos Movimentos tem duas
+   linhas no telemóvel (estilos.css:body.sel-mov).
+   Devolve: nada — mexe no cabeçalho e nas classes do body. */
+function selVestirPagina() {
+  patchHdrSel();
+  document.body.classList.toggle('sel-on', !!CW.selMode);
+  document.body.classList.toggle('sel-mov', !!CW.selMode);
+}
+
 var _render_sel = render;
 render = function () {
   /* mudar de ecrã sai da seleção: a barra do fundo ficava viva num ecrã
      onde as ações dela já não faziam sentido nenhum */
   if (CW.selMode && tab !== 'transactions') CW.selReset();
+  /* Nos Movimentos, a página veste o modo ANTES de o render pintar, e não só
+     no fim. O render mede (navegacao.js:abasAssentar), e medir faz o layout
+     ali; a lista viva repinta as marcas (lista-movimentos.js:pintarListaTx →
+     selPintar), e com isso o #selCab entrava no cabeçalho ainda com o título
+     à vista. Nesse layout o cabeçalho tinha os dois, 39px mais alto, e a
+     ancoragem do scroll do browser descia a página 39px para segurar a
+     linha; o body.sel-on, a seguir, tirava o título e mudava o espaço do
+     fundo — uma mudança de padding, que a ancoragem não compensa — e a linha
+     tocada ficava 39px acima de onde estava o dedo (medido a 384px, ao entrar
+     pelo toque longo e pelo «Selecionar vários»). Assim o cabeçalho já é o
+     final em todos os layouts do render. Noutro separador não: as Casas
+     vestem o delas (selecao-listas.js), e tirar-lhes o body.sel-on aqui era
+     o mesmo vaivém. */
+  if (tab === 'transactions') selVestirPagina();
   var r = _render_sel.apply(this, arguments);
-  patchHdrSel();
-  document.body.classList.toggle('sel-on', !!CW.selMode);
-  // a barra dos Movimentos tem duas linhas no telemóvel: a folha abre-lhe espaço (estilos.css:body.sel-mov)
-  document.body.classList.toggle('sel-mov', !!CW.selMode);
+  // outra vez no fim: sem linhas o vTransactions sai da seleção, e noutro separador sai sempre
+  selVestirPagina();
   selBarraPor();
   if (CW.selMode) selPintar();
   selCaixasEntram();

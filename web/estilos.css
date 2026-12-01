@@ -1663,7 +1663,7 @@ body.sel-on #pageTitle,body.sel-on #pageSub{display:none}
 body.sel-on .tabbar{display:none!important}
 body.sel-on .wrap{padding-bottom:calc(120px + var(--inset-bottom))}
 /* a dos Movimentos (cloud/selecao.js, a classe body.sel-mov) tem duas linhas
-   no telemóvel, com 120px: a última linha da lista para acima dela, e o
+   no telemóvel, com 115px: a última linha da lista para acima dela, e o
    «Topo» (index.html:#toTop), que ficava por cima da contagem, sobe para
    fora dela */
 body.sel-mov .wrap{padding-bottom:calc(140px + var(--inset-bottom))}
@@ -1673,14 +1673,13 @@ body.sel-mov .wrap{padding-bottom:calc(140px + var(--inset-bottom))}
    Casas (estilos.css:body.sel-on #hdrFilt.lst-hdr-sel) */
 body.sel-on #hdrFilt.mov-hdr-sel{display:none}
 /* A barra dos Movimentos (cloud/selecao.js:selBarraHtml) é a das Casas —
-   × Cancelar, a contagem ao meio e as ações —, com os botões dos Movimentos.
-   No telemóvel em duas linhas, como na prévia escolhida: em cima o Cancelar e
-   a contagem, com o quanto somam por baixo dela; em baixo os botões lado a
-   lado, em partes iguais, cada um com o ícone por cima de um rótulo curto
-   («Categoria», «Etiquetas», «Editar», «Apagar 2»). A 375px cabem os quatro
-   sem régua, com mais de 44px de alvo em cada sentido. A contagem fica ao
-   meio da barra: as duas colunas de lado repartem o resto, e a do Cancelar
-   só cresce o que ele precisar. */
+   × Cancelar, a contagem ao meio e as ações —, com as duas ações dos
+   Movimentos, «Editar» e «Apagar N», iguais em todos os tamanhos. No
+   telemóvel em duas linhas: em cima o Cancelar e a contagem, com o quanto
+   somam por baixo dela; em baixo os dois botões lado a lado, a meias, com o
+   ícone à frente do rótulo e 48px de alto. A contagem fica ao meio da barra:
+   as duas colunas de lado repartem o resto, e a do Cancelar só cresce o que
+   ele precisar. */
 .sel-fundo.mov-sel .sel-info{margin:0;min-width:0;font-variant-numeric:tabular-nums}
 .sel-fundo.mov-sel #selFundoSoma:empty{display:none}
 @media(max-width:900px){
@@ -1688,16 +1687,14 @@ body.sel-on #hdrFilt.mov-hdr-sel{display:none}
   .sel-fundo.mov-sel .sel-fim{justify-self:start;padding:0 14px}
   .sel-fundo.mov-sel .sel-info{grid-column:2;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.3}
   .sel-fundo.mov-sel .sel-info b,.sel-fundo.mov-sel #selFundoSoma{white-space:nowrap}
-  .sel-fundo.mov-sel .sel-acoes{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
-  .sel-fundo.mov-sel .sel-acao{flex-direction:column;gap:3px;min-width:0;min-height:54px;padding:6px 4px;font-size:12.5px;line-height:1.15}
-  .sel-fundo.mov-sel .sel-acao>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .sel-fundo.mov-sel .sel-rot-longo{display:none}
+  .sel-fundo.mov-sel .sel-acoes{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .sel-fundo.mov-sel .sel-acao{min-width:0;min-height:48px;padding:0 10px}
+  .sel-fundo.mov-sel .sel-acao>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 /* No ecrã largo é a barra azul-noite do canvas (D-Movimentos) e das Casas:
-   × Cancelar, quantos estão marcados e quanto somam ao meio, «Mudar
-   categoria», «Adicionar etiquetas» e «Apagar N» por extenso (o Editar sai:
-   os outros dois repartem-no). Flutua no fundo da coluna, e não por cima da
-   tabela, para não a empurrar ao primeiro visto. */
+   × Cancelar, quantos estão marcados e quanto somam ao meio, «Editar» e
+   «Apagar N». Flutua no fundo da coluna, e não por cima da tabela, para não
+   a empurrar ao primeiro visto. */
 @media(min-width:901px){
   .sel-fundo{left:calc(var(--rail) + 24px + var(--inset-left));right:calc(24px + var(--inset-right));bottom:calc(20px + var(--inset-bottom));max-width:1100px;margin:0 auto;
     flex-wrap:wrap;gap:10px;padding:10px 10px 10px 18px;border:1px solid var(--side-line);border-radius:14px;background:var(--side);color:var(--side-ink);box-shadow:var(--shadow)}
@@ -1715,7 +1712,6 @@ body.sel-on #hdrFilt.mov-hdr-sel{display:none}
   .sel-fundo.mov-sel #selFundoSoma{font-size:14px;color:var(--side-text)}
   .sel-fundo.mov-sel #selFundoSoma::before{content:" · "}
   .sel-fundo.mov-sel .sel-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}
-  .sel-fundo.mov-sel .sel-rot-curto,.sel-fundo.mov-sel .sel-estreito{display:none}
 }
 /* o realce só onde há rato: num ecrã de dedo com 901px ou mais ficava preso
    depois do toque */
@@ -6614,3 +6610,11 @@ label.check:has(>input[type=checkbox][role=switch]:disabled){cursor:not-allowed}
 .ficha-vizinho{position:absolute;overflow:hidden;pointer-events:none;will-change:transform}
 .modal.ficha-nav-janela .body.ficha-a-deslizar>:first-child{will-change:transform}
 /* === fim: kanban-11-30-qa leaf-1.2 === */
+
+/* === kanban-12-01 leaf-1.2: a barra da seleção dos Movimentos no ecrã largo === */
+/* O «Topo» (index.html:#toTop) é um círculo ao centro, a 20px do fundo, e a
+   barra azul-noite da seleção (estilos.css:.sel-fundo.mov-sel) flutua também
+   a 20px, com 58px: o círculo ficava em cima da contagem. Sobe para cima
+   dela, como no telemóvel (body.sel-mov .totop). */
+@media(min-width:901px){body.sel-mov .totop{bottom:calc(92px + var(--inset-bottom))}}
+/* === fim: kanban-12-01 leaf-1.2 === */

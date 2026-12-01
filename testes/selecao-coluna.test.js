@@ -1,5 +1,5 @@
 // A coluna do Anexo F em vários movimentos de uma vez (KAN-188): a janela
-// «Mudar a categoria de N movimentos» e a «Editar N movimentos» têm o
+// «Editar N movimentos», a do «Editar» da barra da seleção, tem o
 // seletor «Coluna no Anexo F» quando a seleção tem despesas que a levam —
 // «— não mexer —», «Pela categoria» e as colunas pelos nomes de
 // dados.js:IRS_COLUNAS. O Aplicar escreve-a nas despesas marcadas (e nas
@@ -61,27 +61,24 @@ beforeEach(() => {
 });
 
 describe('o seletor na janela', () => {
-  test('com despesas marcadas, a janela da categoria e a do Editar têm «Coluna no Anexo F» com «— não mexer —», «Pela categoria» e as colunas', () => {
+  test('com despesas marcadas, a janela do Editar tem «Coluna no Anexo F» com «— não mexer —», «Pela categoria» e as colunas', () => {
     mov({ id: 'A' });
     app.CW.selEntrar('A');
-    app.CW.selEditar('cat');
+    app.CW.selEditar();
     const b = janela().b;
+    assert.equal(janela().t, 'Editar 1 movimento');
     assert.match(b, /<label>Coluna no Anexo F<div class="sel" id="sel_selCol">/);
     const opcoes = JSON.parse(JSON.stringify(app.window.__sel.selCol.options)).map((o) => o.label);
     igual(opcoes, ['— não mexer —', 'Pela categoria'].concat(JSON.parse(JSON.stringify(app.IRS_COLUNAS)).map((c) => c[1])));
     assert.equal(app.window.__sel.selCol.options[1].v, 'categoria');
     assert.match(b, /id="selColDica">Vale para uma despesa\.<\/div>/);
     assert.ok(b.indexOf('id="selSubBox"') < b.indexOf('id="sel_selCol"'), 'a coluna vem a seguir à subcategoria');
-    app.CW.selEditar();
-    assert.match(janela().b, /id="sel_selCol"/, 'o Editar também a tem');
-    app.CW.selEditar('tags');
-    assert.doesNotMatch(janela().b, /selCol/, 'a das etiquetas não');
   });
 
   test('sem despesas na seleção, o seletor não aparece', () => {
     mov({ id: 'R', kind: 'income', label: 'Renda', amount: 500, category: 'Rendas', sub: '' });
     app.CW.selEntrar('R');
-    app.CW.selEditar('cat');
+    app.CW.selEditar();
     assert.doesNotMatch(janela().b, /selCol/);
     assert.doesNotMatch(janela().b, /Anexo F/);
   });
@@ -92,7 +89,7 @@ describe('o seletor na janela', () => {
     mov({ id: 'R2', kind: 'income', label: 'Renda', amount: 500, category: 'Rendas', sub: '' });
     app.db.contracts.push(app.normContract({ id: 'C1', propertyId: 'casa', start: '2026-01-01', rent: 500, tenantIds: [] }));
     app.CW.selEntrar('A'); app.CW.selToggle('B'); app.CW.selToggle('R1'); app.CW.selToggle('R2');
-    app.CW.selEditar('cat');
+    app.CW.selEditar();
     assert.match(janela().b, /id="selColDica">Vale para 2 despesas\. 2 receitas não levam coluna: numa receita, o Anexo F lê a categoria\.<\/div>/);
     escolher('selCol', 'obras24');
     app.CW.selColMudou();
@@ -108,7 +105,7 @@ describe('o Aplicar', () => {
     const r = mov({ id: 'R', kind: 'income', label: 'Renda', amount: 500, category: 'Rendas', sub: '' });
     const fora = mov({ id: 'F' });
     app.CW.selEntrar('A'); app.CW.selToggle('B'); app.CW.selToggle('L1_casa'); app.CW.selToggle('R');
-    app.CW.selEditar('cat');
+    app.CW.selEditar();
     escolher('selCol', 'condominio');
     app.CW.selGravar();
     igual([a, b].concat(ps).map((t) => t.irsCol), ['condominio', 'condominio', 'condominio', 'condominio']);
@@ -124,7 +121,7 @@ describe('o Aplicar', () => {
   test('«Pela categoria» tira a coluna escolhida à mão, e a despesa volta à regra da categoria', () => {
     const a = mov({ id: 'A', irsCol: 'conservacao' }), b = mov({ id: 'B', irsCol: 'nao' });
     app.CW.selEntrar('A'); app.CW.selToggle('B');
-    app.CW.selEditar('cat');
+    app.CW.selEditar();
     escolher('selCol', 'categoria');
     app.CW.selGravar();
     igual([a.irsCol, b.irsCol], ['', '']);
@@ -135,7 +132,7 @@ describe('o Aplicar', () => {
   test('«— não mexer —» não mexe na coluna, nem quando a categoria muda', () => {
     const a = mov({ id: 'A', irsCol: 'conservacao' }), b = mov({ id: 'B' });
     app.CW.selEntrar('A'); app.CW.selToggle('B');
-    app.CW.selEditar('cat');
+    app.CW.selEditar();
     escolher('selCat', 'Condomínio');
     app.CW.selGravar();
     igual([a.category, b.category], ['Condomínio', 'Condomínio']);
@@ -161,7 +158,7 @@ describe('o Aplicar', () => {
     const aimi = mov({ id: 'M', label: 'AIMI', category: 'Impostos', sub: 'AIMI' });
     const propria = mov({ id: 'P', propertyId: 'casa3' });
     app.CW.selEntrar('A'); app.CW.selToggle('M'); app.CW.selToggle('P');
-    app.CW.selEditar('cat');
+    app.CW.selEditar();
     escolher('selCol', 'conservacao');
     app.CW.selGravar();
     igual([a.irsCol, aimi.irsCol, propria.irsCol], ['conservacao', '', '']);
@@ -200,7 +197,7 @@ describe('o Aplicar', () => {
       const d1 = Object.assign(mov({ id: 'D1', propertyId: 'rui' }), { _createdBy: 'rui', _atServidor: 3 });
       mov({ id: 'D2', propertyId: 'rui' });
       app.CW.selEntrar('D1'); app.CW.selToggle('D2');
-      app.CW.selEditar('cat');
+      app.CW.selEditar();
       assert.doesNotMatch(janela().b, /selCol/, 'nenhuma despesa que eu possa alterar');
       escolher('selCol', 'condominio');
       app.CW.selGravar();
@@ -232,7 +229,7 @@ describe('o Aplicar', () => {
   test('uma categoria nova que é o AIMI tira a coluna, como o formulário ao gravar', () => {
     const a = mov({ id: 'A', irsCol: 'conservacao' });
     app.CW.selEntrar('A');
-    app.CW.selEditar('cat');
+    app.CW.selEditar();
     escolher('selCat', 'Impostos');
     escolher('selSub', 'AIMI');
     app.CW.selGravar();
@@ -243,7 +240,7 @@ describe('o Aplicar', () => {
   test('sem nada escolhido não grava', () => {
     const a = mov({ id: 'A', irsCol: 'conservacao' });
     app.CW.selEntrar('A');
-    app.CW.selEditar('cat');
+    app.CW.selEditar();
     app.CW.selGravar();
     assert.equal(a.irsCol, 'conservacao');
     igual(esp.toasts, ['Não escolheste nada para alterar.']);

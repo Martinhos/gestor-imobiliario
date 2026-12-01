@@ -145,6 +145,7 @@ confere que cada uma aponta para código que existe.
 - 2026-11-30 · O Lab do back office sai do caminho das respostas-tipo (KAN-186)
 - 2026-11-30 · A ficha do movimento anda pela lista filtrada (KAN-187)
 - 2026-11-30 · A coluna do Anexo F muda-se em vários movimentos pela seleção (KAN-188)
+- 2026-12-01 · A barra da seleção dos Movimentos tem só Editar e Apagar (KAN-188)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5233,3 +5234,16 @@ assim à classificação). Vive nas janelas que já existem, Categoria e Editar,
 a 375px. Escreve-se só onde o formulário mostraria o seletor: numa casa de uso próprio sem contrato, uma coluna escrita
 fazia a despesa contar na Declaração. Os movimentos de outra pessoa ficam fora do Aplicar inteiro, porque o servidor já
 recusava a mudança e ela sumia no pull seguinte. O Aplicar, que não tinha, ganhou o Anular.
+
+## 2026-12-01 · A barra da seleção dos Movimentos tem só Editar e Apagar (KAN-188)
+
+«Sendo que o botão editar já permite fazer o mesmo que os outros 2 botões, não faz sentido haver esses dois»
+(comentário do Martinho no KAN-188-1). O Editar já mudava a categoria, a subcategoria, a coluna do Anexo F e as
+etiquetas, e os botões Categoria e Etiquetas repetiam-no. Perguntado se o ecrã largo, que não tinha Editar e mostrava
+«Mudar categoria» e «Adicionar etiquetas», ficava como estava, o Martinho escolheu a mesma barra em todos os tamanhos.
+
+No mesmo cartão: «Quando faço long press, a página faz scroll para o topo». Medido a 384px com 117 movimentos: o
+scrollY passava de 4021 para 0. Não era só o toque longo: qualquer repintura dos Movimentos a meio da lista fazia o
+mesmo, até a da sincronização. O render media as abas da área antes de a lista estar cheia, e o browser prendia o
+scroll a 0 com a página mais curta do que o ecrã. Os 39px que sobravam eram do cabeçalho, que só vestia a seleção
+depois de pintar. As abas passaram a medir-se com a vista inteira, e a seleção veste o cabeçalho antes do render.

@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 89,
+    data: '2026-12-01',
+    titulo: 'A seleção dos Movimentos fica no sítio',
+    seccoes: [
+      {
+        titulo: 'Movimentos',
+        afeta: ['movimentos'],
+        itens: [
+          'Na seleção de vários movimentos, a barra de baixo tem só Editar e Apagar, no telemóvel e no computador: o Editar muda a categoria, a coluna do Anexo F e as etiquetas.',
+          'Segurar um movimento a meio da lista já não leva a página ao topo, e a lista também fica no sítio quando sais da seleção ou aplicas uma mudança.',
+        ],
+      },
+    ],
+  },
+  {
     v: 88,
     data: '2026-11-30',
     titulo: 'As colunas do Splitwise e os avisos do IRS que se resolvem no sítio',
@@ -38,7 +53,7 @@ var AVISOS = [
           'Na importação do Splitwise escolhes a coluna do CSV de cada campo (data, descrição, montante, categoria e moeda), e um CSV feito à mão já se importa.',
           'Um CSV do Splitwise que chega com os acentos estragados (por ter passado por uma app de mensagens) lê-se direito, e o «Liquidar todos os saldos» já não entra como despesa.',
           'Na ficha de um movimento aberta da lista, passas ao anterior ou ao seguinte pelas setas do cabeçalho ou deslizando para o lado, sem fechar a janela.',
-          'Na seleção dos Movimentos, escolhes a coluna do Anexo F de várias despesas de uma vez, em Categoria ou Editar, e o Aplicar tem Anular.',
+          'Na seleção dos Movimentos, escolhes a coluna do Anexo F de várias despesas de uma vez, no Editar, e o Aplicar tem Anular.',
         ],
       },
       {
