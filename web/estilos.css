@@ -6611,6 +6611,24 @@ label.check:has(>input[type=checkbox][role=switch]:disabled){cursor:not-allowed}
 .modal.ficha-nav-janela .body.ficha-a-deslizar>:first-child{will-change:transform}
 /* === fim: kanban-11-30-qa leaf-1.2 === */
 
+/* === kanban-12-01 leaf-1.1: a entrada com o Google na APK, pelo browser (KAN-189) === */
+/* o botão da APK nova (cloud/entrada.js:apkGoogleBotaoHtml): um .btn da casa, com o «G» da
+   Google nas cores dela; a frase de como correu por baixo, só quando a há */
+.ent-gapp-zona{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%}
+.btn.ent-gapp{width:100%;gap:12px}
+.ent-gapp-g{flex:0 0 auto;display:block}
+.ent-gapp-msg:empty{display:none}
+/* a APK antiga (cloud/entrada.js:apkGoogleAntigaHtml): a frase e a ligação para a nova */
+.ent-gapp-antiga{margin:0;text-align:center}
+.ent-gapp-antiga a{color:var(--accent-text);font-weight:600}
+@media(pointer:coarse){.ent-gapp-antiga a{display:inline-flex;align-items:center;min-height:44px}}
+/* a página do browser (web/entrar/google.html): o ecrã de entrada, com a frase do estado,
+   o botão da Google e as ações (o «Voltar à app») */
+.eg-texto{margin:0;color:var(--muted)}
+.eg-acoes{display:flex;flex-direction:column;gap:12px}
+.eg-acoes:empty,#eg_erro:empty{display:none}
+/* === fim: kanban-12-01 leaf-1.1 === */
+
 /* === kanban-12-01 leaf-1.2: a barra da seleção dos Movimentos no ecrã largo === */
 /* O «Topo» (index.html:#toTop) é um círculo ao centro, a 20px do fundo, e a
    barra azul-noite da seleção (estilos.css:.sel-fundo.mov-sel) flutua também

@@ -66,6 +66,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - O hambúrguer só existe onde há gaveta
 - Um portão por cima de tudo não mostra avisos
 - O email confirma-se em 7 dias
+- Na APK, o Google entra pelo browser
 - O service worker e a versão
 - A app não afirma nem decide antes de saber
 - A sincronização: o que é daqui e o que é do servidor
@@ -6310,6 +6311,32 @@ Entrar pela Google numa conta de palavra-passe por confirmar confirma-a, e
 remove a palavra-passe e as outras sessões: quem registou um email que não era
 seu não fica com a conta do dono. Quem a tinha criado e quer palavra-passe usa
 o «Esqueci-me da palavra-passe».
+
+## Na APK, o Google entra pelo browser
+
+A Google não deixa entrar dentro de uma WebView, e o popup do botão dela, na
+APK, acabava no browser sem caminho de volta. Por isso, na APK, a entrada com
+o Google faz-se num separador do browser por cima da app (um Custom Tab), e o
+botão da Google só existe no browser (entrada.js:apkGoogleModo diz qual dos
+três casos é: o browser, a APK com a ponte Android.entrarComGoogle, ou a APK
+de antes).
+
+Na APK nova o botão «Continuar com o Google» é nosso, com o «G» da Google nas
+cores dela. Ao toque, a app guarda neste aparelho um verificador aleatório e
+dá à ponte só o desafio, o SHA-256 dele (entrada.js:CW.entrarComGoogleNaApp,
+rotas/auth.js:desafioDoVerificador). A página /entrar/google
+(web/entrar/google.html) entra com a Google, o servidor grava a entrada com o
+desafio por 10 minutos, sem o token, e devolve um código; a página traz a app
+à frente com esse código, sozinha ou pelo «Voltar à app». A app troca o
+verificador e o código pela sessão, numa troca de uso único, e acaba como a
+entrada da web (rotas/auth.js:entrarPelaGoogle, a mesma do /api/auth/google).
+A página do browser nunca cria sessão. Voltar à app sem ter acabado diz, junto
+do botão, que a entrada não chegou a acabar; voltar sem ter tocado no botão
+não diz nada.
+
+Na APK de antes, no lugar do botão, a frase «Para entrar com o Google na app,
+instala a versão nova.», com a ligação para o APK no domínio raiz, que abre no
+browser e descarrega (entrada.js:apkGoogleAntigaHtml).
 
 ## O service worker e a versão
 A app abre offline porque o service worker guarda a casca — os ficheiros da

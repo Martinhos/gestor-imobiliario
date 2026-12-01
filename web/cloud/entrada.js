@@ -1272,7 +1272,10 @@ CW.reporConfirmar = function () {
 
 // Monta a zona "ou continua com…" do ecrã de entrada: pede /api/auth/config
 // (fica em cache) e, se houver id do Google, carrega o SDK e desenha o botão.
-// Sem configuração — ou sem rede — a zona simplesmente não aparece.
+// Sem configuração — ou sem rede — a zona simplesmente não aparece. Na APK
+// (window.Android) não se carrega o SDK: a nova tem o botão próprio, que entra
+// pelo browser (apkGoogleBotaoHtml), e a antiga a frase para instalar a nova
+// (apkGoogleAntigaHtml).
 // Devolve: nada — mostra e preenche a zona #cwa_social quando há configuração.
 function loadSocial() {
   // Carrega um script externo uma única vez; se já estiver na página, só espera pelo load.
@@ -1301,6 +1304,14 @@ function loadSocial() {
        linha), e por isso mostra-se tirando a classe: um mount.style.display
        = '' já não chegava para lhe ganhar */
     mount.classList.remove('u-d-none');
+    /* Na APK o botão da Google não serve: ela não deixa entrar dentro de uma
+       WebView, e o popup acabava num browser sem caminho de volta (o ecrã
+       branco do KAN-189). A APK nova entra pelo browser; a antiga fica com
+       a frase para instalar a nova. Em nenhuma das duas se carrega o GIS. */
+    var modo = apkGoogleModo();
+    var g0 = document.getElementById('cwa_gbtn');
+    if (modo === 'app') { if (g0) g0.innerHTML = apkGoogleBotaoHtml(); return; }
+    if (modo === 'app-antiga') { if (g0) g0.innerHTML = apkGoogleAntigaHtml(location.hostname); return; }
     loadScript('https://accounts.google.com/gsi/client', function () {
       try {
         google.accounts.id.initialize({
@@ -1330,6 +1341,183 @@ function socialLogin(provider, body) {
     })
     .catch(function (e) { if (errEl) errEl.textContent = e.message || 'Não foi possível entrar.'; });
 }
+
+/* ---- entrada com o Google na app Android, pelo browser (KAN-189) ----
+
+   A Google não deixa entrar dentro de uma WebView. Na APK nova, o botão
+   «Continuar com o Google» é nosso: gera um verificador aleatório, guarda-o
+   neste aparelho e passa à ponte só o desafio (o SHA-256 dele, RFC 7636). A
+   APK abre a página /entrar/google num separador do browser por cima da app
+   (web/entrar/google.html); lá entra-se com a Google, o servidor grava a
+   entrada com o desafio e a página devolve a app à frente com um código no
+   endereço (<esquema>://google?codigo=…). A APK entrega o código a
+   window.__appVoltou, e a app troca o verificador e o código pela sessão
+   (worker/src/rotas/auth.js, /api/auth/google/app/trocar). O verificador
+   nunca sai daqui: quem vir o endereço do browser ou o de regresso não
+   chega à sessão. */
+
+// Onde fica o pedido pendente: {v: verificador, t: ms}. No localStorage, e não no sessionStorage:
+// o processo da app pode morrer enquanto o browser está por cima, e a sessão da página ia com ele.
+var GOOGLE_APP_PENDENTE = 'gi_google_app';
+// Quanto vale um pedido pendente: 10 minutos, como a linha no servidor.
+var GOOGLE_APP_VALIDADE = 10 * 60 * 1000;
+// Uma troca a andar: o regresso à frente seguinte não pede outra por cima.
+var apkGoogleATrocar = false;
+
+/* Que entrada com o Google este aparelho tem.
+   Devolve: 'web' (o browser: o botão da Google), 'app' (a APK com a ponte
+   Android.entrarComGoogle) ou 'app-antiga' (a APK de antes, sem ela). */
+function apkGoogleModo() {
+  var A = window.Android;
+  if (!A) return 'web';
+  return typeof A.entrarComGoogle === 'function' ? 'app' : 'app-antiga';
+}
+
+/* Bytes em base64url, sem «=» (RFC 4648, 5).
+   Recebe: bytes — um Uint8Array.
+   Devolve: o texto. */
+function apkGoogleBase64url(bytes) {
+  var s = '';
+  for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/* Um verificador novo: 32 bytes do gerador do browser, em base64url.
+   Devolve: o verificador (43 caracteres). */
+function apkGoogleVerificadorNovo() {
+  return apkGoogleBase64url(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+/* O desafio de um verificador: base64url do SHA-256 dos seus caracteres (o
+   método S256 do RFC 7636, igual ao do servidor,
+   worker/src/rotas/auth.js:desafioDoVerificador).
+   Recebe: verificador — o texto.
+   Devolve: promessa do desafio (43 caracteres). */
+function apkGoogleDesafio(verificador) {
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(verificador)))
+    .then(function (b) { return apkGoogleBase64url(new Uint8Array(b)); });
+}
+
+/* O pedido pendente deste aparelho, se ainda vale. Um expirado ou estragado
+   sai do armazenamento aqui.
+   Recebe: agora (opcional) — ms de época (Date.now() por omissão).
+   Devolve: {v, t}, ou null. */
+function apkGooglePendente(agora) {
+  var p = null;
+  try { p = JSON.parse(localStorage.getItem(GOOGLE_APP_PENDENTE) || 'null'); } catch (e) { p = null; }
+  var t = agora == null ? Date.now() : agora;
+  if (p && typeof p.v === 'string' && /^[A-Za-z0-9_-]{43}$/.test(p.v) && typeof p.t === 'number' && t - p.t >= 0 && t - p.t < GOOGLE_APP_VALIDADE) return p;
+  if (p !== null) apkGoogleLargar();
+  return null;
+}
+
+// Tira o pedido pendente do aparelho (usado, expirado ou recusado).
+// Devolve: nada.
+function apkGoogleLargar() {
+  try { localStorage.removeItem(GOOGLE_APP_PENDENTE); } catch (e) {}
+}
+
+/* O «G» da Google, nas cores dela, como as regras de marca pedem para um
+   botão próprio (o logótipo inteiro, sem mudar as cores).
+   Devolve: o SVG (texto). */
+function apkGoogleLogo() {
+  return '<svg class="ent-gapp-g" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true" focusable="false">' +
+    '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
+    '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
+    '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' +
+    '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>' +
+    '</svg>';
+}
+
+/* O botão da APK nova, no lugar do da Google, e a linha onde se diz como
+   correu (o regresso à frente sem a entrada acabada, a troca recusada).
+   Devolve: o HTML. */
+function apkGoogleBotaoHtml() {
+  return '<div class="ent-gapp-zona">' +
+    '<button type="button" class="btn ent-gapp" id="cwa_gapp" data-toca="camada" data-click="CW.entrarComGoogleNaApp()">' +
+    apkGoogleLogo() + '<span>Continuar com o Google</span></button>' +
+    '<p id="cwa_gapp_msg" class="erro-campo ent-gapp-msg" role="status"></p></div>';
+}
+
+/* A frase da APK antiga, no lugar do botão que deixava a pessoa num ecrã
+   branco. Na app de produção leva a ligação para a APK nova pelo domínio
+   raiz: uma ligação para outro domínio abre no browser do sistema, que a
+   descarrega (a WebView da APK antiga só descarrega blobs).
+   Recebe: host — o location.hostname da página.
+   Devolve: o HTML. */
+function apkGoogleAntigaHtml(host) {
+  return '<p class="small ent-gapp-antiga" id="cwa_gapp_antiga">Para entrar com o Google na app, instala a versão nova.' +
+    (host === 'app.rendorium.com'
+      ? ' <a href="https://rendorium.com/gestor-imobiliario.apk" rel="noopener">Descarregar a versão nova</a>'
+      : '') + '</p>';
+}
+
+/* Diz, junto do botão, como correu a entrada com o Google na app.
+   Recebe: frase — o texto ('' limpa).
+   Devolve: nada. */
+function apkGoogleDizer(frase) {
+  var el = document.getElementById('cwa_gapp_msg');
+  if (el) el.textContent = frase || '';
+}
+
+/* O toque no botão da APK nova: um verificador novo guardado no aparelho
+   (substitui um anterior por usar), e a ponte abre o browser só com o
+   desafio.
+   Devolve: promessa que acaba quando a ponte foi chamada (ou não pôde ser). */
+CW.entrarComGoogleNaApp = function () {
+  apkGoogleDizer('');
+  var A = window.Android;
+  if (!A || typeof A.entrarComGoogle !== 'function') return Promise.resolve();
+  var v;
+  try {
+    v = apkGoogleVerificadorNovo();
+    localStorage.setItem(GOOGLE_APP_PENDENTE, JSON.stringify({ v: v, t: Date.now() }));
+  } catch (e) {
+    apkGoogleDizer('Não foi possível começar a entrada com o Google neste aparelho.');
+    return Promise.resolve();
+  }
+  return apkGoogleDesafio(v).then(function (d) { A.entrarComGoogle(d); })
+    .catch(function () { apkGoogleLargar(); apkGoogleDizer('Não foi possível começar a entrada com o Google neste aparelho.'); });
+};
+
+/* O regresso da app à frente: a APK chama isto no onResume (sem código) e
+   quando o browser a devolve com o código da página (<esquema>://google?codigo=…).
+   Sem pedido pendente não faz nada: voltar à app não diz coisa nenhuma a
+   quem não tocou no botão. Com ele e sem código, a entrada não chegou a
+   acabar no browser, e diz-se. Com código, troca-se o verificador e o código
+   pela sessão e acaba-se como o socialLogin.
+   Uma troca sem rede guarda o código no pedido, e o regresso seguinte tenta
+   de novo com ele.
+   Recebe: codigo (opcional) — os 64 hex que a página do browser recebeu.
+   Devolve: promessa que acaba com a troca (ou já, quando não há nada a fazer). */
+window.__appVoltou = function (codigo) {
+  var p = apkGooglePendente();
+  if (!p) return Promise.resolve();
+  if (CW.user) { apkGoogleLargar(); return Promise.resolve(); }   // entrou-se de outra forma entretanto
+  // um código que ficou de uma troca sem rede tenta-se de novo
+  if (!codigo && typeof p.c === 'string') codigo = p.c;
+  if (typeof codigo !== 'string' || !/^[a-f0-9]{64}$/.test(codigo)) {
+    apkGoogleDizer('A entrada com o Google não chegou a acabar. Toca outra vez em «Continuar com o Google» para tentar de novo.');
+    return Promise.resolve();
+  }
+  if (apkGoogleATrocar) return Promise.resolve();
+  apkGoogleATrocar = true;
+  apkGoogleDizer('');
+  return api('POST', '/api/auth/google/app/trocar', { verificador: p.v, codigo: codigo })
+    .then(function (u) {
+      apkGoogleATrocar = false;
+      apkGoogleLargar();
+      if (u && u.novo === true && typeof aprContaNova === 'function') aprContaNova(u.id);
+      finishLogin(u);
+    })
+    .catch(function (e) {
+      apkGoogleATrocar = false;
+      // uma recusa do servidor gasta o pedido; sem rede, fica com o código para o próximo regresso
+      if (e && e.status) apkGoogleLargar();
+      else try { localStorage.setItem(GOOGLE_APP_PENDENTE, JSON.stringify({ v: p.v, t: p.t, c: codigo })); } catch (x) {}
+      apkGoogleDizer((e && e.status && e.message) || 'Sem ligação ao servidor. Volta a tentar quando houver rede.');
+    });
+};
 
 
 // esconde o ecrã de entrada e devolve o scroll à página

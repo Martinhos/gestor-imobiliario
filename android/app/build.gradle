@@ -43,8 +43,8 @@ android {
         applicationId "pt.gestorimobiliario.app"
         minSdk 29          // Android 10+
         targetSdk 35
-        versionCode 19
-        versionName "23.0"
+        versionCode 20
+        versionName "24.0"
     }
 
     // O endereco que a MainActivity carrega vem daqui (BuildConfig.HOST), um
@@ -84,11 +84,19 @@ android {
     // A assinatura decide-se aqui, por flavor, e nao no buildType: no AGP o
     // signingConfig do buildType manda sobre o do flavor, e um so buildType
     // release nao podia dar chaves diferentes aos dois.
+    //
+    // O ESQUEMA_GOOGLE (e o esquemaGoogle do manifesto) e o endereco por onde
+    // o browser devolve a app a frente depois de entrar com o Google
+    // (<esquema>://google?codigo=..., KAN-189): um por flavor, para as duas
+    // apps instaladas lado a lado nao disputarem o mesmo esquema. A pagina
+    // do browser (web/entrar/google.js:appDoHost) tem os mesmos.
     flavorDimensions 'ambiente'
     productFlavors {
         producao {
             dimension 'ambiente'
             buildConfigField 'String', 'HOST', '"app.rendorium.com"'
+            buildConfigField 'String', 'ESQUEMA_GOOGLE', '"rendorium"'
+            manifestPlaceholders = [esquemaGoogle: 'rendorium']
             if (temChave) signingConfig signingConfigs.fixa
         }
         dev {
@@ -96,6 +104,8 @@ android {
             applicationIdSuffix '.dev'
             versionNameSuffix '-dev'
             buildConfigField 'String', 'HOST', '"dev.rendorium.com"'
+            buildConfigField 'String', 'ESQUEMA_GOOGLE', '"rendorium-dev"'
+            manifestPlaceholders = [esquemaGoogle: 'rendorium-dev']
             // com chave de dev assina com ela; sem ela cai na fixa (ver acima)
             if (temChaveDev) signingConfig signingConfigs.dev
             else if (temChave) signingConfig signingConfigs.fixa
@@ -147,4 +157,5 @@ tasks.matching { it.name.startsWith('assemble') && it.name.contains('Release') }
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'androidx.core:core:1.13.1'   // insets da barra de estado
+    implementation 'androidx.browser:browser:1.8.0'   // Custom Tabs: a entrada com o Google pelo browser
 }

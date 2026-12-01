@@ -631,3 +631,10 @@ disso, a página fica mais curta do que o ecrã, o browser prende o scrollY a 0,
 topo. Mede-se só com a vista inteira (vistas.js:render, depois do «depois»). E um cabeçalho num estado intermédio
 mexe a ancoragem da rolagem, que uma mudança de padding a seguir já não desfaz: o body veste o modo antes de pintar
 (cloud/selecao.js:selVestirPagina).
+
+## O Google não entra numa WebView, nem se prova no dev
+A Google recusa a entrada dentro de uma WebView (disallowed_useragent), e o popup do botão dela, na APK, acaba no
+browser do sistema sem window.opener: ecrã branco. Na APK entra-se por um Custom Tab (entrada.js:apkGoogleModo,
+web/entrar/google.html). A entrada com o Google também não se usa no dev: a porta do dev só abre às contas de teste,
+que são @rendorium.com, e a entrada com o Google recusa esses endereços. Prova-se no servidor local com uma ponte
+Android falsa, injetada antes de a página carregar, e em produção depois do promove.

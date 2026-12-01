@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt" id="raiz">
+<head>
+<meta charset="utf-8">
+<!-- A página do browser da entrada com o Google na app Android (KAN-189):
+     a APK abre-a num separador do browser por cima da app, com o desafio no
+     endereço (/entrar/google?desafio=…). Lá entra-se com a Google, o servidor
+     grava a entrada e a página devolve a app à frente com o código; quem
+     entra é a app. Esta página nunca cria sessão no browser. O que faz está
+     em entrar/google.js; os estilos são os do web/estilos.css (sem nada em
+     linha, pela CSP). -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icon-192.png" type="image/png">
+<title>Entrar com o Google · Rendorium</title>
+<link rel="stylesheet" href="/estilos.css">
+<!-- o script da Google vem escrito aqui, e não criado pelo google.js: na app,
+     o único script criado por código é o do loadSocial (testes/eventos.test.js) -->
+<script src="https://accounts.google.com/gsi/client" id="eg_gis" async defer></script>
+<script src="/entrar/google.js" defer></script>
+</head>
+<body>
+<main class="ent eg" id="eg">
+  <div class="ent-marca">
+    <span class="marca" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-5h5v5"/></svg></span>
+    <span class="disp ent-nome">Rendorium</span>
+  </div>
+  <div class="ent-corpo">
+    <h1 class="ent-tit" id="eg_tit">Entrar na app com o Google</h1>
+    <p class="eg-texto" id="eg_texto" role="status">A preparar a entrada com o Google…</p>
+    <div id="eg_gbtn" class="ent-google u-d-none"></div>
+    <p id="eg_erro" class="erro-campo" role="alert"></p>
+    <div id="eg_acoes" class="eg-acoes"></div>
+  </div>
+</main>
+</body>
+</html>

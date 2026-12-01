@@ -27,6 +27,23 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- A volta da entrada com o Google pelo browser (KAN-189): a
+                 pagina /entrar/google devolve a app a frente com
+                 <esquema>://google?codigo=... (o singleTask fecha o separador
+                 do browser que estava por cima). O esquema e de cada flavor
+                 (manifestPlaceholders em app/build.gradle): rendorium na
+                 producao, rendorium-dev no dev, para as duas apps instaladas
+                 lado a lado nao disputarem o mesmo endereco. O endereco nao
+                 leva nada que sirva sozinho: a troca pede tambem o
+                 verificador, que nunca sai da pagina da app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="${esquemaGoogle}"
+                    android:host="google" />
+            </intent-filter>
         </activity>
 
         <receiver

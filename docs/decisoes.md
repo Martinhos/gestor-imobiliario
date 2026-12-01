@@ -146,6 +146,7 @@ confere que cada uma aponta para código que existe.
 - 2026-11-30 · A ficha do movimento anda pela lista filtrada (KAN-187)
 - 2026-11-30 · A coluna do Anexo F muda-se em vários movimentos pela seleção (KAN-188)
 - 2026-12-01 · A barra da seleção dos Movimentos tem só Editar e Apagar (KAN-188)
+- 2026-12-01 · Na APK, o Google entra pelo browser (KAN-189)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5247,3 +5248,18 @@ scrollY passava de 4021 para 0. Não era só o toque longo: qualquer repintura d
 mesmo, até a da sincronização. O render media as abas da área antes de a lista estar cheia, e o browser prendia o
 scroll a 0 com a página mais curta do que o ecrã. Os 39px que sobravam eram do cabeçalho, que só vestia a seleção
 depois de pintar. As abas passaram a medir-se com a vista inteira, e a seleção veste o cabeçalho antes do render.
+
+## 2026-12-01 · Na APK, o Google entra pelo browser (KAN-189)
+
+«Em prod, no apk não é possível fazer login com o GOOGLE. O ecrã fica branco depois de selecionar a conta google»
+(ticket de QA 729fbf87, bloqueia). A Google não deixa entrar dentro de uma WebView, e o popup do botão dela, na APK,
+abria no browser do sistema sem window.opener: escolhia-se a conta e a página ficava em branco. Havia três caminhos:
+nativo (a Credential Manager do Android, com dois clientes OAuth Android a criar na consola da Google), pelo browser
+(um Custom Tab e uma tabela nova), ou só um aviso. O Martinho escolheu o browser, sem mexer na consola da Google.
+
+O desenho é o do PKCE (RFC 7636), com um código no regresso. O verificador nunca sai da app, e o código vai do
+browser para a app de quem entrou. Só com o verificador, quem mandasse a outra pessoa uma ligação com o seu desafio
+ficava com a sessão dela; só com o código, quem apanhasse o endereço de regresso não tinha o verificador. Um desafio
+repetido derruba a linha (409): nem o primeiro a gravar entra. O token da Google não se grava, e a página do browser
+não cria sessão. A entrada com o Google não se prova no dev, porque a porta do dev só abre às contas de teste
+@rendorium.com, que a Google recusa: prova-se localmente com uma ponte falsa, e em produção depois do promove.

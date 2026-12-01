@@ -29,7 +29,7 @@ var AVISOS = [
   {
     v: 89,
     data: '2026-12-01',
-    titulo: 'A seleção dos Movimentos fica no sítio',
+    titulo: 'A seleção dos Movimentos e o Google na app Android',
     seccoes: [
       {
         titulo: 'Movimentos',
@@ -37,6 +37,13 @@ var AVISOS = [
         itens: [
           'Na seleção de vários movimentos, a barra de baixo tem só Editar e Apagar, no telemóvel e no computador: o Editar muda a categoria, a coluna do Anexo F e as etiquetas.',
           'Segurar um movimento a meio da lista já não leva a página ao topo, e a lista também fica no sítio quando sais da seleção ou aplicas uma mudança.',
+        ],
+      },
+      {
+        titulo: 'Conta e entrada',
+        afeta: ['conta'],
+        itens: [
+          'Na app Android, entrar com o Google já funciona: abre-se o browser por cima da app, escolhes a conta e voltas à app com a sessão iniciada. Precisas da versão nova da app.',
         ],
       },
     ],
