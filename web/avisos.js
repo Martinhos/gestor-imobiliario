@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 90,
+    data: '2026-12-02',
+    titulo: 'A ficha de um movimento não muda de altura',
+    seccoes: [
+      {
+        titulo: 'Movimentos',
+        afeta: ['movimentos'],
+        itens: [
+          'A ficha de um movimento aberta da lista fica sempre com a mesma altura enquanto passas de um para outro com as setas: as setas ficam no mesmo sítio, e já não fechas a janela por engano.',
+        ],
+      },
+    ],
+  },
+  {
     v: 89,
     data: '2026-12-01',
     titulo: 'A seleção dos Movimentos e o Google na app Android',

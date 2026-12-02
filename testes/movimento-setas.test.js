@@ -9,6 +9,7 @@
 // aviso, a Visão geral), a ficha não tem setas.
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { carregarApp, limpar, repor } from './arnes.js';
 
 const app = carregarApp({ hoje: '2026-09-06' });
@@ -317,5 +318,34 @@ describe('a ficha do movimento anda pela lista filtrada (KAN-187)', () => {
     app.db.transactions = app.db.transactions.filter((t) => t.id !== 'B');
     app.vTransactions(); app.refrescarFichas();
     assert.equal(setas(L), null);
+  });
+});
+
+/* KAN-187-1: «a altura da janela muda com o conteúdo, e é fácil de clicar
+   fora da janela por engano». Com setas, a janela tem a altura do máximo de
+   cada caso, e não a do movimento à vista: o cabeçalho e as setas ficam
+   parados ao passar. As regras lidas do estilos.css, sem os comentários. */
+describe('a ficha com setas não muda de altura ao passar (KAN-187-1)', () => {
+  const css = readFileSync(new URL('../web/estilos.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const SEL = '.modal.ficha-nav-janela .sheet';
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  /* as declarações das regras com o seletor exato (as de fora e as de dentro
+     de um @media), cada uma com o @media que a envolve ('' fora dele) */
+  const regras = (sel) => [...css.matchAll(new RegExp('(@media[^{]*\\{)?' + esc(sel) + '\\{([^}]*)\\}', 'g'))]
+    .map((m) => ({ media: (m[1] || '').trim(), decl: m[2] }));
+
+  test('no computador, a janela centrada fica na altura máxima dela', () => {
+    const r = regras(SEL).filter((x) => !x.media).map((x) => x.decl).join(';');
+    assert.match(r, /height:min\(88vh,880px\);height:min\(88dvh,880px\)/, 'a altura do max-height da .sheet, com o vh antes para os browsers sem dvh');
+  });
+
+  test('no telemóvel, a folha de baixo fica nos 93 % do ecrã', () => {
+    const r = regras(SEL).filter((x) => x.media === '@media(max-width:520px){').map((x) => x.decl).join(';');
+    assert.match(r, /height:93vh;height:93dvh/);
+  });
+
+  test('o corpo estica, para o rodapé ficar em baixo; o max-height não sai', () => {
+    assert.match(regras(SEL + ' .body').map((x) => x.decl).join(';'), /flex:1 1 auto/);
+    assert.doesNotMatch(regras(SEL).map((x) => x.decl).join(';'), /max-height/, 'o max-height de cada caso (o teclado, o guia) continua a mandar');
   });
 });

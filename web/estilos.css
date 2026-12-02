@@ -6589,6 +6589,15 @@ label.check:has(>input[type=checkbox][role=switch]:disabled){cursor:not-allowed}
    setas a tirar-lhe lugar, desce para 18px, para «Luz de março» não ficar
    em «Luz de ma…» */
 .modal.ficha-nav-janela .sheet .head{gap:2px}
+/* Com setas, a janela fica na altura máxima, e só o corpo muda (KAN-187-1):
+   à altura de cada movimento, um mais curto baixava o cabeçalho da folha de
+   baixo (e mexia as duas bordas da centrada), as setas fugiam do dedo e o
+   toque seguinte caía no fundo e fechava a janela. O max-height de cada caso
+   (o teclado, o guia por cima) continua a mandar; o corpo estica, para o
+   rodapé ficar em baixo */
+.modal.ficha-nav-janela .sheet{height:min(88vh,880px);height:min(88dvh,880px)}
+@media(max-width:520px){.modal.ficha-nav-janela .sheet{height:93vh;height:93dvh}}
+.modal.ficha-nav-janela .sheet .body{flex:1 1 auto}
 @media(max-width:520px){.modal.ficha-nav-janela .sheet .head h2{font-size:18px}}
 .ficha-nav{display:inline-flex;align-items:center;flex:none}
 .ficha-nav-seta{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:12px;
