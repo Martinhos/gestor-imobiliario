@@ -149,6 +149,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-01 · A barra da seleção dos Movimentos tem só Editar e Apagar (KAN-188)
 - 2026-12-02 · A ficha com setas fica na altura máxima (KAN-187)
 - 2026-12-02 · O aviso do reembolso do seguro diz porque pergunta e tem «Não é», que só esconde (KAN-183)
+- 2026-12-02 · O «Não é» do reembolso do seguro passa a «Fechar» (KAN-183)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5291,3 +5292,11 @@ abater continua a fazer-se à mão, a editar a despesa. O «Não é» é por pes
 decide o que vê), e a marca é por movimento e não pelo texto do aviso: um reembolso novo que chegue faz o aviso
 voltar só com ele, sem trazer os já escondidos. Esconde só na lista da página: o PDF, o CSV e o texto levam-no, como
 os do «Já vi».
+
+## 2026-12-02 · O «Não é» do reembolso do seguro passa a «Fechar» (KAN-183)
+
+«Em vez de "Não é", fica "Fechar"» (o Martinho, no KAN-183-1, ao testar o «Não é» da manhã). O botão faz o mesmo —
+esconde o aviso só para quem toca, com «Anular» e o «Mostrar» —, e só o rótulo mudou: o texto do aviso diz «toca em
+«Fechar»», e o nome acessível começa por «Fechar o aviso» e diz que não é uma indemnização, para quem ouve o botão
+saber o que fechar responde. As marcas já gravadas continuam a valer: os nomes internos (fiscoAvNaoE, as chaves
+«nao_») não mudaram.

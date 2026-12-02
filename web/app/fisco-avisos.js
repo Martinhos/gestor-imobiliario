@@ -346,7 +346,7 @@ function fiscoAvAcao(servico,acao,texto,toca){return servicoLigado(servico)&&aca
    fisco.js): acao, acaoTexto e acaoToca — o botão primário, que faz —, e
    abrirTexto — o rótulo do botão do toque, quando não é o que o
    fiscoRotuloDoAviso lhe dá; acao2, acao2Texto, acao2Toca e acao2Aria — a
-   segunda resposta, secundária (o «Não é» do reembolso do seguro, KAN-183);
+   segunda resposta, secundária (o «Fechar» do reembolso do seguro, KAN-183);
    e escondido — true no aviso que a pessoa escondeu (o cartão põe-no nos
    vistos). Só os que vêm preenchidos; a ação sem rótulo não passa.
    Recebe: a — o aviso; x — de onde vêm os campos (aguenta null).
@@ -1359,19 +1359,20 @@ function fiscoAvEIndemnizacao(id){
   save();render();
   comDesfazer('A receita passou a '+nome+'.',()=>{const y=fiscoAvTx(id);if(y){y.category=antes.category;y.sub=antes.sub}});
 }
-/* O botão «Não é» do aviso do reembolso do seguro (KAN-183): a segunda
-   resposta, ao lado do «É uma indemnização» ou sozinha, que esconde do aviso
-   os reembolsos que ele lista (fisco.js:fiscoAvNaoE). Só esconde: não
-   depende dos Movimentos.
+/* O botão «Fechar» do aviso do reembolso do seguro (KAN-183; era «Não é»
+   até 2026-12-02): a segunda resposta, ao lado do «É uma indemnização» ou
+   sozinha, que esconde do aviso os reembolsos que ele lista
+   (fisco.js:fiscoAvNaoE). Só esconde: não depende dos Movimentos. O nome
+   acessível começa pelo rótulo que se vê e diz o que fechar quer dizer.
    Recebe: ano — o ano da Declaração; ds — os movimentos do aviso ([{txId}]).
    Devolve: {acao2, acao2Texto, acao2Toca, acao2Aria}, ou {} sem movimentos. */
 function fiscoAvAcaoNaoE(ano,ds){
   const ids=(ds||[]).map(d=>String((d&&d.txId)||'')).filter(x=>ID_FORMA.test(x));
   if(!ids.length||!servicoLigado('fisco'))return {};
-  return {acao2:`fiscoAvNaoE(${Number(ano)},'${jsq(ids.join(','))}')`,acao2Texto:'Não é',acao2Toca:'dados',
-    acao2Aria:ids.length===1?'Não é uma indemnização':'Não é: nenhum é uma indemnização'};
+  return {acao2:`fiscoAvNaoE(${Number(ano)},'${jsq(ids.join(','))}')`,acao2Texto:'Fechar',acao2Toca:'dados',
+    acao2Aria:ids.length===1?'Fechar o aviso: não é uma indemnização':'Fechar o aviso: nenhum é uma indemnização'};
 }
-/* Os reembolsos do seguro de um aviso separados pelo «Não é» (KAN-183,
+/* Os reembolsos do seguro de um aviso separados pelo «Fechar» (KAN-183,
    fisco.js:fiscoAvNaoEscondido): os que o aviso mostra e os que a pessoa
    escondeu nesse ano.
    Recebe: ano — o ano; ds — os movimentos ([{txId}]).
@@ -1410,7 +1411,7 @@ function fiscoAvPremioDeRenda(ano,ds){
    Recebe: o — {ano, n (quantos), lista (os nomes e valores), total (texto),
    seguro (fiscoAvPremioDeRenda, ou null sem seguro de renda visto), nat (a
    natureza da indemnização, ou ''), campos (fiscoAvCamposDaIndemnizacao),
-   botao (true com o «É uma indemnização»), naoE (true com o «Não é»)}.
+   botao (true com o «É uma indemnização»), naoE (true com o «Fechar»)}.
    Devolve: o texto. */
 function fiscoAvTextoDoSeguro(o){
   const um=o.n===1,S=o.seguro,nat=o.nat?' (natureza '+o.nat+')':'';
@@ -1423,14 +1424,14 @@ function fiscoAvTextoDoSeguro(o){
   }
   else t+='A app não sabe o que o seguro pagou, e isso muda a Declaração. ';
   const tipo=S?'':' (um seguro de renda)';
-  /* as duas respostas lado a lado: «toca em «É uma indemnização»» e «toca em «Não é»» */
+  /* as duas respostas lado a lado: «toca em «É uma indemnização»» e «toca em «Fechar»» */
   if(um)t+='Se '+(S?'o seguro pagou':'pagou')+' rendas que não recebeste'+tipo+', é uma indemnização e declara-se'+nat+': '
     +(o.botao?'toca em «É uma indemnização», que lhe muda '+o.campos+', e liga-a ao contrato. ':'muda-lhe '+o.campos+' (Editar, na ficha dela) e liga-a ao contrato. ')
-    +'Se pagou uma despesa (uma reparação), não é rendimento: '+(o.naoE?'toca em «Não é» e abate o reembolso':'abate o reembolso')+' a essa despesa (diminui-lhe o valor)';
+    +'Se pagou uma despesa (uma reparação), não é rendimento: '+(o.naoE?'toca em «Fechar» e abate o reembolso':'abate o reembolso')+' a essa despesa (diminui-lhe o valor)';
   else t+='Os que pagaram rendas que não recebeste'+tipo+' são indemnizações e declaram-se'+nat+': muda-lhes '+o.campos+' (Editar, na ficha de cada um) e liga-os ao contrato. '
     +'Os que pagaram uma despesa (uma reparação) não são rendimento: abate cada um à despesa que pagou (diminui-lhe o valor)';
   t+=' — só conta o que pagaste de facto (CIRS art. 41.º n.º 1)';
-  if(!um&&o.naoE)t+='. Se nenhum é uma indemnização, toca em «Não é»';
+  if(!um&&o.naoE)t+='. Se nenhum é uma indemnização, toca em «Fechar»';
   return t;
 }
 /* O toque do aviso do selo do contrato (D27, N134): abre a despesa nova já
@@ -1712,7 +1713,7 @@ function fiscoAvParteArrendada(r){
    acaoToca]}] — abrir o código do toque ('' sem ação), toca 'camada' ou
    'ecra'; nivel 'falta', 'aviso' ou 'info'; abrirTexto o rótulo do toque
    (sem ele, fisco.js:fiscoRotuloDoAviso); acao e acaoTexto o botão que
-   resolve o aviso ali (D8); acao2 e escondido os do «Não é» (fiscoAvExtra). */
+   resolve o aviso ali (D8); acao2 e escondido os do «Fechar» (fiscoAvExtra). */
 function fiscoAvisos(r){
   const ano=r.ano,A=String(ano),F=r.fora||[],S=r.semContrato||[],obrasSoltas=r.obrasSoltas,foraDoPeriodo=r.foraDoPeriodo,semSessao=r.semSessao,hoje=today();
   let L=r.linhas||[];
@@ -2209,8 +2210,8 @@ function fiscoAvisos(r){
      declara com a natureza 05 (CIRS art. 8.º n.º 2 g)) */
   /* KAN-183: o aviso de um grupo de reembolsos do seguro diz primeiro porque
      pergunta e põe as duas hipóteses lado a lado (fiscoAvTextoDoSeguro), com
-     «É uma indemnização» (um movimento ao meu alcance) e «Não é», que só
-     esconde. Os escondidos pelo «Não é» (fiscoAvSeparaNaoE) fazem um aviso à
+     «É uma indemnização» (um movimento ao meu alcance) e «Fechar», que só
+     esconde. Os escondidos pelo «Fechar» (fiscoAvSeparaNaoE) fazem um aviso à
      parte, escondido: o cartão põe-no nos vistos, e o PDF, o CSV e o texto
      levam-no, como os do «Já vi». Um reembolso novo faz o seu aviso sozinho */
   const avisoDoSeguro=(ds,comSeguro)=>{
