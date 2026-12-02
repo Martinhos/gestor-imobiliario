@@ -22,7 +22,7 @@ O que a concha nativa acrescenta ao site:
 | Ponte `Android.entrarComGoogle(desafio)` + `window.__appVoltou(codigo)` | Entrar com o Google pelo browser: a queda da escolha nativa, e o caminho da APK 24.0 (ver [Pelo browser](#pelo-browser-a-queda)). |
 | Interceção de downloads `blob:` | O WebView não sabe descarregar blobs (CSV, cópias, PDFs). |
 | Cookie persistente + `setDomStorageEnabled` | A sessão e a cache local sobrevivem a fechar a app; o service worker mantém a app a abrir offline. |
-| Insets da barra de estado | Desenho bordo a bordo sem tapar o cabeçalho. |
+| Insets da barra de estado e do teclado | Desenho bordo a bordo sem tapar o cabeçalho; a WebView vive numa raiz que ouve os insets, para o teclado (o inset ime) lhe chegar e a caixa de texto tapada subir (APK 26.0, KAN-192). |
 
 ## Dois flavors: produção e dev
 
@@ -37,7 +37,7 @@ uma carrega o seu domínio. O que as distingue é o *product flavor* (dimensão
 | Ícone | casa a branco sobre cobalto liso (`#2952D9`, a cor da marca) | casa a branco sobre âmbar, com «DEV» por baixo |
 | `HOST` (`BuildConfig.HOST`) | `app.rendorium.com` | `dev.rendorium.com` |
 | `ESQUEMA_GOOGLE` (`BuildConfig` e `esquemaGoogle` do manifesto) | `rendorium` | `rendorium-dev` |
-| `versionName` | `25.0` | `25.0-dev` (`versionNameSuffix`) |
+| `versionName` | `26.0` | `26.0-dev` (`versionNameSuffix`) |
 | Recursos | `app/src/main/res` | `app/src/dev/res` sobrepõe-se a main pelo nome (`app_name`, `ic_launcher_background`, `ic_launcher_foreground`) |
 
 O Android distingue apps pelo `applicationId`, e é só por isso que as duas

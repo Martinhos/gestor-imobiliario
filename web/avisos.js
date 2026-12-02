@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 95,
+    data: '2026-12-02',
+    titulo: 'O teclado já não tapa o que escreves na app para Android',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Na app para Android, uma caixa de texto no fundo do ecrã sobe quando o teclado abre, em vez de ficar por baixo dele. Precisa da versão 26.0 da app: descarrega-a nas Definições, no browser.',
+        ],
+      },
+    ],
+  },
+  {
     v: 94,
     data: '2026-12-02',
     titulo: 'O «Já vi» parece um botão',

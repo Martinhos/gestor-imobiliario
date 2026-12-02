@@ -328,7 +328,8 @@ describe('a APK 25.0', () => {
     assert.match(GRADLE, /implementation 'com\.google\.android\.libraries\.identity\.googleid:googleid:1\.1\.1'/);
     assert.match(GRADLE, /compileSdk 35/);
     assert.match(GRADLE, /minSdk 29/);
-    assert.match(GRADLE, /versionCode 21\n\s*versionName "25\.0"/);
+    const ver = GRADLE.match(/versionCode (\d+)\n\s*versionName "(\d+)\.\d+"/);
+    assert.ok(ver && Number(ver[1]) >= 21 && Number(ver[2]) >= 25, 'a 25.0 ou mais');
     for (const imp of ['androidx.credentials.CredentialManager', 'androidx.credentials.CredentialManagerCallback', 'androidx.credentials.CustomCredential',
       'androidx.credentials.GetCredentialRequest', 'androidx.credentials.GetCredentialResponse', 'androidx.credentials.exceptions.GetCredentialCancellationException',
       'androidx.credentials.exceptions.NoCredentialException', 'com.google.android.libraries.identity.googleid.GetGoogleIdOption',

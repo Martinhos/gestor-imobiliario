@@ -3,10 +3,12 @@ package pt.gestorimobiliario.app;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.util.Base64;
+import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -15,6 +17,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import androidx.browser.customtabs.CustomTabsIntent;
@@ -32,6 +35,7 @@ import androidx.credentials.exceptions.GetCredentialCancellationException;
 import androidx.credentials.exceptions.GetCredentialException;
 import androidx.credentials.exceptions.NoCredentialException;
 import androidx.webkit.WebSettingsCompat;
+import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
@@ -104,22 +108,48 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 21);
         }
 
+        // A WebView vive dentro de uma raiz, e e a raiz que ouve os insets
+        // (KAN-192). Um ouvinte posto na propria WebView toma o lugar do
+        // tratamento dela: ela deixava de ver o teclado, e uma caixa de texto
+        // no fundo ficava por baixo dele.
         web = new WebView(this);
-        setContentView(web);
+        final FrameLayout raiz = new FrameLayout(this);
+        raiz.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(raiz);
 
         // Desenhamos de bordo a bordo e entregamos as medidas da area segura a
         // propria pagina: o fundo do cabecalho estende-se por baixo da barra de
-        // estado, mas o conteudo nunca fica tapado.
+        // estado, mas o conteudo nunca fica tapado. As barras e o recorte sao
+        // da pagina (as --inset-*), e descem a zero ate a WebView, para ela nao
+        // os somar outra vez (env(safe-area-inset-*)); devolvem-se a zero e nao
+        // consumidos, que um CONSUMED deixa a WebView sem saber das mudancas.
+        //
+        // O teclado (o inset ime): de bordo a bordo, o adjustResize do
+        // manifesto ja nao encolhe a janela, e o teclado so chega como inset.
+        // A WebView M139 ou mais recente trata-o sozinha: encolhe a janela
+        // visivel, como o Chrome do Android, e a pagina sobe o campo tapado
+        // (componentes.js:campoAVistaQuandoAssentar). Numa mais antiga, a raiz
+        // encolhe pelo fundo com a altura do teclado, e o fundo da pagina perde
+        // a barra de navegacao, que fica por tras dele.
+        final boolean webViewTrataTeclado = webViewTrataOTeclado(versaoDaWebView());
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        ViewCompat.setOnApplyWindowInsetsListener(web, (v, windowInsets) -> {
-            Insets bars = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+        ViewCompat.setOnApplyWindowInsetsListener(raiz, (v, windowInsets) -> {
+            int daPagina = WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout();
+            Insets bars = windowInsets.getInsets(daPagina);
+            int teclado = webViewTrataTeclado ? 0
+                    : windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            v.setPadding(0, 0, 0, teclado);
+            int fundo = Math.max(0, bars.bottom - teclado);
             float d = getResources().getDisplayMetrics().density;
             insetsJs = String.format(Locale.US,
                     "window.__setInsets && window.__setInsets(%.1f,%.1f,%.1f,%.1f)",
-                    bars.top / d, bars.bottom / d, bars.left / d, bars.right / d);
+                    bars.top / d, fundo / d, bars.left / d, bars.right / d);
             runJs(insetsJs);
-            return windowInsets;
+            WindowInsetsCompat.Builder resto = new WindowInsetsCompat.Builder(windowInsets)
+                    .setInsets(daPagina, Insets.NONE);
+            if (!webViewTrataTeclado) resto.setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE);
+            return resto.build();
         });
 
         WebSettings s = web.getSettings();
@@ -233,6 +263,30 @@ public class MainActivity extends Activity {
         } else {
             boolean restored = state != null && web.restoreState(state) != null;
             if (!restored) web.loadUrl(START_URL);
+        }
+    }
+
+    /**
+     * A WebView desta versao encolhe sozinha a janela visivel com o teclado
+     * (o inset ime)? Desde a M139, segundo a documentacao da WebView: o
+     * numero antes do primeiro ponto do versionName (158.0.8127.46 -> 158)
+     * tem de ser 139 ou mais. Sem versao, ou com uma que nao se le, nao: a
+     * raiz encolhe por ela. Funcao pura.
+     */
+    static boolean webViewTrataOTeclado(String versao) {
+        if (versao == null || !versao.matches("[0-9]{1,6}(\\..*)?")) return false;
+        int ponto = versao.indexOf('.');
+        int maior = Integer.parseInt(ponto < 0 ? versao : versao.substring(0, ponto));
+        return maior >= 139;
+    }
+
+    /** O versionName do pacote da WebView em uso, ou null quando o Android nao o diz. */
+    private String versaoDaWebView() {
+        try {
+            PackageInfo p = WebViewCompat.getCurrentWebViewPackage(this);
+            return p == null ? null : p.versionName;
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 

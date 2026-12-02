@@ -796,6 +796,15 @@ e o telemóvel deitado (onde a folha ficava sem corpo) ficam como sempre, e
 onde o layout encolhe com o teclado (alguns Samsung) a janela já cabe
 sozinha.
 
+Na APK o teclado chega à página da mesma forma. A app desenha de bordo a
+bordo, e aí o teclado só chega como inset ime: a WebView vive numa raiz, e é a
+raiz que ouve os insets (MainActivity.java:webViewTrataOTeclado). As barras e o
+recorte vão à página pelo __setInsets e descem a zero até à WebView; o ime
+desce até ela, e a WebView M139 ou mais recente encolhe a janela visível, como
+o Chrome do Android. Numa WebView mais antiga, a raiz encolhe pelo fundo com a
+altura do teclado (o layout encolhe, como nos Samsung acima), e o fundo da
+página perde a barra de navegação, que fica por trás do teclado.
+
 A folha segue o dedo e o véu aclara à proporção (componentes.js:folhaVeu);
 para cima resiste (componentes.js:folhaElastico, nunca mais de 24px, com uma
 sombra da cor do cartão para o fundo não descolar do ecrã). Largar passada

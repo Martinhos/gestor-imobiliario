@@ -645,3 +645,12 @@ No dev, a entrada com o Google só se usa no aparelho que tem o passe da ligaç�
 @rendorium.com, que a Google recusa). O separador do browser da queda não leva os cookies da WebView, nem o passe.
 Prova-se no servidor local com uma ponte Android falsa, injetada antes de a página carregar; a Google e o telemóvel,
 no dev com a APK de dev e em produção depois do promove.
+
+## Um ouvinte de insets na própria WebView tira-lhe o teclado
+Com a janela de bordo a bordo (setDecorFitsSystemWindows a false, e de qualquer forma no Android 15 com o targetSdk
+35), o adjustResize já não encolhe nada: o teclado só chega como inset ime, e é a WebView M139+ que, com ele, encolhe a
+janela visível. Um ViewCompat.setOnApplyWindowInsetsListener posto na própria WebView toma o lugar do tratamento dela:
+ela nunca vê o ime, e uma caixa de texto no fundo fica por baixo do teclado, sem a página dar por nada (KAN-192). O
+ouvinte vive numa raiz à volta da WebView (MainActivity.java:webViewTrataOTeclado), e os tipos que a app trata descem a
+zero com o WindowInsetsCompat.Builder, nunca com CONSUMED, que corta a WebView das mudanças seguintes. Não há
+emulador nesta máquina: o Java só compila no Deploy, e o teclado só se prova num telemóvel.
