@@ -552,7 +552,7 @@ describe('a página do browser (web/entrar/google.js)', () => {
     assert.match(java, /protected void onResume\(\)\s*\{\s*super\.onResume\(\);\s*entregarRegresso\(\);/);
     assert.match(java, /c\.matches\("\[a-f0-9\]\{64\}"\)/, 'o código do regresso tem a forma do do servidor');
     assert.match(ler('android/app/build.gradle'), /implementation 'androidx\.browser:browser:[\d.]+'/);
-    assert.match(ler('android/app/build.gradle'), /versionCode 20\n\s*versionName "24\.0"/, 'a APK nova instala por cima');
+    assert.match(ler('android/app/build.gradle'), /versionCode 21\n\s*versionName "25\.0"/, 'a APK nova instala por cima (a 25.0: a escolha nativa, com esta queda)');
   });
 
   test('a página não escreve nada em linha nem cria sessão', () => {

@@ -3,7 +3,9 @@
 // coisa — a página, os ficheiros da app, a API, a montra. Sem ela, ou com a
 // sessão de uma conta normal, é um 404 seco, sem marca e sem cache. Passam
 // sem sessão só a própria ligação (/t/entrar), as interações do Discord, o
-// back office e o /versao.json que o deploy confirma. O percurso (ENV_NAME
+// back office, o /versao.json que o deploy confirma e a página do browser da
+// entrada com o Google na APK (o passe do aparelho tem o seu ficheiro,
+// testes/porta-passe.test.js). O percurso (ENV_NAME
 // 'percurso') e a produção (sem ENV_NAME) ficam como estavam. E o que o
 // wrangler.toml e o scripts/entrega.js têm de dizer para isto valer lá fora.
 
@@ -94,7 +96,8 @@ async function e404Seco(r, onde) {
 const FECHADOS = [
   ['GET', '/'], ['HEAD', '/'], ['GET', '/?entrar=' + 'a'.repeat(64)], ['GET', '/index.html'],
   ['GET', '/cloud/nucleo.js'], ['GET', '/app/dados.js'], ['GET', '/sw.js'], ['GET', '/avisos.js'],
-  ['GET', '/estilos.css'], ['GET', '/manifest.webmanifest'], ['GET', '/icon-192-dev.png'],
+  ['GET', '/manifest.webmanifest'], ['GET', '/icon-192-dev.png'],
+  ['POST', '/api/auth/google/app/trocar'], ['GET', '/entrar/google/'], ['GET', '/entrar/outra'], ['POST', '/estilos.css'],
   ['GET', '/api/me'], ['POST', '/api/auth/register'], ['POST', '/api/auth/login'], ['POST', '/api/auth/google'],
   ['GET', '/api/qa'], ['POST', '/api/qa'], ['GET', '/montra'], ['GET', '/termos'], ['GET', '/privacidade'],
   ['GET', '/paginas/landing.css'], ['GET', '/nao-existe'],
@@ -272,12 +275,15 @@ describe('a regra, sozinha', () => {
     for (const [c, m] of [['/t/entrar', 'GET'], ['/api/discord', 'POST'], ['/equipa', 'GET'], ['/equipa/', 'GET'],
       ['/equipa/entrar', 'GET'], ['/equipa/x', 'POST'], ['/api/equipa/eu', 'GET'], ['/api/equipa/qa/1', 'DELETE'],
       ['/versao.json', 'GET'], ['/versao.json', 'HEAD'], ['/paginas/teste.css', 'GET'], ['/fonts/geist.woff2', 'GET'],
-      ['/fonts/bricolage-grotesque.woff2', 'HEAD'], ['/icon-192.png', 'GET']]) {
+      ['/fonts/bricolage-grotesque.woff2', 'HEAD'], ['/icon-192.png', 'GET'],
+      ['/entrar/google', 'GET'], ['/entrar/google.js', 'GET'], ['/estilos.css', 'GET'], ['/api/auth/config', 'GET'],
+      ['/api/auth/google/app', 'POST']]) {
       assert.equal(p(c, m, false), true, m + ' ' + c);
     }
     for (const [c, m] of [['/t/entrar', 'POST'], ['/api/discord', 'GET'], ['/equipaX', 'GET'], ['/api/equipa', 'GET'],
       ['/versao.json', 'POST'], ['/paginas/teste.css', 'POST'], ['/fonts/outra.woff2', 'GET'], ['/paginas/landing.css', 'GET'],
-      ['/icon-512.png', 'GET'], ['/API/me', 'GET']]) {
+      ['/icon-512.png', 'GET'], ['/API/me', 'GET'], ['/api/auth/google', 'POST'], ['/api/auth/google/app/trocar', 'POST'],
+      ['/api/auth/google/app', 'GET'], ['/api/auth/config', 'POST'], ['/entrar/google.html', 'GET'], ['/entrar/google/', 'GET']]) {
       assert.equal(p(c, m, false), false, m + ' ' + c);
     }
   });

@@ -43,8 +43,8 @@ android {
         applicationId "pt.gestorimobiliario.app"
         minSdk 29          // Android 10+
         targetSdk 35
-        versionCode 20
-        versionName "24.0"
+        versionCode 21
+        versionName "25.0"
     }
 
     // O endereco que a MainActivity carrega vem daqui (BuildConfig.HOST), um
@@ -157,5 +157,15 @@ tasks.matching { it.name.startsWith('assemble') && it.name.contains('Release') }
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'androidx.core:core:1.13.1'   // insets da barra de estado
-    implementation 'androidx.browser:browser:1.8.0'   // Custom Tabs: a entrada com o Google pelo browser
+    implementation 'androidx.browser:browser:1.8.0'   // Custom Tabs: a entrada com o Google pelo browser (a queda da nativa)
+    // A escolha de conta Google nativa (KAN-189, APK 25.0): o Credential Manager do
+    // Android, a ponte dele para os servicos da Google (credentials-play-services-auth:
+    // sem ela, o Android 13 e anteriores nao tem quem responda ao pedido) e o Sign in
+    // with Google (GetGoogleIdOption, GoogleIdTokenCredential). As tres sao Kotlin: o
+    // kotlin-stdlib chega por elas (o 1.8+ ja traz o jdk7/jdk8, e o Gradle alinha as
+    // versoes). O credentials 1.3.0 pede compileSdk 34 ou mais (aqui 35); minSdk de
+    // todas abaixo do 29 daqui.
+    implementation 'androidx.credentials:credentials:1.3.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
 }

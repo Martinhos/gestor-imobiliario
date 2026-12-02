@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.util.Base64;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -21,8 +22,20 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
 import androidx.webkit.WebSettingsCompat;
 import androidx.webkit.WebViewFeature;
+
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 import org.json.JSONObject;
 
@@ -76,6 +89,8 @@ public class MainActivity extends Activity {
     private boolean ligacaoAberta;    // esta activity ja abriu a ligacao do intent com que nasceu
     private boolean limparHistorico;  // a pagina a seguir a ligacao apaga o historico de antes
     private String codigoGoogle;      // o codigo que o browser devolveu, por entregar a pagina
+    private int googleNativoPedido;     // o numero da escolha de conta nativa mais recente
+    private long googleNativoDesde;     // quando abriu a que esta a andar (0: nenhuma)
 
     @Override
     protected void onCreate(Bundle state) {
@@ -303,6 +318,121 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* ---- a escolha de conta Google nativa (KAN-189, APK 25.0) ----
+       O Credential Manager do Android mostra a lista das contas Google do
+       aparelho por cima da app, como nas outras apps, e devolve um ID token
+       para o client id que a pagina passa (o GOOGLE_CLIENT_ID do servidor, o
+       cliente web: a audiencia que o /api/auth/google confere). A Google so o
+       da a uma app cujo pacote e certificado (a SHA-1) estejam num cliente
+       OAuth "Android" do mesmo projeto da consola. Primeiro as contas que ja
+       deram autorizacao a app; sem nenhuma, todas. A pagina recebe o
+       resultado em window.__googleNativo(estado, token): cancelar fica
+       calado, e qualquer outra falha faz a pagina cair no browser
+       (entrarComGoogle), para o botao nunca ficar morto. O token nunca se
+       grava nem se escreve no registo: vai direto a pagina. */
+
+    // Quanto tempo uma escolha aberta tranca um toque novo. Passado isto, um
+    // toque abre outra (a anterior, se ainda responder, ja nao conta).
+    private static final long GOOGLE_NATIVO_TRANCA_MS = 60_000;
+
+    /**
+     * E um client id OAuth da Google com a forma que a consola da? O numero
+     * do projeto, um traco, letras e algarismos, e .apps.googleusercontent.com.
+     * Funcao pura.
+     */
+    static boolean eClientIdDaGoogle(String id) {
+        return id != null && id.matches("[0-9]+-[A-Za-z0-9_-]+\\.apps\\.googleusercontent\\.com");
+    }
+
+    /**
+     * O estado que a pagina recebe de uma falha da escolha de conta. So quem
+     * fecha a lista fica calado ("cancelado"). A consola sem o cliente Android
+     * deste pacote e desta SHA-1 aparece de duas formas: um erro
+     * ("[28444] Developer console is not set up correctly") ou um cancelamento
+     * que nao foi de ninguem ("[16] Account reauth failed", depois de se
+     * escolher a conta) — esse cai no browser como os outros. Funcao pura.
+     */
+    static String estadoDaFalha(boolean cancelamento, boolean semCredencial, String mensagem) {
+        String m = mensagem == null ? "" : mensagem.toLowerCase(Locale.ROOT);
+        boolean consola = m.contains("reauth") || m.contains("28444") || m.contains("developer console");
+        if (consola) return "configuracao";
+        if (cancelamento) return "cancelado";
+        if (semCredencial) return "sem-contas";
+        return "falha";
+    }
+
+    /**
+     * O ID token que a resposta do Credential Manager traz, ou null quando
+     * ela nao e uma credencial do Sign in with Google.
+     */
+    private static String tokenDaResposta(GetCredentialResponse resposta) {
+        if (resposta == null) return null;
+        Credential c = resposta.getCredential();
+        if (!(c instanceof CustomCredential)
+                || !GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) return null;
+        try {
+            String t = GoogleIdTokenCredential.createFrom(c.getData()).getIdToken();
+            return t == null || t.isEmpty() ? null : t;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Pede uma conta Google ao Credential Manager. Com soAutorizadas, so as
+     * contas que ja autorizaram a app; sem nenhuma (NoCredentialException),
+     * volta a pedir com todas. Corre na thread principal, e a resposta tambem
+     * (getMainExecutor).
+     */
+    private void pedirContaGoogle(final String clientId, final boolean soAutorizadas, final int pedido) {
+        try {
+            GetGoogleIdOption opcao = new GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(soAutorizadas)
+                    .setServerClientId(clientId)
+                    .setAutoSelectEnabled(false)   // depois de "Sair", escolhe-se de novo
+                    .build();
+            GetCredentialRequest req = new GetCredentialRequest.Builder()
+                    .addCredentialOption(opcao)
+                    .build();
+            CredentialManager.create(this).getCredentialAsync(this, req, new CancellationSignal(),
+                    getMainExecutor(),
+                    new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                        @Override
+                        public void onResult(GetCredentialResponse resposta) {
+                            String token = tokenDaResposta(resposta);
+                            devolverGoogle(pedido, token != null ? "token" : "falha", token);
+                        }
+
+                        @Override
+                        public void onError(GetCredentialException e) {
+                            if (soAutorizadas && e instanceof NoCredentialException) {
+                                pedirContaGoogle(clientId, false, pedido);
+                                return;
+                            }
+                            devolverGoogle(pedido, estadoDaFalha(e instanceof GetCredentialCancellationException,
+                                    e instanceof NoCredentialException, e.getMessage()), null);
+                        }
+                    });
+        } catch (Exception e) {
+            // sem os servicos da Google, ou o pedido recusado a partida
+            devolverGoogle(pedido, "falha", null);
+        }
+    }
+
+    /**
+     * Entrega a pagina o resultado da escolha de conta, se ainda for o da
+     * escolha mais recente: window.__googleNativo(estado, token).
+     */
+    private void devolverGoogle(final int pedido, final String estado, final String token) {
+        runOnUiThread(() -> {
+            if (pedido != googleNativoPedido) return;   // uma escolha antiga, ja passada a frente
+            googleNativoDesde = 0;
+            if (isDestroyed() || web == null) return;
+            web.evaluateJavascript("window.__googleNativo&&window.__googleNativo(" + JSONObject.quote(estado) + ","
+                    + (token == null ? "null" : JSONObject.quote(token)) + ")", null);
+        });
+    }
+
     /**
      * E uma ligacao do /test deste dominio? So https, o host igual ao do flavor
      * (um host que so comeca pelo nosso nao e igual), sem utilizador@ nem porta, e o
@@ -432,6 +562,29 @@ public class MainActivity extends Activity {
             if (!eDesafio(desafio)) return;
             final Uri u = Uri.parse("https://" + HOST + CAMINHO_GOOGLE + "?desafio=" + desafio);
             runOnUiThread(() -> abrirNoBrowser(u));
+        }
+
+        /**
+         * A escolha de conta Google nativa (KAN-189, APK 25.0): a pagina passa
+         * o client id do servidor (o GOOGLE_CLIENT_ID do /api/auth/config) e
+         * recebe o resultado em window.__googleNativo. Um client id sem a
+         * forma da Google devolve logo "configuracao" (a pagina cai no
+         * browser); com uma escolha aberta ha menos de um minuto, um toque
+         * novo nao abre outra.
+         */
+        @JavascriptInterface
+        public void entrarComGoogleNativo(final String clientId) {
+            runOnUiThread(() -> {
+                long agora = System.currentTimeMillis();
+                if (googleNativoDesde != 0 && agora - googleNativoDesde < GOOGLE_NATIVO_TRANCA_MS) return;
+                final int pedido = ++googleNativoPedido;
+                if (!eClientIdDaGoogle(clientId)) {
+                    devolverGoogle(pedido, "configuracao", null);
+                    return;
+                }
+                googleNativoDesde = agora;
+                pedirContaGoogle(clientId, true, pedido);
+            });
         }
 
         /** A pagina entrega a lista de lembretes futuros: [{id,at,title,text}] (at em epoch ms). */

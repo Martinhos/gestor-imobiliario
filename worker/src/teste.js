@@ -16,7 +16,8 @@
 
    E no dev.rendorium.com a ligação é a única entrada: a porta do dev
    (portaDoDev, no fim deste ficheiro) dá um 404 seco a quem não traz a
-   sessão de uma conta de teste. */
+   sessão de uma conta de teste nem o passe do aparelho que a ligação deixa
+   (o passe do aparelho, mais abaixo). */
 
 import { now, TERMS_VERSION, CSP_ESTRITA } from './lib/http.js';
 import { purgeAccount } from './lib/acesso.js';
@@ -468,15 +469,20 @@ export async function rotaTeste(c) {
         (dados === '1' ? ' · com dados de exemplo' : ''));
 
   const comExemplo = !retomada && dados === '1';
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: '/?entrar=' + token + (comExemplo ? '&exemplo=1' : ''),
-      'Set-Cookie': sessionCookie(token),
-      'Cache-Control': 'no-store',
-      'Referrer-Policy': 'no-referrer',
-    },
+  const cabecalhos = new Headers({
+    Location: '/?entrar=' + token + (comExemplo ? '&exemplo=1' : ''),
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer',
   });
+  cabecalhos.append('Set-Cookie', sessionCookie(token));
+  /* e o passe do aparelho (passeNovo), só onde a porta está fechada:
+     este aparelho continua a ver o dev 30 dias, mesmo depois de «Sair». Só
+     nasce aqui, depois da assinatura e da validade da ligação conferidas. */
+  if (portaFechada(env)) {
+    const passe = await passeNovo(segredoDoTeste(env));
+    if (passe) cabecalhos.append('Set-Cookie', passeCookie(passe));
+  }
+  return new Response(null, { status: 302, headers: cabecalhos });
 }
 
 /* Depois de se apagar uma conta de teste, a sessão seguinte: a irmã mais
@@ -550,6 +556,100 @@ export async function rotasContasDeTeste(c) {
   return null;
 }
 
+/* -------- o passe do aparelho no dev (KAN-189) --------------------------
+   A porta do dev (teste.js:portaDoDev) só abre a quem traz a sessão de uma
+   conta de teste, a de uma ligação do /test. Quem testa a APK de dev precisa
+   de mais: sair («Sair») e voltar a entrar, com o Google ou com uma conta
+   dele, sem nova ligação. Por isso o /t/entrar bem-sucedido deixa também um
+   passe do aparelho: um cookie de 30 dias que abre a porta, com ou sem
+   sessão, e que o «Sair» não apaga (só apaga o gi_session).
+
+   O passe é ASSINADO, não guardado: «<validade>.<acaso>.<HMAC>», com a chave
+   das ligações do /test (a TESTE_CHAVE) derivada para este uso só (o prefixo
+   «passe-dev:» na chave), para uma assinatura de ligação nunca servir de
+   passe nem o contrário. Não vive no KV nem na D1 porque a porta confere-o
+   em cada ficheiro de cada carregamento (perto de cem): um HMAC na memória
+   custa microssegundos, uma leitura do KV não; e não precisa de migração.
+   O preço é não se poder tirar um passe a um aparelho só: rodar a
+   TESTE_CHAVE tira-os a todos (e as ligações do /test por usar, que valem
+   10 minutos). Quem o leva não o lê (HttpOnly) nem o forja (sem a chave, o
+   HMAC não bate), e um passe expirado não passa, mesmo que o browser o
+   guarde para lá da validade.
+
+   Estas peças não sabem de ambientes: quem decide se o passe nasce e se
+   conta (só no dev com a porta fechada, portaFechada) é o rotaTeste e o
+   portaDoDev. */
+
+// o nome do cookie e quanto vale (30 dias, em ms e em segundos para o Max-Age)
+export const PASSE_COOKIE = 'gi_passe_dev';
+export const PASSE_VALIDADE = 30 * 24 * 3600 * 1000;
+const PASSE_MAX_AGE = PASSE_VALIDADE / 1000;
+// «<validade em ms>.<16 bytes ao acaso em hex>.<HMAC-SHA256 em hex>»
+const PASSE_RE = /^(\d{12,16})\.([a-f0-9]{32})\.([a-f0-9]{64})$/;
+const enc = new TextEncoder();
+
+/* A chave HMAC dos passes, derivada do segredo das ligações do /test.
+   Recebe: segredo — o texto do segredo (TESTE_CHAVE, ou o token do bot).
+   Devolve: promessa de uma CryptoKey HMAC-SHA256 que assina e verifica. */
+async function chaveDoPasse(segredo) {
+  return crypto.subtle.importKey('raw', enc.encode('passe-dev:' + segredo),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+
+/* Bytes em hexadecimal.
+   Recebe: b — um ArrayBuffer ou Uint8Array.
+   Devolve: o texto. */
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+
+/* Um passe novo, válido por PASSE_VALIDADE a partir de agora.
+   Recebe: segredo — o segredo das ligações do /test; agora (opcional) — ms
+   de época (now() por omissão).
+   Devolve: promessa do passe (texto), ou de null sem segredo. */
+export async function passeNovo(segredo, agora) {
+  if (!segredo) return null;
+  const exp = String((agora == null ? now() : agora) + PASSE_VALIDADE);
+  const acaso = hex(crypto.getRandomValues(new Uint8Array(16)));
+  const sig = await crypto.subtle.sign('HMAC', await chaveDoPasse(segredo), enc.encode(exp + '.' + acaso));
+  return exp + '.' + acaso + '.' + hex(sig);
+}
+
+/* O passe vale? A forma certa, a assinatura desta chave (verificada pelo
+   crypto.subtle.verify, que compara em tempo constante) e a validade por
+   passar. Nunca lança: um passe estragado, ou um erro a verificar, é um não.
+   Recebe: segredo — o segredo das ligações do /test; passe — o texto do
+   cookie (ou null); agora (opcional) — ms de época.
+   Devolve: promessa de true/false. */
+export async function passeValido(segredo, passe, agora) {
+  const m = PASSE_RE.exec(String(passe || ''));
+  if (!segredo || !m) return false;
+  if (Number(m[1]) <= (agora == null ? now() : agora)) return false;
+  try {
+    const sig = new Uint8Array(m[3].match(/../g).map((h) => parseInt(h, 16)));
+    return await crypto.subtle.verify('HMAC', await chaveDoPasse(segredo), sig, enc.encode(m[1] + '.' + m[2]));
+  } catch (e) {
+    return false;
+  }
+}
+
+/* O passe que o pedido traz no cookie, ou null. Só o cookie: o passe nunca
+   vem num endereço nem num cabeçalho que uma página possa escrever.
+   Recebe: request — o pedido.
+   Devolve: o texto do passe, ou null. */
+export function passeDoPedido(request) {
+  const cookies = (request && request.headers && request.headers.get('Cookie')) || '';
+  const m = cookies.match(/(?:^|;\s*)gi_passe_dev=([^;\s]+)/);
+  return m && PASSE_RE.test(m[1]) ? m[1] : null;
+}
+
+/* O Set-Cookie do passe: HttpOnly (a página não o lê), Secure, SameSite=Lax
+   (vai na navegação de topo, como o da sessão), em todo o domínio, por
+   PASSE_VALIDADE.
+   Recebe: passe — o texto.
+   Devolve: o valor do cabeçalho. */
+export function passeCookie(passe) {
+  return PASSE_COOKIE + '=' + passe + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + PASSE_MAX_AGE;
+}
+
 /* -------- a porta do dev.rendorium.com ----------------------------------
    Decisão do Martinho (2026-10-28): o ambiente de desenvolvimento só se abre
    a quem entrou por uma ligação do /test no Discord — «assim sei que só quem
@@ -557,7 +657,8 @@ export async function rotasContasDeTeste(c) {
    conta de teste (eContaDeTeste, o email @teste.rendorium.com),
    venha a sessão do cookie ou do Bearer, recebe um 404 seco: sem marca, sem
    dizer que é o ambiente de testes, sem cache. Uma conta normal do dev conta
-   como sem sessão — a entrada e o criar conta deixam de existir lá.
+   como sem sessão — a entrada e o criar conta deixam de existir lá, a não
+   ser para o aparelho que traz o passe (mais abaixo).
 
    Passam sem sessão só:
    · a própria ligação (GET /t/entrar), que é o que cria a sessão;
@@ -572,7 +673,21 @@ export async function rotasContasDeTeste(c) {
      (scripts/entrega.js). Diz a versão e a data, e nada de quem é;
    · o /.well-known/assetlinks.json (assetLinksDoDev, abaixo), que o Android
      lê sem cookies para deixar a APK de dev abrir as ligações do /test. Diz o
-     pacote e a impressão do certificado, que já são públicos no APK.
+     pacote e a impressão do certificado, que já são públicos no APK;
+   · a página do browser da entrada com o Google na APK (/entrar/google, o
+     script dela, o /estilos.css que ela veste, o /api/auth/config de onde
+     tira o client id e o POST /api/auth/google/app onde grava a entrada): é a
+     queda da escolha nativa, e o separador do browser não leva os cookies da
+     WebView. Nada disto abre a app nem dá sessão: o gravar só guarda a
+     entrada com o desafio, e a troca pela sessão (/api/auth/google/app/trocar)
+     fica atrás da porta, feita pela app, que traz o passe.
+
+   E passa também, a tudo, quem traz o passe do aparelho (passeValido, acima),
+   com a sessão de uma conta de teste, de uma conta normal ou sem sessão
+   nenhuma: o cookie de 30 dias que o /t/entrar deixa ao lado da sessão, para
+   quem testa a APK de dev poder sair e voltar a entrar (com o Google, ou com
+   uma conta só do dev) sem uma ligação nova (decisão do Martinho,
+   2026-12-02). O «Sair» apaga a sessão e deixa o passe.
 
    Fecha-se só com ENV_NAME 'dev' E a PORTA_DEV a 'fechada' (as duas no
    [env.dev.vars] do wrangler.toml): a produção não tem ENV_NAME, o percurso
@@ -601,6 +716,12 @@ const SEM_SESSAO = {
   '/fonts/bricolage-grotesque.woff2': ['GET', 'HEAD'],
   '/icon-192.png': ['GET', 'HEAD'],
   '/.well-known/assetlinks.json': ['GET', 'HEAD'],
+  // a página do browser da entrada com o Google na APK, e o que ela pede
+  '/entrar/google': ['GET', 'HEAD'],
+  '/entrar/google.js': ['GET', 'HEAD'],
+  '/estilos.css': ['GET', 'HEAD'],
+  '/api/auth/config': ['GET'],
+  '/api/auth/google/app': ['POST'],
 };
 
 /* Quanto tempo uma conferência de sessão fica lembrada, e quantas no máximo.
@@ -624,12 +745,29 @@ export function passaSemSessao(caminho, metodo) {
 
 /* A regra inteira, sem rede nem base: o pedido passa a porta?
    Recebe: o — {caminho, metodo, envName (o ENV_NAME), porta (a PORTA_DEV),
-   sessaoDeTeste (true quando o pedido traz a sessão de uma conta de teste)}.
+   sessaoDeTeste (true quando o pedido traz a sessão de uma conta de teste),
+   passe (true quando traz um passe do aparelho válido)}.
    Devolve: true quando passa; false quando leva o 404. */
 export function passaNaPorta(o) {
   if (o.envName !== 'dev' || o.porta !== 'fechada') return true;
-  if (o.sessaoDeTeste) return true;
+  if (o.sessaoDeTeste || o.passe) return true;
   return passaSemSessao(o.caminho, o.metodo);
+}
+
+/* A porta está fechada neste ambiente? O dev publicado: ENV_NAME 'dev' e a
+   PORTA_DEV a 'fechada' (as duas no [env.dev.vars] do wrangler.toml).
+   Recebe: env — o ambiente do worker.
+   Devolve: true/false. */
+export function portaFechada(env) {
+  return !!env && env.ENV_NAME === 'dev' && env.PORTA_DEV === 'fechada';
+}
+
+/* O pedido traz um passe do aparelho que vale (passeValido)?
+   Recebe: env — o ambiente do worker (o segredo do /test); request — o pedido.
+   Devolve: promessa de true/false (nunca lança). */
+export async function temPasse(env, request) {
+  const passe = passeDoPedido(request);
+  return !!passe && passeValido(segredoDoTeste(env), passe);
 }
 
 /* O 404 seco da porta. Sem cache em lado nenhum: um 404 guardado pelo
@@ -671,11 +809,15 @@ export async function temSessaoDeTeste(env, request) {
 }
 
 /* A porta à entrada do fetch: null quando o pedido segue (fora do dev
-   fechado, numa exceção, ou com sessão de teste), ou o 404 seco.
+   fechado, numa exceção, com o passe do aparelho ou com sessão de teste), ou
+   o 404 seco. O passe confere-se antes da sessão: é um HMAC na memória, e a
+   sessão custa o KV e a D1.
    Recebe: env — o ambiente do worker; request — o pedido; url — o URL dele.
    Devolve: promessa de null ou da Response do 404. */
 export async function portaDoDev(env, request, url) {
-  const o = { caminho: url.pathname, metodo: request.method, envName: env.ENV_NAME, porta: env.PORTA_DEV, sessaoDeTeste: false };
+  const o = { caminho: url.pathname, metodo: request.method, envName: env.ENV_NAME, porta: env.PORTA_DEV, sessaoDeTeste: false, passe: false };
+  if (passaNaPorta(o)) return null;
+  o.passe = await temPasse(env, request);
   if (passaNaPorta(o)) return null;
   o.sessaoDeTeste = await temSessaoDeTeste(env, request);
   return passaNaPorta(o) ? null : naoEncontrado();

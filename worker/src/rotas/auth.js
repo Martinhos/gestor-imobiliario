@@ -293,7 +293,10 @@ export async function rotasAuth(c) {
   }
 
   // Entrada com Google: o cliente envia o ID token do fornecedor;
-  // verificamos a assinatura e criamos/ligamos a conta pelo email.
+  // verificamos a assinatura e criamos/ligamos a conta pelo email. Chegam
+  // aqui o botão da web e a escolha de conta nativa da APK 25.0 (o Credential
+  // Manager pede o token com o GOOGLE_CLIENT_ID como serverClientId, por isso
+  // a audiência é a mesma: web/cloud/entrada.js:__googleNativo).
   if (path === '/api/auth/google' && method === 'POST') {
     const b = await body(request);
     const v = await tokenDaGoogle(env, b);

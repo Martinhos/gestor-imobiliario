@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 92,
+    data: '2026-12-02',
+    titulo: 'Entrar com o Google na app para Android',
+    seccoes: [
+      {
+        titulo: 'Conta e entrada',
+        afeta: ['conta'],
+        itens: [
+          'Na app para Android, «Continuar com o Google» mostra a lista das tuas contas Google por cima da app, como nas outras apps, sem abrir o browser. Precisa da versão 25.0 da app: descarrega-a nas Definições.',
+        ],
+      },
+    ],
+  },
+  {
     v: 91,
     data: '2026-12-02',
     titulo: 'O aviso do reembolso do seguro diz porque pergunta',

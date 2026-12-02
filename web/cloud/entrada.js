@@ -1273,8 +1273,9 @@ CW.reporConfirmar = function () {
 // Monta a zona "ou continua com…" do ecrã de entrada: pede /api/auth/config
 // (fica em cache) e, se houver id do Google, carrega o SDK e desenha o botão.
 // Sem configuração — ou sem rede — a zona simplesmente não aparece. Na APK
-// (window.Android) não se carrega o SDK: a nova tem o botão próprio, que entra
-// pelo browser (apkGoogleBotaoHtml), e a antiga a frase para instalar a nova
+// (window.Android) não se carrega o SDK: a 25.0 e a 24.0 têm o botão próprio
+// (apkGoogleBotaoHtml), que na 25.0 abre a escolha de conta do Android e na
+// 24.0 entra pelo browser, e a mais antiga a frase para instalar a nova
 // (apkGoogleAntigaHtml).
 // Devolve: nada — mostra e preenche a zona #cwa_social quando há configuração.
 function loadSocial() {
@@ -1306,11 +1307,12 @@ function loadSocial() {
     mount.classList.remove('u-d-none');
     /* Na APK o botão da Google não serve: ela não deixa entrar dentro de uma
        WebView, e o popup acabava num browser sem caminho de volta (o ecrã
-       branco do KAN-189). A APK nova entra pelo browser; a antiga fica com
-       a frase para instalar a nova. Em nenhuma das duas se carrega o GIS. */
+       branco do KAN-189). A 25.0 abre a escolha de conta do Android, a 24.0
+       entra pelo browser, e a mais antiga fica com a frase para instalar a
+       nova. Em nenhuma se carrega o GIS. */
     var modo = apkGoogleModo();
     var g0 = document.getElementById('cwa_gbtn');
-    if (modo === 'app') { if (g0) g0.innerHTML = apkGoogleBotaoHtml(); return; }
+    if (modo === 'nativa' || modo === 'app') { if (g0) g0.innerHTML = apkGoogleBotaoHtml(); return; }
     if (modo === 'app-antiga') { if (g0) g0.innerHTML = apkGoogleAntigaHtml(location.hostname); return; }
     loadScript('https://accounts.google.com/gsi/client', function () {
       try {
@@ -1365,11 +1367,14 @@ var GOOGLE_APP_VALIDADE = 10 * 60 * 1000;
 var apkGoogleATrocar = false;
 
 /* Que entrada com o Google este aparelho tem.
-   Devolve: 'web' (o browser: o botão da Google), 'app' (a APK com a ponte
-   Android.entrarComGoogle) ou 'app-antiga' (a APK de antes, sem ela). */
+   Devolve: 'web' (o browser: o botão da Google), 'nativa' (a APK 25.0, com a
+   ponte Android.entrarComGoogleNativo: a escolha de conta do Android), 'app'
+   (a APK 24.0, só com Android.entrarComGoogle: pelo browser) ou 'app-antiga'
+   (a APK de antes, sem nenhuma). */
 function apkGoogleModo() {
   var A = window.Android;
   if (!A) return 'web';
+  if (typeof A.entrarComGoogleNativo === 'function') return 'nativa';
   return typeof A.entrarComGoogle === 'function' ? 'app' : 'app-antiga';
 }
 
@@ -1460,12 +1465,75 @@ function apkGoogleDizer(frase) {
   if (el) el.textContent = frase || '';
 }
 
-/* O toque no botão da APK nova: um verificador novo guardado no aparelho
-   (substitui um anterior por usar), e a ponte abre o browser só com o
-   desafio.
+/* ---- a escolha de conta nativa do Android (APK 25.0, KAN-189) ----
+
+   Na APK 25.0 o botão abre a lista das contas Google do aparelho por cima da
+   app, como nas outras apps (o Credential Manager do Android, com o Sign in
+   with Google), sem browser. A app passa à ponte o client id deste ambiente
+   (o GOOGLE_CLIENT_ID do /api/auth/config: o mesmo código serve a produção e
+   o dev), e a ponte devolve em window.__googleNativo o ID token, que vai ao
+   /api/auth/google como o do botão da web. Cancelar a lista não diz nada.
+   Qualquer outra falha (a consola da Google ainda sem o cliente Android do
+   pacote, um aparelho sem conta Google, sem os serviços da Google) cai no
+   caminho do browser da 24.0: o botão nunca fica morto. */
+
+// Uma escolha nativa a andar: um segundo toque não abre outra por cima, e
+// uma resposta que ninguém pediu não entra.
+var apkGoogleNativoAAndar = false;
+
+/* O toque no botão da APK: na 25.0 a escolha de conta do Android, na 24.0
+   (ou sem client id) o caminho do browser.
    Devolve: promessa que acaba quando a ponte foi chamada (ou não pôde ser). */
 CW.entrarComGoogleNaApp = function () {
   apkGoogleDizer('');
+  var A = window.Android;
+  var cid = authCfg && typeof authCfg.google === 'string' ? authCfg.google : '';
+  if (A && typeof A.entrarComGoogleNativo === 'function' && cid) {
+    if (apkGoogleNativoAAndar) return Promise.resolve();
+    apkGoogleNativoAAndar = true;
+    // uma tentativa pelo browser que ficou a meio já não conta: o regresso à
+    // frente quando a lista fecha não pode dizer que ela «não chegou a acabar»
+    apkGoogleLargar();
+    try {
+      A.entrarComGoogleNativo(cid);
+      return Promise.resolve();
+    } catch (e) {
+      apkGoogleNativoAAndar = false;
+    }
+  }
+  return apkGooglePeloBrowser();
+};
+
+/* A resposta da escolha de conta nativa: a ponte chama isto com o estado e,
+   quando o há, o ID token. Com o token, entra pelo /api/auth/google (como o
+   socialLogin, com a frase junto do botão); cancelado, não diz nada; com
+   outro estado (a configuração, sem contas, uma falha), o caminho do browser.
+   Recebe: estado — 'token', 'cancelado', 'configuracao', 'sem-contas' ou
+   'falha'; token (opcional) — o ID token da Google (só com 'token').
+   Devolve: promessa que acaba com a entrada (ou já, quando não há nada a fazer). */
+window.__googleNativo = function (estado, token) {
+  if (!apkGoogleNativoAAndar) return Promise.resolve();
+  apkGoogleNativoAAndar = false;
+  if (CW.user) return Promise.resolve();   // entrou-se de outra forma entretanto
+  if (estado === 'cancelado') return Promise.resolve();
+  if (estado !== 'token' || typeof token !== 'string' || !token) return apkGooglePeloBrowser();
+  return api('POST', '/api/auth/google', { credential: token })
+    .then(function (u) {
+      if (u && u.novo === true && typeof aprContaNova === 'function') aprContaNova(u.id);
+      finishLogin(u);
+    })
+    .catch(function (e) {
+      // um token recusado traz a razão técnica da verificação: aqui diz-se o que fazer
+      apkGoogleDizer(e && e.status === 401 ? 'A Google não confirmou a tua conta. Toca outra vez em «Continuar com o Google».'
+        : (e && e.status && e.message) || 'Sem ligação ao servidor. Volta a tentar quando houver rede.');
+    });
+};
+
+/* A entrada pelo browser (a APK 24.0, e a queda da 25.0): um verificador
+   novo guardado no aparelho (substitui um anterior por usar), e a ponte abre
+   o browser só com o desafio.
+   Devolve: promessa que acaba quando a ponte foi chamada (ou não pôde ser). */
+function apkGooglePeloBrowser() {
   var A = window.Android;
   if (!A || typeof A.entrarComGoogle !== 'function') return Promise.resolve();
   var v;
@@ -1478,7 +1546,7 @@ CW.entrarComGoogleNaApp = function () {
   }
   return apkGoogleDesafio(v).then(function (d) { A.entrarComGoogle(d); })
     .catch(function () { apkGoogleLargar(); apkGoogleDizer('Não foi possível começar a entrada com o Google neste aparelho.'); });
-};
+}
 
 /* O regresso da app à frente: a APK chama isto no onResume (sem código) e
    quando o browser a devolve com o código da página (<esquema>://google?codigo=…).
@@ -1491,6 +1559,8 @@ CW.entrarComGoogleNaApp = function () {
    Recebe: codigo (opcional) — os 64 hex que a página do browser recebeu.
    Devolve: promessa que acaba com a troca (ou já, quando não há nada a fazer). */
 window.__appVoltou = function (codigo) {
+  // a lista de contas do Android fechou-se por cima da app: a resposta vem pelo __googleNativo
+  if (apkGoogleNativoAAndar && !codigo) return Promise.resolve();
   var p = apkGooglePendente();
   if (!p) return Promise.resolve();
   if (CW.user) { apkGoogleLargar(); return Promise.resolve(); }   // entrou-se de outra forma entretanto

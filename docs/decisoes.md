@@ -149,6 +149,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-01 · Na APK, o Google entra pelo browser (KAN-189)
 - 2026-12-02 · A ficha com setas fica na altura máxima (KAN-187)
 - 2026-12-02 · O aviso do reembolso do seguro diz porque pergunta e tem «Não é», que só esconde (KAN-183)
+- 2026-12-02 · Na APK, a escolha de conta do Android, e o passe do aparelho no dev (KAN-189)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5291,3 +5292,27 @@ abater continua a fazer-se à mão, a editar a despesa. O «Não é» é por pes
 decide o que vê), e a marca é por movimento e não pelo texto do aviso: um reembolso novo que chegue faz o aviso
 voltar só com ele, sem trazer os já escondidos. Esconde só na lista da página: o PDF, o CSV e o texto levam-no, como
 os do «Já vi».
+
+## 2026-12-02 · Na APK, a escolha de conta do Android, e o passe do aparelho no dev (KAN-189)
+
+«Quando clico no botão para fazer login no Google, abre uma página web do rendorium, e depois posso fazer login com
+o Google. Fica estranho. Devo poder testar o apk em dev» (o Martinho, no KAN-189-1). A entrada pelo browser
+(2026-12-01) resolvia o ecrã branco, mas mostrava uma página nossa no meio, e o dev não a deixava testar. O Martinho
+decidiu duas coisas.
+
+A escolha de conta do Android: a lista das contas Google aparece por cima da app, como nas outras apps (o Credential
+Manager com o Sign in with Google, na APK 25.0). Ele cria na consola da Google os dois clientes OAuth «Android» (um
+por pacote, com a SHA-1 do certificado). O client id vem do servidor (o GOOGLE_CLIENT_ID do /api/auth/config) e não
+fica escrito na APK: o mesmo código serve a produção e o dev, e o token, que tem o cliente web como audiência, entra
+pelo /api/auth/google de sempre, sem rota nova. Enquanto a consola não tiver os clientes, ou noutra falha que não seja
+cancelar a lista, a app cai no caminho do browser de ontem, para a produção nunca ficar sem entrada. A consola sem o
+cliente Android aparece às vezes como um cancelamento («[16] Account reauth failed», depois de se escolher a conta), e
+esse também cai.
+
+O passe do aparelho: a ligação do /test deixa, ao lado da sessão, um cookie de 30 dias que abre o dev a esse aparelho,
+mesmo sem sessão e depois de «Sair». Lá entra-se com a conta Google de quem testa, numa conta só do dev, com o Gmail
+dele, separada da produção. O passe é por aparelho e não por conta. É assinado e não guardado: a porta confere-o em
+cada ficheiro de cada carregamento, e um HMAC na memória custa menos do que uma leitura do KV, sem migração. O preço
+é não se poder tirar o passe a um aparelho só: roda-se a TESTE_CHAVE e saem todos. O separador do browser da queda
+não leva os cookies da WebView, por isso a página /entrar/google e o que ela chama passam a porta sem sessão; o que
+dá a sessão (a troca) continua atrás dela.

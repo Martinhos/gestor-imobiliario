@@ -246,6 +246,36 @@ jobs:
           fi
           exit 0
 
+      # A SHA-1 do certificado que assina o APK, no resumo da corrida, nos dois
+      # ambientes: é o que a consola da Google pede no cliente OAuth «Android»
+      # de cada pacote, sem o qual a escolha de conta nativa da APK (KAN-189)
+      # falha e a app cai no browser (android/README.md, «Entrar com o Google:
+      # a escolha de conta do Android»). Muda quando muda a chave (a de dev,
+      # quando houver os segredos dela). É pública, sai do APK sem a chave.
+      # Como o passo de cima, nunca impede a publicação.
+      - name: Escrever a SHA-1 do certificado do APK
+        continue-on-error: true
+        run: |
+          set +e
+          APK=web/gestor-imobiliario.apk
+          if [ -n "$IS_PROD" ]; then PACOTE=pt.gestorimobiliario.app; else PACOTE=pt.gestorimobiliario.app.dev; fi
+          APKSIGNER=
+          for f in "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/*/apksigner; do
+            if [ -x "$f" ]; then APKSIGNER="$f"; fi
+          done
+          SHA1=
+          if [ -n "$APKSIGNER" ]; then
+            # «Signer #1 certificate SHA-1 digest: …» ou «V2 Signer: certificate SHA-1 digest: …», nunca o «Source Stamp Signer»
+            SHA1=$("$APKSIGNER" verify --print-certs "$APK" 2>/dev/null | grep -E '^(V[0-9]+ )?Signer\b.*certificate SHA-1 digest: *[0-9A-Fa-f]{40} *$' \
+              | head -n 1 | awk '{print $NF}' | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
+          fi
+          if echo "$SHA1" | grep -Eq '^([0-9A-F]{2}:){19}[0-9A-F]{2}$'; then
+            echo "SHA-1 do certificado do APK ($PACOTE), para o cliente OAuth «Android» da consola da Google: \`$SHA1\`" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Não se tirou a SHA-1 do certificado do APK ($PACOTE): o apksigner não está no runner ou não a deu."
+          fi
+          exit 0
+
       - uses: hashicorp/setup-terraform@v4
         with:
           terraform_wrapper: false

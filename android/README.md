@@ -18,7 +18,8 @@ O que a concha nativa acrescenta ao site:
 | Ponte `Android.saveAs()` / `Android.openFile()` | Guardar/abrir cópias e PDFs pelo seletor do sistema (o Google Drive aparece como destino). |
 | Ponte `Android.shareText()` | O botão Partilhar da Avaliação abre o menu de partilha do sistema. |
 | `Android.scheduleReminders()` | Notificações locais dos movimentos por confirmar/em atraso (AlarmManager), mesmo com a app fechada. |
-| Ponte `Android.entrarComGoogle(desafio)` + `window.__appVoltou(codigo)` | Entrar com o Google pelo browser: a Google não deixa entrar dentro de uma WebView (ver [Entrar com o Google](#entrar-com-o-google-pelo-browser)). |
+| Ponte `Android.entrarComGoogleNativo(clientId)` + `window.__googleNativo(estado, token)` | Entrar com o Google pela escolha de conta do Android, sem browser (APK 25.0, ver [Entrar com o Google](#entrar-com-o-google-a-escolha-de-conta-do-android)). |
+| Ponte `Android.entrarComGoogle(desafio)` + `window.__appVoltou(codigo)` | Entrar com o Google pelo browser: a queda da escolha nativa, e o caminho da APK 24.0 (ver [Pelo browser](#pelo-browser-a-queda)). |
 | Interceção de downloads `blob:` | O WebView não sabe descarregar blobs (CSV, cópias, PDFs). |
 | Cookie persistente + `setDomStorageEnabled` | A sessão e a cache local sobrevivem a fechar a app; o service worker mantém a app a abrir offline. |
 | Insets da barra de estado | Desenho bordo a bordo sem tapar o cabeçalho. |
@@ -36,7 +37,7 @@ uma carrega o seu domínio. O que as distingue é o *product flavor* (dimensão
 | Ícone | casa a branco sobre cobalto liso (`#2952D9`, a cor da marca) | casa a branco sobre âmbar, com «DEV» por baixo |
 | `HOST` (`BuildConfig.HOST`) | `app.rendorium.com` | `dev.rendorium.com` |
 | `ESQUEMA_GOOGLE` (`BuildConfig` e `esquemaGoogle` do manifesto) | `rendorium` | `rendorium-dev` |
-| `versionName` | `24.0` | `24.0-dev` (`versionNameSuffix`) |
+| `versionName` | `25.0` | `25.0-dev` (`versionNameSuffix`) |
 | Recursos | `app/src/main/res` | `app/src/dev/res` sobrepõe-se a main pelo nome (`app_name`, `ic_launcher_background`, `ic_launcher_foreground`) |
 
 O Android distingue apps pelo `applicationId`, e é só por isso que as duas
@@ -79,12 +80,62 @@ lá, como o de um login.
   DEV › Abrir por predefinição › Adicionar ligação*; no **Android 10 e 11** o
   sistema pergunta com que app abrir.
 
-## Entrar com o Google (pelo browser)
+### O passe do aparelho (só no dev)
+
+A ligação do /test deixa também um **passe do aparelho**: um cookie
+(`gi_passe_dev`, HttpOnly, 30 dias, assinado com a `TESTE_CHAVE`) que abre a
+porta do dev a esse aparelho, com ou sem sessão. Depois de «Sair», a Rendorium
+DEV continua a mostrar o ecrã de entrada, e lá entra-se com o Google ou com uma
+conta só do dev (`worker/src/teste.js:passeNovo` e `worker/src/teste.js:portaDoDev`).
+O «Sair» apaga a sessão e deixa o passe; uma ligação nova do /test renova-o.
+Para o tirar a todos os aparelhos, roda-se a `TESTE_CHAVE`.
+
+## Entrar com o Google: a escolha de conta do Android
 
 A Google não deixa entrar dentro de uma WebView, e o botão dela abria um popup
 que, na APK, acabava no browser sem caminho de volta: o ecrã ficava branco
-(KAN-189). Por isso a APK entra pelo browser, com um desafio do tipo PKCE
-(RFC 7636):
+(KAN-189). A APK 25.0 entra pela **escolha de conta do Android**: a lista das
+contas Google do aparelho aparece por cima da app, como nas outras apps, sem
+browser (o *Credential Manager* com o *Sign in with Google*:
+`androidx.credentials` e `com.google.android.libraries.identity.googleid`).
+
+1. No ecrã de entrada, a app vê `window.Android.entrarComGoogleNativo` e desenha
+   o seu botão «Continuar com o Google» (`web/cloud/entrada.js`). Ao tocar,
+   passa à ponte o client id deste ambiente (o `GOOGLE_CLIENT_ID` que vem do
+   `/api/auth/config`: o mesmo código serve produção e dev).
+2. A ponte pede uma credencial `GetGoogleIdOption` com esse client id como
+   `serverClientId`: primeiro só as contas que já autorizaram a app, e, sem
+   nenhuma, todas. A Google devolve um ID token cuja audiência é o cliente web.
+3. A ponte chama `window.__googleNativo('token', idToken)`, e a página manda o
+   token ao `POST /api/auth/google`, como o botão da web, e entra.
+4. Fechar a lista dá `window.__googleNativo('cancelado')`, e a página não diz
+   nada. Qualquer outra falha (`'configuracao'`, `'sem-contas'`, `'falha'`)
+   faz a página cair no caminho do browser, abaixo: o botão nunca fica morto.
+
+**O que a consola da Google precisa:** a Google só dá o token a uma app cujo
+pacote e certificado estejam num cliente OAuth do tipo **Android**, no mesmo
+projeto do cliente web (o do `GOOGLE_CLIENT_ID`). São dois, um por pacote:
+
+| Pacote | SHA-1 do certificado que assina o APK |
+|---|---|
+| `pt.gestorimobiliario.app` | `9F:06:52:98:4B:F8:33:D5:8F:C0:15:A7:C5:7F:83:E9:94:1F:90:69` |
+| `pt.gestorimobiliario.app.dev` | a mesma, enquanto o dev assinar com a chave de produção |
+
+A SHA-1 sai do `apksigner verify --print-certs` do APK; o deploy escreve-a no
+resumo de cada corrida (passo «Escrever a SHA-1 do certificado do APK»). Se o
+dev passar a ter chave própria (os segredos `ANDROID_KEYSTORE_DEV_*`), a SHA-1
+do dev muda, e o cliente Android do `.dev` tem de mudar com ela. Sem os
+clientes Android (ou com outra SHA-1), a escolha nativa falha e a app cai no
+browser.
+
+Criar cada um: consola da Google › APIs e serviços › Credenciais › Criar
+credenciais › ID do cliente OAuth › Tipo de aplicação «Android» › o nome, o
+pacote e a SHA-1 › Criar.
+
+## Pelo browser (a queda)
+
+A APK 24.0 entra sempre por aqui, e a 25.0 só quando a escolha nativa falha.
+A entrada vai pelo browser, com um desafio do tipo PKCE (RFC 7636):
 
 1. No ecrã de entrada, a app vê `window.Android.entrarComGoogle` e desenha o
    seu botão «Continuar com o Google» em vez do da Google
@@ -114,13 +165,18 @@ instalam-se lado a lado e não podem disputar o mesmo endereço. O endereço de
 regresso não leva nada que sirva sozinho — a troca pede também o verificador,
 que nunca sai da página da app.
 
-Uma APK de antes desta (sem `entrarComGoogle`) não mostra o botão da Google:
+Uma APK de antes da 24.0 (sem `entrarComGoogle`) não mostra o botão da Google:
 mostra a frase para instalar a versão nova, com a ligação
 `https://rendorium.com/gestor-imobiliario.apk` (outro domínio, por isso abre
 no browser do sistema, que a descarrega).
 
-No dev não se entra com o Google (a porta do dev só abre às contas de teste,
-que são @rendorium.com, e essas a Google recusa): prova-se em produção.
+No dev entra-se com o Google no aparelho que tem o [passe](#o-passe-do-aparelho-só-no-dev):
+depois de «Sair» da conta de teste, «Continuar com o Google» cria (ou retoma)
+uma conta só do dev, com o Gmail de quem testa, separada da produção. O
+separador do browser da queda não leva os cookies da WebView, por isso a porta
+do dev deixa passar sem sessão a página `/entrar/google`, o script dela, o
+`/estilos.css`, o `GET /api/auth/config` e o `POST /api/auth/google/app` (que
+só grava a entrada); a troca pela sessão fica atrás da porta, feita pela app.
 
 ## Compilar
 
@@ -217,4 +273,6 @@ da app.
 - `applicationId`: `pt.gestorimobiliario.app` (produção) · `pt.gestorimobiliario.app.dev` (dev)
 - Mínimo: Android 10 (API 29) · Alvo: Android 15 (API 35)
 - AGP 8.7.3 · Gradle 8.9 · JDK 17
-- Dependências: `androidx.webkit`, `androidx.core`, `androidx.browser` (Custom Tabs)
+- Dependências: `androidx.webkit`, `androidx.core`, `androidx.browser` (Custom Tabs),
+  `androidx.credentials` + `credentials-play-services-auth` 1.3.0 e
+  `com.google.android.libraries.identity.googleid` 1.1.1 (a escolha de conta Google)

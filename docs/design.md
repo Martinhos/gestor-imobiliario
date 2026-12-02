@@ -66,7 +66,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - O hambúrguer só existe onde há gaveta
 - Um portão por cima de tudo não mostra avisos
 - O email confirma-se em 7 dias
-- Na APK, o Google entra pelo browser
+- Na APK, o Google entra pela escolha de conta do Android
 - O service worker e a versão
 - A app não afirma nem decide antes de saber
 - A sincronização: o que é daqui e o que é do servidor
@@ -6330,19 +6330,32 @@ remove a palavra-passe e as outras sessões: quem registou um email que não era
 seu não fica com a conta do dono. Quem a tinha criado e quer palavra-passe usa
 o «Esqueci-me da palavra-passe».
 
-## Na APK, o Google entra pelo browser
+## Na APK, o Google entra pela escolha de conta do Android
 
 A Google não deixa entrar dentro de uma WebView, e o popup do botão dela, na
-APK, acabava no browser sem caminho de volta. Por isso, na APK, a entrada com
-o Google faz-se num separador do browser por cima da app (um Custom Tab), e o
-botão da Google só existe no browser (entrada.js:apkGoogleModo diz qual dos
-três casos é: o browser, a APK com a ponte Android.entrarComGoogle, ou a APK
-de antes).
+APK, acabava no browser sem caminho de volta. Por isso o botão da Google só
+existe no browser, e na APK o botão «Continuar com o Google» é nosso, com o
+«G» da Google nas cores dela. entrada.js:apkGoogleModo diz qual dos quatro
+casos é: o browser, a APK 25.0 (com a ponte Android.entrarComGoogleNativo), a
+APK 24.0 (só com Android.entrarComGoogle) ou a APK de antes.
 
-Na APK nova o botão «Continuar com o Google» é nosso, com o «G» da Google nas
-cores dela. Ao toque, a app guarda neste aparelho um verificador aleatório e
-dá à ponte só o desafio, o SHA-256 dele (entrada.js:CW.entrarComGoogleNaApp,
-rotas/auth.js:desafioDoVerificador). A página /entrar/google
+Na APK 25.0 o toque abre a escolha de conta do Android: a lista das contas
+Google do aparelho por cima da app, como nas outras apps, sem browser (o
+Credential Manager com o Sign in with Google, MainActivity.java:pedirContaGoogle).
+A app passa à ponte o client id do /api/auth/config, o mesmo GOOGLE_CLIENT_ID
+do botão da web, e por isso o mesmo código serve a produção e o dev; primeiro
+aparecem só as contas que já autorizaram a app e, sem nenhuma, todas. A ponte
+devolve o ID token em window.__googleNativo (entrada.js:__googleNativo), e a
+app manda-o ao /api/auth/google como o botão da web. Fechar a lista não diz
+nada. Qualquer outra falha (a consola da Google sem o cliente Android do pacote,
+um aparelho sem conta Google, sem os serviços da Google) cai no caminho do
+browser, sem frase: o botão nunca fica morto. O token não se grava em lado
+nenhum, nem no registo do Android.
+
+O caminho do browser é o da APK 24.0 e a queda da 25.0
+(entrada.js:apkGooglePeloBrowser). Ao toque, a app guarda neste aparelho um
+verificador aleatório e dá à ponte só o desafio, o SHA-256 dele
+(rotas/auth.js:desafioDoVerificador). A página /entrar/google
 (web/entrar/google.html) entra com a Google, o servidor grava a entrada com o
 desafio por 10 minutos, sem o token, e devolve um código; a página traz a app
 à frente com esse código, sozinha ou pelo «Voltar à app». A app troca o
@@ -6352,9 +6365,16 @@ A página do browser nunca cria sessão. Voltar à app sem ter acabado diz, junt
 do botão, que a entrada não chegou a acabar; voltar sem ter tocado no botão
 não diz nada.
 
-Na APK de antes, no lugar do botão, a frase «Para entrar com o Google na app,
-instala a versão nova.», com a ligação para o APK no domínio raiz, que abre no
-browser e descarrega (entrada.js:apkGoogleAntigaHtml).
+A escolha nativa só funciona quando a consola da Google tem, no projeto do
+cliente web, um cliente OAuth «Android» para cada pacote
+(pt.gestorimobiliario.app e pt.gestorimobiliario.app.dev), com a SHA-1 do
+certificado que assina o APK; o deploy escreve essa SHA-1 no resumo de cada
+corrida (android/README.md, «Entrar com o Google: a escolha de conta do
+Android»). Sem eles, a APK 25.0 entra pelo browser.
+
+Na APK de antes da 24.0, no lugar do botão, a frase «Para entrar com o Google
+na app, instala a versão nova.», com a ligação para o APK no domínio raiz, que
+abre no browser e descarrega (entrada.js:apkGoogleAntigaHtml).
 
 ## O service worker e a versão
 A app abre offline porque o service worker guarda a casca — os ficheiros da
@@ -8423,20 +8443,37 @@ Tudo o que não é terminar uma sessão pergunta antes
 
 O dev.rendorium.com não tem página pública nenhuma (worker/src/teste.js:portaDoDev).
 Sem a sessão de uma conta de teste — a que uma ligação do /test deixa no
-browser —, qualquer caminho responde um 404 seco (worker/src/teste.js:naoEncontrado):
-«Não encontrado» em texto simples, sem marca, sem dizer que é o ambiente de
-testes, sem cache, com os cabeçalhos de segurança de sempre. A entrada e o
-criar conta não existem lá; uma conta normal do dev também leva o 404. Passam
-sem sessão a própria ligação (/t/entrar) e o que a página dela pede quando a
-ligação está mal (o CSS, as duas letras e o ícone — teste.js:SEM_SESSAO), as
-interações do Discord, o /versao.json que o deploy confirma, o
-/.well-known/assetlinks.json que o Android lê (abaixo), e o back office, com a
-entrada da equipa pelo Discord, como sempre. Fecha-se com o ENV_NAME
-«dev» e a PORTA_DEV «fechada» juntos (o [env.dev.vars] do wrangler.toml): a
-produção e o percurso ficam abertos. Para os ficheiros da app também ficarem
-atrás da porta, no dev todos passam pelo worker (o run_worker_first do
+browser — nem o passe do aparelho (abaixo), qualquer caminho responde um 404
+seco (worker/src/teste.js:naoEncontrado): «Não encontrado» em texto simples,
+sem marca, sem dizer que é o ambiente de testes, sem cache, com os cabeçalhos
+de segurança de sempre. Sem passe, a entrada e o criar conta não existem lá, e
+uma conta normal do dev também leva o 404. Passam sem sessão a própria ligação
+(/t/entrar) e o que a página dela pede quando a ligação está mal (o CSS, as
+duas letras e o ícone — teste.js:SEM_SESSAO), as interações do Discord, o
+/versao.json que o deploy confirma, o /.well-known/assetlinks.json que o
+Android lê (abaixo), a página do browser da entrada com o Google na APK (a
+/entrar/google, o script dela, o /estilos.css, o GET /api/auth/config e o POST
+/api/auth/google/app, que só grava a entrada; a troca pela sessão fica atrás da
+porta) e o back office, com a entrada da equipa pelo Discord, como sempre.
+Fecha-se com o ENV_NAME «dev» e a PORTA_DEV «fechada» juntos (o
+[env.dev.vars] do wrangler.toml; teste.js:portaFechada): a produção e o
+percurso ficam abertos. Para os ficheiros da app também ficarem atrás da
+porta, no dev todos passam pelo worker (o run_worker_first do
 [env.dev.assets]), ao preço de uma invocação por ficheiro; a conferência da
 sessão fica lembrada 30 segundos por isolado (teste.js:temSessaoDeTeste).
+
+A ligação do /test deixa também, ao lado da sessão, o passe do aparelho: o
+cookie gi_passe_dev (HttpOnly, Secure, SameSite=Lax, 30 dias), que abre a porta
+do dev a esse aparelho com a sessão de uma conta de teste, com a de uma conta
+normal ou sem sessão nenhuma (teste.js:passeNovo, teste.js:temPasse). O «Sair»
+apaga a sessão e deixa o passe: o aparelho continua a ver o ecrã de entrada do
+dev, e lá entra-se com o Google, numa conta só do dev, ou com uma conta criada
+lá. O passe é assinado com a TESTE_CHAVE (numa chave derivada só para ele) e
+não se guarda no servidor: a porta confere-o com um HMAC na memória, antes da
+sessão, sem ler o KV (teste.js:passeValido); um passe falso, de outra chave,
+mexido ou expirado não passa, e o passe só conta no cookie. Só nasce numa
+ligação válida e só no dev fechado; rodar a TESTE_CHAVE tira-o a todos os
+aparelhos.
 
 A APK de dev abre as ligações do /test direto na app, e não no browser: sem
 elas o WebView dela nunca teria a sessão e via só o 404. O intent-filter (VIEW
