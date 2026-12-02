@@ -2385,6 +2385,11 @@ apagado por baixo, dá o lugar ao seguinte (componentes.js:fichaNavRefrescar).
 Com um dedo a meio do deslize, um render não repinta a ficha. Aberta de
 outro sítio (um aviso, a Visão geral, os saldos), a ficha não tem setas. O
 mecanismo é da ficha (abrirFicha com nav), e por agora só o movimento o usa.
+Com setas, a janela fica na altura máxima (a folha de baixo nos 93% do ecrã,
+a centrada no max-height dela) e só o corpo muda, com o rodapé em baixo
+(estilos.css:.ficha-nav-janela): passar de um movimento comprido a um curto
+não mexe o cabeçalho, e as setas ficam debaixo do dedo. O max-height do
+teclado e do guia continua a mandar.
 
 E uma janela ou se lê ou se edita, nunca as duas coisas: uma janela com
 «Editar» no rodapé não pode ter campos (testes/ui/invariantes.js). Sem essa

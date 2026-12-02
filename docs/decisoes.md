@@ -147,6 +147,7 @@ confere que cada uma aponta para código que existe.
 - 2026-11-30 · A ficha do movimento anda pela lista filtrada (KAN-187)
 - 2026-11-30 · A coluna do Anexo F muda-se em vários movimentos pela seleção (KAN-188)
 - 2026-12-01 · A barra da seleção dos Movimentos tem só Editar e Apagar (KAN-188)
+- 2026-12-02 · A ficha com setas fica na altura máxima (KAN-187)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5263,3 +5264,12 @@ scrollY passava de 4021 para 0. Não era só o toque longo: qualquer repintura d
 mesmo, até a da sincronização. O render media as abas da área antes de a lista estar cheia, e o browser prendia o
 scroll a 0 com a página mais curta do que o ecrã. Os 39px que sobravam eram do cabeçalho, que só vestia a seleção
 depois de pintar. As abas passaram a medir-se com a vista inteira, e a seleção veste o cabeçalho antes do render.
+
+## 2026-12-02 · A ficha com setas fica na altura máxima (KAN-187)
+
+«Funciona, mas a altura da janela muda com o conteúdo, e é fácil de clicar fora da janela por engano» (o Martinho, no
+KAN-187-1). A ficha tinha a altura de cada movimento: na folha de baixo, um movimento mais curto baixava o cabeçalho,
+as setas fugiam do dedo e o toque seguinte caía no fundo, que fecha a janela. Uma altura que só cresce continuava a
+mexer as setas quando vinha um mais comprido. Por isso, com setas, a janela fica na altura máxima e só o corpo muda,
+como o palco das fotos e o formulário do imóvel no computador. O fundo continua a fechar, como em todas as janelas:
+com a folha nos 93% do ecrã, sobra pouco onde tocar por engano.
