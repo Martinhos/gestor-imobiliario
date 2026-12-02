@@ -151,6 +151,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-02 · O aviso do reembolso do seguro diz porque pergunta e tem «Não é», que só esconde (KAN-183)
 - 2026-12-02 · O «Não é» do reembolso do seguro passa a «Fechar» (KAN-183)
 - 2026-12-02 · O «Já vi» e o «Mostrar» de «A tratar» com contorno (KAN-191)
+- 2026-12-02 · Na APK, o teclado chega à WebView (KAN-192)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5308,3 +5309,16 @@ saber o que fechar responde. As marcas já gravadas continuam a valer: os nomes 
 eram fantasmas — sem fundo nem contorno, com a cor da letra do aviso —, ao lado do «Abrir contrato» com contorno:
 no cartão, liam-se como mais uma linha de texto. Passaram ao .btn.sm, o mesmo dos outros botões do cartão. O fantasma
 fica para onde a cor da ação o distingue do texto (as ligações a cobalto dos filtros e das tarefas).
+
+## 2026-12-02 · Na APK, o teclado chega à WebView (KAN-192)
+
+«No apk, uma caixa de texto que esteja abaixo do teclado, não desliza para cima» (o Martinho, num ticket de QA, na
+APK de dev, Galaxy A55 com a WebView 158). A MainActivity desenha de bordo a bordo desde que passa as medidas da área
+segura à página, e aí o adjustResize do manifesto já não encolhe a janela: o teclado só chega como inset ime. O
+ouvinte dos insets estava posto na própria WebView, e um ouvinte toma o lugar do tratamento dela: a WebView nunca via
+o ime, a janela visível não encolhia, e a página, que sobe o campo tapado quando a janela visível encolhe (KAN-110),
+não tinha por onde saber do teclado. A WebView passou a viver numa raiz que ouve os insets: as barras e o recorte vão à
+página e descem a zero (devolver CONSUMED deixa a WebView sem saber das mudanças, diz a documentação dela), e o ime
+desce até à WebView, que desde a M139 encolhe a janela visível como o Chrome do Android — o caminho que a página já
+trata. Numa WebView mais antiga a raiz encolhe pelo fundo, o mesmo que o layout a encolher nos Samsung. Não há
+emulador nesta máquina: o Java compila no Deploy, e a prova é no telemóvel, com a APK 26.0.

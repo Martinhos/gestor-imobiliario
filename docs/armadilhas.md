@@ -638,3 +638,12 @@ disso, a página fica mais curta do que o ecrã, o browser prende o scrollY a 0,
 topo. Mede-se só com a vista inteira (vistas.js:render, depois do «depois»). E um cabeçalho num estado intermédio
 mexe a ancoragem da rolagem, que uma mudança de padding a seguir já não desfaz: o body veste o modo antes de pintar
 (cloud/selecao.js:selVestirPagina).
+
+## Um ouvinte de insets na própria WebView tira-lhe o teclado
+Com a janela de bordo a bordo (setDecorFitsSystemWindows a false, e de qualquer forma no Android 15 com o targetSdk
+35), o adjustResize já não encolhe nada: o teclado só chega como inset ime, e é a WebView M139+ que, com ele, encolhe a
+janela visível. Um ViewCompat.setOnApplyWindowInsetsListener posto na própria WebView toma o lugar do tratamento dela:
+ela nunca vê o ime, e uma caixa de texto no fundo fica por baixo do teclado, sem a página dar por nada (KAN-192). O
+ouvinte vive numa raiz à volta da WebView (MainActivity.java:webViewTrataOTeclado), e os tipos que a app trata descem a
+zero com o WindowInsetsCompat.Builder, nunca com CONSUMED, que corta a WebView das mudanças seguintes. Não há
+emulador nesta máquina: o Java só compila no Deploy, e o teclado só se prova num telemóvel.
