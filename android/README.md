@@ -128,9 +128,36 @@ do dev muda, e o cliente Android do `.dev` tem de mudar com ela. Sem os
 clientes Android (ou com outra SHA-1), a escolha nativa falha e a app cai no
 browser.
 
-Criar cada um: consola da Google › APIs e serviços › Credenciais › Criar
-credenciais › ID do cliente OAuth › Tipo de aplicação «Android» › o nome, o
-pacote e a SHA-1 › Criar.
+Criar os dois, passo a passo (os nomes da consola em português e, entre
+parênteses, em inglês, que a consola pode estar em qualquer um):
+
+1. Abrir <https://console.cloud.google.com/auth/clients> com a conta Google
+   dona do projeto do login com o Google (é a página «Clientes» da Google Auth
+   Platform; o caminho antigo, APIs e serviços › Credenciais › Criar
+   credenciais › ID do cliente OAuth, dá no mesmo formulário).
+2. No seletor de projeto, no topo, escolher o projeto do Rendorium. É o certo
+   quando a lista de clientes tem um do tipo «Aplicação Web» (Web application)
+   cujo ID começa por `34372660209-our5uh` — o `GOOGLE_CLIENT_ID` do
+   `wrangler.toml`, o mesmo no dev e na produção; 34372660209 é o número do
+   projeto.
+3. «Criar cliente» (Create client).
+4. «Tipo de aplicação» (Application type): **Android**.
+5. «Nome» (Name): `Rendorium Android` — só se vê na consola.
+6. «Nome do pacote» (Package name): `pt.gestorimobiliario.app`.
+7. «Impressão digital do certificado SHA-1» (SHA-1 certificate fingerprint):
+   `9F:06:52:98:4B:F8:33:D5:8F:C0:15:A7:C5:7F:83:E9:94:1F:90:69`.
+8. O resto fica como está (as definições avançadas, com o esquema de URI
+   personalizado, desligadas) › «Criar» (Create). A janela que mostra o ID do
+   cliente fecha-se: a app não o usa, só a Google o confere.
+9. Repetir do 3 ao 8 com o nome `Rendorium Android (dev)` e o pacote
+   `pt.gestorimobiliario.app.dev`, com a mesma SHA-1.
+10. A lista fica com três clientes: o Web de sempre (não se mexe nele) e os
+    dois Android.
+
+A Google pode levar de uns minutos a algumas horas a aceitar um cliente novo;
+até lá a escolha falha e a app cai no browser. Se a consola recusar um par
+pacote + SHA-1 por já estar em uso, ele está registado noutro projeto (só
+pode estar num): apaga-se lá antes de o criar aqui.
 
 ## Pelo browser (a queda)
 
