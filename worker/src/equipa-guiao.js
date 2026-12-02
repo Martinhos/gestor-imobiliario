@@ -2438,7 +2438,7 @@ var ACOES_RASTO = {
   fiscoSitMudar: 'Mudar a situação fiscal', fisExplicar: 'Explicar', imvExplicarParte: 'Explicar a parte da casa de cada quarto', fiscoSitAbrir: 'Abrir a situação fiscal',
   fiscoAvMarcarRecibos: 'Marcar os recibos como emitidos', pzMarcarRecibos: 'Marcar como emitido',
   fiscoAvEIndemnizacao: 'É uma indemnização', fiscoAvConfirmarNaoAceites: 'Confirmar as despesas que não contam',
-  fiscoAvJaVi: 'Já vi', fiscoAvMostrarVistos: 'Mostrar os avisos vistos',
+  fiscoAvJaVi: 'Já vi', fiscoAvMostrarVistos: 'Mostrar os avisos vistos', fiscoAvNaoE: 'Não é uma indemnização',
   fichaPassar: 'Movimento anterior ou seguinte',
   recConfirmarComRecibo: 'Confirmar e emiti o recibo', imvAbrirNoCampo: 'Preencher o campo do imóvel',
   imvTerminarDoFormulario: 'Terminar o contrato', imvSoMeu: 'É só meu',

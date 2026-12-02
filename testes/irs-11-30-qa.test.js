@@ -65,7 +65,7 @@ describe('KAN-183 — «É uma indemnização» no aviso do reembolso do seguro'
     const t = mov({ kind: 'income', category: 'Reembolsos', sub: 'Seguro', amount: 1215, date: '2026-06-10', label: 'Devolução Seguro' });
     const [a] = avisos(/^Reembolso do seguro de 2026:/);
     assert.ok(a, 'o aviso existe');
-    assert.match(a.texto, /muda-lhe a Categoria para Rendas e a Subcategoria para Indemnização \(o botão «É uma indemnização» faz a mudança\) e liga-a ao contrato/);
+    assert.match(a.texto, /toca em «É uma indemnização», que lhe muda a Categoria para Rendas e a Subcategoria para Indemnização, e liga-a ao contrato/);
     assert.equal(a.acaoTexto, 'É uma indemnização');
     assert.equal(a.acaoToca, 'dados', 'sem contrato não abre nada');
     correr(a.acao);
@@ -84,7 +84,7 @@ describe('KAN-183 — «É uma indemnização» no aviso do reembolso do seguro'
     app.renameCat('catsIn', 'Rendas', 'Arrendamento');
     const t = mov({ kind: 'income', category: 'Reembolsos', sub: 'Seguro', amount: 500, date: '2026-06-10', label: 'Seguradora' });
     const [a] = avisos(/^Reembolso do seguro de 2026:/);
-    assert.match(a.texto, /muda-lhe a Categoria para Arrendamento e a Subcategoria para Indemnização/);
+    assert.match(a.texto, /que lhe muda a Categoria para Arrendamento e a Subcategoria para Indemnização/);
     correr(a.acao);
     assert.equal(t.category, 'Arrendamento');
     assert.equal(t.sub, 'Indemnização');
@@ -133,7 +133,7 @@ describe('KAN-183 — «É uma indemnização» no aviso do reembolso do seguro'
   test('no formulário, a dica de uma receita em Reembolsos › Seguro diz os dois campos que a passam a indemnização', () => {
     imovel();
     const h = app.txDicaDaReceita(app.normTx({ kind: 'income', category: 'Reembolsos', sub: 'Seguro', amount: 500, date: '2026-06-10', propertyId: 'v1' }));
-    assert.match(h, /muda a Categoria para Rendas e a Subcategoria para Indemnização, e liga-a ao contrato\. Se reembolsa uma despesa, abate-o a essa despesa/);
+    assert.match(h, /muda a Categoria para Rendas e a Subcategoria para Indemnização, e liga-a ao contrato\. Se pagou uma despesa \(uma reparação\), não é rendimento: abate o reembolso a essa despesa/);
     app.renameCat('catsIn', 'Rendas', 'Arrendamento');
     assert.match(app.txDicaDaReceita(app.normTx({ kind: 'income', category: 'Reembolsos', sub: 'Seguro', amount: 500, date: '2026-06-10', propertyId: 'v1' })),
       /muda a Categoria para Arrendamento e a Subcategoria para Indemnização/);

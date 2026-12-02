@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 91,
+    data: '2026-12-02',
+    titulo: 'O aviso do reembolso do seguro diz porque pergunta',
+    seccoes: [
+      {
+        titulo: 'O IRS',
+        afeta: ['app'],
+        itens: [
+          'O aviso do reembolso do seguro diz porque pergunta, põe as duas hipóteses lado a lado e tem «Não é», que o esconde sem mudar a receita.',
+        ],
+      },
+    ],
+  },
+  {
     v: 90,
     data: '2026-12-02',
     titulo: 'A ficha de um movimento não muda de altura',

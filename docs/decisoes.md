@@ -148,6 +148,7 @@ confere que cada uma aponta para código que existe.
 - 2026-11-30 · A coluna do Anexo F muda-se em vários movimentos pela seleção (KAN-188)
 - 2026-12-01 · A barra da seleção dos Movimentos tem só Editar e Apagar (KAN-188)
 - 2026-12-02 · A ficha com setas fica na altura máxima (KAN-187)
+- 2026-12-02 · O aviso do reembolso do seguro diz porque pergunta e tem «Não é», que só esconde (KAN-183)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5273,3 +5274,20 @@ as setas fugiam do dedo e o toque seguinte caía no fundo, que fecha a janela. U
 mexer as setas quando vinha um mais comprido. Por isso, com setas, a janela fica na altura máxima e só o corpo muda,
 como o palco das fotos e o formulário do imóvel no computador. O fundo continua a fechar, como em todas as janelas:
 com a folha nos 93% do ecrã, sobra pouco onde tocar por engano.
+
+## 2026-12-02 · O aviso do reembolso do seguro diz porque pergunta e tem «Não é», que só esconde (KAN-183)
+
+«Porquê uma indemnização? E se eu não quiser classificar assim?» (o KAN-183 reaberto, depois do «É uma indemnização»
+de 30/11). O aviso dizia «Se compensa rendas que não recebeste, é uma indemnização…» sem dizer porque perguntava, e
+tinha um só botão, o do sim: para quem sabia que o seguro tinha pago uma reparação, não havia saída, e o aviso ficava
+lá. A pergunta vem da lei: a indemnização que compensa rendas é rendimento do Anexo F (natureza 05), e o que reembolsa
+uma despesa não é rendimento, mas a despesa só conta no que pagaste de facto (CIRS art. 41.º n.º 1). A app não sabe o
+que o seguro pagou; só suspeita mais quando o imóvel tem seguro de renda (a despesa Seguros › Renda garantida do ano
+ou do anterior). O aviso passou a dizer primeiro esse porquê — com o imóvel e o prémio, quando há seguro de renda —,
+e a pôr as duas hipóteses lado a lado, cada uma com o seu botão.
+
+O Martinho escolheu o «Não é» que só esconde, e rejeitou o botão que abatia o reembolso a uma despesa escolhida:
+abater continua a fazer-se à mão, a editar a despesa. O «Não é» é por pessoa, como o «Já vi» (cada comproprietário
+decide o que vê), e a marca é por movimento e não pelo texto do aviso: um reembolso novo que chegue faz o aviso
+voltar só com ele, sem trazer os já escondidos. Esconde só na lista da página: o PDF, o CSV e o texto levam-no, como
+os do «Já vi».
