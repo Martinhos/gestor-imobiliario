@@ -3596,8 +3596,10 @@ ele —, com «Anular». Os cinzentos sem botão próprio levam «Já vi»
 (fisco.js:fiscoAvJaVi), que os esconde dessa lista, por pessoa, até o texto
 mudar. Os escondidos, do «Já vi» e do «Fechar», saem da numeração e da
 contagem, e uma linha «N avisos vistos» por baixo da lista tem o «Mostrar»
-que os devolve (fisco.js:fiscoAvMostrarVistos). O PDF, o CSV e o texto
-levam-nos todos. Com vários
+que os devolve (fisco.js:fiscoAvMostrarVistos). O «Já vi» e o «Mostrar» têm
+o contorno dos outros botões do cartão (.btn.sm), e nunca o fantasma: sem
+fundo nem contorno, com a letra da frase, liam-se como texto solto. O PDF, o
+CSV e o texto levam-nos todos. Com vários
 movimentos, o botão abre os Movimentos já filtrados pelo ano, o imóvel, a
 categoria e o contrato (fisco-avisos.js:fiscoAvToqueMovs), e o do selo abre a
 despesa já preenchida, com 10 % da renda e o dia do pagamento

@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 94,
+    data: '2026-12-02',
+    titulo: 'O «Já vi» parece um botão',
+    seccoes: [
+      {
+        titulo: 'O IRS',
+        afeta: ['app'],
+        itens: [
+          'Em «A tratar antes de entregar», o «Já vi» e o «Mostrar» têm o contorno dos outros botões, para não se confundirem com o texto.',
+        ],
+      },
+    ],
+  },
+  {
     v: 93,
     data: '2026-12-02',
     titulo: 'Fechar o aviso do reembolso do seguro',
