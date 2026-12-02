@@ -261,8 +261,11 @@ describe('as receitas (N024, N027, N006, N071, N072, N079)', () => {
       sub: 'Seguro', abatido: 0 }] });
     const a = avisosMao(r, /Reembolso do seguro/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /Se compensa rendas que não recebeste \(um seguro de renda\), é uma indemnização \(natureza 05\) e declara-se: muda-lhe a categoria para Rendas › Indemnização e liga-a ao contrato\./);
-    assert.match(a[0].texto, /Se reembolsa uma despesa que está nos gastos, abate-o a ela/);
+    // KAN-183: os dois campos pelo nome; sem o movimento na base não há o botão, e diz-se onde se muda
+    assert.match(a[0].texto, /A app não sabe o que o seguro pagou, e isso muda a Declaração\. Se pagou rendas que não recebeste \(um seguro de renda\), é uma indemnização e declara-se \(natureza 05\): muda-lhe a Categoria para Rendas e a Subcategoria para Indemnização \(Editar, na ficha dela\) e liga-a ao contrato\./);
+    assert.equal(a[0].acao, undefined);
+    assert.match(a[0].texto, /Se pagou uma despesa \(uma reparação\), não é rendimento: toca em «Fechar» e abate o reembolso a essa despesa/);
+    assert.equal(a[0].acao2Texto, 'Fechar', 'o «Fechar» só esconde: não precisa do movimento na base');
   });
 
   test('N079: as rendas do ano registadas por estimativa dão um aviso por contrato, com o número e o valor', () => {

@@ -309,54 +309,42 @@ function selCaixaTudoHtml() {
     : '<span class="selbox mov-cab-caixa" data-sel-tudo role="checkbox" aria-checked="false" aria-label="Selecionar todos os movimentos à vista" data-toca="modo" data-click="CW.selEntrarTodos(event)">' + caixa(false) + '</span>';
 }
 
-/* Um botão das ações da barra, com o ícone e dois rótulos: o curto, que o
-   telemóvel mostra por baixo do ícone («Categoria»), e o longo, que o ecrã
-   largo mostra ao lado dele («Mudar categoria»). A folha esconde um dos dois
-   (estilos.css:.sel-rot-curto, .sel-rot-longo), e o nome acessível é o que se
-   lê. Sem rótulo longo, o curto serve nos dois.
-   Recebe: o — {cls, ic, curto, longo, click, toca, risco, id} — a classe extra,
-   o ícone (icones.js), os rótulos, o data-click, o data-toca, o data-risco e o
-   id do rótulo (para o «Apagar N», que a selCabPintar enche).
+/* Um botão das ações da barra: o ícone e o rótulo, o mesmo em todos os
+   tamanhos, parado sem nada marcado (data-precisa).
+   Recebe: o — {cls, ic, rot, click, toca, risco, id} — a classe extra, o ícone
+   (icones.js), o rótulo, o data-click, o data-toca, o data-risco e o id do
+   rótulo (para o «Apagar N», que a selCabPintar enche).
    Devolve: o HTML do botão (texto). */
 function selBotaoHtml(o) {
-  var rot = o.longo
-    ? '<span class="sel-rot-curto">' + o.curto + '</span><span class="sel-rot-longo">' + o.longo + '</span>'
-    : '<span' + (o.id ? ' id="' + o.id + '"' : '') + '>' + o.curto + '</span>';
   return '<button type="button" class="btn sel-acao' + (o.cls ? ' ' + o.cls : '') + '" data-precisa data-toca="' + o.toca + '"' +
-    (o.risco ? ' data-risco="' + o.risco + '"' : '') + ' data-click="' + o.click + '">' + ic(o.ic, 18) + rot + '</button>';
+    (o.risco ? ' data-risco="' + o.risco + '"' : '') + ' data-click="' + o.click + '">' + ic(o.ic, 18) +
+    '<span' + (o.id ? ' id="' + o.id + '"' : '') + '>' + o.rot + '</span></button>';
 }
 
 /* A barra das ações da seleção, a das Casas (selecao-listas.js:selLBarraHtml):
    × Cancelar, a contagem ao meio («2 selecionados», com o quanto somam por
-   baixo) e as ações — aqui as dos Movimentos: Mudar categoria, Adicionar
-   etiquetas (com etiquetas definidas), Editar (as duas de uma vez) e Apagar
-   N, paradas sem nada marcado (data-precisa). No telemóvel são duas linhas,
-   como na prévia que o Martinho escolheu: em cima o Cancelar e a contagem, em
-   baixo os botões lado a lado, cada um com o ícone por cima de um rótulo
-   curto — a 375px cabem quatro sem régua. A partir de 901px é a barra
-   azul-noite das Casas e do canvas, numa linha só, com os rótulos por
-   extenso e sem o Editar, que os outros dois já repartem. A folha mostra as
-   peças de cada um (estilos.css:.sel-fundo.mov-sel). A contagem, a soma e o
-   número do «Apagar» enche-os a selCabPintar.
-   Recebe: etiquetas — true com etiquetas definidas (o «Adicionar etiquetas»).
+   baixo) e as duas ações dos Movimentos, em todos os tamanhos: Editar (a
+   janela de tudo o que se muda de uma vez, CW.selEditar) e Apagar N, paradas
+   sem nada marcado (data-precisa). No telemóvel são duas linhas: em cima o
+   Cancelar e a contagem, em baixo os dois botões lado a lado, a meias. A
+   partir de 901px é a barra azul-noite das Casas e do canvas, numa linha só.
+   A folha arruma as peças de cada um (estilos.css:.sel-fundo.mov-sel). A
+   contagem, a soma e o número do «Apagar» enche-os a selCabPintar.
    Devolve: o HTML de dentro da barra (texto). */
-function selBarraHtml(etiquetas) {
+function selBarraHtml() {
   return '<button type="button" class="btn sel-fim" data-toca="modo" data-click="CW.selSair()">' + ic('x', 15) + ' Cancelar</button>' +
     '<p class="sel-info"><b id="selFundoN">toca nos movimentos</b><span id="selFundoSoma" class="small"></span></p>' +
     '<div class="sel-acoes">' +
-      selBotaoHtml({ cls: 'sel-largo', ic: 'layers', curto: 'Categoria', longo: 'Mudar categoria', toca: 'camada', click: 'CW.selEditar(\'cat\')' }) +
-      (etiquetas ? selBotaoHtml({ cls: 'sel-largo', ic: 'tag', curto: 'Etiquetas', longo: 'Adicionar etiquetas', toca: 'camada', click: 'CW.selEditar(\'tags\')' }) : '') +
-      selBotaoHtml({ cls: 'sel-estreito', ic: 'pen', curto: 'Editar', toca: 'camada', click: 'CW.selEditar()' }) +
-      selBotaoHtml({ cls: 'danger', ic: 'trash', curto: 'Apagar', id: 'selFundoApagar', toca: 'dados', risco: 'destroi', click: 'CW.selApagar()' }) +
+      selBotaoHtml({ ic: 'pen', rot: 'Editar', toca: 'camada', click: 'CW.selEditar()' }) +
+      selBotaoHtml({ cls: 'danger', ic: 'trash', rot: 'Apagar', id: 'selFundoApagar', toca: 'dados', risco: 'destroi', click: 'CW.selApagar()' }) +
     '</div>';
 }
 
 /* Põe a barra no fundo, como as Casas a põem (selecao-listas.js:selLDecorar):
    um nó do body, e não da vista — fica de render para render (a selCabPintar
-   só lhe acerta os números), e não anda com o #view quando ele desliza. Só
-   se refaz quando as etiquetas aparecem ou somem, que é o que lhe muda os
-   botões; uma barra de outra lista sai. Fora da seleção dos Movimentos tira a
-   sua (a das Casas é de quem a pôs).
+   só lhe acerta os números), e não anda com o #view quando ele desliza. Uma
+   barra de outra lista sai. Fora da seleção dos Movimentos tira a sua (a das
+   Casas é de quem a pôs).
    Devolve: nada — mexe no body. */
 function selBarraPor() {
   var f = document.querySelector('.sel-fundo');
@@ -364,15 +352,13 @@ function selBarraPor() {
     if (f && f.classList.contains('mov-sel')) f.remove();
     return;
   }
-  var etiquetas = (db.settings && db.settings.tags || []).length > 0;
-  if (f && (!f.classList.contains('mov-sel') || f.getAttribute('data-etiquetas') !== String(etiquetas))) { f.remove(); f = null; }
+  if (f && !f.classList.contains('mov-sel')) { f.remove(); f = null; }
   if (f) return;
   f = document.createElement('div');
   f.className = 'sel-fundo mov-sel';
   f.setAttribute('role', 'toolbar');
   f.setAttribute('aria-label', 'Seleção');
-  f.setAttribute('data-etiquetas', String(etiquetas));
-  f.innerHTML = selBarraHtml(etiquetas);
+  f.innerHTML = selBarraHtml();
   document.body.appendChild(f);
 }
 
@@ -474,13 +460,160 @@ hdrFiltToggle = function () {
 
 /* --------------------------------------------------------- editar em massa */
 
-/* Abre a janela de edição em massa: categoria, subcategoria e etiquetas.
-   Só se aplica o que for preenchido — o resto de cada movimento fica como
-   está, e as etiquetas só se acrescentam. O Aplicar é o selGravar.
-   Recebe: parte (opcional) — 'cat' só a categoria e a subcategoria, 'tags' só
-   as etiquetas; sem ela, tudo.
+/* As linhas que as ações da seleção tocam, como quem as vê: cada movimento
+   solto, e cada lote com as partes todas que estão na base (selAlvos).
+   Recebe: txs — os movimentos a tocar (selAlvos().txs).
+   Devolve: array de arrays — as partes de cada linha (um movimento solto é
+   uma linha de uma parte), pela ordem da base. */
+function selUnidades(txs) {
+  var por = {}, ordem = [];
+  txs.forEach(function (t) {
+    var k = selLoteDe(t), ch = k !== null ? 'lote:' + k : 'tx:' + t.id;
+    if (!por[ch]) { por[ch] = []; ordem.push(ch); }
+    por[ch].push(t);
+  });
+  return ordem.map(function (ch) { return por[ch]; });
+}
+
+/* Posso alterar esta linha? Um movimento solto como na ficha
+   (acessos.js:podeEditar: o dono e os comproprietários alteram tudo, um
+   colaborador só o que adicionou e onde o cargo deixa); um lote só inteiro
+   e com cada parte ao meu alcance, como na ficha (movimento.js:recusaDoLote).
+   O servidor recusava o resto, e a mudança sumia no pull seguinte.
+   Recebe: ps — as partes da linha (selUnidades).
+   Devolve: '' quando posso; 'lote' num lote que não está inteiro nesta base;
+   'semPerm' sem a permissão de adicionar movimentos num dos imóveis;
+   'alheio' quando é de outra pessoa. */
+function selRecusaDe(ps) {
+  var t = ps[0];
+  if (t.lote && !loteCompleto(t)) return 'lote';
+  var nega = t.lote ? !!recusaDoLote(t) : !podeEditar(t.propertyId, 'tx.add', t);
+  if (!nega) return '';
+  return ps.some(function (x) { return x.propertyId && !pode(x.propertyId, 'tx.add'); }) ? 'semPerm' : 'alheio';
+}
+
+/* A coluna do Anexo F escreve-se nesta linha? Só numa despesa — numa receita
+   o Anexo F lê a categoria e a subcategoria —, que não seja o AIMI (não tem
+   coluna: vai ao quadro dele, irs-papeis.js:irsColunaDe, origem 'lei') e onde
+   o Anexo F se aplica, que é quando o formulário mostra o seletor
+   (movimento.js:txAnexoFAplica): numa casa de uso próprio sem contrato, uma
+   coluna escrita fazia a despesa contar na Declaração. As obras antes do
+   arrendamento, só num dia sem contrato em vigor no imóvel, como no
+   formulário (movimento.js:txColunaHtml).
+   Recebe: ps — as partes da linha; col — o valor do seletor ('categoria', um
+   id de dados.js:IRS_COLUNAS, ou '' para saber se a linha leva alguma).
+   Devolve: '' quando leva; senão 'receita', 'outro' (nem receita nem
+   despesa), 'aimi', 'semAnexo' ou 'contrato'. */
+function selColunaRecusa(ps, col) {
+  var t = ps[0];
+  if (t.kind === 'income') return 'receita';
+  if (t.kind !== 'expense') return 'outro';
+  if (irsColunaDe(Object.assign({}, t, { irsCol: '' })).origem === 'lei') return 'aimi';
+  if (!ps.some(function (x) { return txAnexoFAplica(x); })) return 'semAnexo';
+  if (col === 'obras24' && servicoLigado('fisco') && typeof fiscoHaviaContrato === 'function' && ps.some(function (x) {
+    var d = String(x.date || '');
+    return x.irsCol !== 'obras24' && !!x.propertyId && /^\d{4}-\d{2}-\d{2}$/.test(d) && fiscoHaviaContrato(x.propertyId, d);
+  })) return 'contrato';
+  return '';
+}
+
+/* As linhas da seleção repartidas pelo que a janela lhes faz: as que posso
+   alterar, e destas as que levam a coluna; das outras, quantas ficaram por
+   cada razão.
+   Recebe: col — o valor do seletor da coluna ('' sem coluna escolhida).
+   Devolve: {ok, col, contas, fora} — ok e col são listas de linhas (as partes
+   de cada uma, selUnidades); contas {razão: quantas linhas}, com as razões do
+   selRecusaDe e do selColunaRecusa; fora — os lotes incompletos (selAlvos e
+   os do selRecusaDe). */
+function selRepartir(col) {
+  var alvo = selAlvos(), r = { ok: [], col: [], contas: {}, fora: alvo.fora };
+  selUnidades(alvo.txs).forEach(function (ps) {
+    var nao = selRecusaDe(ps);
+    if (nao === 'lote') { r.fora++; return; }
+    if (nao) { r.contas[nao] = (r.contas[nao] || 0) + 1; return; }
+    r.ok.push(ps);
+    var semCol = selColunaRecusa(ps, col);
+    if (semCol) r.contas[semCol] = (r.contas[semCol] || 0) + 1;
+    else r.col.push(ps);
+  });
+  return r;
+}
+
+/* As frases do que ficou como estava, por razão e com o plural certo: as das
+   permissões valem para o Aplicar inteiro, as outras só para a coluna.
+   Recebe: contas — {razão: quantas linhas} (selRepartir); chaves — as razões
+   a dizer, por esta ordem.
+   Devolve: array de frases (texto por escapar), uma por razão com linhas. */
+function selRazoes(contas, chaves) {
+  var F = {
+    semPerm: ['Um movimento fica como está: não tens permissão para alterar movimentos nesse imóvel.',
+      ' movimentos ficam como estão: não tens permissão para alterar movimentos nesses imóveis.'],
+    alheio: ['Um movimento de outra pessoa fica como está: só quem o adicionou o altera.',
+      ' movimentos de outras pessoas ficam como estão: só quem os adicionou os altera.'],
+    receita: ['Uma receita não leva coluna: numa receita, o Anexo F lê a categoria.',
+      ' receitas não levam coluna: numa receita, o Anexo F lê a categoria.'],
+    outro: ['Um movimento que não é despesa não leva coluna.', ' movimentos que não são despesas não levam coluna.'],
+    aimi: ['Uma despesa de AIMI não leva coluna: vai ao quadro do AIMI.', ' despesas de AIMI não levam coluna: vão ao quadro do AIMI.'],
+    semAnexo: ['Uma despesa não leva coluna: não vai ao Anexo F, porque não é de um imóvel arrendado nesse ano.',
+      ' despesas não levam coluna: não vão ao Anexo F, porque não são de um imóvel arrendado nesse ano.'],
+    contrato: ['Uma despesa não leva as obras antes do arrendamento: é de um dia com contrato em vigor.',
+      ' despesas não levam as obras antes do arrendamento: são de dias com contrato em vigor.']
+  };
+  return chaves.filter(function (k) { return contas[k] > 0 && F[k]; }).map(function (k) {
+    return contas[k] === 1 ? F[k][0] : contas[k] + F[k][1];
+  });
+}
+// as razões que só a coluna tem, pela ordem em que se dizem
+var SEL_RAZOES_COLUNA = ['receita', 'outro', 'aimi', 'semAnexo', 'contrato'];
+
+/* A dica por baixo da coluna do Anexo F, na janela: a quantas despesas a
+   coluna vai, e porque é que as outras linhas não a levam. Refaz-se ao
+   escolher (CW.selColMudou): as obras antes do arrendamento deixam de fora as
+   despesas de dias com contrato.
+   Recebe: col — o valor do seletor ('' sem coluna escolhida); r (opcional)
+   — a seleção já repartida com esse col (selRepartir), para não a repetir.
+   Devolve: o texto da dica (já escapado). */
+function selColDica(col, r) {
+  r = r || selRepartir(col);
+  var n = r.col.length;
+  return esc([n === 1 ? 'Vale para uma despesa.' : 'Vale para ' + n + ' despesas.']
+    .concat(selRazoes(r.contas, SEL_RAZOES_COLUNA)).join(' '));
+}
+
+/* Ao escolher a coluna na janela, refaz a dica dela (selColDica).
+   Devolve: nada — mexe no #selColDica. */
+CW.selColMudou = function () {
+  var d = document.getElementById('selColDica');
+  if (d) d.innerHTML = selColDica(val('selCol'));
+};
+
+/* O seletor da coluna do Anexo F na janela do Editar (CW.selEditar),
+   quando a seleção tem despesas que a levam (selColunaRecusa): «— não mexer
+   —», «Pela categoria» (tira a escolha à mão, e a despesa volta a seguir a
+   regra da categoria — irs-papeis.js:irsColunaDe) e as colunas pelos nomes de
+   dados.js:IRS_COLUNAS. Com despesas que não a levam nenhuma, só a frase de
+   porquê; sem despesas, nada.
+   Recebe: r — a seleção repartida sem coluna escolhida (selRepartir('')).
+   Devolve: o HTML (texto), ou ''. */
+function selColunaHtml(r) {
+  if (!r.col.length) {
+    var porque = selRazoes(r.contas, ['aimi', 'semAnexo']);
+    return porque.length ? '<div class="hint">' + esc(porque.join(' ')) + '</div>' : '';
+  }
+  var opcoes = [{ v: '', label: '— não mexer —' }, { v: 'categoria', label: 'Pela categoria' }]
+    .concat(IRS_COLUNAS.map(function (c) { return { v: c[0], label: c[1] }; }));
+  return '<div><label>Coluna no Anexo F' + sel('selCol', '', opcoes, CW.selColMudou, 'rascunho') + '</label>' +
+    '<div class="hint" id="selColDica">' + selColDica('', r) + '</div></div>';
+}
+
+/* Abre a janela de edição em massa, a do «Editar» da barra: categoria,
+   subcategoria, a coluna do Anexo F das despesas e, com etiquetas
+   definidas, as etiquetas. Só se aplica o que for preenchido — o resto de
+   cada movimento fica como está, e as etiquetas só se acrescentam. As linhas
+   que não posso alterar ficam de fora, e a janela di-lo por cima
+   (selRazoes, selForaFrase). O Aplicar é o selGravar.
    Devolve: nada — abre o modal de edição em massa (ou nada, sem marcas). */
-CW.selEditar = function (parte) {
+CW.selEditar = function () {
   var n = selN();
   if (!n) return;
   var tree = allCats('');
@@ -488,23 +621,20 @@ CW.selEditar = function (parte) {
     Object.keys(tree).map(function (c) { return { v: c, label: c }; })
   );
   var tags = (db.settings.tags || []);
-  /* a barra do ecrã largo abre só uma das partes (o «Mudar categoria» e o
-     «Adicionar etiquetas» do canvas); o «Editar» do telemóvel, as duas */
-  var comCat = parte !== 'tags', comTags = parte !== 'cat' && tags.length;
-  var quantos = n + (n === 1 ? ' movimento' : ' movimentos');
+  var r = selRepartir(''), ficam = selRazoes(r.contas, ['semPerm', 'alheio']).concat(selForaFrase(r.fora) ? [selForaFrase(r.fora)] : []);
 
-  openModal(parte === 'cat' ? 'Mudar a categoria de ' + quantos : parte === 'tags' ? 'Adicionar etiquetas a ' + quantos : 'Editar ' + quantos,
+  openModal('Editar ' + n + (n === 1 ? ' movimento' : ' movimentos'),
     '<div class="form">' +
-      (parte ? '' : '<div class="hint">Só se altera o que preencheres. O resto de cada movimento fica como está.</div>') +
-      (comCat
-        /* a função, e não o nome: o selPick resolve um nome pelo funcaoDaApp,
-           que só conhece nomes de topo — «CW.selCatMudou» não o é, e a
-           subcategoria nunca acompanhava a categoria */
-        ? '<label>Categoria' + sel('selCat', '', cats, CW.selCatMudou, 'rascunho') + '</label>' +
-          '<div id="selSubBox"><label>Subcategoria' +
-            sel('selSub', '', [{ v: '', label: '— não mexer —' }], '', 'rascunho') + '</label></div>'
-        : '') +
-      (comTags
+      '<div class="hint">Só se altera o que preencheres. O resto de cada movimento fica como está.</div>' +
+      (ficam.length ? '<div class="hint amber">' + esc(ficam.join(' ')) + '</div>' : '') +
+      /* a função, e não o nome: o selPick resolve um nome pelo funcaoDaApp,
+         que só conhece nomes de topo — «CW.selCatMudou» não o é, e a
+         subcategoria nunca acompanhava a categoria */
+      '<label>Categoria' + sel('selCat', '', cats, CW.selCatMudou, 'rascunho') + '</label>' +
+      '<div id="selSubBox"><label>Subcategoria' +
+        sel('selSub', '', [{ v: '', label: '— não mexer —' }], '', 'rascunho') + '</label></div>' +
+      selColunaHtml(r) +
+      (tags.length
         ? '<div><div class="flabel" id="selTagsL">Etiquetas</div>' +
           '<div class="chips-fila" id="selTags" role="group" aria-labelledby="selTagsL">' + tags.map(function (g) {
             return '<button type="button" class="chip" aria-pressed="false" data-tag="' + esc(g) +
@@ -513,7 +643,6 @@ CW.selEditar = function (parte) {
           '<div class="hint u-mt-7px">As que marcares são <b>acrescentadas</b>. ' +
           'Nenhuma etiqueta é removida.</div></div>'
         : '') +
-      (parte === 'tags' && !tags.length ? '<div class="hint">Ainda não tens etiquetas: cria-as em Definições → Categorias, etiquetas e IRS.</div>' : '') +
     '</div>',
     '<button class="btn" data-toca="camada" data-click="closeAllModals()">Cancelar</button>' +
     '<button class="btn primary" data-toca="dados" data-click="CW.selGravar()">Aplicar</button>');
@@ -581,29 +710,65 @@ function selForaFrase(k) {
 
 /* Aplica a edição em massa aos movimentos marcados e grava na base. Uma
    categoria nova sem subcategoria escolhida limpa a antiga — ficava a
-   apontar para a árvore errada. Etiquetas só entram, nunca saem. Um lote
-   marcado muda em todas as partes (selAlvos), e conta como um movimento. No
-   fim fecha tudo e sai da seleção.
+   apontar para a árvore errada. Etiquetas só entram, nunca saem. A coluna
+   do Anexo F escreve-se nas despesas que a levam (selColunaRecusa), depois
+   da categoria: com as duas na mesma janela, a coluna escolhida manda, como
+   no formulário de uma despesa; «Pela categoria» tira-a. Uma categoria nova
+   que é o AIMI tira a coluna, como o formulário ao gravar
+   (movimento.js:collectTx). Um lote marcado muda em todas as partes (selAlvos),
+   e conta como um movimento; as linhas que não posso alterar ficam como
+   estão (selRecusaDe). O aviso diz quantos mudaram e porque é que os outros
+   ficaram, com o «Anular» de seis segundos (comDesfazer), que repõe a
+   categoria, a subcategoria, as etiquetas e a coluna de cada um. No fim
+   fecha tudo e sai da seleção.
    Devolve: nada — grava, fecha os modais e sai da seleção (ou avisa por
    toast se nada foi preenchido). */
 CW.selGravar = function () {
-  var cat = val('selCat'), sub = val('selSub');
+  var cat = val('selCat'), sub = val('selSub'), col = val('selCol');
   var tags = [].slice.call(document.querySelectorAll('#selTags .on'))
     .map(function (b) { return b.getAttribute('data-tag'); });
-  if (!cat && !sub && !tags.length) return toast('Não escolheste nada para alterar.');
+  if (!cat && !sub && !tags.length && !col) return toast('Não escolheste nada para alterar.');
 
-  var alvo = selAlvos(), n = alvo.n;
-  alvo.txs.forEach(function (t) {
-    if (cat) { t.category = cat; if (!sub) t.sub = ''; }   // categoria nova, subcategoria antiga não serve
-    if (sub) t.sub = sub;
-    if (tags.length) {
-      t.tags = (t.tags || []).slice();
-      tags.forEach(function (g) { if (t.tags.indexOf(g) < 0) t.tags.push(g); });
+  var r = selRepartir(''), contas = { semPerm: r.contas.semPerm, alheio: r.contas.alheio }, antes = [], n = 0;
+  r.ok.forEach(function (ps) {
+    var copia = ps.map(function (t) {
+      return { id: t.id, category: t.category, sub: t.sub, tags: (t.tags || []).slice(), irsCol: t.irsCol || '' };
+    });
+    var mexeu = false;
+    if (cat || sub || tags.length) {
+      mexeu = true;
+      ps.forEach(function (t) {
+        if (cat) { t.category = cat; if (!sub) t.sub = ''; }   // categoria nova, subcategoria antiga não serve
+        if (sub) t.sub = sub;
+        if (tags.length) {
+          t.tags = (t.tags || []).slice();
+          tags.forEach(function (g) { if (t.tags.indexOf(g) < 0) t.tags.push(g); });
+        }
+        if ((cat || sub) && t.irsCol && irsColunaDe(t).origem === 'lei') t.irsCol = '';
+      });
     }
+    if (col) {
+      var nao = selColunaRecusa(ps, col);
+      if (nao) contas[nao] = (contas[nao] || 0) + 1;
+      else { mexeu = true; ps.forEach(function (t) { t.irsCol = col === 'categoria' ? '' : col; }); }
+    }
+    if (mexeu) { n++; antes = antes.concat(copia); }
   });
-  if (alvo.txs.length) save();
+  if (antes.length) save();
   closeAllModals(); CW.selSair();
-  toast(((n ? n + (n === 1 ? ' movimento alterado.' : ' movimentos alterados.') : '') + ' ' + selForaFrase(alvo.fora)).trim());
+  var razoes = selRazoes(contas, ['semPerm', 'alheio'].concat(SEL_RAZOES_COLUNA));
+  if (selForaFrase(r.fora)) razoes.push(selForaFrase(r.fora));
+  var msg = [n ? n + (n === 1 ? ' movimento alterado.' : ' movimentos alterados.') : ''].concat(razoes).join(' ').trim();
+  if (!n) return toast(msg || 'Nenhum movimento alterado.');
+  comDesfazer(msg, function () {
+    var porId = {};
+    (db.transactions || []).forEach(function (t) { porId[t.id] = t; });
+    antes.forEach(function (a) {
+      var t = porId[a.id];
+      if (!t) return;
+      t.category = a.category; t.sub = a.sub; t.tags = a.tags; t.irsCol = a.irsCol;
+    });
+  });
 };
 
 /* Apaga os movimentos marcados: a confirmação diz quantos são e quanto
@@ -647,16 +812,39 @@ go = function (t) {
   return _go_sel(t);
 };
 
+/* O cabeçalho e o corpo da página com o modo de agora: a caixa de tudo e a
+   contagem no lugar do título (patchHdrSel, que a CSS troca com o
+   body.sel-on), e o espaço da barra do fundo, que nos Movimentos tem duas
+   linhas no telemóvel (estilos.css:body.sel-mov).
+   Devolve: nada — mexe no cabeçalho e nas classes do body. */
+function selVestirPagina() {
+  patchHdrSel();
+  document.body.classList.toggle('sel-on', !!CW.selMode);
+  document.body.classList.toggle('sel-mov', !!CW.selMode);
+}
+
 var _render_sel = render;
 render = function () {
   /* mudar de ecrã sai da seleção: a barra do fundo ficava viva num ecrã
      onde as ações dela já não faziam sentido nenhum */
   if (CW.selMode && tab !== 'transactions') CW.selReset();
+  /* Nos Movimentos, a página veste o modo ANTES de o render pintar, e não só
+     no fim. O render mede (navegacao.js:abasAssentar), e medir faz o layout
+     ali; a lista viva repinta as marcas (lista-movimentos.js:pintarListaTx →
+     selPintar), e com isso o #selCab entrava no cabeçalho ainda com o título
+     à vista. Nesse layout o cabeçalho tinha os dois, 39px mais alto, e a
+     ancoragem do scroll do browser descia a página 39px para segurar a
+     linha; o body.sel-on, a seguir, tirava o título e mudava o espaço do
+     fundo — uma mudança de padding, que a ancoragem não compensa — e a linha
+     tocada ficava 39px acima de onde estava o dedo (medido a 384px, ao entrar
+     pelo toque longo e pelo «Selecionar vários»). Assim o cabeçalho já é o
+     final em todos os layouts do render. Noutro separador não: as Casas
+     vestem o delas (selecao-listas.js), e tirar-lhes o body.sel-on aqui era
+     o mesmo vaivém. */
+  if (tab === 'transactions') selVestirPagina();
   var r = _render_sel.apply(this, arguments);
-  patchHdrSel();
-  document.body.classList.toggle('sel-on', !!CW.selMode);
-  // a barra dos Movimentos tem duas linhas no telemóvel: a folha abre-lhe espaço (estilos.css:body.sel-mov)
-  document.body.classList.toggle('sel-mov', !!CW.selMode);
+  // outra vez no fim: sem linhas o vTransactions sai da seleção, e noutro separador sai sempre
+  selVestirPagina();
   selBarraPor();
   if (CW.selMode) selPintar();
   selCaixasEntram();

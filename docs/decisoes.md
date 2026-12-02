@@ -140,7 +140,17 @@ confere que cada uma aponta para código que existe.
 - 2026-11-28 · As respostas do Martinho à ronda de 11-27: as freguesias do INE, o pai virtual, os movimentos numa folha de cálculo e os Termos (KAN-173, KAN-171, KAN-174, KAN-175, KAN-176)
 - 2026-11-30 · A ronda do kanban de 30/11: a seta das janelas, o seletor da coluna, a página IRS, os quartos, o «É só meu», as rendas pagas em parte, o Lab e a pílula (KAN-129, KAN-151, KAN-152, KAN-153, KAN-154, KAN-171, KAN-174, KAN-177, KAN-178, KAN-179, KAN-180, KAN-181, KAN-182)
 - 2026-11-30 · O nome da coluna muda-se no próprio quadro (KAN-178)
+- 2026-11-30 · Na importação do Splitwise escolhe-se a coluna de cada campo (KAN-185)
+- 2026-11-30 · Os avisos do IRS que mandam fazer levam o botão que o faz, e os cinzentos o «Já vi» (KAN-183, KAN-184)
+- 2026-11-30 · O Lab do back office sai do caminho das respostas-tipo (KAN-186)
+- 2026-11-30 · A ficha do movimento anda pela lista filtrada (KAN-187)
+- 2026-11-30 · A coluna do Anexo F muda-se em vários movimentos pela seleção (KAN-188)
+- 2026-12-01 · A barra da seleção dos Movimentos tem só Editar e Apagar (KAN-188)
 - 2026-12-01 · Na APK, o Google entra pelo browser (KAN-189)
+- 2026-12-02 · A ficha com setas fica na altura máxima (KAN-187)
+- 2026-12-02 · O aviso do reembolso do seguro diz porque pergunta e tem «Não é», que só esconde (KAN-183)
+- 2026-12-02 · O «Não é» do reembolso do seguro passa a «Fechar» (KAN-183)
+- 2026-12-02 · O «Já vi» e o «Mostrar» de «A tratar» com contorno (KAN-191)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5165,6 +5175,84 @@ existiam; só o master o vê, como a lista e as rotas. As de ordem dizem «para 
 quadro as colunas estão lado a lado. Vindo do quadro, cada ação fecha a janela em vez de abrir a lista, porque quem está
 no quadro quer ver o resultado lá.
 
+## 2026-11-30 · Na importação do Splitwise escolhe-se a coluna de cada campo (KAN-185)
+
+«Ao importar do splitwise, devo poder atribuir colunas do splitwise às colunas dos movimentos criados na app» (ticket de
+QA 4d285156, «bloqueia»). A janela só dizia que colunas tinha adivinhado: um cabeçalho que o SW_COLS não conhece deixava
+todas as linhas sem data, e uma coluna a mais antes das pessoas contava como uma pessoa do grupo, e entrava na pergunta
+de quem não é dono e na quota. Os cinco campos que a importação lê passaram a seletores, já com o que a app adivinha.
+São só as colunas: um mapa das categorias do Splitwise para as da app fica de fora, porque o mapCat já lê a categoria e
+a descrição. A mesma coluna em dois campos deixa o outro em «Nenhuma», em vez de dar erro, porque o caso típico é trocar
+duas colunas e o erro encravava a troca. A chave da linha segue as colunas escolhidas: é a regra de sempre (as colunas
+do CSV), e não muda o que o D11 e o D122 a D129 fazem com as linhas.
+
+O mesmo dia, depois do comentário do Martinho com o CSV do grupo dele («Este é o formato exportado pelo splitwise»): os
+cabeçalhos já eram os que a app conhece (Data, Descrição, Categoria, Custo, Moeda), mas o ficheiro vinha codificado duas
+vezes («DescriÃ§Ã£o», «Martinho FÃ© Santos»: o UTF-8 lido como Latin-1 e gravado outra vez, pelo WhatsApp por onde
+passou). A descrição não se encontrava, as 90 despesas entravam como «Despesa Splitwise» e as categorias com acentos
+iam a «Outros»: era isto que os seletores não resolviam, porque o texto continuava estragado. A importação passou a
+repará-lo ao ler, só quando os bytes dão UTF-8 válido, para um ficheiro bom nunca mudar. O mesmo ficheiro trazia um
+«Liquidar todos os saldos» em «Geral», que entrava como despesa de 261,59 €: passou aos nomes do acerto.
+
+## 2026-11-30 · Os avisos do IRS que mandam fazer levam o botão que o faz, e os cinzentos o «Já vi» (KAN-183, KAN-184)
+
+«A app diz para ver a categoria do IRS, mas não consigo alterar a categoria na receita» (ticket de QA 9019f2cd). O
+seletor funcionava: no 8788, a 384 com toque, numa casa de um dono e numa partilhada entre contas, a categoria mudava,
+gravava e chegava à outra conta. Perguntado, o Martinho «não achou onde»: procurava a «categoria do IRS», como a coluna
+do Anexo F das despesas, e o aviso dizia «Rendas › Indemnização» sem dizer que são a Categoria e a Subcategoria. O aviso
+e a dica da receita passaram a dizer os dois campos, e o aviso de um só movimento leva «É uma indemnização» (decisão
+dele). Com vários não, porque nem todos são indemnizações. Com um contrato para ligar, o botão abre a receita já mudada
+em vez de gravar, porque o aviso pede também o contrato e o Cancelar deve deixar tudo como estava.
+
+«A app diz para rever os movimentos, mas não há forma de retirar esse aviso» (ticket de QA 30a181e5). O aviso das
+despesas que a AT não aceita só saía escolhendo a coluna em cada despesa, e nada o dizia. O Martinho escolheu as duas
+saídas: «Confirmar as N» neste aviso, que escreve a coluna «Não dedutível» em cada uma, porque a decisão fica nas
+despesas e uma nova volta a aparecer; e «Já vi» nos outros avisos cinzentos, que só informam. O «Já vi» é por pessoa,
+nas definições da conta, como o silenciar dos prazos, e a marca é o texto do aviso, para voltar quando muda. Esconde só
+na lista da página: o PDF, o CSV e o texto são o que se leva para a declaração, e levam todos.
+
+## 2026-11-30 · O Lab do back office sai do caminho das respostas-tipo (KAN-186)
+
+«No backoffice de prod, carregar num ticket dá rota desconhecida. Há 3 tickets que já foram resolvidos mas continuam em
+resolução» (ticket de QA 44a04bb8). Abrir um pedido pede o detalhe e as respostas-tipo (GET /api/equipa/modelos) ao
+mesmo tempo. O Lab (KAN-167) pôs os modelos de dados do back office no mesmo caminho, e o index.js encaminhava-o para o
+Lab antes das rotas da equipa: fora do dev o Lab responde 404, e nenhum pedido abria. Chegou à produção no promove da
+manhã (PR #184). No dev, o mesmo caminho dava os modelos do Lab no lugar das respostas-tipo. O Lab passou a
+/api/equipa/lab/modelos, porque as respostas-tipo são mais antigas e o guião já as chama por esse nome. Os três
+pedidos presos (os da Marina, com a resposta proposta desde as 13:31) não se fecham daqui: fecha-os quem envia a
+resposta no back office, que voltou a abrir.
+
+## 2026-11-30 · A ficha do movimento anda pela lista filtrada (KAN-187)
+
+«Devo poder navegar pelos gastos filtrados (se aplicável) com setas como nos tickets» (ticket de QA b623d238), escrito
+a conferir as despesas que a Análise aponta. O molde é a janela dos tickets (KAN-168), mas o código é da base
+(componentes.js, a ficha com nav), porque a pílula é do dev. A ordem é a da lista quando a ficha abriu e não muda por
+baixo de quem confere; o que sai do filtro ou é apagado sai dela. A linha continua a chamar txView, porque os testes,
+o percurso e o rasto contam com isso: é o clique, na captura, que diz que veio da lista. Só a ficha do movimento leva
+setas, e apagar pelo ⋯ continua a fechar a janela, com Anular.
+
+## 2026-11-30 · A coluna do Anexo F muda-se em vários movimentos pela seleção (KAN-188)
+
+«Devo poder atribuir categoria do IRS em "massa" vários movimentos selecionados. Fazer 1 a 1 demora muito tempo»
+(ticket de QA 0243308a). Numa despesa, a «categoria do IRS» é a coluna do Anexo F (como no KAN-183, o Martinho chama
+assim à classificação). Vive nas janelas que já existem, Categoria e Editar, porque a barra não leva um quinto botão
+a 375px. Escreve-se só onde o formulário mostraria o seletor: numa casa de uso próprio sem contrato, uma coluna escrita
+fazia a despesa contar na Declaração. Os movimentos de outra pessoa ficam fora do Aplicar inteiro, porque o servidor já
+recusava a mudança e ela sumia no pull seguinte. O Aplicar, que não tinha, ganhou o Anular.
+
+## 2026-12-01 · A barra da seleção dos Movimentos tem só Editar e Apagar (KAN-188)
+
+«Sendo que o botão editar já permite fazer o mesmo que os outros 2 botões, não faz sentido haver esses dois»
+(comentário do Martinho no KAN-188-1). O Editar já mudava a categoria, a subcategoria, a coluna do Anexo F e as
+etiquetas, e os botões Categoria e Etiquetas repetiam-no. Perguntado se o ecrã largo, que não tinha Editar e mostrava
+«Mudar categoria» e «Adicionar etiquetas», ficava como estava, o Martinho escolheu a mesma barra em todos os tamanhos.
+
+No mesmo cartão: «Quando faço long press, a página faz scroll para o topo». Medido a 384px com 117 movimentos: o
+scrollY passava de 4021 para 0. Não era só o toque longo: qualquer repintura dos Movimentos a meio da lista fazia o
+mesmo, até a da sincronização. O render media as abas da área antes de a lista estar cheia, e o browser prendia o
+scroll a 0 com a página mais curta do que o ecrã. Os 39px que sobravam eram do cabeçalho, que só vestia a seleção
+depois de pintar. As abas passaram a medir-se com a vista inteira, e a seleção veste o cabeçalho antes do render.
+
 ## 2026-12-01 · Na APK, o Google entra pelo browser (KAN-189)
 
 «Em prod, no apk não é possível fazer login com o GOOGLE. O ecrã fica branco depois de selecionar a conta google»
@@ -5179,3 +5267,44 @@ ficava com a sessão dela; só com o código, quem apanhasse o endereço de regr
 repetido derruba a linha (409): nem o primeiro a gravar entra. O token da Google não se grava, e a página do browser
 não cria sessão. A entrada com o Google não se prova no dev, porque a porta do dev só abre às contas de teste
 @rendorium.com, que a Google recusa: prova-se localmente com uma ponte falsa, e em produção depois do promove.
+
+## 2026-12-02 · A ficha com setas fica na altura máxima (KAN-187)
+
+«Funciona, mas a altura da janela muda com o conteúdo, e é fácil de clicar fora da janela por engano» (o Martinho, no
+KAN-187-1). A ficha tinha a altura de cada movimento: na folha de baixo, um movimento mais curto baixava o cabeçalho,
+as setas fugiam do dedo e o toque seguinte caía no fundo, que fecha a janela. Uma altura que só cresce continuava a
+mexer as setas quando vinha um mais comprido. Por isso, com setas, a janela fica na altura máxima e só o corpo muda,
+como o palco das fotos e o formulário do imóvel no computador. O fundo continua a fechar, como em todas as janelas:
+com a folha nos 93% do ecrã, sobra pouco onde tocar por engano.
+
+## 2026-12-02 · O aviso do reembolso do seguro diz porque pergunta e tem «Não é», que só esconde (KAN-183)
+
+«Porquê uma indemnização? E se eu não quiser classificar assim?» (o KAN-183 reaberto, depois do «É uma indemnização»
+de 30/11). O aviso dizia «Se compensa rendas que não recebeste, é uma indemnização…» sem dizer porque perguntava, e
+tinha um só botão, o do sim: para quem sabia que o seguro tinha pago uma reparação, não havia saída, e o aviso ficava
+lá. A pergunta vem da lei: a indemnização que compensa rendas é rendimento do Anexo F (natureza 05), e o que reembolsa
+uma despesa não é rendimento, mas a despesa só conta no que pagaste de facto (CIRS art. 41.º n.º 1). A app não sabe o
+que o seguro pagou; só suspeita mais quando o imóvel tem seguro de renda (a despesa Seguros › Renda garantida do ano
+ou do anterior). O aviso passou a dizer primeiro esse porquê — com o imóvel e o prémio, quando há seguro de renda —,
+e a pôr as duas hipóteses lado a lado, cada uma com o seu botão.
+
+O Martinho escolheu o «Não é» que só esconde, e rejeitou o botão que abatia o reembolso a uma despesa escolhida:
+abater continua a fazer-se à mão, a editar a despesa. O «Não é» é por pessoa, como o «Já vi» (cada comproprietário
+decide o que vê), e a marca é por movimento e não pelo texto do aviso: um reembolso novo que chegue faz o aviso
+voltar só com ele, sem trazer os já escondidos. Esconde só na lista da página: o PDF, o CSV e o texto levam-no, como
+os do «Já vi».
+
+## 2026-12-02 · O «Não é» do reembolso do seguro passa a «Fechar» (KAN-183)
+
+«Em vez de "Não é", fica "Fechar"» (o Martinho, no KAN-183-1, ao testar o «Não é» da manhã). O botão faz o mesmo —
+esconde o aviso só para quem toca, com «Anular» e o «Mostrar» —, e só o rótulo mudou: o texto do aviso diz «toca em
+«Fechar»», e o nome acessível começa por «Fechar o aviso» e diz que não é uma indemnização, para quem ouve o botão
+saber o que fechar responde. As marcas já gravadas continuam a valer: os nomes internos (fiscoAvNaoE, as chaves
+«nao_») não mudaram.
+
+## 2026-12-02 · O «Já vi» e o «Mostrar» de «A tratar» com contorno (KAN-191)
+
+«O botão Já vi não parece um botão» (o Martinho, num ticket de QA, no telemóvel em escuro). O «Já vi» e o «Mostrar»
+eram fantasmas — sem fundo nem contorno, com a cor da letra do aviso —, ao lado do «Abrir contrato» com contorno:
+no cartão, liam-se como mais uma linha de texto. Passaram ao .btn.sm, o mesmo dos outros botões do cartão. O fantasma
+fica para onde a cor da ação o distingue do texto (as ligações a cobalto dos filtros e das tarefas).

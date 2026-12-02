@@ -1077,14 +1077,18 @@ function fichaRodape(o){
    Assim a ficha volta a ler a base sozinha — ver, editar, e voltar ao que se
    estava a ver, já mudado.
    Recebe: o — {titulo, corpo, menu (opcional), editar (opcional) com
-   {rotulo, act}, depois (opcional)}, onde titulo, corpo e menu podem ser texto
-   ou função, e depois é chamada com o corpo já no ecrã — é onde se pintam as
-   coisas que o HTML sozinho não traz, como as miniaturas das fotos.
+   {rotulo, act}, depois (opcional), nav (opcional)}, onde titulo, corpo e
+   menu podem ser texto ou função, e depois é chamada com o corpo já no ecrã
+   — é onde se pintam as coisas que o HTML sozinho não traz, como as
+   miniaturas das fotos. Com nav, a ficha anda por uma lista (fichaComNav):
+   nav é {ids, existe, vivo, rotulos}, e o.id é o registo à vista — as
+   funções do descritor leem-no, e o editar pode ser um getter que também o lê.
    Devolve: a camada aberta. */
 function abrirFicha(o){
   const t=x=>(typeof x==='function'?x():x)||'';
   const L=openModal(t(o.titulo),t(o.corpo),fichaRodape(o),t(o.menu));
   if(L)L.ficha=o;                  // é o que marca a camada como ficha, para o refrescarFichas a repintar
+  if(L&&o.nav)fichaComNav(L);
   if(o.depois)try{o.depois()}catch(e){}
   return L;
 }
@@ -1093,22 +1097,401 @@ function abrirFicha(o){
 
    Corre no fim de cada render, que é o sinal que a app já dá quando alguma
    coisa mudou: guardar um formulário aberto por cima de uma ficha deixava-a
-   com os valores de antes por baixo.
+   com os valores de antes por baixo. Uma ficha que anda por uma lista
+   acerta-a primeiro (fichaNavRefrescar): o que saiu da base ou da lista sai
+   dela, e as setas dizem a conta nova.
    Devolve: nada. */
 function refrescarFichas(){
   if(typeof modalStack==='undefined')return;
   const t=x=>(typeof x==='function'?x():x)||'';
   modalStack.forEach(function(L){
     if(!L||!L.ficha)return;
+    if(L.ficha.nav)try{if(!fichaNavRefrescar(L))return}catch(e){}
     let corpo='';
     /* o registo pode ter sido apagado por baixo da ficha; quem apaga já fecha
        a janela, e aqui basta não repintar por cima do que está a sair */
     try{corpo=t(L.ficha.corpo)}catch(e){return}
     if(!corpo)return;
     fillModal(L.el,t(L.ficha.titulo),corpo,fichaRodape(L.ficha),t(L.ficha.menu));
+    if(L.ficha.nav)fichaPintarNav(L);
     if(L.ficha.depois)try{L.ficha.depois()}catch(e){}
   });
 }
+
+/* ================= A FICHA ANDA PELA LISTA (KAN-187) =================
+   Quem confere uma lista abre um registo, lê, e quer o seguinte sem fechar e
+   voltar a tocar. Uma ficha aberta de uma lista (o descritor traz nav) leva
+   no cabeçalho ‹ «k de N» ›, pela ordem da lista quando a janela abriu, que
+   fica igual até fechar; deslizar o corpo para o lado faz o mesmo; ← e →
+   também, sem fita. É o desenho da janela de um ticket de QA (KAN-168), com
+   código da base: a pílula é do dev.
+   Passar troca o registo na mesma janela (fichaMostrar): o título, o corpo, o
+   menu ⋯ e o rodapé — o Editar — passam a ser os do registo à vista, e o
+   refrescarFichas repinta esse. O que é apagado, ou deixa de passar na lista,
+   sai da ordem (fichaNavViva); o que está à vista fica até se sair dele, e,
+   apagado por baixo, dá o lugar ao que estava a seguir (fichaNavRefrescar). */
+// o que nunca começa um deslize entre registos: os campos, o toque longo, quem tem gesto próprio e os menus
+const FICHA_NAO_DESLIZA='input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-lp],[data-pointerdown],'+
+  '[role="slider"],.selpop,.menupop,.ficha-vizinho';
+let _fichaGesto=null;
+/* Corre uma função do descritor com outro registo à vista (o vizinho que
+   entra colado pinta-se com o corpo dele), e devolve o o.id ao que era.
+   Recebe: o — o descritor; id — o registo; f — a função.
+   Devolve: o que a função devolver. */
+function fichaCom(o,id,f){
+  const antes=o.id;o.id=id;
+  try{return f()}finally{o.id=antes}
+}
+/* Prepara uma camada de ficha para andar pela lista: a marca da janela
+   (estilos.css, o bloco da ficha que anda pela lista), o deslize no corpo,
+   as setas, e o que se solta ao fechar.
+   Recebe: L — a camada (com L.ficha.nav).
+   Devolve: nada. */
+function fichaComNav(L){
+  const el=L.el;
+  if(el&&el.classList)el.classList.add('ficha-nav-janela');
+  const corpo=el&&typeof el.querySelector==='function'?el.querySelector('.body'):null;
+  if(corpo&&typeof corpo.addEventListener==='function')corpo.addEventListener('pointerdown',fichaDeslizePousar);
+  const antes=L.aoFechar;
+  L.aoFechar=function(origem){
+    if(_fichaGesto&&_fichaGesto.L===L)fichaDeslizeLargar();
+    if(L.fichaCorrida){const c=L.fichaCorrida;L.fichaCorrida=null;try{c.cancelar()}catch(e){}}
+    fichaTirarVizinho(L);
+    if(typeof antes==='function')antes(origem);
+  };
+  fichaPintarNav(L);
+}
+/* Os registos por onde a ficha anda, sem os que já não existem ou já não
+   passam na lista; o que está à vista fica enquanto existir.
+   Recebe: L — a camada.
+   Devolve: a lista dos ids (também guardada em nav.ids). */
+function fichaNavViva(L){
+  const o=L&&L.ficha,n=o&&o.nav;if(!n)return [];
+  const ok=(f,id)=>{try{return !!f(id)}catch(e){return false}};
+  n.ids=(n.ids||[]).filter(id=>id===o.id?ok(n.existe,id):ok(n.vivo,id));
+  return n.ids;
+}
+/* Antes de repintar a ficha: o registo à vista foi apagado por baixo dela
+   (outro aparelho, a sincronização)? Passa para o que ficou no lugar dele —
+   o seguinte; no último, o anterior. Sem nenhum, fica como estava (quem apaga
+   já fecha a janela). Com um dedo a meio de um deslize, ou uma viagem a
+   correr, não se repinta agora: o render da sincronização não arranca o
+   gesto a ninguém, e a viagem acaba a pintar o registo com a base de então
+   (fichaMostrar).
+   Recebe: L — a camada.
+   Devolve: true se a ficha se pode repintar agora, false se não. */
+function fichaNavRefrescar(L){
+  const o=L.ficha,n=o.nav;
+  if((_fichaGesto&&_fichaGesto.L===L&&_fichaGesto.ativo)||L.fichaCorrida)return false;
+  let existe=false;try{existe=!!n.existe(o.id)}catch(e){}
+  if(!existe){
+    const i=(n.ids||[]).indexOf(o.id);
+    const resto=(n.ids||[]).filter(id=>{if(id===o.id)return false;try{return !!n.vivo(id)}catch(e){return false}});
+    if(resto.length){n.ids=resto;o.id=resto[Math.min(Math.max(i,0),resto.length-1)];}
+  }
+  fichaNavViva(L);
+  return true;
+}
+/* As setas do cabeçalho de uma ficha que anda pela lista: a anterior, a
+   posição («3 de 12», que o leitor de ecrã lê quando muda) e a seguinte.
+   Botões de 44px, desligados (e não escondidos) nas pontas. Sem <span>: o
+   fillModal escreve o menu no primeiro span do cabeçalho.
+   Recebe: i — o lugar do registo (de 0); n — quantos há; r — os rótulos
+   {grupo, anterior, seguinte}.
+   Devolve: o HTML (texto). */
+function fichaNavHtml(i,n,r){
+  r=r||{};
+  return `<div class="ficha-nav" role="group" aria-label="${esc(r.grupo||'Percorrer a lista')}">`+
+    `<button type="button" class="ficha-nav-seta" data-nav="-1" data-toca="vista" data-click="fichaPassar(-1)" aria-label="${esc(r.anterior||'Anterior')}"${i>0?'':' disabled'}>${ic('chev',20)}</button>`+
+    `<div class="ficha-nav-pos" aria-live="polite">${i+1} de ${n}</div>`+
+    `<button type="button" class="ficha-nav-seta" data-nav="1" data-toca="vista" data-click="fichaPassar(1)" aria-label="${esc(r.seguinte||'Seguinte')}"${i<n-1?'':' disabled'}>${ic('chevR',20)}</button>`+
+    `</div>`;
+}
+/* Põe (ou acerta) as setas no cabeçalho, logo antes do menu ⋯. Já lá
+   estando, só mudam o desligado e a posição — o foco fica na seta que se
+   tocou. Com um registo só (ou o à vista fora da lista), saem.
+   Recebe: L — a camada.
+   Devolve: nada. */
+function fichaPintarNav(L){
+  const o=L&&L.ficha,cab=L&&L.el&&typeof L.el.querySelector==='function'?L.el.querySelector('.head'):null;
+  if(!o||!o.nav||!cab||typeof cab.querySelector!=='function')return;
+  const ids=fichaNavViva(L),i=ids.indexOf(o.id),n=ids.length,el=cab.querySelector('.ficha-nav');
+  if(n<2||i<0){if(el&&typeof el.remove==='function')el.remove();return}
+  if(!el){
+    const menu=cab.querySelector('.head > span')||cab.querySelector('span');
+    if(menu&&typeof menu.insertAdjacentHTML==='function')menu.insertAdjacentHTML('beforebegin',fichaNavHtml(i,n,o.nav.rotulos));
+    return;
+  }
+  [].slice.call(el.querySelectorAll('[data-nav]')).forEach(b=>{
+    const d=Number(b.getAttribute('data-nav'));
+    b.disabled=d<0?i<=0:i>=n-1;
+  });
+  const pos=el.querySelector('.ficha-nav-pos');
+  if(pos)pos.textContent=(i+1)+' de '+n;
+}
+/* O registo ao lado do que a ficha mostra, pela ordem dela.
+   Recebe: L — a camada; d — 1 (o seguinte) ou -1 (o anterior).
+   Devolve: o id, ou null na ponta. */
+function fichaVizinho(L,d){
+  const o=L&&L.ficha;if(!o||!o.nav)return null;
+  const ids=fichaNavViva(L),i=ids.indexOf(o.id),j=i+(d>0?1:-1);
+  return i<0||j<0||j>=ids.length?null:ids[j];
+}
+/* Troca o registo que a ficha mostra, sem fechar nem abrir janela: o título,
+   o corpo (do topo), o menu ⋯ e o rodapé passam a ser os dele, e as setas
+   acertam-se. O foco que estava num nó que saiu (ou numa seta que ficou
+   desligada na ponta) volta à janela.
+   Recebe: L — a camada; id — o registo que passa a mostrar.
+   Devolve: nada. */
+function fichaMostrar(L,id){
+  const o=L&&L.ficha;if(!o||!L.el)return;
+  fichaTirarVizinho(L);
+  const t=x=>(typeof x==='function'?x():x)||'';
+  const corpo=fichaCom(o,id,()=>t(o.corpo));if(!corpo)return;
+  o.id=id;
+  L.title=t(o.titulo);
+  fillModal(L.el,L.title,corpo,fichaRodape(o),t(o.menu));
+  const b=typeof L.el.querySelector==='function'?L.el.querySelector('.body'):null;
+  if(b)b.scrollTop=0;
+  L.snap=modalSnap(L.el);L.tocado=false;
+  fichaPintarNav(L);
+  if(o.depois)try{o.depois()}catch(e){}
+  if(typeof folhaOuvirToque==='function')folhaOuvirToque(L.el);
+  try{
+    const ativo=document.activeElement;
+    if(!ativo||ativo===document.body||!document.contains(ativo)||ativo.disabled)focarModal(L.el);
+  }catch(e){}
+}
+/* As setas do cabeçalho: o registo anterior ou o seguinte, com a fita
+   (fichaCorrer). Uma seta tocada a meio de uma viagem acaba essa primeiro.
+   Recebe: d — 1 (o seguinte) ou -1 (o anterior).
+   Devolve: true se passou. */
+function fichaPassar(d){
+  const L=modalTop();
+  if(!L||!L.ficha||!L.ficha.nav)return false;
+  fichaPararCorrida(L);
+  const id=fichaVizinho(L,d);if(!id)return false;
+  fichaCorrer(L,id,d>0?1:-1,0,false);
+  return true;
+}
+/* ← e → passam de registo na ficha de cima, sem fita (um atalho de teclado
+   não anima). Não num campo, nem com uma tecla de modo, nem com um menu aberto.
+   Recebe: e — o keydown (ouvido no documento).
+   Devolve: true se passou. */
+function fichaTecla(e){
+  if(!e||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return false;
+  const L=modalTop();
+  if(!L||!L.ficha||!L.ficha.nav||_fichaGesto)return false;
+  const alvo=e.target;
+  if(alvo&&(/^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName||'')||alvo.isContentEditable))return false;
+  if(typeof document.querySelector==='function'&&document.querySelector('.menupop.on,.selpop.on'))return false;
+  const id=fichaVizinho(L,e.key==='ArrowRight'?1:-1);if(!id)return false;
+  if(typeof e.preventDefault==='function')e.preventDefault();
+  fichaPararCorrida(L);
+  fichaMostrar(L,id);
+  return true;
+}
+/* As peças da fita: o corpo (o que rola), o que ele mostra (o primeiro
+   filho, que não seja um vizinho) e o passo (a largura do corpo).
+   Recebe: L — a camada.
+   Devolve: {corpo, atual, w}, ou null. */
+function fichaPecas(L){
+  const corpo=L&&L.el&&typeof L.el.querySelector==='function'?L.el.querySelector('.body'):null;
+  let atual=corpo?corpo.firstElementChild:null;
+  while(atual&&atual.classList&&atual.classList.contains('ficha-vizinho'))atual=atual.nextElementSibling;
+  if(!corpo||!atual||typeof atual.animate!=='function')return null;
+  return {corpo,atual,w:corpo.clientWidth||0};
+}
+/* Pinta o registo vizinho ao lado do que se vê, para entrar colado a ele
+   (como o vizinho dos tickets e dos separadores): o corpo dele, inerte e
+   escondido do leitor de ecrã, à altura do que se vê do corpo e com a
+   largura do que se vê, a um passo para o lado d. Já pintado para esse
+   registo e esse lado, fica.
+   Recebe: L — a camada; id — o vizinho; d — 1 (à direita) ou -1 (à esquerda); pc — de fichaPecas.
+   Devolve: o elemento do vizinho. */
+function fichaPintarVizinho(L,id,d,pc){
+  let v=L.fichaViz;
+  if(v&&v.getAttribute('data-id')===String(id)&&Number(v.getAttribute('data-d'))===d)return v;
+  fichaTirarVizinho(L);
+  const t=x=>(typeof x==='function'?x():x)||'';
+  v=document.createElement('div');
+  v.className='ficha-vizinho';
+  v.setAttribute('aria-hidden','true');
+  v.setAttribute('inert','');
+  v.setAttribute('data-id',String(id));
+  v.setAttribute('data-d',String(d));
+  v.innerHTML=semEtiquetasQueCorrem(fichaCom(L.ficha,id,()=>t(L.ficha.corpo)));
+  let topo=0,esq=0;
+  try{const cs=getComputedStyle(pc.corpo);topo=parseFloat(cs.paddingTop)||0;esq=parseFloat(cs.paddingLeft)||0}catch(e){}
+  v.style.top=(pc.corpo.scrollTop+topo)+'px';
+  v.style.left=(pc.atual.offsetLeft||esq)+'px';
+  v.style.width=(pc.atual.offsetWidth||Math.max(0,pc.w-2*esq))+'px';
+  v.style.height=Math.max(0,pc.corpo.clientHeight-topo)+'px';
+  v.style.transform='translateX('+(d*pc.w)+'px)';
+  pc.corpo.appendChild(v);
+  L.fichaViz=v;
+  return v;
+}
+/* Tira o vizinho pintado (largou-se, virou-se, ou a janela fechou).
+   Recebe: L — a camada.
+   Devolve: nada. */
+function fichaTirarVizinho(L){
+  const v=L&&L.fichaViz;
+  if(L)L.fichaViz=null;
+  if(v&&v.parentNode)v.parentNode.removeChild(v);
+}
+/* A viagem até outro registo, com o vizinho colado (a fita das fotos,
+   anexos.js:fotoCorrer, e a dos tickets): o que se vê sai para um lado e o
+   vizinho entra do outro. Pelas setas parte parada, no --lento e na
+   --curva-fita; largada por um dedo já vem a andar, e acaba no --medio e na
+   --curva-entra. No fim a ficha passa a mostrar o registo de verdade
+   (fichaMostrar) no mesmo instante em que o vizinho sai. Sem movimento,
+   troca logo.
+   Recebe: L — a camada; id — para onde vai; d — 1 (vem da direita) ou -1
+   (da esquerda); desde — px de onde o que se vê parte; largado — true se
+   foi um dedo a largar.
+   Devolve: nada. */
+function fichaCorrer(L,id,d,desde,largado){
+  const pc=fichaPecas(L);
+  if(!pc||!pc.w||semMovimento())return fichaMostrar(L,id);
+  const v=fichaPintarVizinho(L,id,d,pc);
+  pc.atual.style.transform='';v.style.transform='';
+  const dur=largado?msDoToken('--medio',200):msDoToken('--lento',340);
+  const curva=largado?tokenTexto('--curva-entra','cubic-bezier(0,0,.2,1)'):tokenTexto('--curva-fita','cubic-bezier(.4,0,.2,1)');
+  const de=desde||0,op={duration:dur,easing:curva,fill:'forwards'};
+  const a1=pc.atual.animate([{transform:'translateX('+de+'px)'},{transform:'translateX('+(-d*pc.w)+'px)'}],op);
+  const a2=v.animate([{transform:'translateX('+(de+d*pc.w)+'px)'},{transform:'translateX(0px)'}],op);
+  const c={};
+  const solta=()=>{try{a1.cancel()}catch(e){}try{a2.cancel()}catch(e){}};
+  c.acabar=()=>{if(L.fichaCorrida!==c)return;L.fichaCorrida=null;solta();fichaMostrar(L,id)};
+  c.cancelar=()=>{if(L.fichaCorrida===c)L.fichaCorrida=null;solta();fichaTirarVizinho(L)};
+  L.fichaCorrida=c;
+  a1.onfinish=c.acabar;
+  // a rede de sempre: num separador escondido o onfinish não chega
+  setTimeout(c.acabar,dur+120);
+}
+/* O que se vê volta ao sítio, de onde o dedo o deixou (--medio,
+   --curva-entra, como o regresso dos separadores e das fotos), e o vizinho
+   volta para fora com ele.
+   Recebe: L — a camada; desl — px a que estava; d — o lado do vizinho (0 sem nenhum).
+   Devolve: nada. */
+function fichaAssentar(L,desl,d){
+  const pc=fichaPecas(L),v=L.fichaViz;
+  if(pc)pc.atual.style.transform='';
+  if(v)v.style.transform='translateX('+(d*(pc?pc.w:0))+'px)';
+  if(!pc||!desl||semMovimento()){fichaTirarVizinho(L);return}
+  const dur=msDoToken('--medio',200),op={duration:dur,easing:tokenTexto('--curva-entra','cubic-bezier(0,0,.2,1)')};
+  const a1=pc.atual.animate([{transform:'translateX('+desl+'px)'},{transform:'none'}],op);
+  const a2=v&&d?v.animate([{transform:'translateX('+(desl+d*pc.w)+'px)'},{transform:'translateX('+(d*pc.w)+'px)'}],op):null;
+  const c={};
+  const solta=()=>{try{a1.cancel()}catch(e){}try{if(a2)a2.cancel()}catch(e){}};
+  c.acabar=()=>{if(L.fichaCorrida!==c)return;L.fichaCorrida=null;solta();fichaTirarVizinho(L)};
+  c.cancelar=c.acabar;
+  L.fichaCorrida=c;
+  a1.onfinish=c.acabar;
+  setTimeout(c.acabar,dur+120);
+}
+/* Acaba já a viagem (ou o regresso) em curso: uma seta, uma tecla ou um
+   dedo a meio dela — chega ao fim de uma vez.
+   Recebe: L — a camada.
+   Devolve: nada. */
+function fichaPararCorrida(L){
+  const c=L&&L.fichaCorrida;
+  if(c)c.acabar();
+}
+/* O dedo (ou a caneta) pousou no corpo de uma ficha que anda pela lista:
+   talvez seja um deslize de lado. O gesto decide-se aos 10px
+   (fichaDeslizeMove) — na vertical é a rolagem do corpo ou a folha a fechar
+   (folhaPousar), na horizontal é dele; um que começa num campo, num menu, no
+   que tem toque longo ou gesto próprio, ou no que rola de lado, nunca é
+   dele. O rato não arrasta (seleciona texto). Um dedo que pousa a meio de
+   uma viagem acaba-a.
+   Recebe: e — o pointerdown no .body.
+   Devolve: nada — liga os ouvintes do documento. */
+function fichaDeslizePousar(e){
+  if(_fichaGesto||!e||e.button>0||e.isPrimary===false||AVISO_PONTEIROS.indexOf(e.pointerType)<0)return;
+  const L=modalTop();
+  if(!L||!L.ficha||!L.ficha.nav||!L.el)return;
+  const corpo=e.currentTarget,alvo=e.target;
+  if(!corpo||!alvo||typeof alvo.closest!=='function'||alvo.closest(FICHA_NAO_DESLIZA))return;
+  if(typeof L.el.contains==='function'&&!L.el.contains(corpo))return;
+  for(let x=alvo;x&&x!==corpo;x=x.parentElement)if(typeof sepRolaDeLado==='function'&&sepRolaDeLado(x))return;
+  fichaPararCorrida(L);
+  if(fichaNavViva(L).length<2)return;
+  _fichaGesto={L,corpo,id:e.pointerId,x0:e.clientX,y0:e.clientY,ativo:false,desl:0,d:0,alvo:null,w:0,vx:0,xa:e.clientX,ta:Date.now(),mexe:false};
+  document.addEventListener('pointermove',fichaDeslizeMove);
+  document.addEventListener('pointerup',fichaDeslizeFim);
+  document.addEventListener('pointercancel',fichaDeslizeFim);
+}
+/* O dedo andou: aos 10px decide-se o eixo — na vertical o gesto larga-se
+   (é a rolagem, ou a folha); na horizontal é dele, e a folga de decidir não
+   conta (arranca colado ao dedo). O que se vê segue o dedo e o vizinho desse
+   lado entra colado (fichaPintarVizinho); na ponta não há vizinho e resiste
+   (avisoElastico, a curva do sepElastico). Sem movimento não segue o dedo.
+   Recebe: e — o pointermove.
+   Devolve: nada. */
+function fichaDeslizeMove(e){
+  const g=_fichaGesto;
+  if(!g||e.pointerId!==g.id)return;
+  if(modalTop()!==g.L)return fichaDeslizeFim({type:'pointercancel',pointerId:g.id});
+  let dx=e.clientX-g.x0;const dy=e.clientY-g.y0;
+  if(!g.ativo){
+    if(Math.abs(dx)<=10&&Math.abs(dy)<=10)return;
+    if(Math.abs(dy)>=Math.abs(dx)){fichaDeslizeLargar();return}
+    const pc0=fichaPecas(g.L);
+    if(!pc0||!pc0.w){fichaDeslizeLargar();return}
+    g.ativo=true;
+    g.x0+=dx<0?-10:10;dx=e.clientX-g.x0;
+    g.w=pc0.w;g.mexe=!semMovimento();
+    try{g.corpo.setPointerCapture(g.id)}catch(x){}
+    closePops();
+    if(g.corpo.classList)g.corpo.classList.add('ficha-a-deslizar');
+  }
+  const agora=Date.now(),dt=agora-g.ta;
+  // a velocidade dos últimos instantes, alisada: é ela que diz se foi um sacudir
+  if(dt>0)g.vx=.6*((e.clientX-g.xa)/dt)+.4*g.vx;
+  g.xa=e.clientX;g.ta=agora;
+  const d=dx<0?1:-1,alvo=dx?fichaVizinho(g.L,d):null;
+  g.alvo=alvo;g.d=alvo?d:0;
+  g.desl=alvo?dx:avisoElastico(dx,g.w);
+  if(!g.mexe)return;
+  const pc=fichaPecas(g.L);if(!pc)return;
+  if(alvo){
+    const v=fichaPintarVizinho(g.L,alvo,d,pc);
+    v.style.transform='translateX('+(g.desl+d*pc.w)+'px)';
+  }else fichaTirarVizinho(g.L);
+  pc.atual.style.transform='translateX('+g.desl+'px)';
+}
+/* Tira os ouvintes do deslize e esquece-o.
+   Devolve: o gesto que estava em curso (ou null). */
+function fichaDeslizeLargar(){
+  const g=_fichaGesto;
+  document.removeEventListener('pointermove',fichaDeslizeMove);
+  document.removeEventListener('pointerup',fichaDeslizeFim);
+  document.removeEventListener('pointercancel',fichaDeslizeFim);
+  _fichaGesto=null;
+  if(g&&g.corpo&&g.corpo.classList)g.corpo.classList.remove('ficha-a-deslizar');
+  return g;
+}
+/* O dedo saiu: passado um quarto da largura, ou com um sacudir, vira para o
+   vizinho (fichaCorrer, a partir de onde o dedo o deixou; a regra das fotos,
+   anexos.js:fotoDecide); antes disso, ou com um pointercancel, volta ao
+   sítio (fichaAssentar). O clique que o browser dá a seguir a um deslize
+   engole-se (o mesmo do arrasto da folha).
+   Recebe: e — o pointerup ou o pointercancel.
+   Devolve: nada. */
+function fichaDeslizeFim(e){
+  const g=_fichaGesto;
+  if(!g||(e&&e.pointerId!==g.id))return;
+  fichaDeslizeLargar();
+  if(!g.ativo)return;
+  _folhaEngole=Date.now()+350;
+  const vira=!!(e&&e.type!=='pointercancel'&&g.alvo&&fotoDecide(g.desl,g.w,g.vx)===g.d);
+  if(!vira)return fichaAssentar(g.L,g.mexe?g.desl:0,g.d);
+  if(!g.mexe)return fichaMostrar(g.L,g.alvo);
+  fichaCorrer(g.L,g.alvo,g.d,g.desl,true);
+}
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('keydown',fichaTecla);
 
 /* o botão “voltar” do Android fecha primeiro o que estiver aberto (janela ou menu).
    Uma única sentinela no histórico enquanto houver camadas: voltar fecha a de cima

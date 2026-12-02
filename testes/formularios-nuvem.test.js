@@ -222,6 +222,12 @@ describe('o resto da base', () => {
     app.swMapModal();
     conferir('importar Splitwise', abertas[0].b, { obrigatorios: [], deixados: ['sw_prop'] });
     assert.match(abertas[0].b, /Lançar em que imóvel\? <span class="req">\*<\/span>/);
+    // a coluna de cada campo (KAN-185): a data e o montante com asterisco, os outros sem
+    assert.match(abertas[0].b, /<label>Data <span class="req">\*<\/span><div class="sel" id="sel_sw_col_data">/);
+    assert.match(abertas[0].b, /<label>Montante <span class="req">\*<\/span><div class="sel" id="sel_sw_col_custo">/);
+    for (const [rot, id] of [['Descrição', 'desc'], ['Categoria', 'cat'], ['Moeda', 'moeda']]) {
+      assert.match(abertas[0].b, new RegExp('<label>' + rot + '<div class="sel" id="sel_sw_col_' + id + '">'), rot);
+    }
     assert.doesNotMatch(abertas[0].b, /sw_quota/, 'a quota é a do imóvel: a Declaração reparte');
     assert.match(abertas[0].b, /<label>Só desde<input id="sw_desde" type="date"/);
   });

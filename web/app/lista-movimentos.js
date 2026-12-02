@@ -822,6 +822,48 @@ function txLimparFiltro(qual){
    movimentos e, por lote, a primeira parte com _partes), para a lista se
    poder repintar sozinha sem voltar a filtrar e a ordenar tudo. */
 let txLista=[];
+/* O id da linha da lista em que o clique a correr agora tocou (txMarcarToque),
+   para a ficha saber que abriu da lista e andar por ela (KAN-187). A ação da
+   linha continua a ser txView('id'), a mesma dos avisos: é o clique, e não a
+   ação, que diz de onde veio. */
+let txToqueNaLinha='';
+/* Ouvido no documento, na captura (antes da ação da linha): guarda o id da
+   linha do #txLista onde o clique caiu — um dedo, o rato, ou o Enter numa
+   linha com foco —, e esquece-o logo que esse clique acaba de correr.
+   Recebe: e — o click.
+   Devolve: o id guardado ('' fora de uma linha). */
+function txMarcarToque(e){
+  const alvo=e&&e.target,el=alvo&&typeof alvo.closest==='function'?alvo.closest('#txLista [data-lp^="tx:"]'):null;
+  const id=el&&typeof el.getAttribute==='function'?String(el.getAttribute('data-lp')||'').slice(3):'';
+  txToqueNaLinha=id;
+  if(id)setTimeout(()=>{if(txToqueNaLinha===id)txToqueNaLinha=''},0);
+  return id;
+}
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('click',txMarcarToque,true);
+/* Por onde a ficha de um movimento anda (movimento.js:txView): as linhas que
+   a lista dos Movimentos mostra agora (txLista: com os filtros, a pesquisa e a
+   ordem; um lote é uma linha, com o id da primeira parte), quando a ficha abre
+   de um toque numa dessas linhas e há mais do que uma. De outro sítio — um
+   aviso, a Visão geral, os saldos —, nenhuma. O toque gasta-se aqui: uma
+   segunda ficha aberta no mesmo clique já não vem da lista.
+   Recebe: id — o do movimento que abre.
+   Devolve: a lista dos ids, ou null (sem setas). */
+function txNavDaLista(id){
+  const tocado=txToqueNaLinha;txToqueNaLinha='';
+  if(!id||tocado!==id||tab!=='transactions')return null;
+  const ids=txLista.map(t=>t.id);
+  return ids.length>1&&ids.indexOf(id)>-1?ids:null;
+}
+/* Um movimento ainda pertence à ficha que anda pela lista? Existe, e — com os
+   Movimentos atrás da janela — continua entre as linhas que a lista mostra
+   (txLista, refeita a cada render: apagado, ou já fora do filtro depois de o
+   alterar, sai).
+   Recebe: id — o id da linha.
+   Devolve: true ou false. */
+function txVivoNaLista(id){
+  if(!(db.transactions||[]).some(x=>x.id===id))return false;
+  return tab!=='transactions'||txLista.some(t=>t.id===id);
+}
 /* O tom de um tipo de movimento, para o quadrado do ícone e para o valor: a
    receita verde, a despesa laranja, a prestação roxa, a dívida e o acerto em
    cobalto (o canvas). Diz também o ícone e a classe do valor.

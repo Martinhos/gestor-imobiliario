@@ -556,10 +556,6 @@ function render(){
   /* quem está a escrever na pesquisa não perde o campo: a barra fica e a
      vista troca-se à volta dela (vistas.js:pintarAVoltaDaPesquisa) */
   if(!pintarAVoltaDaPesquisa(view(),html))view().innerHTML=html;
-  /* as abas da área saem da cabeça da vista para a casa delas, por cima do
-     #view (navegacao.js:abasAssentar): a mesma fila fica o mesmo nó, e o
-     realce desliza para a aba nova em vez de nascer já lá */
-  abasAssentar();
   pintarListasVivas();             // as listas vivas, pela mesma via
   reporRolagemDoPainel(rolou);
   /* O que cada serviço pinta DEPOIS de o HTML estar posto — registado com
@@ -569,6 +565,17 @@ function render(){
      acerta linha a linha sem passar por aqui), as rendas dos grupos dos
      contratos, a criação rápida da visão geral, as miniaturas dos imóveis. */
   const depois=depoisDoSeparador(tab);if(depois)depois();
+  /* As abas da área saem da cabeça da vista para a casa delas, por cima do
+     #view (navegacao.js:abasAssentar): a mesma fila fica o mesmo nó, e o
+     realce desliza para a aba nova em vez de nascer já lá. Só com a vista
+     inteira, depois do «depois»: as abas medem-se (abasApertar,
+     abasPolegarEm), e medir obriga o browser a fazer o layout ali. Com o
+     #txLista ainda vazio, a página dos Movimentos ficava mais curta do que o
+     ecrã, o browser prendia o scroll a 0, e a lista voltava cheia com a
+     página no topo — medido: scrollY 4021 → 0 a cada repintura a meio da
+     lista (o toque longo que entra na seleção, o «Selecionar vários», o
+     Cancelar, a sincronização). */
+  abasAssentar();
   tornarFocavel(view());
   marcarDatasVazias(view());
   /* Numa microtarefa, e não já: o render é embrulhado quatro vezes pela camada

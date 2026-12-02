@@ -2363,6 +2363,34 @@ abrirFicha devolve: o refrescarFichas repinta as fichas também com outra
 janela por cima, e o componentes.js:paintThumbs sem raiz procura na janela
 de cima (imovel.js:propView guarda a camada e passa-a).
 
+A ficha de um movimento aberta de uma linha da lista dos Movimentos anda
+pela lista, com o desenho da janela de um ticket: no cabeçalho, logo antes
+do menu ⋯, ‹ «k de N» › (botões de 44px, desligados nas pontas, «Movimento
+anterior» e «Movimento seguinte»). A ordem é a das linhas à vista quando a
+ficha abriu, com os filtros, a pesquisa e a ordem, e um lote é uma linha;
+fica igual até a ficha fechar (lista-movimentos.js:txNavDaLista). Quem diz
+que a ficha abriu da lista é o clique na linha, e não a ação
+(lista-movimentos.js:txMarcarToque): a linha continua a chamar txView, como
+os avisos. Deslizar o corpo para o lado faz o mesmo, com as regras do
+carrossel das fotos — o eixo decide-se aos 10px, vira passado um quarto da
+largura ou com um sacudir, o vizinho entra colado, nas pontas resiste —, só
+com o dedo e a caneta, e nunca a partir de campos, menus, de um toque longo
+ou do que rola de lado; o gesto vertical continua a ser a rolagem e o
+arrasto da folha. ← e → trocam sem animação. Passar troca o movimento na
+mesma janela (componentes.js:fichaMostrar): o título, o corpo, o menu ⋯ e o
+Editar passam a ser os do movimento à vista, e o refrescarFichas repinta
+esse. O que é apagado, ou deixa de passar no filtro, sai da ordem
+(componentes.js:fichaNavViva); o que está à vista fica até se sair dele e,
+apagado por baixo, dá o lugar ao seguinte (componentes.js:fichaNavRefrescar).
+Com um dedo a meio do deslize, um render não repinta a ficha. Aberta de
+outro sítio (um aviso, a Visão geral, os saldos), a ficha não tem setas. O
+mecanismo é da ficha (abrirFicha com nav), e por agora só o movimento o usa.
+Com setas, a janela fica na altura máxima (a folha de baixo nos 93% do ecrã,
+a centrada no max-height dela) e só o corpo muda, com o rodapé em baixo
+(estilos.css:.ficha-nav-janela): passar de um movimento comprido a um curto
+não mexe o cabeçalho, e as setas ficam debaixo do dedo. O max-height do
+teclado e do guia continua a mandar.
+
 E uma janela ou se lê ou se edita, nunca as duas coisas: uma janela com
 «Editar» no rodapé não pode ter campos (testes/ui/invariantes.js). Sem essa
 regra, o caminho mais curto de acrescentar mais um campo à ficha é escrever
@@ -3548,7 +3576,30 @@ abre ou o que faz (fisco.js:fiscoRotuloDoAviso: «Abrir contrato», «Ver
 imóveis», «Marcar como enviado» no do IHRU, «Responder» no do inquilino
 empresa e nos que abrem uma pergunta do contrato). Um aviso que se resolve
 no próprio sítio leva também o botão que o faz, primeiro: «É só meu» no dos
-donos fora da app, «Marcar as N como emitidas» no dos recibos. Com vários
+donos fora da app, «Marcar as N como emitidas» no dos recibos, «É uma
+indemnização» no do reembolso do seguro, «Confirmar as N» no das despesas
+que a AT não aceita. Um aviso que pergunta diz primeiro porque pergunta e
+põe as hipóteses lado a lado, cada uma com o seu botão: o do reembolso do
+seguro diz que o imóvel tem seguro de renda, com o prémio pago, ou que a app
+não sabe o que o seguro pagou (fisco-avisos.js:fiscoAvTextoDoSeguro), e
+depois as rendas que não recebeste (uma indemnização, que se declara) e a
+despesa que o seguro pagou (não é rendimento, e abate-se a ela). A segunda
+resposta, «Fechar», é secundária e vem a seguir à primária, ou sozinha à
+frente quando a primária não cabe (vários reembolsos, uma receita de outra
+pessoa); o que abre fica sempre no fim. O nome acessível dela começa pelo
+rótulo e diz o que fechar quer dizer («Fechar o aviso: não é uma
+indemnização»). O «Fechar» só esconde
+(fisco.js:fiscoAvNaoE): a receita fica como está, e a Declaração conta-a como
+antes. Esconde os reembolsos que o aviso lista nesse momento, por pessoa,
+com uma marca por movimento — um reembolso novo faz o aviso voltar só com
+ele —, com «Anular». Os cinzentos sem botão próprio levam «Já vi»
+(fisco.js:fiscoAvJaVi), que os esconde dessa lista, por pessoa, até o texto
+mudar. Os escondidos, do «Já vi» e do «Fechar», saem da numeração e da
+contagem, e uma linha «N avisos vistos» por baixo da lista tem o «Mostrar»
+que os devolve (fisco.js:fiscoAvMostrarVistos). O «Já vi» e o «Mostrar» têm
+o contorno dos outros botões do cartão (.btn.sm), e nunca o fantasma: sem
+fundo nem contorno, com a letra da frase, liam-se como texto solto. O PDF, o
+CSV e o texto levam-nos todos. Com vários
 movimentos, o botão abre os Movimentos já filtrados pelo ano, o imóvel, a
 categoria e o contrato (fisco-avisos.js:fiscoAvToqueMovs), e o do selo abre a
 despesa já preenchida, com 10 % da renda e o dia do pagamento
@@ -3637,7 +3688,13 @@ o aviso diz que a compensação do IHRU não é rendimento
 noutra conta da casa dizem quem as lançou, e o toque leva a quem as pode
 mudar; as sem imóvel nem categoria são âmbar. O reembolso do seguro é âmbar
 e diz sempre as duas hipóteses: abate-se à despesa que reembolsa, ou é a
-indemnização (natureza 05); o do condomínio que já abateu é cinzento; o do
+indemnização (natureza 05), e diz os dois campos que a mudam, a Categoria e
+a Subcategoria (a dica da receita também, movimento.js:txDicaDaReceita).
+Com um só movimento, que eu possa alterar, leva «É uma indemnização»
+(fisco-avisos.js:fiscoAvEIndemnizacao): passa-o à subcategoria da
+Indemnização pelo id e, com um contrato para ligar, abre a receita já
+mudada no campo Contrato, sem gravar antes do Guardar; sem contrato grava
+logo, com Anular. O do condomínio que já abateu é cinzento; o do
 Estado, num imóvel com IMI, selo ou taxas nos gastos, abate-se a eles, e o do
 IRS não conta. As despesas sem imóvel de quem declara são âmbar; as que
 contam com a casa vazia por a coluna ter sido escolhida à mão, cinzentas. As
@@ -3656,7 +3713,11 @@ meses por responder são âmbar, com o «Responder» na pergunta do contrato;
 com «Não», cinzentas. As despesas do seguro multirriscos, do fundo de
 reserva, da reparação de eletrodomésticos, do notário e dos registos e da
 avaliação, que a AT não aceita, dizem-se a cinzento, com o total e o porquê
-de cada uma (fisco-avisos.js:fiscoAvNaoAceites). Um imóvel que conta por
+de cada uma (fisco-avisos.js:fiscoAvNaoAceites), e «Confirmar as N»
+(fisco-avisos.js:fiscoAvConfirmarNaoAceites) escreve em cada uma que eu
+possa alterar a coluna «Não dedutível», como escolhê-la na ficha: os gastos
+não mudam, o aviso deixa de as listar, e uma nova volta a aparecer. Com
+Anular; as de outra pessoa ficam, e diz-se. Um imóvel que conta por
 inteiro para um dono só, sem estar confirmado que não há outros donos fora
 da app, é âmbar, um aviso por imóvel, e pergunta «há mais donos além de
 ti?» — «É só meu» grava a resposta, «Há outros donos» abre a pergunta
@@ -4575,6 +4636,26 @@ app tem um dono só, sem comproprietários fora da app escritos, a janela pede
 as quotas dos outros donos na ficha do imóvel, com «Escrever as quotas»
 (splitwise.js:swEscreverQuotas).
 
+A janela tem um seletor por campo do movimento — Data, Montante,
+Descrição, Categoria e Moeda (splitwise.js:swCamposHtml) —, e cada opção é
+uma coluna do CSV, com o nome do cabeçalho e o exemplo da primeira linha.
+Abrem com o que a app adivinha pelo nome do cabeçalho nas línguas do
+Splitwise (splitwise.js:swAdivinhar), e cada CSV novo volta a esse ponto.
+A Data e o Montante são obrigatórios: sem eles a pré-visualização pede-os e
+o Importar dá o erro junto do seletor. Sem a Descrição, a despesa fica
+«Despesa Splitwise»; sem a Categoria, conta só a descrição; sem a Moeda, é
+euro. A mesma coluna não serve dois campos: escolhida num, o outro passa a
+«Nenhuma» (ou fica por escolher, se é obrigatório), e a janela diz qual
+(splitwise.js:swCampoMudou). As pessoas do grupo são as colunas depois da
+última escolhida (splitwise.js:swColunas), e a janela lista-as. A escolha
+manda em tudo o que lê colunas — a pré-visualização, a pergunta de quem não
+é dono, a quota e a chave da linha —, por isso reimportar com outra escolha
+pode não reconhecer as linhas já importadas. Um CSV codificado duas vezes
+(o UTF-8 lido como Latin-1 e gravado outra vez, como chega o do Splitwise
+depois de passar por uma app de mensagens: «DescriÃ§Ã£o») lê-se reparado
+antes de tudo (splitwise.js:swRepararCodificacao), só quando os bytes dão
+UTF-8 válido, e a janela di-lo.
+
 A categoria vem da categoria do Splitwise e, quando ela não diz nada
 («General»), da descrição (splitwise.js:mapCat): o IMI e o AIMI às
 subcategorias que o IRS lê, a prestação do crédito à habitação, o
@@ -4583,7 +4664,8 @@ confirmar. Os nomes de origem passam aos desta conta pelo id
 (splitwise.js:swNaConta). A pré-visualização mostra, por grupo, a categoria
 e a coluna do Anexo F, e diz quantas ficam a confirmar.
 
-Ficam de fora, contados: os acertos entre as pessoas, pelo nome e, como
+Ficam de fora, contados: os acertos entre as pessoas, pelo nome (o
+pagamento de uma a outra e o «Liquidar todos os saldos» do grupo) e, como
 rede, pela forma da linha (splitwise.js:swEhAcerto); os custos negativos,
 que são reembolsos e não despesas; as linhas noutra moeda, até se escrever
 o valor em euros, e a moeda vai às notas; as que já estão na base do
@@ -5543,38 +5625,54 @@ nuvem. Ao contrário dos Movimentos, a caixa de tudo e o «Selecionar vários»
 ficam no ecrã largo (estilos.css:.lst-sel-cab, com a classe body.lst-sel),
 porque estas listas não têm caixas na tabela.
 
+A barra das ações dos Movimentos (cloud/selecao.js:selBarraHtml) é a das» e acabam em «…que repõe a categoria, a subcategoria, as etiquetas e a coluna.» por:
+
 A barra das ações dos Movimentos (cloud/selecao.js:selBarraHtml) é a das
 Casas: × Cancelar, a contagem ao meio — «2 selecionados», e sem nada marcado
-«toca nos movimentos», como o «toca nos cartões» delas — e as ações, que
-aqui são as dos Movimentos: Mudar categoria, Adicionar etiquetas (com
-etiquetas definidas), Editar e Apagar N, paradas sem nada marcado
-(data-precisa). É um nó do body, posto como o das Casas
+«toca nos movimentos», como o «toca nos cartões» delas — e as duas ações dos
+Movimentos, as mesmas em todos os tamanhos: Editar e Apagar N, paradas sem
+nada marcado (data-precisa). O Editar é a porta de tudo o que se muda de uma
+vez (categoria, subcategoria, coluna no Anexo F, etiquetas): não há botões
+à parte para uma só destas coisas. É um nó do body, posto como o das Casas
 (cloud/selecao.js:selBarraPor): fica de render para render, a selCabPintar
-só lhe acerta os números, e só se refaz quando as etiquetas aparecem ou
-somem. Não é da vista: não anda com o #view.
+só lhe acerta os números. Não é da vista: não anda com o #view.
 
-No telemóvel tem duas linhas, como na prévia que o Martinho escolheu: em
-cima o Cancelar e a contagem, com o quanto somam por baixo
-(«somam −223,61 €», cloud/selecao.js:selSomaTexto); em baixo os botões lado
-a lado, em partes iguais, cada um com o ícone por cima de um rótulo curto —
-«Categoria», «Etiquetas», «Editar», «Apagar 2» (cloud/selecao.js:selBotaoHtml,
-estilos.css:.sel-rot-curto). A 375px cabem os quatro sem régua, com 54px de
-alto. A contagem fica ao meio da barra: as duas colunas de lado repartem o
-resto, e a do Cancelar só cresce o que ele precisar. Com 120px, a barra abre
-espaço por baixo da lista e sobe o «Topo» flutuante (estilos.css:body.sel-mov,
-a classe que o render da seleção põe).
+No telemóvel tem duas linhas: em cima o Cancelar e a contagem, com o quanto
+somam por baixo («somam −223,61 €», cloud/selecao.js:selSomaTexto); em baixo
+o Editar e o Apagar lado a lado, a meias, com o ícone à frente do rótulo e
+48px de alto (cloud/selecao.js:selBotaoHtml, estilos.css:.sel-fundo.mov-sel).
+A contagem fica ao meio da barra: as duas colunas de lado repartem o resto,
+e a do Cancelar só cresce o que ele precisar. A barra abre espaço por baixo
+da lista e sobe o «Topo» flutuante (estilos.css:body.sel-mov, a classe que o
+render da seleção põe).
 
 A partir de 901px é a barra azul-noite das Casas e do canvas, numa linha:
-× Cancelar, «N selecionados · somam X» ao meio, e «Mudar categoria»,
-«Adicionar etiquetas» e «Apagar N» por extenso (estilos.css:.sel-rot-longo);
-o Editar sai, porque os outros dois o repartem. Os botões têm os fundos dos
-véus da barra lateral — --side-hover em repouso, --side-on por baixo do
-rato, este só em @media(min-width:901px) and (hover:hover) and
-(pointer:fine). A soma não se corta
-(estilos.css:.sel-fundo, o .sel-info com flex:1 0 auto): sem lugar, os
-botões descem. A edição em massa abre só a parte que o botão pede
-(CW.selEditar('cat'), CW.selEditar('tags'); o Editar abre as duas), e as
-etiquetas são chips com aria-pressed.
+× Cancelar, «N selecionados · somam X» ao meio, «Editar» e «Apagar N». Os
+botões têm os fundos dos véus da barra lateral — --side-hover em repouso,
+--side-on por baixo do rato, este só em @media(min-width:901px) and
+(hover:hover) and (pointer:fine). A soma não se corta (estilos.css:.sel-fundo,
+o .sel-info com flex:1 0 auto): sem lugar, os botões descem. A janela do
+Editar (cloud/selecao.js:CW.selEditar, «Editar N movimentos») tem a
+categoria, a subcategoria, a Coluna no Anexo F (cloud/selecao.js:selColunaHtml)
+quando a seleção tem despesas que a levam, e as etiquetas como chips com
+aria-pressed quando há etiquetas definidas. A coluna tem «— não mexer —»,
+«Pela categoria» (tira a escolha à mão) e as colunas de dados.js:IRS_COLUNAS.
+Não a levam as receitas (numa receita o Anexo F lê a categoria), o AIMI, as
+despesas onde o Anexo F não se aplica (movimento.js:txAnexoFAplica) e as
+obras antes do arrendamento num dia com contrato em vigor
+(cloud/selecao.js:selColunaRecusa); a dica diz a quantas vale e porquê
+(cloud/selecao.js:selColDica). Com a categoria e a coluna na mesma janela,
+a coluna escolhida manda. As linhas que não posso alterar
+(acessos.js:podeEditar, movimento.js:recusaDoLote) ficam fora do Aplicar
+inteiro, e a janela e o aviso dizem-no. O Aplicar tem o Anular
+(componentes.js:comDesfazer), que repõe a categoria, a subcategoria, as
+etiquetas e a coluna.
+
+Entrar e sair da seleção não mexe na página: a linha tocada fica debaixo do
+dedo. O render mede as abas da área só com a vista inteira, depois do
+«depois» do separador (vistas.js:render, navegacao.js:abasAssentar), e a
+seleção dos Movimentos veste o cabeçalho e o body antes de o render pintar
+(cloud/selecao.js:selVestirPagina).
 
 A seleção diz um número e um verbo. A confirmação de apagar soma com o sinal
 do dinheiro, como a barra (cloud/selecao.js:CW.selApagar usa o selSomaTexto):
@@ -8531,7 +8629,10 @@ Remover o atual esquece-o. No back office e nas páginas não há atual. A ordem
 por nome ou por criação; o arrasto é o das fotos do imóvel. «Usar» só existe numa
 conta de teste: confirma com o que se perde e substitui os dados da conta numa
 transação só, nunca numa conta normal nem em produção; no back office e nas
-páginas públicas a janela só organiza. Quando um ticket precisa de dados que
+páginas públicas a janela só organiza. No back office a janela fala com
+/api/equipa/lab/modelos (worker/src/rotas/modelos.js:LAB_DA_EQUIPA), e nunca
+com /api/equipa/modelos, que é das respostas-tipo dos pedidos: o Lab nesse
+caminho deixou a produção sem abrir nenhum pedido (KAN-186). Quando um ticket precisa de dados que
 nenhum modelo tem, o Claude escreve o cenário e cria-o para quem o pediu.
 
 A pílula abre «Novo ticket» e «Ver tickets». A pílula é uma vista

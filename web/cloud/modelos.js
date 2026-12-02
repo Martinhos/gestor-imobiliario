@@ -27,7 +27,7 @@
    datas tal como estavam. Depois lê-se o estado, como se outro aparelho
    tivesse mudado os dados (cloud/nucleo.js:pullNow).
 
-   No back office do dev a mesma janela fala com /api/equipa/modelos
+   No back office do dev a mesma janela fala com /api/equipa/lab/modelos
    (mdlCaminho): lista, renomeia, ordena e remove; usar e gravar pedem uma
    conta, e lá não há. */
 'use strict';
@@ -74,11 +74,12 @@ function mdlNaEquipa() {
 }
 
 /* O caminho de uma rota dos modelos: /api/modelos… na app e nas páginas, e
-   /api/equipa/modelos… no back office.
+   /api/equipa/lab/modelos… no back office (o /api/equipa/modelos é das
+   respostas-tipo dos pedidos — KAN-186).
    Recebe: p — o caminho na forma da app ('/api/modelos', '/api/modelos/x/usar').
    Devolve: o caminho a pedir. */
 function mdlCaminho(p) {
-  return mdlNaEquipa() ? String(p).replace(/^\/api\/modelos(?=\/|$|\?)/, '/api/equipa/modelos') : String(p);
+  return mdlNaEquipa() ? String(p).replace(/^\/api\/modelos(?=\/|$|\?)/, '/api/equipa/lab/modelos') : String(p);
 }
 
 /* Esta conta é de teste (as do /test)? Só nelas se usa um modelo.

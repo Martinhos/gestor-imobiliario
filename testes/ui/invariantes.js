@@ -285,7 +285,8 @@ function dentroDaPagina() {
       }
 
       /* A barra do fundo é a das Casas, posta no body (cloud/selecao.js:selBarraPor):
-         o Cancelar, a contagem ao meio e as ações dos Movimentos. Sem ela a
+         o Cancelar, a contagem ao meio e as duas ações dos Movimentos (Editar e
+         Apagar). Sem ela a
          seleção fica sem saída nem ações, e nada dá erro. */
       const barra = document.querySelector('body>.sel-fundo.mov-sel');
       if (!barra) falhar('em seleção, a barra do fundo está no body', 'sem .sel-fundo.mov-sel');
@@ -295,7 +296,7 @@ function dentroDaPagina() {
           falhar('a barra diz quantos estão marcados', conta ? '«' + conta.textContent.trim() + '»' : 'sem #selFundoN');
         }
         const acoes = barra.querySelectorAll('.sel-acoes [data-precisa]').length;
-        if (acoes < 3) falhar('a barra tem as ações dos Movimentos', acoes + ' botões com data-precisa');
+        if (acoes !== 2) falhar('a barra tem as ações dos Movimentos (Editar e Apagar)', acoes + ' botões com data-precisa');
         if (!barra.querySelector('.sel-fim')) falhar('a barra tem o Cancelar', 'sem .sel-fim');
       }
     } else {

@@ -413,8 +413,10 @@ export default {
             headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
           });
         }
-        // os modelos de dados do Lab no back office do dev (rotas/modelos.js; 404 em produção)
-        if (url.pathname === '/api/equipa/modelos' || url.pathname.startsWith('/api/equipa/modelos/')) {
+        // os modelos de dados do Lab no back office do dev (rotas/modelos.js; 404 em produção), num
+        // caminho seu: o /api/equipa/modelos é das respostas-tipo dos pedidos (equipa-api.js), e o
+        // Lab nele deixava a produção sem abrir nenhum pedido (KAN-186)
+        if (url.pathname === '/api/equipa/lab/modelos' || url.pathname.startsWith('/api/equipa/lab/modelos/')) {
           const { rotasModelosDaEquipa } = await import('./rotas/modelos.js');
           const rm = (await rotasModelosDaEquipa(Object.assign({}, c, { eu }))) || new Response(JSON.stringify({ error: 'Rota desconhecida.' }), { status: 404, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
           rm.headers.set('Cache-Control', 'no-store');
