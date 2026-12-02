@@ -27,29 +27,28 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
-    v: 91,
-    data: '2026-12-02',
-    titulo: 'O aviso do reembolso do seguro diz porque pergunta',
-    seccoes: [
-      {
-        titulo: 'O IRS',
-        afeta: ['app'],
-        itens: [
-          'O aviso do reembolso do seguro diz porque pergunta, põe as duas hipóteses lado a lado e tem «Não é», que o esconde sem mudar a receita.',
-        ],
-      },
-    ],
-  },
-  {
     v: 90,
     data: '2026-12-02',
-    titulo: 'A ficha de um movimento não muda de altura',
+    titulo: 'As colunas do Splitwise e os avisos do IRS que se resolvem no sítio',
     seccoes: [
       {
         titulo: 'Movimentos',
         afeta: ['movimentos'],
         itens: [
-          'A ficha de um movimento aberta da lista fica sempre com a mesma altura enquanto passas de um para outro com as setas: as setas ficam no mesmo sítio, e já não fechas a janela por engano.',
+          'Na importação do Splitwise escolhes a coluna do CSV de cada campo (data, descrição, montante, categoria e moeda), e um CSV feito à mão já se importa.',
+          'Um CSV do Splitwise que chega com os acentos estragados (por ter passado por uma app de mensagens) lê-se direito, e o «Liquidar todos os saldos» já não entra como despesa.',
+          'Na ficha de um movimento aberta da lista, passas ao anterior ou ao seguinte pelas setas do cabeçalho ou deslizando para o lado, sem fechar a janela. A ficha fica sempre com a mesma altura, e as setas não saem do sítio.',
+          'Na seleção de vários movimentos, a barra de baixo tem só Editar e Apagar, no telemóvel e no computador: o Editar muda a categoria, a coluna do Anexo F e as etiquetas, e o Aplicar tem Anular.',
+          'Segurar um movimento a meio da lista já não leva a página ao topo, e a lista também fica no sítio quando sais da seleção ou aplicas uma mudança.',
+        ],
+      },
+      {
+        titulo: 'O IRS',
+        afeta: ['app'],
+        itens: [
+          'O aviso do reembolso do seguro diz porque pergunta e põe as duas hipóteses lado a lado: com um só reembolso, «É uma indemnização» muda a Categoria e a Subcategoria, e «Fechar» esconde o aviso sem mudar a receita.',
+          'O aviso das despesas que a AT não aceita tem «Confirmar as N», que as marca como não dedutíveis e o tira da lista.',
+          'Os avisos cinzentos, que só informam, têm «Já vi»: saem da lista até mudarem, e «Mostrar» trá-los de volta.',
         ],
       },
     ],
