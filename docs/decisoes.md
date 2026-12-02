@@ -140,13 +140,13 @@ confere que cada uma aponta para código que existe.
 - 2026-11-28 · As respostas do Martinho à ronda de 11-27: as freguesias do INE, o pai virtual, os movimentos numa folha de cálculo e os Termos (KAN-173, KAN-171, KAN-174, KAN-175, KAN-176)
 - 2026-11-30 · A ronda do kanban de 30/11: a seta das janelas, o seletor da coluna, a página IRS, os quartos, o «É só meu», as rendas pagas em parte, o Lab e a pílula (KAN-129, KAN-151, KAN-152, KAN-153, KAN-154, KAN-171, KAN-174, KAN-177, KAN-178, KAN-179, KAN-180, KAN-181, KAN-182)
 - 2026-11-30 · O nome da coluna muda-se no próprio quadro (KAN-178)
-- 2026-12-01 · Na APK, o Google entra pelo browser (KAN-189)
 - 2026-11-30 · Na importação do Splitwise escolhe-se a coluna de cada campo (KAN-185)
 - 2026-11-30 · Os avisos do IRS que mandam fazer levam o botão que o faz, e os cinzentos o «Já vi» (KAN-183, KAN-184)
 - 2026-11-30 · O Lab do back office sai do caminho das respostas-tipo (KAN-186)
 - 2026-11-30 · A ficha do movimento anda pela lista filtrada (KAN-187)
 - 2026-11-30 · A coluna do Anexo F muda-se em vários movimentos pela seleção (KAN-188)
 - 2026-12-01 · A barra da seleção dos Movimentos tem só Editar e Apagar (KAN-188)
+- 2026-12-01 · Na APK, o Google entra pelo browser (KAN-189)
 - 2026-12-02 · A ficha com setas fica na altura máxima (KAN-187)
 - 2026-12-02 · O aviso do reembolso do seguro diz porque pergunta e tem «Não é», que só esconde (KAN-183)
 - 2026-12-02 · O «Não é» do reembolso do seguro passa a «Fechar» (KAN-183)
@@ -5175,21 +5175,6 @@ existiam; só o master o vê, como a lista e as rotas. As de ordem dizem «para 
 quadro as colunas estão lado a lado. Vindo do quadro, cada ação fecha a janela em vez de abrir a lista, porque quem está
 no quadro quer ver o resultado lá.
 
-## 2026-12-01 · Na APK, o Google entra pelo browser (KAN-189)
-
-«Em prod, no apk não é possível fazer login com o GOOGLE. O ecrã fica branco depois de selecionar a conta google»
-(ticket de QA 729fbf87, bloqueia). A Google não deixa entrar dentro de uma WebView, e o popup do botão dela, na APK,
-abria no browser do sistema sem window.opener: escolhia-se a conta e a página ficava em branco. Havia três caminhos:
-nativo (a Credential Manager do Android, com dois clientes OAuth Android a criar na consola da Google), pelo browser
-(um Custom Tab e uma tabela nova), ou só um aviso. O Martinho escolheu o browser, sem mexer na consola da Google.
-
-O desenho é o do PKCE (RFC 7636), com um código no regresso. O verificador nunca sai da app, e o código vai do
-browser para a app de quem entrou. Só com o verificador, quem mandasse a outra pessoa uma ligação com o seu desafio
-ficava com a sessão dela; só com o código, quem apanhasse o endereço de regresso não tinha o verificador. Um desafio
-repetido derruba a linha (409): nem o primeiro a gravar entra. O token da Google não se grava, e a página do browser
-não cria sessão. A entrada com o Google não se prova no dev, porque a porta do dev só abre às contas de teste
-@rendorium.com, que a Google recusa: prova-se localmente com uma ponte falsa, e em produção depois do promove.
-
 ## 2026-11-30 · Na importação do Splitwise escolhe-se a coluna de cada campo (KAN-185)
 
 «Ao importar do splitwise, devo poder atribuir colunas do splitwise às colunas dos movimentos criados na app» (ticket de
@@ -5267,6 +5252,21 @@ scrollY passava de 4021 para 0. Não era só o toque longo: qualquer repintura d
 mesmo, até a da sincronização. O render media as abas da área antes de a lista estar cheia, e o browser prendia o
 scroll a 0 com a página mais curta do que o ecrã. Os 39px que sobravam eram do cabeçalho, que só vestia a seleção
 depois de pintar. As abas passaram a medir-se com a vista inteira, e a seleção veste o cabeçalho antes do render.
+
+## 2026-12-01 · Na APK, o Google entra pelo browser (KAN-189)
+
+«Em prod, no apk não é possível fazer login com o GOOGLE. O ecrã fica branco depois de selecionar a conta google»
+(ticket de QA 729fbf87, bloqueia). A Google não deixa entrar dentro de uma WebView, e o popup do botão dela, na APK,
+abria no browser do sistema sem window.opener: escolhia-se a conta e a página ficava em branco. Havia três caminhos:
+nativo (a Credential Manager do Android, com dois clientes OAuth Android a criar na consola da Google), pelo browser
+(um Custom Tab e uma tabela nova), ou só um aviso. O Martinho escolheu o browser, sem mexer na consola da Google.
+
+O desenho é o do PKCE (RFC 7636), com um código no regresso. O verificador nunca sai da app, e o código vai do
+browser para a app de quem entrou. Só com o verificador, quem mandasse a outra pessoa uma ligação com o seu desafio
+ficava com a sessão dela; só com o código, quem apanhasse o endereço de regresso não tinha o verificador. Um desafio
+repetido derruba a linha (409): nem o primeiro a gravar entra. O token da Google não se grava, e a página do browser
+não cria sessão. A entrada com o Google não se prova no dev, porque a porta do dev só abre às contas de teste
+@rendorium.com, que a Google recusa: prova-se localmente com uma ponte falsa, e em produção depois do promove.
 
 ## 2026-12-02 · A ficha com setas fica na altura máxima (KAN-187)
 
