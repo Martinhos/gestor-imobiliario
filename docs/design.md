@@ -67,6 +67,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - Um portão por cima de tudo não mostra avisos
 - O email confirma-se em 7 dias
 - Na APK, o Google entra pelo browser
+- Na APK, as Definições dizem a versão da app
 - O service worker e a versão
 - A app não afirma nem decide antes de saber
 - A sincronização: o que é daqui e o que é do servidor
@@ -6368,6 +6369,25 @@ não diz nada.
 Na APK de antes, no lugar do botão, a frase «Para entrar com o Google na app,
 instala a versão nova.», com a ligação para o APK no domínio raiz, que abre no
 browser e descarrega (entrada.js:apkGoogleAntigaHtml).
+
+## Na APK, as Definições dizem a versão da app
+
+No fim da raiz das Definições, o cartão «App para Android» é, no browser, o do
+APK para instalar e, dentro da APK, o da versão instalada
+(partilha.js:cartaoDaApkInstalada): a da ponte (Android.versaoApk), ou
+«anterior à 27.0», e uma linha a dizer que a «Versão» do cartão Rendorium é a da
+página, que se atualiza sozinha, e que a da app só muda quando se instala uma
+nova. O /versao.json diz a APK publicada (o campo apk, que o scripts/versao.js
+lê do versionName do build.gradle), e a página guarda-a ao lê-lo
+(novidades.js:guardarApkPublicada). Com uma publicada mais nova, o cartão diz
+«Há uma versão nova da app: N.» e mostra o botão «Descarregar a versão nova».
+Da APK 28.0 em diante o botão chama a ponte (CW.descarregarApk), que entrega o
+APK ao gestor de transferências do Android com a sessão da app, e tocar na
+notificação instala. Numa anterior, em produção, é a ligação para o APK no
+domínio raiz, que abre no browser; no dev não há botão, porque o APK de dev está
+atrás da porta e o browser não tem a sessão de teste. Em dia, «Tens a versão
+mais recente.». O ficheiro chama-se Rendorium.apk, e o caminho antigo
+(/gestor-imobiliario.apk) leva a ele.
 
 ## O service worker e a versão
 A app abre offline porque o service worker guarda a casca — os ficheiros da

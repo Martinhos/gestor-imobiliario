@@ -94,6 +94,20 @@ function harden(res) {
   return out;
 }
 
+// O caminho do APK até à 27.0; desde a 28.0 é o /Rendorium.apk (KAN-193).
+const CAMINHO_APK_ANTIGO = '/gestor-imobiliario.apk';
+
+/* O caminho antigo do APK leva ao novo, no mesmo host: 301, sem cache pelo
+   caminho (um 301 guardado não se desfazia se o nome voltasse a mudar).
+   Recebe: url — o URL do pedido.
+   Devolve: a Response do redirecionamento (ainda por vestir com o harden). */
+function apkAntigoParaONovo(url) {
+  return new Response(null, {
+    status: 301,
+    headers: { Location: new URL('/Rendorium.apk', url).href, 'Cache-Control': 'no-store' },
+  });
+}
+
 /* A conta da sessão de quem pede uma página pública, para a pílula do QA.
    Em produção (sem env.ENV_NAME) nem se lê a sessão: a pílula não existe lá.
    Uma falha do KV ou da D1 conta como sem conta — a pílula não aparece, e a
@@ -263,6 +277,12 @@ export default {
        só (teste.js:SEM_SESSAO), onde o caminho está. Fora do dev, null. */
     const ligacoes = await assetLinksDoDev(env, request, url);
     if (ligacoes) return harden(ligacoes);
+
+    /* O APK chamou-se gestor-imobiliario.apk até à 27.0, e desde a 28.0 é o
+       Rendorium.apk (KAN-193): o caminho antigo leva ao novo, para nenhuma
+       ligação antiga partir. Depois da porta, que no dev continua a guardá-lo;
+       em produção o ficheiro antigo já não está nos assets, e cai aqui. */
+    if (url.pathname === CAMINHO_APK_ANTIGO) return harden(apkAntigoParaONovo(url));
 
     const caminho = url.pathname.replace(/^\/|\/$/g, '');
     const naRaiz = url.hostname === 'rendorium.com' || url.hostname === 'www.rendorium.com';

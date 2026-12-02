@@ -152,6 +152,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-02 · O «Não é» do reembolso do seguro passa a «Fechar» (KAN-183)
 - 2026-12-02 · O «Já vi» e o «Mostrar» de «A tratar» com contorno (KAN-191)
 - 2026-12-02 · Na APK, o teclado chega à WebView (KAN-192)
+- 2026-12-02 · Na APK, as Definições dizem a versão da app, e o APK chama-se Rendorium.apk (KAN-193)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5322,3 +5323,15 @@ página e descem a zero (devolver CONSUMED deixa a WebView sem saber das mudanç
 desce até à WebView, que desde a M139 encolhe a janela visível como o Chrome do Android — o caminho que a página já
 trata. Numa WebView mais antiga a raiz encolhe pelo fundo, o mesmo que o layout a encolher nos Samsung. Não há
 emulador nesta máquina: o Java compila no Deploy, e a prova é no telemóvel, com a APK 26.0.
+
+## 2026-12-02 · Na APK, as Definições dizem a versão da app, e o APK chama-se Rendorium.apk (KAN-193)
+
+No KAN-189-4 o Martinho respondeu «Tenho a versão 94», que é a da página: dentro da APK as Definições não mostravam
+a versão da app, e o cartão do APK só existia no browser. Propus um cartão com a versão instalada e o aviso de uma
+nova, e ele pediu-o («Faz isso»). Três decisões dele. O botão descarrega dentro da app: a APK 28.0 entrega o APK ao
+gestor de transferências do Android, com os cookies da WebView — é isso que deixa o dev descarregar sem abrir a
+porta, porque o passe do aparelho vai com eles —, e não pelo browser, que no dev esbarrava na porta. O APK de dev fica
+atrás da porta: nas APK de dev anteriores à 28.0, que não sabem descarregar, o cartão avisa sem botão. E o ficheiro
+passa a chamar-se Rendorium.apk (era gestor-imobiliario.apk, o nome antigo do projeto), com o caminho antigo a levar
+ao novo, para nenhuma ligação partir. A versão publicada sai do build.gradle para o /versao.json, que a app já lê ao
+abrir e o CI já confere: um número escrito à mão noutro sítio ia desencontrar-se do APK que o deploy publica.

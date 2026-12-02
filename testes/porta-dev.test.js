@@ -320,7 +320,7 @@ describe('o wrangler.toml e o deploy', () => {
     // e o que só existe depois do deploy: o que ele copia para web/ e o .gitignore deixa de fora (o APK)
     const doDeploy = [...ler('.github/workflows/deploy.yml').matchAll(/\.\.\/web\/([\w./-]+)/g)].map((m) => '/' + m[1])
       .concat(ler('.gitignore').split(/\r?\n/).filter((l) => l.startsWith('web/')).map((l) => l.slice(3).trim()));
-    assert.ok(doDeploy.includes('/gestor-imobiliario.apk'), 'o APK que o deploy põe em web/');
+    assert.ok(doDeploy.includes('/Rendorium.apk'), 'o APK que o deploy põe em web/');
     for (const c of caminhos.concat(html, doDeploy, ['/'])) {
       assert.ok(regras.some((r) => r.test(c)), c + ' passa pelo worker no dev');
     }

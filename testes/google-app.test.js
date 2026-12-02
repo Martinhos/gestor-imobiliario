@@ -356,7 +356,7 @@ describe('o loadSocial: browser, APK nova e APK antiga', () => {
     assert.deepEqual(scriptsNoHead(), []);
     let html = app.document.getElementById('cwa_gbtn').innerHTML;
     assert.match(html, /Para entrar com o Google na app, instala a versão nova\./);
-    assert.match(html, /<a href="https:\/\/rendorium\.com\/gestor-imobiliario\.apk" rel="noopener">Descarregar a versão nova<\/a>/,
+    assert.match(html, /<a href="https:\/\/rendorium\.com\/Rendorium\.apk" rel="noopener">Descarregar a versão nova<\/a>/,
       'pelo domínio raiz: abre no browser do sistema, que descarrega');
     assert.doesNotMatch(html, /<button/);
     montar({ shareText() {} }, 'dev.rendorium.com');

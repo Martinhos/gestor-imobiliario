@@ -43,8 +43,8 @@ android {
         applicationId "pt.gestorimobiliario.app"
         minSdk 29          // Android 10+
         targetSdk 35
-        versionCode 22
-        versionName "26.0"
+        versionCode 24
+        versionName "28.0"
     }
 
     // O endereco que a MainActivity carrega vem daqui (BuildConfig.HOST), um
