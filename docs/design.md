@@ -6356,14 +6356,20 @@ Na APK 25.0 o toque abre a escolha de conta do Android: a lista das contas
 Google do aparelho por cima da app, como nas outras apps, sem browser (o
 Credential Manager com o Sign in with Google, MainActivity.java:pedirContaGoogle).
 A app passa à ponte o client id do /api/auth/config, o mesmo GOOGLE_CLIENT_ID
-do botão da web, e por isso o mesmo código serve a produção e o dev; primeiro
-aparecem só as contas que já autorizaram a app e, sem nenhuma, todas. A ponte
-devolve o ID token em window.__googleNativo (entrada.js:__googleNativo), e a
-app manda-o ao /api/auth/google como o botão da web. Fechar a lista não diz
+do botão da web, e por isso o mesmo código serve a produção e o dev. Desde a
+APK 27.0 o pedido é o do fluxo do botão do Sign in with Google (o
+GetSignInWithGoogleOption: a lista das contas do aparelho, com a de juntar
+outra), que é o que a Google manda usar quando é a pessoa a tocar num botão. A
+ponte devolve o ID token em window.__googleNativo (entrada.js:__googleNativo),
+e a app manda-o ao /api/auth/google como o botão da web. Fechar a lista não diz
 nada. Qualquer outra falha (a consola da Google sem o cliente Android do pacote,
 um aparelho sem conta Google, sem os serviços da Google) cai no caminho do
-browser, sem frase: o botão nunca fica morto. O token não se grava em lado
-nenhum, nem no registo do Android.
+browser, sem frase: o botão nunca fica morto. Mas a queda deixa a razão
+escrita (entrada.js:apkGoogleRelatarQueda): uma linha no rasto e um relato de
+erro com a versão da APK, o estado e o detalhe que a ponte dá (a classe e a
+mensagem da falha, MainActivity.java:detalheDaFalha), que se lê nos tickets de
+erro do ambiente. O token não se grava em lado nenhum, nem no registo do
+Android, nem no relato.
 
 O caminho do browser é o da APK 24.0 e a queda da 25.0
 (entrada.js:apkGooglePeloBrowser). Ao toque, a app guarda neste aparelho um

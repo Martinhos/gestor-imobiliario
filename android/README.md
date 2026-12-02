@@ -18,7 +18,7 @@ O que a concha nativa acrescenta ao site:
 | Ponte `Android.saveAs()` / `Android.openFile()` | Guardar/abrir cópias e PDFs pelo seletor do sistema (o Google Drive aparece como destino). |
 | Ponte `Android.shareText()` | O botão Partilhar da Avaliação abre o menu de partilha do sistema. |
 | `Android.scheduleReminders()` | Notificações locais dos movimentos por confirmar/em atraso (AlarmManager), mesmo com a app fechada. |
-| Ponte `Android.entrarComGoogleNativo(clientId)` + `window.__googleNativo(estado, token)` | Entrar com o Google pela escolha de conta do Android, sem browser (APK 25.0, ver [Entrar com o Google](#entrar-com-o-google-a-escolha-de-conta-do-android)). |
+| Ponte `Android.entrarComGoogleNativo(clientId)` + `window.__googleNativo(estado, token, detalhe)` | Entrar com o Google pela escolha de conta do Android, sem browser (APK 25.0; o fluxo do botão e o detalhe das falhas na 27.0, ver [Entrar com o Google](#entrar-com-o-google-a-escolha-de-conta-do-android)). |
 | Ponte `Android.entrarComGoogle(desafio)` + `window.__appVoltou(codigo)` | Entrar com o Google pelo browser: a queda da escolha nativa, e o caminho da APK 24.0 (ver [Pelo browser](#pelo-browser-a-queda)). |
 | Interceção de downloads `blob:` | O WebView não sabe descarregar blobs (CSV, cópias, PDFs). |
 | Cookie persistente + `setDomStorageEnabled` | A sessão e a cache local sobrevivem a fechar a app; o service worker mantém a app a abrir offline. |
@@ -37,7 +37,7 @@ uma carrega o seu domínio. O que as distingue é o *product flavor* (dimensão
 | Ícone | casa a branco sobre cobalto liso (`#2952D9`, a cor da marca) | casa a branco sobre âmbar, com «DEV» por baixo |
 | `HOST` (`BuildConfig.HOST`) | `app.rendorium.com` | `dev.rendorium.com` |
 | `ESQUEMA_GOOGLE` (`BuildConfig` e `esquemaGoogle` do manifesto) | `rendorium` | `rendorium-dev` |
-| `versionName` | `26.0` | `26.0-dev` (`versionNameSuffix`) |
+| `versionName` | `27.0` | `27.0-dev` (`versionNameSuffix`) |
 | Recursos | `app/src/main/res` | `app/src/dev/res` sobrepõe-se a main pelo nome (`app_name`, `ic_launcher_background`, `ic_launcher_foreground`) |
 
 O Android distingue apps pelo `applicationId`, e é só por isso que as duas
@@ -103,14 +103,22 @@ browser (o *Credential Manager* com o *Sign in with Google*:
    o seu botão «Continuar com o Google» (`web/cloud/entrada.js`). Ao tocar,
    passa à ponte o client id deste ambiente (o `GOOGLE_CLIENT_ID` que vem do
    `/api/auth/config`: o mesmo código serve produção e dev).
-2. A ponte pede uma credencial `GetGoogleIdOption` com esse client id como
-   `serverClientId`: primeiro só as contas que já autorizaram a app, e, sem
-   nenhuma, todas. A Google devolve um ID token cuja audiência é o cliente web.
+2. A ponte pede uma credencial pelo fluxo do botão do Sign in with Google
+   (`GetSignInWithGoogleOption`, desde a APK 27.0) com esse client id como
+   `serverClientId`: a lista das contas do aparelho, com a de juntar outra. A
+   folha de baixo (`GetGoogleIdOption`, até à 26.0) falha onde esta não falha:
+   com os pedidos de início de sessão desligados na conta Google, e no Android
+   14+ com várias contas no aparelho. A Google devolve um ID token cuja
+   audiência é o cliente web.
 3. A ponte chama `window.__googleNativo('token', idToken)`, e a página manda o
    token ao `POST /api/auth/google`, como o botão da web, e entra.
 4. Fechar a lista dá `window.__googleNativo('cancelado')`, e a página não diz
    nada. Qualquer outra falha (`'configuracao'`, `'sem-contas'`, `'falha'`)
    faz a página cair no caminho do browser, abaixo: o botão nunca fica morto.
+   A queda é calada para a pessoa, mas deixa um relato de erro («Entrada com o
+   Google na app: a escolha de conta do Android falhou (<estado>)») com a versão
+   da APK, o estado e o detalhe da ponte (a classe e a mensagem da falha, desde a
+   27.0), que se lê com `node scripts/ticket.mjs listar --dev` (ou `--prod`).
 
 **O que a consola da Google precisa:** a Google só dá o token a uma app cujo
 pacote e certificado estejam num cliente OAuth do tipo **Android**, no mesmo

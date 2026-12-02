@@ -38,7 +38,7 @@ import androidx.webkit.WebSettingsCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 import org.json.JSONObject;
@@ -372,18 +372,20 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* ---- a escolha de conta Google nativa (KAN-189, APK 25.0) ----
+    /* ---- a escolha de conta Google nativa (KAN-189, APK 25.0; o botao na 27.0) ----
        O Credential Manager do Android mostra a lista das contas Google do
        aparelho por cima da app, como nas outras apps, e devolve um ID token
        para o client id que a pagina passa (o GOOGLE_CLIENT_ID do servidor, o
        cliente web: a audiencia que o /api/auth/google confere). A Google so o
        da a uma app cujo pacote e certificado (a SHA-1) estejam num cliente
-       OAuth "Android" do mesmo projeto da consola. Primeiro as contas que ja
-       deram autorizacao a app; sem nenhuma, todas. A pagina recebe o
-       resultado em window.__googleNativo(estado, token): cancelar fica
-       calado, e qualquer outra falha faz a pagina cair no browser
-       (entrarComGoogle), para o botao nunca ficar morto. O token nunca se
-       grava nem se escreve no registo: vai direto a pagina. */
+       OAuth "Android" do mesmo projeto da consola. Pede-se pelo fluxo do
+       botao (GetSignInWithGoogleOption), o que a Google manda usar quando e a
+       pessoa a tocar. A pagina recebe o resultado em
+       window.__googleNativo(estado, token, detalhe): cancelar fica calado, e
+       qualquer outra falha faz a pagina cair no browser (entrarComGoogle),
+       para o botao nunca ficar morto, e relatar o detalhe (a classe e a
+       mensagem da falha). O token nunca se grava nem se escreve no registo:
+       vai direto a pagina, e nunca no detalhe. */
 
     // Quanto tempo uma escolha aberta tranca um toque novo. Passado isto, um
     // toque abre outra (a anterior, se ainda responder, ja nao conta).
@@ -433,18 +435,43 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Pede uma conta Google ao Credential Manager. Com soAutorizadas, so as
-     * contas que ja autorizaram a app; sem nenhuma (NoCredentialException),
-     * volta a pedir com todas. Corre na thread principal, e a resposta tambem
-     * (getMainExecutor).
+     * O detalhe de uma falha da escolha de conta, para a pagina o relatar: a
+     * classe e a mensagem, numa linha so, ate 300 caracteres, com o que tenha
+     * a forma de um JWT tapado (a mensagem nunca o traz; se um dia trouxer,
+     * nao sai daqui). Funcao pura.
      */
-    private void pedirContaGoogle(final String clientId, final boolean soAutorizadas, final int pedido) {
+    static String detalheDaFalha(String classe, String mensagem) {
+        String c = classe == null || classe.trim().isEmpty() ? "Exception" : classe.trim();
+        String m = mensagem == null ? "" : mensagem.trim();
+        String s = (m.isEmpty() ? c : c + ": " + m)
+                .replaceAll("eyJ[A-Za-z0-9_-]*\\.[A-Za-z0-9_-]*\\.[A-Za-z0-9_-]*", "(token)")
+                .replaceAll("\\s+", " ").trim();
+        return s.length() > 300 ? s.substring(0, 300) : s;
+    }
+
+    /**
+     * O detalhe de uma resposta sem token: que credencial veio em vez dele.
+     * Nunca o conteudo dela.
+     */
+    private static String detalheDaResposta(GetCredentialResponse resposta) {
+        Credential c = resposta == null ? null : resposta.getCredential();
+        return detalheDaFalha("Resposta", c == null ? "sem credencial"
+                : "sem ID token, credencial do tipo " + c.getType());
+    }
+
+    /**
+     * Pede uma conta Google ao Credential Manager pelo fluxo do botao do Sign
+     * in with Google (GetSignInWithGoogleOption): a lista das contas do
+     * aparelho, com a de juntar outra. E o que a Google manda usar quando e a
+     * pessoa a tocar num botao; a folha de baixo (GetGoogleIdOption, ate a APK
+     * 26.0) da NoCredentialException com os pedidos de inicio de sessao
+     * desligados na conta Google, e falha no Android 14+ com varias contas no
+     * aparelho, e o botao nao (o guia de erros do Credential Manager). Corre
+     * na thread principal, e a resposta tambem (getMainExecutor).
+     */
+    private void pedirContaGoogle(final String clientId, final int pedido) {
         try {
-            GetGoogleIdOption opcao = new GetGoogleIdOption.Builder()
-                    .setFilterByAuthorizedAccounts(soAutorizadas)
-                    .setServerClientId(clientId)
-                    .setAutoSelectEnabled(false)   // depois de "Sair", escolhe-se de novo
-                    .build();
+            GetSignInWithGoogleOption opcao = new GetSignInWithGoogleOption.Builder(clientId).build();
             GetCredentialRequest req = new GetCredentialRequest.Builder()
                     .addCredentialOption(opcao)
                     .build();
@@ -454,36 +481,36 @@ public class MainActivity extends Activity {
                         @Override
                         public void onResult(GetCredentialResponse resposta) {
                             String token = tokenDaResposta(resposta);
-                            devolverGoogle(pedido, token != null ? "token" : "falha", token);
+                            if (token != null) devolverGoogle(pedido, "token", token, null);
+                            else devolverGoogle(pedido, "falha", null, detalheDaResposta(resposta));
                         }
 
                         @Override
                         public void onError(GetCredentialException e) {
-                            if (soAutorizadas && e instanceof NoCredentialException) {
-                                pedirContaGoogle(clientId, false, pedido);
-                                return;
-                            }
                             devolverGoogle(pedido, estadoDaFalha(e instanceof GetCredentialCancellationException,
-                                    e instanceof NoCredentialException, e.getMessage()), null);
+                                    e instanceof NoCredentialException, e.getMessage()), null,
+                                    detalheDaFalha(e.getClass().getSimpleName() + " " + e.getType(), e.getMessage()));
                         }
                     });
         } catch (Exception e) {
             // sem os servicos da Google, ou o pedido recusado a partida
-            devolverGoogle(pedido, "falha", null);
+            devolverGoogle(pedido, "falha", null, detalheDaFalha(e.getClass().getSimpleName(), e.getMessage()));
         }
     }
 
     /**
      * Entrega a pagina o resultado da escolha de conta, se ainda for o da
-     * escolha mais recente: window.__googleNativo(estado, token).
+     * escolha mais recente: window.__googleNativo(estado, token, detalhe) — o
+     * token so com "token", o detalhe so numa falha.
      */
-    private void devolverGoogle(final int pedido, final String estado, final String token) {
+    private void devolverGoogle(final int pedido, final String estado, final String token, final String detalhe) {
         runOnUiThread(() -> {
             if (pedido != googleNativoPedido) return;   // uma escolha antiga, ja passada a frente
             googleNativoDesde = 0;
             if (isDestroyed() || web == null) return;
             web.evaluateJavascript("window.__googleNativo&&window.__googleNativo(" + JSONObject.quote(estado) + ","
-                    + (token == null ? "null" : JSONObject.quote(token)) + ")", null);
+                    + (token == null ? "null" : JSONObject.quote(token)) + ","
+                    + (detalhe == null ? "null" : JSONObject.quote(detalhe)) + ")", null);
         });
     }
 
@@ -633,12 +660,22 @@ public class MainActivity extends Activity {
                 if (googleNativoDesde != 0 && agora - googleNativoDesde < GOOGLE_NATIVO_TRANCA_MS) return;
                 final int pedido = ++googleNativoPedido;
                 if (!eClientIdDaGoogle(clientId)) {
-                    devolverGoogle(pedido, "configuracao", null);
+                    devolverGoogle(pedido, "configuracao", null,
+                            detalheDaFalha("ClientId", "sem a forma de um client id da Google"));
                     return;
                 }
                 googleNativoDesde = agora;
-                pedirContaGoogle(clientId, true, pedido);
+                pedirContaGoogle(clientId, pedido);
             });
+        }
+
+        /**
+         * A versao desta APK (o versionName: 27.0, ou 27.0-dev no dev), para a
+         * pagina a juntar ao relato de uma queda. As APK ate a 26.0 nao a tem.
+         */
+        @JavascriptInterface
+        public String versaoApk() {
+            return BuildConfig.VERSION_NAME;
         }
 
         /** A pagina entrega a lista de lembretes futuros: [{id,at,title,text}] (at em epoch ms). */

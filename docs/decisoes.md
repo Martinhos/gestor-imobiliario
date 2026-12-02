@@ -153,6 +153,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-02 · O «Não é» do reembolso do seguro passa a «Fechar» (KAN-183)
 - 2026-12-02 · O «Já vi» e o «Mostrar» de «A tratar» com contorno (KAN-191)
 - 2026-12-02 · Na APK, o teclado chega à WebView (KAN-192)
+- 2026-12-02 · A escolha de conta pelo fluxo do botão, e a queda com a razão escrita (KAN-189)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5347,3 +5348,18 @@ página e descem a zero (devolver CONSUMED deixa a WebView sem saber das mudanç
 desce até à WebView, que desde a M139 encolhe a janela visível como o Chrome do Android — o caminho que a página já
 trata. Numa WebView mais antiga a raiz encolhe pelo fundo, o mesmo que o layout a encolher nos Samsung. Não há
 emulador nesta máquina: o Java compila no Deploy, e a prova é no telemóvel, com a APK 26.0.
+
+## 2026-12-02 · A escolha de conta pelo fluxo do botão, e a queda com a razão escrita (KAN-189)
+
+«Tenho a versão 94. Já esperei umas horas, mas continua a não dar» (o Martinho, no KAN-189-4, depois de criar os dois
+clientes Android na consola). O que se via dos dados: um ticket da APK de dev da mesma tarde trazia no rasto a entrada
+pelo browser (a troca do código), sem nenhum pedido ao /api/auth/google. Ou a APK ainda não era a 25.0 — dentro da APK
+as Definições não mostram a versão dela, e a «versão 94» é a da web —, ou a escolha nativa falhou e caiu no browser,
+uma queda calada que não deixava rasto. Fizeram-se duas coisas, que valem seja qual for a causa. O pedido passou da
+folha de baixo (GetGoogleIdOption, primeiro as contas autorizadas e depois todas) para o fluxo do botão
+(GetSignInWithGoogleOption): o guia de erros do Credential Manager diz que a folha de baixo dá NoCredentialException
+com os pedidos de início de sessão desligados na conta Google, e que no Android 14+ com várias contas no aparelho não
+abre, e que o fluxo do botão não tem nenhuma das duas — e é o que a Google manda usar quando é a pessoa a tocar. E a
+queda continua calada para a pessoa, mas deixa um relato de erro com a versão da APK, o estado e a classe e a
+mensagem da falha (a ponte nova tem o versaoApk e um terceiro argumento no __googleNativo), para a tentativa seguinte
+dizer o que falhou em vez de «continua a não dar». Na APK 25.0 e 26.0 o relato já leva o estado, sem o detalhe.

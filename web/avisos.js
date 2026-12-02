@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 96,
+    data: '2026-12-02',
+    titulo: 'A lista das contas Google na app para Android',
+    seccoes: [
+      {
+        titulo: 'Conta e entrada',
+        afeta: ['conta'],
+        itens: [
+          'Na app para Android, «Continuar com o Google» abre a escolha de conta da Google própria para botões, que aparece também nos telemóveis onde a lista não abria. Precisa da versão 27.0 da app: descarrega-a nas Definições, no browser.',
+        ],
+      },
+    ],
+  },
+  {
     v: 95,
     data: '2026-12-02',
     titulo: 'O teclado já não tapa o que escreves na app para Android',

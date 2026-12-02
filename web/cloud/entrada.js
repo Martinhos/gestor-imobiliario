@@ -1481,6 +1481,34 @@ function apkGoogleDizer(frase) {
 // uma resposta que ninguém pediu não entra.
 var apkGoogleNativoAAndar = false;
 
+/* A versão desta APK, para o relato de uma queda: a que a ponte diz (a 27.0
+   e as seguintes têm o versaoApk), ou a que as pontes deixam adivinhar.
+   Devolve: o texto (ex.: '27.0-dev', '25.0 ou 26.0', '24.0'). */
+function apkGoogleVersao() {
+  var A = window.Android;
+  try { if (A && typeof A.versaoApk === 'function') return String(A.versaoApk() || '?').slice(0, 24); } catch (e) {}
+  var m = apkGoogleModo();
+  return m === 'nativa' ? '25.0 ou 26.0' : m === 'app' ? '24.0' : m === 'app-antiga' ? 'anterior à 24.0' : 'sem APK';
+}
+
+/* Uma queda da escolha nativa para o browser deixa a razão escrita, para a
+   tentativa seguinte dizer o que falhou (KAN-189): no rasto, que vai nos
+   tickets de QA e nos relatos, e num relato de erro (ajuda.js:reportErr, o
+   POST /api/reports, que se lê com o scripts/ticket.mjs), com a versão da
+   APK e o detalhe que a ponte deu. Para a pessoa a queda continua calada. O
+   token nunca entra: numa queda não o há, e o detalhe vem da ponte sem ele.
+   Recebe: estado — o estado da queda; detalhe (opcional) — a classe e a
+   mensagem da falha, da ponte (a APK 27.0 e as seguintes).
+   Devolve: nada. */
+function apkGoogleRelatarQueda(estado, detalhe) {
+  var e = String(estado || '?').slice(0, 24);
+  rastoPoe('google nativa → ' + e);
+  if (typeof reportErr !== 'function') return;
+  reportErr('Entrada com o Google na app: a escolha de conta do Android falhou (' + e + ')',
+    'APK ' + apkGoogleVersao() + '\nestado: ' + e + '\ndetalhe: ' +
+    (typeof detalhe === 'string' && detalhe ? detalhe.slice(0, 300) : 'a APK não diz o detalhe (anterior à 27.0)'));
+}
+
 /* O toque no botão da APK: na 25.0 a escolha de conta do Android, na 24.0
    (ou sem client id) o caminho do browser.
    Devolve: promessa que acaba quando a ponte foi chamada (ou não pôde ser). */
@@ -1499,6 +1527,7 @@ CW.entrarComGoogleNaApp = function () {
       return Promise.resolve();
     } catch (e) {
       apkGoogleNativoAAndar = false;
+      apkGoogleRelatarQueda('ponte', 'a ponte rebentou: ' + ((e && e.message) || String(e)));
     }
   }
   return apkGooglePeloBrowser();
@@ -1507,16 +1536,21 @@ CW.entrarComGoogleNaApp = function () {
 /* A resposta da escolha de conta nativa: a ponte chama isto com o estado e,
    quando o há, o ID token. Com o token, entra pelo /api/auth/google (como o
    socialLogin, com a frase junto do botão); cancelado, não diz nada; com
-   outro estado (a configuração, sem contas, uma falha), o caminho do browser.
+   outro estado (a configuração, sem contas, uma falha), relata a queda
+   (apkGoogleRelatarQueda) e segue pelo caminho do browser.
    Recebe: estado — 'token', 'cancelado', 'configuracao', 'sem-contas' ou
-   'falha'; token (opcional) — o ID token da Google (só com 'token').
+   'falha'; token (opcional) — o ID token da Google (só com 'token');
+   detalhe (opcional) — a classe e a mensagem da falha (a APK 27.0 e as seguintes).
    Devolve: promessa que acaba com a entrada (ou já, quando não há nada a fazer). */
-window.__googleNativo = function (estado, token) {
+window.__googleNativo = function (estado, token, detalhe) {
   if (!apkGoogleNativoAAndar) return Promise.resolve();
   apkGoogleNativoAAndar = false;
   if (CW.user) return Promise.resolve();   // entrou-se de outra forma entretanto
   if (estado === 'cancelado') return Promise.resolve();
-  if (estado !== 'token' || typeof token !== 'string' || !token) return apkGooglePeloBrowser();
+  if (estado !== 'token' || typeof token !== 'string' || !token) {
+    apkGoogleRelatarQueda(estado === 'token' ? 'token-vazio' : estado, detalhe);
+    return apkGooglePeloBrowser();
+  }
   return api('POST', '/api/auth/google', { credential: token })
     .then(function (u) {
       if (u && u.novo === true && typeof aprContaNova === 'function') aprContaNova(u.id);

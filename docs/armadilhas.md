@@ -640,7 +640,11 @@ certificado que assina o APK, no projeto do cliente web. Sem ele, a Google respo
 console is not set up correctly») ou com um cancelamento que ninguém fez («[16] Account reauth failed», depois de se
 escolher a conta): os dois caem no browser (MainActivity.java:estadoDaFalha), e um cancelamento a sério não. Se a
 chave que assina um dos APK mudar (a chave de dev, quando os segredos dela existirem), a SHA-1 muda, e o cliente
-Android desse pacote tem de mudar com ela; o deploy escreve a SHA-1 no resumo de cada corrida.
+Android desse pacote tem de mudar com ela; o deploy escreve a SHA-1 no resumo de cada corrida. A folha de baixo do Sign in with Google (GetGoogleIdOption) falha onde o fluxo do botão
+(GetSignInWithGoogleOption) não falha: com os pedidos de início de sessão desligados na conta Google dá
+NoCredentialException, e no Android 14+ com várias contas no aparelho não abre (o guia de erros do Credential Manager).
+O botão pede pelo fluxo do botão desde a APK 27.0. E uma queda para o browser é calada para a pessoa: a razão está no
+relato de erro que a página deixa (entrada.js:apkGoogleRelatarQueda), com a versão da APK e o detalhe da ponte.
 No dev, a entrada com o Google só se usa no aparelho que tem o passe da ligação do /test (as contas de teste são
 @rendorium.com, que a Google recusa). O separador do browser da queda não leva os cookies da WebView, nem o passe.
 Prova-se no servidor local com uma ponte Android falsa, injetada antes de a página carregar; a Google e o telemóvel,

@@ -47,6 +47,7 @@ function ponte(o) {
   const nativos = [], desafios = [];
   const p = { entrarComGoogle(d) { desafios.push(d); }, toast() {} };
   if (!op.semNativa) p.entrarComGoogleNativo = (cid) => { if (op.lanca) throw new Error('rebentou'); nativos.push(cid); };
+  if (op.versao) p.versaoApk = () => op.versao;
   return { ponte: p, nativos, desafios };
 }
 
@@ -63,11 +64,13 @@ function montar(p, resposta) {
   app.document.head.children.length = 0;
   app.apkGoogleNativoAAndar = false;
   app.document.getElementById('cwa_gbtn').innerHTML = app.apkGoogleBotaoHtml();
-  const chamadas = [], entradas = [], novas = [];
+  const chamadas = [], entradas = [], novas = [], relatos = [];
   app.api = (m, rota, corpo) => { chamadas.push([m, rota, corpo]); return resposta ? resposta(m, rota, corpo) : Promise.resolve({ id: 'G1', name: 'G', email: 'g@x.pt' }); };
   app.finishLogin = (u) => entradas.push(u.id);
   app.aprContaNova = (id) => novas.push(id);
-  return { chamadas, entradas, novas };
+  app.reportErr = (m, d) => relatos.push([m, d]);
+  app.CW._rasto = [];
+  return { chamadas, entradas, novas, relatos };
 }
 // Espera que as promessas pendentes andem. Devolve: a promessa.
 const andar = () => new Promise((r) => setTimeout(r, 0));
@@ -154,28 +157,94 @@ describe('o toque na 25.0: a escolha de conta do Android', () => {
       const { chamadas } = montar(p.ponte);
       await app.CW.entrarComGoogleNaApp();
       await ctx.__googleNativo(estado, null);
-      assert.equal(chamadas.length, 0, 'nada vai ao servidor');
+      assert.equal(chamadas.length, 0, 'nada vai ao servidor da entrada');
       assert.equal(p.desafios.length, 1, 'o browser abre');
       const pend = JSON.parse(app.localStorage.getItem('gi_google_app'));
       assert.equal(p.desafios[0], createHash('sha256').update(pend.v).digest('base64url'), 'com o desafio do verificador guardado');
       assert.equal(msg(), '', 'sem frase: a queda é calada');
     });
+
+    test('«' + estado + '» deixa a razão escrita: um relato com a versão da APK e o estado, e uma linha no rasto (KAN-189)', async () => {
+      const p = ponte();
+      const { relatos } = montar(p.ponte);
+      await app.CW.entrarComGoogleNaApp();
+      await ctx.__googleNativo(estado, null);
+      assert.equal(relatos.length, 1);
+      assert.equal(relatos[0][0], 'Entrada com o Google na app: a escolha de conta do Android falhou (' + estado + ')');
+      assert.equal(relatos[0][1], 'APK 25.0 ou 26.0\nestado: ' + estado + '\ndetalhe: a APK não diz o detalhe (anterior à 27.0)');
+      assert.deepEqual(Array.from(app.CW._rasto), ['google nativa → ' + estado]);
+    });
   }
 
-  test('um «token» sem token também cai no browser', async () => {
+  test('na 27.0 o relato leva a versão que a ponte diz e o detalhe dela, e nunca um token', async () => {
+    const p = ponte({ versao: '27.0-dev' });
+    const { relatos } = montar(p.ponte);
+    await app.CW.entrarComGoogleNaApp();
+    await ctx.__googleNativo('configuracao', null, 'GetCredentialCustomException com.google: [28444] Developer console is not set up correctly.');
+    assert.equal(relatos.length, 1);
+    assert.equal(relatos[0][1], 'APK 27.0-dev\nestado: configuracao\ndetalhe: GetCredentialCustomException com.google: [28444] Developer console is not set up correctly.');
+    assert.equal(p.desafios.length, 1, 'e cai no browser');
+    // um token que venha com um estado de falha não entra no relato
+    const outra = montar(p.ponte);
+    await app.CW.entrarComGoogleNaApp();
+    await ctx.__googleNativo('falha', 'eyJ.segredo.token', 'Resposta: sem ID token');
+    assert.equal(outra.relatos.length, 1);
+    assert.doesNotMatch(JSON.stringify(outra.relatos) + JSON.stringify(Array.from(app.CW._rasto)), /segredo/);
+  });
+
+  test('o cancelado e a entrada com o token não relatam nada', async () => {
+    const p = ponte();
+    const { relatos } = montar(p.ponte);
+    await app.CW.entrarComGoogleNaApp();
+    await ctx.__googleNativo('cancelado', null, 'GetCredentialCancellationException: Activity is cancelled by the user.');
+    await app.CW.entrarComGoogleNaApp();
+    await ctx.__googleNativo('token', 'a.b.c');
+    assert.deepEqual(relatos, []);
+    assert.deepEqual(Array.from(app.CW._rasto), []);
+  });
+
+  test('sem o reportErr (a página a meio de carregar), a queda põe no rasto e segue pelo browser', async () => {
     const p = ponte();
     montar(p.ponte);
+    app.reportErr = undefined;
+    await app.CW.entrarComGoogleNaApp();
+    await ctx.__googleNativo('falha', null);
+    assert.equal(p.desafios.length, 1);
+    assert.deepEqual(Array.from(app.CW._rasto), ['google nativa → falha']);
+  });
+
+  test('um «token» sem token também cai no browser, e relata-se como token-vazio', async () => {
+    const p = ponte();
+    const { relatos } = montar(p.ponte);
     await app.CW.entrarComGoogleNaApp();
     await ctx.__googleNativo('token', '');
     assert.equal(p.desafios.length, 1);
+    assert.match(relatos[0][0], /\(token-vazio\)$/);
   });
 
-  test('uma ponte nativa que rebenta cai logo no browser', async () => {
+  test('uma ponte nativa que rebenta cai logo no browser, e relata-se', async () => {
     const p = ponte({ lanca: true });
-    montar(p.ponte);
+    const { relatos } = montar(p.ponte);
     await app.CW.entrarComGoogleNaApp();
     assert.equal(p.desafios.length, 1);
     assert.equal(app.apkGoogleNativoAAndar, false);
+    assert.match(relatos[0][0], /\(ponte\)$/);
+    assert.match(relatos[0][1], /detalhe: a ponte rebentou: rebentou$/);
+  });
+
+  test('a versão da APK: a que a ponte diz, ou a que as pontes deixam adivinhar', () => {
+    ctx.Android = ponte({ versao: '27.0' }).ponte;
+    assert.equal(app.apkGoogleVersao(), '27.0');
+    ctx.Android = ponte().ponte;
+    assert.equal(app.apkGoogleVersao(), '25.0 ou 26.0');
+    ctx.Android = ponte({ semNativa: true }).ponte;
+    assert.equal(app.apkGoogleVersao(), '24.0');
+    ctx.Android = { toast() {} };
+    assert.equal(app.apkGoogleVersao(), 'anterior à 24.0');
+    ctx.Android = { versaoApk() { throw new Error('x'); }, entrarComGoogleNativo() {}, entrarComGoogle() {} };
+    assert.equal(app.apkGoogleVersao(), '25.0 ou 26.0', 'uma ponte que rebenta não parte o relato');
+    ctx.Android = undefined;
+    assert.equal(app.apkGoogleVersao(), 'sem APK');
   });
 
   test('sem client id em cache, o browser (a página de lá diz o que se passa)', async () => {
@@ -303,18 +372,24 @@ describe('o token nativo no /api/auth/google', () => {
 const JAVA = ler('android/app/src/main/java/pt/gestorimobiliario/app/MainActivity.java');
 const GRADLE = ler('android/app/build.gradle');
 
-describe('a APK 25.0', () => {
+describe('a APK 25.0 (e o botão da 27.0)', () => {
   test('a ponte nova: o client id conferido, a escolha aberta tranca outra, o resultado na window.__googleNativo', () => {
     assert.match(JAVA, /@JavascriptInterface\s+public void entrarComGoogleNativo\(final String clientId\)/);
-    assert.match(JAVA, /if \(!eClientIdDaGoogle\(clientId\)\) \{\s*devolverGoogle\(pedido, "configuracao", null\);/);
+    assert.match(JAVA, /if \(!eClientIdDaGoogle\(clientId\)\) \{\s*devolverGoogle\(pedido, "configuracao", null,\s*detalheDaFalha\("ClientId", /);
     assert.match(JAVA, /window\.__googleNativo&&window\.__googleNativo\(" \+ JSONObject\.quote\(estado\)/, 'o estado e o token entre aspas do JSON');
+    assert.match(JAVA, /\+ \(detalhe == null \? "null" : JSONObject\.quote\(detalhe\)\) \+ "\)"/, 'e o detalhe, o terceiro argumento');
     assert.match(JAVA, /@JavascriptInterface\s+public void entrarComGoogle\(final String desafio\)/, 'a queda continua lá');
+    assert.match(JAVA, /@JavascriptInterface\s+public String versaoApk\(\) \{\s*return BuildConfig\.VERSION_NAME;/, 'a versão para os relatos');
   });
 
-  test('o Credential Manager: as contas autorizadas primeiro, todas depois; sem escolha automática; o token do Sign in with Google', () => {
-    assert.match(JAVA, /new GetGoogleIdOption\.Builder\(\)\s*\.setFilterByAuthorizedAccounts\(soAutorizadas\)\s*\.setServerClientId\(clientId\)\s*\.setAutoSelectEnabled\(false\)/);
-    assert.match(JAVA, /pedirContaGoogle\(clientId, true, pedido\)/, 'começa só pelas autorizadas');
-    assert.match(JAVA, /if \(soAutorizadas && e instanceof NoCredentialException\) \{\s*pedirContaGoogle\(clientId, false, pedido\);/, 'sem nenhuma, todas');
+  test('o Credential Manager pelo fluxo do botão (GetSignInWithGoogleOption), e cada falha com o detalhe', () => {
+    assert.match(JAVA, /GetSignInWithGoogleOption opcao = new GetSignInWithGoogleOption\.Builder\(clientId\)\.build\(\);/);
+    assert.doesNotMatch(JAVA, /new GetGoogleIdOption|setFilterByAuthorizedAccounts/, 'a folha de baixo saiu (KAN-189-4)');
+    assert.match(JAVA, /pedirContaGoogle\(clientId, pedido\);/);
+    assert.match(JAVA, /detalheDaFalha\(e\.getClass\(\)\.getSimpleName\(\) \+ " " \+ e\.getType\(\), e\.getMessage\(\)\)/, 'a classe, o tipo e a mensagem');
+    assert.match(JAVA, /else devolverGoogle\(pedido, "falha", null, detalheDaResposta\(resposta\)\);/, 'uma resposta sem token diz que credencial veio');
+    const ver = GRADLE.match(/versionCode (\d+)\n\s*versionName "(\d+)\.\d+"/);
+    assert.ok(ver && Number(ver[1]) >= 23 && Number(ver[2]) >= 27, 'o botão vem na 27.0');
     assert.match(JAVA, /getCredentialAsync\(this, req, new CancellationSignal\(\),\s*getMainExecutor\(\)/, 'a resposta na thread principal');
     assert.match(JAVA, /GoogleIdTokenCredential\.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL\.equals\(c\.getType\(\)\)/);
     assert.match(JAVA, /GoogleIdTokenCredential\.createFrom\(c\.getData\(\)\)\.getIdToken\(\)/);
@@ -332,7 +407,7 @@ describe('a APK 25.0', () => {
     assert.ok(ver && Number(ver[1]) >= 21 && Number(ver[2]) >= 25, 'a 25.0 ou mais');
     for (const imp of ['androidx.credentials.CredentialManager', 'androidx.credentials.CredentialManagerCallback', 'androidx.credentials.CustomCredential',
       'androidx.credentials.GetCredentialRequest', 'androidx.credentials.GetCredentialResponse', 'androidx.credentials.exceptions.GetCredentialCancellationException',
-      'androidx.credentials.exceptions.NoCredentialException', 'com.google.android.libraries.identity.googleid.GetGoogleIdOption',
+      'androidx.credentials.exceptions.NoCredentialException', 'com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption',
       'com.google.android.libraries.identity.googleid.GoogleIdTokenCredential', 'android.os.CancellationSignal']) {
       assert.ok(JAVA.includes('import ' + imp + ';'), imp);
     }
@@ -364,10 +439,16 @@ function metodo(assinatura) {
 }
 
 describe('as funções puras do Java, corridas', () => {
-  test('o client id e o estado de cada falha', { skip: JAVA_EXE ? false : 'sem um java à mão' }, () => {
+  test('o client id, o estado e o detalhe de cada falha', { skip: JAVA_EXE ? false : 'sem um java à mão' }, () => {
     const pasta = mkdtempSync(path.join(tmpdir(), 'google-nativo-'));
     const fonte = 'import java.util.Locale;\npublic class Arnes {\n' + metodo('static boolean eClientIdDaGoogle(') + '\n' + metodo('static String estadoDaFalha(') +
+      '\n' + metodo('static String detalheDaFalha(') +
       '\n    public static void main(String[] a) {\n' +
+      '        System.out.println(detalheDaFalha("GetCredentialCustomException com.google.x", "[28444] Developer console is not set up correctly."));\n' +
+      '        System.out.println(detalheDaFalha(null, null));\n' +
+      '        System.out.println(detalheDaFalha(" NoCredentialException ", "  No credentials\\n available\\t "));\n' +
+      '        System.out.println(detalheDaFalha("Resposta", "veio eyJhbGciOi.eyJzdWIi.c2lnbmF0dXJl e mais"));\n' +
+      '        System.out.println(detalheDaFalha("X", "' + 'a'.repeat(400) + '").length());\n' +
       '        String[] ids = {"34372660209-our5uhdtk77vnfo34nf64u1m9o2c3erl.apps.googleusercontent.com", "prova-google.apps.googleusercontent.com", "", "1-x.apps.googleusercontent.com.mau.pt", "1-a b.apps.googleusercontent.com"};\n' +
       '        for (String id : ids) System.out.println("id " + eClientIdDaGoogle(id));\n' +
       '        System.out.println("id " + eClientIdDaGoogle(null));\n' +
@@ -382,6 +463,11 @@ describe('as funções puras do Java, corridas', () => {
     const r = spawnSync(JAVA_EXE, [path.join(pasta, 'Arnes.java')], { encoding: 'utf8', windowsHide: true, timeout: 60000 });
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(r.stdout.trim().split(/\r?\n/), [
+      'GetCredentialCustomException com.google.x: [28444] Developer console is not set up correctly.',
+      'Exception',
+      'NoCredentialException: No credentials available',
+      'Resposta: veio (token) e mais',
+      '300',
       'id true', 'id false', 'id false', 'id false', 'id false', 'id false',
       'cancelado', 'configuracao', 'configuracao', 'sem-contas', 'falha', 'cancelado',
     ]);
