@@ -577,8 +577,10 @@ function fiscoObrigacoesCard(r,temPrazos){
      caminho (imovel.js:imvBotaoDaAcao): um repinte a meio não a devolve */
   const fazer=a=>servicoLigado('properties')?imvBotaoDaAcao('btn sm primary',esc(a.acaoToca||'camada'),a.acao,a.acaoTexto)
     :`<button type="button" class="btn sm primary" data-toca="${esc(a.acaoToca||'camada')}" data-click="${a.acao}">${esc(a.acaoTexto)}</button>`;
-  /* o «Já vi» de um aviso cinzento sem ação própria (KAN-184, fiscoAvJaVi) */
-  const jaVi=a=>fiscoAvPodeJaVi(a)?`<button type="button" class="btn sm ghost" data-toca="dados" data-click="fiscoAvJaVi('${jsq(fiscoAvChaveVisto(r.ano,a))}')">Já vi</button>`:'';
+  /* o «Já vi» de um aviso cinzento sem ação própria (KAN-184, fiscoAvJaVi),
+     com o contorno dos outros botões do cartão: o fantasma, sem fundo nem
+     contorno, lia-se como texto solto (KAN-191) */
+  const jaVi=a=>fiscoAvPodeJaVi(a)?`<button type="button" class="btn sm" data-toca="dados" data-click="fiscoAvJaVi('${jsq(fiscoAvChaveVisto(r.ano,a))}')">Já vi</button>`:'';
   /* a segunda resposta («Fechar», KAN-183): secundária, só esconde */
   const tem2=a=>!!(a.acao2&&a.acao2Texto);
   const segunda=a=>tem2(a)?`<button type="button" class="btn sm" data-toca="${esc(a.acao2Toca||'dados')}"${a.acao2Aria?` aria-label="${esc(a.acao2Aria)}"`:''} data-click="${a.acao2}">${esc(a.acao2Texto)}</button>`:'';
@@ -593,7 +595,7 @@ function fiscoObrigacoesCard(r,temPrazos){
   const corpo=lista.length?`<div class="fis-obs">${lista.map(row).join('')}</div>`
     :vistos.length?''
     :`<p class="hint">Não encontrámos nada em falta nos dados que registaste. Confirma que todas as rendas que recebeste em ${r.ano} estão registadas: as que não estão, a app não as vê.</p>`;
-  const mostrar=vistos.length?`<div class="fis-vistos"><span class="small">${vistos.length===1?'1 aviso visto':vistos.length+' avisos vistos'}</span><button type="button" class="btn sm ghost" data-toca="dados" data-click="fiscoAvMostrarVistos(${Number(r.ano)})">Mostrar</button></div>`:'';
+  const mostrar=vistos.length?`<div class="fis-vistos"><span class="small">${vistos.length===1?'1 aviso visto':vistos.length+' avisos vistos'}</span><button type="button" class="btn sm" data-toca="dados" data-click="fiscoAvMostrarVistos(${Number(r.ano)})">Mostrar</button></div>`:'';
   /* o selo da contagem cola-se ao título (a prancheta), em vez de fugir para o canto */
   return fisCartao('A tratar antes de entregar'+(nTratar?` <span class="badge amber">${nTratar}</span>`:''),
     lista.length?fiscoN(lista.length,'ponto','pontos')+' de '+r.ano:'Nada encontrado em falta em '+r.ano,

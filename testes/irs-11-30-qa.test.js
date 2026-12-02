@@ -218,6 +218,15 @@ describe('KAN-184 — «Já vi» nos avisos cinzentos', () => {
     assert.match(cartao([cinzento, ambar]), /Um aviso que só diz/);
   });
 
+  test('KAN-191: o «Já vi» e o «Mostrar» são botões com contorno, como os outros do cartão, e não fantasmas', () => {
+    const h = cartao([cinzento, ambar]);
+    assert.match(h, /<button type="button" class="btn sm" data-toca="dados" data-click="fiscoAvJaVi\([^)]*\)">Já vi<\/button>/);
+    correr(`fiscoAvJaVi('${app.fiscoAvChaveVisto(2026, cinzento)}')`);
+    assert.match(cartao([cinzento, ambar]), /<button type="button" class="btn sm" data-toca="dados" data-click="fiscoAvMostrarVistos\(2026\)">Mostrar<\/button>/);
+    assert.doesNotMatch(cartao([cinzento, ambar]) + h, /class="btn sm ghost"/, 'nenhum fantasma no cartão «A tratar»');
+    ultimo.o.fn();
+  });
+
   test('volta quando o texto muda; noutro ano não conta; o Anular devolve-o', () => {
     correr(`fiscoAvJaVi('${app.fiscoAvChaveVisto(2026, cinzento)}')`);
     assert.match(cartao([{ ...cinzento, texto: 'Um aviso que só diz, agora com mais uma despesa' }]), /agora com mais uma despesa/);

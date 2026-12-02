@@ -150,6 +150,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-02 · A ficha com setas fica na altura máxima (KAN-187)
 - 2026-12-02 · O aviso do reembolso do seguro diz porque pergunta e tem «Não é», que só esconde (KAN-183)
 - 2026-12-02 · O «Não é» do reembolso do seguro passa a «Fechar» (KAN-183)
+- 2026-12-02 · O «Já vi» e o «Mostrar» de «A tratar» com contorno (KAN-191)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5300,3 +5301,10 @@ esconde o aviso só para quem toca, com «Anular» e o «Mostrar» —, e só o 
 «Fechar»», e o nome acessível começa por «Fechar o aviso» e diz que não é uma indemnização, para quem ouve o botão
 saber o que fechar responde. As marcas já gravadas continuam a valer: os nomes internos (fiscoAvNaoE, as chaves
 «nao_») não mudaram.
+
+## 2026-12-02 · O «Já vi» e o «Mostrar» de «A tratar» com contorno (KAN-191)
+
+«O botão Já vi não parece um botão» (o Martinho, num ticket de QA, no telemóvel em escuro). O «Já vi» e o «Mostrar»
+eram fantasmas — sem fundo nem contorno, com a cor da letra do aviso —, ao lado do «Abrir contrato» com contorno:
+no cartão, liam-se como mais uma linha de texto. Passaram ao .btn.sm, o mesmo dos outros botões do cartão. O fantasma
+fica para onde a cor da ação o distingue do texto (as ligações a cobalto dos filtros e das tarefas).
