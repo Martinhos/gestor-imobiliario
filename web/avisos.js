@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 93,
+    data: '2026-12-02',
+    titulo: 'Fechar o aviso do reembolso do seguro',
+    seccoes: [
+      {
+        titulo: 'O IRS',
+        afeta: ['app'],
+        itens: [
+          'No aviso do reembolso do seguro, o botão «Não é» passou a dizer «Fechar». Faz o mesmo: esconde o aviso sem mudar a receita.',
+        ],
+      },
+    ],
+  },
+  {
     v: 92,
     data: '2026-12-02',
     titulo: 'Entrar com o Google na app para Android',

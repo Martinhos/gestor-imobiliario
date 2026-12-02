@@ -150,6 +150,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-02 · A ficha com setas fica na altura máxima (KAN-187)
 - 2026-12-02 · O aviso do reembolso do seguro diz porque pergunta e tem «Não é», que só esconde (KAN-183)
 - 2026-12-02 · Na APK, a escolha de conta do Android, e o passe do aparelho no dev (KAN-189)
+- 2026-12-02 · O «Não é» do reembolso do seguro passa a «Fechar» (KAN-183)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5316,3 +5317,11 @@ cada ficheiro de cada carregamento, e um HMAC na memória custa menos do que uma
 é não se poder tirar o passe a um aparelho só: roda-se a TESTE_CHAVE e saem todos. O separador do browser da queda
 não leva os cookies da WebView, por isso a página /entrar/google e o que ela chama passam a porta sem sessão; o que
 dá a sessão (a troca) continua atrás dela.
+
+## 2026-12-02 · O «Não é» do reembolso do seguro passa a «Fechar» (KAN-183)
+
+«Em vez de "Não é", fica "Fechar"» (o Martinho, no KAN-183-1, ao testar o «Não é» da manhã). O botão faz o mesmo —
+esconde o aviso só para quem toca, com «Anular» e o «Mostrar» —, e só o rótulo mudou: o texto do aviso diz «toca em
+«Fechar»», e o nome acessível começa por «Fechar o aviso» e diz que não é uma indemnização, para quem ouve o botão
+saber o que fechar responde. As marcas já gravadas continuam a valer: os nomes internos (fiscoAvNaoE, as chaves
+«nao_») não mudaram.

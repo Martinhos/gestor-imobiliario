@@ -3584,15 +3584,17 @@ seguro diz que o imóvel tem seguro de renda, com o prémio pago, ou que a app
 não sabe o que o seguro pagou (fisco-avisos.js:fiscoAvTextoDoSeguro), e
 depois as rendas que não recebeste (uma indemnização, que se declara) e a
 despesa que o seguro pagou (não é rendimento, e abate-se a ela). A segunda
-resposta, «Não é», é secundária e vem a seguir à primária, ou sozinha à
+resposta, «Fechar», é secundária e vem a seguir à primária, ou sozinha à
 frente quando a primária não cabe (vários reembolsos, uma receita de outra
-pessoa); o que abre fica sempre no fim. O «Não é» só esconde
+pessoa); o que abre fica sempre no fim. O nome acessível dela começa pelo
+rótulo e diz o que fechar quer dizer («Fechar o aviso: não é uma
+indemnização»). O «Fechar» só esconde
 (fisco.js:fiscoAvNaoE): a receita fica como está, e a Declaração conta-a como
 antes. Esconde os reembolsos que o aviso lista nesse momento, por pessoa,
 com uma marca por movimento — um reembolso novo faz o aviso voltar só com
 ele —, com «Anular». Os cinzentos sem botão próprio levam «Já vi»
 (fisco.js:fiscoAvJaVi), que os esconde dessa lista, por pessoa, até o texto
-mudar. Os escondidos, do «Já vi» e do «Não é», saem da numeração e da
+mudar. Os escondidos, do «Já vi» e do «Fechar», saem da numeração e da
 contagem, e uma linha «N avisos vistos» por baixo da lista tem o «Mostrar»
 que os devolve (fisco.js:fiscoAvMostrarVistos). O PDF, o CSV e o texto
 levam-nos todos. Com vários

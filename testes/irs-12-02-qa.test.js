@@ -2,7 +2,7 @@
 // 2026-12-02): «Porquê uma indemnização? E se eu não quiser classificar
 // assim?». O texto diz primeiro porque pergunta — o imóvel tem seguro de renda,
 // com o prémio, ou a app não sabe o que o seguro pagou — e põe as duas
-// hipóteses lado a lado (fisco-avisos.js:fiscoAvTextoDoSeguro); o «Não é»
+// hipóteses lado a lado (fisco-avisos.js:fiscoAvTextoDoSeguro); o «Fechar»
 // esconde os reembolsos do aviso, por pessoa e por movimento, com «Anular», e
 // o «Mostrar» devolve-os (fisco.js:fiscoAvNaoE, fisco.js:fiscoAvMostrarVistos,
 // fisco.js:fiscoObrigacoesCard). A receita não muda, e a Declaração também não.
@@ -75,7 +75,7 @@ describe('KAN-183 — o aviso diz primeiro porque pergunta, com as duas hipótes
     assert.equal(a.texto, 'Reembolso do seguro de 2026: Devolução Seguro, 1 215 €. A app não sabe o que o seguro pagou, e isso muda a Declaração. '
       + 'Se pagou rendas que não recebeste (um seguro de renda), é uma indemnização e declara-se (natureza 05): '
       + 'toca em «É uma indemnização», que lhe muda a Categoria para Rendas e a Subcategoria para Indemnização, e liga-a ao contrato. '
-      + 'Se pagou uma despesa (uma reparação), não é rendimento: toca em «Não é» e abate o reembolso a essa despesa (diminui-lhe o valor) — só conta o que pagaste de facto (CIRS art. 41.º n.º 1)');
+      + 'Se pagou uma despesa (uma reparação), não é rendimento: toca em «Fechar» e abate o reembolso a essa despesa (diminui-lhe o valor) — só conta o que pagaste de facto (CIRS art. 41.º n.º 1)');
     const porque = a.texto.indexOf('não sabe o que o seguro pagou'), rendas = a.texto.indexOf('Se pagou rendas'), despesa = a.texto.indexOf('Se pagou uma despesa');
     assert.ok(porque > 0 && porque < rendas && rendas < despesa, 'o porquê vem antes das duas hipóteses');
     assert.equal((a.texto.match(/toca em «/g) || []).length, 2, 'as duas respostas lado a lado, cada uma com o seu botão');
@@ -89,23 +89,23 @@ describe('KAN-183 — o aviso diz primeiro porque pergunta, com as duas hipótes
     const [a] = doSeguro();
     assert.match(a.texto, /^Reembolso do seguro de 2026: Seguradora, 3 000 €\. O imóvel T2 Arroios tem seguro de renda \(o prémio de 310,50 €, pago a 15\/12\/2025\), por isso este reembolso pode ser a indemnização das rendas\. /);
     assert.match(a.texto, /\. Se o seguro pagou rendas que não recebeste, é uma indemnização e declara-se \(natureza 05\): toca em «É uma indemnização»/);
-    assert.match(a.texto, /\. Se pagou uma despesa \(uma reparação\), não é rendimento: toca em «Não é» e abate o reembolso a essa despesa \(diminui-lhe o valor\)/);
+    assert.match(a.texto, /\. Se pagou uma despesa \(uma reparação\), não é rendimento: toca em «Fechar» e abate o reembolso a essa despesa \(diminui-lhe o valor\)/);
     assert.doesNotMatch(a.texto, /um seguro de renda\)/, 'com o seguro de renda à vista, não se repete');
     // dois prémios (o do ano e o do anterior): o mais recente
     mov({ kind: 'expense', category: 'Seguros', sub: 'Renda garantida', amount: 320, date: '2026-12-10', label: 'Prémio 2027' });
     assert.match(doSeguro()[0].texto, /tem seguro de renda \(o último prémio, de 320 €, pago a 10\/12\/2026\), por isso/);
   });
 
-  test('vários reembolsos: o total, as duas hipóteses no plural, e o «Não é» para quando nenhum é indemnização', () => {
+  test('vários reembolsos: o total, as duas hipóteses no plural, e o «Fechar» para quando nenhum é indemnização', () => {
     imovel();
     const a1 = reembolso('Seguradora A', 500), a2 = reembolso('Seguradora B', 300, { date: '2026-07-10' });
     const [a] = doSeguro();
     assert.match(a.texto, /^2 reembolsos do seguro de 2026 \(800 €\): Seguradora A, 500 €; Seguradora B, 300 €\. A app não sabe o que o seguro pagou, e isso muda a Declaração\. /);
     assert.match(a.texto, /Os que pagaram rendas que não recebeste \(um seguro de renda\) são indemnizações e declaram-se \(natureza 05\): muda-lhes a Categoria para Rendas e a Subcategoria para Indemnização \(Editar, na ficha de cada um\) e liga-os ao contrato\. /);
-    assert.match(a.texto, /Os que pagaram uma despesa \(uma reparação\) não são rendimento: abate cada um à despesa que pagou \(diminui-lhe o valor\) — só conta o que pagaste de facto \(CIRS art\. 41\.º n\.º 1\)\. Se nenhum é uma indemnização, toca em «Não é»$/);
+    assert.match(a.texto, /Os que pagaram uma despesa \(uma reparação\) não são rendimento: abate cada um à despesa que pagou \(diminui-lhe o valor\) — só conta o que pagaste de facto \(CIRS art\. 41\.º n\.º 1\)\. Se nenhum é uma indemnização, toca em «Fechar»$/);
     assert.equal(a.acao, undefined, 'com vários, sem o «É uma indemnização»');
     assert.equal(a.acao2, `fiscoAvNaoE(2026,'${a1.id},${a2.id}')`);
-    assert.equal(a.acao2Aria, 'Não é: nenhum é uma indemnização');
+    assert.equal(a.acao2Aria, 'Fechar o aviso: nenhum é uma indemnização');
   });
 
   test('com seguro de renda em imóveis diferentes, sem nome nem prémio', () => {
@@ -127,7 +127,7 @@ describe('KAN-183 — o aviso diz primeiro porque pergunta, com as duas hipótes
   });
 });
 
-describe('KAN-183 — «Não é» esconde, «Anular» repõe, «Mostrar» devolve', () => {
+describe('KAN-183 — «Fechar» esconde, «Anular» repõe, «Mostrar» devolve', () => {
   test('esconde o reembolso do aviso por movimento, sem mudar a receita nem a Declaração', () => {
     imovel(); contratoComRendas();
     const t = reembolso('Devolução Seguro', 1215);
@@ -158,7 +158,7 @@ describe('KAN-183 — «Não é» esconde, «Anular» repõe, «Mostrar» devolv
     correr('fiscoAvMostrarVistos(2026)');
     const h = cartao();
     assert.match(h, /Devolução Seguro/);
-    assert.deepEqual(rotulos(h, 'Devolução Seguro'), ['É uma indemnização', 'Não é', 'Abrir movimento']);
+    assert.deepEqual(rotulos(h, 'Devolução Seguro'), ['É uma indemnização', 'Fechar', 'Abrir movimento']);
   });
 
   test('um reembolso novo aparece sozinho; os já escondidos ficam escondidos', () => {
@@ -169,7 +169,7 @@ describe('KAN-183 — «Não é» esconde, «Anular» repõe, «Mostrar» devolv
     const vistos = doSeguro().filter((a) => !a.escondido), escondidos = doSeguro().filter((a) => a.escondido);
     assert.equal(vistos.length, 1);
     assert.match(vistos[0].texto, /^Reembolso do seguro de 2026: Seguradora B, 300 €\./);
-    assert.equal(vistos[0].acao2, `fiscoAvNaoE(2026,'${n.id}')`, 'o «Não é» é só dele');
+    assert.equal(vistos[0].acao2, `fiscoAvNaoE(2026,'${n.id}')`, 'o «Fechar» é só dele');
     assert.match(escondidos[0].texto, /^Reembolso do seguro de 2026: Seguradora A, 500 €\./);
     const h = cartao();
     assert.match(h, /Seguradora B/);
@@ -210,20 +210,20 @@ describe('KAN-183 — «Não é» esconde, «Anular» repõe, «Mostrar» devolv
 });
 
 describe('KAN-183 — os botões no cartão', () => {
-  test('um reembolso meu: «É uma indemnização» (primário), «Não é» (secundário), e o que abre no fim', () => {
+  test('um reembolso meu: «É uma indemnização» (primário), «Fechar» (secundário), e o que abre no fim', () => {
     imovel();
     const t = reembolso('Devolução Seguro', 1215);
     const h = cartao();
-    assert.deepEqual(rotulos(h, 'Devolução Seguro'), ['É uma indemnização', 'Não é', 'Abrir movimento']);
-    assert.match(h, new RegExp(`<button type="button" class="btn sm" data-toca="dados" aria-label="Não é uma indemnização" data-click="fiscoAvNaoE\\(2026,'${t.id}'\\)">Não é</button>`));
+    assert.deepEqual(rotulos(h, 'Devolução Seguro'), ['É uma indemnização', 'Fechar', 'Abrir movimento']);
+    assert.match(h, new RegExp(`<button type="button" class="btn sm" data-toca="dados" aria-label="Fechar o aviso: não é uma indemnização" data-click="fiscoAvNaoE\\(2026,'${t.id}'\\)">Fechar</button>`));
     assert.match(h, /class="btn sm primary"[^>]*>É uma indemnização</);
     assert.doesNotMatch(h, />Já vi</, 'um aviso com respostas não leva o «Já vi»');
   });
 
-  test('sem o «É uma indemnização» (vários, ou uma receita de outra pessoa), o «Não é» fica sozinho, à frente do que abre', () => {
+  test('sem o «É uma indemnização» (vários, ou uma receita de outra pessoa), o «Fechar» fica sozinho, à frente do que abre', () => {
     imovel();
     reembolso('Seguradora A', 500); reembolso('Seguradora B', 300, { date: '2026-07-10' });
-    assert.deepEqual(rotulos(cartao(), '2 reembolsos do seguro'), ['Não é', 'Ver os movimentos']);
+    assert.deepEqual(rotulos(cartao(), '2 reembolsos do seguro'), ['Fechar', 'Ver os movimentos']);
     limpar(app);
     app.db.owners.push(app.normPerson({ id: 'ana', name: 'Ana' }));
     imovel();
@@ -234,7 +234,7 @@ describe('KAN-183 — os botões no cartão', () => {
       const [a] = doSeguro();
       assert.equal(a.acao, undefined);
       assert.match(a.texto, /\(Editar, na ficha dela\)/);
-      assert.deepEqual(rotulos(cartao(), 'Devolução Seguro'), ['Não é', 'Abrir movimento']);
+      assert.deepEqual(rotulos(cartao(), 'Devolução Seguro'), ['Fechar', 'Abrir movimento']);
       correr(a.acao2);
       assert.doesNotMatch(cartao(), /Devolução Seguro/, 'esconde para mim, mesmo sem a poder mudar');
     } finally { app.podeEditar = pode; }

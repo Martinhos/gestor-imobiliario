@@ -156,14 +156,14 @@ describe('D20 — os reembolsos de um gasto', () => {
     const t = mov({ kind: 'income', category: 'Reembolsos', sub: 'Seguro', amount: 1200, date: '2026-05-10', label: 'Seguradora' });
     const a = avisos(/^Reembolso do seguro de 2026:/);
     // N072: diz sempre as duas hipóteses — a indemnização das rendas e o reembolso de uma despesa
-    // KAN-183 (2026-12-02): primeiro o porquê da pergunta, e o «Não é», que só esconde
+    // KAN-183 (2026-12-02): primeiro o porquê da pergunta, e o «Fechar», que só esconde
     assert.deepEqual(a, [{ texto: 'Reembolso do seguro de 2026: Seguradora, 1 200 €. A app não sabe o que o seguro pagou, e isso muda a Declaração. '
       + 'Se pagou rendas que não recebeste (um seguro de renda), é uma indemnização e declara-se (natureza 05): '
       + 'toca em «É uma indemnização», que lhe muda a Categoria para Rendas e a Subcategoria para Indemnização, e liga-a ao contrato. '
-      + 'Se pagou uma despesa (uma reparação), não é rendimento: toca em «Não é» e abate o reembolso a essa despesa (diminui-lhe o valor) — '
+      + 'Se pagou uma despesa (uma reparação), não é rendimento: toca em «Fechar» e abate o reembolso a essa despesa (diminui-lhe o valor) — '
       + 'só conta o que pagaste de facto (CIRS art. 41.º n.º 1)', abrir: `txView('${t.id}')`, toca: 'camada', nivel: 'aviso',
       acao: `fiscoAvEIndemnizacao('${t.id}')`, acaoTexto: 'É uma indemnização', acaoToca: 'camada',
-      acao2: `fiscoAvNaoE(2026,'${t.id}')`, acao2Texto: 'Não é', acao2Toca: 'dados', acao2Aria: 'Não é uma indemnização' }]);
+      acao2: `fiscoAvNaoE(2026,'${t.id}')`, acao2Texto: 'Fechar', acao2Toca: 'dados', acao2Aria: 'Fechar o aviso: não é uma indemnização' }]);
   });
 
   test('o do condomínio sem contrato já abateu ao condomínio (Q7): só se diz, sem pedir o contrato', () => {
@@ -189,10 +189,10 @@ describe('D21 — o reembolso do seguro num imóvel com seguro de renda', () => 
     assert.deepEqual(a, [{ texto: 'Reembolso do seguro de 2026: Seguro de renda, 3 000 €. O imóvel T2 Arroios tem seguro de renda (o prémio de 300 €, pago a 15/01/2026), '
       + 'por isso este reembolso pode ser a indemnização das rendas. Se o seguro pagou rendas que não recebeste, é uma indemnização e declara-se (natureza 05): '
       + 'toca em «É uma indemnização», que lhe muda a Categoria para Rendas e a Subcategoria para Indemnização, e liga-a ao contrato. '
-      + 'Se pagou uma despesa (uma reparação), não é rendimento: toca em «Não é» e abate o reembolso a essa despesa (diminui-lhe o valor) — só conta o que pagaste de facto (CIRS art. 41.º n.º 1)',
+      + 'Se pagou uma despesa (uma reparação), não é rendimento: toca em «Fechar» e abate o reembolso a essa despesa (diminui-lhe o valor) — só conta o que pagaste de facto (CIRS art. 41.º n.º 1)',
       abrir: `txView('${t.id}')`, toca: 'camada', nivel: 'aviso',
       acao: `fiscoAvEIndemnizacao('${t.id}')`, acaoTexto: 'É uma indemnização', acaoToca: 'camada',
-      acao2: `fiscoAvNaoE(2026,'${t.id}')`, acao2Texto: 'Não é', acao2Toca: 'dados', acao2Aria: 'Não é uma indemnização' }]);
+      acao2: `fiscoAvNaoE(2026,'${t.id}')`, acao2Texto: 'Fechar', acao2Toca: 'dados', acao2Aria: 'Fechar o aviso: não é uma indemnização' }]);
     assert.equal(avisos(/Reembolso do seguro de 2026/).length, 1, 'não se repete nos reembolsos de um gasto');
   });
 });
