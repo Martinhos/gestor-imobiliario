@@ -1453,7 +1453,7 @@ function apkGoogleBotaoHtml() {
 function apkGoogleAntigaHtml(host) {
   return '<p class="small ent-gapp-antiga" id="cwa_gapp_antiga">Para entrar com o Google na app, instala a versão nova.' +
     (host === 'app.rendorium.com'
-      ? ' <a href="https://rendorium.com/gestor-imobiliario.apk" rel="noopener">Descarregar a versão nova</a>'
+      ? ' <a href="https://rendorium.com/Rendorium.apk" rel="noopener">Descarregar a versão nova</a>'
       : '') + '</p>';
 }
 

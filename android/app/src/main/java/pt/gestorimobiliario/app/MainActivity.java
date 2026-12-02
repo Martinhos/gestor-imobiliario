@@ -1,12 +1,14 @@
 package pt.gestorimobiliario.app;
 
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.Environment;
 import android.util.Base64;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -81,6 +83,11 @@ public class MainActivity extends Activity {
     private static final String ESQUEMA_GOOGLE = BuildConfig.ESQUEMA_GOOGLE;
     private static final String HOST_DA_VOLTA = "google";
     private static final String CAMINHO_GOOGLE = "/entrar/google";
+
+    // A APK publicada deste flavor, que o cartao da app nas Definicoes
+    // descarrega (KAN-193): o deploy copia-a para web/Rendorium.apk.
+    private static final String NOME_APK = "Rendorium.apk";
+    private static final String CAMINHO_APK = "/" + NOME_APK;
 
     private static final int REQ_PICK_FORM = 11;   // <input type="file"> da pagina
     private static final int REQ_CREATE_DOC = 12;  // guardar copia (Drive, Ficheiros, ...)
@@ -676,6 +683,37 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String versaoApk() {
             return BuildConfig.VERSION_NAME;
+        }
+
+        /**
+         * Descarrega a APK publicada deste flavor (https://HOST/Rendorium.apk)
+         * pelo gestor de transferencias do Android (KAN-193, APK 28.0). Leva
+         * os cookies da WebView: a sessao e, no dev, o passe do aparelho, sem
+         * os quais a porta do dev responde 404. Vai para as Transferencias, e
+         * a notificacao fica ao acabar: tocar nela instala. Um link para o
+         * APK, dentro da WebView, nao descarregava nada.
+         */
+        @JavascriptInterface
+        public void descarregarApk() {
+            runOnUiThread(() -> {
+                try {
+                    String url = "https://" + HOST + CAMINHO_APK;
+                    DownloadManager.Request pedido = new DownloadManager.Request(Uri.parse(url))
+                            .setTitle(getString(R.string.app_name))
+                            .setDescription("A versão nova da app")
+                            .setMimeType("application/vnd.android.package-archive")
+                            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, NOME_APK);
+                    String cookies = CookieManager.getInstance().getCookie(url);
+                    if (cookies != null && !cookies.isEmpty()) pedido.addRequestHeader("Cookie", cookies);
+                    DownloadManager gestor = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                    if (gestor == null) throw new IllegalStateException("sem gestor de transferencias");
+                    gestor.enqueue(pedido);
+                    MainActivity.this.toast("A descarregar a versão nova. Quando acabar, toca na notificação para a instalar.");
+                } catch (Exception e) {
+                    MainActivity.this.toast("Não foi possível descarregar a versão nova.");
+                }
+            });
         }
 
         /** A pagina entrega a lista de lembretes futuros: [{id,at,title,text}] (at em epoch ms). */

@@ -241,7 +241,7 @@ describe('o passo do deploy que escreve o web/assetlinks-dev.json', () => {
     assert.doesNotMatch(SCRIPT, /^set -e/m);
     assert.doesNotMatch(SCRIPT, /exit [1-9]/, 'nunca sai com erro');
     assert.match(SCRIPT, /keytool -printcert -jarfile "\$APK"/);
-    assert.match(SCRIPT, /APK=web\/gestor-imobiliario\.apk/, 'o APK que o «Compilar APK» copiou');
+    assert.match(SCRIPT, /APK=web\/Rendorium\.apk/, 'o APK que o «Compilar APK» copiou');
     assert.match(SCRIPT, /web\/assetlinks-dev\.json/);
     assert.match(SCRIPT, new RegExp(PACOTE.replace(/\./g, '\\.')));
     assert.match(SCRIPT, /GITHUB_STEP_SUMMARY/, 'avisa no resumo');
@@ -324,17 +324,17 @@ function correrPasso(o, antigo) {
   const temp = path.join(casa, 'runner');
   const sdk = path.join(casa, 'sdk');
   for (const d of [bin, temp, path.join(casa, 'web')]) mkdirSync(d, { recursive: true });
-  writeFileSync(path.join(casa, 'web', 'gestor-imobiliario.apk'), 'PK');
+  writeFileSync(path.join(casa, 'web', 'Rendorium.apk'), 'PK');
   if (antigo) writeFileSync(path.join(casa, 'web', 'assetlinks-dev.json'), antigo);
   // um programa fingido: confere os argumentos e imprime o que se lhe deu (null: um erro, e sai com 1)
   const falso = (destino, args, saida) => {
     writeFileSync(destino + '.txt', saida === null ? 'keytool error: avaria\n' : saida);
     writeFileSync(destino, '#!/bin/sh\n[ "$*" = "' + args + '" ] || exit 3\ncat "$0.txt"\n' + (saida === null ? 'exit 1\n' : ''), { mode: 0o755 });
   };
-  falso(path.join(bin, 'keytool'), '-printcert -jarfile web/gestor-imobiliario.apk', o.keytool);
+  falso(path.join(bin, 'keytool'), '-printcert -jarfile web/Rendorium.apk', o.keytool);
   if (o.apksigner !== null) {
     mkdirSync(path.join(sdk, 'build-tools', '34.0.0'), { recursive: true });
-    falso(path.join(sdk, 'build-tools', '34.0.0', 'apksigner'), 'verify --print-certs web/gestor-imobiliario.apk', o.apksigner);
+    falso(path.join(sdk, 'build-tools', '34.0.0', 'apksigner'), 'verify --print-certs web/Rendorium.apk', o.apksigner);
   }
   const script = path.join(casa, 'passo.sh');
   writeFileSync(script, SCRIPT);

@@ -128,7 +128,7 @@ binding = "ASSETS"
 # numa pasta, as extensões apanham o que está na raiz de web/, e o "/index"
 # é a forma sem extensão que os assets também servem. Um ficheiro novo na raiz com outra extensão tem de
 # entrar aqui — o testes/porta-dev.test.js confere a lista contra a pasta e
-# contra o que o deploy lá escreve (o APK, /gestor-imobiliario.apk).
+# contra o que o deploy lá escreve (o APK, /Rendorium.apk).
 # O custo: cada ficheiro pedido no dev é uma invocação do worker.
 run_worker_first = ["/", "/manifest.webmanifest", "/index", "/*/*", "/*.html", "/*.js", "/*.css", "/*.png", "/*.json", "/*.webp", "/*.svg", "/*.ico", "/*.txt", "/*.xml", "/*.woff2", "/*.apk"]
 

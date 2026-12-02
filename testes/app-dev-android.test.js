@@ -427,8 +427,8 @@ describe('o deploy compila o APK nos dois ambientes', () => {
     const run = PASSOS[apk].run;
     assert.equal(PASSOS[apk]['working-directory'], 'android');
     assert.match(run, /^chmod \+x gradlew$/m);
-    const m = run.match(/if \[ -n "\$IS_PROD" \]; then\n\s*\.\/gradlew --no-daemon assembleProducaoRelease\n\s*cp (\S+) \.\.\/web\/gestor-imobiliario\.apk\nelse\n\s*\.\/gradlew --no-daemon assembleDevRelease\n\s*cp (\S+) \.\.\/web\/gestor-imobiliario\.apk\nfi/);
-    assert.ok(m, 'assembleProducaoRelease com IS_PROD, assembleDevRelease sem, os dois copiados para ../web/gestor-imobiliario.apk');
+    const m = run.match(/if \[ -n "\$IS_PROD" \]; then\n\s*\.\/gradlew --no-daemon assembleProducaoRelease\n\s*cp (\S+) \.\.\/web\/Rendorium\.apk\nelse\n\s*\.\/gradlew --no-daemon assembleDevRelease\n\s*cp (\S+) \.\.\/web\/Rendorium\.apk\nfi/);
+    assert.ok(m, 'assembleProducaoRelease com IS_PROD, assembleDevRelease sem, os dois copiados para ../web/Rendorium.apk');
     assert.equal(m[1], 'app/build/outputs/apk/producao/release/app-producao-release.apk', 'a saída do flavor producao');
     assert.equal(m[2], 'app/build/outputs/apk/dev/release/app-dev-release.apk', 'a saída do flavor dev');
     assert.doesNotMatch(run, /assembleRelease\b/, 'nunca o assembleRelease a secas: compilava os dois e exigia a chave fixa em dev');

@@ -30,13 +30,75 @@ function cartaoDoPerfil() {
     '<span class="u-c-v-muted u-tf-rotate-180deg">' + ic('chev', 18) + '</span></div>';
 }
 
+/* O número de uma versão da APK, para comparar: «28.0» e «28.0-dev» dão
+   28000 (o dev só acrescenta o sufixo).
+   Recebe: v — o texto da versão.
+   Devolve: o número, ou null quando não se lê. */
+function apkNumero(v) {
+  var m = /^(\d{1,4})\.(\d{1,3})(?!\d)/.exec(String(v == null ? '' : v));
+  return m ? Number(m[1]) * 1000 + Number(m[2]) : null;
+}
+
+/* A versão da APK instalada: a que a ponte diz (Android.versaoApk, da 27.0
+   em diante).
+   Devolve: {texto, numero}, ou null numa APK anterior à 27.0 (ou fora dela). */
+function apkInstalada() {
+  var A = window.Android, t = '';
+  try { if (A && typeof A.versaoApk === 'function') t = String(A.versaoApk() || ''); } catch (e) { t = ''; }
+  var n = apkNumero(t);
+  return n === null ? null : { texto: t.slice(0, 24), numero: n };
+}
+
+/* O cartão da app dentro da APK (KAN-193): a versão instalada, que a «Versão»
+   do cartão Rendorium é a da página (a confusão do KAN-189-4), e, quando o
+   /versao.json diz uma publicada mais nova (CW.apkPublicada, que
+   novidades.js:verificarVersao guarda), o aviso com o botão. O botão chama a
+   ponte de descarregar (a APK 28.0 e seguintes: o gestor de transferências
+   do Android, com a sessão da app); sem ela, em produção, a ligação para o
+   APK no domínio raiz, que abre no browser; no dev, sem ela, nada — o APK de
+   dev está atrás da porta, e o browser não tem a sessão de teste.
+   Devolve: o HTML do cartão (texto). */
+function cartaoDaApkInstalada() {
+  var A = window.Android;
+  var inst = apkInstalada();
+  var pub = window.CW && typeof CW.apkPublicada === 'string' ? CW.apkPublicada : null;
+  var nPub = apkNumero(pub);
+  var nova = nPub !== null && (inst === null || nPub > inst.numero);
+  var emDev = !!(window.CW && CW.ambiente && CW.ambiente !== 'producao');
+  var html = '<div class="stat u-b-0"><span>Versão da app</span><b>' + esc(inst ? inst.texto : 'anterior à 27.0') + '</b></div>' +
+    '<div class="hint u-mt-9px">A «Versão» do cartão Rendorium é a da página, que se atualiza sozinha. A da app só muda quando instalas uma nova.</div>';
+  if (nova) {
+    html += '<div class="hint u-mt-9px" id="cwApkNova"><b>Há uma versão nova da app: ' + esc(pub) + '.</b></div>';
+    if (A && typeof A.descarregarApk === 'function') {
+      html += '<div class="toolbar u-mt-11px"><button type="button" class="btn primary" data-click="CW.descarregarApk()">' + ic('down', 16) + ' Descarregar a versão nova</button></div>';
+    } else if (!emDev) {
+      html += '<div class="toolbar u-mt-11px"><a class="btn primary u-td-none" href="https://rendorium.com/Rendorium.apk" rel="noopener" data-toca="nada">' + ic('down', 16) + ' Descarregar a versão nova</a></div>';
+    } else {
+      html += '<div class="hint u-mt-9px">Instala-a como instalaste esta: esta versão da app ainda não a sabe descarregar.</div>';
+    }
+  } else if (nPub !== null) {
+    html += '<div class="hint u-mt-9px">Tens a versão mais recente.</div>';
+  }
+  return card('App para Android', 'Neste telemóvel', html);
+}
+
+/* O botão «Descarregar a versão nova» do cartão da app: a ponte entrega o APK
+   ao gestor de transferências do Android, que avisa ao acabar.
+   Devolve: nada. */
+CW.descarregarApk = function () {
+  var A = window.Android;
+  if (!A || typeof A.descarregarApk !== 'function') return;
+  try { A.descarregarApk(); } catch (e) { toast('Não foi possível descarregar a versão nova.'); }
+};
+
 /* O cartão da app no telemóvel, no fim da raiz das Definições: no iPhone,
    como se instala pelo Safari (não aparece aviso nenhum sozinho); fora da
-   app Android, o APK. Dentro dela não há nada a dizer. Fora de produção
-   (CW.ambiente, que vem do servidor em guia.js) o APK que se descarrega é o
-   de desenvolvimento — «Rendorium DEV», com outro applicationId —, e
-   instala-se ao lado do de produção sem o substituir; diz-se.
-   Devolve: o HTML do cartão (texto), ou '' dentro da app Android. */
+   app Android, o APK; dentro dela, a versão instalada e a nova, quando há
+   (cartaoDaApkInstalada). Fora de produção (CW.ambiente, que vem do servidor
+   em guia.js) o APK que se descarrega é o de desenvolvimento — «Rendorium
+   DEV», com outro applicationId —, e instala-se ao lado do de produção sem o
+   substituir; diz-se.
+   Devolve: o HTML do cartão (texto). */
 function cartaoDaAppNoTelemovel() {
   var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
   var standalone = false;
@@ -60,9 +122,9 @@ function cartaoDaAppNoTelemovel() {
         '<div class="hint">Instala a app nativa: é o mesmo gestor, com notificações dos movimentos por confirmar e o seletor de ficheiros do Android (Google Drive incluído). Ao abrir o APK, o Android pede para autorizares a instalação de apps fora da Play Store — é normal.</div>' +
         notaDev +
         '<div class="hint u-mt-9px">Se já tinhas a app instalada de antes de setembro de 2026, <b>desinstala-a primeiro</b>: a chave de assinatura mudou e o Android recusa a instalação por cima. Antes de desinstalar, entra com a tua conta para os dados ficarem na nuvem, ou guarda uma cópia em <b>Definições → Importar e cópias</b>.</div>' +
-        '<div class="toolbar u-mt-11px"><a class="btn primary u-td-none" href="/gestor-imobiliario.apk" download data-toca="nada">' + ic('down', 16) + ' Descarregar APK</a></div>');
+        '<div class="toolbar u-mt-11px"><a class="btn primary u-td-none" href="/Rendorium.apk" download data-toca="nada">' + ic('down', 16) + ' Descarregar APK</a></div>');
   }
-  return '';
+  return cartaoDaApkInstalada();
 }
 
 /* As linhas da nuvem na raiz das Definições, que é uma só e da base

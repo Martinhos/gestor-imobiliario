@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 97,
+    data: '2026-12-02',
+    titulo: 'A versão da app para Android nas Definições',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Na app para Android, as Definições mostram a versão da app instalada e avisam quando há uma nova. A partir da versão 28.0, o botão «Descarregar a versão nova» descarrega-a sem sair da app, e basta tocar na notificação para a instalar.',
+          'O ficheiro da app para Android passa a chamar-se Rendorium.apk.',
+        ],
+      },
+    ],
+  },
+  {
     v: 96,
     data: '2026-12-02',
     titulo: 'A lista das contas Google na app para Android',

@@ -488,6 +488,20 @@ function ecraAtualizar(versao, passo) {
   if (p) p.innerHTML = caixaDosPassos(versao, passo);
 }
 
+/* Guarda a versão da APK que o /versao.json diz publicada (KAN-193), para o
+   cartão da app nas Definições, dentro da APK, a comparar com a instalada
+   (partilha.js:cartaoDaApkInstalada). Se mudou e a raiz das Definições está
+   à vista, redesenha-a.
+   Recebe: apk — o campo apk do /versao.json (texto, ou nada num antigo).
+   Devolve: nada. */
+function guardarApkPublicada(apk) {
+  if (typeof apk !== 'string' || !/^\d{1,4}\.\d{1,3}$/.test(apk)) return;
+  if (CW.apkPublicada === apk) return;
+  CW.apkPublicada = apk;
+  if (window.Android && typeof tab !== 'undefined' && tab === 'settings' &&
+    !(typeof setPage !== 'undefined' && setPage) && typeof render === 'function') render();
+}
+
 /* Pergunta ao servidor (/versao.json) que versão há: abaixo da mínima tranca
    a app; havendo mais nova, limpa as caches e recarrega sozinha uma vez, com
    o ecrã de progresso à vista; se mesmo assim continuar velha, resta a faixa.
@@ -505,6 +519,7 @@ CW.verificarVersao = function () {
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) {
       if (!d) return;
+      guardarApkPublicada(d.apk);
       if (Number(d.minima) > VERSAO) { gateAtualizar(Number(d.minima)); return; }
       if (!(Number(d.versao) > VERSAO)) return;
       // há versão nova: buscar sozinho e recarregar, uma vez — à vista

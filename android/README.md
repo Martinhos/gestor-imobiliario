@@ -20,6 +20,8 @@ O que a concha nativa acrescenta ao site:
 | `Android.scheduleReminders()` | Notificações locais dos movimentos por confirmar/em atraso (AlarmManager), mesmo com a app fechada. |
 | Ponte `Android.entrarComGoogleNativo(clientId)` + `window.__googleNativo(estado, token, detalhe)` | Entrar com o Google pela escolha de conta do Android, sem browser (APK 25.0; o fluxo do botão e o detalhe das falhas na 27.0, ver [Entrar com o Google](#entrar-com-o-google-a-escolha-de-conta-do-android)). |
 | Ponte `Android.entrarComGoogle(desafio)` + `window.__appVoltou(codigo)` | Entrar com o Google pelo browser: a queda da escolha nativa, e o caminho da APK 24.0 (ver [Pelo browser](#pelo-browser-a-queda)). |
+| Ponte `Android.versaoApk()` | A versão da APK (o `versionName`), que a página junta ao relato de uma queda da escolha de conta e mostra no cartão da app nas Definições (APK 27.0). |
+| Ponte `Android.descarregarApk()` | Descarrega a APK publicada pelo gestor de transferências do Android, com a sessão da app (APK 28.0, ver [Compilar](#compilar)). |
 | Interceção de downloads `blob:` | O WebView não sabe descarregar blobs (CSV, cópias, PDFs). |
 | Cookie persistente + `setDomStorageEnabled` | A sessão e a cache local sobrevivem a fechar a app; o service worker mantém a app a abrir offline. |
 | Insets da barra de estado e do teclado | Desenho bordo a bordo sem tapar o cabeçalho; a WebView vive numa raiz que ouve os insets, para o teclado (o inset ime) lhe chegar e a caixa de texto tapada subir (APK 26.0, KAN-192). |
@@ -37,7 +39,7 @@ uma carrega o seu domínio. O que as distingue é o *product flavor* (dimensão
 | Ícone | casa a branco sobre cobalto liso (`#2952D9`, a cor da marca) | casa a branco sobre âmbar, com «DEV» por baixo |
 | `HOST` (`BuildConfig.HOST`) | `app.rendorium.com` | `dev.rendorium.com` |
 | `ESQUEMA_GOOGLE` (`BuildConfig` e `esquemaGoogle` do manifesto) | `rendorium` | `rendorium-dev` |
-| `versionName` | `27.0` | `27.0-dev` (`versionNameSuffix`) |
+| `versionName` | `28.0` | `28.0-dev` (`versionNameSuffix`) |
 | Recursos | `app/src/main/res` | `app/src/dev/res` sobrepõe-se a main pelo nome (`app_name`, `ic_launcher_background`, `ic_launcher_foreground`) |
 
 O Android distingue apps pelo `applicationId`, e é só por isso que as duas
@@ -202,7 +204,7 @@ que nunca sai da página da app.
 
 Uma APK de antes da 24.0 (sem `entrarComGoogle`) não mostra o botão da Google:
 mostra a frase para instalar a versão nova, com a ligação
-`https://rendorium.com/gestor-imobiliario.apk` (outro domínio, por isso abre
+`https://rendorium.com/Rendorium.apk` (outro domínio, por isso abre
 no browser do sistema, que a descarrega).
 
 No dev entra-se com o Google no aparelho que tem o [passe](#o-passe-do-aparelho-só-no-dev):
@@ -217,8 +219,20 @@ só grava a entrada); a troca pela sessão fica atrás da porta, feita pela app.
 
 O APK é compilado e assinado automaticamente pelo GitHub Actions a cada deploy,
 nos dois ambientes: o `main` compila o flavor `producao` e o `dev` o flavor
-`dev`. Fica disponível para download nas **Definições** da própria app web de
-cada ambiente (em `dev.rendorium.com` é o APK de dev).
+`dev`. O deploy copia-o para `web/Rendorium.apk` (até à 27.0 chamava-se
+`gestor-imobiliario.apk`; o worker leva o caminho antigo ao novo, com um 301),
+e fica disponível para download nas **Definições** da própria app web de cada
+ambiente (em `dev.rendorium.com` é o APK de dev, atrás da porta).
+
+Dentro da APK, as Definições mostram o cartão «App para Android» com a versão
+instalada (`Android.versaoApk()`) e, quando o `/versao.json` diz uma publicada
+mais nova (o campo `apk`, que o `scripts/versao.js` lê do `versionName` do
+`app/build.gradle`), o botão «Descarregar a versão nova». Da APK 28.0 em diante
+o botão chama `Android.descarregarApk()`, que entrega o APK ao gestor de
+transferências do Android com os cookies da WebView (a sessão e, no dev, o
+passe, que a porta pede): fica em Transferências/Rendorium.apk, e tocar na
+notificação instala. Nas anteriores, em produção, o botão é a ligação para
+`https://rendorium.com/Rendorium.apk`, que abre no browser; no dev não há botão.
 
 Localmente (JDK 17 + Android SDK):
 
