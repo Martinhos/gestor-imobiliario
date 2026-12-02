@@ -345,14 +345,18 @@ function fiscoAvAcao(servico,acao,texto,toca){return servicoLigado(servico)&&aca
 /* Os campos que um aviso pode levar além do toque (a forma combinada com o
    fisco.js): acao, acaoTexto e acaoToca — o botão primário, que faz —, e
    abrirTexto — o rótulo do botão do toque, quando não é o que o
-   fiscoRotuloDoAviso lhe dá. Só os que vêm preenchidos; a ação sem rótulo
-   não passa.
+   fiscoRotuloDoAviso lhe dá; acao2, acao2Texto, acao2Toca e acao2Aria — a
+   segunda resposta, secundária (o «Não é» do reembolso do seguro, KAN-183);
+   e escondido — true no aviso que a pessoa escondeu (o cartão põe-no nos
+   vistos). Só os que vêm preenchidos; a ação sem rótulo não passa.
    Recebe: a — o aviso; x — de onde vêm os campos (aguenta null).
    Devolve: o aviso a, com os campos. */
 function fiscoAvExtra(a,x){
   if(!x||typeof x!=='object')return a;
   if(x.acao&&x.acaoTexto){a.acao=String(x.acao);a.acaoTexto=String(x.acaoTexto);a.acaoToca=String(x.acaoToca||'camada')}
+  if(x.acao2&&x.acao2Texto){a.acao2=String(x.acao2);a.acao2Texto=String(x.acao2Texto);a.acao2Toca=String(x.acao2Toca||'dados');if(x.acao2Aria)a.acao2Aria=String(x.acao2Aria)}
   if(x.abrirTexto&&a.abrir)a.abrirTexto=String(x.abrirTexto);
+  if(x.escondido===true)a.escondido=true;
   return a;
 }
 /* Um aviso, na forma que o fiscoAvisos devolve.
@@ -1355,6 +1359,80 @@ function fiscoAvEIndemnizacao(id){
   save();render();
   comDesfazer('A receita passou a '+nome+'.',()=>{const y=fiscoAvTx(id);if(y){y.category=antes.category;y.sub=antes.sub}});
 }
+/* O botão «Não é» do aviso do reembolso do seguro (KAN-183): a segunda
+   resposta, ao lado do «É uma indemnização» ou sozinha, que esconde do aviso
+   os reembolsos que ele lista (fisco.js:fiscoAvNaoE). Só esconde: não
+   depende dos Movimentos.
+   Recebe: ano — o ano da Declaração; ds — os movimentos do aviso ([{txId}]).
+   Devolve: {acao2, acao2Texto, acao2Toca, acao2Aria}, ou {} sem movimentos. */
+function fiscoAvAcaoNaoE(ano,ds){
+  const ids=(ds||[]).map(d=>String((d&&d.txId)||'')).filter(x=>ID_FORMA.test(x));
+  if(!ids.length||!servicoLigado('fisco'))return {};
+  return {acao2:`fiscoAvNaoE(${Number(ano)},'${jsq(ids.join(','))}')`,acao2Texto:'Não é',acao2Toca:'dados',
+    acao2Aria:ids.length===1?'Não é uma indemnização':'Não é: nenhum é uma indemnização'};
+}
+/* Os reembolsos do seguro de um aviso separados pelo «Não é» (KAN-183,
+   fisco.js:fiscoAvNaoEscondido): os que o aviso mostra e os que a pessoa
+   escondeu nesse ano.
+   Recebe: ano — o ano; ds — os movimentos ([{txId}]).
+   Devolve: {ver, escondidos} (arrays). */
+function fiscoAvSeparaNaoE(ano,ds){
+  const escondido=d=>typeof fiscoAvNaoEscondido==='function'&&fiscoAvNaoEscondido(ano,d&&d.txId);
+  return {ver:ds.filter(d=>!escondido(d)),escondidos:ds.filter(escondido)};
+}
+/* Porque é que o aviso de um reembolso do seguro pergunta (KAN-183): o imóvel
+   com seguro de renda e o prémio que o mostra — a despesa Seguros › Renda
+   garantida desse ano ou do anterior (fisco-resumo.js:fiscoEhSeguroDeRenda,
+   a regra do resumo). O imóvel só se diz quando os reembolsos são todos do
+   mesmo; o prémio, o mais recente, só com o imóvel.
+   Recebe: ano — o ano; ds — os reembolsos ([{propertyId}]).
+   Devolve: {imovel (o nome, ou ''), premio (o movimento, ou null), n (os
+   prémios desse imóvel), varios (true quando são de mais do que um imóvel,
+   ou de um grupo)}. */
+function fiscoAvPremioDeRenda(ano,ds){
+  const pids=[];(ds||[]).forEach(d=>{const id=(d&&d.propertyId)||'';if(pids.indexOf(id)<0)pids.push(id)});
+  const p=pids.length===1&&pids[0]?prop(pids[0]):null;
+  if(!p)return {imovel:'',premio:null,n:0,varios:pids.length>1||!pids[0]};
+  const A=String(ano),A0=String(Number(ano)-1);
+  const ps=(db.transactions||[]).filter(t=>{
+    const d=String((t&&t.date)||'');
+    return (d.startsWith(A)||d.startsWith(A0))&&fiscoEhSeguroDeRenda(t)&&txProps(t).some(x=>x&&x.id===p.id);
+  }).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+  return {imovel:String(p.name||'').trim(),premio:ps[0]||null,n:ps.length,varios:false};
+}
+/* O texto do aviso de um reembolso do seguro (KAN-183: «Porquê uma
+   indemnização? E se eu não quiser classificar assim?»). Primeiro o porquê
+   da pergunta — o imóvel tem seguro de renda, com o prémio, ou a app não sabe
+   o que o seguro pagou —, depois as duas hipóteses lado a lado: rendas que
+   não recebeste são uma indemnização e declaram-se (os dois campos e o
+   contrato); uma despesa paga pelo seguro não é rendimento, e abate-se a
+   ela, porque só conta o que pagaste de facto (CIRS art. 41.º n.º 1).
+   Recebe: o — {ano, n (quantos), lista (os nomes e valores), total (texto),
+   seguro (fiscoAvPremioDeRenda, ou null sem seguro de renda visto), nat (a
+   natureza da indemnização, ou ''), campos (fiscoAvCamposDaIndemnizacao),
+   botao (true com o «É uma indemnização»), naoE (true com o «Não é»)}.
+   Devolve: o texto. */
+function fiscoAvTextoDoSeguro(o){
+  const um=o.n===1,S=o.seguro,nat=o.nat?' (natureza '+o.nat+')':'';
+  let t=um?'Reembolso do seguro de '+o.ano+': '+o.lista+'. '
+    :fiscoN(o.n,'reembolso','reembolsos')+' do seguro de '+o.ano+' ('+o.total+'): '+o.lista+'. ';
+  if(S){
+    const pr=S.premio?' ('+(S.n>1?'o último prémio, de ':'o prémio de ')+euroS(Number(S.premio.amount)||0)+', pago a '+dPT(S.premio.date)+')':'';
+    t+=(S.imovel?'O imóvel '+S.imovel+' tem seguro de renda':!um?'Há seguro de renda nos imóveis deles':S.varios?'Um dos imóveis dele tem seguro de renda':'O imóvel tem seguro de renda')+pr
+      +(um?', por isso este reembolso pode ser':', por isso podem ser')+' a indemnização das rendas. ';
+  }
+  else t+='A app não sabe o que o seguro pagou, e isso muda a Declaração. ';
+  const tipo=S?'':' (um seguro de renda)';
+  /* as duas respostas lado a lado: «toca em «É uma indemnização»» e «toca em «Não é»» */
+  if(um)t+='Se '+(S?'o seguro pagou':'pagou')+' rendas que não recebeste'+tipo+', é uma indemnização e declara-se'+nat+': '
+    +(o.botao?'toca em «É uma indemnização», que lhe muda '+o.campos+', e liga-a ao contrato. ':'muda-lhe '+o.campos+' (Editar, na ficha dela) e liga-a ao contrato. ')
+    +'Se pagou uma despesa (uma reparação), não é rendimento: '+(o.naoE?'toca em «Não é» e abate o reembolso':'abate o reembolso')+' a essa despesa (diminui-lhe o valor)';
+  else t+='Os que pagaram rendas que não recebeste'+tipo+' são indemnizações e declaram-se'+nat+': muda-lhes '+o.campos+' (Editar, na ficha de cada um) e liga-os ao contrato. '
+    +'Os que pagaram uma despesa (uma reparação) não são rendimento: abate cada um à despesa que pagou (diminui-lhe o valor)';
+  t+=' — só conta o que pagaste de facto (CIRS art. 41.º n.º 1)';
+  if(!um&&o.naoE)t+='. Se nenhum é uma indemnização, toca em «Não é»';
+  return t;
+}
 /* O toque do aviso do selo do contrato (D27, N134): abre a despesa nova já
    com o imóvel, Impostos › Imposto do selo (pelo id), 10 % da renda e uma
    descrição (movimento.js:txNovaDespesaCom). A data sugerida é a do
@@ -1634,7 +1712,7 @@ function fiscoAvParteArrendada(r){
    acaoToca]}] — abrir o código do toque ('' sem ação), toca 'camada' ou
    'ecra'; nivel 'falta', 'aviso' ou 'info'; abrirTexto o rótulo do toque
    (sem ele, fisco.js:fiscoRotuloDoAviso); acao e acaoTexto o botão que
-   resolve o aviso no próprio sítio (D8). */
+   resolve o aviso ali (D8); acao2 e escondido os do «Não é» (fiscoAvExtra). */
 function fiscoAvisos(r){
   const ano=r.ano,A=String(ano),F=r.fora||[],S=r.semContrato||[],obrasSoltas=r.obrasSoltas,foraDoPeriodo=r.foraDoPeriodo,semSessao=r.semSessao,hoje=today();
   let L=r.linhas||[];
@@ -2129,18 +2207,24 @@ function fiscoAvisos(r){
   /* os reembolsos do seguro num imóvel com seguro de renda no ano
      (r.seguroDeRenda, D21): podem ser a indemnização das rendas, que se
      declara com a natureza 05 (CIRS art. 8.º n.º 2 g)) */
+  /* KAN-183: o aviso de um grupo de reembolsos do seguro diz primeiro porque
+     pergunta e põe as duas hipóteses lado a lado (fiscoAvTextoDoSeguro), com
+     «É uma indemnização» (um movimento ao meu alcance) e «Não é», que só
+     esconde. Os escondidos pelo «Não é» (fiscoAvSeparaNaoE) fazem um aviso à
+     parte, escondido: o cartão põe-no nos vistos, e o PDF, o CSV e o texto
+     levam-no, como os do «Já vi». Um reembolso novo faz o seu aviso sozinho */
+  const avisoDoSeguro=(ds,comSeguro)=>{
+    const g2=fiscoAvSeparaNaoE(ano,ds);
+    [[g2.ver,false],[g2.escondidos,true]].forEach(([g,oculto])=>{
+      if(!g.length)return;
+      const botao=fiscoAvAcaoIndemnizacao(g),nao=fiscoAvAcaoNaoE(ano,g);
+      const texto=fiscoAvTextoDoSeguro({ano:ano,n:g.length,lista:listaMov(g),total:totalDe(g),seguro:comSeguro?fiscoAvPremioDeRenda(ano,g):null,
+        nat:(v.naturezas||{}).indemnizacao||'',campos:fiscoAvCamposDaIndemnizacao(),botao:!!botao.acao,naoE:!!nao.acao2});
+      add(texto,...toqueMov(g,'income'),'aviso',oculto?{escondido:true}:Object.assign({},botao,nao));
+    });
+  };
   const SR=movs(r.seguroDeRenda);
-  if(SR.length){
-    /* KAN-183: os dois campos pelo nome (fiscoAvCamposDaIndemnizacao) e, com
-       um movimento ao meu alcance, o botão que faz a mudança */
-    const um=SR.length===1,nat=(v.naturezas||{}).indemnizacao,botao=fiscoAvAcaoIndemnizacao(SR);
-    add((um?'Reembolso do seguro de '+ano+' num imóvel com seguro de renda: '+listaMov(SR)+'. Se compensa rendas que não recebeste, é uma indemnização'
-      :fiscoN(SR.length,'reembolso','reembolsos')+' do seguro de '+ano+' em imóveis com seguro de renda ('+totalDe(SR)+'): '+listaMov(SR)+'. Os que compensam rendas que não recebeste são indemnizações')
-      +(nat?' (natureza '+nat+')':'')+' e '+(um?'declara-se: muda-lhe ':'declaram-se: muda-lhes ')+fiscoAvCamposDaIndemnizacao()
-      +(botao.acao?' (o botão «É uma indemnização» faz a mudança)':um?' (Editar, na ficha dela)':' (Editar, na ficha de cada um)')+' e '+(um?'liga-a':'liga-os')+' ao contrato. '
-      +(um?'Se reembolsa uma despesa, abate-o a essa despesa':'Os que reembolsam uma despesa abatem-se a ela'),
-      ...toqueMov(SR,'income'),'aviso',botao);
-  }
+  if(SR.length)avisoDoSeguro(SR,true);
   /* as rendas numa categoria «Fora dos totais» continuam a declarar-se
      (r.rendasForaDosTotais, D19): só se diz */
   const RF=r.rendasForaDosTotais&&typeof r.rendasForaDosTotais==='object'?r.rendasForaDosTotais:{},nRF=Math.max(0,Math.round(Number(RF.n)||0));
@@ -2371,16 +2455,8 @@ function fiscoAvisos(r){
   const RG=movs(r.reembolsosGasto),RC=RG.filter(d=>d.tipo==='condominio'&&Number(d.abatido)>0);
   const RS=RG.filter(d=>d.tipo!=='condominio'&&d.tipo!=='estado');
   const RE=RG.filter(d=>d.tipo==='estado'&&(typeof d.impostosNosGastos!=='number'||d.impostosNosGastos>0));
-  const natI=(v.naturezas||{}).indemnizacao;
-  if(RS.length){
-    /* KAN-183: a Categoria e a Subcategoria pelo nome, e o botão com um movimento ao meu alcance */
-    const um=RS.length===1,botao=fiscoAvAcaoIndemnizacao(RS),campos=fiscoAvCamposDaIndemnizacao();
-    add((um?'Reembolso do seguro de '+ano+': '+listaMov(RS)+'. Se compensa rendas que não recebeste (um seguro de renda), é uma indemnização'+(natI?' (natureza '+natI+')':'')
-      +' e declara-se: muda-lhe '+campos+(botao.acao?' (o botão «É uma indemnização» faz a mudança)':' (Editar, na ficha dela)')+' e liga-a ao contrato. Se reembolsa uma despesa que está nos gastos, abate-o a ela (diminui-lhe o valor)'
-      :fiscoN(RS.length,'reembolso','reembolsos')+' do seguro de '+ano+' ('+totalDe(RS)+'): '+listaMov(RS)+'. Os que compensam rendas que não recebeste (um seguro de renda) são indemnizações'+(natI?' (natureza '+natI+')':'')
-      +' e declaram-se: muda-lhes '+campos+' (Editar, na ficha de cada um) e liga-os ao contrato. Os que reembolsam uma despesa que está nos gastos abatem-se a ela (diminui-lhe o valor)')
-      +': só conta o que pagaste de facto, e um gasto que outro pagou não é teu (CIRS art. 41.º n.º 1)',...toqueMov(RS,'income'),'aviso',botao);
-  }
+  /* KAN-183: o mesmo aviso do seguro de renda, sem ele visto (a app não sabe o que o seguro pagou) */
+  if(RS.length)avisoDoSeguro(RS,false);
   if(RE.length){
     const um=RE.length===1;
     add((um?'Reembolso do Estado de '+ano+': '+listaMov(RE)+'. Se devolve':fiscoN(RE.length,'reembolso','reembolsos')+' do Estado de '+ano+' ('+totalDe(RE)+'): '+listaMov(RE)+'. Os que devolvem')

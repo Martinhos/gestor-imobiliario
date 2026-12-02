@@ -1210,8 +1210,8 @@ function txDicaDaReceita(t){
   else if(sid==='reembolsos/seguro'){
     /* KAN-183: quem vem do aviso do reembolso do seguro procura «a categoria do IRS»: são estes dois campos */
     const x=catDoIdIrs('catsIn','rendas/indemnizacao');
-    s='Se compensa rendas que não recebeste (um seguro de renda), é uma indemnização e declara-se: muda a Categoria para '+((x&&x.category)||'Rendas')
-      +' e a Subcategoria para '+((x&&x.sub)||'Indemnização')+', e liga-a ao contrato. Se reembolsa uma despesa, abate-o a essa despesa (diminui-lhe o valor).';
+    s='Se o seguro pagou rendas que não recebeste (um seguro de renda), é uma indemnização e declara-se: muda a Categoria para '+((x&&x.category)||'Rendas')
+      +' e a Subcategoria para '+((x&&x.sub)||'Indemnização')+', e liga-a ao contrato. Se pagou uma despesa (uma reparação), não é rendimento: abate o reembolso a essa despesa (diminui-lhe o valor).';
   }
   return s?`<div class="hint u-mt-n6px">${esc(s)}</div>`:'';
 }

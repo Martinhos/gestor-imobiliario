@@ -3578,11 +3578,24 @@ empresa e nos que abrem uma pergunta do contrato). Um aviso que se resolve
 no próprio sítio leva também o botão que o faz, primeiro: «É só meu» no dos
 donos fora da app, «Marcar as N como emitidas» no dos recibos, «É uma
 indemnização» no do reembolso do seguro, «Confirmar as N» no das despesas
-que a AT não aceita. Os cinzentos sem botão próprio levam «Já vi»
+que a AT não aceita. Um aviso que pergunta diz primeiro porque pergunta e
+põe as hipóteses lado a lado, cada uma com o seu botão: o do reembolso do
+seguro diz que o imóvel tem seguro de renda, com o prémio pago, ou que a app
+não sabe o que o seguro pagou (fisco-avisos.js:fiscoAvTextoDoSeguro), e
+depois as rendas que não recebeste (uma indemnização, que se declara) e a
+despesa que o seguro pagou (não é rendimento, e abate-se a ela). A segunda
+resposta, «Não é», é secundária e vem a seguir à primária, ou sozinha à
+frente quando a primária não cabe (vários reembolsos, uma receita de outra
+pessoa); o que abre fica sempre no fim. O «Não é» só esconde
+(fisco.js:fiscoAvNaoE): a receita fica como está, e a Declaração conta-a como
+antes. Esconde os reembolsos que o aviso lista nesse momento, por pessoa,
+com uma marca por movimento — um reembolso novo faz o aviso voltar só com
+ele —, com «Anular». Os cinzentos sem botão próprio levam «Já vi»
 (fisco.js:fiscoAvJaVi), que os esconde dessa lista, por pessoa, até o texto
-mudar: saem da numeração e da contagem, e uma linha «N avisos vistos» por
-baixo da lista tem o «Mostrar» que os devolve (fisco.js:fiscoAvMostrarVistos).
-O PDF, o CSV e o texto levam-nos todos. Com vários
+mudar. Os escondidos, do «Já vi» e do «Não é», saem da numeração e da
+contagem, e uma linha «N avisos vistos» por baixo da lista tem o «Mostrar»
+que os devolve (fisco.js:fiscoAvMostrarVistos). O PDF, o CSV e o texto
+levam-nos todos. Com vários
 movimentos, o botão abre os Movimentos já filtrados pelo ano, o imóvel, a
 categoria e o contrato (fisco-avisos.js:fiscoAvToqueMovs), e o do selo abre a
 despesa já preenchida, com 10 % da renda e o dia do pagamento
