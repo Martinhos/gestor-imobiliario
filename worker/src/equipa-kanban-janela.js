@@ -1096,6 +1096,12 @@ dialog.janela.kb-dlg::backdrop{opacity:var(--kb-veu,1)}
   .kb-j-corpo{padding:14px 16px 18px}
   .kb-j-pe{padding:12px 16px calc(12px + var(--inset-bottom));touch-action:none}
   dialog.janela.kb-dlg.kb-arrastar{-webkit-user-select:none;user-select:none}
+  /* com o teclado aberto (equipa-guiao.js:janelaSegueTeclado, KAN-220), a
+     folha assenta no fundo do que se vê, por cima do teclado, com a mesma
+     proporção */
+  html.teclado-aberto dialog.janela.kb-dlg{top:auto;bottom:calc(100% - var(--vv-topo,0px) - var(--vv-alto,100dvh));
+    max-height:calc(var(--vv-alto,100dvh) * .93)}
+  html.teclado-aberto dialog.janela.kb-dlg.kb-alta{height:calc(var(--vv-alto,100dvh) * .93)}
 }
 /* O movimento (o /animate): abrir uma janela é ocasional, e o movimento diz
    de onde ela vem e para onde vai. Centrada, entra e sai com um desvanecer

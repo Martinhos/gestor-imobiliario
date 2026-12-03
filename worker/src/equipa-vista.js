@@ -447,6 +447,13 @@ textarea.campo{min-height:110px;padding:12px 14px;resize:vertical;line-height:1.
 dialog.janela{border:0;padding:0;background:transparent;color:var(--ink);width:480px;max-width:calc(100vw - 32px);
   max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
 dialog.janela::backdrop{background:var(--veu)}
+/* O teclado aberto (equipa-guiao.js:janelaSegueTeclado, KAN-220): quando o
+   browser só encolhe a janela visível, a janela ficava ao centro do layout
+   inteiro, com o fundo (e o campo) debaixo do teclado. Com o teclado aberto
+   ela centra-se no que se vê (o topo e o fundo da janela visível) e não
+   passa da altura dele. */
+html.teclado-aberto dialog.janela{top:var(--vv-topo,0px);bottom:calc(100% - var(--vv-topo,0px) - var(--vv-alto,100dvh));
+  max-height:calc(var(--vv-alto,100dvh) - 32px)}
 /* a página trancada por baixo da janela (equipa-guiao.js:travarPagina), como
    a da app (estilos.css:html.noscroll): quem tranca é o overflow do html e o
    position:fixed do body, com o top a -scrollY; o body NÃO leva

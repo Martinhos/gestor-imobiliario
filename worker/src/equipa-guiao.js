@@ -3406,6 +3406,181 @@ document.addEventListener('input', function (e) {
   if (t.getAttribute('aria-invalid') === 'true') marcarErro(t.id, '');
 });
 
+/* ---------------------------- o teclado (KAN-220) ---------------------------- */
+
+/* O teclado do telemóvel, como na app (web/app/componentes.js:campoAVista e
+   janelaSegueTeclado, e o focusin do web/app/arranque.js). Na APK (a WebView
+   139 ou mais recente), no Chrome e no Samsung Internet, o teclado só
+   encolhe a janela visível (visualViewport): o layout fica com a altura
+   toda, e ninguém sobe o campo onde se escreve — a resposta de um pedido, o
+   comentário de um cartão, um campo da janela, um ticket da pílula ficavam
+   por baixo do teclado (KAN-220). Aqui: quando o foco entra num campo de
+   escrever, espera-se o teclado assentar e, se ele (ou a borda da moldura
+   onde o campo está) o tapa, o campo sobe de uma vez, sem scroll suave; um
+   campo à vista fica onde está. Com o teclado aberto, as molduras fixas (o
+   painel do cartão, a janela, a camada da pílula) ficam só no que se vê:
+   html.teclado-aberto com as --vv-topo e --vv-alto (CSS_EQUIPA, CSS_KANBAN,
+   CSS_QA_EQUIPA). A classe não é a kb-aberto da app: no back office o kb- é
+   do kanban, e .kb-aberto já é o cartão aberto. */
+
+// quanto se espera pelo teclado sem nenhum resize da janela visível (ms), como a app (componentes.js:KB_ESPERA)
+var TEC_ESPERA = 300;
+// a folga (px) entre o campo e a borda do que se vê, para não ficar colado ao teclado
+var TEC_FOLGA = 12;
+// a diferença mínima (px) entre o layout e a janela visível para ser um teclado, e não as barras do browser
+var TEC_MINIMO = 120;
+// abaixo desta altura à vista (px) — o telemóvel deitado, com o teclado — as molduras ficam como sempre
+var TEC_ALTO_MINIMO = 280;
+// as molduras que rolam por dentro (o campo sobe nelas, não na página): a janela
+// da pílula, o corpo da folha do kanban, o painel do cartão aberto e a janela de confirmação
+var TEC_CORPOS = '.qa-camada .body, .kb-j-corpo, .kb-painel, dialog.janela';
+// o que fica pegado ao que se vê e tapa um campo: na página, o cabeçalho e a
+// barra de baixo; no painel do cartão, a cabeça e a barra de decidir
+var TEC_PEGADOS = {
+  pagina: [{ sel: '#topo', lado: 'cima' }, { sel: '#tabbar', lado: 'baixo' }],
+  corpo: [{ sel: '.kb-p-cab', lado: 'cima' }, { sel: '.kb-p-decidir', lado: 'baixo' }],
+};
+// a espera em curso pelo teclado (um foco novo esquece a anterior)
+var tecEspera = null;
+
+/* Um campo onde se escreve (e onde o teclado abre)?
+   Recebe: t — o elemento com o foco (aguenta null).
+   Devolve: true num campo de texto ou numa caixa de texto; false numa data,
+   numa caixa de marcar, num rádio, num ficheiro, num botão ou noutra coisa. */
+function campoDeEscrever(t) {
+  if (!t) return false;
+  if (t.isContentEditable) return true;
+  if (!/^(INPUT|TEXTAREA)$/.test(t.tagName || '')) return false;
+  return !/^(date|month|time|week|datetime-local|checkbox|radio|file|button|submit|reset|range|color|hidden|image)$/.test(t.type || '');
+}
+
+/* O que se vê de um campo: a janela visível (sem o teclado) e, dentro de
+   uma moldura que rola, o retângulo dela; tira-se o que lá fica pegado
+   por cima e por baixo (TEC_PEGADOS), quando está à vista.
+   Recebe: corpo — a moldura que rola (ou null fora de uma); vv — o
+   window.visualViewport (ou null).
+   Devolve: {top, bottom} em px do ecrã. */
+function tecAreaVisivel(corpo, vv) {
+  var top = vv ? (vv.offsetTop || 0) : 0;
+  var bottom = vv ? top + vv.height : ((typeof window !== 'undefined' && window.innerHeight) || 0);
+  var dentro = !!(corpo && typeof corpo.getBoundingClientRect === 'function');
+  if (dentro) {
+    var r = corpo.getBoundingClientRect();
+    top = Math.max(top, r.top); bottom = Math.min(bottom, r.bottom);
+  }
+  var raiz = dentro ? corpo : document;
+  (dentro ? TEC_PEGADOS.corpo : TEC_PEGADOS.pagina).forEach(function (p) {
+    var n = raiz && typeof raiz.querySelector === 'function' ? raiz.querySelector(p.sel) : null;
+    if (!n || typeof n.getBoundingClientRect !== 'function') return;
+    var q = n.getBoundingClientRect();
+    // escondido, ou fora do que se vê (a barra de baixo fica por trás do teclado)
+    if (!(q.height > 0) || q.bottom <= top || q.top >= bottom) return;
+    if (p.lado === 'cima') top = Math.max(top, q.bottom); else bottom = Math.min(bottom, q.top);
+  });
+  return { top: top, bottom: bottom };
+}
+
+/* O campo está todo à vista, com a folga?
+   Recebe: r — o getBoundingClientRect do campo; area — de tecAreaVisivel.
+   Devolve: true se está à vista. */
+function tecCampoAVista(r, area) {
+  return r.top >= area.top + TEC_FOLGA && r.bottom <= area.bottom - TEC_FOLGA;
+}
+
+/* Traz o campo com o foco para a vista, só se estiver tapado: numa moldura
+   que rola (TEC_CORPOS), centra-o no que se vê dela, de uma vez; na
+   página, o scrollIntoView ao centro, sem suave (como a app).
+   Recebe: t — o campo (já com o foco).
+   Devolve: true se mexeu no scroll; false se o campo já estava à vista (ou
+   perdeu o foco entretanto). */
+function campoAVista(t) {
+  if (!t || typeof t.getBoundingClientRect !== 'function' || document.activeElement !== t) return false;
+  var vv = (typeof window !== 'undefined' && window.visualViewport) || null;
+  var corpo = typeof t.closest === 'function' ? t.closest(TEC_CORPOS) : null;
+  var area = tecAreaVisivel(corpo, vv), r = t.getBoundingClientRect();
+  if (tecCampoAVista(r, area)) return false;
+  if (!corpo) { try { t.scrollIntoView({ block: 'center' }); } catch (e) {} return true; }
+  corpo.scrollTop += Math.round((r.top + r.bottom) / 2 - (area.top + area.bottom) / 2);
+  return true;
+}
+
+/* O que se vê com o teclado aberto, quando o browser só encolhe a janela
+   visível (como a app, componentes.js:kbJanelaVisivel). Sem teclado (ou com
+   o layout a encolher com ele), com zoom, com menos de TEC_ALTO_MINIMO à
+   vista, ou sem visualViewport: null, e as molduras ficam como sempre.
+   Recebe: vv — o window.visualViewport (ou null); altoLayout — a altura do
+   layout em px.
+   Devolve: {topo, alto} em px do layout, ou null. */
+function tecJanelaVisivel(vv, altoLayout) {
+  if (!vv || !(vv.height >= TEC_ALTO_MINIMO)) return null;
+  if (Math.abs((vv.scale || 1) - 1) > 0.01) return null;
+  if (!(altoLayout - vv.height >= TEC_MINIMO)) return null;
+  return { topo: Math.max(0, Math.round(vv.offsetTop || 0)), alto: Math.round(vv.height) };
+}
+
+/* As molduras fixas seguem o que se vê com o teclado aberto: o
+   html.teclado-aberto e as --vv-topo/--vv-alto põem o painel do cartão, a
+   janela e a camada da pílula por cima do teclado. Corre a cada resize e
+   scroll da janela visível (ligarTeclado).
+   Devolve: o {topo, alto} aplicado (tecJanelaVisivel), ou null se saiu. */
+function janelaSegueTeclado() {
+  var h = document.documentElement;
+  if (!h || !h.style || !h.classList) return null;
+  var alto = Math.max((typeof window !== 'undefined' && window.innerHeight) || 0, h.clientHeight || 0);
+  var j = tecJanelaVisivel((typeof window !== 'undefined' && window.visualViewport) || null, alto);
+  if (j) {
+    h.style.setProperty('--vv-topo', j.topo + 'px'); h.style.setProperty('--vv-alto', j.alto + 'px');
+    h.classList.add('teclado-aberto');
+  } else if (h.classList.contains('teclado-aberto')) {
+    h.classList.remove('teclado-aberto');
+    h.style.removeProperty('--vv-topo'); h.style.removeProperty('--vv-alto');
+  }
+  return j;
+}
+
+/* O foco entrou num campo de escrever: espera o teclado assentar (o último
+   resize da janela visível, ou TEC_ESPERA sem nenhum) e traz o campo para a
+   vista se ele o tapar (campoAVista). Um foco novo esquece o anterior; o
+   ouvinte do resize sai ao fim de um segundo e pouco.
+   Recebe: t — o campo que ganhou o foco.
+   Devolve: nada. */
+function campoAVistaQuandoAssentar(t) {
+  if (tecEspera) tecEspera.parar();
+  var vv = (typeof window !== 'undefined' && window.visualViewport) || null;
+  var e = { tm: 0, fim: 0 };
+  var ver = function () { if (tecEspera === e) campoAVista(t); };
+  // o teclado anima: o resize chega várias vezes, e só o último conta
+  var mexeu = function () { clearTimeout(e.tm); e.tm = setTimeout(ver, 80); };
+  e.parar = function () {
+    clearTimeout(e.tm); clearTimeout(e.fim);
+    if (vv && vv.removeEventListener) vv.removeEventListener('resize', mexeu);
+    if (tecEspera === e) tecEspera = null;
+  };
+  if (vv && vv.addEventListener) vv.addEventListener('resize', mexeu);
+  e.tm = setTimeout(ver, TEC_ESPERA);
+  e.fim = setTimeout(e.parar, TEC_ESPERA + 900);
+  tecEspera = e;
+}
+
+/* Liga o teclado à página: o focusin nos campos de escrever e a janela
+   visível (resize e scroll) a mover as molduras. Marca a página
+   (__tecladoDaPagina), para a camada da pílula do QA, que carrega depois,
+   não ligar outra vez o mesmo (equipa-qa.js:qaTecLigar).
+   Recebe: janela — o window (ou um objeto parecido, nos testes); doc — o document.
+   Devolve: true se ligou; false sem window ou sem document. */
+function ligarTeclado(janela, doc) {
+  if (!janela || !doc || typeof doc.addEventListener !== 'function') return false;
+  doc.addEventListener('focusin', function (e) { if (campoDeEscrever(e.target)) campoAVistaQuandoAssentar(e.target); });
+  var vv = janela.visualViewport;
+  if (vv && typeof vv.addEventListener === 'function') {
+    vv.addEventListener('resize', janelaSegueTeclado);
+    vv.addEventListener('scroll', janelaSegueTeclado);
+  }
+  janela.__tecladoDaPagina = true;
+  return true;
+}
+try { ligarTeclado(typeof window !== 'undefined' ? window : null, document); } catch (e) { /* o teclado é um cuidado: nunca impede o arranque */ }
+
 /* Sem zoom no back office, no telemóvel, como a app (KAN-137, 2026-11-16:
    «O backoffice deve ser igual»; a app em web/app/arranque.js:travarZoom).
    O viewport (equipa-vista.js:pagina) tem maximum-scale=1 e
