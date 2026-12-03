@@ -36,7 +36,7 @@ export async function rotasTickets(c) {
     ).bind(id, me.id, kind, subject, text, row.context, t, t).run();
     const { ticketButtons } = await import('../discord.js');
     // um pedido contado por alguém é trabalho de suporte, não de quem programa
-    notifySuporte(env, ctx, ticketEmbed(row, me), ticketButtons(id));
+    notifySuporte(env, ctx, ticketEmbed(row, me, env), ticketButtons(id));
     // quem escreveu fica logo com o número na caixa de correio — o mesmo
     // que o suporte vai citar quando responder
     if (me.email) {

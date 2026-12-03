@@ -294,6 +294,20 @@ async function cartaoDoPedidoNoKanban(env, id) {
   }
 }
 
+/* O id de um pedido que alguém colou na procura da lista: o inteiro (um uuid),
+   o curto de 8 algarismos que o back office mostra («#acfc9784») ou um começo
+   mais comprido, com ou sem o «#», em maiúsculas ou minúsculas. Menos de 8
+   algarismos é texto como outro qualquer (um «2026» ou um «cafe» procuram-se
+   no assunto).
+   Recebe: procura — o texto da procura, já aparado (string).
+   Devolve: o começo do id em minúsculas, pronto para o LIKE, ou null quando
+   não é um id. */
+export function idProcurado(procura) {
+  const m = /^#?([0-9a-f]{8}(?:-[0-9a-f]{0,4}){0,4}[0-9a-f]*)$/i.exec(String(procura || ''));
+  if (!m || m[1].length > 36) return null;
+  return m[1].toLowerCase();
+}
+
 /* As rotas /api/equipa/* que fazem o trabalho: pedidos, pessoas, contas,
    endereços, operação e rasto. Chega cá com `eu` — a sessão de equipa — já
    verificado; tudo o que devolve passa primeiro pelo filtro das categorias
@@ -328,12 +342,23 @@ export async function rotasEquipaApi(c) {
     const procura = (url.searchParams.get('q') || '').trim().slice(0, 80);
     const onde = ['category IN (' + marcas + ')'];
     const vals = [...cats];
-    // o mesmo balcão serve as pessoas e os erros; o separador é a categoria
-    if (tipo === 'pessoas') onde.push("category = 'user'");
-    else if (tipo === 'erros') onde.push("category <> 'user'");
-    if (estado === 'abertos') onde.push("status <> 'concluido'");
-    else if (estado) { onde.push('status = ?'); vals.push(estado); }
-    if (procura) {
+    /* Um id (o inteiro, o curto «#acfc9784» que o back office mostra, ou o
+       começo dele, como vem no rodapé do Discord) acha o pedido em qualquer
+       separador e em qualquer estado: o id é único, e quem o cola não sabe
+       se é um pedido ou um erro (KAN-219). Tocar na linha abre-o na secção
+       dele (equipa-guiao.js:verPedido). */
+    const porId = idProcurado(procura);
+    if (porId) {
+      onde.push('t.id LIKE ?');
+      vals.push(porId + '%');
+    } else {
+      // o mesmo balcão serve as pessoas e os erros; o separador é a categoria
+      if (tipo === 'pessoas') onde.push("category = 'user'");
+      else if (tipo === 'erros') onde.push("category <> 'user'");
+      if (estado === 'abertos') onde.push("status <> 'concluido'");
+      else if (estado) { onde.push('status = ?'); vals.push(estado); }
+    }
+    if (procura && !porId) {
       // procura pelo assunto, pelo corpo ou por quem escreveu
       onde.push('(subject LIKE ? OR body LIKE ? OR user_id IN (SELECT id FROM users WHERE email LIKE ? OR name LIKE ?))');
       const p = '%' + procura + '%';

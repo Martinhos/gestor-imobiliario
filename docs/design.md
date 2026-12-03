@@ -8392,7 +8392,14 @@ conteúdo, o aviso de baixo e a pílula do QA se afastam. O endereço diz onde
 se está — a secção e, quando há, o pedido, a pessoa ou o cartão abertos
 (/equipa#pedidos/<id>, /equipa#kanban/KAN-77) —, por isso recarregar volta lá
 e uma ligação abre o sítio (equipa-guiao.js:marcarEndereco,
-equipa-guiao.js:seguirEndereco). Nada de alert(), prompt(), confirm() nem
+equipa-guiao.js:seguirEndereco). Cada aviso do Discord de um pedido, de um erro
+ou de um limite leva essa ligação no título, para o back office do ambiente de
+onde veio (notify.js:ligacaoDaEquipa: um pedido em #pedidos, um erro ou um
+limite em #erros), e o id continua no rodapé. A procura das listas de Pedidos e
+de Erros acha também pelo id — o inteiro, o curto «#acfc9784» ou o começo dele
+—, em qualquer separador e em qualquer estado, porque quem o cola não sabe se é
+um pedido ou um erro (equipa-api.js:idProcurado); tocar na linha abre-o na
+secção dele. Nada de alert(), prompt(), confirm() nem
 <select>: o que pede valores ou um motivo
 abre a janela de confirmação, o resultado diz-se no aviso de baixo, e
 desligar um serviço pergunta numa faixa âmbar do próprio cartão, com os
