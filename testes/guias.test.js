@@ -164,7 +164,7 @@ function correrGuiao(texto, op = {}) {
 
 describe('o registo dos guias', () => {
   test('tem o do IRS e os dois novos, pela ordem, cada um no ficheiro com o nome do endereço', () => {
-    assert.deepEqual(GUIAS.map((g) => g.slug), ['declarar-rendas', 'atualizar-a-renda', 'renda-moderada-e-rsaa', 'renda-em-atraso']);
+    assert.deepEqual(GUIAS.map((g) => g.slug), ['declarar-rendas', 'atualizar-a-renda', 'renda-moderada-e-rsaa', 'renda-em-atraso', 'recibos-de-renda']);
     assert.equal(GUIAS[0], GUIA_IRS);
     const ficheiros = readdirSync(new URL('../worker/src/guias/', import.meta.url)).filter((f) => f !== 'indice.js');
     assert.deepEqual(ficheiros.map((f) => f.replace(/\.js$/, '')).sort(), GUIAS.slice(1).map((g) => g.slug).sort());
@@ -796,7 +796,7 @@ describe('a resposta curta e as perguntas frequentes (KAN-213)', () => {
 
   test('os guias publicados: a resposta curta e de 4 a 8 perguntas, as mesmas no FAQPage', async () => {
     // os três: o do IRS (com o KAN-205), o «Atualizar a renda» e o «Renda moderada e RSAA»
-    for (const slug of ['declarar-rendas', 'atualizar-a-renda', 'renda-moderada-e-rsaa', 'renda-em-atraso']) assert.ok(guiaPorSlug(slug).perguntas, slug + ': as perguntas');
+    for (const slug of ['declarar-rendas', 'atualizar-a-renda', 'renda-moderada-e-rsaa', 'renda-em-atraso', 'recibos-de-renda']) assert.ok(guiaPorSlug(slug).perguntas, slug + ': as perguntas');
     for (const g of GUIAS.filter((x) => x.perguntas || x.resposta)) {
       assert.ok(typeof g.resposta === 'string' && g.resposta.length > 100, g.slug + ': a resposta curta');
       assert.ok(g.perguntas.length >= 4 && g.perguntas.length <= 8, g.slug + ': ' + g.perguntas.length + ' perguntas');

@@ -166,6 +166,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-03 · A cláusula de atualização não tem teto na lei, mas tem limites (KAN-213)
 - 2026-12-03 · As respostas das perguntas frequentes em lista, e «no Modelo 3» (KAN-205, KAN-213)
 - 2026-12-03 · O guia «Renda em atraso» (KAN-198)
+- 2026-12-03 · O guia «Recibos de renda eletrónicos» (KAN-199)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5503,3 +5504,17 @@ lei. A carta é a do montante em dívida (NRAU, artigo 14.º-A), que dá título
 forma própria, e o guia manda fazê-la com um advogado, um solicitador ou um agente de execução. As chamadas à app
 prometem só os avisos das rendas em atraso e as rendas por receber de cada contrato; nada de despejo, de cartas
 enviadas pela app ou de tribunal. O Martinho verifica-o antes de promover.
+
+## 2026-12-03 · O guia «Recibos de renda eletrónicos» (KAN-199)
+
+O quinto guia (/guias/recibos-de-renda), cuja procura sobe em fevereiro e março. No mesmo molde: 32 fontes oficiais
+(o Código do IRS, a Portaria n.º 98-A/2015, a Portaria n.º 2/2024, as perguntas frequentes e os folhetos da AT),
+citadas à letra, e um verificador fiscal independente (149 frases, 4 achados, nenhum grave, corrigidos). Onde a lei e
+a AT dizem coisas diferentes, o guia diz a lei e a diferença: o Modelo 44 entrega-se até ao fim de fevereiro desde o
+Decreto-Lei n.º 49/2025 (o cartão, a Portaria n.º 98-A/2015 e algumas respostas da AT ainda dizem janeiro), e só pela
+internet, pela Portaria n.º 2/2024 (a 98-A/2015 ainda fala em papel). O limite da dispensa é duas vezes o IAS sobre as
+rendas do ano anterior (1 045 € nas rendas de 2025), a leitura prudente. As ligações dos artigos 78.º-E e 101.º-B do
+Código do IRS abrem num texto que só existe na redação em vigor, porque o consolidado do DR mostra primeiro o texto de
+2014 deles. As chamadas à app prometem só o que ela faz: marcar cada renda com o recibo emitido, lembrar o Modelo 44 a
+quem tem a dispensa e somar as retenções; a app nunca emite recibos nem fala com a AT. O Martinho verifica-o antes de
+promover.
