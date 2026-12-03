@@ -29,7 +29,8 @@
    para produção. A janela de um ticket anda pela lista (as setas e o
    deslize, KAN-168) e, depois de uma decisão, passa ao que ficou no lugar. Qualquer ticket leva comentários, que
    são os do cartão dele no kanban; comentar devolve-o a A fazer, para quem
-   programa responder (a nota do resolver é a resposta).
+   programa responder (a nota do resolver é a resposta), e quem escreveu um
+   comentário remove-o, depois de uma pergunta (KAN-221: qaRemoverComentario).
 
    A lista é uma vista do kanban (pedido do Martinho, 2026-11-12, KAN-115) e,
    desde 2026-11-24, de todos os tickets (KAN-155: «Não é só para QA, é para
@@ -2927,8 +2928,10 @@ function qaHtmlComentarios(L, t) {
 
 /* A lista dos comentários, um por item, cada um com os anexos que vieram
    com ele (qaHtmlAnexos); o que vai a caminho diz os nomes dos ficheiros
-   que leva.
-   Recebe: cs — os comentários ({autor: {nome}, texto, created_at, meu, aEnviar, anexos?, aAnexar?}).
+   que leva. Um comentário meu, já guardado, tem «Remover» na linha de quem
+   e quando (KAN-221: qaRemoverComentario); os dos outros, e o que ainda vai
+   a caminho, não.
+   Recebe: cs — os comentários ({id, autor: {nome}, texto, created_at, meu, aEnviar, anexos?, aAnexar?}).
    Devolve: o HTML (texto, '' sem nenhum). */
 function qaHtmlListaComentarios(cs) {
   if (!cs.length) return '';
@@ -2936,10 +2939,66 @@ function qaHtmlListaComentarios(cs) {
     var a = c.autor && typeof c.autor === 'object' ? c.autor : {};
     var quem = String(a.nome || a.id || 'Alguém') + (c.meu ? ' (eu)' : '');
     var aAnexar = Array.isArray(c.aAnexar) && c.aAnexar.length ? '<p class="small qa-com-a-anexar">' + ic('clip', 14) + ' ' + esc(c.aAnexar.join(', ')) + '</p>' : '';
-    return '<li class="qa-com' + (c.aEnviar ? ' a-enviar' : '') + '">' +
-      '<p class="small qa-quem">' + esc(quem) + ' · ' + esc(c.aEnviar ? 'a enviar…' : qaQuando(c.created_at)) + '</p>' +
+    var quando = c.aEnviar ? 'a enviar…' : qaQuando(c.created_at);
+    var cab = '<p class="small qa-quem">' + esc(quem) + ' · ' + esc(quando) + '</p>';
+    if (c.meu === true && !c.aEnviar && typeof c.id === 'string' && c.id) {
+      cab = '<div class="qa-com-cab">' + cab +
+        '<button type="button" class="qa-com-remover" data-toca="camada" data-risco="destroi" data-click="qaRemoverComentario(\'' + jsq(c.id) + '\')"' +
+        ' aria-label="' + esc('Remover o meu comentário' + (quando ? ' de ' + quando : '')) + '">Remover</button></div>';
+    }
+    return '<li class="qa-com' + (c.aEnviar ? ' a-enviar' : '') + '">' + cab +
       qaHtmlTexto(c.texto, 'qa-com-txt') + qaHtmlAnexos(c.anexos, 'Anexos do comentário') + aAnexar + '</li>';
   }).join('') + '</ol>';
+}
+
+/* «Remover» num comentário meu (KAN-221: «Devo poder apagar um comentário
+   meu num ticket»): pergunta antes, numa janela por cima do ticket, porque
+   não há Anular — o comentário sai do ticket (ou do cartão) e não volta
+   (o texto do kanban, equipa-kanban.js:kbComentarioRemover). «Remover»
+   chama o qaConfirmarRemoverComentario; «Cancelar» fecha e o ticket fica.
+   Recebe: cid — o id do comentário.
+   Devolve: nada — abre a pergunta. */
+function qaRemoverComentario(cid) {
+  var L = qaCamadaTicket;
+  if (!L || !L.qaId || typeof cid !== 'string' || !cid) return;
+  var t = (qaLista.tickets || []).filter(function (x) { return x.id === L.qaId; })[0];
+  var onde = t && !qaTemTicket(t) ? 'cartão' : 'ticket';
+  var P = openModal('Remover o comentário?', '<p class="hint qa-pergunta">O comentário sai do ' + onde + ' e não volta.</p>',
+    '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
+    '<button type="button" class="btn qa-remover" data-toca="dados" data-risco="destroi" data-click="qaConfirmarRemoverComentario(\'' + jsq(L.qaId) + '\',\'' + jsq(cid) + '\')">Remover</button>');
+  qaMarcarJanela(P);
+}
+
+/* O «Remover» da pergunta: fecha-a e remove o comentário
+   (DELETE /api/qa/:id/comentarios/:comentario), à maneira otimista — sai
+   logo da conversa, e a conversa pede-se outra vez quando o servidor
+   responde. Falhando, volta ao sítio e o aviso diz porquê (num 404 já não
+   existia: a conversa pede-se outra vez). A coluna do ticket não muda. Um
+   pedido de cada vez por comentário (qaOcupado).
+   Recebe: id — o id do ticket (ou a chave KAN-N de um cartão sem ticket);
+   cid — o id do comentário.
+   Devolve: Promise com true se ficou removido. */
+function qaConfirmarRemoverComentario(id, cid) {
+  var P = typeof modalTop === 'function' ? modalTop() : null;
+  if (P && P !== qaCamadaTicket) closeModal();
+  var chave = 'comentario:' + cid;
+  if (typeof id !== 'string' || !id || typeof cid !== 'string' || !cid || qaOcupado[chave]) return Promise.resolve(false);
+  qaOcupado[chave] = 1;
+  var L = qaCamadaTicket && qaCamadaTicket.qaId === id ? qaCamadaTicket : null;
+  var antes = L && Array.isArray(L.qaComs) ? L.qaComs : null;
+  if (antes) { L.qaComs = antes.filter(function (c) { return c.id !== cid; }); qaPintarComentarios(L); }
+  return api('DELETE', '/api/qa/' + encodeURIComponent(id) + '/comentarios/' + encodeURIComponent(cid)).then(function () {
+    delete qaOcupado[chave];
+    toast('Comentário removido.');
+    if (L && L.qaId === id) qaCarregarComentarios(L);
+    return true;
+  }, function (e) {
+    delete qaOcupado[chave];
+    if (L && L.qaId === id && antes && Array.isArray(L.qaComs)) { L.qaComs = antes; qaPintarComentarios(L); }
+    toast((e && e.message) || 'Não deu para remover o comentário.');
+    if (e && e.status === 404 && L && L.qaId === id) qaCarregarComentarios(L);
+    return false;
+  });
 }
 
 /* O campo para comentar: o comentário (obrigatório, a não ser que vá só
