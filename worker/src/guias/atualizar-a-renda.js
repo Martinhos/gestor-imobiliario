@@ -142,7 +142,9 @@ export const GUIA = {
       ] },
       { grupo: 'Há algum limite em 2027?', blocos: [
         { p: 'Na regra geral, o limite é o próprio coeficiente: a renda sobe até 2,56 % ({artigo 1077.º, n.º 2, ' +
-          'alínea a), do Código Civil|cc1077}). Para 2027 não há outro limite. Em 2023 uma lei fixou o coeficiente em ' +
+          'alínea a), do Código Civil|cc1077}). Só sobe mais se não atualizaste nos anos anteriores e ainda podes ' +
+          'aplicar esses coeficientes ({artigo 1077.º, n.º 2, alínea d)|cc1077}; vê {Se não atualizaste nos anos ' +
+          'anteriores|#anos-em-atraso}). Para 2027 não há outro limite. Em 2023 uma lei fixou o coeficiente em ' +
           '1,02, ou seja, 2 %, em vez do do INE ({Lei n.º 19/2022, artigo 2.º|lei19a2}), mas até 3 de dezembro de ' +
           '2026 o Diário da República não publicou nenhuma lei assim para 2027. Vale o coeficiente do aviso, 1,0256.' },
       ] },
@@ -152,19 +154,22 @@ export const GUIA = {
           '10 % ao ano, uma renda de 1 000 € passa a 1 100 €. O {artigo 1077.º|cc1077} deixa ao contrato a regra da ' +
           'atualização e não lhe fixa um máximo.' },
         { p: 'Mesmo a lei de 2023 deixou de fora as cláusulas com regra própria: o 1,02 valeu «sem prejuízo de ' +
-          'estipulação diferente entre as partes», e só chegou aos contratos que remetiam para o coeficiente ou para ' +
+          'estipulação diferente entre as partes», e, entre os contratos com cláusula, só chegou aos que remetiam para ' +
+          'o coeficiente ou para ' +
           'o aviso dele ({Lei n.º 19/2022, artigo 2.º, n.os 2 e 3|lei19a2}). Uma lei nova para 2027 pode dizer outra ' +
           'coisa: se sair, este guia muda.' },
         { p: 'Há contratos em que a lei limita a renda, ou em que uma subida maior te faz perder um benefício fiscal:' },
         { info: [
-          'Num contrato de habitação anterior a 18 de novembro de 1990 que ficou fora do NRAU, a renda não pode ' +
-            'passar a que estava fixada a 28 de dezembro de 2023, mais as atualizações pelo coeficiente ({Decreto-Lei ' +
-            'n.º 132/2023, artigo 2.º|dl132}). Uma cláusula de 10 % não a deixa subir mais. Vê {Contratos anteriores ' +
+          'Num contrato de habitação anterior a 18 de novembro de 1990 em que o inquilino provou um dos casos dos ' +
+            '{artigos 35.º|nrau35} ou {36.º do NRAU|nrau36}, a renda não pode passar a que estava fixada a 28 de ' +
+            'dezembro de 2023, mais as atualizações pelo coeficiente ({Decreto-Lei n.º 132/2023, artigos 1.º e ' +
+            '2.º|dl132}). Uma cláusula de 10 % não a deixa subir mais. Vê {Contratos anteriores ' +
             'a 1990 e de 1990 a 2006|#contratos-antigos}.',
           'Num contrato do RSAA, o Regime Simplificado de Arrendamento Acessível, a renda tem de ficar igual ou ' +
             'abaixo do limite da tipologia no concelho, e esse limite sobe todos os anos com o coeficiente ' +
             '({Decreto-Lei n.º 97/2026, anexo III, artigo 4.º|dl97x3}). Com 10 % ao ano, a renda pode passar o ' +
-            'limite, e aí perdes a isenção de IRS desde esse momento ({artigo 7.º, n.º 1|dl97x3}). Vê {Renda ' +
+            'limite, e aí perdes a isenção de IRS desde esse momento: tens de o declarar e pagar a diferença do ' +
+            'imposto, com juros compensatórios ({artigo 7.º, n.º 1|dl97x3}). Vê {Renda ' +
             'acessível e renda moderada|#renda-acessivel}.',
           'Com a taxa de IRS de 10 % das rendas moderadas, a renda mensal tem de ficar até 2,5 vezes a retribuição ' +
             'mínima mensal prevista para 2026 ({Decreto-Lei n.º 97/2026, artigo 2.º, n.º 2, alínea a)|dl97a2}). Uma ' +
@@ -303,7 +308,8 @@ export const GUIA = {
             '({FAQ 5069 da AT|faqarrendamento}).',
           'Pagas imposto do selo de 10 % sobre o aumento de um mês ({verba 2 da Tabela Geral do Código do Imposto do Selo|tgis}; ' +
             'quem paga é o senhorio, {artigo 41.º|cis41}): num aumento combinado de 50 € por mês, 5 €.',
-          'Num contrato de habitação anterior a 1990 que ficou fora do NRAU, nem o acordo deixa a renda passar a que ' +
+          'Num contrato de habitação anterior a 1990 em que o inquilino provou um dos casos dos {artigos 35.º|nrau35} ' +
+            'ou {36.º do NRAU|nrau36}, nem o acordo deixa a renda passar a que ' +
             'estava fixada a 28 de dezembro de 2023, mais as atualizações pelo coeficiente ({Decreto-Lei ' +
             'n.º 132/2023, artigo 2.º|dl132}; vê {Contratos anteriores a 1990 e de 1990 a 2006|#contratos-antigos}).',
         ] },
@@ -412,7 +418,8 @@ export const GUIA = {
             '({Decreto-Lei n.º 97/2026, anexo III, artigo 3.º, n.º 3|dl97x3}), mas tem de ficar igual ou abaixo do limite ' +
             'da tipologia no concelho ({artigo 4.º, n.º 1|dl97x3}). Os limites também sobem todos os anos com o ' +
             'coeficiente ({artigo 4.º, n.º 2|dl97x3}). Se a renda passar o limite, perdes a isenção de IRS desde esse ' +
-            'momento ({artigo 7.º, n.º 1|dl97x3}).',
+            'momento, e tens de o declarar e pagar a diferença do imposto, com juros compensatórios ({artigo 7.º, ' +
+            'n.º 1|dl97x3}).',
           'O Programa de Apoio ao Arrendamento acabou a 1 de setembro de 2026 ({Decreto-Lei n.º 97/2026, artigos 17.º e ' +
             '18.º|dl97a17}). Os contratos dele que estavam em vigor mantêm os efeitos fiscais, com a regra do incumprimento ' +
             'do RSAA ({artigo 15.º, n.º 2, do mesmo decreto-lei|dl97a15}), e as referências aos limites de renda do ' +
