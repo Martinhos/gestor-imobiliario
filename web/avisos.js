@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 98,
+    data: '2026-12-03',
+    titulo: 'Os avisos ao inquilino contam pela chegada',
+    seccoes: [
+      {
+        titulo: 'Contratos e inquilinos',
+        afeta: ['contratos'],
+        itens: [
+          'No aviso do aumento anual da renda e no da oposição à renovação, a data é aquela até à qual a carta tem de chegar ao inquilino, e não a do envio: a lei conta o prazo a partir da receção. Envia-a com folga.',
+        ],
+      },
+    ],
+  },
+  {
     v: 97,
     data: '2026-12-02',
     titulo: 'A versão da app para Android nas Definições',

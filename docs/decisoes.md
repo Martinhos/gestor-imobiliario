@@ -153,6 +153,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-02 · O «Já vi» e o «Mostrar» de «A tratar» com contorno (KAN-191)
 - 2026-12-02 · Na APK, o teclado chega à WebView (KAN-192)
 - 2026-12-02 · Na APK, as Definições dizem a versão da app, e o APK chama-se Rendorium.apk (KAN-193)
+- 2026-12-03 · Os avisos ao inquilino contam pela chegada da carta (KAN-207)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5335,3 +5336,10 @@ atrás da porta: nas APK de dev anteriores à 28.0, que não sabem descarregar, 
 passa a chamar-se Rendorium.apk (era gestor-imobiliario.apk, o nome antigo do projeto), com o caminho antigo a levar
 ao novo, para nenhuma ligação partir. A versão publicada sai do build.gradle para o /versao.json, que a app já lê ao
 abrir e o CI já confere: um número escrito à mão noutro sítio ia desencontrar-se do APK que o deploy publica.
+
+## 2026-12-03 · Os avisos ao inquilino contam pela chegada da carta (KAN-207)
+
+A pesquisa do guia da atualização da renda achou que os Prazos e a ficha do contrato diziam que o aviso ao inquilino
+«segue até» a data limite. A lei conta a antecedência a partir da receção (Código Civil, artigo 224.º; NRAU, artigos
+9.º e 10.º): uma carta enviada nesse dia chega tarde. O Martinho mandou corrigir («Corrige já»), e passou a «tem de
+chegar até» no aumento anual e na oposição à renovação.
