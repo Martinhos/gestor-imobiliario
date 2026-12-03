@@ -157,6 +157,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-03 · Os avisos ao inquilino contam pela chegada da carta (KAN-207)
 - 2026-12-03 · As taxas do IRS de 2026 são as do Decreto-Lei 212/2026 (KAN-208)
 - 2026-12-03 · A carta dos guias: proposta, formato de carta e copiar (KAN-210, KAN-211, KAN-212)
+- 2026-12-03 · O botão do Google: três hashes da folha, sem unsafe-hashes (KAN-194)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5385,3 +5386,15 @@ no data-texto, e não o que o browser desenhou: o que se cola num email ou num p
 simples, por blocos. As páginas dos guias ganharam o primeiro JavaScript (um ficheiro da mesma origem, com defer, só
 nas páginas com carta); a página continua inteira sem ele. O copiar não vai ao rasto: as páginas dos guias não
 carregam o guião do rasto (só a montra, com consentimento), e registá-lo pedia o consentimento também nos guias.
+
+## 2026-12-03 · O botão do Google: três hashes da folha, sem unsafe-hashes (KAN-194)
+
+O Google mudou a folha que o botão de entrada injeta, e no Chrome e no Safari o hash da CSP deixou de bater: o «G»
+passou de 18px para a largura do ecrã (344px num telemóvel de 384, o botão com 393px de altura). A folha vem em três
+variantes por família de browser, e o hash antigo era o da do Samsung Internet (por isso o telemóvel do Martinho
+continuava bem). Ficaram os três hashes, um por variante: cada um deixa passar um texto exato e mais nada, e a altura
+e o «G» voltam a ser os de sem CSP nenhuma (40px e 18px, medidos). O cartão perguntava se se aceitava o unsafe-hashes:
+não foi preciso. Os atributos de estilo do botão continuam recusados — a largura fixa de 320px (o botão fica à largura
+do texto) e, numa experiência do Google que sai em cerca de um carregamento em dez, o recorte do «G» (fica um quadrado
+de cores do mesmo tamanho). O percurso da interface passou a medir o botão no ecrã de entrada e a não desculpar a
+recusa da folha.
