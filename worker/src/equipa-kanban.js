@@ -1643,6 +1643,11 @@ a.kb-ficheiro-a:active{background:var(--press)}
 @media(max-width:1199px){
   .kb-painel-sitio{position:fixed;top:0;right:0;bottom:var(--eq-barra, 0px);z-index:40;width:min(460px,100vw);flex:none}
   .kb-painel{height:100%;max-height:none;border-radius:0;border-width:0 0 0 1px;box-shadow:var(--shadow)}
+  /* com o teclado aberto (equipa-guiao.js:janelaSegueTeclado, KAN-220), o
+     painel fica só no que se vê, e o comentário que se escreve no fundo dele
+     sobe por cima do teclado (equipa-guiao.js:campoAVista); a barra de
+     baixo está por trás do teclado */
+  html.teclado-aberto .kb-painel-sitio{top:var(--vv-topo,0px);bottom:auto;height:var(--vv-alto,100dvh)}
 }
 
 /* ---- o telemóvel: uma coluna de cada vez, o segmentado e a folha inteira ---- */

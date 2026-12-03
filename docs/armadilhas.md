@@ -696,3 +696,8 @@ window.__setInsets. Uma página que leia o env() direto fica com o cabeçalho de
 baixo em cima da pega dos gestos, e no browser parece bem. Foi o back office (KAN-218). Toda a página que a APK abre
 (a app, o back office) lê --inset-* e define o window.__setInsets; o env() só entra como valor por omissão das
 --inset-*. Ainda leem o env() direto: a Documentação (/equipa/docs), a montra, os documentos legais e os guias.
+
+## Um nome de variável que começa por «on» parte o teste da CSP
+O testes/csp-paginas.test.js procura on…= no JavaScript servido (o que escreveria um manipulador num atributo), com
+/\son[a-z]+\s*=/: uma variável chamada onde (var onde = …) chega para falhar. No guião e na camada, os nomes não
+começam por «on» seguido de letras.

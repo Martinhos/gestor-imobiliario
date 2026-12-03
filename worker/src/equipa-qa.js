@@ -589,6 +589,135 @@ document.addEventListener('keydown', function (e) {
   if (document.querySelector(QA_MENUS_ABERTOS)) { closePops(); e.preventDefault(); return; }
   if (modalStack.length) { closeModal('escape'); e.preventDefault(); }
 });
+
+/* ----------------------------------------------------------- o teclado */
+
+/* O teclado nas janelas da camada (KAN-220), como na app
+   (componentes.js:campoAVista, janelaSegueTeclado). No Samsung Internet, no
+   Chrome e na WebView da APK o teclado só encolhe a janela visível
+   (visualViewport): a camada, presa ao layout, ficava com a folha e o campo
+   do «Novo ticket» ou de um comentário debaixo do teclado. Quando o foco
+   entra num campo de escrever da camada, espera-se o teclado assentar e, se
+   ele o tapa, o corpo da janela rola de uma vez até o campo ficar ao meio
+   do que se vê; com o teclado aberto, a camada fica só no que se vê
+   (html.teclado-aberto, --vv-topo, --vv-alto: CSS_QA_EQUIPA). No back
+   office quem faz isto é o guião (equipa-guiao.js:ligarTeclado, para a
+   página inteira, a camada incluída): a camada só liga onde ele não está,
+   nas páginas públicas. */
+
+// quanto se espera pelo teclado sem nenhum resize da janela visível (ms)
+var QA_TEC_ESPERA = 300;
+// a folga (px) entre o campo e a borda do que se vê
+var QA_TEC_FOLGA = 12;
+// a diferença mínima (px) entre o layout e a janela visível para ser um teclado
+var QA_TEC_MINIMO = 120;
+// abaixo desta altura à vista (px), a camada fica como sempre
+var QA_TEC_ALTO_MINIMO = 280;
+// a espera em curso pelo teclado
+var qaTecEspera = null;
+
+/* Um campo de escrever dentro de uma janela da camada?
+   Recebe: t — o elemento com o foco (aguenta null).
+   Devolve: true num campo de texto ou numa caixa de texto da camada. */
+function qaTecCampo(t) {
+  if (!t || typeof t.closest !== 'function' || !t.closest('.qa-camada')) return false;
+  if (t.isContentEditable) return true;
+  if (!/^(INPUT|TEXTAREA)$/.test(t.tagName || '')) return false;
+  return !/^(date|month|time|week|datetime-local|checkbox|radio|file|button|submit|reset|range|color|hidden|image)$/.test(t.type || '');
+}
+
+/* O que se vê do corpo de uma janela: o corpo cortado pela janela visível.
+   Recebe: corpo — o .body da janela (ou null); vv — o visualViewport (ou null).
+   Devolve: {top, bottom} em px do ecrã. */
+function qaTecArea(corpo, vv) {
+  var top = vv ? (vv.offsetTop || 0) : 0, bottom = vv ? top + vv.height : (window.innerHeight || 0);
+  if (corpo && typeof corpo.getBoundingClientRect === 'function') {
+    var r = corpo.getBoundingClientRect();
+    top = Math.max(top, r.top); bottom = Math.min(bottom, r.bottom);
+  }
+  return { top: top, bottom: bottom };
+}
+
+/* Traz o campo com o foco para o meio do que se vê do corpo da janela, de
+   uma vez, só se estiver tapado.
+   Recebe: t — o campo (já com o foco).
+   Devolve: true se mexeu no scroll; false se já estava à vista ou perdeu o foco. */
+function qaTecAVista(t) {
+  if (!t || typeof t.getBoundingClientRect !== 'function' || document.activeElement !== t) return false;
+  var vv = window.visualViewport || null;
+  var s = t.closest('.qa-camada'), corpo = s ? s.querySelector('.body') : null;
+  if (corpo && !corpo.contains(t)) corpo = null;
+  var area = qaTecArea(corpo, vv), r = t.getBoundingClientRect();
+  if (r.top >= area.top + QA_TEC_FOLGA && r.bottom <= area.bottom - QA_TEC_FOLGA) return false;
+  if (!corpo) { try { t.scrollIntoView({ block: 'center' }); } catch (e) {} return true; }
+  corpo.scrollTop += Math.round((r.top + r.bottom) / 2 - (area.top + area.bottom) / 2);
+  return true;
+}
+
+/* O que se vê com o teclado aberto, quando o browser só encolhe a janela
+   visível; null sem teclado, com zoom, com pouco à vista ou sem visualViewport.
+   Recebe: vv — o visualViewport (ou null); altoLayout — a altura do layout (px).
+   Devolve: {topo, alto} em px do layout, ou null. */
+function qaTecJanela(vv, altoLayout) {
+  if (!vv || !(vv.height >= QA_TEC_ALTO_MINIMO)) return null;
+  if (Math.abs((vv.scale || 1) - 1) > 0.01) return null;
+  if (!(altoLayout - vv.height >= QA_TEC_MINIMO)) return null;
+  return { topo: Math.max(0, Math.round(vv.offsetTop || 0)), alto: Math.round(vv.height) };
+}
+
+/* A camada segue o que se vê com o teclado aberto (o html.teclado-aberto e
+   as --vv-topo/--vv-alto); corre a cada resize e scroll da janela visível.
+   Devolve: o {topo, alto} aplicado, ou null se saiu. */
+function qaTecSegue() {
+  var h = document.documentElement;
+  if (!h || !h.style || !h.classList) return null;
+  var j = qaTecJanela(window.visualViewport || null, Math.max(window.innerHeight || 0, h.clientHeight || 0));
+  if (j) {
+    h.style.setProperty('--vv-topo', j.topo + 'px'); h.style.setProperty('--vv-alto', j.alto + 'px');
+    h.classList.add('teclado-aberto');
+  } else if (h.classList.contains('teclado-aberto')) {
+    h.classList.remove('teclado-aberto');
+    h.style.removeProperty('--vv-topo'); h.style.removeProperty('--vv-alto');
+  }
+  return j;
+}
+
+/* O foco entrou num campo da camada: espera o teclado assentar (o último
+   resize da janela visível, ou QA_TEC_ESPERA sem nenhum) e traz o campo
+   para a vista (qaTecAVista). Um foco novo esquece o anterior.
+   Recebe: t — o campo.
+   Devolve: nada. */
+function qaTecQuandoAssentar(t) {
+  if (qaTecEspera) qaTecEspera.parar();
+  var vv = window.visualViewport || null, e = { tm: 0, fim: 0 };
+  var ver = function () { if (qaTecEspera === e) qaTecAVista(t); };
+  var mexeu = function () { clearTimeout(e.tm); e.tm = setTimeout(ver, 80); };
+  e.parar = function () {
+    clearTimeout(e.tm); clearTimeout(e.fim);
+    if (vv && vv.removeEventListener) vv.removeEventListener('resize', mexeu);
+    if (qaTecEspera === e) qaTecEspera = null;
+  };
+  if (vv && vv.addEventListener) vv.addEventListener('resize', mexeu);
+  e.tm = setTimeout(ver, QA_TEC_ESPERA);
+  e.fim = setTimeout(e.parar, QA_TEC_ESPERA + 900);
+  qaTecEspera = e;
+}
+
+/* Liga o teclado às janelas da camada, só onde a página não o liga já (o
+   guião do back office marca o window.__tecladoDaPagina).
+   Recebe: janela — o window; doc — o document.
+   Devolve: true se ligou; false onde a página já trata do teclado. */
+function qaTecLigar(janela, doc) {
+  if (!janela || !doc || janela.__tecladoDaPagina) return false;
+  doc.addEventListener('focusin', function (e) { if (qaTecCampo(e.target)) qaTecQuandoAssentar(e.target); });
+  var vv = janela.visualViewport;
+  if (vv && typeof vv.addEventListener === 'function') {
+    vv.addEventListener('resize', qaTecSegue);
+    vv.addEventListener('scroll', qaTecSegue);
+  }
+  return true;
+}
+try { qaTecLigar(window, document); } catch (e) {}
 `;
 
 // a camada do back office: os dados, o QA_EQUIPA com as rotas da equipa, e o núcleo
@@ -695,6 +824,15 @@ html.qa-trava body{position:fixed;left:0;right:0;width:100%}
 @media(max-width:520px){
   .qa-camada .sheet{top:auto;bottom:0;left:0;transform:none;width:100%;max-height:93vh;max-height:93dvh;border-radius:20px 20px 0 0;animation:qaFolhaSobe var(--lento) var(--curva-entra)}
 }
+/* O teclado aberto (KAN-220; equipa-guiao.js:janelaSegueTeclado no back
+   office, qaTecSegue nas páginas): quando o browser só encolhe a janela
+   visível, a camada ficava com a altura do layout e a folha, encostada em
+   baixo, com o campo debaixo do teclado. Com o teclado aberto a camada
+   ocupa só o que se vê, e a folha assenta por cima do teclado, com a mesma
+   proporção (como a app, estilos.css:html.kb-aberto .modal) */
+html.teclado-aberto .qa-camada{top:var(--vv-topo,0px);bottom:auto;height:var(--vv-alto,100dvh)}
+html.teclado-aberto .qa-camada .sheet{max-height:min(calc(var(--vv-alto,100dvh) * .88),880px)}
+@media(max-width:520px){html.teclado-aberto .qa-camada .sheet{max-height:calc(var(--vv-alto,100dvh) * .93)}}
 /* O formulário, os campos e os textos pequenos da app */
 .qa-camada .form{display:grid;gap:13px}
 .qa-camada .form>*{min-width:0}

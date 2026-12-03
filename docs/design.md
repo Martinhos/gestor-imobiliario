@@ -8468,6 +8468,25 @@ aberto e o pé da folha do kanban. A camada da pílula do QA não as volta a
 definir (equipa-qa.js:CSS_QA_EQUIPA): a área segura do back office lê-se de
 uma fonte só.
 
+O teclado no back office segue a regra da app (o «teclado do telemóvel»): um
+campo só se mexe quando o teclado, ou a borda da moldura onde está, o tapa, e
+de uma vez, depois de o teclado assentar (o último resize da janela visível,
+ou 300ms sem nenhum) (equipa-guiao.js:campoAVistaQuandoAssentar,
+equipa-guiao.js:campoAVista, ligados pelo equipa-guiao.js:ligarTeclado). Na
+página, o campo vem ao centro (scrollIntoView); numa moldura que rola por
+dentro (o corpo de uma janela da pílula, o corpo da folha do kanban, o painel
+do cartão aberto, a janela de confirmação), é ela que rola até o campo ficar
+ao meio do que se vê; o que lá está pegado (o cabeçalho e a barra de baixo da
+página, a cabeça e a barra de decidir do cartão) conta como tapado
+(equipa-guiao.js:tecAreaVisivel). Com o teclado aberto, as molduras fixas
+ficam só no que se vê: o html.teclado-aberto com as --vv-topo e --vv-alto
+(equipa-guiao.js:janelaSegueTeclado) põe o painel do cartão aberto, a janela
+de confirmação e a camada da pílula por cima do teclado. A classe não é a
+kb-aberto da app porque no back office o kb- é do kanban, e .kb-aberto já é o
+cartão aberto. A pílula do QA nas páginas públicas faz o mesmo nas suas
+janelas (equipa-qa.js:qaTecLigar); no back office quem o faz é o guião, que
+marca a página (window.__tecladoDaPagina), e a camada não liga outra vez.
+
 Um pedido de uma pessoa decide-se antes de se implementar. Enquanto está por
 decidir, o detalhe tem o cartão «Por decidir» com Recusar e Aceitar, e a
 linha da lista diz «por decidir» (depois «aceite», «recusado» ou «resposta
