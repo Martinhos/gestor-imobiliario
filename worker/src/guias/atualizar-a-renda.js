@@ -46,6 +46,10 @@
    dito como acabado a 1 de setembro de 2026 (Decreto-Lei n.º 97/2026,
    artigos 14.º, 15.º, 17.º e 18.º), em vez de citar o Decreto-Lei
    n.º 68/2019, revogado.
+   A resposta curta e as perguntas frequentes (KAN-213, 2026-12-03) dizem
+   só o que as partes já dizem, com as mesmas fontes, e ligam a elas; as
+   perguntas são as das sugestões do Google (as citações em
+   .unlazy/kanban-12-03/folha-2.2/pesquisa.md).
    Até 2026-12-03 nenhuma lei limitou a atualização de 2027 (a pesquisa do DR
    está na pesquisa.md); se o Orçamento do Estado para 2027 ou outra lei o
    fizer, é a primeira coisa a mudar aqui. Os 2,56 % são o limite da regra
@@ -102,6 +106,75 @@ export const GUIA = {
   intro: 'A renda não sobe sozinha: és tu que a atualizas, se quiseres, e avisas o inquilino. O que podes fazer depende ' +
     'primeiro do contrato e, se ele não disser nada, da regra geral do {Código Civil|cc1077}. Este guia diz-te o que a ' +
     'lei diz, com a ligação para cada artigo no Diário da República e nas Finanças.',
+  resposta: 'Em 2027, se o contrato não tiver outra regra, podes atualizar a renda até 2,56 %, mais os coeficientes ' +
+    'de anos em que não atualizaste, até três anos atrás ({artigo 1077.º, n.º 2, alínea d), do Código Civil|cc1077}): ' +
+    'multiplicas a renda pelo coeficiente de 1,0256 do {Aviso n.º 24199/2026/2|aviso2027}, e 1 000 € passam a ' +
+    '1 025,60 €. Na regra ' +
+    'geral, atualizas uma vez por ano, um ano depois do início do contrato ou da última atualização, e avisas o ' +
+    'inquilino por escrito, com o coeficiente e a renda nova, pelo menos 30 dias antes ({artigo 1077.º, n.º 2, do ' +
+    'Código Civil|cc1077}). Se o contrato tem uma cláusula de atualização, vale a cláusula, dentro dos limites que ' +
+    'a lei fixa para alguns contratos ({artigo 1077.º, n.º 1|cc1077}).',
+  perguntas: [
+    { p: 'Como se calcula a atualização da renda em 2027?',
+      r: 'Multiplicas a renda atual pelo coeficiente de 2027, 1,0256 ({Aviso n.º 24199/2026/2|aviso2027}), e ' +
+        'arredondas para o cêntimo de cima ({artigo 25.º do NRAU|nrau25}): uma renda de 800 € passa a 820,48 €, mais ' +
+        '20,48 € por mês. A {calculadora deste guia|#quanto-em-2027} faz a conta por ti. É a conta da regra geral: se ' +
+        'o contrato tem uma cláusula de atualização, segue a cláusula.' },
+    { p: 'O senhorio pode aumentar a renda mais do que 2,56 %?',
+      r: 'Sem o acordo do inquilino, de duas maneiras: com uma cláusula escrita de atualização no contrato, que vale ' +
+        'em vez dos 2,56 % ({artigo 1077.º, n.º 1, do Código Civil|cc1077}), ou, sem cláusula, juntando os ' +
+        'coeficientes de anos em que não atualizaste, até três anos depois de os poderes aplicar (vê {Se não ' +
+        'atualizaste nos anos anteriores|#anos-em-atraso}). Com o acordo dele, uma renda mais alta é uma alteração do ' +
+        'contrato, com regras próprias nas Finanças (vê {Um aumento combinado é outra coisa|#financas-e-recibo}). Em ' +
+        'todos os casos há limites: num contrato de habitação anterior a 1990 em que o inquilino provou um dos casos ' +
+        'dos {artigos 35.º|nrau35} ou {36.º do NRAU|nrau36}, a renda não passa a de 28 de dezembro de 2023 com as ' +
+        'atualizações pelo coeficiente ' +
+        '({Decreto-Lei n.º 132/2023, artigo 2.º|dl132}), e no RSAA e na taxa de 10 % das rendas moderadas uma subida ' +
+        'maior pode fazer-te perder o benefício fiscal (vê {Quanto podes subir em 2027|#quanto-em-2027}).' },
+    { p: 'O senhorio pode aumentar a renda sem contrato escrito?',
+      r: 'Sim, mas só pela regra geral: sem contrato escrito não há cláusula escrita de atualização, e por isso, ' +
+        'sozinho, só a sobes pelo coeficiente, uma vez por ano e com aviso escrito de 30 dias ({artigo 1077.º do ' +
+        'Código Civil|cc1077}). A lei pede que o contrato de arrendamento seja feito por escrito ({artigo 1069.º do ' +
+        'Código Civil|cc1069}), e a falta dele não te dá mais margem para subir a renda.' },
+    { p: 'A atualização da renda é sempre em janeiro?',
+      r: 'Não: na regra geral, a primeira atualização pode pedir-se um ano depois do início do contrato e as ' +
+        'seguintes um ano depois da anterior, por isso cada contrato tem a sua data ({artigo 1077.º, n.º 2, alínea ' +
+        'b), do Código Civil|cc1077}). O coeficiente de 2027, 1,0256, é o das rendas novas de 2027; se a carta sai ' +
+        'ainda em 2026, como para uma renda nova de janeiro, a lei não diz à letra qual vale, e o mais seguro é usar ' +
+        'o de 2026, 1,0224 (vê {Quanto podes subir em 2027|#quanto-em-2027}). E a renda não sobe sozinha: sem a tua carta ' +
+        'ao inquilino, fica como está.' },
+    { p: 'Como aviso o inquilino do aumento da renda?',
+      r: 'Por escrito e assinado por ti, por carta registada com aviso de receção ou entregue em mão, com o ' +
+        'inquilino a assinar a tua cópia ({artigo 9.º do NRAU|nrau9}). Na regra geral, a carta diz o coeficiente e a ' +
+        'renda nova, e tem de lhe chegar pelo menos 30 dias antes da renda nova ({artigo 1077.º, n.º 2, alínea c), do ' +
+        'Código Civil|cc1077}); com uma cláusula, segue a antecedência que ela diz. Tens uma minuta em {Como avisas o ' +
+        'inquilino|#avisar}. No Rendorium, com o aumento anual ' +
+        'escrito no contrato, a app lembra-te, com semanas de folga, da data do aviso: 30 dias antes do aniversário ' +
+        'do contrato.' },
+    { p: 'Tenho de comunicar a atualização da renda às Finanças?',
+      r: 'Não, se é a atualização pelo coeficiente legal: a renda nova vai diretamente no recibo de renda ' +
+        'eletrónico, e só a comunicas se quiseres os recibos já preenchidos com ela ({FAQ 5005 da ' +
+        'AT|faqarrendamento}). Um aumento combinado com o inquilino é outra coisa: comunica-se como alteração do ' +
+        'contrato até ao fim do mês seguinte ({artigo 60.º do Código do Imposto do Selo|cis60}) e paga imposto do ' +
+        'selo de 10 % sobre o aumento de um mês ({verba 2 da Tabela Geral do Código do Imposto do Selo|tgis}). Com uma cláusula que ' +
+        'dá um aumento diferente do coeficiente, confirma com a AT (vê {O contrato tem a sua ' +
+        'regra|#contrato-com-clausula}).' },
+    { p: 'Não atualizei a renda nos últimos anos: posso recuperar?',
+      r: 'Em parte, na regra geral: podes aplicar mais tarde o coeficiente de um ano em que não atualizaste, desde que não tenham ' +
+        'passado mais de três anos sobre a data em que o podias ter aplicado pela primeira vez, mas não cobras para ' +
+        'trás as rendas desses anos ({artigo 1077.º, n.º 2, alínea d), do Código Civil|cc1077}). Os coeficientes de ' +
+        '2023 a 2027 e um exemplo com as contas estão em {Se não atualizaste nos anos anteriores|#anos-em-atraso}.' },
+    { p: 'Como se atualizam as rendas anteriores a 1990?',
+      r: 'Num contrato de habitação anterior a 18 de novembro de 1990 em que o inquilino provou um dos casos dos ' +
+        '{artigos 35.º|nrau35} ou {36.º do NRAU|nrau36}, a renda pode ser ' +
+        'atualizada todos os anos pelo coeficiente, mas não pode passar a que estava fixada a 28 de dezembro de ' +
+        '2023, mais essas atualizações ({Decreto-Lei n.º 132/2023, artigo 2.º|dl132}). Se recebes do IHRU a ' +
+        'compensação destes contratos, comunicas-lhe também a atualização até 30 dias depois de a comunicares ao ' +
+        'inquilino ({artigo 8.º do mesmo decreto-lei|dl132}). Os contratos de habitação de 1990 a 2006 passaram para ' +
+        'o NRAU e atualizam-se como os outros ({artigo 26.º do NRAU|nrau26}; vê {Contratos anteriores a 1990 e de ' +
+        '1990 a 2006|#contratos-antigos}), e um anterior a 1990 que passou para o NRAU também: se não sabes em que ' +
+        'caso está o teu, confirma com um advogado ou um solicitador.' },
+  ],
   partes: [
     { id: 'podes-atualizar', titulo: 'Podes atualizar a renda?', blocos: [
       { p: 'Primeiro, o contrato. Se o contrato diz, por escrito, se e como a renda se atualiza, é isso que vale: outra ' +

@@ -70,7 +70,21 @@
    telemóvel passa a cartões), a calculadora (`calculadora`, um formulário
    GET que o servidor lê e calcula, sem JavaScript), a carta para copiar
    (`minuta`) e o cartão da app (`app`). O corpo do guia do IRS saiu igual,
-   byte a byte (.unlazy/guias-rendas/base-guia-irs.json). */
+   byte a byte (.unlazy/guias-rendas/base-guia-irs.json).
+
+   Desde 2026-12-03 (KAN-213) um guia pode ter dois campos para os motores de
+   busca e os modelos de linguagem o citarem: a `resposta` curta, duas ou três
+   frases com o número, a regra e a fonte, desenhada logo por baixo do h1
+   (respostaCurta), e de 4 a 8 `perguntas` frequentes ({p, r}), numa parte
+   própria antes das fontes (partesDaPagina), cada uma num <details> que abre
+   sem JavaScript, e no FAQPage dos dados estruturados, só na raiz, com o
+   texto sem as marcas das ligações (textoParaOsMotores). Os dois campos podem
+   faltar; quando estão, conferem-se antes de desenhar (conferirPerguntas).
+   No mesmo dia, o guia do IRS ganhou as dele e as respostas do KAN-205 (a
+   coluna do 1,02, a conservação e manutenção, a caução, os não residentes),
+   e duas correções: o Decreto-Lei n.º 68/2019 revogado a 1 de setembro de
+   2026, e as rendas isentas que, ao englobar, contam para a taxa dos outros
+   rendimentos. O Martinho verifica as regras novas antes de promover. */
 
 import { CSP_ESTRITA } from './lib/http.js';
 
@@ -83,7 +97,7 @@ export const CAMINHO_GUIA = '/guias/declarar-rendas';
 // a última verificação do texto contra as fontes: a data de modificação do Article e
 // do mapa do sítio (a ficha da página escreve-a por extenso, «Verificado a», pela
 // dataPorExtenso: as duas mudam juntas)
-export const GUIA_REVISTO = '2026-11-23';
+export const GUIA_REVISTO = '2026-12-03';
 // o dia em que o guia saiu, a data de publicação do Article (não muda com as revisões)
 const GUIA_PUBLICADO = '2026-11-09';
 
@@ -130,6 +144,15 @@ const MENU = 'M4 7h16M4 12h16M4 17h16';
 const SEGUIR = 'M9 6l6 6-6 6';
 // o copiar da carta (KAN-212): a folha da frente e a de trás, a espreitar por cima e à esquerda
 const COPIAR = 'M11 9h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4';
+// o chevron de cada pergunta frequente (KAN-213): para baixo fechada, para cima aberta (roda no CSS)
+const ABRIR = 'M6 9l6 6 6-6';
+
+// a parte das perguntas frequentes (KAN-213), que a página junta antes das fontes: a chave e o título
+export const PERGUNTAS_ID = 'perguntas';
+const PERGUNTAS_TITULO = 'Perguntas frequentes';
+// quantas perguntas um guia pode ter (o contrato em .unlazy/guias-rendas/PLAN.md)
+export const PERGUNTAS_MIN = 4;
+export const PERGUNTAS_MAX = 8;
 
 /* As fontes oficiais, pela ordem do guia, cada uma com a chave (`id`) por
    que o texto, os blocos `fonte` e o `ir` a citam, e o endereço confirmado a
@@ -327,6 +350,33 @@ const COPIAR = 'M11 9h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 
      cirs41 (n.º 5, o IMI e o selo — N094), a Lei 56/2023 (art. 50.º n.os 7 e
      8), o cirs72 (n.º 24), o anexoF (os quadros 4.2B e 10 — N155) e os
      processos 1115/2017 e 4074/2017 (a cozinha e a casa de banho — N045).
+   As da resposta curta e das perguntas frequentes (KAN-213 e KAN-205,
+   2026-12-03), abertas nesse dia (o DR no headless, a página da AT pelo
+   texto em vigor e os PDF da AT em pdftotext):
+   - anexoF: a coluna «Atualização da renda superior a 1,02?» (ano de
+     2023), só nos contratos em vigor antes de 1 de janeiro de 2022: 01 se
+     as rendas devidas e pagas em 2023 subiram acima de 1,02, 02 se não;
+   - lei19a2: art. 2.º n.º 2, o coeficiente de 1,02 em 2023; lei19a3: art.
+     3.º n.os 1, 2 e 5, o coeficiente de apoio (0,90 e abaixo) às rendas de
+     2023 desses contratos não atualizadas acima de 1,02;
+   - cirs101: n.º 1 e) 25 % e f) 10 % (45.º-C), retidos por quem tem
+     contabilidade organizada, no pagamento (n.º 8); oc20256, ponto 5, a
+     caução também, e ponto 6, a retenção dela conta no ano em que se
+     recebeu;
+   - cirs18: n.º 1 h), as rendas de imóveis em Portugal são obtidas cá;
+     rosto: os não residentes com rendas declaram, no quadro 8B; cirs72:
+     n.os 13 e 15, o englobamento por opção é dos residentes, e a opção
+     dos residentes na UE e no EEE;
+   - cirs22: n.os 4 e 7 a), os isentos que a lei manda englobar contam,
+     sem deduções, para a taxa; dl97x3 (anexo III, art. 6.º n.º 2), dl97a15
+     (n.º 2, os contratos do Programa de Apoio ao Arrendamento que se
+     mantêm), dl68a20 (n.º 2) e ebf71a (n.º 3) mandam englobá-los; os
+     74.º-A e 46.º-A do EBF não;
+   - dl97a17 e dl97a18: o DL 68/2019 revogado com efeitos a 1 de setembro
+     de 2026, a data do RSAA (a página do diploma no DR diz «Revogado»; o
+     consolidado ainda não).
+   A pesquisa inteira, com as citações à letra:
+   .unlazy/kanban-12-03/folha-2.1/pesquisa.md.
    As da parte 4, do texto do Martinho, verificadas a 2026-11-08. */
 const DR = 'https://diariodarepublica.pt/dr/';
 // os documentos consolidados do DR de onde saem os artigos (o texto inteiro, sempre na versão em vigor)
@@ -337,6 +387,7 @@ const DL97 = DR + 'legislacao-consolidada/decreto-lei/2026-1124729375';
 const NRAU = DR + 'legislacao-consolidada/lei/2006-34578375';
 const DL68 = DR + 'legislacao-consolidada/decreto-lei/2019-150114015';
 const LEI56_CONS = DR + 'legislacao-consolidada/lei/2023-222471959';
+const LEI19 = DR + 'legislacao-consolidada/lei/2022-202436963';
 const PORTARIA98A = DR + 'legislacao-consolidada/portaria/2015-71124567';
 const CIS = DR + 'legislacao-consolidada/lei/1999-34540175';
 const CIVA = DR + 'legislacao-consolidada/decreto-lei/2008-34500675';
@@ -389,10 +440,12 @@ export const FONTES = [
   { id: 'nrau', nome: 'Diário da República, Novo Regime do Arrendamento Urbano (Lei n.º 6/2006, de 27 de fevereiro), versão consolidada', url: NRAU },
   { id: 'piv28153', nome: 'AT, Informação Vinculativa, processo 28153: a taxa de 5 % dos imóveis reabilitados depois da Lei n.º 56/2023', url: AT_DOC + 'informacoes_vinculativas/EBF/PIV_28153.pdf' },
   { id: 'piv23119', nome: 'AT, Informação Vinculativa, processo 23119: a posição anterior da AT sobre a mesma taxa', url: PIV + 'PIV_23119.pdf' },
-  { id: 'dl68a20', nome: 'Diário da República, Decreto-Lei n.º 68/2019, de 22 de maio, artigo 20.º, versão consolidada', url: noArtigo(DL68, 'Artigo 20.º', 'Regime fiscal') },
+  { id: 'dl68a20', nome: 'Diário da República, Decreto-Lei n.º 68/2019, de 22 de maio, artigo 20.º, versão consolidada (o decreto-lei foi revogado com efeitos a 1 de setembro de 2026)', url: noArtigo(DL68, 'Artigo 20.º', 'Regime fiscal') },
   { id: 'ebf71a', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 71.º-A, versão consolidada', url: noArtigo(EBF, 'Artigo 71.º-A', 'Incentivos ao arrendamento habitacional a custos acessíveis e à venda de imóveis ao Estado') },
   { id: 'dl97a15', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 15.º, versão consolidada', url: noArtigo(DL97, 'Artigo 15.º', 'Norma transitória') },
-  { id: 'portaria454', nome: 'Diário da República, Portaria n.º 454/2026/1, de 13 de outubro: os limites de renda do Regime Simplificado de Arrendamento Acessível', url: P454 },
+  { id: 'dl97a17', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 17.º, versão consolidada', url: noArtigo(DL97, 'Artigo 17.º', 'Norma revogatória') },
+  { id: 'dl97a18', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 18.º, versão consolidada', url: noArtigo(DL97, 'Artigo 18.º', 'Produção de efeitos') },
+  { id: 'portaria454',nome: 'Diário da República, Portaria n.º 454/2026/1, de 13 de outubro: os limites de renda do Regime Simplificado de Arrendamento Acessível', url: P454 },
   { id: 'portaria454a7', nome: 'Diário da República, Portaria n.º 454/2026/1, artigo 7.º', url: noArtigo(P454, 'Artigo 7.º', 'Entrada em vigor e produção de efeitos') },
   { id: 'dl97x3', nome: 'Diário da República, Decreto-Lei n.º 97/2026, anexo III: o Regime Simplificado de Arrendamento Acessível, versão consolidada', url: noArtigo(DL97, 'Anexo III', 'Regime simplificado de arrendamento acessível') },
   { id: 'ebf74a', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 74.º-A, versão consolidada', url: noArtigo(EBF, 'Artigo 74.º-A', 'Transferência de imóveis de alojamento local para arrendamento') },
@@ -428,7 +481,7 @@ export const FONTES = [
   { id: 'cirs74', nome: 'Diário da República, Código do IRS, artigo 74.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 74.º', 'Rendimentos produzidos em anos anteriores') },
   { id: 'cirs78', nome: 'Diário da República, Código do IRS, artigo 78.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 78.º', 'Deduções à coleta') },
   { id: 'cimi135i', nome: 'Diário da República, Código do IMI, artigo 135.º-I, versão consolidada', url: noArtigo(CIMI, 'Artigo 135.º-I', 'Dedução em IRS') },
-  { id: 'dl68', nome: 'Diário da República, Decreto-Lei n.º 68/2019, de 22 de maio: o Programa de Arrendamento Acessível, hoje Programa de Apoio ao Arrendamento, versão consolidada', url: DL68 },
+  { id: 'dl68', nome: 'Diário da República, Decreto-Lei n.º 68/2019, de 22 de maio: o Programa de Apoio ao Arrendamento, antes Programa de Arrendamento Acessível, revogado com efeitos a 1 de setembro de 2026, versão consolidada', url: DL68 },
   { id: 'cirs55', nome: 'Diário da República, Código do IRS, artigo 55.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 55.º', 'Dedução de perdas') },
   { id: 'cirs128', nome: 'Diário da República, Código do IRS, artigo 128.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 128.º', 'Obrigação de comprovar os elementos das declarações') },
   { id: 'cirs101b', nome: 'Diário da República, Código do IRS, artigo 101.º-B, versão consolidada', url: noArtigo(CIRS, 'Artigo 101.º-B', 'Dispensa de retenção na fonte') },
@@ -444,6 +497,13 @@ export const FONTES = [
   { id: 'piv27168', nome: 'AT, Informação Vinculativa, processo 27168: fundo comum de reserva', url: PIV + 'PIV_27168.pdf' },
   { id: 'piv23002', nome: 'AT, Informação Vinculativa, processo 23002: água, luz e gás', url: PIV + 'PIV_23002.pdf' },
   { id: 'piv28509', nome: 'AT, Informação Vinculativa, processo 28509: água, eletricidade e Internet', url: PIV + 'PIV_28509.pdf' },
+  // as fontes das perguntas frequentes (KAN-213 e KAN-205, 2026-12-03), pela ordem delas
+  { id: 'lei19a2', nome: 'Diário da República, Lei n.º 19/2022, de 21 de outubro, artigo 2.º, versão consolidada', url: noArtigo(LEI19, 'Artigo 2.º', 'Coeficiente de atualização de rendas') },
+  { id: 'lei19a3', nome: 'Diário da República, Lei n.º 19/2022, de 21 de outubro, artigo 3.º, versão consolidada', url: noArtigo(LEI19, 'Artigo 3.º', 'Apoio extraordinário ao arrendamento') },
+  { id: 'cirs101', nome: 'Diário da República, Código do IRS, artigo 101.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 101.º', 'Retenção sobre rendimentos de outras categorias') },
+  { id: 'cirs18', nome: 'Diário da República, Código do IRS, artigo 18.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 18.º', 'Rendimentos obtidos em território português') },
+  { id: 'cirs130', nome: 'Diário da República, Código do IRS, artigo 130.º: os representantes, versão consolidada', url: noArtigo(CIRS, 'Artigo 130.º', 'Representantes') },
+  { id: 'rosto', nome: 'AT, rosto da declaração Modelo 3 e instruções de preenchimento, modelo em vigor desde janeiro de 2025', url: 'https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/modelos_formularios/irs/Documents/Mod_3_rosto.pdf' },
 ];
 
 /* O conteúdo do guia. Cada secção tem o id da âncora, o título e os blocos,
@@ -680,12 +740,15 @@ const GUIA = [
         'declaram-se na mesma no quadro 4.1, e o contrato identifica-se no 6D, no 6F ou no 6H ({instruções desses ' +
         'quadros do Anexo F|anexoF}):' },
       { info: [
-        'As dos contratos do Programa de Arrendamento Acessível ({Decreto-Lei n.º 68/2019, artigo 20.º|dl68a20}) e as dos ' +
+        'As dos contratos do Programa de Apoio ao Arrendamento, que nasceu como Programa de Arrendamento Acessível ' +
+          '({Decreto-Lei n.º 68/2019, artigo 20.º|dl68a20}), e as dos ' +
           'programas municipais de arrendamento a custos acessíveis ou de alojamento estudantil, depois de a isenção ' +
           'ser reconhecida ({artigo 71.º-A, n.os 3 a 6, do Estatuto dos Benefícios Fiscais|ebf71a}). Identificam-se no ' +
-          'quadro 6D. Os contratos do Programa de Arrendamento Acessível que estavam em vigor quando ele deu lugar ' +
-          'ao Regime Simplificado de Arrendamento Acessível mantêm os efeitos fiscais ({Decreto-Lei n.º 97/2026, ' +
-          'artigo 15.º, n.º 2|dl97a15}).',
+          'quadro 6D. O {Decreto-Lei n.º 68/2019|dl68} foi revogado com efeitos a 1 de setembro de 2026, a mesma data em que ' +
+          'o Regime Simplificado de Arrendamento Acessível começou a produzir efeitos ({Decreto-Lei n.º 97/2026, ' +
+          'artigos 17.º|dl97a17} e {18.º, n.º 1|dl97a18}), mas os contratos do programa que estavam em vigor à data de ' +
+          'entrada em vigor do Regime Simplificado mantêm os efeitos fiscais ({artigo 15.º, n.º 2, do mesmo ' +
+          'decreto-lei|dl97a15}). Se o teu contrato é de 2026, confirma com a AT se está abrangido.',
         'As dos contratos do Regime Simplificado de Arrendamento Acessível, desde 1 de setembro de 2026, se o ' +
           'contrato cumprir as condições dele, entre elas a renda até ao limite da tipologia no concelho, que a ' +
           '{Portaria n.º 454/2026/1|portaria454} fixou, e se o submeteres ao IHRU até 15 de janeiro do ano seguinte ao da ' +
@@ -750,6 +813,15 @@ const GUIA = [
         'Anexo F|anexoF}).' },
       { p: 'Se escolheres englobar, entram todas as rendas da categoria F desse ano, e não só as de um imóvel ' +
         '({artigo 22.º, n.º 5|cirs22}).' },
+      // KAN-205 (2026-12-03): as rendas isentas que, ao englobar, contam para a taxa dos outros rendimentos
+      { p: 'E entram também as rendas isentas do Regime Simplificado de Arrendamento Acessível, do Programa de ' +
+        'Apoio ao Arrendamento (os contratos que se mantêm) e dos programas municipais de arrendamento a custos ' +
+        'acessíveis ou de alojamento estudantil: não pagam imposto, mas contam, sem deduções, para a taxa a ' +
+        'aplicar aos teus outros rendimentos ({artigo 22.º, n.os 4 e 7|cirs22}; {Decreto-Lei n.º 97/2026, anexo ' +
+        'III, artigo 6.º, n.º 2|dl97x3}, e {artigo 15.º, n.º 2|dl97a15}; {Decreto-Lei n.º 68/2019, artigo 20.º, ' +
+        'n.º 2|dl68a20}; {artigo 71.º-A, n.º 3, do Estatuto dos Benefícios Fiscais|ebf71a}). Nos programas ' +
+        'municipais, o {n.º 8 do mesmo artigo|ebf71a} repete a regra sem falar da opção: se tens rendas destes ' +
+        'programas e não englobas, confirma com a AT.' },
     ] },
     { fonte: 'cirs72', texto: 'Fonte principal: artigo 72.º do Código do IRS, Diário da República.' },
   ] },
@@ -953,6 +1025,79 @@ export const GUIA_IRS = {
   intro: 'Começas por ver se tens de declarar, depois onde e como, e no fim o que podes deduzir. Tudo o que\n  aqui está ' +
     'vem da lei ou da Autoridade Tributária e Aduaneira (AT), e tens as fontes oficiais no fim.',
   partes: GUIA,
+  // a resposta curta, por baixo do h1, e as perguntas frequentes, antes das fontes e no FAQPage
+  // (KAN-213; as perguntas 1, 3, 4 e 5 com o KAN-205): o texto da folha 2.1, 2026-12-03
+  resposta: 'As rendas de um imóvel em Portugal declaram-se no IRS do ano seguinte, de 1 de abril a 30 de junho, ' +
+    'na Modelo 3, com o Anexo F ({artigo 57.º do Código do IRS|cirs57}; {artigo 60.º, n.º 1|cirs60}). Pagam uma ' +
+    'taxa autónoma de 25 % no arrendamento habitacional e de 28 % no não habitacional, mais baixa nos contratos longos ' +
+    '({artigo 72.º|cirs72}) e nas rendas moderadas de contratos só para habitação ({artigo 45.º-C do Estatuto dos ' +
+    'Benefícios Fiscais|ebf45c}), ou as taxas gerais, se optares por englobar ({artigo 72.º, n.º 13|cirs72}). Abates às rendas os ' +
+    'gastos que pagaste para as obter, como o IMI, o imposto do selo, o condomínio, o seguro de renda e as obras de ' +
+    'conservação e manutenção, com os documentos que o provam ({artigo 41.º|cirs41}).',
+  perguntas: [
+    // KAN-205: NOVA — o Martinho verifica
+    { p: '«Atualização da renda superior a 1,02?»: o que respondo no Anexo F?',
+      r: 'As {instruções do Anexo F|anexoF} pedem a resposta nos contratos que já estavam em vigor antes de 1 de janeiro de 2022, e ' +
+        'sempre sobre as rendas devidas e pagas em 2023, seja qual for o ano que declaras: 01 (Sim) se foram ' +
+        'atualizadas com um coeficiente acima de 1,02, 02 (Não) se o coeficiente foi de 1,02 ou menos, ou se a renda não subiu. ' +
+        'A pergunta vem de 2023, o ano em que a lei fixou o coeficiente de ' +
+        'atualização em 1,02 ({Lei n.º 19/2022, artigo 2.º|lei19a2}): nesses contratos, as rendas de 2023 que não ' +
+        'subiram mais do que isso podiam ter um apoio no IRS, nas condições do {artigo 3.º da mesma lei|lei19a3}: o ' +
+        'rendimento, já depois das deduções, multiplicado por um coeficiente menor do que 1, como 0,90. Num contrato mais ' +
+        'recente as {instruções|anexoF} não dizem o que assinalar: se o Portal te pedir resposta, confirma com a AT.' },
+    // KAN-205: as regras já estão na parte 4; a frase da Rendorium é a app (web/app/dados.js:IRS_COLUNAS)
+    { p: 'O que cabe em «conservação e manutenção» no Anexo F?',
+      r: 'Os gastos que mantêm ou repõem o imóvel, pagos por ti no tempo em que esteve arrendado e com os ' +
+        'documentos que o provam ({artigo 41.º, n.os 1 e 9|cirs41}; {instruções do Anexo F|anexoF}), como a pintura, ' +
+        'a reparação de paredes, tetos, pavimentos, telhado e infiltrações, da canalização e da instalação elétrica, a ' +
+        'reparação ou a troca das portas e janelas do imóvel e a inspeção do gás (a lista e os casos que a AT já ' +
+        'respondeu estão em {As deduções|#deducoes}). Não cabem os móveis nem os eletrodomésticos, uma obra que ' +
+        'amplia ou valoriza o imóvel pode não caber, e as obras dos 24 meses antes do arrendamento têm colunas ' +
+        'próprias ({artigo 41.º, n.os 1 e 7|cirs41}). No Rendorium, cada despesa que registas fica no imóvel a ' +
+        'que pertence, e o resumo do Anexo F põe-na na coluna da sua categoria, diz-te quando não é dedutível ou ' +
+        'pede-te que a confirmes.' },
+    // KAN-213 (sugestões do Google: «rendimentos prediais retenção na fonte»): NOVA — o Martinho verifica
+    { p: 'As rendas têm retenção na fonte?',
+      r: 'Só quando o inquilino é uma entidade que tem, ou deve ter, contabilidade organizada, como uma empresa: ' +
+        'retém 25 % da renda ilíquida quando a paga, ou 10 % nas rendas com a taxa de 10 % das rendas moderadas ' +
+        '({artigo 101.º, n.os 1 e 8, do Código do IRS|cirs101}), e não retém quando a retenção seria inferior a ' +
+        '25 € ({artigo 101.º-B, n.º 1, alínea d)|cirs101b}). O que te retiveram declara-lo no Anexo F, na linha do ' +
+        'contrato ({instruções do Anexo F|anexoF}). Se previres receber no ano menos do que o limite do {artigo ' +
+        '101.º-B, n.º 1, alínea a)|cirs101b} e no ano anterior não o atingiste, podes dispensar a retenção com a ' +
+        'menção que a lei pede no recibo (o valor e a menção estão na parte 3, em «O que mudou em 2025»).' },
+    // KAN-205: declarar já estava no guia; a retenção é NOVA — o Martinho verifica
+    { p: 'A caução declara-se no IRS? E tem retenção na fonte?',
+      r: 'Declara-se: para a AT, a caução é renda do ano em que a recebes, e entra nas rendas desse ano, na ' +
+        'linha do contrato ({Ofício-Circulado n.º 20256, ponto 4|oc20256}). Tem retenção na fonte se o inquilino ' +
+        'for uma entidade que tem, ou deve ter, contabilidade organizada, que retém sobre ela como sobre as rendas, em regra 25 % ' +
+        '({ponto 5 do mesmo ofício|oc20256}; {artigo 101.º, n.º 1, alínea e), do Código do IRS|cirs101}). ' +
+        'Quando a devolves, o que devolves pode ser abatido como gasto no Anexo F desse ano, e a retenção que ' +
+        'houve já contou no ano em que a recebeste ({ponto 6 do mesmo ofício|oc20256}).' },
+    // KAN-205: NOVA — o Martinho verifica
+    { p: 'Um não residente paga IRS pelas rendas de uma casa em Portugal?',
+      r: 'Sim: as rendas de um imóvel em Portugal são rendimentos obtidos cá, mesmo que vivas fora ({artigo ' +
+        '18.º, n.º 1, alínea h), do Código do IRS|cirs18}), e declara-las na Modelo 3, com o Anexo F, ' +
+        'assinalando no quadro 8B do rosto que és não residente ({instruções do rosto da Modelo 3|rosto}). Se ' +
+        'vives fora da União Europeia e do Espaço Económico Europeu, a lei pede-te um representante fiscal em ' +
+        'Portugal, cujo NIF indicas no mesmo quadro ({artigo 130.º do Código do IRS|cirs130}): confirma com a AT ' +
+        'se o teu caso o dispensa. ' +
+        'Pagam as mesmas taxas autónomas, 25 % no arrendamento habitacional e 28 % no não habitacional ({artigo ' +
+        '72.º, n.os 1 e 2|cirs72}). O englobamento por opção é só dos residentes (quem reside noutro país da União ' +
+        'Europeia ou do Espaço Económico Europeu tem opções próprias no quadro 8B), e o resto deste guia é ' +
+        'escrito para residentes: confirma o teu caso com a AT ({artigo 72.º, n.os 13 e 15|cirs72}).' },
+    // KAN-213 (sugestões do Google: «simulador englobamento») e a correção (b) do KAN-205: NOVA — o Martinho verifica
+    { p: 'Compensa englobar as rendas no IRS?',
+      r: 'Depende dos teus outros rendimentos: ao englobar, as rendas, depois das deduções, juntam-se a eles e ' +
+        'pagam as taxas gerais, por escalões, em vez da taxa autónoma, e a opção vale para todas as rendas da ' +
+        'categoria F do ano ({artigo 22.º, n.os 1 e 5|cirs22}; {artigo 68.º|cirs68}; {artigo 72.º, n.º ' +
+        '13|cirs72}). Faz a conta aos dois cenários antes de escolher. Se tens rendas isentas do Regime ' +
+        'Simplificado de Arrendamento Acessível, do antigo Programa de Apoio ao Arrendamento ou de um programa ' +
+        'municipal de arrendamento a custos acessíveis ou de alojamento estudantil, ao englobar elas entram também, não para pagarem imposto, mas para ' +
+        'determinar a taxa dos teus outros rendimentos ({artigo 22.º, n.os 4 e 7|cirs22}; {Decreto-Lei n.º 97/2026, ' +
+        'anexo III, artigo 6.º, n.º 2|dl97x3}, e {Decreto-Lei n.º 97/2026, artigo 15.º, n.º 2|dl97a15}; ' +
+        '{Decreto-Lei n.º 68/2019, artigo 20.º, n.º 2|dl68a20}; {artigo ' +
+        '71.º-A, n.º 3, do Estatuto dos Benefícios Fiscais|ebf71a}).' },
+  ],
   aviso: {
     titulo: 'Uma nota de segurança',
     indice: 'A nota de segurança',
@@ -1041,16 +1186,30 @@ function comLigacoes(t, cx) {
    Devolve: a chave; falha alto se o guia não tem parte nem secção com ela
    (uma ligação para lado nenhum). */
 function seccaoPorId(id, cx) {
-  const ids = cx.guia.partes.flatMap((p) => [p.id, ...(p.seccoes || []).map((s) => s.id)]);
+  const ids = partesDaPagina(cx.guia).flatMap((p) => [p.id, ...(p.seccoes || []).map((s) => s.id)]);
   if (!ids.includes(id)) throw new Error('secção do guia ' + cx.guia.slug + ' que não existe: ' + id);
   return id;
 }
 
 /* Um texto com referências sem as ligações: só o que se lê, para um
-   atributo (o nome de uma coluna da tabela, que o telemóvel escreve por CSS).
+   atributo (o nome de uma coluna da tabela, que o telemóvel escreve por CSS)
+   e para os dados estruturados (a resposta curta e as perguntas, KAN-213:
+   textoParaOsMotores).
    Recebe: t — o texto. Devolve: o texto, sem as chavetas nem as chaves. */
-function semLigacoes(t) {
+export function semLigacoes(t) {
   return String(t).replace(/\{([^{}|]+)\|#?[A-Za-z0-9-]+\}/g, '$1');
+}
+
+/* Um texto do guia para os dados estruturados (o FAQPage e o resumo do
+   artigo, KAN-213): sem as marcas das ligações, que os motores e os modelos
+   de linguagem leriam à letra.
+   Recebe: t — o texto, com {referências|chave}. Devolve: o texto simples;
+   falha alto se sobrar uma chaveta ou uma barra (uma referência mal
+   escrita ia parar ao que os motores citam). */
+function textoParaOsMotores(t) {
+  const sem = semLigacoes(t);
+  if (/[{}|]/.test(sem)) throw new Error('referência do guia mal escrita: ' + t);
+  return sem;
 }
 
 /* As fontes oficiais do guia, todas com o endereço confirmado a abrir.
@@ -1100,6 +1259,7 @@ function bloco(b, nivel, cx) {
   if (b.calculadora) return calculadora(nivel, cx);
   if (b.minuta) return minuta(b.minuta, nivel, cx);
   if (b.app) return cartaoDaApp(b.app, nivel, cx);
+  if (b.perguntas) return perguntasFrequentes(b.perguntas, nivel, cx);
   if (b.p) return `<p>${comLigacoes(b.p, cx)}</p>`;
   for (const tipo of ['sim', 'nao', 'cond', 'info', 'doc']) if (b[tipo]) return lista(tipo, b[tipo], cx);
   throw new Error('bloco do guia sem tipo');
@@ -1458,14 +1618,102 @@ function cartaoDaApp(a, nivel, cx) {
     </aside>`;
 }
 
+/* As partes que a página mostra, pela ordem: as do guia e, quando ele tem
+   perguntas frequentes (KAN-213), a parte delas antes das fontes, numerada
+   como as outras e com a sua linha no índice. Um guia sem perguntas fica
+   como era.
+   Recebe: guia — os dados do guia.
+   Devolve: as partes, com a das perguntas ({id: PERGUNTAS_ID, titulo,
+   blocos: [{perguntas}]}) antes da das fontes (ou no fim, num guia sem ela). */
+export function partesDaPagina(guia) {
+  if (!guia.perguntas) return guia.partes;
+  const n = guia.partes.length;
+  const fim = n && guia.partes[n - 1].id === 'fontes' ? n - 1 : n;
+  const perguntas = { id: PERGUNTAS_ID, titulo: PERGUNTAS_TITULO, blocos: [{ perguntas: guia.perguntas }] };
+  return [...guia.partes.slice(0, fim), perguntas, ...guia.partes.slice(fim)];
+}
+
+/* Confere a resposta curta e as perguntas frequentes de um guia antes de o
+   desenhar (KAN-213; o contrato em .unlazy/guias-rendas/PLAN.md, «Os dados
+   de um guia»). As duas podem faltar (um guia sem elas desenha-se como
+   antes); quando estão, têm de estar inteiras, porque é o pedaço que os
+   motores de busca e os modelos de linguagem tiram da página.
+   Recebe: guia — os dados do guia.
+   Devolve: nada; falha alto com a resposta vazia, menos de 4 ou mais de 8
+   perguntas, uma pergunta sem «?» no fim, com uma referência ou repetida,
+   uma resposta vazia, ou uma parte do guia com a chave da das perguntas. */
+function conferirPerguntas(guia) {
+  const nome = 'o guia ' + guia.slug;
+  if (guia.resposta != null && (typeof guia.resposta !== 'string' || !guia.resposta.trim())) {
+    throw new Error(nome + ': a resposta curta está vazia');
+  }
+  if (guia.perguntas == null) return;
+  const ps = guia.perguntas;
+  if (!Array.isArray(ps) || ps.length < PERGUNTAS_MIN || ps.length > PERGUNTAS_MAX) {
+    throw new Error(nome + ': as perguntas frequentes são de ' + PERGUNTAS_MIN + ' a ' + PERGUNTAS_MAX +
+      ' (tem ' + (Array.isArray(ps) ? ps.length : 'nenhuma lista') + ')');
+  }
+  const vistas = new Set();
+  for (const q of ps) {
+    if (!q || typeof q.p !== 'string' || !q.p.trim().endsWith('?')) {
+      throw new Error(nome + ': uma pergunta acaba em «?»: ' + JSON.stringify(q && q.p));
+    }
+    // a pergunta vai no <summary>, que é um botão: nada clicável lá dentro
+    if (/[{}|]/.test(q.p)) throw new Error(nome + ': uma pergunta sem referências (vão na resposta): ' + q.p);
+    if (typeof q.r !== 'string' || !q.r.trim()) throw new Error(nome + ': a pergunta sem resposta: ' + q.p);
+    if (vistas.has(q.p)) throw new Error(nome + ': a pergunta repetida: ' + q.p);
+    vistas.add(q.p);
+  }
+  const ids = guia.partes.flatMap((p) => [p.id, ...(p.seccoes || []).map((s) => s.id)]);
+  if (ids.includes(PERGUNTAS_ID)) throw new Error(nome + ': uma parte com a chave das perguntas: ' + PERGUNTAS_ID);
+}
+
+/* A resposta curta (KAN-213), logo por baixo do h1 e do parágrafo de
+   baixo: duas ou três frases que respondem à pergunta do título, com o
+   número, a regra e a fonte em ligação. É o pedaço que um motor de busca ou
+   um modelo de linguagem cita, por isso vem antes de tudo o resto e lê-se
+   sozinho. Um cartão no cobalto suave, com o rótulo «Em resumo» na tinta da
+   marca: no escuro forçado do Samsung Internet o fundo pode mudar, e o
+   rótulo e o texto (a frente) ficam.
+   Recebe: guia — os dados do guia; cx — o guia que se desenha.
+   Devolve: o HTML do bloco, ou '' num guia sem resposta curta. */
+function respostaCurta(guia, cx) {
+  if (!guia.resposta) return '';
+  return `
+
+  <section class="resposta" aria-labelledby="t-resposta">
+    <p class="resposta-tit" id="t-resposta">Em resumo</p>
+    <p class="resposta-texto">${comLigacoes(guia.resposta, cx)}</p>
+  </section>`;
+}
+
+/* As perguntas frequentes (KAN-213), o bloco da parte delas: cada uma é um
+   <details>, que abre e fecha sem JavaScript, com a pergunta no <summary>
+   (um título do nível da parte, para se navegar por elas) e a resposta por
+   baixo, com as referências em ligação. A pesquisa do browser abre a que
+   tem o que se procura. Aberta, a pergunta passa à tinta da marca e o
+   chevron vira para cima: o estado vê-se pela frente e pela forma.
+   Recebe: ps — as perguntas ([{p, r}]); nivel — o nível do título de cada
+   pergunta; cx — o guia que se desenha.
+   Devolve: o HTML da lista. */
+function perguntasFrequentes(ps, nivel, cx) {
+  return `<div class="perguntas">
+${ps.map((q) => `      <details class="pergunta">
+        <summary><h${nivel} class="pergunta-p">${esc(q.p)}</h${nivel}>${icone(ABRIR, 'abrir')}</summary>
+        <div class="pergunta-r"><p>${comLigacoes(q.r, cx)}</p></div>
+      </details>`).join('\n')}
+    </div>`;
+}
+
 /* As secções pela ordem de leitura, com o número que a página lhes mostra
-   — as partes (1 a 5) e, dentro da 4, as cinco secções (4.1 a 4.5) —, para
-   os testes conferirem a página e o índice.
+   — as partes (1 a 5) e, dentro da 4, as cinco secções (4.1 a 4.5); com
+   perguntas frequentes, a parte delas antes das fontes (partesDaPagina) —,
+   para os testes conferirem a página e o índice.
    Recebe: guia (opcional) — os dados do guia (por omissão, o do IRS).
    Devolve: [{id, titulo, num, parte}] — parte é o id da parte de uma secção
    de dentro, ou null. */
 export function seccoesDoGuia(guia = GUIA_IRS) {
-  return guia.partes.flatMap((s, i) => {
+  return partesDaPagina(guia).flatMap((s, i) => {
     const num = String(i + 1);
     return [{ id: s.id, titulo: s.titulo, num, parte: null },
       ...(s.seccoes || []).map((x, j) => ({ id: x.id, titulo: x.titulo, num: num + '.' + (j + 1), parte: s.id }))];
@@ -1508,7 +1756,7 @@ ${s.seccoes.map((x, j) => seccaoEmCartao(x, num + '.' + (j + 1), 3, cx)).join('\
    Recebe: guia — os dados do guia.
    Devolve: o HTML das <li> do índice (sem a do aviso do fim). */
 function linhasDoIndice(guia) {
-  return guia.partes.map((s, i) => {
+  return partesDaPagina(guia).map((s, i) => {
     if (!s.seccoes) return `      <li><a href="#${s.id}">${esc(s.titulo)}</a></li>`;
     return `      <li><a href="#${s.id}">${esc(s.titulo)}</a>
         <ol>
@@ -1534,20 +1782,32 @@ const CASA = { '@type': 'Organization', name: 'Rendorium', url: SITIO + '/' };
 /* Os dados estruturados de um guia, só na raiz (a pré-visualização não se
    apresenta como a original): o caminho (BreadcrumbList, Início › Guias ›
    o guia) e o artigo (Article), com a data da publicação e a da última
-   revisão.
+   revisão. Desde o KAN-213, com a resposta curta no resumo do artigo
+   (abstract) e, num guia com perguntas frequentes, o FAQPage com cada
+   pergunta e a sua resposta — o texto que está na página, sem as marcas das
+   ligações (textoParaOsMotores), para um motor ou um modelo de linguagem as
+   citarem como estão.
    Recebe: guia — os dados do guia. Devolve: o HTML do bloco. */
 function dadosEstruturados(guia) {
   const url = SITIO + CAMINHO_GUIAS + '/' + guia.slug;
-  return blocoDeDados([
+  const artigo = { '@type': 'Article', headline: guia.h1, description: guia.descricao, inLanguage: 'pt-PT', url,
+    mainEntityOfPage: url, datePublished: guia.publicado, dateModified: guia.revisto, author: CASA,
+    publisher: { ...CASA, logo: { '@type': 'ImageObject', url: SITIO + '/icon-512.png' } } };
+  if (guia.resposta) artigo.abstract = textoParaOsMotores(guia.resposta);
+  const grafo = [
     { '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Início', item: SITIO + '/' },
       { '@type': 'ListItem', position: 2, name: 'Guias', item: SITIO + CAMINHO_GUIAS },
       { '@type': 'ListItem', position: 3, name: guia.nomeCurto, item: url },
     ] },
-    { '@type': 'Article', headline: guia.h1, description: guia.descricao, inLanguage: 'pt-PT', url,
-      mainEntityOfPage: url, datePublished: guia.publicado, dateModified: guia.revisto, author: CASA,
-      publisher: { ...CASA, logo: { '@type': 'ImageObject', url: SITIO + '/icon-512.png' } } },
-  ]);
+    artigo,
+  ];
+  if (guia.perguntas) {
+    grafo.push({ '@type': 'FAQPage', url: url + '#' + PERGUNTAS_ID, inLanguage: 'pt-PT',
+      mainEntity: guia.perguntas.map((q) => ({ '@type': 'Question', name: textoParaOsMotores(q.p),
+        acceptedAnswer: { '@type': 'Answer', text: textoParaOsMotores(q.r) } })) });
+  }
+  return blocoDeDados(grafo);
 }
 
 /* A cabeça do documento, a mesma em todas as páginas dos guias: as letras, a
@@ -1678,9 +1938,10 @@ function respostaDaPagina(html, raiz) {
 
 /* A página de um guia, desenhada a partir dos dados dele (o formato do
    GUIA_IRS): o cabeçalho, o caminho (Início › Guias › o nome curto), a
-   cabeça (o chapéu, o h1, o parágrafo de baixo), a ficha (para quem e
-   quando foi verificado), a introdução, o índice, as partes em cartões
-   numerados, o aviso do fim (a caixa do escudo, quando o guia o tem), o
+   cabeça (o chapéu, o h1, o parágrafo de baixo), a resposta curta (quando
+   o guia a tem, KAN-213), a ficha (para quem e quando foi verificado), a
+   introdução, o índice, as partes em cartões numerados (com as perguntas
+   frequentes antes das fontes, quando o guia as tem), o aviso do fim (a caixa do escudo, quando o guia o tem), o
    «Voltar ao início», o fecho e o rodapé.
 
    Fora do domínio raiz é uma pré-visualização, como os documentos legais:
@@ -1698,6 +1959,7 @@ export function paginaGuia(op) {
   const raiz = !!(op && op.raiz);
   const qa = op && typeof op.qa === 'string' ? op.qa : '';
   const guia = (op && op.guia) || GUIA_IRS;
+  conferirPerguntas(guia);
   const cx = { guia, fontes: guia.fontes, consulta: (op && op.consulta) || null, n: 0 };
   const inicio = raiz ? '/' : '/montra';
   const caminho = CAMINHO_GUIAS + '/' + guia.slug;
@@ -1720,7 +1982,7 @@ ${cabecalhoDasPaginas(inicio, false)}
     <p class="chapeu">${esc(guia.chapeu)}</p>
     <h1>${esc(guia.h1)}</h1>
     <p class="sub">${esc(guia.sub)}</p>
-  </div>
+  </div>${respostaCurta(guia, cx)}
 
   <dl class="ficha">
     <div><dt>Para quem</dt><dd>${comLigacoes(guia.paraQuem, cx)}</dd></div>
@@ -1737,7 +1999,7 @@ ${linhasDoIndice(guia)}${guia.aviso ? `
     </ol>
   </nav>
 
-${guia.partes.map((s, i) => parteDoGuia(s, i, cx)).join('\n\n')}${aviso}
+${partesDaPagina(guia).map((s, i) => parteDoGuia(s, i, cx)).join('\n\n')}${aviso}
 
   <p class="voltar"><a class="btn" href="${inicio}">${icone(VOLTAR, 'seta')}<span>Voltar ao início</span></a></p>
 
@@ -1906,6 +2168,15 @@ h1{font-size:clamp(30px,5.4vw,48px);line-height:1.08}
 .ficha dt{font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-size:12px}
 .ficha dd{margin:4px 0 0}
 .intro{margin-top:24px;color:var(--muted);max-width:70ch}
+/* a resposta curta (KAN-213): logo por baixo do h1, o pedaço que um motor
+   ou um modelo de linguagem cita. O cartão no cobalto suave, com o contorno à
+   volta toda, o rótulo na tinta da marca e o texto na tinta da página, um
+   degrau acima do texto corrido; a frente (o rótulo, o texto, as ligações)
+   sobrevive ao escuro forçado do Samsung Internet, que mexe no fundo */
+.resposta{margin-top:24px;padding:16px 24px;border-radius:16px;background:var(--accent-soft);
+  border:1px solid color-mix(in srgb,var(--accent) 32%,var(--accent-soft));display:flex;flex-direction:column;gap:8px}
+.resposta-tit{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent-text)}
+.resposta-texto{font-size:18px;line-height:1.55;color:var(--ink);max-width:70ch}
 
 /* o índice: as partes numeradas, com os alvos de 44 px de um dedo; dentro
    da parte 4, as secções com o número escrito (4.1…), sem o da lista. A
@@ -1979,6 +2250,33 @@ h3,h4{font-size:20px;line-height:1.25}
 
 .fontes{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:8px}
 .fontes a{text-decoration:underline;text-underline-offset:3px}
+
+/* ------------------------------------------------- as perguntas frequentes
+   (KAN-213) Cada uma é um <details>: abre e fecha sem JavaScript. A linha da
+   pergunta é o alvo inteiro (48 px ou mais), separada da seguinte por um fio;
+   aberta, a pergunta passa à tinta da marca e o chevron vira para cima — o
+   estado vê-se pela frente e pela forma, nunca só pelo fundo. Ao premir, a
+   tinta da marca também (uma linha da largura do cartão a encolher mexia o
+   texto todo). O movimento: o chevron roda (.2s, a curva da casa, uma
+   transição, que retoma do meio se se tocar duas vezes) e a resposta chega
+   (opacidade e 4 px, .2s); fechar é de uma vez. Com menos movimento, só a
+   opacidade da resposta, e o chevron vira sem rodar. */
+.perguntas{display:flex;flex-direction:column}
+.pergunta + .pergunta{border-top:1px solid var(--line)}
+.pergunta summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;
+  padding:12px 0;cursor:pointer;list-style:none;border-radius:8px;-webkit-tap-highlight-color:transparent;
+  transition:color var(--rapido) var(--curva)}
+.pergunta summary::-webkit-details-marker{display:none}
+.pergunta summary::marker{content:''}
+.pergunta summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pergunta summary:active,.pergunta[open] summary{color:var(--accent-text)}
+.pergunta-p{font-size:18px;line-height:1.35;color:inherit}
+.pergunta .i.abrir{width:20px;height:20px;color:var(--muted);transition:transform .2s var(--curva)}
+.pergunta[open] .i.abrir{transform:rotate(180deg);color:var(--accent-text)}
+.pergunta-r{padding:0 0 16px;max-width:70ch}
+.pergunta[open] .pergunta-r{animation:pergunta-chega .2s var(--curva)}
+@keyframes pergunta-chega{from{opacity:0;transform:translateY(-4px)}}
+@keyframes pergunta-funde{from{opacity:0}}
 
 /* ------------------------------------------------------------ a tabela
    Contorno à volta toda, raio 12 (o dos campos, dentro do cartão de 16), a
@@ -2190,6 +2488,7 @@ mark.preencher{background:var(--accent-soft);color:var(--accent-text);font-weigh
   .caminho a:hover{text-decoration-color:currentColor}
   .minuta-copiar:hover:not([data-estado]){border-color:var(--accent);color:var(--accent-text)}
   a.ref:hover{text-decoration-thickness:2px}
+  .pergunta summary:hover{color:var(--accent-text)}
 }
 
 /* ------------------------------------------------------------ telemóvel */
@@ -2219,6 +2518,8 @@ mark.preencher{background:var(--accent-soft);color:var(--accent-text);font-weigh
   .cabeca{padding-top:8px}
   .ficha,.indice{padding:16px}
   .nota{padding:16px}
+  .resposta{padding:16px}
+  .resposta-texto{font-size:16px}
   .fecho-botoes,.fecho-botoes a.btn{flex:1 1 100%}
   .app-cartao{padding:16px}
   .app-cartao a.btn,.calc-botoes .btn{flex:1 1 100%}
@@ -2276,7 +2577,10 @@ a.btn[aria-current="page"]{color:var(--accent-text);text-decoration:underline;te
 
 @media(prefers-reduced-motion:reduce){a.btn:active,button.btn:active,.gaveta-botao:active,.guia-item:has(a:active),.minuta-copiar:active{transform:none}.gaveta-painel{animation:none}
   /* o copiar: a troca do ícone e a pílula só pela opacidade, sem escala nem deslize */
-  .minuta-copiar .i,.minuta-estado{transform:none!important}}
+  .minuta-copiar .i,.minuta-estado{transform:none!important}
+  /* as perguntas: o chevron vira sem rodar, e a resposta chega só pela opacidade */
+  .pergunta .i.abrir{transition:none}
+  .pergunta[open] .pergunta-r{animation:pergunta-funde .2s ease}}
 /* quem pediu menos transparência recebe o cabeçalho sólido, e quem pediu
    mais contraste recebe contornos e texto secundário que se veem */
 @media(prefers-reduced-transparency:reduce){
