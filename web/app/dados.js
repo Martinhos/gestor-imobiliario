@@ -227,7 +227,7 @@ const blank={v:13,properties:[],owners:[],tenants:[],contracts:[],transactions:[
             /* o que só o senhorio sabe e muda o Anexo F (fisco.js, «A tua situação»):
                tributação conjunta, a letra de cada proprietário (A ou B), a dispensa
                dos recibos eletrónicos (Modelo 44) e os outros rendimentos coletáveis
-               do agregado por ano, para simular o englobamento; e a situação de cada
+               do agregado por ano (guardados; a página já não simula o englobamento); e a situação de cada
                ano dos rendimentos (porAno), que manda sobre os campos de topo
                (normIrsDefs) */
             irs:{conjunta:false,titulares:{},dispensaRecibos:false,outrosRendimentos:{},porAno:{}}}};

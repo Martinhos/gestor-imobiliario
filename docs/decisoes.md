@@ -155,6 +155,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-02 · Na APK, as Definições dizem a versão da app, e o APK chama-se Rendorium.apk (KAN-193)
 - 2026-12-03 · Guias para senhorios: a página /guias, o «Guias» no cabeçalho e dois guias novos (KAN-195, KAN-196)
 - 2026-12-03 · Os avisos ao inquilino contam pela chegada da carta (KAN-207)
+- 2026-12-03 · As taxas do IRS de 2026 são as do Decreto-Lei 212/2026 (KAN-208)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5358,3 +5359,16 @@ A pesquisa do guia da atualização da renda achou que os Prazos e a ficha do co
 «segue até» a data limite. A lei conta a antecedência a partir da receção (Código Civil, artigo 224.º; NRAU, artigos
 9.º e 10.º): uma carta enviada nesse dia chega tarde. O Martinho mandou corrigir («Corrige já»), e passou a «tem de
 chegar até» no aumento anual e na oposição à renovação.
+
+## 2026-12-03 · As taxas do IRS de 2026 são as do Decreto-Lei 212/2026 (KAN-208)
+
+As regras de 2026 (web/app/irs-2026.js) tinham as taxas gerais do artigo 68.º do CIRS da Lei 73-A/2025 (OE 2026). O
+Decreto-Lei 212/2026, de 4 de novembro (DR n.º 214/2026, no uso da autorização da Lei 64-B/2026), baixou as taxas
+normais dos seis primeiros escalões para 12,2 %, 15,2 %, 20,7 %, 23,6 %, 30,6 % e 34,6 %, com os mesmos limites, e o
+preâmbulo diz que «a redução aplica-se aos rendimentos obtidos em 2026, produzindo efeitos desde 1 de janeiro» (o mesmo
+no Despacho 12523-A/2026, o das retenções de novembro). A versão de 2026 passou a ter a tabela do decreto-lei; os
+rendimentos de 2025 ficam com a Lei 55-A/2025. As parcelas a abater calculam-se pela continuidade da tabela e
+conferem-se contra a taxa média publicada (coluna B), a três casas, no limite de cada escalão
+(testes/irs-escaloes-2026.test.js). A página não simula o englobamento (saiu na v80) nem mostra o guia passo a passo:
+os escalões e o texto do passo do 6G são dados, e nada muda à vista. Achado da pesquisa do guia «Renda moderada e
+RSAA», confirmado no Diário da República a 2026-12-03.
