@@ -167,6 +167,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-03 · As respostas das perguntas frequentes em lista, e «no Modelo 3» (KAN-205, KAN-213)
 - 2026-12-03 · O guia «Renda em atraso» (KAN-198)
 - 2026-12-03 · O guia «Recibos de renda eletrónicos» (KAN-199)
+- 2026-12-03 · A fila do kanban.mjs conta como a pílula (KAN-222)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5524,3 +5525,11 @@ Código do IRS abrem num texto que só existe na redação em vigor, porque o co
 2014 deles. As chamadas à app prometem só o que ela faz: marcar cada renda com o recibo emitido, lembrar o Modelo 44 a
 quem tem a dispensa e somar as retenções; a app nunca emite recibos nem fala com a AT. O Martinho verifica-o antes de
 promover.
+
+## 2026-12-03 · A fila do kanban.mjs conta como a pílula (KAN-222)
+
+O Martinho viu na pílula dos tickets 20 cartões em A fazer, e na fila que o Claude lhe mostrou (o cabeçalho do
+`node scripts/kanban.mjs fila`) 22. A diferença eram os pais virtuais: o KAN-213 e o KAN-205 tinham subtickets vivos,
+e a pílula não os conta (são só o contentor dos subtickets, que contam por si), mas a fila contava. A fila passou a
+contar como a pílula, porque a pílula é o que a equipa vê, e diz os pais à parte; continua a mostrá-los por extenso,
+porque é por eles que o Claude trata os subtickets (`comecar`, `resolver`). A pílula não mudou.

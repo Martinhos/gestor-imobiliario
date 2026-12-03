@@ -1467,8 +1467,30 @@ export function colunasDaFila(colunas) {
     .sort((x, y) => (x.ordem - y.ordem) || FILA.indexOf(x.id) - FILA.indexOf(y.id));
 }
 
-/* O texto da fila: o cabeçalho (onde, e quantos em cada coluna) e uma secção
-   por coluna da fila, pela ordem do quadro, com os cartões por extenso; vazia,
+/* O cartão da fila é um pai virtual (tem subtickets vivos, lib/kanban.js:PAI_VIRTUAL)?
+   A pílula não o mostra como um ticket nem o conta (web/cloud/qa.js:qaSeccoes):
+   é o contentor dos subtickets, que contam por ele.
+   Recebe: det — o detalhe da fila (filaDasLinhas), com as subtarefas vivas.
+   Devolve: true ou false. */
+export function ePaiVirtualDaFila(det) {
+  return (det.subtarefas || []).some((s) => s.sub != null);
+}
+
+/* Quantos cartões uma coluna da fila tem, contados como a pílula os conta
+   (KAN-222: a pílula dizia 20 em A fazer e a fila 22, os dois pais virtuais):
+   sem os pais virtuais, que se dizem à parte.
+   Recebe: fila — { colunas, cartoes } (filaDasLinhas); id — o id da coluna.
+   Devolve: { tickets: o número da pílula, pais: as chaves dos pais virtuais }. */
+export function contagemDaColuna(fila, id) {
+  const deles = fila.cartoes.filter((c) => c.cartao.coluna_id === id);
+  const pais = deles.filter(ePaiVirtualDaFila).map((c) => c.cartao.chave);
+  return { tickets: deles.length - pais.length, pais };
+}
+
+/* O texto da fila: o cabeçalho (onde, e quantos em cada coluna, contados como
+   na pílula: os pais virtuais à parte, contagemDaColuna) e uma secção por
+   coluna da fila, pela ordem do quadro, com os cartões por extenso (os pais
+   também, que é por eles que se trata: comecar, resolver, reabrir); vazia,
    uma frase.
    Recebe: fila — { colunas, cartoes } (filaDasLinhas); local — true na base isolada.
    Devolve: o texto. */
@@ -1477,6 +1499,8 @@ export function textoDaFila(fila, local) {
   if (!fila.cartoes.length) return 'Não há cartões por resolver em A fazer nem em Auto Tests ' + onde + '.';
   const colunas = colunasDaFila(fila.colunas);
   const deles = (id) => fila.cartoes.filter((c) => c.cartao.coluna_id === id);
+  const pais = fila.cartoes.filter(ePaiVirtualDaFila).map((c) => c.cartao.chave);
+  const nPais = (n) => conta(n, 'pai de subtickets', 'pais de subtickets');
   const porResp = fila.cartoes.reduce((n, c) => n + c.comentariosPorResponder.length, 0);
   const bloqueados = fila.cartoes.filter((c) => c.bloqueadoPor.length).length;
   const deQa = fila.cartoes.filter((c) => c.origem && c.origem.tipo === 'qa').length;
@@ -1486,12 +1510,15 @@ export function textoDaFila(fila, local) {
   if (bloqueados) extra.push(conta(bloqueados, 'bloqueado', 'bloqueados'));
   if (deQa) extra.push(conta(deQa, 'de um ticket de QA', 'de tickets de QA'));
   if (dePedidos) extra.push(conta(dePedidos, 'de um pedido (trata-se pela skill ticket)', 'de pedidos (tratam-se pela skill ticket)'));
-  const L = ['Fila do kanban ' + onde + ': ' + colunas.map((k) => k.nome + ' ' + deles(k.id).length).join(', ') + ' (' + conta(fila.cartoes.length, 'cartão', 'cartões') + ')'
+  const total = conta(fila.cartoes.length - pais.length, 'cartão', 'cartões');
+  const L = ['Fila do kanban ' + onde + ': ' + colunas.map((k) => k.nome + ' ' + contagemDaColuna(fila, k.id).tickets).join(', ')
+    + (pais.length ? ' (' + total + ', contados como na pílula; mais ' + nPais(pais.length) + ', que a pílula não conta: ' + pais.join(', ') + ')' : ' (' + total + ')')
     + (extra.length ? '; ' + extra.join(', ') : '') + '.'];
   colunas.forEach((k) => {
     const lista = deles(k.id);
+    const n = contagemDaColuna(fila, k.id);
     L.push('');
-    L.push('## ' + k.nome + ' (' + lista.length + ')');
+    L.push('## ' + k.nome + ' (' + n.tickets + (n.pais.length ? '; mais ' + nPais(n.pais.length) + ': ' + n.pais.join(', ') : '') + ')');
     if (!lista.length) L.push('  (vazia)');
     lista.forEach((c) => { L.push(''); L.push(textoDoCartao(c, local, { fila: true })); });
   });
@@ -2229,15 +2256,20 @@ function cmdSincronizar(o, d) {
 
 /* ------------------------- a fila de trabalho -------------------------- */
 
-/* A fila na forma do --json: as colunas da fila (com quantos cartões há nela)
-   e os cartões por extenso, cada um com a coluna, os comentários (com
+/* A fila na forma do --json: as colunas da fila (com quantos cartões há nela,
+   contados como na pílula, e paisVirtuais, as chaves dos pais virtuais que
+   ela não conta, quando os há: contagemDaColuna) e os cartões por extenso, cada um com a coluna, os comentários (com
    porResponder em cada), comentariosPorResponder, bloqueadoPor, os anexos e a
    origem com o comando.
    Recebe: fila — de filaDasLinhas; a — o alvo; local — true na base isolada.
    Devolve: o objeto. */
 export function filaParaJson(fila, a, local) {
   const colunas = colunasDaFila(fila.colunas)
-    .map((k) => ({ id: k.id, nome: k.nome, cartoes: fila.cartoes.filter((c) => c.cartao.coluna_id === k.id).length }));
+    .map((k) => {
+      // cartoes: como na pílula (sem os pais virtuais); paisVirtuais: os que ela não conta (KAN-222)
+      const n = contagemDaColuna(fila, k.id);
+      return Object.assign({ id: k.id, nome: k.nome, cartoes: n.tickets }, n.pais.length ? { paisVirtuais: n.pais } : {});
+    });
   const cartoes = fila.cartoes.map((det) => {
     const k = Object.assign({}, det.cartao);
     delete k.removed_at;

@@ -9282,6 +9282,14 @@ quando o pai está na secção, senão no lugar do primeiro deles. Cada grupo é
 de um pai só. Em A fazer ficam no grupo de prioridade do pai
 (cloud/qa.js:qaBlocos).
 
+A fila do scripts/kanban.mjs conta cada coluna como a pílula: um pai virtual
+(com subtickets vivos) não conta, contam os subtickets. O cabeçalho diz os pais
+à parte («TODO 20, WORKING 0 (20 cartões, contados como na pílula; mais 2 pais
+de subtickets, que a pílula não conta: KAN-213, KAN-205)»), e os pais
+continuam por extenso na fila, que é por eles que se trata. No --json,
+colunas[].cartoes é o número da pílula e colunas[].paisVirtuais as chaves dos
+pais, quando os há (scripts/kanban.mjs:contagemDaColuna).
+
 Nos «Modelos de dados», tocar na linha é usar o modelo, com a confirmação de
 sempre; a pega e o ⋯ são alvos à parte, por cima, e nunca o usam
 (cloud/modelos.js:mdlUsar). Um modelo do IRS traz a situação fiscal do ano
