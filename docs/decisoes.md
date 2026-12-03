@@ -163,6 +163,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-03 · O guia «Atualizar a renda»: uma cláusula acima dos 2,56 % (KAN-209)
 - 2026-12-03 · A resposta curta e as perguntas frequentes nos guias (KAN-213)
 - 2026-12-03 · O guia do IRS: as respostas do KAN-205 e duas correções (KAN-205)
+- 2026-12-03 · O aviso do Discord liga ao pedido no back office, e a procura acha pelo id (KAN-219)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
