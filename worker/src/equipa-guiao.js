@@ -76,6 +76,33 @@ var ligarA = function (tipo, nome, args) {
 var comAcao = function (nome, args) { return ligarA('acao', nome, args); };
 var el = function (id) { return document.getElementById(id); };
 
+/* ----------------------- a área segura da APK (KAN-218) ----------------------- */
+
+/* As margens da área segura que a APK manda, como na app
+   (web/app/tema.js:__setInsets). Na APK a WebView desenha de bordo a bordo,
+   e as barras do sistema e o recorte descem a zero até ela
+   (MainActivity.java): lá dentro o env(safe-area-inset-*) vale 0, e o
+   cabeçalho ficava debaixo da barra de estado. A APK chama
+   window.__setInsets em cada mudança e outra vez em cada onPageFinished,
+   que chega depois de este guião correr (vai síncrono no fim do <body>).
+   As margens vão para as --inset-* do <html> (por CSSOM, que a CSP deixa),
+   e o CSS_EQUIPA lê-as no cabeçalho, na gaveta, na barra de baixo e nos
+   avisos. Fora da APK ninguém a chama, e vale o env() do :root. Um valor
+   que não é um número de 0 para cima tira a variável (volta o env()).
+   Recebe: t — a margem de cima (px CSS); b — a de baixo; l — a da
+   esquerda; r — a da direita.
+   Devolve: nada — escreve (ou tira) as quatro --inset-* no <html>. */
+function margensDaApk(t, b, l, r) {
+  var h = document.documentElement;
+  if (!h || !h.style || typeof h.style.setProperty !== 'function') return;
+  [['--inset-top', t], ['--inset-bottom', b], ['--inset-left', l], ['--inset-right', r]].forEach(function (par) {
+    var v = Number(par[1]);
+    if (par[1] !== null && par[1] !== '' && isFinite(v) && v >= 0) h.style.setProperty(par[0], v + 'px');
+    else h.style.removeProperty(par[0]);
+  });
+}
+if (typeof window !== 'undefined' && window) window.__setInsets = margensDaApk;
+
 /* ------------------------------ formatos ------------------------------- */
 
 // dois algarismos: 7 → 07

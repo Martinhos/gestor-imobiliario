@@ -462,7 +462,7 @@ describe('o CSS da janela', () => {
     const tel = css.slice(css.indexOf('@media(max-width:520px){'));
     assert.match(tel, /dialog\.janela\.kb-dlg\{top:auto;bottom:0;[^}]*border-radius:20px 20px 0 0/);
     assert.match(tel, /\.kb-j-cab::before\{content:"";display:block;width:36px;height:4px/);
-    assert.match(tel, /\.kb-j-pe\{[^}]*env\(safe-area-inset-bottom\)/);
+    assert.match(tel, /\.kb-j-pe\{[^}]*var\(--inset-bottom\)/, 'a área segura pelas --inset-*, que a APK escreve (KAN-218)');
     assert.match(css, /animation-name:kbFolhaSobe/);
     assert.match(css, /animation-name:kbFolhaDesce/);
   });

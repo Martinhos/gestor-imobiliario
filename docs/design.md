@@ -8429,6 +8429,19 @@ abre a janela de confirmação, o resultado diz-se no aviso de baixo, e
 desligar um serviço pergunta numa faixa âmbar do próprio cartão, com os
 dependentes que caem junto (equipa-guiao.js:mostrarAvisoDesligar).
 
+A área segura, como na app. O back office lê a área segura pelas --inset-*
+(equipa-vista.js:CSS_EQUIPA, no :root, com o env(safe-area-inset-*) por
+omissão), nunca pelo env() direto: dentro da APK a WebView desenha de bordo a
+bordo e as barras descem a zero até ela, por isso lá o env() vale 0. As
+margens chegam pelo window.__setInsets que a APK chama em cada mudança e em
+cada onPageFinished (equipa-guiao.js:margensDaApk, que as escreve no <html>
+por CSSOM, como o web/app/tema.js); fora da APK ninguém a chama e vale o
+env(). Leem-nas o cabeçalho do telemóvel, a gaveta e o fundo dela, a barra de
+baixo (e o --eq-barra), o aviso, a cabeça e a barra de decidir do cartão
+aberto e o pé da folha do kanban. A camada da pílula do QA não as volta a
+definir (equipa-qa.js:CSS_QA_EQUIPA): a área segura do back office lê-se de
+uma fonte só.
+
 Um pedido de uma pessoa decide-se antes de se implementar. Enquanto está por
 decidir, o detalhe tem o cartão «Por decidir» com Recusar e Aceitar, e a
 linha da lista diz «por decidir» (depois «aceite», «recusado» ou «resposta

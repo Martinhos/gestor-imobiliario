@@ -677,3 +677,11 @@ No Chromium, uma página aberta com #âncora (um formulário GET que volta com #
 (html:has(#topo:target), guia-vista.js:CSS_GUIA); html:has(.x:focus) não serve, porque o salto para um alvo que não
 se foca tira o foco antes de o salto começar. Ainda assim, recarregar com o #topo no endereço desliza do sítio onde se
 estava até ao topo.
+
+## Uma margem da área segura lida pelo env() some dentro da APK
+Dentro da APK, o env(safe-area-inset-*) vale 0 em todas as páginas: as barras do sistema e o recorte descem a zero até
+à WebView (MainActivity.java), para ela não os somar outra vez às --inset-* que a página recebe pelo
+window.__setInsets. Uma página que leia o env() direto fica com o cabeçalho debaixo da barra de estado e a barra de
+baixo em cima da pega dos gestos, e no browser parece bem. Foi o back office (KAN-218). Toda a página que a APK abre
+(a app, o back office) lê --inset-* e define o window.__setInsets; o env() só entra como valor por omissão das
+--inset-*. Ainda leem o env() direto: a Documentação (/equipa/docs), a montra, os documentos legais e os guias.
