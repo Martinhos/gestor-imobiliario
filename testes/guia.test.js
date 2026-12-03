@@ -55,10 +55,10 @@ describe('o guia «Declarar as rendas»', () => {
      texto verificado, com os ids de antes, para as ligações de fora não
      partirem —, 5 as fontes. O índice segue a mesma ordem, e cada âncora tem
      o seu alvo uma vez só. */
-  test('a ordem nova: tens de declarar, onde, como, as deduções (4.1 a 4.5), as fontes', () => {
+  test('a ordem nova: tens de declarar, onde, como, as deduções (4.1 a 4.5), as perguntas frequentes, as fontes', () => {
     const s = seccoesDoGuia();
     assert.deepEqual(s.map((x) => x.num + ' ' + x.id), ['1 tens-de-declarar', '2 onde-declarar', '3 como-preencher',
-      '4 deducoes', '4.1 regra', '4.2 pode-deduzir', '4.3 nao-pode-deduzir', '4.4 cuidado', '4.5 documentos', '5 fontes']);
+      '4 deducoes', '4.1 regra', '4.2 pode-deduzir', '4.3 nao-pode-deduzir', '4.4 cuidado', '4.5 documentos', '5 perguntas', '6 fontes']);
     assert.deepEqual(s.slice(0, 3).map((x) => x.titulo), ['Tens de declarar?', 'Onde declaras', 'Como preenches']);
     assert.deepEqual(s.filter((x) => x.parte === 'deducoes').map((x) => x.titulo), ['A regra geral', 'O que podes deduzir',
       'O que não podes deduzir', 'O que pede cuidado', 'Os documentos a guardar'], 'os títulos do Martinho, tal e qual');
@@ -70,8 +70,8 @@ describe('o guia «Declarar as rendas»', () => {
       assert.match(html, new RegExp('<h' + nivel + ' id="t-' + x.id + '"><span class="num" aria-hidden="true">' +
         x.num.replace('.', '\\.') + '</span>'), x.id + ': o título h' + nivel + ' com o número ' + x.num);
     }
-    // a parte 4 é uma secção que contém as cinco: até às fontes abrem-se seis e fecham-se seis
-    const parte = html.slice(html.indexOf('<section class="parte" id="deducoes"'), html.indexOf('<section class="bloco" id="fontes"'));
+    // a parte 4 é uma secção que contém as cinco: até às perguntas frequentes (KAN-213) abrem-se seis e fecham-se seis
+    const parte = html.slice(html.indexOf('<section class="parte" id="deducoes"'), html.indexOf('<section class="bloco" id="perguntas"'));
     for (const x of s.filter((y) => y.parte)) assert.match(parte, new RegExp('<section class="bloco" id="' + x.id + '"'));
     assert.equal((parte.match(/<section\b/g) || []).length, 6);
     assert.equal((parte.match(/<\/section>/g) || []).length, 6);
@@ -254,11 +254,13 @@ describe('o guia «Declarar as rendas»', () => {
     // 26713 nas deduções. Desde o KAN-164 (2026-11-26) cada referência do texto é uma ligação, e a lista tem todas as
     // que o texto liga: a lei no Diário da República (55, cada artigo pela versão consolidada), a AT na AT (18). Desde o
     // KAN-164 reaberto (2026-11-27) cada artigo abre o documento no artigo, e os dois artigos citados das Portarias
-    // 454/2026/1 e 104/2026/1 têm a fonte deles: a lei no DR passa a 57
-    assert.equal((fontes.match(/<li>/g) || []).length, 75, 'as setenta e cinco fontes');
-    assert.equal(urls.length, 75, 'todas com o endereço confirmado');
+    // 454/2026/1 e 104/2026/1 têm a fonte deles: a lei no DR passa a 57. Desde as perguntas frequentes (KAN-213 e
+    // KAN-205, 2026-12-03), mais sete: os DL 97/2026 17.º e 18.º, a Lei 19/2022 2.º e 3.º, os CIRS 101.º e 18.º no DR
+    // (63) e o rosto da Modelo 3 na AT; e o CIRS 130.º (os representantes dos não residentes, 64)
+    assert.equal((fontes.match(/<li>/g) || []).length, 83, 'as oitenta e três fontes');
+    assert.equal(urls.length, 83, 'todas com o endereço confirmado');
     assert.equal(new Set(urls).size, urls.length, 'nenhuma repetida');
-    assert.equal(urls.filter((u) => u.startsWith('https://diariodarepublica.pt/dr/')).length, 57, 'a lei no DR');
+    assert.equal(urls.filter((u) => u.startsWith('https://diariodarepublica.pt/dr/')).length, 64, 'a lei no DR');
     for (const u of urls) {
       assert.match(u, /^https:\/\/(?:info\.portaldasfinancas\.gov\.pt|irs\.portaldasfinancas\.gov\.pt|diariodarepublica\.pt)\//, u);
     }

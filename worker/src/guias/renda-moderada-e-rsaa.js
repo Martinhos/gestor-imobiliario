@@ -56,7 +56,14 @@
    privativa no limite do quarto e os isentos pelo valor bruto no
    englobamento. O E-2 (28 % nos contratos antigos) ficou refutado pelo
    condutor: a AT aplica-lhes os 25 % (Ofício-Circulado n.º 20268, ponto 2,
-   alínea c)), e o guia di-lo com essa fonte. */
+   alínea c)), e o guia di-lo com essa fonte.
+
+   A resposta curta e as perguntas frequentes (KAN-213, 2026-12-03) dizem
+   só o que as partes já dizem, com as mesmas fontes, e ligam a elas: nenhuma
+   regra fiscal nova; as perguntas são as das sugestões do Google (as
+   citações em .unlazy/kanban-12-03/folha-2.2/pesquisa.md). Quando a lei do
+   Orçamento do Estado para 2027 sair, a resposta curta e a pergunta «A taxa
+   de 10 % das rendas moderadas acaba em 2027?» mudam com a nota do topo. */
 
 const DR = 'https://diariodarepublica.pt/dr/';
 // os documentos consolidados do DR de onde saem os artigos (o texto inteiro, sempre na versão em vigor)
@@ -101,6 +108,80 @@ export const GUIA = {
     'moderadas, até 2 300 € por mês ({artigo 45.º-C do Estatuto dos Benefícios Fiscais|ebf45c}), e a isenção do Regime ' +
     'Simplificado de Arrendamento Acessível, o RSAA, para rendas até um limite por concelho ({Decreto-Lei ' +
     'n.º 97/2026, anexo III|dl97x3}). Aqui vês as condições de cada uma, as contas lado a lado e o que pode mudar em 2027.',
+  resposta: 'Em 2026, as rendas de habitação pagam em regra 25 % de IRS e podem pagar menos num contrato longo de ' +
+    'habitação permanente ({artigo 72.º do Código do IRS|cirs72}), e um contrato só para habitação com renda até ' +
+    '2 300 € por mês paga 10 %, se a duração não der menos ({artigo 45.º-C do Estatuto dos Benefícios ' +
+    'Fiscais|ebf45c}). Um contrato de habitação do Regime Simplificado de Arrendamento Acessível, o RSAA, com a ' +
+    'renda até ao limite do concelho, de pelo menos 3 anos e submetido ao IHRU até 15 de janeiro do ano seguinte, ' +
+    'fica isento de IRS ({Decreto-Lei n.º 97/2026, anexo III, artigos 4.º a 6.º|dl97x3}). O Parlamento aprovou o ' +
+    'fim dos 10 % no Orçamento para 2027 ({votações do Parlamento de 20 de novembro de 2026|vot20}), ainda por ' +
+    'publicar a 3 de dezembro de 2026: até lá valem os 10 %, e o texto aprovado não diz que a mudança conta para ' +
+    'as rendas de 2026 (vê {O Orçamento do Estado para 2027|#orcamento-2027}).',
+  perguntas: [
+    { p: 'Quem tem direito à taxa de 10 % das rendas moderadas?',
+      r: 'Quem arrenda uma casa num contrato só para habitação, permanente ou não, com renda até 2 300 € por mês, ' +
+        '2,5 vezes a retribuição mínima mensal prevista para 2026, nas rendas de 2026 a 2029 ({artigo 45.º-C do ' +
+        'Estatuto dos Benefícios Fiscais|ebf45c}; {Decreto-Lei n.º 97/2026, artigo 2.º, n.º 2|dl97a2}). Não há adesão ' +
+        'nem candidatura, mas o contrato tem de estar comunicado às Finanças ({informação vinculativa, processo ' +
+        '30723|piv30723}), e dívidas ao fisco ou à segurança social por pagar no fim do ano podem fazer-te perder os ' +
+        '10 % desse ano ({artigo 14.º do Estatuto dos Benefícios Fiscais|ebf14}). O limite pode mudar por portaria ' +
+        '({artigo 2.º, n.º 3|dl97a2}), e o fim dos 10 %, aprovado no Orçamento para 2027, ainda não estava publicado a ' +
+        '3 de dezembro de 2026 (vê {O Orçamento do Estado para 2027|#orcamento-2027}). No Rendorium, cada contrato mostra ' +
+        'a taxa de IRS estimada do ano e o motivo.' },
+    { p: 'Como se conta o limite de 2 300 € da renda moderada?',
+      r: 'Conta o valor inteiro que o inquilino paga pela casa, mais o que paga à parte pelos móveis e equipamentos ' +
+        'ligados ao imóvel com carácter de permanência e pelos serviços que o valorizam, mesmo noutro contrato, e, ' +
+        'com vários inquilinos, a soma do que pagam todos ({Decreto-Lei n.º 97/2026, artigo 3.º, n.os 1 e ' +
+        '2|dl97a3}). A renda do mês é o valor do ano a dividir pelos meses decorridos nesse ano ({artigo 3.º, ' +
+        'n.º 3|dl97a3}). A lei não resolve todos os casos de fronteira: se a tua renda está perto do limite, ' +
+        'confirma com a AT (vê {A taxa de 10 % das rendas moderadas|#renda-moderada}).' },
+    { p: 'Como ficam as rendas isentas de IRS no arrendamento acessível (RSAA)?',
+      r: 'Com um contrato do Regime Simplificado de Arrendamento Acessível, que existe desde 1 de setembro de 2026 ' +
+        '({Decreto-Lei n.º 97/2026, artigo 18.º, n.º 1|dl97a18}): de habitação, com a renda igual ou abaixo do ' +
+        'limite da tipologia no concelho, com a duração mínima da lei, 3 anos na residência permanente, e submetido ' +
+        'na plataforma do IHRU até 15 de janeiro do ano seguinte ao da celebração ({anexo III, artigos 4.º a ' +
+        '6.º|dl97x3}; vê {A isenção do arrendamento acessível|#rsaa}). As rendas ficam isentas desde a celebração, e ' +
+        'perdes a isenção desde o momento em que o contrato deixar de cumprir, por exemplo com uma renda acima do ' +
+        'limite ({anexo III, artigos 6.º e 7.º|dl97x3}). No Rendorium, marcas o contrato como RSAA e a app ' +
+        'lembra-te do prazo do IHRU 45 dias antes.' },
+    { p: 'Qual é o limite de renda do RSAA no meu concelho?',
+      r: 'Depende do concelho e da tipologia: a {Portaria n.º 454/2026/1|portaria454} fixou os limites com base em ' +
+        '80 % da mediana das rendas do concelho, com mais 10 % se o arrendamento incluir estacionamento privativo e ' +
+        'mais 10 % com certificado energético A ou superior ({artigo 2.º, n.º 4|portaria454a2}). O limite é só da ' +
+        'renda, sem as despesas e os encargos que o inquilino deva pelo Código Civil ({Decreto-Lei n.º 97/2026, ' +
+        'anexo III, artigo 4.º, n.º 3|dl97x3}). Os limites e um simulador estão no {Portal da Habitação do ' +
+        'IHRU|ihru}, e sobem a 1 de janeiro de cada ano com o coeficiente de atualização das rendas, nos anos em que ' +
+        'a portaria não os revê ({Portaria n.º 454/2026/1, artigo 3.º|portaria454a3}).' },
+    { p: 'Um contrato antigo pode entrar no RSAA?',
+      r: 'Os contratos do antigo Programa de Apoio ao Arrendamento que estavam em vigor à data de entrada em vigor do ' +
+        'RSAA mantêm a isenção, com as regras do RSAA para as renovações e o incumprimento ({Decreto-Lei n.º 97/2026, ' +
+        'artigo 15.º, n.º 2|dl97a15}); num contrato do programa celebrado entre 25 de maio e 1 de setembro de 2026, ' +
+        'confirma com o IHRU. Para um contrato celebrado antes de 1 de setembro de 2026, fora desse programa, a lei ' +
+        'não diz se pode entrar: confirma com o IHRU ou com a AT antes de contares com a isenção (vê {A isenção do ' +
+        'arrendamento acessível|#rsaa}). Mesmo que entre, as rendas de antes de 1 de setembro de 2026 não ficam ' +
+        'isentas ({Decreto-Lei n.º 97/2026, artigo 18.º, n.º 1|dl97a18}).' },
+    { p: 'Os 10 % da renda moderada somam-se à redução pela duração do contrato?',
+      r: 'Não: fica a mais baixa das duas taxas, porque a lei dá os 10 % «salvo quando seja aplicável uma taxa mais ' +
+        'favorável» ({artigo 45.º-C, n.º 1, do Estatuto dos Benefícios Fiscais|ebf45c}). Num contrato de habitação ' +
+        'permanente celebrado ou renovado desde 7 de outubro de 2023, a duração pode dar menos: 5 % num contrato de ' +
+        '20 anos ou mais ({artigo 72.º, n.º 5, do Código do IRS|cirs72}). Os outros casos estão em {A taxa de 10 % ' +
+        'das rendas moderadas|#renda-moderada}.' },
+    { p: 'A taxa de 10 % das rendas moderadas acaba em 2027?',
+      r: 'Pode acabar: a 20 de novembro de 2026, a Assembleia da República aprovou, no Orçamento do Estado para 2027, ' +
+        'uma norma que revoga os 10 % ({votações do Parlamento de 20 de novembro de 2026|vot20}), e o Orçamento passou na votação ' +
+        'final global a 24 de novembro ({votação do Parlamento de 24 de novembro de 2026|vot24}). A 3 de dezembro de 2026 a lei ' +
+        'ainda não estava publicada no Diário da República, e até lá valem os 10 % para as rendas de 2026 a 2029 ' +
+        '({artigo 45.º-C do Estatuto dos Benefícios Fiscais|ebf45c}). O texto aprovado não diz desde quando a ' +
+        'mudança conta, nem que vale para as rendas de 2026 (vê {O Orçamento do Estado para 2027|#orcamento-2027}).' },
+    { p: 'Compensa englobar as rendas no IRS?',
+      r: 'Pode compensar quando os teus outros rendimentos são baixos e a taxa dos escalões que te cabe fica abaixo ' +
+        'da taxa das rendas; quanto mais altos forem, menos provável é, sobretudo contra os 10 % ({artigo 68.º do ' +
+        'Código do IRS|cirs68}; {artigo 72.º, n.º 13|cirs72}). A escolha vale para todas as tuas rendas ({artigo ' +
+        '22.º, n.º 5|cirs22}), e as rendas isentas do RSAA entram, pelo valor inteiro e sem os gastos, na conta da ' +
+        'taxa dos outros rendimentos ({Decreto-Lei n.º 97/2026, anexo III, artigo 6.º, n.º 2|dl97x3}; {artigo ' +
+        '22.º, n.os 4 e 7, do Código do IRS|cirs22}). Faz as duas ' +
+        'contas antes de escolheres: o exemplo está em {Qual compensa: um exemplo|#qual-compensa}.' },
+  ],
   partes: [
     { id: 'taxas', titulo: 'As taxas, lado a lado', blocos: [
       { nota: 'Os 10 % podem acabar em 2027', texto: 'A 20 de novembro de 2026, a Assembleia da República aprovou, no ' +

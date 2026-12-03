@@ -8313,6 +8313,30 @@ isso. Um guia tem ainda o cartão da app: o «Criar conta grátis» no ponto em 
 perceber o trabalho que a app lhe poupa. O cartão e o fecho só prometem o que
 a produção já faz.
 
+A resposta curta e as perguntas frequentes. Um guia pode ter a resposta curta e
+de 4 a 8 perguntas ({p, r}) nos dados (worker/src/guia-vista.js, GUIA_IRS;
+worker/src/guias/<slug>.js). A resposta curta desenha-se logo por baixo do h1 e
+do parágrafo de baixo, antes da ficha: um cartão no cobalto suave
+(--accent-soft), com contorno à volta toda (raio 16), o rótulo «Em resumo» em
+maiúsculas de CSS a 12 px na tinta da marca (--accent-text), e o texto a 18 px
+na tinta da página (16 px até aos 480 px), com as fontes em ligação como o
+resto do guia. As perguntas são uma parte numerada antes das fontes («Perguntas
+frequentes», com a linha no índice), um cartão com uma pergunta por linha,
+separadas por um fio: cada uma é um <details> que abre sem JavaScript, com a
+pergunta num h3 a 18 px dentro do <summary> (alvo de 48 px ou mais, sem nada
+clicável lá dentro) e um chevron à direita; aberta, a pergunta passa à tinta da
+marca e o chevron vira para cima (o estado lê-se pela frente e pela forma, no
+escuro forçado do Samsung Internet também); ao premir, a tinta da marca, sem
+encolher a linha. Todas fechadas ao chegar. Movimento: o chevron roda numa
+transição de .2s na --curva, e a resposta chega com opacidade e 4 px em .2s;
+fechar é de uma vez. Com menos movimento, o chevron vira sem rodar e a resposta
+chega só pela opacidade.
+
+Os dados estruturados dos guias. Na raiz, o BreadcrumbList e o Article (com a
+resposta curta no abstract) e, num guia com perguntas, o FAQPage com cada
+pergunta e a resposta como a página as mostra, sem as marcas das ligações
+(guia-vista.js:textoParaOsMotores); fora da raiz, nenhum.
+
 Um guia navega-se: um caminho no topo («Início › Guias › o guia», com a
 página atual em aria-current) e um «Voltar ao início» levam à montra — «/»
 na raiz, «/montra» fora dela. Na raiz leva, como blocos de dados que a CSP

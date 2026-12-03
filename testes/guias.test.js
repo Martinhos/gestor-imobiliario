@@ -22,6 +22,12 @@
 // texto que esse guião leva para a área de transferência, corrido aqui com um
 // DOM de ensaio. O texto da carta do guia «Atualizar a renda» fica palavra a
 // palavra.
+//
+// A resposta curta e as perguntas frequentes (KAN-213): a resposta logo por
+// baixo do h1, as perguntas numa parte numerada antes das fontes, cada uma
+// num <details> que abre sem JavaScript, e o FAQPage só na raiz, com o texto
+// sem as marcas das ligações; um guia sem elas desenha-se como antes, e os
+// dois campos conferem-se ao desenhar.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,7 +39,7 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 import worker from '../worker/src/index.js';
 import { ambiente } from './lib/api.js';
 import { paginaGuia, paginaGuias, lerValor, lerCalculadora, CSS_GUIA, GUIA_IRS, CAMINHO_GUIAS, blocosDaMinuta, textoDaMinuta,
-  AVISO_DA_MINUTA, GUIAO_GUIA } from '../worker/src/guia-vista.js';
+  AVISO_DA_MINUTA, GUIAO_GUIA, partesDaPagina, semLigacoes } from '../worker/src/guia-vista.js';
 import { GUIAS, guiaPorSlug } from '../worker/src/guias/indice.js';
 import { paginaLanding, sitemapXml } from '../worker/src/landing.js';
 import { CSP_ESTRITA } from '../worker/src/lib/http.js';
@@ -582,5 +588,136 @@ describe('o «Guias» na montra e o mapa do sítio', () => {
     assert.match(montra, /<section class="wrap guia-seccao" id="guia"/, 'o cartão do guia do IRS fica');
     const sm = await sitemapXml().text();
     for (const p of [CAMINHO_GUIAS, ...GUIAS.map((g) => CAMINHO_GUIAS + '/' + g.slug)]) assert.ok(sm.includes('<loc>https://rendorium.com' + p + '</loc>'), p);
+  });
+});
+
+/* A resposta curta e as perguntas frequentes (KAN-213): o pedaço que os
+   motores de busca e os modelos de linguagem citam. Um guia de ensaio com os
+   dois campos, para o desenho não depender do texto dos guias. */
+const PERGUNTAS_ENSAIO = [
+  { p: 'Tenho de declarar?', r: 'Sim, pelo {artigo 1.º|f1}; vê {as contas|#contas}.' },
+  { p: 'Quando declaro?', r: 'De abril a junho, pelo {artigo 2.º|f1}.' },
+  { p: 'Quanto pago?', r: 'Uma taxa, pelo {artigo 3.º|f1}.' },
+  { p: 'E a carta < 2 & "3"?', r: 'Uma resposta sem referências.' },
+];
+const ENSAIO_FAQ = { ...ENSAIO, resposta: 'A resposta curta, com o número e a regra do {artigo 9.º|f1}.', perguntas: PERGUNTAS_ENSAIO };
+// Recebe: g — os dados de um guia; raiz — verdadeiro na raiz. Devolve: promessa do HTML.
+const pagina = (g, raiz = true) => paginaGuia({ raiz, guia: g }).text();
+// Recebe: h — o HTML; tipo — o @type. Devolve: o nó dos dados estruturados com esse tipo, ou undefined.
+const no = (h, tipo) => (dados(h) || []).find((x) => x['@type'] === tipo);
+
+describe('a resposta curta e as perguntas frequentes (KAN-213)', () => {
+  test('a resposta curta: logo por baixo do h1 e do parágrafo de baixo, antes da ficha, com a fonte em ligação', async () => {
+    const h = await pagina(ENSAIO_FAQ);
+    const i = h.indexOf('<p class="sub">O parágrafo de baixo.</p>\n  </div>');
+    const r = h.indexOf('<section class="resposta" aria-labelledby="t-resposta">');
+    assert.ok(i > 0 && r > i && r < h.indexOf('<dl class="ficha">'), 'entre a cabeça e a ficha');
+    assert.match(h.slice(i, h.indexOf('<dl class="ficha">')), /^<p class="sub">O parágrafo de baixo\.<\/p>\n {2}<\/div>\n\n {2}<section class="resposta"[^>]*>\n {4}<p class="resposta-tit" id="t-resposta">Em resumo<\/p>\n {4}<p class="resposta-texto">A resposta curta, com o número e a regra do <a class="ref" href="https:\/\/diariodarepublica\.pt\/dr\/x" target="_blank" rel="noopener noreferrer">artigo 9\.º<\/a>\.<\/p>\n {2}<\/section>\n\n {2}$/);
+  });
+
+  test('as perguntas: uma parte numerada antes das fontes, no índice, cada uma num <details> que abre sem JavaScript', async () => {
+    const h = await pagina(ENSAIO_FAQ);
+    const indice = /<nav class="indice"[\s\S]*?<\/nav>/.exec(h)[0];
+    assert.deepEqual([...indice.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]), ['contas', 'tabelas', 'carta', 'perguntas', 'fontes', 'seguranca']);
+    assert.match(indice, /<li><a href="#perguntas">Perguntas frequentes<\/a><\/li>/);
+    const parte = /<section class="bloco" id="perguntas" aria-labelledby="t-perguntas">[\s\S]*?<\/section>/.exec(h)[0];
+    assert.match(parte, /<h2 id="t-perguntas"><span class="num" aria-hidden="true">4<\/span>Perguntas frequentes<\/h2>/);
+    assert.match(h, /<h2 id="t-fontes"><span class="num" aria-hidden="true">5<\/span>As fontes oficiais<\/h2>/, 'as fontes passam a 5');
+    assert.ok(h.indexOf('id="carta"') < h.indexOf('id="perguntas"') && h.indexOf('id="perguntas"') < h.indexOf('id="fontes"'));
+    const itens = parte.match(/<details class="pergunta">[\s\S]*?<\/details>/g);
+    assert.equal(itens.length, 4, 'uma por pergunta');
+    assert.doesNotMatch(parte, /<details[^>]*\sopen/, 'fechadas: a pessoa abre a que procura');
+    assert.match(itens[0], /^<details class="pergunta">\n {8}<summary><h3 class="pergunta-p">Tenho de declarar\?<\/h3><svg class="i abrir" [^>]*aria-hidden="true"[^>]*><path d="M6 9l6 6 6-6"\/><\/svg><\/summary>\n {8}<div class="pergunta-r"><p>Sim, pelo <a class="ref" href="https:\/\/diariodarepublica\.pt\/dr\/x" target="_blank" rel="noopener noreferrer">artigo 1\.º<\/a>; vê <a class="ref" href="#contas">as contas<\/a>\.<\/p><\/div>\n {6}<\/details>$/);
+    assert.match(itens[3], /<h3 class="pergunta-p">E a carta &lt; 2 &amp; &quot;3&quot;\?<\/h3>/, 'a pergunta escapada');
+    assert.doesNotMatch(parte, /<summary>(?:(?!<\/summary>)[\s\S])*<a\b/, 'nada clicável dentro do summary');
+  });
+
+  test('o FAQPage: só na raiz, com cada pergunta e a resposta como se leem, sem as marcas das ligações', async () => {
+    const h = await pagina(ENSAIO_FAQ);
+    const faq = no(h, 'FAQPage');
+    assert.ok(faq, 'o FAQPage na raiz');
+    assert.equal(faq.inLanguage, 'pt-PT');
+    assert.equal(faq.url, 'https://rendorium.com/guias/ensaio#perguntas');
+    assert.deepEqual(faq.mainEntity.map((q) => [q['@type'], q.name, q.acceptedAnswer['@type'], q.acceptedAnswer.text]), [
+      ['Question', 'Tenho de declarar?', 'Answer', 'Sim, pelo artigo 1.º; vê as contas.'],
+      ['Question', 'Quando declaro?', 'Answer', 'De abril a junho, pelo artigo 2.º.'],
+      ['Question', 'Quanto pago?', 'Answer', 'Uma taxa, pelo artigo 3.º.'],
+      ['Question', 'E a carta < 2 & "3"?', 'Answer', 'Uma resposta sem referências.'],
+    ]);
+    assert.equal(no(h, 'Article').abstract, 'A resposta curta, com o número e a regra do artigo 9.º.', 'a resposta curta é o resumo do artigo');
+    const bloco = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(h)[1];
+    assert.doesNotMatch(bloco, /</, 'o «<» da pergunta sai escapado no bloco');
+    for (const x of faq.mainEntity) assert.doesNotMatch(x.name + x.acceptedAnswer.text, /[{}|]/, 'sem as marcas das referências');
+    const previa = await pagina(ENSAIO_FAQ, false);
+    assert.doesNotMatch(previa, /ld\+json|FAQPage/, 'fora da raiz, nada');
+    assert.match(previa, /<section class="bloco" id="perguntas"/, 'mas as perguntas leem-se na mesma');
+    assert.match(previa, /<section class="resposta"/);
+  });
+
+  test('um guia sem os campos novos desenha-se como antes: sem resposta, sem a parte e sem o FAQPage', async () => {
+    const h = await pagina(ENSAIO);
+    assert.doesNotMatch(h, /class="resposta"|id="perguntas"|class="pergunta"|FAQPage|"abstract"/);
+    assert.equal(partesDaPagina(ENSAIO), ENSAIO.partes, 'as mesmas partes');
+    assert.match(h, /<h2 id="t-fontes"><span class="num" aria-hidden="true">4<\/span>/);
+    const so = await pagina({ ...ENSAIO, resposta: 'Só a resposta, pelo {artigo 1.º|f1}.' });
+    assert.match(so, /class="resposta"/);
+    assert.doesNotMatch(so, /id="perguntas"|FAQPage/, 'a resposta sem perguntas');
+    const sem = await pagina({ ...ENSAIO, perguntas: PERGUNTAS_ENSAIO });
+    assert.doesNotMatch(sem, /class="resposta"|"abstract"/, 'as perguntas sem resposta');
+    assert.ok(no(sem, 'FAQPage'));
+  });
+
+  test('os campos conferem-se ao desenhar: cada falha diz o que está mal', () => {
+    const mau = (extra) => () => paginaGuia({ raiz: true, guia: { ...ENSAIO_FAQ, ...extra } });
+    const q = (p, r = 'Uma resposta.') => ({ p, r });
+    assert.throws(mau({ resposta: '  ' }), /ensaio: a resposta curta está vazia/);
+    assert.throws(mau({ perguntas: PERGUNTAS_ENSAIO.slice(0, 3) }), /de 4 a 8 \(tem 3\)/);
+    assert.throws(mau({ perguntas: Array.from({ length: 9 }, (_, i) => q('Pergunta ' + i + '?')) }), /de 4 a 8 \(tem 9\)/);
+    assert.throws(mau({ perguntas: [...PERGUNTAS_ENSAIO.slice(0, 3), q('Sem ponto de interrogação')] }), /acaba em «\?»/);
+    assert.throws(mau({ perguntas: [...PERGUNTAS_ENSAIO.slice(0, 3), q('Pelo {artigo 1.º|f1}?')] }), /sem referências/);
+    assert.throws(mau({ perguntas: [...PERGUNTAS_ENSAIO.slice(0, 3), q('Outra?', ' ')] }), /sem resposta: Outra\?/);
+    assert.throws(mau({ perguntas: [...PERGUNTAS_ENSAIO.slice(0, 3), q('Quanto pago?')] }), /repetida: Quanto pago\?/);
+    assert.throws(mau({ perguntas: [...PERGUNTAS_ENSAIO.slice(0, 3), q('Outra?', 'Com a {fonte|naoexiste}.')] }), /sem entrada nas fontes: naoexiste/);
+    assert.throws(mau({ partes: [{ id: 'perguntas', titulo: 'Já há', blocos: [{ p: 'x' }] }, ...ENSAIO.partes] }), /chave das perguntas: perguntas/);
+    assert.equal(semLigacoes('O {artigo 1.º|f1} e {a parte|#contas}.'), 'O artigo 1.º e a parte.');
+  });
+
+  test('uma ligação para as perguntas, de qualquer parte do guia, leva à parte delas', async () => {
+    const h = await pagina({ ...ENSAIO_FAQ, intro: 'Tens as dúvidas mais comuns em {perguntas frequentes|#perguntas}.' });
+    assert.match(h, /<a class="ref" href="#perguntas">perguntas frequentes<\/a>/);
+    assert.throws(() => paginaGuia({ raiz: true, guia: { ...ENSAIO, intro: 'Vê {as perguntas|#perguntas}.' } }), /que não existe: perguntas/,
+      'sem perguntas, a parte não existe');
+  });
+
+  test('os guias publicados: a resposta curta e de 4 a 8 perguntas, as mesmas no FAQPage', async () => {
+    // os três: o do IRS (com o KAN-205), o «Atualizar a renda» e o «Renda moderada e RSAA»
+    for (const slug of ['declarar-rendas', 'atualizar-a-renda', 'renda-moderada-e-rsaa']) assert.ok(guiaPorSlug(slug).perguntas, slug + ': as perguntas');
+    for (const g of GUIAS.filter((x) => x.perguntas || x.resposta)) {
+      assert.ok(typeof g.resposta === 'string' && g.resposta.length > 100, g.slug + ': a resposta curta');
+      assert.ok(g.perguntas.length >= 4 && g.perguntas.length <= 8, g.slug + ': ' + g.perguntas.length + ' perguntas');
+      const h = await pagina(g);
+      const faq = no(h, 'FAQPage');
+      assert.deepEqual(faq.mainEntity.map((x) => x.name), g.perguntas.map((x) => x.p), g.slug);
+      for (const x of faq.mainEntity) assert.doesNotMatch(x.name + x.acceptedAnswer.text, /[{}|]/, g.slug + ': ' + x.name);
+      assert.equal((h.match(/<details class="pergunta">/g) || []).length, g.perguntas.length, g.slug + ': uma por pergunta na página');
+      assert.ok(h.indexOf('class="resposta"') < h.indexOf('<dl class="ficha">'), g.slug + ': a resposta por baixo do h1');
+      const ultima = /<section class="bloco" id="([a-z-]+)"[^>]*>(?![\s\S]*<section class="bloco")/.exec(h)[1];
+      assert.equal(ultima, 'fontes', g.slug + ': as fontes continuam a fechar o guia');
+    }
+  });
+
+  test('a folha: a linha da pergunta com alvo de dedo, aberta pela frente e pela forma, e o movimento com menos movimento', () => {
+    assert.match(CSS_GUIA, /\.pergunta summary\{[^}]*min-height:48px/, 'o alvo de dedo');
+    assert.match(CSS_GUIA, /\.pergunta summary::-webkit-details-marker\{display:none\}/);
+    assert.match(CSS_GUIA, /\.pergunta summary::marker\{content:''\}/);
+    assert.match(CSS_GUIA, /\.pergunta summary:active,\.pergunta\[open\] summary\{color:var\(--accent-text\)\}/, 'aberta e premida, a tinta da marca');
+    assert.match(CSS_GUIA, /\.pergunta\[open\] \.i\.abrir\{transform:rotate\(180deg\)/, 'o chevron vira');
+    assert.match(CSS_GUIA, /\.pergunta summary:focus-visible\{outline:2px solid var\(--accent\)/, 'o foco à vista');
+    assert.match(CSS_GUIA, /\.resposta-tit\{[^}]*color:var\(--accent-text\)/, 'o rótulo da resposta pela frente');
+    assert.match(CSS_GUIA, /\.resposta\{[^}]*border:1px solid/, 'o contorno à volta toda');
+    const menos = /@media\(prefers-reduced-motion:reduce\)\{[\s\S]*?\n\s*\.pergunta\[open\] \.pergunta-r\{animation:pergunta-funde[^}]*\}\}/.exec(CSS_GUIA);
+    assert.ok(menos, 'com menos movimento, só a opacidade');
+    assert.match(menos[0], /\.pergunta \.i\.abrir\{transition:none\}/);
+    assert.match(CSS_GUIA, /@media\(hover:hover\) and \(pointer:fine\)\{[\s\S]*?\.pergunta summary:hover\{color:var\(--accent-text\)\}/);
   });
 });

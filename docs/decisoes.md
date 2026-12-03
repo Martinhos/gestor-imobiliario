@@ -160,6 +160,9 @@ confere que cada uma aponta para código que existe.
 - 2026-12-03 · As taxas do IRS de 2026 são as do Decreto-Lei 212/2026 (KAN-208)
 - 2026-12-03 · A carta dos guias: proposta, formato de carta e copiar (KAN-210, KAN-211, KAN-212)
 - 2026-12-03 · O botão do Google: três hashes da folha, sem unsafe-hashes (KAN-194)
+- 2026-12-03 · O guia «Atualizar a renda»: uma cláusula acima dos 2,56 % (KAN-209)
+- 2026-12-03 · A resposta curta e as perguntas frequentes nos guias (KAN-213)
+- 2026-12-03 · O guia do IRS: as respostas do KAN-205 e duas correções (KAN-205)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5439,3 +5442,36 @@ não foi preciso. Os atributos de estilo do botão continuam recusados — a lar
 do texto) e, numa experiência do Google que sai em cerca de um carregamento em dez, o recorte do «G» (fica um quadrado
 de cores do mesmo tamanho). O percurso da interface passou a medir o botão no ecrã de entrada e a não desculpar a
 recusa da folha.
+
+## 2026-12-03 · O guia «Atualizar a renda»: uma cláusula acima dos 2,56 % (KAN-209)
+
+O Martinho, a testar o guia, escreveu que ele deixava a dúvida sobre se se pode aumentar mais do que 2,56 % quando o
+contrato o diz («Nos limite algo tipo 10%»), e confirmou a leitura: a secção dos limites passou a dizer que os 2,56 %
+são o limite da regra geral, que uma cláusula escrita (10 %, por exemplo) vale acima deles (Código Civil, artigo
+1077.º), e os casos em que a lei a limita, com uma ligação para a secção de cada um. Para isso, os guias passaram a
+poder ligar a uma secção da própria página com {texto|#id} (guia-vista.js:seccaoPorId), que falha alto se a secção não
+existe. Um verificador jurídico independente conferiu as frases contra o Diário da República e os quatro achados dele
+foram corrigidos antes de publicar.
+
+## 2026-12-03 · A resposta curta e as perguntas frequentes nos guias (KAN-213)
+
+Para o ChatGPT, o Perplexity, o Gemini e as respostas de IA do Google citarem os guias, cada guia ganha uma resposta
+curta por baixo do h1 (o pedaço que estes motores tiram: duas ou três frases com o número, a regra e a fonte) e de 4 a
+8 perguntas frequentes no fim, escritas como as pessoas as pesquisam, com o FAQPage nos dados estruturados. As
+perguntas ficam numa parte numerada antes das fontes, com linha no índice, e não soltas depois delas, para o guia
+continuar a acabar nas fontes; abrem e fecham num <details> (sem JavaScript, e a pesquisa do browser abre a que tem o
+que se procura), porque oito respostas de três frases abertas tornavam o fim do guia comprido de mais no telemóvel. A
+pergunta não leva referências (vai no <summary>, que é um botão); as fontes vão na resposta. Os dois campos podem
+faltar, e quando estão conferem-se ao desenhar (guia-vista.js:conferirPerguntas) e no
+.unlazy/guias-rendas/verificar-guia.mjs.
+
+## 2026-12-03 · O guia do IRS: as respostas do KAN-205 e duas correções (KAN-205)
+
+As quatro perguntas do KAN-205 (a coluna «Atualização da renda superior a 1,02?», a conservação e manutenção, a
+caução, os não residentes) e duas das sugestões do Google (a retenção na fonte, o englobamento) entram como perguntas
+frequentes do guia; o Decreto-Lei n.º 68/2019 passa a dizer-se revogado com efeitos a 1 de setembro de 2026 (os
+contratos em vigor mantêm os efeitos fiscais), e o englobamento diz que as rendas isentas do RSAA, do Programa de
+Apoio ao Arrendamento e dos programas municipais contam, sem deduções, para a taxa dos outros rendimentos. As regras
+novas (marcadas «NOVA — o Martinho verifica» na pesquisa da folha 2.1) só vão para produção depois de ele as
+verificar. Três verificadores jurídicos independentes leram os textos novos dos três guias contra as fontes oficiais
+(24 achados, nenhum grave), e o condutor corrigiu-os todos antes do commit.
