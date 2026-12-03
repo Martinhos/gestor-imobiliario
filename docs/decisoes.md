@@ -167,6 +167,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-03 · A seta de voltar ao topo nos guias, sem JavaScript (KAN-217)
 - 2026-12-03 · A cláusula de atualização não tem teto na lei, mas tem limites (KAN-213)
 - 2026-12-03 · As respostas das perguntas frequentes em lista, e «no Modelo 3» (KAN-205, KAN-213)
+- 2026-12-03 · O guia «Renda em atraso» (KAN-198)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5529,3 +5530,17 @@ infinitivo («podes declará-las»). A ligação do artigo 101.º-B do Código d
 epígrafe no fragmento, a única exceção à regra do KAN-164: o artigo foi aditado pela Lei n.º 82-E/2014, e o
 consolidado do DR mostra primeiro o texto de 2014 dele (5 €, só a categoria E), com o mesmo título e a mesma
 epígrafe; a ligação abre agora na alínea d) em vigor (os 25 €, as categorias B, E e F), um texto que só existe uma vez.
+
+## 2026-12-03 · O guia «Renda em atraso» (KAN-198)
+
+O quarto guia (/guias/renda-em-atraso), o tema mais próximo da promessa da montra e o que mais se procura depois do
+IRS («despejo», no estudo SEO de 2026-12-02). Segue o molde dos guias legais: cada regra tirada da lei com a fonte
+oficial aberta e citada à letra (49 fontes, quase todas no DR consolidado, abertas no artigo), e um verificador
+jurídico independente que leu o guia contra as fontes (168 frases, 3 achados, nenhum grave, corrigidos). Diz o que a
+lei diz a 3 de dezembro de 2026: os três meses de mora contam-se em tempo, não em rendas; o Balcão Nacional do
+Arrendamento chama-se Balcão do Arrendatário e do Senhorio desde 4 de fevereiro de 2024, mas o guia usa os dois
+nomes, porque é o antigo que se pesquisa; a Proposta de Lei n.º 103/XVII (dois meses em vez de três) diz-se que não é
+lei. A carta é a do montante em dívida (NRAU, artigo 14.º-A), que dá título para cobrar as rendas; a da resolução tem
+forma própria, e o guia manda fazê-la com um advogado, um solicitador ou um agente de execução. As chamadas à app
+prometem só os avisos das rendas em atraso e as rendas por receber de cada contrato; nada de despejo, de cartas
+enviadas pela app ou de tribunal. O Martinho verifica-o antes de promover.
