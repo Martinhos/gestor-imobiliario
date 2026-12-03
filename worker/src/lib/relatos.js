@@ -110,7 +110,7 @@ export async function recordReport(env, ctx, categoria, message, detail, userId,
           id: ex.id, kind: categoria, message: ex.subject, detail: ex.body,
           user_id: ex.user_id, n: ex.n + 1, created_at: t,
           versao: versao || ex.versao, contexto, pessoas: pessoas.total,
-        }));
+        }, env));
       }
       return;
     }
@@ -126,7 +126,7 @@ export async function recordReport(env, ctx, categoria, message, detail, userId,
     notifyDev(env, ctx, errorEmbed({
       id, kind: categoria, message: msg, detail: detalhe, user_id: userId,
       n: 1, created_at: t, versao, contexto, pessoas: pessoas.total,
-    }));
+    }, env));
   } catch (e) {
     // um relatório que falha não pode piorar o problema que estava a relatar
   }

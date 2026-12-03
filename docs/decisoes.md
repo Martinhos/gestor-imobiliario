@@ -5475,3 +5475,12 @@ Apoio ao Arrendamento e dos programas municipais contam, sem deduções, para a 
 novas (marcadas «NOVA — o Martinho verifica» na pesquisa da folha 2.1) só vão para produção depois de ele as
 verificar. Três verificadores jurídicos independentes leram os textos novos dos três guias contra as fontes oficiais
 (24 achados, nenhum grave), e o condutor corrigiu-os todos antes do commit.
+
+## 2026-12-03 · O aviso do Discord liga ao pedido no back office, e a procura acha pelo id (KAN-219)
+
+Um erro da app (a entrada com o Google na APK, sem sessão) chegou ao Discord com «report <id>» no rodapé, e o Martinho
+não o encontrou no back office: estava em Erros, e ele procurava em Pedidos, onde estava a trabalhar; a procura só
+olhava para o assunto, o corpo e quem escreveu, e só dentro do separador. O título de cada aviso (pedido, erro,
+limite) passa a ligar ao sítio dele no back office do ambiente de onde veio, e a procura reconhece um id (o inteiro,
+o curto ou o começo) e mostra-o em qualquer separador e em qualquer estado: um id é único, e quem o cola não sabe se é
+um pedido ou um erro. O papel continua a mandar no que se vê (o suporte não vê os erros técnicos pelo id).

@@ -189,7 +189,7 @@ async function relatarLimite(env, key, limit, windowSec, t, fim) {
     }
   } catch (e) { /* um relato que falha não muda o 429 */ }
   if (aviso) {
-    await avisarDoLimite(env, limiteEmbed(Object.assign(aviso, { message: msg, detail: detalhe, user_id: r.userId, created_at: t })));
+    await avisarDoLimite(env, limiteEmbed(Object.assign(aviso, { message: msg, detail: detalhe, user_id: r.userId, created_at: t }), env));
   }
 }
 
