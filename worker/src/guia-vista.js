@@ -55,14 +55,29 @@
 
    Desde 2026-11-08 o guia é a porta do IRS na pesquisa (decisão do
    Martinho): o título, a descrição e o h1 dizem IRS, e na raiz vão os dados
-   estruturados (o caminho e o artigo). A montra leva até ele pelo botão
-   «IRS» do cabeçalho, pelo cartão e pelo rodapé; daqui volta-se a ela pelo
-   caminho no topo (Início › o guia) e pelo «Voltar ao início». */
+   estruturados (o caminho e o artigo). A montra leva até ele pelo cartão e
+   pelo rodapé; daqui volta-se a ela pelo caminho no topo e pelo «Voltar ao
+   início».
+
+   Desde 2026-12-02 (scope guias-rendas, KAN-195 e KAN-196) há mais guias, e
+   este módulo desenha-os todos (paginaGuia) a partir dos dados de cada um,
+   no formato do GUIA_IRS: o do IRS vive aqui, os outros em
+   worker/src/guias/<slug>.js, e o registo, pela ordem, em
+   worker/src/guias/indice.js. Como decidido a 2026-11-08, com o segundo
+   guia o «IRS» do cabeçalho passou a «Guias» e nasceu a página /guias
+   (paginaGuias), e o caminho de cada guia passou a Início › Guias › o nome
+   curto. Os guias novos trazem quatro blocos: a tabela (`tabela`, que no
+   telemóvel passa a cartões), a calculadora (`calculadora`, um formulário
+   GET que o servidor lê e calcula, sem JavaScript), a carta para copiar
+   (`minuta`) e o cartão da app (`app`). O corpo do guia do IRS saiu igual,
+   byte a byte (.unlazy/guias-rendas/base-guia-irs.json). */
 
 import { CSP_ESTRITA } from './lib/http.js';
 
 const APP = 'https://app.rendorium.com';
 const SITIO = 'https://rendorium.com';
+// a página com a lista dos guias (paginaGuias), a do «Guias» do cabeçalho da montra e dos guias
+export const CAMINHO_GUIAS = '/guias';
 // o endereço do guia, o mesmo em todos os hosts (index.js) e no rodapé da montra
 export const CAMINHO_GUIA = '/guias/declarar-rendas';
 // a última verificação do texto contra as fontes: a data de modificação do Article e
@@ -94,12 +109,13 @@ export function dataPorExtenso(iso) {
    O título é o h1 (decisão do Martinho, 2026-11-09), sem o « — Rendorium»,
    que o passava dos 60. O h1 é também o título do cartão da montra
    (landing.js, que o importa) e da secção dele no rasto (equipa-guiao.js);
-   o nome curto é o do caminho, do rodapé da montra e do rasto. */
+   o nome curto é o do caminho e do rasto. Era «Guia do IRS das rendas» até
+   2026-12-02: no caminho de agora (Início › Guias › …) o «Guia» repetia-se, e
+   os outros guias também não o levam. */
 export const H1 = 'IRS das rendas: como declarar e o que podes deduzir';
-const TITULO = H1;
 const DESCRICAO = 'Vê se tens de declarar as rendas no IRS, como preencher o Anexo F e o que podes deduzir: ' +
   'IMI, condomínio, obras, seguro de renda e os documentos a guardar.';
-const NOME_CURTO = 'Guia do IRS das rendas';
+const NOME_CURTO = 'IRS das rendas';
 
 // os ícones de traço da casa (grelha de 24, traço 1.8), como os da montra
 const VISTO = 'M5 12.5l4.5 4.5L19 7';
@@ -107,6 +123,8 @@ const CRUZ = 'M6.5 6.5l11 11M17.5 6.5l-11 11';
 const AVISO = 'M12 8v5M12 16.5v.5M10.3 3.8L2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0z';
 const ESCUDO = 'M12 3l7 3v5.5c0 4.3-2.9 8-7 9.5-4.1-1.5-7-5.2-7-9.5V6z';
 const VOLTAR = 'M19 12H5M11 6l-6 6 6 6';
+// a folha com as linhas de texto, a dos cartões da lista dos guias (a mesma do cartão do guia na montra)
+const DOCUMENTO = 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6';
 // a gaveta do cabeçalho (a mesma da montra, landing.js:gavetaDoCabecalho): as riscas e o chevron
 const MENU = 'M4 7h16M4 12h16M4 17h16';
 const SEGUIR = 'M9 6l6 6-6 6';
@@ -909,6 +927,51 @@ const GUIA = [
   { id: 'fontes', titulo: 'As fontes oficiais', blocos: [{ fontes: true }] },
 ];
 
+/* O guia do IRS no formato de todos os guias (o contrato em
+   .unlazy/guias-rendas/PLAN.md, «Os dados de um guia»), para o mesmo
+   desenho (paginaGuia) o servir como serve os outros. Os textos são os de
+   antes de 2026-12-02, tal e qual: a introdução leva a quebra de linha que a
+   página sempre teve, porque o corpo (da introdução à nota de segurança) tem
+   de sair igual, byte a byte. A nota de segurança é o `aviso`, com o nome
+   que o índice lhe dá (`indice`) e o aviso da Declaração por baixo
+   (`destaque`), à letra. */
+export const GUIA_IRS = {
+  slug: 'declarar-rendas',
+  h1: H1,
+  descricao: DESCRICAO,
+  nomeCurto: NOME_CURTO,
+  chapeu: 'Guia · IRS do senhorio',
+  sub: 'Neste guia podes encontrar se tens de declarar as rendas no IRS, como o fazer e algumas despesas que podes ' +
+    'descontar.',
+  paraQuem: 'Para ti, se és residente em Portugal e recebes rendas de imóveis em Portugal, que declaras como rendimentos ' +
+    'prediais, da categoria F, sem teres escolhido as regras da categoria B. As de um imóvel fora de Portugal vão ao ' +
+    'Anexo J.',
+  publicado: GUIA_PUBLICADO,
+  revisto: GUIA_REVISTO,
+  intro: 'Começas por ver se tens de declarar, depois onde e como, e no fim o que podes deduzir. Tudo o que\n  aqui está ' +
+    'vem da lei ou da Autoridade Tributária e Aduaneira (AT), e tens as fontes oficiais no fim.',
+  partes: GUIA,
+  aviso: {
+    titulo: 'Uma nota de segurança',
+    indice: 'A nota de segurança',
+    paragrafos: [
+      'As informações vinculativas que a AT publica mostram como ela leu casos concretos. Se o teu caso for diferente, ' +
+        'ou a despesa for fora do comum, não substituem uma informação vinculativa pedida por ti. Se tiveres uma ' +
+        'despesa importante que não encaixe bem nas listas de cima, o mais seguro é não a deduzir até teres uma ' +
+        'resposta escrita da AT.',
+      'Se preparas a declaração com o resumo do IRS da Rendorium, lembra-te:',
+    ],
+    destaque: IRS_AVISO_GUIA,
+  },
+  fecho: {
+    titulo: 'As rendas e as despesas, imóvel a imóvel',
+    texto: 'A Rendorium regista cada renda e cada despesa no imóvel a que pertence, e lembra-te de cada pagamento. ' +
+      'Grátis, sem planos.',
+  },
+  fontes: FONTES,
+  calculadora: null,
+};
+
 /* Escapa texto para HTML (o conteúdo é nosso, mas um «<» ou um «&» num texto
    futuro não pode partir a página).
    Recebe: t — o texto. Devolve: o texto com & < > " escapados. */
@@ -927,9 +990,10 @@ function icone(d, classe) {
    ícone e na classe, e também no texto escondido de cada linha — quem ouve a
    página não vê o visto nem a cruz. Os factos soltos (`info`) levam o mesmo
    ponto das condições: não dizem que se pode nem que não se pode.
-   Recebe: tipo — 'sim', 'nao', 'cond', 'info' ou 'doc'; linhas — os textos.
+   Recebe: tipo — 'sim', 'nao', 'cond', 'info' ou 'doc'; linhas — os textos;
+   cx — o guia que se desenha (desenhoDoGuia).
    Devolve: o HTML da <ul>. */
-function lista(tipo, linhas) {
+function lista(tipo, linhas, cx) {
   const ponto = '<span class="ponto" aria-hidden="true"></span>';
   const marca = {
     sim: icone(VISTO, 'sim') + '<span class="so-leitor">Podes deduzir: </span>',
@@ -939,7 +1003,7 @@ function lista(tipo, linhas) {
     info: ponto,
   }[tipo];
   return `<ul class="lista ${tipo}">
-${linhas.map((t) => `      <li>${marca}<span>${comLigacoes(t)}</span></li>`).join('\n')}
+${linhas.map((t) => `      <li>${marca}<span>${comLigacoes(t, cx)}</span></li>`).join('\n')}
     </ul>`;
 }
 
@@ -954,68 +1018,288 @@ function ligacaoExterna(url, html, classe) {
 
 /* Um texto do guia em HTML, com as referências em ligação no próprio texto
    (KAN-164: cada artigo, diploma, ofício, informação vinculativa e instrução
-   leva à fonte). No texto de GUIA e de DEDUCOES uma referência escreve-se
-   {o que se lê|chave}, com a chave da fonte em FONTES; o resto escapa-se.
-   Recebe: t — o texto. Devolve: o HTML; falha alto com uma chave que não
-   existe ou uma chaveta que sobrou (a referência ficava sem ligação). */
-function comLigacoes(t) {
+   leva à fonte). No texto de um guia uma referência escreve-se
+   {o que se lê|chave}, com a chave de uma das fontes dele; o resto escapa-se.
+   Recebe: t — o texto; cx — o guia que se desenha (desenhoDoGuia).
+   Devolve: o HTML; falha alto com uma chave que não existe ou uma chaveta
+   que sobrou (a referência ficava sem ligação). */
+function comLigacoes(t, cx) {
   const html = esc(t).replace(/\{([^{}|]+)\|([A-Za-z0-9]+)\}/g,
-    (_, texto, id) => ligacaoExterna(fontePorId(id).url, texto, 'ref'));
+    (_, texto, id) => ligacaoExterna(fontePorId(id, cx).url, texto, 'ref'));
   if (/[{}|]/.test(html)) throw new Error('referência do guia mal escrita: ' + t);
   return html;
 }
 
-/* As fontes oficiais, todas com o endereço confirmado a abrir.
-   Devolve: o HTML da <ul> das fontes. */
-function listaDeFontes() {
+/* Um texto com referências sem as ligações: só o que se lê, para um
+   atributo (o nome de uma coluna da tabela, que o telemóvel escreve por CSS).
+   Recebe: t — o texto. Devolve: o texto, sem as chavetas nem as chaves. */
+function semLigacoes(t) {
+  return String(t).replace(/\{([^{}|]+)\|[A-Za-z0-9]+\}/g, '$1');
+}
+
+/* As fontes oficiais do guia, todas com o endereço confirmado a abrir.
+   Recebe: cx — o guia que se desenha. Devolve: o HTML da <ul> das fontes. */
+function listaDeFontes(cx) {
   return `<ul class="fontes">
-${FONTES.map((f) => `      <li>${ligacaoExterna(f.url, esc(f.nome))}</li>`).join('\n')}
+${cx.fontes.map((f) => `      <li>${ligacaoExterna(f.url, esc(f.nome))}</li>`).join('\n')}
     </ul>`;
 }
 
-/* Uma fonte de FONTES pela chave.
-   Recebe: id — a chave. Devolve: a fonte; falha alto se a chave não existe
-   (um bloco a citar uma fonte que não está na lista partia a regra do guia). */
-function fontePorId(id) {
-  const f = FONTES.find((x) => x.id === id);
-  if (!f) throw new Error('fonte do guia sem entrada em FONTES: ' + id);
+/* Uma fonte do guia pela chave.
+   Recebe: id — a chave; cx — o guia que se desenha. Devolve: a fonte; falha
+   alto se a chave não existe (um bloco a citar uma fonte que não está na
+   lista partia a regra do guia). */
+function fontePorId(id, cx) {
+  const f = cx.fontes.find((x) => x.id === id);
+  if (!f) throw new Error('fonte do guia ' + cx.guia.slug + ' sem entrada nas fontes: ' + id);
   return f;
 }
 
-/* Um bloco do guia em HTML (ver o formato em DEDUCOES).
+/* Um bloco do guia em HTML (ver o formato em DEDUCOES, e os quatro dos
+   guias novos no comentário do topo: tabela, calculadora, minuta e app).
    Recebe: b — o bloco; nivel — o nível do subtítulo de um grupo (3 numa
-   secção das partes 1 a 3, 4 numa secção da parte 4, que já é um h3).
+   secção das partes 1 a 3, 4 numa secção da parte 4, que já é um h3), que é
+   também o do título da calculadora, da minuta e do cartão da app; cx — o
+   guia que se desenha (desenhoDoGuia).
    Devolve: o HTML dele. */
-function bloco(b, nivel = 3) {
+function bloco(b, nivel, cx) {
   if (b.grupo) return `<div class="grupo">
     <h${nivel}>${esc(b.grupo)}</h${nivel}>
-    ${b.blocos.map((x) => bloco(x, nivel)).join('\n    ')}
+    ${b.blocos.map((x) => bloco(x, nivel, cx)).join('\n    ')}
     </div>`;
   if (b.nota) return `<div class="nota" role="note">
       ${icone(AVISO, 'aviso')}
       <div class="nota-corpo">
         <p class="nota-tit">${esc(b.nota)}</p>
-        <p>${comLigacoes(b.texto)}</p>${b.cond ? '\n        ' + lista('cond', b.cond) : ''}${b.fim ? `\n        <p>${comLigacoes(b.fim)}</p>` : ''}
+        <p>${comLigacoes(b.texto, cx)}</p>${b.cond ? '\n        ' + lista('cond', b.cond, cx) : ''}${b.fim ? `\n        <p>${comLigacoes(b.fim, cx)}</p>` : ''}
       </div>
     </div>`;
-  if (b.fontes) return listaDeFontes();
+  if (b.fontes) return listaDeFontes(cx);
   if (b.ir) {
-    const f = fontePorId(b.fonte);
+    const f = fontePorId(b.fonte, cx);
     return `<p class="ir">${ligacaoExterna(f.url, `<span>${esc(b.ir)}</span>${icone(SEGUIR, 'seguir')}`, 'btn')}</p>`;
   }
-  if (b.fonte != null) return `<p class="fonte">${ligacaoExterna(fontePorId(b.fonte).url, esc(b.texto))}</p>`;
-  if (b.p) return `<p>${comLigacoes(b.p)}</p>`;
-  for (const tipo of ['sim', 'nao', 'cond', 'info', 'doc']) if (b[tipo]) return lista(tipo, b[tipo]);
+  if (b.fonte != null) return `<p class="fonte">${ligacaoExterna(fontePorId(b.fonte, cx).url, esc(b.texto))}</p>`;
+  if (b.tabela) return tabela(b.tabela, cx);
+  if (b.calculadora) return calculadora(nivel, cx);
+  if (b.minuta) return minuta(b.minuta, nivel, cx);
+  if (b.app) return cartaoDaApp(b.app, nivel, cx);
+  if (b.p) return `<p>${comLigacoes(b.p, cx)}</p>`;
+  for (const tipo of ['sim', 'nao', 'cond', 'info', 'doc']) if (b[tipo]) return lista(tipo, b[tipo], cx);
   throw new Error('bloco do guia sem tipo');
+}
+
+/* Uma tabela do guia (o bloco `tabela`): a legenda é o <caption>, a primeira
+   coluna diz de que é cada linha (o cabeçalho dela), e as células aceitam
+   referências. Com três colunas ou mais, no telemóvel cada linha passa a um
+   cartão (data-cartoes, no CSS_GUIA): a tabela inteira não cabia nos 360 px
+   sem scroll de lado, e um cartão lê-se de cima para baixo, com o nome da
+   coluna antes de cada valor (data-col). Os papéis de tabela vão escritos,
+   porque um display:block tira-os à tabela em alguns browsers. Com duas
+   colunas cabe sempre, e fica tabela; o scroll de lado, se um dia faltar
+   espaço, fica só dentro dela (.tabela).
+   Recebe: t — {colunas, linhas, legenda}; cx — o guia que se desenha.
+   Devolve: o HTML do bloco. */
+function tabela(t, cx) {
+  const id = 'tab-' + (++cx.n);
+  const celula = (c, i) => (i === 0
+    ? `<th scope="row" role="rowheader">${comLigacoes(c, cx)}</th>`
+    : `<td role="cell" data-col="${esc(semLigacoes(t.colunas[i]))}">${comLigacoes(c, cx)}</td>`);
+  return `<div class="tabela"${t.colunas.length >= 3 ? ' data-cartoes' : ''}>
+      <table role="table" aria-labelledby="${id}">
+        <caption id="${id}">${comLigacoes(t.legenda, cx)}</caption>
+        <thead role="rowgroup"><tr role="row">${t.colunas.map((c) => `<th scope="col" role="columnheader">${comLigacoes(c, cx)}</th>`).join('')}</tr></thead>
+        <tbody role="rowgroup">
+${t.linhas.map((l) => `          <tr role="row">${l.map(celula).join('')}</tr>`).join('\n')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+/* Um valor escrito num campo da calculadora, lido como o servidor o entende.
+   Os euros aceitam o que um senhorio escreve: «650», «650,5», «1 234,56»
+   (com o espaço normal, o inquebrável ou o fino), «1.234,56», «1234.56» e
+   um € no fim; um ponto seguido de três algarismos é o dos milhares
+   («1.234» são mil duzentos e trinta e quatro), e mais de dois decimais não
+   se lê. O ano é um inteiro de quatro algarismos.
+   Recebe: tipo — 'euros' ou 'ano'; texto — o que veio na consulta (ou null).
+   Devolve: {valor, ilegivel} — valor é o número, ou null quando não há nada
+   escrito ou não se lê; ilegivel é verdadeiro quando havia texto e não se
+   leu. */
+export function lerValor(tipo, texto) {
+  const t = String(texto == null ? '' : texto).replace(/[\s  ]/g, '').replace(/€$/, '');
+  if (!t) return { valor: null, ilegivel: false };
+  if (tipo === 'ano') return /^\d{4}$/.test(t) ? { valor: Number(t), ilegivel: false } : { valor: null, ilegivel: true };
+  let n = null;
+  if (/^\d+(?:,\d{1,2})?$/.test(t)) n = t.replace(',', '.');
+  else if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(t)) n = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d+\.\d{1,2}$/.test(t)) n = t;
+  else if (/^\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(t)) n = t.replace(/,/g, '');
+  return n == null ? { valor: null, ilegivel: true } : { valor: Number(n), ilegivel: false };
+}
+
+/* O dinheiro como a casa o escreve: o espaço fino nos milhares, a vírgula,
+   dois decimais e o € no fim («1 025,60 €»). É a regra de
+   landing.js:eurosDaMontra (a cópia do formato.js:money da app), sempre com
+   os cêntimos, copiada e não importada: o landing.js importa este módulo.
+   Recebe: v — o valor (número). Devolve: o texto. */
+function eurosDaPagina(v) {
+  const [inteiro, decimal] = Math.abs(v).toFixed(2).split('.');
+  return (v < 0 ? '−' : '') + inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + decimal + ' €';
+}
+
+/* A frase do erro de um campo da calculadora, com o exemplo do próprio
+   campo (o «Ex: …» sem o «Ex:»).
+   Recebe: campo — {tipo, exemplo}; vazio — verdadeiro se não se escreveu
+   nada. Devolve: a frase. */
+function erroDoCampo(campo, vazio) {
+  const ex = String(campo.exemplo || '').replace(/^Ex:\s*/, '');
+  if (campo.tipo === 'ano') return vazio ? 'Escreve o ano, por exemplo ' + ex + '.' : 'Escreve o ano com quatro algarismos, por exemplo ' + ex + '.';
+  return vazio ? 'Escreve um valor em euros, por exemplo ' + ex + '.' : 'Não se lê como um valor em euros. Escreve só o número, por exemplo ' + ex + '.';
+}
+
+/* A calculadora lida da consulta do endereço: o que se escreveu em cada
+   campo, o erro de cada um, e o resultado do `calcular` do guia quando
+   todos se leem. Sem nenhum dos campos na consulta, não houve pedido: nada
+   de erros nem de resultado.
+   Recebe: calc — o GUIA.calculadora; consulta — URLSearchParams (ou null).
+   Devolve: {enviado, campos: [{campo, escrito, erro}], resultado, erro} —
+   resultado são as linhas e a nota do calcular, erro a frase de um erro
+   que não é de um campo só. */
+export function lerCalculadora(calc, consulta) {
+  const q = consulta || new URLSearchParams();
+  const enviado = calc.campos.some((c) => q.has(c.nome));
+  const campos = calc.campos.map((c) => {
+    const escrito = (q.get(c.nome) || '').slice(0, 40);
+    const lido = lerValor(c.tipo, escrito);
+    let erro = '';
+    if (enviado && lido.ilegivel) erro = erroDoCampo(c, false);
+    else if (enviado && lido.valor == null && !c.opcional) erro = erroDoCampo(c, true);
+    return { campo: c, escrito, valor: lido.valor, erro };
+  });
+  const r = { enviado, campos, resultado: null, erro: '' };
+  if (!enviado || campos.some((x) => x.erro)) return r;
+  let saida;
+  try {
+    saida = calc.calcular(Object.fromEntries(campos.map((x) => [x.campo.nome, x.valor])));
+  } catch (e) {
+    console.error('calculadora do guia', e && e.message);
+    saida = { erro: 'Não foi possível fazer a conta. Confirma os valores e tenta outra vez.' };
+  }
+  if (saida && saida.erro) {
+    const alvo = campos.find((x) => x.campo.nome === saida.campo);
+    if (alvo) alvo.erro = saida.erro;
+    else r.erro = saida.erro;
+  } else if (saida && Array.isArray(saida.linhas)) r.resultado = saida;
+  return r;
+}
+
+/* Um valor do resultado da calculadora: o dinheiro no formato da casa, o
+   texto como o guia o escreve (com as referências).
+   Recebe: l — {valor, tipo}; cx — o guia que se desenha. Devolve: o HTML. */
+function valorDoResultado(l, cx) {
+  if (l.tipo === 'euros') return Number.isFinite(l.valor) ? eurosDaPagina(l.valor) : '—';
+  return comLigacoes(String(l.valor), cx);
+}
+
+/* A calculadora do guia (o bloco `calculadora`), sem JavaScript: um
+   formulário GET para a própria página, que volta à âncora dela; o servidor
+   lê a consulta (lerCalculadora), e o mesmo bloco mostra o que se escreveu
+   em cada campo, o erro junto do campo (aria-invalid e aria-describedby,
+   com o aviso da casa à frente: a cor e a forma, para o escuro forçado do
+   Samsung Internet) e o resultado. Os campos seguem a regra dos
+   formulários da app: o rótulo por cima, o * vermelho do obrigatório, o
+   «(opcional)» no rótulo do que não é, o placeholder «Ex: …», e o teclado
+   dos números (inputmode). O «Limpar» volta à página sem a consulta.
+   Recebe: nivel — o nível do título; cx — o guia que se desenha (com a
+   consulta do pedido). Devolve: o HTML do bloco. */
+function calculadora(nivel, cx) {
+  const calc = cx.guia.calculadora;
+  if (!calc) throw new Error('o guia ' + cx.guia.slug + ' tem o bloco calculadora sem GUIA.calculadora');
+  const lido = lerCalculadora(calc, cx.consulta);
+  const acao = CAMINHO_GUIAS + '/' + cx.guia.slug;
+  const campo = (x) => {
+    const c = x.campo, id = 'calc-' + c.nome;
+    const invalido = x.erro ? ` aria-invalid="true" aria-describedby="${id}-erro"` : '';
+    return `<div class="campo">
+          <label for="${id}">${esc(c.rotulo)}${c.opcional ? ' (opcional)' : '<span class="req">*</span>'}</label>
+          <div class="campo-caixa${c.tipo === 'euros' ? ' euros' : ''}">
+            <input id="${id}" name="${esc(c.nome)}" type="text" inputmode="${c.tipo === 'ano' ? 'numeric' : 'decimal'}" autocomplete="off" placeholder="${esc(c.exemplo)}" value="${esc(x.escrito)}"${c.opcional ? '' : ' aria-required="true"'}${invalido}>${c.tipo === 'euros' ? '\n            <span class="unidade" aria-hidden="true">€</span>' : ''}
+          </div>${x.erro ? `
+          <p class="erro-campo" id="${id}-erro">${icone(AVISO, 'aviso')}<span>${esc(x.erro)}</span></p>` : ''}
+        </div>`;
+  };
+  const res = lido.resultado;
+  const destaque = res ? Math.max(0, res.linhas.findIndex((l) => l.destaque)) : 0;
+  const resultado = res ? `
+    <div class="calc-resultado" role="status">
+      <p class="calc-res-tit">${icone(VISTO, 'sim')}<span>O resultado</span></p>
+      <dl>
+${res.linhas.map((l, i) => `        <div${i === destaque ? ' class="destaque"' : ''}><dt>${esc(l.rotulo)}</dt><dd>${valorDoResultado(l, cx)}</dd></div>`).join('\n')}
+      </dl>${res.nota ? `
+      <p class="calc-nota">${comLigacoes(res.nota, cx)}</p>` : ''}
+    </div>` : '';
+  const erro = lido.erro ? `
+    <p class="calc-erro" role="alert">${icone(AVISO, 'aviso')}<span>${esc(lido.erro)}</span></p>` : '';
+  return `<div class="calc" id="calculadora">
+      <h${nivel} class="calc-tit">${esc(calc.titulo)}</h${nivel}>
+      <form class="calc-form" method="get" action="${acao}#calculadora">
+        <div class="calc-campos">
+        ${lido.campos.map(campo).join('\n        ')}
+        </div>
+        <p class="calc-botoes"><button class="btn primary" type="submit">${esc(calc.botao || 'Calcular')}</button>${lido.enviado ? `<a class="btn fantasma" href="${acao}#calculadora">Limpar</a>` : ''}</p>
+      </form>${erro}${resultado}
+    </div>`;
+}
+
+/* Uma carta para copiar (o bloco `minuta`): o título, a linha que diz como
+   se usa, e a carta, legível como uma carta, com cada [campo a preencher]
+   realçado. O realce diz-se pela frente — a tinta cobalto, o peso e o
+   sublinhado pontilhado —, e não só pelo fundo, que o escuro forçado do
+   Samsung Internet troca. Os parênteses retos ficam à vista: quem copia a
+   carta leva-os, e sabe o que falta trocar. Uma quebra de linha num
+   parágrafo (uma morada, a assinatura) passa a <br>.
+   Recebe: m — {titulo, paragrafos}; nivel — o nível do título; cx — o guia
+   que se desenha. Devolve: o HTML do bloco. */
+function minuta(m, nivel, cx) {
+  const id = 'min-' + (++cx.n);
+  const campos = (html) => html.replace(/\[([^\]\n<>]+)\]/g, '<mark class="preencher">[$1]</mark>');
+  return `<div class="minuta">
+      <h${nivel} class="minuta-tit" id="${id}">${esc(m.titulo)}</h${nivel}>
+      <p class="minuta-uso">Copia o texto e troca o que está ${campos('[entre parênteses retos]')} pelos teus dados.</p>
+      <div class="minuta-carta" role="group" aria-labelledby="${id}">
+${m.paragrafos.map((p) => `        <p>${campos(comLigacoes(p, cx)).replace(/\n/g, '<br>')}</p>`).join('\n')}
+      </div>
+    </div>`;
+}
+
+/* O cartão da app (o bloco `app`), no sítio do guia em que o leitor acabou
+   de perceber o trabalho que a app lhe poupa: a marca da casa, o título, o
+   texto e o «Criar conta grátis». Da família do fecho (o cobalto, aqui no
+   tom suave, para não pesar a meio da leitura) e do cartão do guia na
+   montra (a mesma disposição: o ícone, o texto, o botão).
+   Recebe: a — {titulo, texto}; nivel — o nível do título; cx — o guia que se
+   desenha. Devolve: o HTML do bloco. */
+function cartaoDaApp(a, nivel, cx) {
+  const id = 'app-' + (++cx.n);
+  return `<aside class="app-cartao" aria-labelledby="${id}">
+      <span class="mark" aria-hidden="true"></span>
+      <div class="app-texto">
+        <h${nivel} id="${id}">${esc(a.titulo)}</h${nivel}>
+        <p>${comLigacoes(a.texto, cx)}</p>
+      </div>
+      <a class="btn primary" href="${APP}/?criar=1">Criar conta grátis</a>
+    </aside>`;
 }
 
 /* As secções pela ordem de leitura, com o número que a página lhes mostra
    — as partes (1 a 5) e, dentro da 4, as cinco secções (4.1 a 4.5) —, para
    os testes conferirem a página e o índice.
+   Recebe: guia (opcional) — os dados do guia (por omissão, o do IRS).
    Devolve: [{id, titulo, num, parte}] — parte é o id da parte de uma secção
    de dentro, ou null. */
-export function seccoesDoGuia() {
-  return GUIA.flatMap((s, i) => {
+export function seccoesDoGuia(guia = GUIA_IRS) {
+  return guia.partes.flatMap((s, i) => {
     const num = String(i + 1);
     return [{ id: s.id, titulo: s.titulo, num, parte: null },
       ...(s.seccoes || []).map((x, j) => ({ id: x.id, titulo: x.titulo, num: num + '.' + (j + 1), parte: s.id }))];
@@ -1024,36 +1308,41 @@ export function seccoesDoGuia() {
 
 /* Uma secção em cartão: o título com o número e os blocos.
    Recebe: s — a secção ({id, titulo, blocos}); num — o número à vista
-   ('2', '4.1'); nivel — 2 numa parte, 3 numa secção da parte 4.
+   ('2', '4.1'); nivel — 2 numa parte, 3 numa secção da parte 4; cx — o guia
+   que se desenha.
    Devolve: o HTML da <section>. */
-function seccaoEmCartao(s, num, nivel) {
+function seccaoEmCartao(s, num, nivel, cx) {
   return `  <section class="bloco" id="${s.id}" aria-labelledby="t-${s.id}">
     <h${nivel} id="t-${s.id}"><span class="num" aria-hidden="true">${num}</span>${esc(s.titulo)}</h${nivel}>
-    ${s.blocos.map((b) => bloco(b, nivel + 1)).join('\n    ')}
+    ${s.blocos.map((b) => bloco(b, nivel + 1, cx)).join('\n    ')}
   </section>`;
 }
 
-/* Uma parte do guia. A que tem secções dentro (a 4, as deduções) abre com o
-   título e a introdução sobre o fundo, e as secções seguem em cartões, cada
-   uma com o seu h3 e o seu número (4.1…); as outras são um cartão só.
-   Recebe: s — a parte; i — a posição em GUIA. Devolve: o HTML dela. */
-function parteDoGuia(s, i) {
+/* Uma parte do guia. A que tem secções dentro (a 4 do IRS, as deduções)
+   abre com o título e a introdução sobre o fundo, e as secções seguem em
+   cartões, cada uma com o seu h3 e o seu número (4.1…); as outras são um
+   cartão só.
+   Recebe: s — a parte; i — a posição nas partes; cx — o guia que se desenha.
+   Devolve: o HTML dela. */
+function parteDoGuia(s, i, cx) {
   const num = String(i + 1);
-  if (!s.seccoes) return seccaoEmCartao(s, num, 2);
+  if (!s.seccoes) return seccaoEmCartao(s, num, 2, cx);
   return `  <section class="parte" id="${s.id}" aria-labelledby="t-${s.id}">
     <div class="parte-cabeca">
       <h2 id="t-${s.id}"><span class="num" aria-hidden="true">${num}</span>${esc(s.titulo)}</h2>
-      ${s.intro.map((t) => `<p>${comLigacoes(t)}</p>`).join('\n      ')}
+      ${s.intro.map((t) => `<p>${comLigacoes(t, cx)}</p>`).join('\n      ')}
     </div>
-${s.seccoes.map((x, j) => seccaoEmCartao(x, num + '.' + (j + 1), 3)).join('\n')}
+${s.seccoes.map((x, j) => seccaoEmCartao(x, num + '.' + (j + 1), 3, cx)).join('\n')}
   </section>`;
 }
 
-/* O índice: as partes numeradas pela lista e, dentro da 4, as secções com
-   o número escrito (4.1…), que a lista não sabe fazer.
-   Devolve: o HTML das <li> do índice (sem a da nota de segurança). */
-function linhasDoIndice() {
-  return GUIA.map((s, i) => {
+/* O índice: as partes numeradas pela lista e, dentro de uma parte com
+   secções, as secções com o número escrito (4.1…), que a lista não sabe
+   fazer.
+   Recebe: guia — os dados do guia.
+   Devolve: o HTML das <li> do índice (sem a do aviso do fim). */
+function linhasDoIndice(guia) {
+  return guia.partes.map((s, i) => {
     if (!s.seccoes) return `      <li><a href="#${s.id}">${esc(s.titulo)}</a></li>`;
     return `      <li><a href="#${s.id}">${esc(s.titulo)}</a>
         <ol>
@@ -1063,143 +1352,132 @@ ${s.seccoes.map((x, j) => `          <li><a href="#${x.id}"><span class="num-ind
   }).join('\n');
 }
 
-/* Os dados estruturados do guia, para os motores de busca: o caminho
-   (BreadcrumbList, Início › o guia) e o artigo (Article), com a data da
-   última revisão. Vão num <script type="application/ld+json">, um bloco de
-   dados que não corre (a CSP_ESTRITA deixa-o), e só na raiz: a
-   pré-visualização não se apresenta como a original. O «<» sai escapado
-   (a sequência unicode 003C do JSON), para nenhum texto futuro fechar o
-   bloco antes do tempo.
-   Devolve: o HTML do bloco. */
-function dadosEstruturados() {
-  const url = SITIO + CAMINHO_GUIA;
-  const casa = { '@type': 'Organization', name: 'Rendorium', url: SITIO + '/' };
-  const dados = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      { '@type': 'BreadcrumbList', itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Início', item: SITIO + '/' },
-        { '@type': 'ListItem', position: 2, name: NOME_CURTO, item: url },
-      ] },
-      { '@type': 'Article', headline: H1, description: DESCRICAO, inLanguage: 'pt-PT', url,
-        mainEntityOfPage: url, datePublished: GUIA_PUBLICADO, dateModified: GUIA_REVISTO, author: casa,
-        publisher: { ...casa, logo: { '@type': 'ImageObject', url: SITIO + '/icon-512.png' } } },
-    ],
-  };
+/* Um bloco de dados para os motores de busca, num
+   <script type="application/ld+json">, que não corre (a CSP_ESTRITA
+   deixa-o). O «<» sai escapado (a sequência unicode 003C do JSON), para
+   nenhum texto futuro fechar o bloco antes do tempo.
+   Recebe: grafo — os nós do @graph. Devolve: o HTML do bloco. */
+function blocoDeDados(grafo) {
+  const dados = { '@context': 'https://schema.org', '@graph': grafo };
   return '<script type="application/ld+json">' + JSON.stringify(dados).replace(/</g, '\\u003c') + '</script>';
 }
 
-/* A página do guia.
+// quem publica os guias, nos dados estruturados
+const CASA = { '@type': 'Organization', name: 'Rendorium', url: SITIO + '/' };
 
-   Fora do domínio raiz é uma pré-visualização, como os documentos legais:
-   leva `noindex`, não declara canonical nem dados estruturados, e o «início»
-   aponta para /montra — ali a raiz é a app.
-   Recebe: op — {raiz, qa}: raiz verdadeiro quando está a ser servido em
-   rendorium.com; qa — o HTML da pílula do QA (equipa-qa.js:pilulaDasPaginas),
-   já pronto e escrito tal e qual antes do </body>; só o index.js o passa, e
-   só no dev (por omissão, nada).
-   Devolve: uma Response HTML. */
-export function paginaGuia(op) {
-  const raiz = !!(op && op.raiz);
-  const qa = op && typeof op.qa === 'string' ? op.qa : '';
-  const inicio = raiz ? '/' : '/montra';
-  const cabecaRaiz = raiz
+/* Os dados estruturados de um guia, só na raiz (a pré-visualização não se
+   apresenta como a original): o caminho (BreadcrumbList, Início › Guias ›
+   o guia) e o artigo (Article), com a data da publicação e a da última
+   revisão.
+   Recebe: guia — os dados do guia. Devolve: o HTML do bloco. */
+function dadosEstruturados(guia) {
+  const url = SITIO + CAMINHO_GUIAS + '/' + guia.slug;
+  return blocoDeDados([
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITIO + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Guias', item: SITIO + CAMINHO_GUIAS },
+      { '@type': 'ListItem', position: 3, name: guia.nomeCurto, item: url },
+    ] },
+    { '@type': 'Article', headline: guia.h1, description: guia.descricao, inLanguage: 'pt-PT', url,
+      mainEntityOfPage: url, datePublished: guia.publicado, dateModified: guia.revisto, author: CASA,
+      publisher: { ...CASA, logo: { '@type': 'ImageObject', url: SITIO + '/icon-512.png' } } },
+  ]);
+}
+
+/* A cabeça do documento, a mesma em todas as páginas dos guias: as letras, a
+   folha, as cores do browser e, na raiz, o que os motores e as redes leem
+   (robots, canonical sem consulta, og e os dados estruturados). Fora da raiz,
+   noindex e mais nada.
+   Recebe: op — {titulo, descricao, raiz, caminho (o endereço canónico, sem
+   consulta), tipo (o og:type), dados (o HTML do bloco de dados)}.
+   Devolve: o HTML de <!doctype html> até ao <body>. */
+function cabecaDoDocumento(op) {
+  const naRaiz = op.raiz
     ? `<meta name="robots" content="index,follow">
-<link rel="canonical" href="${SITIO}${CAMINHO_GUIA}">
-<meta property="og:type" content="article">
-<meta property="og:title" content="${esc(H1)}">
-<meta property="og:description" content="${esc(DESCRICAO)}">
-<meta property="og:url" content="${SITIO}${CAMINHO_GUIA}">
+<link rel="canonical" href="${SITIO}${op.caminho}">
+<meta property="og:type" content="${op.tipo}">
+<meta property="og:title" content="${esc(op.titulo)}">
+<meta property="og:description" content="${esc(op.descricao)}">
+<meta property="og:url" content="${SITIO}${op.caminho}">
 <meta property="og:locale" content="pt_PT">
 <meta name="twitter:card" content="summary">
-${dadosEstruturados()}`
+${op.dados}`
     : '<meta name="robots" content="noindex,nofollow">';
-  const html = `<!doctype html>
+  return `<!doctype html>
 <html lang="pt-PT"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F2F3F6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0B111E" media="(prefers-color-scheme: dark)">
-<title>${esc(TITULO)}</title>
-<meta name="description" content="${esc(DESCRICAO)}">
-${cabecaRaiz}
+<title>${esc(op.titulo)}</title>
+<meta name="description" content="${esc(op.descricao)}">
+${naRaiz}
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/paginas/guia.css">
-</head><body>
-<a class="saltar" href="#conteudo">Saltar para o conteúdo</a>
+</head><body>`;
+}
+
+/* O cabeçalho de vidro, o mesmo da montra (landing.js:paginaLanding): a
+   marca, o «Guias», o «Entrar» e o «Criar conta» em linha no computador, e
+   no telemóvel a marca, o «Criar conta» e o ☰ da gaveta, com o «Guias» e o
+   «Entrar». Na página /guias o «Guias» é a página atual (aria-current, e a
+   tinta da frente no CSS).
+   Recebe: inicio — o endereço da montra ('/' ou '/montra'); naLista —
+   verdadeiro na página /guias.
+   Devolve: o HTML do cabeçalho, da ligação de saltar à faixa. */
+function cabecalhoDasPaginas(inicio, naLista) {
+  const atual = naLista ? ' aria-current="page"' : '';
+  return `<a class="saltar" href="#conteudo">Saltar para o conteúdo</a>
 <div class="faixa-topo">
   <header>
     <a class="marca" href="${inicio}"><span class="mark" aria-hidden="true"></span><span>Rendorium</span></a>
-    <a class="btn fantasma em-linha guias" href="${CAMINHO_GUIA}" aria-label="Guia do IRS das rendas" aria-current="page">IRS</a>
+    <a class="btn fantasma em-linha guias" href="${CAMINHO_GUIAS}"${atual}>Guias</a>
     <a class="btn fantasma em-linha entrar" href="${APP}">Entrar</a>
     <a class="btn primary" href="${APP}/?criar=1">Criar conta</a>
     <details class="gaveta">
       <summary class="gaveta-botao" aria-label="Menu">${icone(MENU, 'riscas')}${icone(CRUZ, 'cruz')}</summary>
       <nav class="gaveta-painel" aria-label="Menu">
-        <a href="${CAMINHO_GUIA}" aria-current="page"><span>IRS</span>${icone(SEGUIR, 'seguir')}</a>
+        <a href="${CAMINHO_GUIAS}"${atual}><span>Guias</span>${icone(SEGUIR, 'seguir')}</a>
         <a href="${APP}"><span>Entrar</span>${icone(SEGUIR, 'seguir')}</a>
       </nav>
     </details>
   </header>
-</div>
-<main class="wrap" id="conteudo">
-  <nav class="caminho" aria-label="Caminho">
+</div>`;
+}
+
+/* O caminho no topo: Início › Guias numa página de guia (com o nome curto
+   dele no fim), ou Início › Guias na lista. A página atual não é ligação,
+   e diz-se com aria-current.
+   Recebe: inicio — o endereço da montra; atual — o nome curto do guia, ou
+   null na lista. Devolve: o HTML do <nav>. */
+function caminhoDasPaginas(inicio, atual) {
+  const guias = atual
+    ? `<li><span class="separador" aria-hidden="true">›</span><a href="${CAMINHO_GUIAS}">Guias</a></li>
+      <li><span class="separador" aria-hidden="true">›</span><span class="atual" aria-current="page">${esc(atual)}</span></li>`
+    : '<li><span class="separador" aria-hidden="true">›</span><span class="atual" aria-current="page">Guias</span></li>';
+  return `<nav class="caminho" aria-label="Caminho">
     <ol>
       <li><a href="${inicio}">Início</a></li>
-      <li><span class="separador" aria-hidden="true">›</span><span class="atual" aria-current="page">${esc(NOME_CURTO)}</span></li>
+      ${guias}
     </ol>
-  </nav>
-  <div class="cabeca">
-    <p class="chapeu">Guia · IRS do senhorio</p>
-    <h1>${esc(H1)}</h1>
-    <p class="sub">Neste guia podes encontrar se tens de declarar as rendas no IRS, como o fazer e algumas despesas que
-    podes descontar.</p>
-  </div>
+  </nav>`;
+}
 
-  <dl class="ficha">
-    <div><dt>Para quem</dt><dd>Para ti, se és residente em Portugal e recebes rendas de imóveis em Portugal, que
-    declaras como rendimentos prediais, da categoria F, sem teres escolhido as regras da categoria B. As de um imóvel
-    fora de Portugal vão ao Anexo J.</dd></div>
-    <div><dt>Verificado a</dt><dd><time datetime="${GUIA_REVISTO}">${dataPorExtenso(GUIA_REVISTO)}</time></dd></div>
-  </dl>
-
-  <p class="intro">Começas por ver se tens de declarar, depois onde e como, e no fim o que podes deduzir. Tudo o que
-  aqui está vem da lei ou da Autoridade Tributária e Aduaneira (AT), e tens as fontes oficiais no fim.</p>
-
-  <nav class="indice" aria-label="Neste guia">
-    <p class="indice-tit">Neste guia</p>
-    <ol>
-${linhasDoIndice()}
-      <li><a href="#seguranca">A nota de segurança</a></li>
-    </ol>
-  </nav>
-
-${GUIA.map(parteDoGuia).join('\n\n')}
-
-  <aside class="seguranca" id="seguranca" aria-labelledby="t-seguranca">
-    ${icone(ESCUDO, 'escudo')}
-    <div>
-      <h2 id="t-seguranca">Uma nota de segurança</h2>
-      <p>As informações vinculativas que a AT publica mostram como ela leu casos concretos. Se o teu caso for
-      diferente, ou a despesa for fora do comum, não substituem uma informação vinculativa pedida por ti. Se tiveres
-      uma despesa importante que não encaixe bem nas listas de cima, o mais seguro é não a deduzir até teres uma
-      resposta escrita da AT.</p>
-      <p>Se preparas a declaração com o resumo do IRS da Rendorium, lembra-te:</p>
-      <p class="aviso-app">${esc(IRS_AVISO_GUIA)}</p>
-    </div>
-  </aside>
-
-  <p class="voltar"><a class="btn" href="${inicio}">${icone(VOLTAR, 'seta')}<span>Voltar ao início</span></a></p>
-
-  <section class="fecho" aria-labelledby="t-fecho">
+/* O fecho e o rodapé, os mesmos em todas as páginas dos guias: o cartão
+   cobalto com o «Criar conta grátis» e as ligações do fim.
+   Recebe: fecho — {titulo, texto}; inicio — o endereço da montra; qa — o
+   HTML da pílula do QA ('' sem ela); cx — o guia que se desenha, para as
+   referências do texto (ou null na lista).
+   Devolve: o HTML, do fecho ao </html>. */
+function fimDasPaginas(fecho, inicio, qa, cx) {
+  return `  <section class="fecho" aria-labelledby="t-fecho">
     <div class="fecho-texto">
-      <h2 id="t-fecho">As rendas e as despesas, imóvel a imóvel</h2>
-      <p>A Rendorium regista cada renda e cada despesa no imóvel a que pertence, e lembra-te de cada pagamento.
-      Grátis, sem planos.</p>
+      <h2 id="t-fecho">${esc(fecho.titulo)}</h2>
+      <p>${cx ? comLigacoes(fecho.texto, cx) : esc(fecho.texto)}</p>
     </div>
     <div class="fecho-botoes">
       <a class="btn claro" href="${APP}/?criar=1">Criar conta grátis</a>
@@ -1209,10 +1487,17 @@ ${GUIA.map(parteDoGuia).join('\n\n')}
 <footer class="wrap rodape">
   <span class="rodape-marca"><span class="mark" aria-hidden="true"></span><span>© ${new Date().getFullYear()} Rendorium</span></span>
   <a href="${inicio}">Início</a>
+  <a href="${CAMINHO_GUIAS}">Guias</a>
   <a href="/termos">Termos e Condições</a>
   <a href="/privacidade">Política de Privacidade</a>
 </footer>
 ${qa}</body></html>`;
+}
+
+/* A resposta de uma página dos guias, com a CSP_ESTRITA.
+   Recebe: html — a página; raiz — verdadeiro em rendorium.com.
+   Devolve: a Response. */
+function respostaDaPagina(html, raiz) {
   return new Response(html, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
@@ -1221,6 +1506,131 @@ ${qa}</body></html>`;
       'Cache-Control': raiz ? 'public, max-age=3600' : 'no-store',
     },
   });
+}
+
+/* A página de um guia, desenhada a partir dos dados dele (o formato do
+   GUIA_IRS): o cabeçalho, o caminho (Início › Guias › o nome curto), a
+   cabeça (o chapéu, o h1, o parágrafo de baixo), a ficha (para quem e
+   quando foi verificado), a introdução, o índice, as partes em cartões
+   numerados, o aviso do fim (a caixa do escudo, quando o guia o tem), o
+   «Voltar ao início», o fecho e o rodapé.
+
+   Fora do domínio raiz é uma pré-visualização, como os documentos legais:
+   leva `noindex`, não declara canonical nem dados estruturados, e o «início»
+   aponta para /montra — ali a raiz é a app. Com a consulta de uma
+   calculadora o canonical continua o do guia, sem ela.
+   Recebe: op — {raiz, qa, guia, consulta}: raiz verdadeiro quando está a
+   ser servido em rendorium.com; qa — o HTML da pílula do QA
+   (equipa-qa.js:pilulaDasPaginas), já pronto e escrito tal e qual antes do
+   </body>; só o index.js o passa, e só no dev (por omissão, nada); guia —
+   os dados do guia (por omissão, o do IRS); consulta — os URLSearchParams
+   do pedido, que a calculadora lê (por omissão, nenhuns).
+   Devolve: uma Response HTML. */
+export function paginaGuia(op) {
+  const raiz = !!(op && op.raiz);
+  const qa = op && typeof op.qa === 'string' ? op.qa : '';
+  const guia = (op && op.guia) || GUIA_IRS;
+  const cx = { guia, fontes: guia.fontes, consulta: (op && op.consulta) || null, n: 0 };
+  const inicio = raiz ? '/' : '/montra';
+  const caminho = CAMINHO_GUIAS + '/' + guia.slug;
+  const aviso = guia.aviso ? `
+
+  <aside class="seguranca" id="seguranca" aria-labelledby="t-seguranca">
+    ${icone(ESCUDO, 'escudo')}
+    <div>
+      <h2 id="t-seguranca">${esc(guia.aviso.titulo)}</h2>
+      ${guia.aviso.paragrafos.map((t) => `<p>${comLigacoes(t, cx)}</p>`).join('\n      ')}${guia.aviso.destaque ? `
+      <p class="aviso-app">${esc(guia.aviso.destaque)}</p>` : ''}
+    </div>
+  </aside>` : '';
+  const html = `${cabecaDoDocumento({ titulo: guia.h1, descricao: guia.descricao, raiz, caminho, tipo: 'article',
+    dados: raiz ? dadosEstruturados(guia) : '' })}
+${cabecalhoDasPaginas(inicio, false)}
+<main class="wrap" id="conteudo">
+  ${caminhoDasPaginas(inicio, guia.nomeCurto)}
+  <div class="cabeca">
+    <p class="chapeu">${esc(guia.chapeu)}</p>
+    <h1>${esc(guia.h1)}</h1>
+    <p class="sub">${esc(guia.sub)}</p>
+  </div>
+
+  <dl class="ficha">
+    <div><dt>Para quem</dt><dd>${comLigacoes(guia.paraQuem, cx)}</dd></div>
+    <div><dt>Verificado a</dt><dd><time datetime="${guia.revisto}">${dataPorExtenso(guia.revisto)}</time></dd></div>
+  </dl>
+
+  <p class="intro">${comLigacoes(guia.intro, cx)}</p>
+
+  <nav class="indice" aria-label="Neste guia">
+    <p class="indice-tit">Neste guia</p>
+    <ol>
+${linhasDoIndice(guia)}${guia.aviso ? `
+      <li><a href="#seguranca">${esc(guia.aviso.indice || guia.aviso.titulo)}</a></li>` : ''}
+    </ol>
+  </nav>
+
+${guia.partes.map((s, i) => parteDoGuia(s, i, cx)).join('\n\n')}${aviso}
+
+  <p class="voltar"><a class="btn" href="${inicio}">${icone(VOLTAR, 'seta')}<span>Voltar ao início</span></a></p>
+
+${fimDasPaginas(guia.fecho, inicio, qa, cx)}`;
+  return respostaDaPagina(html, raiz);
+}
+
+/* A página /guias: a lista dos guias, um cartão por guia, pela ordem do
+   registo (worker/src/guias/indice.js) — o chapéu, o título (o h1 do guia,
+   o que quem clica vai encontrar), a descrição e a data da verificação. O
+   cartão inteiro é a ligação (o ::after da ligação do título estica-se por
+   cima dele), e o leitor de ecrã ouve só o título. Na raiz leva o caminho
+   (BreadcrumbList) e a lista (ItemList) nos dados estruturados; fora dela,
+   noindex, como as outras páginas.
+   Recebe: op — {raiz, qa, guias}: raiz e qa como na paginaGuia; guias — os
+   dados dos guias, pela ordem (o GUIAS do indice.js, que o index.js passa:
+   este módulo não o importa, porque o registo importa daqui o do IRS).
+   Devolve: uma Response HTML. */
+export function paginaGuias(op) {
+  const raiz = !!(op && op.raiz);
+  const qa = op && typeof op.qa === 'string' ? op.qa : '';
+  const guias = op && op.guias;
+  if (!Array.isArray(guias) || !guias.length) throw new Error('a página /guias precisa da lista dos guias');
+  const inicio = raiz ? '/' : '/montra';
+  const titulo = 'Guias para senhorios: rendas, contratos e IRS';
+  const descricao = 'Guias grátis para senhorios em Portugal, escritos a partir da lei e com as fontes oficiais: ' +
+    'o IRS das rendas, atualizar a renda e as rendas moderadas.';
+  const dados = blocoDeDados([
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITIO + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Guias', item: SITIO + CAMINHO_GUIAS },
+    ] },
+    { '@type': 'ItemList', name: 'Guias para senhorios', itemListElement: guias.map((g, i) => (
+      { '@type': 'ListItem', position: i + 1, name: g.h1, url: SITIO + CAMINHO_GUIAS + '/' + g.slug })) },
+  ]);
+  const cartao = (g) => `    <li class="guia-item">
+      <span class="ic" aria-hidden="true">${icone(DOCUMENTO, 'doc')}</span>
+      <div class="guia-item-texto">
+        <p class="chapeu">${esc(g.chapeu)}</p>
+        <h2><a href="${CAMINHO_GUIAS}/${g.slug}">${esc(g.h1)}</a></h2>
+        <p class="guia-desc">${esc(g.descricao)}</p>
+        <p class="guia-meta"><span>Verificado a <time datetime="${g.revisto}">${dataPorExtenso(g.revisto)}</time></span><span class="guia-ler" aria-hidden="true">Ler o guia${icone(SEGUIR, 'seguir')}</span></p>
+      </div>
+    </li>`;
+  const html = `${cabecaDoDocumento({ titulo, descricao, raiz, caminho: CAMINHO_GUIAS, tipo: 'website', dados })}
+${cabecalhoDasPaginas(inicio, true)}
+<main class="wrap" id="conteudo">
+  ${caminhoDasPaginas(inicio, null)}
+  <div class="cabeca">
+    <p class="chapeu">Grátis, com as fontes oficiais</p>
+    <h1>Guias para senhorios</h1>
+    <p class="sub">O que a lei diz sobre as tuas rendas, explicado passo a passo. Cada guia diz onde está escrita cada
+    regra, com a ligação para a fonte oficial.</p>
+  </div>
+
+  <ul class="guias-lista" role="list">
+${guias.map(cartao).join('\n')}
+  </ul>
+
+${fimDasPaginas(GUIA_IRS.fecho, inicio, qa, null)}`;
+  return respostaDaPagina(html, raiz);
 }
 
 /* Os estilos do guia, servidos em /paginas/guia.css (paginas-recursos.js):
@@ -1238,7 +1648,7 @@ export const CSS_GUIA = `/* As letras da app, auto-alojadas (a CSP só deixa fon
 /* os tokens da app que o guia usa; a marca é cobalto nos dois temas */
 :root{color-scheme:light dark;
   --bg:#F2F3F6;--card:#FFFFFF;--tint:#F6F7F9;--press:#E9ECF2;
-  --ink:#121826;--muted:#4F586B;--line:#E2E5EB;--line2:#CDD2DB;
+  --ink:#121826;--muted:#4F586B;--faint:#687083;--line:#E2E5EB;--line2:#CDD2DB;
   --accent:#2952D9;--accent-ink:#FFFFFF;--accent-soft:#E9EEFC;--accent-text:#1D3FB0;--accent-press:#1D3FB0;
   --in:#16775A;--in-soft:#E2F3EB;--warn:#8F5600;--warn-soft:#FFF1D1;--danger:#B42318;--danger-soft:#FDE8E6;
   --blur:rgba(242,243,246,.94);--marca:#2952D9;--marca-arco:#FFFFFF;
@@ -1247,7 +1657,7 @@ export const CSS_GUIA = `/* As letras da app, auto-alojadas (a CSP só deixa fon
   --rapido:.12s;--curva:cubic-bezier(.22,1,.36,1)}
 @media(prefers-color-scheme:dark){:root{
   --bg:#0B111E;--card:#141C2C;--tint:#1A2335;--press:#253049;
-  --ink:#E9EDF5;--muted:#AEB7C9;--line:#253049;--line2:#33405C;
+  --ink:#E9EDF5;--muted:#AEB7C9;--faint:#8C96AB;--line:#253049;--line2:#33405C;
   --accent:#7C9BFF;--accent-ink:#0B111E;--accent-soft:#1E2A4D;--accent-text:#B5C6FF;--accent-press:#9DB3FF;
   --in:#4CC79A;--in-soft:#123327;--warn:#F2C25A;--warn-soft:#352A12;--danger:#FF8A80;--danger-soft:#3D1A1A;
   --blur:rgba(11,17,30,.92);
@@ -1288,19 +1698,20 @@ header{display:flex;align-items:center;gap:8px;max-width:820px;margin:0 auto;min
   background:radial-gradient(circle at 0 0,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),
     radial-gradient(circle at 100% 100%,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),var(--marca)}
 
-/* os botões da montra: os da app, 44 px e raio 12 */
-a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;
+/* os botões da montra: os da app, 44 px e raio 12 (o <button> da calculadora também) */
+a.btn,button.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;
   border:1px solid var(--line2);background:var(--card);color:var(--ink);text-decoration:none;
-  font-weight:600;font-size:16px;white-space:nowrap;
+  font-family:inherit;font-weight:600;font-size:16px;white-space:nowrap;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
   transition:transform var(--rapido) var(--curva),background-color var(--rapido) var(--curva),
     border-color var(--rapido) var(--curva)}
-a.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+a.btn.primary,button.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 a.btn.fantasma{background:transparent;border-color:transparent}
-a.btn:active{transform:scale(.97)}
-a.btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:12px}
+a.btn:active,button.btn:active{transform:scale(.97)}
+a.btn:focus-visible,button.btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:12px}
 
 /* ------------------------------------------------------------ o caminho
-   Início › o guia, no topo. A página atual distingue-se pela tinta e pelo
+   Início › Guias › o guia, no topo (na lista, Início › Guias). A página atual distingue-se pela tinta e pelo
    peso, e a ligação pelo cobalto e pelo sublinhado: o escuro forçado do
    Samsung Internet mexe nos fundos, e a frente sobrevive. */
 .caminho{padding-top:16px;font-size:14px}
@@ -1401,6 +1812,114 @@ h3,h4{font-size:20px;line-height:1.25}
 .fontes{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:8px}
 .fontes a{text-decoration:underline;text-underline-offset:3px}
 
+/* ------------------------------------------------------------ a tabela
+   Contorno à volta toda, raio 12 (o dos campos, dentro do cartão de 16), a
+   legenda por cima a fazer de título, o cabeçalho no tom de fundo, as linhas
+   separadas por um fio. Os números em tabular-nums. O scroll de lado, se um
+   dia faltar espaço, fica só aqui dentro, nunca na página. */
+.tabela{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.tabela table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tabela caption{caption-side:top;text-align:left;padding:12px 16px;font-weight:600;color:var(--ink);
+  border-bottom:1px solid var(--line)}
+.tabela th,.tabela td{padding:12px 16px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+.tabela thead th{border-top:0;background:var(--tint);font-size:14px;font-weight:600;color:var(--muted)}
+.tabela tbody th{font-weight:600}
+
+/* ------------------------------------------------------------ a calculadora
+   Um painel no tom de fundo dentro do cartão, com os campos da app (o rótulo
+   por cima a 14 e 600, o * vermelho, a caixa de 48 com raio 12, o «Ex: …»
+   mais claro), o botão principal e, depois de calcular, o resultado num
+   cartão de contorno cobalto com o visto — a frente diz que há resultado,
+   que o escuro forçado do Samsung Internet mexe nos fundos. O erro diz-se
+   junto do campo, na cor do perigo e com o aviso à frente, e o campo ganha
+   o contorno vermelho. */
+.calc{display:flex;flex-direction:column;gap:16px;padding:clamp(16px,3vw,24px);border-radius:16px;
+  background:var(--tint);border:1px solid var(--line);scroll-margin-top:80px}
+.calc-tit{font-size:20px;line-height:1.25}
+.calc-form{display:flex;flex-direction:column;gap:16px}
+.calc-campos{display:flex;flex-wrap:wrap;gap:16px}
+.campo{display:flex;flex-direction:column;gap:8px;flex:1 1 220px;max-width:320px;min-width:0}
+.campo label{font-size:14px;font-weight:600;color:var(--ink)}
+.req{color:var(--danger);font-weight:700;margin-left:4px}
+.campo-caixa{position:relative}
+.campo input{width:100%;min-height:48px;margin:0;padding:12px 16px;border:1px solid var(--line2);border-radius:12px;
+  background:var(--card);color:var(--ink);font-family:inherit;font-size:16px;font-variant-numeric:tabular-nums;
+  -webkit-appearance:none;appearance:none}
+.campo-caixa.euros input{padding-right:40px}
+.campo-caixa .unidade{position:absolute;right:16px;top:0;bottom:0;display:flex;align-items:center;color:var(--muted);
+  pointer-events:none}
+.campo input::placeholder{color:var(--faint);opacity:1}
+.campo input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
+.campo input[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger)}
+.erro-campo,.calc-erro{display:flex;gap:8px;align-items:flex-start;color:var(--danger);font-size:14px;font-weight:600}
+.erro-campo .i,.calc-erro .i{width:20px;height:20px;color:var(--danger)}
+.calc-botoes{display:flex;flex-wrap:wrap;gap:12px}
+.calc-resultado{display:flex;flex-direction:column;gap:12px;padding:16px 24px;border-radius:12px;background:var(--card);
+  border:2px solid var(--accent)}
+.calc-res-tit{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.04em}
+.calc-res-tit .i{width:20px;height:20px}
+.calc-resultado dl{margin:0;display:flex;flex-direction:column;gap:8px}
+.calc-resultado dl div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}
+.calc-resultado dt{color:var(--muted)}
+.calc-resultado dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.calc-resultado .destaque dt{color:var(--ink);font-weight:600}
+.calc-resultado .destaque dd{font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-size:30px;font-weight:650;
+  line-height:1.15;letter-spacing:-.02em;color:var(--accent-text)}
+.calc-nota{font-size:14px;color:var(--muted);max-width:70ch}
+
+/* ------------------------------------------------------------ a minuta
+   A carta para copiar: legível como uma carta (a largura de leitura, os
+   parágrafos afastados), num painel no tom de fundo. Cada [campo] diz-se
+   pela frente — a tinta cobalto, o peso e o sublinhado pontilhado —, com o
+   fundo suave por cima. */
+.minuta{display:flex;flex-direction:column;gap:12px}
+.minuta-tit{font-size:20px;line-height:1.25}
+.minuta-uso{font-size:14px;color:var(--muted);max-width:70ch}
+.minuta-carta{display:flex;flex-direction:column;gap:16px;max-width:70ch;padding:clamp(16px,4vw,32px);border-radius:12px;
+  background:var(--tint);border:1px solid var(--line)}
+mark.preencher{background:var(--accent-soft);color:var(--accent-text);font-weight:600;border-radius:4px;padding:0 2px;
+  text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:3px;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* ------------------------------------------------------------ o cartão da app
+   Da família do fecho (o cobalto, aqui no tom suave, para não pesar a meio
+   da leitura; no escuro é o fundo do próprio fecho) e do cartão do guia na
+   montra (a marca, o texto, o botão). A marca da casa diz, antes de se ler,
+   que isto é a app e não o guia. */
+.app-cartao{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;padding:24px;border-radius:16px;
+  background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 32%,var(--accent-soft))}
+.app-cartao .mark{width:44px;height:44px;border-radius:12px;align-self:flex-start}
+.app-texto{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.app-texto h3,.app-texto h4{font-size:20px;line-height:1.25}
+.app-texto p{max-width:60ch}
+.app-cartao a.btn{flex:none}
+
+/* ------------------------------------------------------------ a lista dos guias
+   Um cartão por guia, à maneira do cartão do guia na montra (o ícone num
+   quadrado de 44, o texto ao lado). O cartão inteiro é a ligação: o ::after
+   da ligação do título estica-se por cima dele; o foco do teclado mostra-se
+   no cartão, e o premido encolhe-o (.97, a régua da app). */
+.guias-lista{list-style:none;margin:32px 0 0;padding:0;display:flex;flex-direction:column;gap:16px}
+.guia-item{position:relative;display:flex;gap:16px 24px;align-items:flex-start;padding:clamp(16px,4vw,32px);
+  border-radius:16px;background:var(--card);border:1px solid var(--line);
+  transition:transform var(--rapido) var(--curva),border-color var(--rapido) var(--curva)}
+.ic{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:12px;
+  background:var(--accent-soft);color:var(--accent-text)}
+.ic .i.doc{color:var(--accent-text)}
+.guia-item-texto{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.guia-item h2{font-size:24px;line-height:1.2;display:block}
+.guia-item h2 a{color:var(--ink);text-decoration:none}
+.guia-item h2 a::after{content:'';position:absolute;inset:0;border-radius:16px}
+.guia-item h2 a:focus-visible{outline:none}
+.guia-item:has(a:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+.guia-item:has(a:active){transform:scale(.97)}
+.guia-desc{color:var(--muted);max-width:70ch}
+.guia-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;font-size:14px;
+  color:var(--muted)}
+.guia-ler{display:inline-flex;align-items:center;gap:4px;font-size:16px;font-weight:600;color:var(--accent-text)}
+.guia-ler .i{width:20px;height:20px}
+
 /* a nota de segurança: um cartão de contorno cobalto, que fecha o guia */
 .seguranca{margin-top:32px;display:flex;gap:16px;align-items:flex-start;padding:clamp(24px,4vw,40px);
   border-radius:16px;background:var(--card);border:2px solid var(--accent);scroll-margin-top:80px}
@@ -1436,8 +1955,11 @@ h3,h4{font-size:20px;line-height:1.25}
 /* o hover só existe onde há rato: só cor, nada levanta */
 @media(hover:hover) and (pointer:fine){
   a.btn:hover{background:var(--tint)}
-  a.btn.primary:hover{background:var(--accent-press);border-color:var(--accent-press)}
+  a.btn.primary:hover,button.btn.primary:hover{background:var(--accent-press);border-color:var(--accent-press)}
   a.btn.fantasma:hover{background:var(--press);border-color:var(--press)}
+  .guia-item:hover{border-color:var(--accent)}
+  .guia-item:hover .guia-ler{text-decoration:underline;text-underline-offset:3px}
+  .campo input:hover:not(:focus){border-color:var(--muted)}
   .fecho a.btn.claro:hover{background:var(--fecho-botao-hover);border-color:var(--fecho-botao-hover)}
   .indice a:hover,.rodape a:hover{text-decoration:underline}
   .caminho a:hover{text-decoration-color:currentColor}
@@ -1448,6 +1970,20 @@ h3,h4{font-size:20px;line-height:1.25}
 @media(max-width:619px){
   .rodape-marca{flex-basis:100%}
   .seguranca{flex-direction:column;gap:12px}
+  /* uma tabela de três colunas ou mais não cabe: cada linha passa a um
+     cartão, com o nome da coluna antes de cada valor (data-col). O
+     cabeçalho sai da vista e fica para o leitor de ecrã; os papéis de
+     tabela estão escritos no HTML, que o display:block tirava-os */
+  .tabela[data-cartoes]{overflow:visible;border:0;border-radius:0}
+  .tabela[data-cartoes] table,.tabela[data-cartoes] caption,.tabela[data-cartoes] tbody,.tabela[data-cartoes] tr,
+    .tabela[data-cartoes] th,.tabela[data-cartoes] td{display:block}
+  .tabela[data-cartoes] caption{padding:0 0 4px;border:0}
+  .tabela[data-cartoes] thead{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .tabela[data-cartoes] tbody tr{margin-top:8px;padding:12px 16px;border:1px solid var(--line);border-radius:12px}
+  .tabela[data-cartoes] tbody th{padding:0 0 4px;border:0}
+  .tabela[data-cartoes] td{padding:8px 0 0;border:0}
+  .tabela[data-cartoes] td::before{content:attr(data-col);display:block;color:var(--muted);font-size:14px}
+  .guia-item{flex-direction:column;gap:12px}
 }
 @media(max-width:480px){
   /* os botões do cabeçalho mais justos num telemóvel, como os da montra */
@@ -1458,15 +1994,20 @@ h3,h4{font-size:20px;line-height:1.25}
   .ficha,.indice{padding:16px}
   .nota{padding:16px}
   .fecho-botoes,.fecho-botoes a.btn{flex:1 1 100%}
+  .app-cartao{padding:16px}
+  .app-cartao a.btn,.calc-botoes .btn{flex:1 1 100%}
+  .campo{max-width:none}
+  .calc-resultado{padding:16px}
 }
 /* ------------------------------------------------- a gaveta do cabeçalho
    A mesma da montra (landing.js, «a gaveta do cabeçalho»). Medido no
-   Chromium (2026-11-08): a marca 141 px, o «IRS» 50, o «Entrar» 74 e o
-   «Criar conta» 111, com 4 de intervalo e 16 de margem, pedem 420 px. Até
-   aos 439 o «IRS» e o «Entrar» passam para a gaveta, e o topo fica com a
-   marca, o «Criar conta» e o ☰ (141 + 111 + 44, 336 px); dos 440 para cima
-   vão em linha. Aqui o «IRS» é a página atual: diz-se com aria-current e na
-   tinta da frente, no cabeçalho e na gaveta. */
+   Chromium (2026-12-02, .unlazy/guias-rendas/folha-A/medir-cabecalho.mjs):
+   aos 440 px a marca ocupa 139, o «Guias» 66, o «Entrar» 70 e o «Criar
+   conta» 105, com 4 de intervalo e 18 de margem — 427 px, 13 de folga. Até
+   aos 439 o «Guias» e o «Entrar» passam para a gaveta, e o topo fica com a
+   marca, o «Criar conta» e o ☰ (139 + 105 + 44, 296 px); dos 440 para cima
+   vão em linha. Na página /guias o «Guias» é a página atual: diz-se com
+   aria-current e na tinta da frente, no cabeçalho e na gaveta. */
 @media(max-width:439px){a.btn.em-linha{display:none}}
 @media(min-width:440px){.gaveta{display:none}}
 /* abaixo dos 360 (o ecrã de fora de um dobrável, 320) aperta-se tudo um
@@ -1507,7 +2048,7 @@ a.btn[aria-current="page"]{color:var(--accent-text);text-decoration:underline;te
   .gaveta-painel a:hover{color:var(--accent-text)}
 }
 
-@media(prefers-reduced-motion:reduce){a.btn:active,.gaveta-botao:active{transform:none}.gaveta-painel{animation:none}}
+@media(prefers-reduced-motion:reduce){a.btn:active,button.btn:active,.gaveta-botao:active,.guia-item:has(a:active){transform:none}.gaveta-painel{animation:none}}
 /* quem pediu menos transparência recebe o cabeçalho sólido, e quem pediu
    mais contraste recebe contornos e texto secundário que se veem */
 @media(prefers-reduced-transparency:reduce){

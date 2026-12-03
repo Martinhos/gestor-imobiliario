@@ -334,11 +334,21 @@ export default {
       return harden(paginaLegal(caminho, { raiz: naRaiz }));
     }
 
-    /* O guia «Declarar as rendas» (guia-vista.js), pelo mesmo motivo: em
-       qualquer endereço, e antes do reencaminhamento da raiz para a app. */
-    if (caminho === 'guias/declarar-rendas') {
-      const { paginaGuia } = await import('./guia-vista.js');
-      return harden(paginaGuia({ raiz: naRaiz, qa: await pilulaDaPagina(env, request, naRaiz) }));
+    /* Os guias (guia-vista.js, com o registo em guias/indice.js), pelo mesmo
+       motivo: em qualquer endereço, e antes do reencaminhamento da raiz para
+       a app. O /guias é a lista; cada /guias/<slug> é um guia, que recebe a
+       consulta do endereço (a calculadora sem JavaScript lê-a lá). Um guia
+       que não existe é um 404, também na raiz: o /guias/… é dos guias, e
+       um endereço antigo ou mal escrito não deve ir parar à app. */
+    if (caminho === 'guias' || caminho.startsWith('guias/')) {
+      const { GUIAS, guiaPorSlug } = await import('./guias/indice.js');
+      const { paginaGuia, paginaGuias } = await import('./guia-vista.js');
+      const guia = caminho === 'guias' ? null : guiaPorSlug(caminho.slice('guias/'.length));
+      if (caminho !== 'guias' && !guia) return harden(new Response('Não encontrado', { status: 404 }));
+      const qa = await pilulaDaPagina(env, request, naRaiz);
+      return harden(guia
+        ? paginaGuia({ raiz: naRaiz, qa, guia, consulta: url.searchParams })
+        : paginaGuias({ raiz: naRaiz, qa, guias: GUIAS }));
     }
 
     /* A montra tem de poder ver-se ANTES de ser publicada. Fora do domínio

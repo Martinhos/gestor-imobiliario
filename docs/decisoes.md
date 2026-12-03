@@ -153,6 +153,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-02 · O «Já vi» e o «Mostrar» de «A tratar» com contorno (KAN-191)
 - 2026-12-02 · Na APK, o teclado chega à WebView (KAN-192)
 - 2026-12-02 · Na APK, as Definições dizem a versão da app, e o APK chama-se Rendorium.apk (KAN-193)
+- 2026-12-03 · Guias para senhorios: a página /guias, o «Guias» no cabeçalho e dois guias novos (KAN-195, KAN-196)
 - 2026-12-03 · Os avisos ao inquilino contam pela chegada da carta (KAN-207)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
@@ -5336,6 +5337,20 @@ atrás da porta: nas APK de dev anteriores à 28.0, que não sabem descarregar, 
 passa a chamar-se Rendorium.apk (era gestor-imobiliario.apk, o nome antigo do projeto), com o caminho antigo a levar
 ao novo, para nenhuma ligação partir. A versão publicada sai do build.gradle para o /versao.json, que a app já lê ao
 abrir e o CI já confere: um número escrito à mão noutro sítio ia desencontrar-se do APK que o deploy publica.
+
+## 2026-12-03 · Guias para senhorios: a página /guias, o «Guias» no cabeçalho e dois guias novos (KAN-195, KAN-196)
+
+Um estudo das pesquisas dos senhorios portugueses (as sugestões do Google e o Google Trends, 2026-12-02) mostrou que a
+porta de entrada a custo zero são guias que respondem ao que eles procuram, e o Martinho pediu os dois com prazo: a
+atualização da renda em 2027 (a procura tem o pico na primeira semana de janeiro) e as taxas do IRS das rendas baixas
+(a renda moderada a 10 %, a isenção do RSAA e o que o Orçamento do Estado para 2027 mudou, que bateu o recorde de
+procura em novembro). Os outros oito do estudo ficaram em cartões. Com o segundo guia cumpriu-se o que ele decidira a
+2026-11-08: o «IRS» do cabeçalho passa a «Guias» e nasce a página /guias. Cada guia é só dados, e um desenho único
+serve todos, para um guia novo não ser trabalho de interface. O pedido dele foi explícito sobre o rigor («É muito
+importante não induzir ninguém em erro»): por isso cada regra tem a fonte oficial aberta e citada à letra antes de se
+escrever, e um verificador que não escreveu o guia relê-o frase a frase contra a lei. A calculadora é um formulário
+que o servidor calcula, porque as páginas públicas não têm JavaScript. O «Criar conta grátis» aparece dentro do guia
+onde o leitor percebe o trabalho que a app lhe poupa, e não só no fim, também a pedido dele.
 
 ## 2026-12-03 · Os avisos ao inquilino contam pela chegada da carta (KAN-207)
 

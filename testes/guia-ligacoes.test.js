@@ -12,6 +12,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { paginaGuia, CSS_GUIA } from '../worker/src/guia-vista.js';
+import { GUIAS } from '../worker/src/guias/indice.js';
 import { referenciasSemLigacao, problemasDasLigacoes, ligacoesParaFora, tipoDaLigacao, DOMINIO_DR } from './guia-referencias.js';
 
 const html = await paginaGuia({ raiz: true }).text();
@@ -72,5 +73,40 @@ describe('as referências do guia, cada uma com a ligação à fonte', () => {
     // e sem nenhuma ligação no texto, falha por todo o lado
     const nua = html.replace(/<a class="ref"[^>]*>([^<]*)<\/a>/g, '$1');
     assert.ok(referenciasSemLigacao(nua).length >= 100, 'sem as ligações, mais de cem referências soltas');
+  });
+});
+
+/* As mesmas regras em todos os guias do registo (worker/src/guias/indice.js),
+   os de 2026-12-02 incluídos: nenhuma referência só em texto (uma carta para
+   copiar, a minuta, cita a lei como uma carta, e fica de fora), cada ligação
+   para uma fonte oficial no sítio dela (a lei no DR, a AT na AT, o INE no
+   INE, o IHRU no Portal da Habitação, uma proposta de lei no Parlamento),
+   noutra aba, e cada uma das fontes do próprio guia, que estão todas na
+   lista do fim. Sem contagens: o texto dos guias novos é dos guias. */
+describe('as ligações de todos os guias seguem as mesmas regras', () => {
+  for (const guia of GUIAS) {
+    test(guia.slug, async () => {
+      const h = await paginaGuia({ raiz: true, guia }).text();
+      assert.deepEqual(referenciasSemLigacao(h), [], 'referências sem ligação');
+      assert.deepEqual(problemasDasLigacoes(h), [], 'ligações fora do sítio ou sem o padrão');
+      const lista = new Set([.../<ul class="fontes">([\s\S]*?)<\/ul>/.exec(h)[1].matchAll(/href="([^"]+)"/g)].map((m) => m[1]));
+      assert.equal(lista.size, guia.fontes.length, 'a lista do fim tem as fontes do guia, sem repetidas');
+      for (const l of ligacoesParaFora(h)) assert.ok(lista.has(l.href.replace(/&/g, '&amp;')) || lista.has(l.href), 'fora da lista de fontes: ' + l.href);
+    });
+  }
+
+  test('controlo: as fontes oficiais novas têm o sítio delas', () => {
+    assert.equal(tipoDaLigacao('Proposta de Lei n.º 37/XVII'), 'parlamento', 'uma proposta de lei não é do DR');
+    assert.equal(tipoDaLigacao('INE'), 'ine');
+    assert.equal(tipoDaLigacao('IHRU'), 'ihru');
+    assert.equal(tipoDaLigacao('Aviso n.º 21357/2026'), 'dr', 'um aviso publicado é do DR');
+    const ligacao = (href, texto) => '<main><a class="ref" href="' + href + '" target="_blank" rel="noopener noreferrer">' + texto + '</a></main>';
+    assert.deepEqual(problemasDasLigacoes(ligacao('https://www.ine.pt/x', 'INE')), []);
+    assert.deepEqual(problemasDasLigacoes(ligacao('https://app.parlamento.pt/x', 'Proposta de Lei n.º 37/XVII')), []);
+    assert.match(problemasDasLigacoes(ligacao('https://diariodarepublica.pt/x', 'INE')).join('\n'), /do INE fora do INE/);
+    assert.match(problemasDasLigacoes(ligacao('https://www.idealista.pt/x', 'artigo 24.º do NRAU')).join('\n'), /fora das fontes oficiais/);
+    // a carta para copiar fica de fora; o resto da página não
+    const carta = '<main><div class="minuta-carta"><p>nos termos do artigo 24.º</p></div><p>o artigo 24.º</p></main>';
+    assert.equal(referenciasSemLigacao(carta).length, 1, 'só a referência fora da carta');
   });
 });
