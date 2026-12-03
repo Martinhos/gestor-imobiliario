@@ -714,7 +714,7 @@ function qaMenuAbriu(e) {
 /* ------------------------------------------------------------- o contexto */
 
 /* O que vai junto com um ticket: o ecrã (separador, página das Definições,
-   a ficha ou a janela de cima, o endereço), a versão, o ambiente, o tamanho
+   a ficha ou a janela de cima, o endereço e o caminho), a versão, o ambiente, o tamanho
    do ecrã, o tema, o browser, o ponteiro, o rasto do que se fez antes e a
    hora. O que não se sabe fica de fora — nada se inventa. A ficha só se
    sabe quando a ficha aberta diz como se edita (o «Editar» dela chama uma
@@ -728,6 +728,8 @@ function qaContexto() {
   ecra.ficha = L ? qaFichaDe(L) : null;
   ecra.modal = L && L.title ? String(L.title).slice(0, 140) : null;
   try { if (location.hash && location.hash !== '#') ecra.hash = String(location.hash).slice(0, 200); } catch (e) {}
+  // o caminho da página (KAN-215): é por ele que o «Ir para a página» do ticket sabe o sítio (qaDestinoDoContexto)
+  try { if (location.pathname) ecra.caminho = String(location.pathname).slice(0, 200); } catch (e) {}
   c.ecra = ecra;
   if (typeof VERSAO !== 'undefined' && VERSAO) c.versao = VERSAO;
   if (window.CW && CW.ambiente) c.ambiente = String(CW.ambiente);
@@ -751,13 +753,15 @@ function qaContexto() {
 
 /* A ficha que uma janela é, quando se sabe: o «Editar» de uma ficha
    (componentes.js:abrirFicha) chama uma função com o id do registo, e é daí
-   que vem o par. Sem isso, null.
+   que vem o par; a de uma hipoteca chama-a com dois (o imóvel e o
+   crédito: creditos.js:mortView), e o segundo vai em id2. Sem isso, null.
    Recebe: L — a camada da janela.
-   Devolve: {tipo, id} ou null. */
+   Devolve: {tipo, id, id2?} ou null. */
 function qaFichaDe(L) {
   var act = L && L.ficha && L.ficha.editar && L.ficha.editar.act;
-  var m = typeof act === 'string' ? /^(\w+)\('([^']*)'\)$/.exec(act.trim()) : null;
-  return m ? { tipo: m[1], id: m[2] } : null;
+  var m = typeof act === 'string' ? /^(\w+)\('([^']*)'(?:,\s*'([^']*)')?\)$/.exec(act.trim()) : null;
+  if (!m) return null;
+  return m[3] !== undefined ? { tipo: m[1], id: m[2], id2: m[3] } : { tipo: m[1], id: m[2] };
 }
 
 /* O contexto escrito para pessoas (a janela «Novo ticket», em «O que vai
@@ -775,7 +779,7 @@ function qaHtmlContexto(c) {
   };
   junta('Separador', qaNomeDoSeparador(e.tab));
   junta('Página', e.pagina);
-  if (e.ficha && typeof e.ficha === 'object') junta('Ficha', [e.ficha.tipo, e.ficha.id].filter(function (x) { return typeof x === 'string' && x; }).join(' · '));
+  if (e.ficha && typeof e.ficha === 'object') junta('Ficha', [e.ficha.tipo, e.ficha.id, e.ficha.id2].filter(function (x) { return typeof x === 'string' && x; }).join(' · '));
   junta('Janela aberta', e.modal);
   junta('Endereço', e.hash);
   junta('Versão', c.versao);
@@ -831,6 +835,172 @@ function qaQuando(ms) {
   if (!isFinite(n) || n <= 0) return '';
   var d = new Date(n), p2 = function (x) { return String(x).padStart(2, '0'); };
   return dPT(d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate())) + ' às ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+}
+
+/* ------------------------------------------- ir para a página (KAN-215) */
+
+// os caminhos da app no dev (a raiz: web/manifest.webmanifest, o start_url)
+var QA_CAMINHOS_DA_APP = ['/', '/index.html'];
+// um caminho que se pode seguir: uma barra só no começo (nem esquema nem outro anfitrião), só com os caracteres de um caminho
+var QA_CAMINHO_SEGURO = /^\/(?!\/)[A-Za-z0-9\-._~\/%]{0,199}$/;
+// um endereço (#…) que se pode juntar: o do back office (#pedidos/<id>, #kanban/KAN-N: equipa-guiao.js:marcarEndereco) e as âncoras das páginas
+var QA_HASH_SEGURO = /^#[A-Za-z0-9\-._~\/%:=&]{0,199}$/;
+// o id de um separador ou de uma página das Definições (navegacao.js:TABS, setPage)
+var QA_ID_DE_ECRA = /^[A-Za-z][\w-]{0,40}$/;
+// as fichas que o «Ir para a página» reabre, pelo «Editar» delas (qaFichaDe), com o registo para os avisos
+var QA_FICHAS = {
+  propModal: 'do imóvel', ctModal: 'do contrato', ctPdfDescarregar: 'do contrato', editarMovimento: 'do movimento', txModal: 'do movimento',
+  visitModal: 'da visita', confirmRec: 'do planeado', editRec: 'do planeado', newFromTemplate: 'do modelo', editTpl: 'do modelo', mortModal: 'da hipoteca',
+};
+
+/* O sítio de que um ticket fala, lido do contexto. Um ticket novo traz o
+   caminho (ecra.caminho, qaContexto): /equipa é o back office (com o
+   endereço da secção, o hash), a raiz é a app, o resto é uma página
+   pública (/guias/…, /montra, com a âncora). Um de antes deduz-se da
+   página que a camada escreveu (equipa-qa.js: «Back office › Pedidos» no
+   back office; «/guias/… · título» nas páginas) e, na app, do separador. Na
+   app vão também a página das Definições e a ficha que estava aberta. Lê o
+   que vier com cuidado: o contexto foi escrito por outro aparelho.
+   Recebe: c — o contexto do ticket.
+   Devolve: {lugar: 'app', url: '/', tab, pagina, ficha: {tipo, id, id2?} | null}, {lugar: 'paginas' | 'equipa', url}, ou null sem sítio. */
+function qaDestinoDoContexto(c) {
+  var e = c && typeof c === 'object' && c.ecra && typeof c.ecra === 'object' ? c.ecra : null;
+  if (!e) return null;
+  var hash = typeof e.hash === 'string' && QA_HASH_SEGURO.test(e.hash) ? e.hash : '';
+  var pagina = typeof e.pagina === 'string' ? e.pagina.trim() : '';
+  var caminho = typeof e.caminho === 'string' && QA_CAMINHO_SEGURO.test(e.caminho) ? e.caminho : '';
+  if (!caminho && /^Back office(\s|$)/.test(pagina)) caminho = '/equipa';
+  if (!caminho && pagina.charAt(0) === '/') {
+    var antes = pagina.split(' · ')[0].trim();
+    if (QA_CAMINHO_SEGURO.test(antes)) caminho = antes;
+  }
+  if (caminho === '/equipa' || caminho.indexOf('/equipa/') === 0) return { lugar: 'equipa', url: '/equipa' + hash, pagina: /^Back office/.test(pagina) ? pagina.slice(0, 120) : 'Back office' };
+  if (caminho && QA_CAMINHOS_DA_APP.indexOf(caminho) < 0) return { lugar: 'paginas', url: caminho + hash };
+  var tab = typeof e.tab === 'string' && QA_ID_DE_ECRA.test(e.tab) ? e.tab : '';
+  if (!caminho && !tab) return null;
+  var f = e.ficha && typeof e.ficha === 'object' ? e.ficha : null;
+  var ficha = f && typeof f.tipo === 'string' && Object.prototype.hasOwnProperty.call(QA_FICHAS, f.tipo) && typeof f.id === 'string' && f.id
+    ? (typeof f.id2 === 'string' && f.id2 ? { tipo: f.tipo, id: f.id, id2: f.id2 } : { tipo: f.tipo, id: f.id }) : null;
+  return { lugar: 'app', url: '/', tab: tab, pagina: tab === 'settings' && QA_ID_DE_ECRA.test(pagina) ? pagina : '', ficha: ficha };
+}
+
+/* O sítio de um ticket, se se chega lá daqui: do back office, a app e as
+   páginas públicas só quando a app abre daí (QA_EQUIPA.app, como as idas
+   do menu: qaHtmlMenu); de resto, sempre.
+   Recebe: c — o contexto do ticket.
+   Devolve: o destino (qaDestinoDoContexto), ou null. */
+function qaDestinoDaqui(c) {
+  var d = qaDestinoDoContexto(c);
+  if (!d) return null;
+  if (qaLugar() === 'equipa' && d.lugar !== 'equipa' && !(QA_EQUIPA && QA_EQUIPA.app === true)) return null;
+  return d;
+}
+
+/* Onde o «Ir para a página» leva, em palavras, ao lado do botão: na app,
+   o separador (a página das Definições) e a ficha; fora dela, a app abre e
+   o ecrã procura-se lá (nada se promete); uma página pelo caminho; o back
+   office pela secção.
+   Recebe: d — o destino.
+   Devolve: o texto. */
+function qaOndeLeva(d) {
+  if (d.lugar === 'paginas') return d.url;
+  if (d.lugar === 'equipa') return d.pagina || 'Back office';
+  // fora da app não há os nomes dos separadores (navegacao.js:TABS não vem na camada): nada se promete
+  if (qaLugar() !== 'app') return 'Abre a app: o ecrã procura-se lá.';
+  var ecra = [qaNomeDoSeparador(d.tab), d.pagina].filter(Boolean).join(' › ');
+  return (ecra || 'A app') + (d.ficha ? ', com a ficha ' + QA_FICHAS[d.ficha.tipo] : '');
+}
+
+/* O «Ir para a página» de um ticket de QA (KAN-215: «Os tickets devem ter
+   um botão para navegar para a página de que estão a falar»), com onde
+   leva ao lado (qaOndeLeva). Sem sítio que se saiba, ou a que se chegue
+   daqui, nada.
+   Recebe: t — o item.
+   Devolve: o HTML (texto; '' sem botão). */
+function qaHtmlIr(t) {
+  if (!qaTemTicket(t) || qaEPedido(t)) return '';
+  var d = qaDestinoDaqui(t.context);
+  if (!d) return '';
+  return '<div class="qa-ir"><button type="button" class="btn" data-toca="ecra" data-click="qaIrParaPagina(\'' + jsq(t.id) + '\')">Ir para a página ' + ic('chevR', 16) + '</button>' +
+    '<span class="small qa-ir-onde">' + esc(qaOndeLeva(d)) + '</span></div>';
+}
+
+/* «Ir para a página»: fecha as janelas e vai ao sítio do ticket. Na app,
+   para um ecrã da app, sem sair dela (qaIrNaApp); de resto, pelo endereço
+   (qaNavegar): a app (/), a página pública, o back office com a secção.
+   Um formulário por guardar por baixo pergunta antes, como o X da app
+   (componentes.js:fecharTodas), e então fica-se.
+   Recebe: id — o id do ticket.
+   Devolve: true se foi. */
+function qaIrParaPagina(id) {
+  var t = (qaLista.tickets || []).filter(function (x) { return x.id === id; })[0];
+  var d = t ? qaDestinoDaqui(t.context) : null;
+  if (!d) { toast('Este ticket não diz de que página fala.'); return false; }
+  if (!qaFecharParaIr()) return false;
+  if (d.lugar === 'app' && qaLugar() === 'app') return qaIrNaApp(d);
+  qaNavegar(d.url);
+  return true;
+}
+
+/* Fecha as janelas todas antes de ir: na app pelo fecharTodas (que
+   pergunta, se houver o que guardar), fora dela pelo closeAllModals.
+   Devolve: true se ficaram todas fechadas. */
+function qaFecharParaIr() {
+  if (typeof modalStack === 'undefined' || !modalStack.length) return true;
+  if (typeof fecharTodas === 'function') { fecharTodas(); qaJanelaMudou(); } else closeAllModals();
+  return !modalStack.length;
+}
+
+/* Um ecrã da app, na app: o separador (navegacao.js:go; um separador
+   desligado nesta conta recusa-se lá, e fica-se), a página das Definições
+   (navegacao.js:goSet) e a ficha (qaAbrirFichaDoTicket). Uma ficha que já
+   não existe nesta conta não parte nada: fica-se no separador, e o aviso diz.
+   Recebe: d — o destino da app.
+   Devolve: true se chegou ao ecrã (e à ficha, quando a há). */
+function qaIrNaApp(d) {
+  if (d.tab && typeof go === 'function') {
+    if (tab !== d.tab || setPage) go(d.tab);
+    if (tab !== d.tab) return false;
+    if (d.pagina && typeof goSet === 'function') goSet(d.pagina);
+  }
+  if (!d.ficha) return true;
+  if (qaAbrirFichaDoTicket(d.ficha)) return true;
+  toast('A ficha ' + QA_FICHAS[d.ficha.tipo] + ' já não existe nesta conta' + (d.tab ? ': ficaste em ' + qaNomeDoSeparador(d.tab) : '') + '.');
+  return false;
+}
+
+/* Abre a ficha de leitura de um registo pelo «Editar» que o ticket guardou
+   (propModal → imovel.js:propView, ctModal → contrato.js:ctView, e as
+   outras de QA_FICHAS), só se o registo existe nesta conta.
+   Recebe: f — {tipo, id, id2?}.
+   Devolve: true se a abriu. */
+function qaAbrirFichaDoTicket(f) {
+  var id = f.id;
+  var tem = function (k) { return typeof db !== 'undefined' && db && Array.isArray(db[k]) && db[k].some(function (x) { return x && x.id === id; }); };
+  var casa = typeof prop === 'function' ? prop(id) : null;
+  var abrir = null;
+  if (f.tipo === 'propModal' && casa && typeof propView === 'function') abrir = function () { propView(id); };
+  if ((f.tipo === 'ctModal' || f.tipo === 'ctPdfDescarregar') && typeof contract === 'function' && contract(id) && typeof ctView === 'function') abrir = function () { ctView(id); };
+  if ((f.tipo === 'editarMovimento' || f.tipo === 'txModal') && tem('transactions') && typeof txView === 'function') abrir = function () { txView(id); };
+  if (f.tipo === 'visitModal' && tem('visits') && typeof visView === 'function') abrir = function () { visView(id); };
+  if ((f.tipo === 'confirmRec' || f.tipo === 'editRec') && tem('recurring') && typeof recView === 'function') abrir = function () { recView(id); };
+  if ((f.tipo === 'newFromTemplate' || f.tipo === 'editTpl') && tem('templates') && typeof tplView === 'function') abrir = function () { tplView(id); };
+  if (f.tipo === 'mortModal' && casa && f.id2 && typeof findLoan === 'function' && findLoan(casa, f.id2) && typeof mortView === 'function') abrir = function () { mortView(id, f.id2); };
+  if (!abrir) return false;
+  abrir();
+  return true;
+}
+
+/* Vai para um endereço neste separador (no WebView da APK de dev, o mesmo,
+   com o cookie da sessão). Já lá estando (o mesmo caminho e o mesmo
+   endereço), fica: as janelas já fecharam.
+   Recebe: url — o caminho, com o hash.
+   Devolve: nada. */
+function qaNavegar(url) {
+  var aqui = '';
+  try { aqui = String(location.pathname || '') + String(location.hash || ''); } catch (e) {}
+  if (url === aqui) return;
+  location.href = url;
 }
 
 /* ----------------------------------------------------------- novo ticket */
@@ -2755,7 +2925,8 @@ function qaHtmlTicket(t) {
    kanban (KAN-N) no seu selo realçado (KAN-163: «O número do ticket está
    num pill realçado. Gosto assim.»); num subticket, por baixo, a linha de
    quem é (qaHtmlDoPai); quem e quando (o autor do ticket, ou quem criou o
-   cartão), o título e a descrição do cartão, a caixa da captura e a
+   cartão), o título e a descrição do cartão, a caixa da captura, o «Ir
+   para a página» de um ticket de QA (qaHtmlIr, KAN-215) e a
    resolução (ou a «Resolução anterior» de um reaberto). O de um pedido de
    uma pessoa: a coluna, a chave e o título, e a frase de onde se lê o resto.
    Recebe: t — o item.
@@ -2774,6 +2945,7 @@ function qaHtmlTopo(t) {
     '<p class="small qa-quem">' + esc(qaAutor(t, true)) + ' · ' + esc(qaQuando(t.created_at)) + '</p>' +
     titulo + (texto ? qaHtmlTexto(texto, 'qa-ver-txt') : (titulo ? '' : '<p class="hint">Sem descrição.</p>')) +
     (t.imagem ? '<div class="qa-ver-img a-carregar" aria-busy="true"><span class="qa-so-leitor">A carregar a captura</span></div>' : '') +
+    qaHtmlIr(t) +
     (t.resolution ? '<div class="qa-resolucao' + (resolvido ? '' : ' anterior') + '"><b>' + (resolvido ? 'Resolução' : 'Resolução anterior') + '</b>' +
       qaHtmlTexto(t.resolution, '') + (resolvido && t.resolved_at ? '<span class="small">' + esc(qaQuando(t.resolved_at)) + '</span>' : '') + '</div>' : '') +
     qaHtmlSubtickets(t) + qaHtmlSubtarefas(t);

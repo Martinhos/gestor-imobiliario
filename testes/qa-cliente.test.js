@@ -346,7 +346,8 @@ describe('o contexto', () => {
     app.modalStack.push({ title: 'Contrato T1', el: {}, ficha: { editar: { act: "ctModal('c-123')" } } });
     app.qaPonteiro = 'touch';
     const c = app.qaContexto();
-    igual(c.ecra, { tab: 'contracts', ficha: { tipo: 'ctModal', id: 'c-123' }, modal: 'Contrato T1' });
+    // o caminho da página vai com ele (KAN-215: o «Ir para a página» lê-o)
+    igual(c.ecra, { tab: 'contracts', ficha: { tipo: 'ctModal', id: 'c-123' }, modal: 'Contrato T1', caminho: '/' });
     assert.equal(c.ambiente, 'percurso');
     igual(c.janela, { w: 1200, h: 900, dpr: 1 });
     igual(c.tema, { escolhido: db().settings.theme || 'auto', escuro: false });

@@ -8834,10 +8834,39 @@ teste.
 O menu é o menu de ações da casa (data-menu="acoes"). Abri-lo guarda o ecrã
 de agora (cloud/qa.js:qaMenuAbriu): o contexto do ticket é o de quando se
 tocou na pílula. O contexto (cloud/qa.js:qaContexto) leva o separador, a
-página, a ficha aberta, o título da janela de cima, o endereço, a versão, o
-ambiente, o tamanho do ecrã, o tema, o browser, o ponteiro, o fim do rasto e
-a hora; o que não se sabe fica de fora. Lê-se escrito para pessoas em «O que
-vai junto» e no ticket aberto (cloud/qa.js:qaHtmlContexto).
+página, a ficha aberta (a de uma hipoteca leva os dois ids, o imóvel e o
+crédito: cloud/qa.js:qaFichaDe), o título da janela de cima, o endereço, o
+caminho da página (ecra.caminho, o location.pathname: é por ele que o «Ir para
+a página» sabe o sítio), a versão, o ambiente, o tamanho do ecrã, o tema, o
+browser, o ponteiro, o fim do rasto e a hora; o que não se sabe fica de fora.
+Lê-se escrito para pessoas em «O que vai junto» e no ticket aberto
+(cloud/qa.js:qaHtmlContexto).
+
+Um ticket de QA tem «Ir para a página» a seguir à captura, com o estilo dos
+botões do rodapé (44px) e, ao lado, para onde leva (cloud/qa.js:qaHtmlIr,
+cloud/qa.js:qaOndeLeva). O sítio lê-se do contexto
+(cloud/qa.js:qaDestinoDoContexto): /equipa é o back office, com a secção (o
+hash: #pedidos/<id>, #kanban/KAN-N); a raiz é a app; o resto é uma página
+pública, com a âncora. Um ticket de antes do ecra.caminho deduz-se da página
+que a camada escreveu («Back office › …» no back office, «/guias/… · título»
+nas páginas: equipa-qa.js:FIM_DA_CAMADA, equipa-qa.js:FIM_DAS_PAGINAS) e, na
+app, do separador. Do contexto só entra no endereço um caminho de cá (uma
+barra só, os caracteres de um caminho) e um hash com os caracteres de um
+endereço; o resto cai. Sem sítio que se saiba, ou a que se chegue daqui (do
+back office, a app e as páginas só quando a app abre de lá: QA_EQUIPA.app,
+como as idas do menu), não há botão (cloud/qa.js:qaDestinoDaqui). Tocar fecha
+as janelas (na app pelo componentes.js:fecharTodas, que pergunta se há o que
+guardar) e vai (cloud/qa.js:qaIrParaPagina): na app, ao separador
+(navegacao.js:go; um separador desligado recusa-se lá), à página das
+Definições (navegacao.js:goSet) e à ficha de leitura do registo, pelo
+«Editar» guardado (cloud/qa.js:qaAbrirFichaDoTicket); uma ficha que já não
+existe nesta conta fica no separador, com o aviso «A ficha do imóvel já não
+existe nesta conta: ficaste em Imóveis.» (cloud/qa.js:qaIrNaApp). Fora da app,
+vai pelo endereço, no mesmo separador do browser (cloud/qa.js:qaNavegar): a
+app no / (sem prometer o ecrã: «Abre a app: o ecrã procura-se lá.»), a página
+pelo caminho, o back office com a secção. Já lá estando, só as janelas
+fecham. A app continua sem ligações profundas: de fora dela não se abre um
+ecrã.
 
 O novo ticket (cloud/qa.js:qaNovoTicket) pede a descrição (obrigatória), a
 gravidade (bloqueia, incomoda, detalhe, ou nenhuma) e uma captura de ecrã,

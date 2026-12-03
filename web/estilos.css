@@ -5929,6 +5929,11 @@ p.qa-quem{margin:0}
 .qa-resolucao.anterior>b{color:var(--muted)}
 .qa-resolucao p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .btn.qa-remover{color:var(--danger)}
+/* «Ir para a página» (cloud/qa.js:qaHtmlIr, KAN-215): o botão dos do rodapé,
+   com 44px, e ao lado (por baixo, quando não cabe) para onde leva */
+.qa-ir{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0}
+.qa-ir>.btn{min-height:44px}
+.qa-ir-onde{min-width:0;flex:1 1 12em;overflow-wrap:anywhere}
 /* O de cima da janela de um ticket (cloud/qa.js:qaHtmlTopo) numa caixa só
    para se repintar sem tocar no campo de comentar: para a grelha do .form é
    como se a caixa não existisse */
