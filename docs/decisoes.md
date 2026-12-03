@@ -163,6 +163,8 @@ confere que cada uma aponta para código que existe.
 - 2026-12-03 · O guia do IRS: as respostas do KAN-205 e duas correções (KAN-205)
 - 2026-12-03 · O aviso do Discord liga ao pedido no back office, e a procura acha pelo id (KAN-219)
 - 2026-12-03 · A seta de voltar ao topo nos guias, sem JavaScript (KAN-217)
+- 2026-12-03 · A cláusula de atualização não tem teto na lei, mas tem limites (KAN-213)
+- 2026-12-03 · As respostas das perguntas frequentes em lista, e «no Modelo 3» (KAN-205, KAN-213)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5455,3 +5457,34 @@ transições, que se retomam a meio, em vez de uma opacidade arrastada pelo scro
 #topo:target, e não ao html inteiro, porque o scroll-behavior:smooth global fazia deslizar 4 000 a 30 000 px ao abrir
 uma página com âncora; preso ao foco da seta também não servia (o salto tira o foco antes de começar). A lista
 /guias, com 2,6 ecrãs, fica sem seta.
+
+## 2026-12-03 · A cláusula de atualização não tem teto na lei, mas tem limites (KAN-213)
+
+O Martinho perguntou (KAN-213-3): «Garante mesmo que não há um limite estabelecido para a taxa de aumento. Se eu quiser
+aumentar a renda em 20, 30, ou mesmo até 50% posso fazê-lo se disser isso no contrato». Nenhuma lei em vigor fixa uma
+percentagem máxima para a cláusula de atualização de um contrato comum: o Código Civil, artigo 1077.º, n.º 1, deixa-a
+ao contrato, e o STJ (acórdão de 16 de abril de 2026) chama-lhe liberdade contratual. O guia passou a dizê-lo sem
+deixar de dizer os limites: os contratos anteriores a 1990 dos artigos 35.º e 36.º do NRAU (DL 132/2023); numa
+minuta que o inquilino só assinou, as cláusulas contratuais gerais (DL 446/85, artigo 22.º, n.º 1, alínea e): subidas
+em prazos muito curtos ou exageradas são proibidas e nulas, e é o senhorio que prova que a cláusula foi negociada); a
+usura (Código Civil, artigos 282.º e 283.º); e os benefícios fiscais que uma renda alta faz perder (RSAA, renda
+moderada e, novo no guia, a redução do IRS pela duração do contrato, CIRS 72.º, n.º 23). O abuso do direito e os bons
+costumes ficam de fora: nenhuma fonte os aplica às rendas. Um verificador independente leu o texto contra as fontes
+(5 achados, nenhum grave, todos corrigidos).
+
+## 2026-12-03 · As respostas das perguntas frequentes em lista, e «no Modelo 3» (KAN-205, KAN-213)
+
+O Martinho pediu, no KAN-205-1: «Se é uma lista, deve estar formatada como tal». A resposta de uma pergunta frequente
+passa a aceitar, além de um texto, uma lista de blocos com os mesmos blocos das partes, {p} e {info}: um vocabulário
+só, o mesmo desenho das listas que o guia já tem, e o verificador já os conhece. Ficam de fora o visto e a cruz das
+deduções (sim, nao, que dizem «Podes deduzir» a quem ouve), e uma lista vem sempre a seguir ao parágrafo que a
+apresenta, acabado em dois pontos, com cada linha acabada em ponto: assim o FAQPage leva o mesmo texto, corrido, sem
+marcas de lista, e lê-se em frases. As oito respostas que já existiam passaram a lista só partidas, com o mesmo
+sentido; a verificação independente pediu que as fontes que valem para a lista toda fiquem na frase que a apresenta,
+e não coladas ao último ponto. Ao mesmo tempo (KAN-213-1, KAN-205-2), «na Modelo 3» passou a «no Modelo 3» em todos
+os guias: é o nome do modelo da declaração; «da declaração Modelo 3» fica, porque concorda com «declaração». O
+«declara-las» (tu declaras + as) fica sem acento: é o presente por tu, como o resto do guia; «declará-las» é o
+infinitivo («podes declará-las»). A ligação do artigo 101.º-B do Código do IRS deixa de levar o título e a
+epígrafe no fragmento, a única exceção à regra do KAN-164: o artigo foi aditado pela Lei n.º 82-E/2014, e o
+consolidado do DR mostra primeiro o texto de 2014 dele (5 €, só a categoria E), com o mesmo título e a mesma
+epígrafe; a ligação abre agora na alínea d) em vigor (os 25 €, as categorias B, E e F), um texto que só existe uma vez.

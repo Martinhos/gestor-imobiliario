@@ -157,7 +157,7 @@ describe('o guia «Declarar as rendas»', () => {
     const parte = (id) => new RegExp('<section class="bloco" id="' + id + '"[\\s\\S]*?\\n {2}</section>').exec(html)[0];
     const [p1, p2, p3] = ['tens-de-declarar', 'onde-declarar', 'como-preencher'].map(parte);
     const t1 = texto(p1), t2 = texto(p2), t3 = texto(p3);
-    for (const frase of ['rendimentos prediais, da categoria F do IRS', 'a Modelo 3, com o Anexo F',
+    for (const frase of ['rendimentos prediais, da categoria F do IRS', 'no Modelo 3, com o Anexo F',
       'de 1 de abril a 30 de junho do ano seguinte ao das rendas', 'de 1 de abril a 30 de junho de 2027 (artigo 60.º, n.º 1)',
       '25 % nas rendas de arrendamento habitacional (artigo 72.º, n.º 2)', '28 % nas outras rendas prediais',
       '10 % nas rendas de 2026 a 2029', '2,5 vezes o valor da retribuição mínima mensal prevista para 2026',
@@ -256,7 +256,7 @@ describe('o guia «Declarar as rendas»', () => {
     // KAN-164 reaberto (2026-11-27) cada artigo abre o documento no artigo, e os dois artigos citados das Portarias
     // 454/2026/1 e 104/2026/1 têm a fonte deles: a lei no DR passa a 57. Desde as perguntas frequentes (KAN-213 e
     // KAN-205, 2026-12-03), mais sete: os DL 97/2026 17.º e 18.º, a Lei 19/2022 2.º e 3.º, os CIRS 101.º e 18.º no DR
-    // (63) e o rosto da Modelo 3 na AT; e o CIRS 130.º (os representantes dos não residentes, 64)
+    // (63) e o rosto do Modelo 3 na AT; e o CIRS 130.º (os representantes dos não residentes, 64)
     assert.equal((fontes.match(/<li>/g) || []).length, 83, 'as oitenta e três fontes');
     assert.equal(urls.length, 83, 'todas com o endereço confirmado');
     assert.equal(new Set(urls).size, urls.length, 'nenhuma repetida');

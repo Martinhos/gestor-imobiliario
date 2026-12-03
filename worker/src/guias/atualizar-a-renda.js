@@ -58,8 +58,16 @@
    3, deixou de fora as cláusulas próprias), salvo nos contratos anteriores a
    1990 (Decreto-Lei n.º 132/2023, artigo 2.º), e com os limites do RSAA e da
    renda moderada a contar (KAN-209, 2026-12-03; as citações à letra em
-   .unlazy/kanban-12-03/folha-1.2/pesquisa.md). O Martinho verifica o guia
-   antes de promover, como os outros. Escrito por tu, como o resto da casa. */
+   .unlazy/kanban-12-03/folha-1.2/pesquisa.md). Nenhuma lei fixa uma
+   percentagem máxima para a cláusula (KAN-213-3, 2026-12-03), mas uma
+   subida exagerada numa minuta que o inquilino não negociou pode ser nula
+   (Decreto-Lei n.º 446/85, artigos 1.º, 12.º, 13.º e 22.º, n.º 1, alínea e)),
+   a usura anula ou modifica o contrato (Código Civil, artigos 282.º e 283.º),
+   e a renda 50 % acima do limite do concelho faz perder a redução do IRS
+   pela duração (Código do IRS, artigo 72.º, n.º 23); as citações à letra em
+   .unlazy/kanban-12-03-tarde/folha-1.5/pesquisa.md. O Martinho verifica o
+   guia antes de promover, como os outros. Escrito por tu, como o resto da
+   casa. */
 
 const DR = 'https://diariodarepublica.pt/dr/';
 // os documentos consolidados do DR de onde saem os artigos (o texto inteiro, sempre na versão em vigor)
@@ -69,6 +77,8 @@ const LEI19 = DR + 'legislacao-consolidada/lei/2022-202436963';
 const LEI56 = DR + 'legislacao-consolidada/lei/2023-222471959';
 const CIS = DR + 'legislacao-consolidada/lei/1999-34540175';
 const DL97 = DR + 'legislacao-consolidada/decreto-lei/2026-1124729375';
+const CIRS = DR + 'legislacao-consolidada/lei/2014-70048167';
+const CCG = DR + 'legislacao-consolidada/decreto-lei/1985-34436475';
 // os diplomas publicados (sem versão consolidada) de que o guia cita artigos
 const DL132 = DR + 'detalhe/decreto-lei/132-2023-835712411';
 
@@ -112,8 +122,10 @@ export const GUIA = {
     '1 025,60 €. Na regra ' +
     'geral, atualizas uma vez por ano, um ano depois do início do contrato ou da última atualização, e avisas o ' +
     'inquilino por escrito, com o coeficiente e a renda nova, pelo menos 30 dias antes ({artigo 1077.º, n.º 2, do ' +
-    'Código Civil|cc1077}). Se o contrato tem uma cláusula de atualização, vale a cláusula, dentro dos limites que ' +
-    'a lei fixa para alguns contratos ({artigo 1077.º, n.º 1|cc1077}).',
+    'Código Civil|cc1077}). Se o contrato tem uma cláusula de atualização, vale a cláusula. A lei não lhe fixa uma ' +
+    'percentagem máxima, mas limita a renda em alguns contratos anteriores a 1990, e uma subida exagerada pode não ' +
+    'valer ou custar-te benefícios fiscais ({artigo 1077.º, n.º 1|cc1077}; vê {Quanto podes subir em ' +
+    '2027|#quanto-em-2027}).',
   perguntas: [
     { p: 'Como se calcula a atualização da renda em 2027?',
       r: 'Multiplicas a renda atual pelo coeficiente de 2027, 1,0256 ({Aviso n.º 24199/2026/2|aviso2027}), e ' +
@@ -121,16 +133,26 @@ export const GUIA = {
         '20,48 € por mês. A {calculadora deste guia|#quanto-em-2027} faz a conta por ti. É a conta da regra geral: se ' +
         'o contrato tem uma cláusula de atualização, segue a cláusula.' },
     { p: 'O senhorio pode aumentar a renda mais do que 2,56 %?',
-      r: 'Sem o acordo do inquilino, de duas maneiras: com uma cláusula escrita de atualização no contrato, que vale ' +
-        'em vez dos 2,56 % ({artigo 1077.º, n.º 1, do Código Civil|cc1077}), ou, sem cláusula, juntando os ' +
-        'coeficientes de anos em que não atualizaste, até três anos depois de os poderes aplicar (vê {Se não ' +
-        'atualizaste nos anos anteriores|#anos-em-atraso}). Com o acordo dele, uma renda mais alta é uma alteração do ' +
-        'contrato, com regras próprias nas Finanças (vê {Um aumento combinado é outra coisa|#financas-e-recibo}). Em ' +
-        'todos os casos há limites: num contrato de habitação anterior a 1990 em que o inquilino provou um dos casos ' +
-        'dos {artigos 35.º|nrau35} ou {36.º do NRAU|nrau36}, a renda não passa a de 28 de dezembro de 2023 com as ' +
-        'atualizações pelo coeficiente ' +
-        '({Decreto-Lei n.º 132/2023, artigo 2.º|dl132}), e no RSAA e na taxa de 10 % das rendas moderadas uma subida ' +
-        'maior pode fazer-te perder o benefício fiscal (vê {Quanto podes subir em 2027|#quanto-em-2027}).' },
+      // KAN-205-1 (2026-12-03): as maneiras e os limites em lista, com o mesmo texto partido
+      r: [
+        { p: 'Sem o acordo do inquilino, de duas maneiras:' },
+        { info: [
+          'Com uma cláusula escrita de atualização no contrato, que vale em vez dos 2,56 % e sem máximo na lei ' +
+            '({artigo 1077.º, n.º 1, do Código Civil|cc1077}).',
+          'Sem cláusula, juntando os coeficientes de anos em que não atualizaste, até três anos depois de os poderes ' +
+            'aplicar (vê {Se não atualizaste nos anos anteriores|#anos-em-atraso}).',
+        ] },
+        { p: 'Com o acordo dele, uma renda mais alta é uma alteração do contrato, com regras próprias nas Finanças (vê ' +
+          '{Um aumento combinado é outra coisa|#financas-e-recibo}).' },
+        { p: 'Há limites:' },
+        { info: [
+          'Num contrato de habitação anterior a 1990 em que o inquilino provou um dos casos dos {artigos 35.º|nrau35} ' +
+            'ou {36.º do NRAU|nrau36}, a renda não passa a de 28 de dezembro de 2023 com as atualizações pelo ' +
+            'coeficiente ({Decreto-Lei n.º 132/2023, artigo 2.º|dl132}).',
+          'No RSAA e na taxa de 10 % das rendas moderadas, uma subida maior pode fazer-te perder o benefício fiscal.',
+        ] },
+        { p: 'Há outros limites em {Quanto podes subir em 2027|#quanto-em-2027}.' },
+      ] },
     { p: 'O senhorio pode aumentar a renda sem contrato escrito?',
       r: 'Sim, mas só pela regra geral: sem contrato escrito não há cláusula escrita de atualização, e por isso, ' +
         'sozinho, só a sobes pelo coeficiente, uma vez por ano e com aviso escrito de 30 dias ({artigo 1077.º do ' +
@@ -224,8 +246,9 @@ export const GUIA = {
       { grupo: 'E se o contrato diz mais, como 10 %?', blocos: [
         { p: 'Então vale o contrato. Se ele tem uma cláusula escrita de atualização, a renda sobe o que ela diz, na ' +
           'data que ela diz, e não os 2,56 % ({artigo 1077.º, n.º 1, do Código Civil|cc1077}). Com uma cláusula de ' +
-          '10 % ao ano, uma renda de 1 000 € passa a 1 100 €. O {artigo 1077.º|cc1077} deixa ao contrato a regra da ' +
-          'atualização e não lhe fixa um máximo.' },
+          '10 % ao ano, uma renda de 1 000 € passa a 1 100 €. A lei não fixa uma percentagem máxima para a cláusula: ' +
+          'o {artigo 1077.º|cc1077} deixa ao contrato a regra da atualização. Uma cláusula de 20, 30 ou 50 % ao ano ' +
+          'pode valer, mas tem os limites e os riscos que vês a seguir.' },
         { p: 'Mesmo a lei de 2023 deixou de fora as cláusulas com regra própria: o 1,02 valeu «sem prejuízo de ' +
           'estipulação diferente entre as partes», e, entre os contratos com cláusula, só chegou aos que remetiam para ' +
           'o coeficiente ou para ' +
@@ -247,12 +270,34 @@ export const GUIA = {
           'Com a taxa de IRS de 10 % das rendas moderadas, a renda mensal tem de ficar até 2,5 vezes a retribuição ' +
             'mínima mensal prevista para 2026 ({Decreto-Lei n.º 97/2026, artigo 2.º, n.º 2, alínea a)|dl97a2}). Uma ' +
             'subida maior pode fazer-te perder essa taxa.',
+          'Num contrato de habitação permanente de 5 anos ou mais, a taxa de IRS das rendas desce pela duração ' +
+            '({artigo 72.º, n.os 3 a 5, do Código do IRS|cirs72}). Num contrato celebrado desde 1 de janeiro de 2024, ' +
+            'essa redução não se aplica se a renda passar em 50 % o limite de renda do concelho para a tipologia ' +
+            '({artigo 72.º, n.º 23|cirs72}), que hoje é o limite do RSAA ({Decreto-Lei n.º 97/2026, artigo 14.º, ' +
+            'alínea b)|dl97a14}). Uma subida grande pode fazer-te perder a redução: se a renda se aproxima desse ' +
+            'limite, confirma com a AT.',
           'O limite de um contrato novo para a mesma casa é outro: vale para a renda inicial desse contrato, e não ' +
             'para as atualizações de um contrato em curso ({artigo 34.º da Lei n.º 56/2023|lei56a34}). Vê {Um ' +
             'contrato novo para a mesma casa|#contrato-novo}.',
         ] },
-        { p: 'Como avisas o inquilino, com uma cláusula, está em {O contrato tem a sua regra|#contrato-com-clausula}. ' +
-          'Se a cláusula não é clara, confirma o teu caso com um advogado ou um solicitador antes de enviares a carta.' },
+        { p: 'Mesmo fora destes contratos, uma cláusula de subidas muito altas pode não valer:' },
+        { info: [
+          'Num arrendamento para habitação feito com uma minuta que o inquilino só assinou, sem a poder negociar, a ' +
+            'cláusula segue o regime das cláusulas contratuais gerais ({Decreto-Lei n.º 446/85, artigo 1.º, ' +
+            'n.os 1 e 2|dl446a1}). Nele, consoante o caso, são proibidas as cláusulas que, em contratos de ' +
+            'prestações sucessivas, permitam aumentos de preço em prazos muito curtos ou aumentos exagerados ' +
+            '({artigo 22.º, n.º 1, alínea e)|dl446a22}). ' +
+            'Uma cláusula proibida é nula e, se o contrato se mantém, vale no lugar dela a regra geral do coeficiente ' +
+            '({artigos 12.º e 13.º|dl446a12}). Se houver dúvida, és tu que tens de provar que a cláusula foi negociada ' +
+            '({artigo 1.º, n.º 3|dl446a1}).',
+          'Se a subida foi conseguida explorando a necessidade, a inexperiência, a ligeireza, a dependência, o estado ' +
+            'mental ou a fraqueza de carácter do inquilino, para ' +
+            'obter benefícios excessivos ou injustificados, o contrato pode ser anulado por usura, ou modificado pelo ' +
+            'tribunal ({artigos 282.º e 283.º do Código Civil|cc282}).',
+        ] },
+        { p: 'Escreve a cláusula com clareza: a percentagem e a data. Como avisas o inquilino, com uma cláusula, está em ' +
+          '{O contrato tem a sua regra|#contrato-com-clausula}. Se a cláusula não é clara, ou se a subida é grande, ' +
+          'confirma o teu caso com um advogado ou um solicitador antes de enviares a carta.' },
       ] },
       { grupo: 'Que coeficiente usas', blocos: [
         { p: 'O de 2027 é para as rendas novas de 2027. A lei fala nos coeficientes «vigentes» ({artigo ' +
@@ -552,6 +597,11 @@ export const GUIA = {
     { id: 'dl97a14', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 14.º: as referências legais, versão consolidada', url: noArtigo(DL97, 'Artigo 14.º', 'Referências legais') },
     { id: 'dl97a15', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 15.º: a norma transitória, versão consolidada', url: noArtigo(DL97, 'Artigo 15.º', 'Norma transitória') },
     { id: 'dl97a17', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigos 17.º e 18.º: a revogação do Decreto-Lei n.º 68/2019 e a produção de efeitos, versão consolidada', url: noArtigo(DL97, 'Artigo 17.º', 'Norma revogatória') },
+    { id: 'cirs72', nome: 'Diário da República, Código do IRS, artigo 72.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 72.º', 'Taxas especiais') },
+    { id: 'dl446a1', nome: 'Diário da República, Decreto-Lei n.º 446/85, de 25 de outubro, artigo 1.º: o âmbito do regime das cláusulas contratuais gerais, versão consolidada', url: noArtigo(CCG, 'Artigo 1.º', 'Âmbito de aplicação') },
+    { id: 'dl446a12', nome: 'Diário da República, Decreto-Lei n.º 446/85, artigos 12.º e 13.º: a nulidade das cláusulas proibidas e a subsistência do contrato, versão consolidada', url: noArtigo(CCG, 'Artigo 12.º', '(Cláusulas proibidas)') },
+    { id: 'dl446a22', nome: 'Diário da República, Decreto-Lei n.º 446/85, artigo 22.º: as cláusulas relativamente proibidas, versão consolidada', url: noArtigo(CCG, 'Artigo 22.º', 'Cláusulas relativamente proibidas') },
+    { id: 'cc282', nome: 'Diário da República, Código Civil, artigos 282.º e 283.º: os negócios usurários, versão consolidada', url: noArtigo(CC, 'Artigo 282.º', '(Negócios usurários)') },
   ],
   calculadora: {
     titulo: 'Calcula a renda nova',

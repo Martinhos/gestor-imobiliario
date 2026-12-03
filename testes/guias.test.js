@@ -29,6 +29,12 @@
 // sem as marcas das ligações; um guia sem elas desenha-se como antes, e os
 // dois campos conferem-se ao desenhar.
 //
+// As respostas em lista (KAN-205): uma resposta que enumera vem em blocos
+// (parágrafos e listas de factos), desenhada com a <ul> das partes dentro do
+// <details>, e no FAQPage em texto corrido, sem marcas e com o texto todo; os
+// blocos conferem-se ao desenhar; e nenhum guia diz «na Modelo 3» (é «no
+// Modelo 3», o nome do modelo da declaração).
+//
 // A seta de voltar ao topo (KAN-217): uma ligação só em cada guia, para o
 // <body id="topo">, antes do rodapé, sem JavaScript; a lista /guias, curta,
 // sem ela; no CSS, à vista na regra de base (um motor sem as animações do
@@ -45,7 +51,7 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 import worker from '../worker/src/index.js';
 import { ambiente } from './lib/api.js';
 import { paginaGuia, paginaGuias, lerValor, lerCalculadora, CSS_GUIA, GUIA_IRS, CAMINHO_GUIAS, blocosDaMinuta, textoDaMinuta,
-  AVISO_DA_MINUTA, GUIAO_GUIA, partesDaPagina, semLigacoes } from '../worker/src/guia-vista.js';
+  AVISO_DA_MINUTA, GUIAO_GUIA, partesDaPagina, semLigacoes, textoDaResposta } from '../worker/src/guia-vista.js';
 import { GUIAS, guiaPorSlug } from '../worker/src/guias/indice.js';
 import { paginaLanding, sitemapXml } from '../worker/src/landing.js';
 import { CSP_ESTRITA } from '../worker/src/lib/http.js';
@@ -686,6 +692,99 @@ describe('a resposta curta e as perguntas frequentes (KAN-213)', () => {
     assert.throws(mau({ perguntas: [...PERGUNTAS_ENSAIO.slice(0, 3), q('Outra?', 'Com a {fonte|naoexiste}.')] }), /sem entrada nas fontes: naoexiste/);
     assert.throws(mau({ partes: [{ id: 'perguntas', titulo: 'Já há', blocos: [{ p: 'x' }] }, ...ENSAIO.partes] }), /chave das perguntas: perguntas/);
     assert.equal(semLigacoes('O {artigo 1.º|f1} e {a parte|#contas}.'), 'O artigo 1.º e a parte.');
+  });
+
+  // uma resposta que enumera: o parágrafo que apresenta a lista, a lista, e o que vem depois
+  const EM_LISTA = { p: 'Quem paga?', r: [
+    { p: 'Paga quem cumpre as duas condições ({artigo 4.º|f1}):' },
+    { info: ['Tem a casa arrendada.', 'Recebe a renda em {as contas|#contas}.'] },
+    { p: 'O resto está no {artigo 5.º|f1}.' },
+  ] };
+  const ENSAIO_LISTA = { ...ENSAIO_FAQ, perguntas: [...PERGUNTAS_ENSAIO.slice(0, 3), EM_LISTA] };
+
+  test('uma resposta em lista (KAN-205): os parágrafos e a <ul> das partes dentro do <details>, com as referências', async () => {
+    const h = await pagina(ENSAIO_LISTA);
+    const itens = h.match(/<details class="pergunta">[\s\S]*?<\/details>/g);
+    assert.match(itens[0], /<div class="pergunta-r"><p>Sim, pelo /, 'uma resposta de um texto continua um parágrafo só, como era');
+    const r = /<div class="pergunta-r">([\s\S]*?)<\/div>\n {6}<\/details>/.exec(itens[3])[1];
+    const DR = '<a class="ref" href="https://diariodarepublica.pt/dr/x" target="_blank" rel="noopener noreferrer">';
+    const PONTO = '<span class="ponto" aria-hidden="true"></span>';
+    assert.equal(r, '\n          <p>Paga quem cumpre as duas condições (' + DR + 'artigo 4.º</a>):</p>' +
+      '\n          <ul class="lista info">' +
+      '\n      <li>' + PONTO + '<span>Tem a casa arrendada.</span></li>' +
+      '\n      <li>' + PONTO + '<span>Recebe a renda em <a class="ref" href="#contas">as contas</a>.</span></li>' +
+      '\n    </ul>' +
+      '\n          <p>O resto está no ' + DR + 'artigo 5.º</a>.</p>\n        ');
+    assert.doesNotMatch(itens[3], /\sstyle=|\son[a-z]+=/i, 'nada que a CSP recuse');
+  });
+
+  test('uma resposta em lista no FAQPage: o texto todo, corrido, pela ordem e sem as marcas', async () => {
+    const h = await pagina(ENSAIO_LISTA);
+    const texto = no(h, 'FAQPage').mainEntity[3].acceptedAnswer.text;
+    assert.equal(texto, 'Paga quem cumpre as duas condições (artigo 4.º): Tem a casa arrendada. Recebe a renda em as contas. ' +
+      'O resto está no artigo 5.º.');
+    assert.equal(textoDaResposta(EM_LISTA.r), texto);
+    assert.equal(textoDaResposta('Um {texto|f1} só.'), 'Um texto só.', 'uma resposta de um texto fica como era');
+  });
+
+  test('os blocos de uma resposta em lista conferem-se ao desenhar: cada falha diz o que está mal', () => {
+    const com = (r) => () => paginaGuia({ raiz: true, guia: { ...ENSAIO_FAQ, perguntas: [...PERGUNTAS_ENSAIO.slice(0, 3), { p: 'Quem paga?', r }] } });
+    const lista = { info: ['Uma.', 'Duas.'] };
+    assert.throws(com([]), /sem resposta: Quem paga\?/, 'uma lista de blocos vazia');
+    assert.throws(com([lista]), /começa por um parágrafo/);
+    assert.throws(com([{ p: 'Sem dois pontos.' }, lista]), /acabado em «:»/);
+    assert.throws(com([{ p: 'Uma só:' }, { info: ['Uma.'] }]), /duas linhas ou mais/);
+    assert.throws(com([{ p: 'Linhas:' }, { info: ['Uma.', ''] }]), /duas linhas ou mais, nenhuma vazia/);
+    assert.throws(com([{ p: 'Linhas:' }, { info: ['Uma.', 'Sem ponto'] }]), /acaba em ponto: Sem ponto/);
+    assert.throws(com([{ p: 'Pode:' }, { sim: ['Uma.', 'Duas.'] }]), /é \{p\} ou \{info\}/, 'o visto das deduções não serve numa resposta');
+    assert.throws(com([{ p: 'Dois:', info: ['Uma.', 'Duas.'] }]), /é \{p\} ou \{info\}/, 'um bloco de um tipo só');
+    assert.throws(com([{ p: ' ' }]), /parágrafo vazio/);
+    assert.throws(com([{ p: 'Com a {fonte|naoexiste}:' }, lista]), /sem entrada nas fontes: naoexiste/);
+    assert.doesNotThrow(com([{ p: 'Linhas:' }, lista, { p: 'Fim.' }]));
+  });
+
+  test('a folha: a resposta em lista com o espaço da casa entre os blocos e as linhas mais juntas', () => {
+    assert.match(CSS_GUIA, /\.pergunta-r\{[^}]*display:flex;flex-direction:column;gap:12px\}/);
+    assert.match(CSS_GUIA, /\.pergunta-r \.lista\{gap:8px\}/);
+  });
+
+  test('os guias publicados: as respostas que enumeram são listas, e o FAQPage leva o texto todo de cada uma', async () => {
+    const listas = {};
+    for (const g of GUIAS.filter((x) => x.perguntas)) {
+      listas[g.slug] = 0;
+      const h = await pagina(g);
+      const faq = no(h, 'FAQPage').mainEntity;
+      const respostas = h.match(/<div class="pergunta-r">[\s\S]*?<\/div>\n {6}<\/details>/g);
+      g.perguntas.forEach((q, i) => {
+        const pedacos = typeof q.r === 'string' ? [q.r] : q.r.flatMap((b) => (b.info ? b.info : [b.p]));
+        const texto = faq[i].acceptedAnswer.text;
+        assert.equal(texto, pedacos.map(semLigacoes).join(' '), g.slug + ': ' + q.p);
+        assert.doesNotMatch(texto, /[{}|<>]|^- |\n/, g.slug + ': sem marcas nem quebras');
+        if (typeof q.r !== 'string') {
+          listas[g.slug]++;
+          const n = q.r.filter((b) => b.info).reduce((s, b) => s + b.info.length, 0);
+          assert.equal((respostas[i].match(/<li>/g) || []).length, n, g.slug + ': uma <li> por linha: ' + q.p);
+          assert.match(respostas[i], /<ul class="lista info">/, g.slug + ': ' + q.p);
+        } else assert.doesNotMatch(respostas[i], /<ul/, g.slug + ': ' + q.p);
+      });
+    }
+    // as oito que enumeram (KAN-205-1): quatro no do IRS, uma no «Atualizar a renda», três no «Renda moderada e RSAA»
+    assert.deepEqual([listas['declarar-rendas'], listas['atualizar-a-renda'], listas['renda-moderada-e-rsaa']], [4, 1, 3],
+      'as respostas em lista');
+  });
+
+  test('nenhum guia diz «na Modelo 3»: é «no Modelo 3», ou «da declaração Modelo 3» (KAN-213-1, KAN-205-2)', async () => {
+    for (const g of GUIAS) {
+      const h = await pagina(g);
+      // o texto como se lê, com os espaços inquebráveis e finos como espaços e as linhas juntas
+      const lido = h.replace(/<[^>]+>/g, ' ').replace(/[\s  ]+/g, ' ');
+      assert.doesNotMatch(lido, /(?<![\p{L}])(a|na|da|à|pela|numa|uma|desta|dessa) Modelo 3/iu, g.slug);
+      if (g === GUIA_IRS) {
+        assert.match(lido, /declara-las no IRS desse ano, no Modelo 3, com o Anexo F/, 'em «Tens de declarar?»');
+        assert.match(lido, /no Modelo 3, com o Anexo F \( artigo 57\.º do Código do IRS/, 'em «Em resumo»');
+        assert.match(lido, /instruções do rosto do Modelo 3/);
+      }
+    }
   });
 
   test('uma ligação para as perguntas, de qualquer parte do guia, leva à parte delas', async () => {

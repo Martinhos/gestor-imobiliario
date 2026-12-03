@@ -119,31 +119,51 @@ export const GUIA = {
     'as rendas de 2026 (vê {O Orçamento do Estado para 2027|#orcamento-2027}).',
   perguntas: [
     { p: 'Quem tem direito à taxa de 10 % das rendas moderadas?',
-      r: 'Quem arrenda uma casa num contrato só para habitação, permanente ou não, com renda até 2 300 € por mês, ' +
-        '2,5 vezes a retribuição mínima mensal prevista para 2026, nas rendas de 2026 a 2029 ({artigo 45.º-C do ' +
-        'Estatuto dos Benefícios Fiscais|ebf45c}; {Decreto-Lei n.º 97/2026, artigo 2.º, n.º 2|dl97a2}). Não há adesão ' +
-        'nem candidatura, mas o contrato tem de estar comunicado às Finanças ({informação vinculativa, processo ' +
-        '30723|piv30723}), e dívidas ao fisco ou à segurança social por pagar no fim do ano podem fazer-te perder os ' +
-        '10 % desse ano ({artigo 14.º do Estatuto dos Benefícios Fiscais|ebf14}). O limite pode mudar por portaria ' +
-        '({artigo 2.º, n.º 3|dl97a2}), e o fim dos 10 %, aprovado no Orçamento para 2027, ainda não estava publicado a ' +
-        '3 de dezembro de 2026 (vê {O Orçamento do Estado para 2027|#orcamento-2027}). No Rendorium, cada contrato mostra ' +
-        'a taxa de IRS estimada do ano e o motivo.' },
+      // KAN-205-1 (2026-12-03): as respostas que enumeram são listas, com o mesmo texto partido
+      r: [
+        { p: 'Quem arrenda uma casa nestas condições ({artigo 45.º-C do Estatuto dos Benefícios Fiscais|ebf45c}; ' +
+          '{Decreto-Lei n.º 97/2026, artigo 2.º, n.º 2|dl97a2}):' },
+        { info: [
+          'Num contrato só para habitação, permanente ou não.',
+          'Com renda até 2 300 € por mês, 2,5 vezes a retribuição mínima mensal prevista para 2026.',
+          'Nas rendas de 2026 a 2029.',
+        ] },
+        { p: 'Não há adesão nem candidatura, mas o contrato tem de estar comunicado às Finanças ({informação ' +
+          'vinculativa, processo 30723|piv30723}), e dívidas ao fisco ou à segurança social por pagar no fim do ano ' +
+          'podem fazer-te perder os 10 % desse ano ({artigo 14.º do Estatuto dos Benefícios Fiscais|ebf14}). O ' +
+          'limite pode mudar por portaria ({artigo 2.º, n.º 3|dl97a2}), e o fim dos 10 %, aprovado no Orçamento ' +
+          'para 2027, ainda não estava publicado a 3 de dezembro de 2026 (vê {O Orçamento do Estado para ' +
+          '2027|#orcamento-2027}).' },
+        { p: 'No Rendorium, cada contrato mostra a taxa de IRS estimada do ano e o motivo.' },
+      ] },
     { p: 'Como se conta o limite de 2 300 € da renda moderada?',
-      r: 'Conta o valor inteiro que o inquilino paga pela casa, mais o que paga à parte pelos móveis e equipamentos ' +
-        'ligados ao imóvel com carácter de permanência e pelos serviços que o valorizam, mesmo noutro contrato, e, ' +
-        'com vários inquilinos, a soma do que pagam todos ({Decreto-Lei n.º 97/2026, artigo 3.º, n.os 1 e ' +
-        '2|dl97a3}). A renda do mês é o valor do ano a dividir pelos meses decorridos nesse ano ({artigo 3.º, ' +
-        'n.º 3|dl97a3}). A lei não resolve todos os casos de fronteira: se a tua renda está perto do limite, ' +
-        'confirma com a AT (vê {A taxa de 10 % das rendas moderadas|#renda-moderada}).' },
+      r: [
+        { p: 'Conta para o limite ({Decreto-Lei n.º 97/2026, artigo 3.º, n.os 1 e 2|dl97a3}):' },
+        { info: [
+          'O valor inteiro que o inquilino paga pela casa.',
+          'O que paga à parte pelos móveis e equipamentos ligados ao imóvel com carácter de permanência e pelos ' +
+            'serviços que o valorizam, mesmo noutro contrato.',
+          'Com vários inquilinos, a soma do que pagam todos.',
+        ] },
+        { p: 'A renda do mês é o valor do ano a dividir pelos meses decorridos nesse ano ({artigo 3.º, ' +
+          'n.º 3|dl97a3}). A lei não resolve todos os casos de fronteira: se a tua renda está perto do limite, ' +
+          'confirma com a AT (vê {A taxa de 10 % das rendas moderadas|#renda-moderada}).' },
+      ] },
     { p: 'Como ficam as rendas isentas de IRS no arrendamento acessível (RSAA)?',
-      r: 'Com um contrato do Regime Simplificado de Arrendamento Acessível, que existe desde 1 de setembro de 2026 ' +
-        '({Decreto-Lei n.º 97/2026, artigo 18.º, n.º 1|dl97a18}): de habitação, com a renda igual ou abaixo do ' +
-        'limite da tipologia no concelho, com a duração mínima da lei, 3 anos na residência permanente, e submetido ' +
-        'na plataforma do IHRU até 15 de janeiro do ano seguinte ao da celebração ({anexo III, artigos 4.º a ' +
-        '6.º|dl97x3}; vê {A isenção do arrendamento acessível|#rsaa}). As rendas ficam isentas desde a celebração, e ' +
-        'perdes a isenção desde o momento em que o contrato deixar de cumprir, por exemplo com uma renda acima do ' +
-        'limite ({anexo III, artigos 6.º e 7.º|dl97x3}). No Rendorium, marcas o contrato como RSAA e a app ' +
-        'lembra-te do prazo do IHRU 45 dias antes.' },
+      r: [
+        { p: 'Com um contrato do Regime Simplificado de Arrendamento Acessível, que existe desde 1 de setembro de 2026 ' +
+          '({Decreto-Lei n.º 97/2026, artigo 18.º, n.º 1|dl97a18}), nestas condições ({anexo III, artigos 4.º a ' +
+          '6.º|dl97x3}; vê {A isenção do arrendamento acessível|#rsaa}):' },
+        { info: [
+          'De habitação.',
+          'Com a renda igual ou abaixo do limite da tipologia no concelho.',
+          'Com a duração mínima da lei, 3 anos na residência permanente.',
+          'Submetido na plataforma do IHRU até 15 de janeiro do ano seguinte ao da celebração.',
+        ] },
+        { p: 'As rendas ficam isentas desde a celebração, e perdes a isenção desde o momento em que o contrato deixar ' +
+          'de cumprir, por exemplo com uma renda acima do limite ({anexo III, artigos 6.º e 7.º|dl97x3}).' },
+        { p: 'No Rendorium, marcas o contrato como RSAA e a app lembra-te do prazo do IHRU 45 dias antes.' },
+      ] },
     { p: 'Qual é o limite de renda do RSAA no meu concelho?',
       r: 'Depende do concelho e da tipologia: a {Portaria n.º 454/2026/1|portaria454} fixou os limites com base em ' +
         '80 % da mediana das rendas do concelho, com mais 10 % se o arrendamento incluir estacionamento privativo e ' +
