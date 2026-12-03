@@ -652,3 +652,126 @@ describe('a camada das páginas no browser', () => {
     assert.equal(b.opcoes[0].credentials, 'same-origin');
   });
 });
+
+/* ------------------- a pilha de janelas fora da app (KAN-216) ------------------- */
+
+describe('as janelas empilhadas da pílula fora da app: a seta para trás e o X que fecha todas (KAN-216)', () => {
+  /* Uma janela de faz-de-conta com a cabeça que o openModal escreve: o X, o
+     <span> das setas de um ticket, e a seta para trás quando a camada a põe.
+     Devolve: o elemento (com .cab e .html, o que o openModal escreveu). */
+  function janelaFalsa() {
+    const classes = new Set();
+    const atributos = (o) => Object.assign(o, {
+      attrs: {}, setAttribute(k, v) { o.attrs[k] = String(v); }, getAttribute: (k) => (k in o.attrs ? o.attrs[k] : null),
+    });
+    const x = atributos({});
+    const cab = {
+      voltar: null, x,
+      insertAdjacentHTML(onde, h) {
+        assert.equal(onde, 'afterbegin', 'a seta entra à esquerda do título');
+        const v = atributos({ html: h, parentNode: null });
+        for (const m of h.matchAll(/ ([a-z-]+)="([^"]*)"/g)) v.attrs[m[1]] = m[2];
+        v.parentNode = { removeChild: (n) => { if (cab.voltar === n) cab.voltar = null; } };
+        cab.voltar = v;
+      },
+      querySelector: (q) => (q === '.qa-voltar' ? cab.voltar : q === '.qa-x' ? x : null),
+    };
+    const filhos = { '.head': cab, '.head h2': { textContent: '' }, '.body': { innerHTML: '' }, '.foot': { innerHTML: '' }, '.sheet': { focus() {} } };
+    const el = {
+      className: '', cab,
+      set innerHTML(h) {
+        el.html = h;
+        const m = /class="qa-x" aria-label="([^"]*)" data-click="([^"]*)"/.exec(h);
+        x.attrs['aria-label'] = m[1]; x.attrs['data-click'] = m[2];
+      },
+      get innerHTML() { return el.html; },
+      classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) },
+      parentNode: null,
+      querySelector: (q) => filhos[q] || null,
+    };
+    return el;
+  }
+
+  /* Corre uma camada com as janelas de faz-de-conta.
+     Recebe: camadaTexto — CAMADA_QA ou CAMADA_DAS_PAGINAS.
+     Devolve: {t: as funções, abertas: os elementos no body, fechados: os aoFechar corridos, origens}. */
+  function pilha(camadaTexto) {
+    const b = browserFalso();
+    const abertas = [];
+    Object.assign(b.ctx.document, { createElement: () => janelaFalsa(), contains: () => false });
+    Object.assign(b.ctx.document.body, {
+      appendChild: (e) => { abertas.push(e); e.parentNode = { removeChild: (n) => { abertas.splice(abertas.indexOf(n), 1); } }; },
+      style: { top: '' },
+    });
+    Object.assign(b.ctx.document.documentElement, { classList: { add() {}, remove() {}, contains: () => false } });
+    b.ctx.scrollTo = () => {};
+    vm.runInContext('(function () {\nvar ic = function (n) { return "<svg data-ic=\\"" + n + "\\"></svg>"; };\n' + camadaTexto +
+      '\nvar QA_ACOES = { closeModal: function () { return closeModal.apply(this, arguments); } };\n' +
+      'window.t = { openModal: openModal, closeModal: closeModal, closeAllModals: closeAllModals, qaCorrerAcao: qaCorrerAcao, modalStack: function () { return modalStack; } };\n})();', b.ctx);
+    return { t: b.ctx.t, abertas };
+  }
+
+  for (const [nome, camadaTexto] of [['no back office', CAMADA_QA], ['nas páginas públicas', CAMADA_DAS_PAGINAS]]) {
+    test('a seta aparece e sai com a pilha, e o X diz o que fecha (' + nome + ')', () => {
+      const { t, abertas } = pilha(camadaTexto);
+      const lista = t.openModal('Tickets', '', '');
+      assert.equal(lista.el.cab.voltar, null, 'uma janela só: sem seta');
+      assert.equal(lista.el.cab.x.getAttribute('aria-label'), 'Fechar');
+      assert.equal(lista.el.cab.x.getAttribute('data-click'), "closeModal('x')", 'o X diz de onde vem o fecho');
+      assert.match(lista.el.html, /<div class="bg" data-click="closeModal\(\)">/, 'o véu continua um passo atrás');
+      assert.match(lista.el.html, /<div class="head"><h2 id="qaJanelaTit\d+"><\/h2><span><\/span><button type="button" class="qa-x"/,
+        'o <span> das setas ‹ › de um ticket fica na cabeça, a seguir ao título');
+      const ticket = t.openModal('Ticket de QA', '', '');
+      const seta = ticket.el.cab.voltar;
+      assert.ok(seta, 'por cima de outra: a seta para trás');
+      assert.match(seta.html, /^<button type="button" class="qa-voltar" data-toca="camada" data-click="closeModal\('voltar'\)" aria-label="Voltar"><svg data-ic="chev"><\/svg><\/button>$/,
+        'um botão à parte (nunca um <span>, que o qa.js:qaPintarNav toma pelas setas do ticket)');
+      assert.equal(ticket.el.cab.x.getAttribute('aria-label'), 'Fechar todas as janelas');
+      assert.ok(ticket.el.classList.contains('empilhada'));
+      assert.ok(lista.el.classList.contains('under'));
+      // a seta (pela ação, como o clique a corre) fecha só a de cima
+      t.qaCorrerAcao(seta.getAttribute('data-click'), seta, {});
+      assert.equal(t.modalStack().length, 1, 'a seta fecha uma');
+      assert.deepEqual(abertas, [lista.el]);
+      assert.ok(!lista.el.classList.contains('under'), 'a de baixo volta à frente');
+      assert.equal(lista.el.cab.voltar, null, 'e sozinha não tem seta');
+      assert.equal(lista.el.cab.x.getAttribute('aria-label'), 'Fechar');
+      assert.ok(!lista.el.classList.contains('empilhada'));
+    });
+
+    test('o X com duas ou mais fecha todas, cada uma com o seu aoFechar; com uma, fecha essa (' + nome + ')', () => {
+      const { t, abertas } = pilha(camadaTexto);
+      const corridos = [];
+      const a = t.openModal('Tickets', '', ''), b2 = t.openModal('Ticket de QA', '', ''), c = t.openModal('Imagem anexa', '', '');
+      [a, b2, c].forEach((L, i) => { L.aoFechar = (o) => corridos.push([i, o]); });
+      t.qaCorrerAcao(c.el.cab.x.getAttribute('data-click'), c.el.cab.x, {});
+      assert.equal(t.modalStack().length, 0, 'o X fecha a pilha toda');
+      assert.deepEqual(abertas, []);
+      assert.deepEqual(corridos, [[2, 'x'], [1, 'x'], [0, 'x']], 'de cima para baixo, cada uma com a origem');
+      // o closeModal('voltar') e o Escape são um passo; o X de uma janela só fecha essa
+      t.openModal('Tickets', '', ''); t.openModal('Ticket de QA', '', '');
+      t.closeModal('voltar');
+      assert.equal(t.modalStack().length, 1);
+      t.closeModal('escape');
+      assert.equal(t.modalStack().length, 0);
+      t.openModal('Tickets', '', '');
+      t.closeModal('x');
+      assert.equal(t.modalStack().length, 0);
+      // um aoFechar que abre outra janela pelo caminho: fica essa à frente
+      const p = t.openModal('Tickets', '', ''); t.openModal('Ticket de QA', '', '');
+      p.aoFechar = () => { t.openModal('Remover o comentário?', '', ''); };
+      t.closeModal('x');
+      assert.equal(t.modalStack().length, 1);
+      assert.equal(t.modalStack()[0].title, 'Remover o comentário?');
+    });
+  }
+
+  test('o qa.js continua a pôr as setas ‹ › do ticket no <span> da cabeça, e o CSS da seta é o do X (44px, a cor da frente)', () => {
+    assert.match(daWeb('/cloud/qa.js'), /querySelector\('\.head > span'\)/, 'as setas do ticket vão para o <span>, não para o primeiro botão');
+    assert.match(CSS_QA_EQUIPA, /\.qa-voltar\{display:inline-flex;[^}]*width:44px;height:44px;[^}]*color:var\(--muted\)/);
+    assert.match(CSS_QA_EQUIPA, /@media\(hover:hover\) and \(pointer:fine\)\{\.qa-voltar:hover\{/, 'o :hover só com rato');
+    assert.match(CSS_QA_EQUIPA, /\.qa-voltar:focus-visible\{outline:2px solid var\(--accent\)/);
+    assert.match(CSS_QA_EQUIPA, /\.qa-x:active,\.qa-voltar:active\{background:var\(--press\);color:var\(--ink\)\}/, 'o premido também na letra');
+    assert.match(CSS_QA_EQUIPA, /\.qa-camada\.empilhada \.head\{padding-left:13px\}/);
+  });
+});

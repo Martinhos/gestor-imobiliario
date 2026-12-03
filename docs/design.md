@@ -6212,6 +6212,15 @@ guardar?», o X e a seta são o caminho seguro: fecham só a pergunta. Com uma
 janela só não há seta, e o X fecha-a. O título de uma janela encolhe até duas
 linhas e corta com reticências; nunca empurra o X para fora
 (componentes.js:setaDaPilha, componentes.js:fecharTodas).
+A pílula do QA fora da app (o back office e as páginas públicas) tem a sua
+cópia das janelas (equipa-qa.js:NUCLEO_DA_CAMADA) e faz o mesmo: com duas ou
+mais, a de cima tem a seta para trás à esquerda do título («Voltar», 44px,
+fecha só essa) e o X passa a «Fechar todas as janelas» e fecha a pilha toda
+(equipa-qa.js:qaSetaDaPilha, equipa-qa.js:qaFecharTodas); o véu e o Escape
+são um passo atrás. A camada não pergunta antes de fechar (não tem o «Sair
+sem guardar?»): fechar a janela de um ticket a meio de escrever perde o que
+se escreveu. As setas ‹ › do ticket (anterior e seguinte) ficam à direita do
+título; a seta para trás é um botão à parte, à esquerda dele.
 
 ## O hambúrguer só existe onde há gaveta
 
