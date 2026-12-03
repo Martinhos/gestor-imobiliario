@@ -170,6 +170,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-03 · O guia «Renda em atraso» (KAN-198)
 - 2026-12-03 · O guia «Recibos de renda eletrónicos» (KAN-199)
 - 2026-12-03 · A fila do kanban.mjs conta como a pílula (KAN-222)
+- 2026-12-03 · O guia «Comunicar o contrato às Finanças» (KAN-200)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5574,3 +5575,16 @@ O Martinho viu na pílula dos tickets 20 cartões em A fazer, e na fila que o Cl
 e a pílula não os conta (são só o contentor dos subtickets, que contam por si), mas a fila contava. A fila passou a
 contar como a pílula, porque a pílula é o que a equipa vê, e diz os pais à parte; continua a mostrá-los por extenso,
 porque é por eles que o Claude trata os subtickets (`comecar`, `resolver`). A pílula não mudou.
+
+## 2026-12-03 · O guia «Comunicar o contrato às Finanças» (KAN-200)
+
+O sexto guia (/guias/comunicar-o-contrato), para quem pesquisa como e até quando comunica o contrato às Finanças e
+quanto paga de imposto do selo. No mesmo molde: 24 fontes oficiais (o Código do Imposto do Selo e a Tabela Geral, as
+Portarias n.os 98-A/2015, 106/2025/1 e 110/2019, o Código do IRS, o Regime Geral das Infrações Tributárias, a página do
+contrato, as perguntas frequentes e as instruções da AT), citadas à letra, e um verificador fiscal independente (114
+frases, 5 achados, nenhum grave, corrigidos: a isenção dos contratos do Programa de Apoio ao Arrendamento, as coimas a
+dobrar para uma sociedade, o mínimo de 25 € da coima reduzida, e duas promessas da app que diziam mais do que os avisos
+fazem). Onde a lei não tem regra, o guia di-lo: a renovação sem mudanças não tem comunicação própria na lei nem na AT, e
+o guia manda confirmar com a AT; a cessação não paga selo, pela leitura da verba 2. As chamadas à app prometem só os
+avisos que ela tem (o início, a cessação e o 15 de fevereiro) e o selo no resumo do Anexo F; a app nunca comunica, nem
+paga, nem fala com a AT. O Martinho verifica-o antes de promover.
