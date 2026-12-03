@@ -84,7 +84,14 @@
    coluna do 1,02, a conservação e manutenção, a caução, os não residentes),
    e duas correções: o Decreto-Lei n.º 68/2019 revogado a 1 de setembro de
    2026, e as rendas isentas que, ao englobar, contam para a taxa dos outros
-   rendimentos. O Martinho verifica as regras novas antes de promover. */
+   rendimentos. O Martinho verifica as regras novas antes de promover.
+
+   Ainda a 2026-12-03 (KAN-205), a resposta de uma pergunta frequente pode
+   ser uma lista de blocos em vez de um texto: parágrafos ({p}) e listas de
+   factos ({info: […]}), os mesmos blocos das partes, para uma resposta que
+   enumera (os casos, as condições, os exemplos, as colunas 01 e 02) se ler
+   como uma lista a sério. No FAQPage vai o mesmo texto, corrido
+   (textoDaResposta). */
 
 import { CSP_ESTRITA } from './lib/http.js';
 
@@ -207,7 +214,7 @@ export const PERGUNTAS_MAX = 8;
      janeiro de 2026;
    - dl139: art. 3.º, a retribuição mínima mensal de 2026 é 920 € (art. 2.º:
      no continente);
-   - portaria104 (e portaria104a2, no artigo): art. 2.º n.º 1, a Modelo 3 e os anexos entregam-se por
+   - portaria104 (e portaria104a2, no artigo): art. 2.º n.º 1, a declaração Modelo 3 e os anexos entregam-se por
      transmissão eletrónica de dados; art. 1.º n.º 3 a), o Anexo F e as
      instruções da Portaria 72-B/2025/1 mantêm-se em vigor;
    - entrega: a entrega do IRS no Portal das Finanças (ticket 720b5908; a
@@ -486,7 +493,9 @@ export const FONTES = [
   { id: 'dl68', nome: 'Diário da República, Decreto-Lei n.º 68/2019, de 22 de maio: o Programa de Apoio ao Arrendamento, antes Programa de Arrendamento Acessível, revogado com efeitos a 1 de setembro de 2026, versão consolidada', url: DL68 },
   { id: 'cirs55', nome: 'Diário da República, Código do IRS, artigo 55.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 55.º', 'Dedução de perdas') },
   { id: 'cirs128', nome: 'Diário da República, Código do IRS, artigo 128.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 128.º', 'Obrigação de comprovar os elementos das declarações') },
-  { id: 'cirs101b', nome: 'Diário da República, Código do IRS, artigo 101.º-B, versão consolidada', url: noArtigo(CIRS, 'Artigo 101.º-B', 'Dispensa de retenção na fonte') },
+  // o 101.º-B foi aditado pela Lei n.º 82-E/2014, e o consolidado do DR mostra primeiro o texto de 2014 dele com o
+  // mesmo título e a mesma epígrafe (5 €, só a categoria E): a ligação abre na alínea d) em vigor, que só existe uma vez
+  { id: 'cirs101b', nome: 'Diário da República, Código do IRS, artigo 101.º-B, versão consolidada', url: CIRS + '#:~:text=' + noFragmento('Os rendimentos das categorias B, E e F, sempre que o montante de cada retenção seja inferior a') },
   { id: 'dl49', nome: 'Diário da República, Decreto-Lei n.º 49/2025, de 27 de março', url: DR + 'detalhe/decreto-lei/49-2025-912653926' },
   { id: 'cirs115', nome: 'Diário da República, Código do IRS, artigo 115.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 115.º', 'Emissão de recibos e faturas') },
   { id: 'cis60', nome: 'Diário da República, Código do Imposto do Selo, artigo 60.º, versão consolidada', url: noArtigo(CIS, 'Artigo 60.º', 'Contratos de arrendamento') },
@@ -691,7 +700,7 @@ const GUIA = [
   { id: 'tens-de-declarar', titulo: 'Tens de declarar?', blocos: [
     { p: 'As rendas que recebes de um prédio arrendado são rendimentos prediais, da categoria F do IRS, a não ser ' +
       'que sejam da categoria B, nos dois casos que vês mais abaixo ({artigo 8.º, n.º 1, do Código do IRS|cirs8}).' },
-    { p: 'Recebeste rendas num ano, tu ou um dependente do teu agregado? Então declara-las no IRS desse ano, na ' +
+    { p: 'Recebeste rendas num ano, tu ou um dependente do teu agregado? Então declara-las no IRS desse ano, no ' +
       'Modelo 3, com o Anexo F ({artigo 57.º|cirs57} e {instruções do Anexo F|anexoF}).' },
     // D133, D134 (2026-11-17): as rendas que saem do Anexo F, e para que anexo vão. Sem alojamento local
     // (decisão do Martinho, 2026-11-17: a app é só de arrendamento com contratos)
@@ -1030,7 +1039,7 @@ export const GUIA_IRS = {
   // a resposta curta, por baixo do h1, e as perguntas frequentes, antes das fontes e no FAQPage
   // (KAN-213; as perguntas 1, 3, 4 e 5 com o KAN-205): o texto da folha 2.1, 2026-12-03
   resposta: 'As rendas de um imóvel em Portugal declaram-se no IRS do ano seguinte, de 1 de abril a 30 de junho, ' +
-    'na Modelo 3, com o Anexo F ({artigo 57.º do Código do IRS|cirs57}; {artigo 60.º, n.º 1|cirs60}). Pagam uma ' +
+    'no Modelo 3, com o Anexo F ({artigo 57.º do Código do IRS|cirs57}; {artigo 60.º, n.º 1|cirs60}). Pagam uma ' +
     'taxa autónoma de 25 % no arrendamento habitacional e de 28 % no não habitacional, mais baixa nos contratos longos ' +
     '({artigo 72.º|cirs72}) e nas rendas moderadas de contratos só para habitação ({artigo 45.º-C do Estatuto dos ' +
     'Benefícios Fiscais|ebf45c}), ou as taxas gerais, se optares por englobar ({artigo 72.º, n.º 13|cirs72}). Abates às rendas os ' +
@@ -1039,34 +1048,51 @@ export const GUIA_IRS = {
   perguntas: [
     // KAN-205: NOVA — o Martinho verifica
     { p: '«Atualização da renda superior a 1,02?»: o que respondo no Anexo F?',
-      r: 'As {instruções do Anexo F|anexoF} pedem a resposta nos contratos que já estavam em vigor antes de 1 de janeiro de 2022, e ' +
-        'sempre sobre as rendas devidas e pagas em 2023, seja qual for o ano que declaras: 01 (Sim) se foram ' +
-        'atualizadas com um coeficiente acima de 1,02, 02 (Não) se o coeficiente foi de 1,02 ou menos, ou se a renda não subiu. ' +
-        'A pergunta vem de 2023, o ano em que a lei fixou o coeficiente de ' +
-        'atualização em 1,02 ({Lei n.º 19/2022, artigo 2.º|lei19a2}): nesses contratos, as rendas de 2023 que não ' +
-        'subiram mais do que isso podiam ter um apoio no IRS, nas condições do {artigo 3.º da mesma lei|lei19a3}: o ' +
-        'rendimento, já depois das deduções, multiplicado por um coeficiente menor do que 1, como 0,90. Num contrato mais ' +
-        'recente as {instruções|anexoF} não dizem o que assinalar: se o Portal te pedir resposta, confirma com a AT.' },
+      // KAN-205-1 (2026-12-03): as respostas que enumeram são listas, com o mesmo texto partido
+      r: [
+        { p: 'As {instruções do Anexo F|anexoF} pedem a resposta nos contratos que já estavam em vigor antes de 1 de janeiro de 2022, e ' +
+          'sempre sobre as rendas devidas e pagas em 2023, seja qual for o ano que declaras:' },
+        { info: [
+          '01 (Sim) se foram atualizadas com um coeficiente acima de 1,02.',
+          '02 (Não) se o coeficiente foi de 1,02 ou menos, ou se a renda não subiu.',
+        ] },
+        { p: 'A pergunta vem de 2023, o ano em que a lei fixou o coeficiente de ' +
+          'atualização em 1,02 ({Lei n.º 19/2022, artigo 2.º|lei19a2}): nesses contratos, as rendas de 2023 que não ' +
+          'subiram mais do que isso podiam ter um apoio no IRS, nas condições do {artigo 3.º da mesma lei|lei19a3}: o ' +
+          'rendimento, já depois das deduções, multiplicado por um coeficiente menor do que 1, como 0,90. Num contrato mais ' +
+          'recente as {instruções|anexoF} não dizem o que assinalar: se o Portal te pedir resposta, confirma com a AT.' },
+      ] },
     // KAN-205: as regras já estão na parte 4; a frase da Rendorium é a app (web/app/dados.js:IRS_COLUNAS)
     { p: 'O que cabe em «conservação e manutenção» no Anexo F?',
-      r: 'Os gastos que mantêm ou repõem o imóvel, pagos por ti no tempo em que esteve arrendado e com os ' +
-        'documentos que o provam ({artigo 41.º, n.os 1 e 9|cirs41}; {instruções do Anexo F|anexoF}), como a pintura, ' +
-        'a reparação de paredes, tetos, pavimentos, telhado e infiltrações, da canalização e da instalação elétrica, a ' +
-        'reparação ou a troca das portas e janelas do imóvel e a inspeção do gás (a lista e os casos que a AT já ' +
-        'respondeu estão em {As deduções|#deducoes}). Não cabem os móveis nem os eletrodomésticos, uma obra que ' +
-        'amplia ou valoriza o imóvel pode não caber, e as obras dos 24 meses antes do arrendamento têm colunas ' +
-        'próprias ({artigo 41.º, n.os 1 e 7|cirs41}). No Rendorium, cada despesa que registas fica no imóvel a ' +
-        'que pertence, e o resumo do Anexo F põe-na na coluna da sua categoria, diz-te quando não é dedutível ou ' +
-        'pede-te que a confirmes.' },
+      r: [
+        { p: 'Os gastos que mantêm ou repõem o imóvel, pagos por ti no tempo em que esteve arrendado e com os ' +
+          'documentos que o provam ({artigo 41.º, n.os 1 e 9|cirs41}; {instruções do Anexo F|anexoF}), como:' },
+        { info: [
+          'A pintura.',
+          'A reparação de paredes, tetos, pavimentos, telhado e infiltrações, da canalização e da instalação elétrica.',
+          'A reparação ou a troca das portas e janelas do imóvel.',
+          'A inspeção do gás.',
+        ] },
+        { p: 'A lista e os casos que a AT já respondeu estão em {As deduções|#deducoes}. Não cabem os móveis nem os ' +
+          'eletrodomésticos, uma obra que amplia ou valoriza o imóvel pode não caber, e as obras dos 24 meses antes do ' +
+          'arrendamento têm colunas próprias ({artigo 41.º, n.os 1 e 7|cirs41}).' },
+        { p: 'No Rendorium, cada despesa que registas fica no imóvel a que pertence, e o resumo do Anexo F põe-na na ' +
+          'coluna da sua categoria, diz-te quando não é dedutível ou pede-te que a confirmes.' },
+      ] },
     // KAN-213 (sugestões do Google: «rendimentos prediais retenção na fonte»): NOVA — o Martinho verifica
     { p: 'As rendas têm retenção na fonte?',
-      r: 'Só quando o inquilino é uma entidade que tem, ou deve ter, contabilidade organizada, como uma empresa: ' +
-        'retém 25 % da renda ilíquida quando a paga, ou 10 % nas rendas com a taxa de 10 % das rendas moderadas ' +
-        '({artigo 101.º, n.os 1 e 8, do Código do IRS|cirs101}), e não retém quando a retenção seria inferior a ' +
-        '25 € ({artigo 101.º-B, n.º 1, alínea d)|cirs101b}). O que te retiveram declara-lo no Anexo F, na linha do ' +
-        'contrato ({instruções do Anexo F|anexoF}). Se previres receber no ano menos do que o limite do {artigo ' +
-        '101.º-B, n.º 1, alínea a)|cirs101b} e no ano anterior não o atingiste, podes dispensar a retenção com a ' +
-        'menção que a lei pede no recibo (o valor e a menção estão na parte 3, em «O que mudou em 2025»).' },
+      r: [
+        { p: 'Só quando o inquilino é uma entidade que tem, ou deve ter, contabilidade organizada, como uma empresa:' },
+        { info: [
+          'Retém 25 % da renda ilíquida quando a paga, ou 10 % nas rendas com a taxa de 10 % das rendas moderadas ' +
+            '({artigo 101.º, n.os 1 e 8, do Código do IRS|cirs101}).',
+          'Não retém quando a retenção seria inferior a 25 € ({artigo 101.º-B, n.º 1, alínea d)|cirs101b}).',
+        ] },
+        { p: 'O que te retiveram declara-lo no Anexo F, na linha do contrato ({instruções do Anexo F|anexoF}). Se ' +
+          'previres receber no ano menos do que o limite do {artigo 101.º-B, n.º 1, alínea a)|cirs101b} e no ano ' +
+          'anterior não o atingiste, podes dispensar a retenção com a menção que a lei pede no recibo (o valor e a ' +
+          'menção estão na parte 3, em «O que mudou em 2025»).' },
+      ] },
     // KAN-205: declarar já estava no guia; a retenção é NOVA — o Martinho verifica
     { p: 'A caução declara-se no IRS? E tem retenção na fonte?',
       r: 'Declara-se: para a AT, a caução é renda do ano em que a recebes, e entra nas rendas desse ano, na ' +
@@ -1078,8 +1104,8 @@ export const GUIA_IRS = {
     // KAN-205: NOVA — o Martinho verifica
     { p: 'Um não residente paga IRS pelas rendas de uma casa em Portugal?',
       r: 'Sim: as rendas de um imóvel em Portugal são rendimentos obtidos cá, mesmo que vivas fora ({artigo ' +
-        '18.º, n.º 1, alínea h), do Código do IRS|cirs18}), e declara-las na Modelo 3, com o Anexo F, ' +
-        'assinalando no quadro 8B do rosto que és não residente ({instruções do rosto da Modelo 3|rosto}). Se ' +
+        '18.º, n.º 1, alínea h), do Código do IRS|cirs18}), e declara-las no Modelo 3, com o Anexo F, ' +
+        'assinalando no quadro 8B do rosto que és não residente ({instruções do rosto do Modelo 3|rosto}). Se ' +
         'vives fora da União Europeia e do Espaço Económico Europeu, a lei pede-te um representante fiscal em ' +
         'Portugal, cujo NIF indicas no mesmo quadro ({artigo 130.º do Código do IRS|cirs130}): confirma com a AT ' +
         'se o teu caso o dispensa. ' +
@@ -1089,16 +1115,22 @@ export const GUIA_IRS = {
         'escrito para residentes: confirma o teu caso com a AT ({artigo 72.º, n.os 13 e 15|cirs72}).' },
     // KAN-213 (sugestões do Google: «simulador englobamento») e a correção (b) do KAN-205: NOVA — o Martinho verifica
     { p: 'Compensa englobar as rendas no IRS?',
-      r: 'Depende dos teus outros rendimentos: ao englobar, as rendas, depois das deduções, juntam-se a eles e ' +
-        'pagam as taxas gerais, por escalões, em vez da taxa autónoma, e a opção vale para todas as rendas da ' +
-        'categoria F do ano ({artigo 22.º, n.os 1 e 5|cirs22}; {artigo 68.º|cirs68}; {artigo 72.º, n.º ' +
-        '13|cirs72}). Faz a conta aos dois cenários antes de escolher. Se tens rendas isentas do Regime ' +
-        'Simplificado de Arrendamento Acessível, do antigo Programa de Apoio ao Arrendamento ou de um programa ' +
-        'municipal de arrendamento a custos acessíveis ou de alojamento estudantil, ao englobar elas entram também, não para pagarem imposto, mas para ' +
-        'determinar a taxa dos teus outros rendimentos ({artigo 22.º, n.os 4 e 7|cirs22}; {Decreto-Lei n.º 97/2026, ' +
-        'anexo III, artigo 6.º, n.º 2|dl97x3}, e {Decreto-Lei n.º 97/2026, artigo 15.º, n.º 2|dl97a15}; ' +
-        '{Decreto-Lei n.º 68/2019, artigo 20.º, n.º 2|dl68a20}; {artigo ' +
-        '71.º-A, n.º 3, do Estatuto dos Benefícios Fiscais|ebf71a}).' },
+      r: [
+        { p: 'Depende dos teus outros rendimentos: ao englobar, as rendas, depois das deduções, juntam-se a eles e ' +
+          'pagam as taxas gerais, por escalões, em vez da taxa autónoma, e a opção vale para todas as rendas da ' +
+          'categoria F do ano ({artigo 22.º, n.os 1 e 5|cirs22}; {artigo 68.º|cirs68}; {artigo 72.º, n.º ' +
+          '13|cirs72}). Faz a conta aos dois cenários antes de escolher.' },
+        { p: 'Se tens rendas isentas por um destes regimes, ao englobar elas entram também, não para pagarem imposto, ' +
+          'mas para determinar a taxa dos teus outros rendimentos ({artigo 22.º, n.os 4 e 7|cirs22}; {Decreto-Lei n.º 97/2026, ' +
+          'anexo III, artigo 6.º, n.º 2|dl97x3}, e {Decreto-Lei n.º 97/2026, artigo 15.º, n.º 2|dl97a15}; ' +
+          '{Decreto-Lei n.º 68/2019, artigo 20.º, n.º 2|dl68a20}; {artigo 71.º-A, n.º 3, do Estatuto dos Benefícios ' +
+          'Fiscais|ebf71a}):' },
+        { info: [
+          'O Regime Simplificado de Arrendamento Acessível.',
+          'O antigo Programa de Apoio ao Arrendamento.',
+          'Um programa municipal de arrendamento a custos acessíveis ou de alojamento estudantil.',
+        ] },
+      ] },
   ],
   aviso: {
     titulo: 'Uma nota de segurança',
@@ -1212,6 +1244,25 @@ function textoParaOsMotores(t) {
   const sem = semLigacoes(t);
   if (/[{}|]/.test(sem)) throw new Error('referência do guia mal escrita: ' + t);
   return sem;
+}
+
+/* Os blocos da resposta de uma pergunta frequente (KAN-205): um texto é um
+   parágrafo só; uma lista de blocos ({p} e {info}) fica como está.
+   Recebe: r — a resposta (texto ou [{p} | {info: [textos]}]).
+   Devolve: os blocos. */
+function blocosDaResposta(r) {
+  return typeof r === 'string' ? [{ p: r }] : r;
+}
+
+/* A resposta de uma pergunta frequente em texto corrido, para o FAQPage
+   (KAN-205): os parágrafos e as linhas das listas pela ordem, separados por
+   um espaço, sem as marcas das ligações. Cada linha de uma lista acaba em
+   ponto e o parágrafo que a apresenta em dois pontos (conferirPerguntas),
+   por isso o texto lê-se em frases, sem marcas de lista.
+   Recebe: r — a resposta (texto ou blocos).
+   Devolve: o texto simples. */
+export function textoDaResposta(r) {
+  return blocosDaResposta(r).flatMap((b) => (b.info ? b.info : [b.p])).map(textoParaOsMotores).join(' ');
 }
 
 /* As fontes oficiais do guia, todas com o endereço confirmado a abrir.
@@ -1643,7 +1694,8 @@ export function partesDaPagina(guia) {
    Recebe: guia — os dados do guia.
    Devolve: nada; falha alto com a resposta vazia, menos de 4 ou mais de 8
    perguntas, uma pergunta sem «?» no fim, com uma referência ou repetida,
-   uma resposta vazia, ou uma parte do guia com a chave da das perguntas. */
+   uma resposta vazia ou com blocos mal formados (conferirBlocosDaResposta),
+   ou uma parte do guia com a chave da das perguntas. */
 function conferirPerguntas(guia) {
   const nome = 'o guia ' + guia.slug;
   if (guia.resposta != null && (typeof guia.resposta !== 'string' || !guia.resposta.trim())) {
@@ -1662,12 +1714,46 @@ function conferirPerguntas(guia) {
     }
     // a pergunta vai no <summary>, que é um botão: nada clicável lá dentro
     if (/[{}|]/.test(q.p)) throw new Error(nome + ': uma pergunta sem referências (vão na resposta): ' + q.p);
-    if (typeof q.r !== 'string' || !q.r.trim()) throw new Error(nome + ': a pergunta sem resposta: ' + q.p);
+    if (typeof q.r === 'string' ? !q.r.trim() : !Array.isArray(q.r) || !q.r.length) {
+      throw new Error(nome + ': a pergunta sem resposta: ' + q.p);
+    }
+    if (Array.isArray(q.r)) conferirBlocosDaResposta(q.r, nome + ', «' + q.p + '»');
     if (vistas.has(q.p)) throw new Error(nome + ': a pergunta repetida: ' + q.p);
     vistas.add(q.p);
   }
   const ids = guia.partes.flatMap((p) => [p.id, ...(p.seccoes || []).map((s) => s.id)]);
   if (ids.includes(PERGUNTAS_ID)) throw new Error(nome + ': uma parte com a chave das perguntas: ' + PERGUNTAS_ID);
+}
+
+/* Os blocos de uma resposta em lista (KAN-205): só parágrafos ({p}) e
+   listas de factos ({info}), os que se leem numa resposta (o visto e a cruz
+   das deduções diriam «podes deduzir» a quem ouve). A resposta começa por um
+   parágrafo; uma lista vem a seguir ao parágrafo que a apresenta, acabado em
+   dois pontos, tem duas linhas ou mais, e cada linha acaba em ponto: assim o
+   texto corrido do FAQPage (textoDaResposta) lê-se em frases.
+   Recebe: bs — os blocos; onde — o guia e a pergunta, para o erro.
+   Devolve: nada; falha alto com o que está mal. */
+function conferirBlocosDaResposta(bs, onde) {
+  const texto = (t) => typeof t === 'string' && t.trim();
+  bs.forEach((b, i) => {
+    const chaves = b && typeof b === 'object' ? Object.keys(b) : [];
+    if (chaves.length !== 1 || !['p', 'info'].includes(chaves[0])) {
+      throw new Error(onde + ': um bloco da resposta é {p} ou {info}: ' + JSON.stringify(b));
+    }
+    if (b.p != null) {
+      if (!texto(b.p)) throw new Error(onde + ': um parágrafo vazio na resposta');
+      return;
+    }
+    if (i === 0) throw new Error(onde + ': a resposta começa por um parágrafo, antes da lista');
+    if (!Array.isArray(b.info) || b.info.length < 2 || !b.info.every(texto)) {
+      throw new Error(onde + ': uma lista da resposta tem duas linhas ou mais, nenhuma vazia');
+    }
+    if (bs[i - 1].p == null || !bs[i - 1].p.trim().endsWith(':')) {
+      throw new Error(onde + ': a lista vem a seguir ao parágrafo que a apresenta, acabado em «:»');
+    }
+    const solta = b.info.find((t) => !t.trim().endsWith('.'));
+    if (solta) throw new Error(onde + ': cada linha da lista acaba em ponto: ' + solta);
+  });
 }
 
 /* A resposta curta (KAN-213), logo por baixo do h1 e do parágrafo de
@@ -1695,14 +1781,21 @@ function respostaCurta(guia, cx) {
    baixo, com as referências em ligação. A pesquisa do browser abre a que
    tem o que se procura. Aberta, a pergunta passa à tinta da marca e o
    chevron vira para cima: o estado vê-se pela frente e pela forma.
-   Recebe: ps — as perguntas ([{p, r}]); nivel — o nível do título de cada
-   pergunta; cx — o guia que se desenha.
+   Uma resposta que enumera (KAN-205) vem em blocos: os parágrafos e as
+   listas de factos desenham-se como nas partes (bloco), com o ponto da
+   marca em cada linha de uma <ul>; uma resposta de um texto só continua
+   um parágrafo.
+   Recebe: ps — as perguntas ([{p, r}], r um texto ou [{p} | {info}]);
+   nivel — o nível do título de cada pergunta; cx — o guia que se desenha.
    Devolve: o HTML da lista. */
 function perguntasFrequentes(ps, nivel, cx) {
+  const resposta = (r) => (typeof r === 'string'
+    ? `<p>${comLigacoes(r, cx)}</p>`
+    : '\n          ' + r.map((b) => bloco(b, nivel, cx)).join('\n          ') + '\n        ');
   return `<div class="perguntas">
 ${ps.map((q) => `      <details class="pergunta">
         <summary><h${nivel} class="pergunta-p">${esc(q.p)}</h${nivel}>${icone(ABRIR, 'abrir')}</summary>
-        <div class="pergunta-r"><p>${comLigacoes(q.r, cx)}</p></div>
+        <div class="pergunta-r">${resposta(q.r)}</div>
       </details>`).join('\n')}
     </div>`;
 }
@@ -1807,7 +1900,7 @@ function dadosEstruturados(guia) {
   if (guia.perguntas) {
     grafo.push({ '@type': 'FAQPage', url: url + '#' + PERGUNTAS_ID, inLanguage: 'pt-PT',
       mainEntity: guia.perguntas.map((q) => ({ '@type': 'Question', name: textoParaOsMotores(q.p),
-        acceptedAnswer: { '@type': 'Answer', text: textoParaOsMotores(q.r) } })) });
+        acceptedAnswer: { '@type': 'Answer', text: textoDaResposta(q.r) } })) });
   }
   return blocoDeDados(grafo);
 }
@@ -2292,7 +2385,9 @@ h3,h4{font-size:20px;line-height:1.25}
 .pergunta-p{font-size:18px;line-height:1.35;color:inherit}
 .pergunta .i.abrir{width:20px;height:20px;color:var(--muted);transition:transform .2s var(--curva)}
 .pergunta[open] .i.abrir{transform:rotate(180deg);color:var(--accent-text)}
-.pergunta-r{padding:0 0 16px;max-width:70ch}
+.pergunta-r{padding:0 0 16px;max-width:70ch;display:flex;flex-direction:column;gap:12px}
+/* uma resposta em lista (KAN-205): a lista das partes, com as linhas mais juntas (8 px), como na nota */
+.pergunta-r .lista{gap:8px}
 .pergunta[open] .pergunta-r{animation:pergunta-chega .2s var(--curva)}
 @keyframes pergunta-chega{from{opacity:0;transform:translateY(-4px)}}
 @keyframes pergunta-funde{from{opacity:0}}

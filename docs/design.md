@@ -8330,7 +8330,15 @@ escuro forçado do Samsung Internet também); ao premir, a tinta da marca, sem
 encolher a linha. Todas fechadas ao chegar. Movimento: o chevron roda numa
 transição de .2s na --curva, e a resposta chega com opacidade e 4 px em .2s;
 fechar é de uma vez. Com menos movimento, o chevron vira sem rodar e a resposta
-chega só pela opacidade.
+chega só pela opacidade. Uma resposta que enumera (os casos, as condições, os
+exemplos, as colunas 01 e 02 do Anexo F) é uma lista a sério: o parágrafo que a
+apresenta, acabado em dois pontos e com as fontes que valem para a lista toda,
+e uma <ul> com a lista de factos das partes (o ponto da marca, com a borda na
+tinta da marca, que sobrevive ao escuro forçado), com 12 px entre os blocos da
+resposta e 8 px entre as linhas. Nos dados, é uma lista de blocos {p} e {info}
+em vez de um texto; uma resposta de uma frase ou de um assunto só continua um
+parágrafo. No FAQPage vai o mesmo texto, corrido
+(guia-vista.js:textoDaResposta).
 
 Os dados estruturados dos guias. Na raiz, o BreadcrumbList e o Article (com a
 resposta curta no abstract) e, num guia com perguntas, o FAQPage com cada

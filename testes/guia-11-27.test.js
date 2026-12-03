@@ -23,6 +23,11 @@ const html = await paginaGuia({ raiz: true }).text();
 const daPagina = ligacoesParaFora(html).map((l) => ({ ...l, href: l.href.replace(/&amp;/g, '&') }));
 const PAGINA_DO_ARTIGO = /\/legislacao-consolidada\/[a-z-]+\/\d{4}-\d+-\d+(?:[?#]|$)/;
 const ehArtigoDoDR = (f) => f.url.startsWith('https://diariodarepublica.pt/dr/') && /\b(?:artigos?|anexo)\s+[\dIVXL]/i.test(f.nome);
+// as fontes cujo título e epígrafe aparecem duas vezes no documento (o texto antigo primeiro), e o pedaço de texto,
+// só da redação em vigor, em que a ligação abre (KAN-205, 2026-12-03: o 101.º-B de 2014 diz 5 € e só a categoria E)
+const SO_NA_REDACAO_EM_VIGOR = {
+  cirs101b: 'Os rendimentos das categorias B, E e F, sempre que o montante de cada retenção seja inferior a',
+};
 
 /* O fragmento de texto de um endereço.  Recebe: u — o endereço.
    Devolve: {doc, titulo, epigrafe} ou null. */
@@ -48,6 +53,14 @@ describe('as ligações à lei abrem o documento no artigo', () => {
     const artigos = FONTES.filter(ehArtigoDoDR);
     assert.ok(artigos.length >= 42, 'os artigos do DR: ' + artigos.length);
     for (const f of artigos) {
+      // um artigo aditado pela Lei n.º 82-E/2014 aparece duas vezes no consolidado do Código do IRS, primeiro com o
+      // texto de 2014 e o mesmo título e epígrafe: a ligação abre num pedaço que só existe na redação em vigor
+      if (SO_NA_REDACAO_EM_VIGOR[f.id]) {
+        const m = /^(https:\/\/diariodarepublica\.pt\/dr\/legislacao-consolidada\/lei\/2014-70048167)#:~:text=([^&,]+)$/.exec(f.url);
+        assert.ok(m, 'o Código do IRS, num pedaço de texto: ' + f.id + ' → ' + f.url);
+        assert.equal(decodeURIComponent(m[2]), SO_NA_REDACAO_EM_VIGOR[f.id], f.id);
+        continue;
+      }
       const fr = fragmento(f.url);
       assert.ok(fr, 'com o fragmento de texto: ' + f.id + ' → ' + f.url);
       assert.match(fr.doc, /^https:\/\/diariodarepublica\.pt\/dr\/(?:legislacao-consolidada\/[a-z-]+\/\d{4}-\d+|detalhe\/[a-z-]+\/[\da-z-]+)$/, f.id);
