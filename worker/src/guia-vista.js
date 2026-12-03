@@ -144,8 +144,9 @@ const CRUZ = 'M6.5 6.5l11 11M17.5 6.5l-11 11';
 const AVISO = 'M12 8v5M12 16.5v.5M10.3 3.8L2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0z';
 const ESCUDO = 'M12 3l7 3v5.5c0 4.3-2.9 8-7 9.5-4.1-1.5-7-5.2-7-9.5V6z';
 const VOLTAR = 'M19 12H5M11 6l-6 6 6 6';
-// a seta de voltar ao topo (KAN-217): a do voltar, virada para cima
-const SUBIR = 'M12 19V5M6 11l6-6 6 6';
+// a seta de voltar ao topo (KAN-217): o mesmo desenho do «Topo» da app
+// (index.html:#toTop), a 20 px e com traço 2 (CSS_GUIA, .topo-seta .i)
+const SUBIR = 'M12 19V5M5 12l7-7 7 7';
 // a folha com as linhas de texto, a dos cartões da lista dos guias (a mesma do cartão do guia na montra)
 const DOCUMENTO = 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6';
 // a gaveta do cabeçalho (a mesma da montra, landing.js:gavetaDoCabecalho): as riscas e o chevron
@@ -2022,8 +2023,9 @@ ${qa}</body></html>`;
 }
 
 /* A seta de voltar ao topo (KAN-217): uma ligação para o <body id="topo">,
-   sem JavaScript, presa ao canto de baixo. Só aparece depois de a pessoa ter
-   descido um ecrã, e o salto é suave só sem «menos movimento»; tudo no CSS
+   sem JavaScript, igual ao «Topo» da app (index.html:#toTop): ao centro, em
+   baixo. Só aparece depois de a pessoa ter descido 420 px, como na app, e o
+   salto é suave só sem «menos movimento»; tudo no CSS
    (CSS_GUIA, «a seta de voltar ao topo»). Filha do <body> (o CSS pergunta-lhe
    o --descido), entre o </main> e o rodapé: no Tab vem a seguir ao «Criar
    conta grátis» do fecho, e o rodapé e a pílula do QA ficam como estavam.
@@ -2196,7 +2198,8 @@ export const CSS_GUIA = `/* As letras da app, auto-alojadas (a CSP só deixa fon
   --blur:rgba(242,243,246,.94);--marca:#2952D9;--marca-arco:#FFFFFF;
   --fecho-fundo:#2952D9;--fecho-tinta:#FFFFFF;--fecho-sub:#DCE4FB;
   --fecho-botao:#FFFFFF;--fecho-botao-tinta:#1D3FB0;--fecho-botao-hover:#E9EEFC;
-  --rapido:.12s;--curva:cubic-bezier(.22,1,.36,1)}
+  --rapido:.12s;--medio:.2s;--curva:cubic-bezier(.22,1,.36,1);--curva-sai:cubic-bezier(.4,0,1,1);
+  --sombra-topo:0 8px 22px rgba(0,0,0,.24)}
 @media(prefers-color-scheme:dark){:root{
   --bg:#0B111E;--card:#141C2C;--tint:#1A2335;--press:#253049;
   --ink:#E9EDF5;--muted:#AEB7C9;--faint:#8C96AB;--line:#253049;--line2:#33405C;
@@ -2591,40 +2594,48 @@ mark.preencher{background:var(--accent-soft);color:var(--accent-text);font-weigh
 
 /* ------------------------------------------------- a seta de voltar ao topo
    KAN-217: um guia tem 36 a 49 ecrãs de um telemóvel. A seta é uma ligação
-   para o <body id="topo"> (guia-vista.js:setaDoTopo), presa ao canto de
-   baixo, por cima da área segura, em vidro como o cabeçalho: 48 px, o
-   contorno e a seta na tinta da frente (o escuro forçado do Samsung Internet
-   mexe no fundo, e a frente sobrevive).
-   Aparece depois de um ecrã de descida, sem JavaScript: o --descido do body
-   passa de 0 a 1 quando o scroll da página chega aos 100svh (uma animação
-   presa ao scroll, em degrau), e a seta pergunta-o ao body com uma consulta
-   de estilo. A entrada e a saída são transições (200 ms a entrar, 150 a
-   sair, a curva da casa), que se retomam a meio se a pessoa sobe e desce;
-   com «menos movimento», só a opacidade. Um motor sem animações presas ao
-   scroll mostra a seta sempre: nunca fica escondida sem forma de a ver.
+   para o <body id="topo"> (guia-vista.js:setaDoTopo), igual ao «Topo» da app
+   (index.html:#toTop, a .totop do estilos.css), para quem usa a app a
+   reconhecer: um círculo de 44 px ao centro, a 20 px do fundo por cima da
+   área segura, no fundo do cartão com o contorno da linha e a sombra da app,
+   e a seta com haste a 20 px e traço 2, na tinta da frente (o escuro forçado
+   do Samsung Internet mexe no fundo, e a frente sobrevive). Premida, encolhe
+   para .94 e escurece para o --press; o foco é o anel da app. Nada muda ao
+   passar o rato, como na app.
+   Aparece aos 420 px de descida, como na app (componentes.js, o ouvinte de
+   scroll do #toTop), mas sem JavaScript: o --descido do body passa de 0 a 1
+   quando o scroll da página chega aos 420 px (uma animação presa ao scroll,
+   em degrau), e a seta pergunta-o ao body com uma consulta de estilo. A
+   entrada e a saída são as da app: opacidade e um resto de escala (.9 → 1),
+   em --medio, com a --curva a entrar e a --curva-sai a sair, e a visibility
+   só no fim da saída; transições, que se retomam a meio se a pessoa sobe e
+   desce à volta dos 420. Com «menos movimento», só a opacidade. Um motor sem
+   animações presas ao scroll mostra a seta sempre: nunca fica escondida sem
+   forma de a ver.
    No fim da página, o rodapé ganha folga por baixo, para a seta pousar no
-   vazio e não tapar as ligações dele nem o cartão do fecho. No dev, a pílula
-   do QA (equipa-qa.js:pilulaDasPaginas) arrasta-se e encaixa num dos lados
-   (data-lado): a seta vai para o outro, e nunca ficam uma por cima da outra. */
-.topo-seta{position:fixed;z-index:15;right:calc(16px + env(safe-area-inset-right));
-  bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;
-  width:48px;height:48px;border-radius:999px;background:var(--blur);
-  -webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%);
-  border:1px solid var(--line2);color:var(--ink);text-decoration:none;-webkit-tap-highlight-color:transparent;
-  transition:opacity .2s var(--curva),transform .2s var(--curva),visibility 0s,
-    border-color var(--rapido) var(--curva),color var(--rapido) var(--curva)}
-.topo-seta .i{width:24px;height:24px}
-.topo-seta:active{transform:scale(.97);transition-duration:var(--rapido)}
-.topo-seta:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-body:has(.qa-pilula[data-lado="dir"]) .topo-seta{right:auto;left:calc(16px + env(safe-area-inset-left))}
+   vazio e não tapar as ligações dele nem o cartão do fecho. Ao centro, a
+   seta não se cruza com a pílula do QA do dev, que encaixa sempre num dos
+   lados a 12 px da borda (124 px de largura, medidos a 384 px de ecrã). */
+.topo-seta{position:fixed;z-index:15;left:0;right:0;margin-inline:auto;bottom:calc(20px + env(safe-area-inset-bottom));
+  display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:var(--sombra-topo);
+  text-decoration:none;-webkit-tap-highlight-color:transparent;
+  transition:opacity var(--medio) var(--curva),transform var(--medio) var(--curva),
+    background-color var(--rapido) var(--curva),border-color var(--rapido) var(--curva),color var(--rapido) var(--curva),
+    visibility 0s}
+.topo-seta .i{width:20px;height:20px;stroke-width:2}
+.topo-seta:active{transform:scale(.94);background:var(--press)}
+.topo-seta:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 body:has(> .topo-seta) .rodape{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 @property --descido{syntax:'<integer>';inherits:false;initial-value:0}
 @keyframes descido{from{--descido:0}to{--descido:1}}
 @supports (animation-timeline:scroll()){
-  body{animation:descido steps(1,end) both;animation-timeline:scroll(root);animation-range:0 100svh}
+  body{animation:descido steps(1,end) both;animation-timeline:scroll(root);animation-range:0 420px}
   @container style(--descido:0){
-    .topo-seta{opacity:0;transform:translateY(8px) scale(.96);visibility:hidden;
-      transition:opacity .15s var(--curva),transform .15s var(--curva),visibility 0s linear .15s}
+    .topo-seta{opacity:0;transform:scale(.9);visibility:hidden;
+      transition:opacity var(--medio) var(--curva-sai),transform var(--medio) var(--curva-sai),
+        background-color var(--rapido) var(--curva),border-color var(--rapido) var(--curva),color var(--rapido) var(--curva),
+        visibility 0s var(--medio)}
   }
 }
 @media print{.topo-seta{display:none}}
@@ -2643,7 +2654,6 @@ body:has(> .topo-seta) .rodape{padding-bottom:calc(80px + env(safe-area-inset-bo
   .minuta-copiar:hover:not([data-estado]){border-color:var(--accent);color:var(--accent-text)}
   a.ref:hover{text-decoration-thickness:2px}
   .pergunta summary:hover{color:var(--accent-text)}
-  .topo-seta:hover{border-color:var(--accent);color:var(--accent-text)}
 }
 
 /* ------------------------------------------------------------ telemóvel */

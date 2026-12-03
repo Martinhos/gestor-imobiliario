@@ -164,7 +164,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-03 · A resposta curta e as perguntas frequentes nos guias (KAN-213)
 - 2026-12-03 · O guia do IRS: as respostas do KAN-205 e duas correções (KAN-205)
 - 2026-12-03 · O aviso do Discord liga ao pedido no back office, e a procura acha pelo id (KAN-219)
-- 2026-12-03 · A seta de voltar ao topo nos guias, sem JavaScript (KAN-217)
+- 2026-12-03 · A seta de voltar ao topo nos guias, igual à da app e sem JavaScript (KAN-217)
 - 2026-12-03 · A cláusula de atualização não tem teto na lei, mas tem limites (KAN-213)
 - 2026-12-03 · As respostas das perguntas frequentes em lista, e «no Modelo 3» (KAN-205, KAN-213)
 - 2026-12-03 · O guia «Renda em atraso» (KAN-198)
@@ -5491,15 +5491,21 @@ limite) passa a ligar ao sítio dele no back office do ambiente de onde veio, e 
 o curto ou o começo) e mostra-o em qualquer separador e em qualquer estado: um id é único, e quem o cola não sabe se é
 um pedido ou um erro. O papel continua a mandar no que se vê (o suporte não vê os erros técnicos pelo id).
 
-## 2026-12-03 · A seta de voltar ao topo nos guias, sem JavaScript (KAN-217)
+## 2026-12-03 · A seta de voltar ao topo nos guias, igual à da app e sem JavaScript (KAN-217)
 
-Os guias têm 36 a 49 ecrãs de telemóvel, e quem acaba uma parte não tinha como voltar ao índice sem arrastar. A seta
-aparece depois de um ecrã de descida só com CSS (uma animação presa ao scroll que muda um número no body, e uma
-consulta de estilo na seta), para as páginas continuarem sem JavaScript e com a CSP estrita: a entrada e a saída são
-transições, que se retomam a meio, em vez de uma opacidade arrastada pelo scroll. O salto suave fica preso ao
-#topo:target, e não ao html inteiro, porque o scroll-behavior:smooth global fazia deslizar 4 000 a 30 000 px ao abrir
-uma página com âncora; preso ao foco da seta também não servia (o salto tira o foco antes de começar). A lista
-/guias, com 2,6 ecrãs, fica sem seta.
+Os guias têm 36 a 49 ecrãs de telemóvel, e quem acaba uma parte não tinha como voltar ao índice sem arrastar. A
+primeira seta era redonda, em vidro como o cabeçalho, de 48 px e no canto de baixo à direita; o Martinho testou-a e
+pediu, a 2026-12-03: «A seta deve ser igual à que está na app (por exemplo na visão geral)». Ficou igual ao «Topo» da
+app (a .totop): o mesmo desenho, os 44 px, o fundo, o contorno e a sombra, ao centro em baixo, o mesmo limiar de 420
+px, a mesma entrada e saída, o mesmo premido e o mesmo foco, para quem usa a app reconhecer o botão nos guias. O
+mecanismo é que não é o da app: os guias continuam sem JavaScript e com a CSP estrita, por isso a seta aparece por
+uma animação presa ao scroll que muda um número no body e uma consulta de estilo na seta; a entrada e a saída são
+transições, que se retomam a meio, em vez de uma opacidade arrastada pelo scroll. A única diferença à vista é a
+altura no telemóvel: na app a seta sobe a 92 px para ficar por cima da barra de baixo; os guias não têm barra e ficam
+nos 20 px da app no computador. O salto suave fica preso ao #topo:target, e não ao html inteiro, porque o
+scroll-behavior:smooth global fazia deslizar 4 000 a 30 000 px ao abrir uma página com âncora; preso ao foco da seta
+também não servia (o salto tira o foco antes de começar). A regra que passava a seta para a esquerda quando a pílula
+do QA estava à direita saiu: ao centro, as duas nunca se cruzam. A lista /guias, com 2,6 ecrãs, fica sem seta.
 
 ## 2026-12-03 · A cláusula de atualização não tem teto na lei, mas tem limites (KAN-213)
 
