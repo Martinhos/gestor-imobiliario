@@ -15,9 +15,10 @@ import { GUIA as ATUALIZAR_A_RENDA } from './atualizar-a-renda.js';
 import { GUIA as RENDA_MODERADA } from './renda-moderada-e-rsaa.js';
 import { GUIA as RENDA_EM_ATRASO } from './renda-em-atraso.js';
 import { GUIA as RECIBOS_DE_RENDA } from './recibos-de-renda.js';
+import { GUIA as COMUNICAR_O_CONTRATO } from './comunicar-o-contrato.js';
 
 // os guias, pela ordem da lista: o do IRS primeiro, que é o que mais se procura
-export const GUIAS = [GUIA_IRS, ATUALIZAR_A_RENDA, RENDA_MODERADA, RENDA_EM_ATRASO, RECIBOS_DE_RENDA];
+export const GUIAS = [GUIA_IRS, ATUALIZAR_A_RENDA, RENDA_MODERADA, RENDA_EM_ATRASO, RECIBOS_DE_RENDA, COMUNICAR_O_CONTRATO];
 
 /* Um guia do registo pelo endereço.
    Recebe: slug — o que vem depois de /guias/ (texto).
