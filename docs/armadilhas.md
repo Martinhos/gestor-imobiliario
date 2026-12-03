@@ -665,3 +665,12 @@ Uma lei que muda as taxas do IRS a meio do ano pode aplicar-se ao ano inteiro se
 preâmbulo (KAN-208). Ao rever as regras de um ano (web/app/irs-2026.js e os seguintes) lê-se o preâmbulo e a nota de alterações do artigo no Código
 consolidado do Diário da República, e não só o «em vigor a partir de». O DR só mostra o articulado num browser a
 sério (o WebFetch não o vê).
+
+## Um campo realçado como bloco em linha parte a linha à volta dele
+Um display:inline-block conta como um objeto para quebrar linhas: o Chromium parte entre ele e um «&nbsp;€» ou uma
+vírgula a seguir, e o € ou a vírgula começam a linha seguinte. Na carta dos guias, o campo e o que se lhe cola vão
+juntos num .junto, que é o bloco em linha (guia-vista.js:minuta); o realce fica no <mark> de dentro, em linha, para
+seguir o texto quando o campo é mais largo do que a folha.
+
+## A área de transferência no Windows devolve CR LF
+Numa prova com o Chromium no Windows, o navigator.clipboard.readText() devolve as quebras de linha como CR LF, mesmo que se tenha escrito só LF; o Android não. Normaliza antes de comparar.

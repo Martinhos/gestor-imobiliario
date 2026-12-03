@@ -128,6 +128,8 @@ const DOCUMENTO = 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6';
 // a gaveta do cabeçalho (a mesma da montra, landing.js:gavetaDoCabecalho): as riscas e o chevron
 const MENU = 'M4 7h16M4 12h16M4 17h16';
 const SEGUIR = 'M9 6l6 6-6 6';
+// o copiar da carta (KAN-212): a folha da frente e a de trás, a espreitar por cima e à esquerda
+const COPIAR = 'M11 9h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4';
 
 /* As fontes oficiais, pela ordem do guia, cada uma com a chave (`id`) por
    que o texto, os blocos `fonte` e o `ir` a citam, e o endereço confirmado a
@@ -1252,26 +1254,176 @@ ${res.linhas.map((l, i) => `        <div${i === destaque ? ' class="destaque"' :
     </div>`;
 }
 
-/* Uma carta para copiar (o bloco `minuta`): o título, a linha que diz como
-   se usa, e a carta, legível como uma carta, com cada [campo a preencher]
-   realçado. O realce diz-se pela frente — a tinta cobalto, o peso e o
-   sublinhado pontilhado —, e não só pelo fundo, que o escuro forçado do
-   Samsung Internet troca. Os parênteses retos ficam à vista: quem copia a
-   carta leva-os, e sabe o que falta trocar. Uma quebra de linha num
-   parágrafo (uma morada, a assinatura) passa a <br>.
-   Recebe: m — {titulo, paragrafos}; nivel — o nível do título; cx — o guia
-   que se desenha. Devolve: o HTML do bloco. */
+/* O aviso de todas as cartas dos guias (KAN-210): é uma proposta, e
+   confirmar e adaptar o texto antes de o enviar é de quem o envia. Fica por
+   cima da carta, na caixa âmbar das notas, à vista antes de se copiar. */
+export const AVISO_DA_MINUTA = {
+  titulo: 'Esta carta é só uma proposta',
+  texto: 'Foi escrita a partir da lei, mas não conhece o teu contrato. Confirmar o texto e adaptá-lo ao teu caso, ' +
+    'antes de a enviares, é sempre responsabilidade tua, como senhorio.',
+};
+
+/* As partes de uma carta portuguesa, pela ordem em que se escreve, e as que
+   uma carta dos guias tem de ter (o registo e o assunto podem faltar).
+   Cada parte é um texto; o corpo é uma lista de parágrafos; uma quebra de
+   linha (\n) junta as linhas de um bloco, como o nome e a morada. */
+const PARTES_DA_CARTA = ['remetente', 'destinatario', 'data', 'registo', 'assunto', 'saudacao', 'corpo', 'fecho', 'assinatura'];
+const PARTES_OPCIONAIS = ['registo', 'assunto'];
+
+/* Os blocos de uma carta dos guias pela ordem da carta, um por parágrafo
+   (cada parágrafo do corpo é um bloco), com o papel de cada um.
+   Recebe: m — a minuta ({titulo, remetente, destinatario, data, registo?,
+   assunto?, saudacao, corpo: [], fecho, assinatura}).
+   Devolve: [{papel, texto}]; falha alto com uma parte obrigatória em falta
+   (a carta saía sem ela) ou com o formato antigo ({paragrafos}). */
+export function blocosDaMinuta(m) {
+  if (!m || m.paragrafos) throw new Error('minuta no formato antigo: escreve-a por partes (' + PARTES_DA_CARTA.join(', ') + ')');
+  const blocos = [];
+  for (const papel of PARTES_DA_CARTA) {
+    const v = m[papel];
+    const vazio = papel === 'corpo' ? !Array.isArray(v) || !v.length || v.some((t) => typeof t !== 'string' || !t.trim())
+      : typeof v !== 'string' || !v.trim();
+    if (vazio) {
+      if (PARTES_OPCIONAIS.includes(papel) && v == null) continue;
+      throw new Error('minuta «' + (m.titulo || '?') + '» sem ' + papel);
+    }
+    if (papel === 'corpo') for (const t of v) blocos.push({ papel, texto: t });
+    else blocos.push({ papel, texto: v });
+  }
+  return blocos;
+}
+
+/* O texto que o botão «Copiar a carta» leva para a área de transferência:
+   a carta em texto simples, um bloco por parágrafo, uma linha em branco
+   entre blocos, as linhas de um bloco (a morada) seguidas, os [campos] como
+   estão e as referências sem as chavetas.
+   Recebe: m — a minuta (blocosDaMinuta). Devolve: o texto. */
+export function textoDaMinuta(m) {
+  return blocosDaMinuta(m).map((b) => semLigacoes(b.texto)).join('\n\n');
+}
+
+/* Uma carta para copiar (o bloco `minuta`): o título, o aviso de que é uma
+   proposta (AVISO_DA_MINUTA, à vista antes de a copiar), a linha que diz
+   como se usa, e a carta na sua folha, com o botão de copiar no canto de
+   cima à direita (KAN-212).
+
+   A carta lê-se como uma carta portuguesa (KAN-211): o remetente e o
+   destinatário em blocos (o nome e a morada juntos, numa linha cada), a
+   localidade e a data à direita, o registo, o assunto realçado, a
+   saudação, o corpo, o fecho e o espaço para assinar. Cada bloco é um <p>
+   com a classe do papel (carta-remetente…; o corpo vai sem classe), e o CSS
+   dá-lhe o espaço. Nada de <div> dentro da .minuta-carta: os testes das
+   referências tiram as cartas pela primeira </div>.
+
+   Cada [campo a preencher] vai realçado pela frente — a tinta cobalto, o
+   peso e o sublinhado pontilhado —, e não só pelo fundo, que o escuro
+   forçado do Samsung Internet troca; os parênteses retos ficam à vista:
+   quem copia a carta leva-os, e sabe o que falta trocar. Cada campo vai
+   num .junto, com o que se lhe cola — o € a seguir (com um espaço que não
+   parte), a vírgula, o ponto, os parênteses —, que o CSS faz bloco em
+   linha: o campo fica inteiro na linha quando cabe, e passa à seguinte
+   quando não cabe, sem deixar uma vírgula ou um € a começar a linha.
+
+   O botão nasce escondido (hidden) e só o /paginas/guia.js (GUIAO_GUIA) o
+   mostra, quando há área de transferência; leva no data-texto o texto da
+   carta (textoDaMinuta), para o que se copia ser o dos dados e não o que o
+   browser desenhou. Sem JavaScript a carta lê-se e seleciona-se à mão, e a
+   linha de como se usa diz isso; com ele, a linha fala do botão.
+   Recebe: m — a minuta (blocosDaMinuta); nivel — o nível do título; cx — o
+   guia que se desenha. Devolve: o HTML do bloco. */
 function minuta(m, nivel, cx) {
   const id = 'min-' + (++cx.n);
+  const blocos = blocosDaMinuta(m);
   const campos = (html) => html.replace(/\[([^\]\n<>]+)\]/g, '<mark class="preencher">[$1]</mark>');
+  const paragrafo = (b) => {
+    const html = campos(comLigacoes(b.texto, cx)).replace(/<\/mark> €/g, '</mark>&nbsp;€')
+      .replace(/\(?<mark class="preencher">[^<]*<\/mark>(?:&nbsp;€|[,.;:)])*/g, '<span class="junto">$&</span>')
+      .replace(/\n/g, '<br>');
+    return `          <p${b.papel === 'corpo' ? '' : ` class="carta-${b.papel}"`}>${html}</p>`;
+  };
   return `<div class="minuta">
       <h${nivel} class="minuta-tit" id="${id}">${esc(m.titulo)}</h${nivel}>
-      <p class="minuta-uso">Copia o texto e troca o que está ${campos('[entre parênteses retos]')} pelos teus dados.</p>
-      <div class="minuta-carta" role="group" aria-labelledby="${id}">
-${m.paragrafos.map((p) => `        <p>${campos(comLigacoes(p, cx)).replace(/\n/g, '<br>')}</p>`).join('\n')}
+      <div class="nota minuta-aviso" role="note">
+        ${icone(AVISO, 'aviso')}
+        <div class="nota-corpo">
+          <p class="nota-tit">${esc(AVISO_DA_MINUTA.titulo)}</p>
+          <p>${esc(AVISO_DA_MINUTA.texto)}</p>
+        </div>
+      </div>
+      <p class="minuta-uso"><span class="uso-sem-botao">Seleciona e copia o texto</span><span class="uso-com-botao" hidden>Copia a carta com o botão ao canto</span> e troca o que está ${campos('[entre parênteses retos]')} pelos teus dados.</p>
+      <div class="minuta-folha">
+        <button class="minuta-copiar" type="button" hidden aria-label="Copiar a carta" data-texto="${esc(textoDaMinuta(m))}">${icone(COPIAR, 'copiar')}${icone(VISTO, 'visto')}</button>
+        <span class="minuta-estado" aria-hidden="true"></span>
+        <span class="so-leitor minuta-anuncio" role="status" aria-live="polite"></span>
+        <div class="minuta-carta" role="group" aria-labelledby="${id}">
+${blocos.map(paragrafo).join('\n')}
+        </div>
       </div>
     </div>`;
 }
+
+/* Se um guia tem alguma carta para copiar (o bloco `minuta`, em qualquer
+   parte, secção ou grupo): só então a página carrega o /paginas/guia.js.
+   Recebe: guia — os dados do guia. Devolve: verdadeiro ou falso. */
+function temMinuta(guia) {
+  const ha = (blocos) => (blocos || []).some((b) => b.minuta || (b.grupo && ha(b.blocos)));
+  return guia.partes.some((s) => ha(s.blocos) || (s.seccoes || []).some((x) => ha(x.blocos)));
+}
+
+/* O JavaScript das páginas dos guias, servido em /paginas/guia.js
+   (paginas-recursos.js) e carregado com defer só nas páginas com uma carta
+   (temMinuta): mostra o botão «Copiar a carta» de cada minuta quando há área
+   de transferência (navigator.clipboard), troca a linha de como se usa pela
+   que fala do botão, e copia o data-texto do botão (guia-vista.js:
+   textoDaMinuta). A confirmação, «Carta copiada», vê-se ao lado do botão
+   (o visto no lugar do ícone e a pílula) e ouve-se (um role="status" só
+   para o leitor de ecrã, ao lado da pílula); volta ao normal ao fim de
+   2 s. Uma falha diz-se também, e fica 5 s: quem lê tem de a ler. Sem área de transferência não muda
+   nada: a carta lê-se e seleciona-se à mão. O movimento (a troca do ícone e
+   a pílula) é do CSS, por transições, que um segundo toque retoma a meio.
+   Não fala com o rasto: as páginas dos guias não o carregam. */
+export const GUIAO_GUIA = String.raw`(function () {
+  'use strict';
+  var area = navigator.clipboard;
+  if (!area || typeof area.writeText !== 'function') return;
+  var COPIADA = 'Carta copiada';
+  var FALHOU = 'Não foi possível copiar. Seleciona o texto e copia-o à mão.';
+  Array.prototype.forEach.call(document.querySelectorAll('.minuta-copiar[data-texto]'), function (botao) {
+    var folha = botao.parentNode;
+    var estado = folha.querySelector('.minuta-estado');
+    var anuncio = folha.querySelector('.minuta-anuncio');
+    var minuta = folha.parentNode;
+    var espera = 0;
+    if (!estado || !anuncio) return;
+    Array.prototype.forEach.call(minuta.querySelectorAll('.uso-sem-botao'), function (s) { s.hidden = true; });
+    Array.prototype.forEach.call(minuta.querySelectorAll('.uso-com-botao'), function (s) { s.hidden = false; });
+    botao.hidden = false;
+    function mostrar(qual, texto) {
+      clearTimeout(espera);
+      botao.setAttribute('data-estado', qual);
+      estado.setAttribute('data-estado', qual);
+      estado.textContent = texto;
+      estado.setAttribute('data-visivel', '');
+      /* o leitor de ecrã só ouve o que muda: o anúncio esvazia-se e volta a
+         escrever-se, para um segundo toque se ouvir outra vez (a pílula, à
+         vista, não pisca) */
+      anuncio.textContent = '';
+      setTimeout(function () { anuncio.textContent = texto; }, 60);
+      espera = setTimeout(function () {
+        botao.removeAttribute('data-estado');
+        estado.removeAttribute('data-visivel');
+        espera = setTimeout(function () { estado.textContent = ''; estado.removeAttribute('data-estado'); anuncio.textContent = ''; }, 250);
+      }, qual === 'falhou' ? 5000 : 2000);
+    }
+    botao.addEventListener('click', function () {
+      var texto = botao.getAttribute('data-texto');
+      var promessa;
+      try { promessa = area.writeText(texto); } catch (e) { promessa = Promise.reject(e); }
+      Promise.resolve(promessa).then(function () { mostrar('copiado', COPIADA); }, function () { mostrar('falhou', FALHOU); });
+    });
+  });
+})();
+`;
 
 /* O cartão da app (o bloco `app`), no sítio do guia em que o leitor acabou
    de perceber o trabalho que a app lhe poupa: a marca da casa, o título, o
@@ -1387,9 +1539,11 @@ function dadosEstruturados(guia) {
 /* A cabeça do documento, a mesma em todas as páginas dos guias: as letras, a
    folha, as cores do browser e, na raiz, o que os motores e as redes leem
    (robots, canonical sem consulta, og e os dados estruturados). Fora da raiz,
-   noindex e mais nada.
+   noindex e mais nada. Numa página com uma carta para copiar, o
+   /paginas/guia.js (GUIAO_GUIA), com defer.
    Recebe: op — {titulo, descricao, raiz, caminho (o endereço canónico, sem
-   consulta), tipo (o og:type), dados (o HTML do bloco de dados)}.
+   consulta), tipo (o og:type), dados (o HTML do bloco de dados), guiao
+   (verdadeiro numa página com carta: temMinuta)}.
    Devolve: o HTML de <!doctype html> até ao <body>. */
 function cabecaDoDocumento(op) {
   const naRaiz = op.raiz
@@ -1417,7 +1571,7 @@ ${naRaiz}
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/paginas/guia.css">
+<link rel="stylesheet" href="/paginas/guia.css">${op.guiao ? '\n<script src="/paginas/guia.js" defer></script>' : ''}
 </head><body>`;
 }
 
@@ -1544,7 +1698,7 @@ export function paginaGuia(op) {
     </div>
   </aside>` : '';
   const html = `${cabecaDoDocumento({ titulo: guia.h1, descricao: guia.descricao, raiz, caminho, tipo: 'article',
-    dados: raiz ? dadosEstruturados(guia) : '' })}
+    dados: raiz ? dadosEstruturados(guia) : '', guiao: temMinuta(guia) })}
 ${cabecalhoDasPaginas(inicio, false)}
 <main class="wrap" id="conteudo">
   ${caminhoDasPaginas(inicio, guia.nomeCurto)}
@@ -1869,18 +2023,75 @@ h3,h4{font-size:20px;line-height:1.25}
 .calc-nota{font-size:14px;color:var(--muted);max-width:70ch}
 
 /* ------------------------------------------------------------ a minuta
-   A carta para copiar: legível como uma carta (a largura de leitura, os
-   parágrafos afastados), num painel no tom de fundo. Cada [campo] diz-se
-   pela frente — a tinta cobalto, o peso e o sublinhado pontilhado —, com o
-   fundo suave por cima. */
+   A carta para copiar: o aviso de que é uma proposta (a caixa âmbar das
+   notas), a linha de como se usa, e a carta numa folha no tom de fundo, com
+   o botão de copiar no canto de cima à direita.
+
+   A carta por blocos, como uma carta portuguesa (KAN-211): 16 entre os
+   parágrafos do corpo; 24 entre os blocos de cima (o remetente, o
+   destinatário, a data, a saudação); a data à direita; o registo mais
+   pequeno, o assunto a 600; 48 por cima da assinatura, o espaço para
+   assinar. Onde a folha tem largura (480 ou mais, uma pergunta ao contentor
+   e não ao ecrã), o destinatário e a data passam à metade da direita, como
+   na carta em papel. As linhas de um bloco (o nome e a morada) seguem-se,
+   sem espaço de parágrafo.
+
+   Cada [campo] diz-se pela frente — a tinta cobalto, o peso e o sublinhado
+   pontilhado —, com o fundo suave por cima. Dentro da carta vai num
+   .junto (com a pontuação e o € que se lhe colam), um bloco em linha:
+   inteiro na linha quando cabe, a passar para a linha seguinte quando não
+   cabe, e só se parte por dentro se for mais largo do que a folha — e aí o
+   realce segue o texto, linha a linha, como o resto da carta. */
 .minuta{display:flex;flex-direction:column;gap:12px}
 .minuta-tit{font-size:20px;line-height:1.25}
+.minuta-aviso{max-width:70ch}
 .minuta-uso{font-size:14px;color:var(--muted);max-width:70ch}
-.minuta-carta{display:flex;flex-direction:column;gap:16px;max-width:70ch;padding:clamp(16px,4vw,32px);border-radius:12px;
+.minuta-folha{position:relative;max-width:70ch;container-type:inline-size}
+.minuta-carta{display:flex;flex-direction:column;gap:16px;padding:clamp(16px,4vw,32px);border-radius:12px;
   background:var(--tint);border:1px solid var(--line)}
+.carta-destinatario,.carta-data,.carta-saudacao{margin-top:8px}
+.carta-data{text-align:right}
+.carta-registo{font-size:14px;font-weight:600}
+.carta-assunto{font-weight:600}
+.carta-assinatura{margin-top:32px}
+@container (min-width:480px){
+  .carta-destinatario{margin-left:50%}
+}
 mark.preencher{background:var(--accent-soft);color:var(--accent-text);font-weight:600;border-radius:4px;padding:0 2px;
   text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:3px;
   -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.minuta-carta .junto{display:inline-block;max-width:100%}
+
+/* O botão de copiar (KAN-212): 44 de lado, a 4 do canto da folha (raio 12
+   − 4 = 8), por cima da carta; o primeiro bloco afasta-se dele. Nasce
+   escondido, e só o guião o mostra. O estado vê-se pela frente — o visto no
+   lugar do ícone, a tinta e o contorno verdes (ou vermelhos, numa falha) —,
+   que o escuro forçado do Samsung Internet deixa. A pílula ao lado diz o
+   que aconteceu e não apanha toques. O movimento: o ícone troca por
+   opacidade e escala (de .6, nunca de 0), e a pílula chega de 8 px à
+   direita, os dois em 160 ms na curva da casa, por transições — um segundo
+   toque retoma a meio. */
+.minuta-copiar{position:absolute;top:4px;right:4px;z-index:1;display:inline-flex;align-items:center;justify-content:center;
+  width:44px;height:44px;padding:0;border-radius:8px;border:1px solid var(--line2);background:var(--card);color:var(--ink);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:transform var(--rapido) var(--curva),color var(--rapido) var(--curva),border-color var(--rapido) var(--curva)}
+.minuta-copiar[hidden]{display:none}
+.minuta-copiar:not([hidden]) ~ .minuta-carta > :first-child{padding-right:40px}
+.minuta-copiar .i{position:absolute;width:20px;height:20px;transition:opacity .16s var(--curva),transform .16s var(--curva)}
+.minuta-copiar .visto{opacity:0;transform:scale(.6)}
+.minuta-copiar[data-estado="copiado"]{color:var(--in);border-color:var(--in)}
+.minuta-copiar[data-estado="copiado"] .copiar{opacity:0;transform:scale(.6)}
+.minuta-copiar[data-estado="copiado"] .visto{opacity:1;transform:none}
+.minuta-copiar[data-estado="falhou"]{color:var(--danger);border-color:var(--danger)}
+.minuta-copiar:active{transform:scale(.97)}
+.minuta-copiar:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.minuta-estado{position:absolute;top:10px;right:56px;z-index:1;max-width:calc(100% - 72px);min-height:32px;
+  display:flex;align-items:center;padding:4px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line2);
+  color:var(--ink);font-size:14px;font-weight:600;line-height:1.3;pointer-events:none;
+  opacity:0;transform:translateX(8px);transition:opacity .16s var(--curva),transform .16s var(--curva)}
+.minuta-estado[data-visivel]{opacity:1;transform:none}
+.minuta-estado[data-estado="copiado"]{color:var(--in);border-color:var(--in)}
+.minuta-estado[data-estado="falhou"]{color:var(--danger);border-color:var(--danger)}
 
 /* ------------------------------------------------------------ o cartão da app
    Da família do fecho (o cobalto, aqui no tom suave, para não pesar a meio
@@ -1963,6 +2174,7 @@ mark.preencher{background:var(--accent-soft);color:var(--accent-text);font-weigh
   .fecho a.btn.claro:hover{background:var(--fecho-botao-hover);border-color:var(--fecho-botao-hover)}
   .indice a:hover,.rodape a:hover{text-decoration:underline}
   .caminho a:hover{text-decoration-color:currentColor}
+  .minuta-copiar:hover:not([data-estado]){border-color:var(--accent);color:var(--accent-text)}
   a.ref:hover{text-decoration-thickness:2px}
 }
 
@@ -2048,7 +2260,9 @@ a.btn[aria-current="page"]{color:var(--accent-text);text-decoration:underline;te
   .gaveta-painel a:hover{color:var(--accent-text)}
 }
 
-@media(prefers-reduced-motion:reduce){a.btn:active,button.btn:active,.gaveta-botao:active,.guia-item:has(a:active){transform:none}.gaveta-painel{animation:none}}
+@media(prefers-reduced-motion:reduce){a.btn:active,button.btn:active,.gaveta-botao:active,.guia-item:has(a:active),.minuta-copiar:active{transform:none}.gaveta-painel{animation:none}
+  /* o copiar: a troca do ícone e a pílula só pela opacidade, sem escala nem deslize */
+  .minuta-copiar .i,.minuta-estado{transform:none!important}}
 /* quem pediu menos transparência recebe o cabeçalho sólido, e quem pediu
    mais contraste recebe contornos e texto secundário que se veem */
 @media(prefers-reduced-transparency:reduce){

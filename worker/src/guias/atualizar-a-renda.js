@@ -191,25 +191,26 @@ export const GUIA = {
         { p: 'Quando tens de enviar a segunda carta, os 30 dias de antecedência só contam a partir do dia em que ela ' +
           'conta como recebida. A renda nova chega mais tarde.' },
       ] },
-      { minuta: { titulo: 'Carta de atualização da renda', paragrafos: [
-        '[O teu nome]',
-        '[A tua morada completa]',
-        '[Nome do inquilino]',
-        '[Morada da casa arrendada]',
-        '[Localidade], [data]',
-        'Carta registada com aviso de receção',
-        'Assunto: atualização anual da renda',
-        '[Exmo. Senhor ou Exma. Senhora] [nome do inquilino],',
-        'Ao abrigo do artigo 1077.º, n.º 2, do Código Civil, comunico a atualização anual da renda do contrato de ' +
-          'arrendamento de [data do contrato], relativo a [morada da casa arrendada].',
-        'O coeficiente de atualização para 2027 é de 1,0256, publicado no Aviso n.º 24199/2026/2, no Diário da ' +
-          'República de 1 de outubro de 2026.',
-        'A renda mensal passa de [renda atual] € para [renda nova] € ([renda atual] € × 1,0256, arredondado ao ' +
-          'cêntimo de cima, como manda o artigo 25.º do NRAU), a partir da renda de [mês e ano].',
-        'Os restantes termos do contrato mantêm-se.',
-        'Com os melhores cumprimentos,',
-        '[Assinatura de cada senhorio]',
-      ] } },
+      { minuta: {
+        titulo: 'Carta de atualização da renda',
+        remetente: '[O teu nome]\n[A tua morada completa]',
+        destinatario: '[Nome do inquilino]\n[Morada da casa arrendada]',
+        data: '[Localidade], [data]',
+        registo: 'Carta registada com aviso de receção',
+        assunto: 'Assunto: atualização anual da renda',
+        saudacao: '[Exmo. Senhor ou Exma. Senhora] [nome do inquilino],',
+        corpo: [
+          'Ao abrigo do artigo 1077.º, n.º 2, do Código Civil, comunico a atualização anual da renda do contrato de ' +
+            'arrendamento de [data do contrato], relativo a [morada da casa arrendada].',
+          'O coeficiente de atualização para 2027 é de 1,0256, publicado no Aviso n.º 24199/2026/2, no Diário da ' +
+            'República de 1 de outubro de 2026.',
+          'A renda mensal passa de [renda atual] € para [renda nova] € ([renda atual] € × 1,0256, arredondado ao ' +
+            'cêntimo de cima, como manda o artigo 25.º do NRAU), a partir da renda de [mês e ano].',
+          'Os restantes termos do contrato mantêm-se.',
+        ],
+        fecho: 'Com os melhores cumprimentos,',
+        assinatura: '[Assinatura de cada senhorio]',
+      } },
       { nota: 'Se o contrato tem a sua regra', texto: 'Esta carta é para a regra geral. Se o contrato tem uma cláusula ' +
         'de atualização, adapta-a: em vez do {artigo 1077.º, n.º 2|cc1077}, escreve «ao abrigo da cláusula [número] do ' +
         'contrato», e usa a percentagem e a data que ela diz ({artigo 1077.º, n.º 1, do Código Civil|cc1077}). Se a ' +
