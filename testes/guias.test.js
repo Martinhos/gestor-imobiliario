@@ -13,6 +13,15 @@
 // campo, o dinheiro no formato da casa), a carta para copiar e o cartão da
 // app —, desenhados de um guia de ensaio, para nada aqui depender do texto
 // dos guias; e que o mapa do sítio os anuncia a todos.
+//
+// A carta para copiar (KAN-210, KAN-211, KAN-212): o aviso de que é uma
+// proposta e a responsabilidade é de quem a envia, por cima da carta; a carta
+// por blocos, como uma carta portuguesa (o nome e a morada juntos, a data, o
+// registo, o assunto, a saudação, o corpo, o fecho e a assinatura); o botão
+// «Copiar a carta» no canto, escondido até o /paginas/guia.js o mostrar; e o
+// texto que esse guião leva para a área de transferência, corrido aqui com um
+// DOM de ensaio. O texto da carta do guia «Atualizar a renda» fica palavra a
+// palavra.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,7 +32,8 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 import worker from '../worker/src/index.js';
 import { ambiente } from './lib/api.js';
-import { paginaGuia, paginaGuias, lerValor, lerCalculadora, CSS_GUIA, GUIA_IRS, CAMINHO_GUIAS } from '../worker/src/guia-vista.js';
+import { paginaGuia, paginaGuias, lerValor, lerCalculadora, CSS_GUIA, GUIA_IRS, CAMINHO_GUIAS, blocosDaMinuta, textoDaMinuta,
+  AVISO_DA_MINUTA, GUIAO_GUIA } from '../worker/src/guia-vista.js';
 import { GUIAS, guiaPorSlug } from '../worker/src/guias/indice.js';
 import { paginaLanding, sitemapXml } from '../worker/src/landing.js';
 import { CSP_ESTRITA } from '../worker/src/lib/http.js';
@@ -65,7 +75,10 @@ const ENSAIO = {
       { tabela: { colunas: ['Caso', 'Taxa', 'Fonte'], linhas: [['Habitação', '25 %', '{artigo 72.º|f1}']], legenda: 'Três colunas.' } },
     ] },
     { id: 'carta', titulo: 'A carta', blocos: [
-      { minuta: { titulo: 'A carta ao inquilino', paragrafos: ['Caro [nome do inquilino],', 'A renda passa a [valor] a partir de [data].\nCumprimentos,'] } },
+      { minuta: { titulo: 'A carta ao inquilino', remetente: '[O teu nome]\n[A tua morada]', destinatario: '[Nome do inquilino]\n[Morada]',
+        data: '[Localidade], [data]', saudacao: 'Caro [nome do inquilino],',
+        corpo: ['A renda passa a [valor] € ([renda] € × 1,0256) a partir de [data], pelo {artigo 1.º|f1}.', 'Os restantes termos mantêm-se.'],
+        fecho: 'Cumprimentos,', assinatura: '[Assinatura]' } },
     ] },
     { id: 'fontes', titulo: 'As fontes oficiais', blocos: [{ fontes: true }] },
   ],
@@ -90,6 +103,46 @@ const ENSAIO = {
 const ensaio = (q) => paginaGuia({ raiz: true, guia: ENSAIO, consulta: q == null ? null : new URLSearchParams(q) }).text();
 // Recebe: h — o HTML. Devolve: o bloco da calculadora.
 const calc = (h) => /<div class="calc" id="calculadora">[\s\S]*?\n {4}<\/div>/.exec(h)[0];
+// Recebe: h — o HTML. Devolve: o bloco da primeira carta para copiar.
+const minutaDe = (h) => /<div class="minuta">[\s\S]*?\n {4}<\/div>/.exec(h)[0];
+// Recebe: t — o valor de um atributo, escapado. Devolve: o texto que o browser lê.
+const desescapar = (t) => t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+/* Corre o /paginas/guia.js (GUIAO_GUIA) num DOM de ensaio com uma carta: o
+   botão, a pílula, o anúncio e as duas linhas de como se usa. Os relógios
+   ficam guardados e correm-se à mão, pela ordem.
+   Recebe: texto — o data-texto do botão; op — {area}: a função writeText
+   (por omissão, uma que guarda o texto e cumpre), ou null para não haver
+   área de transferência.
+   Devolve: {botao, estado, anuncio, sem, com, escritos, relogios, tocar(),
+   correr(ms)} — tocar() carrega no botão e espera pela área de
+   transferência; correr(ms) corre os relógios ainda por correr com esse
+   tempo. */
+function correrGuiao(texto, op = {}) {
+  const atributos = () => ({ a: {}, setAttribute(k, v) { this.a[k] = String(v); }, getAttribute(k) { return k in this.a ? this.a[k] : null; },
+    removeAttribute(k) { delete this.a[k]; } });
+  const estado = { ...atributos(), textContent: '' };
+  const anuncio = { ...atributos(), textContent: '' };
+  const sem = { hidden: false }, com = { hidden: true };
+  const minuta = { querySelectorAll: (q) => (q === '.uso-sem-botao' ? [sem] : q === '.uso-com-botao' ? [com] : []) };
+  const folha = { parentNode: minuta, querySelector: (q) => (q === '.minuta-estado' ? estado : q === '.minuta-anuncio' ? anuncio : null) };
+  const ouvintes = {};
+  const botao = { ...atributos(), hidden: true, parentNode: folha, addEventListener: (t, f) => { ouvintes[t] = f; } };
+  botao.setAttribute('data-texto', texto);
+  const escritos = [];
+  const area = op.area === undefined ? (t) => { escritos.push(t); return Promise.resolve(); } : op.area;
+  const navegador = area === null ? {} : { clipboard: { writeText: area } };
+  const documento = { querySelectorAll: (q) => (q === '.minuta-copiar[data-texto]' ? [botao] : []) };
+  const relogios = [];
+  new Function('navigator', 'document', 'setTimeout', 'clearTimeout', GUIAO_GUIA)(navegador, documento,
+    (f, ms) => { relogios.push({ f, ms, feito: false }); return relogios.length; },
+    (id) => { if (relogios[id - 1]) relogios[id - 1].feito = true; });
+  return {
+    botao, estado, anuncio, sem, com, escritos, relogios,
+    tocar: async () => { ouvintes.click(); await new Promise((r) => setImmediate(r)); },
+    correr: (ms) => { for (const r of relogios.filter((x) => !x.feito && x.ms === ms)) { r.feito = true; r.f(); } },
+  };
+}
 
 describe('o registo dos guias', () => {
   test('tem o do IRS e os dois novos, pela ordem, cada um no ficheiro com o nome do endereço', () => {
@@ -311,15 +364,161 @@ describe('os blocos novos', () => {
     assert.equal(lerCalculadora(ENSAIO.calculadora, new URLSearchParams('utm=x')).enviado, false);
   });
 
-  test('a carta para copiar: o título, como se usa, e cada [campo] realçado pela frente', async () => {
+  test('a carta para copiar: o título, o aviso, como se usa, e cada [campo] realçado pela frente', async () => {
     const h = await ensaio();
-    const m = /<div class="minuta">[\s\S]*?\n {4}<\/div>/.exec(h)[0];
+    const m = minutaDe(h);
     assert.match(m, /<h3 class="minuta-tit" id="(min-\d+)">A carta ao inquilino<\/h3>[\s\S]*<div class="minuta-carta" role="group" aria-labelledby="\1">/);
-    assert.match(m, /<p class="minuta-uso">Copia o texto e troca o que está <mark class="preencher">\[entre parênteses retos\]<\/mark> pelos teus dados\.<\/p>/);
-    assert.match(m, /<p>Caro <mark class="preencher">\[nome do inquilino\]<\/mark>,<\/p>/);
-    assert.match(m, /<mark class="preencher">\[data\]<\/mark>\.<br>Cumprimentos,<\/p>/, 'a quebra de linha passa a <br>');
+    assert.match(m, /<p class="minuta-uso"><span class="uso-sem-botao">Seleciona e copia o texto<\/span><span class="uso-com-botao" hidden>Copia a carta com o botão ao canto<\/span> e troca o que está <mark class="preencher">\[entre parênteses retos\]<\/mark> pelos teus dados\.<\/p>/,
+      'sem JavaScript diz para selecionar; com ele, fala do botão');
+    assert.match(m, /<p class="carta-saudacao">Caro <span class="junto"><mark class="preencher">\[nome do inquilino\]<\/mark>,<\/span><\/p>/);
     assert.match(CSS_GUIA, /mark\.preencher\{[^}]*color:var\(--accent-text\);font-weight:600;[^}]*text-decoration:underline dotted/,
       'o realce pela tinta, pelo peso e pelo sublinhado, que o escuro forçado não tira');
+  });
+
+  test('o aviso da carta (KAN-210): é uma proposta e a responsabilidade é do senhorio, à vista antes da carta', async () => {
+    const m = minutaDe(await ensaio());
+    assert.equal(AVISO_DA_MINUTA.titulo, 'Esta carta é só uma proposta');
+    assert.match(AVISO_DA_MINUTA.texto, /a partir da lei/);
+    assert.match(AVISO_DA_MINUTA.texto, /Confirmar o texto e adaptá-lo ao teu caso, antes de a enviares, é sempre responsabilidade tua, como senhorio\./);
+    const aviso = m.indexOf('<div class="nota minuta-aviso" role="note">');
+    assert.ok(aviso > m.indexOf('minuta-tit') && aviso < m.indexOf('minuta-uso') && aviso < m.indexOf('minuta-folha'),
+      'logo a seguir ao título, antes de como se usa e da carta');
+    assert.match(m.slice(aviso), /^<div class="nota minuta-aviso" role="note">\s*<svg class="i aviso"[^>]*>[\s\S]*?<p class="nota-tit">Esta carta é só uma proposta<\/p>\s*<p>Foi escrita a partir da lei/,
+      'na caixa das notas (o âmbar dos cuidados), com o título a 600 e o texto em letra de texto');
+    assert.match(CSS_GUIA, /\.nota-tit\{font-weight:600;color:var\(--ink\)\}/);
+  });
+
+  test('a carta por blocos (KAN-211): o nome e a morada juntos, cada parte com o seu papel, e os campos sem partir mal', async () => {
+    const m = minutaDe(await ensaio());
+    const carta = /<div class="minuta-carta"[^>]*>([\s\S]*?)<\/div>/.exec(m)[1];
+    assert.doesNotMatch(carta, /<div/, 'só <p> dentro da carta (as referências tiram-na pela primeira </div>)');
+    const papeis = [...carta.matchAll(/<p(?: class="carta-([a-z]+)")?>/g)].map((x) => x[1] || 'corpo');
+    assert.deepEqual(papeis, ['remetente', 'destinatario', 'data', 'saudacao', 'corpo', 'corpo', 'fecho', 'assinatura'],
+      'pela ordem de uma carta; sem registo nem assunto, porque esta não os tem');
+    assert.match(carta, /<p class="carta-remetente"><span class="junto"><mark class="preencher">\[O teu nome\]<\/mark><\/span><br><span class="junto"><mark class="preencher">\[A tua morada\]<\/mark><\/span><\/p>/,
+      'o nome e a morada num bloco, em linhas seguidas');
+    assert.match(carta, /<span class="junto">\(<mark class="preencher">\[renda\]<\/mark>&nbsp;€<\/span> × 1,0256\)/,
+      'o € e o parêntese presos ao campo');
+    assert.match(carta, /<span class="junto"><mark class="preencher">\[data\]<\/mark>,<\/span> pelo <a class="ref" href="https:\/\/diariodarepublica\.pt\/dr\/x"/,
+      'a vírgula presa ao campo, e a referência em ligação');
+    assert.match(carta, /a partir de <span class="junto">/);
+    for (const r of [/\.carta-destinatario,\.carta-data,\.carta-saudacao\{margin-top:8px\}/, /\.carta-data\{text-align:right\}/,
+      /\.carta-assunto\{font-weight:600\}/, /\.carta-assinatura\{margin-top:32px\}/,
+      /@container \(min-width:480px\)\{\s*\.carta-destinatario\{margin-left:50%\}/,
+      /\.minuta-folha\{position:relative;max-width:70ch;container-type:inline-size\}/,
+      /\.minuta-carta \.junto\{display:inline-block;max-width:100%\}/]) {
+      assert.match(CSS_GUIA, r);
+    }
+  });
+
+  test('as partes da carta: a ordem, as que podem faltar, e uma que falta falha alto', () => {
+    const base = ENSAIO.partes.find((p) => p.id === 'carta').blocos[0].minuta;
+    assert.deepEqual(blocosDaMinuta(base).map((b) => b.papel), ['remetente', 'destinatario', 'data', 'saudacao', 'corpo', 'corpo', 'fecho', 'assinatura']);
+    const toda = { ...base, registo: 'Carta registada', assunto: 'Assunto: a renda' };
+    assert.deepEqual(blocosDaMinuta(toda).map((b) => b.papel).slice(2, 6), ['data', 'registo', 'assunto', 'saudacao']);
+    for (const falta of ['remetente', 'destinatario', 'data', 'saudacao', 'fecho', 'assinatura']) {
+      assert.throws(() => blocosDaMinuta({ ...base, [falta]: undefined }), new RegExp('sem ' + falta), falta);
+    }
+    assert.throws(() => blocosDaMinuta({ ...base, corpo: [] }), /sem corpo/);
+    assert.throws(() => blocosDaMinuta({ ...base, assunto: '  ' }), /sem assunto/, 'uma parte opcional escrita vazia é um engano');
+    assert.throws(() => blocosDaMinuta({ titulo: 'x', paragrafos: ['a'] }), /formato antigo/);
+  });
+
+  test('o texto que se copia: a carta em texto simples, um bloco por parágrafo, uma linha em branco entre blocos', () => {
+    const base = ENSAIO.partes.find((p) => p.id === 'carta').blocos[0].minuta;
+    assert.equal(textoDaMinuta(base), '[O teu nome]\n[A tua morada]\n\n[Nome do inquilino]\n[Morada]\n\n[Localidade], [data]\n\n' +
+      'Caro [nome do inquilino],\n\nA renda passa a [valor] € ([renda] € × 1,0256) a partir de [data], pelo artigo 1.º.\n\n' +
+      'Os restantes termos mantêm-se.\n\nCumprimentos,\n\n[Assinatura]', 'os [campos] como estão, a referência sem chavetas, espaços normais');
+  });
+
+  test('o botão de copiar (KAN-212): no canto, escondido sem JavaScript, com o nome e o texto da carta', async () => {
+    const h = await ensaio();
+    const m = minutaDe(h);
+    const b = /<button class="minuta-copiar" type="button" hidden aria-label="Copiar a carta" data-texto="([^"]*)">(.*?)<\/button>/.exec(m);
+    assert.ok(b, 'o botão, escondido por omissão, com o nome acessível');
+    assert.equal(desescapar(b[1]), textoDaMinuta(ENSAIO.partes.find((p) => p.id === 'carta').blocos[0].minuta), 'leva o texto da carta');
+    assert.match(b[2], /^<svg class="i copiar"[^>]*aria-hidden="true"[\s\S]*<svg class="i visto"/, 'o ícone de copiar e o visto que o troca');
+    assert.match(m, /<\/button>\s*<span class="minuta-estado" aria-hidden="true"><\/span>\s*<span class="so-leitor minuta-anuncio" role="status" aria-live="polite"><\/span>\s*<div class="minuta-carta"/,
+      'a pílula à vista e o anúncio para o leitor de ecrã, antes da carta');
+    assert.match(h, /<link rel="stylesheet" href="\/paginas\/guia\.css">\n<script src="\/paginas\/guia\.js" defer><\/script>\n<\/head>/, 'o guião, só com defer');
+    const semCarta = await paginaGuia({ raiz: true, guia: { ...ENSAIO, partes: ENSAIO.partes.filter((p) => p.id !== 'carta') } }).text();
+    assert.doesNotMatch(semCarta, /guia\.js/, 'um guia sem carta não carrega o guião');
+    assert.doesNotMatch(await paginaGuia({ raiz: true }).text(), /guia\.js/, 'o do IRS também não');
+    for (const r of [/\.minuta-copiar\{position:absolute;top:4px;right:4px;[^}]*width:44px;height:44px;[^}]*border-radius:8px/,
+      /\.minuta-copiar\[hidden\]\{display:none\}/, /\.minuta-copiar:not\(\[hidden\]\) ~ \.minuta-carta > :first-child\{padding-right:40px\}/,
+      /\.minuta-copiar\[data-estado="copiado"\]\{color:var\(--in\);border-color:var\(--in\)\}/,
+      /\.minuta-copiar\[data-estado="falhou"\]\{color:var\(--danger\);border-color:var\(--danger\)\}/,
+      /\.minuta-estado\[data-estado="copiado"\]\{color:var\(--in\);border-color:var\(--in\)\}/,
+      /\.minuta-copiar:active\{transform:scale\(\.97\)\}/, /\.minuta-copiar:focus-visible\{outline:2px solid var\(--accent\)/,
+      /@media\(prefers-reduced-motion:reduce\)\{[^}]*\.minuta-copiar:active\{transform:none\}[\s\S]*?\.minuta-copiar \.i,\.minuta-estado\{transform:none!important\}/]) {
+      assert.match(CSS_GUIA, r);
+    }
+    assert.match(/@media\(hover:hover\) and \(pointer:fine\)\{[\s\S]*?\n\}/.exec(CSS_GUIA)[0], /\.minuta-copiar:hover:not\(\[data-estado\]\)\{/, 'o hover só no portão');
+  });
+
+  test('o guião copia o texto da carta, diz que copiou (à vista e ao leitor de ecrã) e volta ao normal', async () => {
+    const texto = desescapar(/data-texto="([^"]*)"/.exec(minutaDe(await ensaio()))[1]);
+    const g = correrGuiao(texto);
+    assert.equal(g.botao.hidden, false, 'com área de transferência, o botão aparece');
+    assert.equal(g.sem.hidden, true);
+    assert.equal(g.com.hidden, false, 'e a linha de como se usa fala dele');
+    await g.tocar();
+    assert.deepEqual(g.escritos, [textoDaMinuta(ENSAIO.partes.find((p) => p.id === 'carta').blocos[0].minuta)], 'copiou a carta inteira, uma vez');
+    assert.equal(g.botao.getAttribute('data-estado'), 'copiado');
+    assert.equal(g.estado.textContent, 'Carta copiada');
+    assert.equal(g.estado.getAttribute('data-visivel'), '');
+    g.correr(60);
+    assert.equal(g.anuncio.textContent, 'Carta copiada', 'o leitor de ecrã ouve-o');
+    g.correr(2000);
+    assert.equal(g.botao.getAttribute('data-estado'), null, 'volta ao normal ao fim de 2 s');
+    assert.equal(g.estado.getAttribute('data-visivel'), null);
+    g.correr(250);
+    assert.equal(g.estado.textContent, '');
+    assert.equal(g.anuncio.textContent, '');
+  });
+
+  test('o guião: sem área de transferência não mostra o botão; uma falha diz-se', async () => {
+    const sem = correrGuiao('x', { area: null });
+    assert.equal(sem.botao.hidden, true, 'sem navigator.clipboard, a carta fica para selecionar à mão');
+    assert.equal(sem.sem.hidden, false);
+    for (const area of [() => Promise.reject(new Error('negado')), () => { throw new Error('rebentou'); }]) {
+      const g = correrGuiao('x', { area });
+      await g.tocar();
+      assert.equal(g.botao.getAttribute('data-estado'), 'falhou');
+      assert.equal(g.estado.textContent, 'Não foi possível copiar. Seleciona o texto e copia-o à mão.');
+      g.correr(60);
+      assert.equal(g.anuncio.textContent, g.estado.textContent, 'e ouve-se');
+      assert.ok(g.relogios.some((r) => r.ms === 5000), 'fica 5 s, para se ler');
+    }
+  });
+
+  test('a carta do guia «Atualizar a renda»: o texto palavra a palavra, por blocos, e o guião na página', async () => {
+    const g = guiaPorSlug('atualizar-a-renda');
+    const acha = (bs) => (bs || []).map((b) => b.minuta || (b.grupo && acha(b.blocos))).find(Boolean);
+    const m = g.partes.map((p) => acha(p.blocos) || (p.seccoes || []).map((x) => acha(x.blocos)).find(Boolean)).find(Boolean);
+    assert.equal(textoDaMinuta(m), [
+      '[O teu nome]\n[A tua morada completa]',
+      '[Nome do inquilino]\n[Morada da casa arrendada]',
+      '[Localidade], [data]',
+      'Carta registada com aviso de receção',
+      'Assunto: atualização anual da renda',
+      '[Exmo. Senhor ou Exma. Senhora] [nome do inquilino],',
+      'Ao abrigo do artigo 1077.º, n.º 2, do Código Civil, comunico a atualização anual da renda do contrato de ' +
+        'arrendamento de [data do contrato], relativo a [morada da casa arrendada].',
+      'O coeficiente de atualização para 2027 é de 1,0256, publicado no Aviso n.º 24199/2026/2, no Diário da ' +
+        'República de 1 de outubro de 2026.',
+      'A renda mensal passa de [renda atual] € para [renda nova] € ([renda atual] € × 1,0256, arredondado ao ' +
+        'cêntimo de cima, como manda o artigo 25.º do NRAU), a partir da renda de [mês e ano].',
+      'Os restantes termos do contrato mantêm-se.',
+      'Com os melhores cumprimentos,',
+      '[Assinatura de cada senhorio]',
+    ].join('\n\n'));
+    const { html } = await pedirPagina('https://rendorium.com/guias/atualizar-a-renda');
+    assert.match(html, /<script src="\/paginas\/guia\.js" defer><\/script>/);
+    assert.match(minutaDe(html), /<p class="nota-tit">Esta carta é só uma proposta<\/p>/);
+    for (const slug of ['declarar-rendas', 'renda-moderada-e-rsaa']) {
+      assert.doesNotMatch((await pedirPagina('https://rendorium.com/guias/' + slug)).html, /guia\.js/, slug + ' não tem carta');
+    }
   });
 
   test('o cartão da app: a marca, o título, o texto e o «Criar conta grátis»', async () => {

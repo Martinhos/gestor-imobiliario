@@ -8267,8 +8267,23 @@ para produção. Além das listas, das notas e das fontes, um guia pode ter uma
 tabela (no telemóvel, com três colunas ou mais, cada linha passa a cartão), uma
 calculadora (um formulário GET que o servidor lê e calcula,
 guia-vista.js:lerCalculadora, sem JavaScript, com o erro junto do campo), uma
-minuta (uma carta para copiar, com os campos a preencher realçados pela tinta)
-e o cartão da app: o «Criar conta grátis» no ponto em que o leitor acabou de
+minuta (uma carta para copiar, guia-vista.js:minuta), escrita por partes nos
+dados — o remetente, o destinatário, a data, o registo e o assunto (estes dois
+podem faltar), a saudação, o corpo, o fecho e a assinatura
+(guia-vista.js:blocosDaMinuta) — e desenhada como uma carta portuguesa: o nome
+e a morada em linhas seguidas, os blocos de cima afastados, a data à direita, o
+assunto a 600, o espaço para assinar e, onde a folha tem 480 ou mais, o
+destinatário na metade da direita; os campos a preencher realçados pela tinta,
+cada um inteiro na linha com a pontuação e o € que se lhe colam. Por cima da
+carta vai sempre o aviso de que é uma proposta e de que confirmar e adaptar o
+texto antes de o enviar é responsabilidade de quem a envia
+(guia-vista.js:AVISO_DA_MINUTA), na caixa das notas; no canto da carta, o botão
+«Copiar a carta», que só existe com JavaScript e área de transferência
+(/paginas/guia.js, guia-vista.js:GUIAO_GUIA, carregado só nas páginas com
+carta) e copia o texto dos dados (guia-vista.js:textoDaMinuta): um bloco por
+parágrafo, uma linha em branco entre blocos, os [campos] como estão. Sem
+JavaScript a carta lê-se e seleciona-se à mão, e a linha de como se usa diz
+isso. Um guia tem ainda o cartão da app: o «Criar conta grátis» no ponto em que o leitor acabou de
 perceber o trabalho que a app lhe poupa. O cartão e o fecho só prometem o que
 a produção já faz.
 

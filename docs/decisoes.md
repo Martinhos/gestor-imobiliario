@@ -156,6 +156,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-03 · Guias para senhorios: a página /guias, o «Guias» no cabeçalho e dois guias novos (KAN-195, KAN-196)
 - 2026-12-03 · Os avisos ao inquilino contam pela chegada da carta (KAN-207)
 - 2026-12-03 · As taxas do IRS de 2026 são as do Decreto-Lei 212/2026 (KAN-208)
+- 2026-12-03 · A carta dos guias: proposta, formato de carta e copiar (KAN-210, KAN-211, KAN-212)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5372,3 +5373,15 @@ conferem-se contra a taxa média publicada (coluna B), a três casas, no limite 
 (testes/irs-escaloes-2026.test.js). A página não simula o englobamento (saiu na v80) nem mostra o guia passo a passo:
 os escalões e o texto do passo do 6G são dados, e nada muda à vista. Achado da pesquisa do guia «Renda moderada e
 RSAA», confirmado no Diário da República a 2026-12-03.
+
+## 2026-12-03 · A carta dos guias: proposta, formato de carta e copiar (KAN-210, KAN-211, KAN-212)
+
+O Martinho, a testar o guia «Atualizar a renda» no telemóvel, pediu que a carta dissesse que é só uma proposta e que
+confirmar o texto é sempre responsabilidade do senhorio («bloqueia»), que tivesse o formato de uma carta no telemóvel,
+e um botão no canto para a copiar inteira. O aviso é de todas as cartas dos guias, não só desta, e fica por cima da
+carta, na caixa âmbar, antes de se copiar. A carta passou a escrever-se por partes nos dados (o formato antigo, uma
+lista de parágrafos, falha alto), para qualquer guia com carta sair igual. O botão copia o texto dos dados, guardado
+no data-texto, e não o que o browser desenhou: o que se cola num email ou num processador de texto é a carta em texto
+simples, por blocos. As páginas dos guias ganharam o primeiro JavaScript (um ficheiro da mesma origem, com defer, só
+nas páginas com carta); a página continua inteira sem ele. O copiar não vai ao rasto: as páginas dos guias não
+carregam o guião do rasto (só a montra, com consentimento), e registá-lo pedia o consentimento também nos guias.
