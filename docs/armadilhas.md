@@ -278,14 +278,21 @@ o guarda e como ele chega a produção; o testes/csp.test.js confere isso e que
 os dois sítios têm os mesmos hashes. Mexer num desses scripts — mesmo só um
 espaço — obriga a refazer os dois.
 
-E há um hash que não é nosso: o da folha que o botão de entrada com Google
-injeta na página. Está lá porque sem ele o browser recusa-a e o botão passa de
-72px para 357px de altura. Esse caduca sozinho, no dia em que o Google mudar a
-biblioteca — e o sintoma não é um erro, é o botão a crescer. Quem o apanha é o
-percurso da interface, que falha em qualquer recusa da CSP que não venha das
-conhecidas (testes/ui/percorrer.js:RUIDO_DE_FORA); se ele acusar uma recusa
-nova vinda de accounts.google.com, é isto, e o remédio é recalcular o hash a
-partir da mensagem da consola, que o traz escrito.
+E há hashes que não são nossos: os da folha que o botão de entrada com Google
+injeta na página (<style id="googleidentityservice_button_styles">). O Google
+serve o gsi/client em três variantes conforme o browser — uma para o Chrome e o
+Safari, outra para o Samsung Internet, o Edge e o Opera, outra para o Firefox —
+e cada uma tem a sua folha: a CSP leva os três hashes (worker/src/index.js:CSP
+diz qual é de quem). Sem o da variante dele, o browser recusa a folha e o «G»
+do botão estica à largura do ecrã. Estes caducam sozinhos, no dia em que o
+Google mudar a biblioteca, e o sintoma não é um erro, é o botão a crescer — num
+browser e não noutro (KAN-194). Quem o apanha é o percurso da interface: a
+recusa da folha na consola (testes/ui/percorrer.js:RUIDO_DE_FORA só desculpa a
+de um atributo) e o tamanho do botão (testes/ui/percorrer.js:botaoGoogle). O
+remédio é o hash novo, que a mensagem da consola traz escrito; antes de o
+trocar, pede-se o gsi/client com o user agent de cada família (Chrome, Samsung
+Internet, Firefox) e calcula-se o sha256 do texto da folha de cada um — trocar
+só o que a consola de um browser pede parte os outros.
 
 ## O `el.style.x = ''` já não desfaz o que agora é uma classe
 O que era `style="display:none"` no HTML passou a uma classe utilitária

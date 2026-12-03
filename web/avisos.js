@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 99,
+    data: '2026-12-03',
+    titulo: 'O botão do Google de volta ao tamanho dele',
+    seccoes: [
+      {
+        titulo: 'Conta e entrada',
+        afeta: ['conta'],
+        itens: [
+          'No browser, o botão «Continuar com o Google» do ecrã de entrada voltou ao tamanho normal no Chrome, no Safari e no Firefox: o «G» já não ocupa a largura do ecrã.',
+        ],
+      },
+    ],
+  },
+  {
     v: 98,
     data: '2026-12-03',
     titulo: 'Os avisos ao inquilino contam pela chegada',

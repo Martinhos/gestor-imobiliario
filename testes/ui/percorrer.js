@@ -322,17 +322,26 @@ const RUIDO_DE_FORA = [
     texto: /^Failed to load resource: the server responded with a status of 403 \(\)$/,
     url: /^https:\/\/accounts\.google\.com\/gsi\//,
   },
-  /* A biblioteca do Google aplica estilos em linha de duas maneiras: uma folha,
-     que a CSP aceita pelo sha256 que o worker/src/index.js lhe dá, e dois
-     ATRIBUTOS de estilo, que um hash não cobre (só com 'unsafe-hashes', que
-     abriria a porta a todos). Ficam recusados, e o browser di-lo na consola.
-     Medido no ecrã de entrada: com a folha permitida, o botão tem os mesmos
-     72px de altura que tem sem CSP nenhuma — os dois atributos não mudam nada
-     do que se vê. Só do endereço deles: uma recusa da CSP num ficheiro nosso
+  /* A biblioteca do Google aplica estilos em linha de duas maneiras: uma folha
+     (<style id="googleidentityservice_button_styles">), que a CSP aceita pelo
+     sha256 de cada variante que o worker/src/index.js lhe dá, e ATRIBUTOS de
+     estilo, que um hash não cobre (só com 'unsafe-hashes', que abriria a
+     porta a todos). Os atributos ficam recusados, e o browser di-lo na
+     consola. Medido no ecrã de entrada: com a folha permitida, o botão tem os
+     mesmos 40px de altura e o «G» os mesmos 18px que sem CSP nenhuma. O que
+     os atributos recusados mudam é pouco: a largura fixa de 320px (o botão
+     fica à largura do texto) e, numa experiência do Google que sai em cerca
+     de um carregamento em dez, o recorte do «G» (fica um quadrado de cores,
+     do mesmo tamanho). Ruído é SÓ a recusa de um atributo: o Chromium acaba essa mensagem com a
+     nota de que os hashes não valem para atributos de estilo, e a da folha
+     não a traz. A recusa da folha — o hash caducado, o «G» gigante do
+     KAN-194 — falha por aqui, como qualquer erro de consola; e o tamanho do
+     botão tem o seu guarda (botaoGoogle), que a apanha mesmo que o browser
+     não diga nada. Só do endereço deles: uma recusa da CSP num ficheiro nosso
      não é ruído e continua a falhar o percurso. */
   {
-    porque: 'o Google Sign-In põe estilo num atributo, que a CSP recusa sem efeito no que se vê',
-    texto: /^Applying inline style violates the following Content Security Policy directive/,
+    porque: 'o Google Sign-In põe estilo num atributo, que a CSP recusa (um hash não o cobre)',
+    texto: /^Applying inline style violates the following Content Security Policy directive .*Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present\. The action has been blocked\.$/,
     url: /^https:\/\/accounts\.google\.com\/gsi\//,
   },
 ];
@@ -445,11 +454,63 @@ async function submeter(pagina, rota) {
   return r;
 }
 
+/* Os tetos do botão de entrada com Google, com folga sobre o que se mede no
+   ecrã de entrada com a folha da GSI aplicada (40px de altura, «G» de 18px,
+   a 384 e a 1440, igual a sem CSP nenhuma). Com a folha recusada, o «G»
+   estica até à largura da zona (344px num telemóvel de 384) e o botão passa
+   dos 380px de altura: qualquer um dos dois tetos o apanha. */
+const TETO_BOTAO_GOOGLE = 64;
+const TETO_G_GOOGLE = 32;
+
+/* O botão de entrada com Google (web/cloud/entrada.js, em #cwa_gbtn) no
+   tamanho dele. A GSI desenha-o com uma folha que injeta, e a CSP só a deixa
+   aplicar pelo sha256 (worker/src/index.js:CSP): quando o Google muda a
+   folha, o hash caduca, o browser recusa-a e o «G» ocupa a largura do ecrã
+   (o KAN-194). Este guarda mede o que se vê, e apanha-o mesmo que a recusa
+   não chegue à consola; a recusa, quando chega, falha pelo veredicto
+   (RUIDO_DE_FORA só desculpa a de um atributo). Sem a GSI — sem rede, ou um
+   servidor sem GOOGLE_CLIENT_ID — não há nada que medir: diz-se no log e
+   segue, sem falhar. A GSI carregada e sem botão desenhado é uma falha.
+   Recebe: pagina — a página no ecrã de entrada, sem sessão.
+   Devolve: {estado, falhas, medidas}, ou null quando a GSI não carregou. */
+async function botaoGoogle(pagina) {
+  const estado = 'entrada-botao-google';
+  await pagina.waitForFunction(() => {
+    const g = document.getElementById('cwa_gbtn');
+    return !!(g && g.querySelector('[role=button], svg'));
+  }, null, { timeout: 10000 }).catch(() => {});
+  const m = await pagina.evaluate(() => {
+    const g = document.getElementById('cwa_gbtn');
+    const gsi = !!(window.google && window.google.accounts && window.google.accounts.id);
+    if (!g || !g.querySelector('[role=button], svg')) return { desenhado: false, gsi };
+    const caixa = (el) => el.getBoundingClientRect();
+    const b = g.querySelector('[role=button]') || g;
+    const svgs = [...g.querySelectorAll('svg')].map(caixa);
+    return {
+      desenhado: true, gsi,
+      botao: Math.round(caixa(b).height),
+      zona: Math.round(caixa(g).height),
+      g: svgs.length ? Math.round(Math.max(...svgs.map((s) => Math.max(s.width, s.height)))) : 0,
+    };
+  });
+  if (!m.desenhado) {
+    if (m.gsi) return { estado, falhas: [{ regra: 'o botão da Google no tamanho dele', detalhe: 'a GSI carregou e não desenhou o botão em #cwa_gbtn' }], medidas: m };
+    return null;
+  }
+  const falhas = [];
+  if (m.botao > TETO_BOTAO_GOOGLE) falhas.push({ regra: 'o botão da Google no tamanho dele', detalhe: 'o botão tem ' + m.botao + 'px de altura (teto ' + TETO_BOTAO_GOOGLE + 'px): a CSP recusou a folha da GSI? (worker/src/index.js:CSP)' });
+  if (m.g > TETO_G_GOOGLE) falhas.push({ regra: 'o botão da Google no tamanho dele', detalhe: 'o «G» tem ' + m.g + 'px (teto ' + TETO_G_GOOGLE + 'px): a CSP recusou a folha da GSI? (worker/src/index.js:CSP)' });
+  return { estado, falhas, medidas: { botaoGoogle: m.botao, zonaGoogle: m.zona, gGoogle: m.g } };
+}
+
 /* Entra (ou cria a conta) pelo formulário, e deixa a página pronta a medir.
+   No caminho, com o ecrã de entrada à frente, mede o botão da Google
+   (botaoGoogle).
    Recebe: pagina — a página; anotar — onde registar um pedido que se fez
-   falhar de propósito ({url, status}), para o veredicto o desculpar.
+   falhar de propósito ({url, status}), para o veredicto o desculpar;
+   registar — onde guardar a medida do botão da Google ({estado, falhas, medidas}).
    Devolve: nada — ou rebenta a dizer o que o servidor respondeu. */
-async function entrar(pagina, anotar) {
+async function entrar(pagina, anotar, registar) {
   /* Entra pelo formulário, como uma pessoa entraria.
 
      A primeira versão chamava a API de entrada por fetch. A sessão ficava no
@@ -470,6 +531,10 @@ async function entrar(pagina, anotar) {
   if (!(await pagina.evaluate(() => !!(window.CW && window.CW.user)))) {
     const temForm = await pagina.$('#cwa_email');
     if (!temForm) throw new Error('sem sessão e sem formulário de entrada');
+
+    const g = await botaoGoogle(pagina);
+    if (g) registar(g);
+    else console.log('o botão da Google não carregou (sem rede, ou o servidor sem GOOGLE_CLIENT_ID): não se mede.');
 
     await pagina.fill('#cwa_email', EMAIL);
     await pagina.fill('#cwa_pass', SENHA);
@@ -773,10 +838,12 @@ async function correr() {
     pagina.on('pageerror', (e) => erros.push({ ecra: ecra.nome, onde, erro: String(e.message).split('\n')[0].slice(0, 300) }));
     pagina.on('console', (m) => {
       if (m.type() !== 'error') return;
-      erros.push({ ecra: ecra.nome, onde, consola: m.text().slice(0, 300), url: (m.location() || {}).url || '' });
+      // inteira até 1000: a recusa de um atributo só se distingue da de uma folha no fim (RUIDO_DE_FORA)
+      erros.push({ ecra: ecra.nome, onde, consola: m.text().slice(0, 1000), url: (m.location() || {}).url || '' });
     });
 
-    await entrar(pagina, (p) => provocados.push({ ecra: ecra.nome, ...p }));
+    await entrar(pagina, (p) => provocados.push({ ecra: ecra.nome, ...p }),
+      (r) => resultados.push({ ecra: ecra.nome, ...r }));
 
     for (const v of VISTAS) {
       onde = 'vista-' + v;
@@ -853,4 +920,4 @@ async function correr() {
 
 if (require.main === module) correr().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { ECRAS, VISTAS, CENAS, RUIDO_DE_FORA, ruidoConhecido, veredicto };
+module.exports = { ECRAS, VISTAS, CENAS, RUIDO_DE_FORA, ruidoConhecido, veredicto, botaoGoogle };

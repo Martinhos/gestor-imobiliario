@@ -32,15 +32,24 @@ const HASHES_EM_LINHA = "'sha256-c4UA1V+48Fe1JESBNvW0EoXCeYe6ELM2ka4toVHOtm4=' "
 const CSP = [
   "default-src 'self'",
   "script-src 'self' " + HASHES_EM_LINHA + " https://accounts.google.com/gsi/client https://static.cloudflareinsights.com",
-  /* O sha256 não é nosso: é da folha que o botão de entrada com Google injeta
-     na página (accounts.google.com/gsi/client). Sem ele, o browser recusa-a e
-     o botão passa de 72px para 357px de altura — medido —, que é mudar o que a
-     pessoa vê. Um hash é o preço mais baixo: não abre a porta a mais nada, ao
-     contrário do «unsafe-inline». Em troca, é de um terceiro: quando o
-     Google mudar a biblioteca, o hash caduca e o botão volta a crescer. Quem o
-     apanha é o percurso da interface, que falha em qualquer recusa da CSP que
-     não seja das duas conhecidas (testes/ui/percorrer.js:RUIDO_DE_FORA). */
-  "style-src 'self' 'sha256-RU4sU0AaS8IBGZx8XrGt/pa9A5SLA3dQszGeqT5L3Kw=' https://accounts.google.com",
+  /* Os três sha256 não são nossos: são da folha que o botão de entrada com
+     Google injeta na página (<style id="googleidentityservice_button_styles">,
+     escrita pelo accounts.google.com/gsi/client), que o Google serve em três
+     variantes conforme o browser — medido a 2026-12-03, a mesma em pt e en:
+       88Qph… Chrome (computador e Android), Safari, a WebView do Android;
+       RU4sU… Samsung Internet, Edge, Opera, e quem não diz que browser é;
+       XK7Rz… Firefox.
+     Sem o da variante dele, o browser recusa-a e o «G» do botão estica à
+     largura do ecrã (de 18px para 344px num telemóvel de 384, e o botão de
+     40px para 393px — o KAN-194). Um hash é o preço mais baixo: cada um deixa
+     passar um texto exato e mais nada, ao contrário do «unsafe-inline». Em
+     troca, é de um terceiro: quando o Google mudar a biblioteca, o hash
+     caduca e o botão volta a crescer. Quem o apanha é o percurso da
+     interface: a recusa da folha na consola (testes/ui/percorrer.js:RUIDO_DE_FORA
+     só desculpa a de um atributo) e o tamanho do botão (testes/ui/percorrer.js:botaoGoogle).
+     O remédio é o hash novo, que a mensagem da consola traz escrito; a
+     variante de cada browser lê-se pedindo o gsi/client com o user agent dele. */
+  "style-src 'self' 'sha256-88QphsXJQwxKP9xXR175ZSMzpaq6Swzj9u3QQ+G2Wig=' 'sha256-RU4sU0AaS8IBGZx8XrGt/pa9A5SLA3dQszGeqT5L3Kw=' 'sha256-XK7RzFyLTTNIa7i/q0MboN4v9nTZbxnn4RyrujogKrg=' https://accounts.google.com",
   "img-src 'self' data: blob: https://*.googleusercontent.com",
   "connect-src 'self' https://accounts.google.com https://cloudflareinsights.com",
   "frame-src https://accounts.google.com",

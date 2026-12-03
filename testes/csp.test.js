@@ -90,18 +90,26 @@ describe('a CSP da app', () => {
     }
   });
 
-  /* O único hash do style-src não é nosso: é o da folha que o botão de entrada
-     com Google injeta. Sem ele o browser recusa-a e o botão passa de 72px para
-     357px de altura — medido no ecrã de entrada, contra a mesma página sem CSP
-     nenhuma. Fica preso aqui porque é de um terceiro: quando o Google mudar a
-     biblioteca, este teste continua verde (o hash está nos dois sítios) mas o
-     botão cresce — quem apanha isso é o percurso da interface. */
-  test('o style-src traz o hash da folha do Google, e mais nenhum', () => {
-    const DO_GOOGLE = "'sha256-RU4sU0AaS8IBGZx8XrGt/pa9A5SLA3dQszGeqT5L3Kw='";
+  /* Os hashes do style-src não são nossos: são os da folha que o botão de
+     entrada com Google injeta, que o Google serve em três variantes conforme o
+     browser (worker/src/index.js:CSP diz qual é de quem). Sem o da variante
+     dele, o browser recusa-a e o «G» do botão estica à largura do ecrã (de
+     18px para 344px num telemóvel, o KAN-194) — medido no ecrã de entrada,
+     contra a mesma página sem CSP nenhuma. Ficam presos aqui porque são de um
+     terceiro: quando o Google mudar a biblioteca, este teste continua verde
+     (os hashes estão nos dois sítios) mas o botão cresce — quem apanha isso é
+     o percurso da interface (testes/ui/percorrer.js:botaoGoogle). */
+  test('o style-src traz os hashes das variantes da folha do Google, e mais nenhum', () => {
+    const DO_GOOGLE = [
+      "'sha256-88QphsXJQwxKP9xXR175ZSMzpaq6Swzj9u3QQ+G2Wig='",   // Chrome, Safari, WebView
+      "'sha256-RU4sU0AaS8IBGZx8XrGt/pa9A5SLA3dQszGeqT5L3Kw='",   // Samsung Internet, Edge, Opera
+      "'sha256-XK7RzFyLTTNIa7i/q0MboN4v9nTZbxnn4RyrujogKrg='",   // Firefox
+    ];
     for (const csp of [cspDoWorker(), cspDosHeaders()]) {
       const styleSrc = /style-src[^;]*/.exec(csp)[0];
-      assert.deepEqual([...styleSrc.matchAll(/'sha256-[^']+'/g)].map((m) => m[0]), [DO_GOOGLE]);
+      assert.deepEqual([...styleSrc.matchAll(/'sha256-[^']+'/g)].map((m) => m[0]), DO_GOOGLE);
       assert.doesNotMatch(styleSrc, /unsafe-hashes/, 'um hash não vale para um atributo de estilo, e não se abre a porta a todos');
+      assert.doesNotMatch(styleSrc, /unsafe-inline/, 'os hashes são para não precisar disto');
     }
   });
 
@@ -123,7 +131,7 @@ describe('a CSP da app', () => {
     const { CSP_ESTRITA } = await import('../worker/src/lib/http.js');
     assert.doesNotMatch(CSP_ESTRITA, /unsafe-inline/);
     assert.doesNotMatch(CSP_ESTRITA, /unsafe-eval/);
-    // é a geral sem os três hashes: estas páginas não têm script nenhum em linha nem desenham o botão do Google
+    // é a geral sem os hashes (os dos scripts e os da folha do Google): estas páginas não têm script nenhum em linha nem desenham o botão do Google
     assert.equal(CSP_ESTRITA, cspDoWorker().replace(/ 'sha256-[^']+'/g, ''));
     /* O harden() impõe os cabeçalhos de segurança por cima do que a rota pôs, e
        só não o faz para os valores EXATOS do PODE_APERTAR — que continuam a ser
