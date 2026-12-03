@@ -479,7 +479,7 @@ describe('os prazos da AT na ficha e na lista (com a vaga 2 dos prazos)', () => 
     // seis anos: 240 dias, no topo da ficha
     const seis = monta({ start: '2021-01-01', end: '2026-12-31' });
     const topo = app.ctTopoDaFicha(seis, app.prop('P1'), []);
-    assert.match(topo, new RegExp('aviso ao inquilino tem de seguir até <b>' + app.dPT(app.pzAddDias('2026-12-31', -240)) + '</b> \\(240 dias\\)'));
+    assert.match(topo, new RegExp('aviso ao inquilino tem de chegar até <b>' + app.dPT(app.pzAddDias('2026-12-31', -240)) + '</b> \\(240 dias\\)'));
     // dez meses: 60 dias; quatro meses: um terço, arredondado para cima
     assert.match(app.ctFraseDoPrazo({ start: '2026-01-01', end: '2026-10-31', fisco: { finalidade: 'nh' } }), /\(60 dias\)/);
     assert.match(app.ctFraseDoPrazo({ start: '2026-07-01', end: '2026-10-31', fisco: { finalidade: 'nh' } }), /\(41 dias, um terço do prazo\)/);

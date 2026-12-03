@@ -105,7 +105,7 @@ function ctTopoDaFicha(c,p,pzs){
   /* fora de Portugal os prazos são os da lei do país do imóvel (Roma I): a
      frase diz porquê, no lugar da oposição daqui */
   const op=fora?`<p class="small ct-op">${esc(PZ_LEI_DO_PAIS)}</p>`:isActive(c)&&c.end&&o&&dias>=0&&dias<=o.dias+30&&!pzs.some(x=>x.tipo==='oposicao')
-    ?`<p class="small ct-op">Para o contrato não renovar a ${dPT(c.end)}, o aviso ao inquilino tem de seguir até <b>${dPT(o.alvo)}</b> (${esc(ctOposicaoDias(o))}).${o.efeitos?' É a primeira renovação: a oposição só produz efeitos a '+dPT(o.efeitos)+'.':''}</p>`:'';
+    ?`<p class="small ct-op">Para o contrato não renovar a ${dPT(c.end)}, o aviso ao inquilino tem de chegar até <b>${dPT(o.alvo)}</b> (${esc(ctOposicaoDias(o))}).${o.efeitos?' É a primeira renovação: a oposição só produz efeitos a '+dPT(o.efeitos)+'.':''}</p>`:'';
   /* o termo fica na barra; o dia em que acabou mesmo (o «Terminar contrato»)
      diz-se por baixo */
   const ces=c.active===false?irsCessacao(c).data:'',termo=irsFimEfetivo(c);
