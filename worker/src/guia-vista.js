@@ -2137,8 +2137,8 @@ export function paginaGuias(op) {
   if (!Array.isArray(guias) || !guias.length) throw new Error('a página /guias precisa da lista dos guias');
   const inicio = raiz ? '/' : '/montra';
   const titulo = 'Guias para senhorios: rendas, contratos e IRS';
-  const descricao = 'Guias grátis para senhorios, escritos a partir da lei e com as fontes oficiais: o IRS das ' +
-    'rendas, atualizar a renda, as rendas moderadas e a renda em atraso.';
+  const descricao = 'Guias grátis para senhorios, com a lei e as fontes oficiais: o IRS das rendas, atualizar a renda, ' +
+    'rendas moderadas, rendas em atraso e recibos de renda.';
   const dados = blocoDeDados([
     { '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Início', item: SITIO + '/' },

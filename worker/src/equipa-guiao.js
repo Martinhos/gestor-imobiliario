@@ -2419,7 +2419,8 @@ var SUBPAGINAS_RASTO = {
 // (worker/src/guias/indice.js, e um guia novo entra aqui também: o testes/rasto-dicionario.test.js confere)
 var PAGINAS_RASTO = { '/': 'Início da montra', '/privacidade': 'Política de Privacidade', '/termos': 'Termos e Condições',
   '/guias': 'Guias', '/guias/declarar-rendas': 'IRS das rendas', '/guias/atualizar-a-renda': 'Atualizar a renda',
-  '/guias/renda-moderada-e-rsaa': 'Renda moderada e RSAA', '/guias/renda-em-atraso': 'Renda em atraso' };
+  '/guias/renda-moderada-e-rsaa': 'Renda moderada e RSAA', '/guias/renda-em-atraso': 'Renda em atraso',
+  '/guias/recibos-de-renda': 'Recibos de renda' };
 // as secções da montra, pelo id (worker/src/landing.js)
 var SECCOES_RASTO = {
   inicio: 'Início', ligado: 'Do imóvel à renda, tudo ligado', imoveis: 'Imóveis', contratos: 'Contratos',
