@@ -537,6 +537,19 @@ describe('os blocos novos', () => {
     assert.doesNotMatch(sem, /seguranca/, 'sem aviso, nem a caixa nem a linha do índice');
   });
 
+  test('uma ligação a uma secção do mesmo guia abre no mesmo separador, e uma secção que não existe falha alto', async () => {
+    const h = await paginaGuia({ raiz: true, guia: guiaPorSlug('atualizar-a-renda') }).text();
+    for (const id of ['contratos-antigos', 'renda-acessivel', 'contrato-novo', 'contrato-com-clausula']) {
+      const a = new RegExp('<a class="ref" href="#' + id + '">[^<]+</a>').exec(h);
+      assert.ok(a, 'a ligação para #' + id);
+      assert.doesNotMatch(a[0], /target=|rel=/, 'dentro da página, sem o separador novo das fontes');
+      assert.match(h, new RegExp('<section[^>]* id="' + id + '"'), 'a secção #' + id + ' existe na página');
+    }
+    assert.match(h, /E se o contrato diz mais, como 10 %\?/);
+    const mau = { ...ENSAIO, intro: 'Vê {a parte que falta|#nao-existe}.' };
+    assert.throws(() => paginaGuia({ raiz: true, guia: mau }), /secção do guia ensaio que não existe: nao-existe/);
+  });
+
   test('um bloco que cita uma fonte que o guia não tem falha alto', () => {
     const mau = { ...ENSAIO, intro: 'Com o {artigo 9.º|naoexiste}.' };
     assert.throws(() => paginaGuia({ raiz: true, guia: mau }), /sem entrada nas fontes: naoexiste/);

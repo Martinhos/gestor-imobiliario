@@ -1026,17 +1026,31 @@ function ligacaoExterna(url, html, classe) {
    Devolve: o HTML; falha alto com uma chave que não existe ou uma chaveta
    que sobrou (a referência ficava sem ligação). */
 function comLigacoes(t, cx) {
-  const html = esc(t).replace(/\{([^{}|]+)\|([A-Za-z0-9]+)\}/g,
-    (_, texto, id) => ligacaoExterna(fontePorId(id, cx).url, texto, 'ref'));
+  const html = esc(t).replace(/\{([^{}|]+)\|(#[a-z0-9-]+|[A-Za-z0-9]+)\}/g,
+    (_, texto, id) => (id[0] === '#'
+      ? `<a class="ref" href="#${seccaoPorId(id.slice(1), cx)}">${texto}</a>`
+      : ligacaoExterna(fontePorId(id, cx).url, texto, 'ref')));
   if (/[{}|]/.test(html)) throw new Error('referência do guia mal escrita: ' + t);
   return html;
+}
+
+/* Uma parte ou secção do guia pela chave, para uma ligação dentro da página:
+   no texto, {o que se lê|#chave} (KAN-209: o limite de 2027 leva aos casos à
+   parte que o explicam). Abre no mesmo separador, sem o rel das externas.
+   Recebe: id — a chave da parte ou da secção; cx — o guia que se desenha.
+   Devolve: a chave; falha alto se o guia não tem parte nem secção com ela
+   (uma ligação para lado nenhum). */
+function seccaoPorId(id, cx) {
+  const ids = cx.guia.partes.flatMap((p) => [p.id, ...(p.seccoes || []).map((s) => s.id)]);
+  if (!ids.includes(id)) throw new Error('secção do guia ' + cx.guia.slug + ' que não existe: ' + id);
+  return id;
 }
 
 /* Um texto com referências sem as ligações: só o que se lê, para um
    atributo (o nome de uma coluna da tabela, que o telemóvel escreve por CSS).
    Recebe: t — o texto. Devolve: o texto, sem as chavetas nem as chaves. */
 function semLigacoes(t) {
-  return String(t).replace(/\{([^{}|]+)\|[A-Za-z0-9]+\}/g, '$1');
+  return String(t).replace(/\{([^{}|]+)\|#?[A-Za-z0-9-]+\}/g, '$1');
 }
 
 /* As fontes oficiais do guia, todas com o endereço confirmado a abrir.

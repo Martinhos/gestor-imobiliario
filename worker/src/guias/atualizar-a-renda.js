@@ -48,8 +48,14 @@
    n.º 68/2019, revogado.
    Até 2026-12-03 nenhuma lei limitou a atualização de 2027 (a pesquisa do DR
    está na pesquisa.md); se o Orçamento do Estado para 2027 ou outra lei o
-   fizer, é a primeira coisa a mudar aqui. O Martinho verifica o guia antes de
-   promover, como os outros. Escrito por tu, como o resto da casa. */
+   fizer, é a primeira coisa a mudar aqui. Os 2,56 % são o limite da regra
+   geral: uma cláusula escrita (10 %, por exemplo) vale acima deles (Código
+   Civil, artigo 1077.º, n.º 1; em 2023 a Lei n.º 19/2022, artigo 2.º, n.os 2 e
+   3, deixou de fora as cláusulas próprias), salvo nos contratos anteriores a
+   1990 (Decreto-Lei n.º 132/2023, artigo 2.º), e com os limites do RSAA e da
+   renda moderada a contar (KAN-209, 2026-12-03; as citações à letra em
+   .unlazy/kanban-12-03/folha-1.2/pesquisa.md). O Martinho verifica o guia
+   antes de promover, como os outros. Escrito por tu, como o resto da casa. */
 
 const DR = 'https://diariodarepublica.pt/dr/';
 // os documentos consolidados do DR de onde saem os artigos (o texto inteiro, sempre na versão em vigor)
@@ -83,8 +89,8 @@ const COEF_2027 = 10256;
 export const GUIA = {
   slug: 'atualizar-a-renda',
   h1: 'Atualizar a renda em 2027: quanto e como',
-  descricao: 'Em 2027 a renda pode subir até 2,56 %. Vê se podes atualizar, quanto dá, como avisas o inquilino e o ' +
-    'que fazer com os anos em atraso.',
+  descricao: 'Em 2027, sem outra regra no contrato, a renda pode subir até 2,56 %. Vê quando podes, quanto dá, como ' +
+    'avisas o inquilino e o que fazer com os anos em atraso.',
   nomeCurto: 'Atualizar a renda',
   chapeu: 'Guia · Arrendamento',
   sub: 'Se o contrato não disser outra coisa, a renda pode subir até 2,56 % em 2027, uma vez por ano e com aviso ' +
@@ -123,8 +129,8 @@ export const GUIA = {
     ] },
 
     { id: 'quanto-em-2027', titulo: 'Quanto podes subir em 2027', blocos: [
-      { p: 'O coeficiente de 2027 é 1,0256: a renda pode subir até 2,56 %. Foi publicado pelo INE no {Aviso ' +
-        'n.º 24199/2026/2, no Diário da República de 1 de outubro de 2026|aviso2027}.' },
+      { p: 'O coeficiente de 2027 é 1,0256: na regra geral, a renda pode subir até 2,56 %. Foi publicado pelo INE ' +
+        'no {Aviso n.º 24199/2026/2, no Diário da República de 1 de outubro de 2026|aviso2027}.' },
       { p: 'Para saberes a renda nova, multiplicas a renda atual pelo coeficiente: 1 000 € × 1,0256 = 1 025,60 €. Se a ' +
         'conta não der cêntimos certos, a lei manda arredondar para o cêntimo de cima ({artigo 25.º do NRAU|nrau25}): ' +
         '650,50 € × 1,0256 = 667,1528 €, e a renda nova é 667,16 €.' },
@@ -135,9 +141,40 @@ export const GUIA = {
           'de cada ano ({artigo 24.º do Novo Regime do Arrendamento Urbano, o NRAU|nrau24}).' },
       ] },
       { grupo: 'Há algum limite em 2027?', blocos: [
-        { p: 'Não. Em 2023 uma lei pôs de lado o coeficiente do INE e fixou-o em 1,02, ou seja, 2 % ({Lei n.º 19/2022, ' +
-          'artigo 2.º|lei19a2}). Para 2027 não há lei assim: até 3 de dezembro de 2026, o Diário da República não ' +
-          'publicou nenhuma. Vale o coeficiente do aviso, 1,0256.' },
+        { p: 'Na regra geral, o limite é o próprio coeficiente: a renda sobe até 2,56 % ({artigo 1077.º, n.º 2, ' +
+          'alínea a), do Código Civil|cc1077}). Para 2027 não há outro limite. Em 2023 uma lei fixou o coeficiente em ' +
+          '1,02, ou seja, 2 %, em vez do do INE ({Lei n.º 19/2022, artigo 2.º|lei19a2}), mas até 3 de dezembro de ' +
+          '2026 o Diário da República não publicou nenhuma lei assim para 2027. Vale o coeficiente do aviso, 1,0256.' },
+      ] },
+      { grupo: 'E se o contrato diz mais, como 10 %?', blocos: [
+        { p: 'Então vale o contrato. Se ele tem uma cláusula escrita de atualização, a renda sobe o que ela diz, na ' +
+          'data que ela diz, e não os 2,56 % ({artigo 1077.º, n.º 1, do Código Civil|cc1077}). Com uma cláusula de ' +
+          '10 % ao ano, uma renda de 1 000 € passa a 1 100 €. O {artigo 1077.º|cc1077} deixa ao contrato a regra da ' +
+          'atualização e não lhe fixa um máximo.' },
+        { p: 'Mesmo a lei de 2023 deixou de fora as cláusulas com regra própria: o 1,02 valeu «sem prejuízo de ' +
+          'estipulação diferente entre as partes», e só chegou aos contratos que remetiam para o coeficiente ou para ' +
+          'o aviso dele ({Lei n.º 19/2022, artigo 2.º, n.os 2 e 3|lei19a2}). Uma lei nova para 2027 pode dizer outra ' +
+          'coisa: se sair, este guia muda.' },
+        { p: 'Há contratos em que a lei limita a renda, ou em que uma subida maior te faz perder um benefício fiscal:' },
+        { info: [
+          'Num contrato de habitação anterior a 18 de novembro de 1990 que ficou fora do NRAU, a renda não pode ' +
+            'passar a que estava fixada a 28 de dezembro de 2023, mais as atualizações pelo coeficiente ({Decreto-Lei ' +
+            'n.º 132/2023, artigo 2.º|dl132}). Uma cláusula de 10 % não a deixa subir mais. Vê {Contratos anteriores ' +
+            'a 1990 e de 1990 a 2006|#contratos-antigos}.',
+          'Num contrato do RSAA, o Regime Simplificado de Arrendamento Acessível, a renda tem de ficar igual ou ' +
+            'abaixo do limite da tipologia no concelho, e esse limite sobe todos os anos com o coeficiente ' +
+            '({Decreto-Lei n.º 97/2026, anexo III, artigo 4.º|dl97x3}). Com 10 % ao ano, a renda pode passar o ' +
+            'limite, e aí perdes a isenção de IRS desde esse momento ({artigo 7.º, n.º 1|dl97x3}). Vê {Renda ' +
+            'acessível e renda moderada|#renda-acessivel}.',
+          'Com a taxa de IRS de 10 % das rendas moderadas, a renda mensal tem de ficar até 2,5 vezes a retribuição ' +
+            'mínima mensal prevista para 2026 ({Decreto-Lei n.º 97/2026, artigo 2.º, n.º 2, alínea a)|dl97a2}). Uma ' +
+            'subida maior pode fazer-te perder essa taxa.',
+          'O limite de um contrato novo para a mesma casa é outro: vale para a renda inicial desse contrato, e não ' +
+            'para as atualizações de um contrato em curso ({artigo 34.º da Lei n.º 56/2023|lei56a34}). Vê {Um ' +
+            'contrato novo para a mesma casa|#contrato-novo}.',
+        ] },
+        { p: 'Como avisas o inquilino, com uma cláusula, está em {O contrato tem a sua regra|#contrato-com-clausula}. ' +
+          'Se a cláusula não é clara, confirma o teu caso com um advogado ou um solicitador antes de enviares a carta.' },
       ] },
       { grupo: 'Que coeficiente usas', blocos: [
         { p: 'O de 2027 é para as rendas novas de 2027. A lei fala nos coeficientes «vigentes» ({artigo ' +
@@ -266,6 +303,9 @@ export const GUIA = {
             '({FAQ 5069 da AT|faqarrendamento}).',
           'Pagas imposto do selo de 10 % sobre o aumento de um mês ({verba 2 da Tabela Geral do Código do Imposto do Selo|tgis}; ' +
             'quem paga é o senhorio, {artigo 41.º|cis41}): num aumento combinado de 50 € por mês, 5 €.',
+          'Num contrato de habitação anterior a 1990 que ficou fora do NRAU, nem o acordo deixa a renda passar a que ' +
+            'estava fixada a 28 de dezembro de 2023, mais as atualizações pelo coeficiente ({Decreto-Lei ' +
+            'n.º 132/2023, artigo 2.º|dl132}; vê {Contratos anteriores a 1990 e de 1990 a 2006|#contratos-antigos}).',
         ] },
       ] },
       { app: { titulo: 'A renda nova, nos planeados', texto: 'Quando mudas a renda no contrato, no Rendorium, a renda ' +
