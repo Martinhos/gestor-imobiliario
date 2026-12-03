@@ -18,6 +18,7 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 import { paginaLanding, CSS_LANDING, robotsTxt, sitemapXml } from '../worker/src/landing.js';
 import { CAMINHO_GUIA, CSS_GUIA, H1 as TITULO_GUIA } from '../worker/src/guia-vista.js';
+import { GUIAS } from '../worker/src/guias/indice.js';
 import { CSS_LEGAL } from '../worker/src/legal-vista.js';
 import { CSS_TESTE } from '../worker/src/teste.js';
 
@@ -211,8 +212,8 @@ describe('a página de entrada', () => {
     criar.forEach((b) => assert.match(b.href, /\?criar=1$/, 'leva ao registo'));
     const entrar = botoes.filter((b) => /Abrir a app|Já tenho conta/.test(b.texto));
     entrar.forEach((b) => assert.ok(!/criar=1/.test(b.href), 'e estes não'));
-    // os da conta: o «Ler o guia» leva a uma página de leitura, não à app
-    const daConta = botoes.filter((b) => !b.href.startsWith('/guias/'));
+    // os da conta: o «Guias» do cabeçalho e o «Ler o guia» levam a páginas de leitura, não à app
+    const daConta = botoes.filter((b) => !/^\/guias(?:\/|$)/.test(b.href));
     assert.equal(new Set(daConta.map((b) => b.href)).size, 2, 'dois destinos, não um');
   });
 
@@ -327,10 +328,10 @@ describe('a página de entrada', () => {
   /* A Declaração do IRS está na app de produção desde 2026-11-12, e a montra
      mostra-a no ecrã #irs (decisão do Martinho: «Integra a declaração na
      montra»). Fora dele, o IRS aparece só nas ligações para o guia
-     (guia-vista.js): o botão do cabeçalho (e a linha da gaveta, no
-     telemóvel), o cartão #guia e a ligação do rodapé. O título e a descrição
-     ficam sem ele: a pesquisa pelo IRS chega ao guia. Em toda a página, nada
-     promete mais do que a app faz. */
+     (guia-vista.js): o cartão #guia e a ligação do rodapé. O botão do
+     cabeçalho diz «Guias» desde 2026-12-02 e leva à lista. O título e a
+     descrição ficam sem ele: a pesquisa pelo IRS chega ao guia. Em toda a
+     página, nada promete mais do que a app faz. */
   test('o IRS aparece no ecrã do Anexo F e nas ligações para o guia, sem prometer o que a app não faz', async () => {
     const previa = await paginaLanding({ raiz: false }).text();
     for (const [h, onde] of [[html, 'na raiz'], [previa, 'na pré-visualização']]) {
@@ -338,9 +339,9 @@ describe('a página de entrada', () => {
       const cartao = /<section[^>]*id="guia"[\s\S]*?<\/section>/.exec(h)[0];
       const ecra = /<section[^>]*id="irs"[\s\S]*?<\/section>/.exec(h)[0];
       const rodape = /<footer[\s\S]*?<\/footer>/.exec(h)[0];
-      // as ligações para o guia: o botão em linha e a linha da gaveta, no cabeçalho, e a do rodapé
+      // as ligações para o guia: a do rodapé (o cabeçalho leva à lista dos guias, e já não diz IRS)
       const paraOGuia = new RegExp('<a [^>]*href="' + CAMINHO_GUIA + '"[^>]*>[\\s\\S]*?</a>', 'g');
-      assert.match(cab, paraOGuia, 'o botão do cabeçalho ' + onde);
+      assert.doesNotMatch(cab, /IRS/, 'o cabeçalho já não fala do IRS ' + onde);
       assert.match(cartao, /IRS/, 'o cartão ' + onde);
       assert.match((rodape.match(paraOGuia) || []).join(''), /IRS/, 'a ligação do rodapé ' + onde);
       assert.match(ecra, /A app resume; quem declara és tu/, 'o ecrã diz que a app resume ' + onde);
@@ -383,39 +384,41 @@ describe('a página de entrada', () => {
     assert.doesNotMatch(html, /na hora de/i, 'nada do português do Brasil');
     assert.ok(html.indexOf('id="guia"') < html.indexOf('id="comecar"'), 'antes do fecho');
     const rodape = /<footer[\s\S]*?<\/footer>/.exec(html)[0];
-    assert.match(rodape, /<a href="\/guias\/declarar-rendas">Guia do IRS das rendas<\/a>/);
+    assert.match(rodape, /<a href="\/guias">Guias<\/a>\s*<a href="\/guias\/declarar-rendas">Guia do IRS das rendas<\/a>/,
+      'a lista dos guias e, logo a seguir, o do IRS');
   });
 
-  /* O botão do topo diz «IRS» e leva ao guia (decisão do Martinho,
-     2026-11-08; um dia passa a «Guias»). É um botão secundário: o primário
-     continua a ser o «Criar conta». No computador vão os três em linha. */
-  test('o cabeçalho leva ao guia com o botão «IRS», em linha no computador', () => {
+  /* O botão do topo dizia «IRS» e levava ao guia (decisão do Martinho,
+     2026-11-08); com o segundo guia (2026-12-02) passou a «Guias», e leva à
+     lista. É um botão secundário: o primário continua a ser o «Criar conta».
+     No computador vão os três em linha. */
+  test('o cabeçalho leva aos guias com o botão «Guias», em linha no computador', () => {
     const cab = /<header>[\s\S]*?<\/header>/.exec(html)[0];
     const botoes = [...cab.matchAll(/<a class="([^"]*)" href="([^"]*)"[^>]*>([^<]*)<\/a>/g)]
       .map((m) => ({ classe: m[1], href: m[2], texto: m[3] }));
-    assert.deepEqual(botoes.map((b) => b.texto), ['IRS', 'Entrar', 'Criar conta']);
-    assert.equal(botoes[0].href, CAMINHO_GUIA, 'o «IRS» leva ao guia');
+    assert.deepEqual(botoes.map((b) => b.texto), ['Guias', 'Entrar', 'Criar conta']);
+    assert.equal(botoes[0].href, '/guias', 'o «Guias» leva à lista');
     assert.match(botoes[0].classe, /\bfantasma\b/, 'e é secundário');
     assert.doesNotMatch(botoes[0].classe, /\bprimary\b/);
     assert.deepEqual(botoes.map((b) => /\bem-linha\b/.test(b.classe)), [true, true, false], 'o «Criar conta» não é dos que mudam de sítio');
-    assert.match(cab, /aria-label="Guia do IRS das rendas"/, 'quem ouve a página sabe que é um guia');
+    assert.doesNotMatch(cab, /aria-current/, 'a montra não é a página dos guias');
   });
 
-  /* No telemóvel os quatro não cabem (medido no Chromium: pedem 426 px). Em
+  /* No telemóvel os quatro não cabem (medido no Chromium: pedem 429 px). Em
      vez de esconder o «Entrar», o topo fica com a marca inteira, o «Criar
-     conta» e um ☰ que abre uma gaveta por baixo do cabeçalho com o «IRS» e o
-     «Entrar» (decisão do Martinho, 2026-11-08). Sem JavaScript: um
+     conta» e um ☰ que abre uma gaveta por baixo do cabeçalho com o «Guias»
+     e o «Entrar» (decisão do Martinho, 2026-11-08). Sem JavaScript: um
      <details>, com o nome «Menu» para quem ouve e o marcador nativo tirado;
      as duas metades nunca se mostram juntas, e o «Criar conta» nunca entra
      na gaveta. */
-  test('no telemóvel, o ☰ abre uma gaveta com o «IRS» e o «Entrar», sem JavaScript', () => {
+  test('no telemóvel, o ☰ abre uma gaveta com o «Guias» e o «Entrar», sem JavaScript', () => {
     const cab = /<header>[\s\S]*?<\/header>/.exec(html)[0];
     const gaveta = /<details class="gaveta">([\s\S]*?)<\/details>/.exec(cab);
     assert.ok(gaveta, 'a gaveta é um <details> dentro do cabeçalho');
     assert.match(gaveta[1], /<summary class="gaveta-botao" aria-label="Menu"><svg class="i riscas"[^>]*aria-hidden="true"[\s\S]*?<\/summary>/,
       'o ☰ chama-se «Menu» e o desenho é decorativo');
     const ligacoes = [...gaveta[1].matchAll(/<a href="([^"]+)"><span>([^<]+)<\/span><svg class="i seguir"/g)].map((m) => [m[2], m[1]]);
-    assert.deepEqual(ligacoes, [['IRS', CAMINHO_GUIA], ['Entrar', 'https://app.rendorium.com']], 'as duas linhas, com o chevron');
+    assert.deepEqual(ligacoes, [['Guias', '/guias'], ['Entrar', 'https://app.rendorium.com']], 'as duas linhas, com o chevron');
     assert.doesNotMatch(gaveta[1], /Criar conta/, 'o «Criar conta» fica sempre à vista');
     assert.ok(cab.indexOf('Criar conta') < cab.indexOf('<details'), 'à esquerda do ☰');
     assert.doesNotMatch(html, /<script/i, 'abre e fecha sem JavaScript');
@@ -484,15 +487,18 @@ describe('a página de entrada', () => {
     }
   });
 
-  test('o mapa do sítio tem a montra e o guia, e mais nada', async () => {
+  test('o mapa do sítio tem a montra, a lista dos guias e cada guia, e mais nada', async () => {
     const r = sitemapXml();
     assert.equal(r.headers.get('Content-Type'), 'application/xml; charset=utf-8');
     assert.equal(r.headers.get('Cache-Control'), 'public, max-age=3600');
     const t = await r.text();
     assert.match(t, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
     assert.deepEqual([...t.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]),
-      ['https://rendorium.com/', 'https://rendorium.com' + CAMINHO_GUIA]);
-    assert.match(t, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, 'o guia com a data da revisão');
+      ['https://rendorium.com/', 'https://rendorium.com/guias', ...GUIAS.map((g) => 'https://rendorium.com/guias/' + g.slug)]);
+    assert.ok(GUIAS.some((g) => '/guias/' + g.slug === CAMINHO_GUIA), 'controlo: o do IRS está no registo');
+    // cada guia com a data da revisão dele, e a lista com a mais recente
+    for (const g of GUIAS) assert.ok(t.includes('<loc>https://rendorium.com/guias/' + g.slug + '</loc><lastmod>' + g.revisto + '</lastmod>'), g.slug);
+    assert.ok(t.includes('<loc>https://rendorium.com/guias</loc><lastmod>' + GUIAS.map((g) => g.revisto).sort().at(-1) + '</lastmod>'));
   });
 
   /* O que o Google mostra sem cortar: o título nos 60 caracteres e a

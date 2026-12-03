@@ -41,7 +41,8 @@
    é isto?». */
 
 import { CSP_ESTRITA } from './lib/http.js';
-import { CAMINHO_GUIA, GUIA_REVISTO, H1 as TITULO_GUIA } from './guia-vista.js';
+import { CAMINHO_GUIA, CAMINHO_GUIAS, H1 as TITULO_GUIA } from './guia-vista.js';
+import { GUIAS } from './guias/indice.js';
 
 const APP = 'https://app.rendorium.com';
 const IMG = '/img/landing';
@@ -364,8 +365,9 @@ const DADOS = [
    og:title dizem o foco do hero — as rendas organizadas e o IRS preparado —;
    o título fica sem o IRS, para a pesquisa pelo IRS continuar a chegar ao
    guia (guia-vista.js), que tem os metadados dele. Na página, o IRS aparece
-   no hero, no ecrã do Anexo F e nas ligações para o guia: o botão do
-   cabeçalho, o cartão e o rodapé. O título fica nos 60 caracteres e a
+   no hero, no ecrã do Anexo F e nas ligações para o guia: o cartão e o
+   rodapé (o botão do cabeçalho diz «Guias» desde 2026-12-02, e leva à lista
+   dos guias). O título fica nos 60 caracteres e a
    descrição nos 160, o que o Google mostra sem cortar. */
 const TITULO = 'Rendorium — gestão de arrendamento para senhorios';
 const TITULO_PARTILHA = 'Rendorium — as rendas organizadas e o IRS preparado';
@@ -387,8 +389,9 @@ const SEGUIR = 'M9 6l6 6-6 6';
 /* A gaveta do cabeçalho, para o telemóvel (decisão do Martinho,
    2026-11-08): os quatro elementos não cabem até aos 439 px, e em vez de
    esconder o «Entrar», o topo fica com a marca, o «Criar conta» (sempre à
-   vista, nunca aqui dentro) e o ☰, que abre por baixo do cabeçalho o «IRS»
-   e o «Entrar» — e, um dia, os «Guias». Sem JavaScript: é um <details>, que
+   vista, nunca aqui dentro) e o ☰, que abre por baixo do cabeçalho os
+   «Guias» (até 2026-12-02 o «IRS», o único guia) e o «Entrar». Sem
+   JavaScript: é um <details>, que
    o browser abre e fecha sozinho, e no computador nem aparece (as ligações
    estão em linha, no próprio cabeçalho). O ☰ passa a cruz quando está
    aberto, e o nome «Menu» é o que o leitor de ecrã ouve.
@@ -397,7 +400,7 @@ function gavetaDoCabecalho() {
   return `<details class="gaveta">
       <summary class="gaveta-botao" aria-label="Menu">${icone(MENU, 'riscas')}${icone(FECHAR, 'cruz')}</summary>
       <nav class="gaveta-painel" aria-label="Menu">
-        <a href="${CAMINHO_GUIA}"><span>IRS</span>${icone(SEGUIR, 'seguir')}</a>
+        <a href="${CAMINHO_GUIAS}"><span>Guias</span>${icone(SEGUIR, 'seguir')}</a>
         <a href="${APP}"><span>Entrar</span>${icone(SEGUIR, 'seguir')}</a>
       </nav>
     </details>`;
@@ -502,7 +505,7 @@ ${escolha === 'sim' ? '<script src="/paginas/rasto-montra.js" defer></script>\n'
 <div class="faixa-topo">
   <header>
     <span class="marca"><span class="mark" aria-hidden="true"></span><span class="tit">Rendorium</span></span>
-    <a class="btn fantasma pequeno em-linha guias" href="${CAMINHO_GUIA}" aria-label="Guia do IRS das rendas">IRS</a>
+    <a class="btn fantasma pequeno em-linha guias" href="${CAMINHO_GUIAS}">Guias</a>
     <a class="btn fantasma pequeno em-linha entrar" href="${APP}">Entrar</a>
     <a class="btn primary pequeno" href="${APP}/?criar=1">Criar conta</a>
     ${gavetaDoCabecalho()}
@@ -652,6 +655,7 @@ ${e.ecra(hoje)}
 </main>
 <footer class="wrap rodape">
   <span class="rodape-marca"><span class="mark" aria-hidden="true"></span><span>© ${new Date().getFullYear()} Rendorium</span></span>
+  <a href="${CAMINHO_GUIAS}">Guias</a>
   <a href="${CAMINHO_GUIA}">Guia do IRS das rendas</a>
   <a href="/termos">Termos e Condições</a>
   <a href="/privacidade">Política de Privacidade</a>
@@ -689,14 +693,19 @@ export function robotsTxt(op) {
   });
 }
 
-/* O mapa do sítio (a rota é do index.js): as duas páginas indexáveis da
-   raiz, a montra e o guia, este com a data da última revisão do texto.
+/* O mapa do sítio (a rota é do index.js): as páginas indexáveis da raiz — a
+   montra, a lista dos guias e cada guia do registo (guias/indice.js) —, cada
+   guia com a data da última revisão do texto, e a lista com a do guia
+   revisto mais recentemente.
    Devolve: uma Response application/xml, em cache uma hora. */
 export function sitemapXml() {
+  const recente = GUIAS.map((g) => g.revisto).sort().at(-1);
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     '  <url><loc>' + SITIO + '/</loc></url>\n' +
-    '  <url><loc>' + SITIO + CAMINHO_GUIA + '</loc><lastmod>' + GUIA_REVISTO + '</lastmod></url>\n' +
+    '  <url><loc>' + SITIO + CAMINHO_GUIAS + '</loc><lastmod>' + recente + '</lastmod></url>\n' +
+    GUIAS.map((g) => '  <url><loc>' + SITIO + CAMINHO_GUIAS + '/' + g.slug + '</loc><lastmod>' + g.revisto +
+      '</lastmod></url>\n').join('') +
     '</urlset>\n';
   return new Response(xml, {
     headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
@@ -1125,13 +1134,15 @@ ${alturasDasBarras()}
   .hero .sub{font-size:18px}
 }
 /* ------------------------------------------------- a gaveta do cabeçalho
-   Medido no Chromium com as letras da casa (2026-11-08): a marca ocupa 136
-   px, o «IRS» 55, o «Entrar» 75 e o «Criar conta» 110, com 6 de intervalo e
-   16 de margem de cada lado — os quatro pedem 426 px. Até aos 439 (com folga
-   para a letra de outro motor) o «IRS» e o «Entrar» passam para a gaveta (um
-   <details>, landing.js:gavetaDoCabecalho), e o topo fica com a marca, o
-   «Criar conta» e o ☰ (136 + 110 + 44, 334 px). Dos 440 para cima vão em
-   linha, e a gaveta não existe. As duas metades nunca se mostram juntas. */
+   Medido no Chromium com as letras da casa (2026-12-02, com o «Guias» no
+   lugar do «IRS»; .unlazy/guias-rendas/folha-A/medir-cabecalho.mjs): aos 440
+   px a marca ocupa 134, o «Guias» 67, o «Entrar» 71 e o «Criar conta» 104,
+   com 6 de intervalo e 18 de margem de cada lado — os quatro pedem 429 px.
+   Até aos 439 (com folga para a letra de outro motor) o «Guias» e o «Entrar»
+   passam para a gaveta (um <details>, landing.js:gavetaDoCabecalho), e o
+   topo fica com a marca, o «Criar conta» e o ☰ (134 + 104 + 44, 282 px). Dos
+   440 para cima vão em linha, e a gaveta não existe. As duas metades nunca
+   se mostram juntas. */
 @media(max-width:439px){a.btn.em-linha{display:none}}
 @media(min-width:440px){.gaveta{display:none}}
 /* abaixo dos 360 (o ecrã de fora de um dobrável, 320) aperta-se tudo um

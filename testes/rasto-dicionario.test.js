@@ -9,7 +9,8 @@
 // - as ações que chegam ao data-click por variáveis (act:, abrir:…) e que a
 //   app mais usa (PRINCIPAIS) também;
 // - cada separador (navegacao.js:TABS), com o mesmo nome; cada subpágina das
-//   Definições; cada secção da montra; e cada tipo de registo do evento
+//   Definições; cada secção da montra; cada guia (guias/indice.js) e a lista
+//   deles; e cada tipo de registo do evento
 //   «dados» (lib/rasto.js:KINDS_DOS_DADOS), com singular e plural;
 // - e os rótulos são textos da casa: sem «(s)», sem ponto de exclamação,
 //   com maiúscula.
@@ -29,6 +30,7 @@ import { recursoDePagina } from '../worker/src/paginas-recursos.js';
 import { KINDS_DOS_DADOS } from '../worker/src/lib/rasto.js';
 import { GUIAO_RASTO_MONTRA, paginaLanding } from '../worker/src/landing.js';
 import { paginaGuia } from '../worker/src/guia-vista.js';
+import { GUIAS } from '../worker/src/guias/indice.js';
 import { carregarTudo } from './arnes.js';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -151,12 +153,24 @@ describe('o dicionário do rasto não fica para trás', () => {
     assert.equal(rot('a:app.rendorium.com/?criar'), 'Criar conta');
     assert.equal(rot('a:/privacidade'), 'Política de Privacidade');
     assert.equal(rot('a:/termos'), 'Termos e Condições');
-    assert.equal(rot('a:/guias/declarar-rendas'), 'Guia do IRS das rendas');
+    assert.equal(rot('a:/guias/declarar-rendas'), 'IRS das rendas');
+    assert.equal(rot('a:/guias'), 'Guias', 'a lista dos guias, o «Guias» do cabeçalho');
+    assert.equal(rot('a:/guias/um-guia-que-ainda-nao-existe'), 'Um guia', 'um guia que o dicionário não conhece diz-se em geral');
     // a secção do cartão do guia tem o nome que o cartão mostra, e o caminho do guia também
     const montra = await paginaLanding({ raiz: true }).text();
     assert.equal(g.SECCOES_RASTO.guia, /<h2 id="t-guia">([^<]+)<\/h2>/.exec(montra)[1], 'o título do cartão do guia');
     assert.equal(g.PAGINAS_RASTO['/guias/declarar-rendas'], /<span class="atual" aria-current="page">([^<]+)<\/span>/
       .exec(await paginaGuia({ raiz: true }).text())[1], 'o nome do guia no caminho dele');
+    // cada guia do registo tem nome no rasto, como página e como ligação (o texto é o nome curto do caminho: o dos
+    // guias novos escreve-se à mão no guião quando o guia nasce, e não se confere aqui contra o texto deles)
+    assert.equal(g.PAGINAS_RASTO['/guias'], 'Guias');
+    for (const guia of GUIAS) {
+      const nome = g.PAGINAS_RASTO['/guias/' + guia.slug];
+      assert.ok(typeof nome === 'string' && nome.length > 1 && nome.length <= 40, 'o guia ' + guia.slug + ' tem nome no rasto');
+      assert.match(nome, /^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/, guia.slug + ': começa por maiúscula');
+      assert.equal(rot('a:/guias/' + guia.slug), nome, guia.slug + ': a ligação diz o mesmo nome');
+      assert.deepEqual({ ...g.ecraRasto('/guias/' + guia.slug) }, { txt: nome, cru: '/guias/' + guia.slug }, guia.slug + ': e a página');
+    }
     assert.equal(rot('a:mailto:'), 'Enviar um email');
     assert.equal(rot('button.escolha-botao'), 'Aceitar ou Recusar o rasto');
     // o ☰ da gaveta do cabeçalho (um <summary>); as ligações de dentro dizem-se pelo destino, como as outras

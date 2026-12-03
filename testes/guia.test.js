@@ -285,19 +285,21 @@ describe('o guia «Declarar as rendas»', () => {
     assert.doesNotMatch(html + previa, /na hora de/i, 'nada do português do Brasil');
   });
 
-  /* O caminho no topo (Início › o guia) e o «Voltar ao início» no fim da
-     leitura levam à montra: «/» na raiz, «/montra» fora dela, onde a raiz é
-     a app. A página atual marca-se com aria-current e na tinta da frente (o
-     escuro forçado do Samsung Internet mexe nos fundos). */
+  /* O caminho no topo (Início › Guias › o guia, desde que há mais guias,
+     2026-12-02) e o «Voltar ao início» no fim da leitura levam à montra: «/»
+     na raiz, «/montra» fora dela, onde a raiz é a app. A página atual
+     marca-se com aria-current e na tinta da frente (o escuro forçado do
+     Samsung Internet mexe nos fundos). */
   test('o caminho no topo e o «Voltar ao início» levam à montra de cada sítio', () => {
     for (const [h, inicio] of [[html, '/'], [previa, '/montra']]) {
       const caminho = /<nav class="caminho" aria-label="Caminho">([\s\S]*?)<\/nav>/.exec(h);
       assert.ok(caminho, 'o caminho existe');
       assert.ok(h.indexOf('class="caminho"') < h.indexOf('<h1>'), 'no topo, antes do título');
       const itens = caminho[1].match(/<li>[\s\S]*?<\/li>/g);
-      assert.equal(itens.length, 2, 'Início › o guia');
+      assert.equal(itens.length, 3, 'Início › Guias › o guia');
       assert.match(itens[0], new RegExp('<a href="' + inicio + '">Início</a>'), 'o início de ' + inicio);
-      assert.match(itens[1], /<span class="separador" aria-hidden="true">›<\/span><span class="atual" aria-current="page">Guia do IRS das rendas<\/span>/);
+      assert.match(itens[1], /<span class="separador" aria-hidden="true">›<\/span><a href="\/guias">Guias<\/a>/, 'a lista dos guias');
+      assert.match(itens[2], /<span class="separador" aria-hidden="true">›<\/span><span class="atual" aria-current="page">IRS das rendas<\/span>/);
       assert.match(h, new RegExp('<p class="voltar"><a class="btn" href="' + inicio + '"><svg [^>]*aria-hidden="true"[^>]*>[\\s\\S]*?</svg><span>Voltar ao início</span></a></p>'));
       assert.ok(h.indexOf('class="voltar"') > h.indexOf('id="seguranca"'), 'no fim da leitura');
     }
@@ -307,24 +309,26 @@ describe('o guia «Declarar as rendas»', () => {
       'e alargado para os lados, porque a palavra é curta');
   });
 
-  /* O cabeçalho é o da montra: no computador o «IRS», o «Entrar» e o «Criar
-     conta» em linha; no telemóvel a marca inteira, o «Criar conta» e o ☰,
-     que abre (sem JavaScript, um <details>) o «IRS» e o «Entrar». Aqui o
-     «IRS» é a página atual, dito com aria-current e na tinta da frente. */
-  test('o cabeçalho: em linha no computador, a gaveta no telemóvel, e o «IRS» como página atual', () => {
+  /* O cabeçalho é o da montra: no computador o «Guias», o «Entrar» e o
+     «Criar conta» em linha; no telemóvel a marca inteira, o «Criar conta» e
+     o ☰, que abre (sem JavaScript, um <details>) o «Guias» e o «Entrar». O
+     «IRS» de antes passou a «Guias» com o segundo guia (decisão do
+     Martinho, 2026-11-08), e leva à lista: aqui não é a página atual (é na
+     /guias, testes/guias.test.js). */
+  test('o cabeçalho: em linha no computador, a gaveta no telemóvel, e o «Guias» leva à lista', () => {
     for (const h of [html, previa]) {
       const cab = /<header>[\s\S]*?<\/header>/.exec(h)[0];
       const gaveta = /<details class="gaveta">([\s\S]*?)<\/details>/.exec(cab);
       assert.ok(gaveta, 'a gaveta é um <details> dentro do cabeçalho');
       const emLinha = [...cab.replace(gaveta[0], '').matchAll(/<a class="([^"]*)" href="([^"]*)"[^>]*>([^<]*)<\/a>/g)]
         .map((m) => [m[3], m[2], /\bem-linha\b/.test(m[1])]);
-      assert.deepEqual(emLinha, [['IRS', CAMINHO_GUIA, true], ['Entrar', 'https://app.rendorium.com', true],
+      assert.deepEqual(emLinha, [['Guias', '/guias', true], ['Entrar', 'https://app.rendorium.com', true],
         ['Criar conta', 'https://app.rendorium.com/?criar=1', false]]);
-      assert.match(cab, new RegExp('<a class="btn fantasma em-linha guias" href="' + CAMINHO_GUIA + '" aria-label="Guia do IRS das rendas" aria-current="page">IRS</a>'));
+      assert.match(cab, /<a class="btn fantasma em-linha guias" href="\/guias">Guias<\/a>/);
+      assert.doesNotMatch(cab, /aria-current|>IRS</, 'nem o «IRS» de antes, nem a página atual, que aqui é o guia');
       assert.match(gaveta[1], /<summary class="gaveta-botao" aria-label="Menu">/, 'o ☰ chama-se «Menu»');
       const ligacoes = [...gaveta[1].matchAll(/<a href="([^"]+)"[^>]*><span>([^<]+)<\/span><svg class="i seguir"/g)].map((m) => [m[2], m[1]]);
-      assert.deepEqual(ligacoes, [['IRS', CAMINHO_GUIA], ['Entrar', 'https://app.rendorium.com']]);
-      assert.match(gaveta[1], new RegExp('<a href="' + CAMINHO_GUIA + '" aria-current="page">'), 'a página atual também na gaveta');
+      assert.deepEqual(ligacoes, [['Guias', '/guias'], ['Entrar', 'https://app.rendorium.com']]);
       assert.doesNotMatch(gaveta[1], /Criar conta/, 'o «Criar conta» fica sempre à vista');
     }
     assert.match(CSS_GUIA, /@media\(max-width:439px\)\{a\.btn\.em-linha\{display:none\}\}/);
@@ -338,9 +342,9 @@ describe('o guia «Declarar as rendas»', () => {
     assert.match(CSS_GUIA, /@media\(prefers-reduced-motion:reduce\)\{[^\n]*\.gaveta-painel\{animation:none\}/, 'quieta com menos movimento');
   });
 
-  /* Os dados estruturados, só na raiz: o caminho (BreadcrumbList) e o artigo
-     (Article), com a data fixa da revisão, para os motores mostrarem o guia
-     como o que é. */
+  /* Os dados estruturados, só na raiz: o caminho (BreadcrumbList, Início ›
+     Guias › o guia) e o artigo (Article), com a data fixa da revisão, para
+     os motores mostrarem o guia como o que é. */
   test('os dados estruturados dizem o caminho e o artigo, só na raiz', () => {
     const bloco = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1];
     assert.doesNotMatch(bloco, /</, 'nenhum «<» cru dentro do bloco');
@@ -349,7 +353,7 @@ describe('o guia «Declarar as rendas»', () => {
     const de = (tipo) => dados['@graph'].find((d) => d['@type'] === tipo);
     const url = 'https://rendorium.com' + CAMINHO_GUIA;
     assert.deepEqual(de('BreadcrumbList').itemListElement.map((i) => [i.position, i.name, i.item]),
-      [[1, 'Início', 'https://rendorium.com/'], [2, 'Guia do IRS das rendas', url]]);
+      [[1, 'Início', 'https://rendorium.com/'], [2, 'Guias', 'https://rendorium.com/guias'], [3, 'IRS das rendas', url]]);
     const a = de('Article');
     assert.equal(a.headline, /<h1>([^<]+)<\/h1>/.exec(html)[1], 'o título do artigo é o h1');
     assert.equal(a.description, /<meta name="description" content="([^"]+)">/.exec(html)[1]);

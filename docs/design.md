@@ -8275,24 +8275,40 @@ guia é dos imóveis em Portugal, na categoria F: diz o que não vai ao Anexo F
 anexo vai, sem o explicar. Não trata o alojamento local, que não é
 arrendamento com contrato: a única menção é a isenção do 6F, a do imóvel que
 passou do alojamento local a arrendamento. As fontes só ligam para endereços oficiais confirmados a abrir. A montra leva
-até ele pelo «IRS» do cabeçalho, por um cartão antes do fecho e pelo rodapé.
+até ele pelo «Guias» do cabeçalho, por um cartão antes do fecho e pelo rodapé.
 Nenhuma frase da montra diz que a app declara, entrega, submete ou envia o
 IRS (testes/landing.test.js, «promessasDoIrs»). O guia é informação; a única
 frase sobre a app é o aviso da Declaração (IRS_AVISO, à letra,
 guia-vista.js:IRS_AVISO_GUIA) na nota do fim, porque a Declaração o abre no
-botão Guia. Quando houver mais guias, o
-«IRS» passa a «Guias» e leva a uma página /guias.
+botão Guia.
 
-O guia navega-se: um caminho no topo («Início › Guia do IRS das rendas», com
-a página atual em aria-current) e um «Voltar ao início» levam à montra — «/»
+Os guias são vários, todos com o mesmo desenho (guia-vista.js:paginaGuia), e
+cada um é só dados num módulo de worker/src/guias/: o título, o caminho, as
+partes e os blocos, as fontes, a calculadora. A página /guias
+(guia-vista.js:paginaGuias) lista-os num cartão cada, e o «Guias» do
+cabeçalho leva a ela. Cada regra de um guia tem a fonte oficial no próprio
+texto, aberta e citada à letra antes de se escrever, e passa por uma
+verificação jurídica independente; o Martinho verifica os guias antes de irem
+para produção. Além das listas, das notas e das fontes, um guia pode ter uma
+tabela (no telemóvel, com três colunas ou mais, cada linha passa a cartão), uma
+calculadora (um formulário GET que o servidor lê e calcula,
+guia-vista.js:lerCalculadora, sem JavaScript, com o erro junto do campo), uma
+minuta (uma carta para copiar, com os campos a preencher realçados pela tinta)
+e o cartão da app: o «Criar conta grátis» no ponto em que o leitor acabou de
+perceber o trabalho que a app lhe poupa. O cartão e o fecho só prometem o que
+a produção já faz.
+
+Um guia navega-se: um caminho no topo («Início › Guias › o guia», com a
+página atual em aria-current) e um «Voltar ao início» levam à montra — «/»
 na raiz, «/montra» fora dela. Na raiz leva, como blocos de dados que a CSP
 não corre, o BreadcrumbList e o Article em ld+json (guia-vista.js:paginaGuia);
 o robots.txt e o sitemap.xml (landing.js:robotsTxt, landing.js:sitemapXml)
-abrem a montra e o guia aos motores de busca e fecham tudo fora da raiz.
+abrem a montra, a /guias e cada guia aos motores de busca e fecham tudo fora
+da raiz.
 
-No telemóvel, o cabeçalho da montra e do guia fica com a marca, o «Criar
-conta» (a ação principal, sempre à vista) e um ☰ que abre uma gaveta com o
-«IRS» e o «Entrar»; no computador as três ligações ficam em linha. A gaveta
+No telemóvel, o cabeçalho da montra e dos guias fica com a marca, o «Criar
+conta» (a ação principal, sempre à vista) e um ☰ que abre uma gaveta com os
+«Guias» e o «Entrar»; no computador as três ligações ficam em linha. A gaveta
 é um <details>: abre e fecha sem JavaScript. Fechada, o painel não existe
 (.gaveta:not([open]) .gaveta-painel{display:none}): o conteúdo de um
 <details> fechado é um bloco com contenção, que prende o painel absoluto ao

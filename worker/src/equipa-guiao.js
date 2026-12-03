@@ -2388,9 +2388,11 @@ var SUBPAGINAS_RASTO = {
   legal: 'Aviso legal', ajuda: 'Ajuda e sugestões', faq: 'Perguntas frequentes', termos: 'Termos e Condições',
   privacidade: 'Política de Privacidade',
 };
-// as páginas da montra e dos documentos, pelo caminho
+// as páginas da montra, dos documentos e dos guias, pelo caminho; cada guia pelo nome curto do caminho dele
+// (worker/src/guias/indice.js, e um guia novo entra aqui também: o testes/rasto-dicionario.test.js confere)
 var PAGINAS_RASTO = { '/': 'Início da montra', '/privacidade': 'Política de Privacidade', '/termos': 'Termos e Condições',
-  '/guias/declarar-rendas': 'Guia do IRS das rendas' };
+  '/guias': 'Guias', '/guias/declarar-rendas': 'IRS das rendas', '/guias/atualizar-a-renda': 'Atualizar a renda',
+  '/guias/renda-moderada-e-rsaa': 'Renda moderada e RSAA' };
 // as secções da montra, pelo id (worker/src/landing.js)
 var SECCOES_RASTO = {
   inicio: 'Início', ligado: 'Do imóvel à renda, tudo ligado', imoveis: 'Imóveis', contratos: 'Contratos',
@@ -2669,7 +2671,7 @@ function janelaRasto(janela) {
   return { txt: ACOES_RASTO[j] ? 'de «' + ACOES_RASTO[j] + '»' : '', cru: j };
 }
 /* O destino de uma ligação em palavras: a app (entrar ou criar conta), os
-   documentos, uma secção da montra, um email ou um telefone.
+   documentos, os guias, uma secção da montra, um email ou um telefone.
    Recebe: d — o que vem depois de «a:» (o host de fora, o caminho e as chaves).
    Devolve: o nome (texto), ou '' quando não se conhece. */
 function ligacaoRasto(d) {
@@ -2684,7 +2686,9 @@ function ligacaoRasto(d) {
   if (host && !/(?:^|\.)rendorium\.com$/.test(host)) return '';
   if (caminho.indexOf('/privacidade') === 0) return 'Política de Privacidade';
   if (caminho.indexOf('/termos') === 0) return 'Termos e Condições';
-  if (caminho.indexOf('/guias/declarar-rendas') === 0) return 'Guia do IRS das rendas';
+  // os guias: a lista e cada guia pelo nome do rasto (um guia que o dicionário ainda não conhece é «Um guia»)
+  if (caminho === '/guias' || caminho === '/guias/') return PAGINAS_RASTO['/guias'];
+  if (caminho.indexOf('/guias/') === 0) return PAGINAS_RASTO[caminho.replace(/\/$/, '')] || 'Um guia';
   if (caminho === '/' && !host) return chaves.indexOf('criar') > -1 ? 'Criar conta' : 'Início';
   return '';
 }
