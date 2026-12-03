@@ -103,6 +103,12 @@ export const CSS_EQUIPA = `/* As letras da app, servidas de /fonts/ (a CSP só d
   --cnt:#FFB27A;--cnt-ink:#3A1A05;--cnt-erro:#FF8A80;--cnt-erro-ink:#3A0D0A;
   /* o vidro da barra de baixo (o --blur da app) e a altura dela: 0px acima dos 900px, onde não há barra */
   --eq-vidro:rgba(242,243,246,.94);--eq-barra:0px;
+  /* a área segura, como na app (web/estilos.css:--inset-*): o env() por
+     omissão; dentro da APK o env() vale 0 (as barras descem a zero até à
+     WebView) e as margens chegam por window.__setInsets, que as escreve no
+     <html> (equipa-guiao.js:margensDaApk) */
+  --inset-top:env(safe-area-inset-top,0px);--inset-bottom:env(safe-area-inset-bottom,0px);
+  --inset-left:env(safe-area-inset-left,0px);--inset-right:env(safe-area-inset-right,0px);
   --letra:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;
   --letra-titulo:'Bricolage Grotesque','Geist',system-ui,sans-serif;
   --letra-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
@@ -203,7 +209,7 @@ code{font-family:var(--letra-mono);font-size:.88em}
 /* o fundo pegado: a Documentação e quem está, sempre à vista com a divisória
    por cima; os grupos rolam por baixo dele. Vai rente ao fundo e de lado a
    lado (as margens de -14px), com a área segura lá dentro */
-.eq-fundo{margin:auto -14px 0;position:sticky;bottom:0;z-index:1;padding:8px 14px calc(16px + env(safe-area-inset-bottom));
+.eq-fundo{margin:auto -14px 0;position:sticky;bottom:0;z-index:1;padding:8px 14px calc(16px + var(--inset-bottom));
   border-top:1px solid var(--eq-linha);background:var(--eq);display:flex;flex-direction:column;gap:8px}
 .eq-quem{padding:12px;border-radius:12px;background:var(--eq-caixa);display:flex;align-items:center;gap:10px}
 .eq-quem-txt{flex:1;min-width:0}
@@ -230,7 +236,7 @@ code{font-family:var(--letra-mono);font-size:.88em}
 .eq-barra{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--eq-vidro);
   -webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%);border-top:1px solid var(--line);
   grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;
-  padding:9px calc(8px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))}
+  padding:9px calc(8px + var(--inset-right)) calc(14px + var(--inset-bottom)) calc(8px + var(--inset-left))}
 .eq-barra.mais{grid-auto-flow:row;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto minmax(0,1fr) minmax(0,1fr)}
 .eq-barra.mais.d3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto minmax(0,2fr)}
 .eq-barra.mais.d3 .eq-dest:last-child{width:50%;justify-self:center}
@@ -259,18 +265,18 @@ code{font-family:var(--letra-mono);font-size:.88em}
    baixo aparece e esconde-se com a gaveta aberta, e o miolo, o aviso e a
    pílula do QA ficam acima dela (--eq-barra). */
 @media(max-width:899px){
-  :root{--eq-barra:calc(76px + env(safe-area-inset-bottom))}
+  :root{--eq-barra:calc(76px + var(--inset-bottom))}
   html.eq-trava{overflow:hidden}
   .eq-app{display:block;background:none}
   .eq-topo{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:30;min-height:56px;
-    padding:calc(6px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 6px calc(6px + env(safe-area-inset-left));background:var(--eq)}
+    padding:calc(6px + var(--inset-top)) calc(16px + var(--inset-right)) 6px calc(6px + var(--inset-left));background:var(--eq)}
   .eq-burger,.eq-fecha{display:inline-flex}
   .eq-topo-marca{display:flex;align-items:center;gap:10px;min-width:0}
   .eq-veu{display:block;position:fixed;inset:0;z-index:61;background:var(--veu);opacity:0;visibility:hidden;
     transition:opacity var(--medio) var(--curva),visibility 0s linear var(--medio)}
   body.eq-gaveta .eq-veu{opacity:1;visibility:visible;transition:opacity var(--medio) var(--curva),visibility 0s}
   .eq-lado{position:fixed;left:0;top:0;bottom:0;z-index:62;width:min(328px,88vw);height:auto;
-    padding:calc(10px + env(safe-area-inset-top)) 14px 0 calc(14px + env(safe-area-inset-left));
+    padding:calc(10px + var(--inset-top)) 14px 0 calc(14px + var(--inset-left));
     transform:translateX(-100%);visibility:hidden;
     transition:transform var(--medio) var(--curva),box-shadow var(--medio) var(--curva),visibility 0s linear var(--medio)}
   body.eq-gaveta .eq-lado{transform:none;visibility:visible;box-shadow:var(--shadow);
@@ -424,7 +430,7 @@ textarea.campo{min-height:110px;padding:12px 14px;resize:vertical;line-height:1.
    encolher (o «shrink-to-fit» mede do left até à borda direita): a 384px o
    aviso ficava com 192px, e com o Anular do kanban o texto partia-se sílaba a
    sílaba numa coluna (KAN-111). */
-.eq-toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;
+.eq-toast{position:fixed;left:50%;bottom:calc(20px + var(--inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;
   width:max-content;max-width:min(560px,calc(100vw - 32px));padding:10px 10px 10px 16px;border-radius:14px;background:var(--toast);color:var(--toast-ink);
   font-size:14px;font-weight:500;box-shadow:var(--shadow);opacity:0;visibility:hidden;transform:translate(-50%,12px);
   transition:opacity var(--medio) var(--curva),transform var(--medio) var(--curva),visibility 0s linear var(--medio)}

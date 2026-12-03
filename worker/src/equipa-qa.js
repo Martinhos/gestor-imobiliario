@@ -648,10 +648,12 @@ render();
    folha de baixo no telemóvel, o menu, o aviso, o formulário, o
    segmentado, a dobra, os selos), tudo preso às classes do QA para não
    mexer no resto do back office. */
-export const CSS_QA_EQUIPA = String.raw`/* Os tokens da app que o back office não tem */
-:root{--loan:#6845c2;--loan-soft:#efeafb;--lento:.34s;--curva-sai:cubic-bezier(.4,0,1,1);
-  --inset-top:env(safe-area-inset-top,0px);--inset-bottom:env(safe-area-inset-bottom,0px);
-  --inset-left:env(safe-area-inset-left,0px);--inset-right:env(safe-area-inset-right,0px)}
+export const CSS_QA_EQUIPA = String.raw`/* Os tokens da app que o back office não tem. As --inset-* não: são do
+   CSS_EQUIPA (o env() por omissão, e na APK as margens que o
+   equipa-guiao.js:margensDaApk escreve no <html>), e ficam num sítio só:
+   a área segura do back office lê-se toda da mesma fonte. Nas páginas
+   públicas vêm do CSS_QA_PAGINAS, presas às caixas do QA. */
+:root{--loan:#6845c2;--loan-soft:#efeafb;--lento:.34s;--curva-sai:cubic-bezier(.4,0,1,1)}
 @media(prefers-color-scheme:dark){:root{--loan:#b49bff;--loan-soft:#2a2247}}
 @keyframes popEntra{from{opacity:0;transform:scale(.96)}}
 @keyframes qaVeuEntra{from{opacity:0}}

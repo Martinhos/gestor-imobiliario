@@ -1606,7 +1606,7 @@ a.kb-ficheiro-a:active{background:var(--press)}
    em baixo, as duas saídas do aceitar, o «Enviar para produção» (o primário)
    mais largo; quando não cabem lado a lado, cada uma na sua linha */
 .kb-p-decidir{position:sticky;bottom:0;z-index:3;margin-top:auto;display:flex;flex-direction:column;gap:8px;
-  padding:10px 18px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+  padding:10px 18px calc(12px + var(--inset-bottom));background:var(--card);border-top:1px solid var(--line)}
 .kb-p-decidir-linha{display:flex;align-items:center;gap:10px}
 .kb-p-decidir-linha .kb-p-decidir-txt{flex:1 1 auto;min-width:0}
 .kb-p-decidir-linha .kb-p-comentar{flex:none;padding:0 12px}
@@ -1666,7 +1666,7 @@ a.kb-ficheiro-a:active{background:var(--press)}
   .kb-painel{border-width:0;box-shadow:none}
   .kb-painel.kb-entra{animation-name:kbFolhaEntra}
   .kb-painel.kb-sai{animation-name:kbFolhaSai}
-  .kb-p-cab{padding:calc(6px + env(safe-area-inset-top)) 6px 6px 16px}
+  .kb-p-cab{padding:calc(6px + var(--inset-top)) 6px 6px 16px}
   .kb-p-corpo{padding:14px 16px 24px}
   /* a folha acaba em cima da barra de baixo, que já guarda a zona segura */
   .kb-p-decidir{padding:10px 16px 12px}
