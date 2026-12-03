@@ -5944,6 +5944,19 @@ p.qa-quem{margin:0}
 .qa-com{display:grid;gap:4px;min-width:0;padding:10px 12px;border-radius:12px;background:var(--chip)}
 .qa-com.a-enviar{opacity:.6}
 .qa-com-txt{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.45}
+/* Um comentário meu (cloud/qa.js:qaHtmlListaComentarios, KAN-221): «Remover»
+   à direita da linha de quem e quando, na cor do perigo e sem fundo (o
+   escurecimento forçado do Samsung Internet mexe nos fundos, não na frente),
+   com o alvo do dedo de 44px por um ::after, sem a linha crescer */
+.qa-com-cab{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}
+.qa-com-remover{position:relative;flex:none;margin:0;padding:0 2px;border:0;border-radius:6px;background:transparent;color:var(--danger);
+  font:inherit;font-size:13px;font-weight:650;line-height:1.3;cursor:pointer}
+.qa-com-remover::after{content:"";position:absolute;inset:-14px -10px}
+.qa-com-remover:active{text-decoration:underline}
+@media(hover:hover) and (pointer:fine){.qa-com-remover:hover{text-decoration:underline}}
+.qa-com-remover:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* A pergunta antes de remover um comentário (cloud/qa.js:qaRemoverComentario) */
+.qa-pergunta{margin:0;font-size:14px}
 .qa-coms-falhou{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .qa-coms-lista>.hint{margin:0}
 /* O campo para comentar (cloud/qa.js:qaHtmlComentar): os ficheiros a

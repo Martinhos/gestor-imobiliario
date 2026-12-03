@@ -2541,6 +2541,7 @@ var ACOES_RASTO = {
   qaImagemDeNovo: 'Tentar de novo', qaAceitar: 'Aceitar', qaRecusar: 'Recusar', qaAdiar: 'Adiar',
   qaEnviarProducao: 'Enviar para produção', qaAdiarProducao: 'Adiar a produção', qaParaDepois: 'Para depois', qaVoltarATestes: 'Voltar a Human Tests', qaPassarTicket: 'Ticket anterior ou seguinte',
   qaComentar: 'Comentar', qaComentariosDeNovo: 'Tentar de novo',
+  qaRemoverComentario: 'Remover o meu comentário', qaConfirmarRemoverComentario: 'Remover o comentário',
   qaRemoverEscolhido: 'Remover um ficheiro a anexar', qaVerAnexo: 'Ver uma imagem anexa', qaAbrirAnexo: 'Descarregar um anexo',
   // os modelos de dados do Lab (cloud/modelos.js)
   mdlAbrir: 'Modelos de dados', mdlOrdenar: 'Ordenar os modelos', mdlCarregar: 'Tentar de novo', mdlUsar: 'Usar um modelo',

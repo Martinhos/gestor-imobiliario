@@ -8924,6 +8924,18 @@ quadro, sem tabela nova. A janela do item pede-os à parte, só para ele
 mais antigo para o mais recente, com quem, quando e o texto com as mudanças
 de linha (cloud/qa.js:qaHtmlComentarios); por baixo, o campo «Comentário»,
 obrigatório, com o erro junto dele, e «Comentar» (cloud/qa.js:qaHtmlComentar).
+Um comentário meu, já guardado, tem «Remover» à direita da linha de quem e
+quando, na cor do perigo e sem fundo (o escuro forçado do Samsung Internet
+mexe nos fundos, não na frente), com o alvo do dedo de 44px por um ::after,
+sem a linha crescer (cloud/qa.js:qaHtmlListaComentarios); os dos outros e o
+que ainda vai a caminho não o têm. Remover não tem Anular, por isso pergunta
+antes, numa janela por cima do ticket: «Remover o comentário?», «O comentário
+sai do ticket e não volta.» («do cartão», num cartão sem ticket), «Cancelar» e
+«Remover» na cor do perigo, o mesmo texto do kanban
+(cloud/qa.js:qaRemoverComentario). O «Remover» da pergunta tira-o logo da
+conversa, faz o pedido e, aceite, diz «Comentário removido.» e pede a conversa
+outra vez; recusado, o comentário volta ao sítio e o aviso diz porquê
+(cloud/qa.js:qaConfirmarRemoverComentario). Editar não há.
 Comentar um ticket de QA passa-o a A fazer, a fila de quem programa: é o sinal
 de que há o que responder. Auto Tests só o marca quem pega no ticket, por isso
 um ticket que já está na fila (A fazer ou Auto Tests) fica onde está
@@ -9016,7 +9028,21 @@ seus no quadro; numa conta normal, a conta
 (um que saiu antes de o ticket sair com ele), o comentário não teria onde
 ficar: 409, e o ticket fica onde está. O GET
 /api/qa/:id/comentarios dá os do cartão, sem os removidos, até 500
-(worker/src/rotas/qa.js:lerComentarios).
+(worker/src/rotas/qa.js:lerComentarios). DELETE
+/api/qa/:id/comentarios/:comentario remove um comentário, na conta, nas
+páginas públicas e no back office (e pela chave KAN-N num cartão sem ticket),
+só a quem o escreveu — o mesmo autor que o assinou
+(worker/src/rotas/qa.js:autorDoComentario) — e só um comentário vivo deste
+cartão: o de outra pessoa é 403 («Só quem escreveu o comentário o pode
+remover.»), o de outro ticket, um já removido ou um id sem forma são 404
+(«Esse comentário já não existe neste ticket.»). É brando (removed_at), como
+no kanban, e a linha do rasto vai no mesmo lote, presa ao comentário ainda
+vivo (audit_log, 'kanban.comentario.remover', a mesma ação do kanban, com o
+papel de quem remove e «(pílula)» no detalhe): dois pedidos ao mesmo tempo
+escrevem uma linha só (worker/src/rotas/qa.js:removerComentario). A coluna do
+cartão e do ticket não muda. Os anexos que vieram com o comentário saem com
+ele: da conversa (worker/src/rotas/qa.js:conversaDoCartao) e do endereço deles
+(worker/src/rotas/qa.js:servirAnexoDaPilula, 404).
 
 No back office do dev (/equipa) há a mesma pílula, com as mesmas funções, e é o
 próprio cloud/qa.js que corre lá: o worker serve um /equipa/qa.js que junta,
