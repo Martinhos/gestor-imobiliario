@@ -464,7 +464,9 @@ function modalBodyEl() {
 }
 
 /* Abre uma janela por cima do que houver, com o desenho das da app (folha
-   de baixo no telemóvel): o título, o corpo, o rodapé e o X.
+   de baixo no telemóvel): o título, o corpo, o rodapé e o X. O X diz de onde
+   vem o fecho ('x': com outras por baixo, fecha todas, qaFecharTodas); o véu
+   é um passo atrás. Por cima de outra, ganha a seta para trás (qaSetaDaPilha).
    Recebe: title — o título; body — o HTML do corpo; foot — o HTML do rodapé.
    Devolve: a camada {el, title, gatilho, tocado}. */
 function openModal(title, body, foot) {
@@ -474,7 +476,7 @@ function openModal(title, body, foot) {
   el.innerHTML = '<div class="bg" data-click="closeModal()"></div>' +
     '<div class="sheet" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="qaJanelaTit' + n + '">' +
       '<div class="head"><h2 id="qaJanelaTit' + n + '"></h2><span></span>' +
-        '<button type="button" class="qa-x" aria-label="Fechar" data-click="closeModal()">' + ic('x', 20) + '</button></div>' +
+        '<button type="button" class="qa-x" aria-label="Fechar" data-click="closeModal(\'x\')">' + ic('x', 20) + '</button></div>' +
       '<div class="body"></div><div class="foot"></div></div>';
   modalStack.forEach(function (L) { if (L.el) L.el.classList.add('under'); });
   document.body.appendChild(el);
@@ -482,8 +484,36 @@ function openModal(title, body, foot) {
   modalStack.push(L);
   qaTravar();
   fillModal(el, title, body, foot);
+  qaSetaDaPilha();
   focarModal(el);
   return L;
+}
+
+/* A seta para trás das janelas empilhadas, como na app
+   (componentes.js:setaDaPilha, KAN-180; fora da app, KAN-216: «os modais
+   sobrepostos não têm a navegação com a seta e o X a fechar tudo»). Com
+   duas ou mais janelas, a de cima tem, à esquerda do título, a seta que
+   fecha só essa (closeModal('voltar')), e o X passa a dizer que fecha todas
+   (closeModal('x'), qaFecharTodas). Com uma só, não há seta e o X é o de
+   sempre. A seta nasce e sai do DOM (não se esconde), e é um botão à parte
+   das setas ‹ › de um ticket, que ficam à direita do título (qa.js:qaHtmlNav,
+   no <span> da cabeça). Corre quando a janela de cima muda; as de baixo
+   acertam-se quando voltam a ser a de cima.
+   Devolve: nada — põe ou tira a seta da janela de cima, a marca .empilhada e o rótulo do X. */
+function qaSetaDaPilha() {
+  var L = modalTop(), el = L && L.el;
+  if (!el || typeof el.querySelector !== 'function') return;
+  var cab = el.querySelector('.head');
+  if (!cab || typeof cab.querySelector !== 'function') return;
+  var quer = modalStack.length > 1, tem = cab.querySelector('.qa-voltar');
+  if (quer && !tem) {
+    cab.insertAdjacentHTML('afterbegin', '<button type="button" class="qa-voltar" data-toca="camada" data-click="closeModal(\'voltar\')" aria-label="Voltar">' + ic('chev', 20) + '</button>');
+  } else if (!quer && tem) {
+    tem.parentNode.removeChild(tem);
+  }
+  var x = cab.querySelector('.qa-x');
+  if (x) x.setAttribute('aria-label', quer ? 'Fechar todas as janelas' : 'Fechar');
+  if (el.classList) { if (quer) el.classList.add('empilhada'); else el.classList.remove('empilhada'); }
 }
 
 /* Põe o título, o corpo e o rodapé numa janela.
@@ -503,18 +533,44 @@ function focarModal(el) {
 }
 
 /* Fecha a janela de cima: corre o aoFechar dela, devolve o foco a quem a
-   abriu e a de baixo volta a ser a da frente.
-   Recebe: origem (opcional) — de onde veio o fecho.
+   abriu e a de baixo volta a ser a da frente (com a seta dela acertada). O
+   X ('x') com duas ou mais janelas fecha todas (qaFecharTodas, KAN-216); a
+   seta ('voltar'), o véu, o Escape e os botões do rodapé são um passo atrás.
+   A camada não pergunta antes de fechar (não tem o «Sair sem guardar?» da app).
+   Recebe: origem (opcional) — de onde veio o fecho ('x', 'voltar', 'escape').
    Devolve: nada. */
 function closeModal(origem) {
+  if (origem === 'x' && modalStack.length > 1) { qaFecharTodas(origem); return; }
   var L = modalStack.pop();
   if (!L) return;
   if (typeof L.aoFechar === 'function') { try { L.aoFechar(origem || ''); } catch (e) {} }
   if (L.el && L.el.parentNode) L.el.parentNode.removeChild(L.el);
   var top = modalTop();
-  if (top && top.el) { top.el.classList.remove('under'); }
+  if (top && top.el) { top.el.classList.remove('under'); qaSetaDaPilha(); }
   if (!modalStack.length) qaDestravar();
   try { if (L.gatilho && document.contains(L.gatilho)) L.gatilho.focus(); else if (top) focarModal(top.el); } catch (e) {}
+}
+
+/* O X de uma pilha de janelas: fecha todas de uma vez, de cima para baixo,
+   cada uma com o seu aoFechar (como a app, componentes.js:fecharTodas). Se
+   um aoFechar abrir outra janela pelo caminho, fica essa à frente. O foco
+   volta a quem abriu a primeira.
+   Recebe: origem — de onde veio o fecho ('x'), passado a cada aoFechar.
+   Devolve: nada. */
+function qaFecharTodas(origem) {
+  closePops();
+  var todas = modalStack.slice(), base = todas[0];
+  for (var i = todas.length - 1; i >= 0; i--) {
+    var M = todas[i], k = modalStack.indexOf(M);
+    if (k < 0) continue;
+    modalStack.splice(k, 1);
+    if (typeof M.aoFechar === 'function') { try { M.aoFechar(origem || ''); } catch (e) {} }
+    if (M.el && M.el.parentNode) M.el.parentNode.removeChild(M.el);
+  }
+  var top = modalTop();
+  if (top && top.el) { top.el.classList.remove('under'); qaSetaDaPilha(); focarModal(top.el); return; }
+  qaDestravar();
+  try { if (base && base.gatilho && document.contains(base.gatilho)) base.gatilho.focus(); } catch (e) {}
 }
 
 /* Fecha todas as janelas.
@@ -818,6 +874,18 @@ html.qa-trava body{position:fixed;left:0;right:0;width:100%}
 .qa-x{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer}
 @media(hover:hover) and (pointer:fine){.qa-x:hover{background:var(--chip);color:var(--ink)}}
 .qa-x:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* A seta para trás das janelas empilhadas (qaSetaDaPilha, KAN-216; na app,
+   estilos.css:.jan-voltar): 44px como o X, na cor do X (a da frente, que o
+   escuro forçado do Samsung não apaga), à esquerda do título; a cabeça
+   encolhe a margem da esquerda para o ícone ficar alinhado com o corpo.
+   Sem movimento próprio: chega com a janela. O premido escurece o fundo dos dois. */
+.qa-voltar{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:12px;
+  background:transparent;color:var(--muted);cursor:pointer}
+@media(hover:hover) and (pointer:fine){.qa-voltar:hover{background:var(--chip);color:var(--ink)}}
+.qa-voltar:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.qa-x:active,.qa-voltar:active{background:var(--press);color:var(--ink)}
+.qa-camada.empilhada .head{padding-left:13px}
+@media(pointer:coarse){.qa-camada.empilhada .head{padding-left:8px}}
 .qa-camada .body{overscroll-behavior:contain;padding:18px 20px;overflow:auto}
 .qa-camada .foot{padding:14px 20px calc(14px + var(--inset-bottom));border-top:1px solid var(--line);display:flex;gap:10px}
 .qa-camada .foot .btn{flex:1;justify-content:center;min-height:48px}
