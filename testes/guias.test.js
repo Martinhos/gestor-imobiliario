@@ -37,13 +37,15 @@
 //
 // A seta de voltar ao topo (KAN-217): uma ligação só em cada guia, para o
 // <body id="topo">, antes do rodapé, sem JavaScript; a lista /guias, curta,
-// sem ela; no CSS, à vista na regra de base (um motor sem as animações do
-// scroll mostra-a sempre), escondida até um ecrã de descida só dentro do
+// sem ela; igual ao «Topo» da app (o desenho, os 44 px ao centro a 20 px do
+// fundo, o fundo, o contorno, a sombra, o premido, o foco, a entrada e a
+// saída); no CSS, à vista na regra de base (um motor sem as animações do
+// scroll mostra-a sempre), escondida até aos 420 px de descida só dentro do
 // @supports, o salto suave só para o #topo e sem «menos movimento».
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
 
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
@@ -858,46 +860,70 @@ describe('a seta de voltar ao topo (KAN-217)', () => {
     assert.match(h, /<\/main>\n<footer class="wrap rodape">/);
   });
 
-  test('o CSS: presa ao canto de baixo, por cima da área segura, 48 px, à vista sem suporte das animações do scroll', () => {
+  test('igual ao «Topo» da app: o mesmo desenho, 44 px ao centro a 20 px do fundo, o fundo, o contorno, a sombra, o premido e o foco', async () => {
+    const GUIA_HTML = await paginaGuia({ raiz: true, guia: GUIAS[0] }).text();
+    const app = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+    const estilos = readFileSync(new URL('../web/estilos.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    // o desenho: a mesma seta com haste, a 20 px e traço 2
+    const dApp = /<button class="totop" id="toTop"[^>]*><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"[^>]*><path d="([^"]+)"\/><\/svg><\/button>/.exec(app);
+    assert.ok(dApp, 'o «Topo» da app (index.html:#toTop) com o SVG de 20 px e traço 2');
+    assert.ok(GUIA_HTML.includes(`<a class="topo-seta" href="#topo"><svg class="i subir" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${dApp[1]}"/></svg>`),
+      'o mesmo caminho do SVG da app');
+    assert.match(CSS_GUIA, /\n\.topo-seta \.i\{width:20px;height:20px;stroke-width:2\}/);
+    // a caixa: as mesmas medidas, cores e sombra da .totop
+    const totop = /\n\.totop\{([^}]*)\}/.exec(estilos)[1];
+    for (const p of ['width:44px;height:44px', 'bottom:calc(20px + var(--inset-bottom))', 'border-radius:50%', 'border:1px solid var(--line)',
+      'background:var(--card)', 'color:var(--ink)', 'box-shadow:0 8px 22px rgba(0,0,0,.24)', 'left:50%']) assert.ok(totop.includes(p), 'a .totop da app ainda tem ' + p);
     const base = regra('.topo-seta');
     assert.ok(base, 'a regra de base');
     assert.match(base, /position:fixed/);
-    assert.match(base, /bottom:calc\(16px \+ env\(safe-area-inset-bottom\)\)/);
-    assert.match(base, /right:calc\(16px \+ env\(safe-area-inset-right\)\)/);
-    assert.match(base, /width:48px;height:48px/, 'alvo de 48 px');
-    assert.match(base, /border:1px solid var\(--line2\);color:var\(--ink\)/, 'o estado pela frente: o contorno e a seta');
+    assert.match(base, /left:0;right:0;margin-inline:auto/, 'ao centro do ecrã, como a app');
+    assert.match(base, /bottom:calc\(20px \+ env\(safe-area-inset-bottom\)\)/, 'a 20 px do fundo, por cima da área segura');
+    assert.match(base, /width:44px;height:44px;border-radius:50%/, 'alvo de 44 px, redonda');
+    assert.match(base, /border:1px solid var\(--line\);background:var\(--card\);color:var\(--ink\);box-shadow:var\(--sombra-topo\)/,
+      'o fundo, o contorno, a tinta e a sombra da app; o estado pela frente (a seta na tinta)');
+    assert.match(CSS_GUIA, /--sombra-topo:0 8px 22px rgba\(0,0,0,\.24\)/, 'a sombra da .totop');
+    assert.match(CSS_GUIA, /--medio:\.2s;/);
+    assert.match(CSS_GUIA, /--curva:cubic-bezier\(\.22,1,\.36,1\);--curva-sai:cubic-bezier\(\.4,0,1,1\);/, 'as curvas da app (estilos.css :root)');
+    assert.match(estilos, /--curva:cubic-bezier\(\.22,1,\.36,1\); --curva-entra:cubic-bezier\(0,0,\.2,1\);\n\s*--curva-sai:cubic-bezier\(\.4,0,1,1\);/, 'a app ainda tem estas curvas');
     assert.doesNotMatch(base, /opacity:0|visibility:hidden|display:none/, 'a regra de base mostra a seta: um motor sem suporte não a esconde');
     assert.doesNotMatch(base, /transition:all/);
-    assert.match(CSS_GUIA, /\.topo-seta:focus-visible\{outline:2px solid var\(--accent\)/, 'o foco à vista');
+    assert.match(base, /transition:opacity var\(--medio\) var\(--curva\),transform var\(--medio\) var\(--curva\),/, 'entra como a .totop.on');
+    // o premido e o foco da app
+    assert.match(estilos, /\.totop:active\{transform:translateX\(-50%\) scale\(\.94\)\}/);
+    assert.match(CSS_GUIA, /\n\.topo-seta:active\{transform:scale\(\.94\);background:var\(--press\)\}/);
+    assert.match(CSS_GUIA, /\n\.topo-seta:focus-visible\{outline:2px solid var\(--accent\);outline-offset:2px\}/, 'o anel da app');
+    assert.ok(!CSS_GUIA.includes('.topo-seta:hover'), 'sem hover, como a .totop');
+    assert.ok(!/qa-pilula[^{]*\.topo-seta/.test(CSS_GUIA), 'ao centro não se cruza com a pílula do dev: nenhuma regra a muda de lado');
     assert.match(CSS_GUIA, /body:has\(> \.topo-seta\) \.rodape\{padding-bottom:calc\(80px \+ env\(safe-area-inset-bottom\)\)\}/,
       'o rodapé ganha folga para a seta pousar no vazio no fim da página');
-    assert.match(CSS_GUIA, /body:has\(\.qa-pilula\[data-lado="dir"\]\) \.topo-seta\{right:auto;left:calc\(16px \+ env\(safe-area-inset-left\)\)\}/,
-      'com a pílula do dev à direita, a seta vai para a esquerda');
     assert.match(CSS_GUIA, /@media print\{\.topo-seta\{display:none\}\}/);
   });
 
-  test('o CSS: escondida até um ecrã de descida, dentro do @supports, com a entrada e a saída em transição', () => {
+  test('o CSS: escondida até aos 420 px de descida (os da app), dentro do @supports, com a entrada e a saída da app', () => {
+    const app = readFileSync(new URL('../web/app/componentes.js', import.meta.url), 'utf8');
+    assert.match(app, /getElementById\('toTop'\);if\(b\)b\.classList\.toggle\('on',window\.scrollY>420\)/, 'a app mostra o «Topo» aos 420 px');
     assert.match(CSS_GUIA, /@property --descido\{syntax:'<integer>';inherits:false;initial-value:0\}/);
     const sup = /@supports \(animation-timeline:scroll\(\)\)\{[\s\S]*?\n\}/.exec(CSS_GUIA);
     assert.ok(sup, 'o @supports');
-    assert.match(sup[0], /body\{animation:descido steps\(1,end\) both;animation-timeline:scroll\(root\);animation-range:0 100svh\}/,
-      'o timeline depois do atalho animation, que o repõe');
+    assert.match(sup[0], /body\{animation:descido steps\(1,end\) both;animation-timeline:scroll\(root\);animation-range:0 420px\}/,
+      'o timeline depois do atalho animation, que o repõe; o degrau aos 420 px');
     const escondida = /@container style\(--descido:0\)\{\s*\.topo-seta\{([^}]*)\}/.exec(sup[0]);
     assert.ok(escondida, 'escondida só enquanto --descido é 0');
     assert.match(escondida[1], /opacity:0/);
     assert.match(escondida[1], /visibility:hidden/, 'escondida também do toque e do Tab');
-    assert.match(escondida[1], /transform:translateY\(8px\) scale\(\.96\)/, 'nunca de scale(0)');
-    assert.match(escondida[1], /visibility 0s linear \.15s/, 'a saída esvai-se antes de a visibility mudar');
+    assert.match(escondida[1], /transform:scale\(\.9\)/, 'o resto de escala da .totop, nunca scale(0)');
+    assert.match(escondida[1], /transition:opacity var\(--medio\) var\(--curva-sai\),transform var\(--medio\) var\(--curva-sai\),/, 'sai como a .totop');
+    assert.match(escondida[1], /visibility 0s var\(--medio\)\s*$/, 'a saída esvai-se antes de a visibility mudar');
     // as outras regras que escondem a seta vivem todas no @supports
     const fora = CSS_GUIA.replace(sup[0], '');
     assert.doesNotMatch(fora, /\.topo-seta\{[^}]*(opacity:0|visibility:hidden)/);
   });
 
-  test('o CSS: menos movimento sem deslize, o salto suave só para o #topo e sem «menos movimento», o hover atrás do portão', () => {
+  test('o CSS: menos movimento sem escala, o salto suave só para o #topo e sem «menos movimento»', () => {
     assert.match(CSS_GUIA, /@media\(prefers-reduced-motion:reduce\)\{\.topo-seta,\.topo-seta:active\{transform:none\}\}/);
     const suaves = CSS_GUIA.match(/[^\n]*scroll-behavior:smooth[^\n]*/g);
     assert.deepEqual(suaves, ['@media(prefers-reduced-motion:no-preference){html:has(#topo:target){scroll-behavior:smooth}}'],
       'uma página aberta com âncora (#calculadora, #perguntas) não desliza desde o topo');
-    assert.match(CSS_GUIA, /@media\(hover:hover\) and \(pointer:fine\)\{[\s\S]*?\.topo-seta:hover\{border-color:var\(--accent\);color:var\(--accent-text\)\}/);
   });
 });
