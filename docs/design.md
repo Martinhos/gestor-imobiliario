@@ -8345,6 +8345,22 @@ o robots.txt e o sitemap.xml (landing.js:robotsTxt, landing.js:sitemapXml)
 abrem a montra, a /guias e cada guia aos motores de busca e fecham tudo fora
 da raiz.
 
+Um guia volta ao topo por uma seta no canto de baixo (guia-vista.js:setaDoTopo):
+uma ligação para o <body id="topo">, sem JavaScript, de 48 px, redonda, em vidro
+como o cabeçalho, com o contorno e a seta na tinta da frente, por cima da área
+segura de baixo. Fica escondida (opacidade, um pouco abaixo, e
+visibility:hidden, fora do toque e do Tab) até a pessoa descer um ecrã: o
+--descido do body passa de 0 a 1 aos 100svh, numa animação em degrau presa ao
+scroll (animation-timeline: scroll(root)), e a seta pergunta-o com
+@container style(--descido:0). Entra em 200 ms e sai em 150 ms, por transição,
+com a --curva; com «menos movimento», só a opacidade. Tudo dentro de
+@supports (animation-timeline:scroll()): um motor sem ele mostra a seta
+sempre. O salto desliza só quando o alvo é o #topo (html:has(#topo:target)) e
+sem «menos movimento». No fim da página, o rodapé ganha 80 px de folga por
+baixo, para a seta pousar no vazio e não tapar as ligações dele nem o cartão do
+fecho. No dev, com a pílula do QA encostada à direita, a seta passa para a
+esquerda (o data-lado da pílula). A lista /guias, curta, não a leva.
+
 No telemóvel, o cabeçalho da montra e dos guias fica com a marca, o «Criar
 conta» (a ação principal, sempre à vista) e um ☰ que abre uma gaveta com os
 «Guias» e o «Entrar»; no computador as três ligações ficam em linha. A gaveta

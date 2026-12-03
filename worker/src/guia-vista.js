@@ -137,6 +137,8 @@ const CRUZ = 'M6.5 6.5l11 11M17.5 6.5l-11 11';
 const AVISO = 'M12 8v5M12 16.5v.5M10.3 3.8L2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0z';
 const ESCUDO = 'M12 3l7 3v5.5c0 4.3-2.9 8-7 9.5-4.1-1.5-7-5.2-7-9.5V6z';
 const VOLTAR = 'M19 12H5M11 6l-6 6 6 6';
+// a seta de voltar ao topo (KAN-217): a do voltar, virada para cima
+const SUBIR = 'M12 19V5M6 11l6-6 6 6';
 // a folha com as linhas de texto, a dos cartões da lista dos guias (a mesma do cartão do guia na montra)
 const DOCUMENTO = 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6';
 // a gaveta do cabeçalho (a mesma da montra, landing.js:gavetaDoCabecalho): as riscas e o chevron
@@ -1818,7 +1820,9 @@ function dadosEstruturados(guia) {
    Recebe: op — {titulo, descricao, raiz, caminho (o endereço canónico, sem
    consulta), tipo (o og:type), dados (o HTML do bloco de dados), guiao
    (verdadeiro numa página com carta: temMinuta)}.
-   Devolve: o HTML de <!doctype html> até ao <body>. */
+   Devolve: o HTML de <!doctype html> até ao <body>. O <body> leva o id
+   «topo», o alvo da seta de voltar ao topo (setaDoTopo): saltar para ele é
+   ir ao princípio da página, com o cabeçalho e o caminho à vista. */
 function cabecaDoDocumento(op) {
   const naRaiz = op.raiz
     ? `<meta name="robots" content="index,follow">
@@ -1846,7 +1850,7 @@ ${naRaiz}
 <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/paginas/guia.css">${op.guiao ? '\n<script src="/paginas/guia.js" defer></script>' : ''}
-</head><body>`;
+</head><body id="topo">`;
 }
 
 /* O cabeçalho de vidro, o mesmo da montra (landing.js:paginaLanding): a
@@ -1899,9 +1903,11 @@ function caminhoDasPaginas(inicio, atual) {
    cobalto com o «Criar conta grátis» e as ligações do fim.
    Recebe: fecho — {titulo, texto}; inicio — o endereço da montra; qa — o
    HTML da pílula do QA ('' sem ela); cx — o guia que se desenha, para as
-   referências do texto (ou null na lista).
+   referências do texto (ou null na lista); seta — o HTML da seta de voltar
+   ao topo (setaDoTopo), entre o </main> e o rodapé, ou '' (na lista, que
+   é curta).
    Devolve: o HTML, do fecho ao </html>. */
-function fimDasPaginas(fecho, inicio, qa, cx) {
+function fimDasPaginas(fecho, inicio, qa, cx, seta = '') {
   return `  <section class="fecho" aria-labelledby="t-fecho">
     <div class="fecho-texto">
       <h2 id="t-fecho">${esc(fecho.titulo)}</h2>
@@ -1912,7 +1918,7 @@ function fimDasPaginas(fecho, inicio, qa, cx) {
     </div>
   </section>
 </main>
-<footer class="wrap rodape">
+${seta}<footer class="wrap rodape">
   <span class="rodape-marca"><span class="mark" aria-hidden="true"></span><span>© ${new Date().getFullYear()} Rendorium</span></span>
   <a href="${inicio}">Início</a>
   <a href="${CAMINHO_GUIAS}">Guias</a>
@@ -1920,6 +1926,18 @@ function fimDasPaginas(fecho, inicio, qa, cx) {
   <a href="/privacidade">Política de Privacidade</a>
 </footer>
 ${qa}</body></html>`;
+}
+
+/* A seta de voltar ao topo (KAN-217): uma ligação para o <body id="topo">,
+   sem JavaScript, presa ao canto de baixo. Só aparece depois de a pessoa ter
+   descido um ecrã, e o salto é suave só sem «menos movimento»; tudo no CSS
+   (CSS_GUIA, «a seta de voltar ao topo»). Filha do <body> (o CSS pergunta-lhe
+   o --descido), entre o </main> e o rodapé: no Tab vem a seguir ao «Criar
+   conta grátis» do fecho, e o rodapé e a pílula do QA ficam como estavam.
+   Devolve: o HTML da ligação, com a quebra de linha do fim. */
+function setaDoTopo() {
+  return `<a class="topo-seta" href="#topo">${icone(SUBIR, 'subir')}<span class="so-leitor">Voltar ao topo</span></a>
+`;
 }
 
 /* A resposta de uma página dos guias, com a CSP_ESTRITA.
@@ -1942,7 +1960,8 @@ function respostaDaPagina(html, raiz) {
    o guia a tem, KAN-213), a ficha (para quem e quando foi verificado), a
    introdução, o índice, as partes em cartões numerados (com as perguntas
    frequentes antes das fontes, quando o guia as tem), o aviso do fim (a caixa do escudo, quando o guia o tem), o
-   «Voltar ao início», o fecho e o rodapé.
+   «Voltar ao início», o fecho, o rodapé e a seta de voltar ao topo
+   (setaDoTopo).
 
    Fora do domínio raiz é uma pré-visualização, como os documentos legais:
    leva `noindex`, não declara canonical nem dados estruturados, e o «início»
@@ -2003,7 +2022,7 @@ ${partesDaPagina(guia).map((s, i) => parteDoGuia(s, i, cx)).join('\n\n')}${aviso
 
   <p class="voltar"><a class="btn" href="${inicio}">${icone(VOLTAR, 'seta')}<span>Voltar ao início</span></a></p>
 
-${fimDasPaginas(guia.fecho, inicio, qa, cx)}`;
+${fimDasPaginas(guia.fecho, inicio, qa, cx, setaDoTopo())}`;
   return respostaDaPagina(html, raiz);
 }
 
@@ -2475,6 +2494,46 @@ mark.preencher{background:var(--accent-soft);color:var(--accent-text);font-weigh
 .rodape .mark{width:24px;height:24px;border-radius:6px}
 .rodape a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
 
+/* ------------------------------------------------- a seta de voltar ao topo
+   KAN-217: um guia tem 36 a 49 ecrãs de um telemóvel. A seta é uma ligação
+   para o <body id="topo"> (guia-vista.js:setaDoTopo), presa ao canto de
+   baixo, por cima da área segura, em vidro como o cabeçalho: 48 px, o
+   contorno e a seta na tinta da frente (o escuro forçado do Samsung Internet
+   mexe no fundo, e a frente sobrevive).
+   Aparece depois de um ecrã de descida, sem JavaScript: o --descido do body
+   passa de 0 a 1 quando o scroll da página chega aos 100svh (uma animação
+   presa ao scroll, em degrau), e a seta pergunta-o ao body com uma consulta
+   de estilo. A entrada e a saída são transições (200 ms a entrar, 150 a
+   sair, a curva da casa), que se retomam a meio se a pessoa sobe e desce;
+   com «menos movimento», só a opacidade. Um motor sem animações presas ao
+   scroll mostra a seta sempre: nunca fica escondida sem forma de a ver.
+   No fim da página, o rodapé ganha folga por baixo, para a seta pousar no
+   vazio e não tapar as ligações dele nem o cartão do fecho. No dev, a pílula
+   do QA (equipa-qa.js:pilulaDasPaginas) arrasta-se e encaixa num dos lados
+   (data-lado): a seta vai para o outro, e nunca ficam uma por cima da outra. */
+.topo-seta{position:fixed;z-index:15;right:calc(16px + env(safe-area-inset-right));
+  bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;
+  width:48px;height:48px;border-radius:999px;background:var(--blur);
+  -webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%);
+  border:1px solid var(--line2);color:var(--ink);text-decoration:none;-webkit-tap-highlight-color:transparent;
+  transition:opacity .2s var(--curva),transform .2s var(--curva),visibility 0s,
+    border-color var(--rapido) var(--curva),color var(--rapido) var(--curva)}
+.topo-seta .i{width:24px;height:24px}
+.topo-seta:active{transform:scale(.97);transition-duration:var(--rapido)}
+.topo-seta:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+body:has(.qa-pilula[data-lado="dir"]) .topo-seta{right:auto;left:calc(16px + env(safe-area-inset-left))}
+body:has(> .topo-seta) .rodape{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+@property --descido{syntax:'<integer>';inherits:false;initial-value:0}
+@keyframes descido{from{--descido:0}to{--descido:1}}
+@supports (animation-timeline:scroll()){
+  body{animation:descido steps(1,end) both;animation-timeline:scroll(root);animation-range:0 100svh}
+  @container style(--descido:0){
+    .topo-seta{opacity:0;transform:translateY(8px) scale(.96);visibility:hidden;
+      transition:opacity .15s var(--curva),transform .15s var(--curva),visibility 0s linear .15s}
+  }
+}
+@media print{.topo-seta{display:none}}
+
 /* o hover só existe onde há rato: só cor, nada levanta */
 @media(hover:hover) and (pointer:fine){
   a.btn:hover{background:var(--tint)}
@@ -2489,6 +2548,7 @@ mark.preencher{background:var(--accent-soft);color:var(--accent-text);font-weigh
   .minuta-copiar:hover:not([data-estado]){border-color:var(--accent);color:var(--accent-text)}
   a.ref:hover{text-decoration-thickness:2px}
   .pergunta summary:hover{color:var(--accent-text)}
+  .topo-seta:hover{border-color:var(--accent);color:var(--accent-text)}
 }
 
 /* ------------------------------------------------------------ telemóvel */
@@ -2581,6 +2641,15 @@ a.btn[aria-current="page"]{color:var(--accent-text);text-decoration:underline;te
   /* as perguntas: o chevron vira sem rodar, e a resposta chega só pela opacidade */
   .pergunta .i.abrir{transition:none}
   .pergunta[open] .pergunta-r{animation:pergunta-funde .2s ease}}
+/* a seta do topo, com «menos movimento»: entra e sai só pela opacidade, e não encolhe ao premir */
+@media(prefers-reduced-motion:reduce){.topo-seta,.topo-seta:active{transform:none}}
+/* o salto da seta do topo desliza; com «menos movimento», salta. Só quando o
+   alvo é o #topo (o :target muda antes de o salto começar): no html inteiro,
+   uma página aberta já com âncora (a calculadora volta com #calculadora, uma
+   ligação para #perguntas) deslizava desde o topo, 4 000 a 30 000 px (medido
+   a 2026-12-03, Chromium 151). Preso ao foco da seta também não serve: o
+   salto para um alvo que não se foca tira o foco antes de o salto começar. */
+@media(prefers-reduced-motion:no-preference){html:has(#topo:target){scroll-behavior:smooth}}
 /* quem pediu menos transparência recebe o cabeçalho sólido, e quem pediu
    mais contraste recebe contornos e texto secundário que se veem */
 @media(prefers-reduced-transparency:reduce){

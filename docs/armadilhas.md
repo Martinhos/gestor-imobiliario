@@ -681,3 +681,10 @@ seguir o texto quando o campo é mais largo do que a folha.
 
 ## A área de transferência no Windows devolve CR LF
 Numa prova com o Chromium no Windows, o navigator.clipboard.readText() devolve as quebras de linha como CR LF, mesmo que se tenha escrito só LF; o Android não. Normaliza antes de comparar.
+
+## O scroll-behavior:smooth no html desliza também ao abrir a página
+No Chromium, uma página aberta com #âncora (um formulário GET que volta com #calculadora, uma ligação partilhada para
+#perguntas) desliza desde o topo até ao alvo, em vez de saltar. Prende-se o suave a um alvo concreto
+(html:has(#topo:target), guia-vista.js:CSS_GUIA); html:has(.x:focus) não serve, porque o salto para um alvo que não
+se foca tira o foco antes de o salto começar. Ainda assim, recarregar com o #topo no endereço desliza do sítio onde se
+estava até ao topo.

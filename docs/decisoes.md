@@ -164,6 +164,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-03 · A resposta curta e as perguntas frequentes nos guias (KAN-213)
 - 2026-12-03 · O guia do IRS: as respostas do KAN-205 e duas correções (KAN-205)
 - 2026-12-03 · O aviso do Discord liga ao pedido no back office, e a procura acha pelo id (KAN-219)
+- 2026-12-03 · A seta de voltar ao topo nos guias, sem JavaScript (KAN-217)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5485,3 +5486,13 @@ olhava para o assunto, o corpo e quem escreveu, e só dentro do separador. O tí
 limite) passa a ligar ao sítio dele no back office do ambiente de onde veio, e a procura reconhece um id (o inteiro,
 o curto ou o começo) e mostra-o em qualquer separador e em qualquer estado: um id é único, e quem o cola não sabe se é
 um pedido ou um erro. O papel continua a mandar no que se vê (o suporte não vê os erros técnicos pelo id).
+
+## 2026-12-03 · A seta de voltar ao topo nos guias, sem JavaScript (KAN-217)
+
+Os guias têm 36 a 49 ecrãs de telemóvel, e quem acaba uma parte não tinha como voltar ao índice sem arrastar. A seta
+aparece depois de um ecrã de descida só com CSS (uma animação presa ao scroll que muda um número no body, e uma
+consulta de estilo na seta), para as páginas continuarem sem JavaScript e com a CSP estrita: a entrada e a saída são
+transições, que se retomam a meio, em vez de uma opacidade arrastada pelo scroll. O salto suave fica preso ao
+#topo:target, e não ao html inteiro, porque o scroll-behavior:smooth global fazia deslizar 4 000 a 30 000 px ao abrir
+uma página com âncora; preso ao foco da seta também não servia (o salto tira o foco antes de começar). A lista
+/guias, com 2,6 ecrãs, fica sem seta.
