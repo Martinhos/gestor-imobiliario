@@ -256,7 +256,7 @@ describe('o guião do ano novo não arrasta o que é de um ano só', () => {
 
   test('uma versão com anos nos passos não se copia, e o fim de linha CRLF não engana o guião', () => {
     const base = ler('web/app/irs-2026.js').replace(/\r\n/g, '\n');
-    const comAno = base.replace('o primeiro escalão do ano é de 12,5 %', 'o primeiro escalão de 2026 é 12,5 %');
+    const comAno = base.replace('o primeiro escalão do ano é de 12,2 %', 'o primeiro escalão de 2026 é 12,2 %');
     assert.notEqual(comAno, base);
     assert.throws(() => textoNovo(comAno, 2026, 2027), /os passos do irs-2026\.js escrevem anos \(2026\)/);
     const crlf = textoNovo(base.replace(/\n/g, '\r\n'), 2026, 2027);

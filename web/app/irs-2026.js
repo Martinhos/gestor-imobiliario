@@ -253,17 +253,19 @@ registarAnoIrs({
        Anexo F, lidos pelo voto da lei do D71) */
     campos:{'4.1':4001,'4.2':4501,'4.3':4901,'9':9001}},
   prazos:{comunicacaoDuracao:'2027-02-15'},
-  /* As taxas gerais do CIRS art. 68.º dos rendimentos de 2026, na redação da
-     Lei 73-A/2025, de 30 de dezembro (OE 2026) — a versão em vigor no Portal
-     das Finanças (info.portaldasfinancas.gov.pt, cirs_rep/irs68.aspx,
-     consultado a 2026-10-11), confirmada pelas taxas médias publicadas. O
-     formato e as parcelas como no irs-2025.js. A taxa adicional de
-     solidariedade (art. 68.º-A) fica nos 80 000 € — só a proposta do OE 2027 a
-     muda. */
+  /* As taxas gerais do CIRS art. 68.º dos rendimentos de 2026, na redação do
+     Decreto-Lei 212/2026, de 4 de novembro (no uso da autorização da Lei
+     64-B/2026), que baixou as taxas dos seis primeiros escalões e, pelo
+     preâmbulo, «aplica-se aos rendimentos obtidos em 2026, produzindo efeitos
+     desde 1 de janeiro»; os limites ficam os da Lei 73-A/2025 (OE 2026). Lido
+     no DR (o decreto-lei e o art. 68.º consolidado) a 2026-12-03, confirmado
+     pelas taxas médias publicadas. O formato e as parcelas como no
+     irs-2025.js. A taxa adicional de solidariedade (art. 68.º-A) fica nos
+     80 000 € — só a proposta do OE 2027 a muda. */
   englobamento:{
-    escaloes:[{ate:8342,taxa:12.5,parcela:0},{ate:12587,taxa:15.7,parcela:266.94},{ate:17838,taxa:21.2,parcela:959.23},
-      {ate:23089,taxa:24.1,parcela:1476.53},{ate:29397,taxa:31.1,parcela:3092.76},{ate:43090,taxa:34.9,parcela:4209.85},
-      {ate:46566,taxa:43.1,parcela:7743.23},{ate:86634,taxa:44.6,parcela:8441.72},{ate:null,taxa:48,parcela:11387.27}],
+    escaloes:[{ate:8342,taxa:12.2,parcela:0},{ate:12587,taxa:15.2,parcela:250.26},{ate:17838,taxa:20.7,parcela:942.55},
+      {ate:23089,taxa:23.6,parcela:1459.85},{ate:29397,taxa:30.6,parcela:3076.08},{ate:43090,taxa:34.6,parcela:4251.96},
+      {ate:46566,taxa:43.1,parcela:7914.61},{ate:86634,taxa:44.6,parcela:8613.1},{ate:null,taxa:48,parcela:11558.66}],
     solidariedade:[{acima:80000,taxa:2.5},{acima:250000,taxa:5}]},
   novidades:[
     'Taxa de 10 % nas rendas de habitação até 2 300 € por mês, em contratos novos e já existentes, de 2026 a 2029 (Decreto-Lei 97/2026). Conta a renda inteira do contrato, com móveis e serviços. Se a duração já dá uma taxa mais baixa, fica essa; o não habitacional continua a 28 %.',
@@ -285,7 +287,7 @@ registarAnoIrs({
     {titulo:'Rendas de anos anteriores (quadro 8)',
       texto:'Uma renda de outro ano recebida em {ano} já está no valor da linha. No quadro 8 dizes que parte é de que ano: no 8A se englobares (o valor reparte-se pelos anos a que respeita), ou no 8B se entregares declarações de substituição desses anos, até cinco para trás.'},
     {titulo:'Englobar ou não (quadro 6G)',
-      texto:'Sem englobamento, as rendas pagam a taxa especial: 10 % nas rendas moderadas, 25 % na restante habitação, 28 % no resto, menos nos contratos longos, 5 % nos imóveis reabilitados do quadro 6A e na prestação de um direito real de habitação duradoura (quadro 4.3). Com englobamento somam-se aos teus outros rendimentos e pagam a taxa dos escalões — com rendas a 10 % quase nunca compensa (o primeiro escalão do ano é de 12,5 %). A opção vale para todas as rendas: simula as duas no Portal.'},
+      texto:'Sem englobamento, as rendas pagam a taxa especial: 10 % nas rendas moderadas, 25 % na restante habitação, 28 % no resto, menos nos contratos longos, 5 % nos imóveis reabilitados do quadro 6A e na prestação de um direito real de habitação duradoura (quadro 4.3). Com englobamento somam-se aos teus outros rendimentos e pagam a taxa dos escalões — com rendas a 10 % quase nunca compensa (o primeiro escalão do ano é de 12,2 %). A opção vale para todas as rendas: simula as duas no Portal.'},
     {titulo:'AIMI e contratos que acabaram (quadros 9 e 10)',
       texto:'Se pagaste o Adicional ao IMI, o quadro 9 abate-o ao imposto na parte dos prédios arrendados (não é um gasto do 4.1). Cada contrato com redução de taxa, ou isento num programa de arrendamento acessível, que acabou no ano vai ao quadro 10, seja qual for o motivo: o regime, o n.º, o ano de início do benefício, a data e o motivo (nos contratos com redução, a data e o motivo também se comunicam no Portal até 15 de fevereiro do ano seguinte). Se acabou antes do prazo por motivo do senhorio, a redução perde-se desde o início do contrato ou da renovação, e a diferença de imposto de cada ano paga-se nesta declaração, com juros compensatórios.'},
     {titulo:'Simular e entregar',

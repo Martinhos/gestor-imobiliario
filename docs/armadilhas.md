@@ -658,3 +658,10 @@ ela nunca vê o ime, e uma caixa de texto no fundo fica por baixo do teclado, se
 ouvinte vive numa raiz à volta da WebView (MainActivity.java:webViewTrataOTeclado), e os tipos que a app trata descem a
 zero com o WindowInsetsCompat.Builder, nunca com CONSUMED, que corta a WebView das mudanças seguintes. Não há
 emulador nesta máquina: o Java só compila no Deploy, e o teclado só se prova num telemóvel.
+
+## Uma lei do IRS pode valer para o ano inteiro só pelo preâmbulo
+Uma lei que muda as taxas do IRS a meio do ano pode aplicar-se ao ano inteiro sem o dizer no articulado: o Decreto-Lei
+212/2026 só tem a entrada em vigor no artigo 3.º (5 de novembro de 2026), e os efeitos desde 1 de janeiro estão no
+preâmbulo (KAN-208). Ao rever as regras de um ano (web/app/irs-2026.js e os seguintes) lê-se o preâmbulo e a nota de alterações do artigo no Código
+consolidado do Diário da República, e não só o «em vigor a partir de». O DR só mostra o articulado num browser a
+sério (o WebFetch não o vê).
