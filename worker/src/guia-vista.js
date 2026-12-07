@@ -1361,14 +1361,19 @@ function bloco(b, nivel, cx) {
    espaço, fica só dentro dela (.tabela).
    Uma linha pode ir em destaque (`destaque`, o índice dela: a opção que o
    resultado da calculadora aponta), com a classe .destaque.
-   Recebe: t — {colunas, linhas, legenda, destaque}; cx — o guia que se desenha.
-   Devolve: o HTML do bloco. */
+   Uma conta passo a passo (`passos`, KAN-203: a mais-valia e o IRS dos
+   exemplos e do resultado) é uma tabela de duas colunas, o passo e o valor,
+   com a classe .passos: o passo em letra de texto e o valor à direita, sem
+   partir, para os números se lerem em coluna, como numa conta feita à mão.
+   Recebe: t — {colunas, linhas, legenda, destaque, passos}; cx — o guia que
+   se desenha. Devolve: o HTML do bloco. */
 function tabela(t, cx) {
   const id = 'tab-' + (++cx.n);
+  if (t.passos && t.colunas.length !== 2) throw new Error('uma tabela de passos tem duas colunas, o passo e o valor: ' + t.legenda);
   const celula = (c, i) => (i === 0
     ? `<th scope="row" role="rowheader">${comLigacoes(c, cx)}</th>`
     : `<td role="cell" data-col="${esc(semLigacoes(t.colunas[i]))}">${comLigacoes(c, cx)}</td>`);
-  return `<div class="tabela"${t.colunas.length >= 3 ? ' data-cartoes' : ''}>
+  return `<div class="tabela${t.passos ? ' passos' : ''}"${t.colunas.length >= 3 ? ' data-cartoes' : ''}>
       <table role="table" aria-labelledby="${id}">
         <caption id="${id}">${comLigacoes(t.legenda, cx)}</caption>
         <thead role="rowgroup"><tr role="row">${t.colunas.map((c) => `<th scope="col" role="columnheader">${comLigacoes(c, cx)}</th>`).join('')}</tr></thead>
@@ -2600,6 +2605,10 @@ h3,h4{font-size:20px;line-height:1.25}
 .tabela th,.tabela td{padding:12px 16px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
 .tabela thead th{border-top:0;background:var(--tint);font-size:14px;font-weight:600;color:var(--muted)}
 .tabela tbody th{font-weight:600}
+/* a conta passo a passo (KAN-203): o passo em letra de texto, o valor à
+   direita e inteiro, para os números se lerem em coluna */
+.tabela.passos tbody th{font-weight:400}
+.tabela.passos td,.tabela.passos thead th:last-child{text-align:right;white-space:nowrap;padding-left:8px}
 
 /* ------------------------------------------------------------ a calculadora
    Um painel no tom de fundo dentro do cartão, com os campos da app (o rótulo
@@ -2914,6 +2923,9 @@ body:has(> .topo-seta) .rodape{padding-bottom:calc(80px + var(--inset-bottom))}
   .app-cartao a.btn,.calc-botoes .btn{flex:1 1 100%}
   .campo{max-width:none}
   .calc-resultado{padding:16px}
+  /* a conta passo a passo mais justa: o passo fica com a largura que o valor não leva */
+  .tabela.passos th,.tabela.passos td{padding:8px 12px}
+  .tabela.passos td,.tabela.passos thead th:last-child{padding-left:4px}
 }
 /* ------------------------------------------------- a gaveta do cabeçalho
    A mesma da montra (landing.js, «a gaveta do cabeçalho»). Medido no

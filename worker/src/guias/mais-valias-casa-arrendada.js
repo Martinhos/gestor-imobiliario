@@ -36,7 +36,7 @@
    aqui sem passar pelo Martinho. */
 
 import { regrasIrs } from '../lib/irs-regras.js';
-import { deducaoEspecifica } from '../lib/simulador-irs.js';
+import { aoCentimo, deducaoEspecifica } from '../lib/simulador-irs.js';
 import { simularMaisValia, tetoDoAgregadoDoMinimo, PARTE_QUE_CONTA } from '../lib/simulador-mais-valias.js';
 import { COEFICIENTES, ANO_DAS_VENDAS, PORTARIA_COEFICIENTES } from '../lib/coeficientes-mais-valias.js';
 import { dataPorExtenso } from '../guia-vista.js';
@@ -139,12 +139,74 @@ function linhasDosCoeficientes() {
     .map((l) => [l.de === l.ate ? String(l.de) : l.de + ' a ' + l.ate, coeficiente(l.coef)]);
 }
 
+/* Euros com o sinal de menos quando são negativos («−4 587,09 €»), como o
+   guia-vista.js:eurosDaPagina escreve as linhas do resultado, para as
+   tabelas dos exemplos. Recebe: v — o valor. Devolve: o texto. */
+function eurosComSinal(v) {
+  return (v < 0 ? '−' : '') + euros(v);
+}
+
+/* O mínimo de existência que a conta abateu de facto, sem e com a venda: o
+   rendimento dos salários e das pensões antes dele (menos a dedução, e com
+   os 50 % da venda) menos o coletável. É o abatimento do art. 70.º até onde
+   havia rendimento para abater, e faz a conta dos passos fechar ao cêntimo.
+   Recebe: r — o resultado de simularMaisValia, com o englobamento.
+   Devolve: {antesDoMinimo, minimoSem, minimoCom}. */
+function minimosAbatidos(r) {
+  const e = r.englobamento;
+  const antesDoMinimo = aoCentimo(e.salarios - e.deducoes);
+  return { antesDoMinimo, minimoSem: aoCentimo(antesDoMinimo - e.rcOutros), minimoCom: aoCentimo(antesDoMinimo + r.tributavel - e.rcCom) };
+}
+
+/* A estimativa do IRS de uma venda em passos (KAN-203: «Não se percebe bem a
+   estimativa do IRS. Está texto corrido.»), cada número a dizer de onde vem:
+   sem a venda, os salários e as pensões brutos, a dedução específica, o
+   mínimo de existência quando entra, o rendimento coletável e o IRS; com a
+   venda, o mesmo rendimento antes do mínimo, mais os 50 %, menos o mínimo que
+   resta, o rendimento coletável e o IRS; e a diferença, que é o IRS da venda.
+   O mínimo que se mostra é o que a conta abateu de facto (o rendimento antes
+   dele menos o coletável), para cada coluna de passos fechar ao cêntimo; sem
+   mínimo em nenhum dos lados, a venda soma-se logo ao rendimento sem ela. As
+   mesmas linhas servem o resultado do simulador e os exemplos à mão.
+   Recebe: r — o resultado de simularMaisValia, com o englobamento.
+   Devolve: [[rotulo, valor]] — o valor em euros (número), pela ordem da
+   conta; a última linha é o IRS desta venda. */
+function passosDoImposto(r) {
+  const e = r.englobamento;
+  const { antesDoMinimo, minimoSem, minimoCom } = minimosAbatidos(r);
+  const comMinimo = minimoSem > 0 || minimoCom > 0;
+  const passos = [
+    [e.conjunta ? 'Salários e pensões brutos dos dois' : 'Salários e pensões brutos', e.salarios],
+    ['Menos a dedução específica' + (e.conjunta ? ' de cada um' : '') + ' ({artigos 25.º|cirs25} e {53.º|cirs53})', -e.deducoes],
+  ];
+  if (comMinimo) passos.push(['Menos o mínimo de existência ({artigo 70.º|cirs70})', -minimoSem]);
+  passos.push(['Rendimento coletável sem a venda', e.rcOutros], ['IRS sem a venda', e.impostoSem]);
+  if (comMinimo) passos.push(['Com a venda: os salários e as pensões menos a dedução', antesDoMinimo]);
+  passos.push([(comMinimo ? 'Mais ' : 'Com a venda: mais ') + METADE + ' da mais-valia ({artigo 43.º, n.º 2|cirs43})', r.tributavel]);
+  if (comMinimo) passos.push(['Menos o mínimo de existência com a venda ({artigo 70.º, n.os 4 e 5|cirs70})', -minimoCom]);
+  passos.push(['Rendimento coletável com a venda', e.rcCom], ['IRS com a venda', e.impostoCom],
+    ['IRS desta venda, a diferença', e.imposto]);
+  return passos;
+}
+
+/* A frase que diz como se chega a cada IRS dos passos (passosDoImposto):
+   as taxas dos escalões e a de solidariedade, e, em conjunto, a metade do
+   rendimento vezes dois. Recebe: conjunta — verdadeiro em conjunto.
+   Devolve: o texto, com as referências. */
+function comoSeContaOImposto(conjunta) {
+  return 'Cada IRS paga as taxas dos escalões ({artigo 68.º do Código do IRS|cirs68}) e, acima de ' +
+    eurosRedondos(REGRAS.englobamento.solidariedade.reduce((m, s) => Math.min(m, s.acima), Infinity)) +
+    ', a taxa adicional de solidariedade ({artigo 68.º-A|cirs68a})' +
+    (conjunta ? '; em conjunto, as taxas são as de metade do rendimento, e o imposto multiplica-se por dois ({artigo 69.º|cirs69}).' : '.');
+}
+
 /* A conta do simulador a partir dos campos do formulário, em linhas e
    notas, para o guia-vista.js desenhar.
    Recebe: v — {venda, datavenda, vpt, despvenda, origem, dataaquisicao,
    aquisicao, despcompra, obras, parte, declaracao, outros, outros2}, cada um
    já lido (números, a data 'AAAA-MM-DD', o valor da escolha) ou null.
-   Devolve: {erro, campo} ou {titulo, linhas, notas}. */
+   Devolve: {erro, campo} ou {titulo, linhas, tabela (a estimativa do IRS
+   passo a passo, passosDoImposto; só com os salários e as pensões), notas}. */
 function calcular(v) {
   const heranca = v.origem === 'heranca';
   const r = simularMaisValia({
@@ -156,10 +218,12 @@ function calcular(v) {
   if (r.erro) return r;
   const anoAq = Number(v.dataaquisicao.slice(0, 4));
   const menos = r.maisValia < 0;
+  // a estimativa do IRS passo a passo (passosDoImposto), quando há salários e pensões para a fazer
+  let tabela = null;
   const linhas = [
     { rotulo: r.usouVpt ? 'Valor de realização (o valor patrimonial)' : 'Valor de realização (o preço)', valor: r.valorRealizacao, tipo: 'euros' },
-    { rotulo: r.corrigido ? 'Valor de aquisição × ' + coeficiente(r.coeficiente) : 'Valor de aquisição (sem correção)',
-      valor: -r.aquisicaoCorrigida, tipo: 'euros' },
+    { rotulo: r.corrigido ? 'Valor de aquisição × ' + coeficiente(r.coeficiente) + ', o coeficiente de ' + anoAq
+      : 'Valor de aquisição (sem correção)', valor: -r.aquisicaoCorrigida, tipo: 'euros' },
   ];
   if (r.encargos > 0) linhas.push({ rotulo: 'Despesas e obras', valor: -r.encargos, tipo: 'euros' });
   linhas.push({ rotulo: menos ? 'Menos-valia' : 'Mais-valia', valor: r.maisValia, tipo: 'euros' });
@@ -192,22 +256,27 @@ function calcular(v) {
       : { rotulo: 'IRS estimado desta venda', tipo: 'texto', destaque: true,
         valor: r.tributavel > 0 ? 'Escreve os teus salários e pensões para o estimar.' : 'Sem mais-valia, não há IRS desta venda.' });
     if (eng) {
-      notas.push('Os ' + METADE + ' somam-se ' + (eng.conjunta ? 'aos salários e às pensões dos dois' : 'aos teus salários e pensões') +
-        ', menos a dedução específica de ' + DEDUCAO + ' de cada ' +
-        'pessoa ({artigos 25.º|cirs25} e {53.º do Código do IRS|cirs53}), e o total paga as taxas dos escalões ({artigo ' +
-        '68.º|cirs68}). O IRS estimado é quanto o teu imposto sobe por causa da venda: ' + pct(eng.taxa) + ' da tua mais-valia.');
+      // a estimativa em passos, numa tabela de duas colunas (KAN-203), em vez de uma frase com os números todos
+      const passos = passosDoImposto(r);
+      tabela = { colunas: ['A conta', 'Valor'], passos: true, legenda: 'O IRS desta venda, passo a passo',
+        linhas: passos.map(([rotulo, valor]) => [rotulo, { valor, tipo: 'euros' }]), destaque: passos.length - 1 };
+      notas.push(comoSeContaOImposto(eng.conjunta) + ' O IRS desta venda é quanto o teu imposto sobe por causa dela: ' +
+        pct(eng.taxa) + ' da tua mais-valia.');
       // o mínimo de existência (art. 70.º), que a conta aplica sem e com a venda (achado M-2): numa venda, ele perde-se
-      if (eng.minimoSem > 0) {
-        const comEla = eng.minimoCom > 0
-          ? 'o mínimo abate ' + euros(eng.minimoCom) + '.'
+      // os mínimos que a conta abateu de facto, os mesmos da tabela dos passos (minimosAbatidos)
+      const abatido = minimosAbatidos(r);
+      if (abatido.minimoSem > 0) {
+        const comEla = abatido.minimoCom > 0
+          ? 'o mínimo abate ' + euros(abatido.minimoCom) + '.'
           : eng.motivoMinimoCom === 'teto'
             ? 'os rendimentos brutos passam ' + TETO_DO_MINIMO + ' por pessoa, e o mínimo deixa de se aplicar ({n.º 4, alínea a), do artigo 70.º|cirs70}).'
             : eng.motivoMinimoCom === 'predominancia'
               ? 'os salários e as pensões deixam de ser a maior parte dos rendimentos, e o mínimo deixa de se aplicar ({n.º 2 do artigo 70.º|cirs70}).'
               : 'o mínimo já não abate nada ({n.º 2 do artigo 70.º|cirs70}).';
-        notas.push('Sem a venda, o mínimo de existência abate ' + euros(eng.minimoSem) + ' ao rendimento ({artigo 70.º do Código do ' +
-          'IRS|cirs70}). A mais-valia conta nos rendimentos brutos ({n.º 5, alínea a), do artigo 70.º|cirs70}) e, com ela, ' + comEla + ' O IRS ' +
-          'estimado já conta com isso: o que o mínimo deixa de abater também é custo da venda.');
+        notas.push('Sem a venda, o mínimo de existência abate ' + euros(abatido.minimoSem) + ' ao rendimento ({artigo 70.º do Código do ' +
+          'IRS|cirs70}). A mais-valia conta nos rendimentos brutos ({n.º 5, alínea a), do artigo 70.º|cirs70}) e, com ela, ' + comEla +
+          (abatido.minimoCom < abatido.minimoSem ? ' O IRS estimado já conta com isso: o que o mínimo deixa de abater também é custo da venda.'
+            : ' O IRS estimado já conta com isso.'));
       }
     }
     if (r.tributavel > 0) notas.push('Se reinvestires o dinheiro da venda noutras casas para arrendar, com a renda até ' + LIMITE_RENDA +
@@ -222,7 +291,7 @@ function calcular(v) {
       '({artigo 50.º do Código do IRS|cirs50}).');
   if (heranca) notas.push('Na herança, a data de aquisição é a do óbito, e o valor o do imposto do selo, o valor patrimonial nesse dia ' +
     '(vê {A casa herdada|#heranca}).');
-  return { titulo: 'A mais-valia da tua venda de ' + ANO_DAS_VENDAS, linhas, notas };
+  return { titulo: 'A mais-valia da tua venda de ' + ANO_DAS_VENDAS, linhas, ...(tabela ? { tabela } : {}), notas };
 }
 
 // os três exemplos do guia, os mesmos que o testes/simulador-mais-valias.test.js confere
@@ -232,6 +301,47 @@ const EX2 = simularMaisValia({ valorVenda: 150000, dataVenda: '2026-09-30', desp
   valorAquisicao: 80000, conjunta: true, outros: 25000, outros2: 20000 }, REGRAS);
 const EX3 = simularMaisValia({ valorVenda: 255000, dataVenda: '2026-04-10', despesasVenda: 7000, origem: 'compra', dataAquisicao: '2022-05-20',
   valorAquisicao: 250000, despesasCompra: 12000, outros: 30000 }, REGRAS);
+
+/* A mais-valia de um exemplo em passos (KAN-203: «aparecem 20K que não se
+   percebe de onde»): o preço, o valor de aquisição vezes o coeficiente do
+   ano, as despesas uma a uma e a soma delas, a mais-valia e o que conta.
+   Recebe: r — o resultado de simularMaisValia; op — {preco, aquisicao, ano,
+   heranca, despesas: [[valor, 'de que é']]}.
+   Devolve: as linhas da tabela, [rotulo, valor em texto]. */
+function passosDaMaisValia(r, op) {
+  const despesas = op.despesas.map(([v, o]) => eurosRedondos(v) + ' ' + o);
+  const lista = despesas.length > 1 ? despesas.slice(0, -1).join(', ') + ' e ' + despesas[despesas.length - 1] : despesas[0];
+  const linhas = [
+    ['Preço de venda', euros(op.preco)],
+    [(op.heranca ? 'Valor patrimonial à data do óbito, ' : 'Valor de aquisição, ') + eurosRedondos(op.aquisicao) + ' × ' +
+      coeficiente(r.coeficiente) + ', o coeficiente de ' + op.ano + ' ({' + PORTARIA + '|p457})', eurosComSinal(-r.aquisicaoCorrigida)],
+    ['Despesas: ' + lista + ' ({artigo 51.º|cirs51})', eurosComSinal(-r.encargos)],
+    [r.maisValia < 0 ? 'Menos-valia' : 'Mais-valia', eurosComSinal(r.maisValia)],
+  ];
+  if (r.maisValia < 0) linhas.push(['Para abater nos cinco anos seguintes: ' + METADE + ' ({artigo 55.º|cirs55})', euros(r.reporte)]);
+  else linhas.push(['Conta para o IRS: ' + METADE + ' ({artigo 43.º, n.º 2|cirs43})', euros(r.tributavel)]);
+  return linhas;
+}
+
+/* Os blocos de um exemplo passo a passo: o título, a mais-valia em passos
+   (passosDaMaisValia) e, com uma mais-valia, o IRS em passos
+   (passosDoImposto) e como se conta cada IRS, cada um numa tabela de duas
+   colunas (a conta e o valor), que no telemóvel não passa a cartões.
+   Recebe: titulo — o título do grupo; r — o resultado; op — o de
+   passosDaMaisValia; fim — o parágrafo que fecha o exemplo.
+   Devolve: o bloco `grupo`. */
+function exemploPassoAPasso(titulo, r, op, fim) {
+  const blocos = [{ tabela: { colunas: ['A conta', 'Valor'], passos: true, legenda: 'A mais-valia', linhas: passosDaMaisValia(r, op),
+    destaque: 3 } }];
+  if (r.englobamento) {
+    const passos = passosDoImposto(r);
+    blocos.push({ tabela: { colunas: ['A conta', 'Valor'], passos: true, legenda: 'O IRS estimado',
+      linhas: passos.map(([rotulo, v]) => [rotulo, eurosComSinal(v)]), destaque: passos.length - 1 } },
+    { p: comoSeContaOImposto(r.englobamento.conjunta) });
+  }
+  blocos.push({ p: fim });
+  return { grupo: titulo, blocos };
+}
 
 export const GUIA = semQuebrasNosNumeros({
   slug: 'mais-valias-casa-arrendada',
@@ -461,27 +571,38 @@ export const GUIA = semQuebrasNosNumeros({
         linhas: [
           ['Casa comprada em 2005 por 100 000 €, com 4 000 € de IMT, selo e escritura, arrendada, 10 000 € de obras em 2018, ' +
             'vendida por 220 000 € com 6 000 € de comissão. Sozinho, com 30 000 € de salários.',
-          '220 000 € − 100 000 € × ' + coeficiente(coefDe(2005)) + ' − 20 000 € = ' + euros(EX1.maisValia),
+          euros(EX1.maisValia),
           METADE + ': ' + euros(EX1.tributavel),
-          'Os salários dão ' + euros(EX1.englobamento.rcOutros) + ' e ' + euros(EX1.englobamento.impostoSem) + ' de imposto; com a ' +
-            'venda, ' + euros(EX1.englobamento.rcCom) + ' e ' + euros(EX1.englobamento.impostoCom) + ': ' + euros(EX1.englobamento.imposto)],
+          euros(EX1.englobamento.imposto)],
           ['Casa herdada num óbito de 2012, com o valor patrimonial de 80 000 €, vendida por 150 000 € com 5 000 € de comissão. ' +
             'Em conjunto, com 25 000 € de salários e 20 000 € de pensão.',
-          '150 000 € − 80 000 € × ' + coeficiente(coefDe(2012)) + ' − 5 000 € = ' + euros(EX2.maisValia),
+          euros(EX2.maisValia),
           METADE + ': ' + euros(EX2.tributavel),
-          'Os rendimentos dão ' + euros(EX2.englobamento.rcOutros) + ' e ' + euros(EX2.englobamento.impostoSem) + ' de imposto; com a ' +
-            'venda, ' + euros(EX2.englobamento.rcCom) + ' e ' + euros(EX2.englobamento.impostoCom) + ': ' + euros(EX2.englobamento.imposto)],
+          euros(EX2.englobamento.imposto)],
           ['Casa comprada em maio de 2022 por 250 000 €, com 12 000 € de IMT, selo e escritura, vendida em abril de 2026 por ' +
             '255 000 € com 7 000 € de comissão.',
-          '255 000 € − 250 000 € × ' + coeficiente(coefDe(2022)) + ' − 19 000 € = −' + euros(EX3.maisValia),
+          eurosComSinal(EX3.maisValia) + ', uma menos-valia',
           'Nada; ' + euros(EX3.reporte) + ' para os cinco anos seguintes',
           '0,00 €'],
         ],
         legenda: 'A mais-valia e o IRS de três vendas de ' + ANO_DAS_VENDAS + '.',
       } },
-      { p: 'No primeiro, a venda sobe o rendimento do 5.º escalão ao 8.º, de ' + pct(ESC[7].taxa) + ': o IRS é ' +
-        pct(EX1.englobamento.taxa) + ' da mais-valia. No terceiro, o coeficiente faz de um ganho de 5 000 € no preço uma ' +
-        'menos-valia: a casa custou ' + eurosRedondos(EX3.aquisicaoCorrigida) + ' em dinheiro de hoje.' },
+      { p: 'Cada um, passo a passo, com a origem de cada número:' },
+      exemploPassoAPasso('O primeiro: a casa comprada em 2005', EX1,
+        { preco: 220000, aquisicao: 100000, ano: 2005, despesas: [[4000, 'de IMT, selo e escritura'], [6000, 'de comissão da venda'],
+          [10000, 'de obras em 2018']] },
+        'A venda sobe o rendimento do 5.º escalão ao 8.º, de ' + pct(ESC[7].taxa) + ': o IRS é ' + pct(EX1.englobamento.taxa) +
+          ' da mais-valia.'),
+      exemploPassoAPasso('O segundo: a casa herdada, em conjunto', EX2,
+        { preco: 150000, aquisicao: 80000, ano: 2012, heranca: true, despesas: [[5000, 'de comissão da venda']] },
+        'Na herança, o valor de aquisição é o valor patrimonial à data do óbito, e o coeficiente é o do ano do óbito ' +
+          '({informação vinculativa 30544|piv30544}). Em conjunto, a dedução específica abate-se a cada um: ' +
+          euros(EX2.englobamento.deducoes) + ' são duas de ' + DEDUCAO + '.'),
+      exemploPassoAPasso('O terceiro: a venda com prejuízo', EX3,
+        { preco: 255000, aquisicao: 250000, ano: 2022, despesas: [[12000, 'de IMT, selo e escritura'], [7000, 'de comissão da venda']] },
+        'O coeficiente faz de um ganho de 5 000 € no preço uma menos-valia: a casa custou ' + eurosRedondos(EX3.aquisicaoCorrigida) +
+          ' em dinheiro de hoje. Uma menos-valia não paga IRS, e ' + METADE + ' dela pode abater às mais-valias dos cinco anos ' +
+          'seguintes, se a declarares no ano da venda ({artigo 55.º, n.º 1, alínea c)|cirs55}).'),
     ] },
     { id: 'fora', titulo: 'O que a estimativa deixa de fora', blocos: [
       { p: 'O simulador é uma estimativa para uma venda. O IRS real pode ser outro por isto:' },

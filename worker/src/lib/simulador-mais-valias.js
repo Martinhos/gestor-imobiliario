@@ -155,7 +155,11 @@ export function minimoDeExistencia(titulares, regras) {
    aquisicaoCorrigida, encargos, maisValia (a da casa inteira), parte,
    minha (a tua parte; em conjunto, a do casal), tributavel (os 50 % de uma
    mais-valia; 0 numa menos-valia), reporte (os 50 % de uma menos-valia, 0
-   sem ela), englobamento ({deducao, rcOutros, rcCom (os rendimentos
+   sem ela), englobamento ({deducao (a de uma pessoa), salarios (os
+   salários e as pensões brutos, somados), deducoes (as deduções
+   específicas que se abateram, somadas: salarios − deducoes é o rendimento
+   dos salários e das pensões, antes do mínimo; KAN-203, para o guia mostrar
+   a conta passo a passo), rcOutros, rcCom (os rendimentos
    coletáveis sem e com a venda, já sem o mínimo de existência), minimoSem,
    minimoCom (o abatimento do mínimo sem e com a venda), motivoMinimoCom
    (minimoDeExistencia), impostoSem, impostoCom, imposto, taxa, conjunta},
@@ -201,6 +205,7 @@ export function simularMaisValia(e, regras) {
   if (e.outros != null && tributavel > 0) {
     const ded = deducaoEspecifica(regras);
     const salarios = e.conjunta ? [e.outros, e.outros2 || 0] : [e.outros];
+    const brutos = aoCentimo(salarios.reduce((s, a) => s + Math.max(0, a), 0));
     const rcSalarios = aoCentimo(salarios.reduce((s, a) => s + Math.max(0, a - ded), 0));
     // sem a venda, só os salários e as pensões; com ela, a mais-valia por inteiro nos rendimentos
     // brutos (n.º 5 a)), em conjunto repartida em metades pelos dois
@@ -211,7 +216,8 @@ export function simularMaisValia(e, regras) {
     const impostoSem = aoCentimo(coletaPelosEscaloes(rcOutros, !!e.conjunta, regras));
     const impostoCom = aoCentimo(coletaPelosEscaloes(rcCom, !!e.conjunta, regras));
     const imposto = aoCentimo(impostoCom - impostoSem);
-    englobamento = { deducao: ded, rcOutros, rcCom, minimoSem: minSem.abatimento, minimoCom: minCom.abatimento,
+    englobamento = { deducao: ded, salarios: brutos, deducoes: aoCentimo(brutos - rcSalarios), rcOutros, rcCom,
+      minimoSem: minSem.abatimento, minimoCom: minCom.abatimento,
       motivoMinimoCom: minCom.motivo, impostoSem, impostoCom, imposto, conjunta: !!e.conjunta,
       taxa: minha > 0 ? aoCentimo(imposto / minha * 100) : 0 };
   }
