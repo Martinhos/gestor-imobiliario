@@ -22,6 +22,9 @@
   --toast:#121826; --toast-ink:#ffffff; --toast-btn:#2a3348;
   --track:#e2e5eb; --blur:rgba(242,243,246,.94); --shadow:0 16px 40px rgba(16,24,40,.16);
   --veu:rgba(9,14,28,.55);
+  /* o véu de uma janela por cima de outra (.modal.empilhada): o que falta
+     ao --veu da de baixo para o escuro da pilha */
+  --veu-pilha:rgba(9,14,28,.3);
   /* as duas letras, auto-alojadas em web/fonts/ (a CSP só deixa font-src
      'self'): a Geist no texto, a Bricolage Grotesque nos títulos e nos
      valores grandes */
@@ -84,7 +87,7 @@
   --cnt:#ffb27a; --cnt-ink:#3a1a05;
   --toast:#e9edf5; --toast-ink:#121826; --toast-btn:#c9d0de;
   --track:#253049; --blur:rgba(11,17,30,.92); --shadow:0 24px 60px rgba(0,0,0,.6);
-  --veu:rgba(2,5,12,.66);
+  --veu:rgba(2,5,12,.66); --veu-pilha:rgba(2,5,12,.3);
 }
 /* As letras da app (web/fonts/, OFL — as licenças ao lado). Variáveis: um
    ficheiro dá todos os pesos, e a Bricolage traz também o eixo ótico, que
@@ -1095,8 +1098,15 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:0;paddi
 .modal{position:fixed;inset:0;height:100dvh;z-index:70;display:none}
 .modal.open{display:block}
 .modal.under .sheet{pointer-events:none}
-.modal.under .bg{background:rgba(9,14,28,.3)} /* metade do --veu: a janela de baixo já tem o seu */
 .modal .bg{position:absolute;inset:0;touch-action:none;background:var(--veu)}
+/* O véu de uma pilha só sobe ao abrir e só desce ao fechar (KAN-232). A
+   janela de baixo fica com o véu dela, inteiro e quieto; a de cima
+   (componentes.js:setaDaPilha, .empilhada) traz o resto, o --veu-pilha, que
+   dá o mesmo escuro final de antes. Antes a de baixo passava logo a meio véu
+   e o da de cima nascia do zero: o ecrã clareava num frame (de .66 para .30
+   no escuro) e voltava a escurecer; e ao voltar atrás a de baixo recuperava
+   o véu inteiro com o de cima ainda lá (.88), antes de clarear. */
+.modal.empilhada .bg{background:var(--veu-pilha)}
 /* A janela: raio 20, a cabeça com o título na Bricolage, o corpo que rola e o
    rodapé com os botões a toda a largura (48px, os do ecrã inteiro). */
 .sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(580px,calc(100vw - 28px));max-height:min(88vh,880px);max-height:min(88dvh,880px);background:var(--card);border-radius:20px;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow)}

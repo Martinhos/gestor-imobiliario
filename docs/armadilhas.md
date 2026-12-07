@@ -720,8 +720,9 @@ A CSP só manda em documentos que o browser mostra; o `/mcp` responde JSON a ser
 Com janelas empilhadas cada uma tem o seu véu. Se, ao abrir a de cima, a de baixo passar logo a meio véu (.under .bg)
 e o véu da de cima entrar do zero com o @keyframes de entrada, o escuro total cai de uma vez (medido na pílula: de
 .66 para .30 em escuro, no primeiro frame) e só depois volta a subir (.76). No telemóvel vê-se como um piscar. A de
-baixo fica com o véu que tem; a de cima acrescenta o resto (--veu-pilha). A app ainda tem a regra antiga no
-web/estilos.css (.modal.under .bg), com o mesmo efeito.
+baixo fica com o véu que tem; a de cima acrescenta o resto (--veu-pilha), na app e
+na pílula. O escuro de uma pilha mede-se frame a frame como 1 − Π(1 − alfa·opacidade) dos véus no ecrã; a abrir
+só pode subir, a fechar só descer (testes/veu-pilha.test.js).
 
 ## Um bloco de dados ld+json também é um <script>
 Um teste que diz «a página não tem JavaScript» tem de tirar os blocos application/ld+json antes de procurar <script
