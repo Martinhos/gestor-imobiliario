@@ -186,6 +186,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · A ligação do calendário leva também as visitas e os planeados, à escolha (KAN-240)
 - 2026-12-07 · Uma minuta tem tipo: carta ou contrato (KAN-235)
 - 2026-12-07 · O IRS das mais-valias, passo a passo (KAN-203)
+- 2026-12-07 · Os 20 anos exatos são o n.º 5 do art. 72.º, nos dois regimes (KAN-239)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5762,3 +5763,13 @@ despesas somadas sem o dizer: 4 000 € de IMT, selo e escritura, 6 000 € de c
 2018, que o artigo 51.º do Código do IRS deixa abater. Passaram a passos com a origem de cada número, no resultado do
 simulador e nos três exemplos. Os números não mudaram (57 000,00 €, 28 500,00 €, 10 731,79 €). Escolheu-se uma tabela
 de duas colunas, e não uma lista, para os valores ficarem alinhados à direita e se lerem como uma conta.
+
+## 2026-12-07 · Os 20 anos exatos são o n.º 5 do art. 72.º, nos dois regimes (KAN-239)
+
+A Lei n.º 3/2019 dava o n.º 5 aos contratos de duração «superior a 20 anos» (e o n.º 4 acabava «inferior a 20 anos»: os
+20 anos exatos não estavam em nenhum), mas a Lei n.º 119/2019 escreveu «igual ou superior a vinte anos» a partir de 1
+de outubro de 2019, e a Lei n.º 56/2023 manteve «igual ou superior a 20 anos». As regras da app são as dos rendimentos
+de 2025 e 2026, a que se aplica a redação desde 1 de outubro de 2019: meses:240 (240 meses ou mais) está certo nos dois
+regimes (irs-2026.js e irs-2025.js, o campo taxas.duracao), e nada muda na app. O «superior a 20 anos» só valeu de 10
+de janeiro a 30 de setembro de 2019, rendimentos que a app não tem. O testes/irs-duracao-20-anos.test.js prende as
+fronteiras (239, 240, 241 meses) na app e no simulador dos guias; lido no Diário da República a 2026-12-07.
