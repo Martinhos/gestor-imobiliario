@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 106,
+    data: '2026-12-07',
+    titulo: 'A renovação proposta segue a lei',
+    seccoes: [
+      {
+        titulo: 'Contratos e inquilinos',
+        afeta: ['contratos'],
+        itens: [
+          'Ao renovar um contrato de habitação de um ou dois anos, a data proposta passa a ser a da lei: três anos (cinco num contrato não habitacional). Num contrato celebrado antes de 13 de fevereiro de 2019, continua a repetir a duração.',
+        ],
+      },
+    ],
+  },
+  {
     v: 105,
     data: '2026-12-07',
     titulo: 'As visitas e os planeados no calendário do telemóvel',

@@ -29,7 +29,8 @@
    e a renovação contada «ab initio» do ofício-circulado 20268/2024, pontos 7
    e 8), sobre os períodos que a conta tira do início e do prazo: o contrato
    renova-se sempre, pelo mesmo prazo ou por três anos se o prazo for mais
-   curto (Código Civil, art. 1096.º n.º 1). Um ano com uma renovação a meio
+   curto (Código Civil, art. 1096.º n.º 1; num contrato de antes de 13 de
+   fevereiro de 2019, pelo mesmo prazo, periodosDoContrato). Um ano com uma renovação a meio
    parte-se em troços, cada um com a sua taxa (os troços da app,
    irs.js:irsSegmentosDoAno), e as rendas repartem-se pelos meses a que
    respeitam, não pelos dias: a AT tributa o «rendimento respeitante» a cada
@@ -94,14 +95,23 @@ export function mesesEntre(ini, fim) {
   return Math.max(0, (e[0] - s[0]) * 12 + (e[1] - s[1]) - (e[2] < s[2] ? 1 : 0));
 }
 
+/* O dia em que entrou em vigor a Lei n.º 13/2019, que deu ao art. 1096.º
+   n.º 1 do Código Civil os três anos mínimos da renovação; um contrato
+   celebrado antes renova-se pelo mesmo prazo, como dizia a lei quando se
+   celebrou (decisão do Martinho, KAN-233, igual à da app:
+   web/app/contrato.js:CT_LEI_13_2019). */
+export const LEI_13_2019 = '2019-02-13';
+
 /* Os períodos de um contrato até ao fim de um ano: o inicial, com o prazo
    escrito, e as renovações automáticas, pelo mesmo prazo ou por três anos
-   se ele for mais curto (Código Civil, art. 1096.º n.º 1).
+   se ele for mais curto (Código Civil, art. 1096.º n.º 1); num contrato que
+   começou antes de 13 de fevereiro de 2019 (LEI_13_2019), sempre pelo mesmo
+   prazo. O início faz de celebração: o simulador não pergunta outra.
    Recebe: inicio — 'AAAA-MM-DD'; prazo — anos (inteiro ≥ 1); ano — o último ano.
    Devolve: [{inicio, fim}] pela ordem, o último a começar até 31 de dezembro do ano. */
 export function periodosDoContrato(inicio, prazo, ano) {
   const fimDoAno = ano + '-12-31';
-  const renova = prazo >= 3 ? prazo : 3;
+  const renova = prazo >= 3 || inicio < LEI_13_2019 ? prazo : 3;
   const ps = [{ inicio, fim: somaData(inicio, prazo, -1) }];
   while (ps.length < 200) {
     const de = somaData(ps[ps.length - 1].fim, 0, 1);

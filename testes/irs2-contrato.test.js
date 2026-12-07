@@ -99,7 +99,7 @@ describe('N002 — terminar com o termo já passado: o contrato renovou-se', () 
     assert.match(f.b, /O prazo do contrato acabou a 31\/12\/2022\. Se continuou depois disso, renovou-se \(Código Civil, art\. 1096\.º\)/);
     assert.match(f.b, /Continuou depois de 31\/12\/2022\? <span class="req">\*<\/span><div class="sel" id="sel_c_cesRenov">/);
     assert.equal(valorDe(f.b, 'c_cesRenov'), '', 'a pergunta vem por responder');
-    assert.equal(valorDe(f.b, 'c_cesRenFim'), '2023-12-31', 'sem redução, a proposta repete a duração do período que acabou');
+    assert.equal(valorDe(f.b, 'c_cesRenFim'), '2025-12-31', 'sem redução, a proposta repete a duração do período que acabou, ou três anos se foi mais curto');
     assert.doesNotMatch(f.b, /fica como está: é o prazo dele/);
     conferir('terminar com o termo passado', f.b, { obrigatorios: ['c_cesData', 'c_cesRenFim'] });
   });

@@ -187,6 +187,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · Uma minuta tem tipo: carta ou contrato (KAN-235)
 - 2026-12-07 · O IRS das mais-valias, passo a passo (KAN-203)
 - 2026-12-07 · Os 20 anos exatos são o n.º 5 do art. 72.º, nos dois regimes (KAN-239)
+- 2026-12-07 · A renovação proposta segue o 1096.º: três anos num contrato de habitação mais curto (KAN-233)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5773,3 +5774,16 @@ de 2025 e 2026, a que se aplica a redação desde 1 de outubro de 2019: meses:24
 regimes (irs-2026.js e irs-2025.js, o campo taxas.duracao), e nada muda na app. O «superior a 20 anos» só valeu de 10
 de janeiro a 30 de setembro de 2019, rendimentos que a app não tem. O testes/irs-duracao-20-anos.test.js prende as
 fronteiras (239, 240, 241 meses) na app e no simulador dos guias; lido no Diário da República a 2026-12-07.
+
+## 2026-12-07 · A renovação proposta segue o 1096.º: três anos num contrato de habitação mais curto (KAN-233)
+
+A proposta da renovação repetia a duração do período que acabava, e num contrato de um ano propunha um ano; a lei
+(Lei n.º 13/2019, em vigor a 13 de fevereiro de 2019) renova-o «por períodos sucessivos de igual duração ou de três
+anos se esta for inferior», e o não habitacional por cinco (art. 1110.º n.º 3). A app não guarda a duração da
+renovação escrita no contrato (só fisco.renovavel, sem campo no formulário), por isso propõe a da lei, e a data
+continua editável; a divergência dos acórdãos sobre os três anos serem imperativos ou supletivos não muda a proposta
+(sem cláusula, as duas leituras dão três anos). Nos contratos celebrados antes de 13 de fevereiro de 2019 a Lei n.º
+13/2019 não tem norma transitória para o 1096.º: o CC art. 12.º n.º 2 e o NRAU art. 59.º n.º 1 apontavam para os três
+anos, o NRAU art. 59.º n.º 3 (as normas supletivas) para a duração de antes. O Martinho decidiu a 2026-12-07 que
+repetem a duração (contrato.js:CT_LEI_13_2019), e o simulador do IRS dos guias faz o mesmo
+(simulador-irs.js:periodosDoContrato, LEI_13_2019).
