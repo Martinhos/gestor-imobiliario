@@ -6741,3 +6741,41 @@ label.check:has(>input[type=checkbox][role=switch]:disabled){cursor:not-allowed}
    dela, como no telemóvel (body.sel-mov .totop). */
 @media(min-width:901px){body.sel-mov .totop{bottom:calc(92px + var(--inset-bottom))}}
 /* === fim: kanban-12-01 leaf-1.2 === */
+
+/* === Puxar para atualizar (cloud/puxar.js, KAN-236) === */
+/* O gesto é da app em todo o lado onde há dedo (a APK não tem nenhum): o do
+   browser sai, para nunca haver dois (o pux-ligado só se põe com toque). */
+html.pux-ligado,html.pux-ligado body{overscroll-behavior-y:contain}
+/* O indicador: um círculo de 40px que sai de debaixo do cabeçalho (z 19, por
+   baixo do header.top, que é 20) e desce com o dedo — o JavaScript escreve o
+   transform e a opacidade enquanto o dedo o leva, sem transição. O sítio
+   (--pux-topo, --pux-x) mede-se quando o gesto começa (puxar.js:puxMedir). */
+.pux{position:fixed;z-index:19;top:var(--pux-topo,0px);left:var(--pux-x,50%);margin-top:-44px;display:flex;align-items:center;justify-content:center;gap:8px;
+  min-width:40px;height:40px;padding:0 9px;border-radius:999px;border:1.5px solid var(--line2);background:var(--card);color:var(--muted);box-shadow:var(--shadow);
+  pointer-events:none;opacity:0;transform:translate3d(-50%,0,0);will-change:transform,opacity;
+  transition:color var(--rapido) var(--curva),border-color var(--rapido) var(--curva)}
+.pux svg{display:block;flex:0 0 auto}
+/* Passado o limiar (armado) diz-se pela frente — a seta e o contorno em
+   cobalto —, que o escuro forçado do Samsung não apaga; a seta já deu três
+   quartos de volta com o puxão. */
+.pux.pux-armado,.pux.pux-a-atualizar{color:var(--accent-text);border-color:var(--accent)}
+/* A atualizar: a roda da casa (o @keyframes roda, a --volta, linear) no
+   lugar da seta, no pouso; a voltar, sobe para debaixo do cabeçalho e
+   apaga-se, pelo caminho por onde veio. Transições, não @keyframes: um dedo
+   que pousa a meio retoma do sítio onde está. */
+.pux-roda{display:none;width:20px;height:20px;border-radius:50%;border:2.5px solid var(--line2);border-top-color:var(--accent);animation:roda var(--volta) linear infinite}
+.pux.pux-a-atualizar .pux-seta{display:none}
+.pux.pux-a-atualizar .pux-roda{display:block}
+.pux.pux-a-atualizar,.pux.pux-a-voltar{transition:transform var(--medio) var(--curva),opacity var(--medio) var(--curva),color var(--rapido) var(--curva),border-color var(--rapido) var(--curva)}
+/* Sem movimento, a roda parada é um anel cobalto inteiro e o texto diz que
+   está a atualizar (o gesto e o aviso ficam; o movimento sai pela regra
+   geral do prefers-reduced-motion). */
+.pux-texto{display:none;font-size:14px;font-weight:600;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){
+  .pux.pux-a-atualizar{padding:0 14px 0 10px}
+  .pux.pux-a-atualizar .pux-roda{border-color:var(--accent)}
+  .pux.pux-a-atualizar .pux-texto{display:inline}
+}
+/* a frase para o leitor de ecrã (#puxarEstado, role=status) */
+.pux-so-leitor{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+/* === fim: Puxar para atualizar === */

@@ -193,6 +193,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · A renovação proposta segue o 1096.º: três anos num contrato de habitação mais curto (KAN-233)
 - 2026-12-07 · O teclado vale para todas as janelas (KAN-237)
 - 2026-12-07 · O véu das janelas empilhadas da app segue o da pílula (KAN-232)
+- 2026-12-07 · Puxar para atualizar, da app e em todo o lado (KAN-236)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5861,3 +5862,14 @@ descia de .66 para .30 num frame (escuro; .55 para .30 em claro) e só depois su
 .76 para .88 antes de descer a .66. Agora sobe de .66 a .76 e desce de .76 a .66 sem contramão, em claro, em escuro e
 no escuro forçado; o escuro final é o mesmo. A janela de baixo fica um pouco mais à vista por baixo da de cima (o véu
 entre as duas é .3 em vez do --veu), como na pílula.
+
+## 2026-12-07 · Puxar para atualizar, da app e em todo o lado (KAN-236)
+
+Na APK não havia forma de forçar a atualização: a WebView não tem o gesto do browser (a MainActivity não tem
+SwipeRefreshLayout). O gesto passa a ser da app (JavaScript), para valer na APK sem APK nova, e vale também na app
+instalada e numa aba, onde o do browser sai (overscroll-behavior-y:contain): o do browser recarrega a app inteira, e o
+desta lê o estado e repinta a página onde se está, sem perder o sítio, e com a mesma regra nos três sítios. Nunca há
+dois ao mesmo tempo. Sem sessão (só no aparelho) não há servidor dos dados: o gesto vai só à versão da app e repinta,
+porque o que há para ir buscar é a app nova. Sem rede diz-se pela faixa da sincronização, como as outras falhas dela,
+sem bloquear. Um puxão que começa num gráfico que se lê com o dedo não atualiza (o gráfico é dono do dedo), como no
+carrossel dos separadores.

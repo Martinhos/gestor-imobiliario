@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 109,
+    data: '2026-12-07',
+    titulo: 'Puxar para atualizar',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Puxa a página para baixo, no topo, para a atualizar ali mesmo: a app vai buscar o que mudou e fica onde estavas. Também na app do telemóvel.',
+        ],
+      },
+    ],
+  },
+  {
     v: 108,
     data: '2026-12-07',
     titulo: 'Sem piscar nas janelas empilhadas',
