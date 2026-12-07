@@ -6620,7 +6620,9 @@ depois de dez parada, de meia em meia hora depois de uma hora
 todas da conta, mesmo quando acaba num 304; o primeiro toque volta ao ritmo
 normal (nucleo.js:marcarAtividade). O retrato guarda um
 resumo de cada entidade, e não o JSON dela (nucleo.js:resumoDeTexto): com o
-JSON, o retrato chegava a passar de um terço da base.
+JSON, o retrato chegava a passar de um terço da base. Quem não quer esperar
+pelo ciclo puxa a página para baixo no topo: é uma leitura forçada, a mesma do
+pullNow (cloud/puxar.js:puxAtualizar).
 
 Ler o estado é uma fusão a três, com o retrato como base
 (nucleo.js:applyState). O que aqui está igual ao retrato passa a ser o que o
@@ -10358,6 +10360,29 @@ tamanhos compactos continuam certos (estilos.css:@media(pointer:coarse)).
 sem a nuvem abre as opções do cartão —, com vibração,
 e engole o clique que vem a seguir (componentes.js:_lpT e os ouvintes de
 pointer que o usam).
+
+Puxar para atualizar é da app, em todo o lado onde há dedo (cloud/puxar.js):
+na APK, que é uma WebView sem gesto nenhum, na app instalada e numa aba. O do
+browser sai onde este vive (html.pux-ligado: overscroll-behavior-y:contain no
+html e no body, só com toque), para nunca haver dois, nem quando este se
+recusa. Começa só com um dedo, com a página no topo, sem janela, sem a
+gaveta, sem a seleção nem o painel em edição, sem ninguém a escrever num
+campo, e fora de um campo, de um contentor que rola de lado, de outro que
+rola na vertical e não está no topo, e de quem já tem o dedo
+(puxar.js:puxNaoComeca, puxar.js:puxRolaDentro). O eixo decide-se aos 10px,
+ao contrário do carrossel dos separadores (navegacao.js:sepArrastoMove): o
+que é dele nunca é deste. O indicador sai de debaixo do cabeçalho (z 19) e
+segue o dedo com resistência (puxar.js:puxElastico, o limiar a uns 100px de
+dedo); armado diz-se pela frente (a seta a três quartos de volta, a seta e o
+contorno em cobalto), largar armado lê o estado ao servidor
+(nucleo.js:pullNow, forçado), vê a versão (novidades.js:CW.verificarVersao)
+e repinta a página onde se está, com a roda da casa no pouso pelo menos meio
+segundo; um puxão curto volta sem pedir nada. Sem movimento, a roda fica um
+anel parado e o texto «A atualizar» à vista. Uma falha diz-se pela faixa da
+sincronização, sem janela. O touchmove que cancela não é passivo e por isso
+só se pendura com a página no topo (puxar.js:puxOuvir). A lógica do gesto é
+uma função pura (puxar.js:puxPasso: parado, a-puxar, armado, a-atualizar,
+a-voltar), provada em testes/puxar.test.js.
 
 O «?» de uma pergunta do formulário é o próprio botão a crescer para 44×44
 no dedo, posto para fora da coluna que o rótulo lhe guarda com top e right

@@ -716,3 +716,8 @@ exceção na porta, a mais estreita que serve: um padrão ancorado (não um pref
 do calendário (teste.js:passaSemSessao com rotas/calendario.js:CAMINHO_RE, GET e HEAD), com o teste na
 testes/porta-dev.test.js dos dois lados (passa o caminho certo; não passam outro método, outro sufixo, outro tamanho,
 maiúsculas, «..»).
+
+## Um touchmove que cancela faz o browser esperar
+Um ouvinte de touchmove com passive:false no documento faz o browser esperar pela linha principal antes de cada
+rolagem que começa debaixo dele. O puxar para atualizar só o pendura com a página no topo (cloud/puxar.js:puxOuvir), e
+tira-o quando ela rola; e só cancela o touchmove quando o gesto já é dele e o browser ainda o deixa (cancelable).
