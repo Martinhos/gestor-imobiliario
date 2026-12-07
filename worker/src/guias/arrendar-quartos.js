@@ -174,7 +174,7 @@ export const GUIA = {
           'o inquilino ter até três hóspedes, pessoas a quem dá habitação e presta serviços ou alimentos, mediante ' +
           'retribuição ({artigo 1093.º|cc1093}).' },
         { p: 'Então és tu, como sublocador, quem comunica o subarrendamento à AT e paga o imposto do selo ({artigo ' +
-          '60.º, n.º 1, do Código do Imposto do Selo|cis60}; {verba 2 da Tabela Geral|tgis2}), e o contrato diz que ' +
+          '60.º, n.º 1, do Código do Imposto do Selo|cis60}; {verba 2 da Tabela Geral do Código do Imposto do Selo|tgis2}), e o contrato diz que ' +
           'arrendas com base no teu próprio contrato de arrendamento ({Decreto-Lei n.º 160/2006, artigo 3.º, n.º 1, ' +
           'alínea b)|dl160a3}). No IRS, a renda é só a diferença entre o que recebes e o que pagas ao senhorio, sem ' +
           'gastos a abater ({artigo 8.º, n.º 2, alínea c), do Código do IRS|cirs8}; {artigo 41.º, n.º 6|cirs41}), e ' +
