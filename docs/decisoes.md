@@ -173,6 +173,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · O passo de entrar num serviço do Portal leva a esse serviço (KAN-224)
 - 2026-12-07 · As páginas públicas usam a marca da app, a casa (KAN-226)
 - 2026-12-07 · A APK escreve as margens em todas as páginas (KAN-218, KAN-223)
+- 2026-12-07 · O guia «Acabar o contrato» (KAN-201)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5587,3 +5588,17 @@ regra só para todas as páginas, e no browser nada muda. Pede a APK 29.0. Em pr
 do app.rendorium.com (os guias abertos pelos botões «Guia» e «Ver no guia» da app, a montra pelo /montra do cabeçalho
 de um guia, os documentos legais); o rendorium.com abre fora, no browser (o shouldOverrideUrlLoading só deixa dentro o
 HOST).
+
+## 2026-12-07 · O guia «Acabar o contrato» (KAN-201)
+
+O sétimo guia (/guias/acabar-o-contrato), para quem pesquisa como acabar um contrato de arrendamento como senhorio: a
+oposição à renovação nos contratos com prazo (os prazos de aviso conforme a duração, a carta que conta quando chega, a
+regra dos três anos), a denúncia nos contratos sem prazo (com aviso, para habitação própria ou de um filho, para obras),
+os casos protegidos e o que fazer se o inquilino não sai, com a carta da oposição à renovação por partes e duas chamadas
+à app (a data limite da carta e o fim do prazo). No mesmo molde: 37 fontes oficiais citadas à letra e um verificador
+jurídico independente (128 frases, 6 achados, um grave, todos corrigidos: a proteção dos inquilinos com 65 anos ou mais,
+reformados por invalidez ou com deficiência acima de dois terços na denúncia para habitação dos contratos sem prazo de
+antes de 2006, que vem do artigo 107.º do RAU pelo artigo 26.º do NRAU). Onde a lei não diz, o guia di-lo e manda ao
+advogado (a Lei n.º 13/2019 nos contratos anteriores a ela, as «devidas adaptações» do artigo 1097.º, n.º 4). A Proposta
+de Lei n.º 103/XVII (acaba com os três anos e baixa a denúncia para três) entra como ainda não sendo lei. O Martinho
+verifica-o antes de promover.

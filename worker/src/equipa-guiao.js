@@ -2421,7 +2421,8 @@ var PAGINAS_RASTO = { '/': 'Início da montra', '/privacidade': 'Política de Pr
   '/guias': 'Guias', '/guias/declarar-rendas': 'IRS das rendas', '/guias/atualizar-a-renda': 'Atualizar a renda',
   '/guias/renda-moderada-e-rsaa': 'Renda moderada e RSAA', '/guias/renda-em-atraso': 'Renda em atraso',
   '/guias/recibos-de-renda': 'Recibos de renda',
-  '/guias/comunicar-o-contrato': 'Comunicar o contrato' };
+  '/guias/comunicar-o-contrato': 'Comunicar o contrato',
+  '/guias/acabar-o-contrato': 'Acabar o contrato' };
 // as secções da montra, pelo id (worker/src/landing.js)
 var SECCOES_RASTO = {
   inicio: 'Início', ligado: 'Do imóvel à renda, tudo ligado', imoveis: 'Imóveis', contratos: 'Contratos',
