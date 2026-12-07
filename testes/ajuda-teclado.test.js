@@ -60,14 +60,17 @@ describe('a caixa do pedido novo com o teclado aberto (KAN-228)', () => {
   test('com o teclado, o cursor pode ir até ao fundo do corpo: sem os 180px de scroll-padding das janelas', () => {
     // a escrever, o browser leva o cursor para cima dos 180px; num corpo de 200px a caixa sumia por baixo do cabeçalho
     assert.match(regra('.sheet .body'), /scroll-padding-bottom:180px/);
-    const r = regra('html.kb-aberto .sheet:has(.tk-form) .body');
+    // a regra é a de todas as janelas (KAN-237), e a do pedido, que só valia para ela, saiu
+    const r = regra('html.kb-aberto .sheet .body');
     assert.ok(r, 'há a regra do corpo com o teclado');
     const pad = Number(/scroll-padding-bottom:(\d+)px/.exec(r)[1]);
     assert.equal(pad, Number(/const KB_FOLGA=(\d+)/.exec(comp)[1]), 'a folga é a do campoAVista');
+    assert.equal(regra('html.kb-aberto .sheet:has(.tk-form) .body'), null);
   });
 
   test('com o teclado, o rodapé da janela do pedido larga a margem da barra de navegação', () => {
-    assert.equal(regra('html.kb-aberto .sheet:has(.tk-form) .foot'), 'padding-bottom:14px');
+    assert.equal(regra('html.kb-aberto .sheet .foot'), 'padding-bottom:14px');
+    assert.equal(regra('html.kb-aberto .sheet:has(.tk-form) .foot'), null);
     assert.match(regra('.sheet .foot'), /calc\(14px \+ var\(--inset-bottom\)\)/, 'sem teclado continua com ela');
   });
 });

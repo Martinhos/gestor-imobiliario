@@ -811,11 +811,15 @@ com o teclado aberto: na APK, com o teclado do Samsung e a barra de navegação
 (uns 420px), o que se vê fica com 360 a 410px, e o corpo de uma janela curta
 com 130 a 175px. Uma caixa que cresce com o texto (field-sizing) cresce até
 60% do layout, que não encolhe com a janela visível: com o teclado aberto,
-limita-se a uma fração do que se vê (--vv-alto) e rola por dentro. A escrever,
-o browser segue o cursor respeitando o scroll-padding-bottom do corpo (180px
-nas janelas, estilos.css:.sheet): num corpo de 200px isso esconde a caixa
-debaixo do cabeçalho, por isso com o teclado aberto o corpo fica com a folga
-do campoAVista.
+limita-se a uma fração do que se vê (--vv-alto) e rola por dentro. Com o
+teclado aberto, tudo o que não é formulário sai do corpo de qualquer janela. A
+escrever, o browser segue o cursor respeitando o scroll-padding-bottom do corpo
+(180px sem teclado, estilos.css:.sheet): num corpo de 175px isso levava o campo
+para debaixo do cabeçalho a cada letra; com o teclado aberto o corpo fica com a
+folga do campoAVista (12px, componentes.js:KB_FOLGA). E o rodapé larga a margem
+da barra de navegação (--inset-bottom), que fica por trás do teclado: na APK são
+48px que voltam ao corpo (estilos.css, html.kb-aberto .sheet .foot e .body). Na
+APK, com o teclado do Samsung (420px), o corpo de uma janela fica com 223px.
 
 A folha segue o dedo e o véu aclara à proporção (componentes.js:folhaVeu);
 para cima resiste (componentes.js:folhaElastico, nunca mais de 24px, com uma
@@ -7047,12 +7051,11 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
   o tipo num segmentado, que troca os textos sem apagar o que se escreveu
   (ajuda.js:CW.ticketTipo), os contadores de caracteres fora do rótulo, e os
   campos vazios ditos junto deles (ajuda.js:CW.sendTicket). Leva a versão da
-  app (o VERSAO de web/avisos.js), e não a dos termos.A caixa da descrição tem 130px de início e cresce com o texto; com o
-  teclado aberto mede no máximo 28% do que se vê (rola por dentro, com o
-  cursor à vista), o corpo da janela troca os 180px de scroll-padding-bottom
-  pela folga do campoAVista (12px), e o rodapé larga a margem da barra de
-  navegação, que fica por trás do teclado (estilos.css:.tk-desc, o bloco da
-  Ajuda).
+  app (o VERSAO de web/avisos.js), e não a dos termos. A caixa da descrição
+  tem 130px de início e cresce com o texto; com o teclado aberto mede no
+  máximo 28% do que se vê e rola por dentro, com o cursor à vista
+  (estilos.css:.tk-desc, o bloco da Ajuda). O corpo e o rodapé são os de todas
+  as janelas com o teclado.
 - «Novidades» (novidades.js:novHtml): por versão, «Versão N» e a data, e as
   secções que abrem e fecham (aria-expanded) — a primeira aberta
   (novidades.js:novPrimeira), as outras com quantas novidades têm. Abrir uma

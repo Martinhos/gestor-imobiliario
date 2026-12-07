@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 107,
+    data: '2026-12-07',
+    titulo: 'As janelas com o teclado',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'No telemóvel, com o teclado aberto, as janelas do movimento, do contrato e da tarefa deixam mais espaço ao formulário, e o campo onde escreves já não foge para debaixo do título.',
+        ],
+      },
+    ],
+  },
+  {
     v: 106,
     data: '2026-12-07',
     titulo: 'A renovação proposta segue a lei',

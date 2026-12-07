@@ -1149,6 +1149,16 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:0;paddi
 html.kb-aberto .modal{top:var(--vv-topo,0px);height:var(--vv-alto,100dvh)}
 html.kb-aberto .sheet{max-height:min(calc(var(--vv-alto,100dvh) * .88),880px)}
 @media(max-width:520px){html.kb-aberto .sheet{max-height:calc(var(--vv-alto,100dvh) * .93)}}
+/* Com o teclado aberto, o corpo da janela é o pouco que sobra (175px na APK,
+   com o teclado do Samsung de uns 420px), e tudo o que não é formulário sai
+   dele. O rodapé larga a margem da barra de navegação, que fica por trás
+   do teclado (48px na APK). E o browser, a seguir o cursor de quem escreve,
+   respeita o scroll-padding-bottom do corpo: com os 180px de sempre, num
+   corpo assim, levava o campo para cima até ele ficar por baixo do
+   cabeçalho, a cada letra (KAN-237; KAN-228 na janela do pedido). Fica a
+   folga do campoAVista (componentes.js:KB_FOLGA). */
+html.kb-aberto .sheet .foot{padding-bottom:14px}
+html.kb-aberto .sheet .body{scroll-padding-bottom:12px}
 .toast{position:fixed;left:50%;bottom:calc(22px + var(--inset-bottom) + var(--acima,0px));transform:translateX(-50%) translateY(80px);background:var(--toast);color:var(--toast-ink);padding:10px 16px;border-radius:14px;z-index:90;font-size:14.5px;font-weight:500;box-shadow:0 10px 30px rgba(16,24,40,.22);width:max-content;opacity:0;transition:opacity var(--medio) var(--curva-sai),transform var(--medio) var(--curva-sai);pointer-events:none;max-width:90vw;text-align:center;
   display:flex;align-items:center;justify-content:center;gap:12px}
 .toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto;
@@ -4566,17 +4576,13 @@ button.aj-pedido>.aj-resposta{display:-webkit-box;-webkit-box-orient:vertical;-w
    130px de base e a crescer até 60% da altura do layout (o dvh não encolhe
    com a janela visível), não cabia nunca, o campoAVista centrava-a com as
    duas pontas cortadas, e a escrever o texto fugia para debaixo do cabeçalho
-   (KAN-228): o browser, ao seguir o cursor, respeita o scroll-padding-bottom
-   de 180px do corpo das janelas (.sheet .body), e num corpo de 200px isso
-   põe o cursor nos primeiros 20px, com a caixa por baixo do cabeçalho. Com o
-   teclado, a caixa mede no máximo 28% do que se vê (rola por dentro, com o
-   cursor à vista), o corpo fica com a folga do campoAVista
-   (componentes.js:KB_FOLGA) no lugar dos 180px, e o rodapé larga a margem da
-   barra de navegação, que fica por trás do teclado. */
+   (KAN-228). Com o teclado, a caixa mede no máximo 28% do que se vê (rola
+   por dentro, com o cursor à vista); o corpo e o rodapé de todas as janelas
+   já largam, com o teclado, os 180px de scroll-padding e a margem da barra
+   de navegação (as regras html.kb-aberto .sheet .body e .foot, no bloco do
+   teclado). */
 .tk-desc{min-height:130px}
 html.kb-aberto .tk-desc{min-height:88px;max-height:max(88px,calc(var(--vv-alto,100dvh) * .28))}
-html.kb-aberto .sheet:has(.tk-form) .body{scroll-padding-bottom:12px}
-html.kb-aberto .sheet:has(.tk-form) .foot{padding-bottom:14px}
 /* ===== fim: 1.3.9 ===== */
 /* =========================== UTILITÁRIOS ===========================
    Uma classe por declaração «propriedade:valor», com o nome
