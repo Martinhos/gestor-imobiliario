@@ -160,6 +160,18 @@ function aprDLinhaMov(m, o) {
     sub2: m.lote ? 'dividido por ' + m.lote + ' imóveis' : '', valor: aprDSinal(m.valor), tom: t.tom, alvo: o && o.alvo });
 }
 
+/* As prestações do IMI de um imóvel do exemplo nos meses da nota do dono
+   (KAN-231), divididas ao cêntimo como em planeados.js:imiPrestacoes, com os
+   cêntimos que sobram na primeira.
+   Recebe: imi — o IMI do imóvel (euros); meses — os meses da nota ([5, 8, 11]).
+   Devolve: [{n, mes, amount}]; vazio sem IMI ou sem meses. */
+function aprDImiDaCasa(imi, meses) {
+  var v = Math.round((Number(imi) || 0) * 100) / 100, n = meses.length;
+  if (!(v > 0) || !n) return [];
+  var cada = Math.round(v / n * 100) / 100;
+  return meses.map(function (mes, k) { return { n: k + 1, mes: mes, amount: k ? cada : Math.round((v - cada * (n - 1)) * 100) / 100 }; });
+}
+
 /* Os planeados do exemplo, um por molde, como os Planeados os têm: a renda
    de cada contrato, a prestação da hipoteca, o condomínio de cada imóvel e
    o IMI nas prestações da lei (planeados.js:imiPrestacoes, com os
@@ -176,9 +188,14 @@ function aprDPlaneados() {
   ex.creditos.forEach(function (h) {
     out.push({ nome: 'Prestação ' + h.nome + ' · ' + ex.imovel(h.imovel).nome, imovel: h.imovel, dia: h.dia, valor: -h.prestacao, tipo: 'loan', origem: 'hipoteca', categoria: cat.hipoteca });
   });
+  // as prestações do IMI pela nota do dono (KAN-231): os imóveis do exemplo são todos do mesmo dono, e o número de
+  // prestações é o do total da nota (planeados.js:imiPrestacoes), com cada imóvel nos mesmos meses
+  var nota = 0;
+  ex.imoveis.forEach(function (p) { nota += Number(p.imi) || 0; });
+  var mesesDaNota = typeof imiPrestacoes === 'function' ? imiPrestacoes(nota).map(function (x) { return x.mes; }) : [];
   ex.imoveis.forEach(function (p) {
     if (p.condominio) out.push({ nome: 'Condomínio · ' + p.nome, imovel: p.id, dia: 1, valor: -p.condominio, tipo: 'expense', origem: 'imovel', categoria: cat.condominio });
-    var imi = typeof imiPrestacoes === 'function' ? imiPrestacoes(p.imi) : [];
+    var imi = aprDImiDaCasa(p.imi, mesesDaNota);
     imi.forEach(function (x) {
       out.push({ nome: 'IMI · ' + p.nome + (imi.length > 1 ? ' (' + x.n + '.ª de ' + imi.length + ')' : ''), imovel: p.id, dia: 31, anual: true, mes: x.mes - 1,
         valor: -x.amount, tipo: 'expense', origem: 'imovel', categoria: cat.imi });

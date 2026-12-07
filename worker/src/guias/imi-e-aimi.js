@@ -13,8 +13,8 @@
    o AIMI no quadro 9) — e as fontes oficiais no fim. É informação, não uma
    função da app: o Rendorium não paga impostos, não fala com a AT e não pede
    isenções. As chamadas à app dizem só o que a produção faz (o IMI da ficha
-   do imóvel nas prestações da lei, em planeados.js:imiPrestacoes e
-   syncPropRecs, com a frase de imovel.js:imvFraseImi; o IMI na coluna dele
+   do imóvel nas prestações da nota de cada dono, em planeados.js:imiPlanoDaCasa
+   e syncPropRecs, com a frase de imovel.js:imvFraseImi; o IMI na coluna dele
    do resumo do Anexo F, dados.js:IRS_COLUNAS e irs-papeis.js:irsColunaDe; o
    cartão do quadro 9 em fisco-quadros.js:fiscoAimiCard, com a parte que
    abate estimada em fisco-titulares.js:fiscoAimi). Sem carta: o IMI e o AIMI
@@ -195,9 +195,10 @@ export const GUIA = {
         ] },
       ] },
       { app: { titulo: 'As prestações do IMI nos Planeados', texto: 'No Rendorium, escreves o IMI do ano na ficha do ' +
-        'imóvel, e a app reparte-o nas prestações da lei pelo valor desse imóvel e cria um planeado no fim de cada mês de ' +
-        'pagamento, para confirmares quando pagas. Com vários prédios, a AT junta-os numa nota de cobrança e as ' +
-        'prestações seguem a soma: acerta os planeados pela nota. Quem paga és tu, com a nota de cobrança da AT.' } },
+        'imóvel, e a app reparte-o nas prestações da lei pelo total da nota de cada dono, com os imóveis que estão na app ' +
+        '(um imóvel a meias entra com metade na nota de cada um), e cria um planeado no fim de cada mês de pagamento, para ' +
+        'confirmares quando pagas. A AT soma todos os teus prédios: se tens prédios fora da app, confirma o número de ' +
+        'prestações na tua nota. Quem paga és tu, com a nota de cobrança da AT.' } },
       { fonte: 'cimi120', texto: 'Fonte principal: artigo 120.º do Código do IMI, Diário da República.' },
     ] },
 

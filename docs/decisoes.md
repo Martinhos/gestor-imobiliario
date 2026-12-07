@@ -191,6 +191,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · O teclado vale para todas as janelas (KAN-237)
 - 2026-12-07 · O véu das janelas empilhadas da app segue o da pílula (KAN-232)
 - 2026-12-07 · Puxar para atualizar, da app e em todo o lado (KAN-236)
+- 2026-12-07 · As prestações do IMI pela nota de cada dono (KAN-231)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5653,7 +5654,8 @@ devolutos ou em ruínas, as taxas, os casais, a herança) e o IMI e o AIMI no IR
 F; o AIMI no quadro 9). No mesmo molde: 34 fontes oficiais citadas à letra e um verificador fiscal independente (132
 frases, 5 achados, um grave, todos corrigidos: o desconto dos 600 000 € dos prédios devolutos, CIMI 135.º-C, n.º 4).
 A verificação achou também que a app calcula as prestações do IMI imóvel a imóvel (planeados.js:syncPropRecs), e a lei
-pelo total de cada dono: o cartão da app no guia diz o que ela faz hoje, e a correção da app fica num cartão próprio.
+pelo total de cada dono: o cartão da app no guia dizia o que ela fazia então; a correção é o KAN-231 (2026-12-07), e o
+cartão da app no guia passou a dizê-la.
 O Martinho verifica-o antes de promover.
 
 ## 2026-12-07 · Os pedidos da Ajuda leem-se (KAN-229)
@@ -5818,3 +5820,26 @@ dois ao mesmo tempo. Sem sessão (só no aparelho) não há servidor dos dados: 
 porque o que há para ir buscar é a app nova. Sem rede diz-se pela faixa da sincronização, como as outras falhas dela,
 sem bloquear. Um puxão que começa num gráfico que se lê com o dedo não atualiza (o gráfico é dono do dedo), como no
 carrossel dos separadores.
+
+## 2026-12-07 · As prestações do IMI pela nota de cada dono (KAN-231)
+
+A AT manda a cada sujeito passivo uma nota com todos os prédios dele (CIMI art. 119.º n.º 1), e o número de
+prestações é o do total dessa nota (art. 120.º n.º 1: até 100 € uma, em maio; acima de 100 € e até 500 € duas, maio
+e novembro; acima de 500 € três, maio, agosto e novembro). A app escolhia-as imóvel a imóvel: dois imóveis de 300 €
+do mesmo dono davam duas prestações em cada um, e a AT cobra três (600 €). Agora a app soma a nota de cada dono com
+os imóveis que estão nela (planeados.js:imiNotas), e cada imóvel paga em cada mês a soma do que cada dono paga nesse
+mês (planeados.js:imiPlanoDaCasa). Um prédio em compropriedade inscreve-se com a parte de cada um (art. 82.º n.º 1):
+um imóvel a meias entra com metade na nota de cada um, os comproprietários sem conta juntam-se pelo nome, e o que
+sobra de um imóvel sem donos é de quem usa a app. Um imóvel vendido antes deste ano já não está na nota (o IMI é de
+quem é dono a 31 de dezembro, art. 8.º n.º 1). Os casais com a nota conjunta (art. 120.º n.º 6 e 7, só a habitação
+própria e permanente) ficam de fora: a app não sabe quem é casado com quem.
+
+Quando o número de prestações muda, os planeados que já existem passam ao lugar do seu mês, com o next que tinham
+(planeados.js:imiAcertarLugares): o de novembro já pago não volta a pedir-se este ano, e o nome que a pessoa deu
+fica. Mudar o IMI, os donos ou as quotas de um imóvel, ou apagá-lo, refaz as prestações dos outros imóveis dos
+mesmos donos (planeados.js:syncImiDosOutros). Num imóvel que outra conta criou e partilha comigo, os meses são os
+que a conta de quem o criou escolheu, com os imóveis que ela conhece, e um IMI novo reparte-se na proporção dos de
+antes (planeados.js:imiNasQueJaHa): sem isso, duas contas que conhecem imóveis diferentes refaziam as prestações uma
+da outra a cada vez que abrissem a app. A frase do formulário diz a nota de cada dono, ou que os meses são os da
+conta de quem criou o imóvel (imovel.js:imvFraseImi), e a dica diz que a lei conta todos os prédios e a app só os
+que estão nela. O cartão da app no guia do IMI e o exemplo da apresentação dos Planeados contam pela nota também.

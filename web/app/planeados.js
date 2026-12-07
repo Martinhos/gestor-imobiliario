@@ -512,6 +512,142 @@ function imiPrestacoes(imi){
   const meses=v<=100?[5]:v<=500?[5,11]:[5,8,11],n=meses.length,cada=Math.round(v/n*100)/100;
   return meses.map((mes,i)=>({n:i+1,mes,amount:i?cada:Math.round((v-cada*(n-1))*100)/100}));
 }
+/* ---- o IMI pela nota de cada dono (KAN-231) ----
+   A AT manda a cada sujeito passivo uma nota com todos os prédios dele (CIMI
+   art. 119.º n.º 1), e as prestações são as do total dessa nota (art. 120.º
+   n.º 1): dois imóveis de 300 € do mesmo dono são 600 €, em três. Um prédio
+   em compropriedade inscreve-se com a parte de cada um (art. 82.º n.º 1), e
+   cada comproprietário paga a sua parte na sua nota: um imóvel a meias entra
+   com metade em cada uma. A app só conhece os imóveis que estão nela: a nota
+   de cada um é a soma desses. */
+/* Os meses das prestações de cada número delas, pela lei (imiPrestacoes):
+   uma em maio, duas em maio e novembro, três em maio, agosto e novembro. */
+const IMI_MESES={1:[5],2:[5,11],3:[5,8,11]};
+/* Quem paga o IMI de um imóvel, e com que parte do imóvel: cada dono com
+   conta pela quota fiscal de hoje (saldos.js:quotasFiscais), cada
+   comproprietário sem conta pela dele (saldos.js:quotasForaNaData) e, no
+   que sobra (um imóvel ainda sem donos, como um acabado de criar), quem usa
+   a app. Quem usa a app é a conta com sessão; sem sessão, a ficha de
+   proprietário quando há uma só; sem nenhuma das duas, ninguém indicado. Os
+   de fora juntam-se pelo nome de imóvel para imóvel: o id deles é de cada
+   imóvel.
+   Recebe: p — o imóvel.
+   Devolve: [{id, nome, eu, parte}] — id a chave da pessoa ('o:' e o id do
+   dono, 'f:' e o nome de um de fora, '' para quem usa a app sem ficha),
+   nome o que se escreve, eu true quando é quem usa a app, parte a fração do
+   imóvel (0 a 1); vazio sem imóvel. */
+function imiDonosDaCasa(p){
+  if(!p)return [];
+  const out=[],fichas=db.owners||[],meu=meuId()||(fichas.length===1?fichas[0].id:'');
+  const junta=(id,nome,e,parte)=>{const x=out.find(y=>y.id===id);if(x)x.parte+=parte;else out.push({id,nome,eu:e,parte})};
+  const q=quotasFiscais(p,'');
+  Object.keys(q).forEach(o=>{if(q[o]>0){const f=owner(o);junta('o:'+o,(f&&f.name)||'',!!meu&&o===meu,q[o])}});
+  quotasForaNaData(p,'').forEach(f=>{const nome=String(f.nome||'').trim(),k=nome.toLowerCase().replace(/\s+/g,' ');if(k&&f.quota>0)junta('f:'+k,nome,false,f.quota/100)});
+  const resto=1-sum(out.map(x=>x.parte));
+  if(resto>1e-9){const f=meu?owner(meu):null;junta(meu?'o:'+meu:'',(f&&f.name)||'',true,resto)}
+  return out;
+}
+/* O total da nota do IMI de cada pessoa, com os imóveis que estão na app: a
+   parte dela no IMI de cada imóvel (imiDonosDaCasa), somada. Um imóvel
+   vendido antes deste ano (dados.js:imovelVendido) já não está na nota: o
+   IMI é de quem é dono a 31 de dezembro (CIMI art. 8.º n.º 1).
+   Recebe: props — os imóveis; incluir (opcional) — o id de um imóvel que
+   conta sempre (o que se está a ver, mesmo vendido).
+   Devolve: {idDaPessoa: total em euros, ao cêntimo}. */
+function imiNotas(props,incluir){
+  const out={},antes=(Number(today().slice(0,4))-1)+'-12-31';
+  (props||[]).forEach(q=>{
+    const v=Math.round((Number(q&&q.imi)||0)*100)/100;
+    if(!(v>0)||(q.id!==incluir&&imovelVendido(q,antes)))return;
+    imiDonosDaCasa(q).forEach(d=>{out[d.id]=(out[d.id]||0)+v*d.parte});
+  });
+  Object.keys(out).forEach(k=>{out[k]=Math.round(out[k]*100)/100});
+  return out;
+}
+/* As prestações do IMI de um imóvel pela nota de cada dono: a parte de cada
+   um no IMI do imóvel sai nas prestações do total da nota dele (imiNotas), e
+   o imóvel paga em cada mês a soma do que cada dono paga nesse mês. Um dono
+   só, só com este imóvel, dá as prestações de sempre (imiPrestacoes); os
+   meses são sempre os de uma, duas ou três prestações (IMI_MESES), porque
+   cada nota tem os seus e uns contêm os outros. Divide-se ao cêntimo, e os
+   cêntimos que sobram ficam na primeira, como no imiPrestacoes.
+   Recebe: p — o imóvel (com o imi que conta: o do formulário, enquanto se
+   escreve); props (opcional) — os imóveis da app (por omissão, db.properties;
+   o p entra no lugar do que tem o mesmo id).
+   Devolve: {prestacoes: [{n, mes, amount}] (vazio sem IMI), donos: [{id, nome,
+   eu, parte, total, n}] — cada pessoa com a parte dela no imóvel, o total da
+   nota e o número de prestações dela, quem tem a sessão primeiro}. */
+function imiPlanoDaCasa(p,props){
+  const imi=Math.round((Number(p&&p.imi)||0)*100)/100;
+  if(!(imi>0))return {prestacoes:[],donos:[]};
+  const lista=(props||db.properties||[]).filter(q=>q&&q.id!==p.id).concat([p]),notas=imiNotas(lista,p.id);
+  const donos=imiDonosDaCasa(p).map(d=>{const total=notas[d.id]||Math.round(imi*d.parte*100)/100;return Object.assign(d,{total,n:imiPrestacoes(total).length})});
+  donos.sort((a,b)=>(b.eu?1:0)-(a.eu?1:0));
+  const porMes={};
+  donos.forEach(d=>{const ms=IMI_MESES[d.n]||[];ms.forEach(m=>{porMes[m]=(porMes[m]||0)+imi*d.parte/ms.length})});
+  const meses=Object.keys(porMes).map(Number).sort((a,b)=>a-b);
+  const resto=meses.slice(1).map(m=>Math.round(porMes[m]*100)/100),primeira=Math.round((imi-sum(resto))*100)/100;
+  return {prestacoes:meses.map((mes,i)=>({n:i+1,mes,amount:i?resto[i-1]:primeira})),donos};
+}
+/* Os planeados do IMI de um imóvel estão nos lugares de uma, duas ou três
+   prestações, um em cada (1, 2, 3 pela ordem)? Uma fusão de dois aparelhos
+   pode deixar dois no mesmo lugar.
+   Recebe: ja — os planeados do IMI do imóvel (propRecsOf, pela ordem).
+   Devolve: true quando há algum e estão todos certos. */
+function imiLugaresCertos(ja){return !!IMI_MESES[ja.length]&&ja.every((r,i)=>(r.tx.propRecN||0)===i+1)}
+/* O mês de cada planeado do IMI que já existe num imóvel, pelo número de
+   prestações que ele tem (IMI_MESES) e o lugar dele (tx.propRecN) — não pelo
+   next, que a pessoa pode ter acertado. Com outro número, ou dois no mesmo
+   lugar, os que sobram ficam sem mês.
+   Recebe: ja — os planeados do IMI do imóvel (propRecsOf, pela ordem).
+   Devolve: um Map mês → planeado. */
+function imiMesesDosPlaneados(ja){
+  const ms=IMI_MESES[ja.length]||[],out=new Map();
+  ja.forEach(r=>{const m=ms[(r.tx.propRecN||0)-1];if(m&&!out.has(m))out.set(m,r)});
+  return out;
+}
+/* As prestações de um imóvel que outra conta criou e partilha comigo, a
+   partir das que já existem: os mesmos meses (os que a conta de quem o criou
+   escolheu, com os imóveis que ela conhece), e, quando o IMI mudou, o valor
+   novo repartido na proporção dos de antes. Sem isto, duas contas que
+   conhecem imóveis diferentes refaziam as prestações uma da outra a cada vez
+   que abrissem a app.
+   Recebe: ja — os planeados do IMI do imóvel; imi — o IMI do ano (euros).
+   Devolve: [{n, mes, amount}], pela ordem dos planeados. */
+function imiNasQueJaHa(ja,imi){
+  const v=Math.round((Number(imi)||0)*100)/100,antes=sum(ja.map(r=>r.tx.amount)),ms=IMI_MESES[ja.length]||[];
+  const igual=Math.abs(antes-v)<0.005,cada=ja.map(r=>igual?Number(r.tx.amount)||0:antes>0?Math.round((Number(r.tx.amount)||0)*v/antes*100)/100:Math.round(v/ja.length*100)/100);
+  if(!igual&&cada.length)cada[0]=Math.round((v-sum(cada.slice(1)))*100)/100;
+  return ja.map((r,i)=>({n:r.tx.propRecN||i+1,mes:ms[i]||Number(String(r.next).slice(5,7))||5,amount:cada[i]}));
+}
+/* As prestações do IMI que os planeados de um imóvel levam: as da nota de
+   cada dono (imiPlanoDaCasa) ou, num imóvel que outra conta criou e partilha
+   comigo e que já tem as prestações nos seus lugares, os meses que ele tem,
+   com o valor de agora (imiNasQueJaHa). O syncPropRecs grava-as, e a frase
+   do formulário diz as mesmas (imovel.js:imvFraseImi).
+   Recebe: p — o imóvel (com o imi que conta); props (opcional) — os imóveis
+   da app, como no imiPlanoDaCasa.
+   Devolve: {prestacoes, donos, daOutraConta} — os do imiPlanoDaCasa, e
+   daOutraConta true quando os meses são os que a conta de quem criou o
+   imóvel escolheu. */
+function imiPrestacoesDaCasa(p,props){
+  const pl=imiPlanoDaCasa(p,props),ja=p&&p.id?propRecsOf(p,'imi'):[];
+  const outra=pl.prestacoes.length>0&&imiLugaresCertos(ja)&&cargoDe(p.id).criador===false;
+  return {prestacoes:outra?imiNasQueJaHa(ja,p.imi):pl.prestacoes,donos:pl.donos,daOutraConta:outra};
+}
+/* Põe os planeados do IMI que já existem num imóvel nos lugares das
+   prestações novas, pelo mês (imiMesesDosPlaneados): o de maio continua o de
+   maio, com o next que tinha (pago ou acertado), e o de novembro passa a 3.º
+   quando entra agosto. Os que ficam sem prestação saem; os que faltam nascem
+   depois (syncPropRecs). Sem isto, mudar o número de prestações refazia-as
+   do zero, e a de novembro já paga voltava a pedir-se este ano.
+   Recebe: p — o imóvel; imi — as prestações novas ([{n, mes, amount}]).
+   Devolve: nada — mexe em db.recurring (o propRecN de cada um e os que saem). */
+function imiAcertarLugares(p,imi){
+  const ja=propRecsOf(p,'imi'),porMes=imiMesesDosPlaneados(ja),fica=new Set();
+  imi.forEach(x=>{const r=porMes.get(x.mes);if(r){r.tx.propRecN=x.n;fica.add(r.id)}});
+  if(ja.some(r=>!fica.has(r.id)))db.recurring=db.recurring.filter(r=>!(ja.indexOf(r)>-1&&!fica.has(r.id)));
+}
 /* O último dia de um mês: deste ano, ou do que vem se esse dia já passou.
    Recebe: mes — o mês (1–12).
    Devolve: a data em AAAA-MM-DD (texto). */
@@ -519,14 +655,17 @@ function proximoFimDoMes(mes){
   const y=Number(today().slice(0,4)),d=dayInMonth(y,mes-1,31);
   return d<today()?dayInMonth(y+1,mes-1,31):d;
 }
-/* Mantém os planeados automáticos de um imóvel — o IMI nas prestações da lei
-   (imiPrestacoes), o condomínio todos os meses no dia 1 e o seguro uma vez
-   por ano no fim do mês escolhido (ou do corrente, quando nasce) — pelo molde
-   das rendas e das prestações: cria os que faltam, passa o valor aos que já
-   existem sem mexer no next que a pessoa acertou (aplicaPlanoNaRec), e apaga
-   os que ficaram sem valor na ficha. Quando o número de prestações do IMI
-   muda, refaz as prestações do zero; quando o mês do seguro muda, o planeado
-   vai para o fim desse mês. A categoria é a da árvore: o IMI pelo id do IRS
+/* Mantém os planeados automáticos de um imóvel — o IMI nas prestações da lei,
+   pela nota de cada dono (imiPlanoDaCasa, KAN-231), o condomínio todos os
+   meses no dia 1 e o seguro uma vez por ano no fim do mês escolhido (ou do
+   corrente, quando nasce) — pelo molde das rendas e das prestações: cria os
+   que faltam, passa o valor aos que já existem sem mexer no next que a pessoa
+   acertou (aplicaPlanoNaRec), e apaga os que ficaram sem valor na ficha.
+   Quando o número de prestações do IMI muda, cada planeado que fica passa ao
+   lugar do seu mês, com o next que tinha (imiAcertarLugares), os que faltam
+   nascem e os outros saem; num imóvel que outra conta criou e partilha
+   comigo, as prestações ficam com os meses que têm (imiNasQueJaHa). Quando o
+   mês do seguro muda, o planeado vai para o fim desse mês. A categoria é a da árvore: o IMI pelo id do IRS
    ('impostos/imi', com o nome que tiver nesta conta — dados.js:catDoIdIrs,
    N005); o condomínio e o seguro, que não têm id, por Condomínio / Quota mensal
    e Seguros / Multirriscos ou, com a categoria noutro nome, pela categoria
@@ -548,15 +687,19 @@ function syncPropRecs(p){
   /* o IMI pelo id (N005): com os Impostos noutro nome, o planeado nasce na
      categoria certa, e o IMI vai ao campo dele */
   const imiCat=catDoIdIrs('cats','impostos/imi')||catDoIdIrs('cats','impostos')||catDe('Impostos','IMI');
-  const imi=imiPrestacoes(p.imi),quer=imi.map(x=>({propRec:'imi',propRecN:x.n,amount:x.amount,every:'year',next:proximoFimDoMes(x.mes),
+  /* as prestações pela nota de cada dono (imiPlanoDaCasa, KAN-231); num imóvel
+     que outra conta criou e partilha comigo, ficam os meses que já tem
+     (imiNasQueJaHa): só a conta de quem o criou os escolhe */
+  const ja=propRecsOf(p,'imi'),certos=imiLugaresCertos(ja),imi=imiPrestacoesDaCasa(p).prestacoes;
+  const quer=imi.map(x=>({propRec:'imi',propRecN:x.n,amount:x.amount,every:'year',next:proximoFimDoMes(x.mes),
     name:'IMI · '+p.name+(imi.length>1?' ('+x.n+'.ª de '+imi.length+')':''),cat:{category:imiCat.category,sub:imiCat.sub}}));
   /* o mês de hoje em 1–12 é, em base 0, o mês seguinte: o dia 1 que vem */
   if(p.condominio>0){let y=Number(today().slice(0,4)),m=Number(today().slice(5,7));if(m>11){m=0;y++}
     quer.push({propRec:'condominio',propRecN:0,amount:r2(p.condominio),every:'month',next:dayInMonth(y,m,1),name:'Condomínio · '+p.name,cat:catDe('Condomínio','Quota mensal')})}
   if(p.seguro>0)quer.push({propRec:'seguro',propRecN:0,amount:r2(p.seguro),every:'year',next:proximoFimDoMes(p.seguroMes||mesAtual()),name:'Seguro · '+p.name,cat:catDe('Seguros','Multirriscos')});
-  /* o número de prestações do IMI mudou: as datas e os valores são outros, refaz-se do zero */
-  const nImi=propRecsOf(p,'imi').length;
-  if(nImi&&nImi!==imi.length)db.recurring=db.recurring.filter(r=>!(r.auto&&r.tx&&r.tx.propRec==='imi'&&r.tx.propertyId===p.id));
+  /* o número de prestações do IMI mudou: cada planeado que fica vai para o lugar
+     do seu mês, com o next que tinha (o pago não volta a pedir-se), e os outros saem */
+  if(ja.length&&(ja.length!==imi.length||!certos))imiAcertarLugares(p,imi);
   quer.forEach(q=>{
     const tx={kind:'expense',label:q.name,amount:q.amount,propertyId:p.id,category:q.cat.category,sub:q.cat.sub,split:null,propRec:q.propRec,propRecN:q.propRecN};
     const r=propRecsOf(p,q.propRec).find(x=>(x.tx.propRecN||0)===q.propRecN);
@@ -578,6 +721,16 @@ function syncAllPropRecs(){
   if(!servicoLigado('properties'))return;
   (db.recurring||[]).slice().forEach(r=>{if(r.auto&&(r.tx||{}).propRec&&!prop(r.tx.propertyId))db.recurring=db.recurring.filter(x=>x.id!==r.id)});
   db.properties.forEach(syncPropRecs);
+}
+/* Depois de um imóvel mudar (o IMI, os donos, as quotas) ou sair, as notas dos
+   donos dele mudam, e com elas as prestações do IMI dos outros imóveis deles
+   (KAN-231): sincroniza os outros imóveis (syncPropRecs), que só mexe no que
+   mudou.
+   Recebe: pid — o id do imóvel que mudou (já gravado, ou já apagado).
+   Devolve: nada — mexe em db.recurring; quem chama grava. */
+function syncImiDosOutros(pid){
+  if(!servicoLigado('properties'))return;
+  (db.properties||[]).forEach(q=>{if(q&&q.id!==pid&&(Number(q.imi)||0)>0)syncPropRecs(q)});
 }
 /* ---- os encargos do imóvel a cargo do inquilino (Q13, D114) ----
    O contrato diz que encargos do imóvel paga o inquilino (c.encargosInquilino,
