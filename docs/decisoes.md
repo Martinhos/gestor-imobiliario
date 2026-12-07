@@ -181,6 +181,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · O guia «IMI e AIMI para senhorios» (KAN-204)
 - 2026-12-07 · Os pedidos da Ajuda leem-se (KAN-229)
 - 2026-12-07 · A caixa do pedido novo com o teclado da APK (KAN-228)
+- 2026-12-07 · As tarefas com dia no calendário do telemóvel, por subscrição (KAN-227)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5705,3 +5706,20 @@ empurra a caixa para debaixo do cabeçalho. Com um teclado de 300px e sem margen
 isso que o defeito só se via no telemóvel. Depois: com o teclado de 420px a caixa fica inteira à vista (88px ao
 tocar, 115 de 115px depois de seis linhas). A correção é desta janela (o bloco da Ajuda do estilos.css); a mesma
 margem do rodapé por baixo do teclado existe nas outras janelas, num cartão próprio.
+
+## 2026-12-07 · As tarefas com dia no calendário do telemóvel, por subscrição (KAN-227)
+
+O Martinho pediu (ticket de QA 63602d43, 2026-12-05) que uma tarefa pudesse ter uma data e aparecesse no calendário
+da app e no do telemóvel. A 2026-12-07 escolheu: a data é o dia com a hora opcional (sem hora, um evento do dia
+todo), e o telemóvel segue a conta por uma subscrição — uma ligação secreta que o Google Calendar, o calendário da
+Samsung ou o do iPhone leem sozinhos, sempre atualizada — e não uma cópia de cada tarefa para o calendário (que
+ficava velha a cada mudança e precisava de permissões do calendário do Android). Ele sabe que quem tiver a ligação vê
+as tarefas. Por isso: o segredo (64 hex aleatórios) só se guarda como SHA-256 (migração 0037, calendario_ligacoes,
+uma por conta), o endereço só sai na resposta de quem o cria ou troca, trocar deixa a antiga sem servir no mesmo
+instante, um segredo errado dá sempre o mesmo 404 sem pistas, e o evento leva o mínimo (o nome da tarefa, o do imóvel
+ou do contrato, o dia e a hora; nunca as notas nem os inquilinos), só das tarefas que a conta vê na app (as regras do
+/api/state: permissoes.js:projetarCasa tira as dos imóveis a quem colabora sem house.edit, e os contratos só com
+contract.view), e só as por cumprir. Os limites de uso: 120 leituras por hora por IP, 60 por hora por conta, 20
+criações ou trocas por hora.
+
+A Política de Privacidade ganhou um parágrafo sobre a ligação, no ponto 5; a TERMS_VERSION não mudou, como no ponto 13 do KAN-214: descreve uma partilha que a própria pessoa liga e não muda o que se lhe pede.

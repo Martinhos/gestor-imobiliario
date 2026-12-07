@@ -240,6 +240,11 @@
     p('Os outros utilizadores só veem o que <b>tu</b> decidires partilhar: quem é comproprietário de um ' +
       'imóvel teu vê os dados desse imóvel e o teu perfil; colaboradores veem só o que o cargo permite. ' +
       'Um convite ainda não aceite não dá acesso a nada.') +
+    p('Se criares a ligação do calendário do telemóvel (Definições), quem tiver essa ligação vê as tuas ' +
+      'tarefas por cumprir com dia: o nome da tarefa, o do imóvel ou do contrato, o dia e a hora, nunca as ' +
+      'notas. É o calendário que escolheres (por exemplo, o Google Calendar) que a lê, de tempos a tempos. ' +
+      'Guardamos só um resumo criptográfico da ligação, e podes trocá-la ou removê-la a qualquer momento: a ' +
+      'antiga deixa logo de funcionar.') +
 
     h('6. Transferências fora da União Europeia') +
     p('Alguns destes prestadores podem tratar dados fora do Espaço Económico Europeu. Nesses casos, a ' +
