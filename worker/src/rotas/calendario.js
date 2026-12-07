@@ -2,11 +2,16 @@
 // uma conta e o iCalendar que ela serve (lib/calendario-ics.js).
 //
 // Com sessão, na conta (as Definições, definicoes.js:vCalLigacao):
-//   GET    /api/conta/calendario → { ativa, criadaEm, lidaEm }
+//   GET    /api/conta/calendario → { ativa, criadaEm, lidaEm, leva }
 //   POST   /api/conta/calendario → cria a ligação, ou troca-a por outra (a
-//          antiga deixa de servir no mesmo instante): { endereco, criadaEm }.
-//          O endereço só sai nesta resposta: na base fica o hash do segredo.
+//          antiga deixa de servir no mesmo instante): { endereco, criadaEm,
+//          leva }. O endereço só sai nesta resposta: na base fica o hash do
+//          segredo. Trocar guarda a escolha; uma ligação nova leva as tarefas.
+//   PUT    /api/conta/calendario { leva: ['tarefas', 'visitas', 'planeados'] }
+//          → muda o que a ligação leva (KAN-240, migração 0038), sem a
+//          trocar: { ativa, criadaEm, lidaEm, leva }; sem ligação, 404.
 //   DELETE /api/conta/calendario → remove a ligação: { ativa: false }.
+// leva é a lista do que vai (calendario-ics.js:ESCOLHAS), ou null sem ligação.
 // Sem sessão, só pelo segredo:
 //   GET /api/calendario/<segredo>/tarefas.ics → o iCalendar (text/calendar).
 //   Um segredo mal formado, que não existe, trocado ou de uma conta apagada
@@ -20,10 +25,10 @@
 // relata-se aqui, com o caminho sem ele.
 
 import { randomToken, sha256hex } from '../auth.js';
-import { json, err, now, clientIp } from '../lib/http.js';
+import { json, err, now, clientIp, body } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
 import { recordReport } from '../lib/relatos.js';
-import { tarefasDaConta, icsDasTarefas } from '../lib/calendario-ics.js';
+import { eventosDaConta, icsDasTarefas, lerEscolha, ESCOLHAS } from '../lib/calendario-ics.js';
 
 // o caminho da ligação, com o segredo (64 hex minúsculos) no meio; é também
 // a exceção da porta do dev (teste.js:passaSemSessao), ancorada e sem a flag
@@ -37,6 +42,7 @@ const NAO_SERVE = 'Esta ligação não serve.';
 export const LIMITE_IP = [120, 3600];
 export const LIMITE_CONTA = [60, 3600];
 export const LIMITE_TROCAS = [20, 3600];
+export const LIMITE_ESCOLHAS = [120, 3600];
 
 // O caminho da ligação de um segredo.
 // Recebe: segredo — os 64 hex.
@@ -45,9 +51,23 @@ export const caminhoDaLigacao = (segredo) => '/api/calendario/' + segredo + '/' 
 
 // A ligação de uma conta, se a tem.
 // Recebe: env; userId.
-// Devolve: promessa de { criada_em, lida_em } ou null.
+// Devolve: promessa de { criada_em, lida_em, leva } ou null.
 function ligacaoDe(env, userId) {
-  return env.DB.prepare('SELECT criada_em, lida_em FROM calendario_ligacoes WHERE user_id = ?').bind(userId).first();
+  return env.DB.prepare('SELECT criada_em, lida_em, leva FROM calendario_ligacoes WHERE user_id = ?').bind(userId).first();
+}
+
+// O estado da ligação de uma conta, como as Definições o leem.
+// Recebe: l — a linha de ligacaoDe (ou null).
+// Devolve: { ativa, criadaEm, lidaEm, leva }.
+const estadoDe = (l) => ({ ativa: !!l, criadaEm: l ? l.criada_em : null, lidaEm: l ? l.lida_em || null : null, leva: l ? lerEscolha(l.leva) : null });
+
+// O nome do calendário, que a app do calendário mostra: «tarefas» quando só
+// leva as tarefas (como antes da escolha), senão só a marca.
+// Recebe: env; leva — a escolha.
+// Devolve: o texto.
+function nomeDoCalendario(env, leva) {
+  const marca = env.ENV_NAME ? 'Rendorium DEV' : 'Rendorium';
+  return leva.length === 1 && leva[0] === 'tarefas' ? marca + ' · tarefas' : marca;
 }
 
 // O 404 do iCalendar: texto simples, sem pistas.
@@ -72,7 +92,7 @@ export async function rotasCalendarioPublico(c) {
     if (!m) return naoServe();
     const hash = await sha256hex(m[1]);
     const lig = await env.DB.prepare(
-      `SELECT l.user_id FROM calendario_ligacoes l JOIN users u ON u.id = l.user_id
+      `SELECT l.user_id, l.leva FROM calendario_ligacoes l JOIN users u ON u.id = l.user_id
         WHERE l.segredo_hash = ? AND u.deleted_at IS NULL AND u.suspended_at IS NULL`
     ).bind(hash).first();
     if (!lig) return naoServe();
@@ -80,12 +100,13 @@ export async function rotasCalendarioPublico(c) {
       return new Response('Demasiados pedidos. Tenta mais tarde.', { status: 429, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '600' } });
     }
     const t = now();
-    const eventos = await tarefasDaConta(env, lig.user_id, new Date(t).toISOString().slice(0, 10));
+    const leva = lerEscolha(lig.leva);
+    const eventos = await eventosDaConta(env, lig.user_id, new Date(t).toISOString().slice(0, 10), leva);
     await env.DB.prepare('UPDATE calendario_ligacoes SET lida_em = ? WHERE user_id = ?').bind(t, lig.user_id).run();
     const texto = icsDasTarefas(eventos, {
       agora: t,
       dominio: url.hostname,
-      nome: env.ENV_NAME ? 'Rendorium DEV · tarefas' : 'Rendorium · tarefas',
+      nome: nomeDoCalendario(env, leva),
     });
     return new Response(method === 'HEAD' ? null : texto, {
       status: 200,
@@ -105,17 +126,15 @@ export async function rotasCalendarioPublico(c) {
   }
 }
 
-/* As rotas com sessão: ver, criar ou trocar, e remover a ligação da conta.
+/* As rotas com sessão: ver, criar ou trocar, mudar o que leva e remover a
+   ligação da conta.
    Recebe: c — o contexto do pedido, com c.me.
    Devolve: a Response, ou nada (undefined) para o encaminhador seguir. */
 export async function rotasCalendario(c) {
   const { env, path, method, me, url } = c;
   if (path !== '/api/conta/calendario') return;
 
-  if (method === 'GET') {
-    const l = await ligacaoDe(env, me.id);
-    return json({ ativa: !!l, criadaEm: l ? l.criada_em : null, lidaEm: l ? l.lida_em || null : null });
-  }
+  if (method === 'GET') return json(estadoDe(await ligacaoDe(env, me.id)));
 
   if (method === 'POST') {
     if (!(await rateLimit(env, 'calt:' + me.id, LIMITE_TROCAS[0], LIMITE_TROCAS[1]))) {
@@ -128,12 +147,29 @@ export async function rotasCalendario(c) {
        ON CONFLICT (user_id) DO UPDATE SET segredo_hash = excluded.segredo_hash, criada_em = excluded.criada_em, lida_em = NULL`
     ).bind(me.id, await sha256hex(segredo), t).run();
     // o endereço leva o segredo: não segue em nenhum Referer
-    return json({ endereco: url.origin + caminhoDaLigacao(segredo), criadaEm: t, ativa: true, lidaEm: null }, 200, { 'Referrer-Policy': 'no-referrer' });
+    const l = await ligacaoDe(env, me.id);
+    return json({ endereco: url.origin + caminhoDaLigacao(segredo), criadaEm: t, ativa: true, lidaEm: null, leva: lerEscolha(l && l.leva) },
+      200, { 'Referrer-Policy': 'no-referrer' });
+  }
+
+  if (method === 'PUT') {
+    const corpo = await body(c.request);
+    const pedida = corpo && Array.isArray(corpo.leva) ? corpo.leva : null;
+    if (!pedida || pedida.length > ESCOLHAS.length || pedida.some((x) => ESCOLHAS.indexOf(x) < 0)) {
+      return err(400, 'Escolhe o que a ligação leva: tarefas, visitas ou planeados.');
+    }
+    if (!(await rateLimit(env, 'calv:' + me.id, LIMITE_ESCOLHAS[0], LIMITE_ESCOLHAS[1]))) {
+      return err(429, 'Mudaste o que a ligação leva muitas vezes seguidas. Espera um pouco.');
+    }
+    const r = await env.DB.prepare('UPDATE calendario_ligacoes SET leva = ? WHERE user_id = ?')
+      .bind(lerEscolha(pedida).join(','), me.id).run();
+    if (!r.meta || !r.meta.changes) return err(404, 'Ainda não tens a ligação. Cria-a primeiro.');
+    return json(estadoDe(await ligacaoDe(env, me.id)));
   }
 
   if (method === 'DELETE') {
     await env.DB.prepare('DELETE FROM calendario_ligacoes WHERE user_id = ?').bind(me.id).run();
-    return json({ ativa: false, criadaEm: null, lidaEm: null });
+    return json(estadoDe(null));
   }
 
   return err(405, 'Método não permitido.');
