@@ -2425,7 +2425,8 @@ var PAGINAS_RASTO = { '/': 'Início da montra', '/privacidade': 'Política de Pr
   '/guias/acabar-o-contrato': 'Acabar o contrato',
   '/guias/arrendar-quartos': 'Arrendar quartos',
   '/guias/imi-e-aimi': 'IMI e AIMI',
-  '/guias/simulador-irs-rendas': 'Simulador do IRS das rendas' };
+  '/guias/simulador-irs-rendas': 'Simulador do IRS das rendas',
+  '/guias/mais-valias-casa-arrendada': 'Mais-valias de uma casa arrendada' };
 // as secções da montra, pelo id (worker/src/landing.js)
 var SECCOES_RASTO = {
   inicio: 'Início', ligado: 'Do imóvel à renda, tudo ligado', imoveis: 'Imóveis', contratos: 'Contratos',

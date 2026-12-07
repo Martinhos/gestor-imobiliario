@@ -180,6 +180,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · A caixa do pedido novo com o teclado da APK (KAN-228)
 - 2026-12-07 · As tarefas com dia no calendário do telemóvel, por subscrição (KAN-227)
 - 2026-12-07 · O simulador público estima o englobamento (KAN-197)
+- 2026-12-07 · O guia «Mais-valias de uma casa arrendada», com simulador (KAN-203)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5687,3 +5688,19 @@ rendas de um ano com uma renovação repartidas pelos meses de cada período, co
 renda inteira do contrato, e o imposto a parte de cada comproprietário. O formulário vai por POST, por decisão do
 Martinho a 2026-12-07: os salários não ficam no endereço nem no histórico. Um verificador fiscal independente refez
 13 casos à mão: 9 achados, um grave (o comproprietário), todos corrigidos.
+
+## 2026-12-07 · O guia «Mais-valias de uma casa arrendada», com simulador (KAN-203)
+
+O guia «Vender uma casa que esteve arrendada: as mais-valias» (/guias/mais-valias-casa-arrendada) traz um simulador
+sem JavaScript (por POST, como o do IRS das rendas) que calcula a mais-valia (o valor de realização, o de aquisição
+corrigido pelo coeficiente da Portaria n.º 457/2026/1, as despesas e as obras dos últimos 12 anos), os 50 % que se
+englobam e o IRS estimado, com o mínimo de existência como a lei o faz (a mais-valia conta nos rendimentos brutos e
+pode tirá-lo); num casal em conjunto, a parte é a do casal. Não faz a conta do reinvestimento: depende do que a pessoa
+faz depois da venda, e a «parte proporcional» do n.º 12 do artigo 10.º não vem escrita como conta na lei. O guia diz
+que o reinvestimento da habitação própria (artigo 10.º, n.º 5) e o dos 65 anos (n.º 10) não servem a uma casa
+arrendada, e que o reinvestimento em casas para arrendar com a renda até ao limite do Decreto-Lei n.º 97/2026 (n.º 7,
+vendas de 2026 a 2029) serve: o cartão dizia que o reinvestimento não valia para uma casa arrendada, como era antes
+desse decreto-lei. Uma obra já abatida às rendas contar outra vez na mais-valia não tem regra nem informação
+vinculativa: o guia manda, na dúvida, não a contar duas vezes. Um verificador fiscal independente refez 13 casos à
+mão: 8 achados, dois graves (o casal em conjunto e o mínimo de existência), todos corrigidos. O Martinho verifica-o
+antes de promover.
