@@ -4730,8 +4730,10 @@ o Martinho ver o antes e o depois de cada ecrã e aprovar as seis maquetes (D8).
   uma vez já não tira os 10 %. Os quartos da mesma fração só se avisam, sem somar (irs.js:irsModeradaPorFracao).
 - **D3 · O n.º 23 nas rendas de 2026** (N092): a página diz as portarias do ano com as datas, como o PDF, e a nota
   da versão sobre o DL 97/2026, art. 14.º b) (fisco-quadros.js:fiscoLimitesDoN23).
-- **D4 · Por quartos e contratos seguidos** (N012, N049): a lei manda repartir os gastos da casa pela área (CIRS art.
-  41.º n.º 4, supletivo; instruções do Anexo F; PIV 27168), e a omissão aceite é a dos quartos com contrato sobre o
+- **D4 · Por quartos e contratos seguidos** (N012, N049): os gastos abatem-se «relativamente a cada prédio ou parte
+  de prédio» (CIRS art. 41.º n.º 1; instruções do Anexo F; PIV 27168), e a lei não diz como se reparte uma casa por
+  quartos: o n.º 4 é o da parte com utilização independente, e só para o condomínio (KAN-234, 2026-12-07). A área é
+  o critério prudente, como diz o guia dos quartos, e a omissão aceite é a dos quartos com contrato sobre o
   total, dia a dia, com a parte da área escrita na ficha a mandar (fisco-resumo.js:fiscoParteArrendada). O IMI conta
   pela parte com contrato algum dia do ano, como a casa inteira conta o IMI todo no ano em que deu rendas. Com
   contratos seguidos, um gasto pago com o primeiro em vigor não serviu as rendas do segundo: vai ao contrato do dia

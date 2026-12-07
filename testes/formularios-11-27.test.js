@@ -260,7 +260,8 @@ describe('KAN-152 · a parte da casa é a de cada quarto', () => {
     const j = abertas.at(-1);
     assert.equal(j.t, 'Parte da casa de cada quarto');
     assert.match(j.b, /a área dele com a sua parte das zonas comuns/);
-    assert.match(j.b, /CIRS art\. 41\.º n\.º 4/);
+    assert.match(j.b, /CIRS art\. 41\.º n\.º 1/);   // o n.º 4 é o da parte com utilização independente (KAN-234)
+    assert.match(j.b, /a área é um critério prudente/);
     assert.match(j.b, /os quartos sem parte dividem em partes iguais o que sobra até 100 %/);
   });
 

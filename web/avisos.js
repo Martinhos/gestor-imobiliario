@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 111,
+    data: '2026-12-07',
+    titulo: 'A ajuda da parte de cada quarto',
+    seccoes: [
+      {
+        titulo: 'Imóveis e portefólio',
+        afeta: ['imoveis'],
+        itens: [
+          'O «?» da parte da casa de cada quarto, e o aviso da Declaração de um imóvel por quartos, citam a regra certa do Código do IRS e dizem que a área é um critério prudente, porque a lei não diz como se reparte uma casa por quartos.',
+        ],
+      },
+    ],
+  },
+  {
     v: 110,
     data: '2026-12-07',
     titulo: 'O IMI nas prestações da tua nota',

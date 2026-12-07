@@ -1649,8 +1649,10 @@ function fiscoAvDivisoes(r){
    r.parteArrendada): os gastos da casa contam só na parte arrendada — a soma
    das partes dos quartos com contrato, dia a dia (fisco-resumo.js:
    fiscoParteArrendada). A parte de cada quarto indica-se na ficha do imóvel
-   (a área do quarto com a sua quota das zonas comuns, sobre a área da casa:
-   CIRS art. 41.º n.º 4); sem ela, os quartos sem parte dividem o resto em
+   (a área do quarto com a sua quota das zonas comuns, sobre a área da casa;
+   os gastos abatem-se «relativamente a cada prédio ou parte de prédio», CIRS
+   art. 41.º n.º 1, e a lei não diz como se reparte uma casa por quartos: a
+   área é o critério prudente, KAN-234); sem ela, os quartos sem parte dividem o resto em
    partes iguais. Só se diz (cinzento), com o atalho para a ficha no primeiro
    quarto sem parte (imovel.js:imvAbrirNoCampo, o campo p_room_parte_<id>);
    com todas indicadas, no primeiro quarto.
@@ -1671,7 +1673,7 @@ function fiscoAvParteArrendada(r){
     const fazer=todas?'se a parte de algum quarto mudou, corrige-a na ficha do imóvel'
       :'indica na ficha do imóvel a parte da casa de cada quarto, com a sua parte das zonas comuns';
     return fiscoAvNovo('Imóvel '+nome+' (por quartos): os gastos da casa contam só na parte arrendada, '+fiscoAvPct(Number(x.parte))+como+valores
-      +'. A lei manda contá-los pela área da parte arrendada, ou pelo valor patrimonial dela (CIRS art. 41.º n.º 4): '+fazer,
+      +'. A lei não diz como se reparte uma casa por quartos; a área de cada quarto, com a sua parte das zonas comuns, é um critério prudente (CIRS art. 41.º n.º 1): '+fazer,
       Object.assign(fiscoAvToque('properties',`imvAbrirNoCampo('${jsq(x.propertyId)}','${jsq(alvo?'p_room_parte_'+alvo:'')}')`,'camada'),{abrirTexto:todas?'Corrigir as partes':'Indicar as partes'}),'info');
   });
 }
