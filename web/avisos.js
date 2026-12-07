@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 102,
+    data: '2026-12-07',
+    titulo: 'A caixa do pedido à vista com o teclado',
+    seccoes: [
+      {
+        titulo: 'Pedidos de ajuda',
+        afeta: ['suporte'],
+        itens: [
+          'No telemóvel, a caixa do pedido novo na Ajuda fica à vista por cima do teclado enquanto escreves.',
+        ],
+      },
+    ],
+  },
+  {
     v: 101,
     data: '2026-12-07',
     titulo: 'Os teus pedidos de ajuda abrem-se',

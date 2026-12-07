@@ -177,6 +177,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · O guia «Arrendar quartos» (KAN-202)
 - 2026-12-07 · O guia «IMI e AIMI para senhorios» (KAN-204)
 - 2026-12-07 · Os pedidos da Ajuda leem-se (KAN-229)
+- 2026-12-07 · A caixa do pedido novo com o teclado da APK (KAN-228)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5639,3 +5640,13 @@ ler o que contou, nem as respostas anteriores (a coluna reply é só a última; 
 migração 0011). O Martinho marcou-o como «bloqueia». Cada pedido passa a abrir-se numa janela só de leitura com o
 pedido inteiro e as respostas todas; o GET /api/tickets junta as respostas do fio, só o texto e a hora (as notas
 internas e quem respondeu são da equipa). Responder ao pedido a partir da app fica de fora, num cartão próprio.
+
+## 2026-12-07 · A caixa do pedido novo com o teclado da APK (KAN-228)
+
+Reproduzido no headless 1234 a 384×832 com as margens da APK (__setInsets 37/48) e um teclado de 420 e 470px: o corpo
+da janela ficava com 175 e 129px, a caixa (130px, a crescer até 499px) não cabia, e a escrever ficavam à vista 33px
+dela: o browser segue o cursor respeitando os 180px de scroll-padding-bottom do corpo, e num corpo de 175px isso
+empurra a caixa para debaixo do cabeçalho. Com um teclado de 300px e sem margens (a prova de sempre) cabia: é por
+isso que o defeito só se via no telemóvel. Depois: com o teclado de 420px a caixa fica inteira à vista (88px ao
+tocar, 115 de 115px depois de seis linhas). A correção é desta janela (o bloco da Ajuda do estilos.css); a mesma
+margem do rodapé por baixo do teclado existe nas outras janelas, num cartão próprio.
