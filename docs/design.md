@@ -807,6 +807,17 @@ o Chrome do Android. Numa WebView mais antiga, a raiz encolhe pelo fundo com a
 altura do teclado (o layout encolhe, como nos Samsung acima), e o fundo da
 página perde a barra de navegação, que fica por trás do teclado.
 
+Uma caixa de texto numa janela tem de caber, com a folga, no corpo da janela
+com o teclado aberto: na APK, com o teclado do Samsung e a barra de navegação
+(uns 420px), o que se vê fica com 360 a 410px, e o corpo de uma janela curta
+com 130 a 175px. Uma caixa que cresce com o texto (field-sizing) cresce até
+60% do layout, que não encolhe com a janela visível: com o teclado aberto,
+limita-se a uma fração do que se vê (--vv-alto) e rola por dentro. A escrever,
+o browser segue o cursor respeitando o scroll-padding-bottom do corpo (180px
+nas janelas, estilos.css:.sheet): num corpo de 200px isso esconde a caixa
+debaixo do cabeçalho, por isso com o teclado aberto o corpo fica com a folga
+do campoAVista.
+
 A folha segue o dedo e o véu aclara à proporção (componentes.js:folhaVeu);
 para cima resiste (componentes.js:folhaElastico, nunca mais de 24px, com uma
 sombra da cor do cartão para o fundo não descolar do ecrã). Largar passada
@@ -6983,7 +6994,12 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
   o tipo num segmentado, que troca os textos sem apagar o que se escreveu
   (ajuda.js:CW.ticketTipo), os contadores de caracteres fora do rótulo, e os
   campos vazios ditos junto deles (ajuda.js:CW.sendTicket). Leva a versão da
-  app (o VERSAO de web/avisos.js), e não a dos termos.
+  app (o VERSAO de web/avisos.js), e não a dos termos.A caixa da descrição tem 130px de início e cresce com o texto; com o
+  teclado aberto mede no máximo 28% do que se vê (rola por dentro, com o
+  cursor à vista), o corpo da janela troca os 180px de scroll-padding-bottom
+  pela folga do campoAVista (12px), e o rodapé larga a margem da barra de
+  navegação, que fica por trás do teclado (estilos.css:.tk-desc, o bloco da
+  Ajuda).
 - «Novidades» (novidades.js:novHtml): por versão, «Versão N» e a data, e as
   secções que abrem e fecham (aria-expanded) — a primeira aberta
   (novidades.js:novPrimeira), as outras com quantas novidades têm. Abrir uma
