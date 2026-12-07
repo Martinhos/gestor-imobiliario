@@ -8453,6 +8453,24 @@ resposta curta no abstract) e, num guia com perguntas, o FAQPage com cada
 pergunta e a resposta como a página as mostra, sem as marcas das ligações
 (guia-vista.js:textoParaOsMotores); fora da raiz, nenhum.
 
+Os dados estruturados da montra. Na raiz (rendorium.com), a cabeça leva um só
+bloco application/ld+json, escrito como o dos guias (guia-vista.js:blocoDeDados:
+o < sai escapado, e a CSP_ESTRITA não o corre) por landing.js:dadosDaMontra, com
+três nós ligados por @id (https://rendorium.com/#organizacao, #sitio,
+#aplicacao): a Organization (nome, endereço, o logótipo icon-512.png com as
+medidas do ficheiro, e o contacto público das páginas legais, LEGAL.email), o
+WebSite (nome, endereço, língua, a Organization como publisher) e a
+WebApplication (nome, endereço, a descrição da página, BusinessApplication,
+sistema Web, o público «Senhorios», as funções dos ecrãs e das capacidades em
+featureList, isAccessibleForFree, a oferta a 0 EUR, a imagem de partilha, a
+Organization como autora e publisher). Só vai nos dados o que a montra já diz;
+nunca avaliações, números de utilizadores, nomes de pessoas nem a morada. Fora
+da raiz (a pré-visualização) não há bloco, como não há og nem canonical. Não há
+FAQPage enquanto a montra não tiver perguntas frequentes à vista: o Google só
+aceita as que se leem na página, e os dados saem da mesma lista que as desenha,
+à letra (testes/montra-jsonld.test.js exige-o). O bloco de dados é o único
+<script> da montra para quem não aceitou o rasto; não corre.
+
 Um guia navega-se: um caminho no topo («Início › Guias › o guia», com a
 página atual em aria-current) e um «Voltar ao início» levam à montra — «/»
 na raiz, «/montra» fora dela. Na raiz leva, como blocos de dados que a CSP

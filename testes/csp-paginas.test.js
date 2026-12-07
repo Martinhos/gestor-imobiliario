@@ -196,15 +196,15 @@ describe('as páginas do worker, com a CSP sem unsafe-inline', () => {
   });
 
   /* No domínio raiz, a montra e o guia são as páginas a sério: o guia leva
-     os dados estruturados para os motores de busca, num bloco que não corre;
-     fora da raiz não há bloco nenhum, e a montra não tem script em lado
-     nenhum (a quem não respondeu ao rasto). Um guia com uma carta para
+     os dados estruturados para os motores de busca, num bloco que não corre
+     (a montra também, KAN-242); fora da raiz não há bloco nenhum, e a montra
+     não tem outro script (a quem não respondeu ao rasto). Um guia com uma carta para
      copiar leva também o /paginas/guia.js, de fora e com defer (o botão
      «Copiar a carta», KAN-212); os outros não. */
   test('na raiz, o único script em linha é o bloco de dados do guia', async () => {
     const env = ambiente({ ENV_NAME: undefined });
     const scripts = (html) => etiquetas(html).filter((t) => /^<script\b/i.test(t));
-    for (const [caminho, esperado] of [['/guias/declarar-rendas', ['<script type="application/ld+json">']], ['/', []],
+    for (const [caminho, esperado] of [['/guias/declarar-rendas', ['<script type="application/ld+json">']], ['/', ['<script type="application/ld+json">']],
       ['/guias', ['<script type="application/ld+json">']], ['/guias/renda-moderada-e-rsaa', ['<script type="application/ld+json">']],
       ['/guias/atualizar-a-renda?renda=1000', ['<script type="application/ld+json">', '<script src="/paginas/guia.js" defer>']]]) {
       const r = await worker.fetch(new Request('https://rendorium.com' + caminho), env, { waitUntil() {} });
