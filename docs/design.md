@@ -6934,12 +6934,20 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
   tutoriais num carrossel (ajuda.js:tutoriaisNaAjuda); as «Apresentações» —
   as boas-vindas e a de cada separador —, no mesmo carrossel
   (ajuda.js:apresentacoesNaAjuda; ver «A apresentação»); as perguntas de
-  destaque, com a porta para as outras; «Os teus pedidos» com «Novo
-  pedido», cada um com o selo do estado — Recebido cobalto, Em resolução
-  âmbar, Concluído verde — e a resposta da equipa numa caixa --accent-soft
-  com o texto --accent-text e raio 12 (ajuda.js:linhaDoPedidoAjuda,
-  estilos.css:.aj-resposta; a data encosta à direita do selo), e a espera da
-  casa enquanto não chegam; e o rodapé com a versão. O «Novo pedido» tem
+  destaque, com a porta para as outras; «Os teus pedidos» com «Novo pedido», cada um uma linha que se toca, com o
+  selo do estado — Recebido cobalto, Em resolução âmbar, Concluído verde —,
+  «Problema · data» encostado à direita com a seta de abrir, o assunto, e a
+  última resposta da equipa numa caixa --accent-soft com o texto
+  --accent-text e raio 12, cortada às três linhas
+  (ajuda.js:linhaDoPedidoAjuda, estilos.css:.aj-resposta), e a espera da
+  casa enquanto não chegam. Tocar num pedido abre-o numa janela só de
+  leitura, «Pedido #XXXXXXXX» (o número do email): o estado, o tipo e a
+  data, o assunto, o que a pessoa escreveu com as mudanças de linha, e as
+  respostas da equipa todas, pela ordem, cada uma com o dia e a hora; sem
+  resposta, diz que ainda não há e que chega ali e por email. Só tem
+  «Fechar»: um pedido enviado não se edita (ajuda.js:CW.pedidoAbrir). O
+  servidor junta a cada pedido as respostas do fio, só o texto e a hora: nem
+  as notas internas, nem quem respondeu (rotas/tickets.js:comAsRespostas); e o rodapé com a versão. O «Novo pedido» tem
   44px no dedo. As perguntas frequentes são uma lista só
   (partilha.js:PERGUNTAS_FREQUENTES), as de destaque na Ajuda e todas na
   página delas (partilha.js:vFaq), cada uma a abrir no sítio, com
