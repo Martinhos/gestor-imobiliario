@@ -197,16 +197,16 @@ function calcular(v) {
     'sem-reducao': 'Não se aplica: no período em curso, o contrato não dá uma taxa abaixo de ' + pct(T.habitacional) + '.',
   }[D.motivo];
   if (D.aplica && D.trocos.length > 1) {
-    durTexto = 'Cabe: ' + taxaDoTroco(D.trocos[0]) + ' até ' + diaDoAno(D.trocos[0].ate) + ' e ' + taxaDoTroco(D.trocos[1]) +
+    durTexto = 'Aplica-se: ' + taxaDoTroco(D.trocos[0]) + ' até ' + diaDoAno(D.trocos[0].ate) + ' e ' + taxaDoTroco(D.trocos[1]) +
       ' na renovação, desde ' + diaDoAno(D.trocos[1].de) + '.';
   } else if (D.aplica) {
-    durTexto = 'Cabe: o período em curso, de ' + dataPorExtenso(D.trocos[0].inicioDoPeriodo) + ' a ' +
+    durTexto = 'Aplica-se: o período em curso, de ' + dataPorExtenso(D.trocos[0].inicioDoPeriodo) + ' a ' +
       dataPorExtenso(D.trocos[0].fimDoPeriodo) + '.';
   }
   const M = r.moderada;
   // a renda moderada mede-se pela renda inteira do contrato, mesmo com uma quota (DL 97/2026, art. 3.º n.º 1)
   const doContrato = r.quota < 100 ? ' do contrato' : '';
-  const modTexto = M.aplica ? 'Cabe: contrato de habitação com a renda' + doContrato + ' até ' + LIMITE + ' por mês.'
+  const modTexto = M.aplica ? 'Aplica-se: contrato de habitação com a renda' + doContrato + ' até ' + LIMITE + ' por mês.'
     : M.motivo === 'acima' ? 'Não se aplica: a renda' + doContrato + ' passa os ' + LIMITE + ' por mês.' : 'Só nos contratos de habitação.';
   const S = r.rsaa;
   const rsaaTexto = {
@@ -222,13 +222,13 @@ function calcular(v) {
   const engTexto = eng ? 'As rendas somam-se aos teus salários e pensões e pagam as taxas dos escalões. Vale para todas as tuas rendas.' +
       (S.possivel ? ' Se o contrato estiver no RSAA, as rendas dele não pagam, mas sobem a taxa dos outros rendimentos: a estimativa não o conta.' : '')
     : 'Escreve os teus salários e pensões para o estimar.';
-  // a que se aplica diz-se primeiro; uma que cabe mas não ganha diz que há uma mais baixa
-  const ondeAplica = (i, t) => (i === aplicada ? 'É a que se aplica: ' + t.replace(/^Cabe: /, '') : t.replace(/^Cabe: /, 'Cabe, mas há uma mais baixa: '));
+  // a que se aplica diz-se primeiro; uma a que o contrato tem direito mas que não ganha diz que há uma mais baixa
+  const ondeAplica = (i, t) => (i === aplicada ? 'É a que se aplica: ' + t.replace(/^Aplica-se: /, '') : t.replace(/^Aplica-se: /, 'Aplica-se, mas há uma mais baixa: '));
   const tabela = {
     colunas: ['A opção', 'A taxa', 'O IRS das rendas', 'Quando conta'],
     linhas: [
       ['Taxa geral', pct(r.base), { valor: Math.round(r.liquido * r.base) / 100, tipo: 'euros' },
-        aplicada === 0 ? 'É a que se aplica: ' + (hab ? 'nenhuma das de baixo cabe.' : 'arrendamento não habitacional.') : 'Arrendamento para habitação, quando nenhuma das de baixo cabe.'],
+        aplicada === 0 ? 'É a que se aplica: ' + (hab ? 'o contrato não tem direito a nenhuma das de baixo.' : 'arrendamento não habitacional.') : 'Arrendamento para habitação, quando o contrato não tem direito a nenhuma das de baixo.'],
       ['Pela duração do contrato', durTaxa, D.aplica ? { valor: D.imposto, tipo: 'euros' } : '—', ondeAplica(1, durTexto)],
       ['Renda moderada', pct(M.taxa), M.aplica ? { valor: M.imposto, tipo: 'euros' } : '—', ondeAplica(2, modTexto)],
       ['RSAA', 'Isento', S.possivel ? { valor: 0, tipo: 'euros' } : '—', rsaaTexto],
@@ -362,7 +362,7 @@ export const GUIA = semQuebrasNosNumeros({
       { p: 'O rendimento que paga IRS é o das rendas do ano menos as despesas que a lei deixa abater, como o IMI, o ' +
         'condomínio e as obras de conservação ({artigo 41.º do Código do IRS|cirs41}). É sobre ele que se faz cada conta.' },
       { info: [
-        'Sem englobar, a lei aplica a taxa mais baixa das que cabem no teu contrato: não escolhes entre a geral, a da ' +
+        'Sem englobar, a lei aplica a taxa mais baixa a que o teu contrato tem direito: não escolhes entre a geral, a da ' +
           'duração e a da renda moderada ({artigo 45.º-C do Estatuto dos Benefícios Fiscais|ebf45c}: «salvo quando seja ' +
           'aplicável uma taxa mais favorável»). A tabela diz qual se aplica.',
         'O englobamento é a escolha que é tua ({artigo 72.º, n.º 13, do Código do IRS|cirs72}). O valor dele é quanto o ' +
@@ -372,7 +372,7 @@ export const GUIA = semQuebrasNosNumeros({
           'saúde, contam nas duas e não mudam a diferença, com uma exceção que está em {O que a estimativa deixa de ' +
           'fora|#fora}.',
         'O RSAA não é uma escolha: isenta as rendas de um contrato que cumpra as condições dele. O simulador só diz se o ' +
-          'teu contrato pode lá caber.',
+          'teu contrato pode entrar nele.',
       ] },
       { app: { titulo: 'Com os teus movimentos, a app faz esta conta sozinha', texto: 'No Rendorium, a página Declaração ' +
         'junta as rendas e as despesas de cada contrato do ano, escolhe a taxa de cada um (a geral, a da duração ou a da ' +
@@ -441,7 +441,7 @@ export const GUIA = semQuebrasNosNumeros({
           'A cópia do contrato e o comprovativo da comunicação às Finanças na plataforma do IHRU até 15 de janeiro do ano ' +
             'seguinte ao da celebração ({anexo III, artigo 6.º, n.º 3|dl97x3}).',
         ] },
-        { p: 'O simulador não conhece o limite do teu concelho: diz só se o contrato pode caber, pela data e pelo prazo.' },
+        { p: 'O simulador não conhece o limite do teu concelho: diz só se o contrato pode entrar no RSAA, pela data e pelo prazo.' },
       ] },
       { id: 'englobamento', titulo: 'O englobamento, estimado', blocos: [
         { p: 'Com o englobamento, as rendas líquidas somam-se ao rendimento dos teus salários e pensões, e o total paga as ' +

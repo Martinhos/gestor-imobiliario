@@ -146,7 +146,7 @@ export const GUIA = {
         'anterior.' },
     { p: 'O AIMI abate no IRS das rendas?',
       r: 'Não como gasto: a lei deixa-o de fora dos gastos das rendas ({artigo 41.º, n.º 1, do Código do IRS|cirs41}). ' +
-        'Mas o AIMI dos prédios que te deram rendas abate-se ao próprio imposto, até à parte dele que cabe às rendas, ' +
+        'Mas o AIMI dos prédios que te deram rendas abate-se ao próprio imposto, até à parte dele que corresponde às rendas, ' +
         'no quadro 9 do Anexo F ({artigo 78.º, n.º 1, alínea l)|cirs78}; {artigo 135.º-I do Código do IMI|cimi135i}; ' +
         '{instruções do Anexo F da AT, quadro 9|anexoF}).' },
   ],

@@ -8450,6 +8450,14 @@ desenhar. Um guia tem ainda o cartão da app: o «Criar conta grátis» no ponto
 perceber o trabalho que a app lhe poupa. O cartão e o fecho só prometem o que
 a produção já faz.
 
+Nenhum texto que se lê num guia usa a família de «caber» (cabe, cabem, caberia,
+coube, caiba…): nem o corpo, nem o título, nem a descrição, nem as perguntas do
+FAQPage, nem o resultado das calculadoras. Diz-se o que a frase quer dizer:
+«aplica-se», «tem direito a», «pode entrar», «conta», «a parte que toca a». As
+citações entre «» ficam como a fonte as escreve. O testes/guias-sem-cabe.test.js
+confere todas as páginas dos guias, a página /guias e os resultados dos
+simuladores do IRS e das mais-valias.
+
 As ligações de um guia. No texto dos dados, uma ligação escreve-se {o que se
 lê|destino}, e há três destinos: uma fonte da lista do fim ({texto|chave}), que
 abre noutra aba com noopener noreferrer (guia-vista.js:ligacaoExterna); uma

@@ -572,7 +572,7 @@ const DEDUCOES = [
         'As quotas e os encargos obrigatórios do condomínio da fração arrendada, desde que tenhas sido tu a pagá-los.',
         'Se tens várias frações no mesmo prédio, só a parte da fração arrendada, calculada pela permilagem dela.',
         'As obras nas partes comuns, no ano em que o condomínio usa mesmo o dinheiro para pagar a obra, com um ' +
-          'documento do administrador que diga qual é a obra e a parte que cabe à tua fração.',
+          'documento do administrador que diga qual é a obra e a parte que toca à tua fração.',
       ] },
       { nota: 'Fundo comum de reserva', texto: 'O dinheiro que entregas ao fundo não se abate no ano em que o ' +
         'entregas, se ainda não tiver sido usado. Conta no ano em que o condomínio o usa para pagar obras que se podem ' +
@@ -689,7 +689,7 @@ const DEDUCOES = [
       'O contrato de arrendamento e os aditamentos.',
       'A declaração e os recibos do condomínio.',
       'As atas que aprovaram quotas extraordinárias ou obras.',
-      'A declaração do administrador sobre o uso do fundo de reserva e a parte da obra que cabe à tua fração.',
+      'A declaração do administrador sobre o uso do fundo de reserva e a parte da obra que toca à tua fração.',
       'O orçamento, o contrato e a fatura discriminada das obras.',
       'Fotografias do antes e do depois, sobretudo nas obras maiores.',
       'As apólices e os recibos dos seguros, com as coberturas separadas.',
@@ -744,7 +744,7 @@ const GUIA = [
         // regiões autónomas; a lei não as distingue, e a AT ainda não disse qual retribuição vale nelas
         '10 % nas rendas de 2026 a 2029 de contratos só para habitação com renda mensal até 2,5 vezes o valor ' +
           'da retribuição mínima mensal prevista para 2026 (2 300 €, com a retribuição de 920 € do ' +
-          '{Decreto-Lei n.º 139/2025|dl139}), salvo se te couber uma taxa mais baixa ({artigo 45.º-C do Estatuto dos ' +
+          '{Decreto-Lei n.º 139/2025|dl139}), salvo se tiveres direito a uma taxa mais baixa ({artigo 45.º-C do Estatuto dos ' +
           'Benefícios Fiscais|ebf45c}; {Decreto-Lei n.º 97/2026, artigo 2.º, n.º 2, alínea a)|dl97a2}).',
         // D118 (2026-11-17): os 5 % da reabilitação, pela doutrina da AT, que já mudou uma vez
         '5 % nas rendas de um imóvel reabilitado, em área de reabilitação urbana ou do {Novo Regime do ' +
@@ -863,7 +863,7 @@ const GUIA = [
     { cond: [
       'As rendas pelo valor bruto, sem descontar antes os gastos.',
       'Os gastos à parte, cada um no seu campo e no imóvel certo.',
-      'Só a parte que te cabe: a da tua quota no imóvel, e só do imóvel, ou da parte dele, que esteve mesmo arrendada.',
+      'Só a tua parte: a da tua quota no imóvel, e só do imóvel, ou da parte dele, que esteve mesmo arrendada.',
       'As obras nas partes comuns no campo de conservação e manutenção, e não como uma simples quota de condomínio, ' +
         'quando a despesa foi mesmo uma obra.',
     ] },
@@ -1074,7 +1074,7 @@ export const GUIA_IRS = {
           'recente as {instruções|anexoF} não dizem o que assinalar: se o Portal te pedir resposta, confirma com a AT.' },
       ] },
     // KAN-205: as regras já estão na parte 4; a frase da Rendorium é a app (web/app/dados.js:IRS_COLUNAS)
-    { p: 'O que cabe em «conservação e manutenção» no Anexo F?',
+    { p: 'O que conta como «conservação e manutenção» no Anexo F?',
       r: [
         { p: 'Os gastos que mantêm ou repõem o imóvel, pagos por ti no tempo em que esteve arrendado e com os ' +
           'documentos que o provam ({artigo 41.º, n.os 1 e 9|cirs41}; {instruções do Anexo F|anexoF}), como:' },
@@ -1084,8 +1084,8 @@ export const GUIA_IRS = {
           'A reparação ou a troca das portas e janelas do imóvel.',
           'A inspeção do gás.',
         ] },
-        { p: 'A lista e os casos que a AT já respondeu estão em {As deduções|#deducoes}. Não cabem os móveis nem os ' +
-          'eletrodomésticos, uma obra que amplia ou valoriza o imóvel pode não caber, e as obras dos 24 meses antes do ' +
+        { p: 'A lista e os casos que a AT já respondeu estão em {As deduções|#deducoes}. Não contam os móveis nem os ' +
+          'eletrodomésticos, uma obra que amplia ou valoriza o imóvel pode não contar, e as obras dos 24 meses antes do ' +
           'arrendamento têm colunas próprias ({artigo 41.º, n.os 1 e 7|cirs41}).' },
         { p: 'No Rendorium, cada despesa que registas fica no imóvel a que pertence, e o resumo do Anexo F põe-na na ' +
           'coluna da sua categoria, diz-te quando não é dedutível ou pede-te que a confirmes.' },
