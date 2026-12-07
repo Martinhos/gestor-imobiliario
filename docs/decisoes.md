@@ -191,6 +191,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · O IRS das mais-valias, passo a passo (KAN-203)
 - 2026-12-07 · Os 20 anos exatos são o n.º 5 do art. 72.º, nos dois regimes (KAN-239)
 - 2026-12-07 · A renovação proposta segue o 1096.º: três anos num contrato de habitação mais curto (KAN-233)
+- 2026-12-07 · O teclado vale para todas as janelas (KAN-237)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5842,3 +5843,11 @@ continua editável; a divergência dos acórdãos sobre os três anos serem impe
 anos, o NRAU art. 59.º n.º 3 (as normas supletivas) para a duração de antes. O Martinho decidiu a 2026-12-07 que
 repetem a duração (contrato.js:CT_LEI_13_2019), e o simulador do IRS dos guias faz o mesmo
 (simulador-irs.js:periodosDoContrato, LEI_13_2019).
+
+## 2026-12-07 · O teclado vale para todas as janelas (KAN-237)
+
+As regras do teclado numa janela valem para todas as janelas, e não só para a do pedido novo da Ajuda. O KAN-228
+corrigiu a margem do rodapé e o scroll-padding do corpo só para .sheet:has(.tk-form); o movimento, o contrato e a
+tarefa ficaram com o corpo de 175px e com o campo a fugir para debaixo do cabeçalho a cada letra. Medido na APK
+(384×832, margens 29/48, teclado de 420px): o corpo passa de 175 para 223px, e os campos inteiros à vista depois de
+escrever de 1/3, 1/11 e 0/2 para 3/3, 11/11 e 2/2.
