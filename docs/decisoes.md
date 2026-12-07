@@ -175,6 +175,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · A APK escreve as margens em todas as páginas (KAN-218, KAN-223)
 - 2026-12-07 · O guia «Acabar o contrato» (KAN-201)
 - 2026-12-07 · O guia «Arrendar quartos» (KAN-202)
+- 2026-12-07 · O guia «IMI e AIMI para senhorios» (KAN-204)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5616,3 +5617,16 @@ de um quarto pagam quase sempre os 10 % do artigo 45.º-C do Estatuto dos Benef�
 o guia di-lo com a leitura prudente: como se repartem os gastos da casa quando o senhorio mora nela, e se as rendas de
 vários quartos da mesma casa se somam para o limite dos 2 300 €. A fronteira com o alojamento local segue as
 informações vinculativas da AT. O Martinho verifica-o antes de promover.
+
+## 2026-12-07 · O guia «IMI e AIMI para senhorios» (KAN-204)
+
+O nono guia (/guias/imi-e-aimi), o tema com mais procura do estudo SEO, pelo ângulo do senhorio: quem paga o IMI, as
+taxas e as prestações (que dependem do imposto total de cada pessoa, numa só nota com todos os prédios), a casa
+arrendada ou vazia (a redução que o município pode dar, os devolutos, as zonas de pressão urbanística), as isenções que
+tocam a uma casa arrendada, o AIMI (a soma do VPT a 1 de janeiro, o desconto de 600 000 € que não vale para os prédios
+devolutos ou em ruínas, as taxas, os casais, a herança) e o IMI e o AIMI no IRS das rendas (o IMI como gasto do Anexo
+F; o AIMI no quadro 9). No mesmo molde: 34 fontes oficiais citadas à letra e um verificador fiscal independente (132
+frases, 5 achados, um grave, todos corrigidos: o desconto dos 600 000 € dos prédios devolutos, CIMI 135.º-C, n.º 4).
+A verificação achou também que a app calcula as prestações do IMI imóvel a imóvel (planeados.js:syncPropRecs), e a lei
+pelo total de cada dono: o cartão da app no guia diz o que ela faz hoje, e a correção da app fica num cartão próprio.
+O Martinho verifica-o antes de promover.

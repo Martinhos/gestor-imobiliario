@@ -2423,7 +2423,8 @@ var PAGINAS_RASTO = { '/': 'Início da montra', '/privacidade': 'Política de Pr
   '/guias/recibos-de-renda': 'Recibos de renda',
   '/guias/comunicar-o-contrato': 'Comunicar o contrato',
   '/guias/acabar-o-contrato': 'Acabar o contrato',
-  '/guias/arrendar-quartos': 'Arrendar quartos' };
+  '/guias/arrendar-quartos': 'Arrendar quartos',
+  '/guias/imi-e-aimi': 'IMI e AIMI' };
 // as secções da montra, pelo id (worker/src/landing.js)
 var SECCOES_RASTO = {
   inicio: 'Início', ligado: 'Do imóvel à renda, tudo ligado', imoveis: 'Imóveis', contratos: 'Contratos',
