@@ -174,6 +174,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · As páginas públicas usam a marca da app, a casa (KAN-226)
 - 2026-12-07 · A APK escreve as margens em todas as páginas (KAN-218, KAN-223)
 - 2026-12-07 · O guia «Acabar o contrato» (KAN-201)
+- 2026-12-07 · O guia «Arrendar quartos» (KAN-202)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5602,3 +5603,16 @@ antes de 2006, que vem do artigo 107.º do RAU pelo artigo 26.º do NRAU). Onde 
 advogado (a Lei n.º 13/2019 nos contratos anteriores a ela, as «devidas adaptações» do artigo 1097.º, n.º 4). A Proposta
 de Lei n.º 103/XVII (acaba com os três anos e baixa a denúncia para três) entra como ainda não sendo lei. O Martinho
 verifica-o antes de promover.
+
+## 2026-12-07 · O guia «Arrendar quartos» (KAN-202)
+
+O oitavo guia (/guias/arrendar-quartos), para quem arrenda quartos (a estudantes ou não): o contrato por escrito e o que
+o Decreto-Lei n.º 160/2006 pede, a duração (a habitação permanente e a do estudante), as despesas e a caução, a
+comunicação às Finanças e o selo, o IRS (os 10 % das rendas moderadas de 2026 a 2029, os 25 % fora disso, o
+englobamento, o que se abate quando o senhorio mora na casa), a fronteira com o alojamento local, e uma proposta de
+contrato do quarto, curta e por partes. No mesmo molde: 37 fontes oficiais citadas à letra e um verificador jurídico e
+fiscal independente (120 frases, 10 achados, um grave, todos corrigidos: o guia dava os 25 % como a regra, e as rendas
+de um quarto pagam quase sempre os 10 % do artigo 45.º-C do Estatuto dos Benefícios Fiscais). Onde a lei não tem regra,
+o guia di-lo com a leitura prudente: como se repartem os gastos da casa quando o senhorio mora nela, e se as rendas de
+vários quartos da mesma casa se somam para o limite dos 2 300 €. A fronteira com o alojamento local segue as
+informações vinculativas da AT. O Martinho verifica-o antes de promover.
