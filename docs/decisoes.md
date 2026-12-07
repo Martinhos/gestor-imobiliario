@@ -179,6 +179,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · Os pedidos da Ajuda leem-se (KAN-229)
 - 2026-12-07 · A caixa do pedido novo com o teclado da APK (KAN-228)
 - 2026-12-07 · As tarefas com dia no calendário do telemóvel, por subscrição (KAN-227)
+- 2026-12-07 · O simulador público estima o englobamento (KAN-197)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5668,3 +5669,21 @@ contract.view), e só as por cumprir. Os limites de uso: 120 leituras por hora p
 criações ou trocas por hora.
 
 A Política de Privacidade ganhou um parágrafo sobre a ligação, no ponto 5; a TERMS_VERSION não mudou, como no ponto 13 do KAN-214: descreve uma partilha que a própria pessoa liga e não muda o que se lhe pede.
+
+## 2026-12-07 · O simulador público estima o englobamento (KAN-197)
+
+O guia «Simulador do IRS das rendas» (/guias/simulador-irs-rendas) mostra o IRS das rendas de 2026 sem englobar e
+com englobamento, lado a lado, em euros, e qual compensa. É a decisão do Martinho de 2026-12-03: «Com englobamento
+estimado». Não contradiz a decisão de novembro (KAN-73), que tirou da Declaração da app a simulação do englobamento
+porque «não fazia sentido» (pedia os rendimentos do agregado e dava um veredito que não se percebia): no simulador
+público pergunta-se só o bruto do ano dos salários e das pensões de cada pessoa, a parte do senhorio no imóvel e se o
+IRS se entrega sozinho ou em conjunto; o resultado é o imposto de cada opção em euros, a diferença e a tabela; diz
+sempre que é uma estimativa e o que deixa de fora. A app continua sem simular o englobamento. A conta vive numa função
+pura (worker/src/lib/simulador-irs.js:simularIrsDasRendas) com as regras lidas do próprio web/app/irs-2026.js
+(worker/src/lib/irs-regras.js, a forma que a investigação do MCP provou): um teste compara a taxa sem englobar com a
+da app em mais de 700 contratos. Escolhas prudentes: a dedução específica mínima (8,54 × IAS) a cada pessoa, que
+encarece o englobamento e nunca o barateia; as renovações pela regra supletiva do Código Civil (artigo 1096.º); as
+rendas de um ano com uma renovação repartidas pelos meses de cada período, como a AT e a app. A renda moderada mede a
+renda inteira do contrato, e o imposto a parte de cada comproprietário. O formulário vai por POST, por decisão do
+Martinho a 2026-12-07: os salários não ficam no endereço nem no histórico. Um verificador fiscal independente refez
+13 casos à mão: 9 achados, um grave (o comproprietário), todos corrigidos.
