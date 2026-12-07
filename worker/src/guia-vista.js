@@ -2234,7 +2234,13 @@ export const CSS_GUIA = `/* As letras da app, auto-alojadas (a CSP só deixa fon
   --fecho-fundo:#2952D9;--fecho-tinta:#FFFFFF;--fecho-sub:#DCE4FB;
   --fecho-botao:#FFFFFF;--fecho-botao-tinta:#1D3FB0;--fecho-botao-hover:#E9EEFC;
   --rapido:.12s;--medio:.2s;--curva:cubic-bezier(.22,1,.36,1);--curva-sai:cubic-bezier(.4,0,1,1);
-  --sombra-topo:0 8px 22px rgba(0,0,0,.24)}
+  --sombra-topo:0 8px 22px rgba(0,0,0,.24);
+  /* a área segura, com os nomes da app (estilos.css): no browser é o env();
+     dentro da APK o env() vale 0 (as barras descem a zero até à WebView), e
+     é a APK que escreve as quatro no <html> (MainActivity.java:INSETS_JS),
+     por cima destas. Ninguém lê o env() direto (KAN-223) */
+  --inset-top:env(safe-area-inset-top,0px);--inset-bottom:env(safe-area-inset-bottom,0px);
+  --inset-left:env(safe-area-inset-left,0px);--inset-right:env(safe-area-inset-right,0px)}
 @media(prefers-color-scheme:dark){:root{
   --bg:#0B111E;--card:#141C2C;--tint:#1A2335;--press:#253049;
   --ink:#E9EDF5;--muted:#AEB7C9;--faint:#8C96AB;--line:#253049;--line2:#33405C;
@@ -2247,7 +2253,7 @@ export const CSS_GUIA = `/* As letras da app, auto-alojadas (a CSP só deixa fon
 body{margin:0;background:var(--bg);color:var(--ink);
   font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;
   font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
-  padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  padding:0 var(--inset-right) 0 var(--inset-left)}
 h1,h2,h3,h4{font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-weight:650;letter-spacing:-.02em;
   margin:0;text-wrap:balance}
 p{margin:0;text-wrap:pretty}
@@ -2263,10 +2269,10 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .saltar{position:absolute;left:16px;top:-64px;z-index:30;display:inline-flex;align-items:center;min-height:44px;
   padding:0 16px;border-radius:12px;background:var(--card);color:var(--ink);font-weight:600;
   border:1px solid var(--line2);text-decoration:none}
-.saltar:focus{top:12px}
+.saltar:focus{top:calc(12px + var(--inset-top))}
 
 /* o cabeçalho de vidro da montra e dos documentos, que acompanha o scroll */
-.faixa-topo{position:sticky;top:0;z-index:20;background:var(--blur);
+.faixa-topo{position:sticky;top:0;z-index:20;padding-top:var(--inset-top);background:var(--blur);
   -webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%);
   border-bottom:1px solid var(--line)}
 header{display:flex;align-items:center;gap:8px;max-width:820px;margin:0 auto;min-height:64px;
@@ -2348,8 +2354,9 @@ h1{font-size:clamp(30px,5.4vw,48px);line-height:1.08}
 /* ------------------------------------------------------------ as secções */
 .bloco{margin-top:32px;padding:clamp(24px,4vw,40px);border-radius:16px;background:var(--card);
   border:1px solid var(--line);display:flex;flex-direction:column;gap:16px;
-  /* a âncora do índice pousa abaixo do cabeçalho pegajoso (64 px) */
-  scroll-margin-top:80px}
+  /* a âncora do índice pousa abaixo do cabeçalho pegajoso (64 px, mais a
+     barra de estado dentro da APK) */
+  scroll-margin-top:calc(80px + var(--inset-top))}
 .bloco > p,.grupo > p{max-width:70ch}
 h2{font-size:clamp(24px,3.6vw,30px);line-height:1.15;display:flex;align-items:baseline;gap:12px}
 .num{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:32px;height:32px;
@@ -2368,7 +2375,7 @@ h3,h4{font-size:20px;line-height:1.25}
 /* a parte 4, as deduções: o título e a introdução sobre o fundo, como a
    cabeça da página, e as cinco secções em cartões mais juntos (24 px) do
    que as partes (48 px), cada uma com o seu h3 numerado (4.1…) */
-.parte{margin-top:48px;scroll-margin-top:80px}
+.parte{margin-top:48px;scroll-margin-top:calc(80px + var(--inset-top))}
 .parte-cabeca{display:flex;flex-direction:column;gap:12px}
 .parte-cabeca p{max-width:70ch;color:var(--muted)}
 .parte .bloco{margin-top:24px}
@@ -2455,7 +2462,7 @@ h3,h4{font-size:20px;line-height:1.25}
    junto do campo, na cor do perigo e com o aviso à frente, e o campo ganha
    o contorno vermelho. */
 .calc{display:flex;flex-direction:column;gap:16px;padding:clamp(16px,3vw,24px);border-radius:16px;
-  background:var(--tint);border:1px solid var(--line);scroll-margin-top:80px}
+  background:var(--tint);border:1px solid var(--line);scroll-margin-top:calc(80px + var(--inset-top))}
 .calc-tit{font-size:20px;line-height:1.25}
 .calc-form{display:flex;flex-direction:column;gap:16px}
 .calc-campos{display:flex;flex-wrap:wrap;gap:16px}
@@ -2600,7 +2607,7 @@ mark.preencher{background:var(--accent-soft);color:var(--accent-text);font-weigh
 
 /* a nota de segurança: um cartão de contorno cobalto, que fecha o guia */
 .seguranca{margin-top:32px;display:flex;gap:16px;align-items:flex-start;padding:clamp(24px,4vw,40px);
-  border-radius:16px;background:var(--card);border:2px solid var(--accent);scroll-margin-top:80px}
+  border-radius:16px;background:var(--card);border:2px solid var(--accent);scroll-margin-top:calc(80px + var(--inset-top))}
 .seguranca h2{font-size:24px;margin-bottom:8px}
 .seguranca p{max-width:70ch}
 /* o aviso da Declaração (IRS_AVISO_GUIA), à letra, a seguir à nota: separado
@@ -2624,7 +2631,7 @@ mark.preencher{background:var(--accent-soft);color:var(--accent-text);font-weigh
 .fecho a.btn.claro{background:var(--fecho-botao);border-color:var(--fecho-botao);color:var(--fecho-botao-tinta)}
 .fecho a.btn:focus-visible{outline-color:var(--fecho-tinta)}
 
-.rodape{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;margin-top:48px;padding-top:24px;padding-bottom:40px;
+.rodape{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;margin-top:48px;padding-top:24px;padding-bottom:calc(40px + var(--inset-bottom));
   border-top:1px solid var(--line);font-size:16px}
 .rodape-marca{display:flex;align-items:center;gap:8px;margin-right:auto;color:var(--muted)}
 .rodape .mark{width:24px;height:24px;border-radius:6px}
@@ -2654,7 +2661,7 @@ mark.preencher{background:var(--accent-soft);color:var(--accent-text);font-weigh
    vazio e não tapar as ligações dele nem o cartão do fecho. Ao centro, a
    seta não se cruza com a pílula do QA do dev, que encaixa sempre num dos
    lados a 12 px da borda (124 px de largura, medidos a 384 px de ecrã). */
-.topo-seta{position:fixed;z-index:15;left:0;right:0;margin-inline:auto;bottom:calc(20px + env(safe-area-inset-bottom));
+.topo-seta{position:fixed;z-index:15;left:0;right:0;margin-inline:auto;bottom:calc(20px + var(--inset-bottom));
   display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;
   border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:var(--sombra-topo);
   text-decoration:none;-webkit-tap-highlight-color:transparent;
@@ -2664,7 +2671,7 @@ mark.preencher{background:var(--accent-soft);color:var(--accent-text);font-weigh
 .topo-seta .i{width:20px;height:20px;stroke-width:2}
 .topo-seta:active{transform:scale(.94);background:var(--press)}
 .topo-seta:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-body:has(> .topo-seta) .rodape{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+body:has(> .topo-seta) .rodape{padding-bottom:calc(80px + var(--inset-bottom))}
 @property --descido{syntax:'<integer>';inherits:false;initial-value:0}
 @keyframes descido{from{--descido:0}to{--descido:1}}
 @supports (animation-timeline:scroll()){

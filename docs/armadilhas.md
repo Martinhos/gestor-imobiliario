@@ -683,8 +683,10 @@ Dentro da APK, o env(safe-area-inset-*) vale 0 em todas as páginas: as barras d
 à WebView (MainActivity.java), para ela não os somar outra vez às --inset-* que a página recebe pelo
 window.__setInsets. Uma página que leia o env() direto fica com o cabeçalho debaixo da barra de estado e a barra de
 baixo em cima da pega dos gestos, e no browser parece bem. Foi o back office (KAN-218). Toda a página que a APK abre
-(a app, o back office) lê --inset-* e define o window.__setInsets; o env() só entra como valor por omissão das
---inset-*. Ainda leem o env() direto: a Documentação (/equipa/docs), a montra, os documentos legais e os guias.
+lê --inset-*, com o env() só como valor por omissão no :root; a APK escreve-as no <html> de qualquer página
+(MainActivity.java:INSETS_JS), e chama o window.__setInsets onde existe (a app, o back office). Foi também a montra, os
+guias e os documentos legais (KAN-223), que não têm JavaScript para receber as margens. Ainda lê o env() direto a
+Documentação do back office (/equipa/docs, docs-vista.js).
 
 ## Um nome de variável que começa por «on» parte o teste da CSP
 O testes/csp-paginas.test.js procura on…= no JavaScript servido (o que escreveria um manipulador num atributo), com

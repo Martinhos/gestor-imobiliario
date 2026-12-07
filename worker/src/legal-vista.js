@@ -131,7 +131,12 @@ export const CSS_LEGAL = `/* As letras da app, auto-alojadas (a CSP só deixa fo
 :root{color-scheme:light dark;
   --bg:#F2F3F6;--card:#FFFFFF;--tint:#F6F7F9;--ink:#121826;--muted:#4F586B;--line:#E2E5EB;--line2:#CDD2DB;
   --accent:#2952D9;--accent-text:#1D3FB0;--blur:rgba(242,243,246,.94);
-  --marca:#2952D9;--marca-casa:#FFFFFF}
+  --marca:#2952D9;--marca-casa:#FFFFFF;
+  /* a área segura, com os nomes da app: no browser é o env(); dentro da APK
+     é ela que escreve as quatro no <html> (MainActivity.java:INSETS_JS), que
+     lá o env() vale 0 (KAN-223) */
+  --inset-top:env(safe-area-inset-top,0px);--inset-bottom:env(safe-area-inset-bottom,0px);
+  --inset-left:env(safe-area-inset-left,0px);--inset-right:env(safe-area-inset-right,0px)}
 @media(prefers-color-scheme:dark){:root{
   --bg:#0B111E;--card:#141C2C;--tint:#1A2335;--ink:#E9EDF5;--muted:#AEB7C9;--line:#253049;--line2:#33405C;
   --accent:#7C9BFF;--accent-text:#B5C6FF;--blur:rgba(11,17,30,.92)}}
@@ -139,13 +144,13 @@ export const CSS_LEGAL = `/* As letras da app, auto-alojadas (a CSP só deixa fo
 body{margin:0;background:var(--bg);color:var(--ink);
   font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;
   font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
-  padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  padding:0 var(--inset-right) 0 var(--inset-left)}
 a{color:var(--accent)}
 a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 .wrap{max-width:820px;margin:0 auto;padding-left:clamp(16px,4vw,32px);padding-right:clamp(16px,4vw,32px)}
 /* acompanha o scroll, como na montra e como o cabeçalho da app: um documento
    legal é comprido, e a saída não pode ficar no princípio */
-.faixa-topo{position:sticky;top:0;z-index:20;background:var(--blur);
+.faixa-topo{position:sticky;top:0;z-index:20;padding-top:var(--inset-top);background:var(--blur);
   -webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%);
   border-bottom:1px solid var(--line)}
 header{display:flex;align-items:center;gap:10px;max-width:820px;margin:0 auto;min-height:64px;
@@ -179,13 +184,14 @@ h1{font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-weight:65
 .lg .lg-h{font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-size:19px;font-weight:650;
   line-height:1.25;letter-spacing:-.015em;margin:32px 0 10px;
   /* uma âncora (a faixa da montra leva a #rasto-de-utilizacao) para o título
-     abaixo do cabeçalho pegajoso, de 64 px, e não debaixo dele */
-  scroll-margin-top:80px}
+     abaixo do cabeçalho pegajoso, de 64 px (mais a barra de estado dentro
+     da APK), e não debaixo dele */
+  scroll-margin-top:calc(80px + var(--inset-top))}
 .lg a{color:var(--accent)}
 .aviso{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;
   color:var(--muted);font-size:15px}
 .aviso b{color:var(--ink);font-weight:600}
-footer{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin-top:40px;padding-top:20px;padding-bottom:44px;
+footer{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin-top:40px;padding-top:20px;padding-bottom:calc(44px + var(--inset-bottom));
   border-top:1px solid var(--line);font-size:15px}
 .rodape-marca{display:flex;align-items:center;gap:8px;margin-right:auto;color:var(--muted)}
 footer .mark{width:22px;height:22px;border-radius:6px}

@@ -331,13 +331,16 @@ export const CSS_TESTE = `@font-face{font-family:'Geist';src:url(/fonts/geist.wo
   --bg:#F2F3F6;--card:#FFFFFF;--chip:#F6F7F9;--ink:#121826;--muted:#4F586B;--line:#E2E5EB;
   --accent:#2952D9;--accent-soft:#E9EEFC;--accent-text:#1D3FB0;
   --warn:#8F5600;--warn-soft:#FFF1D1;--danger:#B42318;--danger-soft:#FDE8E6;
-  --marca:#2952D9;--marca-casa:#FFFFFF}
+  --marca:#2952D9;--marca-casa:#FFFFFF;
+  --inset-top:env(safe-area-inset-top,0px);--inset-bottom:env(safe-area-inset-bottom,0px);
+  --inset-left:env(safe-area-inset-left,0px);--inset-right:env(safe-area-inset-right,0px)}
 @media(prefers-color-scheme:dark){:root{
   --bg:#0B111E;--card:#141C2C;--chip:#1A2335;--ink:#E9EDF5;--muted:#AEB7C9;--line:#253049;
   --accent:#7C9BFF;--accent-soft:#1E2A4D;--accent-text:#B5C6FF;
   --warn:#F2C25A;--warn-soft:#352A12;--danger:#FF8A80;--danger-soft:#3D1A1A}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;
+  padding:calc(24px + var(--inset-top)) calc(16px + var(--inset-right)) calc(24px + var(--inset-bottom)) calc(16px + var(--inset-left));
   background:var(--bg);color:var(--ink);font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;
   font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
 .caixa{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}

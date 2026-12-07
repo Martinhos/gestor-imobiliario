@@ -765,7 +765,13 @@ export const CSS_LANDING = `/* As letras da app, auto-alojadas (a CSP só deixa 
      tempo. O --entrada é só daqui: uma montra pode demorar mais do que uma
      app a responder, e .65s é o degrau de quem chega pela primeira vez. */
   --rapido:.12s;--entrada:.65s;
-  --curva:cubic-bezier(.22,1,.36,1);--curva-entra:cubic-bezier(0,0,.2,1)}
+  --curva:cubic-bezier(.22,1,.36,1);--curva-entra:cubic-bezier(0,0,.2,1);
+  /* a área segura, com os nomes da app (estilos.css): no browser é o env();
+     dentro da APK o env() vale 0 (as barras descem a zero até à WebView), e
+     é a APK que escreve as quatro no <html> (MainActivity.java:INSETS_JS),
+     por cima destas. Ninguém lê o env() direto (KAN-223) */
+  --inset-top:env(safe-area-inset-top,0px);--inset-bottom:env(safe-area-inset-bottom,0px);
+  --inset-left:env(safe-area-inset-left,0px);--inset-right:env(safe-area-inset-right,0px)}
 /* o tema escuro de quem lê, com os tokens escuros do contrato. No escuro o
    bloco final passa a cobalto suave (um bloco #7C9BFF daquele tamanho
    encandeava) e a moldura do telemóvel ganha um anel, senão sumia no fundo. */
@@ -786,7 +792,7 @@ export const CSS_LANDING = `/* As letras da app, auto-alojadas (a CSP só deixa 
 body{margin:0;background:var(--bg);color:var(--ink);
   font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;
   font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
-  padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  padding:0 var(--inset-right) 0 var(--inset-left)}
 /* os títulos e os valores grandes na Bricolage, como na app */
 h1,h2,h3,.tit{font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-weight:650;
   letter-spacing:-.02em;margin:0}
@@ -818,8 +824,11 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
    marca e a porta de entrada não podem ficar lá em cima. O vidro é o --blur,
    saturado para as cores de baixo atravessarem vivas; a risca só aparece
    quando há conteúdo por baixo dela para separar — é o scroll que a acende,
-   mais abaixo, onde o motor souber animar pelo scroll. */
-.faixa-topo{position:sticky;top:0;z-index:20;background:var(--blur);
+   mais abaixo, onde o motor souber animar pelo scroll. Com a área segura de
+   cima (a barra de estado, dentro da APK), o vidro estende-se por baixo dela
+   e o cabeçalho desce a medida (--inset-top); a gaveta, presa ao fundo da
+   faixa, desce com ele. */
+.faixa-topo{position:sticky;top:0;z-index:20;padding-top:var(--inset-top);background:var(--blur);
   -webkit-backdrop-filter:blur(12px) saturate(140%);
   backdrop-filter:blur(12px) saturate(140%);border-bottom:1px solid var(--line)}
 /* as mesmas medidas do .wrap, para a marca ficar na prumada do texto */
@@ -1084,7 +1093,7 @@ ${alturasDasBarras()}
 .fecho a.btn{background:var(--fecho-botao);border-color:var(--fecho-botao);color:var(--fecho-botao-tinta)}
 .fecho a.btn:focus-visible{outline-color:var(--fecho-tinta)}
 
-.rodape{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding-top:20px;padding-bottom:40px;
+.rodape{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding-top:20px;padding-bottom:calc(40px + var(--inset-bottom));
   border-top:1px solid var(--line);font-size:15px}
 .rodape-marca{display:flex;align-items:center;gap:8px;margin-right:auto;color:var(--muted)}
 .rodape .mark{width:24px;height:24px;border-radius:6px}

@@ -903,7 +903,7 @@ describe('a seta de voltar ao topo (KAN-217)', () => {
     assert.ok(base, 'a regra de base');
     assert.match(base, /position:fixed/);
     assert.match(base, /left:0;right:0;margin-inline:auto/, 'ao centro do ecrã, como a app');
-    assert.match(base, /bottom:calc\(20px \+ env\(safe-area-inset-bottom\)\)/, 'a 20 px do fundo, por cima da área segura');
+    assert.match(base, /bottom:calc\(20px \+ var\(--inset-bottom\)\)/, 'a 20 px do fundo, por cima da área segura (a da APK também, KAN-223)');
     assert.match(base, /width:44px;height:44px;border-radius:50%/, 'alvo de 44 px, redonda');
     assert.match(base, /border:1px solid var\(--line\);background:var\(--card\);color:var\(--ink\);box-shadow:var\(--sombra-topo\)/,
       'o fundo, o contorno, a tinta e a sombra da app; o estado pela frente (a seta na tinta)');
@@ -920,7 +920,7 @@ describe('a seta de voltar ao topo (KAN-217)', () => {
     assert.match(CSS_GUIA, /\n\.topo-seta:focus-visible\{outline:2px solid var\(--accent\);outline-offset:2px\}/, 'o anel da app');
     assert.ok(!CSS_GUIA.includes('.topo-seta:hover'), 'sem hover, como a .totop');
     assert.ok(!/qa-pilula[^{]*\.topo-seta/.test(CSS_GUIA), 'ao centro não se cruza com a pílula do dev: nenhuma regra a muda de lado');
-    assert.match(CSS_GUIA, /body:has\(> \.topo-seta\) \.rodape\{padding-bottom:calc\(80px \+ env\(safe-area-inset-bottom\)\)\}/,
+    assert.match(CSS_GUIA, /body:has\(> \.topo-seta\) \.rodape\{padding-bottom:calc\(80px \+ var\(--inset-bottom\)\)\}/,
       'o rodapé ganha folga para a seta pousar no vazio no fim da página');
     assert.match(CSS_GUIA, /@media print\{\.topo-seta\{display:none\}\}/);
   });

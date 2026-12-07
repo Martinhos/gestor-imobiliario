@@ -172,6 +172,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · O nome de outro guia leva a esse guia (KAN-225)
 - 2026-12-07 · O passo de entrar num serviço do Portal leva a esse serviço (KAN-224)
 - 2026-12-07 · As páginas públicas usam a marca da app, a casa (KAN-226)
+- 2026-12-07 · A APK escreve as margens em todas as páginas (KAN-218, KAN-223)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5574,3 +5575,15 @@ arcos brancos em gradiente), e a app, a APK e o ícone usam a casa. O Martinho, 
 rendorium na montra de dev não é o correto. Deve ser a casa» (KAN-226). Passam a desenhar a casa do cabeçalho da app,
 com a mesma proporção; o mosaico das capas (os arcos e os pontos) fica, porque é desenho e não a marca. O back office
 (equipa-vista.js, docs-vista.js) ainda tem os arcos: não é página pública e ficou fora deste cartão.
+
+## 2026-12-07 · A APK escreve as margens em todas as páginas (KAN-218, KAN-223)
+
+As páginas públicas não têm JavaScript (a montra não terá, regra da skill rendorium-montra), por isso não podiam
+receber as margens como a app e o back office; e dentro da APK o env() vale 0. Das duas formas possíveis — a APK
+escrever as --inset-* no <html> e as páginas lerem-nas, ou a APK afastar ela própria a WebView das barras quando a
+página não as trata — ficou a primeira: o vidro do cabeçalho continua por baixo da barra de estado, como na app (a
+segunda punha uma faixa lisa por cima, de outra cor, e obrigava a APK a adivinhar que páginas tratam as margens); é uma
+regra só para todas as páginas, e no browser nada muda. Pede a APK 29.0. Em produção a APK mostra lá dentro as páginas
+do app.rendorium.com (os guias abertos pelos botões «Guia» e «Ver no guia» da app, a montra pelo /montra do cabeçalho
+de um guia, os documentos legais); o rendorium.com abre fora, no browser (o shouldOverrideUrlLoading só deixa dentro o
+HOST).

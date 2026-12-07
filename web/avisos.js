@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 100,
+    data: '2026-12-07',
+    titulo: 'A app Android sem o topo por baixo da barra',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Na app Android (versão 29.0), os guias e os documentos legais deixam de ficar com o topo por baixo da barra do telemóvel.',
+        ],
+      },
+    ],
+  },
+  {
     v: 99,
     data: '2026-12-03',
     titulo: 'O botão do Google de volta ao tamanho dele',
