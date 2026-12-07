@@ -176,6 +176,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · As páginas públicas usam a marca da app, a casa (KAN-226)
 - 2026-12-07 · A APK escreve as margens em todas as páginas (KAN-218, KAN-223)
 - 2026-12-07 · O servidor MCP: as calculadoras dentro dos assistentes (KAN-214)
+- 2026-12-07 · O guia «Acabar o contrato» (KAN-201)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5642,3 +5643,17 @@ As pessoas pedem cada vez mais a um assistente em vez de pesquisar, por isso a c
 - **A `TERMS_VERSION` não mudou:** o ponto 13 da Política é um acrescento informativo sobre um serviço sem conta, e não muda o que se faz com os dados das contas. Vai junto com a próxima mudança que obrigue a aceitar.
 - **As páginas legais passaram a ser escritas no servidor** a partir do mesmo `web/legal.js` (o passo 0): os revisores dos diretórios leem a política sem JavaScript e recusam uma que pareça vazia. Continua a haver um texto só.
 - **Aberto no dev sem sessão** (`teste.js:SEM_SESSAO`), para se provar com o Claude real antes da produção: expõe só a calculadora, que já é pública no guia.
+
+## 2026-12-07 · O guia «Acabar o contrato» (KAN-201)
+
+O sétimo guia (/guias/acabar-o-contrato), para quem pesquisa como acabar um contrato de arrendamento como senhorio: a
+oposição à renovação nos contratos com prazo (os prazos de aviso conforme a duração, a carta que conta quando chega, a
+regra dos três anos), a denúncia nos contratos sem prazo (com aviso, para habitação própria ou de um filho, para obras),
+os casos protegidos e o que fazer se o inquilino não sai, com a carta da oposição à renovação por partes e duas chamadas
+à app (a data limite da carta e o fim do prazo). No mesmo molde: 37 fontes oficiais citadas à letra e um verificador
+jurídico independente (128 frases, 6 achados, um grave, todos corrigidos: a proteção dos inquilinos com 65 anos ou mais,
+reformados por invalidez ou com deficiência acima de dois terços na denúncia para habitação dos contratos sem prazo de
+antes de 2006, que vem do artigo 107.º do RAU pelo artigo 26.º do NRAU). Onde a lei não diz, o guia di-lo e manda ao
+advogado (a Lei n.º 13/2019 nos contratos anteriores a ela, as «devidas adaptações» do artigo 1097.º, n.º 4). A Proposta
+de Lei n.º 103/XVII (acaba com os três anos e baixa a denúncia para três) entra como ainda não sendo lei. O Martinho
+verifica-o antes de promover.
