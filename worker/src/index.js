@@ -134,6 +134,20 @@ async function contaDaPagina(env, request) {
   }
 }
 
+/* A consulta de uma calculadora que vai por POST (guia-vista.js:calculadoraPorPost):
+   o corpo do formulário, application/x-www-form-urlencoded, até 4 KB. Um GET,
+   um corpo maior ou de outro tipo dão uma consulta vazia: a página volta sem
+   resultado, e o endereço nunca conta.
+   Recebe: request — o pedido. Devolve: promessa de URLSearchParams. */
+async function consultaDoCorpo(request) {
+  if (request.method !== 'POST') return new URLSearchParams();
+  const tipo = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (tipo !== 'application/x-www-form-urlencoded') return new URLSearchParams();
+  if (Number(request.headers.get('content-length') || 0) > 4096) return new URLSearchParams();
+  const texto = await request.text();
+  return texto.length > 4096 ? new URLSearchParams() : new URLSearchParams(texto);
+}
+
 /* O HTML da pílula do QA para a montra e o guia (equipa-qa.js:pilulaDasPaginas):
    '' na raiz (a montra de produção, que se guarda em cache) e fora do dev.
    Recebe: env; request; naRaiz — true no rendorium.com.
@@ -351,13 +365,22 @@ export default {
        um endereço antigo ou mal escrito não deve ir parar à app. */
     if (caminho === 'guias' || caminho.startsWith('guias/')) {
       const { GUIAS, guiaPorSlug } = await import('./guias/indice.js');
-      const { paginaGuia, paginaGuias } = await import('./guia-vista.js');
+      const { paginaGuia, paginaGuias, calculadoraPorPost } = await import('./guia-vista.js');
       const guia = caminho === 'guias' ? null : guiaPorSlug(caminho.slice('guias/'.length));
       if (caminho !== 'guias' && !guia) return harden(new Response('Não encontrado', { status: 404 }));
+      /* Uma calculadora com dados pessoais (o simulador do IRS, KAN-197) vai
+         por POST: os valores chegam no corpo e não ficam no endereço nem no
+         histórico; a consulta do endereço não conta nela, e a resposta não
+         se guarda em cache. As outras ficam em GET. */
+      const porPost = !!guia && calculadoraPorPost(guia);
+      const consulta = porPost ? await consultaDoCorpo(request) : url.searchParams;
+      if (request.method === 'POST' && !porPost) return harden(new Response('Método não permitido', { status: 405, headers: { Allow: 'GET' } }));
       const qa = await pilulaDaPagina(env, request, naRaiz);
-      return harden(guia
-        ? paginaGuia({ raiz: naRaiz, qa, guia, consulta: url.searchParams, guias: GUIAS })
+      const resposta = harden(guia
+        ? paginaGuia({ raiz: naRaiz, qa, guia, consulta, guias: GUIAS })
         : paginaGuias({ raiz: naRaiz, qa, guias: GUIAS }));
+      if (request.method === 'POST') resposta.headers.set('Cache-Control', 'no-store');
+      return resposta;
     }
 
     /* O servidor MCP (mcp.js): as calculadoras dos guias dentro dos

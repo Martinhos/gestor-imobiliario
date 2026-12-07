@@ -8434,6 +8434,20 @@ a entrada no Portal)». Só esse passo leva a ligação, e não os outros passos
 serviços do Portal só podem ir a imoveis.portaldasfinancas.gov.pt e a
 oa.portaldasfinancas.gov.pt (testes/guia-referencias.js:DOMINIOS_PORTAL).
 
+A calculadora de um guia é um formulário que o servidor lê e calcula (guia-vista.js:lerCalculadora), por GET
+ou, quando pede dados pessoais (os salários do simulador do IRS), por POST (metodo: 'post',
+guia-vista.js:calculadoraPorPost): aí os valores chegam no corpo, não ficam no endereço nem no histórico, a consulta
+do endereço não conta e a resposta não se guarda em cache. Os campos servem a qualquer guia: euros, ano, inteiro (só
+algarismos, entre o min e o max do campo), data (um <input type="date">, que no telemóvel abre o seletor; à mão lê-se
+também 01/03/2024, e uma data que não existe não se lê; não leva exemplo) e escolha (botões de opção dentro de um
+<fieldset role="radiogroup">, com a pergunta na <legend>; cada opção é um cartão de 48 px que se toca inteiro; a
+escolhida diz-se pela frente — o contorno e a tinta cobalto e o ponto do botão na cor da marca —, que o escuro forçado
+do Samsung Internet deixa) (guia-vista.js:lerValor, guia-vista.js:calculadora). Um campo pode ter uma ajuda por baixo
+(ligada por aria-describedby, com o «Em branco: …» de um valor por omissão) e um grupo (os campos seguidos com o mesmo
+grupo vão num <fieldset> com o nome por cima, sem moldura). O resultado tem o título, as linhas rótulo e valor com uma
+em destaque e, quando há várias opções, uma tabela (no telemóvel, um cartão por linha) com a linha que o resultado
+aponta em destaque pela frente; depois as notas, com as referências em ligação (guia-vista.js:resultadoDaCalculadora).
+
 A resposta curta e as perguntas frequentes. Um guia pode ter a resposta curta e
 de 4 a 8 perguntas ({p, r}) nos dados (worker/src/guia-vista.js, GUIA_IRS;
 worker/src/guias/<slug>.js). A resposta curta desenha-se logo por baixo do h1 e

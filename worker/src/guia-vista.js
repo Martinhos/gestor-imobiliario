@@ -1359,7 +1359,9 @@ function bloco(b, nivel, cx) {
    porque um display:block tira-os à tabela em alguns browsers. Com duas
    colunas cabe sempre, e fica tabela; o scroll de lado, se um dia faltar
    espaço, fica só dentro dela (.tabela).
-   Recebe: t — {colunas, linhas, legenda}; cx — o guia que se desenha.
+   Uma linha pode ir em destaque (`destaque`, o índice dela: a opção que o
+   resultado da calculadora aponta), com a classe .destaque.
+   Recebe: t — {colunas, linhas, legenda, destaque}; cx — o guia que se desenha.
    Devolve: o HTML do bloco. */
 function tabela(t, cx) {
   const id = 'tab-' + (++cx.n);
@@ -1371,7 +1373,7 @@ function tabela(t, cx) {
         <caption id="${id}">${comLigacoes(t.legenda, cx)}</caption>
         <thead role="rowgroup"><tr role="row">${t.colunas.map((c) => `<th scope="col" role="columnheader">${comLigacoes(c, cx)}</th>`).join('')}</tr></thead>
         <tbody role="rowgroup">
-${t.linhas.map((l) => `          <tr role="row">${l.map(celula).join('')}</tr>`).join('\n')}
+${t.linhas.map((l, i) => `          <tr role="row"${i === t.destaque ? ' class="destaque"' : ''}>${l.map(celula).join('')}</tr>`).join('\n')}
         </tbody>
       </table>
     </div>`;
@@ -1383,14 +1385,41 @@ ${t.linhas.map((l) => `          <tr role="row">${l.map(celula).join('')}</tr>`)
    um € no fim; um ponto seguido de três algarismos é o dos milhares
    («1.234» são mil duzentos e trinta e quatro), e mais de dois decimais não
    se lê. O ano é um inteiro de quatro algarismos.
-   Recebe: tipo — 'euros' ou 'ano'; texto — o que veio na consulta (ou null).
-   Devolve: {valor, ilegivel} — valor é o número, ou null quando não há nada
-   escrito ou não se lê; ilegivel é verdadeiro quando havia texto e não se
-   leu. */
-export function lerValor(tipo, texto) {
+   Desde o simulador do IRS (KAN-197) há mais três tipos, para qualquer guia:
+   o `inteiro` (só algarismos, entre o `min` e o `max` do campo: um fora
+   deles não se lê, e o erro di-lo), a `data` (a do <input type="date">,
+   AAAA-MM-DD, ou como se escreve à mão, 01/03/2024; uma data que não existe,
+   como 31/02, não se lê) e a `escolha` (o valor de uma das `opcoes` do
+   campo, que chega dos botões de opção).
+   Recebe: tipo — 'euros', 'ano', 'inteiro', 'data' ou 'escolha'; texto — o
+   que veio na consulta (ou null); campo (opcional) — o campo, para o min, o
+   max e as opções.
+   Devolve: {valor, ilegivel, fora} — valor é o número (o texto 'AAAA-MM-DD'
+   na data, o valor da opção na escolha), ou null quando não há nada escrito
+   ou não se lê; ilegivel é verdadeiro quando havia texto e não se leu; fora
+   é verdadeiro quando o inteiro passa os limites. */
+export function lerValor(tipo, texto, campo = {}) {
   const t = String(texto == null ? '' : texto).replace(/[\s  ]/g, '').replace(/€$/, '');
   if (!t) return { valor: null, ilegivel: false };
   if (tipo === 'ano') return /^\d{4}$/.test(t) ? { valor: Number(t), ilegivel: false } : { valor: null, ilegivel: true };
+  if (tipo === 'escolha') {
+    return (campo.opcoes || []).some((o) => o.valor === t) ? { valor: t, ilegivel: false } : { valor: null, ilegivel: true };
+  }
+  if (tipo === 'inteiro') {
+    if (!/^\d{1,6}$/.test(t)) return { valor: null, ilegivel: true };
+    const n = Number(t);
+    if ((campo.min != null && n < campo.min) || (campo.max != null && n > campo.max)) return { valor: null, ilegivel: true, fora: true };
+    return { valor: n, ilegivel: false };
+  }
+  if (tipo === 'data') {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t) || /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t);
+    if (!m) return { valor: null, ilegivel: true };
+    const [a, me, d] = m[1].length === 4 ? [m[1], m[2], m[3]] : [m[3], m[2], m[1]];
+    const iso = a + '-' + me.padStart(2, '0') + '-' + d.padStart(2, '0');
+    const x = new Date(iso + 'T00:00:00Z');
+    if (Number.isNaN(x.getTime()) || x.toISOString().slice(0, 10) !== iso || Number(a) < 1900) return { valor: null, ilegivel: true };
+    return { valor: iso, ilegivel: false };
+  }
   let n = null;
   if (/^\d+(?:,\d{1,2})?$/.test(t)) n = t.replace(',', '.');
   else if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(t)) n = t.replace(/\./g, '').replace(',', '.');
@@ -1411,11 +1440,18 @@ function eurosDaPagina(v) {
 
 /* A frase do erro de um campo da calculadora, com o exemplo do próprio
    campo (o «Ex: …» sem o «Ex:»).
-   Recebe: campo — {tipo, exemplo}; vazio — verdadeiro se não se escreveu
-   nada. Devolve: a frase. */
-function erroDoCampo(campo, vazio) {
+   Recebe: campo — {tipo, exemplo, min, max}; vazio — verdadeiro se não se
+   escreveu nada; fora (opcional) — verdadeiro se o inteiro passa os limites.
+   Devolve: a frase. */
+function erroDoCampo(campo, vazio, fora) {
   const ex = String(campo.exemplo || '').replace(/^Ex:\s*/, '');
   if (campo.tipo === 'ano') return vazio ? 'Escreve o ano, por exemplo ' + ex + '.' : 'Escreve o ano com quatro algarismos, por exemplo ' + ex + '.';
+  if (campo.tipo === 'escolha') return 'Escolhe uma das opções.';
+  if (campo.tipo === 'data') return vazio ? 'Escreve a data, por exemplo ' + ex + '.' : 'Não se lê como uma data. Escreve-a como ' + ex + '.';
+  if (campo.tipo === 'inteiro') {
+    if (fora) return 'Escreve um número de ' + campo.min + ' a ' + campo.max + '.';
+    return vazio ? 'Escreve um número, por exemplo ' + ex + '.' : 'Escreve só o número, sem casas decimais, por exemplo ' + ex + '.';
+  }
   return vazio ? 'Escreve um valor em euros, por exemplo ' + ex + '.' : 'Não se lê como um valor em euros. Escreve só o número, por exemplo ' + ex + '.';
 }
 
@@ -1423,18 +1459,20 @@ function erroDoCampo(campo, vazio) {
    campo, o erro de cada um, e o resultado do `calcular` do guia quando
    todos se leem. Sem nenhum dos campos na consulta, não houve pedido: nada
    de erros nem de resultado.
+   Uma escolha com `omissao` vem marcada nessa opção enquanto não houve
+   pedido (um formulário novo).
    Recebe: calc — o GUIA.calculadora; consulta — URLSearchParams (ou null).
-   Devolve: {enviado, campos: [{campo, escrito, erro}], resultado, erro} —
-   resultado são as linhas e a nota do calcular, erro a frase de um erro
-   que não é de um campo só. */
+   Devolve: {enviado, campos: [{campo, escrito, valor, erro}], resultado,
+   erro} — resultado é o que o calcular devolveu (as linhas, a tabela, as
+   notas), erro a frase de um erro que não é de um campo só. */
 export function lerCalculadora(calc, consulta) {
   const q = consulta || new URLSearchParams();
   const enviado = calc.campos.some((c) => q.has(c.nome));
   const campos = calc.campos.map((c) => {
-    const escrito = (q.get(c.nome) || '').slice(0, 40);
-    const lido = lerValor(c.tipo, escrito);
+    const escrito = (q.get(c.nome) || (!enviado && c.tipo === 'escolha' && c.omissao ? c.omissao : '')).slice(0, 40);
+    const lido = lerValor(c.tipo, escrito, c);
     let erro = '';
-    if (enviado && lido.ilegivel) erro = erroDoCampo(c, false);
+    if (enviado && lido.ilegivel) erro = erroDoCampo(c, false, lido.fora);
     else if (enviado && lido.valor == null && !c.opcional) erro = erroDoCampo(c, true);
     return { campo: c, escrito, valor: lido.valor, erro };
   });
@@ -1451,7 +1489,7 @@ export function lerCalculadora(calc, consulta) {
     const alvo = campos.find((x) => x.campo.nome === saida.campo);
     if (alvo) alvo.erro = saida.erro;
     else r.erro = saida.erro;
-  } else if (saida && Array.isArray(saida.linhas)) r.resultado = saida;
+  } else if (saida && (Array.isArray(saida.linhas) || saida.tabela)) r.resultado = saida;
   return r;
 }
 
@@ -1463,8 +1501,16 @@ function valorDoResultado(l, cx) {
   return comLigacoes(String(l.valor), cx);
 }
 
+/* A calculadora do guia vai por POST? Só a que o pede (`metodo: 'post'`):
+   as que pedem dados pessoais. As outras ficam em GET, que se pode guardar
+   e partilhar como ligação (a da renda).
+   Recebe: guia — os dados do guia. Devolve: true ou false. */
+export function calculadoraPorPost(guia) {
+  return !!(guia && guia.calculadora && guia.calculadora.metodo === 'post');
+}
+
 /* A calculadora do guia (o bloco `calculadora`), sem JavaScript: um
-   formulário GET para a própria página, que volta à âncora dela; o servidor
+   formulário GET (ou POST, calculadoraPorPost) para a própria página, que volta à âncora dela; o servidor
    lê a consulta (lerCalculadora), e o mesmo bloco mostra o que se escreveu
    em cada campo, o erro junto do campo (aria-invalid e aria-describedby,
    com o aviso da casa à frente: a cor e a forma, para o escuro forçado do
@@ -1472,6 +1518,20 @@ function valorDoResultado(l, cx) {
    formulários da app: o rótulo por cima, o * vermelho do obrigatório, o
    «(opcional)» no rótulo do que não é, o placeholder «Ex: …», e o teclado
    dos números (inputmode). O «Limpar» volta à página sem a consulta.
+   Desde o simulador do IRS (KAN-197), para qualquer guia: a `ajuda` de um
+   campo (uma linha por baixo dele, com o «Em branco: …» de um valor por
+   omissão, ligada ao campo por aria-describedby); o `grupo` (os campos
+   seguidos com o mesmo grupo vão num <fieldset> com o nome dele, para um
+   formulário comprido se ler por partes); a `data` num <input type="date">
+   (o seletor do telemóvel; as datas não levam exemplo); a `escolha` em
+   botões de opção dentro de um <fieldset> com a pergunta na <legend>, cada
+   opção um cartão de 48 px que se toca inteiro, a escolhida pela frente (o
+   contorno e a tinta cobalto, além do ponto do botão), que o escuro forçado
+   do Samsung Internet deixa; e o resultado com uma tabela (resultadoDaCalculadora).
+   Uma calculadora que pede dados pessoais (os salários do simulador do IRS)
+   leva `metodo: 'post'`: o formulário vai por POST, e os valores não ficam
+   no endereço nem no histórico do browser; o index.js lê o corpo do pedido
+   e passa-o como a consulta (calculadoraPorPost).
    Recebe: nivel — o nível do título; cx — o guia que se desenha (com a
    consulta do pedido). Devolve: o HTML do bloco. */
 function calculadora(nivel, cx) {
@@ -1479,37 +1539,85 @@ function calculadora(nivel, cx) {
   if (!calc) throw new Error('o guia ' + cx.guia.slug + ' tem o bloco calculadora sem GUIA.calculadora');
   const lido = lerCalculadora(calc, cx.consulta);
   const acao = CAMINHO_GUIAS + '/' + cx.guia.slug;
+  const metodo = calculadoraPorPost(cx.guia) ? 'post' : 'get';
   const campo = (x) => {
     const c = x.campo, id = 'calc-' + c.nome;
-    const invalido = x.erro ? ` aria-invalid="true" aria-describedby="${id}-erro"` : '';
+    const descr = [c.ajuda ? id + '-ajuda' : '', x.erro ? id + '-erro' : ''].filter(Boolean).join(' ');
+    const ajuda = c.ajuda ? `
+          <p class="campo-ajuda" id="${id}-ajuda">${comLigacoes(c.ajuda, cx)}</p>` : '';
+    const erro = x.erro ? `
+          <p class="erro-campo" id="${id}-erro">${icone(AVISO, 'aviso')}<span>${esc(x.erro)}</span></p>` : '';
+    const marca = c.opcional ? ' (opcional)' : '<span class="req">*</span>';
+    if (c.tipo === 'escolha') {
+      return `<fieldset class="campo escolha" role="radiogroup" aria-labelledby="${id}-rot"${c.opcional ? '' : ' aria-required="true"'}${x.erro ? ' aria-invalid="true"' : ''}${descr ? ` aria-describedby="${descr}"` : ''}>
+          <legend id="${id}-rot">${esc(c.rotulo)}${marca}</legend>
+          <div class="opcoes">
+${c.opcoes.map((o, i) => `            <label class="opcao"><input type="radio" id="${id}-${i}" name="${esc(c.nome)}" value="${esc(o.valor)}"${o.valor === x.valor ? ' checked' : ''}><span>${esc(o.rotulo)}</span></label>`).join('\n')}
+          </div>${ajuda}${erro}
+        </fieldset>`;
+    }
+    const atributos = x.erro ? ` aria-invalid="true" aria-describedby="${descr}"` : descr ? ` aria-describedby="${descr}"` : '';
+    const entrada = c.tipo === 'data'
+      ? `<input id="${id}" name="${esc(c.nome)}" type="date" autocomplete="off" value="${esc(x.valor || x.escrito)}"${c.opcional ? '' : ' aria-required="true"'}${atributos}>`
+      : `<input id="${id}" name="${esc(c.nome)}" type="text" inputmode="${c.tipo === 'euros' ? 'decimal' : 'numeric'}" autocomplete="off" placeholder="${esc(c.exemplo)}" value="${esc(x.escrito)}"${c.opcional ? '' : ' aria-required="true"'}${atributos}>`;
     return `<div class="campo">
-          <label for="${id}">${esc(c.rotulo)}${c.opcional ? ' (opcional)' : '<span class="req">*</span>'}</label>
+          <label for="${id}">${esc(c.rotulo)}${marca}</label>
           <div class="campo-caixa${c.tipo === 'euros' ? ' euros' : ''}">
-            <input id="${id}" name="${esc(c.nome)}" type="text" inputmode="${c.tipo === 'ano' ? 'numeric' : 'decimal'}" autocomplete="off" placeholder="${esc(c.exemplo)}" value="${esc(x.escrito)}"${c.opcional ? '' : ' aria-required="true"'}${invalido}>${c.tipo === 'euros' ? '\n            <span class="unidade" aria-hidden="true">€</span>' : ''}
-          </div>${x.erro ? `
-          <p class="erro-campo" id="${id}-erro">${icone(AVISO, 'aviso')}<span>${esc(x.erro)}</span></p>` : ''}
+            ${entrada}${c.tipo === 'euros' ? '\n            <span class="unidade" aria-hidden="true">€</span>' : ''}
+          </div>${ajuda}${erro}
         </div>`;
   };
-  const res = lido.resultado;
-  const destaque = res ? Math.max(0, res.linhas.findIndex((l) => l.destaque)) : 0;
-  const resultado = res ? `
-    <div class="calc-resultado" role="status">
-      <p class="calc-res-tit">${icone(VISTO, 'sim')}<span>O resultado</span></p>
-      <dl>
-${res.linhas.map((l, i) => `        <div${i === destaque ? ' class="destaque"' : ''}><dt>${esc(l.rotulo)}</dt><dd>${valorDoResultado(l, cx)}</dd></div>`).join('\n')}
-      </dl>${res.nota ? `
-      <p class="calc-nota">${comLigacoes(res.nota, cx)}</p>` : ''}
-    </div>` : '';
+  // os campos, seguidos, partidos pelos grupos (sem grupo nenhum, uma caixa só, como antes)
+  const grupos = [];
+  lido.campos.forEach((x) => {
+    const g = grupos[grupos.length - 1];
+    if (g && g.nome === (x.campo.grupo || '')) g.campos.push(x);
+    else grupos.push({ nome: x.campo.grupo || '', campos: [x] });
+  });
+  const caixas = grupos.map((g) => (g.nome ? `<fieldset class="calc-grupo">
+        <legend class="calc-grupo-tit">${esc(g.nome)}</legend>
+        <div class="calc-campos">
+        ${g.campos.map(campo).join('\n        ')}
+        </div>
+        </fieldset>` : `<div class="calc-campos">
+        ${g.campos.map(campo).join('\n        ')}
+        </div>`)).join('\n        ');
   const erro = lido.erro ? `
     <p class="calc-erro" role="alert">${icone(AVISO, 'aviso')}<span>${esc(lido.erro)}</span></p>` : '';
   return `<div class="calc" id="calculadora">
       <h${nivel} class="calc-tit">${esc(calc.titulo)}</h${nivel}>
-      <form class="calc-form" method="get" action="${acao}#calculadora">
-        <div class="calc-campos">
-        ${lido.campos.map(campo).join('\n        ')}
-        </div>
+      <form class="calc-form" method="${metodo}" action="${acao}#calculadora">
+        ${caixas}
         <p class="calc-botoes"><button class="btn primary" type="submit">${esc(calc.botao || 'Calcular')}</button>${lido.enviado ? `<a class="btn fantasma" href="${acao}#calculadora">Limpar</a>` : ''}</p>
-      </form>${erro}${resultado}
+      </form>${erro}${lido.resultado ? resultadoDaCalculadora(lido.resultado, cx) : ''}
+    </div>`;
+}
+
+/* O resultado da calculadora: o título (o `titulo` do calcular, ou «O
+   resultado»), as linhas em pares rótulo e valor (a do `destaque` em
+   grande), a `tabela` quando o calcular a dá — várias opções lado a lado,
+   desenhada como a tabela dos guias (no telemóvel, um cartão por linha),
+   com as células de dinheiro no formato da casa e a linha do `destaque`
+   pela frente (a tinta cobalto e, no cartão, o contorno) — e as notas
+   (`nota`, e `notas` para várias), com as referências em ligação.
+   Recebe: res — {titulo, linhas, tabela: {colunas, linhas, legenda,
+   destaque}, nota, notas}; cx — o guia que se desenha.
+   Devolve: o HTML do cartão do resultado. */
+function resultadoDaCalculadora(res, cx) {
+  const linhas = res.linhas || [];
+  const destaque = Math.max(0, linhas.findIndex((l) => l.destaque));
+  const dl = linhas.length ? `
+      <dl>
+${linhas.map((l, i) => `        <div${i === destaque ? ' class="destaque"' : ''}><dt>${esc(l.rotulo)}</dt><dd>${valorDoResultado(l, cx)}</dd></div>`).join('\n')}
+      </dl>` : '';
+  const celula = (c) => (c && typeof c === 'object' ? (c.tipo === 'euros' ? (Number.isFinite(c.valor) ? eurosDaPagina(c.valor) : '—') : String(c.valor)) : String(c));
+  const tab = res.tabela ? `
+      ${tabela({ ...res.tabela, linhas: res.tabela.linhas.map((l) => l.map(celula)) }, cx)}` : '';
+  const notas = [res.nota, ...(res.notas || [])].filter(Boolean).map((n) => `
+      <p class="calc-nota">${comLigacoes(n, cx)}</p>`).join('');
+  return `
+    <div class="calc-resultado" role="status">
+      <p class="calc-res-tit">${icone(VISTO, 'sim')}<span>${esc(res.titulo || 'O resultado')}</span></p>${dl}${tab}${notas}
     </div>`;
 }
 
@@ -2496,6 +2604,34 @@ h3,h4{font-size:20px;line-height:1.25}
 .calc-resultado .destaque dd{font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-size:30px;font-weight:650;
   line-height:1.15;letter-spacing:-.02em;color:var(--accent-text)}
 .calc-nota{font-size:14px;color:var(--muted);max-width:70ch}
+/* Os campos novos do simulador (KAN-197), para qualquer guia: a linha de
+   ajuda por baixo do campo; os grupos, cada um com o nome por cima (16 e
+   600) e sem moldura, que o painel já é a moldura; a escolha numa coluna
+   inteira, com as opções em cartões de 48 px (raio 12, o dos campos) que se
+   tocam inteiros, a escolhida pela frente — o contorno e a tinta cobalto e
+   o ponto do botão na cor da marca —, a errada com o contorno do perigo, o
+   foco no cartão, e o premido da casa (.97). No resultado, a tabela das
+   opções com a linha em destaque pela tinta (e, no telemóvel, pelo
+   contorno do cartão). */
+.campo-ajuda{margin:0;font-size:14px;color:var(--muted)}
+.calc-grupo{display:flex;flex-direction:column;gap:12px;min-width:0;margin:0;padding:0;border:0}
+.calc-grupo-tit{padding:0;margin-bottom:12px;font-size:16px;font-weight:600;color:var(--ink)}
+.campo.escolha{flex-basis:100%;max-width:none;margin:0;padding:0;border:0}
+.campo.escolha legend{padding:0;margin-bottom:8px;font-size:14px;font-weight:600;color:var(--ink)}
+.opcoes{display:flex;flex-wrap:wrap;gap:8px}
+.opcao{display:flex;align-items:center;gap:12px;flex:1 1 220px;min-height:48px;padding:8px 16px;border:1px solid var(--line2);
+  border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:transform var(--rapido) var(--curva),border-color var(--rapido) var(--curva),color var(--rapido) var(--curva)}
+/* o botão de opção é o do sistema, na cor da marca: tira-se-lhe o desenho da caixa dos campos (.campo input) */
+.campo .opcao input{flex:none;width:20px;height:20px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:none;
+  box-shadow:none;-webkit-appearance:radio;appearance:auto;accent-color:var(--accent)}
+.campo .opcao input:focus-visible{outline:none}
+.opcao:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);color:var(--accent-text);font-weight:600}
+.opcao:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.opcao:active{transform:scale(.97)}
+.escolha[aria-invalid="true"] .opcao{border-color:var(--danger)}
+.calc-resultado .tabela{margin-top:4px}
+.tabela tr.destaque th,.tabela tr.destaque td{color:var(--accent-text);font-weight:600}
 
 /* ------------------------------------------------------------ a minuta
    A carta para copiar: o aviso de que é uma proposta (a caixa âmbar das
@@ -2694,6 +2830,7 @@ body:has(> .topo-seta) .rodape{padding-bottom:calc(80px + var(--inset-bottom))}
   .guia-item:hover{border-color:var(--accent)}
   .guia-item:hover .guia-ler{text-decoration:underline;text-underline-offset:3px}
   .campo input:hover:not(:focus){border-color:var(--muted)}
+  .opcao:hover:not(:has(input:checked)){border-color:var(--muted)}
   .fecho a.btn.claro:hover{background:var(--fecho-botao-hover);border-color:var(--fecho-botao-hover)}
   .indice a:hover,.rodape a:hover{text-decoration:underline}
   .caminho a:hover{text-decoration-color:currentColor}
@@ -2719,6 +2856,8 @@ body:has(> .topo-seta) .rodape{padding-bottom:calc(80px + var(--inset-bottom))}
   .tabela[data-cartoes] tbody th{padding:0 0 4px;border:0}
   .tabela[data-cartoes] td{padding:8px 0 0;border:0}
   .tabela[data-cartoes] td::before{content:attr(data-col);display:block;color:var(--muted);font-size:14px}
+  .tabela[data-cartoes] tbody tr.destaque{border:2px solid var(--accent)}
+  .tabela[data-cartoes] tr.destaque td::before{font-weight:400}
   .guia-item{flex-direction:column;gap:12px}
 }
 @media(max-width:480px){
@@ -2794,6 +2933,8 @@ a.btn[aria-current="page"]{color:var(--accent-text);text-decoration:underline;te
   .pergunta[open] .pergunta-r{animation:pergunta-funde .2s ease}}
 /* a seta do topo, com «menos movimento»: entra e sai só pela opacidade, e não encolhe ao premir */
 @media(prefers-reduced-motion:reduce){.topo-seta,.topo-seta:active{transform:none}}
+/* as opções da calculadora, com «menos movimento»: não encolhem ao premir */
+@media(prefers-reduced-motion:reduce){.opcao:active{transform:none}}
 /* o salto da seta do topo desliza; com «menos movimento», salta. Só quando o
    alvo é o #topo (o :target muda antes de o salto começar): no html inteiro,
    uma página aberta já com âncora (a calculadora volta com #calculadora, uma
