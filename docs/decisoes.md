@@ -171,6 +171,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-03 · O guia «Comunicar o contrato às Finanças» (KAN-200)
 - 2026-12-07 · O nome de outro guia leva a esse guia (KAN-225)
 - 2026-12-07 · O passo de entrar num serviço do Portal leva a esse serviço (KAN-224)
+- 2026-12-07 · As páginas públicas usam a marca da app, a casa (KAN-226)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5565,3 +5566,11 @@ página desse serviço («Não necessariamente todos os passos, mas o passo de a
 comunicação do contrato). Os endereços dos serviços são os que a AT liga nas páginas de apoio do contrato de
 arrendamento urbano e dos recibos de renda e no mapa dos serviços do Portal, abertos a 2026-12-07: cada um
 redireciona para a autenticação da AT (acesso.gov.pt) com o caminho do serviço, e abre-o depois da entrada.
+
+## 2026-12-07 · As páginas públicas usam a marca da app, a casa (KAN-226)
+
+A montra, os guias, os documentos legais e a entrada de teste desenhavam outra marca (o quadrado cobalto com dois
+arcos brancos em gradiente), e a app, a APK e o ícone usam a casa. O Martinho, dentro da APK num guia: «O icon do
+rendorium na montra de dev não é o correto. Deve ser a casa» (KAN-226). Passam a desenhar a casa do cabeçalho da app,
+com a mesma proporção; o mosaico das capas (os arcos e os pontos) fica, porque é desenho e não a marca. O back office
+(equipa-vista.js, docs-vista.js) ainda tem os arcos: não é página pública e ficou fora deste cartão.

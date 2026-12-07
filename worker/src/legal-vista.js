@@ -21,6 +21,15 @@ import { CSP_ESTRITA } from './lib/http.js';
 
 const APP = 'https://app.rendorium.com';
 
+/* A marca: o quadrado cobalto com a casa branca do cabeçalho da app (o
+   mesmo desenho do index.html, na .brand .marca, e da landing.js:marca)
+   (KAN-226). O tamanho vem do CSS (.mark); a casa ocupa 60 % do quadrado.
+   Devolve: o HTML do <span class="mark">, escondido dos leitores de ecrã. */
+function marca() {
+  return '<span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' +
+    '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-5h5v5"/></svg></span>';
+}
+
 const DOCS = {
   termos: {
     campo: 'termos',
@@ -69,7 +78,7 @@ ${cabecaRaiz}
 </head><body>
 <div class="faixa-topo">
   <header>
-    <a class="marca" href="${inicio}"><span class="mark" aria-hidden="true"></span><span>Rendorium</span></a>
+    <a class="marca" href="${inicio}">${marca()}<span>Rendorium</span></a>
     <a class="btn" href="${APP}">Abrir a app</a>
   </header>
 </div>
@@ -86,7 +95,7 @@ ${cabecaRaiz}
   </noscript>
 </main>
 <footer class="wrap">
-  <span class="rodape-marca"><span class="mark" aria-hidden="true"></span><span>© ${new Date().getFullYear()} Rendorium</span></span>
+  <span class="rodape-marca">${marca()}<span>© ${new Date().getFullYear()} Rendorium</span></span>
   <a href="${inicio}">Início</a>
   <a href="${d.outro[0]}">${d.outro[1]}</a>
   <a href="${APP}">Abrir a app</a>
@@ -122,7 +131,7 @@ export const CSS_LEGAL = `/* As letras da app, auto-alojadas (a CSP só deixa fo
 :root{color-scheme:light dark;
   --bg:#F2F3F6;--card:#FFFFFF;--tint:#F6F7F9;--ink:#121826;--muted:#4F586B;--line:#E2E5EB;--line2:#CDD2DB;
   --accent:#2952D9;--accent-text:#1D3FB0;--blur:rgba(242,243,246,.94);
-  --marca:#2952D9;--marca-arco:#FFFFFF}
+  --marca:#2952D9;--marca-casa:#FFFFFF}
 @media(prefers-color-scheme:dark){:root{
   --bg:#0B111E;--card:#141C2C;--tint:#1A2335;--ink:#E9EDF5;--muted:#AEB7C9;--line:#253049;--line2:#33405C;
   --accent:#7C9BFF;--accent-text:#B5C6FF;--blur:rgba(11,17,30,.92)}}
@@ -143,11 +152,13 @@ header{display:flex;align-items:center;gap:10px;max-width:820px;margin:0 auto;mi
   padding:0 clamp(16px,4vw,32px)}
 .marca{display:flex;align-items:center;gap:10px;min-height:44px;margin-right:auto;color:var(--ink);text-decoration:none;
   font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-weight:650;font-size:20px;letter-spacing:-.02em}
-/* a marca da app: o quadrado cobalto com dois arcos brancos, em CSS (os arcos
-   em percentagem do raio, para servir aos 30 e aos 22 px) */
-.mark{display:block;flex:none;width:30px;height:30px;border-radius:8px;
-  background:radial-gradient(circle at 0 0,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),
-    radial-gradient(circle at 100% 100%,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),var(--marca)}
+/* a marca da app (estilos.css:.marca): o quadrado cobalto com a casa branca
+   ao centro (legal-vista.js:marca), em 60 % do quadrado, para servir aos 30
+   e aos 22 px */
+.mark{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;
+  background:var(--marca);color:var(--marca-casa)}
+.mark svg{display:block;width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
 a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;
   border:1px solid var(--line2);background:var(--card);color:var(--ink);text-decoration:none;
   font-weight:600;font-size:15px;white-space:nowrap}

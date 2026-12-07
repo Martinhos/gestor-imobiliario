@@ -152,6 +152,16 @@ const DOCUMENTO = 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6';
 // a gaveta do cabeçalho (a mesma da montra, landing.js:gavetaDoCabecalho): as riscas e o chevron
 const MENU = 'M4 7h16M4 12h16M4 17h16';
 const SEGUIR = 'M9 6l6 6-6 6';
+
+/* A marca: o quadrado cobalto com a casa branca do cabeçalho da app (o
+   mesmo desenho do index.html, na .brand .marca, e da landing.js:marca),
+   e não outra marca só das páginas públicas (KAN-226). O tamanho vem do
+   CSS de cada sítio (.mark); a casa ocupa 60 % do quadrado, como na app.
+   Devolve: o HTML do <span class="mark">, escondido dos leitores de ecrã. */
+function marca() {
+  return '<span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' +
+    '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-5h5v5"/></svg></span>';
+}
 // o copiar da carta (KAN-212): a folha da frente e a de trás, a espreitar por cima e à esquerda
 const COPIAR = 'M11 9h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4';
 // o chevron de cada pergunta frequente (KAN-213): para baixo fechada, para cima aberta (roda no CSS)
@@ -1684,7 +1694,7 @@ export const GUIAO_GUIA = String.raw`(function () {
 function cartaoDaApp(a, nivel, cx) {
   const id = 'app-' + (++cx.n);
   return `<aside class="app-cartao" aria-labelledby="${id}">
-      <span class="mark" aria-hidden="true"></span>
+      ${marca()}
       <div class="app-texto">
         <h${nivel} id="${id}">${esc(a.titulo)}</h${nivel}>
         <p>${comLigacoes(a.texto, cx)}</p>
@@ -1981,7 +1991,7 @@ function cabecalhoDasPaginas(inicio, naLista) {
   return `<a class="saltar" href="#conteudo">Saltar para o conteúdo</a>
 <div class="faixa-topo">
   <header>
-    <a class="marca" href="${inicio}"><span class="mark" aria-hidden="true"></span><span>Rendorium</span></a>
+    <a class="marca" href="${inicio}">${marca()}<span>Rendorium</span></a>
     <a class="btn fantasma em-linha guias" href="${CAMINHO_GUIAS}"${atual}>Guias</a>
     <a class="btn fantasma em-linha entrar" href="${APP}">Entrar</a>
     <a class="btn primary" href="${APP}/?criar=1">Criar conta</a>
@@ -2034,7 +2044,7 @@ function fimDasPaginas(fecho, inicio, qa, cx, seta = '') {
   </section>
 </main>
 ${seta}<footer class="wrap rodape">
-  <span class="rodape-marca"><span class="mark" aria-hidden="true"></span><span>© ${new Date().getFullYear()} Rendorium</span></span>
+  <span class="rodape-marca">${marca()}<span>© ${new Date().getFullYear()} Rendorium</span></span>
   <a href="${inicio}">Início</a>
   <a href="${CAMINHO_GUIAS}">Guias</a>
   <a href="/termos">Termos e Condições</a>
@@ -2220,7 +2230,7 @@ export const CSS_GUIA = `/* As letras da app, auto-alojadas (a CSP só deixa fon
   --ink:#121826;--muted:#4F586B;--faint:#687083;--line:#E2E5EB;--line2:#CDD2DB;
   --accent:#2952D9;--accent-ink:#FFFFFF;--accent-soft:#E9EEFC;--accent-text:#1D3FB0;--accent-press:#1D3FB0;
   --in:#16775A;--in-soft:#E2F3EB;--warn:#8F5600;--warn-soft:#FFF1D1;--danger:#B42318;--danger-soft:#FDE8E6;
-  --blur:rgba(242,243,246,.94);--marca:#2952D9;--marca-arco:#FFFFFF;
+  --blur:rgba(242,243,246,.94);--marca:#2952D9;--marca-casa:#FFFFFF;
   --fecho-fundo:#2952D9;--fecho-tinta:#FFFFFF;--fecho-sub:#DCE4FB;
   --fecho-botao:#FFFFFF;--fecho-botao-tinta:#1D3FB0;--fecho-botao-hover:#E9EEFC;
   --rapido:.12s;--medio:.2s;--curva:cubic-bezier(.22,1,.36,1);--curva-sai:cubic-bezier(.4,0,1,1);
@@ -2263,10 +2273,13 @@ header{display:flex;align-items:center;gap:8px;max-width:820px;margin:0 auto;min
   padding:0 clamp(16px,4vw,32px)}
 .marca{display:flex;align-items:center;gap:8px;min-height:44px;margin-right:auto;color:var(--ink);text-decoration:none;
   font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-weight:650;font-size:20px;letter-spacing:-.02em}
-/* a marca da app: o quadrado cobalto com dois arcos brancos, em CSS */
-.mark{display:block;flex:none;width:30px;height:30px;border-radius:8px;
-  background:radial-gradient(circle at 0 0,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),
-    radial-gradient(circle at 100% 100%,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),var(--marca)}
+/* a marca da app (estilos.css:.marca): o quadrado cobalto com a casa branca
+   ao centro (guia-vista.js:marca), em 60 % do quadrado, para servir aos 30,
+   44 e 24 px; o traço de 1,8 na grelha de 24 escala com ela */
+.mark{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;
+  background:var(--marca);color:var(--marca-casa)}
+.mark svg{display:block;width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
 
 /* os botões da montra: os da app, 44 px e raio 12 (o <button> da calculadora também) */
 a.btn,button.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;
