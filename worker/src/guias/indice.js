@@ -20,9 +20,10 @@ import { GUIA as ACABAR_O_CONTRATO } from './acabar-o-contrato.js';
 import { GUIA as ARRENDAR_QUARTOS } from './arrendar-quartos.js';
 import { GUIA as IMI_E_AIMI } from './imi-e-aimi.js';
 import { GUIA as SIMULADOR_IRS } from './simulador-irs-rendas.js';
+import { GUIA as MAIS_VALIAS } from './mais-valias-casa-arrendada.js';
 
 // os guias, pela ordem da lista: o do IRS primeiro, que é o que mais se procura
-export const GUIAS = [GUIA_IRS, ATUALIZAR_A_RENDA, RENDA_MODERADA, RENDA_EM_ATRASO, RECIBOS_DE_RENDA, COMUNICAR_O_CONTRATO, ACABAR_O_CONTRATO, ARRENDAR_QUARTOS, IMI_E_AIMI, SIMULADOR_IRS];
+export const GUIAS = [GUIA_IRS, ATUALIZAR_A_RENDA, RENDA_MODERADA, RENDA_EM_ATRASO, RECIBOS_DE_RENDA, COMUNICAR_O_CONTRATO, ACABAR_O_CONTRATO, ARRENDAR_QUARTOS, IMI_E_AIMI, SIMULADOR_IRS, MAIS_VALIAS];
 
 /* Um guia do registo pelo endereço.
    Recebe: slug — o que vem depois de /guias/ (texto).

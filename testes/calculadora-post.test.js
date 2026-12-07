@@ -25,7 +25,7 @@ const comResultado = (h) => /class="calc-res/.test(h);
 
 describe('a calculadora do simulador vai por POST, e a da renda por GET', () => {
   test('só o simulador pede o POST; o formulário de cada um leva o método dele', async () => {
-    assert.deepEqual(GUIAS.filter(calculadoraPorPost).map((g) => g.slug), ['simulador-irs-rendas']);
+    assert.deepEqual(GUIAS.filter(calculadoraPorPost).map((g) => g.slug), ['simulador-irs-rendas', 'mais-valias-casa-arrendada']);
     const sim = await paginaGuia({ raiz: true, guia: guiaPorSlug('simulador-irs-rendas'), guias: GUIAS }).text();
     assert.match(sim, /<form class="calc-form" method="post" action="\/guias\/simulador-irs-rendas#calculadora">/);
     const renda = await paginaGuia({ raiz: true, guia: guiaPorSlug('atualizar-a-renda'), guias: GUIAS }).text();
