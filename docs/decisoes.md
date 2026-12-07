@@ -170,7 +170,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-03 · A fila do kanban.mjs conta como a pílula (KAN-222)
 - 2026-12-03 · O guia «Comunicar o contrato às Finanças» (KAN-200)
 - 2026-12-07 · O nome de outro guia leva a esse guia (KAN-225)
-- 2026-12-07 · O passo de entrar num serviço do Portal leva a esse serviço (KAN-224)
+- 2026-12-07 · O passo de entrar num serviço do Portal leva à entrada do Portal (KAN-224)
 - 2026-12-07 · As páginas públicas usam a marca da app, a casa (KAN-226)
 - 2026-12-07 · A APK escreve as margens em todas as páginas (KAN-218, KAN-223)
 - 2026-12-07 · O guia «Acabar o contrato» (KAN-201)
@@ -5573,13 +5573,23 @@ para quem lê não perder o sítio onde estava. Os guias passaram a ter um terce
 paginaGuias: o guia-vista.js não pode importar o worker/src/guias/indice.js, que importa dele o GUIA_IRS, e o ciclo deixava o GUIAS
 por inicializar quando o guia-vista.js carrega primeiro.
 
-## 2026-12-07 · O passo de entrar num serviço do Portal leva a esse serviço (KAN-224)
+## 2026-12-07 · O passo de entrar num serviço do Portal leva à entrada do Portal (KAN-224)
 
 Num ticket de QA de 2026-12-03, o Martinho pediu que o passo de aceder a um serviço do Portal das Finanças leve à
 página desse serviço («Não necessariamente todos os passos, mas o passo de aceder ao serviço específico», incluindo a
 comunicação do contrato). Os endereços dos serviços são os que a AT liga nas páginas de apoio do contrato de
 arrendamento urbano e dos recibos de renda e no mapa dos serviços do Portal, abertos a 2026-12-07: cada um
 redireciona para a autenticação da AT (acesso.gov.pt) com o caminho do serviço, e abre-o depois da entrada.
+
+No mesmo dia, o Martinho abriu a ligação dos recibos na APK. Entrou com a CMD e com o NIF e a senha, e o Portal deu
+uma página de erro: «O link está a dar erro. Faço login com as credenciais (cmd e nif/password) e dá uma página de
+erro». O endereço era o que a própria AT publica, e sem sessão leva à autenticação com o caminho do serviço. O erro só
+aparece depois da entrada, e não se reproduz sem as credenciais dele. Das três saídas (mandar a captura, ligar à
+entrada do Portal, tirar as ligações), o Martinho escolheu ligar à entrada do Portal. O passo passa a dizer o caminho
+no menu e o que escrever na pesquisa, e perde-se o salto direto ao serviço. Os caminhos confirmaram-se a 2026-12-07 no
+mapa do Portal (sitfiscal.portaldasfinancas.gov.pt/geral/siteMap) e na pesquisa pública
+(sitfiscal.portaldasfinancas.gov.pt/geral/search), sem entrar.
+
 
 ## 2026-12-07 · As páginas públicas usam a marca da app, a casa (KAN-226)
 

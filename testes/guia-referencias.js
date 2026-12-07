@@ -5,8 +5,8 @@
 // (ofícios-circulados, informações vinculativas, instruções, folhetos, o
 // Portal) liga à AT. Desde os guias de 2026-12-02 também valem as outras
 // fontes oficiais que eles citam: o INE (os índices de preços), o Portal da
-// Habitação do IHRU e o Parlamento (as propostas de lei); desde o KAN-224, os
-// serviços do Portal das Finanças a que leva o passo de entrar num serviço. Este módulo diz o
+// Habitação do IHRU e o Parlamento (as propostas de lei); desde o KAN-224, a
+// entrada do Portal das Finanças, a que leva o passo de entrar num serviço. Este módulo diz o
 // que conta como referência e onde cada ligação pode levar; usa-o o
 // testes/guia-ligacoes.test.js, em todos os guias. Não é um teste (não acaba
 // em .test.js): o npm test não o corre sozinho.
@@ -17,10 +17,13 @@ export const DOMINIOS_AT = ['info.portaldasfinancas.gov.pt', 'irs.portaldasfinan
 export const DOMINIOS_INE = ['www.ine.pt', 'ine.pt'];
 export const DOMINIOS_IHRU = ['www.portaldahabitacao.pt', 'portaldahabitacao.pt'];
 export const DOMINIOS_PARLAMENTO = ['www.parlamento.pt', 'parlamento.pt', 'app.parlamento.pt'];
-// os serviços do Portal das Finanças a que um passo dos guias leva (KAN-224): são da AT, que os liga nas páginas de
-// apoio (o contrato de arrendamento urbano, os recibos de renda) e no mapa dos serviços do Portal
-// (sitfiscal.portaldasfinancas.gov.pt/geral/siteMap); cada um pede a entrada no Portal (acesso.gov.pt) e depois abre
-export const DOMINIOS_PORTAL = ['imoveis.portaldasfinancas.gov.pt', 'oa.portaldasfinancas.gov.pt'];
+// a entrada do Portal das Finanças, a que leva um passo dos guias (KAN-224): o «Iniciar Sessão» da página inicial do
+// Portal, que pede a entrada (acesso.gov.pt) e abre a área pessoal; o passo diz o caminho no menu e o que escrever na
+// pesquisa do Portal. As ligações diretas aos serviços (imoveis. e oa.portaldasfinancas.gov.pt) davam uma página de
+// erro depois da entrada (o Martinho, 2026-12-07), e já não são fontes dos guias
+export const DOMINIOS_PORTAL = ['sitfiscal.portaldasfinancas.gov.pt'];
+// os serviços que pedem a entrada e que um guia já não liga
+export const DOMINIOS_DOS_SERVICOS = ['imoveis.portaldasfinancas.gov.pt', 'oa.portaldasfinancas.gov.pt'];
 
 /* O que, no texto, é uma referência a uma fonte: um artigo, um número ou uma
    alínea, um diploma, um código, o EBF, o NRAU, um ofício-circulado, um
@@ -66,10 +69,11 @@ const DA_LEI = /artigo|Decreto-Lei|\bLei\b|Portaria|Código|Estatuto|Regime|\bAv
 const DO_PARLAMENTO = /Proposta de Lei|Projeto de Lei|Assembleia da República|\bParlamento\b/;
 const DO_INE = /\bINE\b|Instituto Nacional de Estatística/;
 const DO_IHRU = /\bIHRU\b|Instituto da Habitação|Portal da Habitação/;
-// um serviço do Portal das Finanças, decidido antes de todos: o caminho dos menus («Contratos › Comunicar contrato»)
-// ou o nome da opção como o Portal a escreve («Comunicar Cessação», «Consultar contrato»), no texto; e, na lista das
-// fontes, «Portal das Finanças, serviço «…»»
-const DO_PORTAL = /›|^(?:Comunicar|Consultar|Emitir|Preencher)\b|^Portal das Finanças, serviço «/;
+// a entrada do Portal das Finanças, decidida antes de todos (o «Portal das Finanças» também diria AT): no texto, a
+// ligação «Portal das Finanças» sozinha; na lista das fontes, «Portal das Finanças, a entrada …». Um caminho dos menus
+// («Contratos › Comunicar Inicio») ou o nome de uma opção numa ligação é um serviço, que já não se liga (KAN-224)
+const DO_PORTAL = /^Portal das Finanças$|^Portal das Finanças, a entrada\b/;
+const DE_UM_SERVICO = /›|^(?:Comunicar|Consultar|Emitir|Preencher)\b|^Portal das Finanças, serviço «/;
 
 /* O conteúdo da página, o <main>.
    Recebe: html — a página. Devolve: o HTML de dentro do <main>. */
@@ -148,9 +152,10 @@ export function guiasSemLigacao(html, guias, proprio) {
 
 /* O sítio a que uma ligação tem de levar, pelo texto dela.
    Recebe: texto — o texto da ligação.
-   Devolve: 'portal', 'parlamento', 'ine', 'ihru', 'at', 'dr' ou null (não se sabe). */
+   Devolve: 'portal', 'servico', 'parlamento', 'ine', 'ihru', 'at', 'dr' ou null (não se sabe). */
 export function tipoDaLigacao(texto) {
   if (DO_PORTAL.test(texto)) return 'portal';
+  if (DE_UM_SERVICO.test(texto)) return 'servico';
   if (DO_PARLAMENTO.test(texto)) return 'parlamento';
   if (DO_INE.test(texto)) return 'ine';
   if (DO_IHRU.test(texto)) return 'ihru';
@@ -161,15 +166,16 @@ export function tipoDaLigacao(texto) {
 
 // os domínios onde cada tipo de fonte pode estar
 const DOMINIOS_DO_TIPO = { dr: [DOMINIO_DR], at: DOMINIOS_AT, ine: DOMINIOS_INE, ihru: DOMINIOS_IHRU, parlamento: DOMINIOS_PARLAMENTO,
-  portal: DOMINIOS_PORTAL };
+  portal: DOMINIOS_PORTAL, servico: [] };
 const NOME_DO_TIPO = { dr: 'legislação fora do Diário da República', at: 'da AT fora da AT', ine: 'do INE fora do INE',
   ihru: 'do IHRU fora do Portal da Habitação', parlamento: 'do Parlamento fora do Parlamento',
-  portal: 'um serviço do Portal das Finanças fora dos serviços do Portal' };
+  portal: 'a entrada do Portal das Finanças fora da entrada do Portal',
+  servico: 'um serviço do Portal das Finanças ligado (o passo leva à entrada do Portal e diz o caminho)' };
 
 /* Tudo o que está errado nas ligações para fora: um domínio que não é de
    uma fonte oficial (o DR, a AT, o INE, o Portal da Habitação ou o
-   Parlamento, ou um serviço do Portal das Finanças), uma fonte no sítio que não é o dela (a legislação fora do DR,
-   o da AT fora da AT, …), uma ligação sem tipo, e o padrão das ligações para
+   Parlamento, ou a entrada do Portal das Finanças), uma fonte no sítio que não é o dela (a legislação fora do DR,
+   o da AT fora da AT, …), uma ligação a um serviço do Portal (KAN-224), uma ligação sem tipo, e o padrão das ligações para
    fora (outra aba, noopener noreferrer).
    Recebe: html — a página. Devolve: [texto de cada problema]. */
 export function problemasDasLigacoes(html) {

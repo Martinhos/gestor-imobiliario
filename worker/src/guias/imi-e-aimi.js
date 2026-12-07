@@ -326,8 +326,8 @@ export const GUIA = {
           'n.os 2 e 3|cimi135f}). No exemplo acima, se os 1 200 000 € forem de um casal com a opção, não há AIMI a ' +
           'pagar. Há uma só liquidação, e os dois respondem por ela ({artigo 135.º-G, n.º 2|cimi135g}).' },
         { info: [
-          'A opção entrega-se no Portal das Finanças, em {AIMI › Entregar opção casados ou em união de facto|ptaimiopcao}, ' +
-            'e a lei marca para a declaração de 1 de abril a 31 de maio ({artigo 135.º-D, n.º 4, do Código do IMI|cimi135d}). ' +
+          'A opção entrega-se no {Portal das Finanças|ptentrada}, em Adicional ao IMI › Entregar opção casados ou em união de ' +
+            'facto, e a lei marca para a declaração de 1 de abril a 31 de maio ({artigo 135.º-D, n.º 4, do Código do IMI|cimi135d}). ' +
             'A opção vale até lhe renunciares ({artigo 135.º-D, n.º 6|cimi135d}).',
           'Sem a opção, um casal em comunhão de bens pode dizer, na mesma declaração conjunta, que prédios são de ' +
             'cada um e quais são comuns; sem ela, cada um paga pelos prédios que estão em nome dele na matriz ({artigo ' +
@@ -340,9 +340,9 @@ export const GUIA = {
         { p: 'A herança indivisa paga como um todo, com o desconto dos 600 000 € (salvo nos devolutos e nas ruínas) e a taxa de 0,7 % ({artigo 135.º-C, ' +
           'n.º 2, alínea b), do Código do IMI|cimi135c}; {artigo 135.º-F, n.º 1|cimi135f}). Pode passar a pagar cada ' +
           'herdeiro pela sua quota se o cabeça de casal declarar os herdeiros e as quotas de 1 a 31 de março, e cada ' +
-          'herdeiro as confirmar de 1 a 30 de abril, no Portal das Finanças ({artigo 135.º-E|cimi135e}): o cabeça de casal em ' +
-          '{AIMI › Entregar declaração herança indivisa|ptaimiheranca}, e cada herdeiro em {AIMI › Entregar confirmação ' +
-          'herdeiros|ptaimiherdeiro}.' },
+          'herdeiro as confirmar de 1 a 30 de abril, no {Portal das Finanças|ptentrada} ({artigo 135.º-E|cimi135e}): o cabeça de ' +
+          'casal em Adicional ao IMI › Entregar declaração herança indivisa, e cada herdeiro em Adicional ao IMI › Entregar ' +
+          'confirmação herdeiros.' },
       ] },
       { grupo: 'Quando se paga', blocos: [
         { p: 'A AT liquida o AIMI em junho do ano a que respeita, com os prédios e os donos das matrizes a 1 de janeiro ' +
@@ -432,9 +432,7 @@ export const GUIA = {
     { id: 'dl159', nome: 'Diário da República, Decreto-Lei n.º 159/2006, de 8 de agosto: os prédios devolutos, versão consolidada', url: noArtigo(DL159, 'Artigo 2.º', 'Noção') },
     { id: 'cirs41', nome: 'Diário da República, Código do IRS, artigo 41.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 41.º', 'Deduções') },
     { id: 'cirs78', nome: 'Diário da República, Código do IRS, artigo 78.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 78.º', 'Deduções à coleta') },
-    { id: 'ptaimiopcao', nome: 'Portal das Finanças, serviço «AIMI - Entregar opção casados ou em união de facto» (pede a entrada no Portal)', url: 'https://imoveis.portaldasfinancas.gov.pt/adicionalimi/portal/entrega-opcao' },
-    { id: 'ptaimiheranca', nome: 'Portal das Finanças, serviço «AIMI - Entregar declaração herança indivisa» (pede a entrada no Portal)', url: 'https://imoveis.portaldasfinancas.gov.pt/adicionalimi/portal/entrega-heranca' },
-    { id: 'ptaimiherdeiro', nome: 'Portal das Finanças, serviço «AIMI - Entregar confirmação herdeiros» (pede a entrada no Portal)', url: 'https://imoveis.portaldasfinancas.gov.pt/adicionalimi/portal/entrega-confirmacao-herdeiro' },
+    { id: 'ptentrada', nome: 'Portal das Finanças, a entrada («Iniciar Sessão»), que abre a tua área pessoal', url: 'https://sitfiscal.portaldasfinancas.gov.pt/geral/dashboard' },
     { id: 'atimi', nome: 'AT, Apoio ao contribuinte: Imposto anual, IMI e AIMI (quem paga, as taxas e os prazos)', url: AT + 'apoio_ao_contribuinte/Cidadaos/Casa_e_propriedades/Imposto_anual/Paginas/default.aspx' },
     { id: 'atfaqimi', nome: 'AT, perguntas frequentes: IMI e AIMI, pagamentos, notas de cobrança', url: AT + 'apoio_contribuinte/questoes_frequentes/Pages/faqs-00255.aspx' },
     { id: 'atfolheto', nome: 'AT, folheto «Os meus direitos e deveres como proprietário de um prédio»', url: AT + 'apoio_contribuinte/Folhetos_informativos/Documents/Proprietarios_de_predios_direitos_e_deveres.pdf' },
