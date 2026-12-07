@@ -8528,6 +8528,12 @@ também —, a marca como tabela (correio.js:marca), um botão cobalto de 48px
 mesmas partes (correio.js:cartaPedidoRecebido, correio.js:cartaReporPassword,
 correio.js:cartaRespostaPedido, correio.js:cartaAtrasos).
 
+Os emails de um pedido de ajuda dizem só o que a app faz: o pedido
+acompanha-se na app (Definições › Ajuda e sugestões), numa janela só de
+leitura, e acrescenta-se alguma coisa respondendo ao próprio email, que vai
+ao suporte (o reply_to e o rodapé correio.js:RODAPE_PEDIDO). Nenhum promete
+responder na app.
+
 O único email que a app manda sem ninguém ter pedido nada é o dos planeados
 em atraso (avisos-atraso.js:resumoDosAtrasos), no cron de hora a hora, a
 partir das 9h de Lisboa (avisos-atraso.js:horaDosAvisos), numa invocação que
