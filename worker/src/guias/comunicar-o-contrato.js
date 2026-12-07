@@ -93,7 +93,7 @@ export const GUIA = {
     'Anexo F do IRS ({artigo 41.º, n.º 5, do Código do IRS|cirs41}).',
   perguntas: [
     { p: 'Como comunicar o contrato de arrendamento nas Finanças?',
-      r: 'Entras no Portal das Finanças, vais a Contratos › Comunicar contrato e preenches a declaração do imposto do ' +
+      r: 'Entras no Portal das Finanças, vais a Arrendamento › Contratos › Comunicar Inicio e preenches a declaração do imposto do ' +
         'selo ({página do contrato de arrendamento da AT|atcontrato}). Quando a submetes, a AT liquida o imposto e emite ' +
         'o documento de cobrança, para pagares até ao fim do mês seguinte ao início do arrendamento ({perguntas ' +
         'frequentes da AT, 2870|atfaqselo}). Os passos e o que precisas à mão estão em {Como se comunica no Portal das ' +
@@ -255,7 +255,8 @@ export const GUIA = {
         { p: 'Segundo a AT ({página do contrato de arrendamento da AT|atcontrato}; {perguntas frequentes da AT, ' +
           '2870|atfaqselo}):' },
         { info: [
-          'Entras no Portal das Finanças e vais a {Contratos › Comunicar contrato|ptcomunicar}.',
+          'Entras no {Portal das Finanças|ptentrada} e vais a Arrendamento › Contratos › Comunicar Inicio (é assim que o Portal o ' +
+            'escreve), ou escreves «comunicar contrato» na pesquisa do Portal.',
           'Preenches a declaração com os dados do contrato e submetes.',
           'No momento da submissão, a AT liquida o imposto do selo e emite o documento de cobrança.',
           'Pagas até ao fim do mês seguinte ao do início do arrendamento.',
@@ -266,15 +267,16 @@ export const GUIA = {
           'frequentes da AT, 1525|atfaqselo}). O guia «{Recibos de renda|/guias/recibos-de-renda}» explica como se passam.' },
       ] },
       { grupo: 'Uma alteração ou a cessação', blocos: [
-        { p: 'Uma alteração comunica-se no Portal em {Contratos › Comunicar Alteração|ptalterar}, e a cessação em {Comunicar ' +
-          'Cessação|ptcessar} ({página do contrato de arrendamento da AT|atcontrato}). Numa renda nova acordada, escolhes o ' +
+        { p: 'Uma alteração comunica-se no {Portal das Finanças|ptentrada}, em Arrendamento › Contratos › Comunicar Alteração, ' +
+          'e a cessação em Arrendamento › Contratos › Comunicar Cessação ({página do contrato de arrendamento da AT|atcontrato}). Numa renda nova acordada, escolhes o ' +
           'contrato e indicas a data a partir da qual vale a renda nova e o valor; na cessação, a data em que o contrato ' +
           'terminou ({perguntas frequentes da AT, 5069 e 5068|atfaqselo}).' },
         { p: 'Mudar o senhorio, o inquilino, o imóvel ou o tipo de contrato não se faz no Portal: entregas a declaração ' +
           'Modelo 2 no e-balcão, em IMT/IS/IUC › I.Selo › Arrendamento-Selo Contrato, ou num serviço de finanças ' +
           '({página do contrato de arrendamento da AT|atcontrato}). É o caso de quem compra uma casa já arrendada, ou ' +
           'de um inquilino que morreu ({perguntas frequentes da AT, 5028 e 5029|atfaqselo}).' },
-        { p: 'Um contrato registado por engano anula-se no Portal, em {Consultar contrato|ptconsultar}, se ainda não tiver recibos ' +
+        { p: 'Um contrato registado por engano anula-se no {Portal das Finanças|ptentrada}, em Arrendamento › Contratos › ' +
+          'Consultar Contratos, se ainda não tiver recibos ' +
           'emitidos; se tiver, anulas primeiro os recibos ({perguntas frequentes da AT, 5070|atfaqselo}).' },
       ] },
       { grupo: 'Num serviço de finanças', blocos: [
@@ -395,10 +397,7 @@ export const GUIA = {
     { id: 'atcontrato', nome: 'AT, Apoio ao contribuinte: o contrato de arrendamento urbano, a comunicação, o imposto do selo e as alterações', url: AT + 'apoio_ao_contribuinte/Cidadaos/Casa_e_propriedades/Arrendamento/Contrato%20urbano/Paginas/default.aspx' },
     { id: 'atfaqselo', nome: 'AT, perguntas frequentes: arrendamento, Imposto do Selo, contrato', url: AT_FAQ + 'faqs-00015.aspx' },
     { id: 'modelo2', nome: 'AT, instruções de preenchimento da declaração Modelo 2 do Imposto do Selo', url: AT + 'apoio_contribuinte/modelos_formularios/imposto_selo/Documents/Modelo_2_IS_Instrucoes.pdf' },
-    { id: 'ptcomunicar', nome: 'Portal das Finanças, serviço «Comunicar contrato» (pede a entrada no Portal)', url: 'https://imoveis.portaldasfinancas.gov.pt/arrendamento/criarContrato' },
-    { id: 'ptalterar', nome: 'Portal das Finanças, serviço «Comunicar Alteração» (pede a entrada no Portal)', url: 'https://imoveis.portaldasfinancas.gov.pt/arrendamento/alterarContratosForm' },
-    { id: 'ptcessar', nome: 'Portal das Finanças, serviço «Comunicar Cessação» (pede a entrada no Portal)', url: 'https://imoveis.portaldasfinancas.gov.pt/arrendamento/cessarContratosForm' },
-    { id: 'ptconsultar', nome: 'Portal das Finanças, serviço «Consultar Contratos» (pede a entrada no Portal)', url: 'https://imoveis.portaldasfinancas.gov.pt/arrendamento/consultarContratos/locador' },
+    { id: 'ptentrada', nome: 'Portal das Finanças, a entrada («Iniciar Sessão»), que abre a tua área pessoal', url: 'https://sitfiscal.portaldasfinancas.gov.pt/geral/dashboard' },
     { id: 'anexoF', nome: 'AT, Anexo F da declaração Modelo 3 e instruções de preenchimento, modelo em vigor desde janeiro de 2025', url: AT + 'apoio_contribuinte/modelos_formularios/irs/Documents/Mod_3_anexo_F.pdf' },
   ],
   calculadora: null,

@@ -8473,16 +8473,20 @@ registo, ou um guia a ligar a si próprio falham ao desenhar. O
 testes/guia-ligacoes.test.js confere em todos os guias que nenhum nome de guia
 fica entre aspas sem a ligação (testes/guia-referencias.js:guiasSemLigacao).
 
-O passo que manda entrar num serviço do Portal das Finanças (o caminho dos
-menus, «Contratos › Comunicar contrato», ou o nome da opção, «Comunicar
-Cessação») liga à página desse serviço, noutra aba, com o endereço que a própria
-AT publica nas páginas de apoio e no mapa dos serviços do Portal
-(sitfiscal.portaldasfinancas.gov.pt/geral/siteMap), e nunca à entrada genérica
-do Portal; o serviço pede a entrada no Portal e depois abre nele. Os serviços
-vão também para a lista das fontes, como «Portal das Finanças, serviço «…» (pede
-a entrada no Portal)». Só esse passo leva a ligação, e não os outros passos. Os
-serviços do Portal só podem ir a imoveis.portaldasfinancas.gov.pt e a
-oa.portaldasfinancas.gov.pt (testes/guia-referencias.js:DOMINIOS_PORTAL).
+O passo que manda entrar num serviço do Portal das Finanças liga à entrada do
+Portal, noutra aba. A entrada é o «Iniciar Sessão» da página inicial,
+https://sitfiscal.portaldasfinancas.gov.pt/geral/dashboard, que pede a
+autenticação (acesso.gov.pt) e abre a área pessoal. Na lista das fontes
+chama-se «Portal das Finanças, a entrada («Iniciar Sessão»), que abre a tua área
+pessoal». O texto do passo diz o caminho no menu como o Portal o escreve,
+separado por «›» (por exemplo «Arrendamento › Recibos de Renda › Emitir Recibo de
+Renda»). Quando ajuda, diz também o que escrever na pesquisa do Portal («emitir
+recibo de renda»). A ligação é «Portal das Finanças» e nunca o caminho. Nenhum
+guia liga diretamente a um serviço (imoveis. e oa.portaldasfinancas.gov.pt). Uma
+ligação cujo texto é um caminho do menu ou o nome de uma opção («Comunicar
+Cessação») é um serviço e falha, e a entrada só pode ir a
+sitfiscal.portaldasfinancas.gov.pt (testes/guia-referencias.js:DOMINIOS_PORTAL,
+testes/guia-referencias.js:tipoDaLigacao).
 
 A calculadora de um guia é um formulário que o servidor lê e calcula (guia-vista.js:lerCalculadora), por GET
 ou, quando pede dados pessoais (os salários do simulador do IRS), por POST (metodo: 'post',

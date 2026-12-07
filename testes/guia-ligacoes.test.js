@@ -10,14 +10,14 @@
 // e a lista com o resultado de cada um ficou no registo do KAN-164.
 // Desde o KAN-225, o nome de outro guia citado no texto também é uma
 // ligação, para esse guia, noutra aba; e desde o KAN-224, o passo de entrar
-// num serviço do Portal das Finanças leva à página desse serviço.
+// num serviço do Portal das Finanças leva à entrada do Portal e diz o caminho.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { paginaGuia, CSS_GUIA } from '../worker/src/guia-vista.js';
 import { GUIAS } from '../worker/src/guias/indice.js';
 import { referenciasSemLigacao, problemasDasLigacoes, ligacoesParaFora, tipoDaLigacao, DOMINIO_DR, guiasSemLigacao,
-  ligacoesParaGuias } from './guia-referencias.js';
+  ligacoesParaGuias, DOMINIOS_DOS_SERVICOS } from './guia-referencias.js';
 
 const html = await paginaGuia({ raiz: true }).text();
 const noTexto = ligacoesParaFora(html).filter((l) => l.classe === 'ref');
@@ -123,29 +123,46 @@ describe('as ligações de todos os guias seguem as mesmas regras', () => {
   });
 
   /* KAN-224: o passo de entrar num serviço do Portal das Finanças leva à
-     página desse serviço, com o endereço que a AT publica (nas páginas de
-     apoio do contrato e dos recibos, e no mapa dos serviços do Portal),
-     noutra aba. O serviço pede a entrada no Portal e depois abre. */
-  test('o passo de entrar num serviço do Portal leva à página desse serviço, noutra aba', async () => {
-    const IM = 'https://imoveis.portaldasfinancas.gov.pt/arrendamento/';
+     entrada do Portal (o «Iniciar Sessão», que pede a entrada e abre a área
+     pessoal), noutra aba, e diz o caminho no menu (com «›») e o que escrever
+     na pesquisa do Portal. As ligações diretas aos serviços davam uma página
+     de erro depois da entrada; nenhum guia as tem. */
+  test('o passo de entrar num serviço do Portal leva à entrada do Portal, e diz o caminho no menu', async () => {
+    const ENTRADA = 'https://sitfiscal.portaldasfinancas.gov.pt/geral/dashboard';
     const ESPERADOS = {
-      'recibos-de-renda': [['Cidadãos › Serviços › Arrendamento › Recibos de renda › Emitir recibos de renda', IM + 'consultarElementosContratos/locador'],
-        ['Cidadãos › Serviços › Modelo 44 › Preencher Declaração', 'https://oa.portaldasfinancas.gov.pt/mod44/entregar/preencher']],
-      'comunicar-o-contrato': [['Contratos › Comunicar contrato', IM + 'criarContrato'], ['Contratos › Comunicar Alteração', IM + 'alterarContratosForm'],
-        ['Comunicar Cessação', IM + 'cessarContratosForm'], ['Consultar contrato', IM + 'consultarContratos/locador']],
-      'atualizar-a-renda': [['Comunicar Alteração ao contrato', IM + 'alterarContratosForm']],
+      'recibos-de-renda': [2, ['Arrendamento › Recibos de Renda › Emitir Recibo de Renda', '«emitir recibo de renda» na pesquisa do Portal',
+        'Modelo 44 › Preencher Declaração', '«modelo 44» na pesquisa do Portal']],
+      'comunicar-o-contrato': [3, ['Arrendamento › Contratos › Comunicar Inicio', '«comunicar contrato» na pesquisa do Portal',
+        'Arrendamento › Contratos › Comunicar Alteração', 'Arrendamento › Contratos › Comunicar Cessação', 'Arrendamento › Contratos › Consultar Contratos']],
+      'atualizar-a-renda': [1, ['Arrendamento › Contratos › Comunicar Alteração']],
+      'imi-e-aimi': [2, ['Adicional ao IMI › Entregar opção casados ou em união de facto', 'Adicional ao IMI › Entregar declaração herança indivisa',
+        'Adicional ao IMI › Entregar confirmação herdeiros']],
     };
-    for (const [slug, pares] of Object.entries(ESPERADOS)) {
+    for (const [slug, [quantas, caminhos]] of Object.entries(ESPERADOS)) {
       const h = await paginaGuia({ raiz: true, guia: GUIAS.find((g) => g.slug === slug), guias: GUIAS }).text();
-      const servicos = ligacoesParaFora(h).filter((l) => l.classe === 'ref' && tipoDaLigacao(l.texto) === 'portal');
-      assert.deepEqual(servicos.map((l) => [l.texto, l.href]), pares, slug + ': as ligações aos serviços, pela ordem');
-      for (const l of servicos) assert.deepEqual([l.target, l.rel], ['_blank', 'noopener noreferrer'], slug + ': ' + l.texto);
+      const doPortal = ligacoesParaFora(h).filter((l) => l.classe === 'ref' && tipoDaLigacao(l.texto) === 'portal');
+      assert.deepEqual(doPortal.map((l) => [l.texto, l.href]), Array(quantas).fill(['Portal das Finanças', ENTRADA]),
+        slug + ': as ligações do texto ao Portal vão à entrada');
+      for (const l of doPortal) assert.deepEqual([l.target, l.rel], ['_blank', 'noopener noreferrer'], slug + ': ' + l.texto);
+      const texto = h.replace(/<[^>]+>/g, '').replace(/&laquo;/g, '«').replace(/&raquo;/g, '»');
+      for (const c of caminhos) assert.ok(texto.includes(c), slug + ': o caminho «' + c + '»');
+      assert.ok(/Portal das Finanças, a entrada/.test(texto), slug + ': a entrada na lista das fontes');
+      assert.deepEqual(problemasDasLigacoes(h), [], slug);
     }
-    // um serviço fora dos domínios do Portal, ou uma página de apoio da AT com o nome de um serviço, falha
+    // nenhum guia liga a um serviço do Portal, nem no texto nem nas fontes
+    for (const guia of [null, ...GUIAS]) {
+      const h = await paginaGuia({ raiz: true, ...(guia ? { guia, guias: GUIAS } : {}) }).text();
+      const aosServicos = ligacoesParaFora(h).filter((l) => DOMINIOS_DOS_SERVICOS.includes(new URL(l.href).host) || tipoDaLigacao(l.texto) === 'servico');
+      assert.deepEqual(aosServicos.map((l) => l.href), [], (guia ? guia.slug : 'IRS das rendas') + ': sem ligações aos serviços');
+    }
+    // controlo: a entrada fora do sítio dela, um serviço ligado, ou uma página de apoio da AT com o nome de um serviço, falha
     const ligacao = (href, texto) => '<main><a class="ref" href="' + href + '" target="_blank" rel="noopener noreferrer">' + texto + '</a></main>';
-    assert.match(problemasDasLigacoes(ligacao('https://www.idealista.pt/x', 'Contratos › Comunicar contrato')).join('\n'), /fora das fontes oficiais/);
-    assert.match(problemasDasLigacoes(ligacao('https://info.portaldasfinancas.gov.pt/x', 'Comunicar Cessação')).join('\n'), /fora dos serviços do Portal/);
-    assert.deepEqual(problemasDasLigacoes(ligacao(IM + 'criarContrato', 'Contratos › Comunicar contrato')), []);
+    assert.deepEqual(problemasDasLigacoes(ligacao(ENTRADA, 'Portal das Finanças')), []);
+    assert.match(problemasDasLigacoes(ligacao('https://www.portaldasfinancas.gov.pt/', 'Portal das Finanças')).join('\n'), /fora da entrada do Portal/);
+    assert.match(problemasDasLigacoes(ligacao('https://imoveis.portaldasfinancas.gov.pt/arrendamento/criarContrato', 'Contratos › Comunicar Inicio')).join('\n'),
+      /fora das fontes oficiais[^]*serviço do Portal das Finanças ligado/);
+    assert.match(problemasDasLigacoes(ligacao('https://info.portaldasfinancas.gov.pt/x', 'Comunicar Cessação')).join('\n'), /serviço do Portal das Finanças ligado/);
+    assert.match(problemasDasLigacoes(ligacao(ENTRADA, 'Arrendamento › Contratos › Comunicar Inicio')).join('\n'), /serviço do Portal das Finanças ligado/);
   });
 
   test('controlo: o detetor apanha o nome de um guia sem a ligação, e não o próprio guia', async () => {
