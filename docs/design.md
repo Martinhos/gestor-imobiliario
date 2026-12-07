@@ -6223,6 +6223,17 @@ sem guardar?»): fechar a janela de um ticket a meio de escrever perde o que
 se escreveu. As setas ‹ › do ticket (anterior e seguinte) ficam à direita do
 título; a seta para trás é um botão à parte, à esquerda dele.
 
+O véu de uma pilha só sobe ao abrir e só desce ao fechar. A janela de baixo
+nunca muda o seu véu quando outra abre por cima ou fecha: fica com o --veu
+inteiro, quieta. É a janela de cima (.empilhada) que traz o resto, num véu mais
+leve (--veu-pilha, alfa .3 em claro e em escuro), escolhido para dar o mesmo
+escuro final da pilha. Trocar o véu da de baixo e fazer nascer o da de cima do
+zero clareia o ecrã num frame e volta a escurecê-lo: lê-se como um piscar. Na
+camada da pílula, uma janela que fecha sai pela animação (o véu apaga-se e a
+folha desce ou desvanece, --medio com a --curva-sai) a partir do estilo que tem
+nesse instante, e só no fim deixa o DOM (equipa-qa.js:qaSaida); nunca some num
+frame. Com «menos movimento», abre e fecha sem animação.
+
 ## O hambúrguer só existe onde há gaveta
 
 A mesma família do modal, e encontrado pela mesma via: uma regra que faz duas

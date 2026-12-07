@@ -715,3 +715,10 @@ O `index.js` reencaminha (302) qualquer caminho desconhecido do rendorium.com pa
 ## A CSP não protege o /mcp, e não precisa de CORS
 
 A CSP só manda em documentos que o browser mostra; o `/mcp` responde JSON a servidores (o `harden` veste-o na mesma, sem efeito). A proteção que conta é o `Origin` (403 a outro site), que o protocolo manda contra o DNS rebinding. Não se acrescenta CORS: os assistentes chamam do servidor deles, e o Inspector no browser tem o seu proxy. A Anthropic avisa que um `Origin` estrito de mais dá «Couldn't reach the MCP server»: a lista prova-se com os clientes reais.
+
+## Um véu por janela empilhada: mudar o de baixo pisca
+Com janelas empilhadas cada uma tem o seu véu. Se, ao abrir a de cima, a de baixo passar logo a meio véu (.under .bg)
+e o véu da de cima entrar do zero com o @keyframes de entrada, o escuro total cai de uma vez (medido na pílula: de
+.66 para .30 em escuro, no primeiro frame) e só depois volta a subir (.76). No telemóvel vê-se como um piscar. A de
+baixo fica com o véu que tem; a de cima acrescenta o resto (--veu-pilha). A app ainda tem a regra antiga no
+web/estilos.css (.modal.under .bg), com o mesmo efeito.
