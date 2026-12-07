@@ -189,6 +189,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · Os 20 anos exatos são o n.º 5 do art. 72.º, nos dois regimes (KAN-239)
 - 2026-12-07 · A renovação proposta segue o 1096.º: três anos num contrato de habitação mais curto (KAN-233)
 - 2026-12-07 · O teclado vale para todas as janelas (KAN-237)
+- 2026-12-07 · O véu das janelas empilhadas da app segue o da pílula (KAN-232)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5796,3 +5797,12 @@ corrigiu a margem do rodapé e o scroll-padding do corpo só para .sheet:has(.tk
 tarefa ficaram com o corpo de 175px e com o campo a fugir para debaixo do cabeçalho a cada letra. Medido na APK
 (384×832, margens 29/48, teclado de 420px): o corpo passa de 175 para 223px, e os campos inteiros à vista depois de
 escrever de 1/3, 1/11 e 0/2 para 3/3, 11/11 e 2/2.
+
+## 2026-12-07 · O véu das janelas empilhadas da app segue o da pílula (KAN-232)
+
+O véu das janelas empilhadas da app segue o da pílula (achado no KAN-216): a de baixo fica com o --veu, e a de cima
+traz o --veu-pilha. Medido frame a frame na ficha de um movimento com o «Editar» por cima: a abrir, o escuro composto
+descia de .66 para .30 num frame (escuro; .55 para .30 em claro) e só depois subia a .76; a voltar atrás, subia de
+.76 para .88 antes de descer a .66. Agora sobe de .66 a .76 e desce de .76 a .66 sem contramão, em claro, em escuro e
+no escuro forçado; o escuro final é o mesmo. A janela de baixo fica um pouco mais à vista por baixo da de cima (o véu
+entre as duas é .3 em vez do --veu), como na pílula.

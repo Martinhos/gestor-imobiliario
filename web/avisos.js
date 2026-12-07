@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 108,
+    data: '2026-12-07',
+    titulo: 'Sem piscar nas janelas empilhadas',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Abrir uma janela por cima de outra (o «Editar» na ficha de um movimento, por exemplo) já não faz o ecrã piscar.',
+        ],
+      },
+    ],
+  },
+  {
     v: 107,
     data: '2026-12-07',
     titulo: 'As janelas com o teclado',
