@@ -511,11 +511,11 @@ export const GUIA = semQuebrasNosNumeros({
         'IRS|cirs10}): a mais-valia fica de fora se o dinheiro da venda, menos o empréstimo da casa que amortizas, for para ' +
         'outra casa para morares, entre 24 meses antes e 36 meses depois da venda. Mas só vale se a casa vendida foi a tua ' +
         'morada, comprovada pelo domicílio fiscal, nos 12 meses antes da venda, ou antes da compra da nova casa, se a ' +
-        'compraste primeiro ({alínea e) do n.º 5 do artigo 10.º|cirs10}). Uma casa que esteve arrendada nesse período não cabe.' },
+        'compraste primeiro ({alínea e) do n.º 5 do artigo 10.º|cirs10}). Numa casa que esteve arrendada nesse período, não se aplica.' },
       { cond: [
         'Moraste lá e depois arrendaste: se a arrendaste nos 12 meses antes da venda (ou da compra da nova casa, se foi ' +
-          'antes), já não cabe, salvo as circunstâncias do {n.º 26 do artigo 10.º|cirs10}.',
-        'Estava arrendada e depois passaste a morar lá: pode caber, com o domicílio fiscal na casa nos 12 meses antes da ' +
+          'antes), já não se aplica, salvo as circunstâncias do {n.º 26 do artigo 10.º|cirs10}.',
+        'Estava arrendada e depois passaste a morar lá: pode aplicar-se, com o domicílio fiscal na casa nos 12 meses antes da ' +
           'venda e as outras condições do {n.º 5 do artigo 10.º|cirs10}.',
         'Um casamento, uma união de facto, um divórcio ou mais um dependente podem dispensar os 12 meses ({artigo 10.º, ' +
           'n.º 26|cirs10}).',

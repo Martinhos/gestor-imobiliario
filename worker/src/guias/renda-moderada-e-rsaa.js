@@ -194,8 +194,8 @@ export const GUIA = {
         '({artigo 45.º-C do Estatuto dos Benefícios Fiscais|ebf45c}). O texto aprovado não diz desde quando a ' +
         'mudança conta, nem que vale para as rendas de 2026 (vê {O Orçamento do Estado para 2027|#orcamento-2027}).' },
     { p: 'Compensa englobar as rendas no IRS?',
-      r: 'Pode compensar quando os teus outros rendimentos são baixos e a taxa dos escalões que te cabe fica abaixo ' +
-        'da taxa das rendas; quanto mais altos forem, menos provável é, sobretudo contra os 10 % ({artigo 68.º do ' +
+      r: 'Pode compensar quando os teus outros rendimentos são baixos e a taxa dos escalões onde as rendas entram fica ' +
+        'abaixo da taxa das rendas; quanto mais altos forem, menos provável é, sobretudo contra os 10 % ({artigo 68.º do ' +
         'Código do IRS|cirs68}; {artigo 72.º, n.º 13|cirs72}). A escolha vale para todas as tuas rendas ({artigo ' +
         '22.º, n.º 5|cirs22}), e as rendas isentas do RSAA entram, pelo valor inteiro e sem os gastos, na conta da ' +
         'taxa dos outros rendimentos ({Decreto-Lei n.º 97/2026, anexo III, artigo 6.º, n.º 2|dl97x3}; {artigo ' +
@@ -415,7 +415,7 @@ export const GUIA = {
     { id: 'qual-compensa', titulo: 'Qual compensa: um exemplo', blocos: [
       { p: 'Um exemplo com números redondos. A casa está arrendada o ano inteiro por 750 € por mês: 9 000 € de rendas no ' +
         'ano. Pagaste 1 200 € de gastos que podes abater, 300 € de IMI e 900 € de condomínio ({artigo 41.º, n.os 2 e 5, ' +
-        'do Código do IRS|cirs41}). O rendimento líquido é 9 000 € − 1 200 € = 7 800 €. Se a renda couber no limite do ' +
+        'do Código do IRS|cirs41}). O rendimento líquido é 9 000 € − 1 200 € = 7 800 €. Se a renda não passar o limite do ' +
         'RSAA da tua tipologia e do teu concelho, as três taxas dão isto:' },
       { tabela: {
         colunas: ['A taxa', 'O IRS do ano', 'Fica para ti'],
@@ -443,8 +443,8 @@ export const GUIA = {
           'tudo as taxas gerais dos escalões ({artigo 72.º, n.º 13, do Código do IRS|cirs72}; {artigo 68.º|cirs68}). A ' +
           'escolha vale para todas as tuas rendas, e não só para as de uma casa ({artigo 22.º, n.º 5, do Código do ' +
           'IRS|cirs22}). Faz-se no quadro 6G do {Anexo F da AT|anexoF}.' },
-        { p: 'Pode compensar quando os teus outros rendimentos são baixos e a taxa dos escalões que te cabe fica abaixo da ' +
-          'taxa das rendas. Quanto mais altos forem os outros rendimentos, mais alta é essa taxa, e menos provável é que ' +
+        { p: 'Pode compensar quando os teus outros rendimentos são baixos e a taxa dos escalões onde as rendas entram fica ' +
+          'abaixo da taxa das rendas. Quanto mais altos forem os outros rendimentos, mais alta é essa taxa, e menos provável é que ' +
           'compense, sobretudo contra os 10 %. Depende do teu caso: faz as duas contas antes de escolheres.' },
         { p: 'Se tens rendas isentas do RSAA e englobas as outras, as isentas entram na conta da taxa ({Decreto-Lei ' +
           'n.º 97/2026, anexo III, artigo 6.º, n.º 2|dl97x3}).' },
