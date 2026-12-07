@@ -359,7 +359,7 @@ const DADOS = [
   'Cópia de segurança num toque e exportação para uma folha de cálculo.',
   'A conta apaga-se dentro da app, sem pedir a ninguém.',
   'Funciona sem rede e sincroniza quando ela voltar, em vários aparelhos.',
-  'Partilhas o que quiseres: um comproprietário vê as contas do imóvel; um contabilista vê os movimentos e mais nada.',
+  'Partilhas o que quiseres: um comproprietário vê as contas do imóvel; um contabilista faz o que tu decidires, num cargo que editas a qualquer altura.',
 ];
 
 /* As perguntas frequentes da montra (KAN-243): as dúvidas de quem chega pela
