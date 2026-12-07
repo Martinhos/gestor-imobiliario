@@ -1630,6 +1630,36 @@ export const AVISO_DA_MINUTA = {
     'antes de a enviares, é sempre responsabilidade tua, como senhorio.',
 };
 
+/* As palavras de cada tipo de minuta (KAN-235): uma carta envia-se, um
+   contrato assina-se. O `minuta.tipo` de um guia escolhe uma delas (sem
+   tipo, é uma carta): o aviso por cima, a linha de como se usa com o
+   botão, o nome do botão de copiar e a confirmação de que se copiou.
+   As partes são as mesmas (PARTES_DA_CARTA): num contrato, o remetente e o
+   destinatário são as partes, a saudação é a frase que o abre e o fecho a
+   dos exemplares. */
+export const TIPOS_DE_MINUTA = {
+  carta: { aviso: AVISO_DA_MINUTA, comBotao: 'Copia a carta com o botão ao canto', copiar: 'Copiar a carta', copiado: 'Carta copiada' },
+  contrato: {
+    aviso: {
+      titulo: 'Este contrato é só uma proposta',
+      texto: 'Foi escrito a partir da lei, mas não conhece a tua casa nem o teu inquilino. Confirmar o texto e adaptá-lo ' +
+        'ao teu caso, antes de o assinares, é sempre responsabilidade tua, como senhorio.',
+    },
+    comBotao: 'Copia o contrato com o botão ao canto', copiar: 'Copiar o contrato', copiado: 'Contrato copiado',
+  },
+};
+
+/* As palavras de uma minuta pelo tipo dela (TIPOS_DE_MINUTA).
+   Recebe: m — a minuta. Devolve: {aviso, comBotao, copiar, copiado}; falha
+   alto com um tipo que não existe (a página dizia «carta» de um contrato). */
+export function palavrasDaMinuta(m) {
+  const tipo = (m && m.tipo) || 'carta';
+  if (!Object.hasOwn(TIPOS_DE_MINUTA, tipo)) {
+    throw new Error('minuta «' + ((m && m.titulo) || '?') + '» com um tipo que não existe: ' + tipo + ' (' + Object.keys(TIPOS_DE_MINUTA).join(', ') + ')');
+  }
+  return TIPOS_DE_MINUTA[tipo];
+}
+
 /* As partes de uma carta portuguesa, pela ordem em que se escreve, e as que
    uma carta dos guias tem de ter (o registo e o assunto podem faltar).
    Cada parte é um texto; o corpo é uma lista de parágrafos; uma quebra de
@@ -1696,11 +1726,19 @@ export function textoDaMinuta(m) {
    carta (textoDaMinuta), para o que se copia ser o dos dados e não o que o
    browser desenhou. Sem JavaScript a carta lê-se e seleciona-se à mão, e a
    linha de como se usa diz isso; com ele, a linha fala do botão.
-   Recebe: m — a minuta (blocosDaMinuta); nivel — o nível do título; cx — o
-   guia que se desenha. Devolve: o HTML do bloco. */
+
+   Um contrato (`tipo: 'contrato'`, KAN-235) diz «contrato» no aviso, na
+   linha do botão, no nome do botão e na confirmação, que vai no
+   data-copiado do botão (palavrasDaMinuta); uma carta desenha-se como
+   sempre, sem o data-copiado (o guião diz «Carta copiada»).
+   Recebe: m — a minuta (blocosDaMinuta; o `tipo`, palavrasDaMinuta);
+   nivel — o nível do título; cx — o guia que se desenha.
+   Devolve: o HTML do bloco. */
 function minuta(m, nivel, cx) {
   const id = 'min-' + (++cx.n);
   const blocos = blocosDaMinuta(m);
+  const palavras = palavrasDaMinuta(m);
+  const copiado = palavras === TIPOS_DE_MINUTA.carta ? '' : ` data-copiado="${esc(palavras.copiado)}"`;
   const campos = (html) => html.replace(/\[([^\]\n<>]+)\]/g, '<mark class="preencher">[$1]</mark>');
   const paragrafo = (b) => {
     const html = campos(comLigacoes(b.texto, cx)).replace(/<\/mark> €/g, '</mark>&nbsp;€')
@@ -1713,13 +1751,13 @@ function minuta(m, nivel, cx) {
       <div class="nota minuta-aviso" role="note">
         ${icone(AVISO, 'aviso')}
         <div class="nota-corpo">
-          <p class="nota-tit">${esc(AVISO_DA_MINUTA.titulo)}</p>
-          <p>${esc(AVISO_DA_MINUTA.texto)}</p>
+          <p class="nota-tit">${esc(palavras.aviso.titulo)}</p>
+          <p>${esc(palavras.aviso.texto)}</p>
         </div>
       </div>
-      <p class="minuta-uso"><span class="uso-sem-botao">Seleciona e copia o texto</span><span class="uso-com-botao" hidden>Copia a carta com o botão ao canto</span> e troca o que está ${campos('[entre parênteses retos]')} pelos teus dados.</p>
+      <p class="minuta-uso"><span class="uso-sem-botao">Seleciona e copia o texto</span><span class="uso-com-botao" hidden>${esc(palavras.comBotao)}</span> e troca o que está ${campos('[entre parênteses retos]')} pelos teus dados.</p>
       <div class="minuta-folha">
-        <button class="minuta-copiar" type="button" hidden aria-label="Copiar a carta" data-texto="${esc(textoDaMinuta(m))}">${icone(COPIAR, 'copiar')}${icone(VISTO, 'visto')}</button>
+        <button class="minuta-copiar" type="button" hidden aria-label="${esc(palavras.copiar)}" data-texto="${esc(textoDaMinuta(m))}"${copiado}>${icone(COPIAR, 'copiar')}${icone(VISTO, 'visto')}</button>
         <span class="minuta-estado" aria-hidden="true"></span>
         <span class="so-leitor minuta-anuncio" role="status" aria-live="polite"></span>
         <div class="minuta-carta" role="group" aria-labelledby="${id}">
@@ -1742,7 +1780,8 @@ function temMinuta(guia) {
    (temMinuta): mostra o botão «Copiar a carta» de cada minuta quando há área
    de transferência (navigator.clipboard), troca a linha de como se usa pela
    que fala do botão, e copia o data-texto do botão (guia-vista.js:
-   textoDaMinuta). A confirmação, «Carta copiada», vê-se ao lado do botão
+   textoDaMinuta). A confirmação, «Carta copiada» (ou a do data-copiado do
+   botão, «Contrato copiado» num contrato), vê-se ao lado do botão
    (o visto no lugar do ícone e a pílula) e ouve-se (um role="status" só
    para o leitor de ecrã, ao lado da pílula); volta ao normal ao fim de
    2 s. Uma falha diz-se também, e fica 5 s: quem lê tem de a ler. Sem área de transferência não muda
@@ -1760,6 +1799,7 @@ export const GUIAO_GUIA = String.raw`(function () {
     var estado = folha.querySelector('.minuta-estado');
     var anuncio = folha.querySelector('.minuta-anuncio');
     var minuta = folha.parentNode;
+    var copiada = botao.getAttribute('data-copiado') || COPIADA;
     var espera = 0;
     if (!estado || !anuncio) return;
     Array.prototype.forEach.call(minuta.querySelectorAll('.uso-sem-botao'), function (s) { s.hidden = true; });
@@ -1786,7 +1826,7 @@ export const GUIAO_GUIA = String.raw`(function () {
       var texto = botao.getAttribute('data-texto');
       var promessa;
       try { promessa = area.writeText(texto); } catch (e) { promessa = Promise.reject(e); }
-      Promise.resolve(promessa).then(function () { mostrar('copiado', COPIADA); }, function () { mostrar('falhou', FALHOU); });
+      Promise.resolve(promessa).then(function () { mostrar('copiado', copiada); }, function () { mostrar('falhou', FALHOU); });
     });
   });
 })();

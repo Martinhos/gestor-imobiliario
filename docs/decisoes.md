@@ -184,6 +184,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · Os dados estruturados da montra (KAN-242, nascido do KAN-230)
 - 2026-12-07 · A ligação do calendário passa a porta do dev (KAN-227 reaberto)
 - 2026-12-07 · A ligação do calendário leva também as visitas e os planeados, à escolha (KAN-240)
+- 2026-12-07 · Uma minuta tem tipo: carta ou contrato (KAN-235)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5734,3 +5735,10 @@ que já a segue não começa a receber outra coisa sem ela o pedir. Os planeados
 trás a doze para a frente, e não por RRULE: o passo da app prende o dia ao fim do mês (31 de janeiro + 1 mês = 28 de
 fevereiro) e a RRULE salta esses meses. A Política diz o que a ligação leva; a versão dos Termos não muda (acrescento
 informativo, como no KAN-227).
+
+## 2026-12-07 · Uma minuta tem tipo: carta ou contrato (KAN-235)
+
+O guia «Arrendar quartos» traz um contrato para copiar. A minuta só sabia ser carta: «Esta carta é só uma proposta»,
+«antes de a enviares», «Copiar a carta». Num contrato isso está errado, porque um contrato assina-se e não se envia.
+Ficou um tipo na minuta, e não um texto livre por guia, para as palavras de cada tipo serem as mesmas em todos os guias
+e um tipo novo ser uma entrada só.

@@ -43,7 +43,10 @@
    nela e arrenda só um quarto (o artigo 41.º, n.º 4, do Código do IRS é o da
    parte com utilização independente): o guia diz a leitura prudente e que há
    dúvida. A minuta é uma proposta de contrato, com só o que o Decreto-Lei
-   n.º 160/2006 pede; vai no bloco das cartas (guia-vista.js:blocosDaMinuta).
+   n.º 160/2006 pede; vai no bloco das cartas (guia-vista.js:blocosDaMinuta),
+   com o tipo «contrato» (guia-vista.js:TIPOS_DE_MINUTA, KAN-235), para a
+   página dizer «Este contrato é só uma proposta», «antes de o assinares» e
+   «Copiar o contrato».
    O Martinho verifica o guia antes de promover, como os outros. Escrito por
    tu, como o resto da casa. */
 
@@ -364,6 +367,7 @@ export const GUIA = {
         'Troca o que está entre parênteses retos pelos teus dados e pela escolha do teu caso, e confirma o texto ' +
         'final com um advogado ou um solicitador se tiveres dúvidas.' },
       { minuta: {
+        tipo: 'contrato',
         titulo: 'Contrato de arrendamento de um quarto',
         remetente: 'Senhorio: [nome completo]\nCartão de cidadão [número] · NIF [número]\nData de nascimento [data], natural de [naturalidade], [estado civil]\nMorada: [morada completa]',
         destinatario: 'Inquilino: [nome completo]\nCartão de cidadão [número] · NIF [número]\nData de nascimento ' +
