@@ -2746,8 +2746,8 @@ escolher de novo. Os outros chamadores, sem quarto, abrem só com o imóvel. Num
 num selo roxo, a taxa, as prestações por pagar, a prestação, o que está em
 dívida hoje, o plano de amortização e a ficha da hipoteca com os documentos
 (imovel.js:imvHipotecas). As despesas fixas são linhas com quando se pagam —
-as prestações do IMI pela lei (planeados.js:imiPrestacoes) — e quanto
-(imovel.js:imvFixas).
+os meses das prestações do IMI que estão nos Planeados, ou, sem elas, os da
+nota de cada dono (planeados.js:imiPlanoDaCasa) — e quanto (imovel.js:imvFixas).
 
 A ficha do contrato é a prancheta M-Contrato (contrato.js:ctFicha), pela
 ordem das perguntas que trazem alguém lá. O topo (contrato.js:ctTopoDaFicha):
@@ -7799,8 +7799,9 @@ concelhos do INE, revisão de 2025; os nomes das freguesias só das repostas em
 2025); os proprietários e as quotas-partes
 (imovel.js:donosSect); os valores; as hipotecas, sempre abertas, para o
 capital, que é obrigatório, não ficar atrás de uma dobra; e as despesas
-fixas, com a frase das prestações do IMI escrita enquanto se escreve
-(imovel.js:imvFraseImi, imovel.js:imvImiMudou) e, por baixo do condomínio, a
+fixas, com a frase das prestações do IMI escrita enquanto se escreve, que diz
+a nota de cada dono com os imóveis que estão na app (imovel.js:imvFraseImi,
+imovel.js:imvFraseDasNotas, imovel.js:imvImiMudou) e, por baixo do condomínio, a
 regra do fundo comum de reserva, a mesma do mapa das categorias
 (imovel.js:imvFraseCondominio). Recolhidos ficam as fotos, os dados
 registais (imovel.js:imvRegistaisCampos: os do contrato em PDF, o VPT, a

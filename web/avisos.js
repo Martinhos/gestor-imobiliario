@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 110,
+    data: '2026-12-07',
+    titulo: 'O IMI nas prestações da tua nota',
+    seccoes: [
+      {
+        titulo: 'Movimentos e planeados',
+        afeta: ['movimentos', 'imoveis'],
+        itens: [
+          'As prestações do IMI nos Planeados seguem o total da tua nota, com todos os teus imóveis que estão na app, como a AT as cobra: dois imóveis de 300 € são três prestações em cada um. Um imóvel a meias conta metade na nota de cada dono, e as prestações que já pagaste ficam pagas.',
+        ],
+      },
+    ],
+  },
+  {
     v: 109,
     data: '2026-12-07',
     titulo: 'Puxar para atualizar',

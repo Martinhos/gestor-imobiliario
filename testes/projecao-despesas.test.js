@@ -71,6 +71,7 @@ describe('o IMI nas prestações da lei', () => {
   });
 
   test('acima de 500 € são três: maio, agosto e novembro, e os cêntimos que sobram ficam na primeira', () => {
+    casa.ownerIds = ['ana'];   // um dono só: a nota dele é este imóvel (KAN-231)
     casa.imi = 1000;
     app.syncPropRecs(casa);
     igual(imis().map((x) => [x.next, x.tx.amount]), [[(ANO + 1) + '-05-31', 333.34], [(ANO + 1) + '-08-31', 333.33], [ANO + '-11-30', 333.33]]);
@@ -83,7 +84,8 @@ describe('o IMI nas prestações da lei', () => {
     igual(app.imiPrestacoes(0), []);
   });
 
-  test('mudar o valor mantém o next que a pessoa acertou; mudar o número de prestações refaz', () => {
+  test('mudar o valor mantém o next que a pessoa acertou; mudar o número de prestações põe cada uma no lugar do seu mês', () => {
+    casa.ownerIds = ['ana'];   // um dono só: a nota dele é este imóvel (KAN-231)
     casa.imi = 400;
     app.syncPropRecs(casa);
     const antes = imis().map((x) => x.id);
@@ -104,11 +106,15 @@ describe('o IMI nas prestações da lei', () => {
     casa.imi = 900;
     app.syncPropRecs(casa);
     assert.equal(imis().length, 3, 'passou a três prestações');
-    assert.ok(imis().every((x) => antes.indexOf(x.id) < 0), 'refeitas do zero');
-    igual(imis().map((x) => x.next), [(ANO + 1) + '-05-31', (ANO + 1) + '-08-31', ANO + '-11-30']);
+    igual([imis()[0].id, imis()[2].id], antes, 'maio e novembro continuam os mesmos planeados, no lugar do seu mês (KAN-231)');
+    assert.ok(antes.indexOf(imis()[1].id) < 0, 'agosto nasce');
+    igual(imis().map((x) => x.next), [(ANO + 1) + '-05-10', (ANO + 1) + '-08-31', ANO + '-11-30'], 'o next acertado de maio fica');
+    igual(imis().map((x) => x.tx.propRecN), [1, 2, 3]);
+    assert.equal(imis()[2].name, 'IMI de novembro', 'o nome mudado à mão também');
     casa.imi = 80;
     app.syncPropRecs(casa);
     assert.equal(imis().length, 1);
+    assert.equal(imis()[0].id, antes[0], 'fica a de maio');
   });
 
   test('o valor a zero apaga as prestações, e o sync não as faz renascer', () => {
@@ -173,6 +179,7 @@ describe('o condomínio e o seguro', () => {
   });
 
   test('os três juntos são cinco planeados, todos do imóvel; a categoria segue a árvore', () => {
+    casa.ownerIds = ['ana'];   // um dono só: os 1 000 € são da nota dela, em três (KAN-231)
     casa.imi = 1000; casa.condominio = 55; casa.seguro = 96;
     app.syncPropRecs(casa);
     assert.equal(app.propRecsOf(casa).length, 5);
