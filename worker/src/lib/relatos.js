@@ -58,13 +58,14 @@ async function contaDoSistema(env) {
 
 // Os tokens de convite e da ligação de partilha nunca podem ficar num relato
 // (as tabelas leem-se no back office e o Discord recebe o embed): um caminho
-// /api/convite/<64 hex>, /api/ligar/<64 hex> ou um ?convite=<64 hex> perde o
-// token e fica «…».
+// /api/convite/<64 hex>, /api/ligar/<64 hex>, /api/calendario/<64 hex>/… (a
+// ligação do calendário do telemóvel, rotas/calendario.js) ou um
+// ?convite=<64 hex> perde o token e fica «…».
 // Recebe: s — o texto (um caminho, uma mensagem, um detalhe; nada vale '').
 // Devolve: o mesmo texto com cada token substituído por «…».
 export function mascararTokens(s) {
   return String(s == null ? '' : s)
-    .replace(/\/(convite|ligar)\/[a-f0-9]{64}/gi, '/$1/…')
+    .replace(/\/(convite|ligar|calendario)\/[a-f0-9]{64}/gi, '/$1/…')
     .replace(/([?&])(convite|ligar)=[a-f0-9]{64}/gi, '$1$2=…');
 }
 

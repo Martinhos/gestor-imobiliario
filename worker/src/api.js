@@ -36,6 +36,7 @@ import { rotasConexoes } from './rotas/conexoes.js';
 import { rotasColaboradores, rotasPreVisualizacao } from './rotas/colaboradores.js';
 import { rotasGrupos, rotasPreVisualizacaoGrupo } from './rotas/grupos.js';
 import { rotasFine } from './rotas/fine.js';
+import { rotasCalendario, rotasCalendarioPublico } from './rotas/calendario.js';
 import { rotasContasDeTeste } from './teste.js';
 
 export { recordReport, CATEGORIAS };
@@ -52,6 +53,7 @@ const COM_SESSAO = [
   rotasRasto,
   rotasAnexos,
   rotasFine,
+  rotasCalendario,
   rotasColaboradores,
   rotasGrupos,
   rotasCasas,
@@ -132,6 +134,11 @@ export async function handleApi(request, env, ctx) {
   // e o que uma ligação de grupo partilhado é, pelas mesmas regras
   const previaGrupo = await rotasPreVisualizacaoGrupo(c);
   if (previaGrupo) return previaGrupo;
+
+  // o calendário do telemóvel lê as tarefas sem sessão, só pelo segredo da
+  // ligação (rotas/calendario.js, KAN-227)
+  const calendario = await rotasCalendarioPublico(c);
+  if (calendario) return calendario;
 
   c.me = await getSessionUser(env, request);
   if (!c.me) return err(401, 'Sessão inválida — inicia sessão de novo.');

@@ -63,8 +63,8 @@ describe('os dados', () => {
     });
     igual(t, {
       seccoes: [{ id: 'S1', nome: 'Obras', pai: '' }],
-      itens: [{ id: 'K1', nome: 'A', seccao: '', feita: false, feitaEm: '', notas: '' },
-        { id: 'K2', nome: 'B', seccao: 'S1', feita: true, feitaEm: '2026-02-03', notas: '' }],
+      itens: [{ id: 'K1', nome: 'A', seccao: '', feita: false, feitaEm: '', notas: '', dia: '', hora: '' },
+        { id: 'K2', nome: 'B', seccao: 'S1', feita: true, feitaEm: '2026-02-03', notas: '', dia: '', hora: '' }],
     });
     igual(app.normTarefas('x'), { seccoes: [], itens: [] });
     igual(app.normTarefas([1, 2]), { seccoes: [], itens: [] });

@@ -42,7 +42,13 @@
    uma linha e largar põe-na aí. A ordem é a do array itens, e mais nada
    (tfMoverEm). Ao teclado, a pega abre o «Mover tarefa» (tfMoverTarefa). E o
    formulário escolhe a secção, ou cria uma ali mesmo («+ Criar secção…»,
-   como a categoria de um movimento), que entra no rascunho com a tarefa. */
+   como a categoria de um movimento), que entra no rascunho com a tarefa.
+
+   Uma tarefa pode ter um dia, e nele uma hora (KAN-227): por cumprir, o dia
+   vê-se na linha dela (tfDiaHtml), ela aparece nesse dia no Calendário
+   (calendario.js:calTarefas, que a abre com o tfAbrirTarefa) e no
+   calendário do telemóvel de quem o subscreveu (definicoes.js:vCalLigacao;
+   o servidor gera o iCalendar em worker/src/lib/calendario-ics.js). */
 
 /* a janela de tarefas aberta: de que registo é ({tipo,id}), e o que a
    pesquisa e os dois filtros pedem. Volta ao início a cada tfAbrir. */
@@ -67,6 +73,9 @@ const TF_POR_GUARDAR='\u0000tf-por-guardar';
    ao rascunho, e não grava — por isso não se chama «Guardar» */
 const TF_BOTAO_NOVA='Adicionar';
 const TF_BOTAO_EDITAR='Aplicar';
+/* a frase por baixo do dia e da hora no formulário (tfFormTarefa): para que
+   servem, e o que quer dizer deixar a hora em branco */
+const TF_DICA_DIA='Opcional. Com um dia, a tarefa aparece no Calendário e no calendário do telemóvel, se o ligaste nas Definições. Sem hora, fica o dia todo.';
 /* a tarefa em edição no formulário (tfFormTarefa): o id, ou '' numa nova */
 let tfEmEdicao='';
 /* as secções criadas no formulário aberto pelo «+ Criar secção…», ainda por
@@ -195,7 +204,8 @@ function tfSeloHtml(){return `<span class="tf-selo">${ic('nuvemSobe',14)}Por env
    por enviar (tfComRascunho), mostra as tarefas dele: as novas ou mudadas
    vêm primeiro, com o selo «Por enviar» no lugar da secção, e o resumo diz
    quantas estão por enviar — quem volta à ficha vê-as logo, e tocar abre a
-   janela com o rascunho.
+   janela com o rascunho. À direita de cada linha: o selo, o dia em que se
+   cumpriu, o dia (e a hora) de uma por cumprir que o tem, ou a secção.
    Recebe: tipo — 'imovel' ou 'contrato'; id — o id do registo.
    Devolve: o HTML do cartão, ou '' sem nada a mostrar. */
 function tfCartaoDaFicha(tipo,id){
@@ -211,7 +221,8 @@ function tfCartaoDaFicha(tipo,id){
   const linhas=vistas.map(x=>`<div class="imv-linha tap tf-fl${x.feita?' tf-feita':''}" data-toca="camada" data-click="${abrir}">
       <span class="tf-caixa" aria-hidden="true">${x.feita?ic('check',14):''}</span>
       <span class="tf-fl-nome"><span class="imv-so-leitor">${x.feita?'Cumprida: ':'Por cumprir: '}</span>${esc(x.nome||'Sem nome')}</span>
-      ${env.indexOf(x)>-1?tfSeloHtml():x.feita&&x.feitaEm?`<span class="small num">${dPT(x.feitaEm).slice(0,5)}</span>`:sec(x)?`<span class="badge grey">${esc(sec(x))}</span>`:''}</div>`).join('');
+      ${env.indexOf(x)>-1?tfSeloHtml():x.feita&&x.feitaEm?`<span class="small num">${dPT(x.feitaEm).slice(0,5)}</span>`
+        :!x.feita&&x.dia?`<span class="small num tf-fl-dia${x.dia<today()?' tf-atrasada':''}">${dPT(x.dia).slice(0,5)}${x.hora?' '+esc(x.hora):''}</span>`:sec(x)?`<span class="badge grey">${esc(sec(x))}</span>`:''}</div>`).join('');
   const mais=t.itens.length>vistas.length;
   return `<div class="card imv-sec tf-cartao"><div class="imv-sec-cab"><h3>Tarefas</h3><span class="small num">${tfResumoHtml(v)}</span></div>
     ${linhas}
@@ -502,13 +513,14 @@ function tfSoltasAlvoHtml(){
    abre-as no formulário. A pega arrasta ao dedo e ao rato (tfArrastar) e,
    tocada sem arrastar ou ao teclado, abre o «Mover tarefa» (tfPegaClique).
    Uma tarefa nova ou mudada e por guardar leva o selo «Por enviar» logo por
-   baixo do nome (tfSeloHtml).
+   baixo do nome (tfSeloHtml). Uma por cumprir com dia diz o dia e a hora
+   (tfDiaHtml); uma cumprida diz quando se cumpriu.
    Recebe: x — a tarefa; ok — se quem vê pode alterar; porEnviar (opcional)
    — true se ainda não foi para o servidor.
    Devolve: o HTML da linha. */
 function tfItemHtml(x,ok,porEnviar){
   const nome=esc(x.nome||'Sem nome'),notas=String(x.notas||'').trim();
-  const quando=x.feita&&x.feitaEm?`<small class="tf-quando">cumprida a ${dPT(x.feitaEm)}</small>`:'';
+  const quando=x.feita&&x.feitaEm?`<small class="tf-quando">cumprida a ${dPT(x.feitaEm)}</small>`:tfDiaHtml(x);
   const nt=notas?`<small class="tf-notas">${esc(notas)}</small>`:'';
   const selo=porEnviar?tfSeloHtml():'';
   const pega=ok?`<button type="button" class="tf-pega" aria-label="Mover: ${nome}" data-toca="camada" data-pointerdown="tfArrastar(event,this)" data-click="tfPegaClique('${jsq(x.id)}')">${ic('grip',16)}</button>`:'';
@@ -516,6 +528,44 @@ function tfItemHtml(x,ok,porEnviar){
     <label class="tf-marca"><input type="checkbox" id="tfc_${esc(x.id)}" ${x.feita?'checked':''} ${ok?'':'disabled'} aria-label="${x.feita?'Cumprida':'Por cumprir'}: ${nome}" data-toca="rascunho" data-change="tfMarcar('${jsq(x.id)}',this.checked)"></label>
     ${ok?`<button type="button" class="tf-nome" data-toca="camada" data-click="tfEditarTarefa('${jsq(x.id)}')"><span>${nome}</span>${selo}${nt}${quando}</button>`
       :`<span class="tf-nome"><span>${nome}</span>${selo}${nt}${quando}</span>`}</div>`;
+}
+/* O dia de uma tarefa em palavras: «Hoje», «Amanhã» ou o dia
+   (dd/mm/aaaa), com « às HH:MM» quando tem hora, e « · em atraso» quando o
+   dia já passou e ainda está por cumprir.
+   Recebe: x — a tarefa ({dia, hora, feita}); hoje (opcional) — 'AAAA-MM-DD'.
+   Devolve: o texto, ou '' sem dia. */
+function tfDiaTexto(x,hoje){
+  if(!x||!x.dia)return '';
+  const h=hoje||today(),am=new Date(h+'T00:00:00');am.setDate(am.getDate()+1);
+  const amanha=am.getFullYear()+'-'+String(am.getMonth()+1).padStart(2,'0')+'-'+String(am.getDate()).padStart(2,'0');
+  const dia=x.dia===h?'Hoje':x.dia===amanha?'Amanhã':dPT(x.dia);
+  return dia+(x.hora?' às '+x.hora:'')+(!x.feita&&x.dia<h?' · em atraso':'');
+}
+/* O dia de uma tarefa por cumprir, por baixo do nome dela, com o ícone do
+   calendário: na cor secundária, e na do perigo (a letra, que o escuro
+   forçado do Samsung não apaga) quando está em atraso
+   (estilos.css:.tf-dia).
+   Recebe: x — a tarefa; hoje (opcional) — 'AAAA-MM-DD'.
+   Devolve: o HTML, ou '' numa cumprida ou sem dia. */
+function tfDiaHtml(x,hoje){
+  if(!x||x.feita||!x.dia)return '';
+  const h=hoje||today(),atraso=x.dia<h;
+  return `<small class="tf-dia${atraso?' tf-atrasada':''}">${ic('cal',12)}<span>${esc(tfDiaTexto(x,h))}</span></small>`;
+}
+/* Abre uma tarefa a partir de outro sítio (um dia do Calendário,
+   calendario.js:calAbrirTarefa): a janela da lista do registo e, a quem pode
+   alterar, o formulário da tarefa por cima dela; a quem só lê, a lista com a
+   linha da tarefa à vista. Uma tarefa que já não existe abre só a lista.
+   Recebe: tipo — 'imovel' ou 'contrato'; id — o id do registo; tid — o id
+   da tarefa.
+   Devolve: nada. */
+function tfAbrirTarefa(tipo,id,tid){
+  if(!tfRegisto(tipo,id))return toast('Este registo já não existe.');
+  tfAbrir(tipo,id);
+  const x=tfTarefas().itens.find(i=>i.id===tid);
+  if(!x)return;
+  if(tfPodeAlterar(tipo,id))tfEditarTarefa(tid);
+  else tfMostrar('.tf-item[data-id="'+tid+'"]');
 }
 /* Repinta a lista da janela aberta e a linha do rascunho do aparelho, sem
    tocar no campo da pesquisa nem nos filtros, e volta a marcar se há
@@ -623,7 +673,9 @@ function tfEditarTarefa(tid){
   if(x)tfFormTarefa(x,x.seccao);
 }
 /* O formulário de uma tarefa: o nome (obrigatório), a secção, as notas
-   (texto livre, opcional — o Enter nelas muda de linha) e, numa que já
+   (texto livre, opcional — o Enter nelas muda de linha), o dia e a hora
+   (opcionais, lado a lado; com um dia a tarefa vai ao Calendário e à
+   subscrição do calendário do telemóvel, e sem hora é do dia todo) e, numa que já
    existe, se está cumprida. O ⋯ tem o «Remover tarefa». O seletor da secção
    está sempre lá, mesmo sem secções: «Sem secção», as secções, e no fim o
    «+ Criar secção…» (tfSecMudou). O botão de baixo diz o que faz: numa
@@ -644,6 +696,10 @@ function tfFormTarefa(x,sid){
     <label>Tarefa <span class="req">*</span><input id="tf_nome" value="${esc(x?x.nome:'')}" placeholder="Ex: Trocar o esquentador" autocomplete="off" data-keydown="tfTeclaNome(event)"></label>
     <label>Secção${tfSelSeccao(t,tfSecAntes)}</label>
     <label>Notas<textarea id="tf_notas" placeholder="Opcional">${esc(x?x.notas||'':'')}</textarea></label>
+    <div class="vis-par">
+      <label>Dia<input id="tf_dia" type="date" value="${esc(x?x.dia||'':'')}"></label>
+      <label>Hora<input id="tf_hora" type="time" value="${esc(x?x.hora||'':'')}"></label></div>
+    <div class="hint u-m-n4px-0-0">${TF_DICA_DIA}</div>
     ${x?`<label class="check"><input type="checkbox" role="switch" id="tf_feita" ${x.feita?'checked':''}> Cumprida</label>`:''}
   </div>`,`<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button type="button" class="btn primary" data-toca="rascunho" data-click="onSave&&onSave()">${x?TF_BOTAO_EDITAR:TF_BOTAO_NOVA}</button>`,m);
   onSave=tfGuardarTarefa;
@@ -700,8 +756,9 @@ function tfSecMudou(){
    Devolve: nada. */
 function tfTeclaNome(ev){if(ev.key==='Enter'){ev.preventDefault();tfGuardarTarefa()}}
 /* Leva o formulário da tarefa (nova ou editada) ao rascunho e volta à lista,
-   com as secções que o formulário criou, as notas (aparadas nas pontas) e a
-   linha da tarefa à vista.
+   com as secções que o formulário criou, o dia e a hora, as notas (aparadas
+   nas pontas) e a linha da tarefa à vista. Uma hora sem dia não passa: o
+   campo do dia diz porquê (falhaCampo), e o formulário fica aberto.
    Uma tarefa nova fica no fim da secção; uma que muda de secção passa para
    o fim da nova. Não grava: isso é do «Guardar» da janela (tfGuardar).
    Devolve: nada. */
@@ -710,6 +767,10 @@ function tfGuardarTarefa(){
   if(!nome)return falhaCampo('tf_nome','Escreve a tarefa.');
   let sec=document.getElementById('tf_sec')?val('tf_sec'):'';
   if(sec==='__new__')sec='';
+  const comDia=!!document.getElementById('tf_dia');
+  const dia=comDia?val('tf_dia').trim():'',hora=comDia&&document.getElementById('tf_hora')?horaDaTarefa(val('tf_hora')):'';
+  if(dia&&!diaDaTarefa(dia))return falhaCampo('tf_dia','Escolhe um dia que exista.');
+  if(hora&&!dia)return falhaCampo('tf_dia','Escolhe o dia: a hora é desse dia.');
   const novas=tfSecNovas.slice();tfSecNovas=[];
   const feita=document.getElementById('tf_feita')?chk('tf_feita'):null,id=tfEmEdicao,nid=id||uid();
   const notas=document.getElementById('tf_notas')?val('tf_notas').trim():null;
@@ -717,9 +778,10 @@ function tfGuardarTarefa(){
   const ok=tfMudar(t=>{
     novas.forEach(s=>{if(!t.seccoes.some(y=>y.id===s.id))t.seccoes.push({id:s.id,nome:s.nome,pai:s.pai||''})});
     const x=id?t.itens.find(i=>i.id===id):null;
-    if(!x){t.itens.push({id:nid,nome:nome,seccao:sec,feita:false,feitaEm:'',notas:notas||''});return}
+    if(!x){t.itens.push({id:nid,nome:nome,seccao:sec,feita:false,feitaEm:'',notas:notas||'',dia:dia,hora:hora});return}
     x.nome=nome;
     if(notas!==null)x.notas=notas;
+    if(comDia){x.dia=dia;x.hora=hora}
     if(feita!==null&&feita!==x.feita){x.feita=feita;x.feitaEm=feita?today():''}
     if(x.seccao!==sec)tfAplicar(t,tfMoverEm(t,x.id,sec,tfUltimaDe(t,sec,x.id)));
   },true);

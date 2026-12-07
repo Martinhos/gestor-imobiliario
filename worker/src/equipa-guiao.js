@@ -2413,7 +2413,7 @@ var SUBPAGINAS_RASTO = {
   tema: 'Tema', defaults: 'Valores por omissão', cats: 'Categorias, etiquetas e IRS', tags: 'Etiquetas', irs: 'IRS e dedução',
   groups: 'Grupos', filtros: 'Filtros comuns', dados: 'Importar e cópias', novidades: 'Novidades', cloud: 'Segurança',
   legal: 'Aviso legal', ajuda: 'Ajuda e sugestões', faq: 'Perguntas frequentes', termos: 'Termos e Condições',
-  privacidade: 'Política de Privacidade',
+  privacidade: 'Política de Privacidade', calendario: 'Calendário do telemóvel',
 };
 // as páginas da montra, dos documentos e dos guias, pelo caminho; cada guia pelo nome curto do caminho dele
 // (worker/src/guias/indice.js, e um guia novo entra aqui também: o testes/rasto-dicionario.test.js confere)
@@ -2519,7 +2519,9 @@ var ACOES_RASTO = {
   // visitas e calendário
   visitModal: 'Adicionar ou editar visita', visView: 'Abrir a visita', visLimparChip: 'Limpar o filtro',
   calNav: 'Mudar de mês', calSel: 'Escolher um dia', calMarcarVisita: 'Marcar visita', calNovoPlaneado: 'Recorrente',
-  calPendAlternar: 'Mostrar ou esconder os pendentes',
+  calPendAlternar: 'Mostrar ou esconder os pendentes', calAbrirTarefa: 'Abrir a tarefa',
+  calLigCriar: 'Criar a ligação', calLigCopiar: 'Copiar', calLigTrocar: 'Trocar a ligação',
+  calLigRemover: 'Remover a ligação', calLigLer: 'Tentar outra vez',
   // créditos
   amortModal: 'Plano de amortização', mortView: 'Abrir a hipoteca', mortModal: 'Editar', newMort: 'Nova hipoteca',
   delMort: 'Apagar a hipoteca', delMortFrom: 'Apagar a hipoteca', associarOrfaos: 'Associar',

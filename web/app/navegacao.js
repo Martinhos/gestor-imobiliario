@@ -10,7 +10,7 @@ const TABS=[
   {id:'colaboradores',icon:'shield',label:'Colaboradores',sub:'Quem ajuda a gerir, e com que cargo'},
   {id:'transactions',icon:'lista',label:'Movimentos',sub:'Receitas, despesas, prestações, dívidas e acertos entre proprietários'},
   {id:'recurring',icon:'repetir',label:'Planeados',sub:'Movimentos recorrentes e modelos'},
-  {id:'calendar',icon:'cal',label:'Calendário',sub:'Visitas e planeados, dia a dia'},
+  {id:'calendar',icon:'cal',label:'Calendário',sub:'Visitas, planeados e tarefas, dia a dia'},
   {id:'credits',icon:'bank',label:'Créditos',sub:'Hipotecas dos teus imóveis: o capital desce com cada pagamento registado'},
   {id:'projections',icon:'trend',label:'Projeções',sub:'Estimativa ano a ano, a partir dos contratos, planeados e hipotecas registados'},
   {id:'reports',icon:'bars',label:'Avaliação',sub:'Quanto rendem as casas, imóvel a imóvel'},

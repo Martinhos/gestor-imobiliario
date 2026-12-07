@@ -3145,6 +3145,35 @@ movida. O
 clique que o browser dispara logo a seguir a um arrasto engole-se
 (tarefas.js:tfPegaClique).
 
+O dia de uma tarefa. Uma tarefa tem um dia e, nele, uma hora, ambos opcionais
+(dados.js:normTarefas: dia em AAAA-MM-DD, hora em HH:MM, a hora só com dia). No
+formulário vêm lado a lado, por baixo das notas, com a frase que diz para que
+servem e que sem hora fica o dia todo; uma hora sem dia não passa e o campo do
+dia diz porquê. Na lista, uma tarefa por cumprir com dia mostra-o por baixo do
+nome, com o ícone do calendário: «Hoje», «Amanhã» ou o dia, com « às HH:MM», e «
+· em atraso» na cor do perigo quando o dia passou (tarefas.js:tfDiaHtml); uma
+cumprida diz quando se cumpriu. No cartão da ficha, o dia fica à direita.
+
+O calendário do telemóvel. Nas Definições, na Conta, a linha «Calendário do
+telemóvel» (com sessão e com os Imóveis ligados) abre a subpágina da ligação:
+criar, copiar, abrir no calendário (o webcal://), trocar e remover, e sempre a
+frase de que quem tiver a ligação vê as tarefas por cumprir com dia (o nome, o
+imóvel ou o contrato, o dia e a hora) e nunca as notas. O endereço só se mostra
+no aparelho onde se criou ou trocou (o servidor guarda só o hash); noutro
+aparelho a página diz que está ativa e oferece trocá-la. Por baixo, como a
+juntar: no iPhone pelo «Abrir no calendário»; no Android pelo
+calendar.google.com no browser («Outros calendários», «+», «A partir do URL»),
+porque a app do Google Calendar não junta calendários por ligação; e que o
+calendário a lê de tempos a tempos (o Google às vezes só ao fim de horas).
+
+O iCalendar da ligação (worker/src/lib/calendario-ics.js): RFC 5545 à letra
+(CRLF, linhas dobradas a 75 octetos sem partir o UTF-8, o escape de \ ; , e das
+mudanças de linha), um VEVENT por tarefa por cumprir com dia, com o UID estável
+tarefa-<imovel|contrato>-<registo>-<tarefa>@<anfitrião>, o dia sem hora em
+VALUE=DATE (do dia todo, livre) e a hora no fuso Europe/Lisbon com o VTIMEZONE
+dele e uma hora de duração; o SUMMARY é «tarefa · imóvel» ou «tarefa · Contrato
+[nome] · imóvel». Nada mais: nem notas, nem inquilinos, nem valores.
+
 ## Um contrato tem três estados
 Um contrato assinado que ainda não começou não está terminado. Contá-lo como
 não ativo fazia a app **mentir por escrito**: o cartão ganhava o selo
@@ -5970,6 +5999,15 @@ do último já não deve nada; a barra acesa é a do ano corrente. A ficha da
 hipoteca (creditos.js:mortFicha) chama ao custo até ao fim «Juros e selo até
 ao fim», como o resumo e o painel, e «Juros até ao fim» só numa hipoteca sem
 selo.
+
+As tarefas no Calendário. As tarefas por cumprir com dia entram no Calendário no
+dia delas, com um ponto verde (--in) ao lado do cobalto das visitas e do laranja
+dos planeados, contadas no cabeçalho do mês e no nome lido do dia, e no painel
+do dia numa secção «Tarefas» antes dos Planeados: a hora (ou «dia todo»), o nome
+e de onde é (o imóvel, ou o contrato e o imóvel). Tocar numa abre-a por cima
+(calendario.js:calAbrirTarefa, tarefas.js:tfAbrirTarefa): a lista do registo e,
+a quem pode alterar, o formulário dela. As tarefas vivem nos Imóveis e nos
+Contratos: com um desses serviços desligado, as dele não entram.
 
 A Agenda (calendario.js:vCalendar, o canvas M-Agenda) é o cartão do mês — as
 setas de 44×44, o nome do mês e quantas visitas e quantos planeados tem, os

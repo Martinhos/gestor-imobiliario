@@ -336,6 +336,11 @@ button,.tap,.selbtn,.selopt,.fold-head{-webkit-user-select:none;user-select:none
 .pt.mais{background:var(--muted)}
 .calday.hoje .pt.vis{background:var(--accent-ink)}
 .calday.hoje .pt.pla{background:var(--cnt)}
+/* o ponto das tarefas por cumprir com dia (calendario.js:calTarefas, KAN-227):
+   verde, para não se confundir com o cobalto das visitas nem com o laranja dos
+   planeados; em cima de hoje, o verde claro */
+.pt.tar{background:var(--in)}
+.calday.hoje .pt.tar{background:var(--in-soft)}
 :root.dark .calday.hoje .pt.pla{background:var(--out-soft)}
 .empty b{display:block;color:var(--ink);font-weight:600;font-size:15px}
 /* Uma boa notícia no lugar de um gráfico vazio (projecoes.js:livreDeDividas):
@@ -1781,6 +1786,15 @@ body.sel-on #hdrFilt.mov-hdr-sel{display:none}
 #raiz#raiz button.tf-nome{cursor:pointer}
 #raiz#raiz .tf-quando{font-size:11.5px;color:var(--muted);text-decoration:none}
 #raiz#raiz .tf-feita .tf-nome>span{text-decoration:line-through;color:var(--muted)}
+/* O dia (e a hora) de uma tarefa por cumprir, por baixo do nome
+   (tarefas.js:tfDiaHtml), com o ícone do calendário; em atraso, a letra na
+   cor do perigo, que o escuro forçado do Samsung não apaga (o estado diz-se
+   também em palavras: «· em atraso»). No cartão da ficha, o dia à direita
+   (tarefas.js:tfCartaoDaFicha) segue a mesma cor. */
+#raiz#raiz .tf-dia{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);text-decoration:none}
+#raiz#raiz .tf-dia svg{flex:0 0 auto}
+#raiz#raiz .tf-dia.tf-atrasada,#raiz#raiz .tf-fl-dia.tf-atrasada{color:var(--danger);font-weight:600}
+#raiz#raiz .tf-fl-dia{white-space:nowrap}
 /* As notas de uma tarefa (tarefas.js:tfItemHtml): por baixo do nome, pequenas
    e na cor secundária, com as mudanças de linha de quem as escreveu, cortadas
    a duas linhas — o resto lê-se no formulário. Uma linha com notas fica mais
@@ -3866,6 +3880,13 @@ button.ava-barra-bloco:focus-visible,.ava-pct-btn:focus-visible{outline:2px soli
 .def-bloco p{margin:0}
 .def-bloco-cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
 .def-bloco-cab h3{flex:1 1 auto}
+/* A ligação do calendário do telemóvel (definicoes.js:vCalLigacao): o
+   endereço num campo só de leitura, em letra pequena, que rola dentro dele e
+   não alarga a página; «Ativa.» na cor da frente (verde), e a falha a ler
+   na do perigo. */
+.cal-lig .cal-lig-end{font-size:13px;text-overflow:ellipsis}
+.cal-lig-ativa{color:var(--in)}
+.cal-lig-falhou{color:var(--danger)}
 .def-botoes{display:flex;flex-wrap:wrap;gap:8px}
 .def-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;margin-bottom:14px}
 .def-par>.def-bloco{margin:0}

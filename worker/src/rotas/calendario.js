@@ -1,0 +1,138 @@
+// A subscrição do calendário do telemóvel (KAN-227): a ligação secreta de
+// uma conta e o iCalendar que ela serve (lib/calendario-ics.js).
+//
+// Com sessão, na conta (as Definições, definicoes.js:vCalLigacao):
+//   GET    /api/conta/calendario → { ativa, criadaEm, lidaEm }
+//   POST   /api/conta/calendario → cria a ligação, ou troca-a por outra (a
+//          antiga deixa de servir no mesmo instante): { endereco, criadaEm }.
+//          O endereço só sai nesta resposta: na base fica o hash do segredo.
+//   DELETE /api/conta/calendario → remove a ligação: { ativa: false }.
+// Sem sessão, só pelo segredo:
+//   GET /api/calendario/<segredo>/tarefas.ics → o iCalendar (text/calendar).
+//   Um segredo mal formado, que não existe, trocado ou de uma conta apagada
+//   ou suspensa dá o mesmo 404, com a mesma frase e sem mais nada: a
+//   resposta não diz se a ligação existiu.
+//
+// Os limites (lib/limites.js, a tabela rate_limits): por IP antes de se
+// procurar o segredo (cal:), e por conta depois de o achar (calc:), para
+// uma ligação que se espalhou não ser lida sem fim; criar e trocar contam por
+// conta (calt:). O segredo nunca vai para um relato: um erro desta rota
+// relata-se aqui, com o caminho sem ele.
+
+import { randomToken, sha256hex } from '../auth.js';
+import { json, err, now, clientIp } from '../lib/http.js';
+import { rateLimit } from '../lib/limites.js';
+import { recordReport } from '../lib/relatos.js';
+import { tarefasDaConta, icsDasTarefas } from '../lib/calendario-ics.js';
+
+// o caminho da ligação, com o segredo (64 hex) no meio
+const CAMINHO_RE = /^\/api\/calendario\/([a-f0-9]{64})\/tarefas\.ics$/;
+// o nome do ficheiro que o calendário pode mostrar
+export const FICHEIRO = 'tarefas.ics';
+// a frase do 404: a mesma para tudo o que não serve
+const NAO_SERVE = 'Esta ligação não serve.';
+// os limites: [quantos, janela em segundos]
+export const LIMITE_IP = [120, 3600];
+export const LIMITE_CONTA = [60, 3600];
+export const LIMITE_TROCAS = [20, 3600];
+
+// O caminho da ligação de um segredo.
+// Recebe: segredo — os 64 hex.
+// Devolve: o caminho, a começar por /api/.
+export const caminhoDaLigacao = (segredo) => '/api/calendario/' + segredo + '/' + FICHEIRO;
+
+// A ligação de uma conta, se a tem.
+// Recebe: env; userId.
+// Devolve: promessa de { criada_em, lida_em } ou null.
+function ligacaoDe(env, userId) {
+  return env.DB.prepare('SELECT criada_em, lida_em FROM calendario_ligacoes WHERE user_id = ?').bind(userId).first();
+}
+
+// O 404 do iCalendar: texto simples, sem pistas.
+// Devolve: a Response.
+function naoServe() {
+  return new Response(NAO_SERVE, { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
+}
+
+/* As rotas sem sessão: o iCalendar de uma ligação. Corre antes da sessão
+   (api.js), e só responde ao caminho dela; GET e HEAD (o HEAD sem corpo).
+   Recebe: c — o contexto do pedido (env, request, ctx, url, path, method).
+   Devolve: a Response, ou nada (undefined) quando o caminho não é este. */
+export async function rotasCalendarioPublico(c) {
+  const { env, request, ctx, url, path, method } = c;
+  if (!path.startsWith('/api/calendario/')) return;
+  if (method !== 'GET' && method !== 'HEAD') return naoServe();
+  try {
+    if (!(await rateLimit(env, 'cal:' + clientIp(request), LIMITE_IP[0], LIMITE_IP[1]))) {
+      return new Response('Demasiados pedidos. Tenta mais tarde.', { status: 429, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '600' } });
+    }
+    const m = CAMINHO_RE.exec(path);
+    if (!m) return naoServe();
+    const hash = await sha256hex(m[1]);
+    const lig = await env.DB.prepare(
+      `SELECT l.user_id FROM calendario_ligacoes l JOIN users u ON u.id = l.user_id
+        WHERE l.segredo_hash = ? AND u.deleted_at IS NULL AND u.suspended_at IS NULL`
+    ).bind(hash).first();
+    if (!lig) return naoServe();
+    if (!(await rateLimit(env, 'calc:' + lig.user_id, LIMITE_CONTA[0], LIMITE_CONTA[1]))) {
+      return new Response('Demasiados pedidos. Tenta mais tarde.', { status: 429, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '600' } });
+    }
+    const t = now();
+    const eventos = await tarefasDaConta(env, lig.user_id, new Date(t).toISOString().slice(0, 10));
+    await env.DB.prepare('UPDATE calendario_ligacoes SET lida_em = ? WHERE user_id = ?').bind(t, lig.user_id).run();
+    const texto = icsDasTarefas(eventos, {
+      agora: t,
+      dominio: url.hostname,
+      nome: env.ENV_NAME ? 'Rendorium DEV · tarefas' : 'Rendorium · tarefas',
+    });
+    return new Response(method === 'HEAD' ? null : texto, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/calendar; charset=utf-8',
+        'Content-Disposition': 'inline; filename="' + FICHEIRO + '"',
+        'X-Robots-Tag': 'noindex',
+      },
+    });
+  } catch (e) {
+    // o relato leva o caminho sem o segredo (o index.js relataria o caminho tal e qual)
+    if (ctx && typeof ctx.waitUntil === 'function') {
+      ctx.waitUntil(recordReport(env, ctx, 'server', e && e.message,
+        method + ' /api/calendario/…/' + FICHEIRO + '\n' + String((e && e.stack) || '').slice(0, 800)));
+    }
+    return new Response('Erro interno do servidor.', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
+}
+
+/* As rotas com sessão: ver, criar ou trocar, e remover a ligação da conta.
+   Recebe: c — o contexto do pedido, com c.me.
+   Devolve: a Response, ou nada (undefined) para o encaminhador seguir. */
+export async function rotasCalendario(c) {
+  const { env, path, method, me, url } = c;
+  if (path !== '/api/conta/calendario') return;
+
+  if (method === 'GET') {
+    const l = await ligacaoDe(env, me.id);
+    return json({ ativa: !!l, criadaEm: l ? l.criada_em : null, lidaEm: l ? l.lida_em || null : null });
+  }
+
+  if (method === 'POST') {
+    if (!(await rateLimit(env, 'calt:' + me.id, LIMITE_TROCAS[0], LIMITE_TROCAS[1]))) {
+      return err(429, 'Trocaste a ligação muitas vezes seguidas. Espera um pouco.');
+    }
+    const segredo = randomToken(32);
+    const t = now();
+    await env.DB.prepare(
+      `INSERT INTO calendario_ligacoes (user_id, segredo_hash, criada_em, lida_em) VALUES (?, ?, ?, NULL)
+       ON CONFLICT (user_id) DO UPDATE SET segredo_hash = excluded.segredo_hash, criada_em = excluded.criada_em, lida_em = NULL`
+    ).bind(me.id, await sha256hex(segredo), t).run();
+    // o endereço leva o segredo: não segue em nenhum Referer
+    return json({ endereco: url.origin + caminhoDaLigacao(segredo), criadaEm: t, ativa: true, lidaEm: null }, 200, { 'Referrer-Policy': 'no-referrer' });
+  }
+
+  if (method === 'DELETE') {
+    await env.DB.prepare('DELETE FROM calendario_ligacoes WHERE user_id = ?').bind(me.id).run();
+    return json({ ativa: false, criadaEm: null, lidaEm: null });
+  }
+
+  return err(405, 'Método não permitido.');
+}

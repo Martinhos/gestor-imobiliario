@@ -411,17 +411,34 @@ function normPerson(p){const o=Object.assign({id:uid(),name:'',phone:'',email:''
   o.id=idSeguro(o.id);o.houseId=idSeguro(o.houseId);
   o.pais=String(o.pais||'');o.retem=!!o.retem;o.retemVisto=o.retemVisto===true;
   o.files=(o.files||[]).map(normFile);return o}
+/* O dia de uma tarefa (normTarefas): um dia que existe, em 'AAAA-MM-DD'.
+   Recebe: v — o valor tal como veio (qualquer tipo).
+   Devolve: o dia, ou '' quando não é um dia que exista. */
+function diaDaTarefa(v){return dataExiste(v)?v:''}
+/* A hora de uma tarefa (normTarefas): 'HH:MM' das 00:00 às 23:59; 'H:MM'
+   ganha o zero da frente, e os segundos que um browser junte caem.
+   Recebe: v — o valor tal como veio (qualquer tipo).
+   Devolve: a hora em 'HH:MM', ou '' quando não é uma hora. */
+function horaDaTarefa(v){
+  const m=/^(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(typeof v==='string'?v.trim():'');
+  if(!m||Number(m[1])>23||Number(m[2])>59)return '';
+  return m[1].padStart(2,'0')+':'+m[2];
+}
 /* normaliza a lista de tarefas de um imóvel ou de um contrato (tarefas.js): as
    secções pela ordem em que foram criadas, e as tarefas, cada uma presa a uma
    secção ou a nenhuma (seccao vazia). Uma tarefa que aponte para uma secção que
    já não existe passa para «sem secção» em vez de desaparecer; feitaEm é o dia
    em que foi marcada como cumprida, e só fica numa tarefa cumprida; notas é o
-   texto livre da tarefa, aparado nas pontas ('' sem notas). As secções fazem
+   texto livre da tarefa, aparado nas pontas ('' sem notas). dia é o dia da
+   tarefa ('AAAA-MM-DD', um dia que existe; '' sem data, como as de antes
+   desta versão) e hora a hora dele ('HH:MM'), que só fica com dia: com o dia
+   e sem hora é uma tarefa do dia todo (calendario.js:calTarefas, e a
+   subscrição do calendário, worker/src/lib/calendario-ics.js). As secções fazem
    uma árvore: pai é o id da secção onde está ('' no topo), e a ordem entre
    irmãs é a do array; uma mãe que não existe, ou que fecha um ciclo, leva-a
    para o topo.
    Recebe: t — a lista em bruto ({seccoes, itens}, parcial, ou nada).
-   Devolve: um objeto novo {seccoes:[{id,nome,pai}], itens:[{id,nome,seccao,feita,feitaEm,notas}]}. */
+   Devolve: um objeto novo {seccoes:[{id,nome,pai}], itens:[{id,nome,seccao,feita,feitaEm,notas,dia,hora}]}. */
 function normTarefas(t){
   const o=t&&typeof t==='object'&&!Array.isArray(t)?t:{};
   const seccoes=(Array.isArray(o.seccoes)?o.seccoes:[]).filter(x=>x&&typeof x==='object')
@@ -445,7 +462,7 @@ function normTarefas(t){
     .map(x=>{const feita=!!x.feita,sec=idSeguro(x.seccao||'');
       return {id:idSeguro(x.id||uid()),nome:String(x.nome||'').trim(),seccao:ids.indexOf(sec)>-1?sec:'',
         feita:feita,feitaEm:feita&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.feitaEm||''))?String(x.feitaEm):'',
-        notas:typeof x.notas==='string'?x.notas.trim():''}});
+        notas:typeof x.notas==='string'?x.notas.trim():'',dia:diaDaTarefa(x.dia),hora:diaDaTarefa(x.dia)?horaDaTarefa(x.hora):''}});
   return {seccoes:seccoes,itens:itens};
 }
 /* normaliza um imóvel e migra o que mudou entre versões: equity passa a purchase, o crédito único

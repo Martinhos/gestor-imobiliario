@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 103,
+    data: '2026-12-07',
+    titulo: 'As tarefas com dia, no Calendário e no telemóvel',
+    seccoes: [
+      {
+        titulo: 'Imóveis e portefólio',
+        afeta: ['imoveis'],
+        itens: [
+          'As tarefas podem ter um dia, e uma hora se quiseres: aparecem no Calendário, e no calendário do telemóvel se o ligares em Definições › Calendário do telemóvel.',
+        ],
+      },
+    ],
+  },
+  {
     v: 102,
     data: '2026-12-07',
     titulo: 'A caixa do pedido à vista com o teclado',
