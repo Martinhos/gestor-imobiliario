@@ -721,7 +721,7 @@ function vCalLigacao(){
   const leva=e&&e.ativa?calLigLeva(e.leva):[];
   const opcoes=e&&e.ativa?CAL_LEVA.filter(x=>servicoLigado(x.servico)):[];
   const escolha=opcoes.length?`<section class="card def-bloco cal-leva"><h3>O que vai para o calendário</h3>
-    ${opcoes.map(x=>`<label class="check"><span class="ct-sw-txt"><b>${esc(x.nome)}</b><span class="small">${esc(x.sub)}</span></span><input type="checkbox" role="switch" id="calLeva_${x.id}"${leva.indexOf(x.id)>-1?' checked':''}${ocupado?' disabled':''} data-change="calLigEscolher('${x.id}')"></label>`).join('')}
+    ${opcoes.map(x=>`<label class="check"><span class="ct-sw-txt"><b>${esc(x.nome)}</b><span class="small">${esc(x.sub)}</span></span><input type="checkbox" role="switch" id="calLeva_${x.id}"${leva.indexOf(x.id)>-1?' checked':''}${ocupado?' disabled':''} data-change="calLigEscolher('${jsq(x.id)}')"></label>`).join('')}
     <p class="small">Mudar isto não troca a ligação: o calendário recebe o que escolheres na leitura seguinte.</p></section>`:'';
   const como=`<section class="card def-bloco"><h3>Como a juntar ao calendário</h3>
     ${apple?`<p class="small"><b>No iPhone, no iPad ou no Mac:</b> toca em «Abrir no calendário» e confirma a subscrição.</p>`:''}
