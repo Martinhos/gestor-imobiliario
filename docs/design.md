@@ -3171,6 +3171,15 @@ abre, o Samsung Internet não tem a quem o passar (ou dá-o a uma app que o
 importa de uma vez, sem seguir), e na APK o endereço é do domínio da app e a
 WebView tenta abri-lo ela mesma, o que dá a página de erro.
 
+Com a ligação ativa, o cartão «O que vai para o calendário» tem um interruptor
+(label.check com o input role=switch) por cada coisa que a ligação pode levar e
+esta conta vê: Tarefas (com os Imóveis), Visitas (com as Visitas) e Planeados
+(com os Planeados), cada um com a frase do que leva (definicoes.js:CAL_LEVA).
+Mudar não troca a ligação (PUT /api/conta/calendario): o interruptor muda logo e
+volta ao que era se o servidor recusar; a frase de quem a vê e o resumo da linha
+nas Definições seguem a escolha. Uma ligação nova, e as que já existiam, levam
+só as tarefas; trocar a ligação guarda a escolha.
+
 O iCalendar da ligação (worker/src/lib/calendario-ics.js): RFC 5545 à letra
 (CRLF, linhas dobradas a 75 octetos sem partir o UTF-8, o escape de \ ; , e das
 mudanças de linha), um VEVENT por tarefa por cumprir com dia, com o UID estável
@@ -3178,6 +3187,23 @@ tarefa-<imovel|contrato>-<registo>-<tarefa>@<anfitrião>, o dia sem hora em
 VALUE=DATE (do dia todo, livre) e a hora no fuso Europe/Lisbon com o VTIMEZONE
 dele e uma hora de duração; o SUMMARY é «tarefa · imóvel» ou «tarefa · Contrato
 [nome] · imóvel». Nada mais: nem notas, nem inquilinos, nem valores.
+
+As visitas agendadas com um dia que existe vão como «Visita · imóvel», com a
+hora do início e a do fim (ou uma hora, sem fim; do dia todo, sem início), UID
+visita-<imóvel>-<visita>; nunca quem visita, o contacto nem os comentários. Os
+planeados vão pelo tipo (calendario-ics.js:tipoDoPlaneado: «Renda a receber»,
+«IMI» ou «IMI, N.ª prestação», «Condomínio», «Seguro», «Prestação do crédito»,
+«Despesa planeada», «Receita planeada») e o imóvel, com o quarto na renda de um
+contrato de quarto, do dia todo no dia do vencimento, uma ocorrência por evento
+(UID planeado-<planeado>-<dia>): do próximo vencimento pelo passo da app
+(permissoes.js:proximaData), na janela de 31 dias para trás a 12 meses para a
+frente, até ao fim do planeado e ao dia da venda do imóvel, sem os silenciados e
+sem os meses em que um contrato em vigor põe o encargo a cargo do inquilino (com
+o início e o termo do contrato; um renovado depois do termo aparece, nunca o
+contrário). Nunca o valor, o nome que lhe deram nem os inquilinos. Só o que a
+conta vê: as visitas de uma casa de colaboração com visit.view, os planeados com
+rec.view, os planeados sem imóvel da própria conta, e nada de um serviço
+desligado. Com mais do que as tarefas, o calendário chama-se só «Rendorium».
 
 ## Um contrato tem três estados
 Um contrato assinado que ainda não começou não está terminado. Contá-lo como

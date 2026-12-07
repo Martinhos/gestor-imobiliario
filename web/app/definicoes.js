@@ -453,7 +453,7 @@ Object.assign(SUBPAGE,{
   tags:{label:'Categorias, etiquetas e IRS',sub:'Como arrumas os movimentos e em que coluna do Anexo F cai cada despesa'},
   defaults:{label:'Valores por omissão',sub:'Quando um contrato ou uma hipoteca não diz outra coisa'},
   dados:{label:'Importar e cópias',sub:'Os teus dados à mão: uma cópia, a folha de cálculo dos movimentos e as despesas do Splitwise'},
-  calendario:{label:'Calendário do telemóvel',sub:'As tarefas com dia no calendário do telemóvel, sempre atualizadas'}});
+  calendario:{label:'Calendário do telemóvel',sub:'As tarefas, as visitas e os planeados no calendário do telemóvel, sempre atualizados'}});
 
 /* ---- o calendário do telemóvel (KAN-227) ----
    Uma ligação secreta da conta que o calendário do telemóvel (o Google
@@ -470,15 +470,19 @@ Object.assign(SUBPAGE,{
    ligados (é lá que vivem as tarefas); a subpágina («calendario») tem o
    cartão da ligação (criar, copiar, abrir no calendário com o webcal:// só
    no iPhone, no iPad e no Mac — calLigSubscreveAqui —, trocar e remover,
-   com a frase de que quem a tiver vê as tarefas) e o de como a juntar ao
+   com a frase de que quem a tiver vê o que ela leva), o do que ela leva
+   (KAN-240: as tarefas, as visitas marcadas e os planeados, cada um com o
+   seu interruptor; mudar não troca a ligação, e uma ligação que já existia
+   continua só com as tarefas até se escolher mais) e o de como a juntar ao
    calendário. */
 
 /* onde este aparelho guarda o endereço da ligação, por conta:
    'gi_cal_ligacao:<conta>' → {endereco, criadaEm} */
 const CAL_LIG_LS='gi_cal_ligacao:';
 /* o estado da ligação, pedido ao servidor (calLigLer): de que conta é; o que
-   ele disse ({ativa, criadaEm, lidaEm}, ou null por saber); se está a pedir;
-   se o último pedido falhou; e se há uma criação, troca ou remoção a meio */
+   ele disse ({ativa, criadaEm, lidaEm, leva}, ou null por saber); se está a
+   pedir; se o último pedido falhou; e se há uma criação, troca, remoção ou
+   mudança do que leva a meio */
 let calLig={de:'',estado:null,aPedir:false,falhou:false,ocupado:false};
 
 /* A conta com sessão.
@@ -553,7 +557,7 @@ function calLigLer(){
   return p.then(r=>{
     calLig.aPedir=false;
     if(calLigConta()!==uid)return;
-    if(r&&typeof r.ativa==='boolean')calLig.estado={ativa:r.ativa,criadaEm:r.criadaEm||null,lidaEm:r.lidaEm||null};else calLig.falhou=true;
+    if(r&&typeof r.ativa==='boolean')calLig.estado={ativa:r.ativa,criadaEm:r.criadaEm||null,lidaEm:r.lidaEm||null,leva:calLigLeva(r.leva)};else calLig.falhou=true;
     calLigRepintar();
   },()=>{calLig.aPedir=false;if(calLigConta()===uid)calLig.falhou=true;calLigRepintar()});
 }
@@ -570,7 +574,7 @@ function calLigPedirNova(trocar){
     calLig.ocupado=false;
     if(calLigConta()!==uid)return;
     if(r&&r.endereco){
-      calLig.estado={ativa:true,criadaEm:r.criadaEm||null,lidaEm:null};
+      calLig.estado={ativa:true,criadaEm:r.criadaEm||null,lidaEm:null,leva:calLigLeva(r.leva)};
       calLigGuardar(r.endereco,r.criadaEm||null);
       toast(trocar?'Ligação trocada. A de antes deixou de funcionar.':'Ligação criada. Junta-a ao calendário do telemóvel.');
     }else toast('Não deu para criar a ligação. Tenta outra vez.');
@@ -584,21 +588,68 @@ function calLigCriar(){calLigPedirNova(false)}
    agora deixam de receber as tarefas.
    Devolve: nada. */
 function calLigTrocar(){
-  confirmModal('Trocar a ligação','A ligação de agora deixa de funcionar: os calendários que a seguem deixam de receber as tarefas até lhes juntares a nova.',()=>calLigPedirNova(true));
+  confirmModal('Trocar a ligação','A ligação de agora deixa de funcionar: os calendários que a seguem deixam de receber o que ela leva até lhes juntares a nova. A nova leva o mesmo.',()=>calLigPedirNova(true));
 }
 /* «Remover a ligação»: pergunta antes, e depois nenhum calendário a lê mais
    (DELETE /api/conta/calendario).
    Devolve: nada. */
 function calLigRemover(){
-  confirmModal('Remover a ligação','A ligação deixa de funcionar e as tarefas deixam de chegar aos calendários que a seguem. Podes criar outra quando quiseres.',()=>{
+  confirmModal('Remover a ligação','A ligação deixa de funcionar e o que ela leva deixa de chegar aos calendários que a seguem. Podes criar outra quando quiseres.',()=>{
     const uid=calLigConta();
     if(!uid||calLig.ocupado||typeof api!=='function')return;
     calLig.ocupado=true;calLigRepintar();
     let p;try{p=Promise.resolve(api('DELETE','/api/conta/calendario'))}catch(e){p=Promise.reject(e)}
     p.then(()=>{calLig.ocupado=false;if(calLigConta()!==uid)return;
-      calLig.estado={ativa:false,criadaEm:null,lidaEm:null};calLigGuardar('');toast('Ligação removida.');calLigRepintar()},
+      calLig.estado={ativa:false,criadaEm:null,lidaEm:null,leva:null};calLigGuardar('');toast('Ligação removida.');calLigRepintar()},
     e=>{calLig.ocupado=false;toast((e&&e.message)||'Não deu para remover a ligação. Tenta outra vez.');calLigRepintar()});
   });
+}
+/* O que a ligação pode levar, pela ordem do servidor
+   (worker/src/lib/calendario-ics.js:ESCOLHAS), com o serviço de que cada um
+   precisa ligado nesta conta, o nome no interruptor, o nome com o artigo
+   (o resumo da linha), a frase de baixo e o pedaço da frase de quem a vê. */
+const CAL_LEVA=[
+  {id:'tarefas',servico:'properties',nome:'Tarefas',curto:'as tarefas',sub:'As por cumprir com dia: o nome, o imóvel ou o contrato, o dia e a hora',quem:'as tuas tarefas por cumprir com dia (o nome da tarefa, o imóvel ou o contrato, o dia e a hora)'},
+  {id:'visitas',servico:'visits',nome:'Visitas',curto:'as visitas',sub:'As marcadas: «Visita», o imóvel, o dia e a hora',quem:'as visitas marcadas (o imóvel, o dia e a hora)'},
+  {id:'planeados',servico:'recurring',nome:'Planeados',curto:'os planeados',sub:'O que é (renda, IMI, condomínio…) e o imóvel, no dia em que vence',quem:'os planeados (o que é, como renda ou IMI, e o imóvel, no dia em que vence)'}];
+/* A escolha que o servidor mandou, lida com cuidado: só os nomes que
+   existem, pela ordem de CAL_LEVA. Sem a escolha (um servidor de antes
+   dela), só as tarefas, que era o que a ligação levava.
+   Recebe: v — a lista do servidor (qualquer valor).
+   Devolve: array de ids. */
+function calLigLeva(v){return Array.isArray(v)?CAL_LEVA.map(x=>x.id).filter(id=>v.indexOf(id)>-1):['tarefas']}
+/* O que a ligação leva e esta conta vê na app: a escolha, sem o que é de um
+   serviço desligado (o servidor também o deixa de fora).
+   Devolve: os itens de CAL_LEVA (array). */
+function calLigLevaVisivel(){
+  const e=calLig.de===calLigConta()?calLig.estado:null,l=e&&e.ativa?calLigLeva(e.leva):['tarefas'];
+  return CAL_LEVA.filter(x=>l.indexOf(x.id)>-1&&servicoLigado(x.servico));
+}
+/* Uma lista em português: «a», «a e b», «a, b e c».
+   Recebe: l — os textos.
+   Devolve: o texto. */
+function calLigLista(l){return l.length<2?(l[0]||''):l.slice(0,-1).join(', ')+' e '+l[l.length-1]}
+/* Liga ou desliga um dos que a ligação leva (PUT /api/conta/calendario): o
+   interruptor muda logo; se o servidor recusar, volta ao que era e diz porquê.
+   A ligação não muda: os calendários que a seguem recebem o novo na
+   leitura seguinte.
+   Recebe: id — 'tarefas', 'visitas' ou 'planeados'.
+   Devolve: a promessa do pedido, ou null quando não pede. */
+function calLigEscolher(id){
+  const uid=calLigConta(),e=calLig.estado;
+  if(!uid||!e||!e.ativa||calLig.ocupado||typeof api!=='function'||!CAL_LEVA.some(x=>x.id===id))return null;
+  const el=typeof document!=='undefined'?document.getElementById('calLeva_'+id):null;
+  const antes=calLigLeva(e.leva),on=el&&typeof el.checked==='boolean'?el.checked:antes.indexOf(id)<0;
+  const nova=CAL_LEVA.map(x=>x.id).filter(x=>x===id?on:antes.indexOf(x)>-1);
+  e.leva=nova;calLig.ocupado=true;calLigRepintar();
+  let p;try{p=Promise.resolve(api('PUT','/api/conta/calendario',{leva:nova}))}catch(x){p=Promise.reject(x)}
+  return p.then(r=>{
+    calLig.ocupado=false;
+    if(calLigConta()!==uid)return;
+    if(r&&Array.isArray(r.leva))e.leva=calLigLeva(r.leva);
+    calLigRepintar();
+  },x=>{calLig.ocupado=false;if(calLigConta()!==uid)return;
+    e.leva=antes;toast((x&&x.message)||'Não deu para mudar o que a ligação leva. Tenta outra vez.');calLigRepintar()});
 }
 /* «Copiar»: o endereço https para a área de transferência (é o que o Google
    Calendar pede em «A partir do URL»).
@@ -628,19 +679,24 @@ function calLigQuando(ms){
    Devolve: o texto. */
 function calLigResumo(){
   const e=calLig.de===calLigConta()?calLig.estado:null;
-  return e&&e.ativa?'Ligado: as tarefas com dia seguem para o calendário':'As tarefas com dia no calendário do telemóvel';
+  if(!(e&&e.ativa))return 'As tarefas, as visitas e os planeados no calendário do telemóvel';
+  const l=calLigLevaVisivel().map(x=>x.curto);
+  return l.length?'Ligado: '+calLigLista(l)+' seguem para o calendário':'Ligado, sem nada escolhido para o calendário';
 }
 /* A subpágina da ligação: o cartão da ligação, no estado em que está (a
    ler, falhou, sem ligação, com ela e o endereço deste aparelho, ou com ela
-   criada noutro sítio), e o de como a juntar ao calendário. A frase de
-   privacidade vai sempre: quem tiver a ligação vê as tarefas com dia (o
-   nome, o imóvel ou o contrato, o dia e a hora), nunca as notas.
+   criada noutro sítio), o do que ela leva (com a ligação ativa: um
+   interruptor por cada um de CAL_LEVA cujo serviço está ligado,
+   calLigEscolher) e o de como a juntar ao calendário. A frase de
+   privacidade vai sempre e diz o que a ligação leva (calLigLevaVisivel), e
+   que nunca vão as notas, os valores nem os nomes das pessoas.
    Recebe: nada.
    Devolve: o HTML (texto) da subpágina, sem o Voltar. */
 function vCalLigacao(){
   calLigSincronizar();
   const e=calLig.estado,ocupado=calLig.ocupado,end=calLigGuardado(),apple=calLigSubscreveAqui();
-  const priv=`<p class="small">Quem tiver a ligação vê as tuas tarefas por cumprir com dia: o nome da tarefa, o imóvel ou o contrato, o dia e a hora. As notas nunca vão. Não a partilhes; se a partilhaste por engano, troca-a.</p>`;
+  const vai=calLigLevaVisivel();
+  const priv=`<p class="small">${vai.length?'Quem tiver a ligação vê '+esc(calLigLista(vai.map(x=>x.quem)))+'.':'Por agora a ligação não leva nada.'} As notas nunca vão. Os valores e os nomes dos inquilinos ou de quem visita também não. Não a partilhes; se a partilhaste por engano, troca-a.</p>`;
   const ocup=ocupado?' aria-busy="true" aria-disabled="true"':'';
   let corpo;
   if(!e&&calLig.falhou&&!calLig.aPedir)corpo=`<p class="small cal-lig-falhou">Não deu para ver se tens a ligação.</p>
@@ -660,11 +716,18 @@ function vCalLigacao(){
         <button type="button" class="btn ghost"${ocup} data-toca="dados" data-risco="destroi" data-click="calLigRemover()">Remover a ligação</button></div>`;
   }
   const ligacao=`<section class="card def-bloco cal-lig"><h3>A ligação do calendário</h3>${corpo}${priv}</section>`;
+  /* o que leva, só com a ligação ativa (a escolha guarda-se com ela): um
+     interruptor por cada um cujo serviço está ligado nesta conta */
+  const leva=e&&e.ativa?calLigLeva(e.leva):[];
+  const opcoes=e&&e.ativa?CAL_LEVA.filter(x=>servicoLigado(x.servico)):[];
+  const escolha=opcoes.length?`<section class="card def-bloco cal-leva"><h3>O que vai para o calendário</h3>
+    ${opcoes.map(x=>`<label class="check"><span class="ct-sw-txt"><b>${esc(x.nome)}</b><span class="small">${esc(x.sub)}</span></span><input type="checkbox" role="switch" id="calLeva_${x.id}"${leva.indexOf(x.id)>-1?' checked':''}${ocupado?' disabled':''} data-change="calLigEscolher('${x.id}')"></label>`).join('')}
+    <p class="small">Mudar isto não troca a ligação: o calendário recebe o que escolheres na leitura seguinte.</p></section>`:'';
   const como=`<section class="card def-bloco"><h3>Como a juntar ao calendário</h3>
     ${apple?`<p class="small"><b>No iPhone, no iPad ou no Mac:</b> toca em «Abrir no calendário» e confirma a subscrição.</p>`:''}
     <p class="small"><b>No Android ou no computador, com o Google Calendar:</b> a app não junta calendários por ligação. Toca em «Copiar», abre calendar.google.com no browser (na versão para computador), e em «Outros calendários», no +, escolhe «A partir do URL» e cola a ligação. Fica no telemóvel, também no calendário da Samsung com a conta Google ligada.</p>
     <p class="small">O calendário lê a ligação de tempos a tempos, e o Google às vezes só ao fim de umas horas: uma tarefa nova ou mudada pode demorar a aparecer lá. Na app, o Calendário mostra-a logo.</p></section>`;
-  return ligacao+como;
+  return ligacao+escolha+como;
 }
 linhaDefinicoes({sec:'conta',ordem:40,page:'calendario',label:'Calendário do telemóvel',icon:'cal',sub:calLigResumo,se:calLigVisivel});
 /* Vista principal das Definições: com setPage preenchido devolve a subpágina

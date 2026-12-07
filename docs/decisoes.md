@@ -183,6 +183,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · O guia «Mais-valias de uma casa arrendada», com simulador (KAN-203)
 - 2026-12-07 · Os dados estruturados da montra (KAN-242, nascido do KAN-230)
 - 2026-12-07 · A ligação do calendário passa a porta do dev (KAN-227 reaberto)
+- 2026-12-07 · A ligação do calendário leva também as visitas e os planeados, à escolha (KAN-240)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5724,3 +5725,12 @@ A ligação do calendário passa a porta do dev sem sessão (só o GET e o HEAD 
 leva cookies e o Martinho levava o 404 ao abri-la. A segurança fica na rota: o segredo de 64 hex só vive como hash, um
 segredo errado dá sempre o mesmo 404 e há limites por IP e por conta. No Android, o «Abrir no calendário» sai em vez de
 se inventar um caminho que não se prova sem telemóvel: fica o «Copiar» e o calendar.google.com.
+
+## 2026-12-07 · A ligação do calendário leva também as visitas e os planeados, à escolha (KAN-240)
+
+A ligação do calendário pode levar também as visitas marcadas e os planeados, à escolha (migração 0038,
+calendario_ligacoes.leva). Uma ligação que já existe fica só com as tarefas até a pessoa escolher mais: um calendário
+que já a segue não começa a receber outra coisa sem ela o pedir. Os planeados vão um a um numa janela de um mês para
+trás a doze para a frente, e não por RRULE: o passo da app prende o dia ao fim do mês (31 de janeiro + 1 mês = 28 de
+fevereiro) e a RRULE salta esses meses. A Política diz o que a ligação leva; a versão dos Termos não muda (acrescento
+informativo, como no KAN-227).

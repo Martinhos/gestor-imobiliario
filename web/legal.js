@@ -230,9 +230,12 @@ window.LEGAL = (function () {
     p('Os outros utilizadores só veem o que <b>tu</b> decidires partilhar: quem é comproprietário de um ' +
       'imóvel teu vê os dados desse imóvel e o teu perfil; colaboradores veem só o que o cargo permite. ' +
       'Um convite ainda não aceite não dá acesso a nada.') +
-    p('Se criares a ligação do calendário do telemóvel (Definições), quem tiver essa ligação vê as tuas ' +
-      'tarefas por cumprir com dia: o nome da tarefa, o do imóvel ou do contrato, o dia e a hora, nunca as ' +
-      'notas. É o calendário que escolheres (por exemplo, o Google Calendar) que a lê, de tempos a tempos. ' +
+    p('Se criares a ligação do calendário do telemóvel (Definições), quem tiver essa ligação vê o que ' +
+      'escolheres que ela leve: as tuas tarefas por cumprir com dia (o nome da tarefa, o do imóvel ou do ' +
+      'contrato, o dia e a hora), as visitas marcadas (o imóvel, o dia e a hora) e os movimentos planeados ' +
+      '(o que são, como uma renda ou o IMI, e o imóvel, no dia em que vencem). Nunca as notas, os valores ' +
+      'nem os nomes dos inquilinos ou de quem visita. ' +
+      'É o calendário que escolheres (por exemplo, o Google Calendar) que a lê, de tempos a tempos. ' +
       'Guardamos só um resumo criptográfico da ligação, e podes trocá-la ou removê-la a qualquer momento: a ' +
       'antiga deixa logo de funcionar.') +
 

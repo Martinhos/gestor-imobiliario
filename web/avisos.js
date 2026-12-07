@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 105,
+    data: '2026-12-07',
+    titulo: 'As visitas e os planeados no calendário do telemóvel',
+    seccoes: [
+      {
+        titulo: 'Imóveis e portefólio',
+        afeta: ['imoveis'],
+        itens: [
+          'Nas Definições › Calendário do telemóvel, escolhe o que a ligação leva: as tarefas, as visitas marcadas e os planeados (o que é e o imóvel, nunca os valores nem os nomes). A ligação é a mesma.',
+        ],
+      },
+    ],
+  },
+  {
     v: 104,
     data: '2026-12-07',
     titulo: 'O calendário do telemóvel no Android',

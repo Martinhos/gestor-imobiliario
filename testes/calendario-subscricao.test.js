@@ -10,7 +10,9 @@
 // nunca as notas nem os inquilinos; as cumpridas e as sem dia não vão; quem
 // colabora sem poder editar a ficha não vê as tarefas do imóvel; os contratos
 // só com contract.view; e com os Imóveis ou os Contratos desligados as deles
-// não entram. E os limites de uso. Na subpágina, o «Abrir no calendário» (o
+// não entram. E os limites de uso. Com as visitas e os planeados escolhidos
+// (KAN-240, o resto em calendario-escolha.test.js), o ficheiro lido sem
+// sessão continua a passar no leitor, e sem nomes nem valores. Na subpágina, o «Abrir no calendário» (o
 // webcal://) só aparece no iPhone, no iPad e no Mac, onde subscreve: no
 // Android, no Samsung Internet e na WebView da APK fica o «Copiar».
 
@@ -195,7 +197,7 @@ describe('a ligação, contra a base a sério', () => {
       { id: 'K2', nome: 'Feita', dia: '2026-12-10', feita: true },
     ] } });
     await registo(env, 'P1', 'contract', 'C1', { name: '', tenantIds: ['I1'], tarefas: { itens: [{ id: 'T1', nome: 'Rever a caução', dia: '2026-12-11' }] } }, A);
-    assert.deepEqual(await resp(pedir(env, A, '/api/conta/calendario')), { status: 200, ativa: false, criadaEm: null, lidaEm: null });
+    assert.deepEqual(await resp(pedir(env, A, '/api/conta/calendario')), { status: 200, ativa: false, criadaEm: null, lidaEm: null, leva: null });
     const l = await criarLigacao(env, A);
     assert.match(l.caminho, /^\/api\/calendario\/[a-f0-9]{64}\/tarefas\.ics$/);
     assert.equal(l.caminho, caminhoDaLigacao(l.segredo));
@@ -298,6 +300,34 @@ describe('a ligação, contra a base a sério', () => {
     const r = await lerLigacao(env, l.caminho, '10.2.0.1');
     assert.equal(r.status, 429);
     assert.doesNotMatch(r.texto, /BEGIN:VCALENDAR/);
+  });
+});
+
+describe('com as visitas e os planeados (KAN-240), lido sem sessão', () => {
+  test('o iCalendar com as três escolhas segue a RFC 5545 e leva só o mínimo de cada evento', async () => {
+    const env = ambiente();
+    const A = await conta(env, 'Ana Proprietária');
+    await casa(env, A, 'P1', { name: 'T2 Lisboa', tarefas: { itens: [{ id: 'K1', nome: 'Pintar', dia: '2026-12-10', notas: 'chave com a vizinha' }] } });
+    await registo(env, 'P1', 'tenant', 'I1', { name: 'Joana Silva', phone: '934111222' }, A);
+    await registo(env, 'P1', 'contract', 'C1', { name: 'Contrato da Joana', tenantIds: ['I1'], rent: 987.65 }, A);
+    await registo(env, 'P1', 'visit', 'V1', { nomes: 'Rui Costa', contacto: 'rui@exemplo.pt', date: '2026-12-11', start: '18:30', end: '19:15', estado: 'agendada', notas: 'fiador' }, A);
+    const proximo = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+    await registo(env, 'P1', 'rec', 'R1', { name: 'Renda Joana Silva', every: 'month', next: proximo,
+      tx: { kind: 'income', amount: 987.65, contractId: 'C1', propertyId: 'P1' } }, A);
+    const l = await criarLigacao(env, A);
+    assert.equal((await resp(pedir(env, A, '/api/conta/calendario', 'PUT', { leva: ['tarefas', 'visitas', 'planeados'] }))).status, 200);
+    const r = await lerLigacao(env, l.caminho);
+    assert.equal(r.status, 200);
+    const { eventos, fusos } = lerIcs(r.texto);
+    assert.ok(fusos.has('Europe/Lisbon'));
+    const visita = eventos.find((e) => e.SUMMARY === 'Visita · T2 Lisboa');
+    assert.ok(visita, 'a visita');
+    assert.deepEqual([visita.DTSTART, visita.DTEND, visita.DTSTART_params.TZID], ['20261211T183000', '20261211T191500', 'Europe/Lisbon']);
+    const rendas = eventos.filter((e) => e.SUMMARY === 'Renda a receber · T2 Lisboa');
+    assert.ok(rendas.length >= 12 && rendas.length <= 13, rendas.length + ' rendas na janela');
+    assert.ok(rendas.every((e) => e.DTSTART_params.VALUE === 'DATE'), 'do dia todo');
+    assert.ok(eventos.some((e) => e.SUMMARY === 'Pintar · T2 Lisboa'));
+    assert.doesNotMatch(r.texto.replace(/^DTSTAMP:.*\r\n/gm, ''), /Joana|Silva|Rui|Costa|rui@|exemplo|fiador|vizinha|934|987/);
   });
 });
 
