@@ -8498,10 +8498,10 @@ pensões brutos, a dedução específica, o mínimo de existência quando abate,
 rendimento coletável e o IRS sem a venda; depois 50 % da mais-valia, o mínimo com
 a venda, o rendimento coletável e o IRS com a venda; a última linha é a
 diferença, o IRS desta venda. O mínimo de existência mostrado é o que de facto
-abate (mais-valias-casa-arrendada.js:minimosAbatidos), e não o valor do artigo
+abate (worker/src/guias/mais-valias-casa-arrendada.js:minimosAbatidos), e não o valor do artigo
 70.º. Sem salários nem pensões, ou com menos-valia, não há tabela. Os três
 exemplos do guia mostram a mesma conta
-(mais-valias-casa-arrendada.js:exemploPassoAPasso): a mais-valia e depois o IRS,
+(worker/src/guias/mais-valias-casa-arrendada.js:exemploPassoAPasso): a mais-valia e depois o IRS,
 cada número com a sua origem.
 
 A resposta curta e as perguntas frequentes. Um guia pode ter a resposta curta e
