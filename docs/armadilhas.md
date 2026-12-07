@@ -692,3 +692,10 @@ Documentação do back office (/equipa/docs, docs-vista.js).
 O testes/csp-paginas.test.js procura on…= no JavaScript servido (o que escreveria um manipulador num atributo), com
 /\son[a-z]+\s*=/: uma variável chamada onde (var onde = …) chega para falhar. No guião e na camada, os nomes não
 começam por «on» seguido de letras.
+
+## Um véu por janela empilhada: mudar o de baixo pisca
+Com janelas empilhadas cada uma tem o seu véu. Se, ao abrir a de cima, a de baixo passar logo a meio véu (.under .bg)
+e o véu da de cima entrar do zero com o @keyframes de entrada, o escuro total cai de uma vez (medido na pílula: de
+.66 para .30 em escuro, no primeiro frame) e só depois volta a subir (.76). No telemóvel vê-se como um piscar. A de
+baixo fica com o véu que tem; a de cima acrescenta o resto (--veu-pilha). A app ainda tem a regra antiga no
+web/estilos.css (.modal.under .bg), com o mesmo efeito.

@@ -544,11 +544,51 @@ function closeModal(origem) {
   var L = modalStack.pop();
   if (!L) return;
   if (typeof L.aoFechar === 'function') { try { L.aoFechar(origem || ''); } catch (e) {} }
-  if (L.el && L.el.parentNode) L.el.parentNode.removeChild(L.el);
+  qaSaida(L.el);
   var top = modalTop();
   if (top && top.el) { top.el.classList.remove('under'); qaSetaDaPilha(); }
   if (!modalStack.length) qaDestravar();
   try { if (L.gatilho && document.contains(L.gatilho)) L.gatilho.focus(); else if (top) focarModal(top.el); } catch (e) {}
+}
+
+/* A saída de uma janela que fecha (KAN-216: sem ela, a folha sumia num frame
+   e o escuro do véu caía de uma vez, um piscar). Sai como na app
+   (estilos.css: .modal.sai, veuSai e folhaSai/folhaDesce): o véu apaga-se e
+   a folha desce (no telemóvel) ou desvanece, em --medio com a --curva-sai,
+   e só no fim sai do DOM. Parte do que se vê agora (o estilo calculado a
+   meio da entrada), por isso fechar uma janela que ainda está a entrar
+   retoma dali, sem saltar para o fim da entrada. Com «menos movimento» (ou
+   sem element.animate) sai logo. A janela que sai perde o .open e ganha o
+   .sai: deixa de se tocar e as consultas a .modal.open já não a veem.
+   Recebe: el — a janela (pode já não estar no DOM).
+   Devolve: nada. */
+function qaSaida(el) {
+  if (!el || !el.parentNode) return;
+  var tirar = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+  var bg = el.querySelector('.bg'), sh = el.querySelector('.sheet');
+  if (semMovimento() || !bg || !sh || typeof sh.animate !== 'function') { tirar(); return; }
+  var cs, cb, ce;
+  try { cs = getComputedStyle(sh); cb = getComputedStyle(bg); ce = getComputedStyle(el); } catch (e) { tirar(); return; }
+  var deFolha = { opacity: cs.opacity, transform: cs.transform === 'none' ? 'none' : cs.transform };
+  var deVeu = { opacity: cb.opacity };
+  var folhaDeBaixo = false;
+  try { folhaDeBaixo = matchMedia('(max-width:520px)').matches; } catch (e) {}
+  var paraFolha = folhaDeBaixo ? { opacity: deFolha.opacity, transform: 'translateY(100%)' }
+    : { opacity: 0, transform: 'translate(-50%,-50%) translateY(10px) scale(.98)' };
+  var ms = 200, v = String(ce.getPropertyValue('--medio') || '').trim(), curva = String(ce.getPropertyValue('--curva-sai') || '').trim() || 'ease-out';
+  if (/ms$/.test(v)) ms = parseFloat(v) || ms; else if (/s$/.test(v)) ms = (parseFloat(v) * 1000) || ms;
+  el.classList.remove('open');
+  el.classList.add('sai');
+  el.setAttribute('aria-hidden', 'true');
+  var o = { duration: ms, easing: curva, fill: 'forwards' };
+  try {
+    bg.animate([deVeu, { opacity: 0 }], o);
+    var a = sh.animate([deFolha, paraFolha], o);
+    a.onfinish = tirar;
+    a.oncancel = tirar;
+  } catch (e) { tirar(); return; }
+  // se o browser não acabar a animação (separador escondido), tira na mesma
+  setTimeout(tirar, ms + 1000);
 }
 
 /* O X de uma pilha de janelas: fecha todas de uma vez, de cima para baixo,
@@ -565,7 +605,7 @@ function qaFecharTodas(origem) {
     if (k < 0) continue;
     modalStack.splice(k, 1);
     if (typeof M.aoFechar === 'function') { try { M.aoFechar(origem || ''); } catch (e) {} }
-    if (M.el && M.el.parentNode) M.el.parentNode.removeChild(M.el);
+    qaSaida(M.el);
   }
   var top = modalTop();
   if (top && top.el) { top.el.classList.remove('under'); qaSetaDaPilha(); focarModal(top.el); return; }
@@ -838,8 +878,8 @@ export const CSS_QA_EQUIPA = String.raw`/* Os tokens da app que o back office n�
    equipa-guiao.js:margensDaApk escreve no <html>), e ficam num sítio só:
    a área segura do back office lê-se toda da mesma fonte. Nas páginas
    públicas vêm do CSS_QA_PAGINAS, presas às caixas do QA. */
-:root{--loan:#6845c2;--loan-soft:#efeafb;--lento:.34s;--curva-sai:cubic-bezier(.4,0,1,1)}
-@media(prefers-color-scheme:dark){:root{--loan:#b49bff;--loan-soft:#2a2247}}
+:root{--loan:#6845c2;--loan-soft:#efeafb;--lento:.34s;--curva-sai:cubic-bezier(.4,0,1,1);--veu-pilha:rgba(9,14,28,.3)}
+@media(prefers-color-scheme:dark){:root{--loan:#b49bff;--loan-soft:#2a2247;--veu-pilha:rgba(2,5,12,.3)}}
 @keyframes popEntra{from{opacity:0;transform:scale(.96)}}
 @keyframes qaVeuEntra{from{opacity:0}}
 @keyframes qaFolhaEntra{from{opacity:0;transform:translate(-50%,-50%) translateY(14px) scale(.98)}}
@@ -863,7 +903,17 @@ html.qa-trava{overflow:hidden}
 html.qa-trava body{position:fixed;left:0;right:0;width:100%}
 .qa-camada{position:fixed;inset:0;height:100dvh;z-index:70}
 .qa-camada .bg{position:absolute;inset:0;background:var(--veu);animation:qaVeuEntra var(--lento) var(--curva-entra)}
-.qa-camada.under .bg{background:rgba(9,14,28,.3)}
+/* O véu de uma janela empilhada (KAN-216, «vê-se flickering»): a de baixo
+   fica com o véu inteiro, quieto, e é o da janela de cima que acrescenta o
+   resto (--veu-pilha, o que falta para dar o mesmo escuro de antes). Antes a
+   de baixo passava logo a meio véu e o da de cima nascia do zero: o ecrã
+   clareava de uma vez e voltava a escurecer, o piscar. Assim o escuro só sobe
+   ao abrir e só desce ao fechar. */
+.qa-camada.empilhada .bg{background:var(--veu-pilha)}
+/* A janela que sai (qaSaida): já não conta nem se toca; a entrada dela
+   pára e quem a leva é a saída (WAAPI), a partir de onde ela estava. */
+.qa-camada.sai{pointer-events:none}
+.qa-camada.sai .bg,.qa-camada.sai .sheet{animation:none}
 .qa-camada.under .sheet{pointer-events:none}
 .qa-camada .sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(580px,calc(100vw - 28px));
   max-height:min(88vh,880px);max-height:min(88dvh,880px);background:var(--card);color:var(--ink);border-radius:20px;display:flex;flex-direction:column;
@@ -979,12 +1029,12 @@ export const CSS_QA_PAGINAS = String.raw`/* Os tokens da app, só dentro do QA *
   --accent:#2952d9;--accent-ink:#ffffff;--accent-soft:#e9eefc;--accent-text:#1d3fb0;--accent-press:#1d3fb0;
   --in:#16775a;--in-soft:#e2f3eb;--loan:#6845c2;--loan-soft:#efeafb;
   --danger:#b42318;--danger-soft:#fde8e6;--warn:#8f5600;--warn-soft:#fff1d1;
-  --toast:#121826;--toast-ink:#ffffff;--shadow:0 16px 40px rgba(16,24,40,.16);--veu:rgba(9,14,28,.55);
+  --toast:#121826;--toast-ink:#ffffff;--shadow:0 16px 40px rgba(16,24,40,.16);--veu:rgba(9,14,28,.55);--veu-pilha:rgba(9,14,28,.3);
   --letra:'Geist',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --letra-titulo:'Bricolage Grotesque','Geist',system-ui,-apple-system,"Segoe UI",sans-serif;
   --rapido:.12s;--medio:.2s;--lento:.34s;--volta:.9s;
   --curva:cubic-bezier(.22,1,.36,1);--curva-entra:cubic-bezier(0,0,.2,1);--curva-sai:cubic-bezier(.4,0,1,1)}
-/* As --inset-* não: vêm do :root da página (landing.js e guia-vista.js, com o
+/* As --inset-* não: vêm da raiz da página (landing.js e guia-vista.js, com o
    env() por omissão), por cima do qual a APK escreve as margens no <html>
    (MainActivity.java:INSETS_JS); defini-las aqui tapava as da APK (KAN-223) */
 @media(prefers-color-scheme:dark){.qa-pilula,.qa-sonda,.qa-camada,.qa-aviso{
@@ -993,7 +1043,7 @@ export const CSS_QA_PAGINAS = String.raw`/* Os tokens da app, só dentro do QA *
   --accent:#7c9bff;--accent-ink:#0b111e;--accent-soft:#1e2a4d;--accent-text:#b5c6ff;--accent-press:#9db3ff;
   --in:#4cc79a;--in-soft:#123327;--loan:#b49bff;--loan-soft:#2a2247;
   --danger:#ff8a80;--danger-soft:#3d1a1a;--warn:#f2c25a;--warn-soft:#352a12;
-  --toast:#e9edf5;--toast-ink:#121826;--shadow:0 24px 60px rgba(0,0,0,.6);--veu:rgba(2,5,12,.66)}}
+  --toast:#e9edf5;--toast-ink:#121826;--shadow:0 24px 60px rgba(0,0,0,.6);--veu:rgba(2,5,12,.66);--veu-pilha:rgba(2,5,12,.3)}}
 @media(prefers-contrast:more){.qa-pilula,.qa-sonda,.qa-camada,.qa-aviso{--line:#8a93a5;--line2:#6b7385;--muted:#384152}}
 @media(prefers-contrast:more) and (prefers-color-scheme:dark){.qa-pilula,.qa-sonda,.qa-camada,.qa-aviso{--line:#56627d;--line2:#6e7a96;--muted:#c9d0dd}}
 .qa-pilula,.qa-camada,.qa-aviso{font-family:var(--letra);line-height:1.45}
