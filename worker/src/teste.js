@@ -25,6 +25,7 @@ import { auditar } from './lib/auditoria.js';
 import { ligarAoEntrar } from './lib/rasto.js';
 import { navegador } from './rotas/relatos.js';
 import { nomeNoDiscord } from './lib/bot.js';
+import { CAMINHO_RE as CAMINHO_DO_CALENDARIO } from './rotas/calendario.js';
 
 const DOMINIO_TESTE = '@teste.rendorium.com';
 const VALIDADE_MIN = 10;
@@ -577,7 +578,15 @@ export async function rotasContasDeTeste(c) {
      (scripts/entrega.js). Diz a versão e a data, e nada de quem é;
    · o /.well-known/assetlinks.json (assetLinksDoDev, abaixo), que o Android
      lê sem cookies para deixar a APK de dev abrir as ligações do /test. Diz o
-     pacote e a impressão do certificado, que já são públicos no APK.
+     pacote e a impressão do certificado, que já são públicos no APK;
+   · a ligação do calendário do telemóvel (GET e HEAD de
+     /api/calendario/<64 hex minúsculos>/tarefas.ics, o padrão exato de
+     rotas/calendario.js:CAMINHO_RE, KAN-227): quem a lê é a app de
+     calendário, o browser de fora para onde a APK manda os endereços ou os
+     servidores do Google Calendar, e nenhum leva cookies. A rota confere o
+     segredo pelo hash, dá o mesmo 404 a um segredo errado e tem os limites
+     por IP e por conta; outro método, outro sufixo ou outro segredo que não
+     64 hex minúsculos continuam com o 404 da porta.
 
    Fecha-se só com ENV_NAME 'dev' E a PORTA_DEV a 'fechada' (as duas no
    [env.dev.vars] do wrangler.toml): a produção não tem ENV_NAME, o percurso
@@ -617,12 +626,14 @@ const LEMBRAR_MAX = 500;
 const lembradas = new WeakMap();   // env → Map(tokens → {teste, ate})
 
 /* O caminho passa sem sessão? É uma das exceções da porta (o back office por
-   inteiro, ou um dos caminhos exatos de SEM_SESSAO com o método certo).
+   inteiro, a ligação do calendário do telemóvel em GET e HEAD, ou um dos
+   caminhos exatos de SEM_SESSAO com o método certo).
    Recebe: caminho — o pathname do pedido (já normalizado pelo URL);
    metodo — o método HTTP.
    Devolve: true/false. */
 export function passaSemSessao(caminho, metodo) {
   if (caminho === '/equipa' || caminho.startsWith('/equipa/') || caminho.startsWith('/api/equipa/')) return true;
+  if ((metodo === 'GET' || metodo === 'HEAD') && CAMINHO_DO_CALENDARIO.test(caminho)) return true;
   const metodos = Object.prototype.hasOwnProperty.call(SEM_SESSAO, caminho) ? SEM_SESSAO[caminho] : null;
   return !!metodos && metodos.indexOf(metodo) > -1;
 }

@@ -3,7 +3,10 @@
 // coisa — a página, os ficheiros da app, a API, a montra. Sem ela, ou com a
 // sessão de uma conta normal, é um 404 seco, sem marca e sem cache. Passam
 // sem sessão só a própria ligação (/t/entrar), as interações do Discord, o
-// back office e o /versao.json que o deploy confirma. O percurso (ENV_NAME
+// back office, o /versao.json que o deploy confirma e a ligação do calendário do
+// telemóvel (só o GET e o HEAD do caminho exato, que nenhum calendário lê com
+// cookies; um segredo errado leva o 404 da rota, outro método ou outra forma o da
+// porta). O percurso (ENV_NAME
 // 'percurso') e a produção (sem ENV_NAME) ficam como estavam. E o que o
 // wrangler.toml e o scripts/entrega.js têm de dizer para isto valer lá fora.
 
@@ -14,8 +17,8 @@ import { createRequire } from 'node:module';
 
 import worker from '../worker/src/index.js';
 import { ligacaoTeste } from '../worker/src/teste.js';
-import { destroySession } from '../worker/src/auth.js';
-import { ambiente, conta } from './lib/api.js';
+import { destroySession, sha256hex } from '../worker/src/auth.js';
+import { ambiente, conta, casa } from './lib/api.js';
 
 const RAIZ = new URL('../', import.meta.url);
 const ler = (rel) => readFileSync(new URL(rel, RAIZ), 'utf8');
@@ -187,6 +190,43 @@ describe('no dev, o que passa sem sessão', () => {
     assert.deepEqual(JSON.parse(await v.text()), JSON.parse(ler('web/versao.json')));
     assert.equal((await pedirAoWorker(env, '/versao.json', { method: 'HEAD' })).status, 200);
   });
+
+  test('a ligação do calendário do telemóvel: o GET e o HEAD do caminho exato chegam à rota; o resto leva o 404 da porta', async () => {
+    const env = dev();
+    const maria = await conta(env, 'Maria Costa');
+    await casa(env, maria, 'P1', { name: 'T2 Lisboa', tarefas: { itens: [{ id: 'K1', nome: 'Pintar', dia: '2026-12-10' }] } });
+    const segredo = 'c1'.repeat(32);
+    await env.DB.prepare('INSERT INTO calendario_ligacoes (user_id, segredo_hash, criada_em) VALUES (?, ?, 1)')
+      .bind(maria.id, await sha256hex(segredo)).run();
+    const caminho = '/api/calendario/' + segredo + '/tarefas.ics';
+
+    const r = await pedirAoWorker(env, caminho, { headers: { 'CF-Connecting-IP': '10.9.0.1' } });
+    assert.equal(r.status, 200, 'sem cookies, o calendário lê a ligação');
+    assert.match(r.headers.get('Content-Type'), /^text\/calendar/);
+    assert.match(await r.text(), /SUMMARY:Pintar · T2 Lisboa/);
+    const h = await pedirAoWorker(env, caminho, { method: 'HEAD', headers: { 'CF-Connecting-IP': '10.9.0.2' } });
+    assert.equal(h.status, 200, 'o HEAD também');
+    assert.equal(await h.text(), '');
+
+    // um segredo bem formado mas errado chega à rota e leva o 404 dela, igual ao de antes
+    const errado = await pedirAoWorker(env, '/api/calendario/' + '0'.repeat(64) + '/tarefas.ics');
+    assert.equal(errado.status, 404);
+    assert.equal(await errado.text(), 'Esta ligação não serve.');
+
+    // fora do padrão, ou com outro método: o 404 seco da porta, como antes
+    for (const [method, c] of [
+      ['POST', caminho], ['PUT', caminho], ['DELETE', caminho], ['OPTIONS', caminho],
+      ['GET', '/api/calendario/' + segredo + '/outra.ics'], ['GET', '/api/calendario/' + segredo + '/tarefas.ics/'],
+      ['GET', '/api/calendario/' + segredo + '/tarefas.icsx'], ['GET', '/api/calendario/' + segredo],
+      ['GET', '/api/calendario/' + 'c'.repeat(63) + '/tarefas.ics'], ['GET', '/api/calendario/' + 'c'.repeat(65) + '/tarefas.ics'],
+      ['GET', '/api/calendario/' + segredo.toUpperCase() + '/tarefas.ics'], ['GET', '/api/calendario/' + 'g'.repeat(64) + '/tarefas.ics'],
+      ['GET', '/api/calendario/x/../conta'], ['GET', '/api/calendario/' + segredo + '/../../me'],
+      ['GET', '/api/calendario/' + segredo + '/%74arefas.ics'], ['GET', '/api/calendario/'], ['GET', '/api/conta/calendario'],
+      ['GET', '/x/api/calendario/' + segredo + '/tarefas.ics'], ['GET', '//api/calendario/' + segredo + '/tarefas.ics'],
+    ]) {
+      await e404Seco(await pedirAoWorker(env, c, { method, headers: json, body: corpoDoMetodo(method) }), method + ' ' + c);
+    }
+  });
 });
 
 describe('no dev, com a sessão de uma conta de teste', () => {
@@ -278,6 +318,19 @@ describe('a regra, sozinha', () => {
     for (const [c, m] of [['/t/entrar', 'POST'], ['/api/discord', 'GET'], ['/equipaX', 'GET'], ['/api/equipa', 'GET'],
       ['/versao.json', 'POST'], ['/paginas/teste.css', 'POST'], ['/fonts/outra.woff2', 'GET'], ['/paginas/landing.css', 'GET'],
       ['/icon-512.png', 'GET'], ['/API/me', 'GET']]) {
+      assert.equal(p(c, m, false), false, m + ' ' + c);
+    }
+    // a ligação do calendário: um padrão ancorado, só GET e HEAD
+    const cal = (s, fim = '/tarefas.ics') => '/api/calendario/' + s + fim;
+    const hex = 'a1'.repeat(32);
+    assert.equal(p(cal(hex), 'GET', false), true);
+    assert.equal(p(cal(hex), 'HEAD', false), true);
+    assert.equal(p(cal(hex), 'GET', false), true, 'o mesmo resultado à segunda (a RegExp não guarda onde ficou)');
+    for (const [c, m] of [[cal(hex), 'POST'], [cal(hex), 'DELETE'], [cal(hex), 'PUT'], [cal(hex), 'OPTIONS'],
+      [cal(hex, '/outra.ics'), 'GET'], [cal(hex, '/tarefas.ics/'), 'GET'], [cal(hex, ''), 'GET'],
+      [cal('a'.repeat(63)), 'GET'], [cal('a'.repeat(65)), 'GET'], [cal(hex.toUpperCase()), 'GET'], [cal('z'.repeat(64)), 'GET'],
+      ['/api/calendario/x/../conta', 'GET'], ['/api/calendario/', 'GET'], ['/api/calendarios/' + hex + '/tarefas.ics', 'GET'],
+      ['/x' + cal(hex), 'GET'], ['/API' + cal(hex).slice(4), 'GET']]) {
       assert.equal(p(c, m, false), false, m + ' ' + c);
     }
   });

@@ -706,3 +706,12 @@ Um teste que diz «a página não tem JavaScript» tem de tirar os blocos applic
 a meta). Os dados de uma página pública escrevem-se só na raiz, com o < escapado (guia-vista.js:blocoDeDados), e só
 dizem o que a página diz. O Google exige aggregateRating ou review para mostrar uma app com estrelas: sem elas, os
 dados valem para a compreensão, não para o aspeto nos resultados.
+
+## A porta do dev e quem lê sem cookies
+A porta do dev (teste.js:portaDoDev) dá o 404 seco a qualquer pedido sem sessão de teste nem passe. Quem lê sem
+cookies (uma app de calendário, o browser de fora para onde a APK manda os endereços, os servidores do Google
+Calendar) leva esse 404 antes de chegar à rota. Uma rota pública nova que tem de funcionar no dev precisa de uma
+exceção na porta, a mais estreita que serve: um padrão ancorado (não um prefixo) e só os métodos dela, como a ligação
+do calendário (teste.js:passaSemSessao com rotas/calendario.js:CAMINHO_RE, GET e HEAD), com o teste na
+testes/porta-dev.test.js dos dois lados (passa o caminho certo; não passam outro método, outro sufixo, outro tamanho,
+maiúsculas, «..»).

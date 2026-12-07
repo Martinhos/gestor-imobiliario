@@ -468,9 +468,10 @@ Object.assign(SUBPAGE,{
 
    A linha vive na secção Conta das Definições, com sessão e com os Imóveis
    ligados (é lá que vivem as tarefas); a subpágina («calendario») tem o
-   cartão da ligação (criar, copiar, abrir no calendário com o webcal://,
-   trocar e remover, com a frase de que quem a tiver vê as tarefas) e o de
-   como a juntar ao calendário. */
+   cartão da ligação (criar, copiar, abrir no calendário com o webcal:// só
+   no iPhone, no iPad e no Mac — calLigSubscreveAqui —, trocar e remover,
+   com a frase de que quem a tiver vê as tarefas) e o de como a juntar ao
+   calendário. */
 
 /* onde este aparelho guarda o endereço da ligação, por conta:
    'gi_cal_ligacao:<conta>' → {endereco, criadaEm} */
@@ -510,6 +511,22 @@ function calLigGuardar(endereco,criadaEm){
    Recebe: endereco — o https.
    Devolve: o webcal (texto). */
 function calLigWebcal(endereco){return String(endereco||'').replace(/^https?:\/\//,'webcal://')}
+/* O webcal:// subscreve neste aparelho? Só no iPhone, no iPad e no Mac, onde
+   o Calendário da Apple o abre e pergunta se se quer subscrever (o iPad
+   recente diz-se Macintosh). No Android ninguém o abre por omissão: a app
+   do Google Calendar não junta calendários por ligação, o Samsung Internet
+   não tem a quem o passar (ou dá-o a uma app que o importa de uma vez, sem
+   seguir) e, na APK, o endereço é do próprio domínio da app e a WebView
+   tenta abri-lo ela mesma, que dá a página de erro (MainActivity:
+   shouldOverrideUrlLoading só manda para fora os de outros anfitriões). No
+   Windows e no Linux também não se sabe quem o apanha. Lá fica o «Copiar» e
+   o caminho do calendar.google.com (KAN-227).
+   Recebe: ua (opcional) — o user agent; por omissão o deste browser.
+   Devolve: true ou false. */
+function calLigSubscreveAqui(ua){
+  const u=String(ua!=null?ua:(typeof navigator!=='undefined'&&navigator.userAgent)||'');
+  return /iPhone|iPad|iPod|Macintosh/.test(u)&&!/Android/i.test(u);
+}
 /* Está-se na subpágina da ligação?
    Devolve: true ou false. */
 function calLigNaPagina(){return typeof tab!=='undefined'&&tab==='settings'&&typeof setPage!=='undefined'&&setPage==='calendario'}
@@ -622,7 +639,7 @@ function calLigResumo(){
    Devolve: o HTML (texto) da subpágina, sem o Voltar. */
 function vCalLigacao(){
   calLigSincronizar();
-  const e=calLig.estado,ocupado=calLig.ocupado,end=calLigGuardado();
+  const e=calLig.estado,ocupado=calLig.ocupado,end=calLigGuardado(),apple=calLigSubscreveAqui();
   const priv=`<p class="small">Quem tiver a ligação vê as tuas tarefas por cumprir com dia: o nome da tarefa, o imóvel ou o contrato, o dia e a hora. As notas nunca vão. Não a partilhes; se a partilhaste por engano, troca-a.</p>`;
   const ocup=ocupado?' aria-busy="true" aria-disabled="true"':'';
   let corpo;
@@ -636,7 +653,7 @@ function vCalLigacao(){
     const quando=e.criadaEm?'Criada '+calLigQuando(e.criadaEm)+'. ':'';
     corpo=(end?`<div class="form"><label>A ligação<input id="calLigEnd" class="cal-lig-end" readonly value="${esc(end)}" aria-describedby="calLigEstado"></label></div>
       <div class="def-botoes"><button type="button" class="btn primary"${ocup} data-toca="nada" data-click="calLigCopiar()">Copiar</button>
-        <a class="btn" href="${esc(calLigWebcal(end))}">${ic('cal',18)} Abrir no calendário</a></div>`
+        ${apple?`<a class="btn" href="${esc(calLigWebcal(end))}">${ic('cal',18)} Abrir no calendário</a>`:''}</div>`
       :`<p class="small">A ligação está ativa. Por segurança só a mostramos no aparelho onde a criaste; para a juntar a outro calendário a partir daqui, troca-a (a de antes deixa de funcionar).</p>`)
       +`<p class="small cal-lig-estado" id="calLigEstado"><b class="cal-lig-ativa">Ativa.</b> ${esc(quando+lida)}</p>
       <div class="def-botoes"><button type="button" class="btn"${ocup} data-toca="dados" data-click="calLigTrocar()">Trocar a ligação</button>
@@ -644,8 +661,8 @@ function vCalLigacao(){
   }
   const ligacao=`<section class="card def-bloco cal-lig"><h3>A ligação do calendário</h3>${corpo}${priv}</section>`;
   const como=`<section class="card def-bloco"><h3>Como a juntar ao calendário</h3>
-    <p class="small"><b>No iPhone:</b> toca em «Abrir no calendário» e confirma a subscrição.</p>
-    <p class="small"><b>No Android, com o Google Calendar:</b> a app não junta calendários por ligação. Toca em «Copiar», abre calendar.google.com no browser (na versão para computador), e em «Outros calendários», no +, escolhe «A partir do URL» e cola a ligação. Fica no telemóvel, também no calendário da Samsung com a conta Google ligada.</p>
+    ${apple?`<p class="small"><b>No iPhone, no iPad ou no Mac:</b> toca em «Abrir no calendário» e confirma a subscrição.</p>`:''}
+    <p class="small"><b>No Android ou no computador, com o Google Calendar:</b> a app não junta calendários por ligação. Toca em «Copiar», abre calendar.google.com no browser (na versão para computador), e em «Outros calendários», no +, escolhe «A partir do URL» e cola a ligação. Fica no telemóvel, também no calendário da Samsung com a conta Google ligada.</p>
     <p class="small">O calendário lê a ligação de tempos a tempos, e o Google às vezes só ao fim de umas horas: uma tarefa nova ou mudada pode demorar a aparecer lá. Na app, o Calendário mostra-a logo.</p></section>`;
   return ligacao+como;
 }

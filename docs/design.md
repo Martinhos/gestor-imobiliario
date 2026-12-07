@@ -3156,15 +3156,20 @@ cumprida diz quando se cumpriu. No cartão da ficha, o dia fica à direita.
 
 O calendário do telemóvel. Nas Definições, na Conta, a linha «Calendário do
 telemóvel» (com sessão e com os Imóveis ligados) abre a subpágina da ligação:
-criar, copiar, abrir no calendário (o webcal://), trocar e remover, e sempre a
-frase de que quem tiver a ligação vê as tarefas por cumprir com dia (o nome, o
-imóvel ou o contrato, o dia e a hora) e nunca as notas. O endereço só se mostra
-no aparelho onde se criou ou trocou (o servidor guarda só o hash); noutro
-aparelho a página diz que está ativa e oferece trocá-la. Por baixo, como a
-juntar: no iPhone pelo «Abrir no calendário»; no Android pelo
-calendar.google.com no browser («Outros calendários», «+», «A partir do URL»),
-porque a app do Google Calendar não junta calendários por ligação; e que o
-calendário a lê de tempos a tempos (o Google às vezes só ao fim de horas).
+criar, copiar, abrir no calendário (o webcal://, só no iPhone, no iPad e no
+Mac, definicoes.js:calLigSubscreveAqui), trocar e remover, e sempre a frase de
+que quem tiver a ligação vê as tarefas por cumprir com dia (o nome, o imóvel ou
+o contrato, o dia e a hora) e nunca as notas. O endereço só se mostra no
+aparelho onde se criou ou trocou (o servidor guarda só o hash); noutro aparelho
+a página diz que está ativa e oferece trocá-la. Por baixo, como a juntar: no
+iPhone, no iPad e no Mac pelo «Abrir no calendário» (essa frase só aparece lá);
+no Android e no computador pelo calendar.google.com no browser («Outros
+calendários», «+», «A partir do URL»), porque a app do Google Calendar não junta
+calendários por ligação; e que o calendário a lê de tempos a tempos (o Google às
+vezes só ao fim de horas). No Android o webcal:// não sai: a app do Google não o
+abre, o Samsung Internet não tem a quem o passar (ou dá-o a uma app que o
+importa de uma vez, sem seguir), e na APK o endereço é do domínio da app e a
+WebView tenta abri-lo ela mesma, o que dá a página de erro.
 
 O iCalendar da ligação (worker/src/lib/calendario-ics.js): RFC 5545 à letra
 (CRLF, linhas dobradas a 75 octetos sem partir o UTF-8, o escape de \ ; , e das
