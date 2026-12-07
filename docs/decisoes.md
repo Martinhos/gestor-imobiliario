@@ -5557,7 +5557,7 @@ paga, nem fala com a AT. O Martinho verifica-o antes de promover.
 Num ticket de QA de 2026-12-03, o Martinho pediu que o nome de um guia citado noutro leve a esse guia, numa aba nova,
 para quem lê não perder o sítio onde estava. Os guias passaram a ter um terceiro destino nas ligações,
 {nome|/guias/<slug>}, conferido contra o registo. O registo chega à paginaGuia pelo index.js (op.guias), como à
-paginaGuias: o guia-vista.js não pode importar o indice.js, que importa dele o GUIA_IRS, e o ciclo deixava o GUIAS
+paginaGuias: o guia-vista.js não pode importar o worker/src/guias/indice.js, que importa dele o GUIA_IRS, e o ciclo deixava o GUIAS
 por inicializar quando o guia-vista.js carrega primeiro.
 
 ## 2026-12-07 · O passo de entrar num serviço do Portal leva a esse serviço (KAN-224)
