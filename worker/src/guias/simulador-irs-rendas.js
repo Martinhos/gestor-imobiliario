@@ -109,6 +109,23 @@ function eurosRedondos(v) {
   return euros(v).replace(/,00( €)$/, '$1');
 }
 
+/* Os números do texto com o espaço fino que não quebra (U+202F): os milhares
+   («2 300») e o espaço antes do € e do % («750 €», «25 %»), para um valor não
+   se partir ao fim de uma linha do telemóvel (o texto escreve-se à mão com o
+   espaço normal; os valores do resultado já saem de euros()). Percorre os
+   textos do guia; não toca nos endereços, nas chaves, nas datas, nos valores
+   das opções nem nas funções.
+   Recebe: x — o guia (ou uma parte dele). Devolve: o mesmo, com os textos trocados. */
+function semQuebrasNosNumeros(x) {
+  const FIXOS = ['url', 'slug', 'id', 'nome', 'publicado', 'revisto', 'valor', 'metodo', 'tipo', 'grupo'];
+  if (typeof x === 'string') return x.replace(/(\d) (?=\d{3}(?!\d))/g, '$1 ').replace(/(\d) (?=[€%])/g, '$1 ');
+  if (Array.isArray(x)) return x.map(semQuebrasNosNumeros);
+  if (x && typeof x === 'object') {
+    return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, FIXOS.includes(k) ? v : semQuebrasNosNumeros(v)]));
+  }
+  return x;
+}
+
 /* A data por extenso sem o ano («1 de fevereiro»), para as frases do ano de 2026.
    Recebe: iso — 'AAAA-MM-DD'. Devolve: o texto. */
 function diaDoAno(iso) {
@@ -261,7 +278,7 @@ function calcular(v) {
   return { titulo: 'O IRS das rendas de 2026', linhas, tabela, notas };
 }
 
-export const GUIA = {
+export const GUIA = semQuebrasNosNumeros({
   slug: 'simulador-irs-rendas',
   h1: 'Simulador do IRS das rendas de 2026',
   descricao: 'Simula o IRS das rendas de 2026: a taxa de 25 %, a redução pela duração, os 10 % da renda moderada, o ' +
@@ -588,4 +605,4 @@ export const GUIA = {
     ],
     calcular,
   },
-};
+});

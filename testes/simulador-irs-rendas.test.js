@@ -185,7 +185,7 @@ describe('os três exemplos do guia', () => {
   test('a tabela dos exemplos no guia escreve os mesmos números', () => {
     const tab = GUIA.partes.find((p) => p.id === 'exemplos').blocos.find((b) => b.tabela).tabela;
     EXEMPLOS.forEach((x, i) => {
-      const linha = tab.linhas[i].join(' ');
+      const linha = tab.linhas[i].join(' ').replace(/[  ]/g, ' '); // o guia escreve os números com o espaço fino
       for (const v of [x.sem, x.rcOutros, x.impostoSem, x.rcCom, x.impostoCom, x.eng, x.diferenca]) assert.ok(linha.includes(eur(v)), 'exemplo ' + (i + 1) + ': ' + eur(v));
     });
   });
@@ -353,7 +353,8 @@ describe('as regras que a verificação fiscal do guia acertou', () => {
     const reg = R.taxas.duracao.find((x) => !x.ate);
     const e = (m) => reg.escaloes.find((x) => x.meses === m);
     const pc = (v) => String(v).replace('.', ',') + ' %';
-    const duracao = GUIA.partes.find((x) => x.id === 'opcoes').seccoes.find((x) => x.id === 'duracao').blocos.find((b) => b.info).info.join(' ');
+    const duracao = GUIA.partes.find((x) => x.id === 'opcoes').seccoes.find((x) => x.id === 'duracao').blocos.find((b) => b.info).info.join(' ')
+      .replace(/[  ]/g, ' '); // o espaço fino dos números, como espaço
     const serie = [];
     for (let t = e(60).taxa - e(60).porRenovacao; t >= e(60).minimo; t -= e(60).porRenovacao) serie.push(pc(t));
     assert.match(duracao, new RegExp(' pontos: ' + pc(e(60).taxa)));
