@@ -195,6 +195,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · O véu das janelas empilhadas da app segue o da pílula (KAN-232)
 - 2026-12-07 · Puxar para atualizar, da app e em todo o lado (KAN-236)
 - 2026-12-07 · As prestações do IMI pela nota de cada dono (KAN-231)
+- 2026-12-07 · As perguntas frequentes na montra (KAN-243)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5900,3 +5901,15 @@ antes (planeados.js:imiNasQueJaHa): sem isso, duas contas que conhecem imóveis 
 da outra a cada vez que abrissem a app. A frase do formulário diz a nota de cada dono, ou que os meses são os da
 conta de quem criou o imóvel (imovel.js:imvFraseImi), e a dica diz que a lei conta todos os prédios e a app só os
 que estão nela. O cartão da app no guia do IMI e o exemplo da apresentação dos Planeados contam pela nota também.
+
+## 2026-12-07 · As perguntas frequentes na montra (KAN-243)
+
+A montra ganha uma secção de perguntas frequentes antes do fecho, e os dados estruturados o FAQPage com as mesmas
+perguntas, à letra (decisão do Martinho de 2026-12-07, na ronda do KAN-242: «Abre um cartão e começa já a resolver»).
+O que a secção prova: que um senhorio com poucos imóveis pode começar sem custo nem risco escondido. Oito perguntas:
+as cinco objeções da skill da montra, pela ordem, e três práticas (dar acesso a quem ajuda sem o tornar dono,
+instalar, levar os dados ou apagar a conta). Ficou de fora o IRS: os testes da montra só o deixam no hero, nos
+metadados, no ecrã #irs, no cartão do guia e no rodapé, e afrouxá-los para uma pergunta abria a porta a promessas que
+a app não faz; quem pergunta pelo IRS tem o ecrã e o guia. Também de fora: preços, testemunhos e números de
+utilizadores, que não existem. A secção vem depois do cartão do guia e logo antes do fecho: as objeções desfazem-se
+imediatamente antes do «Criar conta grátis», e não repetem, encostadas, o «Os dados são teus».

@@ -8567,8 +8567,8 @@ pergunta e a resposta como a página as mostra, sem as marcas das ligações
 Os dados estruturados da montra. Na raiz (rendorium.com), a cabeça leva um só
 bloco application/ld+json, escrito como o dos guias (guia-vista.js:blocoDeDados:
 o < sai escapado, e a CSP_ESTRITA não o corre) por landing.js:dadosDaMontra, com
-três nós ligados por @id (https://rendorium.com/#organizacao, #sitio,
-#aplicacao): a Organization (nome, endereço, o logótipo icon-512.png com as
+quatro nós ligados por @id (https://rendorium.com/#organizacao, #sitio,
+#aplicacao, #perguntas): a Organization (nome, endereço, o logótipo icon-512.png com as
 medidas do ficheiro, e o contacto público das páginas legais, LEGAL.email), o
 WebSite (nome, endereço, língua, a Organization como publisher) e a
 WebApplication (nome, endereço, a descrição da página, BusinessApplication,
@@ -8576,11 +8576,31 @@ sistema Web, o público «Senhorios», as funções dos ecrãs e das capacidades
 featureList, isAccessibleForFree, a oferta a 0 EUR, a imagem de partilha, a
 Organization como autora e publisher). Só vai nos dados o que a montra já diz;
 nunca avaliações, números de utilizadores, nomes de pessoas nem a morada. Fora
-da raiz (a pré-visualização) não há bloco, como não há og nem canonical. Não há
-FAQPage enquanto a montra não tiver perguntas frequentes à vista: o Google só
-aceita as que se leem na página, e os dados saem da mesma lista que as desenha,
-à letra (testes/montra-jsonld.test.js exige-o). O bloco de dados é o único
-<script> da montra para quem não aceitou o rasto; não corre.
+da raiz (a pré-visualização) não há bloco, como não há og nem canonical. O
+FAQPage (#perguntas, parte do WebSite, sobre a WebApplication, publicado pela
+Organization) leva as perguntas frequentes que a montra mostra, tiradas da mesma
+lista que as desenha (landing.js:PERGUNTAS_DA_MONTRA), à letra e pela mesma
+ordem: o Google só aceita as que se leem na página (testes/montra-jsonld.test.js
+exige-o). A resposta passa pelo guia-vista.js:textoDaResposta, como nos guias.
+O bloco de dados é o único <script> da montra para quem não aceitou o rasto;
+não corre.
+
+As perguntas frequentes da montra. Uma secção antes do fecho, a seguir ao cartão
+do guia (landing.js:perguntasDaMontra): o título «Perguntas frequentes» e, no
+computador (a partir dos 940 px), a lista ao lado, num cartão com contorno à
+volta toda; no telemóvel, por baixo. De 6 a 10 perguntas, pela ordem das
+objeções de quem decide (é mesmo grátis, os dados, o trabalho de começar, os
+quartos, o comproprietário) e depois as práticas (quem ajuda, instalar, levar
+os dados e apagar a conta), em texto simples, sem o IRS (vive no ecrã #irs, no
+cartão do guia e no rodapé). Cada resposta diz só o que a produção faz, com o
+caminho na app quando há um, e o testes/montra-perguntas.test.js prende cada
+afirmação ao código que a sustenta. Cada pergunta é um <details> como nos
+guias: a pergunta num h3 dentro do <summary> (alvo de 48 px ou mais), a
+resposta por baixo, sem JavaScript; aberta, a pergunta passa a
+var(--accent-text) e o chevron vira para cima (o estado pela frente e pela
+forma, nunca pelo fundo); o chevron roda por transição (.2s, --curva) e a
+resposta chega (opacidade e 4 px, .2s); com menos movimento, o chevron vira sem
+rodar e a resposta só funde. Todas fechadas ao chegar.
 
 Um guia navega-se: um caminho no topo («Início › Guias › o guia», com a
 página atual em aria-current) e um «Voltar ao início» levam à montra — «/»
