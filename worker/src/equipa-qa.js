@@ -983,9 +983,10 @@ export const CSS_QA_PAGINAS = String.raw`/* Os tokens da app, só dentro do QA *
   --letra:'Geist',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --letra-titulo:'Bricolage Grotesque','Geist',system-ui,-apple-system,"Segoe UI",sans-serif;
   --rapido:.12s;--medio:.2s;--lento:.34s;--volta:.9s;
-  --curva:cubic-bezier(.22,1,.36,1);--curva-entra:cubic-bezier(0,0,.2,1);--curva-sai:cubic-bezier(.4,0,1,1);
-  --inset-top:env(safe-area-inset-top,0px);--inset-bottom:env(safe-area-inset-bottom,0px);
-  --inset-left:env(safe-area-inset-left,0px);--inset-right:env(safe-area-inset-right,0px)}
+  --curva:cubic-bezier(.22,1,.36,1);--curva-entra:cubic-bezier(0,0,.2,1);--curva-sai:cubic-bezier(.4,0,1,1)}
+/* As --inset-* não: vêm do :root da página (landing.js e guia-vista.js, com o
+   env() por omissão), por cima do qual a APK escreve as margens no <html>
+   (MainActivity.java:INSETS_JS); defini-las aqui tapava as da APK (KAN-223) */
 @media(prefers-color-scheme:dark){.qa-pilula,.qa-sonda,.qa-camada,.qa-aviso{
   --bg:#0b111e;--card:#141c2c;--field:#141c2c;--chip:#1a2335;--tint:#1a2335;--press:#253049;
   --ink:#e9edf5;--muted:#aeb7c9;--line:#253049;--line2:#33405c;

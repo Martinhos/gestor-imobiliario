@@ -149,9 +149,7 @@ public class MainActivity extends Activity {
             v.setPadding(0, 0, 0, teclado);
             int fundo = Math.max(0, bars.bottom - teclado);
             float d = getResources().getDisplayMetrics().density;
-            insetsJs = String.format(Locale.US,
-                    "window.__setInsets && window.__setInsets(%.1f,%.1f,%.1f,%.1f)",
-                    bars.top / d, fundo / d, bars.left / d, bars.right / d);
+            insetsJs = jsDasMargens(bars.top / d, fundo / d, bars.left / d, bars.right / d);
             runJs(insetsJs);
             WindowInsetsCompat.Builder resto = new WindowInsetsCompat.Builder(windowInsets)
                     .setInsets(daPagina, Insets.NONE);
@@ -227,6 +225,14 @@ public class MainActivity extends Activity {
                 return true;
             }
 
+            // As margens chegam a pagina nova logo que ela se ve (antes de
+            // acabar de carregar as imagens): numa pagina sem JavaScript, como
+            // a montra, o cabecalho nao chega a aparecer debaixo da barra.
+            @Override
+            public void onPageCommitVisible(WebView v, String url) {
+                if (insetsJs != null) v.evaluateJavascript(insetsJs, null);
+            }
+
             @Override
             public void onPageFinished(WebView v, String url) {
                 v.evaluateJavascript(DOWNLOAD_SHIM, null);
@@ -271,6 +277,29 @@ public class MainActivity extends Activity {
             boolean restored = state != null && web.restoreState(state) != null;
             if (!restored) web.loadUrl(START_URL);
         }
+    }
+
+    /**
+     * O JavaScript que leva as margens da area segura a pagina, em px CSS:
+     * escreve as quatro --inset-* no <html> de qualquer pagina, e chama o
+     * window.__setInsets quando a pagina o tem (a app e o back office: a app
+     * marca com ele as margens como nativas). As paginas publicas (a montra,
+     * os guias, os documentos legais) nao tem JavaScript para receber as
+     * margens, e o env(safe-area-inset-*) vale 0 dentro da APK, porque as
+     * barras descem a zero ate a WebView: sem isto, o cabecalho delas ficava
+     * debaixo da barra de estado (KAN-223, KAN-218). Escrever o estilo do
+     * <html> pelo CSSOM nao e estilo em linha para a CSP. Funcao pura.
+     */
+    static final String INSETS_JS =
+            "(function(t,b,l,r){var h=document.documentElement;if(h){var s=h.style;"
+            + "s.setProperty('--inset-top',t+'px');s.setProperty('--inset-bottom',b+'px');"
+            + "s.setProperty('--inset-left',l+'px');s.setProperty('--inset-right',r+'px')}"
+            + "if(window.__setInsets)window.__setInsets(t,b,l,r)})(%.1f,%.1f,%.1f,%.1f)";
+
+    // O INSETS_JS com as quatro margens, com o ponto decimal (Locale.US): um
+    // telemovel em portugues escrevia 37,0, e a chamada partia-se.
+    static String jsDasMargens(float topo, float fundo, float esquerda, float direita) {
+        return String.format(Locale.US, INSETS_JS, topo, fundo, esquerda, direita);
     }
 
     /**

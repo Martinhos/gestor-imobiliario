@@ -8520,6 +8520,21 @@ aberto e o pé da folha do kanban. A camada da pílula do QA não as volta a
 definir (equipa-qa.js:CSS_QA_EQUIPA): a área segura do back office lê-se de
 uma fonte só.
 
+As páginas públicas também, e sem JavaScript. A montra, os guias, os
+documentos legais e a entrada de teste leem a área segura pelas --inset-*,
+definidas no :root de cada folha com o env(safe-area-inset-*) por omissão
+(landing.js:CSS_LANDING, guia-vista.js:CSS_GUIA, legal-vista.js:CSS_LEGAL,
+teste.js:CSS_TESTE), e nenhuma lê o env() direto. Dentro da APK quem as
+escreve no <html> é a própria APK, em qualquer página
+(MainActivity.java:INSETS_JS, quando a página se vê e quando acaba de
+carregar), e a seguir chama o window.__setInsets se a página o tiver (a app,
+o back office). Leem-nas a faixa do cabeçalho (o vidro estende-se por baixo
+da barra de estado e o cabeçalho desce a medida; a gaveta, presa ao fundo da
+faixa, desce com ele), os lados do body, as âncoras (scroll-margin-top), o
+rodapé, a seta do topo dos guias e a sua folga, a ligação de saltar e o
+cartão da entrada de teste. A pílula do QA nas páginas não as define: herda
+as da página (equipa-qa.js:CSS_QA_PAGINAS).
+
 O teclado no back office segue a regra da app (o «teclado do telemóvel»): um
 campo só se mexe quando o teclado, ou a borda da moldura onde está, o tapa, e
 de uma vez, depois de o teclado assentar (o último resize da janela visível,

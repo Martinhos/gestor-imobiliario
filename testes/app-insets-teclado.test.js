@@ -49,7 +49,8 @@ describe('o teclado chega à WebView', () => {
   test('as barras e o recorte vão à página e descem a zero, sem CONSUMED; o ime só a zero quando a raiz encolhe', () => {
     const c = onCreate();
     assert.match(c, /int daPagina = WindowInsetsCompat\.Type\.systemBars\(\) \| WindowInsetsCompat\.Type\.displayCutout\(\);/);
-    assert.match(c, /window\.__setInsets && window\.__setInsets\(%\.1f,%\.1f,%\.1f,%\.1f\)",\s*bars\.top \/ d, fundo \/ d, bars\.left \/ d, bars\.right \/ d\);/);
+    // o JavaScript das margens (MainActivity.java:jsDasMargens, KAN-223): as --inset-* no <html> e o __setInsets
+    assert.match(c, /insetsJs = jsDasMargens\(bars\.top \/ d, fundo \/ d, bars\.left \/ d, bars\.right \/ d\);/);
     assert.match(c, /new WindowInsetsCompat\.Builder\(windowInsets\)\s*\.setInsets\(daPagina, Insets\.NONE\);/);
     assert.match(c, /if \(!webViewTrataTeclado\) resto\.setInsets\(WindowInsetsCompat\.Type\.ime\(\), Insets\.NONE\);/);
     assert.match(c, /return resto\.build\(\);/);
