@@ -5,10 +5,14 @@
    criar conta primeiro — e é precisamente antes de criar conta que a pergunta
    se faz.
 
-   O texto NÃO é copiado para aqui. A página carrega o mesmo /legal.js que a
-   app carrega e escreve o que ele traz: uma só fonte de verdade, e nunca duas
-   versões do mesmo contrato a divergirem em silêncio. O preço é o documento
-   ser escrito pelo browser; o <noscript> diz onde encontrá-lo à mesma.
+   O texto NÃO é copiado para aqui. Este módulo importa o mesmo web/legal.js
+   que a app carrega (como módulo de efeito: ele põe o LEGAL no globalThis) e
+   escreve o que ele traz no servidor: uma só fonte de verdade, nunca duas
+   versões do mesmo contrato a divergirem em silêncio, e a página lê-se sem
+   JavaScript (KAN-214: os revisores dos diretórios de conectores leem a
+   política assim, e recusam uma que pareça vazia). Até 2026-12-07 era o
+   browser que a escrevia, com o /paginas/documento.js; esse guião continua a
+   servir-se para as páginas que ainda estejam em cache.
 
    A cara é a da página de entrada (landing.js), na linguagem nova da app: o
    cabeçalho de vidro com a marca, a Geist no corpo e a Bricolage Grotesque
@@ -18,6 +22,7 @@
    pode ler-se de duas maneiras conforme a porta por onde se entra. */
 
 import { CSP_ESTRITA } from './lib/http.js';
+import '../../web/legal.js';
 
 const APP = 'https://app.rendorium.com';
 
@@ -45,7 +50,20 @@ const DOCS = {
   },
 };
 
-/* A página de um dos dois documentos.
+/* O texto de um dos dois documentos, tal e qual o web/legal.js o traz (o
+   mesmo HTML que a app mostra em Definições → Aviso legal). Só os dois nomes,
+   e nunca uma propriedade qualquer do LEGAL.
+   Recebe: campo — 'termos' ou 'privacidade'.
+   Devolve: o HTML do documento; lança se o legal.js não se tiver carregado. */
+export function textoDoDocumento(campo) {
+  const L = globalThis.LEGAL;
+  if (!L || (campo !== 'termos' && campo !== 'privacidade') || typeof L[campo] !== 'string') {
+    throw new Error('o web/legal.js não trouxe o documento ' + campo);
+  }
+  return L[campo];
+}
+
+/* A página de um dos dois documentos, já com o texto escrito.
 
    Fora do domínio raiz é uma pré-visualização: leva `noindex`, não declara
    canonical, e o «início» aponta para /montra — ali a raiz é a app.
@@ -86,22 +104,15 @@ ${cabecaRaiz}
   <h1>${d.titulo}</h1>
   <p class="sub">${d.sub}</p>
 
-  <div class="lg documento" id="doc" data-campo="${d.campo}"></div>
-  <noscript>
-    <div class="aviso">Este documento é escrito pelo browser a partir do mesmo ficheiro que a
-    aplicação usa, para não haver duas versões do mesmo contrato. Sem JavaScript não dá para o
-    mostrar aqui — podes lê-lo dentro da app, em <b>Definições → Aviso legal</b>, ou pedir-nos
-    uma cópia por email.</div>
-  </noscript>
+  <div class="lg documento" id="doc" data-campo="${d.campo}">${textoDoDocumento(d.campo)}</div>
 </main>
 <footer class="wrap">
   <span class="rodape-marca">${marca()}<span>© ${new Date().getFullYear()} Rendorium</span></span>
   <a href="${inicio}">Início</a>
   <a href="${d.outro[0]}">${d.outro[1]}</a>
+  <a href="/assistentes">Nos assistentes</a>
   <a href="${APP}">Abrir a app</a>
 </footer>
-<script src="/legal.js"></script>
-<script src="/paginas/documento.js"></script>
 </body></html>`;
   return new Response(html, {
     headers: {
@@ -188,15 +199,12 @@ h1{font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-weight:65
      da APK), e não debaixo dele */
   scroll-margin-top:calc(80px + var(--inset-top))}
 .lg a{color:var(--accent)}
-.aviso{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;
-  color:var(--muted);font-size:15px}
-.aviso b{color:var(--ink);font-weight:600}
 footer{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin-top:40px;padding-top:20px;padding-bottom:calc(44px + var(--inset-bottom));
   border-top:1px solid var(--line);font-size:15px}
 .rodape-marca{display:flex;align-items:center;gap:8px;margin-right:auto;color:var(--muted)}
 footer .mark{width:22px;height:22px;border-radius:6px}
 footer a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
-footer a:hover{color:var(--accent-text);text-decoration:underline}
+@media(hover:hover) and (pointer:fine){footer a:hover{color:var(--accent-text);text-decoration:underline}}
 @media(max-width:619px){.rodape-marca{flex-basis:100%}}
 /* quem pediu menos transparência recebe o cabeçalho sólido, e quem pediu
    mais contraste recebe contornos e texto secundário que se veem */
@@ -206,7 +214,9 @@ footer a:hover{color:var(--accent-text);text-decoration:underline}
 @media(prefers-contrast:more) and (prefers-color-scheme:dark){:root{--line:#56627D;--line2:#6E7A96;--muted:#C9D0DD}}
 `;
 
-/* O JavaScript das duas páginas, servido em /paginas/documento.js: escreve
+/* O JavaScript que as duas páginas carregavam até o texto passar a ser
+   escrito no servidor, servido em /paginas/documento.js: fica para as
+   páginas antigas que ainda estejam em cache (uma hora). Escreve
    no #doc o documento que o /legal.js (o mesmo ficheiro da app, carregado
    antes) traz. Qual dos dois vai no data-campo do #doc — só estes dois
    nomes, e nunca uma propriedade qualquer do window.LEGAL. A data não se

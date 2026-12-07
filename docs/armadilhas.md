@@ -703,3 +703,15 @@ Documentação do back office (/equipa/docs, docs-vista.js).
 O testes/csp-paginas.test.js procura on…= no JavaScript servido (o que escreveria um manipulador num atributo), com
 /\son[a-z]+\s*=/: uma variável chamada onde (var onde = …) chega para falhar. No guião e na camada, os nomes não
 começam por «on» seguido de letras.
+
+## O IP de um pedido ao /mcp é o da plataforma, não o da pessoa
+
+Os pedidos do Claude e do ChatGPT chegam dos servidores da Anthropic e da OpenAI: o `CF-Connecting-IP` é o deles. Um limite por IP é, na prática, um teto por plataforma (por isso o do `mcp.js` é largo, 60 em 10 s), e um ticket de segurança «IP x.x.x.x» do `/mcp` apontava para a Anthropic. O cliente também não vem em cada pedido: na era antiga o `clientInfo` só vem no `initialize`, e os pedidos seguintes contam como «outro» a não ser que o User-Agent o diga.
+
+## Um caminho novo na raiz tem de responder antes do `if (naRaiz)`
+
+O `index.js` reencaminha (302) qualquer caminho desconhecido do rendorium.com para a app. Um `POST /mcp` num 302 passa a GET, e o Claude perde o `Authorization` num redirecionamento para outro host. O `/mcp` e a `/assistentes` respondem antes, como os guias e os documentos; o `testes/mcp.test.js` confere que o `/mcp` na raiz não dá 302.
+
+## A CSP não protege o /mcp, e não precisa de CORS
+
+A CSP só manda em documentos que o browser mostra; o `/mcp` responde JSON a servidores (o `harden` veste-o na mesma, sem efeito). A proteção que conta é o `Origin` (403 a outro site), que o protocolo manda contra o DNS rebinding. Não se acrescenta CORS: os assistentes chamam do servidor deles, e o Inspector no browser tem o seu proxy. A Anthropic avisa que um `Origin` estrito de mais dá «Couldn't reach the MCP server»: a lista prova-se com os clientes reais.

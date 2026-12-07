@@ -105,6 +105,7 @@ const PAGINAS = [
   ['o guia de atualizar a renda, com a calculadora calculada', '/guias/atualizar-a-renda?renda=1000', {}, 200],
   ['o guia de atualizar a renda, com um valor que não se lê', '/guias/atualizar-a-renda?renda=%22%3E%3Cscript%3Ex()%3C%2Fscript%3E', {}, 200],
   ['o guia das rendas moderadas', '/guias/renda-moderada-e-rsaa', {}, 200],
+  ['a página dos assistentes', '/assistentes', {}, 200],
   // sem sessão, o /equipa e o /equipa/docs mostram o ecrã de entrada com 401 (já era assim antes da CSP)
   ['o ecrã de entrada da equipa (sem sessão)', '/equipa', {}, 401],
   ['a ligação de entrada da equipa (que não existe)', '/equipa/entrar?t=' + 'a'.repeat(64), {}, 410],

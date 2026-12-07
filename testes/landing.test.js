@@ -494,7 +494,7 @@ describe('a página de entrada', () => {
     const t = await r.text();
     assert.match(t, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
     assert.deepEqual([...t.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]),
-      ['https://rendorium.com/', 'https://rendorium.com/guias', ...GUIAS.map((g) => 'https://rendorium.com/guias/' + g.slug)]);
+      ['https://rendorium.com/', 'https://rendorium.com/guias', 'https://rendorium.com/assistentes', ...GUIAS.map((g) => 'https://rendorium.com/guias/' + g.slug)]);
     assert.ok(GUIAS.some((g) => '/guias/' + g.slug === CAMINHO_GUIA), 'controlo: o do IRS está no registo');
     // cada guia com a data da revisão dele, e a lista com a mais recente
     for (const g of GUIAS) assert.ok(t.includes('<loc>https://rendorium.com/guias/' + g.slug + '</loc><lastmod>' + g.revisto + '</lastmod>'), g.slug);

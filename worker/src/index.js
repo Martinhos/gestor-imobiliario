@@ -360,6 +360,37 @@ export default {
         : paginaGuias({ raiz: naRaiz, qa, guias: GUIAS }));
     }
 
+    /* O servidor MCP (mcp.js): as calculadoras dos guias dentro dos
+       assistentes, em rendorium.com/mcp (KAN-214). Em qualquer endereço e
+       antes do reencaminhamento da raiz para a app: um 302 levava o Claude
+       para outro host (perde o Authorization) e um POST passava a GET. No dev
+       passa a porta sem sessão (teste.js:SEM_SESSAO). Uma exceção dá um 500
+       em JSON-RPC e um relato só com o método HTTP: nunca o corpo, que traz
+       os valores que o assistente mandou. */
+    if (caminho === 'mcp') {
+      try {
+        const { rotaMcp } = await import('./mcp.js');
+        return harden(await rotaMcp(request, env));
+      } catch (e) {
+        console.error('mcp', e && e.message);
+        ctx.waitUntil(recordReport(env, ctx, 'server', e && e.message,
+          request.method + ' /mcp\n' + String((e && e.stack) || '').slice(0, 800)));
+        return harden(new Response(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: 'Erro interno do servidor.' } }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+        }));
+      }
+    }
+
+    /* A página dos assistentes (assistentes.js): o endereço do servidor MCP,
+       como o adicionar ao Claude, o que se envia e o que não se guarda. A
+       documentação pública que a Anthropic pede, como os guias: em qualquer
+       endereço e antes do reencaminhamento da raiz. */
+    if (caminho === 'assistentes') {
+      const { paginaAssistentes } = await import('./assistentes.js');
+      return harden(paginaAssistentes({ raiz: naRaiz, origem: url.origin, qa: await pilulaDaPagina(env, request, naRaiz) }));
+    }
+
     /* A montra tem de poder ver-se ANTES de ser publicada. Fora do domínio
        raiz é o /montra que a serve — a raiz do dev continua a ser a app, que é
        para isso que esse ambiente serve. Em produção o /montra é só um atalho

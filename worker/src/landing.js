@@ -668,6 +668,7 @@ ${e.ecra(hoje)}
   <span class="rodape-marca">${marca()}<span>© ${new Date().getFullYear()} Rendorium</span></span>
   <a href="${CAMINHO_GUIAS}">Guias</a>
   <a href="${CAMINHO_GUIA}">Guia do IRS das rendas</a>
+  <a href="/assistentes">Nos assistentes</a>
   <a href="/termos">Termos e Condições</a>
   <a href="/privacidade">Política de Privacidade</a>
   <a href="${APP}">Abrir a app</a>
@@ -715,6 +716,7 @@ export function sitemapXml() {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     '  <url><loc>' + SITIO + '/</loc></url>\n' +
     '  <url><loc>' + SITIO + CAMINHO_GUIAS + '</loc><lastmod>' + recente + '</lastmod></url>\n' +
+    '  <url><loc>' + SITIO + '/assistentes</loc></url>\n' +
     GUIAS.map((g) => '  <url><loc>' + SITIO + CAMINHO_GUIAS + '/' + g.slug + '</loc><lastmod>' + g.revisto +
       '</lastmod></url>\n').join('') +
     '</urlset>\n';

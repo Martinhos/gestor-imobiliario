@@ -80,7 +80,7 @@ describe('a pré-visualização não compete com a página a sério', () => {
       assert.match(l, /<div class="telemovel" role="img"/, 'e com a maquete do telemóvel');
       const t = await texto(paginaLegal('privacidade', op));
       assert.ok(!t.includes('${'), 'documento sem nada por interpolar');
-      assert.match(t, /<script src="\/legal\.js"><\/script>/, 'a carregar a fonte única');
+      assert.match(t, /<div class="lg documento" id="doc" data-campo="privacidade"><p><b>Em vigor desde/, 'com o documento escrito no servidor, a partir da fonte única');
     }
   });
 });

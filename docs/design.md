@@ -80,6 +80,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - O capital em dívida deriva-se
 - Navegação
 - Fora da app: a montra, os emails e o back office
+- O servidor MCP e a página /assistentes
 - A app em serviços
 - Os tickets de QA
 - O kanban da equipa
@@ -8723,6 +8724,28 @@ worker serve esse ficheiro no caminho que o Android pede, só no dev
 minutos de cache; sem ele, o 404 seco da porta, sem cache, para o Android não
 guardar a falta. Uma falha a tirar a impressão não impede a app de sair: o
 deploy avisa no resumo e o caminho fica em 404 até ao deploy seguinte.
+
+## O servidor MCP e a página /assistentes
+
+### O que o servidor responde
+
+- `POST https://rendorium.com/mcp` (e o mesmo caminho em qualquer host, antes do reencaminhamento da raiz para a app). Só POST: o GET e o DELETE dão 405 com `Allow: POST`. Respostas sempre em JSON (nunca SSE), sem cache, vestidas pelo `harden`.
+- As duas eras: o `initialize` devolve a versão pedida (2025-03-26, 2025-06-18 ou 2025-11-25; outra leva 2025-11-25) sem `Mcp-Session-Id`; o `notifications/initialized` dá 202. Um pedido com o `_meta` de 2026-07-28 confere o `MCP-Protocol-Version`, o `Mcp-Method` e, no `tools/call`, o `Mcp-Name` (também em `=?base64?…?=`) contra o corpo: o que não bate é 400 `-32020`; uma versão que não servimos é 400 `-32022` com a lista. Um método que não existe é `-32601`: 404 na era nova, 200 na antiga.
+- O corpo até 16 KB (413), um pedido de cada vez (um lote é 400), um `Origin` de outro site é 403 (passam os do Claude, do ChatGPT, do próprio site e o `localhost` do Inspector; sem `Origin` também, que é como chegam os servidores dos assistentes). Passado o teto do contador em memória, 429 com `Retry-After: 10`.
+- Uma ferramenta por calculadora, cada uma a chamar o `GUIA.calculadora.calcular` do guia: hoje só a `atualizar_renda`. Nomes em português, sem acentos, em `snake_case`; o título e as quatro anotações sempre (`readOnlyHint` verdadeiro); esquema de entrada fechado (`additionalProperties: false`). O ano e o coeficiente da descrição saem da própria calculadora (`mcp.js:coeficienteDoGuia`).
+- A resposta leva, no texto e nos dados: o valor, a nota do guia, «É uma estimativa; confirma com o contrato e com as fontes oficiais.», as quatro fontes do Diário da República, a ligação para o guia e «Criar conta no Rendorium» com o URL. Nunca o que veio do modelo, ids internos, carimbos de hora nem ordens ao modelo. Uma entrada que não é a renda dá `isError` com uma frase fixa nossa.
+- Passado o ano do coeficiente sem o guia ter o seguinte, a ferramenta não dá a conta velha: diz que o coeficiente novo ainda não está lá e manda confirmar no Diário da República.
+- O registo do Worker leva uma linha por pedido, `mcp <método> <ferramenta> <resultado> <cliente>`, e mais nada.
+
+### A página /assistentes
+
+- Uma página pública como os guias (`worker/src/assistentes.js`): o cabeçalho, o fecho e o rodapé dos guias, importados do `guia-vista.js`; o CSS deles; sem JavaScript; CSP_ESTRITA; `FAQPage` e o caminho nos dados estruturados, só na raiz.
+- Diz o endereço do servidor (fora da raiz, o do próprio host: no dev, `https://dev.rendorium.com/mcp`), o botão «Adicionar ao Claude» (a ligação `claude.ai/customize/connectors?modal=add-custom-connector&…` com o nome e o endereço), o que a calculadora faz (com o ano, o coeficiente e o nome da ferramenta lidos do servidor), o que se envia e o que não se guarda (com a ligação ao ponto 13 da Política, `#assistentes`), que o ChatGPT vem depois, e a parte técnica.
+- Os rodapés da montra, dos guias e dos documentos ligam a ela («Nos assistentes»), e está no mapa do sítio.
+
+### As páginas legais
+
+- A `/termos` e a `/privacidade` são escritas no servidor (`legal-vista.js:textoDoDocumento`) a partir do `web/legal.js`, que o worker importa como módulo de efeito (o ficheiro põe o `LEGAL` no `window`, ou no `globalThis` fora do browser). Leem-se inteiras sem JavaScript. O `/paginas/documento.js` continua servido para as páginas antigas em cache.
 
 ## A app em serviços
 Cada separador da barra lateral é um serviço com manifesto próprio, e as

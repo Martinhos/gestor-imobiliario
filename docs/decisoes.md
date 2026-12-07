@@ -175,6 +175,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · O passo de entrar num serviço do Portal leva a esse serviço (KAN-224)
 - 2026-12-07 · As páginas públicas usam a marca da app, a casa (KAN-226)
 - 2026-12-07 · A APK escreve as margens em todas as páginas (KAN-218, KAN-223)
+- 2026-12-07 · O servidor MCP: as calculadoras dentro dos assistentes (KAN-214)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5628,3 +5629,16 @@ regra só para todas as páginas, e no browser nada muda. Pede a APK 29.0. Em pr
 do app.rendorium.com (os guias abertos pelos botões «Guia» e «Ver no guia» da app, a montra pelo /montra do cabeçalho
 de um guia, os documentos legais); o rendorium.com abre fora, no browser (o shouldOverrideUrlLoading só deixa dentro o
 HOST).
+
+## 2026-12-07 · O servidor MCP: as calculadoras dentro dos assistentes (KAN-214)
+
+As pessoas pedem cada vez mais a um assistente em vez de pesquisar, por isso a calculadora da atualização da renda passou a estar também em `https://rendorium.com/mcp`, um servidor MCP público, sem conta e sem dados pessoais (`worker/src/mcp.js`), com a página `/assistentes` a explicar como se adiciona ao Claude. O estudo e as 13 decisões do Martinho (2026-12-03) estão no `Rendorium-mcp.md`, na pasta-mãe.
+
+- **Escrito à mão, sem biblioteca.** A biblioteca da Cloudflare (`agents` + `@modelcontextprotocol/server` + `zod`) acrescentava 1,2 MB e obrigava ao `nodejs_compat` no Worker inteiro (a app, a montra e os guias); à mão são umas 300 linhas, nenhuma dependência, e 5 vezes mais rápido. Revê-se na fase 2 (OAuth), se vier.
+- **Sem estado, para as duas eras do protocolo.** O Claude e o ChatGPT ainda falam a era do `initialize` (até 2025-11-25); a 2026-07-28 tirou as sessões. Um servidor só da versão nova não servia nenhum dos dois. Sem Durable Objects: as contas não guardam nada entre pedidos.
+- **Nenhuma escrita na D1 por pedido.** A D1 gratuita tem 100 000 linhas escritas por dia e falha passado o limite: um contador por chamada gastava as escritas das gravações da app. Os abusos travam-se com a regra de limite da Cloudflare no painel (do Martinho) e um contador em memória por isolado (`mcp.js:passouDoLimite`, 60 pedidos em 10 s por endereço).
+- **Mede-se só a contagem** (método, ferramenta, resultado, cliente em grosso) no Analytics Engine (`lib/medidas.js:medirFerramenta`, inerte até a ligação ser ativada), nunca os valores nem o IP.
+- **A ligação para criar conta sem «grátis»** nas respostas: a OpenAI e a Anthropic recusam promoção nas ferramentas. A palavra fica na página para onde a ligação leva.
+- **A `TERMS_VERSION` não mudou:** o ponto 13 da Política é um acrescento informativo sobre um serviço sem conta, e não muda o que se faz com os dados das contas. Vai junto com a próxima mudança que obrigue a aceitar.
+- **As páginas legais passaram a ser escritas no servidor** a partir do mesmo `web/legal.js` (o passo 0): os revisores dos diretórios leem a política sem JavaScript e recusam uma que pareça vazia. Continua a haver um texto só.
+- **Aberto no dev sem sessão** (`teste.js:SEM_SESSAO`), para se provar com o Claude real antes da produção: expõe só a calculadora, que já é pública no guia.

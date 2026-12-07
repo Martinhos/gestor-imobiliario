@@ -84,6 +84,30 @@ export function medirRelato(env, categoria, assinatura) {
   } catch (e) { /* idem */ }
 }
 
+// Um ponto por pedido ao servidor MCP (worker/src/mcp.js): o método, a
+// ferramenta, o resultado e o cliente em grosso (claude, chatgpt, inspector,
+// outro). É o que responde a «alguém usa as calculadoras nos assistentes, e
+// em qual?». Nunca os valores que vieram, o corpo, o IP nem a resposta: o
+// mcp.js só passa nomes de uma lista fechada, e aqui cortam-se à mesma.
+// Sem a ligação (fora de produção, ou em testes) não faz nada.
+// Recebe: env — o ambiente (usa env.MEDIDAS); metodo — o método JSON-RPC
+// (ou '-' quando o pedido não se leu); ferramenta — o nome da ferramenta
+// chamada, ou ''; resultado — 'ok', 'entrada_invalida', 'origem', 'limite'…;
+// cliente — o cliente em grosso.
+// Devolve: nada — o ponto segue em fundo; um falhanço a escrever é engolido.
+export function medirFerramenta(env, metodo, ferramenta, resultado, cliente) {
+  const m = env && env.MEDIDAS;
+  if (!m || typeof m.writeDataPoint !== 'function') return;
+  const curto = (t) => String(t || '').slice(0, 40);
+  try {
+    m.writeDataPoint({
+      blobs: ['mcp', curto(metodo), curto(ferramenta), curto(resultado), curto(cliente)],
+      doubles: [1],
+      indexes: ['mcp:' + curto(ferramenta || metodo)],
+    });
+  } catch (e) { /* medir nunca pode partir o pedido */ }
+}
+
 // O batimento para fora: um GET ao URL do heartbeat, se estiver configurado.
 // Chama-se só depois de o trabalho ter corrido bem — um batimento que bate
 // com o trabalho por fazer é o alarme a mentir.

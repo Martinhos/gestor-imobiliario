@@ -727,6 +727,10 @@ const SEM_SESSAO = {
   '/estilos.css': ['GET', 'HEAD'],
   '/api/auth/config': ['GET'],
   '/api/auth/google/app': ['POST'],
+  /* o servidor MCP (mcp.js), para se provar com o Claude e o ChatGPT reais
+     antes da produção: só as calculadoras, que já são públicas nos guias
+     (decisão 9 do KAN-214). O GET e o DELETE chegam lá para o 405 do protocolo */
+  '/mcp': ['POST', 'GET', 'DELETE'],
 };
 
 /* Quanto tempo uma conferência de sessão fica lembrada, e quantas no máximo.

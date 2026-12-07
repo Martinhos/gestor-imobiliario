@@ -18,8 +18,14 @@
    Enquanto o serviço for gratuito e pessoal, podes deixar MORADA e NIF
    vazios: os documentos escondem essas linhas sozinhos. A partir do
    momento em que cobrares, precisas de morada e NIF publicados.
+
+   Quem o lê: a app (um script do browser, em window.LEGAL) e as páginas
+   públicas /termos e /privacidade, que o worker escreve no servidor a partir
+   deste mesmo ficheiro (worker/src/legal-vista.js importa-o como módulo de
+   efeito, e no worker não há window: fica no globalThis). Assim leem-se sem
+   JavaScript, e continua a haver um texto só.
    ===================================================================== */
-window.LEGAL = (function () {
+(typeof window !== 'undefined' ? window : globalThis).LEGAL = (function () {
   'use strict';
 
   var VERSION = '2026-11-28';
@@ -93,6 +99,8 @@ window.LEGAL = (function () {
     p('A declaração é tua: confirmas cada valor no Portal das Finanças antes de a entregar, e és tu o ' +
       'responsável pelo que declaras. Não assumimos responsabilidade por imposto em falta, coimas, juros ' +
       'ou correções que resultem de uma declaração, mesmo que preenchida a partir da aplicação.') +
+    p('As calculadoras dos guias, no site ou dentro de um assistente, dão estimativas pela regra geral da lei, com ' +
+      'as fontes. Não substituem a leitura do contrato nem o aconselhamento de um profissional.') +
 
     h('3. Fase experimental (demonstração)') +
     p('A aplicação encontra-se em <b>fase experimental</b>: é uma versão de demonstração, disponibilizada ' +
@@ -191,7 +199,9 @@ window.LEGAL = (function () {
       'data de nascimento, estado civil, nacionalidade e morada fiscal. Servem para te identificar como ' +
       'senhorio nos contratos que a app gera.',
       '<b>Dados da tua atividade:</b> imóveis, contratos, movimentos, créditos, documentos e notas.',
-      '<b>Dados técnicos:</b> endereço IP e registos de acesso, usados para segurança e para travar abusos.',
+      '<b>Dados técnicos:</b> endereço IP e registos de acesso, usados para segurança e para travar abusos, e, nas ' +
+      'calculadoras usadas por assistentes, os valores que a calculadora precisa, usados só para a conta e não ' +
+      'guardados (ponto 13).',
       '<b>Rasto de utilização</b>, só se aceitares: onde tocas e o que abres na app e em rendorium.com, ' +
       'debaixo de um identificador sem nome. Nunca o que escreves. Está explicado no ponto 12.',
     ]) +
@@ -338,11 +348,23 @@ window.LEGAL = (function () {
       'logo</b> o que já se registou deste aparelho e, se tiveres sessão iniciada, da tua conta, com o ' +
       'identificador do aparelho.') +
 
-    h('13. Menores') +
+    '<h3 class="lg-h" id="assistentes">13. As calculadoras nos assistentes (ChatGPT, Claude e outros)</h3>' +
+    p('As calculadoras dos guias também se podem usar dentro de assistentes de inteligência artificial, pelo ' +
+      'endereço https://rendorium.com/mcp (explicado em <a href="https://rendorium.com/assistentes">' +
+      'rendorium.com/assistentes</a>). ' +
+      'Quando um assistente usa uma calculadora, o pedido chega-nos dos servidores de quem gere o assistente ' +
+      '(por exemplo a OpenAI ou a Anthropic), com os valores que a calculadora precisa (por exemplo, a renda ' +
+      'atual) e o nome do assistente. Não recebemos a conversa nem quem és, e não precisas de conta.') +
+    p('Não guardamos esses valores. Guardamos só contagens, sem os valores nem o endereço IP: quantas vezes cada ' +
+      'calculadora foi usada, por que assistente e se a conta deu certo. O endereço IP serve, no momento, para ' +
+      'travar abusos (ponto 4) e não fica guardado por nós.') +
+    p('O que escreves no assistente é tratado por quem o gere, segundo a política de privacidade dele.') +
+
+    h('14. Menores') +
     p('O serviço destina-se a maiores de 18 anos. Não recolhemos conscientemente dados de menores; se ' +
       'soubermos que o fizemos, apagamo-los.') +
 
-    h('14. Alterações') +
+    h('15. Alterações') +
     p('Se esta política mudar de forma significativa, avisamos na aplicação e pedimos nova aceitação. A ' +
       'data no início indica a versão em vigor.');
 

@@ -3,7 +3,8 @@
 // O que aqui se guarda não é o texto — é que ele seja VÁLIDO: que identifique
 // quem opera o serviço, que a versão que o servidor compara seja a mesma que
 // os documentos dizem, e que a página pública não passe a ter uma cópia do
-// contrato a divergir da que a app mostra.
+// contrato a divergir da que a app mostra: o servidor escreve-a a partir do
+// mesmo web/legal.js, e lê-se sem JavaScript.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,22 +71,43 @@ describe('as páginas públicas dos documentos', () => {
     assert.equal(paginaLegal('outra-coisa', { raiz: true }), undefined, 'um nome que não é de um documento não dá página');
   });
 
-  /* O texto não é copiado para a página: ela carrega o MESMO ficheiro que a
-     app carrega. Duas cópias do mesmo contrato divergem em silêncio, e a que
-     está errada é sempre a que a pessoa leu. */
-  test('mostram o documento da app, e não uma cópia dele', async () => {
-    const html = await paginaLegal('termos', { raiz: true }).text();
-    assert.match(html, /<script src="\/legal\.js"><\/script>\s*<script src="\/paginas\/documento\.js"><\/script>/,
-      'carrega a fonte única, e depois o que a escreve');
-    assert.match(html, /id="doc" data-campo="termos"/, 'e diz qual dos dois escrever');
-    // um pedaço do texto verdadeiro não pode estar embutido na página
-    const pedaco = L.termos.replace(/<[^>]+>/g, '').slice(60, 120).trim();
-    assert.ok(pedaco.length > 20 && !html.includes(pedaco), 'o contrato não está copiado para aqui');
+  /* O texto não é copiado para a página: o servidor escreve-o a partir do
+     MESMO ficheiro que a app carrega (legal-vista.js importa o web/legal.js).
+     Duas cópias do mesmo contrato divergem em silêncio, e a que está errada
+     é sempre a que a pessoa leu. E escreve-o o servidor, não o browser: um
+     revisor ou um robô que leia a página sem JavaScript vê a política toda
+     (KAN-214: os diretórios de conectores recusam uma política que pareça
+     vazia). */
+  test('mostram o documento da app, escrito no servidor e igual ao da app', async () => {
+    for (const q of ['termos', 'privacidade']) {
+      const html = await paginaLegal(q, { raiz: true }).text();
+      assert.ok(html.includes('<div class="lg documento" id="doc" data-campo="' + q + '">' + L[q] + '</div>'),
+        q + ': o documento inteiro, tal e qual a app o mostra');
+      assert.doesNotMatch(html, /<script/, q + ': sem JavaScript nenhum');
+      assert.doesNotMatch(html, /<noscript>/, q + ': nada a pedir JavaScript');
+    }
+    const src = ler('worker/src/legal-vista.js');
+    assert.match(src, /^import '\.\.\/\.\.\/web\/legal\.js';/m, 'a fonte é o ficheiro da app, importado');
+    assert.doesNotMatch(src, /Quem opera o serviço|Responsável pelo tratamento/, 'nenhum pedaço do texto copiado para o módulo');
+  });
+
+  test('a Política diz o que acontece nas calculadoras dos assistentes, e os Termos também', async () => {
+    const texto = L.privacidade.replace(/<[^>]+>/g, '');
+    assert.match(L.privacidade, /<h3 class="lg-h" id="assistentes">13\. As calculadoras nos assistentes/);
+    assert.match(texto, /https:\/\/rendorium\.com\/mcp/);
+    assert.match(texto, /Não recebemos a conversa nem quem és, e não precisas de conta/);
+    assert.match(texto, /Não guardamos esses valores\. Guardamos só contagens, sem os valores nem o endereço IP/);
+    assert.match(texto, /nas calculadoras usadas por assistentes, os valores que a calculadora precisa, usados só para a conta e não guardados/);
+    assert.match(L.termos.replace(/<[^>]+>/g, ''), /As calculadoras dos guias, no site ou dentro de um assistente, dão estimativas pela regra geral da lei/);
+    const pagina = await paginaLegal('privacidade', { raiz: true }).text();
+    assert.match(pagina, /id="assistentes"/, 'a âncora para onde a página /assistentes aponta');
+    assert.match(pagina, /<a href="\/assistentes">/, 'e o rodapé leva lá');
   });
 
   /* O que escrevia o documento era um <script> em linha; com a CSP_ESTRITA
      passou ao /paginas/documento.js, que lê o nome do documento do
-     data-campo do #doc — e só aceita os dois nomes. */
+     data-campo do #doc — e só aceita os dois nomes. Desde o KAN-214 é o
+     servidor que o escreve; o guião fica para as páginas antigas em cache. */
   test('o documento.js escreve o documento que o #doc pede, e só um dos dois', () => {
     const correr = (campo) => {
       const doc = { innerHTML: '', getAttribute: (a) => (a === 'data-campo' ? campo : null) };
@@ -99,10 +121,10 @@ describe('as páginas públicas dos documentos', () => {
     assert.equal(correr('__proto__'), '');
   });
 
-  test('quem não tem JavaScript fica a saber onde o encontrar', async () => {
-    const html = await paginaLegal('privacidade', { raiz: true }).text();
-    assert.match(html, /<noscript>/);
-    assert.match(html, /Definições → Aviso legal/);
+  test('quem não tem JavaScript lê o documento inteiro', async () => {
+    const texto = (await paginaLegal('privacidade', { raiz: true }).text()).replace(/<[^>]+>/g, '');
+    assert.match(texto, /1\. Responsável pelo tratamento/);
+    assert.match(texto, /15\. Alterações/);
   });
 
   test('uma leva à outra, e as duas ao início', async () => {

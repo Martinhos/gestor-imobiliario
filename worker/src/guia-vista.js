@@ -1174,7 +1174,7 @@ function esc(t) {
 /* Um ícone de traço da casa, decorativo (o mesmo desenho de landing.js:icone).
    Recebe: d — o caminho SVG; classe — a classe a somar à .i.
    Devolve: o HTML do <svg>, escondido dos leitores de ecrã. */
-function icone(d, classe) {
+export function icone(d, classe) {
   return `<svg class="i ${classe}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
 }
 
@@ -1898,7 +1898,7 @@ ${s.seccoes.map((x, j) => `          <li><a href="#${x.id}"><span class="num-ind
    deixa-o). O «<» sai escapado (a sequência unicode 003C do JSON), para
    nenhum texto futuro fechar o bloco antes do tempo.
    Recebe: grafo — os nós do @graph. Devolve: o HTML do bloco. */
-function blocoDeDados(grafo) {
+export function blocoDeDados(grafo) {
   const dados = { '@context': 'https://schema.org', '@graph': grafo };
   return '<script type="application/ld+json">' + JSON.stringify(dados).replace(/</g, '\\u003c') + '</script>';
 }
@@ -1948,7 +1948,7 @@ function dadosEstruturados(guia) {
    Devolve: o HTML de <!doctype html> até ao <body>. O <body> leva o id
    «topo», o alvo da seta de voltar ao topo (setaDoTopo): saltar para ele é
    ir ao princípio da página, com o cabeçalho e o caminho à vista. */
-function cabecaDoDocumento(op) {
+export function cabecaDoDocumento(op) {
   const naRaiz = op.raiz
     ? `<meta name="robots" content="index,follow">
 <link rel="canonical" href="${SITIO}${op.caminho}">
@@ -1986,7 +1986,7 @@ ${naRaiz}
    Recebe: inicio — o endereço da montra ('/' ou '/montra'); naLista —
    verdadeiro na página /guias.
    Devolve: o HTML do cabeçalho, da ligação de saltar à faixa. */
-function cabecalhoDasPaginas(inicio, naLista) {
+export function cabecalhoDasPaginas(inicio, naLista) {
   const atual = naLista ? ' aria-current="page"' : '';
   return `<a class="saltar" href="#conteudo">Saltar para o conteúdo</a>
 <div class="faixa-topo">
@@ -2032,7 +2032,7 @@ function caminhoDasPaginas(inicio, atual) {
    ao topo (setaDoTopo), entre o </main> e o rodapé, ou '' (na lista, que
    é curta).
    Devolve: o HTML, do fecho ao </html>. */
-function fimDasPaginas(fecho, inicio, qa, cx, seta = '') {
+export function fimDasPaginas(fecho, inicio, qa, cx, seta = '') {
   return `  <section class="fecho" aria-labelledby="t-fecho">
     <div class="fecho-texto">
       <h2 id="t-fecho">${esc(fecho.titulo)}</h2>
@@ -2047,6 +2047,7 @@ ${seta}<footer class="wrap rodape">
   <span class="rodape-marca">${marca()}<span>© ${new Date().getFullYear()} Rendorium</span></span>
   <a href="${inicio}">Início</a>
   <a href="${CAMINHO_GUIAS}">Guias</a>
+  <a href="/assistentes">Nos assistentes</a>
   <a href="/termos">Termos e Condições</a>
   <a href="/privacidade">Política de Privacidade</a>
 </footer>
