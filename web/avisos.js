@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 104,
+    data: '2026-12-07',
+    titulo: 'O calendário do telemóvel no Android',
+    seccoes: [
+      {
+        titulo: 'Imóveis e portefólio',
+        afeta: ['imoveis'],
+        itens: [
+          'No Android, a página do Calendário do telemóvel mostra só o «Copiar», com o caminho do Google Calendar: o «Abrir no calendário» fica no iPhone, no iPad e no Mac, onde funciona.',
+        ],
+      },
+    ],
+  },
+  {
     v: 103,
     data: '2026-12-07',
     titulo: 'As tarefas com dia, no Calendário e no telemóvel',

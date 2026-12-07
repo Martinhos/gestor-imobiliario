@@ -185,6 +185,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · O simulador público estima o englobamento (KAN-197)
 - 2026-12-07 · O guia «Mais-valias de uma casa arrendada», com simulador (KAN-203)
 - 2026-12-07 · Os dados estruturados da montra (KAN-242, nascido do KAN-230)
+- 2026-12-07 · A ligação do calendário passa a porta do dev (KAN-227 reaberto)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5771,3 +5772,10 @@ pediu a secção de perguntas, KAN-243, e o FAQPage nasce dessa lista); (2) sem 
 WebApplication, porque a montra não tem avaliações e não se inventam; por isso o Google pode entender a app mas não lhe
 mostra estrelas nos resultados. A Organization tem @id, para os guias poderem apontar para ela no futuro em vez de
 repetirem uma Organization sem identidade.
+
+## 2026-12-07 · A ligação do calendário passa a porta do dev (KAN-227 reaberto)
+
+A ligação do calendário passa a porta do dev sem sessão (só o GET e o HEAD do caminho exato), porque nenhum calendário
+leva cookies e o Martinho levava o 404 ao abri-la. A segurança fica na rota: o segredo de 64 hex só vive como hash, um
+segredo errado dá sempre o mesmo 404 e há limites por IP e por conta. No Android, o «Abrir no calendário» sai em vez de
+se inventar um caminho que não se prova sem telemóvel: fica o «Copiar» e o calendar.google.com.

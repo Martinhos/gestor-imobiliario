@@ -25,8 +25,10 @@ import { rateLimit } from '../lib/limites.js';
 import { recordReport } from '../lib/relatos.js';
 import { tarefasDaConta, icsDasTarefas } from '../lib/calendario-ics.js';
 
-// o caminho da ligação, com o segredo (64 hex) no meio
-const CAMINHO_RE = /^\/api\/calendario\/([a-f0-9]{64})\/tarefas\.ics$/;
+// o caminho da ligação, com o segredo (64 hex minúsculos) no meio; é também
+// a exceção da porta do dev (teste.js:passaSemSessao), ancorada e sem a flag
+// g (o test() de uma RegExp com g lembra-se de onde ficou)
+export const CAMINHO_RE = /^\/api\/calendario\/([a-f0-9]{64})\/tarefas\.ics$/;
 // o nome do ficheiro que o calendário pode mostrar
 export const FICHEIRO = 'tarefas.ics';
 // a frase do 404: a mesma para tudo o que não serve

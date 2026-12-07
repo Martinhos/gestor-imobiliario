@@ -10,7 +10,9 @@
 // nunca as notas nem os inquilinos; as cumpridas e as sem dia não vão; quem
 // colabora sem poder editar a ficha não vê as tarefas do imóvel; os contratos
 // só com contract.view; e com os Imóveis ou os Contratos desligados as deles
-// não entram. E os limites de uso.
+// não entram. E os limites de uso. Na subpágina, o «Abrir no calendário» (o
+// webcal://) só aparece no iPhone, no iPad e no Mac, onde subscreve: no
+// Android, no Samsung Internet e na WebView da APK fica o «Copiar».
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,6 +25,7 @@ import {
   escaparTexto, dobrarLinha, icsDasTarefas, eventosDoRegisto, horaIcs, diaSeguinte, tarefasDaConta,
 } from '../worker/src/lib/calendario-ics.js';
 import { LIMITE_CONTA, caminhoDaLigacao } from '../worker/src/rotas/calendario.js';
+import { carregarApp } from './arnes.js';
 
 const enc = new TextEncoder();
 
@@ -295,5 +298,48 @@ describe('a ligação, contra a base a sério', () => {
     const r = await lerLigacao(env, l.caminho, '10.2.0.1');
     assert.equal(r.status, 429);
     assert.doesNotMatch(r.texto, /BEGIN:VCALENDAR/);
+  });
+});
+
+/* ---------------------------- a subpágina ------------------------------- */
+
+// os user agents de cada aparelho, como o browser os manda
+const UA = {
+  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  ipad: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15',
+  samsung: 'Mozilla/5.0 (Linux; Android 15; SM-A556B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36',
+  apk: 'Mozilla/5.0 (Linux; Android 17; SM-A556B Build/AP3A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.0.0 Mobile Safari/537.36',
+  chrome: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
+  // o pedido de «site para computador» do Samsung Internet num telemóvel diz-se Linux
+  samsungComputador: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Safari/537.36',
+};
+
+/* A subpágina com uma ligação ativa e o endereço guardado neste aparelho.
+   Recebe: ua — o user agent.
+   Devolve: o HTML de definicoes.js:vCalLigacao. */
+function subpagina(ua) {
+  const app = carregarApp();
+  app.window.CW = { user: { id: 'U1' } };
+  app.calLig = { de: 'U1', estado: { ativa: true, criadaEm: 5, lidaEm: null }, aPedir: false, falhou: false, ocupado: false };
+  app.localStorage.setItem('gi_cal_ligacao:U1', JSON.stringify({ endereco: 'https://dev.rendorium.com' + caminhoDaLigacao('a'.repeat(64)), criadaEm: 5 }));
+  app.navigator = { userAgent: ua };
+  return app.vCalLigacao();
+}
+
+describe('o «Abrir no calendário», só onde subscreve', () => {
+  test('o webcal:// sai no iPhone e no iPad; no Android, na APK e no computador fica o «Copiar» e o caminho do Google', () => {
+    for (const k of ['iphone', 'ipad']) {
+      const h = subpagina(UA[k]);
+      assert.ok(h.includes('href="webcal://dev.rendorium.com/api/calendario/' + 'a'.repeat(64) + '/tarefas.ics"'), k);
+      assert.match(h, /Abrir no calendário/, k);
+      assert.match(h, /No iPhone, no iPad ou no Mac/, k);
+    }
+    for (const k of ['samsung', 'apk', 'chrome', 'samsungComputador']) {
+      const h = subpagina(UA[k]);
+      assert.doesNotMatch(h, /webcal:/, k + ': sem o webcal, que lá dá erro ou importa de uma vez');
+      assert.doesNotMatch(h, /Abrir no calendário/, k);
+      assert.ok(h.includes('data-click="calLigCopiar()"'), k + ': o Copiar fica');
+      assert.ok(h.includes('calendar.google.com'), k + ': e o caminho do Google');
+    }
   });
 });
