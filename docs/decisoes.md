@@ -179,6 +179,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · O guia «Acabar o contrato» (KAN-201)
 - 2026-12-07 · O guia «Arrendar quartos» (KAN-202)
 - 2026-12-07 · O guia «IMI e AIMI para senhorios» (KAN-204)
+- 2026-12-07 · Os pedidos da Ajuda leem-se (KAN-229)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5685,3 +5686,11 @@ frases, 5 achados, um grave, todos corrigidos: o desconto dos 600 000 € dos pr
 A verificação achou também que a app calcula as prestações do IMI imóvel a imóvel (planeados.js:syncPropRecs), e a lei
 pelo total de cada dono: o cartão da app no guia diz o que ela faz hoje, e a correção da app fica num cartão próprio.
 O Martinho verifica-o antes de promover.
+
+## 2026-12-07 · Os pedidos da Ajuda leem-se (KAN-229)
+
+Na Ajuda, a lista «Os teus pedidos» mostrava a última resposta e nada mais: quem tinha escrito não conseguia voltar a
+ler o que contou, nem as respostas anteriores (a coluna reply é só a última; o fio vive em ticket_msgs desde a
+migração 0011). O Martinho marcou-o como «bloqueia». Cada pedido passa a abrir-se numa janela só de leitura com o
+pedido inteiro e as respostas todas; o GET /api/tickets junta as respostas do fio, só o texto e a hora (as notas
+internas e quem respondeu são da equipa). Responder ao pedido a partir da app fica de fora, num cartão próprio.

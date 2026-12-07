@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 101,
+    data: '2026-12-07',
+    titulo: 'Os teus pedidos de ajuda abrem-se',
+    seccoes: [
+      {
+        titulo: 'Pedidos de ajuda',
+        afeta: ['suporte'],
+        itens: [
+          'Na Ajuda e sugestões, tocar num pedido abre-o: vês o que escreveste e todas as respostas da equipa.',
+        ],
+      },
+    ],
+  },
+  {
     v: 100,
     data: '2026-12-07',
     titulo: 'A app Android sem o topo por baixo da barra',
