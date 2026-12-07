@@ -1179,15 +1179,19 @@ function imvSubSect(p){
 }
 /* A parte da casa de cada quarto, num imóvel por quartos (KAN-152, decisão
    do Martinho de 2026-11-27: uma parte por quarto). Os gastos da casa inteira
-   (o IMI, o condomínio, as obras) só contam na parte arrendada (CIRS art. 41.º
-   n.º 1 e n.º 4: pelo VPT ou, na falta, pela área — um quarto não tem VPT
-   próprio, por isso a área): a de cada quarto é a área dele com a sua parte
-   das zonas comuns, sobre a área da casa. A Declaração soma, dia a dia, as
+   (o IMI, o condomínio, as obras) só contam na parte arrendada: abatem-se
+   «relativamente a cada prédio ou parte de prédio» (CIRS art. 41.º n.º 1).
+   A lei não diz como se reparte uma casa por quartos (o n.º 4 é o da parte
+   com utilização independente, e só para o condomínio; um quarto não é
+   isso), por isso a área, o critério prudente que o guia dos quartos também
+   diz (worker/src/guias/arrendar-quartos.js, KAN-234): a de cada quarto é a
+   área dele com a sua parte das zonas comuns, sobre a área da casa. A
+   Declaração soma, dia a dia, as
    dos quartos com contrato (fisco-resumo.js:fiscoParteArrendadaDoAno); os
    quartos sem parte dividem em partes iguais o que sobra até 100 %, e sem
    nenhuma escrita cada quarto conta 1/n. */
 const IMV_PARTE_QUARTO_AJUDA={titulo:'Parte da casa de cada quarto',
-  texto:'A parte da casa de um quarto é a área dele com a sua parte das zonas comuns (a cozinha, a sala, as casas de banho), sobre a área da casa toda. Os gastos da casa inteira, como o IMI, o condomínio ou as obras, só contam na parte dos quartos com contrato, dia a dia (CIRS art. 41.º n.º 4). Os quartos somam até 100 %: o que fica de fora é a parte que não arrendas. Em branco, os quartos sem parte dividem em partes iguais o que sobra até 100 %; sem nenhuma escrita, cada quarto conta o mesmo.'};
+  texto:'A parte da casa de um quarto é a área dele com a sua parte das zonas comuns (a cozinha, a sala, as casas de banho), sobre a área da casa toda. Os gastos da casa inteira, como o IMI, o condomínio ou as obras, só contam na parte dos quartos com contrato, dia a dia: abatem-se «relativamente a cada prédio ou parte de prédio» (CIRS art. 41.º n.º 1). A lei não diz como se reparte uma casa por quartos; a área é um critério prudente, e guarda a conta que fizeste. Os quartos somam até 100 %: o que fica de fora é a parte que não arrendas. Em branco, os quartos sem parte dividem em partes iguais o que sobra até 100 %; sem nenhuma escrita, cada quarto conta o mesmo.'};
 /* A parte de um quarto como o formulário a lê: um número em ]0, 100] ao
    centésimo, null em branco, ou NaN quando o que está escrito não serve
    (imvPartesErro diz porquê).

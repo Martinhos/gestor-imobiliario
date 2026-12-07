@@ -207,8 +207,12 @@ function fiscoIntervaloSemContrato(pid,d){
 /* A parte de cada quarto de um imóvel por quartos (KAN-152-1, decisão do
    Martinho de 2026-11-27: uma parte por quarto): a parte da casa que o quarto
    é, já com a sua quota das zonas comuns (p.rooms[i].parte, em % — a área do
-   quarto com a parte dele das zonas comuns, sobre a área da casa: CIRS art.
-   41.º n.º 4). Os quartos sem parte dividem em partes iguais o que sobra até
+   quarto com a parte dele das zonas comuns, sobre a área da casa). A lei não
+   diz como se reparte uma casa por quartos: os gastos abatem-se
+   «relativamente a cada prédio ou parte de prédio» (CIRS art. 41.º n.º 1), e
+   a área é um critério prudente, como diz o guia dos quartos
+   (worker/src/guias/arrendar-quartos.js); o n.º 4 é o da parte com
+   utilização independente, e só para o condomínio (KAN-234). Os quartos sem parte dividem em partes iguais o que sobra até
    100 % (100 menos a soma das indicadas); sem nenhuma indicada, cada quarto
    vale 1/n. Uma soma acima de 100 (que o formulário recusa) deixa os sem
    parte a zero.
@@ -230,8 +234,9 @@ function fiscoPartesDosQuartos(p){
   return {partes:partes,ids:rs.map(x=>x.id),indicadas:ind.length>0,semParte:sem.map(x=>x.id)};
 }
 /* A parte de um imóvel por quartos que está arrendada (D4, N012, KAN-152-1):
-   os gastos da casa contam só nessa parte (CIRS art. 41.º n.º 1 e n.º 4 — o
-   que serve as rendas; a parte onde o dono mora, ou os quartos vazios, não).
+   os gastos da casa contam só nessa parte (CIRS art. 41.º n.º 1: «relativamente
+   a cada prédio ou parte de prédio», o que serve as rendas; a parte onde o
+   dono mora, ou os quartos vazios, não — KAN-234).
    É a soma das partes dos quartos com contrato (fiscoPartesDosQuartos) — no
    dia da despesa, ou, num gasto sem período (o IMI, o selo), dos quartos com
    contrato algum dia do ano, como a casa inteira conta o IMI todo no ano em
