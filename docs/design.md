@@ -8337,6 +8337,17 @@ registo, ou um guia a ligar a si próprio falham ao desenhar. O
 testes/guia-ligacoes.test.js confere em todos os guias que nenhum nome de guia
 fica entre aspas sem a ligação (testes/guia-referencias.js:guiasSemLigacao).
 
+O passo que manda entrar num serviço do Portal das Finanças (o caminho dos
+menus, «Contratos › Comunicar contrato», ou o nome da opção, «Comunicar
+Cessação») liga à página desse serviço, noutra aba, com o endereço que a própria
+AT publica nas páginas de apoio e no mapa dos serviços do Portal
+(sitfiscal.portaldasfinancas.gov.pt/geral/siteMap), e nunca à entrada genérica
+do Portal; o serviço pede a entrada no Portal e depois abre nele. Os serviços
+vão também para a lista das fontes, como «Portal das Finanças, serviço «…» (pede
+a entrada no Portal)». Só esse passo leva a ligação, e não os outros passos. Os
+serviços do Portal só podem ir a imoveis.portaldasfinancas.gov.pt e a
+oa.portaldasfinancas.gov.pt (testes/guia-referencias.js:DOMINIOS_PORTAL).
+
 A resposta curta e as perguntas frequentes. Um guia pode ter a resposta curta e
 de 4 a 8 perguntas ({p, r}) nos dados (worker/src/guia-vista.js, GUIA_IRS;
 worker/src/guias/<slug>.js). A resposta curta desenha-se logo por baixo do h1 e

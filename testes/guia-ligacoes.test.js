@@ -9,7 +9,8 @@
 // testes/guia-referencias.js; os endereços abriram-se um a um a 2026-11-26,
 // e a lista com o resultado de cada um ficou no registo do KAN-164.
 // Desde o KAN-225, o nome de outro guia citado no texto também é uma
-// ligação, para esse guia, noutra aba.
+// ligação, para esse guia, noutra aba; e desde o KAN-224, o passo de entrar
+// num serviço do Portal das Finanças leva à página desse serviço.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -119,6 +120,32 @@ describe('as ligações de todos os guias seguem as mesmas regras', () => {
     // a carta para copiar fica de fora; o resto da página não
     const carta = '<main><div class="minuta-carta"><p>nos termos do artigo 24.º</p></div><p>o artigo 24.º</p></main>';
     assert.equal(referenciasSemLigacao(carta).length, 1, 'só a referência fora da carta');
+  });
+
+  /* KAN-224: o passo de entrar num serviço do Portal das Finanças leva à
+     página desse serviço, com o endereço que a AT publica (nas páginas de
+     apoio do contrato e dos recibos, e no mapa dos serviços do Portal),
+     noutra aba. O serviço pede a entrada no Portal e depois abre. */
+  test('o passo de entrar num serviço do Portal leva à página desse serviço, noutra aba', async () => {
+    const IM = 'https://imoveis.portaldasfinancas.gov.pt/arrendamento/';
+    const ESPERADOS = {
+      'recibos-de-renda': [['Cidadãos › Serviços › Arrendamento › Recibos de renda › Emitir recibos de renda', IM + 'consultarElementosContratos/locador'],
+        ['Cidadãos › Serviços › Modelo 44 › Preencher Declaração', 'https://oa.portaldasfinancas.gov.pt/mod44/entregar/preencher']],
+      'comunicar-o-contrato': [['Contratos › Comunicar contrato', IM + 'criarContrato'], ['Contratos › Comunicar Alteração', IM + 'alterarContratosForm'],
+        ['Comunicar Cessação', IM + 'cessarContratosForm'], ['Consultar contrato', IM + 'consultarContratos/locador']],
+      'atualizar-a-renda': [['Comunicar Alteração ao contrato', IM + 'alterarContratosForm']],
+    };
+    for (const [slug, pares] of Object.entries(ESPERADOS)) {
+      const h = await paginaGuia({ raiz: true, guia: GUIAS.find((g) => g.slug === slug), guias: GUIAS }).text();
+      const servicos = ligacoesParaFora(h).filter((l) => l.classe === 'ref' && tipoDaLigacao(l.texto) === 'portal');
+      assert.deepEqual(servicos.map((l) => [l.texto, l.href]), pares, slug + ': as ligações aos serviços, pela ordem');
+      for (const l of servicos) assert.deepEqual([l.target, l.rel], ['_blank', 'noopener noreferrer'], slug + ': ' + l.texto);
+    }
+    // um serviço fora dos domínios do Portal, ou uma página de apoio da AT com o nome de um serviço, falha
+    const ligacao = (href, texto) => '<main><a class="ref" href="' + href + '" target="_blank" rel="noopener noreferrer">' + texto + '</a></main>';
+    assert.match(problemasDasLigacoes(ligacao('https://www.idealista.pt/x', 'Contratos › Comunicar contrato')).join('\n'), /fora das fontes oficiais/);
+    assert.match(problemasDasLigacoes(ligacao('https://info.portaldasfinancas.gov.pt/x', 'Comunicar Cessação')).join('\n'), /fora dos serviços do Portal/);
+    assert.deepEqual(problemasDasLigacoes(ligacao(IM + 'criarContrato', 'Contratos › Comunicar contrato')), []);
   });
 
   test('controlo: o detetor apanha o nome de um guia sem a ligação, e não o próprio guia', async () => {

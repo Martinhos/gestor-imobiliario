@@ -422,7 +422,7 @@ export const GUIA = {
           '({artigo 1077.º, n.º 2, alínea a), do Código Civil|cc1077}). Com o acordo dele:' },
         { info: [
           'Comunicas a alteração às Finanças até ao fim do mês seguinte ao da alteração ({artigo 60.º, n.os 1 e 2, ' +
-            'do Código do Imposto do Selo|cis60}). No Portal das Finanças é a opção «Comunicar Alteração ao contrato» ' +
+            'do Código do Imposto do Selo|cis60}). No Portal das Finanças é a opção «{Comunicar Alteração ao contrato|ptalterar}» ' +
             '({FAQ 5069 da AT|faqarrendamento}).',
           'Pagas imposto do selo de 10 % sobre o aumento de um mês ({verba 2 da Tabela Geral do Código do Imposto do Selo|tgis}; ' +
             'quem paga é o senhorio, {artigo 41.º|cis41}): num aumento combinado de 50 € por mês, 5 €.',
@@ -589,6 +589,7 @@ export const GUIA = {
     { id: 'lei56a35', nome: 'Diário da República, Lei n.º 56/2023, de 6 de outubro, artigo 35.º: os contratos anteriores a 1990, versão consolidada', url: noArtigo(LEI56, 'Artigo 35.º', 'Contratos anteriores a 1990') },
     { id: 'dl132', nome: 'Diário da República, Decreto-Lei n.º 132/2023, de 27 de dezembro: a compensação aos senhorios e a renda dos contratos de habitação anteriores a 1990', url: DL132 },
     { id: 'faqarrendamento', nome: 'AT, questões frequentes sobre o arrendamento e o Imposto do Selo: FAQ 5005 (a atualização legal) e FAQ 5069 (o aumento combinado)', url: 'https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/questoes_frequentes/pages/faqs-00015.aspx' },
+    { id: 'ptalterar', nome: 'Portal das Finanças, serviço «Comunicar Alteração» (pede a entrada no Portal)', url: 'https://imoveis.portaldasfinancas.gov.pt/arrendamento/alterarContratosForm' },
     { id: 'cis41', nome: 'Diário da República, Código do Imposto do Selo, artigo 41.º, versão consolidada', url: noArtigo(CIS, 'Artigo 41.º', 'Dever de pagamento') },
     { id: 'cis60', nome: 'Diário da República, Código do Imposto do Selo, artigo 60.º, versão consolidada', url: noArtigo(CIS, 'Artigo 60.º', 'Contratos de arrendamento') },
     { id: 'tgis', nome: 'Diário da República, Código do Imposto do Selo, Tabela Geral do Imposto do Selo (verba 2), versão consolidada', url: noArtigo(CIS, 'Anexo II', 'Tabela Geral do Imposto do Selo') },
