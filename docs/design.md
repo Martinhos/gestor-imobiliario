@@ -8322,6 +8322,21 @@ isso. Um guia tem ainda o cartão da app: o «Criar conta grátis» no ponto em 
 perceber o trabalho que a app lhe poupa. O cartão e o fecho só prometem o que
 a produção já faz.
 
+As ligações de um guia. No texto dos dados, uma ligação escreve-se {o que se
+lê|destino}, e há três destinos: uma fonte da lista do fim ({texto|chave}), que
+abre noutra aba com noopener noreferrer (guia-vista.js:ligacaoExterna); uma
+parte ou secção da própria página ({texto|#chave}), no mesmo separador
+(guia-vista.js:seccaoPorId); e outro guia ({nome|/guias/<slug>}), noutra aba,
+com noopener, para quem lê não perder o sítio onde estava
+(guia-vista.js:ligacaoParaGuia). O nome de outro guia citado no texto («O guia
+«Recibos de renda» explica…») é sempre a ligação para ele, com as aspas por
+fora, e o texto da ligação é o nome curto ou o título desse guia. O guia citado
+tem de estar no registo (worker/src/guias/indice.js:GUIAS, que o index.js passa
+à paginaGuia como passa à paginaGuias): um guia que não está lá, a página sem o
+registo, ou um guia a ligar a si próprio falham ao desenhar. O
+testes/guia-ligacoes.test.js confere em todos os guias que nenhum nome de guia
+fica entre aspas sem a ligação (testes/guia-referencias.js:guiasSemLigacao).
+
 A resposta curta e as perguntas frequentes. Um guia pode ter a resposta curta e
 de 4 a 8 perguntas ({p, r}) nos dados (worker/src/guia-vista.js, GUIA_IRS;
 worker/src/guias/<slug>.js). A resposta curta desenha-se logo por baixo do h1 e

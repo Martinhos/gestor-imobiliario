@@ -106,6 +106,37 @@ export function referenciasSemLigacao(html) {
   return achadas;
 }
 
+/* As ligações do <main> para outro guia (KAN-225), com o texto e os atributos.
+   Recebe: html — a página. Devolve: [{slug, texto, target, rel}]. */
+export function ligacoesParaGuias(html) {
+  return [...principal(html).matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => {
+    const at = (n) => (new RegExp('\\s' + n + '="([^"]*)"').exec(m[1]) || [])[1];
+    const slug = (/^\/guias\/([a-z0-9-]+)$/.exec(at('href') || '') || [])[1];
+    return { slug, texto: textoDe(m[2]).trim(), target: at('target'), rel: at('rel') };
+  }).filter((l) => l.slug);
+}
+
+/* Os nomes de guias citados no texto sem a ligação para o guia (KAN-225):
+   o nome curto ou o título de um guia do registo entre aspas («…»), fora de
+   uma ligação. O próprio guia não conta (o nome dele no caminho do topo não
+   leva aspas, e citar-se a si próprio liga-se a uma parte, {texto|#id}).
+   Recebe: html — a página; guias — o registo; proprio — o slug do guia da
+   página. Devolve: [{nome, contexto}]. */
+export function guiasSemLigacao(html, guias, proprio) {
+  const t = textoDe(principalSemCartas(html).replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, ' [ligação] '));
+  const achadas = [];
+  for (const g of guias.filter((x) => x.slug !== proprio)) {
+    for (const nome of new Set([g.nomeCurto, g.h1])) {
+      let i = t.indexOf('«' + nome + '»');
+      while (i >= 0) {
+        achadas.push({ nome, contexto: t.slice(Math.max(0, i - 60), i + nome.length + 60).trim() });
+        i = t.indexOf('«' + nome + '»', i + 1);
+      }
+    }
+  }
+  return achadas;
+}
+
 /* O sítio a que uma ligação tem de levar, pelo texto dela.
    Recebe: texto — o texto da ligação.
    Devolve: 'parlamento', 'ine', 'ihru', 'at', 'dr' ou null (não se sabe). */

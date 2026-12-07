@@ -171,6 +171,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-03 · O guia «Recibos de renda eletrónicos» (KAN-199)
 - 2026-12-03 · A fila do kanban.mjs conta como a pílula (KAN-222)
 - 2026-12-03 · O guia «Comunicar o contrato às Finanças» (KAN-200)
+- 2026-12-07 · O nome de outro guia leva a esse guia (KAN-225)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5588,3 +5589,11 @@ fazem). Onde a lei não tem regra, o guia di-lo: a renovação sem mudanças nã
 o guia manda confirmar com a AT; a cessação não paga selo, pela leitura da verba 2. As chamadas à app prometem só os
 avisos que ela tem (o início, a cessação e o 15 de fevereiro) e o selo no resumo do Anexo F; a app nunca comunica, nem
 paga, nem fala com a AT. O Martinho verifica-o antes de promover.
+
+## 2026-12-07 · O nome de outro guia leva a esse guia (KAN-225)
+
+Num ticket de QA de 2026-12-03, o Martinho pediu que o nome de um guia citado noutro leve a esse guia, numa aba nova,
+para quem lê não perder o sítio onde estava. Os guias passaram a ter um terceiro destino nas ligações,
+{nome|/guias/<slug>}, conferido contra o registo. O registo chega à paginaGuia pelo index.js (op.guias), como à
+paginaGuias: o guia-vista.js não pode importar o indice.js, que importa dele o GUIA_IRS, e o ciclo deixava o GUIAS
+por inicializar quando o guia-vista.js carrega primeiro.

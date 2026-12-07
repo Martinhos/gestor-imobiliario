@@ -226,7 +226,7 @@ export const GUIA = {
       { grupo: 'No IRS', blocos: [
         { p: 'O imposto do selo do contrato é um gasto que abates às rendas no Anexo F do IRS, na coluna do imposto do ' +
           'selo ({instruções do Anexo F da AT|anexoF}). Conta no ano em que o pagaste, desde que o imóvel tenha dado ' +
-          'rendas tributadas nesse ano ({artigo 41.º, n.º 5, do Código do IRS|cirs41}). O guia «IRS das rendas» explica ' +
+          'rendas tributadas nesse ano ({artigo 41.º, n.º 5, do Código do IRS|cirs41}). O guia «{IRS das rendas|/guias/declarar-rendas}» explica ' +
           'os outros gastos que podes deduzir.' },
       ] },
       { app: { titulo: 'O selo no resumo do Anexo F', texto: 'Na página Declaração, o Rendorium avisa-te dos contratos ' +
@@ -263,7 +263,7 @@ export const GUIA = {
         { p: 'A declaração conta como entregue no dia em que é validada e submetida ({Portaria n.º 98-A/2015, artigo ' +
           '10.º, n.º 2|p98a10}). O contrato fica com um número, que o Anexo F do IRS te pede ({instruções do Anexo F ' +
           'da AT|anexoF}), e o registo do contrato facilita a emissão dos recibos de renda eletrónicos ({perguntas ' +
-          'frequentes da AT, 1525|atfaqselo}). O guia «Recibos de renda» explica como se passam.' },
+          'frequentes da AT, 1525|atfaqselo}). O guia «{Recibos de renda|/guias/recibos-de-renda}» explica como se passam.' },
       ] },
       { grupo: 'Uma alteração ou a cessação', blocos: [
         { p: 'Uma alteração comunica-se no Portal em Contratos › Comunicar Alteração, e a cessação em Comunicar ' +

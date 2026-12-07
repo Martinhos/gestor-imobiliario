@@ -243,7 +243,7 @@ export const GUIA = {
       { info: [
         '25 % da renda, na regra ({artigo 101.º, n.º 1, alínea e)|cirs101}).',
         '10 % nas rendas com a taxa de 10 % das rendas moderadas ({artigo 101.º, n.º 1, alínea f)|cirs101}). O guia ' +
-          '«Renda moderada e RSAA» explica que rendas são essas e o que o Orçamento do Estado para 2027 pode mudar.',
+          '«{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}» explica que rendas são essas e o que o Orçamento do Estado para 2027 pode mudar.',
       ] },
       { p: 'O inquilino retém quando te paga a renda, e entrega o imposto ao Estado até ao dia 20 do mês seguinte ' +
         '({artigo 101.º, n.º 8|cirs101}; {artigo 98.º, n.os 1 e 3, do Código do IRS|cirs98}). No recibo indicas a taxa ' +

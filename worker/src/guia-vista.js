@@ -1201,17 +1201,38 @@ function ligacaoExterna(url, html, classe) {
 /* Um texto do guia em HTML, com as referências em ligação no próprio texto
    (KAN-164: cada artigo, diploma, ofício, informação vinculativa e instrução
    leva à fonte). No texto de um guia uma referência escreve-se
-   {o que se lê|chave}, com a chave de uma das fontes dele; o resto escapa-se.
+   {o que se lê|chave}, com a chave de uma das fontes dele; uma parte da
+   própria página, {o que se lê|#chave} (seccaoPorId); outro guia,
+   {o que se lê|/guias/<slug>} (ligacaoParaGuia); o resto escapa-se.
    Recebe: t — o texto; cx — o guia que se desenha (desenhoDoGuia).
    Devolve: o HTML; falha alto com uma chave que não existe ou uma chaveta
    que sobrou (a referência ficava sem ligação). */
 function comLigacoes(t, cx) {
-  const html = esc(t).replace(/\{([^{}|]+)\|(#[a-z0-9-]+|[A-Za-z0-9]+)\}/g,
-    (_, texto, id) => (id[0] === '#'
-      ? `<a class="ref" href="#${seccaoPorId(id.slice(1), cx)}">${texto}</a>`
-      : ligacaoExterna(fontePorId(id, cx).url, texto, 'ref')));
+  const html = esc(t).replace(/\{([^{}|]+)\|(#[a-z0-9-]+|\/guias\/[a-z0-9-]+|[A-Za-z0-9]+)\}/g, (_, texto, id) => {
+    if (id[0] === '#') return `<a class="ref" href="#${seccaoPorId(id.slice(1), cx)}">${texto}</a>`;
+    if (id[0] === '/') return ligacaoParaGuia(id.slice(CAMINHO_GUIAS.length + 1), texto, cx);
+    return ligacaoExterna(fontePorId(id, cx).url, texto, 'ref');
+  });
   if (/[{}|]/.test(html)) throw new Error('referência do guia mal escrita: ' + t);
   return html;
+}
+
+/* Uma ligação para outro guia, no texto: {o nome do guia|/guias/<slug>}
+   (KAN-225, ticket de QA do Martinho: «O nome do guia em referência deve
+   ter um link que leva o utilizador para lá. Abre uma nova aba»). Abre
+   noutra aba, como as fontes, para quem lê não perder o sítio onde estava;
+   é do mesmo sítio, por isso leva só o noopener, sem o noreferrer das
+   fontes de fora. O registo vem do index.js (op.guias): este módulo não
+   importa o indice.js, que importa daqui o do IRS.
+   Recebe: slug — o endereço do guia, depois de /guias/; html — o texto da
+   ligação, já escapado; cx — o guia que se desenha.
+   Devolve: o HTML da <a>; falha alto sem o registo, com um guia que não
+   está no registo (uma ligação para um 404) ou com o próprio guia. */
+function ligacaoParaGuia(slug, html, cx) {
+  if (!cx.guias) throw new Error('o guia ' + cx.guia.slug + ' liga a outro guia (' + slug + ') sem o registo dos guias (op.guias)');
+  if (!cx.guias.some((g) => g.slug === slug)) throw new Error('guia que não existe no registo, citado no guia ' + cx.guia.slug + ': ' + slug);
+  if (slug === cx.guia.slug) throw new Error('o guia ' + slug + ' liga a si próprio: usa {texto|#parte}');
+  return `<a class="ref" href="${CAMINHO_GUIAS}/${slug}" target="_blank" rel="noopener">${html}</a>`;
 }
 
 /* Uma parte ou secção do guia pela chave, para uma ligação dentro da página:
@@ -1232,7 +1253,7 @@ function seccaoPorId(id, cx) {
    textoParaOsMotores).
    Recebe: t — o texto. Devolve: o texto, sem as chavetas nem as chaves. */
 export function semLigacoes(t) {
-  return String(t).replace(/\{([^{}|]+)\|#?[A-Za-z0-9-]+\}/g, '$1');
+  return String(t).replace(/\{([^{}|]+)\|(?:#|\/guias\/)?[A-Za-z0-9-]+\}/g, '$1');
 }
 
 /* Um texto do guia para os dados estruturados (o FAQPage e o resumo do
@@ -2062,19 +2083,23 @@ function respostaDaPagina(html, raiz) {
    leva `noindex`, não declara canonical nem dados estruturados, e o «início»
    aponta para /montra — ali a raiz é a app. Com a consulta de uma
    calculadora o canonical continua o do guia, sem ela.
-   Recebe: op — {raiz, qa, guia, consulta}: raiz verdadeiro quando está a
-   ser servido em rendorium.com; qa — o HTML da pílula do QA
+   Recebe: op — {raiz, qa, guia, consulta, guias}: raiz verdadeiro quando
+   está a ser servido em rendorium.com; qa — o HTML da pílula do QA
    (equipa-qa.js:pilulaDasPaginas), já pronto e escrito tal e qual antes do
    </body>; só o index.js o passa, e só no dev (por omissão, nada); guia —
    os dados do guia (por omissão, o do IRS); consulta — os URLSearchParams
-   do pedido, que a calculadora lê (por omissão, nenhuns).
+   do pedido, que a calculadora lê (por omissão, nenhuns); guias — o
+   registo dos guias (o GUIAS do indice.js, que o index.js passa, como na
+   paginaGuias), com que se confere cada ligação a outro guia
+   (ligacaoParaGuia); sem ele, um guia que cite outro falha alto.
    Devolve: uma Response HTML. */
 export function paginaGuia(op) {
   const raiz = !!(op && op.raiz);
   const qa = op && typeof op.qa === 'string' ? op.qa : '';
   const guia = (op && op.guia) || GUIA_IRS;
   conferirPerguntas(guia);
-  const cx = { guia, fontes: guia.fontes, consulta: (op && op.consulta) || null, n: 0 };
+  const guias = op && Array.isArray(op.guias) ? op.guias : null;
+  const cx = { guia, fontes: guia.fontes, consulta: (op && op.consulta) || null, n: 0, guias };
   const inicio = raiz ? '/' : '/montra';
   const caminho = CAMINHO_GUIAS + '/' + guia.slug;
   const aviso = guia.aviso ? `

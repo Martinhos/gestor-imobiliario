@@ -29,6 +29,10 @@
 // sem as marcas das ligações; um guia sem elas desenha-se como antes, e os
 // dois campos conferem-se ao desenhar.
 //
+// As ligações entre guias (KAN-225): o nome de outro guia no texto,
+// {nome|/guias/<slug>}, leva a esse guia noutra aba, e um guia fora do
+// registo falha ao desenhar.
+//
 // As respostas em lista (KAN-205): uma resposta que enumera vem em blocos
 // (parágrafos e listas de factos), desenhada com a <ul> das partes dentro do
 // <details>, e no FAQPage em texto corrido, sem marcas e com o texto todo; os
@@ -258,7 +262,7 @@ describe('a página /guias', async () => {
 describe('cada guia, desenhado dos dados dele', () => {
   test('o h1, o título, a descrição e o caminho Início › Guias › o nome curto; o «Guias» sem ser a página atual', async () => {
     for (const g of GUIAS) {
-      const h = await paginaGuia({ raiz: true, guia: g }).text();
+      const h = await paginaGuia({ raiz: true, guia: g, guias: GUIAS }).text();
       const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       assert.ok(h.includes('<h1>' + esc(g.h1) + '</h1>'), g.slug + ': o h1');
       assert.ok(h.includes('<title>' + esc(g.h1) + '</title>'), g.slug + ': o título é o h1');
@@ -277,7 +281,7 @@ describe('cada guia, desenhado dos dados dele', () => {
       assert.equal(new Set(ids).size, ids.length, g.slug + ': ids repetidos: ' + ids.filter((x, i) => ids.indexOf(x) !== i));
       const indice = /<nav class="indice"[\s\S]*?<\/nav>/.exec(h)[0];
       for (const m of indice.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(m[1]), g.slug + ': #' + m[1]);
-      const previa = await paginaGuia({ raiz: false, guia: g }).text();
+      const previa = await paginaGuia({ raiz: false, guia: g, guias: GUIAS }).text();
       assert.match(previa, /<meta name="robots" content="noindex,nofollow">/, g.slug + ': noindex fora da raiz');
       assert.doesNotMatch(previa, /rel="canonical"|ld\+json/, g.slug);
       assert.doesNotMatch(h + previa, /\sstyle=|<style|\son[a-z]+=/i, g.slug + ': nada que a CSP recuse');
@@ -286,7 +290,7 @@ describe('cada guia, desenhado dos dados dele', () => {
 
   test('os guias novos levam a criar conta no cartão da app e no fecho, e nunca fora da app de produção', async () => {
     for (const g of GUIAS.slice(1)) {
-      const h = await paginaGuia({ raiz: true, guia: g }).text();
+      const h = await paginaGuia({ raiz: true, guia: g, guias: GUIAS }).text();
       const main = /<main[\s\S]*<\/main>/.exec(h)[0];
       assert.ok((main.match(/href="https:\/\/app\.rendorium\.com\/\?criar=1">Criar conta grátis<\/a>/g) || []).length >= 2, g.slug);
       assert.match(main, /<aside class="app-cartao"/, g.slug + ': o cartão da app');
@@ -570,6 +574,27 @@ describe('os blocos novos', () => {
     assert.throws(() => paginaGuia({ raiz: true, guia: mau }), /secção do guia ensaio que não existe: nao-existe/);
   });
 
+  /* KAN-225: o nome de outro guia leva a esse guia, noutra aba, e o guia
+     tem de estar no registo (uma ligação para um 404 falha ao desenhar). */
+  test('uma ligação a outro guia abre noutra aba, e um guia que não está no registo falha alto', async () => {
+    const com = (intro) => ({ ...ENSAIO, intro });
+    const h = await paginaGuia({ raiz: true, guia: com('Vê o guia «{IRS das rendas|/guias/declarar-rendas}».'), guias: GUIAS }).text();
+    assert.ok(h.includes('Vê o guia «<a class="ref" href="/guias/declarar-rendas" target="_blank" rel="noopener">IRS das rendas</a>».'),
+      'a ligação no texto, para o endereço do guia, noutra aba');
+    assert.throws(() => paginaGuia({ raiz: true, guia: com('Vê {o guia|/guias/nao-existe}.'), guias: GUIAS }),
+      /guia que não existe no registo, citado no guia ensaio: nao-existe/);
+    assert.throws(() => paginaGuia({ raiz: true, guia: com('Vê {o guia|/guias/declarar-rendas}.') }), /sem o registo dos guias/);
+    assert.throws(() => paginaGuia({ raiz: true, guia: com('Vê {este guia|/guias/ensaio}.'), guias: [...GUIAS, ENSAIO] }), /liga a si próprio/);
+    assert.throws(() => paginaGuia({ raiz: true, guia: com('Vê {o guia|/outro/declarar-rendas}.'), guias: GUIAS }), /mal escrita/);
+    assert.equal(semLigacoes('O guia «{IRS das rendas|/guias/declarar-rendas}» e {o artigo|f1}.'), 'O guia «IRS das rendas» e o artigo.');
+    // os guias publicados: cada nome de outro guia citado no texto é uma ligação para ele
+    for (const [slug, nome, alvo] of [['recibos-de-renda', 'Renda moderada e RSAA', 'renda-moderada-e-rsaa'],
+      ['comunicar-o-contrato', 'IRS das rendas', 'declarar-rendas'], ['comunicar-o-contrato', 'Recibos de renda', 'recibos-de-renda']]) {
+      const p = await paginaGuia({ raiz: true, guia: guiaPorSlug(slug), guias: GUIAS }).text();
+      assert.ok(p.includes(`O guia «<a class="ref" href="/guias/${alvo}" target="_blank" rel="noopener">${nome}</a>»`), slug + ': ' + nome);
+    }
+  });
+
   test('um bloco que cita uma fonte que o guia não tem falha alto', () => {
     const mau = { ...ENSAIO, intro: 'Com o {artigo 9.º|naoexiste}.' };
     assert.throws(() => paginaGuia({ raiz: true, guia: mau }), /sem entrada nas fontes: naoexiste/);
@@ -616,7 +641,7 @@ const PERGUNTAS_ENSAIO = [
 ];
 const ENSAIO_FAQ = { ...ENSAIO, resposta: 'A resposta curta, com o número e a regra do {artigo 9.º|f1}.', perguntas: PERGUNTAS_ENSAIO };
 // Recebe: g — os dados de um guia; raiz — verdadeiro na raiz. Devolve: promessa do HTML.
-const pagina = (g, raiz = true) => paginaGuia({ raiz, guia: g }).text();
+const pagina = (g, raiz = true) => paginaGuia({ raiz, guia: g, guias: GUIAS }).text();
 // Recebe: h — o HTML; tipo — o @type. Devolve: o nó dos dados estruturados com esse tipo, ou undefined.
 const no = (h, tipo) => (dados(h) || []).find((x) => x['@type'] === tipo);
 
@@ -838,7 +863,7 @@ describe('a seta de voltar ao topo (KAN-217)', () => {
     const QA = '<div id="pilula-de-ensaio"></div>';
     for (const g of [...GUIAS, ENSAIO]) {
       for (const raiz of [true, false]) {
-        const h = await paginaGuia({ raiz, guia: g, qa: QA }).text();
+        const h = await paginaGuia({ raiz, guia: g, qa: QA, guias: GUIAS }).text();
         assert.equal(h.split(SETA).length - 1, 1, g.slug + ': uma seta só');
         const ids = [...h.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
         assert.equal(ids.filter((x) => x === 'topo').length, 1, g.slug + ': o alvo existe, uma vez');

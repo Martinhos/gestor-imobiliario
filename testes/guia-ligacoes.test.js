@@ -8,12 +8,15 @@
 // O que conta como referência, e as menções que não o são, estão em
 // testes/guia-referencias.js; os endereços abriram-se um a um a 2026-11-26,
 // e a lista com o resultado de cada um ficou no registo do KAN-164.
+// Desde o KAN-225, o nome de outro guia citado no texto também é uma
+// ligação, para esse guia, noutra aba.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { paginaGuia, CSS_GUIA } from '../worker/src/guia-vista.js';
 import { GUIAS } from '../worker/src/guias/indice.js';
-import { referenciasSemLigacao, problemasDasLigacoes, ligacoesParaFora, tipoDaLigacao, DOMINIO_DR } from './guia-referencias.js';
+import { referenciasSemLigacao, problemasDasLigacoes, ligacoesParaFora, tipoDaLigacao, DOMINIO_DR, guiasSemLigacao,
+  ligacoesParaGuias } from './guia-referencias.js';
 
 const html = await paginaGuia({ raiz: true }).text();
 const noTexto = ligacoesParaFora(html).filter((l) => l.classe === 'ref');
@@ -86,8 +89,16 @@ describe('as referências do guia, cada uma com a ligação à fonte', () => {
 describe('as ligações de todos os guias seguem as mesmas regras', () => {
   for (const guia of GUIAS) {
     test(guia.slug, async () => {
-      const h = await paginaGuia({ raiz: true, guia }).text();
+      const h = await paginaGuia({ raiz: true, guia, guias: GUIAS }).text();
       assert.deepEqual(referenciasSemLigacao(h), [], 'referências sem ligação');
+      // KAN-225: cada nome de outro guia citado é uma ligação para ele, que o registo tem, noutra aba
+      assert.deepEqual(guiasSemLigacao(h, GUIAS, guia.slug), [], 'nomes de guias sem a ligação para o guia');
+      for (const l of ligacoesParaGuias(h)) {
+        const alvo = GUIAS.find((g) => g.slug === l.slug);
+        assert.ok(alvo, 'um guia do registo: ' + l.slug);
+        assert.ok([alvo.nomeCurto, alvo.h1].includes(l.texto), 'o texto é o nome do guia: «' + l.texto + '» → ' + l.slug);
+        assert.deepEqual([l.target, l.rel], ['_blank', 'noopener'], 'noutra aba: ' + l.slug);
+      }
       assert.deepEqual(problemasDasLigacoes(h), [], 'ligações fora do sítio ou sem o padrão');
       const lista = new Set([.../<ul class="fontes">([\s\S]*?)<\/ul>/.exec(h)[1].matchAll(/href="([^"]+)"/g)].map((m) => m[1]));
       assert.equal(lista.size, guia.fontes.length, 'a lista do fim tem as fontes do guia, sem repetidas');
@@ -108,5 +119,18 @@ describe('as ligações de todos os guias seguem as mesmas regras', () => {
     // a carta para copiar fica de fora; o resto da página não
     const carta = '<main><div class="minuta-carta"><p>nos termos do artigo 24.º</p></div><p>o artigo 24.º</p></main>';
     assert.equal(referenciasSemLigacao(carta).length, 1, 'só a referência fora da carta');
+  });
+
+  test('controlo: o detetor apanha o nome de um guia sem a ligação, e não o próprio guia', async () => {
+    const h = await paginaGuia({ raiz: true, guia: GUIAS.find((g) => g.slug === 'recibos-de-renda'), guias: GUIAS }).text();
+    const a = /<a class="ref" href="\/guias\/renda-moderada-e-rsaa"[^>]*>([^<]*)<\/a>/.exec(h);
+    assert.ok(a, 'a ligação ao guia das rendas moderadas');
+    const solto = guiasSemLigacao(h.replace(a[0], a[1]), GUIAS, 'recibos-de-renda');
+    assert.deepEqual(solto.map((x) => x.nome), ['Renda moderada e RSAA'], 'sem a ligação, o nome aparece');
+    assert.deepEqual(guiasSemLigacao('<main><p>O guia «Recibos de renda».</p></main>', GUIAS, 'recibos-de-renda'), [], 'o próprio guia');
+    assert.equal(guiasSemLigacao('<main><p>O guia «IRS das rendas: como declarar e o que podes deduzir».</p></main>', GUIAS, 'x').length, 1,
+      'o título inteiro também conta');
+    assert.equal(ligacoesParaGuias(h).length, 1, 'e a ligação conta como ligação para um guia, e não para fora');
+    assert.equal(ligacoesParaFora(h).filter((l) => l.href.includes('/guias/')).length, 0);
   });
 });
