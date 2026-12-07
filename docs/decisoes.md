@@ -188,6 +188,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · A ligação do calendário passa a porta do dev (KAN-227 reaberto)
 - 2026-12-07 · A ligação do calendário leva também as visitas e os planeados, à escolha (KAN-240)
 - 2026-12-07 · Uma minuta tem tipo: carta ou contrato (KAN-235)
+- 2026-12-07 · O IRS das mais-valias, passo a passo (KAN-203)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5797,3 +5798,12 @@ O guia «Arrendar quartos» traz um contrato para copiar. A minuta só sabia ser
 «antes de a enviares», «Copiar a carta». Num contrato isso está errado, porque um contrato assina-se e não se envia.
 Ficou um tipo na minuta, e não um texto livre por guia, para as palavras de cada tipo serem as mesmas em todos os guias
 e um tipo novo ser uma entrada só.
+
+## 2026-12-07 · O IRS das mais-valias, passo a passo (KAN-203)
+
+O Martinho, no guia das mais-valias, fez dois comentários. O primeiro: «De onde vêm os 20 000 €?», no primeiro exemplo
+do capítulo 8. O segundo: a estimativa do IRS vinha em texto corrido e devia vir em passos. Os 20 000 € eram as
+despesas somadas sem o dizer: 4 000 € de IMT, selo e escritura, 6 000 € de comissão da venda e 10 000 € de obras em
+2018, que o artigo 51.º do Código do IRS deixa abater. Passaram a passos com a origem de cada número, no resultado do
+simulador e nos três exemplos. Os números não mudaram (57 000,00 €, 28 500,00 €, 10 731,79 €). Escolheu-se uma tabela
+de duas colunas, e não uma lista, para os valores ficarem alinhados à direita e se lerem como uma conta.

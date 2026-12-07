@@ -8416,7 +8416,14 @@ cabeçalho leva a ela. Cada regra de um guia tem a fonte oficial no próprio
 texto, aberta e citada à letra antes de se escrever, e passa por uma
 verificação jurídica independente; o Martinho verifica os guias antes de irem
 para produção. Além das listas, das notas e das fontes, um guia pode ter uma
-tabela (no telemóvel, com três colunas ou mais, cada linha passa a cartão), uma
+tabela (no telemóvel, com três colunas ou mais, cada linha passa a cartão; uma
+conta que se mostra passo a passo é uma tabela de passos, passos: true,
+guia-vista.js:tabela, com duas colunas, o passo e o valor, e outro número de
+colunas falha ao desenhar: o passo em letra de texto e o valor à direita, sem
+quebrar, e no telemóvel continua tabela; cada linha diz de onde vem o número, o
+artigo, o coeficiente e o ano, a soma, e a última é o resultado, em destaque;
+uma estimativa de imposto nunca se escreve em texto corrido, e o texto à volta
+só explica a regra, os escalões e a taxa de solidariedade), uma
 calculadora (um formulário GET que o servidor lê e calcula,
 guia-vista.js:lerCalculadora, sem JavaScript, com o erro junto do campo), uma
 minuta (uma carta ou um contrato para copiar, guia-vista.js:minuta), escrita por partes nos
@@ -8482,6 +8489,18 @@ do Samsung Internet deixa) (guia-vista.js:lerValor, guia-vista.js:calculadora). 
 grupo vão num <fieldset> com o nome por cima, sem moldura). O resultado tem o título, as linhas rótulo e valor com uma
 em destaque e, quando há várias opções, uma tabela (no telemóvel, um cartão por linha) com a linha que o resultado
 aponta em destaque pela frente; depois as notas, com as referências em ligação (guia-vista.js:resultadoDaCalculadora).
+
+O resultado do simulador das mais-valias traz o IRS da venda passo a passo
+(worker/src/guias/mais-valias-casa-arrendada.js:passosDoImposto): os salários e as
+pensões brutos, a dedução específica, o mínimo de existência quando abate, o
+rendimento coletável e o IRS sem a venda; depois 50 % da mais-valia, o mínimo com
+a venda, o rendimento coletável e o IRS com a venda; a última linha é a
+diferença, o IRS desta venda. O mínimo de existência mostrado é o que de facto
+abate (mais-valias-casa-arrendada.js:minimosAbatidos), e não o valor do artigo
+70.º. Sem salários nem pensões, ou com menos-valia, não há tabela. Os três
+exemplos do guia mostram a mesma conta
+(mais-valias-casa-arrendada.js:exemploPassoAPasso): a mais-valia e depois o IRS,
+cada número com a sua origem.
 
 A resposta curta e as perguntas frequentes. Um guia pode ter a resposta curta e
 de 4 a 8 perguntas ({p, r}) nos dados (worker/src/guia-vista.js, GUIA_IRS;
