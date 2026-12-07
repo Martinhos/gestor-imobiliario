@@ -386,6 +386,17 @@ const MENU = 'M4 7h16M4 12h16M4 17h16';
 const FECHAR = 'M6.5 6.5l11 11M17.5 6.5l-11 11';
 const SEGUIR = 'M9 6l6 6-6 6';
 
+/* A marca: o quadrado cobalto com a casa branca do cabeçalho da app (o
+   mesmo desenho do index.html, na .brand .marca, e do icones.js:ic('home')),
+   e não outra marca só das páginas públicas (KAN-226). O tamanho vem do CSS
+   de cada sítio (.mark), e a casa ocupa 60 % do quadrado, como os 18 em 30
+   da app.
+   Devolve: o HTML do <span class="mark">, escondido dos leitores de ecrã. */
+function marca() {
+  return '<span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' +
+    '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-5h5v5"/></svg></span>';
+}
+
 /* A gaveta do cabeçalho, para o telemóvel (decisão do Martinho,
    2026-11-08): os quatro elementos não cabem até aos 439 px, e em vez de
    esconder o «Entrar», o topo fica com a marca, o «Criar conta» (sempre à
@@ -504,7 +515,7 @@ ${cabecaRaiz}
 ${escolha === 'sim' ? '<script src="/paginas/rasto-montra.js" defer></script>\n' : ''}</head><body>
 <div class="faixa-topo">
   <header>
-    <span class="marca"><span class="mark" aria-hidden="true"></span><span class="tit">Rendorium</span></span>
+    <span class="marca">${marca()}<span class="tit">Rendorium</span></span>
     <a class="btn fantasma pequeno em-linha guias" href="${CAMINHO_GUIAS}">Guias</a>
     <a class="btn fantasma pequeno em-linha entrar" href="${APP}">Entrar</a>
     <a class="btn primary pequeno" href="${APP}/?criar=1">Criar conta</a>
@@ -584,7 +595,7 @@ ${e.ecra(hoje)}
     </div>
     <div class="computador" role="img" aria-label="A Rendorium no computador: a barra lateral azul-noite e a Visão geral, com os quatro indicadores do ano e as receitas e despesas mês a mês.">
       <div class="pc-barra">
-        <div class="pc-marca"><span class="mark"></span><span>Rendorium</span></div>
+        <div class="pc-marca">${marca()}<span>Rendorium</span></div>
         <span class="pc-item"></span><span class="pc-traco"></span><span class="pc-traco"></span><span class="pc-traco"></span><span class="pc-traco"></span>
       </div>
       <div class="pc-corpo">
@@ -654,7 +665,7 @@ ${e.ecra(hoje)}
 
 </main>
 <footer class="wrap rodape">
-  <span class="rodape-marca"><span class="mark" aria-hidden="true"></span><span>© ${new Date().getFullYear()} Rendorium</span></span>
+  <span class="rodape-marca">${marca()}<span>© ${new Date().getFullYear()} Rendorium</span></span>
   <a href="${CAMINHO_GUIAS}">Guias</a>
   <a href="${CAMINHO_GUIA}">Guia do IRS das rendas</a>
   <a href="/termos">Termos e Condições</a>
@@ -740,7 +751,7 @@ export const CSS_LANDING = `/* As letras da app, auto-alojadas (a CSP só deixa 
      estado); a moldura do telemóvel é quase preta nos dois; os traços da
      barra lateral da maquete, o tracejado e os saldos do bloco azul-noite e
      o bloco final são os valores da prancheta Landing. */
-  --marca:#2952D9;--marca-arco:#FFFFFF;
+  --marca:#2952D9;--marca-casa:#FFFFFF;
   --moldura:#0B0F1A;--moldura-anel:transparent;
   --sombra-maquete:0 30px 60px rgba(14,24,48,.28);--sombra-janela:0 24px 48px rgba(14,24,48,.14);
   --mosaico-fundo:#DCE4FB;--mosaico-traco:#3A5FD6;
@@ -787,12 +798,14 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .wrap{max-width:1160px;margin:0 auto;padding-left:clamp(16px,4vw,40px);padding-right:clamp(16px,4vw,40px)}
 .i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
-/* a marca: o quadrado cobalto com dois arcos brancos em cantos opostos, em
-   CSS e não em imagem. Os arcos vão em percentagem do raio do gradiente, para
-   o mesmo desenho servir aos 34, 24 e 22 px. */
-.mark{display:block;flex:none;width:34px;height:34px;border-radius:9px;
-  background:radial-gradient(circle at 0 0,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),
-    radial-gradient(circle at 100% 100%,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),var(--marca)}
+/* a marca: a da app (estilos.css:.marca), o quadrado cobalto com a casa
+   branca ao centro (landing.js:marca). A casa vai em percentagem do quadrado
+   (os 18 em 30 da app), para o mesmo desenho servir aos 34, 30, 24 e 22 px;
+   o traço de 1,8 na grelha de 24 escala com ela. */
+.mark{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;
+  background:var(--marca);color:var(--marca-casa)}
+.mark svg{display:block;width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
 /* o mosaico das capas sem fotografia: arcos e pontos, pintados pelos dois
    tokens, que cada uso pode trocar no próprio elemento */
 .tile{background-color:var(--mosaico-fundo);

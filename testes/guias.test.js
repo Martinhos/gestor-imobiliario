@@ -548,7 +548,7 @@ describe('os blocos novos', () => {
   test('o cartão da app: a marca, o título, o texto e o «Criar conta grátis»', async () => {
     const h = await ensaio();
     const a = /<aside class="app-cartao"[\s\S]*?<\/aside>/.exec(h)[0];
-    assert.match(a, /^<aside class="app-cartao" aria-labelledby="(app-\d+)">\s*<span class="mark" aria-hidden="true"><\/span>[\s\S]*<h3 id="\1">A app lembra-te<\/h3>/);
+    assert.match(a, /^<aside class="app-cartao" aria-labelledby="(app-\d+)">\s*<span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">(?:<path d="[^"]+"\/>){3}<\/svg><\/span>[\s\S]*<h3 id="\1">A app lembra-te<\/h3>/);
     assert.match(a, /<p>Um texto da app\.<\/p>/);
     assert.match(a, /<a class="btn primary" href="https:\/\/app\.rendorium\.com\/\?criar=1">Criar conta grátis<\/a>/);
   });

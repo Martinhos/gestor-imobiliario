@@ -8239,6 +8239,18 @@ têm a classe .dark: seguem o sistema de quem lê); as duas letras declaram-se
 com as mesmas @font-face, de /fonts/, com swap e o unicode-range latino, e a
 montra e os documentos pré-carregam-nas. Nada do Google Fonts.
 
+A marca das páginas públicas é a da app: o quadrado cobalto (--marca) com a
+casa branca (--marca-casa) do cabeçalho da app (index.html, a .brand .marca;
+estilos.css:.marca), o mesmo SVG de três traços, desenhado no servidor
+(landing.js:marca, e a função com o mesmo nome no guia-vista.js e no
+legal-vista.js) e não em gradientes. A casa ocupa 60 % do quadrado, como os
+18 em 30 da app, e o traço de 1,8 na grelha de 24 escala com ela; o quadrado
+mede o que o sítio pede (34 no cabeçalho da montra, 30 nos guias, nos
+documentos e no telemóvel, 44 no cartão da app dos guias, 24 e 22 nos
+rodapés). A montra, os guias, a lista dos guias, os documentos legais e a
+entrada de teste não têm outra marca; o testes/marca-paginas.test.js compara
+cada uma com a casa do index.html.
+
 A montra (worker/src/landing.js:paginaLanding) diz o valor antes de tudo: o
 chapéu diz o que é («Gestão de arrendamento para senhorios»), o título diz a
 vantagem («As rendas organizadas e o IRS preparado.»), e logo abaixo de «Do imóvel
