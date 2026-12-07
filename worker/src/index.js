@@ -356,7 +356,7 @@ export default {
       if (caminho !== 'guias' && !guia) return harden(new Response('Não encontrado', { status: 404 }));
       const qa = await pilulaDaPagina(env, request, naRaiz);
       return harden(guia
-        ? paginaGuia({ raiz: naRaiz, qa, guia, consulta: url.searchParams })
+        ? paginaGuia({ raiz: naRaiz, qa, guia, consulta: url.searchParams, guias: GUIAS })
         : paginaGuias({ raiz: naRaiz, qa, guias: GUIAS }));
     }
 
