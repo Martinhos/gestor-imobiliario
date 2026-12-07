@@ -247,7 +247,8 @@ function calcular(v) {
     'do ano paga a taxa do seu período, e a conta reparte as rendas pelos meses de cada um ({Ofício-Circulado n.º ' +
     '20217/2020, ponto III|oc20217}).');
   if (D.motivo === 'aplica' || D.motivo === 'sem-reducao') notas.push('Contámos que o contrato se renovou sempre, pelo ' +
-    'mesmo prazo, ou por três anos se o prazo for mais curto ({artigo 1096.º do Código Civil|cc1096}). Se o contrato diz ' +
+    'mesmo prazo, ou por três anos se o prazo for mais curto e o contrato tiver começado a 13 de fevereiro de 2019 ou depois ' +
+    '({artigo 1096.º do Código Civil|cc1096}). Se o contrato diz ' +
     'outra coisa, ou se foi celebrado desde 2024 com a renda acima de 150 % do limite do concelho, a taxa pode ser outra ' +
     '(vê {Pela duração do contrato|#duracao}).');
   if (M.aplica) notas.push('Nas rendas de 2026 valem os ' + pct(M.taxa) + ': a lei em vigor dá-os às rendas de 2026 a ' +
@@ -399,7 +400,9 @@ export const GUIA = semQuebrasNosNumeros({
           'seguinte, a AT conta a redução como se as regras novas valessem desde o início, e um contrato de 5 anos de 2019, ' +
           'renovado em 2024, paga 13 % ({Ofício-Circulado n.º 20268/2024, pontos 7 e 8|oc20268}). O simulador faz estas ' +
           'contas a partir do início e do prazo, com a regra da renovação automática: pelo mesmo prazo, ou por três anos ' +
-          'se o prazo for mais curto, salvo se o contrato disser outra coisa ({artigo 1096.º do Código Civil|cc1096}).' },
+          'se o prazo for mais curto, salvo se o contrato disser outra coisa ({artigo 1096.º do Código Civil|cc1096}); ' +
+          'os três anos só valem desde 13 de fevereiro de 2019, e um contrato que começou antes renova-se pelo mesmo ' +
+          'prazo.' },
         { p: 'Num ano em que o contrato se renova, cada parte do ano paga a taxa do seu período, e as rendas contam no ' +
           'período dos meses a que respeitam ({Ofício-Circulado n.º 20217/2020, ponto III|oc20217}): o simulador faz a ' +
           'conta assim.' },

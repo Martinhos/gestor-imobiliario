@@ -127,6 +127,19 @@ describe('as regras do simulador são as da app', () => {
     assert.deepEqual(periodosDoContrato('2024-01-01', 1, 2026), [{ inicio: '2024-01-01', fim: '2024-12-31' }, { inicio: '2025-01-01', fim: '2027-12-31' }]);
     assert.deepEqual(periodosDoContrato('2016-05-01', 5, 2026).map((p) => p.inicio), ['2016-05-01', '2021-05-01', '2026-05-01']);
   });
+
+  // KAN-233, decisão do Martinho: os três anos vieram com a Lei n.º 13/2019 (em vigor a 13 de fevereiro de 2019); um
+  // contrato de antes renova-se pelo mesmo prazo, como na app (contrato.js:CT_LEI_13_2019)
+  test('um contrato que começou antes de 13 de fevereiro de 2019 renova-se pelo mesmo prazo, mesmo que seja curto', () => {
+    assert.deepEqual(periodosDoContrato('2018-03-01', 1, 2021).map((p) => [p.inicio, p.fim]),
+      [['2018-03-01', '2019-02-28'], ['2019-03-01', '2020-02-29'], ['2020-03-01', '2021-02-28'], ['2021-03-01', '2022-02-28']]);
+    assert.deepEqual(periodosDoContrato('2019-01-15', 2, 2026).map((p) => p.inicio),
+      ['2019-01-15', '2021-01-15', '2023-01-15', '2025-01-15'], 'janeiro de 2019, antes da lei: dois anos de cada vez');
+    assert.deepEqual(periodosDoContrato('2019-02-12', 1, 2026).map((p) => p.inicio).slice(0, 3),
+      ['2019-02-12', '2020-02-12', '2021-02-12'], 'o último dia antes da lei');
+    assert.deepEqual(periodosDoContrato('2019-02-13', 1, 2026).map((p) => p.inicio),
+      ['2019-02-13', '2020-02-13', '2023-02-13', '2026-02-13'], 'o dia em que a lei entrou em vigor: três anos');
+  });
 });
 
 describe('o englobamento estimado', () => {

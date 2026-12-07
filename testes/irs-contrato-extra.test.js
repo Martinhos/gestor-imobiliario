@@ -311,10 +311,10 @@ describe('renovar em vez de mudar o fim', () => {
     assert.equal(app.irsRate(c, 2030), 13, 'a renovação de igual duração desce 2 pontos');
   });
 
-  test('a sugestão repete a duração do período que acaba', () => {
-    assert.equal(app.ctRenovacaoSugerida(ct({ start: '2025-03-01', end: '2026-02-28' })), '2027-02-28');
-    assert.equal(app.ctRenovacaoSugerida(ct({ start: '2021-03-01', end: '2026-02-28', fisco: { renovacoes: [{ inicio: '2024-03-01', fim: '2026-02-28' }] } })), '2028-02-29', 'a última renovação: dois anos');
-    assert.equal(app.ctRenovacaoSugerida(ct({ start: '2026-01-31', end: '2026-02-09' })), '2026-02-19', 'sem um mês inteiro, em dias');
+  test('a sugestão repete a duração do período que acaba, ou três anos se for mais curto (CC art. 1096.º n.º 1)', () => {
+    assert.equal(app.ctRenovacaoSugerida(ct({ start: '2025-03-01', end: '2026-02-28' })), '2029-02-28', 'um ano renova por três');
+    assert.equal(app.ctRenovacaoSugerida(ct({ start: '2021-03-01', end: '2026-02-28', fisco: { renovacoes: [{ inicio: '2024-03-01', fim: '2026-02-28' }] } })), '2029-02-28', 'a última renovação: dois anos, renova por três');
+    assert.equal(app.ctRenovacaoSugerida(ct({ start: '2026-01-31', end: '2026-02-09', fisco: { estado: 'declarado', finalidade: 'hnp' } })), '2026-02-19', 'sem um mês inteiro, em dias (habitação não permanente: sem renovação mínima)');
     assert.equal(app.ctSomaMeses('2026-01-31', 1), '2026-02-28');
     assert.equal(app.ctRenovacaoSugerida(ct({ start: '2025-03-01', end: '' })), '');
   });

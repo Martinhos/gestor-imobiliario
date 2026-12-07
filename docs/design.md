@@ -3258,7 +3258,9 @@ passado, o contrato renovou-se (Código Civil, art. 1096.º): a folha propõe
 hoje, não escolhe o motivo do fim do prazo e pergunta se o contrato
 continuou depois do termo. Com «Sim», pede até quando ia a renovação — em
 branco num contrato que teve redução, porque a duração da renovação decide a
-taxa, e proposta nos outros — e regista as renovações seguintes, com a mesma
+taxa, e proposta nos outros, com a mesma duração do período que acabou ou com
+a renovação mínima da lei se ele foi mais curto (contrato.js:ctRenovacaoSugerida)
+— e regista as renovações seguintes, com a mesma
 duração, até à que tem o dia em que acabou (contrato.js:ctRenovacoesAte); o
 termo vai ao fim da última, como no «Renovar…». Com «Não», o dia fica até ao
 termo, e o motivo escolhe-o a pessoa. O Anular desfaz as renovações, o termo
@@ -4341,6 +4343,15 @@ Uma renovação regista-se, não se escreve por cima: o «Renovar…» da ficha
 frente (contrato.js:ctFimPergunta) juntam a renovação ao histórico e levam o
 fim do contrato com ela; o período inicial acaba na véspera da primeira
 renovação (irs.js:irsPeriodos), para o escalão de cada período ser o dele.
+O «Renovar…» propõe o fim com a duração do período que acaba, mas nunca abaixo
+da renovação automática da lei na falta de estipulação: três anos na habitação
+permanente ou por indicar (Código Civil, art. 1096.º n.º 1) e cinco no não
+habitacional (art. 1110.º n.º 3), e a frase por baixo da data di-lo
+(contrato.js:ctRenovacaoMinima, contrato.js:ctRenovacaoDica). Repete a duração,
+sem mínimo, na habitação não permanente e no DHD (sem renovação automática, art.
+1096.º n.º 2), no contrato que diz que não se renova (fisco.renovavel false), num
+imóvel fora de Portugal e num contrato celebrado antes de 13 de fevereiro de 2019
+(contrato.js:CT_LEI_13_2019).
 O termo do contrato (c.end) é sempre o estipulado e decide o escalão; o dia
 em que o contrato acabou mesmo vive em fisco.cessacao (irs.js:irsFimReal).
 Uma renovação escrita à mão que passa o fim leva o fim com ela ao gravar
