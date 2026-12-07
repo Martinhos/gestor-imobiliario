@@ -721,3 +721,9 @@ maiúsculas, «..»).
 Um ouvinte de touchmove com passive:false no documento faz o browser esperar pela linha principal antes de cada
 rolagem que começa debaixo dele. O puxar para atualizar só o pendura com a página no topo (cloud/puxar.js:puxOuvir), e
 tira-o quando ela rola; e só cancela o touchmove quando o gesto já é dele e o browser ainda o deixa (cancelable).
+
+## Uma secção nova da montra precisa do nome no dicionário do rasto
+Uma secção nova da montra com id precisa do nome dela no dicionário do rasto (equipa-guiao.js:SECCOES_RASTO); o
+testes/rasto-dicionario.test.js lê os <section id> do landing.js e falha sem ele. O texto de uma pergunta frequente
+da montra é texto simples (sem <, &, aspas nem marcas de ligação): vai igual para a página e para o FAQPage, e o
+testes/montra-perguntas.test.js recusa marcas.

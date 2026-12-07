@@ -41,7 +41,7 @@
    é isto?». */
 
 import { CSP_ESTRITA } from './lib/http.js';
-import { CAMINHO_GUIA, CAMINHO_GUIAS, H1 as TITULO_GUIA, blocoDeDados } from './guia-vista.js';
+import { CAMINHO_GUIA, CAMINHO_GUIAS, H1 as TITULO_GUIA, blocoDeDados, textoDaResposta } from './guia-vista.js';
 import { GUIAS } from './guias/indice.js';
 // o contacto público, o mesmo das páginas legais (põe o LEGAL no globalThis)
 import '../../web/legal.js';
@@ -362,6 +362,60 @@ const DADOS = [
   'Partilhas o que quiseres: um comproprietário vê as contas do imóvel; um contabilista vê os movimentos e mais nada.',
 ];
 
+/* As perguntas frequentes da montra (KAN-243): as dúvidas de quem chega pela
+   pesquisa e ainda não criou conta, e não as do suporte (essas vivem na app,
+   partilha.js:PERGUNTAS_FREQUENTES). Primeiro as cinco objeções de quem
+   decide — é mesmo grátis, os dados, o trabalho de começar, os quartos, o
+   comproprietário —, depois as práticas: quem ajuda, instalar, levar os
+   dados e apagar a conta. Cada resposta diz só o que a produção faz, com o
+   caminho na app quando há um. Sem o IRS: na montra ele vive no ecrã #irs,
+   no cartão do guia e no rodapé (testes/landing.test.js).
+   É a lista única: dela saem a secção à vista (perguntasDaMontra) e o
+   FAQPage dos dados estruturados (dadosDaMontra), à letra. Texto simples,
+   sem marcas: o mesmo que se lê é o que os motores citam. */
+export const PERGUNTAS_DA_MONTRA = [
+  { p: 'É mesmo grátis? Porquê?',
+    r: 'É. O Rendorium é um projeto pessoal: nasceu para o autor gerir os imóveis dele e está aberto a quem tem o mesmo trabalho. Não há planos, pagamentos nem publicidade, nem limite de imóveis, contratos ou movimentos, e os teus dados não se vendem nem se cedem para publicidade. As mudanças importantes são avisadas na app com antecedência.' },
+  { p: 'Os meus dados estão seguros?',
+    r: 'Ficam no teu aparelho e numa base de dados na nuvem, na Cloudflare, com cópias de segurança diárias. A ligação é encriptada, a palavra-passe guarda-se só como resumo criptográfico e o acesso aos dados é verificado a cada pedido. Os outros utilizadores só veem o que decidires partilhar. Mesmo assim, guarda cópias tuas em Definições › Importar e cópias: nenhuma nuvem substitui uma cópia tua.' },
+  { p: 'Dá muito trabalho adicionar o que já tenho?',
+    r: 'Começas por um imóvel e o contrato dele, e a renda de todos os meses fica planeada; o IMI, o condomínio e o seguro da ficha do imóvel também. Se o contrato já vem de trás, a app propõe registar de uma vez as rendas que faltam, ou começas a partir de hoje e o que ficou para trás deixa de te ser pedido. As despesas que dividias no Splitwise também se importam, a partir do ficheiro que ele exporta.' },
+  { p: 'Serve para quem arrenda por quartos?',
+    r: 'Serve. Cada imóvel arrenda-se inteiro ou por quartos, e cada quarto tem o seu nome e o seu contrato, com a renda e os inquilinos dele. Nos Imóveis vês quantos quartos estão arrendados, e as visitas marcam-se para a casa inteira ou para um quarto.' },
+  { p: 'E se o imóvel tiver mais do que um dono?',
+    r: 'Cada dono tem a sua conta, também grátis. Um de vocês escreve o id da conta do outro, o outro aceita, e cada um escolhe os imóveis que partilha: a partir daí, os dois veem e editam tudo o que esses imóveis têm. Cada um tem a sua quota, a divisão só muda quando todos a confirmam, e a app diz quem pagou o quê e quem paga a quem.' },
+  { p: 'Posso dar acesso a quem me ajuda, sem o tornar dono?',
+    r: 'Podes, como colaborador. Escolhes os imóveis e o cargo, que diz o que essa pessoa pode ver e adicionar, e ela só edita o que ela própria adicionou. Não fica com quota nem entra nas contas entre donos, e podes remover o acesso quando quiseres.' },
+  { p: 'Preciso de instalar alguma coisa?',
+    r: 'Não. A app abre no browser, no telemóvel ou no computador, e funciona sem rede: sincroniza quando ela voltar. Se a quiseres no ecrã principal, no iPhone é no Safari, em Partilhar › Adicionar ao ecrã principal; no Android, pelo menu do browser, ou com a app para Android que descarregas nas Definições.' },
+  { p: 'Posso levar os meus dados, ou apagar a conta?',
+    r: 'Podes, sem pedir a ninguém. Em Definições › Importar e cópias guardas uma cópia de segurança e exportas os movimentos para uma folha de cálculo. Em Definições › Segurança apagas a conta: os teus imóveis, contratos e movimentos são eliminados de imediato, e não há volta atrás.' },
+];
+// o chevron de cada pergunta: para baixo fechada, e roda para cima quando abre (o mesmo dos guias)
+const ABRIR = 'M6 9l6 6 6-6';
+
+/* A secção das perguntas frequentes (KAN-243), antes do fecho: o título e,
+   ao lado no computador (por baixo no telemóvel), a lista num cartão. Cada
+   pergunta é um <details>, que abre e fecha sem JavaScript, com a pergunta
+   num h3 dentro do <summary> e a resposta por baixo — a marcação das dos
+   guias (guia-vista.js, as perguntas frequentes), com as classes desta
+   folha. A pesquisa do browser abre a que tem o que se procura.
+   Recebe: nada. Devolve: o HTML da <section id="perguntas">. */
+function perguntasDaMontra() {
+  return `<section class="wrap perguntas-seccao" id="perguntas" aria-labelledby="t-perguntas">
+    <div class="perguntas-cab">
+      <h2 id="t-perguntas">Perguntas frequentes</h2>
+      <p class="sub">O que se costuma perguntar antes de criar conta.</p>
+    </div>
+    <div class="perguntas">
+${PERGUNTAS_DA_MONTRA.map((q) => `      <details class="pergunta">
+        <summary><h3 class="pergunta-p">${q.p}</h3>${icone(ABRIR, 'abrir')}</summary>
+        <p class="pergunta-r">${q.r}</p>
+      </details>`).join('\n')}
+    </div>
+  </section>`;
+}
+
 /* O que os motores de busca e as redes mostram. Com os termos que um senhorio
    procura (gestão de arrendamento, rendas em atraso). A descrição e o
    og:title dizem o foco do hero — as rendas organizadas e o IRS preparado —;
@@ -391,15 +445,19 @@ const SITIO = 'https://rendorium.com';
    contacto público das páginas legais, a descrição, o grátis (sem planos, sem
    meio de pagamento), o browser e a app instalada, e as funções dos ecrãs e
    das capacidades que ela mostra. Nada de avaliações nem de números de
-   utilizadores, que a montra não tem. Não leva FAQPage: a montra não tem
-   perguntas frequentes à vista, e o Google só aceita as que se leem na
-   página.
+   utilizadores, que a montra não tem. Desde o KAN-243 leva também o
+   FAQPage, com as perguntas frequentes que se leem na página (o Google só
+   aceita essas), tiradas da mesma lista que as desenha
+   (PERGUNTAS_DA_MONTRA), à letra: a resposta passa pelo
+   guia-vista.js:textoDaResposta, como nos guias, que falha alto se sobrar
+   uma marca de ligação.
    Recebe: nada. Devolve: o HTML do bloco de dados (um <script
    type="application/ld+json">). */
 function dadosDaMontra() {
   const org = SITIO + '/#organizacao';
   const sitio = SITIO + '/#sitio';
   const app = SITIO + '/#aplicacao';
+  const perguntas = SITIO + '/#perguntas';
   return blocoDeDados([
     { '@type': 'Organization', '@id': org, name: 'Rendorium', url: SITIO + '/',
       logo: { '@type': 'ImageObject', url: SITIO + '/icon-512.png', width: 512, height: 512 },
@@ -416,6 +474,10 @@ function dadosDaMontra() {
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
       image: SITIO + IMG + '/partilha.webp',
       author: { '@id': org }, publisher: { '@id': org } },
+    { '@type': 'FAQPage', '@id': perguntas, url: perguntas, inLanguage: 'pt-PT',
+      isPartOf: { '@id': sitio }, about: { '@id': app }, publisher: { '@id': org },
+      mainEntity: PERGUNTAS_DA_MONTRA.map((q) => ({ '@type': 'Question', name: q.p,
+        acceptedAnswer: { '@type': 'Answer', text: textoDaResposta(q.r) } })) },
   ]);
 }
 
@@ -690,6 +752,8 @@ ${e.ecra(hoje)}
       <a class="btn" href="${CAMINHO_GUIA}">Ler o guia</a>
     </div>
   </section>
+
+  ${perguntasDaMontra()}
 
   <section class="wrap fecho-seccao" id="comecar">
     <div class="fecho">
@@ -1121,6 +1185,41 @@ ${alturasDasBarras()}
 .guia-texto p:last-child{color:var(--muted);font-size:16px}
 .guia-cartao .ic{align-self:flex-start}
 
+/* ------------------------------------------------ as perguntas frequentes
+   (KAN-243) Antes do fecho: o título e, no computador, a lista ao lado,
+   num cartão como o do guia (contorno à volta toda). Cada pergunta é um
+   <details> (landing.js:perguntasDaMontra), como nos guias: a linha da
+   pergunta é o alvo inteiro (48 px ou mais), separada da seguinte por um
+   fio; aberta, a pergunta passa à tinta da marca e o chevron vira para cima
+   — o estado vê-se pela frente e pela forma, nunca pelo fundo, que o escuro
+   forçado do Samsung Internet mexe. Ao premir, a tinta da marca também. O
+   movimento: o chevron roda (.2s, a --curva, uma transição, que retoma do
+   meio se se tocar duas vezes) e a resposta chega (opacidade e 4 px, .2s);
+   fechar é de uma vez, sem JavaScript. */
+.perguntas-seccao{display:grid;gap:24px 64px;padding-top:clamp(16px,4vw,32px);padding-bottom:clamp(48px,6vw,64px)}
+@media(min-width:940px){.perguntas-seccao{grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start}}
+.perguntas-cab{display:flex;flex-direction:column;gap:12px}
+.perguntas-cab h2{font-size:clamp(30px,4vw,36px);line-height:1.1}
+.perguntas-cab .sub{font-size:18px;color:var(--muted)}
+.perguntas{display:flex;flex-direction:column;padding:4px 24px;border-radius:20px;
+  background:var(--card);border:1px solid var(--line)}
+.pergunta + .pergunta{border-top:1px solid var(--line)}
+.pergunta summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;
+  padding:16px 0;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent;
+  transition:color var(--rapido) var(--curva)}
+.pergunta summary::-webkit-details-marker{display:none}
+.pergunta summary::marker{content:''}
+.pergunta summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.pergunta summary:active,.pergunta[open] summary{color:var(--accent-text)}
+.pergunta-p{font-size:18px;line-height:1.35;color:inherit;text-wrap:balance}
+.pergunta .i.abrir{width:20px;height:20px;color:var(--muted);transition:transform .2s var(--curva)}
+.pergunta[open] .i.abrir{transform:rotate(180deg);color:var(--accent-text)}
+.pergunta-r{padding:0 0 16px;max-width:70ch;color:var(--muted)}
+.pergunta[open] .pergunta-r{animation:pergunta-chega .2s var(--curva)}
+@keyframes pergunta-chega{from{opacity:0;transform:translateY(-4px)}}
+@keyframes pergunta-funde{from{opacity:0}}
+@media(max-width:480px){.perguntas{padding:4px 16px}.pergunta-p{font-size:16px}}
+
 .fecho-seccao{padding-bottom:clamp(56px,8vw,88px)}
 .fecho{position:relative;overflow:hidden;border-radius:28px;background:var(--fecho-fundo);color:var(--fecho-tinta);
   padding:clamp(32px,6vw,64px);display:flex;flex-wrap:wrap;align-items:center;gap:24px}
@@ -1173,6 +1272,7 @@ ${alturasDasBarras()}
   .fecho a.btn:hover{background:var(--fecho-botao-hover);border-color:var(--fecho-botao-hover)}
   .rodape a:hover{color:var(--accent-text);text-decoration:underline}
   .escolha-botao:hover{background:var(--tint)}
+  .pergunta summary:hover{color:var(--accent-text)}
 }
 
 /* ----------------------------------------------------------- telemóvel */
@@ -1278,7 +1378,8 @@ ${alturasDasBarras()}
    visível, e um motor sem view() não esconde conteúdo a ninguém. */
 @supports (animation-timeline: view()){
   .ligado-cab,.ecra-texto,.ecra-visual,
-  .grelha .cartao,.pc-texto,.computador,.par-texto,.acerto,.dados-lista .lista li,.projeto,.guia-cartao,.fecho{
+  .grelha .cartao,.pc-texto,.computador,.par-texto,.acerto,.dados-lista .lista li,.projeto,.guia-cartao,
+  .perguntas-cab,.perguntas,.fecho{
     animation:sobe linear both;animation-timeline:view();
     animation-range:entry 8% entry 42%}
   /* as colunas da grelha entram por degraus, senão a fila chega em bloco —
@@ -1314,6 +1415,9 @@ ${alturasDasBarras()}
 }
 /* a gaveta abre já aberta, e o ☰ não encolhe */
 @media(prefers-reduced-motion:reduce){.gaveta-painel{animation:none}.gaveta-botao:active{transform:none}}
+/* as perguntas: o chevron vira sem rodar, e a resposta chega só pela opacidade */
+@media(prefers-reduced-motion:reduce){.pergunta .i.abrir{transition:none}
+  .pergunta[open] .pergunta-r{animation:pergunta-funde .2s ease}}
 /* quem pediu menos transparência recebe o cabeçalho sólido */
 @media(prefers-reduced-transparency:reduce){
   .faixa-topo{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}

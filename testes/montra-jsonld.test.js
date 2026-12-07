@@ -5,9 +5,10 @@
 // dos guias, a Organization (quem somos), o WebSite e a WebApplication (a app),
 // ligados por @id. A pré-visualização não leva nenhum, como não leva og nem
 // canonical. O bloco é dados, não corre, e a CSP da página fica como estava.
-// Não há FAQPage enquanto a montra não tiver perguntas frequentes à vista: o
-// Google só aceita as que se leem na página, e este teste exige que, se um
-// dia houver, cada pergunta e cada resposta dos dados estejam no texto visível.
+// Desde o KAN-243 leva também o FAQPage, ligado aos outros por @id, com as
+// perguntas frequentes que a montra mostra: o Google só aceita as que se leem
+// na página, e este teste exige que cada pergunta e cada resposta dos dados
+// estejam à letra no texto visível, pela mesma ordem, de 6 a 10.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -101,9 +102,20 @@ describe('os dados estruturados da montra: o bloco', () => {
 });
 
 describe('os dados estruturados da montra: os tipos e as propriedades', () => {
-  test('a Organization, o WebSite e a WebApplication, uma de cada', () => {
-    for (const t of ['Organization', 'WebSite', 'WebApplication']) assert.equal(por(t).length, 1, t);
-    assert.equal(GRAFO.length, 3, 'nenhum nó a mais');
+  test('a Organization, o WebSite, a WebApplication e o FAQPage, um de cada', () => {
+    for (const t of ['Organization', 'WebSite', 'WebApplication', 'FAQPage']) assert.equal(por(t).length, 1, t);
+    assert.equal(GRAFO.length, 4, 'nenhum nó a mais');
+  });
+
+  test('FAQPage: ligado ao sítio, à app e a quem publica por @id, e com a âncora da secção que existe', () => {
+    const f = por('FAQPage')[0];
+    assert.equal(f['@id'], 'https://rendorium.com/#perguntas');
+    assert.equal(f.url, f['@id']);
+    assert.equal(f.inLanguage, 'pt-PT');
+    assert.deepEqual(f.isPartOf, { '@id': por('WebSite')[0]['@id'] });
+    assert.deepEqual(f.about, { '@id': por('WebApplication')[0]['@id'] });
+    assert.deepEqual(f.publisher, { '@id': por('Organization')[0]['@id'] });
+    assert.match(HTML_RAIZ, /<section [^>]*id="perguntas"/, 'a âncora leva à secção à vista');
   });
 
   test('cada nó tem um @id do domínio, único, e as referências por @id apontam para um nó que existe', () => {
@@ -186,15 +198,11 @@ describe('os dados estruturados da montra: só o que a página diz', () => {
     assert.ok(!/\bPerson\b|\btelephone\b|\baddress\b|\bfounder\b|\bvatID\b|\btaxID\b/.test(texto));
   });
 
-  test('um FAQPage só se as perguntas e as respostas dos dados se leem à letra na página', () => {
+  test('o FAQPage tem as perguntas e as respostas que se leem à letra na página', () => {
     const faqs = GRAFO.filter((n) => n['@type'] === 'FAQPage');
-    if (faqs.length === 0) {
-      // a montra não tem perguntas frequentes à vista: não há marcação delas
-      assert.ok(!/<details\b[^>]*class="[^"]*faq|id="perguntas"/i.test(HTML_RAIZ), 'sem perguntas à vista, sem FAQPage');
-      return;
-    }
+    assert.equal(faqs.length, 1, 'a montra tem perguntas à vista, e o FAQPage delas');
     for (const f of faqs) {
-      assert.ok(f.mainEntity.length >= 1);
+      assert.ok(f.mainEntity.length >= 6 && f.mainEntity.length <= 10, 'de 6 a 10 perguntas: ' + f.mainEntity.length);
       for (const q of f.mainEntity) {
         assert.equal(q['@type'], 'Question');
         assert.ok(VISIVEL.includes(q.name.replace(/\s+/g, ' ')), 'pergunta visível: ' + q.name);
@@ -202,5 +210,14 @@ describe('os dados estruturados da montra: só o que a página diz', () => {
         assert.ok(VISIVEL.includes(q.acceptedAnswer.text.replace(/\s+/g, ' ')), 'resposta visível: ' + q.name);
       }
     }
+  });
+
+  test('as perguntas dos dados são as da secção, todas e pela mesma ordem, e nenhuma se repete', () => {
+    const seccao = /<section [^>]*id="perguntas"[\s\S]*?<\/section>/.exec(HTML_RAIZ)[0];
+    const visiveis = [...seccao.matchAll(/<details class="pergunta">\s*<summary><h3 class="pergunta-p">([^<]+)<\/h3>[\s\S]*?<p class="pergunta-r">([^<]+)<\/p>/g)]
+      .map((m) => ({ p: m[1], r: m[2] }));
+    const dados = por('FAQPage')[0].mainEntity.map((q) => ({ p: q.name, r: q.acceptedAnswer.text }));
+    assert.deepEqual(dados, visiveis, 'a mesma lista, à letra');
+    assert.equal(new Set(dados.map((q) => q.p)).size, dados.length, 'perguntas únicas');
   });
 });
