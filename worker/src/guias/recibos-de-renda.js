@@ -208,7 +208,7 @@ export const GUIA = {
           'renda da AT|atrecibos}):' },
         { info: [
           'Entras no Portal das Finanças com o NIF e a senha, o Cartão de Cidadão ou a Chave Móvel Digital.',
-          'Vais a Cidadãos › Serviços › Arrendamento › Recibos de renda › Emitir recibos de renda. Aparecem os contratos ' +
+          'Vais a {Cidadãos › Serviços › Arrendamento › Recibos de renda › Emitir recibos de renda|ptemitir}. Aparecem os contratos ' +
             'em que és senhorio.',
           'Escolhes o contrato e indicas o período a que a renda respeita e a data em que a recebeste.',
           'Confirmas o valor: aparece o do contrato, e podes alterá-lo.',
@@ -311,8 +311,8 @@ export const GUIA = {
           'fevereiro desde 1 de julho de 2025. A portaria ainda diz janeiro ({Portaria n.º 98-A/2015, artigo 8.º, ' +
           'n.º 1|p98a8}), mas vale a lei, e a página da AT já diz fevereiro ({página dos recibos de renda da ' +
           'AT|atrecibos}).' },
-        { p: 'Entrega-se só pela internet, no Portal das Finanças, em Cidadãos › Serviços › Modelo 44 › Preencher ' +
-          'Declaração ({Portaria n.º 2/2024, artigo 2.º, n.º 2|p2de2024}; {folheto do Modelo 44 da AT|folheto44}). A ' +
+        { p: 'Entrega-se só pela internet, no Portal das Finanças, em {Cidadãos › Serviços › Modelo 44 › Preencher ' +
+          'Declaração|ptmod44} ({Portaria n.º 2/2024, artigo 2.º, n.º 2|p2de2024}; {folheto do Modelo 44 da AT|folheto44}). A ' +
           '{Portaria n.º 98-A/2015|p98a8} ainda fala em papel, mas o modelo atual só se entrega pela internet. Se não ' +
           'tens senha do Portal, pede-a com tempo. As rendas de um arrendamento rural não te obrigam ao ' +
           'Modelo 44, mas podes declará-las nele ({Portaria n.º 98-A/2015, artigo 8.º, n.os 1 e 4|p98a8}).' },
@@ -459,6 +459,8 @@ export const GUIA = {
     { id: 'atfaqselo', nome: 'AT, perguntas frequentes: arrendamento, Imposto do Selo, contrato', url: AT_FAQ + 'faqs-00015.aspx' },
     { id: 'folheto44', nome: 'AT, folheto «Modelo 44: declaração anual de rendas recebidas», março de 2026', url: AT + 'apoio_contribuinte/Folhetos_informativos/Documents/rendas_modelo_44.pdf' },
     { id: 'atobito', nome: 'AT, Apoio ao contribuinte: o óbito e a herança indivisa', url: AT + 'apoio_ao_contribuinte/Cidadaos/Dados_pessoais_familia/Familia/Obito/Paginas/default.aspx' },
+    { id: 'ptemitir', nome: 'Portal das Finanças, serviço «Emitir Recibo de Renda» (pede a entrada no Portal)', url: 'https://imoveis.portaldasfinancas.gov.pt/arrendamento/consultarElementosContratos/locador' },
+    { id: 'ptmod44', nome: 'Portal das Finanças, serviço «Modelo 44, Preencher Declaração» (pede a entrada no Portal)', url: 'https://oa.portaldasfinancas.gov.pt/mod44/entregar/preencher' },
     { id: 'piv29503', nome: 'AT, Informação Vinculativa, processo 29503: os rendimentos prediais de uma herança indivisa', url: AT + 'informacao_fiscal/informacoes_vinculativas/rendimento/cirs/Documents/PIV_29503.pdf' },
   ],
   calculadora: null,

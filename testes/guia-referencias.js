@@ -5,7 +5,8 @@
 // (ofícios-circulados, informações vinculativas, instruções, folhetos, o
 // Portal) liga à AT. Desde os guias de 2026-12-02 também valem as outras
 // fontes oficiais que eles citam: o INE (os índices de preços), o Portal da
-// Habitação do IHRU e o Parlamento (as propostas de lei). Este módulo diz o
+// Habitação do IHRU e o Parlamento (as propostas de lei); desde o KAN-224, os
+// serviços do Portal das Finanças a que leva o passo de entrar num serviço. Este módulo diz o
 // que conta como referência e onde cada ligação pode levar; usa-o o
 // testes/guia-ligacoes.test.js, em todos os guias. Não é um teste (não acaba
 // em .test.js): o npm test não o corre sozinho.
@@ -16,6 +17,10 @@ export const DOMINIOS_AT = ['info.portaldasfinancas.gov.pt', 'irs.portaldasfinan
 export const DOMINIOS_INE = ['www.ine.pt', 'ine.pt'];
 export const DOMINIOS_IHRU = ['www.portaldahabitacao.pt', 'portaldahabitacao.pt'];
 export const DOMINIOS_PARLAMENTO = ['www.parlamento.pt', 'parlamento.pt', 'app.parlamento.pt'];
+// os serviços do Portal das Finanças a que um passo dos guias leva (KAN-224): são da AT, que os liga nas páginas de
+// apoio (o contrato de arrendamento urbano, os recibos de renda) e no mapa dos serviços do Portal
+// (sitfiscal.portaldasfinancas.gov.pt/geral/siteMap); cada um pede a entrada no Portal (acesso.gov.pt) e depois abre
+export const DOMINIOS_PORTAL = ['imoveis.portaldasfinancas.gov.pt', 'oa.portaldasfinancas.gov.pt'];
 
 /* O que, no texto, é uma referência a uma fonte: um artigo, um número ou uma
    alínea, um diploma, um código, o EBF, o NRAU, um ofício-circulado, um
@@ -61,6 +66,10 @@ const DA_LEI = /artigo|Decreto-Lei|\bLei\b|Portaria|Código|Estatuto|Regime|\bAv
 const DO_PARLAMENTO = /Proposta de Lei|Projeto de Lei|Assembleia da República|\bParlamento\b/;
 const DO_INE = /\bINE\b|Instituto Nacional de Estatística/;
 const DO_IHRU = /\bIHRU\b|Instituto da Habitação|Portal da Habitação/;
+// um serviço do Portal das Finanças, decidido antes de todos: o caminho dos menus («Contratos › Comunicar contrato»)
+// ou o nome da opção como o Portal a escreve («Comunicar Cessação», «Consultar contrato»), no texto; e, na lista das
+// fontes, «Portal das Finanças, serviço «…»»
+const DO_PORTAL = /›|^(?:Comunicar|Consultar|Emitir|Preencher)\b|^Portal das Finanças, serviço «/;
 
 /* O conteúdo da página, o <main>.
    Recebe: html — a página. Devolve: o HTML de dentro do <main>. */
@@ -139,8 +148,9 @@ export function guiasSemLigacao(html, guias, proprio) {
 
 /* O sítio a que uma ligação tem de levar, pelo texto dela.
    Recebe: texto — o texto da ligação.
-   Devolve: 'parlamento', 'ine', 'ihru', 'at', 'dr' ou null (não se sabe). */
+   Devolve: 'portal', 'parlamento', 'ine', 'ihru', 'at', 'dr' ou null (não se sabe). */
 export function tipoDaLigacao(texto) {
+  if (DO_PORTAL.test(texto)) return 'portal';
   if (DO_PARLAMENTO.test(texto)) return 'parlamento';
   if (DO_INE.test(texto)) return 'ine';
   if (DO_IHRU.test(texto)) return 'ihru';
@@ -150,13 +160,15 @@ export function tipoDaLigacao(texto) {
 }
 
 // os domínios onde cada tipo de fonte pode estar
-const DOMINIOS_DO_TIPO = { dr: [DOMINIO_DR], at: DOMINIOS_AT, ine: DOMINIOS_INE, ihru: DOMINIOS_IHRU, parlamento: DOMINIOS_PARLAMENTO };
+const DOMINIOS_DO_TIPO = { dr: [DOMINIO_DR], at: DOMINIOS_AT, ine: DOMINIOS_INE, ihru: DOMINIOS_IHRU, parlamento: DOMINIOS_PARLAMENTO,
+  portal: DOMINIOS_PORTAL };
 const NOME_DO_TIPO = { dr: 'legislação fora do Diário da República', at: 'da AT fora da AT', ine: 'do INE fora do INE',
-  ihru: 'do IHRU fora do Portal da Habitação', parlamento: 'do Parlamento fora do Parlamento' };
+  ihru: 'do IHRU fora do Portal da Habitação', parlamento: 'do Parlamento fora do Parlamento',
+  portal: 'um serviço do Portal das Finanças fora dos serviços do Portal' };
 
 /* Tudo o que está errado nas ligações para fora: um domínio que não é de
    uma fonte oficial (o DR, a AT, o INE, o Portal da Habitação ou o
-   Parlamento), uma fonte no sítio que não é o dela (a legislação fora do DR,
+   Parlamento, ou um serviço do Portal das Finanças), uma fonte no sítio que não é o dela (a legislação fora do DR,
    o da AT fora da AT, …), uma ligação sem tipo, e o padrão das ligações para
    fora (outra aba, noopener noreferrer).
    Recebe: html — a página. Devolve: [texto de cada problema]. */
