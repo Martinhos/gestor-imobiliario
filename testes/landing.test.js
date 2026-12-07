@@ -29,6 +29,12 @@ const raiz = (p) => path.join(AQUI, '..', p);
    pré-visualização, com noindex e sem og — testado mais abaixo. */
 const resposta = paginaLanding({ raiz: true });
 const html = await resposta.text();
+/* Na raiz a cabeça leva um bloco de dados para os motores de busca (um
+   <script type="application/ld+json">, que não corre; testes/montra-jsonld.test.js,
+   KAN-242). Os testes de «sem JavaScript» e de «o IRS só nos sítios certos»
+   olham para a página sem ele.
+   Recebe: h — o HTML. Devolve: o HTML sem o bloco de dados. */
+const semDados = (h) => h.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/g, '');
 /* Os estilos vivem à parte, em /paginas/landing.css: a página vai com a
    CSP_ESTRITA, que não aplica um <style> escrito dentro do HTML. */
 const css = CSS_LANDING;
@@ -171,8 +177,8 @@ describe('a página de entrada', () => {
 
   /* O único script é o do rasto, e só para quem aceitou (testes/rasto-montra.test.js). */
   test('sem o sim ao rasto, não tem JavaScript nenhum', async () => {
-    assert.ok(!/<script/i.test(html), 'o carrossel era a única razão para ter, e saiu');
-    assert.ok(!/<script/i.test(await paginaLanding({ raiz: true, escolha: 'nao' }).text()), 'nem a quem recusou');
+    assert.ok(!/<script/i.test(semDados(html)), 'o carrossel era a única razão para ter, e saiu');
+    assert.ok(!/<script/i.test(semDados(await paginaLanding({ raiz: true, escolha: 'nao' }).text())), 'nem a quem recusou');
   });
 
   /* O favicon vinha de app.rendorium.com e a CSP do worker recusava-o
@@ -349,7 +355,7 @@ describe('a página de entrada', () => {
       const hero = /<section class="wrap hero"[\s\S]*?<\/section>/.exec(h)[0];
       assert.match(hero, /<h1>As rendas organizadas e o&nbsp;IRS preparado\.<\/h1>/, 'o hero ' + onde);
       const metas = /<meta (?:name="description"|property="og:(?:title|description)") content="[^"]*">/g;
-      const resto = h.replace(cartao, '').replace(ecra, '').replace(hero, '').replace(paraOGuia, '').replace(metas, '');
+      const resto = semDados(h).replace(cartao, '').replace(ecra, '').replace(hero, '').replace(paraOGuia, '').replace(metas, '');
       assert.doesNotMatch(resto, /IRS|Anexo F/, 'o IRS fora do hero, dos metadados, do ecrã, do botão, do cartão e do rodapé ' + onde);
       assert.doesNotMatch(/<title>[^<]*<\/title>/.exec(h)[0], /IRS/, 'o título fica para o guia ' + onde);
       assert.deepEqual(promessasDoIrs(h), [], onde);
@@ -421,7 +427,7 @@ describe('a página de entrada', () => {
     assert.deepEqual(ligacoes, [['Guias', '/guias'], ['Entrar', 'https://app.rendorium.com']], 'as duas linhas, com o chevron');
     assert.doesNotMatch(gaveta[1], /Criar conta/, 'o «Criar conta» fica sempre à vista');
     assert.ok(cab.indexOf('Criar conta') < cab.indexOf('<details'), 'à esquerda do ☰');
-    assert.doesNotMatch(html, /<script/i, 'abre e fecha sem JavaScript');
+    assert.doesNotMatch(semDados(html), /<script/i, 'abre e fecha sem JavaScript');
     // as duas metades: cada uma no seu tamanho, com o mesmo corte
     assert.match(css, /@media\(max-width:439px\)\{a\.btn\.em-linha\{display:none\}\}/);
     assert.match(css, /@media\(min-width:440px\)\{\.gaveta\{display:none\}\}/);

@@ -41,8 +41,10 @@
    é isto?». */
 
 import { CSP_ESTRITA } from './lib/http.js';
-import { CAMINHO_GUIA, CAMINHO_GUIAS, H1 as TITULO_GUIA } from './guia-vista.js';
+import { CAMINHO_GUIA, CAMINHO_GUIAS, H1 as TITULO_GUIA, blocoDeDados } from './guia-vista.js';
 import { GUIAS } from './guias/indice.js';
+// o contacto público, o mesmo das páginas legais (põe o LEGAL no globalThis)
+import '../../web/legal.js';
 
 const APP = 'https://app.rendorium.com';
 const IMG = '/img/landing';
@@ -381,6 +383,42 @@ const VISTO = 'M5 12.5l4.5 4.5L19 7';
 const DOCUMENTO = 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6';
 // o endereço canónico da montra, o do robots e do mapa do sítio
 const SITIO = 'https://rendorium.com';
+/* Os dados estruturados da montra, para os motores de busca e os assistentes
+   de IA perceberem o que a página é sem adivinhar: quem somos
+   (Organization), o sítio (WebSite) e a app (WebApplication), ligados por
+   @id, no mesmo bloco de dados dos guias (guia-vista.js:blocoDeDados), que a
+   CSP não corre. Só o que a montra já diz: o nome, o logótipo da app, o
+   contacto público das páginas legais, a descrição, o grátis (sem planos, sem
+   meio de pagamento), o browser e a app instalada, e as funções dos ecrãs e
+   das capacidades que ela mostra. Nada de avaliações nem de números de
+   utilizadores, que a montra não tem. Não leva FAQPage: a montra não tem
+   perguntas frequentes à vista, e o Google só aceita as que se leem na
+   página.
+   Recebe: nada. Devolve: o HTML do bloco de dados (um <script
+   type="application/ld+json">). */
+function dadosDaMontra() {
+  const org = SITIO + '/#organizacao';
+  const sitio = SITIO + '/#sitio';
+  const app = SITIO + '/#aplicacao';
+  return blocoDeDados([
+    { '@type': 'Organization', '@id': org, name: 'Rendorium', url: SITIO + '/',
+      logo: { '@type': 'ImageObject', url: SITIO + '/icon-512.png', width: 512, height: 512 },
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support',
+        email: globalThis.LEGAL.email, availableLanguage: 'pt-PT' } },
+    { '@type': 'WebSite', '@id': sitio, name: 'Rendorium', url: SITIO + '/', inLanguage: 'pt-PT',
+      publisher: { '@id': org } },
+    { '@type': 'WebApplication', '@id': app, name: 'Rendorium', url: SITIO + '/',
+      description: DESCRICAO, inLanguage: 'pt-PT', applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      audience: { '@type': 'Audience', audienceType: 'Senhorios' },
+      featureList: [...ECRAS.map((e) => e.chapeu), ...CAPACIDADES.map((c) => c.titulo)],
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+      image: SITIO + IMG + '/partilha.webp',
+      author: { '@id': org }, publisher: { '@id': org } },
+  ]);
+}
+
 // os traços da gaveta do cabeçalho: as três riscas, a cruz de a fechar e o chevron de cada linha
 const MENU = 'M4 7h16M4 12h16M4 17h16';
 const FECHAR = 'M6.5 6.5l11 11M17.5 6.5l-11 11';
@@ -495,8 +533,9 @@ export function paginaLanding(op) {
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="pt_PT">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://rendorium.com">`
-    : '<meta name="robots" content="noindex,nofollow">';
+<link rel="canonical" href="https://rendorium.com">
+${dadosDaMontra()}`
+    :'<meta name="robots" content="noindex,nofollow">';
   const html = `<!doctype html>
 <html lang="pt-PT"><head>
 <meta charset="utf-8">

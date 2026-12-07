@@ -184,6 +184,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · As tarefas com dia no calendário do telemóvel, por subscrição (KAN-227)
 - 2026-12-07 · O simulador público estima o englobamento (KAN-197)
 - 2026-12-07 · O guia «Mais-valias de uma casa arrendada», com simulador (KAN-203)
+- 2026-12-07 · Os dados estruturados da montra (KAN-242, nascido do KAN-230)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5759,3 +5760,14 @@ desse decreto-lei. Uma obra já abatida às rendas contar outra vez na mais-vali
 vinculativa: o guia manda, na dúvida, não a contar duas vezes. Um verificador fiscal independente refez 13 casos à
 mão: 8 achados, dois graves (o casal em conjunto e o mínimo de existência), todos corrigidos. O Martinho verifica-o
 antes de promover.
+
+## 2026-12-07 · Os dados estruturados da montra (KAN-242, nascido do KAN-230)
+
+A montra passa a dizer às máquinas o que é (Organization, WebSite e WebApplication em JSON-LD), para os motores de
+busca e os assistentes de IA perceberem a página sem adivinhar; nada muda no que se vê (fotos de 384 px em escuro e em
+escuro forçado, e de 1440 em claro, idênticas byte a byte antes e depois). Duas decisões: (1) sem FAQPage, porque a
+montra não tem perguntas à vista e marcar perguntas que a página não mostra vai contra as regras do Google (o Martinho
+pediu a secção de perguntas, KAN-243, e o FAQPage nasce dessa lista); (2) sem aggregateRating nem review na
+WebApplication, porque a montra não tem avaliações e não se inventam; por isso o Google pode entender a app mas não lhe
+mostra estrelas nos resultados. A Organization tem @id, para os guias poderem apontar para ela no futuro em vez de
+repetirem uma Organization sem identidade.

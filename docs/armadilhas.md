@@ -722,3 +722,10 @@ e o véu da de cima entrar do zero com o @keyframes de entrada, o escuro total c
 .66 para .30 em escuro, no primeiro frame) e só depois volta a subir (.76). No telemóvel vê-se como um piscar. A de
 baixo fica com o véu que tem; a de cima acrescenta o resto (--veu-pilha). A app ainda tem a regra antiga no
 web/estilos.css (.modal.under .bg), com o mesmo efeito.
+
+## Um bloco de dados ld+json também é um <script>
+Um teste que diz «a página não tem JavaScript» tem de tirar os blocos application/ld+json antes de procurar <script
+(landing.test.js:semDados), e um que procura o IRS «fora dos sítios certos» também (a descrição dos dados diz IRS, como
+a meta). Os dados de uma página pública escrevem-se só na raiz, com o < escapado (guia-vista.js:blocoDeDados), e só
+dizem o que a página diz. O Google exige aggregateRating ou review para mostrar uma app com estrelas: sem elas, os
+dados valem para a compreensão, não para o aspeto nos resultados.
