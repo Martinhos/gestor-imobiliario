@@ -376,9 +376,17 @@ if (semComando.length) {
   process.exit(1);
 }
 
-writeFileSync(new URL('worker/src/docs-gerados.js', raiz),
-  '// GERADO por scripts/gerar-docs.js — não editar à mão nem pôr no git; gera-se no deploy, no npm install e no npm run dev.\n' +
-  'export const DOCS = ' + JSON.stringify(DOCS) + ';\n');
+/* Só se escreve o que mudou. Na bateria, o docs.test.js corre o gerador ao
+   mesmo tempo que outros ficheiros de teste importam o módulo (o
+   docs-vista.js importa-o): o writeFileSync esvazia o ficheiro antes de o
+   encher, e um import nesse instante lia um ficheiro vazio, que o Node toma
+   por CommonJS («Named export 'DOCS' not found», no CI a 2026-12-09). Com o
+   mesmo texto (o CI gera-o no passo antes dos testes, com o mesmo
+   GITHUB_SHA), o ficheiro não se toca. */
+const destino = new URL('worker/src/docs-gerados.js', raiz);
+const gerado = '// GERADO por scripts/gerar-docs.js — não editar à mão nem pôr no git; gera-se no deploy, no npm install e no npm run dev.\n' +
+  'export const DOCS = ' + JSON.stringify(DOCS) + ';\n';
+if (!existsSync(destino) || readFileSync(destino, 'utf8') !== gerado) writeFileSync(destino, gerado);
 
 const totalF = capitulos.reduce((n, c) => n + c.itens.length, 0);
 const totalFn = capitulos.reduce((n, c) => n + c.itens.reduce((m, i) => m + (i.funcoes || []).length, 0), 0);

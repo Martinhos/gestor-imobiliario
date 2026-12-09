@@ -241,7 +241,8 @@ describe('a ligação do calendário nas Definições', () => {
 
   test('ativa noutro aparelho (ou trocada lá): diz que está ativa e oferece trocá-la, sem endereço', async () => {
     base();
-    sessao({ ativa: true, criadaEm: 222, lidaEm: Date.now() });
+    // lida agora pelo relógio da app (o dia HOJE): o Date.now() de cá é o dia verdadeiro, e a frase só diz «hoje» no dia em que a bateria corre
+    sessao({ ativa: true, criadaEm: 222, lidaEm: app.__ctx.Date.now() });
     app.localStorage.setItem('gi_cal_ligacao:U1', JSON.stringify({ endereco: 'https://app.x.pt/api/calendario/' + 'b'.repeat(64) + '/tarefas.ics', criadaEm: 111 }));
     app.tab = 'settings'; app.setPage = 'calendario';
     app.vCalLigacao();
