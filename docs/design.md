@@ -7813,8 +7813,12 @@ nuvem preenche com as quotas por proposta quando há sessão
 (cloud/utilizadores.js:cwOwnersBlock); sem ela fica a daqui, com as quotas
 escritas à mão sobre a casa toda e a pergunta dos donos fora da app (ver «As
 quotas com data», em «Grupos partilhados»). O IMI das despesas fixas é o
-«IMI do prédio (€/ano)»: o do prédio todo, a soma das notas de todos os
-donos (imovel.js:fixasSect). Na dobra dos dados registais vai a «Afetação
+«IMI do prédio (€/ano)»: o do prédio todo, a soma do que cada dono paga na
+sua nota de cobrança (imovel.js:fixasSect). A frase das prestações e a dica
+dizem sempre o que é a nota de cobrança do IMI antes de falarem dela — a que
+a AT manda a cada dono, com todos os prédios dele, e cujo total diz as
+prestações (imovel.js:IMV_NOTA_DE_COBRANCA) —, porque a palavra sozinha não
+se percebe (KAN-231). Na dobra dos dados registais vai a «Afetação
 (da caderneta)» (imovel.js:IMV_AFETACOES), que decide o quadro 9 do AIMI.
 
 O código da freguesia aceita o formato da AT, quatro algarismos e dois
