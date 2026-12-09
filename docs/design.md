@@ -9493,6 +9493,20 @@ worker/src/equipa-kanban.js:kbPassosDoTexto (e escreve o HTML em
 worker/src/equipa-kanban.js:kbTextoHtml); o testes/kanban-subtickets.test.js
 obriga as três a serem iguais letra a letra.
 
+**As ligações nos textos** (KAN-243: «Porque é que estes tickets não têm link para
+a montra»). Nos mesmos textos, nos parágrafos e nos passos, «{texto|/caminho}» é
+uma ligação com esse texto para uma página do mesmo endereço (a montra, /montra;
+um guia, /guias/…), que abre no mesmo separador, como o «Ver a montra» do menu;
+«{texto|https://…}» e um https:// solto (sem a pontuação que o fecha: . , ; : ! ?
+» e o parêntese) são ligações para fora, num separador novo e sem o Referer. Nada
+mais vira ligação (duas barras, http:, javascript:, uma âncora): o texto continua
+escapado, e a ligação é só um <a> com o href escapado. As ligações vão sublinhadas
+na cor de destaque, para se distinguirem também no escuro forçado do Samsung. A
+regra é uma só, worker/src/lib/kanban.js:ligacoesDoTexto, com as cópias
+cloud/qa.js:qaLigacoesDoTexto e worker/src/equipa-kanban.js:kbLigacoesDoTexto,
+presas pelo mesmo teste. É assim que o Claude escreve, no «O que testar», cada
+página que quem testa tem de abrir (a skill kanban).
+
 **Os subtickets na pílula** (KAN-162). Um subticket (KAN-N-X) é um item como os
 outros, com o tipo «Subticket» na linha (cloud/qa.js:qaNomeDoTipo); na lista vem
 logo por baixo do pai quando estão na mesma secção, recolhido para dentro e com

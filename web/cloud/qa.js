@@ -2306,21 +2306,57 @@ function qaPassosDoTexto(texto) {
   return algum ? blocos : null;
 }
 
+/* As ligações de um texto do cartão (KAN-243): a cópia, letra a letra, de
+   worker/src/lib/kanban.js:ligacoesDoTexto (o testes/kanban-subtickets.test.js
+   obriga as duas a serem iguais). «{texto|/caminho}» e «{texto|https://…}»
+   são ligações com esse texto, e um https:// solto também, sem a pontuação
+   do fim; nada mais.
+   Recebe: texto — o texto (qualquer valor).
+   Devolve: os pedaços, cada um {texto} ou {texto, href, fora}. */
+function qaLigacoesDoTexto(texto) {
+  var t = String(texto == null ? '' : texto), out = [], i = 0, m;
+  var re = /\{([^{}|\n]+)\|(\/(?!\/)[^\s{}|]*|https:\/\/[^\s{}|]+)\}|https:\/\/[^\s<>"'{}|]+/g;
+  while ((m = re.exec(t))) {
+    var nome = m[1] ? m[1].trim() : '';
+    var href = m[1] ? m[2] : m[0].replace(/[.,;:!?»)]+$/, '');
+    if (href.length < (href.charAt(0) === '/' ? 1 : 9) || (m[1] && !nome)) continue;
+    if (m.index > i) out.push({ texto: t.slice(i, m.index) });
+    out.push({ texto: m[1] ? nome : href, href: href, fora: href.charAt(0) !== '/' });
+    i = m[1] ? re.lastIndex : m.index + href.length;
+    re.lastIndex = i;
+  }
+  if (i < t.length) out.push({ texto: t.slice(i) });
+  return out;
+}
+
+/* Um pedaço de texto em HTML, escapado, com as ligações (qaLigacoesDoTexto)
+   em <a class="qa-ligacao">: um caminho da app no mesmo separador (como o
+   «Ver a montra»), um endereço de fora num separador novo, sem o Referer.
+   Recebe: t — o texto.
+   Devolve: o HTML (texto). */
+function qaComLigacoes(t) {
+  return qaLigacoesDoTexto(t).map(function (x) {
+    if (!x.href) return esc(x.texto);
+    return '<a class="qa-ligacao" href="' + esc(x.href) + '"' + (x.fora ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + esc(x.texto) + '</a>';
+  }).join('');
+}
+
 /* Um texto da janela de um item (a descrição, a resolução, um comentário)
    em HTML: como sempre, num parágrafo com as mudanças de linha, quando não
    tem passos; com passos (qaPassosDoTexto), um parágrafo por bloco e os
    passos numa lista numerada (.qa-passos), o começo do bloco («O que
-   testar:») por cima dela.
+   testar:») por cima dela. As ligações (KAN-243, qaComLigacoes) tocam-se
+   nos parágrafos e nos passos.
    Recebe: texto — o texto; cls — a classe dos parágrafos ('qa-ver-txt',
    'qa-com-txt', ou '' na resolução).
    Devolve: o HTML (texto). */
 function qaHtmlTexto(texto, cls) {
-  var p = function (t) { return '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(t) + '</p>'; };
+  var p = function (t) { return '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + qaComLigacoes(t) + '</p>'; };
   var blocos = qaPassosDoTexto(texto);
   if (!blocos) return p(String(texto == null ? '' : texto));
   return '<div class="qa-texto">' + blocos.map(function (b) {
     if (!b.passos) return p(b.texto);
-    return (b.antes ? p(b.antes) : '') + '<ol class="qa-passos">' + b.passos.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>';
+    return (b.antes ? p(b.antes) : '') + '<ol class="qa-passos">' + b.passos.map(function (x) { return '<li>' + qaComLigacoes(x) + '</li>'; }).join('') + '</ol>';
   }).join('') + '</div>';
 }
 
