@@ -43,6 +43,37 @@ function ctEstado(c){
   if(c.start&&c.start>h)return 'futuro';
   return 'ativo';
 }
+/* Um contrato desligado que nunca esteve em vigor: o que se desligou antes
+   de começar. Não «acabou», e diz-se «Inativo», não «Terminado» (o pedido do
+   Martinho de 2026-12-09). Para as contas continua a ser um contrato que não
+   conta (ctEstado dá 'terminado'): muda só o nome que se lhe dá
+   (ctEstadoVisivel). Esteve em vigor o que tem o dia em que acabou (a
+   cessação, nunca antes do início) e o que se desligou depois de começar.
+   Ainda não começou: nunca esteve. Já começou sem a cessação: nunca esteve
+   se foi desligado antes do início (c.inativoDesde, que o save() carimba —
+   dados.js:carimbarInativos). Sem o carimbo e sem a cessação, é um terminado
+   à moda antiga (o «Terminar» de antes de 2026-11-17 escrevia o dia no
+   c.end), e fica «Terminado», como o IRS o conta (fisco-avisos.js:fiscoAvSemCessacao).
+   Recebe: c — o contrato.
+   Devolve: true ou false. */
+function ctNuncaEmVigor(c){
+  const dia=/^\d{4}-\d{2}-\d{2}$/;
+  if(!c||c.active!==false||!dia.test(String(c.start||'')))return false;
+  const ces=c.fisco&&c.fisco.cessacao;
+  if(ces&&dia.test(String(ces.data||'')))return false;
+  if(c.start>today())return true;
+  const desde=String(c.inativoDesde||'');
+  return dia.test(desde)&&desde<c.start;
+}
+/* O estado que se mostra: o do ctEstado, com 'inativo' no lugar de
+   'terminado' num contrato que nunca esteve em vigor (ctNuncaEmVigor). É o
+   do selo, do período e da ficha; as contas perguntam ao ctEstado.
+   Recebe: c — o contrato.
+   Devolve: 'terminado', 'inativo', 'futuro' ou 'ativo'. */
+function ctEstadoVisivel(c){
+  const e=ctEstado(c);
+  return e==='terminado'&&ctNuncaEmVigor(c)?'inativo':e;
+}
 /* Está em vigor HOJE — entre o início e o fim. É a pergunta das contas: a
    renda que se recebe este mês, o imóvel que está arrendado, o yield.
    Recebe: c — o contrato.

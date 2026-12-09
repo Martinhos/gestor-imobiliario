@@ -88,7 +88,7 @@ function ctFaltaTexto(d,verbo){
    Recebe: c — o contrato; p — o imóvel (pode faltar); pzs — os prazos do contrato que avisam.
    Devolve: o HTML do topo. */
 function ctTopoDaFicha(c,p,pzs){
-  const e=ctEstado(c),comBarra=!!(c.start&&c.end&&c.end>=c.start);
+  const e=ctEstadoVisivel(c),comBarra=!!(c.start&&c.end&&c.end>=c.start);
   const st=e==='ativo'&&comBarra?{txt:'Em vigor',cor:'in'}:ctSeloDoEstado(c);
   /* só quando o imóvel existe mesmo: sem ele o ctLabel escreve «?», e um
      ponto de interrogação numa ficha é pior do que a linha não estar lá */
@@ -96,11 +96,12 @@ function ctTopoDaFicha(c,p,pzs){
   let periodo;
   if(comBarra){
     const tot=Math.max(1,pzDias(c.end,c.start)),feito=Math.min(tot,Math.max(0,pzDias(today(),c.start)));
-    const pct=e==='terminado'?100:e==='futuro'?0:Math.round(feito/tot*100);
-    const meio=e==='futuro'?ctFaltaTexto(pzDias(c.start),'começa'):e==='terminado'?'terminou':ctFaltaTexto(pzDias(c.end));
+    /* um inativo nunca esteve em vigor: a barra fica vazia (ctNuncaEmVigor) */
+    const pct=e==='terminado'?100:e==='futuro'||e==='inativo'?0:Math.round(feito/tot*100);
+    const meio=e==='futuro'?ctFaltaTexto(pzDias(c.start),'começa'):e==='terminado'?'terminou':e==='inativo'?'inativo':ctFaltaTexto(pzDias(c.end));
     periodo=`<div class="ct-periodo"><span>${dPT(c.start)}</span><span class="small">${meio}</span><span>${dPT(c.end)}</span></div>
       <div class="ct-barra" role="progressbar" aria-label="Prazo do contrato" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${pct}% do prazo já passou"><span class="ct-barra-feita" data-largura="${pct}"></span></div>`;
-  }else periodo=`<p class="small ct-periodo-so">${c.start?(e==='futuro'?'Começa a ':'Desde ')+dPT(c.start):'Sem data de início'}${c.end?' · até '+dPT(c.end):' · sem data de fim'}</p>`;
+  }else periodo=`<p class="small ct-periodo-so">${c.start?(e==='futuro'?'Começa a ':e==='inativo'?'De ':'Desde ')+dPT(c.start):'Sem data de início'}${c.end?' · até '+dPT(c.end):' · sem data de fim'}</p>`;
   const dias=c.end?pzDias(c.end):null,o=ctOposicao(c),fora=pzForaDePortugal(c.propertyId);
   /* fora de Portugal os prazos são os da lei do país do imóvel (Roma I): a
      frase diz porquê, no lugar da oposição daqui */

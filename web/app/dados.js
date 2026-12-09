@@ -1412,10 +1412,36 @@ function normalizarBase(d){
   if(typeof acertarCreditos==='function')acertarCreditos(out);
   return out;
 }
+/* Carimba nos contratos desligados antes de começarem o dia em que se viu
+   que estavam assim (c.inativoDesde, 'AAAA-MM-DD'): quando o início passar, é
+   por ele que a app sabe que o contrato nunca esteve em vigor, e o diz
+   «Inativo», e não «Terminado» (registos.js:ctNuncaEmVigor; o pedido do
+   Martinho de 2026-12-09). Desligar um contrato que já começou pede o dia em
+   que acabou (a cessação), que dispensa o carimbo; um contrato ligado perde-o,
+   e volta a ganhá-lo se se desligar outra vez antes de começar. Só nos
+   contratos que esta conta pode alterar (acessos.js:podeEditar): os outros não
+   mudam aqui nem sobem. Corre em cada save(), como o carimbarCatIrs, por isso
+   cobre todos os caminhos de gravar, e apanha os que já estavam desligados.
+   Idempotente.
+   Recebe: d — a base (usa d.contracts).
+   Devolve: nada — muda os contratos no próprio objeto. */
+function carimbarInativos(d){
+  const h=today(),dia=/^\d{4}-\d{2}-\d{2}$/;
+  ((d&&d.contracts)||[]).forEach(c=>{
+    if(!c)return;
+    const ligado=c.active!==false;
+    if(ligado?!('inativoDesde' in c):c.inativoDesde)return;
+    const ces=c.fisco&&c.fisco.cessacao;
+    if(!ligado&&(ces&&dia.test(String(ces.data||''))||!dia.test(String(c.start||''))||c.start<=h))return;
+    if(typeof podeEditar==='function'&&!podeEditar(c.propertyId,'contract.add',c))return;
+    if(ligado)delete c.inativoDesde;else c.inativoDesde=h;
+  });
+}
 /* grava a base inteira no aparelho e reagenda os lembretes no telemóvel; antes
-   carimba o id do IRS nos movimentos que dele precisam (carimbarCatIrs, N006)
+   carimba o id do IRS nos movimentos que dele precisam (carimbarCatIrs, N006) e
+   o dia em que se desligou um contrato antes de começar (carimbarInativos)
    Devolve: nada — grava db no localStorage e chama scheduleReminders. */
-function save(){carimbarCatIrs(db);rawSet(KEY,JSON.stringify(db));scheduleReminders()}
+function save(){carimbarCatIrs(db);carimbarInativos(db);rawSet(KEY,JSON.stringify(db));scheduleReminders()}
 /* lembretes no telemovel: quando um recorrente entra para confirmar e quando passa a atraso */
 let _remT=null;
 /* reagenda as notificações locais via ponte Android (fora da app instalada não faz nada): espera
