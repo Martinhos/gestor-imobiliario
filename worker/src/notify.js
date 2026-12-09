@@ -2,6 +2,22 @@
 // outro para quem opera (consumo da infraestrutura). Sem webhook configurado,
 // tudo isto não faz nada — a app funciona à mesma.
 
+import { enderecoDaApp } from './lib/correio.js';
+
+/* A ligação do aviso ao pedido no back office, para o título do embed abrir
+   logo o pedido ou o erro de que fala (KAN-219: o erro estava em Erros e o
+   Discord só dizia «report <id>»). O back office vive no mesmo endereço da app
+   de cada ambiente (o do bot e dos emails, correio.js:enderecoDaApp), e o
+   endereço #<secção>/<id> é o que o próprio back office escreve
+   (equipa-guiao.js:marcarEndereco). Sem ambiente, sem ligação.
+   Recebe: env — o ambiente do worker (pode faltar); seccao — 'pedidos' ou
+   'erros'; id — o id do pedido.
+   Devolve: o endereço absoluto, ou undefined sem env ou sem id. */
+export function ligacaoDaEquipa(env, seccao, id) {
+  if (!env || !id) return undefined;
+  return enderecoDaApp(env) + '/equipa#' + seccao + '/' + encodeURIComponent(String(id));
+}
+
 /* Os tectos do plano gratuito que a vigia e o /uso medem. Cada chave tem de
    sair medida do cloudflareUsage, e há um teste que o confere: um tecto
    declarado e nunca medido fazia o resumo parecer completo sem o ser — o KV
@@ -114,11 +130,13 @@ export function notifySuporte(env, ctx, embed, components) {
 // O embed de um pedido novo (problema ou sugestão): assunto, corpo, quem o fez
 // e o id do ticket no rodapé — é por esse id que os botões do bot o encontram.
 // Recebe: t — o ticket (objeto com id, kind — 'problema' ou 'sugestao' —, subject,
-// body, context e created_at em milissegundos); user — quem o fez (objeto com id e name).
+// body, context e created_at em milissegundos); user — quem o fez (objeto com id e name);
+// env (opcional) — o ambiente, para o título ligar ao pedido no back office.
 // Devolve: objeto embed do Discord, pronto para notifySuporte.
-export function ticketEmbed(t, user) {
+export function ticketEmbed(t, user, env) {
   return {
     title: (t.kind === 'problema' ? '🐞 Problema' : '💡 Sugestão') + ' · ' + cut(t.subject, 80),
+    url: ligacaoDaEquipa(env, 'pedidos', t.id),
     description: cut(t.body, 1200),
     color: t.kind === 'problema' ? 0xb94a48 : 0x2f7d5b,
     fields: [
@@ -134,9 +152,10 @@ export function ticketEmbed(t, user) {
 // O embed de um relato de erro (r vem da tabela de relatos, já agregado por mensagem:
 // n é quantas vezes aconteceu, pessoas a quantos utilizadores diferentes).
 // Recebe: r — o relato (objeto com id, kind — 'server' ou 'client' —, message, detail,
-// user_id, versao, contexto, n, pessoas e created_at em milissegundos).
+// user_id, versao, contexto, n, pessoas e created_at em milissegundos); env (opcional) —
+// o ambiente, para o título ligar ao erro no back office.
 // Devolve: objeto embed do Discord, pronto para notifyDev.
-export function errorEmbed(r) {
+export function errorEmbed(r, env) {
   /* Vermelho quando toca em mais do que uma pessoa. Um erro que só acontece a
      alguém pode esperar; um que acontece a vários é outra coisa, e a cor
      poupa a leitura do resto. */
@@ -151,6 +170,7 @@ export function errorEmbed(r) {
   return {
     title: (varios ? '🔴' : '⚠️') + ' Erro ' + (r.kind === 'server' ? 'no servidor' : 'na app') +
       (r.n > 1 ? ' (×' + r.n + ')' : '') + (varios ? ' · ' + r.pessoas + ' pessoas' : ''),
+    url: ligacaoDaEquipa(env, 'erros', r.id),
     description: '```\n' + cut(r.message, 900) + '\n```',
     color: varios ? 0xb94a48 : 0xd6a34a,
     fields: campos,
@@ -166,11 +186,13 @@ export function errorEmbed(r) {
    Recebe: r — { id, message (a mensagem do ticket: o limite e a conta ou o
    IP), detail (a chave, o limite, a janela e a hora), user_id (a conta, ou
    nada), n (as janelas em que já foi atingido), reaberto (true quando voltou
-   depois de concluído), created_at (ms) }.
+   depois de concluído), created_at (ms) }; env (opcional) — o ambiente,
+   para o título ligar ao ticket no back office (em Erros).
    Devolve: objeto embed do Discord, pronto para notifyDev. */
-export function limiteEmbed(r) {
+export function limiteEmbed(r, env) {
   return {
     title: 'Limite atingido' + (r.reaberto ? ' de novo (reaberto)' : '') + (r.n > 1 ? ' (×' + r.n + ')' : ''),
+    url: ligacaoDaEquipa(env, 'erros', r.id),
     description: '```\n' + cut(r.message, 900) + '\n```',
     color: r.reaberto ? 0xb94a48 : 0xd6a34a,
     fields: [

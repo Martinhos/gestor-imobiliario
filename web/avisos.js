@@ -27,6 +27,246 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 112,
+    data: '2026-12-09',
+    titulo: 'O calendário do telemóvel leva tudo',
+    seccoes: [
+      {
+        titulo: 'Imóveis e portefólio',
+        afeta: ['imoveis'],
+        itens: [
+          'Uma ligação nova do calendário do telemóvel leva as tarefas, as visitas e os planeados, e o calendário chama-se Rendorium. Escolhes o que vai em Definições › Calendário do telemóvel.',
+          'A página diz quando o calendário leu a ligação pela última vez: o que mudou depois chega lá na leitura seguinte, e o Google às vezes só lê ao fim de um dia.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 111,
+    data: '2026-12-07',
+    titulo: 'A ajuda da parte de cada quarto',
+    seccoes: [
+      {
+        titulo: 'Imóveis e portefólio',
+        afeta: ['imoveis'],
+        itens: [
+          'O «?» da parte da casa de cada quarto, e o aviso da Declaração de um imóvel por quartos, citam a regra certa do Código do IRS e dizem que a área é um critério prudente, porque a lei não diz como se reparte uma casa por quartos.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 110,
+    data: '2026-12-07',
+    titulo: 'O IMI nas prestações da tua nota de cobrança',
+    seccoes: [
+      {
+        titulo: 'Movimentos e planeados',
+        afeta: ['movimentos', 'imoveis'],
+        itens: [
+          'A AT manda a cada dono uma só nota de cobrança do IMI, com todos os prédios dele, e as prestações dependem do total. Os Planeados passam a fazer igual, com os teus imóveis que estão na app: dois imóveis de 300 € são três prestações em cada um. Um imóvel a meias conta metade na nota de cada dono, e as prestações que já pagaste ficam pagas.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 109,
+    data: '2026-12-07',
+    titulo: 'Puxar para atualizar',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Puxa a página para baixo, no topo, para a atualizar ali mesmo: a app vai buscar o que mudou e fica onde estavas. Também na app do telemóvel.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 108,
+    data: '2026-12-07',
+    titulo: 'Sem piscar nas janelas empilhadas',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Abrir uma janela por cima de outra (o «Editar» na ficha de um movimento, por exemplo) já não faz o ecrã piscar.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 107,
+    data: '2026-12-07',
+    titulo: 'As janelas com o teclado',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'No telemóvel, com o teclado aberto, as janelas do movimento, do contrato e da tarefa deixam mais espaço ao formulário, e o campo onde escreves já não foge para debaixo do título.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 106,
+    data: '2026-12-07',
+    titulo: 'A renovação proposta segue a lei',
+    seccoes: [
+      {
+        titulo: 'Contratos e inquilinos',
+        afeta: ['contratos'],
+        itens: [
+          'Ao renovar um contrato de habitação de um ou dois anos, a data proposta passa a ser a da lei: três anos (cinco num contrato não habitacional). Num contrato celebrado antes de 13 de fevereiro de 2019, continua a repetir a duração.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 105,
+    data: '2026-12-07',
+    titulo: 'As visitas e os planeados no calendário do telemóvel',
+    seccoes: [
+      {
+        titulo: 'Imóveis e portefólio',
+        afeta: ['imoveis'],
+        itens: [
+          'Nas Definições › Calendário do telemóvel, escolhe o que a ligação leva: as tarefas, as visitas marcadas e os planeados (o que é e o imóvel, nunca os valores nem os nomes). A ligação é a mesma.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 104,
+    data: '2026-12-07',
+    titulo: 'O calendário do telemóvel no Android',
+    seccoes: [
+      {
+        titulo: 'Imóveis e portefólio',
+        afeta: ['imoveis'],
+        itens: [
+          'No Android, a página do Calendário do telemóvel mostra só o «Copiar», com o caminho do Google Calendar: o «Abrir no calendário» fica no iPhone, no iPad e no Mac, onde funciona.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 103,
+    data: '2026-12-07',
+    titulo: 'As tarefas com dia, no Calendário e no telemóvel',
+    seccoes: [
+      {
+        titulo: 'Imóveis e portefólio',
+        afeta: ['imoveis'],
+        itens: [
+          'As tarefas podem ter um dia, e uma hora se quiseres: aparecem no Calendário, e no calendário do telemóvel se o ligares em Definições › Calendário do telemóvel.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 102,
+    data: '2026-12-07',
+    titulo: 'A caixa do pedido à vista com o teclado',
+    seccoes: [
+      {
+        titulo: 'Pedidos de ajuda',
+        afeta: ['suporte'],
+        itens: [
+          'No telemóvel, a caixa do pedido novo na Ajuda fica à vista por cima do teclado enquanto escreves.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 101,
+    data: '2026-12-07',
+    titulo: 'Os teus pedidos de ajuda abrem-se',
+    seccoes: [
+      {
+        titulo: 'Pedidos de ajuda',
+        afeta: ['suporte'],
+        itens: [
+          'Na Ajuda e sugestões, tocar num pedido abre-o: vês o que escreveste e todas as respostas da equipa.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 100,
+    data: '2026-12-07',
+    titulo: 'A app Android sem o topo por baixo da barra',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Na app Android (versão 29.0), os guias e os documentos legais deixam de ficar com o topo por baixo da barra do telemóvel.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 99,
+    data: '2026-12-03',
+    titulo: 'O botão do Google de volta ao tamanho dele',
+    seccoes: [
+      {
+        titulo: 'Conta e entrada',
+        afeta: ['conta'],
+        itens: [
+          'No browser, o botão «Continuar com o Google» do ecrã de entrada voltou ao tamanho normal no Chrome, no Safari e no Firefox: o «G» já não ocupa a largura do ecrã.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 98,
+    data: '2026-12-03',
+    titulo: 'Os avisos ao inquilino contam pela chegada',
+    seccoes: [
+      {
+        titulo: 'Contratos e inquilinos',
+        afeta: ['contratos'],
+        itens: [
+          'No aviso do aumento anual da renda e no da oposição à renovação, a data é aquela até à qual a carta tem de chegar ao inquilino, e não a do envio: a lei conta o prazo a partir da receção. Envia-a com folga.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 97,
+    data: '2026-12-02',
+    titulo: 'A versão da app para Android nas Definições',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Na app para Android, as Definições mostram a versão da app instalada e avisam quando há uma nova. A partir da versão 28.0, o botão «Descarregar a versão nova» descarrega-a sem sair da app, e basta tocar na notificação para a instalar.',
+          'O ficheiro da app para Android passa a chamar-se Rendorium.apk.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 95,
+    data: '2026-12-02',
+    titulo: 'O teclado já não tapa o que escreves na app para Android',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Na app para Android, uma caixa de texto no fundo do ecrã sobe quando o teclado abre, em vez de ficar por baixo dele. Precisa da versão 26.0 da app: descarrega-a nas Definições, no browser.',
+        ],
+      },
+    ],
+  },
+  {
     v: 90,
     data: '2026-12-02',
     titulo: 'As colunas do Splitwise e os avisos do IRS que se resolvem no sítio',

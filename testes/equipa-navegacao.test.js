@@ -252,11 +252,11 @@ describe('a barra de baixo', () => {
   test('o CSS: 76px mais a área segura, só abaixo dos 900px, escondida com a gaveta, e nada por baixo dela', () => {
     assert.match(CSS_EQUIPA, /:root\{[^}]*--eq-barra:0px/, 'acima dos 900px a barra não ocupa nada');
     const tel = CSS_EQUIPA.slice(CSS_EQUIPA.indexOf('@media(max-width:899px){\n  :root{--eq-barra'));
-    assert.match(tel, /^@media\(max-width:899px\)\{\n {2}:root\{--eq-barra:calc\(76px \+ env\(safe-area-inset-bottom\)\)\}/);
+    assert.match(tel, /^@media\(max-width:899px\)\{\n {2}:root\{--eq-barra:calc\(76px \+ var\(--inset-bottom\)\)\}/, 'a área segura pelas --inset-*, que a APK escreve (KAN-218)');
     assert.match(tel, /\.eq-barra\{display:grid\}/);
     assert.match(tel, /body\.eq-gaveta \.eq-barra\{display:none\}/);
     assert.match(tel, /\.eq-main\{padding:18px 16px calc\(40px \+ var\(--eq-barra\)\)\}/, 'o miolo acaba acima da barra');
-    assert.match(CSS_EQUIPA, /padding:9px calc\(8px \+ env\(safe-area-inset-right\)\) calc\(14px \+ env\(safe-area-inset-bottom\)\)/, '9 em cima, 14 em baixo');
+    assert.match(CSS_EQUIPA, /padding:9px calc\(8px \+ var\(--inset-right\)\) calc\(14px \+ var\(--inset-bottom\)\) calc\(8px \+ var\(--inset-left\)\)/, '9 em cima, 14 em baixo');
     assert.match(CSS_EQUIPA, /\.eq-dest\{[^}]*min-height:52px/, 'destinos de 52');
     assert.match(CSS_EQUIPA, /\.eq-dest\[aria-current="page"\],\.eq-dest:active\{color:var\(--accent\)\}/, 'o aceso só muda a cor da frente');
     assert.match(CSS_EQUIPA, /@media\(max-width:899px\)\{\.eq-toast\{bottom:calc\(var\(--eq-barra\) \+ 12px\)\}\}/, 'o aviso acima da barra');

@@ -25,6 +25,7 @@ import { auditar } from './lib/auditoria.js';
 import { ligarAoEntrar } from './lib/rasto.js';
 import { navegador } from './rotas/relatos.js';
 import { nomeNoDiscord } from './lib/bot.js';
+import { CAMINHO_RE as CAMINHO_DO_CALENDARIO } from './rotas/calendario.js';
 
 const DOMINIO_TESTE = '@teste.rendorium.com';
 const VALIDADE_MIN = 10;
@@ -302,7 +303,8 @@ function pagina(status, titulo, texto) {
     '<link rel="icon" href="/icon-192.png">' +
     '<link rel="stylesheet" href="/paginas/teste.css">' +
     '</head><body><main class="caixa">' +
-    '<div class="marca"><span class="mark" aria-hidden="true"></span><span class="nome">Rendorium</span>' +
+    '<div class="marca"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' +
+    '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-5h5v5"/></svg></span><span class="nome">Rendorium</span>' +
     '<span class="selo">Entrada de teste</span></div>' +
     '<div class="icone' + tom + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + FRASCO + '"/></svg></div>' +
     '<h1>' + titulo + '</h1>' +
@@ -330,21 +332,25 @@ export const CSS_TESTE = `@font-face{font-family:'Geist';src:url(/fonts/geist.wo
   --bg:#F2F3F6;--card:#FFFFFF;--chip:#F6F7F9;--ink:#121826;--muted:#4F586B;--line:#E2E5EB;
   --accent:#2952D9;--accent-soft:#E9EEFC;--accent-text:#1D3FB0;
   --warn:#8F5600;--warn-soft:#FFF1D1;--danger:#B42318;--danger-soft:#FDE8E6;
-  --marca:#2952D9;--marca-arco:#FFFFFF}
+  --marca:#2952D9;--marca-casa:#FFFFFF;
+  --inset-top:env(safe-area-inset-top,0px);--inset-bottom:env(safe-area-inset-bottom,0px);
+  --inset-left:env(safe-area-inset-left,0px);--inset-right:env(safe-area-inset-right,0px)}
 @media(prefers-color-scheme:dark){:root{
   --bg:#0B111E;--card:#141C2C;--chip:#1A2335;--ink:#E9EDF5;--muted:#AEB7C9;--line:#253049;
   --accent:#7C9BFF;--accent-soft:#1E2A4D;--accent-text:#B5C6FF;
   --warn:#F2C25A;--warn-soft:#352A12;--danger:#FF8A80;--danger-soft:#3D1A1A}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;
+  padding:calc(24px + var(--inset-top)) calc(16px + var(--inset-right)) calc(24px + var(--inset-bottom)) calc(16px + var(--inset-left));
   background:var(--bg);color:var(--ink);font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;
   font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
 .caixa{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
 .marca{display:flex;align-items:center;gap:10px;margin-bottom:24px}
 .nome{font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-weight:650;font-size:19px;letter-spacing:-.02em}
-.mark{display:block;flex:none;width:30px;height:30px;border-radius:8px;
-  background:radial-gradient(circle at 0 0,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),
-    radial-gradient(circle at 100% 100%,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),var(--marca)}
+.mark{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;
+  background:var(--marca);color:var(--marca-casa)}
+.mark svg{display:block;width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
 .selo{margin-left:auto;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;
   background:var(--accent-soft);color:var(--accent-text);font-size:12px;font-weight:600;white-space:nowrap}
 .icone{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;
@@ -572,7 +578,15 @@ export async function rotasContasDeTeste(c) {
      (scripts/entrega.js). Diz a versão e a data, e nada de quem é;
    · o /.well-known/assetlinks.json (assetLinksDoDev, abaixo), que o Android
      lê sem cookies para deixar a APK de dev abrir as ligações do /test. Diz o
-     pacote e a impressão do certificado, que já são públicos no APK.
+     pacote e a impressão do certificado, que já são públicos no APK;
+   · a ligação do calendário do telemóvel (GET e HEAD de
+     /api/calendario/<64 hex minúsculos>/tarefas.ics, o padrão exato de
+     rotas/calendario.js:CAMINHO_RE, KAN-227): quem a lê é a app de
+     calendário, o browser de fora para onde a APK manda os endereços ou os
+     servidores do Google Calendar, e nenhum leva cookies. A rota confere o
+     segredo pelo hash, dá o mesmo 404 a um segredo errado e tem os limites
+     por IP e por conta; outro método, outro sufixo ou outro segredo que não
+     64 hex minúsculos continuam com o 404 da porta.
 
    Fecha-se só com ENV_NAME 'dev' E a PORTA_DEV a 'fechada' (as duas no
    [env.dev.vars] do wrangler.toml): a produção não tem ENV_NAME, o percurso
@@ -612,12 +626,14 @@ const LEMBRAR_MAX = 500;
 const lembradas = new WeakMap();   // env → Map(tokens → {teste, ate})
 
 /* O caminho passa sem sessão? É uma das exceções da porta (o back office por
-   inteiro, ou um dos caminhos exatos de SEM_SESSAO com o método certo).
+   inteiro, a ligação do calendário do telemóvel em GET e HEAD, ou um dos
+   caminhos exatos de SEM_SESSAO com o método certo).
    Recebe: caminho — o pathname do pedido (já normalizado pelo URL);
    metodo — o método HTTP.
    Devolve: true/false. */
 export function passaSemSessao(caminho, metodo) {
   if (caminho === '/equipa' || caminho.startsWith('/equipa/') || caminho.startsWith('/api/equipa/')) return true;
+  if ((metodo === 'GET' || metodo === 'HEAD') && CAMINHO_DO_CALENDARIO.test(caminho)) return true;
   const metodos = Object.prototype.hasOwnProperty.call(SEM_SESSAO, caminho) ? SEM_SESSAO[caminho] : null;
   return !!metodos && metodos.indexOf(metodo) > -1;
 }

@@ -101,6 +101,10 @@ const PAGINAS = [
   ['os termos', '/termos', {}, 200],
   ['a privacidade', '/privacidade', {}, 200],
   ['o guia de declarar as rendas', '/guias/declarar-rendas', {}, 200],
+  ['a lista dos guias', '/guias', {}, 200],
+  ['o guia de atualizar a renda, com a calculadora calculada', '/guias/atualizar-a-renda?renda=1000', {}, 200],
+  ['o guia de atualizar a renda, com um valor que não se lê', '/guias/atualizar-a-renda?renda=%22%3E%3Cscript%3Ex()%3C%2Fscript%3E', {}, 200],
+  ['o guia das rendas moderadas', '/guias/renda-moderada-e-rsaa', {}, 200],
   // sem sessão, o /equipa e o /equipa/docs mostram o ecrã de entrada com 401 (já era assim antes da CSP)
   ['o ecrã de entrada da equipa (sem sessão)', '/equipa', {}, 401],
   ['a ligação de entrada da equipa (que não existe)', '/equipa/entrar?t=' + 'a'.repeat(64), {}, 410],
@@ -192,13 +196,17 @@ describe('as páginas do worker, com a CSP sem unsafe-inline', () => {
   });
 
   /* No domínio raiz, a montra e o guia são as páginas a sério: o guia leva
-     os dados estruturados para os motores de busca, num bloco que não corre;
-     fora da raiz não há bloco nenhum, e a montra não tem script em lado
-     nenhum (a quem não respondeu ao rasto). */
+     os dados estruturados para os motores de busca, num bloco que não corre
+     (a montra também, KAN-242); fora da raiz não há bloco nenhum, e a montra
+     não tem outro script (a quem não respondeu ao rasto). Um guia com uma carta para
+     copiar leva também o /paginas/guia.js, de fora e com defer (o botão
+     «Copiar a carta», KAN-212); os outros não. */
   test('na raiz, o único script em linha é o bloco de dados do guia', async () => {
     const env = ambiente({ ENV_NAME: undefined });
     const scripts = (html) => etiquetas(html).filter((t) => /^<script\b/i.test(t));
-    for (const [caminho, esperado] of [['/guias/declarar-rendas', ['<script type="application/ld+json">']], ['/', []]]) {
+    for (const [caminho, esperado] of [['/guias/declarar-rendas', ['<script type="application/ld+json">']], ['/', ['<script type="application/ld+json">']],
+      ['/guias', ['<script type="application/ld+json">']], ['/guias/renda-moderada-e-rsaa', ['<script type="application/ld+json">']],
+      ['/guias/atualizar-a-renda?renda=1000', ['<script type="application/ld+json">', '<script src="/paginas/guia.js" defer>']]]) {
       const r = await worker.fetch(new Request('https://rendorium.com' + caminho), env, { waitUntil() {} });
       assert.equal(r.status, 200, caminho);
       assert.equal(r.headers.get('Content-Security-Policy'), CSP_ESTRITA, caminho + ': o harden deixa-a passar');

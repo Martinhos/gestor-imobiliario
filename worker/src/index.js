@@ -32,15 +32,24 @@ const HASHES_EM_LINHA = "'sha256-c4UA1V+48Fe1JESBNvW0EoXCeYe6ELM2ka4toVHOtm4=' "
 const CSP = [
   "default-src 'self'",
   "script-src 'self' " + HASHES_EM_LINHA + " https://accounts.google.com/gsi/client https://static.cloudflareinsights.com",
-  /* O sha256 não é nosso: é da folha que o botão de entrada com Google injeta
-     na página (accounts.google.com/gsi/client). Sem ele, o browser recusa-a e
-     o botão passa de 72px para 357px de altura — medido —, que é mudar o que a
-     pessoa vê. Um hash é o preço mais baixo: não abre a porta a mais nada, ao
-     contrário do «unsafe-inline». Em troca, é de um terceiro: quando o
-     Google mudar a biblioteca, o hash caduca e o botão volta a crescer. Quem o
-     apanha é o percurso da interface, que falha em qualquer recusa da CSP que
-     não seja das duas conhecidas (testes/ui/percorrer.js:RUIDO_DE_FORA). */
-  "style-src 'self' 'sha256-RU4sU0AaS8IBGZx8XrGt/pa9A5SLA3dQszGeqT5L3Kw=' https://accounts.google.com",
+  /* Os três sha256 não são nossos: são da folha que o botão de entrada com
+     Google injeta na página (<style id="googleidentityservice_button_styles">,
+     escrita pelo accounts.google.com/gsi/client), que o Google serve em três
+     variantes conforme o browser — medido a 2026-12-03, a mesma em pt e en:
+       88Qph… Chrome (computador e Android), Safari, a WebView do Android;
+       RU4sU… Samsung Internet, Edge, Opera, e quem não diz que browser é;
+       XK7Rz… Firefox.
+     Sem o da variante dele, o browser recusa-a e o «G» do botão estica à
+     largura do ecrã (de 18px para 344px num telemóvel de 384, e o botão de
+     40px para 393px — o KAN-194). Um hash é o preço mais baixo: cada um deixa
+     passar um texto exato e mais nada, ao contrário do «unsafe-inline». Em
+     troca, é de um terceiro: quando o Google mudar a biblioteca, o hash
+     caduca e o botão volta a crescer. Quem o apanha é o percurso da
+     interface: a recusa da folha na consola (testes/ui/percorrer.js:RUIDO_DE_FORA
+     só desculpa a de um atributo) e o tamanho do botão (testes/ui/percorrer.js:botaoGoogle).
+     O remédio é o hash novo, que a mensagem da consola traz escrito; a
+     variante de cada browser lê-se pedindo o gsi/client com o user agent dele. */
+  "style-src 'self' 'sha256-88QphsXJQwxKP9xXR175ZSMzpaq6Swzj9u3QQ+G2Wig=' 'sha256-RU4sU0AaS8IBGZx8XrGt/pa9A5SLA3dQszGeqT5L3Kw=' 'sha256-XK7RzFyLTTNIa7i/q0MboN4v9nTZbxnn4RyrujogKrg=' https://accounts.google.com",
   "img-src 'self' data: blob: https://*.googleusercontent.com",
   "connect-src 'self' https://accounts.google.com https://cloudflareinsights.com",
   "frame-src https://accounts.google.com",
@@ -94,6 +103,20 @@ function harden(res) {
   return out;
 }
 
+// O caminho do APK até à 27.0; desde a 28.0 é o /Rendorium.apk (KAN-193).
+const CAMINHO_APK_ANTIGO = '/gestor-imobiliario.apk';
+
+/* O caminho antigo do APK leva ao novo, no mesmo host: 301, sem cache pelo
+   caminho (um 301 guardado não se desfazia se o nome voltasse a mudar).
+   Recebe: url — o URL do pedido.
+   Devolve: a Response do redirecionamento (ainda por vestir com o harden). */
+function apkAntigoParaONovo(url) {
+  return new Response(null, {
+    status: 301,
+    headers: { Location: new URL('/Rendorium.apk', url).href, 'Cache-Control': 'no-store' },
+  });
+}
+
 /* A conta da sessão de quem pede uma página pública, para a pílula do QA.
    Em produção (sem env.ENV_NAME) nem se lê a sessão: a pílula não existe lá.
    Uma falha do KV ou da D1 conta como sem conta — a pílula não aparece, e a
@@ -109,6 +132,20 @@ async function contaDaPagina(env, request) {
     console.error('conta da página', e && e.message);
     return null;
   }
+}
+
+/* A consulta de uma calculadora que vai por POST (guia-vista.js:calculadoraPorPost):
+   o corpo do formulário, application/x-www-form-urlencoded, até 4 KB. Um GET,
+   um corpo maior ou de outro tipo dão uma consulta vazia: a página volta sem
+   resultado, e o endereço nunca conta.
+   Recebe: request — o pedido. Devolve: promessa de URLSearchParams. */
+async function consultaDoCorpo(request) {
+  if (request.method !== 'POST') return new URLSearchParams();
+  const tipo = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (tipo !== 'application/x-www-form-urlencoded') return new URLSearchParams();
+  if (Number(request.headers.get('content-length') || 0) > 4096) return new URLSearchParams();
+  const texto = await request.text();
+  return texto.length > 4096 ? new URLSearchParams() : new URLSearchParams(texto);
 }
 
 /* O HTML da pílula do QA para a montra e o guia (equipa-qa.js:pilulaDasPaginas):
@@ -264,6 +301,12 @@ export default {
     const ligacoes = await assetLinksDoDev(env, request, url);
     if (ligacoes) return harden(ligacoes);
 
+    /* O APK chamou-se gestor-imobiliario.apk até à 27.0, e desde a 28.0 é o
+       Rendorium.apk (KAN-193): o caminho antigo leva ao novo, para nenhuma
+       ligação antiga partir. Depois da porta, que no dev continua a guardá-lo;
+       em produção o ficheiro antigo já não está nos assets, e cai aqui. */
+    if (url.pathname === CAMINHO_APK_ANTIGO) return harden(apkAntigoParaONovo(url));
+
     const caminho = url.pathname.replace(/^\/|\/$/g, '');
     const naRaiz = url.hostname === 'rendorium.com' || url.hostname === 'www.rendorium.com';
 
@@ -314,11 +357,30 @@ export default {
       return harden(paginaLegal(caminho, { raiz: naRaiz }));
     }
 
-    /* O guia «Declarar as rendas» (guia-vista.js), pelo mesmo motivo: em
-       qualquer endereço, e antes do reencaminhamento da raiz para a app. */
-    if (caminho === 'guias/declarar-rendas') {
-      const { paginaGuia } = await import('./guia-vista.js');
-      return harden(paginaGuia({ raiz: naRaiz, qa: await pilulaDaPagina(env, request, naRaiz) }));
+    /* Os guias (guia-vista.js, com o registo em guias/indice.js), pelo mesmo
+       motivo: em qualquer endereço, e antes do reencaminhamento da raiz para
+       a app. O /guias é a lista; cada /guias/<slug> é um guia, que recebe a
+       consulta do endereço (a calculadora sem JavaScript lê-a lá). Um guia
+       que não existe é um 404, também na raiz: o /guias/… é dos guias, e
+       um endereço antigo ou mal escrito não deve ir parar à app. */
+    if (caminho === 'guias' || caminho.startsWith('guias/')) {
+      const { GUIAS, guiaPorSlug } = await import('./guias/indice.js');
+      const { paginaGuia, paginaGuias, calculadoraPorPost } = await import('./guia-vista.js');
+      const guia = caminho === 'guias' ? null : guiaPorSlug(caminho.slice('guias/'.length));
+      if (caminho !== 'guias' && !guia) return harden(new Response('Não encontrado', { status: 404 }));
+      /* Uma calculadora com dados pessoais (o simulador do IRS, KAN-197) vai
+         por POST: os valores chegam no corpo e não ficam no endereço nem no
+         histórico; a consulta do endereço não conta nela, e a resposta não
+         se guarda em cache. As outras ficam em GET. */
+      const porPost = !!guia && calculadoraPorPost(guia);
+      const consulta = porPost ? await consultaDoCorpo(request) : url.searchParams;
+      if (request.method === 'POST' && !porPost) return harden(new Response('Método não permitido', { status: 405, headers: { Allow: 'GET' } }));
+      const qa = await pilulaDaPagina(env, request, naRaiz);
+      const resposta = harden(guia
+        ? paginaGuia({ raiz: naRaiz, qa, guia, consulta, guias: GUIAS })
+        : paginaGuias({ raiz: naRaiz, qa, guias: GUIAS }));
+      if (request.method === 'POST') resposta.headers.set('Cache-Control', 'no-store');
+      return resposta;
     }
 
     /* A montra tem de poder ver-se ANTES de ser publicada. Fora do domínio

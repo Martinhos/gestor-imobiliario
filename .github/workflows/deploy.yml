@@ -147,8 +147,9 @@ jobs:
           fi
 
       # A tarefa é a do flavor do ambiente; o ficheiro vai sempre para o mesmo
-      # sítio, porque as Definições da app apontam para /gestor-imobiliario.apk
-      # — em dev.rendorium.com é o APK de dev que lá está.
+      # sítio, porque as Definições da app apontam para /Rendorium.apk (até à APK
+      # 27.0 chamava-se gestor-imobiliario.apk, e o worker leva o caminho antigo
+      # ao novo) — em dev.rendorium.com é o APK de dev que lá está.
       - name: Compilar APK
         working-directory: android
         env:
@@ -158,10 +159,10 @@ jobs:
           chmod +x gradlew
           if [ -n "$IS_PROD" ]; then
             ./gradlew --no-daemon assembleProducaoRelease
-            cp app/build/outputs/apk/producao/release/app-producao-release.apk ../web/gestor-imobiliario.apk
+            cp app/build/outputs/apk/producao/release/app-producao-release.apk ../web/Rendorium.apk
           else
             ./gradlew --no-daemon assembleDevRelease
-            cp app/build/outputs/apk/dev/release/app-dev-release.apk ../web/gestor-imobiliario.apk
+            cp app/build/outputs/apk/dev/release/app-dev-release.apk ../web/Rendorium.apk
           fi
 
       # A APK de dev abre as ligações do /test (https://dev.rendorium.com/t/entrar…)
@@ -188,7 +189,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          APK=web/gestor-imobiliario.apk
+          APK=web/Rendorium.apk
           PACOTE=pt.gestorimobiliario.app.dev
           SAIDA="$RUNNER_TEMP/certificados.txt"
           : > "$SAIDA"

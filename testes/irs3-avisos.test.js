@@ -455,7 +455,9 @@ describe('os gastos (N047, N048, N111, N115, N012, N024)', () => {
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'info');
     assert.match(a[0].texto, /^Imóvel T3 Graça \(por quartos\): os gastos da casa contam só na parte arrendada, 33,33 % — sem a parte de cada quarto, cada um conta por igual \(3 quartos\): 656,67 € dos 1 970 € de gastos do ano\. /);
-    assert.match(a[0].texto, /CIRS art\. 41\.º n\.º 4\): indica na ficha do imóvel a parte da casa de cada quarto, com a sua parte das zonas comuns$/);
+    // KAN-234: o n.º 4 é o da parte com utilização independente; um quarto segue o n.º 1, com a área como critério prudente
+    assert.match(a[0].texto, /A lei não diz como se reparte uma casa por quartos; a área de cada quarto, com a sua parte das zonas comuns, é um critério prudente \(CIRS art\. 41\.º n\.º 1\): indica na ficha do imóvel a parte da casa de cada quarto, com a sua parte das zonas comuns$/);
+    assert.doesNotMatch(a[0].texto, /n\.º 4/);
     assert.match(a[0].abrir, /^imvAbrirNoCampo\('v1','(p_room_parte_[\w-]+)?'\)$/, 'o atalho para o primeiro quarto sem parte (KAN-152-1)');
     assert.equal(a[0].abrirTexto, 'Indicar as partes');
     // com as partes dos quartos todas indicadas (KAN-152-1: uma parte por quarto)

@@ -1,6 +1,6 @@
 // As rotas das páginas públicas no index.js: o robots.txt e o sitemap.xml
-// (na raiz abrem a montra e o guia aos motores de busca; fora dela fecham
-// tudo), e a pílula do QA na montra e no guia — só fora de produção, só com
+// (na raiz abrem a montra e os guias aos motores de busca; fora dela fecham
+// tudo), e a pílula do QA na montra e nos guias — só fora de produção, só com
 // a sessão de uma conta, com o /paginas/qa.js e o /paginas/qa.css servidos
 // pela mesma regra (equipa-qa.js:pilulaDasPaginas, recursoDoQaDasPaginas).
 
@@ -49,6 +49,7 @@ describe('o robots.txt e o sitemap.xml', () => {
     const x = await s.text();
     assert.match(x, /<loc>https:\/\/rendorium\.com\/<\/loc>/);
     assert.match(x, /<loc>https:\/\/rendorium\.com\/guias\/declarar-rendas<\/loc>/);
+    assert.match(x, /<loc>https:\/\/rendorium\.com\/guias<\/loc>/, 'e a lista dos guias');
   });
 
   test('fora da raiz (a app, o dev) o robots fecha tudo, e nenhum dos dois é reencaminhado para a app', async () => {
@@ -62,7 +63,8 @@ describe('o robots.txt e o sitemap.xml', () => {
 });
 
 describe('a pílula do QA nas páginas públicas', () => {
-  for (const [nome, caminho] of [['a montra', '/montra'], ['o guia', '/guias/declarar-rendas']]) {
+  for (const [nome, caminho] of [['a montra', '/montra'], ['o guia', '/guias/declarar-rendas'], ['a lista dos guias', '/guias'],
+    ['um guia novo', '/guias/atualizar-a-renda']]) {
     test(nome + ' traz a pílula só com conta e fora de produção', async () => {
       const env = ambiente({ ASSETS });
       const eu = await conta(env, 'Maria Costa');

@@ -1196,6 +1196,9 @@ async function purgarConta(env, uid) {
       ...apagarRastoDaConta(env, uid),
       // os atrasos que já foram num email a esta conta (lib/avisos-atraso.js)
       env.DB.prepare('DELETE FROM avisos_atraso WHERE user_id = ?').bind(uid),
+      // a ligação do calendário do telemóvel (migração 0037; a rota já não a
+      // serve a uma conta apagada, mas o hash não tem de ficar)
+      env.DB.prepare('DELETE FROM calendario_ligacoes WHERE user_id = ?').bind(uid),
       // as ligações por email que ainda houver: a da confirmação guarda o
       // endereço (migração 0027), e a da palavra-passe já não serve a ninguém
       env.DB.prepare('DELETE FROM email_verifications WHERE user_id = ?').bind(uid),

@@ -76,6 +76,33 @@ var ligarA = function (tipo, nome, args) {
 var comAcao = function (nome, args) { return ligarA('acao', nome, args); };
 var el = function (id) { return document.getElementById(id); };
 
+/* ----------------------- a área segura da APK (KAN-218) ----------------------- */
+
+/* As margens da área segura que a APK manda, como na app
+   (web/app/tema.js:__setInsets). Na APK a WebView desenha de bordo a bordo,
+   e as barras do sistema e o recorte descem a zero até ela
+   (MainActivity.java): lá dentro o env(safe-area-inset-*) vale 0, e o
+   cabeçalho ficava debaixo da barra de estado. A APK chama
+   window.__setInsets em cada mudança e outra vez em cada onPageFinished,
+   que chega depois de este guião correr (vai síncrono no fim do <body>).
+   As margens vão para as --inset-* do <html> (por CSSOM, que a CSP deixa),
+   e o CSS_EQUIPA lê-as no cabeçalho, na gaveta, na barra de baixo e nos
+   avisos. Fora da APK ninguém a chama, e vale o env() do :root. Um valor
+   que não é um número de 0 para cima tira a variável (volta o env()).
+   Recebe: t — a margem de cima (px CSS); b — a de baixo; l — a da
+   esquerda; r — a da direita.
+   Devolve: nada — escreve (ou tira) as quatro --inset-* no <html>. */
+function margensDaApk(t, b, l, r) {
+  var h = document.documentElement;
+  if (!h || !h.style || typeof h.style.setProperty !== 'function') return;
+  [['--inset-top', t], ['--inset-bottom', b], ['--inset-left', l], ['--inset-right', r]].forEach(function (par) {
+    var v = Number(par[1]);
+    if (par[1] !== null && par[1] !== '' && isFinite(v) && v >= 0) h.style.setProperty(par[0], v + 'px');
+    else h.style.removeProperty(par[0]);
+  });
+}
+if (typeof window !== 'undefined' && window) window.__setInsets = margensDaApk;
+
 /* ------------------------------ formatos ------------------------------- */
 
 // dois algarismos: 7 → 07
@@ -2386,16 +2413,26 @@ var SUBPAGINAS_RASTO = {
   tema: 'Tema', defaults: 'Valores por omissão', cats: 'Categorias, etiquetas e IRS', tags: 'Etiquetas', irs: 'IRS e dedução',
   groups: 'Grupos', filtros: 'Filtros comuns', dados: 'Importar e cópias', novidades: 'Novidades', cloud: 'Segurança',
   legal: 'Aviso legal', ajuda: 'Ajuda e sugestões', faq: 'Perguntas frequentes', termos: 'Termos e Condições',
-  privacidade: 'Política de Privacidade',
+  privacidade: 'Política de Privacidade', calendario: 'Calendário do telemóvel',
 };
-// as páginas da montra e dos documentos, pelo caminho
+// as páginas da montra, dos documentos e dos guias, pelo caminho; cada guia pelo nome curto do caminho dele
+// (worker/src/guias/indice.js, e um guia novo entra aqui também: o testes/rasto-dicionario.test.js confere)
 var PAGINAS_RASTO = { '/': 'Início da montra', '/privacidade': 'Política de Privacidade', '/termos': 'Termos e Condições',
-  '/guias/declarar-rendas': 'Guia do IRS das rendas' };
+  '/guias': 'Guias', '/guias/declarar-rendas': 'IRS das rendas', '/guias/atualizar-a-renda': 'Atualizar a renda',
+  '/guias/renda-moderada-e-rsaa': 'Renda moderada e RSAA', '/guias/renda-em-atraso': 'Renda em atraso',
+  '/guias/recibos-de-renda': 'Recibos de renda',
+  '/guias/comunicar-o-contrato': 'Comunicar o contrato',
+  '/guias/acabar-o-contrato': 'Acabar o contrato',
+  '/guias/arrendar-quartos': 'Arrendar quartos',
+  '/guias/imi-e-aimi': 'IMI e AIMI',
+  '/guias/simulador-irs-rendas': 'Simulador do IRS das rendas',
+  '/guias/mais-valias-casa-arrendada': 'Mais-valias de uma casa arrendada' };
 // as secções da montra, pelo id (worker/src/landing.js)
 var SECCOES_RASTO = {
   inicio: 'Início', ligado: 'Do imóvel à renda, tudo ligado', imoveis: 'Imóveis', contratos: 'Contratos',
   planeados: 'Planeados', irs: 'IRS', computador: 'No computador', resto: 'O resto da gestão', contas: 'Contas entre donos',
   dados: 'Os dados são teus', guia: 'IRS das rendas: como declarar e o que podes deduzir', comecar: 'Começa pelo primeiro imóvel',
+  perguntas: 'Perguntas frequentes',
   'rasto-de-utilizacao': 'Rasto de utilização',
 };
 // as janelas e os portões com nome próprio (web/cloud/rasto.js:rstIdDaCamada e rstPortao), já com as aspas
@@ -2485,7 +2522,9 @@ var ACOES_RASTO = {
   // visitas e calendário
   visitModal: 'Adicionar ou editar visita', visView: 'Abrir a visita', visLimparChip: 'Limpar o filtro',
   calNav: 'Mudar de mês', calSel: 'Escolher um dia', calMarcarVisita: 'Marcar visita', calNovoPlaneado: 'Recorrente',
-  calPendAlternar: 'Mostrar ou esconder os pendentes',
+  calPendAlternar: 'Mostrar ou esconder os pendentes', calAbrirTarefa: 'Abrir a tarefa',
+  calLigCriar: 'Criar a ligação', calLigCopiar: 'Copiar', calLigTrocar: 'Trocar a ligação',
+  calLigRemover: 'Remover a ligação', calLigLer: 'Tentar outra vez',
   // créditos
   amortModal: 'Plano de amortização', mortView: 'Abrir a hipoteca', mortModal: 'Editar', newMort: 'Nova hipoteca',
   delMort: 'Apagar a hipoteca', delMortFrom: 'Apagar a hipoteca', associarOrfaos: 'Associar',
@@ -2532,13 +2571,14 @@ var ACOES_RASTO = {
   'CW.guiaSeguinte': 'Seguinte', 'CW.passosFora': 'Dispensar os primeiros passos', 'CW.novToggle': 'Abrir ou fechar uma novidade',
   'CW.novFechar': 'Continuar', 'CW.atualizarAgora': 'Atualizar agora', fecharFaixaAtualizar: 'Depois',
   'CW.newTicket': 'Novo pedido', 'CW.ticketTipo': 'Escolher o tipo de pedido', 'CW.sendTicket': 'Enviar',
-  'CW.ticketsDeNovo': 'Tentar de novo', 'CW.perguntaAbrir': 'Abrir uma pergunta frequente',
+  'CW.ticketsDeNovo': 'Tentar de novo', 'CW.perguntaAbrir': 'Abrir uma pergunta frequente', 'CW.pedidoAbrir': 'Abrir um pedido',
   rstResponder: 'Aceitar ou Recusar o rasto', qaEnviar: 'Enviar ticket', qaGravidade: 'Escolher a gravidade',
   qaRemoverImagem: 'Remover a imagem', qaNovoTicket: 'Novo ticket', qaCarregarDeNovo: 'Tentar de novo',
   qaDobrar: 'Abrir ou fechar um ticket', qaAbrirTicket: 'Abrir o ticket', qaRemover: 'Remover', qaReabrir: 'Reabrir',
   qaImagemDeNovo: 'Tentar de novo', qaAceitar: 'Aceitar', qaRecusar: 'Recusar', qaAdiar: 'Adiar',
   qaEnviarProducao: 'Enviar para produção', qaAdiarProducao: 'Adiar a produção', qaParaDepois: 'Para depois', qaVoltarATestes: 'Voltar a Human Tests', qaPassarTicket: 'Ticket anterior ou seguinte',
   qaComentar: 'Comentar', qaComentariosDeNovo: 'Tentar de novo',
+  qaRemoverComentario: 'Remover o meu comentário', qaConfirmarRemoverComentario: 'Remover o comentário', qaIrParaPagina: 'Ir para a página',
   qaRemoverEscolhido: 'Remover um ficheiro a anexar', qaVerAnexo: 'Ver uma imagem anexa', qaAbrirAnexo: 'Descarregar um anexo',
   // os modelos de dados do Lab (cloud/modelos.js)
   mdlAbrir: 'Modelos de dados', mdlOrdenar: 'Ordenar os modelos', mdlCarregar: 'Tentar de novo', mdlUsar: 'Usar um modelo',
@@ -2546,7 +2586,7 @@ var ACOES_RASTO = {
   mdlRenomear: 'Renomear um modelo', mdlGuardarNome: 'Guardar o nome', mdlRemover: 'Remover um modelo',
   mdlAtualizar: 'Atualizar o modelo atual', mdlConfirmarAtualizar: 'Atualizar o modelo com os dados de agora', mdlLimparBusca: 'Limpar a pesquisa dos modelos',
   // conta, entrada, termos e documentos
-  'CW.showAuth': 'Iniciar sessão', 'CW.submitAuth': 'Entrar ou criar conta', 'CW.entrarComGoogleNaApp': 'Continuar com o Google (na app)', 'CW.modoDaEntrada': 'Entrar ou criar conta',
+  'CW.showAuth': 'Iniciar sessão', 'CW.submitAuth': 'Entrar ou criar conta', 'CW.entrarComGoogleNaApp': 'Continuar com o Google (na app)', 'CW.descarregarApk': 'Descarregar a versão nova da app Android', 'CW.modoDaEntrada': 'Entrar ou criar conta',
   'CW.verPalavraPasse': 'Mostrar a palavra-passe', 'CW.esqueci': 'Esqueci-me da palavra-passe', fecharRepor: 'Cancelar',
   'CW.reporConfirmar': 'Guardar a palavra-passe nova', 'CW.naoSouEu': 'Não sou eu', 'CW.chegadaDepois': 'Agora não',
   'CW.logout': 'Terminar sessão', 'CW.deleteAccount': 'Apagar a conta', 'CW.doDeleteAccount': 'Apagar definitivamente',
@@ -2669,7 +2709,7 @@ function janelaRasto(janela) {
   return { txt: ACOES_RASTO[j] ? 'de «' + ACOES_RASTO[j] + '»' : '', cru: j };
 }
 /* O destino de uma ligação em palavras: a app (entrar ou criar conta), os
-   documentos, uma secção da montra, um email ou um telefone.
+   documentos, os guias, uma secção da montra, um email ou um telefone.
    Recebe: d — o que vem depois de «a:» (o host de fora, o caminho e as chaves).
    Devolve: o nome (texto), ou '' quando não se conhece. */
 function ligacaoRasto(d) {
@@ -2684,7 +2724,9 @@ function ligacaoRasto(d) {
   if (host && !/(?:^|\.)rendorium\.com$/.test(host)) return '';
   if (caminho.indexOf('/privacidade') === 0) return 'Política de Privacidade';
   if (caminho.indexOf('/termos') === 0) return 'Termos e Condições';
-  if (caminho.indexOf('/guias/declarar-rendas') === 0) return 'Guia do IRS das rendas';
+  // os guias: a lista e cada guia pelo nome do rasto (um guia que o dicionário ainda não conhece é «Um guia»)
+  if (caminho === '/guias' || caminho === '/guias/') return PAGINAS_RASTO['/guias'];
+  if (caminho.indexOf('/guias/') === 0) return PAGINAS_RASTO[caminho.replace(/\/$/, '')] || 'Um guia';
   if (caminho === '/' && !host) return chaves.indexOf('criar') > -1 ? 'Criar conta' : 'Início';
   return '';
 }
@@ -3373,6 +3415,181 @@ document.addEventListener('input', function (e) {
   if (t.getAttribute('data-contar')) contarCaracteres(t);
   if (t.getAttribute('aria-invalid') === 'true') marcarErro(t.id, '');
 });
+
+/* ---------------------------- o teclado (KAN-220) ---------------------------- */
+
+/* O teclado do telemóvel, como na app (web/app/componentes.js:campoAVista e
+   janelaSegueTeclado, e o focusin do web/app/arranque.js). Na APK (a WebView
+   139 ou mais recente), no Chrome e no Samsung Internet, o teclado só
+   encolhe a janela visível (visualViewport): o layout fica com a altura
+   toda, e ninguém sobe o campo onde se escreve — a resposta de um pedido, o
+   comentário de um cartão, um campo da janela, um ticket da pílula ficavam
+   por baixo do teclado (KAN-220). Aqui: quando o foco entra num campo de
+   escrever, espera-se o teclado assentar e, se ele (ou a borda da moldura
+   onde o campo está) o tapa, o campo sobe de uma vez, sem scroll suave; um
+   campo à vista fica onde está. Com o teclado aberto, as molduras fixas (o
+   painel do cartão, a janela, a camada da pílula) ficam só no que se vê:
+   html.teclado-aberto com as --vv-topo e --vv-alto (CSS_EQUIPA, CSS_KANBAN,
+   CSS_QA_EQUIPA). A classe não é a kb-aberto da app: no back office o kb- é
+   do kanban, e .kb-aberto já é o cartão aberto. */
+
+// quanto se espera pelo teclado sem nenhum resize da janela visível (ms), como a app (componentes.js:KB_ESPERA)
+var TEC_ESPERA = 300;
+// a folga (px) entre o campo e a borda do que se vê, para não ficar colado ao teclado
+var TEC_FOLGA = 12;
+// a diferença mínima (px) entre o layout e a janela visível para ser um teclado, e não as barras do browser
+var TEC_MINIMO = 120;
+// abaixo desta altura à vista (px) — o telemóvel deitado, com o teclado — as molduras ficam como sempre
+var TEC_ALTO_MINIMO = 280;
+// as molduras que rolam por dentro (o campo sobe nelas, não na página): a janela
+// da pílula, o corpo da folha do kanban, o painel do cartão aberto e a janela de confirmação
+var TEC_CORPOS = '.qa-camada .body, .kb-j-corpo, .kb-painel, dialog.janela';
+// o que fica pegado ao que se vê e tapa um campo: na página, o cabeçalho e a
+// barra de baixo; no painel do cartão, a cabeça e a barra de decidir
+var TEC_PEGADOS = {
+  pagina: [{ sel: '#topo', lado: 'cima' }, { sel: '#tabbar', lado: 'baixo' }],
+  corpo: [{ sel: '.kb-p-cab', lado: 'cima' }, { sel: '.kb-p-decidir', lado: 'baixo' }],
+};
+// a espera em curso pelo teclado (um foco novo esquece a anterior)
+var tecEspera = null;
+
+/* Um campo onde se escreve (e onde o teclado abre)?
+   Recebe: t — o elemento com o foco (aguenta null).
+   Devolve: true num campo de texto ou numa caixa de texto; false numa data,
+   numa caixa de marcar, num rádio, num ficheiro, num botão ou noutra coisa. */
+function campoDeEscrever(t) {
+  if (!t) return false;
+  if (t.isContentEditable) return true;
+  if (!/^(INPUT|TEXTAREA)$/.test(t.tagName || '')) return false;
+  return !/^(date|month|time|week|datetime-local|checkbox|radio|file|button|submit|reset|range|color|hidden|image)$/.test(t.type || '');
+}
+
+/* O que se vê de um campo: a janela visível (sem o teclado) e, dentro de
+   uma moldura que rola, o retângulo dela; tira-se o que lá fica pegado
+   por cima e por baixo (TEC_PEGADOS), quando está à vista.
+   Recebe: corpo — a moldura que rola (ou null fora de uma); vv — o
+   window.visualViewport (ou null).
+   Devolve: {top, bottom} em px do ecrã. */
+function tecAreaVisivel(corpo, vv) {
+  var top = vv ? (vv.offsetTop || 0) : 0;
+  var bottom = vv ? top + vv.height : ((typeof window !== 'undefined' && window.innerHeight) || 0);
+  var dentro = !!(corpo && typeof corpo.getBoundingClientRect === 'function');
+  if (dentro) {
+    var r = corpo.getBoundingClientRect();
+    top = Math.max(top, r.top); bottom = Math.min(bottom, r.bottom);
+  }
+  var raiz = dentro ? corpo : document;
+  (dentro ? TEC_PEGADOS.corpo : TEC_PEGADOS.pagina).forEach(function (p) {
+    var n = raiz && typeof raiz.querySelector === 'function' ? raiz.querySelector(p.sel) : null;
+    if (!n || typeof n.getBoundingClientRect !== 'function') return;
+    var q = n.getBoundingClientRect();
+    // escondido, ou fora do que se vê (a barra de baixo fica por trás do teclado)
+    if (!(q.height > 0) || q.bottom <= top || q.top >= bottom) return;
+    if (p.lado === 'cima') top = Math.max(top, q.bottom); else bottom = Math.min(bottom, q.top);
+  });
+  return { top: top, bottom: bottom };
+}
+
+/* O campo está todo à vista, com a folga?
+   Recebe: r — o getBoundingClientRect do campo; area — de tecAreaVisivel.
+   Devolve: true se está à vista. */
+function tecCampoAVista(r, area) {
+  return r.top >= area.top + TEC_FOLGA && r.bottom <= area.bottom - TEC_FOLGA;
+}
+
+/* Traz o campo com o foco para a vista, só se estiver tapado: numa moldura
+   que rola (TEC_CORPOS), centra-o no que se vê dela, de uma vez; na
+   página, o scrollIntoView ao centro, sem suave (como a app).
+   Recebe: t — o campo (já com o foco).
+   Devolve: true se mexeu no scroll; false se o campo já estava à vista (ou
+   perdeu o foco entretanto). */
+function campoAVista(t) {
+  if (!t || typeof t.getBoundingClientRect !== 'function' || document.activeElement !== t) return false;
+  var vv = (typeof window !== 'undefined' && window.visualViewport) || null;
+  var corpo = typeof t.closest === 'function' ? t.closest(TEC_CORPOS) : null;
+  var area = tecAreaVisivel(corpo, vv), r = t.getBoundingClientRect();
+  if (tecCampoAVista(r, area)) return false;
+  if (!corpo) { try { t.scrollIntoView({ block: 'center' }); } catch (e) {} return true; }
+  corpo.scrollTop += Math.round((r.top + r.bottom) / 2 - (area.top + area.bottom) / 2);
+  return true;
+}
+
+/* O que se vê com o teclado aberto, quando o browser só encolhe a janela
+   visível (como a app, componentes.js:kbJanelaVisivel). Sem teclado (ou com
+   o layout a encolher com ele), com zoom, com menos de TEC_ALTO_MINIMO à
+   vista, ou sem visualViewport: null, e as molduras ficam como sempre.
+   Recebe: vv — o window.visualViewport (ou null); altoLayout — a altura do
+   layout em px.
+   Devolve: {topo, alto} em px do layout, ou null. */
+function tecJanelaVisivel(vv, altoLayout) {
+  if (!vv || !(vv.height >= TEC_ALTO_MINIMO)) return null;
+  if (Math.abs((vv.scale || 1) - 1) > 0.01) return null;
+  if (!(altoLayout - vv.height >= TEC_MINIMO)) return null;
+  return { topo: Math.max(0, Math.round(vv.offsetTop || 0)), alto: Math.round(vv.height) };
+}
+
+/* As molduras fixas seguem o que se vê com o teclado aberto: o
+   html.teclado-aberto e as --vv-topo/--vv-alto põem o painel do cartão, a
+   janela e a camada da pílula por cima do teclado. Corre a cada resize e
+   scroll da janela visível (ligarTeclado).
+   Devolve: o {topo, alto} aplicado (tecJanelaVisivel), ou null se saiu. */
+function janelaSegueTeclado() {
+  var h = document.documentElement;
+  if (!h || !h.style || !h.classList) return null;
+  var alto = Math.max((typeof window !== 'undefined' && window.innerHeight) || 0, h.clientHeight || 0);
+  var j = tecJanelaVisivel((typeof window !== 'undefined' && window.visualViewport) || null, alto);
+  if (j) {
+    h.style.setProperty('--vv-topo', j.topo + 'px'); h.style.setProperty('--vv-alto', j.alto + 'px');
+    h.classList.add('teclado-aberto');
+  } else if (h.classList.contains('teclado-aberto')) {
+    h.classList.remove('teclado-aberto');
+    h.style.removeProperty('--vv-topo'); h.style.removeProperty('--vv-alto');
+  }
+  return j;
+}
+
+/* O foco entrou num campo de escrever: espera o teclado assentar (o último
+   resize da janela visível, ou TEC_ESPERA sem nenhum) e traz o campo para a
+   vista se ele o tapar (campoAVista). Um foco novo esquece o anterior; o
+   ouvinte do resize sai ao fim de um segundo e pouco.
+   Recebe: t — o campo que ganhou o foco.
+   Devolve: nada. */
+function campoAVistaQuandoAssentar(t) {
+  if (tecEspera) tecEspera.parar();
+  var vv = (typeof window !== 'undefined' && window.visualViewport) || null;
+  var e = { tm: 0, fim: 0 };
+  var ver = function () { if (tecEspera === e) campoAVista(t); };
+  // o teclado anima: o resize chega várias vezes, e só o último conta
+  var mexeu = function () { clearTimeout(e.tm); e.tm = setTimeout(ver, 80); };
+  e.parar = function () {
+    clearTimeout(e.tm); clearTimeout(e.fim);
+    if (vv && vv.removeEventListener) vv.removeEventListener('resize', mexeu);
+    if (tecEspera === e) tecEspera = null;
+  };
+  if (vv && vv.addEventListener) vv.addEventListener('resize', mexeu);
+  e.tm = setTimeout(ver, TEC_ESPERA);
+  e.fim = setTimeout(e.parar, TEC_ESPERA + 900);
+  tecEspera = e;
+}
+
+/* Liga o teclado à página: o focusin nos campos de escrever e a janela
+   visível (resize e scroll) a mover as molduras. Marca a página
+   (__tecladoDaPagina), para a camada da pílula do QA, que carrega depois,
+   não ligar outra vez o mesmo (equipa-qa.js:qaTecLigar).
+   Recebe: janela — o window (ou um objeto parecido, nos testes); doc — o document.
+   Devolve: true se ligou; false sem window ou sem document. */
+function ligarTeclado(janela, doc) {
+  if (!janela || !doc || typeof doc.addEventListener !== 'function') return false;
+  doc.addEventListener('focusin', function (e) { if (campoDeEscrever(e.target)) campoAVistaQuandoAssentar(e.target); });
+  var vv = janela.visualViewport;
+  if (vv && typeof vv.addEventListener === 'function') {
+    vv.addEventListener('resize', janelaSegueTeclado);
+    vv.addEventListener('scroll', janelaSegueTeclado);
+  }
+  janela.__tecladoDaPagina = true;
+  return true;
+}
+try { ligarTeclado(typeof window !== 'undefined' ? window : null, document); } catch (e) { /* o teclado é um cuidado: nunca impede o arranque */ }
 
 /* Sem zoom no back office, no telemóvel, como a app (KAN-137, 2026-11-16:
    «O backoffice deve ser igual»; a app em web/app/arranque.js:travarZoom).

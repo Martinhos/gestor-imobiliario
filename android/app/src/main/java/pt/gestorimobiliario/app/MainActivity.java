@@ -1,11 +1,15 @@
 package pt.gestorimobiliario.app;
 
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.util.Base64;
+import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -14,6 +18,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import androidx.browser.customtabs.CustomTabsIntent;
@@ -22,6 +27,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.webkit.WebSettingsCompat;
+import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
 import org.json.JSONObject;
@@ -65,6 +71,11 @@ public class MainActivity extends Activity {
     private static final String HOST_DA_VOLTA = "google";
     private static final String CAMINHO_GOOGLE = "/entrar/google";
 
+    // A APK publicada deste flavor, que o cartao da app nas Definicoes
+    // descarrega (KAN-193): o deploy copia-a para web/Rendorium.apk.
+    private static final String NOME_APK = "Rendorium.apk";
+    private static final String CAMINHO_APK = "/" + NOME_APK;
+
     private static final int REQ_PICK_FORM = 11;   // <input type="file"> da pagina
     private static final int REQ_CREATE_DOC = 12;  // guardar copia (Drive, Ficheiros, ...)
     private static final int REQ_OPEN_DOC = 13;    // abrir copia
@@ -89,22 +100,46 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 21);
         }
 
+        // A WebView vive dentro de uma raiz, e e a raiz que ouve os insets
+        // (KAN-192). Um ouvinte posto na propria WebView toma o lugar do
+        // tratamento dela: ela deixava de ver o teclado, e uma caixa de texto
+        // no fundo ficava por baixo dele.
         web = new WebView(this);
-        setContentView(web);
+        final FrameLayout raiz = new FrameLayout(this);
+        raiz.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(raiz);
 
         // Desenhamos de bordo a bordo e entregamos as medidas da area segura a
         // propria pagina: o fundo do cabecalho estende-se por baixo da barra de
-        // estado, mas o conteudo nunca fica tapado.
+        // estado, mas o conteudo nunca fica tapado. As barras e o recorte sao
+        // da pagina (as --inset-*), e descem a zero ate a WebView, para ela nao
+        // os somar outra vez (env(safe-area-inset-*)); devolvem-se a zero e nao
+        // consumidos, que um CONSUMED deixa a WebView sem saber das mudancas.
+        //
+        // O teclado (o inset ime): de bordo a bordo, o adjustResize do
+        // manifesto ja nao encolhe a janela, e o teclado so chega como inset.
+        // A WebView M139 ou mais recente trata-o sozinha: encolhe a janela
+        // visivel, como o Chrome do Android, e a pagina sobe o campo tapado
+        // (componentes.js:campoAVistaQuandoAssentar). Numa mais antiga, a raiz
+        // encolhe pelo fundo com a altura do teclado, e o fundo da pagina perde
+        // a barra de navegacao, que fica por tras dele.
+        final boolean webViewTrataTeclado = webViewTrataOTeclado(versaoDaWebView());
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        ViewCompat.setOnApplyWindowInsetsListener(web, (v, windowInsets) -> {
-            Insets bars = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+        ViewCompat.setOnApplyWindowInsetsListener(raiz, (v, windowInsets) -> {
+            int daPagina = WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout();
+            Insets bars = windowInsets.getInsets(daPagina);
+            int teclado = webViewTrataTeclado ? 0
+                    : windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            v.setPadding(0, 0, 0, teclado);
+            int fundo = Math.max(0, bars.bottom - teclado);
             float d = getResources().getDisplayMetrics().density;
-            insetsJs = String.format(Locale.US,
-                    "window.__setInsets && window.__setInsets(%.1f,%.1f,%.1f,%.1f)",
-                    bars.top / d, bars.bottom / d, bars.left / d, bars.right / d);
+            insetsJs = jsDasMargens(bars.top / d, fundo / d, bars.left / d, bars.right / d);
             runJs(insetsJs);
-            return windowInsets;
+            WindowInsetsCompat.Builder resto = new WindowInsetsCompat.Builder(windowInsets)
+                    .setInsets(daPagina, Insets.NONE);
+            if (!webViewTrataTeclado) resto.setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE);
+            return resto.build();
         });
 
         WebSettings s = web.getSettings();
@@ -175,6 +210,14 @@ public class MainActivity extends Activity {
                 return true;
             }
 
+            // As margens chegam a pagina nova logo que ela se ve (antes de
+            // acabar de carregar as imagens): numa pagina sem JavaScript, como
+            // a montra, o cabecalho nao chega a aparecer debaixo da barra.
+            @Override
+            public void onPageCommitVisible(WebView v, String url) {
+                if (insetsJs != null) v.evaluateJavascript(insetsJs, null);
+            }
+
             @Override
             public void onPageFinished(WebView v, String url) {
                 v.evaluateJavascript(DOWNLOAD_SHIM, null);
@@ -218,6 +261,53 @@ public class MainActivity extends Activity {
         } else {
             boolean restored = state != null && web.restoreState(state) != null;
             if (!restored) web.loadUrl(START_URL);
+        }
+    }
+
+    /**
+     * O JavaScript que leva as margens da area segura a pagina, em px CSS:
+     * escreve as quatro --inset-* no <html> de qualquer pagina, e chama o
+     * window.__setInsets quando a pagina o tem (a app e o back office: a app
+     * marca com ele as margens como nativas). As paginas publicas (a montra,
+     * os guias, os documentos legais) nao tem JavaScript para receber as
+     * margens, e o env(safe-area-inset-*) vale 0 dentro da APK, porque as
+     * barras descem a zero ate a WebView: sem isto, o cabecalho delas ficava
+     * debaixo da barra de estado (KAN-223, KAN-218). Escrever o estilo do
+     * <html> pelo CSSOM nao e estilo em linha para a CSP. Funcao pura.
+     */
+    static final String INSETS_JS =
+            "(function(t,b,l,r){var h=document.documentElement;if(h){var s=h.style;"
+            + "s.setProperty('--inset-top',t+'px');s.setProperty('--inset-bottom',b+'px');"
+            + "s.setProperty('--inset-left',l+'px');s.setProperty('--inset-right',r+'px')}"
+            + "if(window.__setInsets)window.__setInsets(t,b,l,r)})(%.1f,%.1f,%.1f,%.1f)";
+
+    // O INSETS_JS com as quatro margens, com o ponto decimal (Locale.US): um
+    // telemovel em portugues escrevia 37,0, e a chamada partia-se.
+    static String jsDasMargens(float topo, float fundo, float esquerda, float direita) {
+        return String.format(Locale.US, INSETS_JS, topo, fundo, esquerda, direita);
+    }
+
+    /**
+     * A WebView desta versao encolhe sozinha a janela visivel com o teclado
+     * (o inset ime)? Desde a M139, segundo a documentacao da WebView: o
+     * numero antes do primeiro ponto do versionName (158.0.8127.46 -> 158)
+     * tem de ser 139 ou mais. Sem versao, ou com uma que nao se le, nao: a
+     * raiz encolhe por ela. Funcao pura.
+     */
+    static boolean webViewTrataOTeclado(String versao) {
+        if (versao == null || !versao.matches("[0-9]{1,6}(\\..*)?")) return false;
+        int ponto = versao.indexOf('.');
+        int maior = Integer.parseInt(ponto < 0 ? versao : versao.substring(0, ponto));
+        return maior >= 139;
+    }
+
+    /** O versionName do pacote da WebView em uso, ou null quando o Android nao o diz. */
+    private String versaoDaWebView() {
+        try {
+            PackageInfo p = WebViewCompat.getCurrentWebViewPackage(this);
+            return p == null ? null : p.versionName;
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 
@@ -432,6 +522,47 @@ public class MainActivity extends Activity {
             if (!eDesafio(desafio)) return;
             final Uri u = Uri.parse("https://" + HOST + CAMINHO_GOOGLE + "?desafio=" + desafio);
             runOnUiThread(() -> abrirNoBrowser(u));
+        }
+
+        /**
+         * A versao desta APK (o versionName: 28.0, ou 28.0-dev no dev), para o
+         * cartao "App para Android" das Definicoes (KAN-193). As APK ate a
+         * 26.0 nao a tem.
+         */
+        @JavascriptInterface
+        public String versaoApk() {
+            return BuildConfig.VERSION_NAME;
+        }
+
+        /**
+         * Descarrega a APK publicada deste flavor (https://HOST/Rendorium.apk)
+         * pelo gestor de transferencias do Android (KAN-193, APK 28.0). Leva
+         * os cookies da WebView: a sessao e, no dev, o passe do aparelho, sem
+         * os quais a porta do dev responde 404. Vai para as Transferencias, e
+         * a notificacao fica ao acabar: tocar nela instala. Um link para o
+         * APK, dentro da WebView, nao descarregava nada.
+         */
+        @JavascriptInterface
+        public void descarregarApk() {
+            runOnUiThread(() -> {
+                try {
+                    String url = "https://" + HOST + CAMINHO_APK;
+                    DownloadManager.Request pedido = new DownloadManager.Request(Uri.parse(url))
+                            .setTitle(getString(R.string.app_name))
+                            .setDescription("A versão nova da app")
+                            .setMimeType("application/vnd.android.package-archive")
+                            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, NOME_APK);
+                    String cookies = CookieManager.getInstance().getCookie(url);
+                    if (cookies != null && !cookies.isEmpty()) pedido.addRequestHeader("Cookie", cookies);
+                    DownloadManager gestor = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                    if (gestor == null) throw new IllegalStateException("sem gestor de transferencias");
+                    gestor.enqueue(pedido);
+                    MainActivity.this.toast("A descarregar a versão nova. Quando acabar, toca na notificação para a instalar.");
+                } catch (Exception e) {
+                    MainActivity.this.toast("Não foi possível descarregar a versão nova.");
+                }
+            });
         }
 
         /** A pagina entrega a lista de lembretes futuros: [{id,at,title,text}] (at em epoch ms). */

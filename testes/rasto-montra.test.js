@@ -148,11 +148,12 @@ describe('a pergunta do rasto na montra', () => {
 
 describe('o script do rasto na montra', () => {
   test('só vai na página de quem aceitou, e é servido pelo worker', async () => {
+    // o bloco de dados da cabeça (application/ld+json) não corre: não conta
+    const scriptsDe = async (e) => etiquetas(await pagina(e)).filter((t) => /^<script\b/i.test(t) && !/ld\+json/.test(t));
     for (const e of [null, 'nao', 'talvez']) {
-      assert.ok(!/<script/i.test(await pagina(e)), 'nenhum script com ' + e);
+      assert.deepEqual(await scriptsDe(e), [], 'nenhum script com ' + e);
     }
-    const scripts = etiquetas(await pagina('sim')).filter((t) => /^<script\b/i.test(t));
-    assert.deepEqual(scripts, ['<script src="/paginas/rasto-montra.js" defer>'], 'com sim, o do rasto e mais nenhum');
+    assert.deepEqual(await scriptsDe('sim'), ['<script src="/paginas/rasto-montra.js" defer>'], 'com sim, o do rasto e mais nenhum');
     assert.ok(CAMINHOS_DOS_RECURSOS.includes('/paginas/rasto-montra.js'), 'um recurso das páginas');
     const r = await recursoDePagina('/paginas/rasto-montra.js', 'GET', async () => false);
     assert.equal(r.status, 200, 'sem sessão nenhuma: é de uma página pública');

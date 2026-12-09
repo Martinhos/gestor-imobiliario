@@ -46,10 +46,11 @@ import {
 const CHAVE_DO_CARTAO = /^KAN-[1-9]\d{0,8}(?:-[1-9]\d{0,2})?$/i;
 
 /* O cartão k é de um pedido de uma pessoa (o texto que ela escreveu na
-   Ajuda): o que a sincronização criou (origem 'pedido') ou um com a etiqueta
-   suporte (os que a skill ticket faz à mão). A condição em SQL, sobre o
-   cartão com o nome k. */
-const DE_PEDIDO = "(COALESCE(k.origem_tipo, '') = 'pedido' OR EXISTS (SELECT 1 FROM kanban_etiquetas e WHERE e.cartao_id = k.id AND e.etiqueta = 'suporte'))";
+   Ajuda): o que a sincronização criou, com a origem 'pedido'. Só a origem
+   decide, como no scripts/kanban.mjs: a etiqueta suporte é uma área como as
+   outras, e um cartão do Claude ou da equipa com ela abre inteiro na pílula
+   (KAN-238). A condição em SQL, sobre o cartão com o nome k. */
+const DE_PEDIDO = "(COALESCE(k.origem_tipo, '') = 'pedido')";
 
 // As gravidades que um ticket pode ter; qualquer outra coisa fica sem nenhuma.
 const GRAVIDADES = ['bloqueia', 'incomoda', 'detalhe'];
@@ -123,8 +124,10 @@ async function paiVirtualDoTicket(env, id) {
    o ticket em A fazer; POST …/mover {coluna} passa-o a outra coluna do
    kanban; POST …/para-depois e …/voltar são as idas de quem testa entre
    Human Tests e Para depois (moverQuemTesta, KAN-171); PUT e GET …/imagem gravam e servem a captura; POST …/comentarios
-   {texto, anexos?} comenta (e devolve o ticket a A fazer) e GET
-   …/comentarios lê os comentários do ticket, com os anexos; PUT …/anexos
+   {texto, anexos?} comenta (e devolve o ticket a A fazer), GET
+   …/comentarios lê os comentários do ticket, com os anexos, e DELETE
+   …/comentarios/:comentario remove um comentário de quem o escreveu
+   (removerComentario, KAN-221); PUT …/anexos
    anexa um ficheiro ao cartão do ticket (ou ao comentário do cabeçalho
    X-Comentario) e GET …/anexos/:anexo serve-o (rotasDosAnexos).
    O :id é o de um ticket ou a chave de um cartão (KAN-N): a de um
@@ -152,8 +155,9 @@ export async function rotasQa(c) {
   }
 
   let id = seg[2];
-  // só o GET de um anexo tem cinco pedaços (/api/qa/:id/anexos/:anexo)
-  if (badId(id) || seg.length > 5 || (seg.length === 5 && seg[3] !== 'anexos')) return naoExiste();
+  // só o GET de um anexo e o DELETE de um comentário têm cinco pedaços
+  // (/api/qa/:id/anexos/:anexo, /api/qa/:id/comentarios/:comentario)
+  if (badId(id) || seg.length > 5 || (seg.length === 5 && seg[3] !== 'anexos' && !(seg[3] === 'comentarios' && method === 'DELETE'))) return naoExiste();
   if (CHAVE_DO_CARTAO.test(id)) {
     const k = await cartaoDaPilula(env, id);
     if (!k) return naoExiste();
@@ -194,6 +198,13 @@ export async function rotasQa(c) {
   }
   if (seg[3] === 'imagem' && method === 'PUT') return gravarImagem(env, request, id);
   if (seg[3] === 'imagem' && method === 'GET') return servirImagem(env, id);
+  if (seg[3] === 'comentarios' && seg.length === 5) {
+    const vivo = await env.DB.prepare('SELECT id FROM qa_tickets WHERE id = ? AND removed_at IS NULL').bind(id).first();
+    if (!vivo) return naoExiste();
+    const k = await cartaoDoTicket(env, id);
+    if (!k) return comentarioQueNaoExiste();
+    return removerComentario(env, k.id, seg[4], autorDoComentario(c.autor || (await autorDaConta(env, me)), me), papelDoRasto(c));
+  }
   if (seg[3] === 'comentarios' && (method === 'POST' || method === 'GET')) {
     const quem = autorDoComentario(c.autor || (await autorDaConta(env, me)), me);
     return method === 'POST' ? comentarTicket(env, request, id, quem) : lerComentarios(env, id, quem);
@@ -520,7 +531,8 @@ function paiSegue(k, quem, agora) {
 /* As rotas de um cartão sem ticket de QA (a chave KAN-N no lugar do id): as
    mesmas ações da pílula, escritas no cartão. Mover e reabrir levam-no a
    outra coluna (moverCartao); comentar é o comentário do kanban
-   (comentarCartao); os anexos são os do cartão (rotasDosAnexos); remover e
+   (comentarCartao) e remover um comentário meu é o mesmo de um ticket
+   (removerComentario); os anexos são os do cartão (rotasDosAnexos); remover e
    repor são do master, no kanban (403); não há captura (404).
    Recebe: c — o contexto do pedido (como em rotasQa); k — o cartão (cartaoDaPilula).
    Devolve: promessa da Response. */
@@ -541,6 +553,7 @@ async function rotasDoCartao(c, k) {
   if (seg.length === 4 && eIdaDeQuemTesta(seg[3]) && method === 'POST') return moverQuemTesta(env, k, seg[3], await quem(), papelDoRasto(c));
   if (seg[3] === 'imagem' && (method === 'GET' || method === 'PUT')) return err(404, 'Este cartão não tem captura.');
   if (seg[3] === 'anexos') return rotasDosAnexos(c, k.id);
+  if (seg[3] === 'comentarios' && seg.length === 5) return removerComentario(env, k.id, seg[4], await quem(), papelDoRasto(c));
   if (seg[3] === 'comentarios' && method === 'POST') return comentarCartao(env, request, k, await quem());
   if (seg[3] === 'comentarios' && method === 'GET') return lerComentariosDoCartao(env, k, await quem());
   return err(404, 'Rota desconhecida.');
@@ -774,11 +787,15 @@ async function anexarNaPilula(env, request, cartaoId, quem) {
    pela resposta do kanban (rotas/kanban.js:respostaDoAnexo: o tipo lido dos
    bytes, sem cache, a caixa de areia dos anexos, nosniff, e só as imagens
    no sítio; os documentos em attachment, com o nome). Um anexo de outro
-   cartão é como se não existisse.
+   cartão, ou de um comentário removido (removerComentario), é como se não
+   existisse.
    Recebe: env; cartaoId — o id do cartão; anexoId — o id do anexo.
    Devolve: promessa da Response com o ficheiro, ou 404. */
 async function servirAnexoDaPilula(env, cartaoId, anexoId) {
-  const a = badId(anexoId) ? null : await env.DB.prepare('SELECT chave, nome FROM kanban_anexos WHERE id = ? AND cartao_id = ?').bind(anexoId, cartaoId).first();
+  const a = badId(anexoId) ? null : await env.DB.prepare(
+    `SELECT a.chave, a.nome FROM kanban_anexos a WHERE a.id = ? AND a.cartao_id = ?
+        AND (a.comentario_id IS NULL OR EXISTS (SELECT 1 FROM kanban_comentarios c WHERE c.id = a.comentario_id AND c.removed_at IS NULL))`
+  ).bind(anexoId, cartaoId).first();
   if (!a) return err(404, 'Anexo não encontrado.');
   const { respostaDoAnexo } = await import('./kanban.js');
   return respostaDoAnexo(env, a);
@@ -1072,6 +1089,49 @@ async function lerComentarios(env, id, quem) {
   if (!q) return naoExiste();
   const k = await cartaoDoTicket(env, id);
   return json(k ? await conversaDoCartao(env, k.id, quem) : { comentarios: [], anexos: [] });
+}
+
+/* A resposta ao comentário que não está no ticket: não existe, foi
+   removido, é de outro ticket ou o id nem tem forma — os quatro respondem igual.
+   Recebe: nada.
+   Devolve: a Response 404. */
+function comentarioQueNaoExiste() {
+  return err(404, 'Esse comentário já não existe neste ticket.');
+}
+
+/* DELETE /api/qa/:id/comentarios/:comentario (KAN-221: «Devo poder apagar
+   um comentário meu num ticket»), num ticket ou num cartão sem ticket, na
+   pílula e no back office: remove, brando (removed_at), um comentário vivo
+   deste cartão, e só quem o escreveu (o mesmo autorDoComentario que o
+   assinou: o Discord quando o há, senão a conta), como o kanban
+   (rotas/kanban.js:removerComentario). Os anexos que vieram com ele saem
+   da conversa com ele (conversaDoCartao) e deixam de se servir
+   (servirAnexoDaPilula). A coluna do cartão e do ticket não muda. A linha
+   do rasto (audit_log, 'kanban.comentario.remover', a mesma do kanban, com
+   «(pílula)» no detalhe) e a remoção vão no mesmo lote, presas ao
+   comentário ainda vivo: dois pedidos ao mesmo tempo escrevem uma linha só.
+   Recebe: env; cartaoId — o id do cartão; comentarioId — o id do
+   comentário (do caminho, por validar); quem — {id, nome}
+   (autorDoComentario); papel — o do rasto (papelDoRasto).
+   Devolve: promessa da Response {ok}, 404 (o comentário não está neste
+   cartão, ou já foi removido) ou 403 (de outra pessoa). */
+async function removerComentario(env, cartaoId, comentarioId, quem, papel) {
+  const c = ID_DO_COMENTARIO.test(String(comentarioId || '')) ? await env.DB.prepare(
+    `SELECT c.id, c.autor_id, c.texto, k.numero FROM kanban_comentarios c JOIN kanban_cartoes k ON k.id = c.cartao_id
+      WHERE c.id = ? AND c.cartao_id = ? AND c.removed_at IS NULL`
+  ).bind(comentarioId, cartaoId).first() : null;
+  if (!c) return comentarioQueNaoExiste();
+  if (String(c.autor_id) !== String(quem.id)) return err(403, 'Só quem escreveu o comentário o pode remover.');
+  const agora = now(), texto = String(c.texto || '');
+  const detalhe = (texto.length > 120 ? texto.slice(0, 119) + '…' : texto) + ' (pílula)';
+  const r = await env.DB.batch([
+    env.DB.prepare(
+      "INSERT INTO audit_log (at, quem, nome, papel, acao, alvo, detalhe) SELECT ?, ?, ?, ?, 'kanban.comentario.remover', ?, ? FROM kanban_comentarios WHERE id = ? AND removed_at IS NULL"
+    ).bind(agora, String(quem.id), String(quem.nome || ''), String(papel || 'utilizador'), chaveDe(c.numero), detalhe, c.id),
+    env.DB.prepare('UPDATE kanban_comentarios SET removed_at = ? WHERE id = ? AND removed_at IS NULL').bind(agora, c.id),
+  ]);
+  if (!(r && r[1] && r[1].meta && r[1].meta.changes)) return comentarioQueNaoExiste();
+  return json({ ok: true });
 }
 
 /* PUT /api/qa/:id/imagem: a captura de ecrã de um ticket, com o corpo em

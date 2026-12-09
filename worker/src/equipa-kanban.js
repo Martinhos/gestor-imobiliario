@@ -205,20 +205,54 @@ function kbPassosDoTexto(texto) {
   }).filter(function (x) { return x.passos || x.texto; });
   return algum ? blocos : null;
 }
+/* As ligações de um texto do cartão (KAN-243): a cópia, letra a letra, de
+   lib/kanban.js:ligacoesDoTexto (o testes/kanban-subtickets.test.js obriga as
+   duas a serem iguais). «{texto|/caminho}» e «{texto|https://…}» são
+   ligações com esse texto, e um https:// solto também, sem a pontuação do
+   fim; nada mais.
+   Recebe: texto — o texto (qualquer valor).
+   Devolve: os pedaços, cada um {texto} ou {texto, href, fora}. */
+function kbLigacoesDoTexto(texto) {
+  var t = String(texto == null ? '' : texto), out = [], i = 0, m;
+  var re = /\{([^{}|\n]+)\|(\/(?!\/)[^\s{}|]*|https:\/\/[^\s{}|]+)\}|https:\/\/[^\s<>"'{}|]+/g;
+  while ((m = re.exec(t))) {
+    var nome = m[1] ? m[1].trim() : '';
+    var href = m[1] ? m[2] : m[0].replace(/[.,;:!?»)]+$/, '');
+    if (href.length < (href.charAt(0) === '/' ? 1 : 9) || (m[1] && !nome)) continue;
+    if (m.index > i) out.push({ texto: t.slice(i, m.index) });
+    out.push({ texto: m[1] ? nome : href, href: href, fora: href.charAt(0) !== '/' });
+    i = m[1] ? re.lastIndex : m.index + href.length;
+    re.lastIndex = i;
+  }
+  if (i < t.length) out.push({ texto: t.slice(i) });
+  return out;
+}
+/* Um pedaço de texto em HTML, escapado, com as ligações (kbLigacoesDoTexto)
+   em <a class="kb-ligacao">: um caminho da app no mesmo separador, um
+   endereço de fora num separador novo, sem o Referer.
+   Recebe: t — o texto.
+   Devolve: o HTML. */
+function kbComLigacoes(t) {
+  return kbLigacoesDoTexto(t).map(function (x) {
+    if (!x.href) return esc(x.texto);
+    return '<a class="kb-ligacao" href="' + esc(x.href) + '"' + (x.fora ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + esc(x.texto) + '</a>';
+  }).join('');
+}
 /* Um texto do cartão aberto (a descrição, um comentário) em HTML: como
    sempre, num parágrafo com as mudanças de linha, quando não tem passos; com
    passos (KAN-159: kbPassosDoTexto, a regra de lib/kanban.js:passosDoTexto),
    um parágrafo por bloco e os passos numa lista numerada (.kb-passos), com o
-   começo do bloco («O que testar:») por cima.
+   começo do bloco («O que testar:») por cima. As ligações (KAN-243,
+   kbComLigacoes) tocam-se nos parágrafos e nos passos.
    Recebe: texto — o texto; cls — a classe dos parágrafos ('kb-texto', 'ms-texto').
    Devolve: o HTML. */
 function kbTextoHtml(texto, cls) {
-  var p = function (t) { return '<p class="' + cls + '">' + esc(t) + '</p>'; };
+  var p = function (t) { return '<p class="' + cls + '">' + kbComLigacoes(t) + '</p>'; };
   var blocos = kbPassosDoTexto(texto);
   if (!blocos) return p(String(texto == null ? '' : texto));
   return '<div class="kb-texto-passos">' + blocos.map(function (b) {
     if (!b.passos) return p(b.texto);
-    return (b.antes ? p(b.antes) : '') + '<ol class="kb-passos">' + b.passos.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>';
+    return (b.antes ? p(b.antes) : '') + '<ol class="kb-passos">' + b.passos.map(function (x) { return '<li>' + kbComLigacoes(x) + '</li>'; }).join('') + '</ol>';
   }).join('') + '</div>';
 }
 // O caminho da API de um cartão.
@@ -1557,6 +1591,7 @@ const CSS_KB_QUADRO = `/* ---- o segmentado das colunas (só no telemóvel) ----
 .kb-passos{margin:0;padding:0 0 0 1.7em;display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;font-size:14.5px;line-height:1.45}
 .kb-passos>li{padding-left:2px}
 .kb-passos>li::marker{font-weight:650;font-variant-numeric:tabular-nums}
+.kb-ligacao{color:var(--accent);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .kb-origem-tit{display:flex;flex-wrap:wrap;gap:6px}
 .kb-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .kb-lista>li+li{border-top:1px solid var(--line)}
@@ -1606,7 +1641,7 @@ a.kb-ficheiro-a:active{background:var(--press)}
    em baixo, as duas saídas do aceitar, o «Enviar para produção» (o primário)
    mais largo; quando não cabem lado a lado, cada uma na sua linha */
 .kb-p-decidir{position:sticky;bottom:0;z-index:3;margin-top:auto;display:flex;flex-direction:column;gap:8px;
-  padding:10px 18px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+  padding:10px 18px calc(12px + var(--inset-bottom));background:var(--card);border-top:1px solid var(--line)}
 .kb-p-decidir-linha{display:flex;align-items:center;gap:10px}
 .kb-p-decidir-linha .kb-p-decidir-txt{flex:1 1 auto;min-width:0}
 .kb-p-decidir-linha .kb-p-comentar{flex:none;padding:0 12px}
@@ -1643,6 +1678,11 @@ a.kb-ficheiro-a:active{background:var(--press)}
 @media(max-width:1199px){
   .kb-painel-sitio{position:fixed;top:0;right:0;bottom:var(--eq-barra, 0px);z-index:40;width:min(460px,100vw);flex:none}
   .kb-painel{height:100%;max-height:none;border-radius:0;border-width:0 0 0 1px;box-shadow:var(--shadow)}
+  /* com o teclado aberto (equipa-guiao.js:janelaSegueTeclado, KAN-220), o
+     painel fica só no que se vê, e o comentário que se escreve no fundo dele
+     sobe por cima do teclado (equipa-guiao.js:campoAVista); a barra de
+     baixo está por trás do teclado */
+  html.teclado-aberto .kb-painel-sitio{top:var(--vv-topo,0px);bottom:auto;height:var(--vv-alto,100dvh)}
 }
 
 /* ---- o telemóvel: uma coluna de cada vez, o segmentado e a folha inteira ---- */
@@ -1666,7 +1706,7 @@ a.kb-ficheiro-a:active{background:var(--press)}
   .kb-painel{border-width:0;box-shadow:none}
   .kb-painel.kb-entra{animation-name:kbFolhaEntra}
   .kb-painel.kb-sai{animation-name:kbFolhaSai}
-  .kb-p-cab{padding:calc(6px + env(safe-area-inset-top)) 6px 6px 16px}
+  .kb-p-cab{padding:calc(6px + var(--inset-top)) 6px 6px 16px}
   .kb-p-corpo{padding:14px 16px 24px}
   /* a folha acaba em cima da barra de baixo, que já guarda a zona segura */
   .kb-p-decidir{padding:10px 16px 12px}

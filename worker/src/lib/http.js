@@ -27,9 +27,9 @@ export const CSP_ANEXO = "default-src 'none'; img-src 'self' data: blob:; style-
 
 /* A CSP das páginas que o próprio worker escreve: a landing, os documentos
    legais, os docs, o back office e a entrada de teste. É a CSP geral do
-   index.js sem os sha256 da app nem o da folha do Google — nenhuma destas
+   index.js sem os sha256 da app nem os da folha do Google — nenhuma destas
    páginas traz script em linha nem desenha o botão de entrada com Google, por
-   isso nenhum dos três aqui é preciso —, e mais nada diferente: nenhuma das
+   isso nenhum deles aqui é preciso —, e mais nada diferente: nenhuma das
    duas tem 'unsafe-inline', e
    estas páginas não trazem script nem folha escritos no HTML, nem on…= nem
    atributo de estilo. O JavaScript e o CSS vêm de ficheiros da mesma origem,

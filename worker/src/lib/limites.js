@@ -55,6 +55,10 @@ export const LIMITES = {
   'aviso:': { o: 'avisos dos tetos da Cloudflare', quem: 'nenhum', fora: true },
   'rp:': { o: 'relatos de erro da app', quem: 'conta', fora: true },
   'rpa:': { o: 'relatos de erro sem sessão', quem: 'ip', fora: true },
+  // a ligação do calendário do telemóvel (rotas/calendario.js, KAN-227)
+  'cal:': { o: 'leituras da ligação do calendário', quem: 'ip' },
+  'calc:': { o: 'leituras da ligação do calendário de uma conta', quem: 'conta' },
+  'calt:': { o: 'ligações do calendário criadas ou trocadas', quem: 'conta' },
 };
 
 /* O ticket que um limite atingido abre: a mensagem, estável por limite e por
@@ -189,7 +193,7 @@ async function relatarLimite(env, key, limit, windowSec, t, fim) {
     }
   } catch (e) { /* um relato que falha não muda o 429 */ }
   if (aviso) {
-    await avisarDoLimite(env, limiteEmbed(Object.assign(aviso, { message: msg, detail: detalhe, user_id: r.userId, created_at: t })));
+    await avisarDoLimite(env, limiteEmbed(Object.assign(aviso, { message: msg, detail: detalhe, user_id: r.userId, created_at: t }), env));
   }
 }
 

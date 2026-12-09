@@ -37,24 +37,86 @@ CW.ticketsDeNovo = function () {
   render();
 };
 
+/* O dia de um instante, em dd/mm/aaaa, no dia LOCAL e não no de UTC: um
+   pedido das 23h30 de Lisboa aparecia com o dia seguinte.
+   Recebe: ms — o instante em milissegundos.
+   Devolve: a data (texto). */
+function diaDoPedidoAjuda(ms) {
+  var d = new Date(ms);
+  return dPT(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
+}
+
+/* O selo do estado e «Problema · 12/10/2026», a cabeça de um pedido na
+   linha e na janela de leitura. O estado vê-se pela cor do texto do selo
+   (estilos.css:.badge), que o escuro forçado não apaga.
+   Recebe: x — o pedido, como vem da API; resto (opcional) — HTML a seguir à data.
+   Devolve: o HTML da cabeça (texto). */
+function cabecaDoPedidoAjuda(x, resto) {
+  var st = TK_STATUS[x.status] || TK_STATUS.criado;
+  return '<span class="aj-pedido-cab"><span class="badge' + (st.cor ? ' ' + st.cor : '') + '">' + st.label + '</span>' +
+    '<span class="small num">' + (x.kind === 'sugestao' ? 'Sugestão' : 'Problema') + ' · ' + diaDoPedidoAjuda(x.created_at) + '</span>' +
+    (resto || '') + '</span>';
+}
+
 /* Um pedido ao suporte como linha do cartão «Os teus pedidos» (o canvas
    M-Ajuda): o selo do estado e «Problema · 12/10/2026» numa linha, o
-   assunto por baixo, e a resposta da equipa, quando há, numa caixa à parte.
-   Recebe: x — o pedido, como vem da API ({subject, kind, status, created_at, reply}).
+   assunto por baixo, e a última resposta da equipa, quando há, numa caixa à
+   parte. A linha é um botão: tocar abre o pedido inteiro, só de leitura
+   (ajuda.js:CW.pedidoAbrir — ler primeiro, KAN-229). É um <button>, por isso
+   só leva spans (estilos.css, o bloco da Ajuda, dá-lhes o bloco).
+   Recebe: x — o pedido, como vem da API ({id, subject, kind, status, created_at, reply}).
    Devolve: o HTML da linha (texto). */
 function linhaDoPedidoAjuda(x) {
-  var st = TK_STATUS[x.status] || TK_STATUS.criado;
-  var d = new Date(x.created_at);
-  /* o dia LOCAL, e nao o de UTC: um pedido das 23h30 de Lisboa aparecia com
-   o dia seguinte */
-  var data = dPT(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
-  return '<div class="aj-pedido">' +
-    '<div class="aj-pedido-cab"><span class="badge' + (st.cor ? ' ' + st.cor : '') + '">' + st.label + '</span>' +
-      '<span class="small num">' + (x.kind === 'sugestao' ? 'Sugestão' : 'Problema') + ' · ' + data + '</span></div>' +
-    '<p class="aj-pedido-tit">' + esc(x.subject) + '</p>' +
-    (x.reply ? '<div class="aj-resposta"><b>Equipa Rendorium:</b> ' + esc(x.reply) + '</div>' : '') +
-    '</div>';
+  return '<button type="button" class="aj-pedido" data-toca="camada" data-click="CW.pedidoAbrir(\'' + jsq(x.id) + '\')">' +
+    cabecaDoPedidoAjuda(x, ic('chevR', 18)) +
+    '<span class="aj-pedido-tit">' + esc(x.subject) + '</span>' +
+    (x.reply ? '<span class="aj-resposta"><b>Equipa Rendorium:</b> ' + esc(x.reply) + '</span>' : '') +
+    '</button>';
 }
+
+/* O corpo da janela de leitura de um pedido: a cabeça (estado, tipo e data),
+   o assunto, o que a pessoa escreveu, e as respostas da equipa pela ordem em
+   que foram dadas, cada uma com o dia e a hora (o fio do GET /api/tickets,
+   rotas/tickets.js:comAsRespostas; sem ele, a reply). Sem resposta, diz que
+   ainda não há e onde ela vai chegar.
+   Recebe: x — o pedido, como vem da API.
+   Devolve: o HTML do corpo (texto). */
+function corpoDoPedidoAjuda(x) {
+  var rs = (x.respostas && x.respostas.length) ? x.respostas
+    : (x.reply ? [{ texto: x.reply, at: x.updated_at }] : []);
+  var hora = function (ms) {
+    var d = new Date(ms);
+    return diaDoPedidoAjuda(ms) + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  };
+  return '<div class="aj-ler">' +
+    cabecaDoPedidoAjuda(x) +
+    '<p class="aj-ler-tit">' + esc(x.subject) + '</p>' +
+    '<div class="aj-ler-bloco"><div class="flabel">' + textosDoPedido(x.kind).rotulo + '</div>' +
+      '<p class="aj-ler-texto">' + esc(x.body || '') + '</p></div>' +
+    '<div class="aj-ler-bloco"><div class="flabel">' + (rs.length === 1 ? 'Resposta da equipa' : 'Respostas da equipa') + '</div>' +
+      (rs.length
+        ? rs.map(function (r) {
+          return '<div class="aj-resposta aj-ler-resp"><span class="small num">' + (r.at ? hora(r.at) : '') + '</span>' +
+            '<p class="aj-ler-texto">' + esc(r.texto) + '</p></div>';
+        }).join('')
+        : '<p class="hint aj-ler-sem">Ainda sem resposta. Quando a equipa responder, a resposta aparece aqui e chega-te por email.</p>') +
+    '</div></div>';
+}
+
+/* Abre um pedido de «Os teus pedidos» numa janela de leitura (a ficha da
+   casa, componentes.js:abrirFicha, sem «Editar»: um pedido enviado não se
+   muda). O corpo é uma função, para a janela se refrescar quando os pedidos
+   voltarem do servidor com uma resposta nova (componentes.js:refrescarFichas).
+   Recebe: id — o id do pedido.
+   Devolve: nada — abre a janela (ou não faz nada, se o pedido já não está na lista). */
+CW.pedidoAbrir = function (id) {
+  var achar = function () { return (CW.tickets || []).filter(function (x) { return x.id === id; })[0] || null; };
+  if (!achar()) return;
+  abrirFicha({
+    titulo: 'Pedido ' + '#' + String(id).replace(/-/g, '').slice(0, 8).toUpperCase(),
+    corpo: function () { var x = achar(); return x ? corpoDoPedidoAjuda(x) : ''; },
+  });
+};
 
 /* O cabeçalho de uma secção da Ajuda: o título e, à direita, uma nota ou
    uma ação.
@@ -181,7 +243,9 @@ function textosDoPedido(kind) {
    se escreveu), o assunto e a descrição com o contador de caracteres, e a
    nota do que vai junto com o pedido. Os dois campos são obrigatórios (o
    sendTicket recusa-os vazios); os placeholders são exemplos, e o que era
-   instrução passou para a nota debaixo da caixa.
+   instrução passou para a nota debaixo da caixa. A caixa da descrição
+   (.tk-desc) tem a medida dela no bloco da Ajuda do estilos.css: com o
+   teclado aberto encolhe para caber no que se vê da janela (KAN-228).
    Recebe: kind — 'problema' ou 'sugestao', o tipo com que abre.
    Devolve: nada — abre o modal. */
 CW.newTicket = function (kind) {
@@ -195,7 +259,7 @@ CW.newTicket = function (kind) {
     '<div class="segm tk-tipo" role="radiogroup" aria-label="Tipo de pedido">' + opcao('problema', 'Problema') + opcao('sugestao', 'Sugestão') + '</div>' +
     '<div class="tk-campo"><label>Assunto <span class="req">*</span><input id="tk_s" maxlength="140" placeholder="Ex: ' + tx.assunto + '" autocomplete="off"></label>' +
       '<span class="small num tk-conta" id="tk_s_n" aria-hidden="true">0 / 140</span></div>' +
-    '<div class="tk-campo"><label><span class="rotulo-txt" id="tk_b_rot">' + tx.rotulo + '</span> <span class="req">*</span><textarea id="tk_b" class="u-minh-130px" maxlength="4000" ' +
+    '<div class="tk-campo"><label><span class="rotulo-txt" id="tk_b_rot">' + tx.rotulo + '</span> <span class="req">*</span><textarea id="tk_b" class="tk-desc" maxlength="4000" ' +
       'placeholder="Ex: ' + tx.exemplo + '"></textarea></label>' +
       '<div class="hint u-m-n4px-0-0" id="tk_nota">' + tx.nota + '</div>' +
       '<span class="small num tk-conta" id="tk_b_n" aria-hidden="true">0 / 4000</span></div>' +

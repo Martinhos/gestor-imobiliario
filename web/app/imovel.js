@@ -502,8 +502,9 @@ function imvGravarFormulario(id){
   const antes=historia?loanStartsAntes(prop(pForm.id)):null;   /* antes de trocar o objeto na db */
   const i=db.properties.findIndex(x=>x.id===pForm.id);
   if(i<0)db.properties.push(pForm);else db.properties[i]=pForm;
-  /* os planeados da ficha (IMI, condomínio, seguro) e os das hipotecas são dos Planeados */
-  if(servicoLigado('recurring')){syncPropRecs(pForm);syncAllLoanRecs()}
+  /* os planeados da ficha (IMI, condomínio, seguro) e os das hipotecas são dos
+     Planeados; o IMI dos outros imóveis dos mesmos donos segue a nota deles (KAN-231) */
+  if(servicoLigado('recurring')){syncPropRecs(pForm);syncImiDosOutros(pForm.id);syncAllLoanRecs()}
   save();closeModal();render();
   const casa=pForm;
   if(historia)perguntarPrestacoesEmFalta(casa,antes);
@@ -816,14 +817,18 @@ function imvHipotecas(p){
   }).join('');
 }
 /* O cartão das despesas fixas (o IMI, o condomínio e o seguro da ficha), que
-   viram planeados: uma linha por despesa com quando se paga e quanto. É dos
-   Planeados, e vê-o quem é dono ou vê planeados.
+   viram planeados: uma linha por despesa com quando se paga e quanto. Os
+   meses do IMI são os dos planeados que o imóvel tem (os que se pedem, também
+   num imóvel de outra conta); sem eles, os das prestações pela nota de cada
+   dono (planeados.js:imiPlanoDaCasa, KAN-231). É dos Planeados, e vê-o quem
+   é dono ou vê planeados.
    Recebe: p — o imóvel; c — o cargo (acessos.js:cargoDe).
    Devolve: o HTML do cartão, ou '' sem nenhuma despesa fixa. */
 function imvFixas(p,c){
   if(!servicoLigado('recurring')||!(c.dono||pode(p.id,'rec.view')))return '';
-  const curto=m=>nomeDoMes(m).slice(0,3);
-  const imi=p.imi>0?imiPrestacoes(p.imi).map(x=>curto(x.mes)).join(' · '):'';
+  const curto=m=>nomeDoMes(m).slice(0,3),ja=propRecsOf(p,'imi');
+  const meses=ja.length?[...new Set(ja.map(r=>Number(String(r.next).slice(5,7))).filter(m=>m>=1&&m<=12))].sort((a,b)=>a-b):imiPlanoDaCasa(p).prestacoes.map(x=>x.mes);
+  const imi=p.imi>0?meses.map(curto).join(' · '):'';
   const linhas=[p.imi>0?['IMI',imi,euro2(p.imi)+'/ano']:null,p.condominio>0?['Condomínio','dia 1',euro2(p.condominio)+'/mês']:null,
     p.seguro>0?['Seguro',p.seguroMes?'fim de '+curto(p.seguroMes):'uma vez por ano',euro2(p.seguro)+'/ano']:null].filter(Boolean);
   if(!linhas.length)return '';
@@ -1016,24 +1021,61 @@ function nomeDoMes(m){return ['janeiro','fevereiro','março','abril','maio','jun
 /* A frase das prestações do IMI, que o grupo das despesas fixas escreve
    enquanto se escreve o valor: «IMI 400,00 €/ano em 2 prestações de
    200,00 €, no fim de maio e de novembro, para confirmares na data.» As
-   prestações são as da lei (planeados.js:imiPrestacoes): só se pede com os
-   Planeados ligados, que é quando o grupo existe (fixasSect).
-   Recebe: v — o IMI do ano (número ou o texto do campo).
+   prestações são as da lei: com o imóvel, as que os planeados dele levam
+   (planeados.js:imiPrestacoesDaCasa, KAN-231) — pela nota de cada dono, com
+   os imóveis que estão na app, e a frase diz de que nota vêm
+   (imvFraseDasNotas); num imóvel que outra conta criou, os meses que essa
+   conta escolheu, e a frase di-lo —; sem ele, só pelo valor
+   (planeados.js:imiPrestacoes). Só se pede com os Planeados ligados, que é
+   quando o grupo existe (fixasSect).
+   Recebe: v — o IMI do ano (número ou o texto do campo); p (opcional) — o
+   imóvel do formulário (o pForm), com os donos e as quotas dele.
    Devolve: a frase (texto, por escapar); '' sem IMI. */
-function imvFraseImi(v){
+function imvFraseImi(v,p){
   const imi=Math.round((typeof v==='number'?v:num(v))*100)/100;
   if(!(imi>0)||!servicoLigado('recurring'))return '';
-  const ps=imiPrestacoes(imi),meses=listaE(ps.map((x,i)=>(i?'de ':'')+nomeDoMes(x.mes)));
-  if(ps.length===1)return `IMI ${euro2(imi)}/ano numa só prestação, no fim de ${meses}, para confirmares na data.`;
+  const plano=p?imiPrestacoesDaCasa(Object.assign({},p,{imi})):null;
+  const ps=plano?plano.prestacoes:imiPrestacoes(imi),meses=listaE(ps.map((x,i)=>(i?'de ':'')+nomeDoMes(x.mes)));
+  const notas=!plano?'':' '+(plano.daOutraConta?`As prestações são as que a conta de ${imvNomeDoDono(p)||'quem o criou'} escolheu, pela nota de cobrança do IMI de cada dono com os imóveis que ela conhece.`
+    :imvFraseDasNotas(plano.donos,imi));
+  if(ps.length===1)return `IMI ${euro2(imi)}/ano numa só prestação, no fim de ${meses}, para confirmares na data.`+notas;
   const iguais=ps.every(x=>Math.abs(x.amount-ps[0].amount)<0.005);
-  return `IMI ${euro2(imi)}/ano em ${ps.length} prestações ${iguais?'de '+euro2(ps[0].amount):'('+listaE(ps.map(x=>euro2(x.amount)))+')'}, no fim de ${meses}, para confirmares na data.`;
+  return `IMI ${euro2(imi)}/ano em ${ps.length} prestações ${iguais?'de '+euro2(ps[0].amount):'('+listaE(ps.map(x=>euro2(x.amount)))+')'}, no fim de ${meses}, para confirmares na data.`+notas;
 }
-/* O campo do IMI mudou: reescreve a frase das prestações por baixo.
+/* De que nota do IMI vêm as prestações (KAN-231): a AT junta numa nota todos
+   os prédios de cada pessoa, e as prestações são as do total dela (CIMI art.
+   119.º n.º 1 e art. 120.º n.º 1). A app só conhece os imóveis que estão
+   nela, e a frase di-lo: com um dono só este imóvel, que a nota na app só
+   tem este; com mais imóveis, quanto soma; com vários donos, a nota de cada
+   um e em quantas prestações. Começa sempre por dizer o que é a nota de
+   cobrança (IMV_NOTA_DE_COBRANCA): a palavra sozinha não se percebia.
+   Recebe: donos — os de planeados.js:imiPlanoDaCasa ({nome, eu, parte, total,
+   n}); imi — o IMI do imóvel (euros).
+   Devolve: a frase (texto, por escapar); '' sem donos. */
+function imvFraseDasNotas(donos,imi){
+  if(!donos.length)return '';
+  const quem=d=>d.nome||'outro dono',dele=d=>d.eu?'A tua':'A de '+quem(d);
+  if(donos.length===1){
+    const d=donos[0];
+    return IMV_NOTA_DE_COBRANCA+' '+(Math.abs(d.total-imi)<0.005?`${dele(d)}, na app, só tem este imóvel.`
+      :`${dele(d)} soma ${euro2(d.total)} com os imóveis que estão na app.`);
+  }
+  /* o número e a palavra não se separam no fim de uma linha (o espaço que não quebra) */
+  const cada=donos.map(d=>(d.eu?'a tua':'a de '+quem(d))+', '+euro2(d.total)+' ('+(d.n===1?'uma\u00a0prestação':d.n+'\u00a0prestações')+')');
+  return `${IMV_NOTA_DE_COBRANCA} Cada dono paga a sua parte na sua, com os imóveis que estão na app: ${listaE(cada)}.`;
+}
+/* O que é a nota de cobrança do IMI, dito da primeira vez que a frase das
+   prestações fala dela (KAN-231: «O que é a nota do IMI?»): o documento que a
+   AT manda a cada dono, com todos os prédios dele (CIMI art. 119.º n.º 1), e
+   cujo total diz as prestações (art. 120.º n.º 1). */
+const IMV_NOTA_DE_COBRANCA='A AT manda a cada dono uma só nota de cobrança do IMI, com todos os prédios dele, e as prestações dependem do total.';
+/* O campo do IMI mudou: reescreve a frase das prestações por baixo, com os
+   donos do imóvel do formulário (pForm).
    Recebe: v — o texto do campo.
    Devolve: nada — mexe só na frase. */
 function imvImiMudou(v){
   const e=document.getElementById('imv_imi_frase');if(!e)return;
-  const t=imvFraseImi(v);e.textContent=t;e.classList.toggle('u-d-none',!t);
+  const t=imvFraseImi(v,pForm);e.textContent=t;e.classList.toggle('u-d-none',!t);
 }
 /* Um valor em euros como entra num campo do formulário: com a vírgula
    decimal da app («154277,2») e não com o ponto do JavaScript («154277.2»),
@@ -1053,7 +1095,7 @@ function imvEurosNoCampo(v){const n=Number(v)||0;return n?dec(r2(n)):''}
 function fixasSect(){
   if(!servicoLigado('recurring'))return '';
   const p=pForm,meses=[{v:0,label:'O mês em que o guardares'}].concat([...Array(12)].map((_,i)=>({v:i+1,label:nomeDoMes(i+1)})));
-  const frase=imvFraseImi(p.imi),cond=imvFraseCondominio(p.condominio),imi=!imvSubAtivo(p)||p.imi>0;
+  const frase=imvFraseImi(p.imi,p),cond=imvFraseCondominio(p.condominio),imi=!imvSubAtivo(p)||p.imi>0;
   /* o seguro e o mês dele numa fila à parte: no telemóvel ela passa a uma
      coluna (estilos.css:.imv-2col-largo), porque «O mês em que o guardares»
      não cabe em meia coluna e cortado não se lê */
@@ -1068,8 +1110,9 @@ function fixasSect(){
         <label>Mês do seguro${sel('p_seguroMes',p.seguroMes||0,meses,'','rascunho')}</label></div>
       <p class="imv-frase num${frase?'':' u-d-none'}" id="imv_imi_frase" aria-live="polite">${esc(frase)}</p>
       <div class="hint">Cada valor cria um planeado que pede confirmação na data, e o valor vive aqui: apagar o planeado apaga-o daqui.
-        ${imi?`O IMI é o do prédio todo: havendo mais donos, a soma das notas de todos.
+        ${imi?`O IMI é o do prédio todo: havendo mais donos, a soma do que cada um paga.
         O IMI sai nas prestações da lei: até 100 € numa só, em maio; de 100 a 500 € em maio e novembro; acima de 500 € em maio, agosto e novembro — no último dia do mês.
+        A AT manda a cada dono uma só nota de cobrança do IMI, com todos os prédios dele, e as prestações contam-se pelo total dela; a app soma os imóveis que estão nela.
         `:''}O condomínio no dia 1 de cada mês; o seguro uma vez por ano, no fim do mês escolhido.</div></div>`;
 }
 /* A regra do fundo comum de reserva por baixo do condomínio (N044): a quota
@@ -1142,15 +1185,19 @@ function imvSubSect(p){
 }
 /* A parte da casa de cada quarto, num imóvel por quartos (KAN-152, decisão
    do Martinho de 2026-11-27: uma parte por quarto). Os gastos da casa inteira
-   (o IMI, o condomínio, as obras) só contam na parte arrendada (CIRS art. 41.º
-   n.º 1 e n.º 4: pelo VPT ou, na falta, pela área — um quarto não tem VPT
-   próprio, por isso a área): a de cada quarto é a área dele com a sua parte
-   das zonas comuns, sobre a área da casa. A Declaração soma, dia a dia, as
+   (o IMI, o condomínio, as obras) só contam na parte arrendada: abatem-se
+   «relativamente a cada prédio ou parte de prédio» (CIRS art. 41.º n.º 1).
+   A lei não diz como se reparte uma casa por quartos (o n.º 4 é o da parte
+   com utilização independente, e só para o condomínio; um quarto não é
+   isso), por isso a área, o critério prudente que o guia dos quartos também
+   diz (worker/src/guias/arrendar-quartos.js, KAN-234): a de cada quarto é a
+   área dele com a sua parte das zonas comuns, sobre a área da casa. A
+   Declaração soma, dia a dia, as
    dos quartos com contrato (fisco-resumo.js:fiscoParteArrendadaDoAno); os
    quartos sem parte dividem em partes iguais o que sobra até 100 %, e sem
    nenhuma escrita cada quarto conta 1/n. */
 const IMV_PARTE_QUARTO_AJUDA={titulo:'Parte da casa de cada quarto',
-  texto:'A parte da casa de um quarto é a área dele com a sua parte das zonas comuns (a cozinha, a sala, as casas de banho), sobre a área da casa toda. Os gastos da casa inteira, como o IMI, o condomínio ou as obras, só contam na parte dos quartos com contrato, dia a dia (CIRS art. 41.º n.º 4). Os quartos somam até 100 %: o que fica de fora é a parte que não arrendas. Em branco, os quartos sem parte dividem em partes iguais o que sobra até 100 %; sem nenhuma escrita, cada quarto conta o mesmo.'};
+  texto:'A parte da casa de um quarto é a área dele com a sua parte das zonas comuns (a cozinha, a sala, as casas de banho), sobre a área da casa toda. Os gastos da casa inteira, como o IMI, o condomínio ou as obras, só contam na parte dos quartos com contrato, dia a dia: abatem-se «relativamente a cada prédio ou parte de prédio» (CIRS art. 41.º n.º 1). A lei não diz como se reparte uma casa por quartos; a área é um critério prudente, e guarda a conta que fizeste. Os quartos somam até 100 %: o que fica de fora é a parte que não arrendas. Em branco, os quartos sem parte dividem em partes iguais o que sobra até 100 %; sem nenhuma escrita, cada quarto conta o mesmo.'};
 /* A parte de um quarto como o formulário a lê: um número em ]0, 100] ao
    centésimo, null em branco, ou NaN quando o que está escrito não serve
    (imvPartesErro diz porquê).
@@ -2585,6 +2632,8 @@ function delProp(id){
     db.contracts=db.contracts.filter(x=>x.propertyId!==id);
     db.transactions=db.transactions.filter(x=>x.propertyId!==id);
     const lotesAntes=acertarLotesSemImovel(id,copia.txs);
+    /* sem ele, a nota do IMI dos donos é outra: as prestações dos outros imóveis seguem-na (KAN-231) */
+    if(servicoLigado('recurring'))syncImiDosOutros(id);
     save();closeAllModals();render();
     comDesfazer('Imóvel apagado.',()=>{
       db.properties.push(copia.p);
@@ -2592,6 +2641,7 @@ function delProp(id){
       /* as partes que ficaram voltam a ser como eram, e as do imóvel voltam */
       const volta=new Map(lotesAntes.map(x=>[x.id,x]));
       db.transactions=db.transactions.map(x=>volta.get(x.id)||x).concat(copia.txs);
+      if(servicoLigado('recurring'))syncImiDosOutros(id);
     },()=>{
       (copia.p.photos||[]).forEach(f=>{idbDel(f.id).catch(()=>{});idbDel('tn_'+f.id).catch(()=>{})});
       (copia.p.loans||[]).forEach(l=>(l.files||[]).forEach(f=>idbDel(f.id).catch(()=>{})));

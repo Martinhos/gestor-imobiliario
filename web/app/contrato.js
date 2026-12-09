@@ -105,7 +105,7 @@ function ctTopoDaFicha(c,p,pzs){
   /* fora de Portugal os prazos são os da lei do país do imóvel (Roma I): a
      frase diz porquê, no lugar da oposição daqui */
   const op=fora?`<p class="small ct-op">${esc(PZ_LEI_DO_PAIS)}</p>`:isActive(c)&&c.end&&o&&dias>=0&&dias<=o.dias+30&&!pzs.some(x=>x.tipo==='oposicao')
-    ?`<p class="small ct-op">Para o contrato não renovar a ${dPT(c.end)}, o aviso ao inquilino tem de seguir até <b>${dPT(o.alvo)}</b> (${esc(ctOposicaoDias(o))}).${o.efeitos?' É a primeira renovação: a oposição só produz efeitos a '+dPT(o.efeitos)+'.':''}</p>`:'';
+    ?`<p class="small ct-op">Para o contrato não renovar a ${dPT(c.end)}, o aviso ao inquilino tem de chegar até <b>${dPT(o.alvo)}</b> (${esc(ctOposicaoDias(o))}).${o.efeitos?' É a primeira renovação: a oposição só produz efeitos a '+dPT(o.efeitos)+'.':''}</p>`:'';
   /* o termo fica na barra; o dia em que acabou mesmo (o «Terminar contrato»)
      diz-se por baixo */
   const ces=c.active===false?irsCessacao(c).data:'',termo=irsFimEfetivo(c);
@@ -2986,20 +2986,57 @@ function ctSomaMeses(iso,n){
   d.setDate(Math.min(dia,ult));
   return pzIso(d);
 }
+/* O dia em que a Lei n.º 13/2019 entrou em vigor: a renovação por três anos
+   (CC art. 1096.º n.º 1) e por cinco no não habitacional (art. 1110.º n.º 3)
+   vêm dela, e a lei não diz se valem para os contratos celebrados antes:
+   nesses, a proposta fica com a mesma duração. */
+const CT_LEI_13_2019='2019-02-13';
+/* A duração mínima da renovação automática na falta de estipulação, em
+   meses: o contrato renova-se «por períodos sucessivos de igual duração ou de
+   três anos se esta for inferior» na habitação (CC art. 1096.º n.º 1), e de
+   cinco anos no não habitacional (art. 1110.º n.º 3). Sem mínimo (0) quando o
+   contrato diz que não se renova (fisco.renovavel false: a renovação é
+   combinada), na habitação não permanente e no DHD (o art. 1096.º n.º 2 tira
+   a renovação automática aos contratos do art. 1095.º n.º 3), num imóvel fora
+   de Portugal (a lei é a do país) e num contrato celebrado antes da Lei
+   n.º 13/2019 (CT_LEI_13_2019). A finalidade por indicar conta como
+   habitação, como no resto da app.
+   Recebe: c — o contrato (aguenta null).
+   Devolve: 36, 60 ou 0. */
+function ctRenovacaoMinima(c){
+  if(!c)return 0;
+  const F=fiscoDe(c),cel=dataExiste(F.celebracao)?F.celebracao:String(c.start||'');
+  if(F.renovavel===false||pzForaDePortugal(c.propertyId)||!cel||cel<CT_LEI_13_2019)return 0;
+  return F.finalidade==='nh'?60:!F.finalidade||F.finalidade==='hp'?36:0;
+}
 /* O fim que a janela «Renovar…» propõe: o fim de agora mais a duração do
    período que acaba nele (a última renovação, ou o contrato inicial) — em
-   meses inteiros quando os há, senão em dias.
+   meses inteiros quando os há, senão em dias —, nunca abaixo da renovação
+   mínima da lei (ctRenovacaoMinima: um contrato de habitação de um ano
+   renova-se por três).
    Recebe: c — o contrato (com fim).
    Devolve: 'AAAA-MM-DD', ou '' sem fim. */
 function ctRenovacaoSugerida(c){
   if(!c||!c.end)return '';
   const fe=ctFimEfetivo(c);if(fe!==c.end)c=Object.assign({},c,{end:fe});
-  const ps=irsPeriodos(c),ult=ps[ps.length-1];
+  const ps=irsPeriodos(c),ult=ps[ps.length-1],min=ctRenovacaoMinima(c);
   const ini=ult.inicio&&ult.inicio<=c.end?ult.inicio:(c.start||'');
   const novoIni=pzAddDias(c.end,1),meses=ini?irsMeses(ini,c.end):0;
-  if(meses>0)return pzAddDias(ctSomaMeses(novoIni,meses),-1);
+  if(meses>0||min>0)return pzAddDias(ctSomaMeses(novoIni,Math.max(meses,min)),-1);
   const dias=ini?pzDias(c.end,ini)+1:0;
   return dias>0?pzAddDias(c.end,dias):pzAddAnos(c.end,1);
+}
+/* A frase por baixo da data proposta da renovação (ctRenovacaoSugerida):
+   repete a duração do período, e diz a renovação mínima da lei quando ela
+   conta.
+   Recebe: c — o contrato; acabou — true quando o período já acabou (a folha
+   do «Terminar»), false no «Renovar…».
+   Devolve: o texto. */
+function ctRenovacaoDica(c,acabou){
+  const min=ctRenovacaoMinima(c),p=acabou?'que acabou':'que agora acaba';
+  if(!min)return 'A data proposta repete a duração do período '+p+'.';
+  return 'A data proposta repete a duração do período '+p+', ou '+(min===60?'cinco':'três')+' anos se ele '+(acabou?'foi':'for')+
+    ' mais curto (Código Civil, art. '+(min===60?'1110.º':'1096.º')+').';
 }
 /* A janela pequena do «Renovar…» da ficha: a nova data de fim, já com a
    sugestão (ctRenovacaoSugerida). Vinda do «Reativar» de um contrato com o
@@ -3018,7 +3055,7 @@ function ctRenovar(id,reativar){
   openModal(re?'Reativar contrato':'Renovar contrato',`<div class="form">
     <div class="hint">${frase}</div>
     <label>Novo fim <span class="req">*</span><input id="c_renfim" type="date" value="${esc(ctRenovacaoSugerida(c))}"></label>
-    <div class="hint u-mt-n6px">A data proposta repete a duração do período que agora acaba.</div></div>`,
+    <div class="hint u-mt-n6px">${esc(ctRenovacaoDica(c,false))}</div></div>`,
     `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn primary" data-toca="dados" data-click="ctRenovarOk('${jsq(id)}',${re?1:0})">${re?'Renovar e reativar':'Renovar'}</button>`);
 }
 /* Grava a renovação da janela «Renovar…»: uma entrada nas renovações (do dia
@@ -3458,7 +3495,8 @@ function ctTerminarFolha(c,doForm,dia){
    ia a renovação — num contrato que teve redução pela duração, em branco
    (é a duração que decide a taxa, e o CC art. 1096.º deixa as partes
    combinarem outra: não se supõe); nos outros, a proposta repete o período
-   que acabou (ctRenovacaoSugerida). As seguintes, da mesma duração,
+   que acabou, ou a renovação mínima da lei se ele foi mais curto
+   (ctRenovacaoSugerida, ctRenovacaoDica). As seguintes, da mesma duração,
    registam-se até ao dia em que acabou (ctRenovacoesAte). Num imóvel fora
    de Portugal a frase não cita o Código Civil (a lei é a do país).
    Recebe: c — o contrato; termo — o termo passado ('AAAA-MM-DD').
@@ -3470,7 +3508,7 @@ function ctRenovacaoNaFolha(c,termo){
     <label>Continuou depois de ${dPT(termo)}? <span class="req">*</span>${sel('c_cesRenov','',[{v:'',label:'—'},{v:'1',label:'Sim, renovou-se'},{v:'0',label:'Não, acabou nesse dia ou antes'}],'ctCessacaoRenovMudou','rascunho')}</label>
     <div id="c_cesRenBox" hidden><div class="form">
       <label>A renovação ia até <span class="req">*</span><input id="c_cesRenFim" type="date" value="${esc(proposta)}" min="${esc(ini)}" data-change="ctCessacaoNota()"></label>
-      <div class="hint ct-colado">${red?'Vê no contrato quanto dura cada renovação: é a duração que decide a taxa do IRS.':'A data proposta repete a duração do período que acabou: confirma-a no contrato.'} Se acabou depois desse dia, as renovações seguintes, com a mesma duração, registam-se também.</div>
+      <div class="hint ct-colado">${red?'Vê no contrato quanto dura cada renovação: é a duração que decide a taxa do IRS.':esc(ctRenovacaoDica(c,true))+' Confirma-a no contrato.'} Se acabou depois desse dia, as renovações seguintes, com a mesma duração, registam-se também.</div>
     </div></div>`;
 }
 /* A resposta à pergunta da renovação mudou: com «Sim» aparece até quando ia

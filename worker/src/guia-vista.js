@@ -55,20 +55,56 @@
 
    Desde 2026-11-08 o guia é a porta do IRS na pesquisa (decisão do
    Martinho): o título, a descrição e o h1 dizem IRS, e na raiz vão os dados
-   estruturados (o caminho e o artigo). A montra leva até ele pelo botão
-   «IRS» do cabeçalho, pelo cartão e pelo rodapé; daqui volta-se a ela pelo
-   caminho no topo (Início › o guia) e pelo «Voltar ao início». */
+   estruturados (o caminho e o artigo). A montra leva até ele pelo cartão e
+   pelo rodapé; daqui volta-se a ela pelo caminho no topo e pelo «Voltar ao
+   início».
+
+   Desde 2026-12-02 (scope guias-rendas, KAN-195 e KAN-196) há mais guias, e
+   este módulo desenha-os todos (paginaGuia) a partir dos dados de cada um,
+   no formato do GUIA_IRS: o do IRS vive aqui, os outros em
+   worker/src/guias/<slug>.js, e o registo, pela ordem, em
+   worker/src/guias/indice.js. Como decidido a 2026-11-08, com o segundo
+   guia o «IRS» do cabeçalho passou a «Guias» e nasceu a página /guias
+   (paginaGuias), e o caminho de cada guia passou a Início › Guias › o nome
+   curto. Os guias novos trazem quatro blocos: a tabela (`tabela`, que no
+   telemóvel passa a cartões), a calculadora (`calculadora`, um formulário
+   GET que o servidor lê e calcula, sem JavaScript), a carta para copiar
+   (`minuta`) e o cartão da app (`app`). O corpo do guia do IRS saiu igual,
+   byte a byte (.unlazy/guias-rendas/base-guia-irs.json).
+
+   Desde 2026-12-03 (KAN-213) um guia pode ter dois campos para os motores de
+   busca e os modelos de linguagem o citarem: a `resposta` curta, duas ou três
+   frases com o número, a regra e a fonte, desenhada logo por baixo do h1
+   (respostaCurta), e de 4 a 8 `perguntas` frequentes ({p, r}), numa parte
+   própria antes das fontes (partesDaPagina), cada uma num <details> que abre
+   sem JavaScript, e no FAQPage dos dados estruturados, só na raiz, com o
+   texto sem as marcas das ligações (textoParaOsMotores). Os dois campos podem
+   faltar; quando estão, conferem-se antes de desenhar (conferirPerguntas).
+   No mesmo dia, o guia do IRS ganhou as dele e as respostas do KAN-205 (a
+   coluna do 1,02, a conservação e manutenção, a caução, os não residentes),
+   e duas correções: o Decreto-Lei n.º 68/2019 revogado a 1 de setembro de
+   2026, e as rendas isentas que, ao englobar, contam para a taxa dos outros
+   rendimentos. O Martinho verifica as regras novas antes de promover.
+
+   Ainda a 2026-12-03 (KAN-205), a resposta de uma pergunta frequente pode
+   ser uma lista de blocos em vez de um texto: parágrafos ({p}) e listas de
+   factos ({info: […]}), os mesmos blocos das partes, para uma resposta que
+   enumera (os casos, as condições, os exemplos, as colunas 01 e 02) se ler
+   como uma lista a sério. No FAQPage vai o mesmo texto, corrido
+   (textoDaResposta). */
 
 import { CSP_ESTRITA } from './lib/http.js';
 
 const APP = 'https://app.rendorium.com';
 const SITIO = 'https://rendorium.com';
+// a página com a lista dos guias (paginaGuias), a do «Guias» do cabeçalho da montra e dos guias
+export const CAMINHO_GUIAS = '/guias';
 // o endereço do guia, o mesmo em todos os hosts (index.js) e no rodapé da montra
 export const CAMINHO_GUIA = '/guias/declarar-rendas';
 // a última verificação do texto contra as fontes: a data de modificação do Article e
 // do mapa do sítio (a ficha da página escreve-a por extenso, «Verificado a», pela
 // dataPorExtenso: as duas mudam juntas)
-export const GUIA_REVISTO = '2026-11-23';
+export const GUIA_REVISTO = '2026-12-03';
 // o dia em que o guia saiu, a data de publicação do Article (não muda com as revisões)
 const GUIA_PUBLICADO = '2026-11-09';
 
@@ -94,12 +130,13 @@ export function dataPorExtenso(iso) {
    O título é o h1 (decisão do Martinho, 2026-11-09), sem o « — Rendorium»,
    que o passava dos 60. O h1 é também o título do cartão da montra
    (landing.js, que o importa) e da secção dele no rasto (equipa-guiao.js);
-   o nome curto é o do caminho, do rodapé da montra e do rasto. */
+   o nome curto é o do caminho e do rasto. Era «Guia do IRS das rendas» até
+   2026-12-02: no caminho de agora (Início › Guias › …) o «Guia» repetia-se, e
+   os outros guias também não o levam. */
 export const H1 = 'IRS das rendas: como declarar e o que podes deduzir';
-const TITULO = H1;
 const DESCRICAO = 'Vê se tens de declarar as rendas no IRS, como preencher o Anexo F e o que podes deduzir: ' +
   'IMI, condomínio, obras, seguro de renda e os documentos a guardar.';
-const NOME_CURTO = 'Guia do IRS das rendas';
+const NOME_CURTO = 'IRS das rendas';
 
 // os ícones de traço da casa (grelha de 24, traço 1.8), como os da montra
 const VISTO = 'M5 12.5l4.5 4.5L19 7';
@@ -107,9 +144,35 @@ const CRUZ = 'M6.5 6.5l11 11M17.5 6.5l-11 11';
 const AVISO = 'M12 8v5M12 16.5v.5M10.3 3.8L2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0z';
 const ESCUDO = 'M12 3l7 3v5.5c0 4.3-2.9 8-7 9.5-4.1-1.5-7-5.2-7-9.5V6z';
 const VOLTAR = 'M19 12H5M11 6l-6 6 6 6';
+// a seta de voltar ao topo (KAN-217): o mesmo desenho do «Topo» da app
+// (index.html:#toTop), a 20 px e com traço 2 (CSS_GUIA, .topo-seta .i)
+const SUBIR = 'M12 19V5M5 12l7-7 7 7';
+// a folha com as linhas de texto, a dos cartões da lista dos guias (a mesma do cartão do guia na montra)
+const DOCUMENTO = 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6';
 // a gaveta do cabeçalho (a mesma da montra, landing.js:gavetaDoCabecalho): as riscas e o chevron
 const MENU = 'M4 7h16M4 12h16M4 17h16';
 const SEGUIR = 'M9 6l6 6-6 6';
+
+/* A marca: o quadrado cobalto com a casa branca do cabeçalho da app (o
+   mesmo desenho do index.html, na .brand .marca, e da landing.js:marca),
+   e não outra marca só das páginas públicas (KAN-226). O tamanho vem do
+   CSS de cada sítio (.mark); a casa ocupa 60 % do quadrado, como na app.
+   Devolve: o HTML do <span class="mark">, escondido dos leitores de ecrã. */
+function marca() {
+  return '<span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' +
+    '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-5h5v5"/></svg></span>';
+}
+// o copiar da carta (KAN-212): a folha da frente e a de trás, a espreitar por cima e à esquerda
+const COPIAR = 'M11 9h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4';
+// o chevron de cada pergunta frequente (KAN-213): para baixo fechada, para cima aberta (roda no CSS)
+const ABRIR = 'M6 9l6 6 6-6';
+
+// a parte das perguntas frequentes (KAN-213), que a página junta antes das fontes: a chave e o título
+export const PERGUNTAS_ID = 'perguntas';
+const PERGUNTAS_TITULO = 'Perguntas frequentes';
+// quantas perguntas um guia pode ter (o contrato em .unlazy/guias-rendas/PLAN.md)
+export const PERGUNTAS_MIN = 4;
+export const PERGUNTAS_MAX = 8;
 
 /* As fontes oficiais, pela ordem do guia, cada uma com a chave (`id`) por
    que o texto, os blocos `fonte` e o `ir` a citam, e o endereço confirmado a
@@ -162,7 +225,7 @@ const SEGUIR = 'M9 6l6 6-6 6';
      janeiro de 2026;
    - dl139: art. 3.º, a retribuição mínima mensal de 2026 é 920 € (art. 2.º:
      no continente);
-   - portaria104 (e portaria104a2, no artigo): art. 2.º n.º 1, a Modelo 3 e os anexos entregam-se por
+   - portaria104 (e portaria104a2, no artigo): art. 2.º n.º 1, a declaração Modelo 3 e os anexos entregam-se por
      transmissão eletrónica de dados; art. 1.º n.º 3 a), o Anexo F e as
      instruções da Portaria 72-B/2025/1 mantêm-se em vigor;
    - entrega: a entrega do IRS no Portal das Finanças (ticket 720b5908; a
@@ -307,6 +370,33 @@ const SEGUIR = 'M9 6l6 6-6 6';
      cirs41 (n.º 5, o IMI e o selo — N094), a Lei 56/2023 (art. 50.º n.os 7 e
      8), o cirs72 (n.º 24), o anexoF (os quadros 4.2B e 10 — N155) e os
      processos 1115/2017 e 4074/2017 (a cozinha e a casa de banho — N045).
+   As da resposta curta e das perguntas frequentes (KAN-213 e KAN-205,
+   2026-12-03), abertas nesse dia (o DR no headless, a página da AT pelo
+   texto em vigor e os PDF da AT em pdftotext):
+   - anexoF: a coluna «Atualização da renda superior a 1,02?» (ano de
+     2023), só nos contratos em vigor antes de 1 de janeiro de 2022: 01 se
+     as rendas devidas e pagas em 2023 subiram acima de 1,02, 02 se não;
+   - lei19a2: art. 2.º n.º 2, o coeficiente de 1,02 em 2023; lei19a3: art.
+     3.º n.os 1, 2 e 5, o coeficiente de apoio (0,90 e abaixo) às rendas de
+     2023 desses contratos não atualizadas acima de 1,02;
+   - cirs101: n.º 1 e) 25 % e f) 10 % (45.º-C), retidos por quem tem
+     contabilidade organizada, no pagamento (n.º 8); oc20256, ponto 5, a
+     caução também, e ponto 6, a retenção dela conta no ano em que se
+     recebeu;
+   - cirs18: n.º 1 h), as rendas de imóveis em Portugal são obtidas cá;
+     rosto: os não residentes com rendas declaram, no quadro 8B; cirs72:
+     n.os 13 e 15, o englobamento por opção é dos residentes, e a opção
+     dos residentes na UE e no EEE;
+   - cirs22: n.os 4 e 7 a), os isentos que a lei manda englobar contam,
+     sem deduções, para a taxa; dl97x3 (anexo III, art. 6.º n.º 2), dl97a15
+     (n.º 2, os contratos do Programa de Apoio ao Arrendamento que se
+     mantêm), dl68a20 (n.º 2) e ebf71a (n.º 3) mandam englobá-los; os
+     74.º-A e 46.º-A do EBF não;
+   - dl97a17 e dl97a18: o DL 68/2019 revogado com efeitos a 1 de setembro
+     de 2026, a data do RSAA (a página do diploma no DR diz «Revogado»; o
+     consolidado ainda não).
+   A pesquisa inteira, com as citações à letra:
+   .unlazy/kanban-12-03/folha-2.1/pesquisa.md.
    As da parte 4, do texto do Martinho, verificadas a 2026-11-08. */
 const DR = 'https://diariodarepublica.pt/dr/';
 // os documentos consolidados do DR de onde saem os artigos (o texto inteiro, sempre na versão em vigor)
@@ -317,6 +407,7 @@ const DL97 = DR + 'legislacao-consolidada/decreto-lei/2026-1124729375';
 const NRAU = DR + 'legislacao-consolidada/lei/2006-34578375';
 const DL68 = DR + 'legislacao-consolidada/decreto-lei/2019-150114015';
 const LEI56_CONS = DR + 'legislacao-consolidada/lei/2023-222471959';
+const LEI19 = DR + 'legislacao-consolidada/lei/2022-202436963';
 const PORTARIA98A = DR + 'legislacao-consolidada/portaria/2015-71124567';
 const CIS = DR + 'legislacao-consolidada/lei/1999-34540175';
 const CIVA = DR + 'legislacao-consolidada/decreto-lei/2008-34500675';
@@ -369,10 +460,12 @@ export const FONTES = [
   { id: 'nrau', nome: 'Diário da República, Novo Regime do Arrendamento Urbano (Lei n.º 6/2006, de 27 de fevereiro), versão consolidada', url: NRAU },
   { id: 'piv28153', nome: 'AT, Informação Vinculativa, processo 28153: a taxa de 5 % dos imóveis reabilitados depois da Lei n.º 56/2023', url: AT_DOC + 'informacoes_vinculativas/EBF/PIV_28153.pdf' },
   { id: 'piv23119', nome: 'AT, Informação Vinculativa, processo 23119: a posição anterior da AT sobre a mesma taxa', url: PIV + 'PIV_23119.pdf' },
-  { id: 'dl68a20', nome: 'Diário da República, Decreto-Lei n.º 68/2019, de 22 de maio, artigo 20.º, versão consolidada', url: noArtigo(DL68, 'Artigo 20.º', 'Regime fiscal') },
+  { id: 'dl68a20', nome: 'Diário da República, Decreto-Lei n.º 68/2019, de 22 de maio, artigo 20.º, versão consolidada (o decreto-lei foi revogado com efeitos a 1 de setembro de 2026)', url: noArtigo(DL68, 'Artigo 20.º', 'Regime fiscal') },
   { id: 'ebf71a', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 71.º-A, versão consolidada', url: noArtigo(EBF, 'Artigo 71.º-A', 'Incentivos ao arrendamento habitacional a custos acessíveis e à venda de imóveis ao Estado') },
   { id: 'dl97a15', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 15.º, versão consolidada', url: noArtigo(DL97, 'Artigo 15.º', 'Norma transitória') },
-  { id: 'portaria454', nome: 'Diário da República, Portaria n.º 454/2026/1, de 13 de outubro: os limites de renda do Regime Simplificado de Arrendamento Acessível', url: P454 },
+  { id: 'dl97a17', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 17.º, versão consolidada', url: noArtigo(DL97, 'Artigo 17.º', 'Norma revogatória') },
+  { id: 'dl97a18', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 18.º, versão consolidada', url: noArtigo(DL97, 'Artigo 18.º', 'Produção de efeitos') },
+  { id: 'portaria454',nome: 'Diário da República, Portaria n.º 454/2026/1, de 13 de outubro: os limites de renda do Regime Simplificado de Arrendamento Acessível', url: P454 },
   { id: 'portaria454a7', nome: 'Diário da República, Portaria n.º 454/2026/1, artigo 7.º', url: noArtigo(P454, 'Artigo 7.º', 'Entrada em vigor e produção de efeitos') },
   { id: 'dl97x3', nome: 'Diário da República, Decreto-Lei n.º 97/2026, anexo III: o Regime Simplificado de Arrendamento Acessível, versão consolidada', url: noArtigo(DL97, 'Anexo III', 'Regime simplificado de arrendamento acessível') },
   { id: 'ebf74a', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 74.º-A, versão consolidada', url: noArtigo(EBF, 'Artigo 74.º-A', 'Transferência de imóveis de alojamento local para arrendamento') },
@@ -408,10 +501,12 @@ export const FONTES = [
   { id: 'cirs74', nome: 'Diário da República, Código do IRS, artigo 74.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 74.º', 'Rendimentos produzidos em anos anteriores') },
   { id: 'cirs78', nome: 'Diário da República, Código do IRS, artigo 78.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 78.º', 'Deduções à coleta') },
   { id: 'cimi135i', nome: 'Diário da República, Código do IMI, artigo 135.º-I, versão consolidada', url: noArtigo(CIMI, 'Artigo 135.º-I', 'Dedução em IRS') },
-  { id: 'dl68', nome: 'Diário da República, Decreto-Lei n.º 68/2019, de 22 de maio: o Programa de Arrendamento Acessível, hoje Programa de Apoio ao Arrendamento, versão consolidada', url: DL68 },
+  { id: 'dl68', nome: 'Diário da República, Decreto-Lei n.º 68/2019, de 22 de maio: o Programa de Apoio ao Arrendamento, antes Programa de Arrendamento Acessível, revogado com efeitos a 1 de setembro de 2026, versão consolidada', url: DL68 },
   { id: 'cirs55', nome: 'Diário da República, Código do IRS, artigo 55.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 55.º', 'Dedução de perdas') },
   { id: 'cirs128', nome: 'Diário da República, Código do IRS, artigo 128.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 128.º', 'Obrigação de comprovar os elementos das declarações') },
-  { id: 'cirs101b', nome: 'Diário da República, Código do IRS, artigo 101.º-B, versão consolidada', url: noArtigo(CIRS, 'Artigo 101.º-B', 'Dispensa de retenção na fonte') },
+  // o 101.º-B foi aditado pela Lei n.º 82-E/2014, e o consolidado do DR mostra primeiro o texto de 2014 dele com o
+  // mesmo título e a mesma epígrafe (5 €, só a categoria E): a ligação abre na alínea d) em vigor, que só existe uma vez
+  { id: 'cirs101b', nome: 'Diário da República, Código do IRS, artigo 101.º-B, versão consolidada', url: CIRS + '#:~:text=' + noFragmento('Os rendimentos das categorias B, E e F, sempre que o montante de cada retenção seja inferior a') },
   { id: 'dl49', nome: 'Diário da República, Decreto-Lei n.º 49/2025, de 27 de março', url: DR + 'detalhe/decreto-lei/49-2025-912653926' },
   { id: 'cirs115', nome: 'Diário da República, Código do IRS, artigo 115.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 115.º', 'Emissão de recibos e faturas') },
   { id: 'cis60', nome: 'Diário da República, Código do Imposto do Selo, artigo 60.º, versão consolidada', url: noArtigo(CIS, 'Artigo 60.º', 'Contratos de arrendamento') },
@@ -424,6 +519,13 @@ export const FONTES = [
   { id: 'piv27168', nome: 'AT, Informação Vinculativa, processo 27168: fundo comum de reserva', url: PIV + 'PIV_27168.pdf' },
   { id: 'piv23002', nome: 'AT, Informação Vinculativa, processo 23002: água, luz e gás', url: PIV + 'PIV_23002.pdf' },
   { id: 'piv28509', nome: 'AT, Informação Vinculativa, processo 28509: água, eletricidade e Internet', url: PIV + 'PIV_28509.pdf' },
+  // as fontes das perguntas frequentes (KAN-213 e KAN-205, 2026-12-03), pela ordem delas
+  { id: 'lei19a2', nome: 'Diário da República, Lei n.º 19/2022, de 21 de outubro, artigo 2.º, versão consolidada', url: noArtigo(LEI19, 'Artigo 2.º', 'Coeficiente de atualização de rendas') },
+  { id: 'lei19a3', nome: 'Diário da República, Lei n.º 19/2022, de 21 de outubro, artigo 3.º, versão consolidada', url: noArtigo(LEI19, 'Artigo 3.º', 'Apoio extraordinário ao arrendamento') },
+  { id: 'cirs101', nome: 'Diário da República, Código do IRS, artigo 101.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 101.º', 'Retenção sobre rendimentos de outras categorias') },
+  { id: 'cirs18', nome: 'Diário da República, Código do IRS, artigo 18.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 18.º', 'Rendimentos obtidos em território português') },
+  { id: 'cirs130', nome: 'Diário da República, Código do IRS, artigo 130.º: os representantes, versão consolidada', url: noArtigo(CIRS, 'Artigo 130.º', 'Representantes') },
+  { id: 'rosto', nome: 'AT, rosto da declaração Modelo 3 e instruções de preenchimento, modelo em vigor desde janeiro de 2025', url: 'https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/modelos_formularios/irs/Documents/Mod_3_rosto.pdf' },
 ];
 
 /* O conteúdo do guia. Cada secção tem o id da âncora, o título e os blocos,
@@ -470,7 +572,7 @@ const DEDUCOES = [
         'As quotas e os encargos obrigatórios do condomínio da fração arrendada, desde que tenhas sido tu a pagá-los.',
         'Se tens várias frações no mesmo prédio, só a parte da fração arrendada, calculada pela permilagem dela.',
         'As obras nas partes comuns, no ano em que o condomínio usa mesmo o dinheiro para pagar a obra, com um ' +
-          'documento do administrador que diga qual é a obra e a parte que cabe à tua fração.',
+          'documento do administrador que diga qual é a obra e a parte que toca à tua fração.',
       ] },
       { nota: 'Fundo comum de reserva', texto: 'O dinheiro que entregas ao fundo não se abate no ano em que o ' +
         'entregas, se ainda não tiver sido usado. Conta no ano em que o condomínio o usa para pagar obras que se podem ' +
@@ -587,7 +689,7 @@ const DEDUCOES = [
       'O contrato de arrendamento e os aditamentos.',
       'A declaração e os recibos do condomínio.',
       'As atas que aprovaram quotas extraordinárias ou obras.',
-      'A declaração do administrador sobre o uso do fundo de reserva e a parte da obra que cabe à tua fração.',
+      'A declaração do administrador sobre o uso do fundo de reserva e a parte da obra que toca à tua fração.',
       'O orçamento, o contrato e a fatura discriminada das obras.',
       'Fotografias do antes e do depois, sobretudo nas obras maiores.',
       'As apólices e os recibos dos seguros, com as coberturas separadas.',
@@ -609,7 +711,7 @@ const GUIA = [
   { id: 'tens-de-declarar', titulo: 'Tens de declarar?', blocos: [
     { p: 'As rendas que recebes de um prédio arrendado são rendimentos prediais, da categoria F do IRS, a não ser ' +
       'que sejam da categoria B, nos dois casos que vês mais abaixo ({artigo 8.º, n.º 1, do Código do IRS|cirs8}).' },
-    { p: 'Recebeste rendas num ano, tu ou um dependente do teu agregado? Então declara-las no IRS desse ano, na ' +
+    { p: 'Recebeste rendas num ano, tu ou um dependente do teu agregado? Então declara-las no IRS desse ano, no ' +
       'Modelo 3, com o Anexo F ({artigo 57.º|cirs57} e {instruções do Anexo F|anexoF}).' },
     // D133, D134 (2026-11-17): as rendas que saem do Anexo F, e para que anexo vão. Sem alojamento local
     // (decisão do Martinho, 2026-11-17: a app é só de arrendamento com contratos)
@@ -642,7 +744,7 @@ const GUIA = [
         // regiões autónomas; a lei não as distingue, e a AT ainda não disse qual retribuição vale nelas
         '10 % nas rendas de 2026 a 2029 de contratos só para habitação com renda mensal até 2,5 vezes o valor ' +
           'da retribuição mínima mensal prevista para 2026 (2 300 €, com a retribuição de 920 € do ' +
-          '{Decreto-Lei n.º 139/2025|dl139}), salvo se te couber uma taxa mais baixa ({artigo 45.º-C do Estatuto dos ' +
+          '{Decreto-Lei n.º 139/2025|dl139}), salvo se tiveres direito a uma taxa mais baixa ({artigo 45.º-C do Estatuto dos ' +
           'Benefícios Fiscais|ebf45c}; {Decreto-Lei n.º 97/2026, artigo 2.º, n.º 2, alínea a)|dl97a2}).',
         // D118 (2026-11-17): os 5 % da reabilitação, pela doutrina da AT, que já mudou uma vez
         '5 % nas rendas de um imóvel reabilitado, em área de reabilitação urbana ou do {Novo Regime do ' +
@@ -660,12 +762,15 @@ const GUIA = [
         'declaram-se na mesma no quadro 4.1, e o contrato identifica-se no 6D, no 6F ou no 6H ({instruções desses ' +
         'quadros do Anexo F|anexoF}):' },
       { info: [
-        'As dos contratos do Programa de Arrendamento Acessível ({Decreto-Lei n.º 68/2019, artigo 20.º|dl68a20}) e as dos ' +
+        'As dos contratos do Programa de Apoio ao Arrendamento, que nasceu como Programa de Arrendamento Acessível ' +
+          '({Decreto-Lei n.º 68/2019, artigo 20.º|dl68a20}), e as dos ' +
           'programas municipais de arrendamento a custos acessíveis ou de alojamento estudantil, depois de a isenção ' +
           'ser reconhecida ({artigo 71.º-A, n.os 3 a 6, do Estatuto dos Benefícios Fiscais|ebf71a}). Identificam-se no ' +
-          'quadro 6D. Os contratos do Programa de Arrendamento Acessível que estavam em vigor quando ele deu lugar ' +
-          'ao Regime Simplificado de Arrendamento Acessível mantêm os efeitos fiscais ({Decreto-Lei n.º 97/2026, ' +
-          'artigo 15.º, n.º 2|dl97a15}).',
+          'quadro 6D. O {Decreto-Lei n.º 68/2019|dl68} foi revogado com efeitos a 1 de setembro de 2026, a mesma data em que ' +
+          'o Regime Simplificado de Arrendamento Acessível começou a produzir efeitos ({Decreto-Lei n.º 97/2026, ' +
+          'artigos 17.º|dl97a17} e {18.º, n.º 1|dl97a18}), mas os contratos do programa que estavam em vigor à data de ' +
+          'entrada em vigor do Regime Simplificado mantêm os efeitos fiscais ({artigo 15.º, n.º 2, do mesmo ' +
+          'decreto-lei|dl97a15}). Se o teu contrato é de 2026, confirma com a AT se está abrangido.',
         'As dos contratos do Regime Simplificado de Arrendamento Acessível, desde 1 de setembro de 2026, se o ' +
           'contrato cumprir as condições dele, entre elas a renda até ao limite da tipologia no concelho, que a ' +
           '{Portaria n.º 454/2026/1|portaria454} fixou, e se o submeteres ao IHRU até 15 de janeiro do ano seguinte ao da ' +
@@ -730,6 +835,15 @@ const GUIA = [
         'Anexo F|anexoF}).' },
       { p: 'Se escolheres englobar, entram todas as rendas da categoria F desse ano, e não só as de um imóvel ' +
         '({artigo 22.º, n.º 5|cirs22}).' },
+      // KAN-205 (2026-12-03): as rendas isentas que, ao englobar, contam para a taxa dos outros rendimentos
+      { p: 'E entram também as rendas isentas do Regime Simplificado de Arrendamento Acessível, do Programa de ' +
+        'Apoio ao Arrendamento (os contratos que se mantêm) e dos programas municipais de arrendamento a custos ' +
+        'acessíveis ou de alojamento estudantil: não pagam imposto, mas contam, sem deduções, para a taxa a ' +
+        'aplicar aos teus outros rendimentos ({artigo 22.º, n.os 4 e 7|cirs22}; {Decreto-Lei n.º 97/2026, anexo ' +
+        'III, artigo 6.º, n.º 2|dl97x3}, e {artigo 15.º, n.º 2|dl97a15}; {Decreto-Lei n.º 68/2019, artigo 20.º, ' +
+        'n.º 2|dl68a20}; {artigo 71.º-A, n.º 3, do Estatuto dos Benefícios Fiscais|ebf71a}). Nos programas ' +
+        'municipais, o {n.º 8 do mesmo artigo|ebf71a} repete a regra sem falar da opção: se tens rendas destes ' +
+        'programas e não englobas, confirma com a AT.' },
     ] },
     { fonte: 'cirs72', texto: 'Fonte principal: artigo 72.º do Código do IRS, Diário da República.' },
   ] },
@@ -749,7 +863,7 @@ const GUIA = [
     { cond: [
       'As rendas pelo valor bruto, sem descontar antes os gastos.',
       'Os gastos à parte, cada um no seu campo e no imóvel certo.',
-      'Só a parte que te cabe: a da tua quota no imóvel, e só do imóvel, ou da parte dele, que esteve mesmo arrendada.',
+      'Só a tua parte: a da tua quota no imóvel, e só do imóvel, ou da parte dele, que esteve mesmo arrendada.',
       'As obras nas partes comuns no campo de conservação e manutenção, e não como uma simples quota de condomínio, ' +
         'quando a despesa foi mesmo uma obra.',
     ] },
@@ -909,6 +1023,147 @@ const GUIA = [
   { id: 'fontes', titulo: 'As fontes oficiais', blocos: [{ fontes: true }] },
 ];
 
+/* O guia do IRS no formato de todos os guias (o contrato em
+   .unlazy/guias-rendas/PLAN.md, «Os dados de um guia»), para o mesmo
+   desenho (paginaGuia) o servir como serve os outros. Os textos são os de
+   antes de 2026-12-02, tal e qual: a introdução leva a quebra de linha que a
+   página sempre teve, porque o corpo (da introdução à nota de segurança) tem
+   de sair igual, byte a byte. A nota de segurança é o `aviso`, com o nome
+   que o índice lhe dá (`indice`) e o aviso da Declaração por baixo
+   (`destaque`), à letra. */
+export const GUIA_IRS = {
+  slug: 'declarar-rendas',
+  h1: H1,
+  descricao: DESCRICAO,
+  nomeCurto: NOME_CURTO,
+  chapeu: 'Guia · IRS do senhorio',
+  sub: 'Neste guia podes encontrar se tens de declarar as rendas no IRS, como o fazer e algumas despesas que podes ' +
+    'descontar.',
+  paraQuem: 'Para ti, se és residente em Portugal e recebes rendas de imóveis em Portugal, que declaras como rendimentos ' +
+    'prediais, da categoria F, sem teres escolhido as regras da categoria B. As de um imóvel fora de Portugal vão ao ' +
+    'Anexo J.',
+  publicado: GUIA_PUBLICADO,
+  revisto: GUIA_REVISTO,
+  intro: 'Começas por ver se tens de declarar, depois onde e como, e no fim o que podes deduzir. Tudo o que\n  aqui está ' +
+    'vem da lei ou da Autoridade Tributária e Aduaneira (AT), e tens as fontes oficiais no fim.',
+  partes: GUIA,
+  // a resposta curta, por baixo do h1, e as perguntas frequentes, antes das fontes e no FAQPage
+  // (KAN-213; as perguntas 1, 3, 4 e 5 com o KAN-205): o texto da folha 2.1, 2026-12-03
+  resposta: 'As rendas de um imóvel em Portugal declaram-se no IRS do ano seguinte, de 1 de abril a 30 de junho, ' +
+    'no Modelo 3, com o Anexo F ({artigo 57.º do Código do IRS|cirs57}; {artigo 60.º, n.º 1|cirs60}). Pagam uma ' +
+    'taxa autónoma de 25 % no arrendamento habitacional e de 28 % no não habitacional, mais baixa nos contratos longos ' +
+    '({artigo 72.º|cirs72}) e nas rendas moderadas de contratos só para habitação ({artigo 45.º-C do Estatuto dos ' +
+    'Benefícios Fiscais|ebf45c}), ou as taxas gerais, se optares por englobar ({artigo 72.º, n.º 13|cirs72}). Abates às rendas os ' +
+    'gastos que pagaste para as obter, como o IMI, o imposto do selo, o condomínio, o seguro de renda e as obras de ' +
+    'conservação e manutenção, com os documentos que o provam ({artigo 41.º|cirs41}).',
+  perguntas: [
+    // KAN-205: NOVA — o Martinho verifica
+    { p: '«Atualização da renda superior a 1,02?»: o que respondo no Anexo F?',
+      // KAN-205-1 (2026-12-03): as respostas que enumeram são listas, com o mesmo texto partido
+      r: [
+        { p: 'As {instruções do Anexo F|anexoF} pedem a resposta nos contratos que já estavam em vigor antes de 1 de janeiro de 2022, e ' +
+          'sempre sobre as rendas devidas e pagas em 2023, seja qual for o ano que declaras:' },
+        { info: [
+          '01 (Sim) se foram atualizadas com um coeficiente acima de 1,02.',
+          '02 (Não) se o coeficiente foi de 1,02 ou menos, ou se a renda não subiu.',
+        ] },
+        { p: 'A pergunta vem de 2023, o ano em que a lei fixou o coeficiente de ' +
+          'atualização em 1,02 ({Lei n.º 19/2022, artigo 2.º|lei19a2}): nesses contratos, as rendas de 2023 que não ' +
+          'subiram mais do que isso podiam ter um apoio no IRS, nas condições do {artigo 3.º da mesma lei|lei19a3}: o ' +
+          'rendimento, já depois das deduções, multiplicado por um coeficiente menor do que 1, como 0,90. Num contrato mais ' +
+          'recente as {instruções|anexoF} não dizem o que assinalar: se o Portal te pedir resposta, confirma com a AT.' },
+      ] },
+    // KAN-205: as regras já estão na parte 4; a frase da Rendorium é a app (web/app/dados.js:IRS_COLUNAS)
+    { p: 'O que conta como «conservação e manutenção» no Anexo F?',
+      r: [
+        { p: 'Os gastos que mantêm ou repõem o imóvel, pagos por ti no tempo em que esteve arrendado e com os ' +
+          'documentos que o provam ({artigo 41.º, n.os 1 e 9|cirs41}; {instruções do Anexo F|anexoF}), como:' },
+        { info: [
+          'A pintura.',
+          'A reparação de paredes, tetos, pavimentos, telhado e infiltrações, da canalização e da instalação elétrica.',
+          'A reparação ou a troca das portas e janelas do imóvel.',
+          'A inspeção do gás.',
+        ] },
+        { p: 'A lista e os casos que a AT já respondeu estão em {As deduções|#deducoes}. Não contam os móveis nem os ' +
+          'eletrodomésticos, uma obra que amplia ou valoriza o imóvel pode não contar, e as obras dos 24 meses antes do ' +
+          'arrendamento têm colunas próprias ({artigo 41.º, n.os 1 e 7|cirs41}).' },
+        { p: 'No Rendorium, cada despesa que registas fica no imóvel a que pertence, e o resumo do Anexo F põe-na na ' +
+          'coluna da sua categoria, diz-te quando não é dedutível ou pede-te que a confirmes.' },
+      ] },
+    // KAN-213 (sugestões do Google: «rendimentos prediais retenção na fonte»): NOVA — o Martinho verifica
+    { p: 'As rendas têm retenção na fonte?',
+      r: [
+        { p: 'Só quando o inquilino é uma entidade que tem, ou deve ter, contabilidade organizada, como uma empresa:' },
+        { info: [
+          'Retém 25 % da renda ilíquida quando a paga, ou 10 % nas rendas com a taxa de 10 % das rendas moderadas ' +
+            '({artigo 101.º, n.os 1 e 8, do Código do IRS|cirs101}).',
+          'Não retém quando a retenção seria inferior a 25 € ({artigo 101.º-B, n.º 1, alínea d)|cirs101b}).',
+        ] },
+        { p: 'O que te retiveram declara-lo no Anexo F, na linha do contrato ({instruções do Anexo F|anexoF}). Se ' +
+          'previres receber no ano menos do que o limite do {artigo 101.º-B, n.º 1, alínea a)|cirs101b} e no ano ' +
+          'anterior não o atingiste, podes dispensar a retenção com a menção que a lei pede no recibo (o valor e a ' +
+          'menção estão na parte 3, em «O que mudou em 2025»).' },
+      ] },
+    // KAN-205: declarar já estava no guia; a retenção é NOVA — o Martinho verifica
+    { p: 'A caução declara-se no IRS? E tem retenção na fonte?',
+      r: 'Declara-se: para a AT, a caução é renda do ano em que a recebes, e entra nas rendas desse ano, na ' +
+        'linha do contrato ({Ofício-Circulado n.º 20256, ponto 4|oc20256}). Tem retenção na fonte se o inquilino ' +
+        'for uma entidade que tem, ou deve ter, contabilidade organizada, que retém sobre ela como sobre as rendas, em regra 25 % ' +
+        '({ponto 5 do mesmo ofício|oc20256}; {artigo 101.º, n.º 1, alínea e), do Código do IRS|cirs101}). ' +
+        'Quando a devolves, o que devolves pode ser abatido como gasto no Anexo F desse ano, e a retenção que ' +
+        'houve já contou no ano em que a recebeste ({ponto 6 do mesmo ofício|oc20256}).' },
+    // KAN-205: NOVA — o Martinho verifica
+    { p: 'Um não residente paga IRS pelas rendas de uma casa em Portugal?',
+      r: 'Sim: as rendas de um imóvel em Portugal são rendimentos obtidos cá, mesmo que vivas fora ({artigo ' +
+        '18.º, n.º 1, alínea h), do Código do IRS|cirs18}), e declara-las no Modelo 3, com o Anexo F, ' +
+        'assinalando no quadro 8B do rosto que és não residente ({instruções do rosto do Modelo 3|rosto}). Se ' +
+        'vives fora da União Europeia e do Espaço Económico Europeu, a lei pede-te um representante fiscal em ' +
+        'Portugal, cujo NIF indicas no mesmo quadro ({artigo 130.º do Código do IRS|cirs130}): confirma com a AT ' +
+        'se o teu caso o dispensa. ' +
+        'Pagam as mesmas taxas autónomas, 25 % no arrendamento habitacional e 28 % no não habitacional ({artigo ' +
+        '72.º, n.os 1 e 2|cirs72}). O englobamento por opção é só dos residentes (quem reside noutro país da União ' +
+        'Europeia ou do Espaço Económico Europeu tem opções próprias no quadro 8B), e o resto deste guia é ' +
+        'escrito para residentes: confirma o teu caso com a AT ({artigo 72.º, n.os 13 e 15|cirs72}).' },
+    // KAN-213 (sugestões do Google: «simulador englobamento») e a correção (b) do KAN-205: NOVA — o Martinho verifica
+    { p: 'Compensa englobar as rendas no IRS?',
+      r: [
+        { p: 'Depende dos teus outros rendimentos: ao englobar, as rendas, depois das deduções, juntam-se a eles e ' +
+          'pagam as taxas gerais, por escalões, em vez da taxa autónoma, e a opção vale para todas as rendas da ' +
+          'categoria F do ano ({artigo 22.º, n.os 1 e 5|cirs22}; {artigo 68.º|cirs68}; {artigo 72.º, n.º ' +
+          '13|cirs72}). Faz a conta aos dois cenários antes de escolher.' },
+        { p: 'Se tens rendas isentas por um destes regimes, ao englobar elas entram também, não para pagarem imposto, ' +
+          'mas para determinar a taxa dos teus outros rendimentos ({artigo 22.º, n.os 4 e 7|cirs22}; {Decreto-Lei n.º 97/2026, ' +
+          'anexo III, artigo 6.º, n.º 2|dl97x3}, e {Decreto-Lei n.º 97/2026, artigo 15.º, n.º 2|dl97a15}; ' +
+          '{Decreto-Lei n.º 68/2019, artigo 20.º, n.º 2|dl68a20}; {artigo 71.º-A, n.º 3, do Estatuto dos Benefícios ' +
+          'Fiscais|ebf71a}):' },
+        { info: [
+          'O Regime Simplificado de Arrendamento Acessível.',
+          'O antigo Programa de Apoio ao Arrendamento.',
+          'Um programa municipal de arrendamento a custos acessíveis ou de alojamento estudantil.',
+        ] },
+      ] },
+  ],
+  aviso: {
+    titulo: 'Uma nota de segurança',
+    indice: 'A nota de segurança',
+    paragrafos: [
+      'As informações vinculativas que a AT publica mostram como ela leu casos concretos. Se o teu caso for diferente, ' +
+        'ou a despesa for fora do comum, não substituem uma informação vinculativa pedida por ti. Se tiveres uma ' +
+        'despesa importante que não encaixe bem nas listas de cima, o mais seguro é não a deduzir até teres uma ' +
+        'resposta escrita da AT.',
+      'Se preparas a declaração com o resumo do IRS da Rendorium, lembra-te:',
+    ],
+    destaque: IRS_AVISO_GUIA,
+  },
+  fecho: {
+    titulo: 'As rendas e as despesas, imóvel a imóvel',
+    texto: 'A Rendorium regista cada renda e cada despesa no imóvel a que pertence, e lembra-te de cada pagamento. ' +
+      'Grátis, sem planos.',
+  },
+  fontes: FONTES,
+  calculadora: null,
+};
+
 /* Escapa texto para HTML (o conteúdo é nosso, mas um «<» ou um «&» num texto
    futuro não pode partir a página).
    Recebe: t — o texto. Devolve: o texto com & < > " escapados. */
@@ -927,9 +1182,10 @@ function icone(d, classe) {
    ícone e na classe, e também no texto escondido de cada linha — quem ouve a
    página não vê o visto nem a cruz. Os factos soltos (`info`) levam o mesmo
    ponto das condições: não dizem que se pode nem que não se pode.
-   Recebe: tipo — 'sim', 'nao', 'cond', 'info' ou 'doc'; linhas — os textos.
+   Recebe: tipo — 'sim', 'nao', 'cond', 'info' ou 'doc'; linhas — os textos;
+   cx — o guia que se desenha (desenhoDoGuia).
    Devolve: o HTML da <ul>. */
-function lista(tipo, linhas) {
+function lista(tipo, linhas, cx) {
   const ponto = '<span class="ponto" aria-hidden="true"></span>';
   const marca = {
     sim: icone(VISTO, 'sim') + '<span class="so-leitor">Podes deduzir: </span>',
@@ -939,7 +1195,7 @@ function lista(tipo, linhas) {
     info: ponto,
   }[tipo];
   return `<ul class="lista ${tipo}">
-${linhas.map((t) => `      <li>${marca}<span>${comLigacoes(t)}</span></li>`).join('\n')}
+${linhas.map((t) => `      <li>${marca}<span>${comLigacoes(t, cx)}</span></li>`).join('\n')}
     </ul>`;
 }
 
@@ -954,68 +1210,790 @@ function ligacaoExterna(url, html, classe) {
 
 /* Um texto do guia em HTML, com as referências em ligação no próprio texto
    (KAN-164: cada artigo, diploma, ofício, informação vinculativa e instrução
-   leva à fonte). No texto de GUIA e de DEDUCOES uma referência escreve-se
-   {o que se lê|chave}, com a chave da fonte em FONTES; o resto escapa-se.
-   Recebe: t — o texto. Devolve: o HTML; falha alto com uma chave que não
-   existe ou uma chaveta que sobrou (a referência ficava sem ligação). */
-function comLigacoes(t) {
-  const html = esc(t).replace(/\{([^{}|]+)\|([A-Za-z0-9]+)\}/g,
-    (_, texto, id) => ligacaoExterna(fontePorId(id).url, texto, 'ref'));
+   leva à fonte). No texto de um guia uma referência escreve-se
+   {o que se lê|chave}, com a chave de uma das fontes dele; uma parte da
+   própria página, {o que se lê|#chave} (seccaoPorId); outro guia,
+   {o que se lê|/guias/<slug>} (ligacaoParaGuia); o resto escapa-se.
+   Recebe: t — o texto; cx — o guia que se desenha (desenhoDoGuia).
+   Devolve: o HTML; falha alto com uma chave que não existe ou uma chaveta
+   que sobrou (a referência ficava sem ligação). */
+function comLigacoes(t, cx) {
+  const html = esc(t).replace(/\{([^{}|]+)\|(#[a-z0-9-]+|\/guias\/[a-z0-9-]+|[A-Za-z0-9]+)\}/g, (_, texto, id) => {
+    if (id[0] === '#') return `<a class="ref" href="#${seccaoPorId(id.slice(1), cx)}">${texto}</a>`;
+    if (id[0] === '/') return ligacaoParaGuia(id.slice(CAMINHO_GUIAS.length + 1), texto, cx);
+    return ligacaoExterna(fontePorId(id, cx).url, texto, 'ref');
+  });
   if (/[{}|]/.test(html)) throw new Error('referência do guia mal escrita: ' + t);
   return html;
 }
 
-/* As fontes oficiais, todas com o endereço confirmado a abrir.
-   Devolve: o HTML da <ul> das fontes. */
-function listaDeFontes() {
+/* Uma ligação para outro guia, no texto: {o nome do guia|/guias/<slug>}
+   (KAN-225, ticket de QA do Martinho: «O nome do guia em referência deve
+   ter um link que leva o utilizador para lá. Abre uma nova aba»). Abre
+   noutra aba, como as fontes, para quem lê não perder o sítio onde estava;
+   é do mesmo sítio, por isso leva só o noopener, sem o noreferrer das
+   fontes de fora. O registo vem do index.js (op.guias): este módulo não
+   importa o indice.js, que importa daqui o do IRS.
+   Recebe: slug — o endereço do guia, depois de /guias/; html — o texto da
+   ligação, já escapado; cx — o guia que se desenha.
+   Devolve: o HTML da <a>; falha alto sem o registo, com um guia que não
+   está no registo (uma ligação para um 404) ou com o próprio guia. */
+function ligacaoParaGuia(slug, html, cx) {
+  if (!cx.guias) throw new Error('o guia ' + cx.guia.slug + ' liga a outro guia (' + slug + ') sem o registo dos guias (op.guias)');
+  if (!cx.guias.some((g) => g.slug === slug)) throw new Error('guia que não existe no registo, citado no guia ' + cx.guia.slug + ': ' + slug);
+  if (slug === cx.guia.slug) throw new Error('o guia ' + slug + ' liga a si próprio: usa {texto|#parte}');
+  return `<a class="ref" href="${CAMINHO_GUIAS}/${slug}" target="_blank" rel="noopener">${html}</a>`;
+}
+
+/* Uma parte ou secção do guia pela chave, para uma ligação dentro da página:
+   no texto, {o que se lê|#chave} (KAN-209: o limite de 2027 leva aos casos à
+   parte que o explicam). Abre no mesmo separador, sem o rel das externas.
+   Recebe: id — a chave da parte ou da secção; cx — o guia que se desenha.
+   Devolve: a chave; falha alto se o guia não tem parte nem secção com ela
+   (uma ligação para lado nenhum). */
+function seccaoPorId(id, cx) {
+  const ids = partesDaPagina(cx.guia).flatMap((p) => [p.id, ...(p.seccoes || []).map((s) => s.id)]);
+  if (!ids.includes(id)) throw new Error('secção do guia ' + cx.guia.slug + ' que não existe: ' + id);
+  return id;
+}
+
+/* Um texto com referências sem as ligações: só o que se lê, para um
+   atributo (o nome de uma coluna da tabela, que o telemóvel escreve por CSS)
+   e para os dados estruturados (a resposta curta e as perguntas, KAN-213:
+   textoParaOsMotores).
+   Recebe: t — o texto. Devolve: o texto, sem as chavetas nem as chaves. */
+export function semLigacoes(t) {
+  return String(t).replace(/\{([^{}|]+)\|(?:#|\/guias\/)?[A-Za-z0-9-]+\}/g, '$1');
+}
+
+/* Um texto do guia para os dados estruturados (o FAQPage e o resumo do
+   artigo, KAN-213): sem as marcas das ligações, que os motores e os modelos
+   de linguagem leriam à letra.
+   Recebe: t — o texto, com {referências|chave}. Devolve: o texto simples;
+   falha alto se sobrar uma chaveta ou uma barra (uma referência mal
+   escrita ia parar ao que os motores citam). */
+function textoParaOsMotores(t) {
+  const sem = semLigacoes(t);
+  if (/[{}|]/.test(sem)) throw new Error('referência do guia mal escrita: ' + t);
+  return sem;
+}
+
+/* Os blocos da resposta de uma pergunta frequente (KAN-205): um texto é um
+   parágrafo só; uma lista de blocos ({p} e {info}) fica como está.
+   Recebe: r — a resposta (texto ou [{p} | {info: [textos]}]).
+   Devolve: os blocos. */
+function blocosDaResposta(r) {
+  return typeof r === 'string' ? [{ p: r }] : r;
+}
+
+/* A resposta de uma pergunta frequente em texto corrido, para o FAQPage
+   (KAN-205): os parágrafos e as linhas das listas pela ordem, separados por
+   um espaço, sem as marcas das ligações. Cada linha de uma lista acaba em
+   ponto e o parágrafo que a apresenta em dois pontos (conferirPerguntas),
+   por isso o texto lê-se em frases, sem marcas de lista.
+   Recebe: r — a resposta (texto ou blocos).
+   Devolve: o texto simples. */
+export function textoDaResposta(r) {
+  return blocosDaResposta(r).flatMap((b) => (b.info ? b.info : [b.p])).map(textoParaOsMotores).join(' ');
+}
+
+/* As fontes oficiais do guia, todas com o endereço confirmado a abrir.
+   Recebe: cx — o guia que se desenha. Devolve: o HTML da <ul> das fontes. */
+function listaDeFontes(cx) {
   return `<ul class="fontes">
-${FONTES.map((f) => `      <li>${ligacaoExterna(f.url, esc(f.nome))}</li>`).join('\n')}
+${cx.fontes.map((f) => `      <li>${ligacaoExterna(f.url, esc(f.nome))}</li>`).join('\n')}
     </ul>`;
 }
 
-/* Uma fonte de FONTES pela chave.
-   Recebe: id — a chave. Devolve: a fonte; falha alto se a chave não existe
-   (um bloco a citar uma fonte que não está na lista partia a regra do guia). */
-function fontePorId(id) {
-  const f = FONTES.find((x) => x.id === id);
-  if (!f) throw new Error('fonte do guia sem entrada em FONTES: ' + id);
+/* Uma fonte do guia pela chave.
+   Recebe: id — a chave; cx — o guia que se desenha. Devolve: a fonte; falha
+   alto se a chave não existe (um bloco a citar uma fonte que não está na
+   lista partia a regra do guia). */
+function fontePorId(id, cx) {
+  const f = cx.fontes.find((x) => x.id === id);
+  if (!f) throw new Error('fonte do guia ' + cx.guia.slug + ' sem entrada nas fontes: ' + id);
   return f;
 }
 
-/* Um bloco do guia em HTML (ver o formato em DEDUCOES).
+/* Um bloco do guia em HTML (ver o formato em DEDUCOES, e os quatro dos
+   guias novos no comentário do topo: tabela, calculadora, minuta e app).
    Recebe: b — o bloco; nivel — o nível do subtítulo de um grupo (3 numa
-   secção das partes 1 a 3, 4 numa secção da parte 4, que já é um h3).
+   secção das partes 1 a 3, 4 numa secção da parte 4, que já é um h3), que é
+   também o do título da calculadora, da minuta e do cartão da app; cx — o
+   guia que se desenha (desenhoDoGuia).
    Devolve: o HTML dele. */
-function bloco(b, nivel = 3) {
+function bloco(b, nivel, cx) {
   if (b.grupo) return `<div class="grupo">
     <h${nivel}>${esc(b.grupo)}</h${nivel}>
-    ${b.blocos.map((x) => bloco(x, nivel)).join('\n    ')}
+    ${b.blocos.map((x) => bloco(x, nivel, cx)).join('\n    ')}
     </div>`;
   if (b.nota) return `<div class="nota" role="note">
       ${icone(AVISO, 'aviso')}
       <div class="nota-corpo">
         <p class="nota-tit">${esc(b.nota)}</p>
-        <p>${comLigacoes(b.texto)}</p>${b.cond ? '\n        ' + lista('cond', b.cond) : ''}${b.fim ? `\n        <p>${comLigacoes(b.fim)}</p>` : ''}
+        <p>${comLigacoes(b.texto, cx)}</p>${b.cond ? '\n        ' + lista('cond', b.cond, cx) : ''}${b.fim ? `\n        <p>${comLigacoes(b.fim, cx)}</p>` : ''}
       </div>
     </div>`;
-  if (b.fontes) return listaDeFontes();
+  if (b.fontes) return listaDeFontes(cx);
   if (b.ir) {
-    const f = fontePorId(b.fonte);
+    const f = fontePorId(b.fonte, cx);
     return `<p class="ir">${ligacaoExterna(f.url, `<span>${esc(b.ir)}</span>${icone(SEGUIR, 'seguir')}`, 'btn')}</p>`;
   }
-  if (b.fonte != null) return `<p class="fonte">${ligacaoExterna(fontePorId(b.fonte).url, esc(b.texto))}</p>`;
-  if (b.p) return `<p>${comLigacoes(b.p)}</p>`;
-  for (const tipo of ['sim', 'nao', 'cond', 'info', 'doc']) if (b[tipo]) return lista(tipo, b[tipo]);
+  if (b.fonte != null) return `<p class="fonte">${ligacaoExterna(fontePorId(b.fonte, cx).url, esc(b.texto))}</p>`;
+  if (b.tabela) return tabela(b.tabela, cx);
+  if (b.calculadora) return calculadora(nivel, cx);
+  if (b.minuta) return minuta(b.minuta, nivel, cx);
+  if (b.app) return cartaoDaApp(b.app, nivel, cx);
+  if (b.perguntas) return perguntasFrequentes(b.perguntas, nivel, cx);
+  if (b.p) return `<p>${comLigacoes(b.p, cx)}</p>`;
+  for (const tipo of ['sim', 'nao', 'cond', 'info', 'doc']) if (b[tipo]) return lista(tipo, b[tipo], cx);
   throw new Error('bloco do guia sem tipo');
 }
 
+/* Uma tabela do guia (o bloco `tabela`): a legenda é o <caption>, a primeira
+   coluna diz de que é cada linha (o cabeçalho dela), e as células aceitam
+   referências. Com três colunas ou mais, no telemóvel cada linha passa a um
+   cartão (data-cartoes, no CSS_GUIA): a tabela inteira não cabia nos 360 px
+   sem scroll de lado, e um cartão lê-se de cima para baixo, com o nome da
+   coluna antes de cada valor (data-col). Os papéis de tabela vão escritos,
+   porque um display:block tira-os à tabela em alguns browsers. Com duas
+   colunas cabe sempre, e fica tabela; o scroll de lado, se um dia faltar
+   espaço, fica só dentro dela (.tabela).
+   Uma linha pode ir em destaque (`destaque`, o índice dela: a opção que o
+   resultado da calculadora aponta), com a classe .destaque.
+   Uma conta passo a passo (`passos`, KAN-203: a mais-valia e o IRS dos
+   exemplos e do resultado) é uma tabela de duas colunas, o passo e o valor,
+   com a classe .passos: o passo em letra de texto e o valor à direita, sem
+   partir, para os números se lerem em coluna, como numa conta feita à mão.
+   Recebe: t — {colunas, linhas, legenda, destaque, passos}; cx — o guia que
+   se desenha. Devolve: o HTML do bloco. */
+function tabela(t, cx) {
+  const id = 'tab-' + (++cx.n);
+  if (t.passos && t.colunas.length !== 2) throw new Error('uma tabela de passos tem duas colunas, o passo e o valor: ' + t.legenda);
+  const celula = (c, i) => (i === 0
+    ? `<th scope="row" role="rowheader">${comLigacoes(c, cx)}</th>`
+    : `<td role="cell" data-col="${esc(semLigacoes(t.colunas[i]))}">${comLigacoes(c, cx)}</td>`);
+  return `<div class="tabela${t.passos ? ' passos' : ''}"${t.colunas.length >= 3 ? ' data-cartoes' : ''}>
+      <table role="table" aria-labelledby="${id}">
+        <caption id="${id}">${comLigacoes(t.legenda, cx)}</caption>
+        <thead role="rowgroup"><tr role="row">${t.colunas.map((c) => `<th scope="col" role="columnheader">${comLigacoes(c, cx)}</th>`).join('')}</tr></thead>
+        <tbody role="rowgroup">
+${t.linhas.map((l, i) => `          <tr role="row"${i === t.destaque ? ' class="destaque"' : ''}>${l.map(celula).join('')}</tr>`).join('\n')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+/* Um valor escrito num campo da calculadora, lido como o servidor o entende.
+   Os euros aceitam o que um senhorio escreve: «650», «650,5», «1 234,56»
+   (com o espaço normal, o inquebrável ou o fino), «1.234,56», «1234.56» e
+   um € no fim; um ponto seguido de três algarismos é o dos milhares
+   («1.234» são mil duzentos e trinta e quatro), e mais de dois decimais não
+   se lê. O ano é um inteiro de quatro algarismos.
+   Desde o simulador do IRS (KAN-197) há mais três tipos, para qualquer guia:
+   o `inteiro` (só algarismos, entre o `min` e o `max` do campo: um fora
+   deles não se lê, e o erro di-lo), a `data` (a do <input type="date">,
+   AAAA-MM-DD, ou como se escreve à mão, 01/03/2024; uma data que não existe,
+   como 31/02, não se lê) e a `escolha` (o valor de uma das `opcoes` do
+   campo, que chega dos botões de opção).
+   Recebe: tipo — 'euros', 'ano', 'inteiro', 'data' ou 'escolha'; texto — o
+   que veio na consulta (ou null); campo (opcional) — o campo, para o min, o
+   max e as opções.
+   Devolve: {valor, ilegivel, fora} — valor é o número (o texto 'AAAA-MM-DD'
+   na data, o valor da opção na escolha), ou null quando não há nada escrito
+   ou não se lê; ilegivel é verdadeiro quando havia texto e não se leu; fora
+   é verdadeiro quando o inteiro passa os limites. */
+export function lerValor(tipo, texto, campo = {}) {
+  const t = String(texto == null ? '' : texto).replace(/[\s  ]/g, '').replace(/€$/, '');
+  if (!t) return { valor: null, ilegivel: false };
+  if (tipo === 'ano') return /^\d{4}$/.test(t) ? { valor: Number(t), ilegivel: false } : { valor: null, ilegivel: true };
+  if (tipo === 'escolha') {
+    return (campo.opcoes || []).some((o) => o.valor === t) ? { valor: t, ilegivel: false } : { valor: null, ilegivel: true };
+  }
+  if (tipo === 'inteiro') {
+    if (!/^\d{1,6}$/.test(t)) return { valor: null, ilegivel: true };
+    const n = Number(t);
+    if ((campo.min != null && n < campo.min) || (campo.max != null && n > campo.max)) return { valor: null, ilegivel: true, fora: true };
+    return { valor: n, ilegivel: false };
+  }
+  if (tipo === 'data') {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t) || /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t);
+    if (!m) return { valor: null, ilegivel: true };
+    const [a, me, d] = m[1].length === 4 ? [m[1], m[2], m[3]] : [m[3], m[2], m[1]];
+    const iso = a + '-' + me.padStart(2, '0') + '-' + d.padStart(2, '0');
+    const x = new Date(iso + 'T00:00:00Z');
+    if (Number.isNaN(x.getTime()) || x.toISOString().slice(0, 10) !== iso || Number(a) < 1900) return { valor: null, ilegivel: true };
+    return { valor: iso, ilegivel: false };
+  }
+  let n = null;
+  if (/^\d+(?:,\d{1,2})?$/.test(t)) n = t.replace(',', '.');
+  else if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(t)) n = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d+\.\d{1,2}$/.test(t)) n = t;
+  else if (/^\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(t)) n = t.replace(/,/g, '');
+  return n == null ? { valor: null, ilegivel: true } : { valor: Number(n), ilegivel: false };
+}
+
+/* O dinheiro como a casa o escreve: o espaço fino nos milhares, a vírgula,
+   dois decimais e o € no fim («1 025,60 €»). É a regra de
+   landing.js:eurosDaMontra (a cópia do formato.js:money da app), sempre com
+   os cêntimos, copiada e não importada: o landing.js importa este módulo.
+   Recebe: v — o valor (número). Devolve: o texto. */
+function eurosDaPagina(v) {
+  const [inteiro, decimal] = Math.abs(v).toFixed(2).split('.');
+  return (v < 0 ? '−' : '') + inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + decimal + ' €';
+}
+
+/* A frase do erro de um campo da calculadora, com o exemplo do próprio
+   campo (o «Ex: …» sem o «Ex:»).
+   Recebe: campo — {tipo, exemplo, min, max}; vazio — verdadeiro se não se
+   escreveu nada; fora (opcional) — verdadeiro se o inteiro passa os limites.
+   Devolve: a frase. */
+function erroDoCampo(campo, vazio, fora) {
+  const ex = String(campo.exemplo || '').replace(/^Ex:\s*/, '');
+  if (campo.tipo === 'ano') return vazio ? 'Escreve o ano, por exemplo ' + ex + '.' : 'Escreve o ano com quatro algarismos, por exemplo ' + ex + '.';
+  if (campo.tipo === 'escolha') return 'Escolhe uma das opções.';
+  if (campo.tipo === 'data') return vazio ? 'Escreve a data, por exemplo ' + ex + '.' : 'Não se lê como uma data. Escreve-a como ' + ex + '.';
+  if (campo.tipo === 'inteiro') {
+    if (fora) return 'Escreve um número de ' + campo.min + ' a ' + campo.max + '.';
+    return vazio ? 'Escreve um número, por exemplo ' + ex + '.' : 'Escreve só o número, sem casas decimais, por exemplo ' + ex + '.';
+  }
+  return vazio ? 'Escreve um valor em euros, por exemplo ' + ex + '.' : 'Não se lê como um valor em euros. Escreve só o número, por exemplo ' + ex + '.';
+}
+
+/* A calculadora lida da consulta do endereço: o que se escreveu em cada
+   campo, o erro de cada um, e o resultado do `calcular` do guia quando
+   todos se leem. Sem nenhum dos campos na consulta, não houve pedido: nada
+   de erros nem de resultado.
+   Uma escolha com `omissao` vem marcada nessa opção enquanto não houve
+   pedido (um formulário novo).
+   Recebe: calc — o GUIA.calculadora; consulta — URLSearchParams (ou null).
+   Devolve: {enviado, campos: [{campo, escrito, valor, erro}], resultado,
+   erro} — resultado é o que o calcular devolveu (as linhas, a tabela, as
+   notas), erro a frase de um erro que não é de um campo só. */
+export function lerCalculadora(calc, consulta) {
+  const q = consulta || new URLSearchParams();
+  const enviado = calc.campos.some((c) => q.has(c.nome));
+  const campos = calc.campos.map((c) => {
+    const escrito = (q.get(c.nome) || (!enviado && c.tipo === 'escolha' && c.omissao ? c.omissao : '')).slice(0, 40);
+    const lido = lerValor(c.tipo, escrito, c);
+    let erro = '';
+    if (enviado && lido.ilegivel) erro = erroDoCampo(c, false, lido.fora);
+    else if (enviado && lido.valor == null && !c.opcional) erro = erroDoCampo(c, true);
+    return { campo: c, escrito, valor: lido.valor, erro };
+  });
+  const r = { enviado, campos, resultado: null, erro: '' };
+  if (!enviado || campos.some((x) => x.erro)) return r;
+  let saida;
+  try {
+    saida = calc.calcular(Object.fromEntries(campos.map((x) => [x.campo.nome, x.valor])));
+  } catch (e) {
+    console.error('calculadora do guia', e && e.message);
+    saida = { erro: 'Não foi possível fazer a conta. Confirma os valores e tenta outra vez.' };
+  }
+  if (saida && saida.erro) {
+    const alvo = campos.find((x) => x.campo.nome === saida.campo);
+    if (alvo) alvo.erro = saida.erro;
+    else r.erro = saida.erro;
+  } else if (saida && (Array.isArray(saida.linhas) || saida.tabela)) r.resultado = saida;
+  return r;
+}
+
+/* Um valor do resultado da calculadora: o dinheiro no formato da casa, o
+   texto como o guia o escreve (com as referências).
+   Recebe: l — {valor, tipo}; cx — o guia que se desenha. Devolve: o HTML. */
+function valorDoResultado(l, cx) {
+  if (l.tipo === 'euros') return Number.isFinite(l.valor) ? eurosDaPagina(l.valor) : '—';
+  return comLigacoes(String(l.valor), cx);
+}
+
+/* A calculadora do guia vai por POST? Só a que o pede (`metodo: 'post'`):
+   as que pedem dados pessoais. As outras ficam em GET, que se pode guardar
+   e partilhar como ligação (a da renda).
+   Recebe: guia — os dados do guia. Devolve: true ou false. */
+export function calculadoraPorPost(guia) {
+  return !!(guia && guia.calculadora && guia.calculadora.metodo === 'post');
+}
+
+/* A calculadora do guia (o bloco `calculadora`), sem JavaScript: um
+   formulário GET (ou POST, calculadoraPorPost) para a própria página, que volta à âncora dela; o servidor
+   lê a consulta (lerCalculadora), e o mesmo bloco mostra o que se escreveu
+   em cada campo, o erro junto do campo (aria-invalid e aria-describedby,
+   com o aviso da casa à frente: a cor e a forma, para o escuro forçado do
+   Samsung Internet) e o resultado. Os campos seguem a regra dos
+   formulários da app: o rótulo por cima, o * vermelho do obrigatório, o
+   «(opcional)» no rótulo do que não é, o placeholder «Ex: …», e o teclado
+   dos números (inputmode). O «Limpar» volta à página sem a consulta.
+   Desde o simulador do IRS (KAN-197), para qualquer guia: a `ajuda` de um
+   campo (uma linha por baixo dele, com o «Em branco: …» de um valor por
+   omissão, ligada ao campo por aria-describedby); o `grupo` (os campos
+   seguidos com o mesmo grupo vão num <fieldset> com o nome dele, para um
+   formulário comprido se ler por partes); a `data` num <input type="date">
+   (o seletor do telemóvel; as datas não levam exemplo); a `escolha` em
+   botões de opção dentro de um <fieldset> com a pergunta na <legend>, cada
+   opção um cartão de 48 px que se toca inteiro, a escolhida pela frente (o
+   contorno e a tinta cobalto, além do ponto do botão), que o escuro forçado
+   do Samsung Internet deixa; e o resultado com uma tabela (resultadoDaCalculadora).
+   Uma calculadora que pede dados pessoais (os salários do simulador do IRS)
+   leva `metodo: 'post'`: o formulário vai por POST, e os valores não ficam
+   no endereço nem no histórico do browser; o index.js lê o corpo do pedido
+   e passa-o como a consulta (calculadoraPorPost).
+   Recebe: nivel — o nível do título; cx — o guia que se desenha (com a
+   consulta do pedido). Devolve: o HTML do bloco. */
+function calculadora(nivel, cx) {
+  const calc = cx.guia.calculadora;
+  if (!calc) throw new Error('o guia ' + cx.guia.slug + ' tem o bloco calculadora sem GUIA.calculadora');
+  const lido = lerCalculadora(calc, cx.consulta);
+  const acao = CAMINHO_GUIAS + '/' + cx.guia.slug;
+  const metodo = calculadoraPorPost(cx.guia) ? 'post' : 'get';
+  const campo = (x) => {
+    const c = x.campo, id = 'calc-' + c.nome;
+    const descr = [c.ajuda ? id + '-ajuda' : '', x.erro ? id + '-erro' : ''].filter(Boolean).join(' ');
+    const ajuda = c.ajuda ? `
+          <p class="campo-ajuda" id="${id}-ajuda">${comLigacoes(c.ajuda, cx)}</p>` : '';
+    const erro = x.erro ? `
+          <p class="erro-campo" id="${id}-erro">${icone(AVISO, 'aviso')}<span>${esc(x.erro)}</span></p>` : '';
+    const marca = c.opcional ? ' (opcional)' : '<span class="req">*</span>';
+    if (c.tipo === 'escolha') {
+      return `<fieldset class="campo escolha" role="radiogroup" aria-labelledby="${id}-rot"${c.opcional ? '' : ' aria-required="true"'}${x.erro ? ' aria-invalid="true"' : ''}${descr ? ` aria-describedby="${descr}"` : ''}>
+          <legend id="${id}-rot">${esc(c.rotulo)}${marca}</legend>
+          <div class="opcoes">
+${c.opcoes.map((o, i) => `            <label class="opcao"><input type="radio" id="${id}-${i}" name="${esc(c.nome)}" value="${esc(o.valor)}"${o.valor === x.valor ? ' checked' : ''}><span>${esc(o.rotulo)}</span></label>`).join('\n')}
+          </div>${ajuda}${erro}
+        </fieldset>`;
+    }
+    const atributos = x.erro ? ` aria-invalid="true" aria-describedby="${descr}"` : descr ? ` aria-describedby="${descr}"` : '';
+    const entrada = c.tipo === 'data'
+      ? `<input id="${id}" name="${esc(c.nome)}" type="date" autocomplete="off" value="${esc(x.valor || x.escrito)}"${c.opcional ? '' : ' aria-required="true"'}${atributos}>`
+      : `<input id="${id}" name="${esc(c.nome)}" type="text" inputmode="${c.tipo === 'euros' ? 'decimal' : 'numeric'}" autocomplete="off" placeholder="${esc(c.exemplo)}" value="${esc(x.escrito)}"${c.opcional ? '' : ' aria-required="true"'}${atributos}>`;
+    return `<div class="campo">
+          <label for="${id}">${esc(c.rotulo)}${marca}</label>
+          <div class="campo-caixa${c.tipo === 'euros' ? ' euros' : ''}">
+            ${entrada}${c.tipo === 'euros' ? '\n            <span class="unidade" aria-hidden="true">€</span>' : ''}
+          </div>${ajuda}${erro}
+        </div>`;
+  };
+  // os campos, seguidos, partidos pelos grupos (sem grupo nenhum, uma caixa só, como antes)
+  const grupos = [];
+  lido.campos.forEach((x) => {
+    const g = grupos[grupos.length - 1];
+    if (g && g.nome === (x.campo.grupo || '')) g.campos.push(x);
+    else grupos.push({ nome: x.campo.grupo || '', campos: [x] });
+  });
+  const caixas = grupos.map((g) => (g.nome ? `<fieldset class="calc-grupo">
+        <legend class="calc-grupo-tit">${esc(g.nome)}</legend>
+        <div class="calc-campos">
+        ${g.campos.map(campo).join('\n        ')}
+        </div>
+        </fieldset>` : `<div class="calc-campos">
+        ${g.campos.map(campo).join('\n        ')}
+        </div>`)).join('\n        ');
+  const erro = lido.erro ? `
+    <p class="calc-erro" role="alert">${icone(AVISO, 'aviso')}<span>${esc(lido.erro)}</span></p>` : '';
+  return `<div class="calc" id="calculadora">
+      <h${nivel} class="calc-tit">${esc(calc.titulo)}</h${nivel}>
+      <form class="calc-form" method="${metodo}" action="${acao}#calculadora">
+        ${caixas}
+        <p class="calc-botoes"><button class="btn primary" type="submit">${esc(calc.botao || 'Calcular')}</button>${lido.enviado ? `<a class="btn fantasma" href="${acao}#calculadora">Limpar</a>` : ''}</p>
+      </form>${erro}${lido.resultado ? resultadoDaCalculadora(lido.resultado, cx) : ''}
+    </div>`;
+}
+
+/* O resultado da calculadora: o título (o `titulo` do calcular, ou «O
+   resultado»), as linhas em pares rótulo e valor (a do `destaque` em
+   grande), a `tabela` quando o calcular a dá — várias opções lado a lado,
+   desenhada como a tabela dos guias (no telemóvel, um cartão por linha),
+   com as células de dinheiro no formato da casa e a linha do `destaque`
+   pela frente (a tinta cobalto e, no cartão, o contorno) — e as notas
+   (`nota`, e `notas` para várias), com as referências em ligação.
+   Recebe: res — {titulo, linhas, tabela: {colunas, linhas, legenda,
+   destaque}, nota, notas}; cx — o guia que se desenha.
+   Devolve: o HTML do cartão do resultado. */
+function resultadoDaCalculadora(res, cx) {
+  const linhas = res.linhas || [];
+  const destaque = Math.max(0, linhas.findIndex((l) => l.destaque));
+  const dl = linhas.length ? `
+      <dl>
+${linhas.map((l, i) => `        <div${i === destaque ? ' class="destaque"' : ''}><dt>${esc(l.rotulo)}</dt><dd>${valorDoResultado(l, cx)}</dd></div>`).join('\n')}
+      </dl>` : '';
+  const celula = (c) => (c && typeof c === 'object' ? (c.tipo === 'euros' ? (Number.isFinite(c.valor) ? eurosDaPagina(c.valor) : '—') : String(c.valor)) : String(c));
+  const tab = res.tabela ? `
+      ${tabela({ ...res.tabela, linhas: res.tabela.linhas.map((l) => l.map(celula)) }, cx)}` : '';
+  const notas = [res.nota, ...(res.notas || [])].filter(Boolean).map((n) => `
+      <p class="calc-nota">${comLigacoes(n, cx)}</p>`).join('');
+  return `
+    <div class="calc-resultado" role="status">
+      <p class="calc-res-tit">${icone(VISTO, 'sim')}<span>${esc(res.titulo || 'O resultado')}</span></p>${dl}${tab}${notas}
+    </div>`;
+}
+
+/* O aviso de todas as cartas dos guias (KAN-210): é uma proposta, e
+   confirmar e adaptar o texto antes de o enviar é de quem o envia. Fica por
+   cima da carta, na caixa âmbar das notas, à vista antes de se copiar. */
+export const AVISO_DA_MINUTA = {
+  titulo: 'Esta carta é só uma proposta',
+  texto: 'Foi escrita a partir da lei, mas não conhece o teu contrato. Confirmar o texto e adaptá-lo ao teu caso, ' +
+    'antes de a enviares, é sempre responsabilidade tua, como senhorio.',
+};
+
+/* As palavras de cada tipo de minuta (KAN-235): uma carta envia-se, um
+   contrato assina-se. O `minuta.tipo` de um guia escolhe uma delas (sem
+   tipo, é uma carta): o aviso por cima, a linha de como se usa com o
+   botão, o nome do botão de copiar e a confirmação de que se copiou.
+   As partes são as mesmas (PARTES_DA_CARTA): num contrato, o remetente e o
+   destinatário são as partes, a saudação é a frase que o abre e o fecho a
+   dos exemplares. */
+export const TIPOS_DE_MINUTA = {
+  carta: { aviso: AVISO_DA_MINUTA, comBotao: 'Copia a carta com o botão ao canto', copiar: 'Copiar a carta', copiado: 'Carta copiada' },
+  contrato: {
+    aviso: {
+      titulo: 'Este contrato é só uma proposta',
+      texto: 'Foi escrito a partir da lei, mas não conhece a tua casa nem o teu inquilino. Confirmar o texto e adaptá-lo ' +
+        'ao teu caso, antes de o assinares, é sempre responsabilidade tua, como senhorio.',
+    },
+    comBotao: 'Copia o contrato com o botão ao canto', copiar: 'Copiar o contrato', copiado: 'Contrato copiado',
+  },
+};
+
+/* As palavras de uma minuta pelo tipo dela (TIPOS_DE_MINUTA).
+   Recebe: m — a minuta. Devolve: {aviso, comBotao, copiar, copiado}; falha
+   alto com um tipo que não existe (a página dizia «carta» de um contrato). */
+export function palavrasDaMinuta(m) {
+  const tipo = (m && m.tipo) || 'carta';
+  if (!Object.hasOwn(TIPOS_DE_MINUTA, tipo)) {
+    throw new Error('minuta «' + ((m && m.titulo) || '?') + '» com um tipo que não existe: ' + tipo + ' (' + Object.keys(TIPOS_DE_MINUTA).join(', ') + ')');
+  }
+  return TIPOS_DE_MINUTA[tipo];
+}
+
+/* As partes de uma carta portuguesa, pela ordem em que se escreve, e as que
+   uma carta dos guias tem de ter (o registo e o assunto podem faltar).
+   Cada parte é um texto; o corpo é uma lista de parágrafos; uma quebra de
+   linha (\n) junta as linhas de um bloco, como o nome e a morada. */
+const PARTES_DA_CARTA = ['remetente', 'destinatario', 'data', 'registo', 'assunto', 'saudacao', 'corpo', 'fecho', 'assinatura'];
+const PARTES_OPCIONAIS = ['registo', 'assunto'];
+
+/* Os blocos de uma carta dos guias pela ordem da carta, um por parágrafo
+   (cada parágrafo do corpo é um bloco), com o papel de cada um.
+   Recebe: m — a minuta ({titulo, remetente, destinatario, data, registo?,
+   assunto?, saudacao, corpo: [], fecho, assinatura}).
+   Devolve: [{papel, texto}]; falha alto com uma parte obrigatória em falta
+   (a carta saía sem ela) ou com o formato antigo ({paragrafos}). */
+export function blocosDaMinuta(m) {
+  if (!m || m.paragrafos) throw new Error('minuta no formato antigo: escreve-a por partes (' + PARTES_DA_CARTA.join(', ') + ')');
+  const blocos = [];
+  for (const papel of PARTES_DA_CARTA) {
+    const v = m[papel];
+    const vazio = papel === 'corpo' ? !Array.isArray(v) || !v.length || v.some((t) => typeof t !== 'string' || !t.trim())
+      : typeof v !== 'string' || !v.trim();
+    if (vazio) {
+      if (PARTES_OPCIONAIS.includes(papel) && v == null) continue;
+      throw new Error('minuta «' + (m.titulo || '?') + '» sem ' + papel);
+    }
+    if (papel === 'corpo') for (const t of v) blocos.push({ papel, texto: t });
+    else blocos.push({ papel, texto: v });
+  }
+  return blocos;
+}
+
+/* O texto que o botão «Copiar a carta» leva para a área de transferência:
+   a carta em texto simples, um bloco por parágrafo, uma linha em branco
+   entre blocos, as linhas de um bloco (a morada) seguidas, os [campos] como
+   estão e as referências sem as chavetas.
+   Recebe: m — a minuta (blocosDaMinuta). Devolve: o texto. */
+export function textoDaMinuta(m) {
+  return blocosDaMinuta(m).map((b) => semLigacoes(b.texto)).join('\n\n');
+}
+
+/* Uma carta para copiar (o bloco `minuta`): o título, o aviso de que é uma
+   proposta (AVISO_DA_MINUTA, à vista antes de a copiar), a linha que diz
+   como se usa, e a carta na sua folha, com o botão de copiar no canto de
+   cima à direita (KAN-212).
+
+   A carta lê-se como uma carta portuguesa (KAN-211): o remetente e o
+   destinatário em blocos (o nome e a morada juntos, numa linha cada), a
+   localidade e a data à direita, o registo, o assunto realçado, a
+   saudação, o corpo, o fecho e o espaço para assinar. Cada bloco é um <p>
+   com a classe do papel (carta-remetente…; o corpo vai sem classe), e o CSS
+   dá-lhe o espaço. Nada de <div> dentro da .minuta-carta: os testes das
+   referências tiram as cartas pela primeira </div>.
+
+   Cada [campo a preencher] vai realçado pela frente — a tinta cobalto, o
+   peso e o sublinhado pontilhado —, e não só pelo fundo, que o escuro
+   forçado do Samsung Internet troca; os parênteses retos ficam à vista:
+   quem copia a carta leva-os, e sabe o que falta trocar. Cada campo vai
+   num .junto, com o que se lhe cola — o € a seguir (com um espaço que não
+   parte), a vírgula, o ponto, os parênteses —, que o CSS faz bloco em
+   linha: o campo fica inteiro na linha quando cabe, e passa à seguinte
+   quando não cabe, sem deixar uma vírgula ou um € a começar a linha.
+
+   O botão nasce escondido (hidden) e só o /paginas/guia.js (GUIAO_GUIA) o
+   mostra, quando há área de transferência; leva no data-texto o texto da
+   carta (textoDaMinuta), para o que se copia ser o dos dados e não o que o
+   browser desenhou. Sem JavaScript a carta lê-se e seleciona-se à mão, e a
+   linha de como se usa diz isso; com ele, a linha fala do botão.
+
+   Um contrato (`tipo: 'contrato'`, KAN-235) diz «contrato» no aviso, na
+   linha do botão, no nome do botão e na confirmação, que vai no
+   data-copiado do botão (palavrasDaMinuta); uma carta desenha-se como
+   sempre, sem o data-copiado (o guião diz «Carta copiada»).
+   Recebe: m — a minuta (blocosDaMinuta; o `tipo`, palavrasDaMinuta);
+   nivel — o nível do título; cx — o guia que se desenha.
+   Devolve: o HTML do bloco. */
+function minuta(m, nivel, cx) {
+  const id = 'min-' + (++cx.n);
+  const blocos = blocosDaMinuta(m);
+  const palavras = palavrasDaMinuta(m);
+  const copiado = palavras === TIPOS_DE_MINUTA.carta ? '' : ` data-copiado="${esc(palavras.copiado)}"`;
+  const campos = (html) => html.replace(/\[([^\]\n<>]+)\]/g, '<mark class="preencher">[$1]</mark>');
+  const paragrafo = (b) => {
+    const html = campos(comLigacoes(b.texto, cx)).replace(/<\/mark> €/g, '</mark>&nbsp;€')
+      .replace(/\(?<mark class="preencher">[^<]*<\/mark>(?:&nbsp;€|[,.;:)])*/g, '<span class="junto">$&</span>')
+      .replace(/\n/g, '<br>');
+    return `          <p${b.papel === 'corpo' ? '' : ` class="carta-${b.papel}"`}>${html}</p>`;
+  };
+  return `<div class="minuta">
+      <h${nivel} class="minuta-tit" id="${id}">${esc(m.titulo)}</h${nivel}>
+      <div class="nota minuta-aviso" role="note">
+        ${icone(AVISO, 'aviso')}
+        <div class="nota-corpo">
+          <p class="nota-tit">${esc(palavras.aviso.titulo)}</p>
+          <p>${esc(palavras.aviso.texto)}</p>
+        </div>
+      </div>
+      <p class="minuta-uso"><span class="uso-sem-botao">Seleciona e copia o texto</span><span class="uso-com-botao" hidden>${esc(palavras.comBotao)}</span> e troca o que está ${campos('[entre parênteses retos]')} pelos teus dados.</p>
+      <div class="minuta-folha">
+        <button class="minuta-copiar" type="button" hidden aria-label="${esc(palavras.copiar)}" data-texto="${esc(textoDaMinuta(m))}"${copiado}>${icone(COPIAR, 'copiar')}${icone(VISTO, 'visto')}</button>
+        <span class="minuta-estado" aria-hidden="true"></span>
+        <span class="so-leitor minuta-anuncio" role="status" aria-live="polite"></span>
+        <div class="minuta-carta" role="group" aria-labelledby="${id}">
+${blocos.map(paragrafo).join('\n')}
+        </div>
+      </div>
+    </div>`;
+}
+
+/* Se um guia tem alguma carta para copiar (o bloco `minuta`, em qualquer
+   parte, secção ou grupo): só então a página carrega o /paginas/guia.js.
+   Recebe: guia — os dados do guia. Devolve: verdadeiro ou falso. */
+function temMinuta(guia) {
+  const ha = (blocos) => (blocos || []).some((b) => b.minuta || (b.grupo && ha(b.blocos)));
+  return guia.partes.some((s) => ha(s.blocos) || (s.seccoes || []).some((x) => ha(x.blocos)));
+}
+
+/* O JavaScript das páginas dos guias, servido em /paginas/guia.js
+   (paginas-recursos.js) e carregado com defer só nas páginas com uma carta
+   (temMinuta): mostra o botão «Copiar a carta» de cada minuta quando há área
+   de transferência (navigator.clipboard), troca a linha de como se usa pela
+   que fala do botão, e copia o data-texto do botão (guia-vista.js:
+   textoDaMinuta). A confirmação, «Carta copiada» (ou a do data-copiado do
+   botão, «Contrato copiado» num contrato), vê-se ao lado do botão
+   (o visto no lugar do ícone e a pílula) e ouve-se (um role="status" só
+   para o leitor de ecrã, ao lado da pílula); volta ao normal ao fim de
+   2 s. Uma falha diz-se também, e fica 5 s: quem lê tem de a ler. Sem área de transferência não muda
+   nada: a carta lê-se e seleciona-se à mão. O movimento (a troca do ícone e
+   a pílula) é do CSS, por transições, que um segundo toque retoma a meio.
+   Não fala com o rasto: as páginas dos guias não o carregam. */
+export const GUIAO_GUIA = String.raw`(function () {
+  'use strict';
+  var area = navigator.clipboard;
+  if (!area || typeof area.writeText !== 'function') return;
+  var COPIADA = 'Carta copiada';
+  var FALHOU = 'Não foi possível copiar. Seleciona o texto e copia-o à mão.';
+  Array.prototype.forEach.call(document.querySelectorAll('.minuta-copiar[data-texto]'), function (botao) {
+    var folha = botao.parentNode;
+    var estado = folha.querySelector('.minuta-estado');
+    var anuncio = folha.querySelector('.minuta-anuncio');
+    var minuta = folha.parentNode;
+    var copiada = botao.getAttribute('data-copiado') || COPIADA;
+    var espera = 0;
+    if (!estado || !anuncio) return;
+    Array.prototype.forEach.call(minuta.querySelectorAll('.uso-sem-botao'), function (s) { s.hidden = true; });
+    Array.prototype.forEach.call(minuta.querySelectorAll('.uso-com-botao'), function (s) { s.hidden = false; });
+    botao.hidden = false;
+    function mostrar(qual, texto) {
+      clearTimeout(espera);
+      botao.setAttribute('data-estado', qual);
+      estado.setAttribute('data-estado', qual);
+      estado.textContent = texto;
+      estado.setAttribute('data-visivel', '');
+      /* o leitor de ecrã só ouve o que muda: o anúncio esvazia-se e volta a
+         escrever-se, para um segundo toque se ouvir outra vez (a pílula, à
+         vista, não pisca) */
+      anuncio.textContent = '';
+      setTimeout(function () { anuncio.textContent = texto; }, 60);
+      espera = setTimeout(function () {
+        botao.removeAttribute('data-estado');
+        estado.removeAttribute('data-visivel');
+        espera = setTimeout(function () { estado.textContent = ''; estado.removeAttribute('data-estado'); anuncio.textContent = ''; }, 250);
+      }, qual === 'falhou' ? 5000 : 2000);
+    }
+    botao.addEventListener('click', function () {
+      var texto = botao.getAttribute('data-texto');
+      var promessa;
+      try { promessa = area.writeText(texto); } catch (e) { promessa = Promise.reject(e); }
+      Promise.resolve(promessa).then(function () { mostrar('copiado', copiada); }, function () { mostrar('falhou', FALHOU); });
+    });
+  });
+})();
+`;
+
+/* O cartão da app (o bloco `app`), no sítio do guia em que o leitor acabou
+   de perceber o trabalho que a app lhe poupa: a marca da casa, o título, o
+   texto e o «Criar conta grátis». Da família do fecho (o cobalto, aqui no
+   tom suave, para não pesar a meio da leitura) e do cartão do guia na
+   montra (a mesma disposição: o ícone, o texto, o botão).
+   Recebe: a — {titulo, texto}; nivel — o nível do título; cx — o guia que se
+   desenha. Devolve: o HTML do bloco. */
+function cartaoDaApp(a, nivel, cx) {
+  const id = 'app-' + (++cx.n);
+  return `<aside class="app-cartao" aria-labelledby="${id}">
+      ${marca()}
+      <div class="app-texto">
+        <h${nivel} id="${id}">${esc(a.titulo)}</h${nivel}>
+        <p>${comLigacoes(a.texto, cx)}</p>
+      </div>
+      <a class="btn primary" href="${APP}/?criar=1">Criar conta grátis</a>
+    </aside>`;
+}
+
+/* As partes que a página mostra, pela ordem: as do guia e, quando ele tem
+   perguntas frequentes (KAN-213), a parte delas antes das fontes, numerada
+   como as outras e com a sua linha no índice. Um guia sem perguntas fica
+   como era.
+   Recebe: guia — os dados do guia.
+   Devolve: as partes, com a das perguntas ({id: PERGUNTAS_ID, titulo,
+   blocos: [{perguntas}]}) antes da das fontes (ou no fim, num guia sem ela). */
+export function partesDaPagina(guia) {
+  if (!guia.perguntas) return guia.partes;
+  const n = guia.partes.length;
+  const fim = n && guia.partes[n - 1].id === 'fontes' ? n - 1 : n;
+  const perguntas = { id: PERGUNTAS_ID, titulo: PERGUNTAS_TITULO, blocos: [{ perguntas: guia.perguntas }] };
+  return [...guia.partes.slice(0, fim), perguntas, ...guia.partes.slice(fim)];
+}
+
+/* Confere a resposta curta e as perguntas frequentes de um guia antes de o
+   desenhar (KAN-213; o contrato em .unlazy/guias-rendas/PLAN.md, «Os dados
+   de um guia»). As duas podem faltar (um guia sem elas desenha-se como
+   antes); quando estão, têm de estar inteiras, porque é o pedaço que os
+   motores de busca e os modelos de linguagem tiram da página.
+   Recebe: guia — os dados do guia.
+   Devolve: nada; falha alto com a resposta vazia, menos de 4 ou mais de 8
+   perguntas, uma pergunta sem «?» no fim, com uma referência ou repetida,
+   uma resposta vazia ou com blocos mal formados (conferirBlocosDaResposta),
+   ou uma parte do guia com a chave da das perguntas. */
+function conferirPerguntas(guia) {
+  const nome = 'o guia ' + guia.slug;
+  if (guia.resposta != null && (typeof guia.resposta !== 'string' || !guia.resposta.trim())) {
+    throw new Error(nome + ': a resposta curta está vazia');
+  }
+  if (guia.perguntas == null) return;
+  const ps = guia.perguntas;
+  if (!Array.isArray(ps) || ps.length < PERGUNTAS_MIN || ps.length > PERGUNTAS_MAX) {
+    throw new Error(nome + ': as perguntas frequentes são de ' + PERGUNTAS_MIN + ' a ' + PERGUNTAS_MAX +
+      ' (tem ' + (Array.isArray(ps) ? ps.length : 'nenhuma lista') + ')');
+  }
+  const vistas = new Set();
+  for (const q of ps) {
+    if (!q || typeof q.p !== 'string' || !q.p.trim().endsWith('?')) {
+      throw new Error(nome + ': uma pergunta acaba em «?»: ' + JSON.stringify(q && q.p));
+    }
+    // a pergunta vai no <summary>, que é um botão: nada clicável lá dentro
+    if (/[{}|]/.test(q.p)) throw new Error(nome + ': uma pergunta sem referências (vão na resposta): ' + q.p);
+    if (typeof q.r === 'string' ? !q.r.trim() : !Array.isArray(q.r) || !q.r.length) {
+      throw new Error(nome + ': a pergunta sem resposta: ' + q.p);
+    }
+    if (Array.isArray(q.r)) conferirBlocosDaResposta(q.r, nome + ', «' + q.p + '»');
+    if (vistas.has(q.p)) throw new Error(nome + ': a pergunta repetida: ' + q.p);
+    vistas.add(q.p);
+  }
+  const ids = guia.partes.flatMap((p) => [p.id, ...(p.seccoes || []).map((s) => s.id)]);
+  if (ids.includes(PERGUNTAS_ID)) throw new Error(nome + ': uma parte com a chave das perguntas: ' + PERGUNTAS_ID);
+}
+
+/* Os blocos de uma resposta em lista (KAN-205): só parágrafos ({p}) e
+   listas de factos ({info}), os que se leem numa resposta (o visto e a cruz
+   das deduções diriam «podes deduzir» a quem ouve). A resposta começa por um
+   parágrafo; uma lista vem a seguir ao parágrafo que a apresenta, acabado em
+   dois pontos, tem duas linhas ou mais, e cada linha acaba em ponto: assim o
+   texto corrido do FAQPage (textoDaResposta) lê-se em frases.
+   Recebe: bs — os blocos; onde — o guia e a pergunta, para o erro.
+   Devolve: nada; falha alto com o que está mal. */
+function conferirBlocosDaResposta(bs, onde) {
+  const texto = (t) => typeof t === 'string' && t.trim();
+  bs.forEach((b, i) => {
+    const chaves = b && typeof b === 'object' ? Object.keys(b) : [];
+    if (chaves.length !== 1 || !['p', 'info'].includes(chaves[0])) {
+      throw new Error(onde + ': um bloco da resposta é {p} ou {info}: ' + JSON.stringify(b));
+    }
+    if (b.p != null) {
+      if (!texto(b.p)) throw new Error(onde + ': um parágrafo vazio na resposta');
+      return;
+    }
+    if (i === 0) throw new Error(onde + ': a resposta começa por um parágrafo, antes da lista');
+    if (!Array.isArray(b.info) || b.info.length < 2 || !b.info.every(texto)) {
+      throw new Error(onde + ': uma lista da resposta tem duas linhas ou mais, nenhuma vazia');
+    }
+    if (bs[i - 1].p == null || !bs[i - 1].p.trim().endsWith(':')) {
+      throw new Error(onde + ': a lista vem a seguir ao parágrafo que a apresenta, acabado em «:»');
+    }
+    const solta = b.info.find((t) => !t.trim().endsWith('.'));
+    if (solta) throw new Error(onde + ': cada linha da lista acaba em ponto: ' + solta);
+  });
+}
+
+/* A resposta curta (KAN-213), logo por baixo do h1 e do parágrafo de
+   baixo: duas ou três frases que respondem à pergunta do título, com o
+   número, a regra e a fonte em ligação. É o pedaço que um motor de busca ou
+   um modelo de linguagem cita, por isso vem antes de tudo o resto e lê-se
+   sozinho. Um cartão no cobalto suave, com o rótulo «Em resumo» na tinta da
+   marca: no escuro forçado do Samsung Internet o fundo pode mudar, e o
+   rótulo e o texto (a frente) ficam.
+   Recebe: guia — os dados do guia; cx — o guia que se desenha.
+   Devolve: o HTML do bloco, ou '' num guia sem resposta curta. */
+function respostaCurta(guia, cx) {
+  if (!guia.resposta) return '';
+  return `
+
+  <section class="resposta" aria-labelledby="t-resposta">
+    <p class="resposta-tit" id="t-resposta">Em resumo</p>
+    <p class="resposta-texto">${comLigacoes(guia.resposta, cx)}</p>
+  </section>`;
+}
+
+/* As perguntas frequentes (KAN-213), o bloco da parte delas: cada uma é um
+   <details>, que abre e fecha sem JavaScript, com a pergunta no <summary>
+   (um título do nível da parte, para se navegar por elas) e a resposta por
+   baixo, com as referências em ligação. A pesquisa do browser abre a que
+   tem o que se procura. Aberta, a pergunta passa à tinta da marca e o
+   chevron vira para cima: o estado vê-se pela frente e pela forma.
+   Uma resposta que enumera (KAN-205) vem em blocos: os parágrafos e as
+   listas de factos desenham-se como nas partes (bloco), com o ponto da
+   marca em cada linha de uma <ul>; uma resposta de um texto só continua
+   um parágrafo.
+   Recebe: ps — as perguntas ([{p, r}], r um texto ou [{p} | {info}]);
+   nivel — o nível do título de cada pergunta; cx — o guia que se desenha.
+   Devolve: o HTML da lista. */
+function perguntasFrequentes(ps, nivel, cx) {
+  const resposta = (r) => (typeof r === 'string'
+    ? `<p>${comLigacoes(r, cx)}</p>`
+    : '\n          ' + r.map((b) => bloco(b, nivel, cx)).join('\n          ') + '\n        ');
+  return `<div class="perguntas">
+${ps.map((q) => `      <details class="pergunta">
+        <summary><h${nivel} class="pergunta-p">${esc(q.p)}</h${nivel}>${icone(ABRIR, 'abrir')}</summary>
+        <div class="pergunta-r">${resposta(q.r)}</div>
+      </details>`).join('\n')}
+    </div>`;
+}
+
 /* As secções pela ordem de leitura, com o número que a página lhes mostra
-   — as partes (1 a 5) e, dentro da 4, as cinco secções (4.1 a 4.5) —, para
-   os testes conferirem a página e o índice.
+   — as partes (1 a 5) e, dentro da 4, as cinco secções (4.1 a 4.5); com
+   perguntas frequentes, a parte delas antes das fontes (partesDaPagina) —,
+   para os testes conferirem a página e o índice.
+   Recebe: guia (opcional) — os dados do guia (por omissão, o do IRS).
    Devolve: [{id, titulo, num, parte}] — parte é o id da parte de uma secção
    de dentro, ou null. */
-export function seccoesDoGuia() {
-  return GUIA.flatMap((s, i) => {
+export function seccoesDoGuia(guia = GUIA_IRS) {
+  return partesDaPagina(guia).flatMap((s, i) => {
     const num = String(i + 1);
     return [{ id: s.id, titulo: s.titulo, num, parte: null },
       ...(s.seccoes || []).map((x, j) => ({ id: x.id, titulo: x.titulo, num: num + '.' + (j + 1), parte: s.id }))];
@@ -1024,36 +2002,41 @@ export function seccoesDoGuia() {
 
 /* Uma secção em cartão: o título com o número e os blocos.
    Recebe: s — a secção ({id, titulo, blocos}); num — o número à vista
-   ('2', '4.1'); nivel — 2 numa parte, 3 numa secção da parte 4.
+   ('2', '4.1'); nivel — 2 numa parte, 3 numa secção da parte 4; cx — o guia
+   que se desenha.
    Devolve: o HTML da <section>. */
-function seccaoEmCartao(s, num, nivel) {
+function seccaoEmCartao(s, num, nivel, cx) {
   return `  <section class="bloco" id="${s.id}" aria-labelledby="t-${s.id}">
     <h${nivel} id="t-${s.id}"><span class="num" aria-hidden="true">${num}</span>${esc(s.titulo)}</h${nivel}>
-    ${s.blocos.map((b) => bloco(b, nivel + 1)).join('\n    ')}
+    ${s.blocos.map((b) => bloco(b, nivel + 1, cx)).join('\n    ')}
   </section>`;
 }
 
-/* Uma parte do guia. A que tem secções dentro (a 4, as deduções) abre com o
-   título e a introdução sobre o fundo, e as secções seguem em cartões, cada
-   uma com o seu h3 e o seu número (4.1…); as outras são um cartão só.
-   Recebe: s — a parte; i — a posição em GUIA. Devolve: o HTML dela. */
-function parteDoGuia(s, i) {
+/* Uma parte do guia. A que tem secções dentro (a 4 do IRS, as deduções)
+   abre com o título e a introdução sobre o fundo, e as secções seguem em
+   cartões, cada uma com o seu h3 e o seu número (4.1…); as outras são um
+   cartão só.
+   Recebe: s — a parte; i — a posição nas partes; cx — o guia que se desenha.
+   Devolve: o HTML dela. */
+function parteDoGuia(s, i, cx) {
   const num = String(i + 1);
-  if (!s.seccoes) return seccaoEmCartao(s, num, 2);
+  if (!s.seccoes) return seccaoEmCartao(s, num, 2, cx);
   return `  <section class="parte" id="${s.id}" aria-labelledby="t-${s.id}">
     <div class="parte-cabeca">
       <h2 id="t-${s.id}"><span class="num" aria-hidden="true">${num}</span>${esc(s.titulo)}</h2>
-      ${s.intro.map((t) => `<p>${comLigacoes(t)}</p>`).join('\n      ')}
+      ${s.intro.map((t) => `<p>${comLigacoes(t, cx)}</p>`).join('\n      ')}
     </div>
-${s.seccoes.map((x, j) => seccaoEmCartao(x, num + '.' + (j + 1), 3)).join('\n')}
+${s.seccoes.map((x, j) => seccaoEmCartao(x, num + '.' + (j + 1), 3, cx)).join('\n')}
   </section>`;
 }
 
-/* O índice: as partes numeradas pela lista e, dentro da 4, as secções com
-   o número escrito (4.1…), que a lista não sabe fazer.
-   Devolve: o HTML das <li> do índice (sem a da nota de segurança). */
-function linhasDoIndice() {
-  return GUIA.map((s, i) => {
+/* O índice: as partes numeradas pela lista e, dentro de uma parte com
+   secções, as secções com o número escrito (4.1…), que a lista não sabe
+   fazer.
+   Recebe: guia — os dados do guia.
+   Devolve: o HTML das <li> do índice (sem a do aviso do fim). */
+function linhasDoIndice(guia) {
+  return partesDaPagina(guia).map((s, i) => {
     if (!s.seccoes) return `      <li><a href="#${s.id}">${esc(s.titulo)}</a></li>`;
     return `      <li><a href="#${s.id}">${esc(s.titulo)}</a>
         <ol>
@@ -1063,156 +2046,183 @@ ${s.seccoes.map((x, j) => `          <li><a href="#${x.id}"><span class="num-ind
   }).join('\n');
 }
 
-/* Os dados estruturados do guia, para os motores de busca: o caminho
-   (BreadcrumbList, Início › o guia) e o artigo (Article), com a data da
-   última revisão. Vão num <script type="application/ld+json">, um bloco de
-   dados que não corre (a CSP_ESTRITA deixa-o), e só na raiz: a
-   pré-visualização não se apresenta como a original. O «<» sai escapado
-   (a sequência unicode 003C do JSON), para nenhum texto futuro fechar o
-   bloco antes do tempo.
-   Devolve: o HTML do bloco. */
-function dadosEstruturados() {
-  const url = SITIO + CAMINHO_GUIA;
-  const casa = { '@type': 'Organization', name: 'Rendorium', url: SITIO + '/' };
-  const dados = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      { '@type': 'BreadcrumbList', itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Início', item: SITIO + '/' },
-        { '@type': 'ListItem', position: 2, name: NOME_CURTO, item: url },
-      ] },
-      { '@type': 'Article', headline: H1, description: DESCRICAO, inLanguage: 'pt-PT', url,
-        mainEntityOfPage: url, datePublished: GUIA_PUBLICADO, dateModified: GUIA_REVISTO, author: casa,
-        publisher: { ...casa, logo: { '@type': 'ImageObject', url: SITIO + '/icon-512.png' } } },
-    ],
-  };
+/* Um bloco de dados para os motores de busca, num
+   <script type="application/ld+json">, que não corre (a CSP_ESTRITA
+   deixa-o). O «<» sai escapado (a sequência unicode 003C do JSON), para
+   nenhum texto futuro fechar o bloco antes do tempo.
+   Recebe: grafo — os nós do @graph. Devolve: o HTML do bloco. */
+export function blocoDeDados(grafo) {
+  const dados = { '@context': 'https://schema.org', '@graph': grafo };
   return '<script type="application/ld+json">' + JSON.stringify(dados).replace(/</g, '\\u003c') + '</script>';
 }
 
-/* A página do guia.
+// quem publica os guias, nos dados estruturados
+const CASA = { '@type': 'Organization', name: 'Rendorium', url: SITIO + '/' };
 
-   Fora do domínio raiz é uma pré-visualização, como os documentos legais:
-   leva `noindex`, não declara canonical nem dados estruturados, e o «início»
-   aponta para /montra — ali a raiz é a app.
-   Recebe: op — {raiz, qa}: raiz verdadeiro quando está a ser servido em
-   rendorium.com; qa — o HTML da pílula do QA (equipa-qa.js:pilulaDasPaginas),
-   já pronto e escrito tal e qual antes do </body>; só o index.js o passa, e
-   só no dev (por omissão, nada).
-   Devolve: uma Response HTML. */
-export function paginaGuia(op) {
-  const raiz = !!(op && op.raiz);
-  const qa = op && typeof op.qa === 'string' ? op.qa : '';
-  const inicio = raiz ? '/' : '/montra';
-  const cabecaRaiz = raiz
+/* Os dados estruturados de um guia, só na raiz (a pré-visualização não se
+   apresenta como a original): o caminho (BreadcrumbList, Início › Guias ›
+   o guia) e o artigo (Article), com a data da publicação e a da última
+   revisão. Desde o KAN-213, com a resposta curta no resumo do artigo
+   (abstract) e, num guia com perguntas frequentes, o FAQPage com cada
+   pergunta e a sua resposta — o texto que está na página, sem as marcas das
+   ligações (textoParaOsMotores), para um motor ou um modelo de linguagem as
+   citarem como estão.
+   Recebe: guia — os dados do guia. Devolve: o HTML do bloco. */
+function dadosEstruturados(guia) {
+  const url = SITIO + CAMINHO_GUIAS + '/' + guia.slug;
+  const artigo = { '@type': 'Article', headline: guia.h1, description: guia.descricao, inLanguage: 'pt-PT', url,
+    mainEntityOfPage: url, datePublished: guia.publicado, dateModified: guia.revisto, author: CASA,
+    publisher: { ...CASA, logo: { '@type': 'ImageObject', url: SITIO + '/icon-512.png' } } };
+  if (guia.resposta) artigo.abstract = textoParaOsMotores(guia.resposta);
+  const grafo = [
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITIO + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Guias', item: SITIO + CAMINHO_GUIAS },
+      { '@type': 'ListItem', position: 3, name: guia.nomeCurto, item: url },
+    ] },
+    artigo,
+  ];
+  if (guia.perguntas) {
+    grafo.push({ '@type': 'FAQPage', url: url + '#' + PERGUNTAS_ID, inLanguage: 'pt-PT',
+      mainEntity: guia.perguntas.map((q) => ({ '@type': 'Question', name: textoParaOsMotores(q.p),
+        acceptedAnswer: { '@type': 'Answer', text: textoDaResposta(q.r) } })) });
+  }
+  return blocoDeDados(grafo);
+}
+
+/* A cabeça do documento, a mesma em todas as páginas dos guias: as letras, a
+   folha, as cores do browser e, na raiz, o que os motores e as redes leem
+   (robots, canonical sem consulta, og e os dados estruturados). Fora da raiz,
+   noindex e mais nada. Numa página com uma carta para copiar, o
+   /paginas/guia.js (GUIAO_GUIA), com defer.
+   Recebe: op — {titulo, descricao, raiz, caminho (o endereço canónico, sem
+   consulta), tipo (o og:type), dados (o HTML do bloco de dados), guiao
+   (verdadeiro numa página com carta: temMinuta)}.
+   Devolve: o HTML de <!doctype html> até ao <body>. O <body> leva o id
+   «topo», o alvo da seta de voltar ao topo (setaDoTopo): saltar para ele é
+   ir ao princípio da página, com o cabeçalho e o caminho à vista. */
+function cabecaDoDocumento(op) {
+  const naRaiz = op.raiz
     ? `<meta name="robots" content="index,follow">
-<link rel="canonical" href="${SITIO}${CAMINHO_GUIA}">
-<meta property="og:type" content="article">
-<meta property="og:title" content="${esc(H1)}">
-<meta property="og:description" content="${esc(DESCRICAO)}">
-<meta property="og:url" content="${SITIO}${CAMINHO_GUIA}">
+<link rel="canonical" href="${SITIO}${op.caminho}">
+<meta property="og:type" content="${op.tipo}">
+<meta property="og:title" content="${esc(op.titulo)}">
+<meta property="og:description" content="${esc(op.descricao)}">
+<meta property="og:url" content="${SITIO}${op.caminho}">
 <meta property="og:locale" content="pt_PT">
 <meta name="twitter:card" content="summary">
-${dadosEstruturados()}`
+${op.dados}`
     : '<meta name="robots" content="noindex,nofollow">';
-  const html = `<!doctype html>
+  return `<!doctype html>
 <html lang="pt-PT"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F2F3F6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0B111E" media="(prefers-color-scheme: dark)">
-<title>${esc(TITULO)}</title>
-<meta name="description" content="${esc(DESCRICAO)}">
-${cabecaRaiz}
+<title>${esc(op.titulo)}</title>
+<meta name="description" content="${esc(op.descricao)}">
+${naRaiz}
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/paginas/guia.css">
-</head><body>
-<a class="saltar" href="#conteudo">Saltar para o conteúdo</a>
+<link rel="stylesheet" href="/paginas/guia.css">${op.guiao ? '\n<script src="/paginas/guia.js" defer></script>' : ''}
+</head><body id="topo">`;
+}
+
+/* O cabeçalho de vidro, o mesmo da montra (landing.js:paginaLanding): a
+   marca, o «Guias», o «Entrar» e o «Criar conta» em linha no computador, e
+   no telemóvel a marca, o «Criar conta» e o ☰ da gaveta, com o «Guias» e o
+   «Entrar». Na página /guias o «Guias» é a página atual (aria-current, e a
+   tinta da frente no CSS).
+   Recebe: inicio — o endereço da montra ('/' ou '/montra'); naLista —
+   verdadeiro na página /guias.
+   Devolve: o HTML do cabeçalho, da ligação de saltar à faixa. */
+function cabecalhoDasPaginas(inicio, naLista) {
+  const atual = naLista ? ' aria-current="page"' : '';
+  return `<a class="saltar" href="#conteudo">Saltar para o conteúdo</a>
 <div class="faixa-topo">
   <header>
-    <a class="marca" href="${inicio}"><span class="mark" aria-hidden="true"></span><span>Rendorium</span></a>
-    <a class="btn fantasma em-linha guias" href="${CAMINHO_GUIA}" aria-label="Guia do IRS das rendas" aria-current="page">IRS</a>
+    <a class="marca" href="${inicio}">${marca()}<span>Rendorium</span></a>
+    <a class="btn fantasma em-linha guias" href="${CAMINHO_GUIAS}"${atual}>Guias</a>
     <a class="btn fantasma em-linha entrar" href="${APP}">Entrar</a>
     <a class="btn primary" href="${APP}/?criar=1">Criar conta</a>
     <details class="gaveta">
       <summary class="gaveta-botao" aria-label="Menu">${icone(MENU, 'riscas')}${icone(CRUZ, 'cruz')}</summary>
       <nav class="gaveta-painel" aria-label="Menu">
-        <a href="${CAMINHO_GUIA}" aria-current="page"><span>IRS</span>${icone(SEGUIR, 'seguir')}</a>
+        <a href="${CAMINHO_GUIAS}"${atual}><span>Guias</span>${icone(SEGUIR, 'seguir')}</a>
         <a href="${APP}"><span>Entrar</span>${icone(SEGUIR, 'seguir')}</a>
       </nav>
     </details>
   </header>
-</div>
-<main class="wrap" id="conteudo">
-  <nav class="caminho" aria-label="Caminho">
+</div>`;
+}
+
+/* O caminho no topo: Início › Guias numa página de guia (com o nome curto
+   dele no fim), ou Início › Guias na lista. A página atual não é ligação,
+   e diz-se com aria-current.
+   Recebe: inicio — o endereço da montra; atual — o nome curto do guia, ou
+   null na lista. Devolve: o HTML do <nav>. */
+function caminhoDasPaginas(inicio, atual) {
+  const guias = atual
+    ? `<li><span class="separador" aria-hidden="true">›</span><a href="${CAMINHO_GUIAS}">Guias</a></li>
+      <li><span class="separador" aria-hidden="true">›</span><span class="atual" aria-current="page">${esc(atual)}</span></li>`
+    : '<li><span class="separador" aria-hidden="true">›</span><span class="atual" aria-current="page">Guias</span></li>';
+  return `<nav class="caminho" aria-label="Caminho">
     <ol>
       <li><a href="${inicio}">Início</a></li>
-      <li><span class="separador" aria-hidden="true">›</span><span class="atual" aria-current="page">${esc(NOME_CURTO)}</span></li>
+      ${guias}
     </ol>
-  </nav>
-  <div class="cabeca">
-    <p class="chapeu">Guia · IRS do senhorio</p>
-    <h1>${esc(H1)}</h1>
-    <p class="sub">Neste guia podes encontrar se tens de declarar as rendas no IRS, como o fazer e algumas despesas que
-    podes descontar.</p>
-  </div>
+  </nav>`;
+}
 
-  <dl class="ficha">
-    <div><dt>Para quem</dt><dd>Para ti, se és residente em Portugal e recebes rendas de imóveis em Portugal, que
-    declaras como rendimentos prediais, da categoria F, sem teres escolhido as regras da categoria B. As de um imóvel
-    fora de Portugal vão ao Anexo J.</dd></div>
-    <div><dt>Verificado a</dt><dd><time datetime="${GUIA_REVISTO}">${dataPorExtenso(GUIA_REVISTO)}</time></dd></div>
-  </dl>
-
-  <p class="intro">Começas por ver se tens de declarar, depois onde e como, e no fim o que podes deduzir. Tudo o que
-  aqui está vem da lei ou da Autoridade Tributária e Aduaneira (AT), e tens as fontes oficiais no fim.</p>
-
-  <nav class="indice" aria-label="Neste guia">
-    <p class="indice-tit">Neste guia</p>
-    <ol>
-${linhasDoIndice()}
-      <li><a href="#seguranca">A nota de segurança</a></li>
-    </ol>
-  </nav>
-
-${GUIA.map(parteDoGuia).join('\n\n')}
-
-  <aside class="seguranca" id="seguranca" aria-labelledby="t-seguranca">
-    ${icone(ESCUDO, 'escudo')}
-    <div>
-      <h2 id="t-seguranca">Uma nota de segurança</h2>
-      <p>As informações vinculativas que a AT publica mostram como ela leu casos concretos. Se o teu caso for
-      diferente, ou a despesa for fora do comum, não substituem uma informação vinculativa pedida por ti. Se tiveres
-      uma despesa importante que não encaixe bem nas listas de cima, o mais seguro é não a deduzir até teres uma
-      resposta escrita da AT.</p>
-      <p>Se preparas a declaração com o resumo do IRS da Rendorium, lembra-te:</p>
-      <p class="aviso-app">${esc(IRS_AVISO_GUIA)}</p>
-    </div>
-  </aside>
-
-  <p class="voltar"><a class="btn" href="${inicio}">${icone(VOLTAR, 'seta')}<span>Voltar ao início</span></a></p>
-
-  <section class="fecho" aria-labelledby="t-fecho">
+/* O fecho e o rodapé, os mesmos em todas as páginas dos guias: o cartão
+   cobalto com o «Criar conta grátis» e as ligações do fim.
+   Recebe: fecho — {titulo, texto}; inicio — o endereço da montra; qa — o
+   HTML da pílula do QA ('' sem ela); cx — o guia que se desenha, para as
+   referências do texto (ou null na lista); seta — o HTML da seta de voltar
+   ao topo (setaDoTopo), entre o </main> e o rodapé, ou '' (na lista, que
+   é curta).
+   Devolve: o HTML, do fecho ao </html>. */
+function fimDasPaginas(fecho, inicio, qa, cx, seta = '') {
+  return `  <section class="fecho" aria-labelledby="t-fecho">
     <div class="fecho-texto">
-      <h2 id="t-fecho">As rendas e as despesas, imóvel a imóvel</h2>
-      <p>A Rendorium regista cada renda e cada despesa no imóvel a que pertence, e lembra-te de cada pagamento.
-      Grátis, sem planos.</p>
+      <h2 id="t-fecho">${esc(fecho.titulo)}</h2>
+      <p>${cx ? comLigacoes(fecho.texto, cx) : esc(fecho.texto)}</p>
     </div>
     <div class="fecho-botoes">
       <a class="btn claro" href="${APP}/?criar=1">Criar conta grátis</a>
     </div>
   </section>
 </main>
-<footer class="wrap rodape">
-  <span class="rodape-marca"><span class="mark" aria-hidden="true"></span><span>© ${new Date().getFullYear()} Rendorium</span></span>
+${seta}<footer class="wrap rodape">
+  <span class="rodape-marca">${marca()}<span>© ${new Date().getFullYear()} Rendorium</span></span>
   <a href="${inicio}">Início</a>
+  <a href="${CAMINHO_GUIAS}">Guias</a>
   <a href="/termos">Termos e Condições</a>
   <a href="/privacidade">Política de Privacidade</a>
 </footer>
 ${qa}</body></html>`;
+}
+
+/* A seta de voltar ao topo (KAN-217): uma ligação para o <body id="topo">,
+   sem JavaScript, igual ao «Topo» da app (index.html:#toTop): ao centro, em
+   baixo. Só aparece depois de a pessoa ter descido 420 px, como na app, e o
+   salto é suave só sem «menos movimento»; tudo no CSS
+   (CSS_GUIA, «a seta de voltar ao topo»). Filha do <body> (o CSS pergunta-lhe
+   o --descido), entre o </main> e o rodapé: no Tab vem a seguir ao «Criar
+   conta grátis» do fecho, e o rodapé e a pílula do QA ficam como estavam.
+   Devolve: o HTML da ligação, com a quebra de linha do fim. */
+function setaDoTopo() {
+  return `<a class="topo-seta" href="#topo">${icone(SUBIR, 'subir')}<span class="so-leitor">Voltar ao topo</span></a>
+`;
+}
+
+/* A resposta de uma página dos guias, com a CSP_ESTRITA.
+   Recebe: html — a página; raiz — verdadeiro em rendorium.com.
+   Devolve: a Response. */
+function respostaDaPagina(html, raiz) {
   return new Response(html, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
@@ -1221,6 +2231,138 @@ ${qa}</body></html>`;
       'Cache-Control': raiz ? 'public, max-age=3600' : 'no-store',
     },
   });
+}
+
+/* A página de um guia, desenhada a partir dos dados dele (o formato do
+   GUIA_IRS): o cabeçalho, o caminho (Início › Guias › o nome curto), a
+   cabeça (o chapéu, o h1, o parágrafo de baixo), a resposta curta (quando
+   o guia a tem, KAN-213), a ficha (para quem e quando foi verificado), a
+   introdução, o índice, as partes em cartões numerados (com as perguntas
+   frequentes antes das fontes, quando o guia as tem), o aviso do fim (a caixa do escudo, quando o guia o tem), o
+   «Voltar ao início», o fecho, o rodapé e a seta de voltar ao topo
+   (setaDoTopo).
+
+   Fora do domínio raiz é uma pré-visualização, como os documentos legais:
+   leva `noindex`, não declara canonical nem dados estruturados, e o «início»
+   aponta para /montra — ali a raiz é a app. Com a consulta de uma
+   calculadora o canonical continua o do guia, sem ela.
+   Recebe: op — {raiz, qa, guia, consulta, guias}: raiz verdadeiro quando
+   está a ser servido em rendorium.com; qa — o HTML da pílula do QA
+   (equipa-qa.js:pilulaDasPaginas), já pronto e escrito tal e qual antes do
+   </body>; só o index.js o passa, e só no dev (por omissão, nada); guia —
+   os dados do guia (por omissão, o do IRS); consulta — os URLSearchParams
+   do pedido, que a calculadora lê (por omissão, nenhuns); guias — o
+   registo dos guias (o GUIAS do indice.js, que o index.js passa, como na
+   paginaGuias), com que se confere cada ligação a outro guia
+   (ligacaoParaGuia); sem ele, um guia que cite outro falha alto.
+   Devolve: uma Response HTML. */
+export function paginaGuia(op) {
+  const raiz = !!(op && op.raiz);
+  const qa = op && typeof op.qa === 'string' ? op.qa : '';
+  const guia = (op && op.guia) || GUIA_IRS;
+  conferirPerguntas(guia);
+  const guias = op && Array.isArray(op.guias) ? op.guias : null;
+  const cx = { guia, fontes: guia.fontes, consulta: (op && op.consulta) || null, n: 0, guias };
+  const inicio = raiz ? '/' : '/montra';
+  const caminho = CAMINHO_GUIAS + '/' + guia.slug;
+  const aviso = guia.aviso ? `
+
+  <aside class="seguranca" id="seguranca" aria-labelledby="t-seguranca">
+    ${icone(ESCUDO, 'escudo')}
+    <div>
+      <h2 id="t-seguranca">${esc(guia.aviso.titulo)}</h2>
+      ${guia.aviso.paragrafos.map((t) => `<p>${comLigacoes(t, cx)}</p>`).join('\n      ')}${guia.aviso.destaque ? `
+      <p class="aviso-app">${esc(guia.aviso.destaque)}</p>` : ''}
+    </div>
+  </aside>` : '';
+  const html = `${cabecaDoDocumento({ titulo: guia.h1, descricao: guia.descricao, raiz, caminho, tipo: 'article',
+    dados: raiz ? dadosEstruturados(guia) : '', guiao: temMinuta(guia) })}
+${cabecalhoDasPaginas(inicio, false)}
+<main class="wrap" id="conteudo">
+  ${caminhoDasPaginas(inicio, guia.nomeCurto)}
+  <div class="cabeca">
+    <p class="chapeu">${esc(guia.chapeu)}</p>
+    <h1>${esc(guia.h1)}</h1>
+    <p class="sub">${esc(guia.sub)}</p>
+  </div>${respostaCurta(guia, cx)}
+
+  <dl class="ficha">
+    <div><dt>Para quem</dt><dd>${comLigacoes(guia.paraQuem, cx)}</dd></div>
+    <div><dt>Verificado a</dt><dd><time datetime="${guia.revisto}">${dataPorExtenso(guia.revisto)}</time></dd></div>
+  </dl>
+
+  <p class="intro">${comLigacoes(guia.intro, cx)}</p>
+
+  <nav class="indice" aria-label="Neste guia">
+    <p class="indice-tit">Neste guia</p>
+    <ol>
+${linhasDoIndice(guia)}${guia.aviso ? `
+      <li><a href="#seguranca">${esc(guia.aviso.indice || guia.aviso.titulo)}</a></li>` : ''}
+    </ol>
+  </nav>
+
+${partesDaPagina(guia).map((s, i) => parteDoGuia(s, i, cx)).join('\n\n')}${aviso}
+
+  <p class="voltar"><a class="btn" href="${inicio}">${icone(VOLTAR, 'seta')}<span>Voltar ao início</span></a></p>
+
+${fimDasPaginas(guia.fecho, inicio, qa, cx, setaDoTopo())}`;
+  return respostaDaPagina(html, raiz);
+}
+
+/* A página /guias: a lista dos guias, um cartão por guia, pela ordem do
+   registo (worker/src/guias/indice.js) — o chapéu, o título (o h1 do guia,
+   o que quem clica vai encontrar), a descrição e a data da verificação. O
+   cartão inteiro é a ligação (o ::after da ligação do título estica-se por
+   cima dele), e o leitor de ecrã ouve só o título. Na raiz leva o caminho
+   (BreadcrumbList) e a lista (ItemList) nos dados estruturados; fora dela,
+   noindex, como as outras páginas.
+   Recebe: op — {raiz, qa, guias}: raiz e qa como na paginaGuia; guias — os
+   dados dos guias, pela ordem (o GUIAS do indice.js, que o index.js passa:
+   este módulo não o importa, porque o registo importa daqui o do IRS).
+   Devolve: uma Response HTML. */
+export function paginaGuias(op) {
+  const raiz = !!(op && op.raiz);
+  const qa = op && typeof op.qa === 'string' ? op.qa : '';
+  const guias = op && op.guias;
+  if (!Array.isArray(guias) || !guias.length) throw new Error('a página /guias precisa da lista dos guias');
+  const inicio = raiz ? '/' : '/montra';
+  const titulo = 'Guias para senhorios: rendas, contratos e IRS';
+  const descricao = 'Guias grátis para senhorios, com a lei e as fontes oficiais: o IRS das rendas, atualizar a renda, ' +
+    'rendas moderadas, rendas em atraso e recibos de renda.';
+  const dados = blocoDeDados([
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITIO + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Guias', item: SITIO + CAMINHO_GUIAS },
+    ] },
+    { '@type': 'ItemList', name: 'Guias para senhorios', itemListElement: guias.map((g, i) => (
+      { '@type': 'ListItem', position: i + 1, name: g.h1, url: SITIO + CAMINHO_GUIAS + '/' + g.slug })) },
+  ]);
+  const cartao = (g) => `    <li class="guia-item">
+      <span class="ic" aria-hidden="true">${icone(DOCUMENTO, 'doc')}</span>
+      <div class="guia-item-texto">
+        <p class="chapeu">${esc(g.chapeu)}</p>
+        <h2><a href="${CAMINHO_GUIAS}/${g.slug}">${esc(g.h1)}</a></h2>
+        <p class="guia-desc">${esc(g.descricao)}</p>
+        <p class="guia-meta"><span>Verificado a <time datetime="${g.revisto}">${dataPorExtenso(g.revisto)}</time></span><span class="guia-ler" aria-hidden="true">Ler o guia${icone(SEGUIR, 'seguir')}</span></p>
+      </div>
+    </li>`;
+  const html = `${cabecaDoDocumento({ titulo, descricao, raiz, caminho: CAMINHO_GUIAS, tipo: 'website', dados })}
+${cabecalhoDasPaginas(inicio, true)}
+<main class="wrap" id="conteudo">
+  ${caminhoDasPaginas(inicio, null)}
+  <div class="cabeca">
+    <p class="chapeu">Grátis, com as fontes oficiais</p>
+    <h1>Guias para senhorios</h1>
+    <p class="sub">O que a lei diz sobre as tuas rendas, explicado passo a passo. Cada guia diz onde está escrita cada
+    regra, com a ligação para a fonte oficial.</p>
+  </div>
+
+  <ul class="guias-lista" role="list">
+${guias.map(cartao).join('\n')}
+  </ul>
+
+${fimDasPaginas(GUIA_IRS.fecho, inicio, qa, null)}`;
+  return respostaDaPagina(html, raiz);
 }
 
 /* Os estilos do guia, servidos em /paginas/guia.css (paginas-recursos.js):
@@ -1238,16 +2380,23 @@ export const CSS_GUIA = `/* As letras da app, auto-alojadas (a CSP só deixa fon
 /* os tokens da app que o guia usa; a marca é cobalto nos dois temas */
 :root{color-scheme:light dark;
   --bg:#F2F3F6;--card:#FFFFFF;--tint:#F6F7F9;--press:#E9ECF2;
-  --ink:#121826;--muted:#4F586B;--line:#E2E5EB;--line2:#CDD2DB;
+  --ink:#121826;--muted:#4F586B;--faint:#687083;--line:#E2E5EB;--line2:#CDD2DB;
   --accent:#2952D9;--accent-ink:#FFFFFF;--accent-soft:#E9EEFC;--accent-text:#1D3FB0;--accent-press:#1D3FB0;
   --in:#16775A;--in-soft:#E2F3EB;--warn:#8F5600;--warn-soft:#FFF1D1;--danger:#B42318;--danger-soft:#FDE8E6;
-  --blur:rgba(242,243,246,.94);--marca:#2952D9;--marca-arco:#FFFFFF;
+  --blur:rgba(242,243,246,.94);--marca:#2952D9;--marca-casa:#FFFFFF;
   --fecho-fundo:#2952D9;--fecho-tinta:#FFFFFF;--fecho-sub:#DCE4FB;
   --fecho-botao:#FFFFFF;--fecho-botao-tinta:#1D3FB0;--fecho-botao-hover:#E9EEFC;
-  --rapido:.12s;--curva:cubic-bezier(.22,1,.36,1)}
+  --rapido:.12s;--medio:.2s;--curva:cubic-bezier(.22,1,.36,1);--curva-sai:cubic-bezier(.4,0,1,1);
+  --sombra-topo:0 8px 22px rgba(0,0,0,.24);
+  /* a área segura, com os nomes da app (estilos.css): no browser é o env();
+     dentro da APK o env() vale 0 (as barras descem a zero até à WebView), e
+     é a APK que escreve as quatro no <html> (MainActivity.java:INSETS_JS),
+     por cima destas. Ninguém lê o env() direto (KAN-223) */
+  --inset-top:env(safe-area-inset-top,0px);--inset-bottom:env(safe-area-inset-bottom,0px);
+  --inset-left:env(safe-area-inset-left,0px);--inset-right:env(safe-area-inset-right,0px)}
 @media(prefers-color-scheme:dark){:root{
   --bg:#0B111E;--card:#141C2C;--tint:#1A2335;--press:#253049;
-  --ink:#E9EDF5;--muted:#AEB7C9;--line:#253049;--line2:#33405C;
+  --ink:#E9EDF5;--muted:#AEB7C9;--faint:#8C96AB;--line:#253049;--line2:#33405C;
   --accent:#7C9BFF;--accent-ink:#0B111E;--accent-soft:#1E2A4D;--accent-text:#B5C6FF;--accent-press:#9DB3FF;
   --in:#4CC79A;--in-soft:#123327;--warn:#F2C25A;--warn-soft:#352A12;--danger:#FF8A80;--danger-soft:#3D1A1A;
   --blur:rgba(11,17,30,.92);
@@ -1257,7 +2406,7 @@ export const CSS_GUIA = `/* As letras da app, auto-alojadas (a CSP só deixa fon
 body{margin:0;background:var(--bg);color:var(--ink);
   font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;
   font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
-  padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  padding:0 var(--inset-right) 0 var(--inset-left)}
 h1,h2,h3,h4{font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-weight:650;letter-spacing:-.02em;
   margin:0;text-wrap:balance}
 p{margin:0;text-wrap:pretty}
@@ -1273,34 +2422,38 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .saltar{position:absolute;left:16px;top:-64px;z-index:30;display:inline-flex;align-items:center;min-height:44px;
   padding:0 16px;border-radius:12px;background:var(--card);color:var(--ink);font-weight:600;
   border:1px solid var(--line2);text-decoration:none}
-.saltar:focus{top:12px}
+.saltar:focus{top:calc(12px + var(--inset-top))}
 
 /* o cabeçalho de vidro da montra e dos documentos, que acompanha o scroll */
-.faixa-topo{position:sticky;top:0;z-index:20;background:var(--blur);
+.faixa-topo{position:sticky;top:0;z-index:20;padding-top:var(--inset-top);background:var(--blur);
   -webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%);
   border-bottom:1px solid var(--line)}
 header{display:flex;align-items:center;gap:8px;max-width:820px;margin:0 auto;min-height:64px;
   padding:0 clamp(16px,4vw,32px)}
 .marca{display:flex;align-items:center;gap:8px;min-height:44px;margin-right:auto;color:var(--ink);text-decoration:none;
   font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-weight:650;font-size:20px;letter-spacing:-.02em}
-/* a marca da app: o quadrado cobalto com dois arcos brancos, em CSS */
-.mark{display:block;flex:none;width:30px;height:30px;border-radius:8px;
-  background:radial-gradient(circle at 0 0,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),
-    radial-gradient(circle at 100% 100%,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),var(--marca)}
+/* a marca da app (estilos.css:.marca): o quadrado cobalto com a casa branca
+   ao centro (guia-vista.js:marca), em 60 % do quadrado, para servir aos 30,
+   44 e 24 px; o traço de 1,8 na grelha de 24 escala com ela */
+.mark{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;
+  background:var(--marca);color:var(--marca-casa)}
+.mark svg{display:block;width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
 
-/* os botões da montra: os da app, 44 px e raio 12 */
-a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;
+/* os botões da montra: os da app, 44 px e raio 12 (o <button> da calculadora também) */
+a.btn,button.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;
   border:1px solid var(--line2);background:var(--card);color:var(--ink);text-decoration:none;
-  font-weight:600;font-size:16px;white-space:nowrap;
+  font-family:inherit;font-weight:600;font-size:16px;white-space:nowrap;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
   transition:transform var(--rapido) var(--curva),background-color var(--rapido) var(--curva),
     border-color var(--rapido) var(--curva)}
-a.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+a.btn.primary,button.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 a.btn.fantasma{background:transparent;border-color:transparent}
-a.btn:active{transform:scale(.97)}
-a.btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:12px}
+a.btn:active,button.btn:active{transform:scale(.97)}
+a.btn:focus-visible,button.btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:12px}
 
 /* ------------------------------------------------------------ o caminho
-   Início › o guia, no topo. A página atual distingue-se pela tinta e pelo
+   Início › Guias › o guia, no topo (na lista, Início › Guias). A página atual distingue-se pela tinta e pelo
    peso, e a ligação pelo cobalto e pelo sublinhado: o escuro forçado do
    Samsung Internet mexe nos fundos, e a frente sobrevive. */
 .caminho{padding-top:16px;font-size:14px}
@@ -1327,6 +2480,15 @@ h1{font-size:clamp(30px,5.4vw,48px);line-height:1.08}
 .ficha dt{font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-size:12px}
 .ficha dd{margin:4px 0 0}
 .intro{margin-top:24px;color:var(--muted);max-width:70ch}
+/* a resposta curta (KAN-213): logo por baixo do h1, o pedaço que um motor
+   ou um modelo de linguagem cita. O cartão no cobalto suave, com o contorno à
+   volta toda, o rótulo na tinta da marca e o texto na tinta da página, um
+   degrau acima do texto corrido; a frente (o rótulo, o texto, as ligações)
+   sobrevive ao escuro forçado do Samsung Internet, que mexe no fundo */
+.resposta{margin-top:24px;padding:16px 24px;border-radius:16px;background:var(--accent-soft);
+  border:1px solid color-mix(in srgb,var(--accent) 32%,var(--accent-soft));display:flex;flex-direction:column;gap:8px}
+.resposta-tit{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent-text)}
+.resposta-texto{font-size:18px;line-height:1.55;color:var(--ink);max-width:70ch}
 
 /* o índice: as partes numeradas, com os alvos de 44 px de um dedo; dentro
    da parte 4, as secções com o número escrito (4.1…), sem o da lista. A
@@ -1345,8 +2507,9 @@ h1{font-size:clamp(30px,5.4vw,48px);line-height:1.08}
 /* ------------------------------------------------------------ as secções */
 .bloco{margin-top:32px;padding:clamp(24px,4vw,40px);border-radius:16px;background:var(--card);
   border:1px solid var(--line);display:flex;flex-direction:column;gap:16px;
-  /* a âncora do índice pousa abaixo do cabeçalho pegajoso (64 px) */
-  scroll-margin-top:80px}
+  /* a âncora do índice pousa abaixo do cabeçalho pegajoso (64 px, mais a
+     barra de estado dentro da APK) */
+  scroll-margin-top:calc(80px + var(--inset-top))}
 .bloco > p,.grupo > p{max-width:70ch}
 h2{font-size:clamp(24px,3.6vw,30px);line-height:1.15;display:flex;align-items:baseline;gap:12px}
 .num{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:32px;height:32px;
@@ -1365,7 +2528,7 @@ h3,h4{font-size:20px;line-height:1.25}
 /* a parte 4, as deduções: o título e a introdução sobre o fundo, como a
    cabeça da página, e as cinco secções em cartões mais juntos (24 px) do
    que as partes (48 px), cada uma com o seu h3 numerado (4.1…) */
-.parte{margin-top:48px;scroll-margin-top:80px}
+.parte{margin-top:48px;scroll-margin-top:calc(80px + var(--inset-top))}
 .parte-cabeca{display:flex;flex-direction:column;gap:12px}
 .parte-cabeca p{max-width:70ch;color:var(--muted)}
 .parte .bloco{margin-top:24px}
@@ -1401,9 +2564,235 @@ h3,h4{font-size:20px;line-height:1.25}
 .fontes{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:8px}
 .fontes a{text-decoration:underline;text-underline-offset:3px}
 
+/* ------------------------------------------------- as perguntas frequentes
+   (KAN-213) Cada uma é um <details>: abre e fecha sem JavaScript. A linha da
+   pergunta é o alvo inteiro (48 px ou mais), separada da seguinte por um fio;
+   aberta, a pergunta passa à tinta da marca e o chevron vira para cima — o
+   estado vê-se pela frente e pela forma, nunca só pelo fundo. Ao premir, a
+   tinta da marca também (uma linha da largura do cartão a encolher mexia o
+   texto todo). O movimento: o chevron roda (.2s, a curva da casa, uma
+   transição, que retoma do meio se se tocar duas vezes) e a resposta chega
+   (opacidade e 4 px, .2s); fechar é de uma vez. Com menos movimento, só a
+   opacidade da resposta, e o chevron vira sem rodar. */
+.perguntas{display:flex;flex-direction:column}
+.pergunta + .pergunta{border-top:1px solid var(--line)}
+.pergunta summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;
+  padding:12px 0;cursor:pointer;list-style:none;border-radius:8px;-webkit-tap-highlight-color:transparent;
+  transition:color var(--rapido) var(--curva)}
+.pergunta summary::-webkit-details-marker{display:none}
+.pergunta summary::marker{content:''}
+.pergunta summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pergunta summary:active,.pergunta[open] summary{color:var(--accent-text)}
+.pergunta-p{font-size:18px;line-height:1.35;color:inherit}
+.pergunta .i.abrir{width:20px;height:20px;color:var(--muted);transition:transform .2s var(--curva)}
+.pergunta[open] .i.abrir{transform:rotate(180deg);color:var(--accent-text)}
+.pergunta-r{padding:0 0 16px;max-width:70ch;display:flex;flex-direction:column;gap:12px}
+/* uma resposta em lista (KAN-205): a lista das partes, com as linhas mais juntas (8 px), como na nota */
+.pergunta-r .lista{gap:8px}
+.pergunta[open] .pergunta-r{animation:pergunta-chega .2s var(--curva)}
+@keyframes pergunta-chega{from{opacity:0;transform:translateY(-4px)}}
+@keyframes pergunta-funde{from{opacity:0}}
+
+/* ------------------------------------------------------------ a tabela
+   Contorno à volta toda, raio 12 (o dos campos, dentro do cartão de 16), a
+   legenda por cima a fazer de título, o cabeçalho no tom de fundo, as linhas
+   separadas por um fio. Os números em tabular-nums. O scroll de lado, se um
+   dia faltar espaço, fica só aqui dentro, nunca na página. */
+.tabela{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.tabela table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tabela caption{caption-side:top;text-align:left;padding:12px 16px;font-weight:600;color:var(--ink);
+  border-bottom:1px solid var(--line)}
+.tabela th,.tabela td{padding:12px 16px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+.tabela thead th{border-top:0;background:var(--tint);font-size:14px;font-weight:600;color:var(--muted)}
+.tabela tbody th{font-weight:600}
+/* a conta passo a passo (KAN-203): o passo em letra de texto, o valor à
+   direita e inteiro, para os números se lerem em coluna */
+.tabela.passos tbody th{font-weight:400}
+.tabela.passos td,.tabela.passos thead th:last-child{text-align:right;white-space:nowrap;padding-left:8px}
+
+/* ------------------------------------------------------------ a calculadora
+   Um painel no tom de fundo dentro do cartão, com os campos da app (o rótulo
+   por cima a 14 e 600, o * vermelho, a caixa de 48 com raio 12, o «Ex: …»
+   mais claro), o botão principal e, depois de calcular, o resultado num
+   cartão de contorno cobalto com o visto — a frente diz que há resultado,
+   que o escuro forçado do Samsung Internet mexe nos fundos. O erro diz-se
+   junto do campo, na cor do perigo e com o aviso à frente, e o campo ganha
+   o contorno vermelho. */
+.calc{display:flex;flex-direction:column;gap:16px;padding:clamp(16px,3vw,24px);border-radius:16px;
+  background:var(--tint);border:1px solid var(--line);scroll-margin-top:calc(80px + var(--inset-top))}
+.calc-tit{font-size:20px;line-height:1.25}
+.calc-form{display:flex;flex-direction:column;gap:16px}
+.calc-campos{display:flex;flex-wrap:wrap;gap:16px}
+.campo{display:flex;flex-direction:column;gap:8px;flex:1 1 220px;max-width:320px;min-width:0}
+.campo label{font-size:14px;font-weight:600;color:var(--ink)}
+.req{color:var(--danger);font-weight:700;margin-left:4px}
+.campo-caixa{position:relative}
+.campo input{width:100%;min-height:48px;margin:0;padding:12px 16px;border:1px solid var(--line2);border-radius:12px;
+  background:var(--card);color:var(--ink);font-family:inherit;font-size:16px;font-variant-numeric:tabular-nums;
+  -webkit-appearance:none;appearance:none}
+.campo-caixa.euros input{padding-right:40px}
+.campo-caixa .unidade{position:absolute;right:16px;top:0;bottom:0;display:flex;align-items:center;color:var(--muted);
+  pointer-events:none}
+.campo input::placeholder{color:var(--faint);opacity:1}
+.campo input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
+.campo input[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger)}
+.erro-campo,.calc-erro{display:flex;gap:8px;align-items:flex-start;color:var(--danger);font-size:14px;font-weight:600}
+.erro-campo .i,.calc-erro .i{width:20px;height:20px;color:var(--danger)}
+.calc-botoes{display:flex;flex-wrap:wrap;gap:12px}
+.calc-resultado{display:flex;flex-direction:column;gap:12px;padding:16px 24px;border-radius:12px;background:var(--card);
+  border:2px solid var(--accent)}
+.calc-res-tit{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.04em}
+.calc-res-tit .i{width:20px;height:20px}
+.calc-resultado dl{margin:0;display:flex;flex-direction:column;gap:8px}
+.calc-resultado dl div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}
+.calc-resultado dt{color:var(--muted)}
+.calc-resultado dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.calc-resultado .destaque dt{color:var(--ink);font-weight:600}
+.calc-resultado .destaque dd{font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-size:30px;font-weight:650;
+  line-height:1.15;letter-spacing:-.02em;color:var(--accent-text)}
+.calc-nota{font-size:14px;color:var(--muted);max-width:70ch}
+/* Os campos novos do simulador (KAN-197), para qualquer guia: a linha de
+   ajuda por baixo do campo; os grupos, cada um com o nome por cima (16 e
+   600) e sem moldura, que o painel já é a moldura; a escolha numa coluna
+   inteira, com as opções em cartões de 48 px (raio 12, o dos campos) que se
+   tocam inteiros, a escolhida pela frente — o contorno e a tinta cobalto e
+   o ponto do botão na cor da marca —, a errada com o contorno do perigo, o
+   foco no cartão, e o premido da casa (.97). No resultado, a tabela das
+   opções com a linha em destaque pela tinta (e, no telemóvel, pelo
+   contorno do cartão). */
+.campo-ajuda{margin:0;font-size:14px;color:var(--muted)}
+.calc-grupo{display:flex;flex-direction:column;gap:12px;min-width:0;margin:0;padding:0;border:0}
+.calc-grupo-tit{padding:0;margin-bottom:12px;font-size:16px;font-weight:600;color:var(--ink)}
+.campo.escolha{flex-basis:100%;max-width:none;margin:0;padding:0;border:0}
+.campo.escolha legend{padding:0;margin-bottom:8px;font-size:14px;font-weight:600;color:var(--ink)}
+.opcoes{display:flex;flex-wrap:wrap;gap:8px}
+.opcao{display:flex;align-items:center;gap:12px;flex:1 1 220px;min-height:48px;padding:8px 16px;border:1px solid var(--line2);
+  border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:transform var(--rapido) var(--curva),border-color var(--rapido) var(--curva),color var(--rapido) var(--curva)}
+/* o botão de opção é o do sistema, na cor da marca: tira-se-lhe o desenho da caixa dos campos (.campo input) */
+.campo .opcao input{flex:none;width:20px;height:20px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:none;
+  box-shadow:none;-webkit-appearance:radio;appearance:auto;accent-color:var(--accent)}
+.campo .opcao input:focus-visible{outline:none}
+.opcao:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);color:var(--accent-text);font-weight:600}
+.opcao:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.opcao:active{transform:scale(.97)}
+.escolha[aria-invalid="true"] .opcao{border-color:var(--danger)}
+.calc-resultado .tabela{margin-top:4px}
+.tabela tr.destaque th,.tabela tr.destaque td{color:var(--accent-text);font-weight:600}
+
+/* ------------------------------------------------------------ a minuta
+   A carta para copiar: o aviso de que é uma proposta (a caixa âmbar das
+   notas), a linha de como se usa, e a carta numa folha no tom de fundo, com
+   o botão de copiar no canto de cima à direita.
+
+   A carta por blocos, como uma carta portuguesa (KAN-211): 16 entre os
+   parágrafos do corpo; 24 entre os blocos de cima (o remetente, o
+   destinatário, a data, a saudação); a data à direita; o registo mais
+   pequeno, o assunto a 600; 48 por cima da assinatura, o espaço para
+   assinar. Onde a folha tem largura (480 ou mais, uma pergunta ao contentor
+   e não ao ecrã), o destinatário e a data passam à metade da direita, como
+   na carta em papel. As linhas de um bloco (o nome e a morada) seguem-se,
+   sem espaço de parágrafo.
+
+   Cada [campo] diz-se pela frente — a tinta cobalto, o peso e o sublinhado
+   pontilhado —, com o fundo suave por cima. Dentro da carta vai num
+   .junto (com a pontuação e o € que se lhe colam), um bloco em linha:
+   inteiro na linha quando cabe, a passar para a linha seguinte quando não
+   cabe, e só se parte por dentro se for mais largo do que a folha — e aí o
+   realce segue o texto, linha a linha, como o resto da carta. */
+.minuta{display:flex;flex-direction:column;gap:12px}
+.minuta-tit{font-size:20px;line-height:1.25}
+.minuta-aviso{max-width:70ch}
+.minuta-uso{font-size:14px;color:var(--muted);max-width:70ch}
+.minuta-folha{position:relative;max-width:70ch;container-type:inline-size}
+.minuta-carta{display:flex;flex-direction:column;gap:16px;padding:clamp(16px,4vw,32px);border-radius:12px;
+  background:var(--tint);border:1px solid var(--line)}
+.carta-destinatario,.carta-data,.carta-saudacao{margin-top:8px}
+.carta-data{text-align:right}
+.carta-registo{font-size:14px;font-weight:600}
+.carta-assunto{font-weight:600}
+.carta-assinatura{margin-top:32px}
+@container (min-width:480px){
+  .carta-destinatario{margin-left:50%}
+}
+mark.preencher{background:var(--accent-soft);color:var(--accent-text);font-weight:600;border-radius:4px;padding:0 2px;
+  text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:3px;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.minuta-carta .junto{display:inline-block;max-width:100%}
+
+/* O botão de copiar (KAN-212): 44 de lado, a 4 do canto da folha (raio 12
+   − 4 = 8), por cima da carta; o primeiro bloco afasta-se dele. Nasce
+   escondido, e só o guião o mostra. O estado vê-se pela frente — o visto no
+   lugar do ícone, a tinta e o contorno verdes (ou vermelhos, numa falha) —,
+   que o escuro forçado do Samsung Internet deixa. A pílula ao lado diz o
+   que aconteceu e não apanha toques. O movimento: o ícone troca por
+   opacidade e escala (de .6, nunca de 0), e a pílula chega de 8 px à
+   direita, os dois em 160 ms na curva da casa, por transições — um segundo
+   toque retoma a meio. */
+.minuta-copiar{position:absolute;top:4px;right:4px;z-index:1;display:inline-flex;align-items:center;justify-content:center;
+  width:44px;height:44px;padding:0;border-radius:8px;border:1px solid var(--line2);background:var(--card);color:var(--ink);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:transform var(--rapido) var(--curva),color var(--rapido) var(--curva),border-color var(--rapido) var(--curva)}
+.minuta-copiar[hidden]{display:none}
+.minuta-copiar:not([hidden]) ~ .minuta-carta > :first-child{padding-right:40px}
+.minuta-copiar .i{position:absolute;width:20px;height:20px;transition:opacity .16s var(--curva),transform .16s var(--curva)}
+.minuta-copiar .visto{opacity:0;transform:scale(.6)}
+.minuta-copiar[data-estado="copiado"]{color:var(--in);border-color:var(--in)}
+.minuta-copiar[data-estado="copiado"] .copiar{opacity:0;transform:scale(.6)}
+.minuta-copiar[data-estado="copiado"] .visto{opacity:1;transform:none}
+.minuta-copiar[data-estado="falhou"]{color:var(--danger);border-color:var(--danger)}
+.minuta-copiar:active{transform:scale(.97)}
+.minuta-copiar:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.minuta-estado{position:absolute;top:10px;right:56px;z-index:1;max-width:calc(100% - 72px);min-height:32px;
+  display:flex;align-items:center;padding:4px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line2);
+  color:var(--ink);font-size:14px;font-weight:600;line-height:1.3;pointer-events:none;
+  opacity:0;transform:translateX(8px);transition:opacity .16s var(--curva),transform .16s var(--curva)}
+.minuta-estado[data-visivel]{opacity:1;transform:none}
+.minuta-estado[data-estado="copiado"]{color:var(--in);border-color:var(--in)}
+.minuta-estado[data-estado="falhou"]{color:var(--danger);border-color:var(--danger)}
+
+/* ------------------------------------------------------------ o cartão da app
+   Da família do fecho (o cobalto, aqui no tom suave, para não pesar a meio
+   da leitura; no escuro é o fundo do próprio fecho) e do cartão do guia na
+   montra (a marca, o texto, o botão). A marca da casa diz, antes de se ler,
+   que isto é a app e não o guia. */
+.app-cartao{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;padding:24px;border-radius:16px;
+  background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 32%,var(--accent-soft))}
+.app-cartao .mark{width:44px;height:44px;border-radius:12px;align-self:flex-start}
+.app-texto{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.app-texto h3,.app-texto h4{font-size:20px;line-height:1.25}
+.app-texto p{max-width:60ch}
+.app-cartao a.btn{flex:none}
+
+/* ------------------------------------------------------------ a lista dos guias
+   Um cartão por guia, à maneira do cartão do guia na montra (o ícone num
+   quadrado de 44, o texto ao lado). O cartão inteiro é a ligação: o ::after
+   da ligação do título estica-se por cima dele; o foco do teclado mostra-se
+   no cartão, e o premido encolhe-o (.97, a régua da app). */
+.guias-lista{list-style:none;margin:32px 0 0;padding:0;display:flex;flex-direction:column;gap:16px}
+.guia-item{position:relative;display:flex;gap:16px 24px;align-items:flex-start;padding:clamp(16px,4vw,32px);
+  border-radius:16px;background:var(--card);border:1px solid var(--line);
+  transition:transform var(--rapido) var(--curva),border-color var(--rapido) var(--curva)}
+.ic{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:12px;
+  background:var(--accent-soft);color:var(--accent-text)}
+.ic .i.doc{color:var(--accent-text)}
+.guia-item-texto{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.guia-item h2{font-size:24px;line-height:1.2;display:block}
+.guia-item h2 a{color:var(--ink);text-decoration:none}
+.guia-item h2 a::after{content:'';position:absolute;inset:0;border-radius:16px}
+.guia-item h2 a:focus-visible{outline:none}
+.guia-item:has(a:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+.guia-item:has(a:active){transform:scale(.97)}
+.guia-desc{color:var(--muted);max-width:70ch}
+.guia-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;font-size:14px;
+  color:var(--muted)}
+.guia-ler{display:inline-flex;align-items:center;gap:4px;font-size:16px;font-weight:600;color:var(--accent-text)}
+.guia-ler .i{width:20px;height:20px}
+
 /* a nota de segurança: um cartão de contorno cobalto, que fecha o guia */
 .seguranca{margin-top:32px;display:flex;gap:16px;align-items:flex-start;padding:clamp(24px,4vw,40px);
-  border-radius:16px;background:var(--card);border:2px solid var(--accent);scroll-margin-top:80px}
+  border-radius:16px;background:var(--card);border:2px solid var(--accent);scroll-margin-top:calc(80px + var(--inset-top))}
 .seguranca h2{font-size:24px;margin-bottom:8px}
 .seguranca p{max-width:70ch}
 /* o aviso da Declaração (IRS_AVISO_GUIA), à letra, a seguir à nota: separado
@@ -1427,27 +2816,97 @@ h3,h4{font-size:20px;line-height:1.25}
 .fecho a.btn.claro{background:var(--fecho-botao);border-color:var(--fecho-botao);color:var(--fecho-botao-tinta)}
 .fecho a.btn:focus-visible{outline-color:var(--fecho-tinta)}
 
-.rodape{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;margin-top:48px;padding-top:24px;padding-bottom:40px;
+.rodape{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;margin-top:48px;padding-top:24px;padding-bottom:calc(40px + var(--inset-bottom));
   border-top:1px solid var(--line);font-size:16px}
 .rodape-marca{display:flex;align-items:center;gap:8px;margin-right:auto;color:var(--muted)}
 .rodape .mark{width:24px;height:24px;border-radius:6px}
 .rodape a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
 
+/* ------------------------------------------------- a seta de voltar ao topo
+   KAN-217: um guia tem 36 a 49 ecrãs de um telemóvel. A seta é uma ligação
+   para o <body id="topo"> (guia-vista.js:setaDoTopo), igual ao «Topo» da app
+   (index.html:#toTop, a .totop do estilos.css), para quem usa a app a
+   reconhecer: um círculo de 44 px ao centro, a 20 px do fundo por cima da
+   área segura, no fundo do cartão com o contorno da linha e a sombra da app,
+   e a seta com haste a 20 px e traço 2, na tinta da frente (o escuro forçado
+   do Samsung Internet mexe no fundo, e a frente sobrevive). Premida, encolhe
+   para .94 e escurece para o --press; o foco é o anel da app. Nada muda ao
+   passar o rato, como na app.
+   Aparece aos 420 px de descida, como na app (componentes.js, o ouvinte de
+   scroll do #toTop), mas sem JavaScript: o --descido do body passa de 0 a 1
+   quando o scroll da página chega aos 420 px (uma animação presa ao scroll,
+   em degrau), e a seta pergunta-o ao body com uma consulta de estilo. A
+   entrada e a saída são as da app: opacidade e um resto de escala (.9 → 1),
+   em --medio, com a --curva a entrar e a --curva-sai a sair, e a visibility
+   só no fim da saída; transições, que se retomam a meio se a pessoa sobe e
+   desce à volta dos 420. Com «menos movimento», só a opacidade. Um motor sem
+   animações presas ao scroll mostra a seta sempre: nunca fica escondida sem
+   forma de a ver.
+   No fim da página, o rodapé ganha folga por baixo, para a seta pousar no
+   vazio e não tapar as ligações dele nem o cartão do fecho. Ao centro, a
+   seta não se cruza com a pílula do QA do dev, que encaixa sempre num dos
+   lados a 12 px da borda (124 px de largura, medidos a 384 px de ecrã). */
+.topo-seta{position:fixed;z-index:15;left:0;right:0;margin-inline:auto;bottom:calc(20px + var(--inset-bottom));
+  display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:var(--sombra-topo);
+  text-decoration:none;-webkit-tap-highlight-color:transparent;
+  transition:opacity var(--medio) var(--curva),transform var(--medio) var(--curva),
+    background-color var(--rapido) var(--curva),border-color var(--rapido) var(--curva),color var(--rapido) var(--curva),
+    visibility 0s}
+.topo-seta .i{width:20px;height:20px;stroke-width:2}
+.topo-seta:active{transform:scale(.94);background:var(--press)}
+.topo-seta:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body:has(> .topo-seta) .rodape{padding-bottom:calc(80px + var(--inset-bottom))}
+@property --descido{syntax:'<integer>';inherits:false;initial-value:0}
+@keyframes descido{from{--descido:0}to{--descido:1}}
+@supports (animation-timeline:scroll()){
+  body{animation:descido steps(1,end) both;animation-timeline:scroll(root);animation-range:0 420px}
+  @container style(--descido:0){
+    .topo-seta{opacity:0;transform:scale(.9);visibility:hidden;
+      transition:opacity var(--medio) var(--curva-sai),transform var(--medio) var(--curva-sai),
+        background-color var(--rapido) var(--curva),border-color var(--rapido) var(--curva),color var(--rapido) var(--curva),
+        visibility 0s var(--medio)}
+  }
+}
+@media print{.topo-seta{display:none}}
+
 /* o hover só existe onde há rato: só cor, nada levanta */
 @media(hover:hover) and (pointer:fine){
   a.btn:hover{background:var(--tint)}
-  a.btn.primary:hover{background:var(--accent-press);border-color:var(--accent-press)}
+  a.btn.primary:hover,button.btn.primary:hover{background:var(--accent-press);border-color:var(--accent-press)}
   a.btn.fantasma:hover{background:var(--press);border-color:var(--press)}
+  .guia-item:hover{border-color:var(--accent)}
+  .guia-item:hover .guia-ler{text-decoration:underline;text-underline-offset:3px}
+  .campo input:hover:not(:focus){border-color:var(--muted)}
+  .opcao:hover:not(:has(input:checked)){border-color:var(--muted)}
   .fecho a.btn.claro:hover{background:var(--fecho-botao-hover);border-color:var(--fecho-botao-hover)}
   .indice a:hover,.rodape a:hover{text-decoration:underline}
   .caminho a:hover{text-decoration-color:currentColor}
+  .minuta-copiar:hover:not([data-estado]){border-color:var(--accent);color:var(--accent-text)}
   a.ref:hover{text-decoration-thickness:2px}
+  .pergunta summary:hover{color:var(--accent-text)}
 }
 
 /* ------------------------------------------------------------ telemóvel */
 @media(max-width:619px){
   .rodape-marca{flex-basis:100%}
   .seguranca{flex-direction:column;gap:12px}
+  /* uma tabela de três colunas ou mais não cabe: cada linha passa a um
+     cartão, com o nome da coluna antes de cada valor (data-col). O
+     cabeçalho sai da vista e fica para o leitor de ecrã; os papéis de
+     tabela estão escritos no HTML, que o display:block tirava-os */
+  .tabela[data-cartoes]{overflow:visible;border:0;border-radius:0}
+  .tabela[data-cartoes] table,.tabela[data-cartoes] caption,.tabela[data-cartoes] tbody,.tabela[data-cartoes] tr,
+    .tabela[data-cartoes] th,.tabela[data-cartoes] td{display:block}
+  .tabela[data-cartoes] caption{padding:0 0 4px;border:0}
+  .tabela[data-cartoes] thead{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .tabela[data-cartoes] tbody tr{margin-top:8px;padding:12px 16px;border:1px solid var(--line);border-radius:12px}
+  .tabela[data-cartoes] tbody th{padding:0 0 4px;border:0}
+  .tabela[data-cartoes] td{padding:8px 0 0;border:0}
+  .tabela[data-cartoes] td::before{content:attr(data-col);display:block;color:var(--muted);font-size:14px}
+  .tabela[data-cartoes] tbody tr.destaque{border:2px solid var(--accent)}
+  .tabela[data-cartoes] tr.destaque td::before{font-weight:400}
+  .guia-item{flex-direction:column;gap:12px}
 }
 @media(max-width:480px){
   /* os botões do cabeçalho mais justos num telemóvel, como os da montra */
@@ -1457,16 +2916,26 @@ h3,h4{font-size:20px;line-height:1.25}
   .cabeca{padding-top:8px}
   .ficha,.indice{padding:16px}
   .nota{padding:16px}
+  .resposta{padding:16px}
+  .resposta-texto{font-size:16px}
   .fecho-botoes,.fecho-botoes a.btn{flex:1 1 100%}
+  .app-cartao{padding:16px}
+  .app-cartao a.btn,.calc-botoes .btn{flex:1 1 100%}
+  .campo{max-width:none}
+  .calc-resultado{padding:16px}
+  /* a conta passo a passo mais justa: o passo fica com a largura que o valor não leva */
+  .tabela.passos th,.tabela.passos td{padding:8px 12px}
+  .tabela.passos td,.tabela.passos thead th:last-child{padding-left:4px}
 }
 /* ------------------------------------------------- a gaveta do cabeçalho
    A mesma da montra (landing.js, «a gaveta do cabeçalho»). Medido no
-   Chromium (2026-11-08): a marca 141 px, o «IRS» 50, o «Entrar» 74 e o
-   «Criar conta» 111, com 4 de intervalo e 16 de margem, pedem 420 px. Até
-   aos 439 o «IRS» e o «Entrar» passam para a gaveta, e o topo fica com a
-   marca, o «Criar conta» e o ☰ (141 + 111 + 44, 336 px); dos 440 para cima
-   vão em linha. Aqui o «IRS» é a página atual: diz-se com aria-current e na
-   tinta da frente, no cabeçalho e na gaveta. */
+   Chromium (2026-12-02, .unlazy/guias-rendas/folha-A/medir-cabecalho.mjs):
+   aos 440 px a marca ocupa 139, o «Guias» 66, o «Entrar» 70 e o «Criar
+   conta» 105, com 4 de intervalo e 18 de margem — 427 px, 13 de folga. Até
+   aos 439 o «Guias» e o «Entrar» passam para a gaveta, e o topo fica com a
+   marca, o «Criar conta» e o ☰ (139 + 105 + 44, 296 px); dos 440 para cima
+   vão em linha. Na página /guias o «Guias» é a página atual: diz-se com
+   aria-current e na tinta da frente, no cabeçalho e na gaveta. */
 @media(max-width:439px){a.btn.em-linha{display:none}}
 @media(min-width:440px){.gaveta{display:none}}
 /* abaixo dos 360 (o ecrã de fora de um dobrável, 320) aperta-se tudo um
@@ -1507,7 +2976,23 @@ a.btn[aria-current="page"]{color:var(--accent-text);text-decoration:underline;te
   .gaveta-painel a:hover{color:var(--accent-text)}
 }
 
-@media(prefers-reduced-motion:reduce){a.btn:active,.gaveta-botao:active{transform:none}.gaveta-painel{animation:none}}
+@media(prefers-reduced-motion:reduce){a.btn:active,button.btn:active,.gaveta-botao:active,.guia-item:has(a:active),.minuta-copiar:active{transform:none}.gaveta-painel{animation:none}
+  /* o copiar: a troca do ícone e a pílula só pela opacidade, sem escala nem deslize */
+  .minuta-copiar .i,.minuta-estado{transform:none!important}
+  /* as perguntas: o chevron vira sem rodar, e a resposta chega só pela opacidade */
+  .pergunta .i.abrir{transition:none}
+  .pergunta[open] .pergunta-r{animation:pergunta-funde .2s ease}}
+/* a seta do topo, com «menos movimento»: entra e sai só pela opacidade, e não encolhe ao premir */
+@media(prefers-reduced-motion:reduce){.topo-seta,.topo-seta:active{transform:none}}
+/* as opções da calculadora, com «menos movimento»: não encolhem ao premir */
+@media(prefers-reduced-motion:reduce){.opcao:active{transform:none}}
+/* o salto da seta do topo desliza; com «menos movimento», salta. Só quando o
+   alvo é o #topo (o :target muda antes de o salto começar): no html inteiro,
+   uma página aberta já com âncora (a calculadora volta com #calculadora, uma
+   ligação para #perguntas) deslizava desde o topo, 4 000 a 30 000 px (medido
+   a 2026-12-03, Chromium 151). Preso ao foco da seta também não serve: o
+   salto para um alvo que não se foca tira o foco antes de o salto começar. */
+@media(prefers-reduced-motion:no-preference){html:has(#topo:target){scroll-behavior:smooth}}
 /* quem pediu menos transparência recebe o cabeçalho sólido, e quem pediu
    mais contraste recebe contornos e texto secundário que se veem */
 @media(prefers-reduced-transparency:reduce){

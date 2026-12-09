@@ -21,6 +21,15 @@ import { CSP_ESTRITA } from './lib/http.js';
 
 const APP = 'https://app.rendorium.com';
 
+/* A marca: o quadrado cobalto com a casa branca do cabeçalho da app (o
+   mesmo desenho do index.html, na .brand .marca, e da landing.js:marca)
+   (KAN-226). O tamanho vem do CSS (.mark); a casa ocupa 60 % do quadrado.
+   Devolve: o HTML do <span class="mark">, escondido dos leitores de ecrã. */
+function marca() {
+  return '<span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' +
+    '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-5h5v5"/></svg></span>';
+}
+
 const DOCS = {
   termos: {
     campo: 'termos',
@@ -69,7 +78,7 @@ ${cabecaRaiz}
 </head><body>
 <div class="faixa-topo">
   <header>
-    <a class="marca" href="${inicio}"><span class="mark" aria-hidden="true"></span><span>Rendorium</span></a>
+    <a class="marca" href="${inicio}">${marca()}<span>Rendorium</span></a>
     <a class="btn" href="${APP}">Abrir a app</a>
   </header>
 </div>
@@ -86,7 +95,7 @@ ${cabecaRaiz}
   </noscript>
 </main>
 <footer class="wrap">
-  <span class="rodape-marca"><span class="mark" aria-hidden="true"></span><span>© ${new Date().getFullYear()} Rendorium</span></span>
+  <span class="rodape-marca">${marca()}<span>© ${new Date().getFullYear()} Rendorium</span></span>
   <a href="${inicio}">Início</a>
   <a href="${d.outro[0]}">${d.outro[1]}</a>
   <a href="${APP}">Abrir a app</a>
@@ -122,7 +131,12 @@ export const CSS_LEGAL = `/* As letras da app, auto-alojadas (a CSP só deixa fo
 :root{color-scheme:light dark;
   --bg:#F2F3F6;--card:#FFFFFF;--tint:#F6F7F9;--ink:#121826;--muted:#4F586B;--line:#E2E5EB;--line2:#CDD2DB;
   --accent:#2952D9;--accent-text:#1D3FB0;--blur:rgba(242,243,246,.94);
-  --marca:#2952D9;--marca-arco:#FFFFFF}
+  --marca:#2952D9;--marca-casa:#FFFFFF;
+  /* a área segura, com os nomes da app: no browser é o env(); dentro da APK
+     é ela que escreve as quatro no <html> (MainActivity.java:INSETS_JS), que
+     lá o env() vale 0 (KAN-223) */
+  --inset-top:env(safe-area-inset-top,0px);--inset-bottom:env(safe-area-inset-bottom,0px);
+  --inset-left:env(safe-area-inset-left,0px);--inset-right:env(safe-area-inset-right,0px)}
 @media(prefers-color-scheme:dark){:root{
   --bg:#0B111E;--card:#141C2C;--tint:#1A2335;--ink:#E9EDF5;--muted:#AEB7C9;--line:#253049;--line2:#33405C;
   --accent:#7C9BFF;--accent-text:#B5C6FF;--blur:rgba(11,17,30,.92)}}
@@ -130,24 +144,26 @@ export const CSS_LEGAL = `/* As letras da app, auto-alojadas (a CSP só deixa fo
 body{margin:0;background:var(--bg);color:var(--ink);
   font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;
   font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
-  padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  padding:0 var(--inset-right) 0 var(--inset-left)}
 a{color:var(--accent)}
 a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 .wrap{max-width:820px;margin:0 auto;padding-left:clamp(16px,4vw,32px);padding-right:clamp(16px,4vw,32px)}
 /* acompanha o scroll, como na montra e como o cabeçalho da app: um documento
    legal é comprido, e a saída não pode ficar no princípio */
-.faixa-topo{position:sticky;top:0;z-index:20;background:var(--blur);
+.faixa-topo{position:sticky;top:0;z-index:20;padding-top:var(--inset-top);background:var(--blur);
   -webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%);
   border-bottom:1px solid var(--line)}
 header{display:flex;align-items:center;gap:10px;max-width:820px;margin:0 auto;min-height:64px;
   padding:0 clamp(16px,4vw,32px)}
 .marca{display:flex;align-items:center;gap:10px;min-height:44px;margin-right:auto;color:var(--ink);text-decoration:none;
   font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-weight:650;font-size:20px;letter-spacing:-.02em}
-/* a marca da app: o quadrado cobalto com dois arcos brancos, em CSS (os arcos
-   em percentagem do raio, para servir aos 30 e aos 22 px) */
-.mark{display:block;flex:none;width:30px;height:30px;border-radius:8px;
-  background:radial-gradient(circle at 0 0,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),
-    radial-gradient(circle at 100% 100%,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),var(--marca)}
+/* a marca da app (estilos.css:.marca): o quadrado cobalto com a casa branca
+   ao centro (legal-vista.js:marca), em 60 % do quadrado, para servir aos 30
+   e aos 22 px */
+.mark{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;
+  background:var(--marca);color:var(--marca-casa)}
+.mark svg{display:block;width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
 a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;
   border:1px solid var(--line2);background:var(--card);color:var(--ink);text-decoration:none;
   font-weight:600;font-size:15px;white-space:nowrap}
@@ -168,13 +184,14 @@ h1{font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-weight:65
 .lg .lg-h{font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-size:19px;font-weight:650;
   line-height:1.25;letter-spacing:-.015em;margin:32px 0 10px;
   /* uma âncora (a faixa da montra leva a #rasto-de-utilizacao) para o título
-     abaixo do cabeçalho pegajoso, de 64 px, e não debaixo dele */
-  scroll-margin-top:80px}
+     abaixo do cabeçalho pegajoso, de 64 px (mais a barra de estado dentro
+     da APK), e não debaixo dele */
+  scroll-margin-top:calc(80px + var(--inset-top))}
 .lg a{color:var(--accent)}
 .aviso{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;
   color:var(--muted);font-size:15px}
 .aviso b{color:var(--ink);font-weight:600}
-footer{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin-top:40px;padding-top:20px;padding-bottom:44px;
+footer{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin-top:40px;padding-top:20px;padding-bottom:calc(44px + var(--inset-bottom));
   border-top:1px solid var(--line);font-size:15px}
 .rodape-marca{display:flex;align-items:center;gap:8px;margin-right:auto;color:var(--muted)}
 footer .mark{width:22px;height:22px;border-radius:6px}

@@ -346,7 +346,8 @@ describe('o contexto', () => {
     app.modalStack.push({ title: 'Contrato T1', el: {}, ficha: { editar: { act: "ctModal('c-123')" } } });
     app.qaPonteiro = 'touch';
     const c = app.qaContexto();
-    igual(c.ecra, { tab: 'contracts', ficha: { tipo: 'ctModal', id: 'c-123' }, modal: 'Contrato T1' });
+    // o caminho da página vai com ele (KAN-215: o «Ir para a página» lê-o)
+    igual(c.ecra, { tab: 'contracts', ficha: { tipo: 'ctModal', id: 'c-123' }, modal: 'Contrato T1', caminho: '/' });
     assert.equal(c.ambiente, 'percurso');
     igual(c.janela, { w: 1200, h: 900, dpr: 1 });
     igual(c.tema, { escolhido: db().settings.theme || 'auto', escuro: false });
@@ -644,7 +645,8 @@ describe('a lista', () => {
     igual(pedidos.map((p) => p[0] + ' ' + p[1]), ['GET /api/qa/C1/comentarios'], 'pedidos à parte, só para este ticket');
     igual(L.qaComs.map((c) => c.id), ['k1', 'k2'], 'os que não têm forma de comentário ficam de fora');
     const lista = L.el.querySelector('.qa-coms-lista').innerHTML;
-    assert.match(lista, /<ol class="qa-coms-itens"><li class="qa-com"><p class="small qa-quem">Martinho \(eu\) · [^<]+<\/p><p class="qa-com-txt">Ainda falha\n&lt;b&gt;no escuro&lt;\/b&gt;<\/p><\/li>/, 'o texto escapado, com a mudança de linha');
+    // o meu leva «Remover» na linha de quem e quando (KAN-221); o do Claude não
+    assert.match(lista, /<ol class="qa-coms-itens"><li class="qa-com"><div class="qa-com-cab"><p class="small qa-quem">Martinho \(eu\) · [^<]+<\/p><button [^>]*data-click="qaRemoverComentario\('k1'\)"[^>]*>Remover<\/button><\/div><p class="qa-com-txt">Ainda falha\n&lt;b&gt;no escuro&lt;\/b&gt;<\/p><\/li>/, 'o texto escapado, com a mudança de linha');
     assert.match(lista, /<p class="small qa-quem">Claude · [^<]+<\/p><p class="qa-com-txt">Corrigido\.<\/p>/);
     // sem comentários, o vazio; a falha, com «Tentar de novo», que pede outra vez
     L.qaComs = [];

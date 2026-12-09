@@ -36,7 +36,7 @@ const MAPA = [
     ficheiros: ['worker/src/auth.js', 'worker/src/oauth.js', 'worker/src/rotas/auth.js',
       'worker/src/rotas/conta.js', 'web/cloud/entrada.js', 'web/entrar/google.js'] },
   { id: 'sync', titulo: 'Sincronização e estado',
-    ficheiros: ['worker/src/rotas/sync.js', 'worker/src/rotas/estado.js', 'worker/src/lib/escritas.js', 'web/cloud/nucleo.js',
+    ficheiros: ['worker/src/rotas/sync.js', 'worker/src/rotas/estado.js', 'worker/src/lib/escritas.js', 'web/cloud/nucleo.js', 'web/cloud/puxar.js',
       'web/app/dados.js', 'web/app/espera.js', 'web/app/arranque.js', 'web/app/copias.js'] },
   { id: 'partilha', titulo: 'Casas, partilha e ligações',
     ficheiros: ['worker/src/rotas/casas.js', 'worker/src/rotas/conexoes.js', 'worker/src/lib/acesso.js',
@@ -48,7 +48,7 @@ const MAPA = [
   { id: 'imoveis', titulo: 'Imóveis, contratos e pessoas',
     ficheiros: ['web/app/registos.js', 'web/app/lista-imoveis.js', 'web/app/imovel.js', 'web/app/freguesias.js', 'scripts/freguesias-ine.mjs', 'web/app/lista-contratos.js', 'web/app/contrato.js', 'web/app/contrato-pdf.js',
       'web/app/tarefas.js', 'web/app/lista-pessoas.js', 'web/app/pessoas.js', 'web/app/lista-colaboradores.js', 'web/app/avaliacao.js', 'web/app/prazos.js',
-      'web/app/visitas.js', 'web/app/calendario.js'] },
+      'web/app/visitas.js', 'web/app/calendario.js', 'worker/src/rotas/calendario.js', 'worker/src/lib/calendario-ics.js'] },
   { id: 'movimentos', titulo: 'Movimentos e seleção em massa',
     ficheiros: ['web/app/tipos.js', 'web/app/lista-movimentos.js', 'web/app/movimento.js', 'web/app/planeados.js', 'web/cloud/selecao.js',
       'web/cloud/selecao-listas.js'] },
@@ -96,7 +96,9 @@ const MAPA = [
     ficheiros: ['worker/src/files.js', 'worker/src/rotas/anexos.js', 'web/cloud/anexos.js', 'web/app/anexos.js'] },
   { id: 'fisco', titulo: 'Declaração e IRS',
     ficheiros: ['web/app/irs.js', 'web/app/irs-papeis.js', 'web/app/irs-freguesias-2025.js', 'web/app/irs-2025.js', 'web/app/irs-2026.js', 'web/app/fisco-titulares.js', 'web/app/fisco-resumo.js',
-      'web/app/fisco-avisos.js', 'web/app/fisco-quadros.js', 'web/app/fisco.js', 'web/app/fisco-exportar.js', 'web/app/fisco-pdf.js', 'scripts/nova-versao-irs.js'] },
+      'web/app/fisco-avisos.js', 'web/app/fisco-quadros.js', 'web/app/fisco.js', 'web/app/fisco-exportar.js', 'web/app/fisco-pdf.js', 'scripts/nova-versao-irs.js',
+      'worker/src/lib/irs-registo.js', 'worker/src/lib/irs-regras.js', 'worker/src/lib/simulador-irs.js',
+      'worker/src/lib/simulador-mais-valias.js', 'worker/src/lib/coeficientes-mais-valias.js'] },
   { id: 'infra', titulo: 'Infraestrutura',
     ficheiros: ['worker/src/index.js', 'worker/src/api.js', 'worker/src/landing.js',
       'worker/src/legal-vista.js', 'worker/src/guia-vista.js', 'worker/src/paginas-recursos.js',
@@ -373,9 +375,17 @@ if (semComando.length) {
   process.exit(1);
 }
 
-writeFileSync(new URL('worker/src/docs-gerados.js', raiz),
-  '// GERADO por scripts/gerar-docs.js — não editar à mão nem pôr no git; gera-se no deploy, no npm install e no npm run dev.\n' +
-  'export const DOCS = ' + JSON.stringify(DOCS) + ';\n');
+/* Só se escreve o que mudou. Na bateria, o docs.test.js corre o gerador ao
+   mesmo tempo que outros ficheiros de teste importam o módulo (o
+   docs-vista.js importa-o): o writeFileSync esvazia o ficheiro antes de o
+   encher, e um import nesse instante lia um ficheiro vazio, que o Node toma
+   por CommonJS («Named export 'DOCS' not found», no CI a 2026-12-09). Com o
+   mesmo texto (o CI gera-o no passo antes dos testes, com o mesmo
+   GITHUB_SHA), o ficheiro não se toca. */
+const destino = new URL('worker/src/docs-gerados.js', raiz);
+const gerado = '// GERADO por scripts/gerar-docs.js — não editar à mão nem pôr no git; gera-se no deploy, no npm install e no npm run dev.\n' +
+  'export const DOCS = ' + JSON.stringify(DOCS) + ';\n';
+if (!existsSync(destino) || readFileSync(destino, 'utf8') !== gerado) writeFileSync(destino, gerado);
 
 const totalF = capitulos.reduce((n, c) => n + c.itens.length, 0);
 const totalFn = capitulos.reduce((n, c) => n + c.itens.reduce((m, i) => m + (i.funcoes || []).length, 0), 0);

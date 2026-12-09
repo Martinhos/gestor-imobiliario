@@ -278,14 +278,21 @@ o guarda e como ele chega a produção; o testes/csp.test.js confere isso e que
 os dois sítios têm os mesmos hashes. Mexer num desses scripts — mesmo só um
 espaço — obriga a refazer os dois.
 
-E há um hash que não é nosso: o da folha que o botão de entrada com Google
-injeta na página. Está lá porque sem ele o browser recusa-a e o botão passa de
-72px para 357px de altura. Esse caduca sozinho, no dia em que o Google mudar a
-biblioteca — e o sintoma não é um erro, é o botão a crescer. Quem o apanha é o
-percurso da interface, que falha em qualquer recusa da CSP que não venha das
-conhecidas (testes/ui/percorrer.js:RUIDO_DE_FORA); se ele acusar uma recusa
-nova vinda de accounts.google.com, é isto, e o remédio é recalcular o hash a
-partir da mensagem da consola, que o traz escrito.
+E há hashes que não são nossos: os da folha que o botão de entrada com Google
+injeta na página (<style id="googleidentityservice_button_styles">). O Google
+serve o gsi/client em três variantes conforme o browser — uma para o Chrome e o
+Safari, outra para o Samsung Internet, o Edge e o Opera, outra para o Firefox —
+e cada uma tem a sua folha: a CSP leva os três hashes (worker/src/index.js:CSP
+diz qual é de quem). Sem o da variante dele, o browser recusa a folha e o «G»
+do botão estica à largura do ecrã. Estes caducam sozinhos, no dia em que o
+Google mudar a biblioteca, e o sintoma não é um erro, é o botão a crescer — num
+browser e não noutro (KAN-194). Quem o apanha é o percurso da interface: a
+recusa da folha na consola (testes/ui/percorrer.js:RUIDO_DE_FORA só desculpa a
+de um atributo) e o tamanho do botão (testes/ui/percorrer.js:botaoGoogle). O
+remédio é o hash novo, que a mensagem da consola traz escrito; antes de o
+trocar, pede-se o gsi/client com o user agent de cada família (Chrome, Samsung
+Internet, Firefox) e calcula-se o sha256 do texto da folha de cada um — trocar
+só o que a consola de um browser pede parte os outros.
 
 ## O `el.style.x = ''` já não desfaz o que agora é uma classe
 O que era `style="display:none"` no HTML passou a uma classe utilitária
@@ -638,3 +645,85 @@ disso, a página fica mais curta do que o ecrã, o browser prende o scrollY a 0,
 topo. Mede-se só com a vista inteira (vistas.js:render, depois do «depois»). E um cabeçalho num estado intermédio
 mexe a ancoragem da rolagem, que uma mudança de padding a seguir já não desfaz: o body veste o modo antes de pintar
 (cloud/selecao.js:selVestirPagina).
+
+## Um ouvinte de insets na própria WebView tira-lhe o teclado
+Com a janela de bordo a bordo (setDecorFitsSystemWindows a false, e de qualquer forma no Android 15 com o targetSdk
+35), o adjustResize já não encolhe nada: o teclado só chega como inset ime, e é a WebView M139+ que, com ele, encolhe a
+janela visível. Um ViewCompat.setOnApplyWindowInsetsListener posto na própria WebView toma o lugar do tratamento dela:
+ela nunca vê o ime, e uma caixa de texto no fundo fica por baixo do teclado, sem a página dar por nada (KAN-192). O
+ouvinte vive numa raiz à volta da WebView (MainActivity.java:webViewTrataOTeclado), e os tipos que a app trata descem a
+zero com o WindowInsetsCompat.Builder, nunca com CONSUMED, que corta a WebView das mudanças seguintes. Não há
+emulador nesta máquina: o Java só compila no Deploy, e o teclado só se prova num telemóvel.
+
+## Uma lei do IRS pode valer para o ano inteiro só pelo preâmbulo
+Uma lei que muda as taxas do IRS a meio do ano pode aplicar-se ao ano inteiro sem o dizer no articulado: o Decreto-Lei
+212/2026 só tem a entrada em vigor no artigo 3.º (5 de novembro de 2026), e os efeitos desde 1 de janeiro estão no
+preâmbulo (KAN-208). Ao rever as regras de um ano (web/app/irs-2026.js e os seguintes) lê-se o preâmbulo e a nota de alterações do artigo no Código
+consolidado do Diário da República, e não só o «em vigor a partir de». O DR só mostra o articulado num browser a
+sério (o WebFetch não o vê).
+
+## Um campo realçado como bloco em linha parte a linha à volta dele
+Um display:inline-block conta como um objeto para quebrar linhas: o Chromium parte entre ele e um «&nbsp;€» ou uma
+vírgula a seguir, e o € ou a vírgula começam a linha seguinte. Na carta dos guias, o campo e o que se lhe cola vão
+juntos num .junto, que é o bloco em linha (guia-vista.js:minuta); o realce fica no <mark> de dentro, em linha, para
+seguir o texto quando o campo é mais largo do que a folha.
+
+## A área de transferência no Windows devolve CR LF
+Numa prova com o Chromium no Windows, o navigator.clipboard.readText() devolve as quebras de linha como CR LF, mesmo que se tenha escrito só LF; o Android não. Normaliza antes de comparar.
+
+## O scroll-behavior:smooth no html desliza também ao abrir a página
+No Chromium, uma página aberta com #âncora (um formulário GET que volta com #calculadora, uma ligação partilhada para
+#perguntas) desliza desde o topo até ao alvo, em vez de saltar. Prende-se o suave a um alvo concreto
+(html:has(#topo:target), guia-vista.js:CSS_GUIA); html:has(.x:focus) não serve, porque o salto para um alvo que não
+se foca tira o foco antes de o salto começar. Ainda assim, recarregar com o #topo no endereço desliza do sítio onde se
+estava até ao topo.
+
+## Uma margem da área segura lida pelo env() some dentro da APK
+Dentro da APK, o env(safe-area-inset-*) vale 0 em todas as páginas: as barras do sistema e o recorte descem a zero até
+à WebView (MainActivity.java), para ela não os somar outra vez às --inset-* que a página recebe pelo
+window.__setInsets. Uma página que leia o env() direto fica com o cabeçalho debaixo da barra de estado e a barra de
+baixo em cima da pega dos gestos, e no browser parece bem. Foi o back office (KAN-218). Toda a página que a APK abre
+lê --inset-*, com o env() só como valor por omissão no :root; a APK escreve-as no <html> de qualquer página
+(MainActivity.java:INSETS_JS), e chama o window.__setInsets onde existe (a app, o back office). Foi também a montra, os
+guias e os documentos legais (KAN-223), que não têm JavaScript para receber as margens. Ainda lê o env() direto a
+Documentação do back office (/equipa/docs, docs-vista.js).
+
+## Um nome de variável que começa por «on» parte o teste da CSP
+O testes/csp-paginas.test.js procura on…= no JavaScript servido (o que escreveria um manipulador num atributo), com
+/\son[a-z]+\s*=/: uma variável chamada onde (var onde = …) chega para falhar. No guião e na camada, os nomes não
+começam por «on» seguido de letras.
+
+## Um véu por janela empilhada: mudar o de baixo pisca
+Com janelas empilhadas cada uma tem o seu véu. Se, ao abrir a de cima, a de baixo passar logo a meio véu (.under .bg)
+e o véu da de cima entrar do zero com o @keyframes de entrada, o escuro total cai de uma vez (medido na pílula: de
+.66 para .30 em escuro, no primeiro frame) e só depois volta a subir (.76). No telemóvel vê-se como um piscar. A de
+baixo fica com o véu que tem; a de cima acrescenta o resto (--veu-pilha), na app e
+na pílula. O escuro de uma pilha mede-se frame a frame como 1 − Π(1 − alfa·opacidade) dos véus no ecrã; a abrir
+só pode subir, a fechar só descer (testes/veu-pilha.test.js).
+
+## Um bloco de dados ld+json também é um <script>
+Um teste que diz «a página não tem JavaScript» tem de tirar os blocos application/ld+json antes de procurar <script
+(landing.test.js:semDados), e um que procura o IRS «fora dos sítios certos» também (a descrição dos dados diz IRS, como
+a meta). Os dados de uma página pública escrevem-se só na raiz, com o < escapado (guia-vista.js:blocoDeDados), e só
+dizem o que a página diz. O Google exige aggregateRating ou review para mostrar uma app com estrelas: sem elas, os
+dados valem para a compreensão, não para o aspeto nos resultados.
+
+## A porta do dev e quem lê sem cookies
+A porta do dev (teste.js:portaDoDev) dá o 404 seco a qualquer pedido sem sessão de teste nem passe. Quem lê sem
+cookies (uma app de calendário, o browser de fora para onde a APK manda os endereços, os servidores do Google
+Calendar) leva esse 404 antes de chegar à rota. Uma rota pública nova que tem de funcionar no dev precisa de uma
+exceção na porta, a mais estreita que serve: um padrão ancorado (não um prefixo) e só os métodos dela, como a ligação
+do calendário (teste.js:passaSemSessao com rotas/calendario.js:CAMINHO_RE, GET e HEAD), com o teste na
+testes/porta-dev.test.js dos dois lados (passa o caminho certo; não passam outro método, outro sufixo, outro tamanho,
+maiúsculas, «..»).
+
+## Um touchmove que cancela faz o browser esperar
+Um ouvinte de touchmove com passive:false no documento faz o browser esperar pela linha principal antes de cada
+rolagem que começa debaixo dele. O puxar para atualizar só o pendura com a página no topo (cloud/puxar.js:puxOuvir), e
+tira-o quando ela rola; e só cancela o touchmove quando o gesto já é dele e o browser ainda o deixa (cancelable).
+
+## Uma secção nova da montra precisa do nome no dicionário do rasto
+Uma secção nova da montra com id precisa do nome dela no dicionário do rasto (equipa-guiao.js:SECCOES_RASTO); o
+testes/rasto-dicionario.test.js lê os <section id> do landing.js e falha sem ele. O texto de uma pergunta frequente
+da montra é texto simples (sem <, &, aspas nem marcas de ligação): vai igual para a página e para o FAQPage, e o
+testes/montra-perguntas.test.js recusa marcas.

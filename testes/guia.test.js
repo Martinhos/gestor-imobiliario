@@ -55,10 +55,10 @@ describe('o guia «Declarar as rendas»', () => {
      texto verificado, com os ids de antes, para as ligações de fora não
      partirem —, 5 as fontes. O índice segue a mesma ordem, e cada âncora tem
      o seu alvo uma vez só. */
-  test('a ordem nova: tens de declarar, onde, como, as deduções (4.1 a 4.5), as fontes', () => {
+  test('a ordem nova: tens de declarar, onde, como, as deduções (4.1 a 4.5), as perguntas frequentes, as fontes', () => {
     const s = seccoesDoGuia();
     assert.deepEqual(s.map((x) => x.num + ' ' + x.id), ['1 tens-de-declarar', '2 onde-declarar', '3 como-preencher',
-      '4 deducoes', '4.1 regra', '4.2 pode-deduzir', '4.3 nao-pode-deduzir', '4.4 cuidado', '4.5 documentos', '5 fontes']);
+      '4 deducoes', '4.1 regra', '4.2 pode-deduzir', '4.3 nao-pode-deduzir', '4.4 cuidado', '4.5 documentos', '5 perguntas', '6 fontes']);
     assert.deepEqual(s.slice(0, 3).map((x) => x.titulo), ['Tens de declarar?', 'Onde declaras', 'Como preenches']);
     assert.deepEqual(s.filter((x) => x.parte === 'deducoes').map((x) => x.titulo), ['A regra geral', 'O que podes deduzir',
       'O que não podes deduzir', 'O que pede cuidado', 'Os documentos a guardar'], 'os títulos do Martinho, tal e qual');
@@ -70,8 +70,8 @@ describe('o guia «Declarar as rendas»', () => {
       assert.match(html, new RegExp('<h' + nivel + ' id="t-' + x.id + '"><span class="num" aria-hidden="true">' +
         x.num.replace('.', '\\.') + '</span>'), x.id + ': o título h' + nivel + ' com o número ' + x.num);
     }
-    // a parte 4 é uma secção que contém as cinco: até às fontes abrem-se seis e fecham-se seis
-    const parte = html.slice(html.indexOf('<section class="parte" id="deducoes"'), html.indexOf('<section class="bloco" id="fontes"'));
+    // a parte 4 é uma secção que contém as cinco: até às perguntas frequentes (KAN-213) abrem-se seis e fecham-se seis
+    const parte = html.slice(html.indexOf('<section class="parte" id="deducoes"'), html.indexOf('<section class="bloco" id="perguntas"'));
     for (const x of s.filter((y) => y.parte)) assert.match(parte, new RegExp('<section class="bloco" id="' + x.id + '"'));
     assert.equal((parte.match(/<section\b/g) || []).length, 6);
     assert.equal((parte.match(/<\/section>/g) || []).length, 6);
@@ -157,7 +157,7 @@ describe('o guia «Declarar as rendas»', () => {
     const parte = (id) => new RegExp('<section class="bloco" id="' + id + '"[\\s\\S]*?\\n {2}</section>').exec(html)[0];
     const [p1, p2, p3] = ['tens-de-declarar', 'onde-declarar', 'como-preencher'].map(parte);
     const t1 = texto(p1), t2 = texto(p2), t3 = texto(p3);
-    for (const frase of ['rendimentos prediais, da categoria F do IRS', 'a Modelo 3, com o Anexo F',
+    for (const frase of ['rendimentos prediais, da categoria F do IRS', 'no Modelo 3, com o Anexo F',
       'de 1 de abril a 30 de junho do ano seguinte ao das rendas', 'de 1 de abril a 30 de junho de 2027 (artigo 60.º, n.º 1)',
       '25 % nas rendas de arrendamento habitacional (artigo 72.º, n.º 2)', '28 % nas outras rendas prediais',
       '10 % nas rendas de 2026 a 2029', '2,5 vezes o valor da retribuição mínima mensal prevista para 2026',
@@ -254,11 +254,13 @@ describe('o guia «Declarar as rendas»', () => {
     // 26713 nas deduções. Desde o KAN-164 (2026-11-26) cada referência do texto é uma ligação, e a lista tem todas as
     // que o texto liga: a lei no Diário da República (55, cada artigo pela versão consolidada), a AT na AT (18). Desde o
     // KAN-164 reaberto (2026-11-27) cada artigo abre o documento no artigo, e os dois artigos citados das Portarias
-    // 454/2026/1 e 104/2026/1 têm a fonte deles: a lei no DR passa a 57
-    assert.equal((fontes.match(/<li>/g) || []).length, 75, 'as setenta e cinco fontes');
-    assert.equal(urls.length, 75, 'todas com o endereço confirmado');
+    // 454/2026/1 e 104/2026/1 têm a fonte deles: a lei no DR passa a 57. Desde as perguntas frequentes (KAN-213 e
+    // KAN-205, 2026-12-03), mais sete: os DL 97/2026 17.º e 18.º, a Lei 19/2022 2.º e 3.º, os CIRS 101.º e 18.º no DR
+    // (63) e o rosto do Modelo 3 na AT; e o CIRS 130.º (os representantes dos não residentes, 64)
+    assert.equal((fontes.match(/<li>/g) || []).length, 83, 'as oitenta e três fontes');
+    assert.equal(urls.length, 83, 'todas com o endereço confirmado');
     assert.equal(new Set(urls).size, urls.length, 'nenhuma repetida');
-    assert.equal(urls.filter((u) => u.startsWith('https://diariodarepublica.pt/dr/')).length, 57, 'a lei no DR');
+    assert.equal(urls.filter((u) => u.startsWith('https://diariodarepublica.pt/dr/')).length, 64, 'a lei no DR');
     for (const u of urls) {
       assert.match(u, /^https:\/\/(?:info\.portaldasfinancas\.gov\.pt|irs\.portaldasfinancas\.gov\.pt|diariodarepublica\.pt)\//, u);
     }
@@ -285,19 +287,21 @@ describe('o guia «Declarar as rendas»', () => {
     assert.doesNotMatch(html + previa, /na hora de/i, 'nada do português do Brasil');
   });
 
-  /* O caminho no topo (Início › o guia) e o «Voltar ao início» no fim da
-     leitura levam à montra: «/» na raiz, «/montra» fora dela, onde a raiz é
-     a app. A página atual marca-se com aria-current e na tinta da frente (o
-     escuro forçado do Samsung Internet mexe nos fundos). */
+  /* O caminho no topo (Início › Guias › o guia, desde que há mais guias,
+     2026-12-02) e o «Voltar ao início» no fim da leitura levam à montra: «/»
+     na raiz, «/montra» fora dela, onde a raiz é a app. A página atual
+     marca-se com aria-current e na tinta da frente (o escuro forçado do
+     Samsung Internet mexe nos fundos). */
   test('o caminho no topo e o «Voltar ao início» levam à montra de cada sítio', () => {
     for (const [h, inicio] of [[html, '/'], [previa, '/montra']]) {
       const caminho = /<nav class="caminho" aria-label="Caminho">([\s\S]*?)<\/nav>/.exec(h);
       assert.ok(caminho, 'o caminho existe');
       assert.ok(h.indexOf('class="caminho"') < h.indexOf('<h1>'), 'no topo, antes do título');
       const itens = caminho[1].match(/<li>[\s\S]*?<\/li>/g);
-      assert.equal(itens.length, 2, 'Início › o guia');
+      assert.equal(itens.length, 3, 'Início › Guias › o guia');
       assert.match(itens[0], new RegExp('<a href="' + inicio + '">Início</a>'), 'o início de ' + inicio);
-      assert.match(itens[1], /<span class="separador" aria-hidden="true">›<\/span><span class="atual" aria-current="page">Guia do IRS das rendas<\/span>/);
+      assert.match(itens[1], /<span class="separador" aria-hidden="true">›<\/span><a href="\/guias">Guias<\/a>/, 'a lista dos guias');
+      assert.match(itens[2], /<span class="separador" aria-hidden="true">›<\/span><span class="atual" aria-current="page">IRS das rendas<\/span>/);
       assert.match(h, new RegExp('<p class="voltar"><a class="btn" href="' + inicio + '"><svg [^>]*aria-hidden="true"[^>]*>[\\s\\S]*?</svg><span>Voltar ao início</span></a></p>'));
       assert.ok(h.indexOf('class="voltar"') > h.indexOf('id="seguranca"'), 'no fim da leitura');
     }
@@ -307,24 +311,26 @@ describe('o guia «Declarar as rendas»', () => {
       'e alargado para os lados, porque a palavra é curta');
   });
 
-  /* O cabeçalho é o da montra: no computador o «IRS», o «Entrar» e o «Criar
-     conta» em linha; no telemóvel a marca inteira, o «Criar conta» e o ☰,
-     que abre (sem JavaScript, um <details>) o «IRS» e o «Entrar». Aqui o
-     «IRS» é a página atual, dito com aria-current e na tinta da frente. */
-  test('o cabeçalho: em linha no computador, a gaveta no telemóvel, e o «IRS» como página atual', () => {
+  /* O cabeçalho é o da montra: no computador o «Guias», o «Entrar» e o
+     «Criar conta» em linha; no telemóvel a marca inteira, o «Criar conta» e
+     o ☰, que abre (sem JavaScript, um <details>) o «Guias» e o «Entrar». O
+     «IRS» de antes passou a «Guias» com o segundo guia (decisão do
+     Martinho, 2026-11-08), e leva à lista: aqui não é a página atual (é na
+     /guias, testes/guias.test.js). */
+  test('o cabeçalho: em linha no computador, a gaveta no telemóvel, e o «Guias» leva à lista', () => {
     for (const h of [html, previa]) {
       const cab = /<header>[\s\S]*?<\/header>/.exec(h)[0];
       const gaveta = /<details class="gaveta">([\s\S]*?)<\/details>/.exec(cab);
       assert.ok(gaveta, 'a gaveta é um <details> dentro do cabeçalho');
       const emLinha = [...cab.replace(gaveta[0], '').matchAll(/<a class="([^"]*)" href="([^"]*)"[^>]*>([^<]*)<\/a>/g)]
         .map((m) => [m[3], m[2], /\bem-linha\b/.test(m[1])]);
-      assert.deepEqual(emLinha, [['IRS', CAMINHO_GUIA, true], ['Entrar', 'https://app.rendorium.com', true],
+      assert.deepEqual(emLinha, [['Guias', '/guias', true], ['Entrar', 'https://app.rendorium.com', true],
         ['Criar conta', 'https://app.rendorium.com/?criar=1', false]]);
-      assert.match(cab, new RegExp('<a class="btn fantasma em-linha guias" href="' + CAMINHO_GUIA + '" aria-label="Guia do IRS das rendas" aria-current="page">IRS</a>'));
+      assert.match(cab, /<a class="btn fantasma em-linha guias" href="\/guias">Guias<\/a>/);
+      assert.doesNotMatch(cab, /aria-current|>IRS</, 'nem o «IRS» de antes, nem a página atual, que aqui é o guia');
       assert.match(gaveta[1], /<summary class="gaveta-botao" aria-label="Menu">/, 'o ☰ chama-se «Menu»');
       const ligacoes = [...gaveta[1].matchAll(/<a href="([^"]+)"[^>]*><span>([^<]+)<\/span><svg class="i seguir"/g)].map((m) => [m[2], m[1]]);
-      assert.deepEqual(ligacoes, [['IRS', CAMINHO_GUIA], ['Entrar', 'https://app.rendorium.com']]);
-      assert.match(gaveta[1], new RegExp('<a href="' + CAMINHO_GUIA + '" aria-current="page">'), 'a página atual também na gaveta');
+      assert.deepEqual(ligacoes, [['Guias', '/guias'], ['Entrar', 'https://app.rendorium.com']]);
       assert.doesNotMatch(gaveta[1], /Criar conta/, 'o «Criar conta» fica sempre à vista');
     }
     assert.match(CSS_GUIA, /@media\(max-width:439px\)\{a\.btn\.em-linha\{display:none\}\}/);
@@ -338,9 +344,9 @@ describe('o guia «Declarar as rendas»', () => {
     assert.match(CSS_GUIA, /@media\(prefers-reduced-motion:reduce\)\{[^\n]*\.gaveta-painel\{animation:none\}/, 'quieta com menos movimento');
   });
 
-  /* Os dados estruturados, só na raiz: o caminho (BreadcrumbList) e o artigo
-     (Article), com a data fixa da revisão, para os motores mostrarem o guia
-     como o que é. */
+  /* Os dados estruturados, só na raiz: o caminho (BreadcrumbList, Início ›
+     Guias › o guia) e o artigo (Article), com a data fixa da revisão, para
+     os motores mostrarem o guia como o que é. */
   test('os dados estruturados dizem o caminho e o artigo, só na raiz', () => {
     const bloco = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1];
     assert.doesNotMatch(bloco, /</, 'nenhum «<» cru dentro do bloco');
@@ -349,7 +355,7 @@ describe('o guia «Declarar as rendas»', () => {
     const de = (tipo) => dados['@graph'].find((d) => d['@type'] === tipo);
     const url = 'https://rendorium.com' + CAMINHO_GUIA;
     assert.deepEqual(de('BreadcrumbList').itemListElement.map((i) => [i.position, i.name, i.item]),
-      [[1, 'Início', 'https://rendorium.com/'], [2, 'Guia do IRS das rendas', url]]);
+      [[1, 'Início', 'https://rendorium.com/'], [2, 'Guias', 'https://rendorium.com/guias'], [3, 'IRS das rendas', url]]);
     const a = de('Article');
     assert.equal(a.headline, /<h1>([^<]+)<\/h1>/.exec(html)[1], 'o título do artigo é o h1');
     assert.equal(a.description, /<meta name="description" content="([^"]+)">/.exec(html)[1]);

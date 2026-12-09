@@ -173,18 +173,28 @@ describe('o que cada email diz, e como chega', () => {
   test('a versão em texto diz o mesmo que o HTML, nos três', () => {
     const casos = [
       [cartaPedidoRecebido({}, ID, ASSUNTO), ['Recebemos o teu pedido', ASSUNTO, 'Ficou registado com o número #AB12CD34. Vamos responder-te por email.',
-        'Podes acompanhar e responder na app, em Definições › Ajuda e sugestões.', 'Abrir a app', 'Se responderes a este email, a resposta também chega ao suporte.']],
+        'Podes acompanhar na app, em Definições › Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.', 'Abrir a app', 'Se responderes a este email, a resposta também chega ao suporte.']],
       [cartaReporPassword('https://app.rendorium.com/?repor=abc'), ['Repor a tua palavra-passe',
         'Alguém pediu para repor a palavra-passe desta conta. A ligação vale 1 hora e serve uma vez.', 'Definir palavra-passe nova',
         'https://app.rendorium.com/?repor=abc', 'Se não pediste isto, ignora.', 'Recebeste este email porque tens uma conta no Rendorium.']],
       [cartaRespostaPedido({}, ASSUNTO, 'Já está.\nVê em Movimentos.', ID), ['Respondemos ao teu pedido', '#AB12CD34 · ' + ASSUNTO,
-        'Já está.', 'Vê em Movimentos.', 'Podes ver o histórico e responder na app, em Definições › Ajuda e sugestões.', 'Ver na app']],
+        'Já está.', 'Vê em Movimentos.', 'Podes ver o histórico na app, em Definições › Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.', 'Ver na app']],
     ];
     for (const [c, frases] of casos) {
       const h = visivel(c.html);
       for (const f of frases) {
         assert.ok(c.texto.includes(f), 'o texto diz «' + f + '»');
         assert.ok(h.includes(f), 'o HTML diz «' + f + '»');
+      }
+    }
+  });
+
+  // KAN-238: a janela do pedido na app é só de leitura; acrescentar alguma coisa faz-se respondendo ao email
+  test('os emails de um pedido não prometem responder na app: mandam responder ao email', () => {
+    for (const c of [cartaPedidoRecebido({}, ID, ASSUNTO), cartaRespostaPedido({}, ASSUNTO, 'Já está.', ID)]) {
+      for (const t of [c.texto, visivel(c.html)]) {
+        assert.doesNotMatch(t, /responder na app/i);
+        assert.ok(t.includes('Para acrescentar alguma coisa, responde a este email.'), 'diz como acrescentar');
       }
     }
   });

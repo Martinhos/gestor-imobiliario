@@ -376,7 +376,7 @@ function prazosDe(hoje){
     const o=pzOposicao(c);
     if(o){
       poe('oposicao',c.id+':'+c.end,o.alvo,'Oposição à renovação — '+nome,
-        'Para o contrato não renovar a '+dPT(c.end)+', o aviso ao inquilino tem de seguir até '+dPT(o.alvo)+' ('+(o.terco?'um terço do prazo, ':'')+o.dias+' dias).'
+        'Para o contrato não renovar a '+dPT(c.end)+', o aviso ao inquilino tem de chegar até '+dPT(o.alvo)+' ('+(o.terco?'um terço do prazo, ':'')+o.dias+' dias).'
         +(o.efeitos?' É a primeira renovação: a oposição do senhorio só produz efeitos três anos depois da celebração, e o contrato continua até '+dPT(o.efeitos)+'.':''),abrir,false);
       poe('fim',c.id+':'+c.end,c.end,'Fim do prazo do contrato — '+nome,
         'Termina a '+dPT(c.end)+'. Sem oposição, renova-se automaticamente pelo período legal — regista a renovação na ficha do contrato («Renovar…»).',abrir,true);
@@ -389,7 +389,7 @@ function prazosDe(hoje){
          alteração do contrato — Modelo 2 até ao fim do mês seguinte, com imposto
          do selo sobre o aumento (CIS art. 60.º; TGIS verba 2; FAQ 5069) */
       poe('aumento',c.id+':'+aniv,aviso,'Aumento anual da renda — '+nome,
-        'Para valer a '+dPT(aniv)+', o aviso ao inquilino (30 dias) segue até '+dPT(aviso)+'. Renda '+euro(c.rent)+' '+(c.increase>0?'+':'')+c.increase+'%.'
+        'Para valer a '+dPT(aniv)+', o aviso ao inquilino (30 dias) tem de chegar até '+dPT(aviso)+'. Renda '+euro(c.rent)+' '+(c.increase>0?'+':'')+c.increase+'%.'
         +(ctDeclarado(c)&&!pzForaDePortugal(c.propertyId)?' A atualização pelo coeficiente legal não se comunica à AT: a renda nova vai no recibo. Um aumento combinado com o inquilino comunica-se pelo Modelo 2 até ao fim do mês seguinte, e o imposto do selo que paga é dedutível no Anexo F.':''),abrir,false);
     }
   });

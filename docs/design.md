@@ -67,6 +67,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - Um portão por cima de tudo não mostra avisos
 - O email confirma-se em 7 dias
 - Na APK, o Google entra pelo browser
+- Na APK, as Definições dizem a versão da app
 - O service worker e a versão
 - A app não afirma nem decide antes de saber
 - A sincronização: o que é daqui e o que é do servidor
@@ -160,8 +161,7 @@ variantes .grey, .amber, .red, .in, .out e .loan (estilos.css:.badge): os
 pares passam 4,5:1 a 12px nos dois temas (medido na prova da fundação), e
 os hex com licença que o .badge.amber e o .badge.red tinham saíram. Os
 exemplos de hex fora dos tokens com licença são hoje a marca (o branco da
-casa, estilos.css:.marca), o véu da janela de baixo
-(estilos.css:.modal.under), o verde e o laranja do escuro nas setas do
+casa, estilos.css:.marca), o verde e o laranja do escuro nas setas do
 Cashflow da Visão geral, que é azul-noite nos dois temas
 (estilos.css:.vg-kpi.cf), e as cores do mosaico no claro.
 
@@ -795,6 +795,30 @@ mais entre o layout e a janela visível, sem zoom de pinça, com pelo menos
 e o telemóvel deitado (onde a folha ficava sem corpo) ficam como sempre, e
 onde o layout encolhe com o teclado (alguns Samsung) a janela já cabe
 sozinha.
+
+Na APK o teclado chega à página da mesma forma. A app desenha de bordo a
+bordo, e aí o teclado só chega como inset ime: a WebView vive numa raiz, e é a
+raiz que ouve os insets (MainActivity.java:webViewTrataOTeclado). As barras e o
+recorte vão à página pelo __setInsets e descem a zero até à WebView; o ime
+desce até ela, e a WebView M139 ou mais recente encolhe a janela visível, como
+o Chrome do Android. Numa WebView mais antiga, a raiz encolhe pelo fundo com a
+altura do teclado (o layout encolhe, como nos Samsung acima), e o fundo da
+página perde a barra de navegação, que fica por trás do teclado.
+
+Uma caixa de texto numa janela tem de caber, com a folga, no corpo da janela
+com o teclado aberto: na APK, com o teclado do Samsung e a barra de navegação
+(uns 420px), o que se vê fica com 360 a 410px, e o corpo de uma janela curta
+com 130 a 175px. Uma caixa que cresce com o texto (field-sizing) cresce até
+60% do layout, que não encolhe com a janela visível: com o teclado aberto,
+limita-se a uma fração do que se vê (--vv-alto) e rola por dentro. Com o
+teclado aberto, tudo o que não é formulário sai do corpo de qualquer janela. A
+escrever, o browser segue o cursor respeitando o scroll-padding-bottom do corpo
+(180px sem teclado, estilos.css:.sheet): num corpo de 175px isso levava o campo
+para debaixo do cabeçalho a cada letra; com o teclado aberto o corpo fica com a
+folga do campoAVista (12px, componentes.js:KB_FOLGA). E o rodapé larga a margem
+da barra de navegação (--inset-bottom), que fica por trás do teclado: na APK são
+48px que voltam ao corpo (estilos.css, html.kb-aberto .sheet .foot e .body). Na
+APK, com o teclado do Samsung (420px), o corpo de uma janela fica com 223px.
 
 A folha segue o dedo e o véu aclara à proporção (componentes.js:folhaVeu);
 para cima resiste (componentes.js:folhaElastico, nunca mais de 24px, com uma
@@ -2721,8 +2745,8 @@ escolher de novo. Os outros chamadores, sem quarto, abrem só com o imóvel. Num
 num selo roxo, a taxa, as prestações por pagar, a prestação, o que está em
 dívida hoje, o plano de amortização e a ficha da hipoteca com os documentos
 (imovel.js:imvHipotecas). As despesas fixas são linhas com quando se pagam —
-as prestações do IMI pela lei (planeados.js:imiPrestacoes) — e quanto
-(imovel.js:imvFixas).
+os meses das prestações do IMI que estão nos Planeados, ou, sem elas, os da
+nota de cada dono (planeados.js:imiPlanoDaCasa) — e quanto (imovel.js:imvFixas).
 
 A ficha do contrato é a prancheta M-Contrato (contrato.js:ctFicha), pela
 ordem das perguntas que trazem alguém lá. O topo (contrato.js:ctTopoDaFicha):
@@ -3124,6 +3148,73 @@ movida. O
 clique que o browser dispara logo a seguir a um arrasto engole-se
 (tarefas.js:tfPegaClique).
 
+O dia de uma tarefa. Uma tarefa tem um dia e, nele, uma hora, ambos opcionais
+(dados.js:normTarefas: dia em AAAA-MM-DD, hora em HH:MM, a hora só com dia). No
+formulário vêm lado a lado, por baixo das notas, com a frase que diz para que
+servem e que sem hora fica o dia todo; uma hora sem dia não passa e o campo do
+dia diz porquê. Na lista, uma tarefa por cumprir com dia mostra-o por baixo do
+nome, com o ícone do calendário: «Hoje», «Amanhã» ou o dia, com « às HH:MM», e «
+· em atraso» na cor do perigo quando o dia passou (tarefas.js:tfDiaHtml); uma
+cumprida diz quando se cumpriu. No cartão da ficha, o dia fica à direita.
+
+O calendário do telemóvel. Nas Definições, na Conta, a linha «Calendário do
+telemóvel» (com sessão e com os Imóveis ligados) abre a subpágina da ligação:
+criar, copiar, abrir no calendário (o webcal://, só no iPhone, no iPad e no
+Mac, definicoes.js:calLigSubscreveAqui), trocar e remover, e sempre a frase de
+que quem tiver a ligação vê as tarefas por cumprir com dia (o nome, o imóvel ou
+o contrato, o dia e a hora) e nunca as notas. O endereço só se mostra no
+aparelho onde se criou ou trocou (o servidor guarda só o hash); noutro aparelho
+a página diz que está ativa e oferece trocá-la. Por baixo, como a juntar: no
+iPhone, no iPad e no Mac pelo «Abrir no calendário» (essa frase só aparece lá);
+no Android e no computador pelo calendar.google.com no browser («Outros
+calendários», «+», «A partir do URL»), porque a app do Google Calendar não junta
+calendários por ligação; e que o calendário a lê de tempos a tempos (o Google às
+vezes só ao fim de horas). No Android o webcal:// não sai: a app do Google não o
+abre, o Samsung Internet não tem a quem o passar (ou dá-o a uma app que o
+importa de uma vez, sem seguir), e na APK o endereço é do domínio da app e a
+WebView tenta abri-lo ela mesma, o que dá a página de erro.
+
+Com a ligação ativa, o cartão «O que vai para o calendário» tem um interruptor
+(label.check com o input role=switch) por cada coisa que a ligação pode levar e
+esta conta vê: Tarefas (com os Imóveis), Visitas (com as Visitas) e Planeados
+(com os Planeados), cada um com a frase do que leva (definicoes.js:CAL_LEVA).
+Mudar não troca a ligação (PUT /api/conta/calendario): o interruptor muda logo e
+volta ao que era se o servidor recusar; a frase de quem a vê e o resumo da linha
+nas Definições seguem a escolha. Uma ligação nova leva tudo o que a conta vê (as
+tarefas, as visitas e os planeados, KAN-227), e a página di-lo antes de a criar;
+as que já existiam antes da escolha ficaram só com as tarefas; trocar a ligação
+guarda a escolha. O calendário chama-se só pela marca («Rendorium», ou
+«Rendorium DEV» no dev), leve o que levar: com «· tarefas» lia-se como um
+calendário só de tarefas, e o Google guarda o nome de quando se junta. A linha
+do estado diz quando um calendário a leu pela última vez e que o que mudou
+depois chega lá na leitura seguinte (o Google lê quando quer, às vezes só ao fim
+de um dia, e ignora o REFRESH-INTERVAL).
+
+O iCalendar da ligação (worker/src/lib/calendario-ics.js): RFC 5545 à letra
+(CRLF, linhas dobradas a 75 octetos sem partir o UTF-8, o escape de \ ; , e das
+mudanças de linha), um VEVENT por tarefa por cumprir com dia, com o UID estável
+tarefa-<imovel|contrato>-<registo>-<tarefa>@<anfitrião>, o dia sem hora em
+VALUE=DATE (do dia todo, livre) e a hora no fuso Europe/Lisbon com o VTIMEZONE
+dele e uma hora de duração; o SUMMARY é «tarefa · imóvel» ou «tarefa · Contrato
+[nome] · imóvel». Nada mais: nem notas, nem inquilinos, nem valores.
+
+As visitas agendadas com um dia que existe vão como «Visita · imóvel», com a
+hora do início e a do fim (ou uma hora, sem fim; do dia todo, sem início), UID
+visita-<imóvel>-<visita>; nunca quem visita, o contacto nem os comentários. Os
+planeados vão pelo tipo (calendario-ics.js:tipoDoPlaneado: «Renda a receber»,
+«IMI» ou «IMI, N.ª prestação», «Condomínio», «Seguro», «Prestação do crédito»,
+«Despesa planeada», «Receita planeada») e o imóvel, com o quarto na renda de um
+contrato de quarto, do dia todo no dia do vencimento, uma ocorrência por evento
+(UID planeado-<planeado>-<dia>): do próximo vencimento pelo passo da app
+(permissoes.js:proximaData), na janela de 31 dias para trás a 12 meses para a
+frente, até ao fim do planeado e ao dia da venda do imóvel, sem os silenciados e
+sem os meses em que um contrato em vigor põe o encargo a cargo do inquilino (com
+o início e o termo do contrato; um renovado depois do termo aparece, nunca o
+contrário). Nunca o valor, o nome que lhe deram nem os inquilinos. Só o que a
+conta vê: as visitas de uma casa de colaboração com visit.view, os planeados com
+rec.view, os planeados sem imóvel da própria conta, e nada de um serviço
+desligado. Com mais do que as tarefas, o calendário chama-se só «Rendorium».
+
 ## Um contrato tem três estados
 Um contrato assinado que ainda não começou não está terminado. Contá-lo como
 não ativo fazia a app **mentir por escrito**: o cartão ganhava o selo
@@ -3176,7 +3267,9 @@ passado, o contrato renovou-se (Código Civil, art. 1096.º): a folha propõe
 hoje, não escolhe o motivo do fim do prazo e pergunta se o contrato
 continuou depois do termo. Com «Sim», pede até quando ia a renovação — em
 branco num contrato que teve redução, porque a duração da renovação decide a
-taxa, e proposta nos outros — e regista as renovações seguintes, com a mesma
+taxa, e proposta nos outros, com a mesma duração do período que acabou ou com
+a renovação mínima da lei se ele foi mais curto (contrato.js:ctRenovacaoSugerida)
+— e regista as renovações seguintes, com a mesma
 duração, até à que tem o dia em que acabou (contrato.js:ctRenovacoesAte); o
 termo vai ao fim da última, como no «Renovar…». Com «Não», o dia fica até ao
 termo, e o motivo escolhe-o a pessoa. O Anular desfaz as renovações, o termo
@@ -4259,6 +4352,15 @@ Uma renovação regista-se, não se escreve por cima: o «Renovar…» da ficha
 frente (contrato.js:ctFimPergunta) juntam a renovação ao histórico e levam o
 fim do contrato com ela; o período inicial acaba na véspera da primeira
 renovação (irs.js:irsPeriodos), para o escalão de cada período ser o dele.
+O «Renovar…» propõe o fim com a duração do período que acaba, mas nunca abaixo
+da renovação automática da lei na falta de estipulação: três anos na habitação
+permanente ou por indicar (Código Civil, art. 1096.º n.º 1) e cinco no não
+habitacional (art. 1110.º n.º 3), e a frase por baixo da data di-lo
+(contrato.js:ctRenovacaoMinima, contrato.js:ctRenovacaoDica). Repete a duração,
+sem mínimo, na habitação não permanente e no DHD (sem renovação automática, art.
+1096.º n.º 2), no contrato que diz que não se renova (fisco.renovavel false), num
+imóvel fora de Portugal e num contrato celebrado antes de 13 de fevereiro de 2019
+(contrato.js:CT_LEI_13_2019).
 O termo do contrato (c.end) é sempre o estipulado e decide o escalão; o dia
 em que o contrato acabou mesmo vive em fisco.cessacao (irs.js:irsFimReal).
 Uma renovação escrita à mão que passa o fim leva o fim com ela ao gravar
@@ -5950,6 +6052,15 @@ hipoteca (creditos.js:mortFicha) chama ao custo até ao fim «Juros e selo até
 ao fim», como o resumo e o painel, e «Juros até ao fim» só numa hipoteca sem
 selo.
 
+As tarefas no Calendário. As tarefas por cumprir com dia entram no Calendário no
+dia delas, com um ponto verde (--in) ao lado do cobalto das visitas e do laranja
+dos planeados, contadas no cabeçalho do mês e no nome lido do dia, e no painel
+do dia numa secção «Tarefas» antes dos Planeados: a hora (ou «dia todo»), o nome
+e de onde é (o imóvel, ou o contrato e o imóvel). Tocar numa abre-a por cima
+(calendario.js:calAbrirTarefa, tarefas.js:tfAbrirTarefa): a lista do registo e,
+a quem pode alterar, o formulário dela. As tarefas vivem nos Imóveis e nos
+Contratos: com um desses serviços desligado, as dele não entram.
+
 A Agenda (calendario.js:vCalendar, o canvas M-Agenda) é o cartão do mês — as
 setas de 44×44, o nome do mês e quantas visitas e quantos planeados tem, os
 dias da semana abreviados, a grelha e a legenda — e o painel do dia. Na
@@ -6202,6 +6313,28 @@ guardar?», o X e a seta são o caminho seguro: fecham só a pergunta. Com uma
 janela só não há seta, e o X fecha-a. O título de uma janela encolhe até duas
 linhas e corta com reticências; nunca empurra o X para fora
 (componentes.js:setaDaPilha, componentes.js:fecharTodas).
+A pílula do QA fora da app (o back office e as páginas públicas) tem a sua
+cópia das janelas (equipa-qa.js:NUCLEO_DA_CAMADA) e faz o mesmo: com duas ou
+mais, a de cima tem a seta para trás à esquerda do título («Voltar», 44px,
+fecha só essa) e o X passa a «Fechar todas as janelas» e fecha a pilha toda
+(equipa-qa.js:qaSetaDaPilha, equipa-qa.js:qaFecharTodas); o véu e o Escape
+são um passo atrás. A camada não pergunta antes de fechar (não tem o «Sair
+sem guardar?»): fechar a janela de um ticket a meio de escrever perde o que
+se escreveu. As setas ‹ › do ticket (anterior e seguinte) ficam à direita do
+título; a seta para trás é um botão à parte, à esquerda dele.
+
+O véu de uma pilha só sobe ao abrir e só desce ao fechar, na app e na pílula
+do QA. A janela de baixo nunca muda o seu véu quando outra abre por cima ou
+fecha: fica com o --veu inteiro, quieta. É a janela de cima (.empilhada,
+componentes.js:setaDaPilha; na pílula equipa-qa.js:qaSetaDaPilha) que traz o
+resto, num véu mais leve (--veu-pilha, alfa .3 em claro e em escuro,
+estilos.css:.modal.empilhada), escolhido para dar o mesmo escuro final da
+pilha. Trocar o véu da de baixo e fazer nascer o da de cima do
+zero clareia o ecrã num frame e volta a escurecê-lo: lê-se como um piscar. Na
+camada da pílula, uma janela que fecha sai pela animação (o véu apaga-se e a
+folha desce ou desvanece, --medio com a --curva-sai) a partir do estilo que tem
+nesse instante, e só no fim deixa o DOM (equipa-qa.js:qaSaida); nunca some num
+frame. Com «menos movimento», abre e fecha sem animação.
 
 ## O hambúrguer só existe onde há gaveta
 
@@ -6360,6 +6493,25 @@ Na APK de antes, no lugar do botão, a frase «Para entrar com o Google na app,
 instala a versão nova.», com a ligação para o APK no domínio raiz, que abre no
 browser e descarrega (entrada.js:apkGoogleAntigaHtml).
 
+## Na APK, as Definições dizem a versão da app
+
+No fim da raiz das Definições, o cartão «App para Android» é, no browser, o do
+APK para instalar e, dentro da APK, o da versão instalada
+(partilha.js:cartaoDaApkInstalada): a da ponte (Android.versaoApk), ou
+«anterior à 27.0», e uma linha a dizer que a «Versão» do cartão Rendorium é a da
+página, que se atualiza sozinha, e que a da app só muda quando se instala uma
+nova. O /versao.json diz a APK publicada (o campo apk, que o scripts/versao.js
+lê do versionName do build.gradle), e a página guarda-a ao lê-lo
+(novidades.js:guardarApkPublicada). Com uma publicada mais nova, o cartão diz
+«Há uma versão nova da app: N.» e mostra o botão «Descarregar a versão nova».
+Da APK 28.0 em diante o botão chama a ponte (CW.descarregarApk), que entrega o
+APK ao gestor de transferências do Android com a sessão da app, e tocar na
+notificação instala. Numa anterior, em produção, é a ligação para o APK no
+domínio raiz, que abre no browser; no dev não há botão, porque o APK de dev está
+atrás da porta e o browser não tem a sessão de teste. Em dia, «Tens a versão
+mais recente.». O ficheiro chama-se Rendorium.apk, e o caminho antigo
+(/gestor-imobiliario.apk) leva a ele.
+
 ## O service worker e a versão
 A app abre offline porque o service worker guarda a casca — os ficheiros da
 app e mais nada — numa cache com o nome da versão (sw.js:CACHE; a versão é a
@@ -6475,7 +6627,9 @@ depois de dez parada, de meia em meia hora depois de uma hora
 todas da conta, mesmo quando acaba num 304; o primeiro toque volta ao ritmo
 normal (nucleo.js:marcarAtividade). O retrato guarda um
 resumo de cada entidade, e não o JSON dela (nucleo.js:resumoDeTexto): com o
-JSON, o retrato chegava a passar de um terço da base.
+JSON, o retrato chegava a passar de um terço da base. Quem não quer esperar
+pelo ciclo puxa a página para baixo no topo: é uma leitura forçada, a mesma do
+pullNow (cloud/puxar.js:puxAtualizar).
 
 Ler o estado é uma fusão a três, com o retrato como base
 (nucleo.js:applyState). O que aqui está igual ao retrato passa a ser o que o
@@ -6885,12 +7039,20 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
   tutoriais num carrossel (ajuda.js:tutoriaisNaAjuda); as «Apresentações» —
   as boas-vindas e a de cada separador —, no mesmo carrossel
   (ajuda.js:apresentacoesNaAjuda; ver «A apresentação»); as perguntas de
-  destaque, com a porta para as outras; «Os teus pedidos» com «Novo
-  pedido», cada um com o selo do estado — Recebido cobalto, Em resolução
-  âmbar, Concluído verde — e a resposta da equipa numa caixa --accent-soft
-  com o texto --accent-text e raio 12 (ajuda.js:linhaDoPedidoAjuda,
-  estilos.css:.aj-resposta; a data encosta à direita do selo), e a espera da
-  casa enquanto não chegam; e o rodapé com a versão. O «Novo pedido» tem
+  destaque, com a porta para as outras; «Os teus pedidos» com «Novo pedido», cada um uma linha que se toca, com o
+  selo do estado — Recebido cobalto, Em resolução âmbar, Concluído verde —,
+  «Problema · data» encostado à direita com a seta de abrir, o assunto, e a
+  última resposta da equipa numa caixa --accent-soft com o texto
+  --accent-text e raio 12, cortada às três linhas
+  (ajuda.js:linhaDoPedidoAjuda, estilos.css:.aj-resposta), e a espera da
+  casa enquanto não chegam. Tocar num pedido abre-o numa janela só de
+  leitura, «Pedido #XXXXXXXX» (o número do email): o estado, o tipo e a
+  data, o assunto, o que a pessoa escreveu com as mudanças de linha, e as
+  respostas da equipa todas, pela ordem, cada uma com o dia e a hora; sem
+  resposta, diz que ainda não há e que chega ali e por email. Só tem
+  «Fechar»: um pedido enviado não se edita (ajuda.js:CW.pedidoAbrir). O
+  servidor junta a cada pedido as respostas do fio, só o texto e a hora: nem
+  as notas internas, nem quem respondeu (rotas/tickets.js:comAsRespostas); e o rodapé com a versão. O «Novo pedido» tem
   44px no dedo. As perguntas frequentes são uma lista só
   (partilha.js:PERGUNTAS_FREQUENTES), as de destaque na Ajuda e todas na
   página delas (partilha.js:vFaq), cada uma a abrir no sítio, com
@@ -6899,7 +7061,11 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
   o tipo num segmentado, que troca os textos sem apagar o que se escreveu
   (ajuda.js:CW.ticketTipo), os contadores de caracteres fora do rótulo, e os
   campos vazios ditos junto deles (ajuda.js:CW.sendTicket). Leva a versão da
-  app (o VERSAO de web/avisos.js), e não a dos termos.
+  app (o VERSAO de web/avisos.js), e não a dos termos. A caixa da descrição
+  tem 130px de início e cresce com o texto; com o teclado aberto mede no
+  máximo 28% do que se vê e rola por dentro, com o cursor à vista
+  (estilos.css:.tk-desc, o bloco da Ajuda). O corpo e o rodapé são os de todas
+  as janelas com o teclado.
 - «Novidades» (novidades.js:novHtml): por versão, «Versão N» e a data, e as
   secções que abrem e fecham (aria-expanded) — a primeira aberta
   (novidades.js:novPrimeira), as outras com quantas novidades têm. Abrir uma
@@ -7613,8 +7779,9 @@ concelhos do INE, revisão de 2025; os nomes das freguesias só das repostas em
 2025); os proprietários e as quotas-partes
 (imovel.js:donosSect); os valores; as hipotecas, sempre abertas, para o
 capital, que é obrigatório, não ficar atrás de uma dobra; e as despesas
-fixas, com a frase das prestações do IMI escrita enquanto se escreve
-(imovel.js:imvFraseImi, imovel.js:imvImiMudou) e, por baixo do condomínio, a
+fixas, com a frase das prestações do IMI escrita enquanto se escreve, que diz
+a nota de cada dono com os imóveis que estão na app (imovel.js:imvFraseImi,
+imovel.js:imvFraseDasNotas, imovel.js:imvImiMudou) e, por baixo do condomínio, a
 regra do fundo comum de reserva, a mesma do mapa das categorias
 (imovel.js:imvFraseCondominio). Recolhidos ficam as fotos, os dados
 registais (imovel.js:imvRegistaisCampos: os do contrato em PDF, o VPT, a
@@ -7653,8 +7820,12 @@ nuvem preenche com as quotas por proposta quando há sessão
 (cloud/utilizadores.js:cwOwnersBlock); sem ela fica a daqui, com as quotas
 escritas à mão sobre a casa toda e a pergunta dos donos fora da app (ver «As
 quotas com data», em «Grupos partilhados»). O IMI das despesas fixas é o
-«IMI do prédio (€/ano)»: o do prédio todo, a soma das notas de todos os
-donos (imovel.js:fixasSect). Na dobra dos dados registais vai a «Afetação
+«IMI do prédio (€/ano)»: o do prédio todo, a soma do que cada dono paga na
+sua nota de cobrança (imovel.js:fixasSect). A frase das prestações e a dica
+dizem sempre o que é a nota de cobrança do IMI antes de falarem dela — a que
+a AT manda a cada dono, com todos os prédios dele, e cujo total diz as
+prestações (imovel.js:IMV_NOTA_DE_COBRANCA) —, porque a palavra sozinha não
+se percebe (KAN-231). Na dobra dos dados registais vai a «Afetação
 (da caderneta)» (imovel.js:IMV_AFETACOES), que decide o quadro 9 do AIMI.
 
 O código da freguesia aceita o formato da AT, quatro algarismos e dois
@@ -8175,6 +8346,18 @@ têm a classe .dark: seguem o sistema de quem lê); as duas letras declaram-se
 com as mesmas @font-face, de /fonts/, com swap e o unicode-range latino, e a
 montra e os documentos pré-carregam-nas. Nada do Google Fonts.
 
+A marca das páginas públicas é a da app: o quadrado cobalto (--marca) com a
+casa branca (--marca-casa) do cabeçalho da app (index.html, a .brand .marca;
+estilos.css:.marca), o mesmo SVG de três traços, desenhado no servidor
+(landing.js:marca, e a função com o mesmo nome no guia-vista.js e no
+legal-vista.js) e não em gradientes. A casa ocupa 60 % do quadrado, como os
+18 em 30 da app, e o traço de 1,8 na grelha de 24 escala com ela; o quadrado
+mede o que o sítio pede (34 no cabeçalho da montra, 30 nos guias, nos
+documentos e no telemóvel, 44 no cartão da app dos guias, 24 e 22 nos
+rodapés). A montra, os guias, a lista dos guias, os documentos legais e a
+entrada de teste não têm outra marca; o testes/marca-paginas.test.js compara
+cada uma com a casa do index.html.
+
 A montra (worker/src/landing.js:paginaLanding) diz o valor antes de tudo: o
 chapéu diz o que é («Gestão de arrendamento para senhorios»), o título diz a
 vantagem («As rendas organizadas e o IRS preparado.»), e logo abaixo de «Do imóvel
@@ -8220,24 +8403,221 @@ guia é dos imóveis em Portugal, na categoria F: diz o que não vai ao Anexo F
 anexo vai, sem o explicar. Não trata o alojamento local, que não é
 arrendamento com contrato: a única menção é a isenção do 6F, a do imóvel que
 passou do alojamento local a arrendamento. As fontes só ligam para endereços oficiais confirmados a abrir. A montra leva
-até ele pelo «IRS» do cabeçalho, por um cartão antes do fecho e pelo rodapé.
+até ele pelo «Guias» do cabeçalho, por um cartão antes do fecho e pelo rodapé.
 Nenhuma frase da montra diz que a app declara, entrega, submete ou envia o
 IRS (testes/landing.test.js, «promessasDoIrs»). O guia é informação; a única
 frase sobre a app é o aviso da Declaração (IRS_AVISO, à letra,
 guia-vista.js:IRS_AVISO_GUIA) na nota do fim, porque a Declaração o abre no
-botão Guia. Quando houver mais guias, o
-«IRS» passa a «Guias» e leva a uma página /guias.
+botão Guia.
 
-O guia navega-se: um caminho no topo («Início › Guia do IRS das rendas», com
-a página atual em aria-current) e um «Voltar ao início» levam à montra — «/»
+Os guias são vários, todos com o mesmo desenho (guia-vista.js:paginaGuia), e
+cada um é só dados num módulo de worker/src/guias/: o título, o caminho, as
+partes e os blocos, as fontes, a calculadora. A página /guias
+(guia-vista.js:paginaGuias) lista-os num cartão cada, e o «Guias» do
+cabeçalho leva a ela. Cada regra de um guia tem a fonte oficial no próprio
+texto, aberta e citada à letra antes de se escrever, e passa por uma
+verificação jurídica independente; o Martinho verifica os guias antes de irem
+para produção. Além das listas, das notas e das fontes, um guia pode ter uma
+tabela (no telemóvel, com três colunas ou mais, cada linha passa a cartão; uma
+conta que se mostra passo a passo é uma tabela de passos, passos: true,
+guia-vista.js:tabela, com duas colunas, o passo e o valor, e outro número de
+colunas falha ao desenhar: o passo em letra de texto e o valor à direita, sem
+quebrar, e no telemóvel continua tabela; cada linha diz de onde vem o número, o
+artigo, o coeficiente e o ano, a soma, e a última é o resultado, em destaque;
+uma estimativa de imposto nunca se escreve em texto corrido, e o texto à volta
+só explica a regra, os escalões e a taxa de solidariedade), uma
+calculadora (um formulário GET que o servidor lê e calcula,
+guia-vista.js:lerCalculadora, sem JavaScript, com o erro junto do campo), uma
+minuta (uma carta ou um contrato para copiar, guia-vista.js:minuta), escrita por partes nos
+dados — o remetente, o destinatário, a data, o registo e o assunto (estes dois
+podem faltar), a saudação, o corpo, o fecho e a assinatura
+(guia-vista.js:blocosDaMinuta) — e desenhada como uma carta portuguesa: o nome
+e a morada em linhas seguidas, os blocos de cima afastados, a data à direita, o
+assunto a 600, o espaço para assinar e, onde a folha tem 480 ou mais, o
+destinatário na metade da direita; os campos a preencher realçados pela tinta,
+cada um inteiro na linha com a pontuação e o € que se lhe colam. Uma minuta tem um tipo
+(guia-vista.js:TIPOS_DE_MINUTA, lido por guia-vista.js:palavrasDaMinuta):
+«carta», por omissão, ou «contrato». O tipo escolhe as palavras à volta do texto
+e nada mais. Por cima vai sempre o aviso de que é uma proposta, e de que
+confirmar e adaptar o texto é responsabilidade de quem o usa: «antes de a
+enviares» numa carta e «antes de o assinares» num contrato. O aviso fica na
+caixa das notas. No canto vai o botão «Copiar a carta» ou «Copiar o contrato»,
+e a confirmação diz «Carta copiada» ou «Contrato copiado». O botão só existe com
+JavaScript e área de transferência (/paginas/guia.js, guia-vista.js:GUIAO_GUIA,
+carregado só nas páginas com minuta). Copia o texto dos dados
+(guia-vista.js:textoDaMinuta): um bloco por parágrafo, uma linha em branco entre
+blocos e os [campos] como estão. Sem JavaScript a minuta lê-se e seleciona-se à
+mão, e a linha de como se usa diz isso. Um tipo que não existe falha ao
+desenhar. Um guia tem ainda o cartão da app: o «Criar conta grátis» no ponto em que o leitor acabou de
+perceber o trabalho que a app lhe poupa. O cartão e o fecho só prometem o que
+a produção já faz.
+
+Nenhum texto que se lê num guia usa a família de «caber» (cabe, cabem, caberia,
+coube, caiba…): nem o corpo, nem o título, nem a descrição, nem as perguntas do
+FAQPage, nem o resultado das calculadoras. Diz-se o que a frase quer dizer:
+«aplica-se», «tem direito a», «pode entrar», «conta», «a parte que toca a». As
+citações entre «» ficam como a fonte as escreve. O testes/guias-sem-cabe.test.js
+confere todas as páginas dos guias, a página /guias e os resultados dos
+simuladores do IRS e das mais-valias.
+
+As ligações de um guia. No texto dos dados, uma ligação escreve-se {o que se
+lê|destino}, e há três destinos: uma fonte da lista do fim ({texto|chave}), que
+abre noutra aba com noopener noreferrer (guia-vista.js:ligacaoExterna); uma
+parte ou secção da própria página ({texto|#chave}), no mesmo separador
+(guia-vista.js:seccaoPorId); e outro guia ({nome|/guias/<slug>}), noutra aba,
+com noopener, para quem lê não perder o sítio onde estava
+(guia-vista.js:ligacaoParaGuia). O nome de outro guia citado no texto («O guia
+«Recibos de renda» explica…») é sempre a ligação para ele, com as aspas por
+fora, e o texto da ligação é o nome curto ou o título desse guia. O guia citado
+tem de estar no registo (worker/src/guias/indice.js:GUIAS, que o index.js passa
+à paginaGuia como passa à paginaGuias): um guia que não está lá, a página sem o
+registo, ou um guia a ligar a si próprio falham ao desenhar. O
+testes/guia-ligacoes.test.js confere em todos os guias que nenhum nome de guia
+fica entre aspas sem a ligação (testes/guia-referencias.js:guiasSemLigacao).
+
+O passo que manda entrar num serviço do Portal das Finanças liga à entrada do
+Portal, noutra aba. A entrada é o «Iniciar Sessão» da página inicial,
+https://sitfiscal.portaldasfinancas.gov.pt/geral/dashboard, que pede a
+autenticação (acesso.gov.pt) e abre a área pessoal. Na lista das fontes
+chama-se «Portal das Finanças, a entrada («Iniciar Sessão»), que abre a tua área
+pessoal». O texto do passo diz o caminho no menu como o Portal o escreve,
+separado por «›» (por exemplo «Arrendamento › Recibos de Renda › Emitir Recibo de
+Renda»). Quando ajuda, diz também o que escrever na pesquisa do Portal («emitir
+recibo de renda»). A ligação é «Portal das Finanças» e nunca o caminho. Nenhum
+guia liga diretamente a um serviço (imoveis. e oa.portaldasfinancas.gov.pt). Uma
+ligação cujo texto é um caminho do menu ou o nome de uma opção («Comunicar
+Cessação») é um serviço e falha, e a entrada só pode ir a
+sitfiscal.portaldasfinancas.gov.pt (testes/guia-referencias.js:DOMINIOS_PORTAL,
+testes/guia-referencias.js:tipoDaLigacao).
+
+A calculadora de um guia é um formulário que o servidor lê e calcula (guia-vista.js:lerCalculadora), por GET
+ou, quando pede dados pessoais (os salários do simulador do IRS), por POST (metodo: 'post',
+guia-vista.js:calculadoraPorPost): aí os valores chegam no corpo, não ficam no endereço nem no histórico, a consulta
+do endereço não conta e a resposta não se guarda em cache. Os campos servem a qualquer guia: euros, ano, inteiro (só
+algarismos, entre o min e o max do campo), data (um <input type="date">, que no telemóvel abre o seletor; à mão lê-se
+também 01/03/2024, e uma data que não existe não se lê; não leva exemplo) e escolha (botões de opção dentro de um
+<fieldset role="radiogroup">, com a pergunta na <legend>; cada opção é um cartão de 48 px que se toca inteiro; a
+escolhida diz-se pela frente — o contorno e a tinta cobalto e o ponto do botão na cor da marca —, que o escuro forçado
+do Samsung Internet deixa) (guia-vista.js:lerValor, guia-vista.js:calculadora). Um campo pode ter uma ajuda por baixo
+(ligada por aria-describedby, com o «Em branco: …» de um valor por omissão) e um grupo (os campos seguidos com o mesmo
+grupo vão num <fieldset> com o nome por cima, sem moldura). O resultado tem o título, as linhas rótulo e valor com uma
+em destaque e, quando há várias opções, uma tabela (no telemóvel, um cartão por linha) com a linha que o resultado
+aponta em destaque pela frente; depois as notas, com as referências em ligação (guia-vista.js:resultadoDaCalculadora).
+
+O resultado do simulador das mais-valias traz o IRS da venda passo a passo
+(worker/src/guias/mais-valias-casa-arrendada.js:passosDoImposto): os salários e as
+pensões brutos, a dedução específica, o mínimo de existência quando abate, o
+rendimento coletável e o IRS sem a venda; depois 50 % da mais-valia, o mínimo com
+a venda, o rendimento coletável e o IRS com a venda; a última linha é a
+diferença, o IRS desta venda. O mínimo de existência mostrado é o que de facto
+abate (worker/src/guias/mais-valias-casa-arrendada.js:minimosAbatidos), e não o valor do artigo
+70.º. Sem salários nem pensões, ou com menos-valia, não há tabela. Os três
+exemplos do guia mostram a mesma conta
+(worker/src/guias/mais-valias-casa-arrendada.js:exemploPassoAPasso): a mais-valia e depois o IRS,
+cada número com a sua origem.
+
+A resposta curta e as perguntas frequentes. Um guia pode ter a resposta curta e
+de 4 a 8 perguntas ({p, r}) nos dados (worker/src/guia-vista.js, GUIA_IRS;
+worker/src/guias/<slug>.js). A resposta curta desenha-se logo por baixo do h1 e
+do parágrafo de baixo, antes da ficha: um cartão no cobalto suave
+(--accent-soft), com contorno à volta toda (raio 16), o rótulo «Em resumo» em
+maiúsculas de CSS a 12 px na tinta da marca (--accent-text), e o texto a 18 px
+na tinta da página (16 px até aos 480 px), com as fontes em ligação como o
+resto do guia. As perguntas são uma parte numerada antes das fontes («Perguntas
+frequentes», com a linha no índice), um cartão com uma pergunta por linha,
+separadas por um fio: cada uma é um <details> que abre sem JavaScript, com a
+pergunta num h3 a 18 px dentro do <summary> (alvo de 48 px ou mais, sem nada
+clicável lá dentro) e um chevron à direita; aberta, a pergunta passa à tinta da
+marca e o chevron vira para cima (o estado lê-se pela frente e pela forma, no
+escuro forçado do Samsung Internet também); ao premir, a tinta da marca, sem
+encolher a linha. Todas fechadas ao chegar. Movimento: o chevron roda numa
+transição de .2s na --curva, e a resposta chega com opacidade e 4 px em .2s;
+fechar é de uma vez. Com menos movimento, o chevron vira sem rodar e a resposta
+chega só pela opacidade. Uma resposta que enumera (os casos, as condições, os
+exemplos, as colunas 01 e 02 do Anexo F) é uma lista a sério: o parágrafo que a
+apresenta, acabado em dois pontos e com as fontes que valem para a lista toda,
+e uma <ul> com a lista de factos das partes (o ponto da marca, com a borda na
+tinta da marca, que sobrevive ao escuro forçado), com 12 px entre os blocos da
+resposta e 8 px entre as linhas. Nos dados, é uma lista de blocos {p} e {info}
+em vez de um texto; uma resposta de uma frase ou de um assunto só continua um
+parágrafo. No FAQPage vai o mesmo texto, corrido
+(guia-vista.js:textoDaResposta).
+
+Os dados estruturados dos guias. Na raiz, o BreadcrumbList e o Article (com a
+resposta curta no abstract) e, num guia com perguntas, o FAQPage com cada
+pergunta e a resposta como a página as mostra, sem as marcas das ligações
+(guia-vista.js:textoParaOsMotores); fora da raiz, nenhum.
+
+Os dados estruturados da montra. Na raiz (rendorium.com), a cabeça leva um só
+bloco application/ld+json, escrito como o dos guias (guia-vista.js:blocoDeDados:
+o < sai escapado, e a CSP_ESTRITA não o corre) por landing.js:dadosDaMontra, com
+quatro nós ligados por @id (https://rendorium.com/#organizacao, #sitio,
+#aplicacao, #perguntas): a Organization (nome, endereço, o logótipo icon-512.png com as
+medidas do ficheiro, e o contacto público das páginas legais, LEGAL.email), o
+WebSite (nome, endereço, língua, a Organization como publisher) e a
+WebApplication (nome, endereço, a descrição da página, BusinessApplication,
+sistema Web, o público «Senhorios», as funções dos ecrãs e das capacidades em
+featureList, isAccessibleForFree, a oferta a 0 EUR, a imagem de partilha, a
+Organization como autora e publisher). Só vai nos dados o que a montra já diz;
+nunca avaliações, números de utilizadores, nomes de pessoas nem a morada. Fora
+da raiz (a pré-visualização) não há bloco, como não há og nem canonical. O
+FAQPage (#perguntas, parte do WebSite, sobre a WebApplication, publicado pela
+Organization) leva as perguntas frequentes que a montra mostra, tiradas da mesma
+lista que as desenha (landing.js:PERGUNTAS_DA_MONTRA), à letra e pela mesma
+ordem: o Google só aceita as que se leem na página (testes/montra-jsonld.test.js
+exige-o). A resposta passa pelo guia-vista.js:textoDaResposta, como nos guias.
+O bloco de dados é o único <script> da montra para quem não aceitou o rasto;
+não corre.
+
+As perguntas frequentes da montra. Uma secção antes do fecho, a seguir ao cartão
+do guia (landing.js:perguntasDaMontra): o título «Perguntas frequentes» e, no
+computador (a partir dos 940 px), a lista ao lado, num cartão com contorno à
+volta toda; no telemóvel, por baixo. De 6 a 10 perguntas, pela ordem das
+objeções de quem decide (é mesmo grátis, os dados, o trabalho de começar, os
+quartos, o comproprietário) e depois as práticas (quem ajuda, instalar, levar
+os dados e apagar a conta), em texto simples, sem o IRS (vive no ecrã #irs, no
+cartão do guia e no rodapé). Cada resposta diz só o que a produção faz, com o
+caminho na app quando há um, e o testes/montra-perguntas.test.js prende cada
+afirmação ao código que a sustenta. Cada pergunta é um <details> como nos
+guias: a pergunta num h3 dentro do <summary> (alvo de 48 px ou mais), a
+resposta por baixo, sem JavaScript; aberta, a pergunta passa a
+var(--accent-text) e o chevron vira para cima (o estado pela frente e pela
+forma, nunca pelo fundo); o chevron roda por transição (.2s, --curva) e a
+resposta chega (opacidade e 4 px, .2s); com menos movimento, o chevron vira sem
+rodar e a resposta só funde. Todas fechadas ao chegar.
+
+Um guia navega-se: um caminho no topo («Início › Guias › o guia», com a
+página atual em aria-current) e um «Voltar ao início» levam à montra — «/»
 na raiz, «/montra» fora dela. Na raiz leva, como blocos de dados que a CSP
 não corre, o BreadcrumbList e o Article em ld+json (guia-vista.js:paginaGuia);
 o robots.txt e o sitemap.xml (landing.js:robotsTxt, landing.js:sitemapXml)
-abrem a montra e o guia aos motores de busca e fecham tudo fora da raiz.
+abrem a montra, a /guias e cada guia aos motores de busca e fecham tudo fora
+da raiz.
 
-No telemóvel, o cabeçalho da montra e do guia fica com a marca, o «Criar
-conta» (a ação principal, sempre à vista) e um ☰ que abre uma gaveta com o
-«IRS» e o «Entrar»; no computador as três ligações ficam em linha. A gaveta
+Um guia volta ao topo por uma seta igual ao «Topo» da app (index.html:#toTop, a
+.totop): a mesma regra vale para qualquer página pública que precise de uma. É
+uma ligação para o <body id="topo">, sem JavaScript (guia-vista.js:setaDoTopo):
+um círculo de 44 px ao centro, a 20 px do fundo por cima da área segura, no
+fundo do cartão (--card) com o contorno da linha (--line), a sombra da app
+(--sombra-topo, 0 8px 22px a 24 % de preto) e a seta com haste da app, a 20 px e
+traço 2, na tinta da frente. Premida, encolhe para .94 e escurece para o
+--press; o foco é o anel da app (2 px de --accent, afastado 2 px); nada muda ao
+passar o rato, como na app. Aparece aos 420 px de descida, como a da app, mas só
+com CSS: o --descido do body passa de 0 a 1 aos 420 px, numa animação em degrau
+presa ao scroll (animation-timeline: scroll(root)), e a seta pergunta-o com
+@container style(--descido:0). Entra e sai como a da app: opacidade e um resto
+de escala (.9 → 1) em --medio, com a --curva a entrar e a --curva-sai a sair, e
+a visibility só no fim da saída; com «menos movimento», só a opacidade. Tudo
+dentro de @supports (animation-timeline:scroll()): um motor sem ele mostra a
+seta sempre. O salto desliza só quando o alvo é o #topo (html:has(#topo:target))
+e sem «menos movimento». No fim da página, o rodapé ganha 80 px de folga por
+baixo, para a seta pousar no vazio e não tapar as ligações dele nem o cartão do
+fecho. Ao centro, não se cruza com a pílula do QA do dev, que encaixa sempre num
+dos lados. A lista /guias, curta, não a leva.
+
+No telemóvel, o cabeçalho da montra e dos guias fica com a marca, o «Criar
+conta» (a ação principal, sempre à vista) e um ☰ que abre uma gaveta com os
+«Guias» e o «Entrar»; no computador as três ligações ficam em linha. A gaveta
 é um <details>: abre e fecha sem JavaScript. Fechada, o painel não existe
 (.gaveta:not([open]) .gaveta-painel{display:none}): o conteúdo de um
 <details> fechado é um bloco com contenção, que prende o painel absoluto ao
@@ -8253,6 +8633,12 @@ também —, a marca como tabela (correio.js:marca), um botão cobalto de 48px
 (correio.js:botao), e cada email uma carta pura com a versão em texto das
 mesmas partes (correio.js:cartaPedidoRecebido, correio.js:cartaReporPassword,
 correio.js:cartaRespostaPedido, correio.js:cartaAtrasos).
+
+Os emails de um pedido de ajuda dizem só o que a app faz: o pedido
+acompanha-se na app (Definições › Ajuda e sugestões), numa janela só de
+leitura, e acrescenta-se alguma coisa respondendo ao próprio email, que vai
+ao suporte (o reply_to e o rodapé correio.js:RODAPE_PEDIDO). Nenhum promete
+responder na app.
 
 O único email que a app manda sem ninguém ter pedido nada é o dos planeados
 em atraso (avisos-atraso.js:resumoDosAtrasos), no cron de hora a hora, a
@@ -8308,11 +8694,65 @@ conteúdo, o aviso de baixo e a pílula do QA se afastam. O endereço diz onde
 se está — a secção e, quando há, o pedido, a pessoa ou o cartão abertos
 (/equipa#pedidos/<id>, /equipa#kanban/KAN-77) —, por isso recarregar volta lá
 e uma ligação abre o sítio (equipa-guiao.js:marcarEndereco,
-equipa-guiao.js:seguirEndereco). Nada de alert(), prompt(), confirm() nem
+equipa-guiao.js:seguirEndereco). Cada aviso do Discord de um pedido, de um erro
+ou de um limite leva essa ligação no título, para o back office do ambiente de
+onde veio (notify.js:ligacaoDaEquipa: um pedido em #pedidos, um erro ou um
+limite em #erros), e o id continua no rodapé. A procura das listas de Pedidos e
+de Erros acha também pelo id — o inteiro, o curto «#acfc9784» ou o começo dele
+—, em qualquer separador e em qualquer estado, porque quem o cola não sabe se é
+um pedido ou um erro (equipa-api.js:idProcurado); tocar na linha abre-o na
+secção dele. Nada de alert(), prompt(), confirm() nem
 <select>: o que pede valores ou um motivo
 abre a janela de confirmação, o resultado diz-se no aviso de baixo, e
 desligar um serviço pergunta numa faixa âmbar do próprio cartão, com os
 dependentes que caem junto (equipa-guiao.js:mostrarAvisoDesligar).
+
+A área segura, como na app. O back office lê a área segura pelas --inset-*
+(equipa-vista.js:CSS_EQUIPA, no :root, com o env(safe-area-inset-*) por
+omissão), nunca pelo env() direto: dentro da APK a WebView desenha de bordo a
+bordo e as barras descem a zero até ela, por isso lá o env() vale 0. As
+margens chegam pelo window.__setInsets que a APK chama em cada mudança e em
+cada onPageFinished (equipa-guiao.js:margensDaApk, que as escreve no <html>
+por CSSOM, como o web/app/tema.js); fora da APK ninguém a chama e vale o
+env(). Leem-nas o cabeçalho do telemóvel, a gaveta e o fundo dela, a barra de
+baixo (e o --eq-barra), o aviso, a cabeça e a barra de decidir do cartão
+aberto e o pé da folha do kanban. A camada da pílula do QA não as volta a
+definir (equipa-qa.js:CSS_QA_EQUIPA): a área segura do back office lê-se de
+uma fonte só.
+
+As páginas públicas também, e sem JavaScript. A montra, os guias, os
+documentos legais e a entrada de teste leem a área segura pelas --inset-*,
+definidas no :root de cada folha com o env(safe-area-inset-*) por omissão
+(landing.js:CSS_LANDING, guia-vista.js:CSS_GUIA, legal-vista.js:CSS_LEGAL,
+teste.js:CSS_TESTE), e nenhuma lê o env() direto. Dentro da APK quem as
+escreve no <html> é a própria APK, em qualquer página
+(MainActivity.java:INSETS_JS, quando a página se vê e quando acaba de
+carregar), e a seguir chama o window.__setInsets se a página o tiver (a app,
+o back office). Leem-nas a faixa do cabeçalho (o vidro estende-se por baixo
+da barra de estado e o cabeçalho desce a medida; a gaveta, presa ao fundo da
+faixa, desce com ele), os lados do body, as âncoras (scroll-margin-top), o
+rodapé, a seta do topo dos guias e a sua folga, a ligação de saltar e o
+cartão da entrada de teste. A pílula do QA nas páginas não as define: herda
+as da página (equipa-qa.js:CSS_QA_PAGINAS).
+
+O teclado no back office segue a regra da app (o «teclado do telemóvel»): um
+campo só se mexe quando o teclado, ou a borda da moldura onde está, o tapa, e
+de uma vez, depois de o teclado assentar (o último resize da janela visível,
+ou 300ms sem nenhum) (equipa-guiao.js:campoAVistaQuandoAssentar,
+equipa-guiao.js:campoAVista, ligados pelo equipa-guiao.js:ligarTeclado). Na
+página, o campo vem ao centro (scrollIntoView); numa moldura que rola por
+dentro (o corpo de uma janela da pílula, o corpo da folha do kanban, o painel
+do cartão aberto, a janela de confirmação), é ela que rola até o campo ficar
+ao meio do que se vê; o que lá está pegado (o cabeçalho e a barra de baixo da
+página, a cabeça e a barra de decidir do cartão) conta como tapado
+(equipa-guiao.js:tecAreaVisivel). Com o teclado aberto, as molduras fixas
+ficam só no que se vê: o html.teclado-aberto com as --vv-topo e --vv-alto
+(equipa-guiao.js:janelaSegueTeclado) põe o painel do cartão aberto, a janela
+de confirmação e a camada da pílula por cima do teclado. A classe não é a
+kb-aberto da app porque no back office o kb- é do kanban, e .kb-aberto já é o
+cartão aberto. A pílula do QA nas páginas públicas faz o mesmo nas suas
+janelas (equipa-qa.js:qaTecLigar); no back office quem o faz é o guião, que
+marca a página (window.__tecladoDaPagina), e a camada não liga outra vez.
 
 Um pedido de uma pessoa decide-se antes de se implementar. Enquanto está por
 decidir, o detalhe tem o cartão «Por decidir» com Recusar e Aceitar, e a
@@ -8727,10 +9167,39 @@ teste.
 O menu é o menu de ações da casa (data-menu="acoes"). Abri-lo guarda o ecrã
 de agora (cloud/qa.js:qaMenuAbriu): o contexto do ticket é o de quando se
 tocou na pílula. O contexto (cloud/qa.js:qaContexto) leva o separador, a
-página, a ficha aberta, o título da janela de cima, o endereço, a versão, o
-ambiente, o tamanho do ecrã, o tema, o browser, o ponteiro, o fim do rasto e
-a hora; o que não se sabe fica de fora. Lê-se escrito para pessoas em «O que
-vai junto» e no ticket aberto (cloud/qa.js:qaHtmlContexto).
+página, a ficha aberta (a de uma hipoteca leva os dois ids, o imóvel e o
+crédito: cloud/qa.js:qaFichaDe), o título da janela de cima, o endereço, o
+caminho da página (ecra.caminho, o location.pathname: é por ele que o «Ir para
+a página» sabe o sítio), a versão, o ambiente, o tamanho do ecrã, o tema, o
+browser, o ponteiro, o fim do rasto e a hora; o que não se sabe fica de fora.
+Lê-se escrito para pessoas em «O que vai junto» e no ticket aberto
+(cloud/qa.js:qaHtmlContexto).
+
+Um ticket de QA tem «Ir para a página» a seguir à captura, com o estilo dos
+botões do rodapé (44px) e, ao lado, para onde leva (cloud/qa.js:qaHtmlIr,
+cloud/qa.js:qaOndeLeva). O sítio lê-se do contexto
+(cloud/qa.js:qaDestinoDoContexto): /equipa é o back office, com a secção (o
+hash: #pedidos/<id>, #kanban/KAN-N); a raiz é a app; o resto é uma página
+pública, com a âncora. Um ticket de antes do ecra.caminho deduz-se da página
+que a camada escreveu («Back office › …» no back office, «/guias/… · título»
+nas páginas: equipa-qa.js:FIM_DA_CAMADA, equipa-qa.js:FIM_DAS_PAGINAS) e, na
+app, do separador. Do contexto só entra no endereço um caminho de cá (uma
+barra só, os caracteres de um caminho) e um hash com os caracteres de um
+endereço; o resto cai. Sem sítio que se saiba, ou a que se chegue daqui (do
+back office, a app e as páginas só quando a app abre de lá: QA_EQUIPA.app,
+como as idas do menu), não há botão (cloud/qa.js:qaDestinoDaqui). Tocar fecha
+as janelas (na app pelo componentes.js:fecharTodas, que pergunta se há o que
+guardar) e vai (cloud/qa.js:qaIrParaPagina): na app, ao separador
+(navegacao.js:go; um separador desligado recusa-se lá), à página das
+Definições (navegacao.js:goSet) e à ficha de leitura do registo, pelo
+«Editar» guardado (cloud/qa.js:qaAbrirFichaDoTicket); uma ficha que já não
+existe nesta conta fica no separador, com o aviso «A ficha do imóvel já não
+existe nesta conta: ficaste em Imóveis.» (cloud/qa.js:qaIrNaApp). Fora da app,
+vai pelo endereço, no mesmo separador do browser (cloud/qa.js:qaNavegar): a
+app no / (sem prometer o ecrã: «Abre a app: o ecrã procura-se lá.»), a página
+pelo caminho, o back office com a secção. Já lá estando, só as janelas
+fecham. A app continua sem ligações profundas: de fora dela não se abre um
+ecrã.
 
 O novo ticket (cloud/qa.js:qaNovoTicket) pede a descrição (obrigatória), a
 gravidade (bloqueia, incomoda, detalhe, ou nenhuma) e uma captura de ecrã,
@@ -8817,6 +9286,18 @@ quadro, sem tabela nova. A janela do item pede-os à parte, só para ele
 mais antigo para o mais recente, com quem, quando e o texto com as mudanças
 de linha (cloud/qa.js:qaHtmlComentarios); por baixo, o campo «Comentário»,
 obrigatório, com o erro junto dele, e «Comentar» (cloud/qa.js:qaHtmlComentar).
+Um comentário meu, já guardado, tem «Remover» à direita da linha de quem e
+quando, na cor do perigo e sem fundo (o escuro forçado do Samsung Internet
+mexe nos fundos, não na frente), com o alvo do dedo de 44px por um ::after,
+sem a linha crescer (cloud/qa.js:qaHtmlListaComentarios); os dos outros e o
+que ainda vai a caminho não o têm. Remover não tem Anular, por isso pergunta
+antes, numa janela por cima do ticket: «Remover o comentário?», «O comentário
+sai do ticket e não volta.» («do cartão», num cartão sem ticket), «Cancelar» e
+«Remover» na cor do perigo, o mesmo texto do kanban
+(cloud/qa.js:qaRemoverComentario). O «Remover» da pergunta tira-o logo da
+conversa, faz o pedido e, aceite, diz «Comentário removido.» e pede a conversa
+outra vez; recusado, o comentário volta ao sítio e o aviso diz porquê
+(cloud/qa.js:qaConfirmarRemoverComentario). Editar não há.
 Comentar um ticket de QA passa-o a A fazer, a fila de quem programa: é o sinal
 de que há o que responder. Auto Tests só o marca quem pega no ticket, por isso
 um ticket que já está na fila (A fazer ou Auto Tests) fica onde está
@@ -8884,8 +9365,9 @@ coluna com a linha «coluna» no histórico assinada por quem mexeu
 (worker/src/lib/kanban.js:passosDoCartaoNaColuna), comentam como o kanban
 (worker/src/lib/kanban.js:passosDoComentario), recusam remover e repor com
 403 e não têm captura. A chave de um removido, de um pedido ou que não existe
-é 404. Um cartão de um pedido de uma pessoa — o que a sincronização criou, ou
-um com a etiqueta suporte (worker/src/rotas/qa.js:DE_PEDIDO) — vem só com a
+é 404. Um cartão de um pedido de uma pessoa — o que a sincronização criou, com
+a origem «pedido» (worker/src/rotas/qa.js:DE_PEDIDO); a etiqueta suporte não
+chega, é uma área como as outras — vem só com a
 chave, o tipo e o título, para toda a gente, também para quem vê os pedidos
 no back office: a descrição é o texto que a pessoa escreveu na Ajuda e nem se
 lê da base (o CASE do SELECT), o autor vem vazio, e as rotas não lhe chegam.
@@ -8909,7 +9391,21 @@ seus no quadro; numa conta normal, a conta
 (um que saiu antes de o ticket sair com ele), o comentário não teria onde
 ficar: 409, e o ticket fica onde está. O GET
 /api/qa/:id/comentarios dá os do cartão, sem os removidos, até 500
-(worker/src/rotas/qa.js:lerComentarios).
+(worker/src/rotas/qa.js:lerComentarios). DELETE
+/api/qa/:id/comentarios/:comentario remove um comentário, na conta, nas
+páginas públicas e no back office (e pela chave KAN-N num cartão sem ticket),
+só a quem o escreveu — o mesmo autor que o assinou
+(worker/src/rotas/qa.js:autorDoComentario) — e só um comentário vivo deste
+cartão: o de outra pessoa é 403 («Só quem escreveu o comentário o pode
+remover.»), o de outro ticket, um já removido ou um id sem forma são 404
+(«Esse comentário já não existe neste ticket.»). É brando (removed_at), como
+no kanban, e a linha do rasto vai no mesmo lote, presa ao comentário ainda
+vivo (audit_log, 'kanban.comentario.remover', a mesma ação do kanban, com o
+papel de quem remove e «(pílula)» no detalhe): dois pedidos ao mesmo tempo
+escrevem uma linha só (worker/src/rotas/qa.js:removerComentario). A coluna do
+cartão e do ticket não muda. Os anexos que vieram com o comentário saem com
+ele: da conversa (worker/src/rotas/qa.js:conversaDoCartao) e do endereço deles
+(worker/src/rotas/qa.js:servirAnexoDaPilula, 404).
 
 No back office do dev (/equipa) há a mesma pílula, com as mesmas funções, e é o
 próprio cloud/qa.js que corre lá: o worker serve um /equipa/qa.js que junta,
@@ -8997,6 +9493,20 @@ worker/src/equipa-kanban.js:kbPassosDoTexto (e escreve o HTML em
 worker/src/equipa-kanban.js:kbTextoHtml); o testes/kanban-subtickets.test.js
 obriga as três a serem iguais letra a letra.
 
+**As ligações nos textos** (KAN-243: «Porque é que estes tickets não têm link para
+a montra»). Nos mesmos textos, nos parágrafos e nos passos, «{texto|/caminho}» é
+uma ligação com esse texto para uma página do mesmo endereço (a montra, /montra;
+um guia, /guias/…), que abre no mesmo separador, como o «Ver a montra» do menu;
+«{texto|https://…}» e um https:// solto (sem a pontuação que o fecha: . , ; : ! ?
+» e o parêntese) são ligações para fora, num separador novo e sem o Referer. Nada
+mais vira ligação (duas barras, http:, javascript:, uma âncora): o texto continua
+escapado, e a ligação é só um <a> com o href escapado. As ligações vão sublinhadas
+na cor de destaque, para se distinguirem também no escuro forçado do Samsung. A
+regra é uma só, worker/src/lib/kanban.js:ligacoesDoTexto, com as cópias
+cloud/qa.js:qaLigacoesDoTexto e worker/src/equipa-kanban.js:kbLigacoesDoTexto,
+presas pelo mesmo teste. É assim que o Claude escreve, no «O que testar», cada
+página que quem testa tem de abrir (a skill kanban).
+
 **Os subtickets na pílula** (KAN-162). Um subticket (KAN-N-X) é um item como os
 outros, com o tipo «Subticket» na linha (cloud/qa.js:qaNomeDoTipo); na lista vem
 logo por baixo do pai quando estão na mesma secção, recolhido para dentro e com
@@ -9065,6 +9575,14 @@ debaixo de «Subtickets do KAN-N» com o título do pai: logo a seguir a ele
 quando o pai está na secção, senão no lugar do primeiro deles. Cada grupo é
 de um pai só. Em A fazer ficam no grupo de prioridade do pai
 (cloud/qa.js:qaBlocos).
+
+A fila do scripts/kanban.mjs conta cada coluna como a pílula: um pai virtual
+(com subtickets vivos) não conta, contam os subtickets. O cabeçalho diz os pais
+à parte («TODO 20, WORKING 0 (20 cartões, contados como na pílula; mais 2 pais
+de subtickets, que a pílula não conta: KAN-213, KAN-205)»), e os pais
+continuam por extenso na fila, que é por eles que se trata. No --json,
+colunas[].cartoes é o número da pílula e colunas[].paisVirtuais as chaves dos
+pais, quando os há (scripts/kanban.mjs:contagemDaColuna).
 
 Nos «Modelos de dados», tocar na linha é usar o modelo, com a confirmação de
 sempre; a pega e o ⋯ são alvos à parte, por cima, e nunca o usam
@@ -9889,6 +10407,29 @@ tamanhos compactos continuam certos (estilos.css:@media(pointer:coarse)).
 sem a nuvem abre as opções do cartão —, com vibração,
 e engole o clique que vem a seguir (componentes.js:_lpT e os ouvintes de
 pointer que o usam).
+
+Puxar para atualizar é da app, em todo o lado onde há dedo (cloud/puxar.js):
+na APK, que é uma WebView sem gesto nenhum, na app instalada e numa aba. O do
+browser sai onde este vive (html.pux-ligado: overscroll-behavior-y:contain no
+html e no body, só com toque), para nunca haver dois, nem quando este se
+recusa. Começa só com um dedo, com a página no topo, sem janela, sem a
+gaveta, sem a seleção nem o painel em edição, sem ninguém a escrever num
+campo, e fora de um campo, de um contentor que rola de lado, de outro que
+rola na vertical e não está no topo, e de quem já tem o dedo
+(puxar.js:puxNaoComeca, puxar.js:puxRolaDentro). O eixo decide-se aos 10px,
+ao contrário do carrossel dos separadores (navegacao.js:sepArrastoMove): o
+que é dele nunca é deste. O indicador sai de debaixo do cabeçalho (z 19) e
+segue o dedo com resistência (puxar.js:puxElastico, o limiar a uns 100px de
+dedo); armado diz-se pela frente (a seta a três quartos de volta, a seta e o
+contorno em cobalto), largar armado lê o estado ao servidor
+(nucleo.js:pullNow, forçado), vê a versão (novidades.js:CW.verificarVersao)
+e repinta a página onde se está, com a roda da casa no pouso pelo menos meio
+segundo; um puxão curto volta sem pedir nada. Sem movimento, a roda fica um
+anel parado e o texto «A atualizar» à vista. Uma falha diz-se pela faixa da
+sincronização, sem janela. O touchmove que cancela não é passivo e por isso
+só se pendura com a página no topo (puxar.js:puxOuvir). A lógica do gesto é
+uma função pura (puxar.js:puxPasso: parado, a-puxar, armado, a-atualizar,
+a-voltar), provada em testes/puxar.test.js.
 
 O «?» de uma pergunta do formulário é o próprio botão a crescer para 44×44
 no dedo, posto para fora da coluna que o rótulo lhe guarda com top e right

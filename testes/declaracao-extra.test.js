@@ -496,7 +496,7 @@ describe('o englobamento (quadro 6G)', () => {
       }
     }
     assert.equal(app.irsAno(2025).englobamento.escaloes[0].ate, 8059, 'Lei 55-A/2025');
-    assert.equal(app.irsAno(2026).englobamento.escaloes[0].ate, 8342, 'Lei 73-A/2025');
+    assert.equal(app.irsAno(2026).englobamento.escaloes[0].ate, 8342, 'os limites da Lei 73-A/2025, que o DL 212/2026 manteve');
     assert.equal(app.irsAno(2027).englobamento.escaloes[0].ate, 8342, 'um ano sem versão usa os da mais recente');
   });
 

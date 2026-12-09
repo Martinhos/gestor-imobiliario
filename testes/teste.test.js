@@ -113,7 +113,7 @@ describe('as páginas de erro da porta', () => {
     const html = await r.text();
     assert.match(html, /<html lang="pt-PT"><head>/);
     assert.match(html, /<meta name="robots" content="noindex,nofollow">/, 'uma porta de testes não se indexa');
-    assert.match(html, /<span class="mark" aria-hidden="true"><\/span><span class="nome">Rendorium<\/span>/, 'a marca da app');
+    assert.match(html, /<span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">(?:<path d="[^"]+"\/>){3}<\/svg><\/span><span class="nome">Rendorium<\/span>/, 'a marca da app');
     assert.match(html, /<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="[^"]+"\/><\/svg>/, 'o ícone é um traço');
     assert.ok(!/\p{Extended_Pictographic}/u.test(html), 'e não um emoji');
     assert.match(html, /<link rel="stylesheet" href="\/paginas\/teste\.css">/);

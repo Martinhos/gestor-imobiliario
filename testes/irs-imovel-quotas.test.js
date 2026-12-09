@@ -560,11 +560,11 @@ describe('D52, D32 e D71 — o subarrendamento, o IMI do prédio e a afetação'
     igual(app.prop('v1').subarrendamento, { ativo: true, nifSenhorio: '123456789', rendaMensal: 600, parte: 'toda', rendaParte: 0 });
   });
 
-  test('o IMI da ficha diz que é o do prédio todo, a soma das notas de todos', () => {
+  test('o IMI da ficha diz que é o do prédio todo, a soma do que cada dono paga', () => {
     const { abertas } = local();
     abrirForm('v1');
     assert.match(abertas[0].b, /IMI do prédio \(€\/ano\)<input id="p_imi"/);
-    assert.match(abertas[0].b, /O IMI é o do prédio todo: havendo mais donos, a soma das notas de todos\./);
+    assert.match(abertas[0].b, /O IMI é o do prédio todo: havendo mais donos, a soma do que cada um paga\./);
   });
 
   test('a afetação da caderneta escolhe-se no formulário, grava-se e lê-se na ficha', () => {

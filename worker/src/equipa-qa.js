@@ -464,7 +464,9 @@ function modalBodyEl() {
 }
 
 /* Abre uma janela por cima do que houver, com o desenho das da app (folha
-   de baixo no telemóvel): o título, o corpo, o rodapé e o X.
+   de baixo no telemóvel): o título, o corpo, o rodapé e o X. O X diz de onde
+   vem o fecho ('x': com outras por baixo, fecha todas, qaFecharTodas); o véu
+   é um passo atrás. Por cima de outra, ganha a seta para trás (qaSetaDaPilha).
    Recebe: title — o título; body — o HTML do corpo; foot — o HTML do rodapé.
    Devolve: a camada {el, title, gatilho, tocado}. */
 function openModal(title, body, foot) {
@@ -474,7 +476,7 @@ function openModal(title, body, foot) {
   el.innerHTML = '<div class="bg" data-click="closeModal()"></div>' +
     '<div class="sheet" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="qaJanelaTit' + n + '">' +
       '<div class="head"><h2 id="qaJanelaTit' + n + '"></h2><span></span>' +
-        '<button type="button" class="qa-x" aria-label="Fechar" data-click="closeModal()">' + ic('x', 20) + '</button></div>' +
+        '<button type="button" class="qa-x" aria-label="Fechar" data-click="closeModal(\'x\')">' + ic('x', 20) + '</button></div>' +
       '<div class="body"></div><div class="foot"></div></div>';
   modalStack.forEach(function (L) { if (L.el) L.el.classList.add('under'); });
   document.body.appendChild(el);
@@ -482,8 +484,36 @@ function openModal(title, body, foot) {
   modalStack.push(L);
   qaTravar();
   fillModal(el, title, body, foot);
+  qaSetaDaPilha();
   focarModal(el);
   return L;
+}
+
+/* A seta para trás das janelas empilhadas, como na app
+   (componentes.js:setaDaPilha, KAN-180; fora da app, KAN-216: «os modais
+   sobrepostos não têm a navegação com a seta e o X a fechar tudo»). Com
+   duas ou mais janelas, a de cima tem, à esquerda do título, a seta que
+   fecha só essa (closeModal('voltar')), e o X passa a dizer que fecha todas
+   (closeModal('x'), qaFecharTodas). Com uma só, não há seta e o X é o de
+   sempre. A seta nasce e sai do DOM (não se esconde), e é um botão à parte
+   das setas ‹ › de um ticket, que ficam à direita do título (qa.js:qaHtmlNav,
+   no <span> da cabeça). Corre quando a janela de cima muda; as de baixo
+   acertam-se quando voltam a ser a de cima.
+   Devolve: nada — põe ou tira a seta da janela de cima, a marca .empilhada e o rótulo do X. */
+function qaSetaDaPilha() {
+  var L = modalTop(), el = L && L.el;
+  if (!el || typeof el.querySelector !== 'function') return;
+  var cab = el.querySelector('.head');
+  if (!cab || typeof cab.querySelector !== 'function') return;
+  var quer = modalStack.length > 1, tem = cab.querySelector('.qa-voltar');
+  if (quer && !tem) {
+    cab.insertAdjacentHTML('afterbegin', '<button type="button" class="qa-voltar" data-toca="camada" data-click="closeModal(\'voltar\')" aria-label="Voltar">' + ic('chev', 20) + '</button>');
+  } else if (!quer && tem) {
+    tem.parentNode.removeChild(tem);
+  }
+  var x = cab.querySelector('.qa-x');
+  if (x) x.setAttribute('aria-label', quer ? 'Fechar todas as janelas' : 'Fechar');
+  if (el.classList) { if (quer) el.classList.add('empilhada'); else el.classList.remove('empilhada'); }
 }
 
 /* Põe o título, o corpo e o rodapé numa janela.
@@ -503,18 +533,84 @@ function focarModal(el) {
 }
 
 /* Fecha a janela de cima: corre o aoFechar dela, devolve o foco a quem a
-   abriu e a de baixo volta a ser a da frente.
-   Recebe: origem (opcional) — de onde veio o fecho.
+   abriu e a de baixo volta a ser a da frente (com a seta dela acertada). O
+   X ('x') com duas ou mais janelas fecha todas (qaFecharTodas, KAN-216); a
+   seta ('voltar'), o véu, o Escape e os botões do rodapé são um passo atrás.
+   A camada não pergunta antes de fechar (não tem o «Sair sem guardar?» da app).
+   Recebe: origem (opcional) — de onde veio o fecho ('x', 'voltar', 'escape').
    Devolve: nada. */
 function closeModal(origem) {
+  if (origem === 'x' && modalStack.length > 1) { qaFecharTodas(origem); return; }
   var L = modalStack.pop();
   if (!L) return;
   if (typeof L.aoFechar === 'function') { try { L.aoFechar(origem || ''); } catch (e) {} }
-  if (L.el && L.el.parentNode) L.el.parentNode.removeChild(L.el);
+  qaSaida(L.el);
   var top = modalTop();
-  if (top && top.el) { top.el.classList.remove('under'); }
+  if (top && top.el) { top.el.classList.remove('under'); qaSetaDaPilha(); }
   if (!modalStack.length) qaDestravar();
   try { if (L.gatilho && document.contains(L.gatilho)) L.gatilho.focus(); else if (top) focarModal(top.el); } catch (e) {}
+}
+
+/* A saída de uma janela que fecha (KAN-216: sem ela, a folha sumia num frame
+   e o escuro do véu caía de uma vez, um piscar). Sai como na app
+   (estilos.css: .modal.sai, veuSai e folhaSai/folhaDesce): o véu apaga-se e
+   a folha desce (no telemóvel) ou desvanece, em --medio com a --curva-sai,
+   e só no fim sai do DOM. Parte do que se vê agora (o estilo calculado a
+   meio da entrada), por isso fechar uma janela que ainda está a entrar
+   retoma dali, sem saltar para o fim da entrada. Com «menos movimento» (ou
+   sem element.animate) sai logo. A janela que sai perde o .open e ganha o
+   .sai: deixa de se tocar e as consultas a .modal.open já não a veem.
+   Recebe: el — a janela (pode já não estar no DOM).
+   Devolve: nada. */
+function qaSaida(el) {
+  if (!el || !el.parentNode) return;
+  var tirar = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+  var bg = el.querySelector('.bg'), sh = el.querySelector('.sheet');
+  if (semMovimento() || !bg || !sh || typeof sh.animate !== 'function') { tirar(); return; }
+  var cs, cb, ce;
+  try { cs = getComputedStyle(sh); cb = getComputedStyle(bg); ce = getComputedStyle(el); } catch (e) { tirar(); return; }
+  var deFolha = { opacity: cs.opacity, transform: cs.transform === 'none' ? 'none' : cs.transform };
+  var deVeu = { opacity: cb.opacity };
+  var folhaDeBaixo = false;
+  try { folhaDeBaixo = matchMedia('(max-width:520px)').matches; } catch (e) {}
+  var paraFolha = folhaDeBaixo ? { opacity: deFolha.opacity, transform: 'translateY(100%)' }
+    : { opacity: 0, transform: 'translate(-50%,-50%) translateY(10px) scale(.98)' };
+  var ms = 200, v = String(ce.getPropertyValue('--medio') || '').trim(), curva = String(ce.getPropertyValue('--curva-sai') || '').trim() || 'ease-out';
+  if (/ms$/.test(v)) ms = parseFloat(v) || ms; else if (/s$/.test(v)) ms = (parseFloat(v) * 1000) || ms;
+  el.classList.remove('open');
+  el.classList.add('sai');
+  el.setAttribute('aria-hidden', 'true');
+  var o = { duration: ms, easing: curva, fill: 'forwards' };
+  try {
+    bg.animate([deVeu, { opacity: 0 }], o);
+    var a = sh.animate([deFolha, paraFolha], o);
+    a.onfinish = tirar;
+    a.oncancel = tirar;
+  } catch (e) { tirar(); return; }
+  // se o browser não acabar a animação (separador escondido), tira na mesma
+  setTimeout(tirar, ms + 1000);
+}
+
+/* O X de uma pilha de janelas: fecha todas de uma vez, de cima para baixo,
+   cada uma com o seu aoFechar (como a app, componentes.js:fecharTodas). Se
+   um aoFechar abrir outra janela pelo caminho, fica essa à frente. O foco
+   volta a quem abriu a primeira.
+   Recebe: origem — de onde veio o fecho ('x'), passado a cada aoFechar.
+   Devolve: nada. */
+function qaFecharTodas(origem) {
+  closePops();
+  var todas = modalStack.slice(), base = todas[0];
+  for (var i = todas.length - 1; i >= 0; i--) {
+    var M = todas[i], k = modalStack.indexOf(M);
+    if (k < 0) continue;
+    modalStack.splice(k, 1);
+    if (typeof M.aoFechar === 'function') { try { M.aoFechar(origem || ''); } catch (e) {} }
+    qaSaida(M.el);
+  }
+  var top = modalTop();
+  if (top && top.el) { top.el.classList.remove('under'); qaSetaDaPilha(); focarModal(top.el); return; }
+  qaDestravar();
+  try { if (base && base.gatilho && document.contains(base.gatilho)) base.gatilho.focus(); } catch (e) {}
 }
 
 /* Fecha todas as janelas.
@@ -589,6 +685,135 @@ document.addEventListener('keydown', function (e) {
   if (document.querySelector(QA_MENUS_ABERTOS)) { closePops(); e.preventDefault(); return; }
   if (modalStack.length) { closeModal('escape'); e.preventDefault(); }
 });
+
+/* ----------------------------------------------------------- o teclado */
+
+/* O teclado nas janelas da camada (KAN-220), como na app
+   (componentes.js:campoAVista, janelaSegueTeclado). No Samsung Internet, no
+   Chrome e na WebView da APK o teclado só encolhe a janela visível
+   (visualViewport): a camada, presa ao layout, ficava com a folha e o campo
+   do «Novo ticket» ou de um comentário debaixo do teclado. Quando o foco
+   entra num campo de escrever da camada, espera-se o teclado assentar e, se
+   ele o tapa, o corpo da janela rola de uma vez até o campo ficar ao meio
+   do que se vê; com o teclado aberto, a camada fica só no que se vê
+   (html.teclado-aberto, --vv-topo, --vv-alto: CSS_QA_EQUIPA). No back
+   office quem faz isto é o guião (equipa-guiao.js:ligarTeclado, para a
+   página inteira, a camada incluída): a camada só liga onde ele não está,
+   nas páginas públicas. */
+
+// quanto se espera pelo teclado sem nenhum resize da janela visível (ms)
+var QA_TEC_ESPERA = 300;
+// a folga (px) entre o campo e a borda do que se vê
+var QA_TEC_FOLGA = 12;
+// a diferença mínima (px) entre o layout e a janela visível para ser um teclado
+var QA_TEC_MINIMO = 120;
+// abaixo desta altura à vista (px), a camada fica como sempre
+var QA_TEC_ALTO_MINIMO = 280;
+// a espera em curso pelo teclado
+var qaTecEspera = null;
+
+/* Um campo de escrever dentro de uma janela da camada?
+   Recebe: t — o elemento com o foco (aguenta null).
+   Devolve: true num campo de texto ou numa caixa de texto da camada. */
+function qaTecCampo(t) {
+  if (!t || typeof t.closest !== 'function' || !t.closest('.qa-camada')) return false;
+  if (t.isContentEditable) return true;
+  if (!/^(INPUT|TEXTAREA)$/.test(t.tagName || '')) return false;
+  return !/^(date|month|time|week|datetime-local|checkbox|radio|file|button|submit|reset|range|color|hidden|image)$/.test(t.type || '');
+}
+
+/* O que se vê do corpo de uma janela: o corpo cortado pela janela visível.
+   Recebe: corpo — o .body da janela (ou null); vv — o visualViewport (ou null).
+   Devolve: {top, bottom} em px do ecrã. */
+function qaTecArea(corpo, vv) {
+  var top = vv ? (vv.offsetTop || 0) : 0, bottom = vv ? top + vv.height : (window.innerHeight || 0);
+  if (corpo && typeof corpo.getBoundingClientRect === 'function') {
+    var r = corpo.getBoundingClientRect();
+    top = Math.max(top, r.top); bottom = Math.min(bottom, r.bottom);
+  }
+  return { top: top, bottom: bottom };
+}
+
+/* Traz o campo com o foco para o meio do que se vê do corpo da janela, de
+   uma vez, só se estiver tapado.
+   Recebe: t — o campo (já com o foco).
+   Devolve: true se mexeu no scroll; false se já estava à vista ou perdeu o foco. */
+function qaTecAVista(t) {
+  if (!t || typeof t.getBoundingClientRect !== 'function' || document.activeElement !== t) return false;
+  var vv = window.visualViewport || null;
+  var s = t.closest('.qa-camada'), corpo = s ? s.querySelector('.body') : null;
+  if (corpo && !corpo.contains(t)) corpo = null;
+  var area = qaTecArea(corpo, vv), r = t.getBoundingClientRect();
+  if (r.top >= area.top + QA_TEC_FOLGA && r.bottom <= area.bottom - QA_TEC_FOLGA) return false;
+  if (!corpo) { try { t.scrollIntoView({ block: 'center' }); } catch (e) {} return true; }
+  corpo.scrollTop += Math.round((r.top + r.bottom) / 2 - (area.top + area.bottom) / 2);
+  return true;
+}
+
+/* O que se vê com o teclado aberto, quando o browser só encolhe a janela
+   visível; null sem teclado, com zoom, com pouco à vista ou sem visualViewport.
+   Recebe: vv — o visualViewport (ou null); altoLayout — a altura do layout (px).
+   Devolve: {topo, alto} em px do layout, ou null. */
+function qaTecJanela(vv, altoLayout) {
+  if (!vv || !(vv.height >= QA_TEC_ALTO_MINIMO)) return null;
+  if (Math.abs((vv.scale || 1) - 1) > 0.01) return null;
+  if (!(altoLayout - vv.height >= QA_TEC_MINIMO)) return null;
+  return { topo: Math.max(0, Math.round(vv.offsetTop || 0)), alto: Math.round(vv.height) };
+}
+
+/* A camada segue o que se vê com o teclado aberto (o html.teclado-aberto e
+   as --vv-topo/--vv-alto); corre a cada resize e scroll da janela visível.
+   Devolve: o {topo, alto} aplicado, ou null se saiu. */
+function qaTecSegue() {
+  var h = document.documentElement;
+  if (!h || !h.style || !h.classList) return null;
+  var j = qaTecJanela(window.visualViewport || null, Math.max(window.innerHeight || 0, h.clientHeight || 0));
+  if (j) {
+    h.style.setProperty('--vv-topo', j.topo + 'px'); h.style.setProperty('--vv-alto', j.alto + 'px');
+    h.classList.add('teclado-aberto');
+  } else if (h.classList.contains('teclado-aberto')) {
+    h.classList.remove('teclado-aberto');
+    h.style.removeProperty('--vv-topo'); h.style.removeProperty('--vv-alto');
+  }
+  return j;
+}
+
+/* O foco entrou num campo da camada: espera o teclado assentar (o último
+   resize da janela visível, ou QA_TEC_ESPERA sem nenhum) e traz o campo
+   para a vista (qaTecAVista). Um foco novo esquece o anterior.
+   Recebe: t — o campo.
+   Devolve: nada. */
+function qaTecQuandoAssentar(t) {
+  if (qaTecEspera) qaTecEspera.parar();
+  var vv = window.visualViewport || null, e = { tm: 0, fim: 0 };
+  var ver = function () { if (qaTecEspera === e) qaTecAVista(t); };
+  var mexeu = function () { clearTimeout(e.tm); e.tm = setTimeout(ver, 80); };
+  e.parar = function () {
+    clearTimeout(e.tm); clearTimeout(e.fim);
+    if (vv && vv.removeEventListener) vv.removeEventListener('resize', mexeu);
+    if (qaTecEspera === e) qaTecEspera = null;
+  };
+  if (vv && vv.addEventListener) vv.addEventListener('resize', mexeu);
+  e.tm = setTimeout(ver, QA_TEC_ESPERA);
+  e.fim = setTimeout(e.parar, QA_TEC_ESPERA + 900);
+  qaTecEspera = e;
+}
+
+/* Liga o teclado às janelas da camada, só onde a página não o liga já (o
+   guião do back office marca o window.__tecladoDaPagina).
+   Recebe: janela — o window; doc — o document.
+   Devolve: true se ligou; false onde a página já trata do teclado. */
+function qaTecLigar(janela, doc) {
+  if (!janela || !doc || janela.__tecladoDaPagina) return false;
+  doc.addEventListener('focusin', function (e) { if (qaTecCampo(e.target)) qaTecQuandoAssentar(e.target); });
+  var vv = janela.visualViewport;
+  if (vv && typeof vv.addEventListener === 'function') {
+    vv.addEventListener('resize', qaTecSegue);
+    vv.addEventListener('scroll', qaTecSegue);
+  }
+  return true;
+}
+try { qaTecLigar(window, document); } catch (e) {}
 `;
 
 // a camada do back office: os dados, o QA_EQUIPA com as rotas da equipa, e o núcleo
@@ -648,11 +873,13 @@ render();
    folha de baixo no telemóvel, o menu, o aviso, o formulário, o
    segmentado, a dobra, os selos), tudo preso às classes do QA para não
    mexer no resto do back office. */
-export const CSS_QA_EQUIPA = String.raw`/* Os tokens da app que o back office não tem */
-:root{--loan:#6845c2;--loan-soft:#efeafb;--lento:.34s;--curva-sai:cubic-bezier(.4,0,1,1);
-  --inset-top:env(safe-area-inset-top,0px);--inset-bottom:env(safe-area-inset-bottom,0px);
-  --inset-left:env(safe-area-inset-left,0px);--inset-right:env(safe-area-inset-right,0px)}
-@media(prefers-color-scheme:dark){:root{--loan:#b49bff;--loan-soft:#2a2247}}
+export const CSS_QA_EQUIPA = String.raw`/* Os tokens da app que o back office não tem. As --inset-* não: são do
+   CSS_EQUIPA (o env() por omissão, e na APK as margens que o
+   equipa-guiao.js:margensDaApk escreve no <html>), e ficam num sítio só:
+   a área segura do back office lê-se toda da mesma fonte. Nas páginas
+   públicas vêm do CSS_QA_PAGINAS, presas às caixas do QA. */
+:root{--loan:#6845c2;--loan-soft:#efeafb;--lento:.34s;--curva-sai:cubic-bezier(.4,0,1,1);--veu-pilha:rgba(9,14,28,.3)}
+@media(prefers-color-scheme:dark){:root{--loan:#b49bff;--loan-soft:#2a2247;--veu-pilha:rgba(2,5,12,.3)}}
 @keyframes popEntra{from{opacity:0;transform:scale(.96)}}
 @keyframes qaVeuEntra{from{opacity:0}}
 @keyframes qaFolhaEntra{from{opacity:0;transform:translate(-50%,-50%) translateY(14px) scale(.98)}}
@@ -676,7 +903,17 @@ html.qa-trava{overflow:hidden}
 html.qa-trava body{position:fixed;left:0;right:0;width:100%}
 .qa-camada{position:fixed;inset:0;height:100dvh;z-index:70}
 .qa-camada .bg{position:absolute;inset:0;background:var(--veu);animation:qaVeuEntra var(--lento) var(--curva-entra)}
-.qa-camada.under .bg{background:rgba(9,14,28,.3)}
+/* O véu de uma janela empilhada (KAN-216, «vê-se flickering»): a de baixo
+   fica com o véu inteiro, quieto, e é o da janela de cima que acrescenta o
+   resto (--veu-pilha, o que falta para dar o mesmo escuro de antes). Antes a
+   de baixo passava logo a meio véu e o da de cima nascia do zero: o ecrã
+   clareava de uma vez e voltava a escurecer, o piscar. Assim o escuro só sobe
+   ao abrir e só desce ao fechar. */
+.qa-camada.empilhada .bg{background:var(--veu-pilha)}
+/* A janela que sai (qaSaida): já não conta nem se toca; a entrada dela
+   pára e quem a leva é a saída (WAAPI), a partir de onde ela estava. */
+.qa-camada.sai{pointer-events:none}
+.qa-camada.sai .bg,.qa-camada.sai .sheet{animation:none}
 .qa-camada.under .sheet{pointer-events:none}
 .qa-camada .sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(580px,calc(100vw - 28px));
   max-height:min(88vh,880px);max-height:min(88dvh,880px);background:var(--card);color:var(--ink);border-radius:20px;display:flex;flex-direction:column;
@@ -687,12 +924,33 @@ html.qa-trava body{position:fixed;left:0;right:0;width:100%}
 .qa-x{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer}
 @media(hover:hover) and (pointer:fine){.qa-x:hover{background:var(--chip);color:var(--ink)}}
 .qa-x:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* A seta para trás das janelas empilhadas (qaSetaDaPilha, KAN-216; na app,
+   estilos.css:.jan-voltar): 44px como o X, na cor do X (a da frente, que o
+   escuro forçado do Samsung não apaga), à esquerda do título; a cabeça
+   encolhe a margem da esquerda para o ícone ficar alinhado com o corpo.
+   Sem movimento próprio: chega com a janela. O premido escurece o fundo dos dois. */
+.qa-voltar{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:12px;
+  background:transparent;color:var(--muted);cursor:pointer}
+@media(hover:hover) and (pointer:fine){.qa-voltar:hover{background:var(--chip);color:var(--ink)}}
+.qa-voltar:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.qa-x:active,.qa-voltar:active{background:var(--press);color:var(--ink)}
+.qa-camada.empilhada .head{padding-left:13px}
+@media(pointer:coarse){.qa-camada.empilhada .head{padding-left:8px}}
 .qa-camada .body{overscroll-behavior:contain;padding:18px 20px;overflow:auto}
 .qa-camada .foot{padding:14px 20px calc(14px + var(--inset-bottom));border-top:1px solid var(--line);display:flex;gap:10px}
 .qa-camada .foot .btn{flex:1;justify-content:center;min-height:48px}
 @media(max-width:520px){
   .qa-camada .sheet{top:auto;bottom:0;left:0;transform:none;width:100%;max-height:93vh;max-height:93dvh;border-radius:20px 20px 0 0;animation:qaFolhaSobe var(--lento) var(--curva-entra)}
 }
+/* O teclado aberto (KAN-220; equipa-guiao.js:janelaSegueTeclado no back
+   office, qaTecSegue nas páginas): quando o browser só encolhe a janela
+   visível, a camada ficava com a altura do layout e a folha, encostada em
+   baixo, com o campo debaixo do teclado. Com o teclado aberto a camada
+   ocupa só o que se vê, e a folha assenta por cima do teclado, com a mesma
+   proporção (como a app, estilos.css:html.kb-aberto .modal) */
+html.teclado-aberto .qa-camada{top:var(--vv-topo,0px);bottom:auto;height:var(--vv-alto,100dvh)}
+html.teclado-aberto .qa-camada .sheet{max-height:min(calc(var(--vv-alto,100dvh) * .88),880px)}
+@media(max-width:520px){html.teclado-aberto .qa-camada .sheet{max-height:calc(var(--vv-alto,100dvh) * .93)}}
 /* O formulário, os campos e os textos pequenos da app */
 .qa-camada .form{display:grid;gap:13px}
 .qa-camada .form>*{min-width:0}
@@ -771,20 +1029,21 @@ export const CSS_QA_PAGINAS = String.raw`/* Os tokens da app, só dentro do QA *
   --accent:#2952d9;--accent-ink:#ffffff;--accent-soft:#e9eefc;--accent-text:#1d3fb0;--accent-press:#1d3fb0;
   --in:#16775a;--in-soft:#e2f3eb;--loan:#6845c2;--loan-soft:#efeafb;
   --danger:#b42318;--danger-soft:#fde8e6;--warn:#8f5600;--warn-soft:#fff1d1;
-  --toast:#121826;--toast-ink:#ffffff;--shadow:0 16px 40px rgba(16,24,40,.16);--veu:rgba(9,14,28,.55);
+  --toast:#121826;--toast-ink:#ffffff;--shadow:0 16px 40px rgba(16,24,40,.16);--veu:rgba(9,14,28,.55);--veu-pilha:rgba(9,14,28,.3);
   --letra:'Geist',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --letra-titulo:'Bricolage Grotesque','Geist',system-ui,-apple-system,"Segoe UI",sans-serif;
   --rapido:.12s;--medio:.2s;--lento:.34s;--volta:.9s;
-  --curva:cubic-bezier(.22,1,.36,1);--curva-entra:cubic-bezier(0,0,.2,1);--curva-sai:cubic-bezier(.4,0,1,1);
-  --inset-top:env(safe-area-inset-top,0px);--inset-bottom:env(safe-area-inset-bottom,0px);
-  --inset-left:env(safe-area-inset-left,0px);--inset-right:env(safe-area-inset-right,0px)}
+  --curva:cubic-bezier(.22,1,.36,1);--curva-entra:cubic-bezier(0,0,.2,1);--curva-sai:cubic-bezier(.4,0,1,1)}
+/* As --inset-* não: vêm da raiz da página (landing.js e guia-vista.js, com o
+   env() por omissão), por cima do qual a APK escreve as margens no <html>
+   (MainActivity.java:INSETS_JS); defini-las aqui tapava as da APK (KAN-223) */
 @media(prefers-color-scheme:dark){.qa-pilula,.qa-sonda,.qa-camada,.qa-aviso{
   --bg:#0b111e;--card:#141c2c;--field:#141c2c;--chip:#1a2335;--tint:#1a2335;--press:#253049;
   --ink:#e9edf5;--muted:#aeb7c9;--line:#253049;--line2:#33405c;
   --accent:#7c9bff;--accent-ink:#0b111e;--accent-soft:#1e2a4d;--accent-text:#b5c6ff;--accent-press:#9db3ff;
   --in:#4cc79a;--in-soft:#123327;--loan:#b49bff;--loan-soft:#2a2247;
   --danger:#ff8a80;--danger-soft:#3d1a1a;--warn:#f2c25a;--warn-soft:#352a12;
-  --toast:#e9edf5;--toast-ink:#121826;--shadow:0 24px 60px rgba(0,0,0,.6);--veu:rgba(2,5,12,.66)}}
+  --toast:#e9edf5;--toast-ink:#121826;--shadow:0 24px 60px rgba(0,0,0,.6);--veu:rgba(2,5,12,.66);--veu-pilha:rgba(2,5,12,.3)}}
 @media(prefers-contrast:more){.qa-pilula,.qa-sonda,.qa-camada,.qa-aviso{--line:#8a93a5;--line2:#6b7385;--muted:#384152}}
 @media(prefers-contrast:more) and (prefers-color-scheme:dark){.qa-pilula,.qa-sonda,.qa-camada,.qa-aviso{--line:#56627d;--line2:#6e7a96;--muted:#c9d0dd}}
 .qa-pilula,.qa-camada,.qa-aviso{font-family:var(--letra);line-height:1.45}

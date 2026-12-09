@@ -41,7 +41,10 @@
    é isto?». */
 
 import { CSP_ESTRITA } from './lib/http.js';
-import { CAMINHO_GUIA, GUIA_REVISTO, H1 as TITULO_GUIA } from './guia-vista.js';
+import { CAMINHO_GUIA, CAMINHO_GUIAS, H1 as TITULO_GUIA, blocoDeDados, textoDaResposta } from './guia-vista.js';
+import { GUIAS } from './guias/indice.js';
+// o contacto público, o mesmo das páginas legais (põe o LEGAL no globalThis)
+import '../../web/legal.js';
 
 const APP = 'https://app.rendorium.com';
 const IMG = '/img/landing';
@@ -356,16 +359,71 @@ const DADOS = [
   'Cópia de segurança num toque e exportação para uma folha de cálculo.',
   'A conta apaga-se dentro da app, sem pedir a ninguém.',
   'Funciona sem rede e sincroniza quando ela voltar, em vários aparelhos.',
-  'Partilhas o que quiseres: um comproprietário vê as contas do imóvel; um contabilista vê os movimentos e mais nada.',
+  'Partilhas o que quiseres: um comproprietário vê as contas do imóvel; um contabilista faz o que tu decidires, num cargo que editas a qualquer altura.',
 ];
+
+/* As perguntas frequentes da montra (KAN-243): as dúvidas de quem chega pela
+   pesquisa e ainda não criou conta, e não as do suporte (essas vivem na app,
+   partilha.js:PERGUNTAS_FREQUENTES). Primeiro as cinco objeções de quem
+   decide — é mesmo grátis, os dados, o trabalho de começar, os quartos, o
+   comproprietário —, depois as práticas: quem ajuda, instalar, levar os
+   dados e apagar a conta. Cada resposta diz só o que a produção faz, com o
+   caminho na app quando há um. Sem o IRS: na montra ele vive no ecrã #irs,
+   no cartão do guia e no rodapé (testes/landing.test.js).
+   É a lista única: dela saem a secção à vista (perguntasDaMontra) e o
+   FAQPage dos dados estruturados (dadosDaMontra), à letra. Texto simples,
+   sem marcas: o mesmo que se lê é o que os motores citam. */
+export const PERGUNTAS_DA_MONTRA = [
+  { p: 'É mesmo grátis? Porquê?',
+    r: 'É. O Rendorium é um projeto pessoal: nasceu para o autor gerir os imóveis dele e está aberto a quem tem o mesmo trabalho. Não há planos, pagamentos nem publicidade, nem limite de imóveis, contratos ou movimentos, e os teus dados não se vendem nem se cedem para publicidade. As mudanças importantes são avisadas na app com antecedência.' },
+  { p: 'Os meus dados estão seguros?',
+    r: 'Ficam no teu aparelho e numa base de dados na nuvem, na Cloudflare, com cópias de segurança diárias. A ligação é encriptada, a palavra-passe guarda-se só como resumo criptográfico e o acesso aos dados é verificado a cada pedido. Os outros utilizadores só veem o que decidires partilhar. Mesmo assim, guarda cópias tuas em Definições › Importar e cópias: nenhuma nuvem substitui uma cópia tua.' },
+  { p: 'Dá muito trabalho adicionar o que já tenho?',
+    r: 'Começas por um imóvel e o contrato dele, e a renda de todos os meses fica planeada; o IMI, o condomínio e o seguro da ficha do imóvel também. Se o contrato já vem de trás, a app propõe registar de uma vez as rendas que faltam, ou começas a partir de hoje e o que ficou para trás deixa de te ser pedido. As despesas que dividias no Splitwise também se importam, a partir do ficheiro que ele exporta.' },
+  { p: 'Serve para quem arrenda por quartos?',
+    r: 'Serve. Cada imóvel arrenda-se inteiro ou por quartos, e cada quarto tem o seu nome e o seu contrato, com a renda e os inquilinos dele. Nos Imóveis vês quantos quartos estão arrendados, e as visitas marcam-se para a casa inteira ou para um quarto.' },
+  { p: 'E se o imóvel tiver mais do que um dono?',
+    r: 'Cada dono tem a sua conta, também grátis. Um de vocês escreve o id da conta do outro, o outro aceita, e cada um escolhe os imóveis que partilha: a partir daí, os dois veem e editam tudo o que esses imóveis têm. Cada um tem a sua quota, a divisão só muda quando todos a confirmam, e a app diz quem pagou o quê e quem paga a quem.' },
+  { p: 'Posso dar acesso a quem me ajuda, sem o tornar dono?',
+    r: 'Podes, como colaborador. Escolhes os imóveis e o cargo, que diz o que essa pessoa pode ver e adicionar, e ela só edita o que ela própria adicionou. Não fica com quota nem entra nas contas entre donos, e podes remover o acesso quando quiseres.' },
+  { p: 'Preciso de instalar alguma coisa?',
+    r: 'Não. A app abre no browser, no telemóvel ou no computador, e funciona sem rede: sincroniza quando ela voltar. Se a quiseres no ecrã principal, no iPhone é no Safari, em Partilhar › Adicionar ao ecrã principal; no Android, pelo menu do browser, ou com a app para Android que descarregas nas Definições.' },
+  { p: 'Posso levar os meus dados, ou apagar a conta?',
+    r: 'Podes, sem pedir a ninguém. Em Definições › Importar e cópias guardas uma cópia de segurança e exportas os movimentos para uma folha de cálculo. Em Definições › Segurança apagas a conta: os teus imóveis, contratos e movimentos são eliminados de imediato, e não há volta atrás.' },
+];
+// o chevron de cada pergunta: para baixo fechada, e roda para cima quando abre (o mesmo dos guias)
+const ABRIR = 'M6 9l6 6 6-6';
+
+/* A secção das perguntas frequentes (KAN-243), antes do fecho: o título e,
+   ao lado no computador (por baixo no telemóvel), a lista num cartão. Cada
+   pergunta é um <details>, que abre e fecha sem JavaScript, com a pergunta
+   num h3 dentro do <summary> e a resposta por baixo — a marcação das dos
+   guias (guia-vista.js, as perguntas frequentes), com as classes desta
+   folha. A pesquisa do browser abre a que tem o que se procura.
+   Recebe: nada. Devolve: o HTML da <section id="perguntas">. */
+function perguntasDaMontra() {
+  return `<section class="wrap perguntas-seccao" id="perguntas" aria-labelledby="t-perguntas">
+    <div class="perguntas-cab">
+      <h2 id="t-perguntas">Perguntas frequentes</h2>
+      <p class="sub">O que se costuma perguntar antes de criar conta.</p>
+    </div>
+    <div class="perguntas">
+${PERGUNTAS_DA_MONTRA.map((q) => `      <details class="pergunta">
+        <summary><h3 class="pergunta-p">${q.p}</h3>${icone(ABRIR, 'abrir')}</summary>
+        <p class="pergunta-r">${q.r}</p>
+      </details>`).join('\n')}
+    </div>
+  </section>`;
+}
 
 /* O que os motores de busca e as redes mostram. Com os termos que um senhorio
    procura (gestão de arrendamento, rendas em atraso). A descrição e o
    og:title dizem o foco do hero — as rendas organizadas e o IRS preparado —;
    o título fica sem o IRS, para a pesquisa pelo IRS continuar a chegar ao
    guia (guia-vista.js), que tem os metadados dele. Na página, o IRS aparece
-   no hero, no ecrã do Anexo F e nas ligações para o guia: o botão do
-   cabeçalho, o cartão e o rodapé. O título fica nos 60 caracteres e a
+   no hero, no ecrã do Anexo F e nas ligações para o guia: o cartão e o
+   rodapé (o botão do cabeçalho diz «Guias» desde 2026-12-02, e leva à lista
+   dos guias). O título fica nos 60 caracteres e a
    descrição nos 160, o que o Google mostra sem cortar. */
 const TITULO = 'Rendorium — gestão de arrendamento para senhorios';
 const TITULO_PARTILHA = 'Rendorium — as rendas organizadas e o IRS preparado';
@@ -379,16 +437,72 @@ const VISTO = 'M5 12.5l4.5 4.5L19 7';
 const DOCUMENTO = 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6';
 // o endereço canónico da montra, o do robots e do mapa do sítio
 const SITIO = 'https://rendorium.com';
+/* Os dados estruturados da montra, para os motores de busca e os assistentes
+   de IA perceberem o que a página é sem adivinhar: quem somos
+   (Organization), o sítio (WebSite) e a app (WebApplication), ligados por
+   @id, no mesmo bloco de dados dos guias (guia-vista.js:blocoDeDados), que a
+   CSP não corre. Só o que a montra já diz: o nome, o logótipo da app, o
+   contacto público das páginas legais, a descrição, o grátis (sem planos, sem
+   meio de pagamento), o browser e a app instalada, e as funções dos ecrãs e
+   das capacidades que ela mostra. Nada de avaliações nem de números de
+   utilizadores, que a montra não tem. Desde o KAN-243 leva também o
+   FAQPage, com as perguntas frequentes que se leem na página (o Google só
+   aceita essas), tiradas da mesma lista que as desenha
+   (PERGUNTAS_DA_MONTRA), à letra: a resposta passa pelo
+   guia-vista.js:textoDaResposta, como nos guias, que falha alto se sobrar
+   uma marca de ligação.
+   Recebe: nada. Devolve: o HTML do bloco de dados (um <script
+   type="application/ld+json">). */
+function dadosDaMontra() {
+  const org = SITIO + '/#organizacao';
+  const sitio = SITIO + '/#sitio';
+  const app = SITIO + '/#aplicacao';
+  const perguntas = SITIO + '/#perguntas';
+  return blocoDeDados([
+    { '@type': 'Organization', '@id': org, name: 'Rendorium', url: SITIO + '/',
+      logo: { '@type': 'ImageObject', url: SITIO + '/icon-512.png', width: 512, height: 512 },
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support',
+        email: globalThis.LEGAL.email, availableLanguage: 'pt-PT' } },
+    { '@type': 'WebSite', '@id': sitio, name: 'Rendorium', url: SITIO + '/', inLanguage: 'pt-PT',
+      publisher: { '@id': org } },
+    { '@type': 'WebApplication', '@id': app, name: 'Rendorium', url: SITIO + '/',
+      description: DESCRICAO, inLanguage: 'pt-PT', applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      audience: { '@type': 'Audience', audienceType: 'Senhorios' },
+      featureList: [...ECRAS.map((e) => e.chapeu), ...CAPACIDADES.map((c) => c.titulo)],
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+      image: SITIO + IMG + '/partilha.webp',
+      author: { '@id': org }, publisher: { '@id': org } },
+    { '@type': 'FAQPage', '@id': perguntas, url: perguntas, inLanguage: 'pt-PT',
+      isPartOf: { '@id': sitio }, about: { '@id': app }, publisher: { '@id': org },
+      mainEntity: PERGUNTAS_DA_MONTRA.map((q) => ({ '@type': 'Question', name: q.p,
+        acceptedAnswer: { '@type': 'Answer', text: textoDaResposta(q.r) } })) },
+  ]);
+}
+
 // os traços da gaveta do cabeçalho: as três riscas, a cruz de a fechar e o chevron de cada linha
 const MENU = 'M4 7h16M4 12h16M4 17h16';
 const FECHAR = 'M6.5 6.5l11 11M17.5 6.5l-11 11';
 const SEGUIR = 'M9 6l6 6-6 6';
 
+/* A marca: o quadrado cobalto com a casa branca do cabeçalho da app (o
+   mesmo desenho do index.html, na .brand .marca, e do icones.js:ic('home')),
+   e não outra marca só das páginas públicas (KAN-226). O tamanho vem do CSS
+   de cada sítio (.mark), e a casa ocupa 60 % do quadrado, como os 18 em 30
+   da app.
+   Devolve: o HTML do <span class="mark">, escondido dos leitores de ecrã. */
+function marca() {
+  return '<span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' +
+    '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-5h5v5"/></svg></span>';
+}
+
 /* A gaveta do cabeçalho, para o telemóvel (decisão do Martinho,
    2026-11-08): os quatro elementos não cabem até aos 439 px, e em vez de
    esconder o «Entrar», o topo fica com a marca, o «Criar conta» (sempre à
-   vista, nunca aqui dentro) e o ☰, que abre por baixo do cabeçalho o «IRS»
-   e o «Entrar» — e, um dia, os «Guias». Sem JavaScript: é um <details>, que
+   vista, nunca aqui dentro) e o ☰, que abre por baixo do cabeçalho os
+   «Guias» (até 2026-12-02 o «IRS», o único guia) e o «Entrar». Sem
+   JavaScript: é um <details>, que
    o browser abre e fecha sozinho, e no computador nem aparece (as ligações
    estão em linha, no próprio cabeçalho). O ☰ passa a cruz quando está
    aberto, e o nome «Menu» é o que o leitor de ecrã ouve.
@@ -397,7 +511,7 @@ function gavetaDoCabecalho() {
   return `<details class="gaveta">
       <summary class="gaveta-botao" aria-label="Menu">${icone(MENU, 'riscas')}${icone(FECHAR, 'cruz')}</summary>
       <nav class="gaveta-painel" aria-label="Menu">
-        <a href="${CAMINHO_GUIA}"><span>IRS</span>${icone(SEGUIR, 'seguir')}</a>
+        <a href="${CAMINHO_GUIAS}"><span>Guias</span>${icone(SEGUIR, 'seguir')}</a>
         <a href="${APP}"><span>Entrar</span>${icone(SEGUIR, 'seguir')}</a>
       </nav>
     </details>`;
@@ -481,8 +595,9 @@ export function paginaLanding(op) {
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="pt_PT">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://rendorium.com">`
-    : '<meta name="robots" content="noindex,nofollow">';
+<link rel="canonical" href="https://rendorium.com">
+${dadosDaMontra()}`
+    :'<meta name="robots" content="noindex,nofollow">';
   const html = `<!doctype html>
 <html lang="pt-PT"><head>
 <meta charset="utf-8">
@@ -501,8 +616,8 @@ ${cabecaRaiz}
 ${escolha === 'sim' ? '<script src="/paginas/rasto-montra.js" defer></script>\n' : ''}</head><body>
 <div class="faixa-topo">
   <header>
-    <span class="marca"><span class="mark" aria-hidden="true"></span><span class="tit">Rendorium</span></span>
-    <a class="btn fantasma pequeno em-linha guias" href="${CAMINHO_GUIA}" aria-label="Guia do IRS das rendas">IRS</a>
+    <span class="marca">${marca()}<span class="tit">Rendorium</span></span>
+    <a class="btn fantasma pequeno em-linha guias" href="${CAMINHO_GUIAS}">Guias</a>
     <a class="btn fantasma pequeno em-linha entrar" href="${APP}">Entrar</a>
     <a class="btn primary pequeno" href="${APP}/?criar=1">Criar conta</a>
     ${gavetaDoCabecalho()}
@@ -581,7 +696,7 @@ ${e.ecra(hoje)}
     </div>
     <div class="computador" role="img" aria-label="A Rendorium no computador: a barra lateral azul-noite e a Visão geral, com os quatro indicadores do ano e as receitas e despesas mês a mês.">
       <div class="pc-barra">
-        <div class="pc-marca"><span class="mark"></span><span>Rendorium</span></div>
+        <div class="pc-marca">${marca()}<span>Rendorium</span></div>
         <span class="pc-item"></span><span class="pc-traco"></span><span class="pc-traco"></span><span class="pc-traco"></span><span class="pc-traco"></span>
       </div>
       <div class="pc-corpo">
@@ -638,6 +753,8 @@ ${e.ecra(hoje)}
     </div>
   </section>
 
+  ${perguntasDaMontra()}
+
   <section class="wrap fecho-seccao" id="comecar">
     <div class="fecho">
       <div class="tile fecho-mosaico" aria-hidden="true"></div>
@@ -651,7 +768,8 @@ ${e.ecra(hoje)}
 
 </main>
 <footer class="wrap rodape">
-  <span class="rodape-marca"><span class="mark" aria-hidden="true"></span><span>© ${new Date().getFullYear()} Rendorium</span></span>
+  <span class="rodape-marca">${marca()}<span>© ${new Date().getFullYear()} Rendorium</span></span>
+  <a href="${CAMINHO_GUIAS}">Guias</a>
   <a href="${CAMINHO_GUIA}">Guia do IRS das rendas</a>
   <a href="/termos">Termos e Condições</a>
   <a href="/privacidade">Política de Privacidade</a>
@@ -689,14 +807,19 @@ export function robotsTxt(op) {
   });
 }
 
-/* O mapa do sítio (a rota é do index.js): as duas páginas indexáveis da
-   raiz, a montra e o guia, este com a data da última revisão do texto.
+/* O mapa do sítio (a rota é do index.js): as páginas indexáveis da raiz — a
+   montra, a lista dos guias e cada guia do registo (guias/indice.js) —, cada
+   guia com a data da última revisão do texto, e a lista com a do guia
+   revisto mais recentemente.
    Devolve: uma Response application/xml, em cache uma hora. */
 export function sitemapXml() {
+  const recente = GUIAS.map((g) => g.revisto).sort().at(-1);
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     '  <url><loc>' + SITIO + '/</loc></url>\n' +
-    '  <url><loc>' + SITIO + CAMINHO_GUIA + '</loc><lastmod>' + GUIA_REVISTO + '</lastmod></url>\n' +
+    '  <url><loc>' + SITIO + CAMINHO_GUIAS + '</loc><lastmod>' + recente + '</lastmod></url>\n' +
+    GUIAS.map((g) => '  <url><loc>' + SITIO + CAMINHO_GUIAS + '/' + g.slug + '</loc><lastmod>' + g.revisto +
+      '</lastmod></url>\n').join('') +
     '</urlset>\n';
   return new Response(xml, {
     headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
@@ -731,7 +854,7 @@ export const CSS_LANDING = `/* As letras da app, auto-alojadas (a CSP só deixa 
      estado); a moldura do telemóvel é quase preta nos dois; os traços da
      barra lateral da maquete, o tracejado e os saldos do bloco azul-noite e
      o bloco final são os valores da prancheta Landing. */
-  --marca:#2952D9;--marca-arco:#FFFFFF;
+  --marca:#2952D9;--marca-casa:#FFFFFF;
   --moldura:#0B0F1A;--moldura-anel:transparent;
   --sombra-maquete:0 30px 60px rgba(14,24,48,.28);--sombra-janela:0 24px 48px rgba(14,24,48,.14);
   --mosaico-fundo:#DCE4FB;--mosaico-traco:#3A5FD6;
@@ -745,7 +868,13 @@ export const CSS_LANDING = `/* As letras da app, auto-alojadas (a CSP só deixa 
      tempo. O --entrada é só daqui: uma montra pode demorar mais do que uma
      app a responder, e .65s é o degrau de quem chega pela primeira vez. */
   --rapido:.12s;--entrada:.65s;
-  --curva:cubic-bezier(.22,1,.36,1);--curva-entra:cubic-bezier(0,0,.2,1)}
+  --curva:cubic-bezier(.22,1,.36,1);--curva-entra:cubic-bezier(0,0,.2,1);
+  /* a área segura, com os nomes da app (estilos.css): no browser é o env();
+     dentro da APK o env() vale 0 (as barras descem a zero até à WebView), e
+     é a APK que escreve as quatro no <html> (MainActivity.java:INSETS_JS),
+     por cima destas. Ninguém lê o env() direto (KAN-223) */
+  --inset-top:env(safe-area-inset-top,0px);--inset-bottom:env(safe-area-inset-bottom,0px);
+  --inset-left:env(safe-area-inset-left,0px);--inset-right:env(safe-area-inset-right,0px)}
 /* o tema escuro de quem lê, com os tokens escuros do contrato. No escuro o
    bloco final passa a cobalto suave (um bloco #7C9BFF daquele tamanho
    encandeava) e a moldura do telemóvel ganha um anel, senão sumia no fundo. */
@@ -766,7 +895,7 @@ export const CSS_LANDING = `/* As letras da app, auto-alojadas (a CSP só deixa 
 body{margin:0;background:var(--bg);color:var(--ink);
   font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;
   font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
-  padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  padding:0 var(--inset-right) 0 var(--inset-left)}
 /* os títulos e os valores grandes na Bricolage, como na app */
 h1,h2,h3,.tit{font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-weight:650;
   letter-spacing:-.02em;margin:0}
@@ -778,12 +907,14 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
 .wrap{max-width:1160px;margin:0 auto;padding-left:clamp(16px,4vw,40px);padding-right:clamp(16px,4vw,40px)}
 .i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
-/* a marca: o quadrado cobalto com dois arcos brancos em cantos opostos, em
-   CSS e não em imagem. Os arcos vão em percentagem do raio do gradiente, para
-   o mesmo desenho servir aos 34, 24 e 22 px. */
-.mark{display:block;flex:none;width:34px;height:34px;border-radius:9px;
-  background:radial-gradient(circle at 0 0,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),
-    radial-gradient(circle at 100% 100%,transparent 23%,var(--marca-arco) 24%,var(--marca-arco) 30.2%,transparent 31.2%),var(--marca)}
+/* a marca: a da app (estilos.css:.marca), o quadrado cobalto com a casa
+   branca ao centro (landing.js:marca). A casa vai em percentagem do quadrado
+   (os 18 em 30 da app), para o mesmo desenho servir aos 34, 30, 24 e 22 px;
+   o traço de 1,8 na grelha de 24 escala com ela. */
+.mark{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;
+  background:var(--marca);color:var(--marca-casa)}
+.mark svg{display:block;width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
 /* o mosaico das capas sem fotografia: arcos e pontos, pintados pelos dois
    tokens, que cada uso pode trocar no próprio elemento */
 .tile{background-color:var(--mosaico-fundo);
@@ -796,8 +927,11 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius
    marca e a porta de entrada não podem ficar lá em cima. O vidro é o --blur,
    saturado para as cores de baixo atravessarem vivas; a risca só aparece
    quando há conteúdo por baixo dela para separar — é o scroll que a acende,
-   mais abaixo, onde o motor souber animar pelo scroll. */
-.faixa-topo{position:sticky;top:0;z-index:20;background:var(--blur);
+   mais abaixo, onde o motor souber animar pelo scroll. Com a área segura de
+   cima (a barra de estado, dentro da APK), o vidro estende-se por baixo dela
+   e o cabeçalho desce a medida (--inset-top); a gaveta, presa ao fundo da
+   faixa, desce com ele. */
+.faixa-topo{position:sticky;top:0;z-index:20;padding-top:var(--inset-top);background:var(--blur);
   -webkit-backdrop-filter:blur(12px) saturate(140%);
   backdrop-filter:blur(12px) saturate(140%);border-bottom:1px solid var(--line)}
 /* as mesmas medidas do .wrap, para a marca ficar na prumada do texto */
@@ -1051,6 +1185,41 @@ ${alturasDasBarras()}
 .guia-texto p:last-child{color:var(--muted);font-size:16px}
 .guia-cartao .ic{align-self:flex-start}
 
+/* ------------------------------------------------ as perguntas frequentes
+   (KAN-243) Antes do fecho: o título e, no computador, a lista ao lado,
+   num cartão como o do guia (contorno à volta toda). Cada pergunta é um
+   <details> (landing.js:perguntasDaMontra), como nos guias: a linha da
+   pergunta é o alvo inteiro (48 px ou mais), separada da seguinte por um
+   fio; aberta, a pergunta passa à tinta da marca e o chevron vira para cima
+   — o estado vê-se pela frente e pela forma, nunca pelo fundo, que o escuro
+   forçado do Samsung Internet mexe. Ao premir, a tinta da marca também. O
+   movimento: o chevron roda (.2s, a --curva, uma transição, que retoma do
+   meio se se tocar duas vezes) e a resposta chega (opacidade e 4 px, .2s);
+   fechar é de uma vez, sem JavaScript. */
+.perguntas-seccao{display:grid;gap:24px 64px;padding-top:clamp(16px,4vw,32px);padding-bottom:clamp(48px,6vw,64px)}
+@media(min-width:940px){.perguntas-seccao{grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start}}
+.perguntas-cab{display:flex;flex-direction:column;gap:12px}
+.perguntas-cab h2{font-size:clamp(30px,4vw,36px);line-height:1.1}
+.perguntas-cab .sub{font-size:18px;color:var(--muted)}
+.perguntas{display:flex;flex-direction:column;padding:4px 24px;border-radius:20px;
+  background:var(--card);border:1px solid var(--line)}
+.pergunta + .pergunta{border-top:1px solid var(--line)}
+.pergunta summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;
+  padding:16px 0;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent;
+  transition:color var(--rapido) var(--curva)}
+.pergunta summary::-webkit-details-marker{display:none}
+.pergunta summary::marker{content:''}
+.pergunta summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.pergunta summary:active,.pergunta[open] summary{color:var(--accent-text)}
+.pergunta-p{font-size:18px;line-height:1.35;color:inherit;text-wrap:balance}
+.pergunta .i.abrir{width:20px;height:20px;color:var(--muted);transition:transform .2s var(--curva)}
+.pergunta[open] .i.abrir{transform:rotate(180deg);color:var(--accent-text)}
+.pergunta-r{padding:0 0 16px;max-width:70ch;color:var(--muted)}
+.pergunta[open] .pergunta-r{animation:pergunta-chega .2s var(--curva)}
+@keyframes pergunta-chega{from{opacity:0;transform:translateY(-4px)}}
+@keyframes pergunta-funde{from{opacity:0}}
+@media(max-width:480px){.perguntas{padding:4px 16px}.pergunta-p{font-size:16px}}
+
 .fecho-seccao{padding-bottom:clamp(56px,8vw,88px)}
 .fecho{position:relative;overflow:hidden;border-radius:28px;background:var(--fecho-fundo);color:var(--fecho-tinta);
   padding:clamp(32px,6vw,64px);display:flex;flex-wrap:wrap;align-items:center;gap:24px}
@@ -1062,7 +1231,7 @@ ${alturasDasBarras()}
 .fecho a.btn{background:var(--fecho-botao);border-color:var(--fecho-botao);color:var(--fecho-botao-tinta)}
 .fecho a.btn:focus-visible{outline-color:var(--fecho-tinta)}
 
-.rodape{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding-top:20px;padding-bottom:40px;
+.rodape{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding-top:20px;padding-bottom:calc(40px + var(--inset-bottom));
   border-top:1px solid var(--line);font-size:15px}
 .rodape-marca{display:flex;align-items:center;gap:8px;margin-right:auto;color:var(--muted)}
 .rodape .mark{width:24px;height:24px;border-radius:6px}
@@ -1103,6 +1272,7 @@ ${alturasDasBarras()}
   .fecho a.btn:hover{background:var(--fecho-botao-hover);border-color:var(--fecho-botao-hover)}
   .rodape a:hover{color:var(--accent-text);text-decoration:underline}
   .escolha-botao:hover{background:var(--tint)}
+  .pergunta summary:hover{color:var(--accent-text)}
 }
 
 /* ----------------------------------------------------------- telemóvel */
@@ -1125,13 +1295,15 @@ ${alturasDasBarras()}
   .hero .sub{font-size:18px}
 }
 /* ------------------------------------------------- a gaveta do cabeçalho
-   Medido no Chromium com as letras da casa (2026-11-08): a marca ocupa 136
-   px, o «IRS» 55, o «Entrar» 75 e o «Criar conta» 110, com 6 de intervalo e
-   16 de margem de cada lado — os quatro pedem 426 px. Até aos 439 (com folga
-   para a letra de outro motor) o «IRS» e o «Entrar» passam para a gaveta (um
-   <details>, landing.js:gavetaDoCabecalho), e o topo fica com a marca, o
-   «Criar conta» e o ☰ (136 + 110 + 44, 334 px). Dos 440 para cima vão em
-   linha, e a gaveta não existe. As duas metades nunca se mostram juntas. */
+   Medido no Chromium com as letras da casa (2026-12-02, com o «Guias» no
+   lugar do «IRS»; .unlazy/guias-rendas/folha-A/medir-cabecalho.mjs): aos 440
+   px a marca ocupa 134, o «Guias» 67, o «Entrar» 71 e o «Criar conta» 104,
+   com 6 de intervalo e 18 de margem de cada lado — os quatro pedem 429 px.
+   Até aos 439 (com folga para a letra de outro motor) o «Guias» e o «Entrar»
+   passam para a gaveta (um <details>, landing.js:gavetaDoCabecalho), e o
+   topo fica com a marca, o «Criar conta» e o ☰ (134 + 104 + 44, 282 px). Dos
+   440 para cima vão em linha, e a gaveta não existe. As duas metades nunca
+   se mostram juntas. */
 @media(max-width:439px){a.btn.em-linha{display:none}}
 @media(min-width:440px){.gaveta{display:none}}
 /* abaixo dos 360 (o ecrã de fora de um dobrável, 320) aperta-se tudo um
@@ -1206,7 +1378,8 @@ ${alturasDasBarras()}
    visível, e um motor sem view() não esconde conteúdo a ninguém. */
 @supports (animation-timeline: view()){
   .ligado-cab,.ecra-texto,.ecra-visual,
-  .grelha .cartao,.pc-texto,.computador,.par-texto,.acerto,.dados-lista .lista li,.projeto,.guia-cartao,.fecho{
+  .grelha .cartao,.pc-texto,.computador,.par-texto,.acerto,.dados-lista .lista li,.projeto,.guia-cartao,
+  .perguntas-cab,.perguntas,.fecho{
     animation:sobe linear both;animation-timeline:view();
     animation-range:entry 8% entry 42%}
   /* as colunas da grelha entram por degraus, senão a fila chega em bloco —
@@ -1242,6 +1415,9 @@ ${alturasDasBarras()}
 }
 /* a gaveta abre já aberta, e o ☰ não encolhe */
 @media(prefers-reduced-motion:reduce){.gaveta-painel{animation:none}.gaveta-botao:active{transform:none}}
+/* as perguntas: o chevron vira sem rodar, e a resposta chega só pela opacidade */
+@media(prefers-reduced-motion:reduce){.pergunta .i.abrir{transition:none}
+  .pergunta[open] .pergunta-r{animation:pergunta-funde .2s ease}}
 /* quem pediu menos transparência recebe o cabeçalho sólido */
 @media(prefers-reduced-transparency:reduce){
   .faixa-topo{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}

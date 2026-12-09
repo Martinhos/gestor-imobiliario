@@ -151,6 +151,49 @@ confere que cada uma aponta para código que existe.
 - 2026-12-02 · O aviso do reembolso do seguro diz porque pergunta e tem «Não é», que só esconde (KAN-183)
 - 2026-12-02 · O «Não é» do reembolso do seguro passa a «Fechar» (KAN-183)
 - 2026-12-02 · O «Já vi» e o «Mostrar» de «A tratar» com contorno (KAN-191)
+- 2026-12-02 · Na APK, o teclado chega à WebView (KAN-192)
+- 2026-12-02 · Na APK, as Definições dizem a versão da app, e o APK chama-se Rendorium.apk (KAN-193)
+- 2026-12-03 · Guias para senhorios: a página /guias, o «Guias» no cabeçalho e dois guias novos (KAN-195, KAN-196)
+- 2026-12-03 · Os avisos ao inquilino contam pela chegada da carta (KAN-207)
+- 2026-12-03 · As taxas do IRS de 2026 são as do Decreto-Lei 212/2026 (KAN-208)
+- 2026-12-03 · A carta dos guias: proposta, formato de carta e copiar (KAN-210, KAN-211, KAN-212)
+- 2026-12-03 · O botão do Google: três hashes da folha, sem unsafe-hashes (KAN-194)
+- 2026-12-03 · O guia «Atualizar a renda»: uma cláusula acima dos 2,56 % (KAN-209)
+- 2026-12-03 · A resposta curta e as perguntas frequentes nos guias (KAN-213)
+- 2026-12-03 · O guia do IRS: as respostas do KAN-205 e duas correções (KAN-205)
+- 2026-12-03 · O aviso do Discord liga ao pedido no back office, e a procura acha pelo id (KAN-219)
+- 2026-12-03 · A seta de voltar ao topo nos guias, igual à da app e sem JavaScript (KAN-217)
+- 2026-12-03 · A cláusula de atualização não tem teto na lei, mas tem limites (KAN-213)
+- 2026-12-03 · As respostas das perguntas frequentes em lista, e «no Modelo 3» (KAN-205, KAN-213)
+- 2026-12-03 · O guia «Renda em atraso» (KAN-198)
+- 2026-12-03 · O guia «Recibos de renda eletrónicos» (KAN-199)
+- 2026-12-03 · A fila do kanban.mjs conta como a pílula (KAN-222)
+- 2026-12-03 · O guia «Comunicar o contrato às Finanças» (KAN-200)
+- 2026-12-07 · O nome de outro guia leva a esse guia (KAN-225)
+- 2026-12-07 · O passo de entrar num serviço do Portal leva à entrada do Portal (KAN-224)
+- 2026-12-07 · As páginas públicas usam a marca da app, a casa (KAN-226)
+- 2026-12-07 · A APK escreve as margens em todas as páginas (KAN-218, KAN-223)
+- 2026-12-07 · O guia «Acabar o contrato» (KAN-201)
+- 2026-12-07 · O guia «Arrendar quartos» (KAN-202)
+- 2026-12-07 · O guia «IMI e AIMI para senhorios» (KAN-204)
+- 2026-12-07 · Os pedidos da Ajuda leem-se (KAN-229)
+- 2026-12-07 · A caixa do pedido novo com o teclado da APK (KAN-228)
+- 2026-12-07 · As tarefas com dia no calendário do telemóvel, por subscrição (KAN-227)
+- 2026-12-07 · O simulador público estima o englobamento (KAN-197)
+- 2026-12-07 · O guia «Mais-valias de uma casa arrendada», com simulador (KAN-203)
+- 2026-12-07 · Os dados estruturados da montra (KAN-242, nascido do KAN-230)
+- 2026-12-07 · A ligação do calendário passa a porta do dev (KAN-227 reaberto)
+- 2026-12-07 · A ligação do calendário leva também as visitas e os planeados, à escolha (KAN-240)
+- 2026-12-07 · Uma minuta tem tipo: carta ou contrato (KAN-235)
+- 2026-12-07 · O IRS das mais-valias, passo a passo (KAN-203)
+- 2026-12-07 · Os 20 anos exatos são o n.º 5 do art. 72.º, nos dois regimes (KAN-239)
+- 2026-12-07 · A renovação proposta segue o 1096.º: três anos num contrato de habitação mais curto (KAN-233)
+- 2026-12-07 · O teclado vale para todas as janelas (KAN-237)
+- 2026-12-07 · O véu das janelas empilhadas da app segue o da pílula (KAN-232)
+- 2026-12-07 · Puxar para atualizar, da app e em todo o lado (KAN-236)
+- 2026-12-07 · As prestações do IMI pela nota de cada dono (KAN-231)
+- 2026-12-07 · As perguntas frequentes na montra (KAN-243)
+- 2026-12-09 · Uma ligação nova do calendário leva tudo, e chama-se pela marca (KAN-227)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -4686,8 +4729,10 @@ o Martinho ver o antes e o depois de cada ecrã e aprovar as seis maquetes (D8).
   uma vez já não tira os 10 %. Os quartos da mesma fração só se avisam, sem somar (irs.js:irsModeradaPorFracao).
 - **D3 · O n.º 23 nas rendas de 2026** (N092): a página diz as portarias do ano com as datas, como o PDF, e a nota
   da versão sobre o DL 97/2026, art. 14.º b) (fisco-quadros.js:fiscoLimitesDoN23).
-- **D4 · Por quartos e contratos seguidos** (N012, N049): a lei manda repartir os gastos da casa pela área (CIRS art.
-  41.º n.º 4, supletivo; instruções do Anexo F; PIV 27168), e a omissão aceite é a dos quartos com contrato sobre o
+- **D4 · Por quartos e contratos seguidos** (N012, N049): os gastos abatem-se «relativamente a cada prédio ou parte
+  de prédio» (CIRS art. 41.º n.º 1; instruções do Anexo F; PIV 27168), e a lei não diz como se reparte uma casa por
+  quartos: o n.º 4 é o da parte com utilização independente, e só para o condomínio (KAN-234, 2026-12-07). A área é
+  o critério prudente, como diz o guia dos quartos, e a omissão aceite é a dos quartos com contrato sobre o
   total, dia a dia, com a parte da área escrita na ficha a mandar (fisco-resumo.js:fiscoParteArrendada). O IMI conta
   pela parte com contrato algum dia do ano, como a casa inteira conta o IMI todo no ano em que deu rendas. Com
   contratos seguidos, um gasto pago com o primeiro em vigor não serviu as rendas do segundo: vai ao contrato do dia
@@ -5308,3 +5353,525 @@ saber o que fechar responde. As marcas já gravadas continuam a valer: os nomes 
 eram fantasmas — sem fundo nem contorno, com a cor da letra do aviso —, ao lado do «Abrir contrato» com contorno:
 no cartão, liam-se como mais uma linha de texto. Passaram ao .btn.sm, o mesmo dos outros botões do cartão. O fantasma
 fica para onde a cor da ação o distingue do texto (as ligações a cobalto dos filtros e das tarefas).
+
+## 2026-12-02 · Na APK, o teclado chega à WebView (KAN-192)
+
+«No apk, uma caixa de texto que esteja abaixo do teclado, não desliza para cima» (o Martinho, num ticket de QA, na
+APK de dev, Galaxy A55 com a WebView 158). A MainActivity desenha de bordo a bordo desde que passa as medidas da área
+segura à página, e aí o adjustResize do manifesto já não encolhe a janela: o teclado só chega como inset ime. O
+ouvinte dos insets estava posto na própria WebView, e um ouvinte toma o lugar do tratamento dela: a WebView nunca via
+o ime, a janela visível não encolhia, e a página, que sobe o campo tapado quando a janela visível encolhe (KAN-110),
+não tinha por onde saber do teclado. A WebView passou a viver numa raiz que ouve os insets: as barras e o recorte vão à
+página e descem a zero (devolver CONSUMED deixa a WebView sem saber das mudanças, diz a documentação dela), e o ime
+desce até à WebView, que desde a M139 encolhe a janela visível como o Chrome do Android — o caminho que a página já
+trata. Numa WebView mais antiga a raiz encolhe pelo fundo, o mesmo que o layout a encolher nos Samsung. Não há
+emulador nesta máquina: o Java compila no Deploy, e a prova é no telemóvel, com a APK 26.0.
+
+## 2026-12-02 · Na APK, as Definições dizem a versão da app, e o APK chama-se Rendorium.apk (KAN-193)
+
+No KAN-189-4 o Martinho respondeu «Tenho a versão 94», que é a da página: dentro da APK as Definições não mostravam
+a versão da app, e o cartão do APK só existia no browser. Propus um cartão com a versão instalada e o aviso de uma
+nova, e ele pediu-o («Faz isso»). Três decisões dele. O botão descarrega dentro da app: a APK 28.0 entrega o APK ao
+gestor de transferências do Android, com os cookies da WebView — é isso que deixa o dev descarregar sem abrir a
+porta, porque o passe do aparelho vai com eles —, e não pelo browser, que no dev esbarrava na porta. O APK de dev fica
+atrás da porta: nas APK de dev anteriores à 28.0, que não sabem descarregar, o cartão avisa sem botão. E o ficheiro
+passa a chamar-se Rendorium.apk (era gestor-imobiliario.apk, o nome antigo do projeto), com o caminho antigo a levar
+ao novo, para nenhuma ligação partir. A versão publicada sai do build.gradle para o /versao.json, que a app já lê ao
+abrir e o CI já confere: um número escrito à mão noutro sítio ia desencontrar-se do APK que o deploy publica.
+
+## 2026-12-03 · Guias para senhorios: a página /guias, o «Guias» no cabeçalho e dois guias novos (KAN-195, KAN-196)
+
+Um estudo das pesquisas dos senhorios portugueses (as sugestões do Google e o Google Trends, 2026-12-02) mostrou que a
+porta de entrada a custo zero são guias que respondem ao que eles procuram, e o Martinho pediu os dois com prazo: a
+atualização da renda em 2027 (a procura tem o pico na primeira semana de janeiro) e as taxas do IRS das rendas baixas
+(a renda moderada a 10 %, a isenção do RSAA e o que o Orçamento do Estado para 2027 mudou, que bateu o recorde de
+procura em novembro). Os outros oito do estudo ficaram em cartões. Com o segundo guia cumpriu-se o que ele decidira a
+2026-11-08: o «IRS» do cabeçalho passa a «Guias» e nasce a página /guias. Cada guia é só dados, e um desenho único
+serve todos, para um guia novo não ser trabalho de interface. O pedido dele foi explícito sobre o rigor («É muito
+importante não induzir ninguém em erro»): por isso cada regra tem a fonte oficial aberta e citada à letra antes de se
+escrever, e um verificador que não escreveu o guia relê-o frase a frase contra a lei. A calculadora é um formulário
+que o servidor calcula, porque as páginas públicas não têm JavaScript. O «Criar conta grátis» aparece dentro do guia
+onde o leitor percebe o trabalho que a app lhe poupa, e não só no fim, também a pedido dele.
+
+## 2026-12-03 · Os avisos ao inquilino contam pela chegada da carta (KAN-207)
+
+A pesquisa do guia da atualização da renda achou que os Prazos e a ficha do contrato diziam que o aviso ao inquilino
+«segue até» a data limite. A lei conta a antecedência a partir da receção (Código Civil, artigo 224.º; NRAU, artigos
+9.º e 10.º): uma carta enviada nesse dia chega tarde. O Martinho mandou corrigir («Corrige já»), e passou a «tem de
+chegar até» no aumento anual e na oposição à renovação.
+
+## 2026-12-03 · As taxas do IRS de 2026 são as do Decreto-Lei 212/2026 (KAN-208)
+
+As regras de 2026 (web/app/irs-2026.js) tinham as taxas gerais do artigo 68.º do CIRS da Lei 73-A/2025 (OE 2026). O
+Decreto-Lei 212/2026, de 4 de novembro (DR n.º 214/2026, no uso da autorização da Lei 64-B/2026), baixou as taxas
+normais dos seis primeiros escalões para 12,2 %, 15,2 %, 20,7 %, 23,6 %, 30,6 % e 34,6 %, com os mesmos limites, e o
+preâmbulo diz que «a redução aplica-se aos rendimentos obtidos em 2026, produzindo efeitos desde 1 de janeiro» (o mesmo
+no Despacho 12523-A/2026, o das retenções de novembro). A versão de 2026 passou a ter a tabela do decreto-lei; os
+rendimentos de 2025 ficam com a Lei 55-A/2025. As parcelas a abater calculam-se pela continuidade da tabela e
+conferem-se contra a taxa média publicada (coluna B), a três casas, no limite de cada escalão
+(testes/irs-escaloes-2026.test.js). A página não simula o englobamento (saiu na v80) nem mostra o guia passo a passo:
+os escalões e o texto do passo do 6G são dados, e nada muda à vista. Achado da pesquisa do guia «Renda moderada e
+RSAA», confirmado no Diário da República a 2026-12-03.
+
+## 2026-12-03 · A carta dos guias: proposta, formato de carta e copiar (KAN-210, KAN-211, KAN-212)
+
+O Martinho, a testar o guia «Atualizar a renda» no telemóvel, pediu que a carta dissesse que é só uma proposta e que
+confirmar o texto é sempre responsabilidade do senhorio («bloqueia»), que tivesse o formato de uma carta no telemóvel,
+e um botão no canto para a copiar inteira. O aviso é de todas as cartas dos guias, não só desta, e fica por cima da
+carta, na caixa âmbar, antes de se copiar. A carta passou a escrever-se por partes nos dados (o formato antigo, uma
+lista de parágrafos, falha alto), para qualquer guia com carta sair igual. O botão copia o texto dos dados, guardado
+no data-texto, e não o que o browser desenhou: o que se cola num email ou num processador de texto é a carta em texto
+simples, por blocos. As páginas dos guias ganharam o primeiro JavaScript (um ficheiro da mesma origem, com defer, só
+nas páginas com carta); a página continua inteira sem ele. O copiar não vai ao rasto: as páginas dos guias não
+carregam o guião do rasto (só a montra, com consentimento), e registá-lo pedia o consentimento também nos guias.
+
+## 2026-12-03 · O botão do Google: três hashes da folha, sem unsafe-hashes (KAN-194)
+
+O Google mudou a folha que o botão de entrada injeta, e no Chrome e no Safari o hash da CSP deixou de bater: o «G»
+passou de 18px para a largura do ecrã (344px num telemóvel de 384, o botão com 393px de altura). A folha vem em três
+variantes por família de browser, e o hash antigo era o da do Samsung Internet (por isso o telemóvel do Martinho
+continuava bem). Ficaram os três hashes, um por variante: cada um deixa passar um texto exato e mais nada, e a altura
+e o «G» voltam a ser os de sem CSP nenhuma (40px e 18px, medidos). O cartão perguntava se se aceitava o unsafe-hashes:
+não foi preciso. Os atributos de estilo do botão continuam recusados — a largura fixa de 320px (o botão fica à largura
+do texto) e, numa experiência do Google que sai em cerca de um carregamento em dez, o recorte do «G» (fica um quadrado
+de cores do mesmo tamanho). O percurso da interface passou a medir o botão no ecrã de entrada e a não desculpar a
+recusa da folha.
+
+## 2026-12-03 · O guia «Atualizar a renda»: uma cláusula acima dos 2,56 % (KAN-209)
+
+O Martinho, a testar o guia, escreveu que ele deixava a dúvida sobre se se pode aumentar mais do que 2,56 % quando o
+contrato o diz («Nos limite algo tipo 10%»), e confirmou a leitura: a secção dos limites passou a dizer que os 2,56 %
+são o limite da regra geral, que uma cláusula escrita (10 %, por exemplo) vale acima deles (Código Civil, artigo
+1077.º), e os casos em que a lei a limita, com uma ligação para a secção de cada um. Para isso, os guias passaram a
+poder ligar a uma secção da própria página com {texto|#id} (guia-vista.js:seccaoPorId), que falha alto se a secção não
+existe. Um verificador jurídico independente conferiu as frases contra o Diário da República e os quatro achados dele
+foram corrigidos antes de publicar.
+
+## 2026-12-03 · A resposta curta e as perguntas frequentes nos guias (KAN-213)
+
+Para o ChatGPT, o Perplexity, o Gemini e as respostas de IA do Google citarem os guias, cada guia ganha uma resposta
+curta por baixo do h1 (o pedaço que estes motores tiram: duas ou três frases com o número, a regra e a fonte) e de 4 a
+8 perguntas frequentes no fim, escritas como as pessoas as pesquisam, com o FAQPage nos dados estruturados. As
+perguntas ficam numa parte numerada antes das fontes, com linha no índice, e não soltas depois delas, para o guia
+continuar a acabar nas fontes; abrem e fecham num <details> (sem JavaScript, e a pesquisa do browser abre a que tem o
+que se procura), porque oito respostas de três frases abertas tornavam o fim do guia comprido de mais no telemóvel. A
+pergunta não leva referências (vai no <summary>, que é um botão); as fontes vão na resposta. Os dois campos podem
+faltar, e quando estão conferem-se ao desenhar (guia-vista.js:conferirPerguntas) e no
+.unlazy/guias-rendas/verificar-guia.mjs.
+
+## 2026-12-03 · O guia do IRS: as respostas do KAN-205 e duas correções (KAN-205)
+
+As quatro perguntas do KAN-205 (a coluna «Atualização da renda superior a 1,02?», a conservação e manutenção, a
+caução, os não residentes) e duas das sugestões do Google (a retenção na fonte, o englobamento) entram como perguntas
+frequentes do guia; o Decreto-Lei n.º 68/2019 passa a dizer-se revogado com efeitos a 1 de setembro de 2026 (os
+contratos em vigor mantêm os efeitos fiscais), e o englobamento diz que as rendas isentas do RSAA, do Programa de
+Apoio ao Arrendamento e dos programas municipais contam, sem deduções, para a taxa dos outros rendimentos. As regras
+novas (marcadas «NOVA — o Martinho verifica» na pesquisa da folha 2.1) só vão para produção depois de ele as
+verificar. Três verificadores jurídicos independentes leram os textos novos dos três guias contra as fontes oficiais
+(24 achados, nenhum grave), e o condutor corrigiu-os todos antes do commit.
+
+## 2026-12-03 · O aviso do Discord liga ao pedido no back office, e a procura acha pelo id (KAN-219)
+
+Um erro da app (a entrada com o Google na APK, sem sessão) chegou ao Discord com «report <id>» no rodapé, e o Martinho
+não o encontrou no back office: estava em Erros, e ele procurava em Pedidos, onde estava a trabalhar; a procura só
+olhava para o assunto, o corpo e quem escreveu, e só dentro do separador. O título de cada aviso (pedido, erro,
+limite) passa a ligar ao sítio dele no back office do ambiente de onde veio, e a procura reconhece um id (o inteiro,
+o curto ou o começo) e mostra-o em qualquer separador e em qualquer estado: um id é único, e quem o cola não sabe se é
+um pedido ou um erro. O papel continua a mandar no que se vê (o suporte não vê os erros técnicos pelo id).
+
+## 2026-12-03 · A seta de voltar ao topo nos guias, igual à da app e sem JavaScript (KAN-217)
+
+Os guias têm 36 a 49 ecrãs de telemóvel, e quem acaba uma parte não tinha como voltar ao índice sem arrastar. A
+primeira seta era redonda, em vidro como o cabeçalho, de 48 px e no canto de baixo à direita; o Martinho testou-a e
+pediu, a 2026-12-03: «A seta deve ser igual à que está na app (por exemplo na visão geral)». Ficou igual ao «Topo» da
+app (a .totop): o mesmo desenho, os 44 px, o fundo, o contorno e a sombra, ao centro em baixo, o mesmo limiar de 420
+px, a mesma entrada e saída, o mesmo premido e o mesmo foco, para quem usa a app reconhecer o botão nos guias. O
+mecanismo é que não é o da app: os guias continuam sem JavaScript e com a CSP estrita, por isso a seta aparece por
+uma animação presa ao scroll que muda um número no body e uma consulta de estilo na seta; a entrada e a saída são
+transições, que se retomam a meio, em vez de uma opacidade arrastada pelo scroll. A única diferença à vista é a
+altura no telemóvel: na app a seta sobe a 92 px para ficar por cima da barra de baixo; os guias não têm barra e ficam
+nos 20 px da app no computador. O salto suave fica preso ao #topo:target, e não ao html inteiro, porque o
+scroll-behavior:smooth global fazia deslizar 4 000 a 30 000 px ao abrir uma página com âncora; preso ao foco da seta
+também não servia (o salto tira o foco antes de começar). A regra que passava a seta para a esquerda quando a pílula
+do QA estava à direita saiu: ao centro, as duas nunca se cruzam. A lista /guias, com 2,6 ecrãs, fica sem seta.
+
+## 2026-12-03 · A cláusula de atualização não tem teto na lei, mas tem limites (KAN-213)
+
+O Martinho perguntou (KAN-213-3): «Garante mesmo que não há um limite estabelecido para a taxa de aumento. Se eu quiser
+aumentar a renda em 20, 30, ou mesmo até 50% posso fazê-lo se disser isso no contrato». Nenhuma lei em vigor fixa uma
+percentagem máxima para a cláusula de atualização de um contrato comum: o Código Civil, artigo 1077.º, n.º 1, deixa-a
+ao contrato, e o STJ (acórdão de 16 de abril de 2026) chama-lhe liberdade contratual. O guia passou a dizê-lo sem
+deixar de dizer os limites: os contratos anteriores a 1990 dos artigos 35.º e 36.º do NRAU (DL 132/2023); numa
+minuta que o inquilino só assinou, as cláusulas contratuais gerais (DL 446/85, artigo 22.º, n.º 1, alínea e): subidas
+em prazos muito curtos ou exageradas são proibidas e nulas, e é o senhorio que prova que a cláusula foi negociada); a
+usura (Código Civil, artigos 282.º e 283.º); e os benefícios fiscais que uma renda alta faz perder (RSAA, renda
+moderada e, novo no guia, a redução do IRS pela duração do contrato, CIRS 72.º, n.º 23). O abuso do direito e os bons
+costumes ficam de fora: nenhuma fonte os aplica às rendas. Um verificador independente leu o texto contra as fontes
+(5 achados, nenhum grave, todos corrigidos).
+
+## 2026-12-03 · As respostas das perguntas frequentes em lista, e «no Modelo 3» (KAN-205, KAN-213)
+
+O Martinho pediu, no KAN-205-1: «Se é uma lista, deve estar formatada como tal». A resposta de uma pergunta frequente
+passa a aceitar, além de um texto, uma lista de blocos com os mesmos blocos das partes, {p} e {info}: um vocabulário
+só, o mesmo desenho das listas que o guia já tem, e o verificador já os conhece. Ficam de fora o visto e a cruz das
+deduções (sim, nao, que dizem «Podes deduzir» a quem ouve), e uma lista vem sempre a seguir ao parágrafo que a
+apresenta, acabado em dois pontos, com cada linha acabada em ponto: assim o FAQPage leva o mesmo texto, corrido, sem
+marcas de lista, e lê-se em frases. As oito respostas que já existiam passaram a lista só partidas, com o mesmo
+sentido; a verificação independente pediu que as fontes que valem para a lista toda fiquem na frase que a apresenta,
+e não coladas ao último ponto. Ao mesmo tempo (KAN-213-1, KAN-205-2), «na Modelo 3» passou a «no Modelo 3» em todos
+os guias: é o nome do modelo da declaração; «da declaração Modelo 3» fica, porque concorda com «declaração». O
+«declara-las» (tu declaras + as) fica sem acento: é o presente por tu, como o resto do guia; «declará-las» é o
+infinitivo («podes declará-las»). A ligação do artigo 101.º-B do Código do IRS deixa de levar o título e a
+epígrafe no fragmento, a única exceção à regra do KAN-164: o artigo foi aditado pela Lei n.º 82-E/2014, e o
+consolidado do DR mostra primeiro o texto de 2014 dele (5 €, só a categoria E), com o mesmo título e a mesma
+epígrafe; a ligação abre agora na alínea d) em vigor (os 25 €, as categorias B, E e F), um texto que só existe uma vez.
+
+## 2026-12-03 · O guia «Renda em atraso» (KAN-198)
+
+O quarto guia (/guias/renda-em-atraso), o tema mais próximo da promessa da montra e o que mais se procura depois do
+IRS («despejo», no estudo SEO de 2026-12-02). Segue o molde dos guias legais: cada regra tirada da lei com a fonte
+oficial aberta e citada à letra (49 fontes, quase todas no DR consolidado, abertas no artigo), e um verificador
+jurídico independente que leu o guia contra as fontes (168 frases, 3 achados, nenhum grave, corrigidos). Diz o que a
+lei diz a 3 de dezembro de 2026: os três meses de mora contam-se em tempo, não em rendas; o Balcão Nacional do
+Arrendamento chama-se Balcão do Arrendatário e do Senhorio desde 4 de fevereiro de 2024, mas o guia usa os dois
+nomes, porque é o antigo que se pesquisa; a Proposta de Lei n.º 103/XVII (dois meses em vez de três) diz-se que não é
+lei. A carta é a do montante em dívida (NRAU, artigo 14.º-A), que dá título para cobrar as rendas; a da resolução tem
+forma própria, e o guia manda fazê-la com um advogado, um solicitador ou um agente de execução. As chamadas à app
+prometem só os avisos das rendas em atraso e as rendas por receber de cada contrato; nada de despejo, de cartas
+enviadas pela app ou de tribunal. O Martinho verifica-o antes de promover.
+
+## 2026-12-03 · O guia «Recibos de renda eletrónicos» (KAN-199)
+
+O quinto guia (/guias/recibos-de-renda), cuja procura sobe em fevereiro e março. No mesmo molde: 32 fontes oficiais
+(o Código do IRS, a Portaria n.º 98-A/2015, a Portaria n.º 2/2024, as perguntas frequentes e os folhetos da AT),
+citadas à letra, e um verificador fiscal independente (149 frases, 4 achados, nenhum grave, corrigidos). Onde a lei e
+a AT dizem coisas diferentes, o guia diz a lei e a diferença: o Modelo 44 entrega-se até ao fim de fevereiro desde o
+Decreto-Lei n.º 49/2025 (o cartão, a Portaria n.º 98-A/2015 e algumas respostas da AT ainda dizem janeiro), e só pela
+internet, pela Portaria n.º 2/2024 (a 98-A/2015 ainda fala em papel). O limite da dispensa é duas vezes o IAS sobre as
+rendas do ano anterior (1 045 € nas rendas de 2025), a leitura prudente. As ligações dos artigos 78.º-E e 101.º-B do
+Código do IRS abrem num texto que só existe na redação em vigor, porque o consolidado do DR mostra primeiro o texto de
+2014 deles. As chamadas à app prometem só o que ela faz: marcar cada renda com o recibo emitido, lembrar o Modelo 44 a
+quem tem a dispensa e somar as retenções; a app nunca emite recibos nem fala com a AT. O Martinho verifica-o antes de
+promover.
+
+## 2026-12-03 · A fila do kanban.mjs conta como a pílula (KAN-222)
+
+O Martinho viu na pílula dos tickets 20 cartões em A fazer, e na fila que o Claude lhe mostrou (o cabeçalho do
+`node scripts/kanban.mjs fila`) 22. A diferença eram os pais virtuais: o KAN-213 e o KAN-205 tinham subtickets vivos,
+e a pílula não os conta (são só o contentor dos subtickets, que contam por si), mas a fila contava. A fila passou a
+contar como a pílula, porque a pílula é o que a equipa vê, e diz os pais à parte; continua a mostrá-los por extenso,
+porque é por eles que o Claude trata os subtickets (`comecar`, `resolver`). A pílula não mudou.
+
+## 2026-12-03 · O guia «Comunicar o contrato às Finanças» (KAN-200)
+
+O sexto guia (/guias/comunicar-o-contrato), para quem pesquisa como e até quando comunica o contrato às Finanças e
+quanto paga de imposto do selo. No mesmo molde: 24 fontes oficiais (o Código do Imposto do Selo e a Tabela Geral, as
+Portarias n.os 98-A/2015, 106/2025/1 e 110/2019, o Código do IRS, o Regime Geral das Infrações Tributárias, a página do
+contrato, as perguntas frequentes e as instruções da AT), citadas à letra, e um verificador fiscal independente (114
+frases, 5 achados, nenhum grave, corrigidos: a isenção dos contratos do Programa de Apoio ao Arrendamento, as coimas a
+dobrar para uma sociedade, o mínimo de 25 € da coima reduzida, e duas promessas da app que diziam mais do que os avisos
+fazem). Onde a lei não tem regra, o guia di-lo: a renovação sem mudanças não tem comunicação própria na lei nem na AT, e
+o guia manda confirmar com a AT; a cessação não paga selo, pela leitura da verba 2. As chamadas à app prometem só os
+avisos que ela tem (o início, a cessação e o 15 de fevereiro) e o selo no resumo do Anexo F; a app nunca comunica, nem
+paga, nem fala com a AT. O Martinho verifica-o antes de promover.
+
+## 2026-12-07 · O nome de outro guia leva a esse guia (KAN-225)
+
+Num ticket de QA de 2026-12-03, o Martinho pediu que o nome de um guia citado noutro leve a esse guia, numa aba nova,
+para quem lê não perder o sítio onde estava. Os guias passaram a ter um terceiro destino nas ligações,
+{nome|/guias/<slug>}, conferido contra o registo. O registo chega à paginaGuia pelo index.js (op.guias), como à
+paginaGuias: o guia-vista.js não pode importar o worker/src/guias/indice.js, que importa dele o GUIA_IRS, e o ciclo deixava o GUIAS
+por inicializar quando o guia-vista.js carrega primeiro.
+
+## 2026-12-07 · O passo de entrar num serviço do Portal leva à entrada do Portal (KAN-224)
+
+Num ticket de QA de 2026-12-03, o Martinho pediu que o passo de aceder a um serviço do Portal das Finanças leve à
+página desse serviço («Não necessariamente todos os passos, mas o passo de aceder ao serviço específico», incluindo a
+comunicação do contrato). Os endereços dos serviços são os que a AT liga nas páginas de apoio do contrato de
+arrendamento urbano e dos recibos de renda e no mapa dos serviços do Portal, abertos a 2026-12-07: cada um
+redireciona para a autenticação da AT (acesso.gov.pt) com o caminho do serviço, e abre-o depois da entrada.
+
+No mesmo dia, o Martinho abriu a ligação dos recibos na APK. Entrou com a CMD e com o NIF e a senha, e o Portal deu
+uma página de erro: «O link está a dar erro. Faço login com as credenciais (cmd e nif/password) e dá uma página de
+erro». O endereço era o que a própria AT publica, e sem sessão leva à autenticação com o caminho do serviço. O erro só
+aparece depois da entrada, e não se reproduz sem as credenciais dele. Das três saídas (mandar a captura, ligar à
+entrada do Portal, tirar as ligações), o Martinho escolheu ligar à entrada do Portal. O passo passa a dizer o caminho
+no menu e o que escrever na pesquisa, e perde-se o salto direto ao serviço. Os caminhos confirmaram-se a 2026-12-07 no
+mapa do Portal (sitfiscal.portaldasfinancas.gov.pt/geral/siteMap) e na pesquisa pública
+(sitfiscal.portaldasfinancas.gov.pt/geral/search), sem entrar.
+
+
+## 2026-12-07 · As páginas públicas usam a marca da app, a casa (KAN-226)
+
+A montra, os guias, os documentos legais e a entrada de teste desenhavam outra marca (o quadrado cobalto com dois
+arcos brancos em gradiente), e a app, a APK e o ícone usam a casa. O Martinho, dentro da APK num guia: «O icon do
+rendorium na montra de dev não é o correto. Deve ser a casa» (KAN-226). Passam a desenhar a casa do cabeçalho da app,
+com a mesma proporção; o mosaico das capas (os arcos e os pontos) fica, porque é desenho e não a marca. O back office
+(equipa-vista.js, docs-vista.js) ainda tem os arcos: não é página pública e ficou fora deste cartão.
+
+## 2026-12-07 · A APK escreve as margens em todas as páginas (KAN-218, KAN-223)
+
+As páginas públicas não têm JavaScript (a montra não terá, regra da skill rendorium-montra), por isso não podiam
+receber as margens como a app e o back office; e dentro da APK o env() vale 0. Das duas formas possíveis — a APK
+escrever as --inset-* no <html> e as páginas lerem-nas, ou a APK afastar ela própria a WebView das barras quando a
+página não as trata — ficou a primeira: o vidro do cabeçalho continua por baixo da barra de estado, como na app (a
+segunda punha uma faixa lisa por cima, de outra cor, e obrigava a APK a adivinhar que páginas tratam as margens); é uma
+regra só para todas as páginas, e no browser nada muda. Pede a APK 29.0. Em produção a APK mostra lá dentro as páginas
+do app.rendorium.com (os guias abertos pelos botões «Guia» e «Ver no guia» da app, a montra pelo /montra do cabeçalho
+de um guia, os documentos legais); o rendorium.com abre fora, no browser (o shouldOverrideUrlLoading só deixa dentro o
+HOST).
+
+## 2026-12-07 · O guia «Acabar o contrato» (KAN-201)
+
+O sétimo guia (/guias/acabar-o-contrato), para quem pesquisa como acabar um contrato de arrendamento como senhorio: a
+oposição à renovação nos contratos com prazo (os prazos de aviso conforme a duração, a carta que conta quando chega, a
+regra dos três anos), a denúncia nos contratos sem prazo (com aviso, para habitação própria ou de um filho, para obras),
+os casos protegidos e o que fazer se o inquilino não sai, com a carta da oposição à renovação por partes e duas chamadas
+à app (a data limite da carta e o fim do prazo). No mesmo molde: 37 fontes oficiais citadas à letra e um verificador
+jurídico independente (128 frases, 6 achados, um grave, todos corrigidos: a proteção dos inquilinos com 65 anos ou mais,
+reformados por invalidez ou com deficiência acima de dois terços na denúncia para habitação dos contratos sem prazo de
+antes de 2006, que vem do artigo 107.º do RAU pelo artigo 26.º do NRAU). Onde a lei não diz, o guia di-lo e manda ao
+advogado (a Lei n.º 13/2019 nos contratos anteriores a ela, as «devidas adaptações» do artigo 1097.º, n.º 4). A Proposta
+de Lei n.º 103/XVII (acaba com os três anos e baixa a denúncia para três) entra como ainda não sendo lei. O Martinho
+verifica-o antes de promover.
+
+## 2026-12-07 · O guia «Arrendar quartos» (KAN-202)
+
+O oitavo guia (/guias/arrendar-quartos), para quem arrenda quartos (a estudantes ou não): o contrato por escrito e o que
+o Decreto-Lei n.º 160/2006 pede, a duração (a habitação permanente e a do estudante), as despesas e a caução, a
+comunicação às Finanças e o selo, o IRS (os 10 % das rendas moderadas de 2026 a 2029, os 25 % fora disso, o
+englobamento, o que se abate quando o senhorio mora na casa), a fronteira com o alojamento local, e uma proposta de
+contrato do quarto, curta e por partes. No mesmo molde: 37 fontes oficiais citadas à letra e um verificador jurídico e
+fiscal independente (120 frases, 10 achados, um grave, todos corrigidos: o guia dava os 25 % como a regra, e as rendas
+de um quarto pagam quase sempre os 10 % do artigo 45.º-C do Estatuto dos Benefícios Fiscais). Onde a lei não tem regra,
+o guia di-lo com a leitura prudente: como se repartem os gastos da casa quando o senhorio mora nela, e se as rendas de
+vários quartos da mesma casa se somam para o limite dos 2 300 €. A fronteira com o alojamento local segue as
+informações vinculativas da AT. O Martinho verifica-o antes de promover.
+
+## 2026-12-07 · O guia «IMI e AIMI para senhorios» (KAN-204)
+
+O nono guia (/guias/imi-e-aimi), o tema com mais procura do estudo SEO, pelo ângulo do senhorio: quem paga o IMI, as
+taxas e as prestações (que dependem do imposto total de cada pessoa, numa só nota com todos os prédios), a casa
+arrendada ou vazia (a redução que o município pode dar, os devolutos, as zonas de pressão urbanística), as isenções que
+tocam a uma casa arrendada, o AIMI (a soma do VPT a 1 de janeiro, o desconto de 600 000 € que não vale para os prédios
+devolutos ou em ruínas, as taxas, os casais, a herança) e o IMI e o AIMI no IRS das rendas (o IMI como gasto do Anexo
+F; o AIMI no quadro 9). No mesmo molde: 34 fontes oficiais citadas à letra e um verificador fiscal independente (132
+frases, 5 achados, um grave, todos corrigidos: o desconto dos 600 000 € dos prédios devolutos, CIMI 135.º-C, n.º 4).
+A verificação achou também que a app calcula as prestações do IMI imóvel a imóvel (planeados.js:syncPropRecs), e a lei
+pelo total de cada dono: o cartão da app no guia dizia o que ela fazia então; a correção é o KAN-231 (2026-12-07), e o
+cartão da app no guia passou a dizê-la.
+O Martinho verifica-o antes de promover.
+
+## 2026-12-07 · Os pedidos da Ajuda leem-se (KAN-229)
+
+Na Ajuda, a lista «Os teus pedidos» mostrava a última resposta e nada mais: quem tinha escrito não conseguia voltar a
+ler o que contou, nem as respostas anteriores (a coluna reply é só a última; o fio vive em ticket_msgs desde a
+migração 0011). O Martinho marcou-o como «bloqueia». Cada pedido passa a abrir-se numa janela só de leitura com o
+pedido inteiro e as respostas todas; o GET /api/tickets junta as respostas do fio, só o texto e a hora (as notas
+internas e quem respondeu são da equipa). Responder ao pedido a partir da app fica de fora, num cartão próprio.
+
+## 2026-12-07 · A caixa do pedido novo com o teclado da APK (KAN-228)
+
+Reproduzido no headless 1234 a 384×832 com as margens da APK (__setInsets 37/48) e um teclado de 420 e 470px: o corpo
+da janela ficava com 175 e 129px, a caixa (130px, a crescer até 499px) não cabia, e a escrever ficavam à vista 33px
+dela: o browser segue o cursor respeitando os 180px de scroll-padding-bottom do corpo, e num corpo de 175px isso
+empurra a caixa para debaixo do cabeçalho. Com um teclado de 300px e sem margens (a prova de sempre) cabia: é por
+isso que o defeito só se via no telemóvel. Depois: com o teclado de 420px a caixa fica inteira à vista (88px ao
+tocar, 115 de 115px depois de seis linhas). A correção é desta janela (o bloco da Ajuda do estilos.css); a mesma
+margem do rodapé por baixo do teclado existe nas outras janelas, num cartão próprio.
+
+## 2026-12-07 · As tarefas com dia no calendário do telemóvel, por subscrição (KAN-227)
+
+O Martinho pediu (ticket de QA 63602d43, 2026-12-05) que uma tarefa pudesse ter uma data e aparecesse no calendário
+da app e no do telemóvel. A 2026-12-07 escolheu: a data é o dia com a hora opcional (sem hora, um evento do dia
+todo), e o telemóvel segue a conta por uma subscrição — uma ligação secreta que o Google Calendar, o calendário da
+Samsung ou o do iPhone leem sozinhos, sempre atualizada — e não uma cópia de cada tarefa para o calendário (que
+ficava velha a cada mudança e precisava de permissões do calendário do Android). Ele sabe que quem tiver a ligação vê
+as tarefas. Por isso: o segredo (64 hex aleatórios) só se guarda como SHA-256 (migração 0037, calendario_ligacoes,
+uma por conta), o endereço só sai na resposta de quem o cria ou troca, trocar deixa a antiga sem servir no mesmo
+instante, um segredo errado dá sempre o mesmo 404 sem pistas, e o evento leva o mínimo (o nome da tarefa, o do imóvel
+ou do contrato, o dia e a hora; nunca as notas nem os inquilinos), só das tarefas que a conta vê na app (as regras do
+/api/state: permissoes.js:projetarCasa tira as dos imóveis a quem colabora sem house.edit, e os contratos só com
+contract.view), e só as por cumprir. Os limites de uso: 120 leituras por hora por IP, 60 por hora por conta, 20
+criações ou trocas por hora.
+
+A Política de Privacidade ganhou um parágrafo sobre a ligação, no ponto 5; a TERMS_VERSION não mudou, como no ponto 13 do KAN-214: descreve uma partilha que a própria pessoa liga e não muda o que se lhe pede.
+
+## 2026-12-07 · O simulador público estima o englobamento (KAN-197)
+
+O guia «Simulador do IRS das rendas» (/guias/simulador-irs-rendas) mostra o IRS das rendas de 2026 sem englobar e
+com englobamento, lado a lado, em euros, e qual compensa. É a decisão do Martinho de 2026-12-03: «Com englobamento
+estimado». Não contradiz a decisão de novembro (KAN-73), que tirou da Declaração da app a simulação do englobamento
+porque «não fazia sentido» (pedia os rendimentos do agregado e dava um veredito que não se percebia): no simulador
+público pergunta-se só o bruto do ano dos salários e das pensões de cada pessoa, a parte do senhorio no imóvel e se o
+IRS se entrega sozinho ou em conjunto; o resultado é o imposto de cada opção em euros, a diferença e a tabela; diz
+sempre que é uma estimativa e o que deixa de fora. A app continua sem simular o englobamento. A conta vive numa função
+pura (worker/src/lib/simulador-irs.js:simularIrsDasRendas) com as regras lidas do próprio web/app/irs-2026.js
+(worker/src/lib/irs-regras.js, a forma que a investigação do MCP provou): um teste compara a taxa sem englobar com a
+da app em mais de 700 contratos. Escolhas prudentes: a dedução específica mínima (8,54 × IAS) a cada pessoa, que
+encarece o englobamento e nunca o barateia; as renovações pela regra supletiva do Código Civil (artigo 1096.º); as
+rendas de um ano com uma renovação repartidas pelos meses de cada período, como a AT e a app. A renda moderada mede a
+renda inteira do contrato, e o imposto a parte de cada comproprietário. O formulário vai por POST, por decisão do
+Martinho a 2026-12-07: os salários não ficam no endereço nem no histórico. Um verificador fiscal independente refez
+13 casos à mão: 9 achados, um grave (o comproprietário), todos corrigidos.
+
+## 2026-12-07 · O guia «Mais-valias de uma casa arrendada», com simulador (KAN-203)
+
+O guia «Vender uma casa que esteve arrendada: as mais-valias» (/guias/mais-valias-casa-arrendada) traz um simulador
+sem JavaScript (por POST, como o do IRS das rendas) que calcula a mais-valia (o valor de realização, o de aquisição
+corrigido pelo coeficiente da Portaria n.º 457/2026/1, as despesas e as obras dos últimos 12 anos), os 50 % que se
+englobam e o IRS estimado, com o mínimo de existência como a lei o faz (a mais-valia conta nos rendimentos brutos e
+pode tirá-lo); num casal em conjunto, a parte é a do casal. Não faz a conta do reinvestimento: depende do que a pessoa
+faz depois da venda, e a «parte proporcional» do n.º 12 do artigo 10.º não vem escrita como conta na lei. O guia diz
+que o reinvestimento da habitação própria (artigo 10.º, n.º 5) e o dos 65 anos (n.º 10) não servem a uma casa
+arrendada, e que o reinvestimento em casas para arrendar com a renda até ao limite do Decreto-Lei n.º 97/2026 (n.º 7,
+vendas de 2026 a 2029) serve: o cartão dizia que o reinvestimento não valia para uma casa arrendada, como era antes
+desse decreto-lei. Uma obra já abatida às rendas contar outra vez na mais-valia não tem regra nem informação
+vinculativa: o guia manda, na dúvida, não a contar duas vezes. Um verificador fiscal independente refez 13 casos à
+mão: 8 achados, dois graves (o casal em conjunto e o mínimo de existência), todos corrigidos. O Martinho verifica-o
+antes de promover.
+
+## 2026-12-07 · Os dados estruturados da montra (KAN-242, nascido do KAN-230)
+
+A montra passa a dizer às máquinas o que é (Organization, WebSite e WebApplication em JSON-LD), para os motores de
+busca e os assistentes de IA perceberem a página sem adivinhar; nada muda no que se vê (fotos de 384 px em escuro e em
+escuro forçado, e de 1440 em claro, idênticas byte a byte antes e depois). Duas decisões: (1) sem FAQPage, porque a
+montra não tem perguntas à vista e marcar perguntas que a página não mostra vai contra as regras do Google (o Martinho
+pediu a secção de perguntas, KAN-243, e o FAQPage nasce dessa lista); (2) sem aggregateRating nem review na
+WebApplication, porque a montra não tem avaliações e não se inventam; por isso o Google pode entender a app mas não lhe
+mostra estrelas nos resultados. A Organization tem @id, para os guias poderem apontar para ela no futuro em vez de
+repetirem uma Organization sem identidade.
+
+## 2026-12-07 · A ligação do calendário passa a porta do dev (KAN-227 reaberto)
+
+A ligação do calendário passa a porta do dev sem sessão (só o GET e o HEAD do caminho exato), porque nenhum calendário
+leva cookies e o Martinho levava o 404 ao abri-la. A segurança fica na rota: o segredo de 64 hex só vive como hash, um
+segredo errado dá sempre o mesmo 404 e há limites por IP e por conta. No Android, o «Abrir no calendário» sai em vez de
+se inventar um caminho que não se prova sem telemóvel: fica o «Copiar» e o calendar.google.com.
+
+## 2026-12-07 · A ligação do calendário leva também as visitas e os planeados, à escolha (KAN-240)
+
+A ligação do calendário pode levar também as visitas marcadas e os planeados, à escolha (migração 0038,
+calendario_ligacoes.leva). Uma ligação que já existe fica só com as tarefas até a pessoa escolher mais: um calendário
+que já a segue não começa a receber outra coisa sem ela o pedir. Os planeados vão um a um numa janela de um mês para
+trás a doze para a frente, e não por RRULE: o passo da app prende o dia ao fim do mês (31 de janeiro + 1 mês = 28 de
+fevereiro) e a RRULE salta esses meses. A Política diz o que a ligação leva; a versão dos Termos não muda (acrescento
+informativo, como no KAN-227).
+
+## 2026-12-07 · Uma minuta tem tipo: carta ou contrato (KAN-235)
+
+O guia «Arrendar quartos» traz um contrato para copiar. A minuta só sabia ser carta: «Esta carta é só uma proposta»,
+«antes de a enviares», «Copiar a carta». Num contrato isso está errado, porque um contrato assina-se e não se envia.
+Ficou um tipo na minuta, e não um texto livre por guia, para as palavras de cada tipo serem as mesmas em todos os guias
+e um tipo novo ser uma entrada só.
+
+## 2026-12-07 · O IRS das mais-valias, passo a passo (KAN-203)
+
+O Martinho, no guia das mais-valias, fez dois comentários. O primeiro: «De onde vêm os 20 000 €?», no primeiro exemplo
+do capítulo 8. O segundo: a estimativa do IRS vinha em texto corrido e devia vir em passos. Os 20 000 € eram as
+despesas somadas sem o dizer: 4 000 € de IMT, selo e escritura, 6 000 € de comissão da venda e 10 000 € de obras em
+2018, que o artigo 51.º do Código do IRS deixa abater. Passaram a passos com a origem de cada número, no resultado do
+simulador e nos três exemplos. Os números não mudaram (57 000,00 €, 28 500,00 €, 10 731,79 €). Escolheu-se uma tabela
+de duas colunas, e não uma lista, para os valores ficarem alinhados à direita e se lerem como uma conta.
+
+## 2026-12-07 · Os 20 anos exatos são o n.º 5 do art. 72.º, nos dois regimes (KAN-239)
+
+A Lei n.º 3/2019 dava o n.º 5 aos contratos de duração «superior a 20 anos» (e o n.º 4 acabava «inferior a 20 anos»: os
+20 anos exatos não estavam em nenhum), mas a Lei n.º 119/2019 escreveu «igual ou superior a vinte anos» a partir de 1
+de outubro de 2019, e a Lei n.º 56/2023 manteve «igual ou superior a 20 anos». As regras da app são as dos rendimentos
+de 2025 e 2026, a que se aplica a redação desde 1 de outubro de 2019: meses:240 (240 meses ou mais) está certo nos dois
+regimes (irs-2026.js e irs-2025.js, o campo taxas.duracao), e nada muda na app. O «superior a 20 anos» só valeu de 10
+de janeiro a 30 de setembro de 2019, rendimentos que a app não tem. O testes/irs-duracao-20-anos.test.js prende as
+fronteiras (239, 240, 241 meses) na app e no simulador dos guias; lido no Diário da República a 2026-12-07.
+
+## 2026-12-07 · A renovação proposta segue o 1096.º: três anos num contrato de habitação mais curto (KAN-233)
+
+A proposta da renovação repetia a duração do período que acabava, e num contrato de um ano propunha um ano; a lei
+(Lei n.º 13/2019, em vigor a 13 de fevereiro de 2019) renova-o «por períodos sucessivos de igual duração ou de três
+anos se esta for inferior», e o não habitacional por cinco (art. 1110.º n.º 3). A app não guarda a duração da
+renovação escrita no contrato (só fisco.renovavel, sem campo no formulário), por isso propõe a da lei, e a data
+continua editável; a divergência dos acórdãos sobre os três anos serem imperativos ou supletivos não muda a proposta
+(sem cláusula, as duas leituras dão três anos). Nos contratos celebrados antes de 13 de fevereiro de 2019 a Lei n.º
+13/2019 não tem norma transitória para o 1096.º: o CC art. 12.º n.º 2 e o NRAU art. 59.º n.º 1 apontavam para os três
+anos, o NRAU art. 59.º n.º 3 (as normas supletivas) para a duração de antes. O Martinho decidiu a 2026-12-07 que
+repetem a duração (contrato.js:CT_LEI_13_2019), e o simulador do IRS dos guias faz o mesmo
+(simulador-irs.js:periodosDoContrato, LEI_13_2019).
+
+## 2026-12-07 · O teclado vale para todas as janelas (KAN-237)
+
+As regras do teclado numa janela valem para todas as janelas, e não só para a do pedido novo da Ajuda. O KAN-228
+corrigiu a margem do rodapé e o scroll-padding do corpo só para .sheet:has(.tk-form); o movimento, o contrato e a
+tarefa ficaram com o corpo de 175px e com o campo a fugir para debaixo do cabeçalho a cada letra. Medido na APK
+(384×832, margens 29/48, teclado de 420px): o corpo passa de 175 para 223px, e os campos inteiros à vista depois de
+escrever de 1/3, 1/11 e 0/2 para 3/3, 11/11 e 2/2.
+
+## 2026-12-07 · O véu das janelas empilhadas da app segue o da pílula (KAN-232)
+
+O véu das janelas empilhadas da app segue o da pílula (achado no KAN-216): a de baixo fica com o --veu, e a de cima
+traz o --veu-pilha. Medido frame a frame na ficha de um movimento com o «Editar» por cima: a abrir, o escuro composto
+descia de .66 para .30 num frame (escuro; .55 para .30 em claro) e só depois subia a .76; a voltar atrás, subia de
+.76 para .88 antes de descer a .66. Agora sobe de .66 a .76 e desce de .76 a .66 sem contramão, em claro, em escuro e
+no escuro forçado; o escuro final é o mesmo. A janela de baixo fica um pouco mais à vista por baixo da de cima (o véu
+entre as duas é .3 em vez do --veu), como na pílula.
+
+## 2026-12-07 · Puxar para atualizar, da app e em todo o lado (KAN-236)
+
+Na APK não havia forma de forçar a atualização: a WebView não tem o gesto do browser (a MainActivity não tem
+SwipeRefreshLayout). O gesto passa a ser da app (JavaScript), para valer na APK sem APK nova, e vale também na app
+instalada e numa aba, onde o do browser sai (overscroll-behavior-y:contain): o do browser recarrega a app inteira, e o
+desta lê o estado e repinta a página onde se está, sem perder o sítio, e com a mesma regra nos três sítios. Nunca há
+dois ao mesmo tempo. Sem sessão (só no aparelho) não há servidor dos dados: o gesto vai só à versão da app e repinta,
+porque o que há para ir buscar é a app nova. Sem rede diz-se pela faixa da sincronização, como as outras falhas dela,
+sem bloquear. Um puxão que começa num gráfico que se lê com o dedo não atualiza (o gráfico é dono do dedo), como no
+carrossel dos separadores.
+
+## 2026-12-07 · As prestações do IMI pela nota de cada dono (KAN-231)
+
+A AT manda a cada sujeito passivo uma nota com todos os prédios dele (CIMI art. 119.º n.º 1), e o número de
+prestações é o do total dessa nota (art. 120.º n.º 1: até 100 € uma, em maio; acima de 100 € e até 500 € duas, maio
+e novembro; acima de 500 € três, maio, agosto e novembro). A app escolhia-as imóvel a imóvel: dois imóveis de 300 €
+do mesmo dono davam duas prestações em cada um, e a AT cobra três (600 €). Agora a app soma a nota de cada dono com
+os imóveis que estão nela (planeados.js:imiNotas), e cada imóvel paga em cada mês a soma do que cada dono paga nesse
+mês (planeados.js:imiPlanoDaCasa). Um prédio em compropriedade inscreve-se com a parte de cada um (art. 82.º n.º 1):
+um imóvel a meias entra com metade na nota de cada um, os comproprietários sem conta juntam-se pelo nome, e o que
+sobra de um imóvel sem donos é de quem usa a app. Um imóvel vendido antes deste ano já não está na nota (o IMI é de
+quem é dono a 31 de dezembro, art. 8.º n.º 1). Os casais com a nota conjunta (art. 120.º n.º 6 e 7, só a habitação
+própria e permanente) ficam de fora: a app não sabe quem é casado com quem.
+
+Quando o número de prestações muda, os planeados que já existem passam ao lugar do seu mês, com o next que tinham
+(planeados.js:imiAcertarLugares): o de novembro já pago não volta a pedir-se este ano, e o nome que a pessoa deu
+fica. Mudar o IMI, os donos ou as quotas de um imóvel, ou apagá-lo, refaz as prestações dos outros imóveis dos
+mesmos donos (planeados.js:syncImiDosOutros). Num imóvel que outra conta criou e partilha comigo, os meses são os
+que a conta de quem o criou escolheu, com os imóveis que ela conhece, e um IMI novo reparte-se na proporção dos de
+antes (planeados.js:imiNasQueJaHa): sem isso, duas contas que conhecem imóveis diferentes refaziam as prestações uma
+da outra a cada vez que abrissem a app. A frase do formulário diz a nota de cada dono, ou que os meses são os da
+conta de quem criou o imóvel (imovel.js:imvFraseImi), e a dica diz que a lei conta todos os prédios e a app só os
+que estão nela. O cartão da app no guia do IMI e o exemplo da apresentação dos Planeados contam pela nota também.
+
+## 2026-12-07 · As perguntas frequentes na montra (KAN-243)
+
+A montra ganha uma secção de perguntas frequentes antes do fecho, e os dados estruturados o FAQPage com as mesmas
+perguntas, à letra (decisão do Martinho de 2026-12-07, na ronda do KAN-242: «Abre um cartão e começa já a resolver»).
+O que a secção prova: que um senhorio com poucos imóveis pode começar sem custo nem risco escondido. Oito perguntas:
+as cinco objeções da skill da montra, pela ordem, e três práticas (dar acesso a quem ajuda sem o tornar dono,
+instalar, levar os dados ou apagar a conta). Ficou de fora o IRS: os testes da montra só o deixam no hero, nos
+metadados, no ecrã #irs, no cartão do guia e no rodapé, e afrouxá-los para uma pergunta abria a porta a promessas que
+a app não faz; quem pergunta pelo IRS tem o ecrã e o guia. Também de fora: preços, testemunhos e números de
+utilizadores, que não existem. A secção vem depois do cartão do guia e logo antes do fecho: as objeções desfazem-se
+imediatamente antes do «Criar conta grátis», e não repetem, encostadas, o «Os dados são teus».
+
+## 2026-12-09 · Uma ligação nova do calendário leva tudo, e chama-se pela marca (KAN-227)
+
+O Martinho juntou a ligação ao Google Calendar e escreveu: «Já reconhece o nome do calendário (mas diz que é Tarefas,
+não deveria ser tudo?)». O calendário chamava-se «Rendorium DEV · tarefas» porque uma ligação nova só levava as
+tarefas: a escolha do KAN-240 guardou-se numa coluna com as tarefas por omissão, e o POST não a escrevia. Uma ligação
+nova passa a levar tudo o que a conta vê (as tarefas, as visitas e os planeados; o que é de um serviço desligado fica
+de fora, como antes), e a página di-lo antes de a criar. As ligações que já existiam antes da escolha continuam só com
+as tarefas, pela razão do KAN-240. O calendário chama-se só pela marca, leve o que levar: o Google guarda o nome de
+quando se junta, por isso um nome que seguisse a escolha ficava para trás, e «· tarefas» com as visitas desligadas
+continuava a ler-se como um calendário só de tarefas.
+
+«Os eventos não aparecem» não era um defeito: o Google leu a ligação às 06:59 e a tarefa ganhou o dia às 07:00. O
+Google lê os calendários por ligação quando quer, às vezes só ao fim de um dia, e ignora o REFRESH-INTERVAL e o
+X-PUBLISHED-TTL do ficheiro; não há maneira de o fazer ler mais cedo. A linha do estado, nas Definições, passa a dizer
+que o que mudou depois da última leitura chega lá na leitura seguinte.

@@ -1,6 +1,6 @@
 /* ================= CALENDÁRIO ================= */
-/* O mês de relance: as visitas agendadas e os movimentos planeados, cada
-   um no seu dia. Tocar num dia realça-o na grelha e mostra por baixo, na
+/* O mês de relance: as visitas agendadas, os movimentos planeados e as
+   tarefas por cumprir com dia (KAN-227), cada um no seu dia. Tocar num dia realça-o na grelha e mostra por baixo, na
    própria vista, a lista dele — cada visita abre a própria ficha, cada
    planeado leva aos Planeados — e há sempre o botão para marcar visita
    nesse dia.
@@ -111,10 +111,44 @@ function calPlaneados(de,ate){
   return out;
 }
 
+/* As tarefas por cumprir com dia dentro de um intervalo (KAN-227): as dos
+   imóveis (p.tarefas) e as dos contratos (c.tarefas), cada uma no dia dela.
+   As cumpridas ficam de fora, como na subscrição do calendário do telemóvel
+   (worker/src/lib/calendario-ics.js). As tarefas vivem nos registos dos
+   Imóveis e dos Contratos (tarefas.js): com um desses serviços desligado
+   nesta conta, as dele não entram. Só há as que o servidor mandou — quem
+   colabora sem poder editar a ficha não recebe as do imóvel
+   (worker/src/lib/permissoes.js:projetarCasa).
+   Recebe: de — data ISO inicial (inclusive); ate — data ISO final (inclusive).
+   Devolve: lista de {date, hora, nome, onde, tipo, id, tid}, pelo dia, pela
+   hora (as do dia todo primeiro) e pelo nome. */
+function calTarefas(de,ate){
+  const out=[];
+  const juntar=(r,tipo,onde)=>normTarefas(r&&r.tarefas).itens.forEach(x=>{
+    if(x.feita||!x.dia||x.dia<de||x.dia>ate)return;
+    out.push({date:x.dia,hora:x.hora,nome:x.nome||'Sem nome',onde:onde,tipo:tipo,id:r.id,tid:x.id});
+  });
+  if(servicoLigado('properties'))(db.properties||[]).forEach(p=>juntar(p,'imovel',p.name||p.address||''));
+  if(servicoLigado('contracts'))(db.contracts||[]).forEach(c=>juntar(c,'contrato',[ctName(c),propName(c.propertyId)].filter(Boolean).join(' · ')));
+  return out.sort((a,b)=>a.date.localeCompare(b.date)||(a.hora||'').localeCompare(b.hora||'')||a.nome.localeCompare(b.nome,'pt'));
+}
+
+/* Tocar numa tarefa no painel do dia abre-a (tarefas.js:tfAbrirTarefa): a
+   lista dela e, a quem pode alterar, o formulário. A lista é dos Imóveis (e a
+   de um contrato também dos Contratos): desligados, não abre nada.
+   Recebe: tipo — 'imovel' ou 'contrato'; id — o id do registo; tid — o id
+   da tarefa.
+   Devolve: nada. */
+function calAbrirTarefa(tipo,id,tid){
+  if(!servicoLigado('properties')||(tipo==='contrato'&&!servicoLigado('contracts')))return;
+  tfAbrirTarefa(tipo,id,tid);
+}
+
 /* A página do calendário (o canvas M-Agenda): o cartão do mês — as setas, o
    nome do mês com quantas visitas e quantos planeados tem (e «Hoje» quando se
    navegou), os dias da semana, a grelha de segunda a domingo com um ponto
-   cobalto nos dias com visitas e um laranja nos dias com planeados, hoje
+   cobalto nos dias com visitas, um laranja nos dias com planeados e um
+   verde nos dias com tarefas por cumprir (calTarefas, KAN-227), hoje
    marcado a cheio, e a legenda — e o painel do dia em foco, com o cartão
    «Por confirmar» por baixo (calPendCard). No computador o mês e a coluna do
    dia ficam lado a lado (estilos.css:.cal-pag); o cartão vai na coluna do
@@ -128,9 +162,10 @@ function vCalendar(){
   /* a primeira letra à mão: o text-transform:capitalize dava «Setembro De 2026» */
   const Mes=mes.charAt(0).toUpperCase()+mes.slice(1),ano=d0.getFullYear();
   const sel=calSelDia();
-  const {html:celulas,total,nPlaneados}=calCelulas(inicio,sel);
-  const comV=servicoLigado('visits'),comP=servicoLigado('recurring');
-  const contas=[comV?total+(total===1?' visita':' visitas'):'',comP?nPlaneados+(nPlaneados===1?' planeado':' planeados'):''].filter(Boolean).join(' · ');
+  const {html:celulas,total,nPlaneados,nTarefas}=calCelulas(inicio,sel);
+  const comV=servicoLigado('visits'),comP=servicoLigado('recurring'),comT=servicoLigado('properties');
+  const contas=[comV?total+(total===1?' visita':' visitas'):'',comP?nPlaneados+(nPlaneados===1?' planeado':' planeados'):'',
+    nTarefas?nTarefas+(nTarefas===1?' tarefa':' tarefas'):''].filter(Boolean).join(' · ');
   return `<div class="cal-pag">
     <div class="card cal-mes" id="calCard">
       <div class="cal-nav">
@@ -140,7 +175,7 @@ function vCalendar(){
         <button type="button" class="btn ghost so-icone" data-toca="vista" data-click="calNav(1)" aria-label="Mês seguinte">${ic('chevR',20)}</button></div>
       <div class="calgrid calhead" id="calGrelha0" aria-hidden="true">${['seg','ter','qua','qui','sex','sáb','dom'].map(x=>`<span>${x}</span>`).join('')}</div>
       <div class="calgrid" id="calDias" data-pointerdown="calArrastar(event,this)" role="group" aria-label="${esc(Mes+' de '+ano)}">${celulas}</div>
-      <div class="cal-legenda">${comV?'<span><i class="pt vis"></i>Visitas</span>':''}${comP?'<span><i class="pt pla"></i>Planeados</span>':''}<span class="cal-dica">toca num dia para veres o que tem</span></div></div>
+      <div class="cal-legenda">${comV?'<span><i class="pt vis"></i>Visitas</span>':''}${comP?'<span><i class="pt pla"></i>Planeados</span>':''}${comT?'<span><i class="pt tar"></i>Tarefas</span>':''}<span class="cal-dica">toca num dia para veres o que tem</span></div></div>
     <div class="cal-coluna">${calDiaPanel(sel)}${calPendCard()}</div></div>`;
 }
 
@@ -154,8 +189,9 @@ function vCalendar(){
    meio de um arrasto, os vizinhos que espreitam dos lados (inerte: fora do Tab).
    Recebe: inicio — o primeiro dia do mês, 'AAAA-MM-01'; sel — o dia em foco
    ('' para nenhum, como nos vizinhos); inerte (opcional) — verdadeiro nos vizinhos.
-   Devolve: {html, total, nPlaneados} — as células (texto), o número de visitas
-   do mês e o de ocorrências planeadas nele. */
+   Devolve: {html, total, nPlaneados, nTarefas} — as células (texto), o número
+   de visitas do mês, o de ocorrências planeadas nele e o das tarefas por
+   cumprir com dia nele (calTarefas, com um ponto verde no dia). */
 function calCelulas(inicio,sel,inerte){
   const hoje=pzHoje();
   const d0=new Date(inicio+'T00:00:00');
@@ -172,21 +208,24 @@ function calCelulas(inicio,sel,inerte){
   });
   const planeados={},ocorrencias=calPlaneados(inicio,fim);
   ocorrencias.forEach(o=>{(planeados[o.date]=planeados[o.date]||[]).push(o.rec)});
+  const tarefas={},comData=calTarefas(inicio,fim);
+  comData.forEach(o=>{(tarefas[o.date]=tarefas[o.date]||[]).push(o)});
 
   let html='';
   const ultimoAntes=new Date(d0.getFullYear(),d0.getMonth(),0).getDate();
   for(let i=antes;i>0;i--)html+=`<div class="calday fora" aria-hidden="true"><span class="n">${ultimoAntes-i+1}</span></div>`;
   for(let dia=1;dia<=diasNoMes;dia++){
     const iso=inicio.slice(0,8)+String(dia).padStart(2,'0');
-    const vs=visitas[iso]||[],ps=planeados[iso]||[],eHoje=iso===hoje,on=iso===sel;
+    const vs=visitas[iso]||[],ps=planeados[iso]||[],ts=tarefas[iso]||[],eHoje=iso===hoje,on=iso===sel;
     const nome=[dia+' de '+mes,eHoje?'hoje':'',vs.length?vs.length+(vs.length===1?' visita':' visitas'):'',
-      ps.length?ps.length+(ps.length===1?' planeado':' planeados'):''].filter(Boolean).join(', ');
+      ps.length?ps.length+(ps.length===1?' planeado':' planeados'):'',
+      ts.length?ts.length+(ts.length===1?' tarefa':' tarefas'):''].filter(Boolean).join(', ');
     html+=`<button type="button" class="calday tap${eHoje?' hoje':''}${on?' on':''}" data-d="${iso}"${inerte?' tabindex="-1"':''} aria-pressed="${on?'true':'false'}" aria-label="${esc(nome)}" data-toca="vista" data-click="calSel('${iso}')">
-      <span class="n">${dia}</span><span class="pts">${vs.length?'<i class="pt vis"></i>':''}${ps.length?'<i class="pt pla"></i>':''}</span></button>`;
+      <span class="n">${dia}</span><span class="pts">${vs.length?'<i class="pt vis"></i>':''}${ps.length?'<i class="pt pla"></i>':''}${ts.length?'<i class="pt tar"></i>':''}</span></button>`;
   }
   const depois=(7-(antes+diasNoMes)%7)%7;
   for(let i=1;i<=depois;i++)html+=`<div class="calday seguinte fora" aria-hidden="true"><span class="n">${i}</span></div>`;
-  return {html,total:Object.values(visitas).reduce((n,l)=>n+l.length,0),nPlaneados:ocorrencias.length};
+  return {html,total:Object.values(visitas).reduce((n,l)=>n+l.length,0),nPlaneados:ocorrencias.length,nTarefas:comData.length};
 }
 
 /* ---- arrastar o mês para os lados ----
@@ -345,7 +384,9 @@ function calValor(t){
 
 /* O painel do dia em foco, ao lado ou por baixo da grelha: o título
    (calTituloDia), num cartão as visitas dele (a hora, quem e onde, o estado;
-   tocar abre a ficha) e as ocorrências planeadas (o sentido do dinheiro, o
+   tocar abre a ficha), as tarefas por cumprir desse dia (a hora, ou «dia
+   todo», o nome e de onde é; tocar abre-a, calAbrirTarefa) e as
+   ocorrências planeadas (o sentido do dinheiro, o
    nome, de onde é — o imóvel, o grupo ou «Todos os imóveis» — e a
    periodicidade, o valor; tocar leva aos Planeados), e os
    botões «Marcar visita» e «Recorrente», já com a data posta. As visitas, as
@@ -357,7 +398,7 @@ function calDiaPanel(iso){
   const comVisitas=servicoLigado('visits'),planear=calPodePlanear();
   const vs=(comVisitas?db.visits||[]:[]).filter(v=>v.date===iso&&v.estado!=='cancelada')
     .sort((a,b)=>(a.start||'')<(b.start||'')?-1:1);
-  const ps=calPlaneados(iso,iso);
+  const ps=calPlaneados(iso,iso),ts=calTarefas(iso,iso);
   /* só há linhas de visita com as Visitas ligadas (vs vem vazio sem elas); tocar lê a ficha */
   const linhaV=v=>{const p=prop(v.propertyId),estado=VESTADO[v.estado]||'';
     const onde=[p?(p.name||p.address):'',v.contacto||''].filter(Boolean).map(esc).join(' · ');
@@ -377,12 +418,17 @@ function calDiaPanel(iso){
       <span class="cal-ev-ic ${cor}">${ic(ic0,20)}</span>
       <div class="cal-ev-txt"><p class="title">${esc(o.rec.name)}</p>${sub?`<p class="small num">${sub}</p>`:''}</div>
       ${calValor(t)}</div>`};
+  /* uma tarefa: a hora (ou «dia todo»), o nome e de onde é; tocar abre-a */
+  const linhaT=o=>`<div class="cal-ev tap cal-ev-tarefa" data-toca="camada" data-click="calAbrirTarefa('${jsq(o.tipo)}','${jsq(o.id)}','${jsq(o.tid)}')">
+      <div class="cal-ev-hora num">${o.hora?`<p>${esc(o.hora)}</p>`:'<p class="small">dia todo</p>'}</div>
+      <div class="cal-ev-txt"><p class="title">${esc(o.nome)}</p>${o.onde?`<p class="small">${esc(o.onde)}</p>`:''}</div></div>`;
   return `<div class="cal-dia" id="calDiaPanel">
     <h2 class="cal-dia-tit">${esc(calTituloDia(iso))}</h2>
     <div class="card cal-dia-lista">
       ${vs.length?`<p class="lbl">Visitas</p>${vs.map(linhaV).join('')}`:''}
+      ${ts.length?`<p class="lbl">Tarefas</p>${ts.map(linhaT).join('')}`:''}
       ${ps.length?`<p class="lbl">Planeados</p>${ps.map(linhaP).join('')}`:''}
-      ${!vs.length&&!ps.length?'<p class="hint cal-dia-vazio">Nada marcado para este dia.</p>':''}</div>
+      ${!vs.length&&!ps.length&&!ts.length?'<p class="hint cal-dia-vazio">Nada marcado para este dia.</p>':''}</div>
     ${comVisitas||planear?`<div class="cal-dia-acoes${comVisitas&&planear?'':' um'}">
       ${comVisitas?`<button type="button" class="btn" data-toca="camada" data-click="calMarcarVisita('${iso}')">${ic('door',18)} Marcar visita</button>`:''}
       ${planear?`<button type="button" class="btn" data-toca="camada" data-click="calNovoPlaneado('${iso}')" aria-label="Adicionar movimento recorrente neste dia">${ic('repetir',18)} Recorrente</button>`:''}</div>`:''}</div>`;

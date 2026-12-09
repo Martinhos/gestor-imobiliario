@@ -36,7 +36,7 @@ export async function rotasTickets(c) {
     ).bind(id, me.id, kind, subject, text, row.context, t, t).run();
     const { ticketButtons } = await import('../discord.js');
     // um pedido contado por alguém é trabalho de suporte, não de quem programa
-    notifySuporte(env, ctx, ticketEmbed(row, me), ticketButtons(id));
+    notifySuporte(env, ctx, ticketEmbed(row, me, env), ticketButtons(id));
     // quem escreveu fica logo com o número na caixa de correio — o mesmo
     // que o suporte vai citar quando responder
     if (me.email) {
@@ -56,6 +56,34 @@ export async function rotasTickets(c) {
           ORDER BY created_at DESC LIMIT 50`
       ).bind(me.id).all()
     ).results;
-    return json({ tickets: rows });
+    return json({ tickets: await comAsRespostas(env, rows) });
   }
+}
+
+/* As respostas da equipa a cada pedido, para a janela de leitura da Ajuda
+   (web/cloud/ajuda.js:CW.pedidoAbrir): o fio vive em ticket_msgs, e a coluna
+   reply é só a última. Vai só o texto e a hora de cada resposta — nem as notas
+   internas, nem quem respondeu (o nome e o id de Discord são da equipa, não
+   da pessoa). Os ids vêm da consulta dos pedidos da própria pessoa, por isso
+   o fio de outra conta nunca entra. Um pedido com reply e sem fio (os de antes
+   do fio, migração 0011) fica com a reply como resposta única.
+   Recebe: env — o ambiente do worker (env.DB); rows — os pedidos da pessoa,
+   como saem do SELECT do GET /api/tickets.
+   Devolve: promessa das mesmas linhas, cada uma com respostas: [{texto, at}]
+   pela ordem em que foram dadas. */
+async function comAsRespostas(env, rows) {
+  if (!rows || !rows.length) return rows || [];
+  const ids = rows.map((r) => r.id);
+  const msgs = (
+    await env.DB.prepare(
+      `SELECT ticket_id, texto, at FROM ticket_msgs
+        WHERE tipo = 'resposta' AND ticket_id IN (${ids.map(() => '?').join(', ')})
+        ORDER BY at`
+    ).bind(...ids).all()
+  ).results || [];
+  const porPedido = {};
+  msgs.forEach((m) => { (porPedido[m.ticket_id] = porPedido[m.ticket_id] || []).push({ texto: m.texto, at: m.at }); });
+  return rows.map((r) => Object.assign({}, r, {
+    respostas: porPedido[r.id] || (r.reply ? [{ texto: r.reply, at: r.updated_at }] : []),
+  }));
 }

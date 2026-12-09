@@ -334,7 +334,7 @@ export function cartaPedidoRecebido(env, id, assunto) {
   const app = enderecoDaApp(env);
   const titulo = 'Recebemos o teu pedido';
   const registado = 'Ficou registado com o número ' + num + '. Vamos responder-te por email.';
-  const naApp = 'Podes acompanhar e responder na app, em Definições › Ajuda e sugestões.';
+  const naApp = 'Podes acompanhar na app, em Definições › Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.';
   return {
     assunto: titulo + ' ' + num,
     texto: textoDoEmail([titulo, pedido && '«' + pedido + '»', registado, naApp, 'Abrir a app: ' + app, RODAPE_PEDIDO]),
@@ -457,7 +457,7 @@ export function cartaRespostaPedido(env, assunto, resposta, id) {
   const corpo = inteira.length > RESPOSTA_MAX ? inteira.slice(0, RESPOSTA_MAX).trimEnd() + '…' : inteira;
   const referencia = [num, pedido].filter(Boolean).join(' · ');
   const titulo = 'Respondemos ao teu pedido';
-  const naApp = 'Podes ver o histórico e responder na app, em Definições › Ajuda e sugestões.';
+  const naApp = 'Podes ver o histórico na app, em Definições › Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.';
   const oAssunto = titulo + (num ? ' ' + num + ' ' : ': ') + String(assunto || '').slice(0, 120);
   return {
     assunto: oAssunto,
