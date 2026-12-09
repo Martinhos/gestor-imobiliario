@@ -4,8 +4,8 @@
 // (worker/src/lib/relatos.js: categorias client, server, infra e seguranca). O
 // Claude lê-os e trata-os daqui, na produção e no dev, quando o Martinho pede
 // «resolve os tickets» (a skill .claude/skills/ticket/SKILL.md, fora do app/).
-// Os tickets de QA do dev tratam-se pelo cartão deles, com o scripts/kanban.mjs
-// (a skill kanban).
+// Os cartões do kanban, os dos tickets de QA do dev incluídos, tratam-se pelo
+// scripts/kanban.mjs, na mesma skill (desde 2026-12-09 não há skill kanban).
 //
 //   node scripts/ticket.mjs listar [--prod|--dev|--local] [--todos] [--json]
 //   node scripts/ticket.mjs comecar <id> [<id>…] --prod|--dev|--local
