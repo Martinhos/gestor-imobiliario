@@ -199,6 +199,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-09 · Uma ligação nova do calendário leva tudo, e chama-se pela marca (KAN-227)
 - 2026-12-09 · As janelas que a de cima tapa não se pintam, e o corpo do ticket é opaco (KAN-245 reaberto)
 - 2026-12-09 · A skill kanban acabou: tudo pela skill ticket
+- 2026-12-09 · Um endereço só por página, e a raiz deixa de esconder as ligações partidas (KAN-253)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5953,3 +5954,16 @@ skill ticket passa a ter tudo: os pedidos, os erros e os de segurança da tabela
 tickets de QA, as colunas, os subtickets, o resolver com o que testar e as ligações, o reabrir e o «Fecha o KAN-N».
 «Resolve o kanban», «resolve o KAN-N» e «trata do QA» vão dar a ela. Os scripts não mudam (o kanban.mjs para os
 cartões, o ticket.mjs para a tabela tickets); só o campo skill da origem, na fila --json, passa a dizer sempre ticket.
+
+## 2026-12-09 · Um endereço só por página, e a raiz deixa de esconder as ligações partidas (KAN-253)
+
+O Martinho quer o rendorium.com o mais indexado possível no Google. Três coisas no código dividiam ou escondiam as
+páginas. O www.rendorium.com e o http:// respondiam com a mesma página, e o canonical sozinho é uma sugestão: o Google
+junta os sinais de uma página num endereço só quando os outros reencaminham para ele com um 301. A barra no fim
+(/guias/) fazia outra cópia. E qualquer caminho desconhecido da raiz ia num 302 para a app, que o robots.txt fecha: uma
+ligação partida para o rendorium.com nunca se via partida, nem para quem a seguia nem para o Search Console. Agora
+o www e o http dão um 301 para https://rendorium.com num salto só, a barra no fim sai, e na raiz só os caminhos da app
+(lib/endereco-unico.js:caminhoDaApp) continuam a ir para ela; os outros dão a 404 própria
+(legal-vista.js:paginaNaoEncontrada), com o estado 404 e noindex. A montra passou a ligar a todos os guias
+(landing.js:outrosGuias), porque é a página com mais autoridade do sítio. O sameAs dos dados estruturados ficou de
+fora: a marca ainda não tem perfis.
