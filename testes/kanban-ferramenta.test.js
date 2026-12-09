@@ -933,7 +933,7 @@ describe('a fila', () => {
     assert.deepEqual(k1.subtarefas_lista.map((s) => s.chave), ['KAN-11']);
     assert.deepEqual(j.cartoes.find((c) => c.chave === 'KAN-2').bloqueadoPor, [{ chave: 'KAN-7', titulo: 'Cartão 7', coluna_id: 'human-tests' }]);
     const k4 = j.cartoes.find((c) => c.chave === 'KAN-4');
-    assert.deepEqual([k4.origem.script, k4.origem.skill, k4.origem.comando, k4.origem.captura], ['scripts/kanban.mjs', 'kanban', 'node scripts/kanban.mjs comecar KAN-4', null]);
+    assert.deepEqual([k4.origem.script, k4.origem.skill, k4.origem.comando, k4.origem.captura], ['scripts/kanban.mjs', 'ticket', 'node scripts/kanban.mjs comecar KAN-4', null]);
     assert.deepEqual([k4.origem.ticket.severity, k4.origem.ticket.removido, k4.origem.ticket.autor.nome], [null, false, 'Maria']);
     assert.equal(j.cartoes.find((c) => c.chave === 'KAN-5').origem.comando, 'node scripts/ticket.mjs comecar p-da-producao --prod');
     assert.ok(!('removed_at' in k1));

@@ -9084,7 +9084,7 @@ os mesmos. Um cartão que chega a Produção sai da pílula, e um removido no
 kanban também. Os cartões dos pedidos das pessoas aparecem só com a chave e o
 título (ver mais abaixo). Os tickets de QA ficam na D1 do ambiente e quem
 programa trata-os pelo kanban, como os outros cartões (scripts/kanban.mjs e a
-skill kanban). Cada ticket tem o seu cartão e está sempre na coluna dele: o
+skill ticket). Cada ticket tem o seu cartão e está sempre na coluna dele: o
 status é o id da coluna (A fazer, como nasce e como volta ao reabrir; Auto
 Tests, quando quem programa pega nele; Human Tests, resolvido e à espera de
 quem testa; Staging, aceite e a ir no próximo promove; Adiado, aceite mas a
@@ -9453,7 +9453,7 @@ recursos e as rotas respondem 404.
 Quem programa trata os tickets de QA pelo kanban, como os outros cartões: o
 `node scripts/kanban.mjs` (fila, comecar, resolver, reabrir, mover e o anexo,
 que traz também a captura do ticket) move o ticket com o cartão, e a skill
-kanban (.claude/skills/kanban, na pasta acima do repositório) ensina o fluxo
+ticket (.claude/skills/ticket, na pasta acima do repositório) ensina o fluxo
 inteiro, com o contexto, a captura e a gravidade do ticket. O script só fala
 com a base e o bucket do dev, ou com a base isolada (--local). Remover não
 existe no script: é de quem testa, na app. A nota do resolver entra no
@@ -9505,7 +9505,7 @@ na cor de destaque, para se distinguirem também no escuro forçado do Samsung. 
 regra é uma só, worker/src/lib/kanban.js:ligacoesDoTexto, com as cópias
 cloud/qa.js:qaLigacoesDoTexto e worker/src/equipa-kanban.js:kbLigacoesDoTexto,
 presas pelo mesmo teste. É assim que o Claude escreve, no «O que testar», cada
-página que quem testa tem de abrir (a skill kanban).
+página que quem testa tem de abrir (a skill ticket).
 
 **Os subtickets na pílula** (KAN-162). Um subticket (KAN-N-X) é um item como os
 outros, com o tipo «Subticket» na linha (cloud/qa.js:qaNomeDoTipo); na lista vem

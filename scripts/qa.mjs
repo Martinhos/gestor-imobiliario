@@ -5,7 +5,7 @@
 //
 // Desde 2026-11-24 (KAN-158: «A skill qa deve desaparecer. Fica tudo como
 // kanban») os tickets de QA tratam-se pelo cartão deles, com o
-// scripts/kanban.mjs (a skill kanban): o fila, o anexo (que busca também a
+// scripts/kanban.mjs (a skill ticket): o fila, o anexo (que busca também a
 // captura), o comecar, o resolver e o reabrir movem o ticket com o cartão.
 // Este script fica como módulo desse (porResponder, contextoLegivel,
 // quemDoTicket, notaDaResolucao, ticketDaLinha) e como ferramenta de recurso,
@@ -1017,7 +1017,7 @@ function cmdComecar(o) {
 
 /* resolver: leva o ticket a Human Tests com a nota (e o commit) como
    resolução, e a nota como comentário no cartão; confirma o que ficou. Só
-   depois de o CI estar verde (a regra da skill kanban, passo 5).
+   depois de o CI estar verde (a regra da skill ticket, passo 6).
    Recebe: o — as opções lidas.
    Devolve: o texto com o novo estado. */
 function cmdResolver(o) {

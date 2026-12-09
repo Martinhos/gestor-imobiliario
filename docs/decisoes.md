@@ -194,6 +194,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · As prestações do IMI pela nota de cada dono (KAN-231)
 - 2026-12-07 · As perguntas frequentes na montra (KAN-243)
 - 2026-12-09 · Uma ligação nova do calendário leva tudo, e chama-se pela marca (KAN-227)
+- 2026-12-09 · A skill kanban acabou: tudo pela skill ticket
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5875,3 +5876,13 @@ continuava a ler-se como um calendário só de tarefas.
 Google lê os calendários por ligação quando quer, às vezes só ao fim de um dia, e ignora o REFRESH-INTERVAL e o
 X-PUBLISHED-TTL do ficheiro; não há maneira de o fazer ler mais cedo. A linha do estado, nas Definições, passa a dizer
 que o que mudou depois da última leitura chega lá na leitura seguinte.
+
+## 2026-12-09 · A skill kanban acabou: tudo pela skill ticket
+
+O Martinho: «Remove a skill kanban. A partir de agora, será tudo feito com a skill ticket». Havia duas skills para o
+mesmo trabalho, com as mesmas regras escritas duas vezes (resolver pelo /reprompt, o prompt num ficheiro, os KAN-N no
+commit, fechar só com o CI verde, perguntar antes de adivinhar) e a ticket a mandar ler a kanban para os cartões. A
+skill ticket passa a ter tudo: os pedidos, os erros e os de segurança da tabela tickets, e os cartões do kanban com os
+tickets de QA, as colunas, os subtickets, o resolver com o que testar e as ligações, o reabrir e o «Fecha o KAN-N».
+«Resolve o kanban», «resolve o KAN-N» e «trata do QA» vão dar a ela. Os scripts não mudam (o kanban.mjs para os
+cartões, o ticket.mjs para a tabela tickets); só o campo skill da origem, na fila --json, passa a dizer sempre ticket.
