@@ -226,6 +226,14 @@ describe('a ligação do calendário nas Definições', () => {
     let h = app.vCalLigacao();
     assert.match(h, /data-click="calLigCriar\(\)"[^>]*>[\s\S]*Criar a ligação/);
     assert.match(h, /Quem tiver a ligação vê as tuas tarefas por cumprir com dia[\s\S]*As notas nunca vão\./);
+    // uma ligação nova leva tudo o que a conta vê (KAN-227): a página di-lo antes de a criar
+    assert.match(h, /Cria-a e junta-a ao calendário do telemóvel: as tarefas, as visitas e os planeados aparecem lá e mantêm-se atualizados\. Depois escolhes o que vai\./);
+    assert.match(h, /Quem tiver a ligação vê as tuas tarefas por cumprir com dia \([^)]*\), as visitas marcadas \([^)]*\) e os planeados/);
+    app.definirServicosDesligados(['visits', 'recurring']);
+    h = app.vCalLigacao();
+    assert.match(h, /Cria-a e junta-a ao calendário do telemóvel: as tarefas aparecem lá e mantêm-se atualizadas\./, 'sem as Visitas nem os Planeados, só as tarefas');
+    assert.doesNotMatch(h, /as visitas marcadas|os planeados/);
+    app.definirServicosDesligados([]);
     app.calLigCriar();
     await espera();
     h = app.vCalLigacao();
@@ -250,7 +258,7 @@ describe('a ligação do calendário nas Definições', () => {
     const h = app.vCalLigacao();
     assert.doesNotMatch(h, /calLigEnd/, 'a de outra criação não se mostra');
     assert.match(h, /só a mostramos no aparelho onde a criaste/);
-    assert.match(h, /Um calendário leu-a pela última vez hoje às/);
+    assert.match(h, /Um calendário leu-a pela última vez hoje às \d\d:\d\d; o que mudou depois disso chega lá na leitura seguinte\./);
     assert.match(h, /Trocar a ligação/);
   });
 });

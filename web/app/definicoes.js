@@ -619,10 +619,11 @@ const CAL_LEVA=[
    Devolve: array de ids. */
 function calLigLeva(v){return Array.isArray(v)?CAL_LEVA.map(x=>x.id).filter(id=>v.indexOf(id)>-1):['tarefas']}
 /* O que a ligação leva e esta conta vê na app: a escolha, sem o que é de um
-   serviço desligado (o servidor também o deixa de fora).
+   serviço desligado (o servidor também o deixa de fora). Sem a ligação, o
+   que uma nova levaria: tudo (rotas/calendario.js, o POST; KAN-227).
    Devolve: os itens de CAL_LEVA (array). */
 function calLigLevaVisivel(){
-  const e=calLig.de===calLigConta()?calLig.estado:null,l=e&&e.ativa?calLigLeva(e.leva):['tarefas'];
+  const e=calLig.de===calLigConta()?calLig.estado:null,l=e&&e.ativa?calLigLeva(e.leva):CAL_LEVA.map(x=>x.id);
   return CAL_LEVA.filter(x=>l.indexOf(x.id)>-1&&servicoLigado(x.servico));
 }
 /* Uma lista em português: «a», «a e b», «a, b e c».
@@ -702,10 +703,15 @@ function vCalLigacao(){
   if(!e&&calLig.falhou&&!calLig.aPedir)corpo=`<p class="small cal-lig-falhou">Não deu para ver se tens a ligação.</p>
     <div class="def-botoes"><button type="button" class="btn" data-toca="dados" data-click="calLigLer()">Tentar outra vez</button></div>`;
   else if(!e)corpo=`<p class="small">A ver se já tens a ligação…</p>`;
-  else if(!e.ativa)corpo=`<p class="small">Ainda não tens a ligação. Cria-a e junta-a ao calendário do telemóvel: as tarefas com dia aparecem lá e mantêm-se atualizadas.</p>
+  else if(!e.ativa){
+    // uma ligação nova leva tudo o que a conta vê (calLigLevaVisivel); o particípio concorda com «os planeados»
+    const fem=vai.every(x=>x.curto.indexOf('as ')===0);
+    corpo=`<p class="small">Ainda não tens a ligação. Cria-a e junta-a ao calendário do telemóvel: ${esc(calLigLista(vai.map(x=>x.curto))||'as tarefas')} aparecem lá e mantêm-se ${fem?'atualizadas':'atualizados'}. Depois escolhes o que vai.</p>
     <div class="def-botoes"><button type="button" class="btn primary" id="calLigCriar"${ocup} data-toca="dados" data-click="calLigCriar()">${ic('cal',18)} Criar a ligação</button></div>`;
+  }
   else{
-    const lida=e.lidaEm?'Um calendário leu-a pela última vez '+calLigQuando(e.lidaEm)+'.':'Ainda nenhum calendário a leu.';
+    // o que mudou depois da última leitura só chega ao calendário na seguinte (o Google lê quando quer: KAN-227)
+    const lida=e.lidaEm?'Um calendário leu-a pela última vez '+calLigQuando(e.lidaEm)+'; o que mudou depois disso chega lá na leitura seguinte.':'Ainda nenhum calendário a leu.';
     const quando=e.criadaEm?'Criada '+calLigQuando(e.criadaEm)+'. ':'';
     corpo=(end?`<div class="form"><label>A ligação<input id="calLigEnd" class="cal-lig-end" readonly value="${esc(end)}" aria-describedby="calLigEstado"></label></div>
       <div class="def-botoes"><button type="button" class="btn primary"${ocup} data-toca="nada" data-click="calLigCopiar()">Copiar</button>
@@ -726,7 +732,7 @@ function vCalLigacao(){
   const como=`<section class="card def-bloco"><h3>Como a juntar ao calendário</h3>
     ${apple?`<p class="small"><b>No iPhone, no iPad ou no Mac:</b> toca em «Abrir no calendário» e confirma a subscrição.</p>`:''}
     <p class="small"><b>No Android ou no computador, com o Google Calendar:</b> a app não junta calendários por ligação. Toca em «Copiar», abre calendar.google.com no browser (na versão para computador), e em «Outros calendários», no +, escolhe «A partir do URL» e cola a ligação. Fica no telemóvel, também no calendário da Samsung com a conta Google ligada.</p>
-    <p class="small">O calendário lê a ligação de tempos a tempos, e o Google às vezes só ao fim de umas horas: uma tarefa nova ou mudada pode demorar a aparecer lá. Na app, o Calendário mostra-a logo.</p></section>`;
+    <p class="small">O calendário lê a ligação de tempos a tempos, e o Google às vezes só ao fim de horas, até um dia: o que for novo ou mudar pode demorar a aparecer lá. Na app, o Calendário mostra-o logo.</p></section>`;
   return ligacao+escolha+como;
 }
 linhaDefinicoes({sec:'conta',ordem:40,page:'calendario',label:'Calendário do telemóvel',icon:'cal',sub:calLigResumo,se:calLigVisivel});

@@ -3180,8 +3180,15 @@ esta conta vê: Tarefas (com os Imóveis), Visitas (com as Visitas) e Planeados
 (com os Planeados), cada um com a frase do que leva (definicoes.js:CAL_LEVA).
 Mudar não troca a ligação (PUT /api/conta/calendario): o interruptor muda logo e
 volta ao que era se o servidor recusar; a frase de quem a vê e o resumo da linha
-nas Definições seguem a escolha. Uma ligação nova, e as que já existiam, levam
-só as tarefas; trocar a ligação guarda a escolha.
+nas Definições seguem a escolha. Uma ligação nova leva tudo o que a conta vê (as
+tarefas, as visitas e os planeados, KAN-227), e a página di-lo antes de a criar;
+as que já existiam antes da escolha ficaram só com as tarefas; trocar a ligação
+guarda a escolha. O calendário chama-se só pela marca («Rendorium», ou
+«Rendorium DEV» no dev), leve o que levar: com «· tarefas» lia-se como um
+calendário só de tarefas, e o Google guarda o nome de quando se junta. A linha
+do estado diz quando um calendário a leu pela última vez e que o que mudou
+depois chega lá na leitura seguinte (o Google lê quando quer, às vezes só ao fim
+de um dia, e ignora o REFRESH-INTERVAL).
 
 O iCalendar da ligação (worker/src/lib/calendario-ics.js): RFC 5545 à letra
 (CRLF, linhas dobradas a 75 octetos sem partir o UTF-8, o escape de \ ; , e das

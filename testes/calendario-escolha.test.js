@@ -1,7 +1,8 @@
 // O que a ligação do calendário do telemóvel leva (KAN-240): as tarefas, as
 // visitas marcadas e os planeados, à escolha de quem a tem, guardada com a
-// ligação (migração 0038) e mudada sem a trocar. Uma ligação que já existia
-// fica só com as tarefas; trocar guarda a escolha. Cada evento leva o mínimo:
+// ligação (migração 0038) e mudada sem a trocar. Uma ligação nova leva tudo
+// (KAN-227), uma que já existia fica só com as tarefas, e trocar guarda a
+// escolha; o calendário chama-se só pela marca. Cada evento leva o mínimo:
 // a visita diz «Visita» e o imóvel, com o dia e as horas, e nunca quem visita
 // nem o contacto; um planeado diz o que é pelo tipo («Renda a receber», «IMI,
 // 2.ª prestação», «Condomínio»…) e o imóvel, no dia em que vence, e nunca o
@@ -227,29 +228,35 @@ describe('eventosDaConta, contra a base a sério', () => {
 /* ------------------------------- a rota ---------------------------------- */
 
 describe('a escolha na rota', () => {
-  test('uma ligação nova (e uma que já existia antes da escolha) leva só as tarefas; mudar não troca a ligação', async () => {
+  test('uma ligação nova leva tudo e chama-se pela marca; mudar não troca a ligação, e trocar guarda a escolha (KAN-227)', async () => {
     const env = ambiente();
     const A = await contaCheia(env);
     const criada = await resp(pedir(env, A, '/api/conta/calendario', 'POST', {}));
-    assert.deepEqual(criada.leva, ['tarefas']);
+    assert.deepEqual(criada.leva, ['tarefas', 'visitas', 'planeados'], 'uma ligação nova leva tudo');
+    assert.equal((await env.DB.prepare('SELECT leva FROM calendario_ligacoes').first()).leva, 'tarefas,visitas,planeados');
     const caminho = new URL(criada.endereco).pathname;
     const hash = (await env.DB.prepare('SELECT segredo_hash FROM calendario_ligacoes').first()).segredo_hash;
     const ler = async () => (await pedir(env, null, caminho, 'GET', undefined, { 'CF-Connecting-IP': '10.3.0.' + Math.floor(Math.random() * 250) })).text();
-    assert.doesNotMatch(await ler(), /Visita|Renda/);
-    assert.match(await ler(), /X-WR-CALNAME:Rendorium( DEV)? · tarefas\r\n/);
-
-    const mudou = await resp(pedir(env, A, '/api/conta/calendario', 'PUT', { leva: ['planeados', 'visitas', 'tarefas'] }));
-    assert.equal(mudou.status, 200);
-    assert.deepEqual(mudou.leva, ['tarefas', 'visitas', 'planeados']);
-    assert.equal(mudou.endereco, undefined, 'o endereço não sai');
-    assert.equal((await env.DB.prepare('SELECT segredo_hash FROM calendario_ligacoes').first()).segredo_hash, hash, 'a mesma ligação');
-    const txt = await ler();
+    let txt = await ler();
     assert.match(txt, /SUMMARY:Visita · T2 Lisboa/);
     assert.match(txt, /SUMMARY:Renda a receber · T2 Lisboa · Quarto 2/);
-    assert.match(txt, /X-WR-CALNAME:Rendorium( DEV)?\r\n/, 'com mais do que as tarefas, só a marca');
-    assert.deepEqual((await resp(pedir(env, A, '/api/conta/calendario'))).leva, ['tarefas', 'visitas', 'planeados']);
+    assert.match(txt, /X-WR-CALNAME:Rendorium( DEV)?\r\n/, 'só a marca');
 
-    // trocar guarda a escolha
+    const mudou = await resp(pedir(env, A, '/api/conta/calendario', 'PUT', { leva: ['tarefas'] }));
+    assert.equal(mudou.status, 200);
+    assert.deepEqual(mudou.leva, ['tarefas']);
+    assert.equal(mudou.endereco, undefined, 'o endereço não sai');
+    assert.equal((await env.DB.prepare('SELECT segredo_hash FROM calendario_ligacoes').first()).segredo_hash, hash, 'a mesma ligação');
+    txt = await ler();
+    assert.doesNotMatch(txt, /Visita|Renda/);
+    assert.match(txt, /X-WR-CALNAME:Rendorium( DEV)?\r\n/, 'só com as tarefas, também só a marca (era «· tarefas», e lia-se como um calendário só disso)');
+    assert.doesNotMatch(txt, /· tarefas/);
+    assert.deepEqual((await resp(pedir(env, A, '/api/conta/calendario'))).leva, ['tarefas']);
+
+    // trocar guarda a escolha, mesmo a de menos do que tudo
+    const reduzida = await resp(pedir(env, A, '/api/conta/calendario', 'POST', {}));
+    assert.deepEqual(reduzida.leva, ['tarefas'], 'trocar não a devolve a tudo');
+    assert.equal((await resp(pedir(env, A, '/api/conta/calendario', 'PUT', { leva: ['planeados', 'visitas', 'tarefas'] }))).leva.length, 3);
     const trocada = await resp(pedir(env, A, '/api/conta/calendario', 'POST', {}));
     assert.deepEqual(trocada.leva, ['tarefas', 'visitas', 'planeados']);
     // e nada escolhido é um calendário vazio que continua a servir
@@ -278,7 +285,7 @@ describe('a escolha na rota', () => {
       const r = await resp(pedir(env, A, '/api/conta/calendario', 'PUT', corpo));
       assert.equal(r.status, 400, JSON.stringify(corpo));
     }
-    assert.deepEqual((await resp(pedir(env, A, '/api/conta/calendario'))).leva, ['tarefas'], 'ficou como estava');
+    assert.deepEqual((await resp(pedir(env, A, '/api/conta/calendario'))).leva, ['tarefas', 'visitas', 'planeados'], 'ficou como estava');
     assert.equal((await resp(pedir(env, null, '/api/conta/calendario', 'PUT', { leva: [] }))).status, 401);
     assert.deepEqual(await resp(pedir(env, A, '/api/conta/calendario', 'DELETE')), { status: 200, ativa: false, criadaEm: null, lidaEm: null, leva: null });
   });

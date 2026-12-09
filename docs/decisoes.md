@@ -193,6 +193,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · Puxar para atualizar, da app e em todo o lado (KAN-236)
 - 2026-12-07 · As prestações do IMI pela nota de cada dono (KAN-231)
 - 2026-12-07 · As perguntas frequentes na montra (KAN-243)
+- 2026-12-09 · Uma ligação nova do calendário leva tudo, e chama-se pela marca (KAN-227)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5858,3 +5859,19 @@ metadados, no ecrã #irs, no cartão do guia e no rodapé, e afrouxá-los para u
 a app não faz; quem pergunta pelo IRS tem o ecrã e o guia. Também de fora: preços, testemunhos e números de
 utilizadores, que não existem. A secção vem depois do cartão do guia e logo antes do fecho: as objeções desfazem-se
 imediatamente antes do «Criar conta grátis», e não repetem, encostadas, o «Os dados são teus».
+
+## 2026-12-09 · Uma ligação nova do calendário leva tudo, e chama-se pela marca (KAN-227)
+
+O Martinho juntou a ligação ao Google Calendar e escreveu: «Já reconhece o nome do calendário (mas diz que é Tarefas,
+não deveria ser tudo?)». O calendário chamava-se «Rendorium DEV · tarefas» porque uma ligação nova só levava as
+tarefas: a escolha do KAN-240 guardou-se numa coluna com as tarefas por omissão, e o POST não a escrevia. Uma ligação
+nova passa a levar tudo o que a conta vê (as tarefas, as visitas e os planeados; o que é de um serviço desligado fica
+de fora, como antes), e a página di-lo antes de a criar. As ligações que já existiam antes da escolha continuam só com
+as tarefas, pela razão do KAN-240. O calendário chama-se só pela marca, leve o que levar: o Google guarda o nome de
+quando se junta, por isso um nome que seguisse a escolha ficava para trás, e «· tarefas» com as visitas desligadas
+continuava a ler-se como um calendário só de tarefas.
+
+«Os eventos não aparecem» não era um defeito: o Google leu a ligação às 06:59 e a tarefa ganhou o dia às 07:00. O
+Google lê os calendários por ligação quando quer, às vezes só ao fim de um dia, e ignora o REFRESH-INTERVAL e o
+X-PUBLISHED-TTL do ficheiro; não há maneira de o fazer ler mais cedo. A linha do estado, nas Definições, passa a dizer
+que o que mudou depois da última leitura chega lá na leitura seguinte.
