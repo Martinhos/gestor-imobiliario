@@ -20,7 +20,7 @@ import { chamar, corpoDe, MASTER } from './lib/equipa.js';
 import { caixa } from './lib/kanban-caixa.js';
 import { carregarTudo, repor } from './arnes.js';
 import {
-  chaveDe, numeroDaChave, numeroDoSubticket, numeroDoPai, passosDoTexto, passosDoPaiSegue, SUBTICKETS,
+  chaveDe, numeroDaChave, numeroDoSubticket, numeroDoPai, passosDoTexto, ligacoesDoTexto, passosDoPaiSegue, SUBTICKETS,
 } from '../worker/src/lib/kanban.js';
 import {
   principal, confereLeitura, confereAlvo, textoDoFicheiro, erroDoWrangler, mensagemPorMigrar, ErroKanban, lerQuadro, lerArgumentos, resolucaoPartida,
@@ -172,6 +172,78 @@ describe('o «O que testar» em lista numerada, nos dois lados', () => {
     assert.match(h, /<p class="ms-texto">O que testar:<\/p><ol class="kb-passos"><li>Abre Fisco › Declaração no telemóvel\.<\/li><li>Confirma que o 4\.1/);
     assert.equal(ctx.kbTextoHtml('Sem passos.', 'kb-texto'), '<p class="kb-texto">Sem passos.</p>');
     assert.doesNotMatch(h, /\sstyle=|\son[a-z]+\s*=/i);
+  });
+});
+
+describe('as ligações nos textos dos cartões (KAN-243)', () => {
+  // o texto inteiro, sem ligação nenhuma
+  const soTexto = (t) => [{ texto: t }];
+
+  test('a regra: {texto|/caminho}, {texto|https://…} e um https:// solto, sem a pontuação do fim', () => {
+    assert.deepEqual(ligacoesDoTexto('Abre {a montra|/montra} e lê.'),
+      [{ texto: 'Abre ' }, { texto: 'a montra', href: '/montra', fora: false }, { texto: ' e lê.' }]);
+    assert.deepEqual(ligacoesDoTexto('{ o guia |/guias/declarar-rendas#os-recibos}'),
+      [{ texto: 'o guia', href: '/guias/declarar-rendas#os-recibos', fora: false }]);
+    assert.deepEqual(ligacoesDoTexto('{o teste do Google|https://search.google.com/test/rich-results}'),
+      [{ texto: 'o teste do Google', href: 'https://search.google.com/test/rich-results', fora: true }]);
+    assert.deepEqual(ligacoesDoTexto('Cola https://rendorium.com no teste.'),
+      [{ texto: 'Cola ' }, { texto: 'https://rendorium.com', href: 'https://rendorium.com', fora: true }, { texto: ' no teste.' }]);
+    for (const [t, href, resto] of [
+      ['https://search.google.com/test/rich-results.', 'https://search.google.com/test/rich-results', '.'],
+      ['https://rendorium.com»', 'https://rendorium.com', '»'],
+      ['https://x.pt/a),', 'https://x.pt/a', '),'],
+      ['https://x.pt/"onmouseover=1', 'https://x.pt/', '"onmouseover=1'],
+    ]) assert.deepEqual(ligacoesDoTexto(t), [{ texto: href, href, fora: true }, { texto: resto }], t);
+    assert.deepEqual(ligacoesDoTexto('a {um|/a} b {dois|/b}'),
+      [{ texto: 'a ' }, { texto: 'um', href: '/a', fora: false }, { texto: ' b ' }, { texto: 'dois', href: '/b', fora: false }]);
+    assert.deepEqual(ligacoesDoTexto(''), []);
+    assert.deepEqual(ligacoesDoTexto(null), []);
+  });
+
+  test('o que não é ligação fica texto: outro sítio, http, javascript, uma âncora, um texto vazio', () => {
+    for (const t of ['{x|//mal.pt}', '{x|javascript:alert(1)}', '{x|http://x.pt}', 'http://x.pt', 'javascript:alert(1)',
+      '{x|#id}', '{ |/montra}', 'https://', 'https://.', '{x|/a b}', 'ftp://x.pt', 'Versão 2. Sem nada.']) {
+      assert.deepEqual(ligacoesDoTexto(t), soTexto(t), t);
+    }
+  });
+
+  test('o back office tem a mesma função, letra a letra, e escreve as ligações nos parágrafos e nos passos', () => {
+    const ctx = caixa();
+    assert.equal(ctx.kbLigacoesDoTexto.toString().replace(/^function kbLigacoesDoTexto\b/, 'function F'),
+      ligacoesDoTexto.toString().replace(/^function ligacoesDoTexto\b/, 'function F'));
+    for (const t of ['Abre {a montra|/montra}.', 'https://x.pt/a.', '{x|//mal.pt}', '']) {
+      assert.deepEqual(JSON.parse(JSON.stringify(ctx.kbLigacoesDoTexto(t))), ligacoesDoTexto(t), t);
+    }
+    const h = ctx.kbTextoHtml('Vê {a montra|/montra}.\n\nO que testar: 1. Abre {a montra|/montra} no telemóvel. 2. Cola https://rendorium.com no {teste|https://search.google.com/test/rich-results}.', 'kb-texto');
+    assert.match(h, /<p class="kb-texto">Vê <a class="kb-ligacao" href="\/montra">a montra<\/a>\.<\/p>/, 'no parágrafo, no mesmo separador');
+    assert.match(h, /<li>Abre <a class="kb-ligacao" href="\/montra">a montra<\/a> no telemóvel\.<\/li>/, 'num passo');
+    assert.match(h, /<a class="kb-ligacao" href="https:\/\/rendorium\.com" target="_blank" rel="noopener noreferrer">https:\/\/rendorium\.com<\/a>/, 'fora, num separador novo');
+    assert.match(h, /<a class="kb-ligacao" href="https:\/\/search\.google\.com\/test\/rich-results" target="_blank" rel="noopener noreferrer">teste<\/a>\.<\/li>/);
+    assert.equal(ctx.kbTextoHtml('{<b>x</b>|/montra} <i>y</i>', 'kb-texto'),
+      '<p class="kb-texto"><a class="kb-ligacao" href="/montra">&lt;b&gt;x&lt;/b&gt;</a> &lt;i&gt;y&lt;/i&gt;</p>', 'o texto escapado, também dentro da ligação');
+    assert.doesNotMatch(h, /\sstyle=|\son[a-z]+\s*=/i);
+  });
+
+  test('a pílula tem a mesma função, letra a letra, e escreve as ligações na descrição, na resolução e nos comentários', () => {
+    assert.equal(app.qaLigacoesDoTexto.toString().replace(/^function qaLigacoesDoTexto\b/, 'function F'),
+      ligacoesDoTexto.toString().replace(/^function ligacoesDoTexto\b/, 'function F'));
+    for (const t of ['Abre {a montra|/montra}.', 'https://x.pt/a.', '{x|//mal.pt}', '']) {
+      assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext('qaLigacoesDoTexto(' + JSON.stringify(t) + ')', app.__ctx))), ligacoesDoTexto(t), t);
+    }
+    const h = app.qaHtmlTexto('Vê {a montra|/montra}.\n\nO que testar: 1. Abre {a montra|/montra} no telemóvel. 2. Cola https://rendorium.com no teste.', 'qa-ver-txt');
+    assert.match(h, /<p class="qa-ver-txt">Vê <a class="qa-ligacao" href="\/montra">a montra<\/a>\.<\/p>/, 'no parágrafo, no mesmo separador');
+    assert.match(h, /<li>Abre <a class="qa-ligacao" href="\/montra">a montra<\/a> no telemóvel\.<\/li>/, 'num passo');
+    assert.match(h, /<li>Cola <a class="qa-ligacao" href="https:\/\/rendorium\.com" target="_blank" rel="noopener noreferrer">https:\/\/rendorium\.com<\/a> no teste\.<\/li>/, 'fora, num separador novo');
+    assert.equal(app.qaHtmlTexto('{<b>x</b>|/montra} <i>y</i>', ''),
+      '<p><a class="qa-ligacao" href="/montra">&lt;b&gt;x&lt;/b&gt;</a> &lt;i&gt;y&lt;/i&gt;</p>', 'o texto escapado, também dentro da ligação');
+    const t = { id: 'q1', cartao: 'KAN-9', ticket: true, status: 'human-tests', titulo: 'Um', body: 'Na {montra|/montra}.', resolution: 'Vê https://rendorium.com.',
+      resolved_at: 1, created_at: 1, autor: { id: 'x', nome: 'Rita' } };
+    const topo = app.qaHtmlTopo(t);
+    assert.match(topo, /<a class="qa-ligacao" href="\/montra">montra<\/a>/, 'a descrição');
+    assert.match(topo, /<a class="qa-ligacao" href="https:\/\/rendorium\.com" target="_blank"/, 'a resolução');
+    const coms = app.qaHtmlListaComentarios([{ autor: { nome: 'Claude' }, texto: 'O {guia|/guias/declarar-rendas}.', created_at: 1 }]);
+    assert.match(coms, /<a class="qa-ligacao" href="\/guias\/declarar-rendas">guia<\/a>/, 'um comentário');
+    assert.doesNotMatch(h + topo + coms, /\sstyle=|\son[a-z]+\s*=/i);
   });
 });
 

@@ -6053,6 +6053,8 @@ p.qa-quem{margin:0}
 .qa-passos{margin:0;padding:0 0 0 1.7em;display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;line-height:1.45}
 .qa-passos>li{padding-left:2px}
 .qa-passos>li::marker{font-weight:650;font-variant-numeric:tabular-nums}
+/* as ligações nos textos dos cartões (KAN-243, qa.js:qaComLigacoes): sublinhadas, para se verem também no escuro forçado do Samsung */
+.qa-ligacao{color:var(--accent);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .qa-com .qa-passos{font-size:14.5px}
 /* O subticket diz de quem é numa linha discreta logo debaixo do cabeçalho
    (cloud/qa.js:qaHtmlDoPai, KAN-163: o retângulo grande de antes saiu):

@@ -185,6 +185,36 @@ export function passosDoTexto(texto) {
   return algum ? blocos : null;
 }
 
+/* As ligações de um texto do cartão (KAN-243: «Porque é que estes tickets
+   não têm link para a montra»): «{texto|/caminho}» é uma ligação com esse
+   texto para uma página da app (o mesmo endereço: a montra, um guia),
+   «{texto|https://…}» uma para fora, e um endereço https:// solto também,
+   com o próprio endereço por texto e sem a pontuação que o fecha (. , ; : !
+   ? » e o parêntese). Nada mais é ligação: um caminho com duas barras
+   (outro sítio), o http:, o javascript:, um {…|#id}. É a regra única da
+   pílula e do back office, como a passosDoTexto: as cópias
+   qaLigacoesDoTexto (web/cloud/qa.js) e kbLigacoesDoTexto
+   (worker/src/equipa-kanban.js), letra a letra, presas pelo
+   testes/kanban-subtickets.test.js; por isso é ES5, sem crases nem cifrões.
+   Recebe: texto — o texto (qualquer valor).
+   Devolve: os pedaços, pela ordem, cada um {texto} ou {texto, href, fora}
+   (fora: true num https, que abre num separador novo); [] num texto vazio. */
+export function ligacoesDoTexto(texto) {
+  var t = String(texto == null ? '' : texto), out = [], i = 0, m;
+  var re = /\{([^{}|\n]+)\|(\/(?!\/)[^\s{}|]*|https:\/\/[^\s{}|]+)\}|https:\/\/[^\s<>"'{}|]+/g;
+  while ((m = re.exec(t))) {
+    var nome = m[1] ? m[1].trim() : '';
+    var href = m[1] ? m[2] : m[0].replace(/[.,;:!?»)]+$/, '');
+    if (href.length < (href.charAt(0) === '/' ? 1 : 9) || (m[1] && !nome)) continue;
+    if (m.index > i) out.push({ texto: t.slice(i, m.index) });
+    out.push({ texto: m[1] ? nome : href, href: href, fora: href.charAt(0) !== '/' });
+    i = m[1] ? re.lastIndex : m.index + href.length;
+    re.lastIndex = i;
+  }
+  if (i < t.length) out.push({ texto: t.slice(i) });
+  return out;
+}
+
 /* A coluna para onde vai o cartão de uma origem que chegou a um estado.
    Recebe: tipo — 'qa' ou 'pedido'; estado — num ticket de QA, a coluna (ou
    uma de QA_MARCAS); num pedido, um de ESTADOS_DO_PEDIDO.
