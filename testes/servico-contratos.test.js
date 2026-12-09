@@ -247,24 +247,24 @@ describe('o desenho de 2026-10: a lista, a ficha e a folha do PDF', () => {
     // as escolhas do chip do estado, com quantos há em cada uma
     const chips = (h) => {
       const pop = h.slice(h.indexOf('id="pop_lfc_lcts_st"'), h.indexOf('</div>', h.indexOf('id="pop_lfc_lcts_st"')));
-      const NOME = { 'Todos os estados': 'todos', 'Em vigor': 'on', 'Por começar': 'fut', Terminados: 'off' };
+      const NOME = { 'Todos os estados': 'todos', 'Em vigor': 'on', 'Por começar': 'fut', Terminados: 'off', Inativos: 'ina' };
       return [...pop.matchAll(/<span>([^<·]+) · (\d+)<\/span>/g)].map((m) => NOME[m[1].trim()] + ':' + m[2]).join(' ');
     };
     const linhas = (h) => (h.match(/class="ct-linha"/g) || []).length;
     // sem foco: os quatro com imóvel (o órfão não aparece, e por isso não conta)
     let h = app.vContracts();
     assert.equal(linhas(h), 4);
-    assert.equal(chips(h), 'todos:4 on:2 fut:0 off:2');
+    assert.equal(chips(h), 'todos:4 on:2 fut:0 off:2 ina:0');
     // com o Rui em foco, só o T2 Lisboa: os chips contam o que a lista tem
     app.ownerFilter = 'O1';
     h = app.vContracts();
     assert.equal(linhas(h), 2);
-    assert.equal(chips(h), 'todos:2 on:1 fut:0 off:1', 'os chips contam só os contratos do âmbito');
+    assert.equal(chips(h), 'todos:2 on:1 fut:0 off:1 ina:0', 'os chips contam só os contratos do âmbito');
     app.lf('lcts').st = 'off';
     h = app.vContracts();
     assert.equal(linhas(h), 1);
     assert.match(h, /Aplicam-se ao mexer · 1 contrato</, 'o «N contratos» do painel é o número de linhas que se veem');
-    assert.equal(chips(h), 'todos:2 on:1 fut:0 off:1');
+    assert.equal(chips(h), 'todos:2 on:1 fut:0 off:1 ina:0');
     app.lf('lcts').st = '';
   });
 

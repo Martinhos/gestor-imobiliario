@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 113,
+    data: '2026-12-09',
+    titulo: 'Contratos inativos',
+    seccoes: [
+      {
+        titulo: 'Contratos e inquilinos',
+        afeta: ['contratos'],
+        itens: [
+          'Um contrato desligado antes de começar aparece como «Inativo», e não como «Terminado», porque nunca esteve em vigor. Continua «Inativo» depois de passar o dia de início. Um contrato que esteve em vigor e foi desligado continua «Terminado».',
+          'O filtro do estado, na lista dos contratos, tem também «Inativos».',
+        ],
+      },
+    ],
+  },
+  {
     v: 112,
     data: '2026-12-09',
     titulo: 'O calendário do telemóvel leva tudo',

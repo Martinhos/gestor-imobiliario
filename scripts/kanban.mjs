@@ -2282,7 +2282,7 @@ export function filaParaJson(fila, a, local) {
       bloqueadoPor: det.bloqueadoPor,
       anexos: det.anexos.map((x) => Object.assign({}, x, { comando: comandoDoAnexo(k.chave, x.id, local) })),
       origem: det.origem ? Object.assign({}, det.origem, {
-        script: det.origem.tipo === 'qa' ? 'scripts/kanban.mjs' : 'scripts/ticket.mjs', skill: det.origem.tipo === 'qa' ? 'kanban' : 'ticket',
+        script: det.origem.tipo === 'qa' ? 'scripts/kanban.mjs' : 'scripts/ticket.mjs', skill: 'ticket',
         comando: comandoDaOrigem(det.origem, local, 'comecar', k.chave),
         captura: det.origem.ticket && det.origem.ticket.imagem ? comandoDoAnexo(k.chave, 'captura', local) : null,
       }) : null,

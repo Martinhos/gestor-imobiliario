@@ -226,12 +226,13 @@ function pesNumeroEstrangeiro(nif,pais){
 }
 /* Uma linha de contrato na ficha de um inquilino: onde, desde e até quando,
    a renda e — num contrato em vigor — o estado da renda. Toca para abrir o
-   contrato, a quem o cargo deixa ver.
+   contrato, a quem o cargo deixa ver. Um anterior que nunca esteve em vigor
+   (registos.js:ctNuncaEmVigor) não terminou: diz «inativo» e as datas que tinha.
    Recebe: c — o contrato; modo — 'ativo', 'futuro' ou 'findo'.
    Devolve: o HTML da linha. */
 function pesLinhaContrato(c,modo){
   const ver=servicoLigado('contracts')&&pode(c.propertyId,'contract.view');
-  const datas=modo==='futuro'?(c.start?'a partir de '+dPT(c.start):''):modo==='findo'?(c.end?'terminou a '+dPT(c.end):''):
+  const datas=modo==='futuro'?(c.start?'a partir de '+dPT(c.start):''):modo==='findo'?(ctNuncaEmVigor(c)?['inativo',c.start?'de '+dPT(c.start)+(c.end?' a '+dPT(c.end):''):''].filter(Boolean).join(' · '):c.end?'terminou a '+dPT(c.end):''):
     [c.start?'desde '+dPT(c.start):'',c.end?'até '+dPT(c.end):''].filter(Boolean).join(' · ');
   const r=modo==='ativo'?pesRenda(c):null;
   /* as rendas por receber, cada uma com o seu valor — o resto de uma paga só

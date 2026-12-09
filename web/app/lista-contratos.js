@@ -32,7 +32,7 @@ function pintarRendasDosGrupos(){
 }
 /* Os chips do filtro rápido pelo estado: o valor do filtro «st» (o mesmo do
    seletor do painel) e o rótulo do chip. */
-const CT_ESTADOS_RAPIDOS=[['','Todos'],['on','Em vigor'],['fut','Por começar'],['off','Terminados']];
+const CT_ESTADOS_RAPIDOS=[['','Todos'],['on','Em vigor'],['fut','Por começar'],['off','Terminados'],['ina','Inativos']];
 /* Os tipos de prazo (prazos.js:prazosDe) cuja chave traz o id do contrato
    logo a seguir ao tipo («oposicao:<id>:<data>»). Os recibos trazem o id do
    movimento, e chegam ao contrato por ele. O «elementos» é o registo dos
@@ -67,8 +67,8 @@ function vContracts(){
   /* a origem segue o imóvel do contrato: o filtro e as secções (vistas.js:lfOrigem, vistas.js:listaPorOrigem) */
   const deOrigem=c=>origemDaCasa(c.propertyId),org=lfOrigem(K,base,deOrigem),noFiltro=org.filtra(base);
   /* as contagens do estado: os contratos do âmbito que passam os outros filtros (a origem incluída), por estado */
-  const semEstado=Object.assign({},s,{st:''}),conta={'':0,on:0,fut:0,off:0};
-  noFiltro.forEach(c=>{if(!ctFMatch(c,semEstado))return;conta['']++;const e=ctEstado(c);conta[e==='ativo'?'on':e==='futuro'?'fut':'off']++});
+  const semEstado=Object.assign({},s,{st:''}),conta={'':0,on:0,fut:0,off:0,ina:0};
+  noFiltro.forEach(c=>{if(!ctFMatch(c,semEstado))return;conta['']++;const e=ctEstadoVisivel(c);conta[e==='ativo'?'on':e==='futuro'?'fut':e==='inativo'?'ina':'off']++});
   const head=ctChipsHtml(conta,s,noFiltro.filter(c=>ctFMatch(c,s)).length,cgs,org.campo(base.filter(c=>ctFMatch(c,s)),ORIGEM_CONTRATOS.rot));
   const ctx=ctContextoDaLista();
   /* os contratos que passam, imóvel a imóvel pela ordem do âmbito e, dentro
@@ -202,13 +202,15 @@ function ctAvisos(c,p,ctx){
 }
 /* O selo do estado de um contrato: «Em vigor» a verde (com quantos dias
    faltam, quando o fim está a menos de meio ano), «Por começar» a cobalto,
-   «Terminado» a cinzento — as cores do contrato visual.
+   «Terminado» a cinzento — as cores do contrato visual —, e «Inativo», também
+   a cinzento, num desligado que nunca esteve em vigor (registos.js:ctNuncaEmVigor).
    Recebe: c — o contrato.
    Devolve: {txt, cor} — cor é a classe do .badge. */
 function ctSeloDoEstado(c){
-  const e=ctEstado(c);
+  const e=ctEstadoVisivel(c);
   if(e==='futuro')return {txt:'Por começar',cor:''};
   if(e==='terminado')return {txt:'Terminado',cor:'grey'};
+  if(e==='inativo')return {txt:'Inativo',cor:'grey'};
   const d=c.end?pzDias(c.end):null;
   return {txt:'Em vigor'+(d!=null&&d>=0&&d<=180?(d===0?' · acaba hoje':d===1?' · falta 1 dia':' · faltam '+d+' dias'):''),cor:'in'};
 }
@@ -232,23 +234,26 @@ function resumoDosContratos(){
   return [vigor?vigor+' em vigor':'',acabar?acabar+' a acabar':'',futuro?futuro+' por começar':''].filter(Boolean).join(' · ');
 }
 /* O período de um contrato numa linha curta, para o telemóvel: até quando,
-   desde quando, quando começa ou quando terminou.
+   desde quando, quando começa ou quando terminou; num inativo, que nunca
+   terminou, as datas que tinha (ctPeriodo).
    Recebe: c — o contrato.
    Devolve: o texto (por escapar). */
 function ctPeriodoCurto(c){
-  const e=ctEstado(c);
+  const e=ctEstadoVisivel(c);
   if(e==='futuro')return c.start?'começa a '+dPT(c.start):'por começar';
   if(e==='terminado')return c.end&&c.end<=today()?'terminou a '+dPT(c.end):'terminado';
+  if(e==='inativo')return ctPeriodo(c);
   return c.end?'até '+dPT(c.end):c.start?'desde '+dPT(c.start):'sem datas';
 }
 /* O período inteiro, para a coluna da tabela: início – fim, ou só o que há.
    Sem fim, um contrato que ainda não começou «começa a» (e não «desde» uma
-   data que ainda não chegou, ao lado do selo «Por começar»).
+   data que ainda não chegou, ao lado do selo «Por começar»), e um inativo
+   «de», que nunca esteve em vigor desde dia nenhum.
    Recebe: c — o contrato.
    Devolve: o texto (por escapar). */
 function ctPeriodo(c){
   if(c.start&&c.end)return dPT(c.start)+' – '+dPT(c.end);
-  if(c.start)return (ctEstado(c)==='futuro'?'começa a ':'desde ')+dPT(c.start);
+  if(c.start){const e=ctEstadoVisivel(c);return (e==='futuro'?'começa a ':e==='inativo'?'de ':'desde ')+dPT(c.start)}
   return c.end?'até '+dPT(c.end):'Sem datas';
 }
 /* O estado de um contrato perante a AT, num selo: declarado a verde (com o
@@ -314,11 +319,11 @@ function ctCabecalhoDaTabela(){
     <span class="ct-c-imp">Imposto</span><span class="ct-c-liq">Líquida</span><span class="ct-c-at">Perante a AT · avisos</span><span class="ct-c-seta"></span></div>`;
 }
 /* O campo do estado, o primeiro chip rápido dos contratos e o primeiro
-   seletor do painel (vistas.js:lfCabeca): Em vigor, Por começar e Terminados,
-   cada um com quantos há nos imóveis do âmbito entre os que passam os outros
+   seletor do painel (vistas.js:lfCabeca): Em vigor, Por começar, Terminados e
+   Inativos (os desligados que nunca estiveram em vigor), cada um com quantos há nos imóveis do âmbito entre os que passam os outros
    filtros («Em vigor · 3»), e o «Todos os estados» com todos eles. O chip
    ligado diz o estado sem a contagem.
-   Recebe: conta — {'', on, fut, off: quantos}.
+   Recebe: conta — {'', on, fut, off, ina: quantos}.
    Devolve: o campo {chave, nome, opcoes, curto, rapido, aplicar}. */
 function ctCampoEstado(conta){
   return {chave:'st',nome:'Estado',curto:'Todos',rapido:true,aplicar:ctFiltroRapido,
@@ -334,7 +339,7 @@ function ctCampoEstado(conta){
    quando a lista tem contratos de duas origens (vistas.js:lfOrigem), que é
    também um chip. Tocar filtra logo, sem «Aplicar». A seleção de vários entra
    pelo «Selecionar vários» do cabeçalho (cloud/selecao-listas.js:selLCabecalho).
-   Recebe: conta — {'', on, fut, off: quantos}; s — o estado dos filtros
+   Recebe: conta — {'', on, fut, off, ina: quantos}; s — o estado dos filtros
    (lf('lcts')); n — quantos contratos passam os filtros; cgs — os grupos de
    contratos; origem (opcional) — o campo «Origem» já montado, ou null.
    Devolve: o HTML da barra, do painel e dos chips. */
@@ -360,7 +365,7 @@ function ctRodapeDaLista(s){
   if(s.st==='on'&&!s.g&&!String(s.q||'').trim()){
     const sem=visiveis().filter(p=>ctNoImovel(p.id,s.p)&&(!s.or||origemDaCasa(p.id)===s.or)&&p.use==='investimento'&&!activeContracts(p.id).length);
     if(sem.length){
-      const term=sem.some(p=>contractsOf(p.id).some(c=>ctEstado(c)==='terminado'));
+      const term=sem.some(p=>contractsOf(p.id).some(c=>ctEstadoVisivel(c)==='terminado'));
       out+=`<p class="small ct-sem-vigor">${esc(listaE(sem.map(p=>p.name)))} ${sem.length===1?'não tem':'não têm'} contrato em vigor${term?` · <button type="button" class="ct-ligacao" data-toca="vista" data-click="ctFiltroRapido('off')">ver terminados</button>`:''}</p>`;
     }
   }
@@ -393,7 +398,8 @@ function ctFMatch(c,s){
      rótulo errado */
   if(s.st==='on'&&ctEstado(c)!=='ativo')return false;
   if(s.st==='fut'&&ctEstado(c)!=='futuro')return false;
-  if(s.st==='off'&&ctEstado(c)!=='terminado')return false;
+  if(s.st==='off'&&ctEstadoVisivel(c)!=='terminado')return false;
+  if(s.st==='ina'&&ctEstadoVisivel(c)!=='inativo')return false;
   if(s.g){const g=grp(s.g);if(!g||(g.ids||[]).indexOf(c.id)<0)return false}
   const p=prop(c.propertyId),ts=ctTenants(c);
   return lfHit('lcts',[ctName(c),c.name,p?p.name:'',c.roomId&&p?roomName(p,c.roomId):'',c.iban,c.notes,String(c.rent),
