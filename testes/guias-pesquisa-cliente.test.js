@@ -17,16 +17,18 @@
 //
 // O script corre num DOM falso feito aqui, com o relógio, o fetch, o history
 // e o location injetados, como o testes/guia-minuta-tipo.test.js corre o
-// /paginas/guia.js. E corre também como sai do worker empacotado: o wrangler
-// usa o esbuild com keepNames, que mete __name(f, 'nome') dentro das funções
-// que o script copia pelo .toString(); sem o __name do script, a primeira
-// pesquisa no browser rebentava, e só se via depois de empacotar.
+// /paginas/guia.js. E corre também com as funções do núcleo como saem do
+// worker empacotado: o wrangler usa o esbuild com keepNames, que mete
+// __name(f, 'nome') dentro delas e renomeia as que colidem com outras do
+// worker (normalizar2); sem o que o script faz a isso, a primeira pesquisa no
+// browser rebentava, e só se via depois de empacotar. A bateria corre sem
+// dependências, por isso o que o esbuild faz reproduz-se aqui à mão, tal como
+// se viu no script servido pelo wrangler dev.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { build } from 'esbuild';
 
-import { GUIAO_PESQUISA_GUIAS, indiceEmJson } from '../worker/src/guias/pesquisa-cliente.js';
+import { GUIAO_PESQUISA_GUIAS, guiaoComONucleo, indiceEmJson } from '../worker/src/guias/pesquisa-cliente.js';
 import { FUNCOES_DO_CLIENTE, indiceDaPesquisa, procurar, temasDosGuias } from '../worker/src/guias/pesquisa.js';
 import { GUIAS } from '../worker/src/guias/indice.js';
 import { recursoDePagina } from '../worker/src/paginas-recursos.js';
@@ -344,6 +346,23 @@ function doServidorPara(op) {
   return { vistos, escondidos: procurar(INDICE, { ordem: op.ordem, mes: op.mes }).map((e) => e.slug).filter((s) => !vistos.includes(s)) };
 }
 
+/* As funções do núcleo como o esbuild do wrangler (keepNames) as deixa: o
+   nome mudado das que colidem com outras do worker, também nas chamadas, um
+   __name(…) dentro do corpo (como o «const porFixo = __name((a, b) => …,
+   "porFixo")» do procurar servido pelo wrangler dev) e o .name de antes.
+   Recebe: funcoes — as funções; nomes — {antigo: novo}.
+   Devolve: as funções novas (só para o .toString(); nunca se chamam). */
+function comoOEsbuild(funcoes, nomes) {
+  return funcoes.map((f) => {
+    let texto = f.toString();
+    for (const [antigo, novo] of Object.entries(nomes)) texto = texto.replace(new RegExp('\\b' + antigo + '\\b', 'g'), novo);
+    texto = texto.replace('{', '{\n  const marca = /* @__PURE__ */ __name(() => 0, "marca");');
+    const g = new Function(texto + '\nreturn ' + /function\s+([\w$]+)/.exec(texto)[1] + ';')();
+    Object.defineProperty(g, 'name', { value: f.name });
+    return g;
+  });
+}
+
 /* -------------------------------- os testes -------------------------------- */
 
 describe('o script e o índice', () => {
@@ -358,29 +377,10 @@ describe('o script e o índice', () => {
     assert.doesNotMatch(GUIAO_PESQUISA_GUIAS, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\.style\b|\beval\s*\(|new Function|addEventListener\(\s*['"]scroll/);
   });
 
-  test('empacotado como o wrangler o empacota (esbuild, keepNames), o script pesquisa na mesma', async () => {
-    // o registo dos guias fica de fora (o script não o leva; o das regras do IRS
-    // não troca a global que este processo já tem, e o pacote ficava sem elas)
-    const semGuias = { name: 'sem-guias', setup(b) {
-      b.onResolve({ filter: /[\\/]indice\.js$/ }, () => ({ path: 'indice', namespace: 'sem-guias' }));
-      b.onLoad({ filter: /.*/, namespace: 'sem-guias' }, () => ({ contents: 'export const GUIAS = [];' }));
-    } };
-    // no worker há outras funções com os nomes do núcleo (um normalizar, pelo menos), e o
-    // esbuild renomeia as do núcleo; aqui a colisão é posta de propósito, para não depender delas
-    // (quem entra primeiro no pacote fica com o nome: o módulo das colisões vai à frente)
-    const colisoes = { name: 'colisoes', setup(b) {
-      b.onResolve({ filter: /^colisoes$/ }, () => ({ path: 'colisoes', namespace: 'colisoes' }));
-      b.onLoad({ filter: /.*/, namespace: 'colisoes' }, () => ({ contents: "function normalizar(t) { return 'outro ' + t; }\n" +
-        'function procurar() { return []; }\nglobalThis.__colisoesDoTeste = [normalizar(1), procurar()];\n' }));
-    } };
-    const entrada = "import 'colisoes';\nexport { GUIAO_PESQUISA_GUIAS } from './worker/src/guias/pesquisa-cliente.js';\n";
-    const r = await build({ stdin: { contents: entrada, resolveDir: process.cwd(), loader: 'js' }, bundle: true, format: 'esm',
-      platform: 'neutral', keepNames: true, write: false, logLevel: 'silent', plugins: [colisoes, semGuias] });
-    const empacotado = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
-    delete globalThis.__colisoesDoTeste;
-    const guiao = empacotado.GUIAO_PESQUISA_GUIAS;
-    assert.match(guiao, /__name\(/, 'controlo: o esbuild meteu o __name nas funções copiadas');
-    assert.match(guiao, /function (?:normalizar|procurar)\d+\(/, 'controlo: o esbuild renomeou funções do núcleo');
+  test('com as funções como o esbuild do wrangler as deixa (__name e nomes mudados), o script pesquisa na mesma', async () => {
+    const guiao = guiaoComONucleo(comoOEsbuild(FUNCOES_DO_CLIENTE, { normalizar: 'normalizar2', procurar: 'procurar2' }));
+    assert.match(guiao, /__name\(/, 'controlo: as funções levam o __name');
+    assert.match(guiao, /function normalizar2\(/, 'controlo: e o normalizar mudou de nome');
     assert.doesNotMatch(GUIAO_PESQUISA_GUIAS, /o esbuild renomeou/, 'sem empacotar, os nomes são os do código');
     const p = paginaTodos();
     const { relogio, urls } = correrScript(p.doc, { guiao });

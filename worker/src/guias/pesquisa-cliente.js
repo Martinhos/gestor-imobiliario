@@ -513,15 +513,23 @@ function nomeDeclarado(f) {
    função que o esbuild renomeou por colidir com outra do worker
    (normalizar2) ganha também o nome com que o resto do script a chama. Sem
    isto, a pesquisa rebentava no browser com um ReferenceError, e só depois
-   de empacotar. */
-export const GUIAO_PESQUISA_GUIAS = '(function () {\n  \'use strict\';\n\n' +
-  '  // o esbuild do wrangler (keepNames) deixa __name(f, \'nome\') nas funções do núcleo; aqui só devolve a função\n' +
-  '  var __name = function (f) { return f; };\n\n  // o núcleo da pesquisa, igual ao do servidor (guias/pesquisa.js)\n' +
-  FUNCOES_DO_CLIENTE.map((f) => f.toString()).join('\n\n') + '\n' +
-  FUNCOES_DO_CLIENTE.map((f, k) => (nomeDeclarado(f) === NOMES_DO_NUCLEO[k] ? ''
-    : '  // o esbuild renomeou ' + NOMES_DO_NUCLEO[k] + '; o resto do script chama-a pelo nome do código\n' +
-      '  var ' + NOMES_DO_NUCLEO[k] + ' = ' + nomeDeclarado(f) + ';\n')).join('') +
-  RESTO_DO_GUIAO + '})();\n';
+   de empacotar.
+   Recebe: funcoes — as funções do núcleo, pela ordem de NOMES_DO_NUCLEO (as
+   de FUNCOES_DO_CLIENTE; os testes dão-lhe as mesmas como o esbuild as deixa).
+   Devolve: o JavaScript do script. */
+export function guiaoComONucleo(funcoes) {
+  return '(function () {\n  \'use strict\';\n\n' +
+    '  // o esbuild do wrangler (keepNames) deixa __name(f, \'nome\') nas funções do núcleo; aqui só devolve a função\n' +
+    '  var __name = function (f) { return f; };\n\n  // o núcleo da pesquisa, igual ao do servidor (guias/pesquisa.js)\n' +
+    funcoes.map((f) => f.toString()).join('\n\n') + '\n' +
+    funcoes.map((f, k) => (nomeDeclarado(f) === NOMES_DO_NUCLEO[k] ? ''
+      : '  // o esbuild renomeou ' + NOMES_DO_NUCLEO[k] + '; o resto do script chama-a pelo nome do código\n' +
+        '  var ' + NOMES_DO_NUCLEO[k] + ' = ' + nomeDeclarado(f) + ';\n')).join('') +
+    RESTO_DO_GUIAO + '})();\n';
+}
+
+// o script que se serve em /paginas/guias-pesquisa.js
+export const GUIAO_PESQUISA_GUIAS = guiaoComONucleo(FUNCOES_DO_CLIENTE);
 
 // o JSON do índice, feito uma vez por isolado (os guias não mudam com o worker a correr)
 let jsonDoIndice = null;
