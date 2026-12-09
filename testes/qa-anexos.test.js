@@ -192,7 +192,9 @@ describe('os anexos da pílula no servidor (KAN-165)', () => {
     assert.equal((await pedir(env, a, '/api/qa/' + chave + '/anexos/' + r.anexo.id)).status, 200);
     const conv = await resp(pedir(env, a, '/api/qa/' + chave + '/comentarios'));
     assert.deepEqual(conv.anexos.map((x) => x.nome), ['log.pdf']);
-    const pedido = await (await chamar(env, MASTER, 'POST', '/api/equipa/kanban/cartoes', { tipo: 'tarefa', titulo: 'Um pedido', etiquetas: ['suporte'] })).json();
+    const pedido = await (await chamar(env, MASTER, 'POST', '/api/equipa/kanban/cartoes', { tipo: 'historia', titulo: 'Um pedido', etiquetas: ['suporte'] })).json();
+    // é de um pedido pela origem, que só a sincronização põe (KAN-238: a etiqueta não chega)
+    await env.DB.prepare("UPDATE kanban_cartoes SET origem_tipo = 'pedido', origem_id = 'p1' WHERE numero = ?").bind(Number(pedido.cartao.chave.slice(4))).run();
     assert.equal((await anexar(env, a, pedido.cartao.chave, PDF, { nome: 'x.pdf' })).status, 404);
   });
 

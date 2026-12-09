@@ -46,10 +46,11 @@ import {
 const CHAVE_DO_CARTAO = /^KAN-[1-9]\d{0,8}(?:-[1-9]\d{0,2})?$/i;
 
 /* O cartão k é de um pedido de uma pessoa (o texto que ela escreveu na
-   Ajuda): o que a sincronização criou (origem 'pedido') ou um com a etiqueta
-   suporte (os que a skill ticket faz à mão). A condição em SQL, sobre o
-   cartão com o nome k. */
-const DE_PEDIDO = "(COALESCE(k.origem_tipo, '') = 'pedido' OR EXISTS (SELECT 1 FROM kanban_etiquetas e WHERE e.cartao_id = k.id AND e.etiqueta = 'suporte'))";
+   Ajuda): o que a sincronização criou, com a origem 'pedido'. Só a origem
+   decide, como no scripts/kanban.mjs: a etiqueta suporte é uma área como as
+   outras, e um cartão do Claude ou da equipa com ela abre inteiro na pílula
+   (KAN-238). A condição em SQL, sobre o cartão com o nome k. */
+const DE_PEDIDO = "(COALESCE(k.origem_tipo, '') = 'pedido')";
 
 // As gravidades que um ticket pode ter; qualquer outra coisa fica sem nenhuma.
 const GRAVIDADES = ['bloqueia', 'incomoda', 'detalhe'];
