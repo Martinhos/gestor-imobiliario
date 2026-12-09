@@ -9614,6 +9614,27 @@ A fazer), a janela passa ao que ficou no lugar dele — no último, ao anterior;
 sem nenhum, volta à lista —, e o aviso diz a chave do que saiu; com uma
 resposta por enviar, a janela fica e diz porquê (cloud/qa.js:qaSeguirDepois).
 
+Passar de ticket não pisca (KAN-245: «Na app, os modais dos tickets fazem muito
+flicker»). O que a janela já sabe de cada item (os comentários, os anexos, a
+captura e as miniaturas, em object URLs) fica numa guarda
+(cloud/qa.js:qaGuardaNova), partilhada pela lista e pelos tickets abertos por
+cima dela (cloud/qa.js:qaGuardaPartilhada), com até 12 itens (os mais velhos
+saem: cloud/qa.js:qaAparar). O corpo e o vizinho do deslize saem dela
+(cloud/qa.js:qaHtmlTicket): voltar a um ticket já visto, ou abri-lo outra vez da
+lista, mostra-o logo inteiro, e os comentários pedem-se de novo por trás. Cada
+passagem adianta os comentários, a captura e as miniaturas dos dois tickets ao
+lado (cloud/qa.js:qaAdiantarVizinhos), para o vizinho entrar igual ao que fica
+depois de assentar, e a captura leva a largura e a altura, para o lugar dela não
+crescer. No fim da viagem, o corpo passa a ser o próprio nó do vizinho que
+entrou (cloud/qa.js:qaTrocarTicket). Durante um gesto há um vizinho por lado,
+pintado uma vez: o dedo que volta para trás do zero estaciona-o fora da vista
+(cloud/qa.js:qaEstacionarVizinho), em vez de o refazer. Uma caixa que se repinta
+com o mesmo HTML não se toca (a assinatura no data-v), e as imagens já
+carregadas passam para o HTML novo sem se descodificarem outra vez
+(cloud/qa.js:qaPorHtml). Fechar a última janela do QA liberta todos os object
+URLs (cloud/qa.js:qaSoltarGuarda). O testes/kan245-janela-sem-piscar.test.js
+prende-o.
+
 Em Human Tests há também «Para depois»: o «agora não consigo testar isto».
 Em Para depois, um ticket que veio de Human Tests (a última mudança de coluna
 no histórico) mostra «Voltar a Human Tests». O servidor só deixa partir da

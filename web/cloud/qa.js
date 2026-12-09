@@ -172,6 +172,8 @@ var qaOcupado = {};          // id → 1: um pedido de remover, reabrir ou mover
 var qaTamanhoPedido = 0;     // o requestAnimationFrame do reencaixe ao mudar de tamanho
 var qaDobrasAqui = {};       // o mesmo que QA_LS_DOBRAS, para quando o armazenamento está vedado
 var qaGesto = null;          // o deslize de lado na janela de um ticket, em curso (qaDeslizePousar)
+// quantos itens a guarda das janelas dos tickets lembra (comentários, captura, miniaturas); os mais velhos saem
+var QA_GUARDA_MAX = 12;
 // o que nunca começa o deslize entre tickets: os campos, o toque longo, os menus e o vizinho pintado
 var QA_DESLIZE_NAO_ROUBA = 'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-lp],.menupop,.qa-vizinho';
 
@@ -1572,17 +1574,21 @@ function qaSubirAnexo(id, a, comentarioId) {
    as imagens numa grelha de miniaturas (que se pedem à parte, com a sessão:
    qaCarregarMiniaturas) que abrem em grande (qaVerAnexo); os documentos
    numa linha com o ícone, o nome, o tipo e o tamanho, que descarrega
-   (qaAbrirAnexo).
-   Recebe: lista — os anexos (rotas/qa.js:anexoDaPilula); rotulo — o nome da lista para o leitor de ecrã.
+   (qaAbrirAnexo). Uma miniatura que a guarda já tem (g) vem logo com a
+   imagem, sem a roda: repintar a lista não a faz piscar (KAN-245).
+   Recebe: lista — os anexos (rotas/qa.js:anexoDaPilula); rotulo — o nome da lista para o leitor de ecrã;
+   g (opcional) — a guarda da janela (qaGuardaNova).
    Devolve: o HTML (texto, '' sem anexos). */
-function qaHtmlAnexos(lista, rotulo) {
+function qaHtmlAnexos(lista, rotulo, g) {
   var as = (Array.isArray(lista) ? lista : []).filter(function (a) { return a && typeof a.id === 'string'; });
   if (!as.length) return '';
   var imgs = as.filter(function (a) { return a.imagem; }), docs = as.filter(function (a) { return !a.imagem; });
   return '<div class="qa-anexos" role="group" aria-label="' + esc(rotulo || 'Anexos') + '">' +
     (imgs.length ? '<ul class="qa-anexos-imgs">' + imgs.map(function (a) {
+      var url = g && g.urlsAnx ? g.urlsAnx[a.id] : '';
       return '<li><button type="button" class="qa-anexo-img" data-toca="camada" data-click="qaVerAnexo(\'' + jsq(a.id) + '\')" aria-label="Ver a imagem ' + esc(a.nome) + '">' +
-        '<span class="qa-anexo-mini a-carregar" data-anx="' + esc(a.id) + '"></span></button></li>';
+        (url ? '<span class="qa-anexo-mini" data-anx="' + esc(a.id) + '"><img src="' + esc(url) + '" alt="' + esc(a.nome || 'Imagem anexa') + '"></span></button></li>'
+          : '<span class="qa-anexo-mini a-carregar" data-anx="' + esc(a.id) + '"></span></button></li>');
     }).join('') + '</ul>' : '') +
     (docs.length ? '<ul class="qa-anexos-docs">' + docs.map(function (a) {
       return '<li><button type="button" class="qa-anexo-doc" data-toca="vista" data-click="qaAbrirAnexo(\'' + jsq(a.id) + '\')">' +
@@ -1603,33 +1609,52 @@ function qaAnexoDaJanela(L, id) {
 }
 
 /* Pede os bytes de um anexo do ticket aberto (GET /api/qa/:id/anexos/:anexo),
-   com a sessão, uma vez por anexo e por janela (o pedido fica em L.qaPedidosAnx).
+   com a sessão, uma vez por anexo enquanto a guarda da janela durar
+   (qaBytesNaGuarda).
    Recebe: L — a camada do ticket; id — o id do anexo.
    Devolve: Promise com o Blob; rejeita quando não veio. */
 function qaBytesDoAnexo(L, id) {
-  if (!L.qaPedidosAnx) L.qaPedidosAnx = {};
-  if (L.qaPedidosAnx[id]) return L.qaPedidosAnx[id];
+  return qaBytesNaGuarda(qaGuardaDe(L), id, L.qaId);
+}
+
+/* Os bytes de um anexo de um item, pedidos uma vez por guarda (o pedido
+   fica em g.pedidosAnx; um que falha sai, para se poder tentar outra vez).
+   Recebe: g — a guarda (qaGuardaNova); id — o id do anexo; dono — o id do item a que pertence.
+   Devolve: Promise com o Blob; rejeita quando não veio. */
+function qaBytesNaGuarda(g, id, dono) {
+  if (g.pedidosAnx[id]) return g.pedidosAnx[id];
   var h = typeof cabecalhosDaSessao === 'function' ? cabecalhosDaSessao() : {};
-  var p = fetch('/api/qa/' + encodeURIComponent(L.qaId) + '/anexos/' + encodeURIComponent(id), { headers: h, credentials: 'same-origin' })
-    .then(function (resp) {
-      if (!resp.ok) throw new Error('Erro ' + resp.status);
-      return resp.blob();
-    });
-  L.qaPedidosAnx[id] = p;
-  p.catch(function () { if (L.qaPedidosAnx) delete L.qaPedidosAnx[id]; });
+  var p = Promise.resolve().then(function () {
+    return fetch('/api/qa/' + encodeURIComponent(dono) + '/anexos/' + encodeURIComponent(id), { headers: h, credentials: 'same-origin' });
+  }).then(function (resp) {
+    if (!resp.ok) throw new Error('Erro ' + resp.status);
+    return resp.blob();
+  });
+  g.pedidosAnx[id] = p;
+  g.anxDe[id] = dono;
+  p.catch(function () { if (g.pedidosAnx[id] === p) delete g.pedidosAnx[id]; });
   return p;
 }
 
 /* O object URL de uma imagem anexa do ticket aberto (feito uma vez e
-   guardado em L.qaUrlsAnx, que o fecho liberta).
+   guardado na guarda da janela, que o liberta: qaEsquecer, qaLargarGuarda).
    Recebe: L — a camada; id — o id do anexo.
    Devolve: Promise com o URL. */
 function qaUrlDoAnexo(L, id) {
-  if (!L.qaUrlsAnx) L.qaUrlsAnx = {};
-  if (L.qaUrlsAnx[id]) return Promise.resolve(L.qaUrlsAnx[id]);
-  return qaBytesDoAnexo(L, id).then(function (blob) {
-    if (!L.qaUrlsAnx[id]) L.qaUrlsAnx[id] = URL.createObjectURL(blob);
-    return L.qaUrlsAnx[id];
+  return qaUrlNaGuarda(qaGuardaDe(L), id, L.qaId);
+}
+
+/* O object URL de uma imagem anexa de um item, feito uma vez por guarda.
+   Uma guarda já largada (as janelas fecharam) não faz nenhum: ficava por
+   libertar.
+   Recebe: g — a guarda; id — o id do anexo; dono — o id do item.
+   Devolve: Promise com o URL; rejeita quando não veio. */
+function qaUrlNaGuarda(g, id, dono) {
+  if (g.urlsAnx[id]) return Promise.resolve(g.urlsAnx[id]);
+  return qaBytesNaGuarda(g, id, dono).then(function (blob) {
+    if (g.solta) throw new Error('A janela fechou.');
+    if (!g.urlsAnx[id]) g.urlsAnx[id] = URL.createObjectURL(blob);
+    return g.urlsAnx[id];
   });
 }
 
@@ -1642,6 +1667,8 @@ function qaCarregarMiniaturas(L) {
   var caixas = [].slice.call(L.el.querySelectorAll('[data-anx]'));
   return Promise.all(caixas.map(function (cx) {
     if (cx.querySelector && cx.querySelector('img')) return null;
+    // as do vizinho que o deslize pinta são de outro ticket: vêm da guarda dele, já feitas
+    if (typeof cx.closest === 'function' && cx.closest('.qa-vizinho')) return null;
     var id = cx.getAttribute('data-anx'), a = qaAnexoDaJanela(L, id);
     return qaUrlDoAnexo(L, id).then(function (url) {
       cx.classList.remove('a-carregar');
@@ -1972,7 +1999,7 @@ function qaVerTickets() {
     '<button type="button" class="btn primary" data-toca="camada" data-click="qaNovoTicket()">' + ic('plus', 16) + ' Novo ticket</button>');
   qaCamadaLista = L || null;
   qaMarcarJanela(L);
-  if (L) L.aoFechar = function () { if (qaCamadaLista === L) qaCamadaLista = null; };
+  if (L) L.aoFechar = function () { if (qaCamadaLista === L) qaCamadaLista = null; qaSoltarGuarda(L.qaGuarda); };
   qaCarregar();
 }
 
@@ -2372,14 +2399,19 @@ function qaPintarLista() {
    No cabeçalho, as setas para o anterior e o seguinte, pela ordem da lista
    de onde se abriu (qaNavDaLista, qaHtmlNav; KAN-168), e o deslize de lado
    no corpo faz o mesmo (qaDeslizePousar). Passar de ticket troca o que a
-   janela mostra, na mesma janela (qaTrocarTicket).
+   janela mostra, na mesma janela (qaTrocarTicket). O que a janela já sabe
+   de um item (os comentários, a captura, as miniaturas) fica na guarda dela,
+   partilhada com a lista e com os tickets abertos por cima (qaGuardaPartilhada):
+   voltar a um ticket, ou abri-lo outra vez da lista, mostra-o logo inteiro.
    Recebe: id — o id do item (o do ticket, ou a chave KAN-N de um cartão sem ticket).
    Devolve: nada — abre a janela. */
 function qaAbrirTicket(id) {
   var t = (qaLista.tickets || []).filter(function (x) { return x.id === id; })[0];
   if (!t) { toast('Este ticket já não existe.'); qaCarregar(); return; }
-  var L = openModal(qaTituloDaJanela(t), qaHtmlTicket(t), qaRodapeTicket(t));
+  var g = qaGuardaPartilhada();
+  var L = openModal(qaTituloDaJanela(t), qaHtmlTicket(t, g), qaRodapeTicket(t));
   if (!L) return;
+  L.qaGuarda = g;
   qaMarcarJanela(L);
   if (L.el && L.el.classList) L.el.classList.add('qa-janela-ticket');
   qaCamadaTicket = L;
@@ -2388,6 +2420,7 @@ function qaAbrirTicket(id) {
     qaDeslizeLargar();
     if (L.qaCorrida) { try { L.qaCorrida.cancelar(); } catch (e) {} L.qaCorrida = null; }
     qaLargarTicket(L);
+    qaSoltarGuarda(L.qaGuarda);
     if (qaCamadaTicket === L) qaCamadaTicket = qaTicketPorBaixo(L);
   };
   if (L.el && typeof L.el.addEventListener === 'function') {
@@ -2412,28 +2445,264 @@ function qaTicketPorBaixo(L) {
 /* O que a janela de um ticket guarda do item que mostra, posto de novo
    (ao abrir e a cada troca de ticket): o id, a coluna, a captura, os
    comentários, os anexos e os ficheiros escolhidos para a resposta; depois
-   as setas (qaPintarNav), e pedem-se a captura e os comentários dele.
+   as setas (qaPintarNav). A captura e os comentários que a guarda já tem
+   ficam logo (o corpo já os trouxe: qaHtmlTicket), e os comentários pedem-se
+   outra vez por trás, para chegar o que mudou; os que ela não tem pedem-se.
+   E adiantam-se os dos tickets ao lado (qaAdiantarVizinhos), para o
+   vizinho do deslize entrar já inteiro.
    Recebe: L — a camada; t — o item.
    Devolve: nada. */
 function qaPorTicket(L, t) {
-  L.qaId = t.id; L.qaStatus = t.status; L.qaAtualizado = t.updated_at; L.qaAssinatura = qaAssinatura(t); L.qaUrl = '';
-  L.qaComs = null; L.qaProvisorio = null; L.qaAnexos = null; L.qaEscolhidos = []; L.qaPendente = null;
-  L.qaUrlsAnx = {}; L.qaPedidosAnx = {};
+  var e = qaGuardaDe(L).itens[t.id] || null;
+  L.qaId = t.id; L.qaStatus = t.status; L.qaAtualizado = t.updated_at; L.qaAssinatura = qaAssinatura(t);
+  L.qaUrl = e && e.captura ? e.captura : '';
+  L.qaComs = e && Array.isArray(e.coms) ? e.coms : null;
+  L.qaAnexos = e && Array.isArray(e.anexos) ? e.anexos : null;
+  L.qaProvisorio = null; L.qaEscolhidos = []; L.qaPendente = null;
   qaPintarNav(L);
-  if (t.imagem) qaCarregarImagem(L, t.id);
-  if (!qaEPedido(t)) qaCarregarComentarios(L);
+  if (L.qaUrl) qaMostrarImagem(L, L.qaUrl);
+  else if (t.imagem) qaCarregarImagem(L, t.id);
+  if (!qaEPedido(t)) {
+    if (L.qaComs) qaPintarComentarios(L);
+    qaCarregarComentarios(L, true);
+  }
+  qaAdiantarVizinhos(L);
 }
 
-/* Solta o que a janela segurava do item que mostrava: os object URLs da
-   captura e dos anexos, e os ficheiros escolhidos para a resposta.
+/* Solta o que a janela segurava só para o item que mostrava: os ficheiros
+   escolhidos para a resposta. A captura e as miniaturas são da guarda, que
+   as liberta quando as janelas do QA fecham (qaSoltarGuarda).
    Recebe: L — a camada.
    Devolve: nada. */
 function qaLargarTicket(L) {
-  if (L.qaUrl) { try { URL.revokeObjectURL(L.qaUrl); } catch (e) {} L.qaUrl = ''; }
-  Object.keys(L.qaUrlsAnx || {}).forEach(function (k) { try { URL.revokeObjectURL(L.qaUrlsAnx[k]); } catch (e) {} });
-  L.qaUrlsAnx = {};
+  L.qaUrl = '';
   qaLargarEscolhidos(L.qaEscolhidos || []);
   L.qaEscolhidos = [];
+}
+
+/* ------------------------------ a guarda das janelas dos tickets (KAN-245) */
+
+/* «Os modais dos tickets fazem muito flicker. Quando estou a ver um ticket
+   específico, quando o mexo, pisca muito» (KAN-245, 2026-12-09). Cada passagem
+   de ticket deitava fora o que a janela sabia dele: o vizinho do deslize
+   entrava com «A carregar», e depois de assentar o corpo crescia aos saltos
+   (medido a 384×832: 949 px com a captura vazia e a roda dos comentários,
+   1413 com a captura, 2368 com os comentários), também ao voltar a um ticket
+   já visto. A guarda lembra, por item, os comentários, os anexos, a captura
+   e as miniaturas (object URLs), e o HTML da janela e do vizinho sai dela.
+   Uma guarda nova.
+   Devolve: {itens: {id: entrada}, ordem: [ids, do mais velho], urlsAnx, pedidosAnx, anxDe, solta}. */
+function qaGuardaNova() {
+  return { itens: {}, ordem: [], urlsAnx: {}, pedidosAnx: {}, anxDe: {}, solta: false };
+}
+
+/* A guarda de uma janela (a lista ou um ticket), feita na primeira vez.
+   Recebe: L — a camada.
+   Devolve: a guarda. */
+function qaGuardaDe(L) {
+  if (!L.qaGuarda || L.qaGuarda.solta) L.qaGuarda = qaGuardaNova();
+  return L.qaGuarda;
+}
+
+/* A guarda para um ticket que abre: a de uma janela do QA já aberta (um
+   ticket por baixo, ou a lista), para abrir de novo da lista não começar do
+   zero; sem nenhuma, uma nova.
+   Devolve: a guarda. */
+function qaGuardaPartilhada() {
+  var pilha = typeof modalStack !== 'undefined' ? modalStack : [];
+  for (var i = pilha.length - 1; i >= 0; i--) {
+    var x = pilha[i];
+    if (x && x.qaGuarda && !x.qaGuarda.solta && (x.qaNav || x === qaCamadaLista)) return x.qaGuarda;
+  }
+  if (qaCamadaLista && pilha.indexOf(qaCamadaLista) > -1) return qaGuardaDe(qaCamadaLista);
+  return qaGuardaNova();
+}
+
+/* A entrada de um item na guarda, posta no fim da ordem (a mais recente).
+   Recebe: g — a guarda; id — o id do item; criar — true para a fazer se não existir.
+   Devolve: a entrada ({coms, anexos, captura, capturaW, capturaH, pedidoComs, pedidoCaptura, vez}), ou null. */
+function qaGuardado(g, id, criar) {
+  var e = g.itens[id];
+  if (!e && !criar) return null;
+  if (!e) e = g.itens[id] = { coms: null, anexos: null, captura: '', capturaW: 0, capturaH: 0, pedidoComs: null, pedidoCaptura: null, vez: 0 };
+  var i = g.ordem.indexOf(id);
+  if (i > -1) g.ordem.splice(i, 1);
+  g.ordem.push(id);
+  return e;
+}
+
+/* Esquece um item da guarda: liberta a captura e as miniaturas dele.
+   Recebe: g — a guarda; id — o id do item.
+   Devolve: nada. */
+function qaEsquecer(g, id) {
+  var e = g.itens[id];
+  if (e && e.captura) { try { URL.revokeObjectURL(e.captura); } catch (x) {} }
+  delete g.itens[id];
+  var i = g.ordem.indexOf(id);
+  if (i > -1) g.ordem.splice(i, 1);
+  Object.keys(g.anxDe).forEach(function (a) {
+    if (g.anxDe[a] !== id) return;
+    if (g.urlsAnx[a]) { try { URL.revokeObjectURL(g.urlsAnx[a]); } catch (x) {} }
+    delete g.urlsAnx[a]; delete g.pedidosAnx[a]; delete g.anxDe[a];
+  });
+}
+
+/* A guarda não passa de QA_GUARDA_MAX itens: saem os mais velhos, nunca
+   os que se pedem para ficar (o que a janela mostra e os do lado).
+   Recebe: g — a guarda; ficam — os ids que não saem.
+   Devolve: nada. */
+function qaAparar(g, ficam) {
+  while (g.ordem.length > QA_GUARDA_MAX) {
+    var velho = g.ordem.filter(function (id) { return ficam.indexOf(id) < 0; })[0];
+    if (velho === undefined) return;
+    qaEsquecer(g, velho);
+  }
+}
+
+/* Larga a guarda inteira: liberta todas as capturas e miniaturas, e um
+   pedido que chegue depois já não faz object URL nenhum (g.solta).
+   Recebe: g — a guarda.
+   Devolve: nada. */
+function qaLargarGuarda(g) {
+  if (!g || g.solta) return;
+  g.solta = true;
+  g.ordem.slice().forEach(function (id) { qaEsquecer(g, id); });
+  Object.keys(g.urlsAnx).forEach(function (a) { try { URL.revokeObjectURL(g.urlsAnx[a]); } catch (x) {} });
+  g.urlsAnx = {}; g.pedidosAnx = {}; g.anxDe = {};
+}
+
+/* Uma janela do QA fechou: a guarda dela larga-se se mais nenhuma janela
+   aberta a usa (a lista e os tickets partilham-na).
+   Recebe: g — a guarda da janela que fechou (ou nada).
+   Devolve: true se a largou. */
+function qaSoltarGuarda(g) {
+  if (!g) return false;
+  var pilha = typeof modalStack !== 'undefined' ? modalStack : [];
+  if (pilha.some(function (x) { return x && x.qaGuarda === g; })) return false;
+  qaLargarGuarda(g);
+  return true;
+}
+
+/* Pede os comentários de um item (GET /api/qa/:id/comentarios) e guarda-os.
+   Com aproveita, um pedido já a caminho serve (o adiantado do vizinho);
+   sem ele, pede outra vez (depois de comentar, ou de subir anexos). Só o
+   mais recente fica na guarda.
+   Recebe: g — a guarda; id — o id do item; aproveita — true para usar um pedido a caminho.
+   Devolve: Promise com {coms, anexos, atual} (atual: é a resposta mais recente), ou null quando falhou. */
+function qaBuscarComentarios(g, id, aproveita) {
+  var e = qaGuardado(g, id, true);
+  if (aproveita && e.pedidoComs) return e.pedidoComs;
+  var n = ++e.vez;
+  var p = Promise.resolve().then(function () { return api('GET', '/api/qa/' + encodeURIComponent(id) + '/comentarios'); }).then(function (r) {
+    var coms = (r && Array.isArray(r.comentarios) ? r.comentarios : []).filter(function (c) { return c && typeof c === 'object' && c.id; });
+    var anexos = r && Array.isArray(r.anexos) ? r.anexos : [];
+    var atual = e.vez === n;
+    if (atual) { e.coms = coms; e.anexos = anexos; }
+    return { coms: coms, anexos: anexos, atual: atual };
+  }, function () { return e.vez === n ? null : { atual: false }; });
+  e.pedidoComs = p;
+  p.then(function () { if (e.pedidoComs === p) e.pedidoComs = null; });
+  return p;
+}
+
+/* Pede a captura de um item (GET /api/qa/:id/imagem, com a sessão) e
+   guarda o object URL dela, uma vez por guarda.
+   Recebe: g — a guarda; id — o id do item.
+   Devolve: Promise com o URL ('' se a guarda o esqueceu entretanto); rejeita quando não veio. */
+function qaBuscarCaptura(g, id) {
+  var e = qaGuardado(g, id, true);
+  if (e.captura) return Promise.resolve(e.captura);
+  if (e.pedidoCaptura) return e.pedidoCaptura;
+  var h = typeof cabecalhosDaSessao === 'function' ? cabecalhosDaSessao() : {};
+  var p = Promise.resolve().then(function () {
+    return fetch('/api/qa/' + encodeURIComponent(id) + '/imagem', { headers: h, credentials: 'same-origin' });
+  }).then(function (resp) {
+    if (!resp.ok) throw new Error('Erro ' + resp.status);
+    return resp.blob();
+  }).then(function (blob) {
+    if (g.solta || g.itens[id] !== e) return '';
+    if (!e.captura) e.captura = URL.createObjectURL(blob);
+    return e.captura;
+  });
+  e.pedidoCaptura = p;
+  p.then(function () { e.pedidoCaptura = null; }, function () { e.pedidoCaptura = null; });
+  return p;
+}
+
+/* Adianta o que os tickets ao lado precisam (os comentários, as miniaturas
+   deles e a captura) para o vizinho do deslize, e das setas, entrar igual
+   ao que fica depois de assentar; e apara a guarda, sem tirar estes.
+   Recebe: L — a camada do ticket.
+   Devolve: nada. */
+function qaAdiantarVizinhos(L) {
+  var g = qaGuardaDe(L), ficam = [L.qaId];
+  [1, -1].forEach(function (d) {
+    var v = qaVizinho(L, d);
+    if (!v) return;
+    ficam.push(v.id);
+    var e = g.itens[v.id];
+    if (e && Array.isArray(e.coms)) qaAdiantarMiniaturas(g, v.id, e);
+    else if (!qaEPedido(v) && !(e && e.pedidoComs)) {
+      qaBuscarComentarios(g, v.id, true).then(function (r) { if (r && r.coms) qaAdiantarMiniaturas(g, v.id, r); });
+    }
+    if (v.imagem && !(e && (e.captura || e.pedidoCaptura))) qaBuscarCaptura(g, v.id).catch(function () {});
+  });
+  qaAparar(g, ficam);
+}
+
+/* Pede as miniaturas das imagens anexas de um item (as do cartão e as dos
+   comentários), para a guarda.
+   Recebe: g — a guarda; id — o id do item; r — {coms, anexos}.
+   Devolve: nada. */
+function qaAdiantarMiniaturas(g, id, r) {
+  var todos = (r.anexos || []).slice();
+  (r.coms || []).forEach(function (c) { if (c && Array.isArray(c.anexos)) todos = todos.concat(c.anexos); });
+  todos.forEach(function (a) {
+    if (a && a.imagem && typeof a.id === 'string') qaUrlNaGuarda(g, a.id, id).catch(function () {});
+  });
+}
+
+/* Uma assinatura curta de um HTML (djb2), para saber se uma caixa já
+   mostra o que se lhe ia pôr.
+   Recebe: h — o HTML.
+   Devolve: o texto da assinatura. */
+function qaAssinaHtml(h) {
+  var s = String(h), k = 5381;
+  for (var i = 0; i < s.length; i++) k = ((k << 5) + k + s.charCodeAt(i)) | 0;
+  return (k >>> 0).toString(36) + '.' + s.length;
+}
+
+/* Põe um HTML numa caixa da janela de um ticket sem a fazer piscar: se
+   ela já o mostra (a assinatura no data-v), não se toca; senão troca-se, e
+   as imagens que já lá estavam carregadas (a captura, as miniaturas, pelo
+   mesmo object URL) passam para o sítio delas no HTML novo, em vez de
+   nascerem outra vez vazias e serem descodificadas de novo. O HTML novo
+   monta-se fora da página (num template) e só entra já com elas, de uma vez:
+   a caixa muda tanto como com um innerHTML.
+   Recebe: caixa — o elemento; h — o HTML (ainda com as etiquetas: passa pelo qaSemEtiquetas).
+   Devolve: true se trocou. */
+function qaPorHtml(caixa, h) {
+  if (!caixa) return false;
+  var v = qaAssinaHtml(h);
+  if (typeof caixa.getAttribute === 'function' && caixa.getAttribute('data-v') === v) return false;
+  var imgs = function (raiz) { return raiz && typeof raiz.querySelectorAll === 'function' ? [].slice.call(raiz.querySelectorAll('img')) : []; };
+  var velhas = {};
+  imgs(caixa).forEach(function (i) { var s = i.getAttribute('src'); if (s && i.complete) velhas[s] = i; });
+  var tpl = typeof document !== 'undefined' && typeof document.createElement === 'function' ? document.createElement('template') : null;
+  if (tpl && tpl.content && typeof caixa.replaceChildren === 'function') {
+    tpl.innerHTML = qaSemEtiquetas(h);
+    caixa.replaceChildren();
+    imgs(tpl.content).forEach(function (n) {
+      var s = n.getAttribute('src'), o = velhas[s];
+      if (!o || !n.parentNode) return;
+      o.alt = n.alt;
+      n.parentNode.replaceChild(o, n);
+      delete velhas[s];
+    });
+    caixa.appendChild(tpl.content);
+  } else caixa.innerHTML = qaSemEtiquetas(h);
+  if (typeof caixa.setAttribute === 'function') caixa.setAttribute('data-v', v);
+  return true;
 }
 
 /* ------------------------------------------- de um ticket ao seguinte (KAN-168) */
@@ -2545,13 +2814,17 @@ function qaTeclaNaJanela(e) {
 }
 
 /* Troca o ticket que a janela mostra, sem fechar nem abrir janela: o
-   título, o corpo (do topo) e o rodapé passam a ser os dele, e a captura e
-   os comentários pedem-se de novo (qaPorTicket). O foco que estava num nó
-   que saiu volta à janela.
+   título, o corpo (do topo) e o rodapé passam a ser os dele (qaPorTicket
+   põe o que a guarda já sabe e pede o resto). No fim de uma viagem, o corpo
+   passa a ser o próprio nó do vizinho que entrou, com as imagens já
+   descodificadas: o que se via no último fotograma da viagem é o que fica
+   (KAN-245). O foco que estava num nó que saiu volta à janela.
    Recebe: L — a camada; t — o item que passa a mostrar.
    Devolve: nada. */
 function qaTrocarTicket(L, t) {
   if (!L || !L.el || !t) return;
+  var v = L.qaViz;
+  var entrou = v && typeof v.getAttribute === 'function' && v.getAttribute('data-id') === String(t.id) && typeof v.querySelector === 'function' ? v.querySelector('.qa-ver') : null;
   qaTirarVizinho(L);
   qaLargarTicket(L);
   var q = function (sel) { return typeof L.el.querySelector === 'function' ? L.el.querySelector(sel) : null; };
@@ -2559,7 +2832,8 @@ function qaTrocarTicket(L, t) {
   var h = q('.head h2'), corpo = q('.body'), pe = q('.foot');
   if (h) h.textContent = L.title;
   if (corpo) {
-    corpo.innerHTML = qaSemEtiquetas(qaHtmlTicket(t));
+    if (entrou && typeof corpo.replaceChildren === 'function') corpo.replaceChildren(entrou);
+    else corpo.innerHTML = qaSemEtiquetas(qaHtmlTicket(t, qaGuardaDe(L)));
     corpo.scrollTop = 0;
     if (typeof tornarFocavel === 'function') tornarFocavel(corpo);
   }
@@ -2614,22 +2888,27 @@ function qaPecasDoDeslize(L) {
 
 /* Pinta o ticket vizinho ao lado do que se vê, para entrar colado a ele
    (como o vizinho dos separadores, navegacao.js:sepVizinho): o mesmo HTML
-   da janela, inerte e escondido do leitor de ecrã, à altura do que se vê do
-   corpo e com a largura do .qa-ver, a um passo para o lado d. Pinta-se uma
-   vez por lado e por gesto: já pintado para esse ticket, fica.
+   da janela, com o que a guarda já sabe dele (os comentários, a captura, as
+   miniaturas: qaHtmlTicket), inerte e escondido do leitor de ecrã, à altura
+   do que se vê do corpo e com a largura do .qa-ver, a um passo para o lado
+   d. Pinta-se uma vez por lado e por gesto: o dedo que volta para trás do
+   zero deixa o deste lado estacionado fora da vista (qaEstacionarVizinho) e
+   o do outro, se já foi pintado, volta a servir, em vez de os refazer a
+   cada passagem (KAN-245).
    Recebe: L — a camada; t — o item vizinho; d — 1 (à direita) ou -1 (à esquerda); pc — de qaPecasDoDeslize.
    Devolve: o elemento do vizinho. */
 function qaPintarVizinho(L, t, d, pc) {
-  var v = L.qaViz;
-  if (v && v.getAttribute('data-id') === String(t.id) && Number(v.getAttribute('data-d')) === d) return v;
-  qaTirarVizinho(L);
+  var vs = L.qaVizes || (L.qaVizes = {}), v = vs[d];
+  if (L.qaViz && L.qaViz !== v) qaEstacionarVizinho(L, pc.w);
+  if (v && v.getAttribute('data-id') === String(t.id)) { L.qaViz = v; return v; }
+  if (v && v.parentNode) v.parentNode.removeChild(v);
   v = document.createElement('div');
   v.className = 'qa-vizinho';
   v.setAttribute('aria-hidden', 'true');
   v.setAttribute('inert', '');
   v.setAttribute('data-id', String(t.id));
   v.setAttribute('data-d', String(d));
-  v.innerHTML = qaSemEtiquetas(qaHtmlTicket(t));
+  v.innerHTML = qaSemEtiquetas(qaHtmlTicket(t, qaGuardaDe(L)));
   var topo = 0;
   try { topo = parseFloat(getComputedStyle(pc.corpo).paddingTop) || 0; } catch (e) {}
   v.style.top = (pc.corpo.scrollTop + topo) + 'px';
@@ -2638,17 +2917,31 @@ function qaPintarVizinho(L, t, d, pc) {
   v.style.height = Math.max(0, pc.corpo.clientHeight - topo) + 'px';
   v.style.transform = 'translateX(' + (d * pc.w) + 'px)';
   pc.corpo.appendChild(v);
+  vs[d] = v;
   L.qaViz = v;
   return v;
 }
 
-/* Tira o vizinho pintado (largou-se, virou-se, ou a janela fechou).
+/* O vizinho à vista volta para fora, do lado dele (um passo da fita), e
+   fica pintado para o resto do gesto; deixa de ser o que segue o dedo.
+   Recebe: L — a camada; w — o passo da fita (a largura do corpo).
+   Devolve: nada. */
+function qaEstacionarVizinho(L, w) {
+  var v = L && L.qaViz;
+  if (!v) return;
+  L.qaViz = null;
+  v.style.transform = 'translateX(' + (Number(v.getAttribute('data-d')) * (w || 0)) + 'px)';
+}
+
+/* Tira os vizinhos pintados, dos dois lados (largou-se, virou-se, ou a janela fechou).
    Recebe: L — a camada.
    Devolve: nada. */
 function qaTirarVizinho(L) {
-  var v = L && L.qaViz;
-  if (L) L.qaViz = null;
-  if (v && v.parentNode) v.parentNode.removeChild(v);
+  if (!L) return;
+  var vs = L.qaVizes || {}, todos = Object.keys(vs).map(function (k) { return vs[k]; });
+  if (L.qaViz && todos.indexOf(L.qaViz) < 0) todos.push(L.qaViz);
+  L.qaViz = null; L.qaVizes = {};
+  todos.forEach(function (v) { if (v && v.parentNode) v.parentNode.removeChild(v); });
 }
 
 /* Um token de curva da casa (continuidade.js:tokenTexto), ou o de omissão
@@ -2818,7 +3111,7 @@ function qaDeslizeMove(e) {
   if (alvo) {
     var v = qaPintarVizinho(g.L, alvo, d, pc);
     v.style.transform = 'translateX(' + (g.desl + d * pc.w) + 'px)';
-  } else qaTirarVizinho(g.L);
+  } else qaEstacionarVizinho(g.L, pc.w);
   pc.atual.style.transform = 'translateX(' + g.desl + 'px)';
 }
 
@@ -2906,15 +3199,21 @@ function qaParaDepoisDeTestes(t) {
    comentários repintam-se sozinhos quando o item muda (qaRepintarTicket); o
    campo fica, com o que lá estiver escrito.
    O de um pedido de uma pessoa é só o de cima, para ler.
-   Recebe: t — o item.
+   Com a guarda da janela (g), o que ela já sabe do item vem logo: a
+   captura, os anexos, os comentários e as miniaturas (KAN-245). As caixas
+   que se repintam levam a assinatura do que mostram (data-v, qaPorHtml).
+   Recebe: t — o item; g (opcional) — a guarda da janela (qaGuardaNova).
    Devolve: o HTML (texto). */
-function qaHtmlTicket(t) {
-  if (qaEPedido(t)) return '<div class="form qa-ver"><div class="qa-ver-topo">' + qaHtmlTopo(t) + '</div></div>';
+function qaHtmlTicket(t, g) {
+  if (qaEPedido(t)) return '<div class="form qa-ver"><div class="qa-ver-topo">' + qaHtmlTopo(t, g) + '</div></div>';
+  var e = g && t ? g.itens[t.id] : null, sabe = e && Array.isArray(e.coms);
+  var anx = sabe ? qaHtmlAnexos(e.anexos, 'Anexos do ticket', g) : '';
+  var coms = qaHtmlComentarios(sabe ? { qaComs: e.coms, qaProvisorio: null, qaGuarda: g } : null, t);
   return '<div class="form qa-ver">' +
-    '<div class="qa-ver-topo">' + qaHtmlTopo(t) + '</div>' +
-    '<div class="qa-anx-item"></div>' +
+    '<div class="qa-ver-topo">' + qaHtmlTopo(t, g) + '</div>' +
+    '<div class="qa-anx-item" data-v="' + qaAssinaHtml(anx) + '">' + anx + '</div>' +
     '<section class="qa-coms" aria-labelledby="qa_coms_tit"><h3 class="qa-coms-tit" id="qa_coms_tit">Comentários</h3>' +
-      '<div class="qa-coms-lista">' + qaHtmlComentarios(null, t) + '</div></section>' +
+      '<div class="qa-coms-lista" data-v="' + qaAssinaHtml(coms) + '">' + coms + '</div></section>' +
     qaHtmlComentar() +
     (qaTemTicket(t) ? fold('qaCtx', 'Contexto', qaHtmlContexto(t.context), { icon: 'info' }) : '') +
     '</div>';
@@ -2929,9 +3228,10 @@ function qaHtmlTicket(t) {
    para a página» de um ticket de QA (qaHtmlIr, KAN-215) e a
    resolução (ou a «Resolução anterior» de um reaberto). O de um pedido de
    uma pessoa: a coluna, a chave e o título, e a frase de onde se lê o resto.
-   Recebe: t — o item.
+   Com a captura na guarda (g), ela vem já na caixa (qaHtmlCaptura).
+   Recebe: t — o item; g (opcional) — a guarda da janela.
    Devolve: o HTML (texto). */
-function qaHtmlTopo(t) {
+function qaHtmlTopo(t, g) {
   var resolvido = qaColunaResolvida(t.status) || qaParaDepoisDeTestes(t);
   var cartao = typeof t.cartao === 'string' && t.cartao ? '<span class="num qa-cartao" title="O cartão no kanban da equipa">' + esc(t.cartao) + '</span>' : '';
   var titulo = typeof t.titulo === 'string' && t.titulo.trim() ? '<p class="qa-ver-tit">' + esc(t.titulo) + '</p>' : '';
@@ -2944,11 +3244,29 @@ function qaHtmlTopo(t) {
     qaHtmlDoPai(t) +
     '<p class="small qa-quem">' + esc(qaAutor(t, true)) + ' · ' + esc(qaQuando(t.created_at)) + '</p>' +
     titulo + (texto ? qaHtmlTexto(texto, 'qa-ver-txt') : (titulo ? '' : '<p class="hint">Sem descrição.</p>')) +
-    (t.imagem ? '<div class="qa-ver-img a-carregar" aria-busy="true"><span class="qa-so-leitor">A carregar a captura</span></div>' : '') +
+    (t.imagem ? qaHtmlCaptura(g ? g.itens[t.id] : null) : '') +
     qaHtmlIr(t) +
     (t.resolution ? '<div class="qa-resolucao' + (resolvido ? '' : ' anterior') + '"><b>' + (resolvido ? 'Resolução' : 'Resolução anterior') + '</b>' +
       qaHtmlTexto(t.resolution, '') + (resolvido && t.resolved_at ? '<span class="small">' + esc(qaQuando(t.resolved_at)) + '</span>' : '') + '</div>' : '') +
     qaHtmlSubtickets(t) + qaHtmlSubtarefas(t);
+}
+
+/* A caixa da captura de um ticket: à espera (a carregar), ou já com a
+   imagem que a guarda tem, com a largura e a altura dela quando já se
+   sabem (o browser reserva o lugar antes de a descodificar: nada salta).
+   Recebe: e — a entrada da guarda do item (ou null).
+   Devolve: o HTML (texto). */
+function qaHtmlCaptura(e) {
+  if (!e || !e.captura) return '<div class="qa-ver-img a-carregar" aria-busy="true"><span class="qa-so-leitor">A carregar a captura</span></div>';
+  return '<div class="qa-ver-img">' + qaHtmlImgCaptura(e.captura, e) + '</div>';
+}
+
+/* A imagem da captura, com as medidas que a guarda souber.
+   Recebe: url — o object URL; e — a entrada da guarda (ou null).
+   Devolve: o HTML (texto). */
+function qaHtmlImgCaptura(url, e) {
+  var medidas = e && e.capturaW > 0 && e.capturaH > 0 ? ' width="' + Math.round(e.capturaW) + '" height="' + Math.round(e.capturaH) + '"' : '';
+  return '<img src="' + esc(url) + '"' + medidas + ' alt="A captura de ecrã do ticket">';
 }
 
 /* As subtarefas de um cartão que não são subtickets, ou, num épico, os
@@ -3088,24 +3406,25 @@ function qaHtmlComentarios(L, t) {
       : '<p class="hint qa-coms-dica">O comentário fica no cartão do kanban.</p>';
   if (coms === 'falhou') {
     return '<div class="qa-coms-falhou"><span class="small">Não deu para carregar os comentários.</span>' +
-      '<button type="button" class="btn sm" data-toca="vista" data-click="qaComentariosDeNovo()">Tentar de novo</button></div>' + qaHtmlListaComentarios(prov) + dica;
+      '<button type="button" class="btn sm" data-toca="vista" data-click="qaComentariosDeNovo()">Tentar de novo</button></div>' + qaHtmlListaComentarios(prov, L && L.qaGuarda) + dica;
   }
   if (coms === null || coms === undefined) {
-    return '<div class="espera qa-coms-espera"><span class="roda" aria-hidden="true"></span><span>A carregar os comentários…</span></div>' + qaHtmlListaComentarios(prov) + dica;
+    return '<div class="espera qa-coms-espera"><span class="roda" aria-hidden="true"></span><span>A carregar os comentários…</span></div>' + qaHtmlListaComentarios(prov, L && L.qaGuarda) + dica;
   }
   var todos = coms.concat(prov);
   if (!todos.length) return '<p class="hint qa-coms-vazio">Ainda não há comentários.</p>' + dica;
-  return qaHtmlListaComentarios(todos) + dica;
+  return qaHtmlListaComentarios(todos, L && L.qaGuarda) + dica;
 }
 
 /* A lista dos comentários, um por item, cada um com os anexos que vieram
    com ele (qaHtmlAnexos); o que vai a caminho diz os nomes dos ficheiros
    que leva. Um comentário meu, já guardado, tem «Remover» na linha de quem
    e quando (KAN-221: qaRemoverComentario); os dos outros, e o que ainda vai
-   a caminho, não.
-   Recebe: cs — os comentários ({id, autor: {nome}, texto, created_at, meu, aEnviar, anexos?, aAnexar?}).
+   a caminho, não. As miniaturas que a guarda já tem vêm com a imagem.
+   Recebe: cs — os comentários ({id, autor: {nome}, texto, created_at, meu, aEnviar, anexos?, aAnexar?});
+   g (opcional) — a guarda da janela.
    Devolve: o HTML (texto, '' sem nenhum). */
-function qaHtmlListaComentarios(cs) {
+function qaHtmlListaComentarios(cs, g) {
   if (!cs.length) return '';
   return '<ol class="qa-coms-itens">' + cs.map(function (c) {
     var a = c.autor && typeof c.autor === 'object' ? c.autor : {};
@@ -3119,7 +3438,7 @@ function qaHtmlListaComentarios(cs) {
         ' aria-label="' + esc('Remover o meu comentário' + (quando ? ' de ' + quando : '')) + '">Remover</button></div>';
     }
     return '<li class="qa-com' + (c.aEnviar ? ' a-enviar' : '') + '">' + cab +
-      qaHtmlTexto(c.texto, 'qa-com-txt') + qaHtmlAnexos(c.anexos, 'Anexos do comentário') + aAnexar + '</li>';
+      qaHtmlTexto(c.texto, 'qa-com-txt') + qaHtmlAnexos(c.anexos, 'Anexos do comentário', g) + aAnexar + '</li>';
   }).join('') + '</ol>';
 }
 
@@ -3205,25 +3524,28 @@ function qaColarNaResposta(e) {
 }
 
 /* Pede os comentários do ticket aberto (GET /api/qa/:id/comentarios, com
-   os anexos de cada um e os do cartão) e pinta-os; falhando, diz que não deu, com «Tentar de novo». Só a janela de
-   um ticket os pede: a lista não os traz.
-   Recebe: L — a camada do ticket.
+   os anexos de cada um e os do cartão, pela guarda: qaBuscarComentarios) e
+   pinta-os; falhando, diz que não deu, com «Tentar de novo». Só a janela de
+   um ticket os pede: a lista não os traz. Uma resposta que já não é a mais
+   recente não pinta nada.
+   Recebe: L — a camada do ticket; aproveita — true para usar um pedido já a
+   caminho (o adiantado quando ele era o vizinho: qaPorTicket).
    Devolve: Promise com true se chegaram. */
-function qaCarregarComentarios(L) {
+function qaCarregarComentarios(L, aproveita) {
   if (!L || !L.qaId) return Promise.resolve(false);
   var id = L.qaId;
-  return Promise.resolve().then(function () { return api('GET', '/api/qa/' + encodeURIComponent(id) + '/comentarios'); }).then(function (r) {
+  return qaBuscarComentarios(qaGuardaDe(L), id, !!aproveita).then(function (r) {
     // a janela passou a outro ticket entretanto: esta conversa já não é a dela
-    if (L.qaId !== id) return false;
-    L.qaComs = (r && Array.isArray(r.comentarios) ? r.comentarios : []).filter(function (c) { return c && typeof c === 'object' && c.id; });
-    L.qaAnexos = r && Array.isArray(r.anexos) ? r.anexos : [];
+    if (L.qaId !== id || (r && !r.atual)) return false;
+    if (!r) {
+      L.qaComs = 'falhou';
+      qaPintarComentarios(L);
+      return false;
+    }
+    L.qaComs = r.coms;
+    L.qaAnexos = r.anexos;
     qaPintarComentarios(L);
     return true;
-  }, function () {
-    if (L.qaId !== id) return false;
-    L.qaComs = 'falhou';
-    qaPintarComentarios(L);
-    return false;
   });
 }
 
@@ -3239,7 +3561,10 @@ function qaComentariosDeNovo() {
 
 /* Repinta só os comentários da janela de um ticket, e os anexos do item,
    se ela ainda estiver aberta (o campo de comentar fica como está), e põe
-   as miniaturas das imagens (qaCarregarMiniaturas).
+   as miniaturas das imagens (qaCarregarMiniaturas). O que não mudou não se
+   toca, e as imagens já carregadas passam para o HTML novo (qaPorHtml): a
+   conversa que volta igual do servidor não pisca (KAN-245). A guarda fica
+   com a conversa que a janela mostra (o otimista de comentar e de remover).
    Recebe: L — a camada do ticket.
    Devolve: nada. */
 function qaPintarComentarios(L) {
@@ -3247,10 +3572,14 @@ function qaPintarComentarios(L) {
   if (typeof modalStack !== 'undefined' && modalStack.indexOf(L) < 0) return;
   var caixa = L.el.querySelector('.qa-coms-lista');
   if (!caixa) return;
+  if (Array.isArray(L.qaComs) && L.qaId) {
+    var e = qaGuardado(qaGuardaDe(L), L.qaId, true);
+    e.coms = L.qaComs; e.anexos = Array.isArray(L.qaAnexos) ? L.qaAnexos : [];
+  }
   var t = (qaLista.tickets || []).filter(function (x) { return x.id === L.qaId; })[0] || { status: L.qaStatus };
-  caixa.innerHTML = qaSemEtiquetas(qaHtmlComentarios(L, t));
+  qaPorHtml(caixa, qaHtmlComentarios(L, t));
   var anx = L.el.querySelector('.qa-anx-item');
-  if (anx) anx.innerHTML = qaSemEtiquetas(qaHtmlAnexos(L.qaAnexos, 'Anexos do ticket'));
+  if (anx) qaPorHtml(anx, qaHtmlAnexos(L.qaAnexos, 'Anexos do ticket', qaGuardaDe(L)));
   qaCarregarMiniaturas(L);
 }
 
@@ -3543,12 +3872,13 @@ function qaRepintarTicket(L, t) {
   var q = typeof L.el.querySelector === 'function' ? function (s) { return L.el.querySelector(s); } : function () { return null; };
   var topo = q('.qa-ver-topo'), lista = q('.qa-coms-lista'), pe = q('.foot');
   if (topo && lista && pe) {
-    topo.innerHTML = qaSemEtiquetas(qaHtmlTopo(t));
-    lista.innerHTML = qaSemEtiquetas(qaHtmlComentarios(L, t));
+    // a captura já carregada passa para a caixa nova sem se descodificar outra vez (qaPorHtml, KAN-245)
+    qaPorHtml(topo, qaHtmlTopo(t, qaGuardaDe(L)));
+    qaPorHtml(lista, qaHtmlComentarios(L, t));
     pe.innerHTML = qaSemEtiquetas(qaRodapeTicket(t));
     qaCarregarMiniaturas(L);
   } else {
-    fillModal(L.el, qaTituloDaJanela(t), qaHtmlTicket(t), qaRodapeTicket(t));
+    fillModal(L.el, qaTituloDaJanela(t), qaHtmlTicket(t, qaGuardaDe(L)), qaRodapeTicket(t));
     qaPintarComentarios(L);
     // o fillModal esvazia o sítio do menu do cabeçalho, que é o das setas
     qaPintarNav(L);
@@ -3557,21 +3887,16 @@ function qaRepintarTicket(L, t) {
   else if (t.imagem) qaCarregarImagem(L, t.id);
 }
 
-/* Vai buscar a captura de um ticket com a sessão (GET /api/qa/:id/imagem) e
-   mostra-a; falhando, diz que não deu, com «Tentar de novo».
+/* Vai buscar a captura de um ticket com a sessão (GET /api/qa/:id/imagem,
+   pela guarda: qaBuscarCaptura) e mostra-a; falhando, diz que não deu, com
+   «Tentar de novo».
    Recebe: L — a camada do ticket; id — o id do ticket.
    Devolve: Promise que acaba quando a imagem chega (ou falha). */
 function qaCarregarImagem(L, id) {
-  var h = typeof cabecalhosDaSessao === 'function' ? cabecalhosDaSessao() : {};
-  return fetch('/api/qa/' + encodeURIComponent(id) + '/imagem', { headers: h, credentials: 'same-origin' })
-    .then(function (resp) {
-      if (!resp.ok) throw new Error('Erro ' + resp.status);
-      return resp.blob();
-    })
-    .then(function (blob) {
-      if (typeof modalStack === 'undefined' || modalStack.indexOf(L) < 0 || L.qaId !== id) return false;
-      if (L.qaUrl) { try { URL.revokeObjectURL(L.qaUrl); } catch (e) {} }
-      L.qaUrl = URL.createObjectURL(blob);
+  return qaBuscarCaptura(qaGuardaDe(L), id)
+    .then(function (url) {
+      if (!url || typeof modalStack === 'undefined' || modalStack.indexOf(L) < 0 || L.qaId !== id) return false;
+      L.qaUrl = url;
       qaMostrarImagem(L, L.qaUrl);
       return true;
     })
@@ -3586,14 +3911,23 @@ function qaCarregarImagem(L, id) {
     });
 }
 
-/* Põe a captura já carregada na caixa da janela do ticket.
+/* Põe a captura já carregada na caixa da janela do ticket (se ela ainda
+   não a tem), e a guarda fica a saber as medidas dela quando carregar, para
+   a próxima caixa reservar o lugar (qaHtmlImgCaptura).
    Recebe: L — a camada; url — o object URL.
    Devolve: nada. */
 function qaMostrarImagem(L, url) {
   var caixa = L.el && typeof L.el.querySelector === 'function' ? L.el.querySelector('.qa-ver-img') : null;
   if (!caixa) return;
+  var ja = typeof caixa.querySelector === 'function' ? caixa.querySelector('img') : null;
+  if (ja && ja.getAttribute('src') === url) return;
+  var e = L.qaGuarda && L.qaId ? L.qaGuarda.itens[L.qaId] : null;
   caixa.classList.remove('a-carregar'); caixa.classList.remove('falhou'); caixa.removeAttribute('aria-busy');
-  caixa.innerHTML = '<img src="' + esc(url) + '" alt="A captura de ecrã do ticket">';
+  caixa.innerHTML = qaHtmlImgCaptura(url, e && e.captura === url ? e : null);
+  var img = typeof caixa.querySelector === 'function' ? caixa.querySelector('img') : null;
+  if (img && e && !e.capturaW && typeof img.addEventListener === 'function') {
+    img.addEventListener('load', function () { e.capturaW = img.naturalWidth || 0; e.capturaH = img.naturalHeight || 0; }, { once: true });
+  }
 }
 
 /* «Tentar de novo» na captura do ticket aberto.

@@ -724,6 +724,16 @@ baixo fica com o véu que tem; a de cima acrescenta o resto (--veu-pilha), na ap
 na pílula. O escuro de uma pilha mede-se frame a frame como 1 − Π(1 − alfa·opacidade) dos véus no ecrã; a abrir
 só pode subir, a fechar só descer (testes/veu-pilha.test.js).
 
+## Trocar o conteúdo de uma janela que se mexe: esvaziar e encher pisca
+Numa janela que troca de item com um gesto (o deslize entre tickets da pílula), deitar fora o que se sabia do item e
+pedi-lo outra vez faz o corpo nascer vazio e crescer aos saltos depois de assentar (medido a 384×832: 949 px com a
+captura vazia e a roda dos comentários, 1413 com a captura, 2213 com os comentários e as miniaturas), e o vizinho do
+gesto entra com «A carregar», diferente do que fica. Uma imagem num nó novo, mesmo com o mesmo object URL, é
+descodificada outra vez: no telemóvel é um fotograma vazio. O que se mostrou guarda-se enquanto a janela vive, o
+vizinho pinta-se do mesmo sítio e o nó que entrou é o que fica; repintar com o mesmo HTML não toca no DOM. Mede-se
+fotograma a fotograma: a altura do corpo depois de assentar tem uma forma só (testes/kan245-janela-sem-piscar.test.js;
+KAN-245).
+
 ## Um bloco de dados ld+json também é um <script>
 Um teste que diz «a página não tem JavaScript» tem de tirar os blocos application/ld+json antes de procurar <script
 (landing.test.js:semDados), e um que procura o IRS «fora dos sítios certos» também (a descrição dos dados diz IRS, como

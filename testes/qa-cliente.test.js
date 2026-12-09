@@ -631,7 +631,7 @@ describe('a lista', () => {
     await app.qaCarregar();
     // antes de abrir, o HTML diz que estão a chegar, e traz o campo
     const h = app.qaHtmlTicket(app.qaLista.tickets[0]);
-    assert.match(h, /<section class="qa-coms" aria-labelledby="qa_coms_tit"><h3 class="qa-coms-tit" id="qa_coms_tit">Comentários<\/h3><div class="qa-coms-lista"><div class="espera qa-coms-espera">/);
+    assert.match(h, /<section class="qa-coms" aria-labelledby="qa_coms_tit"><h3 class="qa-coms-tit" id="qa_coms_tit">Comentários<\/h3><div class="qa-coms-lista" data-v="[a-z0-9]+\.\d+"><div class="espera qa-coms-espera">/);
     assert.match(h, /<label>Comentário <span class="req">\*<\/span><textarea id="qa_com" maxlength="4000" rows="2" placeholder="Ex: [^"]+"><\/textarea><\/label>/, 'obrigatório, com o asterisco e um exemplo');
     assert.match(h, /<button type="button" class="btn" id="qa_com_btn" data-toca="dados" data-click="qaComentar\(\)">Comentar<\/button>/);
     pelaOrdem(h, ['qa-ver-topo', 'qa-resolucao', 'qa-coms', 'qa_com', 'Contexto']);
