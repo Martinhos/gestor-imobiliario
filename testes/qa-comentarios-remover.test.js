@@ -162,7 +162,9 @@ describe('remover o próprio comentário no servidor (KAN-221)', () => {
     assert.equal((await pedir(env, a, '/api/qa/' + chave + '/comentarios/' + c.id, 'DELETE')).status, 200);
     assert.deepEqual(await ids(env, a, chave), []);
     assert.equal((await rasto(env))[0].alvo, chave);
-    const pedido = await (await chamar(env, MASTER, 'POST', '/api/equipa/kanban/cartoes', { tipo: 'tarefa', titulo: 'Um pedido', etiquetas: ['suporte'] })).json();
+    const pedido = await (await chamar(env, MASTER, 'POST', '/api/equipa/kanban/cartoes', { tipo: 'historia', titulo: 'Um pedido', etiquetas: ['suporte'] })).json();
+    // é de um pedido pela origem, que só a sincronização põe (KAN-238: a etiqueta não chega)
+    await env.DB.prepare("UPDATE kanban_cartoes SET origem_tipo = 'pedido', origem_id = 'p1' WHERE numero = ?").bind(Number(pedido.cartao.chave.slice(4))).run();
     assert.equal((await pedir(env, a, '/api/qa/' + pedido.cartao.chave + '/comentarios/c1', 'DELETE')).status, 404);
   });
 });

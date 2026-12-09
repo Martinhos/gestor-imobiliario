@@ -889,21 +889,35 @@ describe('a pílula é a vista dos Erros do kanban (KAN-115)', () => {
     const a = await conta(env, 'Ana');
     const SEGREDO = 'O texto que a pessoa escreveu, com o email ana@exemplo.pt.';
     await cartao(env, 510, { tipo: 'historia', titulo: 'Exportar', descricao: SEGREDO, origem_tipo: 'pedido', origem_id: 'p1', prioridade: 1, relator_id: 'automatico', relator_nome: 'Sincronização' });
-    // um cartão feito à mão pela skill ticket, com a etiqueta suporte, também é de um pedido
-    await cartao(env, 511, { tipo: 'tarefa', titulo: 'Responder ao pedido', descricao: SEGREDO, coluna_id: 'human-tests' });
+    // um cartão de um pedido em Human Tests, com a etiqueta suporte que a sincronização lhe põe
+    await cartao(env, 511, { tipo: 'historia', titulo: 'Responder ao pedido', descricao: SEGREDO, origem_tipo: 'pedido', origem_id: 'p2', coluna_id: 'human-tests' });
     await env.DB.prepare("INSERT INTO kanban_etiquetas (cartao_id, etiqueta) VALUES ('c511', 'suporte')").run();
     const r = await fetch1(env, a);
     assert.doesNotMatch(r, /O texto que a pessoa escreveu|ana@exemplo/, 'o texto da pessoa nunca sai do servidor');
     const lista = JSON.parse(r).tickets;
     assert.deepEqual(lista.map((x) => [x.cartao, x.tipo, x.pedido, x.titulo, x.body, x.autor.nome, x.ticket]), [
       ['KAN-510', 'historia', true, 'Exportar', '', '', false],
-      ['KAN-511', 'tarefa', true, 'Responder ao pedido', '', '', false],
+      ['KAN-511', 'historia', true, 'Responder ao pedido', '', '', false],
     ]);
     for (const ch of ['KAN-510', 'KAN-511']) {
       assert.equal((await resp(pedir(env, a, '/api/qa/' + ch + '/comentarios'))).status, 404, ch + ': nem se leem os comentários');
       assert.equal((await resp(pedir(env, a, '/api/qa/' + ch + '/mover', 'POST', { coluna: 'staging' }))).status, 404, ch + ': nem se mexe nele');
     }
     assert.equal((await lido(env, 511)).coluna_id, 'human-tests');
+  });
+
+  test('um cartão com a etiqueta suporte e sem a origem de um pedido vem inteiro, e comenta-se e decide-se como os outros (KAN-238)', async () => {
+    const env = ambiente();
+    const a = await conta(env, 'Ana');
+    await cartao(env, 512, { tipo: 'erro', titulo: 'O email do pedido de ajuda', descricao: 'Achado da folha: o email diz responder na app.', coluna_id: 'human-tests' });
+    await env.DB.prepare("INSERT INTO kanban_etiquetas (cartao_id, etiqueta) VALUES ('c512', 'suporte')").run();
+    const item = (await listar(env, a)).find((x) => x.cartao === 'KAN-512');
+    assert.deepEqual([item.pedido, item.tipo, item.body], [false, 'erro', 'Achado da folha: o email diz responder na app.']);
+    assert.equal((await resp(pedir(env, a, '/api/qa/KAN-512/comentarios'))).status, 200, 'lê os comentários');
+    const r = await resp(pedir(env, a, '/api/qa/KAN-512/comentarios', 'POST', { texto: 'Devo poder ver este ticket' }));
+    assert.equal(r.status, 201);
+    assert.equal(r.coluna, 'a-fazer', 'o comentário em Human Tests devolve-o a A fazer, como aos outros');
+    assert.deepEqual(await resp(pedir(env, a, '/api/qa/KAN-512/mover', 'POST', { coluna: 'human-tests' })), { status: 200, ok: true });
   });
 
   test('num cartão sem ticket, comentar, mover, Enviar para produção e reabrir escrevem no cartão; remover e repor são 403; captura 404', async () => {

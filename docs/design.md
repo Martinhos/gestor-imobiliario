@@ -9354,8 +9354,9 @@ coluna com a linha «coluna» no histórico assinada por quem mexeu
 (worker/src/lib/kanban.js:passosDoCartaoNaColuna), comentam como o kanban
 (worker/src/lib/kanban.js:passosDoComentario), recusam remover e repor com
 403 e não têm captura. A chave de um removido, de um pedido ou que não existe
-é 404. Um cartão de um pedido de uma pessoa — o que a sincronização criou, ou
-um com a etiqueta suporte (worker/src/rotas/qa.js:DE_PEDIDO) — vem só com a
+é 404. Um cartão de um pedido de uma pessoa — o que a sincronização criou, com
+a origem «pedido» (worker/src/rotas/qa.js:DE_PEDIDO); a etiqueta suporte não
+chega, é uma área como as outras — vem só com a
 chave, o tipo e o título, para toda a gente, também para quem vê os pedidos
 no back office: a descrição é o texto que a pessoa escreveu na Ajuda e nem se
 lê da base (o CASE do SELECT), o autor vem vazio, e as rotas não lhe chegam.
