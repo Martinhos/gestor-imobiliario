@@ -19,7 +19,7 @@
    vazios: os documentos escondem essas linhas sozinhos. A partir do
    momento em que cobrares, precisas de morada e NIF publicados.
    ===================================================================== */
-window.LEGAL = (function () {
+(typeof window !== 'undefined' ? window : globalThis).LEGAL = (function () {
   'use strict';
 
   var VERSION = '2026-11-28';

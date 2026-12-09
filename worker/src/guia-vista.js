@@ -2051,7 +2051,7 @@ ${s.seccoes.map((x, j) => `          <li><a href="#${x.id}"><span class="num-ind
    deixa-o). O «<» sai escapado (a sequência unicode 003C do JSON), para
    nenhum texto futuro fechar o bloco antes do tempo.
    Recebe: grafo — os nós do @graph. Devolve: o HTML do bloco. */
-function blocoDeDados(grafo) {
+export function blocoDeDados(grafo) {
   const dados = { '@context': 'https://schema.org', '@graph': grafo };
   return '<script type="application/ld+json">' + JSON.stringify(dados).replace(/</g, '\\u003c') + '</script>';
 }
