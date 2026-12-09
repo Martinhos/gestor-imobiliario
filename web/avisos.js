@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 112,
+    data: '2026-12-09',
+    titulo: 'O calendário do telemóvel leva tudo',
+    seccoes: [
+      {
+        titulo: 'Imóveis e portefólio',
+        afeta: ['imoveis'],
+        itens: [
+          'Uma ligação nova do calendário do telemóvel leva as tarefas, as visitas e os planeados, e o calendário chama-se Rendorium. Escolhes o que vai em Definições › Calendário do telemóvel.',
+          'A página diz quando o calendário leu a ligação pela última vez: o que mudou depois chega lá na leitura seguinte, e o Google às vezes só lê ao fim de um dia.',
+        ],
+      },
+    ],
+  },
+  {
     v: 111,
     data: '2026-12-07',
     titulo: 'A ajuda da parte de cada quarto',

@@ -6,7 +6,8 @@
 //   POST   /api/conta/calendario → cria a ligação, ou troca-a por outra (a
 //          antiga deixa de servir no mesmo instante): { endereco, criadaEm,
 //          leva }. O endereço só sai nesta resposta: na base fica o hash do
-//          segredo. Trocar guarda a escolha; uma ligação nova leva as tarefas.
+//          segredo. Trocar guarda a escolha; uma ligação nova leva tudo
+//          (ESCOLHAS: as tarefas, as visitas e os planeados, KAN-227).
 //   PUT    /api/conta/calendario { leva: ['tarefas', 'visitas', 'planeados'] }
 //          → muda o que a ligação leva (KAN-240, migração 0038), sem a
 //          trocar: { ativa, criadaEm, lidaEm, leva }; sem ligação, 404.
@@ -61,13 +62,15 @@ function ligacaoDe(env, userId) {
 // Devolve: { ativa, criadaEm, lidaEm, leva }.
 const estadoDe = (l) => ({ ativa: !!l, criadaEm: l ? l.criada_em : null, lidaEm: l ? l.lida_em || null : null, leva: l ? lerEscolha(l.leva) : null });
 
-// O nome do calendário, que a app do calendário mostra: «tarefas» quando só
-// leva as tarefas (como antes da escolha), senão só a marca.
-// Recebe: env; leva — a escolha.
+// O nome do calendário, que a app do calendário mostra: só a marca, leve a
+// ligação o que levar. Era «· tarefas» quando só levava as tarefas, e quem
+// a juntava lia que era um calendário só de tarefas (KAN-227); e o Google
+// guarda o nome de quando se junta, por isso um nome que seguisse a escolha
+// ficava para trás.
+// Recebe: env.
 // Devolve: o texto.
-function nomeDoCalendario(env, leva) {
-  const marca = env.ENV_NAME ? 'Rendorium DEV' : 'Rendorium';
-  return leva.length === 1 && leva[0] === 'tarefas' ? marca + ' · tarefas' : marca;
+function nomeDoCalendario(env) {
+  return env.ENV_NAME ? 'Rendorium DEV' : 'Rendorium';
 }
 
 // O 404 do iCalendar: texto simples, sem pistas.
@@ -106,7 +109,7 @@ export async function rotasCalendarioPublico(c) {
     const texto = icsDasTarefas(eventos, {
       agora: t,
       dominio: url.hostname,
-      nome: nomeDoCalendario(env, leva),
+      nome: nomeDoCalendario(env),
     });
     return new Response(method === 'HEAD' ? null : texto, {
       status: 200,
@@ -142,10 +145,12 @@ export async function rotasCalendario(c) {
     }
     const segredo = randomToken(32);
     const t = now();
+    // uma ligação nova leva tudo (o servidor deixa de fora o que é de um
+    // serviço desligado); trocar não mexe na escolha (o UPDATE não toca no leva)
     await env.DB.prepare(
-      `INSERT INTO calendario_ligacoes (user_id, segredo_hash, criada_em, lida_em) VALUES (?, ?, ?, NULL)
+      `INSERT INTO calendario_ligacoes (user_id, segredo_hash, criada_em, lida_em, leva) VALUES (?, ?, ?, NULL, ?)
        ON CONFLICT (user_id) DO UPDATE SET segredo_hash = excluded.segredo_hash, criada_em = excluded.criada_em, lida_em = NULL`
-    ).bind(me.id, await sha256hex(segredo), t).run();
+    ).bind(me.id, await sha256hex(segredo), t, ESCOLHAS.join(',')).run();
     // o endereço leva o segredo: não segue em nenhum Referer
     const l = await ligacaoDe(env, me.id);
     return json({ endereco: url.origin + caminhoDaLigacao(segredo), criadaEm: t, ativa: true, lidaEm: null, leva: lerEscolha(l && l.leva) },
