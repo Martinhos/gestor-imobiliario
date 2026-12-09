@@ -348,8 +348,8 @@ describe('a rota no worker', () => {
     assert.equal(get.status, 405);
     const estranha = await pedirAoWorker(env, 'https://rendorium.com/mcp', { method: 'POST', body: lista, headers: { Origin: 'https://site-estranho.example' } });
     assert.equal(estranha.status, 403);
-    // um outro caminho na raiz continua a ir para a app
-    assert.equal((await pedirAoWorker(env, 'https://rendorium.com/mcpx')).status, 302);
+    // um outro caminho na raiz é a 404 própria (KAN-253; antes ia para a app)
+    assert.equal((await pedirAoWorker(env, 'https://rendorium.com/mcpx')).status, 404);
   });
 
   test('no dev, com a porta fechada, o /mcp passa sem sessão (e só ele)', async () => {

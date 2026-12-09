@@ -126,6 +126,65 @@ ${cabecaRaiz}
   });
 }
 
+/* A página de um endereço que não existe: a 404 própria que a skill da
+   montra pede (KAN-253), no lugar do «Não encontrado» em texto e do 302 da
+   raiz para a app. O cabeçalho, as letras e o rodapé dos documentos legais
+   (a mesma folha, /paginas/legal.css), o que aconteceu, e por onde seguir:
+   o início e os guias. Responde com o estado 404 de verdade e leva noindex,
+   para um endereço partido nunca se indexar nem parecer uma página.
+   Recebe: op — {raiz: true} quando está a ser servida em rendorium.com (fora
+   dela o «início» é o /montra, como nos documentos).
+   Devolve: uma Response HTML com o estado 404. */
+export function paginaNaoEncontrada(op) {
+  const raiz = !!(op && op.raiz);
+  const inicio = raiz ? '/' : '/montra';
+  const html = `<!doctype html>
+<html lang="pt-PT"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F2F3F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B111E" media="(prefers-color-scheme: dark)">
+<title>Página não encontrada — Rendorium</title>
+<meta name="robots" content="noindex,follow">
+<link rel="icon" href="/icon-192.png">
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/paginas/legal.css">
+</head><body>
+<div class="faixa-topo">
+  <header>
+    <a class="marca" href="${inicio}">${marca()}<span>Rendorium</span></a>
+    <a class="btn" href="${APP}">Abrir a app</a>
+  </header>
+</div>
+<main class="wrap">
+  <h1>Esta página não existe</h1>
+  <p class="sub">O endereço pode estar mal escrito, ou a página mudou de sítio.</p>
+  <div class="acoes">
+    <a class="btn" href="${inicio}">Ir para o início</a>
+    <a class="btn" href="/guias">Ver os guias para senhorios</a>
+  </div>
+</main>
+<footer class="wrap">
+  <span class="rodape-marca">${marca()}<span>© ${new Date().getFullYear()} Rendorium</span></span>
+  <a href="${inicio}">Início</a>
+  <a href="/guias">Guias</a>
+  <a href="/termos">Termos e Condições</a>
+  <a href="/privacidade">Política de Privacidade</a>
+  <a href="${APP}">Abrir a app</a>
+</footer>
+</body></html>`;
+  return new Response(html, {
+    status: 404,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': CSP_ESTRITA,
+      'Cache-Control': raiz ? 'public, max-age=300' : 'no-store',
+    },
+  });
+}
+
 /* Os estilos das duas páginas, servidos à parte em /paginas/legal.css
    (paginas-recursos.js): a página vai com a CSP_ESTRITA, que não aplica uma
    folha escrita dentro do próprio HTML (a etiqueta de estilo em linha). */
@@ -183,6 +242,12 @@ a.btn:focus-visible{border-radius:12px}
 h1{font-family:'Bricolage Grotesque','Geist',system-ui,sans-serif;font-weight:650;letter-spacing:-.02em;
   font-size:clamp(28px,4.4vw,40px);line-height:1.1;margin:40px 0 8px;text-wrap:balance}
 .sub{color:var(--muted);margin:0 0 24px;font-size:17px}
+/* as saídas da 404 (paginaNaoEncontrada): os botões lado a lado, que partem
+   em linhas no telemóvel; o premido encolhe como na app */
+.acoes{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 48px}
+a.btn{transition:transform .12s cubic-bezier(.22,1,.36,1)}
+a.btn:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){a.btn:active{transform:none}}
 /* o documento num cartão branco, com as medidas de leitura que a app lhe dá */
 .documento{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,4vw,40px)}
 .documento:empty{display:none}

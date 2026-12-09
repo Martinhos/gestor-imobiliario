@@ -710,7 +710,7 @@ Os pedidos do Claude e do ChatGPT chegam dos servidores da Anthropic e da OpenAI
 
 ## Um caminho novo na raiz tem de responder antes do `if (naRaiz)`
 
-O `index.js` reencaminha (302) qualquer caminho desconhecido do rendorium.com para a app. Um `POST /mcp` num 302 passa a GET, e o Claude perde o `Authorization` num redirecionamento para outro host. O `/mcp` e a `/assistentes` respondem antes, como os guias e os documentos; o `testes/mcp.test.js` confere que o `/mcp` na raiz não dá 302.
+No fim, o `index.js` reencaminha (302) para a app os caminhos da app no rendorium.com (`lib/endereco-unico.js:caminhoDaApp`: a API, o `/equipa`, o `/t/entrar` e o manifesto) e dá a 404 própria a todos os outros (desde 2026-12-09, KAN-253; antes iam todos para a app). Um caminho novo da montra que responda depois disso fica uma 404; um caminho novo da app que não esteja no `caminhoDaApp` também. Um `POST /mcp` num 302 passava a GET, e o Claude perdia o `Authorization` num redirecionamento para outro host. O `/mcp` e a `/assistentes` respondem antes, como os guias e os documentos; o `testes/mcp.test.js` confere que o `/mcp` na raiz não dá 302.
 
 ## A CSP não protege o /mcp, e não precisa de CORS
 

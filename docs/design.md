@@ -8474,7 +8474,20 @@ Os guias são vários, todos com o mesmo desenho (guia-vista.js:paginaGuia), e
 cada um é só dados num módulo de worker/src/guias/: o título, o caminho, as
 partes e os blocos, as fontes, a calculadora. A página /guias
 (guia-vista.js:paginaGuias) lista-os num cartão cada, e o «Guias» do
-cabeçalho leva a ela. Cada regra de um guia tem a fonte oficial no próprio
+cabeçalho leva a ela. Na montra, por baixo do cartão do guia do IRS, uma fila
+de chips (raio 999, 44 de altura, o premido de .97) liga a cada um dos outros
+guias do registo, pelo nome curto (landing.js:outrosGuias): a montra é a página
+com mais autoridade do sítio, e um guia novo aparece lá sem se mexer na montra.
+
+Cada página pública tem um endereço só (lib/endereco-unico.js, KAN-253): na
+raiz, o www.rendorium.com e o http:// reencaminham com um 301 para
+https://rendorium.com, e uma página pública com a barra no fim (/guias/) para a
+mesma sem ela. Na raiz, um caminho que não existe dá a 404 própria
+(legal-vista.js:paginaNaoEncontrada): o cabeçalho, as letras e o rodapé dos
+documentos legais, «Esta página não existe», e duas saídas, o início e os guias,
+com o estado 404 e noindex. Só os caminhos da app (a API, o /equipa, o
+/t/entrar e o manifesto) continuam a ir para app.rendorium.com num 302. Um guia
+que não existe também dá esta 404. Cada regra de um guia tem a fonte oficial no próprio
 texto, aberta e citada à letra antes de se escrever, e passa por uma
 verificação jurídica independente; o Martinho verifica os guias antes de irem
 para produção. Além das listas, das notas e das fontes, um guia pode ter uma
