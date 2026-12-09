@@ -1173,7 +1173,8 @@ function txContratosDaReceita(t){
    quadro); num imóvel com mais de um contrato em vigor (txPedeContrato, N083)
    «— escolhe o contrato —», com «Não é de nenhum contrato» ('__nenhum__')
    como escolha. Cada contrato diz se começa depois, se já terminou (e
-   quando: N025) ou se o termo passou sem a renovação registada.
+   quando: N025), se está inativo (desligado sem nunca ter estado em vigor:
+   registos.js:ctNuncaEmVigor) ou se o termo passou sem a renovação registada.
    Recebe: t — o movimento do formulário (tForm); acs — os contratos (txContratosDaReceita).
    Devolve: array de {v, label} para o sel(). */
 function txOpcoesDoContrato(t,acs){
@@ -1182,6 +1183,7 @@ function txOpcoesDoContrato(t,acs){
     const e=ctEstado(c),f=txFimDoContrato(c);
     if(e==='futuro'&&c.start)return ctName(c)+' · começa a '+dPT(c.start);
     if(e!=='terminado')return ctName(c);
+    if(ctNuncaEmVigor(c))return ctName(c)+' · inativo';
     if(c.active===false)return ctName(c)+(f?' · terminou a '+dPT(f):' · terminado');
     return ctName(c)+(c.end?' · termo a '+dPT(c.end):'');
   };

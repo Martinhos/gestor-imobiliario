@@ -3251,6 +3251,22 @@ em» na ficha do inquilino e, na lista dos inquilinos, a linha «Vai morar em X 
 dd/mm/aaaa» com o selo «Por começar» — a renda da linha é só a dos contratos
 em vigor.
 
+Um contrato desligado que nunca esteve em vigor também não acabou: diz-se
+**Inativo** (o pedido do Martinho de 2026-12-09, KAN-252). É o que se
+desligou antes de começar, e continua a sê-lo depois de passar o início. Para
+as contas é igual a um terminado (o ctEstado dá-lhe 'terminado', e nem o
+`isActive` nem o `ctVivo` mudam); muda só o nome que se mostra
+(registos.js:ctEstadoVisivel, registos.js:ctNuncaEmVigor): o selo «Inativo» a
+cinzento, as datas que tinha no lugar de «terminou a», a barra do prazo vazia
+na ficha, «inativo» na ficha do inquilino e no seletor do contrato de uma
+receita, e «Inativos» no filtro do estado, à parte dos «Terminados». Esteve
+em vigor o que tem o dia em que acabou (a cessação nunca é antes do início) e
+o que se desligou depois de começar. Para o saber depois de o início passar,
+cada save() carimba o dia em que viu um contrato desligado antes de começar
+(c.inativoDesde, dados.js:carimbarInativos). Sem a cessação e sem o carimbo,
+é um terminado à moda antiga (o «Terminar» de antes de 2026-11-17), e fica
+«Terminado», como o IRS o conta.
+
 A renda planeada acompanha o início nos dois sentidos, sem nunca voltar a
 pedir um mês que já tem renda (planeados.js:syncContractRec): a regra está
 em «A renda planeada e as rendas já lançadas».
