@@ -1036,7 +1036,7 @@ function imvFraseImi(v,p){
   if(!(imi>0)||!servicoLigado('recurring'))return '';
   const plano=p?imiPrestacoesDaCasa(Object.assign({},p,{imi})):null;
   const ps=plano?plano.prestacoes:imiPrestacoes(imi),meses=listaE(ps.map((x,i)=>(i?'de ':'')+nomeDoMes(x.mes)));
-  const notas=!plano?'':' '+(plano.daOutraConta?`As prestações são as que a conta de ${imvNomeDoDono(p)||'quem o criou'} escolheu, pela nota de cada dono com os imóveis que ela conhece.`
+  const notas=!plano?'':' '+(plano.daOutraConta?`As prestações são as que a conta de ${imvNomeDoDono(p)||'quem o criou'} escolheu, pela nota de cobrança do IMI de cada dono com os imóveis que ela conhece.`
     :imvFraseDasNotas(plano.donos,imi));
   if(ps.length===1)return `IMI ${euro2(imi)}/ano numa só prestação, no fim de ${meses}, para confirmares na data.`+notas;
   const iguais=ps.every(x=>Math.abs(x.amount-ps[0].amount)<0.005);
@@ -1047,22 +1047,28 @@ function imvFraseImi(v,p){
    119.º n.º 1 e art. 120.º n.º 1). A app só conhece os imóveis que estão
    nela, e a frase di-lo: com um dono só este imóvel, que a nota na app só
    tem este; com mais imóveis, quanto soma; com vários donos, a nota de cada
-   um e em quantas prestações.
+   um e em quantas prestações. Começa sempre por dizer o que é a nota de
+   cobrança (IMV_NOTA_DE_COBRANCA): a palavra sozinha não se percebia.
    Recebe: donos — os de planeados.js:imiPlanoDaCasa ({nome, eu, parte, total,
    n}); imi — o IMI do imóvel (euros).
    Devolve: a frase (texto, por escapar); '' sem donos. */
 function imvFraseDasNotas(donos,imi){
   if(!donos.length)return '';
-  const quem=d=>d.nome||'outro dono',nota=d=>d.eu?'a tua nota do IMI':'a nota do IMI de '+quem(d);
+  const quem=d=>d.nome||'outro dono',dele=d=>d.eu?'A tua':'A de '+quem(d);
   if(donos.length===1){
     const d=donos[0];
-    return Math.abs(d.total-imi)<0.005?`As prestações seguem ${nota(d)}, que na app só tem este imóvel.`
-      :`As prestações seguem ${nota(d)}, que soma ${euro2(d.total)} com os imóveis que estão na app.`;
+    return IMV_NOTA_DE_COBRANCA+' '+(Math.abs(d.total-imi)<0.005?`${dele(d)}, na app, só tem este imóvel.`
+      :`${dele(d)} soma ${euro2(d.total)} com os imóveis que estão na app.`);
   }
   /* o número e a palavra não se separam no fim de uma linha (o espaço que não quebra) */
   const cada=donos.map(d=>(d.eu?'a tua':'a de '+quem(d))+', '+euro2(d.total)+' ('+(d.n===1?'uma\u00a0prestação':d.n+'\u00a0prestações')+')');
-  return `Cada dono paga a sua parte na sua nota do IMI, nas prestações do total dela com os imóveis que estão na app: ${listaE(cada)}.`;
+  return `${IMV_NOTA_DE_COBRANCA} Cada dono paga a sua parte na sua, com os imóveis que estão na app: ${listaE(cada)}.`;
 }
+/* O que é a nota de cobrança do IMI, dito da primeira vez que a frase das
+   prestações fala dela (KAN-231: «O que é a nota do IMI?»): o documento que a
+   AT manda a cada dono, com todos os prédios dele (CIMI art. 119.º n.º 1), e
+   cujo total diz as prestações (art. 120.º n.º 1). */
+const IMV_NOTA_DE_COBRANCA='A AT manda a cada dono uma só nota de cobrança do IMI, com todos os prédios dele, e as prestações dependem do total.';
 /* O campo do IMI mudou: reescreve a frase das prestações por baixo, com os
    donos do imóvel do formulário (pForm).
    Recebe: v — o texto do campo.
@@ -1104,9 +1110,9 @@ function fixasSect(){
         <label>Mês do seguro${sel('p_seguroMes',p.seguroMes||0,meses,'','rascunho')}</label></div>
       <p class="imv-frase num${frase?'':' u-d-none'}" id="imv_imi_frase" aria-live="polite">${esc(frase)}</p>
       <div class="hint">Cada valor cria um planeado que pede confirmação na data, e o valor vive aqui: apagar o planeado apaga-o daqui.
-        ${imi?`O IMI é o do prédio todo: havendo mais donos, a soma das notas de todos.
+        ${imi?`O IMI é o do prédio todo: havendo mais donos, a soma do que cada um paga.
         O IMI sai nas prestações da lei: até 100 € numa só, em maio; de 100 a 500 € em maio e novembro; acima de 500 € em maio, agosto e novembro — no último dia do mês.
-        A lei conta o total da nota de cada dono, com todos os prédios dele; a app soma os imóveis que estão nela.
+        A AT manda a cada dono uma só nota de cobrança do IMI, com todos os prédios dele, e as prestações contam-se pelo total dela; a app soma os imóveis que estão nela.
         `:''}O condomínio no dia 1 de cada mês; o seguro uma vez por ano, no fim do mês escolhido.</div></div>`;
 }
 /* A regra do fundo comum de reserva por baixo do condomínio (N044): a quota

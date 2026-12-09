@@ -203,7 +203,7 @@ describe('numa casa partilhada entre contas, só quem a criou escolhe os meses',
     igual(app.propRecsOf(m, 'imi').map((r) => [r.id, r.tx.amount, r.next]), [['m1', 180, (ANO + 1) + '-05-31'], ['m2', 60, ANO + '-11-30']]);
     // a frase do formulário diz as mesmas que os planeados, e de quem são os meses
     m._sharedFrom = 'Bruno';
-    assert.match(app.imvFraseImi(300, m), /^IMI 300,00.€\/ano em 2 prestações \(225,00.€ e 75,00.€\), no fim de maio e de novembro, para confirmares na data\. As prestações são as que a conta de Bruno escolheu, pela nota de cada dono com os imóveis que ela conhece\.$/);
+    assert.match(app.imvFraseImi(300, m), /^IMI 300,00.€\/ano em 2 prestações \(225,00.€ e 75,00.€\), no fim de maio e de novembro, para confirmares na data\. As prestações são as que a conta de Bruno escolheu, pela nota de cobrança do IMI de cada dono com os imóveis que ela conhece\.$/);
     assert.match(app.propFicha('M'), /<span class="imv-fixa-n">IMI<\/span><span class="small">mai · nov<\/span>/);
     // a conta de quem a criou escolhe: com a minha sessão como criadora, os meses passam aos da minha conta
     // (a minha nota 620 €, três; a do Bruno 120 €, duas), e os dois que havia ficam nos lugares dos seus meses
@@ -251,10 +251,10 @@ describe('a frase do formulário e a ficha', () => {
     sessao();
     const a = casa('A', { imi: 300 });
     assert.equal(app.imvFraseImi(300, a), 'IMI 300,00\u202F€/ano em 2 prestações de 150,00\u202F€, no fim de maio e de novembro, para confirmares na data. ' +
-      'As prestações seguem a tua nota do IMI, que na app só tem este imóvel.');
+      'A AT manda a cada dono uma só nota de cobrança do IMI, com todos os prédios dele, e as prestações dependem do total. A tua, na app, só tem este imóvel.');
     casa('B', { imi: 300 });
     assert.equal(app.imvFraseImi('300', a), 'IMI 300,00\u202F€/ano em 3 prestações de 100,00\u202F€, no fim de maio, de agosto e de novembro, para confirmares na data. ' +
-      'As prestações seguem a tua nota do IMI, que soma 600,00\u202F€ com os imóveis que estão na app.');
+      'A AT manda a cada dono uma só nota de cobrança do IMI, com todos os prédios dele, e as prestações dependem do total. A tua soma 600,00\u202F€ com os imóveis que estão na app.');
     // o valor que se está a escrever conta, não o guardado
     assert.match(app.imvFraseImi('50', a), /^IMI 50,00 €\/ano em 2 prestações de 25,00 €, no fim de maio e de novembro[^]*soma 350,00 €/);
     assert.match(app.imvFraseImi('250', a), /^IMI 250,00 €\/ano em 3 prestações \(83,34 €, 83,33 € e 83,33 €\)[^]*soma 550,00 €/);
@@ -267,13 +267,13 @@ describe('a frase do formulário e a ficha', () => {
     casa('A', { imi: 400 });
     const m = casa('M', { imi: 400, ownerIds: ['rita', 'bruno'], comproprietariosFora: [] });
     assert.equal(app.imvFraseImi(400, m), 'IMI 400,00\u202F€/ano em 3 prestações (166,66\u202F€, 66,67\u202F€ e 166,67\u202F€), no fim de maio, de agosto e de novembro, para confirmares na data. ' +
-      'Cada dono paga a sua parte na sua nota do IMI, nas prestações do total dela com os imóveis que estão na app: a tua, 600,00\u202F€ (3\u00a0prestações) e a de Bruno, 200,00\u202F€ (2\u00a0prestações).');
+      'A AT manda a cada dono uma só nota de cobrança do IMI, com todos os prédios dele, e as prestações dependem do total. Cada dono paga a sua parte na sua, com os imóveis que estão na app: a tua, 600,00\u202F€ (3\u00a0prestações) e a de Bruno, 200,00\u202F€ (2\u00a0prestações).');
     const n = casa('N', { imi: 120, ownerIds: ['bruno'] });
     n.ownerIds = ['bruno', 'rita']; n.ownerShares = { bruno: 90, rita: 10 };
     assert.match(app.imvFraseImi(120, n), /a tua, 612,00\u202F€ \(3\u00a0prestações\) e a de Bruno, 308,00\u202F€ \(2\u00a0prestações\)\.$/);
     // um imóvel só do Bruno: a nota dele, com os imóveis dele que estão na minha app
     m.imi = 0; casa('S', { imi: 60, ownerIds: ['bruno'] });
-    assert.match(app.imvFraseImi(60, app.prop('S')), /em 2 prestações de 30,00\u202F€[^]*As prestações seguem a nota do IMI de Bruno, que soma 168,00\u202F€ com os imóveis que estão na app\.$/);
+    assert.match(app.imvFraseImi(60, app.prop('S')), /em 2 prestações de 30,00\u202F€[^]*A AT manda a cada dono uma só nota de cobrança do IMI, com todos os prédios dele, e as prestações dependem do total\. A de Bruno soma 168,00\u202F€ com os imóveis que estão na app\.$/);
   });
 
   test('a ficha mostra os meses dos planeados; sem eles, os da nota', () => {
@@ -291,7 +291,7 @@ describe('a frase do formulário e a ficha', () => {
     casa('A', { imi: 300 });
     app.pForm = app.normProp({ id: 'novo', name: 'Novo', imi: 300 });
     const html = app.propBody();
-    assert.match(html, /A lei conta o total da nota de cada dono, com todos os prédios dele; a app soma os imóveis que estão nela\./);
+    assert.match(html, /A AT manda a cada dono uma só nota de cobrança do IMI, com todos os prédios dele, e as prestações contam-se pelo total dela; a app soma os imóveis que estão nela\./);
     assert.match(html, /id="imv_imi_frase"[^>]*>IMI 300,00\u202F€\/ano em 3 prestações[^<]*soma 600,00\u202F€/);
     const el = app.document.getElementById('imv_imi_frase');
     app.imvImiMudou('500');

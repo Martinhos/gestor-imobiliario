@@ -195,7 +195,7 @@ export const GUIA = {
         ] },
       ] },
       { app: { titulo: 'As prestações do IMI nos Planeados', texto: 'No Rendorium, escreves o IMI do ano na ficha do ' +
-        'imóvel, e a app reparte-o nas prestações da lei pelo total da nota de cada dono, com os imóveis que estão na app ' +
+        'imóvel, e a app reparte-o nas prestações da lei pelo total da nota de cobrança de cada dono, com os imóveis que estão na app ' +
         '(um imóvel a meias entra com metade na nota de cada um), e cria um planeado no fim de cada mês de pagamento, para ' +
         'confirmares quando pagas. A AT soma todos os teus prédios: se tens prédios fora da app, confirma o número de ' +
         'prestações na tua nota. Quem paga és tu, com a nota de cobrança da AT.' } },
