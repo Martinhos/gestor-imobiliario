@@ -195,6 +195,8 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · As perguntas frequentes na montra (KAN-243)
 - 2026-12-09 · Uma ligação nova do calendário leva tudo, e chama-se pela marca (KAN-227)
 - 2026-12-09 · A skill kanban acabou: tudo pela skill ticket
+- 2026-12-09 · Um endereço só por página, e a raiz deixa de esconder as ligações partidas (KAN-253)
+- 2026-12-09 · A /guias mostra os da época, e todos os guias pesquisam-se (KAN-254)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5886,3 +5888,34 @@ skill ticket passa a ter tudo: os pedidos, os erros e os de segurança da tabela
 tickets de QA, as colunas, os subtickets, o resolver com o que testar e as ligações, o reabrir e o «Fecha o KAN-N».
 «Resolve o kanban», «resolve o KAN-N» e «trata do QA» vão dar a ela. Os scripts não mudam (o kanban.mjs para os
 cartões, o ticket.mjs para a tabela tickets); só o campo skill da origem, na fila --json, passa a dizer sempre ticket.
+
+## 2026-12-09 · Um endereço só por página, e a raiz deixa de esconder as ligações partidas (KAN-253)
+
+O Martinho quer o rendorium.com o mais indexado possível no Google. Três coisas no código dividiam ou escondiam as
+páginas. O www.rendorium.com e o http:// respondiam com a mesma página, e o canonical sozinho é uma sugestão: o Google
+junta os sinais de uma página num endereço só quando os outros reencaminham para ele com um 301. A barra no fim
+(/guias/) fazia outra cópia. E qualquer caminho desconhecido da raiz ia num 302 para a app, que o robots.txt fecha: uma
+ligação partida para o rendorium.com nunca se via partida, nem para quem a seguia nem para o Search Console. Agora
+o www e o http dão um 301 para https://rendorium.com num salto só, a barra no fim sai, e na raiz só os caminhos da app
+(lib/endereco-unico.js:caminhoDaApp) continuam a ir para ela; os outros dão a 404 própria
+(legal-vista.js:paginaNaoEncontrada), com o estado 404 e noindex. A montra passou a ligar a todos os guias
+(landing.js:outrosGuias), porque é a página com mais autoridade do sítio. O sameAs dos dados estruturados ficou de
+fora: a marca ainda não tem perfis.
+
+## 2026-12-09 · A /guias mostra os da época, e todos os guias pesquisam-se (KAN-254)
+
+O Martinho: «Quero que a página dos guias mostre os mais relevantes. Deve haver outra página onde estão todos os guias
+já escritos e devo poder pesquisar os guias por nome, data, tópico, etc». Com onze guias, a /guias deixava de se ler de
+relance. As escolhas dele, entre as que lhe pus à frente: os mais relevantes são os da época do ano (o IRS na primavera,
+a atualização da renda no outono), e fora das épocas os fixos; quatro em destaque, com a ligação para todos; a pesquisa
+no cabeçalho, uma lupa ao lado do «Guias» e, no telemóvel, o campo dentro do ☰; e a pesquisa enquanto se escreve, com
+um script pequeno em /paginas/ (a CSP estrita não deixa nada em linha), em que sem JavaScript o Enter faz a mesma
+pesquisa no servidor e o endereço se pode partilhar.
+
+Os meses de cada guia (guias/pesquisa.js:EPOCAS) tiraram-se do texto dele, não de memória: o Modelo 44 até ao fim de
+fevereiro e a comunicação dos contratos a 15 de fevereiro põem os recibos e a comunicação em janeiro e fevereiro; os
+quartos ficam no verão, quando os estudantes procuram casa. O corpo dos guias ficou fora da pesquisa: o índice que o
+browser descarrega fica pequeno, e o resultado do script é sempre o do servidor, porque as funções são as mesmas,
+copiadas pelo .toString() (guias/pesquisa.js:FUNCOES_DO_CLIENTE), e um teste confere-o em mais de cem combinações. O
+cabeçalho de um guia, com a lupa, deixa de caber em linha abaixo dos 560 px (medido com as letras da casa: aos 560
+sobram 29 px), e é aí que o «Guias», o «Entrar» e o campo passam para a gaveta.

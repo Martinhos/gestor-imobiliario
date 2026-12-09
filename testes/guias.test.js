@@ -4,8 +4,11 @@
 //
 // O que aqui se guarda: que o registo tem os guias pela ordem, cada um no seu
 // endereço, e que o index.js os serve em qualquer host (um que não existe é
-// um 404); que a página /guias lista um cartão por guia, com o cabeçalho, o
-// caminho, os metadados e os dados estruturados só na raiz; que cada guia
+// um 404); que a página /guias mostra os quatro guias em destaque pela época
+// do ano (KAN-254), um cartão cada, com a pesquisa à vista e a ligação para
+// todos, o cabeçalho, o caminho, os metadados e os dados estruturados (só os
+// destaques) só na raiz — a página com todos e a pesquisa por GET estão no
+// testes/guias-todos.test.js; que cada guia
 // leva o h1, o título e o caminho dos dados dele (Início › Guias › o nome
 // curto); que os quatro blocos dos guias novos se desenham como a casa pede
 // — a tabela (cartões no telemóvel), a calculadora sem JavaScript (o
@@ -59,6 +62,7 @@ import { ambiente } from './lib/api.js';
 import { paginaGuia, paginaGuias, lerValor, lerCalculadora, CSS_GUIA, GUIA_IRS, CAMINHO_GUIAS, blocosDaMinuta, textoDaMinuta,
   AVISO_DA_MINUTA, GUIAO_GUIA, partesDaPagina, semLigacoes, textoDaResposta } from '../worker/src/guia-vista.js';
 import { GUIAS, guiaPorSlug } from '../worker/src/guias/indice.js';
+import { guiasEmDestaque, FIXOS, EPOCAS } from '../worker/src/guias/pesquisa.js';
 import { paginaLanding, sitemapXml } from '../worker/src/landing.js';
 import { CSP_ESTRITA } from '../worker/src/lib/http.js';
 
@@ -172,7 +176,8 @@ describe('o registo dos guias', () => {
   test('tem o do IRS e os dois novos, pela ordem, cada um no ficheiro com o nome do endereço', () => {
     assert.deepEqual(GUIAS.map((g) => g.slug), ['declarar-rendas', 'atualizar-a-renda', 'renda-moderada-e-rsaa', 'renda-em-atraso', 'recibos-de-renda', 'comunicar-o-contrato', 'acabar-o-contrato', 'arrendar-quartos', 'imi-e-aimi', 'simulador-irs-rendas', 'mais-valias-casa-arrendada']);
     assert.equal(GUIAS[0], GUIA_IRS);
-    const ficheiros = readdirSync(new URL('../worker/src/guias/', import.meta.url)).filter((f) => f !== 'indice.js');
+    // os módulos da pesquisa (KAN-254) vivem na mesma pasta e não são guias
+    const ficheiros = readdirSync(new URL('../worker/src/guias/', import.meta.url)).filter((f) => f !== 'indice.js' && !/^pesquisa/.test(f));
     assert.deepEqual(ficheiros.map((f) => f.replace(/\.js$/, '')).sort(), GUIAS.slice(1).map((g) => g.slug).sort());
     for (const g of GUIAS) {
       assert.equal(guiaPorSlug(g.slug), g);
@@ -204,13 +209,20 @@ describe('o registo dos guias', () => {
 });
 
 describe('a página /guias', async () => {
-  const html = await paginaGuias({ raiz: true, guias: GUIAS }).text();
-  const previa = await paginaGuias({ raiz: false, guias: GUIAS }).text();
+  // um dia fixo, para os destaques não dependerem do mês em que o teste corre
+  const DIA = new Date('2026-12-09T12:00:00Z');
+  const html = await paginaGuias({ raiz: true, guias: GUIAS, data: DIA }).text();
+  const previa = await paginaGuias({ raiz: false, guias: GUIAS, data: DIA }).text();
+  const DESTAQUES = guiasEmDestaque(GUIAS, DIA);
+  // Recebe: h — o HTML. Devolve: os endereços dos cartões, pela ordem.
+  const cartoesDe = (h) => [...h.matchAll(/<li class="guia-item" data-slug="([^"]+)">/g)].map((m) => m[1]);
 
-  test('um cartão por guia, pela ordem do registo: o chapéu, o título, a descrição, a data e a ligação', () => {
-    const cartoes = html.match(/<li class="guia-item">[\s\S]*?<\/li>/g);
-    assert.equal(cartoes.length, GUIAS.length);
-    GUIAS.forEach((g, i) => {
+  test('os quatro em destaque, pela ordem da época: o chapéu, o título, a descrição, a data e a ligação', () => {
+    assert.equal(DESTAQUES.length, 4, 'controlo: quatro em destaque');
+    const cartoes = html.match(/<li class="guia-item" data-slug="[^"]+">[\s\S]*?<\/li>/g);
+    assert.equal(cartoes.length, 4, 'só os destaques, e não os ' + GUIAS.length);
+    assert.deepEqual(cartoesDe(html), DESTAQUES.map((g) => g.slug), 'pela ordem dos destaques');
+    DESTAQUES.forEach((g, i) => {
       const c = cartoes[i];
       assert.ok(c.includes('<h2><a href="/guias/' + g.slug + '">'), g.slug + ': a ligação no título');
       assert.equal((c.match(/<a\b/g) || []).length, 1, g.slug + ': uma ligação só (o cartão inteiro), o leitor ouve o título');
@@ -220,6 +232,41 @@ describe('a página /guias', async () => {
       assert.match(c, /<p class="guia-desc">/);
     });
     assert.ok(html.includes('<h2><a href="/guias/declarar-rendas">IRS das rendas: como declarar e o que podes deduzir</a></h2>'));
+  });
+
+  test('a época escolhe os destaques: em abril os do IRS, fora de época os fixos; e o título não promete datas', async () => {
+    const em = async (iso) => cartoesDe(await paginaGuias({ raiz: true, guias: GUIAS, data: new Date(iso) }).text());
+    const abril = await em('2026-04-15T12:00:00Z');
+    assert.deepEqual(abril, FIXOS.filter((s) => EPOCAS[s].includes(4)).slice(0, 4), 'abril: os da época, pela ordem dos fixos');
+    assert.equal(abril[0], 'declarar-rendas', 'abril abre com a declaração');
+    assert.deepEqual(await em('2026-03-15T12:00:00Z'), FIXOS.slice(0, 4), 'março não é época de nenhum: os quatro primeiros fixos');
+    assert.deepEqual(await em('2026-12-09T12:00:00Z'), DESTAQUES.map((g) => g.slug));
+    assert.ok(DESTAQUES[0].slug === 'atualizar-a-renda', 'em dezembro, atualizar a renda à frente');
+    // a época muda à meia-noite de Lisboa (desde 29 de março, uma hora à frente de Greenwich)
+    assert.deepEqual(await em('2026-03-31T23:30:00Z'), abril, 'às 00:30 de 1 de abril em Lisboa já é abril');
+    const sec = /<section class="destaques" aria-labelledby="t-destaques">\s*<h2 class="seccao-tit" id="t-destaques">([^<]+)<\/h2>/.exec(html);
+    assert.ok(sec, 'a secção dos destaques com o título');
+    assert.equal(sec[1], 'Em destaque');
+    assert.doesNotMatch(sec[1], /\d|prazo|mês|época|janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro/i,
+      'a época escolhe, mas não se anuncia');
+  });
+
+  test('a pesquisa à vista no topo do conteúdo, com as sugestões, e «Ver todos os N guias»', () => {
+    for (const h of [html, previa]) {
+      const main = /<main[\s\S]*<\/main>/.exec(h)[0];
+      const form = /<form class="pesquisa-guias na-pagina" role="search" action="\/guias\/todos" method="get" data-pesquisa-guias data-mes="12">[\s\S]*?<\/form>/.exec(main);
+      assert.ok(form, 'o form por GET para a /guias/todos, com o mês de Lisboa');
+      assert.ok(main.indexOf(form[0]) < main.indexOf('<section class="destaques"'), 'antes dos destaques');
+      assert.ok(main.indexOf('</h1>') < main.indexOf(form[0]), 'depois do h1');
+      assert.match(form[0], /<label class="so-leitor" for="pesquisa-campo">Pesquisar nos guias<\/label>/);
+      assert.match(form[0], /<input type="search" name="q" id="pesquisa-campo" data-campo-guias placeholder="Ex: IMI, fiador, dezembro 2026" autocomplete="off" enterkeyhint="search" value="">/);
+      assert.match(form[0], /<div class="pesquisa-sugestoes" id="pesquisa-sugestoes" data-sugestoes-guias hidden><\/div>/);
+      assert.doesNotMatch(form[0], /type="hidden"|pesquisa-limpar/, 'nem campos escondidos nem o «×», que são da /guias/todos');
+      assert.match(main, new RegExp('<p class="ver-todos"><a class="btn" href="/guias/todos"><span>Ver todos os ' + GUIAS.length + ' guias</span><svg class="i seguir"'));
+      // na /guias não há lupa nem campo na gaveta: o campo já está à vista
+      assert.doesNotMatch(cabecalho(h), /data-pesquisa-guias|class="lupa"/);
+      assert.equal((h.match(/data-pesquisa-guias/g) || []).length, 1, 'um campo só');
+    }
   });
 
   test('o cabeçalho marca o «Guias» como a página atual, em linha e na gaveta, e o caminho é Início › Guias', () => {
@@ -247,10 +294,11 @@ describe('a página /guias', async () => {
     assert.deepEqual(g.find((x) => x['@type'] === 'BreadcrumbList').itemListElement.map((i) => [i.position, i.name, i.item]),
       [[1, 'Início', 'https://rendorium.com/'], [2, 'Guias', 'https://rendorium.com/guias']]);
     assert.deepEqual(g.find((x) => x['@type'] === 'ItemList').itemListElement.map((i) => [i.position, i.url]),
-      GUIAS.map((x, i) => [i + 1, 'https://rendorium.com/guias/' + x.slug]));
+      DESTAQUES.map((x, i) => [i + 1, 'https://rendorium.com/guias/' + x.slug]), 'a lista dos dados tem só os destaques');
     assert.match(previa, /<meta name="robots" content="noindex,nofollow">/);
     assert.doesNotMatch(previa, /canonical|ld\+json|og:/, 'a pré-visualização não se apresenta como a original');
-    assert.deepEqual(html.match(/<script\b[^>]*>/g), ['<script type="application/ld+json">'], 'nenhum JavaScript');
+    assert.deepEqual(html.match(/<script\b[^>]*>/g), ['<script type="application/ld+json">', '<script src="/paginas/guias-pesquisa.js" defer>'],
+      'só o guião da pesquisa, de fora e com defer');
     assert.doesNotMatch(html, /\sstyle=|<style|\son[a-z]+=/i);
   });
 
@@ -464,7 +512,8 @@ describe('os blocos novos', () => {
     assert.match(b[2], /^<svg class="i copiar"[^>]*aria-hidden="true"[\s\S]*<svg class="i visto"/, 'o ícone de copiar e o visto que o troca');
     assert.match(m, /<\/button>\s*<span class="minuta-estado" aria-hidden="true"><\/span>\s*<span class="so-leitor minuta-anuncio" role="status" aria-live="polite"><\/span>\s*<div class="minuta-carta"/,
       'a pílula à vista e o anúncio para o leitor de ecrã, antes da carta');
-    assert.match(h, /<link rel="stylesheet" href="\/paginas\/guia\.css">\n<script src="\/paginas\/guia\.js" defer><\/script>\n<\/head>/, 'o guião, só com defer');
+    assert.match(h, /<link rel="stylesheet" href="\/paginas\/guia\.css">\n<script src="\/paginas\/guias-pesquisa\.js" defer><\/script>\n<script src="\/paginas\/guia\.js" defer><\/script>\n<\/head>/,
+      'o guião, só com defer, depois do da pesquisa');
     const semCarta = await paginaGuia({ raiz: true, guia: { ...ENSAIO, partes: ENSAIO.partes.filter((p) => p.id !== 'carta') } }).text();
     assert.doesNotMatch(semCarta, /guia\.js/, 'um guia sem carta não carrega o guião');
     assert.doesNotMatch(await paginaGuia({ raiz: true }).text(), /guia\.js/, 'o do IRS também não');
@@ -872,9 +921,10 @@ describe('a seta de voltar ao topo (KAN-217)', () => {
           g.slug + ': a seta, com o rótulo para o leitor de ecrã, filha do <body>, entre o </main> e o rodapé');
         assert.ok(h.endsWith('</footer>\n' + QA + '</body></html>'), g.slug + ': a pílula do QA continua logo a seguir ao rodapé');
         assert.doesNotMatch(h, /\sstyle=|<style|\son[a-z]+=/i, g.slug + ': nada que a CSP recuse');
-        // a seta não traz JavaScript: só a página com a carta carrega o guia.js
+        // a seta não traz JavaScript: o da pesquisa vai em todas (KAN-254), e só a página com a carta carrega o guia.js
         const scripts = (h.match(/<script\b[^>]*>/g) || []).filter((s) => !s.includes('application/ld+json'));
-        assert.deepEqual(scripts, h.includes('<div class="minuta">') ? ['<script src="/paginas/guia.js" defer>'] : [], g.slug);
+        const pesquisa = '<script src="/paginas/guias-pesquisa.js" defer>';
+        assert.deepEqual(scripts, h.includes('<div class="minuta">') ? [pesquisa, '<script src="/paginas/guia.js" defer>'] : [pesquisa], g.slug);
       }
     }
   });

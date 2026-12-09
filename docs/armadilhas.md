@@ -727,3 +727,16 @@ Uma secção nova da montra com id precisa do nome dela no dicionário do rasto 
 testes/rasto-dicionario.test.js lê os <section id> do landing.js e falha sem ele. O texto de uma pergunta frequente
 da montra é texto simples (sem <, &, aspas nem marcas de ligação): vai igual para a página e para o FAQPage, e o
 testes/montra-perguntas.test.js recusa marcas.
+
+## Uma função copiada pelo .toString() não é o código que se escreveu
+
+O script da pesquisa dos guias (guias/pesquisa-cliente.js:GUIAO_PESQUISA_GUIAS) leva as funções do núcleo pelo
+`.toString()`, para dar no browser o mesmo que o servidor. Nos testes, em Node, o texto é o do ficheiro; no worker
+não: o wrangler empacota-o com o esbuild em keepNames, que mete `__name(f, "nome")` dentro das funções, e muda o nome a
+uma função que colide com outra do worker (`normalizar` passa a `normalizar2`, e o `.name` continua a dizer
+`normalizar`). O browser recebia chamadas a um `__name` que não existe e a um `normalizar` que já não se chamava
+assim, e a pesquisa rebentava com um ReferenceError, com todos os testes verdes (KAN-254, apanhado na prova do 8788).
+O script tem um `__name` que só devolve a função e dá às renomeadas o nome com que o resto as chama; o
+`testes/guias-pesquisa-cliente.test.js` dá-lhe as funções como o esbuild as deixa e corre-o (a reprodução é à mão: a
+bateria do CI corre sem dependências, e um `import 'esbuild'` num teste parte o CI). Um código novo que se sirva pelo
+`.toString()` faz o mesmo, e prova-se no wrangler dev, não só no Node.

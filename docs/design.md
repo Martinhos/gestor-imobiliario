@@ -8428,9 +8428,52 @@ botão Guia.
 
 Os guias são vários, todos com o mesmo desenho (guia-vista.js:paginaGuia), e
 cada um é só dados num módulo de worker/src/guias/: o título, o caminho, as
-partes e os blocos, as fontes, a calculadora. A página /guias
-(guia-vista.js:paginaGuias) lista-os num cartão cada, e o «Guias» do
-cabeçalho leva a ela. Cada regra de um guia tem a fonte oficial no próprio
+partes e os blocos, as fontes, a calculadora. O «Guias» do cabeçalho leva à
+página /guias (guia-vista.js:paginaGuias), que mostra só quatro em destaque,
+pela época do ano (guias/pesquisa.js:guiasEmDestaque, KAN-254): cada guia diz
+os meses em que é preciso (guias/pesquisa.js:EPOCAS, tirados do texto dele: o
+IRS de abril a junho, a atualização da renda de outubro a janeiro, os recibos
+e a comunicação dos contratos em janeiro e fevereiro), o mês conta-se em
+Lisboa, e fora das épocas valem os fixos, pela ordem do registo
+(guias/pesquisa.js:FIXOS). O título da secção é só «Em destaque»: a época
+escolhe, não se anuncia, para a página nunca prometer um prazo. Por baixo,
+«Ver todos os N guias» leva à /guias/todos (guia-vista.js:paginaTodosOsGuias),
+com todos, os chips dos temas (o tema é o chapéu sem o «Guia ·»), as ordens
+(Relevância, Mais recentes, A a Z), a contagem e o vazio composto.
+
+Os guias pesquisam-se pelo nome, pelo tema e pela data (o publicado e o
+revisto, por extenso: «dezembro 2026» acha-os), com as regras da pesquisa da
+app: palavras e frases entre aspas, sem ligar a acentos, e todos os termos
+têm de aparecer; o título pesa mais do que o tema, e o tema mais do que o
+resto. O corpo dos guias fica de fora, para o índice ser pequeno e igual no
+servidor e no cliente. A pesquisa é uma só (guias/pesquisa.js:procurar): o
+servidor usa-a na /guias/todos por GET, e o script
+(guias/pesquisa-cliente.js:GUIAO_PESQUISA_GUIAS, servido em
+/paginas/guias-pesquisa.js) leva as mesmas funções, copiadas pelo
+.toString(), e o índice em /paginas/guias.json. Sem JavaScript tudo funciona
+por GET: o Enter, os chips e as ordens são formulários e ligações que guardam
+os outros parâmetros, e o endereço de uma pesquisa partilha-se. Com ele, a
+lista da /guias/todos filtra enquanto se escreve (280 ms, o Enter aplica
+logo), sem recarregar, e o endereço acompanha pelo history.replaceState; nas
+outras páginas aparecem até cinco sugestões e «Ver todos os resultados». Uma
+/guias/todos com q, tema ou ordem leva noindex,follow e não tem canonical; sem
+eles é indexável e está no sitemap. O campo está à vista na /guias e na
+/guias/todos; em cada guia, uma lupa ao lado do «Guias» abre-o, e abaixo dos
+560 px (onde o cabeçalho de um guia deixa de caber em linha) o «Guias», o
+«Entrar» e o campo vão para a gaveta do ☰. Na montra, por baixo do cartão do guia do IRS, uma fila
+de chips (raio 999, 44 de altura, o premido de .97) liga a cada um dos outros
+guias do registo, pelo nome curto (landing.js:outrosGuias): a montra é a página
+com mais autoridade do sítio, e um guia novo aparece lá sem se mexer na montra.
+
+Cada página pública tem um endereço só (lib/endereco-unico.js, KAN-253): na
+raiz, o www.rendorium.com e o http:// reencaminham com um 301 para
+https://rendorium.com, e uma página pública com a barra no fim (/guias/) para a
+mesma sem ela. Na raiz, um caminho que não existe dá a 404 própria
+(legal-vista.js:paginaNaoEncontrada): o cabeçalho, as letras e o rodapé dos
+documentos legais, «Esta página não existe», e duas saídas, o início e os guias,
+com o estado 404 e noindex. Só os caminhos da app (a API, o /equipa, o
+/t/entrar e o manifesto) continuam a ir para app.rendorium.com num 302. Um guia
+que não existe também dá esta 404. Cada regra de um guia tem a fonte oficial no próprio
 texto, aberta e citada à letra antes de se escrever, e passa por uma
 verificação jurídica independente; o Martinho verifica os guias antes de irem
 para produção. Além das listas, das notas e das fontes, um guia pode ter uma

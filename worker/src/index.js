@@ -13,6 +13,7 @@ import { copiar } from './salvaguarda.js';
 import { recursoDePagina } from './paginas-recursos.js';
 import { CAMINHOS_DE_IDENTIDADE, identidadeDeDev } from './lib/identidade.js';
 import { assetLinksDoDev, portaDoDev } from './teste.js';
+import { caminhoDaApp, enderecoUnico } from './lib/endereco-unico.js';
 
 /* Os dois scripts em linha do web/index.html — a armadilha de erros e a cura
    do arranque — têm de correr antes de qualquer ficheiro, e por isso não podem
@@ -330,6 +331,14 @@ export default {
       return harden(url.pathname === '/robots.txt' ? robotsTxt({ raiz: naRaiz }) : sitemapXml());
     }
 
+    /* Um endereço só para cada página (lib/endereco-unico.js, KAN-253): na
+       raiz, o www e o http reencaminham com um 301 para https://rendorium.com,
+       e uma página pública com a barra no fim para a mesma sem ela. Depois do
+       robots.txt e do sitemap.xml, que cada host continua a servir (o Google
+       lê o robots de cada um), e só nos GET e nos HEAD. */
+    const unico = enderecoUnico(url, request.method, naRaiz);
+    if (unico) return unico;
+
     /* A pílula do QA nas páginas públicas (equipa-qa.js): o /paginas/qa.js e
        o /paginas/qa.css, antes do recursoDePagina, que não os conhece. Só fora
        de produção — em produção o recurso dá 404 sem ler a sessão. */
@@ -342,7 +351,7 @@ export default {
     /* Os CSS e os JavaScript das páginas que o worker escreve, que vão com a
        CSP_ESTRITA e já não trazem nada em linha (paginas-recursos.js).
        Antes de tudo: a landing e os documentos legais também os pedem no
-       domínio raiz, onde o resto é reencaminhado para a app. */
+       domínio raiz, onde o resto é a 404 própria ou vai para a app. */
     const recurso = await recursoDePagina(url.pathname, request.method, async () => {
       const { getEquipa } = await import('./equipa.js');
       return !!(await getEquipa(env, request));
@@ -359,15 +368,26 @@ export default {
 
     /* Os guias (guia-vista.js, com o registo em guias/indice.js), pelo mesmo
        motivo: em qualquer endereço, e antes do reencaminhamento da raiz para
-       a app. O /guias é a lista; cada /guias/<slug> é um guia, que recebe a
-       consulta do endereço (a calculadora sem JavaScript lê-a lá). Um guia
-       que não existe é um 404, também na raiz: o /guias/… é dos guias, e
+       a app. O /guias é a lista dos destaques; o /guias/todos, todos os guias
+       com a pesquisa por GET (KAN-254), que lê a consulta (q, tema, ordem),
+       antes do guiaPorSlug, que não o conhece; cada /guias/<slug> é um guia,
+       que recebe a consulta do endereço (a calculadora sem JavaScript lê-a lá). Um guia
+       que não existe é a 404 própria (legal-vista.js:paginaNaoEncontrada),
+       também na raiz: o /guias/… é dos guias, e
        um endereço antigo ou mal escrito não deve ir parar à app. */
     if (caminho === 'guias' || caminho.startsWith('guias/')) {
       const { GUIAS, guiaPorSlug } = await import('./guias/indice.js');
-      const { paginaGuia, paginaGuias, calculadoraPorPost } = await import('./guia-vista.js');
+      const { paginaGuia, paginaGuias, paginaTodosOsGuias, calculadoraPorPost } = await import('./guia-vista.js');
+      if (caminho === 'guias/todos') {
+        if (request.method !== 'GET' && request.method !== 'HEAD') return harden(new Response('Método não permitido', { status: 405, headers: { Allow: 'GET' } }));
+        const qa = await pilulaDaPagina(env, request, naRaiz);
+        return harden(paginaTodosOsGuias({ raiz: naRaiz, qa, guias: GUIAS, consulta: url.searchParams }));
+      }
       const guia = caminho === 'guias' ? null : guiaPorSlug(caminho.slice('guias/'.length));
-      if (caminho !== 'guias' && !guia) return harden(new Response('Não encontrado', { status: 404 }));
+      if (caminho !== 'guias' && !guia) {
+        const { paginaNaoEncontrada } = await import('./legal-vista.js');
+        return harden(paginaNaoEncontrada({ raiz: naRaiz }));
+      }
       /* Uma calculadora com dados pessoais (o simulador do IRS, KAN-197) vai
          por POST: os valores chegam no corpo e não ficam no endereço nem no
          histórico; a consulta do endereço não conta nela, e a resposta não
@@ -394,12 +414,19 @@ export default {
       return harden(paginaLanding({ raiz: naRaiz, escolha: lerCookiesDoRasto(request).escolha, qa: await pilulaDaPagina(env, request, naRaiz) }));
     }
 
-    /* O domínio raiz é a montra; a app vive em app.rendorium.com. Qualquer
-       outro caminho na raiz é reencaminhado para a app — os endereços antigos
-       (workers.dev) continuam a servir a app diretamente, porque as
-       instalações feitas lá não podem partir. */
+    /* O domínio raiz é a montra; a app vive em app.rendorium.com. Na raiz, os
+       caminhos que são da app (a API, o back office, a porta de teste, o
+       manifesto: lib/endereco-unico.js:caminhoDaApp) continuam a ir para ela;
+       os outros não existem, e dão a 404 própria (legal-vista.js:
+       paginaNaoEncontrada) — antes iam também para a app, num 302 para um host
+       que o robots.txt fecha, e uma ligação partida para o rendorium.com nunca
+       se via partida (KAN-253). Os endereços antigos (workers.dev) continuam a
+       servir a app diretamente, porque as instalações feitas lá não podem
+       partir. */
     if (naRaiz) {
-      return Response.redirect('https://app.rendorium.com' + url.pathname + url.search, 302);
+      if (caminhoDaApp(url.pathname)) return Response.redirect('https://app.rendorium.com' + url.pathname + url.search, 302);
+      const { paginaNaoEncontrada } = await import('./legal-vista.js');
+      return harden(paginaNaoEncontrada({ raiz: true }));
     }
 
     /* A porta do ambiente de teste (/test no Discord ou o botão na

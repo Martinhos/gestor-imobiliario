@@ -394,6 +394,24 @@ export const PERGUNTAS_DA_MONTRA = [
 // o chevron de cada pergunta: para baixo fechada, e roda para cima quando abre (o mesmo dos guias)
 const ABRIR = 'M6 9l6 6 6-6';
 
+/* Os outros guias e simuladores, por baixo do cartão do guia do IRS
+   (KAN-253, a ronda de SEO): a montra é a página com mais autoridade do
+   sítio, e ligava só ao guia do IRS e à lista. Um chip por guia do registo
+   (guias/indice.js), pela ordem dele e com o nome curto; o do IRS fica no
+   cartão. Mostra a quem ainda não sabe as regras que a ajuda vai além da
+   app. Os nomes vêm do registo e são texto simples; escapam-se na mesma.
+   Recebe: nada. Devolve: o HTML da <nav class="guias-mais">. */
+function outrosGuias() {
+  const texto = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const outros = GUIAS.filter((g) => CAMINHO_GUIAS + '/' + g.slug !== CAMINHO_GUIA);
+  return `<nav class="guias-mais" aria-labelledby="t-guias-mais">
+      <h3 id="t-guias-mais">Mais guias para senhorios</h3>
+      <ul>
+${outros.map((g) => `        <li><a href="${CAMINHO_GUIAS}/${g.slug}">${texto(g.nomeCurto)}</a></li>`).join('\n')}
+      </ul>
+    </nav>`;
+}
+
 /* A secção das perguntas frequentes (KAN-243), antes do fecho: o título e,
    ao lado no computador (por baixo no telemóvel), a lista num cartão. Cada
    pergunta é um <details>, que abre e fecha sem JavaScript, com a pergunta
@@ -751,6 +769,7 @@ ${e.ecra(hoje)}
       </div>
       <a class="btn" href="${CAMINHO_GUIA}">Ler o guia</a>
     </div>
+    ${outrosGuias()}
   </section>
 
   ${perguntasDaMontra()}
@@ -808,9 +827,10 @@ export function robotsTxt(op) {
 }
 
 /* O mapa do sítio (a rota é do index.js): as páginas indexáveis da raiz — a
-   montra, a lista dos guias e cada guia do registo (guias/indice.js) —, cada
-   guia com a data da última revisão do texto, e a lista com a do guia
-   revisto mais recentemente.
+   montra, a lista dos guias, a página com todos (sem parâmetros de pesquisa,
+   KAN-254) e cada guia do registo (guias/indice.js) —, cada guia com a data
+   da última revisão do texto, e as duas listas com a do guia revisto mais
+   recentemente.
    Devolve: uma Response application/xml, em cache uma hora. */
 export function sitemapXml() {
   const recente = GUIAS.map((g) => g.revisto).sort().at(-1);
@@ -818,6 +838,7 @@ export function sitemapXml() {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     '  <url><loc>' + SITIO + '/</loc></url>\n' +
     '  <url><loc>' + SITIO + CAMINHO_GUIAS + '</loc><lastmod>' + recente + '</lastmod></url>\n' +
+    '  <url><loc>' + SITIO + CAMINHO_GUIAS + '/todos</loc><lastmod>' + recente + '</lastmod></url>\n' +
     GUIAS.map((g) => '  <url><loc>' + SITIO + CAMINHO_GUIAS + '/' + g.slug + '</loc><lastmod>' + g.revisto +
       '</lastmod></url>\n').join('') +
     '</urlset>\n';
@@ -1184,6 +1205,17 @@ ${alturasDasBarras()}
 .guia-texto h2{font-size:clamp(24px,3vw,30px);line-height:1.15}
 .guia-texto p:last-child{color:var(--muted);font-size:16px}
 .guia-cartao .ic{align-self:flex-start}
+/* os outros guias, por baixo do cartão (outrosGuias): chips com o nome curto,
+   com o raio dos chips da app e o premido de .97 */
+.guias-mais{margin-top:24px}
+.guias-mais h3{font-size:18px;line-height:1.3;margin:0 0 12px}
+.guias-mais ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.guias-mais a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;
+  transition:transform var(--rapido) var(--curva),background-color var(--rapido) var(--curva),border-color var(--rapido) var(--curva)}
+.guias-mais a:active{transform:scale(.97)}
+.guias-mais a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(hover:hover) and (pointer:fine){.guias-mais a:hover{background:var(--tint);border-color:var(--line2)}}
 
 /* ------------------------------------------------ as perguntas frequentes
    (KAN-243) Antes do fecho: o título e, no computador, a lista ao lado,
@@ -1378,7 +1410,7 @@ ${alturasDasBarras()}
    visível, e um motor sem view() não esconde conteúdo a ninguém. */
 @supports (animation-timeline: view()){
   .ligado-cab,.ecra-texto,.ecra-visual,
-  .grelha .cartao,.pc-texto,.computador,.par-texto,.acerto,.dados-lista .lista li,.projeto,.guia-cartao,
+  .grelha .cartao,.pc-texto,.computador,.par-texto,.acerto,.dados-lista .lista li,.projeto,.guia-cartao,.guias-mais,
   .perguntas-cab,.perguntas,.fecho{
     animation:sobe linear both;animation-timeline:view();
     animation-range:entry 8% entry 42%}
@@ -1412,6 +1444,7 @@ ${alturasDasBarras()}
   @keyframes sobe{from{opacity:0}}
   a.btn:hover,a.btn:active{transform:none}
   .escolha-botao:active{transform:none}
+  .guias-mais a:active{transform:none}
 }
 /* a gaveta abre já aberta, e o ☰ não encolhe */
 @media(prefers-reduced-motion:reduce){.gaveta-painel{animation:none}.gaveta-botao:active{transform:none}}
