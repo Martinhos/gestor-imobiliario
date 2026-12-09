@@ -43,8 +43,8 @@ android {
         applicationId "pt.gestorimobiliario.app"
         minSdk 29          // Android 10+
         targetSdk 35
-        versionCode 25
-        versionName "29.0"
+        versionCode 26
+        versionName "30.0"
     }
 
     // O endereco que a MainActivity carrega vem daqui (BuildConfig.HOST), um
@@ -90,12 +90,18 @@ android {
     // (<esquema>://google?codigo=..., KAN-189): um por flavor, para as duas
     // apps instaladas lado a lado nao disputarem o mesmo esquema. A pagina
     // do browser (web/entrar/google.js:appDoHost) tem os mesmos.
+    //
+    // O INSPECIONAVEL liga a depuracao da WebView (o chrome://inspect pelo
+    // adb), so no dev: ha piscares que so o telemovel mostra (KAN-245), e
+    // mede-se no proprio aparelho. A de producao nunca se deixa inspecionar
+    // (KAN-247, APK 30.0).
     flavorDimensions 'ambiente'
     productFlavors {
         producao {
             dimension 'ambiente'
             buildConfigField 'String', 'HOST', '"app.rendorium.com"'
             buildConfigField 'String', 'ESQUEMA_GOOGLE', '"rendorium"'
+            buildConfigField 'boolean', 'INSPECIONAVEL', 'false'
             manifestPlaceholders = [esquemaGoogle: 'rendorium']
             if (temChave) signingConfig signingConfigs.fixa
         }
@@ -105,6 +111,7 @@ android {
             versionNameSuffix '-dev'
             buildConfigField 'String', 'HOST', '"dev.rendorium.com"'
             buildConfigField 'String', 'ESQUEMA_GOOGLE', '"rendorium-dev"'
+            buildConfigField 'boolean', 'INSPECIONAVEL', 'true'
             manifestPlaceholders = [esquemaGoogle: 'rendorium-dev']
             // com chave de dev assina com ela; sem ela cai na fixa (ver acima)
             if (temChaveDev) signingConfig signingConfigs.dev

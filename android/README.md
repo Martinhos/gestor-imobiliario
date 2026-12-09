@@ -39,7 +39,8 @@ uma carrega o seu domínio. O que as distingue é o *product flavor* (dimensão
 | Ícone | casa a branco sobre cobalto liso (`#2952D9`, a cor da marca) | casa a branco sobre âmbar, com «DEV» por baixo |
 | `HOST` (`BuildConfig.HOST`) | `app.rendorium.com` | `dev.rendorium.com` |
 | `ESQUEMA_GOOGLE` (`BuildConfig` e `esquemaGoogle` do manifesto) | `rendorium` | `rendorium-dev` |
-| `versionName` | `28.0` | `28.0-dev` (`versionNameSuffix`) |
+| `versionName` | `30.0` | `30.0-dev` (`versionNameSuffix`) |
+| Inspeção da WebView (`BuildConfig.INSPECIONAVEL`) | desligada | ligada: o `chrome://inspect` pelo adb (ver [Inspecionar a app de dev](#inspecionar-a-app-de-dev-só-no-dev)) |
 | Recursos | `app/src/main/res` | `app/src/dev/res` sobrepõe-se a main pelo nome (`app_name`, `ic_launcher_background`, `ic_launcher_foreground`) |
 
 O Android distingue apps pelo `applicationId`, e é só por isso que as duas
@@ -244,6 +245,30 @@ Localmente (JDK 17 + Android SDK):
 O APK fica em `app/build/outputs/apk/<flavor>/release/app-<flavor>-release.apk`
 (`app-producao-release.apk`, `app-dev-release.apk`). O `assembleRelease` a secas
 compila os dois.
+
+## Inspecionar a app de dev (só no dev)
+
+Há defeitos que só o telemóvel mostra (o piscar do KAN-245 nunca apareceu no
+PC). Da APK 30.0 em diante, a app de dev liga a depuração da WebView
+(`WebView.setWebContentsDebuggingEnabled`, com o `BuildConfig.INSPECIONAVEL`
+do flavor, antes de criar a WebView, na `MainActivity`): com o adb ligado ao
+telemóvel, a página dela abre-se nas DevTools do Chrome (o `chrome://inspect`)
+ou por CDP, para medir no próprio aparelho (traços, camadas, fotogramas). A de
+produção nunca se deixa inspecionar.
+
+1. No telemóvel: Definições › Acerca do telemóvel › Informações do software,
+   sete toques em «Número de compilação» (ficam as Opções de programador);
+   depois Opções de programador › Depuração sem fios, ligada, com o telemóvel
+   e o computador na mesma rede.
+2. Em «Emparelhar dispositivo com código», o telemóvel mostra o endereço, a
+   porta e o código: `adb pair <endereço>:<porta> <código>`. Depois
+   `adb connect <endereço>:<porta>`, com a porta do ecrã principal da Depuração
+   sem fios (é outra).
+3. Com a app de dev aberta: `adb shell cat /proc/net/unix | grep devtools` dá o
+   `webview_devtools_remote_<pid>`, e `adb forward tcp:9222
+   localabstract:webview_devtools_remote_<pid>` abre-o em
+   `http://127.0.0.1:9222/json` (o Chrome do computador vê-o sozinho no
+   `chrome://inspect`).
 
 ## Assinatura
 

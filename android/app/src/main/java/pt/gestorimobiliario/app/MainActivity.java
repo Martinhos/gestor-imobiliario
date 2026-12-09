@@ -115,6 +115,12 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 21);
         }
 
+        // Na app de dev a WebView deixa-se inspecionar pelo adb (o
+        // chrome://inspect, a depuracao sem fios): ha piscares que so o
+        // telemovel mostra, e medem-se no proprio aparelho (KAN-245). Tem de
+        // ser antes de criar a WebView. A de producao nunca (KAN-247, APK 30.0).
+        if (BuildConfig.INSPECIONAVEL) WebView.setWebContentsDebuggingEnabled(true);
+
         // A WebView vive dentro de uma raiz, e e a raiz que ouve os insets
         // (KAN-192). Um ouvinte posto na propria WebView toma o lugar do
         // tratamento dela: ela deixava de ver o teclado, e uma caixa de texto
