@@ -102,7 +102,7 @@ const MAPA = [
   { id: 'infra', titulo: 'Infraestrutura',
     ficheiros: ['worker/src/index.js', 'worker/src/api.js', 'worker/src/landing.js',
       'worker/src/legal-vista.js', 'worker/src/guia-vista.js', 'worker/src/paginas-recursos.js',
-      'worker/src/lib/endereco-unico.js',
+      'worker/src/lib/endereco-unico.js', 'worker/src/guias/pesquisa.js', 'worker/src/guias/pesquisa-cliente.js',
       'worker/src/mcp.js', 'worker/src/assistentes.js',
       'worker/src/salvaguarda.js', 'worker/src/lib/consumo-serie.js', 'worker/src/lib/http.js', 'worker/src/lib/auditoria.js',
       'worker/src/lib/identidade.js',

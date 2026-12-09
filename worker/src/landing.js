@@ -828,9 +828,10 @@ export function robotsTxt(op) {
 }
 
 /* O mapa do sítio (a rota é do index.js): as páginas indexáveis da raiz — a
-   montra, a lista dos guias e cada guia do registo (guias/indice.js) —, cada
-   guia com a data da última revisão do texto, e a lista com a do guia
-   revisto mais recentemente.
+   montra, a lista dos guias, a página com todos (sem parâmetros de pesquisa,
+   KAN-254) e cada guia do registo (guias/indice.js) —, cada guia com a data
+   da última revisão do texto, e as duas listas com a do guia revisto mais
+   recentemente.
    Devolve: uma Response application/xml, em cache uma hora. */
 export function sitemapXml() {
   const recente = GUIAS.map((g) => g.revisto).sort().at(-1);
@@ -838,6 +839,7 @@ export function sitemapXml() {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     '  <url><loc>' + SITIO + '/</loc></url>\n' +
     '  <url><loc>' + SITIO + CAMINHO_GUIAS + '</loc><lastmod>' + recente + '</lastmod></url>\n' +
+    '  <url><loc>' + SITIO + CAMINHO_GUIAS + '/todos</loc><lastmod>' + recente + '</lastmod></url>\n' +
     '  <url><loc>' + SITIO + '/assistentes</loc></url>\n' +
     GUIAS.map((g) => '  <url><loc>' + SITIO + CAMINHO_GUIAS + '/' + g.slug + '</loc><lastmod>' + g.revisto +
       '</lastmod></url>\n').join('') +

@@ -368,14 +368,21 @@ export default {
 
     /* Os guias (guia-vista.js, com o registo em guias/indice.js), pelo mesmo
        motivo: em qualquer endereço, e antes do reencaminhamento da raiz para
-       a app. O /guias é a lista; cada /guias/<slug> é um guia, que recebe a
-       consulta do endereço (a calculadora sem JavaScript lê-a lá). Um guia
+       a app. O /guias é a lista dos destaques; o /guias/todos, todos os guias
+       com a pesquisa por GET (KAN-254), que lê a consulta (q, tema, ordem),
+       antes do guiaPorSlug, que não o conhece; cada /guias/<slug> é um guia,
+       que recebe a consulta do endereço (a calculadora sem JavaScript lê-a lá). Um guia
        que não existe é a 404 própria (legal-vista.js:paginaNaoEncontrada),
        também na raiz: o /guias/… é dos guias, e
        um endereço antigo ou mal escrito não deve ir parar à app. */
     if (caminho === 'guias' || caminho.startsWith('guias/')) {
       const { GUIAS, guiaPorSlug } = await import('./guias/indice.js');
-      const { paginaGuia, paginaGuias, calculadoraPorPost } = await import('./guia-vista.js');
+      const { paginaGuia, paginaGuias, paginaTodosOsGuias, calculadoraPorPost } = await import('./guia-vista.js');
+      if (caminho === 'guias/todos') {
+        if (request.method !== 'GET' && request.method !== 'HEAD') return harden(new Response('Método não permitido', { status: 405, headers: { Allow: 'GET' } }));
+        const qa = await pilulaDaPagina(env, request, naRaiz);
+        return harden(paginaTodosOsGuias({ raiz: naRaiz, qa, guias: GUIAS, consulta: url.searchParams }));
+      }
       const guia = caminho === 'guias' ? null : guiaPorSlug(caminho.slice('guias/'.length));
       if (caminho !== 'guias' && !guia) {
         const { paginaNaoEncontrada } = await import('./legal-vista.js');

@@ -200,6 +200,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-09 · As janelas que a de cima tapa não se pintam, e o corpo do ticket é opaco (KAN-245 reaberto)
 - 2026-12-09 · A skill kanban acabou: tudo pela skill ticket
 - 2026-12-09 · Um endereço só por página, e a raiz deixa de esconder as ligações partidas (KAN-253)
+- 2026-12-09 · A /guias mostra os da época, e todos os guias pesquisam-se (KAN-254)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5967,3 +5968,21 @@ o www e o http dão um 301 para https://rendorium.com num salto só, a barra no 
 (legal-vista.js:paginaNaoEncontrada), com o estado 404 e noindex. A montra passou a ligar a todos os guias
 (landing.js:outrosGuias), porque é a página com mais autoridade do sítio. O sameAs dos dados estruturados ficou de
 fora: a marca ainda não tem perfis.
+
+## 2026-12-09 · A /guias mostra os da época, e todos os guias pesquisam-se (KAN-254)
+
+O Martinho: «Quero que a página dos guias mostre os mais relevantes. Deve haver outra página onde estão todos os guias
+já escritos e devo poder pesquisar os guias por nome, data, tópico, etc». Com onze guias, a /guias deixava de se ler de
+relance. As escolhas dele, entre as que lhe pus à frente: os mais relevantes são os da época do ano (o IRS na primavera,
+a atualização da renda no outono), e fora das épocas os fixos; quatro em destaque, com a ligação para todos; a pesquisa
+no cabeçalho, uma lupa ao lado do «Guias» e, no telemóvel, o campo dentro do ☰; e a pesquisa enquanto se escreve, com
+um script pequeno em /paginas/ (a CSP estrita não deixa nada em linha), em que sem JavaScript o Enter faz a mesma
+pesquisa no servidor e o endereço se pode partilhar.
+
+Os meses de cada guia (guias/pesquisa.js:EPOCAS) tiraram-se do texto dele, não de memória: o Modelo 44 até ao fim de
+fevereiro e a comunicação dos contratos a 15 de fevereiro põem os recibos e a comunicação em janeiro e fevereiro; os
+quartos ficam no verão, quando os estudantes procuram casa. O corpo dos guias ficou fora da pesquisa: o índice que o
+browser descarrega fica pequeno, e o resultado do script é sempre o do servidor, porque as funções são as mesmas,
+copiadas pelo .toString() (guias/pesquisa.js:FUNCOES_DO_CLIENTE), e um teste confere-o em mais de cem combinações. O
+cabeçalho de um guia, com a lupa, deixa de caber em linha abaixo dos 560 px (medido com as letras da casa: aos 560
+sobram 29 px), e é aí que o «Guias», o «Entrar» e o campo passam para a gaveta.

@@ -205,9 +205,14 @@ describe('as páginas do worker, com a CSP sem unsafe-inline', () => {
   test('na raiz, o único script em linha é o bloco de dados do guia', async () => {
     const env = ambiente({ ENV_NAME: undefined });
     const scripts = (html) => etiquetas(html).filter((t) => /^<script\b/i.test(t));
-    for (const [caminho, esperado] of [['/guias/declarar-rendas', ['<script type="application/ld+json">']], ['/', ['<script type="application/ld+json">']],
-      ['/guias', ['<script type="application/ld+json">']], ['/guias/renda-moderada-e-rsaa', ['<script type="application/ld+json">']],
-      ['/guias/atualizar-a-renda?renda=1000', ['<script type="application/ld+json">', '<script src="/paginas/guia.js" defer>']]]) {
+    /* todas as páginas dos guias levam o /paginas/guias-pesquisa.js (a
+       pesquisa enquanto se escreve, KAN-254), de fora e com defer, antes do
+       da carta */
+    const pesquisa = '<script src="/paginas/guias-pesquisa.js" defer>';
+    for (const [caminho, esperado] of [['/guias/declarar-rendas', ['<script type="application/ld+json">', pesquisa]], ['/', ['<script type="application/ld+json">']],
+      ['/guias', ['<script type="application/ld+json">', pesquisa]], ['/guias/todos', ['<script type="application/ld+json">', pesquisa]],
+      ['/guias/renda-moderada-e-rsaa', ['<script type="application/ld+json">', pesquisa]],
+      ['/guias/atualizar-a-renda?renda=1000', ['<script type="application/ld+json">', pesquisa, '<script src="/paginas/guia.js" defer>']]]) {
       const r = await worker.fetch(new Request('https://rendorium.com' + caminho), env, { waitUntil() {} });
       assert.equal(r.status, 200, caminho);
       assert.equal(r.headers.get('Content-Security-Policy'), CSP_ESTRITA, caminho + ': o harden deixa-a passar');
@@ -235,7 +240,8 @@ describe('os ficheiros que substituem o que estava em linha', () => {
     for (const c of CAMINHOS_DOS_RECURSOS) {
       const r = await pedirAoWorker(await comSessaoDeEquipa(), c, { equipa: true });
       assert.equal(r.status, 200, c);
-      assert.equal(r.headers.get('Content-Type'), c.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8', c);
+      assert.equal(r.headers.get('Content-Type'), c.endsWith('.css') ? 'text/css; charset=utf-8'
+        : c.endsWith('.json') ? 'application/json; charset=utf-8' : 'text/javascript; charset=utf-8', c);
       assert.equal(r.headers.get('X-Content-Type-Options'), 'nosniff', c + ': o browser não adivinha o tipo');
       const texto = await r.text();
       assert.ok(texto.length > 100, c + ' tem conteúdo');
@@ -244,6 +250,8 @@ describe('os ficheiros que substituem o que estava em linha', () => {
         // o HTML que o JavaScript escreve também vive debaixo da CSP_ESTRITA
         assert.doesNotMatch(texto, ON_NO_JS, c + ' não escreve on…=');
         assert.doesNotMatch(texto, STYLE_NO_JS, c + ' não escreve style=');
+      } else if (c.endsWith('.json')) {
+        assert.doesNotThrow(() => JSON.parse(texto), c + ' é JSON que se lê');
       } else {
         assert.doesNotMatch(texto, /<\/?style/i, c + ' é só CSS');
       }

@@ -493,18 +493,19 @@ describe('a página de entrada', () => {
     }
   });
 
-  test('o mapa do sítio tem a montra, a lista dos guias e cada guia, e mais nada', async () => {
+  test('o mapa do sítio tem a montra, a lista dos guias, a de todos, e cada guia, e mais nada', async () => {
     const r = sitemapXml();
     assert.equal(r.headers.get('Content-Type'), 'application/xml; charset=utf-8');
     assert.equal(r.headers.get('Cache-Control'), 'public, max-age=3600');
     const t = await r.text();
     assert.match(t, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
     assert.deepEqual([...t.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]),
-      ['https://rendorium.com/', 'https://rendorium.com/guias', 'https://rendorium.com/assistentes', ...GUIAS.map((g) => 'https://rendorium.com/guias/' + g.slug)]);
+      ['https://rendorium.com/', 'https://rendorium.com/guias', 'https://rendorium.com/guias/todos', 'https://rendorium.com/assistentes', ...GUIAS.map((g) => 'https://rendorium.com/guias/' + g.slug)]);
     assert.ok(GUIAS.some((g) => '/guias/' + g.slug === CAMINHO_GUIA), 'controlo: o do IRS está no registo');
     // cada guia com a data da revisão dele, e a lista com a mais recente
     for (const g of GUIAS) assert.ok(t.includes('<loc>https://rendorium.com/guias/' + g.slug + '</loc><lastmod>' + g.revisto + '</lastmod>'), g.slug);
     assert.ok(t.includes('<loc>https://rendorium.com/guias</loc><lastmod>' + GUIAS.map((g) => g.revisto).sort().at(-1) + '</lastmod>'));
+    assert.ok(t.includes('<loc>https://rendorium.com/guias/todos</loc><lastmod>' + GUIAS.map((g) => g.revisto).sort().at(-1) + '</lastmod>'), 'e a de todos também');
   });
 
   /* O que o Google mostra sem cortar: o título nos 60 caracteres e a
