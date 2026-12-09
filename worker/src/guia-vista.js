@@ -94,6 +94,7 @@
    (textoDaResposta). */
 
 import { CSP_ESTRITA } from './lib/http.js';
+import { guiasEmDestaque, indiceDaPesquisa, procurar, temasDosGuias, mesEmLisboa, normalizar, ORDENS } from './guias/pesquisa.js';
 
 const APP = 'https://app.rendorium.com';
 const SITIO = 'https://rendorium.com';
@@ -152,6 +153,12 @@ const DOCUMENTO = 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6';
 // a gaveta do cabeçalho (a mesma da montra, landing.js:gavetaDoCabecalho): as riscas e o chevron
 const MENU = 'M4 7h16M4 12h16M4 17h16';
 const SEGUIR = 'M9 6l6 6-6 6';
+// a lupa da pesquisa dos guias (KAN-254): o aro e o cabo, no mesmo traço
+const LUPA = 'M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13zM15.5 15.5L20 20';
+// a página com todos os guias e a pesquisa por GET (paginaTodosOsGuias), para onde vai cada pesquisa
+export const CAMINHO_TODOS = '/guias/todos';
+// o exemplo do campo da pesquisa: um imposto, uma palavra do contrato e uma data (procura-se por todos)
+const PESQUISA_EXEMPLO = 'Ex: IMI, fiador, dezembro 2026';
 
 /* A marca: o quadrado cobalto com a casa branca do cabeçalho da app (o
    mesmo desenho do index.html, na .brand .marca, e da landing.js:marca),
@@ -2093,16 +2100,20 @@ function dadosEstruturados(guia) {
 /* A cabeça do documento, a mesma em todas as páginas dos guias: as letras, a
    folha, as cores do browser e, na raiz, o que os motores e as redes leem
    (robots, canonical sem consulta, og e os dados estruturados). Fora da raiz,
-   noindex e mais nada. Numa página com uma carta para copiar, o
-   /paginas/guia.js (GUIAO_GUIA), com defer.
+   noindex e mais nada. Numa página dos guias, o /paginas/guias-pesquisa.js
+   (a pesquisa enquanto se escreve, KAN-254), com defer; numa página com uma
+   carta para copiar, a seguir a ele, o /paginas/guia.js (GUIAO_GUIA), com
+   defer. Uma página com parâmetros de pesquisa (a /guias/todos?q=…) leva
+   noindex,follow e nada do que se lê só na raiz: é a mesma lista, filtrada.
    Recebe: op — {titulo, descricao, raiz, caminho (o endereço canónico, sem
    consulta), tipo (o og:type), dados (o HTML do bloco de dados), guiao
-   (verdadeiro numa página com carta: temMinuta)}.
+   (verdadeiro numa página com carta: temMinuta), pesquisa (verdadeiro nas
+   páginas dos guias), filtrada (verdadeiro com parâmetros de pesquisa)}.
    Devolve: o HTML de <!doctype html> até ao <body>. O <body> leva o id
    «topo», o alvo da seta de voltar ao topo (setaDoTopo): saltar para ele é
    ir ao princípio da página, com o cabeçalho e o caminho à vista. */
-function cabecaDoDocumento(op) {
-  const naRaiz = op.raiz
+export function cabecaDoDocumento(op) {
+  const naRaiz = op.raiz && op.filtrada ? '<meta name="robots" content="noindex,follow">' : op.raiz
     ? `<meta name="robots" content="index,follow">
 <link rel="canonical" href="${SITIO}${op.caminho}">
 <meta property="og:type" content="${op.tipo}">
@@ -2127,36 +2138,100 @@ ${naRaiz}
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/paginas/guia.css">${op.guiao ? '\n<script src="/paginas/guia.js" defer></script>' : ''}
+<link rel="stylesheet" href="/paginas/guia.css">${op.pesquisa ? '\n<script src="/paginas/guias-pesquisa.js" defer></script>' : ''}${op.guiao ? '\n<script src="/paginas/guia.js" defer></script>' : ''}
 </head><body id="topo">`;
+}
+
+/* O form da pesquisa dos guias (KAN-254), o mesmo em todo o lado: vai por
+   GET para a /guias/todos, onde o servidor faz a mesma pesquisa sem
+   JavaScript; com ele, o /paginas/guias-pesquisa.js filtra enquanto se
+   escreve e lê o mês da época (data-mes). O rótulo é só para o leitor de
+   ecrã: a lupa à frente do campo e o «Ex: …» dizem o que é. A marcação é o
+   contrato com o script (o comentário do topo de guias/pesquisa-cliente.js).
+   Recebe: op — {id (o prefixo dos ids, único na página), mes (1 a 12), q
+   (o que se escreveu, ou ''), sugestoes (verdadeiro para levar a caixa das
+   sugestões, que o script enche), escondidos ({nome: valor} dos
+   <input type="hidden">: o tema e a ordem escolhidos na /guias/todos),
+   limpar (o endereço do «×» que limpa a pesquisa, ou null sem ele), classe
+   (uma classe a somar, ou '')}.
+   Devolve: o HTML do <form>. */
+function formDaPesquisa(op) {
+  const q = op.q || '';
+  const escondidos = Object.entries(op.escondidos || {}).filter(([, v]) => v)
+    .map(([k, v]) => `
+  <input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join('');
+  const limpar = op.limpar ? `
+    <a class="pesquisa-limpar" href="${esc(op.limpar)}" aria-label="Limpar a pesquisa" data-limpar-guias${q ? '' : ' hidden'}>${icone(CRUZ, 'cruz')}</a>` : '';
+  const sugestoes = op.sugestoes ? `
+  <div class="pesquisa-sugestoes" id="${op.id}-sugestoes" data-sugestoes-guias hidden></div>` : '';
+  return `<form class="pesquisa-guias${op.classe ? ' ' + op.classe : ''}" role="search" action="${CAMINHO_TODOS}" method="get" data-pesquisa-guias data-mes="${op.mes}">
+  <label class="so-leitor" for="${op.id}-campo">Pesquisar nos guias</label>
+  <div class="pesquisa-caixa">
+    ${icone(LUPA, 'procurar')}
+    <input type="search" name="q" id="${op.id}-campo" data-campo-guias placeholder="${PESQUISA_EXEMPLO}" autocomplete="off" enterkeyhint="search" value="${esc(q)}">${limpar}
+  </div>${escondidos}${sugestoes}
+</form>`;
 }
 
 /* O cabeçalho de vidro, o mesmo da montra (landing.js:paginaLanding): a
    marca, o «Guias», o «Entrar» e o «Criar conta» em linha no computador, e
    no telemóvel a marca, o «Criar conta» e o ☰ da gaveta, com o «Guias» e o
    «Entrar». Na página /guias o «Guias» é a página atual (aria-current, e a
-   tinta da frente no CSS).
+   tinta da frente no CSS); na /guias/todos é a secção atual
+   (aria-current="true": a página é outra, dentro dos guias).
+
+   Em cada guia, a pesquisa (KAN-254, decisão do Martinho): no computador,
+   uma lupa ao lado do «Guias» (um <details>, sem JavaScript) que abre o
+   campo num painel por baixo do cabeçalho; no telemóvel, o campo no topo da
+   gaveta. Na /guias e na /guias/todos não há nem uma nem outro: o campo já
+   está à vista na página.
    Recebe: inicio — o endereço da montra ('/' ou '/montra'); naLista —
-   verdadeiro na página /guias.
+   verdadeiro na página /guias, 'todos' na /guias/todos; mes — o mês da
+   época (1 a 12) para a pesquisa de um guia, ou nada sem ela.
    Devolve: o HTML do cabeçalho, da ligação de saltar à faixa. */
-function cabecalhoDasPaginas(inicio, naLista) {
-  const atual = naLista ? ' aria-current="page"' : '';
+export function cabecalhoDasPaginas(inicio, naLista, mes) {
+  const atual = naLista === 'todos' ? ' aria-current="true"' : naLista ? ' aria-current="page"' : '';
+  const comPesquisa = !naLista && !!mes;
+  const lupa = comPesquisa ? `
+    <details class="lupa">
+      <summary class="lupa-botao" aria-label="Pesquisar nos guias">${icone(LUPA, 'procurar')}${icone(CRUZ, 'cruz')}</summary>
+      <div class="lupa-painel">
+${recuar(formDaPesquisa({ id: 'lupa', mes, sugestoes: true }), 8)}
+      </div>
+    </details>` : '';
+  const ligacoes = `<a href="${CAMINHO_GUIAS}"${atual}><span>Guias</span>${icone(SEGUIR, 'seguir')}</a>
+        <a href="${APP}"><span>Entrar</span>${icone(SEGUIR, 'seguir')}</a>`;
+  const painel = comPesquisa
+    ? `<div class="gaveta-painel">
+${recuar(formDaPesquisa({ id: 'gaveta', mes, sugestoes: true, classe: 'na-gaveta' }), 8)}
+        <nav class="gaveta-ligacoes" aria-label="Menu">
+        ${ligacoes}
+        </nav>
+      </div>`
+    : `<nav class="gaveta-painel" aria-label="Menu">
+        ${ligacoes}
+      </nav>`;
   return `<a class="saltar" href="#conteudo">Saltar para o conteúdo</a>
 <div class="faixa-topo">
   <header>
     <a class="marca" href="${inicio}">${marca()}<span>Rendorium</span></a>
-    <a class="btn fantasma em-linha guias" href="${CAMINHO_GUIAS}"${atual}>Guias</a>
+    <a class="btn fantasma em-linha guias" href="${CAMINHO_GUIAS}"${atual}>Guias</a>${lupa}
     <a class="btn fantasma em-linha entrar" href="${APP}">Entrar</a>
     <a class="btn primary" href="${APP}/?criar=1">Criar conta</a>
     <details class="gaveta">
       <summary class="gaveta-botao" aria-label="Menu">${icone(MENU, 'riscas')}${icone(CRUZ, 'cruz')}</summary>
-      <nav class="gaveta-painel" aria-label="Menu">
-        <a href="${CAMINHO_GUIAS}"${atual}><span>Guias</span>${icone(SEGUIR, 'seguir')}</a>
-        <a href="${APP}"><span>Entrar</span>${icone(SEGUIR, 'seguir')}</a>
-      </nav>
+      ${painel}
     </details>
   </header>
 </div>`;
+}
+
+/* Recua um pedaço de HTML, para a página sair legível a quem a abre.
+   Recebe: html — o texto; n — quantos espaços à frente de cada linha.
+   Devolve: o texto recuado. */
+function recuar(html, n) {
+  const r = ' '.repeat(n);
+  return html.split('\n').map((l) => r + l).join('\n');
 }
 
 /* O caminho no topo: Início › Guias numa página de guia (com o nome curto
@@ -2254,7 +2329,9 @@ function respostaDaPagina(html, raiz) {
    do pedido, que a calculadora lê (por omissão, nenhuns); guias — o
    registo dos guias (o GUIAS do indice.js, que o index.js passa, como na
    paginaGuias), com que se confere cada ligação a outro guia
-   (ligacaoParaGuia); sem ele, um guia que cite outro falha alto.
+   (ligacaoParaGuia); sem ele, um guia que cite outro falha alto; data — a
+   Date de agora (por omissão; os testes passam outra), cujo mês em Lisboa
+   vai para a pesquisa do cabeçalho (data-mes), a da lupa e a da gaveta.
    Devolve: uma Response HTML. */
 export function paginaGuia(op) {
   const raiz = !!(op && op.raiz);
@@ -2276,8 +2353,8 @@ export function paginaGuia(op) {
     </div>
   </aside>` : '';
   const html = `${cabecaDoDocumento({ titulo: guia.h1, descricao: guia.descricao, raiz, caminho, tipo: 'article',
-    dados: raiz ? dadosEstruturados(guia) : '', guiao: temMinuta(guia) })}
-${cabecalhoDasPaginas(inicio, false)}
+    dados: raiz ? dadosEstruturados(guia) : '', guiao: temMinuta(guia), pesquisa: true })}
+${cabecalhoDasPaginas(inicio, false, mesEmLisboa((op && op.data) || new Date()))}
 <main class="wrap" id="conteudo">
   ${caminhoDasPaginas(inicio, guia.nomeCurto)}
   <div class="cabeca">
@@ -2309,22 +2386,56 @@ ${fimDasPaginas(guia.fecho, inicio, qa, cx, setaDoTopo())}`;
   return respostaDaPagina(html, raiz);
 }
 
-/* A página /guias: a lista dos guias, um cartão por guia, pela ordem do
-   registo (worker/src/guias/indice.js) — o chapéu, o título (o h1 do guia,
-   o que quem clica vai encontrar), a descrição e a data da verificação. O
-   cartão inteiro é a ligação (o ::after da ligação do título estica-se por
-   cima dele), e o leitor de ecrã ouve só o título. Na raiz leva o caminho
-   (BreadcrumbList) e a lista (ItemList) nos dados estruturados; fora dela,
-   noindex, como as outras páginas.
-   Recebe: op — {raiz, qa, guias}: raiz e qa como na paginaGuia; guias — os
-   dados dos guias, pela ordem (o GUIAS do indice.js, que o index.js passa:
-   este módulo não o importa, porque o registo importa daqui o do IRS).
+/* O cartão de um guia nas listas (a /guias e a /guias/todos): o chapéu, o
+   título (o h1 do guia, o que quem clica vai encontrar), a descrição e a
+   data da verificação. O cartão inteiro é a ligação (o ::after da ligação
+   do título estica-se por cima dele), e o leitor de ecrã ouve só o título.
+   Recebe: g — os dados do guia; escondido — verdadeiro para o cartão sair
+   com hidden (a /guias/todos deixa-o no HTML, fora da pesquisa).
+   Devolve: o HTML do <li>. */
+function cartaoDoGuia(g, escondido) {
+  return `    <li class="guia-item" data-slug="${esc(g.slug)}"${escondido ? ' hidden' : ''}>
+      <span class="ic" aria-hidden="true">${icone(DOCUMENTO, 'doc')}</span>
+      <div class="guia-item-texto">
+        <p class="chapeu">${esc(g.chapeu)}</p>
+        <h2><a href="${CAMINHO_GUIAS}/${g.slug}">${esc(g.h1)}</a></h2>
+        <p class="guia-desc">${esc(g.descricao)}</p>
+        <p class="guia-meta"><span>Verificado a <time datetime="${g.revisto}">${dataPorExtenso(g.revisto)}</time></span><span class="guia-ler" aria-hidden="true">Ler o guia${icone(SEGUIR, 'seguir')}</span></p>
+      </div>
+    </li>`;
+}
+
+/* A lista dos guias dos dados estruturados (ItemList), pela ordem da página.
+   Recebe: nome — o nome da lista; guias — os dados dos guias, pela ordem.
+   Devolve: o nó ItemList. */
+function listaDosDados(nome, guias) {
+  return { '@type': 'ItemList', name: nome, itemListElement: guias.map((g, i) => (
+    { '@type': 'ListItem', position: i + 1, name: g.h1, url: SITIO + CAMINHO_GUIAS + '/' + g.slug })) };
+}
+
+/* A página /guias: os guias mais relevantes e a pesquisa (KAN-254). Por
+   cima, o campo à vista, com as sugestões enquanto se escreve (o
+   /paginas/guias-pesquisa.js) e, sem JavaScript, o Enter leva à
+   /guias/todos com a pesquisa feita no servidor. Por baixo, os quatro em
+   destaque (guias/pesquisa.js:guiasEmDestaque): os da época do ano
+   primeiro, e fora dela os fixos — a época escolhe, mas não se anuncia: o
+   título da secção não promete prazos nem datas. No fim, «Ver todos os N
+   guias», para a /guias/todos. Na raiz leva o caminho (BreadcrumbList) e
+   os destaques (ItemList) nos dados estruturados; fora dela, noindex, como
+   as outras páginas.
+   Recebe: op — {raiz, qa, guias, data}: raiz e qa como na paginaGuia;
+   guias — os dados dos guias, pela ordem (o GUIAS do indice.js, que o
+   index.js passa: este módulo não o importa, porque o registo importa
+   daqui o do IRS); data — a Date de agora (por omissão; os testes passam
+   outra), que escolhe a época.
    Devolve: uma Response HTML. */
 export function paginaGuias(op) {
   const raiz = !!(op && op.raiz);
   const qa = op && typeof op.qa === 'string' ? op.qa : '';
   const guias = op && op.guias;
   if (!Array.isArray(guias) || !guias.length) throw new Error('a página /guias precisa da lista dos guias');
+  const data = (op && op.data) || new Date();
+  const destaques = guiasEmDestaque(guias, data);
   const inicio = raiz ? '/' : '/montra';
   const titulo = 'Guias para senhorios: rendas, contratos e IRS';
   const descricao = 'Guias grátis para senhorios, com a lei e as fontes oficiais: o IRS das rendas, atualizar a renda, ' +
@@ -2334,19 +2445,9 @@ export function paginaGuias(op) {
       { '@type': 'ListItem', position: 1, name: 'Início', item: SITIO + '/' },
       { '@type': 'ListItem', position: 2, name: 'Guias', item: SITIO + CAMINHO_GUIAS },
     ] },
-    { '@type': 'ItemList', name: 'Guias para senhorios', itemListElement: guias.map((g, i) => (
-      { '@type': 'ListItem', position: i + 1, name: g.h1, url: SITIO + CAMINHO_GUIAS + '/' + g.slug })) },
+    listaDosDados('Guias para senhorios em destaque', destaques),
   ]);
-  const cartao = (g) => `    <li class="guia-item">
-      <span class="ic" aria-hidden="true">${icone(DOCUMENTO, 'doc')}</span>
-      <div class="guia-item-texto">
-        <p class="chapeu">${esc(g.chapeu)}</p>
-        <h2><a href="${CAMINHO_GUIAS}/${g.slug}">${esc(g.h1)}</a></h2>
-        <p class="guia-desc">${esc(g.descricao)}</p>
-        <p class="guia-meta"><span>Verificado a <time datetime="${g.revisto}">${dataPorExtenso(g.revisto)}</time></span><span class="guia-ler" aria-hidden="true">Ler o guia${icone(SEGUIR, 'seguir')}</span></p>
-      </div>
-    </li>`;
-  const html = `${cabecaDoDocumento({ titulo, descricao, raiz, caminho: CAMINHO_GUIAS, tipo: 'website', dados })}
+  const html = `${cabecaDoDocumento({ titulo, descricao, raiz, caminho: CAMINHO_GUIAS, tipo: 'website', dados, pesquisa: true })}
 ${cabecalhoDasPaginas(inicio, true)}
 <main class="wrap" id="conteudo">
   ${caminhoDasPaginas(inicio, null)}
@@ -2357,11 +2458,149 @@ ${cabecalhoDasPaginas(inicio, true)}
     regra, com a ligação para a fonte oficial.</p>
   </div>
 
-  <ul class="guias-lista" role="list">
-${guias.map(cartao).join('\n')}
-  </ul>
+${recuar(formDaPesquisa({ id: 'pesquisa', mes: mesEmLisboa(data), sugestoes: true, classe: 'na-pagina' }), 2)}
+
+  <section class="destaques" aria-labelledby="t-destaques">
+    <h2 class="seccao-tit" id="t-destaques">Em destaque</h2>
+    <ul class="guias-lista" role="list">
+${destaques.map((g) => cartaoDoGuia(g, false)).join('\n')}
+    </ul>
+    <p class="ver-todos"><a class="btn" href="${CAMINHO_TODOS}"><span>Ver todos os ${guias.length} guias</span>${icone(SEGUIR, 'seguir')}</a></p>
+  </section>
 
 ${fimDasPaginas(GUIA_IRS.fecho, inicio, qa, null)}`;
+  return respostaDaPagina(html, raiz);
+}
+
+// os nomes das ordens da /guias/todos, pelo valor do parâmetro «ordem» (guias/pesquisa.js:ORDENS)
+const NOMES_DAS_ORDENS = { relevancia: 'Relevância', recentes: 'Mais recentes', az: 'A a Z' };
+
+/* O endereço da /guias/todos com uma pesquisa, para os chips, as ordens e o
+   «×»: só os parâmetros com valor, e a ordem por omissão (a relevância) fica
+   de fora, para o mesmo resultado ter um endereço só.
+   Recebe: p — {q, tema, ordem}.
+   Devolve: o endereço (por escapar). */
+function enderecoDaLista(p) {
+  const u = new URLSearchParams();
+  if (p.q) u.set('q', p.q);
+  if (p.tema) u.set('tema', p.tema);
+  if (p.ordem && p.ordem !== 'relevancia') u.set('ordem', p.ordem);
+  const c = u.toString();
+  return CAMINHO_TODOS + (c ? '?' + c : '');
+}
+
+/* O que a /guias/todos lê da consulta: o texto, o tema e a ordem. Um tema
+   que não existe e uma ordem que não é uma das ORDENS contam como nenhum; o
+   tema lê-se sem ligar a acentos nem a maiúsculas, e fica com o nome do
+   índice. A relevância, por ser a ordem por omissão, fica vazia.
+   Recebe: consulta — os URLSearchParams do pedido (ou null); temas — os de
+   temasDosGuias.
+   Devolve: {q, tema, ordem, filtrada}: filtrada é verdadeiro quando o
+   endereço traz q, tema ou ordem (mesmo vazios: é uma pesquisa). */
+function pesquisaDaConsulta(consulta, temas) {
+  const ler = (k) => (consulta && typeof consulta.get === 'function' && consulta.get(k)) || '';
+  const t = normalizar(ler('tema'));
+  const achado = t ? temas.find((x) => normalizar(x.tema) === t) : null;
+  const o = ler('ordem');
+  return {
+    q: ler('q').slice(0, 200),
+    tema: achado ? achado.tema : '',
+    ordem: ORDENS.includes(o) && o !== 'relevancia' ? o : '',
+    filtrada: !!consulta && typeof consulta.has === 'function' && ['q', 'tema', 'ordem'].some((k) => consulta.has(k)),
+  };
+}
+
+/* A página /guias/todos (KAN-254): todos os guias já escritos, com a
+   pesquisa. Por cima, o campo (com o «×» que limpa só o texto), os chips dos
+   temas (o «Todos» e um por tema, cada um com quantos guias tem pelos olhos
+   do texto escrito, como os chips da app) e a barra com a contagem e as
+   ordens (Relevância, Mais recentes, A a Z). Por baixo, a lista: os onze
+   cartões estão sempre no HTML, pela ordem da pesquisa (procurar), e os que
+   ela deixa de fora saem depois, com hidden — o /paginas/guias-pesquisa.js
+   mostra-os e esconde-os enquanto se escreve, sem pedir nada ao servidor. O
+   vazio diz o que fazer e leva «Limpar a pesquisa».
+
+   Sem JavaScript tudo vai por GET: o Enter manda o form (com o tema e a
+   ordem escolhidos em campos escondidos), e os chips e as ordens são
+   ligações que guardam os outros parâmetros. Sem parâmetros a página é
+   indexável, com o canonical e os dados estruturados (o caminho e a lista
+   toda); com eles, noindex,follow, sem canonical nem dados: é a mesma
+   lista, filtrada.
+   Recebe: op — {raiz, qa, guias, consulta, data}: raiz, qa e guias como na
+   paginaGuias; consulta — os URLSearchParams do pedido (por omissão,
+   nenhuns); data — a Date de agora (por omissão), que dá o mês da época.
+   Devolve: uma Response HTML. */
+export function paginaTodosOsGuias(op) {
+  const raiz = !!(op && op.raiz);
+  const qa = op && typeof op.qa === 'string' ? op.qa : '';
+  const guias = op && op.guias;
+  if (!Array.isArray(guias) || !guias.length) throw new Error('a página /guias/todos precisa da lista dos guias');
+  const mes = mesEmLisboa((op && op.data) || new Date());
+  const indice = indiceDaPesquisa(guias);
+  const temas = temasDosGuias(indice);
+  const p = pesquisaDaConsulta((op && op.consulta) || null, temas);
+  const porSlug = new Map(guias.map((g) => [g.slug, g]));
+  const passam = procurar(indice, { q: p.q, tema: p.tema, ordem: p.ordem, mes });
+  const ficam = new Set(passam.map((e) => e.slug));
+  const fora = procurar(indice, { ordem: p.ordem, mes }).filter((e) => !ficam.has(e.slug));
+  const ordenados = [...passam, ...fora].map((e) => porSlug.get(e.slug));
+  const n = passam.length;
+  const inicio = raiz ? '/' : '/montra';
+  const titulo = 'Todos os guias para senhorios: pesquisa e temas';
+  const descricao = 'Todos os guias grátis para senhorios, com a lei e as fontes oficiais: pesquisa pelo nome, pelo tema ' +
+    'ou pela data, e vê primeiro os mais recentes.';
+  const dados = raiz && !p.filtrada ? blocoDeDados([
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITIO + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Guias', item: SITIO + CAMINHO_GUIAS },
+      { '@type': 'ListItem', position: 3, name: 'Todos os guias', item: SITIO + CAMINHO_TODOS },
+    ] },
+    listaDosDados('Todos os guias para senhorios', ordenados),
+  ]) : '';
+  const quantos = (t) => procurar(indice, { q: p.q, tema: t, mes }).length;
+  const chip = (t, nome) => `      <li><a class="chip" href="${esc(enderecoDaLista({ ...p, tema: t }))}" data-tema="${esc(t)}"${t === p.tema ? ' aria-current="true"' : ''}>${esc(nome)} <span class="chip-n" data-n>${quantos(t)}</span></a></li>`;
+  const ordem = (o) => `      <li><a class="chip" href="${esc(enderecoDaLista({ ...p, ordem: o }))}" data-ordem="${o}"${o === (p.ordem || 'relevancia') ? ' aria-current="true"' : ''}>${NOMES_DAS_ORDENS[o]}</a></li>`;
+  const html = `${cabecaDoDocumento({ titulo, descricao, raiz, caminho: CAMINHO_TODOS, tipo: 'website', dados, pesquisa: true, filtrada: p.filtrada })}
+${cabecalhoDasPaginas(inicio, 'todos')}
+<main class="wrap" id="conteudo">
+  ${caminhoDasPaginas(inicio, 'Todos os guias')}
+  <div class="cabeca">
+    <p class="chapeu">Guias para senhorios</p>
+    <h1>Todos os guias</h1>
+    <p class="sub">Os ${guias.length} guias, com a lei e as fontes oficiais. Pesquisa pelo nome, pelo tema ou pela data.</p>
+  </div>
+
+${recuar(formDaPesquisa({ id: 'pesquisa', mes, q: p.q, escondidos: { tema: p.tema, ordem: p.ordem },
+    limpar: enderecoDaLista({ ...p, q: '' }), classe: 'na-pagina' }), 2)}
+
+  <nav class="guias-temas" aria-label="Temas">
+    <ul class="chips" role="list">
+${[chip('', 'Todos'), ...temas.map((t) => chip(t.tema, t.tema))].join('\n')}
+    </ul>
+  </nav>
+
+  <div class="guias-barra">
+    <p class="guias-contagem" data-contagem-guias aria-live="polite" data-singular="{n} guia" data-plural="{n} guias">${n} ${n === 1 ? 'guia' : 'guias'}</p>
+    <nav class="guias-ordens" aria-labelledby="t-ordem">
+      <span class="ordens-rotulo" id="t-ordem">Ordenar</span>
+      <ul class="chips" role="list">
+${ORDENS.map(ordem).join('\n')}
+      </ul>
+    </nav>
+  </div>
+
+  <ul class="guias-lista" role="list" data-lista-guias data-mes="${mes}">
+${ordenados.map((g) => cartaoDoGuia(g, !ficam.has(g.slug))).join('\n')}
+  </ul>
+
+  <div class="guias-vazio" data-guias-vazio${n ? ' hidden' : ''}>
+    ${icone(LUPA, 'procurar')}
+    <p class="vazio-tit">Nenhum guia encontrado</p>
+    <p>Experimenta outra palavra, ou escolhe outro tema.</p>
+    <a class="btn" href="${CAMINHO_TODOS}">Limpar a pesquisa</a>
+  </div>
+
+${fimDasPaginas(GUIA_IRS.fecho, inicio, qa, null, setaDoTopo())}`;
   return respostaDaPagina(html, raiz);
 }
 
@@ -2789,6 +3028,134 @@ mark.preencher{background:var(--accent-soft);color:var(--accent-text);font-weigh
   color:var(--muted)}
 .guia-ler{display:inline-flex;align-items:center;gap:4px;font-size:16px;font-weight:600;color:var(--accent-text)}
 .guia-ler .i{width:20px;height:20px}
+/* um cartão que a pesquisa deixa de fora sai com hidden (a /guias/todos) */
+.guia-item[hidden]{display:none}
+
+/* ------------------------------------------------- a pesquisa dos guias
+   KAN-254. O campo é o da app (a caixa de 48 com raio 12, o «Ex: …» mais
+   claro, o anel cobalto no foco), com a lupa à frente, que diz o que é; o
+   rótulo fica para o leitor de ecrã. O «×» nativo do type=search sai (cada
+   browser desenha o seu); na /guias/todos fica o nosso, uma ligação de 44 a
+   2 do canto (raio 12 − 2 = 10), que limpa só o texto: sem JavaScript, o
+   mesmo endereço sem o q.
+   As sugestões, que o /paginas/guias-pesquisa.js escreve: uma caixa de
+   contorno com raio 12, e as linhas a 4 dela com raio 8 (12 − 4), cada uma
+   com o nome e o tema por baixo, 48 de alvo. A escolhida pelo teclado
+   (aria-selected) e a premida dizem-se pela frente, a tinta e o contorno
+   cobalto, que o escuro forçado do Samsung Internet mexe nos fundos; uma
+   linha da largura da caixa não encolhe ao premir (mexia o texto todo, como
+   nas perguntas). Na /guias as sugestões descem por cima dos cartões; no
+   painel da lupa e na gaveta seguem no fio do painel. */
+.pesquisa-guias{position:relative;display:flex;flex-direction:column;gap:8px}
+.pesquisa-guias.na-pagina{margin-top:24px;max-width:680px}
+.pesquisa-caixa{position:relative;display:flex;align-items:center}
+.pesquisa-caixa .i.procurar{position:absolute;left:16px;width:20px;height:20px;color:var(--muted);pointer-events:none}
+.pesquisa-guias input[type="search"]{width:100%;min-height:48px;margin:0;padding:12px 48px;border:1px solid var(--line2);
+  border-radius:12px;background:var(--card);color:var(--ink);font-family:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
+.pesquisa-guias input[type="search"]::-webkit-search-cancel-button,
+  .pesquisa-guias input[type="search"]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+.pesquisa-guias input::placeholder{color:var(--faint);opacity:1}
+.pesquisa-guias input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
+.pesquisa-limpar{position:absolute;top:2px;right:2px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;
+  border-radius:10px;color:var(--muted);-webkit-tap-highlight-color:transparent;
+  transition:transform var(--rapido) var(--curva),color var(--rapido) var(--curva)}
+.pesquisa-limpar[hidden]{display:none}
+.pesquisa-limpar .i{width:20px;height:20px}
+.pesquisa-limpar:active{transform:scale(.97);color:var(--ink)}
+.pesquisa-limpar:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-radius:10px}
+.pesquisa-sugestoes{display:flex;flex-direction:column;border:1px solid var(--line2);border-radius:12px;background:var(--card);
+  overflow:hidden}
+.pesquisa-sugestoes[hidden]{display:none}
+.na-pagina .pesquisa-sugestoes{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:10;box-shadow:var(--sombra-topo)}
+.sugestoes-lista{list-style:none;margin:0;padding:4px;display:flex;flex-direction:column}
+a.sugestao{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:48px;padding:8px 12px;border-radius:8px;
+  border:1px solid transparent;color:var(--ink);text-decoration:none;-webkit-tap-highlight-color:transparent;
+  transition:color var(--rapido) var(--curva),border-color var(--rapido) var(--curva)}
+.sugestao-nome{font-weight:600;line-height:1.3}
+.sugestao-tema{font-size:14px;line-height:1.3;color:var(--muted)}
+a.sugestao[aria-selected="true"],a.sugestao:active{color:var(--accent-text);border-color:var(--accent)}
+a.sugestao[aria-selected="true"] .sugestao-tema,a.sugestao:active .sugestao-tema{color:inherit}
+a.sugestao:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+a.sugestoes-todos{display:flex;align-items:center;min-height:48px;padding:0 16px;border-top:1px solid var(--line);
+  color:var(--accent-text);font-weight:600;text-decoration:none;-webkit-tap-highlight-color:transparent}
+a.sugestoes-todos[aria-selected="true"],a.sugestoes-todos:active{text-decoration:underline;text-decoration-thickness:2px;
+  text-underline-offset:4px}
+a.sugestoes-todos:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:0 0 12px 12px}
+.sugestoes-vazio{padding:12px 16px;font-size:14px;color:var(--muted)}
+
+/* a lupa do cabeçalho de cada guia (KAN-254): um <details>, sem
+   JavaScript, ao lado do «Guias» e do mesmo peso (fantasma, 44 de lado);
+   aberta, diz-se pela frente (o contorno e o ícone cobalto, a lupa troca
+   pela cruz) e o painel desce por baixo do cabeçalho como a gaveta, com o
+   campo alinhado com o resto da página. Com o cabeçalho cheio não cabe:
+   abaixo dos 560 px, nos guias, o «Guias» e o «Entrar» vão para a gaveta,
+   como abaixo dos 440 na montra, e o campo vai com eles, no topo dela. */
+.lupa{flex:none}
+.lupa-botao{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;
+  border:1px solid transparent;color:var(--ink);cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent;
+  transition:transform var(--rapido) var(--curva),border-color var(--rapido) var(--curva),color var(--rapido) var(--curva),
+    background-color var(--rapido) var(--curva)}
+.lupa-botao::-webkit-details-marker{display:none}
+.lupa-botao::marker{content:''}
+.lupa-botao .i{width:20px;height:20px}
+.lupa-botao:active{transform:scale(.97)}
+.lupa-botao:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.lupa[open] .lupa-botao{border-color:var(--accent);color:var(--accent-text)}
+.lupa-botao .i.cruz,.lupa[open] .lupa-botao .i.procurar{display:none}
+.lupa[open] .lupa-botao .i.cruz{display:block}
+.lupa-painel{position:absolute;top:100%;left:0;right:0;padding:16px 0 24px;background:var(--bg);
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);animation:gaveta-desce .2s var(--curva)}
+.lupa:not([open]) .lupa-painel{display:none}
+.lupa-painel .pesquisa-guias{max-width:820px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+@media(max-width:559px){
+  header:has(> .lupa) a.btn.em-linha,.lupa{display:none}
+  header:has(> .lupa) .gaveta{display:block}
+}
+/* o campo no topo da gaveta, separado das ligações por um fio */
+.gaveta-painel .pesquisa-guias{padding:8px 0 16px;border-bottom:1px solid var(--line)}
+.gaveta-ligacoes{display:flex;flex-direction:column}
+
+/* ------------------------------------------------- a /guias e a /guias/todos
+   Na /guias, os quatro em destaque com o título da secção e, por baixo, o
+   «Ver todos os N guias», o botão secundário com o chevron.
+   Na /guias/todos, os chips dos temas e das ordens são os da app e da
+   montra (44 de altura, raio 999, o premido de .97): o ligado diz-se pela
+   frente — a tinta e o contorno cobalto, mais grosso — e só depois pelo
+   fundo suave, que o escuro forçado do Samsung Internet pode trocar. A
+   contagem fala ao leitor de ecrã quando muda (aria-live). O vazio é o da
+   app: o contorno tracejado com raio 14, o que aconteceu, o que fazer e o
+   «Limpar a pesquisa». */
+.destaques{margin-top:40px}
+.seccao-tit{font-size:24px;line-height:1.2}
+.destaques .guias-lista{margin-top:16px}
+.ver-todos{margin-top:24px}
+.ver-todos a.btn{gap:8px;padding-right:12px}
+.ver-todos .i{width:20px;height:20px}
+.guias-temas{margin-top:16px}
+.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+a.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;
+  border:1px solid var(--line2);background:var(--card);color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;
+  white-space:nowrap;-webkit-tap-highlight-color:transparent;
+  transition:transform var(--rapido) var(--curva),color var(--rapido) var(--curva),border-color var(--rapido) var(--curva),
+    background-color var(--rapido) var(--curva)}
+.chip-n{color:var(--muted);font-variant-numeric:tabular-nums}
+a.chip[aria-current="true"]{color:var(--accent-text);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);
+  background:var(--accent-soft);font-weight:600}
+a.chip[aria-current="true"] .chip-n{color:inherit}
+a.chip:active{transform:scale(.97)}
+a.chip:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:999px}
+.guias-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin-top:24px;
+  padding-top:16px;border-top:1px solid var(--line)}
+.guias-contagem{font-weight:600;font-variant-numeric:tabular-nums}
+.guias-ordens{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.ordens-rotulo{font-size:14px;color:var(--muted)}
+.guias-barra + .guias-lista{margin-top:16px}
+.guias-vazio{margin-top:16px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:24px;
+  border:1px dashed var(--line2);border-radius:14px;color:var(--muted)}
+.guias-vazio[hidden]{display:none}
+.guias-vazio .i.procurar{color:var(--muted)}
+.vazio-tit{font-size:18px;font-weight:600;color:var(--ink)}
+.guias-vazio a.btn{margin-top:8px}
 
 /* a nota de segurança: um cartão de contorno cobalto, que fecha o guia */
 .seguranca{margin-top:32px;display:flex;gap:16px;align-items:flex-start;padding:clamp(24px,4vw,40px);
@@ -2885,6 +3252,11 @@ body:has(> .topo-seta) .rodape{padding-bottom:calc(80px + var(--inset-bottom))}
   .minuta-copiar:hover:not([data-estado]){border-color:var(--accent);color:var(--accent-text)}
   a.ref:hover{text-decoration-thickness:2px}
   .pergunta summary:hover{color:var(--accent-text)}
+  .pesquisa-guias input:hover:not(:focus){border-color:var(--muted)}
+  .pesquisa-limpar:hover,.lupa-botao:hover{color:var(--ink);background:var(--press)}
+  a.sugestao:hover:not([aria-selected="true"]){border-color:var(--line2)}
+  a.sugestoes-todos:hover{text-decoration:underline;text-underline-offset:4px}
+  a.chip:hover:not([aria-current]){border-color:var(--muted)}
 }
 
 /* ------------------------------------------------------------ telemóvel */
@@ -2944,7 +3316,7 @@ body:has(> .topo-seta) .rodape{padding-bottom:calc(80px + var(--inset-bottom))}
   .marca{font-size:18px}
   header a.btn{padding:0 8px}
 }
-a.btn[aria-current="page"]{color:var(--accent-text);text-decoration:underline;text-decoration-thickness:2px;
+a.btn[aria-current="true"],a.btn[aria-current="page"]{color:var(--accent-text);text-decoration:underline;text-decoration-thickness:2px;
   text-underline-offset:6px}
 .gaveta{flex:none}
 .gaveta-botao{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;
@@ -2964,16 +3336,16 @@ a.btn[aria-current="page"]{color:var(--accent-text);text-decoration:underline;te
    fechado, saía pela direita do ecrã (o mesmo da montra, landing.js) */
 .gaveta:not([open]) .gaveta-painel{display:none}
 @keyframes gaveta-desce{from{clip-path:inset(0 0 100% 0);opacity:0}}
-.gaveta-painel a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;
+.gaveta-painel > a,.gaveta-ligacoes > a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;
   color:var(--ink);text-decoration:none;font-weight:600;font-size:16px;border-bottom:1px solid var(--line)}
-.gaveta-painel a:last-child{border-bottom:0}
-.gaveta-painel a[aria-current="page"]{color:var(--accent-text)}
+.gaveta-painel > a:last-child,.gaveta-ligacoes > a:last-child{border-bottom:0}
+.gaveta-painel a[aria-current="true"],.gaveta-painel a[aria-current="page"]{color:var(--accent-text)}
 .gaveta-painel a:active{color:var(--accent-text)}
 .gaveta-painel a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 .gaveta-painel .i{width:20px;height:20px;color:var(--muted)}
 @media(hover:hover) and (pointer:fine){
   .gaveta-botao:hover{border-color:var(--accent)}
-  .gaveta-painel a:hover{color:var(--accent-text)}
+  .gaveta-painel > a:hover,.gaveta-ligacoes > a:hover{color:var(--accent-text)}
 }
 
 @media(prefers-reduced-motion:reduce){a.btn:active,button.btn:active,.gaveta-botao:active,.guia-item:has(a:active),.minuta-copiar:active{transform:none}.gaveta-painel{animation:none}
@@ -2986,6 +3358,8 @@ a.btn[aria-current="page"]{color:var(--accent-text);text-decoration:underline;te
 @media(prefers-reduced-motion:reduce){.topo-seta,.topo-seta:active{transform:none}}
 /* as opções da calculadora, com «menos movimento»: não encolhem ao premir */
 @media(prefers-reduced-motion:reduce){.opcao:active{transform:none}}
+/* a pesquisa, com «menos movimento»: os chips, a lupa e o «×» não encolhem, e o painel da lupa não desce */
+@media(prefers-reduced-motion:reduce){a.chip:active,.lupa-botao:active,.pesquisa-limpar:active{transform:none}.lupa-painel{animation:none}}
 /* o salto da seta do topo desliza; com «menos movimento», salta. Só quando o
    alvo é o #topo (o :target muda antes de o salto começar): no html inteiro,
    uma página aberta já com âncora (a calculadora volta com #calculadora, uma

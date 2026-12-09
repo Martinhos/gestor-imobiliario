@@ -2418,7 +2418,7 @@ var SUBPAGINAS_RASTO = {
 // as páginas da montra, dos documentos e dos guias, pelo caminho; cada guia pelo nome curto do caminho dele
 // (worker/src/guias/indice.js, e um guia novo entra aqui também: o testes/rasto-dicionario.test.js confere)
 var PAGINAS_RASTO = { '/': 'Início da montra', '/privacidade': 'Política de Privacidade', '/termos': 'Termos e Condições',
-  '/guias': 'Guias', '/guias/declarar-rendas': 'IRS das rendas', '/guias/atualizar-a-renda': 'Atualizar a renda',
+  '/guias': 'Guias', '/guias/todos': 'Todos os guias', '/guias/declarar-rendas': 'IRS das rendas', '/guias/atualizar-a-renda': 'Atualizar a renda',
   '/guias/renda-moderada-e-rsaa': 'Renda moderada e RSAA', '/guias/renda-em-atraso': 'Renda em atraso',
   '/guias/recibos-de-renda': 'Recibos de renda',
   '/guias/comunicar-o-contrato': 'Comunicar o contrato',

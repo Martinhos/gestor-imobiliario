@@ -36,14 +36,16 @@ describe('o guia «Declarar as rendas»', () => {
     assert.match(previa, /class="marca" href="\/montra"/, 'e o início é a montra de lá');
   });
 
-  /* O único <script> é o bloco de dados dos motores de busca (ld+json), que
-     não corre, e só na raiz. */
+  /* Os <script> são o bloco de dados dos motores de busca (ld+json), que
+     não corre, só na raiz, e o da pesquisa dos guias (KAN-254), de fora e com
+     defer, em todas as páginas dos guias. Nada em linha. */
   test('não traz JavaScript nem estilos em linha (CSP_ESTRITA)', async () => {
     const r = paginaGuia({ raiz: true });
     assert.match(r.headers.get('Content-Security-Policy'), /default-src 'self'/);
     assert.equal(r.headers.get('Content-Type'), 'text/html; charset=utf-8');
-    assert.deepEqual(html.match(/<script\b[^>]*>/gi), ['<script type="application/ld+json">'], 'na raiz, só o bloco de dados');
-    assert.doesNotMatch(previa, /<script/i, 'e na pré-visualização nem isso');
+    const pesquisa = '<script src="/paginas/guias-pesquisa.js" defer>';
+    assert.deepEqual(html.match(/<script\b[^>]*>/gi), ['<script type="application/ld+json">', pesquisa], 'na raiz, o bloco de dados e a pesquisa');
+    assert.deepEqual(previa.match(/<script\b[^>]*>/gi), [pesquisa], 'na pré-visualização, só a pesquisa');
     assert.doesNotMatch(html, /\sstyle=|<style/i);
     assert.doesNotMatch(html, /\son[a-z]+=/i);
     assert.match(html, /<link rel="stylesheet" href="\/paginas\/guia\.css">/);

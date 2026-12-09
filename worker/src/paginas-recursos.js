@@ -17,6 +17,7 @@
 
 const CSS = 'text/css; charset=utf-8';
 const JS = 'text/javascript; charset=utf-8';
+const JSON_ = 'application/json; charset=utf-8';
 
 /* caminho → { tipo, sessao, texto }. `sessao` marca o que só a equipa
    recebe; `texto` vai buscar o conteúdo ao módulo da página. */
@@ -29,6 +30,9 @@ const RECURSOS = {
   '/paginas/guia.css': { tipo: CSS, texto: async () => (await import('./guia-vista.js')).CSS_GUIA },
   // o copiar das cartas dos guias: só as páginas com uma carta o pedem (guia-vista.js:temMinuta)
   '/paginas/guia.js': { tipo: JS, texto: async () => (await import('./guia-vista.js')).GUIAO_GUIA },
+  // a pesquisa dos guias (KAN-254): o script, em todas as páginas dos guias, e o índice que ele lê
+  '/paginas/guias-pesquisa.js': { tipo: JS, texto: async () => (await import('./guias/pesquisa-cliente.js')).GUIAO_PESQUISA_GUIAS },
+  '/paginas/guias.json': { tipo: JSON_, texto: async () => (await import('./guias/pesquisa-cliente.js')).indiceEmJson() },
   '/paginas/teste.css': { tipo: CSS, texto: async () => (await import('./teste.js')).CSS_TESTE },
   // o ecrã de entrada da equipa também o usa, e esse é de quem ainda não entrou
   '/equipa/estilos.css': { tipo: CSS, texto: async () => (await import('./equipa-vista.js')).CSS_EQUIPA },
