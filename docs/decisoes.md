@@ -197,6 +197,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-07 · As prestações do IMI pela nota de cada dono (KAN-231)
 - 2026-12-07 · As perguntas frequentes na montra (KAN-243)
 - 2026-12-09 · Uma ligação nova do calendário leva tudo, e chama-se pela marca (KAN-227)
+- 2026-12-09 · As janelas que a de cima tapa não se pintam, e o corpo do ticket é opaco (KAN-245 reaberto)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5930,3 +5931,14 @@ continuava a ler-se como um calendário só de tarefas.
 Google lê os calendários por ligação quando quer, às vezes só ao fim de um dia, e ignora o REFRESH-INTERVAL e o
 X-PUBLISHED-TTL do ficheiro; não há maneira de o fazer ler mais cedo. A linha do estado, nas Definições, passa a dizer
 que o que mudou depois da última leitura chega lá na leitura seguinte.
+
+## 2026-12-09 · As janelas que a de cima tapa não se pintam, e o corpo do ticket é opaco (KAN-245 reaberto)
+
+A janela de um ticket aberta por cima da ficha de um imóvel piscava no telemóvel do Martinho ao abrir, ao rolar e ao
+deslizar para o lado, e o que se via era a janela de trás; no painel, sem a ficha por baixo, não. No PC não se
+reproduziu (headless, Chromium com GPU, modo de aparelho fraco, pouca memória da placa, CPU 4× mais lento), e as
+janelas de baixo estavam quietas. Proposta ao Martinho: uma janela que a de cima tapa por inteiro deixa de se pintar
+enquanto a de cima está parada e volta no instante em que ela se mexe, em todas as janelas da app. Ele escolheu isso e
+ainda o corpo do ticket com fundo opaco: onde o telemóvel não pintou a tempo vê-se a cor do cartão e não a de trás. O
+ecrã parado fica igual (medido píxel a píxel; só o anti-aliasing das letras do corpo do ticket muda, por a camada que
+rola passar a ser opaca). Prova-se na APK de dev.

@@ -1098,6 +1098,13 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:0;paddi
 .modal{position:fixed;inset:0;height:100dvh;z-index:70;display:none}
 .modal.open{display:block}
 .modal.under .sheet{pointer-events:none}
+/* A janela que a de cima tapa por inteiro, enquanto a de cima está parada
+   (componentes.js:janelasTapadas, KAN-245): o conteúdo da folha dela deixa de
+   se pintar, e o fundo, a sombra e o véu ficam, por isso o ecrã fica igual.
+   Por cima da ficha de um imóvel, o telemóvel pintava e guardava três folhas
+   inteiras, e a de cima, ao mexer-se, mostrava bocados da de trás. O
+   !important ganha a quem lá dentro se mostre com visibility:visible. */
+.modal.tapada .sheet *{visibility:hidden!important}
 .modal .bg{position:absolute;inset:0;touch-action:none;background:var(--veu)}
 /* O véu de uma pilha só sobe ao abrir e só desce ao fechar (KAN-232). A
    janela de baixo fica com o véu dela, inteiro e quieto; a de cima
@@ -6101,8 +6108,10 @@ p.qa-quem{margin:0}
    vê segue o dedo sem transição (é manipulação direta); a viagem e o
    regresso correm pela WAAPI (--lento/--curva-fita nas setas, --medio/
    --curva-entra ao largar). Sem movimento nada segue o dedo (o qa.js não
-   mexe), e a troca é seca */
-.qa-janela-ticket .body{position:relative;overflow-x:hidden;touch-action:pan-y pinch-zoom}
+   mexe), e a troca é seca. O corpo tem o fundo do cartão, opaco e a rolar com
+   o conteúdo (local): onde o telemóvel ainda não pintou, ao rolar ou ao
+   deslizar, vê-se a cor do cartão e não a janela de trás (KAN-245) */
+.qa-janela-ticket .body{position:relative;overflow-x:hidden;touch-action:pan-y pinch-zoom;background-color:var(--card);background-attachment:local}
 .qa-janela-ticket .body.qa-a-deslizar{user-select:none;-webkit-user-select:none}
 .qa-vizinho{position:absolute;overflow:hidden;pointer-events:none;will-change:transform}
 .qa-janela-ticket .body.qa-a-deslizar>.qa-ver{will-change:transform}

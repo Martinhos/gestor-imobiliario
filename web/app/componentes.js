@@ -955,6 +955,120 @@ function setaDaPilha(){
   if(x)x.setAttribute('aria-label',quer?'Fechar todas as janelas':'Fechar');
   if(el.classList&&typeof el.classList.add==='function'){if(quer)el.classList.add('empilhada');else el.classList.remove('empilhada')}
 }
+/* ================= AS JANELAS TAPADAS (KAN-245) =================
+   Uma janela que a de cima tapa por inteiro não se vê, mas o telemóvel
+   continua a pintá-la e a guardá-la na memória da placa: a folha de cima tem
+   os cantos redondos, não é opaca de ponta a ponta, e o browser não descarta
+   o que fica por baixo dela. Por cima da ficha de um imóvel (três folhas de
+   93dvh, a ficha com as fotos) era trabalho a mais, e no Android a folha que
+   se mexia (a subir, a rolar, a deslizar de lado) chegava ao ecrã com
+   bocados por pintar, transparentes: via-se a janela de trás («Continua. Se
+   abrir os tickets por cima de outro modal, por exemplo a ficha de um
+   imóvel, pisca muito»). Não se reproduziu no PC, nem com a GPU e pouca
+   memória; no painel, sem a ficha por baixo, não pisca.
+   Por isso, enquanto a de cima está parada, as que ela tapa por inteiro
+   ficam .tapada (estilos.css: o conteúdo da folha delas não se pinta; o
+   fundo, a sombra e o véu ficam, e o ecrã fica igual). Voltam no instante em
+   que a de cima se mexe: ao fechar, ao ser puxada, enquanto entra ou volta ao
+   sítio. Só tapa quem está parada e tem a folha opaca. Corre ao abrir, ao
+   fechar, no fim da entrada, no arrasto da folha e quando uma folha muda de
+   tamanho (o _tapadasRO: o teclado, a rotação, o conteúdo que cresce). */
+/* A janela está parada? Já entrou (esperarEntrada), não está a ser puxada
+   pelo dedo (_folhaArr) e não volta ao sítio (_folhaAnim, o transform do
+   arrasto).
+   Recebe: L — a camada.
+   Devolve: true se a folha dela está no sítio e quieta. */
+function janelaParada(L){
+  if(!L||!L.entrou||!L.el||typeof L.el.querySelector!=='function')return false;
+  const a=typeof _folhaArr!=='undefined'?_folhaArr:null;
+  if(a&&a.L===L&&(a.ativo||a.base))return false;
+  const s=L.el.querySelector('.sheet');
+  if(!s)return false;
+  return !s._folhaAnim&&!(s.style&&s.style.transform);
+}
+/* A cor tapa o que está por trás? Lê as formas que o getComputedStyle dá
+   (rgb(), rgba(), e as funções de cor com «/ alfa»).
+   Recebe: c — a cor calculada.
+   Devolve: true se o alfa é 1. */
+function corOpaca(c){
+  c=String(c||'').trim();
+  if(!c||c==='transparent')return false;
+  let m=/\/\s*([\d.]+)(%?)\s*\)$/.exec(c);
+  if(m)return parseFloat(m[1])/(m[2]?100:1)>=1;
+  m=/^rgba?\(([^)]*)\)$/.exec(c);
+  if(m){const p=m[1].split(',');return p.length<4||parseFloat(p[3])>=1}
+  return /^[a-z-]+\(/.test(c);
+}
+/* A folha tapa o que está por trás dela? Fundo opaco e sem transparência.
+   Recebe: s — a .sheet.
+   Devolve: true/false (false se o browser não disser). */
+function folhaOpaca(s){
+  let cs=null;
+  try{cs=getComputedStyle(s)}catch(e){cs=null}
+  if(!cs)return false;
+  const op=parseFloat(cs.opacity);
+  if(!isNaN(op)&&op<1)return false;
+  return corOpaca(cs.backgroundColor);
+}
+/* A caixa a está dentro da caixa b (com meio pixel de folga, dos
+   arredondamentos)? Uma folha com os mesmos cantos redondos dentro da caixa
+   de outra fica dentro dela também.
+   Recebe: a, b — retângulos ({left, top, right, bottom, width, height}).
+   Devolve: true/false. */
+function caixaDentro(a,b){
+  return !!a&&!!b&&a.width>0&&a.height>0&&a.left>=b.left-.5&&a.top>=b.top-.5&&a.right<=b.right+.5&&a.bottom<=b.bottom+.5;
+}
+/* Marca as janelas da pilha que uma janela parada e opaca, por cima delas,
+   tapa por inteiro (.tapada); tira a marca às outras. A de cima nunca fica
+   tapada.
+   Devolve: nada. */
+function janelasTapadas(){
+  const n=modalStack.length;
+  const folhas=modalStack.map(L=>L&&L.el&&typeof L.el.querySelector==='function'?L.el.querySelector('.sheet'):null);
+  const paradas=modalStack.map(janelaParada);
+  const caixas=folhas.map((s,i)=>{
+    if(!s||!paradas[i]||typeof s.getBoundingClientRect!=='function')return null;
+    try{return s.getBoundingClientRect()}catch(e){return null}
+  });
+  const tapam=folhas.map((s,i)=>!!caixas[i]&&folhaOpaca(s));
+  for(let k=0;k<n;k++){
+    const el=modalStack[k]&&modalStack[k].el;
+    if(!el||!el.classList||typeof el.classList.toggle!=='function')continue;
+    let tapada=false;
+    for(let j=k+1;j<n&&!tapada&&caixas[k];j++)tapada=tapam[j]&&caixaDentro(caixas[k],caixas[j]);
+    el.classList.toggle('tapada',tapada);
+  }
+}
+/* Uma folha que muda de tamanho pode passar a tapar outra, ou deixar de a
+   tapar (o teclado, a rotação, o conteúdo que chega). O ResizeObserver
+   responde depois do layout e antes de pintar: a marca acerta-se no mesmo
+   fotograma. Sem ResizeObserver, fica o resize da janela. */
+const _tapadasRO=typeof ResizeObserver==='function'?new ResizeObserver(()=>janelasTapadas()):null;
+if(typeof window!=='undefined'&&typeof window.addEventListener==='function')window.addEventListener('resize',()=>janelasTapadas());
+/* Espera que a folha acabe de entrar (folhaSobe, folhaEntra) para a dar
+   como parada; sem movimento, já entrou. A rede do setTimeout é a de sempre:
+   num separador escondido, ou com a entrada cortada pelo arrasto
+   (.arrastou), o animationend não chega.
+   Recebe: L — a camada acabada de abrir.
+   Devolve: nada — põe L.entrou e volta a marcar as tapadas. */
+function esperarEntrada(L){
+  const s=L&&L.el&&typeof L.el.querySelector==='function'?L.el.querySelector('.sheet'):null;
+  if(_tapadasRO&&s)try{_tapadasRO.observe(s)}catch(e){}
+  if(!s||(typeof semMovimento==='function'&&semMovimento())){L.entrou=true;return}
+  const entrou=()=>{if(L.entrou)return;L.entrou=true;janelasTapadas()};
+  if(typeof s.addEventListener==='function')s.addEventListener('animationend',e=>{if(e&&e.target===s)entrou()});
+  setTimeout(entrou,(typeof msDoToken==='function'?msDoToken('--lento',340):340)+120);
+}
+/* A janela que sai deixa de estar tapada (as de um X que fecha todas descem
+   juntas, à vista) e de ser observada.
+   Recebe: el — o elemento .modal que sai.
+   Devolve: nada. */
+function janelaDestapada(el){
+  if(!el)return;
+  if(el.classList&&typeof el.classList.remove==='function')el.classList.remove('tapada');
+  const s=typeof el.querySelector==='function'?el.querySelector('.sheet'):null;
+  if(_tapadasRO&&s)try{_tapadasRO.unobserve(s)}catch(e){}
+}
 /* A janela tem alterações por guardar? Só conta o que veio de um dedo ou de
    um teclado (tocado) e que ainda difere do que ela tinha ao abrir (snap).
    Recebe: L — a camada.
@@ -1543,6 +1657,8 @@ function openModal(title,body,foot,menuHtml){
   el.addEventListener('input',e=>{if(e.isTrusted)L.tocado=true},true);
   el.addEventListener('change',e=>{if(e.isTrusted)L.tocado=true},true);
   setaDaPilha();                   // por cima de outra: a seta para trás, e o X que fecha todas
+  esperarEntrada(L);               // parada só depois de entrar: até lá, a de baixo vê-se
+  janelasTapadas();
   focarModal(el);                  // o foco entra na janela, não fica atrás do véu
   avisoAcimaDoRodape();            // um aviso ainda no ecrã sobe, para não tapar o rodapé
   avisoQuandoAssentar();           // e outra vez quando a folha parar de deslizar
@@ -1607,6 +1723,7 @@ function cliqueASair(e,agora){
    Recebe: el — o elemento .modal a tirar do ecrã.
    Devolve: nada — anima a saída e remove o nó do documento no fim. */
 function fecharComSaida(el){
+  janelaDestapada(el);
   if(typeof semIds==='function')semIds(el);
   if(typeof semMovimento==='function'&&semMovimento()){el.remove();return}
   el.classList.remove('open');el.classList.add('sai');
@@ -1653,7 +1770,7 @@ function closeModal(origem){
   avisoAcimaDoRodape();            // sem rodapé por baixo, o aviso volta ao sítio
   avisoQuandoAssentar();
   const top=modalTop();
-  if(top){promote(top.el);setaDaPilha();focarModal(top.el)}
+  if(top){promote(top.el);setaDaPilha();janelasTapadas();focarModal(top.el)}
   else{try{M.gatilho&&M.gatilho.focus&&M.gatilho.focus()}catch(e){}}
 }
 /* A pergunta «Sair sem guardar?», por cima da janela de cima. A pergunta
@@ -1712,7 +1829,7 @@ function fecharTodas(origem){
   avisoAcimaDoRodape();
   avisoQuandoAssentar();
   const top=modalTop();
-  if(top){promote(top.el);setaDaPilha();focarModal(top.el);return}
+  if(top){promote(top.el);setaDaPilha();janelasTapadas();focarModal(top.el);return}
   esquecerPendentes();
   _saidaAte=saidaAte(Date.now());
   try{base&&base.gatilho&&base.gatilho.focus&&base.gatilho.focus()}catch(e){}
@@ -2366,6 +2483,7 @@ function folhaArrastoMove(e){
     a.el.classList.add('arrastou');a.s.classList.add('arrastar');
     try{a.s.setPointerCapture(a.id)}catch(x){}
     closePops();
+    janelasTapadas();              // a folha mexe-se: a de baixo volta a ver-se já
   }
   const agora=avisoHora(e),dt=agora-a.ta;
   // a velocidade dos últimos instantes, alisada: é ela que diz se o gesto foi um sacudir
@@ -2434,6 +2552,7 @@ function folhaDesiste(a){
   folhaArrastoLargar();
   if(modalStack.indexOf(a.L)<0)return;
   if(a.ativo||a.base)folhaVoltaAoSitio(a);
+  else janelasTapadas();
 }
 /* O dedo saiu: fecha a janela, se o gesto chegou para isso, ou devolve a
    folha ao sítio. Um pointercancel nunca fecha. Depois de um arrasto, o
@@ -2445,7 +2564,7 @@ function folhaArrastoFim(e){
   const a=_folhaArr;if(!a||(e&&e.pointerId!==a.id))return;
   if(modalTop()!==a.L)return folhaDesiste(a);
   folhaArrastoLargar();
-  if(!a.ativo){if(a.base)folhaVoltaAoSitio(a);return}
+  if(!a.ativo){if(a.base)folhaVoltaAoSitio(a);else janelasTapadas();return}
   _folhaEngole=Date.now()+350;
   if(e&&e.type!=='pointercancel'&&avisoFechaAoLargar(a,avisoHora(e)))return folhaFecha(a);
   folhaVoltaAoSitio(a);
@@ -2475,12 +2594,13 @@ function folhaVoltaAoSitio(a){
   const s=a.s,bg=a.bg,de='translateY('+a.desl+'px)',veu=folhaVeu(a);
   s.classList.remove('arrastar');s.classList.remove('pronto');
   s.style.transform='';if(bg)bg.style.opacity='';
-  if(!a.mexe||!a.desl||typeof s.animate!=='function')return;
+  // já no sítio: as que ela tapa podem esconder-se outra vez (janelasTapadas)
+  if(!a.mexe||!a.desl||typeof s.animate!=='function')return janelasTapadas();
   const dur=msDoToken('--medio',200),curva=tokenTexto('--curva-entra','cubic-bezier(0,0,.2,1)');
   const an=s.animate([{transform:de},{transform:'none'}],{duration:dur,easing:curva});
   s._folhaAnim=an;
   if(bg&&typeof bg.animate==='function')s._folhaVeuAnim=bg.animate([{opacity:veu},{opacity:1}],{duration:dur,easing:curva});
-  const fim=()=>{if(s._folhaAnim!==an)return;s._folhaAnim=null;s._folhaVeuAnim=null};
+  const fim=()=>{if(s._folhaAnim!==an)return;s._folhaAnim=null;s._folhaVeuAnim=null;janelasTapadas()};
   an.onfinish=fim;
   // a rede de sempre: num separador escondido o onfinish não chega
   setTimeout(fim,dur+120);

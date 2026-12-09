@@ -734,6 +734,17 @@ vizinho pinta-se do mesmo sítio e o nó que entrou é o que fica; repintar com 
 fotograma a fotograma: a altura do corpo depois de assentar tem uma forma só (testes/kan245-janela-sem-piscar.test.js;
 KAN-245).
 
+## As janelas tapadas pintam-se na mesma: a folha que se mexe mostra a de trás no Android
+Uma folha com os cantos redondos não é opaca para o browser, e ele não descarta o que fica por baixo dela: com três
+janelas de 93dvh (a ficha de um imóvel com as fotos, a lista dos tickets, o ticket), as três pintam-se e guardam-se na
+memória da placa. No Android, a folha que se mexia (a subir, a rolar, a deslizar de lado) chegava ao ecrã com bocados
+por pintar, que são transparentes, e via-se a janela de trás; no painel, sem a ficha por baixo, não piscava. No PC não
+se reproduz, nem com a GPU e pouca memória (--enable-low-end-device-mode, --force-gpu-mem-available-mb), nem com o CPU
+4× mais lento: o render, o refrescarFichas e as janelas de baixo estavam quietos. Uma janela que a de cima tapa por
+inteiro, parada, fica .tapada e não se pinta (componentes.js:janelasTapadas); o corpo que rola tem fundo opaco, para o
+que falta pintar ser da cor do cartão. Prova-se no telemóvel; no PC mede-se que a de logo abaixo nunca está escondida
+com a de cima fora do sítio, e que o ecrã parado fica igual (testes/kan245-sobre-ficha.test.js; KAN-245).
+
 ## Um bloco de dados ld+json também é um <script>
 Um teste que diz «a página não tem JavaScript» tem de tirar os blocos application/ld+json antes de procurar <script
 (landing.test.js:semDados), e um que procura o IRS «fora dos sítios certos» também (a descrição dos dados diz IRS, como

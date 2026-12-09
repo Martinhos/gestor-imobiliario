@@ -6337,6 +6337,23 @@ folha desce ou desvanece, --medio com a --curva-sai) a partir do estilo que tem
 nesse instante, e só no fim deixa o DOM (equipa-qa.js:qaSaida); nunca some num
 frame. Com «menos movimento», abre e fecha sem animação.
 
+Uma janela que a de cima tapa por inteiro não se pinta enquanto a de cima está
+parada (KAN-245: «Continua. Se abrir os tickets por cima de outro modal, por
+exemplo a ficha de um imóvel, pisca muito»). Fica `.tapada`: o conteúdo da
+folha dela esconde-se e o fundo, a sombra e o véu ficam, por isso o ecrã fica
+igual (estilos.css:.modal.tapada). Só tapa uma folha parada, opaca, que cobre
+a caixa toda da de baixo. A de baixo volta no instante em que a de cima se
+mexe: enquanto entra, quando o dedo a puxa e até voltar ao sítio, e quando
+fecha. O X que fecha todas destapa as que descem juntas. Marca-se ao abrir, ao
+fechar, no fim da entrada, no arrasto da folha e quando uma folha muda de
+tamanho, com o teclado, a rotação ou o conteúdo que chega
+(componentes.js:janelasTapadas, componentes.js:esperarEntrada). No Android, as
+folhas de baixo pintadas na mesma eram trabalho a mais, e a folha que se mexia
+chegava ao ecrã com bocados por pintar, transparentes: via-se a de trás. Pela
+mesma razão, o corpo da janela de um ticket tem o fundo do cartão, opaco e a
+rolar com o conteúdo (estilos.css:.qa-janela-ticket .body): onde o telemóvel
+ainda não pintou, vê-se o cartão. O testes/kan245-sobre-ficha.test.js prende-o.
+
 ## O hambúrguer só existe onde há gaveta
 
 A mesma família do modal, e encontrado pela mesma via: uma regra que faz duas
