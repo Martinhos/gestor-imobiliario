@@ -275,7 +275,8 @@ describe('a APK 28.0 e o deploy', () => {
     const yml = ler('.github/workflows/deploy.yml');
     assert.match(yml, /app-producao-release\.apk \.\.\/web\/Rendorium\.apk/);
     assert.match(yml, /app-dev-release\.apk \.\.\/web\/Rendorium\.apk/);
-    assert.equal((yml.match(/APK=web\/Rendorium\.apk/g) || []).length, 2, 'o assetlinks e a SHA-1 leem o mesmo ficheiro');
+    // em produção só o assetlinks o lê: o passo da SHA-1 é do KAN-189, que ficou no dev no promove de 2026-12-09
+    assert.equal((yml.match(/APK=web\/Rendorium\.apk/g) || []).length, 1, 'o assetlinks lê o ficheiro novo');
     assert.doesNotMatch(yml, /\.\.\/web\/gestor-imobiliario\.apk|APK=web\/gestor-imobiliario\.apk/);
     assert.match(ler('.gitignore'), /^web\/Rendorium\.apk$/m);
     assert.doesNotMatch(ler('web/cloud/entrada.js') + ler('web/cloud/partilha.js'), /gestor-imobiliario\.apk/);
