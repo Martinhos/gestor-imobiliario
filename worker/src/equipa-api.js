@@ -330,6 +330,11 @@ export async function rotasEquipaApi(c) {
     const { rotasKanban } = await import('./rotas/kanban.js');
     return (await rotasKanban(c)) || err(404, 'Rota desconhecida.');
   }
+  // os objetivos e os roadmaps (rotas/objetivos.js, nos dois ambientes, cada um na sua base): de cada pessoa da equipa, seja qual for o cargo
+  if (path === '/api/equipa/objetivos' || path.startsWith('/api/equipa/objetivos/')) {
+    const { rotasObjetivos } = await import('./rotas/objetivos.js');
+    return (await rotasObjetivos(c)) || err(404, 'Rota desconhecida.');
+  }
   const cats = categoriasDe(eu);
   if (!cats.length) return err(403, 'O teu papel não vê pedidos.');
 

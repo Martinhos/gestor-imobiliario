@@ -84,6 +84,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - A app em serviços
 - Os tickets de QA
 - O kanban da equipa
+- Os objetivos e os roadmaps
 - O rasto das pessoas
 - A CSP sem «unsafe-inline»
 - Os eventos declaram-se, e uma ação é uma gramática
@@ -10086,6 +10087,56 @@ numa mensagem conta como o KAN-126 (scripts/promover.mjs:chavesDaMensagem). O
 plano não põe os subtickets nos «Em Staging sem commits»
 (scripts/promover.mjs:planoDoPromove), e o fechar julga-os pelos commits do pai e
 move-os antes dele (scripts/promover.mjs:cmdFechar).
+
+## Os objetivos e os roadmaps
+
+Cada pessoa da equipa tem os seus objetivos no back office (› Objetivos): nenhum, um ou vários, cada um com o seu
+título, o que quer atingir e, se quiser, a data para o atingir. Cada objetivo é independente: os seus passos, as
+suas ligações, o seu grafo, o seu pedido ao Claude e o seu progresso. «Cada um vê os seus»: só o dono e o master
+veem e mexem num objetivo, e a quem não é nenhum dos dois as rotas respondem 404 «Esse objetivo não existe.», antes
+de qualquer validação, para não se saber que existe (worker/src/rotas/objetivos.js:objetivoVisivel). O master vê na
+lista os de todos, agrupados por pessoa, com os seus primeiro.
+
+Ao contrário do kanban, os objetivos existem nos dois back offices, cada um com os seus: um objetivo fica na base do
+ambiente onde nasceu (o suporte e o admin trabalham na produção, os devs no dev). As rotas não olham para o
+ENV_NAME (worker/src/rotas/objetivos.js:rotasObjetivos), a página carrega o guião dos objetivos nos dois, e a secção
+fica no cimo da barra lateral e da gaveta (a barra de baixo não a leva). A limpeza do dev não lhes toca.
+
+O roadmap escreve-o o Claude, quando lho pedem: «Pedir o roadmap ao Claude», num objetivo sem passos, com uma nota
+opcional («O que o Claude deve saber»). Até ele o escrever, o objetivo diz «À espera do Claude», com a nota e
+«Cancelar o pedido». O Claude escreve-o com o scripts/objetivos.mjs (a skill ticket diz como), na base do objetivo:
+passos abrangentes, que são fases e não tarefas; com data-alvo, cada passo tem datas entre hoje e ela, e começa
+depois do fim daquilo de que depende. Tudo o que ele escreve passa pelas mesmas regras que um passo escrito à mão
+(worker/src/lib/objetivos.js:confereRoadmap). Cada passo expande-se: «Pedir o detalhe ao Claude» divide-o em
+subpassos, dentro das datas dele, até quatro níveis. Quem prefere começar sem ele adiciona o primeiro passo à mão, e
+isso fecha o pedido que estava aberto (worker/src/rotas/objetivos.js:criarPasso).
+
+O roadmap vê-se em Grafo ou em Lista, uma escolha só para todos os níveis, guardada no aparelho
+(worker/src/equipa-objetivos.js:objVista). O grafo é a rede no tempo de um grafo de gestão de projetos
+(worker/src/equipa-objetivos-grafo.js:objgLayout): uma caixa por passo, da esquerda para a direita, ligadas por
+setas do que depende de quê; com datas, uma régua de meses por cima põe cada caixa no seu tempo, a largura é a
+duração, e uma linha marca o dia de hoje; no fim, o nó do objetivo na data-alvo recebe as setas dos passos que nada
+segue. Sem datas, as caixas ficam em colunas pela ordem das dependências. Cada caixa diz o título, as datas e o
+estado, e é um botão que abre o passo. O grafo aproxima-se e afasta-se com os botões da barra dele ou com a pinça
+dentro dele, sem mexer no zoom da página, e cada grafo guarda o seu zoom
+(worker/src/equipa-objetivos-grafo.js:objgPintar). Num computador (uma caixa de 900px ou mais), o roadmap inteiro cabe
+na largura com o zoom a 100 %, para se ver de relance; no telemóvel desliza-se para o lado. Num roadmap com muitas ligações cruzadas, uma seta pode passar
+por baixo de uma caixa.
+
+Os estados de um passo (Feito, A decorrer, Por fazer, Atrasado) calculam-se pelo dia de Lisboa e nunca se guardam
+(worker/src/lib/objetivos.js:estadoDoPasso): atrasado é o que passou do fim sem estar feito. Cada estado tem ícone e
+cor na frente (o traço, o texto, as datas), nunca só no fundo, pela regra do color-scheme. O progresso de um objetivo
+conta os passos de cima («3 de 6 passos»); os atrasados contam todos os níveis.
+
+Um passo aberto é uma página, com o seu endereço (#objetivos/<objetivo>/<passo>, seja qual for o nível): o título, as datas, o estado, «Marcar como feito» (ou «Desmarcar»), a nota, e os
+subpassos em Lista ou Grafo, com «Adicionar um subpasso» e «Pedir o detalhe ao Claude». Na Lista, cada passo tem a
+caixa do feito à esquerda e o resto da linha abre-o. O formulário de um passo (worker/src/equipa-objetivos.js:objFormPasso)
+tem o Título, a Nota, o Início e o Fim (obrigatórios quando o objetivo tem data-alvo, e já preenchidos: o dia a
+seguir ao fim das dependências escolhidas, uma semana de duração, sem passar o fim do passo de cima nem a data-alvo,
+worker/src/equipa-objetivos.js:objDatasSugeridas) e «Depende de», em chips com os irmãos. O erro do servidor fica
+junto ao campo. Remover um objetivo ou um passo é brando (um passo leva os seus subpassos); o aviso traz o «Anular»,
+que repõe tudo (worker/src/equipa-objetivos.js:objAvisarComAnular). Cada escrita deixa a sua linha no rasto, sem o título nem
+a nota.
 
 ## O rasto das pessoas
 Com o sim de quem usa, a app e a montra guardam onde se toca, e nunca o quê,

@@ -45,7 +45,9 @@ const ICONE_FECHAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><pat
    Recebe: corpo — o HTML do miolo da página (string, vai dentro de <body>);
    titulo — o título da janela (string, aparece como "titulo · Rendorium Equipa");
    comQa (opcional) — true no back office do dev: junta o CSS do kanban (logo a
-   seguir ao estilos.css) e o da pílula do QA.
+   seguir ao estilos.css) e o da pílula do QA; comObjetivos (opcional) — true
+   na própria ferramenta (nos dois ambientes): junta o CSS dos objetivos,
+   depois do do kanban e antes do da pílula.
    Sem zoom no telemóvel, como a app (KAN-137, 2026-11-16: «O backoffice deve
    ser igual»): o maximum-scale=1 tira ao iPhone o zoom automático ao tocar
    num campo, o user-scalable=no a pinça no Android quando o browser o
@@ -53,7 +55,7 @@ const ICONE_FECHAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><pat
    toque; e a pinça dos browsers que passam por cima (o Safari do iOS, o
    Samsung Internet com o «Zoom manual») trava-se no equipa-guiao.js:travarZoom.
    Devolve: string com o documento HTML completo, pronta a ir numa Response. */
-function pagina(corpo, titulo, comQa) {
+function pagina(corpo, titulo, comQa, comObjetivos) {
   return `<!doctype html>
 <html lang="pt-PT"><head>
 <meta charset="utf-8">
@@ -62,7 +64,7 @@ function pagina(corpo, titulo, comQa) {
 <meta name="theme-color" content="#161A23">
 <meta name="robots" content="noindex,nofollow">
 <title>${titulo} · Rendorium Equipa</title>
-<link rel="stylesheet" href="/equipa/estilos.css">${comQa ? '\n<link rel="stylesheet" href="/equipa/kanban.css">\n<link rel="stylesheet" href="/equipa/qa.css">' : ''}
+<link rel="stylesheet" href="/equipa/estilos.css">${comQa ? '\n<link rel="stylesheet" href="/equipa/kanban.css">' : ''}${comObjetivos ? '\n<link rel="stylesheet" href="/equipa/objetivos.css">' : ''}${comQa ? '\n<link rel="stylesheet" href="/equipa/qa.css">' : ''}
 </head><body>${corpo}</body></html>`;
 }
 
@@ -901,9 +903,10 @@ export function paginaEquipa(eu, opcoes) {
   <div class="eq-toast" id="aviso" role="status" aria-live="polite"></div>
   <dialog class="janela" id="dialogo" aria-labelledby="janelaTit"></dialog>
 <script type="application/json" id="dados-equipa">${paraScript({ eu: dados, ESTADOS, CATS, kanban })}</script>
-<script src="/equipa/guiao.js"></script>${kanban ? '\n<script src="/equipa/kanban.js"></script>' : ''}${htmlDoQa(eu, opcoes && opcoes.qa, opcoes && opcoes.app)}`;
+<script src="/equipa/guiao.js"></script>${kanban ? '\n<script src="/equipa/kanban.js"></script>' : ''}
+<script src="/equipa/objetivos.js"></script>${htmlDoQa(eu, opcoes && opcoes.qa, opcoes && opcoes.app)}`;
 
-  return new Response(pagina(corpo, 'Equipa', kanban), {
+  return new Response(pagina(corpo, 'Equipa', kanban, true), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP_ESTRITA },
   });
 }

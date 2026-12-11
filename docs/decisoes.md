@@ -201,6 +201,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-09 · A skill kanban acabou: tudo pela skill ticket
 - 2026-12-09 · Um endereço só por página, e a raiz deixa de esconder as ligações partidas (KAN-253)
 - 2026-12-09 · A /guias mostra os da época, e todos os guias pesquisam-se (KAN-254)
+- 2026-12-11 · Os objetivos e os roadmaps: cada um os seus, nos dois back offices (KAN-498)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5986,3 +5987,27 @@ browser descarrega fica pequeno, e o resultado do script é sempre o do servidor
 copiadas pelo .toString() (guias/pesquisa.js:FUNCOES_DO_CLIENTE), e um teste confere-o em mais de cem combinações. O
 cabeçalho de um guia, com a lupa, deixa de caber em linha abaixo dos 560 px (medido com as letras da casa: aos 560
 sobram 29 px), e é aí que o «Guias», o «Entrar» e o campo passam para a gaveta.
+
+## 2026-12-11 · Os objetivos e os roadmaps: cada um os seus, nos dois back offices (KAN-498)
+
+O Martinho: «cada membro da equipa (dev, admin, etc) possa definir um objetivo no backoffice e depois pede-te para
+criares um roadmap». Com data-alvo, cada passo tem datas; os passos são abrangentes e cada um expande-se; tudo com
+aspeto de um grafo de gestão de projetos, editável, e cada passo marca-se como feito. As escolhas dele, entre as que
+lhe pus à frente: quem escreve o roadmap é o Claude, por um script, até haver a ferramenta do MCP («O MCP deve ter essa
+ferramenta. Para já, és tu, o Claude»; a ferramenta é o KAN-499); o grafo é a rede no tempo, caixas e setas da
+esquerda para a direita com a régua de datas por cima, e não um Gantt de barras nem um mapa em árvore; expandir um
+passo dá a nota e os subpassos, que se veem em lista ou em grafo, «com a opção de trocar entre eles»; e «Cada um vê os
+seus», com o master a ver todos.
+
+Primeiro os objetivos iam viver só no dev, como o kanban. Quando o Martinho descreveu o caminho dos cargos (os devs só
+no back office do dev, o suporte e o admin só no da produção), perguntei-lhe onde ficavam os objetivos do suporte, e
+ele escolheu os dois: cada objetivo fica na base do ambiente onde nasceu, as rotas não olham para o ENV_NAME
+(rotas/objetivos.js:rotasObjetivos) e o script escreve no dev por omissão e na produção com --prod. As tabelas
+ficam fora da limpeza do dev.
+
+As regras vivem uma vez só (lib/objetivos.js), porque três sítios escrevem nos mesmos objetivos: as rotas, o script e,
+mais tarde, o MCP. O roadmap que o Claude escreve passa todo pela mesma validação que o servidor faz a um passo
+(lib/objetivos.js:confereRoadmap): as dependências só entre irmãos e sem ciclos, até quatro níveis, e com data-alvo
+cada passo dentro do prazo e a começar depois do fim daquilo de que depende. O estado de um passo (feito, atrasado, a
+decorrer, por fazer) calcula-se pelo dia de Lisboa (lib/objetivos.js:estadoDoPasso), nunca se guarda. Remover é
+brando e leva os subpassos com o mesmo instante, para o Anular os repor todos.
