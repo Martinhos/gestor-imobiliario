@@ -171,6 +171,8 @@ var limpo = function (v) {
 var ICONES = {
   // o quadro: três colunas de alturas diferentes, como cartões empilhados em cada uma
   kanban: '<rect x="3.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="9.75" y="4" width="4.5" height="10" rx="1.2"/><rect x="16" y="4" width="4.5" height="13" rx="1.2"/>',
+  // os objetivos: três passos ligados por setas até à bandeira do fim, como o roadmap
+  objetivos: '<circle cx="5" cy="17" r="2"/><circle cx="12" cy="9" r="2"/><path d="M6.4 15.6 10.6 10.4M13.8 9.8 17 12"/><path d="M18 20V6l3 2-3 2"/>',
   pedidos:'<path d="M4 5h16v11H8l-4 4z"/>',
   erros: '<path d="M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
   procurar: '<path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/>',
@@ -310,7 +312,11 @@ var veRastoDoPedido = veRastoTodos || (eu.papeis || []).indexOf('suporte') > -1;
    os papéis a deixam ver (se); conta diz a lista cujos por tratar dão o
    crachá. O Kanban só existe fora de produção (DADOS.kanban, a página só o
    traz com o ENV_NAME): é o quadro da equipa, que o /equipa/kanban.js pinta
-   (verKanban, novoCartao). */
+   (verKanban, novoCartao). Os Objetivos existem nos dois ambientes, cada
+   um com os seus (o /equipa/objetivos.js, verObjetivos): os objetivos de
+   cada pessoa e os roadmaps que o Claude escreve. Ficam no fim desta lista
+   para a secção que se abre ao entrar continuar a ser a de sempre; na
+   barra lateral aparecem ao cimo, pelos GRUPOS_NAV. */
 var SECCOES = [
   { id: 'kanban', nome: 'Kanban', icone: 'kanban', se: !!DADOS.kanban },
   { id: 'pedidos', nome: 'Pedidos', icone: 'pedidos', conta: 'pessoas', se: eu.cats.indexOf('user') > -1 },
@@ -318,14 +324,16 @@ var SECCOES = [
   { id: 'pessoas', nome: 'Pessoas', icone: 'procurar', se: eu.cats.indexOf('user') > -1 },
   { id: 'operacao', nome: 'Operação', icone: 'operacao', se: eu.cats.indexOf('infra') > -1 },
   { id: 'rasto', nome: 'Rasto', icone: 'rasto', se: veRastoTodos },
+  { id: 'objetivos', nome: 'Objetivos', icone: 'objetivos', se: true },
 ];
 /* Os grupos da barra lateral e da gaveta, como os da app
-   (web/app/navegacao.js:NAV_GROUPS): ao cimo, sem título, o Kanban; depois
+   (web/app/navegacao.js:NAV_GROUPS): ao cimo, sem título, o Kanban (só no
+   dev) e os Objetivos; depois
    «Atendimento» (o que vem das pessoas) e «Plataforma» (o que vem da app e
    do servidor), que se recolhem. Um grupo sem nenhuma secção que os papéis
    abram desaparece com o título. */
 var GRUPOS_NAV = [
-  { id: '', nome: '', ids: ['kanban'] },
+  { id: '', nome: '', ids: ['kanban', 'objetivos'] },
   { id: 'atendimento', nome: 'Atendimento', ids: ['pedidos', 'pessoas'] },
   { id: 'plataforma', nome: 'Plataforma', ids: ['erros', 'operacao', 'rasto'] },
 ];
@@ -551,11 +559,13 @@ function lerEndereco() {
    lá e a ligação abre o sítio. Troca a entrada do histórico em vez de criar
    uma por secção (history.replaceState), e por isso não dispara o
    hashchange. O kanban.js chama-a ao abrir e ao fechar um cartão.
+   Cada pedaço do resto codifica-se à parte, para as barras dele ficarem barras
+   (#objetivos/<objetivo>/<passo>, e não %2F): o lerEndereco desfaz o resto inteiro.
    Recebe: seccao — o id da secção; resto (opcional) — o que vem depois da barra.
    Devolve: nada. */
 function marcarEndereco(seccao, resto) {
   resto = resto == null ? '' : String(resto);
-  var novo = '#' + encodeURIComponent(String(seccao || '')) + (resto ? '/' + encodeURIComponent(resto) : '');
+  var novo = '#' + encodeURIComponent(String(seccao || '')) + (resto ? '/' + resto.split('/').map(encodeURIComponent).join('/') : '');
   enderecoMarcado = novo;
   try {
     if (typeof history !== 'undefined' && history.replaceState && location.hash !== novo) history.replaceState(history.state, '', novo);
@@ -577,7 +587,8 @@ function seguirEndereco() {
    kanban sem DADOS.kanban, na produção) cai na primeira que abre.
    Recebe: s — o id da secção de destino (string, um dos ids de SECCOES);
    resto (opcional) — no rasto, o alvo da auditoria por que filtrar (abre a
-   vista Equipa); no kanban, a chave do cartão a abrir; nos pedidos e nos
+   vista Equipa); no kanban, a chave do cartão a abrir; nos objetivos, o id
+   do objetivo e, depois de uma barra, o do passo aberto; nos pedidos e nos
    erros, o id do pedido; nas pessoas, o id da conta.
    Devolve: nada — abre a vista. */
 function ir(s, resto) {
@@ -592,6 +603,7 @@ function ir(s, resto) {
   marcarEndereco(s, resto);
   if (typeof scrollTo === 'function') scrollTo(0, 0);
   if (s === 'kanban') abrirKanban(resto);
+  else if (s === 'objetivos') abrirObjetivos(resto);
   else if (s === 'pedidos' || s === 'erros') {
     var lista = verLista(s === 'pedidos' ? 'pessoas' : 'erros', 'abertos');
     if (resto && lista && lista.then) lista.then(function () { if (seccao === s) verPedido(resto); });
@@ -608,6 +620,17 @@ function abrirKanban(resto) {
   if (typeof verKanban === 'function') { verKanban(resto || ''); return; }
   el('conteudo').innerHTML = cabecalho('Kanban', 'As tarefas da equipa, coluna a coluna.') +
     vazioHtml('O quadro não carregou.', 'Falta o /equipa/kanban.js nesta página. Recarrega; se continuar, avisa quem programa.',
+      '<button type="button" class="btn sm"' + comAcao('recarregar') + '>Recarregar</button>');
+}
+/* Os Objetivos: a lista, o objetivo e o passo são do /equipa/objetivos.js
+   (verObjetivos), que carrega depois do guião. Sem ele, diz-se isso, com o
+   Recarregar, como no Kanban.
+   Recebe: resto — '' (a lista), o id de um objetivo, ou «objetivo/passo».
+   Devolve: nada — abre a vista, ou pinta o vazio. */
+function abrirObjetivos(resto) {
+  if (typeof verObjetivos === 'function') { verObjetivos(resto || ''); return; }
+  el('conteudo').innerHTML = cabecalho('Objetivos', 'Os teus objetivos e os roadmaps para lá chegar.') +
+    vazioHtml('Os objetivos não carregaram.', 'Falta o /equipa/objetivos.js nesta página. Recarrega; se continuar, avisa quem programa.',
       '<button type="button" class="btn sm"' + comAcao('recarregar') + '>Recarregar</button>');
 }
 // conta os que estão por tratar numa lista que não está à vista, para o crachá da barra

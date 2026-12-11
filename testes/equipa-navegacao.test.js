@@ -119,14 +119,14 @@ describe('as secções por papel', () => {
   for (const [eu, itens, grupos] of ESPERADO) {
     test(eu.papel + ': só o que os papéis abrem, e um grupo vazio sai com o título', async () => {
       const prod = await correr(eu);
-      assert.deepEqual(itensDaNav(prod.nav()), itens, 'na produção, sem Kanban');
+      assert.deepEqual(itensDaNav(prod.nav()), ['objetivos', ...itens], 'na produção, sem Kanban, com os Objetivos ao cimo');
       assert.deepEqual(gruposDaNav(prod.nav()), grupos);
       for (const g of ['atendimento', 'plataforma']) {
         if (!grupos.includes(g)) assert.doesNotMatch(prod.nav(), new RegExp(g === 'atendimento' ? 'Atendimento' : 'Plataforma'), 'sem o título de ' + g);
       }
       assert.equal(aceso(prod.nav()), itens[0], 'abre a primeira que os papéis abrem');
       const dev = await correr(eu, { qa: 'percurso' });
-      assert.deepEqual(itensDaNav(dev.nav()), ['kanban', ...itens], 'no dev, o Kanban ao cimo, sem título');
+      assert.deepEqual(itensDaNav(dev.nav()), ['kanban', 'objetivos', ...itens], 'no dev, o Kanban e os Objetivos ao cimo, sem título');
       assert.match(dev.nav(), /^<button type="button" class="nv" aria-current="page" data-acao="ir" data-arg="kanban">/, 'o Kanban é o primeiro, fora dos grupos');
       assert.equal(aceso(dev.nav()), 'kanban');
     });
@@ -354,6 +354,13 @@ describe('o endereço', () => {
     assert.equal(g.location.hash, '#pessoas/U9');
   });
 
+  test('um resto com barras fica com as barras no endereço, e lê-se de volta tal e qual', async () => {
+    const g = await correr(MASTER);
+    g.ctx.marcarEndereco('objetivos', 'o 1/p#2');
+    assert.equal(g.location.hash, '#objetivos/o%201/p%232');
+    assert.deepEqual({ ...g.ctx.lerEndereco() }, { seccao: 'objetivos', resto: 'o 1/p#2' });
+  });
+
   test('um pedido aberto fica no endereço, e voltar à lista tira-o', async () => {
     const g = await correr(MASTER);
     g.ctx.verPedido('pessoas0'); await assentar();
@@ -367,16 +374,20 @@ describe('o endereço', () => {
 });
 
 describe('o encaixe do kanban', () => {
-  test('a página só leva o kanban.css, o kanban.js e kanban: true com o ENV_NAME, pela ordem do contrato', async () => {
+  test('a página só leva o kanban.css, o kanban.js, os dos objetivos e kanban: true com o ENV_NAME, pela ordem do contrato', async () => {
     const dev = await new Response(paginaEquipa(MASTER, { qa: 'percurso' }).body).text();
-    assert.match(dev, /<link rel="stylesheet" href="\/equipa\/estilos\.css">\n<link rel="stylesheet" href="\/equipa\/kanban\.css">\n<link rel="stylesheet" href="\/equipa\/qa\.css">/);
+    assert.match(dev, /<link rel="stylesheet" href="\/equipa\/estilos\.css">\n<link rel="stylesheet" href="\/equipa\/kanban\.css">\n<link rel="stylesheet" href="\/equipa\/objetivos\.css">\n<link rel="stylesheet" href="\/equipa\/qa\.css">/);
+    assert.ok(dev.indexOf('<script src="/equipa/objetivos.js"></script>') > -1, 'os objetivos no dev');
     const i = (s) => dev.indexOf(s);
     assert.ok(i('<script src="/equipa/guiao.js"></script>') < i('<script src="/equipa/kanban.js"></script>'), 'o kanban.js depois do guião');
-    assert.ok(i('<script src="/equipa/kanban.js"></script>') < i('<script src="/equipa/qa.js"></script>'), 'e antes do qa.js');
+    assert.ok(i('<script src="/equipa/kanban.js"></script>') < i('<script src="/equipa/objetivos.js"></script>'), 'o objetivos.js depois do kanban.js');
+    assert.ok(i('<script src="/equipa/objetivos.js"></script>') < i('<script src="/equipa/qa.js"></script>'), 'e antes do qa.js');
     assert.equal(JSON.parse(/id="dados-equipa">([\s\S]*?)<\/script>/.exec(dev)[1]).kanban, true);
     for (const opcoes of [undefined, {}, { qa: '' }]) {
       const prod = await new Response(paginaEquipa(MASTER, opcoes).body).text();
       assert.doesNotMatch(prod, /kanban\.(css|js)/, 'na produção nada do kanban');
+      assert.match(prod, /<link rel="stylesheet" href="\/equipa\/estilos\.css">\n<link rel="stylesheet" href="\/equipa\/objetivos\.css">/, 'os objetivos também na produção');
+      assert.ok(prod.indexOf('<script src="/equipa/guiao.js"></script>') < prod.indexOf('<script src="/equipa/objetivos.js"></script>'), 'o objetivos.js depois do guião');
       assert.equal(JSON.parse(/id="dados-equipa">([\s\S]*?)<\/script>/.exec(prod)[1]).kanban, false);
     }
   });

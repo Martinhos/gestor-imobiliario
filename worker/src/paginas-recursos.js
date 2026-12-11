@@ -42,6 +42,9 @@ const RECURSOS = {
      equipa, como o principal; o CSS a toda a gente, como o estilos.css */
   '/equipa/kanban.css': { tipo: CSS, texto: async () => (await import('./equipa-kanban.js')).CSS_KANBAN },
   '/equipa/kanban.js': { tipo: JS, sessao: true, texto: async () => (await import('./equipa-kanban.js')).GUIAO_KANBAN },
+  // os objetivos e os roadmaps (equipa-objetivos.js): como o kanban, só pedidos fora de produção
+  '/equipa/objetivos.css': { tipo: CSS, texto: async () => (await import('./equipa-objetivos.js')).CSS_OBJETIVOS },
+  '/equipa/objetivos.js': { tipo: JS, sessao: true, texto: async () => (await import('./equipa-objetivos.js')).GUIAO_OBJETIVOS },
   '/equipa/docs.css': { tipo: CSS, sessao: true, texto: async () => (await import('./docs-vista.js')).CSS_DOCS },
   '/equipa/docs.js': { tipo: JS, sessao: true, texto: async () => (await import('./docs-vista.js')).GUIAO_DOCS },
 };

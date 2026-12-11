@@ -653,7 +653,7 @@ describe('o guião do back office', () => {
   test('o que entra num <script> não o consegue fechar: um nome com </script> fica um nome', async () => {
     const nome = '</script><script>alert(1)</script>';
     const g = await correrGuiao({ nome, discordId: 'm1', papel: 'master', papeis: ['master'] }, () => ({ pedidos: [] }));
-    assert.equal((g.html.match(/<\/script/gi) || []).length, 2, 'só os fechos dos dois da página: os dados e o guião');
+    assert.equal((g.html.match(/<\/script/gi) || []).length, 3, 'só os fechos dos três da página: os dados, o guião e o dos objetivos');
     assert.equal(g.contexto.eu.nome, nome, 'e o browser lê o nome tal e qual');
     assert.deepEqual(g.registo.alert, []);
   });

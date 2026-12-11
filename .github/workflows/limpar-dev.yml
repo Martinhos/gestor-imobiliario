@@ -18,6 +18,9 @@
 # modelos de dados do Lab (KAN-167): são da pessoa por trás das contas de
 # teste (a do Discord), não de uma conta, e sobrevivem a trocar de conta de
 # teste (a decisão do Martinho, 2026-11-26) — uma limpeza não os leva.
+# E os objetivos da equipa e os roadmaps (objetivos, objetivos_passos e
+# objetivos_ligacoes, 2026-12-11): são de pessoas da equipa pelo Discord,
+# não de uma conta, e uma limpeza não apaga os planos de ninguém.
 #
 # A lista das tabelas é conferida contra as migrações por um teste
 # (testes/correcao-entrega.test.js): uma tabela nova que não esteja nem na
