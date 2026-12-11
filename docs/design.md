@@ -10104,7 +10104,7 @@ fica no cimo da barra lateral e da gaveta (a barra de baixo não a leva). A limp
 
 O roadmap escreve-o o Claude, quando lho pedem: «Pedir o roadmap ao Claude», num objetivo sem passos, com uma nota
 opcional («O que o Claude deve saber»). Até ele o escrever, o objetivo diz «À espera do Claude», com a nota e
-«Cancelar o pedido». O Claude escreve-o com o scripts/objetivos.mjs (a skill ticket diz como), na base do objetivo:
+«Cancelar o pedido». O Claude escreve-o com o scripts/objetivos.mjs (a skill roadmap diz como), na base do objetivo:
 passos abrangentes, que são fases e não tarefas; com data-alvo, cada passo tem datas entre hoje e ela, e começa
 depois do fim daquilo de que depende. Tudo o que ele escreve passa pelas mesmas regras que um passo escrito à mão
 (worker/src/lib/objetivos.js:confereRoadmap). Cada passo expande-se: «Pedir o detalhe ao Claude» divide-o em

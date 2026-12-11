@@ -202,6 +202,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-09 · Um endereço só por página, e a raiz deixa de esconder as ligações partidas (KAN-253)
 - 2026-12-09 · A /guias mostra os da época, e todos os guias pesquisam-se (KAN-254)
 - 2026-12-11 · Os objetivos e os roadmaps: cada um os seus, nos dois back offices (KAN-498)
+- 2026-12-11 · Os roadmaps têm skill própria, e não um ticket
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6011,3 +6012,17 @@ mais tarde, o MCP. O roadmap que o Claude escreve passa todo pela mesma validaç
 cada passo dentro do prazo e a começar depois do fim daquilo de que depende. O estado de um passo (feito, atrasado, a
 decorrer, por fazer) calcula-se pelo dia de Lisboa (lib/objetivos.js:estadoDoPasso), nunca se guarda. Remover é
 brando e leva os subpassos com o mesmo instante, para o Anular os repor todos.
+
+## 2026-12-11 · Os roadmaps têm skill própria, e não um ticket
+
+O primeiro pedido de roadmap (o do Martinho, no dev) levou-o a perguntar como é que o Claude lhe chega e se era melhor
+uma skill. O pedido lê-se com o scripts/objetivos.mjs pedidos, e as regras de o escrever estavam numa secção da skill
+ticket. Ele perguntou se um ticket com a etiqueta «roadmap» chegava; a resposta foi que não, por quatro razões: o
+kanban é visível a toda a equipa e um cartão mostrava o objetivo de uma pessoa a todos, contra o «Cada um vê os seus»;
+o kanban só existe no dev, e os objetivos vivem nas duas bases; o pedido já vive no objetivo, com o «Cancelar o
+pedido», e um cartão seria uma segunda cópia a manter certa; e as colunas e o resolver do kanban são de código, que um
+roadmap não tem. Ficou a skill roadmap (.claude/skills/roadmap, na pasta acima do repositório), com o método: enquadrar
+o objetivo pelo repositório e pelo kanban quando é sobre a app e por uma pesquisa na web quando sai dela, perguntar só
+o que muda as fases, escrever fases abrangentes, validar pelo confereRoadmap e passar por um verificador independente
+antes de escrever na base. A skill ticket continua a listar os pedidos no «resolve os tickets», para nada ficar
+esquecido, e passa-os à roadmap. O código não mudou.
