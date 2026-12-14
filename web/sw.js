@@ -194,7 +194,7 @@ self.addEventListener('fetch', (e) => {
   /* Uma navegação guarda-se e serve-se sempre pela mesma chave, seja qual for
      o endereço que a pessoa clicou. O Cache.match compara o URL inteiro, query
      incluída, e a app manda por email e por convite endereços com parâmetros
-     — ?entrar=, ?repor=, ?convite=, ?ligar=, ?criar=1. Cada um deles falhava
+     — ?entrou=1, ?repor=, ?convite=, ?ligar=, ?criar=1. Cada um deles falhava
      sempre na cache e ia buscar o index.html à REDE, enquanto os <script src>
      que ele referencia, sendo caminhos sem query, acertavam na cache da versão
      antiga: metade de cada versão na mesma página, que é a avaria da v31, sem

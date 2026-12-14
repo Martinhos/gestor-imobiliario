@@ -156,7 +156,7 @@ describe('no dev, o que passa sem sessão', () => {
     const env = dev();
     const { resposta, token } = await entrarPeloTeste(env);
     assert.equal(resposta.status, 302);
-    assert.match(resposta.headers.get('Location'), /^\/\?entrar=[a-f0-9]{64}$/);
+    assert.equal(resposta.headers.get('Location'), '/?entrou=1', 'o token da sessão vai só no cookie');
     assert.ok(token, 'com o cookie da sessão');
     const coxa = await pedirAoWorker(env, '/t/entrar');
     assert.equal(coxa.status, 400, 'sem os parâmetros é a página «Ligação inválida»');

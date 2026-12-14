@@ -6603,7 +6603,8 @@ custou uma avaria em produção (a história está no diário, de 2026-09-09 a
   /equipa, com a sessão da equipa lá dentro, chegou a ir para o disco. Só
   status 200, e só da mesma origem.
 - Uma navegação guarda-se e serve-se pela chave «/», seja qual for o endereço
-  com que se chegou (as ligações por email levam ?entrar=, ?convite=…). Nunca
+  com que se chegou (as ligações por email levam ?repor=, ?convite=…, e a volta
+  do /test leva ?entrou=1). Nunca
   o /index.html nem outro caminho que os assets redirecionem: a resposta
   guardada vem marcada como redirecionada e o browser recusa-a numa
   navegação. Uma resposta assim, se já estiver numa cache, refaz-se sem a
