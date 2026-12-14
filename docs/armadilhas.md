@@ -819,3 +819,10 @@ O POST de /equipa/entrar chega com `Origin: null`: a página é servida com `Ref
 política o browser manda `Origin: null` no POST do formulário. Esta rota aceita o `null` e decide pelo
 `Sec-Fetch-Site` (só `same-origin` ou sem cabeçalho). Continua a ser um formulário sem JavaScript (a página tem a CSP
 estrita), e o segredo é o bilhete de uso único: um pedido de fora nunca chega a gastá-lo.
+
+## Texto de fora nos avisos do Discord
+O Discord lê markdown na descrição, nos campos e no título de um embed. O texto que vem de quem usa a app (a mensagem
+de um relato, o «Onde», o assunto e o corpo de um pedido, o nome) passa por `textoSemMarkdown` (notify.js), que escapa
+cada carácter de markdown com uma barra, o «://» incluído, para um endereço solto não virar ligação. As mensagens de
+erro vão em `blocoDeCodigo`, que troca as crases do texto por «ˋ» (U+02CB) para o bloco não fechar a meio. Os rodapés
+(`footer.text`) não leem markdown e ficam como estão.
