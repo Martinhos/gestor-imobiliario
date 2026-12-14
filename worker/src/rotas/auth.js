@@ -9,6 +9,14 @@ import { ligarAoEntrar } from '../lib/rasto.js';
 // Quanto vale uma ligação de reposição da palavra-passe: 1 hora, uma vez.
 const REPOR_VALIDADE = 3600 * 1000;
 
+/* Os emails de repor (KAN-453): no máximo REPOR_POR_CONTA por hora para a
+   mesma conta, venham os pedidos de onde vierem, e REPOR_POR_DIA por dia em
+   todas as contas — metade dos 100 por dia do Resend grátis, que também leva
+   as confirmações do email e os avisos dos planeados. Passado um limite, a
+   resposta é a mesma «Se esse email tiver conta…» e não sai nada. */
+export const REPOR_POR_CONTA = 3;
+export const REPOR_POR_DIA = 50;
+
 // O travão por conta da entrada: falhas numa conta em 15 minutos (KAN-456: só as falhas contam).
 export const FALHAS_POR_CONTA = 30;
 // O que ouve quem passou esse limite num aparelho onde a conta nunca entrou.
@@ -176,7 +184,11 @@ export async function rotasAuth(c) {
     const sempre = json({ ok: true, msg: 'Se esse email tiver conta, enviámos uma ligação para repor a palavra-passe.' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return sempre;
     const u = await env.DB.prepare('SELECT id, email FROM users WHERE email = ? AND deleted_at IS NULL').bind(email).first();
-    if (u) {
+    /* os travões do repor (KAN-453): o da conta primeiro (pela conta, não
+       pelo email escrito), e só depois o do dia, para um pedido travado pela
+       conta não gastar o teto de todos; travado, responde o mesmo e não
+       manda nada */
+    if (u && (await rateLimit(env, 'reporc:' + u.id, REPOR_POR_CONTA, 3600)) && (await rateLimit(env, 'reporg:', REPOR_POR_DIA, 86400))) {
       const t = randomToken();
       const agora = now();
       await env.DB.batch([
