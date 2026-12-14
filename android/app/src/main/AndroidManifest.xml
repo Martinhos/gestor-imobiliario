@@ -8,8 +8,17 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Sem copias de seguranca do Android (KAN-368): a pasta da app guarda o
+         cookie da sessao e o localStorage da WebView (a base com os
+         inquilinos, os NIF, os contratos e os movimentos), e nada disso sai
+         do aparelho sem o dono o decidir: nem por adb backup (Android 10/11)
+         nem pela copia automatica para a nuvem. Com conta, a app traz tudo
+         do servidor ao entrar; sem conta, a copia e a que o dono guarda em
+         Definicoes > Importar e copias > Guardar copia. A passagem de um
+         telemovel para o outro, que o Android 12+ faz mesmo assim, fica: e
+         o dono que a faz, com os dois aparelhos na mao. -->
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
