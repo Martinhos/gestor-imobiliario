@@ -201,6 +201,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-11 · Os roadmaps têm skill própria, e não um ticket
 - 2026-12-14 · Todo o valor de um registo escapa-se onde entra no HTML (KAN-462)
 - 2026-12-14 · O anexo solto é de quem o carregou, o preso segue a casa (KAN-451, KAN-464)
+- 2026-12-14 · A ficha do imóvel segue a regra dos anexos do colaborador (KAN-450)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6010,3 +6011,15 @@ numa instrução só por lote, sem leituras — o `linkFiles` e o `anexosAoDono`
 têm de caber na contagem de 50 da D1 por pedido. A alternativa de apagar os
 anexos de quem sai foi posta de parte: a fatura de um movimento é do
 movimento, e o dono perdia-a.
+
+## 2026-12-14 · A ficha do imóvel segue a regra dos anexos do colaborador (KAN-450)
+Um colaborador com «Editar a ficha» mas sem «Adicionar fotos e documentos»
+juntava fotos e documentos de hipoteca à ficha: carregava-os soltos (sem
+`?casa=`, onde o file.add não se pede) e gravava a ficha com eles, e o
+`linkFiles` prendia-os à casa. Os registos já tinham a regra
+(`regraDosAnexos`); a ficha passou a ter a mesma
+(escritas.js:recusaDosAnexosDaFicha): conta só o id que a lista da ficha na
+base ainda não tinha, para quem só edita a ficha continuar a gravar. A recusa
+é um 422 e não um 403: é o que o cliente sabe largar numa ficha
+(cloud/nucleo.js:recusaPorValidacao diz a frase e não reenvia); um 403 numa
+ficha ficava a subir para sempre.

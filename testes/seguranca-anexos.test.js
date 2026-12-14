@@ -7,7 +7,10 @@
 // - um anexo preso a uma casa decide-se pela casa para toda a gente, quem o
 //   carregou incluído: sem acesso à casa não o lê, não o troca, não o apaga,
 //   não o renomeia nem o leva para uma casa sua;
-// - quem tem direito continua a ver, trocar, apagar e mover o que é seu.
+// - quem tem direito continua a ver, trocar, apagar e mover o que é seu;
+// - na ficha do imóvel, um colaborador sem «Adicionar fotos e documentos»
+//   não junta fotos nem documentos de hipoteca carregados soltos, e continua
+//   a editar a ficha com o que já lá estava.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -226,5 +229,69 @@ describe('um anexo preso segue a casa, para quem o carregou também', () => {
     assert.equal((await ler(env, P, 'F_p')).status, 404, 'o comproprietário perdeu a casa');
     assert.equal(await subir(env, P, 'F_p', 'trocado'), 403);
     assert.equal((await ler(env, C, 'F_c')).status, 404);
+  });
+});
+
+/* D é dono da casa H, com uma foto e um documento de hipoteca dele; E tem um
+   cargo na H, com as permissões dadas.
+   Recebe: perms — as do cargo de E.
+   Devolve: {env, D, E, ficha} — ficha(extra) é a ficha da H como a base a
+   tem, com o que se junta por cima. */
+async function armarFicha(perms) {
+  const env = ambiente();
+  const D = await conta(env, 'Dono');
+  const E = await conta(env, 'Editor');
+  const base = {
+    name: 'Casa', photos: [{ id: 'F_fotoD' }],
+    loans: [{ id: 'L1', bank: 'BCP', files: [{ id: 'F_docD' }] }],
+  };
+  await casa(env, D, 'H', base);
+  assert.equal(await subir(env, D, 'F_fotoD', 'foto do dono', 'H'), 200);
+  assert.equal(await subir(env, D, 'F_docD', 'documento do dono', 'H'), 200);
+  await darCargo(env, D, E, await cargo(env, D, 'Editor', perms, 'R_ED'), ['H']);
+  const ficha = (extra) => Object.assign({ id: 'H', rooms: [] }, base, extra);
+  return { env, D, E, ficha };
+}
+
+describe('a ficha do imóvel segue a regra dos anexos do colaborador', () => {
+  const frase = 'Sem permissão para adicionar fotos e documentos neste imóvel.';
+  const gravar = async (env, quem, data) => (await sync(env, quem, [{ op: 'put', scope: 'house', houseId: 'H', data }]))[0];
+
+  test('sem file.add, uma foto ou um documento de hipoteca carregados soltos não entram na ficha', async () => {
+    const { env, D, E, ficha } = await armarFicha(['house.edit']);
+    assert.equal(await subir(env, E, 'F_e1', 'foto de E', 'H'), 403, 'pela porta com a casa já não entrava');
+    assert.equal(await subir(env, E, 'F_e1', 'foto de E'), 200, 'solto sobe');
+    assert.equal(await subir(env, E, 'F_e2', 'documento de E'), 200);
+    let r = await gravar(env, E, ficha({ photos: [{ id: 'F_fotoD' }, { id: 'F_e1' }] }));
+    assert.equal(r.status, 422);
+    assert.equal(r.error, frase);
+    r = await gravar(env, E, ficha({ loans: [{ id: 'L1', bank: 'BCP', files: [{ id: 'F_docD' }, { id: 'F_e2' }] }] }));
+    assert.equal(r.status, 422, 'nem num documento de hipoteca');
+    const u = await resp(pedir(env, E, '/api/houses/H', 'PUT', { data: ficha({ photos: [{ id: 'F_fotoD' }, { id: 'F_e1' }] }) }));
+    assert.equal(u.status, 422, 'a rota unitária também');
+    assert.equal(u.error, frase);
+    // o documento da hipoteca passado para as fotos conta como juntar
+    assert.equal((await gravar(env, E, ficha({ photos: [{ id: 'F_fotoD' }, { id: 'F_docD' }] }))).status, 422);
+    const h = JSON.parse((await env.DB.prepare("SELECT data FROM houses WHERE id = 'H'").first()).data);
+    assert.deepEqual(h.photos.map((p) => p.id), ['F_fotoD'], 'a ficha ficou como estava');
+    assert.deepEqual(h.loans[0].files.map((f) => f.id), ['F_docD']);
+    for (const id of ['F_e1', 'F_e2']) assert.equal((await linhaDe(env, id)).house_id, null, id + ' continua solto');
+    assert.equal((await ler(env, D, 'F_e1')).status, 404);
+  });
+
+  test('sem file.add, editar a ficha com o que já lá estava, ou tirando, continua a gravar', async () => {
+    const { env, E, ficha } = await armarFicha(['house.edit']);
+    assert.ok((await gravar(env, E, ficha({ name: 'Casa renovada' }))).ok, 'só o nome');
+    assert.ok((await gravar(env, E, ficha({ name: 'Casa renovada', photos: [] }))).ok, 'sem a foto');
+  });
+
+  test('com file.add, junta e o anexo fica preso à ficha', async () => {
+    const { env, D, E, ficha } = await armarFicha(['house.edit', 'file.add']);
+    assert.equal(await subir(env, E, 'F_e1', 'foto de E'), 200);
+    assert.ok((await gravar(env, E, ficha({ photos: [{ id: 'F_fotoD' }, { id: 'F_e1' }] }))).ok);
+    const f = await linhaDe(env, 'F_e1');
+    assert.equal(f.house_id, 'H');
+    assert.equal(f.record_kind, 'house.photos');
+    assert.equal((await ler(env, D, 'F_e1')).texto, 'foto de E');
   });
 });
