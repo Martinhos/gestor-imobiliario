@@ -280,7 +280,14 @@ describe('a reposição da palavra-passe não depende do KV', () => {
     const antes = globalThis.fetch;
     globalThis.fetch = async (url, opts) => { corpo = JSON.parse(opts.body); return new Response('{}', { status: 200 }); };
     try {
-      assert.equal((await resp(pedir(env, null, '/api/auth/repor', 'POST', { email }))).status, 200);
+      // o repor responde antes de gravar a ligação e de mandar o email (KAN-455):
+      // espera-se o que ficou em fundo, ainda com o fetch falso
+      const fundo = [];
+      const r = await handleApi(new Request('https://app.x.pt/api/auth/repor', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }),
+      }), env, { waitUntil(p) { fundo.push(p); } });
+      await Promise.all(fundo);
+      assert.equal(r.status, 200);
     } finally { globalThis.fetch = antes; }
     return corpo && /repor=([a-f0-9]{64})/.exec(corpo.text)[1];
   }

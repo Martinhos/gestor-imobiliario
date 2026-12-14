@@ -832,3 +832,8 @@ Contar e decidir num travão é uma instrução só na D1 (worker/src/lib/limite
 UPDATE … WHERE … RETURNING`). Ler o contador e escrevê-lo em dois passos deixa uma rajada ler o mesmo número em todos
 os pedidos e passar toda. O contador para no limite mais um: a escrita que lá chega é a primeira recusa da janela, e
 só ela abre o ticket de segurança.
+
+## O que diz se um email tem conta
+Uma rota sem sessão que recebe um email faz o mesmo trabalho com conta e sem ela até à resposta: as mesmas escritas e
+o mesmo cálculo antes de responder, e o que só se faz com conta (gravar, mandar emails, relatar) depois da resposta,
+num ctx.waitUntil (worker/src/rotas/auth.js:reporEmFundo).

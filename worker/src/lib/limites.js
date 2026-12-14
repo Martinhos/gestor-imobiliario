@@ -30,6 +30,8 @@ export const LIMITES = {
   'auth:': { o: 'registos, Google e recuperações de conta', quem: 'ip' },
   'gtroca:': { o: 'trocas da entrada com o Google na app', quem: 'ip' },
   'acct:': { o: 'tentativas de entrada numa conta', quem: 'conta' },
+  // o mesmo travão num email sem conta (rotas/auth.js, KAN-455): a chave é um SHA-256 do email, não diz quem
+  'acctx:': { o: 'tentativas de entrada num email sem conta', quem: 'nenhum' },
   // o repor da palavra-passe (rotas/auth.js, KAN-453): por conta, e o teto do dia em todas
   'reporc:': { o: 'emails de repor a palavra-passe', quem: 'conta' },
   'reporg:': { o: 'emails de repor a palavra-passe, todas as contas', quem: 'nenhum' },
