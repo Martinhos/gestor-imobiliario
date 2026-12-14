@@ -44,7 +44,8 @@ export async function estadoDoEmail(env, me, agora) {
    expiradas de toda a gente vão de caminho. Nunca lança: uma falha da base
    ou do Resend vem no motivo, e quem chama decide se isso conta.
    Recebe: env — o ambiente do worker (DB, RESEND_API_KEY…); conta — { id,
-   email } da conta; origem — o início do endereço da app (ex.:
+   email, mudou? } da conta (mudou: o email acabou de ser mudado pela
+   equipa, e a carta diz isso); origem — o início do endereço da app (ex.:
    'https://app.rendorium.com'), onde a ligação abre.
    Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser. */
 export async function pedirConfirmacao(env, conta, origem) {
@@ -58,7 +59,7 @@ export async function pedirConfirmacao(env, conta, origem) {
         .bind(await sha256hex(t), conta.id, String(conta.email), agora, agora + CONFIRMAR_VALIDADE),
     ]);
     const { emailConfirmarEmail } = await import('../lib/correio.js');
-    return await emailConfirmarEmail(env, conta.email, String(origem || '') + '/?confirmar=' + t);
+    return await emailConfirmarEmail(env, conta.email, String(origem || '') + '/?confirmar=' + t, conta.mudou);
   } catch (e) {
     return { enviado: false, motivo: String((e && e.message) || e) };
   }

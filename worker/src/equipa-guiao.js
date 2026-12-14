@@ -1390,7 +1390,10 @@ var ACOES_CONTA = {
     } },
   email: { titulo: 'Mudar email', botao: 'Mudar email',
     campo: { nome: 'valor', rotulo: 'Email novo', tipo: 'email', exemplo: 'Ex: nome@exemplo.pt' },
-    texto: function (q) { return 'Hoje é ' + (q.email ? '<b>' + esc(q.email) + '</b>' : 'outro') + '. A pessoa passa a entrar com o novo.'; } },
+    texto: function (q) {
+      return 'Hoje é ' + (q.email ? '<b>' + esc(q.email) + '</b>' : 'outro') + '. A pessoa passa a entrar com o novo, que fica por confirmar: ' +
+        'vai uma ligação de confirmação para o novo e um aviso para o antigo, e a app pede a confirmação antes de continuar.';
+    } },
   password: { titulo: 'Definir palavra-passe nova', botao: 'Definir palavra-passe',
     campo: { nome: 'valor', rotulo: 'Palavra-passe nova', tipo: 'password', ajuda: '8 ou mais caracteres, com maiúscula, minúscula, número e símbolo.' },
     texto: function (q) { return 'Para quem ficou trancado fora sem acesso ao email. As sessões abertas de ' + nomeDe(q) + ' terminam todas.'; } },

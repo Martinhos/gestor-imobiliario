@@ -208,6 +208,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · Sem «Ver planeados», as despesas fixas não saem do servidor (KAN-449)
 - 2026-12-14 · O token de deploy só no passo que o usa, e as ações presas por SHA (KAN-448)
 - 2026-12-14 · A APK deixa de entrar nas cópias de segurança do Android (KAN-368)
+- 2026-12-14 · «Mudar email» no back office deixa o email por confirmar (KAN-457)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6111,3 +6112,15 @@ no Android 12+ (que o `allowBackup` não desliga) fica de propósito: é o dono
 que a faz, com os dois aparelhos na mão, e é por ela que quem usa sem conta
 leva a base consigo. Para a desligar também, era um
 `android:dataExtractionRules` com tudo excluído no `<device-transfer>`.
+
+## 2026-12-14 · «Mudar email» no back office deixa o email por confirmar (KAN-457)
+A ação «Mudar email» da ficha de uma pessoa mudava o email e dava-o logo por
+confirmado, sem fechar sessões nem avisar ninguém. Agora muda o email, põe
+`email_verified_at` a vazio, anula as ligações de repor ainda por usar (foram
+para o endereço antigo, e repor confirma o email), manda a ligação de
+confirmação para o email novo e um aviso para o antigo («O email da tua conta
+mudou», com a resposta como caminho para quem não pediu). O registo na
+auditoria diz se cada um foi enviado. As sessões ficam: a pessoa continua
+dentro, e a app pede a confirmação antes de continuar. Porquê: um email mudado
+e dado logo por confirmado tirava à pessoa a única forma de saber que a conta
+mudou de mãos.
