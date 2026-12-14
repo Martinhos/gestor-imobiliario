@@ -28,7 +28,8 @@ async function abrir(env, comDados, mexe, manter, quem, limpar, email) {
   return rotaTeste({ env, url, request: new Request(lig) });
 }
 
-const tokenDe = (r) => /entrar=([a-f0-9]{64})/.exec(r.headers.get('Location'))[1];
+// o token da sessão que a ligação deu: só no cookie (o endereço do 302 nunca o leva)
+const tokenDe = (r) => /gi_session=([a-f0-9]{64})/.exec(r.headers.get('Set-Cookie') || '')[1];
 
 const contas = async (env) => (await env.DB.prepare(
   "SELECT id, email, deleted_at FROM users ORDER BY created_at"
@@ -66,9 +67,8 @@ describe('a porta /t/entrar', () => {
     const r = await abrir(env, false);
     assert.equal(r.status, 302);
     const destino = r.headers.get('Location');
-    const m = /\/\?entrar=([a-f0-9]{64})$/.exec(destino);
-    assert.ok(m, 'sem dados de exemplo, sem marca: ' + destino);
-    assert.ok(await env.SESSIONS.get('sess:' + m[1]), 'a sessão existe mesmo');
+    assert.equal(destino, '/?entrou=1', 'sem dados de exemplo, sem marca, e sem o token no endereço');
+    assert.ok(await env.SESSIONS.get('sess:' + tokenDe(r)), 'a sessão existe mesmo');
     const vivas = (await contas(env)).filter((u) => !u.deleted_at);
     assert.equal(vivas.length, 1);
     assert.ok(eContaDeTeste(vivas[0].email));
@@ -171,8 +171,8 @@ describe('a TESTE_CHAVE partilhada manda sobre o token do bot', () => {
   });
 });
 
-describe('a assinatura antiga (sem manter) ainda vale — só como lavar', () => {
-  test('uma ligação assinada à moda da produção atual entra', async () => {
+describe('a assinatura antiga (só exp:dados) já não vale', () => {
+  test('uma ligação assinada à moda antiga é recusada, com ou sem manter', async () => {
     const env = ambienteDoTeste();
     const exp = String(Date.now() + 300000);
     const sig = [...new Uint8Array(await crypto.subtle.sign('HMAC',
@@ -181,9 +181,10 @@ describe('a assinatura antiga (sem manter) ainda vale — só como lavar', () =>
       new TextEncoder().encode(exp + ':0')))].map((b) => b.toString(16).padStart(2, '0')).join('');
     const lig = 'https://dev.x.pt/t/entrar?exp=' + exp + '&dados=0&sig=' + sig;
     const r = await rotaTeste({ env, url: new URL(lig), request: new Request(lig) });
-    assert.equal(r.status, 302, 'a ligação antiga ainda entra');
+    assert.equal(r.status, 403, 'a ligação antiga já não entra');
+    assert.equal((await contas(env)).length, 0, 'e não criou nada');
 
-    // mas nunca como "manter": o m=1 com assinatura antiga é recusado
+    // nem como "manter"
     const lig2 = 'https://dev.x.pt/t/entrar?exp=' + exp + '&dados=0&m=1&sig=' + sig;
     const r2 = await rotaTeste({ env, url: new URL(lig2), request: new Request(lig2) });
     assert.equal(r2.status, 403);
@@ -416,7 +417,7 @@ describe('sair de uma conta de teste NÃO apaga nada', () => {
   test('logout fecha a sessão e a conta fica — a ligação do dia seguinte retoma-a', async () => {
     const env = ambienteDoTeste();
     const r = await abrir(env, false, null, false, 'alice');
-    const token = /entrar=([a-f0-9]{64})/.exec(r.headers.get('Location'))[1];
+    const token = tokenDe(r);
     const deTeste = (await contas(env)).find((u) => !u.deleted_at);
     await env.DB.prepare(
       "INSERT INTO houses (id, owner_id, data, updated_at) VALUES ('H2', ?, '{}', 1)"
@@ -438,7 +439,7 @@ describe('sair de uma conta de teste NÃO apaga nada', () => {
 
     // no dia seguinte: retomada, com a casa lá dentro
     const volta = await abrir(env, false, null, false, 'alice');
-    assert.match(volta.headers.get('Location'), /entrar=/);
+    assert.equal(volta.headers.get('Location'), '/?entrou=1');
     const vivas = (await contas(env)).filter((u) => !u.deleted_at && u.email.includes('@teste.'));
     assert.equal(vivas.length, 1);
     assert.equal(vivas[0].id, deTeste.id, 'a mesma conta de ontem');

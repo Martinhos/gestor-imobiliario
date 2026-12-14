@@ -562,29 +562,87 @@ CW.esqueci = function (e) {
     .catch(function () { /* sem seletor, fica a marca */ });
 })();
 
-/* Entrar com um token no endereço: é a porta do ambiente de teste (/test)
-   e de qualquer ligação de sessão emitida pelo servidor. O token sai já da
-   URL, valida-se contra /api/me, e a app recarrega com a sessão posta — um
-   fluxo de teste, que vive do token (Bearer) até o arranque confirmar que o
-   cookie posto pelo /t/entrar é da mesma conta (nucleo.js:largarTokenAntigo). */
-(function () {
-  var m = /[?&]entrar=([a-f0-9]{64})/.exec(location.search);
-  if (!m) return;
-  var token = m[1];
-  var exemplo = /[?&]exemplo=1/.test(location.search);
+/* Quem é a sessão que uma ligação de entrada traz: o /api/me com o token
+   (só ele, sem o cookie, para um token que já não vale não cair na sessão
+   do cookie) ou só com o cookie (a volta do /t/entrar).
+   Recebe: token — os 64 hex do ?entrar=, ou null para perguntar pelo cookie.
+   Devolve: Promise com {id, email, name}, ou null quando não há sessão;
+   rejeita sem rede. */
+function quemEntraPelaLigacao(token) {
+  var op = token
+    ? { headers: { Authorization: 'Bearer ' + token }, credentials: 'omit', cache: 'no-store' }
+    : { credentials: 'same-origin', cache: 'no-store' };
+  return fetch('/api/me', op).then(function (r) { return r.ok ? r.json() : null; });
+}
+
+/* Guarda no aparelho a sessão que a ligação trouxe e recarrega: a app
+   arranca limpa, já nela.
+   Recebe: u — {id, email, name}; token — o do ?entrar= (ou null: a sessão
+   vive do cookie); exemplo — true para semear os dados de exemplo.
+   Devolve: 'trocou'. */
+function guardarSessaoDaLigacao(u, token, exemplo) {
+  var nova = { id: u.id, email: u.email, name: u.name };
+  if (token) nova.token = token;
+  try {
+    localStorage.setItem(LS_USER, JSON.stringify(nova));
+    if (exemplo) sessionStorage.setItem('gi_exemplo', '1');
+  } catch (e) {}
+  location.reload();
+  return 'trocou';
+}
+
+/* Entrar por uma ligação no endereço. Há duas:
+   · «?entrou=1», a volta da ligação do /test (o 302 do teste.js:rotaTeste),
+     que deixou a sessão no cookie e nunca no endereço: a app entra na conta
+     desse cookie, que foi o servidor a dar a este browser;
+   · «?entrar=<token>», das provas locais: o token vale-se no /api/me e fica
+     guardado no aparelho (vive do Bearer até o arranque confirmar que o
+     cookie é da mesma conta, nucleo.js:largarTokenAntigo).
+   O endereço fica limpo logo. Com uma sessão aberta, o arranque dela
+   espera (CW._arranqueEmEspera, no fim deste ficheiro) até isto decidir: os
+   dois /api/me corriam um contra o outro, e o do arranque regravava a
+   sessão de antes por cima da nova. Quando nada se troca e o arranque ficou
+   à espera, recarrega-se (sem nada no endereço, é o arranque de sempre).
+   Recebe: busca — o location.search.
+   Devolve: Promise com o que aconteceu ('nada', 'trocou', 'mesma',
+   'invalida', 'erro'); nunca rejeita. */
+function entrarPelaLigacao(busca) {
+  busca = String(busca || '');
+  var m = /[?&]entrar=([a-f0-9]{64})/.exec(busca);
+  var peloCookie = /[?&]entrou=1(?:&|$)/.test(busca);
+  if (!m && !peloCookie && !/[?&]entrar=/.test(busca)) return Promise.resolve('nada');
+  var token = m ? m[1] : null;
+  var exemplo = /[?&]exemplo=1(?:&|$)/.test(busca);
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
-  fetch('/api/me', { headers: { Authorization: 'Bearer ' + token } })
-    .then(function (r) { return r.ok ? r.json() : null; })
+  if (!token && !peloCookie) return Promise.resolve('nada');
+  var aberta = CW.user || null;
+  if (aberta) CW._arranqueEmEspera = true;
+  return quemEntraPelaLigacao(token)
     .then(function (u) {
-      if (!u) { toast('Essa ligação de entrada já não vale.'); return; }
-      try {
-        localStorage.setItem(LS_USER, JSON.stringify({ id: u.id, email: u.email, name: u.name, token: token }));
-        if (exemplo) sessionStorage.setItem('gi_exemplo', '1');
-      } catch (e) {}
-      location.reload();   // arranca limpo, já com a sessão posta
+      if (!u) {
+        toast(token ? 'Essa ligação de entrada já não vale.' : 'Não deu para entrar por essa ligação.');
+        return 'invalida';
+      }
+      // a mesma conta, a viver do cookie: não há nada a trocar
+      if (aberta && aberta.id === u.id && (token || !aberta.token)) {
+        try { if (exemplo) sessionStorage.setItem('gi_exemplo', '1'); } catch (e) {}
+        return 'mesma';
+      }
+      return guardarSessaoDaLigacao(u, token, exemplo);
     })
-    .catch(function () { toast('Não deu para entrar por essa ligação.'); });
-})();
+    .catch(function () {
+      toast('Não deu para entrar por essa ligação.');
+      return 'erro';
+    })
+    .then(function (desfecho) {
+      if (desfecho !== 'trocou' && CW._arranqueEmEspera) {
+        CW._arranqueEmEspera = false;
+        location.reload();
+      }
+      return desfecho;
+    });
+}
+entrarPelaLigacao(location.search);
 
 /* O «Cancelar» da sobreposição da palavra-passe nova: tira o #cwRepor do
    documento. Era o document.getElementById('cwRepor').remove() escrito no
@@ -1557,7 +1615,11 @@ if ('serviceWorker' in navigator &&
 
 /* ---------------- arranque ---------------- */
 
-if (CW.user) {
+if (CW._arranqueEmEspera) {
+  /* uma ligação de entrada no endereço com uma sessão aberta: quem decide é
+     o entrarPelaLigacao, que recarrega a app quando acaba (e só então ela
+     arranca, na conta que ficar) */
+} else if (CW.user) {
   // sessão em cache: volta à página onde estava e sincroniza em fundo
   /* uma ligação de convite à espera passa à frente das apresentações desde
      já: o estado pode chegar antes do /api/me, que é quem a resgata */

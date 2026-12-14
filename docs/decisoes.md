@@ -218,6 +218,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · Mudar a palavra-passe anula os repor por usar (KAN-374)
 - 2026-12-14 · Proteger a conta não depende de a confirmar (KAN-373)
 - 2026-12-14 · A entrada e o repor fazem o mesmo trabalho com conta e sem ela (KAN-455)
+- 2026-12-14 · A ligação do /test abre uma vez (KAN-376)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6232,3 +6233,18 @@ se engana, e o travão por IP já limita quem tenta muitas; trocar o registo por
 «Enviámos um email…» com um email ao dono ficou de fora. Um teste prende as
 duas mensagens (testes/seguranca-aparelho.test.js), para não mudarem sem outra
 decisão.
+
+## 2026-12-14 · A ligação do /test abre uma vez (KAN-376)
+A auditoria de segurança de 2026-12-10 mostrou que a ligação do /test servia
+quantas vezes se quisesse nos 10 minutos, e cada abertura criava mais uma
+sessão de 30 dias e mais um passe do aparelho; o 302 levava o token da sessão
+no endereço (/?entrar=<token>), onde ficava no histórico.
+
+A ligação passou a abrir uma vez: a primeira abertura marca-a no KV pelo hash
+da assinatura até ao fim da validade, e cada ligação leva um acaso assinado
+(&a=) para duas pedidas no mesmo instante não serem a mesma. A assinatura
+antiga, só sobre exp:dados, saiu (o /test da produção já assina todos os
+campos); as ligações sem o acaso continuam a valer. O 302 vai para
+«/?entrou=1» só com o cookie, e a app entra com ele. O passe de 30 dias e os
+10 minutos da ligação ficam como estavam (decisões de 2026-10-28 e
+2026-12-02).
