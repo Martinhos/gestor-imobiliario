@@ -9035,6 +9035,15 @@ atalho antigo pinta um ecrã que diz o nome e quem liga, sem juízo
 (servicos.js:servicoDesligadoHtml). Quem não tem conta tem ligado tudo o
 que o ambiente tem (servicos.js:servicoLigado).
 
+Desligar um serviço desliga-o também no servidor, nas rotas que são só dele
+(worker/src/lib/servicos.js:servicoDesligado): com o Calendário desligado,
+criar ou trocar a ligação do calendário e mudar o que ela leva dão o 403 dos
+serviços desligados, e a ligação que já existia responde o 404 de uma ligação
+que não existe; ver e remover a ligação continuam. Desligar não apaga a
+ligação: ligado outra vez, a mesma volta a servir. Com os Créditos desligados
+(ou os Imóveis, de que eles precisam), a leitura da FINE dá o mesmo 403, antes
+de ler o PDF e sem gastar leituras.
+
 Um serviço pode ainda não ter chegado a produção: com soDev no catálogo
 (servicos.js:SERVICOS; hoje nenhum — a Declaração, o fisco, saiu dele a
 2026-11-12) está desligado para
