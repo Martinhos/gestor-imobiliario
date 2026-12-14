@@ -24,7 +24,7 @@ const IMPLICA={'tx.add':['tx.view'],'rec.add':['rec.view'],'visit.add':['visit.v
 const ROTULOS={
   'tx.view':{rotulo:'Ver movimentos',hint:'Movimentos, os indicadores de receita, despesas, prestações e cashflow, e o donut destes imóveis.',grupo:'Movimentos'},
   'tx.add':{rotulo:'Adicionar movimentos',hint:'Registar renda, despesa, pagamento de crédito e amortização.',grupo:'Movimentos'},
-  'rec.view':{rotulo:'Ver planeados',hint:'Planeados, o cartão «por confirmar» e o calendário.',grupo:'Planeados'},
+  'rec.view':{rotulo:'Ver planeados',hint:'Planeados, o cartão «por confirmar», o calendário e as despesas fixas do imóvel (IMI, condomínio e seguro).',grupo:'Planeados'},
   'rec.add':{rotulo:'Adicionar e confirmar planeados',hint:'Confirmar, silenciar e criar planeados.',grupo:'Planeados'},
   'visit.view':{rotulo:'Ver visitas',hint:'Visitas e o calendário.',grupo:'Visitas'},
   'visit.add':{rotulo:'Marcar visitas',hint:'Marcar, dar por realizada ou por falta, comentar. Converter em inquilino pede «Adicionar inquilinos».',grupo:'Visitas'},
@@ -35,7 +35,7 @@ const ROTULOS={
   'loan.view':{rotulo:'Ver hipotecas',hint:'Créditos, banco, capital, plano e documentos da hipoteca. Editar hipotecas é editar a ficha do imóvel.',grupo:'Hipotecas'},
   'file.view':{rotulo:'Ver fotos e documentos',hint:'As fotos do imóvel e os anexos dos registos.',grupo:'Anexos'},
   'file.add':{rotulo:'Adicionar fotos e documentos',hint:'Nos registos que pode adicionar.',grupo:'Anexos'},
-  'report.view':{rotulo:'Ver valores e avaliação',hint:'Valor de mercado, aquisição, dívida, património, Avaliação, Projeções, mais-valias e a Declaração (o resumo do Anexo F).',grupo:'Avaliação'},
+  'report.view':{rotulo:'Ver valores e avaliação',hint:'Valor de mercado, VPT, aquisição (o valor e a data), dívida, património, Avaliação, Projeções, mais-valias e a Declaração (o resumo do Anexo F).',grupo:'Avaliação'},
   'house.edit':{rotulo:'Editar a ficha do imóvel',hint:'Nome, morada, quartos, dados registais, hipotecas, fotos e anúncio. Nunca donos, quotas nem apagar.',grupo:'Imóvel'}
 };
 /* Os três cargos prontos do modal «Novo cargo» — iguais aos do servidor. */
@@ -44,6 +44,13 @@ const CARGOS_EXEMPLO=[
   {nome:'Contabilista',perms:['tx.view','tx.add','rec.view','rec.add','contract.view','loan.view','file.view','file.add','report.view'],sub:'Regista movimentos e vê contratos, hipotecas e avaliação. Não mexe nas fichas.'},
   {nome:'Ver tudo',perms:['tx.view','rec.view','visit.view','contract.view','tenant.view','loan.view','file.view','report.view'],sub:'Vê tudo sobre o imóvel, sem alterar nada.'}
 ];
+/* Os campos da ficha do imóvel que só chegam com cada permissão — o servidor
+   tira-os ao cargo que não a tem, e não os grava se ele os mandar
+   (worker/src/lib/permissoes.js:CAMPOS_DA_CASA, igual; um teste compara as
+   duas e confere que o ecrã esconde os mesmos: imovel.js:imvFixas e o vRep
+   de imovel.js:imvRegistais). */
+const CAMPOS_DA_CASA={'loan.view':['loans'],'file.view':['photos'],'report.view':['value','purchase','vpt','purchaseDate'],
+  'rec.view':['imi','condominio','seguro','seguroMes'],'house.edit':['notes','listing','tarefas']};
 /* De cada tipo de registo à raiz da permissão que o abre (kind + '.view' / '.add'). */
 const KIND_PERM={contract:'contract',tx:'tx',rec:'rec',visit:'visit',tenant:'tenant'};
 
@@ -556,5 +563,5 @@ function dbSoMeu(){
 }
 
 if(typeof module!=='undefined'&&module.exports){
-  module.exports={PERMS,IMPLICA,ROTULOS,CARGOS_EXEMPLO,KIND_PERM,temPerm,fechoPerms};
+  module.exports={PERMS,IMPLICA,ROTULOS,CARGOS_EXEMPLO,KIND_PERM,CAMPOS_DA_CASA,temPerm,fechoPerms};
 }

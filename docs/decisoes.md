@@ -209,6 +209,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · O teto de espaço reserva-se na mesma instrução (KAN-379)
 - 2026-12-14 · Terminar sessão pergunta se o aparelho é teu (KAN-452)
 - 2026-12-14 · O teto da FINE por ambiente (KAN-378)
+- 2026-12-14 · Sem «Ver planeados», as despesas fixas não saem do servidor (KAN-449)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6128,3 +6129,13 @@ mas cada ambiente contava o teto de 400 leituras por dia na sua D1: juntos
 podiam passar a quota. Ficou 400 na produção e 50 no dev, somados os 450 da
 decisão de 2026-11-01. Os números podem mudar, desde que a soma não passe de
 450.
+
+## 2026-12-14 · Sem «Ver planeados», as despesas fixas não saem do servidor (KAN-449)
+Um colaborador sem «Ver valores e avaliação» recebia na ficha do imóvel o VPT
+e a data de aquisição, e sem «Ver planeados» o IMI, o condomínio e o seguro. O
+IMI, o condomínio e o seguro são do cartão «Despesas fixas», que é dos
+Planeados; o VPT e a data de aquisição vão com os valores («Ver valores e
+avaliação»). O servidor deixou de os mandar e de os gravar a quem não os pode
+ver, e o formulário do imóvel deixou de mostrar esses campos a esse cargo:
+vazios, pareciam valores. O 6A, que pedia a data de aquisição, já não a pede a
+quem não a vê (o servidor guarda a do dono).
