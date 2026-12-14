@@ -244,7 +244,7 @@ function trazer(o) {
       '  *"bucket create"*) exit 1 ;;',
       'esac',
       'exit 0',
-    ].join('\n') + '\n');
+    ].join('\n') + '\n', { mode: 0o755 }); // executável: no Linux, um npx sem o x salta-se e corre o verdadeiro
     const registo = join(tmp, 'npx.txt');
     writeFileSync(registo, '');
     const r = spawnSync(BASH, ['-eo', 'pipefail', '-c', TRAZER.run], {
