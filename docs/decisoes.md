@@ -211,6 +211,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · «Mudar email» no back office deixa o email por confirmar (KAN-457)
 - 2026-12-14 · Sem listas de papéis, ninguém tem papel na equipa (KAN-377)
 - 2026-12-14 · Um travão conta e decide numa instrução só (KAN-466)
+- 2026-12-14 · O travão por conta conta só as falhas, e o aparelho conhecido entra (KAN-456)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6147,3 +6148,19 @@ quando o contador dava exatamente o limite. Agora é um INSERT … ON CONFLICT D
 UPDATE … RETURNING só (worker/src/lib/limites.js:rateLimit): das 40, passam 10
 e 30 levam 429, e a escrita que chega ao limite mais um abre o ticket, uma vez
 por janela.
+
+## 2026-12-14 · O travão por conta conta só as falhas, e o aparelho conhecido entra (KAN-456)
+Bastava saber o email de alguém para o deixar à porta da própria conta, sem
+fim: 30 palavras-passe erradas em 15 minutos, de qualquer lado, davam 429
+também ao dono com a palavra-passe certa. O travão por conta da entrada
+continua de 30 em 15 minutos, mas conta só as falhas: a tentativa ocupa um
+lugar antes de se conferir a palavra-passe (o passo é atómico, para uma rajada
+não passar), e a entrada certa devolve-o. Passado o limite, a palavra-passe
+certa só entra vinda de um aparelho onde esta conta já entrou: o cookie
+gi_aparelho, HttpOnly, Secure, SameSite=Lax, só no caminho /api/auth, assinado
+com um HMAC da PASS_PEPPER com o rótulo próprio «rendorium/aparelho/v1», preso
+à conta, válido um ano e renovado em cada entrada que dá certo (palavra-passe,
+Google, registo e repor), até 5 contas por aparelho. Um aparelho novo durante
+um ataque continua com o 429 e sai pelo «Esqueci-me da palavra-passe»: o repor
+confirmado deixa o cookie. Deixar entrar toda a gente com a palavra-passe
+certa tirava o travão à força bruta.

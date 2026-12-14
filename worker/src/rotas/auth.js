@@ -1,13 +1,18 @@
 // Registo, entrada, saída e entrada com Google. Corre antes da sessão.
 import { newUserId, createSession, destroySession, sessionCookie, tokensDoPedido, randomToken, sha256hex,
-  palavraNova, conferePalavra, gastarComoUmaConta, tokenNoCorpo } from '../auth.js';
+  palavraNova, conferePalavra, gastarComoUmaConta, tokenNoCorpo, aparelhoConhecido, comAparelho } from '../auth.js';
 import { verifyIdToken } from '../oauth.js';
 import { json, err, body, now, clientIp, weakPassword, TERMS_VERSION } from '../lib/http.js';
-import { rateLimit } from '../lib/limites.js';
+import { rateLimit, devolverAoLimite } from '../lib/limites.js';
 import { ligarAoEntrar } from '../lib/rasto.js';
 
 // Quanto vale uma ligação de reposição da palavra-passe: 1 hora, uma vez.
 const REPOR_VALIDADE = 3600 * 1000;
+
+// O travão por conta da entrada: falhas numa conta em 15 minutos (KAN-456: só as falhas contam).
+export const FALHAS_POR_CONTA = 30;
+// O que ouve quem passou esse limite num aparelho onde a conta nunca entrou.
+const FRASE_CONTA_TRAVADA = 'Demasiadas tentativas nesta conta. Espera uns minutos, ou usa «Esqueci-me da palavra-passe».';
 
 /* A confirmação do email (migração 0027; decisão do Martinho de 2026-10-29,
    «Entra durante 7 dias»): uma conta nova com palavra-passe funciona 7 dias
@@ -149,9 +154,10 @@ export async function rotasAuth(c) {
     await confirmacaoEmFundo(c, { id, email });
     // o visitante da montra que disse sim passa a ser esta conta (lib/rasto.js; nunca lança)
     await ligarAoEntrar(env, request, id);
-    return json({ id, email, name: String(b.name || '').trim(), ...tokenNoCorpo(env, request, token) }, 201, {
+    // este aparelho fica conhecido da conta nova (o travão por conta, na entrada)
+    return comAparelho(env, request, id, json({ id, email, name: String(b.name || '').trim(), ...tokenNoCorpo(env, request, token) }, 201, {
       'Set-Cookie': sessionCookie(token),
-    });
+    }));
   }
 
   /* Esqueci-me da palavra-passe. Duas rotas: pedir (manda o email com a
@@ -213,7 +219,10 @@ export async function rotasAuth(c) {
       ).bind(hash, salt, v, linha.user_id),
       env.DB.prepare('UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL').bind(agora, linha.user_id),
     ]);
-    return json({ ok: true });
+    /* quem abriu a ligação do email provou que é o dono: o aparelho fica
+       conhecido, e a entrada a seguir passa o travão por conta mesmo com um
+       ataque a decorrer (o dono num aparelho novo sai por aqui) */
+    return comAparelho(env, request, linha.user_id, json({ ok: true }));
   }
 
   /* Confirmar o email pela ligação do email (?confirmar=<token>). Sem sessão:
@@ -253,9 +262,19 @@ export async function rotasAuth(c) {
     if (!b || !b.email || !b.password) return err(400, 'Email e palavra-passe são obrigatórios.');
     const email = String(b.email).trim().toLowerCase();
     const user = await env.DB.prepare('SELECT * FROM users WHERE email = ? AND deleted_at IS NULL').bind(email).first();
-    // tentativas por conta, não só por IP (força bruta a partir de vários IP)
-    if (user && !(await rateLimit(env, 'acct:' + user.id, 30, 900))) {
-      return err(429, 'Demasiadas tentativas nesta conta. Espera uns minutos.');
+    /* O travão por conta (força bruta a partir de vários IP; KAN-456) conta
+       só as falhas. A tentativa ocupa um lugar antes de se conferir a
+       palavra-passe — contar e decidir são um passo só
+       (lib/limites.js:rateLimit), senão uma rajada passava toda —, e a
+       entrada certa devolve-o. Passado o limite, a palavra-passe certa só
+       entra vinda de um aparelho onde esta conta já entrou (o cookie
+       gi_aparelho, auth.js:aparelhoConhecido): quem sabe o email de alguém
+       já não o deixa à porta no aparelho de sempre, e o dono num aparelho
+       novo sai pelo repor, que deixa o cookie. */
+    const chave = user ? 'acct:' + user.id : null;
+    const cabe = !chave || (await rateLimit(env, chave, FALHAS_POR_CONTA, 900));
+    if (!cabe && !(await aparelhoConhecido(env, request, user.id))) {
+      return err(429, FRASE_CONTA_TRAVADA);
     }
     if (user && !user.pass_hash) return err(401, 'Esta conta entra com Google — usa esse botão.');
     if (!user) {
@@ -266,6 +285,8 @@ export async function rotasAuth(c) {
     }
     const conf = await conferePalavra(env, String(b.password), user);
     if (!conf.ok) return err(401, 'Email ou palavra-passe errados.');
+    // a palavra-passe certa não é uma falha: o lugar que a tentativa ocupou volta
+    if (cabe) await devolverAoLimite(env, chave);
     /* Depois da password certa, de propósito: dizer "suspensa" a quem não
        provou ser o dono era contar a estranhos o estado da conta. */
     if (user.suspended_at) {
@@ -281,9 +302,10 @@ export async function rotasAuth(c) {
     }
     const token = await createSession(env, user.id, user.sess_epoch || 0);
     await ligarAoEntrar(env, request, user.id);
-    return json({ id: user.id, email: user.email, name: user.name, ...tokenNoCorpo(env, request, token) }, 200, {
+    // o aparelho fica (ou continua) conhecido desta conta, por mais um ano
+    return comAparelho(env, request, user.id, json({ id: user.id, email: user.email, name: user.name, ...tokenNoCorpo(env, request, token) }, 200, {
       'Set-Cookie': sessionCookie(token),
-    });
+    }));
   }
 
   // Que fornecedores de entrada social estão configurados (ids públicos).
@@ -489,7 +511,8 @@ export async function entrarPelaGoogle(c, payload, nome) {
   }
   const token2 = await createSession(env, user.id, user.sess_epoch || 0);
   await ligarAoEntrar(env, request, user.id);
-  return json({ id: user.id, email: user.email, name: user.name, ...(nova ? { novo: true } : {}), ...tokenNoCorpo(env, request, token2) }, 200, {
+  // a Google provou quem entra: o aparelho fica conhecido da conta (o travão por conta, na entrada)
+  return comAparelho(env, request, user.id, json({ id: user.id, email: user.email, name: user.name, ...(nova ? { novo: true } : {}), ...tokenNoCorpo(env, request, token2) }, 200, {
     'Set-Cookie': sessionCookie(token2),
-  });
+  }));
 }

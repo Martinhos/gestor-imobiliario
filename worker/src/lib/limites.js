@@ -244,6 +244,18 @@ export async function rateLimit(env, key, limit, windowSec) {
   return false;
 }
 
+/* Devolve o lugar que um acontecimento ocupou no contador: a entrada com a
+   palavra-passe certa não é uma falha (rotas/auth.js, o travão por conta só
+   conta as falhas). Só se chama quando o rateLimit deixou passar; nunca
+   desce de zero. Se a base falhar, fica contado, que é o lado seguro.
+   Recebe: env — o ambiente do worker (D1 em env.DB); key — a chave.
+   Devolve: promessa de nada. */
+export async function devolverAoLimite(env, key) {
+  try {
+    await env.DB.prepare('UPDATE rate_limits SET n = n - 1 WHERE k = ? AND n > 0').bind(key).run();
+  } catch (e) { /* fica contado */ }
+}
+
 /* Leva o lixo à frente: apaga os contadores cuja janela já acabou. Corre na
    vigia de hora a hora (index.js). Vivia dentro do rateLimit, «de vez em
    quando» — quando o contador era múltiplo de 25 —, mas o contador nunca
