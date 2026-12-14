@@ -6175,6 +6175,13 @@ acima do teto global do dia (rotas/fine.js:TETO_GLOBAL, tirado do custo
 medido a 80% da quota gratuita). Uma digitalização sem texto diz «preenche à
 mão».
 
+O teto global de leituras por dia reparte a quota do Workers AI, que é uma só
+para a conta Cloudflare: 400 na produção (rotas/fine.js:TETO_GLOBAL) e 50 no
+dev (rotas/fine.js:TETO_GLOBAL_DEV), somados os 450 da quota. Cada ambiente
+conta as suas leituras na sua D1 (o fineg: do rateLimit), por isso o teto de
+um não vê o do outro; a soma é que não passa da quota
+(testes/seguranca-fine-teto.test.js).
+
 O que volta é uma proposta. Entra no formulário e nunca na base (grava o
 Guardar), e passa outra vez pelas gamas (fine.js:fineLimpar). Cada campo
 preenchido fica marcado no rótulo (estilos.css:label.fine-lido): o contorno
