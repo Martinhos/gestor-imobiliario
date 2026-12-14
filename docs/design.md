@@ -7743,6 +7743,18 @@ cargo deixa fazer e em que imóveis, e — quando o cargo não vê os movimentos
 — que as finanças ficam com o dono (cloud/colaboradores.js:colaboroCartao,
 M-Colaborador). Para quem só colabora, estes cartões vêm primeiro.
 
+O que um cargo recebe da ficha do imóvel é o que o ecrã lhe mostra, por uma
+lista só (worker/src/lib/permissoes.js:CAMPOS_DA_CASA, igual em
+acessos.js:CAMPOS_DA_CASA): sem «Ver valores e avaliação», nem o valor de
+mercado, nem o de aquisição, nem o VPT, nem a data de aquisição; sem «Ver
+planeados», nem o IMI, nem o condomínio, nem o seguro e o mês dele; sem «Ver
+hipotecas», as hipotecas; sem «Ver fotos e documentos», as fotos; sem «Editar
+a ficha», as notas, o anúncio e as tarefas. O que não recebe também não grava
+(worker/src/lib/permissoes.js:fundirCasa). O formulário do imóvel não mostra o
+que o cargo não recebe (imovel.js:fixasSect, imovel.js:propBody,
+imovel.js:imvRegistaisCampos), para um campo vazio não parecer um valor, e o
+6A não pede a data de aquisição a quem não a vê (imovel.js:imvReabErro).
+
 ## Os formulários dizem o que é obrigatório, o que é opcional e dão exemplos
 Pedido do Martinho (2026-10-01): «Como o nome do grupo é obrigatório, deve ter
 o * vermelho. Faz isso para todos os forms. Os placeholders devem ter "Ex: ".

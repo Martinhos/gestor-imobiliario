@@ -474,7 +474,8 @@ function imvReabErro(p){
   if(!dataExiste(String(R.conclusao||'')))return {campo:'p_reabConclusao',msg:'Indica quando ficou concluída a reabilitação.'};
   if(R.conclusao<R.inicio)return {campo:'p_reabConclusao',msg:'A conclusão é antes do início.'};
   const b=imvBeneficio('reab71'),dono=b&&b.donoEm?imvDiaPorExtenso(b.donoEm):'';
-  if(!dataExiste(String(p.purchaseDate||'')))return {campo:'p_purchaseDate',msg:'Indica a data de aquisição: o 6A só vale se já eras dono'+(dono?' a '+dono:'')+'.'};
+  // quem não vê os valores (KAN-449) não tem a data: o servidor guarda a do dono
+  if(pode(p.id,'report.view')&&!dataExiste(String(p.purchaseDate||'')))return {campo:'p_purchaseDate',msg:'Indica a data de aquisição: o 6A só vale se já eras dono'+(dono?' a '+dono:'')+'.'};
   return null;
 }
 /* O fim do Guardar do formulário do imóvel, já validado: as hipotecas com
@@ -1094,6 +1095,10 @@ function imvEurosNoCampo(v){const n=Number(v)||0;return n?dec(r2(n)):''}
    Devolve: o HTML do grupo (texto); '' sem os Planeados. */
 function fixasSect(){
   if(!servicoLigado('recurring'))return '';
+  /* sem «Ver planeados» o servidor não manda o IMI, o condomínio e o seguro
+     nem grava o que vier neles (permissoes.js:fundirCasa, KAN-449): campos
+     vazios enganavam, por isso a secção não se mostra */
+  if(!pode(pForm.id,'rec.view'))return '';
   const p=pForm,meses=[{v:0,label:'O mês em que o guardares'}].concat([...Array(12)].map((_,i)=>({v:i+1,label:nomeDoMes(i+1)})));
   const frase=imvFraseImi(p.imi,p),cond=imvFraseCondominio(p.condominio),imi=!imvSubAtivo(p)||p.imi>0;
   /* o seguro e o mês dele numa fila à parte: no telemóvel ela passa a uma
@@ -1666,6 +1671,9 @@ function propBody(){
   const p=pForm,ls=p.loans||[],R=p.reabilitacao||{},sub=imvSubAtivo(p);
   /* a aquisição e as hipotecas não são de quem subarrenda (N058) */
   const aquisicao=!sub||p.purchase>0||!!p.purchaseDate||!!R.tipo,hipotecas=servicoLigado('credits')&&(!sub||ls.length>0);
+  /* sem «Ver valores e avaliação» o servidor não manda os valores nem a data
+     de aquisição, nem grava o que vier neles (KAN-449): o grupo não se mostra */
+  const verValores=pode(p.id,'report.view');
   return `<div class="form imv-form">
     <div class="sect imv-grupo">
       <label data-parte="nome">Nome <span class="req">*</span><input id="p_name" value="${esc(p.name)}" placeholder="Ex: T2 Lisboa" autocomplete="off"></label>
@@ -1686,14 +1694,14 @@ function propBody(){
     </div>
     ${imvAnexoFSect(p)}
     ${seccaoDosDonos()}
-    <div class="sect imv-grupo">
+    ${!verValores?'':`<div class="sect imv-grupo">
       ${imvCab('Valores')}
       <div class="imv-2col">
         <label>Valor de mercado (€)<input id="p_value" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.value)}" placeholder="Opcional" autocomplete="off"></label>
         ${aquisicao?`<label>Valor de aquisição (€)<input id="p_purchase" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.purchase)}" placeholder="Opcional" autocomplete="off"></label>`:''}</div>
       ${aquisicao?`<label>Data de aquisição${R.tipo?' <span class="req">*</span>':''}<input id="p_purchaseDate" type="date" value="${esc(p.purchaseDate||'')}"></label>
       <div class="hint imv-colado">Serve para o Anexo G, se um dia venderes${R.tipo?', e para o quadro 6A do imóvel reabilitado':''}.</div>`:''}
-    </div>
+    </div>`}
     ${!hipotecas?'':`<div class="sect imv-grupo">
       ${imvCab('Hipotecas',`<span class="small num">${ls.length?(ls.length+(ls.length===1?' hipoteca · ':' hipotecas · ')+euro2(payOf(p))+'/mês'):'nenhuma'}</span>`)}
       ${ls.map((l,i)=>loanSect(l,i)).join('')}
@@ -1761,7 +1769,8 @@ function imvTipoPredioMudou(){collectProp();repaintProp()}
 function imvRegistaisCampos(p){
   const pt=imvEmPortugal(p),rus=p.tipoPredio==='R',sub=imvSubAtivo(p);
   const tem=v=>!!String(v==null?'':v).trim();
-  const vpt=pt||p.vpt>0,af=(pt&&!sub)||tem(p.afetacao);
+  // o VPT só com «Ver valores e avaliação» (o servidor não o manda sem ela, KAN-449)
+  const vpt=(pt||p.vpt>0)&&pode(p.id,'report.view'),af=(pt&&!sub)||tem(p.afetacao);
   const fila=xs=>{const v=xs.filter(Boolean);return !v.length?'':v.length===1?v[0]:`<div class="${v.length>2?'row3':'row'}">${v.join('')}</div>`};
   return `${fila([pt||tem(p.freguesia||p.parish)?`<label>Freguesia<input id="p_freguesia" value="${esc(p.freguesia||p.parish||'')}" placeholder="Opcional" data-input="imvLugarPintar()"></label>`:'',
       pt||tem(p.concelho)?`<label>Concelho<input id="p_concelho" value="${esc(p.concelho||'')}" placeholder="Opcional" data-input="imvLugarPintar()"></label>`:'',

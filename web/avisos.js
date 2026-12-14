@@ -36,6 +36,7 @@ var AVISOS = [
         afeta: ['colaboradores'],
         itens: [
           'Os anexos que um colaborador juntou aos teus imóveis ficam contigo quando ele deixa de colaborar.',
+          'Quem colabora sem «Ver valores e avaliação» deixa de ver o grupo dos valores na ficha do imóvel, e sem «Ver planeados» as despesas fixas: o servidor já não lhos manda.',
         ],
       },
       {
