@@ -204,6 +204,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · A ficha do imóvel segue a regra dos anexos do colaborador (KAN-450)
 - 2026-12-14 · O teto de espaço reserva-se na mesma instrução (KAN-379)
 - 2026-12-14 · Terminar sessão pergunta se o aparelho é teu (KAN-452)
+- 2026-12-14 · O teto da FINE por ambiente (KAN-378)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6053,3 +6054,10 @@ conta nunca se apaga calado: envia-se primeiro e, se não chegar, diz-se e a
 pessoa escolhe. O «Não sou eu» apaga quando não há nada por enviar; havendo,
 fica, porque quem toca não é a dona dos dados. Ficou de fora cifrar os dados
 no aparelho (é uma lacuna à parte).
+
+## 2026-12-14 · O teto da FINE por ambiente (KAN-378)
+A quota do Workers AI é da conta Cloudflare, uma só para a produção e o dev,
+mas cada ambiente contava o teto de 400 leituras por dia na sua D1: juntos
+podiam passar a quota. Ficou 400 na produção e 50 no dev, somados os 450 da
+decisão de 2026-11-01. Os números podem mudar, desde que a soma não passe de
+450.

@@ -1,7 +1,8 @@
 // A leitura da FINE (ou do documento complementar do contrato) para
 // pré-preencher a hipoteca: POST /api/creditos/fine, com os bytes do PDF no
 // corpo. Só com sessão e com o serviço Créditos ligado na conta; em produção
-// como no dev, com o limite por conta.
+// como no dev, cada um com a sua parte do teto global (tetoGlobal), e o
+// limite por conta fora do dev.
 //
 // O PDF passa a texto no toMarkdown do Workers AI (de graça nos PDF), o texto
 // vai a um modelo sem ferramentas que devolve um JSON de esquema fechado, e o
@@ -24,9 +25,15 @@ export const MAX_PDF = 5 * 1024 * 1024;
 // Leituras por conta e por dia (a decisão do Martinho: 5).
 export const LEITURAS_POR_DIA = 5;
 
-/* O teto de leituras por dia para a conta Cloudflare inteira. O plano
-   gratuito do Workers AI são 10 000 neurons por dia para tudo; ficamos a 80%
-   (8 000), e o custo de uma leitura é o MEDIDO (o `usage.neurons` que o
+/* O teto de leituras por dia, por ambiente. O plano gratuito do Workers AI
+   são 10 000 neurons por dia para a conta Cloudflare inteira, uma quota só
+   para a produção e o dev (o mesmo binding AI nos dois, wrangler.toml); mas
+   o contador (o fineg: do rateLimit) vive na D1 de cada ambiente, e as duas
+   bases não se veem. Por isso a QUOTA_LEITURAS divide-se: TETO_GLOBAL na
+   produção e TETO_GLOBAL_DEV no dev, que somados não passam dela (KAN-378).
+   O percurso local (wrangler dev) conta como a produção; o binding AI dele
+   também é o da conta, por isso as provas locais não leem PDF a sério sem
+   necessidade. A quota: ficamos a 80% (8 000), e o custo de uma leitura é o MEDIDO (o `usage.neurons` que o
    modelo devolve, .unlazy/fine-ia/medir-1.1.mjs) com o granite-4.0-h-micro:
      · as FINE de prova (≈1 300 caracteres de texto), com a lista dos
        produtos facultativos no esquema e no prompt (2026-11-02,
@@ -40,10 +47,22 @@ export const LEITURAS_POR_DIA = 5;
        (MAX_TOKENS_RESPOSTA, 600 tokens):
        7 380 × 1 542 / 1 000 000 + 600 × 10 158 / 1 000 000 ≈ 11,4 + 6,1 = 17,5 neurons;
      · 8 000 / 17,5 ≈ 457 leituras. Arredonda-se para baixo, 450 (eram 500
-       com a resposta a 400 tokens, antes da lista dos produtos).
+       com a resposta a 400 tokens, antes da lista dos produtos), e são as
+       450 que os dois ambientes repartem.
    O toMarkdown não gasta neurons nos PDF (só nas imagens). Muda o modelo
    (lib/fine.js:MODELO), mede-se de novo e refaz-se esta conta. */
-export const TETO_GLOBAL = 450;
+export const QUOTA_LEITURAS = 450;
+// a parte da produção: quase toda, porque é onde as pessoas leem
+export const TETO_GLOBAL = 400;
+// a parte do dev.rendorium.com, onde só se testa
+export const TETO_GLOBAL_DEV = 50;
+
+/* O teto global do ambiente em que o worker corre.
+   Recebe: env — o ambiente (ENV_NAME "dev" no dev.rendorium.com).
+   Devolve: o número de leituras por dia. */
+export function tetoGlobal(env) {
+  return env && env.ENV_NAME === 'dev' ? TETO_GLOBAL_DEV : TETO_GLOBAL;
+}
 
 // A janela dos dois limites: um dia, a contar da primeira leitura.
 const DIA = 86400;
@@ -84,12 +103,13 @@ export async function rotasFine(c) {
 
   /* no dev (ENV_NAME "dev", o dev.rendorium.com) não há limite por conta: é
      onde se testa, a decisão do Martinho (2026-11-02). Fica no percurso local
-     e na produção, quando se promover; o teto global fica em todo o lado,
-     porque a quota do Workers AI é da conta Cloudflare inteira */
+     e na produção. O teto global fica em todo o lado, com a parte de cada
+     ambiente (tetoGlobal): a quota do Workers AI é da conta Cloudflare
+     inteira, e cada ambiente só conta o que leu na sua D1 */
   if (env.ENV_NAME !== 'dev' && !(await rateLimit(env, 'fine:' + me.id, LEITURAS_POR_DIA, DIA))) {
     return err(429, 'Já leste 5 documentos hoje. Amanhã há mais — até lá, preenche à mão.');
   }
-  if (!(await rateLimit(env, 'fineg:', TETO_GLOBAL, DIA))) {
+  if (!(await rateLimit(env, 'fineg:', tetoGlobal(env), DIA))) {
     return err(429, 'Hoje já não dá para ler mais documentos. Preenche à mão, ou tenta amanhã.');
   }
 
