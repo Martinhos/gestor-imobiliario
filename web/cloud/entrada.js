@@ -575,6 +575,44 @@ function quemEntraPelaLigacao(token) {
   return fetch('/api/me', op).then(function (r) { return r.ok ? r.json() : null; });
 }
 
+/* O ambiente deste servidor, como o /api/auth/config o diz (e fica em
+   authCfg para o ecrã de entrada não o pedir outra vez). Sem resposta ou
+   sem o ambiente na resposta (a porta do dev a quem não tem sessão) vale
+   'producao': é o lado seguro, como o CW.ambiente (guia.js).
+   Recebe: nada.
+   Devolve: Promise com o nome do ambiente ('producao', 'dev', 'percurso', …);
+   nunca rejeita. */
+function ambienteDaLigacao() {
+  return fetch('/api/auth/config', { credentials: 'same-origin', cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (c) {
+      if (c && authCfg === undefined) authCfg = c;
+      return c && typeof c.ambiente === 'string' && c.ambiente ? c.ambiente : 'producao';
+    })
+    .catch(function () { return 'producao'; });
+}
+
+/* Antes de trocar a sessão aberta pela de uma ligação: «Entrar como
+   <email>?», na janela de confirmação da casa. Uma ligação destas pode vir
+   de outra pessoa, e o que se adiciona depois vai para a conta dela; a troca
+   não se via (o nome da conta só está nas Definições).
+   Recebe: u — a conta da ligação ({email}); aberta — a sessão aberta ({email}).
+   Devolve: Promise com true quando a pessoa confirma, false quando fecha a
+   janela de outra maneira (Cancelar, o X, o fundo, o voltar). */
+function perguntarAntesDeEntrar(u, aberta) {
+  return new Promise(function (resolve) {
+    var sim = false;
+    confirmModal('Entrar como ' + u.email + '?',
+      'Estás na conta <b>' + esc(aberta.email || '') + '</b>. Esta ligação abre a app na conta <b>' + esc(u.email) +
+      '</b>, e o que adicionares a seguir fica nessa conta. Se não foste tu que pediste esta ligação, cancela.',
+      function () { sim = true; resolve(true); });
+    /* o confirmModal só chama de volta no sim; o fecho corre nos dois casos
+       (no sim, antes da chamada), por isso o não decide-se depois dele */
+    var camada = typeof modalTop === 'function' ? modalTop() : null;
+    if (camada) camada.aoFechar = function () { setTimeout(function () { if (!sim) resolve(false); }, 0); };
+  });
+}
+
 /* Guarda no aparelho a sessão que a ligação trouxe e recarrega: a app
    arranca limpa, já nela.
    Recebe: u — {id, email, name}; token — o do ?entrar= (ou null: a sessão
@@ -597,15 +635,20 @@ function guardarSessaoDaLigacao(u, token, exemplo) {
      desse cookie, que foi o servidor a dar a este browser;
    · «?entrar=<token>», das provas locais: o token vale-se no /api/me e fica
      guardado no aparelho (vive do Bearer até o arranque confirmar que o
-     cookie é da mesma conta, nucleo.js:largarTokenAntigo).
+     cookie é da mesma conta, nucleo.js:largarTokenAntigo). Com a sessão de
+     outra conta aberta, pergunta primeiro (perguntarAntesDeEntrar): uma
+     ligação destas mandada por outra pessoa punha a app na conta dela, e o
+     que se escrevia ia para lá.
+   As duas só existem onde o servidor diz que não é produção
+   (ambienteDaLigacao): em produção saem do endereço e não fazem mais nada.
    O endereço fica limpo logo. Com uma sessão aberta, o arranque dela
    espera (CW._arranqueEmEspera, no fim deste ficheiro) até isto decidir: os
    dois /api/me corriam um contra o outro, e o do arranque regravava a
    sessão de antes por cima da nova. Quando nada se troca e o arranque ficou
    à espera, recarrega-se (sem nada no endereço, é o arranque de sempre).
    Recebe: busca — o location.search.
-   Devolve: Promise com o que aconteceu ('nada', 'trocou', 'mesma',
-   'invalida', 'erro'); nunca rejeita. */
+   Devolve: Promise com o que aconteceu ('nada', 'producao', 'trocou',
+   'mesma', 'recusou', 'invalida', 'erro'); nunca rejeita. */
 function entrarPelaLigacao(busca) {
   busca = String(busca || '');
   var m = /[?&]entrar=([a-f0-9]{64})/.exec(busca);
@@ -617,18 +660,30 @@ function entrarPelaLigacao(busca) {
   if (!token && !peloCookie) return Promise.resolve('nada');
   var aberta = CW.user || null;
   if (aberta) CW._arranqueEmEspera = true;
-  return quemEntraPelaLigacao(token)
-    .then(function (u) {
-      if (!u) {
-        toast(token ? 'Essa ligação de entrada já não vale.' : 'Não deu para entrar por essa ligação.');
-        return 'invalida';
-      }
-      // a mesma conta, a viver do cookie: não há nada a trocar
-      if (aberta && aberta.id === u.id && (token || !aberta.token)) {
-        try { if (exemplo) sessionStorage.setItem('gi_exemplo', '1'); } catch (e) {}
-        return 'mesma';
-      }
-      return guardarSessaoDaLigacao(u, token, exemplo);
+  return ambienteDaLigacao()
+    .then(function (ambiente) {
+      // em produção nenhum fluxo emite estas ligações: saem do endereço e mais nada
+      if (ambiente === 'producao') return 'producao';
+      return quemEntraPelaLigacao(token).then(function (u) {
+        if (!u) {
+          toast(token ? 'Essa ligação de entrada já não vale.' : 'Não deu para entrar por essa ligação.');
+          return 'invalida';
+        }
+        // a mesma conta, a viver do cookie: não há nada a trocar
+        if (aberta && aberta.id === u.id && (token || !aberta.token)) {
+          try { if (exemplo) sessionStorage.setItem('gi_exemplo', '1'); } catch (e) {}
+          return 'mesma';
+        }
+        /* o token de outra conta por cima da sessão aberta só com o sim da
+           pessoa; o cookie da volta do /t/entrar foi o servidor a dá-lo a
+           este browser, e passa sem pergunta */
+        if (aberta && token) {
+          return perguntarAntesDeEntrar(u, aberta).then(function (sim) {
+            return sim ? guardarSessaoDaLigacao(u, token, exemplo) : 'recusou';
+          });
+        }
+        return guardarSessaoDaLigacao(u, token, exemplo);
+      });
     })
     .catch(function () {
       toast('Não deu para entrar por essa ligação.');

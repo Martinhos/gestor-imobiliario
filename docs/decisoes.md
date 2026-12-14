@@ -223,6 +223,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · Proteger a conta não depende de a confirmar (KAN-373)
 - 2026-12-14 · A entrada e o repor fazem o mesmo trabalho com conta e sem ela (KAN-455)
 - 2026-12-14 · A ligação do /test abre uma vez (KAN-376)
+- 2026-12-14 · O ?entrar= só fora de produção, e pergunta antes de trocar de conta (KAN-465)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6315,3 +6316,11 @@ campos); as ligações sem o acaso continuam a valer. O 302 vai para
 «/?entrou=1» só com o cookie, e a app entra com ele. O passe de 30 dias e os
 10 minutos da ligação ficam como estavam (decisões de 2026-10-28 e
 2026-12-02).
+
+## 2026-12-14 · O ?entrar= só fora de produção, e pergunta antes de trocar de conta (KAN-465)
+A app aceitava qualquer ?entrar=<token> também em produção, sem perguntar: uma
+ligação mandada por outra pessoa punha a app na conta dela, e o que se
+escrevia a seguir ia para lá. O ?entrar=<token> ficou para as provas locais:
+só onde o /api/auth/config diz que não é produção, e com a sessão de outra
+conta aberta pergunta «Entrar como …?» antes de trocar. Em produção sai do
+endereço e mais nada.
