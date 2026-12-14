@@ -254,3 +254,46 @@ describe('com alguma coisa por enviar, apagar não a perde calado', () => {
     assert.equal(r.total, 1);
   });
 });
+
+describe('confirmar a divisão de uma casa que outro criou diz que o perfil abre a quem a criou (KAN-463)', () => {
+  /* A casa H1 partilhada com o Rui, com uma nova divisão proposta por ele
+     e por confirmar por mim; criador diz se fui eu que a criei.
+     Devolve: a app. */
+  function comProposta(criador) {
+    const { app } = montar();
+    const p = app.db.properties.find((x) => x.id === 'H1');
+    p.ownerIds = ['RUI', 'EU'];
+    p.ownerShares = { RUI: 70, EU: 30 };
+    app.CW.cargos = { H1: { dono: true, criador } };
+    app.CW.state.proposals = [{ houseId: 'H1', shares: { RUI: 50, EU: 50 }, approvals: ['RUI'], proposedBy: 'RUI', proposedByName: 'Rui' }];
+    return app;
+  }
+  const FRASE = /Ao confirmares, quem criou o imóvel passa a ver o teu perfil \(NIF, Cartão de Cidadão e morada fiscal\), que entra nos contratos\./;
+
+  test('na partilha (Pessoas › Proprietários) e no formulário do imóvel, a quem não a criou', () => {
+    const app = comProposta(false);
+    const h = app.quotasDaCasaHtml('H1');
+    assert.match(h, /Confirmar nova divisão/);
+    assert.match(texto(h), FRASE);
+    app.pForm = app.db.properties.find((x) => x.id === 'H1');
+    const f = app.cwOwnersBlock();
+    assert.match(f, /Confirmar nova divisão/);
+    assert.match(texto(f), FRASE);
+  });
+
+  test('a quem a criou não se diz nada', () => {
+    const app = comProposta(true);
+    assert.doesNotMatch(texto(app.quotasDaCasaHtml('H1')), /teu perfil/);
+    app.pForm = app.db.properties.find((x) => x.id === 'H1');
+    assert.doesNotMatch(texto(app.cwOwnersBlock()), /teu perfil/);
+  });
+});
+
+describe('aceitar um pedido de partilha diz que o perfil abre a quem criou o imóvel (KAN-463)', () => {
+  test('a linha do pedido recebido diz-o, junto ao Aceitar', () => {
+    const { app } = montar();
+    const h = app.pedidoRecebidoHtml({ id: 'R1', fromName: 'Rui', houseName: 'T3 Porto' });
+    assert.match(h, /CW\.pedidoAceitar\('R1'\)/);
+    assert.match(texto(h), /Quem criou o imóvel passa a ver o teu perfil \(NIF, Cartão de Cidadão e morada fiscal\), que entra nos contratos\./);
+  });
+});

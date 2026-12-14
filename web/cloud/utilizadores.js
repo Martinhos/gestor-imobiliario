@@ -166,7 +166,8 @@ function cwOwnersBlock() {
     var waiting = parts.filter(function (u) { return prp.approvals.indexOf(u) < 0; })
       .map(function (u) { return esc((owner(u) || { name: u }).name); });
     if (!meOk) {
-      foot = '<div class="hint"><b>' + esc(prp.proposedByName) + '</b> propôs esta nova divisão. Só entra em vigor quando todos os comproprietários confirmarem.</div>' +
+      foot = '<div class="hint"><b>' + esc(prp.proposedByName) + '</b> propôs esta nova divisão. Só entra em vigor quando todos os comproprietários confirmarem.' +
+        (typeof fraseDoPerfilAoCriador === 'function' ? fraseDoPerfilAoCriador(p.id) : '') + '</div>' +
         '<div class="imv-botoes">' +
         '<button type="button" class="btn primary sm" data-toca="dados" data-click="CW.answerProposal(\'' + p.id + '\',1)">Confirmar nova divisão</button>' +
         '<button type="button" class="btn sm" data-toca="dados" data-click="CW.answerProposal(\'' + p.id + '\',0)">Rejeitar</button></div>';

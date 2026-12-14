@@ -56,7 +56,7 @@ function notifPedidos(){
   const st=window.CW&&CW.state;
   const partilha=((st&&st.shareRequests&&st.shareRequests.incoming)||[]).map(r=>({id:r.id,
     titulo:(r.fromName||'Alguém')+' quer partilhar '+(r.houseName||'um imóvel')+' contigo',
-    sub:'Aceitar torna-te comproprietário — vês contratos, movimentos e pessoas desse imóvel.'}));
+    sub:'Aceitar torna-te comproprietário — vês contratos, movimentos e pessoas desse imóvel. Quem criou o imóvel passa a ver o teu perfil (NIF, Cartão de Cidadão e morada fiscal), que entra nos contratos.'}));
   const transf=notifTransfPorResponder().map(t=>({id:'transf:'+t.lote,tipo:'transf',lote:t.lote,concluir:notifTransfSoConcluir(t),
     titulo:notifTransfTitulo(t),sub:notifTransfSub(t)}));
   const sgr=servicoLigado('colaboradores')&&st&&st.sharedGroupRequests;

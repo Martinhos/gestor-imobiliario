@@ -292,7 +292,7 @@ describe('o estado de um colaborador é despido pelo cargo', () => {
     const pessoaC = st.people.find((x) => x.id === C.id);
     assert.deepEqual(pessoaC, { id: C.id, name: 'Colab', kind: 'collab', roleName: 'Gestor de visitas' });
     assert.equal(st.profiles.find((p) => p.userId === C.id).data, null, 'o perfil do colaborador não vem ao dono');
-    assert.equal(st.profiles.find((p) => p.userId === P.id).data.nif, '222', 'o do comproprietário sim');
+    assert.equal(st.profiles.find((p) => p.userId === P.id).data, null, 'nem o do comproprietário que só recebeu a casa (KAN-463: falta-lhe um gesto, testes/seguranca-perfil.test.js)');
     const stP = await estado(env, P);
     assert.equal(stP.profiles.find((p) => p.userId === D.id).data.nif, '111');
     assert.equal(stP.people.find((x) => x.id === C.id).kind, 'collab', 'o comproprietário sabe quem é colaborador');

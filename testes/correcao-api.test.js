@@ -252,6 +252,10 @@ describe('o /api/state tem selo: o mesmo estado dá 304', () => {
     seloC = await mudou(C, seloC, 'registo apagado, visto pelo colaborador');
     await comproprietario(env, D, X, ['H2']);
     seloD = await mudou(D, seloD, 'casa partilhada');
+    // o perfil de P só vem a D depois de um gesto de P na casa (KAN-463): aprovou uma divisão
+    await env.DB.prepare(
+      "INSERT INTO audit_log (at, quem, nome, papel, acao, alvo, detalhe) VALUES (?, ?, '', 'utilizador', 'quotas.aprovar', 'H1', '')"
+    ).bind(Date.now(), P.id).run();
     await env.DB.prepare(
       `INSERT INTO user_records (user_id, kind, id, data, updated_at, deleted) VALUES (?, 'profile', 'main', ?, ?, 0)`
     ).bind(P.id, JSON.stringify({ id: 'main', nif: '123456789' }), Date.now()).run();

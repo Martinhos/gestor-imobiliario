@@ -244,7 +244,7 @@ function linhaDePedido(frase, nota, botoes) {
    Devolve: o HTML da linha (texto). */
 function pedidoRecebidoHtml(p) {
   return linhaDePedido(esc(p.fromName || '') + ' quer partilhar ' + esc(p.houseName || 'um imóvel') + ' contigo',
-    'Se aceitares, passas a comproprietário desse imóvel — vês contratos, movimentos e pessoas.',
+    'Se aceitares, passas a comproprietário desse imóvel — vês contratos, movimentos e pessoas. ' + FRASE_DO_PERFIL_AO_ACEITAR,
     '<button class="btn primary sm" data-toca="dados" data-click="CW.pedidoAceitar(\'' + jsq(p.id) + '\')">Aceitar</button>' +
     '<button class="btn sm" data-toca="dados" data-click="CW.pedidoRecusar(\'' + jsq(p.id) + '\')">Recusar</button>');
 }
@@ -664,6 +664,21 @@ CW.aceitarTransferencia = function (lote) {
   return api('POST', '/api/transfers/' + encodeURIComponent(lote) + '/accept');
 };
 
+/* A quem confirma a divisão de uma casa que outra pessoa criou: confirmar
+   abre o perfil (NIF, Cartão de Cidadão, morada fiscal) a quem a criou, que
+   precisa dele para os contratos (KAN-463). A quem a criou não se diz nada:
+   o gesto dele não abre nada a ninguém.
+   Recebe: hid — o id da casa.
+   Devolve: a frase, com o espaço à frente, ou '' a quem criou a casa. */
+function fraseDoPerfilAoCriador(hid) {
+  if (souCriador(hid)) return '';
+  return ' Ao confirmares, quem criou o imóvel passa a ver o teu perfil (NIF, Cartão de Cidadão e morada fiscal), que entra nos contratos.';
+}
+
+/* O mesmo, a quem aceita um pedido de partilha (pedidoRecebidoHtml): quem
+   recebe nunca é quem criou o imóvel, por isso diz-se sempre. */
+var FRASE_DO_PERFIL_AO_ACEITAR = 'Quem criou o imóvel passa a ver o teu perfil (NIF, Cartão de Cidadão e morada fiscal), que entra nos contratos.';
+
 /* Quem entra na divisão de uma casa que se vai partilhar: os comproprietários
    atuais (como CW.proposeShares os lê, pelos ownerIds) e o par com quem se
    partilha, no fim.
@@ -812,7 +827,8 @@ function quotasDaCasaHtml(hid) {
   }).join('');
   var pe;
   if (prp && (prp.approvals || []).indexOf(myId) < 0) {
-    pe = '<p class="hint"><b>' + esc(prp.proposedByName || 'Outro comproprietário') + '</b> propôs esta nova divisão. Só entra em vigor quando todos confirmarem.</p>' +
+    pe = '<p class="hint"><b>' + esc(prp.proposedByName || 'Outro comproprietário') + '</b> propôs esta nova divisão. Só entra em vigor quando todos confirmarem.' +
+      fraseDoPerfilAoCriador(hid) + '</p>' +
       '<div class="pt-botoes"><button type="button" class="btn primary sm" data-toca="dados" data-click="CW.shareResponder(\'' + j + '\',1)">Confirmar nova divisão</button>' +
       '<button type="button" class="btn sm" data-toca="dados" data-click="CW.shareResponder(\'' + j + '\',0)">Rejeitar</button></div>';
   } else if (prp) {

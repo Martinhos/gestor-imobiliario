@@ -447,7 +447,12 @@ export async function rotasCasas(c) {
       let igual;
       try { igual = await comCasaFresca(() => propostaIgualUmaVez(env, houseId, parts, p)); }
       catch (e) { if (casaMudou(e)) return err(409, FRASE_CASA_MUDOU); throw e; }
-      if (igual) return json({ ok: true, applied: true, igual: true }, 201);
+      // propor é um gesto na casa: o dono passa a ver o perfil de quem propôs,
+      // também depois de a proposta sair da base (rotas/estado.js:perfisQueVejo, KAN-463)
+      if (igual) {
+        await auditar(env, quemSou(me), 'quotas.propor', houseId, JSON.stringify(p.quotas));
+        return json({ ok: true, applied: true, igual: true }, 201);
+      }
       await env.DB.prepare(
         `INSERT INTO share_proposals (house_id, proposed_by, shares, approvals, created_at, fora, desde)
          VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -458,6 +463,7 @@ export async function rotasCasas(c) {
         .bind(houseId, me.id, JSON.stringify(p.quotas), JSON.stringify([me.id]), now(),
           p.fora === undefined ? null : JSON.stringify(p.fora), p.desde)
         .run();
+      await auditar(env, quemSou(me), 'quotas.propor', houseId, JSON.stringify(p.quotas));
       return json({ ok: true, applied: false }, 201);
     }
 
@@ -467,8 +473,13 @@ export async function rotasCasas(c) {
     if (!row) return err(404, 'Não há nenhuma proposta pendente para esta casa.');
 
     if (seg[4] === 'accept' && seg.length === 5) {
-      try { return await comCasaFresca(() => aceitarPropostaUmaVez(env, me, houseId)); }
+      let r;
+      try { r = await comCasaFresca(() => aceitarPropostaUmaVez(env, me, houseId)); }
       catch (e) { if (casaMudou(e)) return err(409, FRASE_CASA_MUDOU); throw e; }
+      // aprovar é um gesto na casa: fica no rasto, que o estado lê depois de a
+      // proposta aplicada sair da base (rotas/estado.js:perfisQueVejo, KAN-463)
+      if (r.status === 200) await auditar(env, quemSou(me), 'quotas.aprovar', houseId, row.shares);
+      return r;
     }
 
     if (seg[4] === 'reject' && seg.length === 5) {
