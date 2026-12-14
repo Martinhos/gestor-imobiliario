@@ -30,11 +30,11 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # O deploy faz commit do estado do terraform de volta ao repo, e esse push
-    # dispararia outro deploy. Cortar o ciclo pelo autor, e não por um marcador
-    # na mensagem: um "[skip ci]" fica gravado no histórico e viaja para dentro
-    # de qualquer squash que atravesse esse commit, saltando deploys que nada
-    # tinham a ver com ele.
+    # Um push do próprio deploy (eram os commits do estado do terraform, que
+    # hoje vive no R2) não pode disparar outro deploy. Corta-se pelo autor, e
+    # não por um marcador na mensagem: um "[skip ci]" fica gravado no
+    # histórico e viaja para dentro de qualquer squash que atravesse esse
+    # commit, saltando deploys que nada tinham a ver com ele.
     if: github.actor != 'github-actions[bot]'
     # O token da Cloudflare manda na conta inteira (a D1, o KV, o R2, o DNS):
     # não vive aqui, no ambiente do job, que todos os passos leem — incluindo
@@ -343,15 +343,37 @@ jobs:
           # para um ficheiro à parte, e só se copia por cima com conteúdo: o
           # wrangler cria o destino vazio quando o objeto não existe, e a
           # primeira versão disto apagava assim o estado que vinha no checkout
+          SAIDA_R2="$RUNNER_TEMP/r2-estado.txt"
           if npx wrangler r2 object get "$TF_BALDE/terraform.tfstate" \
-               --file "$RUNNER_TEMP/tfstate" --remote >/dev/null 2>&1 && [ -s "$RUNNER_TEMP/tfstate" ]; then
+               --file "$RUNNER_TEMP/tfstate" --remote > "$SAIDA_R2" 2>&1 && [ -s "$RUNNER_TEMP/tfstate" ]; then
+            if [ -s terraform/terraform.tfstate ]; then
+              echo "::warning::O estado vem do R2, mas o terraform/terraform.tfstate continua no git, à vista de todos: tira-o do índice (git rm --cached terraform/terraform.tfstate)."
+            fi
             cp "$RUNNER_TEMP/tfstate" terraform/terraform.tfstate
             echo "estado trazido do R2: $(wc -c < terraform/terraform.tfstate) bytes"
           elif [ -s terraform/terraform.tfstate ]; then
-            # a mudança do repositório para o R2 faz-se sem parar nada: enquanto o
-            # estado ainda estiver versionado, é esse que vale. No primeiro apply
-            # depois disto, o passo do fim guarda-o no R2 e passa a ser de lá que vem.
-            echo "::warning::O estado do terraform ainda vem do repositório. Põe-o no R2 (README, «Deploy (uma vez)») e tira-o do git."
+            # A passagem do repositório para o R2, sem parar nada: enquanto o
+            # estado ainda vier versionado no checkout e o R2 não o tiver, vale
+            # o do checkout, e vai logo para o R2 (o balde cria-se se faltar),
+            # para o deploy seguinte o trazer de lá e o ficheiro poder sair do
+            # git. Só quando o R2 diz que não o tem: um erro de rede ou de
+            # permissões não é isso, e aí não se escreve por cima de um estado
+            # que pode ser mais novo do que o do repositório. Vale também no
+            # dev, que costuma chegar primeiro: é o mesmo estado (o do dev
+            # difere do do main só no serial e no tamanho da base de dev, que
+            # cada plano refresca).
+            echo "::warning::O estado do terraform ainda vem do repositório."
+            if grep -q "does not exist" "$SAIDA_R2"; then
+              npx wrangler r2 bucket create "$TF_BALDE" >/dev/null 2>&1 || true
+              if npx wrangler r2 object put "$TF_BALDE/terraform.tfstate" \
+                   --file terraform/terraform.tfstate --remote >/dev/null 2>&1; then
+                echo "estado posto em r2://$TF_BALDE/terraform.tfstate: a partir do próximo deploy vem de lá, e o terraform/terraform.tfstate pode sair do git (git rm --cached)."
+              else
+                echo "::warning::Não se conseguiu pôr o estado em r2://$TF_BALDE/terraform.tfstate (o token tem Workers R2 Storage: Edit?). Fica o do repositório, e o próximo deploy tenta outra vez."
+              fi
+            else
+              echo "::warning::O R2 não respondeu que não tem o estado: não se escreve lá nada. $(tail -n 3 "$SAIDA_R2" | tr '\n' ' ')"
+            fi
           elif [ "$SEM_ESTADO" = "true" ]; then
             echo "Sem estado no R2, e foi pedido de propósito: o terraform vai tratar o que existe como novo."
           else
@@ -382,7 +404,7 @@ jobs:
               terraform apply -input=false "$RUNNER_TEMP/plano.tfplan"
               echo "TF_MUDOU=1" >> "$GITHUB_ENV"
             else
-              echo "O plano não muda nada: não se aplica, e o estado no repositório fica como está."
+              echo "O plano não muda nada: não se aplica, e o estado no R2 fica como está."
             fi
           else
             terraform output -raw d1_dev_id > /dev/null || {
