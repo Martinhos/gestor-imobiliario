@@ -216,6 +216,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · Recusar os termos pede a palavra-passe (KAN-454)
 - 2026-12-14 · O repor confirma o email (KAN-375)
 - 2026-12-14 · Mudar a palavra-passe anula os repor por usar (KAN-374)
+- 2026-12-14 · Proteger a conta não depende de a confirmar (KAN-373)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6203,3 +6204,12 @@ Uma ligação de repor pedida antes de mudar a palavra-passe nas Definições
 continuava a valer até ao fim da hora, e trocava-a outra vez. Mudar a
 palavra-passe marca agora como usadas as ligações de repor ainda por usar, no
 mesmo lote, como o repor e a entrada com Google já faziam.
+
+## 2026-12-14 · Proteger a conta não depende de a confirmar (KAN-373)
+Uma conta por confirmar há mais de 7 dias não conseguia terminar as outras
+sessões nem mudar a palavra-passe: o portão do email dava-lhes 403. Agora
+passa o portão para terminar a sessão nos outros aparelhos (DELETE
+/api/me/sessions) e para mudar a palavra-passe (POST /api/me/password), além
+do que já passava (api.js:PASSA_SEM_EMAIL): quem desconfia de que alguém lhe
+usa a conta fecha as portas sem ter de confirmar primeiro. O ecrã «Confirma o
+teu email» da app ainda não leva a essas ações; o servidor já as deixa.

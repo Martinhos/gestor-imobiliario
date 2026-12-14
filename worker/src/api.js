@@ -66,7 +66,9 @@ const COM_SESSAO = [
    app para mostrar o ecrã «Confirma o teu email»), reenviar o email, os
    termos (aceitar, ou recusar e apagar), apagar a conta, pedir ajuda (criar
    um pedido e ler os seus, rotas/tickets.js: o «Pedir ajuda» do ecrã —
-   decisão do Martinho, 2026-10-29), e, no ambiente de dev, trocar de conta
+   decisão do Martinho, 2026-10-29), proteger a conta (terminar a sessão
+   nos outros aparelhos e mudar a palavra-passe, KAN-373: não depende de a
+   confirmar), e, no ambiente de dev, trocar de conta
    de teste. Sair é do rotasAuth, antes da sessão. A
    exportação dos dados é do aparelho (Definições › Importar e cópias), sem
    rota no servidor. Chaves 'MÉTODO caminho'; /api/teste/ vai por prefixo. */
@@ -77,6 +79,8 @@ const PASSA_SEM_EMAIL = new Set([
   'POST /api/me/terms',
   'POST /api/tickets',
   'GET /api/tickets',
+  'DELETE /api/me/sessions',
+  'POST /api/me/password',
 ]);
 
 /* O portão do email no servidor: o ecrã da app não chega, porque sem isto a

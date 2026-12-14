@@ -1,6 +1,8 @@
-// Duas portas pequenas da conta: o repor pela ligação do email confirma o
-// email (quem a abriu provou que o recebe); e mudar a palavra-passe nas
-// Definições anula as ligações de repor ainda por usar. Contra o SQL a
+// Três portas pequenas da conta: o repor pela ligação do email confirma o
+// email (quem a abriu provou que o recebe); mudar a palavra-passe nas
+// Definições anula as ligações de repor ainda por usar; e uma conta por
+// confirmar há mais de 7 dias consegue proteger-se — terminar as outras
+// sessões e mudar a palavra-passe passam o portão do email. Contra o SQL a
 // sério (testes/lib/bd.js).
 
 import { test, describe } from 'node:test';
@@ -82,5 +84,29 @@ describe('mudar a palavra-passe anula as ligações de repor por usar', () => {
     await ligacao(env, A.id, t);
     assert.equal((await resp(pedir(env, A, '/api/me/password', 'POST', { next: 'Nova#20261' }))).status, 200);
     assert.equal((await confirmar(env, t, 'Doestranho#2026')).status, 410);
+  });
+});
+
+describe('uma conta por confirmar há mais de 7 dias consegue proteger-se', () => {
+  test('terminar as outras sessões passa o portão do email', async () => {
+    const env = ambiente();
+    const A = await porConfirmarHa8Dias(env);
+    const r = await resp(pedir(env, A, '/api/me/sessions', 'DELETE'));
+    assert.equal(r.status, 200);
+    assert.equal((await resp(pedir(env, A, '/api/me'))).status, 401, 'a sessão antiga caiu');
+  });
+
+  test('mudar a palavra-passe passa o portão do email', async () => {
+    const env = ambiente();
+    const A = await porConfirmarHa8Dias(env);
+    const r = await resp(pedir(env, A, '/api/me/password', 'POST', { current: 'Certa#2026', next: 'Nova#20261' }));
+    assert.equal(r.status, 200);
+  });
+
+  test('o resto continua fechado', async () => {
+    const env = ambiente();
+    const A = await porConfirmarHa8Dias(env);
+    assert.equal((await resp(pedir(env, A, '/api/state'))).status, 403);
+    assert.equal((await resp(pedir(env, A, '/api/conta/avisos'))).status, 403);
   });
 });
