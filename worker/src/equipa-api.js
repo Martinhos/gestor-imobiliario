@@ -177,16 +177,39 @@ const ACOES_DE_CONTA = {
     await env.DB.prepare('UPDATE users SET suspended_at = NULL WHERE id = ?').bind(u.id).run();
     return 'conta reativada';
   },
-  async email(env, u, valor) {
+  /* Mudar o email é a ação que o suporte usa quando alguém escreve «mudei de
+     email», e é a única porta para isso (a app não troca o email). Quem
+     engane o suporte fica com a conta pelo «Repor a palavra-passe» no
+     endereço novo, por isso a troca não se dá por provada (KAN-457): o
+     email novo fica por confirmar (email_verified_at a NULL; uma conta com
+     mais de 7 dias, quase sempre o caso, passa logo pelo portão), vai a
+     ligação de confirmação para o novo (rotas/auth.js:pedirConfirmacao) e
+     um aviso para o antigo (correio.js:emailEmailMudou), para o dono
+     verdadeiro poder reagir. As ligações de repor ainda por usar anulam-se
+     no mesmo lote: foram para o endereço antigo, e repor confirma o email. As sessões ficam: se o pedido for falso,
+     terminá-las tirava a sessão ao dono e deixava entrar quem o enganou. O
+     resultado, que fica no rasto, diz se cada um dos dois emails saiu. */
+  async email(env, u, valor, origem) {
     const email = String(valor || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Esse email não parece um email.');
-    const { dominioDaCasa } = await import('./lib/correio.js');
+    const { dominioDaCasa, emailEmailMudou } = await import('./lib/correio.js');
     if (dominioDaCasa(email)) throw new Error('Os endereços @rendorium.com são da casa — não se pendura uma conta neles.');
+    if (email === String(u.email || '').toLowerCase()) throw new Error('Esse já é o email da conta.');
     const outro = await env.DB.prepare('SELECT id FROM users WHERE email = ? AND id <> ?')
       .bind(email, u.id).first();
     if (outro) throw new Error('Já há uma conta com esse email (' + outro.id + ').');
-    await env.DB.prepare('UPDATE users SET email = ? WHERE id = ?').bind(email, u.id).run();
-    return 'email: ' + u.email + ' → ' + email;
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET email = ?, email_verified_at = NULL WHERE id = ?').bind(email, u.id),
+      env.DB.prepare('UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL').bind(now(), u.id),
+    ]);
+    const { pedirConfirmacao } = await import('./rotas/auth.js');
+    const [confirmacao, aviso] = await Promise.all([
+      pedirConfirmacao(env, { id: u.id, email, mudou: true }, origem),
+      u.email ? emailEmailMudou(env, u.email, email) : Promise.resolve({ enviado: false, motivo: 'sem email antigo' }),
+    ]);
+    const saiu = (r) => (r && r.enviado ? 'enviado' : 'não enviado (' + ((r && r.motivo) || 'sem motivo') + ')');
+    return 'email: ' + u.email + ' → ' + email + ', por confirmar; pedido de confirmação ao novo ' + saiu(confirmacao) +
+      '; aviso ao antigo ' + saiu(aviso);
   },
   /* Definir uma palavra-passe nova, sem passar pelo email: para quem ficou
      trancado fora com o email inacessível, e para dar uma porta própria a
@@ -723,7 +746,8 @@ export async function rotasEquipaApi(c) {
 
     let resultado;
     try {
-      resultado = await fazer(env, u, b && b.valor);
+      // a origem do pedido: o email de confirmação abre a app no mesmo endereço do back office
+      resultado = await fazer(env, u, b && b.valor, new URL(request.url).origin);
     } catch (e) {
       await auditar(env, eu, 'conta.' + acao + '.falhou', id, String(e && e.message));
       return err(400, String((e && e.message) || 'Não deu.'));

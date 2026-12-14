@@ -404,13 +404,22 @@ export async function emailReporPassword(env, para, ligacao) {
    (7 dias, a mesma janela em que a conta funciona sem confirmar) e o rodapé
    da conta. O «vale 7 dias e serve uma vez» é garantido por quem a criou
    (rotas/auth.js:pedirConfirmacao) — aqui só se escreve o envelope.
-   Recebe: ligacao — o URL de confirmação, completo (…/?confirmar=<token>).
+   Quando o email da conta foi mudado pela equipa (a ação «Mudar email» do
+   back office, equipa-api.js), a carta diz isso e não «criaste uma conta»;
+   e, como a conta já passou dos 7 dias, a app pede a confirmação logo.
+   Recebe: ligacao — o URL de confirmação, completo (…/?confirmar=<token>);
+   mudou (opcional) — true quando o email acabou de mudar.
    Devolve: { assunto, html, texto } — o email pronto a enviar. */
-export function cartaConfirmarEmail(ligacao) {
+export function cartaConfirmarEmail(ligacao, mudou) {
   const titulo = 'Confirma o teu email';
-  const pedido = 'Criaste uma conta no Rendorium com este email. Confirma que é teu para continuares a usar a app ' +
-    'e a receber os avisos por email.';
-  const validade = 'A ligação vale 7 dias e serve uma vez. Passados os 7 dias, a app pede-te para confirmar antes de continuar.';
+  const pedido = mudou
+    ? 'O email da tua conta no Rendorium passou a ser este. Confirma que é teu para continuares a usar a app ' +
+      'e a receber os avisos por email.'
+    : 'Criaste uma conta no Rendorium com este email. Confirma que é teu para continuares a usar a app ' +
+      'e a receber os avisos por email.';
+  const validade = mudou
+    ? 'A ligação vale 7 dias e serve uma vez. Até confirmares, a app pede-te para o fazer antes de continuar.'
+    : 'A ligação vale 7 dias e serve uma vez. Passados os 7 dias, a app pede-te para confirmar antes de continuar.';
   const url = String(ligacao || '');
   return {
     assunto: titulo,
@@ -433,10 +442,50 @@ export function cartaConfirmarEmail(ligacao) {
 // O email «Confirma o teu email» (a cartaConfirmarEmail), enviado do no-reply.
 // Uma conta de teste recebe-o no email do dev que a criou (enviarEmail).
 // Recebe: env — o ambiente do worker; para — o email da conta; ligacao — o
-// URL de confirmação, completo.
+// URL de confirmação, completo; mudou (opcional) — true quando o email
+// acabou de mudar (a carta diz isso).
 // Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
-export async function emailConfirmarEmail(env, para, ligacao) {
-  const c = cartaConfirmarEmail(ligacao);
+export async function emailConfirmarEmail(env, para, ligacao, mudou) {
+  const c = cartaConfirmarEmail(ligacao, mudou);
+  return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
+}
+
+/* O aviso ao endereço ANTIGO quando a equipa muda o email de uma conta (a
+   ação «Mudar email» do back office, KAN-457): diz para onde passou, e que,
+   se não foi a pessoa a pedir, responde a este email. É a única coisa que o
+   dono verdadeiro recebe se alguém enganar o suporte, por isso não diz
+   «ignora»: diz o que fazer. Sai do no-reply, que responde para o suporte.
+   Recebe: novo — o email novo da conta.
+   Devolve: { assunto, html, texto } — o email pronto a enviar. */
+export function cartaEmailMudou(novo) {
+  const titulo = 'O email da tua conta mudou';
+  const email = String(novo || '');
+  const mudou = 'A pedido feito à equipa do Rendorium, o email da tua conta mudou deste endereço para ' + email +
+    '. Daqui em diante, os avisos e as ligações para entrar vão para lá.';
+  const naoFoste = 'Se não foste tu a pedir, responde a este email. A equipa revê a mudança e fala contigo.';
+  const rodape = 'Recebeste este email porque era o endereço da tua conta no Rendorium.';
+  return {
+    assunto: titulo,
+    texto: textoDoEmail([titulo, mudou, naoFoste, rodape]),
+    html: molde({
+      assunto: titulo,
+      titulo,
+      blocos: [
+        paragrafo('A pedido feito à equipa do Rendorium, o email da tua conta mudou deste endereço para <strong>' +
+          escaparHtml(email) + '</strong>. Daqui em diante, os avisos e as ligações para entrar vão para lá.'),
+        caixa(escaparHtml(naoFoste)),
+      ],
+      rodape,
+    }),
+  };
+}
+
+// O aviso de que o email da conta mudou (a cartaEmailMudou), enviado do
+// no-reply para o endereço antigo; a resposta chega ao suporte.
+// Recebe: env — o ambiente do worker; para — o email ANTIGO da conta; novo — o email novo.
+// Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
+export async function emailEmailMudou(env, para, novo) {
+  const c = cartaEmailMudou(novo);
   return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
