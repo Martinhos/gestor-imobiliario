@@ -461,11 +461,19 @@ export default {
        sessão de cliente não abre nada disto. No dev, as páginas (não a API)
        sem sessão de equipa abrem-na com a sessão de teste de quem tem cargo
        no Discord (equipa.js:entrarPelaSessaoDeTeste, que fora do dev devolve
-       null sem ler nada). */
+       null sem ler nada).
+       A API da equipa confere de onde vem cada pedido, como a da app mais
+       abaixo, e mais apertada (KAN-447): a Origin e o Sec-Fetch-Site à
+       entrada (equipa.js:pedidoDeFora) e, depois da sessão, o cabeçalho do
+       cliente do back office e o JSON nas escritas (equipa.js:escritaSemCliente). */
     if (url.pathname.startsWith('/equipa') || url.pathname.startsWith('/api/equipa/')) {
-      const { rotasEquipa, getEquipa, entrarPelaSessaoDeTeste } = await import('./equipa.js');
+      const { rotasEquipa, getEquipa, entrarPelaSessaoDeTeste, pedidoDeFora, escritaSemCliente } = await import('./equipa.js');
       const c = { env, request, ctx, url, path: url.pathname.replace(/\/+$/, ''), method: request.method };
       try {
+        if (url.pathname.startsWith('/api/equipa/')) {
+          const fora = pedidoDeFora(request, url);
+          if (fora) return harden(fora);
+        }
         // a pílula do QA no back office do dev (equipa-qa.js): o guião e o CSS dela
         if (url.pathname === '/equipa/qa.js' || url.pathname === '/equipa/qa.css') {
           const { recursoDoQa } = await import('./equipa-qa.js');
@@ -502,6 +510,8 @@ export default {
             headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
           });
         }
+        const semCliente = escritaSemCliente(request, c.path);
+        if (semCliente) return harden(semCliente);
         // os modelos de dados do Lab no back office do dev (rotas/modelos.js; 404 em produção), num
         // caminho seu: o /api/equipa/modelos é das respostas-tipo dos pedidos (equipa-api.js), e o
         // Lab nele deixava a produção sem abrir nenhum pedido (KAN-186)

@@ -798,3 +798,24 @@ O `terraform/terraform.tfstate` vive no R2 (`gestor-imobiliario-infra`): o deplo
 onde se lê. Nenhum workflow o lê do checkout (testes/seguranca-entrega.test.js): quem precisar de um id de um recurso
 pergunta à API da Cloudflare pelo nome (como o limpar-dev) ou corre o `terraform output` depois do passo que traz o
 estado.
+
+## O back office só aceita escritas do próprio back office
+A API da equipa (`/api/equipa/*`) vive de um cookie (SameSite=Lax), e o Lax deixa passar pedidos de outro subdomínio
+do mesmo site e formulários da própria origem. Por isso, antes de qualquer rota (equipa.js:pedidoDeFora e
+equipa.js:escritaSemCliente, chamadas no index.js):
+
+- um `Origin` que não seja o do worker dá 403, em qualquer método;
+- numa escrita, um `Sec-Fetch-Site` que não seja `same-origin` nem `none` dá 403;
+- uma escrita sem o cabeçalho `X-Rendorium-Equipa: 1` dá 403 («Este pedido não veio do back office.»). Um formulário
+  não o consegue mandar, e um fetch de fora precisaria de um preflight que o worker nunca autoriza;
+- uma escrita com corpo tem de ser `application/json`, menos os três envios de ficheiro (PUT dos anexos de um cartão,
+  da imagem e dos anexos de um ticket de QA).
+
+Quem escreve um cliente novo do back office passa pelo `pedir` do guião (equipa-guiao.js), que junta o cabeçalho, ou
+pelo `qaOpcoes` da pílula (equipa-qa.js). Um `fetch` solto numa escrita dá 403. O `/api/equipa/sair` não pede o
+cabeçalho (só apaga a sessão de quem o chama), mas o `Origin` vale lá também.
+
+O POST de /equipa/entrar chega com `Origin: null`: a página é servida com `Referrer-Policy: no-referrer`, e com essa
+política o browser manda `Origin: null` no POST do formulário. Esta rota aceita o `null` e decide pelo
+`Sec-Fetch-Site` (só `same-origin` ou sem cabeçalho). Continua a ser um formulário sem JavaScript (a página tem a CSP
+estrita), e o segredo é o bilhete de uso único: um pedido de fora nunca chega a gastá-lo.

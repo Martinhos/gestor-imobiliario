@@ -76,6 +76,18 @@ var QA_EQUIPA = QA_DADOS;
 function qaCaminho(p) {
   return String(p).replace(/^\/api\/qa(?=\/|$)/, '/api/equipa/qa');
 }
+
+/* As opções do fetch no back office: as do qa.js, com o cabeçalho do
+   cliente do back office, sem o qual o servidor recusa as escritas
+   (equipa.js:escritaSemCliente). Os cabeçalhos do qa.js são sempre um
+   objeto simples (o api daqui e os uploads do qa.js).
+   Recebe: o — as opções que o qa.js passou (ou nada).
+   Devolve: as opções a usar (um objeto novo). */
+function qaOpcoes(o) {
+  var r = Object.assign({}, o || {});
+  r.headers = Object.assign({}, r.headers || {}, { 'X-Rendorium-Equipa': '1' });
+  return r;
+}
 `;
 
 /* O que só as páginas públicas têm: o QA_PAGINAS (qa.js:qaLugar) e as
@@ -89,6 +101,14 @@ var QA_PAGINAS = QA_DADOS;
    Devolve: o caminho a pedir. */
 function qaCaminho(p) {
   return String(p);
+}
+
+/* As opções do fetch nas páginas públicas: as do qa.js, tal e qual (a API
+   da app tem as suas regras, e o cabeçalho do back office não é dela).
+   Recebe: o — as opções que o qa.js passou (ou nada).
+   Devolve: as mesmas opções. */
+function qaOpcoes(o) {
+  return o;
 }
 `;
 
@@ -114,12 +134,13 @@ function rastoPoe(s) {
   if (CW._rasto.length > QA_RASTO_GUARDA) CW._rasto.splice(0, CW._rasto.length - QA_RASTO_GUARDA);
 }
 
-/* O fetch que o qa.js vê, cá dentro: o do browser, com o caminho do sítio
-   (qaCaminho, da cabeça). Os pedidos da página ficam no rasto pelo ouvinte de baixo.
+/* O fetch que o qa.js vê, cá dentro: o do browser, com o caminho e as opções
+   do sítio (qaCaminho e qaOpcoes, da cabeça). Os pedidos da página ficam no
+   rasto pelo ouvinte de baixo.
    Recebe: url — o endereço; o — as opções do fetch.
    Devolve: a promessa da Response. */
 var fetch = function (url, o) {
-  return window.fetch(typeof url === 'string' ? qaCaminho(url) : url, o);
+  return window.fetch(typeof url === 'string' ? qaCaminho(url) : url, qaOpcoes(o));
 };
 
 // os pedidos da página também entram no rasto (método, caminho e estado)

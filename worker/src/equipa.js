@@ -129,6 +129,69 @@ function lerCookie(request, nome) {
   return m ? m[1] : null;
 }
 
+/* --------------------- de onde vem um pedido à equipa ---------------------
+
+   A API do back office é a mais poderosa do Rendorium (apagar contas, mudar
+   emails, descarregar cópias) e só a sessão de equipa a protegia: o cookie
+   é SameSite=Lax, que trava um site de fora mas não uma página noutro
+   subdomínio de rendorium.com, nem um formulário dentro da própria app (a
+   mesma origem: uma ficha com HTML injetado, KAN-467). Por isso cada pedido
+   passa por duas conferências (KAN-447):
+   · pedidoDeFora, antes de tudo: a Origin, se vier, é a deste endereço, e
+     uma escrita não chega com um Sec-Fetch-Site de outro sítio;
+   · escritaSemCliente, depois da sessão: uma escrita traz o cabeçalho
+     CABECALHO_DA_EQUIPA, que só o cliente do back office manda (o pedir do
+     equipa-guiao.js e o fetch da pílula do QA, equipa-qa.js), e um corpo em
+     JSON. Um formulário HTML não manda cabeçalhos, e um fetch de outra
+     origem com um cabeçalho próprio pede licença antes (preflight), que o
+     worker nunca dá. */
+
+// O cabeçalho que o cliente do back office põe em cada pedido (valor '1').
+export const CABECALHO_DA_EQUIPA = 'X-Rendorium-Equipa';
+// Os métodos que só leem: tudo o resto conta como escrita.
+const SO_LEITURA = ['GET', 'HEAD'];
+// As escritas cujo corpo é um ficheiro e não JSON: os anexos do quadro e as capturas e anexos da pílula.
+const CORPO_DE_FICHEIRO = /^\/api\/equipa\/(?:kanban\/cartoes\/[^/]+\/anexos|qa\/[^/]+\/(?:imagem|anexos))$/;
+
+/* A primeira conferência: o pedido vem do próprio back office? A Origin,
+   quando vem, tem de ser a deste endereço, em qualquer método (como na API
+   da app, index.js). Numa escrita, o Sec-Fetch-Site, quando vem, tem de ser
+   same-origin ou none. Os browsers antigos não mandam estes cabeçalhos, e um
+   pedido sem eles passa daqui: quem trava a escrita é a escritaSemCliente.
+   O formulário do /equipa/entrar sai de uma página com Referrer-Policy
+   no-referrer, e aí o browser manda a Origin 'null': nulaServe deixa-a passar,
+   e quem decide é o Sec-Fetch-Site (cross-site e same-site recusam).
+   Recebe: request — o pedido; url — o URL dele; nulaServe (opcional) — true
+   para aceitar a Origin 'null'.
+   Devolve: a Response 403, ou null quando o pedido pode seguir. */
+export function pedidoDeFora(request, url, nulaServe) {
+  const origem = request.headers.get('Origin');
+  if (origem && origem !== url.origin && !(nulaServe && origem === 'null')) return err(403, 'Origem não autorizada.');
+  if (SO_LEITURA.indexOf(request.method) > -1) return null;
+  const site = request.headers.get('Sec-Fetch-Site');
+  if (site && site !== 'same-origin' && site !== 'none') return err(403, 'Origem não autorizada.');
+  return null;
+}
+
+/* A segunda conferência, só nas escritas da API (/api/equipa/*): o cabeçalho
+   do cliente do back office, e o corpo em JSON quando há corpo (menos nas
+   rotas de ficheiros, CORPO_DE_FICHEIRO, que levam o tipo do ficheiro). Corre
+   depois da sessão: sem ela, o 401 diz o que falta. O sair (equipa.js:
+   rotasEquipa) fica de fora: só apaga a sessão de quem o pede, e a
+   pedidoDeFora já o trava vindo de outro sítio.
+   Recebe: request — o pedido; caminho — o caminho, sem a barra do fim.
+   Devolve: a Response 403, ou null quando o pedido pode seguir. */
+export function escritaSemCliente(request, caminho) {
+  if (SO_LEITURA.indexOf(request.method) > -1) return null;
+  if (request.headers.get(CABECALHO_DA_EQUIPA) !== '1') return err(403, 'Este pedido não veio do back office.');
+  if (request.method === 'PUT' && CORPO_DE_FICHEIRO.test(caminho)) return null;
+  const tipo = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+  const tamanho = request.headers.get('Content-Length');
+  const temCorpo = tipo !== '' || (tamanho !== null && tamanho !== '0') || request.headers.has('Transfer-Encoding');
+  if (temCorpo && tipo !== 'application/json') return err(403, 'O back office só aceita JSON.');
+  return null;
+}
+
 /* Quem está a usar a ferramenta de equipa, ou null.
    Só lê o cookie da equipa: uma sessão de cliente nunca dá acesso a isto.
 
@@ -391,8 +454,17 @@ export async function rotasEquipa(c) {
     return paginaEntrada(t, await verBilhete(env, t), depois);
   }
 
-  /* Aqui é que se entra mesmo. */
+  /* Aqui é que se entra mesmo. Fica um formulário (a página da ligação não
+     tem guião nenhum, CSP_ESTRITA), mas só vindo da própria página: um
+     formulário de outro site, com um bilhete do atacante, metia o browser de
+     quem o abrisse numa sessão de equipa alheia (KAN-447). A página tem
+     Referrer-Policy no-referrer, e o browser manda então a Origin 'null':
+     passa, e decide o Sec-Fetch-Site (pedidoDeFora). Não pede o cabeçalho
+     do back office: um formulário não o manda, e o bilhete (64 hex, cinco
+     minutos, uma vez) já é o segredo que se tem de ter. */
   if (path === '/equipa/entrar' && method === 'POST') {
+    const fora = pedidoDeFora(request, url, true);
+    if (fora) return fora;
     let t = '', depois = '';
     try {
       const f = await request.formData();
