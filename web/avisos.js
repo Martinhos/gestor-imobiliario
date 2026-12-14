@@ -50,6 +50,13 @@ var AVISOS = [
         ],
       },
       {
+        titulo: 'Partilha entre proprietários',
+        afeta: ['partilha'],
+        itens: [
+          'Quem partilha um imóvel contigo só vê o teu NIF e o teu Cartão de Cidadão depois de confirmares uma divisão das quotas, ou de entrares por um pedido, um grupo ou uma transferência.',
+        ],
+      },
+      {
         titulo: 'A aplicação em geral',
         afeta: ['app'],
         itens: [
