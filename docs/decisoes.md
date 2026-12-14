@@ -226,6 +226,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · O ?entrar= só fora de produção, e pergunta antes de trocar de conta (KAN-465)
 - 2026-12-14 · A porta do dev não diz a quem não entrou que ali há um ambiente de testes (KAN-372)
 - 2026-12-14 · O back office num host só dele (KAN-467)
+- 2026-12-14 · O perfil segue o gesto, não a partilha (KAN-463)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6374,3 +6375,23 @@ sozinha (worker/src/equipa-vista.js:GUIAO_ENTRADA), e o rasto diz a conta de
 teste. A APK 32.0 abre o host da equipa de cada flavor dentro da WebView. Fica
 de fora o back office instalável (KAN-512), e o servidor local (ENV_NAME
 percurso) continua com o back office no host único.
+
+## 2026-12-14 · O perfil segue o gesto, não a partilha (KAN-463)
+Uma partilha numa ligação entra sem o outro aceitar nada, e com ela ia o
+perfil inteiro de quem a recebia para quem a fazia: bastava pedir uma ligação,
+vê-la aceite e partilhar uma casa qualquer para ler o NIF e o CC do outro. O
+Martinho escolheu «Com um gesto de B»: o perfil de X vai para Y quando Y
+recebeu de X uma casa, e para o dono de uma casa que X aceitou expressamente
+(aprovou uma divisão das quotas, entrou por pedido aceite, transferência ou
+grupo); numa partilha simples que X nunca aceitou, o dono vê só o nome. A
+partilha continua a entrar logo (a alternativa da partilha a pedido ficou de
+fora). Um gesto só conta se veio depois da última vez que a pessoa deixou a
+casa. Sem migração: o gesto das quotas guarda-se no audit_log.
+
+Quem perde: o dono de uma casa partilhada a quem o outro ainda não confirmou
+nada deixa de ter o NIF e o CC dele no contrato até ele confirmar uma divisão;
+os comproprietários que não são donos deixam de ver o perfil uns dos outros.
+Os textos dizem-no onde se confirma (a divisão das quotas, o pedido de
+partilha, o convite de um grupo, as notificações) e a Política de privacidade
+também; a versão dos termos não sobe, porque a mudança só tira dados a quem os
+via.

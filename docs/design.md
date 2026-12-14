@@ -7422,6 +7422,27 @@ quota de cada um num dia, com quem saiu a contar nos dias em que era dono; a
 Declaração conta com ela, movimento a movimento
 (fisco-titulares.js:fiscoQuota); os Saldos contam com as de hoje.
 
+**O perfil de quem partilha.** O perfil completo de uma pessoa (NIF, Cartão de
+Cidadão, nascimento, morada fiscal, telemóvel) só vai a quem ela escolheu: o
+dono de uma casa dá o seu a todos os comproprietários dela; quem dá uma casa
+(numa ligação, num grupo ou numa transferência) dá o seu a quem a recebe; e
+quem recebeu uma casa dá o seu ao dono dela só com um gesto expresso nessa
+casa, depois da última vez que a deixou: propor ou aprovar uma divisão das
+quotas, entrar por um pedido que aceitou, por um grupo, ou aceitar uma
+transferência. Quem só recebeu uma casa numa ligação fica pelo nome
+(estado.js:perfisQueVejo). As propostas e as aprovações das quotas ficam no
+audit_log (quotas.propor, quotas.aprovar), que o estado lê depois de a
+proposta aplicada sair da base.
+
+Quem confirma a divisão das quotas de uma casa que outra pessoa criou lê, no
+fim da frase da proposta, que quem criou o imóvel passa a ver o perfil dele
+(NIF, Cartão de Cidadão e morada fiscal), que entra nos contratos
+(partilha.js:fraseDoPerfilAoCriador, na janela da partilha e no formulário do
+imóvel, utilizadores.js:cwOwnersBlock). A quem criou a casa não se diz nada. A
+linha de um pedido de partilha recebido diz o mesmo junto ao Aceitar
+(partilha.js:pedidoRecebidoHtml, partilha.js:FRASE_DO_PERFIL_AO_ACEITAR), e o
+convite de um grupo e o aviso dele também.
+
 **Os donos fora da app.** Uma casa pode ter donos sem conta na app (um
 irmão, um herdeiro). Sem nuvem, o formulário do imóvel pergunta «Há outros
 donos fora da app?» — Por confirmar, «Não, mais ninguém» ou «Sim», com o
