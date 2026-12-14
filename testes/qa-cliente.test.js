@@ -545,6 +545,25 @@ describe('a lista', () => {
     assert.equal(app.qaSeccoes([T('P9', { status: 'concluido' })]).abertos.length, 0, 'um de Produção não conta');
   });
 
+  test('uma coluna cortada pelo teto do servidor conta os de fora no número e diz no fim quantos só se veem no kanban (KAN-539)', async () => {
+    const colunas = [{ ...COLUNAS[0], deFora: 46 }, { ...COLUNAS[1], deFora: '2' }, { ...COLUNAS[2], deFora: -3 }, { ...COLUNAS[5], deFora: 7 }];
+    apiFalsa({ 'GET /api/qa': { colunas, tickets: [
+      T('N1'), T('E1', { status: 'auto-tests' }), T('H1', { status: 'human-tests', resolved_at: 1 }),
+    ] } });
+    noDev();
+    await app.qaCarregar();
+    igual(app.qaColunas().map((c) => c.deFora), [46, 2, 0, 7], 'só inteiros de 0 para cima');
+    assert.equal(app.qaAbertos, 3 + 46 + 2, 'o número da pílula conta os de fora, menos os de Produção');
+    const h = app.qaHtmlLista();
+    assert.match(h, /<span class="qa-dobra-nome">A fazer<\/span><span class="qa-sec-n">47<\/span>/, 'A fazer conta-os todos');
+    assert.match(h, /<span class="qa-dobra-nome">Human Tests<\/span><span class="qa-sec-n">1<\/span>/);
+    pelaOrdem(h, ['>A fazer<', "qaAbrirTicket('N1')", 'Há mais 46 tickets nesta coluna, que só se veem no kanban.',
+      '>Auto Tests<', "qaAbrirTicket('E1')", 'Há mais 2 tickets nesta coluna', '>Human Tests<', "qaAbrirTicket('H1')"]);
+    assert.equal((h.match(/qa-de-fora/g) || []).length, 2, 'só nas cortadas');
+    assert.equal(app.qaHtmlDeFora(1), '<p class="hint qa-de-fora">Há mais um ticket nesta coluna, que só se vê no kanban.</p>');
+    assert.equal(app.qaHtmlDeFora(0), '');
+  });
+
   test('sem colunas na resposta (um servidor de antes), as sete de omissão; Para depois aparece quando tem tickets', async () => {
     apiFalsa({ 'GET /api/qa': { tickets: [T('P1', { status: 'para-depois' }), T('N1')] } });
     await app.qaCarregar();
@@ -556,7 +575,7 @@ describe('a lista', () => {
     assert.equal(app.qaAbertos, 2, 'o de Para depois também conta: não está concluído');
     // o que vem do servidor é validado: ids com a forma de um id de coluna, sem repetidos, com nome
     igual(app.qaColunasDe([{ id: 'a-fazer', nome: 'A fazer' }, { id: 'a-fazer', nome: 'Outra' }, { id: 'mau id!' }, null, { id: 'x1', nome: '  ', fim: 1 }]),
-      [{ id: 'a-fazer', nome: 'A fazer', fim: false }, { id: 'x1', nome: 'x1', fim: true }]);
+      [{ id: 'a-fazer', nome: 'A fazer', fim: false, deFora: 0 }, { id: 'x1', nome: 'x1', fim: true, deFora: 0 }]);
     igual(app.qaColunasDe('lixo').map((c) => c.id), ['a-fazer', 'auto-tests', 'human-tests', 'staging', 'adiado', 'concluido', 'para-depois']);
   });
 

@@ -60,8 +60,12 @@ const MAX_TEXTO = 4000;
 const MAX_CONTEXTO = 16 * 1024;
 // A captura de ecrã até 3 MB — o cliente já a encolhe antes de subir.
 const MAX_IMAGEM = 3 * 1024 * 1024;
-// Quantos tickets um GET devolve, no máximo.
-const TETO_LISTA = 200;
+// Quantos cartões de cada coluna um GET devolve, no máximo. O teto é por
+// coluna, e não da lista toda (KAN-539): com um só, uma coluna cheia tirava o
+// lugar às outras (as auditorias de 2026-12-10 puseram 246 em A fazer, e os
+// 200 lugares iam todos para ela). Os que passam dele contam-se no deFora da
+// coluna, para a pílula dizer que há mais.
+const TETO_COLUNA = 300;
 // Quanto tempo um ticket removido espera pelo Anular antes de se apagar de vez.
 const GUARDA_REMOVIDO = 24 * 3600 * 1000;
 // Quantos removidos se apagam de cada passagem (o resto fica para a seguinte).
@@ -397,7 +401,9 @@ function bytes(s) {
    — as colunas, pela ordem do quadro, e todos os cartões que não estão
    removidos nem em Produção (KAN_PRODUCAO), de todos os tipos e venham de
    onde vierem (de um ticket de QA, criados à mão, os da skill ticket), até
-   200. Os das colunas que não são de fim primeiro, pela ordem das colunas;
+   TETO_COLUNA de cada coluna (os primeiros pela ordem de dentro dela; os
+   outros contam-se no deFora da coluna). Os das colunas que não são de fim
+   primeiro, pela ordem das colunas;
    em cada coluna, os por resolver pela prioridade do cartão (Mais alta a
    Mais baixa) com os mais recentes à frente, e os resolvidos (Human Tests e
    as de fim) com os resolvidos há menos tempo à frente; no fim os das
@@ -412,13 +418,21 @@ function bytes(s) {
    ticket sem cartão (os de antes do kanban) não está no kanban, e por isso
    não está aqui: continua no scripts/qa.mjs listar.
    Recebe: env — o ambiente do worker (D1 em env.DB, R2 em env.FILES).
-   Devolve: promessa da Response {colunas: [{id, nome, fim}], tickets: [Item]}
-   (o Item em itemParaFora). */
+   Devolve: promessa da Response {colunas: [{id, nome, fim, deFora}], tickets: [Item]}
+   (o Item em itemParaFora; deFora — quantos cartões da coluna ficaram fora
+   da lista pelo teto, 0 quase sempre). */
 async function listarTickets(env) {
   await limparRemovidos(env);
+  // a ordem de dentro de uma coluna: nas por resolver, a prioridade e o mais
+  // recente; em Human Tests e nas de fim, o resolvido há menos tempo
+  const dentroDaColuna = `CASE WHEN k.coluna_id = 'human-tests' OR c.fim = 1 THEN 0 ELSE k.prioridade END,
+                 CASE WHEN k.coluna_id = 'human-tests' OR c.fim = 1 THEN COALESCE(q.resolved_at, k.concluido_at, k.updated_at)
+                      ELSE COALESCE(q.created_at, k.created_at) END DESC,
+                 k.numero DESC`;
   const rows = (
     await env.DB.prepare(
-      `SELECT k.id AS k_id, k.numero, k.sub, k.pai_id, p.numero AS pai_numero, p.titulo AS pai_titulo, k.tipo, k.titulo, ${DE_PEDIDO} AS de_pedido,
+      `SELECT * FROM (
+       SELECT k.id AS k_id, k.numero, k.sub, k.pai_id, p.numero AS pai_numero, p.titulo AS pai_titulo, k.tipo, k.titulo, ${DE_PEDIDO} AS de_pedido,
               CASE WHEN ${DE_PEDIDO} THEN '' ELSE k.descricao END AS descricao,
               k.coluna_id, k.prioridade, k.origem_tipo, k.relator_id, k.relator_nome,
               k.created_at AS k_criado, k.updated_at AS k_mudado, k.concluido_at, COALESCE(c.fim, 0) AS fim,
@@ -426,24 +440,29 @@ async function listarTickets(env) {
               q.user_id, q.discord_id, q.discord_nome, u.name, u.email,
               (SELECT COUNT(*) FROM kanban_anexos a WHERE a.cartao_id = k.id) AS n_anexos,
               CASE WHEN k.coluna_id = '${KAN_PARA_DEPOIS}' THEN ${sqlVeioDe('k')} END AS veio_de,
-              ${sqlEPaiVirtual('k')} AS pai_virtual
+              ${sqlEPaiVirtual('k')} AS pai_virtual,
+              COALESCE(c.ordem, 999) AS col_ordem,
+              ROW_NUMBER() OVER (PARTITION BY k.coluna_id ORDER BY ${dentroDaColuna}) AS lugar,
+              COUNT(*) OVER (PARTITION BY k.coluna_id) AS na_coluna
          FROM kanban_cartoes k
          LEFT JOIN kanban_colunas c ON c.id = k.coluna_id
          LEFT JOIN kanban_cartoes p ON k.sub IS NOT NULL AND p.id = k.pai_id
          LEFT JOIN qa_tickets q ON k.origem_tipo = 'qa' AND q.id = k.origem_id AND q.removed_at IS NULL
          LEFT JOIN users u ON u.id = q.user_id
         WHERE k.removed_at IS NULL AND k.coluna_id <> ?
-        ORDER BY COALESCE(c.fim, 0), COALESCE(c.ordem, 999), k.coluna_id,
-                 CASE WHEN k.coluna_id = 'human-tests' OR c.fim = 1 THEN 0 ELSE k.prioridade END,
-                 CASE WHEN k.coluna_id = 'human-tests' OR c.fim = 1 THEN COALESCE(q.resolved_at, k.concluido_at, k.updated_at)
-                      ELSE COALESCE(q.created_at, k.created_at) END DESC,
-                 k.numero DESC
-        LIMIT ?`
-    ).bind(KAN_PRODUCAO, TETO_LISTA).all()
+       )
+        WHERE lugar <= ?
+        ORDER BY fim, col_ordem, coluna_id, lugar`
+    ).bind(KAN_PRODUCAO, TETO_COLUNA).all()
   ).results;
   await nomesEmFalta(env, rows);
+  const deFora = new Map();
+  for (const r of rows) deFora.set(r.coluna_id, Math.max(0, (Number(r.na_coluna) || 0) - TETO_COLUNA));
   const [colunas, filhos] = await Promise.all([colunasDoKanban(env), filhosDosCartoes(env)]);
-  return json({ colunas, tickets: comSubtickets(rows, filhos) });
+  return json({
+    colunas: colunas.map((c) => ({ ...c, deFora: deFora.get(c.id) || 0 })),
+    tickets: comSubtickets(rows, filhos),
+  });
 }
 
 /* Os filhos vivos (pai_id) dos cartões que a pílula mostra — os pais vivos

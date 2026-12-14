@@ -1755,7 +1755,7 @@ function qaCarregar() {
     qaLista.falhou = false;
     qaLista.tickets = (r && Array.isArray(r.tickets) ? r.tickets : []).filter(function (t) { return t && typeof t === 'object' && t.id; });
     qaLista.colunas = qaColunasDe(r && r.colunas);
-    qaAbertos = qaSeccoes(qaLista.tickets).abertos.length;
+    qaAbertos = qaContarAbertos(qaLista.tickets);
     qaPintarNumero();
     qaPintarLista();
     return true;
@@ -1795,20 +1795,23 @@ function qaNomeDaPrioridade(p) {
 
 /* As colunas do kanban que vieram do servidor, validadas: só as que têm um
    id com a forma de um id de coluna (QA_ID_COLUNA), sem repetidas, com o nome
-   (o id, se vier sem nome) e o fim como true ou false. Sem nenhuma que se
+   (o id, se vier sem nome), o fim como true ou false e o deFora (quantos
+   cartões da coluna o teto do servidor deixou fora da lista, KAN-539: um
+   inteiro de 0 para cima; 0 quando não vem). Sem nenhuma que se
    aproveite (um servidor de antes da 0029, ou uma resposta estragada), as de
    omissão.
    Recebe: cs — o que veio em r.colunas (pode não ser uma lista).
-   Devolve: a lista [{id, nome, fim}] (nova). */
+   Devolve: a lista [{id, nome, fim, deFora}] (nova). */
 function qaColunasDe(cs) {
   var vistas = {}, r = [];
   (Array.isArray(cs) ? cs : []).forEach(function (c) {
     if (!c || typeof c !== 'object' || typeof c.id !== 'string' || !QA_ID_COLUNA.test(c.id) || vistas[c.id]) return;
     vistas[c.id] = true;
     var nome = typeof c.nome === 'string' && c.nome.trim() ? c.nome.trim() : c.id;
-    r.push({ id: c.id, nome: nome, fim: c.fim === true || c.fim === 1 });
+    var fora = Math.floor(Number(c.deFora));
+    r.push({ id: c.id, nome: nome, fim: c.fim === true || c.fim === 1, deFora: fora > 0 ? fora : 0 });
   });
-  return r.length ? r : QA_COLUNAS_OMISSAO.map(function (c) { return { id: c.id, nome: c.nome, fim: c.fim }; });
+  return r.length ? r : QA_COLUNAS_OMISSAO.map(function (c) { return { id: c.id, nome: c.nome, fim: c.fim, deFora: 0 }; });
 }
 
 /* As colunas do kanban de agora: as da última resposta do servidor, ou as de
@@ -1854,6 +1857,16 @@ function qaColunaPorConcluir(id) {
   return id !== QA_COL_PRODUCAO;
 }
 
+/* Quantos tickets estão por concluir (o número da pílula): os da lista
+   fora de Produção (qaSeccoes) e os que o teto do servidor deixou fora da
+   lista nessas colunas (o deFora, KAN-539).
+   Recebe: ts — os itens da API.
+   Devolve: o número. */
+function qaContarAbertos(ts) {
+  var sc = qaSeccoes(ts);
+  return sc.seccoes.reduce(function (n, s) { return n + (qaColunaPorConcluir(s.id) ? s.deFora : 0); }, sc.abertos.length);
+}
+
 /* Os tickets arrumados pelas colunas do kanban, uma secção por coluna pela
    ordem do quadro (qaColunas), e no fim uma por cada status que não é uma
    coluna conhecida (com o próprio id como nome: o ticket nunca se perde).
@@ -1865,7 +1878,7 @@ function qaColunaPorConcluir(id) {
    subtickets dele (qaHtmlGrupoDoPai), e não conta nas secções nem no número
    da pílula — contam os subtickets.
    Recebe: ts — os itens da API (os cartões do kanban fora de Produção).
-   Devolve: {seccoes: [{id, nome, fim, conhecida, ts}], abertos} (arrays
+   Devolve: {seccoes: [{id, nome, fim, conhecida, ts, deFora}], abertos} (arrays
    novos; abertos são os por concluir — os de todas as colunas menos
    Produção, pela ordem das secções). */
 function qaSeccoes(ts) {
@@ -1877,14 +1890,14 @@ function qaSeccoes(ts) {
   var porResolucao = function (a, b) {
     return (Number(b.resolved_at || b.updated_at) || 0) - (Number(a.resolved_at || a.updated_at) || 0);
   };
-  var seccoes = qaColunas().map(function (c) { return { id: c.id, nome: c.nome, fim: !!c.fim, conhecida: true, ts: [] }; });
+  var seccoes = qaColunas().map(function (c) { return { id: c.id, nome: c.nome, fim: !!c.fim, conhecida: true, ts: [], deFora: c.deFora > 0 ? c.deFora : 0 }; });
   var porId = {};
   seccoes.forEach(function (s) { porId[s.id] = s; });
   lista.forEach(function (t) {
     if (qaEPaiVirtual(t)) return;
     var id = String(t.status == null ? '' : t.status);
     if (!Object.prototype.hasOwnProperty.call(porId, id)) {
-      porId[id] = { id: id, nome: id || 'Sem coluna', fim: false, conhecida: false, ts: [] };
+      porId[id] = { id: id, nome: id || 'Sem coluna', fim: false, conhecida: false, ts: [], deFora: 0 };
       seccoes.push(porId[id]);
     }
     porId[id].ts.push(t);
@@ -2024,7 +2037,9 @@ function qaVerTickets() {
    da coluna e quantos tem, cada uma uma secção que abre e fecha
    (qaHtmlDobra; por nascença a Para depois recolhida). A fazer
    está sempre à vista, mesmo vazia, e em grupos por prioridade; as outras
-   só quando têm tickets. Com tickets já mostrados e uma atualização
+   só quando têm tickets. Uma coluna com mais cartões do que o teto do
+   servidor conta-os todos no número e diz no fim quantos só se veem no
+   kanban (qaHtmlDeFora, KAN-539). Com tickets já mostrados e uma atualização
    falhada, diz que é o que havia.
    Devolve: o HTML (texto). */
 function qaHtmlLista() {
@@ -2045,8 +2060,21 @@ function qaHtmlLista() {
     var corpo = novos
       ? (s.ts.length ? qaHtmlGrupos(s.ts) : '<p class="hint">Nenhum ticket novo.</p>')
       : qaHtmlBlocos(qaBlocos(s.ts));
-    return qaHtmlDobra(s.id, 'h3', '<span class="qa-dobra-nome">' + esc(s.nome) + '</span><span class="qa-sec-n">' + s.ts.length + '</span>', corpo);
+    return qaHtmlDobra(s.id, 'h3', '<span class="qa-dobra-nome">' + esc(s.nome) + '</span><span class="qa-sec-n">' + (s.ts.length + s.deFora) + '</span>', corpo + qaHtmlDeFora(s.deFora));
   }).join('') + '</div>';
+}
+
+/* A linha do fim de uma secção cortada pelo teto do servidor (KAN-539):
+   quantos cartões da coluna não vieram na lista. Os que ficam de fora são
+   os últimos pela ordem da coluna (a prioridade mais baixa, os mais
+   antigos).
+   Recebe: n — o deFora da secção.
+   Devolve: o HTML (texto; vazio sem nenhum de fora). */
+function qaHtmlDeFora(n) {
+  if (!(n > 0)) return '';
+  return '<p class="hint qa-de-fora">' + (n === 1
+    ? 'Há mais um ticket nesta coluna, que só se vê no kanban.'
+    : 'Há mais ' + n + ' tickets nesta coluna, que só se veem no kanban.') + '</p>';
 }
 
 /* Os de A fazer em grupos pela prioridade do cartão (Mais alta a Mais
@@ -4009,7 +4037,7 @@ function qaRemover(id) {
     if (T && T.qaId === id && typeof modalTop === 'function' && modalTop() === T) closeModal();
     if (qaLista.tickets) {
       qaLista.tickets = qaLista.tickets.filter(function (x) { return x.id !== id; });
-      qaAbertos = qaSeccoes(qaLista.tickets).abertos.length;
+      qaAbertos = qaContarAbertos(qaLista.tickets);
       qaPintarNumero();
       qaPintarLista();
     }
@@ -4160,7 +4188,7 @@ function qaColunaNoEcra(id, coluna) {
   var t = (qaLista.tickets || []).filter(function (x) { return x.id === id; })[0];
   var repintar = function () {
     if (!qaLista.tickets) return;
-    qaAbertos = qaSeccoes(qaLista.tickets).abertos.length;
+    qaAbertos = qaContarAbertos(qaLista.tickets);
     qaPintarNumero();
     qaPintarLista();
   };

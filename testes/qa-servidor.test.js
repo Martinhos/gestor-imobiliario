@@ -377,17 +377,34 @@ describe('listar os tickets', () => {
     assert.equal((await listar(env, b)).length, 1);
   });
 
-  test('a lista para nos 200', async () => {
+  test('o teto é por coluna: um A fazer cheio não tira o lugar às outras, e os de fora contam-se (KAN-539)', async () => {
     const env = ambiente();
     const a = await conta(env, 'Ana');
     const t = Date.now();
     const st = env.DB.prepare(
       `INSERT INTO kanban_cartoes (id, numero, tipo, titulo, descricao, coluna_id, posicao, prioridade, relator_id, relator_nome, created_at, updated_at)
-       VALUES (?, ?, 'erro', ?, '', 'a-fazer', ?, 3, 'claude', 'Claude', ?, ?)`);
-    for (let i = 0; i < 205; i++) await st.bind('c' + i, 1000 + i, 'n' + i, i, t - i, t - i).run();
-    const lista = await listar(env, a);
-    assert.equal(lista.length, 200);
-    assert.equal(lista[0].id, 'KAN-1000', 'os mais recentes ficam');
+       VALUES (?, ?, 'erro', ?, '', ?, ?, 3, 'claude', 'Claude', ?, ?)`);
+    // o que se via no dev a 2026-12-14: o A fazer acima do teto, e a lista só com ele
+    for (let i = 0; i < 305; i++) await st.bind('c' + i, 1000 + i, 'n' + i, 'a-fazer', i, t - i, t - i).run();
+    for (let i = 0; i < 3; i++) await st.bind('h' + i, 2000 + i, 'h' + i, 'human-tests', i, t - i, t - i).run();
+    await st.bind('w0', 3000, 'w0', 'auto-tests', 0, t, t).run();
+    await st.bind('s0', 3001, 's0', 'staging', 0, t, t).run();
+    await st.bind('d0', 3002, 'd0', 'para-depois', 0, t, t).run();
+    const r = await resp(pedir(env, a, '/api/qa'));
+    const quantos = (col) => r.tickets.filter((x) => x.status === col).length;
+    assert.equal(quantos('a-fazer'), 300, 'A fazer para no teto');
+    assert.equal(quantos('auto-tests'), 1, 'Auto Tests vem');
+    assert.equal(quantos('human-tests'), 3, 'Human Tests vem');
+    assert.equal(quantos('staging'), 1, 'Staging vem');
+    assert.equal(quantos('para-depois'), 1, 'Para depois vem');
+    assert.equal(r.tickets.find((x) => x.status === 'a-fazer').id, 'KAN-1000', 'os mais recentes de A fazer ficam');
+    assert.ok(!r.tickets.some((x) => ['KAN-1300', 'KAN-1304'].includes(x.id)), 'os mais antigos de A fazer ficam de fora');
+    const fora = Object.fromEntries(r.colunas.map((c) => [c.id, c.deFora]));
+    assert.equal(fora['a-fazer'], 5, 'os cinco de fora contam-se');
+    for (const id of ['auto-tests', 'human-tests', 'staging', 'adiado', 'para-depois', 'concluido']) assert.equal(fora[id], 0, id + ' sem nenhum de fora');
+    // e a ordem de sempre: as colunas pela ordem do quadro, as de fim no fim
+    const ordem = [...new Set(r.tickets.map((x) => x.status))];
+    assert.deepEqual(ordem, ['a-fazer', 'auto-tests', 'human-tests', 'para-depois', 'staging']);
   });
 });
 
@@ -597,8 +614,8 @@ describe('as colunas do kanban', () => {
     const id = (await criar(env, a, { body: 'um' })).id;
     const r = await resp(pedir(env, a, '/api/qa'));
     assert.deepEqual(r.colunas.map((c) => c.id), ['a-fazer', 'auto-tests', 'human-tests', 'staging', 'adiado', 'concluido', 'para-depois']);
-    assert.deepEqual(r.colunas.find((c) => c.id === 'concluido'), { id: 'concluido', nome: 'Produção', fim: true });
-    assert.deepEqual(r.colunas.filter((c) => c.id === 'staging' || c.id === 'adiado'), [{ id: 'staging', nome: 'Staging', fim: true }, { id: 'adiado', nome: 'Adiado', fim: true }]);
+    assert.deepEqual(r.colunas.find((c) => c.id === 'concluido'), { id: 'concluido', nome: 'Produção', fim: true, deFora: 0 });
+    assert.deepEqual(r.colunas.filter((c) => c.id === 'staging' || c.id === 'adiado'), [{ id: 'staging', nome: 'Staging', fim: true, deFora: 0 }, { id: 'adiado', nome: 'Adiado', fim: true, deFora: 0 }]);
     assert.equal(r.tickets[0].status, 'a-fazer');
     assert.equal((await cartaoDe(env, id)).coluna_id, 'a-fazer');
   });
