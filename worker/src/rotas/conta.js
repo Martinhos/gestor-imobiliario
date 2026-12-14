@@ -5,6 +5,17 @@ import { rateLimit } from '../lib/limites.js';
 import { purgeAccount } from '../lib/acesso.js';
 import { estadoDoEmail, pedirConfirmacao } from './auth.js';
 
+/* Se apagar a conta pede a palavra-passe: só numa conta que a tem e que não
+   é de teste (as contas de teste do /test, fora de produção, não têm
+   palavra-passe que se conheça). As só Google confirmam só com o APAGAR.
+   Recebe: env — o ambiente do worker (ENV_NAME); me — o utilizador da
+   sessão (email); full — a linha de users (pass_hash), ou null.
+   Devolve: booleano. */
+function pedePalavraPasse(env, me, full) {
+  const eDeTeste = !!env.ENV_NAME && /@teste\.rendorium\.com$/i.test(me.email || '');
+  return !!(full && full.pass_hash) && !eDeTeste;
+}
+
 /* As rotas da própria conta: /api/me (ver e apagar), os termos, os avisos
    por email (/api/conta/avisos), a palavra-passe e as sessões. Tudo aqui
    chega já autenticado — o `me` vem no contexto. O que mexe em credenciais sobe o sess_epoch, que é o que deita
@@ -21,12 +32,15 @@ export async function rotasConta(c) {
   if (path === '/api/me' && method === 'GET') {
     // a confirmação do email: a app pinta a faixa (até confirmarAte) ou o ecrã
     const em = await estadoDoEmail(env, me);
+    // se apagar a conta (e recusar os termos) pede a palavra-passe: a janela mostra o campo, ou não
+    const full = await env.DB.prepare('SELECT pass_hash FROM users WHERE id = ?').bind(me.id).first();
     return json({
       id: me.id, email: me.email, name: me.name,
       terms: me.terms_version || null,
       termsCurrent: TERMS_VERSION,
       emailConfirmado: em.confirmado,
       confirmarAte: em.ate,
+      temPalavraPasse: pedePalavraPasse(env, me, full),
     });
   }
 
@@ -49,8 +63,16 @@ export async function rotasConta(c) {
     return json({ ok: true, emailConfirmado: false, msg: 'Enviámos uma ligação nova para ' + me.email + '.' });
   }
 
-  // Aceitar os termos em vigor. Recusar apaga a conta — está explicado no
-  // ecrã que faz o pedido, e exige a mesma confirmação escrita.
+  /* Aceitar os termos em vigor. Recusar apaga a conta — está explicado no
+     ecrã que faz o pedido — e por isso pede o mesmo que o «Apagar a minha
+     conta» das Definições (KAN-454): escrever APAGAR e, numa conta com
+     palavra-passe, a palavra-passe (pedePalavraPasse); sem isto, quem tivesse
+     a sessão de outra pessoa por instantes apagava-lhe a conta por aqui. E só
+     se recusa o que há para recusar: com os termos em vigor já aceites, a
+     recusa não apaga nada. A palavra-passe errada é 403, não 401: a app lê
+     um 401 nesta rota como sessão caída (cloud/nucleo.js:sessaoCaiu) e punha
+     a pessoa no ecrã de entrada. As tentativas contam no travão da
+     palavra-passe (pw:, o mesmo da mudança). */
   if (path === '/api/me/terms' && method === 'POST') {
     const b = await body(request);
     if (b && b.accept === true) {
@@ -62,6 +84,15 @@ export async function rotasConta(c) {
     if (b && b.accept === false) {
       if (String(b.confirm || '').trim().toUpperCase() !== 'APAGAR') {
         return err(400, 'Escreve APAGAR para confirmar que queres apagar a conta.');
+      }
+      if (me.terms_version === TERMS_VERSION) {
+        return err(400, 'Já aceitaste os termos em vigor. Para apagar a conta, usa Definições › Apagar a minha conta.');
+      }
+      const full = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(me.id).first();
+      if (pedePalavraPasse(env, me, full)) {
+        if (!String(b.password || '').trim()) return err(400, 'Escreve a tua palavra-passe.');
+        if (!(await rateLimit(env, 'pw:' + me.id, 10, 900))) return err(429, 'Demasiadas tentativas. Espera uns minutos.');
+        if (!(await conferePalavra(env, String(b.password), full)).ok) return err(403, 'A palavra-passe está errada.');
       }
       await purgeAccount(env, me.id);
       await destroySession(env, me.token);
