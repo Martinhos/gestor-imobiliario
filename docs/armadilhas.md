@@ -169,8 +169,10 @@ do inquilino (ou o da casa, que qualquer colaborador conhece) re-etiquetava
 o CC (ou o documento da hipoteca) para um kind que o cargo lê. Um anexo
 solto só se prende pela mão de quem o carregou (files.js:linkFiles), e um
 anexo de outra casa só sai de lá pela mão de quem o carregou e ainda chega a
-ela (acesso.js:chegaACasaSQL). E juntar anexos a um registo exige file.add
-(`regraDosAnexos`), mesmo quando o anexo foi carregado solto, sem `?casa=`.
+ela (acesso.js:chegaACasaSQL). E juntar anexos a um registo, ou fotos e
+documentos de hipoteca à ficha de um imóvel, exige file.add
+(`regraDosAnexos`, escritas.js:recusaDosAnexosDaFicha), mesmo quando o anexo
+foi carregado solto, sem `?casa=`.
 
 ## Confirmar um planeado alheio não é reescrevê-lo
 rec.add é «Adicionar e confirmar planeados», e confirmar o planeado do dono

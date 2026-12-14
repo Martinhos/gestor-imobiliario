@@ -210,6 +210,31 @@ async function lerCasas(e, ids) {
   if (semAcesso.length) (await acessosACasas(e.env, e.me.id, semAcesso, e.casas)).forEach((a, id) => e.acessos.set(id, a));
 }
 
+/* A regra dos anexos na ficha de um imóvel, a mesma das escritas de
+   registos (recusaDosAnexos): um colaborador só junta fotos e documentos de
+   hipoteca com file.add. «Juntar» é a ficha gravada referir, nas fotos ou
+   nos documentos das hipotecas, um id que essa mesma lista da ficha na base
+   ainda não tinha. O que já lá estava (posto pelo dono, ou ainda a subir do
+   aparelho dele) não conta, para quem só edita a ficha continuar a gravar,
+   e tirar também não; passar um documento da hipoteca para as fotos conta
+   como juntar. Sem isto, carregar solto (PUT /api/files/:id sem ?casa=) e
+   gravar a ficha com ele prendia-o à casa pelo linkFiles. A recusa é um 422
+   e não o 403 dos registos: é o que o cliente sabe largar numa ficha
+   (web/cloud/nucleo.js:recusaPorValidacao — diz a frase e não reenvia, e o
+   estado seguinte traz a ficha do servidor); um 403 numa ficha ficava a
+   subir de 30 em 30 segundos, com o selo em «por enviar».
+   Recebe: a — o objeto de acessoACasa; antes — a ficha na base (objeto, ou
+   null); dados — a ficha que se vai gravar (já fundida).
+   Devolve: null quando pode, ou { ok: false, status: 422, error } com a frase. */
+function recusaDosAnexosDaFicha(a, antes, dados) {
+  if (!vigiaAnexos(a)) return null;
+  const ja = (campo) => new Set(fileIdsIn({ [campo]: antes && antes[campo] }));
+  const fotos = ja('photos'), docs = ja('loans');
+  const junta = fileIdsIn({ photos: dados.photos }).some((id) => !fotos.has(id))
+    || fileIdsIn({ loans: dados.loans }).some((id) => !docs.has(id));
+  return junta ? { ok: false, status: 422, error: fraseRecusa('anexo') } : null;
+}
+
 // A recusa de uma operação de um serviço desligado nesta conta. O `servico`
 // diz ao cliente QUAL — é o que a distingue do 403 de permissão
 // (web/cloud/nucleo.js:servicoRecusado).
@@ -227,9 +252,11 @@ function desligado(id) {
    cliente leu, só entra o que ele mudou; sem ela, nada sai das listas com
    ids. Um colaborador (só com house.edit) passa ainda pelo fundirCasa — o
    cliente dele não tem hipotecas nem valor, e o que o cargo não vê nem entra
-   nem sai. Um crédito que começa antes da compra (recusaPelaCompra) recusa a
-   ficha. Uma fusão que deixa a casa como estava não grava (não gasta a
-   escrita nem muda a revisão), mas volta a prender os anexos.
+   nem sai. Um colaborador sem file.add que junta fotos ou documentos de
+   hipoteca (recusaDosAnexosDaFicha) e um crédito que começa antes da compra
+   (recusaPelaCompra) recusam a ficha. Uma fusão que deixa a casa como estava
+   não grava (não gasta a escrita nem muda a revisão), mas volta a prender
+   os anexos.
    Recebe: e — o contexto; o — a operação validada ({houseId, data, base});
    linha — a linha de houses ({owner_id, deleted, data, rev}) ou null.
    Devolve: { res, dados?, estrito?, criada?, sql? } — o resultado, a ficha a
@@ -246,7 +273,7 @@ function escreverCasa(e, o, linha) {
     if (a.collab) dados = fundirCasa(linha.data, dados, a.collab.perms);
     dados = preserveOwnership(linha.data, dados);
     const antes = lerJSON(linha.data);
-    const recusa = recusaPelaCompra('house', dados, antes, dados.purchaseDate);
+    const recusa = recusaDosAnexosDaFicha(a, antes, dados) || recusaPelaCompra('house', dados, antes, dados.purchaseDate);
     if (recusa) return { res: recusa };
     if (fusaoIguais(dados, antes)) return { res: Object.assign(feito('house', 'house', 'editado'), { igual: true }), dados, estrito: !!a.collab };
     return {
