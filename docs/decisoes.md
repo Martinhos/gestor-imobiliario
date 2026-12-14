@@ -214,6 +214,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · O travão por conta conta só as falhas, e o aparelho conhecido entra (KAN-456)
 - 2026-12-14 · Os emails de repor têm teto (KAN-453)
 - 2026-12-14 · Recusar os termos pede a palavra-passe (KAN-454)
+- 2026-12-14 · O repor confirma o email (KAN-375)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6188,3 +6189,10 @@ temPalavraPasse). A palavra-passe errada é 403 «A palavra-passe está errada.�
 (um 401 nesta rota a app lia como sessão caída), e conta no travão da
 palavra-passe (10 em 15 minutos). Só se recusa o que há para recusar: com os
 termos em vigor aceites, a recusa responde 400 e não apaga nada.
+
+## 2026-12-14 · O repor confirma o email (KAN-375)
+Abrir a ligação do repor prova que a pessoa recebe os emails do endereço, como
+a ligação de confirmar, mas o email ficava por confirmar, e ao fim de 7 dias o
+portão fechava a app a quem acabava de repor a palavra-passe. O repor
+confirmado preenche agora o email_verified_at no mesmo lote (uma conta já
+confirmada guarda a data que tinha).
