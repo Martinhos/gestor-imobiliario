@@ -566,6 +566,25 @@ function showTermsGate() {
   lockScroll(true);
   // o foco entra no ecrã, para o teclado e o leitor de ecrã não ficarem na app por trás
   try { document.getElementById('tgTit').focus({ preventScroll: true }); } catch (e) {}
+  // a recusa pede a palavra-passe? Pergunta-se já, para a janela abrir sem esperar
+  recusaPedePalavra().catch(function () {});
+}
+
+/* Se a recusa dos termos pede a palavra-passe: as contas com palavra-passe
+   sim; as só Google e as de teste não (o /api/me diz, temPalavraPasse;
+   worker/src/rotas/conta.js:pedePalavraPasse). Pergunta-se uma vez, quando o
+   ecrã dos termos abre, e guarda-se a promessa: quando a pessoa toca em
+   «Recusar e apagar a conta», a resposta já cá está. Uma falha (sem rede)
+   larga a promessa, para o toque seguinte perguntar de novo.
+   Recebe: nada.
+   Devolve: Promise de booleano. */
+function recusaPedePalavra() {
+  if (!CW._recusaPede) {
+    var p = api('GET', '/api/me').then(function (m) { return !!(m && m.temPalavraPasse); });
+    CW._recusaPede = p;
+    p.catch(function () { if (CW._recusaPede === p) CW._recusaPede = null; });
+  }
+  return CW._recusaPede;
 }
 
 // Regista a aceitação dos termos na API e fecha o ecrã bloqueante; se o
@@ -587,40 +606,63 @@ CW.acceptTerms = function () {
 };
 
 // Modal de confirmação da recusa dos termos: avisa que apaga a conta e tudo o
-// que lá está, sugere exportar primeiro e exige escrever APAGAR. Aberto por
-// cima do ecrã dos termos (z 196), que tapava um modal normal (z 70): a
-// janela ganha a classe que a põe acima dele (.modal.sobre-portao).
+// que lá está, sugere exportar primeiro e exige escrever APAGAR e, numa conta
+// com palavra-passe, a palavra-passe (obrigatória, como no apagar das
+// Definições; as contas só Google e as de teste não têm o campo —
+// recusaPedePalavra). Aberto por cima do ecrã dos termos (z 196), que tapava
+// um modal normal (z 70): a janela ganha a classe que a põe acima dele
+// (.modal.sobre-portao). Sem resposta do servidor, diz-se no ecrã dos termos.
 // Recebe: nada.
 // Devolve: nada — abre o modal de confirmação.
 CW.refuseTerms = function () {
-  var body = '<div class="form">' +
-    '<div class="hint u-c-v-danger"><b>A conta e todos os teus dados serão apagados.</b> ' +
-    'Imóveis, contratos, movimentos, pessoas e ligações a outros utilizadores. Não há volta atrás.</div>' +
-    '<div class="hint">Se quiseres ficar com os teus registos, cancela e exporta-os primeiro em ' +
-    'Definições → Importar e cópias → Guardar cópia.</div>' +
-    '<label><span class="rotulo-txt">Escreve <b>APAGAR</b> para confirmar</span> <span class="req">*</span><input id="cw_ref_c" placeholder="APAGAR" autocomplete="off" class="u-tt-uppercase"></label>' +
-    '<div id="cw_ref_e" class="small u-c-v-danger"></div></div>';
-  var L = openModal('Recusar e apagar a conta', body,
-    '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
-    '<button class="btn danger" data-toca="dados" data-risco="destroi" data-click="CW.doRefuseTerms()">Apagar definitivamente</button>');
-  if (L && L.el && L.el.classList && document.getElementById('cwTerms')) L.el.classList.add('sobre-portao');
+  recusaPedePalavra().then(function (comPalavra) {
+    var body = '<div class="form">' +
+      '<div class="hint u-c-v-danger"><b>A conta e todos os teus dados serão apagados.</b> ' +
+      'Imóveis, contratos, movimentos, pessoas e ligações a outros utilizadores. Não há volta atrás.</div>' +
+      '<div class="hint">Se quiseres ficar com os teus registos, cancela e exporta-os primeiro em ' +
+      'Definições → Importar e cópias → Guardar cópia.</div>' +
+      '<label><span class="rotulo-txt">Escreve <b>APAGAR</b> para confirmar</span> <span class="req">*</span><input id="cw_ref_c" placeholder="APAGAR" autocomplete="off" class="u-tt-uppercase"></label>' +
+      (comPalavra ? '<label><span class="rotulo-txt">Palavra-passe</span> <span class="req">*</span><input id="cw_ref_p" type="password" autocomplete="current-password"></label>' : '') +
+      '<div id="cw_ref_e" class="small u-c-v-danger"></div></div>';
+    var L = openModal('Recusar e apagar a conta', body,
+      '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
+      '<button class="btn danger" data-toca="dados" data-risco="destroi" data-click="CW.doRefuseTerms()">Apagar definitivamente</button>');
+    if (L && L.el && L.el.classList && document.getElementById('cwTerms')) L.el.classList.add('sobre-portao');
+  }, function (e) {
+    var x = document.getElementById('cwt_err');
+    if (x) x.textContent = (e && e.message) || 'Não deu para falar com o servidor. Tenta de novo.';
+  });
 };
 
 /* Consuma a recusa: a API apaga a conta no servidor (a palavra de confirmação
-   é validada lá) e este aparelho fica limpo — dados locais, sessão e retrato,
-   pelo ritual de saída (nucleo.js:encerrarSessao) — a terminar no ecrã de
-   entrada.
+   e a palavra-passe são validadas lá) e este aparelho fica limpo — dados
+   locais, sessão e retrato, pelo ritual de saída (nucleo.js:encerrarSessao)
+   — a terminar no ecrã de entrada. A palavra-passe vazia diz-se logo, junto
+   ao campo; o que o servidor recusar na palavra-passe (403 errada, 400 vazia)
+   e no APAGAR também vai para junto do campo (componentes.js:falhaCampo); o
+   resto fica por baixo do formulário.
    Devolve: nada — apaga a conta e deixa a app no ecrã de entrada. */
 CW.doRefuseTerms = function () {
   var e = document.getElementById('cw_ref_e');
   e.textContent = '';
-  api('POST', '/api/me/terms', { accept: false, confirm: val('cw_ref_c') })
+  var campo = document.getElementById('cw_ref_p');
+  var corpo = { accept: false, confirm: val('cw_ref_c') };
+  if (campo) {
+    corpo.password = campo.value;
+    if (!String(campo.value).trim()) return falhaCampo('cw_ref_p', 'Escreve a tua palavra-passe.');
+  }
+  api('POST', '/api/me/terms', corpo)
     .then(function () {
       var g = document.getElementById('cwTerms');
       if (g) g.remove();
       encerrarSessao({ apagarDados: true, mensagem: 'Conta apagada. Os termos não foram aceites.' });
     })
-    .catch(function (err) { e.textContent = err.message || 'Não foi possível apagar a conta.'; });
+    .catch(function (err) {
+      var msg = err.message || 'Não foi possível apagar a conta.';
+      if (campo && (err.status === 403 || /palavra-passe/.test(msg)) && err.status !== 429) return falhaCampo('cw_ref_p', msg);
+      if (/APAGAR/.test(msg)) return falhaCampo('cw_ref_c', msg);
+      e.textContent = msg;
+    });
 };
 
 /* O aviso prático aparece uma vez por aparelho, curto, com o detalhe a um

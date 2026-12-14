@@ -176,11 +176,22 @@ describe('o pedido de ajuda e a recusa dos termos', () => {
     assert.ok(contexto.startsWith('v' + a.VERSAO + ' · '), 'o contexto leva a versão da app, e não a dos termos: ' + contexto);
   });
 
-  test('recusar os termos: o APAGAR é obrigatório e fica a exceção', () => {
+  /* A janela abre depois de o /api/me dizer se a conta tem palavra-passe
+     (ajuda.js:recusaPedePalavra): espera-se pelas promessas antes de a ler. */
+  test('recusar os termos: o APAGAR é obrigatório e fica a exceção; a palavra-passe também, numa conta que a tem', async () => {
+    const depois = () => new Promise((r) => setImmediate(r));
     const a = nuvem();
-    const abertas = janelasFalsas(a);
+    let abertas = janelasFalsas(a);
     a.CW.refuseTerms();
+    await depois();
     assert.match(abertas[0].b, /para confirmar<\/span> <span class="req">\*<\/span><input id="cw_ref_c" placeholder="APAGAR"/);
+    assert.doesNotMatch(abertas[0].b, /cw_ref_p/, 'uma conta sem palavra-passe (só Google, de teste) não tem o campo');
+    const b = nuvem();
+    b.api = (m, rota) => Promise.resolve(rota === '/api/me' ? { temPalavraPasse: true } : {});
+    abertas = janelasFalsas(b);
+    b.CW.refuseTerms();
+    await depois();
+    assert.match(abertas[0].b, /Palavra-passe<\/span> <span class="req">\*<\/span><input id="cw_ref_p" type="password"/);
   });
 
   test('o perfil: o telemóvel ganha o exemplo com «Ex: » e o «(opcional)» no rótulo', () => {
