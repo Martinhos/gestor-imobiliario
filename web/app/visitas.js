@@ -379,10 +379,10 @@ function visBody(){
     <div class="hint u-m-n4px-0-0">Para confirmar ou remarcar — segue para a ficha se a visita virar inquilino.</div>
     <label>Imóvel <span class="req">*</span>${sel('vi_prop',v.propertyId,props,'visPropMudou','rascunho')}</label>
     ${quartos?`<label>Quarto${sel('vi_room',v.roomId,quartos,'','rascunho')}</label>`:''}
-    <label>Data <span class="req">*</span><input id="vi_date" type="date" value="${v.date||''}"></label>
+    <label>Data <span class="req">*</span><input id="vi_date" type="date" value="${esc(v.date||'')}"></label>
     <div class="vis-par">
-      <label>Início<input id="vi_start" type="time" value="${v.start||''}"></label>
-      <label>Fim<input id="vi_end" type="time" value="${v.end||''}"></label></div>
+      <label>Início<input id="vi_start" type="time" value="${esc(v.start||'')}"></label>
+      <label>Fim<input id="vi_end" type="time" value="${esc(v.end||'')}"></label></div>
     <div class="row">
       <label>Estado${sel('vi_estado',v.estado,Object.keys(VESTADO).map(k=>({v:k,label:VESTADO[k]})),'','rascunho')}</label>
       <label>Desfecho${sel('vi_res',v.resultado,Object.keys(VDESFECHO).map(k=>({v:k,label:VDESFECHO[k]})),'','rascunho')}</label></div>

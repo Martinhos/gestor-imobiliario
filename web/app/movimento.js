@@ -1500,7 +1500,7 @@ function txFiscoSect(){
   const dicaRet=abre?'O montante é a renda do recibo menos o retido na fonte. No retido entra só o IRS que '+(outra?'quem te paga':'o inquilino')+' reteve e entregou à AT por ti (vem no recibo).':'';
   return `<div class="${fixo&&abre?'row':''}">
       ${fixo?`<label>Mês a que respeita${atraso?' <span class="req">*</span>':' (opcional)'}<input id="t_periodo" type="month" value="${esc(t.periodo||'')}" placeholder="Ex: 2026-08"></label>`:''}
-      ${abre?`<label>Retido na fonte (€)<input id="t_retencao" type="text" inputmode="decimal" value="${t.retencao?dec(t.retencao):''}" placeholder="Opcional" data-input="txRetencaoEscrita()" autocomplete="off"></label>`:''}</div>
+      ${abre?`<label>Retido na fonte (€)<input id="t_retencao" type="text" inputmode="decimal" value="${t.retencao?esc(dec(t.retencao)):''}" placeholder="Opcional" data-input="txRetencaoEscrita()" autocomplete="off"></label>`:''}</div>
     ${dicaMes||dicaData||dicaRet?`<div class="hint u-mt-n6px">${esc(dicaMes+dicaData+dicaRet)}</div>`:''}
     ${abre?`<div class="hint u-mt-n6px" id="t_retDica"${ret?'':' hidden'}><span class="amber">${esc(ret)}</span></div>`
       :`<div><button type="button" class="ct-ligacao" data-toca="rascunho" data-click="txAbrirRetencao()">${outra?'Quem te paga reteve IRS?':'O inquilino reteve IRS?'}</button></div>`}
@@ -1745,7 +1745,7 @@ function txParteHtml(t){
   const ops=imi?[[0,'É o IMI do prédio todo','repartido pela quota de cada dono'+pct],[1,'É a minha nota de IMI','a que as Finanças te mandaram, já pela tua quota: conta inteira para quem a pagou']]
     :[[0,'É o total da casa','a Declaração conta a quota de cada dono'+pct],[1,'É só a minha parte','conta inteira para quem a pagou, sem a cortar pela quota']];
   const v=porResponder?'':minha?'1':'0';
-  return `<div class="mov-campo"><span class="flabel" id="t_parteL">${imi?'Esta nota de IMI':'Este valor'}${imi&&!t._edit?' <span class="req">*</span>':''}</span><input type="hidden" id="t_notaPropria" value="${v}">
+  return `<div class="mov-campo"><span class="flabel" id="t_parteL">${imi?'Esta nota de IMI':'Este valor'}${imi&&!t._edit?' <span class="req">*</span>':''}</span><input type="hidden" id="t_notaPropria" value="${esc(v)}">
     <div class="seg c2" id="t_parte" role="radiogroup" aria-labelledby="t_parteL">${ops.map(([k,l,sb])=>{const on=v===String(k);
       return `<button type="button" class="opt${on?' on':''}" role="radio" aria-checked="${on}" data-toca="rascunho" data-click="txParte(${k})"><b>${esc(l)}</b><small>${esc(sb)}</small></button>`}).join('')}</div></div>`;
 }
@@ -1817,7 +1817,7 @@ function splitSect(ows){
     <label class="mov-rot-fraco">Como se divide${sel('t_split',mode,SPLIT_MODES.map(m=>({v:m[0],label:m[1]})),'onSplitSel','rascunho')}</label>
     ${(mode==='quota'||mode==='equal')?'':`<div class="form u-g-7px">${ows.map(o=>`<div class="ownrow"><span class="avatar u-w-30px u-h-30px u-fs-11px u-fx-0-0-30px">${esc(initials(o.name))}</span>
       <span class="nm">${esc(rotuloDoDono(o,ows.length))}</span>
-      <input id="t_sp_${o.id}" type="text" inputmode="decimal" class="u-w-84px u-fx-0-0-84px" value="${parts[o.id]!=null&&parts[o.id]!==''?dec(parts[o.id]):''}" placeholder="Ex: ${exemploDaParte(mode)}" aria-label="Parte de ${esc(o.name)}" data-input="refreshSplit()" autocomplete="off">
+      <input id="t_sp_${esc(o.id)}" type="text" inputmode="decimal" class="u-w-84px u-fx-0-0-84px" value="${parts[o.id]!=null&&parts[o.id]!==''?esc(dec(parts[o.id])):''}" placeholder="Ex: ${exemploDaParte(mode)}" aria-label="Parte de ${esc(o.name)}" data-input="refreshSplit()" autocomplete="off">
       <span class="pc">${mode==='pct'?'partes':mode==='percent'?'%':'€'}</span></div>`).join('')}</div>`}
     <div id="splitHint" class="mov-divisao-dica" aria-live="polite">${splitHint(ows)}</div>
     ${mode!=='quota'&&(t.kind==='income'||t.kind==='expense')&&t.notaPropria!==true?`<div class="hint">${esc(TX_IRS_QUOTA)}</div>`:''}</div>`;
@@ -1931,7 +1931,7 @@ function psplitSect(){
     ${perm?`<div class="hint u-mt-n6px">${esc(perm)}</div>`:''}
     ${['equal','value','purchase'].indexOf(mode)>-1?'':`<div class="form u-g-7px">${ps.map(p=>`<div class="ownrow"><span class="avatar u-w-30px u-h-30px u-fs-11px u-fx-0-0-30px">${ic('building',15)}</span>
       <span class="nm">${esc(p.name)}</span>
-      <input id="t_pp_${p.id}" type="text" inputmode="decimal" class="u-w-84px u-fx-0-0-84px" value="${parts[p.id]!=null&&parts[p.id]!==''?dec(parts[p.id]):''}" placeholder="Ex: ${exemploDaParte(mode)}" aria-label="Parte de ${esc(p.name)}" data-input="refreshPsplit()" autocomplete="off">
+      <input id="t_pp_${esc(p.id)}" type="text" inputmode="decimal" class="u-w-84px u-fx-0-0-84px" value="${parts[p.id]!=null&&parts[p.id]!==''?esc(dec(parts[p.id])):''}" placeholder="Ex: ${exemploDaParte(mode)}" aria-label="Parte de ${esc(p.name)}" data-input="refreshPsplit()" autocomplete="off">
       <span class="pc">${mode==='pct'?'partes':mode==='percent'?'%':'€'}</span></div>`).join('')}</div>`}
     <div id="psplitHint" class="mov-divisao-dica" aria-live="polite">${psplitHint()}</div></div>`;
 }
@@ -2072,10 +2072,10 @@ function loanHint(){
     <div class="row-between u-ai-center u-mb-2px"><span class="small"><b>Distribuição do montante</b></span>
       <button class="btn sm${t._splitTouched?'':' u-d-none'} u-fx-0-0-auto u-p-6px-9px" id="lh_reset" data-toca="rascunho" data-click="onLoanReset()" title="Repor a prestação calculada na hipoteca">${ic('clock',14)} Repor</button></div>
     <div class="stat u-ai-center"><span>Juros (€)</span>
-      <input class="statin" id="t_int" type="text" inputmode="decimal" value="${dec(int.toFixed(2))}" data-input="onLoanSplit('int')" autocomplete="off"></div>
+      <input class="statin" id="t_int" type="text" inputmode="decimal" value="${esc(dec(int.toFixed(2)))}" data-input="onLoanSplit('int')" autocomplete="off"></div>
     <div class="stat u-ai-center"><span>Imposto do selo (${dec(db.settings.stampPct??4)}%)</span><b id="lh_stamp">${euro2(st)}</b></div>
     <div class="stat u-b-0 u-ai-center"><span>Abate ao capital (€)</span>
-      <input class="statin pos" id="t_cap" type="text" inputmode="decimal" value="${dec(Math.max(0,cap).toFixed(2))}" data-input="onLoanSplit('cap')" autocomplete="off"></div>
+      <input class="statin pos" id="t_cap" type="text" inputmode="decimal" value="${esc(dec(Math.max(0,cap).toFixed(2)))}" data-input="onLoanSplit('cap')" autocomplete="off"></div>
     <div class="hint" id="loanLeft">${loanLeftTxt(l,int,st,cap,0,amt,avail)}</div></div>`;
 }
 // Linha por baixo da distribuição: quanto fica em dívida depois deste pagamento,

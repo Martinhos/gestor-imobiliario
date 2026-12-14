@@ -41,6 +41,7 @@ import {
   servicosDesligados, kindsDesligados, userKindsDesligados, casaDesligada, servicoDoKind, FRASE_DESLIGADO,
 } from './servicos.js';
 import { badId, cleanData, tooBig, now } from './http.js';
+import { camposComTipoErrado, fraseTipoErrado } from './tipos-dos-campos.js';
 
 // O que as escritas de um pedido partilham: os serviços desligados desta
 // conta, lidos UMA vez (com o fecho dos que os requerem), o acesso a cada
@@ -632,11 +633,17 @@ async function prenderAnexos(e, anexos) {
 
 /* Valida uma operação { op: 'put'|'del', scope: 'house'|'record'|'user',
    houseId, kind, id, data, base? } sozinha: ids pela forma de badId, o corpo
-   e a base por cleanData — o id da linha manda — e tooBig. A base (um
-   objeto: os campos que o cliente mudou, como os leu) vale nos três âmbitos;
+   e a base por cleanData — o id da linha manda — e tooBig; num put, os
+   campos conhecidos de número e de data têm de o ser
+   (tipos-dos-campos.js:camposComTipoErrado), para um registo não trazer
+   HTML onde a app espera um número ou uma data (KAN-462); a recusa é um
+   422, que o cliente larga sem voltar a tentar (nucleo.js:
+   recusaPorValidacao). A base (um objeto: os campos que o cliente mudou,
+   como os leu) vale nos três âmbitos;
    sem ela, ou com null, a fusão é a de sem base.
    Recebe: op — a operação (o data é limpo no próprio sítio).
-   Devolve: { res } com a recusa (400/413), ou a operação normalizada
+   Devolve: { res } com a recusa (400; 422 com a frase quando é um campo de
+   número ou de data; 413), ou a operação normalizada
    { put, scope, houseId, kind, id, data, base } — numa casa, kind 'house' e
    id = houseId. */
 function validarOp(op) {
@@ -650,6 +657,8 @@ function validarOp(op) {
     op.data = cleanData(op.data, op.scope === 'house' ? String(op.houseId) : String(op.id));
     if (!op.data) return nao(400);
     if (tooBig(op.data)) return nao(413);
+    const mal = camposComTipoErrado(op.scope === 'house' ? 'house' : String(op.kind), op.data);
+    if (mal.length) return { res: { ok: false, status: 422, error: fraseTipoErrado(mal) } };
   }
   let base;
   if (put && op.base != null) {

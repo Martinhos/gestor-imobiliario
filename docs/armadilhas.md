@@ -784,3 +784,11 @@ O script tem um `__name` que só devolve a função e dá às renomeadas o nome 
 `testes/guias-pesquisa-cliente.test.js` dá-lhe as funções como o esbuild as deixa e corre-o (a reprodução é à mão: a
 bateria do CI corre sem dependências, e um `import 'esbuild'` num teste parte o CI). Um código novo que se sirva pelo
 `.toString()` faz o mesmo, e prova-se no wrangler dev, não só no Node.
+
+## O dec() não escapa, e o ctKv já escapa
+`dec(x)` só troca o ponto pela vírgula: um texto com `"` ou `<` sai igual. Num `value="…"` ou num texto, é
+`esc(dec(x))`. O testes/seguranca-xss.test.js falha se um `value="${…}"` de web/app ou web/cloud não passar pelo
+`esc()`.
+
+O `ctKv` já escapa: passar-lhe `esc(x)` escapa duas vezes (o `&amp;` aparece no ecrã), e o teste falha. HTML de
+propósito vai pelo `ctKvHtml`, e a chamada nova entra na lista revista do teste, com a razão.

@@ -836,7 +836,7 @@ function fiscoSituacaoCard(r,aberto){
       `<button type="button" class="${s.minhaLetra===x?'on':''}" aria-pressed="${s.minhaLetra===x}" data-toca="dados" data-click="fiscoSetSituacao(${ano},'minhaLetra','${x}')">${x}</button>`).join('')}</div></div>${fisAjudaBtn('letra',ano)}</div>`;
     /* o caso de agora, curto: sem cônjuge escolhido (nem os bens comuns), só as minhas rendas */
     const caso=!escolhido&&cands.length&&!fiscoBensComuns(s)?`<p class="hint fis-sit-nota">Sem cônjuge escolhido, entram só as tuas rendas.</p>`:'';
-    conj=`<p class="lbl fis-sit-lbl">Na declaração conjunta</p><input type="hidden" id="fiscoSitAno" value="${ano}">${campo}${caso}${comuns}${letra}`;
+    conj=`<p class="lbl fis-sit-lbl">Na declaração conjunta</p><input type="hidden" id="fiscoSitAno" value="${esc(ano)}">${campo}${caso}${comuns}${letra}`;
   }
   const herdada=s.deAno&&s.deAno!==String(ano)?`<p class="hint fis-sit-nota">A situação de ${ano} vem de ${esc(s.deAno)}: o que mudares aqui vale a partir de ${ano}.</p>`:'';
   /* aberto: o que se pediu, senão o estado da página; sem nenhum dos dois,
