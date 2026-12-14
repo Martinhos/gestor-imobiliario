@@ -2,7 +2,7 @@
 // por HTTP e nós respondemos. Duas vistas — quem programa trata dos pedidos
 // e dos erros, quem opera vê o consumo da infraestrutura.
 
-import { dailyReport, usageFields } from './notify.js';
+import { dailyReport, usageFields, textoSemMarkdown, blocoDeCodigo } from './notify.js';
 import { lerAcessos, guardarAcessos, origemDoAcesso, excecoesDoMenu } from './acessos.js';
 import {
   PODEM_TUDO, SO_MASTER, PERMISSOES,
@@ -149,8 +149,8 @@ export function comandosDe(pap, acessos) {
 // Devolve: o objeto embed do Discord, pronto a ir numa resposta.
 function ticketEmbedFull(t) {
   return {
-    title: (t.kind === 'problema' ? '🐞 ' : '💡 ') + cut(t.subject, 90),
-    description: cut(t.body, 1500),
+    title: (t.kind === 'problema' ? '🐞 ' : '💡 ') + textoSemMarkdown(t.subject, 90),
+    description: textoSemMarkdown(t.body, 1500),
     color: t.status === 'concluido' ? 0x9aa7a1 : (t.kind === 'problema' ? 0xb94a48 : 0x2f7d5b),
     fields: [
       { name: 'Estado', value: ESTADOS[t.status] || t.status, inline: true },
@@ -159,7 +159,7 @@ function ticketEmbedFull(t) {
       { name: 'Aberto em', value: new Date(t.created_at).toISOString().slice(0, 16).replace('T', ' '), inline: true },
     ].concat(
       t.versao ? [{ name: 'Versão da app', value: 'v' + t.versao, inline: true }] : [],
-      t.context ? [{ name: 'Onde', value: cut(t.context, 200), inline: true }] : [],
+      t.context ? [{ name: 'Onde', value: textoSemMarkdown(t.context, 200), inline: true }] : [],
       t.reply ? [{ name: 'Resposta enviada', value: cut(t.reply, 900) }] : []
     ),
     footer: { text: 'id ' + t.id },
@@ -274,8 +274,8 @@ async function cmdPedidos(env, opts, pap) {
   }
   return reply('', rows.map(function (t) {
     return {
-      title: (ICONE[t.category] || '🐞 ') + cut(t.subject, 90) + (t.n > 1 ? '  ×' + t.n : ''),
-      description: cut(t.body, 300),
+      title: (ICONE[t.category] || '🐞 ') + textoSemMarkdown(t.subject, 90) + (t.n > 1 ? '  ×' + t.n : ''),
+      description: textoSemMarkdown(t.body, 300),
       color: COR[t.category] || 0xb94a48,
       footer: { text: (CATS[t.category] || t.category) + ' · ' + ESTADOS[t.status] + ' · ' + t.id.slice(0, 8) },
     };
@@ -415,9 +415,9 @@ async function cmdErros(env, opts) {
     rows.map(function (r) {
       const varios = r.pessoas > 1;
       return {
-        title: (varios ? '🔴 ' : '⚠️ ') + cut(r.subject, 88) +
+        title: (varios ? '🔴 ' : '⚠️ ') + textoSemMarkdown(r.subject, 88) +
           (r.n > 1 ? '  ×' + r.n : '') + (varios ? '  · ' + r.pessoas + ' pessoas' : ''),
-        description: '```' + cut(r.body || '—', 400) + '```',
+        description: blocoDeCodigo(r.body || '—', 400),
         color: r.status === 'concluido' ? 0x2f7d5b : (varios ? 0xb94a48 : 0xd6a34a),
         footer: {
           text: [
