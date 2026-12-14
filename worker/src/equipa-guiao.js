@@ -201,12 +201,17 @@ var chip = function (html, ligado, acao) {
 /* fetch com as regras da casa: cookies de sessão, resposta lida como JSON,
    um 401 recarrega a página (a sessão morreu, volta-se ao ecrã de entrada)
    e qualquer outro falhanço vira Error com a mensagem do servidor e o
-   estado HTTP em e.status (o rasto diz um 403 em palavras)
+   estado HTTP em e.status (o rasto diz um 403 em palavras). Todos os pedidos
+   levam o X-Rendorium-Equipa: o servidor recusa uma escrita sem ele
+   (equipa.js:escritaSemCliente), e é o que a distingue de um formulário
+   HTML, que não manda cabeçalhos
    Recebe: rota — o caminho da API (string, ex.: /api/equipa/pedidos);
    opcoes (opcional) — opções do fetch (método, cabeçalhos, corpo).
    Devolve: Promise com o JSON da resposta; rejeita com Error quando o pedido falha. */
 function pedir(rota, opcoes) {
-  return fetch(rota, Object.assign({ credentials: 'same-origin' }, opcoes || {}))
+  var o = Object.assign({ credentials: 'same-origin' }, opcoes || {});
+  o.headers = Object.assign({}, o.headers || {}, { 'X-Rendorium-Equipa': '1' });
+  return fetch(rota, o)
     .then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (r.status === 401) { location.reload(); throw new Error('sessão terminada'); }
