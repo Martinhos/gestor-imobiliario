@@ -83,7 +83,7 @@ const PASSOS = passos(DEPLOY, 'deploy');
 /* O que mexe em alguma coisa fora do runner: a conta da Cloudflare, o
    repositório, o Discord. Nada disto pode acontecer antes de se saber que os
    testes deste commit passaram. */
-const EFEITOS = /terraform (?:plan|apply)|wrangler@4 (?:d1|deploy|rollback)|git push|discord-register/;
+const EFEITOS = /terraform (?:plan|apply)|npx wrangler (?:d1|deploy|rollback)|git push|discord-register/;
 
 describe('o deploy espera pelos testes', () => {
   // achado A.7-1
@@ -234,7 +234,7 @@ describe('depois de publicar, confirma-se', () => {
   // achado A.7-4
   test('o passo a seguir ao deploy confere a versão acabada de gerar, e há um recuo escrito', () => {
     const gera = onde(PASSOS, /node scripts\/versao\.js/);
-    const publica = onde(PASSOS, /npx wrangler@4 deploy /);
+    const publica = onde(PASSOS, /npx wrangler deploy /);
     const confirma = onde(PASSOS, /node scripts\/entrega\.js publicacao "\$APP_URL"/);
     assert.ok(gera >= 0 && publica > gera && confirma === publica + 1, 'gera a versão → publica → confirma logo a seguir');
     assert.equal(PASSOS[confirma].id, 'confirmar');
@@ -242,10 +242,10 @@ describe('depois de publicar, confirma-se', () => {
     assert.match(esc, /APP_URL=https:\/\/app\.rendorium\.com/, 'produção confere o endereço canónico');
     assert.match(esc, /APP_URL=https:\/\/dev\.rendorium\.com/, 'e o dev o dele');
 
-    const recuo = PASSOS[onde(PASSOS, /wrangler@4 rollback/)];
+    const recuo = PASSOS[onde(PASSOS, /npx wrangler rollback/)];
     assert.ok(recuo, 'há um passo de recuo');
     assert.match(recuo.if, /^failure\(\) && steps\.confirmar\.outputs\.veredicto == 'avaria'$/, 'só quando o worker novo responde com erro');
-    assert.match(recuo.run, /wrangler@4 rollback --yes --message "[^"]+" \$ENV_FLAG/, 'no ambiente certo, sem perguntar');
+    assert.match(recuo.run, /npx wrangler rollback --yes --message "[^"]+" \$ENV_FLAG/, 'no ambiente certo, sem perguntar');
 
     const readme = ler('README.md');
     const sec = readme.slice(readme.indexOf('## Se uma publicação correu mal'));
@@ -629,9 +629,9 @@ describe('os segredos', () => {
     const comPut = PASSOS.filter((p) => /secret (?:put|bulk)/.test(p.run || '')).map((p) => p.name);
     assert.deepEqual(comPut, [], 'um secret put por segredo era uma versão do worker por segredo');
     const junta = onde(PASSOS, /Juntar os segredos/, 'name');
-    const publica = onde(PASSOS, /npx wrangler@4 deploy /);
+    const publica = onde(PASSOS, /npx wrangler deploy /);
     assert.ok(junta >= 0 && publica === junta + 1, 'junta-os e publica-os com o worker, a seguir');
-    assert.match(PASSOS[publica].run, /npx wrangler@4 deploy \$ENV_FLAG --secrets-file "\$SEGREDOS"/, 'o código e os segredos numa versão');
+    assert.match(PASSOS[publica].run, /npx wrangler deploy \$ENV_FLAG --secrets-file "\$SEGREDOS"/, 'o código e os segredos numa versão');
     assert.match(PASSOS[publica].run, /trap 'rm -f "\$SEGREDOS"' EXIT/, 'e o ficheiro apaga-se, corra bem ou mal');
     assert.match(PASSOS[junta].run, /umask 077/, 'o ficheiro só é legível pelo runner');
     assert.match(PASSOS[junta].run, /eval "alt=\\"\\\$\{\$\{nome\}_DEV:-\}\\""/, 'no dev, o _DEV do mesmo nome continua a mandar');

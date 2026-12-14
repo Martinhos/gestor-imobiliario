@@ -210,6 +210,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · Terminar sessão pergunta se o aparelho é teu (KAN-452)
 - 2026-12-14 · O teto da FINE por ambiente (KAN-378)
 - 2026-12-14 · Sem «Ver planeados», as despesas fixas não saem do servidor (KAN-449)
+- 2026-12-14 · O token de deploy só no passo que o usa, e as ações presas por SHA (KAN-448)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6139,3 +6140,17 @@ avaliação»). O servidor deixou de os mandar e de os gravar a quem não os pod
 ver, e o formulário do imóvel deixou de mostrar esses campos a esse cargo:
 vazios, pareciam valores. O 6A, que pedia a data de aquisição, já não a pede a
 quem não a vê (o servidor guarda a do dono).
+
+## 2026-12-14 · O token de deploy só no passo que o usa, e as ações presas por SHA (KAN-448)
+A auditoria de segurança de 2026-12-10 achou o `CLOUDFLARE_API_TOKEN`, que
+manda na conta inteira, no `env:` do job do deploy: todos os passos o liam,
+incluindo ações de terceiros presas por etiqueta (o `setup-gradle`, o
+`setup-terraform`) e o build do Gradle. Num repositório público, quem tomasse
+uma dessas etiquetas corria código dentro do deploy com o token no ambiente. O
+token passou para o `env:` dos passos que falam com a Cloudflare, todas as
+ações dos cinco workflows ficaram presas pelo SHA do commit (com a versão em
+comentário, para o Dependabot), e o wrangler passou a ser o do lock (`npm ci`
+no deploy) em vez de `npx wrangler@4`. O id da conta foi com o token: não é
+uma credencial, mas é um segredo do GitHub e só lhe faz falta quem fala com a
+Cloudflare. Restringir o próprio token ao mínimo é na Cloudflare, e ficou com
+o Martinho.
