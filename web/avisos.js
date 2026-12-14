@@ -46,6 +46,7 @@ var AVISOS = [
           'Ao terminar sessão, a app pergunta se o aparelho é teu: se não for, os teus dados saem dele (continuam na tua conta), e o que ainda não tinha chegado à conta é enviado antes.',
           'Se alguém tentar muitas vezes entrar na tua conta, continuas a entrar no telemóvel e no computador onde já entraste antes.',
           '«Recusar e apagar a conta», no ecrã dos termos novos, pede agora a palavra-passe, como o «Apagar a minha conta» das Definições.',
+          'Repor a palavra-passe pela ligação do email confirma também o teu email.',
         ],
       },
       {

@@ -223,12 +223,16 @@ export async function rotasAuth(c) {
       : null;
     if (!linha) return err(410, 'Essa ligação já foi usada ou expirou. Pede outra no ecrã de entrada.');
     const { hash, salt, v } = await palavraNova(env, pass);
-    // trocar a palavra-passe termina as sessões todas (se foi um estranho a
-    // pedir a troca, as sessões dele morrem aqui) e as outras ligações por usar
+    /* trocar a palavra-passe termina as sessões todas (se foi um estranho a
+       pedir a troca, as sessões dele morrem aqui) e as outras ligações por
+       usar. E confirma o email (KAN-375): abrir a ligação prova que a pessoa
+       recebe os emails deste endereço, como a ligação de confirmar; uma conta
+       já confirmada guarda a data que tinha. */
     await env.DB.batch([
       env.DB.prepare(
-        'UPDATE users SET pass_hash = ?, pass_salt = ?, pass_v = ?, sess_epoch = COALESCE(sess_epoch, 0) + 1 WHERE id = ?'
-      ).bind(hash, salt, v, linha.user_id),
+        'UPDATE users SET pass_hash = ?, pass_salt = ?, pass_v = ?, sess_epoch = COALESCE(sess_epoch, 0) + 1, ' +
+        'email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?'
+      ).bind(hash, salt, v, agora, linha.user_id),
       env.DB.prepare('UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL').bind(agora, linha.user_id),
     ]);
     /* quem abriu a ligação do email provou que é o dono: o aparelho fica
