@@ -214,6 +214,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · A APK deixa de entrar nas cópias de segurança do Android (KAN-368)
 - 2026-12-14 · «Mudar email» no back office deixa o email por confirmar (KAN-457)
 - 2026-12-14 · Sem listas de papéis, ninguém tem papel na equipa (KAN-377)
+- 2026-12-14 · Um travão conta e decide numa instrução só (KAN-466)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6204,3 +6205,12 @@ um aviso nos registos («nenhuma lista … configurada»). Para as provas no
 servidor local, e só fora de produção (com `ENV_NAME`), `wrangler dev --var
 EQUIPA_SEM_LISTAS:master` repõe o comportamento antigo. O CI não usa o back
 office, por isso não precisa de nada.
+
+## 2026-12-14 · Um travão conta e decide numa instrução só (KAN-466)
+A auditoria de segurança de 2026-12-10 mandou 40 tentativas de entrada em
+paralelo: as 40 foram avaliadas e nenhuma abriu o ticket de segurança, porque
+o rateLimit lia o contador e escrevia-o em dois passos, e o ticket só saía
+quando o contador dava exatamente o limite. Agora é um INSERT … ON CONFLICT DO
+UPDATE … RETURNING só (worker/src/lib/limites.js:rateLimit): das 40, passam 10
+e 30 levam 429, e a escrita que chega ao limite mais um abre o ticket, uma vez
+por janela.

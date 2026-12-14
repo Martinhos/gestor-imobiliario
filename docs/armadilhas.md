@@ -870,3 +870,9 @@ de um relato, o «Onde», o assunto e o corpo de um pedido, o nome) passa por `t
 cada carácter de markdown com uma barra, o «://» incluído, para um endereço solto não virar ligação. As mensagens de
 erro vão em `blocoDeCodigo`, que troca as crases do texto por «ˋ» (U+02CB) para o bloco não fechar a meio. Os rodapés
 (`footer.text`) não leem markdown e ficam como estão.
+
+## Um travão é um passo só
+Contar e decidir num travão é uma instrução só na D1 (worker/src/lib/limites.js:rateLimit, um `INSERT … ON CONFLICT DO
+UPDATE … WHERE … RETURNING`). Ler o contador e escrevê-lo em dois passos deixa uma rajada ler o mesmo número em todos
+os pedidos e passar toda. O contador para no limite mais um: a escrita que lá chega é a primeira recusa da janela, e
+só ela abre o ticket de segurança.

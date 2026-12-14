@@ -32,24 +32,15 @@ async function contador(env, k) {
   return r ? r.n : null;
 }
 
-// Põe a base a contar as instruções que podem escrever (cada run(), também
-// as de um batch); as leituras (first, all) não contam.
-// Recebe: env — troca-se-lhe o DB por um que conta.
+// Põe a base a contar as linhas que muda a partir de agora (o total_changes
+// do SQLite): um INSERT … ON CONFLICT DO UPDATE … RETURNING que não muda
+// nada (o WHERE já não casa) não conta, seja qual for a forma de o chamar.
+// Recebe: env — a base de testes/lib/bd.js.
 // Devolve: { escritas } — o contador, vivo.
 function aContar(env) {
-  const real = env.DB;
-  const c = { escritas: 0 };
-  env.DB = {
-    _db: real._db,
-    batch: (stmts) => real.batch(stmts),
-    prepare(sql) {
-      const q = real.prepare(sql);
-      const run = q.run;
-      q.run = async () => { c.escritas++; return run(); };
-      return q;
-    },
-  };
-  return c;
+  const total = () => Number(env.DB._db.prepare('SELECT total_changes() AS n').get().n);
+  const base = total();
+  return { get escritas() { return total() - base; } };
 }
 
 // Esgota a chave até à primeira recusa (inclusive).
@@ -175,14 +166,12 @@ describe('um limite atingido abre um ticket de segurança', () => {
     };
     assert.deepEqual(await ateRecusar({ DB: semTickets }, 'grpc:U7', 2, 3600), [true, true, false]);
     assert.equal(await rateLimit({ DB: semTickets }, 'grpc:U7', 2, 3600), false);
-    // a escrita condicionada do contador em baixo: recusa na mesma, sem lançar
-    const semUpdate = {
-      prepare(sql) {
-        if (/UPDATE rate_limits SET n = n \+ 1 WHERE k = \? AND n = \?/.test(sql)) throw new Error('em baixo');
-        return real.prepare(sql);
-      },
+    // o contador em baixo a meio da janela (a escrita rebenta): deixa passar, sem lançar
+    assert.deepEqual(await ateRecusar(env, 'up:U6', 2, 3600), [true, true, false]);
+    const semContador = {
+      prepare(sql) { if (/INSERT INTO rate_limits/.test(sql)) throw new Error('em baixo'); return real.prepare(sql); },
     };
-    assert.deepEqual(await ateRecusar({ DB: semUpdate }, 'up:U6', 2, 3600), [true, true, false]);
+    assert.equal(await rateLimit({ DB: semContador }, 'up:U6', 2, 3600), true);
     // a base inteira em baixo: deixa passar, como sempre
     assert.equal(await rateLimit({ DB: { prepare() { throw new Error('em baixo'); } } }, 'w:U5', 1, 900), true);
   });
