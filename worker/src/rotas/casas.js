@@ -5,7 +5,7 @@ import { rateLimit } from '../lib/limites.js';
 import {
   participantsOf, acessoACasa, redistribuirQuotas, avisoDeSaida,
   gravarCasa, comCasaFresca, casaMudou, FRASE_CASA_MUDOU,
-  convitesSemCasa, SAIU_DA_CASA,
+  convitesSemCasa, SAIU_DA_CASA, anexosAoDono,
   aplicarQuotas, acertarQuotas, validarFora, diaValido, diaEmLisboa, estadoDasQuotas, fecharQuotasHoje,
   DESDE_SEMPRE, fracoesDasQuotas, quotasIguais,
 } from '../lib/acesso.js';
@@ -50,7 +50,8 @@ function semCargoNaCasa(env, houseId, userId, ownerId) {
 
 /* Um colaborador sai de UMA casa: o cargo dele nela desaparece (de qualquer
    linha de colaborador sua com este dono), as linhas que fiquem sem casas
-   saem, e o dono recebe um aviso 'colab.sair'. As outras casas do mesmo
+   saem, e o dono recebe um aviso 'colab.sair'. Os anexos que carregou para
+   a casa passam ao dono (acesso.js:anexosAoDono). As outras casas do mesmo
    dono ficam como estavam. Tudo num lote; a auditoria depois.
    Recebe: env — o ambiente do worker; me — quem sai (da sessão); houseId —
    a casa; ownerId — o dono; houseName — o nome, lido antes de escrever.
@@ -61,6 +62,8 @@ async function sairComoColaborador(env, me, houseId, ownerId, houseName) {
     semCargoNaCasa(env, houseId, me.id, ownerId),
     colabOrfaos(env, me.id, ownerId),
     avisoDeSaida(env, ownerId, 'colab.sair', houseId, houseName, me, t),
+    // os anexos que deixou na casa passam ao dono (acesso.js:anexosAoDono)
+    anexosAoDono(env, [houseId]),
   ]);
   await auditar(env, quemSou(me), 'colab.sair', ownerId, houseId);
   return json({ ok: true, como: 'colaborador' });
@@ -77,7 +80,8 @@ async function sairComoColaborador(env, me, houseId, ownerId, houseName) {
    só esperava pelo sim dele passa logo a seguir (passarSeTodosAceitaram). A quota dele vai para os que ficam, na proporção das deles
    (redistribuirQuotas), ownerIds fica com os que ficam, a proposta pendente
    apaga-se (já não bate com os participantes), e cada um dos que ficam
-   recebe um aviso 'casa.sair'. Os saldos seguem as quotas novas; o IRS
+   recebe um aviso 'casa.sair'. Os anexos que carregou para a casa passam ao
+   dono (acesso.js:anexosAoDono). Os saldos seguem as quotas novas; o IRS
    segue-as a partir de hoje — as de antes vão para o quotasHist da casa até
    ontem (acesso.js:fecharQuotasHoje), e a Declaração de cada um continua
    com elas nos dias em que valiam (D29).
@@ -155,6 +159,9 @@ async function sairDaCasaUmaVez(env, me, houseId, ownerId) {
   // a casa primeiro: se outra escrita a mudou, a recusa desfaz o lote inteiro
   if (data) stmts.unshift(gravarCasa(env, houseId, casa.rev, { data: JSON.stringify(data) }, t));
   ficam.forEach((u) => stmts.push(avisoDeSaida(env, u, 'casa.sair', houseId, casa.name, me, t)));
+  // no fim do lote, com as partilhas e o cargo já fora: os anexos que
+  // carreguei para a casa passam ao dono dela (acesso.js:anexosAoDono)
+  stmts.push(anexosAoDono(env, [houseId]));
   await env.DB.batch(stmts);
   return { quotas, porGrupo: !!porGrupo };
 }

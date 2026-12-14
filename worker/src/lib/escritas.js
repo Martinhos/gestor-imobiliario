@@ -34,7 +34,7 @@
 import { linkFiles, fileIdsIn } from '../files.js';
 import {
   acessoACasa, acessosACasas, regraDoRegisto, planeadoAGravar, apagarCasa, preserveOwnership,
-  gravarCasa, comCasaFresca, casaMudou, FRASE_CASA_MUDOU,
+  gravarCasa, comCasaFresca, casaMudou, FRASE_CASA_MUDOU, anexosAoDono,
 } from './acesso.js';
 import { fundirCasa, fundirCasaComBase, fusaoIguais, fusaoObjeto, fraseRecusa, temPerm } from './permissoes.js';
 import {
@@ -281,7 +281,8 @@ function escreverCasa(e, o, linha) {
 /* Depois de a ficha de uma casa ficar gravada (ou de se ver que não havia
    nada a gravar): o contexto passa a saber a ficha nova (os registos do
    mesmo pedido olham para a data de compra dela), quem cria fica dono, e os
-   anexos da ficha entram no lote dos anexos.
+   anexos da ficha entram no lote dos anexos — com os de quem já não chega a
+   uma casa que ressuscita, que passam ao dono (acesso.js:anexosAoDono).
    Recebe: e — o contexto; o — a operação; d — a decisão de escreverCasa;
    anexos — a lista das instruções do linkFiles do pedido.
    Devolve: promessa de nada. */
@@ -293,6 +294,9 @@ async function casaGravada(e, o, d, anexos) {
   });
   if (d.criada) e.acessos.set(o.houseId, { ok: true, owner: true, coowner: false, collab: null, ownerId: e.me.id });
   anexos.push(...(await instrucoesDosAnexos(e.env, o.houseId, d.dados, 'house', o.houseId, e.me.id, d.estrito)));
+  // a casa que volta do «Anular» volta sem as partilhas e os cargos (apagarCasa):
+  // os anexos que outros lá deixaram passam ao dono, no lote dos anexos
+  if (d.criada && antes) anexos.push(anexosAoDono(e.env, [o.houseId]));
 }
 
 /* As fichas de imóveis de um pedido: decididas com as linhas e os acessos

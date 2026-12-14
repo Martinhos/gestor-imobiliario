@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 114,
+    data: '2026-12-14',
+    titulo: 'Os teus dados mais protegidos',
+    seccoes: [
+      {
+        titulo: 'Colaboradores e cargos',
+        afeta: ['colaboradores'],
+        itens: [
+          'Os anexos que um colaborador juntou aos teus imóveis ficam contigo quando ele deixa de colaborar.',
+        ],
+      },
+    ],
+  },
+  {
     v: 113,
     data: '2026-12-09',
     titulo: 'Contratos inativos',

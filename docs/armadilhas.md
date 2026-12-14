@@ -158,17 +158,19 @@ ser gravado (`linkFiles`), e aí o anexo passa a seguir a regra dele. Não
 «corrigir» o ramo `rk === ''` para cair em file.view: era assim, e mostrava
 os CC digitalizados a quem só marca visitas. Pela mesma razão, o filtro do
 `linkFiles` depende de quem grava (o `estrito` que os chamadores passam
-como `!!acesso.collab`): dono e comproprietário movem os anexos deles, os
-soltos e qualquer anexo já nesta casa — é assim que os anexos antigos sem
-kind ganham kind ao regravar o registo, incluindo os que o OUTRO
-comproprietário carregou; um colaborador só move os dele, os soltos, ou os
-já presos a ESTE registo pelo tuplo completo (casa, kind, id), o mesmo que
+como `!!acesso.collab`): dono e comproprietário movem os anexos que eles
+próprios carregaram e qualquer anexo já nesta casa — é assim que os anexos
+antigos sem kind ganham kind ao regravar o registo, incluindo os que o OUTRO
+comproprietário carregou; um colaborador só move os dele e os já presos a
+ESTE registo pelo tuplo completo (casa, kind, id), o mesmo que
 `regraDosAnexos` compara. Comparar só (casa, id) não chega: os ids de
 registo são do cliente e repetem-se entre kinds — um tx com o id da ficha
 do inquilino (ou o da casa, que qualquer colaborador conhece) re-etiquetava
-o CC (ou o documento da hipoteca) para um kind que o cargo lê. E juntar
-anexos a um registo exige file.add (`regraDosAnexos`), mesmo quando o anexo
-foi carregado solto, sem `?casa=`.
+o CC (ou o documento da hipoteca) para um kind que o cargo lê. Um anexo
+solto só se prende pela mão de quem o carregou (files.js:linkFiles), e um
+anexo de outra casa só sai de lá pela mão de quem o carregou e ainda chega a
+ela (acesso.js:chegaACasaSQL). E juntar anexos a um registo exige file.add
+(`regraDosAnexos`), mesmo quando o anexo foi carregado solto, sem `?casa=`.
 
 ## Confirmar um planeado alheio não é reescrevê-lo
 rec.add é «Adicionar e confirmar planeados», e confirmar o planeado do dono
@@ -792,3 +794,21 @@ bateria do CI corre sem dependências, e um `import 'esbuild'` num teste parte o
 
 O `ctKv` já escapa: passar-lhe `esc(x)` escapa duas vezes (o `&amp;` aparece no ecrã), e o teste falha. HTML de
 propósito vai pelo `ctKvHtml`, e a chamada nova entra na lista revista do teste, com a razão.
+
+## O anexo solto é de quem o carregou, o preso segue a casa
+Um anexo (a linha em `files`) tem duas vidas. Solto (`house_id` NULL: subiu antes de o registo que o refere chegar ao
+servidor), só quem o carregou o lê, troca, apaga e prende (files.js:acessoAoAnexo). Preso a uma casa, decide a casa,
+para toda a gente — quem o carregou incluído: sem acesso a ela (acesso.js:acessoACasa) não o lê, não o troca, não o
+apaga, não o renomeia nem o leva para uma casa sua. Numa casa apagada fica só com o criador dela, para o «Anular» a
+trazer inteira.
+
+Por isso, cada caminho que tira a alguém o acesso a uma casa passa ao dono os anexos que essa pessoa lá carregou
+(acesso.js:anexosAoDono): o colaborador removido ou que sai, a casa que sai da lista dele, a ligação cortada, a
+partilha tirada e as saídas de um grupo (todas acabam em conexoes.js:fecharQuotasDeQuemSaiu), as duas saídas pela
+ficha do imóvel (casas.js:sairComoColaborador, casas.js:sairDaCasaUmaVez) e a casa que volta do «Anular» sem as
+partilhas nem os cargos (escritas.js:casaGravada). Um caminho novo que tire o acesso chama o `anexosAoDono` no fim do
+lote, depois das linhas que o tiram: a instrução só passa os de quem já não chega à casa, e decide-o pela mesma
+pergunta do `acessoACasa` escrita em SQL (acesso.js:chegaACasaSQL). Uma porta nova no `acessoACasa` entra também no
+`chegaACasaSQL` — o testes/seguranca-anexos-acesso.test.js compara os dois em todas as portas. O que passa conta no
+espaço do dono (500 MB); se o passar, nada se apaga e tudo continua a abrir, mas os envios novos do dono são recusados
+até ele libertar espaço.

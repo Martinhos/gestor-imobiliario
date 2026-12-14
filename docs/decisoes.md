@@ -204,6 +204,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-11 · Os objetivos e os roadmaps: cada um os seus, nos dois back offices (KAN-498)
 - 2026-12-11 · Os roadmaps têm skill própria, e não um ticket
 - 2026-12-14 · Todo o valor de um registo escapa-se onde entra no HTML (KAN-462)
+- 2026-12-14 · O anexo solto é de quem o carregou, o preso segue a casa (KAN-451, KAN-464)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6056,3 +6057,23 @@ precisar de script: a CSP não o trava.
   e objetos não), e o validarOp recusa-os com um 422 e a frase do campo, que o
   cliente larga sem voltar a tentar. É a segunda porta: o escape continua a
   ser a primeira.
+
+## 2026-12-14 · O anexo solto é de quem o carregou, o preso segue a casa (KAN-451, KAN-464)
+A auditoria de segurança de 2026-12-10 mostrou dois buracos do mesmo lado. Um
+anexo solto (subiu antes do registo) prendia-se a qualquer casa de quem
+soubesse o id: o dono de outra casa referia-o num movimento seu, o `linkFiles`
+prendia-o, e a partir daí lia-o e apagava-o — o dono verdadeiro ficava com 404
+(KAN-451). E um anexo preso continuava de quem o carregou depois de essa
+pessoa perder o acesso à casa: o colaborador removido lia, trocava («fatura
+FALSA» no lugar da original) e apagava a fatura que tinha juntado a um
+movimento do dono (KAN-464).
+
+A regra ficou uma só, para os dois: o solto é de quem o carregou, o preso
+segue a casa (files.js:acessoAoAnexo, files.js:linkFiles). E quem perde o
+acesso deixa de ser dono do que lá carregou: os anexos passam ao dono da casa
+em cada caminho de saída (acesso.js:anexosAoDono), as duas saídas pela ficha
+do imóvel incluídas (casas.js:sairComoColaborador, casas.js:sairDaCasaUmaVez),
+numa instrução só por lote, sem leituras — o `linkFiles` e o `anexosAoDono`
+têm de caber na contagem de 50 da D1 por pedido. A alternativa de apagar os
+anexos de quem sai foi posta de parte: a fatura de um movimento é do
+movimento, e o dono perdia-a.
