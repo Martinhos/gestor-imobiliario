@@ -1101,6 +1101,15 @@ coisa, com uma cópia datada ao lado. Se o estado não estiver lá, o deploy par
 em vez de continuar: sem ele, o plano proporia criar de novo a base e os baldes,
 e o que protege os dados é precisamente o estado saber que eles já existem.
 
+A 2026-12-14 (KAN-369) viu-se que a mudança tinha ficado a meio: o balde nunca
+foi criado, o estado continuava versionado e era dele que os deploys liam, e o
+limpar-dev ia buscar ao ficheiro o id da base de dev. O limpar-dev passou a
+achar a base pelo nome exato na API da Cloudflare, o deploy põe no R2 o estado
+que ainda vier no checkout quando o R2 diz que não o tem (nunca por cima de um
+que lá esteja), e o ficheiro sai do índice do git depois de o deploy o pôr no
+R2. O histórico continua a tê-lo: reescrevê-lo não apagava o que já foi
+público, e os ids não são credenciais.
+
 ## 2026-09-24 · A app de dev instala-se ao lado da de produção
 
 O ambiente de dev existia para se testar no browser, mas no telemóvel não

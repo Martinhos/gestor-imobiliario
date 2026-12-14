@@ -127,19 +127,19 @@ R2 e não no repositório (ver **Deploy (uma vez)**, ponto 3).
    é o que deixa a APK de dev abrir as ligações do `/test` direto na app. Trocar a chave de dev muda a
    impressão — o deploy seguinte publica a nova sozinho, mas quem já tem a APK instalada tem de a
    reinstalar (outra chave não instala por cima) para o Android voltar a verificar as ligações.
-3. O estado do Terraform vive num balde R2 só dele, e **não** no repositório — este é público, e um
-   estado acaba sempre por apanhar atributos sensíveis. Uma vez, a partir de uma cópia local:
+3. O estado do Terraform vive num balde R2 só dele (`gestor-imobiliario-infra`), e **não** no
+   repositório — este é público, e um estado acaba sempre por apanhar atributos sensíveis. O deploy
+   traz-o antes de correr o Terraform e volta a guardá-lo, com uma cópia datada, quando o apply muda
+   alguma coisa. Se não estiver lá, o deploy **para**: sem estado, o plano proporia criar de novo a
+   base e os baldes. Para o pôr lá à mão, a partir de uma cópia local:
 
    ```bash
-   npx wrangler@4 r2 bucket create gestor-imobiliario-infra --remote
-   npx wrangler@4 r2 object put gestor-imobiliario-infra/terraform.tfstate \
+   npx wrangler r2 bucket create gestor-imobiliario-infra
+   npx wrangler r2 object put gestor-imobiliario-infra/terraform.tfstate \
      --file terraform/terraform.tfstate --remote
    ```
 
-   O deploy traz-o antes de correr o Terraform e volta a guardá-lo, com uma cópia datada, quando o
-   apply muda alguma coisa. Se não estiver lá, o deploy **para**: sem estado, o plano proporia criar
-   de novo a base e os baldes. Para um arranque de raiz, corre o workflow à mão com
-   `terraform_sem_estado` ligado.
+   Para um arranque de raiz, corre o workflow à mão com `terraform_sem_estado` ligado.
 4. Push para `main` — o workflow trata do resto.
 
 ## Se uma publicação correu mal

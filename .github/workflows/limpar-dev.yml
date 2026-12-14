@@ -29,8 +29,10 @@
 #
 # Corre-se à mão, e obriga a escrever "limpar" de propósito: uma limpeza
 # total não pode estar a um clique distraído de distância. O UUID da base
-# sai do terraform.tfstate pelo NOME do recurso de dev (db_dev) — não há
-# maneira de este workflow acertar na base de produção.
+# sai da API da Cloudflare pelo NOME exato da base de dev
+# (gestor-imobiliario-dev), e não do estado do terraform, que vive no R2 e
+# não no repositório — não há maneira de este workflow acertar na base de
+# produção.
 
 name: Limpar dev
 
@@ -51,22 +53,31 @@ jobs:
           echo 'Não escreveste "limpar" — nada foi tocado.'
           exit 1
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
+      # Sem checkout: nada daqui lê o repositório. A base acha-se na API.
       - name: Apagar as contas e o que lhes pertence
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_CONTA: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # o nome que o terraform lhe dá («<app_name>-dev») e o do [env.dev]
+          # do wrangler.toml; nunca o da produção
+          NOME_BD: gestor-imobiliario-dev
         run: |
           set -euo pipefail
-          BD=$(python3 -c "
-          import json
-          s = json.load(open('terraform/terraform.tfstate'))
-          ids = [i['attributes']['id'] for r in s['resources']
-                 if r.get('type') == 'cloudflare_d1_database' and r.get('name') == 'db_dev'
-                 for i in r['instances']]
-          assert len(ids) == 1, 'esperava exatamente um db_dev no estado'
-          print(ids[0])")
+          # A pesquisa da API pelo nome pode devolver outras com o nome
+          # parecido: conta só a de nome igual, e tem de haver exatamente uma.
+          ESCOLHE=$(cat <<'PY'
+          import json, sys
+          nome = sys.argv[1]
+          d = json.load(sys.stdin)
+          assert d.get('success'), d.get('errors')
+          ids = [b['uuid'] for b in d.get('result') or [] if b.get('name') == nome]
+          assert len(ids) == 1, 'esperava exatamente uma base chamada ' + nome + ', e há ' + str(len(ids))
+          print(ids[0])
+          PY
+          )
+          BD=$(curl -sS --get "https://api.cloudflare.com/client/v4/accounts/$CF_CONTA/d1/database" \
+            --data-urlencode "name=$NOME_BD" --data-urlencode "per_page=100" \
+            -H "Authorization: Bearer $CF_TOKEN" | python3 -c "$ESCOLHE" "$NOME_BD")
           echo "Base de dev: $BD"
 
           executa() {

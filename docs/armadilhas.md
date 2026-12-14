@@ -792,3 +792,9 @@ da etiqueta; se for do tipo `tag` (anotada), `gh api repos/<dono>/<repo>/git/tag
 workflows é o do `package-lock.json`: um passo `npm ci` antes do primeiro `npx wrangler`, e nunca `npx
 wrangler@<versão>`, que vai buscar ao registo a versão do dia e as dependências dela sem lock
 (testes/seguranca-entrega.test.js).
+
+## O estado do terraform não vem do repositório
+O `terraform/terraform.tfstate` vive no R2 (`gestor-imobiliario-infra`): o deploy trá-lo de lá e é o único sítio de
+onde se lê. Nenhum workflow o lê do checkout (testes/seguranca-entrega.test.js): quem precisar de um id de um recurso
+pergunta à API da Cloudflare pelo nome (como o limpar-dev) ou corre o `terraform output` depois do passo que traz o
+estado.
