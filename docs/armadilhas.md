@@ -814,3 +814,11 @@ pergunta do `acessoACasa` escrita em SQL (acesso.js:chegaACasaSQL). Uma porta no
 `chegaACasaSQL` — o testes/seguranca-anexos-acesso.test.js compara os dois em todas as portas. O que passa conta no
 espaço do dono (500 MB); se o passar, nada se apaga e tudo continua a abrir, mas os envios novos do dono são recusados
 até ele libertar espaço.
+
+## O teto de espaço confere-se na instrução que grava
+O teto de cada conta (files.js:TETO_POR_CONTA) não se confere com uma soma lida antes do INSERT: envios em paralelo da
+mesma conta liam todos a mesma soma e passavam todos. O INSERT da linha do anexo é a reserva do espaço — `INSERT …
+SELECT … WHERE (soma dos outros) + tamanho <= teto` —, a D1 corre as escritas uma a uma, e `meta.changes` diz se
+entrou. Só depois se escreve no R2; se o R2 falhar, a reserva larga-se (a linha nova sai, a de um anexo que já existia
+volta a ser a de antes). O mesmo INSERT não pisa a linha de outra conta com o mesmo id (`ON CONFLICT … WHERE
+files.owner_id = excluded.owner_id`), e a recusa relê para distinguir o 409 do 413.

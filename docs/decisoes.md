@@ -206,6 +206,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · Todo o valor de um registo escapa-se onde entra no HTML (KAN-462)
 - 2026-12-14 · O anexo solto é de quem o carregou, o preso segue a casa (KAN-451, KAN-464)
 - 2026-12-14 · A ficha do imóvel segue a regra dos anexos do colaborador (KAN-450)
+- 2026-12-14 · O teto de espaço reserva-se na mesma instrução (KAN-379)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6090,3 +6091,11 @@ base ainda não tinha, para quem só edita a ficha continuar a gravar. A recusa
 é um 422 e não um 403: é o que o cliente sabe largar numa ficha
 (cloud/nucleo.js:recusaPorValidacao diz a frase e não reenvia); um 403 numa
 ficha ficava a subir para sempre.
+
+## 2026-12-14 · O teto de espaço reserva-se na mesma instrução (KAN-379)
+O teto de 500 MB lia a soma e só depois gravava: dez envios em paralelo com
+espaço para três passavam mais do que cabiam (no ataque contra o servidor
+local, 4 de 10 com espaço para 3, e a conta ficou com 501 MB; nos testes,
+contra o SQLite, passavam os 10). A linha do anexo passou a ser a reserva: o
+INSERT só grava se a soma dos outros mais este couber (files.js:handleFiles),
+e o R2 escreve-se depois; se falhar, a reserva larga-se. Sem migração.
