@@ -133,9 +133,15 @@ export async function rotasConta(c) {
     }
     const { hash, salt, v } = await palavraNova(env, String(b.next));
     const epoch = (full.sess_epoch || 0) + 1;
-    await env.DB.prepare('UPDATE users SET pass_hash = ?, pass_salt = ?, pass_v = ?, sess_epoch = ? WHERE id = ?')
-      .bind(hash, salt, v, epoch, me.id)
-      .run();
+    /* as ligações de repor ainda por usar caem com a troca (KAN-374), como
+       no repor e na entrada com Google (rotas/auth.js): quem muda a
+       palavra-passe por desconfiar de alguém não deixa uma ligação pendente
+       a trocá-la outra vez */
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET pass_hash = ?, pass_salt = ?, pass_v = ?, sess_epoch = ? WHERE id = ?')
+        .bind(hash, salt, v, epoch, me.id),
+      env.DB.prepare('UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL').bind(now(), me.id),
+    ]);
     // este aparelho continua com sessão (o cookie novo); os outros ficam de fora
     const token = await createSession(env, me.id, epoch);
     return json({ ok: true, ...tokenNoCorpo(env, request, token) }, 200, { 'Set-Cookie': sessionCookie(token) });

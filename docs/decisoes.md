@@ -219,6 +219,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · Os emails de repor têm teto (KAN-453)
 - 2026-12-14 · Recusar os termos pede a palavra-passe (KAN-454)
 - 2026-12-14 · O repor confirma o email (KAN-375)
+- 2026-12-14 · Mudar a palavra-passe anula os repor por usar (KAN-374)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6263,3 +6264,9 @@ a ligação de confirmar, mas o email ficava por confirmar, e ao fim de 7 dias o
 portão fechava a app a quem acabava de repor a palavra-passe. O repor
 confirmado preenche agora o email_verified_at no mesmo lote (uma conta já
 confirmada guarda a data que tinha).
+
+## 2026-12-14 · Mudar a palavra-passe anula os repor por usar (KAN-374)
+Uma ligação de repor pedida antes de mudar a palavra-passe nas Definições
+continuava a valer até ao fim da hora, e trocava-a outra vez. Mudar a
+palavra-passe marca agora como usadas as ligações de repor ainda por usar, no
+mesmo lote, como o repor e a entrada com Google já faziam.
