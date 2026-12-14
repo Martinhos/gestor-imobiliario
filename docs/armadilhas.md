@@ -85,7 +85,12 @@ O token de deploy (conta inteira: workers, D1, KV, R2, DNS) vive só no
 GitHub Actions e NUNCA entra no runtime de um worker. O worker recebe
 tokens dedicados e mínimos (CF_EMAIL_TOKEN para o Email Routing,
 CF_ANALYTICS_TOKEN só de leitura). Já houve um fallback que publicava o
-token de deploy no worker — não voltar a isso.
+token de deploy no worker — não voltar a isso. Nos workflows, o token de
+deploy vai só no `env:` dos passos que falam com a Cloudflare (trazer e
+guardar o estado do terraform, o terraform, as migrações, a publicação, o
+recuo e o limpar-dev), nunca no `env:` do workflow nem no de um job: aí
+todos os passos o leem, incluindo as ações de terceiros e o build do Gradle
+(testes/seguranca-entrega.test.js).
 
 ## Bots separados, chave partilhada
 Produção e dev têm aplicações Discord distintas (o endpoint das
@@ -778,3 +783,12 @@ SELECT … WHERE (soma dos outros) + tamanho <= teto` —, a D1 corre as escrita
 entrou. Só depois se escreve no R2; se o R2 falhar, a reserva larga-se (a linha nova sai, a de um anexo que já existia
 volta a ser a de antes). O mesmo INSERT não pisa a linha de outra conta com o mesmo id (`ON CONFLICT … WHERE
 files.owner_id = excluded.owner_id`), e a recusa relê para distinguir o 409 do 413.
+
+## As ações vão presas por SHA, e o wrangler é o do lock
+Cada `uses:` dos workflows leva o SHA de 40 hex do commit e a versão num comentário (`uses: actions/checkout@<sha> #
+v7.0.1`): uma etiqueta move-se, um SHA não, e o repositório é público. O Dependabot sabe subir esta forma (muda o SHA
+e o comentário juntos). Para mudar de versão à mão: `gh api repos/<dono>/<repo>/git/ref/tags/<etiqueta>` dá o objeto
+da etiqueta; se for do tipo `tag` (anotada), `gh api repos/<dono>/<repo>/git/tags/<sha>` dá o commit. O wrangler dos
+workflows é o do `package-lock.json`: um passo `npm ci` antes do primeiro `npx wrangler`, e nunca `npx
+wrangler@<versão>`, que vai buscar ao registo a versão do dia e as dependências dela sem lock
+(testes/seguranca-entrega.test.js).

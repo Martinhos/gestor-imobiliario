@@ -22,13 +22,13 @@ jobs:
     steps:
       # histórico todo: o guarda da chegada compara esta árvore com a da
       # publicação anterior, e um checkout raso não tem com o que comparar
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       # fixo ao patch: a cobertura é experimental no Node e um número que
       # flutua entre corridas não serve de limiar
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.18.0
 
