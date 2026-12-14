@@ -1,5 +1,7 @@
-// O repor pela ligação do email confirma o email: quem a abriu provou que
-// o recebe. Contra o SQL a sério (testes/lib/bd.js).
+// Duas portas pequenas da conta: o repor pela ligação do email confirma o
+// email (quem a abriu provou que o recebe); e mudar a palavra-passe nas
+// Definições anula as ligações de repor ainda por usar. Contra o SQL a
+// sério (testes/lib/bd.js).
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,5 +58,29 @@ describe('o repor pela ligação do email confirma o email', () => {
     const A = await porConfirmarHa8Dias(env);
     assert.equal((await confirmar(env, 'ef'.repeat(32), 'Nova#20261')).status, 410);
     assert.equal((await env.DB.prepare('SELECT email_verified_at FROM users WHERE id = ?').bind(A.id).first()).email_verified_at, null);
+  });
+});
+
+describe('mudar a palavra-passe anula as ligações de repor por usar', () => {
+  test('a ligação pedida antes da mudança deixa de valer (410)', async () => {
+    const env = ambiente();
+    const A = await conta(env, 'Ana', { pass: 'Certa#2026' });
+    const t = '12'.repeat(32);
+    await ligacao(env, A.id, t);
+    const m = await resp(pedir(env, A, '/api/me/password', 'POST', { current: 'Certa#2026', next: 'Nova#20261' }));
+    assert.equal(m.status, 200);
+    assert.equal((await confirmar(env, t, 'Doestranho#2026')).status, 410);
+    const r = await env.DB.prepare('SELECT used_at FROM password_resets WHERE user_id = ?').bind(A.id).first();
+    assert.ok(r.used_at > 0);
+  });
+
+  test('definir uma palavra-passe numa conta só Google também as anula', async () => {
+    const env = ambiente();
+    const A = await conta(env, 'Gui');
+    await env.DB.prepare("UPDATE users SET pass_hash = '' WHERE id = ?").bind(A.id).run();
+    const t = '34'.repeat(32);
+    await ligacao(env, A.id, t);
+    assert.equal((await resp(pedir(env, A, '/api/me/password', 'POST', { next: 'Nova#20261' }))).status, 200);
+    assert.equal((await confirmar(env, t, 'Doestranho#2026')).status, 410);
   });
 });
