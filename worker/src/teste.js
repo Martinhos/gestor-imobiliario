@@ -243,7 +243,8 @@ export async function discordDoAutor(env, me) {
    o users.test_owner — que só o rotaTeste escreve, a partir do dono
    assinado na ligação, e a ligação com dono só o bot a dá a quem correu o
    /test e o back office a quem tem a sessão). É o que abre o back office do
-   dev em nome dela (equipa.js:entrarPelaSessaoDeTeste).
+   dev em nome dela, pela passagem com um bilhete para o host da equipa
+   (equipa.js:entrarPelaSessaoDeTeste).
    Recebe: env — o ambiente do worker (KV SESSIONS, D1 DB); request — o
    pedido, de onde saem os tokens.
    Devolve: promessa de {conta, id, nome} — o id da conta de teste, o id de
@@ -617,9 +618,11 @@ export async function rotasContasDeTeste(c) {
    · a própria ligação (GET /t/entrar), que é o que cria a sessão;
    · as interações do bot do Discord (POST /api/discord), que se provam pela
      assinatura Ed25519;
-   · o back office (/equipa, /equipa/…, /api/equipa/…), com a entrada da
-     equipa pelo Discord, como sempre — e, com a sessão de teste de quem tem
-     cargo, também por ela (equipa.js:entrarPelaSessaoDeTeste);
+   · o back office (/equipa, /equipa/…, /api/equipa/…): no dev.rendorium.com
+     só para a porta da equipa o mandar para o equipa-dev.rendorium.com
+     (equipa.js:portaDaEquipa, KAN-467) — com a sessão de teste de quem tem
+     cargo, por um bilhete (equipa.js:entrarPelaSessaoDeTeste). No host da
+     equipa a porta do dev nem se pergunta (index.js): lá só há back office;
    · o que as páginas de erro do /t/entrar pedem (o CSS, as duas letras e o
      ícone) — o back office pede o CSS dele debaixo de /equipa/;
    · o /versao.json, que o deploy lê para confirmar a publicação

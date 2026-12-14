@@ -42,7 +42,7 @@ async function comSessaoDeEquipa(envDado) {
    true} para levar o cookie da sessão de equipa, {metodo} para outro método.
    Devolve: promessa da Response. */
 async function pedirAoWorker(env, caminho, opcoes = {}) {
-  const headers = opcoes.equipa ? { Cookie: 'gi_equipa=' + TOKEN_EQUIPA } : {};
+  const headers = opcoes.equipa ? { Cookie: '__Host-gi_equipa=' + TOKEN_EQUIPA } : {};
   const fundo = [];
   const r = await worker.fetch(new Request('https://app.x.pt' + caminho, { method: opcoes.metodo || 'GET', headers }),
     env, { waitUntil(p) { fundo.push(p); } });

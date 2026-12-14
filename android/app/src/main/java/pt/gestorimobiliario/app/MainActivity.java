@@ -53,6 +53,9 @@ public class MainActivity extends Activity {
     // lado a lado. As instalações antigas têm o APK antigo com o host antigo
     // — que continua a servir — por isso ninguém parte com a mudança.
     private static final String HOST = BuildConfig.HOST;
+    // O back office do mesmo ambiente vive noutro host (KAN-467, APK 32.0):
+    // fica também dentro da WebView, como a app; o resto abre fora.
+    private static final String HOST_EQUIPA = BuildConfig.HOST_EQUIPA;
     private static final String START_URL = "https://" + HOST + "/";
 
     // As ligações do /test do Discord (https://<HOST>/t/entrar?…) são a única
@@ -203,7 +206,8 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri u = req.getUrl();
-                if (HOST.equals(u.getHost())) return false;   // a app fica dentro do site
+                // a app e o back office do ambiente ficam dentro do site
+                if (HOST.equals(u.getHost()) || HOST_EQUIPA.equals(u.getHost())) return false;
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, u));
                 } catch (ActivityNotFoundException ignored) { }

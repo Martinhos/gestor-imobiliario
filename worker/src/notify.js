@@ -2,12 +2,13 @@
 // outro para quem opera (consumo da infraestrutura). Sem webhook configurado,
 // tudo isto não faz nada — a app funciona à mesma.
 
-import { enderecoDaApp } from './lib/correio.js';
+import { enderecoDaEquipa } from './lib/endereco-unico.js';
 
 /* A ligação do aviso ao pedido no back office, para o título do embed abrir
    logo o pedido ou o erro de que fala (KAN-219: o erro estava em Erros e o
-   Discord só dizia «report <id>»). O back office vive no mesmo endereço da app
-   de cada ambiente (o do bot e dos emails, correio.js:enderecoDaApp), e o
+   Discord só dizia «report <id>»). O back office vive no host da equipa de
+   cada ambiente (o mesmo das ligações do bot, lib/endereco-unico.js:
+   enderecoDaEquipa, KAN-467), e o
    endereço #<secção>/<id> é o que o próprio back office escreve
    (equipa-guiao.js:marcarEndereco). Sem ambiente, sem ligação.
    Recebe: env — o ambiente do worker (pode faltar); seccao — 'pedidos' ou
@@ -15,7 +16,7 @@ import { enderecoDaApp } from './lib/correio.js';
    Devolve: o endereço absoluto, ou undefined sem env ou sem id. */
 export function ligacaoDaEquipa(env, seccao, id) {
   if (!env || !id) return undefined;
-  return enderecoDaApp(env) + '/equipa#' + seccao + '/' + encodeURIComponent(String(id));
+  return enderecoDaEquipa(env) + '/equipa#' + seccao + '/' + encodeURIComponent(String(id));
 }
 
 /* Os tectos do plano gratuito que a vigia e o /uso medem. Cada chave tem de
@@ -235,7 +236,7 @@ export function limiteEmbed(r, env) {
     color: r.reaberto ? 0xb94a48 : 0xd6a34a,
     fields: [
       { name: 'Quem', value: r.user_id ? textoSemMarkdown(r.user_id, 100) : 'sem conta (pelo IP)', inline: true },
-      { name: 'O que falta', value: 'Aceitar no back office (/equipa › Erros), com a resolução proposta, ou recusar', inline: true },
+      { name: 'O que falta', value: 'Aceitar no back office, em Erros, com a resolução proposta, ou recusar', inline: true },
       { name: 'Detalhe', value: blocoDeCodigo(r.detail, 1000), inline: false },
     ],
     footer: { text: 'report ' + r.id },
