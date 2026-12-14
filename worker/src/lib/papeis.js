@@ -114,17 +114,37 @@ const CHAVE_DO_PAPEL = {
   dev: 'DISCORD_DEVS', suporte: 'DISCORD_SUPORTE',
 };
 
-// Todos os papéis de quem está a falar, do mais alto para o mais baixo.
-// Sem nenhuma lista configurada, quem tiver acesso ao servidor de Discord é
-// master: numa instalação nova, o único que chega ao bot é quem o instalou —
-// e é ele que decide quem fica com o quê, ao configurar as listas.
-// Recebe: env — variáveis de ambiente (as listas DISCORD_MASTER/ADMINS/DEVS/SUPORTE);
-// i — a interação do Discord.
-// Devolve: lista de papéis do mais alto para o mais baixo; ['master'] quando
-// nenhuma lista está configurada; vazia se a pessoa não está em nenhuma.
+/* A variável que, fora de produção (com ENV_NAME) e sem nenhuma lista, dá
+   master a quem chega ao bot: só com o valor 'master', escrito de propósito
+   (wrangler dev --var EQUIPA_SEM_LISTAS:master), para as provas no servidor
+   local, onde não há listas nem servidor de Discord. Em produção não vale. */
+export const SEM_LISTAS = 'EQUIPA_SEM_LISTAS';
+
+// Se este isolate já avisou no log de que não há listas (um aviso por isolate, não um por pedido).
+let avisouSemListas = false;
+
+/* Todos os papéis de quem está a falar, do mais alto para o mais baixo.
+   Sem nenhuma lista configurada, ninguém tem papel (KAN-377): o bot recusa
+   e o /entrar não abre o back office, e o log diz porquê uma vez. Dar
+   master a quem chegasse ao bot (como era) abria o back office inteiro a
+   todo o servidor de Discord num ambiente que nascesse sem as listas;
+   falhar fechado não custa nada, porque quem instala configura as listas
+   antes de usar o bot. A exceção é a SEM_LISTAS, só fora de produção.
+   Recebe: env — variáveis de ambiente (as listas DISCORD_MASTER/ADMINS/DEVS/SUPORTE,
+   o ENV_NAME e a SEM_LISTAS); i — a interação do Discord.
+   Devolve: lista de papéis do mais alto para o mais baixo; vazia se a pessoa
+   não está em nenhuma lista, ou se não há listas (['master'] só com a
+   SEM_LISTAS fora de produção). */
 export function papeisDe(env, i) {
   const configurado = PAPEIS.some((p) => lista(env[CHAVE_DO_PAPEL[p]]).length);
-  if (!configurado) return ['master'];
+  if (!configurado) {
+    if (env.ENV_NAME && env[SEM_LISTAS] === 'master') return ['master'];
+    if (!avisouSemListas) {
+      avisouSemListas = true;
+      console.warn('papéis: nenhuma lista DISCORD_MASTER/ADMINS/DEVS/SUPORTE configurada; ninguém tem papel na equipa');
+    }
+    return [];
+  }
   return PAPEIS.filter((p) => pertence(env, i, CHAVE_DO_PAPEL[p]));
 }
 
