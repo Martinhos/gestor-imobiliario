@@ -82,7 +82,7 @@ function vImport(){
   const apagarConta=sessao&&typeof CW.deleteAccount==='function'?`<button class="btn danger" data-toca="camada" data-risco="destroi" data-click="CW.deleteAccount()">Apagar a conta</button>`:'';
   const apagar=`<section class="card def-bloco def-perigo"><div class="def-perigo-txt"><h3>Apagar todos os dados</h3>
       <p class="small">${sessao
-        ?'Tens sessão iniciada: apagar aqui apagava também na conta e nos teus outros aparelhos. Para limpar só este aparelho, termina a sessão e apaga depois. Para apagar tudo, apaga a conta.'
+        ?'Tens sessão iniciada: apagar aqui apagava também na conta e nos teus outros aparelhos. Para limpar só este aparelho, termina a sessão e responde que o aparelho não é teu. Para apagar tudo, apaga a conta.'
         :'Apaga imóveis, contratos, pessoas, movimentos e definições deste aparelho. Guarda antes uma cópia, se quiseres voltar a eles.'}</p></div>
     <div class="def-botoes">${sessao?sair+apagarConta:`<button class="btn danger" data-toca="dados" data-risco="destroi" data-click="wipe()">Apagar todos os dados</button>`}</div></section>`;
   return `<div class="def-par">${copia}${exportar}</div>${splitwise}${apagar}`;

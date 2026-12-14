@@ -207,6 +207,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · O anexo solto é de quem o carregou, o preso segue a casa (KAN-451, KAN-464)
 - 2026-12-14 · A ficha do imóvel segue a regra dos anexos do colaborador (KAN-450)
 - 2026-12-14 · O teto de espaço reserva-se na mesma instrução (KAN-379)
+- 2026-12-14 · Terminar sessão pergunta se o aparelho é teu (KAN-452)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -292,6 +293,9 @@ A base local vive numa chave só — `gi_v13` (dados.js) —, e não uma por con
 Terminar sessão não a limpa, e por isso o `finishLogin` tem de a apagar quando
 quem entra é outra pessoa (entrada.js): a alternativa era mostrar os imóveis de
 um a outro. Está certo.
+
+(Revisto a 2026-12-14, KAN-452: terminar sessão pergunta se o aparelho é teu,
+e só quem diz que é fica com a base.)
 
 O que estava errado era o que vinha a seguir. A app pintava essa base vazia e
 afirmava **«Ainda não há nada registado»** a quem tem doze imóveis, com um
@@ -6099,3 +6103,20 @@ local, 4 de 10 com espaço para 3, e a conta ficou com 501 MB; nos testes,
 contra o SQLite, passavam os 10). A linha do anexo passou a ser a reserva: o
 INSERT só grava se a soma dos outros mais este couber (files.js:handleFiles),
 e o R2 escreve-se depois; se falhar, a reserva larga-se. Sem migração.
+
+## 2026-12-14 · Terminar sessão pergunta se o aparelho é teu (KAN-452)
+A 2026-09-09 ficou que terminar sessão não limpa a base local, para quem volta
+a entrar encontrar o que deixou. A auditoria de segurança de 2026-12-10 provou
+o outro lado: depois de sair, num computador partilhado, quem vem a seguir lê
+no browser os imóveis, os inquilinos com email, telefone e NIF, e os
+movimentos (54 480 bytes, 6 inquilinos, sem sessão nenhuma). Os dados dos
+inquilinos são de terceiros, e o senhorio responde por eles (RGPD, art. 32.º).
+
+O Martinho escolheu a pergunta «Este aparelho é teu?», sempre, sem guardar a
+resposta. Quem diz que sim fica como estava a 2026-09-09; quem diz que não sai
+também com os dados da conta, os anexos incluídos (os documentos dos
+inquilinos são o mais sensível que há no aparelho). O que ainda não chegou à
+conta nunca se apaga calado: envia-se primeiro e, se não chegar, diz-se e a
+pessoa escolhe. O «Não sou eu» apaga quando não há nada por enviar; havendo,
+fica, porque quem toca não é a dona dos dados. Ficou de fora cifrar os dados
+no aparelho (é uma lacuna à parte).

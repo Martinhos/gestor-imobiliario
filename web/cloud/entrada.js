@@ -1063,7 +1063,11 @@ function nomesPorExtenso(casas) {
 })();
 
 // «Não sou eu»: sai da conta e volta ao ecrã de entrada, sem esquecer a
-// ligação — quem entrar a seguir é que responde.
+// ligação — quem entrar a seguir é que responde. Quem toca não é a pessoa da
+// conta: os dados dela saem deste aparelho (nucleo.js:encerrarSessao com
+// apagarDados), a não ser que haja alguma coisa por enviar
+// (nucleo.js:porEnviarAoSair) — essa não se perde sem a dona a ver, e o
+// finishLogin larga a base quando entrar outra conta.
 // Recebe: e (opcional) — o evento do clique, para travar a navegação.
 // Devolve: nada — termina a sessão e mostra o ecrã de entrada.
 CW.naoSouEu = function (e) {
@@ -1072,7 +1076,7 @@ CW.naoSouEu = function (e) {
   var ch = chegadaGuardada();
   CW._chegadaMsg = ch ? fraseDaChegada(ch, prevDaChegada(ch.tipo)) : '';
   CW._chegadaPrev = ch ? prevDaChegada(ch.tipo) : null;
-  encerrarSessao({ avisarServidor: true });
+  encerrarSessao({ avisarServidor: true, apagarDados: !porEnviarAoSair().total });
 };
 
 // «Agora não»: fecha o modal e esquece a ligação nesta sessão (a ligação em
