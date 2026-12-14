@@ -4,7 +4,11 @@
 // entrou (o cookie gi_aparelho, HttpOnly, assinado pelo servidor e preso à
 // conta). Quem sabe o email de alguém já não o deixa à porta da própria conta
 // no aparelho de sempre; um aparelho desconhecido continua travado, e sai
-// pelo repor, que deixa o cookie. Contra o SQL a sério (testes/lib/bd.js).
+// pelo repor, que deixa o cookie. E o tempo não diz quem tem conta: uma
+// entrada errada num email sem conta faz o mesmo trabalho que numa conta, e
+// o repor responde antes de procurar a conta; o que se vê (o 409 do registo
+// e a frase da conta só Google) fica como estava, por decisão. Contra o SQL
+// a sério (testes/lib/bd.js).
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -181,5 +185,127 @@ describe('o travão por conta conta as falhas, e o aparelho conhecido passa', ()
     const ip = { 'CF-Connecting-IP': '10.7.7.7' };
     for (let i = 0; i < 10; i++) assert.equal((await post(env, '/api/auth/login', { email: A.email, password: 'Certa#2026' }, ip)).status, 200);
     assert.equal((await post(env, '/api/auth/login', { email: A.email, password: 'Certa#2026' }, ip)).status, 429);
+  });
+});
+
+// O trabalho de um pedido: as instruções à D1 (o SQL de cada prepare) e os PBKDF2, contados.
+// Recebe: env; fazer — a função que faz o pedido. Devolve: {sql, pbkdf2, r}.
+async function medirTrabalho(env, fazer) {
+  const sql = [];
+  const prepare = env.DB.prepare.bind(env.DB);
+  env.DB.prepare = (q) => { sql.push(String(q).replace(/\s+/g, ' ').trim()); return prepare(q); };
+  const derivar = crypto.subtle.deriveBits;
+  let pbkdf2 = 0;
+  crypto.subtle.deriveBits = function (alg, ...resto) {
+    if (alg && alg.name === 'PBKDF2') pbkdf2++;
+    return derivar.call(this, alg, ...resto);
+  };
+  try {
+    const r = await fazer();
+    return { sql, pbkdf2, r };
+  } finally {
+    env.DB.prepare = prepare;
+    crypto.subtle.deriveBits = derivar;
+  }
+}
+
+describe('o tempo não diz quem tem conta (KAN-455, «Só o que não se vê»)', () => {
+  test('uma entrada errada num email sem conta faz o mesmo trabalho que numa conta: as mesmas instruções à base e os mesmos cálculos', async () => {
+    const env = ambiente(PIMENTA);
+    const A = await conta(env, 'Ana', { pass: 'Certa#2026' });
+    const comConta = await medirTrabalho(env, () => entrar(env, A.email, 'Errada#1'));
+    const semConta = await medirTrabalho(env, () => entrar(env, 'ninguem@exemplo.pt', 'Errada#1'));
+    assert.equal(comConta.r.status, 401);
+    assert.equal(semConta.r.status, 401);
+    assert.deepEqual(semConta.r.json, comConta.r.json);
+    assert.deepEqual(semConta.sql, comConta.sql, 'as mesmas instruções, pela mesma ordem');
+    assert.ok(comConta.sql.some((q) => q.startsWith('INSERT INTO rate_limits')), 'o travão por conta escreve');
+    assert.equal(comConta.pbkdf2, 2);
+    assert.equal(semConta.pbkdf2, comConta.pbkdf2);
+  });
+
+  test('passado o limite, um email sem conta ouve o mesmo 429 de uma conta', async () => {
+    const env = ambiente(PIMENTA);
+    const A = await conta(env, 'Ana', { pass: 'Certa#2026' });
+    for (const email of [A.email, 'ninguem@exemplo.pt']) {
+      for (let i = 0; i < 30; i++) assert.equal((await entrar(env, email, 'Errada#' + i)).status, 401);
+    }
+    const a = await entrar(env, A.email, 'Errada#x');
+    const n = await entrar(env, 'ninguem@exemplo.pt', 'Errada#x');
+    assert.deepEqual([n.status, n.json], [a.status, a.json]);
+    assert.equal(a.status, 429);
+    const ts = (await env.DB.prepare("SELECT subject FROM tickets WHERE category = 'seguranca' ORDER BY subject").all()).results.map((x) => x.subject);
+    assert.deepEqual(ts, ['Limite atingido: tentativas de entrada num email sem conta', 'Limite atingido: tentativas de entrada numa conta · conta ' + A.id]);
+    const k = (await env.DB.prepare("SELECT k FROM rate_limits WHERE k LIKE 'acctx:%'").first()).k;
+    assert.match(k, /^acctx:[0-9a-f]{64}$/, 'o email não fica em claro na base');
+  });
+
+  test('o repor responde antes de procurar a conta, de gravar e de mandar o email; com conta e sem conta, o mesmo trabalho até à resposta', async () => {
+    const env = ambiente({ RESEND_API_KEY: 'k' });
+    const A = await conta(env, 'Ana');
+    // a procura da conta fica presa até se abrir a porta: a resposta não pode esperar por ela
+    let abrir;
+    const porta = new Promise((r) => { abrir = r; });
+    const sql = [];
+    const prepare = env.DB.prepare.bind(env.DB);
+    env.DB.prepare = (q) => {
+      const texto = String(q).replace(/\s+/g, ' ').trim();
+      sql.push(texto);
+      const st = prepare(q);
+      if (!/FROM users WHERE email/.test(texto)) return st;
+      return { bind: (...a) => { const b = st.bind(...a); return { first: async () => { await porta; return b.first(); } }; } };
+    };
+    const antes = globalThis.fetch;
+    const enviados = [];
+    globalThis.fetch = async (url, opts) => {
+      if (!String(url).startsWith('https://api.resend.com/')) throw new Error('fora do Resend: ' + url);
+      enviados.push(JSON.parse(opts.body).to);
+      return new Response('{"id":"x"}', { status: 200 });
+    };
+    const fundo = [];
+    try {
+      const pedido = async (email, ip) => {
+        const desde = sql.length;
+        let relogio;
+        const r = await Promise.race([
+          handleApi(new Request('https://app.x.pt/api/auth/repor', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip }, body: JSON.stringify({ email }),
+          }), env, { waitUntil(p) { fundo.push(p); } }),
+          new Promise((pronto) => { relogio = setTimeout(() => pronto(null), 2000); }),
+        ]);
+        clearTimeout(relogio);
+        if (!r) { abrir(); assert.fail('a resposta esperou pela procura da conta'); }
+        return { status: r.status, json: await r.json(), sql: sql.slice(desde) };
+      };
+      const com = await pedido(A.email, '10.4.4.1');
+      const sem = await pedido('ninguem@exemplo.pt', '10.4.4.2');
+      assert.equal(com.status, 200);
+      assert.deepEqual(sem.json, com.json);
+      assert.deepEqual(sem.sql, com.sql, 'até à resposta, as mesmas instruções');
+      assert.ok(!com.sql.some((q) => /password_resets|reporc|reporg/.test(q)), 'nada da conta antes da resposta');
+      assert.equal(fundo.length, 2, 'o resto ficou em fundo');
+      assert.deepEqual(enviados, [], 'a resposta saiu antes do envio');
+      abrir();
+      await Promise.all(fundo);
+      assert.deepEqual(enviados, [[A.email]], 'em fundo, o email da conta sai (e só o dela)');
+      assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM password_resets WHERE user_id = ?').bind(A.id).first()).n, 1);
+    } finally {
+      abrir();
+      await Promise.all(fundo).catch(() => {});
+      globalThis.fetch = antes;
+      env.DB.prepare = prepare;
+    }
+  });
+
+  test('o que se vê fica como estava (decisão do Martinho): o registo diz 409 e a conta só Google diz que entra com Google', async () => {
+    const env = ambiente(PIMENTA);
+    const A = await conta(env, 'Ana', { pass: 'Certa#2026' });
+    const reg = await post(env, '/api/auth/register', { email: A.email, password: 'Outra#2026', name: 'X', terms: TERMS_VERSION }, { 'CF-Connecting-IP': '10.3.3.3' });
+    assert.deepEqual([reg.status, reg.json && reg.json.error], [409, 'Já existe uma conta com este email.']);
+    await env.DB.prepare("UPDATE users SET pass_hash = '', pass_salt = '' WHERE id = ?").bind(A.id).run();
+    const g = await entrar(env, A.email, 'Qualquer#2026');
+    assert.deepEqual([g.status, g.json && g.json.error], [401, 'Esta conta entra com Google — usa esse botão.']);
+    const n = await entrar(env, 'ninguem@exemplo.pt', 'Qualquer#2026');
+    assert.deepEqual([n.status, n.json && n.json.error], [401, 'Email ou palavra-passe errados.']);
   });
 });

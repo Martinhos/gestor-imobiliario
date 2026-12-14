@@ -221,6 +221,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · O repor confirma o email (KAN-375)
 - 2026-12-14 · Mudar a palavra-passe anula os repor por usar (KAN-374)
 - 2026-12-14 · Proteger a conta não depende de a confirmar (KAN-373)
+- 2026-12-14 · A entrada e o repor fazem o mesmo trabalho com conta e sem ela (KAN-455)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6280,3 +6281,21 @@ passa o portão para terminar a sessão nos outros aparelhos (DELETE
 do que já passava (api.js:PASSA_SEM_EMAIL): quem desconfia de que alguém lhe
 usa a conta fecha as portas sem ter de confirmar primeiro. O ecrã «Confirma o
 teu email» da app ainda não leva a essas ações; o servidor já as deixa.
+
+## 2026-12-14 · A entrada e o repor fazem o mesmo trabalho com conta e sem ela (KAN-455)
+A auditoria de segurança de 2026-12-10 mediu a entrada e o repor: um email com
+conta demorava mais do que um sem conta, e isso dizia a qualquer pessoa se o
+email tinha conta no Rendorium. O Martinho decidiu «Só o que não se vê». O
+tempo da entrada e o do repor igualam-se: uma palavra-passe errada num email
+sem conta faz o mesmo trabalho que numa conta (o cálculo da palavra-passe e a
+escrita no travão: com conta na chave acct:<id>, sem conta na acctx:<SHA-256
+do email>, com o mesmo limite de 30 e a mesma frase passado ele), e o repor
+responde antes de procurar a conta, de escrever na base e de mandar o email
+(tudo isso num ctx.waitUntil, worker/src/rotas/auth.js:reporEmFundo). As
+mensagens à vista ficam como estavam: o registo responde 409 «Já existe uma
+conta com este email.» e a entrada numa conta só com Google diz «Esta conta
+entra com Google — usa esse botão.». As duas mensagens poupam trabalho a quem
+se engana, e o travão por IP já limita quem tenta muitas; trocar o registo por
+«Enviámos um email…» com um email ao dono ficou de fora. Um teste prende as
+duas mensagens (testes/seguranca-aparelho.test.js), para não mudarem sem outra
+decisão.
