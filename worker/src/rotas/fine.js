@@ -1,6 +1,7 @@
 // A leitura da FINE (ou do documento complementar do contrato) para
 // pré-preencher a hipoteca: POST /api/creditos/fine, com os bytes do PDF no
-// corpo. Só com sessão; em produção como no dev, com o limite por conta.
+// corpo. Só com sessão e com o serviço Créditos ligado na conta; em produção
+// como no dev, com o limite por conta.
 //
 // O PDF passa a texto no toMarkdown do Workers AI (de graça nos PDF), o texto
 // vai a um modelo sem ferramentas que devolve um JSON de esquema fechado, e o
@@ -11,6 +12,7 @@
 // (que relata e.message).
 import { json, err } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
+import { servicoDesligado, FRASE_DESLIGADO } from '../lib/servicos.js';
 import { MODELO, MIN_TEXTO, textoUtil, pedidoAoModelo, respostaDoModelo, comOTexto, validar } from '../lib/fine.js';
 
 // O caminho da rota.
@@ -58,17 +60,21 @@ function indisponivel() {
 }
 
 /* POST /api/creditos/fine, já com sessão: as recusas pela ordem do contrato
-   (tamanho, PDF, limite da conta, teto global, Workers AI, texto, campos) e,
-   passadas todas, os campos lidos.
+   (serviço Créditos, tamanho, PDF, limite da conta, teto global, Workers AI,
+   texto, campos) e, passadas todas, os campos lidos.
    Recebe: c — o contexto do pedido montado pelo handleApi (env, request,
    method, path e o utilizador em c.me).
-   Devolve: a Response — 200 {campos, ignorados, produtos?, prestacaoComProdutos?}; 413, 415,
+   Devolve: a Response — 200 {campos, ignorados, produtos?, prestacaoComProdutos?}; 403, 413, 415,
    429, 503 ou 422 com a frase do contrato — ou nada (undefined) quando o
    pedido não é desta rota. */
 export async function rotasFine(c) {
   const { env, request, method, me } = c;
   if (c.path !== CAMINHO) return;
   if (method !== 'POST') return;
+
+  // os Créditos desligados na conta (ou os Imóveis, de que eles precisam):
+  // recusa-se antes de ler o corpo (KAN-371)
+  if (await servicoDesligado(env, me.id, 'credits')) return err(403, FRASE_DESLIGADO('credits'));
 
   const grande = () => err(413, 'O PDF é grande demais para ler (máx. 5 MB).');
   if (Number(request.headers.get('Content-Length') || 0) > MAX_PDF) return grande();

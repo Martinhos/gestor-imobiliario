@@ -2,9 +2,10 @@
 // (web/app/servicos.js — um teste compara os dois), a leitura e a gravação
 // dos desligados por utilizador (user_services, migração 0015; ausência =
 // ligado), e as perguntas que as rotas fazem: que kinds não saem nem entram,
-// se as casas ou as tabelas de colaboradores estão fora, e a frase da recusa.
+// se as casas ou as tabelas de colaboradores estão fora, se um serviço está
+// desligado, e a frase da recusa.
 // Desligar um serviço desliga os que o requerem (fechoDesligados), sempre —
-// aqui e no cliente, com a mesma regra. Tudo puro menos as duas funções que
+// aqui e no cliente, com a mesma regra. Tudo puro menos as três funções que
 // leem e escrevem na base.
 
 // O catálogo, na ordem dos separadores. `kinds` são os kinds de records do
@@ -77,6 +78,15 @@ export async function servicosDesligados(env, userId) {
   const r = await env.DB.prepare('SELECT service FROM user_services WHERE user_id = ? AND enabled = 0')
     .bind(String(userId)).all();
   return fechoDesligados((r.results || []).map((x) => x.service));
+}
+
+// Um serviço está desligado nesta conta? Com o fecho: também quando um dos
+// que ele requer está desligado (os Créditos sem os Imóveis). As rotas de um
+// serviço só (o calendário, a leitura da FINE) recusam com isto.
+// Recebe: env — o ambiente (DB); userId — o utilizador; id — o serviço.
+// Devolve: promessa de true quando está desligado.
+export async function servicoDesligado(env, userId, id) {
+  return (await servicosDesligados(env, userId)).includes(String(id));
 }
 
 // Liga ou desliga um serviço de um utilizador. Desligar escreve também os
