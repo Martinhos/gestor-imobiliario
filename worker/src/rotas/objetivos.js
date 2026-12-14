@@ -624,7 +624,11 @@ async function removerPasso(env, eu, id, pid) {
   if (!p) return err(404, NAO_HA_PASSO);
   const ids = [p.id].concat(descendentes(passos, p.id));
   if (!(await rasto(env, eu, 'passo.remover', o.id, 'passo=' + p.id + ' removidos=' + ids.length))) return semRasto();
-  const agora = now();
+  // O instante é o que junta os de uma remoção (o repor devolve os do mesmo
+  // removed_at): por isso é sempre depois da última remoção deste objetivo, e
+  // duas no mesmo milissegundo continuam duas.
+  const ultima = await env.DB.prepare('SELECT MAX(removed_at) AS m FROM objetivos_passos WHERE objetivo_id = ?').bind(o.id).first();
+  const agora = Math.max(now(), ((ultima && ultima.m) || 0) + 1);
   const r = await env.DB.batch([
     env.DB.prepare('UPDATE objetivos_passos SET removed_at = ?, updated_at = ? WHERE objetivo_id = ? AND removed_at IS NULL' +
       ' AND id IN (SELECT value FROM json_each(?))').bind(agora, agora, o.id, JSON.stringify(ids)),

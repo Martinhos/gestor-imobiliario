@@ -645,6 +645,23 @@ describe('os passos', () => {
       ['objetivos.passo.remover passo=' + a3 + ' removidos=1', 'objetivos.passo.remover passo=' + a + ' removidos=4', 'objetivos.passo.repor passo=' + a + ' repostos=4']);
   });
 
+  test('duas remoções no mesmo milissegundo continuam duas: o repor do segundo não traz o que saiu no primeiro', async (t) => {
+    const env = ambiente();
+    const o = await novoObjetivo(env, DEV);
+    const a = await novoPasso(env, DEV, o.id, { titulo: 'A' });
+    await novoPasso(env, DEV, o.id, { titulo: 'A1', pai_id: a });
+    const a2 = await novoPasso(env, DEV, o.id, { titulo: 'A2', pai_id: a });
+    // o relógio parado: as duas remoções caem no mesmo Date.now(), como num CI rápido
+    t.mock.method(Date, 'now', () => 1_800_000_000_000);
+    const primeira = await ir(env, DEV, 'DELETE', O + '/' + o.id + '/passos/' + a2);
+    const segunda = await ir(env, DEV, 'DELETE', O + '/' + o.id + '/passos/' + a);
+    assert.ok(segunda.removido_at > primeira.removido_at, 'cada remoção com o seu instante');
+    const reposto = await ir(env, DEV, 'POST', O + '/' + o.id + '/passos/' + a + '/repor');
+    assert.equal(reposto.status, 200);
+    assert.deepEqual(reposto.objetivo.passos.map((x) => x.titulo).sort(), ['A', 'A1'], 'o A2 saiu antes e não volta');
+    assert.equal(uma(env, 'SELECT removed_at FROM objetivos_passos WHERE id = ?', a2).removed_at, primeira.removido_at);
+  });
+
   test('repor um passo: 409 quando o de cima está removido, sem escrever num vivo, e o teto vale', async () => {
     const env = ambiente();
     const o = await novoObjetivo(env, DEV);
