@@ -364,31 +364,41 @@ export async function handleFiles(request, env, me, seg, method) {
     const corpo = await request.arrayBuffer();
     if (corpo.byteLength > MAX_FILE) return err(413, 'O ficheiro é demasiado grande (máx. 25 MB).');
 
-    // o teto da conta; o próprio anexo, se já existia, não conta duas vezes
-    const usado = await env.DB.prepare('SELECT COALESCE(SUM(size), 0) AS n FROM files WHERE owner_id = ? AND id <> ?')
-      .bind(me.id, id).first();
-    const livre = TETO_POR_CONTA - ((usado && usado.n) || 0);
-    if (corpo.byteLength > livre) {
+    /* a linha na D1 primeiro, o objeto no R2 depois: um INSERT que falhe não
+       deixa um objeto que ninguém sabe que existe. A linha é a reserva do
+       espaço: o teto da conta confere-se na MESMA instrução que a grava (o
+       próprio anexo, se já existia, não conta duas vezes), e a D1 corre as
+       escritas uma a uma — envios em paralelo da mesma conta já não leem
+       todos a mesma soma e passam todos. Uma linha de outra conta com o
+       mesmo id (chegou entre a leitura e aqui) também não se pisa. */
+    const reserva = await env.DB.prepare(
+      `INSERT INTO files (id, owner_id, house_id, name, type, size, created_at)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+        WHERE (SELECT COALESCE(SUM(size), 0) FROM files WHERE owner_id = ?2 AND id <> ?1) + ?6 <= ?8
+       ON CONFLICT (id) DO UPDATE SET house_id = COALESCE(excluded.house_id, files.house_id),
+         name = excluded.name, type = excluded.type, size = excluded.size
+        WHERE files.owner_id = excluded.owner_id`
+    ).bind(id, me.id, casa, nome, tipo, corpo.byteLength, now(), TETO_POR_CONTA).run();
+    if (!reserva.meta || reserva.meta.changes !== 1) {
+      const outro = await env.DB.prepare('SELECT owner_id FROM files WHERE id = ?').bind(id).first();
+      if (outro && outro.owner_id !== me.id) return err(409, 'Já existe um anexo com este id.');
+      const usado = await env.DB.prepare('SELECT COALESCE(SUM(size), 0) AS n FROM files WHERE owner_id = ? AND id <> ?')
+        .bind(me.id, id).first();
+      const livre = TETO_POR_CONTA - ((usado && usado.n) || 0);
       return err(413, 'Sem espaço para este anexo: cada conta tem ' + emMB(TETO_POR_CONTA) +
         ' e sobram ' + emMB(livre) + '. Apaga anexos de que já não precisas.');
     }
-
-    /* a linha na D1 primeiro, o objeto no R2 depois: um INSERT que falhe não
-       deixa um objeto que ninguém sabe que existe; e se for o R2 a falhar,
-       a linha nova sai (a de um anexo que já existia fica — o objeto antigo
-       continua lá) */
-    await env.DB.prepare(
-      `INSERT INTO files (id, owner_id, house_id, name, type, size, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (id) DO UPDATE SET house_id = COALESCE(excluded.house_id, files.house_id),
-         name = excluded.name, type = excluded.type, size = excluded.size`
-    ).bind(id, me.id, casa, nome, tipo, corpo.byteLength, now()).run();
     try {
       await env.FILES.put(id, corpo, { httpMetadata: { contentType: tipo } });
     } catch (e) {
-      if (!existe) {
-        try { await env.DB.prepare('DELETE FROM files WHERE id = ? AND owner_id = ?').bind(id, me.id).run(); } catch (e2) {}
-      }
+      // o R2 falhou: a reserva larga-se — a linha nova sai, a de um anexo que
+      // já existia volta a ser a de antes (o objeto antigo continua lá)
+      try {
+        await (existe
+          ? env.DB.prepare('UPDATE files SET house_id = ?, name = ?, type = ?, size = ? WHERE id = ? AND owner_id = ?')
+            .bind(existe.house_id, existe.name, existe.type, existe.size, id, me.id)
+          : env.DB.prepare('DELETE FROM files WHERE id = ? AND owner_id = ?').bind(id, me.id)).run();
+      } catch (e2) { /* a falha que sobe é a do R2 */ }
       throw e;
     }
     // com a casa dita, o registo que já o refere (gravado antes de o upload acabar) prende-o já
