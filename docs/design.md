@@ -8562,8 +8562,9 @@ https://rendorium.com, e uma página pública com a barra no fim (/guias/) para 
 mesma sem ela. Na raiz, um caminho que não existe dá a 404 própria
 (legal-vista.js:paginaNaoEncontrada): o cabeçalho, as letras e o rodapé dos
 documentos legais, «Esta página não existe», e duas saídas, o início e os guias,
-com o estado 404 e noindex. Só os caminhos da app (a API, o /equipa, o
-/t/entrar e o manifesto) continuam a ir para app.rendorium.com num 302. Um guia
+com o estado 404 e noindex. Só os caminhos da app (a API, o /t/entrar e
+o manifesto) continuam a ir para app.rendorium.com num 302, e o /equipa para
+equipa.rendorium.com. Um guia
 que não existe também dá esta 404. Cada regra de um guia tem a fonte oficial no próprio
 texto, aberta e citada à letra antes de se escrever, e passa por uma
 verificação jurídica independente; o Martinho verifica os guias antes de irem
@@ -8811,6 +8812,11 @@ ligação para os desligar. Um atraso conta como avisado (a tabela
 avisos_atraso) só quando o Resend aceitou o email. Desliga-se por conta, nas
 Definições (users.avisos_email), e quem tem os Planeados desligados não o
 recebe.
+
+O back office tem um endereço só dele: equipa.rendorium.com, e no dev
+equipa-dev.rendorium.com (worker/src/equipa.js:portaDaEquipa). O /equipa da
+app, da raiz e do www leva lá, e a pílula de quem veio da app de teste mostra
+«Voltar à app» e «Ver a montra», que vão para a origem da app.
 
 O back office (worker/src/equipa-vista.js, worker/src/equipa-guiao.js) tem a
 barra lateral GRAFITE e a marca em ardósia, de propósito diferente do

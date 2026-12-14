@@ -43,8 +43,8 @@ android {
         applicationId "pt.gestorimobiliario.app"
         minSdk 29          // Android 10+
         targetSdk 35
-        versionCode 27
-        versionName "31.0"
+        versionCode 28
+        versionName "32.0"
     }
 
     // O endereco que a MainActivity carrega vem daqui (BuildConfig.HOST), um
@@ -91,6 +91,11 @@ android {
     // apps instaladas lado a lado nao disputarem o mesmo esquema. A pagina
     // do browser (web/entrar/google.js:appDoHost) tem os mesmos.
     //
+    // O HOST_EQUIPA e o back office do mesmo ambiente (KAN-467, APK 32.0): vive
+    // num host so dele, fora da origem da app, e a equipa usa-o dentro da APK
+    // de dev. A MainActivity deixa-o ficar dentro da WebView, como o HOST; o
+    // worker tem o mesmo nome no EQUIPA_HOST do wrangler.toml.
+    //
     // O INSPECIONAVEL liga a depuracao da WebView (o chrome://inspect pelo
     // adb), so no dev: ha piscares que so o telemovel mostra (KAN-245), e
     // mede-se no proprio aparelho. A de producao nunca se deixa inspecionar
@@ -100,6 +105,7 @@ android {
         producao {
             dimension 'ambiente'
             buildConfigField 'String', 'HOST', '"app.rendorium.com"'
+            buildConfigField 'String', 'HOST_EQUIPA', '"equipa.rendorium.com"'
             buildConfigField 'String', 'ESQUEMA_GOOGLE', '"rendorium"'
             buildConfigField 'boolean', 'INSPECIONAVEL', 'false'
             manifestPlaceholders = [esquemaGoogle: 'rendorium']
@@ -110,6 +116,7 @@ android {
             applicationIdSuffix '.dev'
             versionNameSuffix '-dev'
             buildConfigField 'String', 'HOST', '"dev.rendorium.com"'
+            buildConfigField 'String', 'HOST_EQUIPA', '"equipa-dev.rendorium.com"'
             buildConfigField 'String', 'ESQUEMA_GOOGLE', '"rendorium-dev"'
             buildConfigField 'boolean', 'INSPECIONAVEL', 'true'
             manifestPlaceholders = [esquemaGoogle: 'rendorium-dev']

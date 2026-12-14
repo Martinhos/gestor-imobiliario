@@ -13,7 +13,7 @@ import { copiar } from './salvaguarda.js';
 import { recursoDePagina } from './paginas-recursos.js';
 import { CAMINHOS_DE_IDENTIDADE, identidadeDeDev } from './lib/identidade.js';
 import { assetLinksDoDev, portaDoDev } from './teste.js';
-import { caminhoDaApp, enderecoUnico } from './lib/endereco-unico.js';
+import { caminhoDaApp, caminhoDaEquipa, enderecoUnico, noHostDaEquipa, origemDaApp } from './lib/endereco-unico.js';
 
 /* Os dois scripts em linha do web/index.html — a armadilha de erros e a cura
    do arranque — têm de correr antes de qualquer ficheiro, e por isso não podem
@@ -290,9 +290,27 @@ export default {
        uma conta de teste — a de uma ligação do /test —, tudo é um 404 seco,
        tirando a ligação, o Discord, o back office e o /versao.json do deploy.
        Antes de tudo o resto, para nenhuma rota abaixo responder primeiro.
-       Fora do dev (produção, percurso) devolve null sem ler nada. */
-    const fechada = await portaDoDev(env, request, url);
+       Fora do dev (produção, percurso) devolve null sem ler nada. No host da
+       equipa (equipa-dev.rendorium.com) não se mete: esse host só serve o
+       back office, que a porta já deixa passar, e quem decide lá é a porta
+       da equipa, logo a seguir. */
+    const naEquipa = noHostDaEquipa(env, url);
+    const fechada = naEquipa ? null : await portaDoDev(env, request, url);
     if (fechada) return harden(fechada);
+
+    /* O host da equipa (equipa.js:portaDaEquipa, KAN-467): o back office vive
+       só em equipa.rendorium.com (equipa-dev.rendorium.com no dev), e esse
+       host só serve o back office. No host da app, a API da equipa é um 404 e
+       um GET das páginas dela vai para o host da equipa (no dev, com a sessão
+       de teste, por um bilhete). Antes de qualquer outra rota, para nenhuma
+       servir nada da app no host da equipa. Só se carrega o módulo quando o
+       pedido é do host da equipa ou do caminho dela; sem EQUIPA_HOST não faz
+       nada. */
+    if (naEquipa || caminhoDaEquipa(url.pathname)) {
+      const { portaDaEquipa } = await import('./equipa.js');
+      const daEquipa = await portaDaEquipa(env, request, url);
+      if (daEquipa) return harden(daEquipa);
+    }
 
     /* O /.well-known/assetlinks.json do dev (teste.js:assetLinksDoDev), que
        o Android lê sem cookies para a APK de dev abrir as ligações do /test.
@@ -489,10 +507,12 @@ export default {
 
     /* A ferramenta de equipa. Vive fora da API de quem usa a app e tem a sua
        própria sessão — quem entra aqui não tem casas nem movimentos, e uma
-       sessão de cliente não abre nada disto. No dev, as páginas (não a API)
-       sem sessão de equipa abrem-na com a sessão de teste de quem tem cargo
-       no Discord (equipa.js:entrarPelaSessaoDeTeste, que fora do dev devolve
-       null sem ler nada).
+       sessão de cliente não abre nada disto. Com EQUIPA_HOST só se chega
+       aqui pelo host da equipa (portaDaEquipa, lá em cima). No dev, as
+       páginas (não a API) sem sessão de equipa passam, com a sessão de teste
+       de quem tem cargo no Discord, por um bilhete
+       (equipa.js:entrarPelaSessaoDeTeste, que fora do dev devolve null sem
+       ler nada) — num worker sem EQUIPA_HOST é aqui, no mesmo host.
        A API da equipa confere de onde vem cada pedido, como a da app mais
        abaixo, e mais apertada (KAN-447): a Origin e o Sec-Fetch-Site à
        entrada (equipa.js:pedidoDeFora) e, depois da sessão, o cabeçalho do
@@ -517,9 +537,13 @@ export default {
           const eu = await getEquipa(env, request);
           const entrou = eu ? null : await entrarPelaSessaoDeTeste(env, request, url);
           if (entrou) return harden(entrou);
-          // a pílula só oferece a app e a montra se a porta do dev as deixa abrir a este pedido
-          const appAbre = (!!eu && !!env.ENV_NAME) ? (await portaDoDev(env, request, new URL('/', url))) === null : false;
-          return harden(paginaEquipa(eu, { qa: env.ENV_NAME || '', app: appAbre }));
+          /* a pílula só oferece a app e a montra a quem veio da app de teste
+             (a sessão aberta pela passagem leva peloTeste): o cookie da
+             sessão de teste é do host da app e não chega aqui, e quem entrou
+             pelo /entrar levaria lá o 404 da porta. As idas levam a origem
+             da app à frente (o back office vive noutro host). */
+          const appAbre = !!eu && !!env.ENV_NAME && eu.peloTeste === true;
+          return harden(paginaEquipa(eu, { qa: env.ENV_NAME || '', app: appAbre, appUrl: origemDaApp(env, url) }));
         }
         // a documentação da casa: gerada do código no deploy, para a equipa
         if (url.pathname === '/equipa/docs') {

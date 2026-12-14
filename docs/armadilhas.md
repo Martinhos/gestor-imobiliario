@@ -888,3 +888,18 @@ só ela abre o ticket de segurança.
 Uma rota sem sessão que recebe um email faz o mesmo trabalho com conta e sem ela até à resposta: as mesmas escritas e
 o mesmo cálculo antes de responder, e o que só se faz com conta (gravar, mandar emails, relatar) depois da resposta,
 num ctx.waitUntil (worker/src/rotas/auth.js:reporEmFundo).
+
+## O wrangler dev só vê um host
+O wrangler dev reescreve o host de cada pedido para a primeira route do wrangler.toml (app.rendorium.com, sem porta,
+em http): o Host que o browser manda não chega ao request.url. Por isso o servidor local não distingue o host da app
+do da equipa, e o EQUIPA_HOST do [vars] mandava o /equipa local para o equipa.rendorium.com a sério. O servidor local
+(ENV_NAME percurso) ignora a variável (worker/src/lib/endereco-unico.js:hostDaEquipa) e serve o back office no host
+único, como antes. Para provar os dois hosts, serve-se o worker em processo, num servidor https de Node, com o Host no
+URL; o browser precisa do --host-resolver-rules e do --ignore-certificate-errors, e só em https o Chromium guarda um
+cookie __Host-/Secure (o --unsafely-treat-insecure-origin-as-secure não chega).
+
+## Os ficheiros estáticos respondem em todos os hosts
+Em produção os ficheiros de web/ respondem antes do worker (o run_worker_first só tem o «/» e o manifesto), também no
+equipa.rendorium.com. Lá não fazem nada: a API da app dá 404 nesse host (worker/src/equipa.js:portaDaEquipa), por isso
+uma página da app aberta no host da equipa não lê dados nem sessões. Uma página HTML nova em web/ que mostre conteúdo
+vindo de fora sem a API é a exceção a rever: correria na origem do back office.

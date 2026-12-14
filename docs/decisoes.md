@@ -225,6 +225,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · A ligação do /test abre uma vez (KAN-376)
 - 2026-12-14 · O ?entrar= só fora de produção, e pergunta antes de trocar de conta (KAN-465)
 - 2026-12-14 · A porta do dev não diz a quem não entrou que ali há um ambiente de testes (KAN-372)
+- 2026-12-14 · O back office num host só dele (KAN-467)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6334,3 +6335,42 @@ de teste, e o /api/auth/config responde-lhe só o client id da Google. No dev,
 o run_worker_first passa também pelo worker os caminhos com um carácter
 codificado, que os assets serviam por trás da porta. O /versao.json fica
 aberto, como estava (decisão de 2026-10-28).
+
+## 2026-12-14 · O back office num host só dele (KAN-467)
+O back office vivia na origem da app (app.rendorium.com/equipa). A conferência
+da origem do KAN-447 (a Origin, o Sec-Fetch-Site, o cabeçalho
+X-Rendorium-Equipa e o JSON) trava um pedido de outro site, mas não um da
+própria origem: um script ou um formulário injetado numa página da app (um
+campo de um registo com HTML) corria uma ação de master com o cookie da equipa
+do Martinho, que é dono de casas e master no mesmo browser. A variante com
+JSON e o cabeçalho, mandada da app, mudava o email de uma conta (2 de 2
+tentativas da origem da app). O Martinho decidiu «Endereço próprio agora»: a
+única correção que não depende de nunca haver uma injeção na app é tirar o
+back office da origem dela.
+
+Agora vive em equipa.rendorium.com (produção) e equipa-dev.rendorium.com
+(dev), duas routes custom_domain do wrangler.toml, e o mesmo worker decide
+pelo host (a variável EQUIPA_HOST de cada ambiente;
+worker/src/equipa.js:portaDaEquipa). No host da app a API da equipa dá 404 sem
+redirecionamento, e um GET das páginas vai para o mesmo caminho no host da
+equipa; a raiz e o www fazem o mesmo. No host da equipa só há o back office: o
+«/» vai para o /equipa, o robots.txt fecha tudo e o resto é um 404. O cookie
+passou a __Host-gi_equipa (sem Domain, Path=/, Secure), preso ao host da
+equipa: um subdomínio vizinho não o pode pôr nem tapar. O SameSite fica Lax: o
+Strict não separa dois hosts do mesmo site e partia as ligações do Discord. No
+host da equipa só passa a origem dele: uma Origin de outro host é recusada, e
+um Sec-Fetch-Site same-site também, em qualquer método
+(worker/src/equipa.js:pedidoDeFora).
+
+As ligações (o /entrar e o /docs do bot, os avisos no Discord, o pedido da
+produção no kanban do dev) apontam para o host da equipa
+(worker/src/lib/endereco-unico.js:enderecoDaEquipa); o que o back office
+escreve para a app, como a confirmação de um email mudado e a ligação de
+teste, leva a origem da app (worker/src/lib/endereco-unico.js:origemDaApp). No
+dev, a passagem da app de teste para o back office
+(worker/src/equipa.js:entrarPelaSessaoDeTeste) já não põe o cookie: dá um
+bilhete de uso único, que a página do /equipa/entrar do host da equipa gasta
+sozinha (worker/src/equipa-vista.js:GUIAO_ENTRADA), e o rasto diz a conta de
+teste. A APK 32.0 abre o host da equipa de cada flavor dentro da WebView. Fica
+de fora o back office instalável (KAN-512), e o servidor local (ENV_NAME
+percurso) continua com o back office no host único.

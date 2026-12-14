@@ -37,6 +37,8 @@ const RECURSOS = {
   // o ecrã de entrada da equipa também o usa, e esse é de quem ainda não entrou
   '/equipa/estilos.css': { tipo: CSS, texto: async () => (await import('./equipa-vista.js')).CSS_EQUIPA },
   '/equipa/guiao.js': { tipo: JS, sessao: true, texto: async () => (await import('./equipa-guiao.js')).GUIAO },
+  // a passagem da app de teste para o back office (equipa-vista.js:paginaEntrada): de quem ainda não entrou
+  '/equipa/entrar.js': { tipo: JS, texto: async () => (await import('./equipa-vista.js')).GUIAO_ENTRADA },
   /* o kanban da equipa (equipa-kanban.js): a página só os pede fora de
      produção, mas servem-se na mesma sem ENV_NAME — o guião só com sessão de
      equipa, como o principal; o CSS a toda a gente, como o estilos.css */

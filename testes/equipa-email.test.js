@@ -53,13 +53,13 @@ async function pedirAoWorker(env, caminho, o) {
 
 /* Uma sessão de master pelo /equipa/entrar.
    Recebe: env.
-   Devolve: a promessa do cookie «gi_equipa=…». */
+   Devolve: a promessa do cookie «__Host-gi_equipa=…». */
 async function sessaoDoMaster(env) {
   const b = await criarBilhete(env, { discordId: 'm1', nome: 'Mestre', papel: 'master', papeis: ['master'] });
   const f = new FormData();
   f.set('t', b.token);
   const r = await pedirAoWorker(env, '/equipa/entrar', { method: 'POST', body: f });
-  return /gi_equipa=[a-f0-9]{64}/.exec(r.headers.get('Set-Cookie'))[0];
+  return /__Host-gi_equipa=[a-f0-9]{64}/.exec(r.headers.get('Set-Cookie'))[0];
 }
 
 /* A ação de conta do back office, como o guião a manda.

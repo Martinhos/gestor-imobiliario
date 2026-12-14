@@ -229,18 +229,21 @@ function enviar(rota, corpo) {
     body: JSON.stringify(corpo || {}),
   });
 }
-/* Termina a sessão de equipa no servidor. No dev, com uma sessão de teste
-   por baixo, o servidor diz depois:'/' — recarregar voltava a entrar por ela
-   (equipa.js:entrarPelaSessaoDeTeste), e sair é ir para a app; só o «/»
-   conta, nunca um endereço livre. Sem ele (produção, ou a app fechada a
+/* Termina a sessão de equipa no servidor. No dev, a quem veio da app de
+   teste (equipa.js:entrarPelaSessaoDeTeste) o servidor diz depois: a raiz
+   da app, que vive noutro host (KAN-467) — e sair é voltar para lá. Só conta
+   a raiz de uma origem (o «/», ou esquema, host e porta seguidos de «/»),
+   nunca um caminho nem um endereço livre (SAIR_PARA). Sem ele (produção, ou
    quem entrou pelo /entrar) recarrega e cai no ecrã de entrada.
    Devolve: nada — muda de página. */
 function sair() {
   pedir('/api/equipa/sair', { method: 'POST' }).then(function (j) {
-    if (j && j.depois === '/') location.assign('/');
+    if (j && typeof j.depois === 'string' && SAIR_PARA.test(j.depois)) location.assign(j.depois);
     else location.reload();
   });
 }
+// a raiz de uma origem: «/» ou «https://host[:porta]/», e mais nada
+var SAIR_PARA = /^(?:https?:\/\/[a-z0-9.-]+(?::\d{1,5})?)?\/$/i;
 
 /* O aviso de baixo (o toast da app): diz o resultado de uma ação ou o erro
    que o servidor deu, e some sozinho — 6 s, ou 9 s quando é um erro, que

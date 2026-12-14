@@ -306,7 +306,7 @@ describe('o cartão aberto', () => {
     assert.match(semCampo, /data-acao="kbAbrirPedido"/, 'sem o campo existe, fica como estava');
     const prod = ctx.kbOrigemHtml({ tipo: 'pedido', id: 'abcd1234-ef99', estado: 'aceite', existe: false });
     assert.match(prod, /Pedido da produção #ABCD1234EF99|Pedido da produção #ABCD1234/);
-    assert.match(prod, /<a class="btn sm" href="https:\/\/rendorium\.com\/equipa#pedidos\/abcd1234-ef99" target="_blank" rel="noopener">Abrir no back office da produção<\/a>/);
+    assert.match(prod, /<a class="btn sm" href="https:\/\/equipa\.rendorium\.com\/equipa#pedidos\/abcd1234-ef99" target="_blank" rel="noopener">Abrir no back office da produção<\/a>/);
     assert.doesNotMatch(prod, /kbAbrirPedido/);
     const qa = ctx.kbOrigemHtml({ tipo: 'qa', id: 'q1', estado: 'auto-tests', resumo: 'O botão não responde' });
     assert.match(qa, /Ticket de QA/);

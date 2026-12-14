@@ -41,14 +41,14 @@ async function pedirAoWorker(env, caminho, o) {
 
 /* Uma sessão de master, aberta pelo /equipa/entrar como o botão da página faz.
    Recebe: env.
-   Devolve: a promessa do cookie «gi_equipa=…». */
+   Devolve: a promessa do cookie «__Host-gi_equipa=…». */
 async function sessaoDoMaster(env) {
   const b = await criarBilhete(env, { discordId: 'm1', nome: 'Mestre', papel: 'master', papeis: ['master'] });
   const f = new FormData();
   f.set('t', b.token);
   const r = await pedirAoWorker(env, '/equipa/entrar', { method: 'POST', body: f });
   assert.equal(r.status, 303, 'entrou');
-  return /gi_equipa=[a-f0-9]{64}/.exec(r.headers.get('Set-Cookie'))[0];
+  return /__Host-gi_equipa=[a-f0-9]{64}/.exec(r.headers.get('Set-Cookie'))[0];
 }
 
 /* Um pedido técnico na fila (o que um relato anónimo abre), para se lhe escrever uma nota.
@@ -162,7 +162,7 @@ describe('a API da equipa confere de onde vem o pedido', () => {
     assert.equal((await env.DB.prepare('SELECT used_at FROM team_links WHERE token = ?').bind(b.token).first()).used_at, null, 'o bilhete não se gastou');
     const r = await pedirAoWorker(env, '/equipa/entrar', { method: 'POST', body: f(), headers: { Origin: 'null', 'Sec-Fetch-Site': 'same-origin' } });
     assert.equal(r.status, 303, 'o botão da página entra');
-    assert.match(r.headers.get('Set-Cookie') || '', /^gi_equipa=[a-f0-9]{64};/);
+    assert.match(r.headers.get('Set-Cookie') || '', /^__Host-gi_equipa=[a-f0-9]{64};/);
   });
 });
 

@@ -826,13 +826,17 @@ function cartaoDeEntrada(titulo, corpo) {
    está, com o id de autor dos tickets — rotas/qa.js:autorDaEquipa) e o
    /equipa/qa.js, depois do guião (equipa-qa.js).
    Recebe: eu — a sessão de equipa; ambiente — o env.ENV_NAME ('' ou nada em
-   produção); app — true quando a porta do dev deixa esta sessão abrir a app
-   e a montra (o menu da pílula só oferece «Ver a montra» e «Voltar à app» então).
+   produção); app — true quando esta sessão veio da app de teste
+   (equipa.js:entrarPelaSessaoDeTeste) e a pode abrir, e a montra (o menu da
+   pílula só oferece «Ver a montra» e «Voltar à app» então); appUrl — a
+   origem da app (endereco-unico.js:origemDaApp): o back office vive noutro
+   host, e as idas da pílula à app e à montra levam-na à frente do caminho.
    Devolve: o HTML (texto, vazio sem ambiente). */
-function htmlDoQa(eu, ambiente, app) {
+function htmlDoQa(eu, ambiente, app, appUrl) {
   if (!ambiente) return '';
   const dados = { ambiente: String(ambiente), id: autorDaEquipa(eu), nome: eu.nome || '' };
   if (app === true) dados.app = true;
+  if (typeof appUrl === 'string' && /^https?:\/\/[^/]+$/.test(appUrl)) dados.appUrl = appUrl;
   return `\n<script type="application/json" id="dados-qa">${paraScript(dados)}</script>
 <script src="/equipa/qa.js"></script>`;
 }
@@ -840,8 +844,9 @@ function htmlDoQa(eu, ambiente, app) {
 // Quem não tem sessão não vê a ferramenta, nem sabe o que lá está.
 // Recebe: eu — a sessão de equipa (objeto com nome, discordId e papeis/papel),
 // ou nada quando não há sessão válida; opcoes (opcional) — {qa: o
-// env.ENV_NAME do dev, '' em produção; app: true quando a sessão passa a
-// porta do dev e o menu da pílula pode levar à app e à montra}: com ele a
+// env.ENV_NAME do dev, '' em produção; app: true quando a sessão veio da app
+// de teste e o menu da pílula pode levar à app e à montra; appUrl: a origem
+// da app, que essas idas levam à frente}: com ele a
 // página leva a pílula do QA (equipa-qa.js), o seu CSS e os dados dela, e o
 // kanban da equipa (o /equipa/kanban.css, o /equipa/kanban.js depois do
 // guião e kanban: true nos dados); sem ele, nada disso e kanban: false.
@@ -904,7 +909,7 @@ export function paginaEquipa(eu, opcoes) {
   <dialog class="janela" id="dialogo" aria-labelledby="janelaTit"></dialog>
 <script type="application/json" id="dados-equipa">${paraScript({ eu: dados, ESTADOS, CATS, kanban })}</script>
 <script src="/equipa/guiao.js"></script>${kanban ? '\n<script src="/equipa/kanban.js"></script>' : ''}
-<script src="/equipa/objetivos.js"></script>${htmlDoQa(eu, opcoes && opcoes.qa, opcoes && opcoes.app)}`;
+<script src="/equipa/objetivos.js"></script>${htmlDoQa(eu, opcoes && opcoes.qa, opcoes && opcoes.app, opcoes && opcoes.appUrl)}`;
 
   return new Response(pagina(corpo, 'Equipa', kanban, true), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP_ESTRITA },
@@ -919,6 +924,13 @@ export function paginaEquipa(eu, opcoes) {
 
    O endereço leva o token, por isso a página não pode deixar sair um
    referer nem ficar em cache.
+
+   A exceção é o bilhete da passagem do dev (quem.passagem,
+   equipa.js:entrarPelaSessaoDeTeste): esse nunca vai para o Discord nem para
+   lado nenhum onde um leitor de ligações o abra, chega num redirecionamento
+   do host da app, e a página carrega o /equipa/entrar.js (GUIAO_ENTRADA),
+   que carrega no botão por ela. Quem passa da app para o back office chega
+   já com a sessão, pelo mesmo POST de sempre.
    Recebe: token — o token da ligação (string, segue escondido no formulário);
    v — a verificação do token (objeto com estado — 'boa', 'nao-existe',
    'usada' ou 'expirou' — e quem, a pessoa que vai entrar); depois (opcional) —
@@ -945,16 +957,31 @@ export function paginaEntrada(token, v, depois) {
 
   const quem = v.quem || {};
   const papeis = (quem.papeis && quem.papeis.length ? quem.papeis : [quem.papel]).filter(Boolean);
+  const passagem = quem.passagem === true;
   return new Response(pagina(cartaoDeEntrada('Ferramenta de equipa', `
       <p class="entrada-quem">Entras como <b>${escapar(quem.nome || '')}</b>
         <span class="badge ac">${escapar(papeis.join(' · ') || 'sem papel')}</span></p>
-      <form method="POST" action="/equipa/entrar">
+      <form method="POST" action="/equipa/entrar"${passagem ? ' data-passagem="1"' : ''}>
         <input type="hidden" name="t" value="${escapar(token)}">
         ${depois === 'docs' ? '<input type="hidden" name="depois" value="docs">' : ''}
         <button class="btn primary largo" type="submit">Entrar</button>
       </form>
-      <p class="sub">A ligação vale uma vez só e gasta-se ao carregares em Entrar.</p>`), 'Entrar'), { status: 200, headers: cabecalhos });
+      <p class="sub">${passagem ? 'A entrar com a sessão da app de teste.' : 'A ligação vale uma vez só e gasta-se ao carregares em Entrar.'}</p>`)
+      + (passagem ? '<script src="/equipa/entrar.js"></script>' : ''), 'Entrar'), { status: 200, headers: cabecalhos });
 }
+
+/* O guião da página de entrada, servido em /equipa/entrar.js
+   (paginas-recursos.js), só pedido pela página de um bilhete da passagem do
+   dev (paginaEntrada, quem.passagem): carrega no Entrar uma vez, pela pessoa.
+   Um bilhete do Discord nunca o pede: aí é a pessoa que carrega. */
+export const GUIAO_ENTRADA = `/* A passagem da app de teste para o back office: o formulário segue sozinho, uma vez. */
+(function () {
+  var f = document.querySelector('form[data-passagem]');
+  if (!f || f.getAttribute('data-enviado')) return;
+  f.setAttribute('data-enviado', '1');
+  f.submit();
+})();
+`;
 
 // As duas quebras de linha (U+2028 e U+2029) que o JSON deixa passar dentro de
 // uma string e o JavaScript antigo não; feitas por código para ninguém as colar sem as ver.

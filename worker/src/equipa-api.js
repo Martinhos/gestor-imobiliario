@@ -21,6 +21,7 @@ import { catsDe } from './lib/papeis.js';
 import { auditar, registarOp } from './lib/auditoria.js';
 import { SERVICOS, servicoDe, servicosDesligados, guardarServico } from './lib/servicos.js';
 import { chaveDe, estadoDoPedido, cartaoDoPedido } from './lib/kanban.js';
+import { origemDaApp } from './lib/endereco-unico.js';
 
 // Corta a `n` caracteres com reticências — para os resumos que vão para o rasto.
 // Recebe: s — o texto (qualquer valor; null e undefined contam como vazio); n — o máximo de caracteres.
@@ -746,8 +747,9 @@ export async function rotasEquipaApi(c) {
 
     let resultado;
     try {
-      // a origem do pedido: o email de confirmação abre a app no mesmo endereço do back office
-      resultado = await fazer(env, u, b && b.valor, new URL(request.url).origin);
+      /* a origem da app: o email de confirmação abre a app, que vive noutro
+         host que o back office (endereco-unico.js:origemDaApp, KAN-467) */
+      resultado = await fazer(env, u, b && b.valor, origemDaApp(env, new URL(request.url)));
     } catch (e) {
       await auditar(env, eu, 'conta.' + acao + '.falhou', id, String(e && e.message));
       return err(400, String((e && e.message) || 'Não deu.'));
@@ -894,7 +896,8 @@ export async function rotasEquipaApi(c) {
       await auditar(env, eu, 'operacao.teste', null,
         'ligação de teste emitida' + (b && b.limpar ? ' (limpar tudo)' : b && b.manter ? ' (extra)' : ' (retomar)') +
         (b && b.dados ? ' (com dados de exemplo)' : ''));
-      return json({ ligacao: await ligacaoTeste(env, url.origin, !!(b && b.dados), !!(b && b.manter), eu.discordId, !!(b && b.limpar), b && b.email, eu.nome) });
+      // a ligação abre a app de teste, no host da app e não no da equipa (KAN-467)
+      return json({ ligacao: await ligacaoTeste(env, origemDaApp(env, url), !!(b && b.dados), !!(b && b.manter), eu.discordId, !!(b && b.limpar), b && b.email, eu.nome) });
     }
 
     /* As sessões de teste abertas, por quem as pediu no Discord, e o que se

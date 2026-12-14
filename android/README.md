@@ -38,8 +38,9 @@ uma carrega o seu domínio. O que as distingue é o *product flavor* (dimensão
 | Nome | Rendorium | Rendorium DEV |
 | Ícone | casa a branco sobre cobalto liso (`#2952D9`, a cor da marca) | casa a branco sobre âmbar, com «DEV» por baixo |
 | `HOST` (`BuildConfig.HOST`) | `app.rendorium.com` | `dev.rendorium.com` |
+| `HOST_EQUIPA` (`BuildConfig.HOST_EQUIPA`, desde a 32.0) — o back office, que também fica dentro da WebView | `equipa.rendorium.com` | `equipa-dev.rendorium.com` |
 | `ESQUEMA_GOOGLE` (`BuildConfig` e `esquemaGoogle` do manifesto) | `rendorium` | `rendorium-dev` |
-| `versionName` | `30.0` | `30.0-dev` (`versionNameSuffix`) |
+| `versionName` | `32.0` | `32.0-dev` (`versionNameSuffix`) |
 | Inspeção da WebView (`BuildConfig.INSPECIONAVEL`) | desligada | ligada: o `chrome://inspect` pelo adb (ver [Inspecionar a app de dev](#inspecionar-a-app-de-dev-só-no-dev)) |
 | Recursos | `app/src/main/res` | `app/src/dev/res` sobrepõe-se a main pelo nome (`app_name`, `ic_launcher_background`, `ic_launcher_foreground`) |
 

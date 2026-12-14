@@ -15,15 +15,21 @@
    pode fazer passar pela outra.
 
    A exceção é só do dev, e só numa direção (entrarPelaSessaoDeTeste): lá, a
-   sessão de uma conta de teste abre uma sessão de equipa NOVA, em nome de
-   quem pediu a ligação do /test e com os cargos que o Discord lhe dá nesse
-   momento. A sessão de teste não serve de sessão de equipa — a API do back
-   office continua a pedir o cookie da equipa. */
+   sessão de uma conta de teste dá um bilhete NOVO, em nome de quem pediu a
+   ligação do /test e com os cargos que o Discord lhe dá nesse momento, e o
+   bilhete abre a sessão de equipa no host da equipa, como os do /entrar. A
+   sessão de teste não serve de sessão de equipa — a API do back office
+   continua a pedir o cookie da equipa.
+
+   O back office vive num host só dele (KAN-467, lib/endereco-unico.js:
+   hostDaEquipa): equipa.rendorium.com em produção, equipa-dev.rendorium.com
+   no dev. O host da app não serve nada dele (portaDaEquipa). */
 
 import { json, err } from './lib/http.js';
 import { auditar } from './lib/auditoria.js';
 import { papeisDe } from './lib/papeis.js';
 import { cargosDoMembro } from './lib/bot.js';
+import { caminhoDaEquipa, hostDaEquipa, origemDaApp, origemDaEquipa } from './lib/endereco-unico.js';
 
 const BILHETE_TTL = 300;          // 5 minutos para usar a ligação
 const SESSAO_TTL = 8 * 3600;      // 8 horas de sessão, um dia de trabalho
@@ -31,7 +37,12 @@ const INTERVALO_PAPEIS = 15 * 60 * 1000;    // de quanto em quanto se voltam a p
 const GRAVAR_VERIFICACAO = 60 * 60 * 1000;  // e de quanto em quanto isso se escreve no KV, se nada mudou
 // As verificações que este isolate já fez, token → quando: poupam o KV (ver reverPapeis).
 const verificadas = new Map();
-export const COOKIE = 'gi_equipa';
+/* O nome do cookie da sessão de equipa. O prefixo __Host- obriga o browser a
+   só o aceitar com Secure, Path=/ e sem Domain, vindo do próprio host da
+   equipa: um subdomínio vizinho (a app, com HTML ou um script injetado) não
+   consegue pôr um cookie com este nome que chegue ao back office, nem trocar
+   a sessão de quem lá está por outra (KAN-467). */
+export const COOKIE = '__Host-gi_equipa';
 // As páginas do back office que a sessão de teste do dev abre, e para onde se volta depois
 // de entrar: o próprio endereço, sempre um destes (entrarPelaSessaoDeTeste).
 const PAGINAS_DO_TESTE = ['/equipa', '/equipa/', '/equipa/docs'];
@@ -58,21 +69,24 @@ function novoToken() {
    tempo a concordar consigo próprio entre regiões, e nesse intervalo uma
    ligação acabada de criar não existe para quem a abre.
    Recebe: env — o ambiente do worker (usa env.DB); quem — {discordId, nome,
-   papel, papeis?, guildId?}, vindo do bot (guildId é o servidor onde o
-   comando foi corrido).
+   papel, papeis?, guildId?, passagem?, conta?}, vindo do bot (guildId é o
+   servidor onde o comando foi corrido) ou da passagem do dev
+   (entrarPelaSessaoDeTeste: passagem true e a conta de teste de onde veio).
    Devolve: {token, expiraEm} — o token do bilhete e a validade em segundos. */
 export async function criarBilhete(env, quem) {
   const t = novoToken();
   const agora = Date.now();
-  await env.DB.prepare(
-    'INSERT INTO team_links (token, payload, created_at, expires_at) VALUES (?, ?, ?, ?)'
-  ).bind(t, JSON.stringify({
+  const dados = {
     discordId: quem.discordId,
     nome: quem.nome,
     papel: quem.papel,
     papeis: quem.papeis || [quem.papel],   // dois cargos somam, como no bot
     guildId: quem.guildId || null,
-  }), agora, agora + BILHETE_TTL * 1000).run();
+  };
+  if (quem.passagem === true) { dados.passagem = true; dados.conta = quem.conta || null; }
+  await env.DB.prepare(
+    'INSERT INTO team_links (token, payload, created_at, expires_at) VALUES (?, ?, ?, ?)'
+  ).bind(t, JSON.stringify(dados), agora, agora + BILHETE_TTL * 1000).run();
 
   // as que já não servem a ninguém não têm de ficar cá para sempre
   await env.DB.prepare('DELETE FROM team_links WHERE expires_at < ?')
@@ -98,7 +112,7 @@ export async function verBilhete(env, t) {
    dois pedidos ao mesmo tempo liam ambos a mesma ligação por usar e entravam
    os dois. Assim, quem marcar a linha primeiro é o único que entra.
    Recebe: env — o ambiente do worker (usa env.DB); t — o token do bilhete (64 hex).
-   Devolve: o payload do bilhete ({discordId, nome, papel, papeis}) para quem o gastou;
+   Devolve: o payload do bilhete ({discordId, nome, papel, papeis, guildId, passagem?, conta?}) para quem o gastou;
    null se já estava usada, expirou ou não existe. */
 async function usarBilhete(env, t) {
   const agora = Date.now();
@@ -111,7 +125,11 @@ async function usarBilhete(env, t) {
 }
 
 // A linha Set-Cookie da sessão de equipa. Com expirar=true sai com
-// Max-Age=0, que é como se apaga um cookie HttpOnly.
+// Max-Age=0, que é como se apaga um cookie HttpOnly. Sem Domain (fica no
+// host que o põe, o da equipa) e com o prefixo __Host- (COOKIE). O SameSite
+// fica Lax: a app e o back office são o mesmo site (rendorium.com), e entre
+// eles o Strict não trava mais do que o Lax; o Strict só tirava a sessão a
+// quem abre uma ligação do Discord para o back office.
 // Recebe: token — o token da sessão de equipa (ou '' para apagar); expirar (opcional) — true para o apagar.
 // Devolve: a linha Set-Cookie completa (string).
 export function cookieDaEquipa(token, expirar = false) {
@@ -137,8 +155,10 @@ function lerCookie(request, nome) {
    subdomínio de rendorium.com, nem um formulário dentro da própria app (a
    mesma origem: uma ficha com HTML injetado, KAN-467). Por isso cada pedido
    passa por duas conferências (KAN-447):
-   · pedidoDeFora, antes de tudo: a Origin, se vier, é a deste endereço, e
-     uma escrita não chega com um Sec-Fetch-Site de outro sítio;
+   · pedidoDeFora, antes de tudo: a Origin, se vier, é a deste endereço (o
+     host da equipa: a app é outra origem), nenhum pedido chega de um
+     subdomínio vizinho (Sec-Fetch-Site same-site), e uma escrita não chega
+     com um Sec-Fetch-Site de outro sítio;
    · escritaSemCliente, depois da sessão: uma escrita traz o cabeçalho
      CABECALHO_DA_EQUIPA, que só o cliente do back office manda (o pedir do
      equipa-guiao.js e o fetch da pílula do QA, equipa-qa.js), e um corpo em
@@ -155,9 +175,15 @@ const CORPO_DE_FICHEIRO = /^\/api\/equipa\/(?:kanban\/cartoes\/[^/]+\/anexos|qa\
 
 /* A primeira conferência: o pedido vem do próprio back office? A Origin,
    quando vem, tem de ser a deste endereço, em qualquer método (como na API
-   da app, index.js). Numa escrita, o Sec-Fetch-Site, quando vem, tem de ser
-   same-origin ou none. Os browsers antigos não mandam estes cabeçalhos, e um
-   pedido sem eles passa daqui: quem trava a escrita é a escritaSemCliente.
+   da app, index.js). Um Sec-Fetch-Site same-site é recusado em qualquer
+   método: a app e o back office são o mesmo site (rendorium.com), e o
+   SameSite=Lax do cookie deixa-o ir em pedidos de lá — uma página da app não
+   tem nada a pedir à API da equipa (KAN-467). Numa escrita, o
+   Sec-Fetch-Site, quando vem, tem de ser same-origin ou none; numa leitura,
+   um cross-site passa (uma ligação de fora para um anexo; o cookie Lax só
+   vai na navegação de topo, e a resposta é de quem a abre). Os browsers
+   antigos não mandam estes cabeçalhos, e um pedido sem eles passa daqui:
+   quem trava a escrita é a escritaSemCliente.
    O formulário do /equipa/entrar sai de uma página com Referrer-Policy
    no-referrer, e aí o browser manda a Origin 'null': nulaServe deixa-a passar,
    e quem decide é o Sec-Fetch-Site (cross-site e same-site recusam).
@@ -167,8 +193,9 @@ const CORPO_DE_FICHEIRO = /^\/api\/equipa\/(?:kanban\/cartoes\/[^/]+\/anexos|qa\
 export function pedidoDeFora(request, url, nulaServe) {
   const origem = request.headers.get('Origin');
   if (origem && origem !== url.origin && !(nulaServe && origem === 'null')) return err(403, 'Origem não autorizada.');
-  if (SO_LEITURA.indexOf(request.method) > -1) return null;
   const site = request.headers.get('Sec-Fetch-Site');
+  if (site === 'same-site') return err(403, 'Origem não autorizada.');
+  if (SO_LEITURA.indexOf(request.method) > -1) return null;
   if (site && site !== 'same-origin' && site !== 'none') return err(403, 'Origem não autorizada.');
   return null;
 }
@@ -279,19 +306,22 @@ async function reverPapeis(env, token, s) {
    getEquipa, os papéis revistos, o sair, a pílula do QA) não saber por onde
    se entrou. Os papéis contam como verificados agora: quem chama acabou de
    os ter do Discord.
+   Uma sessão aberta pela passagem do dev leva peloTeste: o back office
+   oferece-lhe a volta à app (a pílula e o Sair), que é de onde veio.
    Recebe: env — o ambiente do worker (usa env.SESSIONS); quem — {discordId,
-   nome, papel, papeis?, guildId?} (o payload do bilhete, ou o que
-   entrarPelaSessaoDeTeste montou).
+   nome, papel, papeis?, guildId?, passagem?} (o payload do bilhete).
    Devolve: promessa do token da sessão (64 hexadecimais), já gravada por
    SESSAO_TTL. */
 async function guardarSessao(env, quem) {
   const sessao = novoToken();
   const agora = Date.now();
-  await env.SESSIONS.put('equipa:' + sessao, JSON.stringify({
+  const s = {
     discordId: quem.discordId, nome: quem.nome, papel: quem.papel,
     papeis: quem.papeis || [quem.papel], desde: agora,
     guildId: quem.guildId || null, verificadoEm: agora,
-  }), { expirationTtl: SESSAO_TTL });
+  };
+  if (quem.passagem === true) s.peloTeste = true;
+  await env.SESSIONS.put('equipa:' + sessao, JSON.stringify(s), { expirationTtl: SESSAO_TTL });
   return sessao;
 }
 
@@ -349,35 +379,40 @@ async function papeisNosServidores(env, discordId) {
    /test e abre o /equipa sem sessão de equipa entra em nome da pessoa do
    Discord que pediu essa ligação (users.test_owner,
    teste.js:discordDaSessaoDeTeste), com os cargos que o Discord lhe dá
-   agora (papeisNosServidores). Abre-se uma sessão de equipa normal
-   (guardarSessao), fica na auditoria como entrada — com a conta de teste por
-   alvo e a dizer de onde veio — e volta-se ao mesmo endereço com o cookie
-   da equipa. Daí para a frente é uma sessão como as do /entrar.
+   agora (papeisNosServidores).
 
-   Só abre:
+   O cookie da sessão de teste é do host da app, e o da equipa é do host da
+   equipa (KAN-467): um não chega ao outro. A passagem faz-se por um bilhete,
+   o mesmo caminho do /entrar do Discord: no host da app cria-se um bilhete
+   de uso único (criarBilhete, com passagem e a conta de teste) e vai-se com
+   ele para o /equipa/entrar do host da equipa (origemDaEquipa), onde a
+   página carrega no Entrar sozinha (equipa-vista.js:paginaEntrada) e o POST
+   abre a sessão, com a entrada na auditoria — a conta de teste por alvo e a
+   dizer de onde veio (rotasEquipa). Daí para a frente é uma sessão como as
+   do /entrar.
+
+   Só dá o bilhete:
    · com o ENV_NAME 'dev' — a produção e o percurso saem na primeira linha,
      sem ler nada;
    · num GET de uma das PAGINAS_DO_TESTE: navegar, nunca a API (que continua
      a pedir o cookie da equipa), e o regresso é sempre o próprio endereço,
      de uma lista fechada, sem a query — nenhum redirecionamento livre;
    · sem Sec-Fetch-Site de outro site: o cookie da sessão de teste é
-     SameSite=Lax e iria numa navegação vinda de fora. A sessão nova seria
-     sempre da própria pessoa, e o cookie só ficava no browser dela, mas
-     nenhuma página de fora tem de poder abrir sessões de equipa em nome de
-     ninguém. A pílula (mesma origem) e o endereço escrito à mão passam;
+     SameSite=Lax e iria numa navegação vinda de fora, e nenhuma página de
+     fora tem de abrir sessões de equipa em nome de ninguém (mesmo que só da
+     própria pessoa). A pílula e o endereço escrito à mão passam;
    · com a sessão de uma conta de teste com dono, e um papel de equipa
      confirmado pelo Discord neste pedido;
-   · com o rasto escrito: sem a linha da auditoria, a sessão apaga-se.
-   Ter saído antes não trava nada: entre a app de teste e o back office não
-   há barreira (ticket de QA ab76041d, que revê a marca de 2026-11-09 —
-   MARCA_VELHA); o «Sair» leva à app, e voltar ao /equipa entra logo.
-   Qualquer falha (a base, o KV, o Discord) fica na página de entrada de
-   sempre, nunca num 500.
+   · e a sessão abre-se só com o rasto escrito: sem a linha da auditoria,
+     o POST do /equipa/entrar não a abre.
+   Ter saído antes não trava nada (ticket de QA ab76041d, MARCA_VELHA): o
+   «Sair» leva à app, e voltar ao /equipa entra logo. Qualquer falha (a base,
+   o KV, o Discord) fica no caminho de sempre, nunca num 500.
    Recebe: env — o ambiente do worker; request — o pedido (o cookie da sessão
    de teste e o Sec-Fetch-Site); url — o URL dele.
-   Devolve: promessa da Response 303 com o Set-Cookie da equipa (e o que
-   apaga a MARCA_VELHA, se o browser ainda a traz), ou de null — e aí quem
-   chama mostra a página de entrada. */
+   Devolve: promessa da Response 303 para o /equipa/entrar do host da equipa
+   com o bilhete (e o Set-Cookie que apaga a MARCA_VELHA, se o browser ainda
+   a traz), ou de null — e aí quem chama segue o caminho de sempre. */
 export async function entrarPelaSessaoDeTeste(env, request, url) {
   if (env.ENV_NAME !== 'dev') return null;
   if (request.method !== 'GET' || PAGINAS_DO_TESTE.indexOf(url.pathname) < 0) return null;
@@ -389,16 +424,18 @@ export async function entrarPelaSessaoDeTeste(env, request, url) {
     if (!dono) return null;
     const achados = await papeisNosServidores(env, dono.id);
     if (!achados) return null;
-    const quem = {
+    const b = await criarBilhete(env, {
       discordId: dono.id, nome: dono.nome || dono.id,
       papel: achados.papeis[0], papeis: achados.papeis, guildId: achados.guildId,
-    };
-    const sessao = await guardarSessao(env, quem);
-    if (!(await auditar(env, quem, 'equipa.entrar', dono.conta, 'pela sessão de teste do dev, sem o /entrar'))) {
-      await env.SESSIONS.delete('equipa:' + sessao);
-      return null;
-    }
-    const cabecalhos = new Headers({ Location: url.pathname, 'Set-Cookie': cookieDaEquipa(sessao), 'Cache-Control': 'no-store' });
+      passagem: true, conta: dono.conta,
+    });
+    const depois = url.pathname === '/equipa/docs' ? '&depois=docs' : '';
+    const cabecalhos = new Headers({
+      Location: origemDaEquipa(env, url) + '/equipa/entrar?t=' + b.token + depois,
+      'Cache-Control': 'no-store',
+      // o endereço leva o bilhete: não o deixar seguir para lado nenhum
+      'Referrer-Policy': 'no-referrer',
+    });
     apagarMarcaVelha(request, cabecalhos);
     return new Response(null, { status: 303, headers: cabecalhos });
   } catch (e) {
@@ -478,9 +515,14 @@ export async function rotasEquipa(c) {
       const { paginaEntrada } = await import('./equipa-vista.js');
       return paginaEntrada(t, await verBilhete(env, t));
     }
-    // cada entrada na ferramenta fica registada: é a porta dos dados pessoais
-    await auditar(env, { discordId: b.discordId, nome: b.nome, papeis: b.papeis || [b.papel] },
-      'equipa.entrar', null, null);
+    /* cada entrada na ferramenta fica registada: é a porta dos dados
+       pessoais. A da passagem do dev (entrarPelaSessaoDeTeste) leva a conta
+       de teste por alvo e diz de onde veio, e sem a linha não abre. */
+    const passagem = b.passagem === true;
+    const registado = await auditar(env, { discordId: b.discordId, nome: b.nome, papeis: b.papeis || [b.papel] },
+      'equipa.entrar', passagem ? (b.conta || null) : null,
+      passagem ? 'pela sessão de teste do dev, por um bilhete da app (sem o /entrar)' : null);
+    if (passagem && !registado) return err(503, 'A auditoria não está a escrever: sem rasto não se entra. Tenta outra vez.');
     // os papéis do bilhete vieram do Discord há menos de cinco minutos
     const sessao = await guardarSessao(env, b);
 
@@ -509,20 +551,71 @@ export async function rotasEquipa(c) {
       'Set-Cookie': cookieDaEquipa('', true),
     });
     const corpo = { ok: true };
-    /* No dev, com uma sessão de teste por baixo, o recarregar que se segue
-       ao sair voltava a entrar por ela (entrarPelaSessaoDeTeste): o sair
-       leva então à app, e o guião vai para o depois em vez de recarregar. É
-       a mesma pergunta que o index.js faz para oferecer «Voltar à app» na
-       pílula: a porta do dev deixa abrir o / a este pedido? Sem ela (quem
-       entrou pelo /entrar, sem sessão de teste) a app dava 404, e
-       recarrega-se para a página de entrada, como em produção. */
+    /* No dev, quem veio da app de teste (a passagem, entrarPelaSessaoDeTeste:
+       a sessão leva peloTeste) volta à app ao sair: o guião vai para o
+       depois em vez de recarregar. É a mesma regra da pílula para oferecer
+       «Voltar à app» (index.js). Quem entrou pelo /entrar, sem sessão de
+       teste, levaria o 404 da porta na app, e recarrega-se para a página de
+       entrada, como em produção. A app vive noutro host (origemDaApp). */
     if (env.ENV_NAME === 'dev') {
       apagarMarcaVelha(request, cabecalhos);
-      const { portaDoDev } = await import('./teste.js');
-      if ((await portaDoDev(env, request, new URL('/', url))) === null) corpo.depois = '/';
+      if (e && e.peloTeste === true) corpo.depois = origemDaApp(env, url) + '/';
     }
     return new Response(JSON.stringify(corpo), { headers: cabecalhos });
   }
 
   return null;
+}
+
+/* --------------------- o host da equipa (KAN-467) ---------------------
+
+   O back office vive só no host da equipa (lib/endereco-unico.js:
+   hostDaEquipa), e o host da equipa só serve o back office. O index.js
+   pergunta aqui logo a seguir à porta do dev, antes de qualquer outra rota:
+   · no host da equipa passam o back office (/equipa, /equipa/…,
+     /api/equipa/…), o robots.txt (que lá fecha tudo) e as letras (/fonts/,
+     que o estilos.css pede); o «/» vai para o /equipa; o resto é um 404
+     seco — a app, a montra, a API da app e os guias não existem lá. Em
+     produção, um pedido em http vai para o https;
+   · noutro host (a app, a raiz, o www), a API da equipa é um 404 seco, sem
+     redirecionamento (um POST redirecionado passava a GET); um GET das
+     páginas do back office vai para o mesmo caminho no host da equipa — no
+     dev, com a sessão de uma conta de teste, por um bilhete
+     (entrarPelaSessaoDeTeste) —, e outro método é um 404.
+   Os ficheiros estáticos da app servem-se antes do worker em produção
+   (run_worker_first do wrangler.toml) e chegam também ao host da equipa: são
+   inertes lá (a API da app e a sessão dela não existem nesse host).
+   Recebe: env — o ambiente do worker; request — o pedido; url — o URL dele.
+   Devolve: promessa da Response (o redirecionamento ou o 404, ainda por
+   vestir com o harden do index.js), ou de null quando o pedido segue — e
+   sempre null num worker sem EQUIPA_HOST. */
+export async function portaDaEquipa(env, request, url) {
+  const host = hostDaEquipa(env);
+  if (!host) return null;
+  const caminho = url.pathname;
+  const leitura = SO_LEITURA.indexOf(request.method) > -1;
+  if (url.hostname === host) {
+    if (!env.ENV_NAME && url.protocol === 'http:') {
+      return new Response(null, { status: 301, headers: { Location: 'https://' + host + caminho + url.search } });
+    }
+    if (caminhoDaEquipa(caminho)) return null;
+    if (leitura && (caminho === '/robots.txt' || caminho.startsWith('/fonts/'))) return null;
+    if (leitura && caminho === '/') return new Response(null, { status: 302, headers: { Location: '/equipa', 'Cache-Control': 'no-store' } });
+    return naoEncontrado();
+  }
+  if (caminho.startsWith('/api/equipa/')) return naoEncontrado();
+  if (caminho !== '/equipa' && !caminho.startsWith('/equipa/')) return null;
+  if (!leitura) return naoEncontrado();
+  const passou = await entrarPelaSessaoDeTeste(env, request, url);
+  if (passou) return passou;
+  return new Response(null, { status: 302, headers: { Location: origemDaEquipa(env, url) + caminho + url.search, 'Cache-Control': 'no-store' } });
+}
+
+/* O 404 seco do host errado: sem marca, sem dizer o que lá está, sem cache.
+   Devolve: a Response. */
+function naoEncontrado() {
+  return new Response('Não encontrado', {
+    status: 404,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
 }

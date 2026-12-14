@@ -8,7 +8,9 @@ compatibility_date = "2026-08-01"
 # Os domínios. A zona rendorium.com vive nesta conta Cloudflare, por isso o
 # deploy cria os registos DNS sozinho. O endereço workers.dev continua a
 # servir: as instalações antigas (PWA e APK) apontam para lá e não podem
-# partir. A app canónica é app.; a raiz e o www servem a landing.
+# partir. A app canónica é app.; a raiz e o www servem a landing; o back
+# office vive só em equipa. (KAN-467: fora da origem da app, com o cookie da
+# equipa preso a esse host; o nome vai também no EQUIPA_HOST, mais abaixo).
 # Definir routes desliga o workers.dev por omissão — e as instalações
 # antigas vivem lá. Fica ligado à mão, explicitamente.
 workers_dev = true
@@ -16,6 +18,7 @@ routes = [
   { pattern = "app.rendorium.com", custom_domain = true },
   { pattern = "rendorium.com", custom_domain = true },
   { pattern = "www.rendorium.com", custom_domain = true },
+  { pattern = "equipa.rendorium.com", custom_domain = true },
 ]
 
 [assets]
@@ -84,6 +87,12 @@ GOOGLE_CLIENT_ID = "34372660209-our5uhdtk77vnfo34nf64u1m9o2c3erl.apps.googleuser
 # O limite real é a D1: 5M linhas lidas e 100k escritas por dia. Com o
 # consumo medido por utilizador ativo, ~2200 contas esgotam-no; ficamos a 90%.
 MAX_USERS = "2000"
+# O host do back office (worker/src/lib/endereco-unico.js:hostDaEquipa,
+# KAN-467): o worker só o serve aqui, e os outros hosts mandam lá o /equipa.
+# Tem de bater com uma das routes. O servidor local (ENV_NAME percurso)
+# ignora-o: o wrangler dev reescreve o host de cada pedido para a primeira
+# route (app.rendorium.com), e com ele o /equipa ia parar ao host a sério.
+EQUIPA_HOST = "equipa.rendorium.com"
 
 # Os avisos para o Discord e o token de análise são segredos, definidos com
 # `wrangler secret put` ou pelo CI:
@@ -112,8 +121,11 @@ MAX_USERS = "2000"
 [env.dev]
 name = "gestor-imobiliario-dev"
 workers_dev = true
+# O back office do dev em equipa-dev. e não em equipa.dev.: um nome de dois
+# níveis debaixo da zona não tem o certificado universal da Cloudflare.
 routes = [
   { pattern = "dev.rendorium.com", custom_domain = true },
+  { pattern = "equipa-dev.rendorium.com", custom_domain = true },
 ]
 
 [env.dev.assets]
@@ -167,6 +179,8 @@ binding = "AI"
 GOOGLE_CLIENT_ID = "34372660209-our5uhdtk77vnfo34nf64u1m9o2c3erl.apps.googleusercontent.com"
 MAX_USERS = "50"
 ENV_NAME = "dev"
+# o host do back office do dev (o EQUIPA_HOST do topo, KAN-467)
+EQUIPA_HOST = "equipa-dev.rendorium.com"
 # A porta do dev (worker/src/teste.js): com ENV_NAME "dev" e isto, só as
 # sessões das contas de teste (as ligações do /test) veem o ambiente; o resto
 # é um 404 seco. Fora daqui não existe: a produção não tem ENV_NAME e o

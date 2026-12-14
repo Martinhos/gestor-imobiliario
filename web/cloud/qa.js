@@ -280,10 +280,12 @@ function qaHtmlPilula(n, comEtiqueta) {
    com a sessão de uma conta de teste: a APK de dev não tem barra de
    endereços, e as ligações do /test abrem nela, não no browser — sem estas
    opções não havia como andar entre a app, a montra e o back office no
-   telemóvel. No back office, quem entrou pela sessão de teste
-   (equipa.js:entrarPelaSessaoDeTeste) tem o cookie dela e passa a porta do
-   dev; quem entrou pelo /entrar do Discord, sem ela, levaria o 404 da
-   porta, e então o menu fica só com os tickets e os modelos.
+   telemóvel. No back office, quem veio da app de teste
+   (equipa.js:entrarPelaSessaoDeTeste) tem lá o cookie dela e passa a porta
+   do dev; quem entrou pelo /entrar do Discord, sem ela, levaria o 404 da
+   porta, e então o menu fica só com os tickets e os modelos. O back office
+   vive noutro host (KAN-467): as idas de lá levam a origem da app à frente
+   (qaOrigemDaApp).
    Recebe: n — quantos tickets por concluir (null se ainda não se sabe).
    Devolve: o HTML (texto). */
 function qaHtmlMenu(n) {
@@ -316,22 +318,35 @@ function qaNaEquipa() {
   return qaLugar() === 'equipa';
 }
 
+/* A origem da app para as idas que saem do back office: lá a pílula vive
+   noutro host (o da equipa, KAN-467), e os caminhos da app e das páginas
+   (o «/», o «/montra», os guias) não existem nele. O worker manda-a nos
+   dados da pílula (QA_EQUIPA.appUrl, equipa-vista.js:htmlDoQa); na app e
+   nas páginas os caminhos ficam como estão.
+   Devolve: a origem ('https://dev.rendorium.com'), ou '' fora do back office ou sem ela. */
+function qaOrigemDaApp() {
+  if (qaLugar() !== 'equipa' || !QA_EQUIPA || typeof QA_EQUIPA.appUrl !== 'string') return '';
+  return /^https?:\/\/[^\/\s]+$/.test(QA_EQUIPA.appUrl) ? QA_EQUIPA.appUrl : '';
+}
+
 /* Vai para a montra (e daí para os guias) neste separador — na APK de dev,
    no mesmo WebView, que leva o cookie da sessão de teste. O «voltar» do
    telemóvel ou do browser regressa à app.
    Devolve: nada. */
 function qaVerMontra() {
-  location.href = '/montra';
+  location.href = qaOrigemDaApp() + '/montra';
 }
 
-/* Das páginas públicas, volta à app (o / do dev), neste separador.
+/* Das páginas públicas (ou do back office), volta à app (o / do dev), neste separador.
    Devolve: nada. */
 function qaVoltarApp() {
-  location.href = '/';
+  location.href = qaOrigemDaApp() + '/';
 }
 
-/* Vai para o back office (/equipa), neste separador. Lá a sessão é a da
-   equipa, pelo Discord: sem ela, o /equipa diz como se entra.
+/* Vai para o back office (/equipa), neste separador. O /equipa da app leva
+   ao host da equipa (no dev, com a sessão de teste, já com a sessão de
+   equipa: equipa.js:entrarPelaSessaoDeTeste); sem sessão, o back office diz
+   como se entra.
    Devolve: nada. */
 function qaBackOffice() {
   location.href = '/equipa';
@@ -929,7 +944,8 @@ function qaHtmlIr(t) {
 
 /* «Ir para a página»: fecha as janelas e vai ao sítio do ticket. Na app,
    para um ecrã da app, sem sair dela (qaIrNaApp); de resto, pelo endereço
-   (qaNavegar): a app (/), a página pública, o back office com a secção.
+   (qaNavegar): a app (/), a página pública, o back office com a secção —
+   do back office, a app e as páginas levam a origem da app (qaOrigemDaApp).
    Um formulário por guardar por baixo pergunta antes, como o X da app
    (componentes.js:fecharTodas), e então fica-se.
    Recebe: id — o id do ticket.
@@ -940,7 +956,7 @@ function qaIrParaPagina(id) {
   if (!d) { toast('Este ticket não diz de que página fala.'); return false; }
   if (!qaFecharParaIr()) return false;
   if (d.lugar === 'app' && qaLugar() === 'app') return qaIrNaApp(d);
-  qaNavegar(d.url);
+  qaNavegar(d.lugar === 'equipa' ? d.url : qaOrigemDaApp() + d.url);
   return true;
 }
 
@@ -2359,12 +2375,15 @@ function qaLigacoesDoTexto(texto) {
 /* Um pedaço de texto em HTML, escapado, com as ligações (qaLigacoesDoTexto)
    em <a class="qa-ligacao">: um caminho da app no mesmo separador (como o
    «Ver a montra»), um endereço de fora num separador novo, sem o Referer.
+   No back office, um caminho que não é do back office leva a origem da app
+   à frente (qaOrigemDaApp): é lá que ele existe.
    Recebe: t — o texto.
    Devolve: o HTML (texto). */
 function qaComLigacoes(t) {
   return qaLigacoesDoTexto(t).map(function (x) {
     if (!x.href) return esc(x.texto);
-    return '<a class="qa-ligacao" href="' + esc(x.href) + '"' + (x.fora ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + esc(x.texto) + '</a>';
+    var href = !x.fora && !/^\/equipa(?:[\/#?]|$)/.test(x.href) ? qaOrigemDaApp() + x.href : x.href;
+    return '<a class="qa-ligacao" href="' + esc(href) + '"' + (x.fora ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + esc(x.texto) + '</a>';
   }).join('');
 }
 

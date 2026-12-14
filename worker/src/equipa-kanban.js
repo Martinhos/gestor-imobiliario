@@ -906,7 +906,7 @@ function kbOrigemHtml(o) {
   var abrir = '';
   if (!qa && o.id && vePedidos) {
     abrir = daProducao
-      ? '<a class="btn sm" href="https://rendorium.com/equipa#pedidos/' + esc(encodeURIComponent(o.id)) + '" target="_blank" rel="noopener">Abrir no back office da produção</a>'
+      ? '<a class="btn sm" href="https://equipa.rendorium.com/equipa#pedidos/' + esc(encodeURIComponent(o.id)) + '" target="_blank" rel="noopener">Abrir no back office da produção</a>'
       : '<button type="button" class="btn sm"' + comAcao('kbAbrirPedido', [o.id]) + '>Abrir o pedido</button>';
   }
   return '<div class="kb-p-sec kb-origem"><h3 class="lbl">Origem</h3><p class="kb-origem-tit">' +
