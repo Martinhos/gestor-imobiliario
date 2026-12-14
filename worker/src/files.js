@@ -1,6 +1,8 @@
-// Anexos: o conteúdo vive no R2, os metadados na D1. Quem pode ver um anexo
-// é quem pode ver a casa a que ele pertence; enquanto não estiver guardado
-// numa casa, só quem o carregou. Para um colaborador, a casa não chega: o
+// Anexos: o conteúdo vive no R2, os metadados na D1. A regra é uma só: o
+// solto é de quem o carregou, o preso segue a casa. Quem pode ver um anexo
+// é quem pode ver a casa a que ele pertence — quem o carregou incluído:
+// sem acesso à casa, nada —; enquanto não estiver guardado numa casa, só
+// quem o carregou. Para um colaborador, a casa não chega: o
 // anexo sabe a que registo pertence (record_kind/record_id) e o cargo tem
 // de o poder ver — um CC digitalizado numa ficha de inquilino não sai para
 // quem só marca visitas. Um anexo SEM kind (carregado antes da migração
@@ -8,7 +10,7 @@
 // o dono e os comproprietários o veem, até o dono voltar a gravar o registo
 // (docs/armadilhas.md).
 
-import { acessoACasa, apagarDoR2 } from './lib/acesso.js';
+import { acessoACasa, apagarDoR2, chegaACasaSQL } from './lib/acesso.js';
 import { permDoKind, podeVerKind, temPerm, fraseRecusa } from './lib/permissoes.js';
 import { json, err, now, CSP_ANEXO } from './lib/http.js';
 import { rateLimit } from './lib/limites.js';
@@ -137,17 +139,25 @@ export function fileIdsIn(data) {
 // Depois de guardar uma casa ou um registo, os anexos que ele refere passam a
 // pertencer-lhe — é isto que os torna visíveis a quem partilha a casa — e
 // ficam a saber a que registo pertencem, que é o que os cargos consultam.
-// O filtro depende de quem grava. Dono e comproprietário movem os anexos
-// que sejam deles, os soltos (sem casa) e qualquer anexo já nesta casa — é
-// assim que os anexos anteriores à migração 0014 (sem kind), carregados por
-// qualquer um dos dois, ganham kind ao regravar o registo. Um colaborador
-// só move os dele, os soltos, ou os que já estejam presos a ESTE registo —
-// o tuplo completo (casa, kind, id), o mesmo que regraDosAnexos compara:
-// os ids de registo são do cliente e repetem-se entre kinds, e um tx com o
-// id da ficha do inquilino (ou o da casa) re-etiquetava o CC (ou o documento
-// da hipoteca) para um kind que o cargo lê. Um id que circule também não
-// rouba o anexo de outra conta para uma casa onde o ladrão o possa ler. O
-// que não passa no filtro fica como está — a gravação não falha por isso.
+// A regra é a dos anexos (acessoAoAnexo): o solto é de quem o carregou, o
+// preso segue a casa. Por isso, seja quem for que grava, um anexo SOLTO
+// só se prende pela mão de quem o carregou — um id que circule (numa cópia
+// exportada, num ecrã partilhado) não rouba o anexo de outra conta para uma
+// casa onde o ladrão o possa ler —, e um anexo preso a OUTRA casa só muda
+// de casa pela mão de quem o carregou e se ainda chegar a essa casa
+// (acesso.js:chegaACasaSQL): quem perdeu o acesso não o leva para uma casa
+// sua. Dentro desta casa, o filtro depende de quem grava. Dono e
+// comproprietário movem qualquer anexo já nesta casa — é assim que os
+// anexos anteriores à migração 0014 (sem kind), carregados por qualquer um
+// dos dois, ganham kind ao regravar o registo. Um colaborador só move os
+// que ele próprio carregou e os que já estejam presos a ESTE registo — o
+// tuplo completo (casa, kind, id),
+// o mesmo que regraDosAnexos compara: os ids de registo são do cliente e
+// repetem-se entre kinds, e um tx com o id da ficha do inquilino (ou o da
+// casa) re-etiquetava o CC (ou o documento da hipoteca) para um kind que o
+// cargo lê. O que não passa no filtro fica como está — a gravação não
+// falha por isso. Uma instrução por lista, sem leituras antes: o
+// escritas.js:instrucoesDosAnexos apanha-a para o lote do pedido.
 // Recebe: env — o ambiente do worker (D1 em env.DB); houseId — o id da casa;
 // data — o registo acabado de gravar, onde se procuram os anexos; kind — o
 // kind do registo ('contract', 'tx', ...) ou 'house' para a casa inteira
@@ -164,15 +174,16 @@ export async function linkFiles(env, houseId, data, kind, recordId, userId, estr
   const grava = async (ids, rk) => {
     if (!ids.length) return;
     try {
-      const ph = ids.map(() => '?').join(',');
-      const filtro = !userId ? ''
-        : estrito ? ' AND (owner_id = ? OR house_id IS NULL OR (house_id = ? AND record_kind = ? AND record_id = ?))'
-          : ' AND (owner_id = ? OR house_id IS NULL OR house_id = ?)';
-      const binds = !userId ? [] : estrito ? [userId, houseId, rk, rid] : [userId, houseId];
+      // ?1 casa, ?2 kind, ?3 registo, ?4 quem grava, ?5 os ids (uma lista JSON: sem o teto de 100 parâmetros)
+      const nestaCasa = estrito
+        ? '(house_id = ?1 AND (owner_id = ?4 OR (record_kind = ?2 AND record_id = ?3)))' : 'house_id = ?1';
+      const filtro = !userId ? '' : ` AND ((house_id IS NULL AND owner_id = ?4) OR ${nestaCasa}
+          OR (owner_id = ?4 AND house_id <> ?1 AND ${chegaACasaSQL('files.house_id', '?4')}))`;
       await env.DB.prepare(
-        `UPDATE files SET house_id = ?, record_kind = ?, record_id = ? WHERE id IN (${ph})${filtro}`
+        `UPDATE files SET house_id = ?1, record_kind = ?2, record_id = ?3
+          WHERE id IN (SELECT value FROM json_each(?5))${filtro}`
       )
-        .bind(houseId, rk, rid, ...ids, ...binds)
+        .bind(houseId, rk, rid, userId || null, JSON.stringify([...new Set(ids)]))
         .run();
     } catch (e) { /* o anexo pode ainda não ter sido carregado */ }
   };
@@ -250,32 +261,46 @@ async function prenderAoQueORefere(env, me, id, casa, estrito) {
   return true;
 }
 
-// A regra de acesso a um anexo: o dono vê sempre; guardado numa casa, vê
-// quem tiver acesso à casa — dono e comproprietário a tudo; um colaborador
-// só com file.view, e ao que o cargo cobre (documentos de hipoteca pedem
-// loan.view; um anexo de inquilino pede tenant.view); um anexo sem kind
-// (anterior à migração 0014) ou de kind desconhecido não sai para nenhum
-// cargo — não se sabe o que é, logo não se sabe que permissão o abre;
-// solto e de outra pessoa, ninguém.
+// A regra de acesso a um anexo: o solto é de quem o carregou, o preso segue
+// a casa. Solto, só quem o carregou o vê, apaga e reescreve. Preso a uma
+// casa, decide a casa para toda a gente, quem o carregou incluído — sem
+// acesso à casa, nada (um colaborador removido, um comproprietário que
+// saiu): dono e comproprietário veem, apagam e reescrevem tudo; um
+// colaborador vê, apaga e reescreve o que ele próprio carregou (reescrever
+// com file.add, a mesma permissão de o carregar), e dos outros só vê, com
+// file.view e ao que o cargo cobre (documentos de hipoteca pedem loan.view;
+// um anexo de inquilino pede tenant.view); um anexo sem kind (anterior à
+// migração 0014) ou de kind desconhecido não sai para nenhum cargo — não se
+// sabe o que é, logo não se sabe que permissão o abre. Numa casa apagada (o
+// «Anular» ainda a pode trazer, até a varredura levar os anexos), só o
+// criador dela.
 // Recebe: env — o ambiente do worker; me — o utilizador com sessão (usa me.id);
 // row — a linha do anexo na D1 (ou null quando não existe).
-// Devolve: promessa de { ver, apagar } — se este utilizador pode ver o anexo
-// e se o pode apagar (o dono do anexo, o dono e os comproprietários da casa).
+// Devolve: promessa de { ver, apagar, reescrever } — se este utilizador pode
+// ver o anexo, apagá-lo e trocar-lhe o conteúdo (o PUT ainda pede que seja
+// quem o carregou).
 async function acessoAoAnexo(env, me, row) {
-  if (!row) return { ver: false, apagar: false };
-  if (row.owner_id === me.id) return { ver: true, apagar: true };
-  if (!row.house_id) return { ver: false, apagar: false };
+  const nada = { ver: false, apagar: false, reescrever: false };
+  const tudo = { ver: true, apagar: true, reescrever: true };
+  if (!row) return nada;
+  if (!row.house_id) return row.owner_id === me.id ? tudo : nada;
   const a = await acessoACasa(env, me.id, row.house_id);
-  if (!a.ok) return { ver: false, apagar: false };
-  if (a.owner || a.coowner) return { ver: true, apagar: true };
+  if (!a.ok) {
+    // sem ownerId: a casa não existe ou está apagada — a apagada fica com o criador
+    if (a.ownerId) return nada;
+    const apagada = await env.DB.prepare('SELECT owner_id FROM houses WHERE id = ? AND deleted = 1').bind(row.house_id).first();
+    return apagada && apagada.owner_id === me.id ? tudo : nada;
+  }
+  if (a.owner || a.coowner) return tudo;
   const perms = a.collab.perms;
+  if (row.owner_id === me.id) return { ver: true, apagar: true, reescrever: temPerm(perms, 'file.add') };
   const rk = row.record_kind || '';
   let ver;
   if (rk === 'house.loans') ver = temPerm(perms, 'loan.view');
   else if (rk === 'house.photos') ver = temPerm(perms, 'file.view');
   else if (permDoKind(rk)) ver = temPerm(perms, 'file.view') && podeVerKind(perms, rk);
   else ver = false;   // sem kind ou kind desconhecido: só dono e comproprietários
-  return { ver, apagar: false };
+  return { ver, apagar: false, reescrever: false };
 }
 
 /* As rotas /api/files/:id. PUT carrega (os metadados para a D1 e depois o
@@ -288,6 +313,8 @@ async function acessoAoAnexo(env, me, row) {
    existência do que é dos outros. Um colaborador carrega para uma casa só
    com file.add, e só apaga o que ele próprio carregou (o DELETE do que não
    pode apagar responde ok sem tocar em nada, como já fazia ao que não se vê).
+   Trocar o conteúdo de um anexo é só de quem o carregou, e o de um anexo
+   já preso a uma casa pede ainda acesso a ela (acessoAoAnexo).
    Recebe: request — o pedido HTTP (Request); env — o ambiente do worker (R2
    em env.FILES, D1 em env.DB); me — o utilizador com sessão; seg — os
    segmentos do caminho (seg[2] é o id do anexo); method — o método HTTP.
@@ -310,8 +337,17 @@ export async function handleFiles(request, env, me, seg, method) {
       if (naCasa.collab && !temPerm(naCasa.collab.perms, 'file.add')) return err(403, fraseRecusa('anexo'));
     }
 
-    const existe = await env.DB.prepare('SELECT owner_id FROM files WHERE id = ?').bind(id).first();
+    const existe = await env.DB.prepare('SELECT * FROM files WHERE id = ?').bind(id).first();
     if (existe && existe.owner_id !== me.id) return err(409, 'Já existe um anexo com este id.');
+    /* trocar o conteúdo de um anexo já preso a uma casa segue a casa, como
+       apagá-lo: quem o carregou e perdeu o acesso não o troca (o dono abria
+       outro documento com o mesmo nome), e um colaborador precisa de
+       file.add (acessoAoAnexo) */
+    if (existe && existe.house_id) {
+      const pode = await acessoAoAnexo(env, me, existe);
+      if (!pode.apagar) return err(403, 'Sem acesso a esta casa.');
+      if (!pode.reescrever) return err(403, fraseRecusa('anexo'));
+    }
     /* o travão conta só anexos novos: o cliente volta a subir os que tem no
        aparelho, uma vez por sessão, depois das sincronizações (web/cloud/
        anexos.js:subirPendentes), e isso não pode esgotar a hora de quem só editou */
@@ -457,8 +493,9 @@ export async function handleMiniatura(request, env, me, id, method) {
    (começou antes de o registo ser gravado) e o cliente já sabe a que casa
    pertence: prende-o ao registo dessa casa que já o refere
    (prenderAoQueORefere), sem voltar a mandar o conteúdo. Só para quem o
-   carregou, com as regras do PUT com ?casa= (acesso à casa; um colaborador
-   com file.add). Traz também o nome que o anexo tem no registo
+   carregou — e, se já estiver preso a uma casa, só enquanto lhe chegar
+   (acessoAoAnexo) —, com as regras do PUT com ?casa= (acesso à casa; um
+   colaborador com file.add). Traz também o nome que o anexo tem no registo
    (X-Ficheiro-Nome), que o upload, feito antes, não sabia.
    Recebe: request — o pedido HTTP; env — o ambiente do worker; me — o
    utilizador com sessão; id — o id do anexo.
@@ -468,8 +505,10 @@ export async function handlePrender(request, env, me, id) {
   if (!isFileId(id)) return err(400, 'Identificador inválido.');
   const casa = new URL(request.url).searchParams.get('casa') || '';
   if (!isFileId(casa)) return err(400, 'Identificador inválido.');
-  const row = await env.DB.prepare('SELECT owner_id FROM files WHERE id = ?').bind(id).first();
+  const row = await env.DB.prepare('SELECT * FROM files WHERE id = ?').bind(id).first();
   if (!row || row.owner_id !== me.id) return err(404, 'Anexo não encontrado.');
+  // já preso a uma casa, segue-a: quem a perdeu nem o renomeia nem o leva
+  if (row.house_id && !(await acessoAoAnexo(env, me, row)).apagar) return err(404, 'Anexo não encontrado.');
   const a = await acessoACasa(env, me.id, casa);
   if (!a.ok) return err(403, 'Sem acesso a esta casa.');
   if (a.collab && !temPerm(a.collab.perms, 'file.add')) return err(403, fraseRecusa('anexo'));

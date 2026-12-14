@@ -195,6 +195,34 @@ export async function acessoACasa(env, userId, houseId) {
   };
 }
 
+/* A pergunta de acessoACasa em SQL, para caber dentro de outra instrução
+   sem gastar uma consulta por casa: a casa existe, não está apagada e este
+   utilizador chega-lhe por uma das três portas — é o dono, é
+   comproprietário (COMPROPRIETARIO_SQL: uma partilha numa ligação aceite,
+   ou membro de um grupo vivo que a contém e de que não saiu) ou tem nela um
+   cargo do dono de agora, num cargo que não foi apagado. É o que os anexos
+   usam para decidir no próprio UPDATE (files.js:linkFiles; anexosAoDono). As
+   duas expressões entram no texto tal e qual: só nomes de colunas ou
+   marcadores (?4), nunca valores do pedido.
+   Recebe: casa — a expressão do id da casa (ex.: 'files.house_id');
+   quem — a expressão do id do utilizador (ex.: '?4' ou 'files.owner_id').
+   Devolve: o texto de um EXISTS (…), verdadeiro quando chega à casa. */
+export function chegaACasaSQL(casa, quem) {
+  return `EXISTS (SELECT 1 FROM houses hc WHERE hc.id = ${casa} AND hc.deleted = 0 AND (
+      hc.owner_id = ${quem}
+      OR EXISTS (SELECT 1 FROM shares s JOIN connections c ON c.id = s.connection_id
+                  WHERE s.house_id = hc.id AND c.status = 'accepted'
+                    AND (c.requester_id = ${quem} OR c.target_id = ${quem}) AND s.owner_id <> ${quem})
+      OR EXISTS (SELECT 1 FROM shared_group_houses gh
+                  JOIN shared_groups g ON g.id = gh.group_id AND g.deleted = 0
+                  JOIN shared_group_members m ON m.group_id = gh.group_id
+                  WHERE gh.house_id = hc.id AND m.user_id = ${quem} AND ${SAIU_DA_CASA})
+      OR EXISTS (SELECT 1 FROM collaborators cl
+                  JOIN collaborator_houses ch ON ch.collaborator_id = cl.id
+                  JOIN roles r ON r.id = cl.role_id
+                  WHERE ch.house_id = hc.id AND cl.user_id = ${quem} AND cl.owner_id = hc.owner_id AND r.deleted = 0)))`;
+}
+
 /* A compropriedade de várias casas numa consulta só: as mesmas duas portas
    do COMPROPRIETARIO_SQL, com as casas numa lista JSON (?1) em vez de uma. */
 const COMPROPRIETARIO_EM_LOTE_SQL = `
@@ -1018,6 +1046,31 @@ const ANEXO_QUE_SAI = `house_id IN (SELECT id FROM houses WHERE owner_id = ?1)
    OR (owner_id = ?1 AND (house_id IS NULL
        OR house_id NOT IN (SELECT id FROM houses WHERE deleted = 0 AND owner_id <> ?1)))`;
 const ANEXO_DE_OUTRO = 'owner_id = ?1 AND house_id IN (SELECT id FROM houses WHERE deleted = 0 AND owner_id <> ?1)';
+// a escrita que passa um anexo preso a uma casa para o dono dela (o criador de agora)
+const PASSA_AO_DONO = 'UPDATE files SET owner_id = (SELECT h.owner_id FROM houses h WHERE h.id = files.house_id) WHERE ';
+
+/* Os anexos de quem deixou de chegar a uma casa passam ao dono dela, como
+   os de uma conta apagada (ANEXO_DE_OUTRO): um anexo preso a uma casa é da
+   casa, e quem o carregou e saiu (colaborador removido ou que saiu, um
+   comproprietário que saiu, uma ligação cortada, uma partilha desfeita, um
+   grupo que o deixou ou que foi apagado) não fica com ele no nome. Não se
+   apaga nada nem se muda o tamanho: o espaço passa a contar no teto do dono
+   (files.js:TETO_POR_CONTA). Decide-se no próprio UPDATE, com a pergunta de
+   acessoACasa em SQL (chegaACasaSQL) para quem está no owner_id de cada
+   anexo: numa instrução só, sejam quantas forem as casas e as pessoas, e
+   quem ainda chega à casa por outro caminho fica com os seus. Entra no fim
+   do lote da mudança (corre depois das linhas que tiram o acesso) ou corre
+   sozinha depois dele.
+   Recebe: env — o ambiente do worker (a base D1); houseIds — as casas onde
+   alguém pode ter perdido o acesso.
+   Devolve: a instrução preparada (para o lote de quem chama, ou .run()). */
+export function anexosAoDono(env, houseIds) {
+  return env.DB.prepare(
+    `${PASSA_AO_DONO}house_id IN (SELECT value FROM json_each(?1))
+       AND house_id IN (SELECT id FROM houses WHERE deleted = 0 AND owner_id <> files.owner_id)
+       AND NOT ${chegaACasaSQL('files.house_id', 'files.owner_id')}`
+  ).bind(JSON.stringify([...new Set((houseIds || []).filter((h) => typeof h === 'string' && h))]));
+}
 
 // Apaga tudo o que é do utilizador — anexos incluídos, na D1 e no R2 — e
 // deixa a identidade como lápide, para as referências noutras contas
@@ -1145,9 +1198,7 @@ async function purgarConta(env, uid) {
     const anexos = (await env.DB.prepare(`SELECT id FROM files WHERE ${ANEXO_QUE_SAI}`).bind(uid).all())
       .results.map((r) => r.id);
     stmts.push(
-      env.DB.prepare(
-        `UPDATE files SET owner_id = (SELECT h.owner_id FROM houses h WHERE h.id = files.house_id) WHERE ${ANEXO_DE_OUTRO}`
-      ).bind(uid),
+      env.DB.prepare(PASSA_AO_DONO + ANEXO_DE_OUTRO).bind(uid),
       env.DB.prepare(`DELETE FROM files WHERE ${ANEXO_QUE_SAI}`).bind(uid),
     );
 

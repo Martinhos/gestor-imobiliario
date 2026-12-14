@@ -4,7 +4,7 @@ import { rateLimit } from '../lib/limites.js';
 import {
   connectionForUser, limparSaida, participantsOf, participantesDeCasas, estadoDasQuotas, redistribuirQuotas,
   fecharQuotasHoje, fecharQuotasNaEntrada, gravarCasa, comCasaFresca, casaMudou, avisoDeSaida, nomesDeContas,
-  SAIU_DA_CASA,
+  SAIU_DA_CASA, anexosAoDono,
 } from '../lib/acesso.js';
 import { servicosDesligados, colabDesligado, FRASE_DESLIGADO } from '../lib/servicos.js';
 import { passarSeTodosAceitaram } from './casas.js';
@@ -39,6 +39,10 @@ export function donosAntes(env, casas) {
    de quem saiu e, dito quem fez a mudança, cada um que fica (menos ele)
    recebe um aviso 'casa.sair' por quem saiu (D6, N021). Sem quem, não há
    avisos: um grupo apagado avisava quem o apagou de cada membro em cada casa.
+   Antes de tudo, os anexos que quem saiu carregou para estas casas passam
+   ao dono de cada uma (acesso.js:anexosAoDono), em todas as casas de antes:
+   é por aqui que passam todas as mudanças que tiram casas a alguém nas
+   ligações e nos grupos.
    Recebe: env — o ambiente do worker; antes — o Map de donosAntes; agora
    (opcional) — ms de época (o «hoje» de Lisboa sai dele); quem (opcional) —
    quem fez a mudança ({id}): com ele, os avisos a quem fica.
@@ -46,6 +50,9 @@ export function donosAntes(env, casas) {
 export async function fecharQuotasDeQuemSaiu(env, antes, agora, quem) {
   const ids = [...antes.keys()];
   if (!ids.length) return [];
+  // os anexos de quem deixou de chegar a uma destas casas passam ao dono dela,
+  // numa instrução só (quem ainda lá chega por outro caminho fica com os seus)
+  await anexosAoDono(env, ids).run();
   const depois = await participantesDeCasas(env, ids);
   const perdeu = (hid, ficam) => !!ficam && (antes.get(hid) || []).some((u) => !ficam.includes(u));
   const tocadas = ids.filter((hid) => perdeu(hid, depois.get(hid)));
