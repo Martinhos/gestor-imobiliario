@@ -130,8 +130,12 @@ binding = "ASSETS"
 # é a forma sem extensão que os assets também servem. Um ficheiro novo na raiz com outra extensão tem de
 # entrar aqui — o testes/porta-dev.test.js confere a lista contra a pasta e
 # contra o que o deploy lá escreve (o APK, /Rendorium.apk).
+# As regras casam com o caminho como vem, ainda codificado, e os assets
+# descodificam-no depois: o /index.htm%6c fugia ao "/*.html" e levava o 307
+# do tratamento de HTML em vez do 404 da porta. O "/*%*" leva ao worker
+# qualquer caminho da raiz com um carácter codificado.
 # O custo: cada ficheiro pedido no dev é uma invocação do worker.
-run_worker_first = ["/", "/manifest.webmanifest", "/index", "/*/*", "/*.html", "/*.js", "/*.css", "/*.png", "/*.json", "/*.webp", "/*.svg", "/*.ico", "/*.txt", "/*.xml", "/*.woff2", "/*.apk"]
+run_worker_first = ["/", "/manifest.webmanifest", "/index", "/*/*", "/*%*", "/*.html", "/*.js", "/*.css", "/*.png", "/*.json", "/*.webp", "/*.svg", "/*.ico", "/*.txt", "/*.xml", "/*.woff2", "/*.apk"]
 
 [[env.dev.d1_databases]]
 binding = "DB"

@@ -1,5 +1,5 @@
 // A ligação do /test abre uma vez só (KAN-376): a segunda abertura da mesma
-// ligação não cria sessão nem passe; com a porta do dev fechada é o 404 seco
+// ligação não cria sessão; com a porta do dev fechada é o 404 seco
 // das outras recusas, e com ela aberta uma página a dizer que já foi usada.
 // O 302 vai para «/» só com o cookie: o token da sessão nunca vai no
 // endereço (a marca dos dados de exemplo vai à parte, sem ele). A assinatura
@@ -58,22 +58,22 @@ describe('a ligação do /test serve uma vez', () => {
       assert.notEqual(outra.status, 302, vez + '.ª abertura');
       assert.equal(outra.status, 410, 'a porta aberta: a página de que já foi usada');
       assert.match(await outra.text(), /já foi usada/);
-      assert.deepEqual(cookiesDe(outra), [], 'sem cookie de sessão nem passe');
+      assert.deepEqual(cookiesDe(outra), [], 'sem cookie de sessão');
     }
     assert.equal(await sessoes(env), 1, 'só a da primeira abertura');
     assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first()).n, 1);
   });
 
-  test('com a porta do dev fechada, a ligação já usada é o 404 seco, sem passe', async () => {
+  test('com a porta do dev fechada, a ligação já usada é o 404 seco, sem cookie', async () => {
     const env = dev({ PORTA_DEV: 'fechada' });
     const lig = await ligacaoTeste(env, ORIGEM, false, false, 'alice');
     const primeira = await pedirAoWorker(env, lig);
     assert.equal(primeira.status, 302);
-    assert.equal(cookiesDe(primeira).length, 2, 'a sessão e o passe');
+    assert.equal(cookiesDe(primeira).length, 1, 'a sessão');
     const segunda = await pedirAoWorker(env, lig);
     assert.equal(segunda.status, 404);
     assert.equal(await segunda.text(), 'Não encontrado');
-    assert.deepEqual(cookiesDe(segunda), [], 'nem sessão nem passe');
+    assert.deepEqual(cookiesDe(segunda), [], 'sem sessão');
   });
 
   test('a marca de usada vive no KV o tempo que a ligação ainda valia, e guarda-se o hash, não a assinatura', async () => {

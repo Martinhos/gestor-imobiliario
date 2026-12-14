@@ -149,13 +149,13 @@ describe('no dev, sem sessão de teste', () => {
 });
 
 describe('no dev, o que passa sem sessão', () => {
-  test('a ligação do /test entra e deixa o cookie; uma ligação estragada dá a página dela, não o 404', async () => {
+  test('a ligação do /test entra e deixa o cookie; uma ligação estragada, a quem já entrou, dá a página dela', async () => {
     const env = dev();
-    const { resposta, token } = await entrarPeloTeste(env);
+    const { resposta, token, cookie } = await entrarPeloTeste(env);
     assert.equal(resposta.status, 302);
     assert.equal(resposta.headers.get('Location'), '/?entrou=1', 'o token da sessão vai só no cookie');
     assert.ok(token, 'com o cookie da sessão');
-    const coxa = await pedirAoWorker(env, '/t/entrar');
+    const coxa = await pedirAoWorker(env, '/t/entrar', { headers: { Cookie: cookie } });
     assert.equal(coxa.status, 400, 'sem os parâmetros é a página «Ligação inválida»');
     assert.match(await coxa.text(), /Ligação inválida/);
     // e o que essa página pede
@@ -225,6 +225,41 @@ describe('no dev, o que passa sem sessão', () => {
       ['GET', '/x/api/calendario/' + segredo + '/tarefas.ics'], ['GET', '//api/calendario/' + segredo + '/tarefas.ics'],
     ]) {
       await e404Seco(await pedirAoWorker(env, c, { method, headers: json, body: corpoDoMetodo(method) }), method + ' ' + c);
+    }
+  });
+});
+
+describe('no dev, as exceções não dizem a quem não entrou que ali há um ambiente de testes', () => {
+  /* Uma ligação do /test com um defeito, pela ordem em que a rota os apanha.
+     Recebe: env. Devolve: a promessa de [nome, caminho] de cada uma. */
+  async function estragadas(env) {
+    const boa = new URL(await ligacaoTeste(env, ORIGEM, false));
+    const caminho = (u) => u.pathname + u.search;
+    const sig = boa.searchParams.get('sig');
+    const mexida = new URL(boa); mexida.searchParams.set('sig', (sig[0] === 'f' ? '0' : 'f') + sig.slice(1));
+    const velha = new URL(boa); velha.searchParams.set('exp', '1700000000000');
+    const usada = new URL(await ligacaoTeste(env, ORIGEM, false));
+    assert.equal((await pedirAoWorker(env, caminho(usada))).status, 302, 'controlo: a 1.ª abertura entra');
+    return [['sem pedaços', '/t/entrar'], ['sem pedaços, com lixo', '/t/entrar?exp=1&sig=x'], ['assinatura errada', caminho(mexida)],
+      ['expirada', caminho(velha)], ['já usada', caminho(usada)]];
+  }
+
+  test('sem sessão, cada ligação estragada é o 404 seco, como o resto', async () => {
+    const env = dev();
+    for (const [nome, c] of await estragadas(env)) await e404Seco(await pedirAoWorker(env, c), nome);
+    // e a pré-visualização de um robô, que nunca traz sessão
+    const lig = new URL(await ligacaoTeste(env, ORIGEM, false));
+    await e404Seco(await pedirAoWorker(env, lig.pathname + lig.search, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0)' } }), 'robô');
+    assert.equal((await pedirAoWorker(env, lig.pathname + lig.search)).status, 302, 'e a ligação continua por gastar');
+  });
+
+  test('com a sessão de teste, a ligação estragada é a página que se lê', async () => {
+    const env = dev();
+    const entrada = await entrarPeloTeste(env);
+    for (const [nome, c] of await estragadas(env)) {
+      const r = await pedirAoWorker(env, c, { headers: { Cookie: entrada.cookie } });
+      assert.ok([400, 403, 410].includes(r.status), nome + ': ' + r.status);
+      assert.match(await r.text(), /Entrada de teste/, nome);
     }
   });
 });
@@ -379,6 +414,13 @@ describe('o wrangler.toml e o deploy', () => {
     }
     const prod = JSON.parse(/\[assets\][\s\S]*?run_worker_first = (\[[^\]]*\])/.exec(w)[1]);
     assert.deepEqual(prod, ['/', '/manifest.webmanifest']);
+  });
+
+  test('no dev, um caminho da raiz com um carácter codificado também passa pelo worker (as regras casam com ele por descodificar)', () => {
+    const regras = regrasDev.map(regraEmRegExp);
+    for (const c of ['/index.htm%6c', '/index%2ehtml', '/%69ndex', '/%61pp/arranque.js', '/sw%2ejs', '/manifest.webmanifes%74', '/x%20y']) {
+      assert.ok(regras.some((r) => r.test(c)), c + ' passa pelo worker no dev');
+    }
   });
 
   test('e o wrangler aceita as regras do dev: sem repetidas, sem nenhuma que torne outra redundante, até 100', () => {

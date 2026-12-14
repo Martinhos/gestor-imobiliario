@@ -304,8 +304,9 @@ const FRASCO = 'M9 3h6M10 3v6l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1
    Recebe: status — o código HTTP da resposta; titulo — o título, no
    separador e na página; texto — a explicação por baixo (HTML simples).
    O que ela pede ao servidor (o /paginas/teste.css, as duas letras e o
-   /icon-192.png) está nas exceções da porta do dev (SEM_SESSAO): quem a vê
-   ainda não tem sessão.
+   /icon-192.png) está nas exceções da porta do dev (SEM_SESSAO). No dev
+   fechado só a vê quem já traz a sessão de teste (recusa); aos outros
+   cabe o 404 seco.
    Devolve: uma Response HTML completa, sem cache e fora dos motores de busca. */
 function pagina(status, titulo, texto) {
   const tom = status >= 500 ? ' perigo' : status === 404 ? '' : ' aviso';
@@ -332,7 +333,9 @@ function pagina(status, titulo, texto) {
   });
 }
 
-/* Uma ligação que o /t/entrar não aceita. No dev com a porta fechada, a quem
+/* Uma ligação que o /t/entrar não aceita (sem um pedaço, com a assinatura
+   errada, expirada, já usada, aberta por um robô de pré-visualizações, ou
+   num ambiente sem chave). No dev com a porta fechada, a quem
    não traz a sessão de uma conta de teste, é o 404
    seco da porta (naoEncontrado): a página dizia que ali há uma entrada de
    teste pelo Discord, e a decisão da porta (2026-10-28) é não dizer nada a
@@ -404,21 +407,21 @@ a{color:var(--accent)}
    Recebe: c — o contexto do pedido, com env, url e request (as opções vêm
    todas da query string da ligação).
    Devolve: promessa de uma Response — o 302 com cookie de sessão quando tudo
-   bate certo, ou uma página de erro (400/403/404/410, e 503 sem chave); a
-   ligação já usada, com a porta do dev fechada e sem sessão de
-   teste, é o 404 seco (recusa). */
+   bate certo, ou uma página de erro (400/403/404/410, 200 à pré-visualização
+   e 503 sem chave); com a porta do dev fechada e sem sessão de
+   teste, cada uma delas é o 404 seco (recusa). */
 export async function rotaTeste(c) {
   const { env, url } = c;
   // produção nunca cria contas de teste — nem com assinatura boa
   if (!env.ENV_NAME) return pagina(404, 'Não há ambiente de teste aqui', 'Isto é produção. O /test do Discord dá ligações para o ambiente de desenvolvimento.');
   // sem segredo, nenhuma assinatura prova nada: falha alto em vez de aceitar
   if (!temChaveDeTeste(env)) {
-    return pagina(503, 'Ambiente de teste sem chave',
+    return recusa(env, c.request, 503, 'Ambiente de teste sem chave',
       'Falta a TESTE_CHAVE neste ambiente — sem ela ninguém consegue assinar uma ligação que valha. Adiciona o segredo e corre o deploy do dev.');
   }
   // a pré-visualização de uma ligação não entra, não cria nem limpa nada
   if (eRoboDeLigacoes(c.request)) {
-    return pagina(200, 'Ligação de teste', 'Abre esta ligação num browser para entrares no ambiente de desenvolvimento.');
+    return recusa(env, c.request, 200, 'Ligação de teste', 'Abre esta ligação num browser para entrares no ambiente de desenvolvimento.');
   }
 
   const exp = url.searchParams.get('exp') || '';
@@ -431,14 +434,14 @@ export async function rotaTeste(c) {
   const acaso = url.searchParams.get('a') || '';
   const sig = url.searchParams.get('sig') || '';
   if (!/^\d{10,16}$/.test(exp) || !/^[a-f0-9]{64}$/.test(sig) || !/^(?:[a-f0-9]{16})?$/.test(acaso)) {
-    return pagina(400, 'Ligação inválida', 'Falta-lhe um pedaço. Pede uma nova com /test no Discord.');
+    return recusa(env, c.request, 400, 'Ligação inválida', 'Falta-lhe um pedaço. Pede uma nova com /test no Discord.');
   }
   if (Number(exp) < now()) {
-    return pagina(410, 'Esta ligação expirou', 'Valem ' + VALIDADE_MIN + ' minutos. Corre /test outra vez e usa a nova.');
+    return recusa(env, c.request, 410, 'Esta ligação expirou', 'Valem ' + VALIDADE_MIN + ' minutos. Corre /test outra vez e usa a nova.');
   }
-  // todos os campos, sempre: a assinatura antiga (só exp:dados) saiu: o /test da produção já os assina todos
+  // todos os campos, sempre (a assinatura antiga, só sobre exp:dados, saiu: o /test da produção já os assina todos)
   if (sig !== await assinarTeste(env, exp, dados, manter, quem, limpar, emailDev, nomeDev, acaso)) {
-    return pagina(403, 'Assinatura errada', 'Esta ligação não foi emitida por nós. Pede uma nova com /test.');
+    return recusa(env, c.request, 403, 'Assinatura errada', 'Esta ligação não foi emitida por nós. Pede uma nova com /test.');
   }
 
   /* Uso único: a ligação passa pelo Discord, por ecrãs partilhados e pelo
@@ -691,6 +694,14 @@ export function passaNaPorta(o) {
   if (o.envName !== 'dev' || o.porta !== 'fechada') return true;
   if (o.sessaoDeTeste) return true;
   return passaSemSessao(o.caminho, o.metodo);
+}
+
+/* A porta está fechada neste ambiente? O dev publicado: ENV_NAME 'dev' e a
+   PORTA_DEV a 'fechada' (as duas no [env.dev.vars] do wrangler.toml).
+   Recebe: env — o ambiente do worker.
+   Devolve: true/false. */
+export function portaFechada(env) {
+  return !!env && env.ENV_NAME === 'dev' && env.PORTA_DEV === 'fechada';
 }
 
 /* O 404 seco da porta. Sem cache em lado nenhum: um 404 guardado pelo
