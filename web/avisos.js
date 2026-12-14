@@ -44,6 +44,7 @@ var AVISOS = [
         afeta: ['conta'],
         itens: [
           'Ao terminar sessão, a app pergunta se o aparelho é teu: se não for, os teus dados saem dele (continuam na tua conta), e o que ainda não tinha chegado à conta é enviado antes.',
+          'Se alguém tentar muitas vezes entrar na tua conta, continuas a entrar no telemóvel e no computador onde já entraste antes.',
         ],
       },
       {
