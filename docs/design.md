@@ -6634,6 +6634,31 @@ Numa falha o botão volta ao rótulo e o aviso diz porquê. Um repinte a meio
 desenha o botão já ocupado (imovel.js:imvBotaoDaAcao). É o «É só meu» dos
 donos, no «A tratar» da Declaração e no cartão das quotas.
 
+Terminar sessão pergunta sempre «Este aparelho é teu?», e a resposta não se
+guarda (partilha.js:janelaDeSair). «Sim, é meu» sai como sempre saiu: a base
+local e o retrato ficam, e quem volta a entrar encontra o que deixou; o
+finishLogin larga-os quando entra outra conta. «Não, apagar os dados daqui»
+sai com os dados da conta (nucleo.js:encerrarSessao com apagarDados,
+nucleo.js:apagarDadosDoAparelho): a base fica em branco, e saem o dono dela, o
+retrato, as bases, as cópias de versões antigas, todas as chaves cujo nome
+acaba no id da conta (as tarefas por enviar, a ligação do calendário, as
+ligações dos grupos) e os anexos guardados no aparelho. Ficam as preferências
+do aparelho (o tema, as dobras). Ao entrar de novo, a app descarrega tudo da
+conta.
+
+Antes de apagar, a app conta o que a conta ainda não tem
+(nucleo.js:porEnviarAoSair): as alterações por enviar, as listas de tarefas
+com alterações por guardar e os documentos a meio de subir. Havendo alterações
+ou documentos, envia-os primeiro (nucleo.js:enviarAntesDeSair, até 15
+segundos), e a janela diz «A enviar para a tua conta.». O que mesmo assim
+ficar diz-se numa janela própria, «Ainda há dados por enviar»
+(partilha.js:janelaPorEnviar), com a lista e o que fazer com cada coisa, e
+três saídas: «Tentar enviar de novo» (só quando enviar resolve: as tarefas só
+sobem quando se guardam na janela delas), «Terminar e manter os dados» e
+«Apagar sem enviar», a linha vermelha. Nada por enviar se apaga sem a pessoa o
+ter visto. O «Não sou eu» apaga sempre que não há nada por enviar
+(entrada.js:CW.naoSouEu).
+
 ## A sincronização: o que é daqui e o que é do servidor
 A app escreve no aparelho e sincroniza depois: cada gravação agenda um envio
 das diferenças para o retrato do que o servidor já tem (nucleo.js:pushNow), e
@@ -6995,7 +7020,8 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
   sessões e apagar a conta» — vêm de SUBPAGE.cloud) é só a segurança: a frase
   da sessão de 30 dias e um cartão com quatro linhas — «Mudar a
   palavra-passe», «Terminar sessão nos outros aparelhos», «Terminar sessão»
-  (com «Entraste como <email>», para se saber de que conta se sai) e «Apagar
+  (com «Entraste como <email>», para se saber de que conta se sai; pergunta
+  se o aparelho é teu: ver «A app não afirma nem decide antes de saber») e «Apagar
   a conta», a linha vermelha com data-risco="destroi" que abre a
   confirmação. Não tem título por dentro (o da página já o diz); a secção tem
   aria-label="Segurança". A linha da raiz das Definições diz «Segurança», com

@@ -653,11 +653,14 @@ function chaveDaLigacao(id) {
    ligação desta conta, o rasto, o estado em memória, os serviços desligados
    (eram desta conta), a faixa ou o ecrã do email por confirmar
    (cloud/entrada.js:largarEmailPorConfirmar) e o selo da nuvem (sem sessão não há ligação de que
-   falar; cloud/entrada.js:setSyncBadge). A base local e o retrato ficam, de propósito
-   (docs/design.md, «A app não afirma nem decide antes de saber»): quem volta a entrar encontra o que
-   deixou, e o finishLogin larga-os quando entra outra conta. Com apagarDados
-   (a conta deixou de existir) vão também a base, o dono dela, o retrato e as
-   tarefas por enviar dela (app/tarefas.js:tfRascChave).
+   falar; cloud/entrada.js:setSyncBadge). Sem apagarDados, a base local e o retrato ficam
+   (docs/design.md, «A app não afirma nem decide antes de saber»): quem diz que o aparelho é seu
+   (cloud/partilha.js:CW.logout) encontra o que deixou quando volta a entrar, e o finishLogin
+   larga-os quando entra outra conta. Com apagarDados (quem sai diz que o aparelho não é seu, ou
+   a conta deixou de existir) saem também os dados da conta deste aparelho (apagarDadosDoAparelho):
+   a base, o dono dela, o retrato, as bases, as tarefas por enviar (app/tarefas.js:tfRascChave),
+   as outras chaves desta conta e os anexos guardados. Quem pede apagar com alguma coisa por enviar
+   tem de o ter visto antes (porEnviarAoSair): o que aqui sai não volta.
    Recebe: o (opcional) — {avisarServidor: chamar o logout, que apaga o
    cookie; apagarDados: ver acima; mensagem: o que o ecrã de entrada diz}.
    Devolve: nada — limpa a sessão e mostra o ecrã de entrada. */
@@ -668,16 +671,11 @@ function encerrarSessao(o) {
   pushTimer = null;
   // 'gi_est_asked' é o LS_ASKED de painel.js (os planeados por que já se perguntou)
   var chaves = [LS_USER, LS_PAGE, 'gi_est_asked', chaveDaLigacao()];
-  // 'gi_tf_rascunhos:<conta>' é o LS_TF_RASCUNHOS de tarefas.js (as tarefas por enviar desta conta)
-  if (o.apagarDados) chaves.push(LS_OWNER, snapKey(), baseKey(), 'gi_tf_rascunhos:' + (CW.user ? CW.user.id : ''));
+  // os dados da conta saem antes da sessão: as chaves dela levam o id dela
+  if (o.apagarDados) apagarDadosDoAparelho(CW.user ? CW.user.id : '');
   chaves.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
   // a página onde se estava vive no sessionStorage (rememberPage)
   try { sessionStorage.removeItem(LS_PAGE); } catch (e) {}
-  if (o.apagarDados) {
-    db = JSON.parse(JSON.stringify(blank));
-    rawSet(KEY, JSON.stringify(db));
-    snap = {}; bases = {}; basesPorEnviar = {};
-  }
   CW.user = null;
   CW.tickets = null; CW._ticketsFalhou = false;
   CW._rasto = [];
@@ -695,6 +693,98 @@ function encerrarSessao(o) {
   try { buildNav(); render(); } catch (e) {}
   CW.showAuthMode = 'login';
   showAuth(o.mensagem);
+}
+
+/* Os dados de uma conta saem deste aparelho: a base (em branco, como num
+   aparelho novo, e as cópias de versões antigas dela, app/dados.js:OLDS), o
+   dono dela, o retrato, as bases da sincronização e, em memória, o mesmo. E
+   todas as chaves desta conta, pelo nome: as que acabam em «:<id>» ou
+   «_<id>» (as tarefas por enviar, a ligação do calendário, as ligações dos
+   grupos, os cartões fechados), para uma chave nova não ficar esquecida. E os
+   anexos guardados neste aparelho (app/anexos.js:idb, a base 'gi_files'): os
+   documentos dos inquilinos também são dados deles; os da conta continuam no
+   servidor e voltam quando fazem falta. As preferências do aparelho (o tema,
+   as dobras) ficam: não são da conta.
+   Recebe: id — o id da conta que sai ('' sem sessão: sai só o que não tem nome).
+   Devolve: nada. */
+function apagarDadosDoAparelho(id) {
+  var chaves = [LS_OWNER, snapKey(), baseKey(id)];
+  try { if (typeof OLDS !== 'undefined') chaves = chaves.concat(OLDS); } catch (e) {}
+  if (id) {
+    // 'gi_tf_rascunhos:<conta>' é o LS_TF_RASCUNHOS de tarefas.js (as tarefas por enviar desta conta)
+    chaves.push('gi_tf_rascunhos:' + id);
+    var fim = [':' + id, '_' + id];
+    try {
+      for (var i = 0; i < (localStorage.length || 0); i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('gi_') === 0 && fim.some(function (f) { return k.slice(-f.length) === f; })) chaves.push(k);
+      }
+    } catch (e) {}
+  }
+  chaves.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+  db = JSON.parse(JSON.stringify(blank));
+  rawSet(KEY, JSON.stringify(db));
+  snap = {}; bases = {}; basesPorEnviar = {};
+  try { if (typeof memFiles === 'object') Object.keys(memFiles).forEach(function (k) { delete memFiles[k]; }); } catch (e) {}
+  try {
+    if (typeof idb === 'function') {
+      idb().then(function (d) { d.transaction('files', 'readwrite').objectStore('files').clear(); }).catch(function () {});
+    }
+  } catch (e) {}
+}
+
+/* O que se perde se os dados desta conta saírem agora do aparelho: as
+   alterações que o servidor ainda não tem (pendentesLocais, o critério da
+   faixa sem ligação: cloud/entrada.js:alteracoesPorEnviar), as listas de
+   tarefas com alterações por guardar deste aparelho (app/tarefas.js:tfRascChave:
+   só sobem quando se guardam na janela delas) e os anexos a meio de subir
+   (cloud/anexos.js:subirAnexo). É a conta da pergunta do «Terminar sessão»
+   (cloud/partilha.js:CW.logout), feita na hora.
+   Recebe: nada (lê a sessão, a base e o aparelho).
+   Devolve: {alteracoes, tarefas, anexos, total} — números; tudo a 0 sem sessão. */
+function porEnviarAoSair() {
+  var r = { alteracoes: 0, tarefas: 0, anexos: 0, total: 0 };
+  if (!CW.user) return r;
+  try { r.alteracoes = pendentesLocais(CW.state || {}, {}).n || 0; } catch (e) {}
+  try {
+    var t = JSON.parse(localStorage.getItem('gi_tf_rascunhos:' + CW.user.id) || '{}');
+    if (t && typeof t === 'object' && !Array.isArray(t)) r.tarefas = Object.keys(t).length;
+  } catch (e) {}
+  try { if (typeof subindo === 'object' && subindo) r.anexos = Object.keys(subindo).length; } catch (e) {}
+  r.total = r.alteracoes + r.tarefas + r.anexos;
+  return r;
+}
+
+// quanto tempo (ms) o «Terminar sessão» espera pelo envio do que falta, antes de dizer o que ficou
+var ESPERA_ENVIO_AO_SAIR = 15000;
+
+/* Envia já o que está por enviar, e espera que acabe (até
+   ESPERA_ENVIO_AO_SAIR): quem vai apagar os dados deste aparelho perde o que
+   a conta ainda não tem, por isso tenta-se primeiro. Um envio a meio acaba
+   antes; o envio agendado parte já; e os anexos que o envio pôs a subir
+   (subirPendentes) também se esperam. Sem rede, o envio falha depressa e a
+   conta diz o que ficou.
+   Recebe: nada.
+   Devolve: Promise com o que ainda fica por enviar (porEnviarAoSair); nunca rejeita. */
+function enviarAntesDeSair() {
+  var ate = Date.now() + ESPERA_ENVIO_AO_SAIR;
+  var espera = function (falta) {
+    return new Promise(function (ok) {
+      var olha = function () {
+        if (!falta() || Date.now() > ate) return ok();
+        setTimeout(olha, 150);
+      };
+      olha();
+    });
+  };
+  var aEnviar = function () { return pushing; };
+  var aSubir = function () { return porEnviarAoSair().anexos > 0; };
+  if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
+  return espera(aEnviar)
+    .then(function () { return porEnviarAoSair().alteracoes ? pushNow() : null; })
+    .then(function () { return espera(aEnviar); })
+    .then(function () { return espera(aSubir); })
+    .then(function () { return porEnviarAoSair(); }, function () { return porEnviarAoSair(); });
 }
 
 // Deita fora a sessão local e volta ao ecrã de entrada, com aviso de expiração.
@@ -1075,9 +1165,13 @@ function recusaPorServico(o, sid) {
   pushNow._servicoAgora = (pushNow._servicoAgora || []).concat([{ servico: sid, nome: nome, op: o.op }]);
 }
 
-/* O servidor recusou gravar uma operação pela validação dos dados (422 —
-   hoje, uma data antes da compra do imóvel: worker/src/lib/escritas.js:
-   recusaPelaCompra). Reenviá-la não muda nada: ficava a subir de 30 em 30
+/* O servidor recusou gravar uma operação pela validação dos dados (422), por
+   uma de três razões: uma data antes da compra do imóvel
+   (worker/src/lib/escritas.js:recusaPelaCompra); um anexo novo numa ficha
+   sem «Adicionar fotos e documentos» (worker/src/lib/escritas.js:recusaDosAnexosDaFicha);
+   ou um campo de número ou de data com outra coisa lá dentro
+   (worker/src/lib/escritas.js:validarOp, com worker/src/lib/tipos-dos-campos.js:camposComTipoErrado).
+   Reenviá-la não muda nada: ficava a subir de 30 em 30
    segundos para sempre, com o selo em «por enviar». Como no 403 de
    permissão (recusaRegisto), um registo sai da base local e do retrato — o
    servidor nunca o teve assim; se já lá estava, o próximo estado traz a
