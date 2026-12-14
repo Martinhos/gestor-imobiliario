@@ -207,6 +207,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · O teto da FINE por ambiente (KAN-378)
 - 2026-12-14 · Sem «Ver planeados», as despesas fixas não saem do servidor (KAN-449)
 - 2026-12-14 · O token de deploy só no passo que o usa, e as ações presas por SHA (KAN-448)
+- 2026-12-14 · A APK deixa de entrar nas cópias de segurança do Android (KAN-368)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6096,3 +6097,17 @@ no deploy) em vez de `npx wrangler@4`. O id da conta foi com o token: não é
 uma credencial, mas é um segredo do GitHub e só lhe faz falta quem fala com a
 Cloudflare. Restringir o próprio token ao mínimo é na Cloudflare, e ficou com
 o Martinho.
+
+## 2026-12-14 · A APK deixa de entrar nas cópias de segurança do Android (KAN-368)
+A auditoria de 2026-12-10 achou a APK com `android:allowBackup="true"` e sem
+regras: num Android 10 ou 11 com a depuração USB, um `adb backup` levava a
+pasta da app, e em qualquer versão a cópia automática do Google levava-a para
+a nuvem — e lá dentro estão o cookie da sessão e a base no localStorage da
+WebView, com NIF, números de documento e movimentos. Ficou
+`allowBackup="false"` (APK 31.0) em vez de regras de exclusão: com conta, a
+app traz tudo do servidor ao entrar; sem conta, a cópia passa a ser a que o
+dono guarda nas Definições, quando quer. A passagem de um telemóvel para outro
+no Android 12+ (que o `allowBackup` não desliga) fica de propósito: é o dono
+que a faz, com os dois aparelhos na mão, e é por ela que quem usa sem conta
+leva a base consigo. Para a desligar também, era um
+`android:dataExtractionRules` com tudo excluído no `<device-transfer>`.

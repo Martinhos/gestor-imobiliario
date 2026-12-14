@@ -46,6 +46,13 @@ var AVISOS = [
           'Ao terminar sessão, a app pergunta se o aparelho é teu: se não for, os teus dados saem dele (continuam na tua conta), e o que ainda não tinha chegado à conta é enviado antes.',
         ],
       },
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'A app para Android deixa de entrar nas cópias de segurança automáticas do telemóvel: a tua sessão e os teus dados já não vão para a cópia na nuvem. Se usas a app sem conta, guarda as tuas cópias em Definições › Importar e cópias.',
+        ],
+      },
     ],
   },
   {
