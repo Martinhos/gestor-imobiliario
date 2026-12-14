@@ -770,6 +770,13 @@ do calendário (teste.js:passaSemSessao com rotas/calendario.js:CAMINHO_RE, GET 
 testes/porta-dev.test.js dos dois lados (passa o caminho certo; não passam outro método, outro sufixo, outro tamanho,
 maiúsculas, «..»).
 
+## O run_worker_first casa com o caminho por descodificar
+As regras do run_worker_first comparam-se com o caminho como chega, ainda codificado, e só depois os assets o
+descodificam. No dev, o /index.htm%6c não casava com o "/*.html", os assets serviam-no como /index.html e o tratamento
+de HTML respondia 307 para «/», à frente da porta. A lista do dev tem por isso o "/*%*": qualquer caminho da raiz com
+um carácter codificado passa pelo worker. Uma regra nova que conte com a extensão tem de contar também com ela escrita
+em %xx.
+
 ## Um touchmove que cancela faz o browser esperar
 Um ouvinte de touchmove com passive:false no documento faz o browser esperar pela linha principal antes de cada
 rolagem que começa debaixo dele. O puxar para atualizar só o pendura com a página no topo (cloud/puxar.js:puxOuvir), e

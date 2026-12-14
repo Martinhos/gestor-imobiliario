@@ -224,6 +224,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · A entrada e o repor fazem o mesmo trabalho com conta e sem ela (KAN-455)
 - 2026-12-14 · A ligação do /test abre uma vez (KAN-376)
 - 2026-12-14 · O ?entrar= só fora de produção, e pergunta antes de trocar de conta (KAN-465)
+- 2026-12-14 · A porta do dev não diz a quem não entrou que ali há um ambiente de testes (KAN-372)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6324,3 +6325,12 @@ escrevia a seguir ia para lá. O ?entrar=<token> ficou para as provas locais:
 só onde o /api/auth/config diz que não é produção, e com a sessão de outra
 conta aberta pergunta «Entrar como …?» antes de trocar. Em produção sai do
 endereço e mais nada.
+
+## 2026-12-14 · A porta do dev não diz a quem não entrou que ali há um ambiente de testes (KAN-372)
+As recusas do /t/entrar (sem pedaços, assinatura errada, expirada, já usada,
+pré-visualização, sem chave) diziam a quem não tinha sessão que ali havia um
+ambiente de testes. Agora são o 404 seco a quem não traz o passe nem a sessão
+de teste, e o /api/auth/config responde-lhe só o client id da Google. No dev,
+o run_worker_first passa também pelo worker os caminhos com um carácter
+codificado, que os assets serviam por trás da porta. O /versao.json fica
+aberto, como estava (decisão de 2026-10-28).
