@@ -238,7 +238,9 @@
       '<b>Resend, Inc.</b> — envio dos emails do serviço (confirmações, avisos e respostas do suporte).',
     ]) +
     p('Os outros utilizadores só veem o que <b>tu</b> decidires partilhar: quem é comproprietário de um ' +
-      'imóvel teu vê os dados desse imóvel e o teu perfil; colaboradores veem só o que o cargo permite. ' +
+      'imóvel teu vê os dados desse imóvel e o teu perfil. Num imóvel que outra pessoa partilhou contigo, ' +
+      'ela vê o teu nome, e o teu perfil só depois de o aceitares: confirmar uma divisão das quotas, entrar ' +
+      'por um pedido ou por um grupo, ou aceitar uma transferência. Colaboradores veem só o que o cargo permite. ' +
       'Um convite ainda não aceite não dá acesso a nada.') +
     p('Se criares a ligação do calendário do telemóvel (Definições), quem tiver essa ligação vê o que ' +
       'escolheres que ela leve: as tuas tarefas por cumprir com dia (o nome da tarefa, o do imóvel ou do ' +

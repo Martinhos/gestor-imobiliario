@@ -6,9 +6,11 @@
 // um comproprietário fica a saber quem vê os movimentos, embora só o dono
 // os gira); as casas onde tenho um cargo vêm despidas ao que o cargo deixa
 // (projetarCasa/projetarRegisto) e com o cargo em `collab`; e o perfil
-// completo de alguém só sai para quem é comproprietário de uma casa comum —
-// uma ligação aceite sem casa comum, um dono de colaboração ou um
-// colaborador levam data: null.
+// completo de alguém só sai para um comproprietário de uma casa comum com
+// quem essa pessoa escolheu partilhar (perfisQueVejo: o dono da casa, quem
+// a deu, e para o dono quem fez um gesto nela) — uma ligação aceite sem casa
+// comum, um dono de colaboração, um colaborador ou quem só recebeu uma casa
+// levam data: null.
 //
 // As casas dos grupos partilhados de que sou membro (rotas/grupos.js, migração
 // 0017) vêm como as partilhadas comigo — inteiras, com os membros do grupo em
@@ -88,6 +90,116 @@ async function recusaPelaVersao(c) {
     versao: velha.versao,
     minima: velha.minima,
   }, 426);
+}
+
+/* De quem é que eu recebo o perfil completo (NIF, CC, nascimento, morada
+   fiscal, telemóvel), KAN-463: de quem escolheu partilhar comigo, nunca só
+   porque me deu uma casa a mim. Conta-se casa a casa, nas casas de que sou
+   participante, e só com quem ainda é participante dela:
+     · o dono (o owner_id) da casa: criou-a, ou aceitou-lhe o controlo;
+     · quem ma deu numa ligação (a ponta da partilha que não sou eu), menos a
+       partilha que a transferência com «Continuar como comproprietário»
+       cria para quem a pediu (rotas/casas.js:partilhasDoNovoCriador: o
+       owner_id dela é quem a leva, não quem a dá);
+     · quem a pôs num grupo de que sou membro (o added_by);
+     · quem ma passou numa transferência que aceitei (o from_user);
+   e, nas casas de que sou dono, quem fez um gesto expresso nelas:
+     · propôs ou aprovou uma divisão das quotas (os approvals da proposta
+       pendente, e as aprovadas que o audit_log guarda: quotas.propor e
+       quotas.aprovar, com quem e a casa);
+     · entrou por um pedido que aceitou (share_requests aceite, o to_user);
+     · é membro de um grupo que a tem (entrou por um pedido seu, ou criou-o);
+   sempre um gesto feito depois da última vez que deixou a casa. Quem só a
+   recebeu numa ligação, sem nada disto, fica pelo nome.
+   Recebe: env; meId — o meu id; casas — [{id, owner_id}] das casas de que
+   sou participante; partes — casa → participantes (o houseParts do estado).
+   Devolve: promessa de um Set de ids (com o meu). */
+async function perfisQueVejo(env, meId, casas, partes) {
+  const ver = new Set([meId]);
+  if (!casas.length) return ver;
+  const ids = casas.map((h) => h.id);
+  const participa = (hid, u) => !!u && (partes[hid] || []).includes(u);
+  const juntar = (hid, u) => { if (participa(hid, u)) ver.add(u); };
+  // em blocos (a D1 limita os parâmetros), com o meu id em ?1
+  const emBlocos = async (lista, sql, comigo) => {
+    let out = [];
+    for (let i = 0; i < lista.length; i += 50) {
+      const part = lista.slice(i, i + 50);
+      const ph = part.map(() => '?').join(',');
+      const args = comigo ? [meId, ...part] : part;
+      out = out.concat((await env.DB.prepare(sql.replace('{IN}', ph)).bind(...args).all()).results || []);
+    }
+    return out;
+  };
+
+  casas.forEach((h) => juntar(h.id, h.owner_id));
+
+  // as transferências aceites destas casas: quem ma passou, e onde fiquei
+  // por uma partilha que a transferência criou (a que não conta)
+  const transf = await emBlocos(ids,
+    `SELECT house_id, from_user, to_user, ficar FROM house_transfers
+      WHERE status = 'accepted' AND house_id IN ({IN})`);
+  const fiqueiPorTransf = new Set();
+  transf.forEach((t) => {
+    if (t.to_user === meId) juntar(t.house_id, t.from_user);
+    if (t.from_user === meId && Number(t.ficar) === 1) fiqueiPorTransf.add(t.house_id);
+  });
+
+  const dadas = await emBlocos(ids,
+    `SELECT s.house_id, s.owner_id FROM shares s JOIN connections c ON c.id = s.connection_id
+      WHERE c.status = 'accepted' AND (c.requester_id = ?1 OR c.target_id = ?1) AND s.owner_id <> ?1
+        AND s.house_id IN ({IN})`, true);
+  dadas.forEach((s) => { if (!fiqueiPorTransf.has(s.house_id)) juntar(s.house_id, s.owner_id); });
+
+  const porGrupo = await emBlocos(ids,
+    `SELECT gh.house_id, gh.added_by FROM shared_group_houses gh
+       JOIN shared_groups g ON g.id = gh.group_id AND g.deleted = 0
+       JOIN shared_group_members m ON m.group_id = gh.group_id
+      WHERE m.user_id = ?1 AND ${SAIU_DA_CASA} AND gh.house_id IN ({IN})`, true);
+  porGrupo.forEach((r) => juntar(r.house_id, r.added_by));
+
+  /* os gestos dos outros nas casas de que sou dono — só os que vêm depois da
+     última vez que a pessoa deixou a casa (saiu, ou a partilha ou o grupo
+     deixaram de lha dar: o casa.sair do house_events, e o do audit_log, que
+     nunca se apaga): quem saiu e voltou por uma partilha simples não traz o
+     gesto de antes */
+  const minhas = casas.filter((h) => h.owner_id === meId).map((h) => h.id);
+  if (!minhas.length) return ver;
+  const saiu = new Map();   // casa + ' ' + pessoa → o último instante em que a deixou
+  const marcarSaida = (hid, u, t) => {
+    const k = hid + ' ' + u;
+    if (Number(t) > (saiu.get(k) || 0)) saiu.set(k, Number(t));
+  };
+  (await emBlocos(minhas,
+    `SELECT house_id, actor_id, MAX(created_at) AS t FROM house_events
+      WHERE kind = 'casa.sair' AND house_id IN ({IN}) GROUP BY house_id, actor_id`))
+    .forEach((x) => marcarSaida(x.house_id, x.actor_id, x.t));
+  (await emBlocos(minhas,
+    "SELECT alvo, quem, MAX(at) AS t FROM audit_log WHERE acao = 'casa.sair' AND alvo IN ({IN}) GROUP BY alvo, quem"))
+    .forEach((x) => marcarSaida(x.alvo, x.quem, x.t));
+  // Recebe: hid; u — quem fez o gesto; t — quando.
+  const gesto = (hid, u, t) => { if (Number(t) > (saiu.get(hid + ' ' + u) || 0)) juntar(hid, u); };
+
+  const propostas = await emBlocos(minhas, 'SELECT house_id, approvals, created_at FROM share_proposals WHERE house_id IN ({IN})');
+  propostas.forEach((p) => {
+    let sins = [];
+    try { sins = JSON.parse(p.approvals); } catch (e) { sins = []; }
+    if (Array.isArray(sins)) sins.forEach((u) => gesto(p.house_id, String(u), p.created_at));
+  });
+  const aprovadas = await emBlocos(minhas,
+    "SELECT quem, alvo, at FROM audit_log WHERE acao IN ('quotas.propor', 'quotas.aprovar') AND alvo IN ({IN})");
+  aprovadas.forEach((a) => gesto(a.alvo, a.quem, a.at));
+  const pedidos = await emBlocos(minhas,
+    "SELECT house_id, to_user, decided_at FROM share_requests WHERE status = 'accepted' AND house_id IN ({IN})");
+  pedidos.forEach((p) => gesto(p.house_id, p.to_user, p.decided_at));
+  const membros = await emBlocos(minhas,
+    `SELECT gh.house_id, m.user_id, MAX(m.joined_at, gh.added_at) AS t FROM shared_group_houses gh
+       JOIN shared_groups g ON g.id = gh.group_id AND g.deleted = 0
+       JOIN shared_group_members m ON m.group_id = gh.group_id
+      WHERE ${SAIU_DA_CASA} AND gh.house_id IN ({IN})`);
+  // ser membro é um estado, não um passo: conta a partir de quando a casa entrou no grupo (ou ele entrou)
+  membros.forEach((m) => gesto(m.house_id, m.user_id, m.t));
+  return ver;
 }
 
 /* Rota do GET /api/state: junta numa só resposta tudo o que este utilizador
@@ -305,13 +417,15 @@ export async function rotasEstado(c) {
     // Colaboradores desligados — as casas deles continuam a vir por cima)
     const sharedGroups = semColab ? [] : await listarGrupos(env, me.id);
 
-    /* Ficha pessoal completa SÓ para quem partilha comigo uma casa em
-       compropriedade. Uma ligação aceite sem casa comum, o dono de uma casa
-       onde só tenho um cargo, ou um colaborador meu, ficam pelo nome: o
-       perfil tem NIF, CC e morada fiscal, e nada disso é preciso para se
-       saber quem é. */
+    /* os comproprietários das casas comuns (são «donos» em `people`); a ficha
+       pessoal completa só de quem escolheu partilhar comigo (perfisQueVejo,
+       KAN-463). Uma ligação aceite sem casa comum, o dono de uma casa onde
+       só tenho um cargo, um colaborador meu, ou quem só recebeu uma casa
+       minha sem gesto nenhum, ficam pelo nome: o perfil tem NIF, CC e morada
+       fiscal, e nada disso é preciso para se saber quem é. */
     const userIdSet = new Set([me.id]);
     houseIds.forEach((hid) => (houseParts[hid] || []).forEach((u) => userIdSet.add(u)));
+    const comPerfil = await perfisQueVejo(env, me.id, semCasas ? [] : houses, houseParts);
     // toda a gente cujo nome o cliente pode precisar: participantes das
     // casas de colaboração, pares de conexões (aceites ou não), colaboradores
     // das casas onde sou participante, autores e referidos nos movimentos
@@ -348,7 +462,7 @@ export async function rotasEstado(c) {
 
     const uidArr = [...new Set([...userIdSet, ...soNome])];
     const userRows = await inChunks(uidArr, 'SELECT id, name FROM users WHERE id IN ({IN})');
-    const fullArr = [...userIdSet];
+    const fullArr = [...comPerfil];
     const profRecs = await inChunks(fullArr,
       `SELECT user_id, data FROM user_records
         WHERE kind = 'profile' AND id = 'main' AND deleted = 0 AND user_id IN ({IN})`);
@@ -357,7 +471,7 @@ export async function rotasEstado(c) {
     const profiles = userRows.map((u) => ({
       userId: u.id,
       name: u.name,
-      data: userIdSet.has(u.id) ? profByUser[u.id] || null : null,
+      data: comPerfil.has(u.id) ? profByUser[u.id] || null : null,
     }));
     const people = userRows.map((u) => (cargoDe.has(u.id) && !userIdSet.has(u.id)
       ? { id: u.id, name: u.name, kind: 'collab', roleName: cargoDe.get(u.id) }
