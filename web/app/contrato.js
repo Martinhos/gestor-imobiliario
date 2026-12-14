@@ -58,11 +58,24 @@ function ctFicha(id){
 function ctSecao(titulo,corpo,extra,cls){
   return `<div class="card ct-sec${cls?' '+cls:''}">${titulo?`<div class="ct-sec-cab"><h3>${esc(titulo)}</h3>${extra||''}</div>`:''}<div class="ct-sec-corpo">${corpo}</div></div>`;
 }
-/* Uma linha rótulo / valor de um cartão da ficha.
-   Recebe: rot — o rótulo (por escapar); valor — o HTML do valor, já escapado.
+/* Uma linha rótulo / valor de um cartão da ficha. O valor é TEXTO e
+   escapa-se aqui: o que vem de um registo (o dia do pagamento, o aumento)
+   pode ter sido gravado por um colaborador ou por um comproprietário, e
+   chegava cru ao HTML da ficha de quem a abre (KAN-462). O valor que traz
+   HTML de propósito vai pelo ctKvHtml.
+   Recebe: rot — o rótulo (por escapar); valor — o texto do valor (por escapar).
    Devolve: o HTML da linha, ou '' sem valor (uma ficha mostra o que se sabe). */
 function ctKv(rot,valor){
   const v=valor==null?'':String(valor).trim();
+  return v?ctKvHtml(rot,esc(v)):'';
+}
+/* A linha rótulo / valor quando o valor já é HTML feito por quem chama (um
+   selo, um <span> com classe, a lista das rendas por receber), com cada
+   pedaço que vem de um registo já escapado lá dentro.
+   Recebe: rot — o rótulo (por escapar); html — o HTML do valor, já escapado.
+   Devolve: o HTML da linha, ou '' sem valor. */
+function ctKvHtml(rot,html){
+  const v=html==null?'':String(html).trim();
   return v?`<div class="ct-kv"><span>${esc(rot)}</span><b>${v}</b></div>`:'';
 }
 /* O que falta (ou passou) até uma data, por extenso: «faltam 134 dias», «falta
@@ -226,10 +239,10 @@ function ctValoresDaFicha(c){
   const kv=[
     ctKv('Pagamento',c.payDay?((c.payDayTo&&c.payDayTo>c.payDay)?'entre o dia '+c.payDay+' e o dia '+c.payDayTo:'no dia '+c.payDay):''),
     isActive(c)&&rec&&rec.next&&pode(pid,'rec.view')?ctRendaPlaneada(rec):'',
-    dividas.length>1||dividas.some(x=>x.divida)?ctKv('Rendas por receber',ctDividasHtml(dividas)):'',
+    dividas.length>1||dividas.some(x=>x.divida)?ctKvHtml('Rendas por receber',ctDividasHtml(dividas)):'',
     rendas.length?ctKv('Rendas registadas',rendas.length+(ultima?' · última a '+dPT(ultima):'')):'',
     c.increase!=null&&c.increase!==''?ctKv('Aumento anual',dec(c.increase)+'%'+(c.start?' · próximo a '+dPT(pzAniversario(c.start)):'')):'',
-    ctKv('Encargos do inquilino',esc(ctEncargosNomes(c)))].join('');
+    ctKv('Encargos do inquilino',ctEncargosNomes(c))].join('');
   /* registar a renda é dos Movimentos: com o serviço desligado nesta conta o
      atalho não aparece */
   /* as rendas que faltam desde o início do contrato — num terminado, que não
@@ -266,7 +279,7 @@ function ctDividasHtml(xs){
    Devolve: o HTML da linha (contrato.js:ctKv). */
 function ctRendaPlaneada(rec){
   if(rec.next>today())return ctKv('Próxima renda',dPT(rec.next)+' · planeada');
-  if(recIsLate(rec))return ctKv('Renda em atraso',`<span class="perigo">desde ${dPT(rec.until||rec.next)}</span>${rec.muted?' · silenciada':''}`);
+  if(recIsLate(rec))return ctKvHtml('Renda em atraso',`<span class="perigo">desde ${dPT(rec.until||rec.next)}</span>${rec.muted?' · silenciada':''}`);
   return ctKv('Próxima renda',dPT(rec.next)+' · por confirmar');
 }
 /* Os movimentos de um contrato, do mais recente para o mais antigo, numa
@@ -342,11 +355,11 @@ function ctAtDaFicha(c){
        quadro vem da versão quando ela o tiver (anexoJ.quadro) */
     const p=prop(c.propertyId),J=irsAno(YEAR).anexoJ||{},ie=fisc.impostoEstrangeiro||{};
     const pago=Object.keys(ie).sort().map(a=>a+': '+euro2(ie[a])).join(' · ');
-    corpo=ctKv('País do imóvel',esc(String((p&&p.pais)||'').trim()))
+    corpo=ctKv('País do imóvel',String((p&&p.pais)||'').trim())
       +ctKv('Celebrado a',fisc.celebracao?dPT(fisc.celebracao):'')
-      +ctKv('Cessação',cessacao?esc(cessacao):'')
-      +ctKv('Imposto pago lá',esc(pago))
-      +ctKv('Declara-se no',catB?'Anexo B ou C · categoria B':'Anexo J'+(J.quadro?' · quadro '+esc(J.quadro):''));
+      +ctKv('Cessação',cessacao)
+      +ctKv('Imposto pago lá',pago)
+      +ctKv('Declara-se no',catB?'Anexo B ou C · categoria B':'Anexo J'+(J.quadro?' · quadro '+J.quadro:''));
   }else if(fisc.estado==='declarado'){
     const renovs=(fisc.renovacoes||[]).filter(r=>r.fim).sort((a,b)=>String(a.fim).localeCompare(String(b.fim)));
     /* os recibos eletrónicos das rendas deste ano, pela marca de cada renda
@@ -360,13 +373,13 @@ function ctAtDaFicha(c){
       ?(db.transactions||[]).filter(t=>t.contractId===c.id&&ehRenda(t)&&String(t.date||'').slice(0,4)===String(YEAR)):[];
     const porEmitir=rendasAno.filter(t=>!t.recibo).length;
     const recibos=!pedeRecibo?'':dispensa?'dispensado · Modelo 44':rendasAno.length?(porEmitir?porEmitir+' de '+rendasAno.length+' por emitir em '+YEAR:'todos emitidos em '+YEAR):'';
-    corpo=ctKv('N.º do contrato',String(fisc.numero||'').trim()?esc(fisc.numero):'<span class="badge red">Falta o n.º</span>')
-      +ctKv('Finalidade',esc(fin))
+    corpo=ctKvHtml('N.º do contrato',String(fisc.numero||'').trim()?esc(fisc.numero):'<span class="badge red">Falta o n.º</span>')
+      +ctKv('Finalidade',fin)
       +ctKv('Celebrado a',fisc.celebracao?dPT(fisc.celebracao):'')
       +ctKv('Renovações',renovs.length?renovs.length+' · a última até '+dPT(renovs[renovs.length-1].fim):'')
-      +ctKv('Cessação',cessacao?esc(cessacao):'')
-      +ctKv('Nota da cessação',notaAntiga?esc(notaAntiga):'')
-      +ctKv('Inquilino empresa',empresa?empresa.kv:'')
+      +ctKv('Cessação',cessacao)
+      +ctKv('Nota da cessação',notaAntiga)
+      +ctKvHtml('Inquilino empresa',empresa?empresa.kv:'')
       +ctKv('Envio ao IHRU',ctIsencaoPede(c,'ihru')&&fisc.ihru?dPT(fisc.ihru):'')
       +ctKv('Consumos',fisc.consumosIncluidos===true?'incluídos na renda':'')
       +ctKv('Pago à parte',fisc.extrasMensais>0?euro2(fisc.extrasMensais)+' por mês · conta no limite das rendas moderadas':'')
@@ -375,7 +388,7 @@ function ctAtDaFicha(c){
       +ctKv('Recibos eletrónicos',recibos)
       +ctKv('Arrendamento rural',rural?'sem recibo de renda eletrónico':'')
       +ctKv('Gestão florestal',fisc.egf===true?'arrendado a uma EGF ou UGF':'')
-      +(catB?ctKv('Categoria B','fora do Anexo F · Anexo B ou C'):ctKv('Anexo F',esc(ctQuadroDaFicha(c,isento,taxaReduzida))));
+      +(catB?ctKv('Categoria B','fora do Anexo F · Anexo B ou C'):ctKv('Anexo F',ctQuadroDaFicha(c,isento,taxaReduzida)));
   }else corpo=`<p class="hint">${fisc.estado==='naoDeclarado'?(fora?'Fica fora da Declaração.':'Fica fora do resumo do Anexo F e dos prazos da AT.')
     :fora?'Vais declarar as rendas deste imóvel no IRS? Fora de Portugal não há Modelo 2: as rendas vão ao Anexo J, com o imposto pago lá. Indica-o ao editar: a Declaração depende disso.'
     :ctAntesDoModelo2(c)?'Começou antes de abril de 2015: não tem Modelo 2. Registaste-o no Portal das Finanças (os elementos mínimos do contrato)? Indica-o ao editar: o resumo do Anexo F e os prazos da AT dependem disso.'
@@ -474,9 +487,9 @@ function ctCaucaoDaFicha(c,verPessoas){
   const contacto=(tel,email)=>[tel?fmtPhone(tel):'',email||''].filter(Boolean).join(' · ');
   const corpo=[c.deposit>0?ctKv('Caução',euro2(c.deposit)):'',
     c.advance>0?ctKv('Rendas antecipadas',c.advance+(Number(c.advance)===1?' mês':' meses')):'',
-    c.iban?ctKv('IBAN',`<span class="ct-iban">${esc(fmtIBAN(c.iban))}</span>`):'',
-    (c.ownerPhone||c.ownerEmail)?ctKv('Contacto do senhorio',esc(contacto(c.ownerPhone,c.ownerEmail))):'',
-    verPessoas&&(c.tenantPhone||c.tenantEmail)?ctKv('Contacto do inquilino',esc(contacto(c.tenantPhone,c.tenantEmail))):''].join('');
+    c.iban?ctKvHtml('IBAN',`<span class="ct-iban">${esc(fmtIBAN(c.iban))}</span>`):'',
+    (c.ownerPhone||c.ownerEmail)?ctKv('Contacto do senhorio',contacto(c.ownerPhone,c.ownerEmail)):'',
+    verPessoas&&(c.tenantPhone||c.tenantEmail)?ctKv('Contacto do inquilino',contacto(c.tenantPhone,c.tenantEmail)):''].join('');
   /* só de um contrato que acabou no ano de hoje ou no anterior: a devolução
      de um que acabou há anos foi num ano já entregue */
   const terminado=(c.active===false||!!irsCessacao(c).data)&&pzCessacaoRecente(irsFimReal(c),today());
@@ -1000,30 +1013,30 @@ function ctBody(){
       <div class="hint ct-colado">É por este nome que o contrato aparece nos movimentos e nas listas. ${nomeVazio?`Em branco: «${esc(nomeVazio)}», o dos inquilinos.`:'Em branco, usa-se o nome dos inquilinos.'}</div>
     </div>
     <div class="sect ct-gf" id="ct_renda"><h3 class="ct-gf-tit">Renda</h3>
-      <label>Renda mensal (€) <span class="req">*</span><input id="c_rent" type="text" inputmode="decimal" class="num" value="${c.rent||''}" placeholder="Ex: 450" data-input="liveNet()" autocomplete="off"></label>
+      <label>Renda mensal (€) <span class="req">*</span><input id="c_rent" type="text" inputmode="decimal" class="num" value="${esc(c.rent||'')}" placeholder="Ex: 450" data-input="liveNet()" autocomplete="off"></label>
       <div class="ct-net" id="netBox">${netBox()}</div>
       <div id="c_taxOutraBox"${ctTaxaVisivel(c)?' hidden':''}><button type="button" class="btn sm ct-abre" data-toca="rascunho" data-click="ctTaxaOutra()">Escrever outra taxa</button></div>
       <div id="c_taxBox"${ctTaxaVisivel(c)?'':' hidden'}><div class="form">
-      <label>Imposto sobre a renda (%, opcional)<input id="c_tax" type="text" inputmode="decimal" class="num" value="${c.taxRate?dec(c.taxRate):''}" placeholder="Ex: ${dec(irsRate(c))}" data-input="liveNet()" autocomplete="off"></label>
+      <label>Imposto sobre a renda (%, opcional)<input id="c_tax" type="text" inputmode="decimal" class="num" value="${c.taxRate?esc(dec(c.taxRate)):''}" placeholder="Ex: ${dec(irsRate(c))}" data-input="liveNet()" autocomplete="off"></label>
       <div class="hint ct-colado" id="c_taxDica">${ctTaxaDica(c)}</div>
       <p class="hint ct-colado" id="c_taxAviso"${ctTaxaEscritaAviso(c)?'':' hidden'}><b>${esc(ctTaxaEscritaAviso(c))}</b></p></div></div>
       <div class="ct-campo"><span class="flabel" id="c_diasRot">A renda paga-se</span>
         <div class="ct-par ct-dias" role="group" aria-labelledby="c_diasRot">
-          <label>entre o dia<input id="c_day" type="text" inputmode="numeric" class="num" value="${c.payDay||''}" placeholder="Opcional" autocomplete="off"></label>
-          <label>e o dia<input id="c_dayTo" type="text" inputmode="numeric" class="num" value="${c.payDayTo||''}" placeholder="Opcional" autocomplete="off"></label></div>
+          <label>entre o dia<input id="c_day" type="text" inputmode="numeric" class="num" value="${esc(c.payDay||'')}" placeholder="Opcional" autocomplete="off"></label>
+          <label>e o dia<input id="c_dayTo" type="text" inputmode="numeric" class="num" value="${esc(c.payDayTo||'')}" placeholder="Opcional" autocomplete="off"></label></div>
         <div class="hint">Num mês que não tenha esse dia (o 31 em abril), conta o último dia do mês.</div></div>
-      <label>Aumento anual (%, opcional)<input id="c_inc" type="text" inputmode="decimal" class="num" value="${c.increase==null?'':dec(c.increase)}" placeholder="Ex: ${dec(db.settings.growth)}" autocomplete="off"></label>
+      <label>Aumento anual (%, opcional)<input id="c_inc" type="text" inputmode="decimal" class="num" value="${c.increase==null?'':esc(dec(c.increase))}" placeholder="Ex: ${dec(db.settings.growth)}" autocomplete="off"></label>
       <div class="hint ct-colado">Aumento em branco: ${dec(db.settings.growth)} % ao ano nas projeções (o das Definições), sem o aviso do aumento nos prazos.</div>
       ${ctEncargosCampos(c)}
     </div>
     <div class="sect ct-gf" id="ct_prazo"><h3 class="ct-gf-tit">Prazo</h3>
       <div class="ct-par">
-        <label>Início <span class="req">*</span><input id="c_start" type="date" value="${c.start||''}" data-change="ctInicioMudou()"${minDaCompra(c.propertyId,c.start)}></label>
-        <label>Fim<input id="c_end" type="date" value="${c.end||''}" data-change="liveNet()"></label></div>
+        <label>Início <span class="req">*</span><input id="c_start" type="date" value="${esc(c.start||'')}" data-change="ctInicioMudou()"${minDaCompra(c.propertyId,c.start)}></label>
+        <label>Fim<input id="c_end" type="date" value="${esc(c.end||'')}" data-change="liveNet()"></label></div>
       <p class="hint ct-colado" id="c_prazoFrase">${esc(ctFraseDoPrazo(c))}</p>
       <div class="ct-par">
-        <label>Caução (€)<input id="c_dep" type="text" inputmode="decimal" class="num" value="${c.deposit||''}" placeholder="Opcional" autocomplete="off"></label>
-        <label>Rendas antecipadas (meses)<input id="c_adv" type="text" inputmode="numeric" class="num" value="${c.advance||''}" placeholder="Opcional" autocomplete="off"></label></div>
+        <label>Caução (€)<input id="c_dep" type="text" inputmode="decimal" class="num" value="${esc(c.deposit||'')}" placeholder="Opcional" autocomplete="off"></label>
+        <label>Rendas antecipadas (meses)<input id="c_adv" type="text" inputmode="numeric" class="num" value="${esc(c.advance||'')}" placeholder="Opcional" autocomplete="off"></label></div>
       ${rec?`<div class="hint ct-colado">Com rendas antecipadas, a renda recorrente arranca depois dos meses pagos à cabeça.</div>`:''}
       <label>IBAN para pagamento das rendas (opcional)<input id="c_iban" value="${esc(c.iban)}" placeholder="Ex: PT50 0002 0123 1234 5678 9015 4" autocomplete="off"></label>
     </div>
@@ -1040,11 +1053,11 @@ function ctBody(){
       ${inv.length?`<div class="form u-g-7px">
         <label class="check u-mb-2px"><input type="checkbox" id="inv_all" data-change="invToggleAll()"> Selecionar todos</label>
         ${inv.map(it=>`<div class="invrow">
-          <input type="checkbox" class="i-c" id="invc_${it.id}" aria-label="Selecionar ${esc(it.name||'artigo')}">
-          <input class="i-n" id="invn_${it.id}" value="${esc(it.name)}" placeholder="Ex: Sofá" aria-label="Artigo">
-          <input class="i-q" id="invq_${it.id}" type="text" inputmode="numeric" value="${it.qty}" placeholder="Ex: 1" aria-label="Quantidade" autocomplete="off">
+          <input type="checkbox" class="i-c" id="invc_${esc(it.id)}" aria-label="Selecionar ${esc(it.name||'artigo')}">
+          <input class="i-n" id="invn_${esc(it.id)}" value="${esc(it.name)}" placeholder="Ex: Sofá" aria-label="Artigo">
+          <input class="i-q" id="invq_${esc(it.id)}" type="text" inputmode="numeric" value="${esc(it.qty)}" placeholder="Ex: 1" aria-label="Quantidade" autocomplete="off">
           <span class="i-s">${sel('invs_'+it.id,it.state,[{v:'novo',label:'Novo'},{v:'usado',label:'Usado'}],'','rascunho')}</span>
-          <button type="button" class="btn sm danger so-icone" aria-label="Remover ${esc(it.name||'artigo')}" data-toca="rascunho" data-click="delInv('${it.id}')">${ic('trash',14)}</button></div>`).join('')}
+          <button type="button" class="btn sm danger so-icone" aria-label="Remover ${esc(it.name||'artigo')}" data-toca="rascunho" data-click="delInv('${jsq(it.id)}')">${ic('trash',14)}</button></div>`).join('')}
         <div class="toolbar u-m-4px-0-0"><button type="button" class="btn sm danger" data-toca="rascunho" data-click="delInvSelected()">Remover selecionados</button></div>
       </div>`:`<div class="hint">Ainda sem artigos: o anexo I do contrato em PDF diz «sem elementos registados».</div>`}
       <div class="toolbar u-m-0">
@@ -1055,8 +1068,8 @@ function ctBody(){
       ${(p&&(p.photos||[]).length)?`
         <div class="hint u-m-n4px-0-0">Escolhe quais das fotos do imóvel entram neste contrato.</div>
         <div class="thumbs">${p.photos.map(f=>{const on=(c.photoIds||[]).indexOf(f.id)>-1;
-          return `<div class="thumb ${on?'u-bc-v-accent u-bw-2px':'u-op-055'}" role="checkbox" aria-checked="${on?'true':'false'}" data-toca="rascunho" data-click="togCtPhoto('${f.id}')">
-            <div id="th_${f.id}" class="u-h-76px u-bg-v-chip"></div>
+          return `<div class="thumb ${on?'u-bc-v-accent u-bw-2px':'u-op-055'}" role="checkbox" aria-checked="${on?'true':'false'}" data-toca="rascunho" data-click="togCtPhoto('${jsq(f.id)}')">
+            <div id="th_${esc(f.id)}" class="u-h-76px u-bg-v-chip"></div>
             <div class="nm">${on?ic('check',13)+' ':''}${esc(f.name||'sem nome')}</div></div>`}).join('')}</div>
         <div class="toolbar u-m-11px-0-0">
           <button type="button" class="btn sm" data-toca="rascunho" data-click="allCtPhotos(1)">Selecionar todas</button>
@@ -1067,10 +1080,10 @@ function ctBody(){
       ${(c.keys||[]).length?`<div class="form u-g-7px">
         <label class="check u-mb-2px"><input type="checkbox" id="key_all" data-change="keyToggleAll()"> Selecionar todos</label>
         ${c.keys.map(k=>`<div class="invrow u-gtc-auto-1fr-62px-auto">
-          <input type="checkbox" id="keyc_${k.id}" aria-label="Selecionar ${esc(k.name||'chave')}">
-          <input class="i-n" id="keyn_${k.id}" value="${esc(k.name)}" placeholder="Ex: Chave de casa" aria-label="Tipo de chave">
-          <input class="i-q" id="keyq_${k.id}" type="text" inputmode="numeric" value="${k.qty}" placeholder="Ex: 1" aria-label="Quantidade" autocomplete="off">
-          <button type="button" class="btn sm danger so-icone" aria-label="Remover ${esc(k.name||'chave')}" data-toca="rascunho" data-click="delKey('${k.id}')">${ic('trash',14)}</button></div>`).join('')}
+          <input type="checkbox" id="keyc_${esc(k.id)}" aria-label="Selecionar ${esc(k.name||'chave')}">
+          <input class="i-n" id="keyn_${esc(k.id)}" value="${esc(k.name)}" placeholder="Ex: Chave de casa" aria-label="Tipo de chave">
+          <input class="i-q" id="keyq_${esc(k.id)}" type="text" inputmode="numeric" value="${esc(k.qty)}" placeholder="Ex: 1" aria-label="Quantidade" autocomplete="off">
+          <button type="button" class="btn sm danger so-icone" aria-label="Remover ${esc(k.name||'chave')}" data-toca="rascunho" data-click="delKey('${jsq(k.id)}')">${ic('trash',14)}</button></div>`).join('')}
         <div class="toolbar u-m-4px-0-0"><button type="button" class="btn sm danger" data-toca="rascunho" data-click="delKeySelected()">Remover selecionadas</button></div>
       </div>`:`<div class="hint">Ainda sem chaves: o auto de entrega do contrato em PDF diz «sem elementos registados».</div>`}
       <div class="toolbar u-m-0">
@@ -1756,7 +1769,7 @@ function fiscoSect(){
     ${M?`<div id="c_fextrasW"${ctExtrasVisivel(c)?'':' hidden'}>
     ${ctInterruptor('c_fextrasQ',ext,'O inquilino paga à parte móveis, equipamentos ou serviços?','Mesmo num contrato separado.','ctExtrasMudou()','extras')}
     <div id="c_fextrasBox"${ext?'':' hidden'}><div class="form">
-      <label>Valor pago à parte por mês (€)<input id="c_fextras" type="text" inputmode="decimal" class="num" value="${f.extrasMensais?dec(f.extrasMensais):''}" placeholder="Opcional" data-input="liveNet()" autocomplete="off"></label>
+      <label>Valor pago à parte por mês (€)<input id="c_fextras" type="text" inputmode="decimal" class="num" value="${f.extrasMensais?esc(dec(f.extrasMensais)):''}" placeholder="Opcional" data-input="liveNet()" autocomplete="off"></label>
     </div></div></div>`:''}
     ${ctInterruptor('c_fpart',part,'Este contrato tem alguma particularidade fiscal?','Uma isenção de IRS, ou rendas tributadas na categoria B.','ctParticularidadeMudou()')}
     ${ctCasoHtml('c_fpartCaso',ctParticularidadeCaso(c))}
@@ -1772,7 +1785,7 @@ function fiscoSect(){
       ${ctQ(`<label>Renda acima de ${dec(L.percentagem)} % do limite do concelho?${sel('c_facima',f.rendaAcimaDoLimite===true?'1':f.rendaAcimaDoLimite===false?'0':'',[{v:'',label:'Não sei'},{v:'0',label:'Não'},{v:'1',label:'Sim'}],'liveNet','rascunho')}</label>`,'n23')}
     </div></div>`:''}
     ${B?`<div id="c_fn24"${ctN24Visivel(c)?'':' hidden'}><div class="form">
-      ${ctQ(`<label>Renda do contrato anterior neste imóvel (€)<input id="c_fant" type="text" inputmode="decimal" value="${f.rendaAnterior?dec(f.rendaAnterior):''}" placeholder="Opcional" data-input="liveNet()" autocomplete="off"></label>`,'n24')}
+      ${ctQ(`<label>Renda do contrato anterior neste imóvel (€)<input id="c_fant" type="text" inputmode="decimal" value="${f.rendaAnterior?esc(dec(f.rendaAnterior)):''}" placeholder="Opcional" data-input="liveNet()" autocomplete="off"></label>`,'n24')}
       <div class="hint ct-colado">Em branco: não se aplica.</div>
     </div></div>`:''}
     ${obrasBox}
@@ -2591,7 +2604,7 @@ function ctAnosImpostoEstrangeiro(c){
 function ctImpostoEstrangeiroCampos(c){
   const ie=fiscoDe(c).impostoEstrangeiro||{},anos=ctAnosImpostoEstrangeiro(c),linhas=[];
   for(let i=0;i<anos.length;i+=2)linhas.push(anos.slice(i,i+2));
-  const campo=a=>`<label>Pelas rendas de ${a} (€)<input id="c_fie_${a}" type="text" inputmode="decimal" class="num" value="${ie[a]!=null?dec(ie[a]):''}" placeholder="Opcional" autocomplete="off"></label>`;
+  const campo=a=>`<label>Pelas rendas de ${a} (€)<input id="c_fie_${a}" type="text" inputmode="decimal" class="num" value="${ie[a]!=null?esc(dec(ie[a])):''}" placeholder="Opcional" autocomplete="off"></label>`;
   return `<div class="ct-campo">${ctQ('<div class="flabel">Imposto pago no estrangeiro</div>','ie',false,'ct-q-fl')}
     ${linhas.map(l=>`<div class="ct-par">${l.map(campo).join('')}</div>`).join('')}
     <div class="hint">Em branco: nada pago lá.</div></div>`;

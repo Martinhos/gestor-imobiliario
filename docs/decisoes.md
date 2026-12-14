@@ -199,6 +199,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-09 · A /guias mostra os da época, e todos os guias pesquisam-se (KAN-254)
 - 2026-12-11 · Os objetivos e os roadmaps: cada um os seus, nos dois back offices (KAN-498)
 - 2026-12-11 · Os roadmaps têm skill própria, e não um ticket
+- 2026-12-14 · Todo o valor de um registo escapa-se onde entra no HTML (KAN-462)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -5959,3 +5960,32 @@ o objetivo pelo repositório e pelo kanban quando é sobre a app e por uma pesqu
 o que muda as fases, escrever fases abrangentes, validar pelo confereRoadmap e passar por um verificador independente
 antes de escrever na base. A skill ticket continua a listar os pedidos no «resolve os tickets», para nada ficar
 esquecido, e passa-os à roadmap. O código não mudou.
+
+## 2026-12-14 · Todo o valor de um registo escapa-se onde entra no HTML (KAN-462)
+A auditoria de segurança de 2026-12-10 achou valores de registos a entrar crus
+no HTML. O dia do pagamento e o aumento de um contrato iam para a ficha tal
+como estavam (o ctKv devolvia `<b>${v}</b>`), e os `value="${…}"` dos
+formulários de editar deixavam passar a data de nascimento, a validade do CC,
+a do certificado energético, as taxas da hipoteca e outros números e datas. Um
+colaborador com um cargo pequeno gravava HTML nesses campos pelo /api/sync, e
+o primeiro toque do dono na ficha corria uma função da app (data-click), sem
+precisar de script: a CSP não o trava.
+
+- O `ctKv(rot, valor)` escapa o valor. Quem já tem HTML de propósito (as
+  rendas por receber, a renda em atraso, o selo «Falta o n.º», o selo da
+  empresa, o IBAN) chama o `ctKvHtml(rot, html)`, e cada chamada está numa
+  lista revista no teste (testes/seguranca-xss.test.js).
+- Cada `value="${…}"` de web/app e web/cloud passa pelo `esc()`; só três
+  formatadores de euros (imvEurosNoCampo, txMontanteNoCampo,
+  fiscoEurosNoCampo) ficam de fora, porque só devolvem algarismos, e o teste
+  prova-o. O `dec()` não escapa: troca o ponto pela vírgula e mais nada, por
+  isso é `esc(dec(x))`.
+- Os ids de dentro de um registo (quartos, hipotecas, inventário, chaves,
+  fotos, quotas) passam pelo `esc()` nos atributos e pelo `jsq()` nas ações,
+  mesmo depois do `idSeguro` da entrada.
+- Do lado do servidor, worker/src/lib/tipos-dos-campos.js diz que campos
+  conhecidos de número ou de data de um registo trazem outra coisa (largo de
+  propósito: «5», «2,5», null e o vazio passam; marcas de HTML, letras, listas
+  e objetos não), e o validarOp recusa-os com um 422 e a frase do campo, que o
+  cliente larga sem voltar a tentar. É a segunda porta: o escape continua a
+  ser a primeira.

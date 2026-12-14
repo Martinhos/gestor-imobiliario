@@ -447,8 +447,8 @@ function txFilterBody(){
     +`<label${lig(txCat)}>Categoria${sel('txCatF',txCat,curto(txOpcoesCategoria(),'Todas'),'onTxCat','vista')}</label>`
     +(txCat&&txCat!=='__none__'?`<label${lig(txSub)}>Subcategoria${sel('txSubF',txSub,subOpts,'onTxSub','vista')}</label>`:'')
     +(donos?`<label${lig(txPaid)}>Pago ou recebido por${sel('txPaidF',txPaid,payers,'onTxPaid','vista')}</label>`:'');
-  const datas=`<label>De<input id="txDeF" type="date" value="${txDe}" data-change="onTxDatas()"></label>
-      <label>Até<input id="txAteF" type="date" value="${txAte}" data-change="onTxDatas()"></label>`;
+  const datas=`<label>De<input id="txDeF" type="date" value="${esc(txDe)}" data-change="onTxDatas()"></label>
+      <label>Até<input id="txAteF" type="date" value="${esc(txAte)}" data-change="onTxDatas()"></label>`;
   const ordem=`<label>Ordenar por${sel('txSortF',txSort,[{v:'date',label:'Data'},{v:'amount',label:'Valor'}],'onTxSort','vista')}</label>
       <label>Ordem${sel('txDirF',txDir,[{v:'desc',label:'Descendente'},{v:'asc',label:'Ascendente'}],'onTxDir','vista')}</label>`;
   return `<div class="mov-filtros">

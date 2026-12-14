@@ -478,7 +478,7 @@ function personModal(kind,id,after,houseId){
   perForm=normPerson(orig?JSON.parse(JSON.stringify(orig)):null);
   if(!orig&&houseId&&kind==='tenant')perForm.houseId=houseId;
   const word=kind==='owner'?'proprietário':'inquilino';
-  const m=orig&&personApagavel(kind,orig)?menu('per',[{label:'Apagar '+word,icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delPerson('${kind}','${id}')`}]):'';
+  const m=orig&&personApagavel(kind,orig)?menu('per',[{label:'Apagar '+word,icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delPerson('${jsq(kind)}','${jsq(id)}')`}]):'';
   openModal((id?'Editar ':'Novo ')+word,personBody(),null,m);
   onSave=()=>{
     collectPerson();
@@ -518,10 +518,10 @@ function personBody(){
       <label>Estado civil${sel('pe_marital',t.marital,MARITAL.map(x=>({v:x,label:x||'—'})),'','rascunho')}</label></div>
     <div class="row">
       <label>Nacionalidade<input id="pe_nat" value="${esc(t.nationality)}" placeholder="Opcional" autocomplete="off"></label>
-      <label>Data de nascimento<input id="pe_birth" type="date" value="${t.birth||''}"></label></div>
+      <label>Data de nascimento<input id="pe_birth" type="date" value="${esc(t.birth||'')}"></label></div>
     <div class="row">
       <label>N.º do Cartão de Cidadão (opcional)<input id="pe_cc" value="${esc(t.cc)}" placeholder="Ex: 12345678 9 ZX4" autocomplete="off"></label>
-      <label>Validade do CC<input id="pe_ccv" type="date" value="${t.ccValid||''}"></label></div>
+      <label>Validade do CC<input id="pe_ccv" type="date" value="${esc(t.ccValid||'')}"></label></div>
     <label>NIF<input id="pe_nif" value="${esc(t.nif)}" placeholder="Opcional" inputmode="numeric" data-input="pessoaNifEscrito()" autocomplete="off"></label>
     <div class="hint u-mt-n4px" id="pe_nifHint"${pessoaNifHint(t.nif,t.pais)?'':' hidden'}>${esc(pessoaNifHint(t.nif,t.pais))}</div>
     <div id="pe_paisL"${pessoaPedePais(t.nif,t.pais)?'':' hidden'}>
@@ -608,7 +608,7 @@ const PES_RETEM=[['sim','Retém'],['nao','Não retém'],['','Por confirmar']];
 function pessoaRetemHtml(t){
   const v=t.retem===true?'sim':t.retemVisto===true?'nao':'',ve=perRetemAberta||pessoaRetemVisivel(t);
   return `<div id="pe_retemLig"${ve?' hidden':''}><button type="button" class="ct-ligacao" data-toca="nada" data-click="pessoaRetemAbrir()">Este inquilino retém IRS?</button></div>
-    <div id="pe_retemBox"${ve?'':' hidden'}><span class="flabel" id="pe_retemRot">Retém IRS na fonte?</span><input type="hidden" id="pe_retemR" value="${v}">
+    <div id="pe_retemBox"${ve?'':' hidden'}><span class="flabel" id="pe_retemRot">Retém IRS na fonte?</span><input type="hidden" id="pe_retemR" value="${esc(v)}">
       <div class="chips-fila pes-retem" role="radiogroup" aria-labelledby="pe_retemRot">${PES_RETEM.map(([k,r])=>{const on=v===k;
         return `<button type="button" role="radio" aria-checked="${on}" class="chip${on?' on':''}" data-v="${k}" data-toca="rascunho" data-click="pessoaRetem('${k}')">${ic('check',14)}<span>${r}</span></button>`}).join('')}</div>
       <div class="hint u-mt-8px">Retém quem tem, ou devia ter, contabilidade organizada: uma empresa, e às vezes um empresário em nome individual. O que retém regista-se em cada renda; aqui fica só se retém. Com «Não retém», a Declaração deixa de o perguntar.</div></div>`;
