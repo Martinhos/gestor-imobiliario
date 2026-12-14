@@ -94,8 +94,9 @@ MAX_USERS = "2000"
 #
 # Papéis do bot. Cada um aceita ids de pessoa ou ids de cargo do Discord,
 # separados por vírgulas ou espaços — com cargos, entra e sai gente sem tocar
-# nos segredos. Sem nenhum definido, quem tiver acesso ao servidor é master:
-# numa instalação nova, o único que lá chega é quem instalou o bot.
+# nos segredos. Sem nenhum definido, ninguém tem papel: o bot recusa e o
+# /entrar não abre o back office (KAN-377). Só fora de produção, para as
+# provas no servidor local: wrangler dev --var EQUIPA_SEM_LISTAS:master.
 #   DISCORD_MASTER   · dono: pode tudo, hoje e o que vier a existir
 #   DISCORD_ADMINS   · opera: consumo, cópias, e tudo o que os outros veem
 #   DISCORD_DEVS     · constrói: erros da app e do servidor, infra, segurança

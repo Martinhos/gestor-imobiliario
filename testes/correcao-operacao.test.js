@@ -472,14 +472,13 @@ describe('o back office', () => {
     assert.equal((await chamar(env, MASTER, 'POST', '/api/equipa/operacao/teste', {})).status, 503, 'nem pelo back office');
   });
 
-  // achado A.5-13
-  test('sem nenhuma lista de papéis configurada, quem entra é master — e os comentários dizem o mesmo que o código', async () => {
+  // achado A.5-13, revisto pelo KAN-377: sem listas, ninguém tem papel (fora de produção, só com EQUIPA_SEM_LISTAS=master)
+  test('sem nenhuma lista de papéis configurada, ninguém tem papel — e os comentários dizem o mesmo que o código', async () => {
     const { papeisDe } = await import('../worker/src/lib/papeis.js');
-    assert.deepEqual(papeisDe({}, { member: { user: { id: 'x' }, roles: [] } }), ['master']);
+    assert.deepEqual(papeisDe({}, { member: { user: { id: 'x' }, roles: [] } }), []);
     for (const f of ['worker/src/lib/papeis.js', 'wrangler.toml']) {
-      const frases = [...ler(f).matchAll(/quem tiver acesso ao servidor[^.]*?é\s*(?:\/\/|#)?\s*([\wçã]+)/g)].map((m) => m[1]);
-      assert.ok(frases.length, f + ' explica o arranque sem listas');
-      frases.forEach((p) => assert.equal(p, 'master', f + ' diz «' + p + '»'));
+      assert.match(ler(f), /ninguém tem papel/, f + ' explica o arranque sem listas');
+      assert.doesNotMatch(ler(f), /quem tiver acesso ao servidor[^.]*?é\s*(?:\/\/|#)?\s*master/, f + ' já não diz que quem chega é master');
     }
   });
 });

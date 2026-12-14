@@ -55,8 +55,8 @@ describe('quem é quem', () => {
     assert.deepEqual(papeisDe(ENV, quem('estranho')), []);
   });
 
-  test('sem nada configurado, quem entra no servidor manda', () => {
-    assert.equal(papel({}, quem('seja-quem-for')), 'master');
+  test('sem nada configurado, ninguém tem papel (KAN-377)', () => {
+    assert.equal(papel({}, quem('seja-quem-for')), null);
   });
 
   test('separa vírgulas, espaços e quebras de linha', () => {

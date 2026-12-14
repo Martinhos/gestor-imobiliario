@@ -213,6 +213,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · O token de deploy só no passo que o usa, e as ações presas por SHA (KAN-448)
 - 2026-12-14 · A APK deixa de entrar nas cópias de segurança do Android (KAN-368)
 - 2026-12-14 · «Mudar email» no back office deixa o email por confirmar (KAN-457)
+- 2026-12-14 · Sem listas de papéis, ninguém tem papel na equipa (KAN-377)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6191,3 +6192,15 @@ auditoria diz se cada um foi enviado. As sessões ficam: a pessoa continua
 dentro, e a app pede a confirmação antes de continuar. Porquê: um email mudado
 e dado logo por confirmado tirava à pessoa a única forma de saber que a conta
 mudou de mãos.
+
+## 2026-12-14 · Sem listas de papéis, ninguém tem papel na equipa (KAN-377)
+Até aqui, um worker sem nenhuma das listas DISCORD_MASTER, DISCORD_ADMINS,
+DISCORD_DEVS e DISCORD_SUPORTE fazia de cada pessoa que chegasse ao bot um
+master (a ideia era que, numa instalação nova, o único a lá chegar seria quem
+a instalou). Um ambiente novo com a chave do Discord e sem as listas abria o
+back office a qualquer membro do servidor. Agora `papeisDe` fecha: sem listas,
+ninguém tem papel, o bot recusa e o /entrar não dá bilhete, e o worker deixa
+um aviso nos registos («nenhuma lista … configurada»). Para as provas no
+servidor local, e só fora de produção (com `ENV_NAME`), `wrangler dev --var
+EQUIPA_SEM_LISTAS:master` repõe o comportamento antigo. O CI não usa o back
+office, por isso não precisa de nada.
