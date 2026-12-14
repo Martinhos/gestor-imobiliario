@@ -23,12 +23,16 @@ const SISTEMA = 'SISTEMA';
    tetos da Cloudflare (um por dia, não é abuso de ninguém; hoje já não passa
    por aqui, vai pelo notify.js:avisoDeHoje, mas se voltar não relata), e as chaves dos
    relatos de erro (rp:, rpa:): um relato a abrir um relato fazia um ciclo.
+   Um teto de todos ('nenhum' sem fora, como o reporg:) relata sem dono.
    Um prefixo que não esteja aqui também relata, com a chave crua. */
 export const LIMITES = {
   'login:': { o: 'tentativas de entrada', quem: 'ip' },
   'auth:': { o: 'registos, Google e recuperações de conta', quem: 'ip' },
   'gtroca:': { o: 'trocas da entrada com o Google na app', quem: 'ip' },
   'acct:': { o: 'tentativas de entrada numa conta', quem: 'conta' },
+  // o repor da palavra-passe (rotas/auth.js, KAN-453): por conta, e o teto do dia em todas
+  'reporc:': { o: 'emails de repor a palavra-passe', quem: 'conta' },
+  'reporg:': { o: 'emails de repor a palavra-passe, todas as contas', quem: 'nenhum' },
   'pw:': { o: 'mudanças de palavra-passe', quem: 'conta' },
   'verif:': { o: 'reenvios do email de confirmação', quem: 'conta' },
   'w:': { o: 'gravações de dados', quem: 'conta' },
@@ -75,6 +79,8 @@ export function relatoDoLimite(key) {
   const l = Object.prototype.hasOwnProperty.call(LIMITES, prefixo) ? LIMITES[prefixo] : null;
   if (!l) return { mensagem: 'Limite atingido: chave ' + k, userId: null };
   if (l.fora) return null;
+  // um teto de todos (sem dono): a mensagem é só o que conta
+  if (l.quem === 'nenhum') return { mensagem: 'Limite atingido: ' + l.o, userId: null };
   const resto = k.slice(prefixo.length);
   let quem, userId = null;
   if (l.quem === 'conta' && resto.startsWith('equipa:')) quem = 'equipa ' + resto.slice(7);

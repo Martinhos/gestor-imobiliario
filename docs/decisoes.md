@@ -212,6 +212,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · Sem listas de papéis, ninguém tem papel na equipa (KAN-377)
 - 2026-12-14 · Um travão conta e decide numa instrução só (KAN-466)
 - 2026-12-14 · O travão por conta conta só as falhas, e o aparelho conhecido entra (KAN-456)
+- 2026-12-14 · Os emails de repor têm teto (KAN-453)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6164,3 +6165,14 @@ Google, registo e repor), até 5 contas por aparelho. Um aparelho novo durante
 um ataque continua com o 429 e sai pelo «Esqueci-me da palavra-passe»: o repor
 confirmado deixa o cookie. Deixar entrar toda a gente com a palavra-passe
 certa tirava o travão à força bruta.
+
+## 2026-12-14 · Os emails de repor têm teto (KAN-453)
+Um só IP mandava dezenas de emails de repor a palavra-passe à mesma pessoa. O
+«Esqueci-me da palavra-passe» manda agora no máximo 3 emails por hora para a
+mesma conta, venham os pedidos de onde vierem (a chave é a conta, não o email
+escrito), e 50 por dia em todas as contas juntas (metade dos 100 por dia do
+Resend grátis, que também leva as confirmações do email e os avisos dos
+planeados). Passado um limite, a resposta é a mesma «Se esse email tiver
+conta…» e não sai nada; o primeiro pedido travado de cada janela abre um
+ticket de segurança. O travão da conta corre antes do do dia, para um pedido
+travado pela conta não gastar o teto de todos.
