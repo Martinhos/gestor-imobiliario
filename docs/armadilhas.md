@@ -95,9 +95,10 @@ todos os passos o leem, incluindo as ações de terceiros e o build do Gradle
 ## Bots separados, chave partilhada
 Produção e dev têm aplicações Discord distintas (o endpoint das
 interações é da aplicação, não do servidor), logo tokens de bot
-diferentes. As ligações do /test são assinadas com a TESTE_CHAVE — a
-mesma nos dois ambientes — precisamente porque o token do bot deixou de
-ser partilhado. Sem a TESTE_CHAVE (nem o token do bot) num worker, o
+diferentes. As ligações do /test são cifradas (e, no formato que a
+produção ainda emite, assinadas) com a TESTE_CHAVE — a mesma nos dois
+ambientes — precisamente porque o token do bot deixou de ser partilhado.
+Sem a TESTE_CHAVE (nem o token do bot) num worker, o
 ambiente de teste recusa em vez de assinar: o /t/entrar responde 503 com
 uma página a dizer o que falta, o /test responde com o aviso, e a rota do
 back office também dá 503 — chegou a assinar com uma chave escrita no

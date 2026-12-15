@@ -9489,6 +9489,17 @@ atrás da porta, no dev todos passam pelo worker (o run_worker_first do
 [env.dev.assets]), ao preço de uma invocação por ficheiro; a conferência da
 sessão fica lembrada 30 segundos por isolado (teste.js:temSessaoDeTeste).
 
+A ligação do /test é /t/entrar?c=<código>, e mais nada à vista: a validade
+(10 minutos), as bandeiras (dados de exemplo, conta extra, limpar), o id, o
+email e o nome do dev no Discord vão cifrados e autenticados com AES-GCM,
+numa chave feita da TESTE_CHAVE (teste.js:cifrarLigacao). Um código mexido ou
+de outra chave não decifra e é recusado (teste.js:decifrarLigacao). Abre uma
+vez: a primeira abertura marca o hash do código no KV até ao fim da
+validade, e as seguintes são recusadas (teste.js:rotaTeste). O 302 vai para
+«/?entrou=1» só com o cookie da sessão; o token nunca vai no endereço. Até a
+produção emitir o código, o dev aceita também o formato assinado que ela
+emite, com os campos à vista e o HMAC (teste.js:lerLigacao).
+
 A APK de dev abre as ligações do /test direto na app, e não no browser: sem
 elas o WebView dela nunca teria a sessão e via só o 404. O intent-filter (VIEW
 e BROWSABLE, https, dev.rendorium.com, o caminho exato /t/entrar, com
@@ -9992,9 +10003,9 @@ com o que lá estiver escrito (cloud/qa.js:qaRepintarTicket).
 
 Quem escreveu um ticket numa conta de teste é a conta do Discord que pediu a
 ligação do /test, e não a conta de teste: a ligação leva o nome do Discord
-assinado (teste.js:ligacaoTeste, o parâmetro n; a assinatura só o conta
-quando vem, por isso as ligações de um worker sem esta versão continuam a
-valer), abri-la guarda-o no KV (teste.js:chaveNomeDev), e criar o ticket
+cifrado dentro do código (teste.js:ligacaoTeste; no formato assinado, o
+parâmetro n, que a assinatura só conta quando vem), abri-la guarda-o no KV
+(teste.js:chaveNomeDev), e criar o ticket
 copia o id (users.test_owner) e o nome para o próprio ticket
 (worker/src/teste.js:discordDoAutor), porque o /test limpar apaga as
 contas de teste. Quando a ligação não trouxe o nome (as do bot de produção
