@@ -15,6 +15,7 @@ import { readFileSync, existsSync, statSync } from 'node:fs';
 import worker from '../worker/src/index.js';
 import { ligacaoTeste, passaNaPorta, passeNovo, passeValido, passeDoPedido, passeCookie, PASSE_VALIDADE, PASSE_COOKIE } from '../worker/src/teste.js';
 import { ambiente, conta } from './lib/api.js';
+import { mexerNoCodigo, ligacaoExpirada } from './lib/ligacao-teste.js';
 
 const RAIZ = new URL('../', import.meta.url);
 const ORIGEM = 'https://dev.rendorium.com';
@@ -100,11 +101,8 @@ describe('o passe nasce na ligação do /test', () => {
 
   test('uma ligação que não vale (sem assinatura, assinatura errada, expirada) não deixa passe nenhum', async () => {
     const env = dev();
-    const lig = new URL(await ligacaoTeste(env, ORIGEM, false));
-    const errada = new URL(lig);
-    errada.searchParams.set('sig', 'f'.repeat(64));
-    const velha = new URL(lig);
-    velha.searchParams.set('exp', String(Date.now() - 1000));
+    const errada = new URL(mexerNoCodigo(await ligacaoTeste(env, ORIGEM, false)));
+    const velha = new URL(await ligacaoExpirada(env, ORIGEM, false));
     for (const u of ['/t/entrar', errada.pathname + errada.search, velha.pathname + velha.search]) {
       const r = await pedirAoWorker(env, u);
       assert.notEqual(r.status, 302, u);

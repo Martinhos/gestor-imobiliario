@@ -3,7 +3,8 @@
 // das outras recusas, e com ela aberta uma página a dizer que já foi usada.
 // O 302 vai para «/» só com o cookie: o token da sessão nunca vai no
 // endereço (a marca dos dados de exemplo vai à parte, sem ele). A assinatura
-// antiga (só exp:dados) já não vale. Duas ligações pedidas no mesmo instante
+// antiga (só exp:dados) já não vale; o formato assinado que a produção ainda
+// emite vale, também uma vez só. Duas ligações pedidas no mesmo instante
 // são ligações diferentes, e a pré-visualização de uma ligação não a gasta.
 
 import { test, describe } from 'node:test';
@@ -15,6 +16,7 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 import worker from '../worker/src/index.js';
 import { rotaTeste, ligacaoTeste } from '../worker/src/teste.js';
 import { ambiente } from './lib/api.js';
+import { mexerNoCodigo } from './lib/ligacao-teste.js';
 
 const CHAVE = 'chave-das-ligacoes';
 const ORIGEM = 'https://dev.rendorium.com';
@@ -76,14 +78,14 @@ describe('a ligação do /test serve uma vez', () => {
     assert.deepEqual(cookiesDe(segunda), [], 'nem sessão nem passe');
   });
 
-  test('a marca de usada vive no KV o tempo que a ligação ainda valia, e guarda-se o hash, não a assinatura', async () => {
+  test('a marca de usada vive no KV o tempo que a ligação ainda valia, e guarda-se o hash, não o código', async () => {
     const env = dev();
     const lig = await ligacaoTeste(env, ORIGEM, false);
     await abrir(env, lig);
-    const sig = new URL(lig).searchParams.get('sig');
+    const codigo = new URL(lig).searchParams.get('c');
     const marcas = (await env.SESSIONS.list({ prefix: 'teste:usada:' })).keys;
     assert.equal(marcas.length, 1);
-    assert.ok(!marcas[0].name.includes(sig), 'a chave não leva a assinatura');
+    assert.ok(!marcas[0].name.includes(codigo), 'a chave não leva o código');
     assert.match(marcas[0].name, /^teste:usada:[a-f0-9]{64}$/);
     const falta = marcas[0].expiration - Math.floor(Date.now() / 1000);
     assert.ok(falta >= 60 && falta <= 10 * 60 + 1, 'até ao fim da validade (' + falta + ' s)');
@@ -101,9 +103,7 @@ describe('a ligação do /test serve uma vez', () => {
     const env = dev();
     const lig = await ligacaoTeste(env, ORIGEM, false);
     assert.equal((await abrir(env, lig, { 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0)' })).status, 200);
-    const sig = new URL(lig).searchParams.get('sig');
-    const mexida = lig.replace('sig=' + sig, 'sig=' + (sig[0] === 'f' ? '0' : 'f') + sig.slice(1));
-    assert.equal((await abrir(env, mexida)).status, 403);
+    assert.equal((await abrir(env, mexerNoCodigo(lig))).status, 403);
     assert.equal((await abrir(env, lig)).status, 302, 'a pessoa ainda entra');
   });
 });

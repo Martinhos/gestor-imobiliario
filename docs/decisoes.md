@@ -227,6 +227,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · A porta do dev não diz a quem não entrou que ali há um ambiente de testes (KAN-372)
 - 2026-12-14 · O back office num host só dele (KAN-467)
 - 2026-12-14 · O perfil segue o gesto, não a partilha (KAN-463)
+- 2026-12-15 · A ligação do /test é um código cifrado (KAN-376)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6395,3 +6396,26 @@ Os textos dizem-no onde se confirma (a divisão das quotas, o pedido de
 partilha, o convite de um grupo, as notificações) e a Política de privacidade
 também; a versão dos termos não sobe, porque a mudança só tira dados a quem os
 via.
+
+## 2026-12-15 · A ligação do /test é um código cifrado (KAN-376)
+Depois de a ligação passar a abrir uma vez, o Martinho reabriu o KAN-376 com a
+ligação que o /test lhe deu: via-se o id e o nome dele no Discord (q= e n=),
+a validade, as bandeiras, o acaso e a assinatura. A escolha dele: «Quero-a
+curta, sem o meu nome».
+
+A ligação passou a ser /t/entrar?c=<código>: os campos (a validade, as três
+bandeiras, o id, o email e o nome do dev) cifrados e autenticados com AES-GCM,
+numa chave feita da TESTE_CHAVE só para isto (teste.js:cifrarLigacao). A cifra
+autenticada faz o papel da assinatura: um byte mexido, ou outra chave, e o
+código não decifra (teste.js:decifrarLigacao). O IV ao acaso faz de cada
+ligação uma só, no lugar do &a=, e a marca de uso único é o hash do código;
+só se aceita a escrita canónica do base64url, porque o último carácter tem
+bits que o descodificador ignora e duas escritas dos mesmos bytes passavam
+duas vezes. A ligação do Martinho passa de 197 para 145 caracteres; a pior
+(email de 254, nome de 64) fica nos 652, folgada para uma mensagem do Discord.
+
+Os campos continuam a viajar na ligação, e não num estado guardado por quem a
+emite, porque o /test da produção emite ligações para o dev sem os dois
+ambientes falarem um com o outro. Por isso, até o promove levar isto à
+produção, o dev continua a aceitar o formato assinado que ela emite
+(teste.js:lerLigacao), também de uso único; esse ramo sai depois do promove.

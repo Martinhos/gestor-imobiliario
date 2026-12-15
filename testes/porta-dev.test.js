@@ -21,6 +21,7 @@ import worker from '../worker/src/index.js';
 import { ligacaoTeste } from '../worker/src/teste.js';
 import { destroySession, sha256hex } from '../worker/src/auth.js';
 import { ambiente, conta, casa } from './lib/api.js';
+import { mexerNoCodigo, ligacaoExpirada } from './lib/ligacao-teste.js';
 
 const RAIZ = new URL('../', import.meta.url);
 const ler = (rel) => readFileSync(new URL(rel, RAIZ), 'utf8');
@@ -236,15 +237,13 @@ describe('no dev, as exceções não dizem a quem não entrou que ali há um amb
   /* Uma ligação do /test com um defeito, pela ordem em que a rota os apanha.
      Recebe: env. Devolve: a promessa de [nome, caminho] de cada uma. */
   async function estragadas(env) {
-    const boa = new URL(await ligacaoTeste(env, ORIGEM, false));
     const caminho = (u) => u.pathname + u.search;
-    const sig = boa.searchParams.get('sig');
-    const mexida = new URL(boa); mexida.searchParams.set('sig', (sig[0] === 'f' ? '0' : 'f') + sig.slice(1));
-    const velha = new URL(boa); velha.searchParams.set('exp', '1700000000000');
+    const mexida = new URL(mexerNoCodigo(await ligacaoTeste(env, ORIGEM, false)));
+    const velha = new URL(await ligacaoExpirada(env, ORIGEM, false));
     const usada = new URL(await ligacaoTeste(env, ORIGEM, false));
     assert.equal((await pedirAoWorker(env, caminho(usada))).status, 302, 'controlo: a 1.ª abertura entra');
-    return [['sem pedaços', '/t/entrar'], ['sem pedaços, com lixo', '/t/entrar?exp=1&sig=x'], ['assinatura errada', caminho(mexida)],
-      ['expirada', caminho(velha)], ['já usada', caminho(usada)]];
+    return [['sem pedaços', '/t/entrar'], ['sem pedaços, com lixo', '/t/entrar?exp=1&sig=x'], ['código com lixo', '/t/entrar?c=x'],
+      ['assinatura errada', caminho(mexida)], ['expirada', caminho(velha)], ['já usada', caminho(usada)]];
   }
 
   test('sem sessão nem passe, cada ligação estragada é o 404 seco, como o resto', async () => {

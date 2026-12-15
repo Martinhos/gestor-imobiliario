@@ -298,17 +298,17 @@ const APARELHO_MAX = 5;
 const ROTULO_DO_APARELHO = 'rendorium/aparelho/v1';
 const ENTRADA_RE = /^([0-9a-z]{1,11})\.([A-Za-z0-9_-]{43})$/;
 
-// Bytes para base64url, sem «=».
+// Bytes para base64url, sem «=» (o cookie do aparelho e o código da ligação do /test, teste.js:cifrarLigacao).
 // Recebe: buf — ArrayBuffer ou typed array.
 // Devolve: o texto.
-function b64url(buf) {
+export function b64url(buf) {
   return toB64(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-// Inverso de b64url.
+// Inverso de b64url. Lança com um texto que não é base64 (o atob).
 // Recebe: s — o texto em base64url.
 // Devolve: Uint8Array.
-function deB64url(s) {
+export function deB64url(s) {
   const b = String(s).replace(/-/g, '+').replace(/_/g, '/');
   return fromB64(b + '='.repeat((4 - (b.length % 4)) % 4));
 }
