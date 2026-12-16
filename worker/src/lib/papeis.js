@@ -54,9 +54,12 @@ export const PERMISSOES = {
    cada um só vê os do seu canto: o suporte não precisa de ver rastreios de
    erro para responder a quem escreveu — e não deve.
 
-   'seguranca' está de propósito no dev e no admin ao mesmo tempo. É a única
-   sobreposição, e é deliberada: um aviso de segurança que ninguém vê é pior
-   do que um aviso visto duas vezes. */
+   'seguranca' está no dev e no admin, mas desde a regra dos ambientes
+   (KAN-509, PAPEIS_DO_AMBIENTE) cada um vê a do seu: o admin a de produção,
+   no back office de produção, e o dev a do dev, no do dev. Um ticket de
+   segurança de produção que o admin aceita chega ao dev como cartão no
+   kanban do dev (KAN-506, lib/kanban.js:cartaoDaSeguranca, pelo
+   scripts/kanban.mjs sincronizar), sem os dados de quem bateu no limite. */
 export const CATS_DO_PAPEL = {
   master: ['user', 'client', 'server', 'infra', 'seguranca'],
   admin: ['infra', 'seguranca'],
