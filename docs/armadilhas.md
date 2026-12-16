@@ -904,3 +904,19 @@ Em produção os ficheiros de web/ respondem antes do worker (o run_worker_first
 equipa.rendorium.com. Lá não fazem nada: a API da app dá 404 nesse host (worker/src/equipa.js:portaDaEquipa), por isso
 uma página da app aberta no host da equipa não lê dados nem sessões. Uma página HTML nova em web/ que mostre conteúdo
 vindo de fora sem a API é a exceção a rever: correria na origem do back office.
+
+## Uma rota nova chumba sem entrada na matriz
+Cada condição que decide uma rota da API da app (o `path === …`, o `seg[N] === …`, o `method === …` em
+worker/src/rotas/, nas rotas de teste.js:rotasContasDeTeste, nos handlers do files.js e nas /api/ do index.js) tem de
+ter uma entrada em testes/lib/matriz-rotas.js (MATRIZ), ou uma linha em GUARDAS quando não é uma rota (um prefixo, um
+travão, um serviço desligado). Sem ela, o testes/seguranca-matriz.test.js chumba e diz a chave a pôr no `onde`. A
+entrada diz como se cria o objeto da conta A, o que recebe uma conta B sem relação (e o retrato da base e do R2 tem de
+ficar igual), o que recebe um colaborador de A por cargo e, nas rotas do dev, o 404 em produção. Mudar o texto de uma
+condição, nem que seja um espaço, também obriga a corrigir o `onde`: a entrada que aponta para uma condição que já não
+existe chumba. Um ficheiro novo em worker/src/rotas/ é lido sozinho; se for só do back office (/api/equipa/…), vai para
+ROTAS_SO_DO_BACK_OFFICE, com o porquê.
+
+## O fs.cpSync mata o node nesta máquina
+Num script de prova, copiar uma pasta do repositório (web/, worker/, testes/) com o fs.cpSync({recursive:true}) mata o
+node com 0xC0000409 (o código 127 no Git Bash), sem mensagem nenhuma: o «á» do caminho. Copia-se ficheiro a ficheiro
+(readdirSync e copyFileSync).
