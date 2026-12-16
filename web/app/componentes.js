@@ -424,15 +424,17 @@ let foldState={};
 /* Devolve o HTML de uma secção dobrável. `o.open` é só o estado inicial:
    depois manda o foldState, para a dobra sobreviver aos re-renders.
    `o.summary` aparece no cabeçalho, visível mesmo com a secção fechada.
+   O título e o resumo são texto e escapam-se aqui, como no contrato.js:ctKv:
+   quem chama passa-os crus (um NIF, uma freguesia), nunca já escapados.
    Recebe: id — identificador da secção (o elemento fica em fold_<id> e é a chave
-   no foldState); title — HTML do título do cabeçalho; body — HTML do conteúdo;
-   o (opcional) — {open,icon,summary}: estado inicial, nome do ícone e resumo.
+   no foldState); title — o texto do título do cabeçalho; body — HTML do conteúdo;
+   o (opcional) — {open,icon,summary}: estado inicial, nome do ícone e o texto do resumo.
    Devolve: string de HTML da secção dobrável, pronta a inserir com innerHTML. */
 function fold(id,title,body,o){
   o=o||{};const open=foldState[id]===undefined?!!o.open:foldState[id];
   return `<div class="sect fold ${open?'open':''}" id="fold_${esc(id)}">
-    <button type="button" class="fold-head" data-toca="nada" data-click="toggleFold('${jsq(id)}')"><span class="ic">${ic(o.icon||'dots',17)}</span><b>${title}</b>
-      ${o.summary?`<span class="fsum">${o.summary}</span>`:''}<span class="chev">${ic('chevD',16)}</span></button>
+    <button type="button" class="fold-head" data-toca="nada" data-click="toggleFold('${jsq(id)}')"><span class="ic">${ic(o.icon||'dots',17)}</span><b>${esc(title)}</b>
+      ${o.summary?`<span class="fsum">${esc(o.summary)}</span>`:''}<span class="chev">${ic('chevD',16)}</span></button>
     <div class="fold-body">${body}</div></div>`;
 }
 // abre ou fecha a secção no DOM e guarda o estado, para o próximo render o respeitar

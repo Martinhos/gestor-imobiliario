@@ -624,9 +624,10 @@ function cHBars(items,o){
 // Recebe: items — array de {label, color} e, conforme o caso, value (texto já
 // formatado), extra (a percentagem), act (o código a correr ao tocar) e cls (uma
 // classe a mais na linha; com color '', a bolinha fica com a cor que o CSS lhe der);
-// withVal — verdadeiro para mostrar value e extra.
+// withVal — verdadeiro para mostrar value e extra. O rótulo, o valor e a
+// percentagem são texto e escapam-se aqui: quem chama passa-os crus.
 // Devolve: HTML (string) da legenda.
 function legend(items,withVal){
   return `<div class="legend">${items.map(i=>`<div class="li ${i.act?'tap':''}${i.cls?' '+i.cls:''}" ${i.act?`data-toca="vista" data-click="${i.act}"`:''}><span class="dot"${i.color!==''?` data-fundo="${i.color}"`:''}></span>
-    <span class="nm">${esc(i.label)}</span>${withVal?`<span class="vl">${i.value||''}</span>${i.extra?`<span class="small u-minw-38px u-ta-right">${i.extra}</span>`:''}`:''}</div>`).join('')}</div>`;
+    <span class="nm">${esc(i.label)}</span>${withVal?`<span class="vl">${esc(i.value||'')}</span>${i.extra?`<span class="small u-minw-38px u-ta-right">${esc(i.extra)}</span>`:''}`:''}</div>`).join('')}</div>`;
 }

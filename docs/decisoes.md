@@ -233,6 +233,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-16 · O aceite de um ticket de segurança de produção chega ao dev (KAN-506)
 - 2026-12-16 · O back office instala-se à parte (KAN-512)
 - 2026-12-16 · A ficha só oferece adicionar anexos a quem pode (KAN-536)
+- 2026-12-16 · Os componentes escapam o texto que recebem (KAN-535)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6529,3 +6530,15 @@ A leitura da FINE pede também «Adicionar fotos e documentos»
 (fine.js:finePodeLer): o PDF lido fica anexado à hipoteca, e sem essa
 permissão o servidor recusava a ficha inteira. O remover de uma foto continua
 a aparecer a quem pode remover: o ecrã e o servidor já batiam certo.
+
+## 2026-12-16 · Os componentes escapam o texto que recebem (KAN-535)
+A ronda do KAN-462 escapou todos os valores de registos que entravam crus no
+HTML, mas o fold() e a legenda dos gráficos confiavam em quem os chamava. Agora
+escapam dentro o que recebem, como o ctKv: o fold() o título e o resumo, a
+legenda o valor e a percentagem; o id de um cartão da Visão geral e o type de
+um campo dos filtros passam pelo esc(), mesmo vindos do código. Das 12
+chamadas do fold(), duas escapavam antes de chamar (os Dados registais da
+ficha do imóvel e o NIF da ficha de uma pessoa) e deixaram de o fazer, senão
+saía «&amp;»; nenhuma passa marcação de propósito. Nada do que se vê mudou:
+16 capturas antes e depois, tiradas no mesmo dia e na mesma conta, sem um
+píxel diferente.
