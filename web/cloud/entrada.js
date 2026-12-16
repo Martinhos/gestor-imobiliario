@@ -782,7 +782,12 @@ function pintarEmailPorConfirmar(m) {
     if (estavaPreso && typeof syncCycle === 'function') { try { syncCycle(); } catch (e) {} }
     return;
   }
-  CW.emailPorConfirmar = { ate: Number(m.confirmarAte) || 0, email: String(m.email || CW.user.email || '') };
+  var antes = CW.emailPorConfirmar;
+  CW.emailPorConfirmar = {
+    ate: Number(m.confirmarAte) || 0, email: String(m.email || CW.user.email || ''),
+    // se a conta tem palavra-passe (o «Mudar a palavra-passe» do ecrã); uma resposta sem o campo guarda o que se sabia
+    palavra: 'temPalavraPasse' in m ? m.temPalavraPasse === true : (antes ? antes.palavra : null),
+  };
   if (CW.emailPorConfirmar.ate && Date.now() > CW.emailPorConfirmar.ate) {
     tirarFaixaDoEmail();
     mostrarPortaoDoEmail();
@@ -799,9 +804,24 @@ function pintarEmailPorConfirmar(m) {
    Devolve: nada — abre o #cwEmail, se ainda não está aberto. */
 function emailPorConfirmar() {
   if (!CW.user) return;
-  CW.emailPorConfirmar = CW.emailPorConfirmar || { ate: 0, email: String(CW.user.email || '') };
+  CW.emailPorConfirmar = CW.emailPorConfirmar || { ate: 0, email: String(CW.user.email || ''), palavra: null };
   tirarFaixaDoEmail();
   mostrarPortaoDoEmail();
+  if (CW.emailPorConfirmar.palavra == null) saberSeTemPalavra();
+}
+
+/* O ecrã abriu por um 403 sem se saber se a conta tem palavra-passe: o GET
+   /api/me (que passa o portão) diz temPalavraPasse, e o «Mudar a
+   palavra-passe» aparece ou não. Sem resposta, fica só o «Terminar sessão
+   nos outros aparelhos».
+   Recebe: nada.
+   Devolve: nada — acerta CW.emailPorConfirmar.palavra e repinta a secção. */
+function saberSeTemPalavra() {
+  api('GET', '/api/me').then(function (m) {
+    if (!CW.emailPorConfirmar || !m || !('temPalavraPasse' in m)) return;
+    CW.emailPorConfirmar.palavra = m.temPalavraPasse === true;
+    pintarProtecao();
+  }).catch(function () {});
 }
 
 /* Tira a faixa e o ecrã do email: o email foi confirmado, ou a sessão
@@ -847,19 +867,51 @@ function tirarFaixaDoEmail() {
   if (el) el.remove();
 }
 
+/* A secção «proteger a conta» do ecrã do email (KAN-537, decisão do
+   Martinho, 2026-12-15: «Os dois botões»): quem desconfia que alguém lhe
+   entrou na conta termina as sessões nos outros aparelhos e muda a
+   palavra-passe, sem confirmar o email — o servidor deixa as duas passar
+   (worker/src/api.js:PASSA_SEM_EMAIL). Uma conta sem palavra-passe (só
+   Google, de teste) não tem o segundo botão.
+   Recebe: palavra — verdadeiro se a conta tem palavra-passe.
+   Devolve: o HTML de dentro da secção (#cweProteger). */
+function corpoDeProteger(palavra) {
+  return '<p class="email-proteger-txt">Achas que alguém entrou na tua conta? Podes protegê-la já, sem confirmar o email.</p>' +
+    '<div class="tg-botoes">' +
+    '<button type="button" class="btn" id="cweSessoes" data-toca="camada" data-click="CW.protegerNoPortao(\'sessoes\')">Terminar sessão nos outros aparelhos</button>' +
+    (palavra ? '<button type="button" class="btn" id="cwePalavra" data-toca="camada" data-click="CW.protegerNoPortao(\'palavra\')">Mudar a palavra-passe</button>' : '') +
+    '</div>';
+}
+
+/* Repinta a secção «proteger a conta» do ecrã aberto quando se fica a saber
+   se a conta tem palavra-passe (saberSeTemPalavra, ou um /api/me novo).
+   Recebe: nada (lê CW.emailPorConfirmar.palavra).
+   Devolve: nada — troca o conteúdo do #cweProteger, se mudou. */
+function pintarProtecao() {
+  var caixa = document.getElementById('cweProteger');
+  if (!caixa) return;
+  var palavra = !!(CW.emailPorConfirmar && CW.emailPorConfirmar.palavra);
+  if (caixa._palavra === palavra) return;
+  caixa._palavra = palavra;
+  caixa.innerHTML = corpoDeProteger(palavra);
+}
+
 /* O ecrã «Confirma o teu email», por cima de toda a app e dos termos
    (estilos.css:.email-portao, z 198), abaixo da entrada: o endereço, o
-   «Reenviar o email», o «Já confirmei» (volta a ler o /api/me) e o «Sair».
-   Como os outros portões, o que tem a dizer diz-se nele (#cwe_info,
-   #cwe_err): um aviso ficava por trás. O foco entra no título.
+   «Reenviar o email», o «Já confirmei» (volta a ler o /api/me), o «Sair» e,
+   à parte, o proteger a conta (corpoDeProteger). Como os outros portões, o
+   que tem a dizer diz-se nele (#cwe_info, #cwe_err): um aviso ficava por
+   trás. O foco entra no título.
    Recebe: nada (lê CW.emailPorConfirmar).
-   Devolve: nada — cria o #cwEmail, ou só atualiza o endereço. */
+   Devolve: nada — cria o #cwEmail, ou só atualiza o endereço e a secção. */
 function mostrarPortaoDoEmail() {
   var email = (CW.emailPorConfirmar && CW.emailPorConfirmar.email) || (CW.user && CW.user.email) || '';
+  var palavra = !!(CW.emailPorConfirmar && CW.emailPorConfirmar.palavra);
   var el = document.getElementById('cwEmail');
   if (el) {
     var onde = document.getElementById('cweEndereco');
     if (onde) onde.textContent = email;
+    pintarProtecao();
     return;
   }
   el = document.createElement('div');
@@ -882,9 +934,12 @@ function mostrarPortaoDoEmail() {
     '<button type="button" class="btn" id="cweJa" data-toca="dados" data-click="CW.jaConfirmei()">Já confirmei</button>' +
     '<button type="button" class="btn ghost" data-toca="ecra" data-click="CW.sairSemConfirmar()">Sair</button>' +
     '</div>' +
+    '<section id="cweProteger" class="email-proteger" aria-label="Proteger a conta">' + corpoDeProteger(palavra) + '</section>' +
     '<p id="cwe_info" class="small email-info" role="status"></p>' +
     '<p id="cwe_err" class="small email-erro" role="alert"></p></div>';
   document.body.appendChild(el);
+  var caixa = document.getElementById('cweProteger');
+  if (caixa) caixa._palavra = palavra;
   lockScroll(true);
   try { document.getElementById('cweTit').focus({ preventScroll: true }); } catch (e) {}
 }
@@ -899,7 +954,8 @@ function fecharPortaoDoEmail() {
   lockScroll(false);
 }
 
-/* Diz uma frase sobre o email onde ela se vê: no ecrã do email, se está
+/* Diz uma frase sobre o email, ou sobre a segurança da conta
+   (partilha.js:dizDaConta), onde ela se vê: no ecrã do email, se está
    aberto (um aviso ficava por trás dele), ou num aviso.
    Recebe: frase — o texto; erro (opcional) — verdadeiro para o dizer como erro.
    Devolve: nada. */
@@ -962,6 +1018,36 @@ CW.jaConfirmei = function () {
       if (b) b.disabled = false;
       dizDoEmail(e.semResposta || !e.status ? 'Sem ligação ao servidor. Tenta daqui a pouco.' : (e.message || 'Não deu para confirmar agora.'), true);
     });
+};
+
+/* Os dois botões do proteger a conta (corpoDeProteger): abrem as janelas de
+   sempre das Definições › Segurança — a confirmação do
+   cloud/partilha.js:CW.revokeSessions e a janela do
+   cloud/partilha.js:CW.passwordModal, que guarda pelo CW.savePassword —, sem
+   código à parte. Uma janela vive abaixo do ecrã (70 contra 198): esta leva
+   a marca .sobre-email (estilos.css:.modal.sobre-email, 199), e a que abrir
+   por cima dela (o «Sair sem guardar?») também, pela ordem no documento. O
+   ecrã fica onde está, a tapar a app; ao fechar a janela, o foco volta ao
+   botão e o scroll volta a trancar (o closeModal destranca-o sem janelas). O
+   desfecho diz-se no próprio ecrã (dizDoEmail).
+   Recebe: acao — 'sessoes' ou 'palavra'.
+   Devolve: nada. */
+CW.protegerNoPortao = function (acao) {
+  if (!document.getElementById('cwEmail')) return;
+  var abrir = acao === 'palavra' ? CW.passwordModal : acao === 'sessoes' ? CW.revokeSessions : null;
+  if (typeof abrir !== 'function') return;
+  abrir();
+  var camada = modalTop();
+  if (!camada || !camada.el) return;
+  if (camada.el.classList) camada.el.classList.add('sobre-email');
+  // o foco volta ao botão que abriu a janela, mesmo quando o toque não o focou
+  var botao = document.getElementById(acao === 'palavra' ? 'cwePalavra' : 'cweSessoes');
+  if (botao) camada.gatilho = botao;
+  var antesDeFechar = camada.aoFechar;
+  camada.aoFechar = function (origem) {
+    if (typeof antesDeFechar === 'function') { try { antesDeFechar(origem); } catch (x) {} }
+    if (document.getElementById('cwEmail')) lockScroll(true);
+  };
 };
 
 /* Quantos pedidos de ajuda a conta já tem (o GET /api/tickets passa o

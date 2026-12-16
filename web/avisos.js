@@ -38,6 +38,13 @@ var AVISOS = [
           'Quem colabora sem «Adicionar fotos e documentos» já não vê os botões de adicionar fotos e documentos na ficha do imóvel, e as outras mudanças que faz na ficha passam a ficar guardadas.',
         ],
       },
+      {
+        titulo: 'Conta e entrada',
+        afeta: ['conta'],
+        itens: [
+          'Se achas que alguém entrou na tua conta antes de confirmares o email, o ecrã «Confirma o teu email» já te deixa terminar a sessão nos outros aparelhos e mudar a palavra-passe.',
+        ],
+      },
     ],
   },
   {

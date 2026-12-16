@@ -2553,6 +2553,7 @@ var ACOES_RASTO = {
   'CW.startFromToday': 'Começar a partir de hoje',
   // a confirmação do email (a faixa dos 7 dias e o ecrã depois deles)
   'CW.reenviarConfirmacao': 'Reenviar', 'CW.jaConfirmei': 'Já confirmei', 'CW.sairSemConfirmar': 'Sair', 'CW.pedirAjudaSemConfirmar': 'Pedir ajuda',
+  'CW.protegerNoPortao': 'Terminar as outras sessões ou mudar a palavra-passe',
   // visitas e calendário
   visitModal: 'Adicionar ou editar visita', visView: 'Abrir a visita', visLimparChip: 'Limpar o filtro',
   calNav: 'Mudar de mês', calSel: 'Escolher um dia', calMarcarVisita: 'Marcar visita', calNovoPlaneado: 'Recorrente',

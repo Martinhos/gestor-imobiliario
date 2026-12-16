@@ -6294,6 +6294,14 @@ button.qa-pai-cab:active{background:var(--press)}
 .email-info:empty,.email-erro:empty{display:none}
 /* o «Pedir ajuda» do ecrã: um link do tamanho do texto, à esquerda, e não a coluna inteira */
 .email-ajuda{align-self:flex-start}
+/* o proteger a conta (entrada.js:corpoDeProteger, KAN-537): à parte dos
+   botões do email, por baixo de um traço, com a frase no tom da dica */
+.email-proteger{display:grid;gap:12px;padding-top:16px;border-top:1px solid var(--line)}
+.email-proteger-txt{margin:0;font-size:14.5px;color:var(--muted)}
+/* as janelas que o proteger a conta abre (entrada.js:CW.protegerNoPortao)
+   ficam por cima do ecrã (198) e abaixo da entrada (200); a que abrir por
+   cima delas (o «Sair sem guardar?») vem depois no documento e fica também */
+.modal.sobre-email,.modal.sobre-email~.modal{z-index:199}
 /* === fim: verificação do email === */
 /* === a FINE na hipoteca (fine.js) === */
 /* O bloco «Ler a partir da FINE ou do contrato», no topo do formulário da

@@ -338,7 +338,10 @@ cartão do tutorial quando há uma janela aberta
 gráficos (estilos.css:.tip). Acima de tudo vivem os portões de ecrã inteiro
 (ver «Um portão por cima de tudo não mostra avisos»): 195 o aviso prático
 (cloud/ajuda.js:#cwLegal), 196 os termos novos (cloud/ajuda.js:#cwTerms), 197
-a janela que se abre por cima deles (estilos.css:.modal.sobre-portao), 200 a
+a janela que se abre por cima deles (estilos.css:.modal.sobre-portao), 198
+o ecrã «Confirma o teu email» (estilos.css:.email-portao), 199 a janela
+que se abre por cima dele e a que abrir por cima dessa
+(estilos.css:.modal.sobre-email), 200 a
 entrada (cloud/entrada.js:#cwAuth), 210 um documento legal aberto
 (cloud/ajuda.js:#cwDoc), 230 a reposição da palavra-passe
 (cloud/entrada.js:#cwRepor), 235 a versão velha demais
@@ -6507,10 +6510,19 @@ dd/mm» com «Reenviar» (entrada.js:pintarFaixaDoEmail). A cor é a do aviso
 (--warn-soft com o contorno --warn), e o estado lê-se pelo contorno, que
 sobrevive ao escuro forçado do Samsung. Passados os 7 dias, o servidor recusa
 tudo com 403 email_por_confirmar (api.js:portaoDoEmail), menos o /api/me, o
-reenviar, os termos, apagar a conta, sair e os pedidos de ajuda da própria
-conta (criar e ler); o cliente mostra o ecrã «Confirma o teu email» por cima de tudo
+reenviar, os termos, apagar a conta, sair, terminar a sessão nos outros
+aparelhos, mudar a palavra-passe e os pedidos de ajuda da própria conta (criar
+e ler); o cliente mostra o ecrã «Confirma o teu email» por cima de tudo
 (entrada.js:mostrarPortaoDoEmail), com «Reenviar o email», «Já confirmei»,
-«Pedir ajuda» e «Sair». Abrir a ligação, com ou sem sessão, diz «Email
+«Pedir ajuda» e «Sair». Por baixo, à parte e depois de um traço, o proteger a conta (entrada.js:corpoDeProteger): a
+frase «Achas que alguém entrou na tua conta? Podes protegê-la já, sem confirmar
+o email.», o «Terminar sessão nos outros aparelhos» e, numa conta com
+palavra-passe (o /api/me diz temPalavraPasse), o «Mudar a palavra-passe». Os
+dois abrem as janelas de sempre das Definições › Segurança
+(partilha.js:CW.revokeSessions, partilha.js:CW.passwordModal) por cima do ecrã
+(entrada.js:CW.protegerNoPortao, estilos.css:.modal.sobre-email); o desfecho
+diz-se no próprio ecrã (partilha.js:dizDaConta), e o ecrã fica a tapar a app.
+Abrir a ligação, com ou sem sessão, diz «Email
 confirmado.» e tira a faixa. Os avisos por email (os planeados em atraso) só
 vão para emails confirmados; o email de repor a palavra-passe vai sempre.
 

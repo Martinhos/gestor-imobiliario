@@ -1178,7 +1178,7 @@ CW.savePassword = function () {
     .then(function (r) {
       sessaoRodada(r);
       closeModal();
-      toast('Palavra-passe alterada. Os outros aparelhos têm de entrar de novo.');
+      dizDaConta('Palavra-passe alterada. Os outros aparelhos têm de entrar de novo.');
     })
     .catch(function (err) { e.textContent = err.message || 'Não foi possível mudar a palavra-passe.'; });
 };
@@ -1193,11 +1193,22 @@ CW.revokeSessions = function () {
       api('DELETE', '/api/me/sessions')
         .then(function (r) {
           sessaoRodada(r);
-          toast('Sessões terminadas nos outros aparelhos.');
+          dizDaConta('Sessões terminadas nos outros aparelhos.');
         })
-        .catch(function (err) { toast(err.message); });
+        .catch(function (err) { dizDaConta(err.message || 'Não foi possível terminar as outras sessões.', true); });
     });
 };
+
+/* O desfecho de mudar a palavra-passe ou de terminar as outras sessões, onde
+   se vê: no ecrã «Confirma o teu email», quando é dele que a pessoa as abriu
+   (entrada.js:CW.protegerNoPortao; um aviso ficava por trás do ecrã), ou num
+   aviso, nas Definições — é o que o entrada.js:dizDoEmail decide.
+   Recebe: frase — o texto; erro (opcional) — verdadeiro para o dizer como erro.
+   Devolve: nada. */
+function dizDaConta(frase, erro) {
+  if (typeof dizDoEmail === 'function') dizDoEmail(frase, erro);
+  else toast(frase);
+}
 
 /* O que apagar a conta faz aos outros donos, dito antes (N021, N067): os
    meus imóveis que têm outros donos na app desaparecem também para eles (e

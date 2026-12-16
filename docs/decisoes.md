@@ -234,6 +234,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-16 · O back office instala-se à parte (KAN-512)
 - 2026-12-16 · A ficha só oferece adicionar anexos a quem pode (KAN-536)
 - 2026-12-16 · Os componentes escapam o texto que recebem (KAN-535)
+- 2026-12-16 · O ecrã «Confirma o teu email» deixa proteger a conta (KAN-537)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6294,6 +6295,8 @@ do que já passava (api.js:PASSA_SEM_EMAIL): quem desconfia de que alguém lhe
 usa a conta fecha as portas sem ter de confirmar primeiro. O ecrã «Confirma o
 teu email» da app ainda não leva a essas ações; o servidor já as deixa.
 
+Nota de 2026-12-16: o ecrã leva a essas ações desde o KAN-537.
+
 ## 2026-12-14 · A entrada e o repor fazem o mesmo trabalho com conta e sem ela (KAN-455)
 A auditoria de segurança de 2026-12-10 mediu a entrada e o repor: um email com
 conta demorava mais do que um sem conta, e isso dizia a qualquer pessoa se o
@@ -6542,3 +6545,11 @@ ficha do imóvel e o NIF da ficha de uma pessoa) e deixaram de o fazer, senão
 saía «&amp;»; nenhuma passa marcação de propósito. Nada do que se vê mudou:
 16 capturas antes e depois, tiradas no mesmo dia e na mesma conta, sem um
 píxel diferente.
+
+## 2026-12-16 · O ecrã «Confirma o teu email» deixa proteger a conta (KAN-537)
+Desde o KAN-373 o servidor deixa uma conta por confirmar há mais de 7 dias
+terminar as outras sessões e mudar a palavra-passe, mas o ecrã tapava o
+caminho para as Definições › Segurança. O Martinho decidiu «Os dois botões»:
+quem desconfia de uma intrusão precisa dos dois, porque terminar as sessões
+não chega se o outro sabe a palavra-passe. Os botões abrem as janelas das
+Definições, sem código à parte; a palavra-passe só aparece a quem a tem.
