@@ -5,15 +5,36 @@ import { rateLimit } from '../lib/limites.js';
 import { purgeAccount } from '../lib/acesso.js';
 import { estadoDoEmail, pedirConfirmacao } from './auth.js';
 
-/* Se apagar a conta pede a palavra-passe: só numa conta que a tem e que não
-   é de teste (as contas de teste do /test, fora de produção, não têm
-   palavra-passe que se conheça). As só Google confirmam só com o APAGAR.
+/* O pass_hash ao acaso das contas de teste de antes de 2026-09-04 (dd4d893):
+   48 algarismos hexadecimais, que nenhuma palavra-passe dá (um hash de
+   verdade, auth.js:hashPassword, é o base64 de 32 bytes: 44 caracteres). */
+const PALAVRA_AO_ACASO = /^[0-9a-f]{48}$/;
+
+/* Uma conta de teste do /test, fora de produção, com a palavra-passe que
+   ninguém conhece: as de antes do dd4d893 nasciam com um pass_hash ao acaso
+   (PALAVRA_AO_ACASO), e o .github/workflows/limpar-dev.yml, que se corre à
+   mão e apaga todas as contas, correu pela última vez na véspera (2026-09-03),
+   por isso o dev ainda as pode ter. Desde o dd4d893 nascem sem palavra-passe
+   (pass_hash vazio), e uma de teste só a tem quando alguém lha deu (o
+   «Email por confirmar» do Lab, teste.js:emailPorConfirmar, ou o back
+   office): essa conhece-se, e conta como a de qualquer conta.
+   Recebe: env — o ambiente do worker (ENV_NAME); me — o utilizador da
+   sessão (email); full — a linha de users (pass_hash), ou null.
+   Devolve: booleano. */
+function palavraQueNinguemConhece(env, me, full) {
+  const eDeTeste = !!env.ENV_NAME && /@teste\.rendorium\.com$/i.test(me.email || '');
+  return eDeTeste && !!full && PALAVRA_AO_ACASO.test(String(full.pass_hash || ''));
+}
+
+/* Se a conta tem palavra-passe que se possa pedir: o /api/me diz-lho à app
+   (temPalavraPasse), e apagar a conta e recusar os termos (KAN-454) pedem-na.
+   As só Google não a têm e confirmam só com o APAGAR; as de teste com uma
+   palavra-passe ao acaso (palavraQueNinguemConhece) também não contam.
    Recebe: env — o ambiente do worker (ENV_NAME); me — o utilizador da
    sessão (email); full — a linha de users (pass_hash), ou null.
    Devolve: booleano. */
 function pedePalavraPasse(env, me, full) {
-  const eDeTeste = !!env.ENV_NAME && /@teste\.rendorium\.com$/i.test(me.email || '');
-  return !!(full && full.pass_hash) && !eDeTeste;
+  return !!(full && full.pass_hash) && !palavraQueNinguemConhece(env, me, full);
 }
 
 /* As rotas da própria conta: /api/me (ver e apagar), os termos, os avisos
@@ -125,7 +146,8 @@ export async function rotasConta(c) {
       return err(400, 'A palavra-passe precisa de pelo menos 8 caracteres, com maiúsculas, minúsculas, números e um símbolo.');
     }
     const full = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(me.id).first();
-    if (full.pass_hash) {
+    // a atual só se pede a quem a pode saber: uma conta de teste com a ao acaso define uma, como a só Google
+    if (pedePalavraPasse(env, me, full)) {
       if (!(await rateLimit(env, 'pw:' + me.id, 10, 900))) return err(429, 'Demasiadas tentativas. Espera uns minutos.');
       if (!b.current || !(await conferePalavra(env, String(b.current), full)).ok) {
         return err(401, 'A palavra-passe atual está errada.');
@@ -165,11 +187,9 @@ export async function rotasConta(c) {
       return err(400, 'Escreve APAGAR para confirmar.');
     }
     const full = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(me.id).first();
-    // quem tem palavra-passe confirma com ela; contas Google confirmam so com a palavra
-    // uma conta de teste nao tem palavra-passe que se conheca: no ambiente
-    // de teste, apaga-se sem ela
-    const eDeTeste = env.ENV_NAME && /@teste\.rendorium\.com$/i.test(me.email || '');
-    if (full && full.pass_hash && !eDeTeste) {
+    // quem tem palavra-passe confirma com ela; contas Google confirmam so com a
+    // palavra, e as de teste so sem a palavra-passe ao acaso (pedePalavraPasse)
+    if (pedePalavraPasse(env, me, full)) {
       if (!b.password || !(await conferePalavra(env, String(b.password), full)).ok) {
         return err(401, 'Palavra-passe errada.');
       }

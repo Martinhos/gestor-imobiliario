@@ -23,9 +23,10 @@
    sessão de uma conta de teste nem o passe do aparelho que a ligação deixa
    (o passe do aparelho, mais abaixo). */
 
-import { now, TERMS_VERSION, CSP_ESTRITA } from './lib/http.js';
+import { now, weakPassword, TERMS_VERSION, CSP_ESTRITA } from './lib/http.js';
 import { purgeAccount } from './lib/acesso.js';
-import { newUserId, createSession, destroySession, sessionCookie, tokensDoPedido, getSessionUser, sha256hex, b64url, deB64url } from './auth.js';
+import { newUserId, createSession, destroySession, sessionCookie, tokensDoPedido, getSessionUser, sha256hex, b64url, deB64url, palavraNova } from './auth.js';
+import { GRACA_EMAIL_MS } from './rotas/auth.js';
 import { auditar } from './lib/auditoria.js';
 import { ligarAoEntrar } from './lib/rasto.js';
 import { navegador } from './rotas/relatos.js';
@@ -677,9 +678,10 @@ export async function proximaContaDeTeste(env, dono, agente) {
 }
 
 /* -------- o seletor de contas do ambiente de dev ------------------------
-   Três rotas com sessão, só fora de produção e só para contas de teste COM
-   dono: listar as contas do mesmo dev, trocar para uma delas, e criar uma
-   extra. A afinidade é o test_owner — cada dev vê e toca só nas suas.
+   Quatro rotas com sessão, só fora de produção e só para contas de teste COM
+   dono: listar as contas do mesmo dev, trocar para uma delas, criar uma
+   extra, e deixar a conta da sessão com o email por confirmar há 8 dias (o
+   «Email por confirmar» do Lab, emailPorConfirmar). A afinidade é o test_owner — cada dev vê e toca só nas suas.
    Recebe: c — o contexto do pedido, com env, request, path, method, me e os
    ajudantes json/err/body.
    Devolve: promessa de uma Response JSON (ou de erro) nas rotas /api/teste/*,
@@ -723,7 +725,52 @@ export async function rotasContasDeTeste(c) {
       'Set-Cookie': sessionCookie(token),
     });
   }
+
+  if (path === '/api/teste/email-por-confirmar' && method === 'POST') {
+    if (env.ENV_NAME === 'producao') return err(404, 'Não há ambiente de teste aqui.');
+    return emailPorConfirmar(env, me, dono, await body(request), json, err);
+  }
   return null;
+}
+
+// Quanto se recua o created_at no «Email por confirmar» do Lab: um dia além
+// dos 7 de graça (rotas/auth.js:GRACA_EMAIL_MS), para o portão já estar fechado.
+export const RECUO_EMAIL_MS = 8 * 86400 * 1000;
+
+/* O «Email por confirmar» do Lab (cloud/modelos.js:mdlEmailPorConfirmar),
+   para testar no dev o ecrã «Confirma o teu email» sem esperar 7 dias nem
+   mexer na base (KAN-537): na conta de teste da sessão, e só nela, recua o
+   created_at RECUO_EMAIL_MS e apaga o email_verified_at, que é o que o
+   rotas/auth.js:estadoDoEmail lê; o portão (api.js:portaoDoEmail) fecha no
+   pedido seguinte. Com uma palavra-passe no corpo, a conta fica com ela
+   (auth.js:palavraNova, com o weakPassword de sempre): quem a escreveu
+   conhece-a, e o «Mudar a palavra-passe» do ecrã aparece
+   (rotas/conta.js:pedePalavraPasse). Sem ela, a palavra-passe da conta fica
+   como estava. As sessões não caem: quem testa continua na conta, já no
+   portão. Fica na auditoria, como as outras ações do seletor.
+   Recebe: env — o ambiente do worker (DB, PASS_PEPPER); me — a conta de
+   teste da sessão; dono — o test_owner dela; b — o corpo ({palavra?}), ou
+   null; json, err — os ajudantes das respostas.
+   Devolve: promessa da Response: 200 {ok, confirmarAte}, ou
+   400 com a palavra-passe fraca ou um corpo que não é um objeto. */
+async function emailPorConfirmar(env, me, dono, b, json, err) {
+  if (b != null && typeof b !== 'object') return err(400, 'Corpo inválido.');
+  const palavra = b && typeof b.palavra === 'string' ? b.palavra : '';
+  if (palavra && weakPassword(palavra)) {
+    return err(400, 'A palavra-passe precisa de pelo menos 8 caracteres, com maiúsculas, minúsculas, números e um símbolo.');
+  }
+  const criada = now() - RECUO_EMAIL_MS;
+  if (palavra) {
+    const { hash, salt, v } = await palavraNova(env, palavra);
+    await env.DB.prepare(
+      'UPDATE users SET created_at = ?, email_verified_at = NULL, pass_hash = ?, pass_salt = ?, pass_v = ? WHERE id = ?'
+    ).bind(criada, hash, salt, v, me.id).run();
+  } else {
+    await env.DB.prepare('UPDATE users SET created_at = ?, email_verified_at = NULL WHERE id = ?').bind(criada, me.id).run();
+  }
+  await auditar(env, { discordId: dono, nome: 'Lab', papeis: ['dev'] }, 'teste.email', me.id,
+    'email por confirmar há 8 dias' + (palavra ? ', com palavra-passe' : ''));
+  return json({ ok: true, confirmarAte: criada + GRACA_EMAIL_MS });
 }
 
 /* -------- o passe do aparelho no dev (KAN-189) --------------------------

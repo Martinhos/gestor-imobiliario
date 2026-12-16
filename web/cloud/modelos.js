@@ -1133,3 +1133,57 @@ function mdlTecla(e) {
   if (pega) { try { pega.focus(); } catch (x) {} }
   mdlAnunciar(mdlNome(mdlDe(id) || {}) + ': posição ' + (j + 1) + ' de ' + ids.length + '.');
 }
+
+/* ------------------------------------------------- email por confirmar */
+
+/* «Email por confirmar» (o menu da pílula do Lab, cloud/qa.js:qaHtmlMenu, só
+   na app e numa conta de teste): para testar no dev o ecrã «Confirma o teu
+   email» (entrada.js:mostrarPortaoDoEmail, KAN-537) sem esperar 7 dias nem
+   mexer na base. A janela diz o que vai acontecer e pede, se se quiser, uma
+   palavra-passe: com ela, o ecrã mostra também o «Mudar a palavra-passe».
+   Vive no Lab, ao lado dos Modelos de dados, e não no seletor das contas de
+   teste: o seletor só troca de conta, e isto prepara a conta em que se está,
+   como um modelo. Do ecrã sai-se como sempre: confirmando o email, ou com
+   outra conta de teste.
+   Devolve: nada. */
+function mdlEmailPorConfirmar() {
+  if (!mdlComConta() || !mdlContaDeTeste()) return;
+  var L = openModal('Email por confirmar',
+    '<div class="form mdl-form">' +
+      '<p class="hint">A conta passa a ter o email por confirmar há 8 dias e fica no ecrã «Confirma o teu email».</p>' +
+      '<label>Palavra-passe<input type="password" id="mdl_em_pw" autocomplete="new-password" placeholder="Opcional"></label>' +
+      '<p class="erro-campo" id="mdl_em_e" role="alert"></p>' +
+      '<p class="hint">Com uma palavra-passe, o ecrã mostra também «Mudar a palavra-passe». Sem ela, só «Terminar sessão nos outros aparelhos».</p>' +
+    '</div>',
+    '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
+    '<button type="button" class="btn primary" id="mdl_em_ok" data-toca="dados" data-click="mdlEnviarEmailPorConfirmar()">Deixar por confirmar</button>');
+  if (L && typeof qaMarcarJanela === 'function') qaMarcarJanela(L);
+}
+
+/* O botão da janela «Email por confirmar»: confere a palavra-passe escrita
+   (a mesma regra da entrada, entrada.js:passProblem), pede ao servidor
+   (worker/src/teste.js:emailPorConfirmar) e recarrega a app, que abre já no
+   ecrã do email. Um erro fica junto do campo.
+   Devolve: promessa de nada. */
+function mdlEnviarEmailPorConfirmar() {
+  if (mdlOcupado) return Promise.resolve();
+  var campo = document.getElementById('mdl_em_pw');
+  var erro = document.getElementById('mdl_em_e');
+  var palavra = campo ? String(campo.value || '') : '';
+  var prob = palavra && typeof passProblem === 'function' ? passProblem(palavra) : '';
+  if (erro) erro.textContent = prob;
+  if (prob) return Promise.resolve();
+  mdlOcupado = true;
+  mdlBotaoOcupado('mdl_em_ok', true);
+  return api('POST', '/api/teste/email-por-confirmar', palavra ? { palavra: palavra } : {})
+    .then(function () {
+      mdlOcupado = false;
+      closeModal();
+      location.reload();
+    })
+    .catch(function (e) {
+      mdlOcupado = false;
+      if (erro) erro.textContent = (e && e.message) || 'Não foi possível mudar a conta. Tenta outra vez.';
+      mdlBotaoOcupado('mdl_em_ok', false, 'Deixar por confirmar');
+    });
+}

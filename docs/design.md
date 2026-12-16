@@ -9334,7 +9334,9 @@ ordem de carregamento.
 Fora de produção há uma pílula «Lab», com o frasco (icones.js:ic, 'frasco'),
 que quem testa arrasta para onde estorvar menos. O menu começa pela secção
 «Tickets», com o título (cloud/qa.js:qaHtmlMenu, .qa-menu-titulo), «Novo ticket» e
-«Ver tickets»; um traço separa-a dos «Modelos de dados» (cloud/modelos.js:mdlAbrir),
+«Ver tickets»; um traço separa-a dos «Modelos de dados» (cloud/modelos.js:mdlAbrir)
+e, na app numa conta de teste, do «Email por confirmar»
+(cloud/modelos.js:mdlEmailPorConfirmar),
 e outro separa as idas à montra, à app e ao back office. Chama-se Lab porque já
 não serve só para os tickets (KAN-167).
 
@@ -9369,6 +9371,16 @@ páginas públicas a janela só organiza. No back office a janela fala com
 com /api/equipa/modelos, que é das respostas-tipo dos pedidos: o Lab nesse
 caminho deixou a produção sem abrir nenhum pedido (KAN-186). Quando um ticket precisa de dados que
 nenhum modelo tem, o Claude escreve o cenário e cria-o para quem o pediu.
+
+**O email por confirmar** (KAN-537). Para testar o ecrã «Confirma o teu email»
+sem esperar 7 dias, o «Email por confirmar» do Lab abre uma janela curta: o que
+vai acontecer, um campo «Palavra-passe» com «Opcional», e «Deixar por
+confirmar». O servidor (teste.js:emailPorConfirmar, POST
+/api/teste/email-por-confirmar) recua o created_at da conta de teste da sessão
+8 dias e apaga o email_verified_at; com a palavra-passe, a conta fica com ela, e
+o ecrã mostra também «Mudar a palavra-passe». A app recarrega e abre no ecrã.
+Sai-se dele como sempre: confirmando o email, ou com outra conta de teste. Só
+fora de produção, e só numa conta de teste com dono.
 
 A pílula abre «Novo ticket» e «Ver tickets». A pílula é uma vista
 do kanban da equipa: «Ver tickets» mostra todos os cartões que não estão em

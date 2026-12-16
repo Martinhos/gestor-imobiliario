@@ -267,8 +267,9 @@ function qaHtmlPilula(n, comEtiqueta) {
 
 /* As opções do menu da pílula, conforme o sítio (qaLugar). Começa sempre
    pela secção «Tickets» (o título e «Novo ticket», «Ver tickets») e pelos
-   «Modelos de dados» (cloud/modelos.js:mdlAbrir; KAN-167), separados das idas
-   por um traço:
+   «Modelos de dados» (cloud/modelos.js:mdlAbrir; KAN-167) e, na app numa
+   conta de teste, o «Email por confirmar» (cloud/modelos.js:mdlEmailPorConfirmar),
+   separados das idas por um traço:
    - na app: «Novo ticket», «Ver tickets», «Ver a montra» e «Back office»;
    - nas páginas públicas (a montra e o guia): «Novo ticket», «Ver tickets»,
      «Voltar à app» e «Back office»;
@@ -299,6 +300,9 @@ function qaHtmlMenu(n) {
     '<button type="button" class="qa-menu-ver" data-toca="camada" data-click="closePops();qaVerTickets()">' + ic('lista', 17) + ' ' + esc(qaRotuloVer(n)) + '</button>' +
     '<div class="sdiv" aria-hidden="true"></div>' +
     '<button type="button" class="qa-menu-modelos" data-toca="camada" data-click="closePops();mdlAbrir()">' + ic('frasco', 17) + ' Modelos de dados</button>' +
+    (lugar === 'app' && typeof mdlContaDeTeste === 'function' && mdlContaDeTeste()
+      ? '<button type="button" class="qa-menu-email" data-toca="camada" data-click="closePops();mdlEmailPorConfirmar()">' + ic('lock', 17) + ' Email por confirmar</button>'
+      : '') +
     (idas ? '<div class="sdiv" aria-hidden="true"></div>' + idas : '');
 }
 
