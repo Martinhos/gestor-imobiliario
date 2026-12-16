@@ -184,8 +184,10 @@ jobs:
         run: |
           set -e
           npm install --prefix /tmp/lint --no-save --no-audit --no-fund eslint@10.10.0 globals@16.5.0
-          ln -sfn /tmp/lint/node_modules node_modules
-          node_modules/.bin/eslint .
+          # o node_modules já existe (as dependências do worker, do npm ci de
+          # cima): o globals entra nele, e o eslint corre de onde foi instalado
+          ln -sfn /tmp/lint/node_modules/globals node_modules/globals
+          /tmp/lint/node_modules/.bin/eslint .
           # E aqui, com o globals instalado, corre-se outra vez o teste da
           # configuração: a metade do browser do teste do NA_PAGINA só vê os
           # nomes do browser com o pacote presente. No passo da bateria, que
