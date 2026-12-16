@@ -703,6 +703,19 @@ describe('os restos de sessões', () => {
   });
 });
 
+describe('os segredos que o deploy publica', () => {
+  // o EQUIPA_RECUPERACAO_EMAIL do KAN-514 entrou no ambiente de outro passo, e
+  // o put dava «sem valor» calado: o worker ficava sem a recuperação do master
+  test('cada put do «Juntar os segredos» lê um segredo que está no ambiente desse mesmo passo', () => {
+    const p = PASSOS[onde(PASSOS, /Juntar os segredos/, 'name')];
+    const puts = [...p.run.matchAll(/\bput ([A-Z0-9_]+) "\$([A-Z0-9_]+)"/g)];
+    assert.ok(puts.length > 10, 'os puts do passo');
+    for (const [, nome, v] of puts) {
+      assert.match(p.texto, new RegExp('^ {10}' + v + ': \\$\\{\\{ secrets\\.', 'm'), nome + ' é publicado sem o segredo no ambiente do passo');
+    }
+  });
+});
+
 describe('o pepper das palavras-passe', () => {
   // achado A.4-17b
   test('o deploy publica o PASS_PEPPER pela função put: o de produção em produção, o _DEV no dev, e nunca o de produção no dev', () => {
