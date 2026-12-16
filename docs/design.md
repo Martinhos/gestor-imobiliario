@@ -8255,6 +8255,18 @@ android/app/src/main/res/values/colors.xml), e o testes/app-dev-web.test.js
 confere que os três dizem o mesmo. O ícone de dev continua âmbar, em degradê,
 com «DEV» por baixo da casa (make-icons.js:corDoFundo).
 
+O back office instala-se à parte, como «Rendorium Equipa» (no dev, «Rendorium
+Equipa DEV»). O ícone é a casa da app, a branco, sobre a ardósia da marca do
+back office (--eq-marca, #5B6478), com os dois arcos brancos dessa marca em
+cantos opostos: a casa diz Rendorium, a ardósia e os arcos dizem Equipa, e ao
+lado do ícone cobalto da app distingue-se à primeira, num ecrã claro e num
+escuro. O do dev leva a casa mais pequena e «DEV» por baixo, em âmbar, com os
+arcos afastados para os cantos. O maskable é o mesmo desenho encolhido, com o
+que conta dentro do círculo de dois terços que o Android recorta. O desenho
+está no worker/src/equipa-icones/desenho.js; os PNG geram-se com o
+worker/src/equipa-icones/gerar.mjs (o headless passa o SVG a PNG) e ficam no
+worker/src/equipa-icones/png.js.
+
 A barra lateral é uma coluna (estilos.css:#nav, em flex), e o fundo — as
 Definições, a Ajuda e a conta — vive numa caixa própria pegada ao fundo, com
 a divisória por cima (navegacao.js:gavetaHtml, estilos.css:.nav-fundo): os
@@ -8808,6 +8820,17 @@ servir fecha no pedido seguinte, com a linha equipa.sair na auditoria
 de produção, em equipa.rendorium.com: corre o /entrar do bot de produção.» Fora
 do dev e da produção (o percurso do CI, o servidor local, os testes), os quatro
 cargos entram, como antes.
+
+Todas as páginas do back office apontam para o manifest próprio
+(/equipa/manifest.webmanifest) e para os ícones (/equipa/icone-192.png,
+/equipa/apple-touch-icon.png), a de entrada e a Documentação incluídas: quem
+ainda não entrou instala a partir dela. O worker serve-os sem sessão e conforme
+o ambiente (equipa-instalavel.js:recursoInstalavel), só no host da equipa. O
+theme_color e o background_color são a grafite da barra lateral (#161A23), o
+mesmo theme-color das páginas. O alcance e o início são o /equipa, sem a barra
+do fim, para a entrada e o «Voltar ao back office» caírem dentro da app
+instalada. Não há service worker: o Chrome instala sem ele, e o back office
+não funciona sem rede.
 
 O back office (worker/src/equipa-vista.js, worker/src/equipa-guiao.js) tem a
 barra lateral GRAFITE e a marca em ardósia, de propósito diferente do

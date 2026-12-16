@@ -875,3 +875,9 @@ ROTAS_SO_DO_BACK_OFFICE, com o porquê.
 Num script de prova, copiar uma pasta do repositório (web/, worker/, testes/) com o fs.cpSync({recursive:true}) mata o
 node com 0xC0000409 (o código 127 no Git Bash), sem mensagem nenhuma: o «á» do caminho. Copia-se ficheiro a ficheiro
 (readdirSync e copyFileSync).
+
+## O headless shell não sabe instalar
+O headless shell do Playwright (chromium_headless_shell-1234) não tem o gestor de instalação: o
+Page.getInstallabilityErrors dá a lista vazia para qualquer página, mesmo sem manifest. A instalabilidade prova-se no
+Chromium inteiro (chromium-1234/chrome-win64/chrome.exe) em --headless=new, num contexto persistente (num contexto normal
+do Playwright acusa in-incognito).
