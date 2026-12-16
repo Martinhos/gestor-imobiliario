@@ -227,6 +227,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-16 · Cada cargo entra só no back office do seu ambiente (KAN-509)
 - 2026-12-16 · O aceite de um ticket de segurança de produção chega ao dev (KAN-506)
 - 2026-12-16 · O back office instala-se à parte (KAN-512)
+- 2026-12-16 · A ficha só oferece adicionar anexos a quem pode (KAN-536)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6422,3 +6423,18 @@ KAN-467). Duas escolhas:
   host da equipa. Mudam com o ambiente (o DEV no nome e no ícone), como a
   identidade da app no dev. No iPhone, a página não sabe o ambiente, por isso o
   dev instalado chama-se «Rendorium Equipa», sem DEV.
+
+## 2026-12-16 · A ficha só oferece adicionar anexos a quem pode (KAN-536)
+Desde o KAN-450 o servidor recusa a ficha de um colaborador sem «Adicionar
+fotos e documentos» quando ela traz fotos ou documentos novos da hipoteca
+(lib/escritas.js:recusaDosAnexosDaFicha). O ecrã ficou por acompanhar: o
+colaborador escolhia a foto, via «Foto adicionada.», gravava, e só no envio a
+ficha era recusada, com o que ele tinha mudado noutros campos. Agora o
+fileBlock das Fotos e o dos documentos de cada hipoteca saem sem o adicionar
+(componentes.js:fileBlock, a opção semAdicionar), e o que já lá está continua
+a ver-se e a abrir.
+
+A leitura da FINE pede também «Adicionar fotos e documentos»
+(fine.js:finePodeLer): o PDF lido fica anexado à hipoteca, e sem essa
+permissão o servidor recusava a ficha inteira. O remover de uma foto continua
+a aparecer a quem pode remover: o ecrã e o servidor já batiam certo.

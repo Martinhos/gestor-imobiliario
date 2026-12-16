@@ -708,6 +708,16 @@ chega mesmo a um guardar sem permissão, recusa-se com a frase de
 acessos.js:motivoRecusa num toast, nunca com um selo vermelho mais tarde.
 Sem sessão nada disto existe: tudo é «dono» (acessos.js:cargoDe).
 
+Também nos anexos da ficha: a ficha do imóvel não mostra «Adicionar fotos» nem
+«Anexar documento» (FINE e outros documentos da hipoteca), nem a leitura da
+FINE, a quem não tem «Adicionar fotos e documentos» nessa casa
+(pode(id,'file.add')). O fileBlock tem a opção semAdicionar, que tira o botão
+e o input escondido e deixa ver e abrir o que já lá está
+(componentes.js:fileBlock, fine.js:finePodeLer). O servidor recusa a ficha
+inteira de quem junta anexos sem essa permissão
+(worker/src/lib/escritas.js:recusaDosAnexosDaFicha), com o que a pessoa tinha
+mudado nos outros campos: sem o botão, a gravação dela passa.
+
 A vista geral de quem só colabora abre com o cartão «O que podes fazer»
 (painel-geral.js:cartaoPodes), com um X no canto que o fecha
 (painel-geral.js:podesFechar). O fecho é desta conta e deste aparelho, e vale

@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 115,
+    data: '2026-12-16',
+    titulo: 'Pequenas melhorias de segurança',
+    seccoes: [
+      {
+        titulo: 'Colaboradores e cargos',
+        afeta: ['colaboradores'],
+        itens: [
+          'Quem colabora sem «Adicionar fotos e documentos» já não vê os botões de adicionar fotos e documentos na ficha do imóvel, e as outras mudanças que faz na ficha passam a ficar guardadas.',
+        ],
+      },
+    ],
+  },
+  {
     v: 114,
     data: '2026-12-14',
     titulo: 'Os teus dados mais protegidos',
