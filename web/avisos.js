@@ -45,6 +45,13 @@ var AVISOS = [
           'Se achas que alguém entrou na tua conta antes de confirmares o email, o ecrã «Confirma o teu email» já te deixa terminar a sessão nos outros aparelhos e mudar a palavra-passe.',
         ],
       },
+      {
+        titulo: 'Pedidos de ajuda',
+        afeta: ['suporte'],
+        itens: [
+          'Podes autorizar a equipa a ver a tua conta durante 24 horas ou 7 dias, em Ajuda e sugestões ou num pedido teu, para te ajudar mais depressa. A equipa só vê, não muda nada, e tu vês quem viu e removes a autorização quando quiseres.',
+        ],
+      },
     ],
   },
   {

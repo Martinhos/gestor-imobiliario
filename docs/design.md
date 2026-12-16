@@ -7174,6 +7174,39 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
   (partilha.js:PERGUNTAS_FREQUENTES), as de destaque na Ajuda e todas na
   página delas (partilha.js:vFaq), cada uma a abrir no sítio, com
   aria-expanded (partilha.js:perguntaHtml, partilha.js:CW.perguntaAbrir).
+- «A equipa e a tua conta» (ajuda.js:autorizacaoNaAjuda), na Ajuda depois de
+  «Os teus pedidos»: um cartão com o estado e um botão
+  (ajuda.js:blocoDaAutorizacao). Sem autorização, a frase «Se precisares de
+  ajuda com os teus dados, podes deixar a equipa ver a tua conta durante um
+  tempo, só para ler.» e «Autorizar a equipa a ver a minha conta». Com ela,
+  «Autorizada até sábado, 19/12, 10:40» (o «Autorizada» a verde, --in, na cor
+  do texto, que o escuro forçado não apaga), «A equipa pode ver tudo o que
+  tens na app, só para ler.» e «Remover a autorização», que remove logo, sem
+  perguntar (não se perde nada e autorizar de novo é um toque). Por baixo,
+  «Quem da equipa viu a tua conta»: «Vista por Ana (equipa) a 12/12, 10:40»,
+  da mais recente para trás, as últimas 50; sem vistas, «Ninguém da equipa viu
+  a tua conta.». O motivo que a equipa escreve não aparece. Antes de o
+  servidor responder não afirma nada (a espera da casa), e uma falha diz-se
+  com «Tentar de novo». Lê-se de novo a cada entrada na Ajuda passado um
+  minuto. Uma autorização que expira com a página aberta deixa de se dizer
+  autorizada (o relógio do aparelho).
+- «Autorizar» abre a janela «Autorizar a equipa»
+  (ajuda.js:CW.autorizacaoAbrir): «Durante quanto tempo», num segmentado de 24
+  horas e 7 dias, com as 24 horas escolhidas ao abrir (o mais curto); e uma
+  caixa que abre com «Para quê» (só para ajudar com o que a pessoa pediu na
+  Ajuda, com a ligação à Política de Privacidade, pontos 4, 5 e 7), o que a
+  equipa vê (tudo, só para ler), o que não pode (mudar, apagar, ver a
+  palavra-passe) e que cada entrada fica na lista. Só o botão «Autorizar»
+  autoriza; o erro do servidor fica na janela. Com sucesso, o aviso
+  «Autorizada até quarta-feira, 23/12, 14:26.».
+- A ficha de um pedido (ajuda.js:corpoDoPedidoAjuda) tem o mesmo bloco, «A
+  equipa e a tua conta», por baixo das respostas, num pedido em curso e em
+  qualquer pedido enquanto a autorização vale (para a remover de lá). O rodapé
+  continua só com «Fechar».
+- As datas da autorização escrevem-se «sábado, 19/12, 10:40» e as das vistas
+  «12/12, 10:40», com o ano só quando não é o deste ano
+  (ajuda.js:diaEHoraDaAutorizacao).
+- No dedo, os botões do cartão e o segmentado do prazo têm 44px (estilos.css:.az-botoes).
 - O pedido ao suporte (ajuda.js:CW.newTicket, M-NovoPedido) é uma janela com
   o tipo num segmentado, que troca os textos sem apagar o que se escreveu
   (ajuda.js:CW.ticketTipo), os contadores de caracteres fora do rótulo, e os
@@ -8845,6 +8878,21 @@ acompanha-se na app (Definições › Ajuda e sugestões), numa janela só de
 leitura, e acrescenta-se alguma coisa respondendo ao próprio email, que vai
 ao suporte (o reply_to e o rodapé correio.js:RODAPE_PEDIDO). Nenhum promete
 responder na app.
+
+A autorização da equipa para ver a conta (KAN-528, migração 0040): uma linha
+por gesto em autorizacoes_equipa, e só uma em vigor por conta; autorizar de
+novo fecha a anterior e abre outra com o prazo a contar desse momento, nunca
+soma prazos; não há autorização por omissão nem prolongamento automático.
+Remover fecha a autorização e as vistas abertas dela no mesmo instante. Cada
+entrada da equipa é uma linha em vistas_equipa, com o nome de quem entrou
+nesse momento. O contrato para a vista só de leitura (KAN-527) é o de
+lib/autorizacao-equipa.js: autorizacaoAtiva, abrirVista (só abre com a
+autorização em vigor dessa conta), vistaEmCurso (a perguntar a cada pedido) e
+fecharVista. As rotas da pessoa são GET, POST ({ prazo: '24h' | '7d' }) e
+DELETE em /api/conta/autorizacao-equipa (rotas/autorizacao.js), da conta da
+sessão, com os travões autzl: (120 leituras por hora) e autz: (20 escritas por
+hora). Saem com a conta (lib/acesso.js:purgarConta) e um ano depois de a
+autorização acabar (lib/autorizacao-equipa.js:podarAutorizacoes).
 
 O único email que a app manda sem ninguém ter pedido nada é o dos planeados
 em atraso (avisos-atraso.js:resumoDosAtrasos), no cron de hora a hora, a

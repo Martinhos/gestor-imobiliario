@@ -27,6 +27,7 @@ import { rotasConta } from './rotas/conta.js';
 import { rotasEstado } from './rotas/estado.js';
 import { rotasSync } from './rotas/sync.js';
 import { rotasTickets } from './rotas/tickets.js';
+import { rotasAutorizacao } from './rotas/autorizacao.js';
 import { rotasQa } from './rotas/qa.js';
 import { rotasModelos } from './rotas/modelos.js';
 import { rotasRasto } from './rotas/rasto.js';
@@ -48,6 +49,7 @@ const COM_SESSAO = [
   rotasEstado,
   rotasSync,
   rotasTickets,
+  rotasAutorizacao,
   rotasQa,
   rotasModelos,
   rotasRasto,

@@ -237,6 +237,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-16 · O ecrã «Confirma o teu email» deixa proteger a conta (KAN-537)
 - 2026-12-16 · O Lab deixa uma conta de teste com o email por confirmar (KAN-537)
 - 2026-12-16 · O Semgrep CE no CI, com as regras no repositório (KAN-477)
+- 2026-12-16 · A equipa vê a conta só com a autorização da pessoa (KAN-528)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6604,3 +6605,17 @@ o aumento anual das Definições cru no formulário do contrato (corrigido no
 KAN-535), e 53 falsos, calados pela forma da regra ou por uma exceção com o
 nome da função e a razão no cabeçalho da regra. Nenhum nosemgrep no código.
 Custa uns 40 s a varrer, mais o puxar da imagem.
+
+## 2026-12-16 · A equipa vê a conta só com a autorização da pessoa (KAN-528)
+
+A base do KAN-527 (a equipa a ver a conta como a pessoa, só de leitura). As decisões do Martinho, a 2026-12-16: «24 h ou 7 dias, com nome». Os prazos são 24 horas ou 7 dias, e a lista das vistas mostra quem viu, «Vista por Ana (equipa) a 12/12, 10:40».
+
+- **Autorizar de novo substitui, não prolonga.** Cada gesto é um consentimento para um prazo a contar desse momento, e é esse prazo que a pessoa lê («Autorizada até…»). Somar dava mais tempo do que ela escolheu e fazia de 24 horas por cima de 7 dias uma extensão. A vista da equipa aberta com a autorização anterior acaba também, e abre-se outra.
+- **O motivo de cada vista fica para a equipa.** A decisão foi «com nome»; o motivo é escrito pela equipa para o seu registo e pode citar coisas internas. A pessoa já sabe porque é que a equipa entrou, porque foi ela que pediu ajuda, e o motivo entra num pedido de acesso aos dados (artigo 15.º).
+- **A base legal é o consentimento** (artigo 6.º, n.º 1, alínea a)), revogável a qualquer momento ao remover a autorização. A execução do contrato não serve: ver a conta inteira não é necessário para responder a um pedido, e a equipa responde sem isso. A Política (ponto 5) diz o que a equipa já vê sem autorização (a ficha do back office: nome, email, termos, como entra, pedidos, ligações, contagens, última atividade, versão, serviços, limites) e que o conteúdo da app só com ela.
+- **Os dados que outra pessoa partilhou com quem autoriza** (um imóvel em compropriedade, por exemplo) veem-se pelo interesse legítimo de ajudar quem pediu (artigo 6.º, n.º 1, alínea f)), não pelo consentimento dela, que não é a titular: a equipa vê só o que a pessoa já vê na app, só para ler e só para responder ao pedido. Os dados de terceiros que a própria pessoa introduziu seguem o ponto 9 (subcontratação): a autorização é a instrução dela. As fontes estão em `.unlazy/working-12-16/folha-1.3/legal-fontes.md`.
+- **Um ano depois de a autorização acabar** (por fim do prazo ou por a remover) saem ela e as vistas: chega para a pessoa ver quem viu e para se demonstrar que só se entrou com autorização. A base desta conservação não é o consentimento (que já acabou): é o interesse legítimo, da pessoa e nosso (artigo 6.º, n.º 1, alínea f)), e o dever de demonstrar o consentimento (artigo 7.º, n.º 1). Saem logo com a conta; nas cópias de segurança, a regra geral do ponto 7.
+- **A Política foi revista por um verificador independente** (`.unlazy/working-12-16/folha-1.3/verificacao-legal.md`), com os achados 1–4, 6, 8 e 9 aplicados; o 5 (o que a vista só de leitura tem de cumprir) é condição do KAN-527.
+- **A `TERMS_VERSION` não mudou**, como no ponto 13 do KAN-214 e na ligação do calendário do KAN-227: a Política descreve uma coisa que a própria pessoa liga, e não muda o que se faz com os dados de quem não a liga.
+- **Remover não pergunta.** Não se perde nada, e autorizar de novo é um toque.
+- **A cópia em Definições › Importar e cópias não leva a autorização nem as vistas**, como não leva o rasto: é uma cópia dos dados da app para repor, e estas linhas vivem só no servidor e veem-se inteiras na Ajuda.

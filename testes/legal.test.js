@@ -135,3 +135,32 @@ describe('as páginas públicas dos documentos', () => {
     assert.match(p, /href="\/termos"/);
   });
 });
+
+describe('a autorização da equipa para ver a conta, na Política (KAN-528)', () => {
+  /* O texto foi revisto por um verificador independente: diz o que a equipa
+     vê sem autorização e o que só vê com ela, o fundamento de cada coisa
+     (o consentimento para ver, o interesse legítimo e o dever de demonstrar
+     para guardar o registo, o interesse legítimo para os dados partilhados por
+     outra pessoa) e o ano de conservação. Uma frase absoluta («só vê os dados
+     da tua conta se a autorizares») era falsa: o back office já mostra a
+     ficha da conta. */
+  const P = L.privacidade.replace(/<[^>]+>/g, '');
+  test('o que a equipa vê sem autorização e o que só vê com ela', () => {
+    assert.match(P, /Sem a tua autorização, a nossa equipa vê só o que precisa para gerir a tua conta/);
+    assert.match(P, /O que tens dentro da app — os imóveis, os contratos, os movimentos, os documentos e o teu perfil — só o vê se a autorizares/);
+    assert.match(P, /perde logo o acesso/);
+    assert.doesNotMatch(P, /A nossa equipa só vê os dados da tua conta se a autorizares/);
+  });
+  test('a finalidade e os fundamentos, com as referências por extenso', () => {
+    assert.match(P, /Ver a tua conta para te ajudar com o que nos pediste/);
+    assert.match(P, /artigo 6\.º, n\.º 1, alínea a\), do Regulamento Geral sobre a Proteção de Dados, o Regulamento \(UE\) 2016\/679/);
+    assert.match(P, /Guardar o registo da autorização e de quem viu a tua conta[\s\S]*artigo 6\.º, n\.º 1, alínea f\)[\s\S]*artigo 7\.º, n\.º 1/);
+    assert.match(P, /dados que outra pessoa partilhou contigo[\s\S]*interesse legítimo de te ajudar/);
+    assert.match(P, /A equipa vê só o que tu já vês na app\./);
+  });
+  test('um ano depois de acabar, e as cópias pela regra geral', () => {
+    assert.match(P, /ficam um ano depois de a autorização acabar \(por chegar ao fim do prazo ou por a removeres\)/);
+    assert.match(P, /nas cópias de segurança, seguem a regra geral acima/);
+    assert.match(P, /pontos 4 e 5\), e nunca para finalidades próprias/);
+  });
+});

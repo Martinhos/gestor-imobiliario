@@ -100,8 +100,186 @@ function corpoDoPedidoAjuda(x) {
             '<p class="aj-ler-texto">' + esc(r.texto) + '</p></div>';
         }).join('')
         : '<p class="hint aj-ler-sem">Ainda sem resposta. Quando a equipa responder, a resposta aparece aqui e chega-te por email.</p>') +
-    '</div></div>';
+    '</div>' +
+    /* a autorização da equipa, num pedido em curso (é aí que a equipa precisa
+       de ver), e em qualquer um enquanto está dada, para se poder remover */
+    (x.status !== 'concluido' || autorizacaoEmVigor()
+      ? '<div class="aj-ler-bloco"><div class="flabel">A equipa e a tua conta</div>' + blocoDaAutorizacao() + '</div>'
+      : '') +
+    '</div>';
 }
+
+/* ---------------- a equipa vê a conta, com autorização (KAN-528) ---------------- */
+
+/* O que a pessoa autorizou e quem viu, como vem do GET
+   /api/conta/autorizacao-equipa (rotas/autorizacao.js): null enquanto não se
+   sabe; a falha marca-se à parte e não passa por «não autorizada». */
+CW.autorizacao = null;
+CW._autzFalhou = false;
+CW._autzEm = 0;             // quando chegou a última leitura (ms)
+CW._autzPrazo = '24h';      // o prazo escolhido na janela
+
+// os dias da semana, pelo getDay() (0 é domingo)
+var DIAS_DA_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+
+/* O dia e a hora de um instante, no fuso do aparelho: «19/12, 10:40», com o
+   ano só quando não é o deste ano («12/12/2025, 10:40»).
+   Recebe: ms — o instante em milissegundos.
+   Devolve: o texto. */
+function diaEHoraDaAutorizacao(ms) {
+  var d = new Date(ms), p = function (n) { return String(n).padStart(2, '0'); };
+  return p(d.getDate()) + '/' + p(d.getMonth() + 1) + (d.getFullYear() !== new Date().getFullYear() ? '/' + d.getFullYear() : '') +
+    ', ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+/* Até quando vale a autorização, com o dia da semana: «sábado, 19/12, 10:40».
+   Recebe: ms — o instante em milissegundos.
+   Devolve: o texto. */
+function ateQuandoAutorizada(ms) {
+  return DIAS_DA_SEMANA[new Date(ms).getDay()] + ', ' + diaEHoraDaAutorizacao(ms);
+}
+
+/* A autorização em vigor, se a última leitura a trouxe e ainda não expirou
+   no relógio do aparelho (a página pode ficar aberta para lá do prazo).
+   Recebe: nada.
+   Devolve: {criadaAt, expiraAt} ou null. */
+function autorizacaoEmVigor() {
+  var a = CW.autorizacao && CW.autorizacao.autorizacao;
+  return a && a.expiraAt > Date.now() ? a : null;
+}
+
+/* Vai buscar a autorização e as vistas ao servidor, uma leitura de cada vez,
+   e repinta a Ajuda (e a ficha de um pedido aberta por cima, que o render
+   refresca) quando chegam ou falham.
+   Recebe: nada.
+   Devolve: nada — enche CW.autorizacao (ou marca a falha). */
+function carregarAutorizacao() {
+  if (CW._autzAPedir) return;
+  CW._autzAPedir = true;
+  var repinta = function () { if (tab === 'settings' && setPage === 'ajuda') render(); };
+  api('GET', '/api/conta/autorizacao-equipa')
+    .then(function (r) { CW._autzAPedir = false; CW._autzFalhou = false; CW.autorizacao = r || { autorizacao: null, vistas: [] }; CW._autzEm = Date.now(); repinta(); })
+    .catch(function () { CW._autzAPedir = false; CW._autzFalhou = true; repinta(); });
+}
+
+// «Tentar de novo» depois de uma falha a ler a autorização.
+// Devolve: nada — volta a pedir e repinta.
+CW.autorizacaoDeNovo = function () {
+  CW._autzFalhou = false;
+  carregarAutorizacao();
+  render();
+};
+
+/* O estado da autorização e o botão que o muda, o mesmo na Ajuda e na ficha
+   de um pedido: «Autorizada até sábado, 19/12, 10:40» com «Remover a
+   autorização», ou a frase do que é e «Autorizar a equipa a ver a minha
+   conta». Antes de saber não afirma nada; se não deu para ler, diz isso.
+   Recebe: nada.
+   Devolve: o HTML (texto). */
+function blocoDaAutorizacao() {
+  if (CW.autorizacao === null) {
+    return CW._autzFalhou
+      ? '<p class="small az-frase">Não deu para saber se a equipa pode ver a tua conta.</p>' +
+        '<div class="az-botoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.autorizacaoDeNovo()">Tentar de novo</button></div>'
+      : '<div class="espera aj-espera"><span class="roda" aria-hidden="true"></span><span><b>À espera do servidor.</b> Já te dizemos se a equipa pode ver a tua conta.</span></div>';
+  }
+  var a = autorizacaoEmVigor();
+  return a
+    ? '<p class="az-estado"><b class="az-on">Autorizada</b> até ' + ateQuandoAutorizada(a.expiraAt) + '</p>' +
+      '<p class="small az-frase">A equipa pode ver tudo o que tens na app, só para ler.</p>' +
+      '<div class="az-botoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.autorizacaoRemover()">Remover a autorização</button></div>'
+    : '<p class="small az-frase">Se precisares de ajuda com os teus dados, podes deixar a equipa ver a tua conta durante um tempo, só para ler.</p>' +
+      '<div class="az-botoes"><button type="button" class="btn sm" data-toca="camada" data-click="CW.autorizacaoAbrir()">Autorizar a equipa a ver a minha conta</button></div>';
+}
+
+/* A secção da Ajuda: o estado e o botão (blocoDaAutorizacao) e, por baixo,
+   quem da equipa viu a conta, «Vista por Ana (equipa) a 12/12, 10:40», da
+   mais recente para trás. Sem vistas, diz isso numa frase.
+   Recebe: nada.
+   Devolve: o HTML da secção (texto). */
+function autorizacaoNaAjuda() {
+  var vs = (CW.autorizacao && CW.autorizacao.vistas) || [];
+  var lista = CW.autorizacao === null ? ''
+    : '<div class="az-vistas"><div class="flabel">Quem da equipa viu a tua conta</div>' +
+      (vs.length
+        ? '<ul class="az-lista">' + vs.map(function (v) {
+          return '<li>Vista por ' + esc(v.nome) + ' (equipa) a <span class="num">' + diaEHoraDaAutorizacao(v.inicioAt) + '</span></li>';
+        }).join('') + '</ul>'
+        : '<p class="hint az-sem">Ninguém da equipa viu a tua conta.</p>') +
+      '</div>';
+  return cabecaDaAjuda('A equipa e a tua conta') +
+    '<div class="card az-cartao">' + blocoDaAutorizacao() + lista + '</div>';
+}
+
+/* Abre a janela da autorização: o prazo num segmentado (24 horas ou 7 dias,
+   o mais curto escolhido ao abrir) e o que a equipa vê e não pode fazer.
+   Só «Autorizar» autoriza: abrir e fechar a janela não muda nada.
+   Recebe: nada.
+   Devolve: nada — abre o modal. */
+CW.autorizacaoAbrir = function () {
+  CW._autzPrazo = '24h';
+  var opcao = function (k, rotulo) {
+    return '<button type="button" role="radio" aria-checked="' + (k === CW._autzPrazo) + '" data-az="' + k + '" data-toca="rascunho" data-click="CW.autorizacaoPrazo(\'' + k + '\')">' + rotulo + '</button>';
+  };
+  var body = '<div class="form az-form">' +
+    '<div class="flabel" id="az_prazo_rot">Durante quanto tempo</div>' +
+    '<div class="segm az-prazo" role="radiogroup" aria-labelledby="az_prazo_rot">' + opcao('24h', '24 horas') + opcao('7d', '7 dias') + '</div>' +
+    '<ul class="az-regras">' +
+      '<li><b>Para quê:</b> só para te ajudarmos com o que nos pediste na Ajuda. A ' +
+        '<a href="#" data-toca="camada" data-click="CW.readDoc(event,\'privacidade\')">Política de Privacidade</a> explica o resto (pontos 4, 5 e 7).</li>' +
+      '<li><b>A equipa vê</b> tudo o que tens na app, só para ler: os imóveis, os contratos, os movimentos, os documentos e o teu perfil.</li>' +
+      '<li><b>A equipa não pode</b> mudar nem apagar nada, nem ver a tua palavra-passe.</li>' +
+      '<li><b>Cada vez que alguém entra</b>, fica na lista da Ajuda, com o nome e a hora. Podes remover a autorização quando quiseres.</li>' +
+    '</ul>' +
+    '<div id="az_e" class="small u-c-v-danger" role="alert"></div></div>';
+  openModal('Autorizar a equipa', body,
+    '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
+    '<button class="btn primary" data-toca="dados" data-click="CW.autorizacaoDar()">Autorizar</button>');
+};
+
+/* Troca o prazo na janela aberta (o segmentado).
+   Recebe: k — '24h' ou '7d'.
+   Devolve: nada — marca o escolhido. */
+CW.autorizacaoPrazo = function (k) {
+  CW._autzPrazo = k === '7d' ? '7d' : '24h';
+  var corpo = modalBodyEl();
+  if (corpo) [].slice.call(corpo.querySelectorAll('.az-prazo [role="radio"]')).forEach(function (o) {
+    o.setAttribute('aria-checked', o.getAttribute('data-az') === CW._autzPrazo ? 'true' : 'false');
+  });
+};
+
+/* «Autorizar»: envia o prazo escolhido. Com sucesso fecha a janela, diz até
+   quando vale e repinta; o erro do servidor fica escrito na janela.
+   Recebe: nada.
+   Devolve: nada. */
+CW.autorizacaoDar = function () {
+  var e = document.getElementById('az_e');
+  if (e) e.textContent = '';
+  api('POST', '/api/conta/autorizacao-equipa', { prazo: CW._autzPrazo === '7d' ? '7d' : '24h' })
+    .then(function (r) {
+      CW.autorizacao = r; CW._autzFalhou = false; CW._autzEm = Date.now();
+      closeModal();
+      var a = autorizacaoEmVigor();
+      toast(a ? 'Autorizada até ' + ateQuandoAutorizada(a.expiraAt) + '.' : 'Autorizada.');
+      render();
+    })
+    .catch(function (err) { if (e) e.textContent = (err && err.message) || 'Não foi possível autorizar. Tenta de novo.'; });
+};
+
+/* «Remover a autorização»: a equipa deixa de ver a conta logo, e quem estiver
+   a vê-la sai. Não pergunta antes: não se perde nada, e autorizar de novo é
+   um toque.
+   Recebe: nada.
+   Devolve: nada. */
+CW.autorizacaoRemover = function () {
+  api('DELETE', '/api/conta/autorizacao-equipa')
+    .then(function (r) {
+      CW.autorizacao = r; CW._autzFalhou = false; CW._autzEm = Date.now();
+      toast('Autorização removida. A equipa deixa de ver a tua conta.');
+      render();
+    })
+    .catch(function (err) { toast((err && err.message) || 'Não foi possível remover a autorização. Tenta de novo.'); });
+};
 
 /* Abre um pedido de «Os teus pedidos» numa janela de leitura (a ficha da
    casa, componentes.js:abrirFicha, sem «Editar»: um pedido enviado não se
@@ -112,6 +290,7 @@ function corpoDoPedidoAjuda(x) {
 CW.pedidoAbrir = function (id) {
   var achar = function () { return (CW.tickets || []).filter(function (x) { return x.id === id; })[0] || null; };
   if (!achar()) return;
+  if (CW.autorizacao === null && !CW._autzFalhou) carregarAutorizacao();
   abrirFicha({
     titulo: 'Pedido ' + '#' + String(id).replace(/-/g, '').slice(0, 8).toUpperCase(),
     corpo: function () { var x = achar(); return x ? corpoDoPedidoAjuda(x) : ''; },
@@ -129,7 +308,9 @@ function cabecaDaAjuda(titulo, direita) {
 /* A página «Ajuda e sugestões», pela ordem do canvas (M-Ajuda): «Como se
    faz» (os tutoriais, num carrossel), as perguntas frequentes em destaque
    com a porta para todas, «Os teus pedidos» com «Novo pedido» e a resposta
-   da equipa, e, no fim, as novidades, os termos, a privacidade e a versão.
+   da equipa, «A equipa e a tua conta» (a autorização da equipa para ver a
+   conta e quem a viu, ajuda.js:autorizacaoNaAjuda), e, no fim, as
+   novidades, os termos, a privacidade e a versão.
    À primeira passagem dispara o loadTickets e repinta quando os pedidos
    chegarem; enquanto não chegam não afirma nada, e se não deu para os
    carregar diz isso, com um botão para tentar de novo.
@@ -137,6 +318,9 @@ function cabecaDaAjuda(titulo, direita) {
    Devolve: o HTML da página, como string. */
 function vAjuda() {
   if (CW.tickets === null && !CW._ticketsFalhou) { loadTickets(); }
+  // a autorização e as vistas leem-se de novo a cada entrada passado um
+  // minuto: uma vista nova da equipa aparece sem recarregar a app
+  if (!CW._autzFalhou && (CW.autorizacao === null || Date.now() - CW._autzEm > 60000)) { carregarAutorizacao(); }
   var t = CW.tickets || [];
   var pedidos = CW.tickets === null
     ? (CW._ticketsFalhou
@@ -162,6 +346,7 @@ function vAjuda() {
     perguntas +
     cabecaDaAjuda('Os teus pedidos', '<button type="button" class="btn sm primary" data-toca="camada" data-click="CW.newTicket(\'problema\')">' + ic('plus', 16) + 'Novo pedido</button>') +
     pedidos +
+    autorizacaoNaAjuda() +
     '<p class="small aj-rodape">' +
       '<a href="#" data-toca="ecra" data-click="event.preventDefault();goSet(\'novidades\')">Novidades</a> · ' +
       '<a href="#" data-toca="camada" data-click="CW.readDoc(event,\'termos\')">Termos</a> · ' +

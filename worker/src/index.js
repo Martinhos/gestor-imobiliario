@@ -257,6 +257,16 @@ export default {
       } catch (e) {
         await registarOp(env, 'rasto', false, String((e && e.message) || e));
       }
+      /* a autorização da equipa para ver a conta e as vistas dela ficam um ano
+         depois de a autorização acabar (lib/autorizacao-equipa.js:podarAutorizacoes,
+         que nunca lança) */
+      try {
+        const { podarAutorizacoes } = await import('./lib/autorizacao-equipa.js');
+        const p = await podarAutorizacoes(env, event.scheduledTime || Date.now());
+        await registarOp(env, 'autorizacoes', p.ok, p.ok ? p.autorizacoes + ' autorizações podadas' : 'a poda falhou');
+      } catch (e) {
+        await registarOp(env, 'autorizacoes', false, String((e && e.message) || e));
+      }
       // o resultado é o do envio a sério: um resumo que não chegou a lado
       // nenhum registado como verde era o batimento a mentir
       let entregue = null;
