@@ -225,6 +225,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · O perfil segue o gesto, não a partilha (KAN-463)
 - 2026-12-16 · A matriz de autorização (KAN-491)
 - 2026-12-16 · Cada cargo entra só no back office do seu ambiente (KAN-509)
+- 2026-12-16 · O aceite de um ticket de segurança de produção chega ao dev (KAN-506)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6382,3 +6383,24 @@ todos os cargos (e não só os do ambiente) e aceitou as perdas de quem tem um
 só cargo: o só-suporte deixa de ver, no dev, os pedidos das contas de teste,
 e o só-dev deixa de ver, na produção, os erros. O KAN-507, o KAN-504 e o
 KAN-501 cobrem-nas.
+
+## 2026-12-16 · O aceite de um ticket de segurança de produção chega ao dev (KAN-506)
+Com o dev fora da produção (KAN-509), um ticket de segurança de produção só o
+vê o admin (e o master). Quando o admin o aceita, a resolução proposta chega
+ao kanban do dev pelo scripts/kanban.mjs sincronizar, como os pedidos aceites:
+um cartão Tarefa, Alta, com as etiquetas seguranca e producao (origem_tipo
+'seguranca', sem migração: a coluna da 0028 é texto livre), com o limite,
+quantas janelas, a proposta por extenso, quem aceitou e quando, e o id curto
+do ticket. Tarefa e não Erro: o que se faz é a resolução decidida pelo admin
+(bloquear, subir um limite, contactar), não a correção de um defeito da app.
+
+Os emails e os IPs da proposta saem trocados por «[email: ver o ticket]» e
+«[IP: ver o ticket]» (lib/kanban.js:semDadosPessoais), e o cartão diz onde
+estão (node scripts/ticket.mjs listar --prod): os dados de quem bateu no
+limite ficam na produção. Um nome escrito à mão não se reconhece, por isso a
+ajuda do campo «Resolução proposta» diz que o texto vai ao kanban do dev
+(equipa-guiao.js:aceitarSeguranca). Um recusado nunca cria cartão; um recusado
+que já tinha cartão vai para Para depois, com um comentário, porque sai da
+fila sem se apagar o que se fez e volta sozinho a A fazer se o limite reabrir
+o ticket. Os tickets de segurança do dev ficam no back office do dev, sem
+cartão.

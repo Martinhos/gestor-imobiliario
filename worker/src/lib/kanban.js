@@ -58,6 +58,10 @@ export const AUTOMATICO = { id: 'automatico', nome: 'Sincronização' };
 // colunas (qualquer id de kanban_colunas), mais as duas marcas de QA_MARCAS.
 const ESTADOS_DO_PEDIDO = ['aceite', 'resolucao', 'proposta', 'concluido'];
 
+// Os estados de um ticket de segurança da produção que a regra conhece (KAN-506,
+// estadoDaSeguranca). Os dois últimos só existem para um ticket que já tem cartão.
+const ESTADOS_DA_SEGURANCA = ['aceite', 'resolucao', 'concluido', 'reaberto', 'recusado'];
+
 // O que acontece a um ticket de QA sem o mudar de coluna: só deixa uma linha no histórico do cartão.
 export const QA_MARCAS = ['removido', 'reposto'];
 
@@ -216,8 +220,14 @@ export function ligacoesDoTexto(texto) {
 }
 
 /* A coluna para onde vai o cartão de uma origem que chegou a um estado.
-   Recebe: tipo — 'qa' ou 'pedido'; estado — num ticket de QA, a coluna (ou
-   uma de QA_MARCAS); num pedido, um de ESTADOS_DO_PEDIDO.
+   Num ticket de segurança da produção (KAN-506) anda como um pedido: aceite
+   em A fazer, em resolução em Auto Tests, concluído em Human Tests; o que
+   reabriu sozinho (a decisão apagada) volta a A fazer, e o recusado depois
+   de ter cartão vai para Para depois (sai da fila sem se apagar, e volta se
+   o ticket reabrir).
+   Recebe: tipo — 'qa', 'pedido' ou 'seguranca'; estado — num ticket de QA, a
+   coluna (ou uma de QA_MARCAS); num pedido, um de ESTADOS_DO_PEDIDO; num de
+   segurança, um de ESTADOS_DA_SEGURANCA.
    Devolve: o id da coluna, ou null quando o estado não move o cartão
    (removido e reposto só deixam uma linha no histórico). */
 export function colunaDaOrigem(tipo, estado) {
@@ -226,6 +236,9 @@ export function colunaDaOrigem(tipo, estado) {
   }
   if (tipo === 'pedido') {
     return { aceite: 'a-fazer', resolucao: 'auto-tests', proposta: 'human-tests', concluido: 'human-tests' }[estado] || null;
+  }
+  if (tipo === 'seguranca') {
+    return { aceite: 'a-fazer', resolucao: 'auto-tests', concluido: 'human-tests', reaberto: 'a-fazer', recusado: KAN_PARA_DEPOIS }[estado] || null;
   }
   return null;
 }
@@ -244,6 +257,94 @@ export function estadoDoPedido(t) {
   if (t.draft_reply != null && String(t.draft_reply) !== '') return 'proposta';
   if (t.status === 'resolucao') return 'resolucao';
   return 'aceite';
+}
+
+/* O estado de um ticket de segurança da produção, como a regra o lê
+   (KAN-506): só o aceite pelo admin (accepted_at, com a resolução proposta)
+   ganha cartão; daí anda com o status. Um ticket que já tem cartão e perdeu
+   a decisão (reabriu sozinho: o limite voltou a ser atingido,
+   lib/limites.js) é 'reaberto'; um recusado é 'recusado' — os dois só
+   contam com cartão: sem ele, um recusado ou um por decidir não criam nada.
+   Recebe: t — a linha de tickets (category, status, accepted_at, refused_at);
+   temCartao — se o ticket já tem cartão no kanban do dev.
+   Devolve: um de ESTADOS_DA_SEGURANCA, ou null quando não há nada a fazer. */
+export function estadoDaSeguranca(t, temCartao) {
+  if (!t || t.category !== 'seguranca') return null;
+  if (t.refused_at != null) return temCartao ? 'recusado' : null;
+  if (t.accepted_at == null) return temCartao ? 'reaberto' : null;
+  if (t.status === 'concluido') return 'concluido';
+  if (t.status === 'resolucao') return 'resolucao';
+  return 'aceite';
+}
+
+/* Um texto sem os emails e os IPs (v4 e v6) que tenha, trocados por um
+   marcador que manda ao ticket: o que sai da produção para o kanban do dev
+   não leva dados de ninguém (KAN-506, KAN-507). Os nomes não se reconhecem
+   num texto livre: por isso o cartão aponta sempre para o ticket.
+   Recebe: texto — qualquer valor.
+   Devolve: o texto, com «[email: ver o ticket]» e «[IP: ver o ticket]» no
+   lugar de cada email e de cada IP. */
+export function semDadosPessoais(texto) {
+  return String(texto == null ? '' : texto)
+    .replace(/[^\s@<>()[\],;:"']+@[^\s@<>()[\],;:"']+\.[A-Za-z]{2,}/g, '[email: ver o ticket]')
+    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '[IP: ver o ticket]')
+    .replace(/(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}/g, (m) => ((m.match(/:/g) || []).length >= 3 || m.indexOf('::') > -1) && /[0-9A-Fa-f]/.test(m) ? '[IP: ver o ticket]' : m);
+}
+
+const DATA_DE_LISBOA = new Intl.DateTimeFormat('pt-PT', {
+  timeZone: 'Europe/Lisbon', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+
+/* O limite de um ticket de segurança, sem quem lá bateu: a mensagem do
+   ticket é «Limite atingido: <o limite> · <conta, IP ou pseudónimo>»
+   (lib/limites.js:relatoDoLimite), e fica só o que vem antes do « · »; a
+   regra (quantos em quanto tempo) vem da linha «Limite:» do detalhe
+   (lib/limites.js:detalheDoLimite). Uma chave sem descrição não se mostra:
+   pode trazer o IP.
+   Recebe: t — a linha de tickets (subject, body).
+   Devolve: {o, regra} — o texto do limite e a regra (ou null). */
+function limiteDoTicket(t) {
+  const m = /^Limite atingido: (.*)$/.exec(String(t.subject || '').split(/\r?\n/)[0]);
+  let o = m ? m[1] : '';
+  const i = o.indexOf(' · ');
+  if (i > -1) o = o.slice(0, i);
+  if (!o.trim() || /^chave /.test(o)) o = 'um limite sem descrição';
+  const r = /^Limite: (.+)$/m.exec(String(t.body || ''));
+  return { o: semDadosPessoais(o.trim()), regra: r ? semDadosPessoais(r[1].trim()) : null };
+}
+
+/* O cartão que um ticket de segurança da produção aceite cria (KAN-506): uma
+   Tarefa (o que se faz é a resolução proposta, uma ação decidida pelo admin
+   e não a correção de um defeito), Alta, com as etiquetas seguranca e
+   producao. Leva o limite, quantas janelas, a proposta por extenso, quem a
+   aceitou e quando, e o id curto do ticket; nunca o email, o nome nem o IP
+   de quem bateu no limite (semDadosPessoais), que ficam na produção.
+   Recebe: t — a linha de tickets (id, subject, body, n, accepted_at,
+   accepted_by_nome, accepted_changes).
+   Devolve: {tipo, titulo, descricao, prioridade, etiquetas}. */
+export function cartaoDaSeguranca(t) {
+  const curto = String(t.id || '').replace(/-/g, '').slice(0, 8).toUpperCase();
+  const l = limiteDoTicket(t);
+  const n = Number(t.n) || 1;
+  const quem = t.accepted_by_nome ? semDadosPessoais(t.accepted_by_nome) : 'alguém da equipa';
+  const quando = t.accepted_at ? ' a ' + DATA_DE_LISBOA.format(new Date(Number(t.accepted_at))) + ' (hora de Lisboa)' : '';
+  return {
+    tipo: 'tarefa',
+    titulo: tituloDe('Segurança na produção: ' + l.o),
+    descricao: [
+      'Limite atingido: ' + l.o + (l.regra ? ' (' + l.regra + ')' : '') + '.',
+      'Janelas em que foi atingido: ' + n + '.',
+      'Aceite por ' + quem + quando + '.',
+      '',
+      'A conta ou o IP estão no ticket de produção (node scripts/ticket.mjs listar --prod).',
+      'Resolução proposta (é o que se faz):',
+      semDadosPessoais(String(t.accepted_changes || '').trim()) || '(sem texto)',
+      '',
+      'Ticket de segurança da produção #' + curto + '.',
+    ].join('\n'),
+    prioridade: 2,
+    etiquetas: ['seguranca', 'producao'],
+  };
 }
 
 /* A prioridade de um cartão de QA, pela gravidade do ticket.
@@ -309,13 +410,16 @@ export function cartaoDoPedido(t) {
      mudança para o topo da coluna, sempre que o cartão não esteja já lá —
      de qualquer coluna, também de uma de fim; e o origem_estado novo.
    - removido e reposto (QA_MARCAS) só deixam a linha «origem» no histórico.
+   Num ticket de segurança da produção (ev.estado um de
+   ESTADOS_DA_SEGURANCA, KAN-506): como num pedido, mas só nasce aceite, em
+   resolução ou concluído, e só se move para uma coluna que existe.
    Num pedido (ev.estado um de ESTADOS_DO_PEDIDO):
    - com ev.novo (e um estado que tem coluna): cria o cartão como acima;
    - depois, se o estado mudou desde o último visto: a linha do histórico,
      o comentário, a mudança de coluna (para o topo da coluna nova; nunca
      para fora de uma coluna de fim, a não ser para a-fazer) e, por fim, o
      origem_estado novo.
-   Recebe: ev — {tipo: 'qa' | 'pedido', id: o id da origem, estado (ver
+   Recebe: ev — {tipo: 'qa' | 'pedido' | 'seguranca', id: o id da origem, estado (ver
    colunaDaOrigem), agora: ms, autor?: {id, nome} (AUTOMATICO por omissão),
    novo?: {uuid, tipo, titulo, descricao, prioridade, etiquetas} (um uuid
    novo, para o caso de o cartão ainda não existir), comentario?: {uuid,
@@ -327,6 +431,8 @@ export function passosDaSincronizacao(ev) {
   if (!ev || !ev.id) return [];
   if (tipo === 'qa') {
     if (QA_MARCAS.indexOf(estado) < 0 && !eIdDeColuna(estado)) return [];
+  } else if (tipo === 'seguranca') {
+    if (ESTADOS_DA_SEGURANCA.indexOf(estado) < 0) return [];
   } else if (tipo !== 'pedido' || ESTADOS_DO_PEDIDO.indexOf(estado) < 0) {
     return [];
   }
@@ -339,8 +445,14 @@ export function passosDaSincronizacao(ev) {
   const passos = [];
   // a condição de «o estado mudou», que todos os passos de baixo repetem
   const mudou = 'origem_tipo = ? AND origem_id = ? AND removed_at IS NULL AND (origem_estado IS NULL OR origem_estado <> ?)';
+  /* a coluna de um de segurança tem de existir (a Para depois não é fixa: o
+     master pode tê-la removido); a dos pedidos é sempre fixa */
+  const existe = tipo === 'seguranca' ? ' AND EXISTS (SELECT 1 FROM kanban_colunas WHERE id = ?)' : '';
+  const daColuna = tipo === 'seguranca' ? [coluna] : [];
+  // um de segurança só nasce aceite (reaberto e recusado só mexem num cartão que já existe)
+  const nasce = tipo !== 'seguranca' || ['aceite', 'resolucao', 'concluido'].indexOf(estado) > -1;
 
-  if (ev.novo && coluna) {
+  if (ev.novo && coluna && nasce) {
     /* um pedido que já chega concluído (o primeiro sincronizar encontra os
        antigos) nasce em Produção: não há nada para testar */
     passos.push(...passosDeCriar(tipo, origem, estado, estado === 'concluido' ? 'concluido' : coluna, ev.novo, autor, agora));
@@ -349,8 +461,8 @@ export function passosDaSincronizacao(ev) {
   // o histórico, antes de mexer: a coluna de onde sai
   passos.push({
     sql: "INSERT INTO kanban_historico (cartao_id, at, autor_id, autor_nome, campo, antes, depois) SELECT id, ?, ?, ?, 'coluna', coluna_id, ? FROM kanban_cartoes" +
-      ' WHERE ' + mudou + ' AND coluna_id <> ? AND (? = \'a-fazer\' OR coluna_id NOT IN (SELECT id FROM kanban_colunas WHERE fim = 1))',
-    params: [agora, autor.id, autor.nome || '', coluna, tipo, origem, estado, coluna, coluna],
+      ' WHERE ' + mudou + ' AND coluna_id <> ? AND (? = \'a-fazer\' OR coluna_id NOT IN (SELECT id FROM kanban_colunas WHERE fim = 1))' + existe,
+    params: [agora, autor.id, autor.nome || '', coluna, tipo, origem, estado, coluna, coluna].concat(daColuna),
   });
   if (ev.comentario && ev.comentario.uuid && String(ev.comentario.texto || '').trim()) {
     passos.push({
@@ -362,8 +474,8 @@ export function passosDaSincronizacao(ev) {
     sql: 'UPDATE kanban_cartoes SET coluna_id = ?,' +
       ' posicao = (SELECT COALESCE(MIN(k.posicao), 1024) - 1024 FROM kanban_cartoes k WHERE k.coluna_id = ? AND k.removed_at IS NULL),' +
       ' concluido_at = CASE WHEN ? IN (SELECT id FROM kanban_colunas WHERE fim = 1) THEN ? ELSE NULL END, updated_at = ?' +
-      ' WHERE ' + mudou + ' AND coluna_id <> ? AND (? = \'a-fazer\' OR coluna_id NOT IN (SELECT id FROM kanban_colunas WHERE fim = 1))',
-    params: [coluna, coluna, coluna, agora, agora, tipo, origem, estado, coluna, coluna],
+      ' WHERE ' + mudou + ' AND coluna_id <> ? AND (? = \'a-fazer\' OR coluna_id NOT IN (SELECT id FROM kanban_colunas WHERE fim = 1))' + existe,
+    params: [coluna, coluna, coluna, agora, agora, tipo, origem, estado, coluna, coluna].concat(daColuna),
   });
   // por fim, o estado visto (só depois: é ele que os passos de cima comparam)
   passos.push({

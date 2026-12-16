@@ -9971,7 +9971,8 @@ resolução vai para Auto Tests, resolvido para Human Tests (com a nota como
 comentário) e reaberto volta a A fazer. Um pedido de uma pessoa aceite no
 back office é uma História em A fazer, com as alterações da aceitação; em
 resolução vai para Auto Tests, e com a resposta proposta ou concluído para
-Human Tests. Os erros e os tickets de segurança não criam cartão. Um cartão só
+Human Tests. Os erros não criam cartão, nem os tickets de segurança do dev; os
+de segurança da produção aceites pelo admin criam (abaixo). Um cartão só
 se move sozinho quando o estado da origem muda, e mover um cartão à mão nunca
 mexe no ticket; um cartão numa coluna de fim (Staging, Adiado, Produção) só
 sai de lá sozinho se o ticket reabrir. Os cartões dos tickets de QA são a exceção: estão sempre na coluna
@@ -9982,7 +9983,19 @@ menos da fila (A fazer e Auto Tests, onde ficam)
 os outros cartões, os dos pedidos incluídos, só voltam a A fazer a partir de
 Human Tests (acima). Os pedidos da produção vivem noutra base: o scripts/kanban.mjs
 sincronizar lê-os, só com SELECT, e leva-os ao kanban do dev; no cartão, a
-origem diz «Pedido da produção» e liga ao back office da produção. Os ganchos
+origem diz «Pedido da produção» e liga ao back office da produção. Faz o mesmo
+aos tickets de segurança da produção que o admin aceitou
+(worker/src/lib/kanban.js:cartaoDaSeguranca): uma Tarefa, Alta, com as etiquetas
+seguranca e producao, que traz o limite, as janelas, a resolução proposta por
+extenso, quem a aceitou e quando, e o id curto do ticket. Os emails e os IPs da
+proposta saem trocados por «[email: ver o ticket]» e «[IP: ver o ticket]»
+(worker/src/lib/kanban.js:semDadosPessoais), e o cartão diz onde estão: os dados
+de quem bateu no limite ficam na produção. O cartão anda com o ticket (aceite, A
+fazer; em resolução, Auto Tests; concluído, Human Tests; reaberto sozinho, A
+fazer); um recusado nunca cria cartão, e um recusado que já tinha cartão vai
+para Para depois, com um comentário. O scripts/kanban.mjs recusa o comecar, o
+resolver e o reabrir destes cartões e diz o comando do scripts/ticket.mjs. Os
+tickets de segurança do dev ficam no back office do dev, sem cartão. Os ganchos
 correm também na produção, onde não há kanban, e aí não fazem nada; uma falha
 deles nunca faz falhar a ação do ticket.
 

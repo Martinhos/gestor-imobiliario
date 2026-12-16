@@ -986,7 +986,7 @@ function recusarPedido(id) {
 function aceitarSeguranca(id) {
   formulario('Aceitar o ticket de segurança', [{
     nome: 'proposta', rotulo: 'Resolução proposta', tipo: 'area', max: 2000,
-    ajuda: 'O que se faz: bloquear, contactar a pessoa, subir o limite… É isto que se segue. Só a equipa vê.',
+    ajuda: 'O que se faz: bloquear, contactar a pessoa, subir o limite… É isto que se segue. Na produção, segue para o kanban do dev, com os emails e os IPs trocados por «ver o ticket».',
     exemplo: 'Ex: Subir o limite das gravações para 120 em 15 min.',
   }], function (v) {
     return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/aceitar', { texto: v.proposta })
