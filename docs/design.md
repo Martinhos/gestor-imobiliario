@@ -8839,6 +8839,20 @@ equipa-dev.rendorium.com (worker/src/equipa.js:portaDaEquipa). O /equipa da
 app, da raiz e do www leva lá, e a pílula de quem veio da app de teste mostra
 «Voltar à app» e «Ver a montra», que vão para a origem da app.
 
+Cada cargo entra só no back office do seu ambiente (lib/papeis.js:papeisDoAmbiente):
+no do dev, o dev e o master; no de produção, o suporte, o admin e o master.
+Os cargos somam: entra quem tem pelo menos um cargo do ambiente, e a sessão
+leva todos os cargos da pessoa, por isso quem é dev e suporte entra nos dois e
+vê, nos dois, o que os dois cargos veem. A mesma regra serve o /entrar do bot
+(discord.js:cmdEntrar), o POST do /equipa/entrar, a passagem da sessão de
+teste do dev e cada pedido com a sessão aberta: uma sessão cujo cargo deixou de
+servir fecha no pedido seguinte, com a linha equipa.sair na auditoria
+(equipa.js:getEquipa). Quem é recusado ouve onde entra
+(lib/papeis.js:recusaDoAmbiente): «O teu cargo (suporte) entra no back office
+de produção, em equipa.rendorium.com: corre o /entrar do bot de produção.» Fora
+do dev e da produção (o percurso do CI, o servidor local, os testes), os quatro
+cargos entram, como antes.
+
 O back office (worker/src/equipa-vista.js, worker/src/equipa-guiao.js) tem a
 barra lateral GRAFITE e a marca em ardósia, de propósito diferente do
 azul-noite da app, para nunca se confundir uma com a outra; o resto é a
