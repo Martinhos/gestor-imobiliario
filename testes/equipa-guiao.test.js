@@ -46,11 +46,16 @@ describe('o guião servido pelo /equipa compila', () => {
   // achado A.5-8
   test('o guião servido é o texto do ficheiro tal e qual: o servidor não coze nada', async () => {
     const { GUIAO } = await import('../worker/src/equipa-guiao.js');
+    // o cliente das chaves de acesso (KAN-514) junta-se no fim, também um String.raw, e o mesmo da página de entrada
+    const { CLIENTE_CHAVES } = await import('../worker/src/lib/equipa-webauthn-cliente.js');
+    const { GUIAO_ENTRADA } = await import('../worker/src/equipa-vista.js');
+    assert.ok(GUIAO_ENTRADA.includes(CLIENTE_CHAVES), 'a página de entrada leva o mesmo cliente');
+    assert.doesNotMatch(CLIENTE_CHAVES, /\$\{|`/, 'o cliente também sem interpolações nem crases');
     const fonte = readFileSync(new URL('../worker/src/equipa-guiao.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
     const inicio = fonte.indexOf('String.raw`');
     assert.ok(inicio > -1, 'o guião é um String.raw');
     const texto = fonte.slice(inicio + 'String.raw`'.length, fonte.lastIndexOf('`'));
-    assert.equal(GUIAO, texto, 'o que está escrito no ficheiro é o que sai');
+    assert.equal(GUIAO, texto + CLIENTE_CHAVES, 'o que está escrito no ficheiro é o que sai, mais o cliente das chaves');
     assert.doesNotMatch(texto, /\$\{|`/, 'sem interpolações nem crases lá dentro');
     assert.doesNotMatch(texto, /\\\\[n']/, 'e nada escrito a dobrar');
     assert.match(texto, /\\n/, 'as quebras nas mensagens escrevem-se \\n, como em qualquer JavaScript');
@@ -109,7 +114,8 @@ describe('o back office na linguagem nova', () => {
     assert.match(html, /<button type="button" class="eq-fecha" aria-label="Fechar o menu" data-acao="fecharGaveta">/);
     assert.match(html, /<div class="eq-veu" aria-hidden="true" data-acao="fecharGaveta"><\/div>/);
     // o fundo pegado: a Documentação e quem está, com o Sair
-    assert.match(html, /<div class="eq-fundo">\s*<a class="nv" href="\/equipa\/docs">/);
+    assert.match(html, /<div class="eq-fundo">\s*<button type="button" class="nv" data-acao="ir" data-arg="chave">[\s\S]*?<span>A tua chave de acesso<\/span><\/button>\s*<a class="nv" href="\/equipa\/docs">/,
+      'a tua chave de acesso (KAN-514), por cima da Documentação');
     assert.match(html, /<button type="button" class="eq-sair" data-acao="sair">Sair<\/button>/);
     assert.match(html, /<nav class="eq-barra" id="tabbar" aria-label="Atalhos da equipa"><\/nav>/, 'e a barra de baixo do telemóvel');
     assert.match(html, /<dialog class="janela" id="dialogo" aria-labelledby="janelaTit">/);

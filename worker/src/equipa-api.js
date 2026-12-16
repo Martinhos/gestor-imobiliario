@@ -359,6 +359,14 @@ export async function rotasEquipaApi(c) {
     const { rotasObjetivos } = await import('./rotas/objetivos.js');
     return (await rotasObjetivos(c)) || err(404, 'Rota desconhecida.');
   }
+  /* as chaves de acesso de cada um e a gestão da equipa (equipa-chaves.js,
+     KAN-514): as tuas chaves são de toda a equipa, seja qual for o cargo; a
+     equipa é só do master, e é lá que se confere */
+  if (path === '/api/equipa/chaves' || path.startsWith('/api/equipa/chaves/') ||
+      path === '/api/equipa/membros' || path.startsWith('/api/equipa/membros/')) {
+    const { rotasChavesDaEquipa } = await import('./equipa-chaves.js');
+    return (await rotasChavesDaEquipa(c)) || err(404, 'Rota desconhecida.');
+  }
   const cats = categoriasDe(eu);
   if (!cats.length) return err(403, 'O teu papel não vê pedidos.');
 

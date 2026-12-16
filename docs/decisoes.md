@@ -238,6 +238,11 @@ confere que cada uma aponta para código que existe.
 - 2026-12-16 · O Lab deixa uma conta de teste com o email por confirmar (KAN-537)
 - 2026-12-16 · O Semgrep CE no CI, com as regras no repositório (KAN-477)
 - 2026-12-16 · A equipa vê a conta só com a autorização da pessoa (KAN-528)
+- 2026-12-16 · A equipa entra com chave de acesso, por convite do master (KAN-514)
+- 2026-12-16 · Os desafios das chaves de acesso vivem na D1, não no KV (KAN-514)
+- 2026-12-16 · A recuperação do master vai para um endereço fixo e não remove as chaves (KAN-514)
+- 2026-12-16 · A sessão de chave é revista na base em cada pedido (KAN-514)
+- 2026-12-16 · Os limites da entrada com chave não trancam a equipa (KAN-514)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6619,3 +6624,63 @@ A base do KAN-527 (a equipa a ver a conta como a pessoa, só de leitura). As dec
 - **A `TERMS_VERSION` não mudou**, como no ponto 13 do KAN-214 e na ligação do calendário do KAN-227: a Política descreve uma coisa que a própria pessoa liga, e não muda o que se faz com os dados de quem não a liga.
 - **Remover não pergunta.** Não se perde nada, e autorizar de novo é um toque.
 - **A cópia em Definições › Importar e cópias não leva a autorização nem as vistas**, como não leva o rasto: é uma cópia dos dados da app para repor, e estas linhas vivem só no servidor e veem-se inteiras na Ajuda.
+
+## 2026-12-16 · A equipa entra com chave de acesso, por convite do master (KAN-514)
+
+O back office deixa de depender do Discord para saber quem entra: cada pessoa
+entra com uma chave de acesso (passkey) do aparelho, criada pela ligação de um
+convite do master, e os cargos vivem na base (equipa_membros), mudados só pelo
+master na secção Equipa. Sem página de criar conta: ninguém se convida a si
+próprio. A chave é descobrível e pede a verificação da pessoa (residentKey e
+userVerification required), sem atestação (a confiança vem do convite, não do
+fabricante), com o RP ID do host da equipa. A verificação é da
+@simplewebauthn/server (fixada à versão e ao byte, carregada com import() só nas
+rotas das chaves); o cliente do browser é escrito à mão, duas chamadas e quatro
+conversões, sem o pacote do browser. O Discord continua a entrar até ao KAN-516,
+e o que é novo não lhe pergunta nada.
+
+## 2026-12-16 · Os desafios das chaves de acesso vivem na D1, não no KV (KAN-514)
+
+O prompt dizia KV. Os desafios vão para a D1 (equipa_desafios) pela mesma razão
+que levou o bilhete do /entrar para lá (equipa.js:criarBilhete): o KV demora a
+concordar entre regiões, e o pedido das opções e o da resposta podem cair em
+sítios diferentes; e só a D1 gasta um desafio de forma atómica (UPDATE … WHERE
+usado_at IS NULL), o que torna o uso único verdadeiro. Poupa ainda o teto de mil
+escritas por dia do KV. Cada desafio tem 32 bytes, 5 minutos e um fim (entrada,
+registo, recuperação, chave), e o de registo vai preso ao membro e ao convite.
+
+## 2026-12-16 · A recuperação do master vai para um endereço fixo e não remove as chaves (KAN-514)
+
+Quem perde todas as chaves de acesso e é master recupera por email: um endereço
+fixo, guardado no segredo EQUIPA_RECUPERACAO_EMAIL(_DEV) e nunca no repositório,
+que é público. O pedido não leva nome nem endereço, para ninguém escolher para
+onde vai, e a resposta é sempre a mesma frase, para não dizer se há segredo ou
+master. A ligação vale 30 minutos, serve uma vez e cria uma chave nova para o
+master mais antigo (o dono que fez o arranque). As chaves antigas ficam: remover
+sozinho dava a quem lesse o email o poder de tirar as chaves ao dono. Os outros
+recuperam com um convite novo do master. Enquanto a ligação está viva, um novo
+pedido não manda outra nem a apaga (senão quem carregasse em «Perdi» estragava
+a que o master tem aberta), e a resposta sai antes do trabalho, para o tempo
+também não dizer nada. Um pedido por hora por IP e seis por dia protegem a
+caixa do master e a conta do Resend que a app usa.
+
+## 2026-12-16 · A sessão de chave é revista na base em cada pedido (KAN-514)
+
+As sessões do Discord reveem os cargos de 15 em 15 minutos, porque perguntar ao
+Discord custa. A sessão de chave relê o membro e a chave na base em cada pedido
+(uma leitura por chave primária, sem escrita): remover um membro ou uma chave
+fecha as sessões dele no pedido seguinte, e mudar os cargos muda-os já
+(equipa.papeis no rasto). O último master conta-se na mesma instrução SQL que
+muda os cargos ou remove, para dois pedidos ao mesmo tempo não deixarem a equipa
+sem master. Com a base em baixo, a sessão não vale nesse pedido (e fica, para
+voltar quando a base responder): não se sabe se o membro ainda existe. A
+sessão do Discord de quem tem membro segue a base da mesma forma, para a
+remoção e os cargos mudados no back office valerem nas duas entradas.
+
+## 2026-12-16 · Os limites da entrada com chave não trancam a equipa (KAN-514)
+
+Um teto global às entradas deixava qualquer um, de vários IPs, pôr a equipa
+inteira fora numa hora. Os limites da entrada são por IP (eqip:); de todos fica
+só um alarme às recusas (eqg:, 300 numa hora abrem o ticket de segurança sem
+trancar) e um teto largo à tabela dos desafios (eqdes:, 5000 numa hora), que a
+trabalhar não se atinge.

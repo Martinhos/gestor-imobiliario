@@ -112,6 +112,13 @@ EQUIPA_HOST = "equipa.rendorium.com"
 #   DISCORD_SUPORTE  · fala com quem usa: só os pedidos contados por pessoas
 #   CF_ANALYTICS_TOKEN     · token com Account Analytics · Read
 #   CF_ACCOUNT_ID          · id da conta Cloudflare
+#   EQUIPA_RECUPERACAO_EMAIL · o endereço fixo para onde vai a ligação de
+#                              recuperação do master do back office
+#                              (worker/src/equipa-chaves.js); no dev, o _DEV
+#
+# A entrada da equipa com chave de acesso (KAN-514) usa a biblioteca
+# @simplewebauthn/server, que só precisa do WebCrypto dos Workers: não há
+# compatibility_flags (nem o nodejs_compat).
 
 # ---------------------------------------------------------------------------
 # Ambiente de desenvolvimento: mesmo código, base e sessões separadas.

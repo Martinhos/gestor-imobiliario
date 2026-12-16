@@ -68,6 +68,18 @@ export const LIMITES = {
   // a autorização da equipa para ver a conta (rotas/autorizacao.js, KAN-528)
   'autz:': { o: 'autorizações à equipa dadas ou removidas', quem: 'conta' },
   'autzl:': { o: 'leituras da autorização à equipa', quem: 'conta' },
+  // a entrada da equipa com chave de acesso (equipa-chaves.js, KAN-514): por IP; de todos só o
+  // alarme das recusas (eqg:, não tranca) e o teto largo da tabela dos desafios (eqdes:)
+  'eqip:': { o: 'entradas da equipa com chave de acesso', quem: 'ip' },
+  'eqg:': { o: 'entradas da equipa com chave de acesso recusadas, todos', quem: 'nenhum' },
+  'eqdes:': { o: 'desafios de entrada da equipa pedidos, todos', quem: 'nenhum' },
+  'eqconv:': { o: 'convites e recuperações da equipa abertos', quem: 'ip' },
+  // o «Perdi a minha chave de acesso»: por IP numa hora, de todos numa hora e num dia
+  'eqrecip:': { o: 'pedidos de recuperação do master', quem: 'ip' },
+  'eqrec:': { o: 'emails de recuperação do master', quem: 'nenhum' },
+  'eqrecd:': { o: 'emails de recuperação do master num dia', quem: 'nenhum' },
+  // as chaves que alguém da equipa adiciona com sessão: 'eqchave:equipa:' e o id do membro (ou o do Discord, no arranque)
+  'eqchave:': { o: 'chaves de acesso adicionadas', quem: 'conta' },
 };
 
 /* O ticket que um limite atingido abre: a mensagem, estável por limite e por

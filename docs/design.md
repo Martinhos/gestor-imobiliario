@@ -8935,6 +8935,63 @@ de produção, em equipa.rendorium.com: corre o /entrar do bot de produção.» 
 do dev e da produção (o percurso do CI, o servidor local, os testes), os quatro
 cargos entram, como antes.
 
+A entrada com chave de acesso. Entra-se no back office com uma chave de
+acesso (passkey) do próprio aparelho: o desbloqueio do ecrã, a impressão
+digital, o rosto ou o PIN, sem nome e sem palavra-passe
+(equipa-chaves.js:rotasChavesDaEntrada). A página de entrada tem «Entrar com a
+chave de acesso», por baixo «Perdi a minha chave de acesso», e, enquanto o
+Discord existir (até ao KAN-516), o /entrar do bot. Ninguém cria a sua entrada
+sozinho: a chave cria-se pela ligação de um convite do master, que diz para
+quem é e com que cargos, e entra logo (equipa-vista.js:paginaChave). Num ecrã
+sem chaves de acesso (o WebView da APK) as páginas dizem «Este ecrã não tem
+chaves de acesso. Abre o back office no browser ou na app instalada.». A
+sessão é a de sempre (o cookie, as 8 horas), revista na base em cada pedido
+(equipa.js:reverNaBase): um membro removido, uma chave removida ou um cargo
+que deixou de servir fecham-na já, e os cargos mudados seguem-na; com a base
+em baixo, não vale nesse pedido. A sessão do Discord de quem tem membro segue
+a base da mesma forma (equipa.js:seguirOMembro): removido, fecha e o /entrar
+do bot já não abre outra; os cargos são os que estão no Discord e na base. A
+chave fica
+presa ao host da equipa (equipa.rendorium.com, equipa-dev.rendorium.com): não
+serve na app nem noutro subdomínio. Todas as recusas dizem a mesma frase,
+«Esta chave de acesso não serve aqui.», e a razão vai para o rasto
+(equipa.recusado; equipa.chave.clone quando o contador recua). Os limites
+(lib/limites.js) são por IP: 30 entradas em 15 minutos (eqip:). De todos só há
+um alarme, que não tranca ninguém: mais de 300 recusas numa hora abrem o ticket
+de segurança (eqg:); e um teto largo para os desafios, 5000 por hora (eqdes:).
+Em produção e no dev, sem o EQUIPA_HOST, as chaves não abrem.
+
+A gestão da equipa. Os cargos da entrada com chave vivem na base
+(lib/equipa-membros.js, migração 0041), e só o master os muda: a secção Equipa,
+no fim da Plataforma, mostra cada membro com os cargos, as chaves e um convite
+por usar, e tem «Convidar», «Mudar os cargos», «Convidar outra vez» e
+«Remover». O convite é uma ligação de 24 horas que serve uma vez, mostrada uma
+só vez ao master para a mandar; na base fica só o hash. Os cargos que se
+atribuem são os do ambiente (no dev, master e dev; na produção, master, admin e
+suporte). Mudar ou remover pede o motivo e fica no rasto (equipa.cargos,
+equipa.membro.remover); o último master não se remove nem perde o cargo.
+«A tua chave de acesso», no fundo da barra lateral por cima da Documentação, é
+de toda a equipa: lista as tuas chaves (uma por aparelho), adiciona uma neste
+aparelho e remove a de um aparelho perdido, nunca a única forma de entrar.
+Cada chave diz como nasceu (pelo convite de quem, pela recuperação por email,
+no arranque, pelo próprio), ali e na secção Equipa. O master que hoje entra
+pelo Discord cria aí a primeira chave, e com ela o seu membro, ligado ao
+Discord e com os cargos que o Discord lhe dá (o arranque); um membro removido
+não volta por aí.
+
+A recuperação do master. «Perdi a minha chave de acesso» manda um email para
+um endereço fixo, o do segredo EQUIPA_RECUPERACAO_EMAIL (no dev,
+EQUIPA_RECUPERACAO_EMAIL_DEV), com uma ligação de 30 minutos que serve uma vez
+e cria uma chave nova para o master mais antigo da equipa; as chaves antigas
+ficam, para ele remover a do aparelho perdido. O pedido não tem nome nem
+endereço, e a página diz sempre a mesma frase, logo, antes de qualquer
+trabalho, haja ou não segredo, master, ligação viva ou limite. Enquanto a
+ligação enviada estiver por usar, não sai outra nem se apaga essa. Os limites:
+um pedido por hora por IP, três emails por hora e seis por dia, de todos
+(eqrecip:, eqrec:, eqrecd:). Sem o segredo, a secção Equipa diz que a recuperação
+não está configurada. Quem não é master recupera com um «Convidar outra vez»
+do master.
+
 Todas as páginas do back office apontam para o manifest próprio
 (/equipa/manifest.webmanifest) e para os ícones (/equipa/icone-192.png,
 /equipa/apple-touch-icon.png), a de entrada e a Documentação incluídas: quem
