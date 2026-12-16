@@ -6,7 +6,7 @@ import { dailyReport, usageFields, textoSemMarkdown, blocoDeCodigo } from './not
 import { lerAcessos, guardarAcessos, origemDoAcesso, excecoesDoMenu } from './acessos.js';
 import {
   PODEM_TUDO, SO_MASTER, PERMISSOES,
-  comoLista, nomeDoPapel, cor, catsDe, papeisDe,
+  comoLista, nomeDoPapel, cor, catsDe, papeisDe, entraNoAmbiente, recusaDoAmbiente,
 } from './lib/papeis.js';
 import { cargosDoMembro } from './lib/bot.js';
 import { enderecoDaEquipa } from './lib/endereco-unico.js';
@@ -558,13 +558,18 @@ async function cmdDocs(env, i, papeis) {
    do ambiente que responde (o EQUIPA_HOST do wrangler.toml,
    lib/endereco-unico.js:enderecoDaEquipa, KAN-467), por isso o bot de dev dá
    uma ligação para o equipa-dev e o de produção para o equipa.
+   Só a dá a quem tem um papel deste ambiente (lib/papeis.js:entraNoAmbiente,
+   KAN-509), e o bilhete leva todos os papéis da pessoa: um só-suporte no bot
+   do dev ouve onde pode entrar (lib/papeis.js:recusaDoAmbiente) e fica sem
+   ligação.
    Recebe: env — as variáveis de ambiente (a base do bilhete e o
    EQUIPA_HOST); i — a interação do Discord (traz quem chamou); papeis — a lista
    de papéis, do mais alto para o mais baixo; request — o pedido HTTP recebido
    (hoje fica por usar: o domínio sai do env).
    Devolve: promessa da resposta efémera com a ligação de uso único e o aviso
-   para não a partilhar. */
+   para não a partilhar, ou com a recusa que diz em que back office entra. */
 async function cmdEntrar(env, i, papeis, request) {
+  if (!entraNoAmbiente(env, papeis)) return reply(recusaDoAmbiente(env, papeis));
   const u = (i.member && i.member.user) || i.user || {};
   const pap = nomeDoPapel(papeis);
   const { criarBilhete } = await import('./equipa.js');

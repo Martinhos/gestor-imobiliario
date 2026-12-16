@@ -27,7 +27,7 @@
 
 import { json, err } from './lib/http.js';
 import { auditar } from './lib/auditoria.js';
-import { papeisDe } from './lib/papeis.js';
+import { papeisDe, papeisDoAmbiente, entraNoAmbiente, recusaDoAmbiente, nomeDoPapel } from './lib/papeis.js';
 import { cargosDoMembro } from './lib/bot.js';
 import { caminhoDaEquipa, hostDaEquipa, origemDaApp, origemDaEquipa } from './lib/endereco-unico.js';
 
@@ -231,6 +231,11 @@ export function escritaSemCliente(request, caminho) {
    sabia, e volta-se a perguntar um minuto depois. Uma sessão sem servidor
    guardado (das de antes disto) ou um worker sem token do bot não têm a quem
    perguntar, e valem até expirar.
+
+   Antes disso, em cada pedido, a regra dos ambientes (KAN-509,
+   lib/papeis.js:papeisDoAmbiente): a sessão vale só com os papéis deste
+   ambiente, e uma sem nenhum (aberta antes da regra, ou com um cargo que
+   deixou de servir aqui) cai já, com a linha na auditoria (largarSessao).
    Recebe: env — o ambiente do worker (usa env.SESSIONS; para a verificação,
    DISCORD_BOT_TOKEN, as listas DISCORD_* e env.DB para o rasto); request — o
    pedido, de onde sai o cookie.
@@ -247,12 +252,30 @@ export async function getEquipa(env, request) {
   } catch (e) {
     return null;
   }
+  const guardados = s.papeis || [s.papel];
+  if (!entraNoAmbiente(env, guardados)) {
+    await largarSessao(env, t, s, guardados, 'o cargo (' + nomeDoPapel(guardados) +
+      ') não entra no back office deste ambiente: sessão terminada');
+    return null;
+  }
   const visto = Math.max(s.verificadoEm || s.desde || 0, verificadas.get(t) || 0);
   if (Date.now() - visto >= INTERVALO_PAPEIS) {
     s = await reverPapeis(env, t, s);
     if (!s) return null;
   }
   return { token: t, ...s };
+}
+
+/* Fecha uma sessão de equipa que deixou de valer: apaga-a do KV e escreve a
+   saída na auditoria, com a razão (o padrão do reverPapeis).
+   Recebe: env — o ambiente do worker; token — o token da sessão; s — a
+   sessão, tal como está no KV; papeis — os papéis que ela tinha (para o
+   rasto); razao — o texto da auditoria.
+   Devolve: promessa de nada. */
+async function largarSessao(env, token, s, papeis, razao) {
+  verificadas.delete(token);
+  await env.SESSIONS.delete('equipa:' + token);
+  await auditar(env, { discordId: s.discordId, nome: s.nome, papeis }, 'equipa.sair', null, razao);
 }
 
 /* Pergunta ao Discord os cargos de quem tem esta sessão, e decide o que ela
@@ -278,12 +301,14 @@ async function reverPapeis(env, token, s) {
     return s;
   }
   const antes = s.papeis || [s.papel];
-  const papeis = c.saiu ? [] : papeisDe(env, { member: { user: { id: s.discordId }, roles: c.cargos } });
+  const todos = c.saiu ? [] : papeisDe(env, { member: { user: { id: s.discordId }, roles: c.cargos } });
+  // com um papel deste ambiente (KAN-509): cargos que só servem no outro back office também fecham a sessão
+  const papeis = papeisDoAmbiente(env, todos);
   if (!papeis.length) {
-    verificadas.delete(token);
-    await env.SESSIONS.delete('equipa:' + token);
-    await auditar(env, { discordId: s.discordId, nome: s.nome, papeis: antes }, 'equipa.sair', null,
-      c.saiu ? 'saiu do servidor de Discord: sessão terminada' : 'ficou sem cargo no Discord: sessão terminada');
+    await largarSessao(env, token, s, antes,
+      c.saiu ? 'saiu do servidor de Discord: sessão terminada'
+        : todos.length ? 'o cargo (' + nomeDoPapel(todos) + ') não entra no back office deste ambiente: sessão terminada'
+          : 'ficou sem cargo no Discord: sessão terminada');
     return null;
   }
   verificadas.set(token, agora);
@@ -359,6 +384,9 @@ async function servidoresDoBot(env) {
    primeiro servidor do bot onde é membro com algum papel. Os servidores
    perguntam-se ao mesmo tempo; quem não é membro, ou um servidor que não
    responde, não conta.
+   Só passa quem tem um papel deste ambiente (lib/papeis.js:papeisDoAmbiente,
+   KAN-509): no dev, o dev ou o master; quem só tem cargos de produção não
+   passa.
    Recebe: env — o ambiente do worker; discordId — o id de Discord da pessoa.
    Devolve: promessa de {guildId, papeis} (papeis do mais alto para o mais
    baixo, nunca vazio), ou de null sem papel, sem servidor ou sem resposta. */
@@ -368,7 +396,7 @@ async function papeisNosServidores(env, discordId) {
   for (let i = 0; i < servidores.length; i++) {
     const c = respostas[i];
     if (!c || c.saiu) continue;
-    const papeis = papeisDe(env, { member: { user: { id: discordId }, roles: c.cargos } });
+    const papeis = papeisDoAmbiente(env, papeisDe(env, { member: { user: { id: discordId }, roles: c.cargos } }));
     if (papeis.length) return { guildId: servidores[i], papeis };
   }
   return null;
@@ -401,8 +429,8 @@ async function papeisNosServidores(env, discordId) {
      SameSite=Lax e iria numa navegação vinda de fora, e nenhuma página de
      fora tem de abrir sessões de equipa em nome de ninguém (mesmo que só da
      própria pessoa). A pílula e o endereço escrito à mão passam;
-   · com a sessão de uma conta de teste com dono, e um papel de equipa
-     confirmado pelo Discord neste pedido;
+   · com a sessão de uma conta de teste com dono, e um papel de equipa do
+     dev (o dev ou o master, KAN-509) confirmado pelo Discord neste pedido;
    · e a sessão abre-se só com o rasto escrito: sem a linha da auditoria,
      o POST do /equipa/entrar não a abre.
    Ter saído antes não trava nada (ticket de QA ab76041d, MARCA_VELHA): o
@@ -515,6 +543,15 @@ export async function rotasEquipa(c) {
       const { paginaEntrada } = await import('./equipa-vista.js');
       return paginaEntrada(t, await verBilhete(env, t));
     }
+    /* A regra dos ambientes (KAN-509): o bilhete gasta-se, mas só abre
+       sessão com um papel deste back office. Um bilhete sem nenhum só
+       existe se foi feito antes da regra: o /entrar e a passagem já não os
+       dão. */
+    if (!entraNoAmbiente(env, b.papeis || [b.papel])) {
+      await auditar(env, { discordId: b.discordId, nome: b.nome, papeis: b.papeis || [b.papel] }, 'equipa.recusado', null,
+        'o cargo não entra no back office deste ambiente');
+      return recusaDeEntrada(recusaDoAmbiente(env, b.papeis || [b.papel]));
+    }
     /* cada entrada na ferramenta fica registada: é a porta dos dados
        pessoais. A da passagem do dev (entrarPelaSessaoDeTeste) leva a conta
        de teste por alvo e diz de onde veio, e sem a linha não abre. */
@@ -565,6 +602,18 @@ export async function rotasEquipa(c) {
   }
 
   return null;
+}
+
+/* A resposta do POST do /equipa/entrar a um bilhete cujo cargo não entra
+   neste back office: texto simples, sem guião nem estilos (a página da
+   ligação é do equipa-vista.js), com a frase que diz onde se entra.
+   Recebe: frase — o texto de lib/papeis.js:recusaDoAmbiente.
+   Devolve: a Response 403. */
+function recusaDeEntrada(frase) {
+  return new Response(frase + '\n', {
+    status: 403,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' },
+  });
 }
 
 /* --------------------- o host da equipa (KAN-467) ---------------------

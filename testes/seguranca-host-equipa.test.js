@@ -283,14 +283,15 @@ describe('no dev, a passagem da app de teste para o back office faz-se por um bi
   /* O dev publicado: a porta fechada, a chave do /test, o bot e as listas; o host da equipa. */
   const dev = () => ambiente({
     ENV_NAME: 'dev', PORTA_DEV: 'fechada', TESTE_CHAVE: 'chave-das-ligacoes', DISCORD_BOT_TOKEN: 'bot',
-    DISCORD_MASTER: 'ninguem', DISCORD_SUPORTE: 'cargo-suporte', EQUIPA_HOST: 'equipa-dev.rendorium.com', ASSETS,
+    DISCORD_MASTER: 'ninguem', DISCORD_DEVS: 'cargo-dev', EQUIPA_HOST: 'equipa-dev.rendorium.com', ASSETS,
   });
-  /* O Discord fingido: o bot num servidor, onde o dono tem o cargo de suporte. */
+  /* O Discord fingido: o bot num servidor, onde o dono tem o cargo de dev (no
+     dev só o dev e o master passam, KAN-509). */
   const discord = () => {
     globalThis.fetch = async (url) => {
       const u = String(url);
       if (u.endsWith('/users/@me/guilds')) return new Response(JSON.stringify([{ id: SERVIDOR }]), { status: 200 });
-      if (u.endsWith('/guilds/' + SERVIDOR + '/members/' + DONO)) return new Response(JSON.stringify({ roles: ['cargo-suporte'] }), { status: 200 });
+      if (u.endsWith('/guilds/' + SERVIDOR + '/members/' + DONO)) return new Response(JSON.stringify({ roles: ['cargo-dev'] }), { status: 200 });
       return new Response('{}', { status: 404 });
     };
   };

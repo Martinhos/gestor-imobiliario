@@ -162,7 +162,7 @@ describe('no dev, a sessão de teste de quem tem cargo abre o back office', () =
   test('a pílula › «Back office»: 303 com um bilhete para o /equipa/entrar, a página entra sozinha, a sessão no KV e a entrada na auditoria', async () => {
     const env = dev();
     const cookie = await entrarPeloTeste(env);
-    const vistos = discord({ cargos: { [SERVIDOR]: ['cargo-suporte'] } });
+    const vistos = discord({ cargos: { [SERVIDOR]: ['cargo-dev'] } });
 
     const r = await pedirAoWorker(env, '/equipa', { headers: Object.assign({ Cookie: cookie }, DA_PILULA) });
     assert.equal(r.status, 303);
@@ -187,8 +187,8 @@ describe('no dev, a sessão de teste de quem tem cargo abre o back office', () =
     assert.equal(s.peloTeste, true, 'veio da app de teste: o back office oferece a volta');
     assert.equal(s.discordId, DONO, 'em nome de quem pediu o /test');
     assert.equal(s.nome, 'Martinho', 'com o nome que a ligação trouxe');
-    assert.deepEqual(s.papeis, ['suporte'], 'com os cargos de agora no Discord');
-    assert.equal(s.papel, 'suporte');
+    assert.deepEqual(s.papeis, ['dev'], 'com os cargos de agora no Discord');
+    assert.equal(s.papel, 'dev');
     assert.equal(s.guildId, SERVIDOR, 'e o servidor onde os papéis se voltam a perguntar');
     assert.ok(s.desde > 0 && s.verificadoEm === s.desde, 'verificada agora');
     assert.ok(vistos.some((u) => u.endsWith('/users/@me/guilds')), 'perguntou ao Discord onde está o bot');
@@ -197,7 +197,7 @@ describe('no dev, a sessão de teste de quem tem cargo abre o back office', () =
     const [linha] = await entradas(env);
     const contaDeTeste = await env.DB.prepare("SELECT id FROM users WHERE test_owner = ?").bind(DONO).first();
     assert.equal(linha.quem, DONO);
-    assert.equal(linha.papel, 'suporte');
+    assert.equal(linha.papel, 'dev');
     assert.equal(linha.alvo, contaDeTeste.id, 'o alvo é a conta de teste de onde veio');
     assert.match(linha.detalhe, /sessão de teste do dev/, 'e diz de onde veio');
 
@@ -241,7 +241,7 @@ describe('no dev, a sessão de teste de quem tem cargo abre o back office', () =
   test('os papéis revêem-se de 15 em 15 minutos como numa entrada pelo Discord: sem o cargo, a sessão morre', async () => {
     const env = dev();
     const cookie = await entrarPeloTeste(env);
-    discord({ cargos: { [SERVIDOR]: ['cargo-suporte'] } });
+    discord({ cargos: { [SERVIDOR]: ['cargo-dev'] } });
     const { token } = await passar(env, cookie);
     const k = 'equipa:' + token;
     const s = JSON.parse(await env.SESSIONS.get(k));
@@ -293,7 +293,7 @@ describe('o que a sessão de teste não abre', () => {
     const env = dev();
     const normal = await conta(env, 'Ana');
     const semDono = await entrarPeloTeste(env, '');
-    const vistos = discord({ cargos: { [SERVIDOR]: ['cargo-suporte'] } });
+    const vistos = discord({ cargos: { [SERVIDOR]: ['cargo-dev'] } });
     await paginaDeEntrada(env, await pedirAoWorker(env, '/equipa', { headers: { Cookie: 'gi_session=' + normal.token } }), 'conta normal');
     await paginaDeEntrada(env, await pedirAoWorker(env, '/equipa/docs', { headers: { Cookie: 'gi_session=' + normal.token } }), 'conta normal, docs');
     await paginaDeEntrada(env, await pedirAoWorker(env, '/equipa', { headers: { Cookie: semDono } }), 'conta de teste sem dono');
@@ -314,7 +314,7 @@ describe('o que a sessão de teste não abre', () => {
       const lidas = [];
       const get = env.SESSIONS.get.bind(env.SESSIONS);
       env.SESSIONS.get = async (k) => { lidas.push(k); return get(k); };
-      const vistos = discord({ cargos: { [SERVIDOR]: ['cargo-suporte'] } });
+      const vistos = discord({ cargos: { [SERVIDOR]: ['cargo-dev'] } });
       for (const caminho of ['/equipa', '/equipa/', '/equipa/docs']) {
         await paginaDeEntrada(env, await pedirAoWorker(env, caminho, { headers: Object.assign({ Cookie: 'gi_session=' + token }, DA_PILULA) }),
           (nome || 'produção') + ' ' + caminho);
@@ -327,7 +327,7 @@ describe('o que a sessão de teste não abre', () => {
   test('a API do back office continua a pedir a sessão de equipa: com só a sessão de teste, 401', async () => {
     const env = dev();
     const cookie = await entrarPeloTeste(env);
-    const vistos = discord({ cargos: { [SERVIDOR]: ['cargo-suporte'] } });
+    const vistos = discord({ cargos: { [SERVIDOR]: ['cargo-dev'] } });
     for (const [method, caminho] of [['GET', '/api/equipa/eu'], ['GET', '/api/equipa/qa'], ['GET', '/api/equipa/pedidos'],
       ['POST', '/api/equipa/qa'], ['GET', '/api/equipa/sessoes-teste']]) {
       const r = await pedirAoWorker(env, caminho, { method, headers: { Cookie: cookie } });
@@ -341,7 +341,7 @@ describe('o que a sessão de teste não abre', () => {
   test('só a navegar: um POST ou um HEAD à página, ou uma navegação vinda de outro site, não abrem nada', async () => {
     const env = dev();
     const cookie = await entrarPeloTeste(env);
-    const vistos = discord({ cargos: { [SERVIDOR]: ['cargo-suporte'] } });
+    const vistos = discord({ cargos: { [SERVIDOR]: ['cargo-dev'] } });
     const casos = [
       ['POST', '/equipa', {}, 'um POST'],
       ['GET', '/equipa', { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'navigate' }, 'uma ligação de outro site'],
@@ -381,7 +381,7 @@ describe('o que a sessão de teste não abre', () => {
 
     const semBot = dev({ DISCORD_BOT_TOKEN: undefined });
     const outro = await entrarPeloTeste(semBot);
-    const vistos = discord({ cargos: { [SERVIDOR]: ['cargo-suporte'] } });
+    const vistos = discord({ cargos: { [SERVIDOR]: ['cargo-dev'] } });
     await paginaDeEntrada(semBot, await pedirAoWorker(semBot, '/equipa', { headers: { Cookie: outro } }), 'sem token do bot');
     assert.deepEqual(vistos.filter((u) => u.includes('/guilds')), [], 'sem token não há a quem perguntar');
   });
@@ -389,7 +389,7 @@ describe('o que a sessão de teste não abre', () => {
   test('sem a linha na auditoria não há sessão: o bilhete da passagem não a abre', async () => {
     const env = dev();
     const cookie = await entrarPeloTeste(env);
-    discord({ cargos: { [SERVIDOR]: ['cargo-suporte'] } });
+    discord({ cargos: { [SERVIDOR]: ['cargo-dev'] } });
     const prepare = env.DB.prepare.bind(env.DB);
     env.DB.prepare = (sql) => {
       if (/^INSERT INTO audit_log/.test(sql)) throw new Error('D1 em baixo');
@@ -425,7 +425,7 @@ describe('sair do back office do dev leva à app, e voltar entra logo', () => {
   test('sair e voltar ao /equipa com a sessão de teste abre outra sessão de equipa', async () => {
     const env = dev();
     const cookie = await entrarPeloTeste(env);
-    discord({ cargos: { [SERVIDOR]: ['cargo-suporte'] } });
+    discord({ cargos: { [SERVIDOR]: ['cargo-dev'] } });
     const s = await entrarESair(env, cookie);
     assert.equal(s.status, 200);
     assert.ok(cookiesDe(s).some((c) => new RegExp('^' + EQ + '=; .*Max-Age=0$').test(c)), 'o cookie da equipa sai, como sempre');
@@ -444,7 +444,7 @@ describe('sair do back office do dev leva à app, e voltar entra logo', () => {
   test('a marca velha de quem saiu já não trava, e manda-se apagar', async () => {
     const env = dev();
     const cookie = await entrarPeloTeste(env);
-    discord({ cargos: { [SERVIDOR]: ['cargo-suporte'] } });
+    discord({ cargos: { [SERVIDOR]: ['cargo-dev'] } });
     // a entrada pela sessão de teste com a marca: entra, e a marca sai
     const r = await pedirAoWorker(env, '/equipa', { headers: Object.assign({ Cookie: cookie + '; ' + MARCA }, DA_PILULA) });
     assert.equal(r.status, 303, 'entra mesmo com a marca');
@@ -462,7 +462,7 @@ describe('sair do back office do dev leva à app, e voltar entra logo', () => {
 
   test('sem sessão de teste, com a porta do dev fechada, o sair não diz para onde ir: recarrega-se', async () => {
     const env = dev();
-    const b = await criarBilhete(env, { discordId: DONO, nome: 'Martinho', papel: 'suporte', papeis: ['suporte'], guildId: SERVIDOR });
+    const b = await criarBilhete(env, { discordId: DONO, nome: 'Martinho', papel: 'dev', papeis: ['dev'], guildId: SERVIDOR });
     const f = new FormData();
     f.set('t', b.token);
     const e = await pedirAoWorker(env, '/equipa/entrar', { method: 'POST', body: f });
@@ -481,7 +481,7 @@ describe('sair do back office do dev leva à app, e voltar entra logo', () => {
     const { resposta } = await abrirLigacao(env, DONO, MARCA);
     assert.equal(resposta.status, 302);
     assert.deepEqual(marcasDe(resposta), [], 'a ligação do /test');
-    const b = await criarBilhete(env, { discordId: DONO, nome: 'Martinho', papel: 'suporte', papeis: ['suporte'], guildId: SERVIDOR });
+    const b = await criarBilhete(env, { discordId: DONO, nome: 'Martinho', papel: 'dev', papeis: ['dev'], guildId: SERVIDOR });
     const f = new FormData();
     f.set('t', b.token);
     const r = await pedirAoWorker(env, '/equipa/entrar', { method: 'POST', body: f, headers: { Cookie: MARCA } });

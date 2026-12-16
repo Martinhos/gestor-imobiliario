@@ -224,6 +224,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · O back office num host só dele (KAN-467)
 - 2026-12-14 · O perfil segue o gesto, não a partilha (KAN-463)
 - 2026-12-16 · A matriz de autorização (KAN-491)
+- 2026-12-16 · Cada cargo entra só no back office do seu ambiente (KAN-509)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6359,3 +6360,25 @@ dos modelos), e o que se prova sempre é que a base e o R2 ficam iguais. Os
 tickets de QA do dev são partilhados por quem testa (B lê, move e comenta os
 de A), como já dizia o testes/qa-servidor.test.js; só o DELETE de um
 comentário é de quem o escreveu.
+
+## 2026-12-16 · Cada cargo entra só no back office do seu ambiente (KAN-509)
+O back office do dev aceita o dev e o master; o de produção aceita o suporte,
+o admin e o master. Os cargos somam: entra quem tem pelo menos um cargo do
+ambiente, e a sessão leva todos os cargos da pessoa (um dev e suporte entra
+nos dois e, nos dois, vê o que os dois cargos veem). A regra vive numa função
+só, lib/papeis.js:papeisDoAmbiente (com entraNoAmbiente e recusaDoAmbiente),
+que recebe a lista de papéis e o env, e serve o /entrar do bot, o POST do
+/equipa/entrar, a passagem da sessão de teste do dev e cada pedido com sessão
+aberta (equipa.js:getEquipa, que fecha a sessão de um cargo que deixou de
+servir, com a linha equipa.sair na auditoria). Não sabe nada do Discord: serve
+também a entrada própria do KAN-514 e os outros comandos do bot (KAN-508). Um
+ENV_NAME que não é o dev nem vazio (o percurso do CI, o servidor local, os
+testes) aceita os quatro cargos, como antes.
+
+Porquê (Martinho, 2026-12-11, épico KAN-500): «o dev só entra no back office
+do dev; o suporte e o admin só no de produção; o master em tudo; quem tem o
+cargo de dev e outro entra nos dois». A 2026-12-15 decidiu que a sessão leva
+todos os cargos (e não só os do ambiente) e aceitou as perdas de quem tem um
+só cargo: o só-suporte deixa de ver, no dev, os pedidos das contas de teste,
+e o só-dev deixa de ver, na produção, os erros. O KAN-507, o KAN-504 e o
+KAN-501 cobrem-nas.
