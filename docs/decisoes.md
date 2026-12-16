@@ -231,6 +231,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-16 · Os componentes escapam o texto que recebem (KAN-535)
 - 2026-12-16 · O ecrã «Confirma o teu email» deixa proteger a conta (KAN-537)
 - 2026-12-16 · O Lab deixa uma conta de teste com o email por confirmar (KAN-537)
+- 2026-12-16 · O Semgrep CE no CI, com as regras no repositório (KAN-477)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6487,3 +6488,28 @@ tem; uma conta de teste com a palavra-passe que alguém lhe deu conta como
 qualquer outra, para o /api/me, apagar a conta, recusar os termos e mudar a
 palavra-passe. Uma com o hash ao acaso define uma palavra-passe sem dar a
 atual, como uma só Google; numa conta normal nada muda.
+
+## 2026-12-16 · O Semgrep CE no CI, com as regras no repositório (KAN-477)
+O gitleaks só procura segredos. O passo «Análise estática de segurança
+(Semgrep)» do testes.yml, logo a seguir a ele, corre o semgrep --test das
+regras e a varredura da árvore, e trava com qualquer achado e com uma regra
+que desiste de um ficheiro por tempo, que seria um verde falso.
+
+A imagem oficial vai fixada pela versão e pelo digest do índice das
+plataformas (semgrep/semgrep:1.188.0@sha256:6b97…80c8), como os binários do
+gitleaks e do actionlint, e não o pacote do PyPI, que só ficava fixo ao byte
+com o hash de cada dependência. O contentor corre sem rede, com o repositório
+só para leitura e sem métricas: nada de semgrep login nem de regras do
+registo, e o código não sai do runner.
+
+As regras vivem em .semgrep/: as da casa em casa/ (o valor de um registo cru
+no HTML, o XSS do KAN-462; o SQL da D1 montado com texto; o redirecionamento
+para um endereço do pedido; as mensagens sem origem; o código feito de
+texto) e sete do conjunto público em publicas/, copiadas sem alterações do
+semgrep-rules (commit bcee624), com a origem e a licença. Cada regra tem os
+seus casos, um que acusa e um que não, e o padrão do KAN-462 está lá tal como
+estava antes da correção. A primeira leitura deu 54 achados: um verdadeiro,
+o aumento anual das Definições cru no formulário do contrato (corrigido no
+KAN-535), e 53 falsos, calados pela forma da regra ou por uma exceção com o
+nome da função e a razão no cabeçalho da regra. Nenhum nosemgrep no código.
+Custa uns 40 s a varrer, mais o puxar da imagem.

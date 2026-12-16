@@ -1,0 +1,21 @@
+# O que a varredura do Semgrep (testes.yml, «Análise estática de segurança»)
+# não lê, e porquê. Com este ficheiro, o Semgrep deixa de usar a lista dele:
+# o que fica de fora está todo aqui.
+
+# o que o git não segue (node_modules, .wrangler, o docs-gerados.js, .unlazy…)
+:include .gitignore
+
+# as regras e os casos delas: os casos «ruleid» são o padrão perigoso de
+# propósito, e correm no semgrep --test, não na varredura
+.semgrep/
+
+# os testes escrevem de propósito as cargas que a app tem de travar (o HTML
+# envenenado do KAN-462, SQL e endereços de prova); o que eles provam corre na
+# bateria, não em produção
+testes/
+
+# sem JavaScript que chegue a uma pessoa: a documentação, a infraestrutura e o
+# invólucro Android (Java/Kotlin; as regras daqui são de JavaScript)
+docs/
+terraform/
+android/

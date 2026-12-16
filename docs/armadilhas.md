@@ -881,3 +881,19 @@ O headless shell do Playwright (chromium_headless_shell-1234) não tem o gestor 
 Page.getInstallabilityErrors dá a lista vazia para qualquer página, mesmo sem manifest. A instalabilidade prova-se no
 Chromium inteiro (chromium-1234/chrome-win64/chrome.exe) em --headless=new, num contexto persistente (num contexto normal
 do Playwright acusa in-incognito).
+
+## O Semgrep CE não segue um valor de uma função para outra
+A versão grátis do Semgrep só olha para dentro de cada função: um registo passado a uma função que o escreve cru (a forma
+do ctKv no KAN-462, `<b>${v}</b>`) não se vê. As regras da casa (.semgrep/casa/) apanham as formas locais (value="…", um id
+ou um data-click, o dec(), o innerHTML); o resto continua a ser dos testes de XSS (testes/seguranca-xss.test.js) e da
+revisão.
+
+## O Semgrep lê «?.5» como encadeamento opcional
+O analisador de JavaScript do Semgrep tropeça num número sem o zero depois de um «?» (`a<2?.5:b`): lê o «?.» como
+encadeamento opcional e deixa o ficheiro «lido em parte», sem acusar o resto. Escreve-se `0.5` (o web/app/graficos.js
+tinha um, corrigido no KAN-477).
+
+## Uma exceção numa regra do Semgrep vai com um caso
+Calar um falso alarme do Semgrep faz-se na regra (.semgrep/casa/), pela forma ou pelo nome da função com a razão no
+cabeçalho, nunca com um nosemgrep no código: o testes/seguranca-semgrep.test.js chumba um nosemgrep. A exceção leva um
+caso `ok:` no .js ao lado da regra, e o semgrep --test do CI chumba se ela calar um caso `ruleid:` que lá esteja.
