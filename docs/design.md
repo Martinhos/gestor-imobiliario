@@ -11051,7 +11051,10 @@ Um componente que recebe HTML de propósito di-lo no nome da opção e no
 comentário, como o hint do fileBlock (componentes.js:fileBlock); o dec()
 formata, mas não escapa. Um atributo leva esc() mesmo quando o valor vem do
 código, como o id de um cartão da Visão geral (painel-geral.js:vgCard) e o
-type de um campo dos filtros (vistas.js:lfCampoNaGrelha).
+type de um campo dos filtros (vistas.js:lfCampoNaGrelha). Os valores das
+Definições também são de quem usa: são um registo, e uma cópia importada
+pode trazê-los com HTML, por isso o aumento anual e o imposto do selo entram
+pelo esc(dec(…)) (contrato.js:ctBody, imovel.js:loanSect).
 
 Não se cria um object URL sem quem o revogue: a descarga revoga a anterior
 (web/app/anexos.js:descarregarBlob), a imagem aberta revoga o dela ao fechar,

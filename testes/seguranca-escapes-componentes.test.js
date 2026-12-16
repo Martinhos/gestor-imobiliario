@@ -4,7 +4,10 @@
 // - componentes.js:fold — o título e o resumo da dobra saem como texto;
 // - graficos.js:legend — o valor e a percentagem da legenda saem como texto;
 // - painel-geral.js:vgCard — o id do cartão passa pelo esc();
-// - vistas.js:lfCampoNaGrelha — o type do campo de data ou de hora passa pelo esc().
+// - vistas.js:lfCampoNaGrelha — o type do campo de data ou de hora passa pelo esc();
+// - os valores das Definições (o aumento anual, o imposto do selo) passam pelo
+//   esc() onde entram no HTML: as definições são um registo, e uma cópia
+//   importada pode trazê-las com HTML (a varredura do Semgrep, KAN-477).
 //
 // E o que já se via continua igual: quem escapava antes de chamar o fold
 // deixou de o fazer (os dados registais do imóvel e o NIF do inquilino), e um
@@ -68,5 +71,22 @@ describe('KAN-535: os componentes escapam o que recebem', () => {
     app.perForm = app.normPerson({ name: 'Ana', nif: MAU });
     SEM_CARGA(app.personBody(), 'personBody');
     assert.doesNotMatch(app.personBody(), /&amp;quot;|&amp;lt;/, 'o NIF não sai escapado duas vezes');
+  });
+
+  test('os valores das Definições entram no HTML escapados', () => {
+    limpar(app);
+    app.db.settings.growth = MAU;
+    app.db.settings.stampPct = MAU;
+    const credito = app.loanSect({ id: 'L1', stampTax: true }, 0);
+    SEM_CARGA(credito, 'loanSect');
+    assert.match(credito, /imposto do selo sobre os juros \(&quot;&gt;&lt;img/);
+    app.cForm = { id: 'C1' };
+    const contrato = app.ctBody();
+    SEM_CARGA(contrato, 'ctBody');
+    assert.match(contrato, /placeholder="Ex: &quot;&gt;&lt;img/, 'o placeholder do aumento anual');
+    assert.match(contrato, /Aumento em branco: &quot;&gt;&lt;img/, 'a dica do aumento anual');
+    for (const ficheiro of fs.readdirSync(path.join(AQUI, '..', 'web', 'app')).filter((n) => n.endsWith('.js'))) {
+      assert.doesNotMatch(ler(ficheiro), /\$\{dec\(db\.settings\./, ficheiro + ': um valor das Definições entra cru');
+    }
   });
 });

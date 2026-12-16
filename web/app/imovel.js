@@ -1837,7 +1837,7 @@ function loanSect(l,i){
       <label${fineMarca(l,'amortFeeVar')}>Comissão amort. — taxa variável (%)<input id="l_fvar_${lid}" type="text" inputmode="decimal" value="${l.amortFeeVar!=null?esc(dec(l.amortFeeVar)):''}" placeholder="Opcional" autocomplete="off" data-input="liveLoan('${lq}')"></label></div>`:''}
     ${loanProdSect(l)}
     <label class="check"><input type="checkbox" role="switch" id="l_stamp_${lid}" ${l.stampTax?'checked':''} data-change="toggleStamp('${lq}')">
-      Pagar imposto do selo sobre os juros (${dec(db.settings.stampPct??4)}%)</label>
+      Pagar imposto do selo sobre os juros (${esc(dec(db.settings.stampPct??4))}%)</label>
     <div class="hint u-mt-n4px">Créditos mais antigos podem não o ter. Desliga se a tua prestação não o inclui.</div>
     <div class="card u-bg-v-tint" id="loanBox_${lid}">${loanBox(l)}</div>
     ${fileBlock('FINE e outros documentos',l.files||[],'l_filein_'+l.id,'loanAddFiles','delLoanFile',
@@ -2389,7 +2389,7 @@ function loanBox(l){
   return `<div class="stat u-pt-0"><span>Prestação mensal</span><b class="u-fs-16px">${euro2(c.total)}</b></div>${hoje}
     <div class="stat"><span>Capital</span><b>${euro2(c.principal)}</b></div>
     <div class="stat"><span>Juros</span><b>${euro2(c.interest)}</b></div>
-    ${l.stampTax?`<div class="stat"><span>Imposto do selo (${dec(db.settings.stampPct??4)}% dos juros)</span><b>${euro2(c.stamp)}</b></div>`:''}${extra}
+    ${l.stampTax?`<div class="stat"><span>Imposto do selo (${esc(dec(db.settings.stampPct??4))}% dos juros)</span><b>${euro2(c.stamp)}</b></div>`:''}${extra}
     <div class="stat u-b-0"><span>Custo total do crédito</span><b class="neg">${euro(a.totInt+a.totStamp)}</b></div>
     <div class="hint">${esc(rateLabel(l))} · ${c.n} prestações por pagar</div>`;
 }

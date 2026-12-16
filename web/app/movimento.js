@@ -2073,7 +2073,7 @@ function loanHint(){
       <button class="btn sm${t._splitTouched?'':' u-d-none'} u-fx-0-0-auto u-p-6px-9px" id="lh_reset" data-toca="rascunho" data-click="onLoanReset()" title="Repor a prestação calculada na hipoteca">${ic('clock',14)} Repor</button></div>
     <div class="stat u-ai-center"><span>Juros (€)</span>
       <input class="statin" id="t_int" type="text" inputmode="decimal" value="${esc(dec(int.toFixed(2)))}" data-input="onLoanSplit('int')" autocomplete="off"></div>
-    <div class="stat u-ai-center"><span>Imposto do selo (${dec(db.settings.stampPct??4)}%)</span><b id="lh_stamp">${euro2(st)}</b></div>
+    <div class="stat u-ai-center"><span>Imposto do selo (${esc(dec(db.settings.stampPct??4))}%)</span><b id="lh_stamp">${euro2(st)}</b></div>
     <div class="stat u-b-0 u-ai-center"><span>Abate ao capital (€)</span>
       <input class="statin pos" id="t_cap" type="text" inputmode="decimal" value="${esc(dec(Math.max(0,cap).toFixed(2)))}" data-input="onLoanSplit('cap')" autocomplete="off"></div>
     <div class="hint" id="loanLeft">${loanLeftTxt(l,int,st,cap,0,amt,avail)}</div></div>`;
