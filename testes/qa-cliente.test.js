@@ -174,6 +174,9 @@ describe('a pílula só fora de produção', () => {
     try {
       app.qaBackOffice();
       assert.equal(app.location.href, '/equipa', 'o Back office abre o /equipa, neste separador');
+      // a app instalada do back office (KAN-512) abre-se pelo 303 desta navegação: na
+      // APK 33.0 pela MainActivity, no browser pelo próprio browser; nada de outra janela
+      assert.doesNotMatch(String(app.qaBackOffice), /window\.open|Android\./, 'sem separador novo nem ponte');
       app.qaVerMontra();
       assert.equal(app.location.href, '/montra', 'e o Ver a montra continua');
     } finally { app.location.href = antes; }

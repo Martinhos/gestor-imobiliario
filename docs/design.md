@@ -9171,6 +9171,17 @@ minutos de cache; sem ele, o 404 seco da porta, sem cache, para o Android não
 guardar a falta. Uma falha a tirar a impressão não impede a app de sair: o
 deploy avisa no resumo e o caminho fica em 404 até ao deploy seguinte.
 
+No sentido contrário, da APK para o back office: com a app do back office
+instalada, a APK abre-a em vez de carregar o back office no WebView
+(MainActivity.abrirNaAppDaEquipa, APK 33.0). Só na página principal, só no
+host da equipa e só vinda de outro host: dentro do back office aberto no
+WebView, as idas ficam lá. Há PWA quando uma app que não é browser declara o
+host da equipa (vista pelo `<queries>` do manifesto, com o `hostEquipa` do
+flavor). O primeiro caminho, só no Android 12+, é o intent sem pacote, que o
+Android só lança na app aprovada para o domínio; o segundo, o browser dono da
+PWA, verificado pelo certificado. O que a PWA declara só escolhe entre os dois
+browsers verificados, e nunca recebe o endereço diretamente.
+
 ## O servidor MCP e a página /assistentes
 
 ### O que o servidor responde
@@ -9458,7 +9469,18 @@ diz-o nos dados da pílula, QA_EQUIPA.app, com a porta do dev para o /;
 sem ela o menu fica só com os tickets, para não oferecer um botão que dá
 404), sem «Back office». «Ver a montra», «Voltar à
 app» e «Back office» abrem no mesmo separador — na APK de dev, no mesmo
-WebView, que leva o cookie e não tem barra de endereços. No dev, o «Back
+WebView, que leva o cookie e não tem barra de endereços. A exceção é o «Back
+office» com a app do back office instalada (a PWA «Rendorium Equipa DEV»): o
+303 do /equipa para o host da equipa abre-a. No browser é o browser que o
+decide, numa navegação deste separador com o toque (cloud/qa.js:qaBackOffice);
+na APK 33.0+, a MainActivity apanha esse 303 antes de o carregar e entrega-o
+à PWA (android/README.md, «O back office: a app instalada dele»). Como o
+endereço leva o bilhete de uso único da sessão de teste, só o entrega a um
+destino verificado: no Android 12+, a app que o Android aprovou para o domínio
+(FLAG_ACTIVITY_REQUIRE_NON_BROWSER com FLAG_ACTIVITY_REQUIRE_DEFAULT); senão, o
+browser que criou a PWA (o Chrome ou o Samsung Internet, com o certificado
+conferido pelo SHA-256), que a abre ele. Sem PWA, no Android 10 e 11, ou sem
+destino verificado, o back office abre no WebView, como antes. No dev, o «Back
 office» entra sem o /entrar: uma página do back office sem sessão de equipa,
 aberta com a sessão de uma conta de teste, abre uma sessão de equipa em nome
 de quem pediu a ligação do /test, com os cargos que o Discord lhe dá nesse

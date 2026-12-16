@@ -942,3 +942,7 @@ tinha um, corrigido no KAN-477).
 Calar um falso alarme do Semgrep faz-se na regra (.semgrep/casa/), pela forma ou pelo nome da função com a razão no
 cabeçalho, nunca com um nosemgrep no código: o testes/seguranca-semgrep.test.js chumba um nosemgrep. A exceção leva um
 caso `ok:` no .js ao lado da regra, e o semgrep --test do CI chumba se ela calar um caso `ruleid:` que lá esteja.
+
+## Uma PWA instalada não recebe as ligações de outra app no Android 12+
+
+Instalada pelo Chrome ou pelo Samsung Internet, uma PWA é uma WebAPK, com intent filters para o scope dela. As WebAPK não são apps verificadas (o assetlinks.json não as pode listar: a chave é do servidor que as cria), e no Android 12+ um web intent genérico só vai para uma app aprovada para o domínio. Por isso um `startActivity` com o URL vai para o browser predefinido, e não para a PWA. Só a abre quem a pessoa aprovou à mão (*Definições › Apps › <PWA> › Abrir por predefinição › Abrir ligações suportadas*), ou o próprio browser: o Chrome abre a WebAPK dele quando o intent lhe chega. O `setPackage` para a WebAPK salta a aprovação, e não se usa com um endereço que leva uma credencial: a APK não consegue verificar a assinatura da WebAPK (a do Samsung nem é pública), e qualquer app pode declarar o host. Foi o KAN-512 (APK 33.0, MainActivity.abrirNaAppDaEquipa).

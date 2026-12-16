@@ -379,7 +379,7 @@ describe('a configuração dos dois ambientes', () => {
 
   test('a APK 32.0: o host da equipa de cada flavor fica dentro da WebView, como o da app', () => {
     const g = ler('android/app/build.gradle');
-    assert.match(g, /versionName "32\.0"/);
+    assert.match(g, /versionName "(3[2-9]|[4-9]\d)\.\d+"/, 'a 32.0 ou mais');
     const sabores = g.slice(g.indexOf('productFlavors {'));
     const flavor = (nome) => sabores.slice(sabores.indexOf(nome + ' {'), sabores.indexOf('}', sabores.indexOf(nome + ' {')));
     assert.match(flavor('producao'), /buildConfigField 'String', 'HOST_EQUIPA', '"equipa\.rendorium\.com"'/);

@@ -4,7 +4,10 @@ import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.CancellationSignal;
@@ -48,6 +51,8 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -70,6 +75,20 @@ public class MainActivity extends Activity {
     // fica também dentro da WebView, como a app; o resto abre fora.
     private static final String HOST_EQUIPA = BuildConfig.HOST_EQUIPA;
     private static final String START_URL = "https://" + HOST + "/";
+
+    // A app instalada do back office (a PWA «Rendorium Equipa», KAN-512, APK
+    // 33.0): quem vem da app para o back office abre-a, se ela existir. O
+    // endereco leva o bilhete de uso unico da sessao de teste, por isso so
+    // segue para um destino verificado: o browser dono da PWA, conferido pela
+    // impressao SHA-256 do certificado (a lista de browsers privilegiados da
+    // Google, gstatic.com/gpm-passkeys-privileged-apps/apps.json), ou a app
+    // que o proprio Android aprovou para o dominio. A chave de metadados e a
+    // que as WebAPK do Chromium declaram com o pacote do browser que as criou.
+    private static final String META_NAVEGADOR_DA_PWA = "org.chromium.webapk.shell_apk.runtimeHost";
+    private static final String[][] NAVEGADORES_CONHECIDOS = {
+        { "com.android.chrome", "F0FD6C5B410F25CB25C3B53346C8972FAE30F8EE7411DF910480AD6B2D60DB83" },
+        { "com.sec.android.app.sbrowser", "34DF0E7A9F1CF1892E45C056B4973CD81CCF148A4050D11AEA4AC5A65F900A42" },
+    };
 
     // As ligações do /test do Discord (https://<HOST>/t/entrar?…) são a única
     // porta do dev sem sessão: abri-las no WebView deixa nele o cookie da conta
@@ -227,6 +246,11 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri u = req.getUrl();
+                // da app para o back office (o 303 do bilhete incluido): primeiro
+                // a app instalada dele (KAN-512); sem ela, fica na WebView
+                if (req.isForMainFrame() && eDoBackOffice(u, HOST_EQUIPA)
+                        && !HOST_EQUIPA.equals(hostDe(v.getUrl()))
+                        && abrirNaAppDaEquipa(u)) return true;
                 // a app e o back office do ambiente ficam dentro do site
                 if (HOST.equals(u.getHost()) || HOST_EQUIPA.equals(u.getHost())) return false;
                 try {
@@ -334,6 +358,172 @@ public class MainActivity extends Activity {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /* ---- a app instalada do back office (KAN-512, APK 33.0) ----
+       O botao «Back office» da pilula abre o /equipa da app, que responde com
+       um 303 para o host da equipa (no dev, com o bilhete de uso unico da
+       sessao de teste no endereco). A PWA instalada usa os cookies do browser
+       e nao os da WebView, por isso e esse endereco, com o bilhete, que tem de
+       lhe chegar. Nunca a uma app qualquer que declare o host: uma app
+       maliciosa podia declara-lo e apanhar o bilhete. So no Android 12+, e so
+       quando ha sinal de uma PWA (uma app que nao e browser declara o host):
+         1. O intent sem pacote, com FLAG_ACTIVITY_REQUIRE_NON_BROWSER e
+            FLAG_ACTIVITY_REQUIRE_DEFAULT. O sistema so o lanca numa app que
+            nao seja um browser e que seja a aprovada para o dominio:
+            verificada pelo assetlinks.json (que e nosso) ou escolhida a mao
+            pela pessoa em Abrir por predefinicao. Sem ela, nao lanca nada.
+         2. O browser dono da PWA (Chrome ou Samsung Internet), com o pacote
+            fixo e o certificado conferido. Ele e que decide abrir a PWA: o
+            Chrome verifica a assinatura da WebAPK dele, e no Android 12+
+            abre-a para um intent que lhe chega (as WebAPK nao sao apps
+            verificadas). Se nao abrir, abre o endereco num separador dele.
+         3. Sem PWA, no Android 10 e 11 (sem a aprovacao de dominio), ou sem
+            destino verificado: fica na WebView, como desde a APK 32.0.
+       O endereco nunca vai para o registo, para a consola nem para um Toast. */
+
+    /**
+     * O endereco e do back office deste flavor? https, o host igual, sem
+     * utilizador nem porta. Funcao pura.
+     */
+    static boolean eDoBackOffice(Uri u, String hostEquipa) {
+        return u != null && hostEquipa != null
+                && "https".equals(u.getScheme())
+                && hostEquipa.equals(u.getHost())
+                && u.getUserInfo() == null
+                && u.getPort() == -1;
+    }
+
+    /** O host de um endereco em texto, ou null (sem endereco, ou sem host). Funcao pura. */
+    static String hostDe(String url) {
+        if (url == null) return null;
+        try {
+            return Uri.parse(url).getHost();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Entrega o endereco do back office a app instalada dele, pelos dois
+     * caminhos verificados (ver acima).
+     * Devolve true quando a entregou (a WebView nao o carrega), false para o
+     * carregar na WebView, como sem a PWA.
+     */
+    private boolean abrirNaAppDaEquipa(Uri u) {
+        // Android 10 e 11: sem a aprovacao de dominio, uma app nao verificada
+        // sozinha a declarar o host recebia o intent: fica na WebView
+        if (android.os.Build.VERSION.SDK_INT < 31) return false;
+        PackageManager pm = getPackageManager();
+        List<String> pwas = pwasDoEndereco(pm, u);
+        if (pwas.isEmpty()) return false;  // sem app instalada para o host: fica na WebView
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, u);
+            i.addCategory(Intent.CATEGORY_BROWSABLE);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER
+                    | Intent.FLAG_ACTIVITY_REQUIRE_DEFAULT);
+            startActivity(i);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException semPredefinida) {
+            // nenhuma app aprovada para o dominio: segue para o browser dono da PWA
+        }
+        String navegador = navegadorDaPwa(pm, pwas, u);
+        if (navegador == null) return false;
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, u);
+            i.addCategory(Intent.CATEGORY_BROWSABLE);
+            i.setPackage(navegador);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException naoAbriu) {
+            return false;
+        }
+    }
+
+    /**
+     * Os pacotes das apps instaladas que declaram este endereco com o host
+     * (as PWA instaladas, e qualquer outra app que o diga): um filtro com
+     * host, ao contrario do de um browser, que apanha todos. Esta APK fica
+     * de fora. Ve-as pelo <queries> do manifesto.
+     */
+    private List<String> pwasDoEndereco(PackageManager pm, Uri u) {
+        List<String> pacotes = new ArrayList<>();
+        Intent ver = new Intent(Intent.ACTION_VIEW, u);
+        ver.addCategory(Intent.CATEGORY_BROWSABLE);
+        List<ResolveInfo> lista;
+        try {
+            lista = pm.queryIntentActivities(ver, PackageManager.MATCH_ALL | PackageManager.GET_RESOLVED_FILTER);
+        } catch (RuntimeException e) {
+            return pacotes;
+        }
+        for (ResolveInfo ri : lista) {
+            if (ri == null || ri.activityInfo == null || ri.filter == null) continue;
+            if (ri.filter.countDataAuthorities() == 0) continue;  // um browser
+            String p = ri.activityInfo.packageName;
+            if (p == null || p.equals(getPackageName()) || pacotes.contains(p)) continue;
+            pacotes.add(p);
+        }
+        return pacotes;
+    }
+
+    /**
+     * O browser a quem entregar o endereco: o que a PWA diz que a criou (a
+     * chave runtimeHost das WebAPK), ou, sem ela, o browser que o Android usa
+     * para o endereco. Em ambos os casos, so um dos NAVEGADORES_CONHECIDOS
+     * com o certificado conferido: o que a PWA declara nao e de confianca,
+     * o certificado do browser e.
+     * Devolve: o pacote do browser, ou null.
+     */
+    private String navegadorDaPwa(PackageManager pm, List<String> pwas, Uri u) {
+        for (String p : pwas) {
+            try {
+                ApplicationInfo ai = pm.getApplicationInfo(p, PackageManager.GET_META_DATA);
+                String n = ai.metaData == null ? null : ai.metaData.getString(META_NAVEGADOR_DA_PWA);
+                if (navegadorVerificado(pm, n)) return n;
+            } catch (PackageManager.NameNotFoundException | RuntimeException ignorada) {
+                // sem a chave, ou a app saiu entretanto: tenta-se o browser do Android
+            }
+        }
+        try {
+            Intent ver = new Intent(Intent.ACTION_VIEW, u);
+            ver.addCategory(Intent.CATEGORY_BROWSABLE);
+            ResolveInfo ri = pm.resolveActivity(ver, PackageManager.MATCH_DEFAULT_ONLY);
+            String n = ri == null || ri.activityInfo == null ? null : ri.activityInfo.packageName;
+            return navegadorVerificado(pm, n) ? n : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * O pacote e um dos NAVEGADORES_CONHECIDOS, instalado e assinado com o
+     * certificado da lista (o SHA-256)? Outro pacote, ou o mesmo nome com
+     * outra assinatura, nao.
+     */
+    private static boolean navegadorVerificado(PackageManager pm, String pacote) {
+        if (pacote == null) return false;
+        for (String[] nav : NAVEGADORES_CONHECIDOS) {
+            if (!nav[0].equals(pacote)) continue;
+            byte[] impressao = bytesDoHex(nav[1]);
+            return impressao != null
+                    && pm.hasSigningCertificate(pacote, impressao, PackageManager.CERT_INPUT_SHA256);
+        }
+        return false;
+    }
+
+    /** Os bytes de um texto hexadecimal (dois carateres por byte), ou null se nao o e. Funcao pura. */
+    static byte[] bytesDoHex(String hex) {
+        if (hex == null || hex.length() % 2 != 0) return null;
+        byte[] b = new byte[hex.length() / 2];
+        for (int i = 0; i < b.length; i++) {
+            int alto = Character.digit(hex.charAt(2 * i), 16);
+            int baixo = Character.digit(hex.charAt(2 * i + 1), 16);
+            if (alto < 0 || baixo < 0) return null;
+            b[i] = (byte) ((alto << 4) | baixo);
+        }
+        return b;
     }
 
     // singleTask: com a app aberta, a ligacao seguinte chega aqui e nao ao onCreate.

@@ -43,8 +43,8 @@ android {
         applicationId "pt.gestorimobiliario.app"
         minSdk 29          // Android 10+
         targetSdk 35
-        versionCode 28
-        versionName "32.0"
+        versionCode 29
+        versionName "33.0"
     }
 
     // O endereco que a MainActivity carrega vem daqui (BuildConfig.HOST), um
@@ -94,7 +94,10 @@ android {
     // O HOST_EQUIPA e o back office do mesmo ambiente (KAN-467, APK 32.0): vive
     // num host so dele, fora da origem da app, e a equipa usa-o dentro da APK
     // de dev. A MainActivity deixa-o ficar dentro da WebView, como o HOST; o
-    // worker tem o mesmo nome no EQUIPA_HOST do wrangler.toml.
+    // worker tem o mesmo nome no EQUIPA_HOST do wrangler.toml. O hostEquipa do
+    // manifesto e o mesmo host: o <queries> deixa a app ver a PWA instalada
+    // do back office, que a MainActivity abre em vez da WebView (KAN-512,
+    // APK 33.0).
     //
     // O INSPECIONAVEL liga a depuracao da WebView (o chrome://inspect pelo
     // adb), so no dev: ha piscares que so o telemovel mostra (KAN-245), e
@@ -109,6 +112,7 @@ android {
             buildConfigField 'String', 'ESQUEMA_GOOGLE', '"rendorium"'
             buildConfigField 'boolean', 'INSPECIONAVEL', 'false'
             manifestPlaceholders = [esquemaGoogle: 'rendorium']
+            manifestPlaceholders += [hostEquipa: 'equipa.rendorium.com']
             if (temChave) signingConfig signingConfigs.fixa
         }
         dev {
@@ -120,6 +124,7 @@ android {
             buildConfigField 'String', 'ESQUEMA_GOOGLE', '"rendorium-dev"'
             buildConfigField 'boolean', 'INSPECIONAVEL', 'true'
             manifestPlaceholders = [esquemaGoogle: 'rendorium-dev']
+            manifestPlaceholders += [hostEquipa: 'equipa-dev.rendorium.com']
             // com chave de dev assina com ela; sem ela cai na fixa (ver acima)
             if (temChaveDev) signingConfig signingConfigs.dev
             else if (temChave) signingConfig signingConfigs.fixa

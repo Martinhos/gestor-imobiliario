@@ -38,9 +38,9 @@ uma carrega o seu domínio. O que as distingue é o *product flavor* (dimensão
 | Nome | Rendorium | Rendorium DEV |
 | Ícone | casa a branco sobre cobalto liso (`#2952D9`, a cor da marca) | casa a branco sobre âmbar, com «DEV» por baixo |
 | `HOST` (`BuildConfig.HOST`) | `app.rendorium.com` | `dev.rendorium.com` |
-| `HOST_EQUIPA` (`BuildConfig.HOST_EQUIPA`, desde a 32.0) — o back office, que também fica dentro da WebView | `equipa.rendorium.com` | `equipa-dev.rendorium.com` |
+| `HOST_EQUIPA` (`BuildConfig.HOST_EQUIPA`, desde a 32.0, e `hostEquipa` do manifesto, desde a 33.0) — o back office: abre a app instalada dele, e sem ela fica dentro da WebView (ver [O back office](#o-back-office-a-app-instalada-dele)) | `equipa.rendorium.com` | `equipa-dev.rendorium.com` |
 | `ESQUEMA_GOOGLE` (`BuildConfig` e `esquemaGoogle` do manifesto) | `rendorium` | `rendorium-dev` |
-| `versionName` | `32.0` | `32.0-dev` (`versionNameSuffix`) |
+| `versionName` | `33.0` | `33.0-dev` (`versionNameSuffix`) |
 | Inspeção da WebView (`BuildConfig.INSPECIONAVEL`) | desligada | ligada: o `chrome://inspect` pelo adb (ver [Inspecionar a app de dev](#inspecionar-a-app-de-dev-só-no-dev)) |
 | Recursos | `app/src/main/res` | `app/src/dev/res` sobrepõe-se a main pelo nome (`app_name`, `ic_launcher_background`, `ic_launcher_foreground`) |
 
@@ -216,6 +216,48 @@ separador do browser da queda não leva os cookies da WebView, por isso a porta
 do dev deixa passar sem sessão a página `/entrar/google`, o script dela, o
 `/estilos.css`, o `GET /api/auth/config` e o `POST /api/auth/google/app` (que
 só grava a entrada); a troca pela sessão fica atrás da porta, feita pela app.
+
+## O back office: a app instalada dele
+
+Desde a APK 33.0 (KAN-512), quem vai da app para o back office (o «Back office»
+da pílula Lab, que abre o `/equipa` da app e recebe um 303 para o
+`HOST_EQUIPA`) abre a app instalada do back office, a PWA «Rendorium Equipa»
+(«Rendorium Equipa DEV» no dev), em vez de o carregar na WebView. A PWA usa os
+cookies do browser que a instalou, não os da WebView, por isso o que lhe chega
+é o endereço inteiro do 303, com o bilhete de uso único da sessão de teste
+(`worker/src/equipa.js:entrarPelaSessaoDeTeste`). O bilhete é uma credencial:
+só segue para um destino verificado. A `MainActivity`
+(`shouldOverrideUrlLoading` → `abrirNaAppDaEquipa`), só para a página
+principal, só no host da equipa e só vinda de outro host (dentro do back
+office aberto na WebView, as idas ficam lá):
+
+1. **Há PWA?** As apps cujo filtro declara o host da equipa (um browser
+   declara todos, sem host), sem esta APK, vistas pelo `<queries>` do
+   manifesto (o `hostEquipa` do flavor). Sem nenhuma, fica na WebView.
+2. **No Android 12+, a app aprovada para o domínio.** O intent sem pacote,
+   com `FLAG_ACTIVITY_REQUIRE_NON_BROWSER` e `FLAG_ACTIVITY_REQUIRE_DEFAULT`:
+   o Android só o lança numa app que não seja um browser e seja a aprovada
+   para o domínio — verificada pelo `assetlinks.json` (que é nosso) ou
+   escolhida à mão em *Definições › Apps › Rendorium Equipa › Abrir por
+   predefinição › Abrir ligações suportadas*. Sem ela, não lança nada.
+3. **Senão, o browser dono da PWA.** O pacote que a WebAPK declara na chave
+   `org.chromium.webapk.shell_apk.runtimeHost` (ou, sem ela, o browser que o
+   Android usa para o endereço), só se for o Chrome ou o Samsung Internet com
+   o certificado conferido (`PackageManager.hasSigningCertificate`, SHA-256
+   da lista de browsers privilegiados da Google). O intent vai com o pacote
+   fixo desse browser. O Chrome verifica a assinatura da WebAPK dele e, no
+   Android 12+, abre-a para o intent que lhe chega. O Samsung Internet não o
+   documenta: ou abre a PWA, ou abre o endereço num separador dele.
+4. **No Android 10 e 11, ou sem destino verificado:** fica na WebView, como na
+   APK 32.0. No 10 e no 11 não há aprovação de domínio, e uma app qualquer
+   que declarasse o host recebia o bilhete.
+
+O que a PWA declara (a chave `runtimeHost`, o filtro) não é de confiança:
+decide só **para que browser** vai o endereço, e esse é verificado pelo
+certificado. Uma app que finja ser a PWA leva, no pior caso, o endereço a um
+separador do Chrome ou do Samsung Internet do próprio telemóvel. O endereço
+nunca vai para o registo, para a consola nem para um aviso. As APK anteriores
+à 33.0 abrem o back office na WebView, como sempre.
 
 ## Compilar
 
