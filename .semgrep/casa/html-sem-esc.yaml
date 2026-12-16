@@ -1,0 +1,279 @@
+# O valor de um registo que entra cru no HTML (o padrão do KAN-462).
+#
+# A regra da casa: todo o valor de um registo entra no HTML pelo esc(), e numa
+# ação (data-click="f('…')") pelo jsq(). O dec() formata (troca o ponto pela
+# vírgula) mas não escapa: dec('"><div…') devolve o mesmo texto. Um
+# colaborador ou um comproprietário grava pela /api/sync o registo que quiser,
+# com HTML onde a app espera um número ou uma data, e um
+# <div class="modal open" data-click="…"> do tamanho do ecrã chega para o
+# primeiro toque do dono correr uma função da app — a CSP não o trava, porque
+# a gramática data-click não precisa de script.
+#
+# Três regras, porque o Semgrep não sabe, só pelo código, o que é «um valor de
+# um registo»; cada uma olha para onde isso é certo:
+# - casa-html-value-sem-esc: num value="…" de um campo de formulário só entram
+#   valores (é onde se edita um registo), e por isso nada lá entra sem o esc();
+# - casa-html-id-ou-dec-sem-esc: em qualquer atributo, o id de um registo
+#   (x.id) e o dec(…) de um valor — o resto de um atributo (classes, ícones,
+#   as ações que o código escreve) é texto da própria app;
+# - casa-innerhtml-sem-esc: o campo de um objeto que vai direto para o
+#   innerHTML, o outerHTML ou o insertAdjacentHTML.
+#
+# As exceções da casa, pelo nome:
+# - os formatadores que só devolvem algarismos, a vírgula e o sinal
+#   (imvEurosNoCampo, txMontanteNoCampo, fiscoEurosNoCampo: o
+#   testes/seguranca-xss.test.js prova-o com HTML no registo);
+# - o .length de uma lista (é um número);
+# - o valor que só serve de condição de um ?: cujos ramos são texto da app ou
+#   passam pelo esc() (x.taxa ? esc(dec(x.taxa)) : '').
+# Os String.raw do back office (o guião em worker/src/equipa-*.js) não têm
+# ${…} — é uma regra deles —, e o Semgrep lê-os como texto: estas regras não
+# os veem, e o guião escapa com a esc() dele, que o equipa-vista.js confere.
+rules:
+  - id: casa-html-value-sem-esc
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      Um valor entra cru num value="…" de um campo ($EXPR). Num campo de
+      formulário só entram valores de um registo: passa-o pelo esc() (o dec()
+      formata mas não escapa). Padrão do KAN-462.
+    patterns:
+      - pattern-regex: '\svalue="[^"<>`]*\$\{(?<EXPR>[^{}`]*)\}'
+      - metavariable-pattern:
+          metavariable: $EXPR
+          language: javascript
+          patterns:
+            - pattern-either:
+                # um campo, que não é argumento de uma chamada (aí quem sai é
+                # a chamada) nem só a condição de um ?:
+                - patterns:
+                    - pattern: $O.$P
+                    - pattern-not: $O.length
+                    - pattern-not-inside: $Y.length
+                    - pattern-not-inside: $G(...)
+                    - pattern-not-inside: "<... $O.$P ...> ? $A : $B"
+                - patterns:
+                    - pattern: $O[$K]
+                    - pattern-not-inside: $G(...)
+                    - pattern-not-inside: "<... $O[$K] ...> ? $A : $B"
+                # uma chamada (o dec() incluído), que não é só a condição
+                - patterns:
+                    - pattern: $F(...)
+                    - pattern-not-inside: "<... $F(...) ...> ? $A : $B"
+                # um nome solto
+                - patterns:
+                    - pattern: $V
+                    - metavariable-regex:
+                        metavariable: $V
+                        regex: ^[A-Za-z_$][A-Za-z0-9_$]*$
+                    - pattern-not-inside: $G(...)
+                    - pattern-not-inside: $Y.$Z
+                    - pattern-not-inside: "<... $V ...> ? $A : $B"
+            # o que passa pelo esc(), pelo jsq() ou por um formatador seguro
+            - pattern-not-inside: esc(...)
+            - pattern-not-inside: jsq(...)
+            - pattern-not-inside: imvEurosNoCampo(...)
+            - pattern-not-inside: txMontanteNoCampo(...)
+            - pattern-not-inside: fiscoEurosNoCampo(...)
+            # o escape do back office (worker/src/equipa-vista.js:escapar) e o
+            # dos emails (worker/src/lib/correio.js:escaparHtml)
+            - pattern-not-inside: escapar(...)
+            - pattern-not-inside: escaparHtml(...)
+      # as exceções revistas, pelo nome da função (o valor não vem de um registo)
+      # - worker/src/landing.js: o volta é '/' ou '/montra', escrito em
+      #   paginaLanding (o caminho para onde o /consentimento devolve)
+      - pattern-not-inside: function faixaDaEscolha(...) { ... }
+      - pattern-not-inside: function rodapeDaEscolha(...) { ... }
+
+  - id: casa-html-id-ou-dec-sem-esc
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      O id ou o valor de um registo entra cru num atributo de HTML ($EXPR).
+      Passa-o pelo esc() (e numa ação, dentro de plicas, pelo jsq()): um id
+      ou um número de um registo pode trazer HTML. O dec() formata mas não
+      escapa. Padrão do KAN-462.
+    patterns:
+      - pattern-regex: '\s(?!value=)[a-zA-Z][\w:-]*="[^"<>`]*\$\{(?<EXPR>[^{}`]*)\}'
+      - metavariable-pattern:
+          metavariable: $EXPR
+          language: javascript
+          patterns:
+            - pattern-either:
+                - patterns:
+                    - pattern: $O.id
+                    - pattern-not-inside: "<... $O.id ...> ? $A : $B"
+                    # a chave de uma procura e o argumento de uma função: sai o
+                    # que se encontra, ou o que a função devolve
+                    - pattern-not-inside: $X[$O.id]
+                    - pattern-not-inside: $F(..., $O.id, ...)
+                - patterns:
+                    - pattern: dec(...)
+                    - pattern-not-inside: "<... dec(...) ...> ? $A : $B"
+                    # o dec() de uma conta: um número (Math.round(…)/10, Number(…)),
+                    # e o da taxa das tabelas do IRS (web/app/irs.js:irsRate devolve
+                    # sempre um número das tabelas de irs-AAAA.js)
+                    - pattern-not: dec(Math.$M(...))
+                    - pattern-not: dec(Math.$M(...) / $N)
+                    - pattern-not: dec(Math.$M(...) * $N)
+                    - pattern-not: dec(Number(...))
+                    - pattern-not: dec($X.toFixed(...))
+                    - pattern-not: dec(irsRate(...))
+            - pattern-not-inside: esc(...)
+            - pattern-not-inside: jsq(...)
+            - pattern-not-inside: escapar(...)
+            - pattern-not-inside: escaparHtml(...)
+      # as exceções revistas, pelo nome da função: os ids são de listas escritas
+      # no código, nunca de um registo
+      # - web/app/contrato.js: ENCARGOS_DO_INQUILINO (web/app/dados.js)
+      - pattern-not-inside: function ctEncargosCampos(...) { ... }
+      # - web/app/definicoes.js: as linhas das Definições (a lista de
+      #   definicoes.js) e CAL_LEVA (o que vai para o calendário)
+      - pattern-not-inside: function linhaDeValor(...) { ... }
+      - pattern-not-inside: function vCalLigacao(...) { ... }
+      # - web/app/painel-geral.js: o id de um cartão do painel, que quem chama escreve
+      - pattern-not-inside: function vgCard(...) { ... }
+      # - worker/src/guia-vista.js: as secções de um guia (worker/src/guias/*.js)
+      #   e o id do formulário da pesquisa, que quem chama escreve
+      - pattern-not-inside: function seccaoEmCartao(...) { ... }
+      - pattern-not-inside: function parteDoGuia(...) { ... }
+      - pattern-not-inside: function linhasDoIndice(...) { ... }
+      - pattern-not-inside: function formDaPesquisa(...) { ... }
+      # - worker/src/landing.js: os ecrãs da montra (ECRAS, no próprio ficheiro)
+      - pattern-not-inside: function paginaLanding(...) { ... }
+
+  - id: casa-innerhtml-sem-esc
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      O campo de um objeto vai cru para o HTML: passa-o pelo esc(), porque um
+      campo de um registo pode trazer HTML (o dec() formata mas não escapa).
+    patterns:
+      - pattern-either:
+          - pattern: $E.innerHTML = $M
+          - pattern: $E.outerHTML = $M
+          - pattern: $E.insertAdjacentHTML($POS, $M)
+      # o HTML inteiro, com os ${…} e os + lá dentro. A condição de um ?: (e a
+      # esquerda de um &&) não sai para o HTML: saem os ramos, que se veem por
+      # si; e o que vai como argumento de uma chamada sai pelo que a função
+      # devolve — menos o corpo de um map, que é HTML (os itens de uma lista).
+      - metavariable-pattern:
+          metavariable: $M
+          patterns:
+            - pattern-either:
+                # fora de um ?:, da direita de um && e de qualquer chamada
+                - patterns:
+                    - pattern: $O.$P
+                    - pattern-not: $O.length
+                    - pattern-not-inside: $Y.length
+                    # o que já é HTML, pelo nome: copiar o HTML de um elemento, e o .html e
+                    # o .miolo que as funções da app devolvem (feitos com o esc() lá dentro)
+                    - pattern-not: $O.innerHTML
+                    - pattern-not: $O.outerHTML
+                    - pattern-not: $O.html
+                    - pattern-not: $O.miolo
+                    # argumento de uma chamada (sai o que a função devolve), a função que se
+                    # chama, o objeto de um campo mais comprido, e uma conta com um número
+                    - pattern-not-inside: $F(...)
+                    - pattern-not-inside: $O.$P.$Q
+                    - pattern-not-inside: $O.$P[$K]
+                    - pattern-not-inside: $O.$P + 1
+                    - pattern-not-inside: $O.$P - 1
+                    # o valor de um campo de um objeto que se monta (dados, não HTML)
+                    - pattern-not-inside: "{..., $KK: $VAL, ...}"
+                    # o estado da própria app (CW, o da nuvem) e as palavras de uma lista
+                    # (web/cloud/selecao-listas.js:selLPalavras, tiradas de SEL_NOMES)
+                    - pattern-not: CW.$P
+                    - pattern-not: selLPalavras(...).$P
+                    - pattern-not-inside: "$X ? $A : $B"
+                    - pattern-not-inside: $X && $B
+                - patterns:
+                    - pattern: dec(...)
+                    - pattern-not-inside: "$X ? $A : $B"
+                    - pattern-not-inside: $X && $B
+                # nos ramos de um ?: e na direita de um && (que não seja a
+                # condição de outro ?:)
+                - patterns:
+                    - pattern-either:
+                        - pattern: "$X ? $V : $B"
+                        - pattern: "$X ? $A : $V"
+                        - patterns:
+                            - pattern: $X && $V
+                            - pattern-not-inside: "$X && $V ? $A : $B"
+                    - focus-metavariable: $V
+                    - metavariable-pattern:
+                        metavariable: $V
+                        patterns:
+                          - pattern-either:
+                              - patterns:
+                                  - pattern: $O.$P
+                                  - pattern-not: $O.length
+                                  - pattern-not-inside: $Y.length
+                                  # o que já é HTML, pelo nome: copiar o HTML de um elemento, e o .html e
+                                  # o .miolo que as funções da app devolvem (feitos com o esc() lá dentro)
+                                  - pattern-not: $O.innerHTML
+                                  - pattern-not: $O.outerHTML
+                                  - pattern-not: $O.html
+                                  - pattern-not: $O.miolo
+                                  # argumento de uma chamada (sai o que a função devolve), a função que se
+                                  # chama, o objeto de um campo mais comprido, e uma conta com um número
+                                  - pattern-not-inside: $F(...)
+                                  - pattern-not-inside: $O.$P.$Q
+                                  - pattern-not-inside: $O.$P[$K]
+                                  - pattern-not-inside: $O.$P + 1
+                                  - pattern-not-inside: $O.$P - 1
+                                  # o valor de um campo de um objeto que se monta (dados, não HTML)
+                                  - pattern-not-inside: "{..., $KK: $VAL, ...}"
+                                  # o estado da própria app (CW, o da nuvem) e as palavras de uma lista
+                                  # (web/cloud/selecao-listas.js:selLPalavras, tiradas de SEL_NOMES)
+                                  - pattern-not: CW.$P
+                                  - pattern-not: selLPalavras(...).$P
+                              - pattern: dec(...)
+                          - pattern-not-inside: esc(...)
+                          - pattern-not-inside: jsq(...)
+                # o corpo de um map (os itens de uma lista)
+                - patterns:
+                    - pattern-either:
+                        - pattern: $XS.map(($I, ...) => $V, ...)
+                        - pattern: "$XS.map(function ($I, ...) { ... return $V; }, ...)"
+                    - focus-metavariable: $V
+                    - metavariable-pattern:
+                        metavariable: $V
+                        patterns:
+                          - pattern-either:
+                              - patterns:
+                                  - pattern: $O.$P
+                                  - pattern-not: $O.length
+                                  - pattern-not-inside: $Y.length
+                                  # o que já é HTML, pelo nome: copiar o HTML de um elemento, e o .html e
+                                  # o .miolo que as funções da app devolvem (feitos com o esc() lá dentro)
+                                  - pattern-not: $O.innerHTML
+                                  - pattern-not: $O.outerHTML
+                                  - pattern-not: $O.html
+                                  - pattern-not: $O.miolo
+                                  # argumento de uma chamada (sai o que a função devolve), a função que se
+                                  # chama, o objeto de um campo mais comprido, e uma conta com um número
+                                  - pattern-not-inside: $F(...)
+                                  - pattern-not-inside: $O.$P.$Q
+                                  - pattern-not-inside: $O.$P[$K]
+                                  - pattern-not-inside: $O.$P + 1
+                                  - pattern-not-inside: $O.$P - 1
+                                  # o valor de um campo de um objeto que se monta (dados, não HTML)
+                                  - pattern-not-inside: "{..., $KK: $VAL, ...}"
+                                  # o estado da própria app (CW, o da nuvem) e as palavras de uma lista
+                                  # (web/cloud/selecao-listas.js:selLPalavras, tiradas de SEL_NOMES)
+                                  - pattern-not: CW.$P
+                                  - pattern-not: selLPalavras(...).$P
+                              - pattern: dec(...)
+                          - pattern-not-inside: esc(...)
+                          - pattern-not-inside: jsq(...)
+                          - pattern-not-inside: "$X ? $A : $B"
+            - pattern-not-inside: esc(...)
+            - pattern-not-inside: jsq(...)
+      # as exceções revistas, pelo nome da função: o texto é da própria app
+      # - web/cloud/guia.js: os passos dos tutoriais (TUTORIAIS, escritos no
+      #   código, com HTML de propósito)
+      - pattern-not-inside: function guiaPintar(...) { ... }
+      # - web/app/navegacao.js: o rótulo da ação do cabeçalho
+      #   (web/app/acessos.js:acaoNaturalDoEcra, de ACOES_DE_ADICIONAR)
+      - pattern-not-inside: function pintarAcaoDoCabecalho(...) { ... }

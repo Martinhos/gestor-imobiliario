@@ -449,7 +449,7 @@ function cLine(series,labels,o){
   const plano=max===min;
   if(plano){max=max||1;min=Math.min(0,min)}
   const pad=(max-min)*.08;max+=pad;if(min<0)min-=pad;
-  const X=i=>x0+(x1-x0)*(labels.length<2?.5:i/(labels.length-1));
+  const X=i=>x0+(x1-x0)*(labels.length<2?0.5:i/(labels.length-1));
   const Y=v=>y1-(y1-y0)*((v-min)/(max-min));
   let g=plano?axisY(0,0,x0,x1,y0,y1,o.fmt):axisY(min,max,x0,x1,y0,y1,o.fmt);
   /* barras verticais no início de cada década */

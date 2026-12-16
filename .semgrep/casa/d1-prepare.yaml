@@ -1,0 +1,71 @@
+# O SQL da D1 com texto lá dentro, em vez de ? e bind().
+#
+# Um prepare() cujo SQL se monta com + ou com ${…} a partir de um valor é uma
+# injeção de SQL à espera de um valor que venha de fora. A regra da casa: os
+# valores vão sempre pelo bind(), e o que se escreve no SQL é só SQL.
+#
+# A regra aponta cada pedaço do SQL que não é texto fixo. As exceções da casa,
+# pelo nome (são pedaços de SQL, nunca valores):
+# - as constantes em maiúsculas do módulo (SQL_COLUNAS, ANEXO_QUE_SAI,
+#   PASSA_AO_DONO…): SQL escrito no código, fixo ao carregar;
+# - as funções sql…() que devolvem um pedaço de SQL fixo
+#   (worker/src/lib/kanban.js:sqlEPaiVirtual);
+# - as funções que devolvem um pedaço de SQL fixo e o dizem no nome:
+#   …SQL() (worker/src/lib/acesso.js:chegaACasaSQL) e semContasDeTeste()
+#   (worker/src/lib/rasto.js: o filtro das contas de teste, só texto);
+# - os marcadores de uma lista, «?» repetidos: lista.map(() => '?').join(…),
+#   e o pedidas de worker/src/rotas/conexoes.js («id IN (?,?,…)», feito assim);
+# - as listas de pedaços de SQL que se juntam: onde.join(' AND ') e
+#   sets.join(', ') (worker/src/discord.js, equipa-api.js, lib/acesso.js,
+#   rotas/kanban.js, rotas/objetivos.js). Levam só texto fixo com ?: os valores
+#   vão para a lista do bind() ao lado (vals, args, valores), e a triagem de
+#   2026-12-16 conferiu cada push;
+# - o filtro do linkFiles (worker/src/files.js): só texto fixo e chegaACasaSQL;
+# - o nome de uma tabela entre aspas duplas a seguir a FROM, JOIN, INTO,
+#   UPDATE ou TABLE ('FROM "' + t + '"'): um nome
+#   de tabela não vai por ?, e os que se usam vêm da própria base
+#   (salvaguarda.js:tabelasDaBase) ou da cópia que o próprio worker escreveu;
+# - o sqlEmTexto dos scripts do kanban (worker/src/lib/kanban.js:sqlEmTexto)
+#   não é um prepare(): escreve o SQL para o wrangler d1 execute, com as plicas
+#   dobradas, e por isso esta regra não o vê.
+rules:
+  - id: casa-d1-prepare-com-texto
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      SQL da D1 montado com texto ($X): o valor tem de ir por um ? e pelo
+      bind(), nunca escrito dentro do SQL. Um pedaço de SQL fixo vai numa
+      constante em maiúsculas ou numa função sql…().
+    patterns:
+      - pattern-inside: $DB.prepare(...)
+      # cada parcela de uma soma, cada ${…} e cada argumento de um concat, por si
+      - pattern-either:
+          - patterns:
+              - pattern-inside: $L + $X
+              - pattern: $X
+              # o nome de uma tabela entre aspas duplas, a seguir a FROM, JOIN,
+              # INTO, UPDATE ou TABLE (um valor entre aspas duplas acusa: o
+              # SQLite lê-o como texto quando não há coluna com esse nome)
+              - metavariable-regex:
+                  metavariable: $L
+                  regex: ^(?![\s\S]*\b(FROM|JOIN|INTO|UPDATE|TABLE)\s+"[\x27\x60]$)
+          - patterns:
+              - pattern-inside: $X + $R
+              - pattern: $X
+          - patterns:
+              - pattern-inside: "`...${$X}...`"
+              - pattern: $X
+          - patterns:
+              - pattern-inside: "\"...\".concat(..., $X, ...)"
+              - pattern: $X
+      # o texto fixo, e as somas (as parcelas de dentro são vistas por si)
+      - pattern-not: "\"...\""
+      - pattern-not: $A + $B
+      - pattern-not: "`...`"
+      # constantes em maiúsculas, funções sql…() e …SQL(), e as exceções pelo nome
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?![A-Z][A-Z0-9_]*$)(?!(sql[A-Z]\w*|\w+SQL|semContasDeTeste)\()(?!(onde|sets)\.join\()(?!sets\.concat\([\s\S]*\)\.join\()(?!pedidas$)
+      # os marcadores de uma lista
+      - pattern-not: $LISTA.map(...).join(...)
+      - pattern-not-inside: function linkFiles(...) { ... }

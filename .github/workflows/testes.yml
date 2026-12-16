@@ -87,6 +87,53 @@ jobs:
       - name: Procurar segredos na árvore
         run: gitleaks dir . --no-banner --redact
 
+      # Semgrep CE: os padrões perigosos que o gitleaks não procura — o valor
+      # de um registo cru no HTML (o XSS do KAN-462), o SQL da D1 montado com
+      # texto, o redirecionamento para um endereço do pedido, o postMessage
+      # sem origem, o eval. As regras vivem em .semgrep/ (as da casa e sete do
+      # conjunto público, copiadas com a origem e o commit): nenhuma vem de um
+      # registo de fora, e o resultado só muda quando o repositório muda.
+      #
+      # Fixado como os binários de cima, mas pela imagem oficial: a versão e o
+      # digest sha256 do índice das plataformas, e o docker recusa a imagem
+      # que não bata com ele. O pacote do PyPI só ficava fixo ao byte com o
+      # hash de cada uma das dezenas de dependências. O contentor corre sem
+      # rede, com o repositório só para leitura e sem métricas: o código não
+      # sai do runner.
+      #
+      # Primeiro o semgrep --test (cada regra contra os casos dela, entre eles
+      # o padrão do KAN-462 tal como estava antes da correção), depois a
+      # varredura (o .semgrepignore diz o que fica de fora). TRAVA com
+      # qualquer achado: a primeira leitura foi triada até zero, e as exceções
+      # legítimas estão nas regras, pelo nome. Trava também quando uma regra
+      # desiste de um ficheiro por tempo, que era um verde falso. Custa uns
+      # 40 s a varrer (medido a 2026-12-16, 4 núcleos) mais o puxar da imagem
+      # (446 MB comprimidos, uns 20 a 30 s num runner).
+      - name: Análise estática de segurança (Semgrep)
+        run: |
+          set -e
+          imagem="semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8"
+          docker pull -q "$imagem"
+          correr() {
+            docker run --rm --network none -v "$PWD:/src:ro" -v "$RUNNER_TEMP:/saida" -w /src -e SEMGREP_ENABLE_VERSION_CHECK=0 -e SEMGREP_SEND_METRICS=off "$imagem" "$@"
+          }
+          correr semgrep --test --metrics=off --disable-version-check .semgrep/
+          set +e
+          correr semgrep scan --config .semgrep/ --metrics=off --disable-version-check --error --timeout 30 --json-output=/saida/semgrep.json .
+          achados=$?
+          set -e
+          node -e '
+            const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+            const tipo = (e) => (Array.isArray(e.type) ? e.type[0] : e.type);
+            const tempo = j.errors.filter((e) => tipo(e) === "Timeout");
+            for (const e of tempo) console.error("o Semgrep desistiu por tempo: " + e.rule_id + " em " + e.path);
+            for (const e of j.errors.filter((e) => tipo(e) === "PartialParsing")) {
+              console.log("lido em parte (uma linha que o analisador do Semgrep não percebe): " + e.path);
+            }
+            process.exit(tempo.length ? 1 : 0);
+          ' "$RUNNER_TEMP/semgrep.json"
+          exit "$achados"
+
       - name: Verificar os workflows
         env:
           # só a partir de aviso. O bash do deploy tem o $ENV_FLAG sem aspas de

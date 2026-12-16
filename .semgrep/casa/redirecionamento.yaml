@@ -1,0 +1,82 @@
+# Um redirecionamento para um endereço que vem do pedido (ou do endereço da
+# página): o redirecionamento aberto. Quem recebe uma ligação nossa acaba
+# noutro sítio, com a nossa cara — ou, no browser, num javascript:.
+#
+# A regra segue o valor dentro da função (taint): da fonte (os parâmetros, os
+# cabeçalhos e o corpo do pedido; o location.search, o hash e o referrer na
+# página) até ao destino (Response.redirect, o cabeçalho Location, o
+# location.href/assign/replace, o window.open).
+#
+# As exceções da casa, pelo nome:
+# - caminhoDeVolta (worker/src/lib/rasto.js): devolve o caminho só se for um
+#   caminho desta origem, senão '/';
+# - um endereço que começa por uma origem fixa escrita no código
+#   ('https://app.rendorium.com' + …, origemDaEquipa(env, url) + …,
+#   qaOrigemDaApp() + …, RAIZ + …, url.origin + …): o resto é caminho e
+#   pesquisa, e o destino não sai da origem.
+rules:
+  - id: casa-redirecionamento-aberto
+    languages: [javascript]
+    severity: ERROR
+    mode: taint
+    message: >-
+      Redirecionamento para um endereço que vem do pedido ou do endereço da
+      página: qualquer um faz uma ligação nossa que leva a outro sítio (ou a um
+      javascript:). Passa-o pelo caminhoDeVolta, ou escreve a origem à cabeça.
+    pattern-sources:
+      # o pedido (no worker chama-se request, e o URL dele url)
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.url
+              - pattern: $REQ.headers
+              - pattern: $REQ.json()
+              - pattern: $REQ.text()
+              - pattern: $REQ.formData()
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req|pedido)$
+      - pattern: $U.searchParams
+      - pattern: new URLSearchParams(...)
+      # a página
+      - pattern: location.search
+      - pattern: location.hash
+      - pattern: location.href
+      - pattern: window.location
+      - pattern: document.location
+      - pattern: document.referrer
+      - pattern: document.URL
+    pattern-sanitizers:
+      - pattern: caminhoDeVolta(...)
+      # uma soma que começa por uma origem fixa (a parcela da esquerda de
+      # cada + começa sempre pelo princípio da soma, seja qual for o comprimento)
+      - patterns:
+          - pattern: $L + $R
+          - metavariable-regex:
+              metavariable: $L
+              regex: '^\s*(\x27https://[a-z0-9.-]+[/\x27]|"https://[a-z0-9.-]+[/"]|[\x27"]/[A-Za-z0-9?#._-]|origemDaEquipa\(|qaOrigemDaApp\(|RAIZ\b|\(?[\w.]*\b(url|location)\.origin\b|\(\w+ \? RAIZ : url\.origin\))'
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: Response.redirect($X, ...)
+              - pattern: "{..., Location: $X, ...}"
+              - pattern: "{..., \"Location\": $X, ...}"
+              - pattern: $H.set("Location", $X)
+              - pattern: $H.append("Location", $X)
+              - pattern: location.href = $X
+              - pattern: window.location.href = $X
+              - pattern: location = $X
+              - pattern: window.location = $X
+              - pattern: location.assign($X)
+              - pattern: location.replace($X)
+              - pattern: window.location.assign($X)
+              - pattern: window.location.replace($X)
+              - pattern: window.open($X, ...)
+          - focus-metavariable: $X
+          # uma origem fixa à cabeça: o que vem a seguir é caminho e pesquisa,
+          # e o destino não sai da origem. Uma origem escrita sem a barra do
+          # fim ('https://app.rendorium.com' + …) só se aceita porque, na
+          # casa, o que se lhe junta é sempre o url.pathname, que começa pela
+          # barra.
+          - metavariable-regex:
+              metavariable: $X
+              regex: '^(?!\s*(\x27https://[a-z0-9.-]+[/\x27]|"https://[a-z0-9.-]+[/"]|`https://[a-z0-9.-]+/|[\x27"`]/[A-Za-z0-9?#._-]|origemDaEquipa\(|qaOrigemDaApp\(|RAIZ\b|\(?[\w.]*\b(url|location)\.origin\b|\(\w+ \? RAIZ : url\.origin\)))'
