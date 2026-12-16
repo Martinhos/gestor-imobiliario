@@ -14,11 +14,13 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 import { ambiente, conta, pedir, resp } from './lib/api.js';
 
 // Uma conta com palavra-passe que aceitou uma versão antiga dos termos.
-// Recebe: env; extra (opcional) — {pass: '' para uma conta só Google, email}.
+// Recebe: env; extra (opcional) — {pass: '' para uma conta só Google, hash:
+// o pass_hash tal e qual (o ao acaso das contas de teste antigas), email}.
 // Devolve: a conta, com a sessão.
 async function comTermosVelhos(env, extra = {}) {
   const A = await conta(env, 'Ana', { pass: 'Certa#2026' });
   if (extra.pass === '') await env.DB.prepare("UPDATE users SET pass_hash = '', pass_salt = '', google_sub = 'g' WHERE id = ?").bind(A.id).run();
+  if (extra.hash) await env.DB.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').bind(extra.hash, A.id).run();
   if (extra.email) await env.DB.prepare('UPDATE users SET email = ? WHERE id = ?').bind(extra.email, A.id).run();
   await env.DB.prepare("UPDATE users SET terms_version = '2020-01-01' WHERE id = ?").bind(A.id).run();
   return A;
@@ -61,15 +63,30 @@ describe('recusar os termos pede a palavra-passe', () => {
     assert.equal((await resp(pedir(env, A, '/api/me'))).status, 401);
   });
 
-  test('uma conta só Google e uma conta de teste não têm palavra-passe a pedir', async () => {
+  test('uma conta só Google e uma conta de teste sem palavra-passe que se conheça não têm palavra-passe a pedir', async () => {
     const env = ambiente();
     const G = await comTermosVelhos(env, { pass: '' });
     assert.equal((await resp(pedir(env, G, '/api/me'))).temPalavraPasse, false);
     assert.equal((await recusar(env, G, {})).status, 200);
     assert.equal(await viva(env, G.id), false);
-    const T = await comTermosVelhos(env, { email: 'ana@teste.rendorium.com' });
+    // como o /test as cria desde 2026-09-04: sem palavra-passe
+    const T = await comTermosVelhos(env, { pass: '', email: 'ana@teste.rendorium.com' });
     assert.equal((await resp(pedir(env, T, '/api/me'))).temPalavraPasse, false);
     assert.equal((await recusar(env, T, {})).status, 200);
+    // as de antes: um hash ao acaso que ninguém conhece
+    const V = await comTermosVelhos(env, { hash: 'ab'.repeat(24), email: 'velha@teste.rendorium.com' });
+    assert.equal((await resp(pedir(env, V, '/api/me'))).temPalavraPasse, false);
+    assert.equal((await recusar(env, V, {})).status, 200);
+  });
+
+  test('uma conta de teste com a palavra-passe que lhe deram no Lab pede-a, como qualquer conta', async () => {
+    const env = ambiente();
+    const L = await comTermosVelhos(env, { email: 'lab@teste.rendorium.com' });
+    assert.equal((await resp(pedir(env, L, '/api/me'))).temPalavraPasse, true);
+    assert.deepEqual(await recusar(env, L, {}), { status: 400, error: 'Escreve a tua palavra-passe.' });
+    assert.equal(await viva(env, L.id), true);
+    assert.equal((await recusar(env, L, { password: 'Certa#2026' })).status, 200);
+    assert.equal(await viva(env, L.id), false);
   });
 
   test('o /api/me diz se a conta tem palavra-passe', async () => {
