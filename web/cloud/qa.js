@@ -348,7 +348,12 @@ function qaVoltarApp() {
 /* Vai para o back office (/equipa), neste separador. O /equipa da app leva
    ao host da equipa (no dev, com a sessão de teste, já com a sessão de
    equipa: equipa.js:entrarPelaSessaoDeTeste); sem sessão, o back office diz
-   como se entra.
+   como se entra. Com a app do back office instalada (a PWA, KAN-512), é o
+   303 para o host da equipa que a abre: na APK 33.0 a MainActivity entrega-o
+   a ela antes de o carregar (MainActivity.abrirNaAppDaEquipa), e no browser
+   é ele que decide, numa navegação deste separador com o toque (um
+   window.open abria um separador novo, com mais uma janela a fechar). As
+   APK anteriores abrem o back office lá dentro.
    Devolve: nada. */
 function qaBackOffice() {
   location.href = '/equipa';
