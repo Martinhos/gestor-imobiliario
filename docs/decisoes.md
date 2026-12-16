@@ -231,6 +231,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-16 · A matriz de autorização (KAN-491)
 - 2026-12-16 · Cada cargo entra só no back office do seu ambiente (KAN-509)
 - 2026-12-16 · O aceite de um ticket de segurança de produção chega ao dev (KAN-506)
+- 2026-12-16 · O back office instala-se à parte (KAN-512)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6495,3 +6496,20 @@ que já tinha cartão vai para Para depois, com um comentário, porque sai da
 fila sem se apagar o que se fez e volta sozinho a A fazer se o limite reabrir
 o ticket. Os tickets de segurança do dev ficam no back office do dev, sem
 cartão.
+
+## 2026-12-16 · O back office instala-se à parte (KAN-512)
+O back office ganhou manifest e ícones próprios, para se instalar como
+«Rendorium Equipa» ao lado da app (o resto do endereço próprio ficou feito no
+KAN-467). Duas escolhas:
+
+- Sem service worker. O Chrome de hoje instala sem ele (medido pelo
+  Page.getInstallabilityErrors no Chromium 1234: a lista vazia sem service
+  worker nenhum), o back office não funciona sem rede, e uma cache das páginas
+  deixava dados da equipa no aparelho.
+- O manifest e os ícones servem-se pelo worker
+  (equipa-instalavel.js:recursoInstalavel, com os bytes num módulo), e não pelos
+  ficheiros de web/: esses respondem em qualquer host, e o ícone do back office
+  ficava também no host da app; pelo worker, a porta da equipa já os prende ao
+  host da equipa. Mudam com o ambiente (o DEV no nome e no ícone), como a
+  identidade da app no dev. No iPhone, a página não sabe o ambiente, por isso o
+  dev instalado chama-se «Rendorium Equipa», sem DEV.

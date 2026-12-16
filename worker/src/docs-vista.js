@@ -131,6 +131,10 @@ function montarPagina() {
   const html = `<!doctype html><html lang="pt-PT"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="color-scheme" content="light dark"><meta name="theme-color" content="#161A23"><title>Documentação · Rendorium Equipa</title>
+<meta name="apple-mobile-web-app-title" content="Rendorium Equipa">
+<link rel="manifest" href="/equipa/manifest.webmanifest">
+<link rel="icon" href="/equipa/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="/equipa/apple-touch-icon.png">
 <link rel="stylesheet" href="/equipa/docs.css">
 </head><body>
 <header class="topo">

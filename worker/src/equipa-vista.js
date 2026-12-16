@@ -26,6 +26,7 @@
 import { catsDe } from './lib/papeis.js';
 import { CSP_ESTRITA } from './lib/http.js';
 import { autorDaEquipa } from './rotas/qa.js';
+import { CAMINHO_DO_MANIFEST, NOME_EQUIPA } from './equipa-instalavel.js';
 
 const ESTADOS = { criado: 'Recebido', resolucao: 'Em resolução', concluido: 'Concluído' };
 const CATS = {
@@ -54,6 +55,12 @@ const ICONE_FECHAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><pat
    respeita; o html{touch-action:pan-x pan-y} do CSS_EQUIPA a pinça e o duplo
    toque; e a pinça dos browsers que passam por cima (o Safari do iOS, o
    Samsung Internet com o «Zoom manual») trava-se no equipa-guiao.js:travarZoom.
+   Instala-se à parte da app, como «Rendorium Equipa» (KAN-512): o manifest
+   e os ícones próprios, da mesma origem (equipa-instalavel.js), vão em todas
+   as páginas, a de entrada incluída, para quem ainda não entrou instalar.
+   O que muda no dev (o nome com DEV, os ícones com «DEV») muda no manifest e
+   nos ícones, servidos conforme o ambiente; a página não sabe o ambiente, e
+   o nome do iPhone (apple-mobile-web-app-title) é o de produção nos dois.
    Devolve: string com o documento HTML completo, pronta a ir numa Response. */
 function pagina(corpo, titulo, comQa, comObjetivos) {
   return `<!doctype html>
@@ -63,7 +70,11 @@ function pagina(corpo, titulo, comQa, comObjetivos) {
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#161A23">
 <meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-title" content="${NOME_EQUIPA}">
 <title>${titulo} · Rendorium Equipa</title>
+<link rel="manifest" href="${CAMINHO_DO_MANIFEST}">
+<link rel="icon" href="/equipa/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="/equipa/apple-touch-icon.png">
 <link rel="stylesheet" href="/equipa/estilos.css">${comQa ? '\n<link rel="stylesheet" href="/equipa/kanban.css">' : ''}${comObjetivos ? '\n<link rel="stylesheet" href="/equipa/objetivos.css">' : ''}${comQa ? '\n<link rel="stylesheet" href="/equipa/qa.css">' : ''}
 </head><body>${corpo}</body></html>`;
 }

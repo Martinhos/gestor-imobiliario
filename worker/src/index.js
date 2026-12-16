@@ -376,6 +376,16 @@ export default {
     });
     if (recurso) return harden(recurso);
 
+    /* O manifest e os ícones do back office instalado (equipa-instalavel.js,
+       KAN-512), sem sessão e conforme o ambiente (o nome e os ícones com DEV
+       fora de produção). Debaixo do /equipa/, que o host da app já mandou
+       para o host da equipa (equipa.js:portaDaEquipa): só lá se servem. */
+    if (url.pathname.startsWith('/equipa/')) {
+      const { recursoInstalavel } = await import('./equipa-instalavel.js');
+      const instalavel = await recursoInstalavel(env, url.pathname, request.method);
+      if (instalavel) return harden(instalavel);
+    }
+
     /* Os documentos legais respondem em QUALQUER endereço. São os mesmos
        documentos em todo o lado, não colidem com nada (a app é uma página só,
        sem rotas), e sem isto não havia como os ver sem ser em produção. */
