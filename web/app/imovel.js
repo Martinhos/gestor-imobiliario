@@ -1712,7 +1712,7 @@ function propBody(){
       <div class="hint">${ls.length?'Um imóvel pode ter várias hipotecas em simultâneo. Todas contam para a dívida e para o LTV.':'Crédito à aquisição ou outro. Simulamos a prestação enquanto escreves; se o crédito vem de trás, propomos registar as prestações em falta.'}</div>
     </div>`}
     ${fixasSect()}
-    ${fold('photos','Fotos',fileBlock('',p.photos||[],'p_photoin','propAddPhotos','delPropPhoto',{photos:true,move:1,hint:'A primeira foto é a capa do imóvel. Arrasta pelo puxador para reordenar.'}),{icon:'photo',open:!!(p.photos||[]).length,summary:(p.photos||[]).length?p.photos.length+' foto'+(p.photos.length===1?'':'s'):'a primeira é a capa'})}
+    ${fold('photos','Fotos',fileBlock('',p.photos||[],'p_photoin','propAddPhotos','delPropPhoto',{photos:true,move:1,semAdicionar:!pode(p.id,'file.add'),hint:'A primeira foto é a capa do imóvel. Arrasta pelo puxador para reordenar.'}),{icon:'photo',open:!!(p.photos||[]).length,summary:(p.photos||[]).length?p.photos.length+' foto'+(p.photos.length===1?'':'s'):'a primeira é a capa'})}
     ${fold('reg','Dados registais',imvRegistaisCampos(p),
       {icon:'recibo',summary:[esc(p.freguesia||p.parish||''),p.freguesiaCodigo?'freguesia n.º '+esc(p.freguesiaCodigo):'',p.registry?'descrição predial n.º '+esc(p.registry):''].filter(Boolean).join(' · ')||'para o contrato em PDF'})}
     ${fold('text','Anúncio e comentários',`<label>Descrição para anúncios<textarea id="p_listing" placeholder="Opcional">${esc(p.listing||'')}</textarea></label>
@@ -1841,7 +1841,7 @@ function loanSect(l,i){
     <div class="hint u-mt-n4px">Créditos mais antigos podem não o ter. Desliga se a tua prestação não o inclui.</div>
     <div class="card u-bg-v-tint" id="loanBox_${lid}">${loanBox(l)}</div>
     ${fileBlock('FINE e outros documentos',l.files||[],'l_filein_'+l.id,'loanAddFiles','delLoanFile',
-      {arg:l.id,addLabel:'Anexar documento',hint:'Ficha de Informação Normalizada Europeia, escritura, plano de amortização, cartas do banco.'})}
+      {arg:l.id,addLabel:'Anexar documento',semAdicionar:!pode(pForm.id,'file.add'),hint:'Ficha de Informação Normalizada Europeia, escritura, plano de amortização, cartas do banco.'})}
     <label class="check"><input type="checkbox" role="switch" id="l_autorec_${lid}" ${l.autoRec!==false?'checked':''}> Criar movimento recorrente da prestação</label>
     <div class="hint u-mt-n4px">Todos os meses a app pede para confirmar a prestação em Planeados, já com a hipoteca associada.</div>
     </div>`;

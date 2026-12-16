@@ -23,7 +23,7 @@
    Nada se grava sem o Guardar da pessoa. Uma prestação lida que não bate
    com a que a app calcula dá um aviso junto ao bloco.
 
-   Só aparece com sessão e a quem pode editar a casa (finePodeLer). Tudo o que vem do servidor entra por esc() ou por value,
+   Só aparece com sessão e a quem pode editar a casa e adicionar-lhe documentos (finePodeLer). Tudo o que vem do servidor entra por esc() ou por value,
    e passa outra vez pelas gamas do contrato (fineLimpar): a rota já as
    aplica, e a app não confia no que não escreveu. */
 
@@ -111,13 +111,16 @@ function fineDe(lid){
   return t[lid];
 }
 /* O botão aparece? Só com sessão (a rota pede-a) e, numa casa que já
-   existe, a quem a pode editar — quem só colabora sem «Editar a ficha» nem
-   chega ao formulário, e a guarda repete-o. Em produção como no dev.
+   existe, a quem a pode editar e lhe pode adicionar documentos — quem só
+   colabora sem «Editar a ficha» nem chega ao formulário, e a guarda
+   repete-o; o PDF lido fica anexado à hipoteca (fineFicheiro), e sem
+   «Adicionar fotos e documentos» o servidor recusava a ficha inteira
+   (escritas.js:recusaDosAnexosDaFicha). Em produção como no dev.
    Devolve: true quando o botão se mostra. */
 function finePodeLer(){
   if(!haSessao())return false;
   const id=pForm&&pForm.id;
-  if(id&&prop(id)&&!pode(id,'house.edit'))return false;
+  if(id&&prop(id)&&!(pode(id,'house.edit')&&pode(id,'file.add')))return false;
   return true;
 }
 /* O bloco da leitura, no topo do formulário da hipoteca: o botão, o input
