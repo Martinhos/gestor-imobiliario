@@ -4569,6 +4569,29 @@ button.aj-pedido>.aj-resposta{display:-webkit-box;-webkit-box-orient:vertical;-w
 .aj-rodape{margin:10px 0 0;text-align:center}
 .aj-rodape a{color:var(--accent-text)}
 
+/* ---- cloud/ajuda.js — a equipa vê a conta, com autorização (KAN-528) ----
+   O estado lê-se pela cor da frente: «Autorizada» a verde no texto, que o
+   escuro forçado não apaga. Na ficha de um pedido o bloco vem sem cartão. */
+.card.az-cartao{display:grid;gap:10px;padding:14px}
+.az-estado{margin:0;font-size:15px;line-height:1.45}
+.az-on{color:var(--in);font-weight:650}
+.az-frase{margin:0;line-height:1.5}
+.aj-ler-bloco>.az-frase+.az-botoes,.aj-ler-bloco>.az-estado+.az-frase{margin-top:6px}
+.az-botoes{display:flex;flex-wrap:wrap;gap:8px}
+.aj-ler-bloco>.az-botoes{margin-top:10px}
+.az-botoes .btn.sm{white-space:normal;text-align:left;line-height:1.3}
+.az-vistas{border-top:1px solid var(--line);padding-top:12px}
+.az-vistas>.flabel{margin-bottom:6px}
+.az-lista{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
+.az-lista .num{font-variant-numeric:tabular-nums}
+.az-sem{margin:0}
+.az-form{display:grid;gap:12px}
+.az-regras{margin:0;padding:12px 14px 12px 30px;border-radius:12px;background:var(--chip);color:var(--muted);font-size:14px;line-height:1.5;display:grid;gap:6px}
+.az-regras b{color:var(--ink);font-weight:600}
+.az-regras a{color:var(--accent-text);font-weight:600}
+#az_e:empty{display:none}
+@media(pointer:coarse){.az-botoes .btn.sm,.segm.az-prazo>button{min-height:44px}}
+
 /* ---- cloud/ajuda.js:CW.newTicket — o pedido ao suporte (M-NovoPedido) ----
    O contador de caracteres fica no canto do rótulo, fora dele (não entra no
    nome do campo). */

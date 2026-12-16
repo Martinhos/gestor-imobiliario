@@ -194,6 +194,9 @@
       '<b>Dados técnicos:</b> endereço IP e registos de acesso, usados para segurança e para travar abusos.',
       '<b>Rasto de utilização</b>, só se aceitares: onde tocas e o que abres na app e em rendorium.com, ' +
       'debaixo de um identificador sem nome. Nunca o que escreves. Está explicado no ponto 12.',
+      '<b>Autorização à equipa para ver a tua conta</b>, só se a deres: quando autorizaste, até quando vale, ' +
+      'quando a removeste e, cada vez que alguém da equipa vê a tua conta, o nome dessa pessoa, a hora a que ' +
+      'entrou e a hora a que saiu e o motivo que a equipa registou.',
     ]) +
 
     h('4. Para quê e com que fundamento') +
@@ -213,6 +216,19 @@
       'nas Definições) — execução do contrato. Comunicações de marketing, se as houver, só com o teu consentimento.',
       '<b>Perceber o que é difícil de usar e melhorar a app e a página</b> (o rasto de utilização do ' +
       'ponto 12) — o teu consentimento, que podes retirar quando quiseres.',
+      '<b>Ver a tua conta para te ajudar com o que nos pediste</b>, só quando o autorizas em <b>Ajuda e sugestões</b> ' +
+      'e enquanto a autorização vale (24 horas ou 7 dias, à tua escolha) — o teu consentimento (artigo 6.º, ' +
+      'n.º 1, alínea a), do Regulamento Geral sobre a Proteção de Dados, o Regulamento (UE) 2016/679), que podes ' +
+      'retirar a qualquer momento ao remover a autorização, sem afetar o que foi feito antes. Se não autorizares, ' +
+      'respondemos na mesma ao teu pedido, com o que nos contares. A equipa vê só o que tu já vês na app. Quanto ' +
+      'aos dados de terceiros que introduziste (ponto 9), a autorização é também a tua instrução para os vermos, ' +
+      'só para te ajudar. Se o que vês incluir dados que outra pessoa partilhou contigo (um imóvel em ' +
+      'compropriedade, por exemplo), vemo-los com as mesmas regras e só para responder ao teu pedido, com base no ' +
+      'interesse legítimo de te ajudar (artigo 6.º, n.º 1, alínea f), do mesmo Regulamento).',
+      '<b>Guardar o registo da autorização e de quem viu a tua conta</b> durante um ano depois de a autorização ' +
+      'acabar (ponto 7), para poderes ver quem a viu e para podermos provar, se for preciso, que só entrámos com a ' +
+      'tua autorização — o nosso interesse legítimo e o teu (artigo 6.º, n.º 1, alínea f), do Regulamento Geral ' +
+      'sobre a Proteção de Dados) e o dever de demonstrar o consentimento (artigo 7.º, n.º 1, do mesmo Regulamento).',
     ]) +
     p('Não fazemos decisões automatizadas com efeitos jurídicos sobre ti. O rasto de utilização (ponto 12) ' +
       'não é usado para decisões automáticas nem para te avaliar: serve só para perceber onde a interface ' +
@@ -232,6 +248,18 @@
       'ela vê o teu nome, e o teu perfil só depois de o aceitares: confirmar uma divisão das quotas, entrar ' +
       'por um pedido ou por um grupo, ou aceitar uma transferência. Colaboradores veem só o que o cargo permite. ' +
       'Um convite ainda não aceite não dá acesso a nada.') +
+    p('Sem a tua autorização, a nossa equipa vê só o que precisa para gerir a tua conta e responder aos teus ' +
+      'pedidos: o nome, o email, quando criaste a conta, se aceitaste os termos e como entras; os pedidos que nos ' +
+      'escreveste e os erros que a app nos comunicou; as ligações a outras pessoas (o nome e o email delas) e as ' +
+      'propostas de quotas por responder; quantos imóveis e registos tens, quando mexeste neles pela última vez e ' +
+      'a versão da app que usas; os serviços que tens ligados; e os limites de tentativas que atingiste. O que ' +
+      'tens dentro da app — os imóveis, os contratos, os movimentos, os documentos e o teu perfil — só o vê se a ' +
+      'autorizares (ponto 4), e só enquanto a autorização vale. Entram apenas pessoas da equipa de suporte ou que ' +
+      'gerem o serviço, vinculadas a sigilo, e só para ler: não podem mudar nem apagar nada, nem ver a tua ' +
+      'palavra-passe, que nunca guardamos em texto. Cada entrada fica registada, com o nome de quem entrou e a ' +
+      'hora, numa lista que vês na Ajuda. Se removeres a autorização, quem estiver a ver a tua conta perde logo ' +
+      'o acesso. Fora disto, só acedemos diretamente à base de dados quando é preciso para manter o serviço a ' +
+      'funcionar e seguro, ou por obrigação legal.') +
     p('Se criares a ligação do calendário do telemóvel (Definições), quem tiver essa ligação vê o que ' +
       'escolheres que ela leve: as tuas tarefas por cumprir com dia (o nome da tarefa, o do imóvel ou do ' +
       'contrato, o dia e a hora), as visitas marcadas (o imóvel, o dia e a hora) e os movimentos planeados ' +
@@ -257,13 +285,19 @@
       'finalidade.',
       'O rasto de utilização apaga-se ao fim de <b>90 dias</b>, logo que o recusares e logo que apagares a ' +
       'conta. As cópias de segurança não o levam.',
+      'A autorização à equipa e a lista de quem viu a tua conta ficam <b>um ano</b> depois de a autorização ' +
+      'acabar (por chegar ao fim do prazo ou por a removeres) e depois apagam-se, para poderes ver quem a viu e ' +
+      'para podermos provar que só entrámos com a tua autorização. Saem logo que apagares a conta; nas cópias de ' +
+      'segurança, seguem a regra geral acima.',
     ]) +
 
     h('8. Os teus direitos') +
     p('Podes pedir <b>acesso</b> aos teus dados, <b>retificação</b>, <b>apagamento</b>, <b>limitação</b> ' +
       'do tratamento, <b>portabilidade</b> e <b>oposição</b>, e retirar consentimentos a qualquer momento. ' +
       'Na prática, a aplicação já te dá dois destes diretamente: podes exportar tudo em ' +
-      '<b>Definições → Importar e cópias</b> e apagar a conta em <b>Definições → Segurança</b>.') +
+      '<b>Definições → Importar e cópias</b> e apagar a conta em <b>Definições → Segurança</b>. A autorização ' +
+      'à equipa para ver a tua conta, e quem a viu, estão em <b>Ajuda e sugestões</b>, onde a removes quando ' +
+      'quiseres.') +
     p('Para os restantes, escreve para ' + EMAIL + '. Se entenderes que os teus dados não estão a ser ' +
       'tratados corretamente, podes reclamar junto da <b>Comissão Nacional de Proteção de Dados</b> ' +
       '(cnpd.pt).') +
@@ -276,7 +310,8 @@
       '<b>Objeto e duração:</b> alojamento e processamento desses dados para te prestar o serviço, ' +
       'enquanto a tua conta existir.',
       '<b>Instruções:</b> tratamos os dados apenas segundo as tuas instruções, dadas através da utilização ' +
-      'da aplicação, e nunca para finalidades próprias.',
+      'da aplicação (incluindo a autorização para a equipa ver a tua conta, pontos 4 e 5), e nunca para ' +
+      'finalidades próprias.',
       '<b>Confidencialidade:</b> quem tem acesso está vinculado a sigilo.',
       '<b>Segurança:</b> aplicamos as medidas descritas no ponto 10.',
       '<b>Subcontratantes ulteriores:</b> os listados no ponto 5, com autorização geral; qualquer alteração ' +

@@ -160,6 +160,7 @@ export const GUARDAS = {
   "rotas/calendario.js › rotasCalendarioPublico › !path.startsWith('/api/calendario/')": 'o prefixo da ligação do calendário',
   "rotas/calendario.js › rotasCalendarioPublico › method !== 'GET' && method !== 'HEAD'": 'os outros métodos não servem',
   "rotas/calendario.js › rotasCalendario › path !== '/api/conta/calendario'": 'o caminho das quatro rotas da ligação',
+  "rotas/autorizacao.js › rotasAutorizacao › path !== CAMINHO": 'o caminho das três rotas da autorização da equipa',
   "rotas/calendario.js › rotasCalendario › (method === 'POST' || method === 'PUT') && await servicoDesligado(env, me.id, SERVICO)":
     'o Calendário desligado na conta',
   "rotas/casas.js › operacaoREST › method === 'PUT' ? 'put' : method === 'DELETE' ? 'del' : null": 'o método das escritas REST',
@@ -325,7 +326,8 @@ export async function montar(extra) {
 /* Tudo o que A pode ter de seu, para as rotas da própria conta provarem que
    não lhe tocam: uma casa com um movimento e um anexo, um dado global, um
    cargo com um convite, a ligação de partilha, um grupo partilhado, um pedido
-   de ajuda, a ligação do calendário e uma conexão aceite com outra pessoa.
+   de ajuda, a ligação do calendário, a autorização da equipa para ver a
+   conta e uma conexão aceite com outra pessoa.
    Recebe: m — o cenário.
    Devolve: a promessa de nada. */
 export async function semearA(m) {
@@ -339,6 +341,7 @@ export async function semearA(m) {
   await m.bater(A, 'POST', '/api/shared-groups/' + m.id('grupo') + '/partilhar', { name: 'Grupo ' + SEGREDO, houseIds: [h] });
   await m.bater(A, 'POST', '/api/tickets', { subject: SEGREDO, body: SEGREDO });
   await m.bater(A, 'POST', '/api/conta/calendario');
+  await m.bater(A, 'POST', '/api/conta/autorizacao-equipa', { prazo: '7d' });
   const Z = await m.conta('Zé');
   await m.comproprietario(A, Z, [h]);
 }
@@ -941,6 +944,13 @@ MATRIZ.push(
     tipo: 'conta', objeto: 'nenhum: lista os pedidos de quem pede (os de A não vêm)',
     pedido: () => ['GET', '/api/tickets'], estranho: 200,
   },
+  ...[['GET', 200], ['POST', 201], ['DELETE', 200]].map(([metodo, estranho]) => ({
+    rota: metodo + ' /api/conta/autorizacao-equipa',
+    onde: ["rotas/autorizacao.js › rotasAutorizacao › method === '" + metodo + "'"],
+    tipo: 'conta', objeto: 'nenhum: a autorização da equipa e as vistas de quem pede (a de A não se lê nem se remove)',
+    pedido: () => [metodo, '/api/conta/autorizacao-equipa', metodo === 'POST' ? { prazo: '24h' } : undefined],
+    estranho,
+  })),
   {
     rota: 'POST /api/rasto',
     onde: ["rotas/rasto.js › rotasRasto › path === '/api/rasto' && method === 'POST'"],

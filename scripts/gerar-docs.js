@@ -67,6 +67,7 @@ const MAPA = [
       'web/avisos.js', 'web/legal.js', 'web/app/eventos.js', 'web/app/estilos-calculados.js'] },
   { id: 'pedidos', titulo: 'Pedidos de ajuda e erros',
     ficheiros: ['worker/src/rotas/tickets.js', 'worker/src/rotas/relatos.js',
+      'worker/src/rotas/autorizacao.js', 'worker/src/lib/autorizacao-equipa.js',
       'worker/src/lib/relatos.js', 'worker/src/lib/medidas.js', 'worker/src/notify.js', 'web/cloud/ajuda.js',
       'scripts/ticket.mjs'] },
   { id: 'qa', titulo: 'Tickets de QA (só fora de produção)',

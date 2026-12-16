@@ -32,6 +32,7 @@
 import { now } from './http.js';
 import { normalizarPerms, permDoKind, podeAddKind, fraseRecusa, fundirPlaneado, planeadoTermina } from './permissoes.js';
 import { apagarRastoDaConta } from './rasto.js';
+import { apagarAutorizacoesDaConta } from './autorizacao-equipa.js';
 
 /* A condição que tira de uma consulta por grupo quem saiu da casa: com gh a
    linha de shared_group_houses e m a de shared_group_members. É a mesma em
@@ -1245,6 +1246,8 @@ async function purgarConta(env, uid) {
       env.DB.prepare('DELETE FROM share_requests WHERE from_user = ?1 OR to_user = ?1').bind(uid),
       // o rasto das pessoas (lib/rasto.js): os eventos, os aparelhos e o pseudónimo
       ...apagarRastoDaConta(env, uid),
+      // a autorização da equipa para ver a conta e a lista das vistas (KAN-528)
+      ...apagarAutorizacoesDaConta(env, uid),
       // os atrasos que já foram num email a esta conta (lib/avisos-atraso.js)
       env.DB.prepare('DELETE FROM avisos_atraso WHERE user_id = ?').bind(uid),
       // a ligação do calendário do telemóvel (migração 0037; a rota já não a

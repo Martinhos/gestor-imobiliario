@@ -65,6 +65,9 @@ export const LIMITES = {
   'cal:': { o: 'leituras da ligação do calendário', quem: 'ip' },
   'calc:': { o: 'leituras da ligação do calendário de uma conta', quem: 'conta' },
   'calt:': { o: 'ligações do calendário criadas ou trocadas', quem: 'conta' },
+  // a autorização da equipa para ver a conta (rotas/autorizacao.js, KAN-528)
+  'autz:': { o: 'autorizações à equipa dadas ou removidas', quem: 'conta' },
+  'autzl:': { o: 'leituras da autorização à equipa', quem: 'conta' },
 };
 
 /* O ticket que um limite atingido abre: a mensagem, estável por limite e por
