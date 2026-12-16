@@ -223,6 +223,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · A porta do dev não diz a quem não entrou que ali há um ambiente de testes (KAN-372)
 - 2026-12-14 · O back office num host só dele (KAN-467)
 - 2026-12-14 · O perfil segue o gesto, não a partilha (KAN-463)
+- 2026-12-16 · A matriz de autorização (KAN-491)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6328,3 +6329,33 @@ Os textos dizem-no onde se confirma (a divisão das quotas, o pedido de
 partilha, o convite de um grupo, as notificações) e a Política de privacidade
 também; a versão dos termos não sobe, porque a mudança só tira dados a quem os
 via.
+
+## 2026-12-16 · A matriz de autorização (KAN-491)
+Nenhum teste provava, para todas as rotas, que a conta B não lê nem mexe nos
+objetos da conta A, nem que um colaborador só faz o que o cargo dele deixa: os
+testes eram por rota, escritos à mão, e uma rota nova podia nascer sem nenhum.
+A cadeia mais grave da auditoria de segurança de 2026-12-10 (KAN-255) começava
+num colaborador (KAN-462).
+
+O testes/seguranca-matriz.test.js lê as condições que decidem cada rota da API
+da app no próprio código (as de worker/src/rotas/, as de teste.js:rotasContasDeTeste,
+as de files.js e as /api/ do index.js) e exige, para cada uma, uma entrada em
+testes/lib/matriz-rotas.js: como se cria o objeto da conta A, o que recebe uma
+conta B sem relação, o que recebe um colaborador de A por cargo e, nas rotas do
+dev, o 404 em produção. Uma condição sem entrada chumba, e uma entrada que
+aponta para uma condição que já não existe também. Corre sobre o SQLite a
+sério (testes/lib/bd.js). Medido a 2026-12-16: 161 condições em 20 ficheiros
+(28 são guardas com o porquê), 117 rotas, 118 entradas; tirar de propósito a
+verificação do dono do GET de um anexo, do PUT e da proposta de uma casa, ou
+criar uma rota nova sem entrada, chumba o teste.
+
+A matriz cobre a API da app (/api/* fora de /api/equipa). Do back office prova
+só que nenhuma sessão da app (A, B, um colaborador, uma conta de teste) muda a
+resposta de nenhum caminho /api/equipa/… que o código cite: os papéis da
+equipa lá dentro são do KAN-508 e do KAN-509. O código esperado de cada recusa
+é o que a rota já devolvia (403 ou 404, e o 200 sem efeito de três rotas: o
+DELETE de um registo e o de um anexo que não se podem apagar, e o PUT da ordem
+dos modelos), e o que se prova sempre é que a base e o R2 ficam iguais. Os
+tickets de QA do dev são partilhados por quem testa (B lê, move e comenta os
+de A), como já dizia o testes/qa-servidor.test.js; só o DELETE de um
+comentário é de quem o escreveu.
