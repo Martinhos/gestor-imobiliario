@@ -901,3 +901,22 @@ caso `ok:` no .js ao lado da regra, e o semgrep --test do CI chumba se ela calar
 ## Uma PWA instalada não recebe as ligações de outra app no Android 12+
 
 Instalada pelo Chrome ou pelo Samsung Internet, uma PWA é uma WebAPK, com intent filters para o scope dela. As WebAPK não são apps verificadas (o assetlinks.json não as pode listar: a chave é do servidor que as cria), e no Android 12+ um web intent genérico só vai para uma app aprovada para o domínio. Por isso um `startActivity` com o URL vai para o browser predefinido, e não para a PWA. Só a abre quem a pessoa aprovou à mão (*Definições › Apps › <PWA> › Abrir por predefinição › Abrir ligações suportadas*), ou o próprio browser: o Chrome abre a WebAPK dele quando o intent lhe chega. O `setPackage` para a WebAPK salta a aprovação, e não se usa com um endereço que leva uma credencial: a APK não consegue verificar a assinatura da WebAPK (a do Samsung nem é pública), e qualquer app pode declarar o host. Foi o KAN-512 (APK 33.0, MainActivity.abrirNaAppDaEquipa).
+
+## O wrangler dev reescreve o host, e a chave de acesso assina com o verdadeiro
+
+O servidor local muda o host de cada pedido para a primeira route
+(app.rendorium.com), e o browser assina a chave de acesso com a origem que vê
+(http://localhost:8792). Sem nada, o RP ID saía app.rendorium.com e o browser
+recusava com SecurityError («Este endereço não pode usar chaves de acesso.»). No
+percurso, o RP ID e a origem vêm da variável EQUIPA_ORIGEM_LOCAL (--var
+EQUIPA_ORIGEM_LOCAL:http://localhost:<porta>), aceite só se for um localhost em
+http (equipa-chaves.js:rpDe). Em produção e no dev a variável não conta.
+
+## A @simplewebauthn/server codifica um desafio em texto como UTF-8
+
+Dar ao generateRegistrationOptions (ou ao de entrada) o desafio já em base64url
+como texto faz a biblioteca codificá-lo outra vez, e o challenge do clientDataJSON
+deixa de bater com o que se guardou. Passa-se o Uint8Array dos bytes
+(equipa-chaves.js:bytesDeB64), e a biblioteca devolve-o em base64url. O contador
+que recua lança um erro com «counter» na mensagem: é por aí que se escreve o
+equipa.chave.clone no rasto.

@@ -332,7 +332,7 @@ describe('a página da ferramenta', () => {
 
   test('sem sessão responde 401 e não mostra nada', () => {
     assert.match(vista, /status: 401/);
-    assert.match(vista, /Entra-se a partir do Discord/);
+    assert.match(vista, /data-chave="entrar"[\s\S]*entra a partir do Discord/);
   });
 
   test('escapa o que vem de fora', () => {

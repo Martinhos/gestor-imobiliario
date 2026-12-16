@@ -399,6 +399,44 @@ export async function emailReporPassword(env, para, ligacao) {
   return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
+/* O email da recuperação do master do back office (equipa-chaves.js,
+   KAN-514): a ligação que cria uma chave de acesso nova, no botão e por
+   extenso. Vai só para o endereço fixo da recuperação (o segredo
+   EQUIPA_RECUPERACAO_EMAIL); o «vale 30 minutos e serve uma vez» garante-o
+   quem a criou (lib/equipa-membros.js:criarConvite).
+   Recebe: ligacao — o URL da recuperação, completo.
+   Devolve: { assunto, html, texto } — o email pronto a enviar. */
+export function cartaRecuperarEquipa(ligacao) {
+  const titulo = 'Recuperar o acesso ao back office';
+  const pedido = 'Alguém carregou em «Perdi a minha chave de acesso» na entrada do back office. Esta ligação cria uma chave de acesso nova para o master. Vale 30 minutos e serve uma vez.';
+  const ignora = 'Se não foste tu, ignora este email: sem a ligação não se entra. As tuas chaves de acesso continuam a funcionar.';
+  const url = String(ligacao || '');
+  return {
+    assunto: titulo,
+    texto: textoDoEmail([titulo, pedido, 'Criar a chave de acesso nova:\n' + url, ignora]),
+    html: molde({
+      assunto: titulo,
+      titulo,
+      blocos: [
+        paragrafo(escaparHtml(pedido)),
+        botao(url, 'Criar a chave de acesso nova'),
+        paragrafo('Se o botão não abrir, copia esta ligação:<br><span class="rd-tinta" style="color:' + COR.tinta +
+          ';word-break:break-all">' + escaparHtml(url) + '</span>', 'sub'),
+        paragrafo(escaparHtml(ignora)),
+      ],
+    }),
+  };
+}
+
+// O email da recuperação do master (a cartaRecuperarEquipa), enviado do no-reply.
+// Recebe: env — o ambiente do worker; para — o endereço fixo da recuperação;
+// ligacao — o URL da recuperação.
+// Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
+export async function emailRecuperarEquipa(env, para, ligacao) {
+  const c = cartaRecuperarEquipa(ligacao);
+  return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
+}
+
 /* O email «Confirma o teu email», no molde do repor: o botão com a ligação,
    a ligação por extenso por baixo para quem a tiver de copiar, a validade
    (7 dias, a mesma janela em que a conta funciona sem confirmar) e o rodapé

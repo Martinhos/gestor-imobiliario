@@ -23,13 +23,22 @@
 
    O back office vive num host só dele (KAN-467, lib/endereco-unico.js:
    hostDaEquipa): equipa.rendorium.com em produção, equipa-dev.rendorium.com
-   no dev. O host da app não serve nada dele (portaDaEquipa). */
+   no dev. O host da app não serve nada dele (portaDaEquipa).
+
+   Desde o KAN-514 entra-se também com uma chave de acesso (passkey), por
+   convite do master e com os cargos na base (equipa-chaves.js, onde está o
+   desenho de segurança, e lib/equipa-membros.js). A sessão é a mesma (o
+   cookie, as 8 horas, o KV), com a origem dita: 'discord' (o /entrar e a
+   passagem do dev, revista no Discord) ou 'chave' (revista na base em cada
+   pedido, getEquipa). O que é novo não pergunta nada ao Discord, e o caminho
+   do Discord fica igual até ao KAN-516. */
 
 import { json, err } from './lib/http.js';
 import { auditar } from './lib/auditoria.js';
 import { papeisDe, papeisDoAmbiente, entraNoAmbiente, recusaDoAmbiente, nomeDoPapel } from './lib/papeis.js';
 import { cargosDoMembro } from './lib/bot.js';
 import { caminhoDaEquipa, hostDaEquipa, origemDaApp, origemDaEquipa } from './lib/endereco-unico.js';
+import { estadoDaSessao, cargosDaLinha, idDeEquipa, seguirABase } from './lib/equipa-membros.js';
 
 const BILHETE_TTL = 300;          // 5 minutos para usar a ligação
 const SESSAO_TTL = 8 * 3600;      // 8 horas de sessão, um dia de trabalho
@@ -236,11 +245,16 @@ export function escritaSemCliente(request, caminho) {
    lib/papeis.js:papeisDoAmbiente): a sessão vale só com os papéis deste
    ambiente, e uma sem nenhum (aberta antes da regra, ou com um cargo que
    deixou de servir aqui) cai já, com a linha na auditoria (largarSessao).
+   Uma sessão aberta com a chave de acesso (origem 'chave', KAN-514) não vai ao
+   Discord: é revista na base em cada pedido (reverNaBase). Uma do Discord de
+   quem tem membro na base também a segue em cada pedido (seguirOMembro): a
+   secção Equipa manda nas duas entradas.
    Recebe: env — o ambiente do worker (usa env.SESSIONS; para a verificação,
    DISCORD_BOT_TOKEN, as listas DISCORD_* e env.DB para o rasto); request — o
    pedido, de onde sai o cookie.
    Devolve: promessa da sessão {token, discordId, nome, papel, papeis, desde,
-   guildId, verificadoEm}, ou de null. */
+   guildId, verificadoEm, origem} (as de chave levam também membroId e
+   chaveId), ou de null. */
 export async function getEquipa(env, request) {
   const t = lerCookie(request, COOKIE);
   if (!t) return null;
@@ -251,6 +265,10 @@ export async function getEquipa(env, request) {
     s = JSON.parse(raw);
   } catch (e) {
     return null;
+  }
+  if (s.origem === 'chave') {
+    s = await reverNaBase(env, t, s);
+    return s ? { token: t, ...s } : null;
   }
   const guardados = s.papeis || [s.papel];
   if (!entraNoAmbiente(env, guardados)) {
@@ -263,7 +281,38 @@ export async function getEquipa(env, request) {
     s = await reverPapeis(env, t, s);
     if (!s) return null;
   }
-  return { token: t, ...s };
+  s = await seguirOMembro(env, t, s);
+  return s ? { token: t, ...s } : null;
+}
+
+/* Uma sessão do Discord de quem tem (ou teve) membro na equipa da base
+   (KAN-514): removido, a sessão fecha; os cargos são os que estão nos dois
+   lados (lib/equipa-membros.js:seguirABase), e sem nenhum deste ambiente
+   fecha. Não regrava o KV: é uma leitura por pedido, e o reverPapeis continua
+   a guardar o que o Discord diz. Quem não tem membro fica como está, e uma
+   base que não responde também (aí manda o Discord, que já foi revisto).
+   Recebe: env; token — o da sessão; s — a sessão do KV (origem do Discord).
+   Devolve: promessa da sessão com os cargos de agora, ou de null (fechada). */
+async function seguirOMembro(env, token, s) {
+  const guardados = s.papeis || [s.papel];
+  let b = null;
+  try {
+    b = await seguirABase(env, s.discordId, guardados);
+  } catch (e) {
+    return s;
+  }
+  if (!b) return s;
+  if (b.removido) {
+    await largarSessao(env, token, s, guardados, 'o membro foi removido da equipa: sessão do Discord terminada');
+    return null;
+  }
+  const papeis = papeisDoAmbiente(env, b.papeis);
+  if (!papeis.length) {
+    await largarSessao(env, token, s, guardados, 'sem cargo deste ambiente na equipa da base: sessão do Discord terminada');
+    return null;
+  }
+  if (papeis.join(',') === guardados.join(',')) return s;
+  return Object.assign({}, s, { papeis, papel: papeis[0] });
 }
 
 /* Fecha uma sessão de equipa que deixou de valer: apaga-a do KV e escreve a
@@ -326,6 +375,68 @@ async function reverPapeis(env, token, s) {
   return nova;
 }
 
+/* O que uma sessão aberta com a chave de acesso vale agora, lido na base em
+   cada pedido (uma leitura por chave primária, sem escrita quando nada
+   mudou): o membro removido, a chave com que se entrou removida, ou sem
+   cargo deste ambiente fecham a sessão já (largarSessao, com a razão no
+   rasto); cargos mudados pelo master seguem a sessão no mesmo pedido, com a
+   linha equipa.papeis e a sessão regravada no KV. É o reverPapeis sem o
+   Discord: a base é nossa, e não se espera pelo intervalo.
+   Recebe: env — o ambiente do worker; token — o token da sessão; s — a sessão do KV.
+   Devolve: promessa da sessão com os cargos de agora, ou de null (já fechada). */
+async function reverNaBase(env, token, s) {
+  const antes = s.papeis || [s.papel];
+  let e;
+  try {
+    e = await estadoDaSessao(env, s.membroId, s.chaveId);
+  } catch (x) {
+    // sem a base não se sabe se o membro ainda existe: sem acesso neste pedido,
+    // e a sessão fica no KV para voltar a valer quando a base responder
+    return null;
+  }
+  if (!e) { await largarSessao(env, token, s, antes, 'o membro foi removido da equipa: sessão terminada'); return null; }
+  if (!e.chave) { await largarSessao(env, token, s, antes, 'a chave de acesso com que entrou foi removida: sessão terminada'); return null; }
+  const todos = cargosDaLinha(e.membro.papeis);
+  const papeis = papeisDoAmbiente(env, todos);
+  if (!papeis.length) {
+    await largarSessao(env, token, s, antes, todos.length
+      ? 'o cargo (' + nomeDoPapel(todos) + ') não entra no back office deste ambiente: sessão terminada'
+      : 'ficou sem cargo na equipa: sessão terminada');
+    return null;
+  }
+  if (antes.join(',') === papeis.join(',') && s.nome === e.membro.nome) return s;
+  const nova = Object.assign({}, s, { papeis, papel: papeis[0], nome: e.membro.nome, verificadoEm: Date.now() });
+  const resta = Math.floor(((s.desde || Date.now()) + SESSAO_TTL * 1000 - Date.now()) / 1000);
+  if (resta >= 60) await env.SESSIONS.put('equipa:' + token, JSON.stringify(nova), { expirationTtl: resta });
+  if (antes.join(',') !== papeis.join(',')) {
+    await auditar(env, { discordId: s.discordId, nome: s.nome, papeis }, 'equipa.papeis', s.membroId || null,
+      antes.join(' + ') + ' → ' + papeis.join(' + '));
+  }
+  return nova;
+}
+
+/* Abre a sessão de equipa de quem entrou com uma chave de acesso
+   (equipa-chaves.js:entrarComChave, depois do rasto escrito): a mesma forma
+   da do Discord, com a origem 'chave', o membro e a chave, para o getEquipa a
+   rever na base. O discordId é o id de equipa do membro
+   (lib/equipa-membros.js:idDeEquipa): o do Discord no membro do arranque, para
+   o rasto, os objetivos e os tickets de QA continuarem a ser da mesma pessoa.
+   Recebe: env — o ambiente do worker (usa env.SESSIONS); membro — a linha de
+   equipa_membros; chaveId — o id da chave com que entrou; papeis — os cargos
+   deste ambiente.
+   Devolve: promessa do token da sessão (64 hexadecimais), gravada por SESSAO_TTL. */
+export async function abrirSessaoDeChave(env, membro, chaveId, papeis) {
+  const sessao = novoToken();
+  const agora = Date.now();
+  const s = {
+    discordId: idDeEquipa(membro),
+    nome: membro.nome, papel: papeis[0], papeis, desde: agora, guildId: null, verificadoEm: agora,
+    origem: 'chave', membroId: membro.id, chaveId,
+  };
+  await env.SESSIONS.put('equipa:' + sessao, JSON.stringify(s), { expirationTtl: SESSAO_TTL });
+  return sessao;
+}
+
 /* Uma sessão de equipa nova no KV, com a forma de sempre — a mesma pela
    ligação do /entrar e pela sessão de teste do dev, para o resto (o
    getEquipa, os papéis revistos, o sair, a pílula do QA) não saber por onde
@@ -343,7 +454,7 @@ async function guardarSessao(env, quem) {
   const s = {
     discordId: quem.discordId, nome: quem.nome, papel: quem.papel,
     papeis: quem.papeis || [quem.papel], desde: agora,
-    guildId: quem.guildId || null, verificadoEm: agora,
+    guildId: quem.guildId || null, verificadoEm: agora, origem: 'discord',
   };
   if (quem.passagem === true) s.peloTeste = true;
   await env.SESSIONS.put('equipa:' + sessao, JSON.stringify(s), { expirationTtl: SESSAO_TTL });
@@ -500,6 +611,16 @@ function apagarMarcaVelha(request, cabecalhos) {
 export async function rotasEquipa(c) {
   const { env, request, path, method, url } = c;
 
+  /* A entrada com chave de acesso, o convite e a recuperação do master
+     (KAN-514): sem sessão, no equipa-chaves.js, que só se carrega por estes
+     caminhos. */
+  if (path.startsWith('/equipa/chave/') || path === '/equipa/convite' || path.startsWith('/equipa/convite/') ||
+      path === '/equipa/recuperar' || path.startsWith('/equipa/recuperar/')) {
+    const { rotasChavesDaEntrada } = await import('./equipa-chaves.js');
+    const r = await rotasChavesDaEntrada(c, { pedidoDeFora, escritaSemCliente, abrirSessaoDeChave, cookieDaEquipa });
+    if (r) return r;
+  }
+
   /* Abrir a ligação mostra uma página com um botão; não entra logo.
 
      Abrir era o que entrava, e isso fazia de um GET uma coisa destrutiva.
@@ -552,6 +673,16 @@ export async function rotasEquipa(c) {
         'o cargo não entra no back office deste ambiente');
       return recusaDeEntrada(recusaDoAmbiente(env, b.papeis || [b.papel]));
     }
+    /* quem tem membro na equipa da base segue-a também aqui (KAN-514): um
+       membro removido não abre sessão pelo Discord, e os cargos são os dos
+       dois lados (o getEquipa faz o mesmo em cada pedido) */
+    const naBase = await seguirABase(env, b.discordId, b.papeis || [b.papel]).catch(() => null);
+    if (naBase && (naBase.removido || !entraNoAmbiente(env, naBase.papeis))) {
+      await auditar(env, { discordId: b.discordId, nome: b.nome, papeis: b.papeis || [b.papel] }, 'equipa.recusado', null,
+        naBase.removido ? 'o membro foi removido da equipa: o Discord não abre sessão' : 'sem cargo deste ambiente na equipa da base');
+      return recusaDeEntrada(naBase.removido ? 'Foste removido da equipa do back office: pede um convite ao master.'
+        : 'Na equipa do back office não tens um cargo que entre aqui: fala com o master.');
+    }
     /* cada entrada na ferramenta fica registada: é a porta dos dados
        pessoais. A da passagem do dev (entrarPelaSessaoDeTeste) leva a conta
        de teste por alvo e diz de onde veio, e sem a linha não abre. */
@@ -577,7 +708,7 @@ export async function rotasEquipa(c) {
   if (path === '/api/equipa/eu' && method === 'GET') {
     const e = await getEquipa(env, request);
     if (!e) return err(401, 'Sem sessão de equipa.');
-    return json({ discordId: e.discordId, nome: e.nome, papel: e.papel, desde: e.desde });
+    return json({ discordId: e.discordId, nome: e.nome, papel: e.papel, desde: e.desde, origem: e.origem === 'chave' ? 'chave' : 'discord' });
   }
 
   if (path === '/api/equipa/sair' && method === 'POST') {

@@ -1296,7 +1296,8 @@ MATRIZ.push({
    Recebe: nada.
    Devolve: os caminhos, sem repetidos e ordenados. */
 export function caminhosDaEquipa() {
-  const fich = ['worker/src/index.js', 'worker/src/equipa.js', 'worker/src/equipa-api.js', 'worker/src/rotas/kanban.js',
+  const fich = ['worker/src/index.js', 'worker/src/equipa.js', 'worker/src/equipa-api.js', 'worker/src/equipa-chaves.js',
+    'worker/src/rotas/kanban.js',
     'worker/src/rotas/objetivos.js', 'worker/src/rotas/qa.js', 'worker/src/rotas/modelos.js'];
   const out = new Set();
   for (const f of fich) {

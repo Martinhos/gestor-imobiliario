@@ -27,6 +27,7 @@ import { catsDe } from './lib/papeis.js';
 import { CSP_ESTRITA } from './lib/http.js';
 import { autorDaEquipa } from './rotas/qa.js';
 import { CAMINHO_DO_MANIFEST, NOME_EQUIPA } from './equipa-instalavel.js';
+import { CLIENTE_CHAVES } from './lib/equipa-webauthn-cliente.js';
 
 const ESTADOS = { criado: 'Recebido', resolucao: 'Em resolução', concluido: 'Concluído' };
 const CATS = {
@@ -39,6 +40,8 @@ const ICONE_DOCS = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path 
 // O ☰ do cabeçalho do telemóvel, que abre a gaveta, e o × que a fecha.
 const ICONE_MENU = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 const ICONE_FECHAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+// a chave de acesso do fundo da barra: a cabeça redonda e os dentes (o mesmo desenho do guião)
+const ICONE_CHAVE = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>';
 
 /* Embrulha o corpo no documento HTML completo: <head>, tema claro e escuro,
    e os estilos da ferramenta inteira. Todas as páginas da equipa — a própria
@@ -818,6 +821,26 @@ abbr[title]{text-decoration:none}
 
 /* o dedo precisa de 44px; e quem pediu menos movimento não vê a roda a correr */
 @media(pointer:coarse){.btn.sm,.chip,.nv,.eq-sair,.eq-sec-tit,.menu-op,.ligacao{min-height:44px}.eq-toast-x{width:44px;height:44px}.lado-linha{padding:10px 0}}
+/* as chaves de acesso (KAN-514): a caixa da entrada, a ligação do «Perdi»,
+   o aviso de onde se entra, as linhas das chaves, os cargos a marcar e a
+   ligação do convite por extenso */
+.chave-caixa{display:flex;flex-direction:column;gap:10px}
+.chave-caixa [hidden]{display:none}
+.chave-perdi{align-self:flex-start;border:0;background:transparent;padding:0;color:var(--accent-text);font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.entrada-ou{border-top:1px solid var(--line);padding-top:14px}
+.chave-aviso{margin:0 0 14px;padding:12px 14px;border:1px solid var(--warn);border-radius:12px;background:var(--warn-soft);color:var(--ink);font-size:14px}
+.chave-caixa .chave-aviso{margin:0}
+.chave-linha{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line)}
+.chave-txt{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.chave-txt .i-sm{vertical-align:-3px}
+.membro-cartao{margin-bottom:14px}
+.cargos-campo{border:0;margin:0;padding:0}
+.cargos-ops{display:flex;flex-wrap:wrap;gap:8px}
+.cargo-op{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:10px;background:var(--field);color:var(--ink);font-size:14px;cursor:pointer}
+.cargo-op input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.cargo-op:has(input:checked){border-color:var(--accent);color:var(--accent-text);background:var(--accent-soft)}
+.ligacao-convite{display:block;margin-top:10px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--tint);color:var(--ink);font-family:var(--letra-mono);font-size:12.5px;word-break:break-all;user-select:all}
+@media(max-width:899px){.chave-linha{padding:12px 14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important}.roda{animation-duration:2.4s}}
 `;
 
@@ -862,16 +885,24 @@ function htmlDoQa(eu, ambiente, app, appUrl) {
 // kanban da equipa (o /equipa/kanban.css, o /equipa/kanban.js depois do
 // guião e kanban: true nos dados); sem ele, nada disso e kanban: false.
 // Devolve: Response HTML — a ferramenta inteira com sessão; sem ela, o ecrã
-// que manda ir ao /entrar do Discord (401).
+// de entrada (401): a chave de acesso, o «Perdi a minha chave de acesso» e,
+// enquanto o Discord existir (até ao KAN-516), o /entrar do bot.
 export function paginaEquipa(eu, opcoes) {
   if (!eu) {
     return new Response(pagina(cartaoDeEntrada('Ferramenta de equipa', `
-      <p class="sub">Entra-se a partir do Discord. A ligação que o bot dá vale cinco minutos e uma só utilização.</p>
+      <div class="chave-caixa" data-chave="entrar">
+        <button class="btn primary largo" type="button" data-chave-acao="entrar">Entrar com a chave de acesso</button>
+        ${SEM_CHAVES}
+        <p class="erro-txt" data-chave-erro role="alert"></p>
+        <button class="ligacao chave-perdi" type="button" data-chave-acao="perdi">Perdi a minha chave de acesso</button>
+        <p class="sub" data-chave-ok role="status"></p>
+      </div>
+      <p class="sub entrada-ou">Ou entra a partir do Discord. A ligação que o bot dá vale cinco minutos e uma só utilização.</p>
       <ol class="entrada-passos">
         <li>No servidor do Discord, corre <b>/entrar</b>.</li>
         <li>Abre a ligação que o bot te manda.</li>
         <li>Carrega em <b>Entrar</b>.</li>
-      </ol>`), 'Entrar'), {
+      </ol>`) + '<script src="/equipa/entrar.js"></script>', 'Entrar'), {
       status: 401,
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP_ESTRITA },
     });
@@ -906,6 +937,7 @@ export function paginaEquipa(eu, opcoes) {
     <div class="eq-marca">${marcaDaEquipa()}<button type="button" class="eq-fecha" aria-label="Fechar o menu" data-acao="fecharGaveta">${ICONE_FECHAR}</button></div>
     <nav class="eq-nav" id="nav" aria-label="Equipa"></nav>
     <div class="eq-fundo">
+      <button type="button" class="nv" data-acao="ir" data-arg="chave">${ICONE_CHAVE}<span>A tua chave de acesso</span></button>
       <a class="nv" href="/equipa/docs">${ICONE_DOCS}<span>Documentação</span></a>
       <div class="eq-quem">
         <div class="eq-quem-txt"><p class="eq-quem-nome">${escapar(eu.nome)}</p><p class="eq-quem-papel">${escapar(papeis.join(' · ') || 'sem papel')}</p></div>
@@ -981,16 +1013,121 @@ export function paginaEntrada(token, v, depois) {
       + (passagem ? '<script src="/equipa/entrar.js"></script>' : ''), 'Entrar'), { status: 200, headers: cabecalhos });
 }
 
+// O que as páginas das chaves dizem num aparelho sem chaves de acesso (o WebView da APK): o guião mostra-o.
+const SEM_CHAVES = '<p class="chave-aviso" data-chave-sem hidden>Este ecrã não tem chaves de acesso. Abre o back office no browser ou na app instalada.</p>';
+
+/* A página da ligação de um convite do master, ou da recuperação do master
+   (equipa-chaves.js:rotasChavesDaEntrada, KAN-514). Abrir não gasta nada: a
+   página diz para quem é, com que cargos, e o botão cria a chave de acesso
+   neste aparelho e entra (o /equipa/entrar.js). Um convite que já não serve
+   diz uma frase só, sem dizer porquê. O endereço leva o token: sem referer e
+   sem cache.
+   Recebe: modo — 'convite' ou 'recuperar'; v — {token, nome, papeis} quando
+   a ligação vale, ou null.
+   Devolve: Response HTML — 200 com o botão, ou 410. */
+export function paginaChave(modo, v) {
+  const cabecalhos = {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': CSP_ESTRITA,
+  };
+  const convite = modo === 'convite';
+  if (!v) {
+    return new Response(pagina(cartaoDeEntrada(convite ? 'Este convite já não serve' : 'Esta ligação já não serve', `
+      <p>${convite ? 'Foi usado, expirou ou não existe.' : 'Foi usada, expirou ou não existe.'}</p>
+      <p class="sub">${convite ? 'Pede outro a quem te convidou.' : 'Pede outra na página de entrada, em «Perdi a minha chave de acesso».'}</p>`), 'Entrar'), { status: 410, headers: cabecalhos });
+  }
+  const papeis = (v.papeis || []).filter(Boolean);
+  return new Response(pagina(cartaoDeEntrada(convite ? 'Convite para a equipa' : 'Recuperar o acesso', `
+      <p class="entrada-quem">${convite ? 'Para' : 'Uma chave nova para'} <b>${escapar(v.nome || '')}</b>
+        <span class="badge ac">${escapar(papeis.join(' · ') || 'sem cargo')}</span></p>
+      <p class="sub">Cria uma chave de acesso (passkey) neste aparelho: passas a entrar no back office com o desbloqueio do ecrã, a impressão digital, o rosto ou o PIN, sem palavra-passe.</p>
+      <div class="chave-caixa" data-chave="${convite ? 'convite' : 'recuperar'}" data-token="${escapar(v.token)}">
+        <button class="btn primary largo" type="button" data-chave-acao="criar">Criar a chave de acesso</button>
+        ${SEM_CHAVES}
+        <p class="erro-txt" data-chave-erro role="alert"></p>
+      </div>
+      <p class="sub">${convite ? 'O convite serve uma vez e gasta-se ao criares a chave.' : 'A ligação vale 30 minutos e serve uma vez. As tuas outras chaves continuam a funcionar: remove a do aparelho perdido em «A tua chave de acesso».'}</p>`)
+      + '<script src="/equipa/entrar.js"></script>', 'Entrar'), { status: 200, headers: cabecalhos });
+}
+
 /* O guião da página de entrada, servido em /equipa/entrar.js
-   (paginas-recursos.js), só pedido pela página de um bilhete da passagem do
-   dev (paginaEntrada, quem.passagem): carrega no Entrar uma vez, pela pessoa.
-   Um bilhete do Discord nunca o pede: aí é a pessoa que carrega. */
+   (paginas-recursos.js), de quem ainda não entrou. Duas coisas:
+   · a passagem do dev (paginaEntrada, quem.passagem): carrega no Entrar uma
+     vez, pela pessoa. Um bilhete do Discord nunca o pede: aí é a pessoa que
+     carrega;
+   · as chaves de acesso (KAN-514), nas páginas com um [data-chave]: a de
+     entrada (Entrar com a chave de acesso, e o Perdi a minha chave de acesso)
+     e a do convite e da recuperação (Criar a chave de acesso), com o cliente
+     das chaves (lib/equipa-webauthn-cliente.js:CLIENTE_CHAVES). Os pedidos
+     levam o cabeçalho do back office e vão em JSON (equipa.js:escritaSemCliente).
+     Sem PublicKeyCredential (o WebView da APK), mostra a frase de onde se
+     entra e esconde o botão. */
 export const GUIAO_ENTRADA = `/* A passagem da app de teste para o back office: o formulário segue sozinho, uma vez. */
 (function () {
   var f = document.querySelector('form[data-passagem]');
   if (!f || f.getAttribute('data-enviado')) return;
   f.setAttribute('data-enviado', '1');
   f.submit();
+})();
+` + CLIENTE_CHAVES + String.raw`
+/* As chaves de acesso nas páginas de entrada, do convite e da recuperação. */
+(function () {
+  var caixa = document.querySelector('[data-chave]');
+  if (!caixa) return;
+  var modo = caixa.getAttribute('data-chave'), token = caixa.getAttribute('data-token') || '', ocupado = false;
+  var parte = function (n) { return caixa.querySelector('[data-chave-' + n + ']'); };
+  var dizer = function (n, t) { var p = parte(n); if (p) p.textContent = t || ''; };
+  if (!chavesNoAparelho()) {
+    var sem = parte('sem'); if (sem) sem.hidden = false;
+    var b0 = caixa.querySelector('[data-chave-acao="entrar"],[data-chave-acao="criar"]'); if (b0) b0.hidden = true;
+  }
+  /* Um POST em JSON com o cabeçalho do back office; um erro traz a frase do servidor. */
+  function enviarJson(rota, corpo) {
+    return fetch(rota, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Rendorium-Equipa': '1' }, body: JSON.stringify(corpo || {}),
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(j.error || 'Não deu. Tenta outra vez.');
+        return j;
+      });
+    });
+  }
+  /* O botão parado enquanto o aparelho e o servidor respondem. */
+  function esperar(b, sim) {
+    ocupado = sim;
+    if (!b) return;
+    if (!b.getAttribute('data-texto')) b.setAttribute('data-texto', b.textContent);
+    b.disabled = sim;
+    b.textContent = sim ? 'À espera…' : b.getAttribute('data-texto');
+  }
+  function entrar(b) {
+    return enviarJson('/equipa/chave/opcoes').then(function (j) { return usarChaveDoAparelho(j.opcoes); })
+      .then(function (r) { return enviarJson('/equipa/chave/entrar', { resposta: r }); });
+  }
+  function criar() {
+    var base = modo === 'convite' ? '/equipa/convite' : '/equipa/recuperar';
+    return enviarJson(base + '/opcoes', { token: token }).then(function (j) { return criarChaveNoAparelho(j.opcoes); })
+      .then(function (r) { return enviarJson(base + '/registar', { token: token, resposta: r }); });
+  }
+  caixa.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-chave-acao]') : null;
+    if (!b || ocupado) return;
+    var acao = b.getAttribute('data-chave-acao');
+    dizer('erro', ''); dizer('ok', '');
+    esperar(b, true);
+    if (acao === 'perdi') {
+      enviarJson('/equipa/recuperar').then(function (j) { dizer('ok', j.mensagem || ''); }, function (x) { dizer('erro', x.message); })
+        .then(function () { esperar(b, false); });
+      return;
+    }
+    (acao === 'entrar' ? entrar(b) : criar()).then(function () { location.assign('/equipa'); }, function (x) {
+      dizer('erro', erroDaChave(x));
+      esperar(b, false);
+    });
+  });
 })();
 `;
 

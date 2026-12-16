@@ -5,7 +5,10 @@
 # contadores). O rasto fica: o audit_log e o op_log não se tocam — a história
 # do que a equipa fez não se apaga com os dados de quem testou. E fica o que é
 # da equipa e não de uma conta: as reply_templates (as respostas-tipo) e as
-# team_links (as ligações de entrada no /equipa, que expiram sozinhas). E os
+# team_links (as ligações de entrada no /equipa, que expiram sozinhas). E a
+# equipa do back office e as chaves de acesso dela (KAN-514): equipa_membros,
+# equipa_chaves, equipa_convites e equipa_desafios não são contas, e uma
+# limpeza não tira ao master a chave nem a equipa. E os
 # qa_tickets: os tickets de QA por resolver não se perdem numa limpeza (a
 # decisão do Martinho, 2026-10-28); o autor fica «Conta apagada». E o kanban
 # da equipa, que só vive no dev e é onde estão as tarefas todas (a decisão do

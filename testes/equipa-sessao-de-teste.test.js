@@ -149,7 +149,7 @@ const entradas = async (env) => (await env.DB.prepare("SELECT * FROM audit_log W
    Devolve: a promessa de nada. */
 async function paginaDeEntrada(env, r, onde) {
   assert.equal(r.status, 401, onde + ': fica a página de entrada');
-  assert.match(await r.text(), /Entra-se a partir do Discord/, onde);
+  assert.match(await r.text(), /data-chave="entrar"[\s\S]*entra a partir do Discord/, onde);
   assert.equal(r.headers.get('Set-Cookie'), null, onde + ': sem cookie');
   assert.deepEqual(sessoesDeEquipa(env), [], onde + ': nenhuma sessão de equipa no KV');
   assert.deepEqual(await entradas(env), [], onde + ': nenhuma entrada na auditoria');
@@ -265,7 +265,7 @@ describe('no dev, a sessão de teste de quem tem cargo abre o back office', () =
    Devolve: a promessa de nada. */
 async function paginaDeEntradaSemEntradaNova(env, r) {
   assert.equal(r.status, 401);
-  assert.match(await r.text(), /Entra-se a partir do Discord/);
+  assert.match(await r.text(), /data-chave="entrar"[\s\S]*entra a partir do Discord/);
   assert.equal(r.headers.get('Set-Cookie'), null);
   assert.deepEqual(sessoesDeEquipa(env), []);
   assert.equal((await entradas(env)).length, 1);

@@ -111,7 +111,8 @@ const aceso = (h) => (/class="(?:nv|eq-dest)" aria-current="page" data-acao="ir"
 
 describe('as secções por papel', () => {
   const ESPERADO = [
-    [MASTER, ['pedidos', 'pessoas', 'erros', 'operacao', 'rasto'], ['atendimento', 'plataforma']],
+    // a Equipa (KAN-514) é só do master, no fim da Plataforma
+    [MASTER, ['pedidos', 'pessoas', 'erros', 'operacao', 'rasto', 'equipa'], ['atendimento', 'plataforma']],
     [SUPORTE, ['pedidos', 'pessoas'], ['atendimento']],
     [DEV, ['erros'], ['plataforma']],
     [ADMIN, ['erros', 'operacao', 'rasto'], ['plataforma']],

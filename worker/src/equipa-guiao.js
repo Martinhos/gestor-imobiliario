@@ -33,6 +33,10 @@
    confirm(): desligar um serviço pergunta numa faixa do cartão
    (mostrarAvisoDesligar). */
 
+import { CLIENTE_CHAVES } from './lib/equipa-webauthn-cliente.js';
+
+/* O guião leva no fim o cliente das chaves de acesso (lib/equipa-webauthn-cliente.js),
+   o mesmo texto que a página de entrada usa: as conversões não divergem. */
 export const GUIAO = String.raw`var seccao = '', estado = 'abertos', modelos = null;
 // a última lista de pedidos ou de erros que se pintou (o detalhe pinta-se ao lado dela)
 var listaAtual = null;
@@ -186,6 +190,10 @@ var ICONES = {
   atualizar: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
   // uma linha que sobe por cima do eixo: o valor do consumo abre o gráfico dele
   grafico: '<path d="M4 19h16M5 15l4-4 3 3 6-7"/>',
+  // a equipa: duas pessoas, uma à frente da outra
+  equipa: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0M16 4.6a3.2 3.2 0 0 1 0 6.3M18 14.4a6 6 0 0 1 3 5.6"/>',
+  // a chave de acesso: a cabeça redonda e os dentes
+  chave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',
 };
 // um ícone: o desenho de ICONES num <svg> que o leitor de ecrã salta
 var ic = function (nome, classe) {
@@ -333,6 +341,10 @@ var SECCOES = [
   { id: 'operacao', nome: 'Operação', icone: 'operacao', se: eu.cats.indexOf('infra') > -1 },
   { id: 'rasto', nome: 'Rasto', icone: 'rasto', se: veRastoTodos },
   { id: 'objetivos', nome: 'Objetivos', icone: 'objetivos', se: true },
+  // a gestão da equipa (KAN-514): só do master, no grupo Plataforma
+  { id: 'equipa', nome: 'Equipa', icone: 'equipa', se: !!eu.master },
+  // as tuas chaves de acesso: de todos; abre-se no fundo da barra (equipa-vista.js), fora dos grupos
+  { id: 'chave', nome: 'A tua chave de acesso', icone: 'chave', se: true },
 ];
 /* Os grupos da barra lateral e da gaveta, como os da app
    (web/app/navegacao.js:NAV_GROUPS): ao cimo, sem título, o Kanban (só no
@@ -343,7 +355,7 @@ var SECCOES = [
 var GRUPOS_NAV = [
   { id: '', nome: '', ids: ['kanban', 'objetivos'] },
   { id: 'atendimento', nome: 'Atendimento', ids: ['pedidos', 'pessoas'] },
-  { id: 'plataforma', nome: 'Plataforma', ids: ['erros', 'operacao', 'rasto'] },
+  { id: 'plataforma', nome: 'Plataforma', ids: ['erros', 'operacao', 'rasto', 'equipa'] },
 ];
 /* A barra de baixo do telemóvel: os quatro primeiros destinos desta ordem
    que os papéis abrem. No dev, Kanban · Pedidos · + · Erros · Pessoas; na
@@ -604,8 +616,8 @@ function ir(s, resto) {
   if (!sec) { sec = SECCOES.filter(function (x) { return x.se; })[0] || null; resto = ''; }
   if (!sec) return;
   s = sec.id;
-  // a Operação não tem nada depois da barra: um resto lá não fica no endereço
-  resto = resto == null || s === 'operacao' ? '' : String(resto);
+  // a Operação, a Equipa e a tua chave não têm nada depois da barra: um resto lá não fica no endereço
+  resto = resto == null || s === 'operacao' || s === 'equipa' || s === 'chave' ? '' : String(resto);
   fecharGaveta();
   nav(s);
   marcarEndereco(s, resto);
@@ -618,6 +630,8 @@ function ir(s, resto) {
   } else if (s === 'pessoas') { if (resto) verPessoa(resto); else verPessoas(); }
   else if (s === 'operacao') verOperacao();
   else if (s === 'rasto') verRastoEntrada(resto);
+  else if (s === 'equipa') verEquipa();
+  else if (s === 'chave') verChave();
 }
 /* O Kanban: o quadro é do /equipa/kanban.js (verKanban), que carrega depois
    do guião. Sem ele — o ficheiro não chegou — diz-se isso, com o Recarregar,
@@ -1104,7 +1118,10 @@ function linhaPessoa(u) {
    para opcional), exemplo (o placeholder «Ex: …»), ajuda, min, max, nota };
    aoConfirmar — função que recebe { nome: valor } e pode devolver uma
    promessa: enquanto corre, o botão espera; se rejeitar, o erro fica na
-   janela, aberta; opcoes (opcional) — { texto (HTML seguro), botao, perigo }.
+   janela, aberta; opcoes (opcional) — { texto (HTML seguro), botao, perigo,
+   cancelar (o nome do botão de fechar, «Cancelar» por omissão) }. Um campo
+   com tipo 'cargos' são caixas a marcar (opcoes, marcados), e o valor é a
+   lista dos marcados.
    Devolve: nada — abre a janela. */
 function formulario(titulo, campos, aoConfirmar, opcoes) {
   var o = opcoes || {};
@@ -1115,7 +1132,7 @@ function formulario(titulo, campos, aoConfirmar, opcoes) {
     (o.texto ? '<p class="janela-txt">' + o.texto + '</p>' : '') +
     campos.map(campoHtml).join('') +
     '<p class="erro-txt" id="janelaErro" role="alert"></p>' +
-    '<div class="janela-botoes"><button type="button" class="btn"' + comAcao('fecharDialogo') + '>Cancelar</button>' +
+    '<div class="janela-botoes"><button type="button" class="btn"' + comAcao('fecharDialogo') + '>' + esc(o.cancelar || 'Cancelar') + '</button>' +
     '<button type="button" id="janelaOk" class="btn ' + (o.perigo ? 'danger' : 'primary') + '"' + comAcao('confirmarFormulario') + '>' +
     esc(formAberto.botao) + '</button></div></div>';
   d.returnValue = '';
@@ -1164,6 +1181,7 @@ function travarPagina(sim) {
    Devolve: string HTML com o bloco do campo. */
 function campoHtml(c) {
   var id = 'campo-' + c.nome, obrigatorio = c.obrigatorio !== false;
+  if (c.tipo === 'cargos') return campoCargosHtml(c, id, obrigatorio);
   var ph = c.exemplo ? ' placeholder="' + esc(c.exemplo) + '"' : (!obrigatorio ? ' placeholder="Opcional"' : '');
   var comum = ' id="' + id + '" name="' + esc(c.nome) + '" class="campo" aria-describedby="' + id + 'Erro"' +
     (c.max ? ' maxlength="' + c.max + '"' : '');
@@ -1188,9 +1206,10 @@ function confirmarFormulario() {
   var valores = {}, bom = true;
   f.campos.forEach(function (c) {
     var i = el('campo-' + c.nome);
-    var v = !i ? '' : c.tipo === 'password' ? String(i.value || '') : String(i.value || '').trim();
+    var v = !i ? '' : c.tipo === 'cargos' ? cargosMarcados(i) : c.tipo === 'password' ? String(i.value || '') : String(i.value || '').trim();
     var erro = '';
-    if (c.obrigatorio !== false && !v) erro = 'Preenche o campo «' + c.rotulo + '».';
+    if (c.tipo === 'cargos' && c.obrigatorio !== false && !v.length) erro = 'Escolhe pelo menos um cargo.';
+    else if (c.obrigatorio !== false && !v) erro = 'Preenche o campo «' + c.rotulo + '».';
     else if (v && c.min && v.length < c.min) erro = 'Escreve pelo menos ' + c.min + ' caracteres.';
     marcarErro('campo-' + c.nome, erro);
     if (erro) bom = false;
@@ -1207,6 +1226,25 @@ function confirmarFormulario() {
     var sitio = el('janelaErro');
     if (sitio) sitio.textContent = e && e.message ? e.message : 'Não deu.';
   });
+}
+/* O campo dos cargos: uma caixa a marcar por cargo, com o rótulo e o erro
+   como os outros campos.
+   Recebe: c — o campo ({nome, rotulo, opcoes, marcados}); id — o id do campo;
+   obrigatorio — se pede pelo menos um.
+   Devolve: o HTML do bloco. */
+function campoCargosHtml(c, id, obrigatorio) {
+  var marcados = c.marcados || [];
+  return '<fieldset class="campo-bloco cargos-campo" id="' + id + '" aria-describedby="' + id + 'Erro"><legend class="rot">' + esc(c.rotulo) +
+    (obrigatorio ? ' <span class="req">*</span>' : '') + '</legend><div class="cargos-ops">' + (c.opcoes || []).map(function (p) {
+      return '<label class="cargo-op"><input type="checkbox" value="' + esc(p) + '"' + (marcados.indexOf(p) > -1 ? ' checked' : '') + '><span>' + esc(p) + '</span></label>';
+    }).join('') + '</div><p class="erro-txt" id="' + id + 'Erro"></p></fieldset>';
+}
+/* Os cargos marcados num campo de cargos.
+   Recebe: caixa — o fieldset do campo.
+   Devolve: a lista dos valores marcados. */
+function cargosMarcados(caixa) {
+  var l = caixa.querySelectorAll ? caixa.querySelectorAll('input[type=checkbox]') : [];
+  return Array.prototype.filter.call(l, function (x) { return x.checked; }).map(function (x) { return x.value; });
 }
 // o botão da janela enquanto o servidor responde: parado e a dizer que espera
 // Recebe: sim — true enquanto espera, false para voltar ao normal.
@@ -3341,6 +3379,218 @@ function rastoDaConta(id) {
   }).catch(function () {});
 }
 
+/* ------------------- a equipa e as chaves de acesso (KAN-514) ------------------- */
+
+// a última resposta da Equipa (os membros, os cargos deste back office), para as janelas
+var equipaVista = null;
+
+/* O nome de quem está numa janela: o nome do membro a negrito, escapado.
+   Recebe: m — o membro (com nome).
+   Devolve: o HTML. */
+function nomeDoMembro(m) { return '<b>' + esc(m && m.nome ? m.nome : 'Este membro') + '</b>'; }
+
+/* Uma chave de acesso numa lista: o aparelho, quando foi criada e a última
+   entrada, como nasceu (o convite de quem, a recuperação), e o botão de a
+   remover (a ação e os valores vêm de quem chama).
+   Recebe: k — a chave ({id, aparelho, criada, usada, como}); acao — o nome da ação
+   de remover; args — os valores dela; marca (opcional) — o HTML de um selo.
+   Devolve: o HTML da linha. */
+function linhaDaChave(k, acao, args, marca) {
+  return '<div class="chave-linha"><span class="chave-txt"><span class="forte quebra">' + ic('chave', 'i-sm') + ' ' + esc(k.aparelho || 'Chave de acesso') + '</span>' +
+    '<span class="sub n">Criada a ' + dia(k.criada) + (k.como ? ' ' + esc(k.como) : '') + ' · ' + (k.usada ? 'última entrada ' + idade(k.usada) : 'ainda sem entradas') + '</span></span>' +
+    (marca || '') + '<button type="button" class="btn sm texto-perigo"' + comAcao(acao, args) + '>Remover</button></div>';
+}
+
+/* «A tua chave de acesso»: as chaves de quem está, o botão de adicionar uma
+   e o de remover cada uma (nunca a única forma de entrar). Quem entra pelo
+   Discord e é master cria aqui a primeira, e com ela o seu membro da equipa
+   (o arranque); os outros pedem um convite ao master. Num aparelho sem chaves
+   de acesso (o WebView da APK) diz onde se cria.
+   Devolve: nada — pinta a secção. */
+function verChave() {
+  aCarregar('A ler as tuas chaves de acesso.');
+  pedir('/api/equipa/chaves').then(function (d) {
+    var chaves = d.chaves || [];
+    var podeAdicionar = d.podeCriar && chavesNoAparelho();
+    var cab = cabecalho('A tua chave de acesso', 'Entras no back office com o desbloqueio do teu aparelho: a impressão digital, o rosto ou o PIN.',
+      podeAdicionar ? '<button type="button" class="btn primary"' + comAcao('adicionarChave') + '>' + ic('mais') + 'Adicionar uma chave de acesso</button>' : '');
+    var aviso = '';
+    if (!chavesNoAparelho()) aviso = '<p class="chave-aviso">Este ecrã não tem chaves de acesso. Abre o back office no browser ou na app instalada para criares uma.</p>';
+    else if (!d.membro && d.podeCriar) aviso = '<p class="chave-aviso">Ainda entras pelo Discord. Com a tua chave de acesso passas a entrar sem ele, e os cargos da equipa passam a viver aqui, na secção Equipa.</p>';
+    else if (!d.podeCriar) aviso = '<p class="chave-aviso">Ainda não és membro da equipa no back office. Pede um convite ao master.</p>';
+    var lista = chaves.length
+      ? chaves.map(function (k) {
+        return linhaDaChave(k, 'removerMinhaChave', [k.id, k.aparelho || ''], k.id === d.chaveDaSessao ? badge('ac', 'Esta sessão') : '');
+      }).join('')
+      : '<div class="card-pe">' + vazioHtml('Ainda não tens chaves de acesso.', d.podeCriar ? 'Adiciona uma neste aparelho.' : '') + '</div>';
+    el('conteudo').innerHTML = cab + aviso + '<section class="card" aria-labelledby="titChaves"><div class="card-cab"><div class="card-cab-txt">' +
+      '<h2 id="titChaves" class="card-tit">As tuas chaves</h2><p class="sub">Uma por aparelho. Remove a de um aparelho que já não usas.</p></div></div>' +
+      lista + '</section>';
+  }).catch(falha);
+}
+
+/* Adiciona uma chave de acesso neste aparelho: pede as opções ao servidor,
+   cria a chave com o navigator.credentials e manda a resposta, que o
+   servidor confere.
+   Devolve: nada — avisa e volta a pintar a secção. */
+function adicionarChave() {
+  enviar('/api/equipa/chaves/opcoes').then(function (j) { return criarChaveNoAparelho(j.opcoes); })
+    .then(function (r) { return enviar('/api/equipa/chaves', { resposta: r }); })
+    .then(function () { avisar('Chave de acesso adicionada.'); if (seccao === 'chave') verChave(); })
+    .catch(function (e) { avisar(erroDaChave(e), 'erro'); });
+}
+
+/* Remove uma chave tua, depois de o confirmar na janela. O servidor recusa a
+   única forma de entrar.
+   Recebe: id — o id da chave; aparelho — o nome dela, para a janela.
+   Devolve: nada — abre a janela. */
+function removerMinhaChave(id, aparelho) {
+  formulario('Remover esta chave de acesso?', [], function () {
+    return enviar('/api/equipa/chaves/' + encodeURIComponent(id) + '/remover').then(function () {
+      avisar('Chave de acesso removida.');
+      verChave();
+    });
+  }, { texto: 'Deixas de entrar com <b>' + esc(aparelho || 'esta chave') + '</b>. Se entraste com ela, a sessão termina.', botao: 'Remover', perigo: true });
+}
+
+/* A secção Equipa, só do master: quem entra no back office, com que cargos e
+   com que chaves; o Convidar, e em cada membro mudar os cargos, convidar
+   outra vez (a recuperação de quem não é master) e remover. Diz quando a
+   recuperação por email do master não está configurada.
+   Devolve: nada — pinta a secção. */
+function verEquipa() {
+  aCarregar('A ler a equipa.');
+  pedir('/api/equipa/membros').then(function (d) {
+    equipaVista = d;
+    var cab = cabecalho('Equipa', 'Quem entra no back office, com que cargos e com que chaves de acesso. Só tu, o master, mexes aqui.',
+      '<button type="button" class="btn primary"' + comAcao('convidarMembro') + '>' + ic('mais') + 'Convidar</button>');
+    var rec = d.recuperacao ? '' : '<p class="chave-aviso">A recuperação por email não está configurada. Sem ela, quem perder todas as chaves de acesso só volta a entrar pelo Discord. Falta o segredo EQUIPA_RECUPERACAO_EMAIL no GitHub.</p>';
+    var membros = d.membros || [];
+    el('conteudo').innerHTML = cab + rec + (!membros.length
+      ? vazioHtml('Ainda não há ninguém na equipa do back office.', 'Cria a tua chave de acesso em «A tua chave de acesso», e convida os outros aqui.')
+      : membros.map(function (m) { return cartaoDoMembro(m, d.eu); }).join(''));
+  }).catch(falha);
+}
+
+/* O cartão de um membro: o nome, os cargos, os selos (tu, Discord, convite
+   por usar), as chaves e as ações.
+   Recebe: m — o membro (de /api/equipa/membros); euId — o id do membro de quem está.
+   Devolve: o HTML do cartão. */
+function cartaoDoMembro(m, euId) {
+  var selos = (m.papeis || []).map(function (p) { return badge('ac', esc(p)); }).join('') +
+    (m.id === euId ? badge('', 'Tu') : '') + (m.discord ? badge('', 'Discord') : '') +
+    (m.convite ? badge('wa', 'Convite por usar até ' + data(m.convite.expira)) : '');
+  var chaves = (m.chaves || []).length
+    ? m.chaves.map(function (k) { return linhaDaChave(k, 'removerChaveDoMembro', [m.id, k.id, k.aparelho || '']); }).join('')
+    : '<p class="sub card-pe">Ainda sem chaves de acesso.</p>';
+  return '<section class="card membro-cartao" aria-label="' + esc(m.nome) + '"><div class="card-cab"><div class="card-cab-txt">' +
+    '<h2 class="card-tit">' + esc(m.nome) + '</h2><div class="chips">' + selos + '</div></div></div>' + chaves +
+    '<div class="card-nota chips"><button type="button" class="btn sm"' + comAcao('mudarCargos', [m.id]) + '>Mudar os cargos</button>' +
+    '<button type="button" class="btn sm"' + comAcao('convidarOutraVez', [m.id]) + '>Convidar outra vez</button>' +
+    '<button type="button" class="btn sm texto-perigo"' + comAcao('removerMembro', [m.id]) + '>Remover</button></div></section>';
+}
+
+/* O membro da última Equipa pintada, pelo id.
+   Recebe: id.
+   Devolve: o membro, ou null. */
+function membroVisto(id) {
+  var l = (equipaVista && equipaVista.membros) || [];
+  for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
+  return null;
+}
+
+/* Mostra a ligação de um convite, uma vez, para o master a copiar e mandar.
+   Recebe: nome — a quem é; ligacao — o URL; expira — até quando vale (ms).
+   Devolve: nada — abre a janela. */
+function mostrarLigacao(nome, ligacao, expira) {
+  formulario('Ligação do convite', [], function () { return copiarTexto(ligacao); }, {
+    texto: 'Manda esta ligação a <b>' + esc(nome) + '</b>. Vale até ' + data(expira) + ' e serve uma vez: cria a chave de acesso e entra. Só a vês agora.' +
+      '<span class="ligacao-convite">' + esc(ligacao) + '</span>',
+    botao: 'Copiar a ligação', cancelar: 'Fechar',
+  });
+}
+
+/* Copia um texto para a área de transferência e diz que copiou.
+   Recebe: t — o texto.
+   Devolve: promessa que rejeita quando o browser não deixa (o erro fica na janela). */
+function copiarTexto(t) {
+  if (!navigator.clipboard || !navigator.clipboard.writeText) return Promise.reject(new Error('Este browser não deixa copiar: seleciona a ligação e copia-a à mão.'));
+  return navigator.clipboard.writeText(t).then(function () { avisar('Ligação copiada.'); });
+}
+
+/* Convidar alguém para a equipa: o nome e os cargos (os deste back office),
+   e a ligação para copiar.
+   Devolve: nada — abre a janela. */
+function convidarMembro() {
+  var cargos = (equipaVista && equipaVista.cargos) || [];
+  formulario('Convidar para a equipa', [
+    { nome: 'nome', rotulo: 'Nome', exemplo: 'Ex: Ana Costa', max: 80 },
+    { nome: 'cargos', rotulo: 'Cargos', tipo: 'cargos', opcoes: cargos, marcados: [] },
+  ], function (v) {
+    return enviar('/api/equipa/membros', { nome: v.nome, cargos: v.cargos }).then(function (r) {
+      verEquipa();
+      setTimeout(function () { mostrarLigacao(r.membro.nome, r.ligacao, r.expira); }, 0);
+    });
+  }, { texto: 'A ligação vale 24 horas e serve uma vez. Quem a abre cria a chave de acesso dele e entra com estes cargos.', botao: 'Criar o convite' });
+}
+
+/* Um convite novo para quem já é membro (perdeu as chaves, ou o primeiro
+   expirou): os convites por usar deixam de servir.
+   Recebe: id — o membro.
+   Devolve: nada — abre a janela. */
+function convidarOutraVez(id) {
+  var m = membroVisto(id);
+  formulario('Convidar outra vez?', [], function () {
+    return enviar('/api/equipa/membros/' + id + '/convite').then(function (r) {
+      verEquipa();
+      setTimeout(function () { mostrarLigacao(m ? m.nome : '', r.ligacao, r.expira); }, 0);
+    });
+  }, { texto: 'Cria uma ligação nova para ' + nomeDoMembro(m) + ' criar uma chave de acesso. As chaves que já tem continuam a funcionar.', botao: 'Criar o convite' });
+}
+
+/* Muda os cargos de um membro, com o motivo. O último master não perde o cargo.
+   Recebe: id — o membro.
+   Devolve: nada — abre a janela. */
+function mudarCargos(id) {
+  var m = membroVisto(id);
+  formulario('Mudar os cargos', [
+    { nome: 'cargos', rotulo: 'Cargos', tipo: 'cargos', opcoes: (equipaVista && equipaVista.cargos) || [], marcados: m ? m.papeis : [] },
+    CAMPO_MOTIVO,
+  ], function (v) {
+    return enviar('/api/equipa/membros/' + id + '/cargos', { cargos: v.cargos, motivo: v.motivo }).then(function () {
+      avisar('Cargos mudados. As sessões abertas seguem-nos no pedido seguinte.');
+      verEquipa();
+    });
+  }, { texto: 'Os cargos de ' + nomeDoMembro(m) + ' neste back office.', botao: 'Mudar' });
+}
+
+/* Remove um membro da equipa, com o motivo: as sessões terminam e as chaves
+   saem. O último master não se remove.
+   Recebe: id — o membro.
+   Devolve: nada — abre a janela. */
+function removerMembro(id) {
+  var m = membroVisto(id);
+  formulario('Remover da equipa?', [CAMPO_MOTIVO], function (v) {
+    return enviar('/api/equipa/membros/' + id + '/remover', { motivo: v.motivo }).then(function () {
+      avisar('Removido da equipa.');
+      verEquipa();
+    });
+  }, { texto: nomeDoMembro(m) + ' deixa de entrar no back office: as sessões terminam já e as chaves de acesso são removidas.', botao: 'Remover', perigo: true });
+}
+
+/* Remove uma chave de acesso de um membro, com o motivo.
+   Recebe: id — o membro; chave — o id da chave; aparelho — o nome dela.
+   Devolve: nada — abre a janela. */
+function removerChaveDoMembro(id, chave, aparelho) {
+  var m = membroVisto(id);
+  formulario('Remover esta chave de acesso?', [CAMPO_MOTIVO], function (v) {
+    return enviar('/api/equipa/membros/' + id + '/chaves/' + encodeURIComponent(chave) + '/remover', { motivo: v.motivo }).then(function () {
+      avisar('Chave de acesso removida.');
+      verEquipa();
+    });
+  }, { texto: nomeDoMembro(m) + ' deixa de entrar com <b>' + esc(aparelho || 'esta chave') + '</b>.', botao: 'Remover', perigo: true });
+}
+
 /* -------------------------------- as ações ------------------------------- */
 
 // os quatro botões da sessão de teste: [comDados, manter, limpar] do sessaoTeste
@@ -3406,6 +3656,14 @@ var ACOES = {
     else ir('kanban');
   },
   recarregar: function () { location.reload(); },
+  // a equipa e as chaves de acesso (KAN-514)
+  adicionarChave: function () { adicionarChave(); },
+  removerMinhaChave: function (d) { removerMinhaChave(d.arg, d.arg2); },
+  convidarMembro: function () { convidarMembro(); },
+  convidarOutraVez: function (d) { convidarOutraVez(d.arg); },
+  mudarCargos: function (d) { mudarCargos(d.arg); },
+  removerMembro: function (d) { removerMembro(d.arg); },
+  removerChaveDoMembro: function (d) { removerChaveDoMembro(d.arg, d.arg2, d.arg3); },
 };
 
 /* Corre a ação do elemento mais próximo do alvo do evento que tenha o
@@ -3687,4 +3945,4 @@ function arrancar() {
    corre o documento ainda está a ler-se (readyState 'loading') e o evento
    ainda não disparou; noutro caso (o guião injetado depois) arranca logo. */
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar);
-else arrancar();`;
+else arrancar();` + CLIENTE_CHAVES;
