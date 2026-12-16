@@ -32,9 +32,17 @@ jobs:
         with:
           node-version: 22.18.0
 
+      # A bateria importa o worker, e o worker tem uma dependência de execução:
+      # a @simplewebauthn/server da entrada da equipa com chave de acesso
+      # (KAN-514). Só as de produção, à versão e ao byte do package-lock.json,
+      # sem o wrangler nem o Playwright e sem os scripts (o prepare é o passo
+      # a seguir).
+      - name: Instalar as dependências do worker
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
       # O worker/src/docs-gerados.js é gerado e não vai no git: sem isto, os
-      # testes que o importam não o encontram no runner (aqui não há npm ci,
-      # que é o que o gera pelo prepare — a bateria não tem dependências).
+      # testes que o importam não o encontram no runner (o npm ci de cima corre
+      # sem os scripts, e é o prepare que o gera).
       - name: Gerar a documentação
         run: node scripts/gerar-docs.js
 
