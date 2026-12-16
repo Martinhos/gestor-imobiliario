@@ -1025,8 +1025,8 @@ function ctBody(){
           <label>entre o dia<input id="c_day" type="text" inputmode="numeric" class="num" value="${esc(c.payDay||'')}" placeholder="Opcional" autocomplete="off"></label>
           <label>e o dia<input id="c_dayTo" type="text" inputmode="numeric" class="num" value="${esc(c.payDayTo||'')}" placeholder="Opcional" autocomplete="off"></label></div>
         <div class="hint">Num mês que não tenha esse dia (o 31 em abril), conta o último dia do mês.</div></div>
-      <label>Aumento anual (%, opcional)<input id="c_inc" type="text" inputmode="decimal" class="num" value="${c.increase==null?'':esc(dec(c.increase))}" placeholder="Ex: ${dec(db.settings.growth)}" autocomplete="off"></label>
-      <div class="hint ct-colado">Aumento em branco: ${dec(db.settings.growth)} % ao ano nas projeções (o das Definições), sem o aviso do aumento nos prazos.</div>
+      <label>Aumento anual (%, opcional)<input id="c_inc" type="text" inputmode="decimal" class="num" value="${c.increase==null?'':esc(dec(c.increase))}" placeholder="Ex: ${esc(dec(db.settings.growth))}" autocomplete="off"></label>
+      <div class="hint ct-colado">Aumento em branco: ${esc(dec(db.settings.growth))} % ao ano nas projeções (o das Definições), sem o aviso do aumento nos prazos.</div>
       ${ctEncargosCampos(c)}
     </div>
     <div class="sect ct-gf" id="ct_prazo"><h3 class="ct-gf-tit">Prazo</h3>

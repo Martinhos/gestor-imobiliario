@@ -6456,6 +6456,11 @@ saía «&amp;»; nenhuma passa marcação de propósito. Nada do que se vê mudo
 16 capturas antes e depois, tiradas no mesmo dia e na mesma conta, sem um
 píxel diferente.
 
+Nota de 2026-12-16: a primeira varredura do Semgrep (KAN-477) achou mais um
+valor cru, o aumento anual das Definições no formulário do contrato, e o
+mesmo padrão no imposto do selo do crédito; os quatro sítios passaram pelo
+esc(), e o teste prende que nenhum ${dec(db.settings.…)} entra cru.
+
 ## 2026-12-16 · O ecrã «Confirma o teu email» deixa proteger a conta (KAN-537)
 Desde o KAN-373 o servidor deixa uma conta por confirmar há mais de 7 dias
 terminar as outras sessões e mudar a palavra-passe, mas o ecrã tapava o
