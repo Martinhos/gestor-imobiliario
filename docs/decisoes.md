@@ -230,6 +230,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-16 · A ficha só oferece adicionar anexos a quem pode (KAN-536)
 - 2026-12-16 · Os componentes escapam o texto que recebem (KAN-535)
 - 2026-12-16 · O ecrã «Confirma o teu email» deixa proteger a conta (KAN-537)
+- 2026-12-16 · O Lab deixa uma conta de teste com o email por confirmar (KAN-537)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6462,3 +6463,22 @@ caminho para as Definições › Segurança. O Martinho decidiu «Os dois botõe
 quem desconfia de uma intrusão precisa dos dois, porque terminar as sessões
 não chega se o outro sabe a palavra-passe. Os botões abrem as janelas das
 Definições, sem código à parte; a palavra-passe só aparece a quem a tem.
+
+## 2026-12-16 · O Lab deixa uma conta de teste com o email por confirmar (KAN-537)
+O ecrã «Confirma o teu email» só aparece passados 7 dias, e as contas do /test
+nascem agora e sem palavra-passe: o Martinho não o conseguia testar no dev sem
+mexer na base. A regra dele (KAN-167) é que um teste que precisa de um cenário
+que não existe ganha um no Lab: o «Email por confirmar» recua a conta 8 dias
+e, se se quiser, dá-lhe uma palavra-passe.
+
+Até aqui, uma conta de teste nunca contava como tendo palavra-passe
+(rotas/conta.js:pedePalavraPasse), porque as de antes de 2026-09-04 (dd4d893)
+nasciam com um hash ao acaso que ninguém conhece. O
+.github/workflows/limpar-dev.yml, que se corre à mão e apaga todas as contas,
+correu pela última vez a 2026-09-03, por isso o dev ainda as pode ter. Agora
+só essas ficam de fora, reconhecidas pela forma do hash (48 algarismos
+hexadecimais, rotas/conta.js:PALAVRA_AO_ACASO), que nenhum hash de verdade
+tem; uma conta de teste com a palavra-passe que alguém lhe deu conta como
+qualquer outra, para o /api/me, apagar a conta, recusar os termos e mudar a
+palavra-passe. Uma com o hash ao acaso define uma palavra-passe sem dar a
+atual, como uma só Google; numa conta normal nada muda.
