@@ -466,11 +466,6 @@ jobs:
           DISCORD_DEV_WEBHOOK_DEV: ${{ secrets.DISCORD_DEV_WEBHOOK_DEV }}
           DISCORD_SUPORTE_WEBHOOK: ${{ secrets.DISCORD_SUPORTE_WEBHOOK }}
           DISCORD_SUPORTE_WEBHOOK_DEV: ${{ secrets.DISCORD_SUPORTE_WEBHOOK_DEV }}
-          # o endereço fixo da recuperação do master do back office
-          # (worker/src/equipa-chaves.js, KAN-514): o repositório é público e o
-          # endereço não entra nele; o do dev manda no dev, como no DISCORD_MASTER
-          EQUIPA_RECUPERACAO_EMAIL: ${{ secrets.EQUIPA_RECUPERACAO_EMAIL }}
-          EQUIPA_RECUPERACAO_EMAIL_DEV: ${{ secrets.EQUIPA_RECUPERACAO_EMAIL_DEV }}
           DISCORD_ADMIN_WEBHOOK: ${{ secrets.DISCORD_ADMIN_WEBHOOK }}
           DISCORD_DEV_CHANNEL: ${{ secrets.DISCORD_DEV_CHANNEL }}
           DISCORD_DEV_CHANNEL_DEV: ${{ secrets.DISCORD_DEV_CHANNEL_DEV }}
@@ -571,6 +566,11 @@ jobs:
           # servidor assinar ligações que o outro worker aceita
           TESTE_CHAVE: ${{ secrets.TESTE_CHAVE }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          # o endereço fixo da recuperação do master do back office
+          # (worker/src/equipa-chaves.js, KAN-514): o repositório é público e o
+          # endereço não entra nele; o do dev manda no dev, como no DISCORD_MASTER
+          EQUIPA_RECUPERACAO_EMAIL: ${{ secrets.EQUIPA_RECUPERACAO_EMAIL }}
+          EQUIPA_RECUPERACAO_EMAIL_DEV: ${{ secrets.EQUIPA_RECUPERACAO_EMAIL_DEV }}
           CF_EMAIL_TOKEN: ${{ secrets.CF_EMAIL_TOKEN }}
           DESTINO_CORREIO_TESTE: ${{ secrets.DESTINO_CORREIO_TESTE }}
           CF_ANALYTICS_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
