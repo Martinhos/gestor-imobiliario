@@ -10903,8 +10903,16 @@ de fora passa pela forma dos do servidor antes de entrar na base
 da CSP_ESTRITA, sem ação nenhuma, e o back office passa os valores em
 data-arg, pelo esc() (a armadilha do guião do /equipa).
 
-Não se cola texto de quem usa em HTML sem esc(), nem no summary de uma dobra,
-que também é HTML (componentes.js:fold).
+Não se cola texto de quem usa em HTML sem esc(). Os componentes que recebem
+texto escapam-no dentro, e quem chama passa-o cru: o título e o resumo de uma
+dobra (componentes.js:fold), o rótulo, o valor e a percentagem da legenda de
+um gráfico (graficos.js:legend) e a chave e o valor de uma linha do contrato
+(contrato.js:ctKv). Passar-lhes um valor já escapado mostra «&amp;» no ecrã.
+Um componente que recebe HTML de propósito di-lo no nome da opção e no
+comentário, como o hint do fileBlock (componentes.js:fileBlock); o dec()
+formata, mas não escapa. Um atributo leva esc() mesmo quando o valor vem do
+código, como o id de um cartão da Visão geral (painel-geral.js:vgCard) e o
+type de um campo dos filtros (vistas.js:lfCampoNaGrelha).
 
 Não se cria um object URL sem quem o revogue: a descarga revoga a anterior
 (web/app/anexos.js:descarregarBlob), a imagem aberta revoga o dela ao fechar,

@@ -1493,7 +1493,7 @@ function filtrosEmSeccoes(blocos){
 function lfCampoNaGrelha(k,c){
   const v=String(lf(k)[c.chave]||'');
   if(c.tipo==='date'||c.tipo==='time')
-    return `<label>${esc(c.nome)}<input id="lfi_${esc(k)}_${esc(c.chave)}" type="${c.tipo}" value="${esc(v)}" data-change="lfMudar('${jsq(k)}','${jsq(c.chave)}',this.value)"></label>`;
+    return `<label>${esc(c.nome)}<input id="lfi_${esc(k)}_${esc(c.chave)}" type="${esc(c.tipo)}" value="${esc(v)}" data-change="lfMudar('${jsq(k)}','${jsq(c.chave)}',this.value)"></label>`;
   const ops=lfOpcoes(c).map(x=>!x.div&&x.v===''&&c.curto?{v:'',label:c.curto}:x);
   return `<label${v?' class="mov-ligado"':''}>${esc(c.nome)}${lfSel(k,c.chave,ops)}</label>`;
 }
