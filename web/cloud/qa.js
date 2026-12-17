@@ -2564,14 +2564,18 @@ function qaPintarLista() {
    de um item (os comentários, a captura, as miniaturas) fica na guarda dela,
    partilhada com a lista e com os tickets abertos por cima (qaGuardaPartilhada):
    voltar a um ticket, ou abri-lo outra vez da lista, mostra-o logo inteiro.
-   Recebe: id — o id do item (o do ticket, ou a chave KAN-N de um cartão sem ticket).
-   Devolve: nada — abre a janela. */
-function qaAbrirTicket(id) {
-  var t = (qaLista.tickets || []).filter(function (x) { return x.id === id; })[0];
-  if (!t) { toast('Este ticket já não existe.'); qaCarregar(); return; }
+   Um cartão que a lista não traz (um em Produção, aberto pelo quadro do
+   kanban no back office: equipa-qa.js:FIM_DA_CAMADA) vem já feito, em item,
+   com a forma dos da lista, e abre na mesma janela.
+   Recebe: id — o id do item (o do ticket, ou a chave KAN-N de um cartão sem
+   ticket); item (opcional) — o item, quando não está na lista.
+   Devolve: a camada da janela (null quando não abriu). */
+function qaAbrirTicket(id, item) {
+  var t = (qaLista.tickets || []).filter(function (x) { return x.id === id; })[0] || (item && item.id === id ? item : null);
+  if (!t) { toast('Este ticket já não existe.'); qaCarregar(); return null; }
   var g = qaGuardaPartilhada();
   var L = openModal(qaTituloDaJanela(t), qaHtmlTicket(t, g), qaRodapeTicket(t));
-  if (!L) return;
+  if (!L) return null;
   L.qaGuarda = g;
   qaMarcarJanela(L);
   if (L.el && L.el.classList) L.el.classList.add('qa-janela-ticket');
@@ -2590,6 +2594,7 @@ function qaAbrirTicket(id) {
     if (corpo && typeof corpo.addEventListener === 'function') corpo.addEventListener('pointerdown', qaDeslizePousar);
   }
   qaPorTicket(L, t);
+  return L;
 }
 
 /* A janela de um ticket que fica à frente quando esta fecha: a de um ticket

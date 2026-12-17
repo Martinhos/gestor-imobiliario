@@ -10492,26 +10492,32 @@ e renumera a coluna de uma vez quando o intervalo fica pequeno
 (worker/src/rotas/kanban.js:moverCartao). Mover para outra coluna deixa a
 linha no histórico; reordenar na mesma não.
 
-Tocar num cartão é lê-lo, numa janela com a moldura das outras do kanban:
-- No telemóvel é a folha de baixo, com a barra, o mesmo arrastar e os dois
-  tamanhos. Acima dos 520px é a janela centrada, com o véu por baixo.
-- Tem o mesmo cabeçalho, o corpo que rola sozinho e o pé com o «Fechar»
-  (KAN-541, 2026-12-17; worker/src/equipa-kanban.js:kbCartaoFolha).
+Tocar num cartão é lê-lo, na própria janela de um ticket da pílula do Lab:
+a mesma, não uma cópia (KAN-541, 2026-12-17: «deve ser igual aos tickets do
+pill»). O kanban pede-a à camada da pílula, que a abre por cima do quadro
+(worker/src/equipa-qa.js:qaAbrirCartao, pela ponte window.QA_JANELA;
+worker/src/equipa-kanban.js:kbAbrir). Um cartão que a lista da pílula não
+traz (os de Produção) abre com o item feito do detalhe do kanban
+(worker/src/equipa-kanban.js:kbItemDoDetalhe).
+- No telemóvel é a folha de baixo da pílula, com a barra e o arrastar para
+  baixo que a fecha (worker/src/equipa-qa.js:qaFolhaPousar). Acima dos
+  520px é a janela centrada, com o véu por baixo.
+- As setas do cabeçalho passam ao ticket anterior e ao seguinte da lista,
+  e o quadro acompanha (worker/src/equipa-kanban.js:kbCartaoNaJanela).
 - O endereço passa a #kanban/KAN-N, que abre o cartão de fresco
   (worker/src/equipa-kanban.js:verKanban).
 
-Ao contrário das outras janelas, não é um modal. É o dialog#kbCartao no
-#kbPainel, aberto com o show(), por duas razões: o ⋯, o Editar e o «Mover
-para…» abrem por cima dele, e o aviso, com o Anular, fica à vista e
-tocável. O véu é o ::before do #kbPainel, abaixo do aviso.
+Fechar (o X, o véu, o Esc, arrastar para baixo) devolve o foco ao cartão no
+quadro (worker/src/equipa-kanban.js:kbCartaoFechou). O Esc com uma janela do
+kanban por cima fecha só essa (worker/src/equipa-qa.js:qaDialogoPorCima).
 
-Fechar (o «Fechar», o Esc, arrastar para baixo) devolve o foco ao cartão no
-quadro. Fechar uma janela por cima devolve-o para dentro da folha
-(worker/src/equipa-kanban-janela.js:kbJanelaFechou).
-
-No cabeçalho ficam o tipo e a chave, o título e o ⋯, onde vivem Editar e
-Remover, como nas fichas da app (worker/src/equipa-kanban.js:kbMenuPainel).
-«Mover para…» e «Copiar a ligação» ficam lado a lado no topo do corpo. A prioridade lê-se
+O que só o kanban faz num cartão vive no ⋯ do cabeçalho da janela, ao lado
+das setas (worker/src/equipa-kanban.js:kbMaisDoCartaoHtml): Editar, «Mover
+para…», Adicionar subtarefa, as listas Detalhes do cartão, Ligações, Anexos
+e Histórico, cada uma no sítio do ⋯ com «Voltar», «Copiar a ligação» e, ao
+master, Remover (worker/src/equipa-kanban.js:kbMenuPainel). Os meus
+comentários têm «Editar» ao lado do «Remover» da pílula
+(worker/src/equipa-kanban.js:kbEditarComentarioHtml). A prioridade lê-se
 num selo com o ícone e a palavra, na cor dela, e a Média, a de omissão, não
 tem selo (worker/src/equipa-kanban.js:kbPrioridadeHtml). Numa coluna sem
 cartão nenhum, o sítio do vazio é o próprio «Adicionar cartão». O formulário
@@ -10522,17 +10528,15 @@ Em Human Tests decide-se: ou se aceita, ou se recusa a explicar o que está
 mal. Aceitar tem duas saídas: «Enviar para produção» leva o cartão a
 Staging, e ele vai no próximo promove; «Adiar a produção» leva-o a Adiado,
 resolvido e testado mas a ficar no dev. Um cartão aberto em Human Tests tem
-no pé da janela, por cima do «Fechar», uma barra sempre à vista enquanto o
-corpo rola (worker/src/equipa-kanban.js:kbDecidirHtml):
-em cima a frase «Para recusar, comenta o que está mal: o cartão volta a A
-fazer.» com o Comentar ao lado, que leva à caixa do comentário; em baixo
-«Adiar a produção» e «Enviar para produção», o primário e o mais largo, lado
-a lado quando cabem e cada um na sua linha quando não. Os dois põem o cartão
-no topo da coluna pelo caminho do «Mover para…», e o aviso traz o Anular,
-que o devolve à coluna de onde saiu (worker/src/equipa-kanban.js:kbDecidir,
-worker/src/equipa-kanban.js:kbDecisaoAnular). Um cartão em Adiado tem a mesma
-barra com a frase do que isso quer dizer e só «Enviar para produção», que o
-leva a Staging. A barra vive no pé, fora do que rola, e não tapa nada do corpo.
+no pé da janela as decisões da pílula: «Recusar», «Para depois», «Adiar a
+produção» e «Enviar para produção», o primário, no fim
+(web/cloud/qa.js:qaHtmlDecisoes). Um cartão em Adiado tem só «Enviar para
+produção», que o leva a Staging. O pé fica fora do que rola. Um cartão de um
+pedido de uma pessoa, que a pílula só mostra para ler, leva no back office
+os comentários e a origem por baixo, e no pé o Comentar e as mesmas
+decisões, com o Anular no aviso
+(worker/src/equipa-kanban.js:kbRodapeDoPedidoHtml,
+worker/src/equipa-kanban.js:kbDecidir).
 Recusar é comentar: o comentário de uma pessoa num cartão em Human Tests
 leva-o ao topo de A fazer, a fila de quem programa, no mesmo lote, com a linha
 «coluna» do histórico assinada por quem comentou
@@ -10545,10 +10549,10 @@ a correção está no dev, e testa-se no quadro como os outros. Decidir e
 comentar só mexem no cartão; o pedido decide-se e fecha-se nos Pedidos,
 depois do promove, e a sincronização só volta a mover o cartão quando o
 estado do pedido muda, nunca para fora de Staging, de Adiado nem de Produção
-(as de fim). Num cartão por decidir em Human Tests, o exemplo da caixa é o de
-uma recusa.
+(as de fim). No Comentar de um cartão de um pedido por decidir em Human
+Tests, o exemplo da caixa é o de uma recusa (worker/src/equipa-kanban.js:kbComentarNovo).
 
-As janelas do kanban (o cartão aberto, as escolhas, os formulários, o ⋯, as colunas) têm o
+As janelas do kanban (as escolhas, os formulários, o ⋯, as colunas) têm o
 cabeçalho, o corpo que rola sozinho e o pé com os botões sempre à vista
 (worker/src/equipa-kanban-janela.js:kbJanela). Abaixo dos 520px são a folha de
 baixo da app: sobem do fundo com a barra no topo e fecham-se a arrastar para
@@ -10578,11 +10582,10 @@ dela, com o html.eq-trava e o body preso no sítio
 (worker/src/equipa-guiao.js:travarPagina). O scroll do corpo da janela e o
 arrasto da folha continuam a ser dela.
 
-O gesto da folha serve a do cartão e a janela por cima dele: quem agarra é a
-de cima (worker/src/equipa-kanban-janela.js:kbFolhaDona). A do cartão,
-puxada para baixo, fecha pelo kbFechar. A 832px de altura, qualquer cartão
-já abre no teto, porque o corpo de um cartão vazio passa dos 900px. Nos
-ecrãs mais altos, cresce.
+A janela do cartão é a da pílula, com a barra e o arrastar dela
+(worker/src/equipa-qa.js:qaFolhaPousar); as janelas do kanban que abrem por
+cima (o ⋯ e as listas dele) têm o gesto da folha do kanban, e a página só
+se tranca uma vez (worker/src/equipa-kanban-janela.js:kbPaginaDaPilula).
 
 O que se escreve num cartão, ao criar ou ao editar, fica no aparelho até o
 servidor o aceitar (worker/src/equipa-kanban-filtros.js:kbRascunhoGuardar),
@@ -10736,12 +10739,11 @@ o comentário chega à fila de quem programa e o pai continua a ser o resultado
 dos filhos. Os de Para depois, Staging, Adiado e Produção ficam, e sem nenhum à
 espera o comentário fica só no pai.
 
-**A janela do pai** lista os subtickets à parte das outras subtarefas, pelo X,
-cada um com a coluna e quantos já foram aceites
-(worker/src/equipa-kanban.js:kbSubticketsHtml), e a barra de decidir diz que se
-decide em cada um, em qualquer coluna, em vez de mostrar o Aceitar
-(worker/src/equipa-kanban.js:kbDecidirHtml). A descrição e os comentários com
-passos saem em lista numerada (.kb-passos).
+**A janela do pai** é a da pílula: lista os subtickets à parte das outras
+subtarefas, cada um com a coluna (web/cloud/qa.js:qaHtmlSubtickets), e o pé
+não tem decisões, porque se decide em cada um (web/cloud/qa.js:qaRodapeTicket;
+o item do kanban vem marcado: worker/src/equipa-kanban.js:kbItemDoDetalhe). A
+descrição e os comentários com passos saem em lista numerada (.qa-passos).
 
 Um subticket não tem commits seus: o commit diz o KAN-N do pai, e um «KAN-126-1»
 numa mensagem conta como o KAN-126 (scripts/promover.mjs:chavesDaMensagem). O

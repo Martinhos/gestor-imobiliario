@@ -244,8 +244,7 @@ function kbPintar() {
   el('conteudo').innerHTML = '<div class="kb-cab">' + cabecalho('Kanban', KB_SUB, botoes) + '</div>' +
     '<div class="kb-filtros" id="kbFiltros">' + kbFiltrosHtml() + '</div>' +
     '<div class="kb-seg" id="kbSeg" role="group" aria-label="Colunas"></div>' +
-    '<div class="kb-vista" id="kbVista"><div class="kb-quadro" id="kbQuadro"></div>' +
-    '<div class="kb-painel-sitio" id="kbPainel"></div></div>';
+    '<div class="kb-vista" id="kbVista"><div class="kb-quadro" id="kbQuadro"></div></div>';
   var q = el('kbQuadro');
   if (q && q.addEventListener) {
     q.addEventListener('scroll', kbAoRolar, { passive: true });
@@ -917,7 +916,8 @@ function kbGuardarCartao(c, v, qual) {
     avisar(c ? 'Cartão ' + c.chave + ' guardado.' : 'Cartão ' + (nova || 'novo') + ' adicionado' +
       (j && j.cartao && kbTelemovel() ? ' em «' + kbNomeColuna(j.cartao.coluna_id) + '».' : '.'));
     kbRecarregar();
-    if (kbAberto && (c || corpo.pai === kbAberto)) kbAbrir(kbAberto, false);
+    var frente = kbChaveDaFrente();
+    if (frente && ((c && c.chave === frente) || corpo.pai === frente)) kbReler(frente);
   }, function (e) {
     // sem resposta do servidor (sem rede): diz-se em português, e o que acontece ao que se escreveu
     var semRede = !(e && e.status);

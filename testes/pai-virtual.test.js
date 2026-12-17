@@ -450,18 +450,24 @@ describe('no quadro do back office, o pai é o contentor dos filhos em cada colu
     assert.match(ctx.kbColunaHtml(COLS[1]), /kb-grupo-cab[\s\S]*KAN-90-1[\s\S]*KAN-90-4/);
   });
 
-  test('o painel do pai: sem «Mover para…», e a barra diz que se decide em cada subticket, em qualquer coluna', () => {
+  test('o pai aberto: o ⋯ sem «Mover para…», e a janela da pílula recebe-o como pai virtual, com os subtickets (decide-se em cada um)', () => {
     const ctx = quadro();
+    const janelas = [];
+    ctx.kbJanela = (titulo, corpo) => janelas.push(corpo);
     const subs = [F('KAN-90', 1, 'human-tests'), F('KAN-90', 2, 'para-depois')];
     const d = { cartao: C('KAN-90', 'para-depois', { subtickets: 2 }), subtarefas: subs, comentarios: [], historico: [], ligacoes: [], anexos: [], origem: null };
-    const p = ctx.kbPainelHtml(d, false);
+    ctx.kbDetalhe = d;
+    ctx.kbMenuPainel('KAN-90');
+    const p = janelas.pop();
     assert.doesNotMatch(p, /Mover para…/);
     assert.match(p, /Copiar a ligação/);
-    assert.match(p, /Decide-se em cada subticket \(1 por decidir\): este cartão segue-os\./);
-    assert.match(ctx.kbDecidirHtml(C('KAN-90', 'staging', { subtickets: 1 }), [F('KAN-90', 1, 'staging')]), /Decide-se em cada subticket: este cartão segue-os\./);
-    assert.doesNotMatch(p, /Enviar para produção|Adiar a produção/);
+    const item = ctx.kbItemDoDetalhe(d);
+    assert.equal(item.virtual, true, 'a pílula mostra-o como pai virtual (sem decisões: web/cloud/qa.js:qaRodapeTicket)');
+    assert.deepEqual(JSON.parse(JSON.stringify(item.subtickets)), [{ cartao: 'KAN-90-1', titulo: 'Título KAN-90-1', status: 'human-tests' }, { cartao: 'KAN-90-2', titulo: 'Título KAN-90-2', status: 'para-depois' }]);
     // um cartão normal continua com o «Mover para…»
-    assert.match(ctx.kbPainelHtml({ cartao: C('KAN-91', 'human-tests'), subtarefas: [], comentarios: [], historico: [], ligacoes: [], anexos: [], origem: null }, false), /Mover para…[\s\S]*Enviar para produção/);
+    ctx.kbDetalhe = { cartao: C('KAN-91', 'human-tests'), subtarefas: [], comentarios: [], historico: [], ligacoes: [], anexos: [], origem: null };
+    ctx.kbMenuPainel('KAN-91');
+    assert.match(janelas.pop(), /Mover para…/);
   });
 
   test('os estilos do contentor: a cor da frente, 44px, e o :hover atrás do portão', () => {

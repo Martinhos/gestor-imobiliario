@@ -1,7 +1,5 @@
 /* O kanban da equipa: a janela (dialog#dialogo) onde se confirma, escolhe e
-   edita, o gesto da folha de baixo — o dela e o da folha do cartão aberto
-   (dialog#kbCartao, equipa-kanban.js:kbCartaoFolha), que tem a mesma
-   moldura —, e a janela das colunas do quadro (equipa-kanban.js junta-o ao resto).
+   edita, e a das colunas do quadro (equipa-kanban.js junta-o ao resto).
    ---------------------------------------------------------------------
    Um pedaço do mesmo guião: as mesmas regras do topo do equipa-kanban.js
    (String.raw sem crases nem cifrão com chaveta; nada de on…= nem style= no
@@ -71,8 +69,9 @@ function kbJanela(titulo, corpo, opcoes) {
   // apanhou): o conteúdo debaixo do dedo trocou, e ela assenta no tamanho de onde partiu
   if (mesma && gesto && (gesto.ativo || gesto.retoma) && gesto.d === d) { gesto.medida = false; kbFolhaVolta(gesto, gesto.alta0); }
   if (!d.open) d.showModal();
-  // a página por baixo não rola enquanto a janela está aberta (solta-a o kbJanelaFechou)
-  travarPagina(true);
+  // a página por baixo não rola enquanto a janela está aberta (solta-a o kbJanelaFechou); por cima da
+  // janela de um cartão (a da pílula, KAN-541) já está trancada pela camada dela, que a solta ao fechar
+  if (!kbPaginaDaPilula()) travarPagina(true);
   if (typeof d.addEventListener === 'function') d.addEventListener('touchmove', kbFolhaToque, { passive: false });
   var f = (o.foco && d.querySelector(o.foco)) || d.querySelector('input:not([type=radio]),textarea,input:checked') || d.querySelector('.kb-opcao');
   if (f && f.focus) f.focus();
@@ -99,11 +98,7 @@ function kbJanelaHtml(titulo, corpo, o) {
 /* A janela fechou (por qualquer caminho: o botão, o Esc, o arrastar, ou o
    close de fora): esvazia-a, larga as classes e os gestos do kanban, solta
    a página (que volta onde estava) e devolve o foco a quem a abriu, se ele
-   ainda existe e o foco ficou perdido. Com a folha do cartão aberta por
-   baixo (equipa-kanban.js:kbCartaoFolha), a página fica trancada, e o foco
-   que ficou fora dela (o browser devolve-o a quem o tinha antes do modal, que
-   pode ser o ⋯ do quadro, por baixo do véu) vai para dentro: a quem abriu a
-   janela, se é dela, ou ao título dela.
+   ainda existe e o foco ficou perdido.
    Recebe: d — o dialog#dialogo.
    Devolve: nada. */
 function kbJanelaFechou(d) {
@@ -113,16 +108,19 @@ function kbJanelaFechou(d) {
   d.onclose = null;
   d.oncancel = null;
   kbJanelaLimpar(d);
-  // com a folha do cartão aberta por baixo, a página fica trancada (é dela), e o foco volta para dentro dela
-  var folha = el('kbCartao'), naFolha = !!(kbCartaoAberto && folha && folha.open);
-  travarPagina(naFolha);
+  travarPagina(false);
   var o = j && j.origem, a = typeof document !== 'undefined' ? document.activeElement : null;
-  if (naFolha && !(o && o.isConnected && folha.contains(o))) o = el('kbPainelTit');
-  // o browser, ao fechar o modal, devolve o foco a quem o tinha antes (o ⋯ do quadro, por baixo da folha): esse não conta
-  var perdido = !a || a === document.body || (naFolha && !folha.contains(a));
-  if (o && o.isConnected && typeof o.focus === 'function' && perdido) {
+  if (o && o.isConnected && typeof o.focus === 'function' && (!a || a === document.body)) {
     try { o.focus({ preventScroll: true }); } catch (x) { /* fica onde está */ }
   }
+}
+/* A página está trancada pela camada da pílula (equipa-qa.js:qaTravar,
+   com uma janela dela aberta, como a de um cartão)? Então a janela do
+   kanban, que abre por cima, não a tranca outra vez: o travarPagina leria o
+   scroll da página fixa (0) e, ao soltar, levava-a ao cimo.
+   Devolve: true ou false. */
+function kbPaginaDaPilula() {
+  try { return document.documentElement.classList.contains('qa-trava'); } catch (e) { return false; }
 }
 /* Larga do dialog o que é do kanban: as classes (a do kanban, a da folha
    alta e as do movimento), o transform, a altura e o véu do arrasto, o
@@ -214,6 +212,18 @@ function kbJanelaOcupada(sim) {
    Devolve: nada. */
 function kbFecharJanela() {
   kbJanelaSai();
+}
+/* Fecha a janela já, sem a saída animada, e solta a página logo (o
+   kbJanelaFechou corre aqui e não na tarefa do close): antes de abrir a
+   janela de um cartão (equipa-kanban.js:kbAbrir), que tranca a página com o
+   scroll que ela tem e o repõe ao fechar.
+   Devolve: nada. */
+function kbJanelaJaFechada() {
+  var d = el('dialogo');
+  if (!d || !d.open) return;
+  clearTimeout(kbJanelaSaida);
+  d.close();
+  if (d.onclose) kbJanelaFechou(d);
 }
 
 /* ------------------------ a folha de baixo (telemóvel) ------------------------ */
@@ -333,53 +343,7 @@ function kbFolhaAssentou() {
 function kbFolhaNatural(d) {
   clearTimeout(kbFolhaVoltaT);
   ['kb-alta', 'kb-volta', 'kb-arrastar', 'kb-pronto'].forEach(function (c) { d.classList.remove(c); });
-  if (d.style) { d.style.transform = ''; d.style.height = ''; }
-  kbFolhaVeuPor(d, null);
-}
-/* Põe (ou tira) a opacidade do véu de uma folha, o --kb-veu: no dialog da
-   janela, de onde o ::backdrop a lê; na folha do cartão, que não é modal e
-   não tem ::backdrop, também no #kbPainel, cujo ::before é o véu.
-   Recebe: d — o dialog da folha; v — a opacidade (texto), ou null para a tirar.
-   Devolve: nada. */
-function kbFolhaVeuPor(d, v) {
-  var alvos = [d], s = d && d.parentElement;
-  if (s && s.id === 'kbPainel') alvos.push(s);
-  alvos.forEach(function (x) {
-    if (!x || !x.style) return;
-    if (v == null) x.style.removeProperty('--kb-veu'); else x.style.setProperty('--kb-veu', v);
-  });
-}
-/* A folha do kanban onde um dedo pousou: a janela (dialog#dialogo), enquanto
-   é do kanban e não está a sair — e, aberta, é só ela (o resto está inerte
-   por baixo dela) —, ou a folha do cartão aberto (dialog#kbCartao,
-   equipa-kanban.js:kbCartaoFolha), que não é modal.
-   Recebe: alvo — o elemento onde o dedo pousou.
-   Devolve: {d: o dialog, j: o dono (kbJanelaAberta ou kbCartaoAberto)}, ou null. */
-function kbFolhaDona(alvo) {
-  if (!alvo) return null;
-  var d = el('dialogo');
-  if (d && d.open) {
-    var j = kbJanelaAberta;
-    return j && !j.saindo && d.classList.contains('kb-dlg') && d.contains(alvo) ? { d: d, j: j } : null;
-  }
-  var c = el('kbCartao'), k = kbCartaoAberto;
-  return c && c.open && k && !k.saindo && c.contains(alvo) ? { d: c, j: k } : null;
-}
-/* O arrasto ainda é da folha onde começou? Ela está aberta e é a mesma (o
-   dono não mudou: nem fechou, nem trocou de conteúdo).
-   Recebe: f — o arrasto.
-   Devolve: true/false. */
-function kbFolhaViva(f) {
-  return !!(f && f.j && f.d && f.d.open && (f.j === kbJanelaAberta || f.j === kbCartaoAberto));
-}
-/* Fecha a folha de um arrasto largado para baixo: a janela pela saída dela
-   (kbJanelaSai), o cartão aberto pelo kbFechar (equipa-kanban.js), que
-   devolve o endereço e o foco ao quadro.
-   Recebe: f — o arrasto.
-   Devolve: nada. */
-function kbFolhaFecha(f) {
-  if (f.j === kbCartaoAberto) kbFechar(!!f.mexe);
-  else kbJanelaSai(f.mexe);
+  if (d.style) { d.style.transform = ''; d.style.height = ''; d.style.removeProperty('--kb-veu'); }
 }
 /* O véu por trás da folha aclara à medida que ela desce: inteiro no sítio,
    nada com a folha uma altura dela abaixo.
@@ -415,18 +379,17 @@ function kbFolhaDeslocada(d) {
     return m ? (parseFloat(m[1].split(',')[5]) || 0) : 0;
   } catch (e) { return 0; }
 }
-/* O dedo pousou: se foi numa folha do kanban (kbFolhaDona: a janela, ou a
-   folha do cartão aberto), com a barra, por onde ela se agarra
-   (kbFolhaZona), fica-se à escuta do arrasto. Pegar na folha a meio
+/* O dedo pousou: se foi na janela do kanban, com a barra, por onde ela se
+   agarra (kbFolhaZona), fica-se à escuta do arrasto. Pegar na folha a meio
    do regresso apanha-a onde ela está — na altura e na deslocação —, sem
    salto. Só o dedo e a caneta: o rato numa janela estreita não arrasta folhas.
    Recebe: e — o PointerEvent do pointerdown (ouvido no documento).
    Devolve: nada — liga os ouvintes do documento. */
 function kbFolhaPousar(e) {
   if (kbFolha || !e || e.button > 0 || e.isPrimary === false || (e.pointerType !== 'touch' && e.pointerType !== 'pen')) return;
-  var dona = kbFolhaComBarra() ? kbFolhaDona(e.target) : null;
-  if (!dona) return;
-  var d = dona.d, j = dona.j;
+  var d = el('dialogo'), j = kbJanelaAberta;
+  if (!d || !d.open || !j || j.saindo || !d.classList.contains('kb-dlg') || !kbFolhaComBarra()) return;
+  if (!e.target || !d.contains(e.target)) return;
   var zona = kbFolhaZona(e.target, d);
   if (!zona) return;
   // o tamanho de onde parte (alta0) e os dois tamanhos, que o kbFolhaMede lê ao arrancar (ganho -1: por medir)
@@ -442,7 +405,7 @@ function kbFolhaPousar(e) {
     if (d.style.height) { f.hBase = f.h; d.style.height = f.h + 'px'; }
     d.classList.remove('kb-volta');
     f.desl = f.dy = f.base;
-    if (f.base) { d.style.transform = 'translateY(' + f.base + 'px)'; kbFolhaVeuPor(d, String(kbFolhaVeu(f.desl, f.h))); }
+    if (f.base) { d.style.transform = 'translateY(' + f.base + 'px)'; d.style.setProperty('--kb-veu', String(kbFolhaVeu(f.desl, f.h))); }
   }
   kbFolha = f;
   document.addEventListener('pointermove', kbFolhaMove);
@@ -460,7 +423,7 @@ function kbFolhaPousar(e) {
 function kbFolhaMove(e) {
   var f = kbFolha;
   if (!f || e.pointerId !== f.id) return;
-  if (!kbFolhaViva(f)) return kbFolhaDesiste(f);
+  if (kbJanelaAberta !== f.j || !f.d.open) return kbFolhaDesiste(f);
   var dy = e.clientY - f.y0, dx = e.clientX - f.x0;
   if (!f.ativo) {
     if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) return kbFolhaDesiste(f);
@@ -491,7 +454,7 @@ function kbFolhaMove(e) {
   if (f.mexe) {
     if (f.ganho) f.d.style.height = (f.nat + p.cresce) + 'px';
     f.d.style.transform = 'translateY(' + f.desl + 'px)';
-    kbFolhaVeuPor(f.d, String(kbFolhaVeu(f.desl, f.h)));
+    f.d.style.setProperty('--kb-veu', String(kbFolhaVeu(f.desl, f.h)));
   }
   f.d.classList.toggle('kb-pronto', kbFolhaFechaAoLargar(f, agora));
 }
@@ -528,10 +491,10 @@ function kbFolhaLargar() {
    Devolve: nada. */
 function kbFolhaDesiste(f) {
   kbFolhaLargar();
-  if (kbFolhaViva(f) && (f.ativo || f.retoma)) kbFolhaVolta(f, f.alta0);
+  if (f.d.open && kbJanelaAberta === f.j && (f.ativo || f.retoma)) kbFolhaVolta(f, f.alta0);
 }
-/* O dedo saiu: fecha a folha (kbFolhaFecha) se o gesto chegou para isso
-   (kbFolhaFechaAoLargar), ou assenta-a alta ou natural
+/* O dedo saiu: fecha a janela se o gesto chegou para isso
+   (kbFolhaFechaAoLargar), ou assenta a folha alta ou natural
    (kbFolhaAltaAoLargar). Um pointercancel nunca fecha nem muda o tamanho:
    volta ao de onde partiu. Depois de um arrasto, o clique que o browser
    dispara engole-se (não carrega no que estiver por baixo do dedo).
@@ -541,13 +504,13 @@ function kbFolhaFim(e) {
   var f = kbFolha;
   if (!f || (e && e.pointerId !== f.id)) return;
   kbFolhaLargar();
-  if (!kbFolhaViva(f)) return;
+  if (kbJanelaAberta !== f.j || !f.d.open) return;
   if (!f.ativo) { if (f.retoma) kbFolhaVolta(f, f.alta0); return; }
   kbFolhaEngole = Date.now() + 350;
   var largou = !!e && e.type !== 'pointercancel', agora = kbHora(e);
   if (largou && kbFolhaFechaAoLargar(f, agora)) {
     f.d.classList.remove('kb-pronto');
-    kbFolhaFecha(f);
+    kbJanelaSai(f.mexe);
     return;
   }
   kbFolhaVolta(f, largou ? kbFolhaAltaAoLargar(f, agora) : f.alta0);
@@ -574,7 +537,7 @@ function kbFolhaVolta(f, alta) {
   d.classList.toggle('kb-alta', fica);
   d.style.height = mexe && comAltura ? (fica ? f.teto : f.nat) + 'px' : '';
   d.style.transform = '';
-  kbFolhaVeuPor(d, null);
+  d.style.removeProperty('--kb-veu');
   if (!mexe) { if (mudou) kbFolhaAssentou(); return; }
   kbFolhaVoltaT = setTimeout(function () {
     d.classList.remove('kb-volta');
