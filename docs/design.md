@@ -6668,7 +6668,8 @@ página nem vai ao log.
 
 **A configuração.**
 - Os valores do Firebase não são segredos, porque vão dentro da APK. São
-  Variables do repositório, lidas no deploy.yml: `FIREBASE_PROJECT_ID`,
+  Variables do repositório (ou segredos com o mesmo nome; a variável ganha),
+  lidos no deploy.yml: `FIREBASE_PROJECT_ID`,
   `FIREBASE_SENDER_ID`, `FIREBASE_API_KEY`, `FIREBASE_APP_ID` e
   `FIREBASE_APP_ID_DEV`.
 - O segredo é o `FCM_CONTA_DE_SERVICO`, o JSON da conta de serviço, num
