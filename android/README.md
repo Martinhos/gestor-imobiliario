@@ -39,7 +39,8 @@ uma carrega o seu domínio. O que as distingue é o *product flavor* (dimensão
 | `HOST` (`BuildConfig.HOST`) | `app.rendorium.com` | `dev.rendorium.com` |
 | `HOST_EQUIPA` (`BuildConfig.HOST_EQUIPA`, desde a 32.0, e `hostEquipa` do manifesto, desde a 33.0) — o back office: abre a app instalada dele, e sem ela fica dentro da WebView (ver [O back office](#o-back-office-a-app-instalada-dele)) | `equipa.rendorium.com` | `equipa-dev.rendorium.com` |
 | `ESQUEMA_GOOGLE` (`BuildConfig` e `esquemaGoogle` do manifesto) | `rendorium` | `rendorium-dev` |
-| `versionName` | `33.0` | `33.0-dev` (`versionNameSuffix`) |
+| `versionName` | `34.0` | `34.0-dev` (`versionNameSuffix`) |
+| `BuildConfig.INSPECIONAVEL` | desligado | ligado: desde a 34.0, o diagnóstico da ida ao back office na pílula |
 | Recursos | `app/src/main/res` | `app/src/dev/res` sobrepõe-se a main pelo nome (`app_name`, `ic_launcher_background`, `ic_launcher_foreground`) |
 
 O Android distingue apps pelo `applicationId`, e é só por isso que as duas
@@ -148,7 +149,20 @@ office aberto na WebView, as idas ficam lá):
    para o domínio — verificada pelo `assetlinks.json` (que é nosso) ou
    escolhida à mão em *Definições › Apps › Rendorium Equipa › Abrir por
    predefinição › Abrir ligações suportadas*. Sem ela, não lança nada.
-3. **Senão, o browser dono da PWA.** O pacote que a WebAPK declara na chave
+3. **Senão, a PWA que o Samsung Internet instalou** (desde a APK 34.0,
+   KAN-512-2). Ela aparece em *Definições › Aplicações*, mas sem «Abrir por
+   predefinição», e o Samsung Internet não lha passa: o endereço ficava num
+   separador dele. A APK abre-a pelo nome, com `setClassName` (o pacote e a
+   atividade que declara o endereço), mas só depois de o Android confirmar que
+   foi o Samsung Internet a instalá-la:
+   `PackageManager.getInstallSourceInfo(pacote).getInitiatingPackageName()`
+   tem de ser `com.sec.android.app.sbrowser`, e esse Samsung Internet tem de
+   ter o certificado conferido. O Android guarda quem iniciou cada instalação,
+   e nenhuma app o muda; uma app descarregada pelo browser e instalada pelo
+   instalador do Android tem o instalador como iniciador, e não passa. Se a
+   atividade do endereço não se deixar abrir, abre-se a PWA pelo ícone
+   (`getLaunchIntentForPackage`), sem o endereço.
+4. **Senão, o browser dono da PWA.** O pacote que a WebAPK declara na chave
    `org.chromium.webapk.shell_apk.runtimeHost` (ou, sem ela, o browser que o
    Android usa para o endereço), só se for o Chrome ou o Samsung Internet com
    o certificado conferido (`PackageManager.hasSigningCertificate`, SHA-256
@@ -156,7 +170,7 @@ office aberto na WebView, as idas ficam lá):
    fixo desse browser. O Chrome verifica a assinatura da WebAPK dele e, no
    Android 12+, abre-a para o intent que lhe chega. O Samsung Internet não o
    documenta: ou abre a PWA, ou abre o endereço num separador dele.
-4. **No Android 10 e 11, ou sem destino verificado:** fica na WebView, como na
+5. **No Android 10 e 11, ou sem destino verificado:** fica na WebView, como na
    APK 32.0. No 10 e no 11 não há aprovação de domínio, e uma app qualquer
    que declarasse o host recebia o bilhete.
 
@@ -166,6 +180,15 @@ certificado. Uma app que finja ser a PWA leva, no pior caso, o endereço a um
 separador do Chrome ou do Samsung Internet do próprio telemóvel. O endereço
 nunca vai para o registo, para a consola nem para um aviso. As APK anteriores
 à 33.0 abrem o back office na WebView, como sempre.
+
+**O diagnóstico (só na APK de dev, desde a 34.0).** Cada ida deixa uma linha
+(`MainActivity.linhaDoDiagnostico`): o host, as apps que o declaram (no
+máximo três, e só essas), com quem iniciou a instalação de cada uma, se ficou
+confirmada, se o filtro do endereço tem `DEFAULT`, se a atividade se deixa
+abrir e os primeiros 8 carateres do SHA-256 do certificado, e o que se fez.
+Nunca o endereço. A pílula do Lab mostra-a ao abrir
+(`Android.diagnosticoBackOffice()`, `web/cloud/qa.js:qaPintarDiagnostico`). A
+APK de produção devolve sempre vazio, e nada sai do telemóvel.
 
 ## Compilar
 

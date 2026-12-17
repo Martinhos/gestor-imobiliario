@@ -227,6 +227,50 @@ describe('a pílula só fora de produção', () => {
     app.render();
     assert.ok(app.qaPil, 'o embrulho do render sincroniza a pílula');
   });
+
+  test('na APK 34.0, o menu da app mostra a linha do diagnóstico da última ida ao back office, ao abrir (KAN-512-2)', () => {
+    apiFalsa();
+    noDev();
+    const ctx = app.__ctx;
+    // fora da APK (ou numa APK anterior à 34.0), nem o lugar da linha
+    assert.equal(app.qaDiagnosticoDaApk(), null);
+    assert.doesNotMatch(app.qaHtmlMenu(0), /qa-menu-diag/);
+    let linha = '';
+    const leituras = [];
+    ctx.Android = { versaoApk: () => '34.0-dev', diagnosticoBackOffice: () => { leituras.push(1); return linha; } };
+    try {
+      const menu = app.qaHtmlMenu(0);
+      assert.match(menu, /<p class="qa-menu-diag" hidden><\/p>$/, 'no fim do menu da app, escondido até haver linha');
+      assert.deepEqual(rotulos(menu), ['Novo ticket', 'Ver tickets (0)', 'Modelos de dados', 'Ver a montra', 'Back office'], 'os botões ficam os mesmos');
+      // nas páginas públicas e no back office não há a APK da app a perguntar
+      vm.runInContext('globalThis.QA_PAGINAS = { ambiente: "dev" };', ctx);
+      try { assert.doesNotMatch(app.qaHtmlMenu(0), /qa-menu-diag/); } finally { vm.runInContext('delete globalThis.QA_PAGINAS;', ctx); }
+      // ao abrir o menu, a linha que a APK guardou escreve-se como texto
+      const attrs = { hidden: '' };
+      const el = { textContent: '', setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; } };
+      vm.runInContext('qaPil = { querySelector: function (s) { return s === ".qa-menu-diag" ? globalThis.__diag : null; }, remove: function () {} };', ctx);
+      ctx.__diag = el;
+      linha = 'Encontrei 1 app para equipa-dev.rendorium.com: <b>x</b>. Entreguei ao Samsung Internet.';
+      app.qaPintarDiagnostico();
+      assert.equal(el.textContent, 'Última ida ao back office: ' + linha, 'como texto, nunca como HTML');
+      assert.equal('hidden' in attrs, false, 'à vista');
+      // sem ida (ou na APK de produção, que devolve vazio), fica escondida
+      linha = '';
+      app.qaPintarDiagnostico();
+      assert.equal(el.textContent, '');
+      assert.equal(attrs.hidden, '', 'escondida');
+      // a ponte que rebenta não parte a pílula
+      ctx.Android.diagnosticoBackOffice = () => { throw new Error('ponte'); };
+      assert.equal(app.qaDiagnosticoDaApk(), '');
+      assert.doesNotMatch(String(app.qaPintarDiagnostico), /innerHTML/, 'só textContent');
+      assert.match(String(app.qaMenuAbriu), /qaPintarDiagnostico\(\);/, 'o abrir do menu escreve-a');
+      assert.ok(leituras.length >= 2, 'lida na ponte a cada abertura');
+    } finally {
+      ctx.Android = undefined;
+      delete ctx.__diag;
+      vm.runInContext('qaPil = null;', ctx);
+    }
+  });
 });
 
 describe('o encaixe e a posição', () => {

@@ -9369,10 +9369,20 @@ instalada, a APK abre-a em vez de carregar o back office no WebView
 host da equipa e só vinda de outro host: dentro do back office aberto no
 WebView, as idas ficam lá. Há PWA quando uma app que não é browser declara o
 host da equipa (vista pelo `<queries>` do manifesto, com o `hostEquipa` do
-flavor). O primeiro caminho, só no Android 12+, é o intent sem pacote, que o
-Android só lança na app aprovada para o domínio; o segundo, o browser dono da
-PWA, verificado pelo certificado. O que a PWA declara só escolhe entre os dois
-browsers verificados, e nunca recebe o endereço diretamente.
+flavor). Os caminhos são três, por esta ordem:
+1. Só no Android 12+: o intent sem pacote, que o Android só lança na app
+   aprovada para o domínio.
+2. A PWA que o Samsung Internet instalou (APK 34.0): abre-se pelo nome, com o
+   endereço, ou pelo ícone, sem ele. Só abre se o Android disser que quem
+   iniciou a instalação foi o Samsung Internet, com o certificado conferido
+   (MainActivity.abrirNaPwaDoSamsung).
+3. O browser dono da PWA, verificado pelo certificado.
+
+Fora disso, o que a PWA declara só escolhe entre os dois browsers
+verificados. Na APK de dev, cada ida deixa uma linha de diagnóstico, que a
+pílula do Lab mostra ao abrir (cloud/qa.js:qaPintarDiagnostico). A linha diz o
+host, as apps que o declaram, quem as instalou e o que se fez, e nunca o
+endereço. Nada sai do telemóvel. A APK de produção não a guarda.
 
 ## A app em serviços
 Cada separador da barra lateral é um serviço com manifesto próprio, e as
@@ -9654,7 +9664,9 @@ na APK 33.0+, a MainActivity apanha esse 303 antes de o carregar e entrega-o
 à PWA (android/README.md, «O back office: a app instalada dele»). Como o
 endereço leva o bilhete de uso único da sessão de teste, só o entrega a um
 destino verificado: no Android 12+, a app que o Android aprovou para o domínio
-(FLAG_ACTIVITY_REQUIRE_NON_BROWSER com FLAG_ACTIVITY_REQUIRE_DEFAULT); senão, o
+(FLAG_ACTIVITY_REQUIRE_NON_BROWSER com FLAG_ACTIVITY_REQUIRE_DEFAULT); depois,
+na APK 34.0+, a PWA que o Samsung Internet instalou, aberta pelo nome só
+quando o Android confirma que foi ele a instalá-la; senão, o
 browser que criou a PWA (o Chrome ou o Samsung Internet, com o certificado
 conferido pelo SHA-256), que a abre ele. Sem PWA, no Android 10 e 11, ou sem
 destino verificado, o back office abre no WebView, como antes. No dev, o «Back

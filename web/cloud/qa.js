@@ -286,7 +286,9 @@ function qaHtmlPilula(n, comEtiqueta) {
    do dev; quem entrou pelo /entrar do Discord, sem ela, levaria o 404 da
    porta, e então o menu fica só com os tickets e os modelos. O back office
    vive noutro host (KAN-467): as idas de lá levam a origem da app à frente
-   (qaOrigemDaApp).
+   (qaOrigemDaApp). Na app dentro da APK 34.0 ou mais nova, o menu acaba no
+   lugar da linha do diagnóstico da última ida ao back office, escondido até
+   haver linha (qaPintarDiagnostico, KAN-512-2).
    Recebe: n — quantos tickets por concluir (null se ainda não se sabe).
    Devolve: o HTML (texto). */
 function qaHtmlMenu(n) {
@@ -300,7 +302,32 @@ function qaHtmlMenu(n) {
     '<button type="button" class="qa-menu-ver" data-toca="camada" data-click="closePops();qaVerTickets()">' + ic('lista', 17) + ' ' + esc(qaRotuloVer(n)) + '</button>' +
     '<div class="sdiv" aria-hidden="true"></div>' +
     '<button type="button" class="qa-menu-modelos" data-toca="camada" data-click="closePops();mdlAbrir()">' + ic('frasco', 17) + ' Modelos de dados</button>' +
-    (idas ? '<div class="sdiv" aria-hidden="true"></div>' + idas : '');
+    (idas ? '<div class="sdiv" aria-hidden="true"></div>' + idas : '') +
+    (lugar === 'app' && qaDiagnosticoDaApk() !== null ? '<p class="qa-menu-diag" hidden></p>' : '');
+}
+
+/* A linha do diagnóstico da última ida ao back office, que a APK de dev
+   guarda (MainActivity.linhaDoDiagnostico, APK 34.0, KAN-512-2): que apps
+   declaram o host da equipa, quem as instalou e o que a APK fez. Lê-se
+   pela ponte e fica no telemóvel: nada vai para o servidor. A APK de
+   produção devolve-a sempre vazia.
+   Devolve: o texto ('' sem ida ou na de produção), ou null fora da APK
+   34.0 ou mais nova. */
+function qaDiagnosticoDaApk() {
+  var A = typeof window !== 'undefined' ? window.Android : null;
+  if (!A || typeof A.diagnosticoBackOffice !== 'function') return null;
+  try { return String(A.diagnosticoBackOffice() || '').slice(0, 600); } catch (e) { return ''; }
+}
+
+/* Escreve a linha do diagnóstico no menu da pílula, ao abrir (a ida ao
+   back office foi depois de a pílula nascer). Sem linha, fica escondida.
+   Devolve: nada. */
+function qaPintarDiagnostico() {
+  var el = qaPil && typeof qaPil.querySelector === 'function' ? qaPil.querySelector('.qa-menu-diag') : null;
+  if (!el) return;
+  var t = qaDiagnosticoDaApk();
+  el.textContent = t ? 'Última ida ao back office: ' + t : '';
+  if (t) el.removeAttribute('hidden'); else el.setAttribute('hidden', '');
 }
 
 /* Onde está a pílula. A camada do worker (worker/src/equipa-qa.js) define,
@@ -722,7 +749,8 @@ function qaAoMudarTamanho() {
 
 /* Depois do menuOpen: se o menu ficou aberto, guarda o ecrã de agora (o que
    vai com um ticket novo), marca para o CSS quando o menu se virou para cima
-   (a origem da entrada), e pede o número por concluir.
+   (a origem da entrada), escreve a linha do diagnóstico da APK de dev
+   (qaPintarDiagnostico) e pede o número por concluir.
    Recebe: e — o evento do clique (detail 0 quando veio do teclado).
    Devolve: nada. */
 function qaMenuAbriu(e) {
@@ -731,6 +759,7 @@ function qaMenuAbriu(e) {
   if (e && e.detail === 0) qaPonteiro = 'teclado';
   qaContextoGuardado = qaContexto();
   try { if (m.style && m.style.bottom) m.setAttribute('data-cima', ''); else m.removeAttribute('data-cima'); } catch (x) {}
+  qaPintarDiagnostico();
   qaCarregar();
 }
 

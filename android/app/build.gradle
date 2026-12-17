@@ -43,8 +43,8 @@ android {
         applicationId "pt.gestorimobiliario.app"
         minSdk 29          // Android 10+
         targetSdk 35
-        versionCode 29
-        versionName "33.0"
+        versionCode 30
+        versionName "34.0"
     }
 
     // O endereco que a MainActivity carrega vem daqui (BuildConfig.HOST), um
@@ -98,6 +98,9 @@ android {
     // manifesto e o mesmo host: o <queries> deixa a app ver a PWA instalada
     // do back office, que a MainActivity abre em vez da WebView (KAN-512,
     // APK 33.0).
+    //
+    // O INSPECIONAVEL so esta ligado no dev: mostra na pilula o diagnostico
+    // da ida ao back office (KAN-512-2, APK 34.0). A de producao nunca o tem.
     flavorDimensions 'ambiente'
     productFlavors {
         producao {
@@ -105,6 +108,7 @@ android {
             buildConfigField 'String', 'HOST', '"app.rendorium.com"'
             buildConfigField 'String', 'HOST_EQUIPA', '"equipa.rendorium.com"'
             buildConfigField 'String', 'ESQUEMA_GOOGLE', '"rendorium"'
+            buildConfigField 'boolean', 'INSPECIONAVEL', 'false'
             manifestPlaceholders = [esquemaGoogle: 'rendorium']
             manifestPlaceholders += [hostEquipa: 'equipa.rendorium.com']
             if (temChave) signingConfig signingConfigs.fixa
@@ -116,6 +120,7 @@ android {
             buildConfigField 'String', 'HOST', '"dev.rendorium.com"'
             buildConfigField 'String', 'HOST_EQUIPA', '"equipa-dev.rendorium.com"'
             buildConfigField 'String', 'ESQUEMA_GOOGLE', '"rendorium-dev"'
+            buildConfigField 'boolean', 'INSPECIONAVEL', 'true'
             manifestPlaceholders = [esquemaGoogle: 'rendorium-dev']
             manifestPlaceholders += [hostEquipa: 'equipa-dev.rendorium.com']
             // com chave de dev assina com ela; sem ela cai na fixa (ver acima)

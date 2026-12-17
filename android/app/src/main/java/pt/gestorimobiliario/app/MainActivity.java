@@ -5,9 +5,11 @@ import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.InstallSourceInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -38,6 +40,8 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -76,6 +80,20 @@ public class MainActivity extends Activity {
         { "com.android.chrome", "F0FD6C5B410F25CB25C3B53346C8972FAE30F8EE7411DF910480AD6B2D60DB83" },
         { "com.sec.android.app.sbrowser", "34DF0E7A9F1CF1892E45C056B4973CD81CCF148A4050D11AEA4AC5A65F900A42" },
     };
+    // A PWA que o Samsung Internet instala (KAN-512-2, APK 34.0) nao recebe
+    // ligacoes de outras apps: nem o Android a aprova para o dominio, nem o
+    // Samsung Internet lha passa. A APK abre-a pelo nome, mas so depois de
+    // confirmar que foi o Samsung Internet (este pacote, com o certificado da
+    // tabela acima) que a instalou: o Android guarda quem iniciou cada
+    // instalacao, e nenhuma app o muda (InstallSourceInfo).
+    private static final String SAMSUNG_INTERNET = "com.sec.android.app.sbrowser";
+    // Os instaladores que o diagnostico diz pelo nome; os outros ficam sem nome.
+    private static final String[][] INSTALADORES_COM_NOME = {
+        { "com.sec.android.app.sbrowser", "Samsung Internet" },
+        { "com.android.chrome", "Chrome" },
+        { "com.android.vending", "Play Store" },
+        { "com.sec.android.app.samsungapps", "Galaxy Store" },
+    };
 
     // As ligações do /test do Discord (https://<HOST>/t/entrar?…) são a única
     // porta do dev sem sessão: abri-las no WebView deixa nele o cookie da conta
@@ -109,6 +127,9 @@ public class MainActivity extends Activity {
     private boolean ligacaoAberta;    // esta activity ja abriu a ligacao do intent com que nasceu
     private boolean limparHistorico;  // a pagina a seguir a ligacao apaga o historico de antes
     private String codigoGoogle;      // o codigo que o browser devolveu, por entregar a pagina
+    // a ultima ida ao back office, so na APK de dev (KAN-512-2): a pilula le-a
+    // pela ponte (diagnosticoBackOffice), e nada sai do telemovel
+    private volatile String diagnosticoEquipa = "";
 
     @Override
     protected void onCreate(Bundle state) {
@@ -352,14 +373,22 @@ public class MainActivity extends Activity {
             nao seja um browser e que seja a aprovada para o dominio:
             verificada pelo assetlinks.json (que e nosso) ou escolhida a mao
             pela pessoa em Abrir por predefinicao. Sem ela, nao lanca nada.
-         2. O browser dono da PWA (Chrome ou Samsung Internet), com o pacote
+         2. A PWA que o Samsung Internet instalou (KAN-512-2, APK 34.0): o
+            Samsung Internet nao a abre para um intent que lhe chega, e ela
+            nao tem «Abrir por predefinicao». Abre-se pelo nome (o pacote e a
+            atividade do endereco), so se o Android disser que quem iniciou a
+            instalacao foi o Samsung Internet com o certificado conferido.
+            Sem a atividade do endereco, abre-se pelo icone, sem o endereco.
+         3. O browser dono da PWA (Chrome ou Samsung Internet), com o pacote
             fixo e o certificado conferido. Ele e que decide abrir a PWA: o
             Chrome verifica a assinatura da WebAPK dele, e no Android 12+
             abre-a para um intent que lhe chega (as WebAPK nao sao apps
             verificadas). Se nao abrir, abre o endereco num separador dele.
-         3. Sem PWA, no Android 10 e 11 (sem a aprovacao de dominio), ou sem
+         4. Sem PWA, no Android 10 e 11 (sem a aprovacao de dominio), ou sem
             destino verificado: fica na WebView, como desde a APK 32.0.
-       O endereco nunca vai para o registo, para a consola nem para um Toast. */
+       O endereco nunca vai para o registo, para a consola nem para um Toast.
+       Na APK de dev, cada ida deixa uma linha de diagnostico (o host, as apps
+       que o declaram e o que se fez, nunca o endereco), que a pilula mostra. */
 
     /**
      * O endereco e do back office deste flavor? https, o host igual, sem
@@ -392,10 +421,10 @@ public class MainActivity extends Activity {
     private boolean abrirNaAppDaEquipa(Uri u) {
         // Android 10 e 11: sem a aprovacao de dominio, uma app nao verificada
         // sozinha a declarar o host recebia o intent: fica na WebView
-        if (android.os.Build.VERSION.SDK_INT < 31) return false;
+        if (android.os.Build.VERSION.SDK_INT < 31) return registar(null, null, "Android 10 ou 11: fiquei na APK", false);
         PackageManager pm = getPackageManager();
         List<String> pwas = pwasDoEndereco(pm, u);
-        if (pwas.isEmpty()) return false;  // sem app instalada para o host: fica na WebView
+        if (pwas.isEmpty()) return registar(pm, pwas, "fiquei na APK", false);  // sem app para o host: fica na WebView
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, u);
             i.addCategory(Intent.CATEGORY_BROWSABLE);
@@ -403,22 +432,223 @@ public class MainActivity extends Activity {
                     | Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER
                     | Intent.FLAG_ACTIVITY_REQUIRE_DEFAULT);
             startActivity(i);
-            return true;
+            return registar(pm, pwas, "abri a app aprovada para o domínio", true);
         } catch (ActivityNotFoundException | SecurityException semPredefinida) {
-            // nenhuma app aprovada para o dominio: segue para o browser dono da PWA
+            // nenhuma app aprovada para o dominio: segue para a PWA do Samsung Internet
         }
+        String doSamsung = abrirNaPwaDoSamsung(pm, pwas, u);
+        if (doSamsung != null) return registar(pm, pwas, doSamsung, true);
         String navegador = navegadorDaPwa(pm, pwas, u);
-        if (navegador == null) return false;
+        if (navegador == null) return registar(pm, pwas, "sem browser conferido: fiquei na APK", false);
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, u);
             i.addCategory(Intent.CATEGORY_BROWSABLE);
             i.setPackage(navegador);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
-            return true;
+            return registar(pm, pwas, "entreguei ao " + nomeDoInstalador(navegador), true);
         } catch (ActivityNotFoundException | SecurityException naoAbriu) {
-            return false;
+            return registar(pm, pwas, "o browser não abriu: fiquei na APK", false);
         }
+    }
+
+    /**
+     * Abre a PWA que o Samsung Internet instalou para o endereco (o 2.º
+     * caminho): so uma das candidatas que ele instalou, confirmado pelo
+     * Android (instaladaPeloSamsungInternet). Primeiro pela atividade que
+     * declara o endereco, com o endereco; se ela nao se deixar abrir, pelo
+     * icone (o intent de arranque do pacote), sem o endereco.
+     * Recebe: pm; pwas (as candidatas, de pwasDoEndereco); u (o endereco).
+     * Devolve: o que se fez, para o diagnostico, ou null se nao abriu nenhuma.
+     */
+    private String abrirNaPwaDoSamsung(PackageManager pm, List<String> pwas, Uri u) {
+        for (String p : pwas) {
+            if (!instaladaPeloSamsungInternet(pm, p)) continue;  // nunca uma app nao confirmada
+            ResolveInfo ri = atividadeDoEndereco(pm, p, u);
+            if (ri != null && ri.activityInfo.exported) {
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, u);
+                    i.addCategory(Intent.CATEGORY_BROWSABLE);
+                    i.setClassName(p, ri.activityInfo.name);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                    return "abri a app do Samsung Internet com o endereço";
+                } catch (ActivityNotFoundException | SecurityException naoAbriu) {
+                    // a atividade recusou: tenta-se o icone, sem o endereco
+                }
+            }
+            try {
+                Intent i = pm.getLaunchIntentForPackage(p);
+                if (i == null) continue;
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return "abri a app do Samsung Internet pelo ícone, sem o endereço";
+            } catch (ActivityNotFoundException | SecurityException naoAbriu) {
+                // nem pelo icone: a seguinte, ou o browser dono
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Foi o Samsung Internet que instalou este pacote? O Android guarda quem
+     * iniciou a instalacao (InstallSourceInfo.getInitiatingPackageName), e
+     * nenhuma app o muda; tem de ser o Samsung Internet, e o Samsung Internet
+     * instalado tem de ter o certificado da tabela. Uma app descarregada pelo
+     * browser e instalada pelo instalador do Android nao passa: quem a
+     * iniciou foi o instalador. So no Android 11+ (a API 30).
+     * Recebe: pm; pacote.
+     * Devolve: true ou false.
+     */
+    private static boolean instaladaPeloSamsungInternet(PackageManager pm, String pacote) {
+        if (android.os.Build.VERSION.SDK_INT < 30 || pacote == null) return false;
+        return SAMSUNG_INTERNET.equals(quemIniciou(pm, pacote))
+                && navegadorVerificado(pm, SAMSUNG_INTERNET);
+    }
+
+    /**
+     * Quem iniciou a instalacao do pacote, segundo o Android. O nome so vem
+     * quando a APK ve esse instalador (o <queries> do manifesto).
+     * Recebe: pm; pacote.
+     * Devolve: o pacote do instalador, ou null.
+     */
+    private static String quemIniciou(PackageManager pm, String pacote) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return null;
+        try {
+            InstallSourceInfo origem = pm.getInstallSourceInfo(pacote);
+            return origem == null ? null : origem.getInitiatingPackageName();
+        } catch (PackageManager.NameNotFoundException | RuntimeException semOrigem) {
+            return null;
+        }
+    }
+
+    /**
+     * A atividade do pacote que declara o endereco com o host (a da PWA).
+     * Recebe: pm; pacote; u (o endereco).
+     * Devolve: o ResolveInfo, ou null.
+     */
+    private static ResolveInfo atividadeDoEndereco(PackageManager pm, String pacote, Uri u) {
+        Intent ver = new Intent(Intent.ACTION_VIEW, u);
+        ver.addCategory(Intent.CATEGORY_BROWSABLE);
+        ver.setPackage(pacote);
+        try {
+            for (ResolveInfo ri : pm.queryIntentActivities(ver, PackageManager.MATCH_ALL | PackageManager.GET_RESOLVED_FILTER)) {
+                if (ri != null && ri.activityInfo != null && ri.filter != null
+                        && ri.filter.countDataAuthorities() > 0) return ri;
+            }
+        } catch (RuntimeException semLista) {
+            // sem lista: como sem atividade
+        }
+        return null;
+    }
+
+    /* ---- o diagnostico da ida ao back office (KAN-512-2, so na APK de dev) ----
+       Quando o back office nao abre na app dele, so o telemovel diz porque. A
+       APK de dev guarda uma linha com o host, as apps que o declaram (no
+       maximo tres: so essas, nunca as outras apps da pessoa) e o que se fez;
+       a pilula do Lab mostra-a (web/cloud/qa.js:qaPintarDiagnostico). Nunca
+       o endereco, que leva o bilhete. A de producao nao guarda nada. */
+
+    /**
+     * Guarda a linha do diagnostico, so na APK de dev, e devolve o resultado.
+     * Recebe: pm (null sem candidatas); pwas (as candidatas, ou null); oQueFiz;
+     * entregue (o que abrirNaAppDaEquipa devolve).
+     * Devolve: entregue.
+     */
+    private boolean registar(PackageManager pm, List<String> pwas, String oQueFiz, boolean entregue) {
+        if (!BuildConfig.INSPECIONAVEL) return entregue;
+        try {
+            List<String> descritas = new ArrayList<>();
+            if (pm != null && pwas != null) {
+                for (String p : pwas) {
+                    if (descritas.size() == 3) break;
+                    descritas.add(descricaoDaCandidata(pm, p));
+                }
+            }
+            diagnosticoEquipa = linhaDoDiagnostico(HOST_EQUIPA, pwas == null ? -1 : pwas.size(), descritas, oQueFiz);
+        } catch (RuntimeException semDiagnostico) {
+            diagnosticoEquipa = linhaDoDiagnostico(HOST_EQUIPA, pwas == null ? -1 : pwas.size(), new ArrayList<>(), oQueFiz);
+        }
+        return entregue;
+    }
+
+    /**
+     * Uma candidata, para o diagnostico: o pacote, quem iniciou a instalacao
+     * (e se ficou confirmada), o filtro do endereco (com ou sem DEFAULT, que
+     * decide se o Android lhe pode dar ligacoes), se a atividade se deixa
+     * abrir, e o inicio da impressao do certificado dela.
+     * Recebe: pm; pacote.
+     * Devolve: o texto.
+     */
+    private String descricaoDaCandidata(PackageManager pm, String pacote) {
+        StringBuilder s = new StringBuilder(pacote);
+        s.append(", instalada por ").append(nomeDoInstalador(quemIniciou(pm, pacote)));
+        if (instaladaPeloSamsungInternet(pm, pacote)) s.append(" (confirmada)");
+        ResolveInfo ri = atividadeDoEndereco(pm, pacote, Uri.parse("https://" + HOST_EQUIPA + "/equipa"));
+        if (ri == null) {
+            s.append(", sem atividade para o endereço");
+        } else {
+            s.append(ri.filter.hasCategory(Intent.CATEGORY_DEFAULT) ? ", filtro com DEFAULT" : ", filtro sem DEFAULT");
+            s.append(ri.activityInfo.exported ? ", exportada" : ", não exportada");
+        }
+        String cert = impressaoCurta(pm, pacote);
+        s.append(cert == null ? ", certificado por ler" : ", certificado " + cert);
+        return s.toString();
+    }
+
+    /**
+     * Os primeiros 4 bytes, em hexadecimal, do SHA-256 do certificado de um
+     * pacote: chega para se reconhecer o mesmo assinante noutra ida.
+     * Recebe: pm; pacote.
+     * Devolve: o texto (8 carateres), ou null.
+     */
+    private static String impressaoCurta(PackageManager pm, String pacote) {
+        try {
+            PackageInfo pi = pm.getPackageInfo(pacote, PackageManager.GET_SIGNING_CERTIFICATES);
+            if (pi.signingInfo == null) return null;
+            Signature[] s = pi.signingInfo.hasMultipleSigners()
+                    ? pi.signingInfo.getApkContentsSigners()
+                    : pi.signingInfo.getSigningCertificateHistory();
+            if (s == null || s.length == 0) return null;
+            byte[] h = MessageDigest.getInstance("SHA-256").digest(s[s.length - 1].toByteArray());
+            return String.format(Locale.US, "%02X%02X%02X%02X", h[0], h[1], h[2], h[3]);
+        } catch (PackageManager.NameNotFoundException | NoSuchAlgorithmException | RuntimeException semCert) {
+            return null;
+        }
+    }
+
+    /**
+     * O nome de um instalador para o diagnostico: os de INSTALADORES_COM_NOME
+     * pelo nome, os do sistema (com.android., com.google.android., com.samsung.,
+     * com.sec.) pelo pacote, e as outras apps sem nome. Funcao pura.
+     * Recebe: pacote (ou null, quando a APK nao ve quem instalou).
+     * Devolve: o texto.
+     */
+    static String nomeDoInstalador(String pacote) {
+        if (pacote == null) return "quem a APK não vê";
+        for (String[] par : INSTALADORES_COM_NOME) {
+            if (par[0].equals(pacote)) return par[1];
+        }
+        if (pacote.startsWith("com.android.") || pacote.startsWith("com.google.android.")
+                || pacote.startsWith("com.samsung.") || pacote.startsWith("com.sec.")) return pacote;
+        return "outra app";
+    }
+
+    /**
+     * A linha do diagnostico, curta: quantas apps declaram o host, as
+     * descricoes, e o que se fez. Funcao pura.
+     * Recebe: host; quantas (as candidatas todas, ou -1 quando nem se
+     * procuraram: Android 10 ou 11); descritas (no maximo tres); oQueFiz.
+     * Devolve: o texto.
+     */
+    static String linhaDoDiagnostico(String host, int quantas, List<String> descritas, String oQueFiz) {
+        StringBuilder s = new StringBuilder();
+        if (quantas < 0) s.append("Sem procurar apps para ").append(host);
+        else if (quantas == 0) s.append("Nenhuma app para ").append(host);
+        else s.append("Encontrei ").append(quantas).append(quantas == 1 ? " app para " : " apps para ").append(host);
+        for (int i = 0; i < descritas.size(); i++) s.append(i == 0 ? ": " : "; ").append(descritas.get(i));
+        s.append(". ").append(oQueFiz.substring(0, 1).toUpperCase(Locale.ROOT)).append(oQueFiz.substring(1)).append('.');
+        return s.toString();
     }
 
     /**
@@ -726,6 +956,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String versaoApk() {
             return BuildConfig.VERSION_NAME;
+        }
+
+        /**
+         * A linha do diagnostico da ultima ida ao back office (KAN-512-2, APK
+         * 34.0), para a pilula do Lab a mostrar: so na APK de dev; na de
+         * producao, sempre vazia. Fica no telemovel: a pagina so a mostra.
+         */
+        @JavascriptInterface
+        public String diagnosticoBackOffice() {
+            return BuildConfig.INSPECIONAVEL ? diagnosticoEquipa : "";
         }
 
         /**
