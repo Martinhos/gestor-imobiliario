@@ -48,7 +48,9 @@
   var ALTERADA = '2026-12-17';
   var DATA_ALTERADA = ALTERADA.slice(8, 10) + '/' + ALTERADA.slice(5, 7) + '/' + ALTERADA.slice(0, 4);
   // o que mudou nessa data, numa frase, logo a seguir à data
-  var O_QUE_MUDOU = 'A equipa só vê a tua conta com a tua autorização, dada num pedido de ajuda teu (ponto 4).';
+  var O_QUE_MUDOU = 'A equipa só vê a tua conta com a tua autorização, dada num pedido de ajuda teu, onde lês porquê (ponto 4), e a app ' +
+    'para Android pode mandar-te avisos para o telemóvel, se os quiseres, entregues pela Google, nos Estados Unidos ' +
+    '(pontos 3 a 7 e 11).';
 
   // monta a identificação com o que estiver preenchido, sem linhas vazias
   var ident = function () {
@@ -215,9 +217,12 @@
       '<b>Rasto de utilização</b>, só se aceitares: onde tocas e o que abres na app e em rendorium.com, ' +
       'debaixo de um identificador sem nome. Nunca o que escreves. Está explicado no ponto 12.',
       '<b>Autorização à equipa para ver a tua conta</b>, só quando a equipa a pede num pedido de ajuda teu: o ' +
-      'pedido de ajuda, quem da equipa pediu a autorização e quando, se autorizaste ou recusaste e quando, até quando vale, quando acabou e ' +
+      'pedido de ajuda, quem da equipa pediu a autorização, quando e com que motivo, se autorizaste ou recusaste e quando, até quando vale, quando acabou e ' +
       'porquê e, cada vez que alguém da equipa vê a tua conta, o nome dessa pessoa, a hora a que entrou e a hora ' +
       'a que saiu e o motivo que a equipa registou.',
+      '<b>Avisos no telemóvel</b>, só se usares a app para Android e disseres que os queres: o identificador que o ' +
+      'serviço de notificações da Google (Firebase Cloud Messaging) dá à app nesse telemóvel, ligado à tua conta e ' +
+      'à sessão em que a app o registou, quando o registou e, se for o caso, quando um aviso não chegou.',
     ]) +
 
     h('4. Para quê e com que fundamento') +
@@ -235,6 +240,13 @@
       '<b>Comunicações sobre o serviço</b> (confirmação de email, avisos de segurança, alterações aos ' +
       'termos, e os avisos dos movimentos planeados em atraso dos imóveis que geres, que podes desligar ' +
       'nas Definições) — execução do contrato. Comunicações de marketing, se as houver, só com o teu consentimento.',
+      '<b>Mandar-te avisos para o telemóvel</b> na app para Android, só se disseres que os queres: o pedido da ' +
+      'equipa para ver a tua conta num pedido de ajuda teu e outros avisos sobre a tua conta. Cada aviso leva só um ' +
+      'título, uma frase curta e a ligação para a app, nunca dados dos teus imóveis, contratos ou inquilinos — ' +
+      'execução do contrato, a teu pedido. Desligas quando quiseres nas definições de notificações do Android: a ' +
+      'app deixa então de registar esse telemóvel e apaga o identificador. Também deixam de chegar a esse telemóvel ' +
+      'quando terminas a sessão nele. Avisos de novidades ou promoções, se os houver, só com o teu consentimento, ' +
+      'pedido à parte.',
       '<b>Perceber o que é difícil de usar e melhorar a app e a página</b> (o rasto de utilização do ' +
       'ponto 12) — o teu consentimento, que podes retirar quando quiseres.',
       '<b>Ver a tua conta para te ajudar com o que nos pediste</b>, só quando a equipa pede para a ver num pedido de ' +
@@ -264,6 +276,10 @@
       '<b>Cloudflare, Inc.</b> — alojamento da aplicação, base de dados e sessões, e a leitura da FINE ou ' +
       'do contrato de um crédito (Workers AI), quando a pedes.',
       '<b>Google Ireland Ltd.</b> — apenas se optares por entrar com a conta Google.',
+      '<b>Google LLC</b> (Estados Unidos) — a entrega dos avisos no telemóvel na app para Android (Firebase Cloud ' +
+      'Messaging), só se os quiseres: recebe o identificador do telemóvel, o endereço IP dele e cada aviso, com o ' +
+      'título, a frase e a ligação. Nunca recebe os dados dos teus imóveis, contratos ou inquilinos, por isso não ' +
+      'trata dados de terceiros que introduzas (ponto 9).',
       '<b>Resend, Inc.</b> — envio dos emails do serviço (confirmações, avisos e respostas do suporte).',
     ]) +
     p('Os outros utilizadores só veem o que <b>tu</b> decidires partilhar: quem é comproprietário de um ' +
@@ -296,6 +312,10 @@
     p('Alguns destes prestadores podem tratar dados fora do Espaço Económico Europeu. Nesses casos, a ' +
       'transferência assenta em decisões de adequação da Comissão Europeia ou em Cláusulas Contratuais-Tipo, ' +
       'com as garantias adicionais aplicáveis.') +
+    p('A Google LLC, que entrega os avisos no telemóvel, está nos Estados Unidos e aderiu ao Quadro de Privacidade ' +
+      'de Dados UE-EUA (Data Privacy Framework), reconhecido pela decisão de adequação da Comissão Europeia de 10 ' +
+      'de julho de 2023. Na falta dele, valem as Cláusulas Contratuais-Tipo dos termos de tratamento de dados do ' +
+      'Firebase.') +
 
     h('7. Durante quanto tempo') +
     ul([
@@ -313,6 +333,14 @@
       'teu pedido de ajuda ficar concluído) e depois apagam-se, para poderes ver quem a viu e ' +
       'para podermos provar que só entrámos com a tua autorização. Saem logo que apagares a conta; nas cópias de ' +
       'segurança, seguem a regra geral acima.',
+      'O identificador do telemóvel para os avisos fica enquanto os quiseres e tiveres sessão iniciada na app nesse ' +
+      'telemóvel. Apaga-se dos nossos registos, e deixam logo de chegar avisos, quando os desligas, quando terminas ' +
+      'a sessão, quando ela acaba (ao fim de 30 dias), quando terminas as sessões nos outros aparelhos ou mudas a ' +
+      'palavra-passe, quando a Google nos diz que já não vale (por exemplo, porque desinstalaste a app) e quando ' +
+      'apagas a conta. Quando os desligas ou terminas a sessão, a app pede também à Google que o apague. Se não o ' +
+      'puder pedir (por exemplo, porque desinstalaste a app), a Google apaga-o ao fim de 270 dias sem uso. Em ' +
+      'qualquer dos casos, a Google tira-o dos sistemas dela, cópias incluídas, até 180 dias depois. Um aviso que ' +
+      'não consiga entregar fica na Google no máximo um dia.',
     ]) +
 
     h('8. Os teus direitos') +
@@ -363,6 +391,9 @@
       'de consentimento.',
       '<b>Armazenamento local do navegador</b> — guarda os teus dados para a app funcionar offline, mais ' +
       'preferências como o tema e a página onde estavas. Fica no teu aparelho.',
+      '<b>Na app para Android</b>, só se quiseres os avisos no telemóvel: o identificador dos avisos (ponto 3) ' +
+      'fica guardado no telemóvel, pela app e pelo serviço de notificações da Google. É necessário para os avisos ' +
+      'que pediste chegarem, e a app só o pede à Google depois do teu sim.',
       '<b>Google</b> — se usares a entrada com Google, esse serviço define cookies próprios, sujeitos à ' +
       'política de privacidade do Google.',
       '<b>rd_escolha</b> — guarda a tua resposta sobre o rasto de utilização (aceitar ou recusar) e quando a ' +

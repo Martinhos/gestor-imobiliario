@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 123,
+    data: '2026-12-17',
+    titulo: 'Avisos no telemóvel',
+    seccoes: [
+      {
+        titulo: 'Avisos no telemóvel',
+        afeta: ['app'],
+        itens: [
+          'Na app para Android, os avisos da tua conta, como um pedido da equipa para a ver, podem chegar como notificação no telemóvel. Ativas na app; desligas em Definições › Avisos no telemóvel. Tocas no aviso e abres o sítio certo na app.',
+        ],
+      },
+    ],
+  },
+  {
     v: 122,
     data: '2026-12-17',
     titulo: 'Os pedidos de ajuda',

@@ -33,6 +33,7 @@ import { now } from './http.js';
 import { normalizarPerms, permDoKind, podeAddKind, fraseRecusa, fundirPlaneado, planeadoTermina } from './permissoes.js';
 import { apagarRastoDaConta } from './rasto.js';
 import { apagarAutorizacoesDaConta } from './autorizacao-equipa.js';
+import { apagarAparelhosDaConta } from './push.js';
 import { fecharVistasDaContaComRasto } from './sessao-leitura.js';
 
 /* A condição que tira de uma consulta por grupo quem saiu da casa: com gh a
@@ -1252,6 +1253,8 @@ async function purgarConta(env, uid) {
       ...apagarRastoDaConta(env, uid),
       // a autorização da equipa para ver a conta e a lista das vistas (KAN-528)
       ...apagarAutorizacoesDaConta(env, uid),
+      // os aparelhos das notificações no telemóvel (lib/push.js, migração 0045)
+      ...apagarAparelhosDaConta(env, uid),
       // os atrasos que já foram num email a esta conta (lib/avisos-atraso.js)
       env.DB.prepare('DELETE FROM avisos_atraso WHERE user_id = ?').bind(uid),
       // a ligação do calendário do telemóvel (migração 0037; a rota já não a

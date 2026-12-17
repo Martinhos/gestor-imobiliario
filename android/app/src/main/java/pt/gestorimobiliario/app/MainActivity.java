@@ -146,12 +146,26 @@ public class MainActivity extends Activity {
     // pela ponte (diagnosticoBackOffice), e nada sai do telemovel
     private volatile String diagnosticoEquipa = "";
 
+    // Os avisos no telemovel (KAN-527-6, APK 35.0): com o sim da pessoa (a
+    // janela da pagina, pela ponte avisosLigar), a app regista o aparelho no
+    // servidor quando ha sessao na WebView (Push.sincronizar); sem ele, ou
+    // sem sessao, ou com as notificacoes desligadas, larga o registo.
+    // Confere-se a pagina carregada, a volta a frente e, um pouco depois, cada
+    // pedido a /api/ do host da app: entrar noutra conta nao recarrega a
+    // pagina, mas a app pede logo o /api/me e o estado.
+    private static final int REQ_AVISOS = 23;
+    private static final long PUSH_DEPOIS_MS = 2000;
+    private final android.os.Handler principal = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable tarefaPush = this::pushAgora;
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
 
         // Lembretes dos movimentos recorrentes: canal + autorizacao (Android 13+).
         Reminders.ensureChannel(this);
+        // e o canal dos avisos do servidor (KAN-527-6)
+        Push.garantirCanal(this);
         if (android.os.Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -280,6 +294,21 @@ public class MainActivity extends Activity {
                 return true;
             }
 
+            // Os pedidos da pagina a API da app: o registo do aparelho para as
+            // notificacoes vai a seguir, quando a sessao ja mudou (KAN-527-6).
+            // So se olha para o endereco; o pedido segue como sempre (null).
+            @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                String caminho = u == null ? null : u.getPath();
+                if (u != null && HOST.equals(u.getHost()) && caminho != null
+                        && caminho.startsWith("/api/") && !caminho.startsWith("/api/push/")) {
+                    principal.removeCallbacks(tarefaPush);
+                    principal.postDelayed(tarefaPush, PUSH_DEPOIS_MS);
+                }
+                return null;
+            }
+
             // As margens chegam a pagina nova logo que ela se ve (antes de
             // acabar de carregar as imagens): numa pagina sem JavaScript, como
             // a montra, o cabecalho nao chega a aparecer debaixo da barra.
@@ -302,6 +331,8 @@ public class MainActivity extends Activity {
                 }
                 // a app voltou do browser com o codigo enquanto a pagina carregava
                 if (codigoGoogle != null) entregarRegresso();
+                // a pagina da app carregou: o aparelho das notificacoes em dia (KAN-527-6)
+                if (HOST.equals(hostDe(url))) pushAgora();
             }
         });
 
@@ -326,8 +357,12 @@ public class MainActivity extends Activity {
         // intent antigo, com um codigo ja entregue.
         if (state == null) codigoGoogle = codigoDoIntent(getIntent());
         String ligacao = ligacaoAberta ? null : ligacaoDoIntent(getIntent());
+        // tocar numa notificacao com a app fechada: abre o que ela leva (KAN-527-6)
+        String aviso = state == null ? Push.ligacaoDoIntent(this, getIntent(), HOST) : null;
         if (ligacao != null) {
             abrirLigacao(ligacao);
+        } else if (aviso != null) {
+            web.loadUrl(aviso);
         } else {
             boolean restored = state != null && web.restoreState(state) != null;
             if (!restored) web.loadUrl(START_URL);
@@ -766,6 +801,68 @@ public class MainActivity extends Activity {
         // a volta do browser com a app aberta: o onResume, a seguir, entrega-o
         String codigo = codigoDoIntent(intent);
         if (codigo != null) codigoGoogle = codigo;
+        // tocar numa notificacao com a app aberta: abre o que ela leva (KAN-527-6)
+        String aviso = Push.ligacaoDoIntent(this, intent, HOST);
+        if (aviso != null && web != null) web.loadUrl(aviso);
+    }
+
+    /**
+     * O aparelho dos avisos em dia com o servidor (Push.sincronizar): regista
+     * so com o sim, a sessao e as notificacoes ligadas, e larga o registo sem
+     * eles. A autorizacao do Android nunca se pede daqui: so o «Ativar» da
+     * pagina a pede (avisosLigar).
+     */
+    private void pushAgora() {
+        principal.removeCallbacks(tarefaPush);
+        if (isFinishing() || isDestroyed()) return;
+        Push.sincronizar(this);
+    }
+
+    /**
+     * Diz a pagina o estado dos avisos, depois de o mudar (ou de voltar das
+     * definicoes do Android): window.__avisosTelemovel(estado), de
+     * web/cloud/push.js. So o estado, nunca o identificador.
+     */
+    private void avisosNaPagina() {
+        if (web == null) return;
+        runJs("window.__avisosTelemovel&&window.__avisosTelemovel(" + JSONObject.quote(Push.estado(this)) + ")");
+    }
+
+    /**
+     * O «Ativar» da pagina, na thread principal: guarda o sim e, com as
+     * notificacoes ligadas, regista ja; no Android 13+ sem a autorizacao,
+     * pede-a (a resposta chega ao onRequestPermissionsResult); com as
+     * notificacoes da app desligadas a mao, abre as definicoes delas.
+     */
+    private void avisosLigar() {
+        Push.escolher(this, true);
+        if (Push.notificacoesLigadas(this)) {
+            pushAgora();
+            avisosNaPagina();
+            return;
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                   != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQ_AVISOS);
+            return;
+        }
+        try {
+            Intent i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+            startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            avisosNaPagina();
+        }
+    }
+
+    /** A resposta a autorizacao das notificacoes pedida pelo «Ativar»: regista so se ficou ligada. */
+    @Override
+    public void onRequestPermissionsResult(int req, String[] permissoes, int[] resultados) {
+        super.onRequestPermissionsResult(req, permissoes, resultados);
+        if (req != REQ_AVISOS) return;
+        pushAgora();
+        avisosNaPagina();
     }
 
     // De volta a frente (do browser, ou de outra app): a pagina fica a saber,
@@ -774,6 +871,8 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         entregarRegresso();
+        pushAgora();
+        avisosNaPagina();   // de volta das definicoes do Android, o estado pode ter mudado
     }
 
     /**
@@ -1190,6 +1289,37 @@ public class MainActivity extends Activity {
         public void scheduleReminders(final String json) {
             runOnUiThread(() -> Reminders.save(MainActivity.this, json));
         }
+
+        /**
+         * Os avisos no telemovel (KAN-527-6), para a janela e o cartao das
+         * Definicoes (web/cloud/push.js): o estado, sem o identificador.
+         * Devolve: "ligados", "desligados", "sem-permissao" ou "indisponivel".
+         */
+        @JavascriptInterface
+        public String avisosEstado() {
+            return Push.estado(MainActivity.this);
+        }
+
+        /** Ja se perguntou neste telemovel, desde a ultima sessao (sim ou agora nao)? */
+        @JavascriptInterface
+        public boolean avisosPerguntado() {
+            return Push.perguntado(MainActivity.this);
+        }
+
+        /** O «Ativar»: o sim, a autorizacao do Android se faltar, e o registo. */
+        @JavascriptInterface
+        public void avisosLigar() {
+            runOnUiThread(MainActivity.this::avisosLigar);
+        }
+
+        /** O «Agora nao» e o «Desligar»: o nao, e o registo largado (no servidor e na Google). */
+        @JavascriptInterface
+        public void avisosDesligar() {
+            runOnUiThread(() -> {
+                Push.desligar(MainActivity.this);
+                avisosNaPagina();
+            });
+        }
     }
 
     @Override
@@ -1272,6 +1402,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        principal.removeCallbacks(tarefaPush);
         if (web != null) web.destroy();
         super.onDestroy();
     }

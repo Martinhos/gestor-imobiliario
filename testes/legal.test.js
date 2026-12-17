@@ -63,7 +63,7 @@ describe('os documentos legais', () => {
     const m = /Em vigor desde (\d{2})\/(\d{2})\/(\d{4})\. Última alteração: (\d{2})\/(\d{2})\/(\d{4})\./.exec(texto);
     assert.ok(m, 'as duas datas, a da versão e a da última alteração');
     assert.ok(m[6] + m[5] + m[4] > m[3] + m[2] + m[1], 'a alteração é depois da versão');
-    assert.match(texto, /Última alteração: [^.]+\.\s+A equipa só vê a tua conta com a tua autorização, dada num pedido de ajuda teu \(ponto 4\)\./);
+    assert.match(texto, /Última alteração: [^.]+\.\s+A equipa só vê a tua conta com a tua autorização, dada num pedido de ajuda teu, onde lês porquê \(ponto 4\), e a app para Android pode mandar-te avisos para o telemóvel, se os quiseres, entregues pela Google, nos Estados Unidos \(pontos 3 a 7 e 11\)\./);
     assert.doesNotMatch(L.termos, /Última alteração/);
   });
 });
@@ -185,9 +185,48 @@ describe('a autorização da equipa para ver a conta, na Política (KAN-528)', (
     assert.match(P, /até o pedido de ajuda ficar concluído ou até 7 dias depois de autorizares, o que vier primeiro/);
     assert.match(P, /só o vê se a autorizares num pedido teu \(ponto 4\)/);
     assert.match(P, /Quando removes a autorização, quando o teu pedido de ajuda fica concluído ou quando passam os 7 dias, quem estiver a ver a tua conta perde logo o acesso/);
-    assert.match(P, /só quando a equipa a pede num pedido de ajuda teu: o pedido de ajuda, quem da equipa pediu a autorização e quando, se autorizaste ou recusaste/);
+    assert.match(P, /só quando a equipa a pede num pedido de ajuda teu: o pedido de ajuda, quem da equipa pediu a autorização, quando e com que motivo, se autorizaste ou recusaste/);
     assert.match(P, /está no pedido em que a deste, em Ajuda e sugestões, onde a removes/);
     assert.doesNotMatch(P, /24 horas ou 7 dias/);
     assert.doesNotMatch(P, /à tua escolha\)/);
+  });
+});
+
+describe('os avisos no telemóvel, na Política (KAN-527-6)', () => {
+  /* A app para Android pode receber avisos pelo Firebase Cloud Messaging, só
+     com o sim de cada um (a janela «Avisos no telemóvel», web/cloud/push.js):
+     o identificador do telemóvel é um dado pessoal novo (ponto 3), para quê e
+     com que fundamento (ponto 4), a Google LLC nos Estados Unidos como
+     subcontratante só de quem os quer (ponto 5), a transferência (ponto 6),
+     quanto tempo fica, connosco e na Google (ponto 7), e o que fica no
+     telemóvel (ponto 11). Os avisos nunca levam dados dos imóveis nem dos
+     inquilinos (worker/src/lib/push.js), por isso a Google não recebe dados
+     de terceiros (ponto 9). */
+  const P = L.privacidade.replace(/<[^>]+>/g, '');
+  test('o dado: o identificador do telemóvel, só de quem disser que os quer, ligado à conta e à sessão', () => {
+    assert.match(P, /Avisos no telemóvel, só se usares a app para Android e disseres que os queres: o identificador que o serviço de notificações da Google \(Firebase Cloud Messaging\) dá à app nesse telemóvel, ligado à tua conta e à sessão em que a app o registou, quando o registou e, se for o caso, quando um aviso não chegou\./);
+    assert.doesNotMatch(P, /Notificações no telemóvel, se usares a app/);
+  });
+  test('para quê e com que fundamento, a teu pedido, o que o aviso leva e como se desliga', () => {
+    assert.match(P, /Mandar-te avisos para o telemóvel na app para Android, só se disseres que os queres: o pedido da equipa para ver a tua conta num pedido de ajuda teu e outros avisos sobre a tua conta\./);
+    assert.match(P, /nunca dados dos teus imóveis, contratos ou inquilinos — execução do contrato, a teu pedido\./);
+    assert.match(P, /Desligas quando quiseres nas definições de notificações do Android: a app deixa então de registar esse telemóvel e apaga o identificador\./);
+    assert.match(P, /Avisos de novidades ou promoções, se os houver, só com o teu consentimento, pedido à parte\./);
+  });
+  test('a Google LLC, nos Estados Unidos, só de quem os quer; a Google Ireland só na entrada com Google', () => {
+    assert.match(P, /Google Ireland Ltd\. — apenas se optares por entrar com a conta Google\./);
+    assert.match(P, /Google LLC \(Estados Unidos\) — a entrega dos avisos no telemóvel na app para Android \(Firebase Cloud Messaging\), só se os quiseres: recebe o identificador do telemóvel, o endereço IP dele e cada aviso, com o título, a frase e a ligação\. Nunca recebe os dados dos teus imóveis, contratos ou inquilinos, por isso não trata dados de terceiros que introduzas \(ponto 9\)\./);
+    assert.doesNotMatch(P, /para todos os que usam a app para Android/);
+  });
+  test('a transferência para os Estados Unidos: o Data Privacy Framework e, na falta dele, as Cláusulas Contratuais-Tipo', () => {
+    const seis = P.slice(P.indexOf('6. Transferências fora da União Europeia'), P.indexOf('7. Durante quanto tempo'));
+    assert.match(seis, /A Google LLC, que entrega os avisos no telemóvel, está nos Estados Unidos e aderiu ao Quadro de Privacidade de Dados UE-EUA \(Data Privacy Framework\), reconhecido pela decisão de adequação da Comissão Europeia de 10 de julho de 2023\. Na falta dele, valem as Cláusulas Contratuais-Tipo dos termos de tratamento de dados do Firebase\./);
+  });
+  test('quanto tempo fica: connosco enquanto os quiseres e houver sessão; na Google, 270 e 180 dias, e um aviso um dia', () => {
+    assert.match(P, /O identificador do telemóvel para os avisos fica enquanto os quiseres e tiveres sessão iniciada na app nesse telemóvel\. Apaga-se dos nossos registos, e deixam logo de chegar avisos, quando os desligas, quando terminas a sessão, quando ela acaba \(ao fim de 30 dias\), quando terminas as sessões nos outros aparelhos ou mudas a palavra-passe, quando a Google nos diz que já não vale/);
+    assert.match(P, /Quando os desligas ou terminas a sessão, a app pede também à Google que o apague\. Se não o puder pedir \(por exemplo, porque desinstalaste a app\), a Google apaga-o ao fim de 270 dias sem uso\. Em qualquer dos casos, a Google tira-o dos sistemas dela, cópias incluídas, até 180 dias depois\. Um aviso que não consiga entregar fica na Google no máximo um dia\./);
+  });
+  test('o que fica no telemóvel: só com o sim, e é necessário para os avisos pedidos', () => {
+    assert.match(P, /Na app para Android, só se quiseres os avisos no telemóvel: o identificador dos avisos \(ponto 3\) fica guardado no telemóvel, pela app e pelo serviço de notificações da Google\. É necessário para os avisos que pediste chegarem, e a app só o pede à Google depois do teu sim\./);
   });
 });

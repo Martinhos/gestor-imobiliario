@@ -613,7 +613,7 @@ function juntar(vars) {
     const genv = join(tmp, 'github_env');
     writeFileSync(genv, '');
     const env = { ...process.env };
-    for (const k of Object.keys(env)) if (/^(DISCORD_|PASS_PEPPER|HEARTBEAT|RESEND|CF_|TESTE_CHAVE|DESTINO_|TF_VAR_)/.test(k)) delete env[k];
+    for (const k of Object.keys(env)) if (/^(DISCORD_|PASS_PEPPER|HEARTBEAT|RESEND|CF_|TESTE_CHAVE|DESTINO_|TF_VAR_|FCM_)/.test(k)) delete env[k];
     const r = spawnSync(BASH, ['-eo', 'pipefail', '-c', p.run], {
       encoding: 'utf8', env: { ...env, RUNNER_TEMP: barra(tmp), GITHUB_ENV: barra(genv), ...vars },
     });

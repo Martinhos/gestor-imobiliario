@@ -1021,3 +1021,34 @@ cabeçalho (a Política e os Termos, KAN-544). O espaço de cima, e o
 enchimento em cima (estilos.css:.cw-doc-topo). Também serve o cabeçalho
 cobrir o enchimento com `top` negativo, como o `.tf-barra`
 (testes/documento-cabecalho.test.js).
+
+## O token do FCM é coisa do passado
+Desde o firebase-messaging 25.1.0, o `getToken()`, o `deleteToken()` e o
+`onNewToken()` estão obsoletos, e o `message.token` da API v1 também. Usa-se
+o FID: `FirebaseMessaging.getInstance().register()` e `unregister()`, o
+`onRegistered(fid)` e o `message.fid`, com
+`firebase_messaging_installation_id_enabled` no manifesto. Apagar o FID na
+Google é o `FirebaseInstallations.getInstance().delete()`, que vem com o
+messaging.
+
+## O Firebase não arranca sozinho, e não pode arrancar antes do sim
+Sem `google-services.json` nem o plugin, o `FirebaseApp` inicia-se à mão, só
+com os quatro valores do flavor. Iniciar antes do sim já cria o FID na
+Google, por isso a APK só o inicia com o sim, ou com um registo por largar.
+
+## O SDK junta permissões ao manifesto
+O firebase-messaging junta `INTERNET`, `ACCESS_NETWORK_STATE`, `WAKE_LOCK`,
+`com.google.android.c2dm.permission.RECEIVE`, `POST_NOTIFICATIONS` e o
+`AD_ID`. O nosso manifesto tira o `AD_ID` com `tools:node="remove"`
+(testes/apk-push.test.js). As do SDK só se veem no manifesto final do Gradle.
+
+## O logout tem de largar o aparelho antes de a sessão sair
+O api.js larga os aparelhos da sessão (lib/push.js:largarAparelhosDaSessao)
+antes do rotasAuth, pelo hash dos tokens do pedido. Mexer na ordem deixa o
+telemóvel a receber os avisos da conta anterior. Por isso a APK também
+confere a sessão de cada aviso antes de o mostrar.
+
+## Um 404 do FCM nem sempre é um aparelho morto
+Só o `UNREGISTERED`, no topo ou nos `details`, apaga o aparelho. Um projeto
+mal configurado também dá 404, e não pode apagar os aparelhos todos.
+

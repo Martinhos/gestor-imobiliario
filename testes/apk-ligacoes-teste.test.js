@@ -139,7 +139,8 @@ describe('a MainActivity abre a ligação', () => {
     const ini = f.indexOf('if (ligacao != null)');
     const rest = f.indexOf('web.restoreState(state)');
     assert.ok(ini >= 0 && rest > ini, 'a ligação decide-se antes do restoreState');
-    assert.match(f.slice(ini), /abrirLigacao\(ligacao\);\s*\}\s*else\s*\{\s*boolean restored = state != null && web\.restoreState\(state\) != null;\s*if \(!restored\) web\.loadUrl\(START_URL\);\s*\}/, 'com ligação, abre-a; sem ela, o de sempre');
+    // entre as duas, desde a APK 35.0, a ligação de uma notificação tocada com a app fechada (KAN-527-6)
+    assert.match(f.slice(ini), /abrirLigacao\(ligacao\);\s*\}\s*else if \(aviso != null\) \{\s*web\.loadUrl\(aviso\);\s*\}\s*else\s*\{\s*boolean restored = state != null && web\.restoreState\(state\) != null;\s*if \(!restored\) web\.loadUrl\(START_URL\);\s*\}/, 'com ligação, abre-a; sem ela, o de sempre');
     const guardar = corpo(CODIGO, /protected void onSaveInstanceState\(Bundle out\)\s*\{/g);
     assert.match(guardar, /out\.putBoolean\(KEY_LIGACAO_ABERTA, ligacaoAberta\);/, 'e guarda que já a abriu: recriar não a volta a abrir');
   });
@@ -309,7 +310,8 @@ describe('da app para o back office: a app instalada dele primeiro (KAN-512)', (
 
   test('a APK sobe para a 34.0 (versionCode 30), a da PWA do Samsung Internet pelo nome (KAN-512-2)', () => {
     const g = ler('android/app/build.gradle');
-    assert.match(g, /versionCode 30\n\s*versionName "34\.0"/);
+    const m = /versionCode (\d+)\n\s*versionName "(\d+)\.\d+"/.exec(g);
+    assert.ok(m && Number(m[1]) >= 30 && Number(m[2]) >= 34, 'a 34.0 ou uma mais nova');
   });
 
   test('os imports do que a entrega usa', () => {

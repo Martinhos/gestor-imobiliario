@@ -68,6 +68,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - O email confirma-se em 7 dias
 - Na APK, o Google entra pela escolha de conta do Android
 - Na APK, as Definições dizem a versão da app
+- Na APK, os avisos no telemóvel
 - O service worker e a versão
 - A app não afirma nem decide antes de saber
 - A sincronização: o que é daqui e o que é do servidor
@@ -6601,6 +6602,80 @@ domínio raiz, que abre no browser; no dev não há botão, porque o APK de dev 
 atrás da porta e o browser não tem a sessão de teste. Em dia, «Tens a versão
 mais recente.». O ficheiro chama-se Rendorium.apk, e o caminho antigo
 (/gestor-imobiliario.apk) leva a ele.
+
+## Na APK, os avisos no telemóvel
+Os avisos da conta chegam como notificação do Android pelo Firebase Cloud
+Messaging (KAN-527-6, APK 35.0), só a quem os ativa. O primeiro é o pedido da
+equipa para ver a conta.
+
+**Só com o sim.** A app nunca regista o telemóvel na Google antes do
+«Ativar».
+- A janela «Avisos no telemóvel» (web/cloud/push.js) abre uma vez depois de
+  entrar, com o ecrã livre. Diz o que chega, que passa pela Google (Firebase)
+  nos Estados Unidos e onde se desliga.
+- «Agora não», ou fechá-la, não regista nada e não volta a perguntar sozinha.
+- «Ativar» pede a autorização do Android 13+ e só regista com as notificações
+  ligadas (as da app e o canal).
+- Em Definições › Sobre, o cartão «Avisos no telemóvel», a seguir ao «App
+  para Android», mostra o estado e liga ou desliga. Sem os valores do
+  Firebase na APK, nem a janela nem o cartão aparecem.
+
+**Desligar larga tudo.** No «Desligar», ao terminar a sessão, e no arranque
+ou na volta à app com as notificações desligadas ou sem o sim, a APK chama o
+`DELETE /api/push/aparelho`, o `FirebaseMessaging.unregister()` e o
+`FirebaseInstallations.delete()`, que apaga o identificador na Google. Sair
+esquece também o sim: quem entrar a seguir nesse telemóvel escolhe por si.
+
+**A ponte.** `Android.avisosEstado()` (`ligados`, `desligados`,
+`sem-permissao` ou `indisponivel`), `avisosPerguntado()`, `avisosLigar()` e
+`avisosDesligar()` levam só o estado, nunca o identificador. A APK avisa a
+página das mudanças por `window.__avisosTelemovel(estado)`. O registo é
+nativo, com o cookie da sessão do WebView, e o identificador nunca passa pela
+página nem vai ao log.
+
+**Um canal só para o que vier** (lib/push.js:notificar, com `{ tipo, ligacao }`).
+- Os textos são fixos, por tipo, em lib/push.js:AVISOS. Um tipo que não esteja
+  lá não manda nada, e um aviso novo é uma entrada nova, nunca texto livre.
+- O aviso nunca leva dados dos imóveis, dos contratos nem dos inquilinos, nem
+  o assunto ou o motivo de um pedido. A ligação é só um caminho da app; outra
+  coisa vira `/`.
+- Avisos de novidades ou promoções, se os houver, pedem um consentimento à
+  parte.
+- Nunca lança, corre no `ctx.waitUntil` e, sem o segredo
+  `FCM_CONTA_DE_SERVICO`, não faz nada.
+
+**No telemóvel.**
+- No ecrã bloqueado, só «Rendorium» e «Tens um aviso novo».
+- As mensagens são só de dados, de prioridade alta e com 24 horas de vida: a
+  APK escreve a notificação no canal «Avisos da conta», com o ícone da casa.
+- O aviso leva os primeiros 16 hexadecimais do hash da sessão que registou o
+  aparelho. A APK só o mostra se for o da sessão de agora; senão não mostra
+  nada e larga o registo.
+- Tocar no aviso abre a ligação só com o bilhete de uso único que a
+  notificação leva. Um intent sem bilhete abre a app como antes.
+
+**No servidor.**
+- O aparelho é o FID (Firebase Installation ID), e o envio usa `message.fid`.
+- O registo diz o ambiente da APK, e o servidor recusa o que não é o seu.
+- O aparelho vive tanto como a sessão que o registou. Sai:
+  - no logout dessa sessão (lib/push.js:largarAparelhosDaSessao, antes da rota);
+  - quando a sessão acaba ou as sessões se terminam;
+  - quando o FCM responde 404 com `UNREGISTERED`;
+  - com a conta.
+- Outro 404, ou um 400, só marca a falha. No máximo 10 por conta.
+- O log diz só o código HTTP e o da Google, nunca o corpo, o identificador nem
+  a chave.
+
+**A configuração.**
+- Os valores do Firebase não são segredos, porque vão dentro da APK. São
+  Variables do repositório, lidas no deploy.yml: `FIREBASE_PROJECT_ID`,
+  `FIREBASE_SENDER_ID`, `FIREBASE_API_KEY`, `FIREBASE_APP_ID` e
+  `FIREBASE_APP_ID_DEV`.
+- O segredo é o `FCM_CONTA_DE_SERVICO`, o JSON da conta de serviço, num
+  segredo do GitHub Actions que o passo «Juntar os segredos» publica nos dois
+  workers.
+- No dev vale o `FCM_CONTA_DE_SERVICO_DEV`, se existir.
+- O manifesto tira o `AD_ID` que as bibliotecas da Google juntariam.
 
 ## O service worker e a versão
 A app abre offline porque o service worker guarda a casca — os ficheiros da
