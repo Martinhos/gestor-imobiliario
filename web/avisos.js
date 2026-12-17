@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 118,
+    data: '2026-12-17',
+    titulo: 'A vista da equipa',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        soDev: true,
+        itens: [
+          'Na vista da equipa, quem vê a conta pode adicionar, mudar e remover como a pessoa, para experimentar. Nada fica: desaparece ao sair e a pessoa não o vê.',
+        ],
+      },
+    ],
+  },
+  {
     v: 117,
     data: '2026-12-17',
     titulo: 'O Lab do dev',

@@ -146,9 +146,9 @@ function paginaDoBilhete(b, v) {
       '<p>' + porque + '</p><p class="sub">Abre a conta outra vez na ficha da pessoa, no back office.</p>'), { status: 410, headers: cabecalhos });
   }
   return new Response(paginaHtml('Ver a conta de ' + escapar(v.conta || 'esta pessoa'),
-    '<p>Só leitura: vês a conta como a pessoa a vê, sem poderes mudar nada. A vista dura 30 minutos e fica registada.</p>' +
+    '<p>Vês a conta como a pessoa a vê. Podes experimentar: o que mudares fica só nesta janela, desaparece ao sair e a pessoa não o vê. A vista dura 30 minutos e fica registada.</p>' +
     '<form method="POST" action="' + CAMINHO_ENTRAR + '"><input type="hidden" name="b" value="' + escapar(b) + '">' +
-    '<button class="btn" type="submit">Abrir só para ler</button></form>'), { status: 200, headers: cabecalhos });
+    '<button class="btn" type="submit">Abrir a vista</button></form>'), { status: 200, headers: cabecalhos });
 }
 
 /* O HTML inteiro de uma página do bilhete, vestida como as do /t/entrar.
@@ -165,7 +165,7 @@ function paginaHtml(titulo, corpo) {
     '</head><body><main class="caixa">' +
     '<div class="marca"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' +
     '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-5h5v5"/></svg></span><span class="nome">Rendorium</span>' +
-    '<span class="selo">Só leitura</span></div>' +
+    '<span class="selo">Vista da equipa</span></div>' +
     '<h1>' + titulo + '</h1>' + corpo + '</main></body></html>';
 }
 

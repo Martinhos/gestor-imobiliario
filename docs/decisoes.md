@@ -241,6 +241,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-16 · A vista só de leitura da equipa (KAN-527)
 - 2026-12-16 · O «Email por confirmar» é um modelo de dados, não um botão da pílula (KAN-537)
 - 2026-12-17 · As pesquisas não guardam histórico no browser (KAN-543)
+- 2026-12-17 · A vista da equipa é um ensaio (KAN-527)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6653,3 +6654,21 @@ sugeriam o que já se tinha escrito. É o preenchimento automático do
 browser, e mostrava os emails das pessoas procuradas antes. Não há um
 autocompletar nosso que se perca, por isso todos os campos de pesquisa e de
 filtro levam `autocomplete="off"`.
+
+## 2026-12-17 · A vista da equipa é um ensaio (KAN-527)
+
+O Martinho, no KAN-527-1 e no KAN-527-2: quem vê a conta deve poder
+«adicionar de forma não persistente» imóveis, movimentos e o resto, para
+testar de ponta a ponta; a pessoa não vê essas alterações. Antes, o save
+da vista desfazia-se logo a seguir a um toque e dizia «Só leitura», mas o
+aviso de sucesso da app já tinha saído: «Imóvel adicionado.» e o imóvel
+não aparecia.
+- «Não persistente» quer dizer: nem no servidor, nem no aparelho, nem
+  depois de sair. Fica na janela, o tempo da vista.
+- O que só o servidor faz (convidar, partilhar, mudar o email…) continua
+  recusado e diz porquê: fingi-lo dava a ideia de que funcionou.
+- A guarda do servidor não muda: recusa todas as escritas da sessão de
+  leitura. O ensaio é só do cliente.
+- Os anexos do ensaio ficam em memória, à vista na janela: recusá-los
+  partia o teste precisamente nos formulários que mais pedidos dão.
+- Sem «Repor» nesta ronda: não cabe a 384px sem cortar a hora.

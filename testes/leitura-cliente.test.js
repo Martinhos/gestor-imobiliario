@@ -4,9 +4,9 @@
 // Storage nem service worker), cada pedido à mesma origem leva o cabeçalho
 // da vista, as escritas recusam-se antes de sair, o sendBeacon cala-se, e o
 // fecho da janela manda só o «Sair» (sem cabeçalho, com o cookie). Sem o
-// ?leitura não muda nada. E as peças da app que ela toca: o save repõe e diz
-// «Só leitura», o envio não corre, o rasto não vê a conta, e não se
-// apresenta nem se mostra novidade nenhuma.
+// ?leitura não muda nada. E as peças da app que ela toca: o save é o de
+// sempre (um ensaio em memória), o envio não corre, o rasto não vê a conta, e
+// não se apresenta nem se mostra novidade nenhuma.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -99,14 +99,24 @@ describe('com o ?leitura', () => {
     assert.ok(!('x-rendorium-leitura' in pedidos[2].cabecalhos), 'outra origem não leva o id da vista');
   });
 
-  test('as escritas recusam-se aqui, antes de sair: nem chegam à rede', async () => {
+  test('as escritas recusam-se aqui, antes de sair, com o porquê: nem chegam à rede', async () => {
     const { janela, pedidos } = janelaCom('?leitura=' + ID);
     for (const metodo of ['POST', 'PUT', 'PATCH', 'DELETE']) {
       const r = await janela.fetch('/api/sync', { method: metodo, body: '{}' });
       assert.equal(r.status, 403);
-      assert.deepEqual(await r.json(), { error: 'Só leitura: nesta vista não se muda nada.', erro: 'so_leitura' });
+      assert.deepEqual(await r.json(), { error: 'Na vista, isto não se faz: mudava a conta da pessoa.', erro: 'so_leitura' });
     }
     assert.equal(pedidos.length, 0);
+  });
+
+  test('as escritas dos anexos falham como sem rede, sem sair: o anexo fica na janela', async () => {
+    const { janela, pedidos } = janelaCom('?leitura=' + ID);
+    for (const [metodo, url] of [['PUT', '/api/files/f1'], ['PUT', '/api/files/f1/miniatura'], ['POST', '/api/files/f1/prender?casa=h1'], ['DELETE', '/api/files/f1']]) {
+      await assert.rejects(janela.fetch(url, { method: metodo, body: 'x' }), (e) => e.name === 'TypeError', metodo + ' ' + url);
+    }
+    assert.equal(pedidos.length, 0);
+    await janela.fetch('/api/files/f1');
+    assert.equal(pedidos.length, 1, 'abrir um anexo da pessoa continua');
   });
 
   test('o sendBeacon da app cala-se; o fecho da janela manda só o «Sair», uma vez', () => {
@@ -212,7 +222,7 @@ describe('nada da conta sai para o aparelho', () => {
     }
     assert.deepEqual(chamadas, [], 'nenhuma chamada à ponte da APK');
     assert.equal(blobs, 0, 'nenhum ficheiro nasceu');
-    assert.equal(avisos, 7, 'cada gesto diz «Só leitura»; os lembretes, que são da app, calam-se');
+    assert.equal(avisos, 7, 'cada gesto diz porque não; os lembretes, que são da app, calam-se');
   });
 });
 
@@ -231,53 +241,19 @@ describe('remover a autorização tira os dados do ecrã depressa', () => {
   });
 });
 
-describe('o save na vista', () => {
-  /* Prepara a janela com uma base e o toast e o render contados.
-     Devolve: { j, avisos, pinturas }. */
-  function comBase() {
-    const j = janelaCom('?leitura=' + ID);
-    const avisos = [], pinturas = [];
-    j.janela.db = { properties: [{ name: 'T2 Arroios' }], settings: {} };
-    j.janela.toast = (t) => avisos.push(t);
-    j.janela.render = () => pinturas.push(1);
-    j.janela.CW_LEITURA.guardarCopia(j.janela.db);
-    return { j, avisos, pinturas };
-  }
-
-  test('logo a seguir a um toque, desfaz a alteração e diz «Só leitura»', async () => {
-    const { j, avisos, pinturas } = comBase();
-    j.disparar('click');
-    j.janela.db.properties[0].name = 'Mudado';
-    j.janela.CW_LEITURA.repor();
-    assert.equal(j.janela.db.properties[0].name, 'T2 Arroios');
-    assert.deepEqual(avisos, ['Só leitura: nesta vista não se muda nada.']);
-    j.janela.CW_LEITURA.repor();
-    assert.equal(avisos.length, 1, 'um aviso, não dois');
-    await new Promise((r) => setTimeout(r, 5));
-    assert.equal(pinturas.length, 1, 'redesenha uma vez, fora do save');
-  });
-
-  test('sem toque perto, é a app a arrumar-se: fica em memória, passa a ser a cópia, sem aviso', () => {
-    const { j, avisos, pinturas } = comBase();
-    j.janela.db.settings.notifLidoAte = 123;
-    j.janela.CW_LEITURA.repor();
-    assert.equal(j.janela.db.settings.notifLidoAte, 123);
-    assert.equal(JSON.parse(j.janela.CW_LEITURA.copia).settings.notifLidoAte, 123);
-    assert.deepEqual(avisos, []);
-    assert.deepEqual(pinturas, []);
-  });
-});
-
 describe('as peças da app que a vista toca', () => {
   const nucleo = ler('web/cloud/nucleo.js');
   const entrada = ler('web/cloud/entrada.js');
-  test('o save repõe, o envio não corre, a sessão que cai é a vista', () => {
-    assert.match(nucleo, /save = function \(\) \{[\s\S]{0,300}?if \(window\.CW_LEITURA\) \{ window\.CW_LEITURA\.repor\(\); return; \}/);
+  test('o save é o de sempre (sem repor), o envio não corre, a sessão que cai é a vista', () => {
+    const embrulho = /\nsave = function \(\) \{[\s\S]*?\n\};/.exec(nucleo);
+    assert.ok(embrulho, 'o embrulho do save existe');
+    assert.match(embrulho[0], /if \(window\.CW_LEITURA && window\.CW_LEITURA\.bloqueada\) return;/, 'com o isolamento falhado, o save não grava');
+    assert.doesNotMatch(embrulho[0].replace('window.CW_LEITURA.bloqueada) return;', ''), /CW_LEITURA[\s\S]*return/, 'na vista, o save não volta para trás');
+    assert.match(embrulho[0], /_save\(\);\s*schedulePush\(\);/);
     assert.match(nucleo, /function schedulePush\(\) \{\s*if \(!CW\.user \|\| CW\.trancado \|\| window\.CW_LEITURA\) return;/);
     assert.match(nucleo, /function pushNow\(\) \{[\s\S]{0,120}?window\.CW_LEITURA\) return Promise\.resolve\(\);/);
     assert.match(nucleo, /function sessionLost\(\) \{[\s\S]{0,200}?window\.CW_LEITURA\.acabou\(\)/);
     assert.match(nucleo, /function encerrarSessao\(o\) \{[\s\S]{0,200}?window\.CW_LEITURA\.sair\(\)/);
-    assert.match(nucleo, /if \(window\.CW_LEITURA\) window\.CW_LEITURA\.guardarCopia\(db\);/);
   });
   test('o arranque é o da vista, sem service worker', () => {
     assert.match(entrada, /navigator\.serviceWorker && !window\.CW_LEITURA &&/);

@@ -1437,7 +1437,7 @@ function cartaoLeitura(q, l, pedidos) {
   }).join('');
   return '<section class="card card-pad leitura-cartao" aria-labelledby="titLeitura">' +
     '<div class="card-tit-linha"><h2 id="titLeitura" class="card-tit">Ver a conta</h2>' + estado + '</div>' +
-    '<p class="sub">Abre a app desta pessoa só para ler, como ela a vê, durante 30 minutos. Pede o motivo, e ela vê o teu nome na lista dela.</p>' +
+    '<p class="sub">Abre a app desta pessoa como ela a vê, durante 30 minutos. Podes experimentar mudanças: ficam só na tua janela e ela não as vê. Pede o motivo, e ela vê o teu nome na lista dela.</p>' +
     '<button type="button" class="btn lista"' + (l.pode ? comAcao('verContaComoPessoa', [q.id]) : ' disabled aria-describedby="leituraPorque"') + '>Ver a conta como a pessoa</button>' +
     (l.pode ? '' : '<p class="sub" id="leituraPorque">' + esc(l.porque) + '</p>') +
     '<h3 class="lbl">Vistas da equipa</h3>' + (vistas || '<p class="sub">Ninguém da equipa viu esta conta.</p>') +
@@ -1482,7 +1482,7 @@ function verContaComoPessoa(id) {
         throw e;
       });
   }, {
-    texto: 'Abre a app de ' + nomeDe(q) + ' numa janela nova, só para ler, durante 30 minutos. Fica no rasto com o motivo, e a pessoa vê o teu nome na lista dela.',
+    texto: 'Abre a app de ' + nomeDe(q) + ' numa janela nova, durante 30 minutos. O que mudares lá fica só nessa janela. Fica no rasto com o motivo, e a pessoa vê o teu nome na lista dela.',
     botao: 'Abrir a conta',
   });
 }

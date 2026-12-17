@@ -931,14 +931,15 @@ equipa.chave.clone no rasto.
 - A prova precisa de `--var EQUIPA_ORIGEM_LOCAL:http://localhost:<porta>` e de
   abrir o browser em `localhost`, não em `127.0.0.1`.
 
-## Desfazer o save em todos os casos rebenta a página
+## Os anexos na vista da equipa e o 403
 
-- O render chama o save sozinho: a primeira marca do sino
-  (`notificacoes.js:notifMarca`).
-- Uma janela que desfaz cada save e redesenha entra num ciclo, e o renderer do
-  Chromium morre («page crashed»), sem erro na consola.
-- Na vista de leitura, só se desfaz o save que vem logo a seguir a um toque
-  (`web/app/leitura.js:repor`).
+A camada da nuvem dos anexos (`cloud/anexos.js:subirAnexo`) lê um 403 como
+«não subiu» e diz «Fica neste aparelho; tentamos de novo.». Na vista, isso
+é falso nas duas metades. Por isso o `fetch` da vista
+(`web/app/leitura.js`) rejeita as escritas em `/api/files/` como uma falta
+de rede, sem as mandar: a nuvem cala-se nesse caminho e o anexo fica na
+memória da janela. Uma rota nova de escrita de anexos, fora de
+`/api/files/`, precisa da mesma regra.
 
 ## A ponte da APK pode não se deixar tirar
 

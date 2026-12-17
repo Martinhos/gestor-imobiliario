@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import worker from '../../worker/src/index.js';
 import { chamar, corpoDe } from './equipa.js';
 import { pedir, resp } from './api.js';
+import { carregarTudo } from '../arnes.js';
 
 /* Um pedido ao worker inteiro, com os cabeçalhos dados.
    Recebe: env; metodo; url — o endereço completo; cabecalhos (opcional);
@@ -75,6 +76,86 @@ export async function abrirLeitura(env, eu, uid, corpo) {
       return aoWorker(env, metodo, origem + caminho, h, c);
     },
   };
+}
+
+/* Um temporizador que não segura o processo: a vista arma ciclos de 15 e 30
+   segundos e o fim dos 30 minutos, e o teste acaba antes.
+   Recebe: armar — o setTimeout ou o setInterval do Node.
+   Devolve: a função com a mesma forma. */
+const semSegurar = (armar) => (f, ms, ...a) => { const t = armar(f, ms, ...a); if (t && t.unref) t.unref(); return t; };
+
+/* A app inteira (web/app e web/cloud, como o index.html a carrega) numa
+   janela da vista aberta por abrirLeitura, ligada ao worker inteiro: o
+   leitura.js corre primeiro, com o ?leitura no endereço, e o arranque da
+   vista lê a conta pelo /api/me e pelo /api/state. A rede, o disco e a
+   ponte do aparelho são de faz-de-conta e contam tudo o que lhes chega.
+   Recebe: env; vista — a de abrirLeitura.
+   Devolve: a promessa de { app, rede, disco, idb, beacons, disparar(tipo),
+   esperar(cond, ms) } — rede: cada pedido que saiu ({ metodo, caminho,
+   cabecalho }); disco: cada escrita no localStorage e no sessionStorage
+   verdadeiros; idb: as aberturas do IndexedDB verdadeiro; disparar: corre os
+   ouvintes da janela (um toque); esperar: até cond() ser verdadeira. */
+export async function appNaVista(env, vista) {
+  const rede = [], disco = [], beacons = [], ouvintes = {}, idb = { aberturas: 0 };
+  const gravador = (nome) => ({
+    getItem: () => null,
+    setItem: (k) => { disco.push(nome + ' ' + k); },
+    removeItem: (k) => { disco.push(nome + ' -' + k); },
+    clear: () => { disco.push(nome + ' clear'); },
+  });
+  const app = carregarTudo({
+    antes(janela) {
+      const busca = '?leitura=' + vista.vistaId;
+      janela.location = { search: busca, origin: vista.origem, href: vista.origem + '/' + busca, pathname: '/', hostname: new URL(vista.origem).hostname, protocol: 'https:' };
+      janela.localStorage = gravador('localStorage');
+      janela.sessionStorage = gravador('sessionStorage');
+      janela.indexedDB = { open() { idb.aberturas++; throw new Error('o IndexedDB verdadeiro'); } };
+      janela.navigator = Object.assign({}, janela.navigator, { sendBeacon: (u) => { beacons.push(String(u)); return true; }, serviceWorker: { register() { disco.push('serviceWorker'); } } });
+      janela.Response = Response;
+      janela.Headers = Headers;
+      janela.setTimeout = semSegurar(setTimeout);
+      janela.setInterval = semSegurar(setInterval);
+      janela.addEventListener = (t, f) => { (ouvintes[t] = ouvintes[t] || []).push(f); };
+      /* a faixa e o ecrã do fim da vista existem só depois de criados (o
+         arnês dá um elemento a qualquer id), e os elementos novos acham os
+         filhos por uma classe ('.x'), como a faixa procura o texto dela */
+      const criar = janela.document.createElement, doc = janela.document, porId = doc.getElementById, daVista = {};
+      doc.getElementById = (id) => (id === 'leituraFaixa' || id === 'leituraFim' ? daVista[id] || null : porId(id));
+      doc.createElement = (...a) => {
+        const el = criar(...a);
+        let id = '';
+        Object.defineProperty(el, 'id', { get: () => id, set: (v) => { id = String(v); daVista[id] = el; } });
+        el.querySelector = (sel) => el.children.find((c) => sel.charAt(0) === '.' && String(c.className || '').split(' ').includes(sel.slice(1))) || null;
+        return el;
+      };
+      janela.document.createTextNode = (t) => ({ textContent: String(t) });
+      janela.fetch = (entrada, init) => {
+        const url = new URL(typeof entrada === 'string' ? entrada : String(entrada.url || entrada), vista.origem);
+        const metodo = String((init && init.method) || 'GET').toUpperCase();
+        const h = Object.fromEntries(new Headers((init && init.headers) || undefined));
+        h.cookie = '__Host-gi_leitura=' + vista.token;
+        h.origin = vista.origem;
+        rede.push({ metodo, caminho: url.pathname + url.search, cabecalho: h['x-rendorium-leitura'] || '' });
+        const corpo = metodo === 'GET' || metodo === 'HEAD' ? undefined : init && init.body;
+        return worker.fetch(new Request(url.href, { method: metodo, headers: h, body: corpo, redirect: 'manual' }), env, { waitUntil() {} });
+      };
+    },
+  });
+  const esperar = async (cond, ms) => {
+    const ate = Date.now() + (ms || 5000);
+    while (!cond()) {
+      if (Date.now() > ate) throw new Error('a vista não chegou lá a tempo');
+      await new Promise((r) => setTimeout(r, 10));
+    }
+  };
+  const disparar = (t) => (ouvintes[t] || []).forEach((f) => f({ type: t, target: null }));
+  try {
+    await esperar(() => app.CW && app.CW._pulled && app.CW.user);
+  } catch (e) {
+    const L = app.CW_LEITURA || {};
+    throw new Error(e.message + ': acabada ' + L.acabada + ', conta ' + JSON.stringify(app.CW && app.CW.user) + ', pedidos ' + rede.map((p) => p.metodo + ' ' + p.caminho).join(' | '));
+  }
+  return { app, rede, disco, idb, beacons, disparar, esperar };
 }
 
 /* As linhas da auditoria de uma ação, por ordem.
