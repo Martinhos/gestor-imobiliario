@@ -739,6 +739,7 @@ function pintarPedidos(detalhe, ativo) {
   var n = l.e === 'abertos' && !l.q ? l.pedidos.length : contagens[l.tipo];
   var topo = '<div class="pd-lista-topo">' +
     '<label class="procura">' + ic('procurar') + '<input id="q" type="search" placeholder="Pesquisar…" ' +
+    'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ' +
     'aria-label="Procurar por assunto, texto, nome ou email" value="' + esc(l.q) + '"' + ligarA('enter', 'procurarLista', [l.tipo]) + '></label>' +
     '<div class="chips">' +
     chip('Por tratar' + (n != null ? ' <span class="n">' + esc(n) + '</span>' : ''), l.e === 'abertos', comAcao('verLista', [l.tipo, 'abertos'])) +
@@ -1077,6 +1078,7 @@ function verPessoas(q) {
   var topo = cabecalho('Pessoas', 'Procurar por email, nome ou id. Só dados de conta: nunca o que está nas casas, valores ou inquilinos.',
     eu.master ? '<button type="button" class="btn"' + comAcao('criarConta') + '>' + ic('mais') + 'Criar conta</button>' : '') +
     '<div class="card pp-busca"><label class="procura">' + ic('procurar') + '<input id="q" type="search" placeholder="Pesquisar…" ' +
+    'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ' +
     'aria-label="Procurar por email, nome ou id" value="' + esc(q) + '"' + ligarA('enter', 'procurarPessoas') + '></label>' +
     '<button type="button" class="btn primary"' + comAcao('procurarPessoas') + '>Procurar</button></div>';
   if (q.length < 3) {
@@ -1346,6 +1348,7 @@ function verPessoa(id) {
     var topo = '<div class="fi-busca">' +
       '<button type="button" class="btn so-icone" aria-label="Voltar à procura"' + comAcao('verPessoas') + '>' + ic('voltar') + '</button>' +
       '<label class="procura">' + ic('procurar') + '<input id="q" type="search" placeholder="Pesquisar…" ' +
+      'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ' +
       'aria-label="Procurar outra conta por email, nome ou id" value="' + esc(ultimaProcura) + '"' + ligarA('enter', 'procurarPessoas') + '></label>' +
       '<span class="sub">Só dados de conta: nunca o que está nas casas, valores ou inquilinos.</span></div>';
 
@@ -2508,7 +2511,8 @@ function verRasto(alvo) {
     if (vez !== rastoVez || seccao !== 'rasto') return;
     var regs = d.registos || [];
     var filtro = '<div class="card rs-filtro"><label class="procura">' + ic('procurar') +
-      '<input id="qRasto" type="search" placeholder="Ex: K4P9ZT2M" aria-label="Filtrar pelo alvo: o id exato de uma conta, de um pedido ou um endereço" value="' +
+      '<input id="qRasto" type="search" placeholder="Ex: K4P9ZT2M" ' +
+      'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Filtrar pelo alvo: o id exato de uma conta, de um pedido ou um endereço" value="' +
       esc(alvo) + '"' + ligarA('enter', 'procurarRasto') + '></label>' +
       (alvo ? chip('Sobre ' + esc(alvo) + ' ' + ic('fechar', 'i-sm'), true, comAcao('ir', ['rasto']))
         : '<span class="sub">Escreve o id exato e carrega em Enter.</span>') + '</div>';

@@ -8215,6 +8215,12 @@ Modelos, lista-movimentos.js:useTemplateNew).
 «Telemóvel» é do campo do número (for="pe_phone"), e o menu diz «Indicativo
 do país» no aria-label (cloud/utilizadores.js:injectPhoneCountry).
 
+Os campos de pesquisa e de filtro levam sempre `autocomplete="off"`. Assim
+o browser não sugere o que já se pesquisou, que num aparelho partilhado é o
+que outra pessoa procurou. Quando o texto é um id, um email ou um nome,
+levam também `autocorrect="off" autocapitalize="off" spellcheck="false"`
+(testes/pesquisa-sem-historico.test.js).
+
 ## Um movimento de vários imóveis parte-se por imóvel
 Um movimento de vários imóveis — de um grupo, ou de «Todos os imóveis» — não
 se guarda num registo só: parte-se por imóvel ao guardar, e cada parte vive

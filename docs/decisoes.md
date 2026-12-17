@@ -239,6 +239,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-16 · A sessão de chave é revista na base em cada pedido (KAN-514)
 - 2026-12-16 · Os limites da entrada com chave não trancam a equipa (KAN-514)
 - 2026-12-16 · A vista só de leitura da equipa (KAN-527)
+- 2026-12-17 · As pesquisas não guardam histórico no browser (KAN-543)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6632,3 +6633,11 @@ trabalhar não se atinge.
 - **O rasto, o consentimento e o Lab ficam fora da vista** na guarda central,
   com qualquer método: são da pessoa ou escrevem. Não se confia no cliente
   para não os chamar.
+
+## 2026-12-17 · As pesquisas não guardam histórico no browser (KAN-543)
+
+Pedido do Martinho, no back office › Pessoas: as barras de pesquisa
+sugeriam o que já se tinha escrito. É o preenchimento automático do
+browser, e mostrava os emails das pessoas procuradas antes. Não há um
+autocompletar nosso que se perca, por isso todos os campos de pesquisa e de
+filtro levam `autocomplete="off"`.
