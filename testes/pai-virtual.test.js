@@ -27,7 +27,7 @@ import { carregarTudo, repor } from './arnes.js';
 import {
   chaveDe, numeroDoSubticket, passosDoPaiSegue, colunaDoPai, COLUNAS_QUE_SEGUEM, PAI_VIRTUAL, colunaDepoisDoComentario, passosDoComentarioNoPai,
 } from '../worker/src/lib/kanban.js';
-import { principal, confereLeitura, confereAlvo, textoDoFicheiro, erroDoWrangler, mensagemPorMigrar, ErroKanban } from '../scripts/kanban.mjs';
+import { principal, confereLeitura, confereAlvo, textoDoFicheiro, erroDoWrangler, mensagemPorMigrar, ErroKanban, moverEmLote, sqlMoverSeAinda, alvoDe } from '../scripts/kanban.mjs';
 import { CSS_KANBAN } from '../worker/src/equipa-kanban.js';
 
 const app = carregarTudo();
@@ -312,6 +312,53 @@ describe('o scripts/kanban.mjs com um pai virtual', () => {
     const fim = corre(['mover', 'KAN-700', 'concluido'], db);
     assert.equal(fim.codigo, 0, fim.err);
     assert.equal(colunaDe(db, 'KAN-700'), 'concluido');
+  });
+
+  test('o moverEmLote (o fechar): três chamadas ao wrangler; os subtickets levam o pai na mesma escrita, sem a linha «coluna» duas vezes; o pai que os filhos não levam fica, e diz-se', () => {
+    const db = novaBase();
+    comFilhos(db, 720, 'staging', ['staging', 'staging']);
+    comFilhos(db, 730, 'staging', ['staging', 'para-depois']);
+    poeCartao(db, 740, 'staging');
+    poeCartao(db, 741, 'concluido', { posicao: 5 });
+    let leituras = 0, escritas = 0;
+    const d = deps(db);
+    const contadas = Object.assign({}, d, { ler: (a, i) => { leituras++; return d.ler(a, i); }, escrever: (a, i) => { escritas++; return d.escrever(a, i); } });
+    const r = moverEmLote(['KAN-720-1', 'KAN-720-2', 'KAN-720', 'KAN-730', 'KAN-740', 'KAN-799'], 'concluido', true, contadas);
+    assert.deepEqual([leituras, escritas], [2, 1], 'lê, escreve uma vez, e lê para confirmar');
+    assert.equal(r.coluna.id, 'concluido');
+    assert.deepEqual(r.movidos, ['KAN-720-1', 'KAN-720-2', 'KAN-720', 'KAN-740']);
+    assert.deepEqual(r.falhados.map((x) => x.chave), ['KAN-799', 'KAN-730']);
+    assert.match(r.falhados[0].razao, /não está no quadro/);
+    assert.match(r.falhados[1].razao, new RegExp('^' + PAI_VIRTUAL + ': tem 2 subtickets \\(KAN-730-1, KAN-730-2\\)'));
+    for (const k of ['KAN-720', 'KAN-720-1', 'KAN-720-2', 'KAN-740']) assert.equal(colunaDe(db, k), 'concluido', k);
+    assert.equal(colunaDe(db, 'KAN-730'), 'staging');
+    const linhas = (id) => db.prepare("SELECT COUNT(*) AS n FROM kanban_historico WHERE cartao_id = ? AND campo = 'coluna'").get(id).n;
+    assert.equal(linhas('k720'), 1, 'o pai seguiu os filhos, e o mover dele não escreveu outra linha');
+    assert.equal(linhas('k740'), 1);
+    const topo = db.prepare("SELECT numero FROM kanban_cartoes WHERE coluna_id = 'concluido' ORDER BY posicao LIMIT 1").get().numero;
+    assert.equal(topo, 740, 'o último do lote fica no topo, como um a um');
+    assert.ok(db.prepare("SELECT concluido_at FROM kanban_cartoes WHERE id = 'k740'").get().concluido_at > 0);
+    // sem nada a mover, não escreve
+    const vazio = moverEmLote(['KAN-799'], 'concluido', true, contadas);
+    assert.deepEqual([vazio.movidos, escritas], [[], 1]);
+  });
+
+  test('o sqlMoverSeAinda não mexe num cartão que mudou de coluna depois de lido (nem histórico, nem rasto)', () => {
+    const db = novaBase();
+    poeCartao(db, 750, 'staging');
+    const lido = { id: 'k750', chave: 'KAN-750', coluna_id: 'staging' };
+    db.exec("UPDATE kanban_cartoes SET coluna_id = 'adiado' WHERE id = 'k750'");
+    const rasto = () => db.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE alvo = 'KAN-750'").get().n;
+    deps(db).escrever(alvoDe(true), sqlMoverSeAinda(lido, { id: 'concluido', fim: true }, 123));
+    assert.equal(colunaDe(db, 'KAN-750'), 'adiado');
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM kanban_historico WHERE cartao_id = 'k750'").get().n, 0);
+    assert.equal(rasto(), 0);
+    // ainda onde foi lido: vai, com uma linha de cada
+    db.exec("UPDATE kanban_cartoes SET coluna_id = 'staging' WHERE id = 'k750'");
+    deps(db).escrever(alvoDe(true), sqlMoverSeAinda(lido, { id: 'concluido', fim: true }, 124));
+    assert.equal(colunaDe(db, 'KAN-750'), 'concluido');
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM kanban_historico WHERE cartao_id = 'k750'").get().n, 1);
+    assert.equal(rasto(), 1);
   });
 
   test('o reabrir e o comecar continuam a mexer no pai (são do Claude)', () => {
