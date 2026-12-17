@@ -46,12 +46,17 @@ function notifNome(uid){
    sessão, nenhum. E os pedidos para transferir o controlo a que me falta
    responder (notifTransfPorResponder): quem criou um ou vários imóveis que
    partilhamos quer transferir o controlo deles na app a mim ou a outro
-   comproprietário, e todos temos de aceitar.
+   comproprietário, e todos temos de aceitar. E os pedidos da equipa para ver
+   a minha conta num pedido de ajuda meu, à espera da minha resposta
+   (KAN-527-6; a nuvem lê-os sem abrir a Ajuda, CW.pedidosDaEquipa): saem
+   quando respondo ou quando acabam.
    Devolve: lista de {id, titulo, sub} por ordem de chegada — os de partilha,
-   os de transferir o controlo e os de grupo; um pedido de grupo leva também
-   tipo 'grupo', gid e uid — o que o modal passa ao notifGrupoAceitar/
-   notifGrupoRecusar —, e um de transferir o controlo tipo 'transf', o lote e
-   concluir (já aceitei e só falta concluir: sem Recusar). */
+   os de transferir o controlo, os de grupo e os da equipa; um pedido de
+   grupo leva também tipo 'grupo', gid e uid — o que o modal passa ao
+   notifGrupoAceitar/notifGrupoRecusar —, um de transferir o controlo tipo
+   'transf', o lote e concluir (já aceitei e só falta concluir: sem
+   Recusar), e um da equipa tipo 'conta' e o pedido (o id do pedido de
+   ajuda, que o notifContaVer abre). */
 function notifPedidos(){
   const st=window.CW&&CW.state;
   const partilha=((st&&st.shareRequests&&st.shareRequests.incoming)||[]).map(r=>({id:r.id,
@@ -66,7 +71,22 @@ function notifPedidos(){
     id:'grupo:'+r.groupId+':'+r.userId,tipo:'grupo',gid:r.groupId,uid:r.userId,
     titulo:(r.name||'Alguém')+' quer entrar no grupo «'+(r.groupName||'sem nome')+'»',
     sub:'Se aceitares, passa a comproprietário dos imóveis do grupo.'}));
-  return partilha.concat(transf,grupos);
+  const equipa=(window.CW&&typeof CW.pedidosDaEquipa==='function'?CW.pedidosDaEquipa():[]).map(e=>({
+    id:'conta:'+e.pedidoId,tipo:'conta',pedido:e.pedidoId,assunto:e.assunto||'',motivo:e.motivo||'',
+    titulo:'A equipa pede para ver a tua conta',
+    sub:'No pedido «'+(e.assunto||'sem assunto')+'».'+(e.motivo?' Para: '+e.motivo:'')}));
+  return partilha.concat(transf,grupos,equipa);
+}
+
+/* Abre, a partir do sino, o pedido de ajuda em que a equipa pede para ver a
+   conta: fecha a janela primeiro e leva à Ajuda, nesse pedido, onde estão o
+   motivo, o Autorizar e o Recusar (web/cloud/ajuda.js:CW.pedidoDaEquipaAbrir).
+   Vive numa função com nome porque uma ação declarada não lê propriedades
+   do window, como o notifPedidoAceitar.
+   Recebe: id — o id do pedido de ajuda.
+   Devolve: nada — fecha o modal e abre o pedido. */
+function notifContaVer(id){
+  closeModal();window.CW&&CW.pedidoDaEquipaAbrir&&CW.pedidoDaEquipaAbrir(id);
 }
 
 /* ---- transferir o controlo de um imóvel a um comproprietário ---- */
@@ -729,6 +749,11 @@ function atencaoCorpo(){
      janelas, e o cartão ficava lá com os botões a repetir o pedido já
      respondido */
   const pedido=n=>{
+    /* o pedido da equipa para ver a conta responde-se no pedido de ajuda,
+       com o motivo à frente e as regras (ajuda.js:blocoDaAutorizacao): o
+       «Ver o pedido» leva lá (notifContaVer) */
+    if(n.tipo==='conta')return `<div class="card atencao-pedido"><p><b>${esc(n.titulo)}</b></p><p class="small">No pedido «${esc(n.assunto||'sem assunto')}».</p>${n.motivo?`<p class="small az-motivo">Para: ${esc(n.motivo)}</p>`:''}
+      <div class="chips-fila"><button class="btn sm primary" data-toca="camada" aria-label="Ver o pedido «${esc(n.assunto||'sem assunto')}»" data-click="notifContaVer('${jsq(n.pedido)}')">Ver o pedido</button></div></div>`;
     /* transferir o controlo não se aceita daqui: o «Ver» abre a folha com o que
        muda, e o Aceitar está lá (notifTransfVer) */
     if(n.tipo==='transf')return `<div class="card atencao-pedido"><p><b>${esc(n.titulo)}</b></p><p class="small">${esc(n.sub)}</p>

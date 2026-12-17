@@ -13,7 +13,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { ambiente, conta, pedir, resp } from './lib/api.js';
 import { MASTER, SUPORTE, DEV, ADMIN, SEM_CARGO, SUPORTE_E_DEV, chamar, corpoDe } from './lib/equipa.js';
-import { aoWorker, autorizarConta, pedirVista, gastarBilhete, abrirLeitura, linhasDe } from './lib/leitura.js';
+import { aoWorker, autorizarConta, pedirVista, gastarBilhete, abrirLeitura, linhasDe, MOTIVO_DO_PEDIDO } from './lib/leitura.js';
 import { MATRIZ, montar, retrato, SEGREDO } from './lib/matriz-rotas.js';
 import { pedirAutorizacao, aceitarAutorizacao, DURACAO_VISTA_MS } from '../worker/src/lib/autorizacao-equipa.js';
 import { fecharVencidasComRasto } from '../worker/src/leitura.js';
@@ -89,36 +89,48 @@ describe('quem abre a vista, e com quê', () => {
     assert.equal(f.leitura.autorizacao, null);
   });
 
-  test('o motivo é obrigatório; o pedido tem de ser da pessoa; sem nada disto, nem auditoria nem vista', async () => {
+  test('o motivo é o do pedido para ver a conta (KAN-527-7); o pedido tem de ser da pessoa; sem isto, nem auditoria nem vista', async () => {
     const { env, A, pedidoId } = await cenario();
     const B = await conta(env, 'Bruno');
     await resp(pedir(env, B, '/api/tickets', 'POST', { subject: 'Outro', body: 'x' }));
     const deB = (await env.DB.prepare('SELECT id FROM tickets WHERE user_id = ?').bind(B.id).first()).id;
-    assert.equal((await pedirVista(env, SUPORTE, A.id, {})).status, 400);
-    assert.equal((await pedirVista(env, SUPORTE, A.id, { motivo: 'abc' })).status, 400);
     assert.equal((await pedirVista(env, SUPORTE, A.id, { motivo: 'Ver o erro', pedidoId: deB })).status, 400);
     assert.equal((await linhasDe(env, 'conta.ver')).length, 0);
     assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM vistas_equipa').first()).n, 0);
-    const r = await pedirVista(env, SUPORTE, A.id, { motivo: 'Ver o erro da renda', pedidoId });
-    assert.equal(r.status, 201);
+    // com o motivo do pedido, «Ver a conta» já não o pede: o que vier no corpo não conta
+    const r = await pedirVista(env, SUPORTE, A.id, { pedidoId });
+    assert.equal(r.status, 201, JSON.stringify(r));
     const [l] = await linhasDe(env, 'conta.ver');
     assert.equal(l.quem, 's1');
     assert.equal(l.alvo, A.id);
     const v = await env.DB.prepare('SELECT * FROM vistas_equipa').first();
-    // a linha leva só os ids: o motivo fica na vista, e o assunto do pedido (texto da pessoa) não se copia
-    assert.equal(l.detalhe, 'vista ' + v.id + ' · pedido ' + pedidoId);
-    assert.doesNotMatch(l.detalhe, /Ver o erro|Não vejo/);
+    // a linha leva os ids e o motivo (texto da equipa); o assunto do pedido (texto da pessoa) não se copia
+    assert.equal(l.detalhe, 'vista ' + v.id + ' · pedido ' + pedidoId + ' · ' + MOTIVO_DO_PEDIDO);
+    assert.doesNotMatch(l.detalhe, /Não vejo|Preciso de ajuda/);
     assert.equal(v.pedido_id, String(pedidoId));
-    assert.equal(v.motivo, 'Ver o erro da renda');
+    assert.equal(v.motivo, MOTIVO_DO_PEDIDO);
     // a pessoa vê o nome, sem o motivo nem o pedido
     const lista = await resp(pedir(env, A, '/api/conta/autorizacao-equipa'));
     assert.deepEqual(Object.keys(lista.vistas[0]).sort(), ['fimAt', 'inicioAt', 'nome']);
     assert.equal(lista.vistas[0].nome, 'Sofia');
     // a ficha do back office traz o motivo e o pedido
     const f = await corpoDe(await chamar(env, SUPORTE, 'GET', '/api/equipa/pessoas/' + A.id));
-    assert.equal(f.leitura.vistas[0].motivo, 'Ver o erro da renda');
+    assert.equal(f.leitura.vistas[0].motivo, MOTIVO_DO_PEDIDO);
     assert.equal(f.leitura.vistas[0].pedidoId, String(pedidoId));
+    assert.equal(f.leitura.autorizacoes[0].motivo, MOTIVO_DO_PEDIDO);
     assert.equal(f.leitura.pode, true);
+  });
+
+  test('uma autorização de antes da 0044, sem motivo, ainda o pede, de 5 caracteres ou mais', async () => {
+    const { env, A, pedidoId } = await cenario();
+    await env.DB.prepare('UPDATE autorizacoes_equipa SET motivo = NULL').run();
+    assert.equal((await pedirVista(env, SUPORTE, A.id, { pedidoId })).status, 400);
+    assert.equal((await pedirVista(env, SUPORTE, A.id, { motivo: 'abc', pedidoId })).status, 400);
+    assert.equal((await linhasDe(env, 'conta.ver')).length, 0);
+    assert.equal((await pedirVista(env, SUPORTE, A.id, { motivo: 'Ver o erro da renda', pedidoId })).status, 201);
+    const [l] = await linhasDe(env, 'conta.ver');
+    assert.match(l.detalhe, / · Ver o erro da renda$/);
+    assert.equal((await env.DB.prepare('SELECT motivo FROM vistas_equipa').first()).motivo, 'Ver o erro da renda');
   });
 
   test('sem a linha da auditoria não se abre nada', async () => {

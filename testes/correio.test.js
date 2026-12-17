@@ -254,9 +254,10 @@ describe('responder a um pedido dispara o email certo — e só esse', () => {
       "INSERT INTO users (id, email, name, pass_hash, pass_salt, created_at) VALUES ('U1', 'dona@x.pt', 'Dona', 'h', 's', 1)"
     ).run();
     await env.DB.prepare(
-      `INSERT INTO tickets (id, user_id, kind, subject, body, status, category, created_at, updated_at)
-       VALUES ('T1', 'U1', 'problema', 'Ajuda com renda', 'x', 'criado', 'user', 1, 1),
-              ('T2', 'U1', 'problema', 'TypeError', 'stack', 'criado', 'server', 1, 1)`
+      // o pedido da pessoa já tomado (o caminho do pedido, equipa-api.js:foraDeOrdem: só se responde depois de o tomar)
+      `INSERT INTO tickets (id, user_id, kind, subject, body, status, category, assignee, assignee_nome, created_at, updated_at)
+       VALUES ('T1', 'U1', 'problema', 'Ajuda com renda', 'x', 'criado', 'user', 'm1', 'Mestre', 1, 1),
+              ('T2', 'U1', 'problema', 'TypeError', 'stack', 'criado', 'server', NULL, NULL, 1, 1)`
     ).run();
 
     armarFetch();

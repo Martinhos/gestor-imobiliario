@@ -34,9 +34,27 @@ export async function autorizarConta(env, quem) {
     await resp(pedir(env, quem, '/api/tickets', 'POST', { subject: 'Preciso de ajuda', body: 'Ajudem' }));
     t = await env.DB.prepare("SELECT id FROM tickets WHERE user_id = ? AND category = 'user' AND status <> 'concluido' ORDER BY created_at DESC LIMIT 1").bind(quem.id).first();
   }
-  await pedirAutorizacao(env, { userId: quem.id, pedidoId: t.id, quem: 's1', nome: 'Sofia' });
+  // o caminho do pedido: a equipa só pede num pedido tomado e aceite
+  await env.DB.prepare("UPDATE tickets SET assignee = 's1', assignee_nome = 'Sofia', accepted_at = COALESCE(accepted_at, 1) WHERE id = ?").bind(t.id).run();
+  await pedirAutorizacao(env, { userId: quem.id, pedidoId: t.id, quem: 's1', nome: 'Sofia', motivo: MOTIVO_DO_PEDIDO });
   const r = await resp(pedir(env, quem, '/api/conta/autorizacao-equipa/' + t.id, 'POST', { resposta: 'autorizar' }));
   return Object.assign(r, { pedidoId: t.id });
+}
+
+/* O motivo com que a equipa pediu para ver a conta nos cenários de
+   autorizarConta (KAN-527-7): a vista e a linha conta.ver levam-no. */
+export const MOTIVO_DO_PEDIDO = 'Ver porque a renda não aparece';
+
+/* O caminho de um pedido até se poder pedir para ver a conta, pelas rotas do
+   back office: quem é da equipa toma-o e aceita-o.
+   Recebe: env; eu — a sessão de equipa; pedidoId.
+   Devolve: a promessa do corpo da resposta do aceitar. */
+export async function tomarEAceitar(env, eu, pedidoId) {
+  const t = await corpoDe(await chamar(env, eu, 'POST', '/api/equipa/pedidos/' + pedidoId + '/atribuir', {}));
+  assert.equal(t.status, 200, 'tomar: ' + JSON.stringify(t));
+  const a = await corpoDe(await chamar(env, eu, 'POST', '/api/equipa/pedidos/' + pedidoId + '/aceitar', {}));
+  assert.equal(a.status, 200, 'aceitar: ' + JSON.stringify(a));
+  return a;
 }
 
 /* Alguém da equipa abre a vista no back office: a rota devolve o endereço do bilhete.

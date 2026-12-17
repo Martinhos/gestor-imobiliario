@@ -8918,6 +8918,32 @@ autorização acabar (lib/autorizacao-equipa.js:podarAutorizacoes), e com elas
 as linhas conta.pedir da auditoria, também as das tentativas que o travão
 recusou: a auditoria vem antes do travão, para quem tentou ficar no rasto.
 
+O caminho de um pedido no back office (KAN-545): o bloco do caminho
+(.pd-decisao) diz o estado e o próximo passo.
+- **Por tomar:** «Tomar para mim». Só há a nota interna.
+- **Por decidir:** Aceitar e Recusar, só para quem o tomou; os outros leem
+  quem decide. Responder também, para perguntar o que falta.
+- **Aceite:** por quem e quando, e o próximo passo. Há Responder, «Responder
+  e concluir» e «Pedir para ver a conta».
+- **Concluído:** «Reabrir o pedido».
+
+Do lado da pessoa (KAN-545, KAN-527-6):
+- **A lista dos pedidos relê-se** a cada entrada na Ajuda, ao voltar à app e
+  depois de um sync com mudanças com a Ajuda à vista. Fora da Ajuda, lê-se só
+  a autorização, que traz a marca dos pedidos
+  (rotas/tickets.js:marcaDosPedidos), e a lista relê-se quando a marca muda.
+  No máximo uma leitura em 20 segundos. Uma que falha deixa a lista que
+  havia.
+- **O motivo da equipa** (.az-motivo): «A equipa quer ver a tua conta para:
+  <motivo>», por cima das regras e dos botões. Leva um filete à esquerda na
+  `--warn` e o texto na `--ink`, que o escuro forçado do Samsung não apaga.
+- **No sino**, o pedido da equipa é um pedido por responder e conta no
+  número, com «A equipa pede para ver a tua conta», o assunto, o motivo e um
+  só botão, «Ver o pedido», que abre a Ajuda nesse pedido. Não se autoriza do
+  sino: as regras têm de estar à frente de quem decide. O sino sabe do
+  pedido sem abrir a Ajuda: lê a autorização 3 segundos depois de entrar, ao
+  voltar à app e de 3 em 3 minutos com a app à vista.
+
 Ver a conta só para ler (KAN-527, migração 0042), a vista da equipa.
 
 **Abrir.** O suporte e o master veem a conta de uma pessoa como ela a vê,
@@ -8929,8 +8955,13 @@ enquanto a autorização que ela deu num pedido vale (no dev, só o master).
 - Na ficha da pessoa, o cartão «Ver a conta» mostra as autorizações em vigor
   (o pedido e até quando), o botão «Ver a conta como a pessoa» e as vistas da
   equipa com o motivo e o pedido. O botão desligado diz porquê numa frase.
+- «Pedir para ver a conta» abre a janela com o motivo, obrigatório, de 5 a
+  300 caracteres («Para que precisas de ver a conta», KAN-527-7). A pessoa
+  lê-o por cima das regras do bloco à espera, no sino e no email. Ao «Ver a
+  conta», a janela diz o motivo do pedido e já não o pede. Só uma
+  autorização de antes da 0044, sem motivo, o pede ao abrir.
 - Carregar pede o pedido a que se responde, só entre os que a pessoa
-  autorizou, e o motivo, obrigatório, com 5 caracteres ou mais. O servidor
+  autorizou. O servidor
   recusa um pedido não autorizado (409) e, com dois ou mais e sem pedido,
   pede que se escolha (400).
 - A janela nova abre-se no clique, antes de esperar pelo servidor, e só depois

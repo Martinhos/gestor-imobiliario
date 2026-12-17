@@ -285,9 +285,10 @@ describe('os pedidos das pessoas ficam como estavam', () => {
     armarCorreio();
     const uid = await novaConta(env);
     const pid = crypto.randomUUID();
+    // já tomado pela Sofia: só quem tomou o pedido o aceita ou recusa (equipa-api.js:foraDeOrdem)
     await env.DB.prepare(
-      `INSERT INTO tickets (id, user_id, kind, subject, body, status, category, created_at, updated_at)
-       VALUES (?, ?, 'problema', 'Ajuda', 'Não sei.', 'criado', 'user', 1, 1)`
+      `INSERT INTO tickets (id, user_id, kind, subject, body, status, category, assignee, assignee_nome, created_at, updated_at)
+       VALUES (?, ?, 'problema', 'Ajuda', 'Não sei.', 'criado', 'user', 's1', 'Sofia', 1, 1)`
     ).bind(pid, uid).run();
     const a = await corpoDe(await chamar(env, SUPORTE, 'POST', url(pid, 'aceitar'), {}));
     assert.deepEqual([a.status, a.pedido.accepted_changes, a.msgs.length], [200, null, 0]);

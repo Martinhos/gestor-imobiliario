@@ -4599,6 +4599,12 @@ button.aj-pedido>.aj-resposta{display:-webkit-box;-webkit-box-orient:vertical;-w
 .az-pedido>.az-botoes{margin-top:0}
 button.aj-pedido>.az-marca{display:inline-block;justify-self:start;margin-top:2px;padding:2px 8px;border:1px solid var(--accent-text);border-radius:999px;color:var(--accent-text);font-size:13px;font-weight:600;line-height:1.4}
 button.aj-pedido>.az-marca-pede{border-color:var(--warn);color:var(--ink)}
+/* o motivo da equipa, por cima das regras (ajuda.js:blocoDaAutorizacao) e no
+   sino (notificacoes.js:atencaoCorpo): um filete à esquerda e o texto na cor
+   da tinta, que o escuro forçado não apaga */
+.az-motivo{margin:0;padding:2px 0 2px 10px;border-left:3px solid var(--warn);color:var(--ink);font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.az-motivo b{font-weight:650}
+.atencao-pedido>.az-motivo{font-size:14px}
 .az-regras{margin:0;padding:12px 14px 12px 30px;border-radius:12px;background:var(--chip);color:var(--muted);font-size:14px;line-height:1.5;display:grid;gap:6px}
 .az-regras b{color:var(--ink);font-weight:600}
 .az-regras a{color:var(--accent-text);font-weight:600}

@@ -327,7 +327,9 @@ export async function montar(extra) {
   m.pedidoDeConta = async (quem, autorizar) => {
     const r = await bater(env, quem, 'POST', '/api/tickets', { subject: SEGREDO, body: SEGREDO });
     if (r.status !== 201 || !r.j || !r.j.id) throw new Error('pedido de ' + quem.name + ': ' + r.status + ' ' + r.texto);
-    if (!(await pedirAutorizacao(env, { userId: quem.id, pedidoId: r.j.id, quem: 'm1', nome: 'Mestre' }))) throw new Error('pedir a conta');
+    // a equipa só pede num pedido tomado e aceite (equipa-api.js:foraDeOrdem), com o motivo (KAN-527-7)
+    await env.DB.prepare("UPDATE tickets SET assignee = 'm1', assignee_nome = 'Mestre', accepted_at = 1 WHERE id = ?").bind(r.j.id).run();
+    if (!(await pedirAutorizacao(env, { userId: quem.id, pedidoId: r.j.id, quem: 'm1', nome: 'Mestre', motivo: 'Ver ' + SEGREDO }))) throw new Error('pedir a conta');
     if (autorizar) {
       const a = await bater(env, quem, 'POST', '/api/conta/autorizacao-equipa/' + r.j.id, { resposta: 'autorizar' });
       if (a.status !== 201) throw new Error('autorizar: ' + a.status + ' ' + a.texto);

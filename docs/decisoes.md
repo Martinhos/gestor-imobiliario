@@ -250,6 +250,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-17 · A autorização da equipa passa a ser por pedido (KAN-528, KAN-527)
 - 2026-12-17 · A Política diz quando mudou, sem pedir nova aceitação (KAN-528)
 - 2026-12-17 · Os detalhes do cartão têm a moldura das janelas (KAN-541)
+- 2026-12-17 · Um pedido toma-se, decide-se e só depois se conclui (KAN-545, KAN-527)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6712,10 +6713,19 @@ trabalhar não se atinge.
 - **O save desfaz-se só logo a seguir a um toque.** Desfazer cada save fazia a
   app gravar outra vez ao pintar (a marca do sino), sem fim, e a página
   rebentava.
-- **A linha `conta.ver` leva só os ids** (decisão do condutor, 2026-12-16). O
-  motivo e o assunto do pedido ficavam na `audit_log`, que de resto não se
-  poda nem sai com a conta. O motivo vive na `vistas_equipa`, que sai com a
-  conta e um ano depois.
+- **A linha `conta.ver` leva os ids e o motivo; a `conta.pedir` leva o id do
+  pedido e o motivo** (KAN-527-7, 2026-12-17). Substitui a decisão de
+  2026-12-16, «só os ids», que deixou de ter razão: desde a re-verificação
+  de 2026-12-17, estas linhas saem da `audit_log` com a conta e com a poda
+  do ano.
+  - O motivo é texto da equipa, escrito ao pedir para ver a conta.
+  - A pessoa lê-o no pedido e no email antes de autorizar, e o «Ver a
+    conta» usa-o sem o pedir de novo.
+  - A poda (lib/autorizacao-equipa.js:podarAutorizacoes) aceita o
+    `'pedido <id>'` antigo e o `'pedido <id> · <motivo>'` novo.
+  - O assunto do pedido é texto da pessoa e continua fora do rasto.
+  - Uma autorização de antes da 0044, sem motivo, ainda o pede no «Ver a
+    conta».
 - **As linhas `conta.ver` e `conta.ver.sair` saem da `audit_log` com a conta
   e com a poda do ano** (2026-12-17, a re-verificação de segurança). A
   Política (ponto 7) promete que a lista de quem viu sai logo com a conta e
@@ -6812,3 +6822,39 @@ pé, com o X no cimo e o raio do .card.
 - A barra de decidir passou para o pé, por cima do «Fechar».
 - No computador, a janela tem 600px de largura, contra os 480 das outras:
   a tabela dos campos, as subtarefas e os anexos apertavam-se a 480.
+
+## 2026-12-17 · Um pedido toma-se, decide-se e só depois se conclui (KAN-545, KAN-527)
+
+Decisão do Martinho: «O primeiro passo de um pedido deve ser tomá-lo. Depois
+aceito ou recuso. Depois posso, ou não, pedir para ver a app e só no final
+concluo o pedido». No KAN-545, ele concluiu um pedido sem o aceitar, e a app
+continuou a dizer «Recebido».
+- **O caminho de um pedido de uma pessoa:** Tomar → Aceitar ou Recusar →
+  (Pedir para ver a conta) → Concluir.
+- **Quem garante a ordem é o servidor** (equipa-api.js:foraDeOrdem). O
+  guião só a mostra.
+- **Por tomar:** aceitar, recusar, responder, pedir para ver a conta e
+  concluir dão 409 «Toma o pedido primeiro».
+- **Só quem tomou o pedido aceita ou recusa.**
+- **Tomado e por decidir:** responder passa, para perguntar o que falta para
+  decidir. O estado não muda e o pedido continua «Recebido». Concluir e
+  pedir para ver a conta não passam.
+- **Concluir só um pedido aceite.** Recusar conclui, com a justificação.
+- **As corridas:** cada UPDATE repete a condição que se leu, como o
+  atribuir, e a mensagem do fio também a repete. Uma recusa não deixa uma
+  resposta solta.
+- **Fora da regra:** as notas, o tomar e o largar, o reabrir e a categoria
+  não contam. Os erros e os tickets de segurança seguem as regras deles, e
+  os pedidos antigos não se migram.
+- **Aceite, a pessoa vê «Em resolução», mas o estado da base não muda ao
+  aceitar.** O rotas/tickets.js:estadoParaAPessoa dá `resolucao` a um
+  pedido aceite que na base está `criado`, e o selo do back office
+  (equipa-guiao.js:estadoVisto) diz o mesmo. Escrever `resolucao` ao aceitar
+  movia o cartão do kanban para Auto Tests (lib/kanban.js:estadoDoPedido) e
+  mudava o que o `scripts/ticket.mjs comecar` quer dizer.
+- **O motivo de ver a conta escreve-se ao pedir** (KAN-527-7), e a pessoa
+  lê-o no pedido, no sino e no email antes de autorizar.
+- **A guarda de concluir conta as linhas mudadas com `>= 1`.** Na D1, o
+  `changes` conta também a linha que o gatilho da 0043 muda. Com `=== 1`,
+  concluir ou recusar com uma autorização aberta dava 409, mas concluía.
+

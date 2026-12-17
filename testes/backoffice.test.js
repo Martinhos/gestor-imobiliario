@@ -293,6 +293,8 @@ describe('o fio dos pedidos', () => {
   test('responder duas vezes guarda as duas; a app vê a última', async () => {
     const env = ambiente();
     const pid = await novoPedido(env, await novaConta(env));
+    // o caminho do pedido: responde-se depois de o tomar (equipa-api.js:foraDeOrdem)
+    await chamar(env, SUPORTE, 'POST', '/api/equipa/pedidos/' + pid + '/atribuir');
     await chamar(env, SUPORTE, 'POST', '/api/equipa/pedidos/' + pid + '/responder', { texto: 'Primeira.' });
     const r = await corpoDe(await chamar(env, SUPORTE, 'POST', '/api/equipa/pedidos/' + pid + '/responder', { texto: 'Segunda.' }));
     assert.equal(r.msgs.length, 2, 'o fio guarda as duas');
@@ -303,6 +305,7 @@ describe('o fio dos pedidos', () => {
   test('uma nota interna não toca na resposta que a pessoa vê', async () => {
     const env = ambiente();
     const pid = await novoPedido(env, await novaConta(env));
+    await chamar(env, SUPORTE, 'POST', '/api/equipa/pedidos/' + pid + '/atribuir');
     await chamar(env, SUPORTE, 'POST', '/api/equipa/pedidos/' + pid + '/responder', { texto: 'Olá.' });
     const r = await corpoDe(await chamar(env, SUPORTE, 'POST', '/api/equipa/pedidos/' + pid + '/nota', { texto: 'parece o bug 42' }));
     assert.equal(r.pedido.reply, 'Olá.');
@@ -362,10 +365,11 @@ describe('o fio dos pedidos', () => {
   test('cada ação no pedido deixa rasto', async () => {
     const env = ambiente();
     const pid = await novoPedido(env, await novaConta(env));
-    await chamar(env, SUPORTE, 'POST', '/api/equipa/pedidos/' + pid + '/responder', { texto: 'Olá.' });
+    // o caminho do pedido: primeiro tomá-lo, depois responder
     await chamar(env, SUPORTE, 'POST', '/api/equipa/pedidos/' + pid + '/atribuir');
+    await chamar(env, SUPORTE, 'POST', '/api/equipa/pedidos/' + pid + '/responder', { texto: 'Olá.' });
     const acoes = (await auditoria(env)).map((x) => x.acao);
-    assert.deepEqual(acoes, ['pedido.responder', 'pedido.atribuir']);
+    assert.deepEqual(acoes, ['pedido.atribuir', 'pedido.responder']);
   });
 });
 
@@ -377,6 +381,8 @@ describe('aceitar e recusar os pedidos das pessoas', () => {
   test('aceitar regista quem e quando, e só uma vez', async () => {
     const env = ambiente();
     const pid = await novoPedido(env, await novaConta(env));
+    // só quem tomou o pedido o aceita (equipa-api.js:foraDeOrdem)
+    await chamar(env, SUPORTE, 'POST', url(pid, 'atribuir'));
     const r = await corpoDe(await chamar(env, SUPORTE, 'POST', url(pid, 'aceitar'), {}));
     assert.equal(r.pedido.accepted_by, 's1');
     assert.equal(r.pedido.accepted_by_nome, 'Sofia');
@@ -395,10 +401,11 @@ describe('aceitar e recusar os pedidos das pessoas', () => {
   test('aceitar com alterações guarda-as e deixa uma nota interna', async () => {
     const env = ambiente();
     const pid = await novoPedido(env, await novaConta(env));
+    await chamar(env, SUPORTE, 'POST', url(pid, 'atribuir'));
     const r = await corpoDe(await chamar(env, SUPORTE, 'POST', url(pid, 'aceitar'), { texto: 'Só no telemóvel, e sem mudar o menu.' }));
     assert.equal(r.pedido.accepted_changes, 'Só no telemóvel, e sem mudar o menu.');
     assert.deepEqual(r.msgs.map((m) => [m.tipo, m.texto]), [['nota', 'Aceite com alterações: Só no telemóvel, e sem mudar o menu.']]);
-    assert.deepEqual((await auditoria(env)).map((x) => x.acao), ['pedido.aceitar']);
+    assert.deepEqual((await auditoria(env)).map((x) => x.acao), ['pedido.atribuir', 'pedido.aceitar']);
   });
 
   test('os erros não se aceitam nem se recusam', async () => {
@@ -411,6 +418,7 @@ describe('aceitar e recusar os pedidos das pessoas', () => {
   test('recusar pede a justificação, fecha o pedido e responde à pessoa com ela', async () => {
     const env = ambiente();
     const pid = await novoPedido(env, await novaConta(env));
+    await chamar(env, SUPORTE, 'POST', url(pid, 'atribuir'));
     await chamar(env, SUPORTE, 'POST', url(pid, 'aceitar'), { texto: 'assim' });
     assert.equal((await chamar(env, SUPORTE, 'POST', url(pid, 'recusar'), { texto: '   ' })).status, 400);
     const r = await corpoDe(await chamar(env, SUPORTE, 'POST', url(pid, 'recusar'), { texto: 'Não vamos mudar isto agora.' }));
@@ -428,7 +436,7 @@ describe('aceitar e recusar os pedidos das pessoas', () => {
     const aberto = await corpoDe(await chamar(env, SUPORTE, 'POST', url(pid, 'reabrir')));
     assert.equal(aberto.pedido.refused_at, null);
     assert.equal((await chamar(env, SUPORTE, 'POST', url(pid, 'aceitar'), {})).status, 200);
-    assert.deepEqual((await auditoria(env)).map((x) => x.acao), ['pedido.aceitar', 'pedido.recusar', 'pedido.reabrir', 'pedido.aceitar']);
+    assert.deepEqual((await auditoria(env)).map((x) => x.acao), ['pedido.atribuir', 'pedido.aceitar', 'pedido.recusar', 'pedido.reabrir', 'pedido.aceitar']);
   });
 
   test('a resposta proposta fica até alguém enviar uma resposta', async () => {
@@ -440,7 +448,9 @@ describe('aceitar e recusar os pedidos das pessoas', () => {
     // uma nota interna não a larga
     let r = await corpoDe(await chamar(env, SUPORTE, 'POST', url(pid, 'nota'), { texto: 'vi' }));
     assert.equal(r.pedido.draft_reply, 'Já está corrigido.');
-    // enviar (como estava ou mudada) larga-a
+    // enviar (como estava ou mudada) larga-a; concluir é depois de tomar e aceitar
+    await chamar(env, SUPORTE, 'POST', url(pid, 'atribuir'));
+    await chamar(env, SUPORTE, 'POST', url(pid, 'aceitar'), {});
     r = await corpoDe(await chamar(env, SUPORTE, 'POST', url(pid, 'fechar'), { texto: 'Já está corrigido, obrigado.' }));
     assert.equal(r.pedido.draft_reply, null);
     assert.equal(r.pedido.draft_at, null);
