@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 124,
+    data: '2026-12-17',
+    titulo: 'A Ajuda ao descer',
+    seccoes: [
+      {
+        titulo: 'Ajuda',
+        afeta: ['suporte'],
+        itens: [
+          'Na Ajuda, os cartões de «Como se faz» e das «Apresentações» já não aparecem ao lado do botão «Voltar» quando desces.',
+        ],
+      },
+    ],
+  },
+  {
     v: 123,
     data: '2026-12-17',
     titulo: 'Avisos no telemóvel',
