@@ -72,12 +72,12 @@ describe('a APK 35.0 e o Firebase Cloud Messaging', () => {
   test('os valores do Firebase vêm do ambiente, conferidos pela forma, e cada flavor tem a sua app', () => {
     for (const v of ['FIREBASE_PROJECT_ID', 'FIREBASE_SENDER_ID', 'FIREBASE_API_KEY', 'FIREBASE_APP_ID', 'FIREBASE_APP_ID_DEV']) {
       assert.match(GRADLE, new RegExp("valorDoFirebase\\('" + v + "', /"), v + ' lido e conferido');
-      assert.match(DEPLOY, new RegExp(v + ': \\$\\{\\{ vars\\.' + v + ' \\}\\}'), v + ' passado pelo deploy, das variáveis');
+      assert.match(DEPLOY, new RegExp(v + ': \\$\\{\\{ vars\\.' + v + ' \\|\\| secrets\\.' + v + ' \\}\\}'), v + ' passado pelo deploy, das variáveis ou, sem elas, dos segredos');
     }
     assert.match(GRADLE, /return \(v ==~ forma\) \? v : ''/, 'sem a forma certa, fica vazio');
     assert.match(flavor('producao'), /buildConfigField 'String', 'FIREBASE_APP_ID', "\\"\$\{firebaseAppProducao\}\\""/);
     assert.match(flavor('dev'), /buildConfigField 'String', 'FIREBASE_APP_ID', "\\"\$\{firebaseAppDev\}\\""/);
-    assert.doesNotMatch(DEPLOY, /secrets\.FIREBASE/, 'não são segredos');
+    assert.doesNotMatch(DEPLOY, /\$\{\{ secrets\.FIREBASE_\w+ \}\}/, 'nunca só dos segredos: a variável ganha');
   });
 
   test('a conta de serviço do servidor é um segredo do GitHub, publicado com os outros nos dois workers', () => {

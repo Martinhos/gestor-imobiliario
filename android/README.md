@@ -204,7 +204,8 @@ conta, e os que vierem usam o mesmo canal
   (`Push.java:iniciar`, no arranque do processo pela `RendoriumApp`) com os
   quatro valores que o `app/build.gradle` põe no `BuildConfig`.
 - **Os valores** vêm das variáveis do repositório no GitHub (Actions ›
-  Variables, não segredos: vão dentro da APK), que o passo «Compilar APK» do
+  Variables: não são segredos, vão dentro da APK; um segredo com o mesmo nome
+  também serve, e a variável ganha), que o passo «Compilar APK» do
   `deploy.yml` passa ao Gradle: `FIREBASE_PROJECT_ID`, `FIREBASE_SENDER_ID` (o
   número do projeto), `FIREBASE_API_KEY`, `FIREBASE_APP_ID` (a app de
   produção) e `FIREBASE_APP_ID_DEV` (a de dev). Nesta máquina, com
