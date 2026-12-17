@@ -1853,14 +1853,20 @@ function hideAuth() {
    worker, portanto o rendorium.com/index.html e os /app/*.js vêm dos
    ficheiros e o redirecionamento nunca corre —, mas o «/» dali é a montra, e
    um service worker com âmbito «/» acabaria a servi-la da cache da app. */
-if ('serviceWorker' in navigator &&
+/* Nem na vista só de leitura da equipa (app/leitura.js, KAN-527): essa
+   janela não guarda nada no aparelho. */
+if ('serviceWorker' in navigator && navigator.serviceWorker && !window.CW_LEITURA &&
     !/^(localhost|127\.0\.0\.1|\[::1\]|(www\.)?rendorium\.com)$/.test(location.hostname)) {
   try { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); } catch (e) {}
 }
 
 /* ---------------- arranque ---------------- */
 
-if (CW._arranqueEmEspera) {
+if (window.CW_LEITURA) {
+  /* a vista só de leitura da equipa (KAN-527): arranca pela conta da vista,
+     sem termos, apresentações nem portões (app/leitura.js:arrancar) */
+  window.CW_LEITURA.arrancar();
+} else if (CW._arranqueEmEspera) {
   /* uma ligação de entrada no endereço com uma sessão aberta: quem decide é
      o entrarPelaLigacao, que recarrega a app quando acaba (e só então ela
      arranca, na conta que ficar) */

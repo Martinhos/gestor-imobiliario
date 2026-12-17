@@ -13,6 +13,7 @@ import { copiar } from './salvaguarda.js';
 import { recursoDePagina } from './paginas-recursos.js';
 import { CAMINHOS_DE_IDENTIDADE, identidadeDeDev } from './lib/identidade.js';
 import { assetLinksDoDev, portaDoDev } from './teste.js';
+import { CABECALHO_LEITURA } from './auth.js';
 import { caminhoDaApp, caminhoDaEquipa, enderecoUnico, noHostDaEquipa, origemDaApp } from './lib/endereco-unico.js';
 
 /* Os dois scripts em linha do web/index.html — a armadilha de erros e a cura
@@ -226,6 +227,17 @@ export default {
         } catch (e) {
           await registarOp(env, 'atrasos', false, String((e && e.message) || e));
         }
+        /* As vistas só de leitura da equipa que passaram o fim (os 30
+           minutos, a autorização acabada, o bilhete por usar) fecham com a
+           hora certa, mesmo sem mais nenhum pedido delas
+           (lib/sessao-leitura.js:varrerVistas, KAN-527). Uma falha fica
+           no op_log. */
+        try {
+          const { varrerVistas } = await import('./lib/sessao-leitura.js');
+          await varrerVistas(env, event.scheduledTime || Date.now());
+        } catch (e) {
+          await registarOp(env, 'vistas', false, String((e && e.message) || e));
+        }
         return;
       }
       let copiaOk = false;
@@ -307,6 +319,17 @@ export default {
     const naEquipa = noHostDaEquipa(env, url);
     const fechada = naEquipa ? null : await portaDoDev(env, request, url);
     if (fechada) return harden(fechada);
+
+    /* A guarda central de escrita da vista só de leitura da equipa
+       (lib/sessao-leitura.js:guardaDeLeitura, KAN-527): um pedido com o cabeçalho da
+       leitura só lê, em qualquer caminho e host, tirando o «Sair». Logo a
+       seguir à porta, antes de qualquer rota que escreva (o /consentimento,
+       o /rasto, os anexos, a API). O módulo só se carrega com o cabeçalho. */
+    if (request.headers.has(CABECALHO_LEITURA)) {
+      const { guardaDeLeitura } = await import('./lib/sessao-leitura.js');
+      const soLer = guardaDeLeitura(request, url);
+      if (soLer) return harden(soLer);
+    }
 
     /* O host da equipa (equipa.js:portaDaEquipa, KAN-467): o back office vive
        só em equipa.rendorium.com (equipa-dev.rendorium.com no dev), e esse
@@ -496,6 +519,16 @@ export default {
       if (caminhoDaApp(url.pathname)) return Response.redirect('https://app.rendorium.com' + url.pathname + url.search, 302);
       const { paginaNaoEncontrada } = await import('./legal-vista.js');
       return harden(paginaNaoEncontrada({ raiz: true }));
+    }
+
+    /* A vista só de leitura da equipa (leitura.js, KAN-527): a página do
+       bilhete (GET mostra, POST entra) e o «Sair», que se identifica só pelo
+       cookie de leitura (o sendBeacon do fecho da janela não manda o
+       cabeçalho) e só fecha. Antes da API, que não os conhece. */
+    if (url.pathname === '/leitura/entrar' || (url.pathname === '/api/leitura/sair' && request.method === 'POST')) {
+      const { rotasLeitura } = await import('./leitura.js');
+      const r = await rotasLeitura({ env, request, url });
+      if (r) return harden(r);
     }
 
     /* A porta do ambiente de teste (/test no Discord ou o botão na

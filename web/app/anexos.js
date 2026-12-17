@@ -78,6 +78,7 @@ let _urlDescarga=null;
    Recebe: blob — o conteúdo (Blob); nome — o nome do ficheiro.
    Devolve: nada — dispara a descarga (e revoga o URL da descarga anterior). */
 function descarregarBlob(blob,nome){
+  if(soLeituraSemFicheiro())return;
   if(_urlDescarga){try{URL.revokeObjectURL(_urlDescarga)}catch(e){}}
   _urlDescarga=URL.createObjectURL(blob);
   const a=document.createElement('a');
@@ -564,6 +565,7 @@ function fotoArrastoFim(e){
 // Recebe: fid — o id do anexo (o campo id dos metadados).
 // Devolve: nada — dispara a descarga no browser.
 function downloadMeta(fid){
+  if(soLeituraSemFicheiro())return;
   const meta=allFileMetas().concat(pendingMetas()).find(f=>f.id===fid);
   idbGet(fid).then(blob=>{
     if(!blob)return toast('Anexo não encontrado.');

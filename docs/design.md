@@ -8894,6 +8894,132 @@ sessão, com os travões autzl: (120 leituras por hora) e autz: (20 escritas por
 hora). Saem com a conta (lib/acesso.js:purgarConta) e um ano depois de a
 autorização acabar (lib/autorizacao-equipa.js:podarAutorizacoes).
 
+Ver a conta só para ler (KAN-527, migração 0042), a vista da equipa.
+
+**Abrir.** O suporte e o master veem a conta de uma pessoa como ela a vê, só
+para ler, enquanto a autorização dela vale (no dev, só o master).
+- Na ficha da pessoa, o cartão «Ver a conta» mostra a autorização (até quando,
+  ou que não há), o botão «Ver a conta como a pessoa» e as vistas da equipa
+  com o motivo e o pedido.
+- O botão desligado diz porquê numa frase.
+- Carregar pede o pedido a que se responde (os da pessoa, ou «Nenhum pedido»)
+  e o motivo, obrigatório, com 5 caracteres ou mais.
+- A janela nova abre-se no clique, antes de esperar pelo servidor, e só depois
+  vai para o bilhete. Sem isso, os bloqueadores de janelas fecham-na.
+
+**O bilhete.** `/leitura/entrar?b=` no host da app: 32 bytes, guardado só pelo
+hash, válido 2 minutos, de uso único e preso ao host.
+- O GET mostra a página com «Abrir só para ler» e não gasta nada.
+- A página e o 303 vão com `Cache-Control: no-store, no-transform`. Com o
+  `no-transform`, a Cloudflare não injeta o beacon do Web Analytics, que
+  mandava o endereço com o bilhete.
+- No dev de porta fechada, um bilhete que não serve dá o 404 seco da porta a
+  quem não a passa por outro lado (passe ou sessão de teste). Não mostra a
+  página com a marca.
+- O POST gasta o bilhete. Só vale de um formulário da própria página (Origin
+  desta origem ou `null`, e Sec-Fetch-Site same-origin ou none).
+
+**A sessão de leitura.** Vive no cookie `__Host-gi_leitura` (HttpOnly, Secure,
+SameSite=Strict, Path=/). Na D1 fica só o hash, em
+`vistas_equipa.sessao_hash`. Dura 30 minutos fixos desde o clique, sem
+prolongar.
+- Só vale com o cabeçalho `X-Rendorium-Leitura: <id da vista>`, igual à vista
+  do cookie.
+- Com o cabeçalho, o Bearer e o `gi_session` ignoram-se: nunca se cai para
+  eles.
+- Sem o cabeçalho, o cookie não dá identidade nenhuma. A app normal de quem é
+  da equipa, no mesmo browser, continua na conta dela.
+- A sessão nunca vale no back office.
+- O cabeçalho só muda a identidade na `/api/`. Fora dela (as páginas, a porta
+  do dev, o `/equipa`) o `getSessionUser` dá null.
+
+**Nenhuma escrita passa.** Com o cabeçalho, a guarda do `index.js`, logo a
+seguir à porta do dev, recusa tudo o que não é GET, HEAD ou OPTIONS com 403
+`so_leitura`. A única exceção é o `POST /api/leitura/sair`. O `handleApi`
+recusa outra vez com `c.me.leitura`.
+- Os GET que escreviam não escrevem: os travões contam-se pela vista
+  (`leitura:<vista>:…`), e o calendário não marca a leitura.
+- Há partes que a vista não abre com nenhum método, nem com um GET: o rasto
+  (`/api/rasto*`, `/rasto`), o `/consentimento` e o Lab (`/api/qa*`,
+  `/api/teste*`, `/api/modelos*`). Dão 403 `so_leitura` na guarda central
+  (`lib/sessao-leitura.js:FORA_DA_LEITURA`).
+  - O GET `/api/rasto/escolha` cruzava os cookies `rd_*` do aparelho de quem é
+    da equipa com a escolha da pessoa, e escrevia-a.
+  - A matriz prova cada GET com esses cookies no pedido: a base fica igual e
+    não há nenhum `Set-Cookie`.
+
+**A janela da vista não guarda nada no aparelho** (`web/app/leitura.js`, o
+primeiro script do `index.html`; sem `?leitura=` não faz nada).
+- O localStorage e o sessionStorage passam a viver em memória. Não há
+  IndexedDB, Cache Storage nem service worker.
+- Se algum deles não se deixar trocar, a janela fecha a vista no servidor e
+  pára antes de carregar o resto. É a regra de fechar em caso de falha.
+- Nada da conta sai para o aparelho:
+  - a ponte da APK (`window.Android`) sai da janela; se não sair, cada método
+    dela fica mudo;
+  - a vista fica sem `navigator.share` e sem `navigator.clipboard`;
+  - um `<a download>` não descarrega, nem pelo clique de código nem pelo dedo;
+  - a cópia, as folhas, os PDFs, os anexos descarregados e o relatório
+    perguntam `soLeituraSemFicheiro()` antes de começar;
+  - os lembretes da APK não se agendam.
+
+  Os botões ficam à vista, como a pessoa os vê. O ficheiro não nasce, e
+  aparece «Só leitura: nesta vista não se descarrega nem se partilha nada.».
+  Abrir um anexo para o ver continua.
+- Cada pedido à mesma origem leva o cabeçalho, e as escritas recusam-se antes
+  de sair.
+- O sendBeacon da app cala-se.
+- Não há envio, rasto, apresentações, novidades, troca de versão nem a pílula
+  do Lab.
+- Um save logo a seguir a um toque desfaz-se e diz «Só leitura: nesta vista
+  não se muda nada.». Um save sem toque perto é a app a arrumar-se (a marca do
+  sino ao pintar): fica só em memória.
+
+**A faixa.** Está presa em cima: «A ver a conta de <nome> (só leitura) · até
+HH:MM», com «Sair» (44 px ou mais), e fica por cima das janelas.
+- Fundo `--warn-soft`, tinta `--ink` e contorno `--warn` em baixo, que o
+  escurecimento à força não apaga.
+- O `--inset-top` passa a contar a altura dela, e por isso tudo o que se cola
+  ao topo desce.
+
+**O fim.** Cada uma destas coisas fecha a vista com a hora certa (`MIN(início
++ 30 min, fim da autorização)`, nunca a hora em que se reparou):
+- o «Sair»;
+- fechar ou recarregar a janela (o sendBeacon do `pagehide`, só com o cookie);
+- os 30 minutos;
+- a autorização a acabar ou a ser removida;
+- uma segunda vista no mesmo browser;
+- quem a abriu ser removido da equipa, perder o cargo que abre contas neste
+  ambiente, ou sair do back office. O cargo pode perder-se pelo Discord, pela
+  base ou no back office, e a regra é a mesma, com o ambiente: no dev só o
+  master abre contas (`lib/sessao-leitura.js:papelQueAbre`,
+  `fecharSeJaNaoAbre`). Uma sessão de equipa que acaba só pelo TTL do KV não
+  fecha nada: chegam os 30 minutos;
+- a conta ser suspensa ou apagada: a vista fecha logo, com a saída na
+  auditoria;
+- um bilhete nunca usado: a vista fecha com a hora em que o bilhete deixou de
+  valer, com a saída «o bilhete não chegou a ser usado», e não como 30 minutos
+  de vista.
+
+A janela pergunta ao servidor a cada 15 segundos, e logo que volta a estar à
+vista ou ganha o foco. Remover a autorização tira os dados do ecrã depressa.
+
+A janela mostra «A vista acabou. Para voltar a ver a conta, abre-a outra vez
+no back office.».
+
+**O rasto.** Cada entrada e cada saída ficam na `audit_log`:
+- `conta.ver` leva só os ids: `vista <id> · pedido <id>` ou `vista <id> · sem
+  pedido`.
+  - O motivo fica na `vistas_equipa`, que sai com a conta e um ano depois, e o
+    back office mostra-o de lá.
+  - O assunto do pedido é texto da pessoa e não se copia.
+  - A vista abre primeiro. Sem a linha, desfaz-se (`desfazerVista`) e nada
+    abre.
+- `conta.ver.sair`, com o porquê, o id da vista e a hora do fim.
+- Uma falha da varredura no cron fica no `op_log` (op `vistas`).
+
+A pessoa vê na lista dela o nome, o início e o fim, sem o motivo.
+
 O único email que a app manda sem ninguém ter pedido nada é o dos planeados
 em atraso (avisos-atraso.js:resumoDosAtrasos), no cron de hora a hora, a
 partir das 9h de Lisboa (avisos-atraso.js:horaDosAvisos), numa invocação que

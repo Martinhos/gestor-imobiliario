@@ -243,6 +243,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-16 · A recuperação do master vai para um endereço fixo e não remove as chaves (KAN-514)
 - 2026-12-16 · A sessão de chave é revista na base em cada pedido (KAN-514)
 - 2026-12-16 · Os limites da entrada com chave não trancam a equipa (KAN-514)
+- 2026-12-16 · A vista só de leitura da equipa (KAN-527)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6684,3 +6685,41 @@ inteira fora numa hora. Os limites da entrada são por IP (eqip:); de todos fica
 só um alarme às recusas (eqg:, 300 numa hora abrem o ticket de segurança sem
 trancar) e um teto largo à tabela dos desafios (eqdes:, 5000 numa hora), que a
 trabalhar não se atinge.
+
+## 2026-12-16 · A vista só de leitura da equipa (KAN-527)
+
+- **Recarregar acaba a vista.** Decisão do condutor: é o mais estrito, e o
+  registo fica certo. Fechada a janela, a vista não fica a contar até aos 30
+  minutos.
+- **A sessão de leitura vive na D1 (migração 0042), não no KV.**
+  - O «Sair» e o remover cortam no mesmo instante.
+  - O bilhete gasta-se num UPDATE atómico.
+  - Uma consulta por pedido dá a sessão e o estado da autorização.
+- **O cookie de leitura só vale com o cabeçalho do id da vista.** Com Path=/,
+  sem esta regra, sequestrava a app normal de quem é da equipa no mesmo
+  browser. Com ela:
+  - um formulário, um sendBeacon ou um `<img>` nunca agem como a conta vista;
+  - os anexos vão por `fetch`, que leva o cabeçalho.
+- **A janela da vista vive só em memória.** É o caminho mais curto para as
+  duas regras dos dados locais: nada da pessoa da equipa se lê nem se escreve,
+  e ao sair não fica nada da conta vista.
+- **O save desfaz-se só logo a seguir a um toque.** Desfazer cada save fazia a
+  app gravar outra vez ao pintar (a marca do sino), sem fim, e a página
+  rebentava.
+- **A linha `conta.ver` leva só os ids** (decisão do condutor, 2026-12-16). O
+  motivo e o assunto do pedido ficavam na `audit_log`, que de resto não se
+  poda nem sai com a conta. O motivo vive na `vistas_equipa`, que sai com a
+  conta e um ano depois.
+- **As linhas `conta.ver` e `conta.ver.sair` saem da `audit_log` com a conta
+  e com a poda do ano** (2026-12-17, a re-verificação de segurança). A
+  Política (ponto 7) promete que a lista de quem viu sai logo com a conta e
+  se apaga um ano depois de a autorização acabar; só ids também é a lista.
+  Cumpre-se a promessa publicada, sem mudar o texto. As outras ações da
+  `audit_log` seguem como estavam.
+- **A vista não leva nada para o aparelho**: nem descargas, nem partilha, nem
+  a ponte da APK. Uma exportação inteira num toque, ou os lembretes da conta
+  vista no telemóvel de quem vê, não são «só ler». Os botões ficam à vista,
+  para a vista ser a da pessoa.
+- **O rasto, o consentimento e o Lab ficam fora da vista** na guarda central,
+  com qualquer método: são da pessoa ou escrevem. Não se confia no cliente
+  para não os chamar.

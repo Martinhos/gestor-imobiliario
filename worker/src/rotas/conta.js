@@ -62,6 +62,8 @@ export async function rotasConta(c) {
       emailConfirmado: em.confirmado,
       confirmarAte: em.ate,
       temPalavraPasse: pedePalavraPasse(env, me, full),
+      // na vista só de leitura da equipa (KAN-527): até quando dura, para a faixa da app
+      ...(me.leitura ? { leitura: { fimAt: me.leitura.fimAt } } : {}),
     });
   }
 

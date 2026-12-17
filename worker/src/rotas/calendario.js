@@ -30,7 +30,7 @@
 // conta (calt:). O segredo nunca vai para um relato: um erro desta rota
 // relata-se aqui, com o caminho sem ele.
 
-import { randomToken, sha256hex } from '../auth.js';
+import { randomToken, sha256hex, CABECALHO_LEITURA } from '../auth.js';
 import { json, err, now, clientIp, body } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
 import { recordReport } from '../lib/relatos.js';
@@ -116,7 +116,10 @@ export async function rotasCalendarioPublico(c) {
     const t = now();
     const leva = lerEscolha(lig.leva);
     const eventos = await eventosDaConta(env, lig.user_id, new Date(t).toISOString().slice(0, 10), leva);
-    await env.DB.prepare('UPDATE calendario_ligacoes SET lida_em = ? WHERE user_id = ?').bind(t, lig.user_id).run();
+    // a vista só de leitura da equipa (KAN-527) não conta como uma leitura do calendário da pessoa
+    if (!request.headers.has(CABECALHO_LEITURA)) {
+      await env.DB.prepare('UPDATE calendario_ligacoes SET lida_em = ? WHERE user_id = ?').bind(t, lig.user_id).run();
+    }
     const texto = icsDasTarefas(eventos, {
       agora: t,
       dominio: url.hostname,

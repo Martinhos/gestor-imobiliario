@@ -62,7 +62,7 @@ const GUARDA = SEM_CACHE.indexOf(hn) < 0 && !DEV_WD;
    nos comentários de dentro: o scripts/chegada.js lê-a pelo texto. */
 const APP = [
   // a base
-  'eventos', 'estilos-calculados', 'dados', 'anexos', 'formato', 'espera', 'registos', 'tipos', 'irs', 'irs-papeis', 'saldos', 'ambito', 'icones', 'tema',
+  'leitura', 'eventos', 'estilos-calculados', 'dados', 'anexos', 'formato', 'espera', 'registos', 'tipos', 'irs', 'irs-papeis', 'saldos', 'ambito', 'icones', 'tema',
   'lista', 'continuidade', 'graficos', 'credito', 'componentes', 'metricas', 'navegacao', 'servicos', 'acessos', 'vistas',
   'irs-freguesias-2025', 'freguesias', 'irs-2025', 'irs-2026', 'prazos', 'notificacoes', 'splitwise', 'definicoes', 'copias', 'modelos-cenarios', 'arranque',
   // os serviços
@@ -174,6 +174,12 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.pathname.startsWith('/api/')) return; // API nunca é servida da cache
+  /* A vista só de leitura da equipa (KAN-527): um pedido com o cabeçalho dela
+     leva dados da conta que se está a ver, e vai sempre à rede, nunca entra
+     nem sai da cache, seja qual for o caminho. A navegação para o
+     /?leitura=… continua a ser servida pela chave «/», a shell, que não tem
+     dados de conta nenhuma. */
+  if (e.request.headers && e.request.headers.has && e.request.headers.has('X-Rendorium-Leitura')) return;
   // a resposta a "que versão é a de agora?" nunca pode vir da cache
   if (url.pathname === '/versao.json') return;
 

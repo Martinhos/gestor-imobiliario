@@ -1,6 +1,8 @@
 // Autenticação: hash de palavras-passe (PBKDF2 via WebCrypto, com pimenta
 // opcional) e sessões em KV.
 
+import { CABECALHO_LEITURA, sessaoDeLeitura } from './lib/sessao-leitura.js';
+
 export const SESSION_TTL = 60 * 60 * 24 * 30; // 30 dias
 
 /* 100 mil iterações é o máximo que o PBKDF2 dos Workers aceita (o valor que
@@ -199,6 +201,11 @@ export function sessionCookie(token, expire = false) {
 
 const TOKEN_RE = /^[a-f0-9]{64}$/;
 
+/* O cabeçalho que a app manda em cada pedido da vista só de leitura da
+   equipa (KAN-527), com o id da vista: sem ele, o cookie de leitura não conta
+   (getSessionUser, lib/sessao-leitura.js). */
+export { CABECALHO_LEITURA };
+
 // Extrai o token do pedido: primeiro o cabeçalho Bearer, senão o cookie
 // gi_session. Só aceita 64 hexadecimais; tudo o resto devolve null.
 // Recebe: request — o Request recebido, de onde se leem os cabeçalhos.
@@ -246,6 +253,16 @@ export function tokensDoPedido(request) {
    sess_epoch, terms_version, created_at, email_verified_at) com o token que
    serviu anexado. */
 export async function getSessionUser(env, request) {
+  /* A vista só de leitura da equipa (KAN-527, leitura.js): com o cabeçalho
+     dela, a sessão é só a do cookie de leitura — nunca o Bearer nem o
+     gi_session de quem é da equipa, que pode estar no mesmo browser. E só
+     na /api/: fora dela (as páginas, a porta do dev, o /equipa) o cabeçalho
+     não é ninguém, e a identidade da conta vista não existe. */
+  if (request.headers.has(CABECALHO_LEITURA)) {
+    let naApi = false;
+    try { naApi = new URL(request.url).pathname.startsWith('/api/'); } catch (e) { naApi = false; }
+    return naApi ? sessaoDeLeitura(env, request) : null;
+  }
   for (const token of tokensDoPedido(request)) {
     const u = await sessaoDe(env, token);
     if (u) return u;

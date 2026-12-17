@@ -34,6 +34,8 @@ const RECURSOS = {
   '/paginas/guias-pesquisa.js': { tipo: JS, texto: async () => (await import('./guias/pesquisa-cliente.js')).GUIAO_PESQUISA_GUIAS },
   '/paginas/guias.json': { tipo: JSON_, texto: async () => (await import('./guias/pesquisa-cliente.js')).indiceEmJson() },
   '/paginas/teste.css': { tipo: CSS, texto: async () => (await import('./teste.js')).CSS_TESTE },
+  // a página do bilhete da vista só de leitura da equipa (leitura.js, KAN-527): de quem ainda não entrou
+  '/paginas/leitura.css': { tipo: CSS, texto: async () => (await import('./leitura.js')).CSS_LEITURA },
   // o ecrã de entrada da equipa também o usa, e esse é de quem ainda não entrou
   '/equipa/estilos.css': { tipo: CSS, texto: async () => (await import('./equipa-vista.js')).CSS_EQUIPA },
   '/equipa/guiao.js': { tipo: JS, sessao: true, texto: async () => (await import('./equipa-guiao.js')).GUIAO },

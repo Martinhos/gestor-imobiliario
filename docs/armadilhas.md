@@ -965,3 +965,46 @@ deixa de bater com o que se guardou. Passa-se o Uint8Array dos bytes
 (equipa-chaves.js:bytesDeB64), e a biblioteca devolve-o em base64url. O contador
 que recua lança um erro com «counter» na mensagem: é por aí que se escreve o
 equipa.chave.clone no rasto.
+
+## A vista só de leitura e o servidor local
+
+- O `wrangler dev` reescreve o host de cada pedido para a primeira route
+  (`app.rendorium.com`), e com ele a Origin.
+- O bilhete fica preso a esse host. A ligação que o back office devolve vai
+  para o `EQUIPA_ORIGEM_LOCAL` quando o ENV_NAME é `percurso`, a mesma
+  variável das chaves de acesso.
+- A prova precisa de `--var EQUIPA_ORIGEM_LOCAL:http://localhost:<porta>` e de
+  abrir o browser em `localhost`, não em `127.0.0.1`.
+
+## Desfazer o save em todos os casos rebenta a página
+
+- O render chama o save sozinho: a primeira marca do sino
+  (`notificacoes.js:notifMarca`).
+- Uma janela que desfaz cada save e redesenha entra num ciclo, e o renderer do
+  Chromium morre («page crashed»), sem erro na consola.
+- Na vista de leitura, só se desfaz o save que vem logo a seguir a um toque
+  (`web/app/leitura.js:repor`).
+
+## A ponte da APK pode não se deixar tirar
+
+O WebView injeta a `window.Android`.
+
+- O `leitura.js` tenta tirá-la. Se ela ficar, cala cada método.
+- Cada função da app que descarrega, partilha ou grava pela APK pergunta
+  também `soLeituraSemFicheiro()`.
+- Uma função nova que leve dados para o aparelho tem de perguntar o mesmo.
+
+## Os testes que fingem o Discord e o cache das verificações
+
+O `equipa.js` lembra, por isolate (`verificadas`), o token de uma sessão já
+revista. Um teste que reutiliza o mesmo token não volta a perguntar ao
+Discord: cada teste usa um token novo.
+
+## Uma app antiga numa janela da vista
+
+O service worker de quem é da equipa ainda tem a versão anterior, sem o
+`leitura.js`. A app:
+
+- não manda o cabeçalho, e por isso abre a conta própria de quem é da equipa,
+  nunca a da pessoa;
+- não há fuga, só uma vista que não funciona até a app atualizar.

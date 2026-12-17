@@ -1182,6 +1182,7 @@ function travarPagina(sim) {
 function campoHtml(c) {
   var id = 'campo-' + c.nome, obrigatorio = c.obrigatorio !== false;
   if (c.tipo === 'cargos') return campoCargosHtml(c, id, obrigatorio);
+  if (c.tipo === 'escolha') return campoEscolhaHtml(c, id, obrigatorio);
   var ph = c.exemplo ? ' placeholder="' + esc(c.exemplo) + '"' : (!obrigatorio ? ' placeholder="Opcional"' : '');
   var comum = ' id="' + id + '" name="' + esc(c.nome) + '" class="campo" aria-describedby="' + id + 'Erro"' +
     (c.max ? ' maxlength="' + c.max + '"' : '');
@@ -1206,7 +1207,7 @@ function confirmarFormulario() {
   var valores = {}, bom = true;
   f.campos.forEach(function (c) {
     var i = el('campo-' + c.nome);
-    var v = !i ? '' : c.tipo === 'cargos' ? cargosMarcados(i) : c.tipo === 'password' ? String(i.value || '') : String(i.value || '').trim();
+    var v = !i ? '' : c.tipo === 'cargos' ? cargosMarcados(i) : c.tipo === 'escolha' ? opcaoEscolhida(i) : c.tipo === 'password' ? String(i.value || '') : String(i.value || '').trim();
     var erro = '';
     if (c.tipo === 'cargos' && c.obrigatorio !== false && !v.length) erro = 'Escolhe pelo menos um cargo.';
     else if (c.obrigatorio !== false && !v) erro = 'Preenche o campo «' + c.rotulo + '».';
@@ -1226,6 +1227,26 @@ function confirmarFormulario() {
     var sitio = el('janelaErro');
     if (sitio) sitio.textContent = e && e.message ? e.message : 'Não deu.';
   });
+}
+/* Um campo de escolha de uma opção só: botões de rádio, com o aspeto das
+   caixas dos cargos (o back office não usa <select>), o rótulo e o erro como
+   os outros campos, e a primeira opção escolhida.
+   Recebe: c — o campo ({nome, rotulo, opcoes: [{valor, rotulo}], ajuda});
+   id — o id do campo; obrigatorio — se tem o * vermelho.
+   Devolve: o HTML do bloco. */
+function campoEscolhaHtml(c, id, obrigatorio) {
+  return '<fieldset class="campo-bloco cargos-campo" id="' + id + '" aria-describedby="' + id + 'Erro"><legend class="rot">' + esc(c.rotulo) +
+    (obrigatorio ? ' <span class="req">*</span>' : '') + '</legend>' + (c.ajuda ? '<p class="sub">' + esc(c.ajuda) + '</p>' : '') +
+    '<div class="cargos-ops">' + (c.opcoes || []).map(function (o, i) {
+      return '<label class="cargo-op"><input type="radio" name="' + id + '" value="' + esc(o.valor) + '"' + (i === 0 ? ' checked' : '') + '><span>' + esc(o.rotulo) + '</span></label>';
+    }).join('') + '</div><p class="erro-txt" id="' + id + 'Erro"></p></fieldset>';
+}
+/* A opção escolhida num campo de escolha.
+   Recebe: caixa — o fieldset do campo.
+   Devolve: o valor escolhido ('' sem nenhum). */
+function opcaoEscolhida(caixa) {
+  var r = caixa.querySelector ? caixa.querySelector('input[type=radio]:checked') : null;
+  return r ? String(r.value || '') : '';
 }
 /* O campo dos cargos: uma caixa a marcar por cargo, com o rótulo e o erro
    como os outros campos.
@@ -1382,7 +1403,7 @@ function verPessoa(id) {
     }
 
     el('conteudo').innerHTML = topo + cab +
-      '<div class="fi-grelha"><div class="fi-main">' + conta + ligacoes + '<div id="servicosCard"></div>' + pedidos + '</div>' +
+      '<div class="fi-grelha"><div class="fi-main">' + conta + cartaoLeitura(q, d.leitura, d.pedidos) + ligacoes + '<div id="servicosCard"></div>' + pedidos + '</div>' +
       (lado ? '<aside class="fi-lado" aria-label="Ações sobre a conta">' + lado + '</aside>' : '') + '</div>';
     // os serviços chegam à parte: a ficha já está no ecrã, e um erro aqui fica no cartão
     verServicos(q.id);
@@ -1390,6 +1411,83 @@ function verPessoa(id) {
     if (veRastoTodos) rastoDaConta(q.id);
   }).catch(falha);
 }
+
+/* O cartão «Ver a conta» da ficha (KAN-527): a autorização da pessoa (até
+   quando, ou que não há), o botão que abre a conta só de leitura (ativo só
+   com o papel certo e a autorização em vigor; senão, a frase diz porquê) e
+   as vistas, com o motivo e o pedido, que são só da equipa.
+   Recebe: q — a ficha; l — o d.leitura do servidor ({ autorizacao, vistas,
+   pode, porque }); pedidos — os pedidos da pessoa (para o nome de cada um).
+   Devolve: string HTML com o cartão ('' sem l). */
+function cartaoLeitura(q, l, pedidos) {
+  if (!l) return '';
+  fichaLeitura = { id: q.id, pedidos: pedidos || [] };
+  var a = l.autorizacao;
+  var nomes = {};
+  (pedidos || []).forEach(function (p) { nomes[p.id] = p.subject; });
+  var estado = a ? badge('ok', 'Autorizada até ' + data(a.expiraAt)) : badge('wa', 'Sem autorização');
+  var vistas = (l.vistas || []).slice(0, 10).map(function (v) {
+    var fim = v.fimAt ? hora(v.fimAt) : 'aberta';
+    var ped = v.pedidoId ? ' · pedido «' + esc(nomes[v.pedidoId] || v.pedidoId) + '»' : '';
+    return '<p class="linha sub n">' + data(v.inicioAt) + ' a ' + fim + ' · ' + esc(v.nome) + ' (' + esc(v.papel) + ')' + ped +
+      (v.motivo ? ' · ' + esc(v.motivo) : '') + '</p>';
+  }).join('');
+  return '<section class="card card-pad leitura-cartao" aria-labelledby="titLeitura">' +
+    '<div class="card-tit-linha"><h2 id="titLeitura" class="card-tit">Ver a conta</h2>' + estado + '</div>' +
+    '<p class="sub">Abre a app desta pessoa só para ler, como ela a vê, durante 30 minutos. Pede o motivo, e ela vê o teu nome na lista dela.</p>' +
+    '<button type="button" class="btn lista"' + (l.pode ? comAcao('verContaComoPessoa', [q.id]) : ' disabled aria-describedby="leituraPorque"') + '>Ver a conta como a pessoa</button>' +
+    (l.pode ? '' : '<p class="sub" id="leituraPorque">' + esc(l.porque) + '</p>') +
+    '<h3 class="lbl">Vistas da equipa</h3>' + (vistas || '<p class="sub">Ninguém da equipa viu esta conta.</p>') +
+    '</section>';
+}
+
+// a pessoa da ficha aberta e os pedidos dela, para a janela de «Ver a conta como a pessoa»
+var fichaLeitura = null;
+
+/* Abre a janela de «Ver a conta como a pessoa»: o motivo (obrigatório, como
+   nas ações de conta) e o pedido a que responde, entre os da pessoa, ou
+   nenhum. Ao confirmar, a janela nova abre-se logo (no gesto, antes de
+   esperar pelo servidor: depois de um await os browsers bloqueiam-na) e só
+   depois vai para o bilhete; se o servidor recusar, fecha-se e o erro fica
+   na janela.
+   Recebe: id — o id da conta.
+   Devolve: nada — abre a janela. */
+function verContaComoPessoa(id) {
+  var pedidos = fichaLeitura && fichaLeitura.id === id ? fichaLeitura.pedidos : [];
+  var opcoes = [{ valor: '', rotulo: 'Nenhum pedido' }].concat(pedidos.map(function (p) {
+    return { valor: String(p.id), rotulo: cortarTexto(p.subject || 'Sem assunto', 60) + ' · ' + dia(p.created_at) };
+  }));
+  var q = fichaVista && fichaVista.id === id ? fichaVista : { id: id };
+  formulario('Ver a conta como a pessoa', [
+    { nome: 'pedido', rotulo: 'Pedido a que respondes', tipo: 'escolha', obrigatorio: false, opcoes: opcoes },
+    CAMPO_MOTIVO,
+  ], function (v) {
+    var janela = null;
+    try { janela = window.open('', '_blank'); } catch (e) { janela = null; }
+    if (!janela) return Promise.reject(new Error('O browser bloqueou a janela nova: deixa este endereço abrir janelas e tenta outra vez.'));
+    return enviar('/api/equipa/pessoas/' + encodeURIComponent(id) + '/ver', { motivo: v.motivo, pedidoId: v.pedido || null })
+      .then(function (d) {
+        if (!janela.closed) {
+          try { janela.opener = null; } catch (e) { /* sem acesso: segue */ }
+          janela.location.href = d.url;
+        } else {
+          avisar('Fechaste a janela nova antes de a conta abrir. A vista fica no rasto e fecha sozinha.', 'erro');
+        }
+        verPessoa(id);
+      }, function (e) {
+        if (!janela.closed) janela.close();
+        throw e;
+      });
+  }, {
+    texto: 'Abre a app de ' + nomeDe(q) + ' numa janela nova, só para ler, durante 30 minutos. Fica no rasto com o motivo, e a pessoa vê o teu nome na lista dela.',
+    botao: 'Abrir a conta',
+  });
+}
+
+// corta um texto a n caracteres, com reticências
+// Recebe: s — o texto; n — o máximo.
+// Devolve: o texto cortado.
+function cortarTexto(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 
 /* As ações sobre a conta, cada uma um botão que abre a janela com o motivo
    — é o que daqui a seis meses distingue "porque foi preciso" de "ninguém
@@ -3623,6 +3721,7 @@ var ACOES = {
   criarConta: function () { criarConta(); },
   verPessoa: function (d) { verPessoa(d.arg); },
   acaoConta: function (d) { acaoConta(d.arg, d.arg2); },
+  verContaComoPessoa: function (d) { verContaComoPessoa(d.arg); },
   mudarServico: function (d) { mudarServico(d.arg, d.arg2, d.arg3 === 'ligar'); },
   confirmarServico: function (d) { mudarServico(d.arg, d.arg2, false, true); },
   cancelarServico: function () { var a = el('svAviso'); if (a) a.remove(); },

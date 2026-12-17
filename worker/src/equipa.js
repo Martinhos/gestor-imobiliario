@@ -312,7 +312,19 @@ async function seguirOMembro(env, token, s) {
     return null;
   }
   if (papeis.join(',') === guardados.join(',')) return s;
+  // os cargos mudaram na base: sem um que abra contas aqui, as vistas só de leitura dele fecham (KAN-527)
+  await fecharVistasSemCargo(env, s.discordId, papeis);
   return Object.assign({}, s, { papeis, papel: papeis[0] });
+}
+
+/* Os cargos de alguém da equipa mudaram (o Discord, a base): sem um que abra
+   contas neste ambiente, as vistas só de leitura que abriu fecham, com a
+   saída na auditoria (lib/sessao-leitura.js:fecharSeJaNaoAbre, KAN-527).
+   Recebe: env; quem — o discordId da sessão; papeis — os de agora.
+   Devolve: promessa de nada. */
+async function fecharVistasSemCargo(env, quem, papeis) {
+  const { fecharSeJaNaoAbre } = await import('./lib/sessao-leitura.js');
+  await fecharSeJaNaoAbre(env, quem, papeis, 'quem a abriu perdeu o cargo que abre contas (' + nomeDoPapel(papeis) + ')');
 }
 
 /* Fecha uma sessão de equipa que deixou de valer: apaga-a do KV e escreve a
@@ -325,6 +337,9 @@ async function largarSessao(env, token, s, papeis, razao) {
   verificadas.delete(token);
   await env.SESSIONS.delete('equipa:' + token);
   await auditar(env, { discordId: s.discordId, nome: s.nome, papeis }, 'equipa.sair', null, razao);
+  // as vistas só de leitura que esta pessoa tinha abertas fecham com a sessão (leitura.js, KAN-527)
+  const { fecharVistasDeQuem } = await import('./lib/sessao-leitura.js');
+  await fecharVistasDeQuem(env, s.discordId, 'a sessão de equipa de quem a abriu terminou: ' + razao);
 }
 
 /* Pergunta ao Discord os cargos de quem tem esta sessão, e decide o que ela
@@ -371,6 +386,7 @@ async function reverPapeis(env, token, s) {
   if (mudou) {
     await auditar(env, { discordId: s.discordId, nome: s.nome, papeis }, 'equipa.papeis', null,
       antes.join(' + ') + ' → ' + papeis.join(' + '));
+    await fecharVistasSemCargo(env, s.discordId, papeis);
   }
   return nova;
 }
@@ -411,6 +427,7 @@ async function reverNaBase(env, token, s) {
   if (antes.join(',') !== papeis.join(',')) {
     await auditar(env, { discordId: s.discordId, nome: s.nome, papeis }, 'equipa.papeis', s.membroId || null,
       antes.join(' + ') + ' → ' + papeis.join(' + '));
+    await fecharVistasSemCargo(env, s.discordId, papeis);
   }
   return nova;
 }
@@ -713,7 +730,12 @@ export async function rotasEquipa(c) {
 
   if (path === '/api/equipa/sair' && method === 'POST') {
     const e = await getEquipa(env, request);
-    if (e) await env.SESSIONS.delete('equipa:' + e.token);
+    if (e) {
+      await env.SESSIONS.delete('equipa:' + e.token);
+      // as vistas só de leitura abertas por quem sai fecham também (leitura.js, KAN-527)
+      const { fecharVistasDeQuem } = await import('./lib/sessao-leitura.js');
+      await fecharVistasDeQuem(env, e.discordId, 'quem a abriu saiu do back office');
+    }
     const cabecalhos = new Headers({
       'Content-Type': 'application/json; charset=utf-8',
       'Set-Cookie': cookieDaEquipa('', true),

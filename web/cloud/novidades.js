@@ -595,6 +595,8 @@ function ecraLivre() {
 // importantes (aviso inicial, termos, atualização forçada).
 // Devolve: nada — abre o modal das novidades se for caso disso.
 CW.talvezNovidades = function () {
+  // a vista só de leitura da equipa não mostra novidades: a pessoa não está lá (app/leitura.js)
+  if (window.CW_LEITURA) return;
   if (ecraLivre()) mostrarNovidadesSeHouver();
 };
 
@@ -610,6 +612,8 @@ CW.talvezNovidades = function () {
 });
 
 // A versão verifica-se sempre, com sessão ou sem ela: quem está preso no
-// ecrã de entrada por causa de um erro já corrigido também precisa.
-CW.verificarVersao();
+// ecrã de entrada por causa de um erro já corrigido também precisa. Menos na
+// vista só de leitura da equipa: a troca de versão recarrega e limpa caches, e
+// essa janela não guarda nada nem é dela trocar (app/leitura.js).
+if (!window.CW_LEITURA) CW.verificarVersao();
 setTimeout(CW.talvezNovidades, 500);

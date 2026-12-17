@@ -666,6 +666,8 @@ function chaveDaLigacao(id) {
    Devolve: nada — limpa a sessão e mostra o ecrã de entrada. */
 function encerrarSessao(o) {
   o = o || {};
+  // na vista só de leitura da equipa, sair é sair da vista (app/leitura.js), sem apagar nada
+  if (window.CW_LEITURA) { window.CW_LEITURA.sair(); return; }
   if (o.avisarServidor && CW.user) api('POST', '/api/auth/logout').catch(function () {});
   clearTimeout(pushTimer);
   pushTimer = null;
@@ -790,6 +792,8 @@ function enviarAntesDeSair() {
 // Deita fora a sessão local e volta ao ecrã de entrada, com aviso de expiração.
 // Devolve: nada — o encerrarSessao limpa e mostra o ecrã de entrada.
 function sessionLost() {
+  // na vista só de leitura da equipa, a sessão que cai é a vista: o ecrã dela diz que acabou
+  if (window.CW_LEITURA) { window.CW_LEITURA.acabou(); return; }
   encerrarSessao({ mensagem: 'A sessão expirou — inicia sessão de novo.' });
 }
 
@@ -1053,10 +1057,11 @@ function caiuALigacao() {
 }
 
 // Agenda um envio daqui a 1,2s, juntando alterações seguidas num só push.
-// Com a app trancada pela versão mínima não arma nada.
+// Com a app trancada pela versão mínima, ou na vista só de leitura da equipa
+// (app/leitura.js), não arma nada.
 // Devolve: nada — (re)arma o temporizador que chama pushNow.
 function schedulePush() {
-  if (!CW.user || CW.trancado) return;
+  if (!CW.user || CW.trancado || window.CW_LEITURA) return;
   clearTimeout(pushTimer);
   pushTimer = setTimeout(function () { pushTimer = null; pushNow(); }, 1200);
 }
@@ -1248,7 +1253,8 @@ var LOTE_SYNC = 200;
    ponto único de escrita dos dados. A Promise devolvida nunca rejeita.
    Devolve: Promise que resolve quando o envio terminar (nunca rejeita). */
 function pushNow() {
-  if (!CW.user || CW.trancado) return Promise.resolve();
+  // a vista só de leitura da equipa não envia nada (app/leitura.js)
+  if (!CW.user || CW.trancado || window.CW_LEITURA) return Promise.resolve();
   if (pushing) { pushAgain = true; return Promise.resolve(); }
   pushing = true;
   var map = exportEntities();
@@ -2250,6 +2256,8 @@ function applyState(st, selo, resumoSt) {
   saveSnap(); saveBases();
   try { localStorage.setItem(LS_OWNER, quem); } catch (e) {}
   rawSet(KEY, JSON.stringify(db));
+  // a vista só de leitura da equipa guarda a cópia que o save repõe (app/leitura.js)
+  if (window.CW_LEITURA) window.CW_LEITURA.guardarCopia(db);
   /* os lembretes do telemóvel foram agendados no arranque, com o que estava
      no aparelho: uma renda confirmada noutro lado ainda avisava no dia certo,
      porque isto grava com rawSet e não com save(). Refazem-se com o estado
@@ -2709,6 +2717,9 @@ function avisarQuotasQueNaoVieram(nomes) {
 // Cada gravação da base filtra os ids à entrada, grava e agenda o envio.
 var _save = save;
 save = function () {
+  /* na vista só de leitura da equipa nada se grava: o que mudou volta ao que
+     o servidor mandou, e o aviso diz «Só leitura» (app/leitura.js) */
+  if (window.CW_LEITURA) { window.CW_LEITURA.repor(); return; }
   dropUnsafe(db);
   _save();
   schedulePush();
