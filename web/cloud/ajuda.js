@@ -683,11 +683,13 @@ CW.readDoc = function (e, page) {
   if (old) old.remove();
   var el = document.createElement('div');
   el.id = 'cwDoc';
+  // sem enchimento em cima: o cabeçalho preso (estilos.css:.cw-doc-topo) é que
+  // desce abaixo da barra de estado, e o texto que rola não passa por cima dele
   el.style.cssText = 'position:fixed;inset:0;z-index:210;background:var(--bg);overflow:auto;overscroll-behavior:contain;' +
-    'padding:calc(var(--inset-top,0px) + 16px) 16px calc(var(--inset-bottom,0px) + 24px)';
+    'padding:0 16px calc(var(--inset-bottom,0px) + 24px)';
   el.innerHTML =
     '<div class="u-maxw-720px u-m-0-auto">' +
-    '<div class="u-pos-sticky u-t-0 u-bg-v-bg u-p-6px-0-12px u-z-1 ' +
+    '<div class="cw-doc-topo u-pos-sticky u-t-0 u-bg-v-bg u-z-1 ' +
     'u-d-flex u-ai-center u-g-12px u-bb-1px-solid-v-line">' +
     '<button class="btn" data-click="CW.closeDoc()">' + ic('chev', 15) + ' Voltar</button>' +
     '<b class="u-fx-1 u-minw-0 u-fs-15px">' + t + '</b></div>' +

@@ -963,3 +963,13 @@ O service worker de quem é da equipa ainda tem a versão anterior, sem o
 - não manda o cabeçalho, e por isso abre a conta própria de quem é da equipa,
   nunca a da pessoa;
 - não há fuga, só uma vista que não funciona até a app atualizar.
+
+## Um cabeçalho preso numa caixa que rola com enchimento em cima
+
+Um `position: sticky; top: 0` dentro de uma caixa que rola prende-se abaixo
+do enchimento de cima da caixa, e o que rola vê-se nessa faixa, por cima do
+cabeçalho (a Política e os Termos, KAN-544). O espaço de cima, e o
+`--inset-top`, vão no próprio cabeçalho, com fundo, e a caixa fica sem
+enchimento em cima (estilos.css:.cw-doc-topo). Também serve o cabeçalho
+cobrir o enchimento com `top` negativo, como o `.tf-barra`
+(testes/documento-cabecalho.test.js).
