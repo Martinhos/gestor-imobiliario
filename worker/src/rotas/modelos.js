@@ -17,7 +17,7 @@
 import { json, err, body, badId, now, cleanData, tooBig } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
 import { preserveOwnership } from '../lib/acesso.js';
-import { eContaDeTeste } from '../teste.js';
+import { eContaDeTeste, emailPorConfirmar } from '../teste.js';
 
 // Os modelos de uma pessoa, no máximo (os de base contam).
 const TETO_MODELOS = 100;
@@ -581,16 +581,23 @@ async function atualizarModelo(env, request, quem, id) {
   return json({ modelo: modeloParaFora(novo) });
 }
 
-/* POST /api/modelos/:id/usar {confirmar: 'substituir', entidades?}: troca os
-   dados desta conta de teste pelos do modelo, numa transação só
+/* POST /api/modelos/:id/usar {confirmar: 'substituir', entidades?, conta?}:
+   troca os dados desta conta de teste pelos do modelo, numa transação só
    (passosDeSubstituir). Fica a mesma conta e a mesma sessão; o cliente lê o
    estado a seguir. Num modelo de cenário, as entidades vêm do cliente, que
    construiu o cenário com as datas de hoje (o código vive em
    web/app/modelos-cenarios.js); num modelo gravado, vêm da base. Em ambos,
    as casas ganham ids novos (remapear).
+   Um cenário pode pedir também um estado da conta (conta:
+   {emailPorConfirmarHa, palavra?}, o «Email por confirmar», KAN-537): as
+   instruções dele (teste.js:emailPorConfirmar, com as portas do teste.js)
+   entram no mesmo lote, e a auditoria escreve-se a seguir. A palavra-passe
+   vem no pedido e só vai para o hash da conta: o modelo (qa_modelos) não a
+   guarda, e um modelo gravado não leva estado da conta (400).
    As portas, por esta ordem: uma conta (403 no back office), uma conta de
    teste (403 numa conta normal, mesmo no dev), a confirmação (400 sem ela),
-   o travão (429), o modelo da pessoa (404), e os dados que se conferem (400).
+   o travão (429), o modelo da pessoa (404), os dados que se conferem (400)
+   e o estado da conta, quando vem (404 em produção, 403 sem dono, 400).
    Recebe: c — o contexto (env, request, ctx); quem — {dono, conta}; id — o do modelo.
    Devolve: promessa da Response {ok: true, resumo}. */
 async function usarModelo(c, quem, id) {
@@ -617,13 +624,21 @@ async function usarModelo(c, quem, id) {
   }
   const v = conferirEntidades(lista);
   if (v.erro) return err(400, v.erro);
+  // o estado da conta que o cenário pede (o «Email por confirmar»): prepara-se antes, entra no mesmo lote
+  let estado = null;
+  if (b.conta !== undefined) {
+    if (r.tipo !== 'cenario') return err(400, 'Só um cenário muda o estado da conta: um modelo gravado leva só os dados.');
+    estado = await emailPorConfirmar(env, quem.conta, b.conta);
+    if (estado.erro) return err(estado.status, estado.erro);
+  }
   const entidades = remapear(v.entidades, contaAntes, quem.conta.id);
   const uid = quem.conta.id;
   // os anexos que saem com as casas: o R2 limpa-se depois de o lote pegar
   const anexos = ((await env.DB.prepare(
     'SELECT id FROM files WHERE house_id IN (SELECT id FROM houses WHERE owner_id = ?1) OR (owner_id = ?1 AND house_id IS NULL)'
   ).bind(uid).all()).results || []).map((x) => x.id);
-  await env.DB.batch(passosDeSubstituir(env, uid, entidades));
+  await env.DB.batch(passosDeSubstituir(env, uid, entidades).concat(estado ? estado.passos : []));
+  if (estado) await estado.depois();
   if (anexos.length && env.FILES) {
     const apagar = (async () => {
       for (const a of anexos) {

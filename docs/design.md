@@ -9488,9 +9488,7 @@ ordem de carregamento.
 Fora de produção há uma pílula «Lab», com o frasco (icones.js:ic, 'frasco'),
 que quem testa arrasta para onde estorvar menos. O menu começa pela secção
 «Tickets», com o título (cloud/qa.js:qaHtmlMenu, .qa-menu-titulo), «Novo ticket» e
-«Ver tickets»; um traço separa-a dos «Modelos de dados» (cloud/modelos.js:mdlAbrir)
-e, na app numa conta de teste, do «Email por confirmar»
-(cloud/modelos.js:mdlEmailPorConfirmar),
+«Ver tickets»; um traço separa-a dos «Modelos de dados» (cloud/modelos.js:mdlAbrir),
 e outro separa as idas à montra, à app e ao back office. Chama-se Lab porque já
 não serve só para os tickets (KAN-167).
 
@@ -9527,14 +9525,23 @@ caminho deixou a produção sem abrir nenhum pedido (KAN-186). Quando um ticket 
 nenhum modelo tem, o Claude escreve o cenário e cria-o para quem o pediu.
 
 **O email por confirmar** (KAN-537). Para testar o ecrã «Confirma o teu email»
-sem esperar 7 dias, o «Email por confirmar» do Lab abre uma janela curta: o que
-vai acontecer, um campo «Palavra-passe» com «Opcional», e «Deixar por
-confirmar». O servidor (teste.js:emailPorConfirmar, POST
-/api/teste/email-por-confirmar) recua o created_at da conta de teste da sessão
-8 dias e apaga o email_verified_at; com a palavra-passe, a conta fica com ela, e
-o ecrã mostra também «Mudar a palavra-passe». A app recarrega e abre no ecrã.
-Sai-se dele como sempre: confirmando o email, ou com outra conta de teste. Só
-fora de produção, e só numa conta de teste com dono.
+sem esperar 7 dias, há o modelo de dados de base «Email por confirmar»
+(app/modelos-cenarios.js:MODELOS_CENARIOS), e não um botão da pílula. Um cenário
+pode pedir, além dos dados, um estado da conta (conta: emailPorConfirmarHa, de 0
+a 30 dias, e pedePalavraPasse); este traz os dados do «Vazio» e o email por
+confirmar há 8 dias. O «Usar» é o de sempre, «Substituir os dados?», com uma
+frase a mais («A conta fica também com o email por confirmar há 8 dias e abre no
+ecrã «Confirma o teu email».») e o campo «Palavra-passe» com «Opcional»
+(cloud/modelos.js:mdlUsar); a palavra-passe confere-se com a regra da entrada e
+vai só no pedido. O servidor (worker/src/rotas/modelos.js:usarModelo) prepara o
+estado pelo teste.js:emailPorConfirmar (recua o created_at, apaga o
+email_verified_at e, com a palavra-passe, grava o hash) e junta-o ao lote que
+troca os dados: ou fica tudo, ou nada. Com a palavra-passe, o ecrã mostra também
+«Mudar a palavra-passe». A app recarrega e abre no ecrã. Sai-se dele como
+sempre: confirmando o email, ou com outra conta de teste. Só fora de produção, só
+numa conta de teste com dono, e só num modelo de cenário: um modelo gravado leva
+só os dados. Nenhuma palavra-passe fica num modelo (qa_modelos): o cenário guarda
+só o id, e «Atualizar» e «Guardar como modelo novo» leem os dados, nunca a conta.
 
 A pílula abre «Novo ticket» e «Ver tickets». A pílula é uma vista
 do kanban da equipa: «Ver tickets» mostra todos os cartões que não estão em

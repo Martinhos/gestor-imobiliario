@@ -239,6 +239,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-16 · A sessão de chave é revista na base em cada pedido (KAN-514)
 - 2026-12-16 · Os limites da entrada com chave não trancam a equipa (KAN-514)
 - 2026-12-16 · A vista só de leitura da equipa (KAN-527)
+- 2026-12-16 · O «Email por confirmar» é um modelo de dados, não um botão da pílula (KAN-537)
 - 2026-12-17 · As pesquisas não guardam histórico no browser (KAN-543)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
@@ -6633,6 +6634,17 @@ trabalhar não se atinge.
 - **O rasto, o consentimento e o Lab ficam fora da vista** na guarda central,
   com qualquer método: são da pessoa ou escrevem. Não se confia no cliente
   para não os chamar.
+
+## 2026-12-16 · O «Email por confirmar» é um modelo de dados, não um botão da pílula (KAN-537)
+
+Decisão do Martinho: «O botão email por confirmar não deve
+estar no pill. Deve ser um modelo de dados». O efeito é o mesmo (o ecrã
+«Confirma o teu email», com ou sem «Mudar a palavra-passe»); o caminho é Lab ›
+Modelos de dados › «Email por confirmar». Porque o modelo troca os dados como
+todos os outros, leva os do «Vazio». A palavra-passe pede-se na hora, no «Usar»,
+e nunca se guarda no modelo. É de base (nasce a toda a gente), porque substitui
+um botão que toda a equipa tinha e serve qualquer ticket do ecrã do email. A rota
+POST /api/teste/email-por-confirmar saiu.
 
 ## 2026-12-17 · As pesquisas não guardam histórico no browser (KAN-543)
 
