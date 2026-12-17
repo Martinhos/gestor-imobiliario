@@ -66,8 +66,10 @@ export const LIMITES = {
   'calc:': { o: 'leituras da ligação do calendário de uma conta', quem: 'conta' },
   'calt:': { o: 'ligações do calendário criadas ou trocadas', quem: 'conta' },
   // a autorização da equipa para ver a conta (rotas/autorizacao.js, KAN-528)
-  'autz:': { o: 'autorizações à equipa dadas ou removidas', quem: 'conta' },
+  'autz:': { o: 'autorizações à equipa dadas, recusadas ou removidas', quem: 'conta' },
   'autzl:': { o: 'leituras da autorização à equipa', quem: 'conta' },
+  // os pedidos da equipa para ver uma conta (equipa-api.js, «Pedir para ver a conta»): a chave é a conta pedida
+  'autzp:': { o: 'pedidos da equipa para ver a conta', quem: 'conta' },
   // a entrada da equipa com chave de acesso (equipa-chaves.js, KAN-514): por IP; de todos só o
   // alarme das recusas (eqg:, não tranca) e o teto largo da tabela dos desafios (eqdes:)
   'eqip:': { o: 'entradas da equipa com chave de acesso', quem: 'ip' },

@@ -531,6 +531,10 @@ html.eq-trava body{position:fixed;left:0;right:0;width:100%}
 .pd-decisao p{flex:1 1 260px;display:flex;flex-direction:column;gap:2px}
 .pd-decisao-tit{font-weight:600}
 .pd-decisao-botoes{display:flex;gap:8px}
+.pd-conta{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.pd-conta p{margin:0}
+.pd-conta .badge{margin-left:6px}
+.pd-conta .pd-decisao-botoes{margin-top:4px}
 /* a resolução proposta de um ticket de segurança aceite: quem, quando e, por baixo, o texto */
 .pd-resolucao{flex-direction:column;align-items:stretch;gap:8px}
 .pd-resolucao p{flex:0 0 auto}

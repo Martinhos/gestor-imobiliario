@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 120,
+    data: '2026-12-17',
+    titulo: 'Ver a tua conta, num pedido',
+    seccoes: [
+      {
+        titulo: 'Pedidos de ajuda',
+        afeta: ['suporte'],
+        itens: [
+          'Quando a equipa precisar de ver a tua conta para resolver um pedido teu, pede-to nesse pedido. Recebes o pedido na app e por email, e autorizas ou recusas lá. A autorização vale enquanto o pedido estiver aberto, até 7 dias, e acaba logo quando o pedido fica concluído. Podes removê-la quando quiseres.',
+          'A Política de Privacidade diz-o nos pontos 3, 4, 5 e 7, e mostra no topo a data desta alteração.',
+        ],
+      },
+    ],
+  },
+  {
     v: 119,
     data: '2026-12-17',
     titulo: 'O back office no Samsung',
@@ -108,8 +123,8 @@ var AVISOS = [
         titulo: 'Pedidos de ajuda',
         afeta: ['suporte'],
         itens: [
-          'Podes autorizar a equipa a ver a tua conta durante 24 horas ou 7 dias, em Ajuda e sugestões ou num pedido teu, para te ajudar mais depressa. A equipa só vê, não muda nada, e tu vês quem viu e removes a autorização quando quiseres.',
-          'Quando autorizas a equipa, o suporte pode agora abrir a tua conta só para ler, durante 30 minutos de cada vez, para ver o que tu vês. Cada vez fica na lista «Quem da equipa viu a tua conta», e remover a autorização corta o acesso no mesmo instante.',
+          'A equipa pode pedir para ver a tua conta num pedido teu, para te ajudar mais depressa. Tu autorizas ou recusas nesse pedido. A equipa só vê, não muda nada, e tu vês quem viu e removes a autorização quando quiseres.',
+          'Quando autorizas a equipa num pedido, o suporte pode abrir a tua conta só para ler, durante 30 minutos de cada vez, para ver o que tu vês. Cada vez fica na lista «Quem da equipa viu a tua conta», e remover a autorização ou concluir o pedido corta o acesso no mesmo instante.',
         ],
       },
     ],

@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { paginaLegal, GUIAO_LEGAL } from '../worker/src/legal-vista.js';
 import { TERMS_VERSION } from '../worker/src/lib/http.js';
+import * as AUTZ from '../worker/src/lib/autorizacao-equipa.js';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const ler = (p) => fs.readFileSync(path.join(AQUI, '..', p), 'utf8');
@@ -55,6 +56,15 @@ describe('os documentos legais', () => {
       assert.ok(!/\d{4}-\d{2}-\d{2}/.test(texto), 'nenhuma data ISO no texto visível');
       assert.match(texto, /Em vigor desde \d{2}\/\d{2}\/\d{4}/, 'a data escrita como cá se escreve');
     });
+  });
+
+  test('a Política diz quando o texto mudou sem pedir nova aceitação, e o que mudou; os Termos não', () => {
+    const texto = L.privacidade.replace(/<[^>]+>/g, ' ');
+    const m = /Em vigor desde (\d{2})\/(\d{2})\/(\d{4})\. Última alteração: (\d{2})\/(\d{2})\/(\d{4})\./.exec(texto);
+    assert.ok(m, 'as duas datas, a da versão e a da última alteração');
+    assert.ok(m[6] + m[5] + m[4] > m[3] + m[2] + m[1], 'a alteração é depois da versão');
+    assert.match(texto, /Última alteração: [^.]+\.\s+A equipa só vê a tua conta com a tua autorização, dada num pedido de ajuda teu \(ponto 4\)\./);
+    assert.doesNotMatch(L.termos, /Última alteração/);
   });
 });
 
@@ -154,13 +164,30 @@ describe('a autorização da equipa para ver a conta, na Política (KAN-528)', (
   test('a finalidade e os fundamentos, com as referências por extenso', () => {
     assert.match(P, /Ver a tua conta para te ajudar com o que nos pediste/);
     assert.match(P, /artigo 6\.º, n\.º 1, alínea a\), do Regulamento Geral sobre a Proteção de Dados, o Regulamento \(UE\) 2016\/679/);
-    assert.match(P, /Guardar o registo da autorização e de quem viu a tua conta[\s\S]*artigo 6\.º, n\.º 1, alínea f\)[\s\S]*artigo 7\.º, n\.º 1/);
+    assert.match(P, /Guardar o registo dos pedidos da equipa para ver a tua conta, das tuas respostas e de quem a viu[\s\S]*artigo 6\.º, n\.º 1, alínea f\)[\s\S]*artigo 7\.º, n\.º 1/);
     assert.match(P, /dados que outra pessoa partilhou contigo[\s\S]*interesse legítimo de te ajudar/);
     assert.match(P, /A equipa vê só o que tu já vês na app\./);
   });
   test('um ano depois de acabar, e as cópias pela regra geral', () => {
-    assert.match(P, /ficam um ano depois de a autorização acabar \(por chegar ao fim do prazo ou por a removeres\)/);
+    assert.match(P, /Os pedidos da equipa para ver a tua conta, a tua resposta e a lista de quem a viu ficam um ano depois de cada pedido acabar \(por passarem os 7 dias, por recusares ou removeres a autorização, ou por o teu pedido de ajuda ficar concluído\)/);
     assert.match(P, /nas cópias de segurança, seguem a regra geral acima/);
     assert.match(P, /pontos 4 e 5\), e nunca para finalidades próprias/);
+  });
+  /* KAN-528 (2026-12-17): a autorização deixou de ser geral, dada na Ajuda
+     por 24 horas ou 7 dias; é pedida pela equipa num pedido da pessoa, e
+     vale enquanto o pedido estiver aberto, até 7 dias. A Política diz o
+     mesmo que o código (lib/autorizacao-equipa.js:PRAZO_MS, o gatilho
+     autorizacao_fim_do_pedido da migração 0043). */
+  test('por pedido, até 7 dias, e acaba quando o pedido fica concluído', () => {
+    const { PRAZO_MS } = AUTZ;
+    assert.equal(PRAZO_MS, 7 * 24 * 3600 * 1000);
+    assert.match(P, /só quando a equipa pede para a ver num pedido de ajuda teu e tu autorizas nesse pedido, em Ajuda e sugestões \(recebes o pedido da equipa na app e por email\)/);
+    assert.match(P, /até o pedido de ajuda ficar concluído ou até 7 dias depois de autorizares, o que vier primeiro/);
+    assert.match(P, /só o vê se a autorizares num pedido teu \(ponto 4\)/);
+    assert.match(P, /Quando removes a autorização, quando o teu pedido de ajuda fica concluído ou quando passam os 7 dias, quem estiver a ver a tua conta perde logo o acesso/);
+    assert.match(P, /só quando a equipa a pede num pedido de ajuda teu: o pedido de ajuda, quem da equipa pediu a autorização e quando, se autorizaste ou recusaste/);
+    assert.match(P, /está no pedido em que a deste, em Ajuda e sugestões, onde a removes/);
+    assert.doesNotMatch(P, /24 horas ou 7 dias/);
+    assert.doesNotMatch(P, /à tua escolha\)/);
   });
 });

@@ -930,7 +930,7 @@ function detalhePedido(d, tipo, comLista) {
   }
 
   return '<section class="card pd-det" aria-label="Pedido aberto">' + cab +
-    '<div class="pd-det-corpo"><div class="pd-fio">' + fio + categoria + decisao + resposta + '</div>' +
+    '<div class="pd-det-corpo"><div class="pd-fio">' + fio + categoria + decisao + (tecnico ? '' : blocoContaDoPedido(p, d.conta, q)) + resposta + '</div>' +
     (lado ? '<aside class="pd-lado">' + lado + '</aside>' : '') + '</div></section>';
 }
 
@@ -1415,20 +1415,23 @@ function verPessoa(id) {
   }).catch(falha);
 }
 
-/* O cartão «Ver a conta» da ficha (KAN-527): a autorização da pessoa (até
-   quando, ou que não há), o botão que abre a conta só de leitura (ativo só
-   com o papel certo e a autorização em vigor; senão, a frase diz porquê) e
-   as vistas, com o motivo e o pedido, que são só da equipa.
-   Recebe: q — a ficha; l — o d.leitura do servidor ({ autorizacao, vistas,
+/* O cartão «Ver a conta» da ficha (KAN-527, KAN-528): as autorizações em
+   vigor, uma por pedido (o pedido e até quando), o botão que abre a conta
+   (ativo só com o papel certo e uma autorização em vigor; senão, a frase diz
+   porquê) e as vistas, com o motivo e o pedido, que são só da equipa.
+   Recebe: q — a ficha; l — o d.leitura do servidor ({ autorizacoes, vistas,
    pode, porque }); pedidos — os pedidos da pessoa (para o nome de cada um).
    Devolve: string HTML com o cartão ('' sem l). */
 function cartaoLeitura(q, l, pedidos) {
   if (!l) return '';
-  fichaLeitura = { id: q.id, pedidos: pedidos || [] };
-  var a = l.autorizacao;
+  var as = l.autorizacoes || [];
+  fichaLeitura = { id: q.id, autorizacoes: as };
   var nomes = {};
   (pedidos || []).forEach(function (p) { nomes[p.id] = p.subject; });
-  var estado = a ? badge('ok', 'Autorizada até ' + data(a.expiraAt)) : badge('wa', 'Sem autorização');
+  var estado = as.length ? badge('ok', as.length === 1 ? 'Autorizada até ' + data(as[0].expiraAt) : as.length + ' pedidos autorizados') : badge('wa', 'Sem autorização');
+  var lista = as.map(function (a) {
+    return '<p class="linha sub n">Pedido «' + esc(cortarTexto(a.assunto || nomes[a.pedidoId] || a.pedidoId, 60)) + '» · até ' + data(a.expiraAt) + '</p>';
+  }).join('');
   var vistas = (l.vistas || []).slice(0, 10).map(function (v) {
     var fim = v.fimAt ? hora(v.fimAt) : 'aberta';
     var ped = v.pedidoId ? ' · pedido «' + esc(nomes[v.pedidoId] || v.pedidoId) + '»' : '';
@@ -1437,32 +1440,35 @@ function cartaoLeitura(q, l, pedidos) {
   }).join('');
   return '<section class="card card-pad leitura-cartao" aria-labelledby="titLeitura">' +
     '<div class="card-tit-linha"><h2 id="titLeitura" class="card-tit">Ver a conta</h2>' + estado + '</div>' +
-    '<p class="sub">Abre a app desta pessoa como ela a vê, durante 30 minutos. Podes experimentar mudanças: ficam só na tua janela e ela não as vê. Pede o motivo, e ela vê o teu nome na lista dela.</p>' +
+    '<p class="sub">Abre a app desta pessoa como ela a vê, durante 30 minutos, com a autorização que ela te deu num pedido. Podes experimentar mudanças: ficam só na tua janela e ela não as vê. Pede o motivo, e ela vê o teu nome na lista dela.</p>' +
+    lista +
     '<button type="button" class="btn lista"' + (l.pode ? comAcao('verContaComoPessoa', [q.id]) : ' disabled aria-describedby="leituraPorque"') + '>Ver a conta como a pessoa</button>' +
     (l.pode ? '' : '<p class="sub" id="leituraPorque">' + esc(l.porque) + '</p>') +
     '<h3 class="lbl">Vistas da equipa</h3>' + (vistas || '<p class="sub">Ninguém da equipa viu esta conta.</p>') +
     '</section>';
 }
 
-// a pessoa da ficha aberta e os pedidos dela, para a janela de «Ver a conta como a pessoa»
+// a pessoa da ficha aberta e as autorizações dela, para a janela de «Ver a conta como a pessoa»
 var fichaLeitura = null;
 
-/* Abre a janela de «Ver a conta como a pessoa»: o motivo (obrigatório, como
-   nas ações de conta) e o pedido a que responde, entre os da pessoa, ou
-   nenhum. Ao confirmar, a janela nova abre-se logo (no gesto, antes de
-   esperar pelo servidor: depois de um await os browsers bloqueiam-na) e só
-   depois vai para o bilhete; se o servidor recusar, fecha-se e o erro fica
-   na janela.
-   Recebe: id — o id da conta.
+/* Abre a janela de «Ver a conta como a pessoa»: o pedido a que responde,
+   entre os que ela autorizou (o primeiro escolhido; a autorização é desse
+   pedido, KAN-528), e o motivo (obrigatório, como nas ações de conta). Ao
+   confirmar, a janela nova abre-se logo (no gesto, antes de esperar pelo
+   servidor: depois de um await os browsers bloqueiam-na) e só depois vai
+   para o bilhete; se o servidor recusar, fecha-se e o erro fica na janela.
+   Recebe: id — o id da conta; pedidoId (opcional) — só este pedido (o
+   «Ver a conta» do pedido aberto).
    Devolve: nada — abre a janela. */
-function verContaComoPessoa(id) {
-  var pedidos = fichaLeitura && fichaLeitura.id === id ? fichaLeitura.pedidos : [];
-  var opcoes = [{ valor: '', rotulo: 'Nenhum pedido' }].concat(pedidos.map(function (p) {
-    return { valor: String(p.id), rotulo: cortarTexto(p.subject || 'Sem assunto', 60) + ' · ' + dia(p.created_at) };
-  }));
+function verContaComoPessoa(id, pedidoId) {
+  var as = fichaLeitura && fichaLeitura.id === id ? fichaLeitura.autorizacoes : [];
+  if (pedidoId) as = as.filter(function (a) { return a.pedidoId === pedidoId; });
+  var opcoes = as.map(function (a) {
+    return { valor: String(a.pedidoId), rotulo: cortarTexto(a.assunto || 'Sem assunto', 60) + ' · até ' + data(a.expiraAt) };
+  });
   var q = fichaVista && fichaVista.id === id ? fichaVista : { id: id };
   formulario('Ver a conta como a pessoa', [
-    { nome: 'pedido', rotulo: 'Pedido a que respondes', tipo: 'escolha', obrigatorio: false, opcoes: opcoes },
+    { nome: 'pedido', rotulo: 'Pedido a que respondes', tipo: 'escolha', opcoes: opcoes, ajuda: 'Só os pedidos em que a pessoa autorizou.' },
     CAMPO_MOTIVO,
   ], function (v) {
     var janela = null;
@@ -1476,15 +1482,81 @@ function verContaComoPessoa(id) {
         } else {
           avisar('Fechaste a janela nova antes de a conta abrir. A vista fica no rasto e fecha sozinha.', 'erro');
         }
-        verPessoa(id);
+        if (pedidoId) verPedido(pedidoId); else verPessoa(id);
       }, function (e) {
         if (!janela.closed) janela.close();
         throw e;
       });
   }, {
-    texto: 'Abre a app de ' + nomeDe(q) + ' numa janela nova, durante 30 minutos. O que mudares lá fica só nessa janela. Fica no rasto com o motivo, e a pessoa vê o teu nome na lista dela.',
+    texto: 'Abre a app de ' + nomeDe(q) + ' numa janela nova, durante 30 minutos. O que mudares lá fica só nessa janela. Fica no rasto com o motivo e o pedido, e a pessoa vê o teu nome na lista dela.',
     botao: 'Abrir a conta',
   });
+}
+
+/* O bloco «A conta da pessoa» de um pedido aberto (KAN-528): o estado do
+   pedido de autorização num selo (à espera da pessoa, aceite até…,
+   recusado, acabou), «Pedir para ver a conta» quando se pode, ou a frase do
+   porquê, e «Ver a conta» com ela em vigor.
+   Recebe: p — o pedido; c — o d.conta do servidor ({ estado, pedidaAt,
+   pedidaNome, aceiteAt, expiraAt, fimAt, fimMotivo, pode, porque, podeVer });
+   q — a ficha de quem escreveu.
+   Devolve: string HTML com o bloco ('' sem c). */
+function blocoContaDoPedido(p, c, q) {
+  if (!c) return '';
+  var selo = {
+    nenhum: '',
+    pedida: badge('wa', 'À espera da pessoa'),
+    'em-vigor': badge('ok', 'Aceite até ' + data(c.expiraAt)),
+    recusada: badge('dg', 'Recusado'),
+    acabou: badge('', 'Acabou'),
+  }[c.estado] || '';
+  var linha = '';
+  if (c.estado === 'pedida') linha = 'Pedido por ' + esc(c.pedidaNome || 'alguém da equipa') + ' a ' + data(c.pedidaAt) + '. A pessoa recebeu-o na app e por email.';
+  else if (c.estado === 'em-vigor') linha = 'A pessoa autorizou a ' + data(c.aceiteAt) + '. Vale até ' + data(c.expiraAt) + ', ou até o pedido ficar concluído.';
+  else if (c.estado === 'recusada') linha = 'A pessoa recusou a ' + data(c.fimAt) + '. Podes pedir outra vez, se for mesmo preciso.';
+  else if (c.estado === 'acabou') linha = 'Acabou a ' + data(c.fimAt) + ({ removida: ', quando a pessoa removeu a autorização', pedido: ', quando o pedido ficou concluído' }[c.fimMotivo] || '') + '.';
+  else linha = 'Para ver a conta, pede autorização à pessoa: ela recebe o pedido na app e por email, e autoriza ou recusa aqui. Vale enquanto o pedido estiver aberto, até 7 dias.';
+  var botao = '';
+  if (c.podeVer && q && !q.desconhecido) botao = '<button type="button" class="btn"' + comAcao('verContaDoPedido', [q.id, p.id]) + '>Ver a conta</button>';
+  else if (c.pode) botao = '<button type="button" class="btn"' + comAcao('pedirConta', [p.id]) + '>Pedir para ver a conta</button>';
+  return '<div class="pd-conta"><p><span class="pd-decisao-tit">A conta da pessoa</span> ' + selo + '</p>' +
+    '<p class="sub">' + linha + '</p>' +
+    (botao ? '<div class="pd-decisao-botoes">' + botao + '</div>'
+      : (c.porque && c.estado !== 'pedida' && c.estado !== 'em-vigor' ? '<p class="sub">' + esc(c.porque) + '</p>' : '')) +
+    '</div>';
+}
+
+/* «Pedir para ver a conta» num pedido aberto: confirma (o que a pessoa
+   recebe e quanto tempo vale) e pede no servidor; depois reabre o pedido,
+   com o estado novo.
+   Recebe: id — o id do pedido.
+   Devolve: nada — abre a janela. */
+function pedirConta(id) {
+  formulario('Pedir para ver a conta', [], function () {
+    return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/pedir-conta', {})
+      .then(function () { avisar('Pedido enviado. A pessoa responde no pedido, na app.'); verPedido(id); });
+  }, {
+    texto: 'A pessoa recebe o pedido na app e por email, e autoriza ou recusa neste pedido. Se autorizar, podes ver a conta durante até 7 dias, ou até o pedido ficar concluído. Fica no rasto com o teu nome.',
+    botao: 'Pedir',
+  });
+}
+
+/* «Ver a conta» no pedido aberto, com a autorização dele em vigor: vai buscar
+   a ficha (as autorizações em vigor) e abre a mesma janela da ficha, só com
+   este pedido.
+   Recebe: uid — o id da conta; pedidoId — o id do pedido.
+   Devolve: nada — abre a janela, ou avisa do erro. */
+function verContaDoPedido(uid, pedidoId) {
+  pedir('/api/equipa/pessoas/' + encodeURIComponent(uid)).then(function (d) {
+    fichaLeitura = { id: uid, autorizacoes: (d.leitura && d.leitura.autorizacoes) || [] };
+    fichaVista = d.quem || { id: uid };
+    if (!fichaLeitura.autorizacoes.some(function (a) { return a.pedidoId === pedidoId; })) {
+      avisar('A autorização deste pedido acabou entretanto.', 'erro');
+      verPedido(pedidoId);
+      return;
+    }
+    verContaComoPessoa(uid, pedidoId);
+  }).catch(function (e) { avisar(e.message, 'erro'); });
 }
 
 // corta um texto a n caracteres, com reticências
@@ -2747,8 +2819,8 @@ var ACOES_RASTO = {
   'CW.novFechar': 'Continuar', 'CW.atualizarAgora': 'Atualizar agora', fecharFaixaAtualizar: 'Depois',
   'CW.newTicket': 'Novo pedido', 'CW.ticketTipo': 'Escolher o tipo de pedido', 'CW.sendTicket': 'Enviar',
   'CW.ticketsDeNovo': 'Tentar de novo', 'CW.perguntaAbrir': 'Abrir uma pergunta frequente', 'CW.pedidoAbrir': 'Abrir um pedido',
-  'CW.autorizacaoAbrir': 'Autorizar a equipa a ver a minha conta', 'CW.autorizacaoPrazo': 'Escolher o prazo da autorização',
-  'CW.autorizacaoDar': 'Autorizar', 'CW.autorizacaoRemover': 'Remover a autorização',
+  'CW.autorizacaoAceitar': 'Autorizar a equipa a ver a conta', 'CW.autorizacaoRecusar': 'Recusar que a equipa veja a conta',
+  'CW.autorizacaoRemover': 'Remover a autorização',
   'CW.autorizacaoDeNovo': 'Tentar de novo',
   rstResponder: 'Aceitar ou Recusar o rasto', qaEnviar: 'Enviar ticket', qaGravidade: 'Escolher a gravidade',
   qaRemoverImagem: 'Remover a imagem', qaNovoTicket: 'Novo ticket', qaCarregarDeNovo: 'Tentar de novo',
@@ -3725,6 +3797,8 @@ var ACOES = {
   verPessoa: function (d) { verPessoa(d.arg); },
   acaoConta: function (d) { acaoConta(d.arg, d.arg2); },
   verContaComoPessoa: function (d) { verContaComoPessoa(d.arg); },
+  verContaDoPedido: function (d) { verContaDoPedido(d.arg, d.arg2); },
+  pedirConta: function (d) { pedirConta(d.arg); },
   mudarServico: function (d) { mudarServico(d.arg, d.arg2, d.arg3 === 'ligar'); },
   confirmarServico: function (d) { mudarServico(d.arg, d.arg2, false, true); },
   cancelarServico: function () { var a = el('svAviso'); if (a) a.remove(); },

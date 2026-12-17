@@ -41,6 +41,14 @@
      chamar: este ficheiro é lido também pela página /termos e /privacidade do
      worker, worker/src/legal-vista.js, sem a app carregada). */
   var DATA = VERSION.slice(8, 10) + '/' + VERSION.slice(5, 7) + '/' + VERSION.slice(0, 4);
+  /* A última vez que o texto da Política mudou sem pedir de novo a aceitação
+     (a VERSION fica: a finalidade, o fundamento e a conservação são os mesmos).
+     Quem a relê tem de ver que mudou (o verificador legal do KAN-528, WP260
+     pontos 29 a 31). Sobe com cada mudança do texto que não mexe na VERSION. */
+  var ALTERADA = '2026-12-17';
+  var DATA_ALTERADA = ALTERADA.slice(8, 10) + '/' + ALTERADA.slice(5, 7) + '/' + ALTERADA.slice(0, 4);
+  // o que mudou nessa data, numa frase, logo a seguir à data
+  var O_QUE_MUDOU = 'A equipa só vê a tua conta com a tua autorização, dada num pedido de ajuda teu (ponto 4).';
 
   // monta a identificação com o que estiver preenchido, sem linhas vazias
   var ident = function () {
@@ -175,7 +183,9 @@
   /* ------------------- POLÍTICA DE PRIVACIDADE ------------------- */
 
   var PRIVACIDADE =
-    p('<b>Em vigor desde ' + DATA + '.</b> Esta política explica que dados pessoais tratamos, porquê, ' +
+    p('<b>Em vigor desde ' + DATA + '.' + (ALTERADA > VERSION ? ' Última alteração: ' + DATA_ALTERADA + '.' : '') + '</b> ' +
+      (ALTERADA > VERSION ? O_QUE_MUDOU + ' ' : '') +
+      'Esta política explica que dados pessoais tratamos, porquê, ' +
       'durante quanto tempo e que direitos tens.') +
 
     h('1. Responsável pelo tratamento') +
@@ -204,9 +214,10 @@
       'guardados (ponto 13).',
       '<b>Rasto de utilização</b>, só se aceitares: onde tocas e o que abres na app e em rendorium.com, ' +
       'debaixo de um identificador sem nome. Nunca o que escreves. Está explicado no ponto 12.',
-      '<b>Autorização à equipa para ver a tua conta</b>, só se a deres: quando autorizaste, até quando vale, ' +
-      'quando a removeste e, cada vez que alguém da equipa vê a tua conta, o nome dessa pessoa, a hora a que ' +
-      'entrou e a hora a que saiu e o motivo que a equipa registou.',
+      '<b>Autorização à equipa para ver a tua conta</b>, só quando a equipa a pede num pedido de ajuda teu: o ' +
+      'pedido de ajuda, quem da equipa pediu a autorização e quando, se autorizaste ou recusaste e quando, até quando vale, quando acabou e ' +
+      'porquê e, cada vez que alguém da equipa vê a tua conta, o nome dessa pessoa, a hora a que entrou e a hora ' +
+      'a que saiu e o motivo que a equipa registou.',
     ]) +
 
     h('4. Para quê e com que fundamento') +
@@ -226,8 +237,10 @@
       'nas Definições) — execução do contrato. Comunicações de marketing, se as houver, só com o teu consentimento.',
       '<b>Perceber o que é difícil de usar e melhorar a app e a página</b> (o rasto de utilização do ' +
       'ponto 12) — o teu consentimento, que podes retirar quando quiseres.',
-      '<b>Ver a tua conta para te ajudar com o que nos pediste</b>, só quando o autorizas em <b>Ajuda e sugestões</b> ' +
-      'e enquanto a autorização vale (24 horas ou 7 dias, à tua escolha) — o teu consentimento (artigo 6.º, ' +
+      '<b>Ver a tua conta para te ajudar com o que nos pediste</b>, só quando a equipa pede para a ver num pedido de ' +
+      'ajuda teu e tu autorizas nesse pedido, em <b>Ajuda e sugestões</b> (recebes o pedido da equipa na app e por ' +
+      'email), e só enquanto a autorização vale: até o pedido de ajuda ficar concluído ou até 7 dias depois de ' +
+      'autorizares, o que vier primeiro — o teu consentimento (artigo 6.º, ' +
       'n.º 1, alínea a), do Regulamento Geral sobre a Proteção de Dados, o Regulamento (UE) 2016/679), que podes ' +
       'retirar a qualquer momento ao remover a autorização, sem afetar o que foi feito antes. Se não autorizares, ' +
       'respondemos na mesma ao teu pedido, com o que nos contares. A equipa vê só o que tu já vês na app. Quanto ' +
@@ -235,8 +248,8 @@
       'só para te ajudar. Se o que vês incluir dados que outra pessoa partilhou contigo (um imóvel em ' +
       'compropriedade, por exemplo), vemo-los com as mesmas regras e só para responder ao teu pedido, com base no ' +
       'interesse legítimo de te ajudar (artigo 6.º, n.º 1, alínea f), do mesmo Regulamento).',
-      '<b>Guardar o registo da autorização e de quem viu a tua conta</b> durante um ano depois de a autorização ' +
-      'acabar (ponto 7), para poderes ver quem a viu e para podermos provar, se for preciso, que só entrámos com a ' +
+      '<b>Guardar o registo dos pedidos da equipa para ver a tua conta, das tuas respostas e de quem a viu</b> ' +
+      'durante um ano depois de cada pedido acabar (ponto 7), para poderes ver quem a viu e para podermos provar, se for preciso, que só entrámos com a ' +
       'tua autorização — o nosso interesse legítimo e o teu (artigo 6.º, n.º 1, alínea f), do Regulamento Geral ' +
       'sobre a Proteção de Dados) e o dever de demonstrar o consentimento (artigo 7.º, n.º 1, do mesmo Regulamento).',
     ]) +
@@ -264,11 +277,11 @@
       'propostas de quotas por responder; quantos imóveis e registos tens, quando mexeste neles pela última vez e ' +
       'a versão da app que usas; os serviços que tens ligados; e os limites de tentativas que atingiste. O que ' +
       'tens dentro da app — os imóveis, os contratos, os movimentos, os documentos e o teu perfil — só o vê se a ' +
-      'autorizares (ponto 4), e só enquanto a autorização vale. Entram apenas pessoas da equipa de suporte ou que ' +
+      'autorizares num pedido teu (ponto 4), e só enquanto a autorização vale. Entram apenas pessoas da equipa de suporte ou que ' +
       'gerem o serviço, vinculadas a sigilo, e só para ler: não podem mudar nem apagar nada, nem ver a tua ' +
       'palavra-passe, que nunca guardamos em texto. Cada entrada fica registada, com o nome de quem entrou e a ' +
-      'hora, numa lista que vês na Ajuda. Se removeres a autorização, quem estiver a ver a tua conta perde logo ' +
-      'o acesso. Fora disto, só acedemos diretamente à base de dados quando é preciso para manter o serviço a ' +
+      'hora, numa lista que vês na Ajuda. Quando removes a autorização, quando o teu pedido de ajuda fica ' +
+      'concluído ou quando passam os 7 dias, quem estiver a ver a tua conta perde logo o acesso. Fora disto, só acedemos diretamente à base de dados quando é preciso para manter o serviço a ' +
       'funcionar e seguro, ou por obrigação legal.') +
     p('Se criares a ligação do calendário do telemóvel (Definições), quem tiver essa ligação vê o que ' +
       'escolheres que ela leve: as tuas tarefas por cumprir com dia (o nome da tarefa, o do imóvel ou do ' +
@@ -295,8 +308,9 @@
       'finalidade.',
       'O rasto de utilização apaga-se ao fim de <b>90 dias</b>, logo que o recusares e logo que apagares a ' +
       'conta. As cópias de segurança não o levam.',
-      'A autorização à equipa e a lista de quem viu a tua conta ficam <b>um ano</b> depois de a autorização ' +
-      'acabar (por chegar ao fim do prazo ou por a removeres) e depois apagam-se, para poderes ver quem a viu e ' +
+      'Os pedidos da equipa para ver a tua conta, a tua resposta e a lista de quem a viu ficam <b>um ano</b> ' +
+      'depois de cada pedido acabar (por passarem os 7 dias, por recusares ou removeres a autorização, ou por o ' +
+      'teu pedido de ajuda ficar concluído) e depois apagam-se, para poderes ver quem a viu e ' +
       'para podermos provar que só entrámos com a tua autorização. Saem logo que apagares a conta; nas cópias de ' +
       'segurança, seguem a regra geral acima.',
     ]) +
@@ -306,8 +320,8 @@
       'do tratamento, <b>portabilidade</b> e <b>oposição</b>, e retirar consentimentos a qualquer momento. ' +
       'Na prática, a aplicação já te dá dois destes diretamente: podes exportar tudo em ' +
       '<b>Definições → Importar e cópias</b> e apagar a conta em <b>Definições → Segurança</b>. A autorização ' +
-      'à equipa para ver a tua conta, e quem a viu, estão em <b>Ajuda e sugestões</b>, onde a removes quando ' +
-      'quiseres.') +
+      'à equipa para ver a tua conta está no pedido em que a deste, em <b>Ajuda e sugestões</b>, onde a removes ' +
+      'quando quiseres, e quem a viu está na mesma página.') +
     p('Para os restantes, escreve para ' + EMAIL + '. Se entenderes que os teus dados não estão a ser ' +
       'tratados corretamente, podes reclamar junto da <b>Comissão Nacional de Proteção de Dados</b> ' +
       '(cnpd.pt).') +

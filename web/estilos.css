@@ -4576,9 +4576,11 @@ button.aj-pedido>.aj-resposta{display:-webkit-box;-webkit-box-orient:vertical;-w
 .aj-rodape{margin:10px 0 0;text-align:center}
 .aj-rodape a{color:var(--accent-text)}
 
-/* ---- cloud/ajuda.js — a equipa vê a conta, com autorização (KAN-528) ----
+/* ---- cloud/ajuda.js — a equipa vê a conta, com autorização num pedido (KAN-528) ----
    O estado lê-se pela cor da frente: «Autorizada» a verde no texto, que o
-   escuro forçado não apaga. Na ficha de um pedido o bloco vem sem cartão. */
+   escuro forçado não apaga, e a marca do pedido na linha com o texto e o
+   contorno cobalto (âmbar à espera da pessoa). Na ficha de um pedido o bloco
+   vem sem cartão; o do pedido da equipa à espera leva um contorno. */
 .card.az-cartao{display:grid;gap:10px;padding:14px}
 .az-estado{margin:0;font-size:15px;line-height:1.45}
 .az-on{color:var(--in);font-weight:650}
@@ -4592,12 +4594,15 @@ button.aj-pedido>.aj-resposta{display:-webkit-box;-webkit-box-orient:vertical;-w
 .az-lista{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
 .az-lista .num{font-variant-numeric:tabular-nums}
 .az-sem{margin:0}
-.az-form{display:grid;gap:12px}
+.az-pedido{display:grid;gap:10px;padding:12px;border:1px solid var(--warn);border-radius:12px}
+.az-pedido>.flabel{margin:0;color:var(--ink);font-weight:650}
+.az-pedido>.az-botoes{margin-top:0}
+button.aj-pedido>.az-marca{display:inline-block;justify-self:start;margin-top:2px;padding:2px 8px;border:1px solid var(--accent-text);border-radius:999px;color:var(--accent-text);font-size:13px;font-weight:600;line-height:1.4}
+button.aj-pedido>.az-marca-pede{border-color:var(--warn);color:var(--ink)}
 .az-regras{margin:0;padding:12px 14px 12px 30px;border-radius:12px;background:var(--chip);color:var(--muted);font-size:14px;line-height:1.5;display:grid;gap:6px}
 .az-regras b{color:var(--ink);font-weight:600}
 .az-regras a{color:var(--accent-text);font-weight:600}
-#az_e:empty{display:none}
-@media(pointer:coarse){.az-botoes .btn.sm,.segm.az-prazo>button{min-height:44px}}
+@media(pointer:coarse){.az-botoes .btn.sm{min-height:44px}}
 
 /* ---- cloud/ajuda.js:CW.newTicket — o pedido ao suporte (M-NovoPedido) ----
    O contador de caracteres fica no canto do rótulo, fora dele (não entra no

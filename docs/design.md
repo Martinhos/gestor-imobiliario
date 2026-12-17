@@ -7175,38 +7175,44 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
   página delas (partilha.js:vFaq), cada uma a abrir no sítio, com
   aria-expanded (partilha.js:perguntaHtml, partilha.js:CW.perguntaAbrir).
 - «A equipa e a tua conta» (ajuda.js:autorizacaoNaAjuda), na Ajuda depois de
-  «Os teus pedidos»: um cartão com o estado e um botão
-  (ajuda.js:blocoDaAutorizacao). Sem autorização, a frase «Se precisares de
-  ajuda com os teus dados, podes deixar a equipa ver a tua conta durante um
-  tempo, só para ler.» e «Autorizar a equipa a ver a minha conta». Com ela,
-  «Autorizada até sábado, 19/12, 10:40» (o «Autorizada» a verde, --in, na cor
-  do texto, que o escuro forçado não apaga), «A equipa pode ver tudo o que
-  tens na app, só para ler.» e «Remover a autorização», que remove logo, sem
-  perguntar (não se perde nada e autorizar de novo é um toque). Por baixo,
-  «Quem da equipa viu a tua conta»: «Vista por Ana (equipa) a 12/12, 10:40»,
-  da mais recente para trás, as últimas 50; sem vistas, «Ninguém da equipa viu
-  a tua conta.». O motivo que a equipa escreve não aparece. Antes de o
-  servidor responder não afirma nada (a espera da casa), e uma falha diz-se
-  com «Tentar de novo». Lê-se de novo a cada entrada na Ajuda passado um
-  minuto. Uma autorização que expira com a página aberta deixa de se dizer
-  autorizada (o relógio do aparelho).
-- «Autorizar» abre a janela «Autorizar a equipa»
-  (ajuda.js:CW.autorizacaoAbrir): «Durante quanto tempo», num segmentado de 24
-  horas e 7 dias, com as 24 horas escolhidas ao abrir (o mais curto); e uma
-  caixa que abre com «Para quê» (só para ajudar com o que a pessoa pediu na
-  Ajuda, com a ligação à Política de Privacidade, pontos 4, 5 e 7), o que a
+  «Os teus pedidos»: um cartão sem botão, com a frase «A equipa só vê a tua
+  conta com a tua autorização, dada num pedido teu: a equipa pede no pedido,
+  e tu autorizas ou recusas lá. Vale enquanto o pedido estiver aberto, até 7
+  dias.» e, por baixo, «Quem da equipa viu a tua conta»: «Vista por Ana
+  (equipa) a 12/12, 10:40», da mais recente para trás, as últimas 50; sem
+  vistas, «Ninguém da equipa viu a tua conta.». O motivo que a equipa escreve
+  não aparece. Antes de o servidor responder não afirma nada (a espera da
+  casa), e uma falha diz-se com «Tentar de novo». A autorização geral (24
+  horas ou 7 dias, sem pedido) acabou a 2026-12-17 (KAN-528).
+- A equipa pede num pedido, e é na ficha desse pedido
+  (ajuda.js:corpoDoPedidoAjuda, ajuda.js:blocoDaAutorizacao) que a pessoa
+  responde. À espera, logo a seguir ao assunto, num bloco com contorno âmbar:
+  «A equipa pede para ver a tua conta para resolver este pedido», o que a
   equipa vê (tudo, só para ler), o que não pode (mudar, apagar, ver a
-  palavra-passe) e que cada entrada fica na lista. Só o botão «Autorizar»
-  autoriza; o erro do servidor fica na janela. Com sucesso, o aviso
-  «Autorizada até quarta-feira, 23/12, 14:26.».
-- A ficha de um pedido (ajuda.js:corpoDoPedidoAjuda) tem o mesmo bloco, «A
-  equipa e a tua conta», por baixo das respostas, num pedido em curso e em
-  qualquer pedido enquanto a autorização vale (para a remover de lá). O rodapé
-  continua só com «Fechar».
+  palavra-passe), quanto tempo («enquanto este pedido estiver aberto, até 7
+  dias»), que cada entrada fica na lista, a ligação à Política de Privacidade
+  (pontos 4, 5 e 7), e «Recusar» e «Autorizar» (ajuda.js:CW.autorizacaoRecusar,
+  ajuda.js:CW.autorizacaoAceitar). Nenhum pergunta antes: o bloco já disse
+  tudo. Autorizada, no fim da ficha: «Autorizada até sábado, 19/12, 10:40, ou
+  até este pedido ficar concluído» (o «Autorizada» a verde, --in, na cor do
+  texto, que o escuro forçado não apaga) e «Remover a autorização»
+  (ajuda.js:CW.autorizacaoRemover), que remove logo. Recusada ou acabada,
+  uma frase, só enquanto o pedido está aberto. O rodapé continua só com
+  «Fechar». O erro do servidor vai para o aviso e o estado lê-se de novo.
+- Na lista «Os teus pedidos», a linha de um pedido com a equipa à espera leva
+  a marca «A equipa pede para ver a tua conta» (contorno âmbar), e a de um
+  autorizado «A equipa pode ver a tua conta até …» (contorno cobalto)
+  (ajuda.js:marcaDaAutorizacao). É assim que a pessoa recebe o pedido na app.
+- O email «A equipa pede para ver a tua conta» (correio.js:cartaPedidoVerConta)
+  abre a app com ?pedido=<id>: a chave sai do endereço, fica na sessão do
+  browser, sobrevive a entrar, e a Ajuda abre com esse pedido à frente quando
+  os pedidos chegam (ajuda.js:ajPedidoDoEndereco, ajuda.js:ajTentarPedido).
+- Uma autorização ou um pedido à espera cujo prazo passa com a página aberta
+  deixa de se dizer em vigor (o relógio do aparelho, ajuda.js:autorizacaoDoPedido).
 - As datas da autorização escrevem-se «sábado, 19/12, 10:40» e as das vistas
   «12/12, 10:40», com o ano só quando não é o deste ano
   (ajuda.js:diaEHoraDaAutorizacao).
-- No dedo, os botões do cartão e o segmentado do prazo têm 44px (estilos.css:.az-botoes).
+- No dedo, os botões do bloco têm 44px (estilos.css:.az-botoes).
 - O pedido ao suporte (ajuda.js:CW.newTicket, M-NovoPedido) é uma janela com
   o tipo num segmentado, que troca os textos sem apagar o que se escreveu
   (ajuda.js:CW.ticketTipo), os contadores de caracteres fora do rótulo, e os
@@ -8885,31 +8891,48 @@ leitura, e acrescenta-se alguma coisa respondendo ao próprio email, que vai
 ao suporte (o reply_to e o rodapé correio.js:RODAPE_PEDIDO). Nenhum promete
 responder na app.
 
-A autorização da equipa para ver a conta (KAN-528, migração 0040): uma linha
-por gesto em autorizacoes_equipa, e só uma em vigor por conta; autorizar de
-novo fecha a anterior e abre outra com o prazo a contar desse momento, nunca
-soma prazos; não há autorização por omissão nem prolongamento automático.
-Remover fecha a autorização e as vistas abertas dela no mesmo instante. Cada
-entrada da equipa é uma linha em vistas_equipa, com o nome de quem entrou
-nesse momento. O contrato para a vista só de leitura (KAN-527) é o de
-lib/autorizacao-equipa.js: autorizacaoAtiva, abrirVista (só abre com a
-autorização em vigor dessa conta), vistaEmCurso (a perguntar a cada pedido) e
-fecharVista. As rotas da pessoa são GET, POST ({ prazo: '24h' | '7d' }) e
-DELETE em /api/conta/autorizacao-equipa (rotas/autorizacao.js), da conta da
-sessão, com os travões autzl: (120 leituras por hora) e autz: (20 escritas por
+A autorização da equipa para ver a conta (KAN-528, migrações 0040 e 0043) é
+por pedido. Só o suporte e o master pedem (no dev, só o master), num pedido de
+ajuda de uma pessoa por concluir, de uma conta nem apagada nem suspensa
+(equipa-api.js, POST /api/equipa/pedidos/<id>/pedir-conta): a auditoria
+conta.pedir com o id do pedido, o travão autzp: (3 por conta em 24 horas, com
+ticket de segurança), a linha em autorizacoes_equipa com o pedido e quem
+pediu, e o email à pessoa. Um pedido à espera vale 7 dias sem resposta. A
+pessoa autoriza ou recusa no pedido (POST /api/conta/autorizacao-equipa/<pedido>
+{ resposta: 'autorizar' | 'recusar' }) e remove (DELETE no mesmo caminho);
+autorizada, vale 7 dias a contar de autorizar
+(lib/autorizacao-equipa.js:PRAZO_MS), e só enquanto o pedido estiver aberto:
+concluir o pedido por qualquer caminho (o back office, o bot, o
+scripts/ticket.mjs) acaba com ela pelo gatilho autorizacao_fim_do_pedido, e o
+back office fecha logo as vistas abertas desse pedido, com a hora do fecho.
+Reabrir não a traz de volta; a equipa pede outra vez. Uma de cada vez por
+pedido; vários pedidos, várias autorizações. O POST e o DELETE sem pedido dão
+410, e a migração 0043 acabou as autorizações gerais que ainda valiam. O
+contrato para a vista (KAN-527) é o de lib/autorizacao-equipa.js:
+autorizacaoAtiva (com o pedido), autorizacoesAtivas, abrirVista (só abre com
+uma autorização de pedido em vigor), vistaEmCurso e fecharVista. O GET da
+pessoa dá o estado de cada pedido (à espera, em vigor, recusada, acabou) e as
+vistas. Travões: autzl: (120 leituras por hora) e autz: (20 respostas por
 hora). Saem com a conta (lib/acesso.js:purgarConta) e um ano depois de a
-autorização acabar (lib/autorizacao-equipa.js:podarAutorizacoes).
+autorização acabar (lib/autorizacao-equipa.js:podarAutorizacoes), e com elas
+as linhas conta.pedir da auditoria, também as das tentativas que o travão
+recusou: a auditoria vem antes do travão, para quem tentou ficar no rasto.
 
 Ver a conta só para ler (KAN-527, migração 0042), a vista da equipa.
 
-**Abrir.** O suporte e o master veem a conta de uma pessoa como ela a vê, só
-para ler, enquanto a autorização dela vale (no dev, só o master).
-- Na ficha da pessoa, o cartão «Ver a conta» mostra a autorização (até quando,
-  ou que não há), o botão «Ver a conta como a pessoa» e as vistas da equipa
-  com o motivo e o pedido.
-- O botão desligado diz porquê numa frase.
-- Carregar pede o pedido a que se responde (os da pessoa, ou «Nenhum pedido»)
-  e o motivo, obrigatório, com 5 caracteres ou mais.
+**Abrir.** O suporte e o master veem a conta de uma pessoa como ela a vê,
+enquanto a autorização que ela deu num pedido vale (no dev, só o master).
+- No pedido, o bloco «A conta da pessoa» (equipa-guiao.js:blocoContaDoPedido)
+  diz o estado num selo («À espera da pessoa», «Aceite até …», «Recusado»,
+  «Acabou») e tem «Pedir para ver a conta» (equipa-guiao.js:pedirConta) ou,
+  em vigor, «Ver a conta».
+- Na ficha da pessoa, o cartão «Ver a conta» mostra as autorizações em vigor
+  (o pedido e até quando), o botão «Ver a conta como a pessoa» e as vistas da
+  equipa com o motivo e o pedido. O botão desligado diz porquê numa frase.
+- Carregar pede o pedido a que se responde, só entre os que a pessoa
+  autorizou, e o motivo, obrigatório, com 5 caracteres ou mais. O servidor
+  recusa um pedido não autorizado (409) e, com dois ou mais e sem pedido,
+  pede que se escolha (400).
 - A janela nova abre-se no clique, antes de esperar pelo servidor, e só depois
   vai para o bilhete. Sem isso, os bloqueadores de janelas fecham-na.
 
@@ -9020,7 +9043,7 @@ das janelas.
 - o «Sair»;
 - fechar ou recarregar a janela (o sendBeacon do `pagehide`, só com o cookie);
 - os 30 minutos;
-- a autorização a acabar ou a ser removida;
+- a autorização a acabar, a ser removida, ou o pedido dela a ficar concluído;
 - uma segunda vista no mesmo browser;
 - quem a abriu ser removido da equipa, perder o cargo que abre contas neste
   ambiente, ou sair do back office. O cargo pode perder-se pelo Discord, pela

@@ -15,7 +15,7 @@ import { ambiente, conta, pedir, resp } from './lib/api.js';
 import { MASTER, SUPORTE, DEV, ADMIN, SEM_CARGO, SUPORTE_E_DEV, chamar, corpoDe } from './lib/equipa.js';
 import { aoWorker, autorizarConta, pedirVista, gastarBilhete, abrirLeitura, linhasDe } from './lib/leitura.js';
 import { MATRIZ, montar, retrato, SEGREDO } from './lib/matriz-rotas.js';
-import { autorizar, DURACAO_VISTA_MS } from '../worker/src/lib/autorizacao-equipa.js';
+import { pedirAutorizacao, aceitarAutorizacao, DURACAO_VISTA_MS } from '../worker/src/lib/autorizacao-equipa.js';
 import { fecharVencidasComRasto } from '../worker/src/leitura.js';
 import { getSessionUser } from '../worker/src/auth.js';
 import { purgeAccount } from '../worker/src/lib/acesso.js';
@@ -74,10 +74,13 @@ describe('quem abre a vista, e com quê', () => {
     const env = ambiente();
     const A = await conta(env, 'Ana');
     assert.equal((await pedirVista(env, SUPORTE, A.id)).status, 409, 'sem autorização');
-    await autorizar(env, A.id, '24h', Date.now() - 25 * HORA);
+    const velho = await resp(pedir(env, A, '/api/tickets', 'POST', { subject: 'Antigo', body: 'x' }));
+    const ha8dias = Date.now() - 8 * 24 * HORA;
+    await pedirAutorizacao(env, { userId: A.id, pedidoId: velho.id, quem: 's1', nome: 'Sofia', agora: ha8dias });
+    await aceitarAutorizacao(env, A.id, velho.id, ha8dias);
     assert.equal((await pedirVista(env, SUPORTE, A.id)).status, 409, 'expirada');
-    await autorizarConta(env, A);
-    await resp(pedir(env, A, '/api/conta/autorizacao-equipa', 'DELETE'));
+    const { pedidoId } = await autorizarConta(env, A);
+    await resp(pedir(env, A, '/api/conta/autorizacao-equipa/' + pedidoId, 'DELETE'));
     assert.equal((await pedirVista(env, SUPORTE, A.id)).status, 409, 'removida');
     // a ficha diz porquê
     const f = await corpoDe(await chamar(env, SUPORTE, 'GET', '/api/equipa/pessoas/' + A.id));
@@ -324,11 +327,11 @@ describe('nenhuma escrita passa, em nenhuma rota', () => {
 
 describe('a vista fecha, sempre com a hora certa', () => {
   test('remover a autorização corta no pedido seguinte; a saída fica na auditoria', async () => {
-    const { env, A } = await cenario();
+    const { env, A, pedidoId } = await cenario();
     const L = await abrirLeitura(env, SUPORTE, A.id);
     assert.equal((await L.pedir('GET', '/api/me')).status, 200);
     const antes = Date.now();
-    await resp(pedir(env, A, '/api/conta/autorizacao-equipa', 'DELETE'));
+    await resp(pedir(env, A, '/api/conta/autorizacao-equipa/' + pedidoId, 'DELETE'));
     assert.equal((await L.pedir('GET', '/api/me')).status, 401);
     const v = await vistaNaBase(env, L.vistaId);
     assert.ok(v.fim_at >= antes && v.fim_at <= Date.now());
