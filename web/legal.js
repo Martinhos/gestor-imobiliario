@@ -35,6 +35,16 @@
      chamar: este ficheiro é lido também pela página /termos e /privacidade do
      worker, worker/src/legal-vista.js, sem a app carregada). */
   var DATA = VERSION.slice(8, 10) + '/' + VERSION.slice(5, 7) + '/' + VERSION.slice(0, 4);
+  /* A última vez que o texto da Política mudou sem pedir de novo a aceitação
+     (a VERSION fica: a finalidade, o fundamento e a conservação são os mesmos).
+     Quem a relê tem de ver que mudou (o verificador legal do KAN-528, WP260
+     pontos 29 a 31). Sobe com cada mudança do texto que não mexe na VERSION. */
+  var ALTERADA = '2026-12-17';
+  var DATA_ALTERADA = ALTERADA.slice(8, 10) + '/' + ALTERADA.slice(5, 7) + '/' + ALTERADA.slice(0, 4);
+  // o que mudou nessa data, numa frase, logo a seguir à data
+  var O_QUE_MUDOU = 'A equipa só vê a tua conta com a tua autorização, dada num pedido de ajuda teu, onde lês porquê (ponto 4), e a app ' +
+    'para Android pode mandar-te notificações para o telemóvel, se as quiseres, entregues pela Google, nos Estados Unidos ' +
+    '(pontos 3 a 7 e 11).';
 
   // monta a identificação com o que estiver preenchido, sem linhas vazias
   var ident = function () {
@@ -167,7 +177,9 @@
   /* ------------------- POLÍTICA DE PRIVACIDADE ------------------- */
 
   var PRIVACIDADE =
-    p('<b>Em vigor desde ' + DATA + '.</b> Esta política explica que dados pessoais tratamos, porquê, ' +
+    p('<b>Em vigor desde ' + DATA + '.' + (ALTERADA > VERSION ? ' Última alteração: ' + DATA_ALTERADA + '.' : '') + '</b> ' +
+      (ALTERADA > VERSION ? O_QUE_MUDOU + ' ' : '') +
+      'Esta política explica que dados pessoais tratamos, porquê, ' +
       'durante quanto tempo e que direitos tens.') +
 
     h('1. Responsável pelo tratamento') +
@@ -194,6 +206,13 @@
       '<b>Dados técnicos:</b> endereço IP e registos de acesso, usados para segurança e para travar abusos.',
       '<b>Rasto de utilização</b>, só se aceitares: onde tocas e o que abres na app e em rendorium.com, ' +
       'debaixo de um identificador sem nome. Nunca o que escreves. Está explicado no ponto 12.',
+      '<b>Autorização à equipa para ver a tua conta</b>, só quando a equipa a pede num pedido de ajuda teu: o ' +
+      'pedido de ajuda, quem da equipa pediu a autorização, quando e com que motivo, se autorizaste ou recusaste e quando, até quando vale, quando acabou e ' +
+      'porquê e, cada vez que alguém da equipa vê a tua conta, o nome dessa pessoa, a hora a que entrou e a hora ' +
+      'a que saiu e o motivo que a equipa registou.',
+      '<b>Notificações no telemóvel</b>, só se usares a app para Android e disseres que as queres: o identificador que o ' +
+      'serviço de notificações da Google (Firebase Cloud Messaging) dá à app nesse telemóvel, ligado à tua conta e ' +
+      'à sessão em que a app o registou, quando o registou e, se for o caso, quando um aviso não chegou.',
     ]) +
 
     h('4. Para quê e com que fundamento') +
@@ -211,8 +230,31 @@
       '<b>Comunicações sobre o serviço</b> (confirmação de email, avisos de segurança, alterações aos ' +
       'termos, e os avisos dos movimentos planeados em atraso dos imóveis que geres, que podes desligar ' +
       'nas Definições) — execução do contrato. Comunicações de marketing, se as houver, só com o teu consentimento.',
+      '<b>Mandar-te notificações para o telemóvel</b> na app para Android, só se disseres que as queres: o pedido da ' +
+      'equipa para ver a tua conta num pedido de ajuda teu e outros avisos sobre a tua conta. Cada aviso leva só um ' +
+      'título, uma frase curta e a ligação para a app, nunca dados dos teus imóveis, contratos ou inquilinos — ' +
+      'execução do contrato, a teu pedido. Desligas quando quiseres em Definições › Notificações, na app, ou nas ' +
+      'definições de notificações do Android: a ' +
+      'app deixa então de registar esse telemóvel e apaga o identificador. Também deixam de chegar a esse telemóvel ' +
+      'quando terminas a sessão nele. Avisos de novidades ou promoções, se os houver, só com o teu consentimento, ' +
+      'pedido à parte.',
       '<b>Perceber o que é difícil de usar e melhorar a app e a página</b> (o rasto de utilização do ' +
       'ponto 12) — o teu consentimento, que podes retirar quando quiseres.',
+      '<b>Ver a tua conta para te ajudar com o que nos pediste</b>, só quando a equipa pede para a ver num pedido de ' +
+      'ajuda teu e tu autorizas nesse pedido, em <b>Ajuda e sugestões</b> (recebes o pedido da equipa na app e por ' +
+      'email), e só enquanto a autorização vale: até o pedido de ajuda ficar concluído ou até 7 dias depois de ' +
+      'autorizares, o que vier primeiro — o teu consentimento (artigo 6.º, ' +
+      'n.º 1, alínea a), do Regulamento Geral sobre a Proteção de Dados, o Regulamento (UE) 2016/679), que podes ' +
+      'retirar a qualquer momento ao remover a autorização, sem afetar o que foi feito antes. Se não autorizares, ' +
+      'respondemos na mesma ao teu pedido, com o que nos contares. A equipa vê só o que tu já vês na app. Quanto ' +
+      'aos dados de terceiros que introduziste (ponto 9), a autorização é também a tua instrução para os vermos, ' +
+      'só para te ajudar. Se o que vês incluir dados que outra pessoa partilhou contigo (um imóvel em ' +
+      'compropriedade, por exemplo), vemo-los com as mesmas regras e só para responder ao teu pedido, com base no ' +
+      'interesse legítimo de te ajudar (artigo 6.º, n.º 1, alínea f), do mesmo Regulamento).',
+      '<b>Guardar o registo dos pedidos da equipa para ver a tua conta, das tuas respostas e de quem a viu</b> ' +
+      'durante um ano depois de cada pedido acabar (ponto 7), para poderes ver quem a viu e para podermos provar, se for preciso, que só entrámos com a ' +
+      'tua autorização — o nosso interesse legítimo e o teu (artigo 6.º, n.º 1, alínea f), do Regulamento Geral ' +
+      'sobre a Proteção de Dados) e o dever de demonstrar o consentimento (artigo 7.º, n.º 1, do mesmo Regulamento).',
     ]) +
     p('Não fazemos decisões automatizadas com efeitos jurídicos sobre ti. O rasto de utilização (ponto 12) ' +
       'não é usado para decisões automáticas nem para te avaliar: serve só para perceber onde a interface ' +
@@ -225,11 +267,29 @@
       '<b>Cloudflare, Inc.</b> — alojamento da aplicação, base de dados e sessões, e a leitura da FINE ou ' +
       'do contrato de um crédito (Workers AI), quando a pedes.',
       '<b>Google Ireland Ltd.</b> — apenas se optares por entrar com a conta Google.',
+      '<b>Google LLC</b> (Estados Unidos) — a entrega das notificações no telemóvel na app para Android (Firebase Cloud ' +
+      'Messaging), só se as quiseres: recebe o identificador do telemóvel, o endereço IP dele e cada aviso, com o ' +
+      'título, a frase e a ligação. Nunca recebe os dados dos teus imóveis, contratos ou inquilinos, por isso não ' +
+      'trata dados de terceiros que introduzas (ponto 9).',
       '<b>Resend, Inc.</b> — envio dos emails do serviço (confirmações, avisos e respostas do suporte).',
     ]) +
     p('Os outros utilizadores só veem o que <b>tu</b> decidires partilhar: quem é comproprietário de um ' +
-      'imóvel teu vê os dados desse imóvel e o teu perfil; colaboradores veem só o que o cargo permite. ' +
+      'imóvel teu vê os dados desse imóvel e o teu perfil. Num imóvel que outra pessoa partilhou contigo, ' +
+      'ela vê o teu nome, e o teu perfil só depois de o aceitares: confirmar uma divisão das quotas, entrar ' +
+      'por um pedido ou por um grupo, ou aceitar uma transferência. Colaboradores veem só o que o cargo permite. ' +
       'Um convite ainda não aceite não dá acesso a nada.') +
+    p('Sem a tua autorização, a nossa equipa vê só o que precisa para gerir a tua conta e responder aos teus ' +
+      'pedidos: o nome, o email, quando criaste a conta, se aceitaste os termos e como entras; os pedidos que nos ' +
+      'escreveste e os erros que a app nos comunicou; as ligações a outras pessoas (o nome e o email delas) e as ' +
+      'propostas de quotas por responder; quantos imóveis e registos tens, quando mexeste neles pela última vez e ' +
+      'a versão da app que usas; os serviços que tens ligados; e os limites de tentativas que atingiste. O que ' +
+      'tens dentro da app — os imóveis, os contratos, os movimentos, os documentos e o teu perfil — só o vê se a ' +
+      'autorizares num pedido teu (ponto 4), e só enquanto a autorização vale. Entram apenas pessoas da equipa de suporte ou que ' +
+      'gerem o serviço, vinculadas a sigilo, e só para ler: não podem mudar nem apagar nada, nem ver a tua ' +
+      'palavra-passe, que nunca guardamos em texto. Cada entrada fica registada, com o nome de quem entrou e a ' +
+      'hora, numa lista que vês na Ajuda. Quando removes a autorização, quando o teu pedido de ajuda fica ' +
+      'concluído ou quando passam os 7 dias, quem estiver a ver a tua conta perde logo o acesso. Fora disto, só acedemos diretamente à base de dados quando é preciso para manter o serviço a ' +
+      'funcionar e seguro, ou por obrigação legal.') +
     p('Se criares a ligação do calendário do telemóvel (Definições), quem tiver essa ligação vê o que ' +
       'escolheres que ela leve: as tuas tarefas por cumprir com dia (o nome da tarefa, o do imóvel ou do ' +
       'contrato, o dia e a hora), as visitas marcadas (o imóvel, o dia e a hora) e os movimentos planeados ' +
@@ -243,6 +303,10 @@
     p('Alguns destes prestadores podem tratar dados fora do Espaço Económico Europeu. Nesses casos, a ' +
       'transferência assenta em decisões de adequação da Comissão Europeia ou em Cláusulas Contratuais-Tipo, ' +
       'com as garantias adicionais aplicáveis.') +
+    p('A Google LLC, que entrega as notificações no telemóvel, está nos Estados Unidos e aderiu ao Quadro de Privacidade ' +
+      'de Dados UE-EUA (Data Privacy Framework), reconhecido pela decisão de adequação da Comissão Europeia de 10 ' +
+      'de julho de 2023. Na falta dele, valem as Cláusulas Contratuais-Tipo dos termos de tratamento de dados do ' +
+      'Firebase.') +
 
     h('7. Durante quanto tempo') +
     ul([
@@ -255,13 +319,28 @@
       'finalidade.',
       'O rasto de utilização apaga-se ao fim de <b>90 dias</b>, logo que o recusares e logo que apagares a ' +
       'conta. As cópias de segurança não o levam.',
+      'Os pedidos da equipa para ver a tua conta, a tua resposta e a lista de quem a viu ficam <b>um ano</b> ' +
+      'depois de cada pedido acabar (por passarem os 7 dias, por recusares ou removeres a autorização, ou por o ' +
+      'teu pedido de ajuda ficar concluído) e depois apagam-se, para poderes ver quem a viu e ' +
+      'para podermos provar que só entrámos com a tua autorização. Saem logo que apagares a conta; nas cópias de ' +
+      'segurança, seguem a regra geral acima.',
+      'O identificador do telemóvel para os avisos fica enquanto os quiseres e tiveres sessão iniciada na app nesse ' +
+      'telemóvel. Apaga-se dos nossos registos, e deixam logo de chegar avisos, quando os desligas, quando terminas ' +
+      'a sessão, quando ela acaba (ao fim de 30 dias), quando terminas as sessões nos outros aparelhos ou mudas a ' +
+      'palavra-passe, quando a Google nos diz que já não vale (por exemplo, porque desinstalaste a app) e quando ' +
+      'apagas a conta. Quando os desligas ou terminas a sessão, a app pede também à Google que o apague. Se não o ' +
+      'puder pedir (por exemplo, porque desinstalaste a app), a Google apaga-o ao fim de 270 dias sem uso. Em ' +
+      'qualquer dos casos, a Google tira-o dos sistemas dela, cópias incluídas, até 180 dias depois. Um aviso que ' +
+      'não consiga entregar fica na Google no máximo um dia.',
     ]) +
 
     h('8. Os teus direitos') +
     p('Podes pedir <b>acesso</b> aos teus dados, <b>retificação</b>, <b>apagamento</b>, <b>limitação</b> ' +
       'do tratamento, <b>portabilidade</b> e <b>oposição</b>, e retirar consentimentos a qualquer momento. ' +
       'Na prática, a aplicação já te dá dois destes diretamente: podes exportar tudo em ' +
-      '<b>Definições → Importar e cópias</b> e apagar a conta em <b>Definições → Segurança</b>.') +
+      '<b>Definições → Importar e cópias</b> e apagar a conta em <b>Definições → Segurança</b>. A autorização ' +
+      'à equipa para ver a tua conta está no pedido em que a deste, em <b>Ajuda e sugestões</b>, onde a removes ' +
+      'quando quiseres, e quem a viu está na mesma página.') +
     p('Para os restantes, escreve para ' + EMAIL + '. Se entenderes que os teus dados não estão a ser ' +
       'tratados corretamente, podes reclamar junto da <b>Comissão Nacional de Proteção de Dados</b> ' +
       '(cnpd.pt).') +
@@ -274,7 +353,8 @@
       '<b>Objeto e duração:</b> alojamento e processamento desses dados para te prestar o serviço, ' +
       'enquanto a tua conta existir.',
       '<b>Instruções:</b> tratamos os dados apenas segundo as tuas instruções, dadas através da utilização ' +
-      'da aplicação, e nunca para finalidades próprias.',
+      'da aplicação (incluindo a autorização para a equipa ver a tua conta, pontos 4 e 5), e nunca para ' +
+      'finalidades próprias.',
       '<b>Confidencialidade:</b> quem tem acesso está vinculado a sigilo.',
       '<b>Segurança:</b> aplicamos as medidas descritas no ponto 10.',
       '<b>Subcontratantes ulteriores:</b> os listados no ponto 5, com autorização geral; qualquer alteração ' +
@@ -302,6 +382,9 @@
       'de consentimento.',
       '<b>Armazenamento local do navegador</b> — guarda os teus dados para a app funcionar offline, mais ' +
       'preferências como o tema e a página onde estavas. Fica no teu aparelho.',
+      '<b>Na app para Android</b>, só se quiseres as notificações no telemóvel: o identificador dos avisos (ponto 3) ' +
+      'fica guardado no telemóvel, pela app e pelo serviço de notificações da Google. É necessário para os avisos ' +
+      'que pediste chegarem, e a app só o pede à Google depois do teu sim.',
       '<b>Google</b> — se usares a entrada com Google, esse serviço define cookies próprios, sujeitos à ' +
       'política de privacidade do Google.',
       '<b>rd_escolha</b> — guarda a tua resposta sobre o rasto de utilização (aceitar ou recusar) e quando a ' +

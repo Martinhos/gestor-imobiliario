@@ -125,6 +125,7 @@ ICONES.kbProducao = '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>';
 ICONES.kbAdiar = '<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"/>';
 ICONES.kbPrazo = '<path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/>';
 // as opções do cartão: mover (uma seta a entrar noutra coluna), abrir (o painel ao lado) e remover (o caixote)
+ICONES.kbHistorico = '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>';
 ICONES.kbMover = '<path d="M4 4h6v16H4zM13 12h8M18 9l3 3-3 3"/>';
 ICONES.kbAbrirCartao = '<path d="M4 4h16v16H4zM14 4v16M7 9h4M7 13h4"/>';
 ICONES.kbRemover = '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>';
@@ -332,6 +333,8 @@ function kbGrupoDe(c) {
 function verKanban(resto) {
   var chave = kbChave(resto), vez = ++kbVez, ja = !!(el('kbQuadro') && kbEstado);
   if (!ja) {
+    // a janela de um cartão de antes (o kanban saiu do ecrã com ela aberta) fecha-se
+    kbFechar();
     kbAberto = ''; kbDetalhe = null;
     el('conteudo').innerHTML = '<div class="kb-cab">' + cabecalho('Kanban', KB_SUB) + '</div><div id="kbEspera">' + esperaHtml('A ler o quadro.') + '</div>';
   }
@@ -339,7 +342,7 @@ function verKanban(resto) {
     if (vez !== kbVez || !(el('kbQuadro') || el('kbEspera'))) return;
     kbEstado = r.estado; kbQ = r.q;
     if (el('kbQuadro')) { kbPintarQuadro(); kbPintarChips(); } else kbPintar();
-    if (chave) { if (chave !== kbAberto || !kbDetalhe) kbAbrir(chave, true); }
+    if (chave) { if (chave !== kbAberto || !kbDetalhe) kbAbrir(chave); }
     else if (kbAberto) kbFechar();
     var depois = kbAoCarregar; kbAoCarregar = null;
     if (depois) depois();
@@ -693,44 +696,161 @@ function kbMoverPara(chave) {
 
 /* ------------------------------ o cartão aberto ---------------------------- */
 
-/* Abre um cartão (tocar num cartão é lê-lo): ao lado do quadro no
-   computador, a folha inteira no telemóvel; o endereço passa a
-   #kanban/KAN-N. Com o cartão já aberto, relê-o sem mexer no foco.
-   Recebe: chave; foco — true para levar o foco ao título (abrir), false ao reler.
+/* Os detalhes de um cartão são a janela de um ticket da pílula do Lab
+   (KAN-541; o Martinho, 2026-12-17: «deve ser igual aos tickets do pill»):
+   a mesma janela, aberta pela ponte da camada dela (window.QA_JANELA,
+   equipa-qa.js:qaAbrirCartao), e não uma cópia. O que só o kanban faz vive
+   no ⋯ do cabeçalho dela (kbMaisDoCartaoHtml, kbMenuPainel) e no «Editar»
+   dos comentários (kbEditarComentarioHtml); a camada pede-os daqui. */
+
+/* A ponte para a janela da pílula, quando ela já chegou.
+   Devolve: o window.QA_JANELA, ou null. */
+function kbQaJanela() {
+  return typeof window !== 'undefined' && window.QA_JANELA && typeof window.QA_JANELA.abrirCartao === 'function' ? window.QA_JANELA : null;
+}
+/* O cartão da janela de ticket da frente (aberta pelo quadro ou pela
+   pílula), ou o aberto pelo quadro.
+   Devolve: a chave, ou ''. */
+function kbChaveDaFrente() {
+  var q = kbQaJanela();
+  return (q && q.daFrente()) || kbAberto || '';
+}
+/* Abre um cartão (tocar num cartão é lê-lo) na janela de um ticket da
+   pílula: o endereço passa a #kanban/KAN-N e o cartão fica marcado no
+   quadro. O detalhe do cartão (kbDetalhe) pede-se ao mesmo tempo, para o ⋯
+   e, num cartão que a lista da pílula não traz (os de Produção), para o item
+   com que a janela abre (kbItemDoDetalhe). Com o mesmo cartão já na janela,
+   relê-o (kbReler). Uma janela do kanban aberta (o ⋯ do quadro, uma lista
+   do ⋯) fecha-se já, para a página se soltar antes de a janela a trancar.
+   Recebe: chave.
    Devolve: nada. */
-function kbAbrir(chave, foco) {
+function kbAbrir(chave) {
   chave = kbChave(chave);
-  if (!chave || !el('kbPainel')) return;
-  var novo = chave !== kbAberto || !kbDetalhe, vez = ++kbVezCartao, sitio = el('kbPainel');
-  if (novo) {
-    var entra = !kbAberto;
-    kbAberto = chave; kbDetalhe = null;
-    kbMarcarAberto();
-    sitio.innerHTML = '<section class="kb-painel card' + (entra ? ' kb-entra' : '') + '" aria-label="Cartão ' + esc(chave) + '">' + kbPainelCabHtml(null, chave) +
-      esperaHtml('A abrir ' + esc(chave) + '.') + '</section>';
-    el('kbVista').classList.add('kb-com-painel');
-    if (typeof marcarEndereco === 'function') marcarEndereco('kanban', chave);
-    document.title = chave + ' · Kanban · Rendorium Equipa';
-    var x = sitio.querySelector('.kb-p-fechar');
-    if (foco !== false && x && x.focus) x.focus({ preventScroll: true });
-  }
+  if (!chave || !el('kbQuadro')) return;
+  var q = kbQaJanela();
+  if (chave === kbAberto && q && q.cartao() === chave) { kbReler(chave); return; }
+  kbJanelaJaFechada();
+  kbAberto = chave; kbDetalhe = null;
+  var vez = ++kbVezCartao;
+  kbMarcarAberto();
+  if (typeof marcarEndereco === 'function') marcarEndereco('kanban', chave);
+  document.title = chave + ' · Kanban · Rendorium Equipa';
+  kbPorAbrir = q && q.abrirCartao(chave, null) ? '' : chave;
   pedir(kbRota(chave)).then(function (d) {
-    if (vez !== kbVezCartao || kbAberto !== chave || !el('kbPainel')) return;
+    if (vez !== kbVezCartao || kbAberto !== chave) return;
     kbDetalhe = d;
-    var p = el('kbPainel').querySelector('.kb-painel'), topo = p ? p.scrollTop : 0;
-    // a entrada animou-se com a espera: o conteúdo troca-a no sítio, sem entrar outra vez
-    el('kbPainel').innerHTML = kbPainelHtml(d, false);
-    var p2 = el('kbPainel').querySelector('.kb-painel');
-    if (p2 && !novo) p2.scrollTop = topo;
-    var t = el('kbPainelTit');
-    if (novo && foco !== false && t && t.focus) t.focus({ preventScroll: true });
+    var j = kbQaJanela();
+    if (j && kbPorAbrir === chave) kbPorAbrir = j.abrirCartao(chave, kbItemDoDetalhe(d)) ? '' : chave;
+    else if (j && kbEDePedido(d)) j.recarregar(null);
+    kbVistaRepintar(chave);
   }).catch(function (e) {
-    if (vez !== kbVezCartao || kbAberto !== chave || !el('kbPainel')) return;
-    el('kbPainel').innerHTML = '<section class="kb-painel card" aria-label="Cartão ' + esc(chave) + '">' + kbPainelCabHtml(null, chave) +
-      '<div class="kb-p-corpo">' + vazioHtml(e && e.status === 404 ? 'O cartão ' + esc(chave) + ' não existe.' : 'Não deu para abrir o cartão.',
-        esc(e && e.status === 404 ? 'Pode ter sido removido.' : (e && e.message) || ''),
-        e && e.status === 404 ? '' : '<button type="button" class="btn sm"' + comAcao('kbAbrir', [chave]) + '>Tentar outra vez</button>') + '</div></section>';
+    if (vez !== kbVezCartao || kbAberto !== chave) return;
+    var j = kbQaJanela();
+    if (!(j && j.cartao() === chave)) kbCartaoFechou(chave);
+    avisar(e && e.status === 404 ? 'O cartão ' + chave + ' não existe: pode ter sido removido.' : (e && e.message) || 'Não deu para abrir o cartão.', 'erro');
   });
+}
+// o cartão pedido antes de a pílula chegar, ou que ela ainda não pôde abrir ('' sem nenhum)
+var kbPorAbrir = '';
+/* A pílula chegou (equipa-qa.js, no fim da camada): abre o cartão que o
+   endereço pediu antes dela.
+   Devolve: nada. */
+function kbQaPronta() {
+  var chave = kbPorAbrir, q = kbQaJanela();
+  if (!chave || chave !== kbAberto || !q) return;
+  kbPorAbrir = q.abrirCartao(chave, kbDetalhe && kbDetalhe.cartao && kbDetalhe.cartao.chave === chave ? kbItemDoDetalhe(kbDetalhe) : null) ? '' : chave;
+}
+/* O item da pílula feito do detalhe de um cartão do kanban, com a forma dos
+   da lista dela (rotas/qa.js:itemParaFora): para os cartões que ela não traz,
+   os de Produção. O id é a chave, também num cartão de um ticket de QA (as
+   rotas da pílula levam a chave ao ticket vivo: rotas/qa.js:rotasQa), e a
+   captura e o contexto do ticket não vêm (só a lista os traz).
+   Recebe: d — a resposta do GET do cartão.
+   Devolve: o item. */
+function kbItemDoDetalhe(d) {
+  var c = (d && d.cartao) || {}, subs = (d && d.subtarefas) || [];
+  var item = {
+    id: c.chave, cartao: c.chave, ticket: false, tipo: c.tipo || 'tarefa', pedido: !!c.descricaoOculta,
+    titulo: c.titulo || '', body: c.descricaoOculta ? '' : c.descricao || '', prioridade: Number(c.prioridade) || 3,
+    status: c.coluna_id, severity: null, context: null, imagem: false, anexos: ((d && d.anexos) || []).length,
+    resolution: null, resolved_at: c.concluido_at || null, created_at: c.created_at, updated_at: c.updated_at || c.created_at,
+    autor: { id: (c.relator && c.relator.id) || '', nome: (c.relator && (c.relator.nome || c.relator.id)) || '', email: '', discord: null },
+  };
+  var subtickets = subs.filter(function (s) { return s.sub != null; });
+  var outras = subs.filter(function (s) { return s.sub == null; });
+  if (subtickets.length) item.subtickets = subtickets.map(function (s) { return { cartao: s.chave, titulo: s.titulo || '', status: s.coluna_id }; });
+  if (outras.length) item.subtarefas = outras.map(function (s) { return { cartao: s.chave, titulo: s.titulo || '', tipo: s.tipo || 'tarefa', status: s.coluna_id }; });
+  if (c.sub != null && c.pai && c.pai.chave) { item.sub = c.sub; item.pai = { cartao: c.pai.chave, titulo: c.pai.titulo || '' }; }
+  if (kbEPaiVirtual(c)) item.virtual = true;
+  return item;
+}
+/* Relê o detalhe de um cartão (o do ⋯ e das listas dele) e repinta a lista
+   do ⋯ que estiver à vista.
+   Recebe: chave.
+   Devolve: Promise do detalhe (null quando já não é o da frente ou falhou). */
+function kbRelerDetalhe(chave) {
+  var vez = kbVezCartao;
+  return pedir(kbRota(chave)).then(function (d) {
+    if (vez !== kbVezCartao || (chave !== kbAberto && chave !== kbChaveDaFrente())) return null;
+    kbDetalhe = d;
+    kbVistaRepintar(chave);
+    return d;
+  }, function () { return null; });
+}
+/* Relê um cartão depois de o kanban lhe mexer: o detalhe e a janela (a
+   lista da pílula, os comentários e, num cartão que ela não traz, o item novo).
+   Recebe: chave.
+   Devolve: nada. */
+function kbReler(chave) {
+  if (!chave || (chave !== kbAberto && chave !== kbChaveDaFrente())) return;
+  kbRelerDetalhe(chave).then(function (d) {
+    var q = kbQaJanela();
+    if (q) q.recarregar(d ? kbItemDoDetalhe(d) : null);
+  });
+}
+/* A janela que o kanban abriu passou a mostrar um cartão (ao abrir, ou pelas
+   setas e pelo deslize dela): o endereço, o título da página, a marca no
+   quadro e o detalhe acompanham-no.
+   Recebe: chave.
+   Devolve: nada. */
+function kbCartaoNaJanela(chave) {
+  chave = kbChave(chave);
+  if (!chave || chave === kbAberto) return;
+  kbAberto = chave; kbDetalhe = null; kbVezCartao++;
+  kbMarcarAberto();
+  if (el('kbQuadro') && typeof marcarEndereco === 'function') marcarEndereco('kanban', chave);
+  document.title = chave + ' · Kanban · Rendorium Equipa';
+  kbRelerDetalhe(chave).then(function (d) {
+    var q = kbQaJanela();
+    // a janela de um cartão de um pedido pinta-se com o detalhe (kbPedidoNaJanela)
+    if (d && q && kbEDePedido(d)) q.recarregar(null);
+  });
+}
+/* A janela que o kanban abriu fechou (o X, o véu, o Esc, o arrastar, o
+   Fechar): o endereço volta a #kanban (se ainda é o kanban) e o foco volta ao
+   cartão no quadro.
+   Recebe: chave — o cartão que ela mostrava.
+   Devolve: nada. */
+function kbCartaoFechou(chave) {
+  var era = kbAberto || chave;
+  kbAberto = ''; kbDetalhe = null; kbVezCartao++; kbPorAbrir = '';
+  kbMarcarAberto();
+  var h = '';
+  try { h = String(location.hash || ''); } catch (e) { /* fica vazio */ }
+  if (!el('kbQuadro')) return;
+  if (/^#kanban\//.test(h) && typeof marcarEndereco === 'function') marcarEndereco('kanban', '');
+  document.title = 'Kanban · Rendorium Equipa';
+  var q = el('kbQuadro'), b = era && (q.querySelector('.kb-cartao[data-chave="' + era + '"] .kb-abrir') || q.querySelector('.kb-grupo-cab[data-grupo="' + era + '"]'));
+  if (b && b.focus) { try { b.focus({ preventScroll: true }); } catch (e) { /* fica onde está */ } }
+}
+/* A pílula escreveu (comentou, decidiu, moveu): o quadro e o detalhe do
+   cartão da frente releem-se.
+   Devolve: nada. */
+function kbDaPilula() {
+  if (!el('kbQuadro')) return;
+  kbRecarregar();
+  var chave = kbChaveDaFrente();
+  if (chave) kbRelerDetalhe(chave);
 }
 // Marca no quadro o cartão aberto (contorno na cor da frente e aria-current), ou os contentores do pai aberto.
 // Devolve: nada.
@@ -749,101 +869,70 @@ function kbMarcarAberto() {
     if (on) n.setAttribute('aria-current', 'true'); else n.removeAttribute('aria-current');
   });
 }
-/* Fecha o cartão: o painel sai (a folha desce um pouco e apaga-se), o
-   endereço volta a #kanban e o foco volta ao cartão no quadro.
+/* Fecha o cartão: a janela dele sai (kbCartaoFechou acerta o resto quando
+   ela fecha); sem a janela, acerta já.
    Devolve: nada. */
 function kbFechar() {
-  var chave = kbAberto, sitio = el('kbPainel'), p = sitio && sitio.querySelector('.kb-painel');
-  kbAberto = ''; kbDetalhe = null; kbVezCartao++;
-  kbMarcarAberto();
-  if (typeof marcarEndereco === 'function') marcarEndereco('kanban', '');
-  document.title = 'Kanban · Rendorium Equipa';
-  var limpar = function () {
-    if (kbAberto || !el('kbPainel')) return;
-    el('kbPainel').innerHTML = '';
-    if (el('kbVista')) el('kbVista').classList.remove('kb-com-painel');
-  };
-  if (p && !kbReduzido()) { p.classList.remove('kb-entra'); p.classList.add('kb-sai'); setTimeout(limpar, 160); } else limpar();
-  var q = el('kbQuadro'), b = q && (q.querySelector('.kb-cartao[data-chave="' + chave + '"] .kb-abrir') || q.querySelector('.kb-grupo-cab[data-grupo="' + chave + '"]'));
-  if (b && b.focus) b.focus({ preventScroll: true });
+  var q = kbQaJanela();
+  if (q && q.cartao()) { q.fechar(); return; }
+  if (kbAberto) kbCartaoFechou(kbAberto);
 }
-/* O cimo do painel: o tipo e a chave, e à direita o ⋯ (as opções: Editar e,
-   ao master, Remover — como o ⋯ das fichas da app, ao lado do fechar) e o
-   fechar. Enquanto o cartão não chega, só o fechar.
-   Recebe: c — o cartão (null enquanto espera); chave.
+/* O ⋯ do cartão no cabeçalho da janela de um ticket (a camada da pílula
+   põe-no ao lado das setas: equipa-qa.js:qaPintarNav), do tamanho e da cor
+   delas.
+   Recebe: chave.
    Devolve: o HTML. */
-function kbPainelCabHtml(c, chave) {
-  return '<div class="kb-p-cab"><span class="kb-p-chave">' + (c ? kbTipoHtml(c.tipo) + '<span>' + esc(KB_NOMES_TIPOS[c.tipo] || c.tipo) + '</span> · ' : '') +
-    '<span class="n">' + esc(chave) + '</span></span>' +
-    (c ? '<button type="button" class="btn sm ghost so-icone kb-p-mais" aria-label="Opções de ' + esc(chave) + '" aria-haspopup="dialog"' + comAcao('kbMenuPainel', [chave]) + '>' +
-      ic('kbMais') + '</button>' : '') +
-    '<button type="button" class="btn sm ghost so-icone kb-p-fechar" aria-label="Fechar o cartão"' + comAcao('kbFechar') + '>' + ic('fechar') + '</button></div>';
+function kbMaisDoCartaoHtml(chave) {
+  return '<button type="button" class="qa-nav-seta qa-kb-mais" data-cartao="' + esc(chave) + '" aria-label="Opções de ' + esc(chave) + '" aria-haspopup="dialog"' +
+    comAcao('kbMenuPainel', [chave]) + '>' + ic('kbMais') + '</button>';
 }
-/* O cartão aberto inteiro: o título, as duas ações à mão (Mover para… e
-   Copiar a ligação, lado a lado; Editar e Remover vivem no ⋯ do cimo), a
-   linha das alterações por enviar (kbPainelRascHtml), os campos, a
-   descrição, a origem, as subtarefas, as ligações, os anexos, os
-   comentários e o histórico; em Human Tests e em Adiado, por baixo do
-   corpo, a barra de decidir (kbDecidirHtml), fixa no fundo do painel que rola.
-   Num pai virtual (kbEPaiVirtual) não há «Mover para…», e a barra diz que se
-   decide em cada subticket, em qualquer coluna.
-   Recebe: d — a resposta do GET do cartão; entra — true para a entrada animada.
+/* O «Editar» de um comentário meu na janela de um ticket, ao lado do
+   «Remover» dela (equipa-qa.js põe-no lá), com o desenho dele.
+   Recebe: id — o id do comentário.
    Devolve: o HTML. */
-function kbPainelHtml(d, entra) {
-  var c = d.cartao || {}, chave = c.chave, decidir = kbDecidirHtml(c, d.subtarefas || []), virtual = kbEPaiVirtual(c);
-  // um pai virtual não se move à mão (decide-se em cada subticket): só Copiar a ligação
-  var acoes = '<div class="kb-p-acoes">' + (virtual ? '' : '<button type="button" class="btn sm"' + comAcao('kbMoverPara', [chave]) + '>' + ic('kbMover', 'i-sm') + 'Mover para…</button>') +
-    '<button type="button" class="btn sm"' + comAcao('kbCopiar', [chave]) + '>' + ic('kbCopiar', 'i-sm') + 'Copiar a ligação</button></div>';
-  return '<section class="kb-painel card' + (entra ? ' kb-entra' : '') + '" aria-labelledby="kbPainelTit">' + kbPainelCabHtml(c, chave) +
-    '<div class="kb-p-corpo"><h2 class="kb-p-tit" id="kbPainelTit" tabindex="-1">' + esc(c.titulo) + '</h2>' + acoes +
-    '<div class="kb-p-rasc" id="kbPRasc">' + kbPainelRascHtml(c) + '</div>' +
-    kbCamposHtml(c) +
-    (c.descricaoOculta ? '<div class="kb-p-sec"><h3 class="lbl">Descrição</h3><p class="sub kb-oculta">O texto deste pedido só se mostra a quem vê os pedidos.</p></div>'
-      : c.descricao ? '<div class="kb-p-sec"><h3 class="lbl">Descrição</h3>' + kbTextoHtml(c.descricao, 'kb-texto') + '</div>' : '') +
-    kbOrigemHtml(d.origem) + kbSubtarefasHtml(c, d.subtarefas || []) + kbLigacoesHtml(chave, d.ligacoes || []) +
-    kbAnexosHtml(chave, d.anexos || []) + kbComentariosHtml(chave, d.comentarios || [], c.coluna_id === KB_A_DECIDIR && !virtual) + kbHistoricoHtml(d.historico || []) + '</div>' +
-    decidir + '</section>';
+function kbEditarComentarioHtml(id) {
+  return '<button type="button" class="qa-com-remover qa-com-editar" aria-label="Editar o meu comentário"' + comAcao('kbComentarioEditar', [id]) + '>Editar</button>';
 }
-/* A barra de decidir de um cartão em Human Tests (KAN-117) e em Adiado. Em
-   Human Tests, o aceitar tem duas saídas (KAN-157): «Enviar para produção»,
-   o primário, que o leva a Staging (vai no próximo promove), e «Adiar a
-   produção», que o leva a Adiado (resolvido, fica no dev); por cima, a frase
-   de como se recusa — comentando o que está mal, o que o devolve a A fazer (o
-   servidor move-o: rotas/kanban.js:comentar) — com o Comentar, que leva à
-   caixa. Em Adiado, a frase do que isso quer dizer e «Enviar para produção»,
-   que o leva a Staging. Vive fora do corpo, filha do painel que rola, fixa no
-   fundo (sticky): está sempre à vista e, no fim do scroll, fica por baixo do
-   último conteúdo em vez de o tapar. Todos os cartões nessas colunas a têm,
-   também os de pedidos desde 2026-11-16 (KAN-138): o cartão de um pedido da
-   produção chega a Human Tests à mão com a correção no dev e testa-se no
-   quadro como os outros. Decidir só mexe no cartão; o pedido fecha-se nos
-   Pedidos, depois do promove.
-   Um pai virtual (com subtickets vivos: o resultado deles, a decisão do
-   Martinho de 2026-11-28) não se decide aqui, em coluna nenhuma: a barra diz
-   que se decide em cada subticket, quantos estão por decidir, e que o
-   cartão os segue.
-   Recebe: c — o cartão do detalhe; subs (opcional) — os filhos (CartaoCurto).
-   Devolve: o HTML ('' fora de Human Tests e de Adiado, a não ser num pai virtual). */
-function kbDecidirHtml(c, subs) {
-  if (!c || !c.chave) return '';
-  var subtickets = (subs || []).filter(function (s) { return s.sub != null; });
-  if (subtickets.length || kbEPaiVirtual(c)) {
-    var porDecidir = subtickets.filter(function (s) { return s.coluna_id === KB_A_DECIDIR; }).length;
-    return '<div class="kb-p-decidir" role="group" aria-label="Decidir ' + esc(c.chave) + '">' +
-      '<p class="sub kb-p-decidir-txt">Decide-se em cada subticket' + (porDecidir ? ' (' + kbConta(porDecidir, 'por decidir', 'por decidir') + ')' : '') + ': este cartão segue-os.</p></div>';
-  }
-  if (c.coluna_id !== KB_A_DECIDIR && c.coluna_id !== KB_ADIADO) return '';
-  var enviar = '<button type="button" class="btn primary kb-p-enviar"' + comAcao('kbEnviarProducao', [c.chave]) + '>' + ic('kbProducao', 'i-sm') + 'Enviar para produção</button>';
-  if (c.coluna_id === KB_ADIADO) {
-    return '<div class="kb-p-decidir" role="group" aria-label="Decidir ' + esc(c.chave) + '">' +
-      '<p class="sub kb-p-decidir-txt">Resolvido e testado, mas fica no dev: não vai no próximo promove.</p>' +
-      '<div class="kb-p-decidir-bt">' + enviar + '</div></div>';
-  }
-  return '<div class="kb-p-decidir" role="group" aria-label="Decidir ' + esc(c.chave) + '">' +
-    '<div class="kb-p-decidir-linha"><p class="sub kb-p-decidir-txt">Para recusar, comenta o que está mal: o cartão volta a ' + esc(kbNomeColuna(KB_RECUSADO)) + '.</p>' +
-    '<button type="button" class="btn kb-p-comentar"' + comAcao('kbIrComentar') + '>' + ic('kbComentario', 'i-sm') + 'Comentar</button></div>' +
-    '<div class="kb-p-decidir-bt"><button type="button" class="btn kb-p-adiar"' + comAcao('kbAdiarProducao', [c.chave]) + '>' + ic('kbAdiar', 'i-sm') + 'Adiar a produção</button>' +
-    enviar + '</div></div>';
+/* O detalhe de um cartão, já lido ou pedido agora, para quem o usa.
+   Recebe: chave; fazer — function(detalhe).
+   Devolve: nada. */
+function kbComDetalhe(chave, fazer) {
+  if (kbDetalhe && kbDetalhe.cartao && kbDetalhe.cartao.chave === chave) { fazer(kbDetalhe); return; }
+  pedir(kbRota(chave)).then(function (d) {
+    if (chave === kbAberto || chave === kbChaveDaFrente()) kbDetalhe = d;
+    fazer(d);
+  }).catch(function (e) { avisar((e && e.message) || 'Não deu para abrir o cartão.', 'erro'); });
+}
+/* Uma lista do ⋯ do cartão (Detalhes, Ligações, Anexos, Histórico), na
+   janela do kanban, no sítio do ⋯ (troca-o), com «Voltar» para ele.
+   Recebe: vista — o nome da lista; chave; titulo; html — o corpo.
+   Devolve: nada. */
+function kbVista(vista, chave, titulo, html) {
+  kbJanela(titulo, html, { voltar: ['kbMenuPainel', chave], mesma: !!(kbJanelaAberta && kbJanelaAberta.kbVer === vista + ' ' + chave) });
+  if (kbJanelaAberta) kbJanelaAberta.kbVer = vista + ' ' + chave;
+}
+// as listas do ⋯ do cartão, pelo nome (kbVista, kbVistaRepintar)
+var KB_VISTAS = {
+  detalhes: function (chave, d) { var c = d.cartao || {}; kbVista('detalhes', chave, 'Detalhes de ' + chave, kbCamposHtml(c) + kbOrigemHtml(d.origem)); },
+  ligacoes: function (chave, d) { kbVista('ligacoes', chave, 'Ligações de ' + chave, kbLigacoesHtml(chave, d.ligacoes || [])); },
+  anexos: function (chave, d) { kbVista('anexos', chave, 'Anexos de ' + chave, kbAnexosHtml(chave, d.anexos || [])); },
+  historico: function (chave, d) { kbVista('historico', chave, 'Histórico de ' + chave, kbHistoricoHtml(d.historico || [])); },
+};
+/* Abre uma lista do ⋯ do cartão (KB_VISTAS).
+   Recebe: vista; chave.
+   Devolve: nada. */
+function kbVer(vista, chave) {
+  if (!Object.prototype.hasOwnProperty.call(KB_VISTAS, vista)) return;
+  kbComDetalhe(chave, function (d) { KB_VISTAS[vista](chave, d); });
+}
+/* Depois de reler um cartão, a lista do ⋯ dele que está à vista repinta-se
+   no sítio (Remover uma ligação, adicionar um anexo).
+   Recebe: chave.
+   Devolve: nada. */
+function kbVistaRepintar(chave) {
+  var j = kbJanelaAberta, v = j && !j.saindo && j.kbVer ? j.kbVer.split(' ') : null;
+  if (!v || v[1] !== chave || !kbDetalhe || !Object.prototype.hasOwnProperty.call(KB_VISTAS, v[0])) return;
+  KB_VISTAS[v[0]](chave, kbDetalhe);
 }
 /* A linha das alterações por enviar no cartão aberto: há um rascunho do
    Editar deste cartão neste aparelho que ainda difere do que o servidor tem.
@@ -906,7 +995,7 @@ function kbOrigemHtml(o) {
   var abrir = '';
   if (!qa && o.id && vePedidos) {
     abrir = daProducao
-      ? '<a class="btn sm" href="https://rendorium.com/equipa#pedidos/' + esc(encodeURIComponent(o.id)) + '" target="_blank" rel="noopener">Abrir no back office da produção</a>'
+      ? '<a class="btn sm" href="https://equipa.rendorium.com/equipa#pedidos/' + esc(encodeURIComponent(o.id)) + '" target="_blank" rel="noopener">Abrir no back office da produção</a>'
       : '<button type="button" class="btn sm"' + comAcao('kbAbrirPedido', [o.id]) + '>Abrir o pedido</button>';
   }
   return '<div class="kb-p-sec kb-origem"><h3 class="lbl">Origem</h3><p class="kb-origem-tit">' +
@@ -914,51 +1003,6 @@ function kbOrigemHtml(o) {
     // num ticket de QA o estado é a coluna onde o cartão já está: não se repete
     (o.estado && !qa ? ' ' + badge('', esc(KB_ESTADOS_ORIGEM[o.estado] || o.estado)) : '') + '</p>' +
     (o.resumo ? '<p class="kb-texto' + (qa ? ' kb-texto-qa' : '') + '">' + esc(o.resumo) + '</p>' : '') + abrir + '</div>';
-}
-/* Os filhos do cartão aberto: os subtickets (kbSubticketsHtml) e as outras
-   subtarefas (kbSoSubtarefasHtml).
-   Recebe: c — o cartão; subs — os filhos (CartaoCurto).
-   Devolve: o HTML. */
-function kbSubtarefasHtml(c, subs) {
-  var subtickets = subs.filter(function (s) { return s.sub != null; }).sort(function (a, b) { return a.sub - b.sub; });
-  subs = subs.filter(function (s) { return s.sub == null; });
-  return kbSubticketsHtml(subtickets) + kbSoSubtarefasHtml(c, subs);
-}
-/* Os subtickets de um cartão (KAN-162): cada um com a chave KAN-N-X, o
-   título e a coluna onde está (a tocar abre-o), quantos já foram aceites
-   (Staging, Adiado ou Produção) e o que isso quer dizer: cada um aceita-se ou
-   comenta-se à parte, e o cartão segue-os.
-   Recebe: subs — os subtickets (CartaoCurto com sub).
-   Devolve: o HTML ('' sem subtickets). */
-function kbSubticketsHtml(subs) {
-  if (!subs.length) return '';
-  var aceites = subs.filter(function (s) { var k = kbColuna(s.coluna_id); return k && k.fim; }).length;
-  return '<div class="kb-p-sec kb-subtickets"><h3 class="lbl">Subtickets <span class="n">' + aceites + '/' + subs.length + '</span></h3>' +
-    '<p class="sub">Cada um aceita-se ou comenta-se à parte; este cartão segue-os.</p>' +
-    '<ul class="kb-lista">' + subs.map(function (s) {
-      var k = kbColuna(s.coluna_id);
-      return '<li><button type="button" class="kb-linha"' + comAcao('kbAbrir', [s.chave]) + '>' + kbTipoHtml(s.tipo) +
-        '<span class="kb-chave n">' + esc(s.chave) + '</span><span class="kb-linha-tit">' + esc(s.titulo) + '</span>' +
-        badge(k && k.fim ? 'ok' : s.coluna_id === KB_A_DECIDIR ? 'ac' : '', esc(kbNomeColuna(s.coluna_id))) + '</button></li>';
-    }).join('') + '</ul></div>';
-}
-/* As subtarefas que não são subtickets (ou, num épico, os cartões dele), com o progresso e o «Adicionar».
-   Recebe: c — o cartão; subs — os filhos (CartaoCurto), sem os subtickets.
-   Devolve: o HTML ('' numa subtarefa, que não tem filhos). */
-function kbSoSubtarefasHtml(c, subs) {
-  if (c.tipo === 'subtarefa') return '';
-  var epico = c.tipo === 'epico';
-  var feitas = subs.filter(function (s) { var k = kbColuna(s.coluna_id); return k && k.fim; }).length;
-  return '<div class="kb-p-sec"><h3 class="lbl">' + (epico ? 'Neste épico' : 'Subtarefas') +
-    (subs.length ? ' <span class="n">' + feitas + '/' + subs.length + '</span>' : '') + '</h3>' +
-    (subs.length ? '<progress class="kb-barra kb-barra-larga" max="' + subs.length + '" value="' + feitas + '" aria-label="' + feitas + ' de ' + subs.length + ' feitas"></progress>' +
-      '<ul class="kb-lista">' + subs.map(function (s) {
-        var k = kbColuna(s.coluna_id);
-        return '<li><button type="button" class="kb-linha"' + comAcao('kbAbrir', [s.chave]) + '>' + kbTipoHtml(s.tipo) +
-          '<span class="kb-chave n">' + esc(s.chave) + '</span><span class="kb-linha-tit">' + esc(s.titulo) + '</span>' +
-          badge(k && k.fim ? 'ok' : '', esc(kbNomeColuna(s.coluna_id))) + '</button></li>';
-      }).join('') + '</ul>' : '<p class="sub">' + (epico ? 'Ainda não há cartões neste épico.' : 'Sem subtarefas.') + '</p>') +
-    '<button type="button" class="btn sm"' + comAcao('kbNovoSub', [c.chave]) + '>' + ic('mais', 'i-sm') + (epico ? 'Adicionar ao épico' : 'Adicionar subtarefa') + '</button></div>';
 }
 /* As ligações a outros cartões: o que bloqueia, o que o bloqueia e o que se
    relaciona, com Remover em cada uma e o «Adicionar ligação».
@@ -1027,36 +1071,16 @@ function kbFicheiroHtml(a) {
     '<button type="button" class="btn sm ghost so-icone kb-ficheiro-x" aria-label="Remover ' + nome + '"' + comAcao('kbAnexoRemover', [a.id]) + '>' +
     ic('fechar', 'i-sm') + '</button></li>';
 }
-/* Os comentários (os teus com Editar e Remover) e a caixa de comentar; num
-   cartão por decidir em Human Tests, o exemplo é o de uma recusa.
-   Recebe: chave; cs — os comentários ({id, autor, texto, created_at, updated_at, meu});
-   aDecidir (opcional) — true com a barra do Aceitar.
-   Devolve: o HTML. */
-function kbComentariosHtml(chave, cs, aDecidir) {
-  return '<div class="kb-p-sec"><h3 class="lbl">Comentários' + (cs.length ? ' <span class="n">' + cs.length + '</span>' : '') + '</h3>' +
-    cs.map(function (x) {
-      return '<div class="ms kb-coment"><p class="ms-quem">' + esc((x.autor && x.autor.nome) || 'Alguém') + ' · ' + data(x.created_at) +
-        (x.updated_at && x.updated_at !== x.created_at ? ' · editado' : '') + '</p>' + kbTextoHtml(x.texto, 'ms-texto') +
-        (x.meu ? '<div class="kb-coment-acoes"><button type="button" class="btn sm ghost"' + comAcao('kbComentarioEditar', [x.id]) + '>Editar</button>' +
-          '<button type="button" class="btn sm ghost texto-perigo"' + comAcao('kbComentarioRemover', [x.id]) + '>Remover</button></div>' : '') + '</div>';
-    }).join('') +
-    '<div class="campo-bloco"><label class="so-leitor" for="kbComentario">Comentário novo</label>' +
-    '<textarea id="kbComentario" class="campo kb-comentar" maxlength="8000" placeholder="' +
-    (aDecidir ? 'Ex: No Samsung o aviso ainda não aparece.' : 'Ex: Testado no Samsung, o aviso já aparece.') + '" aria-describedby="kbComentarioErro"></textarea>' +
-    '<p class="erro-txt" id="kbComentarioErro"></p></div>' +
-    '<div><button type="button" class="btn sm primary"' + comAcao('kbComentar', [chave]) + '>Comentar</button></div></div>';
-}
-/* O histórico: quem, quando e o que mudou, em frases, do mais recente para o
-   mais antigo, numa dobra fechada à partida.
+/* O histórico, na lista do ⋯ do cartão (kbVer): quem, quando e o que
+   mudou, em frases, do mais recente para o mais antigo, com quantas mudanças.
    Recebe: hs — as linhas ({at, autor, campo, antes, depois}).
-   Devolve: o HTML ('' sem histórico). */
+   Devolve: o HTML. */
 function kbHistoricoHtml(hs) {
-  if (!hs.length) return '';
+  if (!hs.length) return '<p class="sub">Ainda sem mudanças.</p>';
   var l = hs.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
-  return '<details class="kb-p-sec kb-hist"><summary><span class="lbl">Histórico</span> <span class="sub n">' + kbConta(l.length, 'mudança', 'mudanças') +
-    '</span><span class="st-seta">' + ic('baixo', 'i-sm') + '</span></summary><ol class="kb-hist-lista">' + l.map(function (h) {
-      return '<li><span class="kb-hist-frase">' + kbFrase(h) + '</span><span class="sub n">' + esc((h.autor && h.autor.nome) || 'Alguém') + ' · ' + data(h.at) + '</span></li>';
-    }).join('') + '</ol></details>';
+  return '<div class="kb-p-sec kb-hist"><p class="sub n">' + kbConta(l.length, 'mudança', 'mudanças') + '</p><ol class="kb-hist-lista">' + l.map(function (h) {
+    return '<li><span class="kb-hist-frase">' + kbFrase(h) + '</span><span class="sub n">' + esc((h.autor && h.autor.nome) || 'Alguém') + ' · ' + data(h.at) + '</span></li>';
+  }).join('') + '</ol></div>';
 }
 /* Uma linha do histórico dita numa frase: «Moveu de A fazer para Auto Tests»,
    «Mudou a prioridade de Média para Alta»; a coluna que o pai mudou por
@@ -1125,14 +1149,31 @@ function kbMenuCartao(chave) {
     kbOpcaoHtml('kbCopiar', chave, 'kbCopiar', 'Copiar a ligação') +
     (kbEu().master ? kbOpcaoHtml('kbRemover', chave, 'kbRemover', 'Remover', true) : '') + '</div>', { foco: '.kb-opcao' });
 }
-/* O ⋯ do cartão aberto: Editar e, ao master, Remover (Mover para… e Copiar
-   a ligação estão à vista no painel).
+/* O ⋯ do cartão aberto, no cabeçalho da janela de um ticket
+   (kbMaisDoCartaoHtml): o que só o kanban faz num cartão, numa lista como a
+   do ⋯ do quadro — Editar, Mover para… (menos num pai virtual), Adicionar
+   subtarefa (ou ao épico; numa subtarefa não), as listas dele (Detalhes,
+   Ligações, Anexos e Histórico: kbVer, cada uma no sítio do ⋯, com
+   «Voltar»), Copiar a ligação e, ao master, Remover. Por cima, a linha das
+   alterações por enviar, quando há (kbPainelRascHtml).
    Recebe: chave.
    Devolve: nada — abre a janela. */
 function kbMenuPainel(chave) {
-  var c = (kbDetalhe && kbDetalhe.cartao && kbDetalhe.cartao.chave === chave) ? kbDetalhe.cartao : kbCartao(chave);
-  kbJanela(kbTituloOpcoes(chave, c && c.titulo), '<div class="kb-opcoes">' + kbOpcaoHtml('kbEditar', chave, 'kbEditar', 'Editar') +
-    (kbEu().master ? kbOpcaoHtml('kbRemover', chave, 'kbRemover', 'Remover', true) : '') + '</div>', { foco: '.kb-opcao' });
+  kbComDetalhe(chave, function (d) {
+    var c = d.cartao || {}, epico = c.tipo === 'epico';
+    var conta = function (l) { return l && l.length ? ' <span class="n kb-opcao-n">' + l.length + '</span>' : ''; };
+    var ver = function (vista, icone, rotulo) {
+      return '<button type="button" class="btn lista kb-opcao"' + comAcao('kbVer', [vista, chave]) + '>' + ic(icone, 'i-sm') + '<span class="kb-opcao-txt">' + rotulo + '</span></button>';
+    };
+    kbJanela(kbTituloOpcoes(chave, c.titulo), '<div class="kb-p-rasc" id="kbPRasc">' + kbPainelRascHtml(c) + '</div><div class="kb-opcoes">' +
+      kbOpcaoHtml('kbEditar', chave, 'kbEditar', 'Editar') +
+      (kbEPaiVirtual(c) ? '' : kbOpcaoHtml('kbMoverPara', chave, 'kbMover', 'Mover para…')) +
+      (c.tipo === 'subtarefa' ? '' : kbOpcaoHtml('kbNovoSub', chave, 'mais', epico ? 'Adicionar ao épico' : 'Adicionar subtarefa')) +
+      ver('detalhes', 'kbAbrirCartao', 'Detalhes do cartão') + ver('ligacoes', 'kbLigacao', 'Ligações' + conta(d.ligacoes)) +
+      ver('anexos', 'kbAnexo', 'Anexos' + conta(d.anexos)) + ver('historico', 'kbHistorico', 'Histórico') +
+      kbOpcaoHtml('kbCopiar', chave, 'kbCopiar', 'Copiar a ligação') +
+      (kbEu().master ? kbOpcaoHtml('kbRemover', chave, 'kbRemover', 'Remover', true) : '') + '</div>', { foco: '.kb-opcao' });
+  });
 }
 /* Abre o formulário de editar o cartão (com a descrição, que só o detalhe traz).
    Recebe: chave.
@@ -1146,7 +1187,7 @@ function kbEditar(chave) {
    Recebe: chave — o pai.
    Devolve: nada — abre o formulário com o pai escrito. */
 function kbNovoSub(chave) {
-  var pai = (kbDetalhe && kbDetalhe.cartao && kbDetalhe.cartao.chave === chave) ? kbDetalhe.cartao : kbCartao(chave);
+  var pai = (kbDetalhe && kbDetalhe.cartao && kbDetalhe.cartao.chave === chave) ? kbDetalhe.cartao : kbCartao(chave) || (kbEstado && kbEstado.pais && kbEstado.pais[chave]);
   kbFormCartao('criar', null, { pai: chave, tipo: pai && pai.tipo === 'epico' ? 'tarefa' : 'subtarefa', coluna_id: 'a-fazer' });
 }
 /* Copia a ligação do cartão (/equipa#kanban/KAN-N) e diz se deu.
@@ -1197,46 +1238,146 @@ function kbRepor(chave) {
 }
 /* Abre o pedido de onde veio o cartão, na secção Pedidos (a lista e, ao
    lado, o pedido: o ir do guião pinta a lista e só depois o verPedido, para
-   uma resposta não tapar a outra).
+   uma resposta não tapar a outra). A janela do cartão e a do kanban fecham
+   antes, e a página solta-se antes de o ir a levar ao cimo.
    Recebe: id — o id do pedido.
    Devolve: nada. */
 function kbAbrirPedido(id) {
-  if (id) ir('pedidos', String(id));
+  if (!id) return;
+  kbJanelaJaFechada();
+  kbFechar();
+  ir('pedidos', String(id));
 }
-/* Comenta no cartão aberto.
-   Recebe: chave.
+// Um comentário do detalhe lido pelo id.
+// Recebe: id; d — o detalhe do cartão.
+// Devolve: o comentário, ou null.
+function kbComentario(id, d) {
+  var cs = (d && d.comentarios) || [];
+  for (var i = 0; i < cs.length; i++) if (String(cs[i].id) === String(id)) return cs[i];
+  return null;
+}
+/* Edita um comentário teu, do cartão da janela de ticket da frente (o
+   «Editar» ao lado do «Remover» dela: kbEditarComentarioHtml).
+   Recebe: id — o id do comentário.
+   Devolve: nada — abre a janela. */
+function kbComentarioEditar(id) {
+  var chave = kbChaveDaFrente();
+  if (!chave) return;
+  kbComDetalhe(chave, function (d) {
+    var x = kbComentario(id, d);
+    if (!x) { avisar('Este comentário já não existe.', 'erro'); return; }
+    kbJanela('Editar o comentário', kbCampoHtml('kbF-comentario', 'Comentário', true, 'area', x.texto, '', 8000), {
+      foco: '#kbF-comentario',
+      aoConfirmar: function () {
+        var t = el('kbF-comentario'), texto = t ? String(t.value || '').trim() : '';
+        if (!texto) { marcarErro('kbF-comentario', 'Escreve o comentário.'); return false; }
+        return pedir('/api/equipa/kanban/comentarios/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: texto }) })
+          .then(function () { avisar('Comentário guardado.'); kbReler(chave); });
+      },
+    });
+  });
+}
+/* Remove um comentário teu do cartão da janela da frente (não volta:
+   pergunta antes, na janela). É o «Remover» dos comentários de um cartão de
+   um pedido, que as rotas da pílula não servem (kbPedidoNaJanela).
+   Recebe: id — o id do comentário.
    Devolve: nada. */
-function kbComentar(chave) {
-  var t = el('kbComentario'), texto = t ? String(t.value || '').trim() : '';
-  if (!texto) { marcarErro('kbComentario', 'Escreve o comentário.'); if (t && t.focus) t.focus(); return; }
-  marcarErro('kbComentario', '');
+function kbComentarioRemover(id) {
+  var chave = kbChaveDaFrente();
+  kbJanela('Remover o comentário?', '', {
+    texto: 'O comentário sai do cartão e não volta.', botao: 'Remover', perigo: true,
+    aoConfirmar: function () {
+      return pedir('/api/equipa/kanban/comentarios/' + encodeURIComponent(id), { method: 'DELETE' })
+        .then(function () { avisar('Comentário removido.'); kbReler(chave); kbRecarregar(); });
+    },
+  });
+}
+/* O cartão do detalhe é de um pedido de uma pessoa (a origem é a Ajuda)?
+   Recebe: d — o detalhe do cartão.
+   Devolve: true ou false. */
+function kbEDePedido(d) {
+  var c = (d && d.cartao) || {};
+  return !!((d && d.origem && d.origem.tipo === 'pedido') || (c.origem && c.origem.tipo === 'pedido') || c.descricaoOculta);
+}
+/* Um cartão de um pedido de uma pessoa: na pílula é só o de cima, para ler
+   (web/cloud/qa.js:qaEPedido), e as rotas dela não o servem. No back
+   office, a janela dele leva o que o kanban faz num cartão destes (KAN-138:
+   decide-se como os outros): os comentários (os meus com Editar e
+   Remover), a origem (o «Abrir o pedido») e, no pé, o Comentar e as
+   decisões (kbRodapeDoPedidoHtml). A camada da pílula pede-os daqui
+   (equipa-qa.js) e pinta os comentários com o desenho dela.
+   Recebe: chave.
+   Devolve: {origem (o HTML), coluna, comentarios: [{id, texto, autor, created_at, meu}]}, ou null sem o detalhe. */
+function kbPedidoNaJanela(chave) {
+  var d = kbDetalhe;
+  if (!d || !d.cartao || d.cartao.chave !== chave) return null;
+  return {
+    origem: kbOrigemHtml(d.origem), coluna: d.cartao.coluna_id,
+    comentarios: (d.comentarios || []).map(function (x) {
+      return { id: String(x.id), texto: x.texto, autor: x.autor || {}, created_at: x.created_at, meu: !!x.meu };
+    }),
+  };
+}
+/* O pé da janela de um cartão de um pedido, com os botões da pílula: o
+   Comentar (comentar em Human Tests recusa: o cartão volta a A fazer); em
+   Human Tests, «Adiar a produção» e «Enviar para produção» (o primário, no
+   fim); em Adiado, «Enviar para produção»; nas outras colunas, o Fechar.
+   Um pai virtual decide-se em cada subticket: só o Comentar e o Fechar.
+   Recebe: chave.
+   Devolve: o HTML ('' sem o detalhe: fica o pé da pílula). */
+function kbRodapeDoPedidoHtml(chave) {
+  var p = kbPedidoNaJanela(chave);
+  if (!p) return '';
+  var comentar = '<button type="button" class="btn"' + comAcao('kbComentarNovo', [chave]) + '>Comentar</button>';
+  var enviar = '<button type="button" class="btn primary"' + comAcao('kbEnviarProducao', [chave]) + '>Enviar para produção</button>';
+  var virtual = kbEPaiVirtual(kbDetalhe.cartao) || (kbDetalhe.subtarefas || []).some(function (s) { return s.sub != null; });
+  if (!virtual && p.coluna === KB_A_DECIDIR) {
+    return '<div class="qa-decisoes">' + comentar + '<button type="button" class="btn"' + comAcao('kbAdiarProducao', [chave]) + '>Adiar a produção</button>' + enviar + '</div>';
+  }
+  if (!virtual && p.coluna === KB_ADIADO) return comentar + enviar;
+  return comentar + '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>';
+}
+/* Comenta num cartão (o Comentar do pé de um cartão de um pedido), numa
+   janela do kanban; em Human Tests, a frase de como se recusa. O aviso diz
+   quando o cartão mudou de coluna (rotas/kanban.js:comentar).
+   Recebe: chave.
+   Devolve: nada — abre a janela. */
+function kbComentarNovo(chave) {
   var aqui = kbDetalhe && kbDetalhe.cartao && kbDetalhe.cartao.chave === chave ? kbDetalhe.cartao : kbCartao(chave);
-  var antes = aqui ? aqui.coluna_id : '';
-  enviar(kbRota(chave, '/comentarios'), { texto: texto }).then(function (j) {
-    // o servidor diz onde o cartão ficou: um comentário em Human Tests devolve-o (rotas/kanban.js:comentar)
-    var depois = j && j.coluna_id;
-    avisar('Comentário adicionado.' + (depois && antes && depois !== antes
-      ? ' O cartão ' + (antes === KB_A_DECIDIR ? 'voltou a ' : 'passou para ') + kbNomeColuna(depois) + '.' : ''));
-    if (kbAberto === chave) kbAbrir(chave, false);
-    kbRecarregar();
-  }).catch(function (e) { marcarErro('kbComentario', e.message || 'Não deu para comentar.'); });
+  var antes = aqui ? aqui.coluna_id : '', aDecidir = antes === KB_A_DECIDIR;
+  kbJanela('Comentar em ' + chave, kbCampoHtml('kbF-comentario', 'Comentário', true, 'area', '', aDecidir ? 'Ex: No Samsung o aviso ainda não aparece.' : 'Ex: Testado no Samsung, o aviso já aparece.', 8000), {
+    texto: aDecidir ? 'Para recusar, comenta o que está mal: o cartão volta a ' + kbNomeColuna(KB_RECUSADO) + '.' : '',
+    botao: 'Comentar', foco: '#kbF-comentario',
+    aoConfirmar: function () {
+      var t = el('kbF-comentario'), texto = t ? String(t.value || '').trim() : '';
+      if (!texto) { marcarErro('kbF-comentario', 'Escreve o comentário.'); return false; }
+      return enviar(kbRota(chave, '/comentarios'), { texto: texto }).then(function (j) {
+        // o servidor diz onde o cartão ficou: um comentário em Human Tests devolve-o
+        var depois = j && j.coluna_id;
+        avisar('Comentário adicionado.' + (depois && antes && depois !== antes
+          ? ' O cartão ' + (antes === KB_A_DECIDIR ? 'voltou a ' : 'passou para ') + kbNomeColuna(depois) + '.' : ''));
+        kbReler(chave);
+        kbRecarregar();
+      });
+    },
+  });
 }
 /* Decide um cartão: leva-o ao topo de uma coluna pelo mesmo caminho do
    «Mover para…» (kbMover: logo no ecrã, e de volta se o servidor recusar),
    e o aviso traz o Anular, que o devolve à coluna de onde saiu. Sem o cartão
-   no quadro (ainda a carregar), vai direto ao servidor.
+   no quadro (ainda a carregar), vai direto ao servidor. Os cartões que a
+   pílula serve decidem-se pelos botões dela; este é o dos cartões de pedidos.
    Recebe: chave; para — o id da coluna (KB_STAGING ou KB_ADIADO); frase — o
    aviso de quando correu bem; falha — o de quando falhou sem frase do servidor.
    Devolve: nada. */
 function kbDecidir(chave, para, frase, falha) {
   var aqui = kbCartao(chave) || (kbDetalhe && kbDetalhe.cartao && kbDetalhe.cartao.chave === chave ? kbDetalhe.cartao : null);
   var de = aqui && aqui.coluna_id ? aqui.coluna_id : KB_A_DECIDIR;
-  var feito = function () { kbAvisarComAnular(frase, chave, 'kbDecisaoAnular', de); };
+  var feito = function () { kbAvisarComAnular(frase, chave, 'kbDecisaoAnular', de); kbReler(chave); };
   if (kbCartao(chave)) { kbMover(chave, para, 0, null, feito); return; }
   enviar(kbRota(chave, '/mover'), { coluna_id: para, indice: 0 }).then(function () {
     feito();
     kbRecarregar();
-    if (kbAberto === chave) kbAbrir(chave, false);
   }, function (e) { avisar((e && e.message) || falha, 'erro'); });
 }
 /* «Enviar para produção» (de Human Tests ou de Adiado): o cartão vai a
@@ -1260,53 +1401,7 @@ function kbAdiarProducao(chave) {
 function kbDecisaoAnular(chave, de) {
   var a = el('aviso');
   if (a) a.className = 'eq-toast';
-  kbMover(chave, de || KB_A_DECIDIR, 0);
-}
-/* O Comentar da barra de decidir: leva à caixa do comentário (no meio do
-   painel) e põe lá o foco, para escrever o que está mal.
-   Devolve: nada. */
-function kbIrComentar() {
-  var t = el('kbComentario');
-  if (!t) return;
-  if (t.scrollIntoView) t.scrollIntoView({ block: 'center', behavior: kbReduzido() ? 'auto' : 'smooth' });
-  if (t.focus) t.focus({ preventScroll: true });
-}
-// Um comentário do cartão aberto pelo id.
-// Recebe: id.
-// Devolve: o comentário, ou null.
-function kbComentario(id) {
-  var cs = (kbDetalhe && kbDetalhe.comentarios) || [];
-  for (var i = 0; i < cs.length; i++) if (String(cs[i].id) === String(id)) return cs[i];
-  return null;
-}
-/* Edita um comentário teu.
-   Recebe: id — o id do comentário.
-   Devolve: nada — abre a janela. */
-function kbComentarioEditar(id) {
-  var x = kbComentario(id), chave = kbAberto;
-  if (!x) return;
-  kbJanela('Editar o comentário', kbCampoHtml('kbF-comentario', 'Comentário', true, 'area', x.texto, '', 8000), {
-    foco: '#kbF-comentario',
-    aoConfirmar: function () {
-      var t = el('kbF-comentario'), texto = t ? String(t.value || '').trim() : '';
-      if (!texto) { marcarErro('kbF-comentario', 'Escreve o comentário.'); return false; }
-      return pedir('/api/equipa/kanban/comentarios/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: texto }) })
-        .then(function () { avisar('Comentário guardado.'); if (kbAberto === chave) kbAbrir(chave, false); });
-    },
-  });
-}
-/* Remove um comentário teu (não volta: pergunta antes, na janela).
-   Recebe: id — o id do comentário.
-   Devolve: nada. */
-function kbComentarioRemover(id) {
-  var chave = kbAberto;
-  kbJanela('Remover o comentário?', '', {
-    texto: 'O comentário sai do cartão e não volta.', botao: 'Remover', perigo: true,
-    aoConfirmar: function () {
-      return pedir('/api/equipa/kanban/comentarios/' + encodeURIComponent(id), { method: 'DELETE' })
-        .then(function () { avisar('Comentário removido.'); if (kbAberto === chave) kbAbrir(chave, false); kbRecarregar(); });
-    },
-  });
+  kbMover(chave, de || KB_A_DECIDIR, 0, null, function () { kbReler(chave); });
 }
 /* Adiciona uma ligação a outro cartão: o tipo e a chave dele.
    Recebe: chave — o cartão aberto.
@@ -1323,7 +1418,7 @@ function kbLigar(chave) {
       if (erro) return false;
       return enviar(kbRota(chave, '/ligacoes'), { tipo: tipo || 'relaciona', chave: outra }).then(function () {
         avisar('Ligação adicionada.');
-        if (kbAberto === chave) kbAbrir(chave, false);
+        kbReler(chave);
         kbRecarregar();
       }, function (e) { var x = new Error(e.message || 'Não deu.'); x.campo = 'kbF-ligchave'; throw x; });
     },
@@ -1333,10 +1428,10 @@ function kbLigar(chave) {
    Recebe: id — o id da ligação.
    Devolve: nada. */
 function kbLigacaoRemover(id) {
-  var chave = kbAberto;
+  var chave = kbChaveDaFrente();
   pedir('/api/equipa/kanban/ligacoes/' + encodeURIComponent(id), { method: 'DELETE' }).then(function () {
     avisar('Ligação removida.');
-    if (kbAberto === chave) kbAbrir(chave, false);
+    kbReler(chave);
     kbRecarregar();
   }).catch(function (e) { avisar(e.message || 'Não deu para remover a ligação.', 'erro'); });
 }
@@ -1363,7 +1458,7 @@ function kbAnexar(chave, campo) {
   diz('A enviar ' + f.name + '…');
   pedir(kbRota(chave, '/anexos'), { method: 'PUT', headers: { 'Content-Type': f.type || 'application/octet-stream', 'X-Nome': encodeURIComponent(f.name) }, body: f }).then(function () {
     avisar('Anexo adicionado.');
-    if (kbAberto === chave) kbAbrir(chave, false);
+    kbReler(chave);
     kbRecarregar();
   }).catch(function (e) { recusa(e.message || 'Não deu para enviar o ficheiro.'); });
 }
@@ -1371,19 +1466,19 @@ function kbAnexar(chave, campo) {
    Recebe: id — o id do anexo.
    Devolve: nada. */
 function kbAnexoRemover(id) {
-  var chave = kbAberto;
+  var chave = kbChaveDaFrente();
   kbJanela('Remover o anexo?', '', {
     texto: 'O ficheiro sai do cartão e não volta.', botao: 'Remover', perigo: true,
     aoConfirmar: function () {
       return pedir('/api/equipa/kanban/anexos/' + encodeURIComponent(id), { method: 'DELETE' })
-        .then(function () { avisar('Anexo removido.'); if (kbAberto === chave) kbAbrir(chave, false); kbRecarregar(); });
+        .then(function () { avisar('Anexo removido.'); kbReler(chave); kbRecarregar(); });
     },
   });
 }
 
 /* -------------------- as ações do quadro e do cartão -------------------- */
 
-ACOES.kbAbrir = function (d, alvo) { if (kbDepoisDeArrastar()) return; kbSairDaJanela(alvo); kbAbrir(d.arg, true); };
+ACOES.kbAbrir = function (d, alvo) { if (kbDepoisDeArrastar()) return; kbSairDaJanela(alvo); kbAbrir(d.arg); };
 ACOES.kbFechar = function () { kbFechar(); };
 ACOES.kbTentar = function (d) { verKanban(d.arg || ''); };
 ACOES.kbMenuCartao = function (d) { if (!kbDepoisDeArrastar()) kbMenuCartao(d.arg); };
@@ -1395,29 +1490,31 @@ ACOES.kbRemover = function (d, alvo) { kbSairDaJanela(alvo); kbRemover(d.arg); }
 ACOES.kbRepor = function (d) { kbRepor(d.arg); };
 ACOES.kbNovoSub = function (d) { kbNovoSub(d.arg); };
 ACOES.kbVerColuna = function (d) { kbVerColuna(d.arg); };
-ACOES.kbComentar = function (d) { kbComentar(d.arg); };
+ACOES.kbComentarioEditar = function (d) { kbComentarioEditar(d.arg); };
+ACOES.kbVer = function (d) { kbVer(d.arg, d.arg2); };
+ACOES.kbComentarNovo = function (d) { kbComentarNovo(d.arg); };
+ACOES.kbComentarioRemover = function (d) { kbComentarioRemover(d.arg); };
 ACOES.kbEnviarProducao = function (d) { kbEnviarProducao(d.arg); };
 ACOES.kbAdiarProducao = function (d) { kbAdiarProducao(d.arg); };
 ACOES.kbDecisaoAnular = function (d) { kbDecisaoAnular(d.arg, d.arg2); };
-ACOES.kbIrComentar = function () { kbIrComentar(); };
-ACOES.kbComentarioEditar = function (d) { kbComentarioEditar(d.arg); };
-ACOES.kbComentarioRemover = function (d) { kbComentarioRemover(d.arg); };
 ACOES.kbLigar = function (d) { kbLigar(d.arg); };
 ACOES.kbLigacaoRemover = function (d) { kbLigacaoRemover(d.arg); };
 ACOES.kbAnexar = function (d, alvo) { kbAnexar(d.arg, alvo); };
 ACOES.kbAnexoRemover = function (d) { kbAnexoRemover(d.arg); };
 ACOES.kbAbrirPedido = function (d) { kbAbrirPedido(d.arg); };
 
-/* Os ouvintes do quadro, ao lado dos três do guião: o Esc que fecha o cartão
-   e o redimensionar que volta a medir o quadro. Cada um sai logo quando o
-   kanban não está no ecrã. Os do arrasto e da pesquisa vivem nos módulos deles. */
-document.addEventListener('keydown', function (e) {
-  if (e.key !== 'Escape' || !kbAberto || kbArr || !el('kbPainel')) return;
-  var d = el('dialogo'), a = document.activeElement;
-  if (d && d.open) return;
-  // um comentário a meio não se perde com o Esc: o primeiro só sai do campo
-  if (a && a.id === 'kbComentario' && String(a.value || '').trim()) { a.blur(); return; }
-  kbFechar();
+/* Os ouvintes do quadro, ao lado dos três do guião: o endereço que sai do
+   kanban (o voltar atrás) com a janela de um cartão aberta, que a fecha (o
+   ir do guião já pintou a outra secção por baixo), e o redimensionar, que
+   volta a medir o quadro. O Esc da janela do cartão é da camada da pílula,
+   que a abriu (equipa-qa.js). Os do arrasto e da pesquisa vivem nos módulos
+   deles. */
+window.addEventListener('hashchange', function () {
+  var q = kbQaJanela(), h = '';
+  if (!q || !q.cartao()) return;
+  try { h = String(location.hash || ''); } catch (e) { /* fica vazio */ }
+  if (/^#kanban(\/|$)/.test(h)) return;
+  q.fechar();
 });
 window.addEventListener('resize', function () { if (el('kbVista')) kbMedirTopo(); });
 `;
@@ -1546,28 +1643,9 @@ const CSS_KB_QUADRO = `/* ---- o segmentado das colunas (só no telemóvel) ----
 .kb-grupo-fim::before{bottom:-9px;border-bottom-width:1px;border-radius:0 0 14px 14px}
 .kb-no-grupo.kb-no-ar::before{display:none}
 
-/* ---- o cartão aberto: ao lado no computador, a folha inteira no telemóvel ---- */
-.kb-painel-sitio:empty{display:none}
-.kb-painel-sitio{flex:0 0 420px;min-width:0;position:sticky;top:16px}
-.kb-painel{display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;
-  max-height:calc(100vh - var(--kb-topo, 260px) - 28px);max-height:calc(100dvh - var(--kb-topo, 260px) - 28px);min-height:320px}
-.kb-painel.kb-entra{animation:kbPainelEntra var(--medio) var(--curva-entra) both}
-.kb-painel.kb-sai{animation:kbPainelSai var(--rapido) var(--curva) both;pointer-events:none}
-@keyframes kbPainelEntra{from{opacity:0;transform:translateX(16px)}}
-@keyframes kbPainelSai{to{opacity:0;transform:translateX(12px)}}
-@keyframes kbAparece{from{opacity:0}}
-@keyframes kbSome{to{opacity:0}}
-.kb-p-cab{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 18px;background:var(--card);border-bottom:1px solid var(--line)}
-.kb-p-chave{flex:1;min-width:0;display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;font-weight:600}
-.kb-p-corpo{padding:16px 18px 22px;display:flex;flex-direction:column;gap:16px}
-.kb-p-tit{font-size:21px;overflow-wrap:anywhere}
-.kb-p-tit:focus{outline:0}
-.kb-p-tit:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
-/* Mover para… e Copiar a ligação: uma linha, as duas com o mesmo peso */
-.kb-p-acoes{display:flex;gap:8px}
-.kb-p-acoes .btn{flex:1 1 0;min-width:0;padding:0 10px;white-space:nowrap}
-.kb-p-mais{flex:none;color:var(--ink)}
-.kb-p-mais .i{stroke-width:2.8}
+/* ---- as listas do ⋯ do cartão aberto (kbVer: Detalhes, Ligações, Anexos,
+   Histórico), na janela do kanban; o cartão em si é a janela de um ticket da
+   pílula (KAN-541), com o CSS dela (equipa-qa.js, /equipa/qa.css) ---- */
 /* as opções dos ⋯ e do Mover para: o rótulo a encher, a contagem à direita, o Remover todo a vermelho */
 .kb-opcao-txt{flex:1;min-width:0}
 .kb-opcao-n{flex:none}
@@ -1602,6 +1680,8 @@ const CSS_KB_QUADRO = `/* ---- o segmentado das colunas (só no telemóvel) ----
 .kb-linha-tit{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kb-ligacao{display:flex;align-items:center;gap:4px;padding-left:12px}
 .kb-ligacao .kb-linha{padding-left:4px}
+/* o Remover da ligação não encolhe: a linha a 100% apertava-o para 18px de largura no telemóvel */
+.kb-ligacao .so-icone{flex:none}
 .kb-lig-tipo{flex:none;max-width:110px}
 .kb-anexos{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
 .kb-anexo{position:relative}
@@ -1623,33 +1703,9 @@ a.kb-ficheiro-a:active{background:var(--press)}
 .kb-ficheiro-nome{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kb-ficheiro-meta{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kb-ficheiro-x{flex:none}
-.kb-coment{align-self:stretch}
-.kb-coment-acoes{display:flex;gap:4px;margin:-4px 0 -6px -10px}
-.kb-comentar{min-height:84px}
 .kb-hist{align-self:stretch}
-.kb-hist>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none;border-top:1px solid var(--line);padding-top:6px}
-.kb-hist>summary::-webkit-details-marker{display:none}
-.kb-hist>summary .st-seta{margin-left:auto;transform:rotate(-90deg);color:var(--muted)}
-.kb-hist[open]>summary .st-seta{transform:none}
 .kb-hist-lista{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
 .kb-hist-lista li{display:flex;flex-direction:column;gap:2px;padding-left:12px;border-left:2px solid var(--line2);font-size:14px}
-/* a barra de decidir de Human Tests e de Adiado: filha do painel que rola,
-   fixa no fundo (sticky), sempre à vista; no fim do scroll fica por baixo do
-   último conteúdo, sem o tapar; com pouco conteúdo desce ao fundo
-   (margin-top:auto). Sem a barra de baixo do back office (acima dos 900px)
-   respeita a zona segura. Em cima, a frase do recusar com o Comentar ao lado;
-   em baixo, as duas saídas do aceitar, o «Enviar para produção» (o primário)
-   mais largo; quando não cabem lado a lado, cada uma na sua linha */
-.kb-p-decidir{position:sticky;bottom:0;z-index:3;margin-top:auto;display:flex;flex-direction:column;gap:8px;
-  padding:10px 18px calc(12px + var(--inset-bottom));background:var(--card);border-top:1px solid var(--line)}
-.kb-p-decidir-linha{display:flex;align-items:center;gap:10px}
-.kb-p-decidir-linha .kb-p-decidir-txt{flex:1 1 auto;min-width:0}
-.kb-p-decidir-linha .kb-p-comentar{flex:none;padding:0 12px}
-.kb-p-decidir-txt{margin:0;font-size:13.5px}
-.kb-p-decidir-bt{display:flex;flex-wrap:wrap;gap:8px}
-.kb-p-decidir-bt .btn{flex:1 1 auto;min-width:0;padding:0 12px;white-space:nowrap}
-.kb-p-decidir-bt .kb-p-enviar{flex-grow:2}
-
 /* ---- o Anular no aviso de baixo ---- */
 .kb-anular{flex:none;min-height:36px;padding:0 12px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;
   font-weight:650;font-size:14px;cursor:pointer}
@@ -1670,22 +1726,10 @@ a.kb-ficheiro-a:active{background:var(--press)}
   .kb-anular:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
   a.kb-ficheiro-a:hover{background:var(--tint)}
   a.kb-ficheiro-a:active{background:var(--press)}
-  .kb-hist>summary:hover .lbl{color:var(--ink)}
   .kb-pega{display:none}
 }
 
-/* ---- entre 900 e 1199: o cartão aberto por cima do quadro, à direita ---- */
-@media(max-width:1199px){
-  .kb-painel-sitio{position:fixed;top:0;right:0;bottom:var(--eq-barra, 0px);z-index:40;width:min(460px,100vw);flex:none}
-  .kb-painel{height:100%;max-height:none;border-radius:0;border-width:0 0 0 1px;box-shadow:var(--shadow)}
-  /* com o teclado aberto (equipa-guiao.js:janelaSegueTeclado, KAN-220), o
-     painel fica só no que se vê, e o comentário que se escreve no fundo dele
-     sobe por cima do teclado (equipa-guiao.js:campoAVista); a barra de
-     baixo está por trás do teclado */
-  html.teclado-aberto .kb-painel-sitio{top:var(--vv-topo,0px);bottom:auto;height:var(--vv-alto,100dvh)}
-}
-
-/* ---- o telemóvel: uma coluna de cada vez, o segmentado e a folha inteira ---- */
+/* ---- o telemóvel: uma coluna de cada vez e o segmentado ---- */
 @media(max-width:899px){
   .kb-seg{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
   .kb-seg::-webkit-scrollbar{display:none}
@@ -1702,18 +1746,8 @@ a.kb-ficheiro-a:active{background:var(--press)}
   .kb-col{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;
     height:calc(100vh - var(--kb-topo, 300px) - var(--eq-barra, 0px) - 18px);height:calc(100dvh - var(--kb-topo, 300px) - var(--eq-barra, 0px) - 18px);
     max-height:none;min-height:340px}
-  .kb-painel-sitio{left:0;width:auto;top:0;bottom:var(--eq-barra, 0px)}
-  .kb-painel{border-width:0;box-shadow:none}
-  .kb-painel.kb-entra{animation-name:kbFolhaEntra}
-  .kb-painel.kb-sai{animation-name:kbFolhaSai}
-  .kb-p-cab{padding:calc(6px + var(--inset-top)) 6px 6px 16px}
-  .kb-p-corpo{padding:14px 16px 24px}
-  /* a folha acaba em cima da barra de baixo, que já guarda a zona segura */
-  .kb-p-decidir{padding:10px 16px 12px}
   .kb-kv dt{flex-basis:96px}
 }
-@keyframes kbFolhaEntra{from{opacity:0;transform:translateY(24px)}}
-@keyframes kbFolhaSai{to{opacity:0;transform:translateY(16px)}}
 
 /* o dedo precisa de 44px */
 @media(pointer:coarse){
@@ -1721,12 +1755,6 @@ a.kb-ficheiro-a:active{background:var(--press)}
   .kb-col-mais{min-height:44px}
   .kb-anexo-x,.kb-ficheiro-x{width:44px;height:44px}
   .kb-anular{min-height:44px;padding:0 14px}
-}
-/* menos movimento: o painel só aparece e desaparece, sem deslizar; o cartão
-   assenta de uma vez */
-@media(prefers-reduced-motion:reduce){
-  .kb-painel.kb-entra{animation-name:kbAparece}
-  .kb-painel.kb-sai{animation-name:kbSome}
 }
 `;
 

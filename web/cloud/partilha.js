@@ -244,7 +244,7 @@ function linhaDePedido(frase, nota, botoes) {
    Devolve: o HTML da linha (texto). */
 function pedidoRecebidoHtml(p) {
   return linhaDePedido(esc(p.fromName || '') + ' quer partilhar ' + esc(p.houseName || 'um imóvel') + ' contigo',
-    'Se aceitares, passas a comproprietário desse imóvel — vês contratos, movimentos e pessoas.',
+    'Se aceitares, passas a comproprietário desse imóvel — vês contratos, movimentos e pessoas. ' + FRASE_DO_PERFIL_AO_ACEITAR,
     '<button class="btn primary sm" data-toca="dados" data-click="CW.pedidoAceitar(\'' + jsq(p.id) + '\')">Aceitar</button>' +
     '<button class="btn sm" data-toca="dados" data-click="CW.pedidoRecusar(\'' + jsq(p.id) + '\')">Recusar</button>');
 }
@@ -664,6 +664,21 @@ CW.aceitarTransferencia = function (lote) {
   return api('POST', '/api/transfers/' + encodeURIComponent(lote) + '/accept');
 };
 
+/* A quem confirma a divisão de uma casa que outra pessoa criou: confirmar
+   abre o perfil (NIF, Cartão de Cidadão, morada fiscal) a quem a criou, que
+   precisa dele para os contratos (KAN-463). A quem a criou não se diz nada:
+   o gesto dele não abre nada a ninguém.
+   Recebe: hid — o id da casa.
+   Devolve: a frase, com o espaço à frente, ou '' a quem criou a casa. */
+function fraseDoPerfilAoCriador(hid) {
+  if (souCriador(hid)) return '';
+  return ' Ao confirmares, quem criou o imóvel passa a ver o teu perfil (NIF, Cartão de Cidadão e morada fiscal), que entra nos contratos.';
+}
+
+/* O mesmo, a quem aceita um pedido de partilha (pedidoRecebidoHtml): quem
+   recebe nunca é quem criou o imóvel, por isso diz-se sempre. */
+var FRASE_DO_PERFIL_AO_ACEITAR = 'Quem criou o imóvel passa a ver o teu perfil (NIF, Cartão de Cidadão e morada fiscal), que entra nos contratos.';
+
 /* Quem entra na divisão de uma casa que se vai partilhar: os comproprietários
    atuais (como CW.proposeShares os lê, pelos ownerIds) e o par com quem se
    partilha, no fim.
@@ -812,7 +827,8 @@ function quotasDaCasaHtml(hid) {
   }).join('');
   var pe;
   if (prp && (prp.approvals || []).indexOf(myId) < 0) {
-    pe = '<p class="hint"><b>' + esc(prp.proposedByName || 'Outro comproprietário') + '</b> propôs esta nova divisão. Só entra em vigor quando todos confirmarem.</p>' +
+    pe = '<p class="hint"><b>' + esc(prp.proposedByName || 'Outro comproprietário') + '</b> propôs esta nova divisão. Só entra em vigor quando todos confirmarem.' +
+      fraseDoPerfilAoCriador(hid) + '</p>' +
       '<div class="pt-botoes"><button type="button" class="btn primary sm" data-toca="dados" data-click="CW.shareResponder(\'' + j + '\',1)">Confirmar nova divisão</button>' +
       '<button type="button" class="btn sm" data-toca="dados" data-click="CW.shareResponder(\'' + j + '\',0)">Rejeitar</button></div>';
   } else if (prp) {
@@ -1162,7 +1178,7 @@ CW.savePassword = function () {
     .then(function (r) {
       sessaoRodada(r);
       closeModal();
-      toast('Palavra-passe alterada. Os outros aparelhos têm de entrar de novo.');
+      dizDaConta('Palavra-passe alterada. Os outros aparelhos têm de entrar de novo.');
     })
     .catch(function (err) { e.textContent = err.message || 'Não foi possível mudar a palavra-passe.'; });
 };
@@ -1177,11 +1193,22 @@ CW.revokeSessions = function () {
       api('DELETE', '/api/me/sessions')
         .then(function (r) {
           sessaoRodada(r);
-          toast('Sessões terminadas nos outros aparelhos.');
+          dizDaConta('Sessões terminadas nos outros aparelhos.');
         })
-        .catch(function (err) { toast(err.message); });
+        .catch(function (err) { dizDaConta(err.message || 'Não foi possível terminar as outras sessões.', true); });
     });
 };
+
+/* O desfecho de mudar a palavra-passe ou de terminar as outras sessões, onde
+   se vê: no ecrã «Confirma o teu email», quando é dele que a pessoa as abriu
+   (entrada.js:CW.protegerNoPortao; um aviso ficava por trás do ecrã), ou num
+   aviso, nas Definições — é o que o entrada.js:dizDoEmail decide.
+   Recebe: frase — o texto; erro (opcional) — verdadeiro para o dizer como erro.
+   Devolve: nada. */
+function dizDaConta(frase, erro) {
+  if (typeof dizDoEmail === 'function') dizDoEmail(frase, erro);
+  else toast(frase);
+}
 
 /* O que apagar a conta faz aos outros donos, dito antes (N021, N067): os
    meus imóveis que têm outros donos na app desaparecem também para eles (e
@@ -1262,14 +1289,110 @@ CW.doDeleteAccount = function () {
     .catch(function (err) { e.textContent = err.message || 'Não foi possível apagar a conta.'; });
 };
 
-// Termina a sessão neste aparelho depois de confirmar: os dados ficam na
-// conta e a app volta ao ecrã de entrada (nucleo.js:encerrarSessao).
-// Devolve: nada — termina a sessão e volta ao ecrã de entrada.
-CW.logout = function () {
-  confirmModal('Terminar sessão', 'Os dados continuam guardados na tua conta e voltam quando iniciares sessão.', function () {
-    encerrarSessao({ avisarServidor: true });
-  });
+/* «Terminar sessão» pergunta se o aparelho é de quem sai, sempre (a resposta
+   não se guarda): num computador partilhado, a base que ficava depois de sair
+   (imóveis, inquilinos com email, telefone e NIF, movimentos) lia-a quem viesse
+   a seguir. A janela (janelaDeSair) tem três saídas: Cancelar; «Sim, é meu»
+   ('manter'), que sai como sempre saiu e deixa os dados para voltar a entrar
+   depressa; e «Não, apagar os dados daqui» ('apagar'), que sai com
+   nucleo.js:encerrarSessao({apagarDados}). Antes de apagar, o que a conta
+   ainda não tem (nucleo.js:porEnviarAoSair) envia-se primeiro
+   (nucleo.js:enviarAntesDeSair), com a janela a dizê-lo; o que mesmo assim
+   ficar diz-se numa janela própria (janelaPorEnviar), e só se apaga com
+   'apagar-mesmo', a escolha de quem viu a lista. Nada por enviar se perde
+   calado.
+   Recebe: escolha (opcional) — sem ela abre a pergunta; 'manter', 'apagar',
+   'tentar' (enviar de novo o que ficou) ou 'apagar-mesmo'.
+   Devolve: nada — abre ou muda a janela, ou termina a sessão e volta ao ecrã de entrada. */
+CW.logout = function (escolha) {
+  if (!CW.user) return;
+  if (escolha === 'manter') { closeAllModals(); encerrarSessao({ avisarServidor: true }); return; }
+  if (escolha === 'apagar-mesmo') { closeAllModals(); encerrarSessao({ avisarServidor: true, apagarDados: true }); return; }
+  if (escolha === 'apagar' || escolha === 'tentar') {
+    var falta = porEnviarAoSair();
+    if (!falta.total) { closeAllModals(); encerrarSessao({ avisarServidor: true, apagarDados: true }); return; }
+    // só as tarefas por guardar: enviar não as leva, diz-se já
+    if (!falta.alteracoes && !falta.anexos) { janelaPorEnviar(falta); return; }
+    var L = janelaDeSair('enviar');
+    enviarAntesDeSair().then(function (r) {
+      /* fechou-se a janela entretanto (Cancelar), ou a sessão já acabou: não se
+         faz mais nada. Outra janela que tenha aberto por cima (uma apresentação)
+         não conta como Cancelar: a resposta segue na mesma */
+      if (!CW.user || typeof modalStack === 'undefined' || modalStack.indexOf(L) < 0) return;
+      if (!r.total) { closeAllModals(); encerrarSessao({ avisarServidor: true, apagarDados: true }); return; }
+      janelaPorEnviar(r);
+    });
+    return;
+  }
+  janelaDeSair('pergunta');
 };
+
+/* A janela do «Terminar sessão» (CW.logout): a pergunta «Este aparelho é
+   teu?» com as duas respostas em linhas que se tocam, como as da página
+   Segurança (pt-linha), e o Cancelar no rodapé; ou, depois do «Não», o
+   «A enviar» enquanto o que falta sobe. Abre-se a primeira vez e muda-se
+   depois (setModal), sem empilhar. O apagar é a linha vermelha e declara o
+   risco (data-risco="destroi").
+   Recebe: fase — 'pergunta' ou 'enviar'.
+   Devolve: a camada da janela. */
+function janelaDeSair(fase) {
+  var cancelar = '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>';
+  var corpo = fase === 'enviar'
+    ? '<div class="espera" role="status"><span class="roda" aria-hidden="true"></span><p class="u-m-0"><b>A enviar para a tua conta.</b> ' +
+        'Há alterações que ainda não chegaram ao servidor. Quando chegarem, os dados saem deste aparelho.</p></div>'
+    : '<p class="u-m-0-0-8px"><b>Este aparelho é teu?</b></p>' +
+      '<p class="hint u-fs-14px u-m-0-0-12px">Se não é (o computador do escritório, de um familiar, de uma biblioteca), apaga daqui os teus dados: ' +
+        'quem usar o aparelho a seguir não os vê. Na tua conta continuam todos.</p>' +
+      '<div class="card pt-cartao">' +
+        linhaDeSair('Sim, é meu', 'Os dados ficam neste aparelho e aparecem logo quando voltares a entrar.', "CW.logout('manter')") +
+        linhaDeSair('Não, apagar os dados daqui', 'Os imóveis, as pessoas, os movimentos e os documentos saem deste aparelho. Voltam da conta quando entrares de novo.',
+          "CW.logout('apagar')", true) +
+      '</div>';
+  var aberta = typeof modalTop === 'function' && modalTop();
+  var L = aberta && aberta.rstJanela === 'terminar-sessao' ? setModal('Terminar sessão', corpo, cancelar) : openModal('Terminar sessão', corpo, cancelar);
+  if (L) L.rstJanela = 'terminar-sessao';
+  return L;
+}
+
+/* Uma resposta da janela do «Terminar sessão»: um botão de verdade, com o
+   título e a frase do que acontece, na forma das linhas da página Segurança.
+   Recebe: rotulo, sub — os textos; acao — o data-click; perigo (opcional) —
+   true para a linha vermelha que apaga.
+   Devolve: o HTML do botão. */
+function linhaDeSair(rotulo, sub, acao, perigo) {
+  return '<button type="button" class="pt-linha' + (perigo ? ' pt-perigo' : '') + '" data-toca="dados"' + (perigo ? ' data-risco="destroi"' : '') +
+    ' data-click="' + acao + '"><span class="pt-txt"><b class="u-d-block">' + rotulo + '</b><span class="small">' + sub + '</span></span></button>';
+}
+
+/* O que ainda não chegou à conta, antes de apagar os dados deste aparelho:
+   a lista do que se perde (alterações, listas de tarefas por guardar,
+   anexos a subir, cada um com o seu plural), o que fazer com cada um, e as
+   saídas — tentar enviar de novo (só quando enviar resolve), sair e manter
+   os dados, ou apagar mesmo assim. O Cancelar fica no rodapé.
+   Recebe: r — o de nucleo.js:porEnviarAoSair ({alteracoes, tarefas, anexos}).
+   Devolve: nada — muda a janela (ou abre-a). */
+function janelaPorEnviar(r) {
+  var pl = function (n, um, varios) { return n === 1 ? '1 ' + um : n + ' ' + varios; };
+  var itens = [];
+  if (r.alteracoes) itens.push(pl(r.alteracoes, 'alteração aos teus dados', 'alterações aos teus dados'));
+  if (r.anexos) itens.push(pl(r.anexos, 'documento ainda a subir', 'documentos ainda a subir'));
+  if (r.tarefas) itens.push(pl(r.tarefas, 'lista de tarefas por guardar', 'listas de tarefas por guardar'));
+  var enviar = r.alteracoes || r.anexos;
+  var como = (enviar ? 'O que está por enviar sobe quando houver ligação à internet. ' : '') +
+    (r.tarefas ? 'As tarefas sobem quando as guardares na lista delas, na ficha do imóvel ou do contrato. ' : '');
+  var corpo = '<p class="u-m-0-0-8px"><b>Isto ainda não chegou à tua conta:</b></p>' +
+    '<p class="u-fs-14px u-m-0-0-8px">' + itens.map(function (x) { return '· ' + esc(x); }).join('<br>') + '</p>' +
+    '<p class="hint u-fs-14px u-m-0-0-12px">' + como + 'Se apagares agora os dados deste aparelho, perdes isto.</p>' +
+    '<div class="card pt-cartao">' +
+      (enviar ? linhaDeSair('Tentar enviar de novo', 'Precisa de ligação à internet. Depois, os dados saem deste aparelho.', "CW.logout('tentar')") : '') +
+      linhaDeSair('Terminar e manter os dados', 'Ficam neste aparelho e sobem quando voltares a entrar.', "CW.logout('manter')") +
+      linhaDeSair('Apagar sem enviar', 'Perdes o que está acima. O resto continua na tua conta.', "CW.logout('apagar-mesmo')", true) +
+    '</div>';
+  var cancelar = '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>';
+  var aberta = typeof modalTop === 'function' && modalTop();
+  var L = aberta && aberta.rstJanela === 'terminar-sessao' ? setModal('Ainda há dados por enviar', corpo, cancelar) : openModal('Ainda há dados por enviar', corpo, cancelar);
+  if (L) L.rstJanela = 'terminar-sessao';
+}
 
 /* ---------------- aviso legal ---------------- */
 

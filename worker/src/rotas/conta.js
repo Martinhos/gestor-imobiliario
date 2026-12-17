@@ -5,6 +5,38 @@ import { rateLimit } from '../lib/limites.js';
 import { purgeAccount } from '../lib/acesso.js';
 import { estadoDoEmail, pedirConfirmacao } from './auth.js';
 
+/* O pass_hash ao acaso das contas de teste de antes de 2026-09-04 (dd4d893):
+   48 algarismos hexadecimais, que nenhuma palavra-passe dá (um hash de
+   verdade, auth.js:hashPassword, é o base64 de 32 bytes: 44 caracteres). */
+const PALAVRA_AO_ACASO = /^[0-9a-f]{48}$/;
+
+/* Uma conta de teste do /test, fora de produção, com a palavra-passe que
+   ninguém conhece: as de antes do dd4d893 nasciam com um pass_hash ao acaso
+   (PALAVRA_AO_ACASO), e o .github/workflows/limpar-dev.yml, que se corre à
+   mão e apaga todas as contas, correu pela última vez na véspera (2026-09-03),
+   por isso o dev ainda as pode ter. Desde o dd4d893 nascem sem palavra-passe
+   (pass_hash vazio), e uma de teste só a tem quando alguém lha deu (o
+   «Email por confirmar» do Lab, teste.js:emailPorConfirmar, ou o back
+   office): essa conhece-se, e conta como a de qualquer conta.
+   Recebe: env — o ambiente do worker (ENV_NAME); me — o utilizador da
+   sessão (email); full — a linha de users (pass_hash), ou null.
+   Devolve: booleano. */
+function palavraQueNinguemConhece(env, me, full) {
+  const eDeTeste = !!env.ENV_NAME && /@teste\.rendorium\.com$/i.test(me.email || '');
+  return eDeTeste && !!full && PALAVRA_AO_ACASO.test(String(full.pass_hash || ''));
+}
+
+/* Se a conta tem palavra-passe que se possa pedir: o /api/me diz-lho à app
+   (temPalavraPasse), e apagar a conta e recusar os termos (KAN-454) pedem-na.
+   As só Google não a têm e confirmam só com o APAGAR; as de teste com uma
+   palavra-passe ao acaso (palavraQueNinguemConhece) também não contam.
+   Recebe: env — o ambiente do worker (ENV_NAME); me — o utilizador da
+   sessão (email); full — a linha de users (pass_hash), ou null.
+   Devolve: booleano. */
+function pedePalavraPasse(env, me, full) {
+  return !!(full && full.pass_hash) && !palavraQueNinguemConhece(env, me, full);
+}
+
 /* As rotas da própria conta: /api/me (ver e apagar), os termos, os avisos
    por email (/api/conta/avisos), a palavra-passe e as sessões. Tudo aqui
    chega já autenticado — o `me` vem no contexto. O que mexe em credenciais sobe o sess_epoch, que é o que deita
@@ -21,12 +53,17 @@ export async function rotasConta(c) {
   if (path === '/api/me' && method === 'GET') {
     // a confirmação do email: a app pinta a faixa (até confirmarAte) ou o ecrã
     const em = await estadoDoEmail(env, me);
+    // se apagar a conta (e recusar os termos) pede a palavra-passe: a janela mostra o campo, ou não
+    const full = await env.DB.prepare('SELECT pass_hash FROM users WHERE id = ?').bind(me.id).first();
     return json({
       id: me.id, email: me.email, name: me.name,
       terms: me.terms_version || null,
       termsCurrent: TERMS_VERSION,
       emailConfirmado: em.confirmado,
       confirmarAte: em.ate,
+      temPalavraPasse: pedePalavraPasse(env, me, full),
+      // na vista só de leitura da equipa (KAN-527): até quando dura, para a faixa da app
+      ...(me.leitura ? { leitura: { fimAt: me.leitura.fimAt } } : {}),
     });
   }
 
@@ -49,8 +86,16 @@ export async function rotasConta(c) {
     return json({ ok: true, emailConfirmado: false, msg: 'Enviámos uma ligação nova para ' + me.email + '.' });
   }
 
-  // Aceitar os termos em vigor. Recusar apaga a conta — está explicado no
-  // ecrã que faz o pedido, e exige a mesma confirmação escrita.
+  /* Aceitar os termos em vigor. Recusar apaga a conta — está explicado no
+     ecrã que faz o pedido — e por isso pede o mesmo que o «Apagar a minha
+     conta» das Definições (KAN-454): escrever APAGAR e, numa conta com
+     palavra-passe, a palavra-passe (pedePalavraPasse); sem isto, quem tivesse
+     a sessão de outra pessoa por instantes apagava-lhe a conta por aqui. E só
+     se recusa o que há para recusar: com os termos em vigor já aceites, a
+     recusa não apaga nada. A palavra-passe errada é 403, não 401: a app lê
+     um 401 nesta rota como sessão caída (cloud/nucleo.js:sessaoCaiu) e punha
+     a pessoa no ecrã de entrada. As tentativas contam no travão da
+     palavra-passe (pw:, o mesmo da mudança). */
   if (path === '/api/me/terms' && method === 'POST') {
     const b = await body(request);
     if (b && b.accept === true) {
@@ -62,6 +107,15 @@ export async function rotasConta(c) {
     if (b && b.accept === false) {
       if (String(b.confirm || '').trim().toUpperCase() !== 'APAGAR') {
         return err(400, 'Escreve APAGAR para confirmar que queres apagar a conta.');
+      }
+      if (me.terms_version === TERMS_VERSION) {
+        return err(400, 'Já aceitaste os termos em vigor. Para apagar a conta, usa Definições › Apagar a minha conta.');
+      }
+      const full = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(me.id).first();
+      if (pedePalavraPasse(env, me, full)) {
+        if (!String(b.password || '').trim()) return err(400, 'Escreve a tua palavra-passe.');
+        if (!(await rateLimit(env, 'pw:' + me.id, 10, 900))) return err(429, 'Demasiadas tentativas. Espera uns minutos.');
+        if (!(await conferePalavra(env, String(b.password), full)).ok) return err(403, 'A palavra-passe está errada.');
       }
       await purgeAccount(env, me.id);
       await destroySession(env, me.token);
@@ -94,7 +148,8 @@ export async function rotasConta(c) {
       return err(400, 'A palavra-passe precisa de pelo menos 8 caracteres, com maiúsculas, minúsculas, números e um símbolo.');
     }
     const full = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(me.id).first();
-    if (full.pass_hash) {
+    // a atual só se pede a quem a pode saber: uma conta de teste com a ao acaso define uma, como a só Google
+    if (pedePalavraPasse(env, me, full)) {
       if (!(await rateLimit(env, 'pw:' + me.id, 10, 900))) return err(429, 'Demasiadas tentativas. Espera uns minutos.');
       if (!b.current || !(await conferePalavra(env, String(b.current), full)).ok) {
         return err(401, 'A palavra-passe atual está errada.');
@@ -102,9 +157,15 @@ export async function rotasConta(c) {
     }
     const { hash, salt, v } = await palavraNova(env, String(b.next));
     const epoch = (full.sess_epoch || 0) + 1;
-    await env.DB.prepare('UPDATE users SET pass_hash = ?, pass_salt = ?, pass_v = ?, sess_epoch = ? WHERE id = ?')
-      .bind(hash, salt, v, epoch, me.id)
-      .run();
+    /* as ligações de repor ainda por usar caem com a troca (KAN-374), como
+       no repor e na entrada com Google (rotas/auth.js): quem muda a
+       palavra-passe por desconfiar de alguém não deixa uma ligação pendente
+       a trocá-la outra vez */
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET pass_hash = ?, pass_salt = ?, pass_v = ?, sess_epoch = ? WHERE id = ?')
+        .bind(hash, salt, v, epoch, me.id),
+      env.DB.prepare('UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL').bind(now(), me.id),
+    ]);
     // este aparelho continua com sessão (o cookie novo); os outros ficam de fora
     const token = await createSession(env, me.id, epoch);
     return json({ ok: true, ...tokenNoCorpo(env, request, token) }, 200, { 'Set-Cookie': sessionCookie(token) });
@@ -128,11 +189,9 @@ export async function rotasConta(c) {
       return err(400, 'Escreve APAGAR para confirmar.');
     }
     const full = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(me.id).first();
-    // quem tem palavra-passe confirma com ela; contas Google confirmam so com a palavra
-    // uma conta de teste nao tem palavra-passe que se conheca: no ambiente
-    // de teste, apaga-se sem ela
-    const eDeTeste = env.ENV_NAME && /@teste\.rendorium\.com$/i.test(me.email || '');
-    if (full && full.pass_hash && !eDeTeste) {
+    // quem tem palavra-passe confirma com ela; contas Google confirmam so com a
+    // palavra, e as de teste so sem a palavra-passe ao acaso (pedePalavraPasse)
+    if (pedePalavraPasse(env, me, full)) {
       if (!b.password || !(await conferePalavra(env, String(b.password), full)).ok) {
         return err(401, 'Palavra-passe errada.');
       }

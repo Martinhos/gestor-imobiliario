@@ -174,6 +174,9 @@ describe('a pílula só fora de produção', () => {
     try {
       app.qaBackOffice();
       assert.equal(app.location.href, '/equipa', 'o Back office abre o /equipa, neste separador');
+      // a app instalada do back office (KAN-512) abre-se pelo 303 desta navegação: na
+      // APK 33.0 pela MainActivity, no browser pelo próprio browser; nada de outra janela
+      assert.doesNotMatch(String(app.qaBackOffice), /window\.open|Android\./, 'sem separador novo nem ponte');
       app.qaVerMontra();
       assert.equal(app.location.href, '/montra', 'e o Ver a montra continua');
     } finally { app.location.href = antes; }
@@ -223,6 +226,80 @@ describe('a pílula só fora de produção', () => {
     noDev();
     app.render();
     assert.ok(app.qaPil, 'o embrulho do render sincroniza a pílula');
+  });
+
+  test('na APK 34.0, o menu da app só mostra o diagnóstico quando a ida ao back office não abriu a app, numa frase curta (KAN-512-2, KAN-537-3)', () => {
+    apiFalsa();
+    noDev();
+    const ctx = app.__ctx;
+    // fora da APK (ou numa APK anterior à 34.0), nem o lugar do diagnóstico
+    assert.equal(app.qaDiagnosticoDaApk(), null);
+    assert.doesNotMatch(app.qaHtmlMenu(0), /qa-menu-diag/);
+    let linha = '';
+    const leituras = [];
+    ctx.Android = { versaoApk: () => '34.0-dev', diagnosticoBackOffice: () => { leituras.push(1); return linha; } };
+    try {
+      const menu = app.qaHtmlMenu(0);
+      assert.match(menu, /<div class="qa-menu-diag-caixa" hidden>.*<\/div>$/, 'no fim do menu da app, escondido até haver o que dizer');
+      assert.match(menu, /class="qa-menu-diag-ver" aria-expanded="false"[^>]*data-click="qaDiagAlternar\(\)"/, 'o «Ver os detalhes» abre os detalhes sem fechar o menu');
+      assert.doesNotMatch(menu.slice(menu.indexOf('qa-menu-diag-caixa')), /closePops/, 'nada no diagnóstico fecha o menu');
+      assert.doesNotMatch(menu, /<button[^>]*qa-menu-diag-ver[^>]*hidden/, 'o botão esconde-se pela caixa (o estilo dos botões do menu ganharia ao hidden)');
+      assert.deepEqual(rotulos(menu), ['Novo ticket', 'Ver tickets (0)', 'Modelos de dados', 'Ver a montra', 'Back office', 'Ver os detalhes'], 'os botões das idas ficam os mesmos');
+      // nas páginas públicas e no back office não há a APK da app a perguntar
+      vm.runInContext('globalThis.QA_PAGINAS = { ambiente: "dev" };', ctx);
+      try { assert.doesNotMatch(app.qaHtmlMenu(0), /qa-menu-diag/); } finally { vm.runInContext('delete globalThis.QA_PAGINAS;', ctx); }
+      // um elemento falso com o hidden, o texto e o aria-expanded
+      const elemento = () => {
+        const attrs = { hidden: '' };
+        return { attrs, textContent: '', setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; }, hasAttribute: (k) => k in attrs };
+      };
+      const caixa = elemento(), frase = elemento(), ver = elemento(), detalhe = elemento();
+      delete frase.attrs.hidden; delete ver.attrs.hidden;
+      caixa.querySelector = (s) => ({ '.qa-menu-diag-frase': frase, '.qa-menu-diag-ver': ver, '.qa-menu-diag-linha': detalhe })[s] || null;
+      vm.runInContext('qaPil = { querySelector: function (s) { return s === ".qa-menu-diag-caixa" ? globalThis.__diag : null; }, remove: function () {} };', ctx);
+      ctx.__diag = caixa;
+      // a linha da captura do Martinho: abriu a app do Samsung Internet — nada a dizer
+      linha = 'Encontrei 1 app para equipa-dev.rendorium.com: com.sec.android.app.sbrowser.webapk.w0f8, instalada por Samsung Internet (confirmada), filtro com DEFAULT, exportada, certificado 2D09B9F6. Abri a app do Samsung Internet com o endereço.';
+      app.qaPintarDiagnostico();
+      assert.equal(caixa.attrs.hidden, '', 'abriu a app: o menu não mostra nada por baixo do Back office');
+      assert.equal(frase.textContent, '');
+      linha = 'Encontrei 1 app para equipa-dev.rendorium.com: x. Abri a app aprovada para o domínio.';
+      app.qaPintarDiagnostico();
+      assert.equal(caixa.attrs.hidden, '', 'pela app aprovada, também nada');
+      // ficou na APK: a frase curta, e a linha inteira fechada nos detalhes
+      linha = 'Nenhuma app para equipa-dev.rendorium.com: <b>x</b>. Fiquei na APK.';
+      app.qaPintarDiagnostico();
+      assert.equal('hidden' in caixa.attrs, false, 'à vista');
+      assert.equal(frase.textContent, 'Back office: ficou na APK.');
+      assert.equal(detalhe.textContent, 'Última ida ao back office: ' + linha, 'a linha inteira, como texto, nunca como HTML');
+      assert.equal(detalhe.attrs.hidden, '', 'os detalhes começam fechados');
+      // «Ver os detalhes» abre e fecha
+      app.qaDiagAlternar();
+      assert.equal('hidden' in detalhe.attrs, false, 'abertos');
+      assert.equal(ver.attrs['aria-expanded'], 'true');
+      app.qaDiagAlternar();
+      assert.equal(detalhe.attrs.hidden, '', 'fechados de novo');
+      assert.equal(ver.attrs['aria-expanded'], 'false');
+      // entregou ao browser: diz-se que abriu no browser
+      linha = 'Encontrei 0 apps. Entreguei ao Samsung Internet.';
+      app.qaPintarDiagnostico();
+      assert.equal(frase.textContent, 'Back office: abriu no browser.');
+      // sem ida (ou na APK de produção, que devolve vazio), fica escondida
+      linha = '';
+      app.qaPintarDiagnostico();
+      assert.equal(frase.textContent, '');
+      assert.equal(caixa.attrs.hidden, '', 'escondida');
+      // a ponte que rebenta não parte a pílula
+      ctx.Android.diagnosticoBackOffice = () => { throw new Error('ponte'); };
+      assert.equal(app.qaDiagnosticoDaApk(), '');
+      assert.doesNotMatch(String(app.qaPintarDiagnostico), /innerHTML/, 'só textContent');
+      assert.match(String(app.qaMenuAbriu), /qaPintarDiagnostico\(\);/, 'o abrir do menu escreve-a');
+      assert.ok(leituras.length >= 2, 'lida na ponte a cada abertura');
+    } finally {
+      ctx.Android = undefined;
+      delete ctx.__diag;
+      vm.runInContext('qaPil = null;', ctx);
+    }
   });
 });
 
@@ -545,6 +622,25 @@ describe('a lista', () => {
     assert.equal(app.qaSeccoes([T('P9', { status: 'concluido' })]).abertos.length, 0, 'um de Produção não conta');
   });
 
+  test('uma coluna cortada pelo teto do servidor conta os de fora no número e diz no fim quantos só se veem no kanban (KAN-539)', async () => {
+    const colunas = [{ ...COLUNAS[0], deFora: 46 }, { ...COLUNAS[1], deFora: '2' }, { ...COLUNAS[2], deFora: -3 }, { ...COLUNAS[5], deFora: 7 }];
+    apiFalsa({ 'GET /api/qa': { colunas, tickets: [
+      T('N1'), T('E1', { status: 'auto-tests' }), T('H1', { status: 'human-tests', resolved_at: 1 }),
+    ] } });
+    noDev();
+    await app.qaCarregar();
+    igual(app.qaColunas().map((c) => c.deFora), [46, 2, 0, 7], 'só inteiros de 0 para cima');
+    assert.equal(app.qaAbertos, 3 + 46 + 2, 'o número da pílula conta os de fora, menos os de Produção');
+    const h = app.qaHtmlLista();
+    assert.match(h, /<span class="qa-dobra-nome">A fazer<\/span><span class="qa-sec-n">47<\/span>/, 'A fazer conta-os todos');
+    assert.match(h, /<span class="qa-dobra-nome">Human Tests<\/span><span class="qa-sec-n">1<\/span>/);
+    pelaOrdem(h, ['>A fazer<', "qaAbrirTicket('N1')", 'Há mais 46 tickets nesta coluna, que só se veem no kanban.',
+      '>Auto Tests<', "qaAbrirTicket('E1')", 'Há mais 2 tickets nesta coluna', '>Human Tests<', "qaAbrirTicket('H1')"]);
+    assert.equal((h.match(/qa-de-fora/g) || []).length, 2, 'só nas cortadas');
+    assert.equal(app.qaHtmlDeFora(1), '<p class="hint qa-de-fora">Há mais um ticket nesta coluna, que só se vê no kanban.</p>');
+    assert.equal(app.qaHtmlDeFora(0), '');
+  });
+
   test('sem colunas na resposta (um servidor de antes), as sete de omissão; Para depois aparece quando tem tickets', async () => {
     apiFalsa({ 'GET /api/qa': { tickets: [T('P1', { status: 'para-depois' }), T('N1')] } });
     await app.qaCarregar();
@@ -556,7 +652,7 @@ describe('a lista', () => {
     assert.equal(app.qaAbertos, 2, 'o de Para depois também conta: não está concluído');
     // o que vem do servidor é validado: ids com a forma de um id de coluna, sem repetidos, com nome
     igual(app.qaColunasDe([{ id: 'a-fazer', nome: 'A fazer' }, { id: 'a-fazer', nome: 'Outra' }, { id: 'mau id!' }, null, { id: 'x1', nome: '  ', fim: 1 }]),
-      [{ id: 'a-fazer', nome: 'A fazer', fim: false }, { id: 'x1', nome: 'x1', fim: true }]);
+      [{ id: 'a-fazer', nome: 'A fazer', fim: false, deFora: 0 }, { id: 'x1', nome: 'x1', fim: true, deFora: 0 }]);
     igual(app.qaColunasDe('lixo').map((c) => c.id), ['a-fazer', 'auto-tests', 'human-tests', 'staging', 'adiado', 'concluido', 'para-depois']);
   });
 

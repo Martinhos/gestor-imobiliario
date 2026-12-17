@@ -71,16 +71,19 @@ function chamarCru(env, eu, method, path, corpo, headers) {
   return rotasEquipaApi({ env, request, path, method, url, eu });
 }
 
-/* Um pedido escrito direto na base, como o deixa a Ajuda da app.
+/* Um pedido escrito direto na base, como o deixa a Ajuda da app; o de uma
+   pessoa já tomado pela Sofia (o suporte), que é o primeiro passo do caminho
+   do pedido (equipa-api.js:foraDeOrdem): só quem o tomou aceita ou recusa.
    Recebe: env; userId; extra (opcional) — {categoria, assunto, corpo}.
    Devolve: promessa do id. */
 async function novoPedido(env, userId, extra) {
   const id = crypto.randomUUID();
   const o = Object.assign({ categoria: 'user', assunto: 'Ajuda', corpo: 'Não sei fazer X.' }, extra);
+  const tomado = o.categoria === 'user';
   await env.DB.prepare(
-    `INSERT INTO tickets (id, user_id, kind, subject, body, status, category, created_at, updated_at)
-     VALUES (?, ?, 'problema', ?, ?, 'criado', ?, ?, ?)`
-  ).bind(id, userId, o.assunto, o.corpo, o.categoria, Date.now(), Date.now()).run();
+    `INSERT INTO tickets (id, user_id, kind, subject, body, status, category, assignee, assignee_nome, created_at, updated_at)
+     VALUES (?, ?, 'problema', ?, ?, 'criado', ?, ?, ?, ?, ?)`
+  ).bind(id, userId, o.assunto, o.corpo, o.categoria, tomado ? 's1' : null, tomado ? 'Sofia' : null, Date.now(), Date.now()).run();
   return id;
 }
 

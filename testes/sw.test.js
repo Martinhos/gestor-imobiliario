@@ -140,3 +140,27 @@ describe('o service worker de produção, a correr', () => {
     assert.equal(await r.text(), '/* /app/dados.js */');
   });
 });
+
+describe('a vista só de leitura da equipa e a cache', () => {
+  test('um pedido com o cabeçalho da vista vai à rede e não entra na cache, em nenhum caminho', async () => {
+    const sw = arrancar();
+    await sw.evento('install');
+    await sw.evento('activate');
+    const shell = sw.caches.get('gi-shell-v' + sw.versao);
+    const antes = [...shell.keys()].sort();
+    for (const caminho of ['/', '/app/dados.js', '/api/state', '/api/files/abc', '/qualquer']) {
+      const r = await sw.evento('fetch', { request: { url: ORIGEM + caminho, method: 'GET', mode: 'cors', headers: new Headers({ 'X-Rendorium-Leitura': '00000000-0000-4000-8000-000000000000' }) } });
+      assert.equal(r, undefined, caminho + ': o worker não responde, vai à rede');
+    }
+    assert.deepEqual([...shell.keys()].sort(), antes, 'a cache ficou igual');
+  });
+
+  test('a navegação da vista serve a shell pela chave «/» e não guarda o endereço com o ?leitura', async () => {
+    const sw = arrancar();
+    await sw.evento('install');
+    const r = await sw.evento('fetch', navegar('/?leitura=00000000-0000-4000-8000-000000000000'));
+    assert.equal(await r.text(), DOCUMENTO, 'a shell, sem dados de conta');
+    const chaves = [...sw.caches.values()].flatMap((m) => [...m.keys()]);
+    assert.deepEqual(chaves.filter((k) => /[?&]leitura=/.test(k)), [], 'nenhuma chave com a vista');
+  });
+});

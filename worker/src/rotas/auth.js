@@ -1,13 +1,26 @@
 // Registo, entrada, saída e entrada com Google. Corre antes da sessão.
 import { newUserId, createSession, destroySession, sessionCookie, tokensDoPedido, randomToken, sha256hex,
-  palavraNova, conferePalavra, gastarComoUmaConta, tokenNoCorpo } from '../auth.js';
+  palavraNova, conferePalavra, gastarComoUmaConta, tokenNoCorpo, aparelhoConhecido, comAparelho } from '../auth.js';
 import { verifyIdToken } from '../oauth.js';
 import { json, err, body, now, clientIp, weakPassword, TERMS_VERSION } from '../lib/http.js';
-import { rateLimit } from '../lib/limites.js';
+import { rateLimit, devolverAoLimite } from '../lib/limites.js';
 import { ligarAoEntrar } from '../lib/rasto.js';
 
 // Quanto vale uma ligação de reposição da palavra-passe: 1 hora, uma vez.
 const REPOR_VALIDADE = 3600 * 1000;
+
+/* Os emails de repor (KAN-453): no máximo REPOR_POR_CONTA por hora para a
+   mesma conta, venham os pedidos de onde vierem, e REPOR_POR_DIA por dia em
+   todas as contas — metade dos 100 por dia do Resend grátis, que também leva
+   as confirmações do email e os avisos dos planeados. Passado um limite, a
+   resposta é a mesma «Se esse email tiver conta…» e não sai nada. */
+export const REPOR_POR_CONTA = 3;
+export const REPOR_POR_DIA = 50;
+
+// O travão por conta da entrada: falhas numa conta em 15 minutos (KAN-456: só as falhas contam).
+export const FALHAS_POR_CONTA = 30;
+// O que ouve quem passou esse limite num aparelho onde a conta nunca entrou.
+const FRASE_CONTA_TRAVADA = 'Demasiadas tentativas nesta conta. Espera uns minutos, ou usa «Esqueci-me da palavra-passe».';
 
 /* A confirmação do email (migração 0027; decisão do Martinho de 2026-10-29,
    «Entra durante 7 dias»): uma conta nova com palavra-passe funciona 7 dias
@@ -44,7 +57,8 @@ export async function estadoDoEmail(env, me, agora) {
    expiradas de toda a gente vão de caminho. Nunca lança: uma falha da base
    ou do Resend vem no motivo, e quem chama decide se isso conta.
    Recebe: env — o ambiente do worker (DB, RESEND_API_KEY…); conta — { id,
-   email } da conta; origem — o início do endereço da app (ex.:
+   email, mudou? } da conta (mudou: o email acabou de ser mudado pela
+   equipa, e a carta diz isso); origem — o início do endereço da app (ex.:
    'https://app.rendorium.com'), onde a ligação abre.
    Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser. */
 export async function pedirConfirmacao(env, conta, origem) {
@@ -58,7 +72,7 @@ export async function pedirConfirmacao(env, conta, origem) {
         .bind(await sha256hex(t), conta.id, String(conta.email), agora, agora + CONFIRMAR_VALIDADE),
     ]);
     const { emailConfirmarEmail } = await import('../lib/correio.js');
-    return await emailConfirmarEmail(env, conta.email, String(origem || '') + '/?confirmar=' + t);
+    return await emailConfirmarEmail(env, conta.email, String(origem || '') + '/?confirmar=' + t, conta.mudou);
   } catch (e) {
     return { enviado: false, motivo: String((e && e.message) || e) };
   }
@@ -77,6 +91,34 @@ export async function confirmacaoEmFundo(c, conta) {
   });
   if (c.ctx && typeof c.ctx.waitUntil === 'function') c.ctx.waitUntil(envio);
   else await envio;
+}
+
+/* O que o «Esqueci-me da palavra-passe» faz depois de responder (KAN-455):
+   procura a conta do email e, se houver, passa pelos travões do repor
+   (KAN-453) — o da conta primeiro (pela conta, não pelo email escrito), e só
+   depois o do dia, para um pedido travado pela conta não gastar o teto de
+   todos —, grava a ligação (só o hash) e manda o email. Travado, ou sem
+   conta, não faz mais nada.
+   Recebe: env — o ambiente do worker (DB, RESEND_API_KEY…); email — o email
+   escrito, já normalizado; origem — o início do endereço da app, onde a
+   ligação abre.
+   Devolve: promessa de nada (um email que não sai fica no console.error). */
+async function reporEmFundo(env, email, origem) {
+  const u = await env.DB.prepare('SELECT id, email FROM users WHERE email = ? AND deleted_at IS NULL').bind(email).first();
+  if (!u) return;
+  if (!(await rateLimit(env, 'reporc:' + u.id, REPOR_POR_CONTA, 3600))) return;
+  if (!(await rateLimit(env, 'reporg:', REPOR_POR_DIA, 86400))) return;
+  const t = randomToken();
+  const agora = now();
+  await env.DB.batch([
+    // as ligações que já expiraram vão de caminho
+    env.DB.prepare('DELETE FROM password_resets WHERE expires_at < ?').bind(agora),
+    env.DB.prepare('INSERT INTO password_resets (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+      .bind(await sha256hex(t), u.id, agora, agora + REPOR_VALIDADE),
+  ]);
+  const { emailReporPassword } = await import('../lib/correio.js');
+  const r = await emailReporPassword(env, u.email, origem + '/?repor=' + t);
+  if (!r.enviado) console.error('repor: email não enviado —', r.motivo);
 }
 
 /* Trata as rotas /api/auth/*: registo, entrada (email e Google), reposição de
@@ -148,9 +190,10 @@ export async function rotasAuth(c) {
     await confirmacaoEmFundo(c, { id, email });
     // o visitante da montra que disse sim passa a ser esta conta (lib/rasto.js; nunca lança)
     await ligarAoEntrar(env, request, id);
-    return json({ id, email, name: String(b.name || '').trim(), ...tokenNoCorpo(env, request, token) }, 201, {
+    // este aparelho fica conhecido da conta nova (o travão por conta, na entrada)
+    return comAparelho(env, request, id, json({ id, email, name: String(b.name || '').trim(), ...tokenNoCorpo(env, request, token) }, 201, {
       'Set-Cookie': sessionCookie(token),
-    });
+    }));
   }
 
   /* Esqueci-me da palavra-passe. Duas rotas: pedir (manda o email com a
@@ -168,21 +211,15 @@ export async function rotasAuth(c) {
     const email = String((b && b.email) || '').trim().toLowerCase();
     const sempre = json({ ok: true, msg: 'Se esse email tiver conta, enviámos uma ligação para repor a palavra-passe.' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return sempre;
-    const u = await env.DB.prepare('SELECT id, email FROM users WHERE email = ? AND deleted_at IS NULL').bind(email).first();
-    if (u) {
-      const t = randomToken();
-      const agora = now();
-      await env.DB.batch([
-        // as ligações que já expiraram vão de caminho
-        env.DB.prepare('DELETE FROM password_resets WHERE expires_at < ?').bind(agora),
-        env.DB.prepare('INSERT INTO password_resets (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
-          .bind(await sha256hex(t), u.id, agora, agora + REPOR_VALIDADE),
-      ]);
-      const { emailReporPassword } = await import('../lib/correio.js');
-      const ligacao = new URL(request.url).origin + '/?repor=' + t;
-      const r = await emailReporPassword(env, u.email, ligacao);
-      if (!r.enviado) console.error('repor: email não enviado —', r.motivo);
-    }
+    /* A resposta sai antes de tudo o resto (KAN-455): procurar a conta, os
+       travões, gravar a ligação e mandar o email correm depois, num
+       ctx.waitUntil (reporEmFundo). Com conta, sem conta ou com um limite
+       atingido, quem pediu espera o mesmo e lê o mesmo. */
+    const fundo = reporEmFundo(env, email, new URL(request.url).origin).catch((e) => {
+      console.error('repor: falhou em fundo —', String((e && e.message) || e));
+    });
+    if (c.ctx && typeof c.ctx.waitUntil === 'function') c.ctx.waitUntil(fundo);
+    else await fundo;
     return sempre;
   }
 
@@ -204,15 +241,22 @@ export async function rotasAuth(c) {
       : null;
     if (!linha) return err(410, 'Essa ligação já foi usada ou expirou. Pede outra no ecrã de entrada.');
     const { hash, salt, v } = await palavraNova(env, pass);
-    // trocar a palavra-passe termina as sessões todas (se foi um estranho a
-    // pedir a troca, as sessões dele morrem aqui) e as outras ligações por usar
+    /* trocar a palavra-passe termina as sessões todas (se foi um estranho a
+       pedir a troca, as sessões dele morrem aqui) e as outras ligações por
+       usar. E confirma o email (KAN-375): abrir a ligação prova que a pessoa
+       recebe os emails deste endereço, como a ligação de confirmar; uma conta
+       já confirmada guarda a data que tinha. */
     await env.DB.batch([
       env.DB.prepare(
-        'UPDATE users SET pass_hash = ?, pass_salt = ?, pass_v = ?, sess_epoch = COALESCE(sess_epoch, 0) + 1 WHERE id = ?'
-      ).bind(hash, salt, v, linha.user_id),
+        'UPDATE users SET pass_hash = ?, pass_salt = ?, pass_v = ?, sess_epoch = COALESCE(sess_epoch, 0) + 1, ' +
+        'email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?'
+      ).bind(hash, salt, v, agora, linha.user_id),
       env.DB.prepare('UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL').bind(agora, linha.user_id),
     ]);
-    return json({ ok: true });
+    /* quem abriu a ligação do email provou que é o dono: o aparelho fica
+       conhecido, e a entrada a seguir passa o travão por conta mesmo com um
+       ataque a decorrer (o dono num aparelho novo sai por aqui) */
+    return comAparelho(env, request, linha.user_id, json({ ok: true }));
   }
 
   /* Confirmar o email pela ligação do email (?confirmar=<token>). Sem sessão:
@@ -252,9 +296,26 @@ export async function rotasAuth(c) {
     if (!b || !b.email || !b.password) return err(400, 'Email e palavra-passe são obrigatórios.');
     const email = String(b.email).trim().toLowerCase();
     const user = await env.DB.prepare('SELECT * FROM users WHERE email = ? AND deleted_at IS NULL').bind(email).first();
-    // tentativas por conta, não só por IP (força bruta a partir de vários IP)
-    if (user && !(await rateLimit(env, 'acct:' + user.id, 30, 900))) {
-      return err(429, 'Demasiadas tentativas nesta conta. Espera uns minutos.');
+    /* O travão por conta (força bruta a partir de vários IP; KAN-456) conta
+       só as falhas. A tentativa ocupa um lugar antes de se conferir a
+       palavra-passe — contar e decidir são um passo só
+       (lib/limites.js:rateLimit), senão uma rajada passava toda —, e a
+       entrada certa devolve-o. Passado o limite, a palavra-passe certa só
+       entra vinda de um aparelho onde esta conta já entrou (o cookie
+       gi_aparelho, auth.js:aparelhoConhecido): quem sabe o email de alguém
+       já não o deixa à porta no aparelho de sempre, e o dono num aparelho
+       novo sai pelo repor, que deixa o cookie.
+       Um email sem conta faz o mesmo trabalho (KAN-455, decisão do Martinho
+       «Só o que não se vê»): o travão corre na chave acctx: do email (um
+       SHA-256 com rótulo, calculado em todas as entradas), com o mesmo limite
+       e a mesma frase passado ele, e o cálculo da palavra-passe também
+       (gastarComoUmaConta). Sem isto, as escritas do travão só numa conta
+       que existe diziam, pelo tempo, que emails têm conta. */
+    const chaveDoEmail = 'acctx:' + (await sha256hex('rendorium/entrada-sem-conta|' + email));
+    const chave = user ? 'acct:' + user.id : chaveDoEmail;
+    const cabe = await rateLimit(env, chave, FALHAS_POR_CONTA, 900);
+    if (!cabe && !(await aparelhoConhecido(env, request, user ? user.id : ''))) {
+      return err(429, FRASE_CONTA_TRAVADA);
     }
     if (user && !user.pass_hash) return err(401, 'Esta conta entra com Google — usa esse botão.');
     if (!user) {
@@ -265,6 +326,8 @@ export async function rotasAuth(c) {
     }
     const conf = await conferePalavra(env, String(b.password), user);
     if (!conf.ok) return err(401, 'Email ou palavra-passe errados.');
+    // a palavra-passe certa não é uma falha: o lugar que a tentativa ocupou volta
+    if (cabe) await devolverAoLimite(env, chave);
     /* Depois da password certa, de propósito: dizer "suspensa" a quem não
        provou ser o dono era contar a estranhos o estado da conta. */
     if (user.suspended_at) {
@@ -280,9 +343,10 @@ export async function rotasAuth(c) {
     }
     const token = await createSession(env, user.id, user.sess_epoch || 0);
     await ligarAoEntrar(env, request, user.id);
-    return json({ id: user.id, email: user.email, name: user.name, ...tokenNoCorpo(env, request, token) }, 200, {
+    // o aparelho fica (ou continua) conhecido desta conta, por mais um ano
+    return comAparelho(env, request, user.id, json({ id: user.id, email: user.email, name: user.name, ...tokenNoCorpo(env, request, token) }, 200, {
       'Set-Cookie': sessionCookie(token),
-    });
+    }));
   }
 
   // Que fornecedores de entrada social estão configurados (ids públicos).
@@ -488,7 +552,8 @@ export async function entrarPelaGoogle(c, payload, nome) {
   }
   const token2 = await createSession(env, user.id, user.sess_epoch || 0);
   await ligarAoEntrar(env, request, user.id);
-  return json({ id: user.id, email: user.email, name: user.name, ...(nova ? { novo: true } : {}), ...tokenNoCorpo(env, request, token2) }, 200, {
+  // a Google provou quem entra: o aparelho fica conhecido da conta (o travão por conta, na entrada)
+  return comAparelho(env, request, user.id, json({ id: user.id, email: user.email, name: user.name, ...(nova ? { novo: true } : {}), ...tokenNoCorpo(env, request, token2) }, 200, {
     'Set-Cookie': sessionCookie(token2),
-  });
+  }));
 }

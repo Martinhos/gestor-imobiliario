@@ -17,9 +17,11 @@
 // ordem e devolve a primeira resposta. Cada área vive no seu módulo, em
 // rotas/, e os ajudantes partilhados em lib/.
 
-import { getSessionUser } from './auth.js';
+import { getSessionUser, tokensDoPedido } from './auth.js';
+import { foraDaLeitura } from './lib/sessao-leitura.js';
 import { json, err, body, CATEGORIAS } from './lib/http.js';
 import { recordReport } from './lib/relatos.js';
+import { largarAparelhosDaSessao } from './lib/push.js';
 
 import { rotasAuth, estadoDoEmail } from './rotas/auth.js';
 import { rotasRelatos } from './rotas/relatos.js';
@@ -27,6 +29,8 @@ import { rotasConta } from './rotas/conta.js';
 import { rotasEstado } from './rotas/estado.js';
 import { rotasSync } from './rotas/sync.js';
 import { rotasTickets } from './rotas/tickets.js';
+import { rotasAutorizacao } from './rotas/autorizacao.js';
+import { rotasPush } from './rotas/push.js';
 import { rotasQa } from './rotas/qa.js';
 import { rotasModelos } from './rotas/modelos.js';
 import { rotasRasto } from './rotas/rasto.js';
@@ -48,6 +52,8 @@ const COM_SESSAO = [
   rotasEstado,
   rotasSync,
   rotasTickets,
+  rotasAutorizacao,
+  rotasPush,
   rotasQa,
   rotasModelos,
   rotasRasto,
@@ -66,7 +72,9 @@ const COM_SESSAO = [
    app para mostrar o ecrã «Confirma o teu email»), reenviar o email, os
    termos (aceitar, ou recusar e apagar), apagar a conta, pedir ajuda (criar
    um pedido e ler os seus, rotas/tickets.js: o «Pedir ajuda» do ecrã —
-   decisão do Martinho, 2026-10-29), e, no ambiente de dev, trocar de conta
+   decisão do Martinho, 2026-10-29), proteger a conta (terminar a sessão
+   nos outros aparelhos e mudar a palavra-passe, KAN-373: não depende de a
+   confirmar), e, no ambiente de dev, trocar de conta
    de teste. Sair é do rotasAuth, antes da sessão. A
    exportação dos dados é do aparelho (Definições › Importar e cópias), sem
    rota no servidor. Chaves 'MÉTODO caminho'; /api/teste/ vai por prefixo. */
@@ -77,6 +85,8 @@ const PASSA_SEM_EMAIL = new Set([
   'POST /api/me/terms',
   'POST /api/tickets',
   'GET /api/tickets',
+  'DELETE /api/me/sessions',
+  'POST /api/me/password',
 ]);
 
 /* O portão do email no servidor: o ecrã da app não chega, porque sem isto a
@@ -118,6 +128,11 @@ export async function handleApi(request, env, ctx) {
      o teste.js, que ainda os tira do contexto. */
   const c = { request, env, ctx, url, path, method, seg, me: null, json, err, body };
 
+  /* Sair larga os aparelhos que esta sessão registou para as notificações no
+     telemóvel (lib/push.js, KAN-527-6), antes de a sessão sair do KV: a conta
+     seguinte que entrar no mesmo telemóvel não recebe as desta. Nunca falha. */
+  if (path === '/api/auth/logout' && method === 'POST') await largarAparelhosDaSessao(env, tokensDoPedido(request));
+
   // sem sessão: registo, entrada, saída e entrada com Google
   const semSessao = await rotasAuth(c);
   if (semSessao) return semSessao;
@@ -142,6 +157,17 @@ export async function handleApi(request, env, ctx) {
 
   c.me = await getSessionUser(env, request);
   if (!c.me) return err(401, 'Sessão inválida — inicia sessão de novo.');
+
+  /* A vista só de leitura da equipa (KAN-527, leitura.js): a guarda central
+     do index.js já recusou as escritas com o cabeçalho; esta é a segunda
+     rede, para quem chame o handleApi sem passar por lá. E os travões por
+     conta (lib/limites.js:rateLimit) contam à parte, na vista: ler a conta
+     não gasta a quota da pessoa. */
+  if (c.me.leitura) {
+    if (method !== 'GET' && method !== 'HEAD') return json({ error: 'Só leitura: nesta vista não se muda nada.', erro: 'so_leitura' }, 403);
+    if (foraDaLeitura('/' + seg.join('/'))) return json({ error: 'Esta parte não abre na vista só de leitura.', erro: 'so_leitura' }, 403);
+    c.env = Object.create(env, { LEITURA_VISTA: { value: c.me.leitura.vistaId } });
+  }
 
   // passados os 7 dias sem confirmar o email, só o essencial passa
   const travada = await portaoDoEmail(c);

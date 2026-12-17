@@ -21,6 +21,165 @@ import { catsDe } from './lib/papeis.js';
 import { auditar, registarOp } from './lib/auditoria.js';
 import { SERVICOS, servicoDe, servicosDesligados, guardarServico } from './lib/servicos.js';
 import { chaveDe, estadoDoPedido, cartaoDoPedido } from './lib/kanban.js';
+import { origemDaApp } from './lib/endereco-unico.js';
+import {
+  autorizacaoAtiva, autorizacoesAtivas, abrirVista, desfazerVista, vistasDe, prepararBilhete, pedirAutorizacao, autorizacaoDoPedido,
+  fecharVistasDoPedido, podarAutorizacoes, DURACAO_VISTA_MS, MOTIVO_MIN, MOTIVO_MAX,
+} from './lib/autorizacao-equipa.js';
+import { sha256hex, randomToken } from './auth.js';
+import { BILHETE_MS, fecharVencidasComRasto, fecharVistasDaContaComRasto, papelQueAbre, auditarSaidas } from './lib/sessao-leitura.js';
+import { rateLimit } from './lib/limites.js';
+import { notificar } from './lib/push.js';
+
+/* Quantas vezes a equipa pode pedir para ver a mesma conta, e em quanto
+   tempo (o travão autzp:, lib/limites.js): três pedidos em 24 horas. Cada
+   pedido manda um email à pessoa; o estado já impede dois vivos no mesmo
+   pedido, e isto impede bombardeá-la de pedido em pedido. */
+const PEDIDOS_DE_CONTA = 3;
+const JANELA_PEDIDOS_DE_CONTA_S = 24 * 3600;
+
+/* O papel com que alguém da equipa abre a vista só de leitura de uma conta
+   (KAN-527): master quando o tem, senão suporte; nenhum dos dois, null. Só
+   contam os papéis deste ambiente (lib/papeis.js:PAPEIS_DO_AMBIENTE): no dev
+   é só o master, mesmo a quem tenha também o suporte.
+   Recebe: env — o ambiente do worker (ENV_NAME); eu — a sessão de equipa.
+   Devolve: 'master', 'suporte' ou null. */
+function papelQueVe(env, eu) {
+  return papelQueAbre(env, eu.papeis || [eu.papel]);
+}
+
+/* O que a ficha da pessoa diz da vista só de leitura (KAN-527): as
+   autorizações em vigor, uma por pedido (o pedido e até quando), as vistas
+   com o motivo, e se quem pede a pode abrir agora, com a frase do porquê
+   quando não pode. As vistas cujo fim passou fecham antes com a hora certa.
+   Recebe: env; eu — a sessão de equipa; f — a ficha (ficha360).
+   Devolve: promessa de { autorizacoes: [{ pedidoId, assunto, criadaAt,
+   expiraAt, motivo (o do pedido; '' numa de antes da 0044) }], autorizacao: a primeira delas ou null, vistas: [...vistasDe
+   com o motivo], pode: boolean, porque: texto }. */
+async function leituraDaFicha(env, eu, f) {
+  const t = now();
+  await fecharVencidasComRasto(env, t, f.id);
+  const as = (await autorizacoesAtivas(env, f.id, t))
+    .map((a) => ({ pedidoId: a.pedidoId, assunto: a.assunto, criadaAt: a.criadaAt, expiraAt: a.expiraAt, motivo: a.motivo }));
+  const vistas = await vistasDe(env, f.id, { comMotivo: true });
+  let porque = '';
+  if (!papelQueVe(env, eu)) porque = 'Só o suporte e o master abrem a conta de uma pessoa.';
+  else if (f.apagada) porque = 'A conta foi apagada.';
+  else if (f.suspensa) porque = 'A conta está suspensa.';
+  else if (!as.length) porque = 'A pessoa não autorizou a equipa a ver a conta em nenhum pedido aberto. Num pedido dela, toca em «Pedir para ver a conta»: ela autoriza ou recusa no pedido.';
+  return { autorizacoes: as, autorizacao: as[0] || null, vistas, pode: !porque, porque };
+}
+
+/* O bloco «A conta da pessoa» de um pedido (KAN-528): o estado do pedido de
+   autorização (nunca pedido, à espera da pessoa, em vigor até quando,
+   recusado, acabou), se quem está no back office pode pedir agora, e porque
+   não pode, quando não pode. Só nos pedidos das pessoas.
+   Recebe: env; eu — a sessão de equipa; t — o pedido (a linha de tickets);
+   quem — a ficha de quem o escreveu (ficha()).
+   Devolve: promessa de { estado ('nenhum', 'pedida', 'em-vigor', 'recusada',
+   'acabou'), pedidaAt, pedidaNome, aceiteAt, expiraAt, fimAt, fimMotivo,
+   motivo (o da equipa, ao pedir), pode, porque, podeVer }. */
+async function contaDoPedido(env, eu, t, quem) {
+  const e = (await autorizacaoDoPedido(env, t.id, now())) || { estado: 'nenhum' };
+  let porque = '';
+  if (!papelQueVe(env, eu)) porque = 'Só o suporte e o master pedem para ver a conta de uma pessoa.';
+  else if (!quem || quem.desconhecido || quem.apagada) porque = 'A conta desta pessoa já não existe.';
+  else if (quem.suspensa) porque = 'A conta está suspensa.';
+  else if (t.status === 'concluido') porque = 'O pedido está concluído: a autorização só vale num pedido aberto.';
+  else if (e.estado === 'pedida') porque = 'Já pediste: estamos à espera da resposta da pessoa.';
+  else if (e.estado === 'em-vigor') porque = 'A pessoa já autorizou neste pedido.';
+  else {
+    // o caminho do pedido: só se pede num pedido tomado e aceite
+    const fora = foraDeOrdem(t, eu, 'pedir-conta');
+    if (fora) porque = fora.erro;
+  }
+  return Object.assign({ pedidaAt: null, pedidaNome: '', aceiteAt: null, expiraAt: null, fimAt: null, fimMotivo: null, motivo: '' }, e, {
+    pode: !porque, porque, podeVer: e.estado === 'em-vigor' && !!papelQueVe(env, eu),
+  });
+}
+
+/* A notificação do telemóvel do pedido da equipa para ver a conta (KAN-527-6),
+   para o lib/push.js:notificar. Leva só o tipo e a ligação: o título e o
+   texto são os fixos do tipo (lib/push.js:AVISOS), porque o assunto do pedido
+   é texto da pessoa e o motivo é texto da equipa, e nenhum dos dois vai para
+   o ecrã do telemóvel. A ligação é a do sino e do email: abre a Ajuda nesse
+   pedido (web/cloud/ajuda.js:ajPedidoDoEndereco), onde estão o Autorizar e o
+   Recusar.
+   Recebe: t — o pedido (a linha de tickets; usa o id).
+   Devolve: { tipo, ligacao }. */
+export function notificacaoDoPedidoDeConta(t) {
+  return {
+    tipo: 'equipa.pedir',
+    ligacao: '/?pedido=' + encodeURIComponent(String((t && t.id) || '')),
+  };
+}
+
+/* A pessoa fica a saber que a equipa pede para ver a conta num pedido dela:
+   por email (correio.js:cartaPedidoVerConta), com o motivo, e no sino da app
+   (que o lê do GET /api/conta/autorizacao-equipa). Uma conta apagada não
+   recebe nada. A notificação do telemóvel é a notificacaoDoPedidoDeConta,
+   pelo lib/push.js:notificar, no fim desta função.
+   Recebe: env; ctx — o contexto de execução (o envio vai no waitUntil,
+   quando há); t — o pedido (a linha de tickets); motivo — o da equipa.
+   Devolve: promessa de nada — o envio fica a correr ou feito. */
+async function avisarPedidoDeConta(env, ctx, t, motivo) {
+  const dono = await env.DB.prepare('SELECT email FROM users WHERE id = ? AND deleted_at IS NULL').bind(t.user_id).first();
+  if (!dono || !dono.email) return;
+  const { emailPedidoVerConta } = await import('./lib/correio.js');
+  const envio = emailPedidoVerConta(env, dono.email, t.id, t.subject, motivo);
+  if (ctx && ctx.waitUntil) ctx.waitUntil(envio); else await envio;
+  // a notificação do telemóvel (lib/push.js:notificar): o título e o texto
+  // são os fixos do tipo, sem o assunto nem o motivo; só com o sim da pessoa
+  notificar(env, ctx, t.user_id, notificacaoDoPedidoDeConta(t));
+}
+
+/* O caminho de um pedido de uma pessoa (category 'user'; a decisão do
+   Martinho de 2026-12-17: «O primeiro passo de um pedido deve ser tomá-lo.
+   Depois aceito ou recuso. Depois posso, ou não, pedir para ver a app e só no
+   final concluo o pedido»): Tomar → Aceitar ou Recusar → (Pedir para ver a
+   conta) → Concluir. As notas internas, o tomar e o largar, o reabrir e a
+   categoria não contam. Por tomar, nada se decide nem se responde; só quem o
+   tomou aceita ou recusa; tomado e por decidir, pode-se responder (para
+   perguntar o que falta para decidir), mas não concluir nem pedir para ver a
+   conta; um concluído reabre-se antes de se responder. Os erros e os tickets
+   de segurança seguem as regras deles. Quem grava repete a condição no UPDATE,
+   como o atribuir: a leitura e a escrita não se separam.
+   Recebe: t — o pedido (a linha de tickets); eu — a sessão de equipa; acao —
+   'aceitar', 'recusar', 'responder', 'fechar' ou 'pedir-conta' (as outras
+   passam).
+   Devolve: null quando a ação está na ordem, ou { status, erro } (a frase do
+   porquê) quando não está. */
+export function foraDeOrdem(t, eu, acao) {
+  if (!t || t.category !== 'user') return null;
+  if (['aceitar', 'recusar', 'responder', 'fechar', 'pedir-conta'].indexOf(acao) < 0) return null;
+  if (t.status === 'concluido') {
+    // aceitar e recusar um concluído têm as frases deles, mais abaixo
+    return acao === 'aceitar' || acao === 'recusar' ? null : { status: 409, erro: 'O pedido está concluído: reabre-o primeiro.' };
+  }
+  if (t.assignee == null || t.assignee === '') return { status: 409, erro: 'Toma o pedido primeiro.' };
+  if ((acao === 'aceitar' || acao === 'recusar') && t.assignee !== ((eu && eu.discordId) || '?')) {
+    return { status: 409, erro: 'Só quem tomou o pedido decide: ' + (t.assignee_nome || 'outra pessoa da equipa') + '.' };
+  }
+  if (t.accepted_at == null && acao === 'fechar') {
+    return { status: 409, erro: 'Aceita o pedido antes de o concluir. Se não o vais fazer, recusa-o, com a justificação para a pessoa.' };
+  }
+  if (t.accepted_at == null && acao === 'pedir-conta') return { status: 409, erro: 'Aceita o pedido antes de pedir para ver a conta.' };
+  return null;
+}
+
+/* A condição SQL de foraDeOrdem para quem grava, para a leitura e a escrita
+   não se separarem (a guarda da corrida do atribuir): por concluir e tomado;
+   a concluir, também aceite. Só nos pedidos das pessoas, e nunca ao reabrir.
+   É SQL fixo, sem valores (a regra do Semgrep casa-d1-prepare-com-texto
+   aceita-o pelo nome sql…).
+   Recebe: t — o pedido (a linha de tickets); acao — 'responder', 'fechar'
+   ou 'reabrir'.
+   Devolve: ' AND <condição>', com os nomes das colunas de tickets, ou ''
+   quando não há guarda. */
+function sqlGuardaDaOrdem(t, acao) {
+  if (!t || t.category !== 'user' || acao === 'reabrir') return '';
+  return " AND status <> 'concluido' AND assignee IS NOT NULL AND assignee <> ''" + (acao === 'fechar' ? ' AND accepted_at IS NOT NULL' : '');
+}
 
 // Corta a `n` caracteres com reticências — para os resumos que vão para o rasto.
 // Recebe: s — o texto (qualquer valor; null e undefined contam como vazio); n — o máximo de caracteres.
@@ -170,6 +329,8 @@ const ACOES_DE_CONTA = {
     await env.DB.prepare(
       'UPDATE users SET suspended_at = ?, sess_epoch = COALESCE(sess_epoch, 0) + 1 WHERE id = ?'
     ).bind(now(), u.id).run();
+    // as vistas só de leitura da conta fecham já, não no próximo pedido delas (KAN-527)
+    await fecharVistasDaContaComRasto(env, u.id, 'a conta foi suspensa');
     return 'conta suspensa';
   },
   async reativar(env, u) {
@@ -177,16 +338,39 @@ const ACOES_DE_CONTA = {
     await env.DB.prepare('UPDATE users SET suspended_at = NULL WHERE id = ?').bind(u.id).run();
     return 'conta reativada';
   },
-  async email(env, u, valor) {
+  /* Mudar o email é a ação que o suporte usa quando alguém escreve «mudei de
+     email», e é a única porta para isso (a app não troca o email). Quem
+     engane o suporte fica com a conta pelo «Repor a palavra-passe» no
+     endereço novo, por isso a troca não se dá por provada (KAN-457): o
+     email novo fica por confirmar (email_verified_at a NULL; uma conta com
+     mais de 7 dias, quase sempre o caso, passa logo pelo portão), vai a
+     ligação de confirmação para o novo (rotas/auth.js:pedirConfirmacao) e
+     um aviso para o antigo (correio.js:emailEmailMudou), para o dono
+     verdadeiro poder reagir. As ligações de repor ainda por usar anulam-se
+     no mesmo lote: foram para o endereço antigo, e repor confirma o email. As sessões ficam: se o pedido for falso,
+     terminá-las tirava a sessão ao dono e deixava entrar quem o enganou. O
+     resultado, que fica no rasto, diz se cada um dos dois emails saiu. */
+  async email(env, u, valor, origem) {
     const email = String(valor || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Esse email não parece um email.');
-    const { dominioDaCasa } = await import('./lib/correio.js');
+    const { dominioDaCasa, emailEmailMudou } = await import('./lib/correio.js');
     if (dominioDaCasa(email)) throw new Error('Os endereços @rendorium.com são da casa — não se pendura uma conta neles.');
+    if (email === String(u.email || '').toLowerCase()) throw new Error('Esse já é o email da conta.');
     const outro = await env.DB.prepare('SELECT id FROM users WHERE email = ? AND id <> ?')
       .bind(email, u.id).first();
     if (outro) throw new Error('Já há uma conta com esse email (' + outro.id + ').');
-    await env.DB.prepare('UPDATE users SET email = ? WHERE id = ?').bind(email, u.id).run();
-    return 'email: ' + u.email + ' → ' + email;
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET email = ?, email_verified_at = NULL WHERE id = ?').bind(email, u.id),
+      env.DB.prepare('UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL').bind(now(), u.id),
+    ]);
+    const { pedirConfirmacao } = await import('./rotas/auth.js');
+    const [confirmacao, aviso] = await Promise.all([
+      pedirConfirmacao(env, { id: u.id, email, mudou: true }, origem),
+      u.email ? emailEmailMudou(env, u.email, email) : Promise.resolve({ enviado: false, motivo: 'sem email antigo' }),
+    ]);
+    const saiu = (r) => (r && r.enviado ? 'enviado' : 'não enviado (' + ((r && r.motivo) || 'sem motivo') + ')');
+    return 'email: ' + u.email + ' → ' + email + ', por confirmar; pedido de confirmação ao novo ' + saiu(confirmacao) +
+      '; aviso ao antigo ' + saiu(aviso);
   },
   /* Definir uma palavra-passe nova, sem passar pelo email: para quem ficou
      trancado fora com o email inacessível, e para dar uma porta própria a
@@ -330,6 +514,19 @@ export async function rotasEquipaApi(c) {
     const { rotasKanban } = await import('./rotas/kanban.js');
     return (await rotasKanban(c)) || err(404, 'Rota desconhecida.');
   }
+  // os objetivos e os roadmaps (rotas/objetivos.js, nos dois ambientes, cada um na sua base): de cada pessoa da equipa, seja qual for o cargo
+  if (path === '/api/equipa/objetivos' || path.startsWith('/api/equipa/objetivos/')) {
+    const { rotasObjetivos } = await import('./rotas/objetivos.js');
+    return (await rotasObjetivos(c)) || err(404, 'Rota desconhecida.');
+  }
+  /* as chaves de acesso de cada um e a gestão da equipa (equipa-chaves.js,
+     KAN-514): as tuas chaves são de toda a equipa, seja qual for o cargo; a
+     equipa é só do master, e é lá que se confere */
+  if (path === '/api/equipa/chaves' || path.startsWith('/api/equipa/chaves/') ||
+      path === '/api/equipa/membros' || path.startsWith('/api/equipa/membros/')) {
+    const { rotasChavesDaEquipa } = await import('./equipa-chaves.js');
+    return (await rotasChavesDaEquipa(c)) || err(404, 'Rota desconhecida.');
+  }
   const cats = categoriasDe(eu);
   if (!cats.length) return err(403, 'O teu papel não vê pedidos.');
 
@@ -394,9 +591,58 @@ export async function rotasEquipaApi(c) {
         WHERE user_id = ? AND id <> ? AND category = 'user' ORDER BY created_at DESC LIMIT 10`
     ).bind(t.user_id, id).all()).results;
     const resposta = { pedido: t, msgs, quem: await ficha(env, t.user_id), outros };
+    // nos pedidos das pessoas, o pedido para ver a conta (KAN-528): o estado e se se pode pedir
+    if (t.category === 'user') resposta.conta = await contaDoPedido(env, eu, t, resposta.quem);
     // fora de produção, a chave do cartão do pedido no kanban (o «Cartão KAN-N»)
     if (env.ENV_NAME) resposta.cartao = await cartaoDoPedidoNoKanban(env, id);
     return json(resposta);
+  }
+
+  /* ---- pedir à pessoa para ver a conta, num pedido dela (KAN-528) ----
+     Só o suporte e o master (no dev, só o master), só num pedido de uma
+     pessoa por concluir, tomado e aceite (foraDeOrdem), de uma conta nem
+     apagada nem suspensa, e sem outro pedido à espera ou autorização em vigor
+     nesse pedido, com o motivo (5 a 300 caracteres, KAN-527-7), que a pessoa
+     lê no pedido e no email antes de autorizar. A auditoria primeiro (o id do
+     pedido e o motivo, que é texto da equipa; o assunto é texto da pessoa e
+     não entra), depois o travão por conta (autzp:), depois o pedido e o
+     email. A pessoa autoriza ou recusa no próprio pedido, na app
+     (rotas/autorizacao.js). */
+  const mPedirConta = /^\/api\/equipa\/pedidos\/([^/]+)\/pedir-conta$/.exec(path);
+  if (mPedirConta && method === 'POST') {
+    const id = decodeURIComponent(mPedirConta[1]);
+    if (badId(id)) return err(400, 'Id inválido.');
+    const papel = papelQueVe(env, eu);
+    if (!papel) return err(403, 'Pedir para ver a conta é só do suporte e do master.');
+    const t = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
+    if (!t) return err(404, 'Pedido não encontrado.');
+    if (cats.indexOf(t.category) < 0) return err(403, 'Esse pedido é de outro papel.');
+    if (t.category !== 'user') return err(400, 'Só se pede para ver a conta num pedido de uma pessoa: os erros não têm a quem pedir.');
+    const quem = await ficha(env, t.user_id);
+    const antes = await contaDoPedido(env, eu, t, quem);
+    if (!antes.pode) return err(409, antes.porque);
+    const b = await body(request);
+    const motivo = String((b && b.motivo) || '').trim().replace(/\s+/g, ' ').slice(0, MOTIVO_MAX);
+    if (motivo.length < MOTIVO_MIN) return err(400, 'Escreve o motivo, com ' + MOTIVO_MIN + ' caracteres ou mais: a pessoa lê-o antes de autorizar.');
+    const agora = now();
+    // a auditoria antes do travão: uma tentativa recusada também deixa quem
+    // tentou (a revisão de segurança, A2)
+    if (!(await auditar(env, eu, 'conta.pedir', t.user_id, 'pedido ' + id + ' · ' + motivo))) {
+      return err(500, 'A auditoria não está a escrever: sem rasto não se pede nada.');
+    }
+    if (!(await rateLimit(env, 'autzp:' + t.user_id, PEDIDOS_DE_CONTA, JANELA_PEDIDOS_DE_CONTA_S))) {
+      return err(429, 'Já se pediu para ver esta conta ' + PEDIDOS_DE_CONTA + ' vezes nas últimas 24 horas. Espera pela resposta da pessoa, ou fala com ela no pedido.');
+    }
+    await podarAutorizacoes(env, agora, t.user_id);
+    const nova = await pedirAutorizacao(env, { userId: t.user_id, pedidoId: id, quem: eu.discordId, nome: eu.nome, motivo, agora });
+    if (!nova) {
+      // o pedido mudou entre a leitura e a escrita: diz-se o que mudou
+      const t2 = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
+      const depois = t2 ? await contaDoPedido(env, eu, t2, quem) : null;
+      return err(409, (depois && depois.porque) || 'Já há um pedido à espera ou uma autorização em vigor neste pedido.');
+    }
+    await avisarPedidoDeConta(env, ctx, t, motivo);
+    return json({ conta: await contaDoPedido(env, eu, t, quem) }, 201);
   }
 
   /* ---- agir sobre um pedido ---- */
@@ -407,6 +653,18 @@ export async function rotasEquipaApi(c) {
     const t = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
     if (!t) return err(404, 'Pedido não encontrado.');
     if (cats.indexOf(t.category) < 0) return err(403, 'Esse pedido é de outro papel.');
+    // o caminho de um pedido de uma pessoa: tomar, decidir, e só depois o resto
+    const fora = foraDeOrdem(t, eu, acao);
+    if (fora) return err(fora.status, fora.erro);
+    const euId = eu.discordId || '?';
+    /* Quando o UPDATE guardado não muda nada, o pedido mudou entre a leitura
+       e a escrita: lê-se de novo e diz-se porquê (a frase do caminho), ou a
+       frase dada. */
+    const mudouEntretanto = async (outra) => {
+      const t2 = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
+      const f2 = foraDeOrdem(t2, eu, acao);
+      return err(409, f2 ? f2.erro : outra);
+    };
 
     const b = await body(request);
     const texto = String((b && b.texto) || '').trim().slice(0, 2000);
@@ -485,13 +743,16 @@ export async function rotasEquipaApi(c) {
          aceitar com alterações, que mandam mais do que o pedido), também como
          nota interna no fio. Como no atribuir, o UPDATE exige o estado
          que se leu: dois a carregar ao mesmo tempo não ficam ambos
-         registados, e um pedido recusado ou concluído não se aceita. */
+         registados, e um pedido recusado ou concluído, ou que entretanto
+         deixou de ser de quem aceita, não se aceita. Aceite, a pessoa vê-o
+         «Em resolução» (rotas/tickets.js:estadoParaAPessoa). */
       if (t.category !== 'user') return err(400, 'Só os pedidos das pessoas se aceitam: os erros não passam por aqui.');
       const r = await env.DB.prepare(
         `UPDATE tickets SET accepted_at = ?, accepted_by = ?, accepted_by_nome = ?, accepted_changes = ?, updated_at = ?
-          WHERE id = ? AND accepted_at IS NULL AND refused_at IS NULL AND status <> 'concluido'`
-      ).bind(agora, eu.discordId || '?', eu.nome || '', texto || null, agora, id).run();
+          WHERE id = ? AND accepted_at IS NULL AND refused_at IS NULL AND status <> 'concluido' AND assignee = ?`
+      ).bind(agora, euId, eu.nome || '', texto || null, agora, id, euId).run();
       if (!r.meta || r.meta.changes !== 1) {
+        if (t.accepted_at == null && t.refused_at == null && t.status !== 'concluido') return mudouEntretanto('Este pedido mudou entretanto: abre-o de novo.');
         return err(409, t.accepted_at ? 'Este pedido já foi aceite' + (t.accepted_by_nome ? ' por ' + t.accepted_by_nome : '') + '.'
           : t.refused_at ? 'Este pedido foi recusado' + (t.refused_by_nome ? ' por ' + t.refused_by_nome : '') + '.'
             : 'Um pedido concluído não se aceita: reabre-o primeiro.');
@@ -511,17 +772,20 @@ export async function rotasEquipaApi(c) {
       if (!texto) return err(400, 'Escreve porque é recusado: a pessoa recebe a justificação.');
       if (t.status === 'concluido') return err(409, 'Este pedido já está concluído.');
       const [, up] = await env.DB.batch([
+        // só quem o tomou recusa, e a mensagem e o UPDATE voltam a exigi-lo (a guarda da corrida)
         env.DB.prepare(
-          'INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-        ).bind(crypto.randomUUID(), id, 'resposta', texto, eu.discordId || '?', eu.nome || '', eu.papel || '', agora),
+          `INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ? AND status <> 'concluido' AND assignee = ?)`
+        ).bind(crypto.randomUUID(), id, 'resposta', texto, euId, eu.nome || '', eu.papel || '', agora, id, euId),
         env.DB.prepare(
           `UPDATE tickets SET status = 'concluido', reply = ?, refused_at = ?, refused_by = ?, refused_by_nome = ?,
                   accepted_at = NULL, accepted_by = NULL, accepted_by_nome = NULL, accepted_changes = NULL,
                   draft_reply = NULL, draft_at = NULL, updated_at = ?
-            WHERE id = ? AND status <> 'concluido'`
-        ).bind(texto, agora, eu.discordId || '?', eu.nome || '', agora, id),
+            WHERE id = ? AND status <> 'concluido' AND assignee = ?`
+        ).bind(texto, agora, euId, eu.nome || '', agora, id, euId),
       ]);
-      if (!up || !up.meta || up.meta.changes !== 1) return err(409, 'Este pedido já está concluído.');
+      // < 1 e não !== 1: na D1 o changes conta também as linhas do gatilho da 0043 (autorizacao_fim_do_pedido)
+      if (!up || !up.meta || !(up.meta.changes >= 1)) return mudouEntretanto('Este pedido já está concluído.');
       await auditar(env, eu, 'pedido.recusar', id, cortar(texto, 120));
       await avisarDono(env, ctx, t, texto);
     } else if (acao === 'categoria') {
@@ -555,27 +819,53 @@ export async function rotasEquipaApi(c) {
       }
       /* Numa só transação: com dois statements soltos, um erro entre eles
          deixava o fio e a coluna reply a contarem histórias diferentes —
-         e o retry de quem viu o 500 duplicava a mensagem no fio. */
+         e o retry de quem viu o 500 duplicava a mensagem no fio.
+         Num pedido de uma pessoa, responder e concluir seguem o caminho
+         (foraDeOrdem), e a mensagem e o UPDATE repetem a condição: o pedido
+         não muda entre a leitura e a escrita. Responder antes de decidir (para
+         perguntar o que falta) não o passa a «Em resolução»: a decisão ainda
+         não foi tomada. */
+      const guarda = sqlGuardaDaOrdem(t, acao) !== '';
+      const novoEstado = guarda && acao === 'responder' ? "CASE WHEN accepted_at IS NOT NULL THEN 'resolucao' ELSE status END" : '?';
       const ops = [];
       if (texto) {
         ops.push(env.DB.prepare(
-          'INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-        ).bind(crypto.randomUUID(), id, 'resposta', texto, eu.discordId || '?', eu.nome || '', eu.papel || '', agora));
+          `INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ?${sqlGuardaDaOrdem(t, acao)})`
+        ).bind(crypto.randomUUID(), id, 'resposta', texto, euId, eu.nome || '', eu.papel || '', agora, id));
       }
-      ops.push(env.DB.prepare(
-        `UPDATE tickets SET status = ?, reply = COALESCE(?, reply), updated_at = ?,
+      const up = env.DB.prepare(
+        `UPDATE tickets SET status = ${novoEstado}, reply = COALESCE(?, reply), updated_at = ?,
                 draft_reply = CASE WHEN ? IS NULL THEN draft_reply END,
                 draft_at = CASE WHEN ? IS NULL THEN draft_at END
                 ${acao === 'reabrir' ? ', refused_at = NULL, refused_by = NULL, refused_by_nome = NULL' : ''}
-          WHERE id = ?`
-      ).bind(estado, texto || null, agora, texto || null, texto || null, id));
-      await env.DB.batch(ops);
+          WHERE id = ?${sqlGuardaDaOrdem(t, acao)}`
+      );
+      ops.push(novoEstado === '?' ? up.bind(estado, texto || null, agora, texto || null, texto || null, id)
+        : up.bind(texto || null, agora, texto || null, texto || null, id));
+      const rs = await env.DB.batch(ops);
+      const feito = rs[rs.length - 1];
+      /* o UPDATE guardado não mudou o pedido: mudou entre a leitura e a
+         escrita. Mede-se «nenhuma linha» e não «uma linha»: na D1, concluir
+         um pedido com uma autorização aberta conta também a linha que o
+         gatilho da 0043 (autorizacao_fim_do_pedido) muda. */
+      if (guarda && (!feito || !feito.meta || !(feito.meta.changes >= 1))) return mudouEntretanto('Este pedido mudou entretanto: abre-o de novo.');
       await auditar(env, eu, 'pedido.' + acao, id, texto ? cortar(texto, 120) : null);
       // a pessoa fica a saber por email que houve resposta (só nos pedidos de pessoas)
       if (texto) await avisarDono(env, ctx, t, texto);
     }
 
     const novo = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
+    /* concluir ou recusar o pedido acaba com a autorização dele (o gatilho
+       autorizacao_fim_do_pedido, migração 0043) e fecha já as vistas abertas
+       com a hora do fecho, com a saída na auditoria (KAN-528) */
+    if (novo && novo.status === 'concluido' && t.status !== 'concluido') {
+      try {
+        await auditarSaidas(env, await fecharVistasDoPedido(env, id, novo.updated_at), 'o pedido foi concluído', novo.updated_at);
+      } catch (e) {
+        console.error('vista: as vistas do pedido ' + id + ' não fecharam', e);
+      }
+    }
     // o cartão do pedido no kanban acompanha (só no dev; nunca muda esta resposta)
     await kanbanDoPedido(env, eu, acao, novo);
     const msgs = (await env.DB.prepare(
@@ -687,7 +977,69 @@ export async function rotasEquipaApi(c) {
       `SELECT id, subject, status, kind, created_at FROM tickets
         WHERE user_id = ? AND category = 'user' ORDER BY created_at DESC LIMIT 20`
     ).bind(id).all()).results;
-    return json({ quem: f, pedidos, master: eMaster(eu) });
+    return json({ quem: f, pedidos, master: eMaster(eu), leitura: await leituraDaFicha(env, eu, f) });
+  }
+
+  /* ---- ver a conta como a pessoa, só de leitura (KAN-527, leitura.js) ----
+     Só os papéis suporte e master, com a autorização em vigor que a pessoa
+     deu num pedido dela (KAN-528) e o motivo. A auditoria primeiro: sem
+     a linha conta.ver, não se abre nada. Devolve o endereço do bilhete, de
+     uso único, que a janela nova abre no host da app. */
+  const mVer = /^\/api\/equipa\/pessoas\/([^/]+)\/ver$/.exec(path);
+  if (mVer && method === 'POST') {
+    const id = decodeURIComponent(mVer[1]);
+    if (badId(id)) return err(400, 'Id inválido.');
+    const papel = papelQueVe(env, eu);
+    if (!papel) return err(403, 'Ver a conta é só do suporte e do master.');
+    const b = await body(request);
+    const motivoDado = String((b && b.motivo) || '').trim().slice(0, MOTIVO_MAX);
+    const u = await env.DB.prepare('SELECT id, name, deleted_at, suspended_at FROM users WHERE id = ?').bind(id).first();
+    if (!u) return err(404, 'Conta não encontrada.');
+    if (u.deleted_at) return err(409, 'Essa conta foi apagada; já não há o que ver.');
+    if (u.suspended_at) return err(409, 'Essa conta está suspensa: reativa-a antes de a ver.');
+    const t = now();
+    /* a autorização é a de um pedido (KAN-528): a do pedido dado, ou, sem
+       pedido, a única que vale; com duas ou mais, quem abre escolhe */
+    const pedidoId = b && b.pedidoId != null && b.pedidoId !== '' ? String(b.pedidoId) : '';
+    let aut = null;
+    if (pedidoId) {
+      const daPessoa = await env.DB.prepare("SELECT id FROM tickets WHERE id = ? AND user_id = ? AND category = 'user'").bind(pedidoId, id).first();
+      if (!daPessoa) return err(400, 'Esse pedido não é desta pessoa.');
+      aut = await autorizacaoAtiva(env, id, t, pedidoId);
+    } else {
+      const todas = await autorizacoesAtivas(env, id, t);
+      if (todas.length > 1) return err(400, 'Escolhe o pedido a que respondes: a pessoa autorizou em mais de um.');
+      aut = todas[0] || null;
+    }
+    if (!aut) return err(409, 'A pessoa não autorizou a equipa a ver a conta neste pedido, ou a autorização acabou.');
+    /* O motivo é o do pedido para ver a conta, o que a pessoa leu antes de
+       autorizar (KAN-527-7): com ele, o que vier no corpo não conta. Só uma
+       autorização pedida antes da 0044, sem motivo, o pede aqui. */
+    const motivo = aut.motivo || motivoDado;
+    if (motivo.length < MOTIVO_MIN) return err(400, 'Escreve o motivo, com ' + MOTIVO_MIN + ' caracteres ou mais: fica no rasto.');
+    /* A vista e a linha conta.ver: a linha leva o id da vista, o do pedido e
+       o motivo (texto da equipa), e sai com a conta e um ano depois, como a
+       Política promete (podarAutorizacoes, apagarAutorizacoesDaConta); o
+       assunto do pedido é texto da pessoa e não se copia. Sem a linha, a
+       vista desfaz-se e nada abre. */
+    const vistaId = await abrirVista(env, { userId: id, autorizacaoId: aut.id, quem: eu.discordId, nome: eu.nome, papel, motivo, agora: t });
+    if (!vistaId) return err(409, 'A autorização acabou entretanto.');
+    if (!(await auditar(env, eu, 'conta.ver', id, 'vista ' + vistaId + ' · pedido ' + aut.pedidoId + ' · ' + motivo))) {
+      await desfazerVista(env, vistaId);
+      return err(500, 'A auditoria não está a escrever: sem rasto não se abre a conta.');
+    }
+    const bilhete = randomToken();
+    const origem = origemDaApp(env, new URL(request.url));
+    const ate = t + BILHETE_MS;
+    if (!(await prepararBilhete(env, vistaId, { pedidoId: aut.pedidoId, bilheteHash: await sha256hex(bilhete), bilheteAte: ate, host: new URL(origem).host }))) {
+      return err(409, 'A vista fechou entretanto.');
+    }
+    /* no servidor de provas (ENV_NAME percurso) o wrangler dev reescreve o
+       host de cada pedido para a primeira route: o host do bilhete é esse,
+       mas a ligação vai para a origem local que o browser vê, a mesma das
+       chaves de acesso (EQUIPA_ORIGEM_LOCAL, equipa-chaves.js:rpDe) */
+    const local = env.ENV_NAME === 'percurso' && /^http:\/\/(?:[a-z0-9-]+\.)*localhost(?::\d{2,5})?$/.exec(String(env.EQUIPA_ORIGEM_LOCAL || ''));
+    return json({ url: (local ? local[0] : origem) + '/leitura/entrar?b=' + bilhete, ate, fimAt: t + DURACAO_VISTA_MS }, 201);
   }
 
   /* ---- agir sobre uma conta (só o master) ---- */
@@ -718,7 +1070,9 @@ export async function rotasEquipaApi(c) {
 
     let resultado;
     try {
-      resultado = await fazer(env, u, b && b.valor);
+      /* a origem da app: o email de confirmação abre a app, que vive noutro
+         host que o back office (endereco-unico.js:origemDaApp, KAN-467) */
+      resultado = await fazer(env, u, b && b.valor, origemDaApp(env, new URL(request.url)));
     } catch (e) {
       await auditar(env, eu, 'conta.' + acao + '.falhou', id, String(e && e.message));
       return err(400, String((e && e.message) || 'Não deu.'));
@@ -865,7 +1219,8 @@ export async function rotasEquipaApi(c) {
       await auditar(env, eu, 'operacao.teste', null,
         'ligação de teste emitida' + (b && b.limpar ? ' (limpar tudo)' : b && b.manter ? ' (extra)' : ' (retomar)') +
         (b && b.dados ? ' (com dados de exemplo)' : ''));
-      return json({ ligacao: await ligacaoTeste(env, url.origin, !!(b && b.dados), !!(b && b.manter), eu.discordId, !!(b && b.limpar), b && b.email, eu.nome) });
+      // a ligação abre a app de teste, no host da app e não no da equipa (KAN-467)
+      return json({ ligacao: await ligacaoTeste(env, origemDaApp(env, url), !!(b && b.dados), !!(b && b.manter), eu.discordId, !!(b && b.limpar), b && b.email, eu.nome) });
     }
 
     /* As sessões de teste abertas, por quem as pediu no Discord, e o que se

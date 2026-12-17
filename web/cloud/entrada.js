@@ -562,29 +562,142 @@ CW.esqueci = function (e) {
     .catch(function () { /* sem seletor, fica a marca */ });
 })();
 
-/* Entrar com um token no endereço: é a porta do ambiente de teste (/test)
-   e de qualquer ligação de sessão emitida pelo servidor. O token sai já da
-   URL, valida-se contra /api/me, e a app recarrega com a sessão posta — um
-   fluxo de teste, que vive do token (Bearer) até o arranque confirmar que o
-   cookie posto pelo /t/entrar é da mesma conta (nucleo.js:largarTokenAntigo). */
-(function () {
-  var m = /[?&]entrar=([a-f0-9]{64})/.exec(location.search);
-  if (!m) return;
-  var token = m[1];
-  var exemplo = /[?&]exemplo=1/.test(location.search);
-  try { history.replaceState(null, '', location.pathname); } catch (e) {}
-  fetch('/api/me', { headers: { Authorization: 'Bearer ' + token } })
+/* Quem é a sessão que uma ligação de entrada traz: o /api/me com o token
+   (só ele, sem o cookie, para um token que já não vale não cair na sessão
+   do cookie) ou só com o cookie (a volta do /t/entrar).
+   Recebe: token — os 64 hex do ?entrar=, ou null para perguntar pelo cookie.
+   Devolve: Promise com {id, email, name}, ou null quando não há sessão;
+   rejeita sem rede. */
+function quemEntraPelaLigacao(token) {
+  var op = token
+    ? { headers: { Authorization: 'Bearer ' + token }, credentials: 'omit', cache: 'no-store' }
+    : { credentials: 'same-origin', cache: 'no-store' };
+  return fetch('/api/me', op).then(function (r) { return r.ok ? r.json() : null; });
+}
+
+/* O ambiente deste servidor, como o /api/auth/config o diz (e fica em
+   authCfg para o ecrã de entrada não o pedir outra vez). Sem resposta ou
+   sem o ambiente na resposta (a porta do dev a quem não tem sessão) vale
+   'producao': é o lado seguro, como o CW.ambiente (guia.js).
+   Recebe: nada.
+   Devolve: Promise com o nome do ambiente ('producao', 'dev', 'percurso', …);
+   nunca rejeita. */
+function ambienteDaLigacao() {
+  return fetch('/api/auth/config', { credentials: 'same-origin', cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (u) {
-      if (!u) { toast('Essa ligação de entrada já não vale.'); return; }
-      try {
-        localStorage.setItem(LS_USER, JSON.stringify({ id: u.id, email: u.email, name: u.name, token: token }));
-        if (exemplo) sessionStorage.setItem('gi_exemplo', '1');
-      } catch (e) {}
-      location.reload();   // arranca limpo, já com a sessão posta
+    .then(function (c) {
+      if (c && authCfg === undefined) authCfg = c;
+      return c && typeof c.ambiente === 'string' && c.ambiente ? c.ambiente : 'producao';
     })
-    .catch(function () { toast('Não deu para entrar por essa ligação.'); });
-})();
+    .catch(function () { return 'producao'; });
+}
+
+/* Antes de trocar a sessão aberta pela de uma ligação: «Entrar como
+   <email>?», na janela de confirmação da casa. Uma ligação destas pode vir
+   de outra pessoa, e o que se adiciona depois vai para a conta dela; a troca
+   não se via (o nome da conta só está nas Definições).
+   Recebe: u — a conta da ligação ({email}); aberta — a sessão aberta ({email}).
+   Devolve: Promise com true quando a pessoa confirma, false quando fecha a
+   janela de outra maneira (Cancelar, o X, o fundo, o voltar). */
+function perguntarAntesDeEntrar(u, aberta) {
+  return new Promise(function (resolve) {
+    var sim = false;
+    confirmModal('Entrar como ' + u.email + '?',
+      'Estás na conta <b>' + esc(aberta.email || '') + '</b>. Esta ligação abre a app na conta <b>' + esc(u.email) +
+      '</b>, e o que adicionares a seguir fica nessa conta. Se não foste tu que pediste esta ligação, cancela.',
+      function () { sim = true; resolve(true); });
+    /* o confirmModal só chama de volta no sim; o fecho corre nos dois casos
+       (no sim, antes da chamada), por isso o não decide-se depois dele */
+    var camada = typeof modalTop === 'function' ? modalTop() : null;
+    if (camada) camada.aoFechar = function () { setTimeout(function () { if (!sim) resolve(false); }, 0); };
+  });
+}
+
+/* Guarda no aparelho a sessão que a ligação trouxe e recarrega: a app
+   arranca limpa, já nela.
+   Recebe: u — {id, email, name}; token — o do ?entrar= (ou null: a sessão
+   vive do cookie); exemplo — true para semear os dados de exemplo.
+   Devolve: 'trocou'. */
+function guardarSessaoDaLigacao(u, token, exemplo) {
+  var nova = { id: u.id, email: u.email, name: u.name };
+  if (token) nova.token = token;
+  try {
+    localStorage.setItem(LS_USER, JSON.stringify(nova));
+    if (exemplo) sessionStorage.setItem('gi_exemplo', '1');
+  } catch (e) {}
+  location.reload();
+  return 'trocou';
+}
+
+/* Entrar por uma ligação no endereço. Há duas:
+   · «?entrou=1», a volta da ligação do /test (o 302 do teste.js:rotaTeste),
+     que deixou a sessão no cookie e nunca no endereço: a app entra na conta
+     desse cookie, que foi o servidor a dar a este browser;
+   · «?entrar=<token>», das provas locais: o token vale-se no /api/me e fica
+     guardado no aparelho (vive do Bearer até o arranque confirmar que o
+     cookie é da mesma conta, nucleo.js:largarTokenAntigo). Com a sessão de
+     outra conta aberta, pergunta primeiro (perguntarAntesDeEntrar): uma
+     ligação destas mandada por outra pessoa punha a app na conta dela, e o
+     que se escrevia ia para lá.
+   As duas só existem onde o servidor diz que não é produção
+   (ambienteDaLigacao): em produção saem do endereço e não fazem mais nada.
+   O endereço fica limpo logo. Com uma sessão aberta, o arranque dela
+   espera (CW._arranqueEmEspera, no fim deste ficheiro) até isto decidir: os
+   dois /api/me corriam um contra o outro, e o do arranque regravava a
+   sessão de antes por cima da nova. Quando nada se troca e o arranque ficou
+   à espera, recarrega-se (sem nada no endereço, é o arranque de sempre).
+   Recebe: busca — o location.search.
+   Devolve: Promise com o que aconteceu ('nada', 'producao', 'trocou',
+   'mesma', 'recusou', 'invalida', 'erro'); nunca rejeita. */
+function entrarPelaLigacao(busca) {
+  busca = String(busca || '');
+  var m = /[?&]entrar=([a-f0-9]{64})/.exec(busca);
+  var peloCookie = /[?&]entrou=1(?:&|$)/.test(busca);
+  if (!m && !peloCookie && !/[?&]entrar=/.test(busca)) return Promise.resolve('nada');
+  var token = m ? m[1] : null;
+  var exemplo = /[?&]exemplo=1(?:&|$)/.test(busca);
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  if (!token && !peloCookie) return Promise.resolve('nada');
+  var aberta = CW.user || null;
+  if (aberta) CW._arranqueEmEspera = true;
+  return ambienteDaLigacao()
+    .then(function (ambiente) {
+      // em produção nenhum fluxo emite estas ligações: saem do endereço e mais nada
+      if (ambiente === 'producao') return 'producao';
+      return quemEntraPelaLigacao(token).then(function (u) {
+        if (!u) {
+          toast(token ? 'Essa ligação de entrada já não vale.' : 'Não deu para entrar por essa ligação.');
+          return 'invalida';
+        }
+        // a mesma conta, a viver do cookie: não há nada a trocar
+        if (aberta && aberta.id === u.id && (token || !aberta.token)) {
+          try { if (exemplo) sessionStorage.setItem('gi_exemplo', '1'); } catch (e) {}
+          return 'mesma';
+        }
+        /* o token de outra conta por cima da sessão aberta só com o sim da
+           pessoa; o cookie da volta do /t/entrar foi o servidor a dá-lo a
+           este browser, e passa sem pergunta */
+        if (aberta && token) {
+          return perguntarAntesDeEntrar(u, aberta).then(function (sim) {
+            return sim ? guardarSessaoDaLigacao(u, token, exemplo) : 'recusou';
+          });
+        }
+        return guardarSessaoDaLigacao(u, token, exemplo);
+      });
+    })
+    .catch(function () {
+      toast('Não deu para entrar por essa ligação.');
+      return 'erro';
+    })
+    .then(function (desfecho) {
+      if (desfecho !== 'trocou' && CW._arranqueEmEspera) {
+        CW._arranqueEmEspera = false;
+        location.reload();
+      }
+      return desfecho;
+    });
+}
+entrarPelaLigacao(location.search);
 
 /* O «Cancelar» da sobreposição da palavra-passe nova: tira o #cwRepor do
    documento. Era o document.getElementById('cwRepor').remove() escrito no
@@ -669,7 +782,12 @@ function pintarEmailPorConfirmar(m) {
     if (estavaPreso && typeof syncCycle === 'function') { try { syncCycle(); } catch (e) {} }
     return;
   }
-  CW.emailPorConfirmar = { ate: Number(m.confirmarAte) || 0, email: String(m.email || CW.user.email || '') };
+  var antes = CW.emailPorConfirmar;
+  CW.emailPorConfirmar = {
+    ate: Number(m.confirmarAte) || 0, email: String(m.email || CW.user.email || ''),
+    // se a conta tem palavra-passe (o «Mudar a palavra-passe» do ecrã); uma resposta sem o campo guarda o que se sabia
+    palavra: 'temPalavraPasse' in m ? m.temPalavraPasse === true : (antes ? antes.palavra : null),
+  };
   if (CW.emailPorConfirmar.ate && Date.now() > CW.emailPorConfirmar.ate) {
     tirarFaixaDoEmail();
     mostrarPortaoDoEmail();
@@ -686,9 +804,24 @@ function pintarEmailPorConfirmar(m) {
    Devolve: nada — abre o #cwEmail, se ainda não está aberto. */
 function emailPorConfirmar() {
   if (!CW.user) return;
-  CW.emailPorConfirmar = CW.emailPorConfirmar || { ate: 0, email: String(CW.user.email || '') };
+  CW.emailPorConfirmar = CW.emailPorConfirmar || { ate: 0, email: String(CW.user.email || ''), palavra: null };
   tirarFaixaDoEmail();
   mostrarPortaoDoEmail();
+  if (CW.emailPorConfirmar.palavra == null) saberSeTemPalavra();
+}
+
+/* O ecrã abriu por um 403 sem se saber se a conta tem palavra-passe: o GET
+   /api/me (que passa o portão) diz temPalavraPasse, e o «Mudar a
+   palavra-passe» aparece ou não. Sem resposta, fica só o «Terminar sessão
+   nos outros aparelhos».
+   Recebe: nada.
+   Devolve: nada — acerta CW.emailPorConfirmar.palavra e repinta a secção. */
+function saberSeTemPalavra() {
+  api('GET', '/api/me').then(function (m) {
+    if (!CW.emailPorConfirmar || !m || !('temPalavraPasse' in m)) return;
+    CW.emailPorConfirmar.palavra = m.temPalavraPasse === true;
+    pintarProtecao();
+  }).catch(function () {});
 }
 
 /* Tira a faixa e o ecrã do email: o email foi confirmado, ou a sessão
@@ -734,19 +867,51 @@ function tirarFaixaDoEmail() {
   if (el) el.remove();
 }
 
+/* A secção «proteger a conta» do ecrã do email (KAN-537, decisão do
+   Martinho, 2026-12-15: «Os dois botões»): quem desconfia que alguém lhe
+   entrou na conta termina as sessões nos outros aparelhos e muda a
+   palavra-passe, sem confirmar o email — o servidor deixa as duas passar
+   (worker/src/api.js:PASSA_SEM_EMAIL). Uma conta sem palavra-passe (só
+   Google, de teste) não tem o segundo botão.
+   Recebe: palavra — verdadeiro se a conta tem palavra-passe.
+   Devolve: o HTML de dentro da secção (#cweProteger). */
+function corpoDeProteger(palavra) {
+  return '<p class="email-proteger-txt">Achas que alguém entrou na tua conta? Podes protegê-la já, sem confirmar o email.</p>' +
+    '<div class="tg-botoes">' +
+    '<button type="button" class="btn" id="cweSessoes" data-toca="camada" data-click="CW.protegerNoPortao(\'sessoes\')">Terminar sessão nos outros aparelhos</button>' +
+    (palavra ? '<button type="button" class="btn" id="cwePalavra" data-toca="camada" data-click="CW.protegerNoPortao(\'palavra\')">Mudar a palavra-passe</button>' : '') +
+    '</div>';
+}
+
+/* Repinta a secção «proteger a conta» do ecrã aberto quando se fica a saber
+   se a conta tem palavra-passe (saberSeTemPalavra, ou um /api/me novo).
+   Recebe: nada (lê CW.emailPorConfirmar.palavra).
+   Devolve: nada — troca o conteúdo do #cweProteger, se mudou. */
+function pintarProtecao() {
+  var caixa = document.getElementById('cweProteger');
+  if (!caixa) return;
+  var palavra = !!(CW.emailPorConfirmar && CW.emailPorConfirmar.palavra);
+  if (caixa._palavra === palavra) return;
+  caixa._palavra = palavra;
+  caixa.innerHTML = corpoDeProteger(palavra);
+}
+
 /* O ecrã «Confirma o teu email», por cima de toda a app e dos termos
    (estilos.css:.email-portao, z 198), abaixo da entrada: o endereço, o
-   «Reenviar o email», o «Já confirmei» (volta a ler o /api/me) e o «Sair».
-   Como os outros portões, o que tem a dizer diz-se nele (#cwe_info,
-   #cwe_err): um aviso ficava por trás. O foco entra no título.
+   «Reenviar o email», o «Já confirmei» (volta a ler o /api/me), o «Sair» e,
+   à parte, o proteger a conta (corpoDeProteger). Como os outros portões, o
+   que tem a dizer diz-se nele (#cwe_info, #cwe_err): um aviso ficava por
+   trás. O foco entra no título.
    Recebe: nada (lê CW.emailPorConfirmar).
-   Devolve: nada — cria o #cwEmail, ou só atualiza o endereço. */
+   Devolve: nada — cria o #cwEmail, ou só atualiza o endereço e a secção. */
 function mostrarPortaoDoEmail() {
   var email = (CW.emailPorConfirmar && CW.emailPorConfirmar.email) || (CW.user && CW.user.email) || '';
+  var palavra = !!(CW.emailPorConfirmar && CW.emailPorConfirmar.palavra);
   var el = document.getElementById('cwEmail');
   if (el) {
     var onde = document.getElementById('cweEndereco');
     if (onde) onde.textContent = email;
+    pintarProtecao();
     return;
   }
   el = document.createElement('div');
@@ -769,9 +934,12 @@ function mostrarPortaoDoEmail() {
     '<button type="button" class="btn" id="cweJa" data-toca="dados" data-click="CW.jaConfirmei()">Já confirmei</button>' +
     '<button type="button" class="btn ghost" data-toca="ecra" data-click="CW.sairSemConfirmar()">Sair</button>' +
     '</div>' +
+    '<section id="cweProteger" class="email-proteger" aria-label="Proteger a conta">' + corpoDeProteger(palavra) + '</section>' +
     '<p id="cwe_info" class="small email-info" role="status"></p>' +
     '<p id="cwe_err" class="small email-erro" role="alert"></p></div>';
   document.body.appendChild(el);
+  var caixa = document.getElementById('cweProteger');
+  if (caixa) caixa._palavra = palavra;
   lockScroll(true);
   try { document.getElementById('cweTit').focus({ preventScroll: true }); } catch (e) {}
 }
@@ -786,7 +954,8 @@ function fecharPortaoDoEmail() {
   lockScroll(false);
 }
 
-/* Diz uma frase sobre o email onde ela se vê: no ecrã do email, se está
+/* Diz uma frase sobre o email, ou sobre a segurança da conta
+   (partilha.js:dizDaConta), onde ela se vê: no ecrã do email, se está
    aberto (um aviso ficava por trás dele), ou num aviso.
    Recebe: frase — o texto; erro (opcional) — verdadeiro para o dizer como erro.
    Devolve: nada. */
@@ -849,6 +1018,36 @@ CW.jaConfirmei = function () {
       if (b) b.disabled = false;
       dizDoEmail(e.semResposta || !e.status ? 'Sem ligação ao servidor. Tenta daqui a pouco.' : (e.message || 'Não deu para confirmar agora.'), true);
     });
+};
+
+/* Os dois botões do proteger a conta (corpoDeProteger): abrem as janelas de
+   sempre das Definições › Segurança — a confirmação do
+   cloud/partilha.js:CW.revokeSessions e a janela do
+   cloud/partilha.js:CW.passwordModal, que guarda pelo CW.savePassword —, sem
+   código à parte. Uma janela vive abaixo do ecrã (70 contra 198): esta leva
+   a marca .sobre-email (estilos.css:.modal.sobre-email, 199), e a que abrir
+   por cima dela (o «Sair sem guardar?») também, pela ordem no documento. O
+   ecrã fica onde está, a tapar a app; ao fechar a janela, o foco volta ao
+   botão e o scroll volta a trancar (o closeModal destranca-o sem janelas). O
+   desfecho diz-se no próprio ecrã (dizDoEmail).
+   Recebe: acao — 'sessoes' ou 'palavra'.
+   Devolve: nada. */
+CW.protegerNoPortao = function (acao) {
+  if (!document.getElementById('cwEmail')) return;
+  var abrir = acao === 'palavra' ? CW.passwordModal : acao === 'sessoes' ? CW.revokeSessions : null;
+  if (typeof abrir !== 'function') return;
+  abrir();
+  var camada = modalTop();
+  if (!camada || !camada.el) return;
+  if (camada.el.classList) camada.el.classList.add('sobre-email');
+  // o foco volta ao botão que abriu a janela, mesmo quando o toque não o focou
+  var botao = document.getElementById(acao === 'palavra' ? 'cwePalavra' : 'cweSessoes');
+  if (botao) camada.gatilho = botao;
+  var antesDeFechar = camada.aoFechar;
+  camada.aoFechar = function (origem) {
+    if (typeof antesDeFechar === 'function') { try { antesDeFechar(origem); } catch (x) {} }
+    if (document.getElementById('cwEmail')) lockScroll(true);
+  };
 };
 
 /* Quantos pedidos de ajuda a conta já tem (o GET /api/tickets passa o
@@ -1063,7 +1262,11 @@ function nomesPorExtenso(casas) {
 })();
 
 // «Não sou eu»: sai da conta e volta ao ecrã de entrada, sem esquecer a
-// ligação — quem entrar a seguir é que responde.
+// ligação — quem entrar a seguir é que responde. Quem toca não é a pessoa da
+// conta: os dados dela saem deste aparelho (nucleo.js:encerrarSessao com
+// apagarDados), a não ser que haja alguma coisa por enviar
+// (nucleo.js:porEnviarAoSair) — essa não se perde sem a dona a ver, e o
+// finishLogin larga a base quando entrar outra conta.
 // Recebe: e (opcional) — o evento do clique, para travar a navegação.
 // Devolve: nada — termina a sessão e mostra o ecrã de entrada.
 CW.naoSouEu = function (e) {
@@ -1072,7 +1275,7 @@ CW.naoSouEu = function (e) {
   var ch = chegadaGuardada();
   CW._chegadaMsg = ch ? fraseDaChegada(ch, prevDaChegada(ch.tipo)) : '';
   CW._chegadaPrev = ch ? prevDaChegada(ch.tipo) : null;
-  encerrarSessao({ avisarServidor: true });
+  encerrarSessao({ avisarServidor: true, apagarDados: !porEnviarAoSair().total });
 };
 
 // «Agora não»: fecha o modal e esquece a ligação nesta sessão (a ligação em
@@ -1190,7 +1393,8 @@ function modalGrupo(token, prev) {
       : '<p class="small">O grupo ainda não tem imóveis — os que os membros adicionarem passam a ser partilhados contigo.</p>') +
     '<p class="small">Ao pedires para entrar, <b>' + dono + '</b> tem de aceitar. Depois passas a comproprietário ' +
     (casas ? 'destes imóveis' : 'dos imóveis do grupo') + ' — vês contratos, movimentos e pessoas. ' +
-    'Os imóveis que adicionares ao grupo ficam partilhados com todos os membros. Podes sair quando quiseres, em Casas → Grupos.</p>' +
+    'Os imóveis que adicionares ao grupo ficam partilhados com todos os membros. Podes sair quando quiseres, em Casas → Grupos. ' +
+    'Quem criou cada imóvel passa a ver o teu perfil (NIF, Cartão de Cidadão e morada fiscal), que entra nos contratos.</p>' +
     entrasComo() + '</div>',
     '<button class="btn" data-toca="camada" data-click="CW.chegadaDepois(\'grupo\')">Agora não</button>' +
     '<button class="btn primary" data-toca="dados" data-click="CW.entrarNoGrupo(\'' + jsq(token) + '\')">Pedir para entrar</button>');
@@ -1545,14 +1749,24 @@ function hideAuth() {
    worker, portanto o rendorium.com/index.html e os /app/*.js vêm dos
    ficheiros e o redirecionamento nunca corre —, mas o «/» dali é a montra, e
    um service worker com âmbito «/» acabaria a servi-la da cache da app. */
-if ('serviceWorker' in navigator &&
+/* Nem na vista só de leitura da equipa (app/leitura.js, KAN-527): essa
+   janela não guarda nada no aparelho. */
+if ('serviceWorker' in navigator && navigator.serviceWorker && !window.CW_LEITURA &&
     !/^(localhost|127\.0\.0\.1|\[::1\]|(www\.)?rendorium\.com)$/.test(location.hostname)) {
   try { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); } catch (e) {}
 }
 
 /* ---------------- arranque ---------------- */
 
-if (CW.user) {
+if (window.CW_LEITURA) {
+  /* a vista só de leitura da equipa (KAN-527): arranca pela conta da vista,
+     sem termos, apresentações nem portões (app/leitura.js:arrancar) */
+  window.CW_LEITURA.arrancar();
+} else if (CW._arranqueEmEspera) {
+  /* uma ligação de entrada no endereço com uma sessão aberta: quem decide é
+     o entrarPelaLigacao, que recarrega a app quando acaba (e só então ela
+     arranca, na conta que ficar) */
+} else if (CW.user) {
   // sessão em cache: volta à página onde estava e sincroniza em fundo
   /* uma ligação de convite à espera passa à frente das apresentações desde
      já: o estado pode chegar antes do /api/me, que é quem a resgata */

@@ -2,13 +2,14 @@
 // por HTTP e nós respondemos. Duas vistas — quem programa trata dos pedidos
 // e dos erros, quem opera vê o consumo da infraestrutura.
 
-import { dailyReport, usageFields } from './notify.js';
+import { dailyReport, usageFields, textoSemMarkdown, blocoDeCodigo } from './notify.js';
 import { lerAcessos, guardarAcessos, origemDoAcesso, excecoesDoMenu } from './acessos.js';
 import {
   PODEM_TUDO, SO_MASTER, PERMISSOES,
-  comoLista, nomeDoPapel, cor, catsDe, papeisDe,
+  comoLista, nomeDoPapel, cor, catsDe, papeisDe, entraNoAmbiente, recusaDoAmbiente,
 } from './lib/papeis.js';
 import { cargosDoMembro } from './lib/bot.js';
+import { enderecoDaEquipa } from './lib/endereco-unico.js';
 /* Os papéis e o envio pelo bot vivem em lib/, porque são lidos de mais do que
    um lado (o back office, o notify.js, o gerador de docs) e daqui faziam
    ciclos de importação. Saem na mesma por aqui, para quem já os importava
@@ -149,8 +150,8 @@ export function comandosDe(pap, acessos) {
 // Devolve: o objeto embed do Discord, pronto a ir numa resposta.
 function ticketEmbedFull(t) {
   return {
-    title: (t.kind === 'problema' ? '🐞 ' : '💡 ') + cut(t.subject, 90),
-    description: cut(t.body, 1500),
+    title: (t.kind === 'problema' ? '🐞 ' : '💡 ') + textoSemMarkdown(t.subject, 90),
+    description: textoSemMarkdown(t.body, 1500),
     color: t.status === 'concluido' ? 0x9aa7a1 : (t.kind === 'problema' ? 0xb94a48 : 0x2f7d5b),
     fields: [
       { name: 'Estado', value: ESTADOS[t.status] || t.status, inline: true },
@@ -159,7 +160,7 @@ function ticketEmbedFull(t) {
       { name: 'Aberto em', value: new Date(t.created_at).toISOString().slice(0, 16).replace('T', ' '), inline: true },
     ].concat(
       t.versao ? [{ name: 'Versão da app', value: 'v' + t.versao, inline: true }] : [],
-      t.context ? [{ name: 'Onde', value: cut(t.context, 200), inline: true }] : [],
+      t.context ? [{ name: 'Onde', value: textoSemMarkdown(t.context, 200), inline: true }] : [],
       t.reply ? [{ name: 'Resposta enviada', value: cut(t.reply, 900) }] : []
     ),
     footer: { text: 'id ' + t.id },
@@ -274,8 +275,8 @@ async function cmdPedidos(env, opts, pap) {
   }
   return reply('', rows.map(function (t) {
     return {
-      title: (ICONE[t.category] || '🐞 ') + cut(t.subject, 90) + (t.n > 1 ? '  ×' + t.n : ''),
-      description: cut(t.body, 300),
+      title: (ICONE[t.category] || '🐞 ') + textoSemMarkdown(t.subject, 90) + (t.n > 1 ? '  ×' + t.n : ''),
+      description: textoSemMarkdown(t.body, 300),
       color: COR[t.category] || 0xb94a48,
       footer: { text: (CATS[t.category] || t.category) + ' · ' + ESTADOS[t.status] + ' · ' + t.id.slice(0, 8) },
     };
@@ -367,7 +368,7 @@ async function cmdResponder(env, opts, pap, quem, ctx) {
 }
 
 // A recusa de concluir um ticket de segurança por decidir, no /fechar e no botão «Concluir».
-const SEGURANCA_SEM_DECISAO = 'Este ticket de segurança ainda não tem a resolução proposta: aceita-o ou recusa-o no back office (/equipa › Erros).';
+const SEGURANCA_SEM_DECISAO = 'Este ticket de segurança ainda não tem a resolução proposta: aceita-o ou recusa-o no back office, em Erros.';
 
 // /fechar: dá o pedido por concluído, com resposta final se vier texto. Um
 // ticket de segurança por decidir não se conclui (SEGURANCA_SEM_DECISAO).
@@ -415,9 +416,9 @@ async function cmdErros(env, opts) {
     rows.map(function (r) {
       const varios = r.pessoas > 1;
       return {
-        title: (varios ? '🔴 ' : '⚠️ ') + cut(r.subject, 88) +
+        title: (varios ? '🔴 ' : '⚠️ ') + textoSemMarkdown(r.subject, 88) +
           (r.n > 1 ? '  ×' + r.n : '') + (varios ? '  · ' + r.pessoas + ' pessoas' : ''),
-        description: '```' + cut(r.body || '—', 400) + '```',
+        description: blocoDeCodigo(r.body || '—', 400),
         color: r.status === 'concluido' ? 0x2f7d5b : (varios ? 0xb94a48 : 0xd6a34a),
         footer: {
           text: [
@@ -528,8 +529,10 @@ function cmdComandos(pap, acessos) {
 /* /docs: a mesma entrada do /entrar, mas a aterrar na documentação — um
    comando, zero passos intermédios. O bilhete é igual ao do /entrar (cinco
    minutos, uma utilização) e o destino vem de uma lista fechada.
-   Recebe: env — as variáveis de ambiente (a base do bilhete e o nome do
-   ambiente); i — a interação do Discord (traz quem chamou); papeis — a lista
+   A ligação vai para o host da equipa do ambiente (lib/endereco-unico.js:
+   enderecoDaEquipa, KAN-467).
+   Recebe: env — as variáveis de ambiente (a base do bilhete e o EQUIPA_HOST);
+   i — a interação do Discord (traz quem chamou); papeis — a lista
    de papéis, do mais alto para o mais baixo.
    Devolve: promessa da resposta efémera com a ligação de uso único para os docs. */
 async function cmdDocs(env, i, papeis) {
@@ -542,7 +545,7 @@ async function cmdDocs(env, i, papeis) {
     papeis,
     guildId: i.guild_id,   // o servidor onde a sessão volta a perguntar os cargos
   });
-  const base = env.ENV_NAME ? 'https://dev.rendorium.com' : 'https://app.rendorium.com';
+  const base = enderecoDaEquipa(env);
   return reply('📚 A documentação da casa — gerada do próprio código a cada deploy:\n' +
     base + '/equipa/entrar?t=' + b.token + '&depois=docs\n\n' +
     'A ligação vale ' + Math.round(b.expiraEm / 60) + ' minutos e uma utilização; entra e aterra logo nos docs.');
@@ -551,16 +554,22 @@ async function cmdDocs(env, i, papeis) {
 /* Uma ligação de uso único para a ferramenta de equipa.
 
    A resposta é sempre privada (flags 64): a ligação vale por uma sessão, e
-   um canal partilhado não é sítio para ela. O endereço sai do próprio pedido,
-   por isso o bot de dev dá uma ligação para o dev e o de produção para
-   produção, sem ninguém ter de configurar nada.
-   Recebe: env — as variáveis de ambiente (a base do bilhete e o nome do
-   ambiente); i — a interação do Discord (traz quem chamou); papeis — a lista
+   um canal partilhado não é sítio para ela. O endereço é o host da equipa
+   do ambiente que responde (o EQUIPA_HOST do wrangler.toml,
+   lib/endereco-unico.js:enderecoDaEquipa, KAN-467), por isso o bot de dev dá
+   uma ligação para o equipa-dev e o de produção para o equipa.
+   Só a dá a quem tem um papel deste ambiente (lib/papeis.js:entraNoAmbiente,
+   KAN-509), e o bilhete leva todos os papéis da pessoa: um só-suporte no bot
+   do dev ouve onde pode entrar (lib/papeis.js:recusaDoAmbiente) e fica sem
+   ligação.
+   Recebe: env — as variáveis de ambiente (a base do bilhete e o
+   EQUIPA_HOST); i — a interação do Discord (traz quem chamou); papeis — a lista
    de papéis, do mais alto para o mais baixo; request — o pedido HTTP recebido
-   (hoje fica por usar: o domínio sai de env.ENV_NAME).
+   (hoje fica por usar: o domínio sai do env).
    Devolve: promessa da resposta efémera com a ligação de uso único e o aviso
-   para não a partilhar. */
+   para não a partilhar, ou com a recusa que diz em que back office entra. */
 async function cmdEntrar(env, i, papeis, request) {
+  if (!entraNoAmbiente(env, papeis)) return reply(recusaDoAmbiente(env, papeis));
   const u = (i.member && i.member.user) || i.user || {};
   const pap = nomeDoPapel(papeis);
   const { criarBilhete } = await import('./equipa.js');
@@ -573,8 +582,8 @@ async function cmdEntrar(env, i, papeis, request) {
   });
   /* O origin do pedido é o endpoint das interações — que continua a ser o
      workers.dev antigo, e continua a funcionar. Mas a ligação que se dá às
-     pessoas leva o domínio verdadeiro do ambiente que responde. */
-  const base = env.ENV_NAME ? 'https://dev.rendorium.com' : 'https://app.rendorium.com';
+     pessoas leva o host da equipa do ambiente que responde. */
+  const base = enderecoDaEquipa(env);
   const minutos = Math.round(b.expiraEm / 60);
   return reply(
     '🔑 A tua ligação, válida ' + minutos + ' minutos e para uma só utilização:\n' +

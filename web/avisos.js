@@ -27,6 +27,220 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 125,
+    data: '2026-12-17',
+    titulo: 'Notificações no telemóvel',
+    seccoes: [
+      {
+        titulo: 'Notificações',
+        afeta: ['app'],
+        itens: [
+          'O cartão em Definições › Notificações diz se ficaram mesmo ligadas e, se não deu, deixa tentar outra vez. Precisa da app para Android 36.0.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 124,
+    data: '2026-12-17',
+    titulo: 'A Ajuda ao descer',
+    seccoes: [
+      {
+        titulo: 'Ajuda',
+        afeta: ['suporte'],
+        itens: [
+          'Na Ajuda, os cartões de «Como se faz» e das «Apresentações» já não aparecem ao lado do botão «Voltar» quando desces.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 123,
+    data: '2026-12-17',
+    titulo: 'Notificações',
+    seccoes: [
+      {
+        titulo: 'Notificações',
+        afeta: ['app'],
+        itens: [
+          'Na app para Android, o que se passa na tua conta, como um pedido da equipa para a ver, pode chegar como notificação no telemóvel. Ativas na app; desligas em Definições › Notificações. Tocas na notificação e abres o sítio certo na app.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 122,
+    data: '2026-12-17',
+    titulo: 'Os pedidos de ajuda',
+    seccoes: [
+      {
+        titulo: 'Pedidos de ajuda',
+        afeta: ['suporte'],
+        itens: [
+          'Quando a equipa pede para ver a tua conta num pedido de ajuda, diz para quê. O pedido aparece no sino, com o motivo, e abre-se no pedido, onde autorizas ou recusas.',
+          'A lista dos teus pedidos fica em dia sozinha: um pedido concluído aparece concluído quando voltas à Ajuda.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 121,
+    data: '2026-12-17',
+    titulo: 'O menu do Lab',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        soDev: true,
+        itens: [
+          'Na APK de dev, o menu do Lab só fala da última ida ao back office quando ela não abriu a app da equipa, numa frase curta, com «Ver os detalhes» para o resto.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 120,
+    data: '2026-12-17',
+    titulo: 'Ver a tua conta, num pedido',
+    seccoes: [
+      {
+        titulo: 'Pedidos de ajuda',
+        afeta: ['suporte'],
+        itens: [
+          'Quando a equipa precisar de ver a tua conta para resolver um pedido teu, pede-to nesse pedido. Recebes o pedido na app e por email, e autorizas ou recusas lá. A autorização vale enquanto o pedido estiver aberto, até 7 dias, e acaba logo quando o pedido fica concluído. Podes removê-la quando quiseres.',
+          'A Política de Privacidade diz-o nos pontos 3, 4, 5 e 7, e mostra no topo a data desta alteração.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 119,
+    data: '2026-12-17',
+    titulo: 'O back office no Samsung',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        soDev: true,
+        itens: [
+          'Na APK de dev 34.0, o «Back office» do Lab abre a app do back office instalada pelo Samsung Internet, e o menu do Lab diz o que aconteceu na última ida.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 118,
+    data: '2026-12-17',
+    titulo: 'A vista da equipa',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        soDev: true,
+        itens: [
+          'Na vista da equipa, quem vê a conta pode adicionar, mudar e remover como a pessoa, para experimentar. Nada fica: desaparece ao sair e a pessoa não o vê.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 117,
+    data: '2026-12-17',
+    titulo: 'O Lab do dev',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        soDev: true,
+        itens: [
+          'No Lab, o «Email por confirmar» passou para os Modelos de dados: usa o modelo «Email por confirmar» para abrir o ecrã «Confirma o teu email».',
+        ],
+      },
+    ],
+  },
+  {
+    v: 116,
+    data: '2026-12-17',
+    titulo: 'Pequenas correções',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Na Política de Privacidade e nos Termos, o texto já não aparece por cima do botão «Voltar» quando desces.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 115,
+    data: '2026-12-16',
+    titulo: 'Pequenas melhorias de segurança',
+    seccoes: [
+      {
+        titulo: 'Colaboradores e cargos',
+        afeta: ['colaboradores'],
+        itens: [
+          'Quem colabora sem «Adicionar fotos e documentos» já não vê os botões de adicionar fotos e documentos na ficha do imóvel, e as outras mudanças que faz na ficha passam a ficar guardadas.',
+        ],
+      },
+      {
+        titulo: 'Conta e entrada',
+        afeta: ['conta'],
+        itens: [
+          'Se achas que alguém entrou na tua conta antes de confirmares o email, o ecrã «Confirma o teu email» já te deixa terminar a sessão nos outros aparelhos e mudar a palavra-passe.',
+        ],
+      },
+      {
+        titulo: 'Pedidos de ajuda',
+        afeta: ['suporte'],
+        itens: [
+          'A equipa pode pedir para ver a tua conta num pedido teu, para te ajudar mais depressa. Tu autorizas ou recusas nesse pedido. A equipa só vê, não muda nada, e tu vês quem viu e removes a autorização quando quiseres.',
+          'Quando autorizas a equipa num pedido, o suporte pode abrir a tua conta só para ler, durante 30 minutos de cada vez, para ver o que tu vês. Cada vez fica na lista «Quem da equipa viu a tua conta», e remover a autorização ou concluir o pedido corta o acesso no mesmo instante.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 114,
+    data: '2026-12-14',
+    titulo: 'Os teus dados mais protegidos',
+    seccoes: [
+      {
+        titulo: 'Colaboradores e cargos',
+        afeta: ['colaboradores'],
+        itens: [
+          'Os anexos que um colaborador juntou aos teus imóveis ficam contigo quando ele deixa de colaborar.',
+          'Quem colabora sem «Ver valores e avaliação» deixa de ver o grupo dos valores na ficha do imóvel, e sem «Ver planeados» as despesas fixas: o servidor já não lhos manda.',
+        ],
+      },
+      {
+        titulo: 'Conta e entrada',
+        afeta: ['conta'],
+        itens: [
+          'Ao terminar sessão, a app pergunta se o aparelho é teu: se não for, os teus dados saem dele (continuam na tua conta), e o que ainda não tinha chegado à conta é enviado antes.',
+          'Se alguém tentar muitas vezes entrar na tua conta, continuas a entrar no telemóvel e no computador onde já entraste antes.',
+          '«Recusar e apagar a conta», no ecrã dos termos novos, pede agora a palavra-passe, como o «Apagar a minha conta» das Definições.',
+          'Repor a palavra-passe pela ligação do email confirma também o teu email.',
+        ],
+      },
+      {
+        titulo: 'Partilha entre proprietários',
+        afeta: ['partilha'],
+        itens: [
+          'Quem partilha um imóvel contigo só vê o teu NIF e o teu Cartão de Cidadão depois de confirmares uma divisão das quotas, ou de entrares por um pedido, um grupo ou uma transferência.',
+        ],
+      },
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'A app para Android deixa de entrar nas cópias de segurança automáticas do telemóvel: a tua sessão e os teus dados já não vão para a cópia na nuvem. Se usas a app sem conta, guarda as tuas cópias em Definições › Importar e cópias.',
+        ],
+      },
+    ],
+  },
+  {
     v: 113,
     data: '2026-12-09',
     titulo: 'Contratos inativos',

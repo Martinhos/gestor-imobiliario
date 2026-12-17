@@ -62,7 +62,7 @@ const GUARDA = SEM_CACHE.indexOf(hn) < 0 && !DEV_WD;
    nos comentários de dentro: o scripts/chegada.js lê-a pelo texto. */
 const APP = [
   // a base
-  'eventos', 'estilos-calculados', 'dados', 'anexos', 'formato', 'espera', 'registos', 'tipos', 'irs', 'irs-papeis', 'saldos', 'ambito', 'icones', 'tema',
+  'leitura', 'eventos', 'estilos-calculados', 'dados', 'anexos', 'formato', 'espera', 'registos', 'tipos', 'irs', 'irs-papeis', 'saldos', 'ambito', 'icones', 'tema',
   'lista', 'continuidade', 'graficos', 'credito', 'componentes', 'metricas', 'navegacao', 'servicos', 'acessos', 'vistas',
   'irs-freguesias-2025', 'freguesias', 'irs-2025', 'irs-2026', 'prazos', 'notificacoes', 'splitwise', 'definicoes', 'copias', 'modelos-cenarios', 'arranque',
   // os serviços
@@ -72,7 +72,7 @@ const APP = [
 ].map((n) => '/app/' + n + '.js');
 const NUVEM = ['nucleo', 'anexos', 'utilizadores', 'partilha', 'colaboradores', 'grupos', 'ajuda', 'painel',
   'filtros', 'entrada', 'novidades', 'selecao', 'selecao-listas', 'guia',
-  'apresentacao', 'apresentacao-casas', 'apresentacao-dinheiro', 'apresentacao-analise', 'avisos-email', 'qa', 'modelos', 'puxar', 'rasto'].map((n) => '/cloud/' + n + '.js');
+  'apresentacao', 'apresentacao-casas', 'apresentacao-dinheiro', 'apresentacao-analise', 'avisos-email', 'push', 'qa', 'modelos', 'puxar', 'rasto'].map((n) => '/cloud/' + n + '.js');
 /* O «/» e NÃO o «/index.html». O Cloudflare responde ao /index.html com um 307
    para «/» (o tratamento de HTML dos assets), o addAll segue o
    redirecionamento, e o que ficava guardado era uma resposta marcada como
@@ -174,6 +174,12 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.pathname.startsWith('/api/')) return; // API nunca é servida da cache
+  /* A vista só de leitura da equipa (KAN-527): um pedido com o cabeçalho dela
+     leva dados da conta que se está a ver, e vai sempre à rede, nunca entra
+     nem sai da cache, seja qual for o caminho. A navegação para o
+     /?leitura=… continua a ser servida pela chave «/», a shell, que não tem
+     dados de conta nenhuma. */
+  if (e.request.headers && e.request.headers.has && e.request.headers.has('X-Rendorium-Leitura')) return;
   // a resposta a "que versão é a de agora?" nunca pode vir da cache
   if (url.pathname === '/versao.json') return;
 
@@ -194,7 +200,7 @@ self.addEventListener('fetch', (e) => {
   /* Uma navegação guarda-se e serve-se sempre pela mesma chave, seja qual for
      o endereço que a pessoa clicou. O Cache.match compara o URL inteiro, query
      incluída, e a app manda por email e por convite endereços com parâmetros
-     — ?entrar=, ?repor=, ?convite=, ?ligar=, ?criar=1. Cada um deles falhava
+     — ?entrou=1, ?repor=, ?convite=, ?ligar=, ?criar=1. Cada um deles falhava
      sempre na cache e ia buscar o index.html à REDE, enquanto os <script src>
      que ele referencia, sendo caminhos sem query, acertavam na cache da versão
      antiga: metade de cada versão na mesma página, que é a avaria da v31, sem

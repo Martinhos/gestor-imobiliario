@@ -539,7 +539,7 @@ function kbAssentarChave(chave, r0) {
    Recebe: chave; coluna — o id de destino; indice — a posição nela (0 =
    topo, sem contar o próprio); r0 (opcional) — o retângulo de onde parte, para assentar;
    aoMover (opcional) — o que avisa quando o servidor aceita, no lugar do aviso
-   de sempre (as decisões de Human Tests e de Adiado: equipa-kanban.js:kbDecidir).
+   de sempre.
    Devolve: nada. */
 function kbMover(chave, coluna, indice, r0, aoMover) {
   var c = kbCartao(chave);
@@ -558,7 +558,7 @@ function kbMover(chave, coluna, indice, r0, aoMover) {
     if (aoMover) aoMover();
     else if (coluna !== origem) avisar(chave + ' passou para «' + kbNomeColuna(coluna) + '».');
     if (kbEmVoo === 0) kbRecarregar();
-    if (kbAberto === chave) kbAbrir(chave, false);
+    kbReler(chave);
   }, function (e) {
     kbEmVoo--;
     var q2 = el('kbQuadro'), no2 = q2 && q2.querySelector('.kb-cartao[data-chave="' + chave + '"]');

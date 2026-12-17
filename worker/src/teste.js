@@ -9,7 +9,9 @@
    as opções, com a TESTE_CHAVE — o segredo que os dois ambientes partilham
    (docs/armadilhas.md, «Bots separados, chave partilhada»). Assim o worker
    de produção (que é quem responde ao Discord depois da promoção) consegue
-   emitir ligações para o dev sem os dois falarem um com o outro.
+   emitir ligações para o dev sem os dois falarem um com o outro. Do lado
+   de quem a abre há um estado só: a marca de que já foi aberta (abre uma
+   vez, rotaTeste), no KV do ambiente de teste.
 
    Nada disto existe em produção: sem ENV_NAME, a rota é um 404 e ponto —
    produção nunca cria contas de teste, venha a assinatura de onde vier.
@@ -18,9 +20,9 @@
    (portaDoDev, no fim deste ficheiro) dá um 404 seco a quem não traz a
    sessão de uma conta de teste. */
 
-import { now, TERMS_VERSION, CSP_ESTRITA } from './lib/http.js';
+import { now, weakPassword, TERMS_VERSION, CSP_ESTRITA } from './lib/http.js';
 import { purgeAccount } from './lib/acesso.js';
-import { newUserId, createSession, destroySession, sessionCookie, tokensDoPedido, getSessionUser } from './auth.js';
+import { newUserId, createSession, destroySession, sessionCookie, tokensDoPedido, getSessionUser, sha256hex, palavraNova } from './auth.js';
 import { auditar } from './lib/auditoria.js';
 import { ligarAoEntrar } from './lib/rasto.js';
 import { navegador } from './rotas/relatos.js';
@@ -116,13 +118,16 @@ async function chave(env) {
 // sem; manter (opcional) — '1' para conta extra; quem (opcional) — o id do
 // dev dono; limpar (opcional) — '1' para lavar as contas do dono; email
 // (opcional) — o email do dev para o correio das contas de teste; nome
-// (opcional) — o nome do dev no Discord. O nome só entra na assinatura
-// quando vem: uma ligação sem nome assina-se como antes dele existir, e as
-// ligações de um worker ainda sem esta versão continuam a valer.
+// (opcional) — o nome do dev no Discord; acaso (opcional) — os 16 hex ao
+// acaso que fazem de cada ligação uma só (ligacaoTeste). O nome e o acaso só
+// entram na assinatura quando vêm: uma ligação sem eles assina-se como antes
+// de existirem, e as ligações de um worker ainda sem esta versão continuam a
+// valer. O acaso vai à cabeça («a:<acaso>:»), onde uma ligação sem ele tem
+// os algarismos da validade: as duas formas nunca dão o mesmo texto.
 // Devolve: promessa da assinatura em hexadecimal (64 caracteres).
-export async function assinarTeste(env, exp, dados, manter, quem, limpar, email, nome) {
+export async function assinarTeste(env, exp, dados, manter, quem, limpar, email, nome, acaso) {
   const sig = await crypto.subtle.sign('HMAC', await chave(env),
-    new TextEncoder().encode(exp + ':' + dados + ':' + (manter || '0') + ':' + (quem || '') +
+    new TextEncoder().encode((acaso ? 'a:' + acaso + ':' : '') + exp + ':' + dados + ':' + (manter || '0') + ':' + (quem || '') +
       ':' + (limpar || '0') + ':' + (email || '') + (nome ? ':' + nome : '')));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -152,6 +157,9 @@ export function nomeDoDev(v) {
    as contas do dono; email (opcional) — o email do dev (ignorado se não
    parecer um email); nome (opcional) — o nome do dev no Discord, que fica
    como autor dos tickets de QA das contas dele (só vai com um dono).
+   Cada ligação leva ainda um acaso assinado (&a=, 8 bytes em hex): a
+   ligação abre uma vez só (rotaTeste), e duas pedidas no mesmo milissegundo
+   com as mesmas opções eram a mesma ligação, gasta pela primeira.
    Devolve: promessa do URL de /t/entrar, assinado e válido 10 minutos;
    rejeita com SEM_CHAVE quando o worker não tem com que assinar. */
 export async function ligacaoTeste(env, base, comExemplo, manter, quem, limpar, email, nome) {
@@ -163,10 +171,16 @@ export async function ligacaoTeste(env, base, comExemplo, manter, quem, limpar, 
   let e = String(email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e.length > 254) e = '';
   const n = q ? nomeDoDev(nome) : '';
-  const sig = await assinarTeste(env, exp, dados, m, q, l, e, n);
+  const a = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const sig = await assinarTeste(env, exp, dados, m, q, l, e, n, a);
   return base + '/t/entrar?exp=' + exp + '&dados=' + dados + '&m=' + m + '&l=' + l + '&q=' + q +
-    (e ? '&e=' + encodeURIComponent(e) : '') + (n ? '&n=' + encodeURIComponent(n) : '') + '&sig=' + sig;
+    (e ? '&e=' + encodeURIComponent(e) : '') + (n ? '&n=' + encodeURIComponent(n) : '') + '&a=' + a + '&sig=' + sig;
 }
+
+// a marca de uma ligação do /test já aberta, no KV (SESSIONS), pelo hash da assinatura
+// Recebe: hash — o SHA-256 da assinatura da ligação, em hexadecimal.
+// Devolve: a chave (texto).
+const chaveLigacaoUsada = (hash) => 'teste:usada:' + hash;
 
 // o correio das contas deste dev vai para aqui (gravado pela ligação)
 // Recebe: quem — o dev que pediu a ligação (o identificador que ela traz assinado).
@@ -229,7 +243,8 @@ export async function discordDoAutor(env, me) {
    o users.test_owner — que só o rotaTeste escreve, a partir do dono
    assinado na ligação, e a ligação com dono só o bot a dá a quem correu o
    /test e o back office a quem tem a sessão). É o que abre o back office do
-   dev em nome dela (equipa.js:entrarPelaSessaoDeTeste).
+   dev em nome dela, pela passagem com um bilhete para o host da equipa
+   (equipa.js:entrarPelaSessaoDeTeste).
    Recebe: env — o ambiente do worker (KV SESSIONS, D1 DB); request — o
    pedido, de onde saem os tokens.
    Devolve: promessa de {conta, id, nome} — o id da conta de teste, o id de
@@ -290,8 +305,9 @@ const FRASCO = 'M9 3h6M10 3v6l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1
    Recebe: status — o código HTTP da resposta; titulo — o título, no
    separador e na página; texto — a explicação por baixo (HTML simples).
    O que ela pede ao servidor (o /paginas/teste.css, as duas letras e o
-   /icon-192.png) está nas exceções da porta do dev (SEM_SESSAO): quem a vê
-   ainda não tem sessão.
+   /icon-192.png) está nas exceções da porta do dev (SEM_SESSAO). No dev
+   fechado só a vê quem já traz a sessão de teste (recusa); aos outros
+   cabe o 404 seco.
    Devolve: uma Response HTML completa, sem cache e fora dos motores de busca. */
 function pagina(status, titulo, texto) {
   const tom = status >= 500 ? ' perigo' : status === 404 ? '' : ' aviso';
@@ -316,6 +332,24 @@ function pagina(status, titulo, texto) {
       'Content-Security-Policy': CSP_ESTRITA,
     },
   });
+}
+
+/* Uma ligação que o /t/entrar não aceita (sem um pedaço, com a assinatura
+   errada, expirada, já usada, aberta por um robô de pré-visualizações, ou
+   num ambiente sem chave). No dev com a porta fechada, a quem
+   não traz a sessão de uma conta de teste, é o 404
+   seco da porta (naoEncontrado): a página dizia que ali há uma entrada de
+   teste pelo Discord, e a decisão da porta (2026-10-28) é não dizer nada a
+   quem não está identificado. A quem já entrou, e fora do dev fechado, é a
+   página que se lê (pagina).
+   Recebe: env — o ambiente do worker; request — o pedido (pode faltar);
+   status, titulo, texto — os da pagina.
+   Devolve: promessa da Response. */
+async function recusa(env, request, status, titulo, texto) {
+  if (portaFechada(env) && !(request && await temSessaoDeTeste(env, request))) {
+    return naoEncontrado();
+  }
+  return pagina(status, titulo, texto);
 }
 
 /* Os estilos das páginas de erro do /t/entrar, servidos à parte em
@@ -364,27 +398,31 @@ p{margin:0;color:var(--muted);font-size:15px}
 a{color:var(--accent)}
 `;
 
-/* A rota /t/entrar: valida a validade e a assinatura e, conforme as opções
-   da ligação, limpa as contas do dono, retoma a mais recente ou cria uma
-   nova — e entra com ela (302 com cookie de sessão). Os erros são páginas
-   legíveis, porque quem abre isto é uma pessoa num browser. Fora do
-   ambiente de teste é sempre 404, venha a assinatura de onde vier.
-   Recebe: c — o contexto do pedido, com env e url (as opções vêm todas da
-   query string da ligação).
+/* A rota /t/entrar: valida a validade e a assinatura, confere que a
+   ligação ainda não foi aberta e, conforme as opções da ligação, limpa as
+   contas do dono, retoma a mais recente ou cria uma nova — e entra com ela
+   (302 para «/?entrou=1» com o cookie de sessão; o token nunca vai no
+   endereço). Os erros são páginas legíveis, porque quem abre isto é uma
+   pessoa num browser. Fora do ambiente de teste é sempre 404, venha a
+   assinatura de onde vier.
+   Recebe: c — o contexto do pedido, com env, url e request (as opções vêm
+   todas da query string da ligação).
    Devolve: promessa de uma Response — o 302 com cookie de sessão quando tudo
-   bate certo, ou uma página de erro (400/403/404/410, e 503 sem chave). */
+   bate certo, ou uma página de erro (400/403/404/410, 200 à pré-visualização
+   e 503 sem chave); com a porta do dev fechada e sem sessão de
+   teste, cada uma delas é o 404 seco (recusa). */
 export async function rotaTeste(c) {
   const { env, url } = c;
   // produção nunca cria contas de teste — nem com assinatura boa
   if (!env.ENV_NAME) return pagina(404, 'Não há ambiente de teste aqui', 'Isto é produção. O /test do Discord dá ligações para o ambiente de desenvolvimento.');
   // sem segredo, nenhuma assinatura prova nada: falha alto em vez de aceitar
   if (!temChaveDeTeste(env)) {
-    return pagina(503, 'Ambiente de teste sem chave',
+    return recusa(env, c.request, 503, 'Ambiente de teste sem chave',
       'Falta a TESTE_CHAVE neste ambiente — sem ela ninguém consegue assinar uma ligação que valha. Adiciona o segredo e corre o deploy do dev.');
   }
   // a pré-visualização de uma ligação não entra, não cria nem limpa nada
   if (eRoboDeLigacoes(c.request)) {
-    return pagina(200, 'Ligação de teste', 'Abre esta ligação num browser para entrares no ambiente de desenvolvimento.');
+    return recusa(env, c.request, 200, 'Ligação de teste', 'Abre esta ligação num browser para entrares no ambiente de desenvolvimento.');
   }
 
   const exp = url.searchParams.get('exp') || '';
@@ -394,24 +432,33 @@ export async function rotaTeste(c) {
   const quem = String(url.searchParams.get('q') || '').replace(/[^\w.-]/g, '').slice(0, 32);
   const emailDev = String(url.searchParams.get('e') || '').trim().toLowerCase().slice(0, 254);
   const nomeDev = quem ? nomeDoDev(url.searchParams.get('n')) : '';
+  const acaso = url.searchParams.get('a') || '';
   const sig = url.searchParams.get('sig') || '';
-  if (!/^\d{10,16}$/.test(exp) || !/^[a-f0-9]{64}$/.test(sig)) {
-    return pagina(400, 'Ligação inválida', 'Falta-lhe um pedaço. Pede uma nova com /test no Discord.');
+  if (!/^\d{10,16}$/.test(exp) || !/^[a-f0-9]{64}$/.test(sig) || !/^(?:[a-f0-9]{16})?$/.test(acaso)) {
+    return recusa(env, c.request, 400, 'Ligação inválida', 'Falta-lhe um pedaço. Pede uma nova com /test no Discord.');
   }
   if (Number(exp) < now()) {
-    return pagina(410, 'Esta ligação expirou', 'Valem ' + VALIDADE_MIN + ' minutos. Corre /test outra vez e usa a nova.');
+    return recusa(env, c.request, 410, 'Esta ligação expirou', 'Valem ' + VALIDADE_MIN + ' minutos. Corre /test outra vez e usa a nova.');
   }
-  const esperada = await assinarTeste(env, exp, dados, manter, quem, limpar, emailDev, nomeDev);
-  /* transição: a produção ainda assina à moda antiga (só exp:dados). Uma
-     ligação antiga só vale como "retomar sem dono" — a mesma chave, os
-     mesmos campos. Tirar este ramo quando a produção souber assinar o resto. */
-  const antiga = manter === '0' && limpar === '0' && !quem && !emailDev
-    ? await crypto.subtle.sign('HMAC', await chave(env), new TextEncoder().encode(exp + ':' + dados))
-        .then((b2) => [...new Uint8Array(b2)].map((x) => x.toString(16).padStart(2, '0')).join(''))
-    : null;
-  if (sig !== esperada && sig !== antiga) {
-    return pagina(403, 'Assinatura errada', 'Esta ligação não foi emitida por nós. Pede uma nova com /test.');
+  // todos os campos, sempre (a assinatura antiga, só sobre exp:dados, saiu: o /test da produção já os assina todos)
+  if (sig !== await assinarTeste(env, exp, dados, manter, quem, limpar, emailDev, nomeDev, acaso)) {
+    return recusa(env, c.request, 403, 'Assinatura errada', 'Esta ligação não foi emitida por nós. Pede uma nova com /test.');
   }
+
+  /* Uso único: a ligação passa pelo Discord, por ecrãs partilhados e pelo
+     histórico do browser, e cada abertura criava mais uma sessão de 30 dias.
+     A primeira abertura marca-a no KV (pelo
+     hash da assinatura, que o acaso faz única por ligação) até ao fim
+     da validade, e as seguintes são recusadas — com a porta do dev fechada,
+     o 404 seco das outras recusas (recusa). Marca-se antes de criar o que
+     quer que seja, para a janela entre duas aberturas quase juntas ser a
+     mais curta possível (o KV não tem escrita condicional). */
+  const usada = chaveLigacaoUsada(await sha256hex(sig));
+  if (await env.SESSIONS.get(usada)) {
+    return recusa(env, c.request, 410, 'Esta ligação já foi usada',
+      'Cada ligação abre uma vez. Corre /test outra vez e usa a nova.');
+  }
+  await env.SESSIONS.put(usada, '1', { expirationTtl: Math.max(60, Math.ceil((Number(exp) - now()) / 1000)) });
 
   // o email do dev, se veio, fica no KV DESTE ambiente: o /test corre na
   // produção, mas o correio das contas de teste decide-se aqui
@@ -473,16 +520,18 @@ export async function rotaTeste(c) {
         : manter === '1' ? 'conta extra (as outras ficam)' : 'primeira conta deste dono') +
         (dados === '1' ? ' · com dados de exemplo' : ''));
 
+  /* O token da sessão vai só no cookie, nunca no endereço (ficava no
+     histórico do browser antes de a app o tirar): a app vê a marca
+     «entrou=1» e entra com o cookie (entrada.js:entrarPelaLigacao). A dos
+     dados de exemplo vai ao lado, sem segredo nenhum. */
   const comExemplo = !retomada && dados === '1';
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: '/?entrar=' + token + (comExemplo ? '&exemplo=1' : ''),
-      'Set-Cookie': sessionCookie(token),
-      'Cache-Control': 'no-store',
-      'Referrer-Policy': 'no-referrer',
-    },
+  const cabecalhos = new Headers({
+    Location: '/?entrou=1' + (comExemplo ? '&exemplo=1' : ''),
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer',
   });
+  cabecalhos.append('Set-Cookie', sessionCookie(token));
+  return new Response(null, { status: 302, headers: cabecalhos });
 }
 
 /* Depois de se apagar uma conta de teste, a sessão seguinte: a irmã mais
@@ -508,8 +557,9 @@ export async function proximaContaDeTeste(env, dono, agente) {
 
 /* -------- o seletor de contas do ambiente de dev ------------------------
    Três rotas com sessão, só fora de produção e só para contas de teste COM
-   dono: listar as contas do mesmo dev, trocar para uma delas, e criar uma
-   extra. A afinidade é o test_owner — cada dev vê e toca só nas suas.
+   dono: listar as contas do mesmo dev, trocar para uma delas e criar uma
+   extra. O email por confirmar da conta da sessão não é daqui: é um modelo
+   de dados do Lab (emailPorConfirmar). A afinidade é o test_owner — cada dev vê e toca só nas suas.
    Recebe: c — o contexto do pedido, com env, request, path, method, me e os
    ajudantes json/err/body.
    Devolve: promessa de uma Response JSON (ou de erro) nas rotas /api/teste/*,
@@ -553,7 +603,68 @@ export async function rotasContasDeTeste(c) {
       'Set-Cookie': sessionCookie(token),
     });
   }
+
   return null;
+}
+
+// Os dias que o «Email por confirmar» de um cenário pode recuar a criação da
+// conta, no máximo. Com mais de 7 (rotas/auth.js:GRACA_EMAIL_MS) o portão já
+// fechou; com menos, a conta fica na faixa dos 7 dias.
+export const TETO_DIAS_EMAIL = 30;
+
+/* O «Email por confirmar» do Lab, que um cenário dos modelos de dados pede
+   (web/app/modelos-cenarios.js, o conta.emailPorConfirmarHa; o «Usar» é o
+   rotas/modelos.js:usarModelo): para testar no dev o ecrã «Confirma o teu
+   email» sem esperar 7 dias nem mexer na base (KAN-537). Na conta de teste da
+   sessão, e só nela, recua o created_at os dias pedidos e apaga o
+   email_verified_at, que é o que o rotas/auth.js:estadoDoEmail lê; o portão
+   (api.js:portaoDoEmail) fecha no pedido seguinte. Com uma palavra-passe, a
+   conta fica com ela (auth.js:palavraNova, com o weakPassword de sempre):
+   quem a escreveu conhece-a, e o «Mudar a palavra-passe» do ecrã aparece
+   (rotas/conta.js:pedePalavraPasse). Sem ela, a palavra-passe da conta fica
+   como estava. A palavra-passe chega no pedido do «Usar» e só vai para o
+   hash da conta: o modelo não a guarda. As sessões não caem: quem testa
+   continua na conta, já no portão.
+   Não escreve nada: devolve as instruções, que o usar junta ao lote que
+   troca os dados (uma transação só), e a auditoria, para depois do lote.
+   As portas: fora de produção (404), numa conta de teste (403) com dono
+   (403, como o seletor), e um pedido que se confere (400).
+   Recebe: env — o ambiente do worker (DB, ENV_NAME, PASS_PEPPER); conta — a
+   conta da sessão ({id, email}); pedido — o que o cenário pede
+   ({emailPorConfirmarHa, palavra?}).
+   Devolve: promessa de {passos, depois} (as instruções preparadas e a função
+   que escreve a auditoria), ou de {status, erro} quando recusa. */
+export async function emailPorConfirmar(env, conta, pedido) {
+  if (!env.ENV_NAME || env.ENV_NAME === 'producao') return { status: 404, erro: 'Não há ambiente de teste aqui.' };
+  if (!conta || !eContaDeTeste(conta.email)) return { status: 403, erro: 'Só se muda o estado de uma conta de teste.' };
+  const eu = await env.DB.prepare('SELECT test_owner FROM users WHERE id = ?').bind(conta.id).first();
+  const dono = eu && eu.test_owner;
+  if (!dono) return { status: 403, erro: 'Esta conta de teste não tem dono registado: pede uma ligação nova com /test.' };
+  if (!pedido || typeof pedido !== 'object' || Array.isArray(pedido)) return { status: 400, erro: 'O estado da conta vem num objeto.' };
+  const dias = pedido.emailPorConfirmarHa;
+  if (!Number.isInteger(dias) || dias < 0 || dias > TETO_DIAS_EMAIL) {
+    return { status: 400, erro: 'O email fica por confirmar de 0 a ' + TETO_DIAS_EMAIL + ' dias.' };
+  }
+  if (pedido.palavra != null && typeof pedido.palavra !== 'string') return { status: 400, erro: 'A palavra-passe vem num texto.' };
+  const palavra = pedido.palavra || '';
+  if (palavra && weakPassword(palavra)) {
+    return { status: 400, erro: 'A palavra-passe precisa de pelo menos 8 caracteres, com maiúsculas, minúsculas, números e um símbolo.' };
+  }
+  const criada = now() - dias * 86400 * 1000;
+  let passo;
+  if (palavra) {
+    const { hash, salt, v } = await palavraNova(env, palavra);
+    passo = env.DB.prepare(
+      'UPDATE users SET created_at = ?, email_verified_at = NULL, pass_hash = ?, pass_salt = ?, pass_v = ? WHERE id = ?'
+    ).bind(criada, hash, salt, v, conta.id);
+  } else {
+    passo = env.DB.prepare('UPDATE users SET created_at = ?, email_verified_at = NULL WHERE id = ?').bind(criada, conta.id);
+  }
+  const nota = 'email por confirmar há ' + dias + (dias === 1 ? ' dia' : ' dias') + (palavra ? ', com palavra-passe' : '');
+  return {
+    passos: [passo],
+    depois: () => auditar(env, { discordId: dono, nome: 'Lab', papeis: ['dev'] }, 'teste.email', conta.id, nota),
+  };
 }
 
 /* -------- a porta do dev.rendorium.com ----------------------------------
@@ -569,9 +680,11 @@ export async function rotasContasDeTeste(c) {
    · a própria ligação (GET /t/entrar), que é o que cria a sessão;
    · as interações do bot do Discord (POST /api/discord), que se provam pela
      assinatura Ed25519;
-   · o back office (/equipa, /equipa/…, /api/equipa/…), com a entrada da
-     equipa pelo Discord, como sempre — e, com a sessão de teste de quem tem
-     cargo, também por ela (equipa.js:entrarPelaSessaoDeTeste);
+   · o back office (/equipa, /equipa/…, /api/equipa/…): no dev.rendorium.com
+     só para a porta da equipa o mandar para o equipa-dev.rendorium.com
+     (equipa.js:portaDaEquipa, KAN-467) — com a sessão de teste de quem tem
+     cargo, por um bilhete (equipa.js:entrarPelaSessaoDeTeste). No host da
+     equipa a porta do dev nem se pergunta (index.js): lá só há back office;
    · o que as páginas de erro do /t/entrar pedem (o CSS, as duas letras e o
      ícone) — o back office pede o CSS dele debaixo de /equipa/;
    · o /versao.json, que o deploy lê para confirmar a publicação
@@ -615,6 +728,13 @@ const SEM_SESSAO = {
   '/fonts/bricolage-grotesque.woff2': ['GET', 'HEAD'],
   '/icon-192.png': ['GET', 'HEAD'],
   '/.well-known/assetlinks.json': ['GET', 'HEAD'],
+  /* a página do bilhete da vista só de leitura da equipa (leitura.js,
+     KAN-527), o CSS dela e o «Sair» (que só fecha e apaga o cookie de
+     leitura): quem é da equipa pode não ter sessão de teste neste host, e o
+     bilhete é o segredo que se tem de ter */
+  '/leitura/entrar': ['GET', 'HEAD', 'POST'],
+  '/paginas/leitura.css': ['GET', 'HEAD'],
+  '/api/leitura/sair': ['POST'],
 };
 
 /* Quanto tempo uma conferência de sessão fica lembrada, e quantas no máximo.
@@ -640,12 +760,21 @@ export function passaSemSessao(caminho, metodo) {
 
 /* A regra inteira, sem rede nem base: o pedido passa a porta?
    Recebe: o — {caminho, metodo, envName (o ENV_NAME), porta (a PORTA_DEV),
-   sessaoDeTeste (true quando o pedido traz a sessão de uma conta de teste)}.
+   sessaoDeTeste (true quando o pedido traz a sessão de uma conta de teste),
+   leitura (true quando traz uma vista só de leitura da equipa em curso, temLeituraNaPorta)}.
    Devolve: true quando passa; false quando leva o 404. */
 export function passaNaPorta(o) {
   if (o.envName !== 'dev' || o.porta !== 'fechada') return true;
-  if (o.sessaoDeTeste) return true;
+  if (o.sessaoDeTeste || o.leitura) return true;
   return passaSemSessao(o.caminho, o.metodo);
+}
+
+/* A porta está fechada neste ambiente? O dev publicado: ENV_NAME 'dev' e a
+   PORTA_DEV a 'fechada' (as duas no [env.dev.vars] do wrangler.toml).
+   Recebe: env — o ambiente do worker.
+   Devolve: true/false. */
+export function portaFechada(env) {
+  return !!env && env.ENV_NAME === 'dev' && env.PORTA_DEV === 'fechada';
 }
 
 /* O 404 seco da porta. Sem cache em lado nenhum: um 404 guardado pelo
@@ -694,7 +823,34 @@ export async function portaDoDev(env, request, url) {
   const o = { caminho: url.pathname, metodo: request.method, envName: env.ENV_NAME, porta: env.PORTA_DEV, sessaoDeTeste: false };
   if (passaNaPorta(o)) return null;
   o.sessaoDeTeste = await temSessaoDeTeste(env, request);
+  if (passaNaPorta(o)) return null;
+  o.leitura = await temLeituraNaPorta(env, request, url);
   return passaNaPorta(o) ? null : naoEncontrado();
+}
+
+/* A vista só de leitura da equipa (lib/sessao-leitura.js:leituraNaPorta, KAN-527): quem
+   é da equipa abre a conta no host da app só com o bilhete, sem sessão de
+   teste. Com um cookie de leitura em curso passam as páginas e os ficheiros,
+   e a API só com o cabeçalho certo (onde a identidade é só a da leitura). A
+   conferência fica lembrada LEMBRAR_MS por isolado, como a da sessão de
+   teste: um carregamento da app são perto de cem ficheiros.
+   Recebe: env; request; url.
+   Devolve: promessa de true/false (nunca lança). */
+async function temLeituraNaPorta(env, request, url) {
+  const m = /(?:^|;\s*)__Host-gi_leitura=([a-f0-9]{64})(?:;|$)/.exec(request.headers.get('Cookie') || '');
+  if (!m) return false;
+  const api = url.pathname.startsWith('/api/');
+  const chave = 'leitura ' + m[1] + (api ? ' ' + (request.headers.get('X-Rendorium-Leitura') || '') : '');
+  let memoria = lembradas.get(env);
+  if (!memoria) { memoria = new Map(); lembradas.set(env, memoria); }
+  const agora = Date.now();
+  const lembrada = memoria.get(chave);
+  if (lembrada && lembrada.ate > agora) return lembrada.teste;
+  const { leituraNaPorta } = await import('./lib/sessao-leitura.js');
+  const sim = await leituraNaPorta(env, request, url);
+  if (memoria.size >= LEMBRAR_MAX) memoria.clear();
+  memoria.set(chave, { teste: sim, ate: agora + LEMBRAR_MS });
+  return sim;
 }
 
 /* -------- o assetlinks.json do dev --------------------------------------

@@ -83,7 +83,7 @@ const PASSOS = passos(DEPLOY, 'deploy');
 /* O que mexe em alguma coisa fora do runner: a conta da Cloudflare, o
    repositório, o Discord. Nada disto pode acontecer antes de se saber que os
    testes deste commit passaram. */
-const EFEITOS = /terraform (?:plan|apply)|wrangler@4 (?:d1|deploy|rollback)|git push|discord-register/;
+const EFEITOS = /terraform (?:plan|apply)|npx wrangler (?:d1|deploy|rollback)|git push|discord-register/;
 
 describe('o deploy espera pelos testes', () => {
   // achado A.7-1
@@ -234,7 +234,7 @@ describe('depois de publicar, confirma-se', () => {
   // achado A.7-4
   test('o passo a seguir ao deploy confere a versão acabada de gerar, e há um recuo escrito', () => {
     const gera = onde(PASSOS, /node scripts\/versao\.js/);
-    const publica = onde(PASSOS, /npx wrangler@4 deploy /);
+    const publica = onde(PASSOS, /npx wrangler deploy /);
     const confirma = onde(PASSOS, /node scripts\/entrega\.js publicacao "\$APP_URL"/);
     assert.ok(gera >= 0 && publica > gera && confirma === publica + 1, 'gera a versão → publica → confirma logo a seguir');
     assert.equal(PASSOS[confirma].id, 'confirmar');
@@ -242,10 +242,10 @@ describe('depois de publicar, confirma-se', () => {
     assert.match(esc, /APP_URL=https:\/\/app\.rendorium\.com/, 'produção confere o endereço canónico');
     assert.match(esc, /APP_URL=https:\/\/dev\.rendorium\.com/, 'e o dev o dele');
 
-    const recuo = PASSOS[onde(PASSOS, /wrangler@4 rollback/)];
+    const recuo = PASSOS[onde(PASSOS, /npx wrangler rollback/)];
     assert.ok(recuo, 'há um passo de recuo');
     assert.match(recuo.if, /^failure\(\) && steps\.confirmar\.outputs\.veredicto == 'avaria'$/, 'só quando o worker novo responde com erro');
-    assert.match(recuo.run, /wrangler@4 rollback --yes --message "[^"]+" \$ENV_FLAG/, 'no ambiente certo, sem perguntar');
+    assert.match(recuo.run, /npx wrangler rollback --yes --message "[^"]+" \$ENV_FLAG/, 'no ambiente certo, sem perguntar');
 
     const readme = ler('README.md');
     const sec = readme.slice(readme.indexOf('## Se uma publicação correu mal'));
@@ -472,7 +472,9 @@ describe('limpar o dev', () => {
      lista do workflow ou aqui — e, aqui, com a razão no cabeçalho dele. */
   const FICAM = ['audit_log', 'op_log', 'team_links', 'reply_templates', 'qa_tickets',
     'kanban_colunas', 'kanban_contador', 'kanban_cartoes', 'kanban_etiquetas', 'kanban_comentarios',
-    'kanban_historico', 'kanban_ligacoes', 'kanban_anexos', 'consumo_amostras', 'qa_modelos'];
+    'kanban_historico', 'kanban_ligacoes', 'kanban_anexos', 'consumo_amostras', 'qa_modelos',
+    'objetivos', 'objetivos_passos', 'objetivos_ligacoes',
+    'equipa_membros', 'equipa_chaves', 'equipa_convites', 'equipa_desafios'];
 
   // achado A.7-10
   test('a lista de tabelas do limpar-dev é a do esquema menos o que fica, por ordem das chaves estrangeiras', () => {
@@ -611,7 +613,7 @@ function juntar(vars) {
     const genv = join(tmp, 'github_env');
     writeFileSync(genv, '');
     const env = { ...process.env };
-    for (const k of Object.keys(env)) if (/^(DISCORD_|PASS_PEPPER|HEARTBEAT|RESEND|CF_|TESTE_CHAVE|DESTINO_|TF_VAR_)/.test(k)) delete env[k];
+    for (const k of Object.keys(env)) if (/^(DISCORD_|PASS_PEPPER|HEARTBEAT|RESEND|CF_|TESTE_CHAVE|DESTINO_|TF_VAR_|FCM_)/.test(k)) delete env[k];
     const r = spawnSync(BASH, ['-eo', 'pipefail', '-c', p.run], {
       encoding: 'utf8', env: { ...env, RUNNER_TEMP: barra(tmp), GITHUB_ENV: barra(genv), ...vars },
     });
@@ -628,9 +630,9 @@ describe('os segredos', () => {
     const comPut = PASSOS.filter((p) => /secret (?:put|bulk)/.test(p.run || '')).map((p) => p.name);
     assert.deepEqual(comPut, [], 'um secret put por segredo era uma versão do worker por segredo');
     const junta = onde(PASSOS, /Juntar os segredos/, 'name');
-    const publica = onde(PASSOS, /npx wrangler@4 deploy /);
+    const publica = onde(PASSOS, /npx wrangler deploy /);
     assert.ok(junta >= 0 && publica === junta + 1, 'junta-os e publica-os com o worker, a seguir');
-    assert.match(PASSOS[publica].run, /npx wrangler@4 deploy \$ENV_FLAG --secrets-file "\$SEGREDOS"/, 'o código e os segredos numa versão');
+    assert.match(PASSOS[publica].run, /npx wrangler deploy \$ENV_FLAG --secrets-file "\$SEGREDOS"/, 'o código e os segredos numa versão');
     assert.match(PASSOS[publica].run, /trap 'rm -f "\$SEGREDOS"' EXIT/, 'e o ficheiro apaga-se, corra bem ou mal');
     assert.match(PASSOS[junta].run, /umask 077/, 'o ficheiro só é legível pelo runner');
     assert.match(PASSOS[junta].run, /eval "alt=\\"\\\$\{\$\{nome\}_DEV:-\}\\""/, 'no dev, o _DEV do mesmo nome continua a mandar');
@@ -698,6 +700,19 @@ describe('os restos de sessões', () => {
     const ignorados = ler('.gitignore').split('\n').map((l) => l.trim());
     assert.ok(ignorados.includes('.claude/launch.json'), 'o launch.json aponta para uma pasta temporária de uma sessão');
     assert.ok(ignorados.includes('.claude/worktrees/'), 'os worktrees dos agentes');
+  });
+});
+
+describe('os segredos que o deploy publica', () => {
+  // o EQUIPA_RECUPERACAO_EMAIL do KAN-514 entrou no ambiente de outro passo, e
+  // o put dava «sem valor» calado: o worker ficava sem a recuperação do master
+  test('cada put do «Juntar os segredos» lê um segredo que está no ambiente desse mesmo passo', () => {
+    const p = PASSOS[onde(PASSOS, /Juntar os segredos/, 'name')];
+    const puts = [...p.run.matchAll(/\bput ([A-Z0-9_]+) "\$([A-Z0-9_]+)"/g)];
+    assert.ok(puts.length > 10, 'os puts do passo');
+    for (const [, nome, v] of puts) {
+      assert.match(p.texto, new RegExp('^ {10}' + v + ': \\$\\{\\{ secrets\\.', 'm'), nome + ' é publicado sem o segredo no ambiente do passo');
+    }
   });
 });
 

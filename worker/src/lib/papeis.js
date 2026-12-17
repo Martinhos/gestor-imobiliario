@@ -54,9 +54,12 @@ export const PERMISSOES = {
    cada um só vê os do seu canto: o suporte não precisa de ver rastreios de
    erro para responder a quem escreveu — e não deve.
 
-   'seguranca' está de propósito no dev e no admin ao mesmo tempo. É a única
-   sobreposição, e é deliberada: um aviso de segurança que ninguém vê é pior
-   do que um aviso visto duas vezes. */
+   'seguranca' está no dev e no admin, mas desde a regra dos ambientes
+   (KAN-509, PAPEIS_DO_AMBIENTE) cada um vê a do seu: o admin a de produção,
+   no back office de produção, e o dev a do dev, no do dev. Um ticket de
+   segurança de produção que o admin aceita chega ao dev como cartão no
+   kanban do dev (KAN-506, lib/kanban.js:cartaoDaSeguranca, pelo
+   scripts/kanban.mjs sincronizar), sem os dados de quem bateu no limite. */
 export const CATS_DO_PAPEL = {
   master: ['user', 'client', 'server', 'infra', 'seguranca'],
   admin: ['infra', 'seguranca'],
@@ -114,18 +117,125 @@ const CHAVE_DO_PAPEL = {
   dev: 'DISCORD_DEVS', suporte: 'DISCORD_SUPORTE',
 };
 
-// Todos os papéis de quem está a falar, do mais alto para o mais baixo.
-// Sem nenhuma lista configurada, quem tiver acesso ao servidor de Discord é
-// master: numa instalação nova, o único que chega ao bot é quem o instalou —
-// e é ele que decide quem fica com o quê, ao configurar as listas.
-// Recebe: env — variáveis de ambiente (as listas DISCORD_MASTER/ADMINS/DEVS/SUPORTE);
-// i — a interação do Discord.
-// Devolve: lista de papéis do mais alto para o mais baixo; ['master'] quando
-// nenhuma lista está configurada; vazia se a pessoa não está em nenhuma.
+/* A variável que, fora de produção (com ENV_NAME) e sem nenhuma lista, dá
+   master a quem chega ao bot: só com o valor 'master', escrito de propósito
+   (wrangler dev --var EQUIPA_SEM_LISTAS:master), para as provas no servidor
+   local, onde não há listas nem servidor de Discord. Em produção não vale. */
+export const SEM_LISTAS = 'EQUIPA_SEM_LISTAS';
+
+// Se este isolate já avisou no log de que não há listas (um aviso por isolate, não um por pedido).
+let avisouSemListas = false;
+
+/* Todos os papéis de quem está a falar, do mais alto para o mais baixo.
+   Sem nenhuma lista configurada, ninguém tem papel (KAN-377): o bot recusa
+   e o /entrar não abre o back office, e o log diz porquê uma vez. Dar
+   master a quem chegasse ao bot (como era) abria o back office inteiro a
+   todo o servidor de Discord num ambiente que nascesse sem as listas;
+   falhar fechado não custa nada, porque quem instala configura as listas
+   antes de usar o bot. A exceção é a SEM_LISTAS, só fora de produção.
+   Recebe: env — variáveis de ambiente (as listas DISCORD_MASTER/ADMINS/DEVS/SUPORTE,
+   o ENV_NAME e a SEM_LISTAS); i — a interação do Discord.
+   Devolve: lista de papéis do mais alto para o mais baixo; vazia se a pessoa
+   não está em nenhuma lista, ou se não há listas (['master'] só com a
+   SEM_LISTAS fora de produção). */
 export function papeisDe(env, i) {
   const configurado = PAPEIS.some((p) => lista(env[CHAVE_DO_PAPEL[p]]).length);
-  if (!configurado) return ['master'];
+  if (!configurado) {
+    if (env.ENV_NAME && env[SEM_LISTAS] === 'master') return ['master'];
+    if (!avisouSemListas) {
+      avisouSemListas = true;
+      console.warn('papéis: nenhuma lista DISCORD_MASTER/ADMINS/DEVS/SUPORTE configurada; ninguém tem papel na equipa');
+    }
+    return [];
+  }
   return PAPEIS.filter((p) => pertence(env, i, CHAVE_DO_PAPEL[p]));
+}
+
+/* --------------------- cada cargo no seu back office (KAN-509) ---------------------
+
+   O modelo do Martinho (2026-12-11, épico KAN-500): o dev só entra no back
+   office do dev; o suporte e o admin só no de produção; o master nos dois; e
+   quem tem o cargo de dev e outro entra nos dois, porque os cargos somam.
+   Os erros vão aos devs (no dev); os pedidos de ajuda ao suporte e as
+   sugestões ao admin (na produção), que os passam ao dev se autorizarem.
+
+   É a regra só, para toda a porta do back office: o /entrar do bot
+   (discord.js:cmdEntrar), o POST do /equipa/entrar e a passagem da sessão de
+   teste (equipa.js:rotasEquipa, equipa.js:entrarPelaSessaoDeTeste) e cada
+   pedido com uma sessão já aberta (equipa.js:getEquipa), que cai quando o
+   cargo deixou de servir aqui. Recebe a lista de papéis e o env, e não uma
+   interação do Discord: serve igual à entrada própria que vier no lugar do
+   bot (KAN-511, KAN-514) e aos outros comandos do bot (KAN-508).
+
+   Entra quem tem pelo menos um papel que sirva no ambiente, e a sessão leva
+   todos os papéis da pessoa (decisão do Martinho, 2026-12-15): um dev +
+   suporte entra nos dois e, nos dois, vê o que os dois cargos veem (no dev
+   os pedidos das contas de teste, na produção os erros).
+
+   O ambiente lê-se do ENV_NAME: 'dev' é o dev, sem ENV_NAME é a produção.
+   Outro valor (o 'percurso' do CI e do servidor local, o 'teste' dos testes)
+   aceita os quatro papéis, como antes desta regra: o percurso entra com o
+   EQUIPA_SEM_LISTAS master e as provas locais com qualquer papel. */
+
+// Os papéis que entram no back office de cada ambiente.
+export const PAPEIS_DO_AMBIENTE = {
+  dev: ['master', 'dev'],
+  producao: ['master', 'admin', 'suporte'],
+};
+
+// O host do back office de cada ambiente, para dizer a quem é recusado onde pode entrar
+// (o EQUIPA_HOST de cada um no wrangler.toml; o env só traz o do próprio).
+const HOST_DO_AMBIENTE = { dev: 'equipa-dev.rendorium.com', producao: 'equipa.rendorium.com' };
+// O nome de cada ambiente nas mensagens: «o back office do dev», «o bot de produção».
+const NOME_DO_AMBIENTE = { dev: 'do dev', producao: 'de produção' };
+
+/* O ambiente deste worker, para a regra dos cargos.
+   Recebe: env — as variáveis de ambiente (usa ENV_NAME).
+   Devolve: 'dev', 'producao' (sem ENV_NAME), ou 'outro' (o percurso, o
+   servidor local, os testes). */
+export function ambienteDaEquipa(env) {
+  const nome = env && env.ENV_NAME;
+  if (!nome) return 'producao';
+  return nome === 'dev' ? 'dev' : 'outro';
+}
+
+/* Os papéis com que se fica no back office deste ambiente: todos os da
+   pessoa, se pelo menos um deles entra aqui; nenhum, se nenhum entra.
+   Recebe: env — as variáveis de ambiente (usa ENV_NAME); pap — um papel
+   (string) ou lista de papéis, do mais alto para o mais baixo.
+   Devolve: a lista tal como veio (sem vazios), ou [] quando nenhum papel
+   entra aqui; fora do dev e da produção, sempre a lista tal como veio. */
+export function papeisDoAmbiente(env, pap) {
+  const papeis = comoLista(pap);
+  const aceites = PAPEIS_DO_AMBIENTE[ambienteDaEquipa(env)];
+  if (!aceites) return papeis;
+  return papeis.some((p) => aceites.indexOf(p) > -1) ? papeis : [];
+}
+
+/* Se quem tem estes papéis entra no back office deste ambiente. Fora do dev
+   e da produção entra como antes desta regra, sem a olhar.
+   Recebe: env — as variáveis de ambiente (usa ENV_NAME); pap — um papel
+   (string) ou lista de papéis.
+   Devolve: booleano. */
+export function entraNoAmbiente(env, pap) {
+  return ambienteDaEquipa(env) === 'outro' || papeisDoAmbiente(env, pap).length > 0;
+}
+
+/* O que se diz a quem não entra neste back office: onde entra.
+   Recebe: env — as variáveis de ambiente (usa ENV_NAME); pap — um papel
+   (string) ou lista de papéis da pessoa.
+   Devolve: a frase, sempre (com papéis que não entram em lado nenhum, diz
+   que nenhum cargo entra). */
+export function recusaDoAmbiente(env, pap) {
+  const papeis = comoLista(pap).filter((p) => PAPEIS.indexOf(p) > -1);
+  const aqui = ambienteDaEquipa(env);
+  const outro = ['dev', 'producao'].filter((a) => a !== aqui &&
+    papeis.some((p) => PAPEIS_DO_AMBIENTE[a].indexOf(p) > -1))[0];
+  if (!outro) return 'Não tens um cargo que entre no back office.';
+  const varios = papeis.length > 1;
+  return (varios ? 'Os teus cargos (' : 'O teu cargo (') + nomeDoPapel(papeis) + ') ' +
+    (varios ? 'entram' : 'entra') + ' no back office ' + NOME_DO_AMBIENTE[outro] + ', em ' +
+    HOST_DO_AMBIENTE[outro] + ': corre o /entrar do bot ' + NOME_DO_AMBIENTE[outro] + '.';
 }
 
 // O papel principal, para mostrar e para dar cor: o mais alto que a pessoa tem.

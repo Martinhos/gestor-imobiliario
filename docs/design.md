@@ -68,6 +68,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - O email confirma-se em 7 dias
 - Na APK, o Google entra pelo browser
 - Na APK, as Definições dizem a versão da app
+- Na APK, as notificações no telemóvel
 - O service worker e a versão
 - A app não afirma nem decide antes de saber
 - A sincronização: o que é daqui e o que é do servidor
@@ -83,6 +84,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - A app em serviços
 - Os tickets de QA
 - O kanban da equipa
+- Os objetivos e os roadmaps
 - O rasto das pessoas
 - A CSP sem «unsafe-inline»
 - Os eventos declaram-se, e uma ação é uma gramática
@@ -336,7 +338,10 @@ cartão do tutorial quando há uma janela aberta
 gráficos (estilos.css:.tip). Acima de tudo vivem os portões de ecrã inteiro
 (ver «Um portão por cima de tudo não mostra avisos»): 195 o aviso prático
 (cloud/ajuda.js:#cwLegal), 196 os termos novos (cloud/ajuda.js:#cwTerms), 197
-a janela que se abre por cima deles (estilos.css:.modal.sobre-portao), 200 a
+a janela que se abre por cima deles (estilos.css:.modal.sobre-portao), 198
+o ecrã «Confirma o teu email» (estilos.css:.email-portao), 199 a janela
+que se abre por cima dele e a que abrir por cima dessa
+(estilos.css:.modal.sobre-email), 200 a
 entrada (cloud/entrada.js:#cwAuth), 210 um documento legal aberto
 (cloud/ajuda.js:#cwDoc), 230 a reposição da palavra-passe
 (cloud/entrada.js:#cwRepor), 235 a versão velha demais
@@ -706,6 +711,16 @@ proprietários (vistas.js:balancesCard, acessos.js:souDono). Editar e apagar
 chega mesmo a um guardar sem permissão, recusa-se com a frase de
 acessos.js:motivoRecusa num toast, nunca com um selo vermelho mais tarde.
 Sem sessão nada disto existe: tudo é «dono» (acessos.js:cargoDe).
+
+Também nos anexos da ficha: a ficha do imóvel não mostra «Adicionar fotos» nem
+«Anexar documento» (FINE e outros documentos da hipoteca), nem a leitura da
+FINE, a quem não tem «Adicionar fotos e documentos» nessa casa
+(pode(id,'file.add')). O fileBlock tem a opção semAdicionar, que tira o botão
+e o input escondido e deixa ver e abrir o que já lá está
+(componentes.js:fileBlock, fine.js:finePodeLer). O servidor recusa a ficha
+inteira de quem junta anexos sem essa permissão
+(worker/src/lib/escritas.js:recusaDosAnexosDaFicha), com o que a pessoa tinha
+mudado nos outros campos: sem o botão, a gravação dela passa.
 
 A vista geral de quem só colabora abre com o cartão «O que podes fazer»
 (painel-geral.js:cartaoPodes), com um X no canto que o fecha
@@ -6173,6 +6188,13 @@ acima do teto global do dia (rotas/fine.js:TETO_GLOBAL, tirado do custo
 medido a 80% da quota gratuita). Uma digitalização sem texto diz «preenche à
 mão».
 
+O teto global de leituras por dia reparte a quota do Workers AI, que é uma só
+para a conta Cloudflare: 400 na produção (rotas/fine.js:TETO_GLOBAL) e 50 no
+dev (rotas/fine.js:TETO_GLOBAL_DEV), somados os 450 da quota. Cada ambiente
+conta as suas leituras na sua D1 (o fineg: do rateLimit), por isso o teto de
+um não vê o do outro; a soma é que não passa da quota
+(testes/seguranca-fine-teto.test.js).
+
 O que volta é uma proposta. Entra no formulário e nunca na base (grava o
 Guardar), e passa outra vez pelas gamas (fine.js:fineLimpar). Cada campo
 preenchido fica marcado no rótulo (estilos.css:label.fine-lido): o contorno
@@ -6471,10 +6493,19 @@ dd/mm» com «Reenviar» (entrada.js:pintarFaixaDoEmail). A cor é a do aviso
 (--warn-soft com o contorno --warn), e o estado lê-se pelo contorno, que
 sobrevive ao escuro forçado do Samsung. Passados os 7 dias, o servidor recusa
 tudo com 403 email_por_confirmar (api.js:portaoDoEmail), menos o /api/me, o
-reenviar, os termos, apagar a conta, sair e os pedidos de ajuda da própria
-conta (criar e ler); o cliente mostra o ecrã «Confirma o teu email» por cima de tudo
+reenviar, os termos, apagar a conta, sair, terminar a sessão nos outros
+aparelhos, mudar a palavra-passe e os pedidos de ajuda da própria conta (criar
+e ler); o cliente mostra o ecrã «Confirma o teu email» por cima de tudo
 (entrada.js:mostrarPortaoDoEmail), com «Reenviar o email», «Já confirmei»,
-«Pedir ajuda» e «Sair». Abrir a ligação, com ou sem sessão, diz «Email
+«Pedir ajuda» e «Sair». Por baixo, à parte e depois de um traço, o proteger a conta (entrada.js:corpoDeProteger): a
+frase «Achas que alguém entrou na tua conta? Podes protegê-la já, sem confirmar
+o email.», o «Terminar sessão nos outros aparelhos» e, numa conta com
+palavra-passe (o /api/me diz temPalavraPasse), o «Mudar a palavra-passe». Os
+dois abrem as janelas de sempre das Definições › Segurança
+(partilha.js:CW.revokeSessions, partilha.js:CW.passwordModal) por cima do ecrã
+(entrada.js:CW.protegerNoPortao, estilos.css:.modal.sobre-email); o desfecho
+diz-se no próprio ecrã (partilha.js:dizDaConta), e o ecrã fica a tapar a app.
+Abrir a ligação, com ou sem sessão, diz «Email
 confirmado.» e tira a faixa. Os avisos por email (os planeados em atraso) só
 vão para emails confirmados; o email de repor a palavra-passe vai sempre.
 
@@ -6528,6 +6559,99 @@ atrás da porta e o browser não tem a sessão de teste. Em dia, «Tens a versã
 mais recente.». O ficheiro chama-se Rendorium.apk, e o caminho antigo
 (/gestor-imobiliario.apk) leva a ele.
 
+## Na APK, as notificações no telemóvel
+O que se passa na conta chega como notificação do Android pelo Firebase Cloud
+Messaging (KAN-527-6, APK 35.0), só a quem a ativa. A primeira é o pedido da
+equipa para ver a conta. O nome que a pessoa lê é «Notificações» (KAN-527-13);
+no código, os nomes internos (`avt…`, `avisos…`) ficam.
+
+**Só com o sim.** A app nunca regista o telemóvel na Google antes do
+«Ativar».
+- A janela «Notificações» (web/cloud/push.js) abre uma vez depois de entrar,
+  com o ecrã livre. Diz o que chega e onde se desliga, e liga à Política de
+  Privacidade (ajuda.js:CW.readDoc). Não fala do Firebase, da Google nem dos
+  Estados Unidos: quem entrega e onde está na Política, e a ligação mantém o
+  sim informado.
+- «Agora não», ou fechá-la, não regista nada e não volta a perguntar sozinha.
+- «Ativar» pede a autorização do Android 13+ e só regista com as notificações
+  ligadas (as da app e o canal).
+- Em Definições › Sobre, o cartão «Notificações», a seguir ao «App para
+  Android», mostra o estado e liga ou desliga. Sem os valores do Firebase na
+  APK, nem a janela nem o cartão aparecem.
+
+**O estado diz a verdade** (KAN-527-13, APK 36.0).
+- «Ligadas» só depois de o servidor responder 2xx ao registo.
+- «A ligar…» enquanto a Google ou o servidor não respondem, e enquanto o
+  «Desligar» de antes ainda larga.
+- «Não deu para ligar», com «Tentar outra vez» e «Desligar», numa falha. O
+  aviso do «Ativar» só diz «Notificações ativadas» com o registo feito; numa
+  falha diz que não deu.
+
+**Desligar larga tudo.** No «Desligar», ao terminar a sessão, e no arranque
+ou na volta à app com as notificações desligadas ou sem o sim, a APK chama o
+`DELETE /api/push/aparelho`, o `FirebaseMessaging.unregister()` e o
+`FirebaseInstallations.delete()`, que apaga o identificador na Google. Sair
+esquece também o sim: quem entrar a seguir nesse telemóvel escolhe por si.
+
+**A ponte.** `Android.avisosEstado()` (`ligados`, `a-ligar`, `falhou`,
+`desligados`, `sem-permissao` ou `indisponivel`), `avisosPerguntado()`,
+`avisosLigar()` (é também o «Tentar outra vez»), `avisosDesligar()` e, desde a
+36.0, `avisosDiagnostico()` (`{codigo, mensagem}`) levam só o estado e o passo
+do registo, nunca o identificador, os cookies, a chave nem o token. A APK avisa
+a página das mudanças por `window.__avisosTelemovel(estado)`, também quando o
+registo anda sozinho. O registo é nativo, com o cookie da sessão do WebView, e
+o identificador nunca passa pela página nem vai ao log.
+
+**Uma falha chega à equipa.** A página relata cada falha nova
+(push.js:avtRelatar) pelo `/api/reports`, uma vez por código em cada aparelho:
+«push: <código> (<mensagem>)», com a versão da APK. Lê-se com
+`node scripts/ticket.mjs listar --dev`.
+
+**Um canal só para o que vier** (lib/push.js:notificar, com `{ tipo, ligacao }`).
+- Os textos são fixos, por tipo, em lib/push.js:AVISOS. Um tipo que não esteja
+  lá não manda nada, e um aviso novo é uma entrada nova, nunca texto livre.
+- O aviso nunca leva dados dos imóveis, dos contratos nem dos inquilinos, nem
+  o assunto ou o motivo de um pedido. A ligação é só um caminho da app; outra
+  coisa vira `/`.
+- Avisos de novidades ou promoções, se os houver, pedem um consentimento à
+  parte.
+- Nunca lança, corre no `ctx.waitUntil` e, sem o segredo
+  `FCM_CONTA_DE_SERVICO`, não faz nada.
+
+**No telemóvel.**
+- No ecrã bloqueado, só «Rendorium» e «Tens um aviso novo».
+- As mensagens são só de dados, de prioridade alta e com 24 horas de vida: a
+  APK escreve a notificação no canal «Avisos da conta», com o ícone da casa.
+- O aviso leva os primeiros 16 hexadecimais do hash da sessão que registou o
+  aparelho. A APK só o mostra se for o da sessão de agora; senão não mostra
+  nada e larga o registo.
+- Tocar no aviso abre a ligação só com o bilhete de uso único que a
+  notificação leva. Um intent sem bilhete abre a app como antes.
+
+**No servidor.**
+- O aparelho é o FID (Firebase Installation ID), e o envio usa `message.fid`.
+- O registo diz o ambiente da APK, e o servidor recusa o que não é o seu.
+- O aparelho vive tanto como a sessão que o registou. Sai:
+  - no logout dessa sessão (lib/push.js:largarAparelhosDaSessao, antes da rota);
+  - quando a sessão acaba ou as sessões se terminam;
+  - quando o FCM responde 404 com `UNREGISTERED`;
+  - com a conta.
+- Outro 404, ou um 400, só marca a falha. No máximo 10 por conta.
+- O log diz só o código HTTP e o da Google, nunca o corpo, o identificador nem
+  a chave.
+
+**A configuração.**
+- Os valores do Firebase não são segredos, porque vão dentro da APK. São
+  Variables do repositório (ou segredos com o mesmo nome; a variável ganha),
+  lidos no deploy.yml: `FIREBASE_PROJECT_ID`,
+  `FIREBASE_SENDER_ID`, `FIREBASE_API_KEY`, `FIREBASE_APP_ID` e
+  `FIREBASE_APP_ID_DEV`.
+- O segredo é o `FCM_CONTA_DE_SERVICO`, o JSON da conta de serviço, num
+  segredo do GitHub Actions que o passo «Juntar os segredos» publica nos dois
+  workers.
+- No dev vale o `FCM_CONTA_DE_SERVICO_DEV`, se existir.
+- O manifesto tira o `AD_ID` que as bibliotecas da Google juntariam.
+
 ## O service worker e a versão
 A app abre offline porque o service worker guarda a casca — os ficheiros da
 app e mais nada — numa cache com o nome da versão (sw.js:CACHE; a versão é a
@@ -6551,7 +6675,8 @@ custou uma avaria em produção (a história está no diário, de 2026-09-09 a
   /equipa, com a sessão da equipa lá dentro, chegou a ir para o disco. Só
   status 200, e só da mesma origem.
 - Uma navegação guarda-se e serve-se pela chave «/», seja qual for o endereço
-  com que se chegou (as ligações por email levam ?entrar=, ?convite=…). Nunca
+  com que se chegou (as ligações por email levam ?repor=, ?convite=…, e a volta
+  do /test leva ?entrou=1). Nunca
   o /index.html nem outro caminho que os assets redirecionem: a resposta
   guardada vem marcada como redirecionada e o browser recusa-a numa
   navegação. Uma resposta assim, se já estiver numa cache, refaz-se sem a
@@ -6632,6 +6757,31 @@ manda o pedido outra vez. O ecrã muda quando a resposta chega, e não antes.
 Numa falha o botão volta ao rótulo e o aviso diz porquê. Um repinte a meio
 desenha o botão já ocupado (imovel.js:imvBotaoDaAcao). É o «É só meu» dos
 donos, no «A tratar» da Declaração e no cartão das quotas.
+
+Terminar sessão pergunta sempre «Este aparelho é teu?», e a resposta não se
+guarda (partilha.js:janelaDeSair). «Sim, é meu» sai como sempre saiu: a base
+local e o retrato ficam, e quem volta a entrar encontra o que deixou; o
+finishLogin larga-os quando entra outra conta. «Não, apagar os dados daqui»
+sai com os dados da conta (nucleo.js:encerrarSessao com apagarDados,
+nucleo.js:apagarDadosDoAparelho): a base fica em branco, e saem o dono dela, o
+retrato, as bases, as cópias de versões antigas, todas as chaves cujo nome
+acaba no id da conta (as tarefas por enviar, a ligação do calendário, as
+ligações dos grupos) e os anexos guardados no aparelho. Ficam as preferências
+do aparelho (o tema, as dobras). Ao entrar de novo, a app descarrega tudo da
+conta.
+
+Antes de apagar, a app conta o que a conta ainda não tem
+(nucleo.js:porEnviarAoSair): as alterações por enviar, as listas de tarefas
+com alterações por guardar e os documentos a meio de subir. Havendo alterações
+ou documentos, envia-os primeiro (nucleo.js:enviarAntesDeSair, até 15
+segundos), e a janela diz «A enviar para a tua conta.». O que mesmo assim
+ficar diz-se numa janela própria, «Ainda há dados por enviar»
+(partilha.js:janelaPorEnviar), com a lista e o que fazer com cada coisa, e
+três saídas: «Tentar enviar de novo» (só quando enviar resolve: as tarefas só
+sobem quando se guardam na janela delas), «Terminar e manter os dados» e
+«Apagar sem enviar», a linha vermelha. Nada por enviar se apaga sem a pessoa o
+ter visto. O «Não sou eu» apaga sempre que não há nada por enviar
+(entrada.js:CW.naoSouEu).
 
 ## A sincronização: o que é daqui e o que é do servidor
 A app escreve no aparelho e sincroniza depois: cada gravação agenda um envio
@@ -6895,7 +7045,9 @@ window (definicoes.js:cabecaDaSubpagina), lido na hora por todas as
 subpáginas — as da base e as da nuvem, que continuam a escrever
 backRow+vCloud() sem mudar. É só das Definições: os Grupos e os Colaboradores,
 que são separadores das Casas, não a têm. No telemóvel é o Voltar, colado ao
-topo, que sobe sempre à raiz (goSet('')). No computador o Voltar some e fica a navegação lateral das
+topo, que sobe sempre à raiz (goSet('')); vai de ponta a ponta do ecrã, como
+as filas que deslizam de lado por baixo dele, e o botão fica a 16px da borda
+(KAN-547). No computador o Voltar some e fica a navegação lateral das
 Definições (definicoes.js:navDasDefinicoes, o canvas D-DefCategorias): as
 mesmas secções e linhas da raiz, com a página aberta acesa — o IRS e as
 etiquetas acendem as categorias, os termos e a política o aviso legal
@@ -6994,7 +7146,8 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
   sessões e apagar a conta» — vêm de SUBPAGE.cloud) é só a segurança: a frase
   da sessão de 30 dias e um cartão com quatro linhas — «Mudar a
   palavra-passe», «Terminar sessão nos outros aparelhos», «Terminar sessão»
-  (com «Entraste como <email>», para se saber de que conta se sai) e «Apagar
+  (com «Entraste como <email>», para se saber de que conta se sai; pergunta
+  se o aparelho é teu: ver «A app não afirma nem decide antes de saber») e «Apagar
   a conta», a linha vermelha com data-risco="destroi" que abre a
   confirmação. Não tem título por dentro (o da página já o diz); a secção tem
   aria-label="Segurança". A linha da raiz das Definições diz «Segurança», com
@@ -7073,6 +7226,45 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
   (partilha.js:PERGUNTAS_FREQUENTES), as de destaque na Ajuda e todas na
   página delas (partilha.js:vFaq), cada uma a abrir no sítio, com
   aria-expanded (partilha.js:perguntaHtml, partilha.js:CW.perguntaAbrir).
+- «A equipa e a tua conta» (ajuda.js:autorizacaoNaAjuda), na Ajuda depois de
+  «Os teus pedidos»: um cartão sem botão, com a frase «A equipa só vê a tua
+  conta com a tua autorização, dada num pedido teu: a equipa pede no pedido,
+  e tu autorizas ou recusas lá. Vale enquanto o pedido estiver aberto, até 7
+  dias.» e, por baixo, «Quem da equipa viu a tua conta»: «Vista por Ana
+  (equipa) a 12/12, 10:40», da mais recente para trás, as últimas 50; sem
+  vistas, «Ninguém da equipa viu a tua conta.». O motivo que a equipa escreve
+  não aparece. Antes de o servidor responder não afirma nada (a espera da
+  casa), e uma falha diz-se com «Tentar de novo». A autorização geral (24
+  horas ou 7 dias, sem pedido) acabou a 2026-12-17 (KAN-528).
+- A equipa pede num pedido, e é na ficha desse pedido
+  (ajuda.js:corpoDoPedidoAjuda, ajuda.js:blocoDaAutorizacao) que a pessoa
+  responde. À espera, logo a seguir ao assunto, num bloco com contorno âmbar:
+  «A equipa pede para ver a tua conta para resolver este pedido», o que a
+  equipa vê (tudo, só para ler), o que não pode (mudar, apagar, ver a
+  palavra-passe), quanto tempo («enquanto este pedido estiver aberto, até 7
+  dias»), que cada entrada fica na lista, a ligação à Política de Privacidade
+  (pontos 4, 5 e 7), e «Recusar» e «Autorizar» (ajuda.js:CW.autorizacaoRecusar,
+  ajuda.js:CW.autorizacaoAceitar). Nenhum pergunta antes: o bloco já disse
+  tudo. Autorizada, no fim da ficha: «Autorizada até sábado, 19/12, 10:40, ou
+  até este pedido ficar concluído» (o «Autorizada» a verde, --in, na cor do
+  texto, que o escuro forçado não apaga) e «Remover a autorização»
+  (ajuda.js:CW.autorizacaoRemover), que remove logo. Recusada ou acabada,
+  uma frase, só enquanto o pedido está aberto. O rodapé continua só com
+  «Fechar». O erro do servidor vai para o aviso e o estado lê-se de novo.
+- Na lista «Os teus pedidos», a linha de um pedido com a equipa à espera leva
+  a marca «A equipa pede para ver a tua conta» (contorno âmbar), e a de um
+  autorizado «A equipa pode ver a tua conta até …» (contorno cobalto)
+  (ajuda.js:marcaDaAutorizacao). É assim que a pessoa recebe o pedido na app.
+- O email «A equipa pede para ver a tua conta» (correio.js:cartaPedidoVerConta)
+  abre a app com ?pedido=<id>: a chave sai do endereço, fica na sessão do
+  browser, sobrevive a entrar, e a Ajuda abre com esse pedido à frente quando
+  os pedidos chegam (ajuda.js:ajPedidoDoEndereco, ajuda.js:ajTentarPedido).
+- Uma autorização ou um pedido à espera cujo prazo passa com a página aberta
+  deixa de se dizer em vigor (o relógio do aparelho, ajuda.js:autorizacaoDoPedido).
+- As datas da autorização escrevem-se «sábado, 19/12, 10:40» e as das vistas
+  «12/12, 10:40», com o ano só quando não é o deste ano
+  (ajuda.js:diaEHoraDaAutorizacao).
+- No dedo, os botões do bloco têm 44px (estilos.css:.az-botoes).
 - O pedido ao suporte (ajuda.js:CW.newTicket, M-NovoPedido) é uma janela com
   o tipo num segmentado, que troca os textos sem apagar o que se escreveu
   (ajuda.js:CW.ticketTipo), os contadores de caracteres fora do rótulo, e os
@@ -7342,6 +7534,27 @@ worker/src/lib/permissoes.js:fundirCasa). O saldos.js:quotasFiscais dá a
 quota de cada um num dia, com quem saiu a contar nos dias em que era dono; a
 Declaração conta com ela, movimento a movimento
 (fisco-titulares.js:fiscoQuota); os Saldos contam com as de hoje.
+
+**O perfil de quem partilha.** O perfil completo de uma pessoa (NIF, Cartão de
+Cidadão, nascimento, morada fiscal, telemóvel) só vai a quem ela escolheu: o
+dono de uma casa dá o seu a todos os comproprietários dela; quem dá uma casa
+(numa ligação, num grupo ou numa transferência) dá o seu a quem a recebe; e
+quem recebeu uma casa dá o seu ao dono dela só com um gesto expresso nessa
+casa, depois da última vez que a deixou: propor ou aprovar uma divisão das
+quotas, entrar por um pedido que aceitou, por um grupo, ou aceitar uma
+transferência. Quem só recebeu uma casa numa ligação fica pelo nome
+(estado.js:perfisQueVejo). As propostas e as aprovações das quotas ficam no
+audit_log (quotas.propor, quotas.aprovar), que o estado lê depois de a
+proposta aplicada sair da base.
+
+Quem confirma a divisão das quotas de uma casa que outra pessoa criou lê, no
+fim da frase da proposta, que quem criou o imóvel passa a ver o perfil dele
+(NIF, Cartão de Cidadão e morada fiscal), que entra nos contratos
+(partilha.js:fraseDoPerfilAoCriador, na janela da partilha e no formulário do
+imóvel, utilizadores.js:cwOwnersBlock). A quem criou a casa não se diz nada. A
+linha de um pedido de partilha recebido diz o mesmo junto ao Aceitar
+(partilha.js:pedidoRecebidoHtml, partilha.js:FRASE_DO_PERFIL_AO_ACEITAR), e o
+convite de um grupo e o aviso dele também.
 
 **Os donos fora da app.** Uma casa pode ter donos sem conta na app (um
 irmão, um herdeiro). Sem nuvem, o formulário do imóvel pergunta «Há outros
@@ -7708,6 +7921,18 @@ Quem colabora vê nos Colaboradores «Colaboras com <dono>», o cargo, o que o
 cargo deixa fazer e em que imóveis, e — quando o cargo não vê os movimentos
 — que as finanças ficam com o dono (cloud/colaboradores.js:colaboroCartao,
 M-Colaborador). Para quem só colabora, estes cartões vêm primeiro.
+
+O que um cargo recebe da ficha do imóvel é o que o ecrã lhe mostra, por uma
+lista só (worker/src/lib/permissoes.js:CAMPOS_DA_CASA, igual em
+acessos.js:CAMPOS_DA_CASA): sem «Ver valores e avaliação», nem o valor de
+mercado, nem o de aquisição, nem o VPT, nem a data de aquisição; sem «Ver
+planeados», nem o IMI, nem o condomínio, nem o seguro e o mês dele; sem «Ver
+hipotecas», as hipotecas; sem «Ver fotos e documentos», as fotos; sem «Editar
+a ficha», as notas, o anúncio e as tarefas. O que não recebe também não grava
+(worker/src/lib/permissoes.js:fundirCasa). O formulário do imóvel não mostra o
+que o cargo não recebe (imovel.js:fixasSect, imovel.js:propBody,
+imovel.js:imvRegistaisCampos), para um campo vazio não parecer um valor, e o
+6A não pede a data de aquisição a quem não a vê (imovel.js:imvReabErro).
 
 ## Os formulários dizem o que é obrigatório, o que é opcional e dão exemplos
 Pedido do Martinho (2026-10-01): «Como o nome do grupo é obrigatório, deve ter
@@ -8092,6 +8317,12 @@ Modelos, lista-movimentos.js:useTemplateNew).
 «Telemóvel» é do campo do número (for="pe_phone"), e o menu diz «Indicativo
 do país» no aria-label (cloud/utilizadores.js:injectPhoneCountry).
 
+Os campos de pesquisa e de filtro levam sempre `autocomplete="off"`. Assim
+o browser não sugere o que já se pesquisou, que num aparelho partilhado é o
+que outra pessoa procurou. Quando o texto é um id, um email ou um nome,
+levam também `autocorrect="off" autocapitalize="off" spellcheck="false"`
+(testes/pesquisa-sem-historico.test.js).
+
 ## Um movimento de vários imóveis parte-se por imóvel
 Um movimento de vários imóveis — de um grupo, ou de «Todos os imóveis» — não
 se guarda num registo só: parte-se por imóvel ao guardar, e cada parte vive
@@ -8186,6 +8417,18 @@ e a mesma cor dos ícones da PWA e do Android: o fundo deles é o --marca, liso
 android/app/src/main/res/values/colors.xml), e o testes/app-dev-web.test.js
 confere que os três dizem o mesmo. O ícone de dev continua âmbar, em degradê,
 com «DEV» por baixo da casa (make-icons.js:corDoFundo).
+
+O back office instala-se à parte, como «Rendorium Equipa» (no dev, «Rendorium
+Equipa DEV»). O ícone é a casa da app, a branco, sobre a ardósia da marca do
+back office (--eq-marca, #5B6478), com os dois arcos brancos dessa marca em
+cantos opostos: a casa diz Rendorium, a ardósia e os arcos dizem Equipa, e ao
+lado do ícone cobalto da app distingue-se à primeira, num ecrã claro e num
+escuro. O do dev leva a casa mais pequena e «DEV» por baixo, em âmbar, com os
+arcos afastados para os cantos. O maskable é o mesmo desenho encolhido, com o
+que conta dentro do círculo de dois terços que o Android recorta. O desenho
+está no worker/src/equipa-icones/desenho.js; os PNG geram-se com o
+worker/src/equipa-icones/gerar.mjs (o headless passa o SVG a PNG) e ficam no
+worker/src/equipa-icones/png.js.
 
 A barra lateral é uma coluna (estilos.css:#nav, em flex), e o fundo — as
 Definições, a Ajuda e a conta — vive numa caixa própria pegada ao fundo, com
@@ -8471,8 +8714,9 @@ https://rendorium.com, e uma página pública com a barra no fim (/guias/) para 
 mesma sem ela. Na raiz, um caminho que não existe dá a 404 própria
 (legal-vista.js:paginaNaoEncontrada): o cabeçalho, as letras e o rodapé dos
 documentos legais, «Esta página não existe», e duas saídas, o início e os guias,
-com o estado 404 e noindex. Só os caminhos da app (a API, o /equipa, o
-/t/entrar e o manifesto) continuam a ir para app.rendorium.com num 302. Um guia
+com o estado 404 e noindex. Só os caminhos da app (a API, o /t/entrar e
+o manifesto) continuam a ir para app.rendorium.com num 302, e o /equipa para
+equipa.rendorium.com. Um guia
 que não existe também dá esta 404. Cada regra de um guia tem a fonte oficial no próprio
 texto, aberta e citada à letra antes de se escrever, e passa por uma
 verificação jurídica independente; o Martinho verifica os guias antes de irem
@@ -8699,6 +8943,222 @@ leitura, e acrescenta-se alguma coisa respondendo ao próprio email, que vai
 ao suporte (o reply_to e o rodapé correio.js:RODAPE_PEDIDO). Nenhum promete
 responder na app.
 
+A autorização da equipa para ver a conta (KAN-528, migrações 0040 e 0043) é
+por pedido. Só o suporte e o master pedem (no dev, só o master), num pedido de
+ajuda de uma pessoa por concluir, de uma conta nem apagada nem suspensa
+(equipa-api.js, POST /api/equipa/pedidos/<id>/pedir-conta): a auditoria
+conta.pedir com o id do pedido, o travão autzp: (3 por conta em 24 horas, com
+ticket de segurança), a linha em autorizacoes_equipa com o pedido e quem
+pediu, e o email à pessoa. Um pedido à espera vale 7 dias sem resposta. A
+pessoa autoriza ou recusa no pedido (POST /api/conta/autorizacao-equipa/<pedido>
+{ resposta: 'autorizar' | 'recusar' }) e remove (DELETE no mesmo caminho);
+autorizada, vale 7 dias a contar de autorizar
+(lib/autorizacao-equipa.js:PRAZO_MS), e só enquanto o pedido estiver aberto:
+concluir o pedido por qualquer caminho (o back office, o bot, o
+scripts/ticket.mjs) acaba com ela pelo gatilho autorizacao_fim_do_pedido, e o
+back office fecha logo as vistas abertas desse pedido, com a hora do fecho.
+Reabrir não a traz de volta; a equipa pede outra vez. Uma de cada vez por
+pedido; vários pedidos, várias autorizações. O POST e o DELETE sem pedido dão
+410, e a migração 0043 acabou as autorizações gerais que ainda valiam. O
+contrato para a vista (KAN-527) é o de lib/autorizacao-equipa.js:
+autorizacaoAtiva (com o pedido), autorizacoesAtivas, abrirVista (só abre com
+uma autorização de pedido em vigor), vistaEmCurso e fecharVista. O GET da
+pessoa dá o estado de cada pedido (à espera, em vigor, recusada, acabou) e as
+vistas. Travões: autzl: (120 leituras por hora) e autz: (20 respostas por
+hora). Saem com a conta (lib/acesso.js:purgarConta) e um ano depois de a
+autorização acabar (lib/autorizacao-equipa.js:podarAutorizacoes), e com elas
+as linhas conta.pedir da auditoria, também as das tentativas que o travão
+recusou: a auditoria vem antes do travão, para quem tentou ficar no rasto.
+
+O caminho de um pedido no back office (KAN-545): o bloco do caminho
+(.pd-decisao) diz o estado e o próximo passo.
+- **Por tomar:** «Tomar para mim». Só há a nota interna.
+- **Por decidir:** Aceitar e Recusar, só para quem o tomou; os outros leem
+  quem decide. Responder também, para perguntar o que falta.
+- **Aceite:** por quem e quando, e o próximo passo. Há Responder, «Responder
+  e concluir» e «Pedir para ver a conta».
+- **Concluído:** «Reabrir o pedido».
+
+Do lado da pessoa (KAN-545, KAN-527-6):
+- **A lista dos pedidos relê-se** a cada entrada na Ajuda, ao voltar à app e
+  depois de um sync com mudanças com a Ajuda à vista. Fora da Ajuda, lê-se só
+  a autorização, que traz a marca dos pedidos
+  (rotas/tickets.js:marcaDosPedidos), e a lista relê-se quando a marca muda.
+  No máximo uma leitura em 20 segundos. Uma que falha deixa a lista que
+  havia.
+- **O motivo da equipa** (.az-motivo): «A equipa quer ver a tua conta para:
+  <motivo>», por cima das regras e dos botões. Leva um filete à esquerda na
+  `--warn` e o texto na `--ink`, que o escuro forçado do Samsung não apaga.
+- **No sino**, o pedido da equipa é um pedido por responder e conta no
+  número, com «A equipa pede para ver a tua conta», o assunto, o motivo e um
+  só botão, «Ver o pedido», que abre a Ajuda nesse pedido. Não se autoriza do
+  sino: as regras têm de estar à frente de quem decide. O sino sabe do
+  pedido sem abrir a Ajuda: lê a autorização 3 segundos depois de entrar, ao
+  voltar à app e de 3 em 3 minutos com a app à vista.
+
+Ver a conta só para ler (KAN-527, migração 0042), a vista da equipa.
+
+**Abrir.** O suporte e o master veem a conta de uma pessoa como ela a vê,
+enquanto a autorização que ela deu num pedido vale (no dev, só o master).
+- No pedido, o bloco «A conta da pessoa» (equipa-guiao.js:blocoContaDoPedido)
+  diz o estado num selo («À espera da pessoa», «Aceite até …», «Recusado»,
+  «Acabou») e tem «Pedir para ver a conta» (equipa-guiao.js:pedirConta) ou,
+  em vigor, «Ver a conta».
+- Na ficha da pessoa, o cartão «Ver a conta» mostra as autorizações em vigor
+  (o pedido e até quando), o botão «Ver a conta como a pessoa» e as vistas da
+  equipa com o motivo e o pedido. O botão desligado diz porquê numa frase.
+- «Pedir para ver a conta» abre a janela com o motivo, obrigatório, de 5 a
+  300 caracteres («Para que precisas de ver a conta», KAN-527-7). A pessoa
+  lê-o por cima das regras do bloco à espera, no sino e no email. Ao «Ver a
+  conta», a janela diz o motivo do pedido e já não o pede. Só uma
+  autorização de antes da 0044, sem motivo, o pede ao abrir.
+- Carregar pede o pedido a que se responde, só entre os que a pessoa
+  autorizou. O servidor
+  recusa um pedido não autorizado (409) e, com dois ou mais e sem pedido,
+  pede que se escolha (400).
+- A janela nova abre-se no clique, antes de esperar pelo servidor, e só depois
+  vai para o bilhete. Sem isso, os bloqueadores de janelas fecham-na.
+
+**O bilhete.** `/leitura/entrar?b=` no host da app: 32 bytes, guardado só pelo
+hash, válido 2 minutos, de uso único e preso ao host.
+- O GET mostra a página com «Abrir a vista» e não gasta nada. A página diz
+  que o que se muda fica só na janela, desaparece ao sair e a pessoa não o
+  vê; o selo diz «Vista da equipa».
+- A página e o 303 vão com `Cache-Control: no-store, no-transform`. Com o
+  `no-transform`, a Cloudflare não injeta o beacon do Web Analytics, que
+  mandava o endereço com o bilhete.
+- No dev de porta fechada, um bilhete que não serve dá o 404 seco da porta a
+  quem não a passa por outro lado (passe ou sessão de teste). Não mostra a
+  página com a marca.
+- O POST gasta o bilhete. Só vale de um formulário da própria página (Origin
+  desta origem ou `null`, e Sec-Fetch-Site same-origin ou none).
+
+**A sessão de leitura.** Vive no cookie `__Host-gi_leitura` (HttpOnly, Secure,
+SameSite=Strict, Path=/). Na D1 fica só o hash, em
+`vistas_equipa.sessao_hash`. Dura 30 minutos fixos desde o clique, sem
+prolongar.
+- Só vale com o cabeçalho `X-Rendorium-Leitura: <id da vista>`, igual à vista
+  do cookie.
+- Com o cabeçalho, o Bearer e o `gi_session` ignoram-se: nunca se cai para
+  eles.
+- Sem o cabeçalho, o cookie não dá identidade nenhuma. A app normal de quem é
+  da equipa, no mesmo browser, continua na conta dela.
+- A sessão nunca vale no back office.
+- O cabeçalho só muda a identidade na `/api/`. Fora dela (as páginas, a porta
+  do dev, o `/equipa`) o `getSessionUser` dá null.
+
+**Nenhuma escrita passa.** Com o cabeçalho, a guarda do `index.js`, logo a
+seguir à porta do dev, recusa tudo o que não é GET, HEAD ou OPTIONS com 403
+`so_leitura`. A única exceção é o `POST /api/leitura/sair`. O `handleApi`
+recusa outra vez com `c.me.leitura`.
+- Os GET que escreviam não escrevem: os travões contam-se pela vista
+  (`leitura:<vista>:…`), e o calendário não marca a leitura.
+- Há partes que a vista não abre com nenhum método, nem com um GET: o rasto
+  (`/api/rasto*`, `/rasto`), o `/consentimento` e o Lab (`/api/qa*`,
+  `/api/teste*`, `/api/modelos*`). Dão 403 `so_leitura` na guarda central
+  (`lib/sessao-leitura.js:FORA_DA_LEITURA`).
+  - O GET `/api/rasto/escolha` cruzava os cookies `rd_*` do aparelho de quem é
+    da equipa com a escolha da pessoa, e escrevia-a.
+  - A matriz prova cada GET com esses cookies no pedido: a base fica igual e
+    não há nenhum `Set-Cookie`.
+
+**A janela da vista não guarda nada no aparelho** (`web/app/leitura.js`, o
+primeiro script do `index.html`; sem `?leitura=` não faz nada).
+- O localStorage e o sessionStorage passam a viver em memória. Não há
+  IndexedDB, Cache Storage nem service worker.
+- Se algum deles não se deixar trocar, a janela fecha a vista no servidor e
+  pára antes de carregar o resto. É a regra de fechar em caso de falha.
+- Nada da conta sai para o aparelho:
+  - a ponte da APK (`window.Android`) sai da janela; se não sair, cada método
+    dela fica mudo;
+  - a vista fica sem `navigator.share` e sem `navigator.clipboard`;
+  - um `<a download>` não descarrega, nem pelo clique de código nem pelo dedo;
+  - a cópia, as folhas, os PDFs, os anexos descarregados e o relatório
+    perguntam `soLeituraSemFicheiro()` antes de começar;
+  - os lembretes da APK não se agendam.
+
+  Os botões ficam à vista, como a pessoa os vê. O ficheiro não nasce, e
+  aparece «Na vista, isto não se faz: levava os dados da pessoa para este
+  aparelho.». Abrir um anexo para o ver continua.
+- Cada pedido à mesma origem leva o cabeçalho, e as escritas recusam-se antes
+  de sair.
+- O sendBeacon da app cala-se.
+- Não há envio, rasto, apresentações, novidades, troca de versão nem a pílula
+  do Lab.
+**A vista é um ensaio.** Quem vê adiciona, muda e remove como a pessoa, e
+nada disso fica.
+- O save é o de sempre: grava no `localStorage` da janela, que é memória, e
+  o envio não corre (`cloud/nucleo.js:schedulePush`,
+  `cloud/nucleo.js:pushNow`). As listas e os cálculos (o IRS, as rendas, os
+  planeados) seguem o ensaio.
+- O ensaio fica por cima de cada leitura do servidor: o `applyState` funde-o
+  como o que está por enviar (`cloud/nucleo.js:pendentesLocais`,
+  `cloud/nucleo.js:reporPendentes`), e o que a pessoa muda entretanto chega.
+- Os anexos e as fotos do ensaio ficam na memória da janela
+  (`app/anexos.js:idbPut` cai no `memFiles`, sem IndexedDB) e abrem-se lá.
+  As escritas em `/api/files/` falham na janela como uma falta de rede,
+  sem sair: a camada da nuvem cala-se nesse caminho.
+- O que só o servidor faz não se finge: convidar, partilhar, os grupos, as
+  quotas, passar o controlo, sair de uma casa, o email e a palavra-passe,
+  as sessões, apagar a conta, um pedido de ajuda, os termos, os avisos por
+  email, a ligação do calendário, a leitura da FINE e o Lab. O `fetch` da
+  janela recusa-os com 403 `so_leitura` e a frase «Na vista, isto não se
+  faz: mudava a conta da pessoa.», que quem chama mostra.
+- Fechar, recarregar, o «Sair» ou o fim da vista levam o ensaio com a
+  janela. Reabrir a vista lê a conta do servidor.
+- Não há «Repor» na faixa: a 384px não cabe sem cortar a hora, e reabrir
+  a vista dá a conta limpa.
+
+**A faixa.** Está presa em cima: «A ver a conta de <primeiro nome> · o que
+mudares não fica · até HH:MM», com «Sair» (44 px ou mais), e fica por cima
+das janelas.
+- O nome é o primeiro (de um email, o que vem antes do @), até 14 letras
+  (`app/leitura.js:nomeCurto`), com o nome inteiro no `title`. A 384px um
+  nome de três palavras passava das duas linhas e cortava a hora.
+- A hora é um bloco que não se parte (`.leitura-faixa-ate`).
+- Fundo `--warn-soft`, tinta `--ink` e contorno `--warn` em baixo, que o
+  escurecimento à força não apaga.
+- O `--inset-top` passa a contar a altura dela, e por isso tudo o que se cola
+  ao topo desce.
+
+**O fim.** Cada uma destas coisas fecha a vista com a hora certa (`MIN(início
++ 30 min, fim da autorização)`, nunca a hora em que se reparou):
+- o «Sair»;
+- fechar ou recarregar a janela (o sendBeacon do `pagehide`, só com o cookie);
+- os 30 minutos;
+- a autorização a acabar, a ser removida, ou o pedido dela a ficar concluído;
+- uma segunda vista no mesmo browser;
+- quem a abriu ser removido da equipa, perder o cargo que abre contas neste
+  ambiente, ou sair do back office. O cargo pode perder-se pelo Discord, pela
+  base ou no back office, e a regra é a mesma, com o ambiente: no dev só o
+  master abre contas (`lib/sessao-leitura.js:papelQueAbre`,
+  `fecharSeJaNaoAbre`). Uma sessão de equipa que acaba só pelo TTL do KV não
+  fecha nada: chegam os 30 minutos;
+- a conta ser suspensa ou apagada: a vista fecha logo, com a saída na
+  auditoria;
+- um bilhete nunca usado: a vista fecha com a hora em que o bilhete deixou de
+  valer, com a saída «o bilhete não chegou a ser usado», e não como 30 minutos
+  de vista.
+
+A janela pergunta ao servidor a cada 15 segundos, e logo que volta a estar à
+vista ou ganha o foco. Remover a autorização tira os dados do ecrã depressa.
+
+A janela mostra «A vista acabou. Para voltar a ver a conta, abre-a outra vez
+no back office.».
+
+**O rasto.** Cada entrada e cada saída ficam na `audit_log`:
+- `conta.ver` leva só os ids: `vista <id> · pedido <id>` ou `vista <id> · sem
+  pedido`.
+  - O motivo fica na `vistas_equipa`, que sai com a conta e um ano depois, e o
+    back office mostra-o de lá.
+  - O assunto do pedido é texto da pessoa e não se copia.
+  - A vista abre primeiro. Sem a linha, desfaz-se (`desfazerVista`) e nada
+    abre.
+- `conta.ver.sair`, com o porquê, o id da vista e a hora do fim.
+- Uma falha da varredura no cron fica no `op_log` (op `vistas`).
+
+A pessoa vê na lista dela o nome, o início e o fim, sem o motivo.
+
 O único email que a app manda sem ninguém ter pedido nada é o dos planeados
 em atraso (avisos-atraso.js:resumoDosAtrasos), no cron de hora a hora, a
 partir das 9h de Lisboa (avisos-atraso.js:horaDosAvisos), numa invocação que
@@ -8720,6 +9180,93 @@ ligação para os desligar. Um atraso conta como avisado (a tabela
 avisos_atraso) só quando o Resend aceitou o email. Desliga-se por conta, nas
 Definições (users.avisos_email), e quem tem os Planeados desligados não o
 recebe.
+
+O back office tem um endereço só dele: equipa.rendorium.com, e no dev
+equipa-dev.rendorium.com (worker/src/equipa.js:portaDaEquipa). O /equipa da
+app, da raiz e do www leva lá, e a pílula de quem veio da app de teste mostra
+«Voltar à app» e «Ver a montra», que vão para a origem da app.
+
+Cada cargo entra só no back office do seu ambiente (lib/papeis.js:papeisDoAmbiente):
+no do dev, o dev e o master; no de produção, o suporte, o admin e o master.
+Os cargos somam: entra quem tem pelo menos um cargo do ambiente, e a sessão
+leva todos os cargos da pessoa, por isso quem é dev e suporte entra nos dois e
+vê, nos dois, o que os dois cargos veem. A mesma regra serve o /entrar do bot
+(discord.js:cmdEntrar), o POST do /equipa/entrar, a passagem da sessão de
+teste do dev e cada pedido com a sessão aberta: uma sessão cujo cargo deixou de
+servir fecha no pedido seguinte, com a linha equipa.sair na auditoria
+(equipa.js:getEquipa). Quem é recusado ouve onde entra
+(lib/papeis.js:recusaDoAmbiente): «O teu cargo (suporte) entra no back office
+de produção, em equipa.rendorium.com: corre o /entrar do bot de produção.» Fora
+do dev e da produção (o percurso do CI, o servidor local, os testes), os quatro
+cargos entram, como antes.
+
+A entrada com chave de acesso. Entra-se no back office com uma chave de
+acesso (passkey) do próprio aparelho: o desbloqueio do ecrã, a impressão
+digital, o rosto ou o PIN, sem nome e sem palavra-passe
+(equipa-chaves.js:rotasChavesDaEntrada). A página de entrada tem «Entrar com a
+chave de acesso», por baixo «Perdi a minha chave de acesso», e, enquanto o
+Discord existir (até ao KAN-516), o /entrar do bot. Ninguém cria a sua entrada
+sozinho: a chave cria-se pela ligação de um convite do master, que diz para
+quem é e com que cargos, e entra logo (equipa-vista.js:paginaChave). Num ecrã
+sem chaves de acesso (o WebView da APK) as páginas dizem «Este ecrã não tem
+chaves de acesso. Abre o back office no browser ou na app instalada.». A
+sessão é a de sempre (o cookie, as 8 horas), revista na base em cada pedido
+(equipa.js:reverNaBase): um membro removido, uma chave removida ou um cargo
+que deixou de servir fecham-na já, e os cargos mudados seguem-na; com a base
+em baixo, não vale nesse pedido. A sessão do Discord de quem tem membro segue
+a base da mesma forma (equipa.js:seguirOMembro): removido, fecha e o /entrar
+do bot já não abre outra; os cargos são os que estão no Discord e na base. A
+chave fica
+presa ao host da equipa (equipa.rendorium.com, equipa-dev.rendorium.com): não
+serve na app nem noutro subdomínio. Todas as recusas dizem a mesma frase,
+«Esta chave de acesso não serve aqui.», e a razão vai para o rasto
+(equipa.recusado; equipa.chave.clone quando o contador recua). Os limites
+(lib/limites.js) são por IP: 30 entradas em 15 minutos (eqip:). De todos só há
+um alarme, que não tranca ninguém: mais de 300 recusas numa hora abrem o ticket
+de segurança (eqg:); e um teto largo para os desafios, 5000 por hora (eqdes:).
+Em produção e no dev, sem o EQUIPA_HOST, as chaves não abrem.
+
+A gestão da equipa. Os cargos da entrada com chave vivem na base
+(lib/equipa-membros.js, migração 0041), e só o master os muda: a secção Equipa,
+no fim da Plataforma, mostra cada membro com os cargos, as chaves e um convite
+por usar, e tem «Convidar», «Mudar os cargos», «Convidar outra vez» e
+«Remover». O convite é uma ligação de 24 horas que serve uma vez, mostrada uma
+só vez ao master para a mandar; na base fica só o hash. Os cargos que se
+atribuem são os do ambiente (no dev, master e dev; na produção, master, admin e
+suporte). Mudar ou remover pede o motivo e fica no rasto (equipa.cargos,
+equipa.membro.remover); o último master não se remove nem perde o cargo.
+«A tua chave de acesso», no fundo da barra lateral por cima da Documentação, é
+de toda a equipa: lista as tuas chaves (uma por aparelho), adiciona uma neste
+aparelho e remove a de um aparelho perdido, nunca a única forma de entrar.
+Cada chave diz como nasceu (pelo convite de quem, pela recuperação por email,
+no arranque, pelo próprio), ali e na secção Equipa. O master que hoje entra
+pelo Discord cria aí a primeira chave, e com ela o seu membro, ligado ao
+Discord e com os cargos que o Discord lhe dá (o arranque); um membro removido
+não volta por aí.
+
+A recuperação do master. «Perdi a minha chave de acesso» manda um email para
+um endereço fixo, o do segredo EQUIPA_RECUPERACAO_EMAIL (no dev,
+EQUIPA_RECUPERACAO_EMAIL_DEV), com uma ligação de 30 minutos que serve uma vez
+e cria uma chave nova para o master mais antigo da equipa; as chaves antigas
+ficam, para ele remover a do aparelho perdido. O pedido não tem nome nem
+endereço, e a página diz sempre a mesma frase, logo, antes de qualquer
+trabalho, haja ou não segredo, master, ligação viva ou limite. Enquanto a
+ligação enviada estiver por usar, não sai outra nem se apaga essa. Os limites:
+um pedido por hora por IP, três emails por hora e seis por dia, de todos
+(eqrecip:, eqrec:, eqrecd:). Sem o segredo, a secção Equipa diz que a recuperação
+não está configurada. Quem não é master recupera com um «Convidar outra vez»
+do master.
+
+Todas as páginas do back office apontam para o manifest próprio
+(/equipa/manifest.webmanifest) e para os ícones (/equipa/icone-192.png,
+/equipa/apple-touch-icon.png), a de entrada e a Documentação incluídas: quem
+ainda não entrou instala a partir dela. O worker serve-os sem sessão e conforme
+o ambiente (equipa-instalavel.js:recursoInstalavel), só no host da equipa. O
+theme_color e o background_color são a grafite da barra lateral (#161A23), o
+mesmo theme-color das páginas. O alcance e o início são o /equipa, sem a barra
+do fim, para a entrada e o «Voltar ao back office» caírem dentro da app
+instalada. Não há service worker: o Chrome instala sem ele, e o back office
+não funciona sem rede.
 
 O back office (worker/src/equipa-vista.js, worker/src/equipa-guiao.js) tem a
 barra lateral GRAFITE e a marca em ardósia, de propósito diferente do
@@ -8800,14 +9347,15 @@ de uma vez, depois de o teclado assentar (o último resize da janela visível,
 ou 300ms sem nenhum) (equipa-guiao.js:campoAVistaQuandoAssentar,
 equipa-guiao.js:campoAVista, ligados pelo equipa-guiao.js:ligarTeclado). Na
 página, o campo vem ao centro (scrollIntoView); numa moldura que rola por
-dentro (o corpo de uma janela da pílula, o corpo da folha do kanban, o painel
-do cartão aberto, a janela de confirmação), é ela que rola até o campo ficar
-ao meio do que se vê; o que lá está pegado (o cabeçalho e a barra de baixo da
-página, a cabeça e a barra de decidir do cartão) conta como tapado
+dentro (o corpo de uma janela da pílula, o corpo das janelas do kanban,
+também o do cartão aberto, e a janela de confirmação), é ela que rola até o
+campo ficar ao meio do que se vê. O que lá está pegado (o cabeçalho e a
+barra de baixo da página) conta como tapado; no cartão aberto, a cabeça e a
+barra de decidir ficam fora do corpo que rola
 (equipa-guiao.js:tecAreaVisivel). Com o teclado aberto, as molduras fixas
 ficam só no que se vê: o html.teclado-aberto com as --vv-topo e --vv-alto
-(equipa-guiao.js:janelaSegueTeclado) põe o painel do cartão aberto, a janela
-de confirmação e a camada da pílula por cima do teclado. A classe não é a
+(equipa-guiao.js:janelaSegueTeclado) põe as janelas (também a do cartão aberto)
+e a camada da pílula por cima do teclado. A classe não é a
 kb-aberto da app porque no back office o kb- é do kanban, e .kb-aberto já é o
 cartão aberto. A pílula do QA nas páginas públicas faz o mesmo nas suas
 janelas (equipa-qa.js:qaTecLigar); no back office quem o faz é o guião, que
@@ -8966,6 +9514,36 @@ minutos de cache; sem ele, o 404 seco da porta, sem cache, para o Android não
 guardar a falta. Uma falha a tirar a impressão não impede a app de sair: o
 deploy avisa no resumo e o caminho fica em 404 até ao deploy seguinte.
 
+No sentido contrário, da APK para o back office: com a app do back office
+instalada, a APK abre-a em vez de carregar o back office no WebView
+(MainActivity.abrirNaAppDaEquipa, APK 33.0). Só na página principal, só no
+host da equipa e só vinda de outro host: dentro do back office aberto no
+WebView, as idas ficam lá. Há PWA quando uma app que não é browser declara o
+host da equipa (vista pelo `<queries>` do manifesto, com o `hostEquipa` do
+flavor). Os caminhos são três, por esta ordem:
+1. Só no Android 12+: o intent sem pacote, que o Android só lança na app
+   aprovada para o domínio.
+2. A PWA que o Samsung Internet instalou (APK 34.0): abre-se pelo nome, com o
+   endereço, ou pelo ícone, sem ele. Só abre se o Android disser que quem
+   iniciou a instalação foi o Samsung Internet, com o certificado conferido
+   (MainActivity.abrirNaPwaDoSamsung).
+3. O browser dono da PWA, verificado pelo certificado.
+
+Fora disso, o que a PWA declara só escolhe entre os dois browsers
+verificados. Na APK de dev, cada ida deixa uma linha de diagnóstico, que a
+pílula do Lab lê ao abrir (cloud/qa.js:qaPintarDiagnostico). A linha diz o
+host, as apps que o declaram, quem as instalou e o que se fez, e nunca o
+endereço. Nada sai do telemóvel. A APK de produção não a guarda.
+
+Quando a ida abriu a app da equipa, o menu não diz nada: correu bem, e a
+linha inteira eram oito linhas por baixo do «Back office» (KAN-537-3). Só
+quando não abriu aparece uma frase curta, «Back office: abriu no browser.»
+ou «Back office: ficou na APK.» (cloud/qa.js:qaResumoDoDiagnostico), com o
+«Ver os detalhes», que abre a linha inteira sem fechar o menu, para a
+copiar (cloud/qa.js:qaDiagAlternar). O botão esconde-se pela caixa que o
+contém, e não pelo `hidden` dele: o estilo dos botões do menu ganharia ao
+`hidden`.
+
 ## A app em serviços
 Cada separador da barra lateral é um serviço com manifesto próprio, e as
 Definições são a base. O catálogo vive em servicos.js:SERVICOS — por
@@ -9007,6 +9585,15 @@ com um toast (navegacao.js:go), um endereço guardado não se restaura
 atalho antigo pinta um ecrã que diz o nome e quem liga, sem juízo
 (servicos.js:servicoDesligadoHtml). Quem não tem conta tem ligado tudo o
 que o ambiente tem (servicos.js:servicoLigado).
+
+Desligar um serviço desliga-o também no servidor, nas rotas que são só dele
+(worker/src/lib/servicos.js:servicoDesligado): com o Calendário desligado,
+criar ou trocar a ligação do calendário e mudar o que ela leva dão o 403 dos
+serviços desligados, e a ligação que já existia responde o 404 de uma ligação
+que não existe; ver e remover a ligação continuam. Desligar não apaga a
+ligação: ligado outra vez, a mesma volta a servir. Com os Créditos desligados
+(ou os Imóveis, de que eles precisam), a leitura da FINE dá o mesmo 403, antes
+de ler o PDF e sem gastar leituras.
 
 Um serviço pode ainda não ter chegado a produção: com soDev no catálogo
 (servicos.js:SERVICOS; hoje nenhum — a Declaração, o fisco, saiu dele a
@@ -9134,6 +9721,25 @@ com /api/equipa/modelos, que é das respostas-tipo dos pedidos: o Lab nesse
 caminho deixou a produção sem abrir nenhum pedido (KAN-186). Quando um ticket precisa de dados que
 nenhum modelo tem, o Claude escreve o cenário e cria-o para quem o pediu.
 
+**O email por confirmar** (KAN-537). Para testar o ecrã «Confirma o teu email»
+sem esperar 7 dias, há o modelo de dados de base «Email por confirmar»
+(app/modelos-cenarios.js:MODELOS_CENARIOS), e não um botão da pílula. Um cenário
+pode pedir, além dos dados, um estado da conta (conta: emailPorConfirmarHa, de 0
+a 30 dias, e pedePalavraPasse); este traz os dados do «Vazio» e o email por
+confirmar há 8 dias. O «Usar» é o de sempre, «Substituir os dados?», com uma
+frase a mais («A conta fica também com o email por confirmar há 8 dias e abre no
+ecrã «Confirma o teu email».») e o campo «Palavra-passe» com «Opcional»
+(cloud/modelos.js:mdlUsar); a palavra-passe confere-se com a regra da entrada e
+vai só no pedido. O servidor (worker/src/rotas/modelos.js:usarModelo) prepara o
+estado pelo teste.js:emailPorConfirmar (recua o created_at, apaga o
+email_verified_at e, com a palavra-passe, grava o hash) e junta-o ao lote que
+troca os dados: ou fica tudo, ou nada. Com a palavra-passe, o ecrã mostra também
+«Mudar a palavra-passe». A app recarrega e abre no ecrã. Sai-se dele como
+sempre: confirmando o email, ou com outra conta de teste. Só fora de produção, só
+numa conta de teste com dono, e só num modelo de cenário: um modelo gravado leva
+só os dados. Nenhuma palavra-passe fica num modelo (qa_modelos): o cenário guarda
+só o id, e «Atualizar» e «Guardar como modelo novo» leem os dados, nunca a conta.
+
 A pílula abre «Novo ticket» e «Ver tickets». A pílula é uma vista
 do kanban da equipa: «Ver tickets» mostra todos os cartões que não estão em
 Produção, de todos os tipos e venham de onde vierem — os dos tickets de QA,
@@ -9210,7 +9816,20 @@ diz-o nos dados da pílula, QA_EQUIPA.app, com a porta do dev para o /;
 sem ela o menu fica só com os tickets, para não oferecer um botão que dá
 404), sem «Back office». «Ver a montra», «Voltar à
 app» e «Back office» abrem no mesmo separador — na APK de dev, no mesmo
-WebView, que leva o cookie e não tem barra de endereços. No dev, o «Back
+WebView, que leva o cookie e não tem barra de endereços. A exceção é o «Back
+office» com a app do back office instalada (a PWA «Rendorium Equipa DEV»): o
+303 do /equipa para o host da equipa abre-a. No browser é o browser que o
+decide, numa navegação deste separador com o toque (cloud/qa.js:qaBackOffice);
+na APK 33.0+, a MainActivity apanha esse 303 antes de o carregar e entrega-o
+à PWA (android/README.md, «O back office: a app instalada dele»). Como o
+endereço leva o bilhete de uso único da sessão de teste, só o entrega a um
+destino verificado: no Android 12+, a app que o Android aprovou para o domínio
+(FLAG_ACTIVITY_REQUIRE_NON_BROWSER com FLAG_ACTIVITY_REQUIRE_DEFAULT); depois,
+na APK 34.0+, a PWA que o Samsung Internet instalou, aberta pelo nome só
+quando o Android confirma que foi ele a instalá-la; senão, o
+browser que criou a PWA (o Chrome ou o Samsung Internet, com o certificado
+conferido pelo SHA-256), que a abre ele. Sem PWA, no Android 10 e 11, ou sem
+destino verificado, o back office abre no WebView, como antes. No dev, o «Back
 office» entra sem o /entrar: uma página do back office sem sessão de equipa,
 aberta com a sessão de uma conta de teste, abre uma sessão de equipa em nome
 de quem pediu a ligação do /test, com os cargos que o Discord lhe dá nesse
@@ -9758,12 +10377,32 @@ e renumera a coluna de uma vez quando o intervalo fica pequeno
 (worker/src/rotas/kanban.js:moverCartao). Mover para outra coluna deixa a
 linha no histórico; reordenar na mesma não.
 
-Tocar num cartão é lê-lo: um painel ao lado no computador, a folha inteira no
-telemóvel, acima da barra de baixo, e o endereço passa a #kanban/KAN-N, que
-abre o cartão de fresco (worker/src/equipa-kanban.js:verKanban). Editar e
-Remover vivem no ⋯ do cimo do cartão aberto, ao lado do fechar, como nas
-fichas da app (worker/src/equipa-kanban.js:kbMenuPainel); «Mover para…» e
-«Copiar a ligação» ficam lado a lado por baixo do título. A prioridade lê-se
+Tocar num cartão é lê-lo, na própria janela de um ticket da pílula do Lab:
+a mesma, não uma cópia (KAN-541, 2026-12-17: «deve ser igual aos tickets do
+pill»). O kanban pede-a à camada da pílula, que a abre por cima do quadro
+(worker/src/equipa-qa.js:qaAbrirCartao, pela ponte window.QA_JANELA;
+worker/src/equipa-kanban.js:kbAbrir). Um cartão que a lista da pílula não
+traz (os de Produção) abre com o item feito do detalhe do kanban
+(worker/src/equipa-kanban.js:kbItemDoDetalhe).
+- No telemóvel é a folha de baixo da pílula, com a barra e o arrastar para
+  baixo que a fecha (worker/src/equipa-qa.js:qaFolhaPousar). Acima dos
+  520px é a janela centrada, com o véu por baixo.
+- As setas do cabeçalho passam ao ticket anterior e ao seguinte da lista,
+  e o quadro acompanha (worker/src/equipa-kanban.js:kbCartaoNaJanela).
+- O endereço passa a #kanban/KAN-N, que abre o cartão de fresco
+  (worker/src/equipa-kanban.js:verKanban).
+
+Fechar (o X, o véu, o Esc, arrastar para baixo) devolve o foco ao cartão no
+quadro (worker/src/equipa-kanban.js:kbCartaoFechou). O Esc com uma janela do
+kanban por cima fecha só essa (worker/src/equipa-qa.js:qaDialogoPorCima).
+
+O que só o kanban faz num cartão vive no ⋯ do cabeçalho da janela, ao lado
+das setas (worker/src/equipa-kanban.js:kbMaisDoCartaoHtml): Editar, «Mover
+para…», Adicionar subtarefa, as listas Detalhes do cartão, Ligações, Anexos
+e Histórico, cada uma no sítio do ⋯ com «Voltar», «Copiar a ligação» e, ao
+master, Remover (worker/src/equipa-kanban.js:kbMenuPainel). Os meus
+comentários têm «Editar» ao lado do «Remover» da pílula
+(worker/src/equipa-kanban.js:kbEditarComentarioHtml). A prioridade lê-se
 num selo com o ícone e a palavra, na cor dela, e a Média, a de omissão, não
 tem selo (worker/src/equipa-kanban.js:kbPrioridadeHtml). Numa coluna sem
 cartão nenhum, o sítio do vazio é o próprio «Adicionar cartão». O formulário
@@ -9774,18 +10413,15 @@ Em Human Tests decide-se: ou se aceita, ou se recusa a explicar o que está
 mal. Aceitar tem duas saídas: «Enviar para produção» leva o cartão a
 Staging, e ele vai no próximo promove; «Adiar a produção» leva-o a Adiado,
 resolvido e testado mas a ficar no dev. Um cartão aberto em Human Tests tem
-no fundo do painel uma barra fixa, sempre à vista enquanto o corpo rola, no
-computador e na folha do telemóvel (worker/src/equipa-kanban.js:kbDecidirHtml):
-em cima a frase «Para recusar, comenta o que está mal: o cartão volta a A
-fazer.» com o Comentar ao lado, que leva à caixa do comentário; em baixo
-«Adiar a produção» e «Enviar para produção», o primário e o mais largo, lado
-a lado quando cabem e cada um na sua linha quando não. Os dois põem o cartão
-no topo da coluna pelo caminho do «Mover para…», e o aviso traz o Anular,
-que o devolve à coluna de onde saiu (worker/src/equipa-kanban.js:kbDecidir,
-worker/src/equipa-kanban.js:kbDecisaoAnular). Um cartão em Adiado tem a mesma
-barra com a frase do que isso quer dizer e só «Enviar para produção», que o
-leva a Staging. A barra é filha do painel que rola,
-por baixo do corpo: no fim do scroll fica depois do histórico, sem o tapar.
+no pé da janela as decisões da pílula: «Recusar», «Para depois», «Adiar a
+produção» e «Enviar para produção», o primário, no fim
+(web/cloud/qa.js:qaHtmlDecisoes). Um cartão em Adiado tem só «Enviar para
+produção», que o leva a Staging. O pé fica fora do que rola. Um cartão de um
+pedido de uma pessoa, que a pílula só mostra para ler, leva no back office
+os comentários e a origem por baixo, e no pé o Comentar e as mesmas
+decisões, com o Anular no aviso
+(worker/src/equipa-kanban.js:kbRodapeDoPedidoHtml,
+worker/src/equipa-kanban.js:kbDecidir).
 Recusar é comentar: o comentário de uma pessoa num cartão em Human Tests
 leva-o ao topo de A fazer, a fila de quem programa, no mesmo lote, com a linha
 «coluna» do histórico assinada por quem comentou
@@ -9798,8 +10434,8 @@ a correção está no dev, e testa-se no quadro como os outros. Decidir e
 comentar só mexem no cartão; o pedido decide-se e fecha-se nos Pedidos,
 depois do promove, e a sincronização só volta a mover o cartão quando o
 estado do pedido muda, nunca para fora de Staging, de Adiado nem de Produção
-(as de fim). Num cartão por decidir em Human Tests, o exemplo da caixa é o de
-uma recusa.
+(as de fim). No Comentar de um cartão de um pedido por decidir em Human
+Tests, o exemplo da caixa é o de uma recusa (worker/src/equipa-kanban.js:kbComentarNovo).
 
 As janelas do kanban (as escolhas, os formulários, o ⋯, as colunas) têm o
 cabeçalho, o corpo que rola sozinho e o pé com os botões sempre à vista
@@ -9830,6 +10466,11 @@ teclado, e ao fechar fica onde estava: a janela tranca-a como a app tranca a
 dela, com o html.eq-trava e o body preso no sítio
 (worker/src/equipa-guiao.js:travarPagina). O scroll do corpo da janela e o
 arrasto da folha continuam a ser dela.
+
+A janela do cartão é a da pílula, com a barra e o arrastar dela
+(worker/src/equipa-qa.js:qaFolhaPousar); as janelas do kanban que abrem por
+cima (o ⋯ e as listas dele) têm o gesto da folha do kanban, e a página só
+se tranca uma vez (worker/src/equipa-kanban-janela.js:kbPaginaDaPilula).
 
 O que se escreve num cartão, ao criar ou ao editar, fica no aparelho até o
 servidor o aceitar (worker/src/equipa-kanban-filtros.js:kbRascunhoGuardar),
@@ -9874,7 +10515,8 @@ resolução vai para Auto Tests, resolvido para Human Tests (com a nota como
 comentário) e reaberto volta a A fazer. Um pedido de uma pessoa aceite no
 back office é uma História em A fazer, com as alterações da aceitação; em
 resolução vai para Auto Tests, e com a resposta proposta ou concluído para
-Human Tests. Os erros e os tickets de segurança não criam cartão. Um cartão só
+Human Tests. Os erros não criam cartão, nem os tickets de segurança do dev; os
+de segurança da produção aceites pelo admin criam (abaixo). Um cartão só
 se move sozinho quando o estado da origem muda, e mover um cartão à mão nunca
 mexe no ticket; um cartão numa coluna de fim (Staging, Adiado, Produção) só
 sai de lá sozinho se o ticket reabrir. Os cartões dos tickets de QA são a exceção: estão sempre na coluna
@@ -9885,7 +10527,19 @@ menos da fila (A fazer e Auto Tests, onde ficam)
 os outros cartões, os dos pedidos incluídos, só voltam a A fazer a partir de
 Human Tests (acima). Os pedidos da produção vivem noutra base: o scripts/kanban.mjs
 sincronizar lê-os, só com SELECT, e leva-os ao kanban do dev; no cartão, a
-origem diz «Pedido da produção» e liga ao back office da produção. Os ganchos
+origem diz «Pedido da produção» e liga ao back office da produção. Faz o mesmo
+aos tickets de segurança da produção que o admin aceitou
+(worker/src/lib/kanban.js:cartaoDaSeguranca): uma Tarefa, Alta, com as etiquetas
+seguranca e producao, que traz o limite, as janelas, a resolução proposta por
+extenso, quem a aceitou e quando, e o id curto do ticket. Os emails e os IPs da
+proposta saem trocados por «[email: ver o ticket]» e «[IP: ver o ticket]»
+(worker/src/lib/kanban.js:semDadosPessoais), e o cartão diz onde estão: os dados
+de quem bateu no limite ficam na produção. O cartão anda com o ticket (aceite, A
+fazer; em resolução, Auto Tests; concluído, Human Tests; reaberto sozinho, A
+fazer); um recusado nunca cria cartão, e um recusado que já tinha cartão vai
+para Para depois, com um comentário. O scripts/kanban.mjs recusa o comecar, o
+resolver e o reabrir destes cartões e diz o comando do scripts/ticket.mjs. Os
+tickets de segurança do dev ficam no back office do dev, sem cartão. Os ganchos
 correm também na produção, onde não há kanban, e aí não fazem nada; uma falha
 deles nunca faz falhar a ação do ticket.
 
@@ -9970,18 +10624,67 @@ o comentário chega à fila de quem programa e o pai continua a ser o resultado
 dos filhos. Os de Para depois, Staging, Adiado e Produção ficam, e sem nenhum à
 espera o comentário fica só no pai.
 
-**A janela do pai** lista os subtickets à parte das outras subtarefas, pelo X,
-cada um com a coluna e quantos já foram aceites
-(worker/src/equipa-kanban.js:kbSubticketsHtml), e a barra de decidir diz que se
-decide em cada um, em qualquer coluna, em vez de mostrar o Aceitar
-(worker/src/equipa-kanban.js:kbDecidirHtml). A descrição e os comentários com
-passos saem em lista numerada (.kb-passos).
+**A janela do pai** é a da pílula: lista os subtickets à parte das outras
+subtarefas, cada um com a coluna (web/cloud/qa.js:qaHtmlSubtickets), e o pé
+não tem decisões, porque se decide em cada um (web/cloud/qa.js:qaRodapeTicket;
+o item do kanban vem marcado: worker/src/equipa-kanban.js:kbItemDoDetalhe). A
+descrição e os comentários com passos saem em lista numerada (.qa-passos).
 
 Um subticket não tem commits seus: o commit diz o KAN-N do pai, e um «KAN-126-1»
 numa mensagem conta como o KAN-126 (scripts/promover.mjs:chavesDaMensagem). O
 plano não põe os subtickets nos «Em Staging sem commits»
 (scripts/promover.mjs:planoDoPromove), e o fechar julga-os pelos commits do pai e
 move-os antes dele (scripts/promover.mjs:cmdFechar).
+
+## Os objetivos e os roadmaps
+
+Cada pessoa da equipa tem os seus objetivos no back office (› Objetivos): nenhum, um ou vários, cada um com o seu
+título, o que quer atingir e, se quiser, a data para o atingir. Cada objetivo é independente: os seus passos, as
+suas ligações, o seu grafo, o seu pedido ao Claude e o seu progresso. «Cada um vê os seus»: só o dono e o master
+veem e mexem num objetivo, e a quem não é nenhum dos dois as rotas respondem 404 «Esse objetivo não existe.», antes
+de qualquer validação, para não se saber que existe (worker/src/rotas/objetivos.js:objetivoVisivel). O master vê na
+lista os de todos, agrupados por pessoa, com os seus primeiro.
+
+Ao contrário do kanban, os objetivos existem nos dois back offices, cada um com os seus: um objetivo fica na base do
+ambiente onde nasceu (o suporte e o admin trabalham na produção, os devs no dev). As rotas não olham para o
+ENV_NAME (worker/src/rotas/objetivos.js:rotasObjetivos), a página carrega o guião dos objetivos nos dois, e a secção
+fica no cimo da barra lateral e da gaveta (a barra de baixo não a leva). A limpeza do dev não lhes toca.
+
+O roadmap escreve-o o Claude, quando lho pedem: «Pedir o roadmap ao Claude», num objetivo sem passos, com uma nota
+opcional («O que o Claude deve saber»). Até ele o escrever, o objetivo diz «À espera do Claude», com a nota e
+«Cancelar o pedido». O Claude escreve-o com o scripts/objetivos.mjs (a skill roadmap diz como), na base do objetivo:
+passos abrangentes, que são fases e não tarefas; com data-alvo, cada passo tem datas entre hoje e ela, e começa
+depois do fim daquilo de que depende. Tudo o que ele escreve passa pelas mesmas regras que um passo escrito à mão
+(worker/src/lib/objetivos.js:confereRoadmap). Cada passo expande-se: «Pedir o detalhe ao Claude» divide-o em
+subpassos, dentro das datas dele, até quatro níveis. Quem prefere começar sem ele adiciona o primeiro passo à mão, e
+isso fecha o pedido que estava aberto (worker/src/rotas/objetivos.js:criarPasso).
+
+O roadmap vê-se em Grafo ou em Lista, uma escolha só para todos os níveis, guardada no aparelho
+(worker/src/equipa-objetivos.js:objVista). O grafo é a rede no tempo de um grafo de gestão de projetos
+(worker/src/equipa-objetivos-grafo.js:objgLayout): uma caixa por passo, da esquerda para a direita, ligadas por
+setas do que depende de quê; com datas, uma régua de meses por cima põe cada caixa no seu tempo, a largura é a
+duração, e uma linha marca o dia de hoje; no fim, o nó do objetivo na data-alvo recebe as setas dos passos que nada
+segue. Sem datas, as caixas ficam em colunas pela ordem das dependências. Cada caixa diz o título, as datas e o
+estado, e é um botão que abre o passo. O grafo aproxima-se e afasta-se com os botões da barra dele ou com a pinça
+dentro dele, sem mexer no zoom da página, e cada grafo guarda o seu zoom
+(worker/src/equipa-objetivos-grafo.js:objgPintar). Num computador (uma caixa de 900px ou mais), o roadmap inteiro cabe
+na largura com o zoom a 100 %, para se ver de relance; no telemóvel desliza-se para o lado. Num roadmap com muitas ligações cruzadas, uma seta pode passar
+por baixo de uma caixa.
+
+Os estados de um passo (Feito, A decorrer, Por fazer, Atrasado) calculam-se pelo dia de Lisboa e nunca se guardam
+(worker/src/lib/objetivos.js:estadoDoPasso): atrasado é o que passou do fim sem estar feito. Cada estado tem ícone e
+cor na frente (o traço, o texto, as datas), nunca só no fundo, pela regra do color-scheme. O progresso de um objetivo
+conta os passos de cima («3 de 6 passos»); os atrasados contam todos os níveis.
+
+Um passo aberto é uma página, com o seu endereço (#objetivos/<objetivo>/<passo>, seja qual for o nível): o título, as datas, o estado, «Marcar como feito» (ou «Desmarcar»), a nota, e os
+subpassos em Lista ou Grafo, com «Adicionar um subpasso» e «Pedir o detalhe ao Claude». Na Lista, cada passo tem a
+caixa do feito à esquerda e o resto da linha abre-o. O formulário de um passo (worker/src/equipa-objetivos.js:objFormPasso)
+tem o Título, a Nota, o Início e o Fim (obrigatórios quando o objetivo tem data-alvo, e já preenchidos: o dia a
+seguir ao fim das dependências escolhidas, uma semana de duração, sem passar o fim do passo de cima nem a data-alvo,
+worker/src/equipa-objetivos.js:objDatasSugeridas) e «Depende de», em chips com os irmãos. O erro do servidor fica
+junto ao campo. Remover um objetivo ou um passo é brando (um passo leva os seus subpassos); o aviso traz o «Anular»,
+que repõe tudo (worker/src/equipa-objetivos.js:objAvisarComAnular). Cada escrita deixa a sua linha no rasto, sem o título nem
+a nota.
 
 ## O rasto das pessoas
 Com o sim de quem usa, a app e a montra guardam onde se toca, e nunca o quê,
@@ -10710,8 +11413,19 @@ de fora passa pela forma dos do servidor antes de entrar na base
 da CSP_ESTRITA, sem ação nenhuma, e o back office passa os valores em
 data-arg, pelo esc() (a armadilha do guião do /equipa).
 
-Não se cola texto de quem usa em HTML sem esc(), nem no summary de uma dobra,
-que também é HTML (componentes.js:fold).
+Não se cola texto de quem usa em HTML sem esc(). Os componentes que recebem
+texto escapam-no dentro, e quem chama passa-o cru: o título e o resumo de uma
+dobra (componentes.js:fold), o rótulo, o valor e a percentagem da legenda de
+um gráfico (graficos.js:legend) e a chave e o valor de uma linha do contrato
+(contrato.js:ctKv). Passar-lhes um valor já escapado mostra «&amp;» no ecrã.
+Um componente que recebe HTML de propósito di-lo no nome da opção e no
+comentário, como o hint do fileBlock (componentes.js:fileBlock); o dec()
+formata, mas não escapa. Um atributo leva esc() mesmo quando o valor vem do
+código, como o id de um cartão da Visão geral (painel-geral.js:vgCard) e o
+type de um campo dos filtros (vistas.js:lfCampoNaGrelha). Os valores das
+Definições também são de quem usa: são um registo, e uma cópia importada
+pode trazê-los com HTML, por isso o aumento anual e o imposto do selo entram
+pelo esc(dec(…)) (contrato.js:ctBody, imovel.js:loanSect).
 
 Não se cria um object URL sem quem o revogue: a descarga revoga a anterior
 (web/app/anexos.js:descarregarBlob), a imagem aberta revoga o dela ao fechar,

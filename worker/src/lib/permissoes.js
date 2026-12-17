@@ -126,12 +126,35 @@ export function kindsVisiveis(perms) {
 // morada.
 const SO_DOS_DONOS = ['comproprietariosFora', 'quotasHist', 'vendido', 'subarrendamento'];
 
-// A casa como um cargo a vê: sem hipotecas salvo loan.view, sem fotos salvo
-// file.view, sem valor/aquisição salvo report.view, sem notas/anúncio/tarefas salvo
-// house.edit, e nunca as quotas (nem os comproprietários sem conta, nem o
-// histórico delas). O que fica é o que qualquer colaborador vê: nome,
-// morada, quartos, dados registais (a afetação incluída), a venda e o
-// subarrendamento.
+// Os campos da ficha do imóvel que só vão com uma permissão: os mesmos que o
+// ecrã esconde sem ela (KAN-449). Sem loan.view, as hipotecas; sem
+// file.view, as fotos; sem report.view, o valor de mercado, o de aquisição,
+// o VPT e a data de aquisição (imovel.js:imvRegistais, o vRep); sem
+// rec.view, as despesas fixas, o IMI, o condomínio, o seguro e o mês dele
+// (imovel.js:imvFixas); sem house.edit, as notas, o anúncio e as tarefas.
+// Uma só lista para a projeção e para a gravação (projetarCasa, fundirCasa),
+// igual no cliente (web/app/acessos.js:CAMPOS_DA_CASA); um teste compara as
+// duas e o que o ecrã esconde.
+export const CAMPOS_DA_CASA = {
+  'loan.view': ['loans'],
+  'file.view': ['photos'],
+  'report.view': ['value', 'purchase', 'vpt', 'purchaseDate'],
+  'rec.view': ['imi', 'condominio', 'seguro', 'seguroMes'],
+  'house.edit': ['notes', 'listing', 'tarefas'],
+};
+
+// O campo da ficha está fechado a este cargo (CAMPOS_DA_CASA)?
+// Recebe: k — o nome do campo; perms — Set ou array de permissões.
+// Devolve: true quando o cargo não tem a permissão de que o campo precisa.
+function campoFechado(k, perms) {
+  return Object.keys(CAMPOS_DA_CASA).some((p) => CAMPOS_DA_CASA[p].includes(k) && !temPerm(perms, p));
+}
+
+// A casa como um cargo a vê: sem os campos de CAMPOS_DA_CASA de cada
+// permissão que o cargo não tem, e nunca as quotas (nem os comproprietários
+// sem conta, nem o histórico delas). O que fica é o que qualquer colaborador
+// vê: nome, morada, quartos, dados registais (a afetação incluída), a venda
+// e o subarrendamento.
 // Recebe: data — o JSON da casa já interpretado (objeto); perms — Set ou array.
 // Devolve: um objeto novo, despido; data não é alterado.
 export function projetarCasa(data, perms) {
@@ -139,10 +162,7 @@ export function projetarCasa(data, perms) {
   delete d.ownerShares;
   delete d.comproprietariosFora;
   delete d.quotasHist;
-  if (!temPerm(perms, 'loan.view')) delete d.loans;
-  if (!temPerm(perms, 'file.view')) delete d.photos;
-  if (!temPerm(perms, 'report.view')) { delete d.value; delete d.purchase; }
-  if (!temPerm(perms, 'house.edit')) { delete d.notes; delete d.listing; delete d.tarefas; }
+  Object.keys(d).forEach((k) => { if (campoFechado(k, perms)) delete d[k]; });
   return d;
 }
 
@@ -161,9 +181,9 @@ export function projetarRegisto(kind, data, perms) {
 }
 
 // A ficha do imóvel que um colaborador com house.edit grava, fundida sobre a
-// que está na base: só entram os campos que o cargo pode ver — o cliente
-// dele não tem o valor de mercado nem as hipotecas, e gravar a casa inteira
-// punha zeros por cima do que o dono escreveu. Donos e quotas nunca entram,
+// que está na base: só entram os campos que o cargo pode ver (CAMPOS_DA_CASA)
+// — o cliente dele não tem o valor de mercado, o IMI nem as hipotecas, e
+// gravar a casa inteira punha zeros por cima do que o dono escreveu. Donos e quotas nunca entram,
 // nem os campos SO_DOS_DONOS (os comproprietários sem conta, o histórico das
 // quotas, a venda e o subarrendamento): ficam como estão na base.
 // Recebe: existenteStr — o JSON da casa na base, em texto; incoming — o
@@ -174,11 +194,7 @@ export function fundirCasa(existenteStr, incoming, perms) {
   try { const ex = JSON.parse(existenteStr); if (ex && typeof ex === 'object') base = ex; } catch (e) {}
   const out = Object.assign({}, base);
   const bloqueado = (k) =>
-    k === 'ownerIds' || k === 'ownerShares' || SO_DOS_DONOS.includes(k) ||
-    (k === 'loans' && !temPerm(perms, 'loan.view')) ||
-    (k === 'photos' && !temPerm(perms, 'file.view')) ||
-    ((k === 'value' || k === 'purchase') && !temPerm(perms, 'report.view')) ||
-    ((k === 'notes' || k === 'listing' || k === 'tarefas') && !temPerm(perms, 'house.edit'));
+    k === 'ownerIds' || k === 'ownerShares' || SO_DOS_DONOS.includes(k) || campoFechado(k, perms);
   Object.keys(incoming || {}).forEach((k) => { if (!bloqueado(k)) out[k] = incoming[k]; });
   return out;
 }

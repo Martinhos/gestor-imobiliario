@@ -233,7 +233,7 @@ describe('o passo do deploy que escreve o web/assetlinks-dev.json', () => {
     const nomes = PASSOS.map((p) => p.nome);
     const i = PASSOS.indexOf(PASSO);
     assert.ok(i > nomes.indexOf('Compilar APK') && nomes.indexOf('Compilar APK') > -1, 'depois do «Compilar APK»');
-    const publicar = PASSOS.findIndex((p) => /wrangler@4 deploy/.test(p.texto));
+    const publicar = PASSOS.findIndex((p) => /npx wrangler deploy/.test(p.texto));
     assert.ok(publicar > -1 && i < publicar, 'antes do wrangler deploy');
     assert.match(PASSO.texto, /^ {8}if: \$\{\{ !env\.IS_PROD \}\}$/m, 'só no dev: o contrário do if: env.IS_PROD da produção');
     assert.match(PASSO.texto, /^ {8}continue-on-error: true$/m, 'uma falha que ninguém previu também não parte');

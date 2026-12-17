@@ -3883,6 +3883,13 @@ button.ava-barra-bloco:focus-visible,.ava-pct-btn:focus-visible{outline:2px soli
   .def-nav .lbl{padding:14px 12px 4px}
   .def-nav .lbl:first-child{padding-top:0}
 }
+/* No telemóvel o Voltar preso vai de ponta a ponta do ecrã, como as filas
+   que deslizam de lado por baixo dele (.aj-tutoriais, na Ajuda): só na
+   largura do conteúdo, os cartões que passavam por baixo viam-se nos 16px de
+   cada lado da barra (KAN-547). A margem negativa é a da fila, e o
+   enchimento devolve o botão ao sítio. O #raiz#raiz e o .wrap ganham aos
+   utilitários u-m-… e u-p-… que a barra traz no HTML. */
+@media(max-width:900px){#raiz#raiz .wrap>.def-voltar{margin-left:calc(-16px - var(--inset-left));margin-right:calc(-16px - var(--inset-right));padding-left:calc(16px + var(--inset-left));padding-right:calc(16px + var(--inset-right))}}
 /* o que as subpáginas têm em comum: a frase do que a página é, a linha das
    ações, os blocos (cartões com título) e os pares lado a lado */
 .def-intro{margin:0 0 14px;max-width:72ch;color:var(--muted);font-size:14px}
@@ -4569,6 +4576,40 @@ button.aj-pedido>.aj-resposta{display:-webkit-box;-webkit-box-orient:vertical;-w
 .aj-rodape{margin:10px 0 0;text-align:center}
 .aj-rodape a{color:var(--accent-text)}
 
+/* ---- cloud/ajuda.js — a equipa vê a conta, com autorização num pedido (KAN-528) ----
+   O estado lê-se pela cor da frente: «Autorizada» a verde no texto, que o
+   escuro forçado não apaga, e a marca do pedido na linha com o texto e o
+   contorno cobalto (âmbar à espera da pessoa). Na ficha de um pedido o bloco
+   vem sem cartão; o do pedido da equipa à espera leva um contorno. */
+.card.az-cartao{display:grid;gap:10px;padding:14px}
+.az-estado{margin:0;font-size:15px;line-height:1.45}
+.az-on{color:var(--in);font-weight:650}
+.az-frase{margin:0;line-height:1.5}
+.aj-ler-bloco>.az-frase+.az-botoes,.aj-ler-bloco>.az-estado+.az-frase{margin-top:6px}
+.az-botoes{display:flex;flex-wrap:wrap;gap:8px}
+.aj-ler-bloco>.az-botoes{margin-top:10px}
+.az-botoes .btn.sm{white-space:normal;text-align:left;line-height:1.3}
+.az-vistas{border-top:1px solid var(--line);padding-top:12px}
+.az-vistas>.flabel{margin-bottom:6px}
+.az-lista{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
+.az-lista .num{font-variant-numeric:tabular-nums}
+.az-sem{margin:0}
+.az-pedido{display:grid;gap:10px;padding:12px;border:1px solid var(--warn);border-radius:12px}
+.az-pedido>.flabel{margin:0;color:var(--ink);font-weight:650}
+.az-pedido>.az-botoes{margin-top:0}
+button.aj-pedido>.az-marca{display:inline-block;justify-self:start;margin-top:2px;padding:2px 8px;border:1px solid var(--accent-text);border-radius:999px;color:var(--accent-text);font-size:13px;font-weight:600;line-height:1.4}
+button.aj-pedido>.az-marca-pede{border-color:var(--warn);color:var(--ink)}
+/* o motivo da equipa, por cima das regras (ajuda.js:blocoDaAutorizacao) e no
+   sino (notificacoes.js:atencaoCorpo): um filete à esquerda e o texto na cor
+   da tinta, que o escuro forçado não apaga */
+.az-motivo{margin:0;padding:2px 0 2px 10px;border-left:3px solid var(--warn);color:var(--ink);font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.az-motivo b{font-weight:650}
+.atencao-pedido>.az-motivo{font-size:14px}
+.az-regras{margin:0;padding:12px 14px 12px 30px;border-radius:12px;background:var(--chip);color:var(--muted);font-size:14px;line-height:1.5;display:grid;gap:6px}
+.az-regras b{color:var(--ink);font-weight:600}
+.az-regras a{color:var(--accent-text);font-weight:600}
+@media(pointer:coarse){.az-botoes .btn.sm{min-height:44px}}
+
 /* ---- cloud/ajuda.js:CW.newTicket — o pedido ao suporte (M-NovoPedido) ----
    O contador de caracteres fica no canto do rótulo, fora dele (não entra no
    nome do campo). */
@@ -4815,7 +4856,6 @@ html.kb-aberto .tk-desc{min-height:88px;max-height:max(88px,calc(var(--vv-alto,1
 #raiz#raiz .u-p-2px-0{padding:2px 0}
 #raiz#raiz .u-p-4px-0{padding:4px 0}
 #raiz#raiz .u-p-5px-11px{padding:5px 11px}
-#raiz#raiz .u-p-6px-0-12px{padding:6px 0 12px}
 #raiz#raiz .u-p-6px-9px{padding:6px 9px}
 #raiz#raiz .u-p-7px{padding:7px}
 #raiz#raiz .u-p-8px-0{padding:8px 0}
@@ -6159,6 +6199,9 @@ p.qa-quem{margin:0}
    páginas, que não têm a folha da app. */
 .qa-menu .qa-menu-titulo{margin:4px 12px 2px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .qa-menu .sdiv{height:1px;background:var(--line);margin:5px 6px}
+/* A linha do diagnóstico da APK de dev (KAN-512-2, qa.js:qaPintarDiagnostico):
+   letra pequena e apagada, por baixo das idas, e o pacote parte onde precisar */
+.qa-menu .qa-menu-diag{margin:6px 12px 4px;font-size:12px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere;user-select:text}
 /* O contentor de um pai na lista «Tickets» (cloud/qa.js:qaHtmlGrupoDoPai, a
    decisão do Martinho de 2026-11-28: o pai é o resultado dos filhos e, onde
    há subtickets, é o contentor deles): o contorno na cor do realce, o
@@ -6285,6 +6328,14 @@ button.qa-pai-cab:active{background:var(--press)}
 .email-info:empty,.email-erro:empty{display:none}
 /* o «Pedir ajuda» do ecrã: um link do tamanho do texto, à esquerda, e não a coluna inteira */
 .email-ajuda{align-self:flex-start}
+/* o proteger a conta (entrada.js:corpoDeProteger, KAN-537): à parte dos
+   botões do email, por baixo de um traço, com a frase no tom da dica */
+.email-proteger{display:grid;gap:12px;padding-top:16px;border-top:1px solid var(--line)}
+.email-proteger-txt{margin:0;font-size:14.5px;color:var(--muted)}
+/* as janelas que o proteger a conta abre (entrada.js:CW.protegerNoPortao)
+   ficam por cima do ecrã (198) e abaixo da entrada (200); a que abrir por
+   cima delas (o «Sair sem guardar?») vem depois no documento e fica também */
+.modal.sobre-email,.modal.sobre-email~.modal{z-index:199}
 /* === fim: verificação do email === */
 /* === a FINE na hipoteca (fine.js) === */
 /* O bloco «Ler a partir da FINE ou do contrato», no topo do formulário da
@@ -6781,3 +6832,35 @@ html.pux-ligado,html.pux-ligado body{overscroll-behavior-y:contain}
 /* a frase para o leitor de ecrã (#puxarEstado, role=status) */
 .pux-so-leitor{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 /* === fim: Puxar para atualizar === */
+/* === A vista só de leitura da equipa (app/leitura.js, KAN-527) ===
+   A faixa fica presa em cima, por cima de tudo (das janelas também: o «Sair»
+   tem de estar sempre à mão), e o resto da app desce a altura dela: o
+   --inset-top, que tudo o que se cola ao topo já soma, passa a contá-la. O
+   estado lê-se pela tinta e pelo contorno, que o escurecimento à força do
+   Samsung Internet não apaga. */
+html.em-leitura{--leitura-alto:52px;--inset-top:calc(var(--safe) + var(--leitura-alto))}
+.leitura-faixa{position:fixed;top:0;left:0;right:0;z-index:210;display:flex;align-items:center;gap:12px;
+  min-height:calc(var(--leitura-alto) + var(--safe));padding:var(--safe) calc(12px + var(--inset-right)) 0 calc(16px + var(--inset-left));
+  background:var(--warn-soft);color:var(--ink);border-bottom:2px solid var(--warn);box-sizing:border-box}
+.leitura-faixa-txt{flex:1;min-width:0;margin:0;font-size:14.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.leitura-faixa-txt strong{font-weight:700}
+.leitura-faixa-ate{color:var(--muted);white-space:nowrap}
+.leitura-faixa-sair{flex:none;min-height:44px;min-width:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);
+  background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.leitura-faixa-sair:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.leitura-faixa-sair:hover{border-color:var(--accent);color:var(--accent-text)}}
+/* a vista acabou: tapa a app inteira, com a frase e o botão de fechar */
+.leitura-fim{position:fixed;inset:0;z-index:220;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg);color:var(--ink)}
+.leitura-fim-caixa{max-width:420px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.leitura-fim-caixa h1{margin:0;font-family:var(--letra-titulo);font-size:22px;line-height:1.2}
+.leitura-fim-caixa p{margin:0;color:var(--muted);line-height:1.45}
+/* === fim: A vista só de leitura da equipa === */
+/* === o cabeçalho dos documentos abertos por cima da app === */
+/* O cabeçalho «Voltar» da Política e dos Termos (ajuda.js:CW.readDoc) fica
+   preso ao topo da camada #cwDoc, que rola e não tem enchimento em cima. O
+   espaço da barra de estado (--inset-top) e o respiro de cima são do próprio
+   cabeçalho, com o fundo dele: com o enchimento na camada, o cabeçalho
+   prendia-se abaixo dele e o texto que rolava via-se nessa faixa, por cima
+   do «Voltar». Sem rolar, fica onde estava (16px + 6px por cima do botão). */
+#raiz#raiz .cw-doc-topo{padding:calc(var(--inset-top,0px) + 22px) 0 12px}
+/* === fim: o cabeçalho dos documentos abertos por cima da app === */

@@ -13,11 +13,16 @@
 //          trocar: { ativa, criadaEm, lidaEm, leva }; sem ligação, 404.
 //   DELETE /api/conta/calendario → remove a ligação: { ativa: false }.
 // leva é a lista do que vai (calendario-ics.js:ESCOLHAS), ou null sem ligação.
+// Com o serviço Calendário desligado na conta (lib/servicos.js, o back
+// office), o POST e o PUT recusam com o 403 dos serviços desligados
+// (servicos.js:FRASE_DESLIGADO); ver e remover continuam (KAN-371).
 // Sem sessão, só pelo segredo:
 //   GET /api/calendario/<segredo>/tarefas.ics → o iCalendar (text/calendar).
-//   Um segredo mal formado, que não existe, trocado ou de uma conta apagada
-//   ou suspensa dá o mesmo 404, com a mesma frase e sem mais nada: a
-//   resposta não diz se a ligação existiu.
+//   Um segredo mal formado, que não existe, trocado, de uma conta apagada
+//   ou suspensa, ou de uma conta com o Calendário desligado dá o mesmo 404,
+//   com a mesma frase e sem mais nada: a resposta não diz se a ligação
+//   existiu. Desligar não apaga a ligação: ligado outra vez, a mesma volta
+//   a servir.
 //
 // Os limites (lib/limites.js, a tabela rate_limits): por IP antes de se
 // procurar o segredo (cal:), e por conta depois de o achar (calc:), para
@@ -25,10 +30,11 @@
 // conta (calt:). O segredo nunca vai para um relato: um erro desta rota
 // relata-se aqui, com o caminho sem ele.
 
-import { randomToken, sha256hex } from '../auth.js';
+import { randomToken, sha256hex, CABECALHO_LEITURA } from '../auth.js';
 import { json, err, now, clientIp, body } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
 import { recordReport } from '../lib/relatos.js';
+import { servicoDesligado, FRASE_DESLIGADO } from '../lib/servicos.js';
 import { eventosDaConta, icsDasTarefas, lerEscolha, ESCOLHAS } from '../lib/calendario-ics.js';
 
 // o caminho da ligação, com o segredo (64 hex minúsculos) no meio; é também
@@ -39,6 +45,8 @@ export const CAMINHO_RE = /^\/api\/calendario\/([a-f0-9]{64})\/tarefas\.ics$/;
 export const FICHEIRO = 'tarefas.ics';
 // a frase do 404: a mesma para tudo o que não serve
 const NAO_SERVE = 'Esta ligação não serve.';
+// o serviço destas rotas, no catálogo (lib/servicos.js:SERVICOS)
+const SERVICO = 'calendar';
 // os limites: [quantos, janela em segundos]
 export const LIMITE_IP = [120, 3600];
 export const LIMITE_CONTA = [60, 3600];
@@ -99,13 +107,19 @@ export async function rotasCalendarioPublico(c) {
         WHERE l.segredo_hash = ? AND u.deleted_at IS NULL AND u.suspended_at IS NULL`
     ).bind(hash).first();
     if (!lig) return naoServe();
+    // o Calendário desligado na conta: a ligação fica, mas não serve (nem se
+    // conta como lida) até o ligarem outra vez
+    if (await servicoDesligado(env, lig.user_id, SERVICO)) return naoServe();
     if (!(await rateLimit(env, 'calc:' + lig.user_id, LIMITE_CONTA[0], LIMITE_CONTA[1]))) {
       return new Response('Demasiados pedidos. Tenta mais tarde.', { status: 429, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '600' } });
     }
     const t = now();
     const leva = lerEscolha(lig.leva);
     const eventos = await eventosDaConta(env, lig.user_id, new Date(t).toISOString().slice(0, 10), leva);
-    await env.DB.prepare('UPDATE calendario_ligacoes SET lida_em = ? WHERE user_id = ?').bind(t, lig.user_id).run();
+    // a vista só de leitura da equipa (KAN-527) não conta como uma leitura do calendário da pessoa
+    if (!request.headers.has(CABECALHO_LEITURA)) {
+      await env.DB.prepare('UPDATE calendario_ligacoes SET lida_em = ? WHERE user_id = ?').bind(t, lig.user_id).run();
+    }
     const texto = icsDasTarefas(eventos, {
       agora: t,
       dominio: url.hostname,
@@ -138,6 +152,12 @@ export async function rotasCalendario(c) {
   if (path !== '/api/conta/calendario') return;
 
   if (method === 'GET') return json(estadoDe(await ligacaoDe(env, me.id)));
+
+  // criar, trocar e mudar o que leva só com o Calendário ligado; ver e
+  // remover a ligação continuam (remover só fecha)
+  if ((method === 'POST' || method === 'PUT') && await servicoDesligado(env, me.id, SERVICO)) {
+    return err(403, FRASE_DESLIGADO(SERVICO));
+  }
 
   if (method === 'POST') {
     if (!(await rateLimit(env, 'calt:' + me.id, LIMITE_TROCAS[0], LIMITE_TROCAS[1]))) {

@@ -472,14 +472,13 @@ describe('o back office', () => {
     assert.equal((await chamar(env, MASTER, 'POST', '/api/equipa/operacao/teste', {})).status, 503, 'nem pelo back office');
   });
 
-  // achado A.5-13
-  test('sem nenhuma lista de papéis configurada, quem entra é master — e os comentários dizem o mesmo que o código', async () => {
+  // achado A.5-13, revisto pelo KAN-377: sem listas, ninguém tem papel (fora de produção, só com EQUIPA_SEM_LISTAS=master)
+  test('sem nenhuma lista de papéis configurada, ninguém tem papel — e os comentários dizem o mesmo que o código', async () => {
     const { papeisDe } = await import('../worker/src/lib/papeis.js');
-    assert.deepEqual(papeisDe({}, { member: { user: { id: 'x' }, roles: [] } }), ['master']);
+    assert.deepEqual(papeisDe({}, { member: { user: { id: 'x' }, roles: [] } }), []);
     for (const f of ['worker/src/lib/papeis.js', 'wrangler.toml']) {
-      const frases = [...ler(f).matchAll(/quem tiver acesso ao servidor[^.]*?é\s*(?:\/\/|#)?\s*([\wçã]+)/g)].map((m) => m[1]);
-      assert.ok(frases.length, f + ' explica o arranque sem listas');
-      frases.forEach((p) => assert.equal(p, 'master', f + ' diz «' + p + '»'));
+      assert.match(ler(f), /ninguém tem papel/, f + ' explica o arranque sem listas');
+      assert.doesNotMatch(ler(f), /quem tiver acesso ao servidor[^.]*?é\s*(?:\/\/|#)?\s*master/, f + ' já não diz que quem chega é master');
     }
   });
 });
@@ -653,7 +652,7 @@ describe('o guião do back office', () => {
   test('o que entra num <script> não o consegue fechar: um nome com </script> fica um nome', async () => {
     const nome = '</script><script>alert(1)</script>';
     const g = await correrGuiao({ nome, discordId: 'm1', papel: 'master', papeis: ['master'] }, () => ({ pedidos: [] }));
-    assert.equal((g.html.match(/<\/script/gi) || []).length, 2, 'só os fechos dos dois da página: os dados e o guião');
+    assert.equal((g.html.match(/<\/script/gi) || []).length, 3, 'só os fechos dos três da página: os dados, o guião e o dos objetivos');
     assert.equal(g.contexto.eu.nome, nome, 'e o browser lê o nome tal e qual');
     assert.deepEqual(g.registo.alert, []);
   });

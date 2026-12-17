@@ -33,6 +33,10 @@
    confirm(): desligar um serviço pergunta numa faixa do cartão
    (mostrarAvisoDesligar). */
 
+import { CLIENTE_CHAVES } from './lib/equipa-webauthn-cliente.js';
+
+/* O guião leva no fim o cliente das chaves de acesso (lib/equipa-webauthn-cliente.js),
+   o mesmo texto que a página de entrada usa: as conversões não divergem. */
 export const GUIAO = String.raw`var seccao = '', estado = 'abertos', modelos = null;
 // a última lista de pedidos ou de erros que se pintou (o detalhe pinta-se ao lado dela)
 var listaAtual = null;
@@ -171,6 +175,8 @@ var limpo = function (v) {
 var ICONES = {
   // o quadro: três colunas de alturas diferentes, como cartões empilhados em cada uma
   kanban: '<rect x="3.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="9.75" y="4" width="4.5" height="10" rx="1.2"/><rect x="16" y="4" width="4.5" height="13" rx="1.2"/>',
+  // os objetivos: três passos ligados por setas até à bandeira do fim, como o roadmap
+  objetivos: '<circle cx="5" cy="17" r="2"/><circle cx="12" cy="9" r="2"/><path d="M6.4 15.6 10.6 10.4M13.8 9.8 17 12"/><path d="M18 20V6l3 2-3 2"/>',
   pedidos:'<path d="M4 5h16v11H8l-4 4z"/>',
   erros: '<path d="M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
   procurar: '<path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/>',
@@ -184,6 +190,10 @@ var ICONES = {
   atualizar: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
   // uma linha que sobe por cima do eixo: o valor do consumo abre o gráfico dele
   grafico: '<path d="M4 19h16M5 15l4-4 3 3 6-7"/>',
+  // a equipa: duas pessoas, uma à frente da outra
+  equipa: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0M16 4.6a3.2 3.2 0 0 1 0 6.3M18 14.4a6 6 0 0 1 3 5.6"/>',
+  // a chave de acesso: a cabeça redonda e os dentes
+  chave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',
 };
 // um ícone: o desenho de ICONES num <svg> que o leitor de ecrã salta
 var ic = function (nome, classe) {
@@ -199,12 +209,17 @@ var chip = function (html, ligado, acao) {
 /* fetch com as regras da casa: cookies de sessão, resposta lida como JSON,
    um 401 recarrega a página (a sessão morreu, volta-se ao ecrã de entrada)
    e qualquer outro falhanço vira Error com a mensagem do servidor e o
-   estado HTTP em e.status (o rasto diz um 403 em palavras)
+   estado HTTP em e.status (o rasto diz um 403 em palavras). Todos os pedidos
+   levam o X-Rendorium-Equipa: o servidor recusa uma escrita sem ele
+   (equipa.js:escritaSemCliente), e é o que a distingue de um formulário
+   HTML, que não manda cabeçalhos
    Recebe: rota — o caminho da API (string, ex.: /api/equipa/pedidos);
    opcoes (opcional) — opções do fetch (método, cabeçalhos, corpo).
    Devolve: Promise com o JSON da resposta; rejeita com Error quando o pedido falha. */
 function pedir(rota, opcoes) {
-  return fetch(rota, Object.assign({ credentials: 'same-origin' }, opcoes || {}))
+  var o = Object.assign({ credentials: 'same-origin' }, opcoes || {});
+  o.headers = Object.assign({}, o.headers || {}, { 'X-Rendorium-Equipa': '1' });
+  return fetch(rota, o)
     .then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (r.status === 401) { location.reload(); throw new Error('sessão terminada'); }
@@ -222,18 +237,21 @@ function enviar(rota, corpo) {
     body: JSON.stringify(corpo || {}),
   });
 }
-/* Termina a sessão de equipa no servidor. No dev, com uma sessão de teste
-   por baixo, o servidor diz depois:'/' — recarregar voltava a entrar por ela
-   (equipa.js:entrarPelaSessaoDeTeste), e sair é ir para a app; só o «/»
-   conta, nunca um endereço livre. Sem ele (produção, ou a app fechada a
+/* Termina a sessão de equipa no servidor. No dev, a quem veio da app de
+   teste (equipa.js:entrarPelaSessaoDeTeste) o servidor diz depois: a raiz
+   da app, que vive noutro host (KAN-467) — e sair é voltar para lá. Só conta
+   a raiz de uma origem (o «/», ou esquema, host e porta seguidos de «/»),
+   nunca um caminho nem um endereço livre (SAIR_PARA). Sem ele (produção, ou
    quem entrou pelo /entrar) recarrega e cai no ecrã de entrada.
    Devolve: nada — muda de página. */
 function sair() {
   pedir('/api/equipa/sair', { method: 'POST' }).then(function (j) {
-    if (j && j.depois === '/') location.assign('/');
+    if (j && typeof j.depois === 'string' && SAIR_PARA.test(j.depois)) location.assign(j.depois);
     else location.reload();
   });
 }
+// a raiz de uma origem: «/» ou «https://host[:porta]/», e mais nada
+var SAIR_PARA = /^(?:https?:\/\/[a-z0-9.-]+(?::\d{1,5})?)?\/$/i;
 
 /* O aviso de baixo (o toast da app): diz o resultado de uma ação ou o erro
    que o servidor deu, e some sozinho — 6 s, ou 9 s quando é um erro, que
@@ -295,8 +313,31 @@ function cabecalho(titulo, sub, extra) {
 // Recebe: p — o pedido (objeto com status: criado, resolucao ou concluido).
 // Devolve: string HTML com o selo, pronta a inserir.
 function selo(p) {
-  var c = p.status === 'concluido' ? 'ok' : p.status === 'resolucao' ? 'wa' : 'ac';
-  return badge(c, esc(ESTADOS[p.status] || p.status));
+  var s = estadoVisto(p);
+  var c = s === 'concluido' ? 'ok' : s === 'resolucao' ? 'wa' : 'ac';
+  return badge(c, esc(ESTADOS[s] || s));
+}
+
+/* O estado de um pedido como a pessoa o vê (rotas/tickets.js:estadoParaAPessoa):
+   um pedido de uma pessoa aceite e por concluir já está em resolução, mesmo
+   que a base diga 'criado' até alguém lhe responder.
+   Recebe: p — o pedido ({ status, category, accepted_at, refused_at }).
+   Devolve: 'criado', 'resolucao' ou 'concluido'. */
+function estadoVisto(p) {
+  if (p.status === 'criado' && (p.category || 'user') === 'user' && p.accepted_at && !p.refused_at) return 'resolucao';
+  return p.status;
+}
+
+/* O passo em que está um pedido de uma pessoa (decisão do Martinho de
+   2026-12-17: tomar, aceitar ou recusar, pedir ou não para ver a conta, e só
+   então concluir): o que o servidor deixa fazer (equipa-api.js:foraDeOrdem).
+   Recebe: p — o pedido.
+   Devolve: 'concluido', 'tomar', 'decidir' ou 'aceite'. */
+function passoDoPedido(p) {
+  if (p.status === 'concluido') return 'concluido';
+  if (!p.assignee) return 'tomar';
+  if (!p.accepted_at) return 'decidir';
+  return 'aceite';
 }
 
 /* ------------------------------- navegação ------------------------------ */
@@ -310,7 +351,11 @@ var veRastoDoPedido = veRastoTodos || (eu.papeis || []).indexOf('suporte') > -1;
    os papéis a deixam ver (se); conta diz a lista cujos por tratar dão o
    crachá. O Kanban só existe fora de produção (DADOS.kanban, a página só o
    traz com o ENV_NAME): é o quadro da equipa, que o /equipa/kanban.js pinta
-   (verKanban, novoCartao). */
+   (verKanban, novoCartao). Os Objetivos existem nos dois ambientes, cada
+   um com os seus (o /equipa/objetivos.js, verObjetivos): os objetivos de
+   cada pessoa e os roadmaps que o Claude escreve. Ficam no fim desta lista
+   para a secção que se abre ao entrar continuar a ser a de sempre; na
+   barra lateral aparecem ao cimo, pelos GRUPOS_NAV. */
 var SECCOES = [
   { id: 'kanban', nome: 'Kanban', icone: 'kanban', se: !!DADOS.kanban },
   { id: 'pedidos', nome: 'Pedidos', icone: 'pedidos', conta: 'pessoas', se: eu.cats.indexOf('user') > -1 },
@@ -318,16 +363,22 @@ var SECCOES = [
   { id: 'pessoas', nome: 'Pessoas', icone: 'procurar', se: eu.cats.indexOf('user') > -1 },
   { id: 'operacao', nome: 'Operação', icone: 'operacao', se: eu.cats.indexOf('infra') > -1 },
   { id: 'rasto', nome: 'Rasto', icone: 'rasto', se: veRastoTodos },
+  { id: 'objetivos', nome: 'Objetivos', icone: 'objetivos', se: true },
+  // a gestão da equipa (KAN-514): só do master, no grupo Plataforma
+  { id: 'equipa', nome: 'Equipa', icone: 'equipa', se: !!eu.master },
+  // as tuas chaves de acesso: de todos; abre-se no fundo da barra (equipa-vista.js), fora dos grupos
+  { id: 'chave', nome: 'A tua chave de acesso', icone: 'chave', se: true },
 ];
 /* Os grupos da barra lateral e da gaveta, como os da app
-   (web/app/navegacao.js:NAV_GROUPS): ao cimo, sem título, o Kanban; depois
+   (web/app/navegacao.js:NAV_GROUPS): ao cimo, sem título, o Kanban (só no
+   dev) e os Objetivos; depois
    «Atendimento» (o que vem das pessoas) e «Plataforma» (o que vem da app e
    do servidor), que se recolhem. Um grupo sem nenhuma secção que os papéis
    abram desaparece com o título. */
 var GRUPOS_NAV = [
-  { id: '', nome: '', ids: ['kanban'] },
+  { id: '', nome: '', ids: ['kanban', 'objetivos'] },
   { id: 'atendimento', nome: 'Atendimento', ids: ['pedidos', 'pessoas'] },
-  { id: 'plataforma', nome: 'Plataforma', ids: ['erros', 'operacao', 'rasto'] },
+  { id: 'plataforma', nome: 'Plataforma', ids: ['erros', 'operacao', 'rasto', 'equipa'] },
 ];
 /* A barra de baixo do telemóvel: os quatro primeiros destinos desta ordem
    que os papéis abrem. No dev, Kanban · Pedidos · + · Erros · Pessoas; na
@@ -551,11 +602,13 @@ function lerEndereco() {
    lá e a ligação abre o sítio. Troca a entrada do histórico em vez de criar
    uma por secção (history.replaceState), e por isso não dispara o
    hashchange. O kanban.js chama-a ao abrir e ao fechar um cartão.
+   Cada pedaço do resto codifica-se à parte, para as barras dele ficarem barras
+   (#objetivos/<objetivo>/<passo>, e não %2F): o lerEndereco desfaz o resto inteiro.
    Recebe: seccao — o id da secção; resto (opcional) — o que vem depois da barra.
    Devolve: nada. */
 function marcarEndereco(seccao, resto) {
   resto = resto == null ? '' : String(resto);
-  var novo = '#' + encodeURIComponent(String(seccao || '')) + (resto ? '/' + encodeURIComponent(resto) : '');
+  var novo = '#' + encodeURIComponent(String(seccao || '')) + (resto ? '/' + resto.split('/').map(encodeURIComponent).join('/') : '');
   enderecoMarcado = novo;
   try {
     if (typeof history !== 'undefined' && history.replaceState && location.hash !== novo) history.replaceState(history.state, '', novo);
@@ -577,7 +630,8 @@ function seguirEndereco() {
    kanban sem DADOS.kanban, na produção) cai na primeira que abre.
    Recebe: s — o id da secção de destino (string, um dos ids de SECCOES);
    resto (opcional) — no rasto, o alvo da auditoria por que filtrar (abre a
-   vista Equipa); no kanban, a chave do cartão a abrir; nos pedidos e nos
+   vista Equipa); no kanban, a chave do cartão a abrir; nos objetivos, o id
+   do objetivo e, depois de uma barra, o do passo aberto; nos pedidos e nos
    erros, o id do pedido; nas pessoas, o id da conta.
    Devolve: nada — abre a vista. */
 function ir(s, resto) {
@@ -585,19 +639,22 @@ function ir(s, resto) {
   if (!sec) { sec = SECCOES.filter(function (x) { return x.se; })[0] || null; resto = ''; }
   if (!sec) return;
   s = sec.id;
-  // a Operação não tem nada depois da barra: um resto lá não fica no endereço
-  resto = resto == null || s === 'operacao' ? '' : String(resto);
+  // a Operação, a Equipa e a tua chave não têm nada depois da barra: um resto lá não fica no endereço
+  resto = resto == null || s === 'operacao' || s === 'equipa' || s === 'chave' ? '' : String(resto);
   fecharGaveta();
   nav(s);
   marcarEndereco(s, resto);
   if (typeof scrollTo === 'function') scrollTo(0, 0);
   if (s === 'kanban') abrirKanban(resto);
+  else if (s === 'objetivos') abrirObjetivos(resto);
   else if (s === 'pedidos' || s === 'erros') {
     var lista = verLista(s === 'pedidos' ? 'pessoas' : 'erros', 'abertos');
     if (resto && lista && lista.then) lista.then(function () { if (seccao === s) verPedido(resto); });
   } else if (s === 'pessoas') { if (resto) verPessoa(resto); else verPessoas(); }
   else if (s === 'operacao') verOperacao();
   else if (s === 'rasto') verRastoEntrada(resto);
+  else if (s === 'equipa') verEquipa();
+  else if (s === 'chave') verChave();
 }
 /* O Kanban: o quadro é do /equipa/kanban.js (verKanban), que carrega depois
    do guião. Sem ele — o ficheiro não chegou — diz-se isso, com o Recarregar,
@@ -608,6 +665,17 @@ function abrirKanban(resto) {
   if (typeof verKanban === 'function') { verKanban(resto || ''); return; }
   el('conteudo').innerHTML = cabecalho('Kanban', 'As tarefas da equipa, coluna a coluna.') +
     vazioHtml('O quadro não carregou.', 'Falta o /equipa/kanban.js nesta página. Recarrega; se continuar, avisa quem programa.',
+      '<button type="button" class="btn sm"' + comAcao('recarregar') + '>Recarregar</button>');
+}
+/* Os Objetivos: a lista, o objetivo e o passo são do /equipa/objetivos.js
+   (verObjetivos), que carrega depois do guião. Sem ele, diz-se isso, com o
+   Recarregar, como no Kanban.
+   Recebe: resto — '' (a lista), o id de um objetivo, ou «objetivo/passo».
+   Devolve: nada — abre a vista, ou pinta o vazio. */
+function abrirObjetivos(resto) {
+  if (typeof verObjetivos === 'function') { verObjetivos(resto || ''); return; }
+  el('conteudo').innerHTML = cabecalho('Objetivos', 'Os teus objetivos e os roadmaps para lá chegar.') +
+    vazioHtml('Os objetivos não carregaram.', 'Falta o /equipa/objetivos.js nesta página. Recarrega; se continuar, avisa quem programa.',
       '<button type="button" class="btn sm"' + comAcao('recarregar') + '>Recarregar</button>');
 }
 // conta os que estão por tratar numa lista que não está à vista, para o crachá da barra
@@ -694,6 +762,7 @@ function pintarPedidos(detalhe, ativo) {
   var n = l.e === 'abertos' && !l.q ? l.pedidos.length : contagens[l.tipo];
   var topo = '<div class="pd-lista-topo">' +
     '<label class="procura">' + ic('procurar') + '<input id="q" type="search" placeholder="Pesquisar…" ' +
+    'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ' +
     'aria-label="Procurar por assunto, texto, nome ou email" value="' + esc(l.q) + '"' + ligarA('enter', 'procurarLista', [l.tipo]) + '></label>' +
     '<div class="chips">' +
     chip('Por tratar' + (n != null ? ' <span class="n">' + esc(n) + '</span>' : ''), l.e === 'abertos', comAcao('verLista', [l.tipo, 'abertos'])) +
@@ -802,21 +871,35 @@ function detalhePedido(d, tipo, comLista) {
         : chip(esc(CATS[c] || c), false, comAcao('mudarCategoria', [p.id, c]));
     }).join('') + '</div></div>';
 
-  /* a decisão, só nos pedidos das pessoas: um pedido só se implementa
-     depois de aceite (o Claude só pega nos aceites); recusar fecha-o com uma
-     justificação. Decidido, fica quem decidiu e quando. */
-  var decisao = '';
+  /* a decisão, só nos pedidos das pessoas, pelo caminho que o servidor
+     garante (passoDoPedido): primeiro tomá-lo; depois quem o tomou aceita ou
+     recusa (recusar conclui-o, com a justificação para a pessoa); aceite,
+     responde-se, pede-se ou não para ver a conta, e conclui-se. O bloco diz o
+     estado e o próximo passo. Decidido, fica quem decidiu e quando. */
+  var decisao = '', passo = tecnico ? '' : passoDoPedido(p);
   if (!tecnico) {
+    var quemAceitou = esc(p.accepted_by_nome || p.accepted_by || 'alguém da equipa');
     if (p.refused_at) decisao = '<p class="sub n pd-decidido">Recusado por ' + esc(p.refused_by_nome || p.refused_by || 'alguém da equipa') + ' · ' + data(p.refused_at) + '</p>';
-    else if (p.accepted_at) {
-      decisao = '<p class="sub n pd-decidido">Aceite para implementar por ' + esc(p.accepted_by_nome || p.accepted_by || 'alguém da equipa') + ' · ' + data(p.accepted_at) +
+    else if (passo === 'concluido' && p.accepted_at) {
+      decisao = '<p class="sub n pd-decidido">Aceite para implementar por ' + quemAceitou + ' · ' + data(p.accepted_at) +
         (p.accepted_changes ? ', com alterações (na nota interna acima)' : '') + '</p>';
     }
-    else if (p.status !== 'concluido') {
+    else if (passo === 'tomar') {
+      decisao = '<div class="pd-decisao"><p><span class="pd-decisao-tit">Por tomar</span>' +
+        '<span class="sub">Próximo passo: tomar o pedido. Só quem o toma aceita ou recusa, e até lá não se responde.</span></p>' +
+        '<div class="pd-decisao-botoes"><button type="button" class="btn primary"' + comAcao('agir', [p.id, 'atribuir']) + '>Tomar para mim</button></div></div>';
+    }
+    else if (passo === 'decidir') {
       decisao = '<div class="pd-decisao"><p><span class="pd-decisao-tit">Por decidir</span>' +
-        '<span class="sub">Só os pedidos aceites seguem para implementar. Recusar conclui o pedido, com a justificação para a pessoa.</span></p>' +
-        '<div class="pd-decisao-botoes"><button type="button" class="btn"' + comAcao('recusarPedido', [p.id]) + '>Recusar</button>' +
-        '<button type="button" class="btn primary"' + comAcao('aceitarPedido', [p.id]) + '>Aceitar</button></div></div>';
+        (meu ? '<span class="sub">Próximo passo: aceitar ou recusar. Só os pedidos aceites seguem para implementar. Recusar conclui o pedido, com a justificação para a pessoa. Se precisares de saber mais para decidir, responde-lhe.</span></p>' +
+          '<div class="pd-decisao-botoes"><button type="button" class="btn"' + comAcao('recusarPedido', [p.id]) + '>Recusar</button>' +
+          '<button type="button" class="btn primary"' + comAcao('aceitarPedido', [p.id]) + '>Aceitar</button></div></div>'
+          : '<span class="sub">Próximo passo: ' + esc(p.assignee_nome || 'quem o tomou') + ' aceita ou recusa. Só quem tomou o pedido decide.</span></p></div>');
+    }
+    else if (passo === 'aceite') {
+      decisao = '<div class="pd-decisao"><p><span class="pd-decisao-tit">Aceite</span>' +
+        '<span class="sub n">Por ' + quemAceitou + ' · ' + data(p.accepted_at) + (p.accepted_changes ? ', com alterações (na nota interna acima)' : '') + '.</span>' +
+        '<span class="sub">Próximo passo: responder à pessoa, pedir para ver a conta se for preciso, e concluir o pedido.</span></p></div>';
     }
   } else if (p.category === 'seguranca') {
     /* um ticket de segurança (um limite atingido) também espera por uma
@@ -854,9 +937,11 @@ function detalhePedido(d, tipo, comLista) {
     '<span class="so-resposta">' + (tecnico ? 'fica no pedido: não vai para ninguém' : 'a pessoa vê na app e recebe por email') + '</span>' +
     '<span class="so-nota">só a equipa vê</span></span>' +
     '<button type="button" class="btn so-resposta"' + comAcao('guardarModelo') + '>Guardar como modelo</button>' +
-    '<button type="button" class="btn so-resposta"' + comAcao('agir', [p.id, 'responder']) + '>Responder</button>' +
+    // num pedido de uma pessoa, responde-se depois de o tomar e conclui-se depois de o aceitar (passoDoPedido)
+    (!tecnico && (passo === 'tomar' || passo === 'concluido') ? ''
+      : '<button type="button" class="btn so-resposta"' + comAcao('agir', [p.id, 'responder']) + '>Responder</button>') +
     // um ticket de segurança por decidir só se conclui pelo Recusar (com a justificação)
-    (p.category === 'seguranca' && !p.accepted_at ? ''
+    ((p.category === 'seguranca' && !p.accepted_at) || (!tecnico && passo !== 'aceite') ? ''
       : '<button type="button" class="btn primary so-resposta"' + comAcao('agir', [p.id, 'fechar']) + '>Responder e concluir</button>') +
     '<button type="button" class="btn primary so-nota"' + comAcao('agir', [p.id, 'nota']) + '>Guardar nota interna</button>' +
     '</div></div>' +
@@ -884,7 +969,7 @@ function detalhePedido(d, tipo, comLista) {
   }
 
   return '<section class="card pd-det" aria-label="Pedido aberto">' + cab +
-    '<div class="pd-det-corpo"><div class="pd-fio">' + fio + categoria + decisao + resposta + '</div>' +
+    '<div class="pd-det-corpo"><div class="pd-fio">' + fio + categoria + decisao + (tecnico ? '' : blocoContaDoPedido(p, d.conta, q)) + resposta + '</div>' +
     (lado ? '<aside class="pd-lado">' + lado + '</aside>' : '') + '</div></section>';
 }
 
@@ -955,7 +1040,7 @@ function recusarPedido(id) {
 function aceitarSeguranca(id) {
   formulario('Aceitar o ticket de segurança', [{
     nome: 'proposta', rotulo: 'Resolução proposta', tipo: 'area', max: 2000,
-    ajuda: 'O que se faz: bloquear, contactar a pessoa, subir o limite… É isto que se segue. Só a equipa vê.',
+    ajuda: 'O que se faz: bloquear, contactar a pessoa, subir o limite… É isto que se segue. Na produção, segue para o kanban do dev, com os emails e os IPs trocados por «ver o ticket».',
     exemplo: 'Ex: Subir o limite das gravações para 120 em 15 min.',
   }], function (v) {
     return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/aceitar', { texto: v.proposta })
@@ -1032,6 +1117,7 @@ function verPessoas(q) {
   var topo = cabecalho('Pessoas', 'Procurar por email, nome ou id. Só dados de conta: nunca o que está nas casas, valores ou inquilinos.',
     eu.master ? '<button type="button" class="btn"' + comAcao('criarConta') + '>' + ic('mais') + 'Criar conta</button>' : '') +
     '<div class="card pp-busca"><label class="procura">' + ic('procurar') + '<input id="q" type="search" placeholder="Pesquisar…" ' +
+    'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ' +
     'aria-label="Procurar por email, nome ou id" value="' + esc(q) + '"' + ligarA('enter', 'procurarPessoas') + '></label>' +
     '<button type="button" class="btn primary"' + comAcao('procurarPessoas') + '>Procurar</button></div>';
   if (q.length < 3) {
@@ -1073,7 +1159,10 @@ function linhaPessoa(u) {
    para opcional), exemplo (o placeholder «Ex: …»), ajuda, min, max, nota };
    aoConfirmar — função que recebe { nome: valor } e pode devolver uma
    promessa: enquanto corre, o botão espera; se rejeitar, o erro fica na
-   janela, aberta; opcoes (opcional) — { texto (HTML seguro), botao, perigo }.
+   janela, aberta; opcoes (opcional) — { texto (HTML seguro), botao, perigo,
+   cancelar (o nome do botão de fechar, «Cancelar» por omissão) }. Um campo
+   com tipo 'cargos' são caixas a marcar (opcoes, marcados), e o valor é a
+   lista dos marcados.
    Devolve: nada — abre a janela. */
 function formulario(titulo, campos, aoConfirmar, opcoes) {
   var o = opcoes || {};
@@ -1084,7 +1173,7 @@ function formulario(titulo, campos, aoConfirmar, opcoes) {
     (o.texto ? '<p class="janela-txt">' + o.texto + '</p>' : '') +
     campos.map(campoHtml).join('') +
     '<p class="erro-txt" id="janelaErro" role="alert"></p>' +
-    '<div class="janela-botoes"><button type="button" class="btn"' + comAcao('fecharDialogo') + '>Cancelar</button>' +
+    '<div class="janela-botoes"><button type="button" class="btn"' + comAcao('fecharDialogo') + '>' + esc(o.cancelar || 'Cancelar') + '</button>' +
     '<button type="button" id="janelaOk" class="btn ' + (o.perigo ? 'danger' : 'primary') + '"' + comAcao('confirmarFormulario') + '>' +
     esc(formAberto.botao) + '</button></div></div>';
   d.returnValue = '';
@@ -1133,6 +1222,8 @@ function travarPagina(sim) {
    Devolve: string HTML com o bloco do campo. */
 function campoHtml(c) {
   var id = 'campo-' + c.nome, obrigatorio = c.obrigatorio !== false;
+  if (c.tipo === 'cargos') return campoCargosHtml(c, id, obrigatorio);
+  if (c.tipo === 'escolha') return campoEscolhaHtml(c, id, obrigatorio);
   var ph = c.exemplo ? ' placeholder="' + esc(c.exemplo) + '"' : (!obrigatorio ? ' placeholder="Opcional"' : '');
   var comum = ' id="' + id + '" name="' + esc(c.nome) + '" class="campo" aria-describedby="' + id + 'Erro"' +
     (c.max ? ' maxlength="' + c.max + '"' : '');
@@ -1157,9 +1248,10 @@ function confirmarFormulario() {
   var valores = {}, bom = true;
   f.campos.forEach(function (c) {
     var i = el('campo-' + c.nome);
-    var v = !i ? '' : c.tipo === 'password' ? String(i.value || '') : String(i.value || '').trim();
+    var v = !i ? '' : c.tipo === 'cargos' ? cargosMarcados(i) : c.tipo === 'escolha' ? opcaoEscolhida(i) : c.tipo === 'password' ? String(i.value || '') : String(i.value || '').trim();
     var erro = '';
-    if (c.obrigatorio !== false && !v) erro = 'Preenche o campo «' + c.rotulo + '».';
+    if (c.tipo === 'cargos' && c.obrigatorio !== false && !v.length) erro = 'Escolhe pelo menos um cargo.';
+    else if (c.obrigatorio !== false && !v) erro = 'Preenche o campo «' + c.rotulo + '».';
     else if (v && c.min && v.length < c.min) erro = 'Escreve pelo menos ' + c.min + ' caracteres.';
     marcarErro('campo-' + c.nome, erro);
     if (erro) bom = false;
@@ -1176,6 +1268,45 @@ function confirmarFormulario() {
     var sitio = el('janelaErro');
     if (sitio) sitio.textContent = e && e.message ? e.message : 'Não deu.';
   });
+}
+/* Um campo de escolha de uma opção só: botões de rádio, com o aspeto das
+   caixas dos cargos (o back office não usa <select>), o rótulo e o erro como
+   os outros campos, e a primeira opção escolhida.
+   Recebe: c — o campo ({nome, rotulo, opcoes: [{valor, rotulo}], ajuda});
+   id — o id do campo; obrigatorio — se tem o * vermelho.
+   Devolve: o HTML do bloco. */
+function campoEscolhaHtml(c, id, obrigatorio) {
+  return '<fieldset class="campo-bloco cargos-campo" id="' + id + '" aria-describedby="' + id + 'Erro"><legend class="rot">' + esc(c.rotulo) +
+    (obrigatorio ? ' <span class="req">*</span>' : '') + '</legend>' + (c.ajuda ? '<p class="sub">' + esc(c.ajuda) + '</p>' : '') +
+    '<div class="cargos-ops">' + (c.opcoes || []).map(function (o, i) {
+      return '<label class="cargo-op"><input type="radio" name="' + id + '" value="' + esc(o.valor) + '"' + (i === 0 ? ' checked' : '') + '><span>' + esc(o.rotulo) + '</span></label>';
+    }).join('') + '</div><p class="erro-txt" id="' + id + 'Erro"></p></fieldset>';
+}
+/* A opção escolhida num campo de escolha.
+   Recebe: caixa — o fieldset do campo.
+   Devolve: o valor escolhido ('' sem nenhum). */
+function opcaoEscolhida(caixa) {
+  var r = caixa.querySelector ? caixa.querySelector('input[type=radio]:checked') : null;
+  return r ? String(r.value || '') : '';
+}
+/* O campo dos cargos: uma caixa a marcar por cargo, com o rótulo e o erro
+   como os outros campos.
+   Recebe: c — o campo ({nome, rotulo, opcoes, marcados}); id — o id do campo;
+   obrigatorio — se pede pelo menos um.
+   Devolve: o HTML do bloco. */
+function campoCargosHtml(c, id, obrigatorio) {
+  var marcados = c.marcados || [];
+  return '<fieldset class="campo-bloco cargos-campo" id="' + id + '" aria-describedby="' + id + 'Erro"><legend class="rot">' + esc(c.rotulo) +
+    (obrigatorio ? ' <span class="req">*</span>' : '') + '</legend><div class="cargos-ops">' + (c.opcoes || []).map(function (p) {
+      return '<label class="cargo-op"><input type="checkbox" value="' + esc(p) + '"' + (marcados.indexOf(p) > -1 ? ' checked' : '') + '><span>' + esc(p) + '</span></label>';
+    }).join('') + '</div><p class="erro-txt" id="' + id + 'Erro"></p></fieldset>';
+}
+/* Os cargos marcados num campo de cargos.
+   Recebe: caixa — o fieldset do campo.
+   Devolve: a lista dos valores marcados. */
+function cargosMarcados(caixa) {
+  var l = caixa.querySelectorAll ? caixa.querySelectorAll('input[type=checkbox]') : [];
+  return Array.prototype.filter.call(l, function (x) { return x.checked; }).map(function (x) { return x.value; });
 }
 // o botão da janela enquanto o servidor responde: parado e a dizer que espera
 // Recebe: sim — true enquanto espera, false para voltar ao normal.
@@ -1256,6 +1387,7 @@ function verPessoa(id) {
     var topo = '<div class="fi-busca">' +
       '<button type="button" class="btn so-icone" aria-label="Voltar à procura"' + comAcao('verPessoas') + '>' + ic('voltar') + '</button>' +
       '<label class="procura">' + ic('procurar') + '<input id="q" type="search" placeholder="Pesquisar…" ' +
+      'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ' +
       'aria-label="Procurar outra conta por email, nome ou id" value="' + esc(ultimaProcura) + '"' + ligarA('enter', 'procurarPessoas') + '></label>' +
       '<span class="sub">Só dados de conta: nunca o que está nas casas, valores ou inquilinos.</span></div>';
 
@@ -1313,7 +1445,7 @@ function verPessoa(id) {
     }
 
     el('conteudo').innerHTML = topo + cab +
-      '<div class="fi-grelha"><div class="fi-main">' + conta + ligacoes + '<div id="servicosCard"></div>' + pedidos + '</div>' +
+      '<div class="fi-grelha"><div class="fi-main">' + conta + cartaoLeitura(q, d.leitura, d.pedidos) + ligacoes + '<div id="servicosCard"></div>' + pedidos + '</div>' +
       (lado ? '<aside class="fi-lado" aria-label="Ações sobre a conta">' + lado + '</aside>' : '') + '</div>';
     // os serviços chegam à parte: a ficha já está no ecrã, e um erro aqui fica no cartão
     verServicos(q.id);
@@ -1321,6 +1453,167 @@ function verPessoa(id) {
     if (veRastoTodos) rastoDaConta(q.id);
   }).catch(falha);
 }
+
+/* O cartão «Ver a conta» da ficha (KAN-527, KAN-528): as autorizações em
+   vigor, uma por pedido (o pedido e até quando), o botão que abre a conta
+   (ativo só com o papel certo e uma autorização em vigor; senão, a frase diz
+   porquê) e as vistas, com o motivo e o pedido, que são só da equipa.
+   Recebe: q — a ficha; l — o d.leitura do servidor ({ autorizacoes, vistas,
+   pode, porque }); pedidos — os pedidos da pessoa (para o nome de cada um).
+   Devolve: string HTML com o cartão ('' sem l). */
+function cartaoLeitura(q, l, pedidos) {
+  if (!l) return '';
+  var as = l.autorizacoes || [];
+  fichaLeitura = { id: q.id, autorizacoes: as };
+  var nomes = {};
+  (pedidos || []).forEach(function (p) { nomes[p.id] = p.subject; });
+  var estado = as.length ? badge('ok', as.length === 1 ? 'Autorizada até ' + data(as[0].expiraAt) : as.length + ' pedidos autorizados') : badge('wa', 'Sem autorização');
+  var lista = as.map(function (a) {
+    return '<p class="linha sub n">Pedido «' + esc(cortarTexto(a.assunto || nomes[a.pedidoId] || a.pedidoId, 60)) + '» · até ' + data(a.expiraAt) + '</p>';
+  }).join('');
+  var vistas = (l.vistas || []).slice(0, 10).map(function (v) {
+    var fim = v.fimAt ? hora(v.fimAt) : 'aberta';
+    var ped = v.pedidoId ? ' · pedido «' + esc(nomes[v.pedidoId] || v.pedidoId) + '»' : '';
+    return '<p class="linha sub n">' + data(v.inicioAt) + ' a ' + fim + ' · ' + esc(v.nome) + ' (' + esc(v.papel) + ')' + ped +
+      (v.motivo ? ' · ' + esc(v.motivo) : '') + '</p>';
+  }).join('');
+  return '<section class="card card-pad leitura-cartao" aria-labelledby="titLeitura">' +
+    '<div class="card-tit-linha"><h2 id="titLeitura" class="card-tit">Ver a conta</h2>' + estado + '</div>' +
+    '<p class="sub">Abre a app desta pessoa como ela a vê, durante 30 minutos, com a autorização que ela te deu num pedido. Podes experimentar mudanças: ficam só na tua janela e ela não as vê. Pede o motivo, e ela vê o teu nome na lista dela.</p>' +
+    lista +
+    '<button type="button" class="btn lista"' + (l.pode ? comAcao('verContaComoPessoa', [q.id]) : ' disabled aria-describedby="leituraPorque"') + '>Ver a conta como a pessoa</button>' +
+    (l.pode ? '' : '<p class="sub" id="leituraPorque">' + esc(l.porque) + '</p>') +
+    '<h3 class="lbl">Vistas da equipa</h3>' + (vistas || '<p class="sub">Ninguém da equipa viu esta conta.</p>') +
+    '</section>';
+}
+
+// a pessoa da ficha aberta e as autorizações dela, para a janela de «Ver a conta como a pessoa»
+var fichaLeitura = null;
+
+/* Abre a janela de «Ver a conta como a pessoa»: o pedido a que responde,
+   entre os que ela autorizou (o primeiro escolhido; a autorização é desse
+   pedido, KAN-528), e o motivo (obrigatório, como nas ações de conta). Ao
+   confirmar, a janela nova abre-se logo (no gesto, antes de esperar pelo
+   servidor: depois de um await os browsers bloqueiam-na) e só depois vai
+   para o bilhete; se o servidor recusar, fecha-se e o erro fica na janela.
+   Recebe: id — o id da conta; pedidoId (opcional) — só este pedido (o
+   «Ver a conta» do pedido aberto).
+   Devolve: nada — abre a janela. */
+function verContaComoPessoa(id, pedidoId) {
+  var as = fichaLeitura && fichaLeitura.id === id ? fichaLeitura.autorizacoes : [];
+  if (pedidoId) as = as.filter(function (a) { return a.pedidoId === pedidoId; });
+  var opcoes = as.map(function (a) {
+    return { valor: String(a.pedidoId), rotulo: cortarTexto(a.assunto || 'Sem assunto', 60) + ' · até ' + data(a.expiraAt) };
+  });
+  var q = fichaVista && fichaVista.id === id ? fichaVista : { id: id };
+  /* o motivo é o do pedido para ver a conta, que a pessoa leu (KAN-527-7):
+     só se pede aqui quando alguma autorização é de antes dele */
+  var semMotivo = !as.length || as.some(function (a) { return !a.motivo; });
+  formulario('Ver a conta como a pessoa', [
+    { nome: 'pedido', rotulo: 'Pedido a que respondes', tipo: 'escolha', opcoes: opcoes, ajuda: 'Só os pedidos em que a pessoa autorizou.' },
+  ].concat(semMotivo ? [CAMPO_MOTIVO] : []), function (v) {
+    var janela = null;
+    try { janela = window.open('', '_blank'); } catch (e) { janela = null; }
+    if (!janela) return Promise.reject(new Error('O browser bloqueou a janela nova: deixa este endereço abrir janelas e tenta outra vez.'));
+    return enviar('/api/equipa/pessoas/' + encodeURIComponent(id) + '/ver', { motivo: v.motivo, pedidoId: v.pedido || null })
+      .then(function (d) {
+        if (!janela.closed) {
+          try { janela.opener = null; } catch (e) { /* sem acesso: segue */ }
+          janela.location.href = d.url;
+        } else {
+          avisar('Fechaste a janela nova antes de a conta abrir. A vista fica no rasto e fecha sozinha.', 'erro');
+        }
+        if (pedidoId) verPedido(pedidoId); else verPessoa(id);
+      }, function (e) {
+        if (!janela.closed) janela.close();
+        throw e;
+      });
+  }, {
+    texto: 'Abre a app de ' + nomeDe(q) + ' numa janela nova, durante 30 minutos. O que mudares lá fica só nessa janela. Fica no rasto com o motivo e o pedido, e a pessoa vê o teu nome na lista dela.' +
+      (semMotivo ? '' : ' O motivo é o que escreveste ao pedir para ver a conta' + (as.length === 1 ? ': ' + esc(as[0].motivo) + '.' : '.')),
+    botao: 'Abrir a conta',
+  });
+}
+
+/* O bloco «A conta da pessoa» de um pedido aberto (KAN-528): o estado do
+   pedido de autorização num selo (à espera da pessoa, aceite até…,
+   recusado, acabou), «Pedir para ver a conta» quando se pode, ou a frase do
+   porquê, e «Ver a conta» com ela em vigor.
+   Recebe: p — o pedido; c — o d.conta do servidor ({ estado, pedidaAt,
+   pedidaNome, aceiteAt, expiraAt, fimAt, fimMotivo, pode, porque, podeVer });
+   q — a ficha de quem escreveu.
+   Devolve: string HTML com o bloco ('' sem c). */
+function blocoContaDoPedido(p, c, q) {
+  if (!c) return '';
+  var selo = {
+    nenhum: '',
+    pedida: badge('wa', 'À espera da pessoa'),
+    'em-vigor': badge('ok', 'Aceite até ' + data(c.expiraAt)),
+    recusada: badge('dg', 'Recusado'),
+    acabou: badge('', 'Acabou'),
+  }[c.estado] || '';
+  var linha = '';
+  if (c.estado === 'pedida') linha = 'Pedido por ' + esc(c.pedidaNome || 'alguém da equipa') + ' a ' + data(c.pedidaAt) + '. A pessoa recebeu-o na app e por email.';
+  else if (c.estado === 'em-vigor') linha = 'A pessoa autorizou a ' + data(c.aceiteAt) + '. Vale até ' + data(c.expiraAt) + ', ou até o pedido ficar concluído.';
+  else if (c.estado === 'recusada') linha = 'A pessoa recusou a ' + data(c.fimAt) + '. Podes pedir outra vez, se for mesmo preciso.';
+  else if (c.estado === 'acabou') linha = 'Acabou a ' + data(c.fimAt) + ({ removida: ', quando a pessoa removeu a autorização', pedido: ', quando o pedido ficou concluído' }[c.fimMotivo] || '') + '.';
+  else linha = 'Para ver a conta, pede autorização à pessoa: ela recebe o pedido na app e por email, e autoriza ou recusa aqui. Vale enquanto o pedido estiver aberto, até 7 dias.';
+  var botao = '';
+  if (c.podeVer && q && !q.desconhecido) botao = '<button type="button" class="btn"' + comAcao('verContaDoPedido', [q.id, p.id]) + '>Ver a conta</button>';
+  else if (c.pode) botao = '<button type="button" class="btn"' + comAcao('pedirConta', [p.id]) + '>Pedir para ver a conta</button>';
+  // o motivo com que se pediu, que a pessoa leu antes de autorizar (KAN-527-7)
+  var motivo = c.motivo && (c.estado === 'pedida' || c.estado === 'em-vigor') ? '<p class="sub">Motivo: ' + esc(c.motivo) + '</p>' : '';
+  return '<div class="pd-conta"><p><span class="pd-decisao-tit">A conta da pessoa</span> ' + selo + '</p>' +
+    '<p class="sub">' + linha + '</p>' + motivo +
+    (botao ? '<div class="pd-decisao-botoes">' + botao + '</div>'
+      : (c.porque && c.estado !== 'pedida' && c.estado !== 'em-vigor' ? '<p class="sub">' + esc(c.porque) + '</p>' : '')) +
+    '</div>';
+}
+
+/* «Pedir para ver a conta» num pedido aberto: pede o motivo (obrigatório,
+   de 5 a 300 caracteres, KAN-527-7), que a pessoa lê antes de autorizar, na
+   app e no email, e pede no servidor; depois reabre o pedido, com o estado
+   novo. Com ele, o «Ver a conta» deste pedido já não pede motivo.
+   Recebe: id — o id do pedido.
+   Devolve: nada — abre a janela. */
+function pedirConta(id) {
+  formulario('Pedir para ver a conta', [CAMPO_MOTIVO_PEDIDO], function (v) {
+    return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/pedir-conta', { motivo: v.motivo })
+      .then(function () { avisar('Pedido enviado. A pessoa responde no pedido, na app.'); verPedido(id); });
+  }, {
+    texto: 'A pessoa recebe o pedido na app e por email, com o motivo, e autoriza ou recusa neste pedido. Se autorizar, podes ver a conta durante até 7 dias, ou até o pedido ficar concluído. Fica no rasto com o teu nome e o motivo.',
+    botao: 'Pedir',
+  });
+}
+
+// o motivo de pedir para ver a conta: a pessoa lê-o antes de autorizar, e fica no rasto
+var CAMPO_MOTIVO_PEDIDO = {
+  nome: 'motivo', rotulo: 'Para que precisas de ver a conta', tipo: 'area', min: 5, max: 300,
+  exemplo: 'Ex: ver porque a renda de março não aparece nos gráficos', nota: 'mínimo 5 · a pessoa lê-o',
+};
+
+/* «Ver a conta» no pedido aberto, com a autorização dele em vigor: vai buscar
+   a ficha (as autorizações em vigor) e abre a mesma janela da ficha, só com
+   este pedido.
+   Recebe: uid — o id da conta; pedidoId — o id do pedido.
+   Devolve: nada — abre a janela, ou avisa do erro. */
+function verContaDoPedido(uid, pedidoId) {
+  pedir('/api/equipa/pessoas/' + encodeURIComponent(uid)).then(function (d) {
+    fichaLeitura = { id: uid, autorizacoes: (d.leitura && d.leitura.autorizacoes) || [] };
+    fichaVista = d.quem || { id: uid };
+    if (!fichaLeitura.autorizacoes.some(function (a) { return a.pedidoId === pedidoId; })) {
+      avisar('A autorização deste pedido acabou entretanto.', 'erro');
+      verPedido(pedidoId);
+      return;
+    }
+    verContaComoPessoa(uid, pedidoId);
+  }).catch(function (e) { avisar(e.message, 'erro'); });
+}
+
+// corta um texto a n caracteres, com reticências
+// Recebe: s — o texto; n — o máximo.
+// Devolve: o texto cortado.
+function cortarTexto(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 
 /* As ações sobre a conta, cada uma um botão que abre a janela com o motivo
    — é o que daqui a seis meses distingue "porque foi preciso" de "ninguém
@@ -1362,7 +1655,10 @@ var ACOES_CONTA = {
     } },
   email: { titulo: 'Mudar email', botao: 'Mudar email',
     campo: { nome: 'valor', rotulo: 'Email novo', tipo: 'email', exemplo: 'Ex: nome@exemplo.pt' },
-    texto: function (q) { return 'Hoje é ' + (q.email ? '<b>' + esc(q.email) + '</b>' : 'outro') + '. A pessoa passa a entrar com o novo.'; } },
+    texto: function (q) {
+      return 'Hoje é ' + (q.email ? '<b>' + esc(q.email) + '</b>' : 'outro') + '. A pessoa passa a entrar com o novo, que fica por confirmar: ' +
+        'vai uma ligação de confirmação para o novo e um aviso para o antigo, e a app pede a confirmação antes de continuar.';
+    } },
   password: { titulo: 'Definir palavra-passe nova', botao: 'Definir palavra-passe',
     campo: { nome: 'valor', rotulo: 'Palavra-passe nova', tipo: 'password', ajuda: '8 ou mais caracteres, com maiúscula, minúscula, número e símbolo.' },
     texto: function (q) { return 'Para quem ficou trancado fora sem acesso ao email. As sessões abertas de ' + nomeDe(q) + ' terminam todas.'; } },
@@ -2338,7 +2634,8 @@ function verRasto(alvo) {
     if (vez !== rastoVez || seccao !== 'rasto') return;
     var regs = d.registos || [];
     var filtro = '<div class="card rs-filtro"><label class="procura">' + ic('procurar') +
-      '<input id="qRasto" type="search" placeholder="Ex: K4P9ZT2M" aria-label="Filtrar pelo alvo: o id exato de uma conta, de um pedido ou um endereço" value="' +
+      '<input id="qRasto" type="search" placeholder="Ex: K4P9ZT2M" ' +
+      'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Filtrar pelo alvo: o id exato de uma conta, de um pedido ou um endereço" value="' +
       esc(alvo) + '"' + ligarA('enter', 'procurarRasto') + '></label>' +
       (alvo ? chip('Sobre ' + esc(alvo) + ' ' + ic('fechar', 'i-sm'), true, comAcao('ir', ['rasto']))
         : '<span class="sub">Escreve o id exato e carrega em Enter.</span>') + '</div>';
@@ -2519,6 +2816,7 @@ var ACOES_RASTO = {
   'CW.startFromToday': 'Começar a partir de hoje',
   // a confirmação do email (a faixa dos 7 dias e o ecrã depois deles)
   'CW.reenviarConfirmacao': 'Reenviar', 'CW.jaConfirmei': 'Já confirmei', 'CW.sairSemConfirmar': 'Sair', 'CW.pedirAjudaSemConfirmar': 'Pedir ajuda',
+  'CW.protegerNoPortao': 'Terminar as outras sessões ou mudar a palavra-passe',
   // visitas e calendário
   visitModal: 'Adicionar ou editar visita', visView: 'Abrir a visita', visLimparChip: 'Limpar o filtro',
   calNav: 'Mudar de mês', calSel: 'Escolher um dia', calMarcarVisita: 'Marcar visita', calNovoPlaneado: 'Recorrente',
@@ -2551,7 +2849,7 @@ var ACOES_RASTO = {
   tfEditarTarefa: 'Editar a tarefa', tfRemoverTarefa: 'Remover a tarefa', tfNovaSeccao: 'Nova secção',
   tfRemoverSeccao: 'Remover a secção', tfMudarNomeSeccao: 'Mudar o nome da secção',
   // notificações
-  notifModal: 'Abrir as notificações', notifLido: 'Marcar tudo como lido', notifTransfVer: 'Ver',
+  notifModal: 'Abrir as notificações', notifLido: 'Marcar tudo como lido', notifTransfVer: 'Ver', notifContaVer: 'Ver o pedido da equipa para ver a conta',
   notifTransfAceitar: 'Aceitar', notifTransfRecusar: 'Recusar', notifTransfCancelar: 'Cancelar',
   // definições
   addCat: 'Nova categoria', delCat: 'Apagar a categoria', addSub: 'Nova subcategoria', delSub: 'Apagar a subcategoria',
@@ -2572,6 +2870,9 @@ var ACOES_RASTO = {
   'CW.novFechar': 'Continuar', 'CW.atualizarAgora': 'Atualizar agora', fecharFaixaAtualizar: 'Depois',
   'CW.newTicket': 'Novo pedido', 'CW.ticketTipo': 'Escolher o tipo de pedido', 'CW.sendTicket': 'Enviar',
   'CW.ticketsDeNovo': 'Tentar de novo', 'CW.perguntaAbrir': 'Abrir uma pergunta frequente', 'CW.pedidoAbrir': 'Abrir um pedido',
+  'CW.autorizacaoAceitar': 'Autorizar a equipa a ver a conta', 'CW.autorizacaoRecusar': 'Recusar que a equipa veja a conta',
+  'CW.autorizacaoRemover': 'Remover a autorização',
+  'CW.autorizacaoDeNovo': 'Tentar de novo',
   rstResponder: 'Aceitar ou Recusar o rasto', qaEnviar: 'Enviar ticket', qaGravidade: 'Escolher a gravidade',
   qaRemoverImagem: 'Remover a imagem', qaNovoTicket: 'Novo ticket', qaCarregarDeNovo: 'Tentar de novo',
   qaDobrar: 'Abrir ou fechar um ticket', qaAbrirTicket: 'Abrir o ticket', qaRemover: 'Remover', qaReabrir: 'Reabrir',
@@ -2580,6 +2881,9 @@ var ACOES_RASTO = {
   qaComentar: 'Comentar', qaComentariosDeNovo: 'Tentar de novo',
   qaRemoverComentario: 'Remover o meu comentário', qaConfirmarRemoverComentario: 'Remover o comentário', qaIrParaPagina: 'Ir para a página',
   qaRemoverEscolhido: 'Remover um ficheiro a anexar', qaVerAnexo: 'Ver uma imagem anexa', qaAbrirAnexo: 'Descarregar um anexo',
+  qaDiagAlternar: 'Ver os detalhes da ida ao back office',
+  avtResponder: 'Responder à pergunta das notificações',
+  avtMudarNasDefinicoes: 'Ativar, desligar ou tentar outra vez as notificações',
   // os modelos de dados do Lab (cloud/modelos.js)
   mdlAbrir: 'Modelos de dados', mdlOrdenar: 'Ordenar os modelos', mdlCarregar: 'Tentar de novo', mdlUsar: 'Usar um modelo',
   mdlConfirmarUsar: 'Substituir os dados', mdlGuardarNovo: 'Guardar como modelo novo', mdlGravar: 'Guardar modelo',
@@ -3302,6 +3606,218 @@ function rastoDaConta(id) {
   }).catch(function () {});
 }
 
+/* ------------------- a equipa e as chaves de acesso (KAN-514) ------------------- */
+
+// a última resposta da Equipa (os membros, os cargos deste back office), para as janelas
+var equipaVista = null;
+
+/* O nome de quem está numa janela: o nome do membro a negrito, escapado.
+   Recebe: m — o membro (com nome).
+   Devolve: o HTML. */
+function nomeDoMembro(m) { return '<b>' + esc(m && m.nome ? m.nome : 'Este membro') + '</b>'; }
+
+/* Uma chave de acesso numa lista: o aparelho, quando foi criada e a última
+   entrada, como nasceu (o convite de quem, a recuperação), e o botão de a
+   remover (a ação e os valores vêm de quem chama).
+   Recebe: k — a chave ({id, aparelho, criada, usada, como}); acao — o nome da ação
+   de remover; args — os valores dela; marca (opcional) — o HTML de um selo.
+   Devolve: o HTML da linha. */
+function linhaDaChave(k, acao, args, marca) {
+  return '<div class="chave-linha"><span class="chave-txt"><span class="forte quebra">' + ic('chave', 'i-sm') + ' ' + esc(k.aparelho || 'Chave de acesso') + '</span>' +
+    '<span class="sub n">Criada a ' + dia(k.criada) + (k.como ? ' ' + esc(k.como) : '') + ' · ' + (k.usada ? 'última entrada ' + idade(k.usada) : 'ainda sem entradas') + '</span></span>' +
+    (marca || '') + '<button type="button" class="btn sm texto-perigo"' + comAcao(acao, args) + '>Remover</button></div>';
+}
+
+/* «A tua chave de acesso»: as chaves de quem está, o botão de adicionar uma
+   e o de remover cada uma (nunca a única forma de entrar). Quem entra pelo
+   Discord e é master cria aqui a primeira, e com ela o seu membro da equipa
+   (o arranque); os outros pedem um convite ao master. Num aparelho sem chaves
+   de acesso (o WebView da APK) diz onde se cria.
+   Devolve: nada — pinta a secção. */
+function verChave() {
+  aCarregar('A ler as tuas chaves de acesso.');
+  pedir('/api/equipa/chaves').then(function (d) {
+    var chaves = d.chaves || [];
+    var podeAdicionar = d.podeCriar && chavesNoAparelho();
+    var cab = cabecalho('A tua chave de acesso', 'Entras no back office com o desbloqueio do teu aparelho: a impressão digital, o rosto ou o PIN.',
+      podeAdicionar ? '<button type="button" class="btn primary"' + comAcao('adicionarChave') + '>' + ic('mais') + 'Adicionar uma chave de acesso</button>' : '');
+    var aviso = '';
+    if (!chavesNoAparelho()) aviso = '<p class="chave-aviso">Este ecrã não tem chaves de acesso. Abre o back office no browser ou na app instalada para criares uma.</p>';
+    else if (!d.membro && d.podeCriar) aviso = '<p class="chave-aviso">Ainda entras pelo Discord. Com a tua chave de acesso passas a entrar sem ele, e os cargos da equipa passam a viver aqui, na secção Equipa.</p>';
+    else if (!d.podeCriar) aviso = '<p class="chave-aviso">Ainda não és membro da equipa no back office. Pede um convite ao master.</p>';
+    var lista = chaves.length
+      ? chaves.map(function (k) {
+        return linhaDaChave(k, 'removerMinhaChave', [k.id, k.aparelho || ''], k.id === d.chaveDaSessao ? badge('ac', 'Esta sessão') : '');
+      }).join('')
+      : '<div class="card-pe">' + vazioHtml('Ainda não tens chaves de acesso.', d.podeCriar ? 'Adiciona uma neste aparelho.' : '') + '</div>';
+    el('conteudo').innerHTML = cab + aviso + '<section class="card" aria-labelledby="titChaves"><div class="card-cab"><div class="card-cab-txt">' +
+      '<h2 id="titChaves" class="card-tit">As tuas chaves</h2><p class="sub">Uma por aparelho. Remove a de um aparelho que já não usas.</p></div></div>' +
+      lista + '</section>';
+  }).catch(falha);
+}
+
+/* Adiciona uma chave de acesso neste aparelho: pede as opções ao servidor,
+   cria a chave com o navigator.credentials e manda a resposta, que o
+   servidor confere.
+   Devolve: nada — avisa e volta a pintar a secção. */
+function adicionarChave() {
+  enviar('/api/equipa/chaves/opcoes').then(function (j) { return criarChaveNoAparelho(j.opcoes); })
+    .then(function (r) { return enviar('/api/equipa/chaves', { resposta: r }); })
+    .then(function () { avisar('Chave de acesso adicionada.'); if (seccao === 'chave') verChave(); })
+    .catch(function (e) { avisar(erroDaChave(e), 'erro'); });
+}
+
+/* Remove uma chave tua, depois de o confirmar na janela. O servidor recusa a
+   única forma de entrar.
+   Recebe: id — o id da chave; aparelho — o nome dela, para a janela.
+   Devolve: nada — abre a janela. */
+function removerMinhaChave(id, aparelho) {
+  formulario('Remover esta chave de acesso?', [], function () {
+    return enviar('/api/equipa/chaves/' + encodeURIComponent(id) + '/remover').then(function () {
+      avisar('Chave de acesso removida.');
+      verChave();
+    });
+  }, { texto: 'Deixas de entrar com <b>' + esc(aparelho || 'esta chave') + '</b>. Se entraste com ela, a sessão termina.', botao: 'Remover', perigo: true });
+}
+
+/* A secção Equipa, só do master: quem entra no back office, com que cargos e
+   com que chaves; o Convidar, e em cada membro mudar os cargos, convidar
+   outra vez (a recuperação de quem não é master) e remover. Diz quando a
+   recuperação por email do master não está configurada.
+   Devolve: nada — pinta a secção. */
+function verEquipa() {
+  aCarregar('A ler a equipa.');
+  pedir('/api/equipa/membros').then(function (d) {
+    equipaVista = d;
+    var cab = cabecalho('Equipa', 'Quem entra no back office, com que cargos e com que chaves de acesso. Só tu, o master, mexes aqui.',
+      '<button type="button" class="btn primary"' + comAcao('convidarMembro') + '>' + ic('mais') + 'Convidar</button>');
+    var rec = d.recuperacao ? '' : '<p class="chave-aviso">A recuperação por email não está configurada. Sem ela, quem perder todas as chaves de acesso só volta a entrar pelo Discord. Falta o segredo EQUIPA_RECUPERACAO_EMAIL no GitHub.</p>';
+    var membros = d.membros || [];
+    el('conteudo').innerHTML = cab + rec + (!membros.length
+      ? vazioHtml('Ainda não há ninguém na equipa do back office.', 'Cria a tua chave de acesso em «A tua chave de acesso», e convida os outros aqui.')
+      : membros.map(function (m) { return cartaoDoMembro(m, d.eu); }).join(''));
+  }).catch(falha);
+}
+
+/* O cartão de um membro: o nome, os cargos, os selos (tu, Discord, convite
+   por usar), as chaves e as ações.
+   Recebe: m — o membro (de /api/equipa/membros); euId — o id do membro de quem está.
+   Devolve: o HTML do cartão. */
+function cartaoDoMembro(m, euId) {
+  var selos = (m.papeis || []).map(function (p) { return badge('ac', esc(p)); }).join('') +
+    (m.id === euId ? badge('', 'Tu') : '') + (m.discord ? badge('', 'Discord') : '') +
+    (m.convite ? badge('wa', 'Convite por usar até ' + data(m.convite.expira)) : '');
+  var chaves = (m.chaves || []).length
+    ? m.chaves.map(function (k) { return linhaDaChave(k, 'removerChaveDoMembro', [m.id, k.id, k.aparelho || '']); }).join('')
+    : '<p class="sub card-pe">Ainda sem chaves de acesso.</p>';
+  return '<section class="card membro-cartao" aria-label="' + esc(m.nome) + '"><div class="card-cab"><div class="card-cab-txt">' +
+    '<h2 class="card-tit">' + esc(m.nome) + '</h2><div class="chips">' + selos + '</div></div></div>' + chaves +
+    '<div class="card-nota chips"><button type="button" class="btn sm"' + comAcao('mudarCargos', [m.id]) + '>Mudar os cargos</button>' +
+    '<button type="button" class="btn sm"' + comAcao('convidarOutraVez', [m.id]) + '>Convidar outra vez</button>' +
+    '<button type="button" class="btn sm texto-perigo"' + comAcao('removerMembro', [m.id]) + '>Remover</button></div></section>';
+}
+
+/* O membro da última Equipa pintada, pelo id.
+   Recebe: id.
+   Devolve: o membro, ou null. */
+function membroVisto(id) {
+  var l = (equipaVista && equipaVista.membros) || [];
+  for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
+  return null;
+}
+
+/* Mostra a ligação de um convite, uma vez, para o master a copiar e mandar.
+   Recebe: nome — a quem é; ligacao — o URL; expira — até quando vale (ms).
+   Devolve: nada — abre a janela. */
+function mostrarLigacao(nome, ligacao, expira) {
+  formulario('Ligação do convite', [], function () { return copiarTexto(ligacao); }, {
+    texto: 'Manda esta ligação a <b>' + esc(nome) + '</b>. Vale até ' + data(expira) + ' e serve uma vez: cria a chave de acesso e entra. Só a vês agora.' +
+      '<span class="ligacao-convite">' + esc(ligacao) + '</span>',
+    botao: 'Copiar a ligação', cancelar: 'Fechar',
+  });
+}
+
+/* Copia um texto para a área de transferência e diz que copiou.
+   Recebe: t — o texto.
+   Devolve: promessa que rejeita quando o browser não deixa (o erro fica na janela). */
+function copiarTexto(t) {
+  if (!navigator.clipboard || !navigator.clipboard.writeText) return Promise.reject(new Error('Este browser não deixa copiar: seleciona a ligação e copia-a à mão.'));
+  return navigator.clipboard.writeText(t).then(function () { avisar('Ligação copiada.'); });
+}
+
+/* Convidar alguém para a equipa: o nome e os cargos (os deste back office),
+   e a ligação para copiar.
+   Devolve: nada — abre a janela. */
+function convidarMembro() {
+  var cargos = (equipaVista && equipaVista.cargos) || [];
+  formulario('Convidar para a equipa', [
+    { nome: 'nome', rotulo: 'Nome', exemplo: 'Ex: Ana Costa', max: 80 },
+    { nome: 'cargos', rotulo: 'Cargos', tipo: 'cargos', opcoes: cargos, marcados: [] },
+  ], function (v) {
+    return enviar('/api/equipa/membros', { nome: v.nome, cargos: v.cargos }).then(function (r) {
+      verEquipa();
+      setTimeout(function () { mostrarLigacao(r.membro.nome, r.ligacao, r.expira); }, 0);
+    });
+  }, { texto: 'A ligação vale 24 horas e serve uma vez. Quem a abre cria a chave de acesso dele e entra com estes cargos.', botao: 'Criar o convite' });
+}
+
+/* Um convite novo para quem já é membro (perdeu as chaves, ou o primeiro
+   expirou): os convites por usar deixam de servir.
+   Recebe: id — o membro.
+   Devolve: nada — abre a janela. */
+function convidarOutraVez(id) {
+  var m = membroVisto(id);
+  formulario('Convidar outra vez?', [], function () {
+    return enviar('/api/equipa/membros/' + id + '/convite').then(function (r) {
+      verEquipa();
+      setTimeout(function () { mostrarLigacao(m ? m.nome : '', r.ligacao, r.expira); }, 0);
+    });
+  }, { texto: 'Cria uma ligação nova para ' + nomeDoMembro(m) + ' criar uma chave de acesso. As chaves que já tem continuam a funcionar.', botao: 'Criar o convite' });
+}
+
+/* Muda os cargos de um membro, com o motivo. O último master não perde o cargo.
+   Recebe: id — o membro.
+   Devolve: nada — abre a janela. */
+function mudarCargos(id) {
+  var m = membroVisto(id);
+  formulario('Mudar os cargos', [
+    { nome: 'cargos', rotulo: 'Cargos', tipo: 'cargos', opcoes: (equipaVista && equipaVista.cargos) || [], marcados: m ? m.papeis : [] },
+    CAMPO_MOTIVO,
+  ], function (v) {
+    return enviar('/api/equipa/membros/' + id + '/cargos', { cargos: v.cargos, motivo: v.motivo }).then(function () {
+      avisar('Cargos mudados. As sessões abertas seguem-nos no pedido seguinte.');
+      verEquipa();
+    });
+  }, { texto: 'Os cargos de ' + nomeDoMembro(m) + ' neste back office.', botao: 'Mudar' });
+}
+
+/* Remove um membro da equipa, com o motivo: as sessões terminam e as chaves
+   saem. O último master não se remove.
+   Recebe: id — o membro.
+   Devolve: nada — abre a janela. */
+function removerMembro(id) {
+  var m = membroVisto(id);
+  formulario('Remover da equipa?', [CAMPO_MOTIVO], function (v) {
+    return enviar('/api/equipa/membros/' + id + '/remover', { motivo: v.motivo }).then(function () {
+      avisar('Removido da equipa.');
+      verEquipa();
+    });
+  }, { texto: nomeDoMembro(m) + ' deixa de entrar no back office: as sessões terminam já e as chaves de acesso são removidas.', botao: 'Remover', perigo: true });
+}
+
+/* Remove uma chave de acesso de um membro, com o motivo.
+   Recebe: id — o membro; chave — o id da chave; aparelho — o nome dela.
+   Devolve: nada — abre a janela. */
+function removerChaveDoMembro(id, chave, aparelho) {
+  var m = membroVisto(id);
+  formulario('Remover esta chave de acesso?', [CAMPO_MOTIVO], function (v) {
+    return enviar('/api/equipa/membros/' + id + '/chaves/' + encodeURIComponent(chave) + '/remover', { motivo: v.motivo }).then(function () {
+      avisar('Chave de acesso removida.');
+      verEquipa();
+    });
+  }, { texto: nomeDoMembro(m) + ' deixa de entrar com <b>' + esc(aparelho || 'esta chave') + '</b>.', botao: 'Remover', perigo: true });
+}
+
 /* -------------------------------- as ações ------------------------------- */
 
 // os quatro botões da sessão de teste: [comDados, manter, limpar] do sessaoTeste
@@ -3334,6 +3850,9 @@ var ACOES = {
   criarConta: function () { criarConta(); },
   verPessoa: function (d) { verPessoa(d.arg); },
   acaoConta: function (d) { acaoConta(d.arg, d.arg2); },
+  verContaComoPessoa: function (d) { verContaComoPessoa(d.arg); },
+  verContaDoPedido: function (d) { verContaDoPedido(d.arg, d.arg2); },
+  pedirConta: function (d) { pedirConta(d.arg); },
   mudarServico: function (d) { mudarServico(d.arg, d.arg2, d.arg3 === 'ligar'); },
   confirmarServico: function (d) { mudarServico(d.arg, d.arg2, false, true); },
   cancelarServico: function () { var a = el('svAviso'); if (a) a.remove(); },
@@ -3367,6 +3886,14 @@ var ACOES = {
     else ir('kanban');
   },
   recarregar: function () { location.reload(); },
+  // a equipa e as chaves de acesso (KAN-514)
+  adicionarChave: function () { adicionarChave(); },
+  removerMinhaChave: function (d) { removerMinhaChave(d.arg, d.arg2); },
+  convidarMembro: function () { convidarMembro(); },
+  convidarOutraVez: function (d) { convidarOutraVez(d.arg); },
+  mudarCargos: function (d) { mudarCargos(d.arg); },
+  removerMembro: function (d) { removerMembro(d.arg); },
+  removerChaveDoMembro: function (d) { removerChaveDoMembro(d.arg, d.arg2, d.arg3); },
 };
 
 /* Corre a ação do elemento mais próximo do alvo do evento que tenha o
@@ -3648,4 +4175,4 @@ function arrancar() {
    corre o documento ainda está a ler-se (readyState 'loading') e o evento
    ainda não disparou; noutro caso (o guião injetado depois) arranca logo. */
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar);
-else arrancar();`;
+else arrancar();` + CLIENTE_CHAVES;

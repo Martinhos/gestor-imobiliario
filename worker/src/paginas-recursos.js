@@ -34,14 +34,21 @@ const RECURSOS = {
   '/paginas/guias-pesquisa.js': { tipo: JS, texto: async () => (await import('./guias/pesquisa-cliente.js')).GUIAO_PESQUISA_GUIAS },
   '/paginas/guias.json': { tipo: JSON_, texto: async () => (await import('./guias/pesquisa-cliente.js')).indiceEmJson() },
   '/paginas/teste.css': { tipo: CSS, texto: async () => (await import('./teste.js')).CSS_TESTE },
+  // a página do bilhete da vista só de leitura da equipa (leitura.js, KAN-527): de quem ainda não entrou
+  '/paginas/leitura.css': { tipo: CSS, texto: async () => (await import('./leitura.js')).CSS_LEITURA },
   // o ecrã de entrada da equipa também o usa, e esse é de quem ainda não entrou
   '/equipa/estilos.css': { tipo: CSS, texto: async () => (await import('./equipa-vista.js')).CSS_EQUIPA },
   '/equipa/guiao.js': { tipo: JS, sessao: true, texto: async () => (await import('./equipa-guiao.js')).GUIAO },
+  // a passagem da app de teste para o back office (equipa-vista.js:paginaEntrada): de quem ainda não entrou
+  '/equipa/entrar.js': { tipo: JS, texto: async () => (await import('./equipa-vista.js')).GUIAO_ENTRADA },
   /* o kanban da equipa (equipa-kanban.js): a página só os pede fora de
      produção, mas servem-se na mesma sem ENV_NAME — o guião só com sessão de
      equipa, como o principal; o CSS a toda a gente, como o estilos.css */
   '/equipa/kanban.css': { tipo: CSS, texto: async () => (await import('./equipa-kanban.js')).CSS_KANBAN },
   '/equipa/kanban.js': { tipo: JS, sessao: true, texto: async () => (await import('./equipa-kanban.js')).GUIAO_KANBAN },
+  // os objetivos e os roadmaps (equipa-objetivos.js): como o kanban, só pedidos fora de produção
+  '/equipa/objetivos.css': { tipo: CSS, texto: async () => (await import('./equipa-objetivos.js')).CSS_OBJETIVOS },
+  '/equipa/objetivos.js': { tipo: JS, sessao: true, texto: async () => (await import('./equipa-objetivos.js')).GUIAO_OBJETIVOS },
   '/equipa/docs.css': { tipo: CSS, sessao: true, texto: async () => (await import('./docs-vista.js')).CSS_DOCS },
   '/equipa/docs.js': { tipo: JS, sessao: true, texto: async () => (await import('./docs-vista.js')).GUIAO_DOCS },
 };

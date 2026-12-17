@@ -179,9 +179,11 @@ var QA_DESLIZE_NAO_ROUBA = 'input,textarea,select,[contenteditable]:not([content
 
 /* A pílula existe aqui? Só fora de produção — o CW.ambiente chega do
    servidor depois do arranque (cloud/guia.js) e até lá vale 'producao' — e
-   com sessão, porque as rotas a pedem.
+   com sessão, porque as rotas a pedem. Nunca na vista só de leitura da
+   equipa (app/leitura.js): não é o que a pessoa vê, e o Lab escreve.
    Devolve: true ou false. */
 function qaDeveExistir() {
+  if (window.CW_LEITURA) return false;
   return !!(window.CW && CW.ambiente && CW.ambiente !== 'producao' && CW.user);
 }
 
@@ -265,8 +267,9 @@ function qaHtmlPilula(n, comEtiqueta) {
 
 /* As opções do menu da pílula, conforme o sítio (qaLugar). Começa sempre
    pela secção «Tickets» (o título e «Novo ticket», «Ver tickets») e pelos
-   «Modelos de dados» (cloud/modelos.js:mdlAbrir; KAN-167), separados das idas
-   por um traço:
+   «Modelos de dados» (cloud/modelos.js:mdlAbrir; KAN-167), separados das
+   idas por um traço. O «Email por confirmar» (KAN-537) não é um botão daqui:
+   é um modelo de dados (decisão do Martinho, 2026-12-16):
    - na app: «Novo ticket», «Ver tickets», «Ver a montra» e «Back office»;
    - nas páginas públicas (a montra e o guia): «Novo ticket», «Ver tickets»,
      «Voltar à app» e «Back office»;
@@ -278,10 +281,16 @@ function qaHtmlPilula(n, comEtiqueta) {
    com a sessão de uma conta de teste: a APK de dev não tem barra de
    endereços, e as ligações do /test abrem nela, não no browser — sem estas
    opções não havia como andar entre a app, a montra e o back office no
-   telemóvel. No back office, quem entrou pela sessão de teste
-   (equipa.js:entrarPelaSessaoDeTeste) tem o cookie dela e passa a porta do
-   dev; quem entrou pelo /entrar do Discord, sem ela, levaria o 404 da
-   porta, e então o menu fica só com os tickets e os modelos.
+   telemóvel. No back office, quem veio da app de teste
+   (equipa.js:entrarPelaSessaoDeTeste) tem lá o cookie dela e passa a porta
+   do dev; quem entrou pelo /entrar do Discord, sem ela, levaria o 404 da
+   porta, e então o menu fica só com os tickets e os modelos. O back office
+   vive noutro host (KAN-467): as idas de lá levam a origem da app à frente
+   (qaOrigemDaApp). Na app dentro da APK 34.0 ou mais nova, o menu acaba no
+   lugar do diagnóstico da última ida ao back office (KAN-512-2), escondido
+   enquanto a ida abriu a app da equipa: só aparece quando não abriu, numa
+   frase curta, com «Ver os detalhes» para a linha inteira
+   (qaPintarDiagnostico, KAN-537-3).
    Recebe: n — quantos tickets por concluir (null se ainda não se sabe).
    Devolve: o HTML (texto). */
 function qaHtmlMenu(n) {
@@ -295,7 +304,71 @@ function qaHtmlMenu(n) {
     '<button type="button" class="qa-menu-ver" data-toca="camada" data-click="closePops();qaVerTickets()">' + ic('lista', 17) + ' ' + esc(qaRotuloVer(n)) + '</button>' +
     '<div class="sdiv" aria-hidden="true"></div>' +
     '<button type="button" class="qa-menu-modelos" data-toca="camada" data-click="closePops();mdlAbrir()">' + ic('frasco', 17) + ' Modelos de dados</button>' +
-    (idas ? '<div class="sdiv" aria-hidden="true"></div>' + idas : '');
+    (idas ? '<div class="sdiv" aria-hidden="true"></div>' + idas : '') +
+    (lugar === 'app' && qaDiagnosticoDaApk() !== null ? '<div class="qa-menu-diag-caixa" hidden>' +
+      '<p class="qa-menu-diag qa-menu-diag-frase"></p>' +
+      '<button type="button" class="qa-menu-diag-ver" aria-expanded="false" data-toca="camada" data-click="qaDiagAlternar()">' + ic('info', 17) + ' Ver os detalhes</button>' +
+      '<p class="qa-menu-diag qa-menu-diag-linha" hidden></p></div>' : '');
+}
+
+/* A linha do diagnóstico da última ida ao back office, que a APK de dev
+   guarda (MainActivity.linhaDoDiagnostico, APK 34.0, KAN-512-2): que apps
+   declaram o host da equipa, quem as instalou e o que a APK fez. Lê-se
+   pela ponte e fica no telemóvel: nada vai para o servidor. A APK de
+   produção devolve-a sempre vazia.
+   Devolve: o texto ('' sem ida ou na de produção), ou null fora da APK
+   34.0 ou mais nova. */
+function qaDiagnosticoDaApk() {
+  var A = typeof window !== 'undefined' ? window.Android : null;
+  if (!A || typeof A.diagnosticoBackOffice !== 'function') return null;
+  try { return String(A.diagnosticoBackOffice() || '').slice(0, 600); } catch (e) { return ''; }
+}
+
+/* A frase curta do diagnóstico (KAN-537-3): a linha da APK acaba no que
+   ela fez (MainActivity.java:abrirNaAppDaEquipa). Quando abriu a app da
+   equipa («abri a app…»), correu bem e não se diz nada; quando a entregou ao
+   browser ou ficou na WebView, diz-se numa frase, e a linha inteira fica nos
+   detalhes.
+   Recebe: t — a linha da APK (texto).
+   Devolve: a frase (texto), ou '' quando a ida abriu a app (ou sem linha). */
+function qaResumoDoDiagnostico(t) {
+  var s = String(t || '');
+  if (!s || /abri a app/i.test(s)) return '';
+  if (/entreguei ao/i.test(s)) return 'Back office: abriu no browser.';
+  if (/fiquei na APK/i.test(s)) return 'Back office: ficou na APK.';
+  return 'Back office: não abriu a app da equipa.';
+}
+
+/* Escreve o diagnóstico no menu da pílula, ao abrir (a ida ao back office
+   foi depois de a pílula nascer): a frase curta e, fechada, a linha inteira
+   (só texto, para se poder copiar). Sem frase, a caixa fica escondida.
+   Devolve: nada. */
+function qaPintarDiagnostico() {
+  var el = qaPil && typeof qaPil.querySelector === 'function' ? qaPil.querySelector('.qa-menu-diag-caixa') : null;
+  if (!el) return;
+  var t = qaDiagnosticoDaApk();
+  var frase = qaResumoDoDiagnostico(t);
+  var f = el.querySelector('.qa-menu-diag-frase');
+  var l = el.querySelector('.qa-menu-diag-linha');
+  var b = el.querySelector('.qa-menu-diag-ver');
+  if (f) f.textContent = frase;
+  if (l) { l.textContent = frase ? 'Última ida ao back office: ' + t : ''; l.setAttribute('hidden', ''); }
+  if (b) b.setAttribute('aria-expanded', 'false');
+  if (frase) el.removeAttribute('hidden'); else el.setAttribute('hidden', '');
+}
+
+/* O «Ver os detalhes» do diagnóstico: mostra ou esconde a linha inteira,
+   sem fechar o menu.
+   Devolve: nada. */
+function qaDiagAlternar() {
+  var el = qaPil && typeof qaPil.querySelector === 'function' ? qaPil.querySelector('.qa-menu-diag-caixa') : null;
+  if (!el) return;
+  var l = el.querySelector('.qa-menu-diag-linha');
+  var b = el.querySelector('.qa-menu-diag-ver');
+  if (!l) return;
+  var abrir = l.hasAttribute('hidden');
+  if (abrir) l.removeAttribute('hidden'); else l.setAttribute('hidden', '');
+  if (b) b.setAttribute('aria-expanded', abrir ? 'true' : 'false');
 }
 
 /* Onde está a pílula. A camada do worker (worker/src/equipa-qa.js) define,
@@ -314,22 +387,40 @@ function qaNaEquipa() {
   return qaLugar() === 'equipa';
 }
 
+/* A origem da app para as idas que saem do back office: lá a pílula vive
+   noutro host (o da equipa, KAN-467), e os caminhos da app e das páginas
+   (o «/», o «/montra», os guias) não existem nele. O worker manda-a nos
+   dados da pílula (QA_EQUIPA.appUrl, equipa-vista.js:htmlDoQa); na app e
+   nas páginas os caminhos ficam como estão.
+   Devolve: a origem ('https://dev.rendorium.com'), ou '' fora do back office ou sem ela. */
+function qaOrigemDaApp() {
+  if (qaLugar() !== 'equipa' || !QA_EQUIPA || typeof QA_EQUIPA.appUrl !== 'string') return '';
+  return /^https?:\/\/[^\/\s]+$/.test(QA_EQUIPA.appUrl) ? QA_EQUIPA.appUrl : '';
+}
+
 /* Vai para a montra (e daí para os guias) neste separador — na APK de dev,
    no mesmo WebView, que leva o cookie da sessão de teste. O «voltar» do
    telemóvel ou do browser regressa à app.
    Devolve: nada. */
 function qaVerMontra() {
-  location.href = '/montra';
+  location.href = qaOrigemDaApp() + '/montra';
 }
 
-/* Das páginas públicas, volta à app (o / do dev), neste separador.
+/* Das páginas públicas (ou do back office), volta à app (o / do dev), neste separador.
    Devolve: nada. */
 function qaVoltarApp() {
-  location.href = '/';
+  location.href = qaOrigemDaApp() + '/';
 }
 
-/* Vai para o back office (/equipa), neste separador. Lá a sessão é a da
-   equipa, pelo Discord: sem ela, o /equipa diz como se entra.
+/* Vai para o back office (/equipa), neste separador. O /equipa da app leva
+   ao host da equipa (no dev, com a sessão de teste, já com a sessão de
+   equipa: equipa.js:entrarPelaSessaoDeTeste); sem sessão, o back office diz
+   como se entra. Com a app do back office instalada (a PWA, KAN-512), é o
+   303 para o host da equipa que a abre: na APK 33.0 a MainActivity entrega-o
+   a ela antes de o carregar (MainActivity.abrirNaAppDaEquipa), e no browser
+   é ele que decide, numa navegação deste separador com o toque (um
+   window.open abria um separador novo, com mais uma janela a fechar). As
+   APK anteriores abrem o back office lá dentro.
    Devolve: nada. */
 function qaBackOffice() {
   location.href = '/equipa';
@@ -699,7 +790,8 @@ function qaAoMudarTamanho() {
 
 /* Depois do menuOpen: se o menu ficou aberto, guarda o ecrã de agora (o que
    vai com um ticket novo), marca para o CSS quando o menu se virou para cima
-   (a origem da entrada), e pede o número por concluir.
+   (a origem da entrada), escreve a linha do diagnóstico da APK de dev
+   (qaPintarDiagnostico) e pede o número por concluir.
    Recebe: e — o evento do clique (detail 0 quando veio do teclado).
    Devolve: nada. */
 function qaMenuAbriu(e) {
@@ -708,6 +800,7 @@ function qaMenuAbriu(e) {
   if (e && e.detail === 0) qaPonteiro = 'teclado';
   qaContextoGuardado = qaContexto();
   try { if (m.style && m.style.bottom) m.setAttribute('data-cima', ''); else m.removeAttribute('data-cima'); } catch (x) {}
+  qaPintarDiagnostico();
   qaCarregar();
 }
 
@@ -927,7 +1020,8 @@ function qaHtmlIr(t) {
 
 /* «Ir para a página»: fecha as janelas e vai ao sítio do ticket. Na app,
    para um ecrã da app, sem sair dela (qaIrNaApp); de resto, pelo endereço
-   (qaNavegar): a app (/), a página pública, o back office com a secção.
+   (qaNavegar): a app (/), a página pública, o back office com a secção —
+   do back office, a app e as páginas levam a origem da app (qaOrigemDaApp).
    Um formulário por guardar por baixo pergunta antes, como o X da app
    (componentes.js:fecharTodas), e então fica-se.
    Recebe: id — o id do ticket.
@@ -938,7 +1032,7 @@ function qaIrParaPagina(id) {
   if (!d) { toast('Este ticket não diz de que página fala.'); return false; }
   if (!qaFecharParaIr()) return false;
   if (d.lugar === 'app' && qaLugar() === 'app') return qaIrNaApp(d);
-  qaNavegar(d.url);
+  qaNavegar(d.lugar === 'equipa' ? d.url : qaOrigemDaApp() + d.url);
   return true;
 }
 
@@ -1712,7 +1806,7 @@ function qaCarregar() {
     qaLista.falhou = false;
     qaLista.tickets = (r && Array.isArray(r.tickets) ? r.tickets : []).filter(function (t) { return t && typeof t === 'object' && t.id; });
     qaLista.colunas = qaColunasDe(r && r.colunas);
-    qaAbertos = qaSeccoes(qaLista.tickets).abertos.length;
+    qaAbertos = qaContarAbertos(qaLista.tickets);
     qaPintarNumero();
     qaPintarLista();
     return true;
@@ -1752,20 +1846,23 @@ function qaNomeDaPrioridade(p) {
 
 /* As colunas do kanban que vieram do servidor, validadas: só as que têm um
    id com a forma de um id de coluna (QA_ID_COLUNA), sem repetidas, com o nome
-   (o id, se vier sem nome) e o fim como true ou false. Sem nenhuma que se
+   (o id, se vier sem nome), o fim como true ou false e o deFora (quantos
+   cartões da coluna o teto do servidor deixou fora da lista, KAN-539: um
+   inteiro de 0 para cima; 0 quando não vem). Sem nenhuma que se
    aproveite (um servidor de antes da 0029, ou uma resposta estragada), as de
    omissão.
    Recebe: cs — o que veio em r.colunas (pode não ser uma lista).
-   Devolve: a lista [{id, nome, fim}] (nova). */
+   Devolve: a lista [{id, nome, fim, deFora}] (nova). */
 function qaColunasDe(cs) {
   var vistas = {}, r = [];
   (Array.isArray(cs) ? cs : []).forEach(function (c) {
     if (!c || typeof c !== 'object' || typeof c.id !== 'string' || !QA_ID_COLUNA.test(c.id) || vistas[c.id]) return;
     vistas[c.id] = true;
     var nome = typeof c.nome === 'string' && c.nome.trim() ? c.nome.trim() : c.id;
-    r.push({ id: c.id, nome: nome, fim: c.fim === true || c.fim === 1 });
+    var fora = Math.floor(Number(c.deFora));
+    r.push({ id: c.id, nome: nome, fim: c.fim === true || c.fim === 1, deFora: fora > 0 ? fora : 0 });
   });
-  return r.length ? r : QA_COLUNAS_OMISSAO.map(function (c) { return { id: c.id, nome: c.nome, fim: c.fim }; });
+  return r.length ? r : QA_COLUNAS_OMISSAO.map(function (c) { return { id: c.id, nome: c.nome, fim: c.fim, deFora: 0 }; });
 }
 
 /* As colunas do kanban de agora: as da última resposta do servidor, ou as de
@@ -1811,6 +1908,16 @@ function qaColunaPorConcluir(id) {
   return id !== QA_COL_PRODUCAO;
 }
 
+/* Quantos tickets estão por concluir (o número da pílula): os da lista
+   fora de Produção (qaSeccoes) e os que o teto do servidor deixou fora da
+   lista nessas colunas (o deFora, KAN-539).
+   Recebe: ts — os itens da API.
+   Devolve: o número. */
+function qaContarAbertos(ts) {
+  var sc = qaSeccoes(ts);
+  return sc.seccoes.reduce(function (n, s) { return n + (qaColunaPorConcluir(s.id) ? s.deFora : 0); }, sc.abertos.length);
+}
+
 /* Os tickets arrumados pelas colunas do kanban, uma secção por coluna pela
    ordem do quadro (qaColunas), e no fim uma por cada status que não é uma
    coluna conhecida (com o próprio id como nome: o ticket nunca se perde).
@@ -1822,7 +1929,7 @@ function qaColunaPorConcluir(id) {
    subtickets dele (qaHtmlGrupoDoPai), e não conta nas secções nem no número
    da pílula — contam os subtickets.
    Recebe: ts — os itens da API (os cartões do kanban fora de Produção).
-   Devolve: {seccoes: [{id, nome, fim, conhecida, ts}], abertos} (arrays
+   Devolve: {seccoes: [{id, nome, fim, conhecida, ts, deFora}], abertos} (arrays
    novos; abertos são os por concluir — os de todas as colunas menos
    Produção, pela ordem das secções). */
 function qaSeccoes(ts) {
@@ -1834,14 +1941,14 @@ function qaSeccoes(ts) {
   var porResolucao = function (a, b) {
     return (Number(b.resolved_at || b.updated_at) || 0) - (Number(a.resolved_at || a.updated_at) || 0);
   };
-  var seccoes = qaColunas().map(function (c) { return { id: c.id, nome: c.nome, fim: !!c.fim, conhecida: true, ts: [] }; });
+  var seccoes = qaColunas().map(function (c) { return { id: c.id, nome: c.nome, fim: !!c.fim, conhecida: true, ts: [], deFora: c.deFora > 0 ? c.deFora : 0 }; });
   var porId = {};
   seccoes.forEach(function (s) { porId[s.id] = s; });
   lista.forEach(function (t) {
     if (qaEPaiVirtual(t)) return;
     var id = String(t.status == null ? '' : t.status);
     if (!Object.prototype.hasOwnProperty.call(porId, id)) {
-      porId[id] = { id: id, nome: id || 'Sem coluna', fim: false, conhecida: false, ts: [] };
+      porId[id] = { id: id, nome: id || 'Sem coluna', fim: false, conhecida: false, ts: [], deFora: 0 };
       seccoes.push(porId[id]);
     }
     porId[id].ts.push(t);
@@ -1981,7 +2088,9 @@ function qaVerTickets() {
    da coluna e quantos tem, cada uma uma secção que abre e fecha
    (qaHtmlDobra; por nascença a Para depois recolhida). A fazer
    está sempre à vista, mesmo vazia, e em grupos por prioridade; as outras
-   só quando têm tickets. Com tickets já mostrados e uma atualização
+   só quando têm tickets. Uma coluna com mais cartões do que o teto do
+   servidor conta-os todos no número e diz no fim quantos só se veem no
+   kanban (qaHtmlDeFora, KAN-539). Com tickets já mostrados e uma atualização
    falhada, diz que é o que havia.
    Devolve: o HTML (texto). */
 function qaHtmlLista() {
@@ -2002,8 +2111,21 @@ function qaHtmlLista() {
     var corpo = novos
       ? (s.ts.length ? qaHtmlGrupos(s.ts) : '<p class="hint">Nenhum ticket novo.</p>')
       : qaHtmlBlocos(qaBlocos(s.ts));
-    return qaHtmlDobra(s.id, 'h3', '<span class="qa-dobra-nome">' + esc(s.nome) + '</span><span class="qa-sec-n">' + s.ts.length + '</span>', corpo);
+    return qaHtmlDobra(s.id, 'h3', '<span class="qa-dobra-nome">' + esc(s.nome) + '</span><span class="qa-sec-n">' + (s.ts.length + s.deFora) + '</span>', corpo + qaHtmlDeFora(s.deFora));
   }).join('') + '</div>';
+}
+
+/* A linha do fim de uma secção cortada pelo teto do servidor (KAN-539):
+   quantos cartões da coluna não vieram na lista. Os que ficam de fora são
+   os últimos pela ordem da coluna (a prioridade mais baixa, os mais
+   antigos).
+   Recebe: n — o deFora da secção.
+   Devolve: o HTML (texto; vazio sem nenhum de fora). */
+function qaHtmlDeFora(n) {
+  if (!(n > 0)) return '';
+  return '<p class="hint qa-de-fora">' + (n === 1
+    ? 'Há mais um ticket nesta coluna, que só se vê no kanban.'
+    : 'Há mais ' + n + ' tickets nesta coluna, que só se veem no kanban.') + '</p>';
 }
 
 /* Os de A fazer em grupos pela prioridade do cartão (Mais alta a Mais
@@ -2332,12 +2454,15 @@ function qaLigacoesDoTexto(texto) {
 /* Um pedaço de texto em HTML, escapado, com as ligações (qaLigacoesDoTexto)
    em <a class="qa-ligacao">: um caminho da app no mesmo separador (como o
    «Ver a montra»), um endereço de fora num separador novo, sem o Referer.
+   No back office, um caminho que não é do back office leva a origem da app
+   à frente (qaOrigemDaApp): é lá que ele existe.
    Recebe: t — o texto.
    Devolve: o HTML (texto). */
 function qaComLigacoes(t) {
   return qaLigacoesDoTexto(t).map(function (x) {
     if (!x.href) return esc(x.texto);
-    return '<a class="qa-ligacao" href="' + esc(x.href) + '"' + (x.fora ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + esc(x.texto) + '</a>';
+    var href = !x.fora && !/^\/equipa(?:[\/#?]|$)/.test(x.href) ? qaOrigemDaApp() + x.href : x.href;
+    return '<a class="qa-ligacao" href="' + esc(href) + '"' + (x.fora ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + esc(x.texto) + '</a>';
   }).join('');
 }
 
@@ -2409,13 +2534,17 @@ function qaPintarLista() {
    de onde se abriu (qaNavDaLista, qaHtmlNav; KAN-168), e o deslize de lado
    no corpo faz o mesmo (qaDeslizePousar). Passar de ticket troca o que a
    janela mostra, na mesma janela (qaTrocarTicket).
-   Recebe: id — o id do item (o do ticket, ou a chave KAN-N de um cartão sem ticket).
-   Devolve: nada — abre a janela. */
-function qaAbrirTicket(id) {
-  var t = (qaLista.tickets || []).filter(function (x) { return x.id === id; })[0];
-  if (!t) { toast('Este ticket já não existe.'); qaCarregar(); return; }
+   Um cartão que a lista não traz (um em Produção, aberto pelo quadro do
+   kanban no back office: equipa-qa.js:FIM_DA_CAMADA) vem já feito, em item,
+   com a forma dos da lista, e abre na mesma janela.
+   Recebe: id — o id do item (o do ticket, ou a chave KAN-N de um cartão sem
+   ticket); item (opcional) — o item, quando não está na lista.
+   Devolve: a camada da janela (null quando não abriu). */
+function qaAbrirTicket(id, item) {
+  var t = (qaLista.tickets || []).filter(function (x) { return x.id === id; })[0] || (item && item.id === id ? item : null);
+  if (!t) { toast('Este ticket já não existe.'); qaCarregar(); return null; }
   var L = openModal(qaTituloDaJanela(t), qaHtmlTicket(t), qaRodapeTicket(t));
-  if (!L) return;
+  if (!L) return null;
   qaMarcarJanela(L);
   if (L.el && L.el.classList) L.el.classList.add('qa-janela-ticket');
   qaCamadaTicket = L;
@@ -2432,6 +2561,7 @@ function qaAbrirTicket(id) {
     if (corpo && typeof corpo.addEventListener === 'function') corpo.addEventListener('pointerdown', qaDeslizePousar);
   }
   qaPorTicket(L, t);
+  return L;
 }
 
 /* A janela de um ticket que fica à frente quando esta fecha: a de um ticket
@@ -3656,7 +3786,7 @@ function qaRemover(id) {
     if (T && T.qaId === id && typeof modalTop === 'function' && modalTop() === T) closeModal();
     if (qaLista.tickets) {
       qaLista.tickets = qaLista.tickets.filter(function (x) { return x.id !== id; });
-      qaAbertos = qaSeccoes(qaLista.tickets).abertos.length;
+      qaAbertos = qaContarAbertos(qaLista.tickets);
       qaPintarNumero();
       qaPintarLista();
     }
@@ -3807,7 +3937,7 @@ function qaColunaNoEcra(id, coluna) {
   var t = (qaLista.tickets || []).filter(function (x) { return x.id === id; })[0];
   var repintar = function () {
     if (!qaLista.tickets) return;
-    qaAbertos = qaSeccoes(qaLista.tickets).abertos.length;
+    qaAbertos = qaContarAbertos(qaLista.tickets);
     qaPintarNumero();
     qaPintarLista();
   };

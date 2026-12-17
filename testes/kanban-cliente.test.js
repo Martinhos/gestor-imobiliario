@@ -288,14 +288,21 @@ describe('o cartão aberto', () => {
   const detalhe = (cartao, origem) => ({ cartao: Object.assign({ chave: 'KAN-80', tipo: 'tarefa', titulo: 'Assunto <b>', coluna_id: 'a-fazer', prioridade: 3, etiquetas: [] }, cartao),
     subtarefas: [], comentarios: [], historico: [], ligacoes: [], anexos: [], origem: origem || null });
 
-  test('a descrição de um pedido escondida a quem não vê os pedidos: a frase no lugar dela, sem selo de erro', () => {
-    const oculto = ctx.kbPainelHtml(detalhe({ descricao: '', descricaoOculta: true }, { tipo: 'pedido', id: 'p-1', estado: 'aceite', existe: true }), false);
-    assert.match(oculto, /O texto deste pedido só se mostra a quem vê os pedidos\./);
-    assert.doesNotMatch(oculto, /badge dg[^>]*>[^<]*(?:pedido|texto)/i, 'sem selo de erro');
-    const visivel = ctx.kbPainelHtml(detalhe({ descricao: 'O texto <i>todo</i>' }), false);
-    assert.match(visivel, /O texto &lt;i&gt;todo&lt;\/i&gt;/, 'com a descrição, ela aparece (escapada)');
-    assert.doesNotMatch(visivel, /só se mostra a quem vê os pedidos/);
-    assert.match(visivel, /Assunto &lt;b&gt;/, 'o título sai escapado');
+  test('um cartão de um pedido abre na janela da pílula como pedido; a janela leva a origem e os comentários do detalhe (KAN-541)', () => {
+    const d = detalhe({ descricao: '', descricaoOculta: true }, { tipo: 'pedido', id: 'p-1', estado: 'aceite', existe: true });
+    d.comentarios = [{ id: 7, texto: 'Testado <b>', autor: { id: 'eu1', nome: 'Eu' }, created_at: 5, meu: true }];
+    const item = ctx.kbItemDoDetalhe(d);
+    assert.equal(item.pedido, true, 'a pílula mostra-o como pedido: sem o texto');
+    assert.equal(item.body, '');
+    assert.equal(ctx.kbEDePedido(d), true);
+    assert.equal(ctx.kbEDePedido(detalhe({}, { tipo: 'qa', id: 'q1' })), false);
+    assert.equal(ctx.kbPedidoNaJanela('KAN-80'), null, 'sem o detalhe lido, nada');
+    ctx.kbDetalhe = d;
+    const p = ctx.kbPedidoNaJanela('KAN-80');
+    assert.match(p.origem, /Origem/);
+    assert.deepEqual(JSON.parse(JSON.stringify(p.comentarios)), [{ id: '7', texto: 'Testado <b>', autor: { id: 'eu1', nome: 'Eu' }, created_at: 5, meu: true }]);
+    assert.equal(p.coluna, 'a-fazer');
+    ctx.kbDetalhe = null;
   });
 
   test('a origem: um pedido daqui abre na secção Pedidos; um da produção diz-se com o #curto e abre no back office da produção', () => {
@@ -306,7 +313,7 @@ describe('o cartão aberto', () => {
     assert.match(semCampo, /data-acao="kbAbrirPedido"/, 'sem o campo existe, fica como estava');
     const prod = ctx.kbOrigemHtml({ tipo: 'pedido', id: 'abcd1234-ef99', estado: 'aceite', existe: false });
     assert.match(prod, /Pedido da produção #ABCD1234EF99|Pedido da produção #ABCD1234/);
-    assert.match(prod, /<a class="btn sm" href="https:\/\/rendorium\.com\/equipa#pedidos\/abcd1234-ef99" target="_blank" rel="noopener">Abrir no back office da produção<\/a>/);
+    assert.match(prod, /<a class="btn sm" href="https:\/\/equipa\.rendorium\.com\/equipa#pedidos\/abcd1234-ef99" target="_blank" rel="noopener">Abrir no back office da produção<\/a>/);
     assert.doesNotMatch(prod, /kbAbrirPedido/);
     const qa = ctx.kbOrigemHtml({ tipo: 'qa', id: 'q1', estado: 'auto-tests', resumo: 'O botão não responde' });
     assert.match(qa, /Ticket de QA/);
@@ -334,52 +341,23 @@ describe('o Aceitar em Human Tests', () => {
   const detalhe = (cartao, origem) => ({ cartao: Object.assign({ chave: 'KAN-80', tipo: 'tarefa', titulo: 'O aviso', coluna_id: 'human-tests', prioridade: 3, etiquetas: [] }, cartao),
     subtarefas: [], comentarios: [], historico: [{ at: 1, autor: { nome: 'Claude' }, campo: 'coluna', antes: 'auto-tests', depois: 'human-tests' }],
     ligacoes: [], anexos: [], origem: origem || null });
-  const FRASE = /Para recusar, comenta o que está mal: o cartão volta a A fazer\./;
-  const ENVIAR = /<button type="button" class="btn primary kb-p-enviar" data-acao="kbEnviarProducao" data-arg="KAN-80">[^]*Enviar para produção<\/button>/;
-  const ADIAR = /<button type="button" class="btn kb-p-adiar" data-acao="kbAdiarProducao" data-arg="KAN-80">[^]*Adiar a produção<\/button>/;
+  const PE = (ctx, d) => { ctx.kbDetalhe = d; return ctx.kbRodapeDoPedidoHtml('KAN-80'); };
+  const pedido = { tipo: 'pedido', id: 'p1', estado: 'proposta', existe: true };
+  const ENVIAR = '<button type="button" class="btn primary" data-acao="kbEnviarProducao" data-arg="KAN-80">Enviar para produção</button>';
+  const ADIAR = '<button type="button" class="btn" data-acao="kbAdiarProducao" data-arg="KAN-80">Adiar a produção</button>';
+  const COMENTAR = '<button type="button" class="btn" data-acao="kbComentarNovo" data-arg="KAN-80">Comentar</button>';
 
-  test('a barra de decidir e a frase em todos os cartões em Human Tests, também nos de pedidos (KAN-138, KAN-157)', () => {
+  test('um cartão de um pedido em Human Tests decide-se no pé da janela da pílula, com os botões dela (KAN-138, KAN-541)', () => {
     const ctx = novo();
-    const h = ctx.kbPainelHtml(detalhe({}), false);
-    assert.match(h, /<div class="kb-p-decidir"/);
-    assert.match(h, ENVIAR, '«Enviar para produção», o primário');
-    assert.match(h, ADIAR, '«Adiar a produção»');
-    assert.ok(h.indexOf('kbAdiarProducao') < h.indexOf('kbEnviarProducao'), 'o primário no fim');
-    assert.doesNotMatch(h, /kbAceitar|>Aceitar</, 'já não há um Aceitar só');
-    assert.match(h, FRASE);
-    assert.match(h, /data-acao="kbIrComentar"[^>]*>[^]*Comentar<\/button>/, 'o Comentar leva à caixa');
-    assert.ok(h.indexOf('kb-p-decidir') > h.indexOf('id="kbComentario"') && h.indexOf('kb-p-decidir') > h.indexOf('kb-hist'),
-      'a barra vem depois do corpo inteiro (fixa no fundo, sem tapar o fim)');
-    assert.match(h, /<\/div><div class="kb-p-decidir"[^]*<\/div><\/section>$/, 'fora do kb-p-corpo, filha do painel que rola');
-    assert.match(h, /placeholder="Ex: No Samsung o aviso ainda não aparece\."/, 'o exemplo de recusa na caixa');
-    // um ticket de QA em Human Tests também se decide (o ticket vai com o cartão)
-    assert.match(ctx.kbPainelHtml(detalhe({}, { tipo: 'qa', id: 'q1', estado: 'human-tests', resumo: 'x' }), false), /data-acao="kbEnviarProducao"/);
-    // o cartão de um pedido também (KAN-138: «Todos os tickets deve ter a opção de aceitar»), o da produção incluído
-    for (const origem of [{ tipo: 'pedido', id: 'p1', estado: 'proposta', existe: true }, { tipo: 'pedido', id: 'p2', estado: 'resolucao', existe: false }]) {
-      const pedido = ctx.kbPainelHtml(detalhe({}, origem), false);
-      assert.match(pedido, ENVIAR, origem.id + ': o Enviar para produção');
-      assert.match(pedido, ADIAR, origem.id + ': o Adiar a produção');
-      assert.match(pedido, FRASE, origem.id + ': a frase de como se recusa');
-      assert.match(pedido, /data-acao="kbIrComentar"/, origem.id + ': o Comentar');
-    }
-    assert.match(ctx.kbPainelHtml(detalhe({ origem: { tipo: 'pedido', id: 'p1' } }), false), /data-acao="kbEnviarProducao"/, 'com a origem no cartão do quadro também');
-    assert.doesNotMatch(ctx.kbPainelHtml(detalhe({ coluna_id: 'auto-tests' }, { tipo: 'pedido', id: 'p1', estado: 'resolucao' }), false), /kbEnviarProducao/,
-      'um pedido fora de Human Tests não tem a barra');
+    assert.equal(ctx.kbRodapeDoPedidoHtml('KAN-80'), '', 'sem o detalhe, fica o pé da pílula');
+    assert.equal(PE(ctx, detalhe({}, pedido)), '<div class="qa-decisoes">' + COMENTAR + ADIAR + ENVIAR + '</div>', 'o Comentar, o Adiar e o Enviar (o primário, no fim)');
+    assert.equal(PE(ctx, detalhe({ coluna_id: 'adiado' }, pedido)), COMENTAR + ENVIAR, 'em Adiado, só o Enviar');
     for (const col of ['a-fazer', 'auto-tests', 'staging', 'concluido', 'para-depois']) {
-      const fora = ctx.kbPainelHtml(detalhe({ coluna_id: col }), false);
-      assert.doesNotMatch(fora, /kb-p-decidir|kbEnviarProducao|kbAdiarProducao|Para recusar/, col);
-      assert.match(fora, /placeholder="Ex: Testado no Samsung, o aviso já aparece\."/, col + ': o exemplo de sempre');
+      assert.match(PE(ctx, detalhe({ coluna_id: col }, pedido)), /^<button[^>]*kbComentarNovo[^]*data-click="closeModal\(\)">Fechar<\/button>$/, col + ': o Comentar e o Fechar');
     }
-  });
-
-  test('em Adiado, a barra tem só «Enviar para produção» e a frase do que é estar adiado', () => {
-    const ctx = novo('adiado');
-    const h = ctx.kbPainelHtml(detalhe({ coluna_id: 'adiado' }), false);
-    assert.match(h, /<div class="kb-p-decidir"/);
-    assert.match(h, ENVIAR);
-    assert.doesNotMatch(h, /kbAdiarProducao|Para recusar|kbIrComentar/);
-    assert.match(h, /Resolvido e testado, mas fica no dev: não vai no próximo promove\./);
-    assert.match(h, /placeholder="Ex: Testado no Samsung, o aviso já aparece\."/, 'comentar em Adiado não o devolve: o exemplo de sempre');
+    const pai = detalhe({}, pedido);
+    pai.subtarefas = [{ chave: 'KAN-80-1', sub: 1, coluna_id: 'human-tests' }];
+    assert.doesNotMatch(PE(ctx, pai), /kbEnviarProducao/, 'um pai virtual decide-se em cada subticket');
   });
 
   test('Enviar e Adiar levam a Staging e a Adiado pelo mover, cada um com o Anular para a coluna de onde saiu', async () => {
@@ -414,28 +392,34 @@ describe('o Aceitar em Human Tests', () => {
     assert.match(aviso.innerHTML, /class="kb-anular" data-acao="kbDecisaoAnular" data-arg="KAN-80" data-arg2="adiado">Anular</);
   });
 
-  test('o aviso do comentário diz quando o cartão voltou', async () => {
+  test('o Comentar de um cartão de um pedido: em Human Tests diz como se recusa, e o aviso diz quando o cartão voltou', async () => {
     const ctx = novo();
-    const avisos = [];
+    const avisos = [], janelas = [];
     ctx.avisar = (m, t) => avisos.push([m, t || '']);
-    // o comentário: o servidor diz a coluna depois; se mudou, o aviso diz para onde voltou
-    const campo = { value: '  No Samsung o aviso ainda não aparece. ', focus() {} };
-    ctx.el = (id) => (id === 'kbComentario' ? campo : null);
+    ctx.kbJanela = (titulo, corpo, op) => janelas.push({ titulo, corpo, op });
+    ctx.kbCampoHtml = (id, rot, obr, tipo, valor, ph) => '<textarea id="' + id + '" placeholder="' + ph + '"></textarea>';
+    const campo = { value: '  No Samsung o aviso ainda não aparece. ' };
+    ctx.el = (id) => (id === 'kbF-comentario' ? campo : null);
     ctx.marcarErro = () => {};
-    ctx.kbAbrir = () => {};
     ctx.kbRecarregar = () => {};
     let enviado = null, coluna = 'auto-tests';
     ctx.enviar = (rota, corpo) => { enviado = [rota, corpo]; return Promise.resolve({ comentario: {}, coluna_id: coluna }); };
-    ctx.kbAberto = 'KAN-80';
     ctx.kbDetalhe = detalhe({});
-    ctx.kbComentar('KAN-80');
-    await new Promise((r) => setImmediate(r));
+    ctx.kbComentarNovo('KAN-80');
+    let j = janelas.pop();
+    assert.equal(j.titulo, 'Comentar em KAN-80');
+    assert.match(j.op.texto, /Para recusar, comenta o que está mal: o cartão volta a A fazer\./);
+    assert.match(j.corpo, /placeholder="Ex: No Samsung o aviso ainda não aparece\."/);
+    await j.op.aoConfirmar();
     assert.deepEqual(JSON.parse(JSON.stringify(enviado)), ['/api/equipa/kanban/cartoes/KAN-80/comentarios', { texto: 'No Samsung o aviso ainda não aparece.' }]);
     assert.deepEqual(avisos.pop(), ['Comentário adicionado. O cartão voltou a Auto Tests.', '']);
     coluna = 'a-fazer';
     ctx.kbDetalhe = detalhe({ coluna_id: 'a-fazer' });
-    ctx.kbComentar('KAN-80');
-    await new Promise((r) => setImmediate(r));
+    ctx.kbComentarNovo('KAN-80');
+    j = janelas.pop();
+    assert.equal(j.op.texto, '', 'fora de Human Tests, sem a frase');
+    assert.match(j.corpo, /placeholder="Ex: Testado no Samsung, o aviso já aparece\."/);
+    await j.op.aoConfirmar();
     assert.deepEqual(avisos.pop(), ['Comentário adicionado.', ''], 'sem mudar de coluna, o aviso de sempre');
   });
 });

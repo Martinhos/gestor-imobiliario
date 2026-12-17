@@ -30,7 +30,7 @@ function propModal(id){
   _imvFormVez++;_imvLugarPendente=false;_imvLugarPedidoVez=-1;
   _imvLugarAuto=imvLugarValores(pForm.freguesiaCodigo);   /* o que o código guardado preencheu continua a ser dele (KAN-173) */
   imvLugarPedirDados();   /* os nomes de todas as freguesias, do INE: chegam enquanto se escreve */
-  const m=id&&imvPossoApagar(id)?menu('prop',[{label:'Apagar imóvel',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delProp('${id}')`}]):'';
+  const m=id&&imvPossoApagar(id)?menu('prop',[{label:'Apagar imóvel',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delProp('${jsq(id)}')`}]):'';
   openModal(id?'Editar imóvel':'Novo imóvel',propBody(),null,m);
   paintThumbs(pForm.photos);
   onSave=()=>{
@@ -474,7 +474,8 @@ function imvReabErro(p){
   if(!dataExiste(String(R.conclusao||'')))return {campo:'p_reabConclusao',msg:'Indica quando ficou concluída a reabilitação.'};
   if(R.conclusao<R.inicio)return {campo:'p_reabConclusao',msg:'A conclusão é antes do início.'};
   const b=imvBeneficio('reab71'),dono=b&&b.donoEm?imvDiaPorExtenso(b.donoEm):'';
-  if(!dataExiste(String(p.purchaseDate||'')))return {campo:'p_purchaseDate',msg:'Indica a data de aquisição: o 6A só vale se já eras dono'+(dono?' a '+dono:'')+'.'};
+  // quem não vê os valores (KAN-449) não tem a data: o servidor guarda a do dono
+  if(pode(p.id,'report.view')&&!dataExiste(String(p.purchaseDate||'')))return {campo:'p_purchaseDate',msg:'Indica a data de aquisição: o 6A só vale se já eras dono'+(dono?' a '+dono:'')+'.'};
   return null;
 }
 /* O fim do Guardar do formulário do imóvel, já validado: as hipotecas com
@@ -559,7 +560,7 @@ function creditoAntesDaCompra(p,antes){
    Devolve: ' min="AAAA-MM-DD"' (texto, com o espaço à frente), ou ''. */
 function minDaCompra(casa,valor){
   const c=dataDeCompra(casa);
-  return c&&!(valor&&String(valor)<c)?` min="${c}"`:'';
+  return c&&!(valor&&String(valor)<c)?` min="${esc(c)}"`:'';
 }
 /* O corpo da ficha de um imóvel: o que se sabe sobre ele, para ler, como a
    prancheta M-Imovel — a capa (a primeira foto, ou o mosaico) com quantas
@@ -1094,6 +1095,10 @@ function imvEurosNoCampo(v){const n=Number(v)||0;return n?dec(r2(n)):''}
    Devolve: o HTML do grupo (texto); '' sem os Planeados. */
 function fixasSect(){
   if(!servicoLigado('recurring'))return '';
+  /* sem «Ver planeados» o servidor não manda o IMI, o condomínio e o seguro
+     nem grava o que vier neles (permissoes.js:fundirCasa, KAN-449): campos
+     vazios enganavam, por isso a secção não se mostra */
+  if(!pode(pForm.id,'rec.view'))return '';
   const p=pForm,meses=[{v:0,label:'O mês em que o guardares'}].concat([...Array(12)].map((_,i)=>({v:i+1,label:nomeDoMes(i+1)})));
   const frase=imvFraseImi(p.imi,p),cond=imvFraseCondominio(p.condominio),imi=!imvSubAtivo(p)||p.imi>0;
   /* o seguro e o mês dele numa fila à parte: no telemóvel ela passa a uma
@@ -1326,8 +1331,8 @@ function donosSect(){
     ${imvCab('Proprietários e quota-parte')}
     ${owners.length?`<div class="imv-donos-lista">${owners.map(o=>`<div class="imv-dono">
         <span class="imv-dono-nome">${esc(o.name)}</span>
-        <span class="imv-pct"><input id="p_share_${o.id}" type="text" inputmode="decimal" value="${(p.ownerShares||{})[o.id]!=null?dec(p.ownerShares[o.id]):''}" placeholder="Ex: ${dec(Math.round(shares[o.id]*1000)/10)}" aria-label="Quota de ${esc(o.name)} (%, opcional)" data-input="liveShares()" autocomplete="off"><span aria-hidden="true">%</span></span>
-        <button type="button" class="btn ghost so-icone" aria-label="Remover ${esc(o.name)}" data-toca="rascunho" data-click="delPropOwner('${o.id}')">${ic('x',18)}</button></div>`).join('')}</div>`:''}
+        <span class="imv-pct"><input id="p_share_${esc(o.id)}" type="text" inputmode="decimal" value="${(p.ownerShares||{})[o.id]!=null?esc(dec(p.ownerShares[o.id])):''}" placeholder="Ex: ${dec(Math.round(shares[o.id]*1000)/10)}" aria-label="Quota de ${esc(o.name)} (%, opcional)" data-input="liveShares()" autocomplete="off"><span aria-hidden="true">%</span></span>
+        <button type="button" class="btn ghost so-icone" aria-label="Remover ${esc(o.name)}" data-toca="rascunho" data-click="delPropOwner('${jsq(o.id)}')">${ic('x',18)}</button></div>`).join('')}</div>`:''}
     <div class="hint" id="shareHint">${shareHint(owners,custom,sumSh)}</div>
     <div class="imv-botoes">
       <button type="button" class="btn sm" data-toca="camada" data-click="addPropOwner()">${ic('plus',16)} Adicionar proprietário</button></div>
@@ -1666,6 +1671,9 @@ function propBody(){
   const p=pForm,ls=p.loans||[],R=p.reabilitacao||{},sub=imvSubAtivo(p);
   /* a aquisição e as hipotecas não são de quem subarrenda (N058) */
   const aquisicao=!sub||p.purchase>0||!!p.purchaseDate||!!R.tipo,hipotecas=servicoLigado('credits')&&(!sub||ls.length>0);
+  /* sem «Ver valores e avaliação» o servidor não manda os valores nem a data
+     de aquisição, nem grava o que vier neles (KAN-449): o grupo não se mostra */
+  const verValores=pode(p.id,'report.view');
   return `<div class="form imv-form">
     <div class="sect imv-grupo">
       <label data-parte="nome">Nome <span class="req">*</span><input id="p_name" value="${esc(p.name)}" placeholder="Ex: T2 Lisboa" autocomplete="off"></label>
@@ -1677,23 +1685,23 @@ function propBody(){
       ${p.use==='investimento'&&p.rentalMode==='quartos'?`<div class="imv-campo" data-parte="quartos"><div class="imv-quartos-cab"><div class="flabel">Quartos <span class="imv-quartos-nome">(nome&nbsp;opcional)</span></div>
           <span class="imv-quartos-parte">Parte da casa</span><button type="button" class="imv-ajuda" data-toca="camada" data-click="imvExplicarParte()" aria-label="Explicar: ${esc(IMV_PARTE_QUARTO_AJUDA.titulo)}" aria-haspopup="dialog">${ic('ajuda',18)}</button></div>
         <div class="imv-quartos">${(p.rooms||[]).map(r=>{const v=imvParteDoQuarto(r.parte);return `<div class="roomrow imv-quarto" data-parte="q-${esc(r.id)}">
-          <input id="p_room_${r.id}" value="${esc(r.name)}" placeholder="Ex: Quarto da varanda" aria-label="Nome do quarto (opcional)" autocomplete="off">
-          <span class="imv-pct"><input id="p_room_parte_${r.id}" type="text" inputmode="decimal" value="${typeof v==='number'?esc(dec(v)):esc(r.parte==null?'':String(r.parte))}" placeholder="Opcional" aria-label="Parte da casa de ${esc(r.name||'o quarto')} (%, opcional)" data-input="imvPartesEscritas()" autocomplete="off"><span aria-hidden="true">%</span></span>
-          <button type="button" class="btn ghost so-icone" aria-label="Remover ${esc(r.name||'o quarto')}" data-toca="rascunho" data-click="delRoom('${r.id}')">${ic('x',18)}</button></div>`}).join('')}
+          <input id="p_room_${esc(r.id)}" value="${esc(r.name)}" placeholder="Ex: Quarto da varanda" aria-label="Nome do quarto (opcional)" autocomplete="off">
+          <span class="imv-pct"><input id="p_room_parte_${esc(r.id)}" type="text" inputmode="decimal" value="${typeof v==='number'?esc(dec(v)):esc(r.parte==null?'':String(r.parte))}" placeholder="Opcional" aria-label="Parte da casa de ${esc(r.name||'o quarto')} (%, opcional)" data-input="imvPartesEscritas()" autocomplete="off"><span aria-hidden="true">%</span></span>
+          <button type="button" class="btn ghost so-icone" aria-label="Remover ${esc(r.name||'o quarto')}" data-toca="rascunho" data-click="delRoom('${jsq(r.id)}')">${ic('x',18)}</button></div>`}).join('')}
           <button type="button" class="btn sm imv-mais" data-parte="q-mais" data-toca="rascunho" data-click="addRoom()">${ic('plus',16)} Adicionar quarto</button></div>
         <div id="imv_partesSoma" class="imv-lugar" aria-live="polite">${imvPartesSomaHtml(p)}</div></div>`:''}
       ${imvSubSect(p)}
     </div>
     ${imvAnexoFSect(p)}
     ${seccaoDosDonos()}
-    <div class="sect imv-grupo">
+    ${!verValores?'':`<div class="sect imv-grupo">
       ${imvCab('Valores')}
       <div class="imv-2col">
         <label>Valor de mercado (€)<input id="p_value" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.value)}" placeholder="Opcional" autocomplete="off"></label>
         ${aquisicao?`<label>Valor de aquisição (€)<input id="p_purchase" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.purchase)}" placeholder="Opcional" autocomplete="off"></label>`:''}</div>
-      ${aquisicao?`<label>Data de aquisição${R.tipo?' <span class="req">*</span>':''}<input id="p_purchaseDate" type="date" value="${p.purchaseDate||''}"></label>
+      ${aquisicao?`<label>Data de aquisição${R.tipo?' <span class="req">*</span>':''}<input id="p_purchaseDate" type="date" value="${esc(p.purchaseDate||'')}"></label>
       <div class="hint imv-colado">Serve para o Anexo G, se um dia venderes${R.tipo?', e para o quadro 6A do imóvel reabilitado':''}.</div>`:''}
-    </div>
+    </div>`}
     ${!hipotecas?'':`<div class="sect imv-grupo">
       ${imvCab('Hipotecas',`<span class="small num">${ls.length?(ls.length+(ls.length===1?' hipoteca · ':' hipotecas · ')+euro2(payOf(p))+'/mês'):'nenhuma'}</span>`)}
       ${ls.map((l,i)=>loanSect(l,i)).join('')}
@@ -1704,9 +1712,9 @@ function propBody(){
       <div class="hint">${ls.length?'Um imóvel pode ter várias hipotecas em simultâneo. Todas contam para a dívida e para o LTV.':'Crédito à aquisição ou outro. Simulamos a prestação enquanto escreves; se o crédito vem de trás, propomos registar as prestações em falta.'}</div>
     </div>`}
     ${fixasSect()}
-    ${fold('photos','Fotos',fileBlock('',p.photos||[],'p_photoin','propAddPhotos','delPropPhoto',{photos:true,move:1,hint:'A primeira foto é a capa do imóvel. Arrasta pelo puxador para reordenar.'}),{icon:'photo',open:!!(p.photos||[]).length,summary:(p.photos||[]).length?p.photos.length+' foto'+(p.photos.length===1?'':'s'):'a primeira é a capa'})}
+    ${fold('photos','Fotos',fileBlock('',p.photos||[],'p_photoin','propAddPhotos','delPropPhoto',{photos:true,move:1,semAdicionar:!pode(p.id,'file.add'),hint:'A primeira foto é a capa do imóvel. Arrasta pelo puxador para reordenar.'}),{icon:'photo',open:!!(p.photos||[]).length,summary:(p.photos||[]).length?p.photos.length+' foto'+(p.photos.length===1?'':'s'):'a primeira é a capa'})}
     ${fold('reg','Dados registais',imvRegistaisCampos(p),
-      {icon:'recibo',summary:[esc(p.freguesia||p.parish||''),p.freguesiaCodigo?'freguesia n.º '+esc(p.freguesiaCodigo):'',p.registry?'descrição predial n.º '+esc(p.registry):''].filter(Boolean).join(' · ')||'para o contrato em PDF'})}
+      {icon:'recibo',summary:[p.freguesia||p.parish||'',p.freguesiaCodigo?'freguesia n.º '+p.freguesiaCodigo:'',p.registry?'descrição predial n.º '+p.registry:''].filter(Boolean).join(' · ')||'para o contrato em PDF'})}
     ${fold('text','Anúncio e comentários',`<label>Descrição para anúncios<textarea id="p_listing" placeholder="Opcional">${esc(p.listing||'')}</textarea></label>
       ${richEditor('Comentários dos proprietários','p_notes',p.notes,'Opcional')}
       <div class="hint">Os comentários dos proprietários nunca chegam a quem colabora.</div>`,
@@ -1761,7 +1769,8 @@ function imvTipoPredioMudou(){collectProp();repaintProp()}
 function imvRegistaisCampos(p){
   const pt=imvEmPortugal(p),rus=p.tipoPredio==='R',sub=imvSubAtivo(p);
   const tem=v=>!!String(v==null?'':v).trim();
-  const vpt=pt||p.vpt>0,af=(pt&&!sub)||tem(p.afetacao);
+  // o VPT só com «Ver valores e avaliação» (o servidor não o manda sem ela, KAN-449)
+  const vpt=(pt||p.vpt>0)&&pode(p.id,'report.view'),af=(pt&&!sub)||tem(p.afetacao);
   const fila=xs=>{const v=xs.filter(Boolean);return !v.length?'':v.length===1?v[0]:`<div class="${v.length>2?'row3':'row'}">${v.join('')}</div>`};
   return `${fila([pt||tem(p.freguesia||p.parish)?`<label>Freguesia<input id="p_freguesia" value="${esc(p.freguesia||p.parish||'')}" placeholder="Opcional" data-input="imvLugarPintar()"></label>`:'',
       pt||tem(p.concelho)?`<label>Concelho<input id="p_concelho" value="${esc(p.concelho||'')}" placeholder="Opcional" data-input="imvLugarPintar()"></label>`:'',
@@ -1782,7 +1791,7 @@ function imvRegistaisCampos(p){
       ${!rus||tem(p.energyCert)||tem(p.energyClass)||tem(p.energyValid)?`<div class="row3">
         <label>Certificado energético (opcional)<input id="p_energyCert" value="${esc(p.energyCert)}" placeholder="Ex: SCE395442330"></label>
         <label>Classe (opcional)<input id="p_energyClass" value="${esc(p.energyClass)}" placeholder="Ex: D"></label>
-        <label>Válido até<input id="p_energyValid" type="date" value="${p.energyValid||''}"></label></div>`:''}
+        <label>Válido até<input id="p_energyValid" type="date" value="${esc(p.energyValid||'')}"></label></div>`:''}
       <div class="hint">Usados nas cláusulas do contrato em PDF. Deixa em branco o que não se aplicar — as frases correspondentes são omitidas.${vpt?' O VPT serve para repartir os gastos quando só se arrenda parte do imóvel.':''}${af?' A afetação decide o AIMI: só contam os prédios urbanos de habitação e os terrenos para construção. Num imóvel que não é de habitação, pergunta-se também pela Loja com História (quadro 6B).':''}</div>
       ${imvBeneficiosHtml(p)}`;
 }
@@ -1796,44 +1805,44 @@ function imvRegistaisCampos(p){
 // contar do zero), para o título "Hipoteca N" quando não tem nome.
 // Devolve: string de HTML da secção, pronta a inserir com innerHTML.
 function loanSect(l,i){
-  const sem=(l.produtos||[]).length?' sem produtos':'';
+  const sem=(l.produtos||[]).length?' sem produtos':'',lid=esc(l.id),lq=jsq(l.id);
   return `<div class="sect">
     <div class="sect-head"><span class="ic">${ic('bank',18)}</span><b>${esc(l.name||'Hipoteca '+(i+1))}</b><span class="spacer"></span>
-      <button type="button" class="btn sm danger so-icone" aria-label="Apagar a hipoteca" data-toca="dados" data-risco="destroi" data-click="delLoan('${l.id}')">${ic('trash',16)}</button></div>
+      <button type="button" class="btn sm danger so-icone" aria-label="Apagar a hipoteca" data-toca="dados" data-risco="destroi" data-click="delLoan('${lq}')">${ic('trash',16)}</button></div>
     ${fineSect(l)}
     <div class="row">
-      <label>Finalidade<input id="l_name_${l.id}" value="${esc(l.name)}" placeholder="Opcional" autocomplete="off" data-input="liveLoan('${l.id}')"></label>
-      <label${fineMarca(l,'bank')}>Banco<input id="l_bank_${l.id}" value="${esc(l.bank)}" placeholder="Opcional" autocomplete="off" data-input="liveLoan('${l.id}')"></label></div>
+      <label>Finalidade<input id="l_name_${lid}" value="${esc(l.name)}" placeholder="Opcional" autocomplete="off" data-input="liveLoan('${lq}')"></label>
+      <label${fineMarca(l,'bank')}>Banco<input id="l_bank_${lid}" value="${esc(l.bank)}" placeholder="Opcional" autocomplete="off" data-input="liveLoan('${lq}')"></label></div>
     <div class="row3">
-      <label${fineMarca(l,'outstanding')}>Capital em dívida (€) <span class="req">*</span><input id="l_out_${l.id}" type="text" inputmode="decimal" value="${imvEurosNoCampo(capitalDoInicio(l,db.transactions))}" placeholder="Ex: 150000" data-input="liveLoan('${l.id}')" autocomplete="off"></label>
-      <label${fineMarca(l,'prazoMeses')}>Prazo (anos)<input id="l_years_${l.id}" type="text" inputmode="numeric" value="${esc(l.years||'')}" placeholder="Opcional" data-input="liveLoan('${l.id}')" autocomplete="off"></label>
-      <label>Início<input id="l_start_${l.id}" type="date" value="${esc(l.start||'')}"${minDaCompra(pForm,l.start)}></label></div>
+      <label${fineMarca(l,'outstanding')}>Capital em dívida (€) <span class="req">*</span><input id="l_out_${lid}" type="text" inputmode="decimal" value="${imvEurosNoCampo(capitalDoInicio(l,db.transactions))}" placeholder="Ex: 150000" data-input="liveLoan('${lq}')" autocomplete="off"></label>
+      <label${fineMarca(l,'prazoMeses')}>Prazo (anos)<input id="l_years_${lid}" type="text" inputmode="numeric" value="${esc(l.years||'')}" placeholder="Opcional" data-input="liveLoan('${lq}')" autocomplete="off"></label>
+      <label>Início<input id="l_start_${lid}" type="date" value="${esc(l.start||'')}"${minDaCompra(pForm,l.start)}></label></div>
     <div class="hint u-mt-n4px">À data de início: as prestações registadas abatem-no, e a caixa abaixo diz o que falta hoje. Se o crédito já vem de trás, ao guardar a app propõe registar as prestações desde então — e o capital desce com elas. Prazo em branco: 30 anos.</div>
     <div${fineMarca(l,'type')}><div class="flabel">Tipo de taxa</div>
       <div class="seg c3">${[['fixa','lock','Fixa','não muda'],['mista','split','Mista','fixa e depois variável'],['variavel','wave','Variável','Euribor + spread']]
-        .map(([k,ico,lb,sb])=>`<button type="button" class="opt ${l.type===k?'on':''}" data-toca="rascunho" data-click="setLType('${l.id}','${k}')"><span class="ic">${ic(ico,18)}</span><b>${lb}</b><small>${sb}</small></button>`).join('')}</div></div>
+        .map(([k,ico,lb,sb])=>`<button type="button" class="opt ${l.type===k?'on':''}" data-toca="rascunho" data-click="setLType('${lq}','${k}')"><span class="ic">${ic(ico,18)}</span><b>${lb}</b><small>${sb}</small></button>`).join('')}</div></div>
     ${l.type==='fixa'?`<div class="row">
-      <label${fineMarca(l,'rate')}>${sem?'TAN sem produtos (%)':'Taxa anual TAN (%)'}<input id="l_rate_${l.id}" type="text" inputmode="decimal" value="${l.rate?dec(l.rate):''}" placeholder="Opcional" data-input="liveLoan('${l.id}')" autocomplete="off"></label>
-      <label${fineMarca(l,'amortFeeFix')}>Comissão de amortização (%)<input id="l_ffix_${l.id}" type="text" inputmode="decimal" value="${l.amortFeeFix!=null?dec(l.amortFeeFix):''}" placeholder="Opcional" autocomplete="off" data-input="liveLoan('${l.id}')"></label></div>`:''}
+      <label${fineMarca(l,'rate')}>${sem?'TAN sem produtos (%)':'Taxa anual TAN (%)'}<input id="l_rate_${lid}" type="text" inputmode="decimal" value="${l.rate?esc(dec(l.rate)):''}" placeholder="Opcional" data-input="liveLoan('${lq}')" autocomplete="off"></label>
+      <label${fineMarca(l,'amortFeeFix')}>Comissão de amortização (%)<input id="l_ffix_${lid}" type="text" inputmode="decimal" value="${l.amortFeeFix!=null?esc(dec(l.amortFeeFix)):''}" placeholder="Opcional" autocomplete="off" data-input="liveLoan('${lq}')"></label></div>`:''}
     ${l.type==='mista'?`<div class="row">
-        <label${fineMarca(l,'fixedYears')}>Anos com taxa fixa<input id="l_fy_${l.id}" type="text" inputmode="numeric" value="${l.fixedYears||''}" placeholder="Opcional" data-input="liveLoan('${l.id}')" autocomplete="off"></label>
-        <label${fineMarca(l,'rate')}>Taxa fixa${sem} (%)<input id="l_rate_${l.id}" type="text" inputmode="decimal" value="${l.rate?dec(l.rate):''}" placeholder="Opcional" data-input="liveLoan('${l.id}')" autocomplete="off"></label></div>
+        <label${fineMarca(l,'fixedYears')}>Anos com taxa fixa<input id="l_fy_${lid}" type="text" inputmode="numeric" value="${esc(l.fixedYears||'')}" placeholder="Opcional" data-input="liveLoan('${lq}')" autocomplete="off"></label>
+        <label${fineMarca(l,'rate')}>Taxa fixa${sem} (%)<input id="l_rate_${lid}" type="text" inputmode="decimal" value="${l.rate?esc(dec(l.rate)):''}" placeholder="Opcional" data-input="liveLoan('${lq}')" autocomplete="off"></label></div>
       <div class="hint u-mt-n4px">Anos com taxa fixa em branco: 5.</div>`:''}
     ${l.type!=='fixa'?`<div class="row3">
       <label${fineMarca(l,'index')}>Indexante${sel('l_index_'+l.id,l.index,['3m','6m','12m'].map(x=>({v:x,label:'Euribor '+x})),'liveLoanAll','rascunho')}</label>
-      <label${fineMarca(l,'euribor')}>Indexante (%)<input id="l_eur_${l.id}" type="text" inputmode="decimal" value="${l.euribor?dec(l.euribor):''}" placeholder="Opcional" data-input="liveLoan('${l.id}')" autocomplete="off"></label>
-      <label${fineMarca(l,'spread')}>Spread${sem} (%)<input id="l_spr_${l.id}" type="text" inputmode="decimal" value="${l.spread?dec(l.spread):''}" placeholder="Opcional" data-input="liveLoan('${l.id}')" autocomplete="off"></label></div>
+      <label${fineMarca(l,'euribor')}>Indexante (%)<input id="l_eur_${lid}" type="text" inputmode="decimal" value="${l.euribor?esc(dec(l.euribor)):''}" placeholder="Opcional" data-input="liveLoan('${lq}')" autocomplete="off"></label>
+      <label${fineMarca(l,'spread')}>Spread${sem} (%)<input id="l_spr_${lid}" type="text" inputmode="decimal" value="${l.spread?esc(dec(l.spread)):''}" placeholder="Opcional" data-input="liveLoan('${lq}')" autocomplete="off"></label></div>
     <div class="row">
-      ${l.type==='mista'?`<label${fineMarca(l,'amortFeeFix')}>Comissão amort. — fase fixa (%)<input id="l_ffix_${l.id}" type="text" inputmode="decimal" value="${l.amortFeeFix!=null?dec(l.amortFeeFix):''}" placeholder="Opcional" autocomplete="off" data-input="liveLoan('${l.id}')"></label>`:''}
-      <label${fineMarca(l,'amortFeeVar')}>Comissão amort. — taxa variável (%)<input id="l_fvar_${l.id}" type="text" inputmode="decimal" value="${l.amortFeeVar!=null?dec(l.amortFeeVar):''}" placeholder="Opcional" autocomplete="off" data-input="liveLoan('${l.id}')"></label></div>`:''}
+      ${l.type==='mista'?`<label${fineMarca(l,'amortFeeFix')}>Comissão amort. — fase fixa (%)<input id="l_ffix_${lid}" type="text" inputmode="decimal" value="${l.amortFeeFix!=null?esc(dec(l.amortFeeFix)):''}" placeholder="Opcional" autocomplete="off" data-input="liveLoan('${lq}')"></label>`:''}
+      <label${fineMarca(l,'amortFeeVar')}>Comissão amort. — taxa variável (%)<input id="l_fvar_${lid}" type="text" inputmode="decimal" value="${l.amortFeeVar!=null?esc(dec(l.amortFeeVar)):''}" placeholder="Opcional" autocomplete="off" data-input="liveLoan('${lq}')"></label></div>`:''}
     ${loanProdSect(l)}
-    <label class="check"><input type="checkbox" role="switch" id="l_stamp_${l.id}" ${l.stampTax?'checked':''} data-change="toggleStamp('${l.id}')">
-      Pagar imposto do selo sobre os juros (${dec(db.settings.stampPct??4)}%)</label>
+    <label class="check"><input type="checkbox" role="switch" id="l_stamp_${lid}" ${l.stampTax?'checked':''} data-change="toggleStamp('${lq}')">
+      Pagar imposto do selo sobre os juros (${esc(dec(db.settings.stampPct??4))}%)</label>
     <div class="hint u-mt-n4px">Créditos mais antigos podem não o ter. Desliga se a tua prestação não o inclui.</div>
-    <div class="card u-bg-v-tint" id="loanBox_${l.id}">${loanBox(l)}</div>
+    <div class="card u-bg-v-tint" id="loanBox_${lid}">${loanBox(l)}</div>
     ${fileBlock('FINE e outros documentos',l.files||[],'l_filein_'+l.id,'loanAddFiles','delLoanFile',
-      {arg:l.id,addLabel:'Anexar documento',hint:'Ficha de Informação Normalizada Europeia, escritura, plano de amortização, cartas do banco.'})}
-    <label class="check"><input type="checkbox" role="switch" id="l_autorec_${l.id}" ${l.autoRec!==false?'checked':''}> Criar movimento recorrente da prestação</label>
+      {arg:l.id,addLabel:'Anexar documento',semAdicionar:!pode(pForm.id,'file.add'),hint:'Ficha de Informação Normalizada Europeia, escritura, plano de amortização, cartas do banco.'})}
+    <label class="check"><input type="checkbox" role="switch" id="l_autorec_${lid}" ${l.autoRec!==false?'checked':''}> Criar movimento recorrente da prestação</label>
     <div class="hint u-mt-n4px">Todos os meses a app pede para confirmar a prestação em Planeados, já com a hipoteca associada.</div>
     </div>`;
 }
@@ -2192,7 +2201,7 @@ function loanProdSect(l){
    Devolve: o HTML do <li> (texto). */
 function loanProdLinha(l,p,red){
   const id=esc(p.id),lid=jsq(l.id),pid=jsq(p.id),on=p.ativo===true,temp=p.tipo==='reducao_spread';
-  const campo=(k,rot,v)=>`<label>${rot}<input id="l_p${k}_${id}" type="text" inputmode="decimal" value="${v!=null?dec(v):''}" placeholder="Ex: 0,10" autocomplete="off" data-input="liveLoan('${lid}')"></label>`;
+  const campo=(k,rot,v)=>`<label>${rot}<input id="l_p${k}_${id}" type="text" inputmode="decimal" value="${v!=null?esc(dec(v)):''}" placeholder="Ex: 0,10" autocomplete="off" data-input="liveLoan('${lid}')"></label>`;
   const meses=`<label>Durante (meses) <span class="req">*</span><input id="l_pmes_${id}" type="text" inputmode="numeric" value="${p.meses?esc(p.meses):''}" placeholder="Ex: 12" autocomplete="off" data-input="liveLoan('${lid}')"></label>`;
   const campos=temp?(red.spread?campo('spr','Baixa o spread em (%)',p.spread)+meses:`<div class="hint">${esc(LOAN_PROD_FRASES.fixaReducao)}</div>`)
     :(red.spread?campo('spr','Baixa o spread em (%)',p.spread):'')+(red.tan?campo('tan',l.type==='mista'?'Baixa a taxa fixa em (%)':'Baixa a TAN em (%)',p.tan):'');
@@ -2371,7 +2380,7 @@ function loanBox(l){
   if(ms.length){
     const r0=servicoLigado('recurring')?loanRecOf(l):null;
     mudancasComData(l,a,r0&&r0.next).forEach(x=>{
-      extra+=`<div class="stat"><span>Prestação a partir de ${MES[Number(x.fim.slice(5,7))-1]} ${x.fim.slice(0,4)}</span><b>${euro2(x.row.pay+x.row.st)}</b></div>`;
+      extra+=`<div class="stat"><span>Prestação a partir de ${MES[Number(x.fim.slice(5,7))-1]} ${esc(x.fim.slice(0,4))}</span><b>${euro2(x.row.pay+x.row.st)}</b></div>`;
     });
   }
   if(a.esgotado)extra+=`<div class="hint u-bl-3px-solid-v-warn u-pl-10px"><b>Prazo esgotado</b> — as prestações já registadas cobrem o prazo inteiro e ainda há dívida. Confirma o prazo e as prestações registadas.</div>`;
@@ -2380,7 +2389,7 @@ function loanBox(l){
   return `<div class="stat u-pt-0"><span>Prestação mensal</span><b class="u-fs-16px">${euro2(c.total)}</b></div>${hoje}
     <div class="stat"><span>Capital</span><b>${euro2(c.principal)}</b></div>
     <div class="stat"><span>Juros</span><b>${euro2(c.interest)}</b></div>
-    ${l.stampTax?`<div class="stat"><span>Imposto do selo (${dec(db.settings.stampPct??4)}% dos juros)</span><b>${euro2(c.stamp)}</b></div>`:''}${extra}
+    ${l.stampTax?`<div class="stat"><span>Imposto do selo (${esc(dec(db.settings.stampPct??4))}% dos juros)</span><b>${euro2(c.stamp)}</b></div>`:''}${extra}
     <div class="stat u-b-0"><span>Custo total do crédito</span><b class="neg">${euro(a.totInt+a.totStamp)}</b></div>
     <div class="hint">${esc(rateLabel(l))} · ${c.n} prestações por pagar</div>`;
 }
@@ -2743,7 +2752,7 @@ function imvVendidoModal(id){
   if(!souDono(id))return toast('Só os donos marcam um imóvel como vendido.');
   const hoje=today(),compra=dataDeCompra(p);
   openModal('Marcar como vendido',`<div class="form">
-    <label>Data da venda <span class="req">*</span><input id="imv_vendido" type="date" value="${hoje}"${compra?` min="${compra}"`:''}></label>
+    <label>Data da venda <span class="req">*</span><input id="imv_vendido" type="date" value="${esc(hoje)}"${compra?` min="${esc(compra)}"`:''}></label>
     <div class="hint">O dia da escritura. A partir dele, «${esc(p.name||'Sem nome')}» sai das listas do dia a dia e da visão geral; as rendas e os gastos ficam na Declaração dos anos em que foi teu. Desfaz-se no ⋯ da ficha.</div></div>`,
     `<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button type="button" class="btn primary" data-toca="dados" data-click="onSave&&onSave()">Marcar como vendido</button>`);
   onSave=()=>{
@@ -3017,7 +3026,7 @@ function imvDesdeErro(d){
 function imvPerguntarDesde(seguir){
   const hoje=today();
   openModal('Desde quando?',`<div class="form"><div class="hint">As quotas deste imóvel mudaram. A Declaração de cada ano conta com as quotas desse ano: diz desde que dia valem as novas.</div>
-    <label>Valem desde <span class="req">*</span><input id="imv_desde" type="date" value="${hoje}" max="${hoje}"></label>
+    <label>Valem desde <span class="req">*</span><input id="imv_desde" type="date" value="${esc(hoje)}" max="${esc(hoje)}"></label>
     <div class="hint">Hoje ou antes. As de antes ficam guardadas até à véspera. Se só corriges um engano, escolhe o dia em que as de antes começaram.</div></div>`);
   onSave=()=>{
     const d=String(val('imv_desde')||'').slice(0,10),e=imvDesdeErro(d);
@@ -3167,7 +3176,7 @@ function imvPropostaCorpo(){
     :um?'Diz se o imóvel tem outros donos fora da app, e a quota de cada um. Com uma conta só, as quotas valem logo.'
     :'Define a percentagem de cada comproprietário, da casa toda. A nova divisão só entra em vigor depois de todos confirmarem.';
   const contas=um?`<div class="hint" id="cwq_minha">${esc(imvPropostaMinha())}</div>`
-    :s.parts.map(u=>`<label>${esc(imvPropostaNome(u))} (%)<input id="cw_pp_${u}" type="text" inputmode="decimal" value="${esc(s.vals[u])}" data-input="imvPropostaAoVivo()" autocomplete="off"></label>`).join('');
+    :s.parts.map(u=>`<label>${esc(imvPropostaNome(u))} (%)<input id="cw_pp_${esc(u)}" type="text" inputmode="decimal" value="${esc(s.vals[u])}" data-input="imvPropostaAoVivo()" autocomplete="off"></label>`).join('');
   let quando;
   if(entrada){
     const dia=s.quando==='dia';

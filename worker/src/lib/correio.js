@@ -399,18 +399,65 @@ export async function emailReporPassword(env, para, ligacao) {
   return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
+/* O email da recuperação do master do back office (equipa-chaves.js,
+   KAN-514): a ligação que cria uma chave de acesso nova, no botão e por
+   extenso. Vai só para o endereço fixo da recuperação (o segredo
+   EQUIPA_RECUPERACAO_EMAIL); o «vale 30 minutos e serve uma vez» garante-o
+   quem a criou (lib/equipa-membros.js:criarConvite).
+   Recebe: ligacao — o URL da recuperação, completo.
+   Devolve: { assunto, html, texto } — o email pronto a enviar. */
+export function cartaRecuperarEquipa(ligacao) {
+  const titulo = 'Recuperar o acesso ao back office';
+  const pedido = 'Alguém carregou em «Perdi a minha chave de acesso» na entrada do back office. Esta ligação cria uma chave de acesso nova para o master. Vale 30 minutos e serve uma vez.';
+  const ignora = 'Se não foste tu, ignora este email: sem a ligação não se entra. As tuas chaves de acesso continuam a funcionar.';
+  const url = String(ligacao || '');
+  return {
+    assunto: titulo,
+    texto: textoDoEmail([titulo, pedido, 'Criar a chave de acesso nova:\n' + url, ignora]),
+    html: molde({
+      assunto: titulo,
+      titulo,
+      blocos: [
+        paragrafo(escaparHtml(pedido)),
+        botao(url, 'Criar a chave de acesso nova'),
+        paragrafo('Se o botão não abrir, copia esta ligação:<br><span class="rd-tinta" style="color:' + COR.tinta +
+          ';word-break:break-all">' + escaparHtml(url) + '</span>', 'sub'),
+        paragrafo(escaparHtml(ignora)),
+      ],
+    }),
+  };
+}
+
+// O email da recuperação do master (a cartaRecuperarEquipa), enviado do no-reply.
+// Recebe: env — o ambiente do worker; para — o endereço fixo da recuperação;
+// ligacao — o URL da recuperação.
+// Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
+export async function emailRecuperarEquipa(env, para, ligacao) {
+  const c = cartaRecuperarEquipa(ligacao);
+  return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
+}
+
 /* O email «Confirma o teu email», no molde do repor: o botão com a ligação,
    a ligação por extenso por baixo para quem a tiver de copiar, a validade
    (7 dias, a mesma janela em que a conta funciona sem confirmar) e o rodapé
    da conta. O «vale 7 dias e serve uma vez» é garantido por quem a criou
    (rotas/auth.js:pedirConfirmacao) — aqui só se escreve o envelope.
-   Recebe: ligacao — o URL de confirmação, completo (…/?confirmar=<token>).
+   Quando o email da conta foi mudado pela equipa (a ação «Mudar email» do
+   back office, equipa-api.js), a carta diz isso e não «criaste uma conta»;
+   e, como a conta já passou dos 7 dias, a app pede a confirmação logo.
+   Recebe: ligacao — o URL de confirmação, completo (…/?confirmar=<token>);
+   mudou (opcional) — true quando o email acabou de mudar.
    Devolve: { assunto, html, texto } — o email pronto a enviar. */
-export function cartaConfirmarEmail(ligacao) {
+export function cartaConfirmarEmail(ligacao, mudou) {
   const titulo = 'Confirma o teu email';
-  const pedido = 'Criaste uma conta no Rendorium com este email. Confirma que é teu para continuares a usar a app ' +
-    'e a receber os avisos por email.';
-  const validade = 'A ligação vale 7 dias e serve uma vez. Passados os 7 dias, a app pede-te para confirmar antes de continuar.';
+  const pedido = mudou
+    ? 'O email da tua conta no Rendorium passou a ser este. Confirma que é teu para continuares a usar a app ' +
+      'e a receber os avisos por email.'
+    : 'Criaste uma conta no Rendorium com este email. Confirma que é teu para continuares a usar a app ' +
+      'e a receber os avisos por email.';
+  const validade = mudou
+    ? 'A ligação vale 7 dias e serve uma vez. Até confirmares, a app pede-te para o fazer antes de continuar.'
+    : 'A ligação vale 7 dias e serve uma vez. Passados os 7 dias, a app pede-te para confirmar antes de continuar.';
   const url = String(ligacao || '');
   return {
     assunto: titulo,
@@ -433,10 +480,50 @@ export function cartaConfirmarEmail(ligacao) {
 // O email «Confirma o teu email» (a cartaConfirmarEmail), enviado do no-reply.
 // Uma conta de teste recebe-o no email do dev que a criou (enviarEmail).
 // Recebe: env — o ambiente do worker; para — o email da conta; ligacao — o
-// URL de confirmação, completo.
+// URL de confirmação, completo; mudou (opcional) — true quando o email
+// acabou de mudar (a carta diz isso).
 // Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
-export async function emailConfirmarEmail(env, para, ligacao) {
-  const c = cartaConfirmarEmail(ligacao);
+export async function emailConfirmarEmail(env, para, ligacao, mudou) {
+  const c = cartaConfirmarEmail(ligacao, mudou);
+  return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
+}
+
+/* O aviso ao endereço ANTIGO quando a equipa muda o email de uma conta (a
+   ação «Mudar email» do back office, KAN-457): diz para onde passou, e que,
+   se não foi a pessoa a pedir, responde a este email. É a única coisa que o
+   dono verdadeiro recebe se alguém enganar o suporte, por isso não diz
+   «ignora»: diz o que fazer. Sai do no-reply, que responde para o suporte.
+   Recebe: novo — o email novo da conta.
+   Devolve: { assunto, html, texto } — o email pronto a enviar. */
+export function cartaEmailMudou(novo) {
+  const titulo = 'O email da tua conta mudou';
+  const email = String(novo || '');
+  const mudou = 'A pedido feito à equipa do Rendorium, o email da tua conta mudou deste endereço para ' + email +
+    '. Daqui em diante, os avisos e as ligações para entrar vão para lá.';
+  const naoFoste = 'Se não foste tu a pedir, responde a este email. A equipa revê a mudança e fala contigo.';
+  const rodape = 'Recebeste este email porque era o endereço da tua conta no Rendorium.';
+  return {
+    assunto: titulo,
+    texto: textoDoEmail([titulo, mudou, naoFoste, rodape]),
+    html: molde({
+      assunto: titulo,
+      titulo,
+      blocos: [
+        paragrafo('A pedido feito à equipa do Rendorium, o email da tua conta mudou deste endereço para <strong>' +
+          escaparHtml(email) + '</strong>. Daqui em diante, os avisos e as ligações para entrar vão para lá.'),
+        caixa(escaparHtml(naoFoste)),
+      ],
+      rodape,
+    }),
+  };
+}
+
+// O aviso de que o email da conta mudou (a cartaEmailMudou), enviado do
+// no-reply para o endereço antigo; a resposta chega ao suporte.
+// Recebe: env — o ambiente do worker; para — o email ANTIGO da conta; novo — o email novo.
+// Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
+export async function emailEmailMudou(env, para, novo) {
+  const c = cartaEmailMudou(novo);
   return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
@@ -484,6 +571,62 @@ export function cartaRespostaPedido(env, assunto, resposta, id) {
 // Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
 export async function emailRespostaPedido(env, para, assunto, resposta, id) {
   const c = cartaRespostaPedido(env, assunto, resposta, id);
+  return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
+}
+
+/* O pedido da equipa para ver a conta, para resolver um pedido de ajuda
+   (KAN-528): o número e o assunto do pedido, o que a equipa pede (ver a
+   conta só para ler), quanto tempo vale se a pessoa autorizar, que nada
+   acontece sem a resposta dela, e o botão que abre esse pedido na app
+   (?pedido=<id>, web/cloud/ajuda.js:ajPedidoDoEndereco), onde autoriza ou
+   recusa. Com o motivo que a equipa escreveu ao pedir (KAN-527-7), logo a
+   seguir ao número: «A equipa quer ver a tua conta para: …», escapado como
+   o resto. O email não autoriza nada: não leva nenhuma ligação com poder.
+   Recebe: env — o ambiente do worker (dá o endereço da app); id — o id do
+   pedido; assunto — o assunto que a pessoa escreveu; motivo (opcional) — o
+   da equipa.
+   Devolve: { assunto, html, texto } — o email pronto a enviar. */
+export function cartaPedidoVerConta(env, id, assunto, motivo) {
+  const num = numeroPedido(id);
+  const pedido = String(assunto || '').trim();
+  const porque = String(motivo || '').trim().replace(/\s+/g, ' ');
+  const paraQue = porque ? 'A equipa quer ver a tua conta para: ' + porque : '';
+  const ligacao = enderecoDaApp(env) + '/?pedido=' + encodeURIComponent(String(id || ''));
+  const titulo = 'A equipa pede para ver a tua conta';
+  const referencia = [num, pedido].filter(Boolean).join(' · ');
+  const oQue = 'Para resolver este pedido, a equipa do Rendorium pede para ver a tua conta, só para ler: não pode mudar nem apagar nada, nem ver a tua palavra-passe.';
+  const prazo = 'Se autorizares, vale enquanto o pedido estiver aberto, até 7 dias, e podes remover a autorização quando quiseres. Nada acontece sem a tua resposta.';
+  const onde = 'Autorizas ou recusas no próprio pedido, na app, em Definições › Ajuda e sugestões.';
+  // um email «a equipa pede para ver a tua conta» é um molde que se imita
+  const nunca = 'Nunca te pedimos a palavra-passe nem códigos por email.';
+  const oAssunto = titulo + ' ' + num;
+  return {
+    assunto: oAssunto,
+    texto: textoDoEmail([titulo, referencia, paraQue, oQue, prazo, onde, nunca, 'Ver o pedido: ' + ligacao, RODAPE_PEDIDO]),
+    html: molde({
+      assunto: oAssunto,
+      titulo,
+      blocos: [
+        referencia && paragrafo(escaparHtml(referencia), 'sub num'),
+        paraQue && paragrafo(escaparHtml(paraQue)),
+        paragrafo(escaparHtml(oQue)),
+        paragrafo(escaparHtml(prazo)),
+        paragrafo(escaparHtml(onde)),
+        paragrafo(escaparHtml(nunca), 'sub'),
+        botao(ligacao, 'Ver o pedido'),
+      ],
+      rodape: RODAPE_PEDIDO,
+    }),
+  };
+}
+
+// O pedido da equipa para ver a conta (a cartaPedidoVerConta), enviado do
+// support@ para a pessoa poder responder na mesma conversa.
+// Recebe: env — o ambiente do worker; para — o email da pessoa; id — o id do
+// pedido; assunto — o assunto do pedido; motivo (opcional) — o da equipa.
+// Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
+export async function emailPedidoVerConta(env, para, id, assunto, motivo) {
+  const c = cartaPedidoVerConta(env, id, assunto, motivo);
   return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 

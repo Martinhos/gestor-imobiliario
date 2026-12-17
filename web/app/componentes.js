@@ -424,15 +424,17 @@ let foldState={};
 /* Devolve o HTML de uma secção dobrável. `o.open` é só o estado inicial:
    depois manda o foldState, para a dobra sobreviver aos re-renders.
    `o.summary` aparece no cabeçalho, visível mesmo com a secção fechada.
+   O título e o resumo são texto e escapam-se aqui, como no contrato.js:ctKv:
+   quem chama passa-os crus (um NIF, uma freguesia), nunca já escapados.
    Recebe: id — identificador da secção (o elemento fica em fold_<id> e é a chave
-   no foldState); title — HTML do título do cabeçalho; body — HTML do conteúdo;
-   o (opcional) — {open,icon,summary}: estado inicial, nome do ícone e resumo.
+   no foldState); title — o texto do título do cabeçalho; body — HTML do conteúdo;
+   o (opcional) — {open,icon,summary}: estado inicial, nome do ícone e o texto do resumo.
    Devolve: string de HTML da secção dobrável, pronta a inserir com innerHTML. */
 function fold(id,title,body,o){
   o=o||{};const open=foldState[id]===undefined?!!o.open:foldState[id];
   return `<div class="sect fold ${open?'open':''}" id="fold_${esc(id)}">
-    <button type="button" class="fold-head" data-toca="nada" data-click="toggleFold('${jsq(id)}')"><span class="ic">${ic(o.icon||'dots',17)}</span><b>${title}</b>
-      ${o.summary?`<span class="fsum">${o.summary}</span>`:''}<span class="chev">${ic('chevD',16)}</span></button>
+    <button type="button" class="fold-head" data-toca="nada" data-click="toggleFold('${jsq(id)}')"><span class="ic">${ic(o.icon||'dots',17)}</span><b>${esc(title)}</b>
+      ${o.summary?`<span class="fsum">${esc(o.summary)}</span>`:''}<span class="chev">${ic('chevD',16)}</span></button>
     <div class="fold-body">${body}</div></div>`;
 }
 // abre ou fecha a secção no DOM e guarda o estado, para o próximo render o respeitar
@@ -504,11 +506,14 @@ function abrirSeletorFicheiros(id){
    <input type=file> escondido; onPick — nome de uma função global chamada quando
    se escolhem ficheiros (recebe o input e, se opts.arg existir, esse argumento);
    delFn — nome de uma função global que apaga pelo id (só corre depois da
-   confirmação); opts (opcional) — {photos,move,arg,addLabel,hint,accept}: modo
-   fotografias com miniaturas, puxador de reordenação, argumento extra do onPick,
-   rótulo do botão de adicionar, nota por baixo (HTML, já escapado) e os tipos
+   confirmação); opts (opcional) — {photos,move,arg,addLabel,hint,accept,semAdicionar}:
+   modo fotografias com miniaturas, puxador de reordenação, argumento extra do onPick,
+   rótulo do botão de adicionar, nota por baixo (HTML, já escapado), os tipos
    que o seletor oferece (o accept do input: 'image/*,application/pdf' nos
-   movimentos; as fotografias são sempre 'image/*').
+   movimentos; as fotografias são sempre 'image/*') e semAdicionar — sem o
+   botão de adicionar nem o <input type="file"> (quem não tem file.add nesta
+   casa: o servidor recusava a gravação inteira, escritas.js:recusaDosAnexosDaFicha);
+   o que já lá está continua a ver-se e a abrir.
    Devolve: string de HTML do bloco, pronta a inserir com innerHTML. */
 function fileBlock(label,list,inputId,onPick,delFn,opts){
   opts=opts||{};
@@ -527,8 +532,8 @@ function fileBlock(label,list,inputId,onPick,delFn,opts){
             <div class="small">${kb(f.size)}${f.added?' · '+dPT(f.added):''}</div></div>
           <button type="button" class="btn sm danger u-minw-40px u-minh-40px" aria-label="Apagar o ficheiro" data-click="delFileConfirm('${jsq(delFn)}','${jsq(f.id)}','ficheiro')">${ic('trash',14)}</button>
         </div></div>`).join('')}</div>`):''}
-    <input type="file" id="${esc(inputId)}" multiple ${accept?`accept="${esc(accept)}"`:''} class="u-d-none" data-change="escolherFicheirosDoBloco(this,'${jsq(onPick)}','${jsq(opts.arg||'')}')">
-    <button type="button" class="btn sm u-mt-9px" data-click="abrirSeletorFicheiros('${jsq(inputId)}')">${ic(photos?'photo':'clip',14)} ${opts.addLabel||(photos?'Adicionar fotos':'Adicionar ficheiro')}</button>
+    ${opts.semAdicionar?'':`<input type="file" id="${esc(inputId)}" multiple ${accept?`accept="${esc(accept)}"`:''} class="u-d-none" data-change="escolherFicheirosDoBloco(this,'${jsq(onPick)}','${jsq(opts.arg||'')}')">
+    <button type="button" class="btn sm u-mt-9px" data-click="abrirSeletorFicheiros('${jsq(inputId)}')">${ic(photos?'photo':'clip',14)} ${opts.addLabel||(photos?'Adicionar fotos':'Adicionar ficheiro')}</button>`}
     ${opts.hint?`<div class="hint u-mt-8px">${opts.hint}</div>`:''}</div>`;
 }
 /* A confirmação que faltava: o apagar ficava a 8px do puxador de arrastar,

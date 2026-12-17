@@ -13,7 +13,8 @@ import { copiar } from './salvaguarda.js';
 import { recursoDePagina } from './paginas-recursos.js';
 import { CAMINHOS_DE_IDENTIDADE, identidadeDeDev } from './lib/identidade.js';
 import { assetLinksDoDev, portaDoDev } from './teste.js';
-import { caminhoDaApp, enderecoUnico } from './lib/endereco-unico.js';
+import { CABECALHO_LEITURA } from './auth.js';
+import { caminhoDaApp, caminhoDaEquipa, enderecoUnico, noHostDaEquipa, origemDaApp } from './lib/endereco-unico.js';
 
 /* Os dois scripts em linha do web/index.html — a armadilha de erros e a cura
    do arranque — têm de correr antes de qualquer ficheiro, e por isso não podem
@@ -226,6 +227,17 @@ export default {
         } catch (e) {
           await registarOp(env, 'atrasos', false, String((e && e.message) || e));
         }
+        /* As vistas só de leitura da equipa que passaram o fim (os 30
+           minutos, a autorização acabada, o bilhete por usar) fecham com a
+           hora certa, mesmo sem mais nenhum pedido delas
+           (lib/sessao-leitura.js:varrerVistas, KAN-527). Uma falha fica
+           no op_log. */
+        try {
+          const { varrerVistas } = await import('./lib/sessao-leitura.js');
+          await varrerVistas(env, event.scheduledTime || Date.now());
+        } catch (e) {
+          await registarOp(env, 'vistas', false, String((e && e.message) || e));
+        }
         return;
       }
       let copiaOk = false;
@@ -256,6 +268,16 @@ export default {
           p.ok ? p.eventos + ' eventos e ' + p.pids + ' pseudónimos podados' : p.erro);
       } catch (e) {
         await registarOp(env, 'rasto', false, String((e && e.message) || e));
+      }
+      /* a autorização da equipa para ver a conta e as vistas dela ficam um ano
+         depois de a autorização acabar (lib/autorizacao-equipa.js:podarAutorizacoes,
+         que nunca lança) */
+      try {
+        const { podarAutorizacoes } = await import('./lib/autorizacao-equipa.js');
+        const p = await podarAutorizacoes(env, event.scheduledTime || Date.now());
+        await registarOp(env, 'autorizacoes', p.ok, p.ok ? p.autorizacoes + ' autorizações podadas' : 'a poda falhou');
+      } catch (e) {
+        await registarOp(env, 'autorizacoes', false, String((e && e.message) || e));
       }
       // o resultado é o do envio a sério: um resumo que não chegou a lado
       // nenhum registado como verde era o batimento a mentir
@@ -290,9 +312,38 @@ export default {
        uma conta de teste — a de uma ligação do /test —, tudo é um 404 seco,
        tirando a ligação, o Discord, o back office e o /versao.json do deploy.
        Antes de tudo o resto, para nenhuma rota abaixo responder primeiro.
-       Fora do dev (produção, percurso) devolve null sem ler nada. */
-    const fechada = await portaDoDev(env, request, url);
+       Fora do dev (produção, percurso) devolve null sem ler nada. No host da
+       equipa (equipa-dev.rendorium.com) não se mete: esse host só serve o
+       back office, que a porta já deixa passar, e quem decide lá é a porta
+       da equipa, logo a seguir. */
+    const naEquipa = noHostDaEquipa(env, url);
+    const fechada = naEquipa ? null : await portaDoDev(env, request, url);
     if (fechada) return harden(fechada);
+
+    /* A guarda central de escrita da vista só de leitura da equipa
+       (lib/sessao-leitura.js:guardaDeLeitura, KAN-527): um pedido com o cabeçalho da
+       leitura só lê, em qualquer caminho e host, tirando o «Sair». Logo a
+       seguir à porta, antes de qualquer rota que escreva (o /consentimento,
+       o /rasto, os anexos, a API). O módulo só se carrega com o cabeçalho. */
+    if (request.headers.has(CABECALHO_LEITURA)) {
+      const { guardaDeLeitura } = await import('./lib/sessao-leitura.js');
+      const soLer = guardaDeLeitura(request, url);
+      if (soLer) return harden(soLer);
+    }
+
+    /* O host da equipa (equipa.js:portaDaEquipa, KAN-467): o back office vive
+       só em equipa.rendorium.com (equipa-dev.rendorium.com no dev), e esse
+       host só serve o back office. No host da app, a API da equipa é um 404 e
+       um GET das páginas dela vai para o host da equipa (no dev, com a sessão
+       de teste, por um bilhete). Antes de qualquer outra rota, para nenhuma
+       servir nada da app no host da equipa. Só se carrega o módulo quando o
+       pedido é do host da equipa ou do caminho dela; sem EQUIPA_HOST não faz
+       nada. */
+    if (naEquipa || caminhoDaEquipa(url.pathname)) {
+      const { portaDaEquipa } = await import('./equipa.js');
+      const daEquipa = await portaDaEquipa(env, request, url);
+      if (daEquipa) return harden(daEquipa);
+    }
 
     /* O /.well-known/assetlinks.json do dev (teste.js:assetLinksDoDev), que
        o Android lê sem cookies para a APK de dev abrir as ligações do /test.
@@ -357,6 +408,16 @@ export default {
       return !!(await getEquipa(env, request));
     });
     if (recurso) return harden(recurso);
+
+    /* O manifest e os ícones do back office instalado (equipa-instalavel.js,
+       KAN-512), sem sessão e conforme o ambiente (o nome e os ícones com DEV
+       fora de produção). Debaixo do /equipa/, que o host da app já mandou
+       para o host da equipa (equipa.js:portaDaEquipa): só lá se servem. */
+    if (url.pathname.startsWith('/equipa/')) {
+      const { recursoInstalavel } = await import('./equipa-instalavel.js');
+      const instalavel = await recursoInstalavel(env, url.pathname, request.method);
+      if (instalavel) return harden(instalavel);
+    }
 
     /* Os documentos legais respondem em QUALQUER endereço. São os mesmos
        documentos em todo o lado, não colidem com nada (a app é uma página só,
@@ -429,6 +490,16 @@ export default {
       return harden(paginaNaoEncontrada({ raiz: true }));
     }
 
+    /* A vista só de leitura da equipa (leitura.js, KAN-527): a página do
+       bilhete (GET mostra, POST entra) e o «Sair», que se identifica só pelo
+       cookie de leitura (o sendBeacon do fecho da janela não manda o
+       cabeçalho) e só fecha. Antes da API, que não os conhece. */
+    if (url.pathname === '/leitura/entrar' || (url.pathname === '/api/leitura/sair' && request.method === 'POST')) {
+      const { rotasLeitura } = await import('./leitura.js');
+      const r = await rotasLeitura({ env, request, url });
+      if (r) return harden(r);
+    }
+
     /* A porta do ambiente de teste (/test no Discord ou o botão na
        Operação). Fora de produção, só: lá dentro a rota diz que não. */
     if (url.pathname === '/t/entrar' && request.method === 'GET') {
@@ -458,14 +529,24 @@ export default {
 
     /* A ferramenta de equipa. Vive fora da API de quem usa a app e tem a sua
        própria sessão — quem entra aqui não tem casas nem movimentos, e uma
-       sessão de cliente não abre nada disto. No dev, as páginas (não a API)
-       sem sessão de equipa abrem-na com a sessão de teste de quem tem cargo
-       no Discord (equipa.js:entrarPelaSessaoDeTeste, que fora do dev devolve
-       null sem ler nada). */
+       sessão de cliente não abre nada disto. Com EQUIPA_HOST só se chega
+       aqui pelo host da equipa (portaDaEquipa, lá em cima). No dev, as
+       páginas (não a API) sem sessão de equipa passam, com a sessão de teste
+       de quem tem cargo no Discord, por um bilhete
+       (equipa.js:entrarPelaSessaoDeTeste, que fora do dev devolve null sem
+       ler nada) — num worker sem EQUIPA_HOST é aqui, no mesmo host.
+       A API da equipa confere de onde vem cada pedido, como a da app mais
+       abaixo, e mais apertada (KAN-447): a Origin e o Sec-Fetch-Site à
+       entrada (equipa.js:pedidoDeFora) e, depois da sessão, o cabeçalho do
+       cliente do back office e o JSON nas escritas (equipa.js:escritaSemCliente). */
     if (url.pathname.startsWith('/equipa') || url.pathname.startsWith('/api/equipa/')) {
-      const { rotasEquipa, getEquipa, entrarPelaSessaoDeTeste } = await import('./equipa.js');
+      const { rotasEquipa, getEquipa, entrarPelaSessaoDeTeste, pedidoDeFora, escritaSemCliente } = await import('./equipa.js');
       const c = { env, request, ctx, url, path: url.pathname.replace(/\/+$/, ''), method: request.method };
       try {
+        if (url.pathname.startsWith('/api/equipa/')) {
+          const fora = pedidoDeFora(request, url);
+          if (fora) return harden(fora);
+        }
         // a pílula do QA no back office do dev (equipa-qa.js): o guião e o CSS dela
         if (url.pathname === '/equipa/qa.js' || url.pathname === '/equipa/qa.css') {
           const { recursoDoQa } = await import('./equipa-qa.js');
@@ -478,9 +559,13 @@ export default {
           const eu = await getEquipa(env, request);
           const entrou = eu ? null : await entrarPelaSessaoDeTeste(env, request, url);
           if (entrou) return harden(entrou);
-          // a pílula só oferece a app e a montra se a porta do dev as deixa abrir a este pedido
-          const appAbre = (!!eu && !!env.ENV_NAME) ? (await portaDoDev(env, request, new URL('/', url))) === null : false;
-          return harden(paginaEquipa(eu, { qa: env.ENV_NAME || '', app: appAbre }));
+          /* a pílula só oferece a app e a montra a quem veio da app de teste
+             (a sessão aberta pela passagem leva peloTeste): o cookie da
+             sessão de teste é do host da app e não chega aqui, e quem entrou
+             pelo /entrar levaria lá o 404 da porta. As idas levam a origem
+             da app à frente (o back office vive noutro host). */
+          const appAbre = !!eu && !!env.ENV_NAME && eu.peloTeste === true;
+          return harden(paginaEquipa(eu, { qa: env.ENV_NAME || '', app: appAbre, appUrl: origemDaApp(env, url) }));
         }
         // a documentação da casa: gerada do código no deploy, para a equipa
         if (url.pathname === '/equipa/docs') {
@@ -502,6 +587,8 @@ export default {
             headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
           });
         }
+        const semCliente = escritaSemCliente(request, c.path);
+        if (semCliente) return harden(semCliente);
         // os modelos de dados do Lab no back office do dev (rotas/modelos.js; 404 em produção), num
         // caminho seu: o /api/equipa/modelos é das respostas-tipo dos pedidos (equipa-api.js), e o
         // Lab nele deixava a produção sem abrir nenhum pedido (KAN-186)

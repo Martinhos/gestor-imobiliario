@@ -23,12 +23,18 @@ const SISTEMA = 'SISTEMA';
    tetos da Cloudflare (um por dia, não é abuso de ninguém; hoje já não passa
    por aqui, vai pelo notify.js:avisoDeHoje, mas se voltar não relata), e as chaves dos
    relatos de erro (rp:, rpa:): um relato a abrir um relato fazia um ciclo.
+   Um teto de todos ('nenhum' sem fora, como o reporg:) relata sem dono.
    Um prefixo que não esteja aqui também relata, com a chave crua. */
 export const LIMITES = {
   'login:': { o: 'tentativas de entrada', quem: 'ip' },
   'auth:': { o: 'registos, Google e recuperações de conta', quem: 'ip' },
   'gtroca:': { o: 'trocas da entrada com o Google na app', quem: 'ip' },
   'acct:': { o: 'tentativas de entrada numa conta', quem: 'conta' },
+  // o mesmo travão num email sem conta (rotas/auth.js, KAN-455): a chave é um SHA-256 do email, não diz quem
+  'acctx:': { o: 'tentativas de entrada num email sem conta', quem: 'nenhum' },
+  // o repor da palavra-passe (rotas/auth.js, KAN-453): por conta, e o teto do dia em todas
+  'reporc:': { o: 'emails de repor a palavra-passe', quem: 'conta' },
+  'reporg:': { o: 'emails de repor a palavra-passe, todas as contas', quem: 'nenhum' },
   'pw:': { o: 'mudanças de palavra-passe', quem: 'conta' },
   'verif:': { o: 'reenvios do email de confirmação', quem: 'conta' },
   'w:': { o: 'gravações de dados', quem: 'conta' },
@@ -59,6 +65,25 @@ export const LIMITES = {
   'cal:': { o: 'leituras da ligação do calendário', quem: 'ip' },
   'calc:': { o: 'leituras da ligação do calendário de uma conta', quem: 'conta' },
   'calt:': { o: 'ligações do calendário criadas ou trocadas', quem: 'conta' },
+  // a autorização da equipa para ver a conta (rotas/autorizacao.js, KAN-528)
+  'autz:': { o: 'autorizações à equipa dadas, recusadas ou removidas', quem: 'conta' },
+  'autzl:': { o: 'leituras da autorização à equipa', quem: 'conta' },
+  // os pedidos da equipa para ver uma conta (equipa-api.js, «Pedir para ver a conta»): a chave é a conta pedida
+  'autzp:': { o: 'pedidos da equipa para ver a conta', quem: 'conta' },
+  // o aparelho das notificações no telemóvel (rotas/push.js, KAN-527-6)
+  'push:': { o: 'registos do telemóvel para as notificações', quem: 'conta' },
+  // a entrada da equipa com chave de acesso (equipa-chaves.js, KAN-514): por IP; de todos só o
+  // alarme das recusas (eqg:, não tranca) e o teto largo da tabela dos desafios (eqdes:)
+  'eqip:': { o: 'entradas da equipa com chave de acesso', quem: 'ip' },
+  'eqg:': { o: 'entradas da equipa com chave de acesso recusadas, todos', quem: 'nenhum' },
+  'eqdes:': { o: 'desafios de entrada da equipa pedidos, todos', quem: 'nenhum' },
+  'eqconv:': { o: 'convites e recuperações da equipa abertos', quem: 'ip' },
+  // o «Perdi a minha chave de acesso»: por IP numa hora, de todos numa hora e num dia
+  'eqrecip:': { o: 'pedidos de recuperação do master', quem: 'ip' },
+  'eqrec:': { o: 'emails de recuperação do master', quem: 'nenhum' },
+  'eqrecd:': { o: 'emails de recuperação do master num dia', quem: 'nenhum' },
+  // as chaves que alguém da equipa adiciona com sessão: 'eqchave:equipa:' e o id do membro (ou o do Discord, no arranque)
+  'eqchave:': { o: 'chaves de acesso adicionadas', quem: 'conta' },
 };
 
 /* O ticket que um limite atingido abre: a mensagem, estável por limite e por
@@ -75,6 +100,8 @@ export function relatoDoLimite(key) {
   const l = Object.prototype.hasOwnProperty.call(LIMITES, prefixo) ? LIMITES[prefixo] : null;
   if (!l) return { mensagem: 'Limite atingido: chave ' + k, userId: null };
   if (l.fora) return null;
+  // um teto de todos (sem dono): a mensagem é só o que conta
+  if (l.quem === 'nenhum') return { mensagem: 'Limite atingido: ' + l.o, userId: null };
   const resto = k.slice(prefixo.length);
   let quem, userId = null;
   if (l.quem === 'conta' && resto.startsWith('equipa:')) quem = 'equipa ' + resto.slice(7);
@@ -199,14 +226,18 @@ async function relatarLimite(env, key, limit, windowSec, t, fim) {
 
 /* Conta mais um acontecimento na chave e diz se ainda cabe: true deixa
    passar, false é para responder 429. A janela é fixa — windowSec segundos a
-   contar do primeiro acontecimento — e cada chamada que passa gasta uma
-   escrita na D1.
-   A primeira recusa de cada janela leva o contador de limit a limit + 1
-   (uma escrita a mais, condicionada a n = limit: de dois pedidos ao mesmo
-   tempo só um a ganha) e abre o ticket de segurança (relatarLimite). As
-   recusas seguintes na mesma janela não escrevem nada: uma força bruta não
-   pode virar uma escrita na D1 por pedido. As chaves que ficam de fora
-   (LIMITES, fora: true) recusam como sempre, sem escrever.
+   contar do primeiro acontecimento.
+   Contar e decidir são um passo só na D1 (KAN-466): um INSERT … ON CONFLICT
+   DO UPDATE … RETURNING, que a base faz de uma vez. Ler o contador e
+   escrevê-lo em dois passos deixava uma rajada ler o mesmo número em todos
+   os pedidos e passar toda, sem ticket nenhum.
+   O contador sobe até limit + 1 e para aí: a escrita que o leva de limit a
+   limit + 1 é a primeira recusa da janela (a base faz as escritas uma a uma,
+   por isso é uma só) e é ela que abre o ticket de segurança (relatarLimite).
+   As recusas seguintes não mudam linha nenhuma (o WHERE do DO UPDATE já não
+   casa e o RETURNING não devolve nada): uma força bruta não pode virar uma
+   escrita na D1 por pedido. As chaves que ficam de fora (LIMITES, fora:
+   true) param no limite e recusam sem relatar.
    Se a base falhar, deixa passar: um contador em baixo não pode deitar o
    serviço abaixo. Um relato que falha não muda a resposta.
    Recebe: env — o ambiente do worker (D1 em env.DB); key — a chave do
@@ -215,38 +246,49 @@ async function relatarLimite(env, key, limit, windowSec, t, fim) {
    Devolve: true se ainda cabe (ou se a base falhou), false quando o limite
    foi atingido — é para responder 429. */
 export async function rateLimit(env, key, limit, windowSec) {
+  // na vista só de leitura da equipa (api.js, KAN-527) o contador é da vista, não da pessoa
+  if (env && env.LEITURA_VISTA) key = 'leitura:' + env.LEITURA_VISTA + ':' + key;
   const t = now();
+  const relata = !!relatoDoLimite(key);
+  // até onde o contador ainda sobe: limit + 1 marca a primeira recusa, a que relata
+  const teto = relata ? Number(limit) + 1 : Number(limit);
   let row;
   try {
-    row = await env.DB.prepare('SELECT n, expires_at FROM rate_limits WHERE k = ?').bind(key).first();
-    if (!row || row.expires_at < t) {
-      await env.DB.prepare(
-        `INSERT INTO rate_limits (k, n, expires_at) VALUES (?, 1, ?)
-         ON CONFLICT (k) DO UPDATE SET n = 1, expires_at = excluded.expires_at`
-      ).bind(key, t + windowSec * 1000).run();
-      return true;
-    }
-    if (row.n < limit) {
-      await env.DB.prepare('UPDATE rate_limits SET n = n + 1 WHERE k = ?').bind(key).run();
-      return true;
-    }
+    // num UPDATE, o lado direito lê os valores de antes: os dois CASE veem a janela antiga
+    row = await env.DB.prepare(
+      `INSERT INTO rate_limits (k, n, expires_at) VALUES (?1, 1, ?2)
+       ON CONFLICT (k) DO UPDATE SET
+         n = CASE WHEN rate_limits.expires_at < ?3 THEN 1 ELSE rate_limits.n + 1 END,
+         expires_at = CASE WHEN rate_limits.expires_at < ?3 THEN excluded.expires_at ELSE rate_limits.expires_at END
+       WHERE rate_limits.expires_at < ?3 OR rate_limits.n < ?4
+       RETURNING n, expires_at`
+    ).bind(key, t + windowSec * 1000, t, teto).first();
   } catch (e) {
     return true;   // um contador em baixo não pode deitar o serviço abaixo
   }
-  // acima do limite: só a primeira recusa da janela relata
-  if (Number(row.n) === Number(limit) && relatoDoLimite(key)) {
-    try {
-      const r = await env.DB.prepare('UPDATE rate_limits SET n = n + 1 WHERE k = ? AND n = ?').bind(key, limit).run();
-      if (r && r.meta && r.meta.changes === 1) await relatarLimite(env, key, limit, windowSec, t, row.expires_at);
-    } catch (e) { /* o 429 fica: o relato é informação, não decide a resposta */ }
-  }
+  if (!row) return false;   // já passou o limite nesta janela: recusa sem escrever
+  if (Number(row.n) <= Number(limit)) return true;
+  // a primeira recusa da janela (o contador acabou de passar o limite): relata
+  if (relata) await relatarLimite(env, key, limit, windowSec, t, Number(row.expires_at));
   return false;
+}
+
+/* Devolve o lugar que um acontecimento ocupou no contador: a entrada com a
+   palavra-passe certa não é uma falha (rotas/auth.js, o travão por conta só
+   conta as falhas). Só se chama quando o rateLimit deixou passar; nunca
+   desce de zero. Se a base falhar, fica contado, que é o lado seguro.
+   Recebe: env — o ambiente do worker (D1 em env.DB); key — a chave.
+   Devolve: promessa de nada. */
+export async function devolverAoLimite(env, key) {
+  try {
+    await env.DB.prepare('UPDATE rate_limits SET n = n - 1 WHERE k = ? AND n > 0').bind(key).run();
+  } catch (e) { /* fica contado */ }
 }
 
 /* Leva o lixo à frente: apaga os contadores cuja janela já acabou. Corre na
    vigia de hora a hora (index.js). Vivia dentro do rateLimit, «de vez em
    quando» — quando o contador era múltiplo de 25 —, mas o contador nunca
-   passa do limite, e com limites até 25 (as chaves por IP da entrada, uma
+   passa do limite mais um, e com limites até 24 (as chaves por IP da entrada, uma
    linha por endereço que tentou uma vez) o ramo nunca corria.
    Recebe: env — o ambiente do worker (D1 em env.DB); agora (opcional) — o
    instante de referência em milissegundos (por omissão, agora).

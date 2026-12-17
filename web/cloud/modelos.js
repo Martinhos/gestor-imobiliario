@@ -25,7 +25,11 @@
    se perde é o que o servidor tem. Um cenário constrói-se aqui, com as datas
    de hoje (mdlEntidadesDoCenario); um modelo gravado vem do servidor, com as
    datas tal como estavam. Depois lê-se o estado, como se outro aparelho
-   tivesse mudado os dados (cloud/nucleo.js:pullNow).
+   tivesse mudado os dados (cloud/nucleo.js:pullNow). Um cenário pode pedir
+   também um estado da conta, o «Email por confirmar» (KAN-537,
+   mdlEmailPorConfirmar): o «Usar» pede então, na hora, uma palavra-passe
+   opcional, e a app recarrega já no ecrã do email. Era um botão da pílula;
+   é um modelo de dados desde 2026-12-16 (decisão do Martinho).
 
    No back office do dev a mesma janela fala com /api/equipa/lab/modelos
    (mdlCaminho): lista, renomeia, ordena e remove; usar e gravar pedem uma
@@ -548,9 +552,28 @@ function mdlOQueSePerde() {
   return { resumo: r, partilhadas: partilhadas };
 }
 
+/* O «Email por confirmar» que um modelo pede (KAN-537): o estado da conta de
+   um cenário com conta.emailPorConfirmarHa (web/app/modelos-cenarios.js).
+   Era um botão da pílula e passou a modelo de dados (decisão do Martinho,
+   2026-12-16): para testar no dev o ecrã «Confirma o teu email»
+   (entrada.js:mostrarPortaoDoEmail) sem esperar 7 dias nem mexer na base.
+   Recebe: m — o modelo.
+   Devolve: {dias, pedePalavraPasse}, ou null (um modelo gravado, ou um
+   cenário que só traz dados). */
+function mdlEmailPorConfirmar(m) {
+  var c = m && m.tipo === 'cenario' ? mdlCenario(m.cenario) : null;
+  var e = c && c.conta && typeof c.conta === 'object' ? c.conta : null;
+  if (!e || typeof e.emailPorConfirmarHa !== 'number') return null;
+  return { dias: e.emailPorConfirmarHa, pedePalavraPasse: e.pedePalavraPasse === true };
+}
+
 /* Usar um modelo: a janela da confirmação, que diz o nome do modelo e o que
    a conta perde (mdlOQueSePerde), com o botão de perigo «Substituir os
-   dados». Numa conta normal não chega a abrir: o toque na linha diz que só
+   dados». Num modelo que pede o email por confirmar (mdlEmailPorConfirmar),
+   diz também o que acontece à conta e, se o cenário a pede, tem o campo
+   «Palavra-passe», opcional: com ela, o ecrã do email mostra também «Mudar a
+   palavra-passe». A palavra-passe escreve-se aqui, na hora, e nunca fica no
+   modelo. Numa conta normal não chega a abrir: o toque na linha diz que só
    se usa numa conta de teste (e o servidor recusa na mesma).
    Recebe: id — o do modelo.
    Devolve: nada. */
@@ -566,11 +589,18 @@ function mdlUsar(id) {
   var texto = tem === 'sem dados'
     ? 'Esta conta ainda não tem dados: não se perde nada.'
     : 'Perdes o que esta conta tem: ' + tem + ', com as fotos e os anexos. Não se desfaz.';
+  var email = mdlEmailPorConfirmar(m);
   var corpo = '<div class="mdl-confirmar">' +
     '<p>Substituir os dados desta conta pelo modelo «' + esc(mdlNome(m)) + '»?</p>' +
     '<p class="hint">' + esc(texto) + '</p>' +
     (perde.partilhadas ? '<p class="hint">' + esc(mdlConta(perde.partilhadas, 'imóvel partilhado', 'imóveis partilhados')) + ' por outras contas ' + (perde.partilhadas === 1 ? 'fica' : 'ficam') + ' como está.</p>' : '') +
-    '<p class="hint">Ficas na mesma conta e na mesma sessão.</p>' +
+    (email
+      ? '<p class="hint">A conta fica também com o email por confirmar há ' + esc(mdlConta(email.dias, 'dia', 'dias')) + ' e abre no ecrã «Confirma o teu email».</p>' +
+        (email.pedePalavraPasse
+          ? '<div class="form mdl-form"><label>Palavra-passe<input type="password" id="mdl_usar_pw" autocomplete="new-password" placeholder="Opcional"></label></div>' +
+            '<p class="hint">Com uma palavra-passe, o ecrã mostra também «Mudar a palavra-passe». Sem ela, só «Terminar sessão nos outros aparelhos».</p>'
+          : '')
+      : '<p class="hint">Ficas na mesma conta e na mesma sessão.</p>') +
     '<p class="erro-campo" id="mdl_usar_e" role="alert"></p></div>';
   var L = openModal('Substituir os dados?', corpo,
     '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
@@ -657,15 +687,29 @@ function mdlEntidadesDoCenario(c) {
    e diz que acabou (ou, se a leitura do estado falhou, que a app os mostra
    quando a ligação voltar); uma recusa (a conta normal, o travão, a rede) fica escrita
    na janela, com o botão de volta.
+   Num modelo que pede o email por confirmar (mdlEmailPorConfirmar), a
+   palavra-passe escrita confere-se antes de tudo (a regra da entrada,
+   entrada.js:passProblem), vai no pedido com o estado da conta
+   (worker/src/teste.js:emailPorConfirmar) e a app recarrega, como quem
+   entra: abre já no ecrã do email.
    Recebe: id — o do modelo.
    Devolve: a promessa do trabalho (nunca rejeita). */
 function mdlConfirmarUsar(id) {
   var m = mdlDe(id);
   var erro = function (t) { var e = document.getElementById('mdl_usar_e'); if (e) e.textContent = t; mdlBotaoOcupado('mdl_usar_ok', false, 'Substituir os dados'); };
   if (!m || mdlOcupado) return Promise.resolve();
+  var email = mdlEmailPorConfirmar(m);
+  var corpo = { confirmar: MDL_CONFIRMAR };
+  if (email) {
+    var campo = email.pedePalavraPasse ? document.getElementById('mdl_usar_pw') : null;
+    var palavra = campo ? String(campo.value || '') : '';
+    var prob = palavra && typeof passProblem === 'function' ? passProblem(palavra) : '';
+    if (prob) { erro(prob); return Promise.resolve(); }
+    corpo.conta = { emailPorConfirmarHa: email.dias };
+    if (palavra) corpo.conta.palavra = palavra;
+  }
   mdlOcupado = true;
   mdlBotaoOcupado('mdl_usar_ok', true);
-  var corpo = { confirmar: MDL_CONFIRMAR };
   return mdlEnviarPendentes().then(function (limpo) {
     if (!limpo) throw Object.assign(new Error('Há alterações desta conta por enviar ao servidor. Espera pela ligação e tenta de novo.'), { local: true });
     if (m.tipo === 'cenario') {
@@ -675,6 +719,7 @@ function mdlConfirmarUsar(id) {
     }
     return api('POST', mdlCaminho('/api/modelos/' + encodeURIComponent(id) + '/usar'), corpo);
   }).then(function () {
+    if (email) return 'recarregar';   // o estado lê-o a app ao recarregar, já no portão do email
     var seloAntes = seloAplicado;
     return pullNow(true).then(function () { return seloAplicado !== seloAntes; });
   }).then(function (leu) {
@@ -682,6 +727,7 @@ function mdlConfirmarUsar(id) {
     mdlOcupado = false;
     mdlLembrarAtual(id);   // é o modelo de onde a conta parte: o «Atualizar» volta a gravá-lo
     if (typeof closeAllModals === 'function') closeAllModals(); else closeModal();
+    if (leu === 'recarregar') { location.reload(); return; }
     toast(leu ? 'Os dados desta conta são agora os do modelo «' + mdlNome(m) + '».'
       : 'Os dados foram trocados no servidor. A app mostra-os quando a ligação voltar.');
   }).catch(function (e) {

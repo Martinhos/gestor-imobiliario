@@ -5,7 +5,10 @@
 # contadores). O rasto fica: o audit_log e o op_log não se tocam — a história
 # do que a equipa fez não se apaga com os dados de quem testou. E fica o que é
 # da equipa e não de uma conta: as reply_templates (as respostas-tipo) e as
-# team_links (as ligações de entrada no /equipa, que expiram sozinhas). E os
+# team_links (as ligações de entrada no /equipa, que expiram sozinhas). E a
+# equipa do back office e as chaves de acesso dela (KAN-514): equipa_membros,
+# equipa_chaves, equipa_convites e equipa_desafios não são contas, e uma
+# limpeza não tira ao master a chave nem a equipa. E os
 # qa_tickets: os tickets de QA por resolver não se perdem numa limpeza (a
 # decisão do Martinho, 2026-10-28); o autor fica «Conta apagada». E o kanban
 # da equipa, que só vive no dev e é onde estão as tarefas todas (a decisão do
@@ -18,6 +21,9 @@
 # modelos de dados do Lab (KAN-167): são da pessoa por trás das contas de
 # teste (a do Discord), não de uma conta, e sobrevivem a trocar de conta de
 # teste (a decisão do Martinho, 2026-11-26) — uma limpeza não os leva.
+# E os objetivos da equipa e os roadmaps (objetivos, objetivos_passos e
+# objetivos_ligacoes, 2026-12-11): são de pessoas da equipa pelo Discord,
+# não de uma conta, e uma limpeza não apaga os planos de ninguém.
 #
 # A lista das tabelas é conferida contra as migrações por um teste
 # (testes/correcao-entrega.test.js): uma tabela nova que não esteja nem na
@@ -26,8 +32,10 @@
 #
 # Corre-se à mão, e obriga a escrever "limpar" de propósito: uma limpeza
 # total não pode estar a um clique distraído de distância. O UUID da base
-# sai do terraform.tfstate pelo NOME do recurso de dev (db_dev) — não há
-# maneira de este workflow acertar na base de produção.
+# sai da API da Cloudflare pelo NOME exato da base de dev
+# (gestor-imobiliario-dev), e não do estado do terraform, que vive no R2 e
+# não no repositório — não há maneira de este workflow acertar na base de
+# produção.
 
 name: Limpar dev
 
@@ -48,22 +56,31 @@ jobs:
           echo 'Não escreveste "limpar" — nada foi tocado.'
           exit 1
 
-      - uses: actions/checkout@v7
-
+      # Sem checkout: nada daqui lê o repositório. A base acha-se na API.
       - name: Apagar as contas e o que lhes pertence
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_CONTA: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # o nome que o terraform lhe dá («<app_name>-dev») e o do [env.dev]
+          # do wrangler.toml; nunca o da produção
+          NOME_BD: gestor-imobiliario-dev
         run: |
           set -euo pipefail
-          BD=$(python3 -c "
-          import json
-          s = json.load(open('terraform/terraform.tfstate'))
-          ids = [i['attributes']['id'] for r in s['resources']
-                 if r.get('type') == 'cloudflare_d1_database' and r.get('name') == 'db_dev'
-                 for i in r['instances']]
-          assert len(ids) == 1, 'esperava exatamente um db_dev no estado'
-          print(ids[0])")
+          # A pesquisa da API pelo nome pode devolver outras com o nome
+          # parecido: conta só a de nome igual, e tem de haver exatamente uma.
+          ESCOLHE=$(cat <<'PY'
+          import json, sys
+          nome = sys.argv[1]
+          d = json.load(sys.stdin)
+          assert d.get('success'), d.get('errors')
+          ids = [b['uuid'] for b in d.get('result') or [] if b.get('name') == nome]
+          assert len(ids) == 1, 'esperava exatamente uma base chamada ' + nome + ', e há ' + str(len(ids))
+          print(ids[0])
+          PY
+          )
+          BD=$(curl -sS --get "https://api.cloudflare.com/client/v4/accounts/$CF_CONTA/d1/database" \
+            --data-urlencode "name=$NOME_BD" --data-urlencode "per_page=100" \
+            -H "Authorization: Bearer $CF_TOKEN" | python3 -c "$ESCOLHE" "$NOME_BD")
           echo "Base de dev: $BD"
 
           executa() {
@@ -88,6 +105,7 @@ jobs:
                    shared_group_requests shared_group_members shared_group_houses shared_group_links shared_groups \
                    house_events house_exits house_transfers \
                    rasto_eventos rasto_visitantes rasto_ids avisos_atraso calendario_ligacoes \
+                   vistas_equipa autorizacoes_equipa push_aparelhos \
                    ticket_msgs ticket_users tickets reports user_services password_resets email_verifications google_app_entradas files rate_limits \
                    houses users; do
             echo "DELETE FROM $t"

@@ -250,6 +250,10 @@
      os estilos calculados (data-largura e irmãos, no lugar dos estilos em
      linha com valores dos dados) vêm logo a seguir aos dois scripts em linha:
      não dependem de nada, e têm de estar prontos antes do primeiro render. -->
+<!-- a vista só de leitura da equipa (app/leitura.js, KAN-527): sem o ?leitura no
+     endereço não faz nada; com ele, tem de vir antes de tudo o que lê o
+     localStorage ou fala com o servidor -->
+<script src="app/leitura.js"></script>
 <script src="app/eventos.js"></script>
 <script src="app/estilos-calculados.js"></script>
 <script src="app/dados.js"></script>
@@ -325,7 +329,9 @@
      (a janela das boas-vindas e dos separadores) carrega a seguir, e depois dela
      as apresentações que regista: apresentacao-casas, apresentacao-dinheiro e
      apresentacao-analise; avisos-email (a linha «Avisos por email» das
-     Definições e as ligações do email dos planeados em atraso); qa (o botão
+     Definições e as ligações do email dos planeados em atraso); push (os
+     avisos no telemóvel da app para Android: a janela do sim e o cartão das
+     Definições); qa (o botão
      dos tickets de QA, só fora de produção), modelos (a janela dos modelos de
      dados que o menu dele abre), puxar (puxar para atualizar no topo de uma
      página, com o dedo: lê o estado ao servidor e repinta)
@@ -353,6 +359,7 @@
 <script src="cloud/apresentacao-dinheiro.js"></script>
 <script src="cloud/apresentacao-analise.js"></script>
 <script src="cloud/avisos-email.js"></script>
+<script src="cloud/push.js"></script>
 <script src="cloud/qa.js"></script>
 <script src="cloud/modelos.js"></script>
 <script src="cloud/puxar.js"></script>

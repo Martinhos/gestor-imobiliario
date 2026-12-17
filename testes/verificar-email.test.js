@@ -452,7 +452,7 @@ describe('o portão dos 7 dias', () => {
     const lidos = await pedirComFundo(env, A, '/api/tickets');
     assert.equal(lidos.status, 200, 'ler os seus passa');
     assert.deepEqual(lidos.tickets.map((t) => t.subject), ['Não recebo o email']);
-    for (const [m, p] of [['GET', '/api/state'], ['POST', '/api/sync'], ['GET', '/api/conta/avisos'], ['POST', '/api/me/password'], ['DELETE', '/api/me/sessions'], ['GET', '/api/qa']]) {
+    for (const [m, p] of [['GET', '/api/state'], ['POST', '/api/sync'], ['GET', '/api/conta/avisos'], ['GET', '/api/qa']]) {
       const r = await pedirComFundo(env, A, p, m, m === 'GET' || m === 'DELETE' ? undefined : {});
       assert.equal(r.status, 403, m + ' ' + p + ' continua travado');
       assert.equal(r.erro, 'email_por_confirmar');

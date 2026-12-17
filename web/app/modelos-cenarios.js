@@ -37,7 +37,14 @@
    (KAN-151-2).
    Cada cenário do IRS traz a situação fiscal do ano (settings, cenSituacao):
    quem o aplica junta-a às definições da conta, e por isso a conjunta de um
-   não fica ligada no seguinte. */
+   não fica ligada no seguinte.
+   Um cenário pode pedir também um estado da conta, em conta: hoje só o
+   email por confirmar há N dias (emailPorConfirmarHa, de 0 a 30, o que o
+   worker/src/teste.js:emailPorConfirmar aceita) e, com pedePalavraPasse, uma
+   palavra-passe opcional que o «Usar» pede na hora (cloud/modelos.js:mdlUsar)
+   e nunca fica no modelo. É o «Email por confirmar» (KAN-537), que era um
+   botão da pílula e passou a modelo de dados (decisão do Martinho,
+   2026-12-16). */
 
 /* O ano da Declaração que a página abre sem nenhum escolhido
    (fisco-resumo.js:fiscoAnoAuto): até junho o ano anterior — os cenários põem
@@ -593,6 +600,9 @@ const MODELOS_CENARIOS=[
   {id:'renda-dezembro',nome:'Renda de dezembro por confirmar',
     descricao:'A renda de dezembro do ano passado ainda está nos Planeados: ao confirmá-la, a app pergunta o dia em que entrou.',
     construir:cenRendaDezembro},
+  {id:'email-por-confirmar',nome:'Email por confirmar',
+    descricao:'A conta fica vazia, no ecrã «Confirma o teu email»; com uma palavra-passe, aparece também «Mudar a palavra-passe».',
+    construir:cenVazio,conta:{emailPorConfirmarHa:8,pedePalavraPasse:true}},
   {id:'conjunta',nome:'Tributação conjunta',base:false,
     descricao:'Conjunta com os bens comuns do casal: um imóvel em Lisboa e um em França a meias, com um Anexo J por titular.',
     construir:cenConjunta},

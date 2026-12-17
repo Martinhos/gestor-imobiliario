@@ -106,7 +106,12 @@
 // prioridade que não conhece param o comando sem mexer na base.
 // sincronizar cria e move os cartões dos pedidos de pessoas aceites, pela
 // regra de worker/src/lib/kanban.js (a mesma das rotas): lê os pedidos da
-// produção e do dev e escreve os cartões no dev. Repetir não muda nada.
+// produção e do dev e escreve os cartões no dev. Repetir não muda nada. Faz
+// o mesmo aos tickets de segurança da produção que o admin aceitou (KAN-506:
+// estadoDaSeguranca e cartaoDaSeguranca, sem o email, o nome nem o IP de
+// ninguém); os do dev ficam no back office do dev, sem cartão, e com --local
+// não se leem. O cartão de um ticket de segurança trata-se, como o de um
+// pedido, pelo scripts/ticket.mjs com --prod.
 //
 // Os alvos são dois para ler e escrever: o dev na Cloudflare (a base
 // gestor-imobiliario-dev, por omissão) e a base isolada do servidor 8788
@@ -136,7 +141,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  chaveDe, numeroDaChave, estadoDoPedido, cartaoDoPedido, passosDaSincronizacao, sqlEmTexto, ticketQaNaColuna,
+  chaveDe, numeroDaChave, estadoDoPedido, cartaoDoPedido, estadoDaSeguranca, cartaoDaSeguranca, passosDaSincronizacao, sqlEmTexto, ticketQaNaColuna,
   TIPOS, NOMES_DOS_TIPOS, PRIORIDADES, NOMES_DAS_PRIORIDADES, numeroDoSubticket, numeroDoPai, passosDoPaiSegue, SUB_BASE,
   colunaDoPai, PAI_VIRTUAL,
 } from '../worker/src/lib/kanban.js';
@@ -198,6 +203,9 @@ export const PRODUCAO = { nome: 'prod', local: false, base: 'gestor-imobiliario'
 export const CLAUDE = { id: 'claude', nome: 'Claude' };
 export const AUTOR_JIRA = { id: 'claude', nome: 'Claude (Jira)' };
 const PAPEL = 'script';
+
+// o nome de cada origem de um cartão, nas linhas do listar e do ver
+const NOME_DA_ORIGEM = { qa: 'ticket de QA', pedido: 'pedido', seguranca: 'ticket de segurança' };
 
 const TETO_TITULO = 200;
 const TETO_TITULO_JIRA = 255;        // o do Jira: o importar guarda o título inteiro
@@ -1155,7 +1163,7 @@ export function linhaDoCartao(k) {
   if (k.bloqueado) extra.push('bloqueado');
   if (k.prazo) extra.push('prazo ' + k.prazo);
   if (k.responsavel) extra.push('com ' + (k.responsavel.nome || k.responsavel.id));
-  if (k.origem) extra.push(k.origem.tipo === 'qa' ? 'ticket de QA' : 'pedido');
+  if (k.origem) extra.push(NOME_DA_ORIGEM[k.origem.tipo] || 'pedido');
   if (k.comentarios) extra.push(conta(k.comentarios, 'comentário', 'comentários'));
   if (k.anexos) extra.push(conta(k.anexos, 'anexo', 'anexos'));
   return partes.join(' · ') + ' — ' + k.titulo + (extra.length ? ' (' + extra.join('; ') + ')' : '');
@@ -1321,6 +1329,7 @@ export function alvoDoPedido(origem, local) {
    isolada; acao — 'comecar', 'resolver' ou 'reabrir'; chave (num de QA) — 'KAN-N'.
    Devolve: o comando (texto). */
 export function comandoDaOrigem(origem, local, acao, chave) {
+  if (origem.tipo === 'seguranca') return comandoDaSeguranca(origem, acao);
   if (origem.tipo === 'qa') {
     const resto = acao === 'resolver' ? ' --nota "…" (--commit <sha> | --sem-commit) [--testar "…"]' : '';
     return 'node scripts/kanban.mjs ' + acao + ' ' + chave + resto + (local ? ' --local' : '');
@@ -1329,10 +1338,23 @@ export function comandoDaOrigem(origem, local, acao, chave) {
   return 'node scripts/ticket.mjs ' + (acao === 'resolver' ? 'propor' : acao) + ' ' + origem.id + resto + ' ' + alvoDoPedido(origem, local);
 }
 
+/* O comando com que se trata o cartão de um ticket de segurança da produção
+   (KAN-506): o ticket vive na produção, por isso sempre --prod; começar é o
+   comecar, resolver é o concluir (seguindo a resolução proposta), e reabrir
+   é do admin no back office de produção: daqui só se escreve uma nota.
+   Recebe: origem — a do detalhe ({id}); acao — 'comecar', 'resolver' ou 'reabrir'.
+   Devolve: o comando (texto). */
+function comandoDaSeguranca(origem, acao) {
+  if (acao === 'resolver') return 'node scripts/ticket.mjs concluir ' + origem.id + ' --nota "…" (--commit <sha> | --sem-commit) --prod';
+  if (acao === 'reabrir') return 'node scripts/ticket.mjs nota ' + origem.id + ' --texto "…" --prod';
+  return 'node scripts/ticket.mjs comecar ' + origem.id + ' --prod';
+}
+
 /* A frase que diz por onde se trata o cartão de um pedido, com o comando.
    Recebe: origem — a do detalhe (um pedido); local — true na base isolada; acao — como em comandoDaOrigem.
    Devolve: o texto («trata-se pelo scripts/ticket.mjs (a skill ticket), com o id do pedido: node scripts/ticket.mjs comecar …»). */
 export function porOndeSeTrata(origem, local, acao) {
+  if (origem.tipo === 'seguranca') return 'trata-se pelo scripts/ticket.mjs (a skill ticket), com o id do ticket de segurança da produção: ' + comandoDaOrigem(origem, local, acao);
   return 'trata-se pelo scripts/ticket.mjs (a skill ticket), com o id do pedido: ' + comandoDaOrigem(origem, local, acao);
 }
 
@@ -1398,8 +1420,8 @@ export function textoDoCartao(det, local, opcoes = {}) {
   if (k.prazo) L.push('Prazo: ' + k.prazo);
   if (det.origem) {
     const og = det.origem;
-    L.push('Origem: ' + (og.tipo === 'qa' ? 'ticket de QA ' : 'pedido ') + og.id + ' (último estado visto: ' + (og.estado || '?') + ')'
-      + (og.resumo == null ? ' — não está nesta base' + (og.tipo === 'pedido' ? ' (um pedido da produção)' : '') : ':'));
+    L.push('Origem: ' + (NOME_DA_ORIGEM[og.tipo] || 'pedido') + ' ' + og.id + ' (último estado visto: ' + (og.estado || '?') + ')'
+      + (og.resumo == null ? ' — não está nesta base' + (og.tipo === 'pedido' ? ' (um pedido da produção)' : og.tipo === 'seguranca' ? ' (vive na produção)' : '') : ':'));
     if (og.resumo != null) L.push(indenta(og.resumo, '  '));
     if (og.tipo === 'qa') {
       if (og.ticket) L.push(...linhasDoTicketQa(og.ticket, k.chave, local));
@@ -1781,6 +1803,67 @@ export function sqlSincronizar(aMexer, agora, uuid) {
       .forEach((p) => out.push(instrucao(p.sql, p.params)));
   });
   if (out.length) out.push(sqlAuditoria('kanban.sincronizar', null, conta(aMexer.length, 'pedido', 'pedidos') + ' a acertar', agora));
+  return out;
+}
+
+/* O SELECT dos tickets de segurança da produção que a regra pode querer
+   (KAN-506): os decididos (aceites ou recusados) e os por fechar, que podem
+   ser um aceite que reabriu sozinho. Só as colunas que a regra lê
+   (estadoDaSeguranca e cartaoDaSeguranca): o assunto e o detalhe dão o
+   limite, e nada do que traz quem lá bateu passa para o cartão. Só lê.
+   Recebe: nada.
+   Devolve: o SQL (texto). */
+export function sqlSegurancaDaProducao() {
+  return 'SELECT id, category, status, subject, body, n, accepted_at, accepted_by_nome, accepted_changes, refused_at'
+    + " FROM tickets WHERE category = 'seguranca' AND (accepted_at IS NOT NULL OR refused_at IS NOT NULL OR status <> 'concluido') ORDER BY created_at, id";
+}
+
+/* O SELECT dos cartões que vieram de tickets de segurança (também os removidos).
+   Recebe: nada.
+   Devolve: o SQL (texto). */
+export function sqlCartoesDaSeguranca() {
+  return "SELECT id, numero, titulo, origem_id, origem_estado, coluna_id, removed_at FROM kanban_cartoes WHERE origem_tipo = 'seguranca' ORDER BY numero";
+}
+
+/* O que o sincronizar tem de fazer aos tickets de segurança da produção: os
+   que têm de criar ou mover o cartão; os outros contam-se (em dia, por
+   decidir ou recusados sem cartão, com o cartão removido).
+   Recebe: tickets — as linhas de sqlSegurancaDaProducao; cartoes — as de sqlCartoesDaSeguranca.
+   Devolve: { aMexer: [{t, estado}], emDia, semCartao, removidos } (os três últimos, contagens). */
+export function planoDaSeguranca(tickets, cartoes) {
+  const porOrigem = new Map(cartoes.map((c) => [c.origem_id, c]));
+  const r = { aMexer: [], emDia: 0, semCartao: 0, removidos: 0 };
+  (tickets || []).forEach((t) => {
+    const c = porOrigem.get(t.id);
+    const estado = estadoDaSeguranca(t, !!c);
+    if (!estado) { r.semCartao++; return; }
+    if (c && c.removed_at != null) { r.removidos++; return; }
+    if (c && c.origem_estado === estado) { r.emDia++; return; }
+    r.aMexer.push({ t, estado });
+  });
+  return r;
+}
+
+// o comentário que o cartão leva quando o ticket foi recusado ou reabriu sozinho
+const COMENTARIO_DA_SEGURANCA = {
+  recusado: 'O ticket foi recusado na produção: não há nada a fazer. A justificação está no ticket (node scripts/ticket.mjs listar --prod).',
+  reaberto: 'O limite voltou a ser atingido e o ticket reabriu na produção sem decisão: espera por uma resolução proposta nova.',
+};
+
+/* O SQL do sincronizar para os tickets de segurança: os passos da regra
+   (worker/src/lib/kanban.js:passosDaSincronizacao, tipo 'seguranca') de cada
+   um a mexer, assinados pelo Claude, com o cartão novo (cartaoDaSeguranca), o
+   comentário de um recusado ou reaberto, e o rasto.
+   Recebe: aMexer — de planoDaSeguranca; agora — ms; uuid — função que dá um id novo.
+   Devolve: as instruções (array de texto). */
+export function sqlSincronizarSeguranca(aMexer, agora, uuid) {
+  const out = [];
+  aMexer.forEach(({ t, estado }) => {
+    const ev = { tipo: 'seguranca', id: t.id, estado, agora, autor: CLAUDE, novo: Object.assign({ uuid: uuid() }, cartaoDaSeguranca(t)) };
+    if (COMENTARIO_DA_SEGURANCA[estado]) ev.comentario = { uuid: uuid(), texto: COMENTARIO_DA_SEGURANCA[estado] };
+    passosDaSincronizacao(ev).forEach((p) => out.push(instrucao(p.sql, p.params)));
+  });
+  if (out.length) out.push(sqlAuditoria('kanban.sincronizar', null, conta(aMexer.length, 'ticket de segurança', 'tickets de segurança') + ' a acertar', agora));
   return out;
 }
 
@@ -2251,7 +2334,37 @@ function cmdSincronizar(o, d) {
   if (plano.removidos) resto.push(conta(plano.removidos, 'com o cartão removido (fica como está)', 'com o cartão removido (ficam como estão)'));
   if (plano.recusados) resto.push(conta(plano.recusados, 'recusado (sem cartão)', 'recusados (sem cartão)'));
   if (resto.length) L.push('Os outros: ' + resto.join(', ') + '.');
+  if (!o.local) L.push(...sincronizarSeguranca(d, a, nomeDaColuna));
   return L.join('\n');
+}
+
+/* A parte do sincronizar dos tickets de segurança da produção (KAN-506): lê
+   os da produção (só SELECT) e os cartões do dev, e cria ou move os que
+   estão por acertar. Sem tickets nem cartões, não diz nada.
+   Recebe: d — as dependências; a — o alvo (o dev); nomeDaColuna — função id → nome.
+   Devolve: as linhas do texto (array, talvez vazio). */
+function sincronizarSeguranca(d, a, nomeDaColuna) {
+  const tickets = ler(d, PRODUCAO, [sqlSegurancaDaProducao()])[0];
+  const antes = ler(d, a, [sqlCartoesDaSeguranca()])[0];
+  if (!tickets.length && !antes.length) return [];
+  const plano = planoDaSeguranca(tickets, antes);
+  const L = ['Tickets de segurança da produção: ' + conta(tickets.length, 'lido', 'lidos') + '.'];
+  if (plano.aMexer.length) {
+    escrever(d, a, sqlSincronizarSeguranca(plano.aMexer, d.agora(), d.uuid));
+    const m = mudancasDosCartoes(antes, ler(d, a, [sqlCartoesDaSeguranca()])[0]);
+    L.push(m.criados.length ? (m.criados.length === 1 ? 'Criei 1 cartão: ' : 'Criei ' + m.criados.length + ' cartões: ')
+      + m.criados.map((c) => chaveDe(c.numero) + ' «' + c.titulo + '» (' + nomeDaColuna(c.coluna_id) + ')').join(', ') + '.' : 'Não criei nenhum cartão.');
+    L.push(m.movidos.length ? (m.movidos.length === 1 ? 'Movi 1 cartão: ' : 'Movi ' + m.movidos.length + ' cartões: ')
+      + m.movidos.map((x) => chaveDe(x.linha.numero) + ' ' + nomeDaColuna(x.de) + ' → ' + nomeDaColuna(x.linha.coluna_id)).join(', ') + '.' : 'Não movi nenhum cartão.');
+  } else {
+    L.push('Nada a acertar nos de segurança.');
+  }
+  const resto = [];
+  if (plano.emDia) resto.push(conta(plano.emDia, 'já em dia', 'já em dia'));
+  if (plano.removidos) resto.push(conta(plano.removidos, 'com o cartão removido (fica como está)', 'com o cartão removido (ficam como estão)'));
+  if (plano.semCartao) resto.push(conta(plano.semCartao, 'sem cartão (por decidir ou recusado)', 'sem cartão (por decidir ou recusados)'));
+  if (resto.length) L.push('Os outros de segurança: ' + resto.join(', ') + '.');
+  return L;
 }
 
 /* ------------------------- a fila de trabalho -------------------------- */
@@ -2343,6 +2456,11 @@ function impedimento(det, numero, a, acao) {
   if (!og) return null;
   if (og.tipo === 'qa') {
     return og.ticket && og.ticket.removido ? chave + ' vem do ticket de QA ' + og.id + ', que foi removido na app: não se mexe (remover e repor é do Martinho)' : null;
+  }
+  if (og.tipo === 'seguranca') {
+    const daSeg = chave + ' vem do ticket de segurança da produção ' + og.id + ': ';
+    return daSeg + (acao === 'reabrir' ? 'reabrir é do admin, no back office de produção; daqui só uma nota: ' + comandoDaOrigem(og, a.local, acao)
+      : porOndeSeTrata(og, a.local, acao));
   }
   const vem = chave + ' vem do pedido ' + og.id + ': ';
   if (acao === 'reabrir') {

@@ -16,7 +16,7 @@ const WEB = path.join(AQUI, '..', 'web');
 
 // Ordem igual à do index.html. O arranque fica de fora: só liga a interface.
 export const MODULOS = [
-  'eventos', 'estilos-calculados', 'dados', 'anexos', 'formato', 'espera', 'registos', 'tipos', 'irs', 'irs-papeis', 'saldos', 'ambito', 'icones', 'tema',
+  'leitura', 'eventos', 'estilos-calculados', 'dados', 'anexos', 'formato', 'espera', 'registos', 'tipos', 'irs', 'irs-papeis', 'saldos', 'ambito', 'icones', 'tema',
   'lista', 'continuidade', 'graficos', 'credito', 'componentes',
   'metricas', 'navegacao', 'servicos', 'acessos', 'vistas',
   'painel-geral', 'lista-imoveis', 'lista-contratos', 'lista-pessoas', 'lista-colaboradores', 'lista-movimentos', 'projecoes',
@@ -42,7 +42,7 @@ const DE_SERVICOS = new Set(SERVICOS_FICHEIROS.flatMap((s) => s.ficheiros)
    caía na base sem ninguém o dizer — e o que era base (os prazos, o sino, o
    Splitwise, as contas das hipotecas) só estava escrito na negativa. A mesma
    lista vive no web/sw.js (BASE, com o arranque, que aqui não carrega). */
-export const BASE = ['eventos', 'estilos-calculados', 'dados', 'anexos', 'formato', 'espera', 'registos', 'tipos', 'irs', 'irs-papeis', 'saldos', 'ambito', 'icones', 'tema',
+export const BASE = ['leitura', 'eventos', 'estilos-calculados', 'dados', 'anexos', 'formato', 'espera', 'registos', 'tipos', 'irs', 'irs-papeis', 'saldos', 'ambito', 'icones', 'tema',
   'lista', 'continuidade', 'graficos', 'credito', 'componentes', 'metricas', 'navegacao', 'servicos', 'acessos', 'vistas',
   'irs-freguesias-2025', 'freguesias', 'irs-2025', 'irs-2026', 'prazos', 'notificacoes', 'splitwise', 'definicoes', 'copias', 'modelos-cenarios'];
 
@@ -68,7 +68,7 @@ conferirBase();
    testes de lógica que já existem contam com as versões sem nuvem. */
 export const NUVEM = ['nucleo', 'anexos', 'utilizadores', 'partilha', 'colaboradores', 'grupos', 'ajuda', 'painel',
   'filtros', 'entrada', 'novidades', 'selecao', 'selecao-listas', 'guia',
-  'apresentacao', 'apresentacao-casas', 'apresentacao-dinheiro', 'apresentacao-analise', 'avisos-email', 'qa', 'modelos', 'puxar', 'rasto'];
+  'apresentacao', 'apresentacao-casas', 'apresentacao-dinheiro', 'apresentacao-analise', 'avisos-email', 'push', 'qa', 'modelos', 'puxar', 'rasto'];
 
 /* Tudo o que o index.html carrega, pela ordem dele, como caminhos relativos a
    web/. É esta a lista que interessa a quem procura colisões de nomes: dois

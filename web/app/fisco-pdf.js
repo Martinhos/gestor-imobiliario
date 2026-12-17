@@ -42,6 +42,7 @@
    (pdfLetras), que sem rede deixam o PDF na Helvetica.
    Devolve: Promise de nada — descarrega o PDF, ou avisa porque não o fez. */
 async function fiscoPdf(){
+  if(soLeituraSemFicheiro())return;
   if(typeof PDF!=='function'||typeof PDF_COR==='undefined'){
     toast('Não foi possível preparar o PDF. Recarrega a página e tenta outra vez.');
     return;

@@ -51,13 +51,54 @@ export async function rotasTickets(c) {
     // a pessoa vê o que contou, não os erros que a app registou por ela
     const rows = (
       await env.DB.prepare(
-        `SELECT id, kind, subject, body, status, reply, created_at, updated_at
+        `SELECT id, kind, subject, body, status, accepted_at, refused_at, reply, created_at, updated_at
            FROM tickets WHERE user_id = ? AND category = 'user'
           ORDER BY created_at DESC LIMIT 50`
       ).bind(me.id).all()
     ).results;
-    return json({ tickets: await comAsRespostas(env, rows) });
+    const lista = (rows || []).map(({ accepted_at: _a, refused_at: _r, ...r }) => Object.assign(r, { status: estadoParaAPessoa({ status: r.status, accepted_at: _a, refused_at: _r }) }));
+    return json({ tickets: await comAsRespostas(env, lista), marca: marcaDeLinhas(rows) });
   }
+}
+
+/* O estado de um pedido como a pessoa o lê na Ajuda: o da base, menos um
+   caso. Um pedido aceite e por concluir já está «Em resolução» para ela
+   (decisão do Martinho de 2026-12-17: tomar, aceitar ou recusar, e só depois
+   o resto), mesmo que na base continue 'criado' até alguém lhe responder: o
+   'resolucao' da base é também o «em resolução» do scripts/ticket.mjs e do
+   kanban (lib/kanban.js:estadoDoPedido), e aceitar não o pode mexer.
+   Recebe: t — { status, accepted_at, refused_at }.
+   Devolve: 'criado', 'resolucao' ou 'concluido'. */
+export function estadoParaAPessoa(t) {
+  const s = t && t.status;
+  if (s === 'criado' && t.accepted_at != null && t.refused_at == null) return 'resolucao';
+  return s;
+}
+
+/* A marca dos pedidos de uma conta: muda sempre que um deles muda (um novo,
+   uma resposta, aceitar, concluir, reabrir: todos escrevem o updated_at). A
+   app compara-a com a dos pedidos que tem (web/cloud/ajuda.js:
+   pedidosMudaram) e relê a lista quando difere (KAN-545); vem no GET
+   /api/tickets (das linhas que ele leu, marcaDeLinhas) e no GET
+   /api/conta/autorizacao-equipa, que a app pede ao entrar e ao voltar. Os
+   mesmos 50 pedidos que a lista mostra, pela mesma ordem e pelo mesmo
+   índice, para as duas darem a mesma marca.
+   Recebe: env; uid — a conta.
+   Devolve: promessa do texto «<quantos>:<o updated_at mais recente>». */
+export async function marcaDosPedidos(env, uid) {
+  const rows = (await env.DB.prepare(
+    `SELECT updated_at FROM tickets WHERE user_id = ? AND category = 'user'
+      ORDER BY created_at DESC LIMIT 50`
+  ).bind(String(uid)).all()).results;
+  return marcaDeLinhas(rows);
+}
+
+/* A marca de uma lista de pedidos já lida (marcaDosPedidos).
+   Recebe: rows — as linhas, com updated_at.
+   Devolve: o texto «<quantos>:<o updated_at mais recente>». */
+export function marcaDeLinhas(rows) {
+  const l = rows || [];
+  return l.length + ':' + l.reduce((m, r) => Math.max(m, Number(r.updated_at) || 0), 0);
 }
 
 /* As respostas da equipa a cada pedido, para a janela de leitura da Ajuda

@@ -34,13 +34,14 @@
 import { linkFiles, fileIdsIn } from '../files.js';
 import {
   acessoACasa, acessosACasas, regraDoRegisto, planeadoAGravar, apagarCasa, preserveOwnership,
-  gravarCasa, comCasaFresca, casaMudou, FRASE_CASA_MUDOU,
+  gravarCasa, comCasaFresca, casaMudou, FRASE_CASA_MUDOU, anexosAoDono,
 } from './acesso.js';
 import { fundirCasa, fundirCasaComBase, fusaoIguais, fusaoObjeto, fraseRecusa, temPerm } from './permissoes.js';
 import {
   servicosDesligados, kindsDesligados, userKindsDesligados, casaDesligada, servicoDoKind, FRASE_DESLIGADO,
 } from './servicos.js';
 import { badId, cleanData, tooBig, now } from './http.js';
+import { camposComTipoErrado, fraseTipoErrado } from './tipos-dos-campos.js';
 
 // O que as escritas de um pedido partilham: os serviços desligados desta
 // conta, lidos UMA vez (com o fecho dos que os requerem), o acesso a cada
@@ -209,6 +210,31 @@ async function lerCasas(e, ids) {
   if (semAcesso.length) (await acessosACasas(e.env, e.me.id, semAcesso, e.casas)).forEach((a, id) => e.acessos.set(id, a));
 }
 
+/* A regra dos anexos na ficha de um imóvel, a mesma das escritas de
+   registos (recusaDosAnexos): um colaborador só junta fotos e documentos de
+   hipoteca com file.add. «Juntar» é a ficha gravada referir, nas fotos ou
+   nos documentos das hipotecas, um id que essa mesma lista da ficha na base
+   ainda não tinha. O que já lá estava (posto pelo dono, ou ainda a subir do
+   aparelho dele) não conta, para quem só edita a ficha continuar a gravar,
+   e tirar também não; passar um documento da hipoteca para as fotos conta
+   como juntar. Sem isto, carregar solto (PUT /api/files/:id sem ?casa=) e
+   gravar a ficha com ele prendia-o à casa pelo linkFiles. A recusa é um 422
+   e não o 403 dos registos: é o que o cliente sabe largar numa ficha
+   (web/cloud/nucleo.js:recusaPorValidacao — diz a frase e não reenvia, e o
+   estado seguinte traz a ficha do servidor); um 403 numa ficha ficava a
+   subir de 30 em 30 segundos, com o selo em «por enviar».
+   Recebe: a — o objeto de acessoACasa; antes — a ficha na base (objeto, ou
+   null); dados — a ficha que se vai gravar (já fundida).
+   Devolve: null quando pode, ou { ok: false, status: 422, error } com a frase. */
+function recusaDosAnexosDaFicha(a, antes, dados) {
+  if (!vigiaAnexos(a)) return null;
+  const ja = (campo) => new Set(fileIdsIn({ [campo]: antes && antes[campo] }));
+  const fotos = ja('photos'), docs = ja('loans');
+  const junta = fileIdsIn({ photos: dados.photos }).some((id) => !fotos.has(id))
+    || fileIdsIn({ loans: dados.loans }).some((id) => !docs.has(id));
+  return junta ? { ok: false, status: 422, error: fraseRecusa('anexo') } : null;
+}
+
 // A recusa de uma operação de um serviço desligado nesta conta. O `servico`
 // diz ao cliente QUAL — é o que a distingue do 403 de permissão
 // (web/cloud/nucleo.js:servicoRecusado).
@@ -226,9 +252,11 @@ function desligado(id) {
    cliente leu, só entra o que ele mudou; sem ela, nada sai das listas com
    ids. Um colaborador (só com house.edit) passa ainda pelo fundirCasa — o
    cliente dele não tem hipotecas nem valor, e o que o cargo não vê nem entra
-   nem sai. Um crédito que começa antes da compra (recusaPelaCompra) recusa a
-   ficha. Uma fusão que deixa a casa como estava não grava (não gasta a
-   escrita nem muda a revisão), mas volta a prender os anexos.
+   nem sai. Um colaborador sem file.add que junta fotos ou documentos de
+   hipoteca (recusaDosAnexosDaFicha) e um crédito que começa antes da compra
+   (recusaPelaCompra) recusam a ficha. Uma fusão que deixa a casa como estava
+   não grava (não gasta a escrita nem muda a revisão), mas volta a prender
+   os anexos.
    Recebe: e — o contexto; o — a operação validada ({houseId, data, base});
    linha — a linha de houses ({owner_id, deleted, data, rev}) ou null.
    Devolve: { res, dados?, estrito?, criada?, sql? } — o resultado, a ficha a
@@ -245,7 +273,7 @@ function escreverCasa(e, o, linha) {
     if (a.collab) dados = fundirCasa(linha.data, dados, a.collab.perms);
     dados = preserveOwnership(linha.data, dados);
     const antes = lerJSON(linha.data);
-    const recusa = recusaPelaCompra('house', dados, antes, dados.purchaseDate);
+    const recusa = recusaDosAnexosDaFicha(a, antes, dados) || recusaPelaCompra('house', dados, antes, dados.purchaseDate);
     if (recusa) return { res: recusa };
     if (fusaoIguais(dados, antes)) return { res: Object.assign(feito('house', 'house', 'editado'), { igual: true }), dados, estrito: !!a.collab };
     return {
@@ -280,7 +308,8 @@ function escreverCasa(e, o, linha) {
 /* Depois de a ficha de uma casa ficar gravada (ou de se ver que não havia
    nada a gravar): o contexto passa a saber a ficha nova (os registos do
    mesmo pedido olham para a data de compra dela), quem cria fica dono, e os
-   anexos da ficha entram no lote dos anexos.
+   anexos da ficha entram no lote dos anexos — com os de quem já não chega a
+   uma casa que ressuscita, que passam ao dono (acesso.js:anexosAoDono).
    Recebe: e — o contexto; o — a operação; d — a decisão de escreverCasa;
    anexos — a lista das instruções do linkFiles do pedido.
    Devolve: promessa de nada. */
@@ -292,6 +321,9 @@ async function casaGravada(e, o, d, anexos) {
   });
   if (d.criada) e.acessos.set(o.houseId, { ok: true, owner: true, coowner: false, collab: null, ownerId: e.me.id });
   anexos.push(...(await instrucoesDosAnexos(e.env, o.houseId, d.dados, 'house', o.houseId, e.me.id, d.estrito)));
+  // a casa que volta do «Anular» volta sem as partilhas e os cargos (apagarCasa):
+  // os anexos que outros lá deixaram passam ao dono, no lote dos anexos
+  if (d.criada && antes) anexos.push(anexosAoDono(e.env, [o.houseId]));
 }
 
 /* As fichas de imóveis de um pedido: decididas com as linhas e os acessos
@@ -632,11 +664,17 @@ async function prenderAnexos(e, anexos) {
 
 /* Valida uma operação { op: 'put'|'del', scope: 'house'|'record'|'user',
    houseId, kind, id, data, base? } sozinha: ids pela forma de badId, o corpo
-   e a base por cleanData — o id da linha manda — e tooBig. A base (um
-   objeto: os campos que o cliente mudou, como os leu) vale nos três âmbitos;
+   e a base por cleanData — o id da linha manda — e tooBig; num put, os
+   campos conhecidos de número e de data têm de o ser
+   (tipos-dos-campos.js:camposComTipoErrado), para um registo não trazer
+   HTML onde a app espera um número ou uma data (KAN-462); a recusa é um
+   422, que o cliente larga sem voltar a tentar (nucleo.js:
+   recusaPorValidacao). A base (um objeto: os campos que o cliente mudou,
+   como os leu) vale nos três âmbitos;
    sem ela, ou com null, a fusão é a de sem base.
    Recebe: op — a operação (o data é limpo no próprio sítio).
-   Devolve: { res } com a recusa (400/413), ou a operação normalizada
+   Devolve: { res } com a recusa (400; 422 com a frase quando é um campo de
+   número ou de data; 413), ou a operação normalizada
    { put, scope, houseId, kind, id, data, base } — numa casa, kind 'house' e
    id = houseId. */
 function validarOp(op) {
@@ -650,6 +688,8 @@ function validarOp(op) {
     op.data = cleanData(op.data, op.scope === 'house' ? String(op.houseId) : String(op.id));
     if (!op.data) return nao(400);
     if (tooBig(op.data)) return nao(413);
+    const mal = camposComTipoErrado(op.scope === 'house' ? 'house' : String(op.kind), op.data);
+    if (mal.length) return { res: { ok: false, status: 422, error: fraseTipoErrado(mal) } };
   }
   let base;
   if (put && op.base != null) {

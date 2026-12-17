@@ -1,0 +1,30 @@
+# Código feito a partir de texto: eval, new Function, setTimeout com texto.
+#
+# A app não o usa em lado nenhum: no browser a CSP sem 'unsafe-eval' trava-o,
+# as ações vão pelo data-click (web/app/eventos.js), e no worker não há razão
+# para isso. Um eval que apareça é um caminho de um texto para código.
+rules:
+  - id: casa-codigo-de-texto
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      Código montado a partir de texto. Não se usa eval, new Function nem
+      setTimeout/setInterval com texto: no browser a CSP trava-o, e uma ação
+      vai pelo data-click (web/app/eventos.js). Se o texto vier de um registo
+      ou de um pedido, é uma injeção de código.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: $G.eval(...)
+      - pattern: Function(...)
+      - pattern: new Function(...)
+      - pattern: new $G.Function(...)
+      - pattern: setTimeout("...", ...)
+      - pattern: setInterval("...", ...)
+      - pattern: setTimeout("..." + $X, ...)
+      - pattern: setInterval("..." + $X, ...)
+      - pattern: setTimeout($X + "...", ...)
+      - pattern: setInterval($X + "...", ...)
+      - pattern: setTimeout(`...`, ...)
+      - pattern: setInterval(`...`, ...)
+      - pattern: $G.setTimeout("...", ...)
+      - pattern: $G.setInterval("...", ...)

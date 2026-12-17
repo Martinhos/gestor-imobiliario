@@ -16,17 +16,35 @@ CW._ticketsFalhou = false;  // a última leitura falhou — diz-se, e só se ten
 
 // Vai buscar os pedidos do utilizador à API, um pedido de cada vez; quando a
 // resposta chega (ou falha), repinta a página de Ajuda se ela estiver à
-// vista. A falha NÃO é uma lista vazia: «ainda não enviaste nenhum pedido»
-// dito a quem tem pedidos em curso parece perda de dados (docs/design.md,
-// «A app não afirma nem decide antes de saber»).
+// vista (e a ficha de um pedido aberta por cima, que o render refresca). A
+// falha NÃO é uma lista vazia: «ainda não enviaste nenhum pedido» dito a
+// quem tem pedidos em curso parece perda de dados (docs/design.md, «A app
+// não afirma nem decide antes de saber»). Uma releitura não esvazia a lista
+// que já se tem: fica a de antes até chegar a nova, e uma releitura que
+// falha também a deixa (KAN-545). Guarda a marca dos pedidos
+// (rotas/tickets.js:marcaDosPedidos), que diz se eles mudaram desde então.
 // Devolve: nada — enche CW.tickets (ou marca a falha) e repinta a Ajuda.
 function loadTickets() {
   if (CW._ticketsAPedir) return;
   CW._ticketsAPedir = true;
   var repinta = function () { if (tab === 'settings' && setPage === 'ajuda') render(); };
   api('GET', '/api/tickets')
-    .then(function (r) { CW._ticketsAPedir = false; CW._ticketsFalhou = false; CW.tickets = r.tickets || []; repinta(); })
-    .catch(function () { CW._ticketsAPedir = false; CW._ticketsFalhou = true; repinta(); });
+    .then(function (r) {
+      CW._ticketsAPedir = false; CW._ticketsFalhou = false; CW.tickets = r.tickets || []; CW._ticketsMarca = r.marca || '';
+      repinta(); ajAbrirPedidoGuardado();
+    })
+    .catch(function () { CW._ticketsAPedir = false; if (CW.tickets === null) CW._ticketsFalhou = true; repinta(); });
+}
+
+/* Os pedidos mudaram no servidor desde a última vez que se leram? A marca
+   vem com a autorização (rotas/autorizacao.js:estadoDe): quem lê a
+   autorização ao voltar à app fica a saber, sem ler os pedidos todos, que um
+   foi concluído ou respondido (KAN-545). Sem pedidos lidos, não há o que
+   reler: a Ajuda lê-os ao abrir.
+   Recebe: marca — a marca que o servidor mandou agora.
+   Devolve: true quando há pedidos lidos e a marca é outra. */
+function pedidosMudaram(marca) {
+  return CW.tickets !== null && !!marca && marca !== CW._ticketsMarca;
 }
 
 // «Tentar de novo» depois de uma falha a carregar os pedidos.
@@ -70,6 +88,7 @@ function linhaDoPedidoAjuda(x) {
   return '<button type="button" class="aj-pedido" data-toca="camada" data-click="CW.pedidoAbrir(\'' + jsq(x.id) + '\')">' +
     cabecaDoPedidoAjuda(x, ic('chevR', 18)) +
     '<span class="aj-pedido-tit">' + esc(x.subject) + '</span>' +
+    marcaDaAutorizacao(x) +
     (x.reply ? '<span class="aj-resposta"><b>Equipa Rendorium:</b> ' + esc(x.reply) + '</span>' : '') +
     '</button>';
 }
@@ -78,7 +97,8 @@ function linhaDoPedidoAjuda(x) {
    o assunto, o que a pessoa escreveu, e as respostas da equipa pela ordem em
    que foram dadas, cada uma com o dia e a hora (o fio do GET /api/tickets,
    rotas/tickets.js:comAsRespostas; sem ele, a reply). Sem resposta, diz que
-   ainda não há e onde ela vai chegar.
+   ainda não há e onde ela vai chegar. Com um pedido da equipa para ver a
+   conta, o bloco dele (blocoDaAutorizacao).
    Recebe: x — o pedido, como vem da API.
    Devolve: o HTML do corpo (texto). */
 function corpoDoPedidoAjuda(x) {
@@ -88,9 +108,14 @@ function corpoDoPedidoAjuda(x) {
     var d = new Date(ms);
     return diaDoPedidoAjuda(ms) + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   };
+  /* o pedido da equipa para ver a conta neste pedido (KAN-528): à espera de
+     resposta vai logo a seguir ao assunto, que é o que a pessoa veio ver; o
+     estado (autorizada, recusada, acabou) vai no fim; sem nenhum, nada */
+  var az = blocoDaAutorizacao(x), azEspera = az.indexOf('az-pedido') > -1;
   return '<div class="aj-ler">' +
     cabecaDoPedidoAjuda(x) +
     '<p class="aj-ler-tit">' + esc(x.subject) + '</p>' +
+    (azEspera ? az : '') +
     '<div class="aj-ler-bloco"><div class="flabel">' + textosDoPedido(x.kind).rotulo + '</div>' +
       '<p class="aj-ler-texto">' + esc(x.body || '') + '</p></div>' +
     '<div class="aj-ler-bloco"><div class="flabel">' + (rs.length === 1 ? 'Resposta da equipa' : 'Respostas da equipa') + '</div>' +
@@ -100,23 +125,440 @@ function corpoDoPedidoAjuda(x) {
             '<p class="aj-ler-texto">' + esc(r.texto) + '</p></div>';
         }).join('')
         : '<p class="hint aj-ler-sem">Ainda sem resposta. Quando a equipa responder, a resposta aparece aqui e chega-te por email.</p>') +
-    '</div></div>';
+    '</div>' +
+    (azEspera ? '' : az) +
+    '</div>';
 }
+
+/* ---------------- a equipa vê a conta, com autorização num pedido (KAN-528) ---------------- */
+
+/* O estado de cada pedido e quem viu, como vem do GET
+   /api/conta/autorizacao-equipa (rotas/autorizacao.js): { pedidos: { <id>:
+   { estado, pedidaAt, aceiteAt, expiraAt, fimAt, motivo, assunto } },
+   vistas, marca }; null enquanto não se sabe; a falha marca-se à parte e não
+   passa por «não há nada». */
+CW.autorizacao = null;
+CW._autzFalhou = false;
+CW._autzEm = 0;             // quando chegou a última leitura (ms)
+
+// os dias da semana, pelo getDay() (0 é domingo)
+var DIAS_DA_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+
+/* O dia e a hora de um instante, no fuso do aparelho: «19/12, 10:40», com o
+   ano só quando não é o deste ano («12/12/2025, 10:40»).
+   Recebe: ms — o instante em milissegundos.
+   Devolve: o texto. */
+function diaEHoraDaAutorizacao(ms) {
+  var d = new Date(ms), p = function (n) { return String(n).padStart(2, '0'); };
+  return p(d.getDate()) + '/' + p(d.getMonth() + 1) + (d.getFullYear() !== new Date().getFullYear() ? '/' + d.getFullYear() : '') +
+    ', ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+/* Até quando vale a autorização, com o dia da semana: «sábado, 19/12, 10:40».
+   Recebe: ms — o instante em milissegundos.
+   Devolve: o texto. */
+function ateQuandoAutorizada(ms) {
+  return DIAS_DA_SEMANA[new Date(ms).getDay()] + ', ' + diaEHoraDaAutorizacao(ms);
+}
+
+/* O pedido de autorização de um pedido, como a última leitura o trouxe, com
+   o relógio do aparelho a mandar no prazo (a página pode ficar aberta para lá
+   dele): um à espera ou em vigor cujo prazo passou já acabou.
+   Recebe: id — o id do pedido.
+   Devolve: { estado, pedidaAt, aceiteAt, expiraAt, fimAt, motivo, assunto }
+   ou null, sem nenhum. */
+function autorizacaoDoPedido(id) {
+  var ps = CW.autorizacao && CW.autorizacao.pedidos;
+  var a = ps && Object.prototype.hasOwnProperty.call(ps, id) ? ps[id] : null;
+  if (!a) return null;
+  if ((a.estado === 'pedida' || a.estado === 'em-vigor') && !(a.expiraAt > Date.now())) {
+    return Object.assign({}, a, { estado: 'acabou', fimAt: a.expiraAt });
+  }
+  return a;
+}
+
+/* Vai buscar o estado e as vistas ao servidor, uma leitura de cada vez, e
+   repinta a Ajuda (e a ficha de um pedido aberta por cima, que o render
+   refresca) quando chegam ou falham. Com a resposta, o sino fica a saber
+   dos pedidos da equipa para ver a conta (KAN-527-6, sinoDosPedidosDaEquipa),
+   e, se a marca dos pedidos mudou, relê-os (KAN-545).
+   Recebe: nada.
+   Devolve: nada — enche CW.autorizacao (ou marca a falha). */
+function carregarAutorizacao() {
+  if (CW._autzAPedir) return;
+  CW._autzAPedir = true;
+  var repinta = function () { if (tab === 'settings' && setPage === 'ajuda') render(); };
+  api('GET', '/api/conta/autorizacao-equipa')
+    .then(function (r) {
+      var antes = chaveDosPedidosDaEquipa();
+      CW._autzAPedir = false; CW._autzFalhou = false; CW.autorizacao = r || { pedidos: {}, vistas: [] }; CW._autzEm = Date.now();
+      if (pedidosMudaram(r && r.marca)) loadTickets();
+      repinta();
+      sinoDosPedidosDaEquipa(antes);
+    })
+    .catch(function () { CW._autzAPedir = false; CW._autzFalhou = true; repinta(); });
+}
+
+/* Os pedidos da equipa para ver a conta à espera da minha resposta, para o
+   sino (notificacoes.js:notifPedidos, KAN-527-6): os 'pedida' da última
+   leitura, com o relógio do aparelho a mandar no prazo (autorizacaoDoPedido:
+   um que passou do prazo já acabou e sai). Sem leitura, nenhum.
+   Recebe: nada.
+   Devolve: array de { pedidoId, assunto, motivo, expiraAt }, do mais antigo
+   para o mais recente. */
+CW.pedidosDaEquipa = function () {
+  var ps = (CW.autorizacao && CW.autorizacao.pedidos) || {};
+  return Object.keys(ps).map(function (id) {
+    var a = autorizacaoDoPedido(id);
+    return a && a.estado === 'pedida' ? { pedidoId: id, assunto: a.assunto || '', motivo: a.motivo || '', expiraAt: a.expiraAt, pedidaAt: a.pedidaAt || 0 } : null;
+  }).filter(Boolean).sort(function (x, y) { return x.pedidaAt - y.pedidaAt; });
+};
+
+/* A chave do que o sino mostra dos pedidos da equipa: os ids, por ordem.
+   Recebe: nada.
+   Devolve: o texto (vazio sem nenhum). */
+function chaveDosPedidosDaEquipa() {
+  return CW.pedidosDaEquipa().map(function (e) { return e.pedidoId; }).join(',');
+}
+
+/* Depois de ler a autorização: o sino volta a contar, e, se os pedidos da
+   equipa à espera mudaram, a vista geral (o «Pede atenção») e a janela do
+   sino aberta refazem-se. Noutro ecrã, só o sino.
+   Recebe: antes — a chave de antes da leitura (chaveDosPedidosDaEquipa).
+   Devolve: nada. */
+function sinoDosPedidosDaEquipa(antes) {
+  try { if (typeof notifSino === 'function') notifSino(); } catch (e) {}
+  if (chaveDosPedidosDaEquipa() === antes) return;
+  try {
+    var topo = typeof modalTop === 'function' ? modalTop() : null;
+    if (topo && topo.title === 'Pede atenção' && typeof notifModal === 'function') notifModal(typeof _atencaoFiltro === 'string' ? _atencaoFiltro : '');
+    else if (!topo && tab === 'dashboard') render();
+  } catch (e) {}
+}
+
+/* Abre, a partir do sino, o pedido de ajuda em que a equipa pede para ver
+   a conta: a Ajuda, com esse pedido aberto à frente (o mesmo destino do
+   email e da notificação do telemóvel, ajPedidoDoEndereco); se os pedidos
+   ainda não chegaram, abre quando chegarem (ajAbrirPedidoGuardado).
+   Recebe: id — o id do pedido.
+   Devolve: nada. */
+CW.pedidoDaEquipaAbrir = function (id) {
+  if (!AJ_ID_PEDIDO.test(String(id || ''))) return;
+  CW._pedidoAAbrir = String(id).toLowerCase();
+  go('settings');
+  goSet('ajuda');
+  ajAbrirPedidoGuardado();
+};
+
+/* Relê, ao entrar, ao voltar à app, de 3 em 3 minutos com ela à vista e
+   depois de uma leitura do estado com mudanças, o que o servidor sabe dos
+   pedidos de ajuda: a autorização (o sino, KAN-527-6, e a
+   marca dos pedidos, que relê a lista quando ela mudou, KAN-545); com a
+   Ajuda à vista, também a lista. No máximo uma vez em AJ_RELER_MS, e sem
+   sessão nada. Numa vista da equipa (app/leitura.js) é igual: só lê, e quem
+   vê a conta vê o sino como a pessoa o vê.
+   Recebe: nada.
+   Devolve: nada. */
+function ajReler() {
+  if (!(CW.user && CW.user.id)) return;
+  var agora = Date.now();
+  if (agora - (CW._ajRelidoEm || 0) < AJ_RELER_MS) return;
+  CW._ajRelidoEm = agora;
+  if (tab === 'settings' && setPage === 'ajuda') loadTickets();
+  carregarAutorizacao();
+}
+// de quanto em quanto tempo, no máximo, o ajReler volta ao servidor (ms)
+var AJ_RELER_MS = 20000;
+// quanto depois de entrar se lê a autorização (ms): o arranque tem prioridade
+var AJ_ARRANQUE_MS = 3000;
+// de quanto em quanto tempo se relê com a app à vista, para o sino (ms; o PULL_MS do estado)
+var AJ_CICLO_MS = 180000;
+
+/* Depois de entrar: a primeira leitura para o sino (KAN-527-6), passado o
+   arranque, e, enquanto a app estiver à vista, uma de AJ_CICLO_MS em
+   AJ_CICLO_MS (um pedido da equipa chega com a app aberta). Os relógios não
+   prendem quem os corre (unref, nos testes); o ciclo arma-se uma vez só.
+   Recebe: nada.
+   Devolve: nada. */
+function ajRelerComOTempo() {
+  var solto = function (h) { try { if (h && h.unref) h.unref(); } catch (e) {} };
+  solto(setTimeout(function () { try { CW._ajRelidoEm = 0; ajReler(); } catch (e) {} }, AJ_ARRANQUE_MS));
+  if (CW._ajCiclo) return;
+  CW._ajCiclo = setInterval(function () {
+    try { if (document.visibilityState !== 'hidden') ajReler(); } catch (e) {}
+  }, AJ_CICLO_MS);
+  solto(CW._ajCiclo);
+}
+
+// «Tentar de novo» depois de uma falha a ler a autorização.
+// Devolve: nada — volta a pedir e repinta.
+CW.autorizacaoDeNovo = function () {
+  CW._autzFalhou = false;
+  carregarAutorizacao();
+  render();
+};
+
+/* O bloco da ficha de um pedido: o que a equipa pede e os botões, ou o
+   estado da autorização desse pedido. À espera: «A equipa pede para ver a
+   tua conta para resolver este pedido», o que vê, o que não pode, quanto
+   tempo vale, e «Recusar» e «Autorizar». Em vigor: até quando, e «Remover a
+   autorização». Recusada ou acabada, uma frase, só enquanto o pedido está
+   aberto. Antes de saber não afirma nada; se não deu para ler, diz isso. À
+   espera, o motivo que a equipa escreveu vai por cima das regras.
+   Recebe: x — o pedido, como vem do GET /api/tickets.
+   Devolve: o HTML do bloco (texto), ou '' sem nada a dizer. */
+function blocoDaAutorizacao(x) {
+  if (CW.autorizacao === null) {
+    if (x.status === 'concluido') return '';
+    return CW._autzFalhou
+      ? '<div class="aj-ler-bloco"><p class="small az-frase">Não deu para saber se a equipa pediu para ver a tua conta.</p>' +
+        '<div class="az-botoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.autorizacaoDeNovo()">Tentar de novo</button></div></div>'
+      : '';
+  }
+  var a = autorizacaoDoPedido(x.id);
+  if (!a) return '';
+  var id = jsq(x.id);
+  if (a.estado === 'pedida') {
+    /* o motivo da equipa, por cima das regras e dos botões (KAN-527-7): é a
+       primeira coisa que se lê antes de decidir */
+    return '<div class="aj-ler-bloco az-pedido"><div class="flabel">A equipa pede para ver a tua conta para resolver este pedido</div>' +
+      (a.motivo ? '<p class="az-motivo">A equipa quer ver a tua conta para: <b>' + esc(a.motivo) + '</b></p>' : '') +
+      '<ul class="az-regras">' +
+        '<li><b>A equipa vê</b> tudo o que tens na app, só para ler: os imóveis, os contratos, os movimentos, os documentos e o teu perfil.</li>' +
+        '<li><b>A equipa não pode</b> mudar nem apagar nada, nem ver a tua palavra-passe.</li>' +
+        '<li><b>Quanto tempo:</b> enquanto este pedido estiver aberto, até 7 dias. Podes remover a autorização quando quiseres.</li>' +
+        '<li><b>Se recusares</b>, respondemos na mesma ao teu pedido, com o que nos contares.</li>' +
+        '<li><b>Cada vez que alguém entra</b>, fica na lista da Ajuda, com o nome e a hora. A ' +
+          '<a href="#" data-toca="camada" data-click="CW.readDoc(event,\'privacidade\')">Política de Privacidade</a> explica o resto (pontos 4, 5 e 7).</li>' +
+      '</ul>' +
+      '<div class="az-botoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.autorizacaoRecusar(\'' + id + '\')">Recusar</button>' +
+      '<button type="button" class="btn sm primary" data-toca="dados" data-click="CW.autorizacaoAceitar(\'' + id + '\')">Autorizar</button></div></div>';
+  }
+  if (a.estado === 'em-vigor') {
+    return '<div class="aj-ler-bloco"><div class="flabel">A equipa e a tua conta</div>' +
+      '<p class="az-estado"><b class="az-on">Autorizada</b> até ' + ateQuandoAutorizada(a.expiraAt) + ', ou até este pedido ficar concluído</p>' +
+      '<p class="small az-frase">A equipa pode ver tudo o que tens na app, só para ler.</p>' +
+      '<div class="az-botoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.autorizacaoRemover(\'' + id + '\')">Remover a autorização</button></div></div>';
+  }
+  if (x.status === 'concluido') return '';
+  return '<div class="aj-ler-bloco"><div class="flabel">A equipa e a tua conta</div><p class="small az-frase">' +
+    (a.estado === 'recusada' ? 'Recusaste. A equipa não vê a tua conta neste pedido.'
+      : 'A autorização para a equipa ver a tua conta neste pedido acabou.') + '</p></div>';
+}
+
+/* A marca de um pedido na linha de «Os teus pedidos», quando a equipa pede
+   para ver a conta nele ou quando a pode ver: é assim que a pessoa recebe o
+   pedido na app.
+   Recebe: x — o pedido.
+   Devolve: o HTML da marca (um span: a linha é um botão), ou ''. */
+function marcaDaAutorizacao(x) {
+  var a = autorizacaoDoPedido(x.id);
+  if (!a || x.status === 'concluido') return '';
+  if (a.estado === 'pedida') return '<span class="az-marca az-marca-pede">A equipa pede para ver a tua conta</span>';
+  if (a.estado === 'em-vigor') return '<span class="az-marca">A equipa pode ver a tua conta até ' + ateQuandoAutorizada(a.expiraAt) + '</span>';
+  return '';
+}
+
+/* A secção da Ajuda: como a equipa vê a conta (só num pedido, com a tua
+   autorização) e, por baixo, quem da equipa a viu, «Vista por Ana (equipa)
+   a 12/12, 10:40», da mais recente para trás. Sem vistas, diz isso numa
+   frase. Antes de saber não afirma nada; se não deu para ler, diz isso.
+   Recebe: nada.
+   Devolve: o HTML da secção (texto). */
+function autorizacaoNaAjuda() {
+  var regra = '<p class="small az-frase">A equipa só vê a tua conta com a tua autorização, dada num pedido teu: a equipa pede no pedido, e tu autorizas ou recusas lá. Vale enquanto o pedido estiver aberto, até 7 dias.</p>';
+  var lista;
+  if (CW.autorizacao === null) {
+    lista = CW._autzFalhou
+      ? '<p class="small az-frase">Não deu para saber quem da equipa viu a tua conta.</p>' +
+        '<div class="az-botoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.autorizacaoDeNovo()">Tentar de novo</button></div>'
+      : '<div class="espera aj-espera"><span class="roda" aria-hidden="true"></span><span><b>À espera do servidor.</b> Já te dizemos quem da equipa viu a tua conta.</span></div>';
+  } else {
+    var vs = CW.autorizacao.vistas || [];
+    lista = '<div class="az-vistas"><div class="flabel">Quem da equipa viu a tua conta</div>' +
+      (vs.length
+        ? '<ul class="az-lista">' + vs.map(function (v) {
+          return '<li>Vista por ' + esc(v.nome) + ' (equipa) a <span class="num">' + diaEHoraDaAutorizacao(v.inicioAt) + '</span></li>';
+        }).join('') + '</ul>'
+        : '<p class="hint az-sem">Ninguém da equipa viu a tua conta.</p>') +
+      '</div>';
+  }
+  return cabecaDaAjuda('A equipa e a tua conta') +
+    '<div class="card az-cartao">' + regra + lista + '</div>';
+}
+
+/* Uma resposta ao pedido da equipa, ou remover a autorização: o pedido ao
+   servidor, o estado novo, o aviso e o repintar (a ficha aberta refresca-se
+   com o render); o erro do servidor vai para o aviso, e o estado lê-se de
+   novo.
+   Recebe: metodo — 'POST' ou 'DELETE'; id — o id do pedido; corpo
+   (opcional); feito — função que dá o aviso com o estado novo; falhou — o
+   aviso quando não há mensagem do servidor.
+   Devolve: nada. */
+function responderAutorizacao(metodo, id, corpo, feito, falhou) {
+  api(metodo, '/api/conta/autorizacao-equipa/' + encodeURIComponent(id), corpo)
+    .then(function (r) {
+      CW.autorizacao = r || { pedidos: {}, vistas: [] }; CW._autzFalhou = false; CW._autzEm = Date.now();
+      toast(feito(autorizacaoDoPedido(id)));
+      render();
+    })
+    .catch(function (err) {
+      toast((err && err.message) || falhou);
+      // o estado pode ter mudado por baixo (o prazo acabou, o pedido ficou concluído): lê-se de novo
+      carregarAutorizacao();
+    });
+}
+
+/* «Autorizar», no pedido: a equipa passa a poder ver a conta, só para ler,
+   enquanto o pedido estiver aberto, até 7 dias. O botão é o gesto: o bloco
+   diz antes o que a equipa vê e não pode, e por quanto tempo.
+   Recebe: id — o id do pedido.
+   Devolve: nada. */
+CW.autorizacaoAceitar = function (id) {
+  responderAutorizacao('POST', id, { resposta: 'autorizar' }, function (a) {
+    return a && a.estado === 'em-vigor' ? 'Autorizada até ' + ateQuandoAutorizada(a.expiraAt) + ', ou até este pedido ficar concluído.' : 'Autorizada.';
+  }, 'Não foi possível autorizar. Tenta de novo.');
+};
+
+/* «Recusar», no pedido: a equipa não vê a conta, e responde ao pedido com
+   o que lhe contares. Não pergunta antes: não se perde nada.
+   Recebe: id — o id do pedido.
+   Devolve: nada. */
+CW.autorizacaoRecusar = function (id) {
+  responderAutorizacao('POST', id, { resposta: 'recusar' }, function () {
+    return 'Recusaste. A equipa não vê a tua conta neste pedido.';
+  }, 'Não foi possível recusar. Tenta de novo.');
+};
+
+/* «Remover a autorização», no pedido: a equipa deixa de ver a conta logo, e
+   quem estiver a vê-la sai. Não pergunta antes: não se perde nada.
+   Recebe: id — o id do pedido.
+   Devolve: nada. */
+CW.autorizacaoRemover = function (id) {
+  responderAutorizacao('DELETE', id, undefined, function () {
+    return 'Autorização removida. A equipa deixa de ver a tua conta.';
+  }, 'Não foi possível remover a autorização. Tenta de novo.');
+};
 
 /* Abre um pedido de «Os teus pedidos» numa janela de leitura (a ficha da
    casa, componentes.js:abrirFicha, sem «Editar»: um pedido enviado não se
    muda). O corpo é uma função, para a janela se refrescar quando os pedidos
-   voltarem do servidor com uma resposta nova (componentes.js:refrescarFichas).
+   ou a autorização voltarem do servidor (componentes.js:refrescarFichas).
    Recebe: id — o id do pedido.
    Devolve: nada — abre a janela (ou não faz nada, se o pedido já não está na lista). */
 CW.pedidoAbrir = function (id) {
   var achar = function () { return (CW.tickets || []).filter(function (x) { return x.id === id; })[0] || null; };
   if (!achar()) return;
+  if (CW.autorizacao === null && !CW._autzFalhou) carregarAutorizacao();
   abrirFicha({
     titulo: 'Pedido ' + '#' + String(id).replace(/-/g, '').slice(0, 8).toUpperCase(),
     corpo: function () { var x = achar(); return x ? corpoDoPedidoAjuda(x) : ''; },
   });
 };
+
+/* ---------------- o pedido que vem pelo endereço (o email, KAN-528) ----------------
+   O email «A equipa pede para ver a tua conta» abre a app com ?pedido=<id>
+   (lib/correio.js:cartaPedidoVerConta). A chave sai logo do endereço (os
+   outros parâmetros ficam), fica guardada nesta sessão do browser (sobrevive
+   a entrar), e a Ajuda abre com esse pedido à frente quando há sessão e os
+   pedidos chegaram. */
+
+// a chave do pedido à espera de abrir, no sessionStorage
+var AJ_CHAVE_PEDIDO = 'aj_pedido';
+// a forma de um id de pedido (crypto.randomUUID)
+var AJ_ID_PEDIDO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/* Lê o ?pedido= do endereço, guarda-o e tira-o do endereço.
+   Recebe: nada (lê o location).
+   Devolve: o id lido, ou ''. */
+function ajPedidoDoEndereco() {
+  var search = '';
+  try { search = location.search || ''; } catch (e) { return ''; }
+  var partes = search.replace(/^\?/, '').split('&').filter(Boolean), id = '', resto = [];
+  partes.forEach(function (p) {
+    var kv = p.split('='), v = '';
+    try { v = decodeURIComponent(kv[1] || ''); } catch (e) { v = ''; }
+    if (kv[0] === 'pedido' && AJ_ID_PEDIDO.test(v)) { if (!id) id = v.toLowerCase(); } else resto.push(p);
+  });
+  if (!id) return '';
+  try { sessionStorage.setItem(AJ_CHAVE_PEDIDO, id); } catch (e) {}
+  try { history.replaceState(null, '', (location.pathname || '/') + (resto.length ? '?' + resto.join('&') : '') + (location.hash || '')); } catch (e) {}
+  return id;
+}
+
+/* Abre a Ajuda com o pedido guardado, se há sessão e o ecrã de entrada não
+   está à vista; sem sessão espera (corre outra vez depois de entrar). O
+   pedido abre quando os pedidos chegam (loadTickets).
+   Recebe: nada.
+   Devolve: true quando foi para a Ajuda. */
+function ajTentarPedido() {
+  var id = '';
+  try { id = sessionStorage.getItem(AJ_CHAVE_PEDIDO) || ''; } catch (e) {}
+  if (!AJ_ID_PEDIDO.test(id) || !(CW.user && CW.user.id) || typeof go !== 'function' || typeof goSet !== 'function') return false;
+  try { if (typeof authEl !== 'undefined' && authEl && authEl.style && authEl.style.display !== 'none') return false; } catch (e) {}
+  try { sessionStorage.removeItem(AJ_CHAVE_PEDIDO); } catch (e) {}
+  CW._pedidoAAbrir = id;
+  go('settings');
+  goSet('ajuda');
+  ajAbrirPedidoGuardado();
+  return true;
+}
+
+/* Abre o pedido que o endereço pediu, se os pedidos já chegaram e ele está
+   lá; senão fica à espera do loadTickets.
+   Recebe: nada.
+   Devolve: nada. */
+function ajAbrirPedidoGuardado() {
+  var id = CW._pedidoAAbrir;
+  if (!id || CW.tickets === null) return;
+  CW._pedidoAAbrir = '';
+  CW.pedidoAbrir(id);
+}
+
+try { ajPedidoDoEndereco(); } catch (e) {}
+try {
+  var ajQuandoPronto = function () {
+    // o finishLogin (entrada.js) carrega depois deste ficheiro: embrulha-se quando tudo está carregado
+    if (typeof finishLogin === 'function') {
+      var ajFinishLoginDeAntes = finishLogin;
+      finishLogin = function () {
+        var r = ajFinishLoginDeAntes.apply(this, arguments);
+        try { ajTentarPedido(); } catch (e) {}
+        return r;
+      };
+    }
+    /* ao entrar e ao abrir a app com a sessão guardada (os dois acabam no
+       nucleo.js:startSync), o sino fica a saber dos pedidos da equipa sem
+       abrir a Ajuda (KAN-527-6) */
+    if (typeof startSync === 'function') {
+      var ajStartSyncDeAntes = startSync;
+      startSync = function () {
+        var r = ajStartSyncDeAntes.apply(this, arguments);
+        try { ajRelerComOTempo(); } catch (e) {}
+        return r;
+      };
+    }
+    /* uma leitura do estado que trouxe mudanças (nucleo.js:applyState), com
+       a Ajuda à vista, relê também a lista dos pedidos (KAN-545) */
+    if (typeof applyState === 'function') {
+      var ajApplyStateDeAntes = applyState;
+      applyState = function () {
+        var r = ajApplyStateDeAntes.apply(this, arguments);
+        try { if (tab === 'settings' && setPage === 'ajuda') ajReler(); } catch (e) {}
+        return r;
+      };
+    }
+    // voltar à app (de outra app, de outro separador, do ecrã bloqueado) relê os pedidos (KAN-545, KAN-527-6)
+    if (document.addEventListener) {
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') { try { ajReler(); } catch (e) {} }
+      });
+    }
+    try { ajTentarPedido(); } catch (e) {}
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ajQuandoPronto);
+  else setTimeout(ajQuandoPronto, 0);
+} catch (e) {}
 
 /* O cabeçalho de uma secção da Ajuda: o título e, à direita, uma nota ou
    uma ação.
@@ -129,14 +571,22 @@ function cabecaDaAjuda(titulo, direita) {
 /* A página «Ajuda e sugestões», pela ordem do canvas (M-Ajuda): «Como se
    faz» (os tutoriais, num carrossel), as perguntas frequentes em destaque
    com a porta para todas, «Os teus pedidos» com «Novo pedido» e a resposta
-   da equipa, e, no fim, as novidades, os termos, a privacidade e a versão.
-   À primeira passagem dispara o loadTickets e repinta quando os pedidos
-   chegarem; enquanto não chegam não afirma nada, e se não deu para os
-   carregar diz isso, com um botão para tentar de novo.
+   da equipa (e a marca de um pedido da equipa para ver a conta), «A equipa
+   e a tua conta» (como a equipa vê a conta, só num pedido, e quem a viu,
+   ajuda.js:autorizacaoNaAjuda), e, no fim, as
+   novidades, os termos, a privacidade e a versão.
+   A cada entrada (vistas.js:_entrar) dispara o loadTickets e repinta
+   quando os pedidos chegarem; enquanto não chegam da primeira vez não
+   afirma nada, e se não deu para os carregar diz isso, com um botão para
+   tentar de novo.
    Recebe: nada.
    Devolve: o HTML da página, como string. */
 function vAjuda() {
-  if (CW.tickets === null && !CW._ticketsFalhou) { loadTickets(); }
+  // os pedidos leem-se a cada entrada na Ajuda: um pedido concluído no back office aparece concluído (KAN-545)
+  if (CW.tickets === null ? !CW._ticketsFalhou : (typeof _entrar !== 'undefined' && _entrar)) { loadTickets(); }
+  // a autorização e as vistas leem-se de novo a cada entrada passado um
+  // minuto: uma vista nova da equipa aparece sem recarregar a app
+  if (!CW._autzFalhou && (CW.autorizacao === null || Date.now() - CW._autzEm > 60000)) { carregarAutorizacao(); }
   var t = CW.tickets || [];
   var pedidos = CW.tickets === null
     ? (CW._ticketsFalhou
@@ -162,6 +612,7 @@ function vAjuda() {
     perguntas +
     cabecaDaAjuda('Os teus pedidos', '<button type="button" class="btn sm primary" data-toca="camada" data-click="CW.newTicket(\'problema\')">' + ic('plus', 16) + 'Novo pedido</button>') +
     pedidos +
+    autorizacaoNaAjuda() +
     '<p class="small aj-rodape">' +
       '<a href="#" data-toca="ecra" data-click="event.preventDefault();goSet(\'novidades\')">Novidades</a> · ' +
       '<a href="#" data-toca="camada" data-click="CW.readDoc(event,\'termos\')">Termos</a> · ' +
@@ -498,11 +949,13 @@ CW.readDoc = function (e, page) {
   if (old) old.remove();
   var el = document.createElement('div');
   el.id = 'cwDoc';
+  // sem enchimento em cima: o cabeçalho preso (estilos.css:.cw-doc-topo) é que
+  // desce abaixo da barra de estado, e o texto que rola não passa por cima dele
   el.style.cssText = 'position:fixed;inset:0;z-index:210;background:var(--bg);overflow:auto;overscroll-behavior:contain;' +
-    'padding:calc(var(--inset-top,0px) + 16px) 16px calc(var(--inset-bottom,0px) + 24px)';
+    'padding:0 16px calc(var(--inset-bottom,0px) + 24px)';
   el.innerHTML =
     '<div class="u-maxw-720px u-m-0-auto">' +
-    '<div class="u-pos-sticky u-t-0 u-bg-v-bg u-p-6px-0-12px u-z-1 ' +
+    '<div class="cw-doc-topo u-pos-sticky u-t-0 u-bg-v-bg u-z-1 ' +
     'u-d-flex u-ai-center u-g-12px u-bb-1px-solid-v-line">' +
     '<button class="btn" data-click="CW.closeDoc()">' + ic('chev', 15) + ' Voltar</button>' +
     '<b class="u-fx-1 u-minw-0 u-fs-15px">' + t + '</b></div>' +
@@ -566,6 +1019,25 @@ function showTermsGate() {
   lockScroll(true);
   // o foco entra no ecrã, para o teclado e o leitor de ecrã não ficarem na app por trás
   try { document.getElementById('tgTit').focus({ preventScroll: true }); } catch (e) {}
+  // a recusa pede a palavra-passe? Pergunta-se já, para a janela abrir sem esperar
+  recusaPedePalavra().catch(function () {});
+}
+
+/* Se a recusa dos termos pede a palavra-passe: as contas com palavra-passe
+   sim; as só Google e as de teste não (o /api/me diz, temPalavraPasse;
+   worker/src/rotas/conta.js:pedePalavraPasse). Pergunta-se uma vez, quando o
+   ecrã dos termos abre, e guarda-se a promessa: quando a pessoa toca em
+   «Recusar e apagar a conta», a resposta já cá está. Uma falha (sem rede)
+   larga a promessa, para o toque seguinte perguntar de novo.
+   Recebe: nada.
+   Devolve: Promise de booleano. */
+function recusaPedePalavra() {
+  if (!CW._recusaPede) {
+    var p = api('GET', '/api/me').then(function (m) { return !!(m && m.temPalavraPasse); });
+    CW._recusaPede = p;
+    p.catch(function () { if (CW._recusaPede === p) CW._recusaPede = null; });
+  }
+  return CW._recusaPede;
 }
 
 // Regista a aceitação dos termos na API e fecha o ecrã bloqueante; se o
@@ -587,40 +1059,63 @@ CW.acceptTerms = function () {
 };
 
 // Modal de confirmação da recusa dos termos: avisa que apaga a conta e tudo o
-// que lá está, sugere exportar primeiro e exige escrever APAGAR. Aberto por
-// cima do ecrã dos termos (z 196), que tapava um modal normal (z 70): a
-// janela ganha a classe que a põe acima dele (.modal.sobre-portao).
+// que lá está, sugere exportar primeiro e exige escrever APAGAR e, numa conta
+// com palavra-passe, a palavra-passe (obrigatória, como no apagar das
+// Definições; as contas só Google e as de teste não têm o campo —
+// recusaPedePalavra). Aberto por cima do ecrã dos termos (z 196), que tapava
+// um modal normal (z 70): a janela ganha a classe que a põe acima dele
+// (.modal.sobre-portao). Sem resposta do servidor, diz-se no ecrã dos termos.
 // Recebe: nada.
 // Devolve: nada — abre o modal de confirmação.
 CW.refuseTerms = function () {
-  var body = '<div class="form">' +
-    '<div class="hint u-c-v-danger"><b>A conta e todos os teus dados serão apagados.</b> ' +
-    'Imóveis, contratos, movimentos, pessoas e ligações a outros utilizadores. Não há volta atrás.</div>' +
-    '<div class="hint">Se quiseres ficar com os teus registos, cancela e exporta-os primeiro em ' +
-    'Definições → Importar e cópias → Guardar cópia.</div>' +
-    '<label><span class="rotulo-txt">Escreve <b>APAGAR</b> para confirmar</span> <span class="req">*</span><input id="cw_ref_c" placeholder="APAGAR" autocomplete="off" class="u-tt-uppercase"></label>' +
-    '<div id="cw_ref_e" class="small u-c-v-danger"></div></div>';
-  var L = openModal('Recusar e apagar a conta', body,
-    '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
-    '<button class="btn danger" data-toca="dados" data-risco="destroi" data-click="CW.doRefuseTerms()">Apagar definitivamente</button>');
-  if (L && L.el && L.el.classList && document.getElementById('cwTerms')) L.el.classList.add('sobre-portao');
+  recusaPedePalavra().then(function (comPalavra) {
+    var body = '<div class="form">' +
+      '<div class="hint u-c-v-danger"><b>A conta e todos os teus dados serão apagados.</b> ' +
+      'Imóveis, contratos, movimentos, pessoas e ligações a outros utilizadores. Não há volta atrás.</div>' +
+      '<div class="hint">Se quiseres ficar com os teus registos, cancela e exporta-os primeiro em ' +
+      'Definições → Importar e cópias → Guardar cópia.</div>' +
+      '<label><span class="rotulo-txt">Escreve <b>APAGAR</b> para confirmar</span> <span class="req">*</span><input id="cw_ref_c" placeholder="APAGAR" autocomplete="off" class="u-tt-uppercase"></label>' +
+      (comPalavra ? '<label><span class="rotulo-txt">Palavra-passe</span> <span class="req">*</span><input id="cw_ref_p" type="password" autocomplete="current-password"></label>' : '') +
+      '<div id="cw_ref_e" class="small u-c-v-danger"></div></div>';
+    var L = openModal('Recusar e apagar a conta', body,
+      '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
+      '<button class="btn danger" data-toca="dados" data-risco="destroi" data-click="CW.doRefuseTerms()">Apagar definitivamente</button>');
+    if (L && L.el && L.el.classList && document.getElementById('cwTerms')) L.el.classList.add('sobre-portao');
+  }, function (e) {
+    var x = document.getElementById('cwt_err');
+    if (x) x.textContent = (e && e.message) || 'Não deu para falar com o servidor. Tenta de novo.';
+  });
 };
 
 /* Consuma a recusa: a API apaga a conta no servidor (a palavra de confirmação
-   é validada lá) e este aparelho fica limpo — dados locais, sessão e retrato,
-   pelo ritual de saída (nucleo.js:encerrarSessao) — a terminar no ecrã de
-   entrada.
+   e a palavra-passe são validadas lá) e este aparelho fica limpo — dados
+   locais, sessão e retrato, pelo ritual de saída (nucleo.js:encerrarSessao)
+   — a terminar no ecrã de entrada. A palavra-passe vazia diz-se logo, junto
+   ao campo; o que o servidor recusar na palavra-passe (403 errada, 400 vazia)
+   e no APAGAR também vai para junto do campo (componentes.js:falhaCampo); o
+   resto fica por baixo do formulário.
    Devolve: nada — apaga a conta e deixa a app no ecrã de entrada. */
 CW.doRefuseTerms = function () {
   var e = document.getElementById('cw_ref_e');
   e.textContent = '';
-  api('POST', '/api/me/terms', { accept: false, confirm: val('cw_ref_c') })
+  var campo = document.getElementById('cw_ref_p');
+  var corpo = { accept: false, confirm: val('cw_ref_c') };
+  if (campo) {
+    corpo.password = campo.value;
+    if (!String(campo.value).trim()) return falhaCampo('cw_ref_p', 'Escreve a tua palavra-passe.');
+  }
+  api('POST', '/api/me/terms', corpo)
     .then(function () {
       var g = document.getElementById('cwTerms');
       if (g) g.remove();
       encerrarSessao({ apagarDados: true, mensagem: 'Conta apagada. Os termos não foram aceites.' });
     })
-    .catch(function (err) { e.textContent = err.message || 'Não foi possível apagar a conta.'; });
+    .catch(function (err) {
+      var msg = err.message || 'Não foi possível apagar a conta.';
+      if (campo && (err.status === 403 || /palavra-passe/.test(msg)) && err.status !== 429) return falhaCampo('cw_ref_p', msg);
+      if (/APAGAR/.test(msg)) return falhaCampo('cw_ref_c', msg);
+      e.textContent = msg;
+    });
 };
 
 /* O aviso prático aparece uma vez por aparelho, curto, com o detalhe a um

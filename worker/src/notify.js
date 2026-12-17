@@ -2,12 +2,13 @@
 // outro para quem opera (consumo da infraestrutura). Sem webhook configurado,
 // tudo isto não faz nada — a app funciona à mesma.
 
-import { enderecoDaApp } from './lib/correio.js';
+import { enderecoDaEquipa } from './lib/endereco-unico.js';
 
 /* A ligação do aviso ao pedido no back office, para o título do embed abrir
    logo o pedido ou o erro de que fala (KAN-219: o erro estava em Erros e o
-   Discord só dizia «report <id>»). O back office vive no mesmo endereço da app
-   de cada ambiente (o do bot e dos emails, correio.js:enderecoDaApp), e o
+   Discord só dizia «report <id>»). O back office vive no host da equipa de
+   cada ambiente (o mesmo das ligações do bot, lib/endereco-unico.js:
+   enderecoDaEquipa, KAN-467), e o
    endereço #<secção>/<id> é o que o próprio back office escreve
    (equipa-guiao.js:marcarEndereco). Sem ambiente, sem ligação.
    Recebe: env — o ambiente do worker (pode faltar); seccao — 'pedidos' ou
@@ -15,7 +16,7 @@ import { enderecoDaApp } from './lib/correio.js';
    Devolve: o endereço absoluto, ou undefined sem env ou sem id. */
 export function ligacaoDaEquipa(env, seccao, id) {
   if (!env || !id) return undefined;
-  return enderecoDaApp(env) + '/equipa#' + seccao + '/' + encodeURIComponent(String(id));
+  return enderecoDaEquipa(env) + '/equipa#' + seccao + '/' + encodeURIComponent(String(id));
 }
 
 /* Os tectos do plano gratuito que a vigia e o /uso medem. Cada chave tem de
@@ -81,6 +82,44 @@ const cut = (s, n) => {
   return t.length > n ? t.slice(0, n - 1) + '…' : t;
 };
 
+/* O texto de fora nos embeds (KAN-370). O que vai para o Discord vem muitas
+   vezes de quem não tem conta: um relato anónimo (POST /api/reports) põe a
+   mensagem, o detalhe e o «Onde»; um pedido põe o assunto, o corpo e o nome.
+   O Discord lê markdown na descrição, nos campos e no título de um embed, e
+   uma ligação com máscara ([Entrar no back office](https://…)) parecia um
+   aviso da casa no canal da equipa. Duas formas de o deixar morto:
+   · textoSemMarkdown, para o texto corrido: cada carácter que o markdown do
+     Discord lê leva uma barra antes (a barra não se vê), e o «://» também,
+     para um endereço solto não virar ligação; as menções (<@…>) partem-se;
+   · blocoDeCodigo, para as mensagens de erro: o bloco de três crases, com as
+     crases do texto trocadas por um acento grave que não fecha o bloco (ˋ).
+     Dentro de um bloco o Discord não lê nada, e a única saída eram as crases.
+   discord.js tem as mesmas entradas nas respostas do bot (ticketEmbedFull, o
+   /pedidos, o /erros), e pode usar estas duas. */
+
+// Os caracteres que o markdown do Discord lê (ênfase, código, citação, títulos, listas, ligações, menções, spoilers).
+const MARKDOWN = /[\\`*_~|>#\-[\]()<@!:]/g;
+
+/* Texto de fora, pronto para um campo ou para a descrição de um embed: o
+   markdown escapado, cortado ao tamanho (o corte vem antes, para a barra de
+   um carácter nunca ficar sozinha no fim).
+   Recebe: s — o texto (null e undefined dão ''); n — o tamanho máximo antes do escape.
+   Devolve: o texto com cada carácter de markdown escapado (no máximo 2n). */
+export function textoSemMarkdown(s, n) {
+  return cut(s, n).replace(MARKDOWN, (c) => '\\' + c);
+}
+
+/* Texto de fora dentro de um bloco de código: as crases do texto trocadas
+   pelo acento grave (U+02CB), que se vê igual e não fecha o bloco. O bloco
+   abre e fecha em linhas suas, para a primeira palavra não se ler como a
+   linguagem do bloco.
+   Recebe: s — o texto (null e undefined dão '—'); n — o tamanho máximo do texto.
+   Devolve: o bloco, com n + 8 caracteres no máximo. */
+export function blocoDeCodigo(s, n) {
+  const t = s == null || s === '' ? '—' : String(s);
+  return '```\n' + cut(t.replace(/`/g, 'ˋ'), n) + '\n```';
+}
+
 // Com bot configurado, a mensagem leva botões para resolver o pedido sem sair
 // do Discord; sem ele, vai pelo webhook, sem botões.
 // Recebe: env — o ambiente do worker (segredos e configuração); ctx — o contexto
@@ -135,14 +174,14 @@ export function notifySuporte(env, ctx, embed, components) {
 // Devolve: objeto embed do Discord, pronto para notifySuporte.
 export function ticketEmbed(t, user, env) {
   return {
-    title: (t.kind === 'problema' ? '🐞 Problema' : '💡 Sugestão') + ' · ' + cut(t.subject, 80),
+    title: (t.kind === 'problema' ? '🐞 Problema' : '💡 Sugestão') + ' · ' + textoSemMarkdown(t.subject, 80),
     url: ligacaoDaEquipa(env, 'pedidos', t.id),
-    description: cut(t.body, 1200),
+    description: textoSemMarkdown(t.body, 1200),
     color: t.kind === 'problema' ? 0xb94a48 : 0x2f7d5b,
     fields: [
-      { name: 'De', value: cut((user.name || 'sem nome') + ' · ' + user.id, 100), inline: true },
+      { name: 'De', value: textoSemMarkdown((user.name || 'sem nome') + ' · ' + user.id, 100), inline: true },
       { name: 'Estado', value: 'criado', inline: true },
-      { name: 'Contexto', value: cut(t.context || '—', 200), inline: false },
+      { name: 'Contexto', value: textoSemMarkdown(t.context || '—', 200), inline: false },
     ],
     footer: { text: 'ticket ' + t.id },
     timestamp: new Date(t.created_at).toISOString(),
@@ -161,17 +200,17 @@ export function errorEmbed(r, env) {
      poupa a leitura do resto. */
   const varios = r.pessoas > 1;
   const campos = [
-    { name: 'Quem', value: r.user_id || 'sem sessão', inline: true },
+    { name: 'Quem', value: r.user_id ? textoSemMarkdown(r.user_id, 100) : 'sem sessão', inline: true },
   ];
   if (r.pessoas) campos.push({ name: 'Pessoas', value: String(r.pessoas), inline: true });
-  if (r.versao) campos.push({ name: 'Versão da app', value: String(r.versao), inline: true });
-  if (r.contexto) campos.push({ name: 'Onde', value: cut(r.contexto, 100), inline: true });
-  campos.push({ name: 'Detalhe', value: '```' + cut(r.detail || '—', 1000) + '```', inline: false });   // o campo aceita 1024
+  if (r.versao) campos.push({ name: 'Versão da app', value: textoSemMarkdown(r.versao, 40), inline: true });
+  if (r.contexto) campos.push({ name: 'Onde', value: textoSemMarkdown(r.contexto, 100), inline: true });
+  campos.push({ name: 'Detalhe', value: blocoDeCodigo(r.detail, 1000), inline: false });   // o campo aceita 1024
   return {
     title: (varios ? '🔴' : '⚠️') + ' Erro ' + (r.kind === 'server' ? 'no servidor' : 'na app') +
       (r.n > 1 ? ' (×' + r.n + ')' : '') + (varios ? ' · ' + r.pessoas + ' pessoas' : ''),
     url: ligacaoDaEquipa(env, 'erros', r.id),
-    description: '```\n' + cut(r.message, 900) + '\n```',
+    description: blocoDeCodigo(r.message, 900),
     color: varios ? 0xb94a48 : 0xd6a34a,
     fields: campos,
     footer: { text: 'report ' + r.id },
@@ -193,12 +232,12 @@ export function limiteEmbed(r, env) {
   return {
     title: 'Limite atingido' + (r.reaberto ? ' de novo (reaberto)' : '') + (r.n > 1 ? ' (×' + r.n + ')' : ''),
     url: ligacaoDaEquipa(env, 'erros', r.id),
-    description: '```\n' + cut(r.message, 900) + '\n```',
+    description: blocoDeCodigo(r.message, 900),
     color: r.reaberto ? 0xb94a48 : 0xd6a34a,
     fields: [
-      { name: 'Quem', value: r.user_id || 'sem conta (pelo IP)', inline: true },
-      { name: 'O que falta', value: 'Aceitar no back office (/equipa › Erros), com a resolução proposta, ou recusar', inline: true },
-      { name: 'Detalhe', value: '```' + cut(r.detail || '—', 1000) + '```', inline: false },
+      { name: 'Quem', value: r.user_id ? textoSemMarkdown(r.user_id, 100) : 'sem conta (pelo IP)', inline: true },
+      { name: 'O que falta', value: 'Aceitar no back office, em Erros, com a resolução proposta, ou recusar', inline: true },
+      { name: 'Detalhe', value: blocoDeCodigo(r.detail, 1000), inline: false },
     ],
     footer: { text: 'report ' + r.id },
     timestamp: new Date(r.created_at).toISOString(),

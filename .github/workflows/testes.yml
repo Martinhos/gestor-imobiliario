@@ -22,19 +22,27 @@ jobs:
     steps:
       # histórico todo: o guarda da chegada compara esta árvore com a da
       # publicação anterior, e um checkout raso não tem com o que comparar
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       # fixo ao patch: a cobertura é experimental no Node e um número que
       # flutua entre corridas não serve de limiar
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.18.0
 
+      # A bateria importa o worker, e o worker tem uma dependência de execução:
+      # a @simplewebauthn/server da entrada da equipa com chave de acesso
+      # (KAN-514). Só as de produção, à versão e ao byte do package-lock.json,
+      # sem o wrangler nem o Playwright e sem os scripts (o prepare é o passo
+      # a seguir).
+      - name: Instalar as dependências do worker
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
       # O worker/src/docs-gerados.js é gerado e não vai no git: sem isto, os
-      # testes que o importam não o encontram no runner (aqui não há npm ci,
-      # que é o que o gera pelo prepare — a bateria não tem dependências).
+      # testes que o importam não o encontram no runner (o npm ci de cima corre
+      # sem os scripts, e é o prepare que o gera).
       - name: Gerar a documentação
         run: node scripts/gerar-docs.js
 
@@ -87,6 +95,53 @@ jobs:
       - name: Procurar segredos na árvore
         run: gitleaks dir . --no-banner --redact
 
+      # Semgrep CE: os padrões perigosos que o gitleaks não procura — o valor
+      # de um registo cru no HTML (o XSS do KAN-462), o SQL da D1 montado com
+      # texto, o redirecionamento para um endereço do pedido, o postMessage
+      # sem origem, o eval. As regras vivem em .semgrep/ (as da casa e sete do
+      # conjunto público, copiadas com a origem e o commit): nenhuma vem de um
+      # registo de fora, e o resultado só muda quando o repositório muda.
+      #
+      # Fixado como os binários de cima, mas pela imagem oficial: a versão e o
+      # digest sha256 do índice das plataformas, e o docker recusa a imagem
+      # que não bata com ele. O pacote do PyPI só ficava fixo ao byte com o
+      # hash de cada uma das dezenas de dependências. O contentor corre sem
+      # rede, com o repositório só para leitura e sem métricas: o código não
+      # sai do runner.
+      #
+      # Primeiro o semgrep --test (cada regra contra os casos dela, entre eles
+      # o padrão do KAN-462 tal como estava antes da correção), depois a
+      # varredura (o .semgrepignore diz o que fica de fora). TRAVA com
+      # qualquer achado: a primeira leitura foi triada até zero, e as exceções
+      # legítimas estão nas regras, pelo nome. Trava também quando uma regra
+      # desiste de um ficheiro por tempo, que era um verde falso. Custa uns
+      # 40 s a varrer (medido a 2026-12-16, 4 núcleos) mais o puxar da imagem
+      # (446 MB comprimidos, uns 20 a 30 s num runner).
+      - name: Análise estática de segurança (Semgrep)
+        run: |
+          set -e
+          imagem="semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8"
+          docker pull -q "$imagem"
+          correr() {
+            docker run --rm --network none -v "$PWD:/src:ro" -v "$RUNNER_TEMP:/saida" -w /src -e SEMGREP_ENABLE_VERSION_CHECK=0 -e SEMGREP_SEND_METRICS=off "$imagem" "$@"
+          }
+          correr semgrep --test --metrics=off --disable-version-check .semgrep/
+          set +e
+          correr semgrep scan --config .semgrep/ --metrics=off --disable-version-check --error --timeout 30 --json-output=/saida/semgrep.json .
+          achados=$?
+          set -e
+          node -e '
+            const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+            const tipo = (e) => (Array.isArray(e.type) ? e.type[0] : e.type);
+            const tempo = j.errors.filter((e) => tipo(e) === "Timeout");
+            for (const e of tempo) console.error("o Semgrep desistiu por tempo: " + e.rule_id + " em " + e.path);
+            for (const e of j.errors.filter((e) => tipo(e) === "PartialParsing")) {
+              console.log("lido em parte (uma linha que o analisador do Semgrep não percebe): " + e.path);
+            }
+            process.exit(tempo.length ? 1 : 0);
+          ' "$RUNNER_TEMP/semgrep.json"
+          exit "$achados"
+
       - name: Verificar os workflows
         env:
           # só a partir de aviso. O bash do deploy tem o $ENV_FLAG sem aspas de
@@ -129,8 +184,10 @@ jobs:
         run: |
           set -e
           npm install --prefix /tmp/lint --no-save --no-audit --no-fund eslint@10.10.0 globals@16.5.0
-          ln -sfn /tmp/lint/node_modules node_modules
-          node_modules/.bin/eslint .
+          # o node_modules já existe (as dependências do worker, do npm ci de
+          # cima): o globals entra nele, e o eslint corre de onde foi instalado
+          ln -sfn /tmp/lint/node_modules/globals node_modules/globals
+          /tmp/lint/node_modules/.bin/eslint .
           # E aqui, com o globals instalado, corre-se outra vez o teste da
           # configuração: a metade do browser do teste do NA_PAGINA só vê os
           # nomes do browser com o pacote presente. No passo da bateria, que

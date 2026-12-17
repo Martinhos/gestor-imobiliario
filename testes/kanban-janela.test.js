@@ -2,7 +2,8 @@
 // da app (cabeçalho, corpo que rola e pé fixo com os botões), a classe que o
 // kbJanela põe no dialog#dialogo e tira ao fechar, o gesto da folha de baixo
 // (por onde se agarra, o data-gesto que a folha respeita, a resistência, o véu,
-// o limiar de fechar e os dois tamanhos, natural e alta, do KAN-108) e a ordem das colunas depois de um arrasto. Corre o
+// o limiar de fechar e os dois tamanhos, natural e alta, do KAN-108), o cartão aberto na
+// janela de um ticket da pílula (KAN-541) e a ordem das colunas depois de um arrasto. Corre o
 // guião numa caixa com o mínimo do browser (testes/lib/kanban-caixa.js) e um
 // dialog de mentira; o gesto a sério, no browser, prova-se à parte.
 
@@ -10,6 +11,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { CSS_KB_JANELA } from '../worker/src/equipa-kanban-janela.js';
+import { CSS_KANBAN } from '../worker/src/equipa-kanban.js';
 import { caixa } from './lib/kanban-caixa.js';
 
 /* Um elemento de mentira, com o que o código da janela lhe pede.
@@ -447,6 +449,152 @@ describe('as colunas a arrastar', () => {
     pedido = null;
     await c.kbColunasGravar(['nova', 'a-fazer'], 'nova');
     assert.equal(pedido, null);
+  });
+});
+
+/* KAN-541 (o Martinho, 2026-12-17, depois da primeira volta): «Não tem o
+   mesmo aspeto. É mais parecido, mas deve ser igual aos tickets do pill.»
+   Tocar num cartão abre a própria janela de um ticket da pílula, pela ponte
+   da camada dela (window.QA_JANELA, worker/src/equipa-qa.js:qaAbrirCartao):
+   o kanban já não tem folha sua para o cartão, e o que só ele faz entra no
+   ⋯ do cabeçalho dela e no «Editar» dos comentários. */
+describe('o cartão aberto é a janela de um ticket da pílula (KAN-541)', () => {
+  /* O quadro de mentira, com a ponte da pílula a registar o que lhe pedem.
+     Recebe: o — {lista: se a lista da pílula traz o cartão; ponte: false para ainda não ter chegado}.
+     Devolve: {ctx, chamadas, quadro, focos}. */
+  const montar = (o = {}) => {
+    const ctx = caixa();
+    const chamadas = [], focos = [], enderecos = [];
+    let naJanela = '';
+    const ponte = {
+      abrirCartao: (chave, item) => { chamadas.push(['abrirCartao', chave, item]); if (o.lista || item) naJanela = chave; return !!(o.lista || item); },
+      cartao: () => naJanela,
+      daFrente: () => naJanela,
+      fechar: () => { chamadas.push(['fechar']); const era = naJanela; naJanela = ''; ctx.kbCartaoFechou(era); },
+      recarregar: (item) => chamadas.push(['recarregar', item]),
+    };
+    if (o.ponte !== false) ctx.window.QA_JANELA = ponte;
+    const botao = { focus: () => focos.push('KAN-80') };
+    const quadro = { querySelectorAll: () => [], querySelector: (s) => (/data-chave="KAN-80"/.test(s) ? botao : null) };
+    ctx.el = (id) => (id === 'kbQuadro' ? quadro : null);
+    ctx.marcarEndereco = (sec, resto) => enderecos.push(resto);
+    ctx.avisos = [];
+    ctx.avisar = (t, tom) => ctx.avisos.push([t, tom]);
+    ctx.kbEstado = { colunas: [{ id: 'human-tests', nome: 'Human Tests' }, { id: 'producao', nome: 'Produção' }],
+      cartoes: [{ chave: 'KAN-80', coluna_id: 'producao', tipo: 'erro', titulo: 'Os detalhes', prioridade: 2, etiquetas: [] }],
+      pais: {}, etiquetas: [], pessoas: [], eu: { id: 'eu1', nome: 'Eu', master: true } };
+    ctx.pedidos = [];
+    ctx.pedir = (url, op) => {
+      ctx.pedidos.push([url, op && op.method]);
+      const chave = decodeURIComponent(url.split('/').pop());
+      return Promise.resolve({ cartao: { chave, tipo: 'erro', titulo: 'Os detalhes de ' + chave, descricao: 'O que se viu.', coluna_id: 'producao', prioridade: 2,
+        etiquetas: [], relator: { id: 'r1', nome: 'Rita' }, created_at: 10, updated_at: 20 },
+      subtarefas: [{ chave: 'KAN-81', titulo: 'Uma parte', tipo: 'subtarefa', coluna_id: 'a-fazer' }],
+      comentarios: [{ id: 'c1', texto: 'O meu comentário', autor: { id: 'eu1' } }], historico: [], ligacoes: [], anexos: [], origem: null });
+    };
+    return { ctx, chamadas, quadro, focos, enderecos, ponte };
+  };
+  const chegar = () => new Promise((r) => setImmediate(r));
+
+  test('tocar num cartão pede à pílula a janela dela; o kanban não pinta folha própria', async () => {
+    const { ctx, chamadas, enderecos } = montar({ lista: true });
+    ctx.kbAbrir('KAN-80');
+    assert.deepEqual(chamadas[0], ['abrirCartao', 'KAN-80', null], 'a janela da pílula abre logo, com o item da lista dela');
+    assert.equal(ctx.kbAberto, 'KAN-80');
+    assert.deepEqual(enderecos, ['KAN-80'], 'o endereço passa a #kanban/KAN-80');
+    await chegar();
+    assert.equal(chamadas.length, 1, 'aberta, o detalhe que chega não a abre outra vez');
+    assert.equal(ctx.kbDetalhe.cartao.chave, 'KAN-80', 'o detalhe fica para o ⋯');
+    for (const f of ['kbCartaoFolha', 'kbPainelHtml', 'kbPainelCabHtml', 'kbDecidirHtml', 'kbComentariosHtml', 'kbSubtarefasHtml'])
+      assert.equal(typeof ctx[f], 'undefined', 'sem a cópia de antes: ' + f);
+  });
+
+  test('um cartão que a lista da pílula não traz (Produção) abre com o item feito do detalhe', async () => {
+    const { ctx, chamadas } = montar({ lista: false });
+    ctx.kbAbrir('KAN-80');
+    await chegar();
+    const [nome, chave, item] = chamadas[1];
+    assert.equal(nome + ' ' + chave, 'abrirCartao KAN-80');
+    assert.equal(item.id, 'KAN-80', 'as rotas da pílula aceitam a chave');
+    assert.equal(item.cartao, 'KAN-80');
+    assert.equal(item.status, 'producao');
+    assert.equal(item.titulo, 'Os detalhes de KAN-80');
+    assert.equal(item.body, 'O que se viu.');
+    assert.equal(item.autor.nome, 'Rita');
+    assert.deepEqual(JSON.parse(JSON.stringify(item.subtarefas)), [{ cartao: 'KAN-81', titulo: 'Uma parte', tipo: 'subtarefa', status: 'a-fazer' }]);
+  });
+
+  test('a descrição de um pedido escondida: o item vai como pedido, sem o texto', () => {
+    const { ctx } = montar();
+    const item = ctx.kbItemDoDetalhe({ cartao: { chave: 'KAN-9', tipo: 'tarefa', titulo: 'Um pedido', descricao: '', descricaoOculta: true, coluna_id: 'a-fazer' } });
+    assert.equal(item.pedido, true);
+    assert.equal(item.body, '');
+  });
+
+  test('antes de a pílula chegar, o cartão do endereço espera por ela (kbQaPronta)', async () => {
+    const { ctx, chamadas, ponte } = montar({ ponte: false });
+    ctx.kbAbrir('KAN-80');
+    await chegar();
+    assert.equal(ctx.kbPorAbrir, 'KAN-80');
+    ctx.window.QA_JANELA = ponte;
+    ctx.kbQaPronta();
+    assert.equal(chamadas[0][0] + ' ' + chamadas[0][1], 'abrirCartao KAN-80');
+    assert.equal(chamadas[0][2].cartao, 'KAN-80', 'com o detalhe já lido');
+    assert.equal(ctx.kbPorAbrir, '');
+  });
+
+  test('fechar fecha a janela da pílula; quando ela fecha, o endereço volta ao quadro e o foco ao cartão', async () => {
+    const { ctx, chamadas, enderecos, focos } = montar({ lista: true });
+    ctx.kbAbrir('KAN-80');
+    await chegar();
+    ctx.kbFechar();
+    assert.deepEqual(chamadas.at(-1), ['fechar']);
+    assert.equal(ctx.kbAberto, '');
+    assert.equal(ctx.kbDetalhe, null);
+    assert.deepEqual(focos, ['KAN-80'], 'o foco volta ao cartão');
+    assert.equal(ctx.document.title, 'Kanban · Rendorium Equipa');
+    assert.deepEqual(enderecos, ['KAN-80'], 'sem hash de cartão (a caixa não tem location), o endereço fica');
+  });
+
+  test('as setas da janela trocam de cartão: o kanban acompanha (endereço, marca e detalhe)', async () => {
+    const { ctx, enderecos } = montar({ lista: true });
+    ctx.kbAbrir('KAN-80');
+    await chegar();
+    ctx.kbCartaoNaJanela('KAN-81');
+    assert.equal(ctx.kbAberto, 'KAN-81');
+    assert.deepEqual(enderecos, ['KAN-80', 'KAN-81']);
+    await chegar();
+    assert.equal(ctx.kbDetalhe.cartao.chave, 'KAN-81');
+  });
+
+  test('o ⋯ no cabeçalho da janela e o «Editar» nos meus comentários, com o desenho da pílula', () => {
+    const { ctx } = montar();
+    assert.equal(ctx.kbMaisDoCartaoHtml('KAN-80'),
+      '<button type="button" class="qa-nav-seta qa-kb-mais" data-cartao="KAN-80" aria-label="Opções de KAN-80" aria-haspopup="dialog" data-acao="kbMenuPainel" data-arg="KAN-80"><svg class="i" data-ic="kbMais"></svg></button>');
+    assert.equal(ctx.kbEditarComentarioHtml('c1'),
+      '<button type="button" class="qa-com-remover qa-com-editar" aria-label="Editar o meu comentário" data-acao="kbComentarioEditar" data-arg="c1">Editar</button>');
+  });
+
+  test('Editar um comentário: o do cartão da janela da frente, gravado e relido na janela', async () => {
+    const { ctx, chamadas } = montar({ lista: true });
+    const janelas = [];
+    ctx.kbJanela = (titulo, corpo, op) => janelas.push({ titulo, corpo, op });
+    ctx.kbAbrir('KAN-80');
+    await chegar();
+    ctx.kbComentarioEditar('c1');
+    const j = janelas.pop();
+    assert.equal(j.titulo, 'Editar o comentário');
+    assert.match(j.corpo, /O meu comentário/);
+    ctx.el = (id) => (id === 'kbF-comentario' ? { value: 'Corrigido' } : null);
+    await j.op.aoConfirmar();
+    assert.deepEqual(ctx.pedidos.find((p) => p[1] === 'PATCH'), ['/api/equipa/kanban/comentarios/c1', 'PATCH']);
+    await chegar();
+    assert.equal(chamadas.at(-1)[0], 'recarregar', 'a janela relê os comentários');
+  });
+
+  test('o CSS: a folha própria do cartão e a barra de decidir saíram do kanban', () => {
+    const css = CSS_KANBAN.replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(css, /kb-cartao-dlg|kb-painel-sitio|\.kb-p-decidir|\.kb-p-cab\{|\.kb-coment\{/);
   });
 });
 

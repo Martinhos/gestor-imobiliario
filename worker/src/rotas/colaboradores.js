@@ -22,7 +22,7 @@
 import { randomToken, sha256hex } from '../auth.js';
 import { auditar } from '../lib/auditoria.js';
 import { normalizarPerms } from '../lib/permissoes.js';
-import { canAccessHouse, avisoDeSaida, limparSaida } from '../lib/acesso.js';
+import { canAccessHouse, avisoDeSaida, limparSaida, anexosAoDono } from '../lib/acesso.js';
 import { donosAntes, fecharQuotasDeQuemEntrou } from './conexoes.js';
 import { recordReport } from '../lib/relatos.js';
 import { json, err, body, now, badId, clientIp, idsDeCasas } from '../lib/http.js';
@@ -491,6 +491,10 @@ export async function rotasColaboradores(c) {
     if (!row || (row.owner_id !== me.id && row.user_id !== me.id)) return err(404, 'Colaborador não encontrado.');
 
     if (method === 'DELETE') {
+      // as casas que esta linha dava, lidas antes de ela sair: os anexos que a
+      // pessoa lá deixou passam ao dono de cada uma (acesso.js:anexosAoDono)
+      const deu = (await env.DB.prepare('SELECT house_id FROM collaborator_houses WHERE collaborator_id = ?').bind(id).all())
+        .results.map((r) => r.house_id);
       const stmts = [
         env.DB.prepare('DELETE FROM collaborator_houses WHERE collaborator_id = ?').bind(id),
         env.DB.prepare('DELETE FROM collaborators WHERE id = ?').bind(id),
@@ -507,6 +511,8 @@ export async function rotasColaboradores(c) {
         const t = now();
         casas.forEach((h) => stmts.push(avisoDeSaida(env, row.owner_id, 'colab.sair', h.house_id, nomeDaCasa(h.data), me, t)));
       }
+      // no fim do lote: decide-se com a linha já fora (outro cargo na mesma casa fica com os seus)
+      if (deu.length) stmts.push(anexosAoDono(env, deu));
       await env.DB.batch(stmts);
       if (row.owner_id === me.id) await auditar(env, eu, 'colab.remover', row.user_id, id);
       else await auditar(env, eu, 'colab.sair', row.owner_id, id);
@@ -560,6 +566,14 @@ export async function rotasColaboradores(c) {
       `DELETE FROM collaborators WHERE owner_id = ? AND user_id = ?
         AND id NOT IN (SELECT collaborator_id FROM collaborator_houses)`
     ).bind(me.id, row.user_id));
+    // uma casa que sai da lista: os anexos que a pessoa lá deixou passam ao
+    // dono (acesso.js:anexosAoDono), no fim do lote, com as casas de antes
+    // (as desta linha e as da linha do cargo novo a que se juntou)
+    if (b.houseIds !== undefined) {
+      const tinha = (await env.DB.prepare('SELECT house_id FROM collaborator_houses WHERE collaborator_id IN (?, ?)')
+        .bind(row.id, atual).all()).results.map((r) => r.house_id);
+      if (tinha.length) stmts.push(anexosAoDono(env, tinha));
+    }
     await env.DB.batch(stmts);
     await auditar(env, eu, 'colab.cargo', row.user_id,
       (b.roleId !== undefined ? 'cargo ' + b.roleId : '') + (b.houseIds !== undefined ? ' casas ' + b.houseIds.length : ''));

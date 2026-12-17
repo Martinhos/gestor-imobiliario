@@ -268,7 +268,7 @@ const GRAF_ALTURA=150;
    Devolve: o HTML do cartão. */
 function vgCard(t,s,b,o){
   o=o||{};
-  return `<div class="card vg-cartao${o.cls?' '+o.cls:''}"${o.id?` id="${o.id}"`:''}${o.bloco?` data-bloco="${esc(o.bloco)}"`:''}><div class="vg-card-cab"><h3 class="title vg-tit">${t}</h3>${s?`<span class="small">${s}</span>`:''}${o.acao||''}</div>${b}</div>`;
+  return `<div class="card vg-cartao${o.cls?' '+o.cls:''}"${o.id?` id="${esc(o.id)}"`:''}${o.bloco?` data-bloco="${esc(o.bloco)}"`:''}><div class="vg-card-cab"><h3 class="title vg-tit">${t}</h3>${s?`<span class="small">${s}</span>`:''}${o.acao||''}</div>${b}</div>`;
 }
 /* O corpo do Portefólio: uma grelha de números no computador e linhas no
    telemóvel (o CSS troca, estilos.css:.vg-port), cada número num .stat com o

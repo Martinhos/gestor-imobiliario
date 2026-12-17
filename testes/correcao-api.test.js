@@ -252,6 +252,10 @@ describe('o /api/state tem selo: o mesmo estado dá 304', () => {
     seloC = await mudou(C, seloC, 'registo apagado, visto pelo colaborador');
     await comproprietario(env, D, X, ['H2']);
     seloD = await mudou(D, seloD, 'casa partilhada');
+    // o perfil de P só vem a D depois de um gesto de P na casa (KAN-463): aprovou uma divisão
+    await env.DB.prepare(
+      "INSERT INTO audit_log (at, quem, nome, papel, acao, alvo, detalhe) VALUES (?, ?, '', 'utilizador', 'quotas.aprovar', 'H1', '')"
+    ).bind(Date.now(), P.id).run();
     await env.DB.prepare(
       `INSERT INTO user_records (user_id, kind, id, data, updated_at, deleted) VALUES (?, 'profile', 'main', ?, ?, 0)`
     ).bind(P.id, JSON.stringify({ id: 'main', nif: '123456789' }), Date.now()).run();
@@ -276,7 +280,14 @@ describe('a reposição da palavra-passe não depende do KV', () => {
     const antes = globalThis.fetch;
     globalThis.fetch = async (url, opts) => { corpo = JSON.parse(opts.body); return new Response('{}', { status: 200 }); };
     try {
-      assert.equal((await resp(pedir(env, null, '/api/auth/repor', 'POST', { email }))).status, 200);
+      // o repor responde antes de gravar a ligação e de mandar o email (KAN-455):
+      // espera-se o que ficou em fundo, ainda com o fetch falso
+      const fundo = [];
+      const r = await handleApi(new Request('https://app.x.pt/api/auth/repor', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }),
+      }), env, { waitUntil(p) { fundo.push(p); } });
+      await Promise.all(fundo);
+      assert.equal(r.status, 200);
     } finally { globalThis.fetch = antes; }
     return corpo && /repor=([a-f0-9]{64})/.exec(corpo.text)[1];
   }

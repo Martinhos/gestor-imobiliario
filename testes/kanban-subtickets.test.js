@@ -166,9 +166,9 @@ describe('o «O que testar» em lista numerada, nos dois lados', () => {
     assert.doesNotMatch(topo + coms, /\sstyle=|\son[a-z]+\s*=/i);
   });
 
-  test('no back office: o comentário e a descrição com passos saem numa lista numerada', () => {
+  test('no back office: um texto com passos sai numa lista numerada (os comentários do cartão aberto são os da pílula, KAN-541)', () => {
     const ctx = caixa();
-    const h = ctx.kbComentariosHtml('KAN-9', [{ id: 'c1', autor: { nome: 'Claude' }, texto: TRES, created_at: 1 }]);
+    const h = ctx.kbTextoHtml(TRES, 'ms-texto');
     assert.match(h, /<p class="ms-texto">O que testar:<\/p><ol class="kb-passos"><li>Abre Fisco › Declaração no telemóvel\.<\/li><li>Confirma que o 4\.1/);
     assert.equal(ctx.kbTextoHtml('Sem passos.', 'kb-texto'), '<p class="kb-texto">Sem passos.</p>');
     assert.doesNotMatch(h, /\sstyle=|\son[a-z]+\s*=/i);
@@ -447,16 +447,17 @@ describe('o pai segue os subtickets pelas rotas do kanban e da pílula', () => {
     assert.deepEqual(ordem, ['KAN-7', 'KAN-160', 'KAN-160-1', 'KAN-160-2']);
   });
 
-  test('no back office, o pai com subtickets por decidir diz que se decide em cada um, e lista-os com a coluna', () => {
+  test('no back office, o pai abre na janela da pílula com os subtickets e a coluna de cada um (decide-se em cada um: KAN-541)', () => {
     const ctx = caixa();
     ctx.kbEstado = { colunas: [{ id: 'human-tests', nome: 'Human Tests', fim: false }, { id: 'staging', nome: 'Staging', fim: true }] };
     const subs = [{ chave: 'KAN-160-1', sub: 1, tipo: 'subtarefa', titulo: 'Teste 1', coluna_id: 'staging' }, { chave: 'KAN-160-2', sub: 2, tipo: 'subtarefa', titulo: 'Teste 2', coluna_id: 'human-tests' }];
-    const barra = ctx.kbDecidirHtml({ chave: 'KAN-160', coluna_id: 'human-tests' }, subs);
-    assert.match(barra, /Decide-se em cada subticket \(1 por decidir\): este cartão segue-os/);
-    assert.doesNotMatch(barra, /Enviar para produção/);
-    assert.match(ctx.kbDecidirHtml({ chave: 'KAN-160-2', coluna_id: 'human-tests' }, []), /Enviar para produção/);
-    const lista = ctx.kbSubtarefasHtml({ chave: 'KAN-160', tipo: 'erro' }, subs);
-    assert.match(lista, /Subtickets <span class="n">1\/2<\/span>[\s\S]*KAN-160-1[\s\S]*Staging[\s\S]*KAN-160-2[\s\S]*Human Tests/);
+    const item = ctx.kbItemDoDetalhe({ cartao: { chave: 'KAN-160', tipo: 'erro', titulo: 'O pai', coluna_id: 'human-tests' }, subtarefas: subs });
+    assert.deepEqual(JSON.parse(JSON.stringify(item.subtickets)), [{ cartao: 'KAN-160-1', titulo: 'Teste 1', status: 'staging' }, { cartao: 'KAN-160-2', titulo: 'Teste 2', status: 'human-tests' }]);
+    assert.equal(item.subtarefas, undefined, 'os subtickets não são subtarefas');
+    assert.equal(app.qaEPaiVirtual(item), true, 'na pílula é um pai virtual: o pé dela não tem decisões');
+    assert.doesNotMatch(app.qaRodapeTicket(item), /Enviar para produção/);
+    const filho = ctx.kbItemDoDetalhe({ cartao: { chave: 'KAN-160-2', tipo: 'subtarefa', sub: 2, pai: { chave: 'KAN-160', titulo: 'O pai' }, titulo: 'Teste 2', coluna_id: 'human-tests' } });
+    assert.deepEqual(JSON.parse(JSON.stringify([filho.sub, filho.pai])), [2, { cartao: 'KAN-160', titulo: 'O pai' }]);
     assert.equal(ctx.kbFrase({ campo: 'coluna', antes: 'human-tests', depois: 'staging', autor: { id: 'subtickets' } }), 'Seguiu os subtickets: de Human Tests para Staging');
     assert.equal(ctx.kbChave('kan-160-2'), 'KAN-160-2');
   });

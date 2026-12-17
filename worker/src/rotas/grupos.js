@@ -45,7 +45,9 @@
    (fecharQuotasDeQuemEntrou, N018); quem a perde (sai, é removido, o imóvel
    sai do grupo, o grupo é apagado) fecha-o com a quota a passar aos que
    ficam, e cada um que fica é avisado de quem saiu — menos quem fez a
-   mudança (fecharQuotasDeQuemSaiu, D6).
+   mudança (fecharQuotasDeQuemSaiu, D6). No mesmo passo, os anexos que quem
+   perdeu a casa lá deixou passam ao dono dela (acesso.js:anexosAoDono):
+   cada caminho de saída daqui tem de acabar no fecharQuotasDeQuemSaiu.
 
    Regras de segurança que este ficheiro cumpre (as de colaboradores.js):
    - guarda-se só o SHA-256 do token da ligação; o token em claro vive no URL

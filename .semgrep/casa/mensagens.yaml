@@ -1,0 +1,47 @@
+# As mensagens entre janelas (postMessage e o evento message).
+#
+# Um postMessage com '*' entrega o que leva a qualquer página que esteja na
+# outra janela, e um ouvinte de 'message' que não confere a origem aceita
+# ordens de qualquer página que tenha uma referência para a nossa.
+#
+# A exceção da casa, pelo nome: o service worker (web/sw.js). As mensagens que
+# lhe chegam (self.addEventListener('message')) só podem vir das páginas da
+# própria origem que ele controla — o browser não deixa outra origem falar com
+# ele —, e por isso não há origem para conferir. Fora do service worker, a app
+# não usa o self (o window é o window).
+rules:
+  - id: casa-postmessage-qualquer-origem
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      postMessage com '*' como origem de destino: o que vai na mensagem chega a
+      qualquer página que esteja na outra janela. Indica a origem exata
+      (location.origin, ou a da app).
+    pattern-either:
+      - pattern: $W.postMessage($M, "*", ...)
+      - pattern: postMessage($M, "*", ...)
+      - pattern: '$W.postMessage($M, {targetOrigin: "*"}, ...)'
+
+  - id: casa-mensagem-sem-origem
+    languages: [javascript]
+    severity: ERROR
+    message: >-
+      Um ouvinte do evento message que não confere a origem (event.origin):
+      qualquer página com uma referência a esta janela lhe manda ordens.
+      Confere a origem antes de ler os dados.
+    patterns:
+      - pattern-either:
+          - pattern: $T.addEventListener("message", $H, ...)
+          - pattern: addEventListener("message", $H, ...)
+          - pattern: $T.onmessage = $H
+          - pattern: onmessage = $H
+      # o service worker: só as páginas da origem dele lhe falam
+      - pattern-not: self.addEventListener("message", ...)
+      - pattern-not: self.onmessage = $H
+      # conferir é ler o .origin do evento, em qualquer forma: um if, um
+      # return antecipado, uma função de confirmação que o recebe. Um ouvinte
+      # que é só um nome (uma função de outro sítio) não se vê daqui: acusa-se,
+      # e escreve-se a função ali mesmo, com a origem conferida à cabeça.
+      - metavariable-regex:
+          metavariable: $H
+          regex: '^(?![\s\S]*\.origin\b)'

@@ -15,15 +15,30 @@
    pode fazer passar pela outra.
 
    A exceção é só do dev, e só numa direção (entrarPelaSessaoDeTeste): lá, a
-   sessão de uma conta de teste abre uma sessão de equipa NOVA, em nome de
-   quem pediu a ligação do /test e com os cargos que o Discord lhe dá nesse
-   momento. A sessão de teste não serve de sessão de equipa — a API do back
-   office continua a pedir o cookie da equipa. */
+   sessão de uma conta de teste dá um bilhete NOVO, em nome de quem pediu a
+   ligação do /test e com os cargos que o Discord lhe dá nesse momento, e o
+   bilhete abre a sessão de equipa no host da equipa, como os do /entrar. A
+   sessão de teste não serve de sessão de equipa — a API do back office
+   continua a pedir o cookie da equipa.
+
+   O back office vive num host só dele (KAN-467, lib/endereco-unico.js:
+   hostDaEquipa): equipa.rendorium.com em produção, equipa-dev.rendorium.com
+   no dev. O host da app não serve nada dele (portaDaEquipa).
+
+   Desde o KAN-514 entra-se também com uma chave de acesso (passkey), por
+   convite do master e com os cargos na base (equipa-chaves.js, onde está o
+   desenho de segurança, e lib/equipa-membros.js). A sessão é a mesma (o
+   cookie, as 8 horas, o KV), com a origem dita: 'discord' (o /entrar e a
+   passagem do dev, revista no Discord) ou 'chave' (revista na base em cada
+   pedido, getEquipa). O que é novo não pergunta nada ao Discord, e o caminho
+   do Discord fica igual até ao KAN-516. */
 
 import { json, err } from './lib/http.js';
 import { auditar } from './lib/auditoria.js';
-import { papeisDe } from './lib/papeis.js';
+import { papeisDe, papeisDoAmbiente, entraNoAmbiente, recusaDoAmbiente, nomeDoPapel } from './lib/papeis.js';
 import { cargosDoMembro } from './lib/bot.js';
+import { caminhoDaEquipa, hostDaEquipa, origemDaApp, origemDaEquipa } from './lib/endereco-unico.js';
+import { estadoDaSessao, cargosDaLinha, idDeEquipa, seguirABase } from './lib/equipa-membros.js';
 
 const BILHETE_TTL = 300;          // 5 minutos para usar a ligação
 const SESSAO_TTL = 8 * 3600;      // 8 horas de sessão, um dia de trabalho
@@ -31,7 +46,12 @@ const INTERVALO_PAPEIS = 15 * 60 * 1000;    // de quanto em quanto se voltam a p
 const GRAVAR_VERIFICACAO = 60 * 60 * 1000;  // e de quanto em quanto isso se escreve no KV, se nada mudou
 // As verificações que este isolate já fez, token → quando: poupam o KV (ver reverPapeis).
 const verificadas = new Map();
-export const COOKIE = 'gi_equipa';
+/* O nome do cookie da sessão de equipa. O prefixo __Host- obriga o browser a
+   só o aceitar com Secure, Path=/ e sem Domain, vindo do próprio host da
+   equipa: um subdomínio vizinho (a app, com HTML ou um script injetado) não
+   consegue pôr um cookie com este nome que chegue ao back office, nem trocar
+   a sessão de quem lá está por outra (KAN-467). */
+export const COOKIE = '__Host-gi_equipa';
 // As páginas do back office que a sessão de teste do dev abre, e para onde se volta depois
 // de entrar: o próprio endereço, sempre um destes (entrarPelaSessaoDeTeste).
 const PAGINAS_DO_TESTE = ['/equipa', '/equipa/', '/equipa/docs'];
@@ -58,21 +78,24 @@ function novoToken() {
    tempo a concordar consigo próprio entre regiões, e nesse intervalo uma
    ligação acabada de criar não existe para quem a abre.
    Recebe: env — o ambiente do worker (usa env.DB); quem — {discordId, nome,
-   papel, papeis?, guildId?}, vindo do bot (guildId é o servidor onde o
-   comando foi corrido).
+   papel, papeis?, guildId?, passagem?, conta?}, vindo do bot (guildId é o
+   servidor onde o comando foi corrido) ou da passagem do dev
+   (entrarPelaSessaoDeTeste: passagem true e a conta de teste de onde veio).
    Devolve: {token, expiraEm} — o token do bilhete e a validade em segundos. */
 export async function criarBilhete(env, quem) {
   const t = novoToken();
   const agora = Date.now();
-  await env.DB.prepare(
-    'INSERT INTO team_links (token, payload, created_at, expires_at) VALUES (?, ?, ?, ?)'
-  ).bind(t, JSON.stringify({
+  const dados = {
     discordId: quem.discordId,
     nome: quem.nome,
     papel: quem.papel,
     papeis: quem.papeis || [quem.papel],   // dois cargos somam, como no bot
     guildId: quem.guildId || null,
-  }), agora, agora + BILHETE_TTL * 1000).run();
+  };
+  if (quem.passagem === true) { dados.passagem = true; dados.conta = quem.conta || null; }
+  await env.DB.prepare(
+    'INSERT INTO team_links (token, payload, created_at, expires_at) VALUES (?, ?, ?, ?)'
+  ).bind(t, JSON.stringify(dados), agora, agora + BILHETE_TTL * 1000).run();
 
   // as que já não servem a ninguém não têm de ficar cá para sempre
   await env.DB.prepare('DELETE FROM team_links WHERE expires_at < ?')
@@ -98,7 +121,7 @@ export async function verBilhete(env, t) {
    dois pedidos ao mesmo tempo liam ambos a mesma ligação por usar e entravam
    os dois. Assim, quem marcar a linha primeiro é o único que entra.
    Recebe: env — o ambiente do worker (usa env.DB); t — o token do bilhete (64 hex).
-   Devolve: o payload do bilhete ({discordId, nome, papel, papeis}) para quem o gastou;
+   Devolve: o payload do bilhete ({discordId, nome, papel, papeis, guildId, passagem?, conta?}) para quem o gastou;
    null se já estava usada, expirou ou não existe. */
 async function usarBilhete(env, t) {
   const agora = Date.now();
@@ -111,7 +134,11 @@ async function usarBilhete(env, t) {
 }
 
 // A linha Set-Cookie da sessão de equipa. Com expirar=true sai com
-// Max-Age=0, que é como se apaga um cookie HttpOnly.
+// Max-Age=0, que é como se apaga um cookie HttpOnly. Sem Domain (fica no
+// host que o põe, o da equipa) e com o prefixo __Host- (COOKIE). O SameSite
+// fica Lax: a app e o back office são o mesmo site (rendorium.com), e entre
+// eles o Strict não trava mais do que o Lax; o Strict só tirava a sessão a
+// quem abre uma ligação do Discord para o back office.
 // Recebe: token — o token da sessão de equipa (ou '' para apagar); expirar (opcional) — true para o apagar.
 // Devolve: a linha Set-Cookie completa (string).
 export function cookieDaEquipa(token, expirar = false) {
@@ -129,6 +156,78 @@ function lerCookie(request, nome) {
   return m ? m[1] : null;
 }
 
+/* --------------------- de onde vem um pedido à equipa ---------------------
+
+   A API do back office é a mais poderosa do Rendorium (apagar contas, mudar
+   emails, descarregar cópias) e só a sessão de equipa a protegia: o cookie
+   é SameSite=Lax, que trava um site de fora mas não uma página noutro
+   subdomínio de rendorium.com, nem um formulário dentro da própria app (a
+   mesma origem: uma ficha com HTML injetado, KAN-467). Por isso cada pedido
+   passa por duas conferências (KAN-447):
+   · pedidoDeFora, antes de tudo: a Origin, se vier, é a deste endereço (o
+     host da equipa: a app é outra origem), nenhum pedido chega de um
+     subdomínio vizinho (Sec-Fetch-Site same-site), e uma escrita não chega
+     com um Sec-Fetch-Site de outro sítio;
+   · escritaSemCliente, depois da sessão: uma escrita traz o cabeçalho
+     CABECALHO_DA_EQUIPA, que só o cliente do back office manda (o pedir do
+     equipa-guiao.js e o fetch da pílula do QA, equipa-qa.js), e um corpo em
+     JSON. Um formulário HTML não manda cabeçalhos, e um fetch de outra
+     origem com um cabeçalho próprio pede licença antes (preflight), que o
+     worker nunca dá. */
+
+// O cabeçalho que o cliente do back office põe em cada pedido (valor '1').
+export const CABECALHO_DA_EQUIPA = 'X-Rendorium-Equipa';
+// Os métodos que só leem: tudo o resto conta como escrita.
+const SO_LEITURA = ['GET', 'HEAD'];
+// As escritas cujo corpo é um ficheiro e não JSON: os anexos do quadro e as capturas e anexos da pílula.
+const CORPO_DE_FICHEIRO = /^\/api\/equipa\/(?:kanban\/cartoes\/[^/]+\/anexos|qa\/[^/]+\/(?:imagem|anexos))$/;
+
+/* A primeira conferência: o pedido vem do próprio back office? A Origin,
+   quando vem, tem de ser a deste endereço, em qualquer método (como na API
+   da app, index.js). Um Sec-Fetch-Site same-site é recusado em qualquer
+   método: a app e o back office são o mesmo site (rendorium.com), e o
+   SameSite=Lax do cookie deixa-o ir em pedidos de lá — uma página da app não
+   tem nada a pedir à API da equipa (KAN-467). Numa escrita, o
+   Sec-Fetch-Site, quando vem, tem de ser same-origin ou none; numa leitura,
+   um cross-site passa (uma ligação de fora para um anexo; o cookie Lax só
+   vai na navegação de topo, e a resposta é de quem a abre). Os browsers
+   antigos não mandam estes cabeçalhos, e um pedido sem eles passa daqui:
+   quem trava a escrita é a escritaSemCliente.
+   O formulário do /equipa/entrar sai de uma página com Referrer-Policy
+   no-referrer, e aí o browser manda a Origin 'null': nulaServe deixa-a passar,
+   e quem decide é o Sec-Fetch-Site (cross-site e same-site recusam).
+   Recebe: request — o pedido; url — o URL dele; nulaServe (opcional) — true
+   para aceitar a Origin 'null'.
+   Devolve: a Response 403, ou null quando o pedido pode seguir. */
+export function pedidoDeFora(request, url, nulaServe) {
+  const origem = request.headers.get('Origin');
+  if (origem && origem !== url.origin && !(nulaServe && origem === 'null')) return err(403, 'Origem não autorizada.');
+  const site = request.headers.get('Sec-Fetch-Site');
+  if (site === 'same-site') return err(403, 'Origem não autorizada.');
+  if (SO_LEITURA.indexOf(request.method) > -1) return null;
+  if (site && site !== 'same-origin' && site !== 'none') return err(403, 'Origem não autorizada.');
+  return null;
+}
+
+/* A segunda conferência, só nas escritas da API (/api/equipa/*): o cabeçalho
+   do cliente do back office, e o corpo em JSON quando há corpo (menos nas
+   rotas de ficheiros, CORPO_DE_FICHEIRO, que levam o tipo do ficheiro). Corre
+   depois da sessão: sem ela, o 401 diz o que falta. O sair (equipa.js:
+   rotasEquipa) fica de fora: só apaga a sessão de quem o pede, e a
+   pedidoDeFora já o trava vindo de outro sítio.
+   Recebe: request — o pedido; caminho — o caminho, sem a barra do fim.
+   Devolve: a Response 403, ou null quando o pedido pode seguir. */
+export function escritaSemCliente(request, caminho) {
+  if (SO_LEITURA.indexOf(request.method) > -1) return null;
+  if (request.headers.get(CABECALHO_DA_EQUIPA) !== '1') return err(403, 'Este pedido não veio do back office.');
+  if (request.method === 'PUT' && CORPO_DE_FICHEIRO.test(caminho)) return null;
+  const tipo = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+  const tamanho = request.headers.get('Content-Length');
+  const temCorpo = tipo !== '' || (tamanho !== null && tamanho !== '0') || request.headers.has('Transfer-Encoding');
+  if (temCorpo && tipo !== 'application/json') return err(403, 'O back office só aceita JSON.');
+  return null;
+}
+
 /* Quem está a usar a ferramenta de equipa, ou null.
    Só lê o cookie da equipa: uma sessão de cliente nunca dá acesso a isto.
 
@@ -141,11 +240,21 @@ function lerCookie(request, nome) {
    sabia, e volta-se a perguntar um minuto depois. Uma sessão sem servidor
    guardado (das de antes disto) ou um worker sem token do bot não têm a quem
    perguntar, e valem até expirar.
+
+   Antes disso, em cada pedido, a regra dos ambientes (KAN-509,
+   lib/papeis.js:papeisDoAmbiente): a sessão vale só com os papéis deste
+   ambiente, e uma sem nenhum (aberta antes da regra, ou com um cargo que
+   deixou de servir aqui) cai já, com a linha na auditoria (largarSessao).
+   Uma sessão aberta com a chave de acesso (origem 'chave', KAN-514) não vai ao
+   Discord: é revista na base em cada pedido (reverNaBase). Uma do Discord de
+   quem tem membro na base também a segue em cada pedido (seguirOMembro): a
+   secção Equipa manda nas duas entradas.
    Recebe: env — o ambiente do worker (usa env.SESSIONS; para a verificação,
    DISCORD_BOT_TOKEN, as listas DISCORD_* e env.DB para o rasto); request — o
    pedido, de onde sai o cookie.
    Devolve: promessa da sessão {token, discordId, nome, papel, papeis, desde,
-   guildId, verificadoEm}, ou de null. */
+   guildId, verificadoEm, origem} (as de chave levam também membroId e
+   chaveId), ou de null. */
 export async function getEquipa(env, request) {
   const t = lerCookie(request, COOKIE);
   if (!t) return null;
@@ -157,12 +266,80 @@ export async function getEquipa(env, request) {
   } catch (e) {
     return null;
   }
+  if (s.origem === 'chave') {
+    s = await reverNaBase(env, t, s);
+    return s ? { token: t, ...s } : null;
+  }
+  const guardados = s.papeis || [s.papel];
+  if (!entraNoAmbiente(env, guardados)) {
+    await largarSessao(env, t, s, guardados, 'o cargo (' + nomeDoPapel(guardados) +
+      ') não entra no back office deste ambiente: sessão terminada');
+    return null;
+  }
   const visto = Math.max(s.verificadoEm || s.desde || 0, verificadas.get(t) || 0);
   if (Date.now() - visto >= INTERVALO_PAPEIS) {
     s = await reverPapeis(env, t, s);
     if (!s) return null;
   }
-  return { token: t, ...s };
+  s = await seguirOMembro(env, t, s);
+  return s ? { token: t, ...s } : null;
+}
+
+/* Uma sessão do Discord de quem tem (ou teve) membro na equipa da base
+   (KAN-514): removido, a sessão fecha; os cargos são os que estão nos dois
+   lados (lib/equipa-membros.js:seguirABase), e sem nenhum deste ambiente
+   fecha. Não regrava o KV: é uma leitura por pedido, e o reverPapeis continua
+   a guardar o que o Discord diz. Quem não tem membro fica como está, e uma
+   base que não responde também (aí manda o Discord, que já foi revisto).
+   Recebe: env; token — o da sessão; s — a sessão do KV (origem do Discord).
+   Devolve: promessa da sessão com os cargos de agora, ou de null (fechada). */
+async function seguirOMembro(env, token, s) {
+  const guardados = s.papeis || [s.papel];
+  let b = null;
+  try {
+    b = await seguirABase(env, s.discordId, guardados);
+  } catch (e) {
+    return s;
+  }
+  if (!b) return s;
+  if (b.removido) {
+    await largarSessao(env, token, s, guardados, 'o membro foi removido da equipa: sessão do Discord terminada');
+    return null;
+  }
+  const papeis = papeisDoAmbiente(env, b.papeis);
+  if (!papeis.length) {
+    await largarSessao(env, token, s, guardados, 'sem cargo deste ambiente na equipa da base: sessão do Discord terminada');
+    return null;
+  }
+  if (papeis.join(',') === guardados.join(',')) return s;
+  // os cargos mudaram na base: sem um que abra contas aqui, as vistas só de leitura dele fecham (KAN-527)
+  await fecharVistasSemCargo(env, s.discordId, papeis);
+  return Object.assign({}, s, { papeis, papel: papeis[0] });
+}
+
+/* Os cargos de alguém da equipa mudaram (o Discord, a base): sem um que abra
+   contas neste ambiente, as vistas só de leitura que abriu fecham, com a
+   saída na auditoria (lib/sessao-leitura.js:fecharSeJaNaoAbre, KAN-527).
+   Recebe: env; quem — o discordId da sessão; papeis — os de agora.
+   Devolve: promessa de nada. */
+async function fecharVistasSemCargo(env, quem, papeis) {
+  const { fecharSeJaNaoAbre } = await import('./lib/sessao-leitura.js');
+  await fecharSeJaNaoAbre(env, quem, papeis, 'quem a abriu perdeu o cargo que abre contas (' + nomeDoPapel(papeis) + ')');
+}
+
+/* Fecha uma sessão de equipa que deixou de valer: apaga-a do KV e escreve a
+   saída na auditoria, com a razão (o padrão do reverPapeis).
+   Recebe: env — o ambiente do worker; token — o token da sessão; s — a
+   sessão, tal como está no KV; papeis — os papéis que ela tinha (para o
+   rasto); razao — o texto da auditoria.
+   Devolve: promessa de nada. */
+async function largarSessao(env, token, s, papeis, razao) {
+  verificadas.delete(token);
+  await env.SESSIONS.delete('equipa:' + token);
+  await auditar(env, { discordId: s.discordId, nome: s.nome, papeis }, 'equipa.sair', null, razao);
+  // as vistas só de leitura que esta pessoa tinha abertas fecham com a sessão (leitura.js, KAN-527)
+  const { fecharVistasDeQuem } = await import('./lib/sessao-leitura.js');
+  await fecharVistasDeQuem(env, s.discordId, 'a sessão de equipa de quem a abriu terminou: ' + razao);
 }
 
 /* Pergunta ao Discord os cargos de quem tem esta sessão, e decide o que ela
@@ -188,12 +365,14 @@ async function reverPapeis(env, token, s) {
     return s;
   }
   const antes = s.papeis || [s.papel];
-  const papeis = c.saiu ? [] : papeisDe(env, { member: { user: { id: s.discordId }, roles: c.cargos } });
+  const todos = c.saiu ? [] : papeisDe(env, { member: { user: { id: s.discordId }, roles: c.cargos } });
+  // com um papel deste ambiente (KAN-509): cargos que só servem no outro back office também fecham a sessão
+  const papeis = papeisDoAmbiente(env, todos);
   if (!papeis.length) {
-    verificadas.delete(token);
-    await env.SESSIONS.delete('equipa:' + token);
-    await auditar(env, { discordId: s.discordId, nome: s.nome, papeis: antes }, 'equipa.sair', null,
-      c.saiu ? 'saiu do servidor de Discord: sessão terminada' : 'ficou sem cargo no Discord: sessão terminada');
+    await largarSessao(env, token, s, antes,
+      c.saiu ? 'saiu do servidor de Discord: sessão terminada'
+        : todos.length ? 'o cargo (' + nomeDoPapel(todos) + ') não entra no back office deste ambiente: sessão terminada'
+          : 'ficou sem cargo no Discord: sessão terminada');
     return null;
   }
   verificadas.set(token, agora);
@@ -207,8 +386,72 @@ async function reverPapeis(env, token, s) {
   if (mudou) {
     await auditar(env, { discordId: s.discordId, nome: s.nome, papeis }, 'equipa.papeis', null,
       antes.join(' + ') + ' → ' + papeis.join(' + '));
+    await fecharVistasSemCargo(env, s.discordId, papeis);
   }
   return nova;
+}
+
+/* O que uma sessão aberta com a chave de acesso vale agora, lido na base em
+   cada pedido (uma leitura por chave primária, sem escrita quando nada
+   mudou): o membro removido, a chave com que se entrou removida, ou sem
+   cargo deste ambiente fecham a sessão já (largarSessao, com a razão no
+   rasto); cargos mudados pelo master seguem a sessão no mesmo pedido, com a
+   linha equipa.papeis e a sessão regravada no KV. É o reverPapeis sem o
+   Discord: a base é nossa, e não se espera pelo intervalo.
+   Recebe: env — o ambiente do worker; token — o token da sessão; s — a sessão do KV.
+   Devolve: promessa da sessão com os cargos de agora, ou de null (já fechada). */
+async function reverNaBase(env, token, s) {
+  const antes = s.papeis || [s.papel];
+  let e;
+  try {
+    e = await estadoDaSessao(env, s.membroId, s.chaveId);
+  } catch (x) {
+    // sem a base não se sabe se o membro ainda existe: sem acesso neste pedido,
+    // e a sessão fica no KV para voltar a valer quando a base responder
+    return null;
+  }
+  if (!e) { await largarSessao(env, token, s, antes, 'o membro foi removido da equipa: sessão terminada'); return null; }
+  if (!e.chave) { await largarSessao(env, token, s, antes, 'a chave de acesso com que entrou foi removida: sessão terminada'); return null; }
+  const todos = cargosDaLinha(e.membro.papeis);
+  const papeis = papeisDoAmbiente(env, todos);
+  if (!papeis.length) {
+    await largarSessao(env, token, s, antes, todos.length
+      ? 'o cargo (' + nomeDoPapel(todos) + ') não entra no back office deste ambiente: sessão terminada'
+      : 'ficou sem cargo na equipa: sessão terminada');
+    return null;
+  }
+  if (antes.join(',') === papeis.join(',') && s.nome === e.membro.nome) return s;
+  const nova = Object.assign({}, s, { papeis, papel: papeis[0], nome: e.membro.nome, verificadoEm: Date.now() });
+  const resta = Math.floor(((s.desde || Date.now()) + SESSAO_TTL * 1000 - Date.now()) / 1000);
+  if (resta >= 60) await env.SESSIONS.put('equipa:' + token, JSON.stringify(nova), { expirationTtl: resta });
+  if (antes.join(',') !== papeis.join(',')) {
+    await auditar(env, { discordId: s.discordId, nome: s.nome, papeis }, 'equipa.papeis', s.membroId || null,
+      antes.join(' + ') + ' → ' + papeis.join(' + '));
+    await fecharVistasSemCargo(env, s.discordId, papeis);
+  }
+  return nova;
+}
+
+/* Abre a sessão de equipa de quem entrou com uma chave de acesso
+   (equipa-chaves.js:entrarComChave, depois do rasto escrito): a mesma forma
+   da do Discord, com a origem 'chave', o membro e a chave, para o getEquipa a
+   rever na base. O discordId é o id de equipa do membro
+   (lib/equipa-membros.js:idDeEquipa): o do Discord no membro do arranque, para
+   o rasto, os objetivos e os tickets de QA continuarem a ser da mesma pessoa.
+   Recebe: env — o ambiente do worker (usa env.SESSIONS); membro — a linha de
+   equipa_membros; chaveId — o id da chave com que entrou; papeis — os cargos
+   deste ambiente.
+   Devolve: promessa do token da sessão (64 hexadecimais), gravada por SESSAO_TTL. */
+export async function abrirSessaoDeChave(env, membro, chaveId, papeis) {
+  const sessao = novoToken();
+  const agora = Date.now();
+  const s = {
+    discordId: idDeEquipa(membro),
+    nome: membro.nome, papel: papeis[0], papeis, desde: agora, guildId: null, verificadoEm: agora,
+    origem: 'chave', membroId: membro.id, chaveId,
+  };
+  await env.SESSIONS.put('equipa:' + sessao, JSON.stringify(s), { expirationTtl: SESSAO_TTL });
+  return sessao;
 }
 
 /* Uma sessão de equipa nova no KV, com a forma de sempre — a mesma pela
@@ -216,19 +459,22 @@ async function reverPapeis(env, token, s) {
    getEquipa, os papéis revistos, o sair, a pílula do QA) não saber por onde
    se entrou. Os papéis contam como verificados agora: quem chama acabou de
    os ter do Discord.
+   Uma sessão aberta pela passagem do dev leva peloTeste: o back office
+   oferece-lhe a volta à app (a pílula e o Sair), que é de onde veio.
    Recebe: env — o ambiente do worker (usa env.SESSIONS); quem — {discordId,
-   nome, papel, papeis?, guildId?} (o payload do bilhete, ou o que
-   entrarPelaSessaoDeTeste montou).
+   nome, papel, papeis?, guildId?, passagem?} (o payload do bilhete).
    Devolve: promessa do token da sessão (64 hexadecimais), já gravada por
    SESSAO_TTL. */
 async function guardarSessao(env, quem) {
   const sessao = novoToken();
   const agora = Date.now();
-  await env.SESSIONS.put('equipa:' + sessao, JSON.stringify({
+  const s = {
     discordId: quem.discordId, nome: quem.nome, papel: quem.papel,
     papeis: quem.papeis || [quem.papel], desde: agora,
-    guildId: quem.guildId || null, verificadoEm: agora,
-  }), { expirationTtl: SESSAO_TTL });
+    guildId: quem.guildId || null, verificadoEm: agora, origem: 'discord',
+  };
+  if (quem.passagem === true) s.peloTeste = true;
+  await env.SESSIONS.put('equipa:' + sessao, JSON.stringify(s), { expirationTtl: SESSAO_TTL });
   return sessao;
 }
 
@@ -266,6 +512,9 @@ async function servidoresDoBot(env) {
    primeiro servidor do bot onde é membro com algum papel. Os servidores
    perguntam-se ao mesmo tempo; quem não é membro, ou um servidor que não
    responde, não conta.
+   Só passa quem tem um papel deste ambiente (lib/papeis.js:papeisDoAmbiente,
+   KAN-509): no dev, o dev ou o master; quem só tem cargos de produção não
+   passa.
    Recebe: env — o ambiente do worker; discordId — o id de Discord da pessoa.
    Devolve: promessa de {guildId, papeis} (papeis do mais alto para o mais
    baixo, nunca vazio), ou de null sem papel, sem servidor ou sem resposta. */
@@ -275,7 +524,7 @@ async function papeisNosServidores(env, discordId) {
   for (let i = 0; i < servidores.length; i++) {
     const c = respostas[i];
     if (!c || c.saiu) continue;
-    const papeis = papeisDe(env, { member: { user: { id: discordId }, roles: c.cargos } });
+    const papeis = papeisDoAmbiente(env, papeisDe(env, { member: { user: { id: discordId }, roles: c.cargos } }));
     if (papeis.length) return { guildId: servidores[i], papeis };
   }
   return null;
@@ -286,35 +535,40 @@ async function papeisNosServidores(env, discordId) {
    /test e abre o /equipa sem sessão de equipa entra em nome da pessoa do
    Discord que pediu essa ligação (users.test_owner,
    teste.js:discordDaSessaoDeTeste), com os cargos que o Discord lhe dá
-   agora (papeisNosServidores). Abre-se uma sessão de equipa normal
-   (guardarSessao), fica na auditoria como entrada — com a conta de teste por
-   alvo e a dizer de onde veio — e volta-se ao mesmo endereço com o cookie
-   da equipa. Daí para a frente é uma sessão como as do /entrar.
+   agora (papeisNosServidores).
 
-   Só abre:
+   O cookie da sessão de teste é do host da app, e o da equipa é do host da
+   equipa (KAN-467): um não chega ao outro. A passagem faz-se por um bilhete,
+   o mesmo caminho do /entrar do Discord: no host da app cria-se um bilhete
+   de uso único (criarBilhete, com passagem e a conta de teste) e vai-se com
+   ele para o /equipa/entrar do host da equipa (origemDaEquipa), onde a
+   página carrega no Entrar sozinha (equipa-vista.js:paginaEntrada) e o POST
+   abre a sessão, com a entrada na auditoria — a conta de teste por alvo e a
+   dizer de onde veio (rotasEquipa). Daí para a frente é uma sessão como as
+   do /entrar.
+
+   Só dá o bilhete:
    · com o ENV_NAME 'dev' — a produção e o percurso saem na primeira linha,
      sem ler nada;
    · num GET de uma das PAGINAS_DO_TESTE: navegar, nunca a API (que continua
      a pedir o cookie da equipa), e o regresso é sempre o próprio endereço,
      de uma lista fechada, sem a query — nenhum redirecionamento livre;
    · sem Sec-Fetch-Site de outro site: o cookie da sessão de teste é
-     SameSite=Lax e iria numa navegação vinda de fora. A sessão nova seria
-     sempre da própria pessoa, e o cookie só ficava no browser dela, mas
-     nenhuma página de fora tem de poder abrir sessões de equipa em nome de
-     ninguém. A pílula (mesma origem) e o endereço escrito à mão passam;
-   · com a sessão de uma conta de teste com dono, e um papel de equipa
-     confirmado pelo Discord neste pedido;
-   · com o rasto escrito: sem a linha da auditoria, a sessão apaga-se.
-   Ter saído antes não trava nada: entre a app de teste e o back office não
-   há barreira (ticket de QA ab76041d, que revê a marca de 2026-11-09 —
-   MARCA_VELHA); o «Sair» leva à app, e voltar ao /equipa entra logo.
-   Qualquer falha (a base, o KV, o Discord) fica na página de entrada de
-   sempre, nunca num 500.
+     SameSite=Lax e iria numa navegação vinda de fora, e nenhuma página de
+     fora tem de abrir sessões de equipa em nome de ninguém (mesmo que só da
+     própria pessoa). A pílula e o endereço escrito à mão passam;
+   · com a sessão de uma conta de teste com dono, e um papel de equipa do
+     dev (o dev ou o master, KAN-509) confirmado pelo Discord neste pedido;
+   · e a sessão abre-se só com o rasto escrito: sem a linha da auditoria,
+     o POST do /equipa/entrar não a abre.
+   Ter saído antes não trava nada (ticket de QA ab76041d, MARCA_VELHA): o
+   «Sair» leva à app, e voltar ao /equipa entra logo. Qualquer falha (a base,
+   o KV, o Discord) fica no caminho de sempre, nunca num 500.
    Recebe: env — o ambiente do worker; request — o pedido (o cookie da sessão
    de teste e o Sec-Fetch-Site); url — o URL dele.
-   Devolve: promessa da Response 303 com o Set-Cookie da equipa (e o que
-   apaga a MARCA_VELHA, se o browser ainda a traz), ou de null — e aí quem
-   chama mostra a página de entrada. */
+   Devolve: promessa da Response 303 para o /equipa/entrar do host da equipa
+   com o bilhete (e o Set-Cookie que apaga a MARCA_VELHA, se o browser ainda
+   a traz), ou de null — e aí quem chama segue o caminho de sempre. */
 export async function entrarPelaSessaoDeTeste(env, request, url) {
   if (env.ENV_NAME !== 'dev') return null;
   if (request.method !== 'GET' || PAGINAS_DO_TESTE.indexOf(url.pathname) < 0) return null;
@@ -326,16 +580,18 @@ export async function entrarPelaSessaoDeTeste(env, request, url) {
     if (!dono) return null;
     const achados = await papeisNosServidores(env, dono.id);
     if (!achados) return null;
-    const quem = {
+    const b = await criarBilhete(env, {
       discordId: dono.id, nome: dono.nome || dono.id,
       papel: achados.papeis[0], papeis: achados.papeis, guildId: achados.guildId,
-    };
-    const sessao = await guardarSessao(env, quem);
-    if (!(await auditar(env, quem, 'equipa.entrar', dono.conta, 'pela sessão de teste do dev, sem o /entrar'))) {
-      await env.SESSIONS.delete('equipa:' + sessao);
-      return null;
-    }
-    const cabecalhos = new Headers({ Location: url.pathname, 'Set-Cookie': cookieDaEquipa(sessao), 'Cache-Control': 'no-store' });
+      passagem: true, conta: dono.conta,
+    });
+    const depois = url.pathname === '/equipa/docs' ? '&depois=docs' : '';
+    const cabecalhos = new Headers({
+      Location: origemDaEquipa(env, url) + '/equipa/entrar?t=' + b.token + depois,
+      'Cache-Control': 'no-store',
+      // o endereço leva o bilhete: não o deixar seguir para lado nenhum
+      'Referrer-Policy': 'no-referrer',
+    });
     apagarMarcaVelha(request, cabecalhos);
     return new Response(null, { status: 303, headers: cabecalhos });
   } catch (e) {
@@ -372,6 +628,16 @@ function apagarMarcaVelha(request, cabecalhos) {
 export async function rotasEquipa(c) {
   const { env, request, path, method, url } = c;
 
+  /* A entrada com chave de acesso, o convite e a recuperação do master
+     (KAN-514): sem sessão, no equipa-chaves.js, que só se carrega por estes
+     caminhos. */
+  if (path.startsWith('/equipa/chave/') || path === '/equipa/convite' || path.startsWith('/equipa/convite/') ||
+      path === '/equipa/recuperar' || path.startsWith('/equipa/recuperar/')) {
+    const { rotasChavesDaEntrada } = await import('./equipa-chaves.js');
+    const r = await rotasChavesDaEntrada(c, { pedidoDeFora, escritaSemCliente, abrirSessaoDeChave, cookieDaEquipa });
+    if (r) return r;
+  }
+
   /* Abrir a ligação mostra uma página com um botão; não entra logo.
 
      Abrir era o que entrava, e isso fazia de um GET uma coisa destrutiva.
@@ -391,8 +657,17 @@ export async function rotasEquipa(c) {
     return paginaEntrada(t, await verBilhete(env, t), depois);
   }
 
-  /* Aqui é que se entra mesmo. */
+  /* Aqui é que se entra mesmo. Fica um formulário (a página da ligação não
+     tem guião nenhum, CSP_ESTRITA), mas só vindo da própria página: um
+     formulário de outro site, com um bilhete do atacante, metia o browser de
+     quem o abrisse numa sessão de equipa alheia (KAN-447). A página tem
+     Referrer-Policy no-referrer, e o browser manda então a Origin 'null':
+     passa, e decide o Sec-Fetch-Site (pedidoDeFora). Não pede o cabeçalho
+     do back office: um formulário não o manda, e o bilhete (64 hex, cinco
+     minutos, uma vez) já é o segredo que se tem de ter. */
   if (path === '/equipa/entrar' && method === 'POST') {
+    const fora = pedidoDeFora(request, url, true);
+    if (fora) return fora;
     let t = '', depois = '';
     try {
       const f = await request.formData();
@@ -406,9 +681,33 @@ export async function rotasEquipa(c) {
       const { paginaEntrada } = await import('./equipa-vista.js');
       return paginaEntrada(t, await verBilhete(env, t));
     }
-    // cada entrada na ferramenta fica registada: é a porta dos dados pessoais
-    await auditar(env, { discordId: b.discordId, nome: b.nome, papeis: b.papeis || [b.papel] },
-      'equipa.entrar', null, null);
+    /* A regra dos ambientes (KAN-509): o bilhete gasta-se, mas só abre
+       sessão com um papel deste back office. Um bilhete sem nenhum só
+       existe se foi feito antes da regra: o /entrar e a passagem já não os
+       dão. */
+    if (!entraNoAmbiente(env, b.papeis || [b.papel])) {
+      await auditar(env, { discordId: b.discordId, nome: b.nome, papeis: b.papeis || [b.papel] }, 'equipa.recusado', null,
+        'o cargo não entra no back office deste ambiente');
+      return recusaDeEntrada(recusaDoAmbiente(env, b.papeis || [b.papel]));
+    }
+    /* quem tem membro na equipa da base segue-a também aqui (KAN-514): um
+       membro removido não abre sessão pelo Discord, e os cargos são os dos
+       dois lados (o getEquipa faz o mesmo em cada pedido) */
+    const naBase = await seguirABase(env, b.discordId, b.papeis || [b.papel]).catch(() => null);
+    if (naBase && (naBase.removido || !entraNoAmbiente(env, naBase.papeis))) {
+      await auditar(env, { discordId: b.discordId, nome: b.nome, papeis: b.papeis || [b.papel] }, 'equipa.recusado', null,
+        naBase.removido ? 'o membro foi removido da equipa: o Discord não abre sessão' : 'sem cargo deste ambiente na equipa da base');
+      return recusaDeEntrada(naBase.removido ? 'Foste removido da equipa do back office: pede um convite ao master.'
+        : 'Na equipa do back office não tens um cargo que entre aqui: fala com o master.');
+    }
+    /* cada entrada na ferramenta fica registada: é a porta dos dados
+       pessoais. A da passagem do dev (entrarPelaSessaoDeTeste) leva a conta
+       de teste por alvo e diz de onde veio, e sem a linha não abre. */
+    const passagem = b.passagem === true;
+    const registado = await auditar(env, { discordId: b.discordId, nome: b.nome, papeis: b.papeis || [b.papel] },
+      'equipa.entrar', passagem ? (b.conta || null) : null,
+      passagem ? 'pela sessão de teste do dev, por um bilhete da app (sem o /entrar)' : null);
+    if (passagem && !registado) return err(503, 'A auditoria não está a escrever: sem rasto não se entra. Tenta outra vez.');
     // os papéis do bilhete vieram do Discord há menos de cinco minutos
     const sessao = await guardarSessao(env, b);
 
@@ -426,31 +725,99 @@ export async function rotasEquipa(c) {
   if (path === '/api/equipa/eu' && method === 'GET') {
     const e = await getEquipa(env, request);
     if (!e) return err(401, 'Sem sessão de equipa.');
-    return json({ discordId: e.discordId, nome: e.nome, papel: e.papel, desde: e.desde });
+    return json({ discordId: e.discordId, nome: e.nome, papel: e.papel, desde: e.desde, origem: e.origem === 'chave' ? 'chave' : 'discord' });
   }
 
   if (path === '/api/equipa/sair' && method === 'POST') {
     const e = await getEquipa(env, request);
-    if (e) await env.SESSIONS.delete('equipa:' + e.token);
+    if (e) {
+      await env.SESSIONS.delete('equipa:' + e.token);
+      // as vistas só de leitura abertas por quem sai fecham também (leitura.js, KAN-527)
+      const { fecharVistasDeQuem } = await import('./lib/sessao-leitura.js');
+      await fecharVistasDeQuem(env, e.discordId, 'quem a abriu saiu do back office');
+    }
     const cabecalhos = new Headers({
       'Content-Type': 'application/json; charset=utf-8',
       'Set-Cookie': cookieDaEquipa('', true),
     });
     const corpo = { ok: true };
-    /* No dev, com uma sessão de teste por baixo, o recarregar que se segue
-       ao sair voltava a entrar por ela (entrarPelaSessaoDeTeste): o sair
-       leva então à app, e o guião vai para o depois em vez de recarregar. É
-       a mesma pergunta que o index.js faz para oferecer «Voltar à app» na
-       pílula: a porta do dev deixa abrir o / a este pedido? Sem ela (quem
-       entrou pelo /entrar, sem sessão de teste) a app dava 404, e
-       recarrega-se para a página de entrada, como em produção. */
+    /* No dev, quem veio da app de teste (a passagem, entrarPelaSessaoDeTeste:
+       a sessão leva peloTeste) volta à app ao sair: o guião vai para o
+       depois em vez de recarregar. É a mesma regra da pílula para oferecer
+       «Voltar à app» (index.js). Quem entrou pelo /entrar, sem sessão de
+       teste, levaria o 404 da porta na app, e recarrega-se para a página de
+       entrada, como em produção. A app vive noutro host (origemDaApp). */
     if (env.ENV_NAME === 'dev') {
       apagarMarcaVelha(request, cabecalhos);
-      const { portaDoDev } = await import('./teste.js');
-      if ((await portaDoDev(env, request, new URL('/', url))) === null) corpo.depois = '/';
+      if (e && e.peloTeste === true) corpo.depois = origemDaApp(env, url) + '/';
     }
     return new Response(JSON.stringify(corpo), { headers: cabecalhos });
   }
 
   return null;
+}
+
+/* A resposta do POST do /equipa/entrar a um bilhete cujo cargo não entra
+   neste back office: texto simples, sem guião nem estilos (a página da
+   ligação é do equipa-vista.js), com a frase que diz onde se entra.
+   Recebe: frase — o texto de lib/papeis.js:recusaDoAmbiente.
+   Devolve: a Response 403. */
+function recusaDeEntrada(frase) {
+  return new Response(frase + '\n', {
+    status: 403,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' },
+  });
+}
+
+/* --------------------- o host da equipa (KAN-467) ---------------------
+
+   O back office vive só no host da equipa (lib/endereco-unico.js:
+   hostDaEquipa), e o host da equipa só serve o back office. O index.js
+   pergunta aqui logo a seguir à porta do dev, antes de qualquer outra rota:
+   · no host da equipa passam o back office (/equipa, /equipa/…,
+     /api/equipa/…), o robots.txt (que lá fecha tudo) e as letras (/fonts/,
+     que o estilos.css pede); o «/» vai para o /equipa; o resto é um 404
+     seco — a app, a montra, a API da app e os guias não existem lá. Em
+     produção, um pedido em http vai para o https;
+   · noutro host (a app, a raiz, o www), a API da equipa é um 404 seco, sem
+     redirecionamento (um POST redirecionado passava a GET); um GET das
+     páginas do back office vai para o mesmo caminho no host da equipa — no
+     dev, com a sessão de uma conta de teste, por um bilhete
+     (entrarPelaSessaoDeTeste) —, e outro método é um 404.
+   Os ficheiros estáticos da app servem-se antes do worker em produção
+   (run_worker_first do wrangler.toml) e chegam também ao host da equipa: são
+   inertes lá (a API da app e a sessão dela não existem nesse host).
+   Recebe: env — o ambiente do worker; request — o pedido; url — o URL dele.
+   Devolve: promessa da Response (o redirecionamento ou o 404, ainda por
+   vestir com o harden do index.js), ou de null quando o pedido segue — e
+   sempre null num worker sem EQUIPA_HOST. */
+export async function portaDaEquipa(env, request, url) {
+  const host = hostDaEquipa(env);
+  if (!host) return null;
+  const caminho = url.pathname;
+  const leitura = SO_LEITURA.indexOf(request.method) > -1;
+  if (url.hostname === host) {
+    if (!env.ENV_NAME && url.protocol === 'http:') {
+      return new Response(null, { status: 301, headers: { Location: 'https://' + host + caminho + url.search } });
+    }
+    if (caminhoDaEquipa(caminho)) return null;
+    if (leitura && (caminho === '/robots.txt' || caminho.startsWith('/fonts/'))) return null;
+    if (leitura && caminho === '/') return new Response(null, { status: 302, headers: { Location: '/equipa', 'Cache-Control': 'no-store' } });
+    return naoEncontrado();
+  }
+  if (caminho.startsWith('/api/equipa/')) return naoEncontrado();
+  if (caminho !== '/equipa' && !caminho.startsWith('/equipa/')) return null;
+  if (!leitura) return naoEncontrado();
+  const passou = await entrarPelaSessaoDeTeste(env, request, url);
+  if (passou) return passou;
+  return new Response(null, { status: 302, headers: { Location: origemDaEquipa(env, url) + caminho + url.search, 'Cache-Control': 'no-store' } });
+}
+
+/* O 404 seco do host errado: sem marca, sem dizer o que lá está, sem cache.
+   Devolve: a Response. */
+function naoEncontrado() {
+  return new Response('Não encontrado', {
+    status: 404,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
 }

@@ -69,8 +69,9 @@ function kbJanela(titulo, corpo, opcoes) {
   // apanhou): o conteúdo debaixo do dedo trocou, e ela assenta no tamanho de onde partiu
   if (mesma && gesto && (gesto.ativo || gesto.retoma) && gesto.d === d) { gesto.medida = false; kbFolhaVolta(gesto, gesto.alta0); }
   if (!d.open) d.showModal();
-  // a página por baixo não rola enquanto a janela está aberta (solta-a o kbJanelaFechou)
-  travarPagina(true);
+  // a página por baixo não rola enquanto a janela está aberta (solta-a o kbJanelaFechou); por cima da
+  // janela de um cartão (a da pílula, KAN-541) já está trancada pela camada dela, que a solta ao fechar
+  if (!kbPaginaDaPilula()) travarPagina(true);
   if (typeof d.addEventListener === 'function') d.addEventListener('touchmove', kbFolhaToque, { passive: false });
   var f = (o.foco && d.querySelector(o.foco)) || d.querySelector('input:not([type=radio]),textarea,input:checked') || d.querySelector('.kb-opcao');
   if (f && f.focus) f.focus();
@@ -112,6 +113,14 @@ function kbJanelaFechou(d) {
   if (o && o.isConnected && typeof o.focus === 'function' && (!a || a === document.body)) {
     try { o.focus({ preventScroll: true }); } catch (x) { /* fica onde está */ }
   }
+}
+/* A página está trancada pela camada da pílula (equipa-qa.js:qaTravar,
+   com uma janela dela aberta, como a de um cartão)? Então a janela do
+   kanban, que abre por cima, não a tranca outra vez: o travarPagina leria o
+   scroll da página fixa (0) e, ao soltar, levava-a ao cimo.
+   Devolve: true ou false. */
+function kbPaginaDaPilula() {
+  try { return document.documentElement.classList.contains('qa-trava'); } catch (e) { return false; }
 }
 /* Larga do dialog o que é do kanban: as classes (a do kanban, a da folha
    alta e as do movimento), o transform, a altura e o véu do arrasto, o
@@ -203,6 +212,18 @@ function kbJanelaOcupada(sim) {
    Devolve: nada. */
 function kbFecharJanela() {
   kbJanelaSai();
+}
+/* Fecha a janela já, sem a saída animada, e solta a página logo (o
+   kbJanelaFechou corre aqui e não na tarefa do close): antes de abrir a
+   janela de um cartão (equipa-kanban.js:kbAbrir), que tranca a página com o
+   scroll que ela tem e o repõe ao fechar.
+   Devolve: nada. */
+function kbJanelaJaFechada() {
+  var d = el('dialogo');
+  if (!d || !d.open) return;
+  clearTimeout(kbJanelaSaida);
+  d.close();
+  if (d.onclose) kbJanelaFechou(d);
 }
 
 /* ------------------------ a folha de baixo (telemóvel) ------------------------ */

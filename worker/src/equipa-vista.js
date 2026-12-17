@@ -26,6 +26,8 @@
 import { catsDe } from './lib/papeis.js';
 import { CSP_ESTRITA } from './lib/http.js';
 import { autorDaEquipa } from './rotas/qa.js';
+import { CAMINHO_DO_MANIFEST, NOME_EQUIPA } from './equipa-instalavel.js';
+import { CLIENTE_CHAVES } from './lib/equipa-webauthn-cliente.js';
 
 const ESTADOS = { criado: 'Recebido', resolucao: 'Em resolução', concluido: 'Concluído' };
 const CATS = {
@@ -38,6 +40,8 @@ const ICONE_DOCS = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path 
 // O ☰ do cabeçalho do telemóvel, que abre a gaveta, e o × que a fecha.
 const ICONE_MENU = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 const ICONE_FECHAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+// a chave de acesso do fundo da barra: a cabeça redonda e os dentes (o mesmo desenho do guião)
+const ICONE_CHAVE = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>';
 
 /* Embrulha o corpo no documento HTML completo: <head>, tema claro e escuro,
    e os estilos da ferramenta inteira. Todas as páginas da equipa — a própria
@@ -45,15 +49,23 @@ const ICONE_FECHAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><pat
    Recebe: corpo — o HTML do miolo da página (string, vai dentro de <body>);
    titulo — o título da janela (string, aparece como "titulo · Rendorium Equipa");
    comQa (opcional) — true no back office do dev: junta o CSS do kanban (logo a
-   seguir ao estilos.css) e o da pílula do QA.
+   seguir ao estilos.css) e o da pílula do QA; comObjetivos (opcional) — true
+   na própria ferramenta (nos dois ambientes): junta o CSS dos objetivos,
+   depois do do kanban e antes do da pílula.
    Sem zoom no telemóvel, como a app (KAN-137, 2026-11-16: «O backoffice deve
    ser igual»): o maximum-scale=1 tira ao iPhone o zoom automático ao tocar
    num campo, o user-scalable=no a pinça no Android quando o browser o
    respeita; o html{touch-action:pan-x pan-y} do CSS_EQUIPA a pinça e o duplo
    toque; e a pinça dos browsers que passam por cima (o Safari do iOS, o
    Samsung Internet com o «Zoom manual») trava-se no equipa-guiao.js:travarZoom.
+   Instala-se à parte da app, como «Rendorium Equipa» (KAN-512): o manifest
+   e os ícones próprios, da mesma origem (equipa-instalavel.js), vão em todas
+   as páginas, a de entrada incluída, para quem ainda não entrou instalar.
+   O que muda no dev (o nome com DEV, os ícones com «DEV») muda no manifest e
+   nos ícones, servidos conforme o ambiente; a página não sabe o ambiente, e
+   o nome do iPhone (apple-mobile-web-app-title) é o de produção nos dois.
    Devolve: string com o documento HTML completo, pronta a ir numa Response. */
-function pagina(corpo, titulo, comQa) {
+function pagina(corpo, titulo, comQa, comObjetivos) {
   return `<!doctype html>
 <html lang="pt-PT"><head>
 <meta charset="utf-8">
@@ -61,8 +73,12 @@ function pagina(corpo, titulo, comQa) {
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#161A23">
 <meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-title" content="${NOME_EQUIPA}">
 <title>${titulo} · Rendorium Equipa</title>
-<link rel="stylesheet" href="/equipa/estilos.css">${comQa ? '\n<link rel="stylesheet" href="/equipa/kanban.css">\n<link rel="stylesheet" href="/equipa/qa.css">' : ''}
+<link rel="manifest" href="${CAMINHO_DO_MANIFEST}">
+<link rel="icon" href="/equipa/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="/equipa/apple-touch-icon.png">
+<link rel="stylesheet" href="/equipa/estilos.css">${comQa ? '\n<link rel="stylesheet" href="/equipa/kanban.css">' : ''}${comObjetivos ? '\n<link rel="stylesheet" href="/equipa/objetivos.css">' : ''}${comQa ? '\n<link rel="stylesheet" href="/equipa/qa.css">' : ''}
 </head><body>${corpo}</body></html>`;
 }
 
@@ -515,6 +531,10 @@ html.eq-trava body{position:fixed;left:0;right:0;width:100%}
 .pd-decisao p{flex:1 1 260px;display:flex;flex-direction:column;gap:2px}
 .pd-decisao-tit{font-weight:600}
 .pd-decisao-botoes{display:flex;gap:8px}
+.pd-conta{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.pd-conta p{margin:0}
+.pd-conta .badge{margin-left:6px}
+.pd-conta .pd-decisao-botoes{margin-top:4px}
 /* a resolução proposta de um ticket de segurança aceite: quem, quando e, por baixo, o texto */
 .pd-resolucao{flex-direction:column;align-items:stretch;gap:8px}
 .pd-resolucao p{flex:0 0 auto}
@@ -805,6 +825,26 @@ abbr[title]{text-decoration:none}
 
 /* o dedo precisa de 44px; e quem pediu menos movimento não vê a roda a correr */
 @media(pointer:coarse){.btn.sm,.chip,.nv,.eq-sair,.eq-sec-tit,.menu-op,.ligacao{min-height:44px}.eq-toast-x{width:44px;height:44px}.lado-linha{padding:10px 0}}
+/* as chaves de acesso (KAN-514): a caixa da entrada, a ligação do «Perdi»,
+   o aviso de onde se entra, as linhas das chaves, os cargos a marcar e a
+   ligação do convite por extenso */
+.chave-caixa{display:flex;flex-direction:column;gap:10px}
+.chave-caixa [hidden]{display:none}
+.chave-perdi{align-self:flex-start;border:0;background:transparent;padding:0;color:var(--accent-text);font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.entrada-ou{border-top:1px solid var(--line);padding-top:14px}
+.chave-aviso{margin:0 0 14px;padding:12px 14px;border:1px solid var(--warn);border-radius:12px;background:var(--warn-soft);color:var(--ink);font-size:14px}
+.chave-caixa .chave-aviso{margin:0}
+.chave-linha{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line)}
+.chave-txt{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.chave-txt .i-sm{vertical-align:-3px}
+.membro-cartao{margin-bottom:14px}
+.cargos-campo{border:0;margin:0;padding:0}
+.cargos-ops{display:flex;flex-wrap:wrap;gap:8px}
+.cargo-op{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:10px;background:var(--field);color:var(--ink);font-size:14px;cursor:pointer}
+.cargo-op input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.cargo-op:has(input:checked){border-color:var(--accent);color:var(--accent-text);background:var(--accent-soft)}
+.ligacao-convite{display:block;margin-top:10px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--tint);color:var(--ink);font-family:var(--letra-mono);font-size:12.5px;word-break:break-all;user-select:all}
+@media(max-width:899px){.chave-linha{padding:12px 14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important}.roda{animation-duration:2.4s}}
 `;
 
@@ -824,13 +864,17 @@ function cartaoDeEntrada(titulo, corpo) {
    está, com o id de autor dos tickets — rotas/qa.js:autorDaEquipa) e o
    /equipa/qa.js, depois do guião (equipa-qa.js).
    Recebe: eu — a sessão de equipa; ambiente — o env.ENV_NAME ('' ou nada em
-   produção); app — true quando a porta do dev deixa esta sessão abrir a app
-   e a montra (o menu da pílula só oferece «Ver a montra» e «Voltar à app» então).
+   produção); app — true quando esta sessão veio da app de teste
+   (equipa.js:entrarPelaSessaoDeTeste) e a pode abrir, e a montra (o menu da
+   pílula só oferece «Ver a montra» e «Voltar à app» então); appUrl — a
+   origem da app (endereco-unico.js:origemDaApp): o back office vive noutro
+   host, e as idas da pílula à app e à montra levam-na à frente do caminho.
    Devolve: o HTML (texto, vazio sem ambiente). */
-function htmlDoQa(eu, ambiente, app) {
+function htmlDoQa(eu, ambiente, app, appUrl) {
   if (!ambiente) return '';
   const dados = { ambiente: String(ambiente), id: autorDaEquipa(eu), nome: eu.nome || '' };
   if (app === true) dados.app = true;
+  if (typeof appUrl === 'string' && /^https?:\/\/[^/]+$/.test(appUrl)) dados.appUrl = appUrl;
   return `\n<script type="application/json" id="dados-qa">${paraScript(dados)}</script>
 <script src="/equipa/qa.js"></script>`;
 }
@@ -838,22 +882,31 @@ function htmlDoQa(eu, ambiente, app) {
 // Quem não tem sessão não vê a ferramenta, nem sabe o que lá está.
 // Recebe: eu — a sessão de equipa (objeto com nome, discordId e papeis/papel),
 // ou nada quando não há sessão válida; opcoes (opcional) — {qa: o
-// env.ENV_NAME do dev, '' em produção; app: true quando a sessão passa a
-// porta do dev e o menu da pílula pode levar à app e à montra}: com ele a
+// env.ENV_NAME do dev, '' em produção; app: true quando a sessão veio da app
+// de teste e o menu da pílula pode levar à app e à montra; appUrl: a origem
+// da app, que essas idas levam à frente}: com ele a
 // página leva a pílula do QA (equipa-qa.js), o seu CSS e os dados dela, e o
 // kanban da equipa (o /equipa/kanban.css, o /equipa/kanban.js depois do
 // guião e kanban: true nos dados); sem ele, nada disso e kanban: false.
 // Devolve: Response HTML — a ferramenta inteira com sessão; sem ela, o ecrã
-// que manda ir ao /entrar do Discord (401).
+// de entrada (401): a chave de acesso, o «Perdi a minha chave de acesso» e,
+// enquanto o Discord existir (até ao KAN-516), o /entrar do bot.
 export function paginaEquipa(eu, opcoes) {
   if (!eu) {
     return new Response(pagina(cartaoDeEntrada('Ferramenta de equipa', `
-      <p class="sub">Entra-se a partir do Discord. A ligação que o bot dá vale cinco minutos e uma só utilização.</p>
+      <div class="chave-caixa" data-chave="entrar">
+        <button class="btn primary largo" type="button" data-chave-acao="entrar">Entrar com a chave de acesso</button>
+        ${SEM_CHAVES}
+        <p class="erro-txt" data-chave-erro role="alert"></p>
+        <button class="ligacao chave-perdi" type="button" data-chave-acao="perdi">Perdi a minha chave de acesso</button>
+        <p class="sub" data-chave-ok role="status"></p>
+      </div>
+      <p class="sub entrada-ou">Ou entra a partir do Discord. A ligação que o bot dá vale cinco minutos e uma só utilização.</p>
       <ol class="entrada-passos">
         <li>No servidor do Discord, corre <b>/entrar</b>.</li>
         <li>Abre a ligação que o bot te manda.</li>
         <li>Carrega em <b>Entrar</b>.</li>
-      </ol>`), 'Entrar'), {
+      </ol>`) + '<script src="/equipa/entrar.js"></script>', 'Entrar'), {
       status: 401,
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP_ESTRITA },
     });
@@ -888,6 +941,7 @@ export function paginaEquipa(eu, opcoes) {
     <div class="eq-marca">${marcaDaEquipa()}<button type="button" class="eq-fecha" aria-label="Fechar o menu" data-acao="fecharGaveta">${ICONE_FECHAR}</button></div>
     <nav class="eq-nav" id="nav" aria-label="Equipa"></nav>
     <div class="eq-fundo">
+      <button type="button" class="nv" data-acao="ir" data-arg="chave">${ICONE_CHAVE}<span>A tua chave de acesso</span></button>
       <a class="nv" href="/equipa/docs">${ICONE_DOCS}<span>Documentação</span></a>
       <div class="eq-quem">
         <div class="eq-quem-txt"><p class="eq-quem-nome">${escapar(eu.nome)}</p><p class="eq-quem-papel">${escapar(papeis.join(' · ') || 'sem papel')}</p></div>
@@ -901,9 +955,10 @@ export function paginaEquipa(eu, opcoes) {
   <div class="eq-toast" id="aviso" role="status" aria-live="polite"></div>
   <dialog class="janela" id="dialogo" aria-labelledby="janelaTit"></dialog>
 <script type="application/json" id="dados-equipa">${paraScript({ eu: dados, ESTADOS, CATS, kanban })}</script>
-<script src="/equipa/guiao.js"></script>${kanban ? '\n<script src="/equipa/kanban.js"></script>' : ''}${htmlDoQa(eu, opcoes && opcoes.qa, opcoes && opcoes.app)}`;
+<script src="/equipa/guiao.js"></script>${kanban ? '\n<script src="/equipa/kanban.js"></script>' : ''}
+<script src="/equipa/objetivos.js"></script>${htmlDoQa(eu, opcoes && opcoes.qa, opcoes && opcoes.app, opcoes && opcoes.appUrl)}`;
 
-  return new Response(pagina(corpo, 'Equipa', kanban), {
+  return new Response(pagina(corpo, 'Equipa', kanban, true), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP_ESTRITA },
   });
 }
@@ -916,6 +971,13 @@ export function paginaEquipa(eu, opcoes) {
 
    O endereço leva o token, por isso a página não pode deixar sair um
    referer nem ficar em cache.
+
+   A exceção é o bilhete da passagem do dev (quem.passagem,
+   equipa.js:entrarPelaSessaoDeTeste): esse nunca vai para o Discord nem para
+   lado nenhum onde um leitor de ligações o abra, chega num redirecionamento
+   do host da app, e a página carrega o /equipa/entrar.js (GUIAO_ENTRADA),
+   que carrega no botão por ela. Quem passa da app para o back office chega
+   já com a sessão, pelo mesmo POST de sempre.
    Recebe: token — o token da ligação (string, segue escondido no formulário);
    v — a verificação do token (objeto com estado — 'boa', 'nao-existe',
    'usada' ou 'expirou' — e quem, a pessoa que vai entrar); depois (opcional) —
@@ -942,16 +1004,136 @@ export function paginaEntrada(token, v, depois) {
 
   const quem = v.quem || {};
   const papeis = (quem.papeis && quem.papeis.length ? quem.papeis : [quem.papel]).filter(Boolean);
+  const passagem = quem.passagem === true;
   return new Response(pagina(cartaoDeEntrada('Ferramenta de equipa', `
       <p class="entrada-quem">Entras como <b>${escapar(quem.nome || '')}</b>
         <span class="badge ac">${escapar(papeis.join(' · ') || 'sem papel')}</span></p>
-      <form method="POST" action="/equipa/entrar">
+      <form method="POST" action="/equipa/entrar"${passagem ? ' data-passagem="1"' : ''}>
         <input type="hidden" name="t" value="${escapar(token)}">
         ${depois === 'docs' ? '<input type="hidden" name="depois" value="docs">' : ''}
         <button class="btn primary largo" type="submit">Entrar</button>
       </form>
-      <p class="sub">A ligação vale uma vez só e gasta-se ao carregares em Entrar.</p>`), 'Entrar'), { status: 200, headers: cabecalhos });
+      <p class="sub">${passagem ? 'A entrar com a sessão da app de teste.' : 'A ligação vale uma vez só e gasta-se ao carregares em Entrar.'}</p>`)
+      + (passagem ? '<script src="/equipa/entrar.js"></script>' : ''), 'Entrar'), { status: 200, headers: cabecalhos });
 }
+
+// O que as páginas das chaves dizem num aparelho sem chaves de acesso (o WebView da APK): o guião mostra-o.
+const SEM_CHAVES = '<p class="chave-aviso" data-chave-sem hidden>Este ecrã não tem chaves de acesso. Abre o back office no browser ou na app instalada.</p>';
+
+/* A página da ligação de um convite do master, ou da recuperação do master
+   (equipa-chaves.js:rotasChavesDaEntrada, KAN-514). Abrir não gasta nada: a
+   página diz para quem é, com que cargos, e o botão cria a chave de acesso
+   neste aparelho e entra (o /equipa/entrar.js). Um convite que já não serve
+   diz uma frase só, sem dizer porquê. O endereço leva o token: sem referer e
+   sem cache.
+   Recebe: modo — 'convite' ou 'recuperar'; v — {token, nome, papeis} quando
+   a ligação vale, ou null.
+   Devolve: Response HTML — 200 com o botão, ou 410. */
+export function paginaChave(modo, v) {
+  const cabecalhos = {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': CSP_ESTRITA,
+  };
+  const convite = modo === 'convite';
+  if (!v) {
+    return new Response(pagina(cartaoDeEntrada(convite ? 'Este convite já não serve' : 'Esta ligação já não serve', `
+      <p>${convite ? 'Foi usado, expirou ou não existe.' : 'Foi usada, expirou ou não existe.'}</p>
+      <p class="sub">${convite ? 'Pede outro a quem te convidou.' : 'Pede outra na página de entrada, em «Perdi a minha chave de acesso».'}</p>`), 'Entrar'), { status: 410, headers: cabecalhos });
+  }
+  const papeis = (v.papeis || []).filter(Boolean);
+  return new Response(pagina(cartaoDeEntrada(convite ? 'Convite para a equipa' : 'Recuperar o acesso', `
+      <p class="entrada-quem">${convite ? 'Para' : 'Uma chave nova para'} <b>${escapar(v.nome || '')}</b>
+        <span class="badge ac">${escapar(papeis.join(' · ') || 'sem cargo')}</span></p>
+      <p class="sub">Cria uma chave de acesso (passkey) neste aparelho: passas a entrar no back office com o desbloqueio do ecrã, a impressão digital, o rosto ou o PIN, sem palavra-passe.</p>
+      <div class="chave-caixa" data-chave="${convite ? 'convite' : 'recuperar'}" data-token="${escapar(v.token)}">
+        <button class="btn primary largo" type="button" data-chave-acao="criar">Criar a chave de acesso</button>
+        ${SEM_CHAVES}
+        <p class="erro-txt" data-chave-erro role="alert"></p>
+      </div>
+      <p class="sub">${convite ? 'O convite serve uma vez e gasta-se ao criares a chave.' : 'A ligação vale 30 minutos e serve uma vez. As tuas outras chaves continuam a funcionar: remove a do aparelho perdido em «A tua chave de acesso».'}</p>`)
+      + '<script src="/equipa/entrar.js"></script>', 'Entrar'), { status: 200, headers: cabecalhos });
+}
+
+/* O guião da página de entrada, servido em /equipa/entrar.js
+   (paginas-recursos.js), de quem ainda não entrou. Duas coisas:
+   · a passagem do dev (paginaEntrada, quem.passagem): carrega no Entrar uma
+     vez, pela pessoa. Um bilhete do Discord nunca o pede: aí é a pessoa que
+     carrega;
+   · as chaves de acesso (KAN-514), nas páginas com um [data-chave]: a de
+     entrada (Entrar com a chave de acesso, e o Perdi a minha chave de acesso)
+     e a do convite e da recuperação (Criar a chave de acesso), com o cliente
+     das chaves (lib/equipa-webauthn-cliente.js:CLIENTE_CHAVES). Os pedidos
+     levam o cabeçalho do back office e vão em JSON (equipa.js:escritaSemCliente).
+     Sem PublicKeyCredential (o WebView da APK), mostra a frase de onde se
+     entra e esconde o botão. */
+export const GUIAO_ENTRADA = `/* A passagem da app de teste para o back office: o formulário segue sozinho, uma vez. */
+(function () {
+  var f = document.querySelector('form[data-passagem]');
+  if (!f || f.getAttribute('data-enviado')) return;
+  f.setAttribute('data-enviado', '1');
+  f.submit();
+})();
+` + CLIENTE_CHAVES + String.raw`
+/* As chaves de acesso nas páginas de entrada, do convite e da recuperação. */
+(function () {
+  var caixa = document.querySelector('[data-chave]');
+  if (!caixa) return;
+  var modo = caixa.getAttribute('data-chave'), token = caixa.getAttribute('data-token') || '', ocupado = false;
+  var parte = function (n) { return caixa.querySelector('[data-chave-' + n + ']'); };
+  var dizer = function (n, t) { var p = parte(n); if (p) p.textContent = t || ''; };
+  if (!chavesNoAparelho()) {
+    var sem = parte('sem'); if (sem) sem.hidden = false;
+    var b0 = caixa.querySelector('[data-chave-acao="entrar"],[data-chave-acao="criar"]'); if (b0) b0.hidden = true;
+  }
+  /* Um POST em JSON com o cabeçalho do back office; um erro traz a frase do servidor. */
+  function enviarJson(rota, corpo) {
+    return fetch(rota, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Rendorium-Equipa': '1' }, body: JSON.stringify(corpo || {}),
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(j.error || 'Não deu. Tenta outra vez.');
+        return j;
+      });
+    });
+  }
+  /* O botão parado enquanto o aparelho e o servidor respondem. */
+  function esperar(b, sim) {
+    ocupado = sim;
+    if (!b) return;
+    if (!b.getAttribute('data-texto')) b.setAttribute('data-texto', b.textContent);
+    b.disabled = sim;
+    b.textContent = sim ? 'À espera…' : b.getAttribute('data-texto');
+  }
+  function entrar(b) {
+    return enviarJson('/equipa/chave/opcoes').then(function (j) { return usarChaveDoAparelho(j.opcoes); })
+      .then(function (r) { return enviarJson('/equipa/chave/entrar', { resposta: r }); });
+  }
+  function criar() {
+    var base = modo === 'convite' ? '/equipa/convite' : '/equipa/recuperar';
+    return enviarJson(base + '/opcoes', { token: token }).then(function (j) { return criarChaveNoAparelho(j.opcoes); })
+      .then(function (r) { return enviarJson(base + '/registar', { token: token, resposta: r }); });
+  }
+  caixa.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-chave-acao]') : null;
+    if (!b || ocupado) return;
+    var acao = b.getAttribute('data-chave-acao');
+    dizer('erro', ''); dizer('ok', '');
+    esperar(b, true);
+    if (acao === 'perdi') {
+      enviarJson('/equipa/recuperar').then(function (j) { dizer('ok', j.mensagem || ''); }, function (x) { dizer('erro', x.message); })
+        .then(function () { esperar(b, false); });
+      return;
+    }
+    (acao === 'entrar' ? entrar(b) : criar()).then(function () { location.assign('/equipa'); }, function (x) {
+      dizer('erro', erroDaChave(x));
+      esperar(b, false);
+    });
+  });
+})();
+`;
 
 // As duas quebras de linha (U+2028 e U+2029) que o JSON deixa passar dentro de
 // uma string e o JavaScript antigo não; feitas por código para ninguém as colar sem as ver.

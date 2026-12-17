@@ -156,7 +156,7 @@ describe('o iCalendar, à letra da RFC 5545', () => {
 
   test('o evento leva o mínimo: as cumpridas, as sem dia e os dias que não existem não vão, e as notas nunca', () => {
     const ev = eventosDoRegisto({ itens: [
-      { id: 'A', nome: 'Por fazer', dia: '2026-12-10', notas: 'O código da porta é 1234' },
+      { id: 'A', nome: 'Por fazer', dia: '2026-12-10', notas: 'O código da porta é QX-PORTA' },
       { id: 'B', nome: 'Feita', dia: '2026-12-10', feita: true },
       { id: 'C', nome: 'Sem dia' },
       { id: 'D', nome: 'Dia que não existe', dia: '2026-02-30' },
@@ -164,7 +164,7 @@ describe('o iCalendar, à letra da RFC 5545', () => {
     ] }, 'imovel', 'P1', 'T2');
     assert.deepEqual(ev.map((e) => e.uid), ['tarefa-imovel-P1-A', 'tarefa-imovel-P1-E']);
     assert.equal(ev[1].hora, '', 'uma hora estragada fica do dia todo');
-    assert.doesNotMatch(icsDasTarefas(ev), /1234|código/);
+    assert.doesNotMatch(icsDasTarefas(ev), /QX-PORTA|código/); // nada que um DTSTAMP possa ter (às 12:34, «1234» estava nele)
   });
 });
 

@@ -76,6 +76,18 @@ var QA_EQUIPA = QA_DADOS;
 function qaCaminho(p) {
   return String(p).replace(/^\/api\/qa(?=\/|$)/, '/api/equipa/qa');
 }
+
+/* As opções do fetch no back office: as do qa.js, com o cabeçalho do
+   cliente do back office, sem o qual o servidor recusa as escritas
+   (equipa.js:escritaSemCliente). Os cabeçalhos do qa.js são sempre um
+   objeto simples (o api daqui e os uploads do qa.js).
+   Recebe: o — as opções que o qa.js passou (ou nada).
+   Devolve: as opções a usar (um objeto novo). */
+function qaOpcoes(o) {
+  var r = Object.assign({}, o || {});
+  r.headers = Object.assign({}, r.headers || {}, { 'X-Rendorium-Equipa': '1' });
+  return r;
+}
 `;
 
 /* O que só as páginas públicas têm: o QA_PAGINAS (qa.js:qaLugar) e as
@@ -89,6 +101,14 @@ var QA_PAGINAS = QA_DADOS;
    Devolve: o caminho a pedir. */
 function qaCaminho(p) {
   return String(p);
+}
+
+/* As opções do fetch nas páginas públicas: as do qa.js, tal e qual (a API
+   da app tem as suas regras, e o cabeçalho do back office não é dela).
+   Recebe: o — as opções que o qa.js passou (ou nada).
+   Devolve: as mesmas opções. */
+function qaOpcoes(o) {
+  return o;
 }
 `;
 
@@ -114,12 +134,13 @@ function rastoPoe(s) {
   if (CW._rasto.length > QA_RASTO_GUARDA) CW._rasto.splice(0, CW._rasto.length - QA_RASTO_GUARDA);
 }
 
-/* O fetch que o qa.js vê, cá dentro: o do browser, com o caminho do sítio
-   (qaCaminho, da cabeça). Os pedidos da página ficam no rasto pelo ouvinte de baixo.
+/* O fetch que o qa.js vê, cá dentro: o do browser, com o caminho e as opções
+   do sítio (qaCaminho e qaOpcoes, da cabeça). Os pedidos da página ficam no
+   rasto pelo ouvinte de baixo.
    Recebe: url — o endereço; o — as opções do fetch.
    Devolve: a promessa da Response. */
 var fetch = function (url, o) {
-  return window.fetch(typeof url === 'string' ? qaCaminho(url) : url, o);
+  return window.fetch(typeof url === 'string' ? qaCaminho(url) : url, qaOpcoes(o));
 };
 
 // os pedidos da página também entram no rasto (método, caminho e estado)
@@ -679,12 +700,119 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('input', function (e) { qaDespachar(e, 'input'); });
 document.addEventListener('change', function (e) { qaDespachar(e, 'change'); });
-// o Escape fecha primeiro o menu, depois a janela de cima
+// o Escape fecha primeiro o menu, depois a janela de cima; um dialog modal da
+// página aberto por cima (a janela do kanban, dialog#dialogo, aberta do ⋯ de um
+// cartão) é o de cima, e fecha-o o browser: a camada não lhe toca
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Escape') return;
+  if (qaDialogoPorCima()) return;
   if (document.querySelector(QA_MENUS_ABERTOS)) { closePops(); e.preventDefault(); return; }
   if (modalStack.length) { closeModal('escape'); e.preventDefault(); }
 });
+
+/* Há um dialog modal da página aberto (no top layer, por cima das janelas
+   da camada)? No back office é a janela do kanban (dialog#dialogo), que o ⋯
+   da janela de um cartão abre por cima dela.
+   Devolve: true ou false. */
+function qaDialogoPorCima() {
+  var ds = document.querySelectorAll ? document.querySelectorAll('dialog[open]') : [];
+  for (var i = 0; i < ds.length; i++) {
+    try { if (ds[i].matches(':modal')) return true; } catch (x) { return true; }
+  }
+  return false;
+}
+
+/* ------------------------------------------------- o arrastar da folha */
+
+/* A folha de baixo arrasta-se pela barra, como as da app
+   (componentes.js:folhaPousar): abaixo dos 520px, com o dedo ou a caneta,
+   pousado na barra ou no cabeçalho (fora dos botões), a folha de cima segue
+   o dedo para baixo e o véu aclara; largada mais abaixo do que
+   QA_FOLHA_LIMIAR (ou de um sacão), fecha-se pelo closeModal('arrasto') —
+   a saída parte de onde o dedo a deixou (qaSaida) —, e senão volta ao
+   sítio. Para cima não sai do lugar. O clique que o browser dá a seguir a
+   um arrasto engole-se. */
+
+// quanto se desce (px) para a folha fechar ao largar
+var QA_FOLHA_LIMIAR = 120;
+// a velocidade (px/ms) de um sacão para baixo que fecha
+var QA_FOLHA_SACAO = 0.5;
+// o arrasto em curso: {L, sheet, bg, id, y0, t0, dy, v, ativo}
+var qaFolha = null;
+
+/* O dedo pousou: se foi na barra ou no cabeçalho da janela de cima, fica-se
+   à escuta do arrasto.
+   Recebe: e — o pointerdown (ouvido no documento).
+   Devolve: nada. */
+function qaFolhaPousar(e) {
+  if (qaFolha || !e || e.button > 0 || e.isPrimary === false || (e.pointerType !== 'touch' && e.pointerType !== 'pen')) return;
+  try { if (!matchMedia('(max-width:520px)').matches) return; } catch (x) { return; }
+  var L = modalTop(), t = e.target;
+  if (!L || !L.el || !t || typeof t.closest !== 'function' || !L.el.contains(t)) return;
+  var sheet = L.el.querySelector('.sheet'), cab = L.el.querySelector('.head');
+  if (!sheet || qaDialogoPorCima()) return;
+  if (t.closest('button, a, input, textarea, select, [data-click]')) return;
+  var r = sheet.getBoundingClientRect(), naBarra = e.clientY - r.top < 22;
+  if (!naBarra && !(cab && cab.contains(t))) return;
+  qaFolha = { L: L, sheet: sheet, bg: L.el.querySelector('.bg'), id: e.pointerId, y0: e.clientY, t0: e.timeStamp || Date.now(), dy: 0, v: 0, ativo: false };
+  document.addEventListener('pointermove', qaFolhaMove);
+  document.addEventListener('pointerup', qaFolhaFim);
+  document.addEventListener('pointercancel', qaFolhaFim);
+}
+
+/* O dedo andou: a folha segue-o para baixo (para cima fica), e o véu aclara
+   na proporção.
+   Recebe: e — o pointermove.
+   Devolve: nada. */
+function qaFolhaMove(e) {
+  var f = qaFolha;
+  if (!f || e.pointerId !== f.id) return;
+  if (modalTop() !== f.L) { qaFolhaLargar(); qaFolhaVolta(f); return; }
+  var dy = Math.max(0, e.clientY - f.y0), agora = e.timeStamp || Date.now();
+  if (!f.ativo && dy < 6) return;
+  f.v = (dy - f.dy) / Math.max(1, agora - (f.t || f.t0));
+  f.t = agora; f.dy = dy; f.ativo = true;
+  f.sheet.style.transition = 'none';
+  f.sheet.style.transform = 'translateY(' + dy + 'px)';
+  if (f.bg) f.bg.style.opacity = String(Math.max(0, 1 - dy / Math.max(1, f.sheet.offsetHeight)));
+  if (e.cancelable) e.preventDefault();
+}
+
+/* O dedo saiu: fecha a folha se desceu o bastante (ou num sacão), senão
+   volta ao sítio. Um pointercancel nunca fecha.
+   Recebe: e — o pointerup ou o pointercancel.
+   Devolve: nada. */
+function qaFolhaFim(e) {
+  var f = qaFolha;
+  if (!f || (e && e.pointerId !== f.id)) return;
+  qaFolhaLargar();
+  if (!f.ativo) return;
+  qaEngoleAte = Date.now() + 350;
+  var fecha = e && e.type === 'pointerup' && modalTop() === f.L && (f.dy > QA_FOLHA_LIMIAR || (f.v > QA_FOLHA_SACAO && f.dy > 24));
+  if (fecha) { f.sheet.style.transition = ''; closeModal('arrasto'); return; }
+  qaFolhaVolta(f);
+}
+
+/* A folha volta ao sítio (e o véu ao escuro inteiro), em --medio.
+   Recebe: f — o arrasto.
+   Devolve: nada. */
+function qaFolhaVolta(f) {
+  var ms = semMovimento() ? 0 : msDoToken('--medio', 200);
+  f.sheet.style.transition = ms ? 'transform ' + ms + 'ms var(--curva-entra)' : 'none';
+  f.sheet.style.transform = '';
+  if (f.bg) f.bg.style.opacity = '';
+  setTimeout(function () { f.sheet.style.transition = ''; }, ms + 20);
+}
+
+/* Larga os ouvintes do arrasto.
+   Devolve: nada. */
+function qaFolhaLargar() {
+  qaFolha = null;
+  document.removeEventListener('pointermove', qaFolhaMove);
+  document.removeEventListener('pointerup', qaFolhaFim);
+  document.removeEventListener('pointercancel', qaFolhaFim);
+}
+document.addEventListener('pointerdown', qaFolhaPousar);
 
 /* ----------------------------------------------------------- o teclado */
 
@@ -838,6 +966,214 @@ qaContexto = function () {
   try { c.tema = { escolhido: 'auto', escuro: !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) }; } catch (e) {}
   return c;
 };
+
+/* ------------------------------- a janela de um cartão do kanban (KAN-541) */
+
+/* Os detalhes de um cartão do kanban são a janela de um ticket da pílula
+   (a decisão do Martinho, 2026-12-17: «deve ser igual aos tickets do
+   pill»): tocar num cartão do quadro abre esta mesma janela (qaAbrirTicket),
+   e não uma cópia dela. O que só o kanban faz entra nela no sítio que a
+   pílula usaria, e vem do guião do kanban (equipa-kanban.js), que é quem o
+   sabe fazer: o ⋯ do cartão no cabeçalho, ao lado das setas
+   (kbMaisDoCartaoHtml: Editar, Mover para…, Detalhes, Ligações, Anexos,
+   Histórico…), e o «Editar» dos comentários meus, ao lado do «Remover»
+   (kbEditarComentarioHtml). Abra-se pelo quadro ou pela pílula, a janela é a
+   mesma, com o mesmo ⋯. A ponte para o guião do kanban é o window.QA_JANELA;
+   o kanban fica a saber o que a pílula muda (kbDaPilula), que cartão a
+   janela que ele abriu mostra (kbCartaoNaJanela) e quando ela fecha
+   (kbCartaoFechou). */
+
+/* As setas do cabeçalho e, ao lado, o ⋯ do cartão que a janela mostra.
+   Recebe: L — a camada do ticket.
+   Devolve: nada. */
+var qaPintarNavDaApp = qaPintarNav;
+qaPintarNav = function (L) {
+  qaPintarNavDaApp(L);
+  var sitio = L && L.el && typeof L.el.querySelector === 'function' ? L.el.querySelector('.head > span') : null;
+  if (!sitio || typeof window.kbMaisDoCartaoHtml !== 'function') return;
+  var t = qaItemDaJanela(L), chave = t && typeof t.cartao === 'string' ? t.cartao : '';
+  var mais = sitio.querySelector('.qa-kb-mais');
+  if (mais && mais.getAttribute('data-cartao') === chave) return;
+  if (mais) mais.parentNode.removeChild(mais);
+  if (chave) sitio.insertAdjacentHTML('beforeend', window.kbMaisDoCartaoHtml(chave));
+};
+
+/* Os comentários com o «Editar» ao lado do «Remover» nos meus (o cartão
+   lê-o o kanban ao tocar: o da janela de ticket da frente).
+   Recebe: cs, g — os do qaHtmlListaComentarios.
+   Devolve: o HTML (texto). */
+var qaHtmlListaComentariosDaApp = qaHtmlListaComentarios;
+qaHtmlListaComentarios = function (cs, g) {
+  var h = qaHtmlListaComentariosDaApp(cs, g);
+  if (typeof window.kbEditarComentarioHtml !== 'function') return h;
+  return h.replace(/<button type="button" class="qa-com-remover"[^>]*qaRemoverComentario\('([^'\\]+)'\)[^>]*>Remover<\/button>/g, function (b, id) {
+    return '<span class="kb-com-acoes">' + window.kbEditarComentarioHtml(id) + b + '</span>';
+  });
+};
+
+/* Um cartão de um pedido de uma pessoa: na pílula é só o de cima, para ler
+   (qaEPedido), e as rotas dela não o servem. No back office, a janela leva
+   por baixo o que o kanban sabe dele (equipa-kanban.js:kbPedidoNaJanela): a
+   origem, com o «Abrir o pedido», e os comentários, na lista da pílula, com
+   o Editar e o Remover do kanban nos meus; e o pé com o Comentar e as
+   decisões (kbRodapeDoPedidoHtml). Sem o detalhe ainda, a espera dos
+   comentários; o kanban relê a janela quando ele chega.
+   Recebe: t, g — os do qaHtmlTicket.
+   Devolve: o HTML (texto). */
+var qaHtmlTicketDaApp = qaHtmlTicket;
+qaHtmlTicket = function (t, g) {
+  var h = qaHtmlTicketDaApp(t, g);
+  if (!qaEPedido(t) || typeof window.kbPedidoNaJanela !== 'function' || !/<\/div>$/.test(h)) return h;
+  var p = window.kbPedidoNaJanela(t.cartao), coms;
+  if (!p) coms = '<div class="espera qa-coms-espera"><span class="roda" aria-hidden="true"></span><span>A carregar os comentários…</span></div>';
+  else if (!p.comentarios.length) coms = '<p class="hint qa-coms-vazio">Ainda não há comentários.</p>';
+  else {
+    coms = qaHtmlListaComentarios(p.comentarios, null)
+      .replace(/ data-toca="camada" data-risco="destroi" data-click="qaRemoverComentario\('([^'\\]+)'\)"/g, ' data-acao="kbComentarioRemover" data-arg="$1"');
+  }
+  return h.slice(0, -6) + (p ? p.origem : '') +
+    '<section class="qa-coms" aria-labelledby="qa_coms_tit"><h3 class="qa-coms-tit" id="qa_coms_tit">Comentários</h3><div class="qa-coms-do-pedido">' + coms + '</div></section></div>';
+};
+/* O pé da janela de um cartão de um pedido, do kanban (kbRodapeDoPedidoHtml);
+   sem o detalhe, o da pílula (o Fechar).
+   Recebe: t — o item.
+   Devolve: o HTML (texto). */
+var qaRodapeTicketDaApp = qaRodapeTicket;
+qaRodapeTicket = function (t) {
+  if (qaEPedido(t) && typeof window.kbRodapeDoPedidoHtml === 'function') {
+    var r = window.kbRodapeDoPedidoHtml(t.cartao);
+    if (r) return r;
+  }
+  return qaRodapeTicketDaApp(t);
+};
+
+/* O item que uma janela de ticket mostra: o da lista, ou o que veio do
+   kanban (um cartão que a lista não traz).
+   Recebe: L — a camada.
+   Devolve: o item, ou null. */
+function qaItemDaJanela(L) {
+  if (!L || !L.qaId) return null;
+  var t = (qaLista.tickets || []).filter(function (x) { return x.id === L.qaId; })[0];
+  return t || (L.qaItemDeFora && L.qaItemDeFora.id === L.qaId ? L.qaItemDeFora : null);
+}
+
+/* Cada ticket que uma janela passa a mostrar (ao abrir e a cada troca): a
+   janela guarda o cartão dele (para o reconhecer quando sair da lista), e
+   a que o kanban abriu diz-lhe qual é, para ele acertar o endereço e o quadro.
+   Recebe: L — a camada; t — o item.
+   Devolve: nada. */
+var qaPorTicketDaApp = qaPorTicket;
+qaPorTicket = function (L, t) {
+  qaPorTicketDaApp(L, t);
+  if (L && t) L.qaCartao = t.cartao;
+  if (L && L.qaDoKanban && t && typeof window.kbCartaoNaJanela === 'function') {
+    try { window.kbCartaoNaJanela(t.cartao); } catch (e) {}
+  }
+};
+
+/* O que a pílula escreve (comentar, decidir, mover, remover) muda o quadro do
+   kanban: depois de cada escrita bem-sucedida, o kanban relê-o (kbDaPilula).
+   As leituras não, para não andarem às voltas com as do kanban. */
+var qaApiDaCamada = api;
+api = function (method, path, data) {
+  var p = qaApiDaCamada(method, path, data);
+  if (String(method || 'GET').toUpperCase() !== 'GET') {
+    p.then(function () { if (typeof window.kbDaPilula === 'function') { try { window.kbDaPilula(); } catch (e) {} } }, function () {});
+  }
+  return p;
+};
+
+/* A janela de ticket que o kanban abriu e ainda está aberta.
+   Devolve: a camada, ou null. */
+function qaJanelaDoKanban() {
+  for (var i = modalStack.length - 1; i >= 0; i--) if (modalStack[i] && modalStack[i].qaDoKanban) return modalStack[i];
+  return null;
+}
+
+/* Abre um cartão do kanban na janela de um ticket. Com a janela do kanban
+   já aberta, troca o cartão nela, no sítio (qaTrocarTicket); senão abre-a,
+   por cima do que houver. Um cartão que a lista não traz (Produção) abre-se
+   com o item que o kanban fez do detalhe; sem ele, espera pela lista.
+   Recebe: chave — 'KAN-N'; item (opcional) — o item do cartão, quando a lista não o traz.
+   Devolve: true se a janela mostra o cartão; false se ainda não deu (falta a lista ou o item). */
+function qaAbrirCartao(chave, item) {
+  if (qaLista.tickets === null) { qaCarregar(); if (!item) return false; }
+  var t = (qaLista.tickets || []).filter(function (x) { return x.cartao === chave; })[0] || (item && item.cartao === chave ? item : null);
+  if (!t) return false;
+  var J = qaJanelaDoKanban();
+  if (J && modalTop() === J) {
+    var de = qaItemDaJanela(J);
+    if (de && de.cartao === chave) return true;
+    J.qaItemDeFora = t === item ? item : null;
+    J.qaNav = qaNavDaLista(t.id);
+    qaTrocarTicket(J, t);
+    return true;
+  }
+  closePops();
+  var L = qaAbrirTicket(t.id, t === item ? item : null);
+  if (!L) return false;
+  L.qaDoKanban = true;
+  L.qaItemDeFora = t === item ? item : null;
+  qaPintarNav(L);
+  var antes = L.aoFechar;
+  L.aoFechar = function (origem) {
+    if (typeof antes === 'function') antes(origem);
+    var x = qaItemDaJanela(L) || t;
+    if (typeof window.kbCartaoFechou === 'function') { try { window.kbCartaoFechou(x && x.cartao, origem); } catch (e) {} }
+  };
+  if (typeof window.kbCartaoNaJanela === 'function') { try { window.kbCartaoNaJanela(chave); } catch (e) {} }
+  return true;
+}
+
+/* A ponte do guião do kanban para a janela (KAN-541). */
+window.QA_JANELA = {
+  /* Abre o cartão (qaAbrirCartao). */
+  abrirCartao: qaAbrirCartao,
+  /* O cartão que a janela que o kanban abriu mostra.
+     Devolve: a chave, ou ''. */
+  cartao: function () { var J = qaJanelaDoKanban(), t = J ? qaItemDaJanela(J) : null; return t && t.cartao ? t.cartao : ''; },
+  /* O cartão da janela de ticket da frente (venha do quadro ou da pílula).
+     Devolve: a chave, ou ''. */
+  daFrente: function () {
+    var L = qaCamadaTicket, t = L && modalStack.indexOf(L) > -1 ? qaItemDaJanela(L) : null;
+    return t && t.cartao ? t.cartao : '';
+  },
+  /* Fecha a janela que o kanban abriu (e as que estão por cima dela).
+     Devolve: nada. */
+  fechar: function () {
+    var J = qaJanelaDoKanban();
+    while (J && modalStack.indexOf(J) > -1) closeModal('kanban');
+  },
+  /* Relê o que a janela mostra: a lista (o de cima, os comentários e o
+     rodapé repintam-se se o item mudou) e os comentários da janela da
+     frente. Um cartão que a lista não traz repinta-se com o item novo, e o
+     de um pedido com o detalhe novo do kanban.
+     Recebe: item (opcional) — o item do cartão, feito agora do detalhe.
+     Devolve: a promessa da lista. */
+  recarregar: function (item) {
+    var p = qaCarregar(), L = qaCamadaTicket;
+    if (L && modalStack.indexOf(L) > -1 && L.qaId) {
+      if (item && L.qaItemDeFora && L.qaItemDeFora.cartao === item.cartao && L.qaId === item.id) { L.qaItemDeFora = item; qaRepintarTicket(L, item); }
+      var t = qaItemDaJanela(L);
+      // a de um cartão de um pedido pinta-se toda com o detalhe novo do kanban (qaHtmlTicket, aqui em cima)
+      if (t && qaEPedido(t)) qaRepintarTicket(L, t);
+      else if (t) qaCarregarComentarios(L, true);
+    }
+    // depois da lista: o cartão da janela que saiu dela (o kanban levou-o a Produção) fica com o item do kanban
+    if (item && p && typeof p.then === 'function') {
+      p.then(function () {
+        var J = qaCamadaTicket;
+        if (!J || modalStack.indexOf(J) < 0 || !J.qaId || J.qaCartao !== item.cartao) return;
+        if ((qaLista.tickets || []).some(function (x) { return x.id === J.qaId; })) return;
+        J.qaItemDeFora = Object.assign({}, item, { id: J.qaId });
+        qaRepintarTicket(J, J.qaItemDeFora);
+      });
+    }
+    return p;
+  },
+};
+// o kanban pode ter pedido um cartão antes de a pílula chegar (o endereço #kanban/KAN-N ao abrir a página)
+if (typeof window.kbQaPronta === 'function') { try { window.kbQaPronta(); } catch (e) {} }
 render();
 `;
 
@@ -921,7 +1257,7 @@ html.qa-trava body{position:fixed;left:0;right:0;width:100%}
 .qa-camada .head{padding:12px 12px 12px 20px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
 .qa-camada .head h2{margin:0;flex:1;min-width:0;font-family:var(--letra-titulo);font-size:20px;line-height:1.2}
 .qa-camada .head>span:empty{display:none}
-.qa-x{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer}
+.qa-x{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer}
 @media(hover:hover) and (pointer:fine){.qa-x:hover{background:var(--chip);color:var(--ink)}}
 .qa-x:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 /* A seta para trás das janelas empilhadas (qaSetaDaPilha, KAN-216; na app,
@@ -1010,6 +1346,28 @@ html.teclado-aberto .qa-camada .sheet{max-height:min(calc(var(--vv-alto,100dvh) 
    900px); nas páginas públicas não há barra nem a variável, e fica o de cima */
 .qa-aviso{bottom:max(calc(22px + var(--inset-bottom)),calc(var(--eq-barra,0px) + 12px))}
 .qa-aviso-btn{min-height:44px;padding:0 6px;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+/* A barra da folha de baixo, como nas folhas da app (estilos.css: .sheet::before):
+   diz que a folha sobe e desce, e arrasta-se por ela e pelo cabeçalho
+   (qaFolhaPousar). O browser não rola nem faz zoom por baixo do dedo que a
+   arrasta: a folha só deixa o zoom, e o cabeçalho nada. */
+@media(max-width:520px){
+  .qa-camada .sheet{touch-action:pinch-zoom}
+  .qa-camada .sheet::before{content:"";display:block;flex:0 0 auto;width:36px;height:4px;border-radius:2px;background:var(--line2);margin:8px auto 0}
+  .qa-camada .head{padding-top:10px;touch-action:none}
+}
+/* No back office, a janela de um cartão do kanban é a de um ticket (KAN-541):
+   o ⋯ do cartão no cabeçalho, ao lado das setas, do tamanho e da cor delas
+   (equipa-kanban.js:kbMaisDoCartaoHtml), e o «Editar» dos comentários meus,
+   ao lado do «Remover» (o alvo de 44px vem do ::after de ambos, por isso
+   ficam a 20px um do outro), na cor do realce */
+.qa-camada .head>span:has(>.qa-kb-mais){display:inline-flex;align-items:center;flex:none}
+.qa-kb-mais{flex:none}
+.kb-com-acoes{display:inline-flex;align-items:baseline;gap:20px;flex:none}
+.qa-com-remover.qa-com-editar{color:var(--accent)}
+/* O aviso do back office (o .eq-toast, com o Anular do kanban) fica por cima
+   das janelas da camada (70) e por baixo do aviso dela (90): o que se faz no
+   ⋯ de um cartão aberto diz-se à vista */
+.eq-toast{z-index:80}
 @media(prefers-reduced-motion:reduce){.qa-camada .bg,.qa-camada .sheet,.qa-pilula .menupop.on,.qa-camada .menupop.on{animation:none}.qa-aviso{transition:none}}
 `;
 

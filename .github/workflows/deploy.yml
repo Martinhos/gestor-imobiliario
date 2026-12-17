@@ -30,28 +30,39 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # O deploy faz commit do estado do terraform de volta ao repo, e esse push
-    # dispararia outro deploy. Cortar o ciclo pelo autor, e não por um marcador
-    # na mensagem: um "[skip ci]" fica gravado no histórico e viaja para dentro
-    # de qualquer squash que atravesse esse commit, saltando deploys que nada
-    # tinham a ver com ele.
+    # Um push do próprio deploy (eram os commits do estado do terraform, que
+    # hoje vive no R2) não pode disparar outro deploy. Corta-se pelo autor, e
+    # não por um marcador na mensagem: um "[skip ci]" fica gravado no
+    # histórico e viaja para dentro de qualquer squash que atravesse esse
+    # commit, saltando deploys que nada tinham a ver com ele.
     if: github.actor != 'github-actions[bot]'
+    # O token da Cloudflare manda na conta inteira (a D1, o KV, o R2, o DNS):
+    # não vive aqui, no ambiente do job, que todos os passos leem — incluindo
+    # as ações de terceiros (o setup-gradle, o setup-terraform) e o build do
+    # Gradle. Vai só no env: dos passos que falam com a Cloudflare (trazer e
+    # guardar o estado, o terraform, as migrações, a publicação, o recuo), e
+    # o id da conta com ele. As ações vão presas pelo SHA do commit, com a
+    # etiqueta num comentário para o Dependabot as continuar a subir: uma
+    # etiqueta move-se, um SHA não (testes/seguranca-entrega.test.js).
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # o balde onde vive o estado do terraform (nunca no repositório)
       TF_BALDE: gestor-imobiliario-infra
     steps:
       # histórico todo, e as etiquetas: o guarda da chegada compara esta
       # árvore com a da publicação anterior (a etiqueta «publicado»)
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+
+      # O wrangler é o do package-lock.json, à versão e ao byte (o npm ci
+      # confere a integridade de cada pacote). Pedido ao npx com «@4», ia
+      # buscar a versão mais recente a cada corrida, e corria com o token.
+      - name: Instalar as dependências
+        run: npm ci --no-audit --no-fund
 
       # a documentação sai do código no momento do deploy — nunca fica atrás
       - name: Gerar a documentação
@@ -106,12 +117,12 @@ jobs:
       # dentro; o de dev leva dev.rendorium.com, chama-se «Rendorium DEV» e
       # instala-se ao lado do de produção. Fica aqui, antes de «Esperar pelos
       # testes», de propósito: é só do runner, e compila enquanto eles correm.
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
 
       # A chave de assinatura vive aqui, e não no repositório: a anterior esteve
       # versionada com a palavra-passe em claro e, com o repositório público,
@@ -150,11 +161,24 @@ jobs:
       # sítio, porque as Definições da app apontam para /Rendorium.apk (até à APK
       # 27.0 chamava-se gestor-imobiliario.apk, e o worker leva o caminho antigo
       # ao novo) — em dev.rendorium.com é o APK de dev que lá está.
+      #
+      # As notificações no telemóvel (KAN-527-6, APK 35.0): os valores do projeto
+      # Firebase vêm das variáveis do repositório (Settings › Secrets and
+      # variables › Actions › Variables): não são segredos, vão dentro da APK.
+      # Também se aceitam como segredos com o mesmo nome (foi assim que se
+      # criaram, a 2026-12-17); a variável ganha. O Gradle lê-as do ambiente; o flavor de produção usa o FIREBASE_APP_ID e o
+      # de dev o FIREBASE_APP_ID_DEV. Sem elas a APK compila na mesma, com as
+      # notificações desligadas, e o Gradle di-lo na corrida.
       - name: Compilar APK
         working-directory: android
         env:
           ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           ANDROID_KEYSTORE_DEV_PASS: ${{ secrets.ANDROID_KEYSTORE_DEV_PASS }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID || secrets.FIREBASE_SENDER_ID }}
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY || secrets.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID || secrets.FIREBASE_APP_ID }}
+          FIREBASE_APP_ID_DEV: ${{ vars.FIREBASE_APP_ID_DEV || secrets.FIREBASE_APP_ID_DEV }}
         run: |
           chmod +x gradlew
           if [ -n "$IS_PROD" ]; then
@@ -247,7 +271,7 @@ jobs:
           fi
           exit 0
 
-      - uses: hashicorp/setup-terraform@v4
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_wrapper: false
 
@@ -294,29 +318,53 @@ jobs:
       # precisamente o estado saber que eles já existem.
       - name: Trazer o estado do terraform
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SEM_ESTADO: ${{ inputs.terraform_sem_estado }}
         run: |
           set -e
           # para um ficheiro à parte, e só se copia por cima com conteúdo: o
           # wrangler cria o destino vazio quando o objeto não existe, e a
           # primeira versão disto apagava assim o estado que vinha no checkout
-          if npx wrangler@4 r2 object get "$TF_BALDE/terraform.tfstate" \
-               --file "$RUNNER_TEMP/tfstate" --remote >/dev/null 2>&1 && [ -s "$RUNNER_TEMP/tfstate" ]; then
+          SAIDA_R2="$RUNNER_TEMP/r2-estado.txt"
+          if npx wrangler r2 object get "$TF_BALDE/terraform.tfstate" \
+               --file "$RUNNER_TEMP/tfstate" --remote > "$SAIDA_R2" 2>&1 && [ -s "$RUNNER_TEMP/tfstate" ]; then
+            if [ -s terraform/terraform.tfstate ]; then
+              echo "::warning::O estado vem do R2, mas o terraform/terraform.tfstate continua no git, à vista de todos: tira-o do índice (git rm --cached terraform/terraform.tfstate)."
+            fi
             cp "$RUNNER_TEMP/tfstate" terraform/terraform.tfstate
             echo "estado trazido do R2: $(wc -c < terraform/terraform.tfstate) bytes"
           elif [ -s terraform/terraform.tfstate ]; then
-            # a mudança do repositório para o R2 faz-se sem parar nada: enquanto o
-            # estado ainda estiver versionado, é esse que vale. No primeiro apply
-            # depois disto, o passo do fim guarda-o no R2 e passa a ser de lá que vem.
-            echo "::warning::O estado do terraform ainda vem do repositório. Põe-o no R2 (README, «Deploy (uma vez)») e tira-o do git."
+            # A passagem do repositório para o R2, sem parar nada: enquanto o
+            # estado ainda vier versionado no checkout e o R2 não o tiver, vale
+            # o do checkout, e vai logo para o R2 (o balde cria-se se faltar),
+            # para o deploy seguinte o trazer de lá e o ficheiro poder sair do
+            # git. Só quando o R2 diz que não o tem: um erro de rede ou de
+            # permissões não é isso, e aí não se escreve por cima de um estado
+            # que pode ser mais novo do que o do repositório. Vale também no
+            # dev, que costuma chegar primeiro: é o mesmo estado (o do dev
+            # difere do do main só no serial e no tamanho da base de dev, que
+            # cada plano refresca).
+            echo "::warning::O estado do terraform ainda vem do repositório."
+            if grep -q "does not exist" "$SAIDA_R2"; then
+              npx wrangler r2 bucket create "$TF_BALDE" >/dev/null 2>&1 || true
+              if npx wrangler r2 object put "$TF_BALDE/terraform.tfstate" \
+                   --file terraform/terraform.tfstate --remote >/dev/null 2>&1; then
+                echo "estado posto em r2://$TF_BALDE/terraform.tfstate: a partir do próximo deploy vem de lá, e o terraform/terraform.tfstate pode sair do git (git rm --cached)."
+              else
+                echo "::warning::Não se conseguiu pôr o estado em r2://$TF_BALDE/terraform.tfstate (o token tem Workers R2 Storage: Edit?). Fica o do repositório, e o próximo deploy tenta outra vez."
+              fi
+            else
+              echo "::warning::O R2 não respondeu que não tem o estado: não se escreve lá nada. $(tail -n 3 "$SAIDA_R2" | tr '\n' ' ')"
+            fi
           elif [ "$SEM_ESTADO" = "true" ]; then
             echo "Sem estado no R2, e foi pedido de propósito: o terraform vai tratar o que existe como novo."
           else
             {
               echo "O estado do terraform não está em r2://$TF_BALDE/terraform.tfstate."
               echo "Põe-o lá uma vez (a partir de uma cópia local do terraform/terraform.tfstate):"
-              echo "  npx wrangler@4 r2 bucket create $TF_BALDE --remote"
-              echo "  npx wrangler@4 r2 object put $TF_BALDE/terraform.tfstate --file terraform/terraform.tfstate --remote"
+              echo "  npx wrangler r2 bucket create $TF_BALDE"
+              echo "  npx wrangler r2 object put $TF_BALDE/terraform.tfstate --file terraform/terraform.tfstate --remote"
               echo "Ou volta a correr este workflow com «terraform_sem_estado» ligado, sabendo que o plano"
               echo "vai propor criar de novo a base, os baldes e as sessões."
             } >&2
@@ -326,6 +374,8 @@ jobs:
       - name: Terraform
         working-directory: terraform
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ACEITAR_DESTRUICAO: ${{ inputs.aceitar_destruicao }}
         run: |
           terraform init -input=false
@@ -337,7 +387,7 @@ jobs:
               terraform apply -input=false "$RUNNER_TEMP/plano.tfplan"
               echo "TF_MUDOU=1" >> "$GITHUB_ENV"
             else
-              echo "O plano não muda nada: não se aplica, e o estado no repositório fica como está."
+              echo "O plano não muda nada: não se aplica, e o estado no R2 fica como está."
             fi
           else
             terraform output -raw d1_dev_id > /dev/null || {
@@ -352,11 +402,14 @@ jobs:
       # se um apply deixar o estado a dizer o que não é.
       - name: Guardar o estado do terraform no R2
         if: env.IS_PROD && env.TF_MUDOU
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -e
-          npx wrangler@4 r2 object put "$TF_BALDE/historico/$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_SHA::7}.tfstate" \
+          npx wrangler r2 object put "$TF_BALDE/historico/$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_SHA::7}.tfstate" \
             --file terraform/terraform.tfstate --remote
-          npx wrangler@4 r2 object put "$TF_BALDE/terraform.tfstate" \
+          npx wrangler r2 object put "$TF_BALDE/terraform.tfstate" \
             --file terraform/terraform.tfstate --remote
           echo "estado guardado em r2://$TF_BALDE/terraform.tfstate"
 
@@ -369,7 +422,10 @@ jobs:
 
       # sem --env, o wrangler não vê a base declarada dentro do ambiente
       - name: Aplicar migrações D1
-        run: npx wrangler@4 d1 migrations apply "$DB_NAME" --remote $ENV_FLAG
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler d1 migrations apply "$DB_NAME" --remote $ENV_FLAG
 
       # A versao que a app vai buscar sai das notas de publicacao, e nao de um
       # numero escrito a mao noutro sitio.
@@ -493,6 +549,17 @@ jobs:
           # servidor assinar ligações que o outro worker aceita
           TESTE_CHAVE: ${{ secrets.TESTE_CHAVE }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          # a conta de serviço do Firebase (o JSON inteiro), para as notificações no
+          # telemóvel (worker/src/lib/push.js, KAN-527-6). No dev, o put dá
+          # precedência ao _DEV: com ele, o worker de dev (que corre código ainda
+          # não promovido) fica com uma chave sua, e a de produção não sai dela
+          FCM_CONTA_DE_SERVICO: ${{ secrets.FCM_CONTA_DE_SERVICO }}
+          FCM_CONTA_DE_SERVICO_DEV: ${{ secrets.FCM_CONTA_DE_SERVICO_DEV }}
+          # o endereço fixo da recuperação do master do back office
+          # (worker/src/equipa-chaves.js, KAN-514): o repositório é público e o
+          # endereço não entra nele; o do dev manda no dev, como no DISCORD_MASTER
+          EQUIPA_RECUPERACAO_EMAIL: ${{ secrets.EQUIPA_RECUPERACAO_EMAIL }}
+          EQUIPA_RECUPERACAO_EMAIL_DEV: ${{ secrets.EQUIPA_RECUPERACAO_EMAIL_DEV }}
           CF_EMAIL_TOKEN: ${{ secrets.CF_EMAIL_TOKEN }}
           DESTINO_CORREIO_TESTE: ${{ secrets.DESTINO_CORREIO_TESTE }}
           CF_ANALYTICS_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
@@ -502,6 +569,8 @@ jobs:
           # o pepper das palavras-passe (worker/src/auth.js): cada ambiente o seu
           PASS_PEPPER: ${{ secrets.PASS_PEPPER }}
           PASS_PEPPER_DEV: ${{ secrets.PASS_PEPPER_DEV }}
+          # o id da conta (a métrica de consumo lê-o), nunca o token de deploy
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -e
           # só o runner lê o ficheiro, e o passo seguinte apaga-o
@@ -540,7 +609,9 @@ jobs:
           put DISCORD_SUPORTE "$DISCORD_SUPORTE"
           put DISCORD_SUPORTE_CHANNEL "$DISCORD_SUPORTE_CHANNEL"
           put DISCORD_SUPORTE_WEBHOOK "$DISCORD_SUPORTE_WEBHOOK"
+          put EQUIPA_RECUPERACAO_EMAIL "$EQUIPA_RECUPERACAO_EMAIL"
           put RESEND_API_KEY "$RESEND_API_KEY"
+          put FCM_CONTA_DE_SERVICO "$FCM_CONTA_DE_SERVICO"
           put TESTE_CHAVE "$TESTE_CHAVE"
           # o resumo de consumo e os comandos de administração são só da produção
           if [ -n "$IS_PROD" ]; then
@@ -553,7 +624,7 @@ jobs:
             # que corre codigo ainda nao promovido
             put CF_EMAIL_TOKEN "$CF_EMAIL_TOKEN"
             put DESTINO_CORREIO_TESTE "$DESTINO_CORREIO_TESTE"
-            put CF_ACCOUNT_ID "$TF_VAR_cloudflare_account_id"
+            put CF_ACCOUNT_ID "$CF_ACCOUNT_ID"
             # nunca no dev: a função put dá-lhe o mesmo valor quando não há _DEV, e
             # um dev a bater no heartbeat de produção era um cron de produção
             # morto com o alarme a dizer que está tudo bem
@@ -578,9 +649,12 @@ jobs:
       # versão, e o recuo lê essa lista. O --secrets-file junta-os aos que o
       # worker já tem; não apaga os que ficaram de fora.
       - name: Publicar o worker e os segredos
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           trap 'rm -f "$SEGREDOS"' EXIT
-          npx wrangler@4 deploy $ENV_FLAG --secrets-file "$SEGREDOS"
+          npx wrangler deploy $ENV_FLAG --secrets-file "$SEGREDOS"
 
       # O que se acabou de publicar tem de estar a responder: o /versao.json
       # do ambiente igual ao que o versao.js gerou neste deploy, e a raiz (que
@@ -600,8 +674,11 @@ jobs:
       # código anterior vive com o esquema novo (as migrações só acrescentam).
       - name: Recuar para a versão anterior
         if: failure() && steps.confirmar.outputs.veredicto == 'avaria'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npx wrangler@4 rollback --yes --message "recuo automático: ${GITHUB_SHA::7} respondia com erro" $ENV_FLAG
+          npx wrangler rollback --yes --message "recuo automático: ${GITHUB_SHA::7} respondia com erro" $ENV_FLAG
           {
             echo "### Recuou-se para a versão anterior do worker"
             echo ""

@@ -449,7 +449,7 @@ function cLine(series,labels,o){
   const plano=max===min;
   if(plano){max=max||1;min=Math.min(0,min)}
   const pad=(max-min)*.08;max+=pad;if(min<0)min-=pad;
-  const X=i=>x0+(x1-x0)*(labels.length<2?.5:i/(labels.length-1));
+  const X=i=>x0+(x1-x0)*(labels.length<2?0.5:i/(labels.length-1));
   const Y=v=>y1-(y1-y0)*((v-min)/(max-min));
   let g=plano?axisY(0,0,x0,x1,y0,y1,o.fmt):axisY(min,max,x0,x1,y0,y1,o.fmt);
   /* barras verticais no início de cada década */
@@ -624,9 +624,10 @@ function cHBars(items,o){
 // Recebe: items — array de {label, color} e, conforme o caso, value (texto já
 // formatado), extra (a percentagem), act (o código a correr ao tocar) e cls (uma
 // classe a mais na linha; com color '', a bolinha fica com a cor que o CSS lhe der);
-// withVal — verdadeiro para mostrar value e extra.
+// withVal — verdadeiro para mostrar value e extra. O rótulo, o valor e a
+// percentagem são texto e escapam-se aqui: quem chama passa-os crus.
 // Devolve: HTML (string) da legenda.
 function legend(items,withVal){
   return `<div class="legend">${items.map(i=>`<div class="li ${i.act?'tap':''}${i.cls?' '+i.cls:''}" ${i.act?`data-toca="vista" data-click="${i.act}"`:''}><span class="dot"${i.color!==''?` data-fundo="${i.color}"`:''}></span>
-    <span class="nm">${esc(i.label)}</span>${withVal?`<span class="vl">${i.value||''}</span>${i.extra?`<span class="small u-minw-38px u-ta-right">${i.extra}</span>`:''}`:''}</div>`).join('')}</div>`;
+    <span class="nm">${esc(i.label)}</span>${withVal?`<span class="vl">${esc(i.value||'')}</span>${i.extra?`<span class="small u-minw-38px u-ta-right">${esc(i.extra)}</span>`:''}`:''}</div>`).join('')}</div>`;
 }

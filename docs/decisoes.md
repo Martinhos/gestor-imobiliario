@@ -197,6 +197,58 @@ confere que cada uma aponta para código que existe.
 - 2026-12-09 · A skill kanban acabou: tudo pela skill ticket
 - 2026-12-09 · Um endereço só por página, e a raiz deixa de esconder as ligações partidas (KAN-253)
 - 2026-12-09 · A /guias mostra os da época, e todos os guias pesquisam-se (KAN-254)
+- 2026-12-11 · Os objetivos e os roadmaps: cada um os seus, nos dois back offices (KAN-498)
+- 2026-12-11 · Os roadmaps têm skill própria, e não um ticket
+- 2026-12-14 · Todo o valor de um registo escapa-se onde entra no HTML (KAN-462)
+- 2026-12-14 · O anexo solto é de quem o carregou, o preso segue a casa (KAN-451, KAN-464)
+- 2026-12-14 · A ficha do imóvel segue a regra dos anexos do colaborador (KAN-450)
+- 2026-12-14 · O teto de espaço reserva-se na mesma instrução (KAN-379)
+- 2026-12-14 · Terminar sessão pergunta se o aparelho é teu (KAN-452)
+- 2026-12-14 · O teto da FINE por ambiente (KAN-378)
+- 2026-12-14 · Sem «Ver planeados», as despesas fixas não saem do servidor (KAN-449)
+- 2026-12-14 · O token de deploy só no passo que o usa, e as ações presas por SHA (KAN-448)
+- 2026-12-14 · A APK deixa de entrar nas cópias de segurança do Android (KAN-368)
+- 2026-12-14 · «Mudar email» no back office deixa o email por confirmar (KAN-457)
+- 2026-12-14 · Sem listas de papéis, ninguém tem papel na equipa (KAN-377)
+- 2026-12-14 · Um travão conta e decide numa instrução só (KAN-466)
+- 2026-12-14 · O travão por conta conta só as falhas, e o aparelho conhecido entra (KAN-456)
+- 2026-12-14 · Os emails de repor têm teto (KAN-453)
+- 2026-12-14 · Recusar os termos pede a palavra-passe (KAN-454)
+- 2026-12-14 · O repor confirma o email (KAN-375)
+- 2026-12-14 · Mudar a palavra-passe anula os repor por usar (KAN-374)
+- 2026-12-14 · Proteger a conta não depende de a confirmar (KAN-373)
+- 2026-12-14 · A entrada e o repor fazem o mesmo trabalho com conta e sem ela (KAN-455)
+- 2026-12-14 · A ligação do /test abre uma vez (KAN-376)
+- 2026-12-14 · O ?entrar= só fora de produção, e pergunta antes de trocar de conta (KAN-465)
+- 2026-12-14 · A porta do dev não diz a quem não entrou que ali há um ambiente de testes (KAN-372)
+- 2026-12-14 · O back office num host só dele (KAN-467)
+- 2026-12-14 · O perfil segue o gesto, não a partilha (KAN-463)
+- 2026-12-16 · A matriz de autorização (KAN-491)
+- 2026-12-16 · Cada cargo entra só no back office do seu ambiente (KAN-509)
+- 2026-12-16 · O aceite de um ticket de segurança de produção chega ao dev (KAN-506)
+- 2026-12-16 · O back office instala-se à parte (KAN-512)
+- 2026-12-16 · A ficha só oferece adicionar anexos a quem pode (KAN-536)
+- 2026-12-16 · Os componentes escapam o texto que recebem (KAN-535)
+- 2026-12-16 · O ecrã «Confirma o teu email» deixa proteger a conta (KAN-537)
+- 2026-12-16 · O Lab deixa uma conta de teste com o email por confirmar (KAN-537)
+- 2026-12-16 · O Semgrep CE no CI, com as regras no repositório (KAN-477)
+- 2026-12-16 · A equipa vê a conta só com a autorização da pessoa (KAN-528)
+- 2026-12-16 · A equipa entra com chave de acesso, por convite do master (KAN-514)
+- 2026-12-16 · Os desafios das chaves de acesso vivem na D1, não no KV (KAN-514)
+- 2026-12-16 · A recuperação do master vai para um endereço fixo e não remove as chaves (KAN-514)
+- 2026-12-16 · A sessão de chave é revista na base em cada pedido (KAN-514)
+- 2026-12-16 · Os limites da entrada com chave não trancam a equipa (KAN-514)
+- 2026-12-16 · A vista só de leitura da equipa (KAN-527)
+- 2026-12-16 · O «Email por confirmar» é um modelo de dados, não um botão da pílula (KAN-537)
+- 2026-12-17 · As pesquisas não guardam histórico no browser (KAN-543)
+- 2026-12-17 · A vista da equipa é um ensaio (KAN-527)
+- 2026-12-17 · A autorização da equipa passa a ser por pedido (KAN-528, KAN-527)
+- 2026-12-17 · A Política diz quando mudou, sem pedir nova aceitação (KAN-528)
+- 2026-12-17 · Os detalhes do cartão têm a moldura das janelas (KAN-541)
+- 2026-12-17 · Um pedido toma-se, decide-se e só depois se conclui (KAN-545, KAN-527)
+- 2026-12-17 · Os avisos no telemóvel vão pelo Firebase, só com o sim (KAN-527)
+- 2026-12-17 · As notificações dizem o estado verdadeiro e o porquê de uma falha (KAN-527-13)
+- 2026-12-17 · O cartão do kanban abre na janela de um ticket da pílula (KAN-541)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -282,6 +334,9 @@ A base local vive numa chave só — `gi_v13` (dados.js) —, e não uma por con
 Terminar sessão não a limpa, e por isso o `finishLogin` tem de a apagar quando
 quem entra é outra pessoa (entrada.js): a alternativa era mostrar os imóveis de
 um a outro. Está certo.
+
+(Revisto a 2026-12-14, KAN-452: terminar sessão pergunta se o aparelho é teu,
+e só quem diz que é fica com a base.)
 
 O que estava errado era o que vinha a seguir. A app pintava essa base vazia e
 afirmava **«Ainda não há nada registado»** a quem tem doze imóveis, com um
@@ -1087,6 +1142,15 @@ antes do Terraform e volta a guardá-lo depois de um apply que mude alguma
 coisa, com uma cópia datada ao lado. Se o estado não estiver lá, o deploy para
 em vez de continuar: sem ele, o plano proporia criar de novo a base e os baldes,
 e o que protege os dados é precisamente o estado saber que eles já existem.
+
+A 2026-12-14 (KAN-369) viu-se que a mudança tinha ficado a meio: o balde nunca
+foi criado, o estado continuava versionado e era dele que os deploys liam, e o
+limpar-dev ia buscar ao ficheiro o id da base de dev. O limpar-dev passou a
+achar a base pelo nome exato na API da Cloudflare, o deploy põe no R2 o estado
+que ainda vier no checkout quando o R2 diz que não o tem (nunca por cima de um
+que lá esteja), e o ficheiro sai do índice do git depois de o deploy o pôr no
+R2. O histórico continua a tê-lo: reescrevê-lo não apagava o que já foi
+público, e os ids não são credenciais.
 
 ## 2026-09-24 · A app de dev instala-se ao lado da de produção
 
@@ -3815,7 +3879,7 @@ cartões dos tickets de QA voltavam a Auto Tests com um comentário (KAN-107). N
 aceitar. Se eu quiser recusar, tenho de fazer um comentário a explicar o que está mal».
 
 Ficou assim. Um cartão aberto em Human Tests tem no fundo uma barra fixa com o Aceitar, que o leva a
-Concluído, e a frase que diz como se recusa (equipa-kanban.js:kbDecidirHtml). Não há botão Recusar:
+Concluído, e a frase que diz como se recusa (hoje, desde o KAN-541, as decisões no pé da janela de um ticket da pílula, que é também a do cartão: web/cloud/qa.js:qaHtmlDecisoes). Não há botão Recusar:
 recusar sem dizer porquê não serve a quem vai corrigir, e o comentário é a explicação. O comentário
 de uma pessoa num cartão em Human Tests devolve-o ao topo de Auto Tests, a fila do Claude
 (lib/kanban.js:colunaDepoisDoComentario). Só a partir de Human Tests, porque é aí que um comentário
@@ -4172,7 +4236,7 @@ testa-o no quadro como os outros. Comentou o KAN-137 e o cartão ficou em Human 
 passou para a fazer quando comentei. Porquê?». No KAN-138: «Todos os tickets deve ter a opção de
 aceitar que passa para concluído».
 
-A exceção sai (lib/kanban.js:colunaDepoisDoComentario, equipa-kanban.js:kbDecidirHtml). Aceitar e
+A exceção sai (lib/kanban.js:colunaDepoisDoComentario; os botões de um cartão de um pedido, desde o KAN-541: equipa-kanban.js:kbRodapeDoPedidoHtml). Aceitar e
 comentar só mexem no cartão: o pedido decide-se, responde-se e fecha-se nos Pedidos, depois do
 promove. A sincronização só mexe num cartão de pedido quando o estado do pedido muda, e nunca o tira
 de Concluído a não ser quando o pedido reabre: um cartão aceite fica em Concluído quando, depois do
@@ -5919,3 +5983,864 @@ browser descarrega fica pequeno, e o resultado do script é sempre o do servidor
 copiadas pelo .toString() (guias/pesquisa.js:FUNCOES_DO_CLIENTE), e um teste confere-o em mais de cem combinações. O
 cabeçalho de um guia, com a lupa, deixa de caber em linha abaixo dos 560 px (medido com as letras da casa: aos 560
 sobram 29 px), e é aí que o «Guias», o «Entrar» e o campo passam para a gaveta.
+
+## 2026-12-11 · Os objetivos e os roadmaps: cada um os seus, nos dois back offices (KAN-498)
+
+O Martinho: «cada membro da equipa (dev, admin, etc) possa definir um objetivo no backoffice e depois pede-te para
+criares um roadmap». Com data-alvo, cada passo tem datas; os passos são abrangentes e cada um expande-se; tudo com
+aspeto de um grafo de gestão de projetos, editável, e cada passo marca-se como feito. As escolhas dele, entre as que
+lhe pus à frente: quem escreve o roadmap é o Claude, por um script, até haver a ferramenta do MCP («O MCP deve ter essa
+ferramenta. Para já, és tu, o Claude»; a ferramenta é o KAN-499); o grafo é a rede no tempo, caixas e setas da
+esquerda para a direita com a régua de datas por cima, e não um Gantt de barras nem um mapa em árvore; expandir um
+passo dá a nota e os subpassos, que se veem em lista ou em grafo, «com a opção de trocar entre eles»; e «Cada um vê os
+seus», com o master a ver todos.
+
+Primeiro os objetivos iam viver só no dev, como o kanban. Quando o Martinho descreveu o caminho dos cargos (os devs só
+no back office do dev, o suporte e o admin só no da produção), perguntei-lhe onde ficavam os objetivos do suporte, e
+ele escolheu os dois: cada objetivo fica na base do ambiente onde nasceu, as rotas não olham para o ENV_NAME
+(rotas/objetivos.js:rotasObjetivos) e o script escreve no dev por omissão e na produção com --prod. As tabelas
+ficam fora da limpeza do dev.
+
+As regras vivem uma vez só (lib/objetivos.js), porque três sítios escrevem nos mesmos objetivos: as rotas, o script e,
+mais tarde, o MCP. O roadmap que o Claude escreve passa todo pela mesma validação que o servidor faz a um passo
+(lib/objetivos.js:confereRoadmap): as dependências só entre irmãos e sem ciclos, até quatro níveis, e com data-alvo
+cada passo dentro do prazo e a começar depois do fim daquilo de que depende. O estado de um passo (feito, atrasado, a
+decorrer, por fazer) calcula-se pelo dia de Lisboa (lib/objetivos.js:estadoDoPasso), nunca se guarda. Remover é
+brando e leva os subpassos com o mesmo instante, para o Anular os repor todos.
+
+## 2026-12-11 · Os roadmaps têm skill própria, e não um ticket
+
+O primeiro pedido de roadmap (o do Martinho, no dev) levou-o a perguntar como é que o Claude lhe chega e se era melhor
+uma skill. O pedido lê-se com o scripts/objetivos.mjs pedidos, e as regras de o escrever estavam numa secção da skill
+ticket. Ele perguntou se um ticket com a etiqueta «roadmap» chegava; a resposta foi que não, por quatro razões: o
+kanban é visível a toda a equipa e um cartão mostrava o objetivo de uma pessoa a todos, contra o «Cada um vê os seus»;
+o kanban só existe no dev, e os objetivos vivem nas duas bases; o pedido já vive no objetivo, com o «Cancelar o
+pedido», e um cartão seria uma segunda cópia a manter certa; e as colunas e o resolver do kanban são de código, que um
+roadmap não tem. Ficou a skill roadmap (.claude/skills/roadmap, na pasta acima do repositório), com o método: enquadrar
+o objetivo pelo repositório e pelo kanban quando é sobre a app e por uma pesquisa na web quando sai dela, perguntar só
+o que muda as fases, escrever fases abrangentes, validar pelo confereRoadmap e passar por um verificador independente
+antes de escrever na base. A skill ticket continua a listar os pedidos no «resolve os tickets», para nada ficar
+esquecido, e passa-os à roadmap. O código não mudou.
+
+## 2026-12-14 · Todo o valor de um registo escapa-se onde entra no HTML (KAN-462)
+A auditoria de segurança de 2026-12-10 achou valores de registos a entrar crus
+no HTML. O dia do pagamento e o aumento de um contrato iam para a ficha tal
+como estavam (o ctKv devolvia `<b>${v}</b>`), e os `value="${…}"` dos
+formulários de editar deixavam passar a data de nascimento, a validade do CC,
+a do certificado energético, as taxas da hipoteca e outros números e datas. Um
+colaborador com um cargo pequeno gravava HTML nesses campos pelo /api/sync, e
+o primeiro toque do dono na ficha corria uma função da app (data-click), sem
+precisar de script: a CSP não o trava.
+
+- O `ctKv(rot, valor)` escapa o valor. Quem já tem HTML de propósito (as
+  rendas por receber, a renda em atraso, o selo «Falta o n.º», o selo da
+  empresa, o IBAN) chama o `ctKvHtml(rot, html)`, e cada chamada está numa
+  lista revista no teste (testes/seguranca-xss.test.js).
+- Cada `value="${…}"` de web/app e web/cloud passa pelo `esc()`; só três
+  formatadores de euros (imvEurosNoCampo, txMontanteNoCampo,
+  fiscoEurosNoCampo) ficam de fora, porque só devolvem algarismos, e o teste
+  prova-o. O `dec()` não escapa: troca o ponto pela vírgula e mais nada, por
+  isso é `esc(dec(x))`.
+- Os ids de dentro de um registo (quartos, hipotecas, inventário, chaves,
+  fotos, quotas) passam pelo `esc()` nos atributos e pelo `jsq()` nas ações,
+  mesmo depois do `idSeguro` da entrada.
+- Do lado do servidor, worker/src/lib/tipos-dos-campos.js diz que campos
+  conhecidos de número ou de data de um registo trazem outra coisa (largo de
+  propósito: «5», «2,5», null e o vazio passam; marcas de HTML, letras, listas
+  e objetos não), e o validarOp recusa-os com um 422 e a frase do campo, que o
+  cliente larga sem voltar a tentar. É a segunda porta: o escape continua a
+  ser a primeira.
+
+## 2026-12-14 · O anexo solto é de quem o carregou, o preso segue a casa (KAN-451, KAN-464)
+A auditoria de segurança de 2026-12-10 mostrou dois buracos do mesmo lado. Um
+anexo solto (subiu antes do registo) prendia-se a qualquer casa de quem
+soubesse o id: o dono de outra casa referia-o num movimento seu, o `linkFiles`
+prendia-o, e a partir daí lia-o e apagava-o — o dono verdadeiro ficava com 404
+(KAN-451). E um anexo preso continuava de quem o carregou depois de essa
+pessoa perder o acesso à casa: o colaborador removido lia, trocava («fatura
+FALSA» no lugar da original) e apagava a fatura que tinha juntado a um
+movimento do dono (KAN-464).
+
+A regra ficou uma só, para os dois: o solto é de quem o carregou, o preso
+segue a casa (files.js:acessoAoAnexo, files.js:linkFiles). E quem perde o
+acesso deixa de ser dono do que lá carregou: os anexos passam ao dono da casa
+em cada caminho de saída (acesso.js:anexosAoDono), as duas saídas pela ficha
+do imóvel incluídas (casas.js:sairComoColaborador, casas.js:sairDaCasaUmaVez),
+numa instrução só por lote, sem leituras — o `linkFiles` e o `anexosAoDono`
+têm de caber na contagem de 50 da D1 por pedido. A alternativa de apagar os
+anexos de quem sai foi posta de parte: a fatura de um movimento é do
+movimento, e o dono perdia-a.
+
+## 2026-12-14 · A ficha do imóvel segue a regra dos anexos do colaborador (KAN-450)
+Um colaborador com «Editar a ficha» mas sem «Adicionar fotos e documentos»
+juntava fotos e documentos de hipoteca à ficha: carregava-os soltos (sem
+`?casa=`, onde o file.add não se pede) e gravava a ficha com eles, e o
+`linkFiles` prendia-os à casa. Os registos já tinham a regra
+(`regraDosAnexos`); a ficha passou a ter a mesma
+(escritas.js:recusaDosAnexosDaFicha): conta só o id que a lista da ficha na
+base ainda não tinha, para quem só edita a ficha continuar a gravar. A recusa
+é um 422 e não um 403: é o que o cliente sabe largar numa ficha
+(cloud/nucleo.js:recusaPorValidacao diz a frase e não reenvia); um 403 numa
+ficha ficava a subir para sempre.
+
+## 2026-12-14 · O teto de espaço reserva-se na mesma instrução (KAN-379)
+O teto de 500 MB lia a soma e só depois gravava: dez envios em paralelo com
+espaço para três passavam mais do que cabiam (no ataque contra o servidor
+local, 4 de 10 com espaço para 3, e a conta ficou com 501 MB; nos testes,
+contra o SQLite, passavam os 10). A linha do anexo passou a ser a reserva: o
+INSERT só grava se a soma dos outros mais este couber (files.js:handleFiles),
+e o R2 escreve-se depois; se falhar, a reserva larga-se. Sem migração.
+
+## 2026-12-14 · Terminar sessão pergunta se o aparelho é teu (KAN-452)
+A 2026-09-09 ficou que terminar sessão não limpa a base local, para quem volta
+a entrar encontrar o que deixou. A auditoria de segurança de 2026-12-10 provou
+o outro lado: depois de sair, num computador partilhado, quem vem a seguir lê
+no browser os imóveis, os inquilinos com email, telefone e NIF, e os
+movimentos (54 480 bytes, 6 inquilinos, sem sessão nenhuma). Os dados dos
+inquilinos são de terceiros, e o senhorio responde por eles (RGPD, art. 32.º).
+
+O Martinho escolheu a pergunta «Este aparelho é teu?», sempre, sem guardar a
+resposta. Quem diz que sim fica como estava a 2026-09-09; quem diz que não sai
+também com os dados da conta, os anexos incluídos (os documentos dos
+inquilinos são o mais sensível que há no aparelho). O que ainda não chegou à
+conta nunca se apaga calado: envia-se primeiro e, se não chegar, diz-se e a
+pessoa escolhe. O «Não sou eu» apaga quando não há nada por enviar; havendo,
+fica, porque quem toca não é a dona dos dados. Ficou de fora cifrar os dados
+no aparelho (é uma lacuna à parte).
+
+## 2026-12-14 · O teto da FINE por ambiente (KAN-378)
+A quota do Workers AI é da conta Cloudflare, uma só para a produção e o dev,
+mas cada ambiente contava o teto de 400 leituras por dia na sua D1: juntos
+podiam passar a quota. Ficou 400 na produção e 50 no dev, somados os 450 da
+decisão de 2026-11-01. Os números podem mudar, desde que a soma não passe de
+450.
+
+## 2026-12-14 · Sem «Ver planeados», as despesas fixas não saem do servidor (KAN-449)
+Um colaborador sem «Ver valores e avaliação» recebia na ficha do imóvel o VPT
+e a data de aquisição, e sem «Ver planeados» o IMI, o condomínio e o seguro. O
+IMI, o condomínio e o seguro são do cartão «Despesas fixas», que é dos
+Planeados; o VPT e a data de aquisição vão com os valores («Ver valores e
+avaliação»). O servidor deixou de os mandar e de os gravar a quem não os pode
+ver, e o formulário do imóvel deixou de mostrar esses campos a esse cargo:
+vazios, pareciam valores. O 6A, que pedia a data de aquisição, já não a pede a
+quem não a vê (o servidor guarda a do dono).
+
+## 2026-12-14 · O token de deploy só no passo que o usa, e as ações presas por SHA (KAN-448)
+A auditoria de segurança de 2026-12-10 achou o `CLOUDFLARE_API_TOKEN`, que
+manda na conta inteira, no `env:` do job do deploy: todos os passos o liam,
+incluindo ações de terceiros presas por etiqueta (o `setup-gradle`, o
+`setup-terraform`) e o build do Gradle. Num repositório público, quem tomasse
+uma dessas etiquetas corria código dentro do deploy com o token no ambiente. O
+token passou para o `env:` dos passos que falam com a Cloudflare, todas as
+ações dos cinco workflows ficaram presas pelo SHA do commit (com a versão em
+comentário, para o Dependabot), e o wrangler passou a ser o do lock (`npm ci`
+no deploy) em vez de `npx wrangler@4`. O id da conta foi com o token: não é
+uma credencial, mas é um segredo do GitHub e só lhe faz falta quem fala com a
+Cloudflare. Restringir o próprio token ao mínimo é na Cloudflare, e ficou com
+o Martinho.
+
+## 2026-12-14 · A APK deixa de entrar nas cópias de segurança do Android (KAN-368)
+A auditoria de 2026-12-10 achou a APK com `android:allowBackup="true"` e sem
+regras: num Android 10 ou 11 com a depuração USB, um `adb backup` levava a
+pasta da app, e em qualquer versão a cópia automática do Google levava-a para
+a nuvem — e lá dentro estão o cookie da sessão e a base no localStorage da
+WebView, com NIF, números de documento e movimentos. Ficou
+`allowBackup="false"` (APK 31.0) em vez de regras de exclusão: com conta, a
+app traz tudo do servidor ao entrar; sem conta, a cópia passa a ser a que o
+dono guarda nas Definições, quando quer. A passagem de um telemóvel para outro
+no Android 12+ (que o `allowBackup` não desliga) fica de propósito: é o dono
+que a faz, com os dois aparelhos na mão, e é por ela que quem usa sem conta
+leva a base consigo. Para a desligar também, era um
+`android:dataExtractionRules` com tudo excluído no `<device-transfer>`.
+
+## 2026-12-14 · «Mudar email» no back office deixa o email por confirmar (KAN-457)
+A ação «Mudar email» da ficha de uma pessoa mudava o email e dava-o logo por
+confirmado, sem fechar sessões nem avisar ninguém. Agora muda o email, põe
+`email_verified_at` a vazio, anula as ligações de repor ainda por usar (foram
+para o endereço antigo, e repor confirma o email), manda a ligação de
+confirmação para o email novo e um aviso para o antigo («O email da tua conta
+mudou», com a resposta como caminho para quem não pediu). O registo na
+auditoria diz se cada um foi enviado. As sessões ficam: a pessoa continua
+dentro, e a app pede a confirmação antes de continuar. Porquê: um email mudado
+e dado logo por confirmado tirava à pessoa a única forma de saber que a conta
+mudou de mãos.
+
+## 2026-12-14 · Sem listas de papéis, ninguém tem papel na equipa (KAN-377)
+Até aqui, um worker sem nenhuma das listas DISCORD_MASTER, DISCORD_ADMINS,
+DISCORD_DEVS e DISCORD_SUPORTE fazia de cada pessoa que chegasse ao bot um
+master (a ideia era que, numa instalação nova, o único a lá chegar seria quem
+a instalou). Um ambiente novo com a chave do Discord e sem as listas abria o
+back office a qualquer membro do servidor. Agora `papeisDe` fecha: sem listas,
+ninguém tem papel, o bot recusa e o /entrar não dá bilhete, e o worker deixa
+um aviso nos registos («nenhuma lista … configurada»). Para as provas no
+servidor local, e só fora de produção (com `ENV_NAME`), `wrangler dev --var
+EQUIPA_SEM_LISTAS:master` repõe o comportamento antigo. O CI não usa o back
+office, por isso não precisa de nada.
+
+## 2026-12-14 · Um travão conta e decide numa instrução só (KAN-466)
+A auditoria de segurança de 2026-12-10 mandou 40 tentativas de entrada em
+paralelo: as 40 foram avaliadas e nenhuma abriu o ticket de segurança, porque
+o rateLimit lia o contador e escrevia-o em dois passos, e o ticket só saía
+quando o contador dava exatamente o limite. Agora é um INSERT … ON CONFLICT DO
+UPDATE … RETURNING só (worker/src/lib/limites.js:rateLimit): das 40, passam 10
+e 30 levam 429, e a escrita que chega ao limite mais um abre o ticket, uma vez
+por janela.
+
+## 2026-12-14 · O travão por conta conta só as falhas, e o aparelho conhecido entra (KAN-456)
+Bastava saber o email de alguém para o deixar à porta da própria conta, sem
+fim: 30 palavras-passe erradas em 15 minutos, de qualquer lado, davam 429
+também ao dono com a palavra-passe certa. O travão por conta da entrada
+continua de 30 em 15 minutos, mas conta só as falhas: a tentativa ocupa um
+lugar antes de se conferir a palavra-passe (o passo é atómico, para uma rajada
+não passar), e a entrada certa devolve-o. Passado o limite, a palavra-passe
+certa só entra vinda de um aparelho onde esta conta já entrou: o cookie
+gi_aparelho, HttpOnly, Secure, SameSite=Lax, só no caminho /api/auth, assinado
+com um HMAC da PASS_PEPPER com o rótulo próprio «rendorium/aparelho/v1», preso
+à conta, válido um ano e renovado em cada entrada que dá certo (palavra-passe,
+Google, registo e repor), até 5 contas por aparelho. Um aparelho novo durante
+um ataque continua com o 429 e sai pelo «Esqueci-me da palavra-passe»: o repor
+confirmado deixa o cookie. Deixar entrar toda a gente com a palavra-passe
+certa tirava o travão à força bruta.
+
+## 2026-12-14 · Os emails de repor têm teto (KAN-453)
+Um só IP mandava dezenas de emails de repor a palavra-passe à mesma pessoa. O
+«Esqueci-me da palavra-passe» manda agora no máximo 3 emails por hora para a
+mesma conta, venham os pedidos de onde vierem (a chave é a conta, não o email
+escrito), e 50 por dia em todas as contas juntas (metade dos 100 por dia do
+Resend grátis, que também leva as confirmações do email e os avisos dos
+planeados). Passado um limite, a resposta é a mesma «Se esse email tiver
+conta…» e não sai nada; o primeiro pedido travado de cada janela abre um
+ticket de segurança. O travão da conta corre antes do do dia, para um pedido
+travado pela conta não gastar o teto de todos.
+
+## 2026-12-14 · Recusar os termos pede a palavra-passe (KAN-454)
+«Recusar e apagar a conta», no ecrã dos termos novos, apagava a conta sem a
+palavra-passe que o «Apagar a minha conta» das Definições exige: quem tivesse
+a sessão de outra pessoa por instantes apagava-lha por aqui. Agora pede o
+mesmo: escrever APAGAR e, numa conta com palavra-passe, a palavra-passe (as
+contas só Google e as de teste não têm o campo; o /api/me diz
+temPalavraPasse). A palavra-passe errada é 403 «A palavra-passe está errada.»
+(um 401 nesta rota a app lia como sessão caída), e conta no travão da
+palavra-passe (10 em 15 minutos). Só se recusa o que há para recusar: com os
+termos em vigor aceites, a recusa responde 400 e não apaga nada.
+
+## 2026-12-14 · O repor confirma o email (KAN-375)
+Abrir a ligação do repor prova que a pessoa recebe os emails do endereço, como
+a ligação de confirmar, mas o email ficava por confirmar, e ao fim de 7 dias o
+portão fechava a app a quem acabava de repor a palavra-passe. O repor
+confirmado preenche agora o email_verified_at no mesmo lote (uma conta já
+confirmada guarda a data que tinha).
+
+## 2026-12-14 · Mudar a palavra-passe anula os repor por usar (KAN-374)
+Uma ligação de repor pedida antes de mudar a palavra-passe nas Definições
+continuava a valer até ao fim da hora, e trocava-a outra vez. Mudar a
+palavra-passe marca agora como usadas as ligações de repor ainda por usar, no
+mesmo lote, como o repor e a entrada com Google já faziam.
+
+## 2026-12-14 · Proteger a conta não depende de a confirmar (KAN-373)
+Uma conta por confirmar há mais de 7 dias não conseguia terminar as outras
+sessões nem mudar a palavra-passe: o portão do email dava-lhes 403. Agora
+passa o portão para terminar a sessão nos outros aparelhos (DELETE
+/api/me/sessions) e para mudar a palavra-passe (POST /api/me/password), além
+do que já passava (api.js:PASSA_SEM_EMAIL): quem desconfia de que alguém lhe
+usa a conta fecha as portas sem ter de confirmar primeiro. O ecrã «Confirma o
+teu email» da app ainda não leva a essas ações; o servidor já as deixa.
+
+Nota de 2026-12-16: o ecrã leva a essas ações desde o KAN-537.
+
+## 2026-12-14 · A entrada e o repor fazem o mesmo trabalho com conta e sem ela (KAN-455)
+A auditoria de segurança de 2026-12-10 mediu a entrada e o repor: um email com
+conta demorava mais do que um sem conta, e isso dizia a qualquer pessoa se o
+email tinha conta no Rendorium. O Martinho decidiu «Só o que não se vê». O
+tempo da entrada e o do repor igualam-se: uma palavra-passe errada num email
+sem conta faz o mesmo trabalho que numa conta (o cálculo da palavra-passe e a
+escrita no travão: com conta na chave acct:<id>, sem conta na acctx:<SHA-256
+do email>, com o mesmo limite de 30 e a mesma frase passado ele), e o repor
+responde antes de procurar a conta, de escrever na base e de mandar o email
+(tudo isso num ctx.waitUntil, worker/src/rotas/auth.js:reporEmFundo). As
+mensagens à vista ficam como estavam: o registo responde 409 «Já existe uma
+conta com este email.» e a entrada numa conta só com Google diz «Esta conta
+entra com Google — usa esse botão.». As duas mensagens poupam trabalho a quem
+se engana, e o travão por IP já limita quem tenta muitas; trocar o registo por
+«Enviámos um email…» com um email ao dono ficou de fora. Um teste prende as
+duas mensagens (testes/seguranca-aparelho.test.js), para não mudarem sem outra
+decisão.
+
+## 2026-12-14 · A ligação do /test abre uma vez (KAN-376)
+A auditoria de segurança de 2026-12-10 mostrou que a ligação do /test servia
+quantas vezes se quisesse nos 10 minutos, e cada abertura criava mais uma
+sessão de 30 dias e mais um passe do aparelho; o 302 levava o token da sessão
+no endereço (/?entrar=<token>), onde ficava no histórico.
+
+A ligação passou a abrir uma vez: a primeira abertura marca-a no KV pelo hash
+da assinatura até ao fim da validade, e cada ligação leva um acaso assinado
+(&a=) para duas pedidas no mesmo instante não serem a mesma. A assinatura
+antiga, só sobre exp:dados, saiu (o /test da produção já assina todos os
+campos); as ligações sem o acaso continuam a valer. O 302 vai para
+«/?entrou=1» só com o cookie, e a app entra com ele. O passe de 30 dias e os
+10 minutos da ligação ficam como estavam (decisões de 2026-10-28 e
+2026-12-02).
+
+## 2026-12-14 · O ?entrar= só fora de produção, e pergunta antes de trocar de conta (KAN-465)
+A app aceitava qualquer ?entrar=<token> também em produção, sem perguntar: uma
+ligação mandada por outra pessoa punha a app na conta dela, e o que se
+escrevia a seguir ia para lá. O ?entrar=<token> ficou para as provas locais:
+só onde o /api/auth/config diz que não é produção, e com a sessão de outra
+conta aberta pergunta «Entrar como …?» antes de trocar. Em produção sai do
+endereço e mais nada.
+
+## 2026-12-14 · A porta do dev não diz a quem não entrou que ali há um ambiente de testes (KAN-372)
+As recusas do /t/entrar (sem pedaços, assinatura errada, expirada, já usada,
+pré-visualização, sem chave) diziam a quem não tinha sessão que ali havia um
+ambiente de testes. Agora são o 404 seco a quem não traz a sessão de
+teste. No dev,
+o run_worker_first passa também pelo worker os caminhos com um carácter
+codificado, que os assets serviam por trás da porta. O /versao.json fica
+aberto, como estava (decisão de 2026-10-28).
+
+## 2026-12-14 · O back office num host só dele (KAN-467)
+O back office vivia na origem da app (app.rendorium.com/equipa). A conferência
+da origem do KAN-447 (a Origin, o Sec-Fetch-Site, o cabeçalho
+X-Rendorium-Equipa e o JSON) trava um pedido de outro site, mas não um da
+própria origem: um script ou um formulário injetado numa página da app (um
+campo de um registo com HTML) corria uma ação de master com o cookie da equipa
+do Martinho, que é dono de casas e master no mesmo browser. A variante com
+JSON e o cabeçalho, mandada da app, mudava o email de uma conta (2 de 2
+tentativas da origem da app). O Martinho decidiu «Endereço próprio agora»: a
+única correção que não depende de nunca haver uma injeção na app é tirar o
+back office da origem dela.
+
+Agora vive em equipa.rendorium.com (produção) e equipa-dev.rendorium.com
+(dev), duas routes custom_domain do wrangler.toml, e o mesmo worker decide
+pelo host (a variável EQUIPA_HOST de cada ambiente;
+worker/src/equipa.js:portaDaEquipa). No host da app a API da equipa dá 404 sem
+redirecionamento, e um GET das páginas vai para o mesmo caminho no host da
+equipa; a raiz e o www fazem o mesmo. No host da equipa só há o back office: o
+«/» vai para o /equipa, o robots.txt fecha tudo e o resto é um 404. O cookie
+passou a __Host-gi_equipa (sem Domain, Path=/, Secure), preso ao host da
+equipa: um subdomínio vizinho não o pode pôr nem tapar. O SameSite fica Lax: o
+Strict não separa dois hosts do mesmo site e partia as ligações do Discord. No
+host da equipa só passa a origem dele: uma Origin de outro host é recusada, e
+um Sec-Fetch-Site same-site também, em qualquer método
+(worker/src/equipa.js:pedidoDeFora).
+
+As ligações (o /entrar e o /docs do bot, os avisos no Discord, o pedido da
+produção no kanban do dev) apontam para o host da equipa
+(worker/src/lib/endereco-unico.js:enderecoDaEquipa); o que o back office
+escreve para a app, como a confirmação de um email mudado e a ligação de
+teste, leva a origem da app (worker/src/lib/endereco-unico.js:origemDaApp). No
+dev, a passagem da app de teste para o back office
+(worker/src/equipa.js:entrarPelaSessaoDeTeste) já não põe o cookie: dá um
+bilhete de uso único, que a página do /equipa/entrar do host da equipa gasta
+sozinha (worker/src/equipa-vista.js:GUIAO_ENTRADA), e o rasto diz a conta de
+teste. A APK 32.0 abre o host da equipa de cada flavor dentro da WebView. Fica
+de fora o back office instalável (KAN-512), e o servidor local (ENV_NAME
+percurso) continua com o back office no host único.
+
+## 2026-12-14 · O perfil segue o gesto, não a partilha (KAN-463)
+Uma partilha numa ligação entra sem o outro aceitar nada, e com ela ia o
+perfil inteiro de quem a recebia para quem a fazia: bastava pedir uma ligação,
+vê-la aceite e partilhar uma casa qualquer para ler o NIF e o CC do outro. O
+Martinho escolheu «Com um gesto de B»: o perfil de X vai para Y quando Y
+recebeu de X uma casa, e para o dono de uma casa que X aceitou expressamente
+(aprovou uma divisão das quotas, entrou por pedido aceite, transferência ou
+grupo); numa partilha simples que X nunca aceitou, o dono vê só o nome. A
+partilha continua a entrar logo (a alternativa da partilha a pedido ficou de
+fora). Um gesto só conta se veio depois da última vez que a pessoa deixou a
+casa. Sem migração: o gesto das quotas guarda-se no audit_log.
+
+Quem perde: o dono de uma casa partilhada a quem o outro ainda não confirmou
+nada deixa de ter o NIF e o CC dele no contrato até ele confirmar uma divisão;
+os comproprietários que não são donos deixam de ver o perfil uns dos outros.
+Os textos dizem-no onde se confirma (a divisão das quotas, o pedido de
+partilha, o convite de um grupo, as notificações) e a Política de privacidade
+também; a versão dos termos não sobe, porque a mudança só tira dados a quem os
+via.
+
+## 2026-12-16 · A matriz de autorização (KAN-491)
+Nenhum teste provava, para todas as rotas, que a conta B não lê nem mexe nos
+objetos da conta A, nem que um colaborador só faz o que o cargo dele deixa: os
+testes eram por rota, escritos à mão, e uma rota nova podia nascer sem nenhum.
+A cadeia mais grave da auditoria de segurança de 2026-12-10 (KAN-255) começava
+num colaborador (KAN-462).
+
+O testes/seguranca-matriz.test.js lê as condições que decidem cada rota da API
+da app no próprio código (as de worker/src/rotas/, as de teste.js:rotasContasDeTeste,
+as de files.js e as /api/ do index.js) e exige, para cada uma, uma entrada em
+testes/lib/matriz-rotas.js: como se cria o objeto da conta A, o que recebe uma
+conta B sem relação, o que recebe um colaborador de A por cargo e, nas rotas do
+dev, o 404 em produção. Uma condição sem entrada chumba, e uma entrada que
+aponta para uma condição que já não existe também. Corre sobre o SQLite a
+sério (testes/lib/bd.js). Medido a 2026-12-16: 161 condições em 20 ficheiros
+(28 são guardas com o porquê), 117 rotas, 118 entradas; tirar de propósito a
+verificação do dono do GET de um anexo, do PUT e da proposta de uma casa, ou
+criar uma rota nova sem entrada, chumba o teste.
+
+A matriz cobre a API da app (/api/* fora de /api/equipa). Do back office prova
+só que nenhuma sessão da app (A, B, um colaborador, uma conta de teste) muda a
+resposta de nenhum caminho /api/equipa/… que o código cite: os papéis da
+equipa lá dentro são do KAN-508 e do KAN-509. O código esperado de cada recusa
+é o que a rota já devolvia (403 ou 404, e o 200 sem efeito de três rotas: o
+DELETE de um registo e o de um anexo que não se podem apagar, e o PUT da ordem
+dos modelos), e o que se prova sempre é que a base e o R2 ficam iguais. Os
+tickets de QA do dev são partilhados por quem testa (B lê, move e comenta os
+de A), como já dizia o testes/qa-servidor.test.js; só o DELETE de um
+comentário é de quem o escreveu.
+
+## 2026-12-16 · Cada cargo entra só no back office do seu ambiente (KAN-509)
+O back office do dev aceita o dev e o master; o de produção aceita o suporte,
+o admin e o master. Os cargos somam: entra quem tem pelo menos um cargo do
+ambiente, e a sessão leva todos os cargos da pessoa (um dev e suporte entra
+nos dois e, nos dois, vê o que os dois cargos veem). A regra vive numa função
+só, lib/papeis.js:papeisDoAmbiente (com entraNoAmbiente e recusaDoAmbiente),
+que recebe a lista de papéis e o env, e serve o /entrar do bot, o POST do
+/equipa/entrar, a passagem da sessão de teste do dev e cada pedido com sessão
+aberta (equipa.js:getEquipa, que fecha a sessão de um cargo que deixou de
+servir, com a linha equipa.sair na auditoria). Não sabe nada do Discord: serve
+também a entrada própria do KAN-514 e os outros comandos do bot (KAN-508). Um
+ENV_NAME que não é o dev nem vazio (o percurso do CI, o servidor local, os
+testes) aceita os quatro cargos, como antes.
+
+Porquê (Martinho, 2026-12-11, épico KAN-500): «o dev só entra no back office
+do dev; o suporte e o admin só no de produção; o master em tudo; quem tem o
+cargo de dev e outro entra nos dois». A 2026-12-15 decidiu que a sessão leva
+todos os cargos (e não só os do ambiente) e aceitou as perdas de quem tem um
+só cargo: o só-suporte deixa de ver, no dev, os pedidos das contas de teste,
+e o só-dev deixa de ver, na produção, os erros. O KAN-507, o KAN-504 e o
+KAN-501 cobrem-nas.
+
+## 2026-12-16 · O aceite de um ticket de segurança de produção chega ao dev (KAN-506)
+Com o dev fora da produção (KAN-509), um ticket de segurança de produção só o
+vê o admin (e o master). Quando o admin o aceita, a resolução proposta chega
+ao kanban do dev pelo scripts/kanban.mjs sincronizar, como os pedidos aceites:
+um cartão Tarefa, Alta, com as etiquetas seguranca e producao (origem_tipo
+'seguranca', sem migração: a coluna da 0028 é texto livre), com o limite,
+quantas janelas, a proposta por extenso, quem aceitou e quando, e o id curto
+do ticket. Tarefa e não Erro: o que se faz é a resolução decidida pelo admin
+(bloquear, subir um limite, contactar), não a correção de um defeito da app.
+
+Os emails e os IPs da proposta saem trocados por «[email: ver o ticket]» e
+«[IP: ver o ticket]» (lib/kanban.js:semDadosPessoais), e o cartão diz onde
+estão (node scripts/ticket.mjs listar --prod): os dados de quem bateu no
+limite ficam na produção. Um nome escrito à mão não se reconhece, por isso a
+ajuda do campo «Resolução proposta» diz que o texto vai ao kanban do dev
+(equipa-guiao.js:aceitarSeguranca). Um recusado nunca cria cartão; um recusado
+que já tinha cartão vai para Para depois, com um comentário, porque sai da
+fila sem se apagar o que se fez e volta sozinho a A fazer se o limite reabrir
+o ticket. Os tickets de segurança do dev ficam no back office do dev, sem
+cartão.
+
+## 2026-12-16 · O back office instala-se à parte (KAN-512)
+O back office ganhou manifest e ícones próprios, para se instalar como
+«Rendorium Equipa» ao lado da app (o resto do endereço próprio ficou feito no
+KAN-467). Duas escolhas:
+
+- Sem service worker. O Chrome de hoje instala sem ele (medido pelo
+  Page.getInstallabilityErrors no Chromium 1234: a lista vazia sem service
+  worker nenhum), o back office não funciona sem rede, e uma cache das páginas
+  deixava dados da equipa no aparelho.
+- O manifest e os ícones servem-se pelo worker
+  (equipa-instalavel.js:recursoInstalavel, com os bytes num módulo), e não pelos
+  ficheiros de web/: esses respondem em qualquer host, e o ícone do back office
+  ficava também no host da app; pelo worker, a porta da equipa já os prende ao
+  host da equipa. Mudam com o ambiente (o DEV no nome e no ícone), como a
+  identidade da app no dev. No iPhone, a página não sabe o ambiente, por isso o
+  dev instalado chama-se «Rendorium Equipa», sem DEV.
+
+## 2026-12-16 · A ficha só oferece adicionar anexos a quem pode (KAN-536)
+Desde o KAN-450 o servidor recusa a ficha de um colaborador sem «Adicionar
+fotos e documentos» quando ela traz fotos ou documentos novos da hipoteca
+(lib/escritas.js:recusaDosAnexosDaFicha). O ecrã ficou por acompanhar: o
+colaborador escolhia a foto, via «Foto adicionada.», gravava, e só no envio a
+ficha era recusada, com o que ele tinha mudado noutros campos. Agora o
+fileBlock das Fotos e o dos documentos de cada hipoteca saem sem o adicionar
+(componentes.js:fileBlock, a opção semAdicionar), e o que já lá está continua
+a ver-se e a abrir.
+
+A leitura da FINE pede também «Adicionar fotos e documentos»
+(fine.js:finePodeLer): o PDF lido fica anexado à hipoteca, e sem essa
+permissão o servidor recusava a ficha inteira. O remover de uma foto continua
+a aparecer a quem pode remover: o ecrã e o servidor já batiam certo.
+
+## 2026-12-16 · Os componentes escapam o texto que recebem (KAN-535)
+A ronda do KAN-462 escapou todos os valores de registos que entravam crus no
+HTML, mas o fold() e a legenda dos gráficos confiavam em quem os chamava. Agora
+escapam dentro o que recebem, como o ctKv: o fold() o título e o resumo, a
+legenda o valor e a percentagem; o id de um cartão da Visão geral e o type de
+um campo dos filtros passam pelo esc(), mesmo vindos do código. Das 12
+chamadas do fold(), duas escapavam antes de chamar (os Dados registais da
+ficha do imóvel e o NIF da ficha de uma pessoa) e deixaram de o fazer, senão
+saía «&amp;»; nenhuma passa marcação de propósito. Nada do que se vê mudou:
+16 capturas antes e depois, tiradas no mesmo dia e na mesma conta, sem um
+píxel diferente.
+
+Nota de 2026-12-16: a primeira varredura do Semgrep (KAN-477) achou mais um
+valor cru, o aumento anual das Definições no formulário do contrato, e o
+mesmo padrão no imposto do selo do crédito; os quatro sítios passaram pelo
+esc(), e o teste prende que nenhum ${dec(db.settings.…)} entra cru.
+
+## 2026-12-16 · O ecrã «Confirma o teu email» deixa proteger a conta (KAN-537)
+Desde o KAN-373 o servidor deixa uma conta por confirmar há mais de 7 dias
+terminar as outras sessões e mudar a palavra-passe, mas o ecrã tapava o
+caminho para as Definições › Segurança. O Martinho decidiu «Os dois botões»:
+quem desconfia de uma intrusão precisa dos dois, porque terminar as sessões
+não chega se o outro sabe a palavra-passe. Os botões abrem as janelas das
+Definições, sem código à parte; a palavra-passe só aparece a quem a tem.
+
+## 2026-12-16 · O Lab deixa uma conta de teste com o email por confirmar (KAN-537)
+O ecrã «Confirma o teu email» só aparece passados 7 dias, e as contas do /test
+nascem agora e sem palavra-passe: o Martinho não o conseguia testar no dev sem
+mexer na base. A regra dele (KAN-167) é que um teste que precisa de um cenário
+que não existe ganha um no Lab: o «Email por confirmar» recua a conta 8 dias
+e, se se quiser, dá-lhe uma palavra-passe.
+
+Até aqui, uma conta de teste nunca contava como tendo palavra-passe
+(rotas/conta.js:pedePalavraPasse), porque as de antes de 2026-09-04 (dd4d893)
+nasciam com um hash ao acaso que ninguém conhece. O
+.github/workflows/limpar-dev.yml, que se corre à mão e apaga todas as contas,
+correu pela última vez a 2026-09-03, por isso o dev ainda as pode ter. Agora
+só essas ficam de fora, reconhecidas pela forma do hash (48 algarismos
+hexadecimais, rotas/conta.js:PALAVRA_AO_ACASO), que nenhum hash de verdade
+tem; uma conta de teste com a palavra-passe que alguém lhe deu conta como
+qualquer outra, para o /api/me, apagar a conta, recusar os termos e mudar a
+palavra-passe. Uma com o hash ao acaso define uma palavra-passe sem dar a
+atual, como uma só Google; numa conta normal nada muda.
+
+## 2026-12-16 · O Semgrep CE no CI, com as regras no repositório (KAN-477)
+O gitleaks só procura segredos. O passo «Análise estática de segurança
+(Semgrep)» do testes.yml, logo a seguir a ele, corre o semgrep --test das
+regras e a varredura da árvore, e trava com qualquer achado e com uma regra
+que desiste de um ficheiro por tempo, que seria um verde falso.
+
+A imagem oficial vai fixada pela versão e pelo digest do índice das
+plataformas (semgrep/semgrep:1.188.0@sha256:6b97…80c8), como os binários do
+gitleaks e do actionlint, e não o pacote do PyPI, que só ficava fixo ao byte
+com o hash de cada dependência. O contentor corre sem rede, com o repositório
+só para leitura e sem métricas: nada de semgrep login nem de regras do
+registo, e o código não sai do runner.
+
+As regras vivem em .semgrep/: as da casa em casa/ (o valor de um registo cru
+no HTML, o XSS do KAN-462; o SQL da D1 montado com texto; o redirecionamento
+para um endereço do pedido; as mensagens sem origem; o código feito de
+texto) e sete do conjunto público em publicas/, copiadas sem alterações do
+semgrep-rules (commit bcee624), com a origem e a licença. Cada regra tem os
+seus casos, um que acusa e um que não, e o padrão do KAN-462 está lá tal como
+estava antes da correção. A primeira leitura deu 54 achados: um verdadeiro,
+o aumento anual das Definições cru no formulário do contrato (corrigido no
+KAN-535), e 53 falsos, calados pela forma da regra ou por uma exceção com o
+nome da função e a razão no cabeçalho da regra. Nenhum nosemgrep no código.
+Custa uns 40 s a varrer, mais o puxar da imagem.
+
+## 2026-12-16 · A equipa vê a conta só com a autorização da pessoa (KAN-528)
+
+A base do KAN-527 (a equipa a ver a conta como a pessoa, só de leitura). As decisões do Martinho, a 2026-12-16: «24 h ou 7 dias, com nome». Os prazos são 24 horas ou 7 dias, e a lista das vistas mostra quem viu, «Vista por Ana (equipa) a 12/12, 10:40».
+
+- **Autorizar de novo substitui, não prolonga.** Cada gesto é um consentimento para um prazo a contar desse momento, e é esse prazo que a pessoa lê («Autorizada até…»). Somar dava mais tempo do que ela escolheu e fazia de 24 horas por cima de 7 dias uma extensão. A vista da equipa aberta com a autorização anterior acaba também, e abre-se outra.
+- **O motivo de cada vista fica para a equipa.** A decisão foi «com nome»; o motivo é escrito pela equipa para o seu registo e pode citar coisas internas. A pessoa já sabe porque é que a equipa entrou, porque foi ela que pediu ajuda, e o motivo entra num pedido de acesso aos dados (artigo 15.º).
+- **A base legal é o consentimento** (artigo 6.º, n.º 1, alínea a)), revogável a qualquer momento ao remover a autorização. A execução do contrato não serve: ver a conta inteira não é necessário para responder a um pedido, e a equipa responde sem isso. A Política (ponto 5) diz o que a equipa já vê sem autorização (a ficha do back office: nome, email, termos, como entra, pedidos, ligações, contagens, última atividade, versão, serviços, limites) e que o conteúdo da app só com ela.
+- **Os dados que outra pessoa partilhou com quem autoriza** (um imóvel em compropriedade, por exemplo) veem-se pelo interesse legítimo de ajudar quem pediu (artigo 6.º, n.º 1, alínea f)), não pelo consentimento dela, que não é a titular: a equipa vê só o que a pessoa já vê na app, só para ler e só para responder ao pedido. Os dados de terceiros que a própria pessoa introduziu seguem o ponto 9 (subcontratação): a autorização é a instrução dela. As fontes estão em `.unlazy/working-12-16/folha-1.3/legal-fontes.md`.
+- **Um ano depois de a autorização acabar** (por fim do prazo ou por a remover) saem ela e as vistas: chega para a pessoa ver quem viu e para se demonstrar que só se entrou com autorização. A base desta conservação não é o consentimento (que já acabou): é o interesse legítimo, da pessoa e nosso (artigo 6.º, n.º 1, alínea f)), e o dever de demonstrar o consentimento (artigo 7.º, n.º 1). Saem logo com a conta; nas cópias de segurança, a regra geral do ponto 7.
+- **A Política foi revista por um verificador independente** (`.unlazy/working-12-16/folha-1.3/verificacao-legal.md`), com os achados 1–4, 6, 8 e 9 aplicados; o 5 (o que a vista só de leitura tem de cumprir) é condição do KAN-527.
+- **A `TERMS_VERSION` não mudou**, como no ponto 13 do KAN-214 e na ligação do calendário do KAN-227: a Política descreve uma coisa que a própria pessoa liga, e não muda o que se faz com os dados de quem não a liga.
+- **Remover não pergunta.** Não se perde nada, e autorizar de novo é um toque.
+- **A cópia em Definições › Importar e cópias não leva a autorização nem as vistas**, como não leva o rasto: é uma cópia dos dados da app para repor, e estas linhas vivem só no servidor e veem-se inteiras na Ajuda.
+
+## 2026-12-16 · A equipa entra com chave de acesso, por convite do master (KAN-514)
+
+O back office deixa de depender do Discord para saber quem entra: cada pessoa
+entra com uma chave de acesso (passkey) do aparelho, criada pela ligação de um
+convite do master, e os cargos vivem na base (equipa_membros), mudados só pelo
+master na secção Equipa. Sem página de criar conta: ninguém se convida a si
+próprio. A chave é descobrível e pede a verificação da pessoa (residentKey e
+userVerification required), sem atestação (a confiança vem do convite, não do
+fabricante), com o RP ID do host da equipa. A verificação é da
+@simplewebauthn/server (fixada à versão e ao byte, carregada com import() só nas
+rotas das chaves); o cliente do browser é escrito à mão, duas chamadas e quatro
+conversões, sem o pacote do browser. O Discord continua a entrar até ao KAN-516,
+e o que é novo não lhe pergunta nada.
+
+## 2026-12-16 · Os desafios das chaves de acesso vivem na D1, não no KV (KAN-514)
+
+O prompt dizia KV. Os desafios vão para a D1 (equipa_desafios) pela mesma razão
+que levou o bilhete do /entrar para lá (equipa.js:criarBilhete): o KV demora a
+concordar entre regiões, e o pedido das opções e o da resposta podem cair em
+sítios diferentes; e só a D1 gasta um desafio de forma atómica (UPDATE … WHERE
+usado_at IS NULL), o que torna o uso único verdadeiro. Poupa ainda o teto de mil
+escritas por dia do KV. Cada desafio tem 32 bytes, 5 minutos e um fim (entrada,
+registo, recuperação, chave), e o de registo vai preso ao membro e ao convite.
+
+## 2026-12-16 · A recuperação do master vai para um endereço fixo e não remove as chaves (KAN-514)
+
+Quem perde todas as chaves de acesso e é master recupera por email: um endereço
+fixo, guardado no segredo EQUIPA_RECUPERACAO_EMAIL(_DEV) e nunca no repositório,
+que é público. O pedido não leva nome nem endereço, para ninguém escolher para
+onde vai, e a resposta é sempre a mesma frase, para não dizer se há segredo ou
+master. A ligação vale 30 minutos, serve uma vez e cria uma chave nova para o
+master mais antigo (o dono que fez o arranque). As chaves antigas ficam: remover
+sozinho dava a quem lesse o email o poder de tirar as chaves ao dono. Os outros
+recuperam com um convite novo do master. Enquanto a ligação está viva, um novo
+pedido não manda outra nem a apaga (senão quem carregasse em «Perdi» estragava
+a que o master tem aberta), e a resposta sai antes do trabalho, para o tempo
+também não dizer nada. Um pedido por hora por IP e seis por dia protegem a
+caixa do master e a conta do Resend que a app usa.
+
+## 2026-12-16 · A sessão de chave é revista na base em cada pedido (KAN-514)
+
+As sessões do Discord reveem os cargos de 15 em 15 minutos, porque perguntar ao
+Discord custa. A sessão de chave relê o membro e a chave na base em cada pedido
+(uma leitura por chave primária, sem escrita): remover um membro ou uma chave
+fecha as sessões dele no pedido seguinte, e mudar os cargos muda-os já
+(equipa.papeis no rasto). O último master conta-se na mesma instrução SQL que
+muda os cargos ou remove, para dois pedidos ao mesmo tempo não deixarem a equipa
+sem master. Com a base em baixo, a sessão não vale nesse pedido (e fica, para
+voltar quando a base responder): não se sabe se o membro ainda existe. A
+sessão do Discord de quem tem membro segue a base da mesma forma, para a
+remoção e os cargos mudados no back office valerem nas duas entradas.
+
+## 2026-12-16 · Os limites da entrada com chave não trancam a equipa (KAN-514)
+
+Um teto global às entradas deixava qualquer um, de vários IPs, pôr a equipa
+inteira fora numa hora. Os limites da entrada são por IP (eqip:); de todos fica
+só um alarme às recusas (eqg:, 300 numa hora abrem o ticket de segurança sem
+trancar) e um teto largo à tabela dos desafios (eqdes:, 5000 numa hora), que a
+trabalhar não se atinge.
+
+## 2026-12-16 · A vista só de leitura da equipa (KAN-527)
+
+- **Recarregar acaba a vista.** Decisão do condutor: é o mais estrito, e o
+  registo fica certo. Fechada a janela, a vista não fica a contar até aos 30
+  minutos.
+- **A sessão de leitura vive na D1 (migração 0042), não no KV.**
+  - O «Sair» e o remover cortam no mesmo instante.
+  - O bilhete gasta-se num UPDATE atómico.
+  - Uma consulta por pedido dá a sessão e o estado da autorização.
+- **O cookie de leitura só vale com o cabeçalho do id da vista.** Com Path=/,
+  sem esta regra, sequestrava a app normal de quem é da equipa no mesmo
+  browser. Com ela:
+  - um formulário, um sendBeacon ou um `<img>` nunca agem como a conta vista;
+  - os anexos vão por `fetch`, que leva o cabeçalho.
+- **A janela da vista vive só em memória.** É o caminho mais curto para as
+  duas regras dos dados locais: nada da pessoa da equipa se lê nem se escreve,
+  e ao sair não fica nada da conta vista.
+- **O save desfaz-se só logo a seguir a um toque.** Desfazer cada save fazia a
+  app gravar outra vez ao pintar (a marca do sino), sem fim, e a página
+  rebentava.
+- **A linha `conta.ver` leva os ids e o motivo; a `conta.pedir` leva o id do
+  pedido e o motivo** (KAN-527-7, 2026-12-17). Substitui a decisão de
+  2026-12-16, «só os ids», que deixou de ter razão: desde a re-verificação
+  de 2026-12-17, estas linhas saem da `audit_log` com a conta e com a poda
+  do ano.
+  - O motivo é texto da equipa, escrito ao pedir para ver a conta.
+  - A pessoa lê-o no pedido e no email antes de autorizar, e o «Ver a
+    conta» usa-o sem o pedir de novo.
+  - A poda (lib/autorizacao-equipa.js:podarAutorizacoes) aceita o
+    `'pedido <id>'` antigo e o `'pedido <id> · <motivo>'` novo.
+  - O assunto do pedido é texto da pessoa e continua fora do rasto.
+  - Uma autorização de antes da 0044, sem motivo, ainda o pede no «Ver a
+    conta».
+- **As linhas `conta.ver` e `conta.ver.sair` saem da `audit_log` com a conta
+  e com a poda do ano** (2026-12-17, a re-verificação de segurança). A
+  Política (ponto 7) promete que a lista de quem viu sai logo com a conta e
+  se apaga um ano depois de a autorização acabar; só ids também é a lista.
+  Cumpre-se a promessa publicada, sem mudar o texto. As outras ações da
+  `audit_log` seguem como estavam.
+- **A vista não leva nada para o aparelho**: nem descargas, nem partilha, nem
+  a ponte da APK. Uma exportação inteira num toque, ou os lembretes da conta
+  vista no telemóvel de quem vê, não são «só ler». Os botões ficam à vista,
+  para a vista ser a da pessoa.
+- **O rasto, o consentimento e o Lab ficam fora da vista** na guarda central,
+  com qualquer método: são da pessoa ou escrevem. Não se confia no cliente
+  para não os chamar.
+
+## 2026-12-16 · O «Email por confirmar» é um modelo de dados, não um botão da pílula (KAN-537)
+
+Decisão do Martinho: «O botão email por confirmar não deve
+estar no pill. Deve ser um modelo de dados». O efeito é o mesmo (o ecrã
+«Confirma o teu email», com ou sem «Mudar a palavra-passe»); o caminho é Lab ›
+Modelos de dados › «Email por confirmar». Porque o modelo troca os dados como
+todos os outros, leva os do «Vazio». A palavra-passe pede-se na hora, no «Usar»,
+e nunca se guarda no modelo. É de base (nasce a toda a gente), porque substitui
+um botão que toda a equipa tinha e serve qualquer ticket do ecrã do email. A rota
+POST /api/teste/email-por-confirmar saiu.
+
+## 2026-12-17 · As pesquisas não guardam histórico no browser (KAN-543)
+
+Pedido do Martinho, no back office › Pessoas: as barras de pesquisa
+sugeriam o que já se tinha escrito. É o preenchimento automático do
+browser, e mostrava os emails das pessoas procuradas antes. Não há um
+autocompletar nosso que se perca, por isso todos os campos de pesquisa e de
+filtro levam `autocomplete="off"`.
+
+## 2026-12-17 · A vista da equipa é um ensaio (KAN-527)
+
+O Martinho, no KAN-527-1 e no KAN-527-2: quem vê a conta deve poder
+«adicionar de forma não persistente» imóveis, movimentos e o resto, para
+testar de ponta a ponta; a pessoa não vê essas alterações. Antes, o save
+da vista desfazia-se logo a seguir a um toque e dizia «Só leitura», mas o
+aviso de sucesso da app já tinha saído: «Imóvel adicionado.» e o imóvel
+não aparecia.
+- «Não persistente» quer dizer: nem no servidor, nem no aparelho, nem
+  depois de sair. Fica na janela, o tempo da vista.
+- O que só o servidor faz (convidar, partilhar, mudar o email…) continua
+  recusado e diz porquê: fingi-lo dava a ideia de que funcionou.
+- A guarda do servidor não muda: recusa todas as escritas da sessão de
+  leitura. O ensaio é só do cliente.
+- Os anexos do ensaio ficam em memória, à vista na janela: recusá-los
+  partia o teste precisamente nos formulários que mais pedidos dão.
+- Sem «Repor» nesta ronda: não cabe a 384px sem cortar a hora.
+
+## 2026-12-17 · A autorização da equipa passa a ser por pedido (KAN-528, KAN-527)
+
+Decisão do Martinho: «Por pedido, até 7 dias (Recomendado)». A equipa pede
+num pedido de ajuda, só o suporte e o master (no dev, só o master); a pessoa
+recebe na app e por email e autoriza ou recusa no pedido; vale enquanto o
+pedido estiver aberto, até 7 dias a contar de autorizar; concluir o pedido
+acaba com ela e fecha as vistas; reabrir não a traz; pede-se de novo depois
+de acabar ou ser recusada. A autorização geral da Ajuda (24 horas ou 7 dias)
+saiu, e a 0043 acabou as que ainda valiam. Porque por pedido: a finalidade do
+consentimento fica presa ao que a pessoa pediu (artigo 6.º, n.º 1, alínea a),
+e artigo 7.º do RGPD) e a autorização não sobrevive ao pedido. TERMS_VERSION
+não sobe: a finalidade, o fundamento e a conservação são os mesmos, mudou
+como se dá e quando acaba, e a pessoa vê o texto inteiro no próprio pedido
+antes de autorizar (a mesma razão da decisão do KAN-528 de 2026-12-16).
+
+## 2026-12-17 · A Política diz quando mudou, sem pedir nova aceitação (KAN-528)
+
+O verificador legal independente da autorização por pedido: a TERMS_VERSION
+não sobe (a finalidade, o fundamento, quem vê e a conservação são os mesmos,
+e o tratamento ficou mais estreito), mas quem relê a Política tem de ver que
+mudou (WP260 rev.01, pontos 29 a 31). Por isso a data de cima deixa de ser só a
+da chave: «Em vigor desde 28/11/2026. Última alteração: 17/12/2026.», com o
+que mudou numa frase (web/legal.js, ALTERADA e O_QUE_MUDOU).
+- A VERSION continua a ser a chave da aceitação; a ALTERADA é só o que se lê,
+  e aparece quando é depois da VERSION.
+- Uma mudança do texto que não pede nova aceitação sobe a ALTERADA e troca o
+  O_QUE_MUDOU. Uma que pede sobe a VERSION, e a linha da alteração desaparece.
+- A ALTERADA diz o dia da mudança no dev. Se o promove for noutro dia, passa a
+  ser o dia do promove, que é quando o texto chega a quem o lê.
+
+## 2026-12-17 · Os detalhes do cartão têm a moldura das janelas (KAN-541)
+
+O Martinho, no KAN-541: os detalhes de um cartão no kanban deviam ter o
+aspeto das janelas da app, como o ⋯ das opções. Antes, eram um painel ao
+lado no computador e o ecrã inteiro no telemóvel, sem véu, sem barra, sem
+pé, com o X no cimo e o raio do .card.
+- Agora são a mesma moldura do kbJanela: a folha de baixo abaixo dos 520px,
+  com a barra, o arrastar e os dois tamanhos, e a janela centrada acima.
+- Não são um modal. Um modal tapava o aviso, e o Anular com ele, debaixo do
+  ::backdrop, e o ⋯ e o Editar não podiam abrir por cima no mesmo
+  dialog#dialogo. O cartão é o dialog#kbCartao, aberto com o show(), com o
+  véu no ::before do #kbPainel.
+- A barra de decidir passou para o pé, por cima do «Fechar».
+- No computador, a janela tem 600px de largura, contra os 480 das outras:
+  a tabela dos campos, as subtarefas e os anexos apertavam-se a 480.
+
+## 2026-12-17 · Um pedido toma-se, decide-se e só depois se conclui (KAN-545, KAN-527)
+
+Decisão do Martinho: «O primeiro passo de um pedido deve ser tomá-lo. Depois
+aceito ou recuso. Depois posso, ou não, pedir para ver a app e só no final
+concluo o pedido». No KAN-545, ele concluiu um pedido sem o aceitar, e a app
+continuou a dizer «Recebido».
+- **O caminho de um pedido de uma pessoa:** Tomar → Aceitar ou Recusar →
+  (Pedir para ver a conta) → Concluir.
+- **Quem garante a ordem é o servidor** (equipa-api.js:foraDeOrdem). O
+  guião só a mostra.
+- **Por tomar:** aceitar, recusar, responder, pedir para ver a conta e
+  concluir dão 409 «Toma o pedido primeiro».
+- **Só quem tomou o pedido aceita ou recusa.**
+- **Tomado e por decidir:** responder passa, para perguntar o que falta para
+  decidir. O estado não muda e o pedido continua «Recebido». Concluir e
+  pedir para ver a conta não passam.
+- **Concluir só um pedido aceite.** Recusar conclui, com a justificação.
+- **As corridas:** cada UPDATE repete a condição que se leu, como o
+  atribuir, e a mensagem do fio também a repete. Uma recusa não deixa uma
+  resposta solta.
+- **Fora da regra:** as notas, o tomar e o largar, o reabrir e a categoria
+  não contam. Os erros e os tickets de segurança seguem as regras deles, e
+  os pedidos antigos não se migram.
+- **Aceite, a pessoa vê «Em resolução», mas o estado da base não muda ao
+  aceitar.** O rotas/tickets.js:estadoParaAPessoa dá `resolucao` a um
+  pedido aceite que na base está `criado`, e o selo do back office
+  (equipa-guiao.js:estadoVisto) diz o mesmo. Escrever `resolucao` ao aceitar
+  movia o cartão do kanban para Auto Tests (lib/kanban.js:estadoDoPedido) e
+  mudava o que o `scripts/ticket.mjs comecar` quer dizer.
+- **O motivo de ver a conta escreve-se ao pedir** (KAN-527-7), e a pessoa
+  lê-o no pedido, no sino e no email antes de autorizar.
+- **A guarda de concluir conta as linhas mudadas com `>= 1`.** Na D1, o
+  `changes` conta também a linha que o gatilho da 0043 muda. Com `=== 1`,
+  concluir ou recusar com uma autorização aberta dava 409, mas concluía.
+
+## 2026-12-17 · Os avisos no telemóvel vão pelo Firebase, só com o sim (KAN-527)
+
+Decisão do Martinho: «Push pelo firebase. No futuro, quero mais notificações
+por aí» (KAN-527-6).
+- **Um canal geral no servidor** (lib/push.js:notificar), com textos fixos por
+  tipo. O primeiro é o pedido da equipa para ver a conta.
+- **O telemóvel regista-se só depois do «Ativar»** e com as notificações
+  ligadas. A revisão legal mostrou que registar na Google sem o pedido é
+  aceder ao aparelho sem consentimento (ePrivacy, art. 5.º da Lei 41/2004).
+- **Desligar e sair largam o registo no Rendorium e na Google.** Desligar as
+  notificações no Android só as escondia, e a Google guardava o identificador.
+- **Mensagens só de dados, presas à sessão que registou o aparelho.** No ecrã
+  bloqueado, só «Tens um aviso novo». Tocar abre só com o bilhete de uso
+  único.
+- **Um projeto Firebase com as duas apps Android** (produção e dev), sem
+  Google Analytics.
+- **A Política mudou sem pedir nova aceitação.** Nos pontos 3 a 7 e 11 entram:
+  - a Google LLC nos Estados Unidos, com o Data Privacy Framework;
+  - quanto tempo a Google guarda o identificador;
+  - um dia por aviso;
+  - o motivo dos pedidos da equipa.
+  Só quem diz que sim é afetado, e a janela diz-lho antes. O fundamento é a
+  execução do contrato, a pedido da pessoa, e o aviso não leva dados de
+  terceiros.
+- **As revisões de segurança e legal estão aplicadas.** A da segurança fez
+  prender o aviso à sessão, o bilhete, o ecrã bloqueado, os textos fixos e o
+  404 só com o `UNREGISTERED`.
+- **O dev tem o seu segredo.** Pode ter o `FCM_CONTA_DE_SERVICO_DEV`, para não
+  usar a chave da produção em código não promovido.
+
+## 2026-12-17 · As notificações dizem o estado verdadeiro e o porquê de uma falha (KAN-527-13)
+O KAN-527-13 voltou dos Human Tests: o cartão dizia «Ligados», mas a tabela
+`push_aparelhos` do dev estava vazia, e o `wrangler tail` não viu nenhum
+`POST /api/push/aparelho`. O «Ligados» só queria dizer «disse sim e o Android
+deixa»; o `register()` da Google falhava calado (o Task deitado fora), e uma
+falha prendia o registo até o processo morrer.
+- **«Ligadas» só com o registo feito no servidor.** Antes, «A ligar…»; numa
+  falha, «Não deu para ligar», com «Tentar outra vez».
+- **A APK diz porquê.** Não há telemóvel do lado de cá: cada passo do registo
+  fica num código fixo, e a página relata cada falha nova ao `/api/reports`,
+  com a mensagem da Google limpa (sem o FID, os cookies, a chave nem o token).
+- **O nome é «Notificações»**, a pedido do Martinho («Em vez de "avisos no
+  telemóvel", diz notificações»).
+- **A janela já não fala do Firebase nem da Google** («O user não precisa de
+  saber disso. Vai na privacidade e está bom»). Liga à Política de
+  Privacidade, onde estão a Google LLC, os Estados Unidos e os prazos, para o
+  sim continuar informado. A Política só mudou o nome e o caminho
+  «Definições › Notificações»: o TERMS_VERSION e o ALTERADA ficam.
+
+## 2026-12-17 · O cartão do kanban abre na janela de um ticket da pílula (KAN-541)
+Na primeira volta do KAN-541 o cartão aberto ganhou a moldura das janelas do
+kanban. O Martinho comentou: «Não tem o mesmo aspeto. É mais parecido, mas
+deve ser igual aos tickets do pill». Medido lado a lado, a moldura parecida
+tinha outro cabeçalho (uma linha pequena com o tipo e a chave, o título grande
+em duas linhas, só o ⋯), outro corpo (campos numa lista, títulos dos blocos em
+maiúsculas), outro pé (Comentar, Adiar, Enviar e Fechar) e contorno e véu
+diferentes.
+
+Ficou assim: tocar num cartão abre a própria janela de um ticket da pílula,
+pela ponte `window.QA_JANELA` da camada do back office
+(equipa-qa.js:qaAbrirCartao). Não há uma segunda cópia do HTML nem do CSS: o
+que a pílula mudar, o cartão muda.
+- O que só o kanban faz entra na janela no sítio da pílula: um ⋯ no
+  cabeçalho, ao lado das setas (Editar, Mover para…, Adicionar subtarefa,
+  Detalhes do cartão, Ligações, Anexos, Histórico, Copiar a ligação,
+  Remover), e «Editar» ao lado do «Remover» dos meus comentários.
+- Os cartões que a lista da pílula não traz (Produção) abrem com o item feito
+  do detalhe do kanban.
+- Os de pedidos, que a pílula só mostra para ler, levam no back office os
+  comentários, a origem e, no pé, o Comentar e as decisões (KAN-138).
+
+Porque não a outra via (o mesmo HTML e as mesmas classes no kanban): é a que a
+primeira volta tentou, e ficou «parecida». Duas cópias desencontram-se na
+primeira mudança de uma delas.

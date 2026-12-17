@@ -124,42 +124,51 @@ describe('a coluna vazia (13ec02d1)', () => {
 });
 
 describe('o cartão aberto (38fb3759)', () => {
-  test('o ⋯ no cimo, ao lado do fechar, e só com o cartão chegado', () => {
-    const { ctx } = quadroDeProva(true);
-    const cab = ctx.kbPainelCabHtml(cartao('KAN-77', 'a-fazer', 2), 'KAN-77');
-    assert.match(cab, /<button type="button" class="btn sm ghost so-icone kb-p-mais" aria-label="Opções de KAN-77" aria-haspopup="dialog" data-acao="kbMenuPainel" data-arg="KAN-77">[^]*<\/button><button type="button" class="btn sm ghost so-icone kb-p-fechar"/);
-    assert.doesNotMatch(ctx.kbPainelCabHtml(null, 'KAN-77'), /kb-p-mais/, 'à espera, só o fechar');
-  });
-
-  test('Mover para e Copiar a ligação numa só linha; Editar e Remover fora do corpo; o título logo a seguir ao cimo', () => {
-    for (const master of [true, false]) {
-      const { ctx } = quadroDeProva(master);
-      const h = ctx.kbPainelHtml(PAINEL(), false);
-      const acoes = /<div class="kb-p-acoes">([^]*?)<\/div>/.exec(h)[1];
-      assert.deepEqual([...acoes.matchAll(/data-acao="(\w+)"/g)].map((m) => m[1]), ['kbMoverPara', 'kbCopiar']);
-      assert.match(acoes, /data-ic="kbMover"[^]*Mover para…[^]*data-ic="kbCopiar"[^]*Copiar a ligação/, 'cada um com o ícone');
-      assert.doesNotMatch(h, /data-acao="kb(?:Editar|Remover)"/, 'nem Editar nem Remover no painel (master: ' + master + ')');
-      assert.match(h, /<div class="kb-p-corpo"><h2 class="kb-p-tit" id="kbPainelTit"/);
-    }
-    assert.match(CSS_KANBAN, /\.kb-p-acoes\{display:flex;gap:8px\}/, 'a linha não parte');
-    assert.match(CSS_KANBAN, /\.kb-p-acoes \.btn\{flex:1 1 0;/, 'e as duas com o mesmo peso');
-  });
-
-  test('o ⋯ do painel: Editar e, só ao master, Remover a vermelho; cada um com o ícone', () => {
+  /* O cartão abre na janela de um ticket da pílula (KAN-541): o que só o
+     kanban faz num cartão vive no ⋯ do cabeçalho dela (kbMaisDoCartaoHtml),
+     que abre esta lista. */
+  test('o ⋯ do cartão: Editar, Mover para…, Adicionar subtarefa, as listas dele, Copiar a ligação e, só ao master, Remover a vermelho', () => {
     const m = quadroDeProva(true);
     m.ctx.kbDetalhe = PAINEL();
+    m.ctx.kbDetalhe.ligacoes = [{ id: 'l1' }];
     m.ctx.kbMenuPainel('KAN-77');
     const j = m.janelas.pop();
-    assert.equal(j.titulo, 'KAN-77 · Título de KAN-77', 'a chave e o título, sem partir entre os dois');
+    assert.equal(j.titulo, 'KAN-77\u00a0· Título de KAN-77', 'a chave e o título, sem partir entre os dois');
     assert.deepEqual(opcoes(j.corpo), [
       { acao: 'kbEditar', perigo: false, icone: 'kbEditar', texto: 'Editar' },
+      { acao: 'kbMoverPara', perigo: false, icone: 'kbMover', texto: 'Mover para…' },
+      { acao: 'kbNovoSub', perigo: false, icone: 'mais', texto: 'Adicionar subtarefa' },
+      { acao: 'kbVer', perigo: false, icone: 'kbAbrirCartao', texto: 'Detalhes do cartão' },
+      { acao: 'kbVer', perigo: false, icone: 'kbLigacao', texto: 'Ligações 1' },
+      { acao: 'kbVer', perigo: false, icone: 'kbAnexo', texto: 'Anexos' },
+      { acao: 'kbVer', perigo: false, icone: 'kbHistorico', texto: 'Histórico' },
+      { acao: 'kbCopiar', perigo: false, icone: 'kbCopiar', texto: 'Copiar a ligação' },
       { acao: 'kbRemover', perigo: true, icone: 'kbRemover', texto: 'Remover' },
     ]);
     const s = quadroDeProva(false);
-    s.ctx.kbDetalhe = PAINEL();
+    s.ctx.kbDetalhe = PAINEL({ tipo: 'subtarefa' });
     s.ctx.kbMenuPainel('KAN-77');
-    assert.deepEqual(opcoes(s.janelas.pop().corpo).map((o) => o.texto), ['Editar'], 'o suporte não remove');
+    const so = opcoes(s.janelas.pop().corpo).map((o) => o.texto);
+    assert.ok(!so.includes('Remover'), 'o suporte não remove');
+    assert.ok(!so.includes('Adicionar subtarefa'), 'numa subtarefa não se adicionam subtarefas');
     assert.equal(typeof m.ctx.ACOES.kbMenuPainel, 'function', 'a ação existe');
+    assert.equal(typeof m.ctx.ICONES.kbHistorico, 'string', 'o ícone do histórico existe');
+  });
+
+  test('cada lista do ⋯ abre no sítio dele, com «Voltar» para o ⋯; o histórico conta as mudanças', () => {
+    const { ctx, janelas } = quadroDeProva(true);
+    ctx.kbDetalhe = PAINEL();
+    ctx.kbDetalhe.historico = [{ at: 1, autor: { nome: 'Rita' }, campo: 'titulo', antes: 'a', depois: 'b' }];
+    for (const [vista, titulo] of [['detalhes', 'Detalhes de KAN-77'], ['ligacoes', 'Ligações de KAN-77'], ['anexos', 'Anexos de KAN-77'], ['historico', 'Histórico de KAN-77']]) {
+      ctx.ACOES.kbVer({ arg: vista, arg2: 'KAN-77' });
+      const j = janelas.pop();
+      assert.equal(j.titulo, titulo);
+      assert.deepEqual(Array.from(j.opcoes.voltar), ['kbMenuPainel', 'KAN-77'], 'volta ao ⋯');
+    }
+    ctx.kbVer('historico', 'KAN-77');
+    assert.match(janelas.pop().corpo, /1 mudança[^]*Rita/);
+    ctx.kbVer('nada', 'KAN-77');
+    assert.equal(janelas.length, 0, 'uma lista que não existe não abre nada');
   });
 });
 

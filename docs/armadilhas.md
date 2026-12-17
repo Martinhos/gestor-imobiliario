@@ -85,7 +85,12 @@ O token de deploy (conta inteira: workers, D1, KV, R2, DNS) vive só no
 GitHub Actions e NUNCA entra no runtime de um worker. O worker recebe
 tokens dedicados e mínimos (CF_EMAIL_TOKEN para o Email Routing,
 CF_ANALYTICS_TOKEN só de leitura). Já houve um fallback que publicava o
-token de deploy no worker — não voltar a isso.
+token de deploy no worker — não voltar a isso. Nos workflows, o token de
+deploy vai só no `env:` dos passos que falam com a Cloudflare (trazer e
+guardar o estado do terraform, o terraform, as migrações, a publicação, o
+recuo e o limpar-dev), nunca no `env:` do workflow nem no de um job: aí
+todos os passos o leem, incluindo as ações de terceiros e o build do Gradle
+(testes/seguranca-entrega.test.js).
 
 ## Bots separados, chave partilhada
 Produção e dev têm aplicações Discord distintas (o endpoint das
@@ -158,16 +163,20 @@ ser gravado (`linkFiles`), e aí o anexo passa a seguir a regra dele. Não
 «corrigir» o ramo `rk === ''` para cair em file.view: era assim, e mostrava
 os CC digitalizados a quem só marca visitas. Pela mesma razão, o filtro do
 `linkFiles` depende de quem grava (o `estrito` que os chamadores passam
-como `!!acesso.collab`): dono e comproprietário movem os anexos deles, os
-soltos e qualquer anexo já nesta casa — é assim que os anexos antigos sem
-kind ganham kind ao regravar o registo, incluindo os que o OUTRO
-comproprietário carregou; um colaborador só move os dele, os soltos, ou os
-já presos a ESTE registo pelo tuplo completo (casa, kind, id), o mesmo que
+como `!!acesso.collab`): dono e comproprietário movem os anexos que eles
+próprios carregaram e qualquer anexo já nesta casa — é assim que os anexos
+antigos sem kind ganham kind ao regravar o registo, incluindo os que o OUTRO
+comproprietário carregou; um colaborador só move os dele e os já presos a
+ESTE registo pelo tuplo completo (casa, kind, id), o mesmo que
 `regraDosAnexos` compara. Comparar só (casa, id) não chega: os ids de
 registo são do cliente e repetem-se entre kinds — um tx com o id da ficha
 do inquilino (ou o da casa, que qualquer colaborador conhece) re-etiquetava
-o CC (ou o documento da hipoteca) para um kind que o cargo lê. E juntar
-anexos a um registo exige file.add (`regraDosAnexos`), mesmo quando o anexo
+o CC (ou o documento da hipoteca) para um kind que o cargo lê. Um anexo
+solto só se prende pela mão de quem o carregou (files.js:linkFiles), e um
+anexo de outra casa só sai de lá pela mão de quem o carregou e ainda chega a
+ela (acesso.js:chegaACasaSQL). E juntar anexos a um registo, ou fotos e
+documentos de hipoteca à ficha de um imóvel, exige file.add
+(`regraDosAnexos`, escritas.js:recusaDosAnexosDaFicha), mesmo quando o anexo
 foi carregado solto, sem `?casa=`.
 
 ## Confirmar um planeado alheio não é reescrevê-lo
@@ -638,6 +647,18 @@ web/entrar/google.html). A entrada com o Google também não se usa no dev: a po
 que são @rendorium.com, e a entrada com o Google recusa esses endereços. Prova-se no servidor local com uma ponte
 Android falsa, injetada antes de a página carregar, e em produção depois do promove.
 
+## A janela da pílula no back office e o Esc de uma janela do kanban por cima
+A janela de um cartão é uma `.qa-camada` (não está no top layer); as janelas
+do kanban que abrem por cima dela (o ⋯, o Editar, as listas) são
+`dialog#dialogo` com `showModal()` (top layer). O Esc chega primeiro ao
+ouvinte da camada, que fechava a janela do cartão em vez do dialog: a camada
+não trata o Esc quando há um `dialog:modal` aberto
+(equipa-qa.js:qaDialogoPorCima). E a página trancava-se duas vezes (o
+`html.qa-trava` da camada e o `eq-trava` do kbJanela, cada um a guardar o
+scroll do outro): o kbJanela não tranca quando a camada já trancou
+(equipa-kanban-janela.js:kbPaginaDaPilula), e fecha-se já, sem animar, antes
+de a janela do cartão abrir (kbJanelaJaFechada).
+
 ## Medir dentro do render prende o scroll
 Ler uma medida (getBoundingClientRect, offsetWidth, o abasAssentar das abas da área) obriga o browser a fazer o layout
 naquele instante. Nos Movimentos, o render põe a moldura com o #txLista vazio e só o «depois» o enche: medido antes
@@ -717,6 +738,13 @@ do calendário (teste.js:passaSemSessao com rotas/calendario.js:CAMINHO_RE, GET 
 testes/porta-dev.test.js dos dois lados (passa o caminho certo; não passam outro método, outro sufixo, outro tamanho,
 maiúsculas, «..»).
 
+## O run_worker_first casa com o caminho por descodificar
+As regras do run_worker_first comparam-se com o caminho como chega, ainda codificado, e só depois os assets o
+descodificam. No dev, o /index.htm%6c não casava com o "/*.html", os assets serviam-no como /index.html e o tratamento
+de HTML respondia 307 para «/», à frente da porta. A lista do dev tem por isso o "/*%*": qualquer caminho da raiz com
+um carácter codificado passa pelo worker. Uma regra nova que conte com a extensão tem de contar também com ela escrita
+em %xx.
+
 ## Um touchmove que cancela faz o browser esperar
 Um ouvinte de touchmove com passive:false no documento faz o browser esperar pela linha principal antes de cada
 rolagem que começa debaixo dele. O puxar para atualizar só o pendura com a página no topo (cloud/puxar.js:puxOuvir), e
@@ -740,3 +768,277 @@ O script tem um `__name` que só devolve a função e dá às renomeadas o nome 
 `testes/guias-pesquisa-cliente.test.js` dá-lhe as funções como o esbuild as deixa e corre-o (a reprodução é à mão: a
 bateria do CI corre sem dependências, e um `import 'esbuild'` num teste parte o CI). Um código novo que se sirva pelo
 `.toString()` faz o mesmo, e prova-se no wrangler dev, não só no Node.
+
+## O dec() não escapa, e o ctKv já escapa
+`dec(x)` só troca o ponto pela vírgula: um texto com `"` ou `<` sai igual. Num `value="…"` ou num texto, é
+`esc(dec(x))`. O testes/seguranca-xss.test.js falha se um `value="${…}"` de web/app ou web/cloud não passar pelo
+`esc()`.
+
+O `ctKv` já escapa: passar-lhe `esc(x)` escapa duas vezes (o `&amp;` aparece no ecrã), e o teste falha. HTML de
+propósito vai pelo `ctKvHtml`, e a chamada nova entra na lista revista do teste, com a razão.
+
+## O anexo solto é de quem o carregou, o preso segue a casa
+Um anexo (a linha em `files`) tem duas vidas. Solto (`house_id` NULL: subiu antes de o registo que o refere chegar ao
+servidor), só quem o carregou o lê, troca, apaga e prende (files.js:acessoAoAnexo). Preso a uma casa, decide a casa,
+para toda a gente — quem o carregou incluído: sem acesso a ela (acesso.js:acessoACasa) não o lê, não o troca, não o
+apaga, não o renomeia nem o leva para uma casa sua. Numa casa apagada fica só com o criador dela, para o «Anular» a
+trazer inteira.
+
+Por isso, cada caminho que tira a alguém o acesso a uma casa passa ao dono os anexos que essa pessoa lá carregou
+(acesso.js:anexosAoDono): o colaborador removido ou que sai, a casa que sai da lista dele, a ligação cortada, a
+partilha tirada e as saídas de um grupo (todas acabam em conexoes.js:fecharQuotasDeQuemSaiu), as duas saídas pela
+ficha do imóvel (casas.js:sairComoColaborador, casas.js:sairDaCasaUmaVez) e a casa que volta do «Anular» sem as
+partilhas nem os cargos (escritas.js:casaGravada). Um caminho novo que tire o acesso chama o `anexosAoDono` no fim do
+lote, depois das linhas que o tiram: a instrução só passa os de quem já não chega à casa, e decide-o pela mesma
+pergunta do `acessoACasa` escrita em SQL (acesso.js:chegaACasaSQL). Uma porta nova no `acessoACasa` entra também no
+`chegaACasaSQL` — o testes/seguranca-anexos-acesso.test.js compara os dois em todas as portas. O que passa conta no
+espaço do dono (500 MB); se o passar, nada se apaga e tudo continua a abrir, mas os envios novos do dono são recusados
+até ele libertar espaço.
+
+## O teto de espaço confere-se na instrução que grava
+O teto de cada conta (files.js:TETO_POR_CONTA) não se confere com uma soma lida antes do INSERT: envios em paralelo da
+mesma conta liam todos a mesma soma e passavam todos. O INSERT da linha do anexo é a reserva do espaço — `INSERT …
+SELECT … WHERE (soma dos outros) + tamanho <= teto` —, a D1 corre as escritas uma a uma, e `meta.changes` diz se
+entrou. Só depois se escreve no R2; se o R2 falhar, a reserva larga-se (a linha nova sai, a de um anexo que já existia
+volta a ser a de antes). O mesmo INSERT não pisa a linha de outra conta com o mesmo id (`ON CONFLICT … WHERE
+files.owner_id = excluded.owner_id`), e a recusa relê para distinguir o 409 do 413.
+
+## As ações vão presas por SHA, e o wrangler é o do lock
+Cada `uses:` dos workflows leva o SHA de 40 hex do commit e a versão num comentário (`uses: actions/checkout@<sha> #
+v7.0.1`): uma etiqueta move-se, um SHA não, e o repositório é público. O Dependabot sabe subir esta forma (muda o SHA
+e o comentário juntos). Para mudar de versão à mão: `gh api repos/<dono>/<repo>/git/ref/tags/<etiqueta>` dá o objeto
+da etiqueta; se for do tipo `tag` (anotada), `gh api repos/<dono>/<repo>/git/tags/<sha>` dá o commit. O wrangler dos
+workflows é o do `package-lock.json`: um passo `npm ci` antes do primeiro `npx wrangler`, e nunca `npx
+wrangler@<versão>`, que vai buscar ao registo a versão do dia e as dependências dela sem lock
+(testes/seguranca-entrega.test.js).
+
+## O estado do terraform não vem do repositório
+O `terraform/terraform.tfstate` vive no R2 (`gestor-imobiliario-infra`): o deploy trá-lo de lá e é o único sítio de
+onde se lê. Nenhum workflow o lê do checkout (testes/seguranca-entrega.test.js): quem precisar de um id de um recurso
+pergunta à API da Cloudflare pelo nome (como o limpar-dev) ou corre o `terraform output` depois do passo que traz o
+estado.
+
+## O back office só aceita escritas do próprio back office
+A API da equipa (`/api/equipa/*`) vive de um cookie (SameSite=Lax), e o Lax deixa passar pedidos de outro subdomínio
+do mesmo site e formulários da própria origem. Por isso, antes de qualquer rota (equipa.js:pedidoDeFora e
+equipa.js:escritaSemCliente, chamadas no index.js):
+
+- um `Origin` que não seja o do worker dá 403, em qualquer método;
+- numa escrita, um `Sec-Fetch-Site` que não seja `same-origin` nem `none` dá 403;
+- uma escrita sem o cabeçalho `X-Rendorium-Equipa: 1` dá 403 («Este pedido não veio do back office.»). Um formulário
+  não o consegue mandar, e um fetch de fora precisaria de um preflight que o worker nunca autoriza;
+- uma escrita com corpo tem de ser `application/json`, menos os três envios de ficheiro (PUT dos anexos de um cartão,
+  da imagem e dos anexos de um ticket de QA).
+
+Quem escreve um cliente novo do back office passa pelo `pedir` do guião (equipa-guiao.js), que junta o cabeçalho, ou
+pelo `qaOpcoes` da pílula (equipa-qa.js). Um `fetch` solto numa escrita dá 403. O `/api/equipa/sair` não pede o
+cabeçalho (só apaga a sessão de quem o chama), mas o `Origin` vale lá também.
+
+O POST de /equipa/entrar chega com `Origin: null`: a página é servida com `Referrer-Policy: no-referrer`, e com essa
+política o browser manda `Origin: null` no POST do formulário. Esta rota aceita o `null` e decide pelo
+`Sec-Fetch-Site` (só `same-origin` ou sem cabeçalho). Continua a ser um formulário sem JavaScript (a página tem a CSP
+estrita), e o segredo é o bilhete de uso único: um pedido de fora nunca chega a gastá-lo.
+
+## Texto de fora nos avisos do Discord
+O Discord lê markdown na descrição, nos campos e no título de um embed. O texto que vem de quem usa a app (a mensagem
+de um relato, o «Onde», o assunto e o corpo de um pedido, o nome) passa por `textoSemMarkdown` (notify.js), que escapa
+cada carácter de markdown com uma barra, o «://» incluído, para um endereço solto não virar ligação. As mensagens de
+erro vão em `blocoDeCodigo`, que troca as crases do texto por «ˋ» (U+02CB) para o bloco não fechar a meio. Os rodapés
+(`footer.text`) não leem markdown e ficam como estão.
+
+## Um travão é um passo só
+Contar e decidir num travão é uma instrução só na D1 (worker/src/lib/limites.js:rateLimit, um `INSERT … ON CONFLICT DO
+UPDATE … WHERE … RETURNING`). Ler o contador e escrevê-lo em dois passos deixa uma rajada ler o mesmo número em todos
+os pedidos e passar toda. O contador para no limite mais um: a escrita que lá chega é a primeira recusa da janela, e
+só ela abre o ticket de segurança.
+
+## O que diz se um email tem conta
+Uma rota sem sessão que recebe um email faz o mesmo trabalho com conta e sem ela até à resposta: as mesmas escritas e
+o mesmo cálculo antes de responder, e o que só se faz com conta (gravar, mandar emails, relatar) depois da resposta,
+num ctx.waitUntil (worker/src/rotas/auth.js:reporEmFundo).
+
+## O wrangler dev só vê um host
+O wrangler dev reescreve o host de cada pedido para a primeira route do wrangler.toml (app.rendorium.com, sem porta,
+em http): o Host que o browser manda não chega ao request.url. Por isso o servidor local não distingue o host da app
+do da equipa, e o EQUIPA_HOST do [vars] mandava o /equipa local para o equipa.rendorium.com a sério. O servidor local
+(ENV_NAME percurso) ignora a variável (worker/src/lib/endereco-unico.js:hostDaEquipa) e serve o back office no host
+único, como antes. Para provar os dois hosts, serve-se o worker em processo, num servidor https de Node, com o Host no
+URL; o browser precisa do --host-resolver-rules e do --ignore-certificate-errors, e só em https o Chromium guarda um
+cookie __Host-/Secure (o --unsafely-treat-insecure-origin-as-secure não chega).
+
+## Os ficheiros estáticos respondem em todos os hosts
+Em produção os ficheiros de web/ respondem antes do worker (o run_worker_first só tem o «/» e o manifesto), também no
+equipa.rendorium.com. Lá não fazem nada: a API da app dá 404 nesse host (worker/src/equipa.js:portaDaEquipa), por isso
+uma página da app aberta no host da equipa não lê dados nem sessões. Uma página HTML nova em web/ que mostre conteúdo
+vindo de fora sem a API é a exceção a rever: correria na origem do back office.
+
+## Uma rota nova chumba sem entrada na matriz
+Cada condição que decide uma rota da API da app (o `path === …`, o `seg[N] === …`, o `method === …` em
+worker/src/rotas/, nas rotas de teste.js:rotasContasDeTeste, nos handlers do files.js e nas /api/ do index.js) tem de
+ter uma entrada em testes/lib/matriz-rotas.js (MATRIZ), ou uma linha em GUARDAS quando não é uma rota (um prefixo, um
+travão, um serviço desligado). Sem ela, o testes/seguranca-matriz.test.js chumba e diz a chave a pôr no `onde`. A
+entrada diz como se cria o objeto da conta A, o que recebe uma conta B sem relação (e o retrato da base e do R2 tem de
+ficar igual), o que recebe um colaborador de A por cargo e, nas rotas do dev, o 404 em produção. Mudar o texto de uma
+condição, nem que seja um espaço, também obriga a corrigir o `onde`: a entrada que aponta para uma condição que já não
+existe chumba. Um ficheiro novo em worker/src/rotas/ é lido sozinho; se for só do back office (/api/equipa/…), vai para
+ROTAS_SO_DO_BACK_OFFICE, com o porquê.
+
+## O fs.cpSync mata o node nesta máquina
+Num script de prova, copiar uma pasta do repositório (web/, worker/, testes/) com o fs.cpSync({recursive:true}) mata o
+node com 0xC0000409 (o código 127 no Git Bash), sem mensagem nenhuma: o «á» do caminho. Copia-se ficheiro a ficheiro
+(readdirSync e copyFileSync).
+
+## O headless shell não sabe instalar
+O headless shell do Playwright (chromium_headless_shell-1234) não tem o gestor de instalação: o
+Page.getInstallabilityErrors dá a lista vazia para qualquer página, mesmo sem manifest. A instalabilidade prova-se no
+Chromium inteiro (chromium-1234/chrome-win64/chrome.exe) em --headless=new, num contexto persistente (num contexto normal
+do Playwright acusa in-incognito).
+
+## O Semgrep CE não segue um valor de uma função para outra
+A versão grátis do Semgrep só olha para dentro de cada função: um registo passado a uma função que o escreve cru (a forma
+do ctKv no KAN-462, `<b>${v}</b>`) não se vê. As regras da casa (.semgrep/casa/) apanham as formas locais (value="…", um id
+ou um data-click, o dec(), o innerHTML); o resto continua a ser dos testes de XSS (testes/seguranca-xss.test.js) e da
+revisão.
+
+## O Semgrep lê «?.5» como encadeamento opcional
+O analisador de JavaScript do Semgrep tropeça num número sem o zero depois de um «?» (`a<2?.5:b`): lê o «?.» como
+encadeamento opcional e deixa o ficheiro «lido em parte», sem acusar o resto. Escreve-se `0.5` (o web/app/graficos.js
+tinha um, corrigido no KAN-477).
+
+## Uma exceção numa regra do Semgrep vai com um caso
+Calar um falso alarme do Semgrep faz-se na regra (.semgrep/casa/), pela forma ou pelo nome da função com a razão no
+cabeçalho, nunca com um nosemgrep no código: o testes/seguranca-semgrep.test.js chumba um nosemgrep. A exceção leva um
+caso `ok:` no .js ao lado da regra, e o semgrep --test do CI chumba se ela calar um caso `ruleid:` que lá esteja.
+
+## Uma PWA instalada não recebe as ligações de outra app no Android 12+
+
+Instalada pelo Chrome ou pelo Samsung Internet, uma PWA é uma WebAPK, com intent filters para o scope dela. As WebAPK não são apps verificadas (o assetlinks.json não as pode listar: a chave é do servidor que as cria), e no Android 12+ um web intent genérico só vai para uma app aprovada para o domínio. Por isso um `startActivity` com o URL vai para o browser predefinido, e não para a PWA. Só a abre quem a pessoa aprovou à mão (*Definições › Apps › <PWA> › Abrir por predefinição › Abrir ligações suportadas*), ou o próprio browser: o Chrome abre a WebAPK dele quando o intent lhe chega. O `setPackage` para a WebAPK salta a aprovação, e não se usa com um endereço que leva uma credencial: a APK não consegue verificar a assinatura da WebAPK (a do Samsung nem é pública), e qualquer app pode declarar o host. Foi o KAN-512 (APK 33.0, MainActivity.abrirNaAppDaEquipa).
+
+A PWA do Samsung Internet nem com a aprovação à mão: aparece em *Aplicações*, mas sem «Abrir por predefinição», e o Samsung Internet não lhe passa o endereço (abre-o num separador). Abre-se pelo nome (setClassName), e só depois de o `getInstallSourceInfo(pacote).getInitiatingPackageName()` dizer que foi o Samsung Internet a instalá-la, com o certificado conferido. O iniciador é o único sinal que nenhuma app muda: o instalador de registo muda-se, e o de origem é declarado. Uma APK descarregada pelo browser não passa, porque quem inicia a instalação é o instalador do Android. Foi o KAN-512-2 (APK 34.0, MainActivity.instaladaPeloSamsungInternet).
+
+## O wrangler dev reescreve o host, e a chave de acesso assina com o verdadeiro
+
+O servidor local muda o host de cada pedido para a primeira route
+(app.rendorium.com), e o browser assina a chave de acesso com a origem que vê
+(http://localhost:8792). Sem nada, o RP ID saía app.rendorium.com e o browser
+recusava com SecurityError («Este endereço não pode usar chaves de acesso.»). No
+percurso, o RP ID e a origem vêm da variável EQUIPA_ORIGEM_LOCAL (--var
+EQUIPA_ORIGEM_LOCAL:http://localhost:<porta>), aceite só se for um localhost em
+http (equipa-chaves.js:rpDe). Em produção e no dev a variável não conta.
+
+## A @simplewebauthn/server codifica um desafio em texto como UTF-8
+
+Dar ao generateRegistrationOptions (ou ao de entrada) o desafio já em base64url
+como texto faz a biblioteca codificá-lo outra vez, e o challenge do clientDataJSON
+deixa de bater com o que se guardou. Passa-se o Uint8Array dos bytes
+(equipa-chaves.js:bytesDeB64), e a biblioteca devolve-o em base64url. O contador
+que recua lança um erro com «counter» na mensagem: é por aí que se escreve o
+equipa.chave.clone no rasto.
+
+## A vista só de leitura e o servidor local
+
+- O `wrangler dev` reescreve o host de cada pedido para a primeira route
+  (`app.rendorium.com`), e com ele a Origin.
+- O bilhete fica preso a esse host. A ligação que o back office devolve vai
+  para o `EQUIPA_ORIGEM_LOCAL` quando o ENV_NAME é `percurso`, a mesma
+  variável das chaves de acesso.
+- A prova precisa de `--var EQUIPA_ORIGEM_LOCAL:http://localhost:<porta>` e de
+  abrir o browser em `localhost`, não em `127.0.0.1`.
+
+## Os anexos na vista da equipa e o 403
+
+A camada da nuvem dos anexos (`cloud/anexos.js:subirAnexo`) lê um 403 como
+«não subiu» e diz «Fica neste aparelho; tentamos de novo.». Na vista, isso
+é falso nas duas metades. Por isso o `fetch` da vista
+(`web/app/leitura.js`) rejeita as escritas em `/api/files/` como uma falta
+de rede, sem as mandar: a nuvem cala-se nesse caminho e o anexo fica na
+memória da janela. Uma rota nova de escrita de anexos, fora de
+`/api/files/`, precisa da mesma regra.
+
+## A ponte da APK pode não se deixar tirar
+
+O WebView injeta a `window.Android`.
+
+- O `leitura.js` tenta tirá-la. Se ela ficar, cala cada método.
+- Cada função da app que descarrega, partilha ou grava pela APK pergunta
+  também `soLeituraSemFicheiro()`.
+- Uma função nova que leve dados para o aparelho tem de perguntar o mesmo.
+
+## Os testes que fingem o Discord e o cache das verificações
+
+O `equipa.js` lembra, por isolate (`verificadas`), o token de uma sessão já
+revista. Um teste que reutiliza o mesmo token não volta a perguntar ao
+Discord: cada teste usa um token novo.
+
+## Uma app antiga numa janela da vista
+
+O service worker de quem é da equipa ainda tem a versão anterior, sem o
+`leitura.js`. A app:
+
+- não manda o cabeçalho, e por isso abre a conta própria de quem é da equipa,
+  nunca a da pessoa;
+- não há fuga, só uma vista que não funciona até a app atualizar.
+
+## Um cabeçalho preso numa caixa que rola com enchimento em cima
+
+Um `position: sticky; top: 0` dentro de uma caixa que rola prende-se abaixo
+do enchimento de cima da caixa, e o que rola vê-se nessa faixa, por cima do
+cabeçalho (a Política e os Termos, KAN-544). O espaço de cima, e o
+`--inset-top`, vão no próprio cabeçalho, com fundo, e a caixa fica sem
+enchimento em cima (estilos.css:.cw-doc-topo). Também serve o cabeçalho
+cobrir o enchimento com `top` negativo, como o `.tf-barra`
+(testes/documento-cabecalho.test.js).
+
+## Uma barra presa mais estreita do que a fila que desliza por baixo
+Uma fila que desliza de lado e encosta às bordas do ecrã com margem negativa
+(`.aj-tutoriais`, `.mov-tot`) passa também por baixo das barras presas da
+página. Uma barra presa que só ocupa a largura do conteúdo deixa os cartões à
+vista nos 16px de cada lado dela (KAN-547). A barra leva a mesma margem
+negativa da fila, e o enchimento devolve o conteúdo ao sítio
+(estilos.css:.def-voltar, testes/ajuda-voltar-preso.test.js). Os utilitários
+`u-m-…` e `u-p-…` pesam (2,1,0): a regra que os corrige leva `#raiz#raiz` e
+mais uma classe.
+
+## O token do FCM é coisa do passado
+Desde o firebase-messaging 25.1.0, o `getToken()`, o `deleteToken()` e o
+`onNewToken()` estão obsoletos, e o `message.token` da API v1 também. Usa-se
+o FID: `FirebaseMessaging.getInstance().register()` e `unregister()`, o
+`onRegistered(fid)` e o `message.fid`, com
+`firebase_messaging_installation_id_enabled` no manifesto. Apagar o FID na
+Google é o `FirebaseInstallations.getInstance().delete()`, que vem com o
+messaging.
+
+## O register() do FCM falha calado
+O `FirebaseMessaging.getInstance().register()` devolve um `Task<Void>`: uma
+recusa da Google (a chave da API restrita ou errada, a app que não é do
+projeto, a Firebase Installations API desligada, sem rede) chega como Task
+falhada, nunca como exceção, e o `onRegistered` nunca é chamado. Um
+`try/catch` à volta não apanha nada. Ouve-se o Task até ao fim
+(`addOnFailureListener`), e o `FirebaseInstallations.getInstance().getId()`
+também, porque é ele que diz porque a Installations recusou
+(Push.java:pedirRegisto). O mesmo para o `unregister()` e o `delete()`: são
+assíncronos, e um `register()` pedido logo a seguir a um `delete()` que ainda
+corre fica com um FID que a Google apaga (Push.java:largar espera pelos dois,
+com `Tasks.await`, fora da thread principal).
+
+## O Firebase não arranca sozinho, e não pode arrancar antes do sim
+Sem `google-services.json` nem o plugin, o `FirebaseApp` inicia-se à mão, só
+com os quatro valores do flavor. Iniciar antes do sim já cria o FID na
+Google, por isso a APK só o inicia com o sim, ou com um registo por largar.
+
+## O SDK junta permissões ao manifesto
+O firebase-messaging junta `INTERNET`, `ACCESS_NETWORK_STATE`, `WAKE_LOCK`,
+`com.google.android.c2dm.permission.RECEIVE`, `POST_NOTIFICATIONS` e o
+`AD_ID`. O nosso manifesto tira o `AD_ID` com `tools:node="remove"`
+(testes/apk-push.test.js). As do SDK só se veem no manifesto final do Gradle.
+
+## O logout tem de largar o aparelho antes de a sessão sair
+O api.js larga os aparelhos da sessão (lib/push.js:largarAparelhosDaSessao)
+antes do rotasAuth, pelo hash dos tokens do pedido. Mexer na ordem deixa o
+telemóvel a receber os avisos da conta anterior. Por isso a APK também
+confere a sessão de cada aviso antes de o mostrar.
+
+## Um 404 do FCM nem sempre é um aparelho morto
+Só o `UNREGISTERED`, no topo ou nos `details`, apaga o aparelho. Um projeto
+mal configurado também dá 404, e não pode apagar os aparelhos todos.
+

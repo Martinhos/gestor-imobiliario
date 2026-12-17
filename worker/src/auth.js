@@ -1,6 +1,8 @@
 // Autenticação: hash de palavras-passe (PBKDF2 via WebCrypto, com pimenta
 // opcional) e sessões em KV.
 
+import { CABECALHO_LEITURA, sessaoDeLeitura } from './lib/sessao-leitura.js';
+
 export const SESSION_TTL = 60 * 60 * 24 * 30; // 30 dias
 
 /* 100 mil iterações é o máximo que o PBKDF2 dos Workers aceita (o valor que
@@ -199,6 +201,11 @@ export function sessionCookie(token, expire = false) {
 
 const TOKEN_RE = /^[a-f0-9]{64}$/;
 
+/* O cabeçalho que a app manda em cada pedido da vista só de leitura da
+   equipa (KAN-527), com o id da vista: sem ele, o cookie de leitura não conta
+   (getSessionUser, lib/sessao-leitura.js). */
+export { CABECALHO_LEITURA };
+
 // Extrai o token do pedido: primeiro o cabeçalho Bearer, senão o cookie
 // gi_session. Só aceita 64 hexadecimais; tudo o resto devolve null.
 // Recebe: request — o Request recebido, de onde se leem os cabeçalhos.
@@ -246,6 +253,16 @@ export function tokensDoPedido(request) {
    sess_epoch, terms_version, created_at, email_verified_at) com o token que
    serviu anexado. */
 export async function getSessionUser(env, request) {
+  /* A vista só de leitura da equipa (KAN-527, leitura.js): com o cabeçalho
+     dela, a sessão é só a do cookie de leitura — nunca o Bearer nem o
+     gi_session de quem é da equipa, que pode estar no mesmo browser. E só
+     na /api/: fora dela (as páginas, a porta do dev, o /equipa) o cabeçalho
+     não é ninguém, e a identidade da conta vista não existe. */
+  if (request.headers.has(CABECALHO_LEITURA)) {
+    let naApi = false;
+    try { naApi = new URL(request.url).pathname.startsWith('/api/'); } catch (e) { naApi = false; }
+    return naApi ? sessaoDeLeitura(env, request) : null;
+  }
   for (const token of tokensDoPedido(request)) {
     const u = await sessaoDe(env, token);
     if (u) return u;
@@ -276,4 +293,136 @@ async function sessaoDe(env, token) {
   // sessões de antes da última revogação deixam de valer
   if ((user.sess_epoch || 0) !== (epoch || 0)) return null;
   return { ...user, token };
+}
+
+/* ---------------------- o cookie do aparelho (KAN-456) ---------------------- */
+
+/* Um aparelho onde uma conta já entrou guarda o cookie gi_aparelho: passado o
+   limite das falhas por conta (rotas/auth.js), a palavra-passe certa só entra
+   vinda de um aparelho conhecido, e quem sabe o email de alguém já não o
+   deixa à porta no aparelho de sempre. Cada entrada do cookie é
+   «<emitido em base 36>.<HMAC-SHA256 em base64url>», com o HMAC de
+   «<id da conta>|<emitido>» — sem o id nem o email em claro. A chave do HMAC
+   é a PASS_PEPPER passada por um HMAC com o rótulo ROTULO_DO_APARELHO
+   (separação de domínio: nada assinado aqui serve para outra coisa). Sem
+   PASS_PEPPER não há cookie (nada o assina) e a entrada fica como era. Até
+   APARELHO_MAX contas por aparelho (um computador partilhado), a mais
+   recente à frente. Só vai nas rotas da entrada (Path=/api/auth). */
+export const APARELHO_COOKIE = 'gi_aparelho';
+// A validade: um ano, renovada em cada entrada que dá certo (e conferida no servidor, não só no Max-Age).
+export const APARELHO_TTL = 365 * 86400;
+const APARELHO_MAX = 5;
+const ROTULO_DO_APARELHO = 'rendorium/aparelho/v1';
+const ENTRADA_RE = /^([0-9a-z]{1,11})\.([A-Za-z0-9_-]{43})$/;
+
+// Bytes para base64url, sem «=».
+// Recebe: buf — ArrayBuffer ou typed array.
+// Devolve: o texto.
+function b64url(buf) {
+  return toB64(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+// Inverso de b64url.
+// Recebe: s — o texto em base64url.
+// Devolve: Uint8Array.
+function deB64url(s) {
+  const b = String(s).replace(/-/g, '+').replace(/_/g, '/');
+  return fromB64(b + '='.repeat((4 - (b.length % 4)) % 4));
+}
+
+/* A chave que assina o cookie do aparelho: HMAC(PASS_PEPPER, rótulo).
+   Recebe: env — o ambiente do worker (PASS_PEPPER).
+   Devolve: promessa da CryptoKey (HMAC-SHA256, sign e verify), ou de null
+   sem PASS_PEPPER. */
+async function chaveDoAparelho(env) {
+  const pimenta = String((env && env.PASS_PEPPER) || '');
+  if (!pimenta) return null;
+  const k0 = await crypto.subtle.importKey('raw', enc.encode(pimenta), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const derivada = await crypto.subtle.sign('HMAC', k0, enc.encode(ROTULO_DO_APARELHO));
+  return crypto.subtle.importKey('raw', derivada, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+
+// As entradas do cookie do aparelho que o pedido traz, com o formato certo.
+// Recebe: request — o Request.
+// Devolve: array de textos (no máximo APARELHO_MAX).
+function entradasDoAparelho(request) {
+  const m = (request.headers.get('Cookie') || '').match(/(?:^|;\s*)gi_aparelho=([^;]*)/);
+  if (!m) return [];
+  return m[1].split('~').filter((e) => ENTRADA_RE.test(e)).slice(0, APARELHO_MAX);
+}
+
+/* Se uma entrada do cookie é desta conta e ainda vale (a comparação do HMAC
+   é a do crypto.subtle.verify, em tempo constante).
+   Recebe: chave — a de chaveDoAparelho; userId — a conta; entrada — o texto;
+   agora — ms de época.
+   Devolve: promessa de booleano. */
+async function entradaVale(chave, userId, entrada, agora) {
+  const m = ENTRADA_RE.exec(entrada);
+  if (!m) return false;
+  const emitido = parseInt(m[1], 36);
+  if (!(emitido > 0) || emitido + APARELHO_TTL * 1000 < agora || emitido > agora + 60000) return false;
+  try {
+    return await crypto.subtle.verify('HMAC', chave, deB64url(m[2]), enc.encode(String(userId) + '|' + m[1]));
+  } catch (e) {
+    return false;
+  }
+}
+
+/* Se o pedido vem de um aparelho onde esta conta já entrou: alguma entrada
+   do cookie gi_aparelho é dela e ainda vale. Confere todas, mesmo depois de
+   achar uma (o tempo não diz qual era). Nunca lança.
+   Recebe: env — o ambiente do worker (PASS_PEPPER); request — o pedido;
+   userId — a conta ('' para nenhuma: dá false com o mesmo trabalho).
+   Devolve: promessa de booleano (false sem PASS_PEPPER). */
+export async function aparelhoConhecido(env, request, userId) {
+  try {
+    const chave = await chaveDoAparelho(env);
+    if (!chave) return false;
+    const agora = Date.now();
+    let sim = false;
+    for (const e of entradasDoAparelho(request)) if (await entradaVale(chave, userId, e, agora)) sim = true;
+    return sim && !!userId;
+  } catch (e) {
+    return false;
+  }
+}
+
+/* O Set-Cookie do aparelho para uma entrada que deu certo: a entrada desta
+   conta à frente, emitida agora, e as das outras contas que o aparelho já
+   trazia e ainda valem, até APARELHO_MAX. Nunca lança.
+   Recebe: env — o ambiente do worker (PASS_PEPPER); request — o pedido (o
+   cookie que já lá estava); userId — a conta que entrou; agora (opcional) —
+   o instante de emissão, em ms (Date.now() por omissão).
+   Devolve: promessa do valor do cabeçalho Set-Cookie, ou de null sem
+   PASS_PEPPER. */
+export async function cookieDoAparelho(env, request, userId, agora) {
+  try {
+    const chave = await chaveDoAparelho(env);
+    if (!chave) return null;
+    const t = agora == null ? Date.now() : agora;
+    const emitido = t.toString(36);
+    const mac = await crypto.subtle.sign('HMAC', chave, enc.encode(String(userId) + '|' + emitido));
+    const lista = [emitido + '.' + b64url(mac)];
+    const hoje = Date.now();
+    for (const e of entradasDoAparelho(request)) {
+      if (lista.length >= APARELHO_MAX) break;
+      const m = ENTRADA_RE.exec(e);
+      const ainda = m && parseInt(m[1], 36) + APARELHO_TTL * 1000 >= hoje;
+      if (ainda && !(await entradaVale(chave, userId, e, hoje))) lista.push(e);
+    }
+    return `${APARELHO_COOKIE}=${lista.join('~')}; Path=/api/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=${APARELHO_TTL}`;
+  } catch (e) {
+    return null;
+  }
+}
+
+/* Junta o cookie do aparelho a uma resposta de uma entrada que deu certo
+   (a resposta já leva o cookie da sessão: ficam dois Set-Cookie).
+   Recebe: env — o ambiente do worker; request — o pedido; userId — a conta
+   que entrou; resposta — a Response.
+   Devolve: promessa da mesma Response, com o cookie quando há PASS_PEPPER. */
+export async function comAparelho(env, request, userId, resposta) {
+  const c = await cookieDoAparelho(env, request, userId);
+  if (c) resposta.headers.append('Set-Cookie', c);
+  return resposta;
 }
