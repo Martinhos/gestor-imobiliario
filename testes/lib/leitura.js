@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import worker from '../../worker/src/index.js';
 import { chamar, corpoDe } from './equipa.js';
 import { pedir, resp } from './api.js';
+import { pedirAutorizacao } from '../../worker/src/lib/autorizacao-equipa.js';
 import { carregarTudo } from '../arnes.js';
 
 /* Um pedido ao worker inteiro, com os cabeçalhos dados.
@@ -23,11 +24,20 @@ export function aoWorker(env, metodo, url, cabecalhos, corpo) {
   return worker.fetch(new Request(url, { method: metodo, headers: h, body: b, redirect: 'manual' }), env, { waitUntil() {} });
 }
 
-/* A pessoa autoriza a equipa a ver a conta (a rota do KAN-528).
-   Recebe: env; quem — a conta; prazo ('24h' por omissão).
-   Devolve: a promessa do corpo da resposta. */
-export const autorizarConta = (env, quem, prazo) =>
-  resp(pedir(env, quem, '/api/conta/autorizacao-equipa', 'POST', { prazo: prazo || '24h' }));
+/* A equipa pede para ver a conta num pedido da pessoa e ela autoriza (as
+   rotas do KAN-528): o pedido é o último pedido aberto dela, ou um novo.
+   Recebe: env; quem — a conta.
+   Devolve: a promessa do corpo da resposta da pessoa, com o pedidoId. */
+export async function autorizarConta(env, quem) {
+  let t = await env.DB.prepare("SELECT id FROM tickets WHERE user_id = ? AND category = 'user' AND status <> 'concluido' ORDER BY created_at DESC LIMIT 1").bind(quem.id).first();
+  if (!t) {
+    await resp(pedir(env, quem, '/api/tickets', 'POST', { subject: 'Preciso de ajuda', body: 'Ajudem' }));
+    t = await env.DB.prepare("SELECT id FROM tickets WHERE user_id = ? AND category = 'user' AND status <> 'concluido' ORDER BY created_at DESC LIMIT 1").bind(quem.id).first();
+  }
+  await pedirAutorizacao(env, { userId: quem.id, pedidoId: t.id, quem: 's1', nome: 'Sofia' });
+  const r = await resp(pedir(env, quem, '/api/conta/autorizacao-equipa/' + t.id, 'POST', { resposta: 'autorizar' }));
+  return Object.assign(r, { pedidoId: t.id });
+}
 
 /* Alguém da equipa abre a vista no back office: a rota devolve o endereço do bilhete.
    Recebe: env; eu — a sessão de equipa (testes/lib/equipa.js); uid — a

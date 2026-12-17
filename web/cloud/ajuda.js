@@ -25,7 +25,7 @@ function loadTickets() {
   CW._ticketsAPedir = true;
   var repinta = function () { if (tab === 'settings' && setPage === 'ajuda') render(); };
   api('GET', '/api/tickets')
-    .then(function (r) { CW._ticketsAPedir = false; CW._ticketsFalhou = false; CW.tickets = r.tickets || []; repinta(); })
+    .then(function (r) { CW._ticketsAPedir = false; CW._ticketsFalhou = false; CW.tickets = r.tickets || []; repinta(); ajAbrirPedidoGuardado(); })
     .catch(function () { CW._ticketsAPedir = false; CW._ticketsFalhou = true; repinta(); });
 }
 
@@ -70,6 +70,7 @@ function linhaDoPedidoAjuda(x) {
   return '<button type="button" class="aj-pedido" data-toca="camada" data-click="CW.pedidoAbrir(\'' + jsq(x.id) + '\')">' +
     cabecaDoPedidoAjuda(x, ic('chevR', 18)) +
     '<span class="aj-pedido-tit">' + esc(x.subject) + '</span>' +
+    marcaDaAutorizacao(x) +
     (x.reply ? '<span class="aj-resposta"><b>Equipa Rendorium:</b> ' + esc(x.reply) + '</span>' : '') +
     '</button>';
 }
@@ -78,7 +79,8 @@ function linhaDoPedidoAjuda(x) {
    o assunto, o que a pessoa escreveu, e as respostas da equipa pela ordem em
    que foram dadas, cada uma com o dia e a hora (o fio do GET /api/tickets,
    rotas/tickets.js:comAsRespostas; sem ele, a reply). Sem resposta, diz que
-   ainda não há e onde ela vai chegar.
+   ainda não há e onde ela vai chegar. Com um pedido da equipa para ver a
+   conta, o bloco dele (blocoDaAutorizacao).
    Recebe: x — o pedido, como vem da API.
    Devolve: o HTML do corpo (texto). */
 function corpoDoPedidoAjuda(x) {
@@ -88,9 +90,14 @@ function corpoDoPedidoAjuda(x) {
     var d = new Date(ms);
     return diaDoPedidoAjuda(ms) + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   };
+  /* o pedido da equipa para ver a conta neste pedido (KAN-528): à espera de
+     resposta vai logo a seguir ao assunto, que é o que a pessoa veio ver; o
+     estado (autorizada, recusada, acabou) vai no fim; sem nenhum, nada */
+  var az = blocoDaAutorizacao(x), azEspera = az.indexOf('az-pedido') > -1;
   return '<div class="aj-ler">' +
     cabecaDoPedidoAjuda(x) +
     '<p class="aj-ler-tit">' + esc(x.subject) + '</p>' +
+    (azEspera ? az : '') +
     '<div class="aj-ler-bloco"><div class="flabel">' + textosDoPedido(x.kind).rotulo + '</div>' +
       '<p class="aj-ler-texto">' + esc(x.body || '') + '</p></div>' +
     '<div class="aj-ler-bloco"><div class="flabel">' + (rs.length === 1 ? 'Resposta da equipa' : 'Respostas da equipa') + '</div>' +
@@ -101,23 +108,19 @@ function corpoDoPedidoAjuda(x) {
         }).join('')
         : '<p class="hint aj-ler-sem">Ainda sem resposta. Quando a equipa responder, a resposta aparece aqui e chega-te por email.</p>') +
     '</div>' +
-    /* a autorização da equipa, num pedido em curso (é aí que a equipa precisa
-       de ver), e em qualquer um enquanto está dada, para se poder remover */
-    (x.status !== 'concluido' || autorizacaoEmVigor()
-      ? '<div class="aj-ler-bloco"><div class="flabel">A equipa e a tua conta</div>' + blocoDaAutorizacao() + '</div>'
-      : '') +
+    (azEspera ? '' : az) +
     '</div>';
 }
 
-/* ---------------- a equipa vê a conta, com autorização (KAN-528) ---------------- */
+/* ---------------- a equipa vê a conta, com autorização num pedido (KAN-528) ---------------- */
 
-/* O que a pessoa autorizou e quem viu, como vem do GET
-   /api/conta/autorizacao-equipa (rotas/autorizacao.js): null enquanto não se
-   sabe; a falha marca-se à parte e não passa por «não autorizada». */
+/* O estado de cada pedido e quem viu, como vem do GET
+   /api/conta/autorizacao-equipa (rotas/autorizacao.js): { pedidos: { <id>:
+   { estado, pedidaAt, aceiteAt, expiraAt, fimAt } }, vistas }; null enquanto
+   não se sabe; a falha marca-se à parte e não passa por «não há nada». */
 CW.autorizacao = null;
 CW._autzFalhou = false;
 CW._autzEm = 0;             // quando chegou a última leitura (ms)
-CW._autzPrazo = '24h';      // o prazo escolhido na janela
 
 // os dias da semana, pelo getDay() (0 é domingo)
 var DIAS_DA_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
@@ -139,17 +142,23 @@ function ateQuandoAutorizada(ms) {
   return DIAS_DA_SEMANA[new Date(ms).getDay()] + ', ' + diaEHoraDaAutorizacao(ms);
 }
 
-/* A autorização em vigor, se a última leitura a trouxe e ainda não expirou
-   no relógio do aparelho (a página pode ficar aberta para lá do prazo).
-   Recebe: nada.
-   Devolve: {criadaAt, expiraAt} ou null. */
-function autorizacaoEmVigor() {
-  var a = CW.autorizacao && CW.autorizacao.autorizacao;
-  return a && a.expiraAt > Date.now() ? a : null;
+/* O pedido de autorização de um pedido, como a última leitura o trouxe, com
+   o relógio do aparelho a mandar no prazo (a página pode ficar aberta para lá
+   dele): um à espera ou em vigor cujo prazo passou já acabou.
+   Recebe: id — o id do pedido.
+   Devolve: { estado, pedidaAt, aceiteAt, expiraAt, fimAt } ou null, sem nenhum. */
+function autorizacaoDoPedido(id) {
+  var ps = CW.autorizacao && CW.autorizacao.pedidos;
+  var a = ps && Object.prototype.hasOwnProperty.call(ps, id) ? ps[id] : null;
+  if (!a) return null;
+  if ((a.estado === 'pedida' || a.estado === 'em-vigor') && !(a.expiraAt > Date.now())) {
+    return Object.assign({}, a, { estado: 'acabou', fimAt: a.expiraAt });
+  }
+  return a;
 }
 
-/* Vai buscar a autorização e as vistas ao servidor, uma leitura de cada vez,
-   e repinta a Ajuda (e a ficha de um pedido aberta por cima, que o render
+/* Vai buscar o estado e as vistas ao servidor, uma leitura de cada vez, e
+   repinta a Ajuda (e a ficha de um pedido aberta por cima, que o render
    refresca) quando chegam ou falham.
    Recebe: nada.
    Devolve: nada — enche CW.autorizacao (ou marca a falha). */
@@ -158,7 +167,7 @@ function carregarAutorizacao() {
   CW._autzAPedir = true;
   var repinta = function () { if (tab === 'settings' && setPage === 'ajuda') render(); };
   api('GET', '/api/conta/autorizacao-equipa')
-    .then(function (r) { CW._autzAPedir = false; CW._autzFalhou = false; CW.autorizacao = r || { autorizacao: null, vistas: [] }; CW._autzEm = Date.now(); repinta(); })
+    .then(function (r) { CW._autzAPedir = false; CW._autzFalhou = false; CW.autorizacao = r || { pedidos: {}, vistas: [] }; CW._autzEm = Date.now(); repinta(); })
     .catch(function () { CW._autzAPedir = false; CW._autzFalhou = true; repinta(); });
 }
 
@@ -170,121 +179,148 @@ CW.autorizacaoDeNovo = function () {
   render();
 };
 
-/* O estado da autorização e o botão que o muda, o mesmo na Ajuda e na ficha
-   de um pedido: «Autorizada até sábado, 19/12, 10:40» com «Remover a
-   autorização», ou a frase do que é e «Autorizar a equipa a ver a minha
-   conta». Antes de saber não afirma nada; se não deu para ler, diz isso.
-   Recebe: nada.
-   Devolve: o HTML (texto). */
-function blocoDaAutorizacao() {
+/* O bloco da ficha de um pedido: o que a equipa pede e os botões, ou o
+   estado da autorização desse pedido. À espera: «A equipa pede para ver a
+   tua conta para resolver este pedido», o que vê, o que não pode, quanto
+   tempo vale, e «Recusar» e «Autorizar». Em vigor: até quando, e «Remover a
+   autorização». Recusada ou acabada, uma frase, só enquanto o pedido está
+   aberto. Antes de saber não afirma nada; se não deu para ler, diz isso.
+   Recebe: x — o pedido, como vem do GET /api/tickets.
+   Devolve: o HTML do bloco (texto), ou '' sem nada a dizer. */
+function blocoDaAutorizacao(x) {
   if (CW.autorizacao === null) {
+    if (x.status === 'concluido') return '';
     return CW._autzFalhou
-      ? '<p class="small az-frase">Não deu para saber se a equipa pode ver a tua conta.</p>' +
-        '<div class="az-botoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.autorizacaoDeNovo()">Tentar de novo</button></div>'
-      : '<div class="espera aj-espera"><span class="roda" aria-hidden="true"></span><span><b>À espera do servidor.</b> Já te dizemos se a equipa pode ver a tua conta.</span></div>';
+      ? '<div class="aj-ler-bloco"><p class="small az-frase">Não deu para saber se a equipa pediu para ver a tua conta.</p>' +
+        '<div class="az-botoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.autorizacaoDeNovo()">Tentar de novo</button></div></div>'
+      : '';
   }
-  var a = autorizacaoEmVigor();
-  return a
-    ? '<p class="az-estado"><b class="az-on">Autorizada</b> até ' + ateQuandoAutorizada(a.expiraAt) + '</p>' +
+  var a = autorizacaoDoPedido(x.id);
+  if (!a) return '';
+  var id = jsq(x.id);
+  if (a.estado === 'pedida') {
+    return '<div class="aj-ler-bloco az-pedido"><div class="flabel">A equipa pede para ver a tua conta para resolver este pedido</div>' +
+      '<ul class="az-regras">' +
+        '<li><b>A equipa vê</b> tudo o que tens na app, só para ler: os imóveis, os contratos, os movimentos, os documentos e o teu perfil.</li>' +
+        '<li><b>A equipa não pode</b> mudar nem apagar nada, nem ver a tua palavra-passe.</li>' +
+        '<li><b>Quanto tempo:</b> enquanto este pedido estiver aberto, até 7 dias. Podes remover a autorização quando quiseres.</li>' +
+        '<li><b>Se recusares</b>, respondemos na mesma ao teu pedido, com o que nos contares.</li>' +
+        '<li><b>Cada vez que alguém entra</b>, fica na lista da Ajuda, com o nome e a hora. A ' +
+          '<a href="#" data-toca="camada" data-click="CW.readDoc(event,\'privacidade\')">Política de Privacidade</a> explica o resto (pontos 4, 5 e 7).</li>' +
+      '</ul>' +
+      '<div class="az-botoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.autorizacaoRecusar(\'' + id + '\')">Recusar</button>' +
+      '<button type="button" class="btn sm primary" data-toca="dados" data-click="CW.autorizacaoAceitar(\'' + id + '\')">Autorizar</button></div></div>';
+  }
+  if (a.estado === 'em-vigor') {
+    return '<div class="aj-ler-bloco"><div class="flabel">A equipa e a tua conta</div>' +
+      '<p class="az-estado"><b class="az-on">Autorizada</b> até ' + ateQuandoAutorizada(a.expiraAt) + ', ou até este pedido ficar concluído</p>' +
       '<p class="small az-frase">A equipa pode ver tudo o que tens na app, só para ler.</p>' +
-      '<div class="az-botoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.autorizacaoRemover()">Remover a autorização</button></div>'
-    : '<p class="small az-frase">Se precisares de ajuda com os teus dados, podes deixar a equipa ver a tua conta durante um tempo, só para ler.</p>' +
-      '<div class="az-botoes"><button type="button" class="btn sm" data-toca="camada" data-click="CW.autorizacaoAbrir()">Autorizar a equipa a ver a minha conta</button></div>';
+      '<div class="az-botoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.autorizacaoRemover(\'' + id + '\')">Remover a autorização</button></div></div>';
+  }
+  if (x.status === 'concluido') return '';
+  return '<div class="aj-ler-bloco"><div class="flabel">A equipa e a tua conta</div><p class="small az-frase">' +
+    (a.estado === 'recusada' ? 'Recusaste. A equipa não vê a tua conta neste pedido.'
+      : 'A autorização para a equipa ver a tua conta neste pedido acabou.') + '</p></div>';
 }
 
-/* A secção da Ajuda: o estado e o botão (blocoDaAutorizacao) e, por baixo,
-   quem da equipa viu a conta, «Vista por Ana (equipa) a 12/12, 10:40», da
-   mais recente para trás. Sem vistas, diz isso numa frase.
+/* A marca de um pedido na linha de «Os teus pedidos», quando a equipa pede
+   para ver a conta nele ou quando a pode ver: é assim que a pessoa recebe o
+   pedido na app.
+   Recebe: x — o pedido.
+   Devolve: o HTML da marca (um span: a linha é um botão), ou ''. */
+function marcaDaAutorizacao(x) {
+  var a = autorizacaoDoPedido(x.id);
+  if (!a || x.status === 'concluido') return '';
+  if (a.estado === 'pedida') return '<span class="az-marca az-marca-pede">A equipa pede para ver a tua conta</span>';
+  if (a.estado === 'em-vigor') return '<span class="az-marca">A equipa pode ver a tua conta até ' + ateQuandoAutorizada(a.expiraAt) + '</span>';
+  return '';
+}
+
+/* A secção da Ajuda: como a equipa vê a conta (só num pedido, com a tua
+   autorização) e, por baixo, quem da equipa a viu, «Vista por Ana (equipa)
+   a 12/12, 10:40», da mais recente para trás. Sem vistas, diz isso numa
+   frase. Antes de saber não afirma nada; se não deu para ler, diz isso.
    Recebe: nada.
    Devolve: o HTML da secção (texto). */
 function autorizacaoNaAjuda() {
-  var vs = (CW.autorizacao && CW.autorizacao.vistas) || [];
-  var lista = CW.autorizacao === null ? ''
-    : '<div class="az-vistas"><div class="flabel">Quem da equipa viu a tua conta</div>' +
+  var regra = '<p class="small az-frase">A equipa só vê a tua conta com a tua autorização, dada num pedido teu: a equipa pede no pedido, e tu autorizas ou recusas lá. Vale enquanto o pedido estiver aberto, até 7 dias.</p>';
+  var lista;
+  if (CW.autorizacao === null) {
+    lista = CW._autzFalhou
+      ? '<p class="small az-frase">Não deu para saber quem da equipa viu a tua conta.</p>' +
+        '<div class="az-botoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.autorizacaoDeNovo()">Tentar de novo</button></div>'
+      : '<div class="espera aj-espera"><span class="roda" aria-hidden="true"></span><span><b>À espera do servidor.</b> Já te dizemos quem da equipa viu a tua conta.</span></div>';
+  } else {
+    var vs = CW.autorizacao.vistas || [];
+    lista = '<div class="az-vistas"><div class="flabel">Quem da equipa viu a tua conta</div>' +
       (vs.length
         ? '<ul class="az-lista">' + vs.map(function (v) {
           return '<li>Vista por ' + esc(v.nome) + ' (equipa) a <span class="num">' + diaEHoraDaAutorizacao(v.inicioAt) + '</span></li>';
         }).join('') + '</ul>'
         : '<p class="hint az-sem">Ninguém da equipa viu a tua conta.</p>') +
       '</div>';
+  }
   return cabecaDaAjuda('A equipa e a tua conta') +
-    '<div class="card az-cartao">' + blocoDaAutorizacao() + lista + '</div>';
+    '<div class="card az-cartao">' + regra + lista + '</div>';
 }
 
-/* Abre a janela da autorização: o prazo num segmentado (24 horas ou 7 dias,
-   o mais curto escolhido ao abrir) e o que a equipa vê e não pode fazer.
-   Só «Autorizar» autoriza: abrir e fechar a janela não muda nada.
-   Recebe: nada.
-   Devolve: nada — abre o modal. */
-CW.autorizacaoAbrir = function () {
-  CW._autzPrazo = '24h';
-  var opcao = function (k, rotulo) {
-    return '<button type="button" role="radio" aria-checked="' + (k === CW._autzPrazo) + '" data-az="' + k + '" data-toca="rascunho" data-click="CW.autorizacaoPrazo(\'' + k + '\')">' + rotulo + '</button>';
-  };
-  var body = '<div class="form az-form">' +
-    '<div class="flabel" id="az_prazo_rot">Durante quanto tempo</div>' +
-    '<div class="segm az-prazo" role="radiogroup" aria-labelledby="az_prazo_rot">' + opcao('24h', '24 horas') + opcao('7d', '7 dias') + '</div>' +
-    '<ul class="az-regras">' +
-      '<li><b>Para quê:</b> só para te ajudarmos com o que nos pediste na Ajuda. A ' +
-        '<a href="#" data-toca="camada" data-click="CW.readDoc(event,\'privacidade\')">Política de Privacidade</a> explica o resto (pontos 4, 5 e 7).</li>' +
-      '<li><b>A equipa vê</b> tudo o que tens na app, só para ler: os imóveis, os contratos, os movimentos, os documentos e o teu perfil.</li>' +
-      '<li><b>A equipa não pode</b> mudar nem apagar nada, nem ver a tua palavra-passe.</li>' +
-      '<li><b>Cada vez que alguém entra</b>, fica na lista da Ajuda, com o nome e a hora. Podes remover a autorização quando quiseres.</li>' +
-    '</ul>' +
-    '<div id="az_e" class="small u-c-v-danger" role="alert"></div></div>';
-  openModal('Autorizar a equipa', body,
-    '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
-    '<button class="btn primary" data-toca="dados" data-click="CW.autorizacaoDar()">Autorizar</button>');
-};
-
-/* Troca o prazo na janela aberta (o segmentado).
-   Recebe: k — '24h' ou '7d'.
-   Devolve: nada — marca o escolhido. */
-CW.autorizacaoPrazo = function (k) {
-  CW._autzPrazo = k === '7d' ? '7d' : '24h';
-  var corpo = modalBodyEl();
-  if (corpo) [].slice.call(corpo.querySelectorAll('.az-prazo [role="radio"]')).forEach(function (o) {
-    o.setAttribute('aria-checked', o.getAttribute('data-az') === CW._autzPrazo ? 'true' : 'false');
-  });
-};
-
-/* «Autorizar»: envia o prazo escolhido. Com sucesso fecha a janela, diz até
-   quando vale e repinta; o erro do servidor fica escrito na janela.
-   Recebe: nada.
+/* Uma resposta ao pedido da equipa, ou remover a autorização: o pedido ao
+   servidor, o estado novo, o aviso e o repintar (a ficha aberta refresca-se
+   com o render); o erro do servidor vai para o aviso, e o estado lê-se de
+   novo.
+   Recebe: metodo — 'POST' ou 'DELETE'; id — o id do pedido; corpo
+   (opcional); feito — função que dá o aviso com o estado novo; falhou — o
+   aviso quando não há mensagem do servidor.
    Devolve: nada. */
-CW.autorizacaoDar = function () {
-  var e = document.getElementById('az_e');
-  if (e) e.textContent = '';
-  api('POST', '/api/conta/autorizacao-equipa', { prazo: CW._autzPrazo === '7d' ? '7d' : '24h' })
+function responderAutorizacao(metodo, id, corpo, feito, falhou) {
+  api(metodo, '/api/conta/autorizacao-equipa/' + encodeURIComponent(id), corpo)
     .then(function (r) {
-      CW.autorizacao = r; CW._autzFalhou = false; CW._autzEm = Date.now();
-      closeModal();
-      var a = autorizacaoEmVigor();
-      toast(a ? 'Autorizada até ' + ateQuandoAutorizada(a.expiraAt) + '.' : 'Autorizada.');
+      CW.autorizacao = r || { pedidos: {}, vistas: [] }; CW._autzFalhou = false; CW._autzEm = Date.now();
+      toast(feito(autorizacaoDoPedido(id)));
       render();
     })
-    .catch(function (err) { if (e) e.textContent = (err && err.message) || 'Não foi possível autorizar. Tenta de novo.'; });
+    .catch(function (err) {
+      toast((err && err.message) || falhou);
+      // o estado pode ter mudado por baixo (o prazo acabou, o pedido ficou concluído): lê-se de novo
+      carregarAutorizacao();
+    });
+}
+
+/* «Autorizar», no pedido: a equipa passa a poder ver a conta, só para ler,
+   enquanto o pedido estiver aberto, até 7 dias. O botão é o gesto: o bloco
+   diz antes o que a equipa vê e não pode, e por quanto tempo.
+   Recebe: id — o id do pedido.
+   Devolve: nada. */
+CW.autorizacaoAceitar = function (id) {
+  responderAutorizacao('POST', id, { resposta: 'autorizar' }, function (a) {
+    return a && a.estado === 'em-vigor' ? 'Autorizada até ' + ateQuandoAutorizada(a.expiraAt) + ', ou até este pedido ficar concluído.' : 'Autorizada.';
+  }, 'Não foi possível autorizar. Tenta de novo.');
 };
 
-/* «Remover a autorização»: a equipa deixa de ver a conta logo, e quem estiver
-   a vê-la sai. Não pergunta antes: não se perde nada, e autorizar de novo é
-   um toque.
-   Recebe: nada.
+/* «Recusar», no pedido: a equipa não vê a conta, e responde ao pedido com
+   o que lhe contares. Não pergunta antes: não se perde nada.
+   Recebe: id — o id do pedido.
    Devolve: nada. */
-CW.autorizacaoRemover = function () {
-  api('DELETE', '/api/conta/autorizacao-equipa')
-    .then(function (r) {
-      CW.autorizacao = r; CW._autzFalhou = false; CW._autzEm = Date.now();
-      toast('Autorização removida. A equipa deixa de ver a tua conta.');
-      render();
-    })
-    .catch(function (err) { toast((err && err.message) || 'Não foi possível remover a autorização. Tenta de novo.'); });
+CW.autorizacaoRecusar = function (id) {
+  responderAutorizacao('POST', id, { resposta: 'recusar' }, function () {
+    return 'Recusaste. A equipa não vê a tua conta neste pedido.';
+  }, 'Não foi possível recusar. Tenta de novo.');
+};
+
+/* «Remover a autorização», no pedido: a equipa deixa de ver a conta logo, e
+   quem estiver a vê-la sai. Não pergunta antes: não se perde nada.
+   Recebe: id — o id do pedido.
+   Devolve: nada. */
+CW.autorizacaoRemover = function (id) {
+  responderAutorizacao('DELETE', id, undefined, function () {
+    return 'Autorização removida. A equipa deixa de ver a tua conta.';
+  }, 'Não foi possível remover a autorização. Tenta de novo.');
 };
 
 /* Abre um pedido de «Os teus pedidos» numa janela de leitura (a ficha da
    casa, componentes.js:abrirFicha, sem «Editar»: um pedido enviado não se
    muda). O corpo é uma função, para a janela se refrescar quando os pedidos
-   voltarem do servidor com uma resposta nova (componentes.js:refrescarFichas).
+   ou a autorização voltarem do servidor (componentes.js:refrescarFichas).
    Recebe: id — o id do pedido.
    Devolve: nada — abre a janela (ou não faz nada, se o pedido já não está na lista). */
 CW.pedidoAbrir = function (id) {
@@ -297,6 +333,83 @@ CW.pedidoAbrir = function (id) {
   });
 };
 
+/* ---------------- o pedido que vem pelo endereço (o email, KAN-528) ----------------
+   O email «A equipa pede para ver a tua conta» abre a app com ?pedido=<id>
+   (lib/correio.js:cartaPedidoVerConta). A chave sai logo do endereço (os
+   outros parâmetros ficam), fica guardada nesta sessão do browser (sobrevive
+   a entrar), e a Ajuda abre com esse pedido à frente quando há sessão e os
+   pedidos chegaram. */
+
+// a chave do pedido à espera de abrir, no sessionStorage
+var AJ_CHAVE_PEDIDO = 'aj_pedido';
+// a forma de um id de pedido (crypto.randomUUID)
+var AJ_ID_PEDIDO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/* Lê o ?pedido= do endereço, guarda-o e tira-o do endereço.
+   Recebe: nada (lê o location).
+   Devolve: o id lido, ou ''. */
+function ajPedidoDoEndereco() {
+  var search = '';
+  try { search = location.search || ''; } catch (e) { return ''; }
+  var partes = search.replace(/^\?/, '').split('&').filter(Boolean), id = '', resto = [];
+  partes.forEach(function (p) {
+    var kv = p.split('='), v = '';
+    try { v = decodeURIComponent(kv[1] || ''); } catch (e) { v = ''; }
+    if (kv[0] === 'pedido' && AJ_ID_PEDIDO.test(v)) { if (!id) id = v.toLowerCase(); } else resto.push(p);
+  });
+  if (!id) return '';
+  try { sessionStorage.setItem(AJ_CHAVE_PEDIDO, id); } catch (e) {}
+  try { history.replaceState(null, '', (location.pathname || '/') + (resto.length ? '?' + resto.join('&') : '') + (location.hash || '')); } catch (e) {}
+  return id;
+}
+
+/* Abre a Ajuda com o pedido guardado, se há sessão e o ecrã de entrada não
+   está à vista; sem sessão espera (corre outra vez depois de entrar). O
+   pedido abre quando os pedidos chegam (loadTickets).
+   Recebe: nada.
+   Devolve: true quando foi para a Ajuda. */
+function ajTentarPedido() {
+  var id = '';
+  try { id = sessionStorage.getItem(AJ_CHAVE_PEDIDO) || ''; } catch (e) {}
+  if (!AJ_ID_PEDIDO.test(id) || !(CW.user && CW.user.id) || typeof go !== 'function' || typeof goSet !== 'function') return false;
+  try { if (typeof authEl !== 'undefined' && authEl && authEl.style && authEl.style.display !== 'none') return false; } catch (e) {}
+  try { sessionStorage.removeItem(AJ_CHAVE_PEDIDO); } catch (e) {}
+  CW._pedidoAAbrir = id;
+  go('settings');
+  goSet('ajuda');
+  ajAbrirPedidoGuardado();
+  return true;
+}
+
+/* Abre o pedido que o endereço pediu, se os pedidos já chegaram e ele está
+   lá; senão fica à espera do loadTickets.
+   Recebe: nada.
+   Devolve: nada. */
+function ajAbrirPedidoGuardado() {
+  var id = CW._pedidoAAbrir;
+  if (!id || CW.tickets === null) return;
+  CW._pedidoAAbrir = '';
+  CW.pedidoAbrir(id);
+}
+
+try { ajPedidoDoEndereco(); } catch (e) {}
+try {
+  var ajQuandoPronto = function () {
+    // o finishLogin (entrada.js) carrega depois deste ficheiro: embrulha-se quando tudo está carregado
+    if (typeof finishLogin === 'function') {
+      var ajFinishLoginDeAntes = finishLogin;
+      finishLogin = function () {
+        var r = ajFinishLoginDeAntes.apply(this, arguments);
+        try { ajTentarPedido(); } catch (e) {}
+        return r;
+      };
+    }
+    try { ajTentarPedido(); } catch (e) {}
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ajQuandoPronto);
+  else setTimeout(ajQuandoPronto, 0);
+} catch (e) {}
+
 /* O cabeçalho de uma secção da Ajuda: o título e, à direita, uma nota ou
    uma ação.
    Recebe: titulo — o texto do título; direita (opcional) — o HTML do lado direito.
@@ -308,8 +421,9 @@ function cabecaDaAjuda(titulo, direita) {
 /* A página «Ajuda e sugestões», pela ordem do canvas (M-Ajuda): «Como se
    faz» (os tutoriais, num carrossel), as perguntas frequentes em destaque
    com a porta para todas, «Os teus pedidos» com «Novo pedido» e a resposta
-   da equipa, «A equipa e a tua conta» (a autorização da equipa para ver a
-   conta e quem a viu, ajuda.js:autorizacaoNaAjuda), e, no fim, as
+   da equipa (e a marca de um pedido da equipa para ver a conta), «A equipa
+   e a tua conta» (como a equipa vê a conta, só num pedido, e quem a viu,
+   ajuda.js:autorizacaoNaAjuda), e, no fim, as
    novidades, os termos, a privacidade e a versão.
    À primeira passagem dispara o loadTickets e repinta quando os pedidos
    chegarem; enquanto não chegam não afirma nada, e se não deu para os

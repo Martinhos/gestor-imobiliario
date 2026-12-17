@@ -22,9 +22,20 @@ import { auditar, registarOp } from './lib/auditoria.js';
 import { SERVICOS, servicoDe, servicosDesligados, guardarServico } from './lib/servicos.js';
 import { chaveDe, estadoDoPedido, cartaoDoPedido } from './lib/kanban.js';
 import { origemDaApp } from './lib/endereco-unico.js';
-import { autorizacaoAtiva, abrirVista, desfazerVista, vistasDe, prepararBilhete, DURACAO_VISTA_MS } from './lib/autorizacao-equipa.js';
+import {
+  autorizacaoAtiva, autorizacoesAtivas, abrirVista, desfazerVista, vistasDe, prepararBilhete, pedirAutorizacao, autorizacaoDoPedido,
+  fecharVistasDoPedido, podarAutorizacoes, DURACAO_VISTA_MS,
+} from './lib/autorizacao-equipa.js';
 import { sha256hex, randomToken } from './auth.js';
-import { BILHETE_MS, fecharVencidasComRasto, fecharVistasDaContaComRasto, papelQueAbre } from './lib/sessao-leitura.js';
+import { BILHETE_MS, fecharVencidasComRasto, fecharVistasDaContaComRasto, papelQueAbre, auditarSaidas } from './lib/sessao-leitura.js';
+import { rateLimit } from './lib/limites.js';
+
+/* Quantas vezes a equipa pode pedir para ver a mesma conta, e em quanto
+   tempo (o travão autzp:, lib/limites.js): três pedidos em 24 horas. Cada
+   pedido manda um email à pessoa; o estado já impede dois vivos no mesmo
+   pedido, e isto impede bombardeá-la de pedido em pedido. */
+const PEDIDOS_DE_CONTA = 3;
+const JANELA_PEDIDOS_DE_CONTA_S = 24 * 3600;
 
 /* O papel com que alguém da equipa abre a vista só de leitura de uma conta
    (KAN-527): master quando o tem, senão suporte; nenhum dos dois, null. Só
@@ -36,24 +47,63 @@ function papelQueVe(env, eu) {
   return papelQueAbre(env, eu.papeis || [eu.papel]);
 }
 
-/* O que a ficha da pessoa diz da vista só de leitura (KAN-527): a
-   autorização em vigor (até quando), as vistas com o motivo, e se quem pede
-   a pode abrir agora, com a frase do porquê quando não pode. As vistas cujo
-   fim passou fecham antes com a hora certa.
+/* O que a ficha da pessoa diz da vista só de leitura (KAN-527): as
+   autorizações em vigor, uma por pedido (o pedido e até quando), as vistas
+   com o motivo, e se quem pede a pode abrir agora, com a frase do porquê
+   quando não pode. As vistas cujo fim passou fecham antes com a hora certa.
    Recebe: env; eu — a sessão de equipa; f — a ficha (ficha360).
-   Devolve: promessa de { autorizacao: { criadaAt, expiraAt } | null,
-   vistas: [...vistasDe com o motivo], pode: boolean, porque: texto }. */
+   Devolve: promessa de { autorizacoes: [{ pedidoId, assunto, criadaAt,
+   expiraAt }], autorizacao: a primeira delas ou null, vistas: [...vistasDe
+   com o motivo], pode: boolean, porque: texto }. */
 async function leituraDaFicha(env, eu, f) {
   const t = now();
   await fecharVencidasComRasto(env, t, f.id);
-  const a = await autorizacaoAtiva(env, f.id, t);
+  const as = (await autorizacoesAtivas(env, f.id, t))
+    .map((a) => ({ pedidoId: a.pedidoId, assunto: a.assunto, criadaAt: a.criadaAt, expiraAt: a.expiraAt }));
   const vistas = await vistasDe(env, f.id, { comMotivo: true });
   let porque = '';
   if (!papelQueVe(env, eu)) porque = 'Só o suporte e o master abrem a conta de uma pessoa.';
   else if (f.apagada) porque = 'A conta foi apagada.';
   else if (f.suspensa) porque = 'A conta está suspensa.';
-  else if (!a) porque = 'A pessoa não autorizou a equipa a ver a conta. Pede-lhe que autorize na Ajuda, em «A equipa e a tua conta».';
-  return { autorizacao: a ? { criadaAt: a.criadaAt, expiraAt: a.expiraAt } : null, vistas, pode: !porque, porque };
+  else if (!as.length) porque = 'A pessoa não autorizou a equipa a ver a conta em nenhum pedido aberto. Num pedido dela, toca em «Pedir para ver a conta»: ela autoriza ou recusa no pedido.';
+  return { autorizacoes: as, autorizacao: as[0] || null, vistas, pode: !porque, porque };
+}
+
+/* O bloco «A conta da pessoa» de um pedido (KAN-528): o estado do pedido de
+   autorização (nunca pedido, à espera da pessoa, em vigor até quando,
+   recusado, acabou), se quem está no back office pode pedir agora, e porque
+   não pode, quando não pode. Só nos pedidos das pessoas.
+   Recebe: env; eu — a sessão de equipa; t — o pedido (a linha de tickets);
+   quem — a ficha de quem o escreveu (ficha()).
+   Devolve: promessa de { estado ('nenhum', 'pedida', 'em-vigor', 'recusada',
+   'acabou'), pedidaAt, pedidaNome, aceiteAt, expiraAt, fimAt, fimMotivo,
+   pode, porque, podeVer }. */
+async function contaDoPedido(env, eu, t, quem) {
+  const e = (await autorizacaoDoPedido(env, t.id, now())) || { estado: 'nenhum' };
+  let porque = '';
+  if (!papelQueVe(env, eu)) porque = 'Só o suporte e o master pedem para ver a conta de uma pessoa.';
+  else if (!quem || quem.desconhecido || quem.apagada) porque = 'A conta desta pessoa já não existe.';
+  else if (quem.suspensa) porque = 'A conta está suspensa.';
+  else if (t.status === 'concluido') porque = 'O pedido está concluído: a autorização só vale num pedido aberto.';
+  else if (e.estado === 'pedida') porque = 'Já pediste: estamos à espera da resposta da pessoa.';
+  else if (e.estado === 'em-vigor') porque = 'A pessoa já autorizou neste pedido.';
+  return Object.assign({ pedidaAt: null, pedidaNome: '', aceiteAt: null, expiraAt: null, fimAt: null, fimMotivo: null }, e, {
+    pode: !porque, porque, podeVer: e.estado === 'em-vigor' && !!papelQueVe(env, eu),
+  });
+}
+
+/* A pessoa fica a saber por email que a equipa pede para ver a conta num
+   pedido dela (correio.js:cartaPedidoVerConta). Uma conta apagada não recebe
+   nada.
+   Recebe: env; ctx — o contexto de execução (o envio vai no waitUntil,
+   quando há); t — o pedido (a linha de tickets).
+   Devolve: promessa de nada — o envio fica a correr ou feito. */
+async function avisarPedidoDeConta(env, ctx, t) {
+  const dono = await env.DB.prepare('SELECT email FROM users WHERE id = ? AND deleted_at IS NULL').bind(t.user_id).first();
+  if (!dono || !dono.email) return;
+  const { emailPedidoVerConta } = await import('./lib/correio.js');
+  const envio = emailPedidoVerConta(env, dono.email, t.id, t.subject);
+  if (ctx && ctx.waitUntil) ctx.waitUntil(envio); else await envio;
 }
 
 // Corta a `n` caracteres com reticências — para os resumos que vão para o rasto.
@@ -466,9 +516,47 @@ export async function rotasEquipaApi(c) {
         WHERE user_id = ? AND id <> ? AND category = 'user' ORDER BY created_at DESC LIMIT 10`
     ).bind(t.user_id, id).all()).results;
     const resposta = { pedido: t, msgs, quem: await ficha(env, t.user_id), outros };
+    // nos pedidos das pessoas, o pedido para ver a conta (KAN-528): o estado e se se pode pedir
+    if (t.category === 'user') resposta.conta = await contaDoPedido(env, eu, t, resposta.quem);
     // fora de produção, a chave do cartão do pedido no kanban (o «Cartão KAN-N»)
     if (env.ENV_NAME) resposta.cartao = await cartaoDoPedidoNoKanban(env, id);
     return json(resposta);
+  }
+
+  /* ---- pedir à pessoa para ver a conta, num pedido dela (KAN-528) ----
+     Só o suporte e o master (no dev, só o master), só num pedido de uma
+     pessoa por concluir, de uma conta nem apagada nem suspensa, e sem outro
+     pedido à espera ou autorização em vigor nesse pedido. A auditoria
+     primeiro (só o id do pedido: o assunto é texto da pessoa), depois o
+     travão por conta (autzp:), depois o pedido e o email. A pessoa autoriza
+     ou recusa no próprio pedido, na app (rotas/autorizacao.js). */
+  const mPedirConta = /^\/api\/equipa\/pedidos\/([^/]+)\/pedir-conta$/.exec(path);
+  if (mPedirConta && method === 'POST') {
+    const id = decodeURIComponent(mPedirConta[1]);
+    if (badId(id)) return err(400, 'Id inválido.');
+    const papel = papelQueVe(env, eu);
+    if (!papel) return err(403, 'Pedir para ver a conta é só do suporte e do master.');
+    const t = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
+    if (!t) return err(404, 'Pedido não encontrado.');
+    if (cats.indexOf(t.category) < 0) return err(403, 'Esse pedido é de outro papel.');
+    if (t.category !== 'user') return err(400, 'Só se pede para ver a conta num pedido de uma pessoa: os erros não têm a quem pedir.');
+    const quem = await ficha(env, t.user_id);
+    const antes = await contaDoPedido(env, eu, t, quem);
+    if (!antes.pode) return err(409, antes.porque);
+    const agora = now();
+    // a auditoria antes do travão: uma tentativa recusada também deixa quem
+    // tentou (a revisão de segurança, A2)
+    if (!(await auditar(env, eu, 'conta.pedir', t.user_id, 'pedido ' + id))) {
+      return err(500, 'A auditoria não está a escrever: sem rasto não se pede nada.');
+    }
+    if (!(await rateLimit(env, 'autzp:' + t.user_id, PEDIDOS_DE_CONTA, JANELA_PEDIDOS_DE_CONTA_S))) {
+      return err(429, 'Já se pediu para ver esta conta ' + PEDIDOS_DE_CONTA + ' vezes nas últimas 24 horas. Espera pela resposta da pessoa, ou fala com ela no pedido.');
+    }
+    await podarAutorizacoes(env, agora, t.user_id);
+    const nova = await pedirAutorizacao(env, { userId: t.user_id, pedidoId: id, quem: eu.discordId, nome: eu.nome, agora });
+    if (!nova) return err(409, 'Já há um pedido à espera ou uma autorização em vigor neste pedido.');
+    await avisarPedidoDeConta(env, ctx, t);
+    return json({ conta: await contaDoPedido(env, eu, t, quem) }, 201);
   }
 
   /* ---- agir sobre um pedido ---- */
@@ -648,6 +736,16 @@ export async function rotasEquipaApi(c) {
     }
 
     const novo = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
+    /* concluir ou recusar o pedido acaba com a autorização dele (o gatilho
+       autorizacao_fim_do_pedido, migração 0043) e fecha já as vistas abertas
+       com a hora do fecho, com a saída na auditoria (KAN-528) */
+    if (novo && novo.status === 'concluido' && t.status !== 'concluido') {
+      try {
+        await auditarSaidas(env, await fecharVistasDoPedido(env, id, novo.updated_at), 'o pedido foi concluído', novo.updated_at);
+      } catch (e) {
+        console.error('vista: as vistas do pedido ' + id + ' não fecharam', e);
+      }
+    }
     // o cartão do pedido no kanban acompanha (só no dev; nunca muda esta resposta)
     await kanbanDoPedido(env, eu, acao, novo);
     const msgs = (await env.DB.prepare(
@@ -763,8 +861,8 @@ export async function rotasEquipaApi(c) {
   }
 
   /* ---- ver a conta como a pessoa, só de leitura (KAN-527, leitura.js) ----
-     Só os papéis suporte e master, com a autorização da pessoa em vigor e o
-     motivo (e o pedido a que responde, quando há). A auditoria primeiro: sem
+     Só os papéis suporte e master, com a autorização em vigor que a pessoa
+     deu num pedido dela (KAN-528) e o motivo. A auditoria primeiro: sem
      a linha conta.ver, não se abre nada. Devolve o endereço do bilhete, de
      uso único, que a janela nova abre no host da app. */
   const mVer = /^\/api\/equipa\/pessoas\/([^/]+)\/ver$/.exec(path);
@@ -781,28 +879,34 @@ export async function rotasEquipaApi(c) {
     if (u.deleted_at) return err(409, 'Essa conta foi apagada; já não há o que ver.');
     if (u.suspended_at) return err(409, 'Essa conta está suspensa: reativa-a antes de a ver.');
     const t = now();
-    const aut = await autorizacaoAtiva(env, id, t);
-    if (!aut) return err(409, 'A pessoa não autorizou a equipa a ver a conta, ou a autorização acabou.');
-    let pedido = null;
+    /* a autorização é a de um pedido (KAN-528): a do pedido dado, ou, sem
+       pedido, a única que vale; com duas ou mais, quem abre escolhe */
     const pedidoId = b && b.pedidoId != null && b.pedidoId !== '' ? String(b.pedidoId) : '';
+    let aut = null;
     if (pedidoId) {
-      pedido = await env.DB.prepare("SELECT id, subject FROM tickets WHERE id = ? AND user_id = ? AND category = 'user'").bind(pedidoId, id).first();
-      if (!pedido) return err(400, 'Esse pedido não é desta pessoa.');
+      const daPessoa = await env.DB.prepare("SELECT id FROM tickets WHERE id = ? AND user_id = ? AND category = 'user'").bind(pedidoId, id).first();
+      if (!daPessoa) return err(400, 'Esse pedido não é desta pessoa.');
+      aut = await autorizacaoAtiva(env, id, t, pedidoId);
+    } else {
+      const todas = await autorizacoesAtivas(env, id, t);
+      if (todas.length > 1) return err(400, 'Escolhe o pedido a que respondes: a pessoa autorizou em mais de um.');
+      aut = todas[0] || null;
     }
+    if (!aut) return err(409, 'A pessoa não autorizou a equipa a ver a conta neste pedido, ou a autorização acabou.');
     /* A vista e a linha conta.ver: a linha leva só o id da vista e o do
        pedido. O motivo fica na vista (vistas_equipa), que sai com a conta e
        um ano depois, como a Política promete; o assunto do pedido é texto da
        pessoa e não se copia. Sem a linha, a vista desfaz-se e nada abre. */
     const vistaId = await abrirVista(env, { userId: id, autorizacaoId: aut.id, quem: eu.discordId, nome: eu.nome, papel, motivo, agora: t });
     if (!vistaId) return err(409, 'A autorização acabou entretanto.');
-    if (!(await auditar(env, eu, 'conta.ver', id, 'vista ' + vistaId + (pedido ? ' · pedido ' + pedido.id : ' · sem pedido')))) {
+    if (!(await auditar(env, eu, 'conta.ver', id, 'vista ' + vistaId + ' · pedido ' + aut.pedidoId))) {
       await desfazerVista(env, vistaId);
       return err(500, 'A auditoria não está a escrever: sem rasto não se abre a conta.');
     }
     const bilhete = randomToken();
     const origem = origemDaApp(env, new URL(request.url));
     const ate = t + BILHETE_MS;
-    if (!(await prepararBilhete(env, vistaId, { pedidoId: pedido ? pedido.id : null, bilheteHash: await sha256hex(bilhete), bilheteAte: ate, host: new URL(origem).host }))) {
+    if (!(await prepararBilhete(env, vistaId, { pedidoId: aut.pedidoId, bilheteHash: await sha256hex(bilhete), bilheteAte: ate, host: new URL(origem).host }))) {
       return err(409, 'A vista fechou entretanto.');
     }
     /* no servidor de provas (ENV_NAME percurso) o wrangler dev reescreve o

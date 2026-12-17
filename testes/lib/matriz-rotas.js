@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { ambiente, conta, casa, registo, dadoGlobal, cargo, convidar, darCargo, comproprietario } from './api.js';
 import { handleApi } from '../../worker/src/api.js';
+import { pedirAutorizacao } from '../../worker/src/lib/autorizacao-equipa.js';
 import { TERMS_VERSION } from '../../worker/src/lib/http.js';
 
 const RAIZ = new URL('../../', import.meta.url);
@@ -162,7 +163,7 @@ export const GUARDAS = {
   "rotas/calendario.js › rotasCalendarioPublico › !path.startsWith('/api/calendario/')": 'o prefixo da ligação do calendário',
   "rotas/calendario.js › rotasCalendarioPublico › method !== 'GET' && method !== 'HEAD'": 'os outros métodos não servem',
   "rotas/calendario.js › rotasCalendario › path !== '/api/conta/calendario'": 'o caminho das quatro rotas da ligação',
-  "rotas/autorizacao.js › rotasAutorizacao › path !== CAMINHO": 'o caminho das três rotas da autorização da equipa',
+  "rotas/autorizacao.js › rotasAutorizacao › path !== CAMINHO && !path.startsWith(CAMINHO + '/')": 'o caminho das rotas da autorização da equipa',
   "rotas/calendario.js › rotasCalendario › (method === 'POST' || method === 'PUT') && await servicoDesligado(env, me.id, SERVICO)":
     'o Calendário desligado na conta',
   "rotas/casas.js › operacaoREST › method === 'PUT' ? 'put' : method === 'DELETE' ? 'del' : null": 'o método das escritas REST',
@@ -321,6 +322,18 @@ export async function montar(extra) {
   };
   m.comproprietario = (dono, outro, hs) => comproprietario(env, dono, outro, hs);
   m.deTeste = (quem, dono) => deTeste(env, quem, dono);
+  /* um pedido de ajuda de quem, com o SEGREDO no assunto, em que a equipa
+     pediu para ver a conta (KAN-528); autorizar: quem já autorizou */
+  m.pedidoDeConta = async (quem, autorizar) => {
+    const r = await bater(env, quem, 'POST', '/api/tickets', { subject: SEGREDO, body: SEGREDO });
+    if (r.status !== 201 || !r.j || !r.j.id) throw new Error('pedido de ' + quem.name + ': ' + r.status + ' ' + r.texto);
+    if (!(await pedirAutorizacao(env, { userId: quem.id, pedidoId: r.j.id, quem: 'm1', nome: 'Mestre' }))) throw new Error('pedir a conta');
+    if (autorizar) {
+      const a = await bater(env, quem, 'POST', '/api/conta/autorizacao-equipa/' + r.j.id, { resposta: 'autorizar' });
+      if (a.status !== 201) throw new Error('autorizar: ' + a.status + ' ' + a.texto);
+    }
+    return r.j.id;
+  };
   m.bater = (quem, metodo, caminho, corpo, cab) => bater(env, quem, metodo, caminho, corpo, cab);
   return m;
 }
@@ -341,9 +354,8 @@ export async function semearA(m) {
   await m.cargo(['tx.view'], h);
   await m.bater(A, 'POST', '/api/share-link');
   await m.bater(A, 'POST', '/api/shared-groups/' + m.id('grupo') + '/partilhar', { name: 'Grupo ' + SEGREDO, houseIds: [h] });
-  await m.bater(A, 'POST', '/api/tickets', { subject: SEGREDO, body: SEGREDO });
   await m.bater(A, 'POST', '/api/conta/calendario');
-  await m.bater(A, 'POST', '/api/conta/autorizacao-equipa', { prazo: '7d' });
+  await m.pedidoDeConta(A, true);
   const Z = await m.conta('Zé');
   await m.comproprietario(A, Z, [h]);
 }
@@ -946,13 +958,37 @@ MATRIZ.push(
     tipo: 'conta', objeto: 'nenhum: lista os pedidos de quem pede (os de A não vêm)',
     pedido: () => ['GET', '/api/tickets'], estranho: 200,
   },
-  ...[['GET', 200], ['POST', 201], ['DELETE', 200]].map(([metodo, estranho]) => ({
+  {
+    rota: 'GET /api/conta/autorizacao-equipa',
+    onde: ["rotas/autorizacao.js › rotasAutorizacao › method === 'GET' && !pedidoId"],
+    tipo: 'conta', objeto: 'nenhum: o estado da autorização da equipa em cada pedido e as vistas de quem pede (os de A não se leem)',
+    pedido: () => ['GET', '/api/conta/autorizacao-equipa'], estranho: 200,
+  },
+  ...[['POST', 410], ['DELETE', 410]].map(([metodo, estranho]) => ({
     rota: metodo + ' /api/conta/autorizacao-equipa',
-    onde: ["rotas/autorizacao.js › rotasAutorizacao › method === '" + metodo + "'"],
-    tipo: 'conta', objeto: 'nenhum: a autorização da equipa e as vistas de quem pede (a de A não se lê nem se remove)',
+    onde: ["rotas/autorizacao.js › rotasAutorizacao › method !== 'GET' && !pedidoId"],
+    tipo: 'conta', objeto: 'nenhum: a autorização geral acabou (KAN-528), e a rota responde 410 a toda a gente',
     pedido: () => [metodo, '/api/conta/autorizacao-equipa', metodo === 'POST' ? { prazo: '24h' } : undefined],
     estranho,
   })),
+  {
+    rota: 'POST /api/conta/autorizacao-equipa/:pedido',
+    onde: ["rotas/autorizacao.js › rotasAutorizacao › method === 'POST'"],
+    tipo: 'objeto', objeto: 'o pedido da equipa para ver a conta de A, num pedido de ajuda de A, à espera da resposta dela',
+    criar: async (m) => ({ pedido: await m.pedidoDeConta(m.A, false) }),
+    pedido: (o) => ['POST', '/api/conta/autorizacao-equipa/' + o.pedido, { resposta: 'autorizar' }],
+    dono: 201, estranho: 404,
+    porque: 'só a pessoa do pedido responde: o pedido de outra conta não se encontra',
+  },
+  {
+    rota: 'DELETE /api/conta/autorizacao-equipa/:pedido',
+    onde: ["rotas/autorizacao.js › rotasAutorizacao › method === 'DELETE'"],
+    tipo: 'objeto', objeto: 'a autorização em vigor que A deu à equipa num pedido de ajuda dela',
+    criar: async (m) => ({ pedido: await m.pedidoDeConta(m.A, true) }),
+    pedido: (o) => ['DELETE', '/api/conta/autorizacao-equipa/' + o.pedido],
+    dono: 200, estranho: 404,
+    porque: 'só a pessoa do pedido remove: a autorização de outra conta não se encontra',
+  },
   {
     rota: 'POST /api/rasto',
     onde: ["rotas/rasto.js › rotasRasto › path === '/api/rasto' && method === 'POST'"],

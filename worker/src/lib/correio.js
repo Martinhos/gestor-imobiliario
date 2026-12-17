@@ -574,6 +574,56 @@ export async function emailRespostaPedido(env, para, assunto, resposta, id) {
   return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
+/* O pedido da equipa para ver a conta, para resolver um pedido de ajuda
+   (KAN-528): o número e o assunto do pedido, o que a equipa pede (ver a
+   conta só para ler), quanto tempo vale se a pessoa autorizar, que nada
+   acontece sem a resposta dela, e o botão que abre esse pedido na app
+   (?pedido=<id>, web/cloud/ajuda.js:ajPedidoDoEndereco), onde autoriza ou
+   recusa. O email não autoriza nada: não leva nenhuma ligação com poder.
+   Recebe: env — o ambiente do worker (dá o endereço da app); id — o id do
+   pedido; assunto — o assunto que a pessoa escreveu.
+   Devolve: { assunto, html, texto } — o email pronto a enviar. */
+export function cartaPedidoVerConta(env, id, assunto) {
+  const num = numeroPedido(id);
+  const pedido = String(assunto || '').trim();
+  const ligacao = enderecoDaApp(env) + '/?pedido=' + encodeURIComponent(String(id || ''));
+  const titulo = 'A equipa pede para ver a tua conta';
+  const referencia = [num, pedido].filter(Boolean).join(' · ');
+  const oQue = 'Para resolver este pedido, a equipa do Rendorium pede para ver a tua conta, só para ler: não pode mudar nem apagar nada, nem ver a tua palavra-passe.';
+  const prazo = 'Se autorizares, vale enquanto o pedido estiver aberto, até 7 dias, e podes remover a autorização quando quiseres. Nada acontece sem a tua resposta.';
+  const onde = 'Autorizas ou recusas no próprio pedido, na app, em Definições › Ajuda e sugestões.';
+  // um email «a equipa pede para ver a tua conta» é um molde que se imita
+  const nunca = 'Nunca te pedimos a palavra-passe nem códigos por email.';
+  const oAssunto = titulo + ' ' + num;
+  return {
+    assunto: oAssunto,
+    texto: textoDoEmail([titulo, referencia, oQue, prazo, onde, nunca, 'Ver o pedido: ' + ligacao, RODAPE_PEDIDO]),
+    html: molde({
+      assunto: oAssunto,
+      titulo,
+      blocos: [
+        referencia && paragrafo(escaparHtml(referencia), 'sub num'),
+        paragrafo(escaparHtml(oQue)),
+        paragrafo(escaparHtml(prazo)),
+        paragrafo(escaparHtml(onde)),
+        paragrafo(escaparHtml(nunca), 'sub'),
+        botao(ligacao, 'Ver o pedido'),
+      ],
+      rodape: RODAPE_PEDIDO,
+    }),
+  };
+}
+
+// O pedido da equipa para ver a conta (a cartaPedidoVerConta), enviado do
+// support@ para a pessoa poder responder na mesma conversa.
+// Recebe: env — o ambiente do worker; para — o email da pessoa; id — o id do
+// pedido; assunto — o assunto do pedido.
+// Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
+export async function emailPedidoVerConta(env, para, id, assunto) {
+  const c = cartaPedidoVerConta(env, id, assunto);
+  return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
+}
+
 /* --------------------- os avisos dos planeados em atraso ------------------ */
 
 // O espaço fino dos milhares e do «€», o mesmo da app (web/app/formato.js:SP).

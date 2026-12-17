@@ -242,6 +242,8 @@ confere que cada uma aponta para código que existe.
 - 2026-12-16 · O «Email por confirmar» é um modelo de dados, não um botão da pílula (KAN-537)
 - 2026-12-17 · As pesquisas não guardam histórico no browser (KAN-543)
 - 2026-12-17 · A vista da equipa é um ensaio (KAN-527)
+- 2026-12-17 · A autorização da equipa passa a ser por pedido (KAN-528, KAN-527)
+- 2026-12-17 · A Política diz quando mudou, sem pedir nova aceitação (KAN-528)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6672,3 +6674,33 @@ não aparecia.
 - Os anexos do ensaio ficam em memória, à vista na janela: recusá-los
   partia o teste precisamente nos formulários que mais pedidos dão.
 - Sem «Repor» nesta ronda: não cabe a 384px sem cortar a hora.
+
+## 2026-12-17 · A autorização da equipa passa a ser por pedido (KAN-528, KAN-527)
+
+Decisão do Martinho: «Por pedido, até 7 dias (Recomendado)». A equipa pede
+num pedido de ajuda, só o suporte e o master (no dev, só o master); a pessoa
+recebe na app e por email e autoriza ou recusa no pedido; vale enquanto o
+pedido estiver aberto, até 7 dias a contar de autorizar; concluir o pedido
+acaba com ela e fecha as vistas; reabrir não a traz; pede-se de novo depois
+de acabar ou ser recusada. A autorização geral da Ajuda (24 horas ou 7 dias)
+saiu, e a 0043 acabou as que ainda valiam. Porque por pedido: a finalidade do
+consentimento fica presa ao que a pessoa pediu (artigo 6.º, n.º 1, alínea a),
+e artigo 7.º do RGPD) e a autorização não sobrevive ao pedido. TERMS_VERSION
+não sobe: a finalidade, o fundamento e a conservação são os mesmos, mudou
+como se dá e quando acaba, e a pessoa vê o texto inteiro no próprio pedido
+antes de autorizar (a mesma razão da decisão do KAN-528 de 2026-12-16).
+
+## 2026-12-17 · A Política diz quando mudou, sem pedir nova aceitação (KAN-528)
+
+O verificador legal independente da autorização por pedido: a TERMS_VERSION
+não sobe (a finalidade, o fundamento, quem vê e a conservação são os mesmos,
+e o tratamento ficou mais estreito), mas quem relê a Política tem de ver que
+mudou (WP260 rev.01, pontos 29 a 31). Por isso a data de cima deixa de ser só a
+da chave: «Em vigor desde 28/11/2026. Última alteração: 17/12/2026.», com o
+que mudou numa frase (web/legal.js, ALTERADA e O_QUE_MUDOU).
+- A VERSION continua a ser a chave da aceitação; a ALTERADA é só o que se lê,
+  e aparece quando é depois da VERSION.
+- Uma mudança do texto que não pede nova aceitação sobe a ALTERADA e troca o
+  O_QUE_MUDOU. Uma que pede sobe a VERSION, e a linha da alteração desaparece.
+- A ALTERADA diz o dia da mudança no dev. Se o promove for noutro dia, passa a
+  ser o dia do promove, que é quando o texto chega a quem o lê.
