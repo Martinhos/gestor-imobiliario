@@ -311,6 +311,24 @@ conta, e os que vierem usam o mesmo canal
   nunca passa pela página, nem pelo registo, pela consola ou por um Toast.
   Repete-se quando a sessão ou o FID mudam (outra conta no mesmo telemóvel
   fica com o aparelho) e uma vez por dia. Sair da sessão larga-o no servidor.
+- **O estado e o diagnóstico** (KAN-527-13, APK 36.0). O cartão
+  «Notificações» só diz «Ligadas» depois de o servidor responder 2xx ao
+  registo; antes, «A ligar…»; numa falha, «Não deu para ligar», com «Tentar
+  outra vez». O `register()` e o `getId()` da Google devolvem um `Task`: a
+  falha chega no ouvinte, nunca numa exceção. Cada passo fica guardado na app
+  (`Push.java:guardarDiag`), com um código fixo e a mensagem da exceção limpa
+  (`Push.java:limparMensagem`): `sem-firebase`, `sem-sessao`, `a-largar`,
+  `a-pedir-id`, `instalacao-falhou`, `registo-falhou`, `a-espera-do-servidor`,
+  `servidor-<HTTP>`, `sem-rede` e `registado`. A página lê-o
+  (`Android.avisosDiagnostico()`) e relata cada falha nova ao servidor
+  (`/api/reports`, «push: <código> (<mensagem>)»), que se lê com
+  `node scripts/ticket.mjs listar --dev`. Uma `instalacao-falhou` com «API key
+  not valid» ou «… are blocked» é da chave da API na consola da Google
+  (tem de deixar a Firebase Installations API e a FCM Registration API, e as
+  duas apps Android).
+- **O «Desligar» e o «Ativar» seguinte** não se atropelam: o largar espera
+  pelo `unregister()` e pelo `delete()` da Google, um depois do outro, e só
+  depois o registo volta a pedir-se.
 - **As mensagens** são só de dados; é a `PushServico` que as mostra
   (`Push.mostrar`), no canal «Avisos da conta» (`avisos`), com a casa do
   ícone da app (`ic_aviso`). Tocar abre a app na ligação, só se for do host

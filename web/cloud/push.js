@@ -1,63 +1,82 @@
-/* ===== OS AVISOS NO TELEMÓVEL ===== */
-/* Os avisos no telemóvel (KAN-527-6), do lado da página: só na app para
-   Android 35.0 ou mais nova, com o Firebase configurado.
+/* ===== AS NOTIFICAÇÕES NO TELEMÓVEL ===== */
+/* As notificações no telemóvel (KAN-527-6; o nome e os estados novos no
+   KAN-527-13), do lado da página: só na app para Android 35.0 ou mais nova,
+   com o Firebase configurado.
    ------------------------------------------------------------
    A app só regista o telemóvel na Google (Firebase Cloud Messaging) depois
-   de a pessoa dizer que quer os avisos, aqui, e com as notificações ligadas
-   no Android (a Diretiva ePrivacy, artigo 5.º, n.º 3: o identificador do
-   telemóvel só com o pedido dela). O FID nunca passa pela página: a página
-   só sabe o estado, pela ponte da MainActivity.
+   de a pessoa dizer que quer as notificações, aqui, e com as notificações
+   ligadas no Android (a Diretiva ePrivacy, artigo 5.º, n.º 3: o
+   identificador do telemóvel só com o pedido dela). O FID nunca passa pela
+   página: a página só sabe o estado, pela ponte da MainActivity.
 
    A PONTE (android/.../MainActivity.java, classe Bridge)
-   Android.avisosEstado() → 'ligados' | 'desligados' | 'sem-permissao' |
-   'indisponivel'; Android.avisosPerguntado() → true depois do «Ativar» ou do
-   «Agora não», até a sessão acabar nesse telemóvel; Android.avisosLigar()
-   (o sim: pede a autorização do Android 13+ se faltar, e regista só com as
-   notificações ligadas); Android.avisosDesligar() (o não: larga o registo,
-   no servidor e na Google). Depois de mudar, a app chama
-   window.__avisosTelemovel(estado), e o cartão das Definições repinta-se.
+   Android.avisosEstado() → 'ligados' (só com o registo feito no servidor) |
+   'a-ligar' | 'falhou' | 'desligados' | 'sem-permissao' | 'indisponivel';
+   Android.avisosPerguntado() → true depois do «Ativar» ou do «Agora não»,
+   até a sessão acabar nesse telemóvel; Android.avisosLigar() (o sim: pede a
+   autorização do Android 13+ se faltar, e regista só com as notificações
+   ligadas; é também o «Tentar outra vez»); Android.avisosDesligar() (o não:
+   larga o registo, no servidor e na Google); Android.avisosDiagnostico() (a
+   APK 36.0 e seguintes) → {codigo, mensagem}, o último passo do registo,
+   que a página relata ao servidor quando falha (avtRelatar). Depois de
+   mudar, a app chama window.__avisosTelemovel(estado), e o cartão das
+   Definições repinta-se.
 
-   A JANELA «Avisos no telemóvel»
+   A JANELA «Notificações»
    Uma vez, depois de entrar, quando o ecrã está livre (as mesmas regras da
-   pergunta do rasto, cloud/rasto.js:rstPorqueNaoAgora): o que chega, quem
-   entrega e onde se desliga, com «Agora não» e «Ativar». «Agora não» (ou
-   fechá-la) não regista nada e não volta a perguntar sozinha.
+   pergunta do rasto, cloud/rasto.js:rstPorqueNaoAgora): o que chega e onde
+   se desliga, e a ligação à Política de Privacidade, que diz quem as entrega
+   e o que recebe; com «Agora não» e «Ativar». «Agora não» (ou fechá-la) não
+   regista nada e não volta a perguntar sozinha.
 
    O CARTÃO DAS DEFINIÇÕES
-   «Avisos no telemóvel», a seguir ao «App para Android»: o estado em
-   palavras, e «Ativar» ou «Desligar». */
+   «Notificações», a seguir ao «App para Android»: o estado em palavras, e
+   «Ativar», «Desligar» ou, numa falha, «Tentar outra vez». */
 'use strict';
 
-/* Os textos da janela, do cartão e dos avisos. */
+/* Os textos da janela, do cartão e dos avisos (toast). A ligação à Política
+   junta-se à frase politica (avtPolitica). */
 var avtTextos = {
-  titulo: 'Avisos no telemóvel',
-  pergunta: 'Queres que a app te avise no telemóvel das coisas da tua conta, como um pedido da equipa para a ver num pedido de ajuda teu?',
-  google: 'Os avisos são entregues pela Google (Firebase Cloud Messaging), nos Estados Unidos: recebe um identificador deste telemóvel e cada aviso, nunca os dados dos teus imóveis, contratos ou inquilinos.',
-  desligar: 'Desligas quando quiseres em Definições › Avisos no telemóvel, ou nas definições de notificações do Android. Mais na Política de Privacidade (ponto 4).',
+  titulo: 'Notificações',
+  pergunta: 'Queres que a app te avise neste telemóvel quando houver alguma coisa na tua conta, como um pedido da equipa para a ver num pedido de ajuda teu?',
+  oQueChega: 'A app avisa-te neste telemóvel quando houver alguma coisa na tua conta, como um pedido da equipa para a ver num pedido de ajuda teu.',
+  desligar: 'Desligas quando quiseres em Definições › Notificações, ou nas definições de notificações do Android.',
+  politica: 'Quem as entrega e o que recebe está na',
+  politicaLigacao: 'Política de Privacidade',
   agoraNao: 'Agora não',
   ativar: 'Ativar',
   desligarBotao: 'Desligar',
-  ligados: 'Ligados: a app avisa-te neste telemóvel',
-  desligados: 'Desligados: este telemóvel não recebe avisos',
+  tentarOutraVez: 'Tentar outra vez',
+  ligados: 'Ligadas: a app avisa-te neste telemóvel',
+  aLigar: 'A ligar…',
+  falhou: 'Não deu para ligar',
+  desligados: 'Desligadas: este telemóvel não recebe notificações',
   semPermissao: 'Ativaste, mas as notificações da app estão desligadas no Android. Toca em «Ativar» para as ligares',
-  avisoLigados: 'Avisos ativados neste telemóvel.',
-  avisoNao: 'Não ativámos os avisos. Ativas quando quiseres em Definições › Avisos no telemóvel.',
-  avisoDesligados: 'Avisos desligados neste telemóvel.',
-  avisoFalhou: 'Não deu para mudar os avisos. Tenta outra vez.',
+  avisoLigados: 'Notificações ativadas neste telemóvel.',
+  avisoNaoLigou: 'Não deu para ligar as notificações. Tenta outra vez em Definições › Notificações.',
+  avisoNao: 'Não ativámos as notificações. Ativas quando quiseres em Definições › Notificações.',
+  avisoDesligados: 'Notificações desligadas neste telemóvel.',
+  avisoFalhou: 'Não deu para mudar as notificações. Tenta outra vez.',
 };
 /* As esperas da janela: a primeira tentativa, e quantas no máximo. */
 var avtLimites = { esperaMs: 1500, tentativas: 20 };
+/* Os estados que a ponte pode dizer. */
+var AVT_ESTADOS = /^(ligados|a-ligar|falhou|desligados|sem-permissao|indisponivel)$/;
+/* Onde o aparelho guarda os códigos de falha já relatados (um relato por código). */
+var AVT_RELATADOS = 'gi_avt_relatados';
 
 // a janela já se abriu neste carregamento (não volta a abrir sozinha)
 var avtPerguntou = false;
-// o sim foi pedido e ainda não se disse que ficou ligado
+// o sim foi pedido e ainda não se disse como acabou
 var avtEsperaSim = false;
 // o temporizador da próxima tentativa, e quantas já houve
 var avtTempo = null, avtTentativas = 0;
+// a falha que a APK já tinha guardada viu-se neste carregamento
+var avtViuNoArranque = false;
 
 /* ------------------------------------------------------------ a ponte */
 
-/* A ponte dos avisos da APK, se a há (35.0 e seguintes).
+/* A ponte das notificações da APK, se a há (35.0 e seguintes).
    Recebe: nada.
    Devolve: o window.Android, ou null. */
 function avtPonte() {
@@ -66,15 +85,15 @@ function avtPonte() {
     typeof A.avisosDesligar === 'function' ? A : null;
 }
 
-/* O estado dos avisos neste telemóvel.
+/* O estado das notificações neste telemóvel.
    Recebe: nada.
-   Devolve: 'ligados', 'desligados', 'sem-permissao' ou 'indisponivel' (sem
-   a ponte, ou com uma resposta que não se conhece). */
+   Devolve: um dos AVT_ESTADOS; 'indisponivel' sem a ponte, ou com uma
+   resposta que não se conhece. */
 function avtEstado() {
   var A = avtPonte(), e = '';
   if (!A) return 'indisponivel';
   try { e = String(A.avisosEstado() || ''); } catch (x) { e = ''; }
-  return /^(ligados|desligados|sem-permissao|indisponivel)$/.test(e) ? e : 'indisponivel';
+  return AVT_ESTADOS.test(e) ? e : 'indisponivel';
 }
 
 /* Já se perguntou neste telemóvel (desde a última sessão nele)?
@@ -86,10 +105,62 @@ function avtPerguntado() {
   try { return String(A.avisosPerguntado()) === 'true'; } catch (e) { return true; }
 }
 
+/* ------------------------------------------------------------ o diagnóstico */
+
+/* Uma mensagem da APK pronta a sair: sem carateres de controlo, sem
+   nenhuma sequência que possa ser um identificador, uma chave ou um cookie
+   (um JWT inteiro, e 20 ou mais carateres de base64 ou hexadecimal, trocados
+   por «(...)»; só um nome de classe em CamelCase fica), e com 160 carateres
+   no máximo. A APK já a limpa (Push.java:limparMensagem): isto é a segunda vez.
+   Recebe: s — o texto (qualquer valor).
+   Devolve: o texto limpo. */
+function avtLimpar(s) {
+  return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_.-]*/g, '(...)')
+    .replace(/[A-Za-z0-9_+/=-]{20,}/g, function (x) { return /^[A-Z][a-z]+(?:[A-Z][a-z]+)+$/.test(x) ? x : '(...)'; })
+    .trim().slice(0, 160);
+}
+
+/* O último passo do registo, que a APK 36.0 guarda (Android.avisosDiagnostico).
+   Recebe: nada.
+   Devolve: {codigo, mensagem} (a mensagem limpa), ou null sem a ponte nova
+   ou com uma resposta que não se conhece. */
+function avtDiagnostico() {
+  var A = avtPonte(), d = null;
+  if (!A || typeof A.avisosDiagnostico !== 'function') return null;
+  try { d = JSON.parse(String(A.avisosDiagnostico() || '')); } catch (e) { return null; }
+  var codigo = d && typeof d.codigo === 'string' ? d.codigo : '';
+  if (!/^[a-z0-9-]{1,40}$/.test(codigo)) return null;
+  return { codigo: codigo, mensagem: avtLimpar(d.mensagem) };
+}
+
+/* Com o registo falhado, relata o porquê ao servidor (ajuda.js:reportErr, o
+   POST /api/reports, que se lê com o scripts/ticket.mjs listar): «push:
+   <código> (<mensagem>)», com a versão da APK. Uma vez por código neste
+   aparelho. Nunca leva identificadores: só o código fixo e a mensagem limpa.
+   Recebe: nada.
+   Devolve: true se relatou. */
+function avtRelatar() {
+  if (avtEstado() !== 'falhou' || typeof reportErr !== 'function') return false;
+  var d = avtDiagnostico();
+  if (!d) return false;
+  var vistos = [];
+  try { vistos = JSON.parse(localStorage.getItem(AVT_RELATADOS) || '[]'); } catch (e) { vistos = []; }
+  if (!Array.isArray(vistos)) vistos = [];
+  if (vistos.indexOf(d.codigo) > -1) return false;
+  vistos.push(d.codigo);
+  try { localStorage.setItem(AVT_RELATADOS, JSON.stringify(vistos.slice(-20))); } catch (e) {}
+  var A = avtPonte(), apk = '?';
+  try { if (A && typeof A.versaoApk === 'function') apk = String(A.versaoApk() || '?').slice(0, 24); } catch (e) {}
+  reportErr('push: ' + d.codigo + (d.mensagem ? ' (' + d.mensagem + ')' : ''),
+    'APK ' + apk + '\nestado: falhou\ncódigo: ' + d.codigo + '\nmensagem: ' + (d.mensagem || '(sem mensagem)'));
+  return true;
+}
+
 /* ------------------------------------------------------------ a janela */
 
-/* Falta perguntar: há sessão, a app tem os avisos, e ainda não se perguntou
-   (nem neste carregamento, nem neste telemóvel).
+/* Falta perguntar: há sessão, a app tem as notificações, e ainda não se
+   perguntou (nem neste carregamento, nem neste telemóvel).
    Recebe: nada.
    Devolve: true/false. */
 function avtFaltaPerguntar() {
@@ -137,9 +208,18 @@ function avtTentar() {
   return null;
 }
 
-/* A janela «Avisos no telemóvel», numa janela da casa: o que chega, quem
-   entrega e onde se desliga, e «Agora não» e «Ativar» com o mesmo peso.
-   Fechá-la sem responder conta como «Agora não».
+/* A frase da Política de Privacidade, com a ligação que a abre por cima
+   (ajuda.js:CW.readDoc): é lá que está quem entrega as notificações e onde.
+   Recebe: escapar — a função que escapa o texto.
+   Devolve: o HTML da frase. */
+function avtPolitica(escapar) {
+  return escapar(avtTextos.politica) + ' <a href="#" data-toca="camada" data-click="CW.readDoc(event,\'privacidade\')">' +
+    escapar(avtTextos.politicaLigacao) + '</a>.';
+}
+
+/* A janela «Notificações», numa janela da casa: o que chega e onde se
+   desliga, a ligação à Política de Privacidade, e «Agora não» e «Ativar»
+   com o mesmo peso. Fechá-la sem responder conta como «Agora não».
    Recebe: nada.
    Devolve: a camada, ou null. */
 function avtPerguntar() {
@@ -148,8 +228,8 @@ function avtPerguntar() {
   var escapar = typeof esc === 'function' ? esc : function (s) { return String(s); };
   var L = openModal(avtTextos.titulo,
     '<div class="hint u-fs-14px">' + escapar(avtTextos.pergunta) + '</div>' +
-    '<div class="hint u-mt-9px">' + escapar(avtTextos.google) + '</div>' +
-    '<div class="hint u-mt-9px">' + escapar(avtTextos.desligar) + '</div>',
+    '<div class="hint u-mt-9px">' + escapar(avtTextos.desligar) + '</div>' +
+    '<div class="hint u-mt-9px">' + avtPolitica(escapar) + '</div>',
     '<button type="button" class="btn" data-toca="dados" data-click="avtResponder(\'nao\')">' + escapar(avtTextos.agoraNao) + '</button>' +
     '<button type="button" class="btn primary" data-toca="dados" data-click="avtResponder(\'sim\')">' + escapar(avtTextos.ativar) + '</button>');
   if (!L) return null;
@@ -163,7 +243,7 @@ function avtPerguntar() {
   return L;
 }
 
-/* A camada da janela dos avisos, se é a de cima.
+/* A camada da janela das notificações, se é a de cima.
    Recebe: nada.
    Devolve: a camada, ou null. */
 function avtCamada() {
@@ -185,8 +265,8 @@ function avtResponder(r) {
 
 /* ------------------------------------------------------------ ligar e desligar */
 
-/* O sim: a app guarda-o, pede a autorização do Android se faltar e regista
-   (a resposta chega por window.__avisosTelemovel).
+/* O sim (e o «Tentar outra vez»): a app guarda-o, pede a autorização do
+   Android se faltar e regista (o fim chega por window.__avisosTelemovel).
    Recebe: nada.
    Devolve: true se a ponte o recebeu. */
 function avtLigar() {
@@ -205,6 +285,7 @@ function avtLigar() {
 function avtDesligar(dizer) {
   var A = avtPonte();
   if (!A) return false;
+  avtEsperaSim = false;
   try { A.avisosDesligar(); } catch (e) {
     if (dizer && typeof toast === 'function') toast(avtTextos.avisoFalhou);
     return false;
@@ -213,14 +294,15 @@ function avtDesligar(dizer) {
   return true;
 }
 
-/* O botão do cartão: «Ativar» ou «Desligar», pelo estado de agora.
-   Recebe: nada.
+/* Os botões do cartão: com as notificações ligadas ou a ligar, «Desligar»;
+   numa falha, «Tentar outra vez» (o ligar) ou «Desligar»; senão «Ativar».
+   Recebe: acao (opcional) — 'desligar' para desligar seja qual for o estado.
    Devolve: true se mudou alguma coisa. */
-function avtMudarNasDefinicoes() {
+function avtMudarNasDefinicoes(acao) {
   var e = avtEstado();
   if (e === 'indisponivel') return false;
   avtPerguntou = true;
-  if (e === 'ligados') {
+  if (acao === 'desligar' || e === 'ligados' || e === 'a-ligar') {
     var ok = avtDesligar(false);
     if (ok && typeof toast === 'function') toast(avtTextos.avisoDesligados);
     return ok;
@@ -229,38 +311,59 @@ function avtMudarNasDefinicoes() {
 }
 
 /* A app diz o estado depois de o mudar (ou de voltar das definições do
-   Android): o cartão das Definições repinta-se, e o sim diz-se num aviso.
+   Android, ou de um passo do registo): o cartão das Definições repinta-se,
+   o fim do sim diz-se num aviso, e uma falha relata-se (avtRelatar).
    Recebe: estado — o de Android.avisosEstado.
    Devolve: nada. */
 function avtEstadoMudou(estado) {
-  if (estado === 'ligados' && avtEsperaSim) { avtEsperaSim = false; if (typeof toast === 'function') toast(avtTextos.avisoLigados); }
-  if (estado !== 'ligados') avtEsperaSim = false;
+  if (avtEsperaSim && (estado === 'ligados' || estado === 'falhou') && typeof toast === 'function') {
+    toast(estado === 'ligados' ? avtTextos.avisoLigados : avtTextos.avisoNaoLigou);
+  }
+  if (estado !== 'a-ligar') avtEsperaSim = false;
+  if (estado === 'falhou') { try { avtRelatar(); } catch (e) {} }
+  // ligou: uma falha que volte depois relata-se outra vez
+  if (estado === 'ligados') { try { localStorage.removeItem(AVT_RELATADOS); } catch (e) {} }
   var naRaiz = typeof tab !== 'undefined' && tab === 'settings' && !(typeof setPage !== 'undefined' && setPage);
   if (naRaiz && typeof render === 'function') { try { render(); } catch (e) {} }
 }
-/* O que a MainActivity chama depois de mudar os avisos (avisosNaPagina).
+/* O que a MainActivity chama depois de mudar as notificações (avisosNaPagina).
    Recebe: estado — o de Android.avisosEstado.
    Devolve: nada. */
 window.__avisosTelemovel = function (estado) { try { avtEstadoMudou(String(estado || '')); } catch (e) {} };
 
 /* ------------------------------------------------------------ o cartão */
 
-/* O cartão «Avisos no telemóvel» das Definições: o estado em palavras e o
-   botão que o muda.
+/* Um botão do cartão das Definições, com a ação escrita por inteiro (a
+   gramática das ações lê-a no código, eventos.js).
+   Recebe: texto — o rótulo; primario — true para o botão principal;
+   desligar — true para o «Desligar» de uma falha (avtMudarNasDefinicoes('desligar'));
+   escapar — a função que escapa o texto.
+   Devolve: o HTML do botão. */
+function avtBotao(texto, primario, desligar, escapar) {
+  var classe = primario ? 'btn primary' : 'btn';
+  return desligar
+    ? '<button type="button" class="' + classe + '" data-toca="dados" data-click="avtMudarNasDefinicoes(\'desligar\')">' + escapar(texto) + '</button>'
+    : '<button type="button" class="' + classe + '" data-toca="dados" data-click="avtMudarNasDefinicoes()">' + escapar(texto) + '</button>';
+}
+
+/* O cartão «Notificações» das Definições: o estado em palavras, o que
+   chega, a ligação à Política, e os botões que o mudam.
    Recebe: nada.
-   Devolve: o HTML do cartão (texto), ou '' sem os avisos nesta app. */
+   Devolve: o HTML do cartão (texto), ou '' sem as notificações nesta app. */
 function avtCartao() {
   var e = avtEstado();
   if (e === 'indisponivel' || typeof card !== 'function') return '';
   var escapar = typeof esc === 'function' ? esc : function (s) { return String(s); };
-  var frase = e === 'ligados' ? avtTextos.ligados : e === 'sem-permissao' ? avtTextos.semPermissao : avtTextos.desligados;
-  var botao = e === 'ligados'
-    ? '<button type="button" class="btn" data-toca="dados" data-click="avtMudarNasDefinicoes()">' + escapar(avtTextos.desligarBotao) + '</button>'
-    : '<button type="button" class="btn primary" data-toca="dados" data-click="avtMudarNasDefinicoes()">' + escapar(avtTextos.ativar) + '</button>';
+  var frase = { ligados: avtTextos.ligados, 'a-ligar': avtTextos.aLigar, falhou: avtTextos.falhou,
+    'sem-permissao': avtTextos.semPermissao }[e] || avtTextos.desligados;
+  var botoes = e === 'ligados' || e === 'a-ligar' ? avtBotao(avtTextos.desligarBotao, false, false, escapar)
+    : e === 'falhou' ? avtBotao(avtTextos.tentarOutraVez, true, false, escapar) + avtBotao(avtTextos.desligarBotao, false, true, escapar)
+    : avtBotao(avtTextos.ativar, true, false, escapar);
   return card(avtTextos.titulo, 'Neste telemóvel',
     '<div class="hint" id="avtEstado">' + escapar(frase) + '</div>' +
-    '<div class="hint u-mt-9px">' + escapar(avtTextos.google) + '</div>' +
-    '<div class="toolbar u-mt-11px">' + botao + '</div>');
+    '<div class="hint u-mt-9px">' + escapar(avtTextos.oQueChega) + '</div>' +
+    '<div class="hint u-mt-9px">' + avtPolitica(escapar) + '</div>' +
+    '<div class="toolbar u-mt-11px">' + botoes + '</div>');
 }
 
 if (typeof linhaDefinicoes === 'function') {
@@ -269,13 +372,18 @@ if (typeof linhaDefinicoes === 'function') {
 
 /* ------------------------------------------------------------ os embrulhos */
 
-/* Depois de cada render (com sessão), agenda a pergunta se falta fazê-la; o
-   render do vizinho que o carrossel pinta às escondidas não conta. */
+/* Depois de cada render (com sessão), agenda a pergunta se falta fazê-la, e
+   no primeiro relata a falha que a APK já tinha guardada; o render do
+   vizinho que o carrossel pinta às escondidas não conta. */
 var avtRenderDeAntes = render;
 render = function () {
   var r = avtRenderDeAntes.apply(this, arguments);
   if (!(typeof _pintarAParte !== 'undefined' && _pintarAParte)) {
     try { avtAgendar(); } catch (e) {}
+    if (!avtViuNoArranque && window.CW && CW.user && avtPonte()) {
+      avtViuNoArranque = true;
+      try { avtRelatar(); } catch (e) {}
+    }
   }
   return r;
 };

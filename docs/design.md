@@ -68,7 +68,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - O email confirma-se em 7 dias
 - Na APK, o Google entra pela escolha de conta do Android
 - Na APK, as Definições dizem a versão da app
-- Na APK, os avisos no telemóvel
+- Na APK, as notificações no telemóvel
 - O service worker e a versão
 - A app não afirma nem decide antes de saber
 - A sincronização: o que é daqui e o que é do servidor
@@ -6603,22 +6603,33 @@ atrás da porta e o browser não tem a sessão de teste. Em dia, «Tens a versã
 mais recente.». O ficheiro chama-se Rendorium.apk, e o caminho antigo
 (/gestor-imobiliario.apk) leva a ele.
 
-## Na APK, os avisos no telemóvel
-Os avisos da conta chegam como notificação do Android pelo Firebase Cloud
-Messaging (KAN-527-6, APK 35.0), só a quem os ativa. O primeiro é o pedido da
-equipa para ver a conta.
+## Na APK, as notificações no telemóvel
+O que se passa na conta chega como notificação do Android pelo Firebase Cloud
+Messaging (KAN-527-6, APK 35.0), só a quem a ativa. A primeira é o pedido da
+equipa para ver a conta. O nome que a pessoa lê é «Notificações» (KAN-527-13);
+no código, os nomes internos (`avt…`, `avisos…`) ficam.
 
 **Só com o sim.** A app nunca regista o telemóvel na Google antes do
 «Ativar».
-- A janela «Avisos no telemóvel» (web/cloud/push.js) abre uma vez depois de
-  entrar, com o ecrã livre. Diz o que chega, que passa pela Google (Firebase)
-  nos Estados Unidos e onde se desliga.
+- A janela «Notificações» (web/cloud/push.js) abre uma vez depois de entrar,
+  com o ecrã livre. Diz o que chega e onde se desliga, e liga à Política de
+  Privacidade (ajuda.js:CW.readDoc). Não fala do Firebase, da Google nem dos
+  Estados Unidos: quem entrega e onde está na Política, e a ligação mantém o
+  sim informado.
 - «Agora não», ou fechá-la, não regista nada e não volta a perguntar sozinha.
 - «Ativar» pede a autorização do Android 13+ e só regista com as notificações
   ligadas (as da app e o canal).
-- Em Definições › Sobre, o cartão «Avisos no telemóvel», a seguir ao «App
-  para Android», mostra o estado e liga ou desliga. Sem os valores do
-  Firebase na APK, nem a janela nem o cartão aparecem.
+- Em Definições › Sobre, o cartão «Notificações», a seguir ao «App para
+  Android», mostra o estado e liga ou desliga. Sem os valores do Firebase na
+  APK, nem a janela nem o cartão aparecem.
+
+**O estado diz a verdade** (KAN-527-13, APK 36.0).
+- «Ligadas» só depois de o servidor responder 2xx ao registo.
+- «A ligar…» enquanto a Google ou o servidor não respondem, e enquanto o
+  «Desligar» de antes ainda larga.
+- «Não deu para ligar», com «Tentar outra vez» e «Desligar», numa falha. O
+  aviso do «Ativar» só diz «Notificações ativadas» com o registo feito; numa
+  falha diz que não deu.
 
 **Desligar larga tudo.** No «Desligar», ao terminar a sessão, e no arranque
 ou na volta à app com as notificações desligadas ou sem o sim, a APK chama o
@@ -6626,12 +6637,19 @@ ou na volta à app com as notificações desligadas ou sem o sim, a APK chama o
 `FirebaseInstallations.delete()`, que apaga o identificador na Google. Sair
 esquece também o sim: quem entrar a seguir nesse telemóvel escolhe por si.
 
-**A ponte.** `Android.avisosEstado()` (`ligados`, `desligados`,
-`sem-permissao` ou `indisponivel`), `avisosPerguntado()`, `avisosLigar()` e
-`avisosDesligar()` levam só o estado, nunca o identificador. A APK avisa a
-página das mudanças por `window.__avisosTelemovel(estado)`. O registo é
-nativo, com o cookie da sessão do WebView, e o identificador nunca passa pela
-página nem vai ao log.
+**A ponte.** `Android.avisosEstado()` (`ligados`, `a-ligar`, `falhou`,
+`desligados`, `sem-permissao` ou `indisponivel`), `avisosPerguntado()`,
+`avisosLigar()` (é também o «Tentar outra vez»), `avisosDesligar()` e, desde a
+36.0, `avisosDiagnostico()` (`{codigo, mensagem}`) levam só o estado e o passo
+do registo, nunca o identificador, os cookies, a chave nem o token. A APK avisa
+a página das mudanças por `window.__avisosTelemovel(estado)`, também quando o
+registo anda sozinho. O registo é nativo, com o cookie da sessão do WebView, e
+o identificador nunca passa pela página nem vai ao log.
+
+**Uma falha chega à equipa.** A página relata cada falha nova
+(push.js:avtRelatar) pelo `/api/reports`, uma vez por código em cada aparelho:
+«push: <código> (<mensagem>)», com a versão da APK. Lê-se com
+`node scripts/ticket.mjs listar --dev`.
 
 **Um canal só para o que vier** (lib/push.js:notificar, com `{ tipo, ligacao }`).
 - Os textos são fixos, por tipo, em lib/push.js:AVISOS. Um tipo que não esteja

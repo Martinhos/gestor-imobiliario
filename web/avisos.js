@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 125,
+    data: '2026-12-17',
+    titulo: 'Notificações no telemóvel',
+    seccoes: [
+      {
+        titulo: 'Notificações',
+        afeta: ['app'],
+        itens: [
+          'O cartão em Definições › Notificações diz se ficaram mesmo ligadas e, se não deu, deixa tentar outra vez. Precisa da app para Android 36.0.',
+        ],
+      },
+    ],
+  },
+  {
     v: 124,
     data: '2026-12-17',
     titulo: 'A Ajuda ao descer',
@@ -43,13 +57,13 @@ var AVISOS = [
   {
     v: 123,
     data: '2026-12-17',
-    titulo: 'Avisos no telemóvel',
+    titulo: 'Notificações',
     seccoes: [
       {
-        titulo: 'Avisos no telemóvel',
+        titulo: 'Notificações',
         afeta: ['app'],
         itens: [
-          'Na app para Android, os avisos da tua conta, como um pedido da equipa para a ver, podem chegar como notificação no telemóvel. Ativas na app; desligas em Definições › Avisos no telemóvel. Tocas no aviso e abres o sítio certo na app.',
+          'Na app para Android, o que se passa na tua conta, como um pedido da equipa para a ver, pode chegar como notificação no telemóvel. Ativas na app; desligas em Definições › Notificações. Tocas na notificação e abres o sítio certo na app.',
         ],
       },
     ],

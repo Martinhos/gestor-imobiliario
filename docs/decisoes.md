@@ -252,6 +252,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-17 · Os detalhes do cartão têm a moldura das janelas (KAN-541)
 - 2026-12-17 · Um pedido toma-se, decide-se e só depois se conclui (KAN-545, KAN-527)
 - 2026-12-17 · Os avisos no telemóvel vão pelo Firebase, só com o sim (KAN-527)
+- 2026-12-17 · As notificações dizem o estado verdadeiro e o porquê de uma falha (KAN-527-13)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6889,3 +6890,21 @@ por aí» (KAN-527-6).
 - **O dev tem o seu segredo.** Pode ter o `FCM_CONTA_DE_SERVICO_DEV`, para não
   usar a chave da produção em código não promovido.
 
+## 2026-12-17 · As notificações dizem o estado verdadeiro e o porquê de uma falha (KAN-527-13)
+O KAN-527-13 voltou dos Human Tests: o cartão dizia «Ligados», mas a tabela
+`push_aparelhos` do dev estava vazia, e o `wrangler tail` não viu nenhum
+`POST /api/push/aparelho`. O «Ligados» só queria dizer «disse sim e o Android
+deixa»; o `register()` da Google falhava calado (o Task deitado fora), e uma
+falha prendia o registo até o processo morrer.
+- **«Ligadas» só com o registo feito no servidor.** Antes, «A ligar…»; numa
+  falha, «Não deu para ligar», com «Tentar outra vez».
+- **A APK diz porquê.** Não há telemóvel do lado de cá: cada passo do registo
+  fica num código fixo, e a página relata cada falha nova ao `/api/reports`,
+  com a mensagem da Google limpa (sem o FID, os cookies, a chave nem o token).
+- **O nome é «Notificações»**, a pedido do Martinho («Em vez de "avisos no
+  telemóvel", diz notificações»).
+- **A janela já não fala do Firebase nem da Google** («O user não precisa de
+  saber disso. Vai na privacidade e está bom»). Liga à Política de
+  Privacidade, onde estão a Google LLC, os Estados Unidos e os prazos, para o
+  sim continuar informado. A Política só mudou o nome e o caminho
+  «Definições › Notificações»: o TERMS_VERSION e o ALTERADA ficam.

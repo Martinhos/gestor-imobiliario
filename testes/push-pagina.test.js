@@ -1,10 +1,10 @@
-// Os avisos no telemóvel do lado da página (web/cloud/push.js): a janela
-// «Avisos no telemóvel» abre uma vez, depois de entrar e com o ecrã livre, só
-// na app para Android com os avisos (a ponte Android.avisosEstado); diz o que
-// chega, que passa pela Google nos Estados Unidos e onde se desliga; «Agora
-// não» (ou fechá-la) não regista nada e não volta a perguntar; «Ativar» é o
-// único caminho para o registo. O cartão «Avisos no telemóvel» das
-// Definições mostra o estado e liga ou desliga. A ponte só leva o estado,
+// As notificações no telemóvel do lado da página (web/cloud/push.js): a janela
+// «Notificações» abre uma vez, depois de entrar e com o ecrã livre, só na app
+// para Android com as notificações (a ponte Android.avisosEstado); diz o que
+// chega e onde se desliga, e liga à Política de Privacidade; «Agora não» (ou
+// fechá-la) não regista nada e não volta a perguntar; «Ativar» é o único
+// caminho para o registo. O cartão «Notificações» das Definições mostra o
+// estado e liga ou desliga. A ponte só leva o estado,
 // nunca o identificador. A app inteira, nuvem incluída, com a ponte simulada.
 
 import { test, describe, afterEach } from 'node:test';
@@ -85,7 +85,7 @@ function avisos() {
   return lista;
 }
 
-describe('a janela «Avisos no telemóvel»', () => {
+describe('a janela «Notificações»', () => {
   test('abre uma vez, com sessão e o ecrã livre, com o texto e «Agora não» e «Ativar»', () => {
     comSessaoEEcraLivre();
     const { chamadas } = ponte();
@@ -93,11 +93,10 @@ describe('a janela «Avisos no telemóvel»', () => {
     const L = app.avtTentar();
     assert.ok(L, 'abre');
     assert.equal(abertas.length, 1);
-    assert.equal(L.t, 'Avisos no telemóvel');
+    assert.equal(L.t, 'Notificações');
     assert.match(L.b, /como um pedido da equipa para a ver/, 'o que chega');
-    assert.match(L.b, /entregues pela Google \(Firebase Cloud Messaging\), nos Estados Unidos/, 'quem entrega, e onde');
-    assert.match(L.b, /nunca os dados dos teus imóveis, contratos ou inquilinos/);
-    assert.match(L.b, /Desligas quando quiseres em Definições › Avisos no telemóvel/, 'onde se desliga');
+    assert.match(L.b, /data-click="CW\.readDoc\(event,'privacidade'\)">Política de Privacidade<\/a>/, 'quem entrega, e onde: na Política');
+    assert.match(L.b, /Desligas quando quiseres em Definições › Notificações/, 'onde se desliga');
     assert.doesNotMatch(L.b + L.f, /!/, 'sem pontos de exclamação');
     const botoes = [...L.f.matchAll(/<button type="button" class="([^"]+)" data-toca="dados" data-click="avtResponder\('(sim|nao)'\)">([^<]+)<\/button>/g)];
     assert.deepEqual(botoes.map((m) => [m[2], m[3]]), [['nao', 'Agora não'], ['sim', 'Ativar']]);
@@ -137,7 +136,7 @@ describe('a janela «Avisos no telemóvel»', () => {
     assert.equal(app.modalStack.length, 0, 'a janela fechou');
     assert.ok(!chamadas.includes('ligar'), 'nunca o ligar');
     assert.equal(chamadas.filter((c) => c === 'desligar').length, 1);
-    assert.deepEqual(lista, ['Não ativámos os avisos. Ativas quando quiseres em Definições › Avisos no telemóvel.']);
+    assert.deepEqual(lista, ['Não ativámos as notificações. Ativas quando quiseres em Definições › Notificações.']);
     assert.equal(p.perguntado, true);
     // num carregamento novo da página, com a mesma APK, não pergunta
     vm.runInContext('avtPerguntou=false;', app.__ctx);
@@ -166,12 +165,12 @@ describe('a janela «Avisos no telemóvel»', () => {
     assert.deepEqual(lista, [], 'ainda nada: a autorização do Android pode estar a ser pedida');
     p.estado = 'ligados';
     app.__avisosTelemovel('ligados');
-    assert.deepEqual(lista, ['Avisos ativados neste telemóvel.']);
+    assert.deepEqual(lista, ['Notificações ativadas neste telemóvel.']);
     assert.equal(app.avtResponder('sim'), null, 'sem a janela aberta não responde');
   });
 });
 
-describe('o cartão «Avisos no telemóvel» das Definições', () => {
+describe('o cartão «Notificações» das Definições', () => {
   /* O cartão como a raiz das Definições o pinta: a linha da secção «sobre»
      que o push.js registou, a seguir à da app no telemóvel.
      Devolve: { linha, html } — html '' quando a linha não se mostra. */
@@ -196,14 +195,14 @@ describe('o cartão «Avisos no telemóvel» das Definições', () => {
   test('o estado em palavras e o botão certo, sem nada em linha', () => {
     const { ponte: p } = ponte('desligados');
     let h = cartao().html;
-    assert.match(h, /Avisos no telemóvel/);
-    assert.match(h, /Desligados: este telemóvel não recebe avisos/);
+    assert.match(h, /Notificações/);
+    assert.match(h, /Desligadas: este telemóvel não recebe notificações/);
     assert.match(h, /class="btn primary" data-toca="dados" data-click="avtMudarNasDefinicoes\(\)">Ativar</);
-    assert.match(h, /entregues pela Google \(Firebase Cloud Messaging\), nos Estados Unidos/);
+    assert.match(h, />Política de Privacidade<\/a>/);
     assert.ok(!SEM_EM_LINHA.test(h));
     p.estado = 'ligados';
     h = cartao().html;
-    assert.match(h, /Ligados: a app avisa-te neste telemóvel/);
+    assert.match(h, /Ligadas: a app avisa-te neste telemóvel/);
     assert.match(h, /data-click="avtMudarNasDefinicoes\(\)">Desligar</);
     p.estado = 'sem-permissao';
     h = cartao().html;
@@ -216,7 +215,7 @@ describe('o cartão «Avisos no telemóvel» das Definições', () => {
     const lista = avisos();
     assert.equal(app.avtMudarNasDefinicoes(), true);
     assert.deepEqual(chamadas.filter((c) => c === 'ligar' || c === 'desligar'), ['desligar']);
-    assert.deepEqual(lista, ['Avisos desligados neste telemóvel.']);
+    assert.deepEqual(lista, ['Notificações desligadas neste telemóvel.']);
     p.estado = 'desligados';
     app.avtMudarNasDefinicoes();
     assert.deepEqual(chamadas.filter((c) => c === 'ligar' || c === 'desligar'), ['desligar', 'ligar']);
