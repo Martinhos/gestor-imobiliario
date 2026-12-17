@@ -977,6 +977,16 @@ enchimento em cima (estilos.css:.cw-doc-topo). Também serve o cabeçalho
 cobrir o enchimento com `top` negativo, como o `.tf-barra`
 (testes/documento-cabecalho.test.js).
 
+## Uma barra presa mais estreita do que a fila que desliza por baixo
+Uma fila que desliza de lado e encosta às bordas do ecrã com margem negativa
+(`.aj-tutoriais`, `.mov-tot`) passa também por baixo das barras presas da
+página. Uma barra presa que só ocupa a largura do conteúdo deixa os cartões à
+vista nos 16px de cada lado dela (KAN-547). A barra leva a mesma margem
+negativa da fila, e o enchimento devolve o conteúdo ao sítio
+(estilos.css:.def-voltar, testes/ajuda-voltar-preso.test.js). Os utilitários
+`u-m-…` e `u-p-…` pesam (2,1,0): a regra que os corrige leva `#raiz#raiz` e
+mais uma classe.
+
 ## O token do FCM é coisa do passado
 Desde o firebase-messaging 25.1.0, o `getToken()`, o `deleteToken()` e o
 `onNewToken()` estão obsoletos, e o `message.token` da API v1 também. Usa-se

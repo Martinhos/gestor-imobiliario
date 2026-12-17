@@ -3883,6 +3883,13 @@ button.ava-barra-bloco:focus-visible,.ava-pct-btn:focus-visible{outline:2px soli
   .def-nav .lbl{padding:14px 12px 4px}
   .def-nav .lbl:first-child{padding-top:0}
 }
+/* No telemóvel o Voltar preso vai de ponta a ponta do ecrã, como as filas
+   que deslizam de lado por baixo dele (.aj-tutoriais, na Ajuda): só na
+   largura do conteúdo, os cartões que passavam por baixo viam-se nos 16px de
+   cada lado da barra (KAN-547). A margem negativa é a da fila, e o
+   enchimento devolve o botão ao sítio. O #raiz#raiz e o .wrap ganham aos
+   utilitários u-m-… e u-p-… que a barra traz no HTML. */
+@media(max-width:900px){#raiz#raiz .wrap>.def-voltar{margin-left:calc(-16px - var(--inset-left));margin-right:calc(-16px - var(--inset-right));padding-left:calc(16px + var(--inset-left));padding-right:calc(16px + var(--inset-right))}}
 /* o que as subpáginas têm em comum: a frase do que a página é, a linha das
    ações, os blocos (cartões com título) e os pares lado a lado */
 .def-intro{margin:0 0 14px;max-width:72ch;color:var(--muted);font-size:14px}

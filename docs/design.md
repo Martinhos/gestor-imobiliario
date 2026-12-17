@@ -7027,7 +7027,9 @@ window (definicoes.js:cabecaDaSubpagina), lido na hora por todas as
 subpáginas — as da base e as da nuvem, que continuam a escrever
 backRow+vCloud() sem mudar. É só das Definições: os Grupos e os Colaboradores,
 que são separadores das Casas, não a têm. No telemóvel é o Voltar, colado ao
-topo, que sobe sempre à raiz (goSet('')). No computador o Voltar some e fica a navegação lateral das
+topo, que sobe sempre à raiz (goSet('')); vai de ponta a ponta do ecrã, como
+as filas que deslizam de lado por baixo dele, e o botão fica a 16px da borda
+(KAN-547). No computador o Voltar some e fica a navegação lateral das
 Definições (definicoes.js:navDasDefinicoes, o canvas D-DefCategorias): as
 mesmas secções e linhas da raiz, com a página aberta acesa — o IRS e as
 etiquetas acendem as categorias, os termos e a política o aviso legal
