@@ -242,6 +242,8 @@ async function relatarLimite(env, key, limit, windowSec, t, fim) {
    Devolve: true se ainda cabe (ou se a base falhou), false quando o limite
    foi atingido — é para responder 429. */
 export async function rateLimit(env, key, limit, windowSec) {
+  // na vista só de leitura da equipa (api.js, KAN-527) o contador é da vista, não da pessoa
+  if (env && env.LEITURA_VISTA) key = 'leitura:' + env.LEITURA_VISTA + ':' + key;
   const t = now();
   const relata = !!relatoDoLimite(key);
   // até onde o contador ainda sobe: limit + 1 marca a primeira recusa, a que relata

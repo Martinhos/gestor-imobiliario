@@ -187,6 +187,7 @@ const ROMANOS=['','PRIMEIRA','SEGUNDA','TERCEIRA','QUARTA','QUINTA','SEXTA','SÉ
    Devolve: nada de útil (é assíncrona) — descarrega o PDF (ou entrega-o ao Android)
    e avisa com um toast quando falta alguma coisa. */
 async function generateContractPdf(cid){
+  if(soLeituraSemFicheiro())return;
   const c=contract(cid);if(!c)return toast('Contrato não encontrado.');
   const p=prop(c.propertyId);
   if(!p)return toast('O contrato não tem imóvel.');

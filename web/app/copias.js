@@ -20,6 +20,7 @@ function cabecalhoDaCopia(){return {feitaEm:new Date().toISOString()}}
 // Cópia de segurança: serializa a base inteira em JSON, com o cabeçalho (cabecalhoDaCopia) à frente, e entrega ao seletor de ficheiros do Android ou, no browser, descarrega o .json.
 // Devolve: nada — entrega o ficheiro ao Android ou dispara a descarga.
 function driveSave(){
+  if(soLeituraSemFicheiro())return;
   const base=Object.assign({},db);delete base.copia;
   const json=JSON.stringify(Object.assign({copia:cabecalhoDaCopia()},base),null,2);
   if(window.Android&&window.Android.saveAs){window.Android.saveAs(bkName(),'application/json',b64(json));return toast('Escolhe onde guardar.')}
@@ -233,6 +234,7 @@ function bkLoad(text,nome){
    conteúdo (string ou Uint8Array; tirando a marca do CSV, vai tal e qual para o Blob).
    Devolve: nada — dispara a descarga. */
 function download(name,mime,content){
+  if(soLeituraSemFicheiro())return;
   const csv=typeof content==='string'&&/^text\/csv\b/i.test(String(mime||''));
   descarregarBlob(new Blob([csv?'﻿'+content:content],{type:mime}),name);
 }
@@ -477,6 +479,7 @@ function downloadCsv(){return movimentosXlsx()}
 // Recebe: nada.
 // Devolve: nada de útil — só o efeito de partilhar (ou copiar) o texto.
 function shareReport(){
+  if(soLeituraSemFicheiro())return;
   /* o relatório é da Avaliação: sem esse serviço nesta conta não há o que partilhar */
   const txt=servicoLigado('reports')?reportText():null;
   if(txt==null)return toast(hintServicoDesligado('reports'));

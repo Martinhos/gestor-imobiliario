@@ -152,6 +152,8 @@ export const GUARDAS = {
   "api.js › portaoDoEmail › PASSA_SEM_EMAIL.has(c.method + ' ' + c.path) || c.path.startsWith('/api/teste/')":
     'o portão do email por confirmar: diz o que passa, não é rota',
   "index.js › fetch › url.pathname.startsWith('/api/')": 'a porta da API: a Origin e o handleApi',
+  "api.js › handleApi › method !== 'GET' && method !== 'HEAD'":
+    'a segunda rede da vista só de leitura da equipa (só com c.me.leitura): as escritas são 403, provado em testes/leitura-equipa.test.js',
   "teste.js › rotasContasDeTeste › !path.startsWith('/api/teste/')": 'o prefixo das contas de teste',
   "files.js › handleMiniatura › method !== 'GET' && method !== 'PUT'": 'os outros métodos da miniatura são 404',
   "rotas/auth.js › rotasAuth › path.startsWith('/api/auth/') && method === 'POST' && !path.endsWith('/logout') && path !== ROTA_TROCAR":
@@ -1044,6 +1046,13 @@ MATRIZ.push(
     tipo: 'publica', objeto: 'nenhum: as interações do bot, autenticadas pela assinatura do Discord e não pela sessão',
     pedido: () => ['POST', '/api/discord', { type: 1 }],
     publico: 401, tocaEmA: null, peloWorker: true,
+  },
+  {
+    rota: 'POST /api/leitura/sair',
+    onde: ["index.js › fetch › url.pathname === '/leitura/entrar' || (url.pathname === '/api/leitura/sair' && request.method === 'POST')"],
+    tipo: 'publica', objeto: 'nenhum: o «Sair» da vista só de leitura da equipa só fecha a vista do cookie de leitura (__Host-gi_leitura), que nenhuma sessão da app traz; sem ele não faz nada (testes/leitura-equipa.test.js)',
+    pedido: () => ['POST', '/api/leitura/sair'],
+    publico: 200, tocaEmA: null, peloWorker: true,
   },
 );
 

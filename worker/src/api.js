@@ -18,6 +18,7 @@
 // rotas/, e os ajudantes partilhados em lib/.
 
 import { getSessionUser } from './auth.js';
+import { foraDaLeitura } from './lib/sessao-leitura.js';
 import { json, err, body, CATEGORIAS } from './lib/http.js';
 import { recordReport } from './lib/relatos.js';
 
@@ -148,6 +149,17 @@ export async function handleApi(request, env, ctx) {
 
   c.me = await getSessionUser(env, request);
   if (!c.me) return err(401, 'Sessão inválida — inicia sessão de novo.');
+
+  /* A vista só de leitura da equipa (KAN-527, leitura.js): a guarda central
+     do index.js já recusou as escritas com o cabeçalho; esta é a segunda
+     rede, para quem chame o handleApi sem passar por lá. E os travões por
+     conta (lib/limites.js:rateLimit) contam à parte, na vista: ler a conta
+     não gasta a quota da pessoa. */
+  if (c.me.leitura) {
+    if (method !== 'GET' && method !== 'HEAD') return json({ error: 'Só leitura: nesta vista não se muda nada.', erro: 'so_leitura' }, 403);
+    if (foraDaLeitura('/' + seg.join('/'))) return json({ error: 'Esta parte não abre na vista só de leitura.', erro: 'so_leitura' }, 403);
+    c.env = Object.create(env, { LEITURA_VISTA: { value: c.me.leitura.vistaId } });
+  }
 
   // passados os 7 dias sem confirmar o email, só o essencial passa
   const travada = await portaoDoEmail(c);

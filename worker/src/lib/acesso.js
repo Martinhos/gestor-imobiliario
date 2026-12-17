@@ -33,6 +33,7 @@ import { now } from './http.js';
 import { normalizarPerms, permDoKind, podeAddKind, fraseRecusa, fundirPlaneado, planeadoTermina } from './permissoes.js';
 import { apagarRastoDaConta } from './rasto.js';
 import { apagarAutorizacoesDaConta } from './autorizacao-equipa.js';
+import { fecharVistasDaContaComRasto } from './sessao-leitura.js';
 
 /* A condição que tira de uma consulta por grupo quem saiu da casa: com gh a
    linha de shared_group_houses e m a de shared_group_members. É a mesma em
@@ -1082,6 +1083,9 @@ export function anexosAoDono(env, houseIds) {
 // Recebe: env — o ambiente do worker (a base D1 e o R2); uid — o id da conta a apagar.
 // Devolve: nada — o efeito é o lote de escritas na base, lápide incluída.
 export async function purgeAccount(env, uid) {
+  // as vistas só de leitura da equipa fecham antes, com a saída na auditoria
+  // (só com os ids); o lote apaga-as com o resto (KAN-527)
+  await fecharVistasDaContaComRasto(env, uid, 'a conta foi apagada');
   // as quotas das casas dos outros leem-se e gravam-se: se outra escrita
   // mudar uma delas a meio, o lote desfaz-se e a purga corre outra vez
   return comCasaFresca(() => purgarConta(env, uid));

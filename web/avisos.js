@@ -50,6 +50,7 @@ var AVISOS = [
         afeta: ['suporte'],
         itens: [
           'Podes autorizar a equipa a ver a tua conta durante 24 horas ou 7 dias, em Ajuda e sugestões ou num pedido teu, para te ajudar mais depressa. A equipa só vê, não muda nada, e tu vês quem viu e removes a autorização quando quiseres.',
+          'Quando autorizas a equipa, o suporte pode agora abrir a tua conta só para ler, durante 30 minutos de cada vez, para ver o que tu vês. Cada vez fica na lista «Quem da equipa viu a tua conta», e remover a autorização corta o acesso no mesmo instante.',
         ],
       },
     ],

@@ -22,6 +22,39 @@ import { auditar, registarOp } from './lib/auditoria.js';
 import { SERVICOS, servicoDe, servicosDesligados, guardarServico } from './lib/servicos.js';
 import { chaveDe, estadoDoPedido, cartaoDoPedido } from './lib/kanban.js';
 import { origemDaApp } from './lib/endereco-unico.js';
+import { autorizacaoAtiva, abrirVista, desfazerVista, vistasDe, prepararBilhete, DURACAO_VISTA_MS } from './lib/autorizacao-equipa.js';
+import { sha256hex, randomToken } from './auth.js';
+import { BILHETE_MS, fecharVencidasComRasto, fecharVistasDaContaComRasto, papelQueAbre } from './lib/sessao-leitura.js';
+
+/* O papel com que alguém da equipa abre a vista só de leitura de uma conta
+   (KAN-527): master quando o tem, senão suporte; nenhum dos dois, null. Só
+   contam os papéis deste ambiente (lib/papeis.js:PAPEIS_DO_AMBIENTE): no dev
+   é só o master, mesmo a quem tenha também o suporte.
+   Recebe: env — o ambiente do worker (ENV_NAME); eu — a sessão de equipa.
+   Devolve: 'master', 'suporte' ou null. */
+function papelQueVe(env, eu) {
+  return papelQueAbre(env, eu.papeis || [eu.papel]);
+}
+
+/* O que a ficha da pessoa diz da vista só de leitura (KAN-527): a
+   autorização em vigor (até quando), as vistas com o motivo, e se quem pede
+   a pode abrir agora, com a frase do porquê quando não pode. As vistas cujo
+   fim passou fecham antes com a hora certa.
+   Recebe: env; eu — a sessão de equipa; f — a ficha (ficha360).
+   Devolve: promessa de { autorizacao: { criadaAt, expiraAt } | null,
+   vistas: [...vistasDe com o motivo], pode: boolean, porque: texto }. */
+async function leituraDaFicha(env, eu, f) {
+  const t = now();
+  await fecharVencidasComRasto(env, t, f.id);
+  const a = await autorizacaoAtiva(env, f.id, t);
+  const vistas = await vistasDe(env, f.id, { comMotivo: true });
+  let porque = '';
+  if (!papelQueVe(env, eu)) porque = 'Só o suporte e o master abrem a conta de uma pessoa.';
+  else if (f.apagada) porque = 'A conta foi apagada.';
+  else if (f.suspensa) porque = 'A conta está suspensa.';
+  else if (!a) porque = 'A pessoa não autorizou a equipa a ver a conta. Pede-lhe que autorize na Ajuda, em «A equipa e a tua conta».';
+  return { autorizacao: a ? { criadaAt: a.criadaAt, expiraAt: a.expiraAt } : null, vistas, pode: !porque, porque };
+}
 
 // Corta a `n` caracteres com reticências — para os resumos que vão para o rasto.
 // Recebe: s — o texto (qualquer valor; null e undefined contam como vazio); n — o máximo de caracteres.
@@ -171,6 +204,8 @@ const ACOES_DE_CONTA = {
     await env.DB.prepare(
       'UPDATE users SET suspended_at = ?, sess_epoch = COALESCE(sess_epoch, 0) + 1 WHERE id = ?'
     ).bind(now(), u.id).run();
+    // as vistas só de leitura da conta fecham já, não no próximo pedido delas (KAN-527)
+    await fecharVistasDaContaComRasto(env, u.id, 'a conta foi suspensa');
     return 'conta suspensa';
   },
   async reativar(env, u) {
@@ -724,7 +759,58 @@ export async function rotasEquipaApi(c) {
       `SELECT id, subject, status, kind, created_at FROM tickets
         WHERE user_id = ? AND category = 'user' ORDER BY created_at DESC LIMIT 20`
     ).bind(id).all()).results;
-    return json({ quem: f, pedidos, master: eMaster(eu) });
+    return json({ quem: f, pedidos, master: eMaster(eu), leitura: await leituraDaFicha(env, eu, f) });
+  }
+
+  /* ---- ver a conta como a pessoa, só de leitura (KAN-527, leitura.js) ----
+     Só os papéis suporte e master, com a autorização da pessoa em vigor e o
+     motivo (e o pedido a que responde, quando há). A auditoria primeiro: sem
+     a linha conta.ver, não se abre nada. Devolve o endereço do bilhete, de
+     uso único, que a janela nova abre no host da app. */
+  const mVer = /^\/api\/equipa\/pessoas\/([^/]+)\/ver$/.exec(path);
+  if (mVer && method === 'POST') {
+    const id = decodeURIComponent(mVer[1]);
+    if (badId(id)) return err(400, 'Id inválido.');
+    const papel = papelQueVe(env, eu);
+    if (!papel) return err(403, 'Ver a conta é só do suporte e do master.');
+    const b = await body(request);
+    const motivo = String((b && b.motivo) || '').trim().slice(0, 300);
+    if (motivo.length < 5) return err(400, 'Escreve o motivo, com 5 caracteres ou mais: fica no rasto.');
+    const u = await env.DB.prepare('SELECT id, name, deleted_at, suspended_at FROM users WHERE id = ?').bind(id).first();
+    if (!u) return err(404, 'Conta não encontrada.');
+    if (u.deleted_at) return err(409, 'Essa conta foi apagada; já não há o que ver.');
+    if (u.suspended_at) return err(409, 'Essa conta está suspensa: reativa-a antes de a ver.');
+    const t = now();
+    const aut = await autorizacaoAtiva(env, id, t);
+    if (!aut) return err(409, 'A pessoa não autorizou a equipa a ver a conta, ou a autorização acabou.');
+    let pedido = null;
+    const pedidoId = b && b.pedidoId != null && b.pedidoId !== '' ? String(b.pedidoId) : '';
+    if (pedidoId) {
+      pedido = await env.DB.prepare("SELECT id, subject FROM tickets WHERE id = ? AND user_id = ? AND category = 'user'").bind(pedidoId, id).first();
+      if (!pedido) return err(400, 'Esse pedido não é desta pessoa.');
+    }
+    /* A vista e a linha conta.ver: a linha leva só o id da vista e o do
+       pedido. O motivo fica na vista (vistas_equipa), que sai com a conta e
+       um ano depois, como a Política promete; o assunto do pedido é texto da
+       pessoa e não se copia. Sem a linha, a vista desfaz-se e nada abre. */
+    const vistaId = await abrirVista(env, { userId: id, autorizacaoId: aut.id, quem: eu.discordId, nome: eu.nome, papel, motivo, agora: t });
+    if (!vistaId) return err(409, 'A autorização acabou entretanto.');
+    if (!(await auditar(env, eu, 'conta.ver', id, 'vista ' + vistaId + (pedido ? ' · pedido ' + pedido.id : ' · sem pedido')))) {
+      await desfazerVista(env, vistaId);
+      return err(500, 'A auditoria não está a escrever: sem rasto não se abre a conta.');
+    }
+    const bilhete = randomToken();
+    const origem = origemDaApp(env, new URL(request.url));
+    const ate = t + BILHETE_MS;
+    if (!(await prepararBilhete(env, vistaId, { pedidoId: pedido ? pedido.id : null, bilheteHash: await sha256hex(bilhete), bilheteAte: ate, host: new URL(origem).host }))) {
+      return err(409, 'A vista fechou entretanto.');
+    }
+    /* no servidor de provas (ENV_NAME percurso) o wrangler dev reescreve o
+       host de cada pedido para a primeira route: o host do bilhete é esse,
+       mas a ligação vai para a origem local que o browser vê, a mesma das
+       chaves de acesso (EQUIPA_ORIGEM_LOCAL, equipa-chaves.js:rpDe) */
+    const local = env.ENV_NAME === 'percurso' && /^http:\/\/(?:[a-z0-9-]+\.)*localhost(?::\d{2,5})?$/.exec(String(env.EQUIPA_ORIGEM_LOCAL || ''));
+    return json({ url: (local ? local[0] : origem) + '/leitura/entrar?b=' + bilhete, ate, fimAt: t + DURACAO_VISTA_MS }, 201);
   }
 
   /* ---- agir sobre uma conta (só o master) ---- */

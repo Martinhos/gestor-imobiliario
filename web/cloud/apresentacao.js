@@ -344,7 +344,8 @@ function aprAdiarOEcra() { _aprAdiado = aprIdDoEcra(); _aprUltimoEcra = _aprAdia
    próxima chegada (_aprAdiado). Com o «Não mostrar mais», nada.
    Devolve: o id, ou '' sem nada para abrir. */
 function aprQueAbrir() {
-  if (aprNenhuma()) return '';
+  // a vista só de leitura da equipa não apresenta nada: a pessoa não está lá (app/leitura.js)
+  if (window.CW_LEITURA || aprNenhuma()) return '';
   if (aprBoasVindasPorVer()) return 'boas-vindas';
   var id = aprIdDoEcra();
   if (!id || id === 'boas-vindas' || id === _aprAdiado || !APRESENTACOES[id] || aprVista(id)) return '';

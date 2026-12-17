@@ -122,10 +122,12 @@ function rstAleatorio(n, alfabeto) {
 function rstNovaSessao() { return 's-' + rstAleatorio(10, 'abcdefghijklmnopqrstuvwxyz0123456789'); }
 rstSessao = rstNovaSessao();
 
-/* A conta da sessão, se houver.
+/* A conta da sessão, se houver. Na vista só de leitura da equipa
+   (app/leitura.js) não há: a pessoa não está lá, e nada entra no rasto dela
+   nem se lhe pergunta nada.
    Recebe: nada.
    Devolve: o id da conta, ou ''. */
-function rstConta() { return (window.CW && CW.user && CW.user.id) ? String(CW.user.id) : ''; }
+function rstConta() { return (window.CW && CW.user && CW.user.id && !window.CW_LEITURA) ? String(CW.user.id) : ''; }
 
 /* O rasto está a recolher? Só com a escolha 'sim' desta conta.
    Recebe: nada.

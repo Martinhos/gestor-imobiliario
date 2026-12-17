@@ -1448,7 +1448,8 @@ let _remT=null;
    400ms para juntar gravações seguidas numa só chamada e envia até 60 lembretes futuros, por data
    Devolve: nada — entrega a lista de lembretes à ponte Android (fora dela, não faz nada). */
 function scheduleReminders(){
-  if(!(window.Android&&Android.scheduleReminders))return;
+  // na vista só de leitura da equipa nunca: eram os lembretes da conta vista no telemóvel de quem vê (KAN-527)
+  if(window.CW_LEITURA||!(window.Android&&Android.scheduleReminders))return;
   clearTimeout(_remT);
   _remT=setTimeout(()=>{try{
     const at=(iso,h)=>{const d=new Date(iso+'T00:00:00');d.setHours(h,0,0,0);return d.getTime()};

@@ -179,9 +179,11 @@ var QA_DESLIZE_NAO_ROUBA = 'input,textarea,select,[contenteditable]:not([content
 
 /* A pílula existe aqui? Só fora de produção — o CW.ambiente chega do
    servidor depois do arranque (cloud/guia.js) e até lá vale 'producao' — e
-   com sessão, porque as rotas a pedem.
+   com sessão, porque as rotas a pedem. Nunca na vista só de leitura da
+   equipa (app/leitura.js): não é o que a pessoa vê, e o Lab escreve.
    Devolve: true ou false. */
 function qaDeveExistir() {
+  if (window.CW_LEITURA) return false;
   return !!(window.CW && CW.ambiente && CW.ambiente !== 'producao' && CW.user);
 }
 

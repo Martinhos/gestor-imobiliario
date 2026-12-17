@@ -61,6 +61,7 @@ import { auditar } from './lib/auditoria.js';
 import { rateLimit } from './lib/limites.js';
 import { papeisDoAmbiente, recusaDoAmbiente, nomeDoPapel } from './lib/papeis.js';
 import { hostDaEquipa } from './lib/endereco-unico.js';
+import { fecharVistasDeQuem, fecharSeJaNaoAbre } from './lib/sessao-leitura.js';
 import {
   cargosDoAmbiente, cargosPedidos, cargosDaLinha, nomeLimpo, idDeEquipa, aleatorioHex,
   membroAtivo, membroDoDiscord, criarMembro, listarMembros, chavesDe, chaveComMembro, chavePublica,
@@ -617,6 +618,8 @@ export async function rotasChavesDaEquipa(c) {
     if (r !== 'ok') await auditar(env, quem, 'equipa.cargos.falhou', alvo.id, r === 'ultimo-master' ? 'o último master não perde o cargo' : 'o membro já não existe');
     if (r === 'ultimo-master') return err(409, 'É o último master da equipa: adiciona outro master antes.');
     if (r !== 'ok') return err(404, 'Este membro já não existe.');
+    // sem um cargo que abra contas neste ambiente (no dev, só o master), as vistas só de leitura que tinha abertas fecham (KAN-527)
+    await fecharSeJaNaoAbre(env, idDeEquipa(alvo), papeis, 'quem a abriu perdeu o cargo que abre contas (' + nomeDoPapel(papeis) + ')');
     return json({ ok: true, papeis });
   }
   if (mm[2] === '/remover') {
@@ -626,6 +629,8 @@ export async function rotasChavesDaEquipa(c) {
     if (r !== 'ok') await auditar(env, quem, 'equipa.membro.remover.falhou', alvo.id, r === 'ultimo-master' ? 'o último master não se remove' : 'o membro já não existe');
     if (r === 'ultimo-master') return err(409, 'É o último master da equipa: adiciona outro master antes.');
     if (r !== 'ok') return err(404, 'Este membro já não existe.');
+    // as vistas só de leitura que tinha abertas fecham com ele (KAN-527)
+    await fecharVistasDeQuem(env, idDeEquipa(alvo), 'quem a abriu foi removido da equipa');
     return json({ ok: true });
   }
   // remover uma chave de um membro

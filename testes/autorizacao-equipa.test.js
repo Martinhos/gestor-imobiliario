@@ -226,10 +226,21 @@ describe('o que sai e quando', () => {
     await abrirVista(env, { userId: A.id, autorizacaoId: velha.id, quem: '1', nome: 'Ana', papel: 'suporte', motivo: '', agora: t0 + 1 });
     const recente = await autorizar(env, A.id, '7d', t0 + GUARDA_MS);
     const agora = t0 + 24 * HORA + GUARDA_MS + 1;
+    const vistaRecente = await abrirVista(env, { userId: A.id, autorizacaoId: recente.id, quem: '1', nome: 'Ana', papel: 'suporte', motivo: '', agora: t0 + GUARDA_MS + 1 });
+    const [vv] = (await env.DB.prepare('SELECT id FROM vistas_equipa WHERE autorizacao_id = ?').bind(velha.id).all()).results;
+    const auditar = (acao, detalhe) => env.DB.prepare("INSERT INTO audit_log (at, quem, nome, papel, acao, alvo, detalhe) VALUES (?, '1', 'Ana', 'suporte', ?, ?, ?)").bind(t0 + 2, acao, A.id, detalhe).run();
+    await auditar('conta.ver', 'vista ' + vv.id + ' · sem pedido');
+    await auditar('conta.ver.sair', 'saiu · vista ' + vv.id + ' · fim 2026-01-01T00:00:00.000Z');
+    await auditar('conta.ver', 'vista ' + vistaRecente + ' · sem pedido');
+    await auditar('conta.plano', 'outra coisa · vista ' + vv.id);
     const p = await podarAutorizacoes(env, agora);
     assert.deepEqual(p, { ok: true, autorizacoes: 1 });
+    /* a lista de quem viu fica um ano e depois apaga-se (a Política, ponto 7):
+       saem as linhas da vista podada; a da vista que fica e as outras ações ficam */
+    const audit = (await env.DB.prepare('SELECT acao, detalhe FROM audit_log WHERE alvo = ? ORDER BY id').bind(A.id).all()).results;
+    assert.deepEqual(audit.map((l) => l.acao + ' ' + l.detalhe), ['conta.ver vista ' + vistaRecente + ' · sem pedido', 'conta.plano outra coisa · vista ' + vv.id]);
     const rs = await linhas(env, 'autorizacoes_equipa', A.id);
     assert.deepEqual(rs.map((x) => x.id), [recente.id]);
-    assert.equal((await linhas(env, 'vistas_equipa', A.id)).length, 0);
+    assert.deepEqual((await linhas(env, 'vistas_equipa', A.id)).map((x) => x.id), [vistaRecente]);
   });
 });

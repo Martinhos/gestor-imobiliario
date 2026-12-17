@@ -250,6 +250,10 @@
      os estilos calculados (data-largura e irmãos, no lugar dos estilos em
      linha com valores dos dados) vêm logo a seguir aos dois scripts em linha:
      não dependem de nada, e têm de estar prontos antes do primeiro render. -->
+<!-- a vista só de leitura da equipa (app/leitura.js, KAN-527): sem o ?leitura no
+     endereço não faz nada; com ele, tem de vir antes de tudo o que lê o
+     localStorage ou fala com o servidor -->
+<script src="app/leitura.js"></script>
 <script src="app/eventos.js"></script>
 <script src="app/estilos-calculados.js"></script>
 <script src="app/dados.js"></script>

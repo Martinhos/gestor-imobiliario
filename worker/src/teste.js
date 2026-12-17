@@ -713,6 +713,13 @@ const SEM_SESSAO = {
   '/fonts/bricolage-grotesque.woff2': ['GET', 'HEAD'],
   '/icon-192.png': ['GET', 'HEAD'],
   '/.well-known/assetlinks.json': ['GET', 'HEAD'],
+  /* a página do bilhete da vista só de leitura da equipa (leitura.js,
+     KAN-527), o CSS dela e o «Sair» (que só fecha e apaga o cookie de
+     leitura): quem é da equipa pode não ter sessão de teste neste host, e o
+     bilhete é o segredo que se tem de ter */
+  '/leitura/entrar': ['GET', 'HEAD', 'POST'],
+  '/paginas/leitura.css': ['GET', 'HEAD'],
+  '/api/leitura/sair': ['POST'],
 };
 
 /* Quanto tempo uma conferência de sessão fica lembrada, e quantas no máximo.
@@ -738,11 +745,12 @@ export function passaSemSessao(caminho, metodo) {
 
 /* A regra inteira, sem rede nem base: o pedido passa a porta?
    Recebe: o — {caminho, metodo, envName (o ENV_NAME), porta (a PORTA_DEV),
-   sessaoDeTeste (true quando o pedido traz a sessão de uma conta de teste)}.
+   sessaoDeTeste (true quando o pedido traz a sessão de uma conta de teste),
+   leitura (true quando traz uma vista só de leitura da equipa em curso, temLeituraNaPorta)}.
    Devolve: true quando passa; false quando leva o 404. */
 export function passaNaPorta(o) {
   if (o.envName !== 'dev' || o.porta !== 'fechada') return true;
-  if (o.sessaoDeTeste) return true;
+  if (o.sessaoDeTeste || o.leitura) return true;
   return passaSemSessao(o.caminho, o.metodo);
 }
 
@@ -800,7 +808,34 @@ export async function portaDoDev(env, request, url) {
   const o = { caminho: url.pathname, metodo: request.method, envName: env.ENV_NAME, porta: env.PORTA_DEV, sessaoDeTeste: false };
   if (passaNaPorta(o)) return null;
   o.sessaoDeTeste = await temSessaoDeTeste(env, request);
+  if (passaNaPorta(o)) return null;
+  o.leitura = await temLeituraNaPorta(env, request, url);
   return passaNaPorta(o) ? null : naoEncontrado();
+}
+
+/* A vista só de leitura da equipa (lib/sessao-leitura.js:leituraNaPorta, KAN-527): quem
+   é da equipa abre a conta no host da app só com o bilhete, sem sessão de
+   teste. Com um cookie de leitura em curso passam as páginas e os ficheiros,
+   e a API só com o cabeçalho certo (onde a identidade é só a da leitura). A
+   conferência fica lembrada LEMBRAR_MS por isolado, como a da sessão de
+   teste: um carregamento da app são perto de cem ficheiros.
+   Recebe: env; request; url.
+   Devolve: promessa de true/false (nunca lança). */
+async function temLeituraNaPorta(env, request, url) {
+  const m = /(?:^|;\s*)__Host-gi_leitura=([a-f0-9]{64})(?:;|$)/.exec(request.headers.get('Cookie') || '');
+  if (!m) return false;
+  const api = url.pathname.startsWith('/api/');
+  const chave = 'leitura ' + m[1] + (api ? ' ' + (request.headers.get('X-Rendorium-Leitura') || '') : '');
+  let memoria = lembradas.get(env);
+  if (!memoria) { memoria = new Map(); lembradas.set(env, memoria); }
+  const agora = Date.now();
+  const lembrada = memoria.get(chave);
+  if (lembrada && lembrada.ate > agora) return lembrada.teste;
+  const { leituraNaPorta } = await import('./lib/sessao-leitura.js');
+  const sim = await leituraNaPorta(env, request, url);
+  if (memoria.size >= LEMBRAR_MAX) memoria.clear();
+  memoria.set(chave, { teste: sim, ate: agora + LEMBRAR_MS });
+  return sim;
 }
 
 /* -------- o assetlinks.json do dev --------------------------------------

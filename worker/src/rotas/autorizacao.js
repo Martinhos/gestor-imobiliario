@@ -4,7 +4,8 @@
 
 import { json, err, body, now } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
-import { autorizacaoAtiva, autorizar, removerAutorizacao, vistasDe, podarAutorizacoes, PRAZOS } from '../lib/autorizacao-equipa.js';
+import { autorizacaoAtiva, autorizar, removerAutorizacao, vistasDe, podarAutorizacoes, vistasAbertasDe, PRAZOS } from '../lib/autorizacao-equipa.js';
+import { auditarSaidas, fecharVencidasComRasto } from '../lib/sessao-leitura.js';
 
 // o caminho das três rotas
 const CAMINHO = '/api/conta/autorizacao-equipa';
@@ -37,7 +38,12 @@ export async function rotasAutorizacao(c) {
     if (!Object.prototype.hasOwnProperty.call(PRAZOS, prazo)) return err(400, 'Escolhe 24 horas ou 7 dias.');
     const t = now();
     await podarAutorizacoes(env, t, me.id);
+    // as vistas que já tinham acabado fecham com a hora delas; as abertas fecham com a anterior,
+    // e a saída de todas fica na auditoria (KAN-527)
+    await fecharVencidasComRasto(env, t, me.id);
+    const abertas = await vistasAbertasDe(env, me.id);
     await autorizar(env, me.id, prazo, t);
+    await auditarSaidas(env, abertas, 'a pessoa deu uma autorização nova, que substituiu a anterior', t);
     return json(await estadoDe(env, me.id, t), 201);
   }
 
@@ -46,7 +52,9 @@ export async function rotasAutorizacao(c) {
       return err(429, 'Mudaste a autorização muitas vezes seguidas. Espera um pouco.');
     }
     const t = now();
-    await removerAutorizacao(env, me.id, t);
+    await fecharVencidasComRasto(env, t, me.id);
+    const abertas = await vistasAbertasDe(env, me.id);
+    if (await removerAutorizacao(env, me.id, t)) await auditarSaidas(env, abertas, 'a pessoa removeu a autorização', t);
     return json(await estadoDe(env, me.id, t));
   }
 }
@@ -58,6 +66,8 @@ export async function rotasAutorizacao(c) {
    Devolve: promessa de { autorizacao: { criadaAt, expiraAt } ou null,
    vistas: [{ nome, inicioAt, fimAt }] }. */
 async function estadoDe(env, uid, t) {
+  // uma vista cujo fim já passou não aparece aberta: fecha com a hora certa (KAN-527)
+  await fecharVencidasComRasto(env, t, uid);
   const a = await autorizacaoAtiva(env, uid, t);
   const vistas = (await vistasDe(env, uid)).map((v) => ({ nome: v.nome, inicioAt: v.inicioAt, fimAt: v.fimAt }));
   return { autorizacao: a ? { criadaAt: a.criadaAt, expiraAt: a.expiraAt } : null, vistas };
