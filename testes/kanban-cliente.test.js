@@ -349,8 +349,9 @@ describe('o Aceitar em Human Tests', () => {
     assert.match(h, FRASE);
     assert.match(h, /data-acao="kbIrComentar"[^>]*>[^]*Comentar<\/button>/, 'o Comentar leva à caixa');
     assert.ok(h.indexOf('kb-p-decidir') > h.indexOf('id="kbComentario"') && h.indexOf('kb-p-decidir') > h.indexOf('kb-hist'),
-      'a barra vem depois do corpo inteiro (fixa no fundo, sem tapar o fim)');
-    assert.match(h, /<\/div><div class="kb-p-decidir"[^]*<\/div><\/section>$/, 'fora do kb-p-corpo, filha do painel que rola');
+      'a barra vem depois do corpo inteiro');
+    assert.match(h, /<\/div><div class="kb-j-pe"><div class="kb-p-decidir"[^]*<\/div><div class="kb-j-botoes"><button type="button" class="btn" data-acao="kbFechar">Fechar<\/button><\/div><\/div><\/div>$/,
+      'fora do corpo que rola: no pé da folha, por cima do Fechar (KAN-541)');
     assert.match(h, /placeholder="Ex: No Samsung o aviso ainda não aparece\."/, 'o exemplo de recusa na caixa');
     // um ticket de QA em Human Tests também se decide (o ticket vai com o cartão)
     assert.match(ctx.kbPainelHtml(detalhe({}, { tipo: 'qa', id: 'q1', estado: 'human-tests', resumo: 'x' }), false), /data-acao="kbEnviarProducao"/);

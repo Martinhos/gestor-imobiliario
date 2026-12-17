@@ -249,6 +249,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-17 · A vista da equipa é um ensaio (KAN-527)
 - 2026-12-17 · A autorização da equipa passa a ser por pedido (KAN-528, KAN-527)
 - 2026-12-17 · A Política diz quando mudou, sem pedir nova aceitação (KAN-528)
+- 2026-12-17 · Os detalhes do cartão têm a moldura das janelas (KAN-541)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6795,3 +6796,19 @@ que mudou numa frase (web/legal.js, ALTERADA e O_QUE_MUDOU).
   O_QUE_MUDOU. Uma que pede sobe a VERSION, e a linha da alteração desaparece.
 - A ALTERADA diz o dia da mudança no dev. Se o promove for noutro dia, passa a
   ser o dia do promove, que é quando o texto chega a quem o lê.
+
+## 2026-12-17 · Os detalhes do cartão têm a moldura das janelas (KAN-541)
+
+O Martinho, no KAN-541: os detalhes de um cartão no kanban deviam ter o
+aspeto das janelas da app, como o ⋯ das opções. Antes, eram um painel ao
+lado no computador e o ecrã inteiro no telemóvel, sem véu, sem barra, sem
+pé, com o X no cimo e o raio do .card.
+- Agora são a mesma moldura do kbJanela: a folha de baixo abaixo dos 520px,
+  com a barra, o arrastar e os dois tamanhos, e a janela centrada acima.
+- Não são um modal. Um modal tapava o aviso, e o Anular com ele, debaixo do
+  ::backdrop, e o ⋯ e o Editar não podiam abrir por cima no mesmo
+  dialog#dialogo. O cartão é o dialog#kbCartao, aberto com o show(), com o
+  véu no ::before do #kbPainel.
+- A barra de decidir passou para o pé, por cima do «Fechar».
+- No computador, a janela tem 600px de largura, contra os 480 das outras:
+  a tabela dos campos, as subtarefas e os anexos apertavam-se a 480.

@@ -58,6 +58,10 @@ var kbArr = null, kbArrAcabou = 0;
 var kbPintarDepois = false;
 // a janela do kanban aberta: {aoConfirmar, botao, ocupado}
 var kbJanelaAberta = null;
+// a folha do cartão aberto (dialog#kbCartao): {chave, saindo}, um por cartão mostrado; null sem ela
+var kbCartaoAberto = null;
+// o temporizador da saída da folha do cartão (kbCartaoSai)
+var kbCartaoSaida = 0;
 // no telemóvel: a coluna à vista (índice) e se os chips dos filtros estão abertos
 var kbColunaVista = 0, kbFiltrosAbertos = false;
 // os temporizadores da pesquisa enquanto se escreve e da rolagem de lado
@@ -333,6 +337,8 @@ function verKanban(resto) {
   var chave = kbChave(resto), vez = ++kbVez, ja = !!(el('kbQuadro') && kbEstado);
   if (!ja) {
     kbAberto = ''; kbDetalhe = null;
+    // uma folha de antes (o kanban saiu do ecrã com ela aberta) larga a página
+    kbCartaoLimpar();
     el('conteudo').innerHTML = '<div class="kb-cab">' + cabecalho('Kanban', KB_SUB) + '</div><div id="kbEspera">' + esperaHtml('A ler o quadro.') + '</div>';
   }
   kbLer().then(function (r) {
@@ -693,44 +699,131 @@ function kbMoverPara(chave) {
 
 /* ------------------------------ o cartão aberto ---------------------------- */
 
-/* Abre um cartão (tocar num cartão é lê-lo): ao lado do quadro no
-   computador, a folha inteira no telemóvel; o endereço passa a
-   #kanban/KAN-N. Com o cartão já aberto, relê-o sem mexer no foco.
+/* Abre um cartão (tocar num cartão é lê-lo) na folha das janelas do kanban
+   (kbCartaoFolha): a folha de baixo com a barra no telemóvel, a janela
+   centrada acima dos 520px; o endereço passa a #kanban/KAN-N. Enquanto o
+   servidor responde, a folha já tem o título que o quadro sabe e a espera.
+   Com o cartão já aberto, relê-o no sítio, sem mexer no foco, na rolagem
+   nem no tamanho da folha.
    Recebe: chave; foco — true para levar o foco ao título (abrir), false ao reler.
    Devolve: nada. */
 function kbAbrir(chave, foco) {
   chave = kbChave(chave);
   if (!chave || !el('kbPainel')) return;
-  var novo = chave !== kbAberto || !kbDetalhe, vez = ++kbVezCartao, sitio = el('kbPainel');
+  var novo = chave !== kbAberto || !kbDetalhe, vez = ++kbVezCartao;
   if (novo) {
-    var entra = !kbAberto;
+    var doQuadro = kbCartao(chave) || (kbEstado && kbEstado.pais && kbEstado.pais[chave]) || null;
     kbAberto = chave; kbDetalhe = null;
     kbMarcarAberto();
-    sitio.innerHTML = '<section class="kb-painel card' + (entra ? ' kb-entra' : '') + '" aria-label="Cartão ' + esc(chave) + '">' + kbPainelCabHtml(null, chave) +
-      esperaHtml('A abrir ' + esc(chave) + '.') + '</section>';
-    el('kbVista').classList.add('kb-com-painel');
+    kbCartaoFolha(kbFolhaCartaoHtml(kbPainelCabHtml(null, chave, doQuadro && doQuadro.titulo), esperaHtml('A abrir ' + esc(chave) + '.'), ''), false);
     if (typeof marcarEndereco === 'function') marcarEndereco('kanban', chave);
     document.title = chave + ' · Kanban · Rendorium Equipa';
-    var x = sitio.querySelector('.kb-p-fechar');
-    if (foco !== false && x && x.focus) x.focus({ preventScroll: true });
+    var t0 = el('kbPainelTit');
+    if (foco !== false && t0 && t0.focus) t0.focus({ preventScroll: true });
   }
   pedir(kbRota(chave)).then(function (d) {
-    if (vez !== kbVezCartao || kbAberto !== chave || !el('kbPainel')) return;
+    if (vez !== kbVezCartao || kbAberto !== chave || !el('kbCartao')) return;
     kbDetalhe = d;
-    var p = el('kbPainel').querySelector('.kb-painel'), topo = p ? p.scrollTop : 0;
-    // a entrada animou-se com a espera: o conteúdo troca-a no sítio, sem entrar outra vez
-    el('kbPainel').innerHTML = kbPainelHtml(d, false);
-    var p2 = el('kbPainel').querySelector('.kb-painel');
-    if (p2 && !novo) p2.scrollTop = topo;
-    var t = el('kbPainelTit');
-    if (novo && foco !== false && t && t.focus) t.focus({ preventScroll: true });
+    // a entrada animou-se com a espera: o conteúdo troca no sítio, sem entrar outra vez
+    var t = document.activeElement, noTitulo = !!(t && t.id === 'kbPainelTit');
+    kbCartaoFolha(kbPainelHtml(d), true);
+    var t2 = el('kbPainelTit');
+    if ((noTitulo || (novo && foco !== false)) && t2 && t2.focus) t2.focus({ preventScroll: true });
   }).catch(function (e) {
-    if (vez !== kbVezCartao || kbAberto !== chave || !el('kbPainel')) return;
-    el('kbPainel').innerHTML = '<section class="kb-painel card" aria-label="Cartão ' + esc(chave) + '">' + kbPainelCabHtml(null, chave) +
-      '<div class="kb-p-corpo">' + vazioHtml(e && e.status === 404 ? 'O cartão ' + esc(chave) + ' não existe.' : 'Não deu para abrir o cartão.',
+    if (vez !== kbVezCartao || kbAberto !== chave || !el('kbCartao')) return;
+    kbCartaoFolha(kbFolhaCartaoHtml(kbPainelCabHtml(null, chave),
+      vazioHtml(e && e.status === 404 ? 'O cartão ' + esc(chave) + ' não existe.' : 'Não deu para abrir o cartão.',
         esc(e && e.status === 404 ? 'Pode ter sido removido.' : (e && e.message) || ''),
-        e && e.status === 404 ? '' : '<button type="button" class="btn sm"' + comAcao('kbAbrir', [chave]) + '>Tentar outra vez</button>') + '</div></section>';
+        e && e.status === 404 ? '' : '<button type="button" class="btn sm"' + comAcao('kbAbrir', [chave]) + '>Tentar outra vez</button>'), ''), true);
   });
+}
+/* Põe a moldura de um cartão na folha dele (dialog#kbCartao, no #kbPainel):
+   a mesma do kbJanela (kb-dlg, com a barra, o arrastar e os dois tamanhos
+   no telemóvel), mas não modal, para as janelas do kanban (o ⋯, o Editar, o
+   Mover para) abrirem por cima dela e o aviso de baixo (com o Anular)
+   continuar à vista; o véu é o ::before do #kbPainel. Fechada, abre-se e
+   tranca a página. Aberta, troca o conteúdo no sítio: outro cartão (um
+   subticket, uma ligação) começa do cimo e no tamanho natural (kbFolhaNatural),
+   e um arrasto a meio larga-se; o mesmo cartão relido (mesmo) guarda a
+   rolagem do corpo e o tamanho da folha. A meio da saída, a saída pára e a
+   folha fica, com o conteúdo novo (como o kbJanela).
+   Recebe: html — a moldura (kbFolhaCartaoHtml ou kbPainelHtml); mesmo — true
+   quando é o mesmo cartão desenhado de novo (a espera que chega, uma releitura).
+   Devolve: nada. */
+function kbCartaoFolha(html, mesmo) {
+  var s = el('kbPainel');
+  if (!s) return;
+  var d = el('kbCartao'), j = kbCartaoAberto, chave = kbAberto;
+  if (!d || !j) {
+    kbCartaoLimpar();
+    s.innerHTML = '<dialog class="janela kb-dlg kb-cartao-dlg" id="kbCartao" aria-labelledby="kbPainelTit"></dialog>';
+    d = el('kbCartao');
+    d.innerHTML = html;
+    kbCartaoAberto = { chave: chave, saindo: false };
+    if (typeof d.show === 'function') d.show(); else d.open = true;
+    if (typeof d.addEventListener === 'function') d.addEventListener('touchmove', kbFolhaToque, { passive: false });
+    travarPagina(true);
+    return;
+  }
+  var corpo = d.querySelector('.kb-j-corpo'), topo = corpo ? corpo.scrollTop : 0;
+  var outro = !mesmo || j.chave !== chave || j.saindo;
+  if (j.saindo) {
+    clearTimeout(kbCartaoSaida);
+    d.classList.remove('kb-sai');
+    d.classList.remove('kb-arrastada');
+  }
+  if (outro) {
+    // outro cartão na mesma folha: o gesto a meio larga-se, e ela volta ao tamanho natural, sem entrar outra vez
+    if (kbFolha && kbFolha.d === d) kbFolhaLargar();
+    kbFolhaNatural(d);
+    d.classList.add('kb-trocou');
+    kbCartaoAberto = { chave: chave, saindo: false };
+  }
+  d.innerHTML = html;
+  var c2 = d.querySelector('.kb-j-corpo');
+  if (c2 && !outro) c2.scrollTop = topo;
+}
+/* A folha do cartão está aberta e não está a sair?
+   Devolve: true/false. */
+function kbCartaoVivo() {
+  var d = el('kbCartao');
+  return !!(d && d.open && kbCartaoAberto && !kbCartaoAberto.saindo);
+}
+/* A folha do cartão sai: desce (folha) ou desvanece (centrada) em --medio,
+   como a do kbJanela (kbJanelaSai), e só então sai do #kbPainel
+   (kbCartaoLimpar); até lá não recebe toques. Largada pelo dedo, a saída
+   parte de onde ele a deixou. Sem movimento pedido, só desvanece (o CSS).
+   Recebe: arrastada (opcional) — true quando quem a fecha é o arrastar.
+   Devolve: nada. */
+function kbCartaoSai(arrastada) {
+  var d = el('kbCartao'), j = kbCartaoAberto;
+  if (!d || !j || !d.open) { kbCartaoLimpar(); return; }
+  if (j.saindo) return;
+  if (kbFolha && kbFolha.d === d) kbFolhaLargar();
+  j.saindo = true;
+  ['kb-trocou', 'kb-volta', 'kb-pronto', 'kb-arrastar'].forEach(function (c) { d.classList.remove(c); });
+  if (arrastada) d.classList.add('kb-arrastada');
+  d.classList.add('kb-sai');
+  clearTimeout(kbCartaoSaida);
+  kbCartaoSaida = setTimeout(function () { if (kbCartaoAberto === j) kbCartaoLimpar(); }, kbTokenMs('--medio', 200) + 20);
+}
+/* Tira a folha do cartão (já, sem animar): o dialog sai do #kbPainel, o
+   ouvinte do toque e o arrasto a meio largam-se, e a página solta-se — a
+   não ser que a janela do kanban (dialog#dialogo) ainda esteja aberta, que a
+   tranca ela. Sem folha, só solta a página que ela tinha trancado.
+   Devolve: nada. */
+function kbCartaoLimpar() {
+  clearTimeout(kbCartaoSaida);
+  var d = el('kbCartao'), tinha = !!kbCartaoAberto || !!d;
+  if (kbFolha && d && kbFolha.d === d) kbFolhaLargar();
+  kbCartaoAberto = null;
+  if (d) {
+    if (typeof d.removeEventListener === 'function') d.removeEventListener('touchmove', kbFolhaToque, { passive: false });
+    var s = d.parentElement;
+    if (s) { s.innerHTML = ''; if (s.style) s.style.removeProperty('--kb-veu'); }
+  }
+  var dlg = el('dialogo');
+  if (tinha) travarPagina(!!(dlg && dlg.open));
 }
 // Marca no quadro o cartão aberto (contorno na cor da frente e aria-current), ou os contentores do pai aberto.
 // Devolve: nada.
@@ -749,60 +842,70 @@ function kbMarcarAberto() {
     if (on) n.setAttribute('aria-current', 'true'); else n.removeAttribute('aria-current');
   });
 }
-/* Fecha o cartão: o painel sai (a folha desce um pouco e apaga-se), o
-   endereço volta a #kanban e o foco volta ao cartão no quadro.
+/* Fecha o cartão: a folha sai (kbCartaoSai: desce no telemóvel, desvanece
+   centrada), o endereço volta a #kanban e o foco volta ao cartão no quadro.
+   Recebe: arrastada (opcional) — true quando quem fecha é o arrastar da folha.
    Devolve: nada. */
-function kbFechar() {
-  var chave = kbAberto, sitio = el('kbPainel'), p = sitio && sitio.querySelector('.kb-painel');
+function kbFechar(arrastada) {
+  var chave = kbAberto;
   kbAberto = ''; kbDetalhe = null; kbVezCartao++;
   kbMarcarAberto();
   if (typeof marcarEndereco === 'function') marcarEndereco('kanban', '');
   document.title = 'Kanban · Rendorium Equipa';
-  var limpar = function () {
-    if (kbAberto || !el('kbPainel')) return;
-    el('kbPainel').innerHTML = '';
-    if (el('kbVista')) el('kbVista').classList.remove('kb-com-painel');
-  };
-  if (p && !kbReduzido()) { p.classList.remove('kb-entra'); p.classList.add('kb-sai'); setTimeout(limpar, 160); } else limpar();
+  kbCartaoSai(arrastada === true);
   var q = el('kbQuadro'), b = q && (q.querySelector('.kb-cartao[data-chave="' + chave + '"] .kb-abrir') || q.querySelector('.kb-grupo-cab[data-grupo="' + chave + '"]'));
   if (b && b.focus) b.focus({ preventScroll: true });
 }
-/* O cimo do painel: o tipo e a chave, e à direita o ⋯ (as opções: Editar e,
-   ao master, Remover — como o ⋯ das fichas da app, ao lado do fechar) e o
-   fechar. Enquanto o cartão não chega, só o fechar.
-   Recebe: c — o cartão (null enquanto espera); chave.
+/* O cabeçalho da folha do cartão, o das janelas do kanban (kb-j-cab, com a
+   barra no telemóvel): por cima, o tipo e a chave; o título (o h2 da folha,
+   que recebe o foco ao abrir); e à direita o ⋯ com as opções (Editar e, ao
+   master, Remover — como o ⋯ das fichas da app). Enquanto o cartão não
+   chega, o título é o que o quadro sabe (ou a chave), e não há ⋯.
+   Recebe: c — o cartão (null enquanto espera); chave; titulo (opcional) — o
+   título a mostrar enquanto espera.
    Devolve: o HTML. */
-function kbPainelCabHtml(c, chave) {
-  return '<div class="kb-p-cab"><span class="kb-p-chave">' + (c ? kbTipoHtml(c.tipo) + '<span>' + esc(KB_NOMES_TIPOS[c.tipo] || c.tipo) + '</span> · ' : '') +
-    '<span class="n">' + esc(chave) + '</span></span>' +
+function kbPainelCabHtml(c, chave, titulo) {
+  var t = c ? c.titulo : titulo;
+  return '<div class="kb-j-cab"><div class="kb-p-cab"><div class="kb-p-cab-txt"><p class="kb-p-chave">' +
+    (c ? kbTipoHtml(c.tipo) + '<span>' + esc(KB_NOMES_TIPOS[c.tipo] || c.tipo) + '</span> · ' : '') + '<span class="n">' + esc(chave) + '</span></p>' +
+    '<h2 class="kb-p-tit" id="kbPainelTit" tabindex="-1">' + esc(t || chave) + '</h2></div>' +
     (c ? '<button type="button" class="btn sm ghost so-icone kb-p-mais" aria-label="Opções de ' + esc(chave) + '" aria-haspopup="dialog"' + comAcao('kbMenuPainel', [chave]) + '>' +
-      ic('kbMais') + '</button>' : '') +
-    '<button type="button" class="btn sm ghost so-icone kb-p-fechar" aria-label="Fechar o cartão"' + comAcao('kbFechar') + '>' + ic('fechar') + '</button></div>';
+      ic('kbMais') + '</button>' : '') + '</div></div>';
 }
-/* O cartão aberto inteiro: o título, as duas ações à mão (Mover para… e
-   Copiar a ligação, lado a lado; Editar e Remover vivem no ⋯ do cimo), a
-   linha das alterações por enviar (kbPainelRascHtml), os campos, a
-   descrição, a origem, as subtarefas, as ligações, os anexos, os
-   comentários e o histórico; em Human Tests e em Adiado, por baixo do
-   corpo, a barra de decidir (kbDecidirHtml), fixa no fundo do painel que rola.
+/* A moldura da folha do cartão, a do kbJanela (kbJanelaHtml): o cabeçalho,
+   o corpo que rola (só ele) e o pé fixo — com a barra de decidir, quando a
+   há, por cima do «Fechar».
+   Recebe: cab — o HTML do cabeçalho (kbPainelCabHtml); corpo — o do corpo;
+   pe — o que vai no pé antes do «Fechar» ('' sem nada).
+   Devolve: o HTML (o .kb-janela). */
+function kbFolhaCartaoHtml(cab, corpo, pe) {
+  return '<div class="janela-corpo kb-janela kb-cartao-j">' + cab + '<div class="kb-j-corpo kb-p-corpo">' + corpo + '</div>' +
+    '<div class="kb-j-pe">' + (pe || '') + '<div class="kb-j-botoes"><button type="button" class="btn"' + comAcao('kbFechar') + '>Fechar</button></div></div></div>';
+}
+/* O cartão aberto inteiro, na moldura da folha (kbFolhaCartaoHtml): no
+   cabeçalho, o tipo, a chave, o título e o ⋯ (Editar e Remover); no corpo,
+   as duas ações à mão (Mover para… e Copiar a ligação, lado a lado), a linha
+   das alterações por enviar (kbPainelRascHtml), os campos, a descrição, a
+   origem, as subtarefas, as ligações, os anexos, os comentários e o
+   histórico; no pé, em Human Tests e em Adiado, a barra de decidir
+   (kbDecidirHtml), sempre à vista, por cima do «Fechar».
    Num pai virtual (kbEPaiVirtual) não há «Mover para…», e a barra diz que se
    decide em cada subticket, em qualquer coluna.
-   Recebe: d — a resposta do GET do cartão; entra — true para a entrada animada.
+   Recebe: d — a resposta do GET do cartão.
    Devolve: o HTML. */
-function kbPainelHtml(d, entra) {
+function kbPainelHtml(d) {
   var c = d.cartao || {}, chave = c.chave, decidir = kbDecidirHtml(c, d.subtarefas || []), virtual = kbEPaiVirtual(c);
   // um pai virtual não se move à mão (decide-se em cada subticket): só Copiar a ligação
   var acoes = '<div class="kb-p-acoes">' + (virtual ? '' : '<button type="button" class="btn sm"' + comAcao('kbMoverPara', [chave]) + '>' + ic('kbMover', 'i-sm') + 'Mover para…</button>') +
     '<button type="button" class="btn sm"' + comAcao('kbCopiar', [chave]) + '>' + ic('kbCopiar', 'i-sm') + 'Copiar a ligação</button></div>';
-  return '<section class="kb-painel card' + (entra ? ' kb-entra' : '') + '" aria-labelledby="kbPainelTit">' + kbPainelCabHtml(c, chave) +
-    '<div class="kb-p-corpo"><h2 class="kb-p-tit" id="kbPainelTit" tabindex="-1">' + esc(c.titulo) + '</h2>' + acoes +
+  return kbFolhaCartaoHtml(kbPainelCabHtml(c, chave), acoes +
     '<div class="kb-p-rasc" id="kbPRasc">' + kbPainelRascHtml(c) + '</div>' +
     kbCamposHtml(c) +
     (c.descricaoOculta ? '<div class="kb-p-sec"><h3 class="lbl">Descrição</h3><p class="sub kb-oculta">O texto deste pedido só se mostra a quem vê os pedidos.</p></div>'
       : c.descricao ? '<div class="kb-p-sec"><h3 class="lbl">Descrição</h3>' + kbTextoHtml(c.descricao, 'kb-texto') + '</div>' : '') +
     kbOrigemHtml(d.origem) + kbSubtarefasHtml(c, d.subtarefas || []) + kbLigacoesHtml(chave, d.ligacoes || []) +
-    kbAnexosHtml(chave, d.anexos || []) + kbComentariosHtml(chave, d.comentarios || [], c.coluna_id === KB_A_DECIDIR && !virtual) + kbHistoricoHtml(d.historico || []) + '</div>' +
-    decidir + '</section>';
+    kbAnexosHtml(chave, d.anexos || []) + kbComentariosHtml(chave, d.comentarios || [], c.coluna_id === KB_A_DECIDIR && !virtual) + kbHistoricoHtml(d.historico || []),
+    decidir);
 }
 /* A barra de decidir de um cartão em Human Tests (KAN-117) e em Adiado. Em
    Human Tests, o aceitar tem duas saídas (KAN-157): «Enviar para produção»,
@@ -811,9 +914,8 @@ function kbPainelHtml(d, entra) {
    de como se recusa — comentando o que está mal, o que o devolve a A fazer (o
    servidor move-o: rotas/kanban.js:comentar) — com o Comentar, que leva à
    caixa. Em Adiado, a frase do que isso quer dizer e «Enviar para produção»,
-   que o leva a Staging. Vive fora do corpo, filha do painel que rola, fixa no
-   fundo (sticky): está sempre à vista e, no fim do scroll, fica por baixo do
-   último conteúdo em vez de o tapar. Todos os cartões nessas colunas a têm,
+   que o leva a Staging. Vive no pé da folha, por cima do «Fechar», fora do
+   corpo que rola: está sempre à vista e nunca tapa o que rola. Todos os cartões nessas colunas a têm,
    também os de pedidos desde 2026-11-16 (KAN-138): o cartão de um pedido da
    produção chega a Human Tests à mão com a correção no dev e testa-se no
    quadro como os outros. Decidir só mexe no cartão; o pedido fecha-se nos
@@ -1197,11 +1299,15 @@ function kbRepor(chave) {
 }
 /* Abre o pedido de onde veio o cartão, na secção Pedidos (a lista e, ao
    lado, o pedido: o ir do guião pinta a lista e só depois o verPedido, para
-   uma resposta não tapar a outra).
+   uma resposta não tapar a outra). A folha do cartão sai já, sem animar, e
+   solta a página antes de o ir a levar ao cimo.
    Recebe: id — o id do pedido.
    Devolve: nada. */
 function kbAbrirPedido(id) {
-  if (id) ir('pedidos', String(id));
+  if (!id) return;
+  kbAberto = ''; kbDetalhe = null; kbVezCartao++;
+  kbCartaoLimpar();
+  ir('pedidos', String(id));
 }
 /* Comenta no cartão aberto.
    Recebe: chave.
@@ -1408,9 +1514,20 @@ ACOES.kbAnexar = function (d, alvo) { kbAnexar(d.arg, alvo); };
 ACOES.kbAnexoRemover = function (d) { kbAnexoRemover(d.arg); };
 ACOES.kbAbrirPedido = function (d) { kbAbrirPedido(d.arg); };
 
-/* Os ouvintes do quadro, ao lado dos três do guião: o Esc que fecha o cartão
-   e o redimensionar que volta a medir o quadro. Cada um sai logo quando o
-   kanban não está no ecrã. Os do arrasto e da pesquisa vivem nos módulos deles. */
+/* Os ouvintes do quadro, ao lado dos três do guião: o Esc que fecha o cartão,
+   o redimensionar que volta a medir o quadro e o endereço que sai do kanban
+   (o voltar atrás) com a folha do cartão aberta, que a larga e solta a
+   página (o ir do guião já pintou a outra secção por cima). Cada um sai logo
+   quando o kanban não está no ecrã. Os do arrasto e da pesquisa vivem nos
+   módulos deles. */
+window.addEventListener('hashchange', function () {
+  if (!kbCartaoAberto) return;
+  var h = '';
+  try { h = String(location.hash || ''); } catch (e) { /* fica vazio */ }
+  if (el('kbCartao') && /^#kanban(\/|$)/.test(h)) return;
+  kbAberto = ''; kbDetalhe = null; kbVezCartao++;
+  kbCartaoLimpar();
+});
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Escape' || !kbAberto || kbArr || !el('kbPainel')) return;
   var d = el('dialogo'), a = document.activeElement;
@@ -1546,27 +1663,35 @@ const CSS_KB_QUADRO = `/* ---- o segmentado das colunas (só no telemóvel) ----
 .kb-grupo-fim::before{bottom:-9px;border-bottom-width:1px;border-radius:0 0 14px 14px}
 .kb-no-grupo.kb-no-ar::before{display:none}
 
-/* ---- o cartão aberto: ao lado no computador, a folha inteira no telemóvel ---- */
+/* ---- o cartão aberto: a folha das janelas do kanban (dialog#kbCartao) ----
+   A moldura é a do kbJanela (a classe kb-dlg, no CSS da janela): o fundo, o
+   contorno, o raio, a sombra, o cabeçalho com a barra, o corpo que rola e o
+   pé fixo; abaixo dos 520px, a folha de baixo que se arrasta e cresce. O
+   dialog não é modal (show, não showModal): as janelas do kanban abrem por
+   cima dele e o aviso de baixo, com o Anular, fica à vista. Por isso não tem
+   ::backdrop: o #kbPainel cobre o ecrã acima da barra de baixo e do cabeçalho
+   (z-index 50; o aviso, 60, fica por cima), e o véu é o ::before dele, que
+   segue o --kb-veu do arrastar e entra e sai com a folha. Centrada, é mais
+   larga do que as outras janelas (tem os campos, os comentários e o
+   histórico) e tem uma altura mínima, para a espera não abrir uma tira. */
 .kb-painel-sitio:empty{display:none}
-.kb-painel-sitio{flex:0 0 420px;min-width:0;position:sticky;top:16px}
-.kb-painel{display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;
-  max-height:calc(100vh - var(--kb-topo, 260px) - 28px);max-height:calc(100dvh - var(--kb-topo, 260px) - 28px);min-height:320px}
-.kb-painel.kb-entra{animation:kbPainelEntra var(--medio) var(--curva-entra) both}
-.kb-painel.kb-sai{animation:kbPainelSai var(--rapido) var(--curva) both;pointer-events:none}
-@keyframes kbPainelEntra{from{opacity:0;transform:translateX(16px)}}
-@keyframes kbPainelSai{to{opacity:0;transform:translateX(12px)}}
-@keyframes kbAparece{from{opacity:0}}
-@keyframes kbSome{to{opacity:0}}
-.kb-p-cab{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 18px;background:var(--card);border-bottom:1px solid var(--line)}
-.kb-p-chave{flex:1;min-width:0;display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;font-weight:600}
-.kb-p-corpo{padding:16px 18px 22px;display:flex;flex-direction:column;gap:16px}
-.kb-p-tit{font-size:21px;overflow-wrap:anywhere}
+.kb-painel-sitio{position:fixed;inset:0;z-index:50}
+.kb-painel-sitio::before{content:"";position:absolute;inset:0;background:var(--veu);opacity:var(--kb-veu,1);
+  animation:kbVeuEntra var(--medio) var(--curva-entra)}
+.kb-painel-sitio:has(>.kb-volta)::before{transition:opacity var(--medio) var(--curva-entra)}
+.kb-painel-sitio:has(>.kb-sai)::before{animation:kbVeuSai var(--medio) var(--curva) both}
+dialog.janela.kb-cartao-dlg{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;width:600px;height:fit-content;
+  min-height:min(420px,calc(100dvh - 32px))}
+.kb-p-cab{display:flex;align-items:flex-start;gap:8px}
+.kb-p-cab-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.kb-p-chave{margin:0;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;font-weight:600}
+.kb-p-tit{overflow-wrap:anywhere}
 .kb-p-tit:focus{outline:0}
 .kb-p-tit:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
 /* Mover para… e Copiar a ligação: uma linha, as duas com o mesmo peso */
 .kb-p-acoes{display:flex;gap:8px}
 .kb-p-acoes .btn{flex:1 1 0;min-width:0;padding:0 10px;white-space:nowrap}
-.kb-p-mais{flex:none;color:var(--ink)}
+.kb-p-mais{flex:none;margin:-6px -8px -6px 0;color:var(--ink)}
 .kb-p-mais .i{stroke-width:2.8}
 /* as opções dos ⋯ e do Mover para: o rótulo a encher, a contagem à direita, o Remover todo a vermelho */
 .kb-opcao-txt{flex:1;min-width:0}
@@ -1602,6 +1727,8 @@ const CSS_KB_QUADRO = `/* ---- o segmentado das colunas (só no telemóvel) ----
 .kb-linha-tit{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kb-ligacao{display:flex;align-items:center;gap:4px;padding-left:12px}
 .kb-ligacao .kb-linha{padding-left:4px}
+/* o Remover da ligação não encolhe: a linha a 100% apertava-o para 18px de largura no telemóvel */
+.kb-ligacao .so-icone{flex:none}
 .kb-lig-tipo{flex:none;max-width:110px}
 .kb-anexos{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
 .kb-anexo{position:relative}
@@ -1633,15 +1760,12 @@ a.kb-ficheiro-a:active{background:var(--press)}
 .kb-hist[open]>summary .st-seta{transform:none}
 .kb-hist-lista{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
 .kb-hist-lista li{display:flex;flex-direction:column;gap:2px;padding-left:12px;border-left:2px solid var(--line2);font-size:14px}
-/* a barra de decidir de Human Tests e de Adiado: filha do painel que rola,
-   fixa no fundo (sticky), sempre à vista; no fim do scroll fica por baixo do
-   último conteúdo, sem o tapar; com pouco conteúdo desce ao fundo
-   (margin-top:auto). Sem a barra de baixo do back office (acima dos 900px)
-   respeita a zona segura. Em cima, a frase do recusar com o Comentar ao lado;
-   em baixo, as duas saídas do aceitar, o «Enviar para produção» (o primário)
-   mais largo; quando não cabem lado a lado, cada uma na sua linha */
-.kb-p-decidir{position:sticky;bottom:0;z-index:3;margin-top:auto;display:flex;flex-direction:column;gap:8px;
-  padding:10px 18px calc(12px + var(--inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+/* a barra de decidir de Human Tests e de Adiado: no pé da folha, por cima do
+   «Fechar», sempre à vista (o pé já guarda a zona segura). Em cima, a frase
+   do recusar com o Comentar ao lado; em baixo, as duas saídas do aceitar, o
+   «Enviar para produção» (o primário) mais largo; quando não cabem lado a
+   lado, cada uma na sua linha. Um traço separa-a do «Fechar» */
+.kb-p-decidir{display:flex;flex-direction:column;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .kb-p-decidir-linha{display:flex;align-items:center;gap:10px}
 .kb-p-decidir-linha .kb-p-decidir-txt{flex:1 1 auto;min-width:0}
 .kb-p-decidir-linha .kb-p-comentar{flex:none;padding:0 12px}
@@ -1674,18 +1798,7 @@ a.kb-ficheiro-a:active{background:var(--press)}
   .kb-pega{display:none}
 }
 
-/* ---- entre 900 e 1199: o cartão aberto por cima do quadro, à direita ---- */
-@media(max-width:1199px){
-  .kb-painel-sitio{position:fixed;top:0;right:0;bottom:var(--eq-barra, 0px);z-index:40;width:min(460px,100vw);flex:none}
-  .kb-painel{height:100%;max-height:none;border-radius:0;border-width:0 0 0 1px;box-shadow:var(--shadow)}
-  /* com o teclado aberto (equipa-guiao.js:janelaSegueTeclado, KAN-220), o
-     painel fica só no que se vê, e o comentário que se escreve no fundo dele
-     sobe por cima do teclado (equipa-guiao.js:campoAVista); a barra de
-     baixo está por trás do teclado */
-  html.teclado-aberto .kb-painel-sitio{top:var(--vv-topo,0px);bottom:auto;height:var(--vv-alto,100dvh)}
-}
-
-/* ---- o telemóvel: uma coluna de cada vez, o segmentado e a folha inteira ---- */
+/* ---- o telemóvel: uma coluna de cada vez e o segmentado ---- */
 @media(max-width:899px){
   .kb-seg{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
   .kb-seg::-webkit-scrollbar{display:none}
@@ -1702,18 +1815,12 @@ a.kb-ficheiro-a:active{background:var(--press)}
   .kb-col{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;
     height:calc(100vh - var(--kb-topo, 300px) - var(--eq-barra, 0px) - 18px);height:calc(100dvh - var(--kb-topo, 300px) - var(--eq-barra, 0px) - 18px);
     max-height:none;min-height:340px}
-  .kb-painel-sitio{left:0;width:auto;top:0;bottom:var(--eq-barra, 0px)}
-  .kb-painel{border-width:0;box-shadow:none}
-  .kb-painel.kb-entra{animation-name:kbFolhaEntra}
-  .kb-painel.kb-sai{animation-name:kbFolhaSai}
-  .kb-p-cab{padding:calc(6px + var(--inset-top)) 6px 6px 16px}
-  .kb-p-corpo{padding:14px 16px 24px}
-  /* a folha acaba em cima da barra de baixo, que já guarda a zona segura */
-  .kb-p-decidir{padding:10px 16px 12px}
   .kb-kv dt{flex-basis:96px}
 }
-@keyframes kbFolhaEntra{from{opacity:0;transform:translateY(24px)}}
-@keyframes kbFolhaSai{to{opacity:0;transform:translateY(16px)}}
+/* a folha do cartão no telemóvel abre com metade do ecrã, pelo menos (a espera não é uma tira) */
+@media(max-width:520px){
+  dialog.janela.kb-cartao-dlg{min-height:50vh;min-height:50dvh}
+}
 
 /* o dedo precisa de 44px */
 @media(pointer:coarse){
@@ -1721,12 +1828,6 @@ a.kb-ficheiro-a:active{background:var(--press)}
   .kb-col-mais{min-height:44px}
   .kb-anexo-x,.kb-ficheiro-x{width:44px;height:44px}
   .kb-anular{min-height:44px;padding:0 14px}
-}
-/* menos movimento: o painel só aparece e desaparece, sem deslizar; o cartão
-   assenta de uma vez */
-@media(prefers-reduced-motion:reduce){
-  .kb-painel.kb-entra{animation-name:kbAparece}
-  .kb-painel.kb-sai{animation-name:kbSome}
 }
 `;
 

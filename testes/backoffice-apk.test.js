@@ -83,8 +83,8 @@ describe('a área segura da APK (KAN-218)', () => {
     assert.match(CSS_EQUIPA, /:root\{--eq-barra:calc\(76px \+ var\(--inset-bottom\)\)\}/);
     assert.match(CSS_EQUIPA, /\.eq-fundo\{[^}]*calc\(16px \+ var\(--inset-bottom\)\)/);
     assert.match(CSS_EQUIPA, /\.eq-toast\{[^}]*bottom:calc\(20px \+ var\(--inset-bottom\)\)/);
-    assert.match(CSS_KANBAN, /\.kb-p-cab\{padding:calc\(6px \+ var\(--inset-top\)\) 6px 6px 16px\}/, 'a cabeça do cartão aberto no telemóvel');
-    assert.match(CSS_KANBAN, /\.kb-p-decidir\{[^}]*calc\(12px \+ var\(--inset-bottom\)\)/);
+    // o cartão aberto é a folha do kanban (KAN-541): o inset de baixo é o do pé dela, a linha seguinte
+    assert.doesNotMatch(CSS_KANBAN, /\.kb-p-decidir\{[^}]*inset-bottom/, 'a barra de decidir vive no pé, que já tem o inset');
     assert.match(CSS_KANBAN, /\.kb-j-pe\{padding:12px 16px calc\(12px \+ var\(--inset-bottom\)\)/, 'o pé da folha do kanban');
   });
 
@@ -272,8 +272,9 @@ describe('o teclado no back office (KAN-220)', () => {
 
   test('o CSS põe as molduras fixas no que se vê com o teclado aberto', () => {
     assert.match(CSS_EQUIPA, /html\.teclado-aberto dialog\.janela\{top:var\(--vv-topo,0px\);bottom:calc\(100% - var\(--vv-topo,0px\) - var\(--vv-alto,100dvh\)\);\s*max-height:calc\(var\(--vv-alto,100dvh\) - 32px\)\}/);
-    const ate1199 = CSS_KANBAN.slice(CSS_KANBAN.indexOf('@media(max-width:1199px){'));
-    assert.match(ate1199, /^@media\(max-width:1199px\)\{[^@]*html\.teclado-aberto \.kb-painel-sitio\{top:var\(--vv-topo,0px\);bottom:auto;height:var\(--vv-alto,100dvh\)\}/);
+    // o cartão aberto é um dialog.janela.kb-dlg (KAN-541): segue o teclado pelas duas regras daqui (a de cima e a da kb-dlg)
+    assert.match(CSS_KANBAN, /dialog\.janela\.kb-cartao-dlg\{position:fixed;top:0;bottom:0;/);
+    assert.doesNotMatch(CSS_KANBAN, /\.kb-painel-sitio\{top:var\(--vv-topo/);
     assert.match(CSS_KANBAN, /@media\(max-width:520px\)\{[^@]*html\.teclado-aberto dialog\.janela\.kb-dlg\{top:auto;bottom:calc\(100% - var\(--vv-topo,0px\) - var\(--vv-alto,100dvh\)\);\s*max-height:calc\(var\(--vv-alto,100dvh\) \* \.93\)\}/);
     const qa = montarCssDoQa(ESTILOS_DA_APP, 'paginas');
     assert.match(qa, /html\.teclado-aberto \.qa-camada\{top:var\(--vv-topo,0px\);bottom:auto;height:var\(--vv-alto,100dvh\)\}/);
