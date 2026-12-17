@@ -9403,9 +9403,18 @@ flavor). Os caminhos são três, por esta ordem:
 
 Fora disso, o que a PWA declara só escolhe entre os dois browsers
 verificados. Na APK de dev, cada ida deixa uma linha de diagnóstico, que a
-pílula do Lab mostra ao abrir (cloud/qa.js:qaPintarDiagnostico). A linha diz o
+pílula do Lab lê ao abrir (cloud/qa.js:qaPintarDiagnostico). A linha diz o
 host, as apps que o declaram, quem as instalou e o que se fez, e nunca o
 endereço. Nada sai do telemóvel. A APK de produção não a guarda.
+
+Quando a ida abriu a app da equipa, o menu não diz nada: correu bem, e a
+linha inteira eram oito linhas por baixo do «Back office» (KAN-537-3). Só
+quando não abriu aparece uma frase curta, «Back office: abriu no browser.»
+ou «Back office: ficou na APK.» (cloud/qa.js:qaResumoDoDiagnostico), com o
+«Ver os detalhes», que abre a linha inteira sem fechar o menu, para a
+copiar (cloud/qa.js:qaDiagAlternar). O botão esconde-se pela caixa que o
+contém, e não pelo `hidden` dele: o estilo dos botões do menu ganharia ao
+`hidden`.
 
 ## A app em serviços
 Cada separador da barra lateral é um serviço com manifesto próprio, e as

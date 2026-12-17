@@ -287,8 +287,10 @@ function qaHtmlPilula(n, comEtiqueta) {
    porta, e então o menu fica só com os tickets e os modelos. O back office
    vive noutro host (KAN-467): as idas de lá levam a origem da app à frente
    (qaOrigemDaApp). Na app dentro da APK 34.0 ou mais nova, o menu acaba no
-   lugar da linha do diagnóstico da última ida ao back office, escondido até
-   haver linha (qaPintarDiagnostico, KAN-512-2).
+   lugar do diagnóstico da última ida ao back office (KAN-512-2), escondido
+   enquanto a ida abriu a app da equipa: só aparece quando não abriu, numa
+   frase curta, com «Ver os detalhes» para a linha inteira
+   (qaPintarDiagnostico, KAN-537-3).
    Recebe: n — quantos tickets por concluir (null se ainda não se sabe).
    Devolve: o HTML (texto). */
 function qaHtmlMenu(n) {
@@ -303,7 +305,10 @@ function qaHtmlMenu(n) {
     '<div class="sdiv" aria-hidden="true"></div>' +
     '<button type="button" class="qa-menu-modelos" data-toca="camada" data-click="closePops();mdlAbrir()">' + ic('frasco', 17) + ' Modelos de dados</button>' +
     (idas ? '<div class="sdiv" aria-hidden="true"></div>' + idas : '') +
-    (lugar === 'app' && qaDiagnosticoDaApk() !== null ? '<p class="qa-menu-diag" hidden></p>' : '');
+    (lugar === 'app' && qaDiagnosticoDaApk() !== null ? '<div class="qa-menu-diag-caixa" hidden>' +
+      '<p class="qa-menu-diag qa-menu-diag-frase"></p>' +
+      '<button type="button" class="qa-menu-diag-ver" aria-expanded="false" data-toca="camada" data-click="qaDiagAlternar()">' + ic('info', 17) + ' Ver os detalhes</button>' +
+      '<p class="qa-menu-diag qa-menu-diag-linha" hidden></p></div>' : '');
 }
 
 /* A linha do diagnóstico da última ida ao back office, que a APK de dev
@@ -319,15 +324,51 @@ function qaDiagnosticoDaApk() {
   try { return String(A.diagnosticoBackOffice() || '').slice(0, 600); } catch (e) { return ''; }
 }
 
-/* Escreve a linha do diagnóstico no menu da pílula, ao abrir (a ida ao
-   back office foi depois de a pílula nascer). Sem linha, fica escondida.
+/* A frase curta do diagnóstico (KAN-537-3): a linha da APK acaba no que
+   ela fez (MainActivity.java:abrirNaAppDaEquipa). Quando abriu a app da
+   equipa («abri a app…»), correu bem e não se diz nada; quando a entregou ao
+   browser ou ficou na WebView, diz-se numa frase, e a linha inteira fica nos
+   detalhes.
+   Recebe: t — a linha da APK (texto).
+   Devolve: a frase (texto), ou '' quando a ida abriu a app (ou sem linha). */
+function qaResumoDoDiagnostico(t) {
+  var s = String(t || '');
+  if (!s || /abri a app/i.test(s)) return '';
+  if (/entreguei ao/i.test(s)) return 'Back office: abriu no browser.';
+  if (/fiquei na APK/i.test(s)) return 'Back office: ficou na APK.';
+  return 'Back office: não abriu a app da equipa.';
+}
+
+/* Escreve o diagnóstico no menu da pílula, ao abrir (a ida ao back office
+   foi depois de a pílula nascer): a frase curta e, fechada, a linha inteira
+   (só texto, para se poder copiar). Sem frase, a caixa fica escondida.
    Devolve: nada. */
 function qaPintarDiagnostico() {
-  var el = qaPil && typeof qaPil.querySelector === 'function' ? qaPil.querySelector('.qa-menu-diag') : null;
+  var el = qaPil && typeof qaPil.querySelector === 'function' ? qaPil.querySelector('.qa-menu-diag-caixa') : null;
   if (!el) return;
   var t = qaDiagnosticoDaApk();
-  el.textContent = t ? 'Última ida ao back office: ' + t : '';
-  if (t) el.removeAttribute('hidden'); else el.setAttribute('hidden', '');
+  var frase = qaResumoDoDiagnostico(t);
+  var f = el.querySelector('.qa-menu-diag-frase');
+  var l = el.querySelector('.qa-menu-diag-linha');
+  var b = el.querySelector('.qa-menu-diag-ver');
+  if (f) f.textContent = frase;
+  if (l) { l.textContent = frase ? 'Última ida ao back office: ' + t : ''; l.setAttribute('hidden', ''); }
+  if (b) b.setAttribute('aria-expanded', 'false');
+  if (frase) el.removeAttribute('hidden'); else el.setAttribute('hidden', '');
+}
+
+/* O «Ver os detalhes» do diagnóstico: mostra ou esconde a linha inteira,
+   sem fechar o menu.
+   Devolve: nada. */
+function qaDiagAlternar() {
+  var el = qaPil && typeof qaPil.querySelector === 'function' ? qaPil.querySelector('.qa-menu-diag-caixa') : null;
+  if (!el) return;
+  var l = el.querySelector('.qa-menu-diag-linha');
+  var b = el.querySelector('.qa-menu-diag-ver');
+  if (!l) return;
+  var abrir = l.hasAttribute('hidden');
+  if (abrir) l.removeAttribute('hidden'); else l.setAttribute('hidden', '');
+  if (b) b.setAttribute('aria-expanded', abrir ? 'true' : 'false');
 }
 
 /* Onde está a pílula. A camada do worker (worker/src/equipa-qa.js) define,

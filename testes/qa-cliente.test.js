@@ -228,11 +228,11 @@ describe('a pílula só fora de produção', () => {
     assert.ok(app.qaPil, 'o embrulho do render sincroniza a pílula');
   });
 
-  test('na APK 34.0, o menu da app mostra a linha do diagnóstico da última ida ao back office, ao abrir (KAN-512-2)', () => {
+  test('na APK 34.0, o menu da app só mostra o diagnóstico quando a ida ao back office não abriu a app, numa frase curta (KAN-512-2, KAN-537-3)', () => {
     apiFalsa();
     noDev();
     const ctx = app.__ctx;
-    // fora da APK (ou numa APK anterior à 34.0), nem o lugar da linha
+    // fora da APK (ou numa APK anterior à 34.0), nem o lugar do diagnóstico
     assert.equal(app.qaDiagnosticoDaApk(), null);
     assert.doesNotMatch(app.qaHtmlMenu(0), /qa-menu-diag/);
     let linha = '';
@@ -240,25 +240,55 @@ describe('a pílula só fora de produção', () => {
     ctx.Android = { versaoApk: () => '34.0-dev', diagnosticoBackOffice: () => { leituras.push(1); return linha; } };
     try {
       const menu = app.qaHtmlMenu(0);
-      assert.match(menu, /<p class="qa-menu-diag" hidden><\/p>$/, 'no fim do menu da app, escondido até haver linha');
-      assert.deepEqual(rotulos(menu), ['Novo ticket', 'Ver tickets (0)', 'Modelos de dados', 'Ver a montra', 'Back office'], 'os botões ficam os mesmos');
+      assert.match(menu, /<div class="qa-menu-diag-caixa" hidden>.*<\/div>$/, 'no fim do menu da app, escondido até haver o que dizer');
+      assert.match(menu, /class="qa-menu-diag-ver" aria-expanded="false"[^>]*data-click="qaDiagAlternar\(\)"/, 'o «Ver os detalhes» abre os detalhes sem fechar o menu');
+      assert.doesNotMatch(menu.slice(menu.indexOf('qa-menu-diag-caixa')), /closePops/, 'nada no diagnóstico fecha o menu');
+      assert.doesNotMatch(menu, /<button[^>]*qa-menu-diag-ver[^>]*hidden/, 'o botão esconde-se pela caixa (o estilo dos botões do menu ganharia ao hidden)');
+      assert.deepEqual(rotulos(menu), ['Novo ticket', 'Ver tickets (0)', 'Modelos de dados', 'Ver a montra', 'Back office', 'Ver os detalhes'], 'os botões das idas ficam os mesmos');
       // nas páginas públicas e no back office não há a APK da app a perguntar
       vm.runInContext('globalThis.QA_PAGINAS = { ambiente: "dev" };', ctx);
       try { assert.doesNotMatch(app.qaHtmlMenu(0), /qa-menu-diag/); } finally { vm.runInContext('delete globalThis.QA_PAGINAS;', ctx); }
-      // ao abrir o menu, a linha que a APK guardou escreve-se como texto
-      const attrs = { hidden: '' };
-      const el = { textContent: '', setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; } };
-      vm.runInContext('qaPil = { querySelector: function (s) { return s === ".qa-menu-diag" ? globalThis.__diag : null; }, remove: function () {} };', ctx);
-      ctx.__diag = el;
-      linha = 'Encontrei 1 app para equipa-dev.rendorium.com: <b>x</b>. Entreguei ao Samsung Internet.';
+      // um elemento falso com o hidden, o texto e o aria-expanded
+      const elemento = () => {
+        const attrs = { hidden: '' };
+        return { attrs, textContent: '', setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; }, hasAttribute: (k) => k in attrs };
+      };
+      const caixa = elemento(), frase = elemento(), ver = elemento(), detalhe = elemento();
+      delete frase.attrs.hidden; delete ver.attrs.hidden;
+      caixa.querySelector = (s) => ({ '.qa-menu-diag-frase': frase, '.qa-menu-diag-ver': ver, '.qa-menu-diag-linha': detalhe })[s] || null;
+      vm.runInContext('qaPil = { querySelector: function (s) { return s === ".qa-menu-diag-caixa" ? globalThis.__diag : null; }, remove: function () {} };', ctx);
+      ctx.__diag = caixa;
+      // a linha da captura do Martinho: abriu a app do Samsung Internet — nada a dizer
+      linha = 'Encontrei 1 app para equipa-dev.rendorium.com: com.sec.android.app.sbrowser.webapk.w0f8, instalada por Samsung Internet (confirmada), filtro com DEFAULT, exportada, certificado 2D09B9F6. Abri a app do Samsung Internet com o endereço.';
       app.qaPintarDiagnostico();
-      assert.equal(el.textContent, 'Última ida ao back office: ' + linha, 'como texto, nunca como HTML');
-      assert.equal('hidden' in attrs, false, 'à vista');
+      assert.equal(caixa.attrs.hidden, '', 'abriu a app: o menu não mostra nada por baixo do Back office');
+      assert.equal(frase.textContent, '');
+      linha = 'Encontrei 1 app para equipa-dev.rendorium.com: x. Abri a app aprovada para o domínio.';
+      app.qaPintarDiagnostico();
+      assert.equal(caixa.attrs.hidden, '', 'pela app aprovada, também nada');
+      // ficou na APK: a frase curta, e a linha inteira fechada nos detalhes
+      linha = 'Nenhuma app para equipa-dev.rendorium.com: <b>x</b>. Fiquei na APK.';
+      app.qaPintarDiagnostico();
+      assert.equal('hidden' in caixa.attrs, false, 'à vista');
+      assert.equal(frase.textContent, 'Back office: ficou na APK.');
+      assert.equal(detalhe.textContent, 'Última ida ao back office: ' + linha, 'a linha inteira, como texto, nunca como HTML');
+      assert.equal(detalhe.attrs.hidden, '', 'os detalhes começam fechados');
+      // «Ver os detalhes» abre e fecha
+      app.qaDiagAlternar();
+      assert.equal('hidden' in detalhe.attrs, false, 'abertos');
+      assert.equal(ver.attrs['aria-expanded'], 'true');
+      app.qaDiagAlternar();
+      assert.equal(detalhe.attrs.hidden, '', 'fechados de novo');
+      assert.equal(ver.attrs['aria-expanded'], 'false');
+      // entregou ao browser: diz-se que abriu no browser
+      linha = 'Encontrei 0 apps. Entreguei ao Samsung Internet.';
+      app.qaPintarDiagnostico();
+      assert.equal(frase.textContent, 'Back office: abriu no browser.');
       // sem ida (ou na APK de produção, que devolve vazio), fica escondida
       linha = '';
       app.qaPintarDiagnostico();
-      assert.equal(el.textContent, '');
-      assert.equal(attrs.hidden, '', 'escondida');
+      assert.equal(frase.textContent, '');
+      assert.equal(caixa.attrs.hidden, '', 'escondida');
       // a ponte que rebenta não parte a pílula
       ctx.Android.diagnosticoBackOffice = () => { throw new Error('ponte'); };
       assert.equal(app.qaDiagnosticoDaApk(), '');

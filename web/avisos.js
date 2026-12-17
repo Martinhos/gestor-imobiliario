@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 121,
+    data: '2026-12-17',
+    titulo: 'O menu do Lab',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        soDev: true,
+        itens: [
+          'Na APK de dev, o menu do Lab só fala da última ida ao back office quando ela não abriu a app da equipa, numa frase curta, com «Ver os detalhes» para o resto.',
+        ],
+      },
+    ],
+  },
+  {
     v: 120,
     data: '2026-12-17',
     titulo: 'Ver a tua conta, num pedido',
