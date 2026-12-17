@@ -272,9 +272,9 @@ describe('o teclado no back office (KAN-220)', () => {
 
   test('o CSS põe as molduras fixas no que se vê com o teclado aberto', () => {
     assert.match(CSS_EQUIPA, /html\.teclado-aberto dialog\.janela\{top:var\(--vv-topo,0px\);bottom:calc\(100% - var\(--vv-topo,0px\) - var\(--vv-alto,100dvh\)\);\s*max-height:calc\(var\(--vv-alto,100dvh\) - 32px\)\}/);
-    // o cartão aberto é um dialog.janela.kb-dlg (KAN-541): segue o teclado pelas duas regras daqui (a de cima e a da kb-dlg)
-    assert.match(CSS_KANBAN, /dialog\.janela\.kb-cartao-dlg\{position:fixed;top:0;bottom:0;/);
-    assert.doesNotMatch(CSS_KANBAN, /\.kb-painel-sitio\{top:var\(--vv-topo/);
+    // o cartão aberto é a janela de um ticket da pílula (KAN-541): segue o teclado pelas regras da .qa-camada, em baixo;
+    // as janelas do kanban (o ⋯ do cartão e as listas dele) pelas duas daqui (a de cima e a da kb-dlg)
+    assert.doesNotMatch(CSS_KANBAN, /kb-cartao-dlg|kb-painel-sitio/, 'a folha própria do cartão saiu');
     assert.match(CSS_KANBAN, /@media\(max-width:520px\)\{[^@]*html\.teclado-aberto dialog\.janela\.kb-dlg\{top:auto;bottom:calc\(100% - var\(--vv-topo,0px\) - var\(--vv-alto,100dvh\)\);\s*max-height:calc\(var\(--vv-alto,100dvh\) \* \.93\)\}/);
     const qa = montarCssDoQa(ESTILOS_DA_APP, 'paginas');
     assert.match(qa, /html\.teclado-aberto \.qa-camada\{top:var\(--vv-topo,0px\);bottom:auto;height:var\(--vv-alto,100dvh\)\}/);

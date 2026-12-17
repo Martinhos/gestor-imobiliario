@@ -248,6 +248,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-17 · Um pedido toma-se, decide-se e só depois se conclui (KAN-545, KAN-527)
 - 2026-12-17 · Os avisos no telemóvel vão pelo Firebase, só com o sim (KAN-527)
 - 2026-12-17 · As notificações dizem o estado verdadeiro e o porquê de uma falha (KAN-527-13)
+- 2026-12-17 · O cartão do kanban abre na janela de um ticket da pílula (KAN-541)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -3878,7 +3879,7 @@ cartões dos tickets de QA voltavam a Auto Tests com um comentário (KAN-107). N
 aceitar. Se eu quiser recusar, tenho de fazer um comentário a explicar o que está mal».
 
 Ficou assim. Um cartão aberto em Human Tests tem no fundo uma barra fixa com o Aceitar, que o leva a
-Concluído, e a frase que diz como se recusa (equipa-kanban.js:kbDecidirHtml). Não há botão Recusar:
+Concluído, e a frase que diz como se recusa (hoje, desde o KAN-541, as decisões no pé da janela de um ticket da pílula, que é também a do cartão: web/cloud/qa.js:qaHtmlDecisoes). Não há botão Recusar:
 recusar sem dizer porquê não serve a quem vai corrigir, e o comentário é a explicação. O comentário
 de uma pessoa num cartão em Human Tests devolve-o ao topo de Auto Tests, a fila do Claude
 (lib/kanban.js:colunaDepoisDoComentario). Só a partir de Human Tests, porque é aí que um comentário
@@ -4235,7 +4236,7 @@ testa-o no quadro como os outros. Comentou o KAN-137 e o cartão ficou em Human 
 passou para a fazer quando comentei. Porquê?». No KAN-138: «Todos os tickets deve ter a opção de
 aceitar que passa para concluído».
 
-A exceção sai (lib/kanban.js:colunaDepoisDoComentario, equipa-kanban.js:kbDecidirHtml). Aceitar e
+A exceção sai (lib/kanban.js:colunaDepoisDoComentario; os botões de um cartão de um pedido, desde o KAN-541: equipa-kanban.js:kbRodapeDoPedidoHtml). Aceitar e
 comentar só mexem no cartão: o pedido decide-se, responde-se e fecha-se nos Pedidos, depois do
 promove. A sincronização só mexe num cartão de pedido quando o estado do pedido muda, e nunca o tira
 de Concluído a não ser quando o pedido reabre: um cartão aceite fica em Concluído quando, depois do
@@ -6817,3 +6818,29 @@ falha prendia o registo até o processo morrer.
   Privacidade, onde estão a Google LLC, os Estados Unidos e os prazos, para o
   sim continuar informado. A Política só mudou o nome e o caminho
   «Definições › Notificações»: o TERMS_VERSION e o ALTERADA ficam.
+
+## 2026-12-17 · O cartão do kanban abre na janela de um ticket da pílula (KAN-541)
+Na primeira volta do KAN-541 o cartão aberto ganhou a moldura das janelas do
+kanban. O Martinho comentou: «Não tem o mesmo aspeto. É mais parecido, mas
+deve ser igual aos tickets do pill». Medido lado a lado, a moldura parecida
+tinha outro cabeçalho (uma linha pequena com o tipo e a chave, o título grande
+em duas linhas, só o ⋯), outro corpo (campos numa lista, títulos dos blocos em
+maiúsculas), outro pé (Comentar, Adiar, Enviar e Fechar) e contorno e véu
+diferentes.
+
+Ficou assim: tocar num cartão abre a própria janela de um ticket da pílula,
+pela ponte `window.QA_JANELA` da camada do back office
+(equipa-qa.js:qaAbrirCartao). Não há uma segunda cópia do HTML nem do CSS: o
+que a pílula mudar, o cartão muda.
+- O que só o kanban faz entra na janela no sítio da pílula: um ⋯ no
+  cabeçalho, ao lado das setas (Editar, Mover para…, Adicionar subtarefa,
+  Detalhes do cartão, Ligações, Anexos, Histórico, Copiar a ligação,
+  Remover), e «Editar» ao lado do «Remover» dos meus comentários.
+- Os cartões que a lista da pílula não traz (Produção) abrem com o item feito
+  do detalhe do kanban.
+- Os de pedidos, que a pílula só mostra para ler, levam no back office os
+  comentários, a origem e, no pé, o Comentar e as decisões (KAN-138).
+
+Porque não a outra via (o mesmo HTML e as mesmas classes no kanban): é a que a
+primeira volta tentou, e ficou «parecida». Duas cópias desencontram-se na
+primeira mudança de uma delas.

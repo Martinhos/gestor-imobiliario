@@ -647,6 +647,18 @@ web/entrar/google.html). A entrada com o Google também não se usa no dev: a po
 que são @rendorium.com, e a entrada com o Google recusa esses endereços. Prova-se no servidor local com uma ponte
 Android falsa, injetada antes de a página carregar, e em produção depois do promove.
 
+## A janela da pílula no back office e o Esc de uma janela do kanban por cima
+A janela de um cartão é uma `.qa-camada` (não está no top layer); as janelas
+do kanban que abrem por cima dela (o ⋯, o Editar, as listas) são
+`dialog#dialogo` com `showModal()` (top layer). O Esc chega primeiro ao
+ouvinte da camada, que fechava a janela do cartão em vez do dialog: a camada
+não trata o Esc quando há um `dialog:modal` aberto
+(equipa-qa.js:qaDialogoPorCima). E a página trancava-se duas vezes (o
+`html.qa-trava` da camada e o `eq-trava` do kbJanela, cada um a guardar o
+scroll do outro): o kbJanela não tranca quando a camada já trancou
+(equipa-kanban-janela.js:kbPaginaDaPilula), e fecha-se já, sem animar, antes
+de a janela do cartão abrir (kbJanelaJaFechada).
+
 ## Medir dentro do render prende o scroll
 Ler uma medida (getBoundingClientRect, offsetWidth, o abasAssentar das abas da área) obriga o browser a fazer o layout
 naquele instante. Nos Movimentos, o render põe a moldura com o #txLista vazio e só o «depois» o enche: medido antes

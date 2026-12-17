@@ -535,7 +535,9 @@ describe('as alterações por enviar de um cartão do servidor', () => {
     assert.match(h, /<b>Alterações por enviar<\/b>, guardadas neste aparelho hoje às \d\d:\d\d: ainda não foram para o servidor\./);
     assert.match(h, /data-acao="kbRascunhoContinuar" data-arg="KAN-7">[^]*Continuar a editar<\/button>/);
     assert.match(h, /data-acao="kbRascunhoDescartarDe" data-arg="KAN-7">Descartar<\/button>/);
-    assert.match(f.ctx.kbPainelHtml({ cartao: KAN7() }, false), /<div class="kb-p-rasc" id="kbPRasc"><div class="kb-rascunho">/, 'no painel, a seguir às ações');
+    f.ctx.kbDetalhe = { cartao: KAN7() };
+    f.ctx.kbMenuPainel('KAN-7');
+    assert.match(f.d.innerHTML, /<div class="kb-p-rasc" id="kbPRasc"><div class="kb-rascunho">[^]*<div class="kb-opcoes">/, 'no ⋯ do cartão (KAN-541), por cima das opções');
     assert.equal(f.ctx.kbPainelRascHtml(Object.assign(KAN7(), { descricao: 'Mais texto' })), '', 'o servidor já tem o mesmo: nada por enviar');
     f.ctx.kbDetalhe = { cartao: KAN7() };
     f.ctx.ACOES.kbRascunhoContinuar({ arg: 'KAN-7' });

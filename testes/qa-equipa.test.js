@@ -6,7 +6,7 @@
 // outros, e que em produção nada disto existe (rotas e recursos com 404, a
 // página sem a pílula); que o /equipa/qa.js junta a camada, o icones.js, o
 // formato.js e o qa.js verdadeiros numa função só, que corre sem deixar no
-// window mais do que o CW, e que as ações data-click só chamam as funções da
+// window mais do que o CW e a ponte do kanban (QA_JANELA), e que as ações data-click só chamam as funções da
 // tabela; que o /equipa/qa.css leva o bloco do QA do estilos.css; e que a
 // camada não tem crases nem cifrão com chaveta (vai num String.raw). E a
 // mesma pílula nas páginas públicas do dev (a montra e o guia): o
@@ -349,13 +349,14 @@ function browserFalso(respostas = {}, op = {}) {
 }
 
 describe('a camada no browser', () => {
-  test('o guião inteiro corre e só deixa o CW no window (e o fetch com o rasto)', async () => {
+  test('o guião inteiro corre e só deixa o CW e a ponte do kanban no window (e o fetch com o rasto)', async () => {
     const textos = Object.fromEntries(FICHEIROS_DO_QA.map((f) => [f, daWeb(f)]));
     const { ctx } = browserFalso();
     const antes = new Set(Object.keys(ctx));
     vm.runInContext(montarGuiaoDoQa(textos), ctx);
     const novos = Object.keys(ctx).filter((k) => !antes.has(k));
-    assert.deepEqual(novos, ['CW']);
+    // e a ponte para o guião do kanban (KAN-541: o cartão abre na janela de um ticket daqui)
+    assert.deepEqual(novos, ['CW', 'QA_JANELA']);
     assert.equal(ctx.CW.ambiente, 'dev');
     assert.equal(ctx.CW.user.id, 'equipa:d1');
     assert.equal(ctx.fetch.qaRasto, true);
@@ -773,5 +774,45 @@ describe('as janelas empilhadas da pílula fora da app: a seta para trás e o X 
     assert.match(CSS_QA_EQUIPA, /\.qa-voltar:focus-visible\{outline:2px solid var\(--accent\)/);
     assert.match(CSS_QA_EQUIPA, /\.qa-x:active,\.qa-voltar:active\{background:var\(--press\);color:var\(--ink\)\}/, 'o premido também na letra');
     assert.match(CSS_QA_EQUIPA, /\.qa-camada\.empilhada \.head\{padding-left:13px\}/);
+  });
+});
+
+/* KAN-541 (o Martinho, 2026-12-17): «deve ser igual aos tickets do pill». O
+   cartão do kanban abre na própria janela de um ticket desta camada, pela
+   ponte window.QA_JANELA (equipa-qa.js:qaAbrirCartao), e não numa cópia; o
+   que só o kanban faz entra no ⋯ do cabeçalho e no «Editar» dos comentários,
+   que a camada pede ao guião do kanban. A janela a sério prova-se no browser. */
+describe('o cartão do kanban na janela de um ticket (KAN-541)', () => {
+  const textos = Object.fromEntries(FICHEIROS_DO_QA.map((f) => [f, daWeb(f)]));
+
+  test('a ponte: abrir, o cartão aberto, o da frente, fechar e reler; e avisa o kanban de que chegou', () => {
+    const { ctx } = browserFalso({}, { elementos: true });
+    let prontos = 0;
+    ctx.kbQaPronta = () => { prontos++; };
+    vm.runInContext(montarGuiaoDoQa(textos), ctx);
+    assert.deepEqual(Object.keys(ctx.QA_JANELA), ['abrirCartao', 'cartao', 'daFrente', 'fechar', 'recarregar']);
+    assert.equal(prontos, 1, 'o cartão pedido antes de a pílula chegar abre-se');
+    assert.equal(ctx.QA_JANELA.abrirCartao('KAN-1', null), false, 'sem a lista nem o item, ainda não abre');
+    assert.equal(ctx.QA_JANELA.cartao(), '');
+    assert.equal(ctx.QA_JANELA.daFrente(), '');
+  });
+
+  test('a camada pede ao kanban o ⋯ e o «Editar», e o Esc com uma janela do kanban por cima é dela', () => {
+    const fim = FIM_DA_CAMADA;
+    assert.match(fim, /qaPintarNav = function \(L\)[^]*window\.kbMaisDoCartaoHtml\(chave\)/, 'o ⋯ ao lado das setas');
+    assert.match(fim, /qaHtmlListaComentarios = function \(cs, g\)[^]*window\.kbEditarComentarioHtml\(id\)/, 'o Editar ao lado do Remover');
+    assert.match(fim, /qaRodapeTicket = function \(t\)[^]*window\.kbRodapeDoPedidoHtml\(t\.cartao\)/, 'o pé de um cartão de um pedido');
+    assert.match(fim, /qaPorTicket = function \(L, t\)[^]*window\.kbCartaoNaJanela\(t\.cartao\)/, 'as setas: o kanban acompanha');
+    assert.match(fim, /window\.kbCartaoFechou\(/, 'fechar devolve o foco ao cartão');
+    assert.match(CAMADA_QA, /if \(qaDialogoPorCima\(\)\) return;/, 'o Esc de uma janela do kanban (top layer) não fecha a do ticket');
+    assert.doesNotMatch(fim + CAMADA_QA, /`|\$\{/, 'String.raw: sem crases nem cifrão com chaveta');
+  });
+
+  test('o CSS: a barra e o arrastar das folhas no telemóvel, o ⋯ na linha das setas, o Editar na cor do realce, o aviso por cima', () => {
+    const css = CSS_QA_EQUIPA.replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.match(css, /@media\(max-width:520px\)\{[^@]*\.qa-camada \.sheet::before\{[^}]*width:36px;height:4px/);
+    assert.match(css, /\.qa-camada \.head>span:has\(>\.qa-kb-mais\)\{display:inline-flex;align-items:center;flex:none\}/);
+    assert.match(css, /\.qa-com-remover\.qa-com-editar\{color:var\(--accent\)\}/);
+    assert.match(css, /\.eq-toast\{z-index:80\}/, 'o aviso com o Anular fica acima das janelas da pílula (70)');
   });
 });

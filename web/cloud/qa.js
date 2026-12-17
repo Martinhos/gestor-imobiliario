@@ -2534,13 +2534,17 @@ function qaPintarLista() {
    de onde se abriu (qaNavDaLista, qaHtmlNav; KAN-168), e o deslize de lado
    no corpo faz o mesmo (qaDeslizePousar). Passar de ticket troca o que a
    janela mostra, na mesma janela (qaTrocarTicket).
-   Recebe: id — o id do item (o do ticket, ou a chave KAN-N de um cartão sem ticket).
-   Devolve: nada — abre a janela. */
-function qaAbrirTicket(id) {
-  var t = (qaLista.tickets || []).filter(function (x) { return x.id === id; })[0];
-  if (!t) { toast('Este ticket já não existe.'); qaCarregar(); return; }
+   Um cartão que a lista não traz (um em Produção, aberto pelo quadro do
+   kanban no back office: equipa-qa.js:FIM_DA_CAMADA) vem já feito, em item,
+   com a forma dos da lista, e abre na mesma janela.
+   Recebe: id — o id do item (o do ticket, ou a chave KAN-N de um cartão sem
+   ticket); item (opcional) — o item, quando não está na lista.
+   Devolve: a camada da janela (null quando não abriu). */
+function qaAbrirTicket(id, item) {
+  var t = (qaLista.tickets || []).filter(function (x) { return x.id === id; })[0] || (item && item.id === id ? item : null);
+  if (!t) { toast('Este ticket já não existe.'); qaCarregar(); return null; }
   var L = openModal(qaTituloDaJanela(t), qaHtmlTicket(t), qaRodapeTicket(t));
-  if (!L) return;
+  if (!L) return null;
   qaMarcarJanela(L);
   if (L.el && L.el.classList) L.el.classList.add('qa-janela-ticket');
   qaCamadaTicket = L;
@@ -2557,6 +2561,7 @@ function qaAbrirTicket(id) {
     if (corpo && typeof corpo.addEventListener === 'function') corpo.addEventListener('pointerdown', qaDeslizePousar);
   }
   qaPorTicket(L, t);
+  return L;
 }
 
 /* A janela de um ticket que fica à frente quando esta fecha: a de um ticket
