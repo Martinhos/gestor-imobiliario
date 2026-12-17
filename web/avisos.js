@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 119,
+    data: '2026-12-17',
+    titulo: 'O back office no Samsung',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        soDev: true,
+        itens: [
+          'Na APK de dev 34.0, o «Back office» do Lab abre a app do back office instalada pelo Samsung Internet, e o menu do Lab diz o que aconteceu na última ida.',
+        ],
+      },
+    ],
+  },
+  {
     v: 118,
     data: '2026-12-17',
     titulo: 'A vista da equipa',

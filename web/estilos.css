@@ -6190,6 +6190,9 @@ p.qa-quem{margin:0}
    páginas, que não têm a folha da app. */
 .qa-menu .qa-menu-titulo{margin:4px 12px 2px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .qa-menu .sdiv{height:1px;background:var(--line);margin:5px 6px}
+/* A linha do diagnóstico da APK de dev (KAN-512-2, qa.js:qaPintarDiagnostico):
+   letra pequena e apagada, por baixo das idas, e o pacote parte onde precisar */
+.qa-menu .qa-menu-diag{margin:6px 12px 4px;font-size:12px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere;user-select:text}
 /* O contentor de um pai na lista «Tickets» (cloud/qa.js:qaHtmlGrupoDoPai, a
    decisão do Martinho de 2026-11-28: o pai é o resultado dos filhos e, onde
    há subtickets, é o contentor deles): o contorno na cor do realce, o

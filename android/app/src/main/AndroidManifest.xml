@@ -13,10 +13,16 @@
          declaram o host da equipa do flavor (a PWA instalada, com o filtro
          que o browser lhe deu) e os dois browsers a quem se entrega o
          endereco, para lhes conferir o certificado. Nao e um filtro: a app
-         nao passa a abrir nada destes enderecos. -->
+         nao passa a abrir nada destes enderecos.
+         Desde a APK 34.0 (KAN-512-2), o Samsung Internet serve tambem para o
+         Android dizer que foi ele que instalou a PWA (o getInstallSourceInfo
+         so da o nome de um instalador que a app ve), e a Galaxy Store so para
+         o diagnostico da APK de dev a nomear, se for ela a instalar. Um pacote
+         cada, sem QUERY_ALL_PACKAGES. -->
     <queries>
         <package android:name="com.android.chrome" />
         <package android:name="com.sec.android.app.sbrowser" />
+        <package android:name="com.sec.android.app.samsungapps" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />

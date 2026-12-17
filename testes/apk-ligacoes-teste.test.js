@@ -222,10 +222,15 @@ describe('da app para o back office: a app instalada dele primeiro (KAN-512)', (
   test('só no Android 12+, e só com uma app que não é browser a declarar o host; sem ela, nunca se lança nada', () => {
     const f = abrir();
     assert.ok(f, 'private boolean abrirNaAppDaEquipa(Uri u)');
-    assert.match(f, /^\s*if \(android\.os\.Build\.VERSION\.SDK_INT < 31\) return false;/, 'o Android 10 e o 11 ficam na WebView, antes de tudo');
-    const sinal = f.indexOf('if (pwas.isEmpty()) return false;');
+    assert.match(f, /^\s*if \(android\.os\.Build\.VERSION\.SDK_INT < 31\) return registar\(null, null, "", false\);/, 'o Android 10 e o 11 ficam na WebView, antes de tudo');
+    const sinal = f.indexOf('if (pwas.isEmpty()) return registar(pm, pwas, "", false);');
     assert.ok(sinal > -1 && sinal < f.indexOf('startActivity('), 'sem PWA, nada se lança e fica na WebView');
-    assert.equal((f.match(/startActivity\(/g) || []).length, 2, 'dois caminhos, e mais nenhum');
+    assert.equal((f.match(/startActivity\(/g) || []).length, 2, 'aqui, o 1.º e o 3.º caminhos; o 2.º vive no abrirNaPwaDoSamsung');
+    // cada saída devolve o que devolvia na 33.0, passando pelo diagnóstico (que só guarda no dev)
+    const saidas = [...f.matchAll(/return ([^;]+);/g)].map((m) => m[1]);
+    assert.ok(saidas.length >= 6 && saidas.every((s) => /^registar\(/.test(s)), 'todas as saídas pelo registar: ' + saidas.join(' | '));
+    const valores = saidas.map((s) => /, (true|false)\)$/.exec(s));
+    assert.ok(valores.every(Boolean), 'cada saída diz se entregou');
   });
 
   test('o 1.º caminho: o intent sem pacote, que o Android só lança numa app aprovada para o domínio', () => {
@@ -237,13 +242,13 @@ describe('da app para o back office: a app instalada dele primeiro (KAN-512)', (
     assert.match(um, /catch \(ActivityNotFoundException \| SecurityException \w+\)/, 'sem app aprovada, segue');
   });
 
-  test('o 2.º caminho: só para um browser conhecido com o certificado conferido; nunca para a app que declara o host', () => {
+  test('o 3.º caminho: só para um browser conhecido com o certificado conferido; nunca para a app que declara o host', () => {
     const f = abrir();
     const dois = f.slice(f.indexOf('String navegador'));
-    assert.match(dois, /^String navegador = navegadorDaPwa\(pm, pwas, u\);\s*if \(navegador == null\) return false;/, 'sem browser verificado, fica na WebView');
+    assert.match(dois, /^String navegador = navegadorDaPwa\(pm, pwas, u\);\s*if \(navegador == null\) return registar\(pm, pwas, "", false\);/, 'sem browser verificado, fica na WebView');
     assert.match(dois, /i\.setPackage\(navegador\);/, 'o pacote fixo do browser');
-    assert.match(dois, /catch \(ActivityNotFoundException \| SecurityException \w+\) \{\s*return false;\s*\}/, 'se falhar, fica na WebView');
-    assert.doesNotMatch(f, /setPackage\((?!navegador\))/, 'mais nenhum setPackage: nem para a PWA, nem para outra app');
+    assert.match(dois, /catch \(ActivityNotFoundException \| SecurityException \w+\) \{\s*return registar\(pm, pwas, "", false\);\s*\}/, 'se falhar, fica na WebView');
+    assert.doesNotMatch(CODIGO, /setPackage\((?!navegador\)|pacote\))/, 'mais nenhum setPackage: nem para a PWA, nem para outra app (o setPackage(pacote) é só o da pergunta, no atividadeDoEndereco)');
     const nav = corpo(CODIGO, /private String navegadorDaPwa\(PackageManager pm, List<String> pwas, Uri u\)\s*\{/g);
     assert.ok(nav, 'navegadorDaPwa');
     const retornos = [...nav.matchAll(/return ([^;]+);/g)].map((m) => m[1]);
@@ -274,7 +279,7 @@ describe('da app para o back office: a app instalada dele primeiro (KAN-512)', (
   });
 
   test('o endereço com o bilhete nunca vai para o registo nem para um aviso', () => {
-    for (const nome of ['abrirNaAppDaEquipa', 'pwasDoEndereco', 'navegadorDaPwa']) {
+    for (const nome of ['abrirNaAppDaEquipa', 'pwasDoEndereco', 'navegadorDaPwa', 'abrirNaPwaDoSamsung', 'registar', 'descricaoDaCandidata']) {
       const f = corpo(CODIGO, new RegExp('private \\w+(?:<String>)? ' + nome + '\\([^)]*\\)\\s*\\{', 'g'));
       assert.ok(f, nome);
       assert.doesNotMatch(f, /\bLog\.|Toast|toast\(|System\.(out|err)|evaluateJavascript/, nome);
@@ -302,9 +307,9 @@ describe('da app para o back office: a app instalada dele primeiro (KAN-512)', (
     }
   });
 
-  test('a APK sobe para a 33.0 (versionCode 29)', () => {
+  test('a APK sobe para a 34.0 (versionCode 30), a da PWA do Samsung Internet pelo nome (KAN-512-2)', () => {
     const g = ler('android/app/build.gradle');
-    assert.match(g, /versionCode 29\n\s*versionName "33\.0"/);
+    assert.match(g, /versionCode 30\n\s*versionName "34\.0"/);
   });
 
   test('os imports do que a entrega usa', () => {
@@ -319,6 +324,117 @@ describe('da app para o back office: a app instalada dele primeiro (KAN-512)', (
     assert.ok(ini >= 0, 'a secção «O back office: a app instalada dele»');
     const fim = README.indexOf('\n## ', ini + 3);
     const sec = README.slice(ini, fim < 0 ? undefined : fim);
-    for (const t of ['FLAG_ACTIVITY_REQUIRE_NON_BROWSER', 'hasSigningCertificate', 'runtimeHost', 'Android 12', 'Abrir ligações suportadas', 'WebView']) assert.ok(sec.includes(t), t);
+    for (const t of ['FLAG_ACTIVITY_REQUIRE_NON_BROWSER', 'hasSigningCertificate', 'runtimeHost', 'Android 12', 'Abrir ligações suportadas', 'WebView',
+      'getInitiatingPackageName', 'setClassName', 'getLaunchIntentForPackage', 'diagnosticoBackOffice', 'Nunca o endereço']) assert.ok(sec.includes(t), t);
+  });
+});
+
+/* ------------- a PWA que o Samsung Internet instalou (KAN-512-2) ------------- */
+
+describe('a PWA do Samsung Internet abre-se pelo nome, só confirmada pelo Android (KAN-512-2)', () => {
+  const abrir = () => corpo(CODIGO, /private boolean abrirNaAppDaEquipa\(Uri u\)\s*\{/g);
+  const samsung = () => corpo(CODIGO, /private String abrirNaPwaDoSamsung\(PackageManager pm, List<String> pwas, Uri u\)\s*\{/g);
+
+  test('a ordem: a app aprovada para o domínio, depois a PWA do Samsung Internet, depois o browser dono, depois a WebView', () => {
+    const f = abrir();
+    const um = f.indexOf('Intent.FLAG_ACTIVITY_REQUIRE_DEFAULT');
+    const dois = f.indexOf('String doSamsung = abrirNaPwaDoSamsung(pm, pwas, u);');
+    const tres = f.indexOf('String navegador = navegadorDaPwa(pm, pwas, u);');
+    assert.ok(um > -1 && dois > um && tres > dois, 'um, dois, três: ' + [um, dois, tres]);
+    assert.match(f, /String doSamsung = abrirNaPwaDoSamsung\(pm, pwas, u\);\s*if \(doSamsung != null\) return registar\(pm, pwas, doSamsung, true\);/, 'aberta, não segue para o browser');
+    assert.ok(f.indexOf('if (pwas.isEmpty())') < dois, 'só com candidatas, e só depois do Android 12+');
+  });
+
+  test('só uma candidata que o Samsung Internet instalou; com o endereço pela atividade dele, senão pelo ícone sem o endereço', () => {
+    const f = samsung();
+    assert.ok(f, 'private String abrirNaPwaDoSamsung(PackageManager pm, List<String> pwas, Uri u)');
+    const confirma = f.indexOf('if (!instaladaPeloSamsungInternet(pm, p)) continue;');
+    assert.ok(confirma > -1 && confirma < f.indexOf('startActivity('), 'nunca uma app não confirmada: a confirmação vem antes de qualquer lançamento');
+    assert.match(f, /^\s*for \(String p : pwas\) \{\s*if \(!instaladaPeloSamsungInternet\(pm, p\)\) continue;/, 'a primeira coisa de cada volta');
+    assert.equal((f.match(/startActivity\(/g) || []).length, 2, 'pela atividade e pelo ícone, e mais nada');
+    assert.match(f, /ResolveInfo ri = atividadeDoEndereco\(pm, p, u\);\s*if \(ri != null && ri\.activityInfo\.exported\)/, 'a atividade que declara o endereço, e só se se deixa abrir');
+    assert.match(f, /Intent i = new Intent\(Intent\.ACTION_VIEW, u\);\s*i\.addCategory\(Intent\.CATEGORY_BROWSABLE\);\s*i\.setClassName\(p, ri\.activityInfo\.name\);/,
+      'o intent explícito leva a ação e a categoria do filtro (o Android 13+ confere-as)');
+    assert.doesNotMatch(f, /setPackage|FLAG_ACTIVITY_REQUIRE/, 'pelo nome, sem pedir ao Android que escolha');
+    const icone = f.indexOf('pm.getLaunchIntentForPackage(p)');
+    assert.ok(icone > f.indexOf('setClassName'), 'o ícone só depois da atividade');
+    assert.doesNotMatch(f.slice(icone), /\bu\b/, 'pelo ícone, o endereço não vai');
+    assert.match(f, /catch \(ActivityNotFoundException \| SecurityException \w+\)/);
+    assert.match(f, /return null;\s*$/, 'sem nenhuma aberta, segue para o browser dono');
+  });
+
+  test('confirmada é quem o Android diz que iniciou a instalação: o Samsung Internet, com o certificado conferido', () => {
+    const f = corpo(CODIGO, /private static boolean instaladaPeloSamsungInternet\(PackageManager pm, String pacote\)\s*\{/g);
+    assert.ok(f, 'instaladaPeloSamsungInternet');
+    assert.match(f, /^\s*if \(android\.os\.Build\.VERSION\.SDK_INT < 30 \|\| pacote == null\) return false;/, 'a API 30 primeiro');
+    assert.match(f, /return SAMSUNG_INTERNET\.equals\(quemIniciou\(pm, pacote\)\)\s*&& navegadorVerificado\(pm, SAMSUNG_INTERNET\);/);
+    const q = corpo(CODIGO, /private static String quemIniciou\(PackageManager pm, String pacote\)\s*\{/g);
+    assert.ok(q, 'quemIniciou');
+    assert.match(q, /^\s*if \(android\.os\.Build\.VERSION\.SDK_INT < 30\) return null;/);
+    assert.match(q, /pm\.getInstallSourceInfo\(pacote\)/);
+    assert.match(q, /getInitiatingPackageName\(\)/, 'o iniciador, que nenhuma app muda');
+    assert.doesNotMatch(CODIGO, /getInstallingPackageName|getOriginatingPackageName|getInstallerPackageName/, 'nunca o instalador de registo nem o de origem, que se podem mudar ou são declarados');
+    assert.match(JAVA, /private static final String SAMSUNG_INTERNET = "com\.sec\.android\.app\.sbrowser";/);
+    assert.match(JAVA, /\{ "com\.sec\.android\.app\.sbrowser", "34DF0E7A9F1CF1892E45C056B4973CD81CCF148A4050D11AEA4AC5A65F900A42" \}/, 'o mesmo da tabela dos browsers');
+  });
+
+  test('a atividade do endereço é a que o declara com o host, no pacote da candidata', () => {
+    const f = corpo(CODIGO, /private static ResolveInfo atividadeDoEndereco\(PackageManager pm, String pacote, Uri u\)\s*\{/g);
+    assert.ok(f, 'atividadeDoEndereco');
+    assert.match(f, /ver\.setPackage\(pacote\);/);
+    assert.match(f, /PackageManager\.MATCH_ALL \| PackageManager\.GET_RESOLVED_FILTER/);
+    assert.match(f, /ri\.filter\.countDataAuthorities\(\) > 0/, 'com host no filtro');
+  });
+
+  test('o diagnóstico só na APK de dev: a produção não guarda nada e a ponte devolve vazio', () => {
+    const r = corpo(CODIGO, /private boolean registar\(PackageManager pm, List<String> pwas, String oQueFiz, boolean entregue\)\s*\{/g);
+    assert.ok(r, 'registar');
+    assert.match(r, /^\s*if \(!BuildConfig\.INSPECIONAVEL\) return entregue;/, 'na de produção, nem se descreve nada');
+    assert.match(r, /descritas\.size\(\) == 3/, 'no máximo três candidatas');
+    assert.match(r, /return entregue;\s*$/, 'devolve o que o caminho decidiu');
+    const ponte = corpo(CODIGO, /public String diagnosticoBackOffice\(\)\s*\{/g);
+    assert.ok(ponte, 'a ponte diagnosticoBackOffice');
+    assert.match(ponte, /^\s*return BuildConfig\.INSPECIONAVEL \? diagnosticoEquipa : "";\s*$/);
+    assert.match(JAVA, /@JavascriptInterface\n\s*public String diagnosticoBackOffice\(\)/);
+    const g = ler('android/app/build.gradle');
+    const sabores = g.slice(g.indexOf('productFlavors {'));
+    const producao = sabores.slice(sabores.indexOf('producao {'), sabores.indexOf('dev {'));
+    assert.ok(producao.includes("buildConfigField 'boolean', 'INSPECIONAVEL', 'false'"), 'a produção não é inspecionável');
+  });
+
+  test('o diagnóstico nunca leva o endereço: só o host, as candidatas e o que se fez; e não nomeia as outras apps', () => {
+    for (const nome of ['registar', 'descricaoDaCandidata']) {
+      const f = corpo(CODIGO, new RegExp('private \\w+ ' + nome + '\\(([^)]*)\\)\\s*\\{', 'g'));
+      assert.ok(f, nome);
+      assert.doesNotMatch(f, /\bu\b|getQuery|getPath|toString\(\)\)?\s*\+/, nome + ': sem o endereço');
+    }
+    assert.doesNotMatch(JAVA, /private \w+ (?:registar|descricaoDaCandidata)\([^)]*Uri/, 'nem o recebem');
+    const d = corpo(CODIGO, /private String descricaoDaCandidata\(PackageManager pm, String pacote\)\s*\{/g);
+    assert.match(d, /Uri\.parse\("" \+ HOST_EQUIPA \+ ""\)/, 'o endereço da pergunta é o do alcance, feito do host');
+    assert.match(JAVA, /Uri\.parse\("https:\/\/" \+ HOST_EQUIPA \+ "\/equipa"\)/);
+    const n = corpo(CODIGO, /static String nomeDoInstalador\(String pacote\)\s*\{/g);
+    assert.ok(n, 'nomeDoInstalador');
+    assert.match(JAVA, /return "outra app";/, 'um instalador que não é do sistema fica sem nome');
+    assert.match(JAVA, /pacote\.startsWith\("com\.android\."\) \|\| pacote\.startsWith\("com\.google\.android\."\)\s*\|\| pacote\.startsWith\("com\.samsung\."\) \|\| pacote\.startsWith\("com\.sec\."\)\) return pacote;/);
+    const l = corpo(CODIGO, /static String linhaDoDiagnostico\(String host, int quantas, List<String> descritas, String oQueFiz\)\s*\{/g);
+    assert.ok(l, 'linhaDoDiagnostico');
+    assert.doesNotMatch(l, /\bweb\b|getIntent|this\.|getPackageManager/, 'pura');
+  });
+
+  test('o manifesto vê só mais a Galaxy Store, sem QUERY_ALL_PACKAGES nem permissões novas', () => {
+    const main = ler('android/app/src/main/AndroidManifest.xml').replace(/<!--(?:(?!-->)[\s\S])*?-->/g, '');
+    const q = /<queries>([\s\S]*?)<\/queries>/.exec(main)[1];
+    const pacotes = [...q.matchAll(/<package android:name="([\w.]+)" \/>/g)].map((m) => m[1]);
+    assert.deepEqual(pacotes, ['com.android.chrome', 'com.sec.android.app.sbrowser', 'com.sec.android.app.samsungapps']);
+    assert.equal((q.match(/<intent>/g) || []).length, 1, 'a única pergunta por intent continua a do host da equipa');
+    assert.doesNotMatch(main, /QUERY_ALL_PACKAGES|REQUEST_INSTALL_PACKAGES/);
+    const permissoes = [...main.matchAll(/<uses-permission android:name="([\w.]+)" \/>/g)].map((m) => m[1]);
+    assert.deepEqual(permissoes, ['android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED']);
+  });
+
+  test('os imports do que a confirmação e o diagnóstico usam', () => {
+    for (const c of ['android.content.pm.InstallSourceInfo', 'android.content.pm.Signature', 'java.security.MessageDigest', 'java.security.NoSuchAlgorithmException']) {
+      assert.match(JAVA, new RegExp('^import ' + c.replace(/\./g, '\\.') + ';$', 'm'), 'import ' + c);
+    }
   });
 });
