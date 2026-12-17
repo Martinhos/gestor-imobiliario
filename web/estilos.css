@@ -4845,7 +4845,6 @@ html.kb-aberto .tk-desc{min-height:88px;max-height:max(88px,calc(var(--vv-alto,1
 #raiz#raiz .u-p-2px-0{padding:2px 0}
 #raiz#raiz .u-p-4px-0{padding:4px 0}
 #raiz#raiz .u-p-5px-11px{padding:5px 11px}
-#raiz#raiz .u-p-6px-0-12px{padding:6px 0 12px}
 #raiz#raiz .u-p-6px-9px{padding:6px 9px}
 #raiz#raiz .u-p-7px{padding:7px}
 #raiz#raiz .u-p-8px-0{padding:8px 0}
@@ -6844,3 +6843,12 @@ html.em-leitura{--leitura-alto:52px;--inset-top:calc(var(--safe) + var(--leitura
 .leitura-fim-caixa h1{margin:0;font-family:var(--letra-titulo);font-size:22px;line-height:1.2}
 .leitura-fim-caixa p{margin:0;color:var(--muted);line-height:1.45}
 /* === fim: A vista só de leitura da equipa === */
+/* === o cabeçalho dos documentos abertos por cima da app === */
+/* O cabeçalho «Voltar» da Política e dos Termos (ajuda.js:CW.readDoc) fica
+   preso ao topo da camada #cwDoc, que rola e não tem enchimento em cima. O
+   espaço da barra de estado (--inset-top) e o respiro de cima são do próprio
+   cabeçalho, com o fundo dele: com o enchimento na camada, o cabeçalho
+   prendia-se abaixo dele e o texto que rolava via-se nessa faixa, por cima
+   do «Voltar». Sem rolar, fica onde estava (16px + 6px por cima do botão). */
+#raiz#raiz .cw-doc-topo{padding:calc(var(--inset-top,0px) + 22px) 0 12px}
+/* === fim: o cabeçalho dos documentos abertos por cima da app === */

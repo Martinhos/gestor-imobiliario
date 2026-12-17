@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 116,
+    data: '2026-12-17',
+    titulo: 'Pequenas correções',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Na Política de Privacidade e nos Termos, o texto já não aparece por cima do botão «Voltar» quando desces.',
+        ],
+      },
+    ],
+  },
+  {
     v: 115,
     data: '2026-12-16',
     titulo: 'Pequenas melhorias de segurança',
