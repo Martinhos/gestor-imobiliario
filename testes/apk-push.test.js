@@ -62,7 +62,7 @@ describe('a APK 35.0 e o Firebase Cloud Messaging', () => {
     assert.doesNotMatch(semComentarios(ler('android/build.gradle')), /google-services|com\.google\.gms/);
     assert.ok(!existsSync(new URL('android/app/google-services.json', RAIZ)), 'nenhum google-services.json no repositório');
     const deps = GRADLE.slice(GRADLE.indexOf('\ndependencies {')).match(/^\s*implementation '[^']+'/gm);
-    assert.equal(deps.length, 7, 'as seis de antes e o firebase-messaging');
+    assert.equal(deps.length, 4, 'as três de antes e o firebase-messaging');
   });
 
   test('a versão sobe para a 36.0 (versionCode 32), a do diagnóstico das notificações (KAN-527-13)', () => {
