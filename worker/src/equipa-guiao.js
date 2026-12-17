@@ -2830,6 +2830,7 @@ var ACOES_RASTO = {
   qaComentar: 'Comentar', qaComentariosDeNovo: 'Tentar de novo',
   qaRemoverComentario: 'Remover o meu comentário', qaConfirmarRemoverComentario: 'Remover o comentário', qaIrParaPagina: 'Ir para a página',
   qaRemoverEscolhido: 'Remover um ficheiro a anexar', qaVerAnexo: 'Ver uma imagem anexa', qaAbrirAnexo: 'Descarregar um anexo',
+  qaDiagAlternar: 'Ver os detalhes da ida ao back office',
   // os modelos de dados do Lab (cloud/modelos.js)
   mdlAbrir: 'Modelos de dados', mdlOrdenar: 'Ordenar os modelos', mdlCarregar: 'Tentar de novo', mdlUsar: 'Usar um modelo',
   mdlConfirmarUsar: 'Substituir os dados', mdlGuardarNovo: 'Guardar como modelo novo', mdlGravar: 'Guardar modelo',
