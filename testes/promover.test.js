@@ -115,7 +115,7 @@ function corre(r, argv, colunaDe = QUADRO, extra = {}) {
   const movidos = [];
   const deps = Object.assign({
     raiz: r.work, quadro: () => quadroCom(colunaDe), hoje: () => HOJE, tmp: () => path.join(r.base, 'wt'),
-    mover: (chave, coluna, local) => { movidos.push([chave, coluna, !!local]); return { codigo: 0, out: '', err: '' }; },
+    moverLote: (chaves, coluna, local) => { chaves.forEach((chave) => movidos.push([chave, coluna, !!local])); return { movidos: chaves.slice(), falhados: [] }; },
   }, extra);
   const codigo = principal(argv, deps, { out: (t) => { out += t; }, err: (t) => { err += t; } });
   return { codigo, out, err, movidos };

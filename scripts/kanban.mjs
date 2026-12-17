@@ -967,6 +967,34 @@ export function sqlMover(cartao, coluna, agora, autor = CLAUDE, acao = 'kanban.m
   return out;
 }
 
+/* O mover de sqlMover para um lote (moverEmLote): o mesmo histórico, o
+   mesmo UPDATE e o mesmo rasto, mas cada um só se o cartão ainda estiver na
+   coluna em que foi lido e não removido. O histórico e o rasto vão antes do
+   UPDATE, porque depois dele a condição já não se cumpre. Assim, um pai que
+   os subtickets já levaram no mesmo lote (sqlPaiSegue) não fica com a linha
+   «coluna» duas vezes, e um cartão que alguém mexeu entre a leitura e a
+   escrita fica onde a pessoa o pôs.
+   Recebe: cartao — o cartão como foi lido (id, chave, coluna_id); coluna — a
+   de destino ({id, fim}); agora — ms; autor — {id, nome}; acao (opcional) —
+   a ação do rasto.
+   Devolve: as instruções (array de texto). */
+export function sqlMoverSeAinda(cartao, coluna, agora, autor = CLAUDE, acao = 'kanban.mover') {
+  const muda = cartao.coluna_id !== coluna.id;
+  const ainda = instrucao('FROM kanban_cartoes WHERE id = ? AND coluna_id = ? AND removed_at IS NULL', [cartao.id, cartao.coluna_id]);
+  const out = [];
+  if (muda) {
+    out.push(instrucao('INSERT INTO kanban_historico (cartao_id, at, autor_id, autor_nome, campo, antes, depois) SELECT ?, ?, ?, ?, ?, ?, ?',
+      [cartao.id, agora, autor.id, autor.nome || '', 'coluna', String(cartao.coluna_id), String(coluna.id)]) + ' ' + ainda);
+  }
+  out.push(sqlAuditoria(acao, cartao.chave, muda ? cartao.coluna_id + ' → ' + coluna.id : 'topo de ' + coluna.id, agora, ainda));
+  out.push(instrucao('UPDATE kanban_cartoes SET coluna_id = ?,'
+    + ' posicao = (SELECT COALESCE(MIN(k.posicao), 1024) - 1024 FROM kanban_cartoes k WHERE k.coluna_id = ? AND k.removed_at IS NULL AND k.id <> ?),'
+    + ' concluido_at = ' + (coluna.fim ? (muda ? '?' : 'COALESCE(concluido_at, ?)') : 'NULL') + ', updated_at = ?'
+    + ' WHERE id = ? AND coluna_id = ? AND removed_at IS NULL',
+  [coluna.id, coluna.id, cartao.id].concat(coluna.fim ? [agora] : [], [agora, cartao.id, cartao.coluna_id])));
+  return out;
+}
+
 /* O resolver numa escrita: o comentário do Claude com a nota (e, com commit,
    a linha «Commit: <sha curto>» por baixo, como o qa.mjs:notaDaResolucao), o
    comentário «O que testar: …» quando o há (um instante depois, para ficar por
@@ -2108,6 +2136,59 @@ export function lerQuadro(local, deps) {
   const a = alvoDe(local);
   const [cols, cs] = ler(d, a, sqlListar(true));
   return { alvo: a, colunas: cols.map(colunaDaLinha), cartoes: cs.map(cartaoDaLinha) };
+}
+
+/* Muitos cartões para a mesma coluna numa só escrita (o promover.mjs
+   fechar). São três chamadas ao wrangler, sejam quantos forem os cartões:
+   lê o quadro, escreve tudo numa transação e lê o quadro outra vez para
+   confirmar. Um a um, cada cartão eram 3 a 5 chamadas: 95 cartões levavam
+   mais de 20 minutos (2026-12-17). O pedido do Martinho foi «muda o fechar
+   para mover em lote».
+   Por cartão: sqlMoverSeAinda (só se ainda estiver onde foi lido) e
+   sqlPaiSegue, pela ordem dada. Por isso, com os subtickets à frente do pai,
+   o pai segue o último deles na mesma escrita, e o mover dele a seguir já
+   não faz nada. Um pai virtual só vai se a coluna for a que os subtickets
+   dão depois do lote (colunaDoPai), como no mover. Um cartão que não está
+   no quadro, ou removido, não vai, e diz-se porquê.
+   Recebe: chaves — as chaves, pela ordem em que se movem (os subtickets
+   antes do pai); coluna — o id ou o nome da coluna; local — true para a base
+   isolada; deps (opcional) — as dependências a trocar, para os testes.
+   Devolve: { coluna ({id, nome, fim}), movidos (as chaves que ficaram lá),
+   falhados ([{chave, razao}]) }; lança ErroKanban se a leitura ou a escrita
+   falhar (então nada ficou escrito: é uma transação). */
+export function moverEmLote(chaves, coluna, local, deps) {
+  const d = dependencias(deps);
+  const a = alvoDe(local);
+  const [cols, cs] = ler(d, a, sqlListar(true));
+  const destino = colunaPorTexto(cols.map(colunaDaLinha), coluna);
+  const cartoes = cs.map(cartaoDaLinha);
+  const porChave = new Map(cartoes.map((k) => [k.chave, k]));
+  const depois = new Map(cartoes.map((k) => [k.chave, k.coluna_id]));
+  const falhados = [];
+  const lidos = [];
+  chaves.forEach((chave) => {
+    const k = porChave.get(chave);
+    if (!k) { falhados.push({ chave, razao: 'não está no quadro ' + ondeFica(a) + ' (removido, ou a chave está mal escrita)' }); return; }
+    lidos.push(k);
+    depois.set(chave, destino.id);
+  });
+  const subticketsDe = (k) => cartoes.filter((f) => f.sub != null && f.pai && f.pai.chave === k.chave);
+  const vao = lidos.filter((k) => {
+    const filhos = subticketsDe(k);
+    if (!filhos.length || colunaDoPai(filhos.map((f) => depois.get(f.chave))) === destino.id) return true;
+    falhados.push({ chave: k.chave, razao: PAI_VIRTUAL + ': tem ' + conta(filhos.length, 'subticket', 'subtickets') + ' (' + filhos.map((f) => f.chave).join(', ')
+      + ') e é o resultado deles, que não o levam a «' + destino.nome + '»' });
+    return false;
+  });
+  const agora = d.agora();
+  escrever(d, a, vao.flatMap((k, i) => sqlMoverSeAinda(k, destino, agora + i).concat(sqlPaiSegue(k, agora + i))));
+  const fim = new Map(ler(d, a, sqlListar(true))[1].map((l) => [chaveDe(l.numero), l.coluna_id]));
+  const movidos = [];
+  vao.forEach((k) => {
+    if (fim.get(k.chave) === destino.id) movidos.push(k.chave);
+    else falhados.push({ chave: k.chave, razao: 'não ficou em «' + destino.nome + '» (está em ' + (fim.get(k.chave) || 'parte nenhuma') + '; alguém o mexeu entretanto?)' });
+  });
+  return { coluna: destino, movidos, falhados };
 }
 
 /* listar: o quadro em texto ou em JSON. Sem as tabelas (o dev antes do

@@ -48,9 +48,10 @@
 // fechar, depois do deploy de produção verde, leva a Produção (o id
 // concluido) os cartões de Staging cujos commits estão todos na etiqueta
 // publicado — que o deploy de produção só move depois de a produção
-// responder —, por antepassado ou por cópia (ticket.mjs:naEtiqueta), pelo
-// scripts/kanban.mjs mover. Um cartão em Staging sem commits vai também (não
-// havia código a levar). --seco só diz o que faria.
+// responder —, por antepassado ou por cópia (ticket.mjs:naEtiqueta), todos
+// numa só escrita (kanban.mjs:moverEmLote, desde 2026-12-17: um a um, 95
+// cartões levavam mais de 20 minutos). Um cartão em Staging sem commits vai
+// também (não havia código a levar). --seco só diz o que faria.
 //
 // Os limites: só lê o kanban (o fechar move cartões no kanban do dev, que é
 // onde ele vive, e nunca na produção: o kanban.mjs recusa-a); no git só faz
@@ -64,7 +65,7 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { lerQuadro, principal as kanban, ErroKanban } from './kanban.mjs';
+import { lerQuadro, moverEmLote, ErroKanban } from './kanban.mjs';
 import { numeroDaChave } from '../worker/src/lib/kanban.js';
 import { naEtiqueta, ErroTicket } from './ticket.mjs';
 
@@ -425,8 +426,9 @@ function corre(programa, args, cwd, env) {
 /* As dependências de fora, com as verdadeiras por omissão: os testes trocam
    a raiz (um repositório temporário), o quadro e o mover.
    Recebe: deps — { raiz, git (args, cwd) → {status, stdout, stderr}, node
-   (args, cwd), quadro (local) → {colunas, cartoes}, mover (chave, coluna,
-   local) → {codigo, out, err}, hoje () → 'AAAA-MM-DD', tmp () → pasta }.
+   (args, cwd), quadro (local) → {colunas, cartoes}, moverLote (chaves,
+   coluna, local) → {movidos, falhados: [{chave, razao}]}, hoje () →
+   'AAAA-MM-DD', tmp () → pasta }.
    Devolve: as dependências completas. */
 function dependencias(deps = {}) {
   const raiz = deps.raiz || RAIZ;
@@ -435,11 +437,7 @@ function dependencias(deps = {}) {
     git: deps.git || ((args, cwd) => corre('git', args, cwd || raiz)),
     node: deps.node || ((args, cwd) => corre(process.execPath, args, cwd || raiz)),
     quadro: deps.quadro || ((local) => lerQuadro(local)),
-    mover: deps.mover || ((chave, coluna, local) => {
-      let out = '', err = '';
-      const codigo = kanban(['mover', chave, coluna].concat(local ? ['--local'] : []), undefined, { out: (t) => { out += t; }, err: (t) => { err += t; } });
-      return { codigo, out, err };
-    }),
+    moverLote: deps.moverLote || ((chaves, coluna, local) => moverEmLote(chaves, coluna, local)),
     hoje: deps.hoje || (() => hojeEmLisboa()),
     tmp: deps.tmp || (() => path.join(os.tmpdir(), 'rendorium-promover')),
   };
@@ -698,8 +696,8 @@ function cmdFechar(o, d) {
   const L = ['Fechar o promove: a etiqueta publicado está em ' + curto(etiqueta) + '; ' + conta(staging.length, 'cartão', 'cartões') + ' em ' + nomeDaColuna(STAGING) + '.'];
   const vao = [], ficam = [];
   // os subtickets (KAN-N-X) primeiro, julgados pelos commits do pai: o pai é virtual, o resultado deles
-  // (lib/kanban.js:colunaDoPai, passosDoPaiSegue), e segue-os a Produção com o último; o mover do pai a
-  // seguir só o confirma lá (o kanban.mjs mover recusa levar um pai virtual a outra coluna que não a dele)
+  // (lib/kanban.js:colunaDoPai, passosDoPaiSegue), e segue-os a Produção com o último, na mesma escrita;
+  // o mover do pai a seguir já não faz nada (o moverEmLote recusa levar um pai virtual a outra coluna)
   staging.sort((x, y) => (x.sub == null ? 1 : 0) - (y.sub == null ? 1 : 0));
   staging.forEach((k) => {
     const n = k.sub != null && k.pai ? numeroDaChave(k.pai.chave) : Number(k.numero);
@@ -708,14 +706,21 @@ function cmdFechar(o, d) {
     if (falta.length) ficam.push({ k, falta });
     else vao.push({ k, deles });
   });
+  const comoDe = ({ deles }) => (deles.length ? conta(deles.length, 'commit', 'commits') + ' em produção (' + deles.map((c) => curto(c.sha)).join(', ') + ')' : 'sem commits no dev');
   let falhou = 0;
-  vao.forEach(({ k, deles }) => {
-    const como = deles.length ? conta(deles.length, 'commit', 'commits') + ' em produção (' + deles.map((c) => curto(c.sha)).join(', ') + ')' : 'sem commits no dev';
-    if (o.seco) { L.push('  iria: ' + k.chave + ' → ' + nomeDaColuna(PRODUCAO) + ' — ' + como + '.'); return; }
-    const r = d.mover(k.chave, PRODUCAO, o.local);
-    if (r.codigo === 0) L.push('  ' + k.chave + ' → ' + nomeDaColuna(PRODUCAO) + ' — ' + como + '.');
-    else { falhou++; L.push('  ' + k.chave + ' NÃO mudou: ' + String(r.err || r.out).trim()); }
-  });
+  if (o.seco) vao.forEach((v) => L.push('  iria: ' + v.k.chave + ' → ' + nomeDaColuna(PRODUCAO) + ' — ' + comoDe(v) + '.'));
+  else if (vao.length) {
+    let r;
+    try { r = d.moverLote(vao.map(({ k }) => k.chave), PRODUCAO, o.local); } catch (e) {
+      if (e instanceof ErroKanban) throw new ErroPromover('O lote para ' + nomeDaColuna(PRODUCAO) + ' falhou: ' + e.message + ' A escrita é uma transação (ou foram todos, ou nenhum): o fechar --seco diz o que ainda está em ' + nomeDaColuna(STAGING) + '.');
+      throw e;
+    }
+    const razao = new Map((r.falhados || []).map((f) => [f.chave, f.razao]));
+    vao.forEach((v) => {
+      if (r.movidos.includes(v.k.chave)) L.push('  ' + v.k.chave + ' → ' + nomeDaColuna(PRODUCAO) + ' — ' + comoDe(v) + '.');
+      else { falhou++; L.push('  ' + v.k.chave + ' NÃO mudou: ' + (razao.get(v.k.chave) || 'não ficou em ' + nomeDaColuna(PRODUCAO)) + '.'); }
+    });
+  }
   ficam.forEach(({ k, falta }) => L.push('  ' + k.chave + ' fica em ' + nomeDaColuna(STAGING) + ': ainda não estão em produção ' + falta.map((c) => curto(c.sha) + ' «' + c.assunto + '»').join(', ') + '.'));
   if (o.seco) L.push('(--seco: não mexi em nenhum cartão.)');
   const pedidos = vao.filter(({ k }) => k.origem && k.origem.tipo === 'pedido');
