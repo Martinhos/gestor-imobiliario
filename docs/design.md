@@ -8915,7 +8915,9 @@ para ler, enquanto a autorização dela vale (no dev, só o master).
 
 **O bilhete.** `/leitura/entrar?b=` no host da app: 32 bytes, guardado só pelo
 hash, válido 2 minutos, de uso único e preso ao host.
-- O GET mostra a página com «Abrir só para ler» e não gasta nada.
+- O GET mostra a página com «Abrir a vista» e não gasta nada. A página diz
+  que o que se muda fica só na janela, desaparece ao sair e a pessoa não o
+  vê; o selo diz «Vista da equipa».
 - A página e o 303 vão com `Cache-Control: no-store, no-transform`. Com o
   `no-transform`, a Cloudflare não injeta o beacon do Web Analytics, que
   mandava o endereço com o bilhete.
@@ -8970,19 +8972,44 @@ primeiro script do `index.html`; sem `?leitura=` não faz nada).
   - os lembretes da APK não se agendam.
 
   Os botões ficam à vista, como a pessoa os vê. O ficheiro não nasce, e
-  aparece «Só leitura: nesta vista não se descarrega nem se partilha nada.».
-  Abrir um anexo para o ver continua.
+  aparece «Na vista, isto não se faz: levava os dados da pessoa para este
+  aparelho.». Abrir um anexo para o ver continua.
 - Cada pedido à mesma origem leva o cabeçalho, e as escritas recusam-se antes
   de sair.
 - O sendBeacon da app cala-se.
 - Não há envio, rasto, apresentações, novidades, troca de versão nem a pílula
   do Lab.
-- Um save logo a seguir a um toque desfaz-se e diz «Só leitura: nesta vista
-  não se muda nada.». Um save sem toque perto é a app a arrumar-se (a marca do
-  sino ao pintar): fica só em memória.
+**A vista é um ensaio.** Quem vê adiciona, muda e remove como a pessoa, e
+nada disso fica.
+- O save é o de sempre: grava no `localStorage` da janela, que é memória, e
+  o envio não corre (`cloud/nucleo.js:schedulePush`,
+  `cloud/nucleo.js:pushNow`). As listas e os cálculos (o IRS, as rendas, os
+  planeados) seguem o ensaio.
+- O ensaio fica por cima de cada leitura do servidor: o `applyState` funde-o
+  como o que está por enviar (`cloud/nucleo.js:pendentesLocais`,
+  `cloud/nucleo.js:reporPendentes`), e o que a pessoa muda entretanto chega.
+- Os anexos e as fotos do ensaio ficam na memória da janela
+  (`app/anexos.js:idbPut` cai no `memFiles`, sem IndexedDB) e abrem-se lá.
+  As escritas em `/api/files/` falham na janela como uma falta de rede,
+  sem sair: a camada da nuvem cala-se nesse caminho.
+- O que só o servidor faz não se finge: convidar, partilhar, os grupos, as
+  quotas, passar o controlo, sair de uma casa, o email e a palavra-passe,
+  as sessões, apagar a conta, um pedido de ajuda, os termos, os avisos por
+  email, a ligação do calendário, a leitura da FINE e o Lab. O `fetch` da
+  janela recusa-os com 403 `so_leitura` e a frase «Na vista, isto não se
+  faz: mudava a conta da pessoa.», que quem chama mostra.
+- Fechar, recarregar, o «Sair» ou o fim da vista levam o ensaio com a
+  janela. Reabrir a vista lê a conta do servidor.
+- Não há «Repor» na faixa: a 384px não cabe sem cortar a hora, e reabrir
+  a vista dá a conta limpa.
 
-**A faixa.** Está presa em cima: «A ver a conta de <nome> (só leitura) · até
-HH:MM», com «Sair» (44 px ou mais), e fica por cima das janelas.
+**A faixa.** Está presa em cima: «A ver a conta de <primeiro nome> · o que
+mudares não fica · até HH:MM», com «Sair» (44 px ou mais), e fica por cima
+das janelas.
+- O nome é o primeiro (de um email, o que vem antes do @), até 14 letras
+  (`app/leitura.js:nomeCurto`), com o nome inteiro no `title`. A 384px um
+  nome de três palavras passava das duas linhas e cortava a hora.
+- A hora é um bloco que não se parte (`.leitura-faixa-ate`).
 - Fundo `--warn-soft`, tinta `--ink` e contorno `--warn` em baixo, que o
   escurecimento à força não apaga.
 - O `--inset-top` passa a contar a altura dela, e por isso tudo o que se cola

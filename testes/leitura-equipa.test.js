@@ -551,7 +551,7 @@ describe('o dev, com a porta fechada', () => {
     assert.equal(v.status, 201);
     const pag = await aoWorker(env, 'GET', v.url);
     assert.equal(pag.status, 200, 'a página do bilhete abre sem sessão de teste');
-    assert.match(await pag.text(), /Abrir só para ler/);
+    assert.match(await pag.text(), /Abrir a vista/);
     // sem nada, a porta fecha a app
     const fechada = await aoWorker(env, 'GET', 'https://x.pt/');
     assert.notEqual(fechada.status, 200);

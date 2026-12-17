@@ -1,15 +1,21 @@
-/* A vista só de leitura da equipa (KAN-527): alguém do suporte abre, no back
-   office, a conta de uma pessoa que o autorizou, e a app abre-se aqui numa
-   janela própria, em /?leitura=<id da vista>, depois de o bilhete entrar
+/* A vista da equipa (KAN-527): alguém do suporte abre, no back office, a
+   conta de uma pessoa que o autorizou, e a app abre-se aqui numa janela
+   própria, em /?leitura=<id da vista>, depois de o bilhete entrar
    (worker/src/leitura.js). Este ficheiro carrega antes de todos os outros,
    e sem o ?leitura no endereço não faz nada.
+
+   A vista é um ensaio: quem vê adiciona, muda e remove como a pessoa (para
+   testar de ponta a ponta), e nada disso fica. A base da app vive na memória
+   desta janela, o envio não corre, e tudo desaparece quando a janela fecha,
+   recarrega ou a vista acaba. A pessoa nunca o vê.
 
    Com ele:
    - nada desta janela fica no aparelho: o localStorage e o sessionStorage
      passam a viver só em memória, sem IndexedDB, sem Cache Storage e sem
      service worker (a app normal, noutro separador, não se mistura com
      esta). Se o browser não deixar trocar algum deles, a janela pára antes
-     de carregar o resto (fecha em caso de falha);
+     de carregar o resto (fecha em caso de falha). Os anexos e as fotos que
+     se adicionam no ensaio ficam na memória da janela (anexos.js:memFiles);
    - nada da conta sai para o aparelho por outro caminho: sem descargas
      (<a download>, a cópia, as folhas, os PDFs, os anexos), sem a folha de
      partilha nem a área de transferência, e sem a ponte da APK
@@ -19,19 +25,21 @@
      da vista: é só com ele que o servidor aceita o cookie de leitura, e só
      com ele que a identidade é a da pessoa (sem ele, o pedido seria de quem
      é da equipa, na conta dele). As escritas recusam-se aqui antes de
-     saírem, e o servidor recusa-as outra vez; o sendBeacon (que não leva
-     cabeçalhos) cala-se, menos o do fecho;
-   - a faixa de cima diz de quem é a conta, até quando, e tem o «Sair»;
+     saírem, e o servidor recusa-as outra vez: o que só o servidor faz
+     (convidar, partilhar, mudar o email, um pedido de ajuda…) não se finge;
+     o sendBeacon (que não leva cabeçalhos) cala-se, menos o do fecho;
+   - a faixa de cima diz de quem é a conta, que o que se muda não fica, até
+     quando, e tem o «Sair»;
    - fechar ou recarregar a janela fecha a vista no servidor (o sendBeacon do
      pagehide, só com o cookie), e a vista acabada mostra o ecrã que o diz.
 
-   As outras peças da app perguntam por window.CW_LEITURA: o save repõe o que
-   estava e diz «Só leitura» (cloud/nucleo.js), o envio não corre, o arranque
-   é o desta vista (cloud/entrada.js), e o rasto, as apresentações e as
-   novidades ficam de fora. */
+   As outras peças da app perguntam por window.CW_LEITURA: o envio não corre
+   (cloud/nucleo.js:schedulePush, cloud/nucleo.js:pushNow), o arranque é o
+   desta vista (cloud/entrada.js), e o rasto, as apresentações e as novidades
+   ficam de fora. */
 'use strict';
 
-/* O id da vista no endereço, se esta janela é uma vista só de leitura.
+/* O id da vista no endereço, se esta janela é uma vista da equipa.
    Recebe: busca — o location.search.
    Devolve: o id (um UUID) ou ''. */
 function idDaVistaNoEndereco(busca) {
@@ -41,9 +49,9 @@ function idDaVistaNoEndereco(busca) {
 
 /* A segunda rede das saídas para o aparelho: as funções da app que
    descarregam, partilham ou gravam pela APK perguntam-na primeiro (a cópia,
-   as folhas, os PDFs, os anexos, o relatório, os lembretes). Numa vista só
-   de leitura diz «Só leitura» e a função não gera o ficheiro.
-   Devolve: true quando esta janela é uma vista só de leitura (e já avisou). */
+   as folhas, os PDFs, os anexos, o relatório, os lembretes). Numa vista da
+   equipa diz porque não e a função não gera o ficheiro.
+   Devolve: true quando esta janela é uma vista da equipa (e já avisou). */
 function soLeituraSemFicheiro() {
   var L = typeof window !== 'undefined' ? window.CW_LEITURA : null;
   if (!L) return false;
@@ -71,8 +79,9 @@ function armazemEmMemoria() {
   if (!vistaId) return;
   var CABECALHO = 'X-Rendorium-Leitura';
   var SAIR = '/api/leitura/sair';
-  var FRASE_SO_LEITURA = 'Só leitura: nesta vista não se muda nada.';
-  var FRASE_SEM_FICHEIRO = 'Só leitura: nesta vista não se descarrega nem se partilha nada.';
+  // o que só o servidor faz não se finge: diz-se porquê
+  var FRASE_SO_SERVIDOR = 'Na vista, isto não se faz: mudava a conta da pessoa.';
+  var FRASE_SEM_FICHEIRO = 'Na vista, isto não se faz: levava os dados da pessoa para este aparelho.';
   // os métodos da ponte da APK (MainActivity, @JavascriptInterface): calam-se todos, se a ponte não sair
   var PONTE = ['saveAs', 'openFile', 'shareText', 'scheduleReminders', 'descarregarApk', 'entrarComGoogle', 'entrarComGoogleNativo', 'toast', 'versaoApk'];
   var fetchDeAntes = window.fetch ? window.fetch.bind(window) : null;
@@ -104,16 +113,16 @@ function armazemEmMemoria() {
       window.indexedDB === undefined && window.caches === undefined && navigator.serviceWorker === undefined;
   } catch (e) { isolada = false; }
   if (!isolada) {
-    window.CW_LEITURA = { vistaId: vistaId, bloqueada: true, repor: function () {}, guardarCopia: function () {}, acabou: function () {}, sair: function () {}, arrancar: function () {} };
+    window.CW_LEITURA = { vistaId: vistaId, bloqueada: true, acabou: function () {}, sair: function () {}, arrancar: function () {} };
     try { if (beaconDeAntes) beaconDeAntes(SAIR + '?porque=janela'); } catch (e) {}
     try { window.stop(); } catch (e) {}
-    try { document.documentElement.textContent = 'Este browser não deixa abrir a vista só de leitura sem guardar nada no aparelho. Fecha esta janela.'; } catch (e) {}
+    try { document.documentElement.textContent = 'Este browser não deixa abrir a vista da equipa sem guardar nada no aparelho. Fecha esta janela.'; } catch (e) {}
     throw new Error('vista só de leitura: o armazenamento não ficou isolado');
   }
 
   var avisadoFicheiroEm = 0;
   /* O aviso de quando se tenta levar um ficheiro: no máximo um a cada três
-     segundos, como o «Só leitura» do save.
+     segundos (um gesto pode tentar duas saídas, a da app e a do browser).
      Devolve: nada. */
   function semFicheiro() {
     var agora = Date.now();
@@ -151,25 +160,34 @@ function armazemEmMemoria() {
     if (a) { e.preventDefault(); e.stopImmediatePropagation(); semFicheiro(); }
   }, true);
 
-  /* A resposta que a recusa local dá: a mesma que o servidor daria.
+  /* A resposta que a recusa local dá: o código do servidor (so_leitura), com
+     a frase de porque não. Quem chama a API mostra-a como mostra qualquer
+     recusa (cloud/nucleo.js:api).
      Devolve: uma Response 403 com { error, erro: 'so_leitura' }. */
   function recusa() {
-    return new Response(JSON.stringify({ error: FRASE_SO_LEITURA, erro: 'so_leitura' }), {
+    return new Response(JSON.stringify({ error: FRASE_SO_SERVIDOR, erro: 'so_leitura' }), {
       status: 403, headers: { 'Content-Type': 'application/json; charset=utf-8' },
     });
   }
 
   /* O fetch desta janela: à mesma origem, leituras com o cabeçalho da vista;
-     escritas recusadas aqui. Outras origens seguem como estavam (não levam
-     os cookies da app).
+     escritas recusadas aqui, sem saírem. As dos anexos (/api/files/…: subir
+     um anexo ou uma miniatura do ensaio, prendê-lo, apagá-lo) falham como
+     uma falta de rede: a camada da nuvem (cloud/anexos.js) cala-se nesse
+     caminho, e o anexo fica na memória da janela, que é onde o ensaio vive.
+     Com um 403 ela dizia «fica neste aparelho», o que não é verdade. Outras
+     origens seguem como estavam (não levam os cookies da app).
      Recebe: entrada — o URL ou o Request; init (opcional) — as opções.
-     Devolve: a promessa da Response. */
+     Devolve: a promessa da Response (rejeitada nas escritas dos anexos). */
   function fetchDaLeitura(entrada, init) {
     var url;
     try { url = new URL(typeof entrada === 'string' || entrada instanceof URL ? String(entrada) : entrada.url, location.href); } catch (e) { return Promise.reject(e); }
     if (url.origin !== location.origin) return fetchDeAntes(entrada, init);
     var metodo = String((init && init.method) || (entrada && typeof entrada === 'object' && entrada.method) || 'GET').toUpperCase();
-    if (metodo !== 'GET' && metodo !== 'HEAD') return Promise.resolve(recusa());
+    if (metodo !== 'GET' && metodo !== 'HEAD') {
+      if (url.pathname.indexOf('/api/files/') === 0) return Promise.reject(new TypeError('vista da equipa: o anexo fica nesta janela'));
+      return Promise.resolve(recusa());
+    }
     var h = new Headers((init && init.headers) || (entrada && typeof entrada === 'object' && entrada.headers) || undefined);
     h.set(CABECALHO, vistaId);
     return fetchDeAntes(entrada, Object.assign({}, init || {}, { headers: h, credentials: 'same-origin' }));
@@ -181,53 +199,40 @@ function armazemEmMemoria() {
     semFicheiro: semFicheiro,
     nome: '',
     fimAt: 0,
-    copia: null,
     acabada: false,   // o ecrã do fim já está à vista
     fechada: false,   // a vista já se fechou no servidor (o «Sair» ou o fecho da janela)
   };
 
-  /* Guarda a cópia do que o servidor mandou da última vez, para o save a
-     repor. Quem chama: o applyState (cloud/nucleo.js), depois de aplicar.
-     Recebe: base — o db aplicado.
-     Devolve: nada. */
-  L.guardarCopia = function (base) {
-    try { L.copia = JSON.stringify(base); } catch (e) { L.copia = null; }
+  /* O nome na faixa: o primeiro nome (de um email, o que vem antes do @),
+     até 14 letras. A 384px, com o «o que mudares não fica» e a hora, um nome
+     inteiro de três palavras passava das duas linhas da faixa e a hora
+     cortava-se; quem vê sabe de quem é a conta, que a escolheu na ficha.
+     Recebe: nome — o nome ou o email da conta.
+     Devolve: o nome curto ('uma pessoa' sem nome). */
+  L.nomeCurto = function (nome) {
+    var n = String(nome || '').trim();
+    if (n.indexOf('@') > 0) n = n.slice(0, n.indexOf('@'));
+    n = n.split(/\s+/)[0] || '';
+    if (n.length > 14) n = n.slice(0, 13) + '…';
+    return n || 'uma pessoa';
   };
 
-  var avisadoEm = 0, gestoEm = 0;
-  /* A última vez que a pessoa da equipa tocou ou escreveu na janela: um
-     save logo a seguir é dela (um «Guardar», um interruptor); um save sem
-     gesto perto é da própria app a arrumar-se (a marca do sino ao pintar, uma
-     migração), e esse fica só na memória desta janela. */
-  ['pointerdown', 'keydown', 'click', 'input', 'change', 'submit'].forEach(function (t) {
-    window.addEventListener(t, function () { gestoEm = Date.now(); }, true);
-  });
-
-  /* Quem chama: o save (cloud/nucleo.js), no lugar de gravar. Uma alteração
-     feita pela mão desfaz-se: o db volta à última cópia do servidor, a
-     página redesenha logo a seguir (fora do save, que pode vir de dentro de
-     um render) e o aviso diz «Só leitura» (no máximo um a cada três
-     segundos). Um save sem gesto perto é a app a arrumar-se: não se desfaz
-     (desfazê-lo fazia-a gravar outra vez ao pintar, sem fim), fica só em
-     memória e passa a ser a cópia. Nada disto sai da janela.
-     Devolve: nada. */
-  L.repor = function () {
-    if (Date.now() - gestoEm > 1500) { L.guardarCopia(db); return; }
-    if (L._aRepor) return;
-    L._aRepor = true;
-    try { if (L.copia) db = JSON.parse(L.copia); } catch (e) { /* fica o que está */ }
-    setTimeout(function () {
-      try { if (typeof render === 'function') render(); } catch (e) {}
-      L._aRepor = false;
-    }, 0);
-    var agora = Date.now();
-    if (agora - avisadoEm > 3000) {
-      avisadoEm = agora;
-      try { if (typeof toast === 'function') toast(FRASE_SO_LEITURA); } catch (e) {}
+  /* O texto da faixa: de quem é a conta, que o que se muda não fica, e até
+     quando (a hora num bloco que não se parte).
+     Recebe: nome — o nome da pessoa; fimAt — o fim da vista em ms (0: sem hora).
+     Devolve: [{ texto, tipo }] — tipo '' (texto), 'nome' ou 'ate'. */
+  L.textoDaFaixa = function (nome, fimAt) {
+    var partes = [{ texto: 'A ver a conta de ', tipo: '' }, { texto: L.nomeCurto(nome), tipo: 'nome' }, { texto: ' · o que mudares não fica', tipo: '' }];
+    if (fimAt) {
+      var d = new Date(fimAt);
+      partes.push({ texto: ' · ', tipo: '' });
+      partes.push({ texto: 'até ' + (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(), tipo: 'ate' });
     }
+    return partes;
   };
 
-  /* Pinta a faixa de cima: de quem é a conta, até quando, e o «Sair».
+  /* Pinta a faixa de cima: de quem é a conta, que o que se muda não fica,
+     até quando, e o «Sair».
      Devolve: nada. */
   L.pintarFaixa = function () {
     if (!document.body) return;
@@ -247,21 +252,19 @@ function armazemEmMemoria() {
       f.appendChild(txt);
       f.appendChild(b);
       document.body.insertBefore(f, document.body.firstChild);
+      L._faixaTxt = txt;
     }
-    var t = f.querySelector('.leitura-faixa-txt');
+    var t = L._faixaTxt || f.querySelector('.leitura-faixa-txt');
+    if (!t) return;
     t.textContent = '';
-    t.appendChild(document.createTextNode('A ver a conta de '));
-    var n = document.createElement('strong');
-    n.textContent = L.nome || 'uma pessoa';
-    t.appendChild(n);
-    t.appendChild(document.createTextNode(' (só leitura)'));
-    if (L.fimAt) {
-      var d = new Date(L.fimAt);
-      var s = document.createElement('span');
-      s.className = 'leitura-faixa-ate';
-      s.textContent = ' · até ' + (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
-      t.appendChild(s);
-    }
+    L.textoDaFaixa(L.nome, L.fimAt).forEach(function (p) {
+      if (!p.tipo) { t.appendChild(document.createTextNode(p.texto)); return; }
+      var el = document.createElement(p.tipo === 'nome' ? 'strong' : 'span');
+      if (p.tipo === 'ate') el.className = 'leitura-faixa-ate';
+      if (p.tipo === 'nome' && L.nome && L.nome !== p.texto) el.title = L.nome;   // o nome inteiro, ao passar por cima
+      el.textContent = p.texto;
+      t.appendChild(el);
+    });
   };
 
   /* O ecrã de quando a vista acaba: tapa a app inteira e diz o que fazer.

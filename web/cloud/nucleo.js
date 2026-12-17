@@ -2256,8 +2256,6 @@ function applyState(st, selo, resumoSt) {
   saveSnap(); saveBases();
   try { localStorage.setItem(LS_OWNER, quem); } catch (e) {}
   rawSet(KEY, JSON.stringify(db));
-  // a vista só de leitura da equipa guarda a cópia que o save repõe (app/leitura.js)
-  if (window.CW_LEITURA) window.CW_LEITURA.guardarCopia(db);
   /* os lembretes do telemóvel foram agendados no arranque, com o que estava
      no aparelho: uma renda confirmada noutro lado ainda avisava no dia certo,
      porque isto grava com rawSet e não com save(). Refazem-se com o estado
@@ -2717,9 +2715,13 @@ function avisarQuotasQueNaoVieram(nomes) {
 // Cada gravação da base filtra os ids à entrada, grava e agenda o envio.
 var _save = save;
 save = function () {
-  /* na vista só de leitura da equipa nada se grava: o que mudou volta ao que
-     o servidor mandou, e o aviso diz «Só leitura» (app/leitura.js) */
-  if (window.CW_LEITURA) { window.CW_LEITURA.repor(); return; }
+  /* na vista da equipa (app/leitura.js) o save é o de sempre e é um ensaio:
+     grava no localStorage da janela, que lá é memória, e o schedulePush não
+     arma nada. O que se muda fica por cima de cada leitura do servidor (o
+     applyState funde-o como o que está por enviar) e desaparece com a janela.
+     Se o isolamento da janela falhou (app/leitura.js, bloqueada), não grava
+     nada: o localStorage seria o verdadeiro */
+  if (window.CW_LEITURA && window.CW_LEITURA.bloqueada) return;
   dropUnsafe(db);
   _save();
   schedulePush();
