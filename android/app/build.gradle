@@ -35,6 +35,33 @@ def temChaveDev = ficheiroDaChaveDev != null && ficheiroDaChaveDev.exists() && s
 println "Assinatura: producao -> ${temChave ? 'chave fixa' : 'SEM CHAVE'}; " +
     "dev -> ${temChaveDev ? 'chave de dev' : (temChave ? 'chave fixa (sem chave de dev)' : 'SEM CHAVE')}"
 
+/* As notificacoes no telemovel (KAN-527-6, APK 35.0): os valores do projeto
+   Firebase, um so para as duas apps. Nao sao segredos (vao dentro da APK), mas
+   ficam fora do codigo e sem o plugin google-services nem o
+   google-services.json: no CI vem das variaveis do repositorio no GitHub (o
+   deploy.yml passa-as como variaveis de ambiente); nesta maquina, de
+   -PFIREBASE_... ou do ~/.gradle/gradle.properties. O flavor de producao usa o
+   FIREBASE_APP_ID e o de dev o FIREBASE_APP_ID_DEV. Um valor sem a forma certa
+   conta como em falta (e nunca chega ao Java com aspas ou barras); sem algum
+   deles, o push dessa app fica desligado (Push.java:configurado) e a APK
+   compila na mesma. Um valor colado do google-services.json com as aspas
+   ("AIza...", ou com a virgula do fim) ou com espacos a volta conta como o
+   valor limpo: tiram-se os espacos e um par de aspas, duplas ou simples. */
+def SEM_ASPAS_DO_FIREBASE = '^\\s*(["\'])(.*)\\1\\s*,?\\s*$'
+def valorDoFirebase = { String nome, String forma ->
+    def bruto = (System.getenv(nome) ?: (project.findProperty(nome) ?: '')).toString().trim()
+    def v = bruto.replaceFirst(SEM_ASPAS_DO_FIREBASE, '$2').trim()
+    return (v ==~ forma) ? v : ''
+}
+def firebaseProjeto = valorDoFirebase('FIREBASE_PROJECT_ID', /[a-z][a-z0-9-]{4,28}[a-z0-9]/)
+def firebaseRemetente = valorDoFirebase('FIREBASE_SENDER_ID', /[0-9]{6,20}/)
+def firebaseChave = valorDoFirebase('FIREBASE_API_KEY', /[A-Za-z0-9_-]{30,60}/)
+def firebaseAppProducao = valorDoFirebase('FIREBASE_APP_ID', /1:[0-9]{6,20}:android:[0-9a-f]{8,40}/)
+def firebaseAppDev = valorDoFirebase('FIREBASE_APP_ID_DEV', /1:[0-9]{6,20}:android:[0-9a-f]{8,40}/)
+def firebaseComum = firebaseProjeto && firebaseRemetente && firebaseChave
+println "Notificacoes: producao -> ${firebaseComum && firebaseAppProducao ? 'ligadas' : 'desligadas (faltam valores do Firebase)'}; " +
+    "dev -> ${firebaseComum && firebaseAppDev ? 'ligadas' : 'desligadas (faltam valores do Firebase)'}"
+
 android {
     namespace 'pt.gestorimobiliario.app'
     compileSdk 35
@@ -43,8 +70,12 @@ android {
         applicationId "pt.gestorimobiliario.app"
         minSdk 29          // Android 10+
         targetSdk 35
-        versionCode 30
-        versionName "34.0"
+        versionCode 31
+        versionName "35.0"
+        // o projeto Firebase das notificacoes, o mesmo nos dois flavors (ver acima)
+        buildConfigField 'String', 'FIREBASE_PROJECT_ID', "\"${firebaseProjeto}\""
+        buildConfigField 'String', 'FIREBASE_SENDER_ID', "\"${firebaseRemetente}\""
+        buildConfigField 'String', 'FIREBASE_API_KEY', "\"${firebaseChave}\""
     }
 
     // O endereco que a MainActivity carrega vem daqui (BuildConfig.HOST), um
@@ -111,6 +142,8 @@ android {
             buildConfigField 'boolean', 'INSPECIONAVEL', 'false'
             manifestPlaceholders = [esquemaGoogle: 'rendorium']
             manifestPlaceholders += [hostEquipa: 'equipa.rendorium.com']
+            // a app Firebase deste flavor (ver valorDoFirebase, acima)
+            buildConfigField 'String', 'FIREBASE_APP_ID', "\"${firebaseAppProducao}\""
             if (temChave) signingConfig signingConfigs.fixa
         }
         dev {
@@ -123,6 +156,8 @@ android {
             buildConfigField 'boolean', 'INSPECIONAVEL', 'true'
             manifestPlaceholders = [esquemaGoogle: 'rendorium-dev']
             manifestPlaceholders += [hostEquipa: 'equipa-dev.rendorium.com']
+            // a app Firebase deste flavor (ver valorDoFirebase, acima)
+            buildConfigField 'String', 'FIREBASE_APP_ID', "\"${firebaseAppDev}\""
             // com chave de dev assina com ela; sem ela cai na fixa (ver acima)
             if (temChaveDev) signingConfig signingConfigs.dev
             else if (temChave) signingConfig signingConfigs.fixa
@@ -175,4 +210,13 @@ dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'androidx.core:core:1.13.1'   // insets da barra de estado
     implementation 'androidx.browser:browser:1.8.0'   // Custom Tabs: a entrada com o Google pelo browser
+    // As notificacoes no telemovel (KAN-527-6, APK 35.0): o Firebase Cloud
+    // Messaging, com a versao fixa e sem o BoM nem o plugin google-services
+    // (o FirebaseApp inicializa-se a mao, Push.java:iniciar). A 26.0.x pede
+    // minSdk 24 (aqui 29). Regista-se pelo FID (Firebase Installation ID, desde
+    // a 25.1.0): o getToken e o onNewToken estao descontinuados. O manifesto
+    // dele junta ao da app o INTERNET, o ACCESS_NETWORK_STATE, o WAKE_LOCK, o
+    // com.google.android.c2dm.permission.RECEIVE e o POST_NOTIFICATIONS (que a
+    // app ja pedia), e os recetores e servicos do FCM.
+    implementation 'com.google.firebase:firebase-messaging:26.0.3'
 }

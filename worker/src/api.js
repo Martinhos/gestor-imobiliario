@@ -17,10 +17,11 @@
 // ordem e devolve a primeira resposta. Cada área vive no seu módulo, em
 // rotas/, e os ajudantes partilhados em lib/.
 
-import { getSessionUser } from './auth.js';
+import { getSessionUser, tokensDoPedido } from './auth.js';
 import { foraDaLeitura } from './lib/sessao-leitura.js';
 import { json, err, body, CATEGORIAS } from './lib/http.js';
 import { recordReport } from './lib/relatos.js';
+import { largarAparelhosDaSessao } from './lib/push.js';
 
 import { rotasAuth, estadoDoEmail } from './rotas/auth.js';
 import { rotasRelatos } from './rotas/relatos.js';
@@ -29,6 +30,7 @@ import { rotasEstado } from './rotas/estado.js';
 import { rotasSync } from './rotas/sync.js';
 import { rotasTickets } from './rotas/tickets.js';
 import { rotasAutorizacao } from './rotas/autorizacao.js';
+import { rotasPush } from './rotas/push.js';
 import { rotasQa } from './rotas/qa.js';
 import { rotasModelos } from './rotas/modelos.js';
 import { rotasRasto } from './rotas/rasto.js';
@@ -51,6 +53,7 @@ const COM_SESSAO = [
   rotasSync,
   rotasTickets,
   rotasAutorizacao,
+  rotasPush,
   rotasQa,
   rotasModelos,
   rotasRasto,
@@ -124,6 +127,11 @@ export async function handleApi(request, env, ctx) {
      ficheiro diz de que depende. json, err e body ficam também aqui só para
      o teste.js, que ainda os tira do contexto. */
   const c = { request, env, ctx, url, path, method, seg, me: null, json, err, body };
+
+  /* Sair larga os aparelhos que esta sessão registou para as notificações no
+     telemóvel (lib/push.js, KAN-527-6), antes de a sessão sair do KV: a conta
+     seguinte que entrar no mesmo telemóvel não recebe as desta. Nunca falha. */
+  if (path === '/api/auth/logout' && method === 'POST') await largarAparelhosDaSessao(env, tokensDoPedido(request));
 
   // sem sessão: registo, entrada, saída e entrada com Google
   const semSessao = await rotasAuth(c);

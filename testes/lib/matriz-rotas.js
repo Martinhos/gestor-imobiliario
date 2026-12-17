@@ -155,6 +155,8 @@ export const GUARDAS = {
   "index.js › fetch › url.pathname.startsWith('/api/')": 'a porta da API: a Origin e o handleApi',
   "api.js › handleApi › method !== 'GET' && method !== 'HEAD'":
     'a segunda rede da vista só de leitura da equipa (só com c.me.leitura): as escritas são 403, provado em testes/leitura-equipa.test.js',
+  "api.js › handleApi › path === '/api/auth/logout' && method === 'POST'":
+    'sair larga os aparelhos das notificações que esta sessão registou (lib/push.js:largarAparelhosDaSessao), antes da rota POST /api/auth/logout: provado em testes/push-servidor.test.js',
   "teste.js › rotasContasDeTeste › !path.startsWith('/api/teste/')": 'o prefixo das contas de teste',
   "files.js › handleMiniatura › method !== 'GET' && method !== 'PUT'": 'os outros métodos da miniatura são 404',
   "rotas/auth.js › rotasAuth › path.startsWith('/api/auth/') && method === 'POST' && !path.endsWith('/logout') && path !== ROTA_TROCAR":
@@ -991,6 +993,17 @@ MATRIZ.push(
     dono: 200, estranho: 404,
     porque: 'só a pessoa do pedido remove: a autorização de outra conta não se encontra',
   },
+  // as notificações no telemóvel (rotas/push.js, KAN-527-6): o aparelho é de quem tem a sessão nele
+  ...[
+    ['POST', { fid: 'cMatrizB0123456789abcd', ambiente: 'dev', plataforma: 'android' }],
+    ['DELETE', { fid: 'cMatrizB0123456789abcd' }],
+  ].map(([metodo, corpo]) => ({
+    rota: metodo + ' /api/push/aparelho',
+    onde: ["rotas/push.js › rotasPush › path !== CAMINHO || (method !== 'POST' && method !== 'DELETE')"]
+      .concat(metodo === 'DELETE' ? ["rotas/push.js › rotasPush › method === 'DELETE'"] : []),
+    tipo: 'conta', objeto: 'nenhum: o aparelho das notificações de quem pede (o FID de outra conta só sai com a sessão dela)',
+    pedido: () => [metodo, '/api/push/aparelho', corpo], estranho: 200,
+  })),
   {
     rota: 'POST /api/rasto',
     onde: ["rotas/rasto.js › rotasRasto › path === '/api/rasto' && method === 'POST'"],

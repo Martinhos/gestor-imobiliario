@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- A app carrega a versao web publicada (multi-utilizador, sincronizada);
          as restantes permissoes servem para os lembretes dos movimentos
@@ -7,6 +8,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- O identificador de publicidade nunca: uma biblioteca do Firebase pode
+         junta-lo ao manifesto final, e a app nao tem publicidade (KAN-527-6). -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
 
     <!-- O que a app precisa de ver para abrir a app instalada do back office
          (KAN-512, APK 33.0, MainActivity.abrirNaAppDaEquipa): as apps que
@@ -42,6 +46,7 @@
          telemovel para o outro, que o Android 12+ faz mesmo assim, fica: e
          o dono que a faz, com os dois aparelhos na mao. -->
     <application
+        android:name=".RendoriumApp"
         android:allowBackup="false"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
@@ -78,6 +83,36 @@
                     android:host="google" />
             </intent-filter>
         </activity>
+
+        <!-- As notificacoes no telemovel (KAN-527-6, APK 35.0), pelo Firebase
+             Cloud Messaging. O servico recebe as mensagens do servidor (so
+             dados: e ele que as mostra, no canal "avisos", com o icone da app e
+             a ligacao conferida, Push.java:enderecoDaLigacao) e o FID novo,
+             que a app manda ao servidor com a sessao da WebView. Nao se
+             exporta: so o proprio FCM lhe fala. A app regista-se pelo FID
+             (Firebase Installation ID) e so quando ha sessao: o registo
+             automatico e a recolha do Analytics ficam desligados (a app nao
+             usa o Analytics). As permissoes que o firebase-messaging junta
+             estao no comentario dele em app/build.gradle. -->
+        <service
+            android:name=".PushServico"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="avisos" />
 
         <receiver
             android:name=".ReminderReceiver"

@@ -97,11 +97,11 @@ describe('o motivo ao ver a conta', () => {
 });
 
 describe('a notificação do telemóvel (para o lib/push.js:notificar)', () => {
-  test('título e texto fixos, sem o assunto nem o motivo; abre o pedido, como o sino e o email', () => {
+  test('só o tipo e a ligação: o título e o texto são os fixos do tipo, sem o assunto nem o motivo; abre o pedido, como o sino e o email', () => {
     const m = equipaApi.notificacaoDoPedidoDeConta({ id: 'abc-1', subject: 'A minha renda secreta' });
-    assert.deepEqual(Object.keys(m).sort(), ['ligacao', 'texto', 'tipo', 'titulo']);
+    assert.deepEqual(Object.keys(m).sort(), ['ligacao', 'tipo']);
+    assert.equal(m.tipo, 'equipa.pedir');
     assert.equal(m.ligacao, '/?pedido=abc-1');
-    assert.doesNotMatch(m.titulo + m.texto, /secreta/);
-    assert.ok(m.titulo.length <= 80 && m.texto.length <= 300);
+    assert.doesNotMatch(JSON.stringify(m), /secreta/);
   });
 });

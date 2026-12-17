@@ -246,6 +246,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-17 · A Política diz quando mudou, sem pedir nova aceitação (KAN-528)
 - 2026-12-17 · Os detalhes do cartão têm a moldura das janelas (KAN-541)
 - 2026-12-17 · Um pedido toma-se, decide-se e só depois se conclui (KAN-545, KAN-527)
+- 2026-12-17 · Os avisos no telemóvel vão pelo Firebase, só com o sim (KAN-527)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6766,4 +6767,34 @@ continuou a dizer «Recebido».
 - **A guarda de concluir conta as linhas mudadas com `>= 1`.** Na D1, o
   `changes` conta também a linha que o gatilho da 0043 muda. Com `=== 1`,
   concluir ou recusar com uma autorização aberta dava 409, mas concluía.
+
+## 2026-12-17 · Os avisos no telemóvel vão pelo Firebase, só com o sim (KAN-527)
+
+Decisão do Martinho: «Push pelo firebase. No futuro, quero mais notificações
+por aí» (KAN-527-6).
+- **Um canal geral no servidor** (lib/push.js:notificar), com textos fixos por
+  tipo. O primeiro é o pedido da equipa para ver a conta.
+- **O telemóvel regista-se só depois do «Ativar»** e com as notificações
+  ligadas. A revisão legal mostrou que registar na Google sem o pedido é
+  aceder ao aparelho sem consentimento (ePrivacy, art. 5.º da Lei 41/2004).
+- **Desligar e sair largam o registo no Rendorium e na Google.** Desligar as
+  notificações no Android só as escondia, e a Google guardava o identificador.
+- **Mensagens só de dados, presas à sessão que registou o aparelho.** No ecrã
+  bloqueado, só «Tens um aviso novo». Tocar abre só com o bilhete de uso
+  único.
+- **Um projeto Firebase com as duas apps Android** (produção e dev), sem
+  Google Analytics.
+- **A Política mudou sem pedir nova aceitação.** Nos pontos 3 a 7 e 11 entram:
+  - a Google LLC nos Estados Unidos, com o Data Privacy Framework;
+  - quanto tempo a Google guarda o identificador;
+  - um dia por aviso;
+  - o motivo dos pedidos da equipa.
+  Só quem diz que sim é afetado, e a janela diz-lho antes. O fundamento é a
+  execução do contrato, a pedido da pessoa, e o aviso não leva dados de
+  terceiros.
+- **As revisões de segurança e legal estão aplicadas.** A da segurança fez
+  prender o aviso à sessão, o bilhete, o ecrã bloqueado, os textos fixos e o
+  404 só com o `UNREGISTERED`.
+- **O dev tem o seu segredo.** Pode ter o `FCM_CONTA_DE_SERVICO_DEV`, para não
+  usar a chave da produção em código não promovido.
 

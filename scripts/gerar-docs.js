@@ -85,6 +85,8 @@ const MAPA = [
     ficheiros: ['worker/src/rotas/rasto.js', 'worker/src/lib/rasto.js', 'web/cloud/rasto.js'] },
   { id: 'avisos-atraso', titulo: 'Avisos por email dos planeados em atraso',
     ficheiros: ['worker/src/lib/avisos-atraso.js', 'web/cloud/avisos-email.js'] },
+  { id: 'push', titulo: 'Os avisos no telemóvel (Firebase Cloud Messaging, só com o sim)',
+    ficheiros: ['worker/src/lib/push.js', 'worker/src/rotas/push.js', 'web/cloud/push.js'] },
   { id: 'correio', titulo: 'Correio (Resend e Email Routing)',
     ficheiros: ['worker/src/lib/correio.js', 'worker/src/lib/enderecos.js'] },
   { id: 'discord', titulo: 'Discord (bot e papéis)',

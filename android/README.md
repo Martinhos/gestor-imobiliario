@@ -190,6 +190,44 @@ Nunca o endereço. A pílula do Lab mostra-a ao abrir
 (`Android.diagnosticoBackOffice()`, `web/cloud/qa.js:qaPintarDiagnostico`). A
 APK de produção devolve sempre vazio, e nada sai do telemóvel.
 
+## Notificações no telemóvel (Firebase Cloud Messaging)
+
+Desde a APK 35.0 (KAN-527-6) o servidor manda avisos para o telemóvel pelo
+Firebase Cloud Messaging (FCM): o primeiro é o pedido da equipa para ver a
+conta, e os que vierem usam o mesmo canal
+(`worker/src/lib/push.js:notificar`).
+
+- **Um projeto Firebase só**, com as duas apps Android
+  (`pt.gestorimobiliario.app` e `pt.gestorimobiliario.app.dev`), sem o
+  Google Analytics. Sem o plugin `google-services` nem o
+  `google-services.json`: o `FirebaseApp` inicializa-se à mão
+  (`Push.java:iniciar`, no arranque do processo pela `RendoriumApp`) com os
+  quatro valores que o `app/build.gradle` põe no `BuildConfig`.
+- **Os valores** vêm das variáveis do repositório no GitHub (Actions ›
+  Variables, não segredos: vão dentro da APK), que o passo «Compilar APK» do
+  `deploy.yml` passa ao Gradle: `FIREBASE_PROJECT_ID`, `FIREBASE_SENDER_ID` (o
+  número do projeto), `FIREBASE_API_KEY`, `FIREBASE_APP_ID` (a app de
+  produção) e `FIREBASE_APP_ID_DEV` (a de dev). Nesta máquina, com
+  `-PFIREBASE_...` ou no `~/.gradle/gradle.properties`. Um valor sem a forma
+  certa conta como em falta. **Sem eles, a APK compila na mesma, com as
+  notificações desligadas**, e o Gradle di-lo na corrida («Notificações: …»).
+- **O registo** é pelo FID (Firebase Installation ID; o `getToken` e o
+  `onNewToken` estão descontinuados desde a 25.1.0), e só quando há sessão na
+  WebView: o registo automático do FCM está desligado no manifesto. O FID
+  chega ao `PushServico.onRegistered` e vai para o servidor
+  (`POST /api/push/aparelho`) **pelo nativo, com os cookies da WebView**:
+  nunca passa pela página, nem pelo registo, pela consola ou por um Toast.
+  Repete-se quando a sessão ou o FID mudam (outra conta no mesmo telemóvel
+  fica com o aparelho) e uma vez por dia. Sair da sessão larga-o no servidor.
+- **As mensagens** são só de dados; é a `PushServico` que as mostra
+  (`Push.mostrar`), no canal «Avisos da conta» (`avisos`), com a casa do
+  ícone da app (`ic_aviso`). Tocar abre a app na ligação, só se for do host
+  do flavor (`Push.enderecoDaLigacao`); senão, a página inicial.
+- **A autorização** das notificações (Android 13+) pede-se como a dos
+  lembretes, e de novo quando há sessão, uma vez por abertura.
+- **O servidor** precisa do segredo `FCM_CONTA_DE_SERVICO` (o JSON da conta
+  de serviço) nos dois workers; sem ele não manda nada e não falha.
+
 ## Compilar
 
 O APK é compilado e assinado automaticamente pelo GitHub Actions a cada deploy,
@@ -298,3 +336,4 @@ da app.
 - Mínimo: Android 10 (API 29) · Alvo: Android 15 (API 35)
 - AGP 8.7.3 · Gradle 8.9 · JDK 17
 - Dependências: `androidx.webkit`, `androidx.core`, `androidx.browser` (Custom Tabs)
+  e `com.google.firebase:firebase-messaging` 26.0.3 (as notificações no telemóvel)

@@ -29,6 +29,7 @@ import {
 import { sha256hex, randomToken } from './auth.js';
 import { BILHETE_MS, fecharVencidasComRasto, fecharVistasDaContaComRasto, papelQueAbre, auditarSaidas } from './lib/sessao-leitura.js';
 import { rateLimit } from './lib/limites.js';
+import { notificar } from './lib/push.js';
 
 /* Quantas vezes a equipa pode pedir para ver a mesma conta, e em quanto
    tempo (o travão autzp:, lib/limites.js): três pedidos em 24 horas. Cada
@@ -98,18 +99,17 @@ async function contaDoPedido(env, eu, t, quem) {
 }
 
 /* A notificação do telemóvel do pedido da equipa para ver a conta (KAN-527-6),
-   para o lib/push.js:notificar. O título e o texto são fixos e por tu: o
-   assunto do pedido é texto da pessoa e o motivo é texto da equipa, e nenhum
-   dos dois vai para o ecrã bloqueado. A ligação é a do sino e do email: abre
-   a Ajuda nesse pedido (web/cloud/ajuda.js:ajPedidoDoEndereco), onde estão o
-   Autorizar e o Recusar.
+   para o lib/push.js:notificar. Leva só o tipo e a ligação: o título e o
+   texto são os fixos do tipo (lib/push.js:AVISOS), porque o assunto do pedido
+   é texto da pessoa e o motivo é texto da equipa, e nenhum dos dois vai para
+   o ecrã do telemóvel. A ligação é a do sino e do email: abre a Ajuda nesse
+   pedido (web/cloud/ajuda.js:ajPedidoDoEndereco), onde estão o Autorizar e o
+   Recusar.
    Recebe: t — o pedido (a linha de tickets; usa o id).
-   Devolve: { tipo, titulo, texto, ligacao }. */
+   Devolve: { tipo, ligacao }. */
 export function notificacaoDoPedidoDeConta(t) {
   return {
     tipo: 'equipa.pedir',
-    titulo: 'A equipa pede para ver a tua conta',
-    texto: 'Num pedido de ajuda teu. Lê o motivo e autoriza ou recusa na app.',
     ligacao: '/?pedido=' + encodeURIComponent(String((t && t.id) || '')),
   };
 }
@@ -128,7 +128,9 @@ async function avisarPedidoDeConta(env, ctx, t, motivo) {
   const { emailPedidoVerConta } = await import('./lib/correio.js');
   const envio = emailPedidoVerConta(env, dono.email, t.id, t.subject, motivo);
   if (ctx && ctx.waitUntil) ctx.waitUntil(envio); else await envio;
-  // a notificação do telemóvel: notificar(env, ctx, t.user_id, notificacaoDoPedidoDeConta(t)), do lib/push.js
+  // a notificação do telemóvel (lib/push.js:notificar): o título e o texto
+  // são os fixos do tipo, sem o assunto nem o motivo; só com o sim da pessoa
+  notificar(env, ctx, t.user_id, notificacaoDoPedidoDeConta(t));
 }
 
 /* O caminho de um pedido de uma pessoa (category 'user'; a decisão do

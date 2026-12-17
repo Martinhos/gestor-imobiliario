@@ -70,6 +70,8 @@ export const LIMITES = {
   'autzl:': { o: 'leituras da autorização à equipa', quem: 'conta' },
   // os pedidos da equipa para ver uma conta (equipa-api.js, «Pedir para ver a conta»): a chave é a conta pedida
   'autzp:': { o: 'pedidos da equipa para ver a conta', quem: 'conta' },
+  // o aparelho das notificações no telemóvel (rotas/push.js, KAN-527-6)
+  'push:': { o: 'registos do telemóvel para as notificações', quem: 'conta' },
   // a entrada da equipa com chave de acesso (equipa-chaves.js, KAN-514): por IP; de todos só o
   // alarme das recusas (eqg:, não tranca) e o teto largo da tabela dos desafios (eqdes:)
   'eqip:': { o: 'entradas da equipa com chave de acesso', quem: 'ip' },
