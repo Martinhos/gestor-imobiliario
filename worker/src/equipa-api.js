@@ -167,11 +167,16 @@ export function foraDeOrdem(t, eu, acao) {
 
 /* A condição SQL de foraDeOrdem para quem grava, para a leitura e a escrita
    não se separarem (a guarda da corrida do atribuir): por concluir e tomado;
-   a concluir, também aceite. Só nos pedidos das pessoas.
-   Recebe: acao — 'responder' ou 'fechar'.
-   Devolve: o texto da condição, com os nomes das colunas de tickets. */
-function condicaoDaOrdem(acao) {
-  return "status <> 'concluido' AND assignee IS NOT NULL AND assignee <> ''" + (acao === 'fechar' ? ' AND accepted_at IS NOT NULL' : '');
+   a concluir, também aceite. Só nos pedidos das pessoas, e nunca ao reabrir.
+   É SQL fixo, sem valores (a regra do Semgrep casa-d1-prepare-com-texto
+   aceita-o pelo nome sql…).
+   Recebe: t — o pedido (a linha de tickets); acao — 'responder', 'fechar'
+   ou 'reabrir'.
+   Devolve: ' AND <condição>', com os nomes das colunas de tickets, ou ''
+   quando não há guarda. */
+function sqlGuardaDaOrdem(t, acao) {
+  if (!t || t.category !== 'user' || acao === 'reabrir') return '';
+  return " AND status <> 'concluido' AND assignee IS NOT NULL AND assignee <> ''" + (acao === 'fechar' ? ' AND accepted_at IS NOT NULL' : '');
 }
 
 // Corta a `n` caracteres com reticências — para os resumos que vão para o rasto.
@@ -818,13 +823,13 @@ export async function rotasEquipaApi(c) {
          não muda entre a leitura e a escrita. Responder antes de decidir (para
          perguntar o que falta) não o passa a «Em resolução»: a decisão ainda
          não foi tomada. */
-      const guarda = t.category === 'user' && acao !== 'reabrir' ? ' AND ' + condicaoDaOrdem(acao) : '';
+      const guarda = sqlGuardaDaOrdem(t, acao) !== '';
       const novoEstado = guarda && acao === 'responder' ? "CASE WHEN accepted_at IS NOT NULL THEN 'resolucao' ELSE status END" : '?';
       const ops = [];
       if (texto) {
         ops.push(env.DB.prepare(
           `INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?
-            WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ?${guarda})`
+            WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ?${sqlGuardaDaOrdem(t, acao)})`
         ).bind(crypto.randomUUID(), id, 'resposta', texto, euId, eu.nome || '', eu.papel || '', agora, id));
       }
       const up = env.DB.prepare(
@@ -832,7 +837,7 @@ export async function rotasEquipaApi(c) {
                 draft_reply = CASE WHEN ? IS NULL THEN draft_reply END,
                 draft_at = CASE WHEN ? IS NULL THEN draft_at END
                 ${acao === 'reabrir' ? ', refused_at = NULL, refused_by = NULL, refused_by_nome = NULL' : ''}
-          WHERE id = ?${guarda}`
+          WHERE id = ?${sqlGuardaDaOrdem(t, acao)}`
       );
       ops.push(novoEstado === '?' ? up.bind(estado, texto || null, agora, texto || null, texto || null, id)
         : up.bind(texto || null, agora, texto || null, texto || null, id));
