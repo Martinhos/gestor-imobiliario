@@ -78,7 +78,7 @@ function cenario(hoje, id) {
 describe('a lista dos modelos de base', () => {
   const app = montar('2026-11-26');
   const L = json(app.MODELOS_CENARIOS.map((m) => ({ id: m.id, nome: m.nome, descricao: m.descricao, f: typeof m.construir, base: m.base })));
-  const DE_BASE = ['exemplo', 'vazio', 'prejuizo', 'isencoes-6h-6f', 'reducao', 'reducao-terminada', 'renda-dezembro'];
+  const DE_BASE = ['exemplo', 'vazio', 'prejuizo', 'isencoes-6h-6f', 'reducao', 'reducao-terminada', 'renda-dezembro', 'email-por-confirmar'];
   const DOS_TICKETS = ['conjunta', 'imovel-franca', 'donos-por-confirmar', 'bloco-fiscal', 'obras-antes', 'encargos-inquilino', 'renda-parcial', 'categoria-b', 'quartos', 'moderada-de-uma-vez', 'reembolso-seguro'];
 
   test('cada um é {id, nome, descricao, construir}, com ids estáveis e sem repetir', () => {

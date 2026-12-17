@@ -2763,7 +2763,6 @@ var ACOES_RASTO = {
   mdlConfirmarUsar: 'Substituir os dados', mdlGuardarNovo: 'Guardar como modelo novo', mdlGravar: 'Guardar modelo',
   mdlRenomear: 'Renomear um modelo', mdlGuardarNome: 'Guardar o nome', mdlRemover: 'Remover um modelo',
   mdlAtualizar: 'Atualizar o modelo atual', mdlConfirmarAtualizar: 'Atualizar o modelo com os dados de agora', mdlLimparBusca: 'Limpar a pesquisa dos modelos',
-  mdlEmailPorConfirmar: 'Email por confirmar', mdlEnviarEmailPorConfirmar: 'Deixar por confirmar',
   // conta, entrada, termos e documentos
   'CW.showAuth': 'Iniciar sessão', 'CW.submitAuth': 'Entrar ou criar conta', 'CW.entrarComGoogleNaApp': 'Continuar com o Google (na app)', 'CW.descarregarApk': 'Descarregar a versão nova da app Android', 'CW.modoDaEntrada': 'Entrar ou criar conta',
   'CW.verPalavraPasse': 'Mostrar a palavra-passe', 'CW.esqueci': 'Esqueci-me da palavra-passe', fecharRepor: 'Cancelar',

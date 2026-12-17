@@ -1119,24 +1119,6 @@ MATRIZ.push(
       assert.equal(nova.test_owner, d1, 'a nova é do mesmo dev');
     },
   },
-  {
-    rota: 'POST /api/teste/email-por-confirmar',
-    onde: ["teste.js › rotasContasDeTeste › path === '/api/teste/email-por-confirmar' && method === 'POST'"],
-    tipo: 'teste', objeto: 'nenhum de fora: mexe só na conta de teste da sessão (o pedido não leva alvo)',
-    pedido: () => ['POST', '/api/teste/email-por-confirmar', {}],
-    producao: 404,
-    provar: async (m, assert) => {
-      const { T1, T1b, T2 } = await contasDeTeste(m);
-      const antes = await retrato(m.env);
-      assert.equal((await m.bater(m.B, 'POST', '/api/teste/email-por-confirmar', {})).status, 403, 'uma conta normal leva 403');
-      assert.deepEqual(await retrato(m.env), antes, 'a recusa não deixa rasto');
-      const linha = (id) => m.env.DB.prepare('SELECT created_at, pass_hash FROM users WHERE id = ?').bind(id).first();
-      const outras = [await linha(T1b.id), await linha(T2.id)];
-      const r = await m.bater(T1, 'POST', '/api/teste/email-por-confirmar', {});
-      assert.equal(r.status, 200, r.texto);
-      assert.deepEqual([await linha(T1b.id), await linha(T2.id)], outras, 'as outras contas de teste ficam como estavam');
-    },
-  },
 );
 
 /* --------------------------- os modelos do Lab (dev) --------------------------- */

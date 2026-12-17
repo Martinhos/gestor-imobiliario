@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 117,
+    data: '2026-12-17',
+    titulo: 'O Lab do dev',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        soDev: true,
+        itens: [
+          'No Lab, o «Email por confirmar» passou para os Modelos de dados: usa o modelo «Email por confirmar» para abrir o ecrã «Confirma o teu email».',
+        ],
+      },
+    ],
+  },
+  {
     v: 116,
     data: '2026-12-17',
     titulo: 'Pequenas correções',
