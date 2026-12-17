@@ -9220,14 +9220,15 @@ de uma vez, depois de o teclado assentar (o último resize da janela visível,
 ou 300ms sem nenhum) (equipa-guiao.js:campoAVistaQuandoAssentar,
 equipa-guiao.js:campoAVista, ligados pelo equipa-guiao.js:ligarTeclado). Na
 página, o campo vem ao centro (scrollIntoView); numa moldura que rola por
-dentro (o corpo de uma janela da pílula, o corpo da folha do kanban, o painel
-do cartão aberto, a janela de confirmação), é ela que rola até o campo ficar
-ao meio do que se vê; o que lá está pegado (o cabeçalho e a barra de baixo da
-página, a cabeça e a barra de decidir do cartão) conta como tapado
+dentro (o corpo de uma janela da pílula, o corpo das janelas do kanban,
+também o do cartão aberto, e a janela de confirmação), é ela que rola até o
+campo ficar ao meio do que se vê. O que lá está pegado (o cabeçalho e a
+barra de baixo da página) conta como tapado; no cartão aberto, a cabeça e a
+barra de decidir ficam fora do corpo que rola
 (equipa-guiao.js:tecAreaVisivel). Com o teclado aberto, as molduras fixas
 ficam só no que se vê: o html.teclado-aberto com as --vv-topo e --vv-alto
-(equipa-guiao.js:janelaSegueTeclado) põe o painel do cartão aberto, a janela
-de confirmação e a camada da pílula por cima do teclado. A classe não é a
+(equipa-guiao.js:janelaSegueTeclado) põe as janelas (também a do cartão aberto)
+e a camada da pílula por cima do teclado. A classe não é a
 kb-aberto da app porque no back office o kb- é do kanban, e .kb-aberto já é o
 cartão aberto. A pílula do QA nas páginas públicas faz o mesmo nas suas
 janelas (equipa-qa.js:qaTecLigar); no back office quem o faz é o guião, que
@@ -10249,12 +10250,26 @@ e renumera a coluna de uma vez quando o intervalo fica pequeno
 (worker/src/rotas/kanban.js:moverCartao). Mover para outra coluna deixa a
 linha no histórico; reordenar na mesma não.
 
-Tocar num cartão é lê-lo: um painel ao lado no computador, a folha inteira no
-telemóvel, acima da barra de baixo, e o endereço passa a #kanban/KAN-N, que
-abre o cartão de fresco (worker/src/equipa-kanban.js:verKanban). Editar e
-Remover vivem no ⋯ do cimo do cartão aberto, ao lado do fechar, como nas
-fichas da app (worker/src/equipa-kanban.js:kbMenuPainel); «Mover para…» e
-«Copiar a ligação» ficam lado a lado por baixo do título. A prioridade lê-se
+Tocar num cartão é lê-lo, numa janela com a moldura das outras do kanban:
+- No telemóvel é a folha de baixo, com a barra, o mesmo arrastar e os dois
+  tamanhos. Acima dos 520px é a janela centrada, com o véu por baixo.
+- Tem o mesmo cabeçalho, o corpo que rola sozinho e o pé com o «Fechar»
+  (KAN-541, 2026-12-17; worker/src/equipa-kanban.js:kbCartaoFolha).
+- O endereço passa a #kanban/KAN-N, que abre o cartão de fresco
+  (worker/src/equipa-kanban.js:verKanban).
+
+Ao contrário das outras janelas, não é um modal. É o dialog#kbCartao no
+#kbPainel, aberto com o show(), por duas razões: o ⋯, o Editar e o «Mover
+para…» abrem por cima dele, e o aviso, com o Anular, fica à vista e
+tocável. O véu é o ::before do #kbPainel, abaixo do aviso.
+
+Fechar (o «Fechar», o Esc, arrastar para baixo) devolve o foco ao cartão no
+quadro. Fechar uma janela por cima devolve-o para dentro da folha
+(worker/src/equipa-kanban-janela.js:kbJanelaFechou).
+
+No cabeçalho ficam o tipo e a chave, o título e o ⋯, onde vivem Editar e
+Remover, como nas fichas da app (worker/src/equipa-kanban.js:kbMenuPainel).
+«Mover para…» e «Copiar a ligação» ficam lado a lado no topo do corpo. A prioridade lê-se
 num selo com o ícone e a palavra, na cor dela, e a Média, a de omissão, não
 tem selo (worker/src/equipa-kanban.js:kbPrioridadeHtml). Numa coluna sem
 cartão nenhum, o sítio do vazio é o próprio «Adicionar cartão». O formulário
@@ -10265,8 +10280,8 @@ Em Human Tests decide-se: ou se aceita, ou se recusa a explicar o que está
 mal. Aceitar tem duas saídas: «Enviar para produção» leva o cartão a
 Staging, e ele vai no próximo promove; «Adiar a produção» leva-o a Adiado,
 resolvido e testado mas a ficar no dev. Um cartão aberto em Human Tests tem
-no fundo do painel uma barra fixa, sempre à vista enquanto o corpo rola, no
-computador e na folha do telemóvel (worker/src/equipa-kanban.js:kbDecidirHtml):
+no pé da janela, por cima do «Fechar», uma barra sempre à vista enquanto o
+corpo rola (worker/src/equipa-kanban.js:kbDecidirHtml):
 em cima a frase «Para recusar, comenta o que está mal: o cartão volta a A
 fazer.» com o Comentar ao lado, que leva à caixa do comentário; em baixo
 «Adiar a produção» e «Enviar para produção», o primário e o mais largo, lado
@@ -10275,8 +10290,7 @@ no topo da coluna pelo caminho do «Mover para…», e o aviso traz o Anular,
 que o devolve à coluna de onde saiu (worker/src/equipa-kanban.js:kbDecidir,
 worker/src/equipa-kanban.js:kbDecisaoAnular). Um cartão em Adiado tem a mesma
 barra com a frase do que isso quer dizer e só «Enviar para produção», que o
-leva a Staging. A barra é filha do painel que rola,
-por baixo do corpo: no fim do scroll fica depois do histórico, sem o tapar.
+leva a Staging. A barra vive no pé, fora do que rola, e não tapa nada do corpo.
 Recusar é comentar: o comentário de uma pessoa num cartão em Human Tests
 leva-o ao topo de A fazer, a fila de quem programa, no mesmo lote, com a linha
 «coluna» do histórico assinada por quem comentou
@@ -10292,7 +10306,7 @@ estado do pedido muda, nunca para fora de Staging, de Adiado nem de Produção
 (as de fim). Num cartão por decidir em Human Tests, o exemplo da caixa é o de
 uma recusa.
 
-As janelas do kanban (as escolhas, os formulários, o ⋯, as colunas) têm o
+As janelas do kanban (o cartão aberto, as escolhas, os formulários, o ⋯, as colunas) têm o
 cabeçalho, o corpo que rola sozinho e o pé com os botões sempre à vista
 (worker/src/equipa-kanban-janela.js:kbJanela). Abaixo dos 520px são a folha de
 baixo da app: sobem do fundo com a barra no topo e fecham-se a arrastar para
@@ -10321,6 +10335,12 @@ teclado, e ao fechar fica onde estava: a janela tranca-a como a app tranca a
 dela, com o html.eq-trava e o body preso no sítio
 (worker/src/equipa-guiao.js:travarPagina). O scroll do corpo da janela e o
 arrasto da folha continuam a ser dela.
+
+O gesto da folha serve a do cartão e a janela por cima dele: quem agarra é a
+de cima (worker/src/equipa-kanban-janela.js:kbFolhaDona). A do cartão,
+puxada para baixo, fecha pelo kbFechar. A 832px de altura, qualquer cartão
+já abre no teto, porque o corpo de um cartão vazio passa dos 900px. Nos
+ecrãs mais altos, cresce.
 
 O que se escreve num cartão, ao criar ou ao editar, fica no aparelho até o
 servidor o aceitar (worker/src/equipa-kanban-filtros.js:kbRascunhoGuardar),

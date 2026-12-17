@@ -2,7 +2,8 @@
 // da app (cabeçalho, corpo que rola e pé fixo com os botões), a classe que o
 // kbJanela põe no dialog#dialogo e tira ao fechar, o gesto da folha de baixo
 // (por onde se agarra, o data-gesto que a folha respeita, a resistência, o véu,
-// o limiar de fechar e os dois tamanhos, natural e alta, do KAN-108) e a ordem das colunas depois de um arrasto. Corre o
+// o limiar de fechar e os dois tamanhos, natural e alta, do KAN-108), a folha do
+// cartão aberto com a mesma moldura (KAN-541) e a ordem das colunas depois de um arrasto. Corre o
 // guião numa caixa com o mínimo do browser (testes/lib/kanban-caixa.js) e um
 // dialog de mentira; o gesto a sério, no browser, prova-se à parte.
 
@@ -10,6 +11,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { CSS_KB_JANELA } from '../worker/src/equipa-kanban-janela.js';
+import { CSS_KANBAN } from '../worker/src/equipa-kanban.js';
 import { caixa } from './lib/kanban-caixa.js';
 
 /* Um elemento de mentira, com o que o código da janela lhe pede.
@@ -447,6 +449,159 @@ describe('as colunas a arrastar', () => {
     pedido = null;
     await c.kbColunasGravar(['nova', 'a-fazer'], 'nova');
     assert.equal(pedido, null);
+  });
+});
+
+/* KAN-541 (o Martinho, 2026-12-16): «Os detalhes de um ticket no kanban
+   devem ter o mesmo aspeto que os modais no resto da app. Tal como o popup
+   que aparece com as opções.» O cartão aberto passa a ser uma folha com a
+   moldura do kbJanela (o dialog#kbCartao, com a kb-dlg), não modal, no
+   #kbPainel, e o gesto da folha serve as duas. */
+describe('a folha do cartão aberto (KAN-541)', () => {
+  /* O #kbPainel de mentira: o innerHTML que traz o dialog#kbCartao cria-o
+     (com as classes do HTML, fechado até ao show), e o vazio tira-o. */
+  const montar = () => {
+    const ctx = caixa();
+    const sitio = elemento({ attrs: { id: 'kbPainel' } });
+    sitio.id = 'kbPainel';
+    sitio.style = { props: {}, setProperty(k, v) { this.props[k] = v; }, removeProperty(k) { delete this.props[k]; } };
+    let html = '', folha = null;
+    Object.defineProperty(sitio, 'innerHTML', {
+      get: () => html,
+      set: (v) => {
+        html = v; sitio.filhos = []; folha = null;
+        const m = /^<dialog class="([^"]*)" id="kbCartao"/.exec(v);
+        if (!m) return;
+        folha = sitio.meter(elemento({ tag: 'dialog', cls: m[1].split(' ') }));
+        const cls = folha.classes, corpo = { scrollTop: 0 };
+        Object.assign(folha, {
+          id: 'kbCartao', open: false, innerHTML: '', ouvintes: {},
+          classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c), toggle: (c, s) => ((s === undefined ? !cls.has(c) : s) ? cls.add(c) : cls.delete(c)) },
+          style: { transform: '', height: '', props: {}, setProperty(k, v2) { this.props[k] = v2; }, removeProperty(k) { delete this.props[k]; } },
+          show() { folha.open = true; },
+          addEventListener(t, f) { folha.ouvintes[t] = f; }, removeEventListener(t) { delete folha.ouvintes[t]; },
+          querySelector: (s) => (s === '.kb-j-corpo' && /kb-j-corpo/.test(folha.innerHTML) ? corpo : null),
+          corpo,
+        });
+      },
+    });
+    const dlg = dialogo();
+    ctx.travas = [];
+    ctx.travarPagina = (s) => ctx.travas.push(s);
+    ctx.el = (id) => (id === 'kbPainel' ? sitio : id === 'kbCartao' ? folha : id === 'dialogo' ? dlg : null);
+    ctx.setTimeout = setTimeout;
+    ctx.clearTimeout = clearTimeout;
+    ctx.esperaHtml = (t) => '<p class="espera">' + t + '</p>';
+    ctx.vazioHtml = (t) => '<p>' + t + '</p>';
+    ctx.kbEstado = { colunas: [{ id: 'a-fazer', nome: 'A fazer' }, { id: 'human-tests', nome: 'Human Tests' }],
+      cartoes: [{ chave: 'KAN-80', coluna_id: 'human-tests', tipo: 'erro', titulo: 'Os detalhes', prioridade: 3, etiquetas: [] }],
+      pais: {}, etiquetas: [], pessoas: [], eu: { id: 'eu1', nome: 'Eu', master: true } };
+    const detalhe = (chave) => ({ cartao: { chave, tipo: 'erro', titulo: 'Os detalhes de ' + chave, coluna_id: 'human-tests', prioridade: 3, etiquetas: [] },
+      subtarefas: [], comentarios: [], historico: [], ligacoes: [], anexos: [], origem: null });
+    ctx.pedir = (url) => Promise.resolve(detalhe(decodeURIComponent(url.split('/').pop())));
+    return { ctx, sitio, folha: () => folha, dlg };
+  };
+  const chegar = () => new Promise((r) => setImmediate(r));
+  const saida = () => new Promise((r) => setTimeout(r, 260));
+  // as peças da moldura do kbJanela, pela ordem: o cabeçalho, o corpo que rola e o pé com os botões
+  const MOLDURA = /^<div class="janela-corpo kb-janela[^"]*">(?:<div class="kb-j-cab">)[^]*<div class="kb-j-corpo[^"]*">[^]*<div class="kb-j-pe">[^]*<div class="kb-j-botoes">[^]*<\/div><\/div><\/div>$/;
+
+  test('abrir um cartão abre o dialog#kbCartao com a kb-dlg e a moldura das janelas: cabeçalho, corpo que rola e pé com o Fechar', async () => {
+    const { ctx, sitio, folha } = montar();
+    assert.match(ctx.kbJanelaHtml('KAN-80 · Os detalhes', '<div class="kb-opcoes"></div>', {}), MOLDURA, 'controlo: é a moldura do ⋯');
+    ctx.kbAbrir('KAN-80', true);
+    const d = folha();
+    assert.ok(d, 'a folha do cartão existe no #kbPainel');
+    assert.equal(d.open, true, 'aberta (show: não é modal, para as janelas do kanban e o aviso ficarem por cima)');
+    for (const c of ['janela', 'kb-dlg', 'kb-cartao-dlg']) assert.ok(d.classes.has(c), 'com a classe ' + c);
+    assert.match(d.innerHTML, MOLDURA, 'à espera, já na moldura');
+    assert.match(d.innerHTML, /<h2 class="kb-p-tit" id="kbPainelTit" tabindex="-1">Os detalhes<\/h2>/, 'com o título que o quadro sabe');
+    assert.deepEqual(ctx.travas, [true], 'tranca a página, como as outras janelas');
+    assert.equal(typeof d.ouvintes.touchmove, 'function', 'ouve o toque, para a folha travar o scroll');
+    await chegar();
+    assert.equal(folha(), d, 'o cartão chegado troca no sítio: a mesma folha');
+    assert.match(d.innerHTML, MOLDURA);
+    assert.match(d.innerHTML, /<div class="kb-j-pe"><div class="kb-p-decidir"[^]*<div class="kb-j-botoes"><button type="button" class="btn" data-acao="kbFechar">Fechar<\/button><\/div><\/div><\/div>$/,
+      'no pé, a barra de decidir e o Fechar');
+    assert.match(d.innerHTML, /data-acao="kbMenuPainel" data-arg="KAN-80"/, 'o ⋯ do cartão continua lá');
+    assert.doesNotMatch(sitio.innerHTML, /<section class="kb-painel/, 'o painel de antes já não existe');
+  });
+
+  test('fechar sai pela kb-sai e só passado o --medio larga o #kbPainel e solta a página; o endereço volta ao quadro', async () => {
+    const { ctx, sitio, folha } = montar();
+    ctx.kbAbrir('KAN-80', true);
+    await chegar();
+    const d = folha();
+    ctx.kbFechar();
+    assert.ok(d.classes.has('kb-sai') && d.open, 'a sair, ainda no sítio');
+    assert.equal(ctx.kbCartaoVivo(), false, 'a sair já não conta como viva');
+    assert.equal(ctx.kbAberto, '');
+    await saida();
+    assert.equal(folha(), null, 'saiu do #kbPainel');
+    assert.equal(sitio.innerHTML, '');
+    assert.equal(ctx.kbCartaoAberto, null);
+    assert.deepEqual(ctx.travas, [true, false], 'e a página solta-se');
+  });
+
+  test('outro cartão na mesma folha (um subticket, uma ligação) troca no sítio, sem entrar outra vez, no tamanho natural; o mesmo relido guarda a rolagem', async () => {
+    const { ctx, folha } = montar();
+    ctx.kbAbrir('KAN-80', true);
+    await chegar();
+    const d = folha(), dono = ctx.kbCartaoAberto;
+    d.corpo.scrollTop = 300;
+    ctx.kbAbrir('KAN-80', false);
+    await chegar();
+    assert.equal(d.corpo.scrollTop, 300, 'relido (um comentário novo): fica onde estava');
+    assert.equal(ctx.kbCartaoAberto, dono);
+    d.classList.add('kb-alta');
+    ctx.kbAbrir('KAN-81', true);
+    assert.equal(folha(), d, 'a mesma folha');
+    assert.ok(d.classes.has('kb-trocou') && !d.classes.has('kb-alta'), 'sem voltar a entrar, e natural');
+    assert.notEqual(ctx.kbCartaoAberto, dono, 'outro dono: um arrasto a meio da anterior larga-se');
+    await chegar();
+    assert.match(d.innerHTML, /Os detalhes de KAN-81/);
+  });
+
+  test('o dedo agarra a folha do cartão; com a janela do kanban aberta por cima, só ela; largar para baixo fecha o cartão', async () => {
+    const { ctx, folha, dlg } = montar();
+    ctx.kbAbrir('KAN-80', true);
+    await chegar();
+    const d = folha(), dentro = d.meter(elemento({ cls: ['kb-j-cab'] }));
+    const dona = ctx.kbFolhaDona(dentro);
+    assert.ok(dona && dona.d === d && dona.j === ctx.kbCartaoAberto, 'a folha do cartão');
+    ctx.kbJanela('KAN-80 · Os detalhes', '');
+    const naJanela = elemento({});
+    dlg.contains = (x) => x === naJanela;
+    assert.equal(ctx.kbFolhaDona(dentro), null, 'por baixo da janela (inerte), não agarra');
+    assert.equal(ctx.kbFolhaDona(naJanela).d, dlg, 'a janela por cima é que agarra');
+    dlg.close();
+    assert.deepEqual(ctx.travas, [true, true, true], 'a janela fecha por cima da folha: a página fica trancada');
+    ctx.kbFolhaFecha({ d, j: ctx.kbCartaoAberto, mexe: true });
+    assert.ok(d.classes.has('kb-sai') && d.classes.has('kb-arrastada'), 'sai pelo kbFechar, a partir de onde o dedo a deixou');
+    assert.equal(ctx.kbAberto, '');
+    await saida();
+  });
+
+  test('o véu do arrastar vai também para o #kbPainel, cujo ::before é o véu (a folha não é modal: sem ::backdrop)', async () => {
+    const { ctx, sitio, folha } = montar();
+    ctx.kbAbrir('KAN-80', true);
+    await chegar();
+    ctx.kbFolhaVeuPor(folha(), '0.5');
+    assert.equal(sitio.style.props['--kb-veu'], '0.5');
+    assert.equal(folha().style.props['--kb-veu'], '0.5');
+    ctx.kbFolhaNatural(folha());
+    assert.equal(sitio.style.props['--kb-veu'], undefined, 'natural, o véu volta a inteiro');
+  });
+
+  test('o CSS: o #kbPainel cobre o ecrã com o véu, por baixo do aviso; a folha centra-se acima dos 520px; o painel de antes saiu', () => {
+    const css = CSS_KANBAN.replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.match(css, /\.kb-painel-sitio\{position:fixed;inset:0;z-index:50\}/, 'acima da barra de baixo (40) e abaixo do aviso (60)');
+    assert.match(css, /\.kb-painel-sitio::before\{[^}]*background:var\(--veu\);opacity:var\(--kb-veu,1\)/);
+    assert.match(css, /\.kb-painel-sitio:has\(>\.kb-sai\)::before\{animation:kbVeuSai/);
+    assert.match(css, /dialog\.janela\.kb-cartao-dlg\{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;/);
+    assert.ok(css.indexOf('dialog.janela.kb-cartao-dlg{') < css.indexOf('dialog.janela.kb-dlg{'), 'antes da kb-dlg: a folha de baixo dela ganha abaixo dos 520px');
+    assert.doesNotMatch(css, /\.kb-painel\{|\.kb-painel\.kb-entra|kbPainelEntra/, 'sem o painel ao lado');
+    assert.doesNotMatch(css, /\.kb-p-decidir\{[^}]*position:sticky/, 'a barra de decidir vive no pé, sem sticky');
   });
 });
 

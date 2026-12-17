@@ -124,11 +124,15 @@ describe('a coluna vazia (13ec02d1)', () => {
 });
 
 describe('o cartão aberto (38fb3759)', () => {
-  test('o ⋯ no cimo, ao lado do fechar, e só com o cartão chegado', () => {
+  test('o ⋯ no cabeçalho da folha, ao lado do título, e só com o cartão chegado; fecha-se no pé (KAN-541)', () => {
     const { ctx } = quadroDeProva(true);
     const cab = ctx.kbPainelCabHtml(cartao('KAN-77', 'a-fazer', 2), 'KAN-77');
-    assert.match(cab, /<button type="button" class="btn sm ghost so-icone kb-p-mais" aria-label="Opções de KAN-77" aria-haspopup="dialog" data-acao="kbMenuPainel" data-arg="KAN-77">[^]*<\/button><button type="button" class="btn sm ghost so-icone kb-p-fechar"/);
-    assert.doesNotMatch(ctx.kbPainelCabHtml(null, 'KAN-77'), /kb-p-mais/, 'à espera, só o fechar');
+    assert.match(cab, /^<div class="kb-j-cab"><div class="kb-p-cab"><div class="kb-p-cab-txt"><p class="kb-p-chave">[^]*KAN-77<\/span><\/p><h2 class="kb-p-tit" id="kbPainelTit" tabindex="-1">Título de KAN-77<\/h2><\/div><button type="button" class="btn sm ghost so-icone kb-p-mais" aria-label="Opções de KAN-77" aria-haspopup="dialog" data-acao="kbMenuPainel" data-arg="KAN-77">[^]*<\/button><\/div><\/div>$/);
+    assert.doesNotMatch(cab, /kb-p-fechar/, 'sem o X: o Fechar está no pé, como nas outras janelas');
+    const espera = ctx.kbPainelCabHtml(null, 'KAN-77', 'O título do quadro');
+    assert.doesNotMatch(espera, /kb-p-mais/, 'à espera, sem o ⋯');
+    assert.match(espera, /<h2 class="kb-p-tit" id="kbPainelTit" tabindex="-1">O título do quadro<\/h2>/, 'à espera, o título que o quadro sabe');
+    assert.match(ctx.kbPainelCabHtml(null, 'KAN-77'), />KAN-77<\/h2>/, 'sem ele, a chave');
   });
 
   test('Mover para e Copiar a ligação numa só linha; Editar e Remover fora do corpo; o título logo a seguir ao cimo', () => {
@@ -139,7 +143,7 @@ describe('o cartão aberto (38fb3759)', () => {
       assert.deepEqual([...acoes.matchAll(/data-acao="(\w+)"/g)].map((m) => m[1]), ['kbMoverPara', 'kbCopiar']);
       assert.match(acoes, /data-ic="kbMover"[^]*Mover para…[^]*data-ic="kbCopiar"[^]*Copiar a ligação/, 'cada um com o ícone');
       assert.doesNotMatch(h, /data-acao="kb(?:Editar|Remover)"/, 'nem Editar nem Remover no painel (master: ' + master + ')');
-      assert.match(h, /<div class="kb-p-corpo"><h2 class="kb-p-tit" id="kbPainelTit"/);
+      assert.match(h, /<\/h2><\/div><button[^>]*kb-p-mais[^]*?<\/button><\/div><\/div><div class="kb-j-corpo kb-p-corpo"><div class="kb-p-acoes">/, 'o título no cabeçalho, e o corpo começa nas ações');
     }
     assert.match(CSS_KANBAN, /\.kb-p-acoes\{display:flex;gap:8px\}/, 'a linha não parte');
     assert.match(CSS_KANBAN, /\.kb-p-acoes \.btn\{flex:1 1 0;/, 'e as duas com o mesmo peso');
