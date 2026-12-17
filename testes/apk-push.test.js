@@ -65,8 +65,8 @@ describe('a APK 35.0 e o Firebase Cloud Messaging', () => {
     assert.equal(deps.length, 7, 'as seis de antes e o firebase-messaging');
   });
 
-  test('a versão sobe para a 35.0 (versionCode 31)', () => {
-    assert.match(GRADLE, /versionCode 31\n\s*versionName "35\.0"/);
+  test('a versão sobe para a 36.0 (versionCode 32), a do diagnóstico das notificações (KAN-527-13)', () => {
+    assert.match(GRADLE, /versionCode 32\n\s*versionName "36\.0"/);
   });
 
   test('os valores do Firebase vêm do ambiente, conferidos pela forma, e cada flavor tem a sua app', () => {
@@ -132,7 +132,7 @@ describe('a APK 35.0 e o Firebase Cloud Messaging', () => {
     for (const s of ['setApplicationId(BuildConfig.FIREBASE_APP_ID)', 'setApiKey(BuildConfig.FIREBASE_API_KEY)', 'setProjectId(BuildConfig.FIREBASE_PROJECT_ID)', 'setGcmSenderId(BuildConfig.FIREBASE_SENDER_ID)']) assert.ok(iniciar.includes(s), s);
     assert.match(ARRANQUE, /public class RendoriumApp extends Application[\s\S]*Push\.iniciarNoArranque\(this\);/);
     assert.doesNotMatch(semComentarios(ARRANQUE), /Push\.iniciar\(/, 'nunca sem condição');
-    assert.match(metodo(PUSH, 'static void iniciarNoArranque('), /if \(quer\(ctx\) \|\| p\.getString\(K_FID, null\) != null\) iniciar\(/);
+    assert.match(metodo(PUSH, 'static void iniciarNoArranque('), /if \(quer\(ctx\) \|\| p\.getString\(K_FID, null\) != null \|\| p\.contains\(K_PEDIDO\)\) iniciar\(/);
     assert.match(MANIFESTO, /<application\n\s+android:name="\.RendoriumApp"/);
   });
 
@@ -200,7 +200,7 @@ describe('a APK 35.0 e o Firebase Cloud Messaging', () => {
     }
     assert.doesNotMatch(MAIN, /fid|installationId/i, 'a MainActivity nem o vê');
     // vai para o servidor pelo nativo, com os cookies da WebView, sem seguir redirecionamentos
-    const pedir = metodo(PUSH, 'private static boolean pedir(');
+    const pedir = metodo(PUSH, 'private static int pedir(');
     assert.match(pedir, /new URL\("https:\/\/" \+ BuildConfig\.HOST \+ CAMINHO\)/);
     assert.match(pedir, /setInstanceFollowRedirects\(false\)/);
     assert.match(pedir, /setRequestProperty\("Cookie", cookies\)/);
@@ -209,12 +209,13 @@ describe('a APK 35.0 e o Firebase Cloud Messaging', () => {
 
   test('o registo só com o sim, a sessão e as notificações ligadas; a autorização só a pede o «Ativar»', () => {
     const s = metodo(PUSH, 'static boolean sincronizar(');
-    const reg = s.indexOf('FirebaseMessaging.getInstance().register()');
+    const reg = s.indexOf('if (!registoPedido) pedirRegisto(app);');
     assert.ok(reg > 0);
+    assert.match(metodo(PUSH, 'private static void pedirRegisto('), /FirebaseMessaging\.getInstance\(\)\.register\(\)/);
     assert.ok(s.indexOf('if (sessao == null) {') < reg, 'a sessão antes');
     assert.match(s, /if \(!quer\(app\) \|\| !notificacoesLigadas\(app\)\) \{\n\s+largar\(app, cookies\);\n\s+return false;\n\s+\}/, 'sem o sim ou com as notificações desligadas: larga');
     assert.ok(s.indexOf('if (!quer(app) || !notificacoesLigadas(app))') < reg, 'o sim e as notificações antes do registo');
-    assert.ok(s.indexOf('if (!iniciar(app)) return false;') < reg && s.indexOf('if (!iniciar(app)) return false;') > s.indexOf('if (!quer(app)'),
+    assert.ok(s.indexOf('if (!iniciar(app)) {') < reg && s.indexOf('if (!iniciar(app)) {') > s.indexOf('if (!quer(app)'),
       'o Firebase só se inicia depois do sim');
     assert.match(PUSH, /static boolean quer\(Context ctx\) \{\n\s+return "1"\.equals\(prefs\(ctx\)\.getString\(K_QUER, null\)\);/);
     const ligadas = metodo(PUSH, 'static boolean notificacoesLigadas(');
@@ -224,7 +225,8 @@ describe('a APK 35.0 e o Firebase Cloud Messaging', () => {
     const agora = metodo(MAIN, 'private void pushAgora(');
     assert.doesNotMatch(agora, /requestPermissions/);
     const ligar = metodo(MAIN, 'private void avisosLigar(');
-    assert.match(ligar, /Push\.escolher\(this, true\);/);
+    assert.match(ligar, /Push\.ligar\(this\);/);
+    assert.match(metodo(PUSH, 'static void ligar('), /escolher\(ctx, true\);/);
     assert.match(ligar, /requestPermissions\(new String\[\]\{android\.Manifest\.permission\.POST_NOTIFICATIONS\}, REQ_AVISOS\);/);
     const resposta = metodo(MAIN, 'public void onRequestPermissionsResult(');
     assert.match(resposta, /if \(req != REQ_AVISOS\) return;\n\s+pushAgora\(\);\n\s+avisosNaPagina\(\);/, 'regista (se ficou ligada) e diz à página');
@@ -234,14 +236,15 @@ describe('a APK 35.0 e o Firebase Cloud Messaging', () => {
   test('a ponte dos avisos: o estado, a pergunta feita, ligar e desligar, e nunca o identificador', () => {
     const ponte = MAIN.slice(MAIN.indexOf('private final class Bridge'));
     const metodos = [...ponte.matchAll(/@JavascriptInterface\n\s+public (\w+) (avisos\w+)\(\)/g)].map((m) => m[1] + ' ' + m[2]);
-    assert.deepEqual(metodos, ['String avisosEstado', 'boolean avisosPerguntado', 'void avisosLigar', 'void avisosDesligar']);
+    assert.deepEqual(metodos, ['String avisosEstado', 'String avisosDiagnostico', 'boolean avisosPerguntado', 'void avisosLigar', 'void avisosDesligar']);
+    assert.match(metodo(ponte, 'public String avisosDiagnostico('), /return Push\.diagnostico\(MainActivity\.this\);/);
     assert.match(metodo(ponte, 'public String avisosEstado('), /return Push\.estado\(MainActivity\.this\);/);
     assert.match(metodo(ponte, 'public void avisosLigar('), /runOnUiThread\(MainActivity\.this::avisosLigar\);/);
     assert.match(metodo(ponte, 'public void avisosDesligar('), /Push\.desligar\(MainActivity\.this\);\n\s+avisosNaPagina\(\);/);
     assert.match(metodo(MAIN, 'private void avisosNaPagina('), /window\.__avisosTelemovel&&window\.__avisosTelemovel\(" \+ JSONObject\.quote\(Push\.estado\(this\)\) \+ "\)"/);
     const estado = metodo(PUSH, 'static String estadoDe(');
-    assert.match(estado, /if \(!configurado\) return INDISPONIVEL;\n\s+if \(!quer\) return DESLIGADOS;\n\s+return ligadas \? LIGADOS : SEM_PERMISSAO;/);
-    for (const [k, v] of [['LIGADOS', 'ligados'], ['DESLIGADOS', 'desligados'], ['SEM_PERMISSAO', 'sem-permissao'], ['INDISPONIVEL', 'indisponivel']]) {
+    assert.match(estado, /if \(!configurado\) return INDISPONIVEL;\n\s+if \(!quer\) return D_SEM_SESSAO\.equals\(diag\) \? FALHOU : DESLIGADOS;\n\s+if \(!ligadas\) return SEM_PERMISSAO;/);
+    for (const [k, v] of [['LIGADOS', 'ligados'], ['A_LIGAR', 'a-ligar'], ['FALHOU', 'falhou'], ['DESLIGADOS', 'desligados'], ['SEM_PERMISSAO', 'sem-permissao'], ['INDISPONIVEL', 'indisponivel']]) {
       assert.match(PUSH, new RegExp('static final String ' + k + ' = "' + v + '";'));
     }
     // a página só lê o estado: a ponte nunca devolve o FID nem a sessão
@@ -251,13 +254,13 @@ describe('a APK 35.0 e o Firebase Cloud Messaging', () => {
   test('desligar, sair e as notificações desligadas largam o registo: no servidor, no FCM e na Google', () => {
     const largar = metodo(PUSH, 'static void largar(');
     assert.match(largar, /pedir\("DELETE", comSessao, "\{\\"fid\\":\\"" \+ fid \+ "\\"\}"\)/, 'o DELETE /api/push/aparelho, com a sessão quando ainda há');
-    assert.match(largar, /FirebaseMessaging\.getInstance\(\)\.unregister\(\);/);
-    assert.match(largar, /FirebaseInstallations\.getInstance\(\)\.delete\(\);/, 'a Google apaga o FID');
-    assert.match(largar, /p\.edit\(\)\.remove\(K_FID\)\.remove\(K_MARCA\)\.remove\(K_QUANDO\)\.apply\(\);/);
-    assert.match(metodo(PUSH, 'static void desligar('), /escolher\(ctx, false\);\n\s+largar\(ctx\.getApplicationContext\(\), cookies\(\)\);/);
+    assert.match(largar, /esperar\(\(\) -> FirebaseMessaging\.getInstance\(\)\.unregister\(\)\);/);
+    assert.match(largar, /esperar\(\(\) -> FirebaseInstallations\.getInstance\(\)\.delete\(\)\);/, 'a Google apaga o FID');
+    assert.match(largar, /p\.edit\(\)\.remove\(K_FID\)\.remove\(K_MARCA\)\.remove\(K_QUANDO\)\.remove\(K_PEDIDO\)\.apply\(\);/);
+    assert.match(metodo(PUSH, 'static void desligar('), /escolher\(ctx, false\);[\s\S]*\n\s+largar\(ctx\.getApplicationContext\(\), cookies\(\)\);/);
     const s = metodo(PUSH, 'static boolean sincronizar(');
     // sair: a sessão sumiu; larga, e esquece o sim (a próxima pessoa escolhe por si)
-    assert.match(s, /if \(sessao == null\) \{[\s\S]*?p\.edit\(\)\.remove\(K_QUER\)\.apply\(\);\n\s+largar\(app, null\);\n\s+return false;\n\s+\}/);
+    assert.match(s, /if \(sessao == null\) \{[\s\S]*?\} else if \(p\.contains\(K_QUER\)\) \{[\s\S]*?p\.edit\(\)\.remove\(K_QUER\)\.remove\(K_DIAG\)\.remove\(K_DIAG_MSG\)\.apply\(\);\n\s+\}\n\s+largar\(app, null\);\n\s+return false;\n\s+\}/);
     // na volta à frente (as definições do Android), o estado repinta-se e o registo segue-o
     assert.match(metodo(MAIN, 'protected void onResume('), /pushAgora\(\);\n\s+avisosNaPagina\(\);/);
     assert.match(PUSH, /import com\.google\.firebase\.installations\.FirebaseInstallations;/);

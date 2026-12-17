@@ -2882,8 +2882,8 @@ var ACOES_RASTO = {
   qaRemoverComentario: 'Remover o meu comentário', qaConfirmarRemoverComentario: 'Remover o comentário', qaIrParaPagina: 'Ir para a página',
   qaRemoverEscolhido: 'Remover um ficheiro a anexar', qaVerAnexo: 'Ver uma imagem anexa', qaAbrirAnexo: 'Descarregar um anexo',
   qaDiagAlternar: 'Ver os detalhes da ida ao back office',
-  avtResponder: 'Responder à pergunta dos avisos no telemóvel',
-  avtMudarNasDefinicoes: 'Ligar ou desligar os avisos no telemóvel',
+  avtResponder: 'Responder à pergunta das notificações',
+  avtMudarNasDefinicoes: 'Ativar, desligar ou tentar outra vez as notificações',
   // os modelos de dados do Lab (cloud/modelos.js)
   mdlAbrir: 'Modelos de dados', mdlOrdenar: 'Ordenar os modelos', mdlCarregar: 'Tentar de novo', mdlUsar: 'Usar um modelo',
   mdlConfirmarUsar: 'Substituir os dados', mdlGuardarNovo: 'Guardar como modelo novo', mdlGravar: 'Guardar modelo',

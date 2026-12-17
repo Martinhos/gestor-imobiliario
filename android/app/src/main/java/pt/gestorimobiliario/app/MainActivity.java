@@ -142,6 +142,9 @@ public class MainActivity extends Activity {
     private static final long PUSH_DEPOIS_MS = 2000;
     private final android.os.Handler principal = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable tarefaPush = this::pushAgora;
+    // o registo das notificacoes muda de passo sozinho (a Google, o servidor):
+    // a pagina fica a saber pelo avisosNaPagina (KAN-527-13)
+    private final Runnable avisarPagina = this::avisosNaPagina;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -151,6 +154,7 @@ public class MainActivity extends Activity {
         Reminders.ensureChannel(this);
         // e o canal dos avisos do servidor (KAN-527-6)
         Push.garantirCanal(this);
+        Push.ouvir(avisarPagina);
         if (android.os.Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -808,13 +812,14 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * O «Ativar» da pagina, na thread principal: guarda o sim e, com as
-     * notificacoes ligadas, regista ja; no Android 13+ sem a autorizacao,
+     * O «Ativar» (e o «Tentar outra vez») da pagina, na thread principal:
+     * guarda o sim e, com as notificacoes ligadas, regista ja (Push.ligar:
+     * sem a espera de uma falha de antes); no Android 13+ sem a autorizacao,
      * pede-a (a resposta chega ao onRequestPermissionsResult); com as
      * notificacoes da app desligadas a mao, abre as definicoes delas.
      */
     private void avisosLigar() {
-        Push.escolher(this, true);
+        Push.ligar(this);
         if (Push.notificacoesLigadas(this)) {
             pushAgora();
             avisosNaPagina();
@@ -1105,13 +1110,26 @@ public class MainActivity extends Activity {
         }
 
         /**
-         * Os avisos no telemovel (KAN-527-6), para a janela e o cartao das
-         * Definicoes (web/cloud/push.js): o estado, sem o identificador.
-         * Devolve: "ligados", "desligados", "sem-permissao" ou "indisponivel".
+         * As notificacoes no telemovel (KAN-527-6), para a janela e o cartao
+         * das Definicoes (web/cloud/push.js): o estado, sem o identificador.
+         * «ligados» so com o registo feito no servidor (KAN-527-13).
+         * Devolve: "ligados", "a-ligar", "falhou", "desligados", "sem-permissao" ou "indisponivel".
          */
         @JavascriptInterface
         public String avisosEstado() {
             return Push.estado(MainActivity.this);
+        }
+
+        /**
+         * O diagnostico do registo das notificacoes (KAN-527-13, APK 36.0),
+         * para a pagina o relatar quando falha: o codigo do ultimo passo e a
+         * mensagem curta da falha, limpa (Push.limparMensagem). Nunca o
+         * identificador, os cookies, a chave nem o token.
+         * Devolve: {"codigo":"...","mensagem":"..."}.
+         */
+        @JavascriptInterface
+        public String avisosDiagnostico() {
+            return Push.diagnostico(MainActivity.this);
         }
 
         /** Ja se perguntou neste telemovel, desde a ultima sessao (sim ou agora nao)? */
@@ -1217,6 +1235,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         principal.removeCallbacks(tarefaPush);
+        Push.deixarDeOuvir(avisarPagina);
         if (web != null) web.destroy();
         super.onDestroy();
     }

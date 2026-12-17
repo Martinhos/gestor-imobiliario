@@ -996,6 +996,19 @@ o FID: `FirebaseMessaging.getInstance().register()` e `unregister()`, o
 Google é o `FirebaseInstallations.getInstance().delete()`, que vem com o
 messaging.
 
+## O register() do FCM falha calado
+O `FirebaseMessaging.getInstance().register()` devolve um `Task<Void>`: uma
+recusa da Google (a chave da API restrita ou errada, a app que não é do
+projeto, a Firebase Installations API desligada, sem rede) chega como Task
+falhada, nunca como exceção, e o `onRegistered` nunca é chamado. Um
+`try/catch` à volta não apanha nada. Ouve-se o Task até ao fim
+(`addOnFailureListener`), e o `FirebaseInstallations.getInstance().getId()`
+também, porque é ele que diz porque a Installations recusou
+(Push.java:pedirRegisto). O mesmo para o `unregister()` e o `delete()`: são
+assíncronos, e um `register()` pedido logo a seguir a um `delete()` que ainda
+corre fica com um FID que a Google apaga (Push.java:largar espera pelos dois,
+com `Tasks.await`, fora da thread principal).
+
 ## O Firebase não arranca sozinho, e não pode arrancar antes do sim
 Sem `google-services.json` nem o plugin, o `FirebaseApp` inicia-se à mão, só
 com os quatro valores do flavor. Iniciar antes do sim já cria o FID na

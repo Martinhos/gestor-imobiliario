@@ -43,7 +43,7 @@
   var DATA_ALTERADA = ALTERADA.slice(8, 10) + '/' + ALTERADA.slice(5, 7) + '/' + ALTERADA.slice(0, 4);
   // o que mudou nessa data, numa frase, logo a seguir à data
   var O_QUE_MUDOU = 'A equipa só vê a tua conta com a tua autorização, dada num pedido de ajuda teu, onde lês porquê (ponto 4), e a app ' +
-    'para Android pode mandar-te avisos para o telemóvel, se os quiseres, entregues pela Google, nos Estados Unidos ' +
+    'para Android pode mandar-te notificações para o telemóvel, se as quiseres, entregues pela Google, nos Estados Unidos ' +
     '(pontos 3 a 7 e 11).';
 
   // monta a identificação com o que estiver preenchido, sem linhas vazias
@@ -210,7 +210,7 @@
       'pedido de ajuda, quem da equipa pediu a autorização, quando e com que motivo, se autorizaste ou recusaste e quando, até quando vale, quando acabou e ' +
       'porquê e, cada vez que alguém da equipa vê a tua conta, o nome dessa pessoa, a hora a que entrou e a hora ' +
       'a que saiu e o motivo que a equipa registou.',
-      '<b>Avisos no telemóvel</b>, só se usares a app para Android e disseres que os queres: o identificador que o ' +
+      '<b>Notificações no telemóvel</b>, só se usares a app para Android e disseres que as queres: o identificador que o ' +
       'serviço de notificações da Google (Firebase Cloud Messaging) dá à app nesse telemóvel, ligado à tua conta e ' +
       'à sessão em que a app o registou, quando o registou e, se for o caso, quando um aviso não chegou.',
     ]) +
@@ -230,10 +230,11 @@
       '<b>Comunicações sobre o serviço</b> (confirmação de email, avisos de segurança, alterações aos ' +
       'termos, e os avisos dos movimentos planeados em atraso dos imóveis que geres, que podes desligar ' +
       'nas Definições) — execução do contrato. Comunicações de marketing, se as houver, só com o teu consentimento.',
-      '<b>Mandar-te avisos para o telemóvel</b> na app para Android, só se disseres que os queres: o pedido da ' +
+      '<b>Mandar-te notificações para o telemóvel</b> na app para Android, só se disseres que as queres: o pedido da ' +
       'equipa para ver a tua conta num pedido de ajuda teu e outros avisos sobre a tua conta. Cada aviso leva só um ' +
       'título, uma frase curta e a ligação para a app, nunca dados dos teus imóveis, contratos ou inquilinos — ' +
-      'execução do contrato, a teu pedido. Desligas quando quiseres nas definições de notificações do Android: a ' +
+      'execução do contrato, a teu pedido. Desligas quando quiseres em Definições › Notificações, na app, ou nas ' +
+      'definições de notificações do Android: a ' +
       'app deixa então de registar esse telemóvel e apaga o identificador. Também deixam de chegar a esse telemóvel ' +
       'quando terminas a sessão nele. Avisos de novidades ou promoções, se os houver, só com o teu consentimento, ' +
       'pedido à parte.',
@@ -266,8 +267,8 @@
       '<b>Cloudflare, Inc.</b> — alojamento da aplicação, base de dados e sessões, e a leitura da FINE ou ' +
       'do contrato de um crédito (Workers AI), quando a pedes.',
       '<b>Google Ireland Ltd.</b> — apenas se optares por entrar com a conta Google.',
-      '<b>Google LLC</b> (Estados Unidos) — a entrega dos avisos no telemóvel na app para Android (Firebase Cloud ' +
-      'Messaging), só se os quiseres: recebe o identificador do telemóvel, o endereço IP dele e cada aviso, com o ' +
+      '<b>Google LLC</b> (Estados Unidos) — a entrega das notificações no telemóvel na app para Android (Firebase Cloud ' +
+      'Messaging), só se as quiseres: recebe o identificador do telemóvel, o endereço IP dele e cada aviso, com o ' +
       'título, a frase e a ligação. Nunca recebe os dados dos teus imóveis, contratos ou inquilinos, por isso não ' +
       'trata dados de terceiros que introduzas (ponto 9).',
       '<b>Resend, Inc.</b> — envio dos emails do serviço (confirmações, avisos e respostas do suporte).',
@@ -302,7 +303,7 @@
     p('Alguns destes prestadores podem tratar dados fora do Espaço Económico Europeu. Nesses casos, a ' +
       'transferência assenta em decisões de adequação da Comissão Europeia ou em Cláusulas Contratuais-Tipo, ' +
       'com as garantias adicionais aplicáveis.') +
-    p('A Google LLC, que entrega os avisos no telemóvel, está nos Estados Unidos e aderiu ao Quadro de Privacidade ' +
+    p('A Google LLC, que entrega as notificações no telemóvel, está nos Estados Unidos e aderiu ao Quadro de Privacidade ' +
       'de Dados UE-EUA (Data Privacy Framework), reconhecido pela decisão de adequação da Comissão Europeia de 10 ' +
       'de julho de 2023. Na falta dele, valem as Cláusulas Contratuais-Tipo dos termos de tratamento de dados do ' +
       'Firebase.') +
@@ -381,7 +382,7 @@
       'de consentimento.',
       '<b>Armazenamento local do navegador</b> — guarda os teus dados para a app funcionar offline, mais ' +
       'preferências como o tema e a página onde estavas. Fica no teu aparelho.',
-      '<b>Na app para Android</b>, só se quiseres os avisos no telemóvel: o identificador dos avisos (ponto 3) ' +
+      '<b>Na app para Android</b>, só se quiseres as notificações no telemóvel: o identificador dos avisos (ponto 3) ' +
       'fica guardado no telemóvel, pela app e pelo serviço de notificações da Google. É necessário para os avisos ' +
       'que pediste chegarem, e a app só o pede à Google depois do teu sim.',
       '<b>Google</b> — se usares a entrada com Google, esse serviço define cookies próprios, sujeitos à ' +
