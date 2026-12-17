@@ -313,8 +313,31 @@ function cabecalho(titulo, sub, extra) {
 // Recebe: p — o pedido (objeto com status: criado, resolucao ou concluido).
 // Devolve: string HTML com o selo, pronta a inserir.
 function selo(p) {
-  var c = p.status === 'concluido' ? 'ok' : p.status === 'resolucao' ? 'wa' : 'ac';
-  return badge(c, esc(ESTADOS[p.status] || p.status));
+  var s = estadoVisto(p);
+  var c = s === 'concluido' ? 'ok' : s === 'resolucao' ? 'wa' : 'ac';
+  return badge(c, esc(ESTADOS[s] || s));
+}
+
+/* O estado de um pedido como a pessoa o vê (rotas/tickets.js:estadoParaAPessoa):
+   um pedido de uma pessoa aceite e por concluir já está em resolução, mesmo
+   que a base diga 'criado' até alguém lhe responder.
+   Recebe: p — o pedido ({ status, category, accepted_at, refused_at }).
+   Devolve: 'criado', 'resolucao' ou 'concluido'. */
+function estadoVisto(p) {
+  if (p.status === 'criado' && (p.category || 'user') === 'user' && p.accepted_at && !p.refused_at) return 'resolucao';
+  return p.status;
+}
+
+/* O passo em que está um pedido de uma pessoa (decisão do Martinho de
+   2026-12-17: tomar, aceitar ou recusar, pedir ou não para ver a conta, e só
+   então concluir): o que o servidor deixa fazer (equipa-api.js:foraDeOrdem).
+   Recebe: p — o pedido.
+   Devolve: 'concluido', 'tomar', 'decidir' ou 'aceite'. */
+function passoDoPedido(p) {
+  if (p.status === 'concluido') return 'concluido';
+  if (!p.assignee) return 'tomar';
+  if (!p.accepted_at) return 'decidir';
+  return 'aceite';
 }
 
 /* ------------------------------- navegação ------------------------------ */
@@ -848,21 +871,35 @@ function detalhePedido(d, tipo, comLista) {
         : chip(esc(CATS[c] || c), false, comAcao('mudarCategoria', [p.id, c]));
     }).join('') + '</div></div>';
 
-  /* a decisão, só nos pedidos das pessoas: um pedido só se implementa
-     depois de aceite (o Claude só pega nos aceites); recusar fecha-o com uma
-     justificação. Decidido, fica quem decidiu e quando. */
-  var decisao = '';
+  /* a decisão, só nos pedidos das pessoas, pelo caminho que o servidor
+     garante (passoDoPedido): primeiro tomá-lo; depois quem o tomou aceita ou
+     recusa (recusar conclui-o, com a justificação para a pessoa); aceite,
+     responde-se, pede-se ou não para ver a conta, e conclui-se. O bloco diz o
+     estado e o próximo passo. Decidido, fica quem decidiu e quando. */
+  var decisao = '', passo = tecnico ? '' : passoDoPedido(p);
   if (!tecnico) {
+    var quemAceitou = esc(p.accepted_by_nome || p.accepted_by || 'alguém da equipa');
     if (p.refused_at) decisao = '<p class="sub n pd-decidido">Recusado por ' + esc(p.refused_by_nome || p.refused_by || 'alguém da equipa') + ' · ' + data(p.refused_at) + '</p>';
-    else if (p.accepted_at) {
-      decisao = '<p class="sub n pd-decidido">Aceite para implementar por ' + esc(p.accepted_by_nome || p.accepted_by || 'alguém da equipa') + ' · ' + data(p.accepted_at) +
+    else if (passo === 'concluido' && p.accepted_at) {
+      decisao = '<p class="sub n pd-decidido">Aceite para implementar por ' + quemAceitou + ' · ' + data(p.accepted_at) +
         (p.accepted_changes ? ', com alterações (na nota interna acima)' : '') + '</p>';
     }
-    else if (p.status !== 'concluido') {
+    else if (passo === 'tomar') {
+      decisao = '<div class="pd-decisao"><p><span class="pd-decisao-tit">Por tomar</span>' +
+        '<span class="sub">Próximo passo: tomar o pedido. Só quem o toma aceita ou recusa, e até lá não se responde.</span></p>' +
+        '<div class="pd-decisao-botoes"><button type="button" class="btn primary"' + comAcao('agir', [p.id, 'atribuir']) + '>Tomar para mim</button></div></div>';
+    }
+    else if (passo === 'decidir') {
       decisao = '<div class="pd-decisao"><p><span class="pd-decisao-tit">Por decidir</span>' +
-        '<span class="sub">Só os pedidos aceites seguem para implementar. Recusar conclui o pedido, com a justificação para a pessoa.</span></p>' +
-        '<div class="pd-decisao-botoes"><button type="button" class="btn"' + comAcao('recusarPedido', [p.id]) + '>Recusar</button>' +
-        '<button type="button" class="btn primary"' + comAcao('aceitarPedido', [p.id]) + '>Aceitar</button></div></div>';
+        (meu ? '<span class="sub">Próximo passo: aceitar ou recusar. Só os pedidos aceites seguem para implementar. Recusar conclui o pedido, com a justificação para a pessoa. Se precisares de saber mais para decidir, responde-lhe.</span></p>' +
+          '<div class="pd-decisao-botoes"><button type="button" class="btn"' + comAcao('recusarPedido', [p.id]) + '>Recusar</button>' +
+          '<button type="button" class="btn primary"' + comAcao('aceitarPedido', [p.id]) + '>Aceitar</button></div></div>'
+          : '<span class="sub">Próximo passo: ' + esc(p.assignee_nome || 'quem o tomou') + ' aceita ou recusa. Só quem tomou o pedido decide.</span></p></div>');
+    }
+    else if (passo === 'aceite') {
+      decisao = '<div class="pd-decisao"><p><span class="pd-decisao-tit">Aceite</span>' +
+        '<span class="sub n">Por ' + quemAceitou + ' · ' + data(p.accepted_at) + (p.accepted_changes ? ', com alterações (na nota interna acima)' : '') + '.</span>' +
+        '<span class="sub">Próximo passo: responder à pessoa, pedir para ver a conta se for preciso, e concluir o pedido.</span></p></div>';
     }
   } else if (p.category === 'seguranca') {
     /* um ticket de segurança (um limite atingido) também espera por uma
@@ -900,9 +937,11 @@ function detalhePedido(d, tipo, comLista) {
     '<span class="so-resposta">' + (tecnico ? 'fica no pedido: não vai para ninguém' : 'a pessoa vê na app e recebe por email') + '</span>' +
     '<span class="so-nota">só a equipa vê</span></span>' +
     '<button type="button" class="btn so-resposta"' + comAcao('guardarModelo') + '>Guardar como modelo</button>' +
-    '<button type="button" class="btn so-resposta"' + comAcao('agir', [p.id, 'responder']) + '>Responder</button>' +
+    // num pedido de uma pessoa, responde-se depois de o tomar e conclui-se depois de o aceitar (passoDoPedido)
+    (!tecnico && (passo === 'tomar' || passo === 'concluido') ? ''
+      : '<button type="button" class="btn so-resposta"' + comAcao('agir', [p.id, 'responder']) + '>Responder</button>') +
     // um ticket de segurança por decidir só se conclui pelo Recusar (com a justificação)
-    (p.category === 'seguranca' && !p.accepted_at ? ''
+    ((p.category === 'seguranca' && !p.accepted_at) || (!tecnico && passo !== 'aceite') ? ''
       : '<button type="button" class="btn primary so-resposta"' + comAcao('agir', [p.id, 'fechar']) + '>Responder e concluir</button>') +
     '<button type="button" class="btn primary so-nota"' + comAcao('agir', [p.id, 'nota']) + '>Guardar nota interna</button>' +
     '</div></div>' +
@@ -1467,10 +1506,12 @@ function verContaComoPessoa(id, pedidoId) {
     return { valor: String(a.pedidoId), rotulo: cortarTexto(a.assunto || 'Sem assunto', 60) + ' · até ' + data(a.expiraAt) };
   });
   var q = fichaVista && fichaVista.id === id ? fichaVista : { id: id };
+  /* o motivo é o do pedido para ver a conta, que a pessoa leu (KAN-527-7):
+     só se pede aqui quando alguma autorização é de antes dele */
+  var semMotivo = !as.length || as.some(function (a) { return !a.motivo; });
   formulario('Ver a conta como a pessoa', [
     { nome: 'pedido', rotulo: 'Pedido a que respondes', tipo: 'escolha', opcoes: opcoes, ajuda: 'Só os pedidos em que a pessoa autorizou.' },
-    CAMPO_MOTIVO,
-  ], function (v) {
+  ].concat(semMotivo ? [CAMPO_MOTIVO] : []), function (v) {
     var janela = null;
     try { janela = window.open('', '_blank'); } catch (e) { janela = null; }
     if (!janela) return Promise.reject(new Error('O browser bloqueou a janela nova: deixa este endereço abrir janelas e tenta outra vez.'));
@@ -1488,7 +1529,8 @@ function verContaComoPessoa(id, pedidoId) {
         throw e;
       });
   }, {
-    texto: 'Abre a app de ' + nomeDe(q) + ' numa janela nova, durante 30 minutos. O que mudares lá fica só nessa janela. Fica no rasto com o motivo e o pedido, e a pessoa vê o teu nome na lista dela.',
+    texto: 'Abre a app de ' + nomeDe(q) + ' numa janela nova, durante 30 minutos. O que mudares lá fica só nessa janela. Fica no rasto com o motivo e o pedido, e a pessoa vê o teu nome na lista dela.' +
+      (semMotivo ? '' : ' O motivo é o que escreveste ao pedir para ver a conta' + (as.length === 1 ? ': ' + esc(as[0].motivo) + '.' : '.')),
     botao: 'Abrir a conta',
   });
 }
@@ -1519,27 +1561,36 @@ function blocoContaDoPedido(p, c, q) {
   var botao = '';
   if (c.podeVer && q && !q.desconhecido) botao = '<button type="button" class="btn"' + comAcao('verContaDoPedido', [q.id, p.id]) + '>Ver a conta</button>';
   else if (c.pode) botao = '<button type="button" class="btn"' + comAcao('pedirConta', [p.id]) + '>Pedir para ver a conta</button>';
+  // o motivo com que se pediu, que a pessoa leu antes de autorizar (KAN-527-7)
+  var motivo = c.motivo && (c.estado === 'pedida' || c.estado === 'em-vigor') ? '<p class="sub">Motivo: ' + esc(c.motivo) + '</p>' : '';
   return '<div class="pd-conta"><p><span class="pd-decisao-tit">A conta da pessoa</span> ' + selo + '</p>' +
-    '<p class="sub">' + linha + '</p>' +
+    '<p class="sub">' + linha + '</p>' + motivo +
     (botao ? '<div class="pd-decisao-botoes">' + botao + '</div>'
       : (c.porque && c.estado !== 'pedida' && c.estado !== 'em-vigor' ? '<p class="sub">' + esc(c.porque) + '</p>' : '')) +
     '</div>';
 }
 
-/* «Pedir para ver a conta» num pedido aberto: confirma (o que a pessoa
-   recebe e quanto tempo vale) e pede no servidor; depois reabre o pedido,
-   com o estado novo.
+/* «Pedir para ver a conta» num pedido aberto: pede o motivo (obrigatório,
+   de 5 a 300 caracteres, KAN-527-7), que a pessoa lê antes de autorizar, na
+   app e no email, e pede no servidor; depois reabre o pedido, com o estado
+   novo. Com ele, o «Ver a conta» deste pedido já não pede motivo.
    Recebe: id — o id do pedido.
    Devolve: nada — abre a janela. */
 function pedirConta(id) {
-  formulario('Pedir para ver a conta', [], function () {
-    return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/pedir-conta', {})
+  formulario('Pedir para ver a conta', [CAMPO_MOTIVO_PEDIDO], function (v) {
+    return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/pedir-conta', { motivo: v.motivo })
       .then(function () { avisar('Pedido enviado. A pessoa responde no pedido, na app.'); verPedido(id); });
   }, {
-    texto: 'A pessoa recebe o pedido na app e por email, e autoriza ou recusa neste pedido. Se autorizar, podes ver a conta durante até 7 dias, ou até o pedido ficar concluído. Fica no rasto com o teu nome.',
+    texto: 'A pessoa recebe o pedido na app e por email, com o motivo, e autoriza ou recusa neste pedido. Se autorizar, podes ver a conta durante até 7 dias, ou até o pedido ficar concluído. Fica no rasto com o teu nome e o motivo.',
     botao: 'Pedir',
   });
 }
+
+// o motivo de pedir para ver a conta: a pessoa lê-o antes de autorizar, e fica no rasto
+var CAMPO_MOTIVO_PEDIDO = {
+  nome: 'motivo', rotulo: 'Para que precisas de ver a conta', tipo: 'area', min: 5, max: 300,
+  exemplo: 'Ex: ver porque a renda de março não aparece nos gráficos', nota: 'mínimo 5 · a pessoa lê-o',
+};
 
 /* «Ver a conta» no pedido aberto, com a autorização dele em vigor: vai buscar
    a ficha (as autorizações em vigor) e abre a mesma janela da ficha, só com
@@ -2798,7 +2849,7 @@ var ACOES_RASTO = {
   tfEditarTarefa: 'Editar a tarefa', tfRemoverTarefa: 'Remover a tarefa', tfNovaSeccao: 'Nova secção',
   tfRemoverSeccao: 'Remover a secção', tfMudarNomeSeccao: 'Mudar o nome da secção',
   // notificações
-  notifModal: 'Abrir as notificações', notifLido: 'Marcar tudo como lido', notifTransfVer: 'Ver',
+  notifModal: 'Abrir as notificações', notifLido: 'Marcar tudo como lido', notifTransfVer: 'Ver', notifContaVer: 'Ver o pedido da equipa para ver a conta',
   notifTransfAceitar: 'Aceitar', notifTransfRecusar: 'Recusar', notifTransfCancelar: 'Cancelar',
   // definições
   addCat: 'Nova categoria', delCat: 'Apagar a categoria', addSub: 'Nova subcategoria', delSub: 'Apagar a subcategoria',

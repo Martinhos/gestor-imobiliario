@@ -39,11 +39,32 @@ async function pedidoDe(env, quem, assunto) {
   return r.id;
 }
 
-/* A equipa pede para ver a conta num pedido (a rota do back office).
-   Recebe: env; eu — a sessão de equipa; pedidoId.
+/* Um pedido aberto passa a tomado e aceite, na base (quem já o tem fica).
+   Recebe: env; pedidoId; eu (opcional) — a sessão de equipa que o toma (o
+   suporte, por omissão).
+   Devolve: promessa de nada. */
+async function tomadoEAceite(env, pedidoId, eu) {
+  const quem = eu || SUPORTE;
+  await env.DB.prepare(
+    `UPDATE tickets SET assignee = COALESCE(assignee, ?), assignee_nome = COALESCE(assignee_nome, ?), accepted_at = COALESCE(accepted_at, ?)
+      WHERE id = ? AND status <> 'concluido' AND refused_at IS NULL`
+  ).bind(quem.discordId || '?', quem.nome || '', Date.now(), pedidoId).run();
+}
+
+/* O motivo de sempre, que a pessoa lê antes de autorizar (KAN-527-7). */
+const MOTIVO = 'Ver porque a renda de março não aparece';
+
+/* A equipa pede para ver a conta num pedido (a rota do back office). Só se
+   pede num pedido tomado e aceite (pedidos-ordem.test.js prova a ordem pelas
+   rotas): aqui, um pedido aberto que ainda não o esteja fica tomado por quem
+   pede e aceite, na base.
+   Recebe: env; eu — a sessão de equipa; pedidoId; motivo (opcional; MOTIVO
+   por omissão).
    Devolve: promessa de {status, ...o JSON}. */
-const pedirConta = async (env, eu, pedidoId) =>
-  corpoDe(await chamar(env, eu, 'POST', '/api/equipa/pedidos/' + pedidoId + '/pedir-conta', {}));
+async function pedirConta(env, eu, pedidoId, motivo) {
+  await tomadoEAceite(env, pedidoId, eu);
+  return corpoDe(await chamar(env, eu, 'POST', '/api/equipa/pedidos/' + pedidoId + '/pedir-conta', { motivo: motivo === undefined ? MOTIVO : motivo }));
+}
 
 /* A pessoa responde no pedido.
    Recebe: env; quem — a conta; pedidoId; resposta — 'autorizar' ou 'recusar'.
@@ -79,9 +100,9 @@ describe('a equipa pede, num pedido da pessoa (KAN-528)', () => {
     assert.equal(r.status, 201, JSON.stringify(r));
     assert.equal(r.conta.estado, 'pedida');
     assert.equal(r.conta.pedidaNome, 'Sofia');
-    // a auditoria leva só o id do pedido: o assunto é texto da pessoa
+    // a auditoria leva o id do pedido e o motivo (texto da equipa); o assunto é texto da pessoa e não entra
     const a = await env.DB.prepare("SELECT * FROM audit_log WHERE acao = 'conta.pedir'").first();
-    assert.equal(a.detalhe, 'pedido ' + p);
+    assert.equal(a.detalhe, 'pedido ' + p + ' · ' + MOTIVO);
     assert.equal(a.alvo, A.id);
     // o master também pede (noutro pedido)
     assert.equal((await pedirConta(env, MASTER, await pedidoDe(env, A))).status, 201);
@@ -109,6 +130,7 @@ describe('a equipa pede, num pedido da pessoa (KAN-528)', () => {
     assert.equal(outra.status, 409, 'já há um à espera');
     assert.match(outra.error, /espera/);
     const fechado = await pedidoDe(env, A);
+    await tomadoEAceite(env, fechado);
     assert.equal((await corpoDe(await chamar(env, MASTER, 'POST', '/api/equipa/pedidos/' + fechado + '/fechar', {}))).status, 200);
     assert.equal((await pedirConta(env, MASTER, fechado)).status, 409, 'concluído');
     const p3 = await pedidoDe(env, A);
@@ -148,7 +170,8 @@ describe('a equipa pede, num pedido da pessoa (KAN-528)', () => {
     await pedirConta(env, SUPORTE, p);
     const lida = await resp(pedir(env, A, CAMINHO));
     assert.equal(lida.pedidos[p].estado, 'pedida');
-    assert.deepEqual(Object.keys(lida.pedidos[p]).sort(), ['aceiteAt', 'estado', 'expiraAt', 'fimAt', 'pedidaAt']);
+    assert.deepEqual(Object.keys(lida.pedidos[p]).sort(), ['aceiteAt', 'assunto', 'estado', 'expiraAt', 'fimAt', 'motivo', 'pedidaAt']);
+    assert.equal(lida.pedidos[p].motivo, MOTIVO, 'a pessoa lê o motivo antes de autorizar');
     assert.doesNotMatch(JSON.stringify(lida), /Sofia|s1/, 'a pessoa não recebe quem da equipa pediu');
     const d = await corpoDe(await chamar(env, SUPORTE, 'GET', '/api/equipa/pedidos/' + p));
     assert.equal(d.conta.estado, 'pedida');
@@ -226,6 +249,7 @@ describe('a pessoa autoriza ou recusa no pedido', () => {
     const A = await conta(env, 'Ana');
     const p = await pedidoDe(env, A);
     const t0 = Date.now() - 7 * DIA - HORA;
+    await tomadoEAceite(env, p);
     assert.ok(await pedirAutorizacao(env, { userId: A.id, pedidoId: p, quem: 's1', nome: 'Sofia', agora: t0 }));
     const lida = await resp(pedir(env, A, CAMINHO));
     assert.equal(lida.pedidos[p].estado, 'acabou');
@@ -256,6 +280,7 @@ describe('só nesse pedido, até 7 dias', () => {
     const A = await conta(env, 'Ana');
     const p = await pedidoDe(env, A);
     const t0 = Date.now() - 2 * HORA;
+    await tomadoEAceite(env, p);
     await pedirAutorizacao(env, { userId: A.id, pedidoId: p, quem: 's1', nome: 'Sofia', agora: t0 });
     const a = await aceitarAutorizacao(env, A.id, p, t0 + HORA);
     assert.equal(a.expiraAt, t0 + HORA + 7 * DIA);
@@ -292,7 +317,12 @@ describe('concluir o pedido acaba com a autorização', () => {
       assert.equal((await pedirVista(env, SUPORTE, A.id, { motivo: 'Outra vez', pedidoId })).status, 409);
       const d = await corpoDe(await chamar(env, SUPORTE, 'GET', '/api/equipa/pedidos/' + pedidoId));
       assert.equal(d.conta.estado, 'acabou');
-      assert.equal(d.conta.pode, true, 'reaberto, pode pedir outra vez');
+      if (acao === 'fechar') assert.equal(d.conta.pode, true, 'reaberto, continua aceite e pode pedir outra vez');
+      else {
+        // recusar tira a aceitação: reaberto, decide-se de novo antes de pedir (o caminho do pedido)
+        assert.equal(d.conta.pode, false);
+        assert.match(d.conta.porque, /Aceita o pedido antes de pedir para ver a conta/);
+      }
     });
   }
 
@@ -378,7 +408,7 @@ describe('os travões', () => {
     assert.equal((await linhas(env, 'autorizacoes_equipa', A.id)).length, 3);
     // a tentativa recusada também fica no rasto, com quem tentou (a auditoria vem antes do travão)
     const tentativas = (await env.DB.prepare("SELECT detalhe FROM audit_log WHERE acao = 'conta.pedir' AND alvo = ? ORDER BY id").bind(A.id).all()).results;
-    assert.deepEqual(tentativas.map((l) => l.detalhe), ps.map((p) => 'pedido ' + p));
+    assert.deepEqual(tentativas.map((l) => l.detalhe), ps.map((p) => 'pedido ' + p + ' · ' + MOTIVO));
     const seg = await env.DB.prepare("SELECT subject, body FROM tickets WHERE category = 'seguranca'").first();
     assert.ok(seg, 'o limite abre um ticket de segurança');
     assert.match(seg.subject, /pedidos da equipa para ver a conta/);
@@ -454,6 +484,7 @@ describe('o que sai e quando', () => {
     const p1 = await pedidoDe(env, A, 'Antigo');
     const p2 = await pedidoDe(env, A, 'Recente');
     const t0 = Date.UTC(2025, 0, 1, 10, 0);
+    for (const pid of [p1, p2]) await tomadoEAceite(env, pid);
     await pedirAutorizacao(env, { userId: A.id, pedidoId: p1, quem: '1', nome: 'Ana', agora: t0 });
     const velha = await aceitarAutorizacao(env, A.id, p1, t0 + 1);
     const vv = await abrirVista(env, { userId: A.id, autorizacaoId: velha.id, quem: '1', nome: 'Ana', papel: 'suporte', motivo: '', agora: t0 + 2 });
@@ -467,13 +498,13 @@ describe('o que sai e quando', () => {
     await auditar('conta.ver', 'vista ' + vr + ' · pedido ' + p2);
     // quem pediu: o pedido antigo, o recente e uma tentativa antiga que o travão recusou (sem autorização)
     const pediu = (at, detalhe) => env.DB.prepare("INSERT INTO audit_log (at, quem, nome, papel, acao, alvo, detalhe) VALUES (?, '1', 'Ana', 'suporte', 'conta.pedir', ?, ?)").bind(at, A.id, detalhe).run();
-    await pediu(t0, 'pedido ' + p1);
-    await pediu(t1, 'pedido ' + p2);
+    await pediu(t0, 'pedido ' + p1 + ' · ' + MOTIVO);
+    await pediu(t1, 'pedido ' + p2 + ' · ' + MOTIVO);
     await pediu(t0, 'pedido recusado-pelo-travao');
     const p = await podarAutorizacoes(env, t0 + 1 + PRAZO_MS + GUARDA_MS + 1);
     assert.deepEqual(p, { ok: true, autorizacoes: 1 });
     const audit = (await env.DB.prepare('SELECT acao, detalhe FROM audit_log WHERE alvo = ? ORDER BY id').bind(A.id).all()).results;
-    assert.deepEqual(audit.map((l) => l.acao + ' ' + l.detalhe), ['conta.ver vista ' + vr + ' · pedido ' + p2, 'conta.pedir pedido ' + p2]);
+    assert.deepEqual(audit.map((l) => l.acao + ' ' + l.detalhe), ['conta.ver vista ' + vr + ' · pedido ' + p2, 'conta.pedir pedido ' + p2 + ' · ' + MOTIVO]);
     assert.deepEqual((await linhas(env, 'autorizacoes_equipa', A.id)).map((x) => x.id), [recente.id]);
     assert.deepEqual((await linhas(env, 'vistas_equipa', A.id)).map((x) => x.id), [vr]);
   });

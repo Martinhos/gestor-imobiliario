@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 122,
+    data: '2026-12-17',
+    titulo: 'Os pedidos de ajuda',
+    seccoes: [
+      {
+        titulo: 'Pedidos de ajuda',
+        afeta: ['suporte'],
+        itens: [
+          'Quando a equipa pede para ver a tua conta num pedido de ajuda, diz para quê. O pedido aparece no sino, com o motivo, e abre-se no pedido, onde autorizas ou recusas.',
+          'A lista dos teus pedidos fica em dia sozinha: um pedido concluído aparece concluído quando voltas à Ajuda.',
+        ],
+      },
+    ],
+  },
+  {
     v: 121,
     data: '2026-12-17',
     titulo: 'O menu do Lab',

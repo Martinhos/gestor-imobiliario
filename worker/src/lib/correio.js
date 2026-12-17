@@ -579,13 +579,18 @@ export async function emailRespostaPedido(env, para, assunto, resposta, id) {
    conta só para ler), quanto tempo vale se a pessoa autorizar, que nada
    acontece sem a resposta dela, e o botão que abre esse pedido na app
    (?pedido=<id>, web/cloud/ajuda.js:ajPedidoDoEndereco), onde autoriza ou
-   recusa. O email não autoriza nada: não leva nenhuma ligação com poder.
+   recusa. Com o motivo que a equipa escreveu ao pedir (KAN-527-7), logo a
+   seguir ao número: «A equipa quer ver a tua conta para: …», escapado como
+   o resto. O email não autoriza nada: não leva nenhuma ligação com poder.
    Recebe: env — o ambiente do worker (dá o endereço da app); id — o id do
-   pedido; assunto — o assunto que a pessoa escreveu.
+   pedido; assunto — o assunto que a pessoa escreveu; motivo (opcional) — o
+   da equipa.
    Devolve: { assunto, html, texto } — o email pronto a enviar. */
-export function cartaPedidoVerConta(env, id, assunto) {
+export function cartaPedidoVerConta(env, id, assunto, motivo) {
   const num = numeroPedido(id);
   const pedido = String(assunto || '').trim();
+  const porque = String(motivo || '').trim().replace(/\s+/g, ' ');
+  const paraQue = porque ? 'A equipa quer ver a tua conta para: ' + porque : '';
   const ligacao = enderecoDaApp(env) + '/?pedido=' + encodeURIComponent(String(id || ''));
   const titulo = 'A equipa pede para ver a tua conta';
   const referencia = [num, pedido].filter(Boolean).join(' · ');
@@ -597,12 +602,13 @@ export function cartaPedidoVerConta(env, id, assunto) {
   const oAssunto = titulo + ' ' + num;
   return {
     assunto: oAssunto,
-    texto: textoDoEmail([titulo, referencia, oQue, prazo, onde, nunca, 'Ver o pedido: ' + ligacao, RODAPE_PEDIDO]),
+    texto: textoDoEmail([titulo, referencia, paraQue, oQue, prazo, onde, nunca, 'Ver o pedido: ' + ligacao, RODAPE_PEDIDO]),
     html: molde({
       assunto: oAssunto,
       titulo,
       blocos: [
         referencia && paragrafo(escaparHtml(referencia), 'sub num'),
+        paraQue && paragrafo(escaparHtml(paraQue)),
         paragrafo(escaparHtml(oQue)),
         paragrafo(escaparHtml(prazo)),
         paragrafo(escaparHtml(onde)),
@@ -617,10 +623,10 @@ export function cartaPedidoVerConta(env, id, assunto) {
 // O pedido da equipa para ver a conta (a cartaPedidoVerConta), enviado do
 // support@ para a pessoa poder responder na mesma conversa.
 // Recebe: env — o ambiente do worker; para — o email da pessoa; id — o id do
-// pedido; assunto — o assunto do pedido.
+// pedido; assunto — o assunto do pedido; motivo (opcional) — o da equipa.
 // Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
-export async function emailPedidoVerConta(env, para, id, assunto) {
-  const c = cartaPedidoVerConta(env, id, assunto);
+export async function emailPedidoVerConta(env, para, id, assunto, motivo) {
+  const c = cartaPedidoVerConta(env, id, assunto, motivo);
   return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 

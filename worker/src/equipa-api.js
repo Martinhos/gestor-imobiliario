@@ -24,7 +24,7 @@ import { chaveDe, estadoDoPedido, cartaoDoPedido } from './lib/kanban.js';
 import { origemDaApp } from './lib/endereco-unico.js';
 import {
   autorizacaoAtiva, autorizacoesAtivas, abrirVista, desfazerVista, vistasDe, prepararBilhete, pedirAutorizacao, autorizacaoDoPedido,
-  fecharVistasDoPedido, podarAutorizacoes, DURACAO_VISTA_MS,
+  fecharVistasDoPedido, podarAutorizacoes, DURACAO_VISTA_MS, MOTIVO_MIN, MOTIVO_MAX,
 } from './lib/autorizacao-equipa.js';
 import { sha256hex, randomToken } from './auth.js';
 import { BILHETE_MS, fecharVencidasComRasto, fecharVistasDaContaComRasto, papelQueAbre, auditarSaidas } from './lib/sessao-leitura.js';
@@ -53,13 +53,13 @@ function papelQueVe(env, eu) {
    quando não pode. As vistas cujo fim passou fecham antes com a hora certa.
    Recebe: env; eu — a sessão de equipa; f — a ficha (ficha360).
    Devolve: promessa de { autorizacoes: [{ pedidoId, assunto, criadaAt,
-   expiraAt }], autorizacao: a primeira delas ou null, vistas: [...vistasDe
+   expiraAt, motivo (o do pedido; '' numa de antes da 0044) }], autorizacao: a primeira delas ou null, vistas: [...vistasDe
    com o motivo], pode: boolean, porque: texto }. */
 async function leituraDaFicha(env, eu, f) {
   const t = now();
   await fecharVencidasComRasto(env, t, f.id);
   const as = (await autorizacoesAtivas(env, f.id, t))
-    .map((a) => ({ pedidoId: a.pedidoId, assunto: a.assunto, criadaAt: a.criadaAt, expiraAt: a.expiraAt }));
+    .map((a) => ({ pedidoId: a.pedidoId, assunto: a.assunto, criadaAt: a.criadaAt, expiraAt: a.expiraAt, motivo: a.motivo }));
   const vistas = await vistasDe(env, f.id, { comMotivo: true });
   let porque = '';
   if (!papelQueVe(env, eu)) porque = 'Só o suporte e o master abrem a conta de uma pessoa.';
@@ -77,7 +77,7 @@ async function leituraDaFicha(env, eu, f) {
    quem — a ficha de quem o escreveu (ficha()).
    Devolve: promessa de { estado ('nenhum', 'pedida', 'em-vigor', 'recusada',
    'acabou'), pedidaAt, pedidaNome, aceiteAt, expiraAt, fimAt, fimMotivo,
-   pode, porque, podeVer }. */
+   motivo (o da equipa, ao pedir), pode, porque, podeVer }. */
 async function contaDoPedido(env, eu, t, quem) {
   const e = (await autorizacaoDoPedido(env, t.id, now())) || { estado: 'nenhum' };
   let porque = '';
@@ -87,23 +87,91 @@ async function contaDoPedido(env, eu, t, quem) {
   else if (t.status === 'concluido') porque = 'O pedido está concluído: a autorização só vale num pedido aberto.';
   else if (e.estado === 'pedida') porque = 'Já pediste: estamos à espera da resposta da pessoa.';
   else if (e.estado === 'em-vigor') porque = 'A pessoa já autorizou neste pedido.';
-  return Object.assign({ pedidaAt: null, pedidaNome: '', aceiteAt: null, expiraAt: null, fimAt: null, fimMotivo: null }, e, {
+  else {
+    // o caminho do pedido: só se pede num pedido tomado e aceite
+    const fora = foraDeOrdem(t, eu, 'pedir-conta');
+    if (fora) porque = fora.erro;
+  }
+  return Object.assign({ pedidaAt: null, pedidaNome: '', aceiteAt: null, expiraAt: null, fimAt: null, fimMotivo: null, motivo: '' }, e, {
     pode: !porque, porque, podeVer: e.estado === 'em-vigor' && !!papelQueVe(env, eu),
   });
 }
 
-/* A pessoa fica a saber por email que a equipa pede para ver a conta num
-   pedido dela (correio.js:cartaPedidoVerConta). Uma conta apagada não recebe
-   nada.
+/* A notificação do telemóvel do pedido da equipa para ver a conta (KAN-527-6),
+   para o lib/push.js:notificar. O título e o texto são fixos e por tu: o
+   assunto do pedido é texto da pessoa e o motivo é texto da equipa, e nenhum
+   dos dois vai para o ecrã bloqueado. A ligação é a do sino e do email: abre
+   a Ajuda nesse pedido (web/cloud/ajuda.js:ajPedidoDoEndereco), onde estão o
+   Autorizar e o Recusar.
+   Recebe: t — o pedido (a linha de tickets; usa o id).
+   Devolve: { tipo, titulo, texto, ligacao }. */
+export function notificacaoDoPedidoDeConta(t) {
+  return {
+    tipo: 'equipa.pedir',
+    titulo: 'A equipa pede para ver a tua conta',
+    texto: 'Num pedido de ajuda teu. Lê o motivo e autoriza ou recusa na app.',
+    ligacao: '/?pedido=' + encodeURIComponent(String((t && t.id) || '')),
+  };
+}
+
+/* A pessoa fica a saber que a equipa pede para ver a conta num pedido dela:
+   por email (correio.js:cartaPedidoVerConta), com o motivo, e no sino da app
+   (que o lê do GET /api/conta/autorizacao-equipa). Uma conta apagada não
+   recebe nada. A notificação do telemóvel é a notificacaoDoPedidoDeConta,
+   pelo lib/push.js:notificar, no fim desta função.
    Recebe: env; ctx — o contexto de execução (o envio vai no waitUntil,
-   quando há); t — o pedido (a linha de tickets).
+   quando há); t — o pedido (a linha de tickets); motivo — o da equipa.
    Devolve: promessa de nada — o envio fica a correr ou feito. */
-async function avisarPedidoDeConta(env, ctx, t) {
+async function avisarPedidoDeConta(env, ctx, t, motivo) {
   const dono = await env.DB.prepare('SELECT email FROM users WHERE id = ? AND deleted_at IS NULL').bind(t.user_id).first();
   if (!dono || !dono.email) return;
   const { emailPedidoVerConta } = await import('./lib/correio.js');
-  const envio = emailPedidoVerConta(env, dono.email, t.id, t.subject);
+  const envio = emailPedidoVerConta(env, dono.email, t.id, t.subject, motivo);
   if (ctx && ctx.waitUntil) ctx.waitUntil(envio); else await envio;
+  // a notificação do telemóvel: notificar(env, ctx, t.user_id, notificacaoDoPedidoDeConta(t)), do lib/push.js
+}
+
+/* O caminho de um pedido de uma pessoa (category 'user'; a decisão do
+   Martinho de 2026-12-17: «O primeiro passo de um pedido deve ser tomá-lo.
+   Depois aceito ou recuso. Depois posso, ou não, pedir para ver a app e só no
+   final concluo o pedido»): Tomar → Aceitar ou Recusar → (Pedir para ver a
+   conta) → Concluir. As notas internas, o tomar e o largar, o reabrir e a
+   categoria não contam. Por tomar, nada se decide nem se responde; só quem o
+   tomou aceita ou recusa; tomado e por decidir, pode-se responder (para
+   perguntar o que falta para decidir), mas não concluir nem pedir para ver a
+   conta; um concluído reabre-se antes de se responder. Os erros e os tickets
+   de segurança seguem as regras deles. Quem grava repete a condição no UPDATE,
+   como o atribuir: a leitura e a escrita não se separam.
+   Recebe: t — o pedido (a linha de tickets); eu — a sessão de equipa; acao —
+   'aceitar', 'recusar', 'responder', 'fechar' ou 'pedir-conta' (as outras
+   passam).
+   Devolve: null quando a ação está na ordem, ou { status, erro } (a frase do
+   porquê) quando não está. */
+export function foraDeOrdem(t, eu, acao) {
+  if (!t || t.category !== 'user') return null;
+  if (['aceitar', 'recusar', 'responder', 'fechar', 'pedir-conta'].indexOf(acao) < 0) return null;
+  if (t.status === 'concluido') {
+    // aceitar e recusar um concluído têm as frases deles, mais abaixo
+    return acao === 'aceitar' || acao === 'recusar' ? null : { status: 409, erro: 'O pedido está concluído: reabre-o primeiro.' };
+  }
+  if (t.assignee == null || t.assignee === '') return { status: 409, erro: 'Toma o pedido primeiro.' };
+  if ((acao === 'aceitar' || acao === 'recusar') && t.assignee !== ((eu && eu.discordId) || '?')) {
+    return { status: 409, erro: 'Só quem tomou o pedido decide: ' + (t.assignee_nome || 'outra pessoa da equipa') + '.' };
+  }
+  if (t.accepted_at == null && acao === 'fechar') {
+    return { status: 409, erro: 'Aceita o pedido antes de o concluir. Se não o vais fazer, recusa-o, com a justificação para a pessoa.' };
+  }
+  if (t.accepted_at == null && acao === 'pedir-conta') return { status: 409, erro: 'Aceita o pedido antes de pedir para ver a conta.' };
+  return null;
+}
+
+/* A condição SQL de foraDeOrdem para quem grava, para a leitura e a escrita
+   não se separarem (a guarda da corrida do atribuir): por concluir e tomado;
+   a concluir, também aceite. Só nos pedidos das pessoas.
+   Recebe: acao — 'responder' ou 'fechar'.
+   Devolve: o texto da condição, com os nomes das colunas de tickets. */
+function condicaoDaOrdem(acao) {
+  return "status <> 'concluido' AND assignee IS NOT NULL AND assignee <> ''" + (acao === 'fechar' ? ' AND accepted_at IS NOT NULL' : '');
 }
 
 // Corta a `n` caracteres com reticências — para os resumos que vão para o rasto.
@@ -525,11 +593,14 @@ export async function rotasEquipaApi(c) {
 
   /* ---- pedir à pessoa para ver a conta, num pedido dela (KAN-528) ----
      Só o suporte e o master (no dev, só o master), só num pedido de uma
-     pessoa por concluir, de uma conta nem apagada nem suspensa, e sem outro
-     pedido à espera ou autorização em vigor nesse pedido. A auditoria
-     primeiro (só o id do pedido: o assunto é texto da pessoa), depois o
-     travão por conta (autzp:), depois o pedido e o email. A pessoa autoriza
-     ou recusa no próprio pedido, na app (rotas/autorizacao.js). */
+     pessoa por concluir, tomado e aceite (foraDeOrdem), de uma conta nem
+     apagada nem suspensa, e sem outro pedido à espera ou autorização em vigor
+     nesse pedido, com o motivo (5 a 300 caracteres, KAN-527-7), que a pessoa
+     lê no pedido e no email antes de autorizar. A auditoria primeiro (o id do
+     pedido e o motivo, que é texto da equipa; o assunto é texto da pessoa e
+     não entra), depois o travão por conta (autzp:), depois o pedido e o
+     email. A pessoa autoriza ou recusa no próprio pedido, na app
+     (rotas/autorizacao.js). */
   const mPedirConta = /^\/api\/equipa\/pedidos\/([^/]+)\/pedir-conta$/.exec(path);
   if (mPedirConta && method === 'POST') {
     const id = decodeURIComponent(mPedirConta[1]);
@@ -543,19 +614,27 @@ export async function rotasEquipaApi(c) {
     const quem = await ficha(env, t.user_id);
     const antes = await contaDoPedido(env, eu, t, quem);
     if (!antes.pode) return err(409, antes.porque);
+    const b = await body(request);
+    const motivo = String((b && b.motivo) || '').trim().replace(/\s+/g, ' ').slice(0, MOTIVO_MAX);
+    if (motivo.length < MOTIVO_MIN) return err(400, 'Escreve o motivo, com ' + MOTIVO_MIN + ' caracteres ou mais: a pessoa lê-o antes de autorizar.');
     const agora = now();
     // a auditoria antes do travão: uma tentativa recusada também deixa quem
     // tentou (a revisão de segurança, A2)
-    if (!(await auditar(env, eu, 'conta.pedir', t.user_id, 'pedido ' + id))) {
+    if (!(await auditar(env, eu, 'conta.pedir', t.user_id, 'pedido ' + id + ' · ' + motivo))) {
       return err(500, 'A auditoria não está a escrever: sem rasto não se pede nada.');
     }
     if (!(await rateLimit(env, 'autzp:' + t.user_id, PEDIDOS_DE_CONTA, JANELA_PEDIDOS_DE_CONTA_S))) {
       return err(429, 'Já se pediu para ver esta conta ' + PEDIDOS_DE_CONTA + ' vezes nas últimas 24 horas. Espera pela resposta da pessoa, ou fala com ela no pedido.');
     }
     await podarAutorizacoes(env, agora, t.user_id);
-    const nova = await pedirAutorizacao(env, { userId: t.user_id, pedidoId: id, quem: eu.discordId, nome: eu.nome, agora });
-    if (!nova) return err(409, 'Já há um pedido à espera ou uma autorização em vigor neste pedido.');
-    await avisarPedidoDeConta(env, ctx, t);
+    const nova = await pedirAutorizacao(env, { userId: t.user_id, pedidoId: id, quem: eu.discordId, nome: eu.nome, motivo, agora });
+    if (!nova) {
+      // o pedido mudou entre a leitura e a escrita: diz-se o que mudou
+      const t2 = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
+      const depois = t2 ? await contaDoPedido(env, eu, t2, quem) : null;
+      return err(409, (depois && depois.porque) || 'Já há um pedido à espera ou uma autorização em vigor neste pedido.');
+    }
+    await avisarPedidoDeConta(env, ctx, t, motivo);
     return json({ conta: await contaDoPedido(env, eu, t, quem) }, 201);
   }
 
@@ -567,6 +646,18 @@ export async function rotasEquipaApi(c) {
     const t = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
     if (!t) return err(404, 'Pedido não encontrado.');
     if (cats.indexOf(t.category) < 0) return err(403, 'Esse pedido é de outro papel.');
+    // o caminho de um pedido de uma pessoa: tomar, decidir, e só depois o resto
+    const fora = foraDeOrdem(t, eu, acao);
+    if (fora) return err(fora.status, fora.erro);
+    const euId = eu.discordId || '?';
+    /* Quando o UPDATE guardado não muda nada, o pedido mudou entre a leitura
+       e a escrita: lê-se de novo e diz-se porquê (a frase do caminho), ou a
+       frase dada. */
+    const mudouEntretanto = async (outra) => {
+      const t2 = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
+      const f2 = foraDeOrdem(t2, eu, acao);
+      return err(409, f2 ? f2.erro : outra);
+    };
 
     const b = await body(request);
     const texto = String((b && b.texto) || '').trim().slice(0, 2000);
@@ -645,13 +736,16 @@ export async function rotasEquipaApi(c) {
          aceitar com alterações, que mandam mais do que o pedido), também como
          nota interna no fio. Como no atribuir, o UPDATE exige o estado
          que se leu: dois a carregar ao mesmo tempo não ficam ambos
-         registados, e um pedido recusado ou concluído não se aceita. */
+         registados, e um pedido recusado ou concluído, ou que entretanto
+         deixou de ser de quem aceita, não se aceita. Aceite, a pessoa vê-o
+         «Em resolução» (rotas/tickets.js:estadoParaAPessoa). */
       if (t.category !== 'user') return err(400, 'Só os pedidos das pessoas se aceitam: os erros não passam por aqui.');
       const r = await env.DB.prepare(
         `UPDATE tickets SET accepted_at = ?, accepted_by = ?, accepted_by_nome = ?, accepted_changes = ?, updated_at = ?
-          WHERE id = ? AND accepted_at IS NULL AND refused_at IS NULL AND status <> 'concluido'`
-      ).bind(agora, eu.discordId || '?', eu.nome || '', texto || null, agora, id).run();
+          WHERE id = ? AND accepted_at IS NULL AND refused_at IS NULL AND status <> 'concluido' AND assignee = ?`
+      ).bind(agora, euId, eu.nome || '', texto || null, agora, id, euId).run();
       if (!r.meta || r.meta.changes !== 1) {
+        if (t.accepted_at == null && t.refused_at == null && t.status !== 'concluido') return mudouEntretanto('Este pedido mudou entretanto: abre-o de novo.');
         return err(409, t.accepted_at ? 'Este pedido já foi aceite' + (t.accepted_by_nome ? ' por ' + t.accepted_by_nome : '') + '.'
           : t.refused_at ? 'Este pedido foi recusado' + (t.refused_by_nome ? ' por ' + t.refused_by_nome : '') + '.'
             : 'Um pedido concluído não se aceita: reabre-o primeiro.');
@@ -671,17 +765,20 @@ export async function rotasEquipaApi(c) {
       if (!texto) return err(400, 'Escreve porque é recusado: a pessoa recebe a justificação.');
       if (t.status === 'concluido') return err(409, 'Este pedido já está concluído.');
       const [, up] = await env.DB.batch([
+        // só quem o tomou recusa, e a mensagem e o UPDATE voltam a exigi-lo (a guarda da corrida)
         env.DB.prepare(
-          'INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-        ).bind(crypto.randomUUID(), id, 'resposta', texto, eu.discordId || '?', eu.nome || '', eu.papel || '', agora),
+          `INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ? AND status <> 'concluido' AND assignee = ?)`
+        ).bind(crypto.randomUUID(), id, 'resposta', texto, euId, eu.nome || '', eu.papel || '', agora, id, euId),
         env.DB.prepare(
           `UPDATE tickets SET status = 'concluido', reply = ?, refused_at = ?, refused_by = ?, refused_by_nome = ?,
                   accepted_at = NULL, accepted_by = NULL, accepted_by_nome = NULL, accepted_changes = NULL,
                   draft_reply = NULL, draft_at = NULL, updated_at = ?
-            WHERE id = ? AND status <> 'concluido'`
-        ).bind(texto, agora, eu.discordId || '?', eu.nome || '', agora, id),
+            WHERE id = ? AND status <> 'concluido' AND assignee = ?`
+        ).bind(texto, agora, euId, eu.nome || '', agora, id, euId),
       ]);
-      if (!up || !up.meta || up.meta.changes !== 1) return err(409, 'Este pedido já está concluído.');
+      // < 1 e não !== 1: na D1 o changes conta também as linhas do gatilho da 0043 (autorizacao_fim_do_pedido)
+      if (!up || !up.meta || !(up.meta.changes >= 1)) return mudouEntretanto('Este pedido já está concluído.');
       await auditar(env, eu, 'pedido.recusar', id, cortar(texto, 120));
       await avisarDono(env, ctx, t, texto);
     } else if (acao === 'categoria') {
@@ -715,21 +812,37 @@ export async function rotasEquipaApi(c) {
       }
       /* Numa só transação: com dois statements soltos, um erro entre eles
          deixava o fio e a coluna reply a contarem histórias diferentes —
-         e o retry de quem viu o 500 duplicava a mensagem no fio. */
+         e o retry de quem viu o 500 duplicava a mensagem no fio.
+         Num pedido de uma pessoa, responder e concluir seguem o caminho
+         (foraDeOrdem), e a mensagem e o UPDATE repetem a condição: o pedido
+         não muda entre a leitura e a escrita. Responder antes de decidir (para
+         perguntar o que falta) não o passa a «Em resolução»: a decisão ainda
+         não foi tomada. */
+      const guarda = t.category === 'user' && acao !== 'reabrir' ? ' AND ' + condicaoDaOrdem(acao) : '';
+      const novoEstado = guarda && acao === 'responder' ? "CASE WHEN accepted_at IS NOT NULL THEN 'resolucao' ELSE status END" : '?';
       const ops = [];
       if (texto) {
         ops.push(env.DB.prepare(
-          'INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-        ).bind(crypto.randomUUID(), id, 'resposta', texto, eu.discordId || '?', eu.nome || '', eu.papel || '', agora));
+          `INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ?${guarda})`
+        ).bind(crypto.randomUUID(), id, 'resposta', texto, euId, eu.nome || '', eu.papel || '', agora, id));
       }
-      ops.push(env.DB.prepare(
-        `UPDATE tickets SET status = ?, reply = COALESCE(?, reply), updated_at = ?,
+      const up = env.DB.prepare(
+        `UPDATE tickets SET status = ${novoEstado}, reply = COALESCE(?, reply), updated_at = ?,
                 draft_reply = CASE WHEN ? IS NULL THEN draft_reply END,
                 draft_at = CASE WHEN ? IS NULL THEN draft_at END
                 ${acao === 'reabrir' ? ', refused_at = NULL, refused_by = NULL, refused_by_nome = NULL' : ''}
-          WHERE id = ?`
-      ).bind(estado, texto || null, agora, texto || null, texto || null, id));
-      await env.DB.batch(ops);
+          WHERE id = ?${guarda}`
+      );
+      ops.push(novoEstado === '?' ? up.bind(estado, texto || null, agora, texto || null, texto || null, id)
+        : up.bind(texto || null, agora, texto || null, texto || null, id));
+      const rs = await env.DB.batch(ops);
+      const feito = rs[rs.length - 1];
+      /* o UPDATE guardado não mudou o pedido: mudou entre a leitura e a
+         escrita. Mede-se «nenhuma linha» e não «uma linha»: na D1, concluir
+         um pedido com uma autorização aberta conta também a linha que o
+         gatilho da 0043 (autorizacao_fim_do_pedido) muda. */
+      if (guarda && (!feito || !feito.meta || !(feito.meta.changes >= 1))) return mudouEntretanto('Este pedido mudou entretanto: abre-o de novo.');
       await auditar(env, eu, 'pedido.' + acao, id, texto ? cortar(texto, 120) : null);
       // a pessoa fica a saber por email que houve resposta (só nos pedidos de pessoas)
       if (texto) await avisarDono(env, ctx, t, texto);
@@ -872,8 +985,7 @@ export async function rotasEquipaApi(c) {
     const papel = papelQueVe(env, eu);
     if (!papel) return err(403, 'Ver a conta é só do suporte e do master.');
     const b = await body(request);
-    const motivo = String((b && b.motivo) || '').trim().slice(0, 300);
-    if (motivo.length < 5) return err(400, 'Escreve o motivo, com 5 caracteres ou mais: fica no rasto.');
+    const motivoDado = String((b && b.motivo) || '').trim().slice(0, MOTIVO_MAX);
     const u = await env.DB.prepare('SELECT id, name, deleted_at, suspended_at FROM users WHERE id = ?').bind(id).first();
     if (!u) return err(404, 'Conta não encontrada.');
     if (u.deleted_at) return err(409, 'Essa conta foi apagada; já não há o que ver.');
@@ -893,13 +1005,19 @@ export async function rotasEquipaApi(c) {
       aut = todas[0] || null;
     }
     if (!aut) return err(409, 'A pessoa não autorizou a equipa a ver a conta neste pedido, ou a autorização acabou.');
-    /* A vista e a linha conta.ver: a linha leva só o id da vista e o do
-       pedido. O motivo fica na vista (vistas_equipa), que sai com a conta e
-       um ano depois, como a Política promete; o assunto do pedido é texto da
-       pessoa e não se copia. Sem a linha, a vista desfaz-se e nada abre. */
+    /* O motivo é o do pedido para ver a conta, o que a pessoa leu antes de
+       autorizar (KAN-527-7): com ele, o que vier no corpo não conta. Só uma
+       autorização pedida antes da 0044, sem motivo, o pede aqui. */
+    const motivo = aut.motivo || motivoDado;
+    if (motivo.length < MOTIVO_MIN) return err(400, 'Escreve o motivo, com ' + MOTIVO_MIN + ' caracteres ou mais: fica no rasto.');
+    /* A vista e a linha conta.ver: a linha leva o id da vista, o do pedido e
+       o motivo (texto da equipa), e sai com a conta e um ano depois, como a
+       Política promete (podarAutorizacoes, apagarAutorizacoesDaConta); o
+       assunto do pedido é texto da pessoa e não se copia. Sem a linha, a
+       vista desfaz-se e nada abre. */
     const vistaId = await abrirVista(env, { userId: id, autorizacaoId: aut.id, quem: eu.discordId, nome: eu.nome, papel, motivo, agora: t });
     if (!vistaId) return err(409, 'A autorização acabou entretanto.');
-    if (!(await auditar(env, eu, 'conta.ver', id, 'vista ' + vistaId + ' · pedido ' + aut.pedidoId))) {
+    if (!(await auditar(env, eu, 'conta.ver', id, 'vista ' + vistaId + ' · pedido ' + aut.pedidoId + ' · ' + motivo))) {
       await desfazerVista(env, vistaId);
       return err(500, 'A auditoria não está a escrever: sem rasto não se abre a conta.');
     }

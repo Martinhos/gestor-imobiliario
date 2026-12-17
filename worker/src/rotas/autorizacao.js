@@ -10,6 +10,7 @@ import { json, err, body, now } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
 import { aceitarAutorizacao, recusarAutorizacao, removerAutorizacao, estadosDaConta, vistasDe } from '../lib/autorizacao-equipa.js';
 import { auditarSaidas, fecharVencidasComRasto } from '../lib/sessao-leitura.js';
+import { marcaDosPedidos } from './tickets.js';
 
 // o caminho das rotas; o de cada pedido leva o id dele a seguir
 const CAMINHO = '/api/conta/autorizacao-equipa';
@@ -18,7 +19,11 @@ const CAMINHO = '/api/conta/autorizacao-equipa';
    qual; o id no caminho é o de um pedido, e só conta se for dela, por isso
    nunca se lê nem se muda a de outra conta). Cada uma tem o seu travão por
    conta: as leituras (autzl:) e as escritas (autz:).
-   · GET /api/conta/autorizacao-equipa — o estado de cada pedido e as vistas;
+   · GET /api/conta/autorizacao-equipa — o estado de cada pedido (com o
+     motivo da equipa e o assunto), as vistas e a marca dos pedidos: a app
+     pede-o ao abrir e ao voltar, para o sino saber dos pedidos da equipa
+     sem abrir a Ajuda (KAN-527-6) e para a lista dos pedidos se reler
+     quando eles mudaram (KAN-545);
    · POST /api/conta/autorizacao-equipa/<pedido> { resposta: 'autorizar' |
      'recusar' } — a resposta ao pedido da equipa nesse pedido;
    · DELETE /api/conta/autorizacao-equipa/<pedido> — remove a autorização
@@ -82,16 +87,19 @@ export async function rotasAutorizacao(c) {
 }
 
 /* O que a pessoa vê: o estado do pedido de autorização de cada pedido dela
-   (à espera, em vigor até quando, recusado, acabou) e as vistas da equipa,
-   cada uma com o nome de quem viu e a hora — sem o motivo, que é da equipa,
-   e sem o id de quem viu.
+   (à espera, em vigor até quando, recusado, acabou), com o motivo que a
+   equipa escreveu ao pedir (ela lê-o antes de autorizar, KAN-527-7) e o
+   assunto do pedido (o sino diz qual), as vistas da equipa, cada uma com o
+   nome de quem viu e a hora — sem o motivo de cada vista e sem o id de quem
+   viu —, e a marca dos pedidos (tickets.js:marcaDosPedidos).
    Recebe: env; uid — o id da conta; t — o instante em ms.
    Devolve: promessa de { pedidos: { <pedidoId>: { estado, pedidaAt,
-   aceiteAt, expiraAt, fimAt } }, vistas: [{ nome, inicioAt, fimAt }] }. */
+   aceiteAt, expiraAt, fimAt, motivo, assunto } }, vistas: [{ nome, inicioAt,
+   fimAt }], marca }. */
 async function estadoDe(env, uid, t) {
   // uma vista cujo fim já passou não aparece aberta: fecha com a hora certa (KAN-527)
   await fecharVencidasComRasto(env, t, uid);
   const pedidos = await estadosDaConta(env, uid, t);
   const vistas = (await vistasDe(env, uid)).map((v) => ({ nome: v.nome, inicioAt: v.inicioAt, fimAt: v.fimAt }));
-  return { pedidos, vistas };
+  return { pedidos, vistas, marca: await marcaDosPedidos(env, uid) };
 }

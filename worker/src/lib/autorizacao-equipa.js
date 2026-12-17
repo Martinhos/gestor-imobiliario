@@ -19,6 +19,10 @@
 //   fecho (o gatilho autorizacao_fim_do_pedido da migração 0043), e reabri-lo
 //   não a traz de volta;
 // · remover fecha a autorização e as vistas abertas dela no mesmo instante;
+// · a equipa só pede num pedido que alguém tomou e aceitou (o caminho de um
+//   pedido: Tomar → Aceitar ou Recusar → Pedir para ver a conta → Concluir,
+//   decisão do Martinho de 2026-12-17), e pede com um motivo (5 a 300
+//   caracteres, migração 0044), que a pessoa lê antes de autorizar;
 // · o motivo de uma vista é da equipa: vistasDe só o traz a pedido.
 
 import { now } from './http.js';
@@ -55,54 +59,65 @@ const instante = (agora) => (agora == null ? now() : Number(agora));
    Recebe: env — o ambiente do worker (env.DB); userId — o id da conta;
    agora (opcional) — o instante em ms (Date.now() por omissão); pedidoId
    (opcional) — só a desse pedido.
-   Devolve: promessa de { id, pedidoId, criadaAt, expiraAt } (criadaAt: quando
-   a pessoa autorizou) ou de null, sem nenhuma. */
+   Devolve: promessa de { id, pedidoId, criadaAt, expiraAt, motivo } (criadaAt:
+   quando a pessoa autorizou; motivo: o que a equipa escreveu ao pedir, '' numa
+   de antes da 0044) ou de null, sem nenhuma. */
 export async function autorizacaoAtiva(env, userId, agora, pedidoId) {
   const t = instante(agora);
   const doPedido = pedidoId == null ? '' : ' AND a.pedido_id = ?3';
   const s = env.DB.prepare(
-    `SELECT a.id, a.pedido_id, a.aceite_at, a.expira_at FROM autorizacoes_equipa a JOIN tickets t ON t.id = a.pedido_id
+    `SELECT a.id, a.pedido_id, a.aceite_at, a.expira_at, a.motivo FROM autorizacoes_equipa a JOIN tickets t ON t.id = a.pedido_id
       WHERE a.user_id = ?1 AND ${EM_VIGOR}${doPedido}
       ORDER BY a.expira_at DESC LIMIT 1`
   );
   const r = await (pedidoId == null ? s.bind(String(userId), t) : s.bind(String(userId), t, String(pedidoId))).first();
-  return r ? { id: r.id, pedidoId: r.pedido_id, criadaAt: r.aceite_at, expiraAt: r.expira_at } : null;
+  return r ? { id: r.id, pedidoId: r.pedido_id, criadaAt: r.aceite_at, expiraAt: r.expira_at, motivo: r.motivo || '' } : null;
 }
 
 /* As autorizações em vigor de uma conta, uma por pedido, com o assunto de
-   cada pedido (a ficha do back office pergunta qual).
+   cada pedido (a ficha do back office pergunta qual) e o motivo com que a
+   equipa pediu (sem ele, o «Ver a conta» pede-o).
    Recebe: env; userId — o id da conta; agora (opcional) — ms.
-   Devolve: promessa de [{ id, pedidoId, assunto, criadaAt, expiraAt }], a que
-   vale até mais tarde primeiro. */
+   Devolve: promessa de [{ id, pedidoId, assunto, criadaAt, expiraAt, motivo }],
+   a que vale até mais tarde primeiro. */
 export async function autorizacoesAtivas(env, userId, agora) {
   const rs = (await env.DB.prepare(
-    `SELECT a.id, a.pedido_id, a.aceite_at, a.expira_at, t.subject FROM autorizacoes_equipa a JOIN tickets t ON t.id = a.pedido_id
+    `SELECT a.id, a.pedido_id, a.aceite_at, a.expira_at, a.motivo, t.subject FROM autorizacoes_equipa a JOIN tickets t ON t.id = a.pedido_id
       WHERE a.user_id = ?1 AND ${EM_VIGOR}
       ORDER BY a.expira_at DESC LIMIT 20`
   ).bind(String(userId), instante(agora)).all()).results || [];
-  return rs.map((r) => ({ id: r.id, pedidoId: r.pedido_id, assunto: r.subject || '', criadaAt: r.aceite_at, expiraAt: r.expira_at }));
+  return rs.map((r) => ({ id: r.id, pedidoId: r.pedido_id, assunto: r.subject || '', criadaAt: r.aceite_at, expiraAt: r.expira_at, motivo: r.motivo || '' }));
 }
 
+// o motivo de um pedido para ver a conta: de 5 a 300 caracteres, como nas ações de conta
+export const MOTIVO_MIN = 5;
+export const MOTIVO_MAX = 300;
+
 /* A equipa pede para ver a conta num pedido: nasce à espera da pessoa, por
-   PRAZO_MS. Num só statement, para dois pedidos ao mesmo tempo não nascerem
-   dois: só num pedido de ajuda da pessoa, por concluir, e sem outra à espera
-   ou em vigor nesse pedido. Quem chama confere o papel, a conta e o travão.
+   PRAZO_MS, com o motivo. Num só statement, para dois pedidos ao mesmo tempo
+   não nascerem dois e o pedido não mudar entre a leitura e a escrita: só num
+   pedido de ajuda da pessoa, por concluir, tomado e aceite (sem recusa), e
+   sem outra à espera ou em vigor nesse pedido. Quem chama confere o papel, a
+   conta, o motivo e o travão.
    Recebe: env; o — { userId, pedidoId, quem (o id de equipa de quem pede),
-   nome (o nome dele), agora (opcional, ms) }.
-   Devolve: promessa de { id, pedidoId, pedidaAt, expiraAt }, ou de null
-   quando não pode nascer. */
+   nome (o nome dele), motivo (o texto da equipa, cortado a MOTIVO_MAX), agora
+   (opcional, ms) }.
+   Devolve: promessa de { id, pedidoId, pedidaAt, expiraAt, motivo }, ou de
+   null quando não pode nascer. */
 export async function pedirAutorizacao(env, o) {
   const t = instante(o.agora);
   const id = crypto.randomUUID();
   const uid = String(o.userId), pid = String(o.pedidoId);
+  const motivo = String(o.motivo || '').trim().slice(0, MOTIVO_MAX);
   const r = await env.DB.prepare(
-    `INSERT INTO autorizacoes_equipa (id, user_id, created_at, expira_at, removida_at, pedido_id, pedida_por, pedida_nome, aceite_at, fim_motivo)
-     SELECT ?1, ?2, ?3, ?4, NULL, ?5, ?6, ?7, NULL, NULL
-      WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ?5 AND user_id = ?2 AND category = 'user' AND status <> 'concluido')
+    `INSERT INTO autorizacoes_equipa (id, user_id, created_at, expira_at, removida_at, pedido_id, pedida_por, pedida_nome, aceite_at, fim_motivo, motivo)
+     SELECT ?1, ?2, ?3, ?4, NULL, ?5, ?6, ?7, NULL, NULL, ?8
+      WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ?5 AND user_id = ?2 AND category = 'user' AND status <> 'concluido'
+                       AND assignee IS NOT NULL AND accepted_at IS NOT NULL AND refused_at IS NULL)
         AND NOT EXISTS (SELECT 1 FROM autorizacoes_equipa WHERE pedido_id = ?5 AND removida_at IS NULL AND expira_at > ?3)`
-  ).bind(id, uid, t, t + PRAZO_MS, pid, String(o.quem || ''), String(o.nome || '').trim().slice(0, 80) || 'Equipa').run();
+  ).bind(id, uid, t, t + PRAZO_MS, pid, String(o.quem || ''), String(o.nome || '').trim().slice(0, 80) || 'Equipa', motivo || null).run();
   if (!(r && r.meta && r.meta.changes)) return null;
-  return { id, pedidoId: pid, pedidaAt: t, expiraAt: t + PRAZO_MS };
+  return { id, pedidoId: pid, pedidaAt: t, expiraAt: t + PRAZO_MS, motivo };
 }
 
 /* A pessoa autoriza, no pedido, o pedido da equipa que está à espera: passa
@@ -167,21 +182,22 @@ export async function removerAutorizacao(env, userId, pedidoId, agora) {
    'acabou' (removida, o pedido concluído, o prazo, ou uma geral de antes).
    Recebe: r — a linha (com o status do pedido em r.status, quando o há);
    t — o instante em ms.
-   Devolve: { estado, pedidaAt, aceiteAt, expiraAt, fimAt } — fimAt é quando
-   acabou (null enquanto vive). */
+   Devolve: { estado, pedidaAt, aceiteAt, expiraAt, fimAt, motivo } — fimAt é
+   quando acabou (null enquanto vive); motivo, o que a equipa escreveu ao pedir
+   ('' numa de antes da 0044). */
 function estadoDaLinha(r, t) {
   const viva = r.removida_at == null && r.expira_at > t && r.status !== 'concluido';
   let estado;
   if (viva) estado = r.aceite_at == null ? 'pedida' : 'em-vigor';
   else estado = r.fim_motivo === 'recusada' ? 'recusada' : 'acabou';
   const fim = viva ? null : (r.removida_at != null ? r.removida_at : Math.min(r.expira_at, t));
-  return { estado, pedidaAt: r.created_at, aceiteAt: r.aceite_at == null ? null : r.aceite_at, expiraAt: r.expira_at, fimAt: fim };
+  return { estado, pedidaAt: r.created_at, aceiteAt: r.aceite_at == null ? null : r.aceite_at, expiraAt: r.expira_at, fimAt: fim, motivo: r.motivo || '' };
 }
 
 /* O estado do pedido de autorização de um pedido, para a equipa (o bloco «A
    conta da pessoa» no pedido): o último, com quem pediu e porque acabou.
    Recebe: env; pedidoId; agora (opcional) — ms.
-   Devolve: promessa de { estado, pedidaAt, aceiteAt, expiraAt, fimAt,
+   Devolve: promessa de { estado, pedidaAt, aceiteAt, expiraAt, fimAt, motivo,
    pedidaNome, fimMotivo } ou de null, quando nunca se pediu. */
 export async function autorizacaoDoPedido(env, pedidoId, agora) {
   const r = await env.DB.prepare(
@@ -193,19 +209,23 @@ export async function autorizacaoDoPedido(env, pedidoId, agora) {
 }
 
 /* O estado de cada pedido de uma conta, para a pessoa: o último pedido de
-   autorização de cada um, sem o nome de quem pediu (a equipa fala como
-   equipa) nem o porquê interno.
+   autorização de cada um, com o motivo que a equipa escreveu ao pedir (a
+   pessoa lê-o antes de autorizar, KAN-527-7) e o assunto do pedido dela (o
+   sino diz qual, sem ir buscar a lista dos pedidos), sem o nome de quem pediu
+   (a equipa fala como equipa) nem o porquê interno do fim.
    Recebe: env; userId — a conta; agora (opcional) — ms.
    Devolve: promessa de { <pedidoId>: { estado, pedidaAt, aceiteAt, expiraAt,
-   fimAt } }. */
+   fimAt, motivo, assunto } }. */
 export async function estadosDaConta(env, userId, agora) {
   const t = instante(agora);
   const rs = (await env.DB.prepare(
-    `SELECT a.*, t.status FROM autorizacoes_equipa a JOIN tickets t ON t.id = a.pedido_id
+    `SELECT a.*, t.status, t.subject FROM autorizacoes_equipa a JOIN tickets t ON t.id = a.pedido_id
       WHERE a.user_id = ?1 AND t.user_id = ?1 ORDER BY a.created_at DESC, a.rowid DESC LIMIT 200`
   ).bind(String(userId)).all()).results || [];
   const porPedido = {};
-  for (const r of rs) if (!Object.prototype.hasOwnProperty.call(porPedido, r.pedido_id)) porPedido[r.pedido_id] = estadoDaLinha(r, t);
+  for (const r of rs) {
+    if (!Object.prototype.hasOwnProperty.call(porPedido, r.pedido_id)) porPedido[r.pedido_id] = Object.assign(estadoDaLinha(r, t), { assunto: r.subject || '' });
+  }
   return porPedido;
 }
 
@@ -493,9 +513,11 @@ export async function podarAutorizacoes(env, agora, userId) {
         AND alvo IN (SELECT user_id FROM vistas_equipa WHERE autorizacao_id IN (${velhas}))
         AND EXISTS (SELECT 1 FROM vistas_equipa v WHERE v.autorizacao_id IN (${velhas}) AND v.user_id = audit_log.alvo
           AND (' ' || COALESCE(audit_log.detalhe, '') || ' ') LIKE ('% vista ' || v.id || ' %'))`)),
+      // o detalhe é «pedido <id>» (antes da 0044) ou «pedido <id> · <motivo>»
       ligar(env.DB.prepare(`DELETE FROM audit_log WHERE acao = 'conta.pedir' AND at < ?1${alvo}
         AND NOT EXISTS (SELECT 1 FROM autorizacoes_equipa a WHERE a.user_id = audit_log.alvo
-          AND COALESCE(audit_log.detalhe, '') = 'pedido ' || a.pedido_id
+          AND (COALESCE(audit_log.detalhe, '') = 'pedido ' || a.pedido_id
+            OR COALESCE(audit_log.detalhe, '') LIKE 'pedido ' || a.pedido_id || ' %')
           AND COALESCE(a.removida_at, a.expira_at) >= ?1)`)),
       ligar(env.DB.prepare(`DELETE FROM vistas_equipa WHERE autorizacao_id IN (${velhas})`)),
       ligar(env.DB.prepare(`DELETE FROM autorizacoes_equipa WHERE id IN (${velhas})`)),
