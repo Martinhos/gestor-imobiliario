@@ -258,6 +258,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-18 · Os Objetivos mandam o cabeçalho do back office (KAN-552, KAN-554)
 - 2026-12-18 · Os dois back offices dizem onde se está (KAN-553)
 - 2026-12-18 · Os objetivos são de cada pessoa, numa base da equipa (KAN-555)
+- 2026-12-18 · As etiquetas dos objetivos filtram a lista (KAN-556)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7018,3 +7019,17 @@ RENAME, um ALTER que não seja ADD COLUMN ou uma coluna NOT NULL sem valor
 de omissão. O nome do autor de cada passo passou a uma coluna (autor_nome),
 porque a base da equipa não tem audit_log; o rasto das escritas continua no
 audit_log do ambiente onde se fizeram.
+
+## 2026-12-18 · As etiquetas dos objetivos filtram a lista (KAN-556)
+O Martinho: «Devo poder adicionar etiquetas aos objetivos». Escolheu que
+apareçam na lista e no objetivo aberto, que tocar numa filtre a lista e
+que, ao escrever, se sugiram as que já se usaram.
+
+As etiquetas de um objetivo são uma lista JSON numa coluna do próprio
+objetivo (migrations-equipa/0002), e não uma tabela à parte como as do
+kanban: lê-se com o objetivo, na mesma consulta, e escreve-se num só
+UPDATE. As regras são as do kanban, mas o campo é dos objetivos: o guião do
+kanban não é servido em produção. As sugestões são as etiquetas dos
+objetivos que a pessoa vê, pela regra «cada um vê os seus»: um dev não vê
+as etiquetas dos objetivos dos outros, o master vê as de todos. O rasto diz
+campos=etiquetas, nunca quais.

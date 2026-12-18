@@ -45,7 +45,7 @@ import { auditar } from '../lib/auditoria.js';
 import { PAPEIS, comoLista } from '../lib/papeis.js';
 import {
   recusa, hojeEmLisboa, confereTexto, confereTitulo, confereData, confereIntervalo, confereDependencias, nivelDoFilho,
-  estadoDoPasso, progresso, MAX_DESCRICAO, MAX_NOTA, MAX_PEDIDO, MAX_NIVEIS, MAX_PASSOS,
+  estadoDoPasso, progresso, etiquetasValidas, lerEtiquetas, MAX_DESCRICAO, MAX_NOTA, MAX_PEDIDO, MAX_NIVEIS, MAX_PASSOS,
   MAX_OBJETIVOS, PASSO_POSICAO,
 } from '../lib/objetivos.js';
 
@@ -270,10 +270,11 @@ function passoParaFora(p) {
    pelas regras da lib sobre os passos vivos.
    Recebe: o — a linha de objetivos; passos — os passos vivos dele ({pai_id,
    feito_at, inicio, fim}); hoje — 'AAAA-MM-DD'.
-   Devolve: {id, titulo, descricao, data_alvo, dono, pedido, progresso, atrasados, passos, created_at, updated_at}. */
+   Devolve: {id, titulo, descricao, data_alvo, etiquetas, dono, pedido, progresso, atrasados, passos, created_at, updated_at}. */
 function resumoDe(o, passos, hoje) {
   return {
     id: o.id, titulo: o.titulo, descricao: o.descricao || '', data_alvo: o.data_alvo || null,
+    etiquetas: lerEtiquetas(o.etiquetas),
     dono: { id: o.dono_id, nome: o.dono_nome || '' },
     pedido: o.pedido_at == null ? null : { at: o.pedido_at, nota: o.pedido_nota || '' },
     progresso: progresso(passos.filter((p) => !p.pai_id)),
@@ -311,9 +312,11 @@ async function devolver(env, eu, id, extra, status) {
 /* GET /api/equipa/objetivos: os objetivos que a sessão vê (os seus; ao
    master, os de todos), os do eu primeiro, depois pela data-alvo (sem data no
    fim) e pela criação. Duas consultas: os objetivos e os passos vivos de
-   todos eles (as contas fazem-se pelas regras da lib).
+   todos eles (as contas fazem-se pelas regras da lib). As etiquetas usadas
+   (as sugestões do formulário e o filtro da lista) são as dos objetivos que
+   a sessão vê, pela mesma regra, sem outra leitura.
    Recebe: env; eu.
-   Devolve: promessa da Response {objetivos: [Resumo], eu: {id, master}}. */
+   Devolve: promessa da Response {objetivos: [Resumo], etiquetas: [texto], eu: {id, master}}. */
 async function listar(env, eu) {
   const q = quem(eu), master = eMaster(eu);
   const filtro = 'removed_at IS NULL AND (dono_id = ? OR ? = 1)';
@@ -329,10 +332,10 @@ async function listar(env, eu) {
     porObjetivo.get(p.objetivo_id).push(p);
   }
   const hoje = hojeEmLisboa();
-  return json({
-    objetivos: (os.results || []).map((o) => resumoDe(o, porObjetivo.get(o.id) || [], hoje)),
-    eu: { id: q.id, master },
-  });
+  const objetivos = (os.results || []).map((o) => resumoDe(o, porObjetivo.get(o.id) || [], hoje));
+  const usadas = new Set();
+  for (const o of objetivos) for (const e of o.etiquetas) usadas.add(e);
+  return json({ objetivos, etiquetas: [...usadas].sort(), eu: { id: q.id, master } });
 }
 
 /* GET /api/equipa/objetivos/:id.
@@ -348,28 +351,30 @@ async function lerUm(env, eu, id) {
 
 /* POST /api/equipa/objetivos: um objetivo novo, da sessão (o nome do dono é o
    da sessão). A data-alvo não pode ter passado; cada pessoa tem até
-   MAX_OBJETIVOS vivos.
-   Recebe: env; request — o corpo {titulo*, descricao, data_alvo}; eu.
+   MAX_OBJETIVOS vivos; as etiquetas seguem a lib (etiquetasValidas).
+   Recebe: env; request — o corpo {titulo*, descricao, data_alvo, etiquetas}; eu.
    Devolve: promessa da Response 201 {objetivo}, ou a recusa. */
 async function criarObjetivo(env, request, eu) {
   const b = await corpoObjeto(request);
   const titulo = confereTitulo(b.titulo, 'titulo');
   const descricao = confereTexto(b.descricao, 'descricao', MAX_DESCRICAO, false, 'A descrição');
   const dataAlvo = dataAlvoNova(b.data_alvo, hojeEmLisboa());
+  const etiquetas = etiquetasValidas(b.etiquetas);
   const dono = quem(eu);
   const n = await baseDosObjetivos(env).prepare('SELECT COUNT(*) AS n FROM objetivos WHERE dono_id = ? AND removed_at IS NULL').bind(dono.id).first();
   if (n && n.n >= MAX_OBJETIVOS) throw recusa('Já tens ' + MAX_OBJETIVOS + ' objetivos: remove um antes de adicionar outro.', null, 409);
   const id = crypto.randomUUID(), agora = now();
-  const campos = ['titulo'].concat(descricao ? ['descricao'] : [], dataAlvo ? ['data_alvo'] : []);
+  const campos = ['titulo'].concat(descricao ? ['descricao'] : [], dataAlvo ? ['data_alvo'] : [], etiquetas.length ? ['etiquetas'] : []);
   if (!(await rasto(env, eu, 'criar', id, 'campos=' + campos.join(',')))) return semRasto();
-  await baseDosObjetivos(env).prepare('INSERT INTO objetivos (id, dono_id, dono_nome, titulo, descricao, data_alvo, created_at, updated_at)' +
-    ' VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, dono.id, dono.nome, titulo, descricao, dataAlvo, agora, agora).run();
+  await baseDosObjetivos(env).prepare('INSERT INTO objetivos (id, dono_id, dono_nome, titulo, descricao, data_alvo, etiquetas, created_at, updated_at)' +
+    ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, dono.id, dono.nome, titulo, descricao, dataAlvo, JSON.stringify(etiquetas), agora, agora).run();
   return devolver(env, eu, id, null, 201);
 }
 
-/* PATCH /api/equipa/objetivos/:id: muda o título, a descrição e a data-alvo
-   (null tira-a). Uma data-alvo nova não pode ter passado (a que fica igual
-   não se confere). Sem mudanças, não escreve.
+/* PATCH /api/equipa/objetivos/:id: muda o título, a descrição, a data-alvo
+   (null tira-a) e as etiquetas (a lista inteira, que substitui a de antes;
+   [] ou null tira-as todas). Uma data-alvo nova não pode ter passado (a que
+   fica igual não se confere). Sem mudanças, não escreve.
    Recebe: env; request — o corpo; eu; id.
    Devolve: promessa da Response {objetivo}, 404 ou a recusa. */
 async function editarObjetivo(env, request, eu, id) {
@@ -389,6 +394,10 @@ async function editarObjetivo(env, request, eu, id) {
   if (tem(b, 'data_alvo')) {
     const d = confereData(b.data_alvo, 'data_alvo');
     if (d !== (o.data_alvo || null)) muda('data_alvo', dataAlvoNova(d, hojeEmLisboa()));
+  }
+  if (tem(b, 'etiquetas')) {
+    const e = JSON.stringify(etiquetasValidas(b.etiquetas));
+    if (e !== JSON.stringify(lerEtiquetas(o.etiquetas))) muda('etiquetas', e);
   }
   if (!sets.length) return devolver(env, eu, o.id);
   if (!(await rasto(env, eu, 'editar', o.id, 'campos=' + campos.join(',')))) return semRasto();

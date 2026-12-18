@@ -75,7 +75,7 @@ import { fileURLToPath } from 'node:url';
 import { instrucao, paraWrangler, erroDoWrangler, pastaDaBaseIsolada, quando, soLeitura, ErroKanban } from './kanban.mjs';
 import { comRepeticao, lerJsonDoWrangler, ErroTicket } from './ticket.mjs';
 import {
-  confereRoadmap, hojeEmLisboa, diasEntre, estadoDoPasso, progresso, nivelDoFilho, MAX_NIVEIS, MAX_PASSOS,
+  confereRoadmap, hojeEmLisboa, diasEntre, estadoDoPasso, progresso, nivelDoFilho, lerEtiquetas, MAX_NIVEIS, MAX_PASSOS,
 } from '../worker/src/lib/objetivos.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -315,11 +315,18 @@ export function ondeFica(a) {
   }[a && a.nome] || '?';
 }
 
-/* O que dizer quando faltam as tabelas dos objetivos, conforme o sítio.
-   Recebe: a — o alvo; tabela — a que falta.
+/* O que dizer quando faltam as tabelas dos objetivos (ou uma coluna de uma
+   migração mais nova, como as etiquetas da 0002), conforme o sítio.
+   Recebe: a — o alvo; tabela — a que falta (ou 'objetivos.etiquetas', a coluna).
    Devolve: a mensagem (texto). */
 export function mensagemPorMigrar(a, tabela) {
   const nossa = /^objetivos/.test(String(tabela || ''));
+  if (String(tabela || '').indexOf('.') > 0 && !(a && ORIGENS[a.nome])) {
+    const pasta = path.relative(RAIZ, PERSIST).split(path.sep).join('/') || PERSIST;
+    return 'A coluna ' + tabela + ' ainda não existe ' + ondeFica(a) + ': falta uma migração de migrations-equipa/' + (a && a.local
+      ? ' (aplica-as com `npx wrangler d1 migrations apply gestor-imobiliario-equipa --local --persist-to ' + pasta + '`).'
+      : ', que chega lá com o próximo deploy do ramo dev.');
+  }
   const pasta = path.relative(RAIZ, PERSIST).split(path.sep).join('/') || PERSIST;
   if (a && ORIGENS[a.nome] && umDe(a, [ORIGENS[a.nome]])) {
     return 'A tabela ' + tabela + ' não existe ' + ondeFica(a) + (nossa ? ': não há objetivos de antes do KAN-555 para copiar de lá.' : ' (falta uma migração).');
@@ -335,7 +342,7 @@ export function mensagemPorMigrar(a, tabela) {
 
 /* ------------------------- SQL: as leituras ----------------------------- */
 
-const COLS_OBJETIVO = 'o.id, o.dono_id, o.dono_nome, o.titulo, o.descricao, o.data_alvo, o.pedido_at, o.pedido_nota, o.created_at, o.updated_at, o.removed_at';
+const COLS_OBJETIVO = 'o.id, o.dono_id, o.dono_nome, o.titulo, o.descricao, o.data_alvo, o.etiquetas, o.pedido_at, o.pedido_nota, o.created_at, o.updated_at, o.removed_at';
 const COLS_PASSO = 'p.id, p.objetivo_id, p.pai_id, p.titulo, p.nota, p.inicio, p.fim, p.feito_at, p.posicao, p.autor_id, p.autor_nome,'
   + ' p.detalhe_pedido_at, p.detalhe_pedido_nota, p.created_at, p.updated_at, p.removed_at';
 
@@ -558,7 +565,7 @@ export function objetivoDasLinhas(o, passos, ligacoes, hoje) {
   const vivos = porArvore(passos.filter((p) => p.objetivo_id === o.id && p.removed_at == null)).map((p) => passoDaLinha(p, dono, hoje));
   const ids = new Set(vivos.map((p) => p.id));
   return {
-    id: o.id, titulo: o.titulo, descricao: o.descricao || '', data_alvo: o.data_alvo || null, dono,
+    id: o.id, titulo: o.titulo, descricao: o.descricao || '', data_alvo: o.data_alvo || null, etiquetas: lerEtiquetas(o.etiquetas), dono,
     pedido: o.pedido_at == null ? null : { at: o.pedido_at, nota: o.pedido_nota || '' },
     progresso: progresso(vivos.filter((p) => !p.pai_id)), atrasados: vivos.filter((p) => p.estado === 'atrasado').length,
     passos: vivos,
@@ -579,7 +586,7 @@ export function dadosDosPedidos(linhas, hoje) {
   const objetivos = objs.map((o) => {
     const passou = !!o.data_alvo && o.data_alvo < hoje;
     return {
-      id: o.id, titulo: o.titulo, descricao: o.descricao || '', data_alvo: o.data_alvo || null,
+      id: o.id, titulo: o.titulo, descricao: o.descricao || '', data_alvo: o.data_alvo || null, etiquetas: lerEtiquetas(o.etiquetas),
       dias: o.data_alvo ? diasEntre(hoje, o.data_alvo) : null, dono: { id: o.dono_id, nome: o.dono_nome || '' },
       pedido: { at: o.pedido_at, nota: o.pedido_nota || '' },
       intervalo: o.data_alvo && !passou ? { inicio: hoje, fim: o.data_alvo } : null,
@@ -627,6 +634,7 @@ export function textoDosPedidos(dados, a) {
           + (o.intervalo ? '; os passos vão de ' + o.intervalo.inicio + ' a ' + o.intervalo.fim + ', com as duas datas' : ''));
       } else linhas.push('    Sem data-alvo: os passos ficam sem datas.');
       linhas.push(o.descricao ? '    Descrição:\n' + indenta(o.descricao, '      ') : '    Sem descrição.');
+      if (o.etiquetas.length) linhas.push('    Etiquetas: ' + o.etiquetas.join(', '));
       linhas.push('    Pedido a ' + quando(o.pedido.at) + (o.pedido.nota ? ':\n' + indenta(o.pedido.nota, '      ') : ', sem nota.'));
       if (o.recusa) linhas.push('    O escrever recusa-o agora: ' + o.recusa + '.');
       else linhas.push('    Escreve com: node scripts/objetivos.mjs escrever ' + curto(o.id) + ' --ficheiro <roadmap.json>' + suf);
@@ -663,6 +671,7 @@ export function textoDoObjetivo(obj, a) {
   linhas.push('Dono: ' + (obj.dono.nome || '(sem nome)') + ' (' + obj.dono.id + ')');
   linhas.push(obj.data_alvo ? 'Data-alvo: ' + obj.data_alvo + ' (' + diasAte(obj.hoje, obj.data_alvo) + ')' : 'Sem data-alvo.');
   if (obj.descricao) linhas.push('Descrição:\n' + indenta(obj.descricao, '  '));
+  if (obj.etiquetas.length) linhas.push('Etiquetas: ' + obj.etiquetas.join(', '));
   linhas.push(obj.pedido ? 'Pedido de roadmap aberto desde ' + quando(obj.pedido.at) + (obj.pedido.nota ? ':\n' + indenta(obj.pedido.nota, '  ') : ', sem nota.')
     : 'Sem pedido de roadmap aberto.');
   if (!obj.passos.length) {
@@ -989,7 +998,9 @@ function falhaDoWrangler(a, r, j) {
   const erro = j && !Array.isArray(j) && j.error;
   const falhou = Array.isArray(j) && j.some((x) => x && x.success === false);
   if (r.status === 0 && !erro && Array.isArray(j) && !falhou) return;
-  const e = erroDoWrangler([erro ? (erro.text || '') + ' ' + JSON.stringify(erro.notes || '') : '', r.stdout, r.stderr].join('\n'));
+  const texto = [erro ? (erro.text || '') + ' ' + JSON.stringify(erro.notes || '') : '', r.stdout, r.stderr].join('\n');
+  const coluna = /no such column:?\s*(?:o\.)?([A-Za-z0-9_]+)/i.exec(texto);
+  const e = coluna ? { tipo: 'por-migrar', tabela: 'objetivos.' + coluna[1] } : erroDoWrangler(texto);
   const x = new ErroObjetivos(e.tipo === 'por-migrar' ? mensagemPorMigrar(a, e.tabela) : e.mensagem);
   x.tipo = e.tipo;
   throw x;

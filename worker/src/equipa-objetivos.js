@@ -32,10 +32,17 @@ import { GUIAO_OBJ_GRAFO, CSS_OBJ_GRAFO } from './equipa-objetivos-grafo.js';
    pedaço no mesmo script: os nós chamam a ação objAbrirPasso, registada
    aqui. Sem ele, os passos mostram-se em Lista.
 
-   O guião não importa módulos: o estadoDoPasso e o diaValido da
-   worker/src/lib/objetivos.js estão copiados aqui (objEstadoDoPasso,
-   objDiaValido), e o testes/objetivos-cliente.test.js obriga as cópias a
-   darem o mesmo que a lib. */
+   As etiquetas (KAN-556): cada objetivo leva as suas, escolhidas no
+   formulário (com as já usadas por sugestão, as dos objetivos que a pessoa
+   vê); na lista e no objetivo aberto são selos que, tocados, deixam na lista
+   só os objetivos com essa etiqueta. O filtro fica na sessão do browser
+   (sessionStorage), e sobrevive a abrir um objetivo e a voltar à lista.
+
+   O guião não importa módulos: o estadoDoPasso, o diaValido e a
+   etiquetaNormal da worker/src/lib/objetivos.js estão copiados aqui
+   (objEstadoDoPasso, objDiaValido, objEtiquetaNormal, com as regras das
+   etiquetas em objEtiquetaErro), e o testes/objetivos-cliente.test.js obriga
+   as cópias a darem o mesmo que a lib. */
 
 // o pedaço dos ecrãs no guião
 export const GUIAO_OBJ_ECRAS = String.raw`/* ------------------------------ o estado ------------------------------ */
@@ -63,6 +70,13 @@ var objForm = null;
 // os passos à espera do servidor depois de um toque no feito (id → o feito pedido, true ou false): um
 // segundo toque no mesmo não sai, e a resposta de outro passo não apaga o que este já mostra
 var objEmVoo = {};
+// as etiquetas de um objetivo (lib/objetivos.js:MAX_ETIQUETA, MAX_ETIQUETAS, RE_CONTROLO)
+var OBJ_MAX_ETIQUETA = 40, OBJ_MAX_ETIQUETAS = 20;
+var OBJ_RE_CONTROLO = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/;
+// onde fica, na sessão do browser, a etiqueta que filtra a lista
+var OBJ_SS_FILTRO = 'eq_obj_etiqueta';
+// a etiqueta que filtra a lista ('' sem filtro): sobrevive a abrir um objetivo e a voltar
+var objFiltro = objLerFiltro();
 
 /* Os desenhos novos, em traço de 1.8 como os outros do guião. */
 ICONES.objMais = '<path d="M5 12h.01M12 12h.01M19 12h.01"/>';
@@ -77,6 +91,8 @@ ICONES.objClaude = '<path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.
 // as duas vistas dos passos: as caixas ligadas (Grafo) e as linhas (Lista)
 ICONES.objGrafo = '<path d="M3 5h6v5H3zM15 14h6v5h-6zM9 7.5h3v9h3"/>';
 ICONES.objLista = '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>';
+// uma etiqueta: o rótulo com o furo
+ICONES.objEtiqueta = '<path d="M3 4v7.6l9.4 9.4 8.6-8.6L11.6 3H4zM7.5 7.5h.01"/>';
 
 /* ---------------------- as regras copiadas da lib ---------------------- */
 
@@ -143,12 +159,38 @@ function objDatasSugeridas(fins, o) {
   return { inicio: inicio, fim: fim };
 }
 
+/* Uma etiqueta normalizada: a cópia do lib/objetivos.js:etiquetaNormal
+   (minúsculas, sem espaços à volta, os espaços e as vírgulas de dentro a
+   hífen), que o testes/objetivos-cliente.test.js obriga a dar o mesmo.
+   Recebe: v — o texto.
+   Devolve: a etiqueta ('' quando não sobra nada). */
+function objEtiquetaNormal(v) {
+  return String(v == null ? '' : v).normalize('NFC').trim().toLowerCase().replace(/[\s,]+/g, '-');
+}
+/* O que impede uma etiqueta de entrar no objetivo, pelas regras do
+   lib/objetivos.js:etiquetasValidas (as mesmas frases), antes de ir ao servidor.
+   Recebe: t — a etiqueta já normalizada; lista — as que o objetivo já leva.
+   Devolve: a frase do erro, ou '' quando pode entrar. */
+function objEtiquetaErro(t, lista) {
+  if (!t) return 'Escreve a etiqueta.';
+  if (OBJ_RE_CONTROLO.test(t)) return 'Uma etiqueta não leva caracteres de controlo.';
+  if (t.length > OBJ_MAX_ETIQUETA) return 'Uma etiqueta tem até ' + OBJ_MAX_ETIQUETA + ' caracteres.';
+  if ((lista || []).indexOf(t) < 0 && (lista || []).length >= OBJ_MAX_ETIQUETAS) return 'Um objetivo leva até ' + OBJ_MAX_ETIQUETAS + ' etiquetas.';
+  return '';
+}
+
 /* ------------------------------ peças soltas ----------------------------- */
 
 /* A escolha entre Grafo e Lista guardada no aparelho.
    Devolve: 'grafo' (a de omissão) ou 'lista'. */
 function objLerVista() {
   try { return localStorage.getItem(OBJ_LS_VISTA) === 'lista' ? 'lista' : 'grafo'; } catch (e) { return 'grafo'; }
+}
+/* A etiqueta que filtrava a lista nesta sessão do browser (sem o
+   armazenamento, nenhuma).
+   Devolve: a etiqueta, ou ''. */
+function objLerFiltro() {
+  try { return String(sessionStorage.getItem(OBJ_SS_FILTRO) || ''); } catch (e) { return ''; }
 }
 /* A vista que se pinta: o Grafo só quando foi o escolhido e o pedaço do
    grafo carregou (objgPintar); noutro caso, a Lista.
@@ -349,18 +391,23 @@ function objVerLista() {
    Recebe: j — a resposta do GET ({objetivos, eu}).
    Devolve: o HTML. */
 function objListaHtml(j) {
-  var lista = j.objetivos || [], euId = (j.eu && j.eu.id) || (eu && eu.discordId) || '';
+  var todos = j.objetivos || [], euId = (j.eu && j.eu.id) || (eu && eu.discordId) || '';
   var novo = '<button type="button" class="btn primary"' + comAcao('objNovo') + '>' + ic('mais') + 'Novo objetivo</button>';
-  if (!lista.length) {
+  if (!todos.length) {
     return vazioHtml('Ainda não tens objetivos.',
       'Um objetivo é onde queres chegar. O Claude escreve o roadmap, passo a passo, e tu marcas o que fica feito.', novo);
   }
+  var lista = objFiltro ? todos.filter(function (o) { return (o.etiquetas || []).indexOf(objFiltro) > -1; }) : todos;
+  var barra = objFiltro ? objFiltroHtml(lista.length) : '';
+  if (!lista.length) {
+    return barra + vazioHtml('Nenhum objetivo tem a etiqueta «' + esc(objFiltro) + '».', 'Remove o filtro para veres os objetivos todos.', '');
+  }
   var grupos = objGrupos(lista, euId);
   if (grupos.length === 1 && grupos[0].meus) {
-    return '<section class="card obj-cartao" aria-label="Os teus objetivos">' + grupos[0].objetivos.map(objLinhaHtml).join('') + '</section>';
+    return barra + '<section class="card obj-cartao" aria-label="Os teus objetivos">' + grupos[0].objetivos.map(objLinhaHtml).join('') + '</section>';
   }
-  var html = '';
-  if (!grupos[0].meus) {
+  var html = barra;
+  if (!grupos[0].meus && !objFiltro) {
     html += '<section class="card obj-cartao" aria-labelledby="objGrupoEu"><h2 class="card-sub-tit obj-grupo-tit" id="objGrupoEu">Os meus</h2>' +
       '<p class="sub obj-grupo-vazio">Ainda não tens objetivos.</p></section>';
   }
@@ -371,6 +418,44 @@ function objListaHtml(j) {
       g.objetivos.map(objLinhaHtml).join('') + '</section>';
   });
   return html;
+}
+/* A barra do filtro, por cima da lista: a etiqueta que filtra, quantos
+   objetivos a têm e o «Remover o filtro».
+   Recebe: n — quantos objetivos ficam à vista.
+   Devolve: o HTML. */
+function objFiltroHtml(n) {
+  return '<section class="card card-pad obj-filtro" aria-label="Filtro da lista"><p class="obj-filtro-txt">Só os objetivos com a etiqueta ' +
+    '<span class="obj-etq-s">' + ic('objEtiqueta', 'i-sm') + esc(objFiltro) + '</span> <span class="sub n">' + objContado(n, 'objetivo', 'objetivos') + '</span></p>' +
+    '<button type="button" class="btn sm" id="objFiltroTirar"' + comAcao('objFiltro', ['']) + '>' + ic('fechar') + 'Remover o filtro</button></section>';
+}
+/* Os selos das etiquetas de um objetivo, cada um um botão que filtra a
+   lista por ela (o da etiqueta que já filtra tira o filtro).
+   Recebe: etiquetas — a lista do objetivo.
+   Devolve: o HTML ('' sem etiquetas). */
+function objEtiquetasHtml(etiquetas) {
+  if (!etiquetas || !etiquetas.length) return '';
+  return '<span class="obj-etqs">' + etiquetas.map(function (t) {
+    var on = t === objFiltro;
+    return '<button type="button" class="obj-etq" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' +
+      esc((on ? 'Remover o filtro da etiqueta ' : 'Ver só os objetivos com a etiqueta ') + t) + '"' + comAcao('objFiltro', [on ? '' : t]) + '>' +
+      '<span class="obj-etq-s">' + ic('objEtiqueta', 'i-sm') + esc(t) + '</span></button>';
+  }).join('') + '</span>';
+}
+/* Muda a etiqueta que filtra a lista e guarda-a na sessão do browser. Na
+   lista repinta logo (do que já veio do servidor) e leva o foco ao
+   «Remover o filtro»; num objetivo aberto, vai para a lista.
+   Recebe: t — a etiqueta, ou '' para tirar o filtro.
+   Devolve: nada. */
+function objFiltrar(t) {
+  objFiltro = String(t || '');
+  try {
+    if (objFiltro) sessionStorage.setItem(OBJ_SS_FILTRO, objFiltro); else sessionStorage.removeItem(OBJ_SS_FILTRO);
+  } catch (e) { /* sem o armazenamento, o filtro vale até recarregar */ }
+  if (objOnde.id || !objLista) { objIr(''); return; }
+  if (typeof scrollTo === 'function') scrollTo(0, 0);
+  el('conteudo').innerHTML = objCabListaHtml((objLista.objetivos || []).length > 0) + objListaHtml(objLista);
+  var b = objFiltro ? el('objFiltroTirar') : null;
+  if (b && b.focus) b.focus();
 }
 /* O progresso: a barra e «3 de 6 passos» (dos passos de cima); sem passos, diz-se.
    Recebe: p — {feitos, total}.
@@ -390,14 +475,16 @@ function objSelosHtml(o) {
   if (o.atrasados > 0) s += '<span class="badge dg obj-selo">' + ic('objAtrasado', 'i-sm') + objContado(o.atrasados, 'atrasado', 'atrasados') + '</span>';
   return s ? '<span class="obj-selos">' + s + '</span>' : '';
 }
-/* Uma linha da lista: o título, a data-alvo, o progresso e os selos; tocar abre.
+/* Uma linha da lista: o título, a data-alvo, o progresso e os selos (tocar
+   abre) e, por baixo, as etiquetas (tocar numa filtra a lista). São dois
+   controlos lado a lado, nunca um botão dentro de outro.
    Recebe: o — o Resumo.
-   Devolve: o HTML (um botão). */
+   Devolve: o HTML. */
 function objLinhaHtml(o) {
-  return '<button type="button" class="linha tocavel obj-linha"' + comAcao('objIr', [o.id]) + '>' +
+  return '<div class="obj-linha-c"><button type="button" class="linha tocavel obj-linha"' + comAcao('objIr', [o.id]) + '>' +
     '<span class="linha-txt"><span class="forte quebra obj-linha-tit">' + esc(o.titulo) + '</span>' +
     '<span class="sub">' + esc(objAlvoTexto(o.data_alvo)) + '</span>' + objProgressoHtml(o.progresso) + objSelosHtml(o) +
-    '</span>' + ic('seta', 'seta') + '</button>';
+    '</span>' + ic('seta', 'seta') + '</button>' + objEtiquetasHtml(o.etiquetas) + '</div>';
 }
 
 /* ------------------------------ o objetivo ------------------------------ */
@@ -587,7 +674,7 @@ function objObjetivoHtml(o) {
   var topo = objIrmaos('');
   var resumo = '<section class="card card-pad obj-resumo">' +
     (o.descricao ? '<p class="obj-texto quebra">' + esc(o.descricao) + '</p>' : '') +
-    objProgressoHtml(o.progresso) + (o.atrasados > 0 ? objSelosHtml({ atrasados: o.atrasados }) : '') + '</section>';
+    objProgressoHtml(o.progresso) + (o.atrasados > 0 ? objSelosHtml({ atrasados: o.atrasados }) : '') + objEtiquetasHtml(o.etiquetas) + '</section>';
   var adicionar = '<button type="button" class="btn"' + comAcao('objNovoPasso', ['']) + '>' + ic('mais') + 'Adicionar um passo</button>';
   var roadmap = '';
   if (o.pedido) roadmap += objEsperaHtml(o.pedido, '');
@@ -784,18 +871,22 @@ function objEditar(tipo, id) {
 /* ------------------------- o formulário do objetivo ------------------------- */
 
 /* Adiciona ou edita um objetivo: o Título (obrigatório), «O que queres
-   atingir» e a «Data para o atingir» (opcionais). Ao adicionar, abre-se o
-   objetivo novo; ao editar, só vão ao servidor os campos que mudaram.
+   atingir», a «Data para o atingir» e as Etiquetas (opcionais). Ao
+   adicionar, abre-se o objetivo novo; ao editar, só vão ao servidor os
+   campos que mudaram. Uma etiqueta escrita e ainda por adicionar entra ao
+   confirmar.
    Recebe: o — o Objetivo a editar, ou null para um novo.
    Devolve: nada — abre a janela. */
 function objFormObjetivo(o) {
+  var dados = { etiquetas: ((o && o.etiquetas) || []).slice() };
   var corpo = objCampoHtml('objF-titulo', 'Título', true, 'text', o ? o.titulo : '', 'Ex: Lançar a app no iOS', OBJ_MAX_TITULO) +
     objCampoHtml('objF-descricao', 'O que queres atingir', false, 'area', o ? o.descricao : '', 'Opcional', OBJ_MAX_DESCRICAO) +
     objCampoHtml('objF-data_alvo', 'Data para o atingir', false, 'date', o ? o.data_alvo || '' : '', '', 0,
-      'Com data, cada passo do roadmap leva o início e o fim.');
+      'Com data, cada passo do roadmap leva o início e o fim.') + objEtiquetasCampoHtml();
   objJanela(o ? 'Editar o objetivo' : 'Novo objetivo', corpo, function () {
     var titulo = objValor('objF-titulo'), descricao = objValor('objF-descricao'), alvo = objValor('objF-data_alvo'), bom = true;
-    objLimparErros(['objF-titulo', 'objF-descricao', 'objF-data_alvo']);
+    objLimparErros(['objF-titulo', 'objF-descricao', 'objF-data_alvo', 'objF-etiquetas']);
+    if (objValor('objF-etiquetas') && !objEtqAdicionar()) bom = false;
     if (!titulo) { marcarErro('objF-titulo', 'Escreve o título.'); bom = false; }
     else if (titulo.length > OBJ_MAX_TITULO) { marcarErro('objF-titulo', 'O título tem até ' + OBJ_MAX_TITULO + ' caracteres.'); bom = false; }
     if (descricao.length > OBJ_MAX_DESCRICAO) { marcarErro('objF-descricao', 'Até ' + OBJ_MAX_DESCRICAO + ' caracteres.'); bom = false; }
@@ -805,7 +896,7 @@ function objFormObjetivo(o) {
     }
     if (!bom) return false;
     if (!o) {
-      return objApi('POST', '', { titulo: titulo, descricao: descricao, data_alvo: alvo || null }).then(function (j) {
+      return objApi('POST', '', { titulo: titulo, descricao: descricao, data_alvo: alvo || null, etiquetas: dados.etiquetas.slice() }).then(function (j) {
         avisar('Objetivo adicionado.');
         objAtual = j.objetivo;
         objOnde = { id: '', passo: '' };
@@ -816,9 +907,105 @@ function objFormObjetivo(o) {
     if (titulo !== o.titulo) corpoP.titulo = titulo;
     if (descricao !== (o.descricao || '')) corpoP.descricao = descricao;
     if ((alvo || null) !== (o.data_alvo || null)) corpoP.data_alvo = alvo || null;
+    if (dados.etiquetas.join('\n') !== (o.etiquetas || []).join('\n')) corpoP.etiquetas = dados.etiquetas.slice();
     if (!Object.keys(corpoP).length) return Promise.resolve();
     return objApi('PATCH', objCaminho(o.id), corpoP).then(function (j) { objAtualizar(j.objetivo); avisar('Objetivo guardado.'); });
-  }, { botao: o ? 'Guardar' : 'Adicionar' });
+  }, { botao: o ? 'Guardar' : 'Adicionar', dados: dados });
+  objEtqPintar();
+  // aberto direto num objetivo, sem ter passado pela lista: as sugestões vêm da mesma leitura da lista
+  if (!objLista) {
+    objApi('GET', '').then(function (j) {
+      if (!objLista) objLista = j || {};
+      if (objForm && objForm.dados === dados) objEtqPintar();
+    }).catch(function () { /* sem sugestões, escreve-se à mão */ });
+  }
+}
+
+/* ------------------------- as etiquetas do formulário ------------------------- */
+
+/* O campo das etiquetas: as escolhidas (cada uma remove-se com um toque), o
+   texto de uma nova com o Adicionar (ou o Enter), o erro ao lado e as já
+   usadas por sugestão. É opcional: sem o * vermelho.
+   Devolve: o HTML (as escolhidas e as sugestões pinta-as o objEtqPintar). */
+function objEtiquetasCampoHtml() {
+  return '<div class="campo-bloco obj-etq-campo"><label class="rot" for="objF-etiquetas">Etiquetas</label>' +
+    '<p class="sub" id="objF-etiquetasAjuda">Na lista, toca numa etiqueta para veres só os objetivos que a têm.</p>' +
+    '<div class="chips obj-etq-escolhidas" id="objF-escolhidas"></div>' +
+    '<div class="obj-etq-nova"><input id="objF-etiquetas" class="campo" type="text" autocomplete="off" maxlength="' + OBJ_MAX_ETIQUETA + '"' +
+    ' placeholder="Ex: divulgação" aria-describedby="objF-etiquetasAjuda objF-etiquetasErro"' + ligarA('enter', 'objEtqAdicionar') + '>' +
+    '<button type="button" class="btn"' + comAcao('objEtqAdicionar') + '>' + ic('mais') + 'Adicionar</button></div>' +
+    '<p class="erro-txt" id="objF-etiquetasErro"></p><div class="obj-etq-sugestoes" id="objF-sugestoes"></div></div>';
+}
+/* As etiquetas já usadas, para sugerir: as dos objetivos que a pessoa vê
+   (as suas; ao master, as de todos), da lista lida e do objetivo aberto.
+   Devolve: a lista, por ordem e sem repetidas. */
+function objEtiquetasUsadas() {
+  var vistas = {}, fora = [];
+  var juntar = function (l) {
+    (l || []).forEach(function (t) { if (typeof t === 'string' && t && !vistas[t]) { vistas[t] = 1; fora.push(t); } });
+  };
+  if (objLista) { juntar(objLista.etiquetas); (objLista.objetivos || []).forEach(function (x) { juntar(x.etiquetas); }); }
+  if (objAtual) juntar(objAtual.etiquetas);
+  return fora.sort();
+}
+/* Pinta as etiquetas escolhidas no formulário aberto e as sugestões (as já
+   usadas que ainda não estão escolhidas).
+   Devolve: nada. */
+function objEtqPintar() {
+  var dd = objForm && objForm.dados;
+  if (!dd || !dd.etiquetas) return;
+  var e = el('objF-escolhidas'), s = el('objF-sugestoes');
+  if (e) {
+    e.innerHTML = dd.etiquetas.map(function (t) {
+      return '<button type="button" class="chip obj-etq-tirar" aria-label="Remover a etiqueta ' + esc(t) + '"' + comAcao('objEtqRemover', [t]) + '>' +
+        '<span class="obj-chip-txt">' + esc(t) + '</span>' + ic('fechar', 'i-sm') + '</button>';
+    }).join('');
+  }
+  var sug = objEtiquetasUsadas().filter(function (t) { return dd.etiquetas.indexOf(t) < 0; });
+  if (s) {
+    s.innerHTML = sug.length ? '<p class="sub" id="objF-sugTit">Já usadas</p><div class="chips" role="group" aria-labelledby="objF-sugTit">' +
+      sug.map(function (t) {
+        return '<button type="button" class="chip obj-etq-sug" aria-label="Adicionar a etiqueta ' + esc(t) + '"' + comAcao('objEtqEscolher', [t]) + '>' +
+          ic('mais', 'i-sm') + '<span class="obj-chip-txt">' + esc(t) + '</span></button>';
+      }).join('') + '</div>' : '';
+  }
+}
+/* Junta uma etiqueta às escolhidas do formulário aberto, pelas regras da lib;
+   o erro fica ao lado do campo.
+   Recebe: t — a etiqueta já normalizada.
+   Devolve: a frase do erro, ou '' quando entrou (ou já lá estava). */
+function objEtqJuntar(t) {
+  var dd = objForm && objForm.dados;
+  if (!dd || !dd.etiquetas) return '';
+  var erro = objEtiquetaErro(t, dd.etiquetas);
+  marcarErro('objF-etiquetas', erro);
+  if (erro) return erro;
+  if (dd.etiquetas.indexOf(t) < 0) { dd.etiquetas.push(t); dd.etiquetas.sort(); }
+  objEtqPintar();
+  return '';
+}
+/* O Adicionar (e o Enter) do campo das etiquetas: a etiqueta escrita entra
+   nas escolhidas e o campo fica vazio, pronto para a seguinte.
+   Devolve: true quando entrou, false com o erro ao lado do campo. */
+function objEtqAdicionar() {
+  var i = el('objF-etiquetas');
+  if (!i) return true;
+  var erro = objEtqJuntar(objEtiquetaNormal(i.value));
+  if (!erro) i.value = '';
+  if (i.focus) i.focus();
+  return !erro;
+}
+/* Tira uma etiqueta das escolhidas do formulário aberto (só sai do objetivo ao guardar).
+   Recebe: t — a etiqueta.
+   Devolve: nada. */
+function objEtqRemover(t) {
+  var dd = objForm && objForm.dados;
+  if (!dd || !dd.etiquetas) return;
+  dd.etiquetas = dd.etiquetas.filter(function (x) { return x !== t; });
+  marcarErro('objF-etiquetas', '');
+  objEtqPintar();
+  var i = el('objF-etiquetas');
+  if (i && i.focus) i.focus();
 }
 
 /* -------------------------- o formulário do passo -------------------------- */
@@ -1088,6 +1275,10 @@ ACOES.objCancelarPedido = function (d) { objCancelarPedido(d.arg || ''); };
 ACOES.objConfirmar = function () { objConfirmar(); };
 ACOES.objDepende = function () { objDependeMudou(); };
 ACOES.objDataMexida = function () { if (objForm && objForm.dados) objForm.dados.mexidas = true; };
+ACOES.objFiltro = function (d) { objFiltrar(d.arg || ''); };
+ACOES.objEtqAdicionar = function () { objEtqAdicionar(); };
+ACOES.objEtqEscolher = function (d) { objEtqJuntar(d.arg || ''); var i = el('objF-etiquetas'); if (i && i.focus) i.focus(); };
+ACOES.objEtqRemover = function (d) { objEtqRemover(d.arg || ''); };
 `;
 
 // os estilos dos ecrãs
@@ -1095,7 +1286,9 @@ export const CSS_OBJ_ECRAS = `/* ---- os objetivos: a lista, o objetivo, o passo
 .obj-cartao{overflow:hidden}
 .obj-grupo-tit{border-top:0;display:flex;align-items:baseline;gap:8px}
 .obj-grupo-vazio{padding:0 18px 16px}
-.obj-cartao>.obj-linha:first-child{border-top:0}
+.obj-cartao>.obj-linha-c:first-child{border-top:0}
+.obj-linha-c{border-top:1px solid var(--line)}
+.obj-linha-c>.obj-linha{border-top:0}
 .obj-linha{align-items:flex-start;min-height:72px}
 .obj-linha .seta{align-self:center}
 .obj-linha-tit{font-size:15px}
@@ -1173,11 +1366,41 @@ export const CSS_OBJ_ECRAS = `/* ---- os objetivos: a lista, o objetivo, o passo
 .obj-chip:has(input:checked) .obj-chip-v{display:inline-block}
 .obj-chip:has(input:checked){border-width:2px;padding:5px 13px;font-weight:600}
 
+/* ---- as etiquetas: os selos que filtram (o alvo de 44px, o selo à vista mais pequeno), o filtro e o campo ---- */
+.obj-etqs{display:flex;flex-wrap:wrap;gap:0 6px;min-width:0}
+.obj-linha-c>.obj-etqs{padding:0 18px 4px 18px;margin-top:-12px}
+@media(max-width:899px){.obj-linha-c>.obj-etqs{padding:0 14px 4px 14px}}
+.obj-etq{display:inline-flex;align-items:center;min-height:44px;min-width:44px;max-width:100%;padding:0;border:0;background:transparent;
+  color:inherit;font:inherit;cursor:pointer}
+.obj-etq-s{display:inline-flex;align-items:center;gap:5px;min-height:26px;max-width:100%;padding:2px 9px;border-radius:6px;
+  border:1px solid var(--line2);background:var(--chip);color:var(--muted);font-size:12.5px;font-weight:600;line-height:1.25;overflow-wrap:anywhere;
+  transition:background-color var(--rapido) var(--curva)}
+.obj-etq-s .i{flex:none}
+.obj-etq:active .obj-etq-s{background:var(--press)}
+.obj-etq:focus-visible{outline:none}
+.obj-etq:focus-visible .obj-etq-s{outline:2px solid var(--accent);outline-offset:2px}
+.obj-etq[aria-pressed="true"] .obj-etq-s,.obj-filtro .obj-etq-s{border:2px solid var(--accent);padding:1px 8px;background:var(--accent-soft);color:var(--accent-text)}
+@media(hover:hover) and (pointer:fine){.obj-etq:hover .obj-etq-s{background:var(--tint);color:var(--ink)}
+  .obj-etq[aria-pressed="true"]:hover .obj-etq-s{background:var(--accent-soft);color:var(--accent-text)}}
+.obj-resumo .obj-etqs{margin:2px 0 -8px}
+.card-pad.obj-filtro{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.obj-filtro-txt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;margin:0}
+.obj-filtro .btn.sm{min-height:44px}
+.obj-etq-escolhidas{margin-bottom:8px}
+.obj-etq-escolhidas:empty,.obj-etq-sugestoes:empty{display:none}
+.obj-etq-nova{display:flex;gap:8px;align-items:stretch}
+.obj-etq-nova .campo{flex:1 1 auto;min-width:0}
+.obj-etq-nova .btn{flex:none;min-height:44px}
+.obj-etq-sugestoes{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.obj-etq-campo .chip{min-height:44px;max-width:100%;white-space:normal;text-align:left;line-height:1.3}
+.obj-etq-tirar{border:2px solid var(--accent);padding:0 13px;background:var(--accent-soft);color:var(--accent-text);font-weight:600}
+@media(hover:hover) and (pointer:fine){.obj-etq-tirar:hover{background:var(--accent-soft);color:var(--danger)}}
+
 /* ---- o Anular no aviso de baixo ---- */
 .obj-anular{flex:none;min-height:44px;padding:0 12px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;
   font-weight:650;font-size:14px;cursor:pointer}
 .obj-anular:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-@media(prefers-reduced-motion:reduce){.obj-seg-b,.obj-feito,.obj-passo-abrir{transition:none}}`;
+@media(prefers-reduced-motion:reduce){.obj-seg-b,.obj-feito,.obj-passo-abrir,.obj-etq-s{transition:none}}`;
 
 // o guião inteiro dos objetivos: os ecrãs e o grafo, num só script clássico
 export const GUIAO_OBJETIVOS = GUIAO_OBJ_ECRAS + '\n' + GUIAO_OBJ_GRAFO;
