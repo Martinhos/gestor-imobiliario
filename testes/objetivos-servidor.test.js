@@ -263,7 +263,7 @@ describe('os objetivos', () => {
     const r = await ir(env, DEV, 'POST', O, { titulo: '  Lançar a app no iOS  ', descricao: 'Plano secreto', data_alvo: daquiA(60) });
     assert.equal(r.status, 201);
     const o = r.objetivo;
-    assert.deepEqual(Object.keys(o).sort(), ['atrasados', 'created_at', 'data_alvo', 'descricao', 'dono', 'hoje', 'id', 'ligacoes', 'passos', 'pedido', 'progresso', 'titulo', 'updated_at'].sort());
+    assert.deepEqual(Object.keys(o).sort(), ['atrasados', 'created_at', 'data_alvo', 'descricao', 'dono', 'etiquetas', 'hoje', 'id', 'ligacoes', 'passos', 'pedido', 'progresso', 'titulo', 'updated_at'].sort());
     assert.equal(o.titulo, 'Lançar a app no iOS');
     assert.equal(o.descricao, 'Plano secreto');
     assert.equal(o.data_alvo, daquiA(60));
@@ -746,7 +746,7 @@ describe('o que se lê', () => {
     }
     assert.equal(detalhe.passos.length, 5);
     assert.equal(resumo.passos, 5);
-    assert.deepEqual(Object.keys(resumo).sort(), ['atrasados', 'created_at', 'data_alvo', 'descricao', 'dono', 'id', 'passos', 'pedido', 'progresso', 'titulo', 'updated_at'].sort());
+    assert.deepEqual(Object.keys(resumo).sort(), ['atrasados', 'created_at', 'data_alvo', 'descricao', 'dono', 'etiquetas', 'id', 'passos', 'pedido', 'progresso', 'titulo', 'updated_at'].sort());
   });
 
   test('os passos saem por pai e posição; os do Claude e os de outro master com o nome certo', async () => {

@@ -8,12 +8,13 @@
    (scripts/objetivos.mjs) e, mais tarde, uma ferramenta do MCP. Para os três
    dizerem o mesmo, as regras vivem aqui, uma vez: os tetos, o dia escrito
    AAAA-MM-DD, o intervalo de um passo, as dependências (só entre irmãos e sem
-   ciclos), a profundidade, o estado de um passo e o progresso, e o
-   confereRoadmap, que valida e aplana o JSON que o Claude escreve.
+   ciclos), a profundidade, o estado de um passo e o progresso, as etiquetas
+   de um objetivo (KAN-556, as regras das do kanban), e o confereRoadmap, que
+   valida e aplana o JSON que o Claude escreve.
 
    O guião do back office (worker/src/equipa-objetivos.js) não importa
-   módulos: copia o estadoDoPasso e o diaValido, e o testes/objetivos-
-   cliente.test.js obriga as cópias a darem o mesmo que estes.
+   módulos: copia o estadoDoPasso, o diaValido e a etiquetaNormal, e o
+   testes/objetivos-cliente.test.js obriga as cópias a darem o mesmo que estes.
 
    Uma recusa é um Error com .recusa = {status, frase, campo}, a forma das
    rotas do back office (rotas/kanban.js:recusa): o servidor devolve-a como
@@ -37,6 +38,12 @@ export const MAX_POR_NIVEL = 20;
 export const MAX_OBJETIVOS = 100;
 // O passo das posições entre irmãos (a menor primeiro), como no kanban.
 export const PASSO_POSICAO = 1024;
+// Uma etiqueta de um objetivo, em caracteres, e quantas leva um objetivo (as do kanban, rotas/kanban.js).
+export const MAX_ETIQUETA = 40;
+export const MAX_ETIQUETAS = 20;
+// Os caracteres que uma etiqueta não leva: os de controlo, as marcas de largura zero e as que mudam o sentido do texto.
+// eslint-disable-next-line no-control-regex
+export const RE_CONTROLO = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/;
 // Uma ref de um passo no JSON do roadmap.
 const RE_REF = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const DIA = 86400000;
@@ -106,6 +113,50 @@ export function confereTexto(v, campo, max, obrigatorio, nome) {
 export function confereTitulo(v, campo) {
   const t = confereTexto(typeof v === 'string' ? v.replace(/\s+/g, ' ') : v, campo, MAX_TITULO, true, 'O título');
   return t;
+}
+
+/* Uma etiqueta normalizada, como as do kanban (rotas/kanban.js:etiquetaNormal):
+   minúsculas, sem espaços à volta, os espaços e as vírgulas de dentro a hífen.
+   Recebe: v — o texto.
+   Devolve: a etiqueta ('' quando não sobra nada). */
+export function etiquetaNormal(v) {
+  return String(v).normalize('NFC').trim().toLowerCase().replace(/[\s,]+/g, '-');
+}
+
+/* As etiquetas de um objetivo, com as regras das do kanban: normalizadas,
+   sem repetidas, sem caracteres de controlo, até MAX_ETIQUETA caracteres cada
+   e MAX_ETIQUETAS por objetivo, por ordem.
+   Recebe: v — a lista do corpo (null e undefined são nenhuma).
+   Devolve: a lista. Lança a recusa no campo etiquetas noutro caso. */
+export function etiquetasValidas(v) {
+  if (v == null) return [];
+  if (!Array.isArray(v)) throw recusa('As etiquetas vão numa lista.', 'etiquetas');
+  const out = [];
+  for (const x of v) {
+    if (typeof x !== 'string') throw recusa('Cada etiqueta é um texto.', 'etiquetas');
+    const e = etiquetaNormal(x);
+    if (!e) continue;
+    // os de controlo e os que mudam o sentido ou escondem o texto (as marcas bidi e as de largura zero)
+    if (RE_CONTROLO.test(e)) throw recusa('Uma etiqueta não leva caracteres de controlo.', 'etiquetas');
+    if (e.length > MAX_ETIQUETA) throw recusa('Uma etiqueta tem até ' + MAX_ETIQUETA + ' caracteres.', 'etiquetas');
+    if (out.indexOf(e) < 0) out.push(e);
+    if (out.length > MAX_ETIQUETAS) throw recusa('Um objetivo leva até ' + MAX_ETIQUETAS + ' etiquetas.', 'etiquetas');
+  }
+  return out.sort();
+}
+
+/* As etiquetas guardadas num objetivo (a coluna etiquetas, uma lista JSON),
+   lidas sem confiar nelas: o que não for uma lista de textos fica de fora.
+   Recebe: texto — o valor da coluna (pode faltar, numa base antes da 0002).
+   Devolve: a lista dos textos. */
+export function lerEtiquetas(texto) {
+  if (typeof texto !== 'string' || !texto) return [];
+  try {
+    const l = JSON.parse(texto);
+    return Array.isArray(l) ? l.filter((x) => typeof x === 'string' && x) : [];
+  } catch (e) {
+    return [];
+  }
 }
 
 /* Uma data do corpo: AAAA-MM-DD, ou nada.
