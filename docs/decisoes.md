@@ -254,6 +254,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-17 · Os avisos no telemóvel vão pelo Firebase, só com o sim (KAN-527)
 - 2026-12-17 · As notificações dizem o estado verdadeiro e o porquê de uma falha (KAN-527-13)
 - 2026-12-17 · O cartão do kanban abre na janela de um ticket da pílula (KAN-541)
+- 2026-12-18 · O pedido concluído leva o cartão a Staging (KAN-548, KAN-549)
 - 2026-12-18 · Os Objetivos mandam o cabeçalho do back office (KAN-552, KAN-554)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
@@ -6936,6 +6937,28 @@ que a pílula mudar, o cartão muda.
 Porque não a outra via (o mesmo HTML e as mesmas classes no kanban): é a que a
 primeira volta tentou, e ficou «parecida». Duas cópias desencontram-se na
 primeira mudança de uma delas.
+
+## 2026-12-18 · O pedido concluído leva o cartão a Staging (KAN-548, KAN-549)
+O Martinho criou e concluiu dois pedidos de teste no dev («Teste 4» e
+«Vsjsbd»). Os cartões foram para Human Tests, como a regra mandava desde o
+KAN-137/138 (2026-11-16: «concluído, Human Tests»). Ele comentou nos dois:
+«Este pedido já foi fechado pelo dev. Devia ter passado para staging». O
+comentário, num cartão em Human Tests, devolveu-os a A fazer, e ficaram na
+fila com o pedido fechado.
+
+Concluir um pedido é enviar a resposta à pessoa, e quem a envia já viu o que
+se fez. Por isso, fechar é a aceitação, e o cartão vai no próximo promove.
+A resposta proposta continua a levar o cartão a Human Tests, para se testar
+antes de a enviar (worker/src/lib/kanban.js:colunaDaOrigem). O resto fica
+como estava:
+- a sincronização só move quando o estado muda;
+- um cartão em Adiado ou em Produção não sai de lá (um pedido da produção
+  fecha depois do promove, com o cartão já em Produção);
+- um pedido que chega já concluído nasce em Produção;
+- reabrir o pedido leva o cartão de Staging a A fazer.
+
+Os tickets de segurança da produção (KAN-506) continuam a ir para Human
+Tests quando se concluem: o Martinho falou só dos pedidos.
 
 ## 2026-12-18 · Os Objetivos mandam o cabeçalho do back office (KAN-552, KAN-554)
 Adicionar um objetivo ou marcar um passo dava 403 «Este pedido não veio do

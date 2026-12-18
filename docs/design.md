@@ -10629,8 +10629,9 @@ Erro em A fazer, com o texto, a gravidade como prioridade e a etiqueta qa; em
 resolução vai para Auto Tests, resolvido para Human Tests (com a nota como
 comentário) e reaberto volta a A fazer. Um pedido de uma pessoa aceite no
 back office é uma História em A fazer, com as alterações da aceitação; em
-resolução vai para Auto Tests, e com a resposta proposta ou concluído para
-Human Tests. Os erros não criam cartão, nem os tickets de segurança do dev; os
+resolução vai para Auto Tests, com a resposta proposta para Human Tests (testa-se
+antes de a enviar) e concluído para Staging (enviar a resposta é a aceitação, e o
+cartão vai no próximo promove; worker/src/lib/kanban.js:colunaDaOrigem). Os erros não criam cartão, nem os tickets de segurança do dev; os
 de segurança da produção aceites pelo admin criam (abaixo). Um cartão só
 se move sozinho quando o estado da origem muda, e mover um cartão à mão nunca
 mexe no ticket; um cartão numa coluna de fim (Staging, Adiado, Produção) só

@@ -45,7 +45,7 @@ describe('as peças da regra', () => {
     assert.deepEqual(['a-fazer', 'para-depois', '0b9f3c1e-1111-4222-8333-444444444444', 'removido', 'reposto', '', 'a b', null].map((e) => colunaDaOrigem('qa', e)),
       ['a-fazer', 'para-depois', '0b9f3c1e-1111-4222-8333-444444444444', null, null, null, null, null]);
     assert.deepEqual(['aceite', 'resolucao', 'proposta', 'concluido'].map((e) => colunaDaOrigem('pedido', e)),
-      ['a-fazer', 'auto-tests', 'human-tests', 'human-tests']);
+      ['a-fazer', 'auto-tests', 'human-tests', 'staging']);
     assert.equal(colunaDaOrigem('erro', 'aberto'), null);
     assert.deepEqual(COLUNAS_FIXAS, ['a-fazer', 'auto-tests', 'human-tests', 'staging', 'adiado', 'concluido']);
     assert.deepEqual([KAN_STAGING, KAN_ADIADO, KAN_PRODUCAO], ['staging', 'adiado', 'concluido'], 'as saídas do aceitar e Produção (0032)');
@@ -179,7 +179,7 @@ for (const via of ['bind', 'texto']) {
         [{ antes: 'a-fazer', depois: 'removido' }, { antes: 'a-fazer', depois: 'reposto' }]);
     });
 
-    test('um pedido aceite cria uma História; concluído vai para Human Tests sem puxar para trás um Concluído', async () => {
+    test('um pedido aceite cria uma História; a resposta proposta vai para Human Tests, e concluído não puxa para trás um Concluído', async () => {
       const db = baseDeTeste();
       const t = { id: 'pppppppp-1', subject: 'Exportar em PDF', body: 'Queria.', accepted_changes: null };
       await correr(db, { tipo: 'pedido', id: t.id, estado: 'aceite', agora: 1, novo: { uuid: uuid(), ...cartaoDoPedido(t) } }, via);
@@ -189,6 +189,23 @@ for (const via of ['bind', 'texto']) {
       db._db.exec("UPDATE kanban_cartoes SET coluna_id = 'concluido'");
       await correr(db, { tipo: 'pedido', id: t.id, estado: 'concluido', agora: 3 }, via);
       assert.equal(cartaoDe(db, 'pedido', t.id).coluna_id, 'concluido');
+    });
+
+    /* KAN-548 e KAN-549: «Este pedido já foi fechado pelo dev. Devia ter
+       passado para staging». Enviar a resposta é a aceitação: de Human Tests,
+       e também de A fazer (onde um comentário o deixou), vai para Staging. */
+    test('um pedido concluído leva o cartão a Staging, de Human Tests ou de A fazer, com a data de feito', async () => {
+      for (const de of ['human-tests', 'a-fazer', 'auto-tests']) {
+        const db = baseDeTeste();
+        const t = { id: 'pppppppp-s-' + de, subject: 'Teste 4', body: 'Vdjsns', accepted_changes: 'Hshsb' };
+        await correr(db, { tipo: 'pedido', id: t.id, estado: 'proposta', agora: 1, novo: { uuid: uuid(), ...cartaoDoPedido(t) } }, via);
+        db._db.exec("UPDATE kanban_cartoes SET coluna_id = '" + de + "'");
+        await correr(db, { tipo: 'pedido', id: t.id, estado: 'concluido', agora: 5 }, via);
+        const k = cartaoDe(db, 'pedido', t.id);
+        assert.deepEqual([k.coluna_id, k.concluido_at, k.origem_estado], ['staging', 5, 'concluido'], de);
+        const linha = db._db.prepare("SELECT antes, depois FROM kanban_historico WHERE campo = 'coluna' ORDER BY id DESC").get();
+        assert.deepEqual({ ...linha }, { antes: de, depois: 'staging' }, de + ': a linha do histórico');
+      }
     });
 
     test('um pedido aceite para Staging ou Adiado fica lá quando a resposta é proposta ou o pedido fecha (0032)', async () => {
