@@ -257,6 +257,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-18 · O pedido concluído leva o cartão a Staging (KAN-548, KAN-549)
 - 2026-12-18 · Os Objetivos mandam o cabeçalho do back office (KAN-552, KAN-554)
 - 2026-12-18 · Os dois back offices dizem onde se está (KAN-553)
+- 2026-12-18 · Os objetivos são de cada pessoa, numa base da equipa (KAN-555)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6988,3 +6989,32 @@ bem visível na marca, em todos os ecrãs, e uma ligação para o outro back
 office para quem tem cargos nos dois (lib/papeis.js:outroBackOffice). Juntar
 as bases, as sessões ou as chaves fica de fora. Os objetivos, que ele quer
 iguais nos dois, passam a viver numa base só deles (KAN-555).
+
+## 2026-12-18 · Os objetivos são de cada pessoa, numa base da equipa (KAN-555)
+O Martinho: «Os objetivos no backoffice devem ser por membro, e não por
+ambiente. Os meus objetivos devem aparecer no dev e em prod.» Até aqui cada
+objetivo vivia na base do ambiente onde nasceu (KAN-498). Ele escolheu uma
+base D1 nova, só da equipa (gestor-imobiliario-equipa), ligada aos dois
+workers como EQUIPA_DB, em vez de os guardar na base de produção e de o dev
+lhes chegar por uma ponte: o dev não ganha acesso aos dados das pessoas, e
+funciona já, sem esperar por um promove. Escolheu também copiar os
+objetivos que já existiam (scripts/objetivos.mjs juntar); as tabelas
+antigas ficam nas bases dos ambientes, sem uso, como cópia.
+
+A base nasceu à mão (wrangler d1 create, a 2026-12-18) e o terraform
+adota-a por um bloco import, com prevent_destroy e o ignore_changes nos
+atributos que só valem ao criar (primary_location_hint, jurisdiction), para
+o import nunca virar uma substituição. O julgamento do plano
+(scripts/entrega.js:analisarPlano) aceita um import e continua a recusar um
+destroy ou um replace, com ou sem import. O id não vem do terraform: o
+deploy acha a base pelo nome (scripts/entrega.js:idDaBase), porque o dev
+precisa dela antes de o terraform da produção a adotar; na produção, se o
+output do terraform já existir e disser outro id, o deploy pára.
+
+As migrações dela vivem em migrations-equipa/ e só acrescentam: o deploy do
+dev aplica-as à base que a produção usa, antes de o código chegar à
+produção. O testes/objetivos-partilhados.test.js falha com um DROP, um
+RENAME, um ALTER que não seja ADD COLUMN ou uma coluna NOT NULL sem valor
+de omissão. O nome do autor de cada passo passou a uma coluna (autor_nome),
+porque a base da equipa não tem audit_log; o rasto das escritas continua no
+audit_log do ambiente onde se fizeram.

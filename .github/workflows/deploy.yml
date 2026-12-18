@@ -450,12 +450,39 @@ jobs:
           sed -i "s/PLACEHOLDER_D1_DEV_ID/$(terraform -chdir=terraform output -raw d1_dev_id)/" wrangler.toml
           sed -i "s/PLACEHOLDER_KV_DEV_ID/$(terraform -chdir=terraform output -raw kv_dev_id)/" wrangler.toml
 
-      # sem --env, o wrangler não vê a base declarada dentro do ambiente
+      # A base da equipa (KAN-555, a ligação EQUIPA_DB): uma só, a mesma nos
+      # dois ambientes. O id acha-se pelo nome na conta, e não pelo terraform
+      # output: o dev precisa dela já, e o terraform só a adota no apply da
+      # produção. Na produção, quando o estado já a tem, os dois ids têm de
+      # bater — uma base trocada à mão para-se aqui, antes de publicar.
+      - name: Achar a base da equipa
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -e
+          npx wrangler d1 list --json > "$RUNNER_TEMP/bases.json"
+          id=$(node scripts/entrega.js base gestor-imobiliario-equipa "$RUNNER_TEMP/bases.json")
+          if [ -n "$IS_PROD" ] && tf=$(terraform -chdir=terraform output -raw d1_equipa_id 2>/dev/null) && [ -n "$tf" ] && [ "$tf" != "$id" ]; then
+            echo "A base gestor-imobiliario-equipa da conta ($id) não é a que o terraform adotou ($tf)." >&2
+            exit 1
+          fi
+          sed -i "s/PLACEHOLDER_D1_EQUIPA_ID/$id/g" wrangler.toml
+          echo "base da equipa: $id"
+
+      # sem --env, o wrangler não vê a base declarada dentro do ambiente. A da
+      # equipa é a mesma nos dois: o que o dev aplica lá corre debaixo do
+      # código de produção, e por isso as migrations-equipa/ só acrescentam
+      # (testes/objetivos-partilhados.test.js); a produção, depois, já as
+      # encontra aplicadas.
       - name: Aplicar migrações D1
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler d1 migrations apply "$DB_NAME" --remote $ENV_FLAG
+        run: |
+          set -e
+          npx wrangler d1 migrations apply "$DB_NAME" --remote $ENV_FLAG
+          npx wrangler d1 migrations apply gestor-imobiliario-equipa --remote $ENV_FLAG
 
       # A versao que a app vai buscar sai das notas de publicacao, e nao de um
       # numero escrito a mao noutro sitio.

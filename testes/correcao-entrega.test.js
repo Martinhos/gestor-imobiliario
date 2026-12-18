@@ -192,7 +192,7 @@ describe('o terraform não destrói o que tem dados', () => {
       output_changes: saidas || {},
     });
     const parado = analisarPlano(plano({ 'cloudflare_d1_database.db': ['no-op'], 'cloudflare_r2_bucket.files': ['no-op'] }), []);
-    assert.deepEqual(parado, { muda: false, destruir: [], recusadas: [] }, 'só o file_size refrescado: nada a aplicar');
+    assert.deepEqual(parado, { muda: false, destruir: [], recusadas: [], adotar: [] }, 'só o file_size refrescado: nada a aplicar');
 
     const troca = analisarPlano(plano({ 'cloudflare_d1_database.db': ['delete', 'create'], 'cloudflare_workers_kv_namespace.sessions': ['create', 'delete'] }), []);
     assert.deepEqual(troca.recusadas, ['cloudflare_d1_database.db', 'cloudflare_workers_kv_namespace.sessions'], 'uma substituição é uma destruição');

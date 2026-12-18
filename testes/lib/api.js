@@ -7,19 +7,19 @@
 // palavra-passe): quando o INSERT INTO users ganhar uma coluna, é aqui.
 
 import assert from 'node:assert/strict';
-import { baseDeTeste, kvFalso, r2Falso } from './bd.js';
+import { baseDeTeste, baseDaEquipa, kvFalso, r2Falso } from './bd.js';
 import { handleApi } from '../../worker/src/api.js';
 import { createSession, hashPassword } from '../../worker/src/auth.js';
 import { TERMS_VERSION } from '../../worker/src/lib/http.js';
 import { guardarServico } from '../../worker/src/lib/servicos.js';
 
-/* O ambiente do worker fora de produção (ENV_NAME): a D1, o KV das sessões e
-   o R2 dos anexos, todos novos.
+/* O ambiente do worker fora de produção (ENV_NAME): a D1, a D1 da equipa (os
+   objetivos, EQUIPA_DB), o KV das sessões e o R2 dos anexos, todos novos.
    Recebe: extra (opcional) — o que se junta ou troca (um segredo; ENV_NAME:
    undefined para fingir produção).
    Devolve: o env. */
 export const ambiente = (extra) => Object.assign(
-  { DB: baseDeTeste(), SESSIONS: kvFalso(), FILES: r2Falso(), ENV_NAME: 'teste' }, extra || {});
+  { DB: baseDeTeste(), EQUIPA_DB: baseDaEquipa(), SESSIONS: kvFalso(), FILES: r2Falso(), ENV_NAME: 'teste' }, extra || {});
 
 // um contador só para as contas com e sem sessão: os ids não se repetem
 let seq = 0;

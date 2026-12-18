@@ -1,22 +1,22 @@
 // O script dos objetivos (scripts/objetivos.mjs), com que o Claude escreve os
 // roadmaps que a equipa pede no back office: lê os argumentos e recusa os que
-// não conhece (sem chegar ao wrangler), escolhe o alvo (o dev por omissão, a
-// produção com --prod, a base isolada com --local) e o SQL de cada comando
-// corre contra o esquema verdadeiro (SQLite com as migrações): os pedidos com
-// o contexto todo, o ver em árvore e em JSON, o escrever e o detalhar num só
-// lote (os passos do Claude, as ligações, o pedido limpo e a linha do
-// audit_log), relidos pelos uuids; uma recusa não gera SQL nenhum, e a guarda
-// de cada instrução não deixa nada se o objetivo mudou entre a leitura e a
-// escrita.
+// não conhece (sem chegar ao wrangler; o --prod saiu, com a razão), escolhe o
+// alvo (a base da equipa por omissão, a base isolada com --local) e o SQL de
+// cada comando corre contra o esquema verdadeiro (SQLite com as migrações da
+// base da equipa): os pedidos com o contexto todo, o ver em árvore e em JSON,
+// o escrever e o detalhar num só lote (os passos do Claude com o nome dele,
+// as ligações e o pedido limpo), relidos pelos uuids; uma recusa não gera SQL
+// nenhum, e a guarda de cada instrução não deixa nada se o objetivo mudou
+// entre a leitura e a escrita. O juntar está em objetivos-partilhados.test.js.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { baseDeTeste } from './lib/bd.js';
+import { baseDaEquipa } from './lib/bd.js';
 import { MAX_NIVEIS, MAX_PASSOS, PASSO_POSICAO } from '../worker/src/lib/objetivos.js';
 import {
   lerArgumentos, alvoDe, confereAlvo, confereLeitura, principal, ErroObjetivos, textoDoFicheiro, sqlPedidos, sqlObjetivo, sqlPasso,
   sqlReler, dadosDosPedidos, textoDosPedidos, planoDoRoadmap, planoDoDetalhe, objetivoDasLinhas, escolherUm, diasAte, mensagemPorMigrar,
-  ALVOS, COMANDOS,
+  ALVOS, ORIGENS, COMANDOS,
 } from '../scripts/objetivos.mjs';
 import { erroDoWrangler } from '../scripts/kanban.mjs';
 
@@ -31,8 +31,8 @@ const ID_O3 = '9f9f9f9f-0000-4000-8000-000000000003';
 let seq = 0;
 
 // Recebe: nada.
-// Devolve: a base em memória (SQLite com as migrações).
-const novaBase = () => baseDeTeste()._db;
+// Devolve: a base da equipa em memória (SQLite com as migrações de migrations-equipa/).
+const novaBase = () => baseDaEquipa()._db;
 
 // Recebe: db; extra — as colunas a mudar.
 // Devolve: o id; insere um objetivo à mão, como se a rota o tivesse criado.
@@ -54,11 +54,11 @@ function poePasso(db, extra) {
 }
 
 // Recebe: db.
-// Devolve: as contagens das três tabelas e do audit_log (para provar que uma recusa não mexeu em nada).
-const contagens = (db) => Object.fromEntries(['objetivos', 'objetivos_passos', 'objetivos_ligacoes', 'audit_log']
+// Devolve: as contagens das três tabelas (para provar que uma recusa não mexeu em nada).
+const contagens = (db) => Object.fromEntries(['objetivos', 'objetivos_passos', 'objetivos_ligacoes']
   .map((t) => [t, db.prepare('SELECT COUNT(*) AS n FROM ' + t).get().n]));
 
-// Recebe: bases — { dev, prod, local }, a base SQLite de cada alvo.
+// Recebe: bases — { equipa, local }, a base SQLite de cada alvo.
 // Devolve: { ler, escrever, chamadas } — executores como os do wrangler, que passam
 // pelas mesmas guardas e correm a escrita numa transação pelo texto do ficheiro.
 function executoresDe(bases) {
@@ -85,7 +85,7 @@ function executoresDe(bases) {
   };
 }
 
-// Recebe: argv; bases — { dev, prod, local }; ficheiros (opcional) — { caminho: texto }.
+// Recebe: argv; bases — { equipa, local }; ficheiros (opcional) — { caminho: texto }.
 // Devolve: { codigo, out, err, chamadas } do principal, com o relógio e os ids previsíveis.
 function corre(argv, bases, ficheiros = {}) {
   let out = '', err = '';
@@ -111,61 +111,66 @@ const ROADMAP = {
 const json = (x) => JSON.stringify(x);
 
 describe('os argumentos e o alvo', () => {
-  test('lê os quatro comandos, o alvo (dev por omissão, --prod, --local) e o --ficheiro nas duas formas', () => {
-    assert.deepEqual(COMANDOS, ['pedidos', 'ver', 'escrever', 'detalhar']);
-    assert.deepEqual(lerArgumentos(['pedidos']), { comando: 'pedidos', alvo: 'dev', json: false, id: null, ficheiro: null });
-    assert.equal(lerArgumentos(['pedidos', '--prod', '--json']).alvo, 'prod');
+  test('lê os cinco comandos, o alvo (a base da equipa por omissão, --local) e o --ficheiro nas duas formas', () => {
+    assert.deepEqual(COMANDOS, ['pedidos', 'ver', 'escrever', 'detalhar', 'juntar']);
+    assert.deepEqual(lerArgumentos(['pedidos']), { comando: 'pedidos', alvo: 'equipa', json: false, id: null, ficheiro: null });
+    assert.equal(lerArgumentos(['pedidos', '--json']).json, true);
     assert.equal(lerArgumentos(['ver', ID_O, '--local']).alvo, 'local');
-    assert.deepEqual(lerArgumentos(['escrever', '1a2b3c4d', '--ficheiro', 'r.json']), { comando: 'escrever', alvo: 'dev', json: false, id: '1a2b3c4d', ficheiro: 'r.json' });
-    assert.equal(lerArgumentos(['detalhar', '1a2b3c4d', '--ficheiro=--estranho.json', '--prod']).ficheiro, '--estranho.json');
+    assert.deepEqual(lerArgumentos(['escrever', '1a2b3c4d', '--ficheiro', 'r.json']), { comando: 'escrever', alvo: 'equipa', json: false, id: '1a2b3c4d', ficheiro: 'r.json' });
+    assert.equal(lerArgumentos(['detalhar', '1a2b3c4d', '--ficheiro=--estranho.json', '--local']).ficheiro, '--estranho.json');
+    assert.equal(lerArgumentos(['juntar', '--local']).alvo, 'local');
   });
 
   test('recusa com o uso (código 2) o que não conhece, antes de qualquer leitura', () => {
     const casos = [
       [[], /Falta o comando/], [['apagar'], /Não conheço o comando/], [['pedidos', '--loca'], /não aceita a opção --loca/],
       [['ver'], /Falta o id do objetivo/], [['ver', ID_O, 'outro'], /Não sei o que fazer/], [['ver', 'abc'], /não serve/],
-      [['ver', "1a2b3c4d' OR 1=1"], /não serve/], [['escrever', ID_O], /precisa de --ficheiro/], [['pedidos', '--local', '--prod'], /Ou --local ou --prod/],
+      [['ver', "1a2b3c4d' OR 1=1"], /não serve/], [['escrever', ID_O], /precisa de --ficheiro/], [['pedidos', '--prod'], /O --prod saiu.*base só/],
+      [['escrever', ID_O, '--ficheiro', 'r.json', '--prod'], /O --prod saiu/], [['juntar', '--json'], /não aceita a opção --json/],
       [['escrever', ID_O, '--ficheiro', 'a', '--ficheiro', 'b'], /vem duas vezes/], [['pedidos', '--json=1'], /não leva valor/],
       [['detalhar', ID_O, '--ficheiro'], /precisa de um valor/],
     ];
     for (const [argv, re] of casos) {
       assert.throws(() => lerArgumentos(argv), (e) => e instanceof ErroObjetivos && e.codigo === 2 && re.test(e.message) && /Uso:/.test(e.message), argv.join(' '));
     }
-    const bases = { dev: novaBase(), prod: novaBase(), local: novaBase() };
+    const bases = { equipa: novaBase(), local: novaBase() };
     const r = corre(['pedidos', '--loca'], bases);
     assert.equal(r.codigo, 2);
     assert.equal(r.chamadas.length, 0);
   });
 
-  test('só os três alvos passam, tal e qual; as leituras são só SELECT', () => {
-    for (const n of ['dev', 'prod', 'local']) assert.deepEqual(confereAlvo(alvoDe(n)), ALVOS[n]);
-    assert.equal(alvoDe('prod').base, 'gestor-imobiliario');
-    assert.equal(alvoDe('prod').local, false);
-    for (const mau of [{ nome: 'local', local: false, base: 'gestor-imobiliario' }, { nome: 'dev', local: false, base: 'gestor-imobiliario' }, null, {}]) {
-      assert.throws(() => confereAlvo(mau), ErroObjetivos);
+  test('só os dois alvos passam, tal e qual, e as bases dos ambientes só se leem; as leituras são só SELECT', () => {
+    for (const n of ['equipa', 'local']) assert.deepEqual(confereAlvo(alvoDe(n)), ALVOS[n]);
+    assert.deepEqual(ALVOS.equipa, { nome: 'equipa', local: false, base: 'gestor-imobiliario-equipa' });
+    assert.deepEqual(ALVOS.local, { nome: 'local', local: true, base: 'gestor-imobiliario-equipa' });
+    for (const mau of [{ nome: 'local', local: false, base: 'gestor-imobiliario-equipa' }, { nome: 'equipa', local: true, base: 'gestor-imobiliario-equipa' },
+      { nome: 'equipa', local: false, base: 'gestor-imobiliario' }, ORIGENS.prod, ORIGENS.dev, ORIGENS['local-ambiente'], null, {}]) {
+      assert.throws(() => confereAlvo(mau), ErroObjetivos, JSON.stringify(mau));
     }
+    for (const o of Object.values(ORIGENS)) assert.doesNotThrow(() => confereLeitura(o, ['SELECT 1']), o.nome);
+    assert.throws(() => confereLeitura({ nome: 'prod', local: true, base: 'gestor-imobiliario' }, ['SELECT 1']), /Recuso ler/);
     assert.throws(() => alvoDe('staging'), ErroObjetivos);
+    assert.throws(() => alvoDe('prod'), ErroObjetivos, 'a produção não é um alvo');
     for (const s of [...sqlPedidos(), ...sqlObjetivo('1a2b3c4d'), ...sqlPasso("1a2b'--x"), ...sqlReler(['a', 'b'], ID_O, null)]) {
-      assert.doesNotThrow(() => confereLeitura(alvoDe('dev'), [s]), s);
+      assert.doesNotThrow(() => confereLeitura(alvoDe('equipa'), [s]), s);
     }
-    assert.throws(() => confereLeitura(alvoDe('dev'), ['DELETE FROM objetivos']), /só SELECT/);
-    assert.throws(() => confereLeitura(alvoDe('dev'), ['SELECT 1; DELETE FROM objetivos']), /só SELECT/);
+    assert.throws(() => confereLeitura(alvoDe('equipa'), ['DELETE FROM objetivos']), /só SELECT/);
+    assert.throws(() => confereLeitura(alvoDe('equipa'), ['SELECT 1; DELETE FROM objetivos']), /só SELECT/);
   });
 
-  test('cada comando vai ao alvo pedido: o dev por omissão, a produção com --prod e a base isolada com --local', () => {
-    const bases = { dev: novaBase(), prod: novaBase(), local: novaBase() };
-    poeObjetivo(bases.prod, { titulo: 'Só na produção' });
-    assert.match(corre(['pedidos'], bases).out, /Não há pedidos .*no dev/);
-    const p = corre(['pedidos', '--prod'], bases);
-    assert.match(p.out, /Só na produção/);
-    assert.deepEqual(p.chamadas.map((c) => c.alvo), ['prod']);
+  test('cada comando vai ao alvo pedido: a base da equipa por omissão e a base isolada com --local', () => {
+    const bases = { equipa: novaBase(), local: novaBase() };
+    poeObjetivo(bases.local, { titulo: 'Só na isolada' });
+    assert.match(corre(['pedidos'], bases).out, /Não há pedidos .*na base da equipa/);
+    const p = corre(['pedidos', '--local'], bases);
+    assert.match(p.out, /Só na isolada/);
+    assert.deepEqual(p.chamadas.map((c) => c.alvo), ['local']);
     const ficheiros = { 'r.json': json(ROADMAP) };
-    const e = corre(['escrever', ID_O.slice(0, 8), '--ficheiro', 'r.json', '--prod'], bases, ficheiros);
+    const e = corre(['escrever', ID_O.slice(0, 8), '--ficheiro', 'r.json', '--local'], bases, ficheiros);
     assert.equal(e.codigo, 0, e.err);
-    assert.deepEqual([...new Set(e.chamadas.map((c) => c.alvo))], ['prod']);
-    assert.equal(contagens(bases.dev).objetivos_passos, 0);
-    assert.equal(contagens(bases.local).objetivos_passos, 0);
-    assert.equal(contagens(bases.prod).objetivos_passos, 5);
+    assert.deepEqual([...new Set(e.chamadas.map((c) => c.alvo))], ['local']);
+    assert.equal(contagens(bases.equipa).objetivos_passos, 0);
+    assert.equal(contagens(bases.local).objetivos_passos, 5);
   });
 });
 
@@ -221,7 +226,7 @@ describe('os pedidos', () => {
       '[por fazer] «Assinar» (2027-03-16 a 2027-04-30)', 'Parte em visitas e negociação.', 'detalhar pb1-0000 --ficheiro <subpassos.json> --local']) {
       assert.ok(t.includes(frase), 'falta «' + frase + '» em:\n' + t);
     }
-    assert.match(textoDosPedidos({ hoje: HOJE, objetivos: [], passos: [] }, alvoDe('dev')), /^Não há pedidos de roadmap nem de detalhe no dev/);
+    assert.match(textoDosPedidos({ hoje: HOJE, objetivos: [], passos: [] }, alvoDe('equipa')), /^Não há pedidos de roadmap nem de detalhe na base da equipa/);
     assert.equal(diasAte(HOJE, '2026-12-12'), 'falta 1 dia');
     assert.equal(diasAte(HOJE, HOJE), 'é hoje');
     assert.equal(diasAte(HOJE, '2026-12-08'), 'passou há 3 dias');
@@ -231,10 +236,10 @@ describe('os pedidos', () => {
     const db = baseComPedidos();
     poeObjetivo(db, { id: 'passado-0000', titulo: 'Passado', data_alvo: '2026-12-01' });
     poePasso(db, { id: 'pb11-00000', objetivo_id: ID_O3, pai_id: 'pb1-000000', titulo: 'Já há um', inicio: '2027-02-01', fim: '2027-02-10' });
-    const r = corre(['pedidos', '--json'], { dev: db });
+    const r = corre(['pedidos', '--json'], { equipa: db });
     assert.equal(r.codigo, 0, r.err);
     const j = JSON.parse(r.out);
-    assert.equal(j.alvo, 'dev');
+    assert.equal(j.alvo, 'equipa');
     assert.equal(j.hoje, HOJE);
     const passado = j.objetivos.find((o) => o.id === 'passado-0000');
     assert.equal(passado.intervalo, null);
@@ -243,29 +248,29 @@ describe('os pedidos', () => {
     assert.equal(r.chamadas.length, 1);
   });
 
-  test('sem as tabelas, diz que falta a migração 0039 conforme o sítio', () => {
+  test('sem as tabelas, diz que falta a migração da base da equipa conforme o sítio', () => {
     const db = novaBase();
     db.exec('DROP TABLE objetivos_passos');
     const r = corre(['pedidos', '--local'], { local: db });
     assert.equal(r.codigo, 1);
-    assert.match(r.err, /objetivos_passos ainda não existe na base isolada: aplica a 0039/);
-    assert.match(mensagemPorMigrar(alvoDe('prod'), 'objetivos'), /próximo «promove»/);
-    assert.match(mensagemPorMigrar(alvoDe('dev'), 'objetivos'), /deploy do ramo dev/);
+    assert.match(r.err, /objetivos_passos ainda não existe na base isolada da equipa: aplica as migrações com .npx wrangler d1 migrations apply gestor-imobiliario-equipa --local/);
+    assert.match(mensagemPorMigrar(alvoDe('equipa'), 'objetivos'), /migrations-equipa\/ chegam lá com o próximo deploy do ramo dev/);
+    assert.match(mensagemPorMigrar(ORIGENS.prod, 'objetivos'), /não existe na produção .*nada|não há objetivos de antes/);
   });
 });
 
 describe('o escrever', () => {
-  test('grava o roadmap num só lote: os passos do Claude em árvore, as ligações, o pedido limpo e o rasto sem títulos', () => {
+  test('grava o roadmap num só lote: os passos do Claude em árvore, com o nome dele, as ligações e o pedido limpo', () => {
     const db = novaBase();
     poeObjetivo(db);
-    const r = corre(['escrever', '1a2b3c4d', '--ficheiro', 'r.json'], { dev: db }, { 'r.json': json(ROADMAP) });
+    const r = corre(['escrever', '1a2b3c4d', '--ficheiro', 'r.json'], { equipa: db }, { 'r.json': json(ROADMAP) });
     assert.equal(r.codigo, 0, r.err);
     assert.match(r.out, /5 passos \(de 5\) e 3 ligações, de 2026-12-11 a 2027-03-31; o pedido ficou limpo/);
     assert.deepEqual(r.chamadas.map((c) => c.tipo), ['ler', 'escrever', 'ler']);
     const ps = db.prepare('SELECT * FROM objetivos_passos ORDER BY created_at, posicao').all();
     assert.equal(ps.length, 5);
     const porTitulo = Object.fromEntries(ps.map((p) => [p.titulo, p]));
-    assert.ok(ps.every((p) => p.autor_id === 'claude' && p.objetivo_id === ID_O && p.created_at === AGORA && p.removed_at == null));
+    assert.ok(ps.every((p) => p.autor_id === 'claude' && p.autor_nome === 'Claude' && p.objetivo_id === ID_O && p.created_at === AGORA && p.removed_at == null));
     assert.equal(porTitulo['Traduzir os textos'].pai_id, porTitulo['Adaptar a app'].id);
     assert.equal(porTitulo['Adaptar a app'].pai_id, null);
     assert.deepEqual(['Perceber a lei do arrendamento espanhola', 'Adaptar a app', 'Encontrar os primeiros senhorios', 'Lançar'].map((t) => porTitulo[t].posicao),
@@ -277,11 +282,9 @@ describe('o escrever', () => {
     assert.equal(o.pedido_at, null);
     assert.equal(o.pedido_nota, '');
     assert.equal(o.updated_at, AGORA);
-    const audit = db.prepare('SELECT * FROM audit_log').all();
-    assert.equal(audit.length, 1);
-    assert.deepEqual({ ...audit[0], id: 0 }, { id: 0, at: AGORA, quem: 'claude', nome: 'Claude', papel: 'script', acao: 'objetivos.roadmap', alvo: ID_O,
-      detalhe: '5 passos em 2 níveis, 3 ligações' });
-    for (const p of ps) assert.ok(!audit[0].detalhe.includes(p.titulo));
+    // a base da equipa não tem audit_log: o rasto de uma escrita do Claude são os passos dele
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'audit_log'").get().n, 0);
+    assert.doesNotMatch(r.chamadas.find((c) => c.tipo === 'escrever').instrucoes.join('\n'), /audit_log/);
   });
 
   test('recusa um objetivo que já tem passos vivos, sem gerar SQL', () => {
@@ -289,14 +292,14 @@ describe('o escrever', () => {
     poeObjetivo(db);
     poePasso(db, { id: 'vivo-0000', titulo: 'Um passo à mão', inicio: '2026-12-11', fim: '2026-12-20' });
     const antes = contagens(db);
-    const r = corre(['escrever', ID_O, '--ficheiro', 'r.json'], { dev: db }, { 'r.json': json(ROADMAP) });
+    const r = corre(['escrever', ID_O, '--ficheiro', 'r.json'], { equipa: db }, { 'r.json': json(ROADMAP) });
     assert.equal(r.codigo, 1);
     assert.match(r.err, /já tem 1 passo vivo/);
     assert.deepEqual(r.chamadas.map((c) => c.tipo), ['ler']);
     assert.deepEqual(contagens(db), antes);
     // um passo removido não conta como vivo
     db.prepare('UPDATE objetivos_passos SET removed_at = 5').run();
-    assert.equal(corre(['escrever', ID_O, '--ficheiro', 'r.json'], { dev: db }, { 'r.json': json(ROADMAP) }).codigo, 0);
+    assert.equal(corre(['escrever', ID_O, '--ficheiro', 'r.json'], { equipa: db }, { 'r.json': json(ROADMAP) }).codigo, 0);
   });
 
   test('recusa um JSON com uma data fora do intervalo (de hoje à data-alvo), sem gerar SQL', () => {
@@ -305,7 +308,7 @@ describe('o escrever', () => {
     const antes = contagens(db);
     for (const [inicio, fim] of [['2026-12-10', '2027-01-10'], ['2027-01-01', '2027-04-01']]) {
       const mau = { passos: [{ ref: 'a', titulo: 'Fora', inicio, fim }] };
-      const r = corre(['escrever', ID_O, '--ficheiro', 'r.json'], { dev: db }, { 'r.json': json(mau) });
+      const r = corre(['escrever', ID_O, '--ficheiro', 'r.json'], { equipa: db }, { 'r.json': json(mau) });
       assert.equal(r.codigo, 1);
       assert.match(r.err, /O JSON não serve: O passo «a» sai de 2026-12-11 a 2027-03-31\. Nada foi escrito\./);
       assert.ok(!r.chamadas.some((c) => c.tipo === 'escrever'));
@@ -321,25 +324,25 @@ describe('o escrever', () => {
     poeObjetivo(db, { id: ID_O3, data_alvo: '2026-12-10' });
     const f = { 'r.json': json(ROADMAP), 'mau.json': '{"passos": [', 'bom.json': '﻿' + json({ passos: [{ ref: 'a', titulo: 'x', inicio: HOJE, fim: HOJE }] }) };
     const antes = contagens(db);
-    assert.match(corre(['escrever', ID_O, '--ficheiro', 'r.json'], { dev: db }, f).err, /foi removido/);
-    assert.match(corre(['escrever', ID_O3, '--ficheiro', 'r.json'], { dev: db }, f).err, /data-alvo do objetivo 9f9f9f9f \(2026-12-10\) já passou/);
-    const naoJson = corre(['escrever', ID_O3, '--ficheiro', 'mau.json'], { dev: db }, f);
+    assert.match(corre(['escrever', ID_O, '--ficheiro', 'r.json'], { equipa: db }, f).err, /foi removido/);
+    assert.match(corre(['escrever', ID_O3, '--ficheiro', 'r.json'], { equipa: db }, f).err, /data-alvo do objetivo 9f9f9f9f \(2026-12-10\) já passou/);
+    const naoJson = corre(['escrever', ID_O3, '--ficheiro', 'mau.json'], { equipa: db }, f);
     assert.match(naoJson.err, /não é JSON/);
     assert.equal(naoJson.chamadas.length, 0);
-    assert.match(corre(['escrever', ID_O3, '--ficheiro', 'falta.json'], { dev: db }, f).err, /não existe/);
+    assert.match(corre(['escrever', ID_O3, '--ficheiro', 'falta.json'], { equipa: db }, f).err, /não existe/);
     assert.deepEqual(contagens(db), antes);
     // a data-alvo hoje ainda serve (o intervalo é de um dia), e o BOM do ficheiro não atrapalha
     db.prepare('UPDATE objetivos SET data_alvo = ? WHERE id = ?').run(HOJE, ID_O3);
-    assert.equal(corre(['escrever', ID_O3, '--ficheiro', 'bom.json'], { dev: db }, f).codigo, 0);
+    assert.equal(corre(['escrever', ID_O3, '--ficheiro', 'bom.json'], { equipa: db }, f).codigo, 0);
   });
 
   test('sem data-alvo, os passos ficam sem datas (e um passo com datas recusa-se)', () => {
     const db = novaBase();
     poeObjetivo(db, { data_alvo: null });
-    const comDatas = corre(['escrever', ID_O, '--ficheiro', 'r.json'], { dev: db }, { 'r.json': json(ROADMAP) });
+    const comDatas = corre(['escrever', ID_O, '--ficheiro', 'r.json'], { equipa: db }, { 'r.json': json(ROADMAP) });
     assert.match(comDatas.err, /fica sem datas/);
     const semDatas = { passos: [{ ref: 'a', titulo: 'Primeiro' }, { ref: 'b', titulo: 'Segundo', depende: ['a'] }] };
-    const r = corre(['escrever', ID_O, '--ficheiro', 'r.json'], { dev: db }, { 'r.json': json(semDatas) });
+    const r = corre(['escrever', ID_O, '--ficheiro', 'r.json'], { equipa: db }, { 'r.json': json(semDatas) });
     assert.equal(r.codigo, 0, r.err);
     assert.match(r.out, /2 passos \(de 2\) e 1 ligação, sem datas/);
     assert.ok(db.prepare('SELECT * FROM objetivos_passos').all().every((p) => p.inicio == null && p.fim == null));
@@ -351,7 +354,7 @@ describe('o escrever', () => {
     const ins = db.prepare("INSERT INTO objetivos_passos (id, objetivo_id, titulo, autor_id, created_at, updated_at, removed_at) VALUES (?, ?, 'r', '111', 1, 1, 5)");
     for (let i = 0; i < MAX_PASSOS - 1; i++) ins.run('rem-' + i, ID_O);
     const dois = { passos: [{ ref: 'a', titulo: 'A' }, { ref: 'b', titulo: 'B' }] };
-    const r = corre(['escrever', ID_O, '--ficheiro', 'r.json'], { dev: db }, { 'r.json': json(dois) });
+    const r = corre(['escrever', ID_O, '--ficheiro', 'r.json'], { equipa: db }, { 'r.json': json(dois) });
     assert.match(r.err, new RegExp('até ' + MAX_PASSOS + ' passos'));
     assert.ok(!r.chamadas.some((c) => c.tipo === 'escrever'));
   });
@@ -377,7 +380,7 @@ describe('o escrever', () => {
     // e o comando di-lo, em vez de dizer que escreveu
     const db = novaBase();
     poeObjetivo(db);
-    const ex = executoresDe({ dev: db });
+    const ex = executoresDe({ equipa: db });
     let err = '';
     const codigo = principal(['escrever', ID_O, '--ficheiro', 'r.json'], {
       ler: ex.ler, agora: () => AGORA, uuid: () => 'h-' + (++seq), lerFicheiro: () => json(ROADMAP),
@@ -389,7 +392,7 @@ describe('o escrever', () => {
   test('se a escrita falha no wrangler, diz o erro e quantos passos a releitura encontrou', () => {
     const db = novaBase();
     poeObjetivo(db);
-    const ex = executoresDe({ dev: db });
+    const ex = executoresDe({ equipa: db });
     let err = '';
     const codigo = principal(['escrever', ID_O, '--ficheiro', 'r.json'], {
       ler: ex.ler, agora: () => AGORA, uuid: () => 'f-' + (++seq), lerFicheiro: () => json(ROADMAP),
@@ -406,14 +409,14 @@ describe('os ids e o ver', () => {
     const db = novaBase();
     poeObjetivo(db);
     poeObjetivo(db, { id: ID_O2, titulo: 'Outro com o mesmo começo' });
-    assert.match(corre(['ver', ID_O2], { dev: db }).out, /Outro com o mesmo começo/);
-    assert.match(corre(['ver', ID_O2.toUpperCase()], { dev: db }).out, /Outro com o mesmo começo/);
-    const amb = corre(['ver', '1a2b3c4d'], { dev: db });
+    assert.match(corre(['ver', ID_O2], { equipa: db }).out, /Outro com o mesmo começo/);
+    assert.match(corre(['ver', ID_O2.toUpperCase()], { equipa: db }).out, /Outro com o mesmo começo/);
+    const amb = corre(['ver', '1a2b3c4d'], { equipa: db });
     assert.equal(amb.codigo, 1);
     assert.match(amb.err, /serve a mais do que um objetivo/);
-    const nada = corre(['ver', 'ffffffff'], { dev: db });
-    assert.match(nada.err, /Não há nenhum objetivo «ffffffff» no dev/);
-    assert.throws(() => escolherUm([], 'abcdefgh', 'passo', alvoDe('prod')), /na produção/);
+    const nada = corre(['ver', 'ffffffff'], { equipa: db });
+    assert.match(nada.err, /Não há nenhum objetivo «ffffffff» na base da equipa/);
+    assert.throws(() => escolherUm([], 'abcdefgh', 'passo', alvoDe('local')), /na base isolada/);
   });
 
   test('o ver mostra a árvore, os estados, o progresso e só as ligações entre passos vivos; --json dá a forma Objetivo', () => {
@@ -427,14 +430,14 @@ describe('os ids e o ver', () => {
     poePasso(db, { id: 'x-00000000', titulo: 'Removido', removed_at: 9 });
     db.prepare('INSERT INTO objetivos_ligacoes (passo_id, depende_de, objetivo_id, created_at) VALUES (?, ?, ?, 1), (?, ?, ?, 1)')
       .run('c-00000000', 'b-00000000', ID_O, 'c-00000000', 'x-00000000', ID_O);
-    const t = corre(['ver', ID_O], { dev: db }).out;
+    const t = corre(['ver', ID_O], { equipa: db }).out;
     assert.match(t, /Feitos: 1 de 3 passos de cima; 2 atrasados \(em todos os níveis\)\./);
     assert.match(t, /\n {2}\[feito\] «Feito» \(2026-11-01 a 2026-11-30\) · a-000000\n/);
     assert.match(t, /\n {2}\[atrasado\] «Atrasado» \(2026-11-15 a 2026-12-10\) · b-000000 · do Claude\n {5}\[atrasado\] «Sub atrasado»/);
     assert.match(t, /pedido de detalhe a .*: Mais fino\./);
     assert.match(t, /\[a decorrer\] «A decorrer».*\n {5}depende de: «Atrasado»\n/);
     assert.ok(!t.includes('Removido'));
-    const j = JSON.parse(corre(['ver', ID_O, '--json'], { dev: db }).out).objetivo;
+    const j = JSON.parse(corre(['ver', ID_O, '--json'], { equipa: db }).out).objetivo;
     assert.deepEqual(j.passos.map((p) => [p.id, p.nivel, p.estado]), [['a-00000000', 1, 'feito'], ['b-00000000', 1, 'atrasado'], ['b1-0000000', 2, 'atrasado'],
       ['c-00000000', 1, 'a-decorrer']]);
     assert.deepEqual(j.ligacoes, [{ passo_id: 'c-00000000', depende_de: 'b-00000000' }]);
@@ -476,12 +479,7 @@ describe('o detalhar', () => {
     assert.equal(p1.detalhe_pedido_at, null);
     assert.equal(p1.detalhe_pedido_nota, '');
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM objetivos_ligacoes').get().n, 2);
-    const audit = db.prepare('SELECT * FROM audit_log').all();
-    assert.equal(audit.length, 1);
-    assert.equal(audit[0].acao, 'objetivos.detalhe');
-    assert.equal(audit[0].quem, 'claude');
-    assert.equal(audit[0].alvo, ID_O);
-    assert.equal(audit[0].detalhe, 'passo p1-0000000: 3 subpassos em 1 nível, 2 ligações');
+    assert.ok(subs.every((s) => s.autor_nome === 'Claude'), 'com o nome do Claude no passo');
   });
 
   test('recusa um passo que já tem subpassos, datas fora das do passo, o último nível e um passo removido, sem gerar SQL', () => {
@@ -489,20 +487,20 @@ describe('o detalhar', () => {
     poePasso(db, { id: 'p1a-000000', pai_id: 'p1-0000000', titulo: 'Já está', inicio: '2027-01-10', fim: '2027-01-20' });
     const f = { 's.json': json(SUB), 'fora.json': json({ passos: [{ ref: 'a', titulo: 'Fora', inicio: '2027-01-01', fim: '2027-01-20' }] }) };
     const antes = contagens(db);
-    const r = corre(['detalhar', 'p1-0000000', '--ficheiro', 's.json'], { dev: db }, f);
+    const r = corre(['detalhar', 'p1-0000000', '--ficheiro', 's.json'], { equipa: db }, f);
     assert.match(r.err, /já tem 1 subpasso vivo/);
     assert.deepEqual(r.chamadas.map((c) => c.tipo), ['ler']);
-    assert.match(corre(['detalhar', 'p2-0000000', '--ficheiro', 'fora.json'], { dev: db }, f).err, /sai de 2027-03-01 a 2027-03-31/);
+    assert.match(corre(['detalhar', 'p2-0000000', '--ficheiro', 'fora.json'], { equipa: db }, f).err, /sai de 2027-03-01 a 2027-03-31/);
     // uma cadeia até ao último nível
     let pai = 'p2-0000000';
     for (let n = 2; n <= MAX_NIVEIS; n++) pai = poePasso(db, { id: 'n' + n + '-0000000', pai_id: pai, titulo: 'Nível ' + n, inicio: '2027-03-01', fim: '2027-03-31' });
-    assert.match(corre(['detalhar', pai, '--ficheiro', 's.json'], { dev: db }, f).err, new RegExp('nível ' + MAX_NIVEIS + ', o último'));
+    assert.match(corre(['detalhar', pai, '--ficheiro', 's.json'], { equipa: db }, f).err, new RegExp('nível ' + MAX_NIVEIS + ', o último'));
     db.prepare("UPDATE objetivos_passos SET removed_at = 3 WHERE id = 'p2-0000000'").run();
-    assert.match(corre(['detalhar', 'p2-0000000', '--ficheiro', 'fora.json'], { dev: db }, f).err, /foi removido/);
+    assert.match(corre(['detalhar', 'p2-0000000', '--ficheiro', 'fora.json'], { equipa: db }, f).err, /foi removido/);
     const antesDoObjetivo = contagens(db);
     assert.deepEqual(antesDoObjetivo.objetivos_passos - antes.objetivos_passos, MAX_NIVEIS - 1);
     db.prepare('UPDATE objetivos SET removed_at = 4').run();
-    assert.match(corre(['detalhar', 'p1a-000000', '--ficheiro', 's.json'], { dev: db }, f).err, /objetivo 1a2b3c4d deste passo foi removido/);
+    assert.match(corre(['detalhar', 'p1a-000000', '--ficheiro', 's.json'], { equipa: db }, f).err, /objetivo 1a2b3c4d deste passo foi removido/);
     assert.deepEqual(contagens(db), antesDoObjetivo);
   });
 

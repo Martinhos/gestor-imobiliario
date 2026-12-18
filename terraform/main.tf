@@ -1,5 +1,6 @@
 terraform {
-  required_version = ">= 1.5"
+  # 1.6: o id de um bloco import pode levar uma variável (a conta, mais abaixo)
+  required_version = ">= 1.6"
 
   required_providers {
     cloudflare = {
@@ -88,6 +89,40 @@ resource "cloudflare_d1_database" "db_dev" {
   }
 }
 
+# A base da equipa (KAN-555): uma só, ligada aos dois ambientes (a ligação
+# EQUIPA_DB do wrangler.toml), com o que é de cada pessoa da equipa e não de um
+# ambiente — os objetivos e os roadmaps. Nasceu à mão, com o wrangler, a
+# 2026-12-18 (o dev precisava dela antes do próximo promove), e o terraform
+# adota-a pelo bloco import abaixo, sem a recriar: o plano mostra-a a ser
+# importada, e o scripts/entrega.js plano deixa passar o import e continua a
+# recusar uma destruição ou uma substituição (com ou sem import). O deploy não
+# lê o id daqui: acha-a pelo nome (entrega.js base), nos dois ambientes.
+#
+# O ignore_changes guarda os dois atributos que só valem ao criar (a região e a
+# jurisdição): a API não os devolve como foram pedidos, e uma diferença neles
+# seria uma substituição — a base a nascer vazia. O prevent_destroy fica.
+resource "cloudflare_d1_database" "equipa" {
+  account_id = var.cloudflare_account_id
+  name       = "${var.app_name}-equipa"
+
+  read_replication = {
+    mode = "disabled"
+  }
+
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [primary_location_hint, jurisdiction]
+  }
+}
+
+# Adotar a base que já existe (o id do provider é <conta>/<uuid da base>).
+# Depois do primeiro apply da produção fica no estado, e este bloco não faz
+# mais nada; fica escrito para se saber de onde ela veio.
+import {
+  to = cloudflare_d1_database.equipa
+  id = "${var.cloudflare_account_id}/a00a5cf1-39bf-41af-93ed-16fdec9b77c3"
+}
+
 resource "cloudflare_workers_kv_namespace" "sessions_dev" {
   account_id = var.cloudflare_account_id
   title      = "${var.app_name}-dev-sessions"
@@ -103,6 +138,10 @@ output "kv_sessions_id" {
 
 output "d1_dev_id" {
   value = cloudflare_d1_database.db_dev.id
+}
+
+output "d1_equipa_id" {
+  value = cloudflare_d1_database.equipa.id
 }
 
 output "kv_dev_id" {

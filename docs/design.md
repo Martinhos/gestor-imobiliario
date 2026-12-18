@@ -10779,10 +10779,17 @@ veem e mexem num objetivo, e a quem não é nenhum dos dois as rotas respondem 4
 de qualquer validação, para não se saber que existe (worker/src/rotas/objetivos.js:objetivoVisivel). O master vê na
 lista os de todos, agrupados por pessoa, com os seus primeiro.
 
-Ao contrário do kanban, os objetivos existem nos dois back offices, cada um com os seus: um objetivo fica na base do
-ambiente onde nasceu (o suporte e o admin trabalham na produção, os devs no dev). As rotas não olham para o
-ENV_NAME (worker/src/rotas/objetivos.js:rotasObjetivos), a página carrega o guião dos objetivos nos dois, e a secção
-fica no cimo da barra lateral e da gaveta (a barra de baixo não a leva). A limpeza do dev não lhes toca.
+Ao contrário do kanban, os objetivos existem nos dois back offices, e os dois mostram os mesmos: os objetivos são de
+cada pessoa da equipa, e não de cada ambiente. Vivem numa base só, a da equipa (gestor-imobiliario-equipa, a ligação
+EQUIPA_DB), ligada aos dois workers; o que alguém escreve em equipa.rendorium.com aparece em
+equipa-dev.rendorium.com, e ao contrário. As rotas não olham para o ENV_NAME e falam com essa base por uma função só
+(worker/src/rotas/objetivos.js:baseDosObjetivos); sem a ligação, respondem 503 e não escrevem na base do ambiente. O
+rasto (auditar) continua no audit_log do ambiente onde se fez, e o nome de quem escreveu cada passo fica no próprio
+passo (a coluna autor_nome), porque a base da equipa não tem rasto. A página carrega o guião dos objetivos nos dois,
+e a secção fica no cimo da barra lateral e da gaveta (a barra de baixo não a leva). A limpeza do dev não lhe toca.
+Um objetivo é de um id de equipa (lib/equipa-membros.js:idDeEquipa): quem entra pelo Discord tem o mesmo nos dois
+back offices, mas um membro convidado à parte em cada um (sem Discord) tem um membro:<id> diferente em cada, e por
+isso vê objetivos diferentes em cada.
 
 O roadmap escreve-o o Claude, quando lho pedem: «Pedir o roadmap ao Claude», num objetivo sem passos, com uma nota
 opcional («O que o Claude deve saber»). Até ele o escrever, o objetivo diz «À espera do Claude», com a nota e

@@ -1092,3 +1092,23 @@ confere a sessão de cada aviso antes de o mostrar.
 Só o `UNREGISTERED`, no topo ou nos `details`, apaga o aparelho. Um projeto
 mal configurado também dá 404, e não pode apagar os aparelhos todos.
 
+## A base da equipa no wrangler dev local
+Os objetivos vivem na EQUIPA_DB (gestor-imobiliario-equipa), com as
+migrações em migrations-equipa/. Uma pasta de estado antiga (a
+.wrangler/state-revisao, por exemplo) não tem as tabelas dela, e os
+Objetivos dão erro até se aplicarem as migrações:
+`npx wrangler d1 migrations apply gestor-imobiliario-equipa --local --persist-to <pasta>`.
+O interface.yml já o faz no CI.
+
+## Ler os objetivos remotos com um wrangler.toml temporário
+O wrangler.toml tem dois PLACEHOLDER de bases (PLACEHOLDER_D1_ID e
+PLACEHOLDER_D1_EQUIPA_ID). Uma config temporária que só troca o primeiro
+serve para ler a base de um ambiente; os objetivos estão na
+gestor-imobiliario-equipa, que o scripts/objetivos.mjs já acha sozinho.
+
+## As migrações da base da equipa só acrescentam
+O deploy do dev aplica as migrations-equipa/ à mesma base que a produção
+usa, antes de o código chegar à produção. Uma migração que apague, mude o
+nome ou o tipo de uma coluna parte a produção no dia em que entra no dev.
+Só tabelas novas, colunas novas com valor de omissão e índices
+(testes/objetivos-partilhados.test.js).

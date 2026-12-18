@@ -11,10 +11,10 @@ on:
     # contra um wrangler dev a sério e entra pela API — cria a conta, semeia,
     # lê o estado: uma alteração ao registo, ao /api/state ou uma migração que
     # partisse o arranque passavam sem ele. As duas listas são a mesma.
-    paths: ['web/**', 'worker/**', 'migrations/**', 'wrangler.toml', 'testes/ui/**', '.github/workflows/interface.yml', 'package.json', 'package-lock.json']
+    paths: ['web/**', 'worker/**', 'migrations/**', 'migrations-equipa/**', 'wrangler.toml', 'testes/ui/**', '.github/workflows/interface.yml', 'package.json', 'package-lock.json']
   push:
     branches: [main, dev]
-    paths: ['web/**', 'worker/**', 'migrations/**', 'wrangler.toml', 'testes/ui/**', '.github/workflows/interface.yml', 'package.json', 'package-lock.json']
+    paths: ['web/**', 'worker/**', 'migrations/**', 'migrations-equipa/**', 'wrangler.toml', 'testes/ui/**', '.github/workflows/interface.yml', 'package.json', 'package-lock.json']
   workflow_dispatch:
     inputs:
       avaliar:
@@ -77,9 +77,13 @@ jobs:
           exit 1
 
       # Base local: o percurso cria a conta e semeia os dados, e não toca em
-      # nada que esteja publicado.
+      # nada que esteja publicado. As duas bases do wrangler.toml: a do
+      # ambiente e a da equipa (os objetivos, KAN-555).
       - name: Preparar a base local
-        run: npx wrangler d1 migrations apply gestor-imobiliario --local
+        run: |
+          set -e
+          npx wrangler d1 migrations apply gestor-imobiliario --local
+          npx wrangler d1 migrations apply gestor-imobiliario-equipa --local
 
       # ENV_NAME faz a app comportar-se como fora de produção — é o que
       # permite semear os dados de exemplo. Em produção o seed é recusado de

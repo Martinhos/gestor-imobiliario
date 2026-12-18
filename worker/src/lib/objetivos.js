@@ -1,8 +1,8 @@
 /* Os objetivos da equipa e os roadmaps: as regras que se partilham.
    ---------------------------------------------------------------
-   Cada pessoa da equipa define objetivos no back office (o do dev ou o da
-   produção, cada um com os seus) e pede ao Claude o roadmap de cada um
-   (migrations/0039_objetivos.sql). Escrevem nos
+   Cada pessoa da equipa define objetivos no back office (o do dev e o da
+   produção mostram os mesmos, da base da equipa) e pede ao Claude o roadmap
+   de cada um (migrations-equipa/0001_objetivos.sql). Escrevem nos
    mesmos objetivos três sítios: as rotas do worker (worker/src/rotas/
    objetivos.js), o script com que o Claude escreve os roadmaps pedidos
    (scripts/objetivos.mjs) e, mais tarde, uma ferramenta do MCP. Para os três

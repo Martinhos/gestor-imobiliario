@@ -514,7 +514,7 @@ export async function rotasEquipaApi(c) {
     const { rotasKanban } = await import('./rotas/kanban.js');
     return (await rotasKanban(c)) || err(404, 'Rota desconhecida.');
   }
-  // os objetivos e os roadmaps (rotas/objetivos.js, nos dois ambientes, cada um na sua base): de cada pessoa da equipa, seja qual for o cargo
+  // os objetivos e os roadmaps (rotas/objetivos.js, nos dois ambientes, os dois na base da equipa): de cada pessoa da equipa, seja qual for o cargo
   if (path === '/api/equipa/objetivos' || path.startsWith('/api/equipa/objetivos/')) {
     const { rotasObjetivos } = await import('./rotas/objetivos.js');
     return (await rotasObjetivos(c)) || err(404, 'Rota desconhecida.');
