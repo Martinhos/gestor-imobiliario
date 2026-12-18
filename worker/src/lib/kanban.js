@@ -220,8 +220,14 @@ export function ligacoesDoTexto(texto) {
 }
 
 /* A coluna para onde vai o cartão de uma origem que chegou a um estado.
-   Num ticket de segurança da produção (KAN-506) anda como um pedido: aceite
-   em A fazer, em resolução em Auto Tests, concluído em Human Tests; o que
+   Num pedido: aceite em A fazer, em resolução em Auto Tests, com a resposta
+   proposta em Human Tests (o Martinho testa) e concluído em Staging (KAN-548,
+   KAN-549: «Este pedido já foi fechado pelo dev. Devia ter passado para
+   staging»): enviar a resposta é a aceitação, e o cartão vai no próximo
+   promove. Um cartão já em Adiado ou em Produção fica lá (nunca se sai de uma
+   coluna de fim, passosDaSincronizacao).
+   Num ticket de segurança da produção (KAN-506) anda quase como um pedido:
+   aceite em A fazer, em resolução em Auto Tests, concluído em Human Tests; o que
    reabriu sozinho (a decisão apagada) volta a A fazer, e o recusado depois
    de ter cartão vai para Para depois (sai da fila sem se apagar, e volta se
    o ticket reabrir).
@@ -235,7 +241,7 @@ export function colunaDaOrigem(tipo, estado) {
     return QA_MARCAS.indexOf(estado) < 0 && eIdDeColuna(estado) ? estado : null;
   }
   if (tipo === 'pedido') {
-    return { aceite: 'a-fazer', resolucao: 'auto-tests', proposta: 'human-tests', concluido: 'human-tests' }[estado] || null;
+    return { aceite: 'a-fazer', resolucao: 'auto-tests', proposta: 'human-tests', concluido: KAN_STAGING }[estado] || null;
   }
   if (tipo === 'seguranca') {
     return { aceite: 'a-fazer', resolucao: 'auto-tests', concluido: 'human-tests', reaberto: 'a-fazer', recusado: KAN_PARA_DEPOIS }[estado] || null;
