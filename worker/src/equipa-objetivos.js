@@ -8,8 +8,8 @@ import { GUIAO_OBJ_GRAFO, CSS_OBJ_GRAFO } from './equipa-objetivos-grafo.js';
    as /api/equipa/objetivos, worker/src/rotas/objetivos.js). Vive aqui como
    texto, como o kanban, e o worker serve-o em /equipa/objetivos.js, só com
    sessão de equipa, e o CSS em /equipa/objetivos.css (paginas-recursos.js).
-   Ao contrário do kanban, carrega nos dois back offices: cada objetivo fica
-   na base do ambiente onde foi criado.
+   Ao contrário do kanban, carrega nos dois back offices, e os dois mostram os
+   mesmos objetivos: vivem na base da equipa, uma só (KAN-555).
 
    É um script clássico que corre depois do guião principal (e do kanban, no
    dev) e antes do DOMContentLoaded. Usa só os globais do guião (el, esc,

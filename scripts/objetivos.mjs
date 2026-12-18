@@ -1,14 +1,16 @@
 // Os objetivos da equipa, do lado do Claude: o script com que o Claude lê os
 // pedidos de roadmap e de detalhe que a equipa faz no back office (secção
-// Objetivos) e escreve os passos pedidos, nas tabelas da migração
-// 0039_objetivos.sql. As regras (os tetos, as datas, as dependências, a
-// profundidade, o JSON do roadmap) vivem em worker/src/lib/objetivos.js, as
-// mesmas das rotas (worker/src/rotas/objetivos.js); este script não as repete.
+// Objetivos) e escreve os passos pedidos, nas tabelas da base da equipa
+// (migrations-equipa/0001_objetivos.sql). As regras (os tetos, as datas, as
+// dependências, a profundidade, o JSON do roadmap) vivem em
+// worker/src/lib/objetivos.js, as mesmas das rotas (worker/src/rotas/
+// objetivos.js); este script não as repete.
 //
-//   node scripts/objetivos.mjs pedidos [--json] [--local | --prod]
-//   node scripts/objetivos.mjs ver <objetivo> [--json] [--local | --prod]
-//   node scripts/objetivos.mjs escrever <objetivo> --ficheiro <roadmap.json> [--local | --prod]
-//   node scripts/objetivos.mjs detalhar <passo> --ficheiro <subpassos.json> [--local | --prod]
+//   node scripts/objetivos.mjs pedidos [--json] [--local]
+//   node scripts/objetivos.mjs ver <objetivo> [--json] [--local]
+//   node scripts/objetivos.mjs escrever <objetivo> --ficheiro <roadmap.json> [--local]
+//   node scripts/objetivos.mjs detalhar <passo> --ficheiro <subpassos.json> [--local]
+//   node scripts/objetivos.mjs juntar [--de prod|dev] [--local]
 //
 // pedidos mostra o trabalho por fazer, com o contexto todo que quem escreve
 // precisa: os objetivos vivos com um pedido de roadmap aberto e sem passos
@@ -28,28 +30,41 @@
 // dele, ou sem datas): recusa um passo removido, de um objetivo removido, que
 // já tem subpassos vivos ou que está no último nível. Os dois conferem tudo
 // antes de escrever (uma recusa não chega ao wrangler) e escrevem numa só
-// chamada, numa transação: os passos (autor 'claude'), as ligações, o pedido
-// limpo e a linha do audit_log (quem 'claude', nome 'Claude', papel 'script',
-// ação 'objetivos.roadmap' ou 'objetivos.detalhe', alvo o id do objetivo, sem
-// títulos no detalhe: os objetivos são privados). Cada instrução leva a mesma
-// guarda (o objetivo vivo, sem outros passos vivos onde se escreve, as datas
-// que se leram, o teto de passos), por isso, se alguém mexeu no objetivo
-// entre a leitura e a escrita, não fica nada. Depois relê os passos pelos
-// uuids e diz quantos ficaram.
+// chamada, numa transação: os passos (autor 'claude', com o nome Claude), as
+// ligações e o pedido limpo. Cada instrução leva a mesma guarda (o objetivo
+// vivo, sem outros passos vivos onde se escreve, as datas que se leram, o
+// teto de passos), por isso, se alguém mexeu no objetivo entre a leitura e a
+// escrita, não fica nada. Depois relê os passos pelos uuids e diz quantos
+// ficaram. A base da equipa não tem audit_log: o rasto de uma escrita do
+// Claude são os próprios passos (autor 'claude' e o created_at).
 //
-// Os alvos são três, porque os objetivos vivem nos dois back offices (cada um
-// na base do ambiente onde foi criado): o dev na Cloudflare (a base
-// gestor-imobiliario-dev, por omissão), a produção (--prod: a base
-// gestor-imobiliario) e a base isolada (--local: gestor-imobiliario na pasta
-// .wrangler/state-revisao, ou na de OBJETIVOS_PERSIST=<pasta>, como o
-// KANBAN_PERSIST do scripts/kanban.mjs). O wrangler.toml do repositório tem
-// PLACEHOLDER nos ids das bases remotas: o id vem de `wrangler d1 list
-// --json` e vai num wrangler.toml temporário (ticket.mjs:configDoAlvo),
-// passado com -c. As leituras vão por --command (só SELECT); as escritas por
-// --file, num ficheiro temporário. O SQL leva os valores lá dentro
-// (kanban.mjs:instrucao, plicas dobradas) e passa pelo kanban.mjs:paraWrangler
-// (o wrangler corta o primeiro «BEGIN TRANSACTION»). Com OBJETIVOS_VERBOSO=1,
-// cada chamada ao wrangler é escrita no stderr antes de correr.
+// juntar copia para a base da equipa os objetivos que viviam na base de cada
+// ambiente (a 0039, antes do KAN-555): lê os objetivos, os passos e as
+// ligações da produção e do dev só com SELECT (o nome de quem escreveu cada
+// passo sai do audit_log de lá, para a coluna autor_nome), escreve primeiro o
+// que vai copiar e grava com INSERT OR IGNORE, por isso repete-se sem
+// duplicar; depois relê e diz quantos ficaram. Com --de dev (ou --de prod)
+// lê só essa: o dev passa a ler a base da equipa com o deploy do dev, e a
+// produção só com o promove, e um objetivo copiado cedo de mais já não recebe
+// o que se mudar depois na base antiga (o INSERT OR IGNORE não o volta a
+// escrever). Com --local, a origem é a base isolada do ambiente
+// (gestor-imobiliario na mesma pasta) e o destino a base isolada da equipa.
+//
+// Os objetivos vivem numa base só, a da equipa (gestor-imobiliario-equipa,
+// a ligação EQUIPA_DB dos dois back offices; a decisão do Martinho,
+// 2026-12-18): é o alvo por omissão, na Cloudflare. O --prod saiu, porque já
+// não há objetivos da produção à parte. O --local é a base isolada da equipa
+// (na pasta .wrangler/state-revisao, ou na de OBJETIVOS_PERSIST=<pasta>, como
+// o KANBAN_PERSIST do scripts/kanban.mjs). O dev e a produção só se leem, e só
+// no juntar (ORIGENS): confereEscrita recusa-os. O wrangler.toml do
+// repositório tem PLACEHOLDER nos ids das bases remotas: o id vem de
+// `wrangler d1 list --json` e vai num wrangler.toml temporário
+// (configRemota), passado com -c. As leituras vão por --command (só SELECT);
+// as escritas por --file, num ficheiro temporário. O SQL leva os valores lá
+// dentro (kanban.mjs:instrucao, plicas dobradas) e passa pelo
+// kanban.mjs:paraWrangler (o wrangler corta o primeiro «BEGIN TRANSACTION»).
+// Com OBJETIVOS_VERBOSO=1, cada chamada ao wrangler é escrita no stderr antes
+// de correr.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -58,7 +73,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { instrucao, paraWrangler, erroDoWrangler, pastaDaBaseIsolada, quando, soLeitura, ErroKanban } from './kanban.mjs';
-import { comRepeticao, configDoAlvo, lerJsonDoWrangler, ErroTicket } from './ticket.mjs';
+import { comRepeticao, lerJsonDoWrangler, ErroTicket } from './ticket.mjs';
 import {
   confereRoadmap, hojeEmLisboa, diasEntre, estadoDoPasso, progresso, nivelDoFilho, MAX_NIVEIS, MAX_PASSOS,
 } from '../worker/src/lib/objetivos.js';
@@ -69,30 +84,37 @@ const WRANGLER = path.join(RAIZ, 'node_modules', 'wrangler', 'bin', 'wrangler.js
 const PERSIST = pastaDaBaseIsolada(process.env.OBJETIVOS_PERSIST);
 const PASTA_TEMP = path.join(os.tmpdir(), 'rendorium-objetivos');
 
-export const COMANDOS = ['pedidos', 'ver', 'escrever', 'detalhar'];
-// os três sítios onde o script lê e escreve, e só estes (a mesma forma dos do scripts/ticket.mjs)
+export const COMANDOS = ['pedidos', 'ver', 'escrever', 'detalhar', 'juntar'];
+// os dois sítios onde o script lê e escreve os objetivos, e só estes: a base da equipa e a isolada
 export const ALVOS = {
-  dev: { nome: 'dev', local: false, base: 'gestor-imobiliario-dev' },
+  equipa: { nome: 'equipa', local: false, base: 'gestor-imobiliario-equipa' },
+  local: { nome: 'local', local: true, base: 'gestor-imobiliario-equipa' },
+};
+// as bases dos ambientes, de onde o juntar copia os objetivos de antes do KAN-555: só se leem
+export const ORIGENS = {
   prod: { nome: 'prod', local: false, base: 'gestor-imobiliario' },
-  local: { nome: 'local', local: true, base: 'gestor-imobiliario' },
+  dev: { nome: 'dev', local: false, base: 'gestor-imobiliario-dev' },
+  'local-ambiente': { nome: 'local-ambiente', local: true, base: 'gestor-imobiliario' },
 };
 // quem assina o que o script escreve
 export const CLAUDE = { id: 'claude', nome: 'Claude' };
-const PAPEL = 'script';
 // um id dado na linha de comandos: o uuid inteiro ou os primeiros 8 caracteres (ou mais)
 const RE_ID = /^[A-Za-z0-9-]{8,64}$/;
 const NOMES_DOS_ESTADOS = { feito: 'feito', atrasado: 'atrasado', 'a-decorrer': 'a decorrer', 'por-fazer': 'por fazer' };
 
 export const USO = [
   'Uso:',
-  '  node scripts/objetivos.mjs pedidos [--json] [--local | --prod]',
-  '  node scripts/objetivos.mjs ver <objetivo> [--json] [--local | --prod]',
-  '  node scripts/objetivos.mjs escrever <objetivo> --ficheiro <roadmap.json> [--local | --prod]',
-  '  node scripts/objetivos.mjs detalhar <passo> --ficheiro <subpassos.json> [--local | --prod]',
+  '  node scripts/objetivos.mjs pedidos [--json] [--local]',
+  '  node scripts/objetivos.mjs ver <objetivo> [--json] [--local]',
+  '  node scripts/objetivos.mjs escrever <objetivo> --ficheiro <roadmap.json> [--local]',
+  '  node scripts/objetivos.mjs detalhar <passo> --ficheiro <subpassos.json> [--local]',
+  '  node scripts/objetivos.mjs juntar [--de prod|dev] [--local]',
   '',
   'Os ids aceitam os primeiros 8 caracteres. O JSON: {"passos": [{"ref", "titulo", "nota", "inicio", "fim", "depende": [refs], "passos": [...]}]}',
-  '(worker/src/lib/objetivos.js:confereRoadmap). Sem --local nem --prod é o dev na Cloudflare (gestor-imobiliario-dev);',
-  'com --prod, a produção (gestor-imobiliario); com --local, a base isolada (.wrangler/state-revisao; OBJETIVOS_PERSIST=<pasta> muda-a).',
+  '(worker/src/lib/objetivos.js:confereRoadmap). Sem --local é a base da equipa na Cloudflare (gestor-imobiliario-equipa), a',
+  'mesma dos dois back offices; com --local, a base isolada (.wrangler/state-revisao; OBJETIVOS_PERSIST=<pasta> muda-a).',
+  'O juntar copia para lá os objetivos da produção e do dev (--de prod ou --de dev só os de uma; com --local, os da base isolada',
+  'do ambiente), sem duplicar.',
 ].join('\n');
 
 // O erro que a linha de comandos mostra sem pilha: a mensagem chega para agir.
@@ -148,20 +170,24 @@ function datasDe(p) {
 
 /* O sufixo do alvo num comando sugerido.
    Recebe: a — o alvo.
-   Devolve: '', ' --local' ou ' --prod'. */
+   Devolve: '' ou ' --local'. */
 function sufixoDoAlvo(a) {
-  return a.nome === 'local' ? ' --local' : a.nome === 'prod' ? ' --prod' : '';
+  return a.nome === 'local' ? ' --local' : '';
 }
 
 /* ------------------------- argumentos ----------------------------------- */
 
 // as opções de cada comando: as que são só um sinal, as que levam valor e os valores soltos que pede
 const OPCOES = {
-  pedidos: { sinais: ['--local', '--prod', '--json'], valores: [], soltos: [] },
-  ver: { sinais: ['--local', '--prod', '--json'], valores: [], soltos: ['o id do objetivo'] },
-  escrever: { sinais: ['--local', '--prod'], valores: ['--ficheiro'], soltos: ['o id do objetivo'] },
-  detalhar: { sinais: ['--local', '--prod'], valores: ['--ficheiro'], soltos: ['o id do passo'] },
+  pedidos: { sinais: ['--local', '--json'], valores: [], soltos: [] },
+  ver: { sinais: ['--local', '--json'], valores: [], soltos: ['o id do objetivo'] },
+  escrever: { sinais: ['--local'], valores: ['--ficheiro'], soltos: ['o id do objetivo'] },
+  detalhar: { sinais: ['--local'], valores: ['--ficheiro'], soltos: ['o id do passo'] },
+  juntar: { sinais: ['--local'], valores: ['--de'], soltos: [] },
 };
+// o que se diz a quem ainda escreve --prod (a skill roadmap de antes do KAN-555)
+const SEM_PROD = 'O --prod saiu: os objetivos dos dois back offices vivem numa base só, a da equipa (gestor-imobiliario-equipa), '
+  + 'que é a de omissão. Corre o mesmo comando sem --prod.';
 
 /* Um id dado na linha de comandos: o inteiro ou os primeiros 8 caracteres (ou
    mais), só letras, algarismos e hífenes.
@@ -177,7 +203,7 @@ export function confereId(texto, oQue) {
    «--ficheiro f» e «--ficheiro=f». Recusa o que não conhece em vez de o
    ignorar: uma opção mal escrita (--loca) ia ao dev em vez da base local.
    Recebe: argv — os argumentos depois do script (array de texto).
-   Devolve: { comando, alvo ('dev', 'prod' ou 'local'), json, id, ficheiro };
+   Devolve: { comando, alvo ('equipa' ou 'local'), json, id, ficheiro, de (no juntar, 'prod' ou 'dev', quando vem) };
    lança ErroObjetivos (código 2) com a razão e o uso. */
 export function lerArgumentos(argv) {
   const lista = Array.isArray(argv) ? argv.slice() : [];
@@ -194,6 +220,7 @@ export function lerArgumentos(argv) {
     if (!a.startsWith('--')) { soltos.push(a); continue; }
     const igual = a.indexOf('=');
     const nome = igual > 0 ? a.slice(0, igual) : a;
+    if (nome === '--prod') falha(SEM_PROD);
     if (sinais.includes(nome)) {
       if (igual > 0) falha('A opção ' + nome + ' não leva valor.');
       vistos.add(nome);
@@ -210,10 +237,14 @@ export function lerArgumentos(argv) {
   }
   if (soltos.length < pedidos.length) falha('Falta ' + pedidos[soltos.length] + '.');
   if (soltos.length > pedidos.length) falha('Não sei o que fazer com «' + soltos.slice(pedidos.length).join(' ') + '».');
-  if (vistos.has('--local') && vistos.has('--prod')) falha('Ou --local ou --prod, não os dois.');
   const r = {
-    comando, alvo: vistos.has('--local') ? 'local' : vistos.has('--prod') ? 'prod' : 'dev', json: vistos.has('--json'), id: null, ficheiro: null,
+    comando, alvo: vistos.has('--local') ? 'local' : 'equipa', json: vistos.has('--json'), id: null, ficheiro: null,
   };
+  if (Object.prototype.hasOwnProperty.call(dados, '--de')) {
+    if (!['prod', 'dev'].includes(dados['--de'])) falha('O --de é prod ou dev (a base de onde se copia).');
+    if (r.alvo === 'local') falha('O --de não vale com --local: a origem é a base isolada do ambiente.');
+    r.de = dados['--de'];
+  }
   if (pedidos.length) r.id = confereId(soltos[0], comando === 'detalhar' ? 'do passo' : 'do objetivo');
   if (valores.includes('--ficheiro')) {
     if (!Object.prototype.hasOwnProperty.call(dados, '--ficheiro')) falha('O ' + comando + ' precisa de --ficheiro com o JSON dos passos.');
@@ -223,46 +254,65 @@ export function lerArgumentos(argv) {
   return r;
 }
 
-/* ------------------------- o alvo: dev, produção ou local --------------- */
+/* ------------------------- o alvo: a base da equipa ou a local --------- */
 
 /* O alvo pelo nome.
-   Recebe: nome — 'dev', 'prod' ou 'local'.
-   Devolve: uma cópia do alvo ({ nome, local, base }); lança ErroObjetivos se não for nenhum dos três. */
+   Recebe: nome — 'equipa' ou 'local'.
+   Devolve: uma cópia do alvo ({ nome, local, base }); lança ErroObjetivos se não for nenhum dos dois. */
 export function alvoDe(nome) {
   if (!Object.prototype.hasOwnProperty.call(ALVOS, nome)) throw new ErroObjetivos('Não conheço o alvo «' + nome + '».');
   return Object.assign({}, ALVOS[nome]);
 }
 
-/* A guarda: só passam os três pares de ALVOS, exatamente. A base
-   gestor-imobiliario com --local é a isolada; sem --local é a produção, e só
-   com o nome prod — uma mistura recusa-se aqui, antes de qualquer chamada ao wrangler.
+/* Um par exato de uma lista (o nome, o local e a base), ou nada.
+   Recebe: a — o alvo; lista — os pares aceites.
+   Devolve: booleano. */
+function umDe(a, lista) {
+  return !!a && typeof a === 'object' && lista.some((b) => b.nome === a.nome && b.local === a.local && b.base === a.base);
+}
+
+/* Uma base dita para a frase de uma recusa.
+   Recebe: a — o alvo (ou o que veio).
+   Devolve: o texto. */
+function ditaDa(a) {
+  return a && typeof a === 'object' ? (a.local ? 'local ' : 'remota ') + (a.base || '?') + ' (' + (a.nome || 'sem nome') + ')' : 'nenhuma';
+}
+
+/* A guarda das escritas (e das leituras dos objetivos): só passam os dois
+   pares de ALVOS, exatamente — a base da equipa, na Cloudflare, e a isolada.
+   As bases dos ambientes (ORIGENS) não passam: o script nunca lhes escreve.
    Recebe: a — o alvo ({ nome, local, base }).
-   Devolve: o mesmo alvo; lança ErroObjetivos se não for um dos três. */
+   Devolve: o mesmo alvo; lança ErroObjetivos se não for um dos dois. */
 export function confereAlvo(a) {
-  const ok = !!a && typeof a === 'object' && Object.values(ALVOS).some((b) => b.nome === a.nome && b.local === a.local && b.base === a.base);
-  if (!ok) {
-    const onde = a && typeof a === 'object' ? (a.local ? 'local ' : 'remota ') + (a.base || '?') + ' (' + (a.nome || 'sem nome') + ')' : 'nenhuma';
-    throw new ErroObjetivos('Recuso a base ' + onde + ': este script só vai ao dev (gestor-imobiliario-dev), à produção (gestor-imobiliario, --prod) ou à base isolada (--local).');
+  if (!umDe(a, Object.values(ALVOS))) {
+    throw new ErroObjetivos('Recuso a base ' + ditaDa(a) + ': este script só escreve na base da equipa (gestor-imobiliario-equipa) ou na base isolada (--local).');
   }
   return a;
 }
 
-/* A guarda das leituras: um dos três alvos, e só SELECT.
+/* A guarda das leituras: um dos alvos, ou uma das bases dos ambientes de
+   onde o juntar copia, e só SELECT.
    Recebe: a — o alvo; instrucoes — o SQL (array de texto).
-   Devolve: o mesmo alvo; lança ErroObjetivos se alguma instrução não for um SELECT só. */
+   Devolve: o mesmo alvo; lança ErroObjetivos se a base não for uma destas ou se alguma instrução não for um SELECT só. */
 export function confereLeitura(a, instrucoes) {
-  confereAlvo(a);
+  if (!umDe(a, Object.values(ALVOS).concat(Object.values(ORIGENS)))) {
+    throw new ErroObjetivos('Recuso ler a base ' + ditaDa(a) + ': este script só lê a base da equipa, a isolada e, para o juntar, a produção e o dev.');
+  }
   if (!Array.isArray(instrucoes) || !instrucoes.length) throw new ErroObjetivos('Nada para ler.');
   const ma = instrucoes.find((s) => !soLeitura(s));
   if (ma !== undefined) throw new ErroObjetivos('Recuso: as leituras são só SELECT, e isto não é: ' + String(ma).slice(0, 120));
   return a;
 }
 
-/* Onde fica o alvo, dito para pessoas.
+/* Onde fica o alvo (ou a origem do juntar), dito para pessoas.
    Recebe: a — o alvo.
-   Devolve: «no dev (gestor-imobiliario-dev)», «na produção (gestor-imobiliario)» ou «na base isolada (--local)». */
+   Devolve: «na base da equipa (gestor-imobiliario-equipa)», «na base isolada (--local)», «no dev (…)», «na produção (…)» ou
+   «na base isolada do ambiente». */
 export function ondeFica(a) {
-  return { dev: 'no dev (gestor-imobiliario-dev)', prod: 'na produção (gestor-imobiliario)', local: 'na base isolada (--local)' }[a && a.nome] || '?';
+  return {
+    equipa: 'na base da equipa (gestor-imobiliario-equipa)', local: 'na base isolada (--local)',
+    dev: 'no dev (gestor-imobiliario-dev)', prod: 'na produção (gestor-imobiliario)', 'local-ambiente': 'na base isolada do ambiente (gestor-imobiliario, --local)',
+  }[a && a.nome] || '?';
 }
 
 /* O que dizer quando faltam as tabelas dos objetivos, conforme o sítio.
@@ -270,20 +320,23 @@ export function ondeFica(a) {
    Devolve: a mensagem (texto). */
 export function mensagemPorMigrar(a, tabela) {
   const nossa = /^objetivos/.test(String(tabela || ''));
+  const pasta = path.relative(RAIZ, PERSIST).split(path.sep).join('/') || PERSIST;
+  if (a && ORIGENS[a.nome] && umDe(a, [ORIGENS[a.nome]])) {
+    return 'A tabela ' + tabela + ' não existe ' + ondeFica(a) + (nossa ? ': não há objetivos de antes do KAN-555 para copiar de lá.' : ' (falta uma migração).');
+  }
   if (a && a.local) {
-    const pasta = path.relative(RAIZ, PERSIST).split(path.sep).join('/') || PERSIST;
-    return 'A tabela ' + tabela + ' ainda não existe na base isolada' + (nossa
-      ? ': aplica a 0039 com `npx wrangler d1 execute gestor-imobiliario --local --persist-to ' + pasta + ' --file migrations/0039_objetivos.sql`.'
+    return 'A tabela ' + tabela + ' ainda não existe na base isolada da equipa' + (nossa
+      ? ': aplica as migrações com `npx wrangler d1 migrations apply gestor-imobiliario-equipa --local --persist-to ' + pasta + '`.'
       : ' (falta uma migração).');
   }
-  if (a && a.nome === 'prod') return 'A tabela ' + tabela + ' ainda não existe na produção' + (nossa ? ': a migração 0039 chega lá com o próximo «promove».' : ' (falta uma migração).');
-  return 'A tabela ' + tabela + ' ainda não existe no dev' + (nossa ? ': a migração 0039 chega lá com o próximo deploy do ramo dev.' : ' (falta uma migração).');
+  return 'A tabela ' + tabela + ' ainda não existe na base da equipa' + (nossa
+    ? ': as migrations-equipa/ chegam lá com o próximo deploy do ramo dev.' : ' (falta uma migração).');
 }
 
 /* ------------------------- SQL: as leituras ----------------------------- */
 
 const COLS_OBJETIVO = 'o.id, o.dono_id, o.dono_nome, o.titulo, o.descricao, o.data_alvo, o.pedido_at, o.pedido_nota, o.created_at, o.updated_at, o.removed_at';
-const COLS_PASSO = 'p.id, p.objetivo_id, p.pai_id, p.titulo, p.nota, p.inicio, p.fim, p.feito_at, p.posicao, p.autor_id,'
+const COLS_PASSO = 'p.id, p.objetivo_id, p.pai_id, p.titulo, p.nota, p.inicio, p.fim, p.feito_at, p.posicao, p.autor_id, p.autor_nome,'
   + ' p.detalhe_pedido_at, p.detalhe_pedido_nota, p.created_at, p.updated_at, p.removed_at';
 
 /* A condição de um id dado pelo começo (sem caixa), com o valor lá dentro.
@@ -387,11 +440,11 @@ export function sqlGuarda(g) {
 }
 
 /* O SQL de uma escrita do Claude (o roadmap de um objetivo ou o detalhe de um
-   passo), numa transação: a linha do audit_log, os passos (autor 'claude'),
-   as ligações, o pedido limpo e o updated_at do objetivo (e do passo, no
-   detalhe), cada instrução com a guarda.
-   Recebe: e — { acao ('objetivos.roadmap' ou 'objetivos.detalhe'),
-   objetivo ({id, data_alvo}), passo (o passo detalhado, ou null), itens (de
+   passo), numa transação: os passos (autor 'claude', com o nome), as
+   ligações, o pedido limpo e o updated_at do objetivo (e do passo, no
+   detalhe), cada instrução com a guarda. Sem linha no audit_log: a base da
+   equipa não o tem, e o rasto são os próprios passos (autor e created_at).
+   Recebe: e — { objetivo ({id, data_alvo}), passo (o passo detalhado, ou null), itens (de
    confereRoadmap), ids (Map ref → uuid), agora (ms) }.
    Devolve: as instruções (array de texto). */
 export function sqlEscrita(e) {
@@ -399,18 +452,12 @@ export function sqlEscrita(e) {
   const cond = sqlGuarda({ objetivoId: e.objetivo.id, dataAlvo: e.objetivo.data_alvo, passo: e.passo, ids: uuids });
   const guarda = ' WHERE ' + cond;
   const ligacoes = e.itens.flatMap((it) => it.depende.map((r) => [e.ids.get(it.ref), e.ids.get(r)]));
-  const niveis = new Set(e.itens.map((it) => it.nivel)).size;
-  const detalhe = (e.passo ? 'passo ' + e.passo.id + ': ' + conta(e.itens.length, 'subpasso', 'subpassos') : conta(e.itens.length, 'passo', 'passos'))
-    + ' em ' + conta(niveis, 'nível', 'níveis') + ', ' + conta(ligacoes.length, 'ligação', 'ligações');
-  const out = [
-    instrucao('INSERT INTO audit_log (at, quem, nome, papel, acao, alvo, detalhe) SELECT ?, ?, ?, ?, ?, ?, ?',
-      [e.agora, CLAUDE.id, CLAUDE.nome, PAPEL, e.acao, e.objetivo.id, detalhe]) + guarda,
-  ];
+  const out = [];
   for (const it of e.itens) {
     const pai = it.paiRef ? e.ids.get(it.paiRef) : (e.passo ? e.passo.id : null);
-    out.push(instrucao('INSERT INTO objetivos_passos (id, objetivo_id, pai_id, titulo, nota, inicio, fim, posicao, autor_id, created_at, updated_at)'
-      + ' SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?',
-    [e.ids.get(it.ref), e.objetivo.id, pai, it.titulo, it.nota || '', it.inicio || null, it.fim || null, it.posicao, CLAUDE.id, e.agora, e.agora]) + guarda);
+    out.push(instrucao('INSERT INTO objetivos_passos (id, objetivo_id, pai_id, titulo, nota, inicio, fim, posicao, autor_id, autor_nome, created_at, updated_at)'
+      + ' SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?',
+    [e.ids.get(it.ref), e.objetivo.id, pai, it.titulo, it.nota || '', it.inicio || null, it.fim || null, it.posicao, CLAUDE.id, CLAUDE.nome, e.agora, e.agora]) + guarda);
   }
   for (const [passo, dependeDe] of ligacoes) {
     out.push(instrucao('INSERT INTO objetivos_ligacoes (passo_id, depende_de, objetivo_id, created_at) SELECT ?, ?, ?, ?',
@@ -446,7 +493,7 @@ export function escolherUm(linhas, dado, oQue, a) {
   const igual = linhas.find((l) => String(l.id).toLowerCase() === dado.toLowerCase());
   if (igual) return igual;
   if (!linhas.length) {
-    throw new ErroObjetivos('Não há nenhum ' + oQue + ' «' + dado + '» ' + ondeFica(a) + ' (o id inteiro ou os primeiros 8 caracteres; é --local ou --prod?).');
+    throw new ErroObjetivos('Não há nenhum ' + oQue + ' «' + dado + '» ' + ondeFica(a) + ' (o id inteiro ou os primeiros 8 caracteres; é --local?).');
   }
   if (linhas.length > 1) {
     throw new ErroObjetivos('O «' + dado + '» serve a mais do que um ' + oQue + ' (' + linhas.map((l) => l.id).join(', ') + '): dá mais caracteres.');
@@ -492,7 +539,7 @@ export function porArvore(passos) {
    Recebe: p — a linha (com nivel, de porArvore); dono — {id, nome} do objetivo; hoje — 'AAAA-MM-DD'.
    Devolve: o objeto. */
 function passoDaLinha(p, dono, hoje) {
-  const autor = p.autor_id === CLAUDE.id ? CLAUDE : { id: p.autor_id, nome: p.autor_id === dono.id ? dono.nome : '' };
+  const autor = p.autor_id === CLAUDE.id ? CLAUDE : { id: p.autor_id, nome: p.autor_id === dono.id ? dono.nome : p.autor_nome || '' };
   return {
     id: p.id, pai_id: p.pai_id || null, nivel: p.nivel, titulo: p.titulo, nota: p.nota || '', inicio: p.inicio || null, fim: p.fim || null,
     feito_at: p.feito_at == null ? null : p.feito_at, estado: estadoDoPasso(p, hoje), posicao: p.posicao, autor: { id: autor.id, nome: autor.nome },
@@ -680,7 +727,7 @@ export function planoDoRoadmap(p) {
     itens = confereRoadmap(p.entrada, { nivel: 1, intervalo, jaHa: doObjetivo.length });
   } catch (e) { throw deRecusa(e); }
   const ids = new Map(itens.map((it) => [it.ref, p.novoId()]));
-  return { itens, ids, intervalo, sql: sqlEscrita({ acao: 'objetivos.roadmap', objetivo: o, passo: null, itens, ids, agora: p.agora }) };
+  return { itens, ids, intervalo, sql: sqlEscrita({ objetivo: o, passo: null, itens, ids, agora: p.agora }) };
 }
 
 /* O plano do detalhe de um passo: confere tudo e dá o SQL, sem escrever.
@@ -711,7 +758,7 @@ export function planoDoDetalhe(p) {
     itens = confereRoadmap(p.entrada, { nivel, intervalo, jaHa: doObjetivo.length });
   } catch (e) { throw deRecusa(e); }
   const ids = new Map(itens.map((it) => [it.ref, p.novoId()]));
-  return { itens, ids, intervalo, nivel, sql: sqlEscrita({ acao: 'objetivos.detalhe', objetivo: o, passo: s, itens, ids, agora: p.agora }) };
+  return { itens, ids, intervalo, nivel, sql: sqlEscrita({ objetivo: o, passo: s, itens, ids, agora: p.agora }) };
 }
 
 /* O que a releitura diz de uma escrita.
@@ -724,6 +771,127 @@ export function resultadoDaReleitura(linhas, plano) {
     ligacoes: Number((ls[0] && ls[0].n) || 0), esperadas: plano.itens.reduce((n, it) => n + it.depende.length, 0),
     pedidoLimpo: !!pedido[0] && pedido[0].pedido_at == null,
   };
+}
+
+/* ------------------------- o juntar (puro) ------------------------------ */
+
+// as colunas que o juntar copia de cada tabela, pela ordem do INSERT
+export const COLUNAS_DO_JUNTAR = {
+  objetivos: ['id', 'dono_id', 'dono_nome', 'titulo', 'descricao', 'data_alvo', 'pedido_at', 'pedido_nota', 'created_at', 'updated_at', 'removed_at'],
+  objetivos_passos: ['id', 'objetivo_id', 'pai_id', 'titulo', 'nota', 'inicio', 'fim', 'feito_at', 'posicao', 'autor_id', 'autor_nome',
+    'detalhe_pedido_at', 'detalhe_pedido_nota', 'created_at', 'updated_at', 'removed_at'],
+  objetivos_ligacoes: ['passo_id', 'depende_de', 'objetivo_id', 'created_at'],
+};
+
+/* O SQL que lê numa base de um ambiente (a 0039) tudo o que o juntar copia,
+   os removidos também (o Anular e a história ficam). O nome do autor de cada
+   passo resolve-se lá, como as rotas o faziam antes do KAN-555: o Claude, o
+   dono pelo nome do objetivo, outra pessoa pelo nome mais recente no rasto.
+   Recebe: nada.
+   Devolve: as instruções (array de texto, só SELECT): [objetivos; passos; ligações]. */
+export function sqlDaOrigem() {
+  return [
+    'SELECT ' + COLUNAS_DO_JUNTAR.objetivos.join(', ') + ' FROM objetivos ORDER BY created_at, id',
+    'SELECT ' + COLUNAS_DO_JUNTAR.objetivos_passos.filter((c) => c !== 'autor_nome').map((c) => 'p.' + c).join(', ')
+      + ", CASE WHEN p.autor_id = 'claude' THEN 'Claude' WHEN p.autor_id = o.dono_id THEN o.dono_nome"
+      + " ELSE COALESCE((SELECT a.nome FROM audit_log a WHERE a.quem = p.autor_id AND a.papel <> 'utilizador' ORDER BY a.at DESC LIMIT 1), '') END AS autor_nome"
+      + ' FROM objetivos_passos p LEFT JOIN objetivos o ON o.id = p.objetivo_id ORDER BY p.created_at, p.id',
+    'SELECT ' + COLUNAS_DO_JUNTAR.objetivos_ligacoes.join(', ') + ' FROM objetivos_ligacoes ORDER BY created_at, passo_id, depende_de',
+  ];
+}
+
+/* A chave de uma linha de uma tabela do juntar (as ligações não têm id).
+   Recebe: tabela; l — a linha.
+   Devolve: o texto. */
+function chaveDe(tabela, l) {
+  return tabela === 'objetivos_ligacoes' ? l.passo_id + ' ' + l.depende_de : String(l.id);
+}
+
+/* O SQL que lê o que já está no destino, das chaves que se vão copiar.
+   Recebe: chaves — {objetivos: [ids], objetivos_passos: [ids], objetivos_ligacoes: ['passo depende']}.
+   Devolve: as instruções (array de texto, só SELECT), pela mesma ordem. */
+export function sqlDoDestino(chaves) {
+  return [
+    instrucao('SELECT id FROM objetivos WHERE id IN (SELECT value FROM json_each(?))', [JSON.stringify(chaves.objetivos)]),
+    instrucao('SELECT id FROM objetivos_passos WHERE id IN (SELECT value FROM json_each(?))', [JSON.stringify(chaves.objetivos_passos)]),
+    instrucao("SELECT passo_id, depende_de FROM objetivos_ligacoes WHERE passo_id || ' ' || depende_de IN (SELECT value FROM json_each(?))",
+      [JSON.stringify(chaves.objetivos_ligacoes)]),
+  ];
+}
+
+/* O plano do juntar: as linhas de cada origem, sem repetidas (a mesma chave
+   em duas origens fica com a primeira), e o que ainda falta no destino.
+   Recebe: origens — [{alvo, linhas: [objetivos, passos, ligações]}], pela
+   ordem em que mandam; noDestino — as três listas do sqlDoDestino (ou null,
+   antes de as ler).
+   Devolve: { porOrigem: [{alvo, objetivos, passos, ligacoes, lista: [{id,
+   titulo, dono, passos, removido}]}], linhas: {tabela: [linhas]}, chaves,
+   novas: {tabela: [linhas]}, repetidas (as chaves que vinham em mais do que uma origem) }. */
+export function planoDoJuntar(origens, noDestino) {
+  const tabelas = Object.keys(COLUNAS_DO_JUNTAR);
+  const linhas = Object.fromEntries(tabelas.map((x) => [x, []]));
+  const vistas = Object.fromEntries(tabelas.map((x) => [x, new Set()]));
+  const repetidas = [];
+  const porOrigem = origens.map((o) => {
+    const [objs, ps, ls] = o.linhas;
+    [objs, ps, ls].forEach((lista, i) => {
+      const tab = tabelas[i];
+      for (const l of lista) {
+        const k = chaveDe(tab, l);
+        if (vistas[tab].has(k)) { repetidas.push(tab + ' ' + k); continue; }
+        vistas[tab].add(k);
+        linhas[tab].push(l);
+      }
+    });
+    return {
+      alvo: o.alvo, objetivos: objs.length, passos: ps.length, ligacoes: ls.length,
+      lista: objs.map((x) => ({ id: x.id, titulo: x.titulo, dono: x.dono_nome || x.dono_id, removido: x.removed_at != null,
+        passos: ps.filter((p) => p.objetivo_id === x.id).length })),
+    };
+  });
+  const chaves = Object.fromEntries(tabelas.map((x) => [x, linhas[x].map((l) => chaveDe(x, l))]));
+  const ja = noDestino ? tabelas.map((x, i) => new Set((noDestino[i] || []).map((l) => chaveDe(x, l)))) : tabelas.map(() => new Set());
+  const novas = Object.fromEntries(tabelas.map((x, i) => [x, linhas[x].filter((l) => !ja[i].has(chaveDe(x, l)))]));
+  return { porOrigem, linhas, chaves, novas, repetidas };
+}
+
+/* O SQL que grava as linhas novas no destino, com INSERT OR IGNORE: uma
+   segunda corrida (ou uma linha que entretanto lá chegou) não duplica nem
+   escreve por cima. Os objetivos primeiro, depois os passos e as ligações.
+   Recebe: novas — {tabela: [linhas]}, do planoDoJuntar.
+   Devolve: as instruções (array de texto). */
+export function sqlJuntar(novas) {
+  const out = [];
+  for (const [tab, cols] of Object.entries(COLUNAS_DO_JUNTAR)) {
+    for (const l of novas[tab] || []) {
+      out.push(instrucao('INSERT OR IGNORE INTO ' + tab + ' (' + cols.join(', ') + ') VALUES (' + cols.map(() => '?').join(', ') + ')',
+        cols.map((c) => (l[c] === undefined ? null : l[c]))));
+    }
+  }
+  return out;
+}
+
+/* O texto do que o juntar vai copiar, escrito antes de escrever.
+   Recebe: plano — o do planoDoJuntar (com noDestino); destino — o alvo.
+   Devolve: o texto. */
+export function textoDoPlanoDoJuntar(plano, destino) {
+  const linhas = ['Juntar os objetivos ' + ondeFica(destino) + '.'];
+  for (const o of plano.porOrigem) {
+    linhas.push('', 'Lidos ' + ondeFica(o.alvo) + ': ' + conta(o.objetivos, 'objetivo', 'objetivos') + ', ' + conta(o.passos, 'passo', 'passos')
+      + ' e ' + conta(o.ligacoes, 'ligação', 'ligações') + '.');
+    for (const x of o.lista) {
+      linhas.push('  ' + curto(x.id) + ' «' + x.titulo + '», de ' + (x.dono || '(sem dono)') + ', ' + conta(x.passos, 'passo', 'passos')
+        + (x.removido ? ' (removido)' : ''));
+    }
+  }
+  if (plano.repetidas.length) linhas.push('', 'Em mais do que uma origem (fica a primeira): ' + plano.repetidas.join(', ') + '.');
+  const n = plano.novas;
+  const total = n.objetivos.length + n.objetivos_passos.length + n.objetivos_ligacoes.length;
+  linhas.push('', total
+    ? 'Vou copiar ' + conta(n.objetivos.length, 'objetivo', 'objetivos') + ', ' + conta(n.objetivos_passos.length, 'passo', 'passos') + ' e '
+      + conta(n.objetivos_ligacoes.length, 'ligação', 'ligações') + ' (o resto já lá está).'
+    : 'Nada a copiar: tudo o que se leu já está ' + ondeFica(destino) + '.');
+  return linhas.join('\n');
 }
 
 /* ------------------------- o wrangler ----------------------------------- */
@@ -763,14 +931,38 @@ function correWrangler(args) {
 const configs = {};
 let basesDaConta = null;
 
+/* O wrangler.toml temporário de uma base remota: só a ligação dela, com o id
+   que o `wrangler d1 list` deu (o do repositório tem PLACEHOLDER).
+   Recebe: a — o alvo ou a origem (remota); uuid — o id da base.
+   Devolve: o texto do ficheiro; lança ErroObjetivos se a base não for uma das
+   conhecidas, se for local ou se o id vier estranho. */
+export function configRemota(a, uuid) {
+  confereLeitura(a, ['SELECT 1']);
+  if (a.local) throw new ErroObjetivos('A base isolada usa o wrangler.toml do repositório, não um temporário.');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(uuid || ''))) {
+    throw new ErroObjetivos('O id da base ' + a.base + ' veio estranho do wrangler («' + uuid + '»).');
+  }
+  return [
+    '# Temporário, escrito por scripts/objetivos.mjs (os objetivos ' + ondeFica(a) + ').',
+    'name = "rendorium-objetivos-' + a.nome + '"',
+    'compatibility_date = "2026-08-01"',
+    '',
+    '[[d1_databases]]',
+    'binding = "DB"',
+    'database_name = "' + a.base + '"',
+    'database_id = "' + uuid + '"',
+    '',
+  ].join('\n');
+}
+
 /* Os argumentos do wrangler que apontam para o alvo: --local com a pasta
    isolada, ou --remote com o wrangler.toml temporário da base
-   (os.tmpdir()/rendorium-objetivos/wrangler-<alvo>.toml, pelo
-   ticket.mjs:configDoAlvo, com o id que o `wrangler d1 list` dá).
+   (os.tmpdir()/rendorium-objetivos/wrangler-<alvo>.toml, pelo configRemota,
+   com o id que o `wrangler d1 list` dá).
    Recebe: a — o alvo.
    Devolve: array de argumentos. */
 function argsDoAlvo(a) {
-  confereAlvo(a);
+  confereLeitura(a, ['SELECT 1']);
   if (a.local) return ['--local', '--persist-to', PERSIST];
   if (!configs[a.nome]) {
     if (!basesDaConta) {
@@ -783,8 +975,7 @@ function argsDoAlvo(a) {
     if (!b) throw new ErroObjetivos('A conta do wrangler não tem a base ' + a.base + ' (wrangler d1 list não a mostra): é a conta certa?');
     mkdirSync(PASTA_TEMP, { recursive: true });
     const f = path.join(PASTA_TEMP, 'wrangler-' + a.nome + '.toml');
-    writeFileSync(f, configDoAlvo(a, b.uuid).replace(/^#.*\n/, '# Temporário, escrito por scripts/objetivos.mjs (os objetivos '
-      + (a.nome === 'prod' ? 'da produção' : 'do dev') + ').\n'));
+    writeFileSync(f, configRemota(a, b.uuid));
     configs[a.nome] = f;
   }
   return ['--remote', '-c', configs[a.nome]];
@@ -839,7 +1030,7 @@ function escreverNoWrangler(a, instrucoes) {
 
 /* As dependências de fora (o wrangler, o relógio, os ids, o ficheiro), com as
    verdadeiras por omissão: os testes trocam-nas para correr sem rede.
-   Recebe: deps — as que se querem trocar ({ ler, escrever, agora, uuid, lerFicheiro }).
+   Recebe: deps — as que se querem trocar ({ ler, escrever, agora, uuid, lerFicheiro, out }).
    Devolve: as dependências completas. */
 function dependencias(deps = {}) {
   return {
@@ -848,6 +1039,7 @@ function dependencias(deps = {}) {
     agora: deps.agora || (() => Date.now()),
     uuid: deps.uuid || (() => randomUUID()),
     lerFicheiro: deps.lerFicheiro || ((f) => readFileSync(path.resolve(f), 'utf8')),
+    out: deps.out || ((t) => process.stdout.write(t)),
   };
 }
 
@@ -962,6 +1154,32 @@ function cmdDetalhar(o, d) {
     + 'Vê com: node scripts/objetivos.mjs ver ' + curto(objetivo.id) + sufixoDoAlvo(a);
 }
 
+/* juntar: copia para a base da equipa os objetivos das bases dos ambientes
+   (a produção e o dev, ou só a do --de; com --local, a base isolada do ambiente). Escreve
+   primeiro o que leu e o que vai copiar, grava só o que falta (INSERT OR
+   IGNORE, numa transação), relê e diz quantos ficaram. Sem nada novo, não
+   escreve.
+   Recebe: o — as opções lidas; d — as dependências (com out, onde vai o plano).
+   Devolve: o texto final a escrever no stdout; lança ErroObjetivos se não ficou tudo. */
+function cmdJuntar(o, d) {
+  const destino = alvoDe(o.alvo);
+  const origens = (destino.local ? [ORIGENS['local-ambiente']] : o.de ? [ORIGENS[o.de]] : [ORIGENS.prod, ORIGENS.dev]).map((x) => Object.assign({}, x));
+  const lidas = origens.map((a) => ({ alvo: a, linhas: ler(d, a, sqlDaOrigem()) }));
+  const antes = planoDoJuntar(lidas, null);
+  const plano = planoDoJuntar(lidas, ler(d, destino, sqlDoDestino(antes.chaves)));
+  d.out(textoDoPlanoDoJuntar(plano, destino) + '\n');
+  const sql = sqlJuntar(plano.novas);
+  if (sql.length) d.escrever(destino, sql);
+  const depois = ler(d, destino, sqlDoDestino(plano.chaves));
+  const [objs, ps, ls] = depois.map((x) => x.length);
+  const esperados = [plano.chaves.objetivos.length, plano.chaves.objetivos_passos.length, plano.chaves.objetivos_ligacoes.length];
+  const texto = 'Ficaram ' + ondeFica(destino) + ': ' + objs + ' de ' + conta(esperados[0], 'objetivo', 'objetivos') + ', ' + ps + ' de '
+    + conta(esperados[1], 'passo', 'passos') + ' e ' + ls + ' de ' + conta(esperados[2], 'ligação', 'ligações')
+    + (sql.length ? ' (' + conta(plano.novas.objetivos.length, 'objetivo novo', 'objetivos novos') + ').' : '; não se escreveu nada.');
+  if (objs !== esperados[0] || ps !== esperados[1] || ls !== esperados[2]) throw new ErroObjetivos(texto + ' Falta alguma coisa: vê com o ver.');
+  return texto;
+}
+
 /* A linha de comandos: lê os argumentos, corre o comando e escreve o
    resultado (ou o erro, sem pilha quando é um dos nossos).
    Recebe: argv — os argumentos depois do script; deps (opcional) — as
@@ -973,8 +1191,8 @@ export function principal(argv, deps, saida) {
   const err = (saida && saida.err) || ((t) => process.stderr.write(t));
   try {
     const o = lerArgumentos(argv);
-    const d = dependencias(deps);
-    const fazer = { pedidos: cmdPedidos, ver: cmdVer, escrever: cmdEscrever, detalhar: cmdDetalhar }[o.comando];
+    const d = dependencias(Object.assign({ out }, deps));
+    const fazer = { pedidos: cmdPedidos, ver: cmdVer, escrever: cmdEscrever, detalhar: cmdDetalhar, juntar: cmdJuntar }[o.comando];
     out(fazer(o, d) + '\n');
     return 0;
   } catch (e) {

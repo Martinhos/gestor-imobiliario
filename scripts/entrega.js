@@ -2,6 +2,7 @@
 //
 //   node scripts/entrega.js testes              espera pelo «Testes» deste commit e só deixa seguir se ficou verde
 //   node scripts/entrega.js plano <plano.json>  lê o plano do terraform (terraform show -json) e recusa destruições
+//   node scripts/entrega.js base <nome> <lista.json>  o id da base D1 <nome>, da lista do «wrangler d1 list --json»
 //   node scripts/entrega.js publicacao <url>    confirma que <url> responde a versão acabada de gerar
 //
 // Três perguntas que o deploy não fazia a ninguém: os testes deste commit
@@ -75,22 +76,62 @@ async function esperarTestes(o) {
 /* O que um plano do terraform vai fazer, lido do JSON do `terraform show -json`.
    Uma substituição aparece como ["delete","create"] (ou ao contrário) e é tão
    destruição como um destroy: a D1 nova nasce vazia. Um recurso só com
-   «no-op» (o file_size refrescado, por exemplo) não muda nada.
+   «no-op» (o file_size refrescado, por exemplo) não muda nada — salvo se o
+   plano o importa (change.importing, de um bloco import): adotar uma base que
+   já existe é «no-op» nas ações e muda o estado, por isso aplica-se. Um import
+   não abre a porta a mais nada: um recurso importado que o plano substitui
+   continua a ter «delete» nas ações, e é recusado como os outros.
    Recebe: plano — o objeto do plano; aceites — os endereços que se aceitou
    destruir, escritos à mão no dispatch (array de texto; vazio num push).
-   Devolve: {muda, destruir, recusadas} — muda: há alguma coisa a aplicar;
-   destruir: os endereços que o plano apaga; recusadas: os que não foram aceites. */
+   Devolve: {muda, destruir, recusadas, adotar} — muda: há alguma coisa a
+   aplicar; destruir: os endereços que o plano apaga; recusadas: os que não
+   foram aceites; adotar: os endereços que o plano importa. */
 function analisarPlano(plano, aceites) {
   const recursos = plano.resource_changes || [];
   const acoes = (c) => (c && c.actions) || [];
   const parado = (lista) => lista.every((a) => a === 'no-op' || a === 'read');
+  const importa = (r) => !!(r.change && r.change.importing);
   const destruir = recursos.filter((r) => acoes(r.change).includes('delete')).map((r) => r.address);
   return {
-    muda: recursos.some((r) => !parado(acoes(r.change))) ||
+    muda: recursos.some((r) => !parado(acoes(r.change)) || importa(r)) ||
       Object.values(plano.output_changes || {}).some((s) => !parado(acoes(s))),
     destruir,
     recusadas: destruir.filter((a) => !aceites.includes(a)),
+    adotar: recursos.filter(importa).map((r) => r.address),
   };
+}
+
+/* ------------------------------ a base pelo nome -------------------------- */
+
+/* O id de uma base D1 pelo nome, da lista que o `wrangler d1 list --json` dá.
+   O deploy acha assim a base da equipa (KAN-555) nos dois ambientes: o dev
+   precisa dela antes de o terraform da produção a adotar, e o terraform
+   output só existe depois disso. Fecha-se em vez de adivinhar: nenhuma, duas
+   com o mesmo nome ou um id que não é um uuid param o deploy.
+   Recebe: lista — o array do wrangler ({name, uuid}); nome — o da base.
+   Devolve: {id} ou {erro} (a frase). */
+function idDaBase(lista, nome) {
+  if (!Array.isArray(lista)) return { erro: 'o wrangler d1 list não deu uma lista de bases.' };
+  const achadas = lista.filter((b) => b && b.name === nome);
+  if (!achadas.length) return { erro: 'a conta não tem a base ' + nome + ' (wrangler d1 list não a mostra).' };
+  if (achadas.length > 1) return { erro: 'há ' + achadas.length + ' bases com o nome ' + nome + ': não se escolhe uma às cegas.' };
+  const id = String(achadas[0].uuid || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return { erro: 'o id da base ' + nome + ' veio estranho («' + id + '»).' };
+  return { id };
+}
+
+/* O JSON de uma saída do wrangler, mesmo com linhas de aviso à frente (um
+   «▲ [WARNING] …»): a lista é a que começa no início de uma linha com «[».
+   Recebe: texto — o que o wrangler escreveu.
+   Devolve: o valor lido, ou null. */
+function jsonDoWrangler(texto) {
+  const t = String(texto || '');
+  const inicios = [0];
+  for (let i = t.indexOf('\n['); i > -1; i = t.indexOf('\n[', i + 1)) inicios.push(i + 1);
+  for (const i of inicios) {
+    try { return JSON.parse(t.slice(i)); } catch (e) { /* tenta a seguir */ }
+  }
+  return null;
 }
 
 /* --------------------------- a publicação -------------------------------- */
@@ -241,8 +282,25 @@ function comandoPlano(ficheiro) {
     return 1;
   }
   if (a.destruir.length) console.error('Destruição aceite à mão: ' + a.destruir.join(', '));
+  if (a.adotar.length) console.error('O plano adota recursos que já existem (import): ' + a.adotar.join(', '));
   console.error(a.muda ? 'O plano muda recursos — aplica-se.' : 'O plano não muda nada.');
   console.log(a.muda ? 'muda' : 'nada');
+  return 0;
+}
+
+/* O comando «base»: escreve no stdout só o id da base <nome>, lido da lista
+   do wrangler num ficheiro; o porquê de uma falha vai para o stderr.
+   Recebe: nome — o nome da base; ficheiro — a saída do `wrangler d1 list --json`.
+   Devolve: o código de saída (0 achou, 1 não). */
+function comandoBase(nome, ficheiro) {
+  let texto = '';
+  try { texto = fs.readFileSync(ficheiro, 'utf8'); } catch (e) { texto = ''; }
+  const r = idDaBase(jsonDoWrangler(texto), nome);
+  if (r.erro) {
+    console.error('Sem o id da base: ' + r.erro);
+    return 1;
+  }
+  console.log(r.id);
   return 0;
 }
 
@@ -283,20 +341,21 @@ async function comandoPublicacao(base, ritmo) {
 }
 
 if (require.main === module) {
-  const [comando, arg] = process.argv.slice(2);
+  const [comando, arg, arg2] = process.argv.slice(2);
   const correr = {
     testes: () => comandoTestes(),
     plano: () => comandoPlano(arg),
+    base: () => comandoBase(arg, arg2),
     publicacao: () => comandoPublicacao(arg),
   }[comando];
-  if (!correr || (comando !== 'testes' && !arg)) {
-    console.error('uso: node scripts/entrega.js testes | plano <plano.json> | publicacao <url>');
+  if (!correr || (comando !== 'testes' && !arg) || (comando === 'base' && !arg2)) {
+    console.error('uso: node scripts/entrega.js testes | plano <plano.json> | base <nome> <lista.json> | publicacao <url>');
     process.exit(2);
   }
   Promise.resolve(correr()).then((codigo) => process.exit(codigo), (e) => { console.error(e); process.exit(1); });
 }
 
 module.exports = {
-  estadoDosTestes, esperarTestes, analisarPlano, mesmaVersao, raizFechada, classificar, pedirHttp, confirmarPublicacao,
-  comandoTestes, comandoPlano, comandoPublicacao,
+  estadoDosTestes, esperarTestes, analisarPlano, idDaBase, jsonDoWrangler, mesmaVersao, raizFechada, classificar, pedirHttp, confirmarPublicacao,
+  comandoTestes, comandoPlano, comandoBase, comandoPublicacao,
 };

@@ -37,6 +37,18 @@ binding = "DB"
 database_name = "gestor-imobiliario"
 database_id = "PLACEHOLDER_D1_ID"
 
+# A base da equipa (KAN-555): uma só, a mesma nos dois ambientes, com o que é
+# de cada pessoa da equipa e não de um ambiente (os objetivos e os roadmaps,
+# worker/src/rotas/objetivos.js:baseDosObjetivos). O id não vem do terraform:
+# o deploy acha-a pelo nome (scripts/entrega.js base), porque o dev precisa
+# dela antes de o terraform da produção a adotar. As migrações vivem à parte,
+# em migrations-equipa/, e só acrescentam: o dev migra a base que a produção usa.
+[[d1_databases]]
+binding = "EQUIPA_DB"
+database_name = "gestor-imobiliario-equipa"
+database_id = "PLACEHOLDER_D1_EQUIPA_ID"
+migrations_dir = "migrations-equipa"
+
 [[kv_namespaces]]
 binding = "SESSIONS"
 id = "PLACEHOLDER_KV_ID"
@@ -160,6 +172,13 @@ run_worker_first = ["/", "/manifest.webmanifest", "/index", "/*/*", "/*%*", "/*.
 binding = "DB"
 database_name = "gestor-imobiliario-dev"
 database_id = "PLACEHOLDER_D1_DEV_ID"
+
+# a base da equipa, a MESMA da produção (o [[d1_databases]] EQUIPA_DB do topo não se herda)
+[[env.dev.d1_databases]]
+binding = "EQUIPA_DB"
+database_name = "gestor-imobiliario-equipa"
+database_id = "PLACEHOLDER_D1_EQUIPA_ID"
+migrations_dir = "migrations-equipa"
 
 [[env.dev.kv_namespaces]]
 binding = "SESSIONS"

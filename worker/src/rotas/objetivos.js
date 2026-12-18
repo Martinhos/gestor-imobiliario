@@ -1,17 +1,20 @@
 /* Os objetivos da equipa e os roadmaps no servidor: as rotas /api/equipa/objetivos.
    --------------------------------------------------------------------------------
    Cada pessoa da equipa define objetivos no back office e pede ao Claude o
-   roadmap de cada um (migrations/0039_objetivos.sql): passos abrangentes, em
+   roadmap de cada um (migrations-equipa/0001_objetivos.sql): passos abrangentes, em
    árvore (até lib/objetivos.js:MAX_NIVEIS níveis), ligados pelo que depende
    de quê, com datas quando o objetivo tem data-alvo. O Claude escreve os
    roadmaps pedidos com scripts/objetivos.mjs; aqui escreve-se o resto (o
    objetivo, os passos à mão, o feito, o pedido ao Claude).
 
-   Existe nos dois back offices, com e sem env.ENV_NAME: cada objetivo vive na
-   base do ambiente onde foi criado (a decisão do Martinho, 2026-12-11). Entra
+   Existe nos dois back offices, com e sem env.ENV_NAME, e os dois leem e
+   escrevem na mesma base: a da equipa (env.EQUIPA_DB, gestor-imobiliario-
+   equipa), sempre por baseDosObjetivos. Os objetivos são de cada pessoa, e não
+   de cada ambiente (a decisão do Martinho, 2026-12-18, KAN-555): o que alguém
+   escreve no back office da produção aparece no do dev, e ao contrário. Entra
    quem tem um papel da equipa (lib/papeis.js:PAPEIS); «cada um vê os seus»:
-   um objetivo é do dono (dono_id, o id do Discord) e só o dono e o master o
-   veem e mexem. A qualquer outra pessoa, todas as rotas de um objetivo que
+   um objetivo é do dono (dono_id, o id de equipa de
+   lib/equipa-membros.js:idDeEquipa) e só o dono e o master o veem e mexem. A qualquer outra pessoa, todas as rotas de um objetivo que
    não é dela respondem 404 «Esse objetivo não existe.», como se não
    existisse, e a lista não o mostra.
 
@@ -20,7 +23,10 @@
    recusa de lá traz {status, frase, campo} e sai como {error, campo}.
 
    Toda a escrita vai primeiro ao audit_log (objetivos.<ação>, com o id do
-   objetivo como alvo), e sem rasto não se escreve. O detalhe leva só ids e
+   objetivo como alvo), e sem rasto não se escreve. O rasto fica na base do
+   ambiente onde se fez (env.DB, lib/auditoria.js:auditar): a base da equipa
+   não tem audit_log. Por isso o nome de quem escreveu um passo vai no próprio
+   passo (autor_nome), e não numa consulta ao rasto. O detalhe leva só ids e
    os nomes dos campos mudados, nunca o título, a descrição nem a nota: os
    objetivos são privados de quem os escreve.
 
@@ -53,10 +59,11 @@ const NAO_HA_OBJETIVO = 'Esse objetivo não existe.';
 const NAO_HA_PASSO = 'Esse passo não existe.';
 
 // As colunas de um passo, como saem; o nome do autor resolve-se na mesma consulta
-// (o dono, o Claude ou quem pede; outro master, pelo nome mais recente no rasto).
+// (o dono, o Claude ou quem pede, pelo nome de agora; outro master, pelo nome
+// com que o escreveu, guardado no passo).
 const SQL_PASSOS = 'SELECT p.id, p.pai_id, p.titulo, p.nota, p.inicio, p.fim, p.feito_at, p.posicao, p.autor_id,' +
   ' CASE WHEN p.autor_id = o.dono_id THEN o.dono_nome WHEN p.autor_id = ? THEN ? WHEN p.autor_id = ? THEN ?' +
-  ' ELSE COALESCE((SELECT a.nome FROM audit_log a WHERE a.quem = p.autor_id AND a.papel <> \'utilizador\' ORDER BY a.at DESC LIMIT 1), \'\') END AS autor_nome,' +
+  ' ELSE p.autor_nome END AS autor_nome,' +
   ' p.detalhe_pedido_at, p.detalhe_pedido_nota, p.created_at, p.updated_at' +
   ' FROM objetivos_passos p JOIN objetivos o ON o.id = p.objetivo_id' +
   ' WHERE p.objetivo_id = ? AND p.removed_at IS NULL' +
@@ -81,6 +88,8 @@ export async function rotasObjetivos(c) {
   const eu = c.eu;
   if (path !== BASE && !path.startsWith(BASE + '/')) return null;
   if (!temPapel(eu)) return err(403, 'Os objetivos são da equipa: o teu cargo não os abre.');
+  // sem a base da equipa não se cai para a do ambiente: os objetivos voltavam a ficar divididos
+  if (!baseDosObjetivos(env)) return err(503, 'Os objetivos estão sem a base da equipa: falta a ligação EQUIPA_DB no wrangler.toml.');
   const seg = path.slice(BASE.length).split('/').filter(Boolean).map(descodificar);
   try {
     return await encaminhar(env, request, method, eu, seg);
@@ -135,6 +144,15 @@ async function encaminhar(env, request, method, eu, seg) {
 
 /* --------------------------------- peças --------------------------------- */
 
+/* A base onde vivem os objetivos: a da equipa (a ligação EQUIPA_DB, a mesma
+   nos dois ambientes), e nunca a do ambiente (env.DB, onde ficam o rasto e as
+   tabelas antigas da 0039, sem uso). Todas as consultas daqui passam por ela.
+   Recebe: env — o ambiente do worker.
+   Devolve: a ligação D1, ou null quando o worker não a tem. */
+export function baseDosObjetivos(env) {
+  return (env && env.EQUIPA_DB) || null;
+}
+
 /* Um pedaço do caminho descodificado; um % mal formado fica como veio (e
    depois não casa com nada).
    Recebe: s — o pedaço.
@@ -159,7 +177,7 @@ function eMaster(eu) {
 
 /* Quem age, como fica no objetivo e nos passos.
    Recebe: eu — a sessão de equipa.
-   Devolve: {id: o id do Discord, nome}. */
+   Devolve: {id: o id de equipa (o do Discord, ou membro:<id>), nome}. */
 function quem(eu) {
   return { id: String((eu && eu.discordId) || '?'), nome: String((eu && eu.nome) || '') };
 }
@@ -215,7 +233,7 @@ function dataAlvoNova(v, hoje) {
    Devolve: promessa da linha de objetivos, ou null. */
 async function objetivoVisivel(env, eu, id, comRemovido) {
   if (badId(id)) return null;
-  const o = await env.DB.prepare('SELECT * FROM objetivos WHERE id = ?').bind(id).first();
+  const o = await baseDosObjetivos(env).prepare('SELECT * FROM objetivos WHERE id = ?').bind(id).first();
   if (!o) return null;
   if (o.removed_at != null && !comRemovido) return null;
   if (o.dono_id !== quem(eu).id && !eMaster(eu)) return null;
@@ -229,8 +247,8 @@ async function objetivoVisivel(env, eu, id, comRemovido) {
 async function arvoreDe(env, eu, id) {
   const q = quem(eu);
   const [p, l] = await Promise.all([
-    env.DB.prepare(SQL_PASSOS).bind(CLAUDE.id, CLAUDE.nome, q.id, q.nome, id).all(),
-    env.DB.prepare(SQL_LIGACOES).bind(id).all(),
+    baseDosObjetivos(env).prepare(SQL_PASSOS).bind(CLAUDE.id, CLAUDE.nome, q.id, q.nome, id).all(),
+    baseDosObjetivos(env).prepare(SQL_LIGACOES).bind(id).all(),
   ]);
   return { passos: p.results || [], ligacoes: l.results || [] };
 }
@@ -271,7 +289,7 @@ function resumoDe(o, passos, hoje) {
    Devolve: promessa do Objetivo, ou null quando entretanto desapareceu. */
 async function objetivoInteiro(env, eu, id) {
   const [o, arvore] = await Promise.all([
-    env.DB.prepare('SELECT * FROM objetivos WHERE id = ? AND removed_at IS NULL').bind(id).first(),
+    baseDosObjetivos(env).prepare('SELECT * FROM objetivos WHERE id = ? AND removed_at IS NULL').bind(id).first(),
     arvoreDe(env, eu, id),
   ]);
   if (!o) return null;
@@ -300,9 +318,9 @@ async function listar(env, eu) {
   const q = quem(eu), master = eMaster(eu);
   const filtro = 'removed_at IS NULL AND (dono_id = ? OR ? = 1)';
   const [os, ps] = await Promise.all([
-    env.DB.prepare('SELECT * FROM objetivos WHERE ' + filtro +
+    baseDosObjetivos(env).prepare('SELECT * FROM objetivos WHERE ' + filtro +
       ' ORDER BY dono_id = ? DESC, data_alvo IS NULL, data_alvo, created_at, id').bind(q.id, master ? 1 : 0, q.id).all(),
-    env.DB.prepare('SELECT objetivo_id, pai_id, inicio, fim, feito_at FROM objetivos_passos' +
+    baseDosObjetivos(env).prepare('SELECT objetivo_id, pai_id, inicio, fim, feito_at FROM objetivos_passos' +
       ' WHERE removed_at IS NULL AND objetivo_id IN (SELECT id FROM objetivos WHERE ' + filtro + ')').bind(q.id, master ? 1 : 0).all(),
   ]);
   const porObjetivo = new Map();
@@ -339,12 +357,12 @@ async function criarObjetivo(env, request, eu) {
   const descricao = confereTexto(b.descricao, 'descricao', MAX_DESCRICAO, false, 'A descrição');
   const dataAlvo = dataAlvoNova(b.data_alvo, hojeEmLisboa());
   const dono = quem(eu);
-  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM objetivos WHERE dono_id = ? AND removed_at IS NULL').bind(dono.id).first();
+  const n = await baseDosObjetivos(env).prepare('SELECT COUNT(*) AS n FROM objetivos WHERE dono_id = ? AND removed_at IS NULL').bind(dono.id).first();
   if (n && n.n >= MAX_OBJETIVOS) throw recusa('Já tens ' + MAX_OBJETIVOS + ' objetivos: remove um antes de adicionar outro.', null, 409);
   const id = crypto.randomUUID(), agora = now();
   const campos = ['titulo'].concat(descricao ? ['descricao'] : [], dataAlvo ? ['data_alvo'] : []);
   if (!(await rasto(env, eu, 'criar', id, 'campos=' + campos.join(',')))) return semRasto();
-  await env.DB.prepare('INSERT INTO objetivos (id, dono_id, dono_nome, titulo, descricao, data_alvo, created_at, updated_at)' +
+  await baseDosObjetivos(env).prepare('INSERT INTO objetivos (id, dono_id, dono_nome, titulo, descricao, data_alvo, created_at, updated_at)' +
     ' VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, dono.id, dono.nome, titulo, descricao, dataAlvo, agora, agora).run();
   return devolver(env, eu, id, null, 201);
 }
@@ -374,7 +392,7 @@ async function editarObjetivo(env, request, eu, id) {
   }
   if (!sets.length) return devolver(env, eu, o.id);
   if (!(await rasto(env, eu, 'editar', o.id, 'campos=' + campos.join(',')))) return semRasto();
-  await env.DB.prepare('UPDATE objetivos SET ' + sets.join(', ') + ', updated_at = ? WHERE id = ?')
+  await baseDosObjetivos(env).prepare('UPDATE objetivos SET ' + sets.join(', ') + ', updated_at = ? WHERE id = ?')
     .bind(...valores, now(), o.id).run();
   return devolver(env, eu, o.id);
 }
@@ -388,7 +406,7 @@ async function removerObjetivo(env, eu, id) {
   if (!o) return err(404, NAO_HA_OBJETIVO);
   if (!(await rasto(env, eu, 'remover', o.id))) return semRasto();
   const agora = now();
-  await env.DB.prepare('UPDATE objetivos SET removed_at = ?, updated_at = ? WHERE id = ? AND removed_at IS NULL').bind(agora, agora, o.id).run();
+  await baseDosObjetivos(env).prepare('UPDATE objetivos SET removed_at = ?, updated_at = ? WHERE id = ? AND removed_at IS NULL').bind(agora, agora, o.id).run();
   return json({ ok: true, removido: o.id });
 }
 
@@ -401,10 +419,10 @@ async function reporObjetivo(env, eu, id) {
   const o = await objetivoVisivel(env, eu, id, true);
   if (!o) return err(404, NAO_HA_OBJETIVO);
   if (o.removed_at == null) return devolver(env, eu, o.id);
-  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM objetivos WHERE dono_id = ? AND removed_at IS NULL').bind(o.dono_id).first();
+  const n = await baseDosObjetivos(env).prepare('SELECT COUNT(*) AS n FROM objetivos WHERE dono_id = ? AND removed_at IS NULL').bind(o.dono_id).first();
   if (n && n.n >= MAX_OBJETIVOS) throw recusa('Já há ' + MAX_OBJETIVOS + ' objetivos vivos deste dono: remove um antes de repor este.', null, 409);
   if (!(await rasto(env, eu, 'repor', o.id))) return semRasto();
-  await env.DB.prepare('UPDATE objetivos SET removed_at = NULL, updated_at = ? WHERE id = ?').bind(now(), o.id).run();
+  await baseDosObjetivos(env).prepare('UPDATE objetivos SET removed_at = NULL, updated_at = ? WHERE id = ?').bind(now(), o.id).run();
   return devolver(env, eu, o.id);
 }
 
@@ -418,13 +436,13 @@ async function pedirRoadmap(env, request, eu, id) {
   if (!o) return err(404, NAO_HA_OBJETIVO);
   const b = await corpoObjeto(request, true);
   const nota = confereTexto(b.nota, 'nota', MAX_PEDIDO, false, 'A nota');
-  const vivos = await env.DB.prepare('SELECT COUNT(*) AS n FROM objetivos_passos WHERE objetivo_id = ? AND removed_at IS NULL').bind(o.id).first();
+  const vivos = await baseDosObjetivos(env).prepare('SELECT COUNT(*) AS n FROM objetivos_passos WHERE objetivo_id = ? AND removed_at IS NULL').bind(o.id).first();
   if (vivos && vivos.n > 0) throw recusa('Este objetivo já tem passos: pede o detalhe de um passo.', null, 409);
   if (o.pedido_at != null) throw recusa('Já pediste o roadmap deste objetivo: o pedido está à espera do Claude.', null, 409);
   if (o.data_alvo && o.data_alvo < hojeEmLisboa()) throw recusa('A data-alvo já passou: muda-a antes de pedires o roadmap.', 'data_alvo', 409);
   if (!(await rasto(env, eu, 'pedido', o.id, nota ? 'campos=nota' : null))) return semRasto();
   const agora = now();
-  await env.DB.prepare('UPDATE objetivos SET pedido_at = ?, pedido_nota = ?, updated_at = ? WHERE id = ?').bind(agora, nota, agora, o.id).run();
+  await baseDosObjetivos(env).prepare('UPDATE objetivos SET pedido_at = ?, pedido_nota = ?, updated_at = ? WHERE id = ?').bind(agora, nota, agora, o.id).run();
   return devolver(env, eu, o.id);
 }
 
@@ -437,7 +455,7 @@ async function cancelarRoadmap(env, eu, id) {
   if (!o) return err(404, NAO_HA_OBJETIVO);
   if (o.pedido_at == null) return devolver(env, eu, o.id);
   if (!(await rasto(env, eu, 'pedido.cancelar', o.id))) return semRasto();
-  await env.DB.prepare("UPDATE objetivos SET pedido_at = NULL, pedido_nota = '', updated_at = ? WHERE id = ?").bind(now(), o.id).run();
+  await baseDosObjetivos(env).prepare("UPDATE objetivos SET pedido_at = NULL, pedido_nota = '', updated_at = ? WHERE id = ?").bind(now(), o.id).run();
   return devolver(env, eu, o.id);
 }
 
@@ -479,9 +497,9 @@ async function objetivoEArvore(env, eu, id) {
    Devolve: a lista das instruções preparadas. */
 function instrucoesDasLigacoes(env, objetivoId, passoId, depende, agora, apagar) {
   const passos = [];
-  if (apagar) passos.push(env.DB.prepare('DELETE FROM objetivos_ligacoes WHERE passo_id = ?').bind(passoId));
+  if (apagar) passos.push(baseDosObjetivos(env).prepare('DELETE FROM objetivos_ligacoes WHERE passo_id = ?').bind(passoId));
   if (depende.length) {
-    passos.push(env.DB.prepare('INSERT OR IGNORE INTO objetivos_ligacoes (passo_id, depende_de, objetivo_id, created_at)' +
+    passos.push(baseDosObjetivos(env).prepare('INSERT OR IGNORE INTO objetivos_ligacoes (passo_id, depende_de, objetivo_id, created_at)' +
       ' SELECT ?, value, ?, ? FROM json_each(?)').bind(passoId, objetivoId, agora, JSON.stringify(depende)));
   }
   return passos;
@@ -520,16 +538,16 @@ async function criarPasso(env, request, eu, id) {
     (fechaRoadmap ? ' pedido=fechado' : '') + (fechaDetalhe ? ' detalhe=fechado' : '');
   if (!(await rasto(env, eu, 'passo.criar', o.id, detalhe))) return semRasto();
   const fechos = [];
-  if (fechaRoadmap) fechos.push(env.DB.prepare("UPDATE objetivos SET pedido_at = NULL, pedido_nota = '' WHERE id = ?").bind(o.id));
-  if (fechaDetalhe) fechos.push(env.DB.prepare("UPDATE objetivos_passos SET detalhe_pedido_at = NULL, detalhe_pedido_nota = '', updated_at = ? WHERE id = ?").bind(agora, paiId));
-  await env.DB.batch([
+  if (fechaRoadmap) fechos.push(baseDosObjetivos(env).prepare("UPDATE objetivos SET pedido_at = NULL, pedido_nota = '' WHERE id = ?").bind(o.id));
+  if (fechaDetalhe) fechos.push(baseDosObjetivos(env).prepare("UPDATE objetivos_passos SET detalhe_pedido_at = NULL, detalhe_pedido_nota = '', updated_at = ? WHERE id = ?").bind(agora, paiId));
+  await baseDosObjetivos(env).batch([
     ...fechos,
     // a posição: a maior dos irmãos (os removidos também, para o Anular não os pôr em cima de outro) mais o passo
-    env.DB.prepare('INSERT INTO objetivos_passos (id, objetivo_id, pai_id, titulo, nota, inicio, fim, posicao, autor_id, created_at, updated_at)' +
-      ' VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(posicao), 0) + ? FROM objetivos_passos WHERE objetivo_id = ? AND pai_id IS ?), ?, ?, ?)')
-      .bind(pid, o.id, paiId, titulo, nota, datas.inicio, datas.fim, PASSO_POSICAO, o.id, paiId, autor.id, agora, agora),
+    baseDosObjetivos(env).prepare('INSERT INTO objetivos_passos (id, objetivo_id, pai_id, titulo, nota, inicio, fim, posicao, autor_id, autor_nome, created_at, updated_at)' +
+      ' VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(posicao), 0) + ? FROM objetivos_passos WHERE objetivo_id = ? AND pai_id IS ?), ?, ?, ?, ?)')
+      .bind(pid, o.id, paiId, titulo, nota, datas.inicio, datas.fim, PASSO_POSICAO, o.id, paiId, autor.id, autor.nome, agora, agora),
     ...instrucoesDasLigacoes(env, o.id, pid, depende, agora, false),
-    env.DB.prepare('UPDATE objetivos SET updated_at = ? WHERE id = ?').bind(agora, o.id),
+    baseDosObjetivos(env).prepare('UPDATE objetivos SET updated_at = ? WHERE id = ?').bind(agora, o.id),
   ]);
   return devolver(env, eu, o.id, { passo: pid }, 201);
 }
@@ -580,10 +598,10 @@ async function editarPasso(env, request, eu, id, pid) {
   if (!campos.length) return devolver(env, eu, o.id);
   if (!(await rasto(env, eu, 'passo.editar', o.id, 'passo=' + p.id + ' campos=' + campos.join(',')))) return semRasto();
   const agora = now();
-  await env.DB.batch([
-    env.DB.prepare('UPDATE objetivos_passos SET ' + sets.concat(['updated_at = ?']).join(', ') + ' WHERE id = ?').bind(...valores, agora, p.id),
+  await baseDosObjetivos(env).batch([
+    baseDosObjetivos(env).prepare('UPDATE objetivos_passos SET ' + sets.concat(['updated_at = ?']).join(', ') + ' WHERE id = ?').bind(...valores, agora, p.id),
     ...(depende ? instrucoesDasLigacoes(env, o.id, p.id, depende, agora, true) : []),
-    env.DB.prepare('UPDATE objetivos SET updated_at = ? WHERE id = ?').bind(agora, o.id),
+    baseDosObjetivos(env).prepare('UPDATE objetivos SET updated_at = ? WHERE id = ?').bind(agora, o.id),
   ]);
   return devolver(env, eu, o.id);
 }
@@ -627,12 +645,12 @@ async function removerPasso(env, eu, id, pid) {
   // O instante é o que junta os de uma remoção (o repor devolve os do mesmo
   // removed_at): por isso é sempre depois da última remoção deste objetivo, e
   // duas no mesmo milissegundo continuam duas.
-  const ultima = await env.DB.prepare('SELECT MAX(removed_at) AS m FROM objetivos_passos WHERE objetivo_id = ?').bind(o.id).first();
+  const ultima = await baseDosObjetivos(env).prepare('SELECT MAX(removed_at) AS m FROM objetivos_passos WHERE objetivo_id = ?').bind(o.id).first();
   const agora = Math.max(now(), ((ultima && ultima.m) || 0) + 1);
-  const r = await env.DB.batch([
-    env.DB.prepare('UPDATE objetivos_passos SET removed_at = ?, updated_at = ? WHERE objetivo_id = ? AND removed_at IS NULL' +
+  const r = await baseDosObjetivos(env).batch([
+    baseDosObjetivos(env).prepare('UPDATE objetivos_passos SET removed_at = ?, updated_at = ? WHERE objetivo_id = ? AND removed_at IS NULL' +
       ' AND id IN (SELECT value FROM json_each(?))').bind(agora, agora, o.id, JSON.stringify(ids)),
-    env.DB.prepare('UPDATE objetivos SET updated_at = ? WHERE id = ?').bind(agora, o.id),
+    baseDosObjetivos(env).prepare('UPDATE objetivos SET updated_at = ? WHERE id = ?').bind(agora, o.id),
   ]);
   const removidos = r && r[0] && r[0].meta && typeof r[0].meta.changes === 'number' ? r[0].meta.changes : ids.length;
   return devolver(env, eu, o.id, { removidos, removido_at: agora });
@@ -648,7 +666,7 @@ async function reporPasso(env, eu, id, pid) {
   const o = await objetivoVisivel(env, eu, id);
   if (!o) return err(404, NAO_HA_OBJETIVO);
   if (badId(pid)) return err(404, NAO_HA_PASSO);
-  const todos = (await env.DB.prepare('SELECT id, pai_id, removed_at FROM objetivos_passos WHERE objetivo_id = ?').bind(o.id).all()).results || [];
+  const todos = (await baseDosObjetivos(env).prepare('SELECT id, pai_id, removed_at FROM objetivos_passos WHERE objetivo_id = ?').bind(o.id).all()).results || [];
   const p = todos.find((y) => y.id === pid);
   if (!p) return err(404, NAO_HA_PASSO);
   if (p.removed_at == null) return devolver(env, eu, o.id);
@@ -659,10 +677,10 @@ async function reporPasso(env, eu, id, pid) {
   if (vivos + ids.length > MAX_PASSOS) throw recusa('Um objetivo tem até ' + MAX_PASSOS + ' passos: remove outros antes de repor este.', null, 409);
   if (!(await rasto(env, eu, 'passo.repor', o.id, 'passo=' + p.id + ' repostos=' + ids.length))) return semRasto();
   const agora = now();
-  await env.DB.batch([
-    env.DB.prepare('UPDATE objetivos_passos SET removed_at = NULL, updated_at = ? WHERE objetivo_id = ? AND removed_at = ?' +
+  await baseDosObjetivos(env).batch([
+    baseDosObjetivos(env).prepare('UPDATE objetivos_passos SET removed_at = NULL, updated_at = ? WHERE objetivo_id = ? AND removed_at = ?' +
       ' AND id IN (SELECT value FROM json_each(?))').bind(agora, o.id, p.removed_at, JSON.stringify(ids)),
-    env.DB.prepare('UPDATE objetivos SET updated_at = ? WHERE id = ?').bind(agora, o.id),
+    baseDosObjetivos(env).prepare('UPDATE objetivos SET updated_at = ? WHERE id = ?').bind(agora, o.id),
   ]);
   return devolver(env, eu, o.id);
 }
@@ -685,9 +703,9 @@ async function pedirDetalhe(env, request, eu, id, pid) {
   if (nivelDoFilho(p.id, paiDeEm(passos)) > MAX_NIVEIS) throw recusa('Este passo está no último nível (' + MAX_NIVEIS + '): não leva subpassos.', null, 409);
   if (!(await rasto(env, eu, 'passo.pedido', o.id, 'passo=' + p.id + (nota ? ' campos=nota' : '')))) return semRasto();
   const agora = now();
-  await env.DB.batch([
-    env.DB.prepare('UPDATE objetivos_passos SET detalhe_pedido_at = ?, detalhe_pedido_nota = ?, updated_at = ? WHERE id = ?').bind(agora, nota, agora, p.id),
-    env.DB.prepare('UPDATE objetivos SET updated_at = ? WHERE id = ?').bind(agora, o.id),
+  await baseDosObjetivos(env).batch([
+    baseDosObjetivos(env).prepare('UPDATE objetivos_passos SET detalhe_pedido_at = ?, detalhe_pedido_nota = ?, updated_at = ? WHERE id = ?').bind(agora, nota, agora, p.id),
+    baseDosObjetivos(env).prepare('UPDATE objetivos SET updated_at = ? WHERE id = ?').bind(agora, o.id),
   ]);
   return devolver(env, eu, o.id);
 }
@@ -705,9 +723,9 @@ async function cancelarDetalhe(env, eu, id, pid) {
   if (p.detalhe_pedido_at == null) return devolver(env, eu, o.id);
   if (!(await rasto(env, eu, 'passo.pedido.cancelar', o.id, 'passo=' + p.id))) return semRasto();
   const agora = now();
-  await env.DB.batch([
-    env.DB.prepare("UPDATE objetivos_passos SET detalhe_pedido_at = NULL, detalhe_pedido_nota = '', updated_at = ? WHERE id = ?").bind(agora, p.id),
-    env.DB.prepare('UPDATE objetivos SET updated_at = ? WHERE id = ?').bind(agora, o.id),
+  await baseDosObjetivos(env).batch([
+    baseDosObjetivos(env).prepare("UPDATE objetivos_passos SET detalhe_pedido_at = NULL, detalhe_pedido_nota = '', updated_at = ? WHERE id = ?").bind(agora, p.id),
+    baseDosObjetivos(env).prepare('UPDATE objetivos SET updated_at = ? WHERE id = ?').bind(agora, o.id),
   ]);
   return devolver(env, eu, o.id);
 }
