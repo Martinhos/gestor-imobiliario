@@ -23,7 +23,7 @@
    dentro da página (paginas-recursos.js). Os dados da sessão vão num
    <script type="application/json">, que não corre: o guião lê-o. */
 
-import { catsDe } from './lib/papeis.js';
+import { catsDe, ambienteDaEquipa, outroBackOffice } from './lib/papeis.js';
 import { CSP_ESTRITA } from './lib/http.js';
 import { autorDaEquipa } from './rotas/qa.js';
 import { CAMINHO_DO_MANIFEST, NOME_EQUIPA } from './equipa-instalavel.js';
@@ -42,6 +42,8 @@ const ICONE_MENU = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path 
 const ICONE_FECHAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 // a chave de acesso do fundo da barra: a cabeça redonda e os dentes (o mesmo desenho do guião)
 const ICONE_CHAVE = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>';
+// a troca para o outro back office (KAN-553): duas setas, uma para cada lado
+const ICONE_TROCAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>';
 
 /* Embrulha o corpo no documento HTML completo: <head>, tema claro e escuro,
    e os estilos da ferramenta inteira. Todas as páginas da equipa — a própria
@@ -82,11 +84,29 @@ function pagina(corpo, titulo, comQa, comObjetivos) {
 </head><body>${corpo}</body></html>`;
 }
 
-/* A marca da ferramenta: o quadrado em ardósia com os dois arcos, o nome e o
-   selo «Equipa». Igual na barra lateral, no ecrã de entrada e nos docs.
+// O selo do ambiente ao lado do «Equipa» (KAN-553): o dev a âmbar, como nos ícones; a produção a verde.
+const SELO_DO_AMBIENTE = { dev: 'Dev', producao: 'Produção' };
+
+/* A marca da ferramenta: o quadrado em ardósia com os dois arcos, o nome, o
+   selo «Equipa» e, no dev e na produção, o selo do ambiente (KAN-553), para
+   quem tem os dois back offices abertos saber logo em qual está. Igual na
+   barra lateral, no cabeçalho do telemóvel e no ecrã de entrada.
+   Recebe: ambiente (opcional) — 'dev', 'producao' ou 'outro'
+   (lib/papeis.js:ambienteDaEquipa); fora do dev e da produção, sem selo.
    Devolve: o HTML da marca (string). */
-function marcaDaEquipa() {
-  return '<span class="mark" aria-hidden="true"></span><span class="eq-nome">Rendorium</span><span class="eq-selo">Equipa</span>';
+function marcaDaEquipa(ambiente) {
+  const selo = SELO_DO_AMBIENTE[ambiente];
+  return '<span class="mark" aria-hidden="true"></span><span class="eq-nome">Rendorium</span><span class="eq-selo">Equipa</span>' +
+    (selo ? '<span class="eq-amb eq-amb-' + ambiente + '">' + selo + '</span>' : '');
+}
+
+/* O ambiente de uma página do back office, pelo ENV_NAME que o index.js lhe
+   passa em opcoes.qa ('' em produção, sem ENV_NAME). Sem opções (os testes
+   que chamam a página sozinha), não se sabe, e vale 'outro': sem selo nem troca.
+   Recebe: opcoes (opcional) — as opções de paginaEquipa.
+   Devolve: o env mínimo para lib/papeis.js ({ENV_NAME}), ou null. */
+function envDasOpcoes(opcoes) {
+  return opcoes && typeof opcoes.qa === 'string' ? { ENV_NAME: opcoes.qa } : null;
 }
 
 /* Os estilos da ferramenta inteira, servidos à parte em /equipa/estilos.css
@@ -117,6 +137,10 @@ export const CSS_EQUIPA = `/* As letras da app, servidas de /fonts/ (a CSP só d
   --eq:#161A23;--eq-texto:#C3C8D3;--eq-fraco:#8A92A3;--eq-branco:#FFFFFF;--eq-hover:rgba(255,255,255,.06);
   --eq-on:rgba(255,255,255,.1);--eq-caixa:rgba(255,255,255,.05);--eq-linha:#2A303D;--eq-selo:#2A303D;--eq-marca:#5B6478;
   --cnt:#FFB27A;--cnt-ink:#3A1A05;--cnt-erro:#FF8A80;--cnt-erro-ink:#3A0D0A;
+  /* o selo do ambiente na grafite (KAN-553): o dev a âmbar, como nos ícones do
+     dev (equipa-icones/desenho.js), a produção a verde; iguais nos dois temas,
+     porque a grafite também é */
+  --eq-dev:#F2C25A;--eq-prod:#4CC79A;
   /* o vidro da barra de baixo (o --blur da app) e a altura dela: 0px acima dos 900px, onde não há barra */
   --eq-vidro:rgba(242,243,246,.94);--eq-barra:0px;
   /* a área segura, como na app (web/estilos.css:--inset-*): o env() por
@@ -174,6 +198,13 @@ code{font-family:var(--letra-mono);font-size:.88em}
 .eq-nome{font-family:var(--letra-titulo);font-weight:650;letter-spacing:-.015em;font-size:18px;color:var(--eq-branco)}
 .eq-selo{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;
   background:var(--eq-selo);color:var(--eq-texto);white-space:nowrap}
+/* o selo do ambiente (KAN-553): o mesmo molde do «Equipa», com a letra e o
+   contorno na cor do ambiente — a frente, que o escurecimento forçado do
+   Samsung deixa — e o fundo um véu da mesma cor */
+.eq-amb{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:6px;font-size:12px;font-weight:700;
+  border:1px solid currentColor;background:color-mix(in srgb,currentColor 14%,transparent);white-space:nowrap;flex:none}
+.eq-amb-dev{color:var(--eq-dev)}
+.eq-amb-producao{color:var(--eq-prod)}
 
 /* ---- a moldura: barra lateral grafite e o miolo; a coluna da barra fica
    grafite até ao fundo, mesmo quando a página é mais alta do que a barra colada.
@@ -189,6 +220,14 @@ code{font-family:var(--letra-mono);font-size:.88em}
   background:var(--eq);color:var(--eq-texto);padding:20px 14px 0;display:flex;flex-direction:column}
 .eq-lado>*{flex-shrink:0}
 .eq-marca{display:flex;align-items:center;gap:10px;padding:0 8px 18px;min-width:0}
+/* na barra lateral e na gaveta o selo do ambiente não cabe ao lado do
+   «Equipa» (248px): vai sempre para a linha de baixo, alinhado com o nome
+   (o quadrado de 28 e o espaço de 10). O ::after de largura inteira é a
+   quebra; o fecho da gaveta fica na primeira linha. No cabeçalho do
+   telemóvel e no ecrã de entrada cabe na mesma linha. */
+.eq-marca:has(>.eq-amb){flex-wrap:wrap;row-gap:8px}
+.eq-marca:has(>.eq-amb)::after{content:'';order:1;flex-basis:100%}
+.eq-marca>.eq-amb{order:2;margin-left:38px}
 .eq-nav{display:flex;flex-direction:column;gap:2px;padding-bottom:12px}
 .nv{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:10px;
   background:transparent;color:var(--eq-texto);text-decoration:none;font-size:14.5px;font-weight:500;text-align:left;cursor:pointer;
@@ -227,6 +266,10 @@ code{font-family:var(--letra-mono);font-size:.88em}
    lado (as margens de -14px), com a área segura lá dentro */
 .eq-fundo{margin:auto -14px 0;position:sticky;bottom:0;z-index:1;padding:8px 14px calc(16px + var(--inset-bottom));
   border-top:1px solid var(--eq-linha);background:var(--eq);display:flex;flex-direction:column;gap:8px}
+/* a ligação ao outro back office (KAN-553): na barra de 248px o texto parte
+   em duas linhas iguais (sem o «dev» sozinho na de baixo), com folga em cima e em baixo */
+.nv.eq-outro{padding-top:8px;padding-bottom:8px;line-height:1.3}
+.nv.eq-outro span{text-wrap:balance}
 .eq-quem{padding:12px;border-radius:12px;background:var(--eq-caixa);display:flex;align-items:center;gap:10px}
 .eq-quem-txt{flex:1;min-width:0}
 .eq-quem-nome{color:var(--eq-branco);font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -288,6 +331,9 @@ code{font-family:var(--letra-mono);font-size:.88em}
     padding:calc(6px + var(--inset-top)) calc(16px + var(--inset-right)) 6px calc(6px + var(--inset-left));background:var(--eq)}
   .eq-burger,.eq-fecha{display:inline-flex}
   .eq-topo-marca{display:flex;align-items:center;gap:10px;min-width:0}
+  /* com o selo do ambiente, o cabeçalho pede 351px: num ecrã mais estreito
+     sai o «Equipa», e ficam o nome e o ambiente, que é o que distingue */
+  @media(max-width:359px){.eq-topo-marca:has(.eq-amb) .eq-selo{display:none}}
   .eq-veu{display:block;position:fixed;inset:0;z-index:61;background:var(--veu);opacity:0;visibility:hidden;
     transition:opacity var(--medio) var(--curva),visibility 0s linear var(--medio)}
   body.eq-gaveta .eq-veu{opacity:1;visibility:visible;transition:opacity var(--medio) var(--curva),visibility 0s}
@@ -851,11 +897,13 @@ abbr[title]{text-decoration:none}
 /* O ecrã de entrada, para quem ainda não está dentro: o cartão com a faixa
    grafite da marca, um título e o que fazer a seguir.
    Recebe: titulo — o título do cartão (texto, já seguro); corpo — o HTML do
-   que vem por baixo (string, com as interpolações já escapadas).
+   que vem por baixo (string, com as interpolações já escapadas); env
+   (opcional) — o ambiente do worker, para o selo do ambiente na faixa (quem
+   entra sabe em que back office está); sem ele, sem selo.
    Devolve: o HTML do miolo da página (string). */
-function cartaoDeEntrada(titulo, corpo) {
+function cartaoDeEntrada(titulo, corpo, env) {
   return `<main class="entrada"><div class="card entrada-cartao">
-    <div class="entrada-topo">${marcaDaEquipa()}</div>
+    <div class="entrada-topo">${marcaDaEquipa(env ? ambienteDaEquipa(env) : 'outro')}</div>
     <div class="entrada-corpo"><h1>${titulo}</h1>${corpo}</div>
   </div></main>`;
 }
@@ -887,11 +935,17 @@ function htmlDoQa(eu, ambiente, app, appUrl) {
 // da app, que essas idas levam à frente}: com ele a
 // página leva a pílula do QA (equipa-qa.js), o seu CSS e os dados dela, e o
 // kanban da equipa (o /equipa/kanban.css, o /equipa/kanban.js depois do
-// guião e kanban: true nos dados); sem ele, nada disso e kanban: false.
+// guião e kanban: true nos dados); sem ele, nada disso e kanban: false. O
+// mesmo opcoes.qa diz o ambiente (envDasOpcoes): no dev e na produção, a
+// marca leva o selo do ambiente, aqui e no ecrã de entrada, e quem também
+// entra no outro back office tem a ligação para ele no fundo da barra
+// (lib/papeis.js:outroBackOffice, KAN-553).
 // Devolve: Response HTML — a ferramenta inteira com sessão; sem ela, o ecrã
 // de entrada (401): a chave de acesso, o «Perdi a minha chave de acesso» e,
 // enquanto o Discord existir (até ao KAN-516), o /entrar do bot.
 export function paginaEquipa(eu, opcoes) {
+  const env = envDasOpcoes(opcoes);
+  const ambiente = env ? ambienteDaEquipa(env) : 'outro';
   if (!eu) {
     return new Response(pagina(cartaoDeEntrada('Ferramenta de equipa', `
       <div class="chave-caixa" data-chave="entrar">
@@ -906,7 +960,7 @@ export function paginaEquipa(eu, opcoes) {
         <li>No servidor do Discord, corre <b>/entrar</b>.</li>
         <li>Abre a ligação que o bot te manda.</li>
         <li>Carrega em <b>Entrar</b>.</li>
-      </ol>`) + '<script src="/equipa/entrar.js"></script>', 'Entrar'), {
+      </ol>`, env) + '<script src="/equipa/entrar.js"></script>', 'Entrar'), {
       status: 401,
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP_ESTRITA },
     });
@@ -923,6 +977,14 @@ export function paginaEquipa(eu, opcoes) {
   };
   // o kanban da equipa só existe fora de produção (o ENV_NAME do dev em opcoes.qa)
   const kanban = !!(opcoes && opcoes.qa);
+  /* o outro back office (KAN-553), só para quem também entra nele: uma
+     ligação no fundo da barra, por cima da tua chave, que abre o /equipa de
+     lá num separador à parte (no Android, no browser ou na app instalada de
+     lá); a sessão e a chave são de cada host, e lá entra-se com a de lá */
+  const outro = env ? outroBackOffice(env, papeis) : null;
+  const htmlDoOutro = outro
+    ? `<a class="nv eq-outro" href="${escapar(outro.url)}" target="_blank" rel="noopener">${ICONE_TROCAR}<span>${escapar(outro.nome)}</span></a>\n      `
+    : '';
 
   /* A moldura (a navegação da app, web/app/navegacao.js): o cabeçalho do
      telemóvel com o ☰ e a marca; o véu; a barra lateral — a gaveta abaixo dos
@@ -934,14 +996,14 @@ export function paginaEquipa(eu, opcoes) {
   const corpo = `<div class="eq-app">
   <header class="eq-topo" id="topo">
     <button type="button" class="eq-burger" id="burger" aria-label="Abrir o menu" aria-expanded="false" aria-controls="gaveta" data-acao="abrirGaveta">${ICONE_MENU}</button>
-    <div class="eq-topo-marca">${marcaDaEquipa()}</div>
+    <div class="eq-topo-marca">${marcaDaEquipa(ambiente)}</div>
   </header>
   <div class="eq-veu" aria-hidden="true" data-acao="fecharGaveta"></div>
   <aside class="eq-lado" id="gaveta" aria-label="Menu da equipa">
-    <div class="eq-marca">${marcaDaEquipa()}<button type="button" class="eq-fecha" aria-label="Fechar o menu" data-acao="fecharGaveta">${ICONE_FECHAR}</button></div>
+    <div class="eq-marca">${marcaDaEquipa(ambiente)}<button type="button" class="eq-fecha" aria-label="Fechar o menu" data-acao="fecharGaveta">${ICONE_FECHAR}</button></div>
     <nav class="eq-nav" id="nav" aria-label="Equipa"></nav>
     <div class="eq-fundo">
-      <button type="button" class="nv" data-acao="ir" data-arg="chave">${ICONE_CHAVE}<span>A tua chave de acesso</span></button>
+      ${htmlDoOutro}<button type="button" class="nv" data-acao="ir" data-arg="chave">${ICONE_CHAVE}<span>A tua chave de acesso</span></button>
       <a class="nv" href="/equipa/docs">${ICONE_DOCS}<span>Documentação</span></a>
       <div class="eq-quem">
         <div class="eq-quem-txt"><p class="eq-quem-nome">${escapar(eu.nome)}</p><p class="eq-quem-papel">${escapar(papeis.join(' · ') || 'sem papel')}</p></div>
@@ -981,9 +1043,10 @@ export function paginaEquipa(eu, opcoes) {
    Recebe: token — o token da ligação (string, segue escondido no formulário);
    v — a verificação do token (objeto com estado — 'boa', 'nao-existe',
    'usada' ou 'expirou' — e quem, a pessoa que vai entrar); depois (opcional) —
-   'docs' para seguir para a documentação depois de entrar.
+   'docs' para seguir para a documentação depois de entrar; env (opcional) —
+   o ambiente do worker, para o selo do ambiente na marca.
    Devolve: Response HTML — o botão de entrar (200) ou o porquê de não dar (410). */
-export function paginaEntrada(token, v, depois) {
+export function paginaEntrada(token, v, depois, env) {
   const cabecalhos = {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store',
@@ -999,7 +1062,7 @@ export function paginaEntrada(token, v, depois) {
     }[v.estado] || 'Esta ligação não serve.';
     return new Response(pagina(cartaoDeEntrada('Não dá para entrar', `
       <p>${porque}</p>
-      <p class="sub">Corre <b>/entrar</b> outra vez no Discord para teres outra.</p>`), 'Entrar'), { status: 410, headers: cabecalhos });
+      <p class="sub">Corre <b>/entrar</b> outra vez no Discord para teres outra.</p>`, env), 'Entrar'), { status: 410, headers: cabecalhos });
   }
 
   const quem = v.quem || {};
@@ -1013,7 +1076,7 @@ export function paginaEntrada(token, v, depois) {
         ${depois === 'docs' ? '<input type="hidden" name="depois" value="docs">' : ''}
         <button class="btn primary largo" type="submit">Entrar</button>
       </form>
-      <p class="sub">${passagem ? 'A entrar com a sessão da app de teste.' : 'A ligação vale uma vez só e gasta-se ao carregares em Entrar.'}</p>`)
+      <p class="sub">${passagem ? 'A entrar com a sessão da app de teste.' : 'A ligação vale uma vez só e gasta-se ao carregares em Entrar.'}</p>`, env)
       + (passagem ? '<script src="/equipa/entrar.js"></script>' : ''), 'Entrar'), { status: 200, headers: cabecalhos });
 }
 
@@ -1027,9 +1090,10 @@ const SEM_CHAVES = '<p class="chave-aviso" data-chave-sem hidden>Este ecrã não
    diz uma frase só, sem dizer porquê. O endereço leva o token: sem referer e
    sem cache.
    Recebe: modo — 'convite' ou 'recuperar'; v — {token, nome, papeis} quando
-   a ligação vale, ou null.
+   a ligação vale, ou null; env (opcional) — o ambiente do worker, para o
+   selo do ambiente na marca.
    Devolve: Response HTML — 200 com o botão, ou 410. */
-export function paginaChave(modo, v) {
+export function paginaChave(modo, v, env) {
   const cabecalhos = {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store',
@@ -1040,7 +1104,7 @@ export function paginaChave(modo, v) {
   if (!v) {
     return new Response(pagina(cartaoDeEntrada(convite ? 'Este convite já não serve' : 'Esta ligação já não serve', `
       <p>${convite ? 'Foi usado, expirou ou não existe.' : 'Foi usada, expirou ou não existe.'}</p>
-      <p class="sub">${convite ? 'Pede outro a quem te convidou.' : 'Pede outra na página de entrada, em «Perdi a minha chave de acesso».'}</p>`), 'Entrar'), { status: 410, headers: cabecalhos });
+      <p class="sub">${convite ? 'Pede outro a quem te convidou.' : 'Pede outra na página de entrada, em «Perdi a minha chave de acesso».'}</p>`, env), 'Entrar'), { status: 410, headers: cabecalhos });
   }
   const papeis = (v.papeis || []).filter(Boolean);
   return new Response(pagina(cartaoDeEntrada(convite ? 'Convite para a equipa' : 'Recuperar o acesso', `
@@ -1052,7 +1116,7 @@ export function paginaChave(modo, v) {
         ${SEM_CHAVES}
         <p class="erro-txt" data-chave-erro role="alert"></p>
       </div>
-      <p class="sub">${convite ? 'O convite serve uma vez e gasta-se ao criares a chave.' : 'A ligação vale 30 minutos e serve uma vez. As tuas outras chaves continuam a funcionar: remove a do aparelho perdido em «A tua chave de acesso».'}</p>`)
+      <p class="sub">${convite ? 'O convite serve uma vez e gasta-se ao criares a chave.' : 'A ligação vale 30 minutos e serve uma vez. As tuas outras chaves continuam a funcionar: remove a do aparelho perdido em «A tua chave de acesso».'}</p>`, env)
       + '<script src="/equipa/entrar.js"></script>', 'Entrar'), { status: 200, headers: cabecalhos });
 }
 

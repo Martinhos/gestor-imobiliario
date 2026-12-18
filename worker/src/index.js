@@ -605,7 +605,7 @@ export default {
             const entrou = await entrarPelaSessaoDeTeste(env, request, url);
             if (entrou) return harden(entrou);
             const { paginaEquipa } = await import('./equipa-vista.js');
-            return harden(paginaEquipa(null));
+            return harden(paginaEquipa(null, { qa: env.ENV_NAME || '' }));
           }
           const { paginaDocs } = await import('./docs-vista.js');
           return harden(paginaDocs());

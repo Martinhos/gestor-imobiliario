@@ -256,6 +256,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-17 · O cartão do kanban abre na janela de um ticket da pílula (KAN-541)
 - 2026-12-18 · O pedido concluído leva o cartão a Staging (KAN-548, KAN-549)
 - 2026-12-18 · Os Objetivos mandam o cabeçalho do back office (KAN-552, KAN-554)
+- 2026-12-18 · Os dois back offices dizem onde se está (KAN-553)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6976,3 +6977,14 @@ testes/equipa-origem.test.js lê agora todos os guiões `/equipa/*.js` que o
 worker/src/paginas-recursos.js:recursoDePagina serve, e cada fetch tem de
 estar num cliente que leva o cabeçalho. O fetch de exemplo do
 testes/objetivos-cliente.test.js recusa, como o servidor, uma escrita sem ele.
+
+## 2026-12-18 · Os dois back offices dizem onde se está (KAN-553)
+O Martinho perguntou se fazia sentido ter duas aplicações de back office:
+«só 1 backoffice com as permissões devidas. Ter tags de dev e de prod». Juntar
+os dois desfazia o que o KAN-509/511/512 decidiu: uma base por ambiente, as
+sessões e as chaves de acesso presas ao host, e os cargos de cada ambiente.
+Ele escolheu ficar com os dois e juntar só a experiência: o selo do ambiente
+bem visível na marca, em todos os ecrãs, e uma ligação para o outro back
+office para quem tem cargos nos dois (lib/papeis.js:outroBackOffice). Juntar
+as bases, as sessões ou as chaves fica de fora. Os objetivos, que ele quer
+iguais nos dois, passam a viver numa base só deles (KAN-555).

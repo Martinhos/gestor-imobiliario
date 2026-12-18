@@ -9244,6 +9244,24 @@ de produção, em equipa.rendorium.com: corre o /entrar do bot de produção.» 
 do dev e da produção (o percurso do CI, o servidor local, os testes), os quatro
 cargos entram, como antes.
 
+O back office diz em que ambiente se está. A marca leva, ao lado do selo
+«Equipa», o selo do ambiente: «Dev» a âmbar no do dev (a cor do dev nos ícones)
+e «Produção» a verde no de produção, com a letra e o contorno na cor e o fundo
+um véu dela, para se ler no escuro forçado do Samsung
+(equipa-vista.js:marcaDaEquipa, os tokens --eq-dev e --eq-prod). Aparece no
+cabeçalho do telemóvel, na barra lateral, na gaveta e em todos os ecrãs de
+entrada (a chave de acesso, o convite, a recuperação e a ligação do Discord).
+No cabeçalho e nos ecrãs de entrada fica na mesma linha; na barra lateral e na
+gaveta, que não têm largura para ele, desce para a linha de baixo, alinhado
+com o nome. Num ecrã com menos de 360px o cabeçalho larga o «Equipa» e fica
+com o nome e o ambiente. Fora do dev e da produção (o percurso, o servidor
+local, os testes) não há selo. Quem tem um cargo que também entra no outro
+back office tem, no fundo da barra, por cima de «A tua chave de acesso», a
+ligação «Abrir o back office de produção» ou «Abrir o back office do dev»
+(lib/papeis.js:outroBackOffice), que abre o /equipa de lá num separador à
+parte; lê a mesma regra da entrada, por isso só a vê quem lá entra. As bases,
+as sessões e as chaves continuam uma por host: lá entra-se com a chave de lá.
+
 A entrada com chave de acesso. Entra-se no back office com uma chave de
 acesso (passkey) do próprio aparelho: o desbloqueio do ecrã, a impressão
 digital, o rosto ou o PIN, sem nome e sem palavra-passe

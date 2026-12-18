@@ -654,7 +654,7 @@ export async function rotasEquipa(c) {
     // onde aterrar depois de entrar — lista fechada, nunca um URL livre
     const depois = url.searchParams.get('depois') === 'docs' ? 'docs' : '';
     const { paginaEntrada } = await import('./equipa-vista.js');
-    return paginaEntrada(t, await verBilhete(env, t), depois);
+    return paginaEntrada(t, await verBilhete(env, t), depois, env);
   }
 
   /* Aqui é que se entra mesmo. Fica um formulário (a página da ligação não
@@ -679,7 +679,7 @@ export async function rotasEquipa(c) {
     const b = await usarBilhete(env, t);
     if (!b) {
       const { paginaEntrada } = await import('./equipa-vista.js');
-      return paginaEntrada(t, await verBilhete(env, t));
+      return paginaEntrada(t, await verBilhete(env, t), undefined, env);
     }
     /* A regra dos ambientes (KAN-509): o bilhete gasta-se, mas só abre
        sessão com um papel deste back office. Um bilhete sem nenhum só
