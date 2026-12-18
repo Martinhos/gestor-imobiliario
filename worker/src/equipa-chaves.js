@@ -292,7 +292,7 @@ export async function rotasChavesDaEntrada(c, s) {
     const token = url.searchParams.get(convite ? 'c' : 'r') || '';
     const v = await verConvite(env, token, tipo);
     const { paginaChave } = await import('./equipa-vista.js');
-    return paginaChave(convite ? 'convite' : 'recuperar', v ? { token, nome: v.membro.nome, papeis: cargosDaLinha(v.membro.papeis) } : null);
+    return paginaChave(convite ? 'convite' : 'recuperar', v ? { token, nome: v.membro.nome, papeis: cargosDaLinha(v.membro.papeis) } : null, env);
   }
   if (method !== 'POST') return err(405, 'Método não permitido.');
   const fora = s.pedidoDeFora(request, url, true) || s.escritaSemCliente(request, path);

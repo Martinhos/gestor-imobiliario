@@ -184,7 +184,8 @@ export const PAPEIS_DO_AMBIENTE = {
 };
 
 // O host do back office de cada ambiente, para dizer a quem é recusado onde pode entrar
-// (o EQUIPA_HOST de cada um no wrangler.toml; o env só traz o do próprio).
+// e para a ligação ao outro (outroBackOffice); o EQUIPA_HOST de cada um no
+// wrangler.toml, porque o env só traz o do próprio.
 const HOST_DO_AMBIENTE = { dev: 'equipa-dev.rendorium.com', producao: 'equipa.rendorium.com' };
 // O nome de cada ambiente nas mensagens: «o back office do dev», «o bot de produção».
 const NOME_DO_AMBIENTE = { dev: 'do dev', producao: 'de produção' };
@@ -236,6 +237,30 @@ export function recusaDoAmbiente(env, pap) {
   return (varios ? 'Os teus cargos (' : 'O teu cargo (') + nomeDoPapel(papeis) + ') ' +
     (varios ? 'entram' : 'entra') + ' no back office ' + NOME_DO_AMBIENTE[outro] + ', em ' +
     HOST_DO_AMBIENTE[outro] + ': corre o /entrar do bot ' + NOME_DO_AMBIENTE[outro] + '.';
+}
+
+/* O outro back office, para quem também entra nele (KAN-553): o do dev visto
+   da produção, e o de produção visto do dev. As duas bases, as sessões e as
+   chaves de acesso continuam à parte (o cookie e o rpId são do host); isto é
+   só a ligação, e quem a segue entra lá com a chave de lá. Lê a mesma regra
+   da entrada (PAPEIS_DO_AMBIENTE), por isso quem a vê é quem lá entra: o
+   master nos dois, quem tem o dev e um cargo de produção nos dois, e mais
+   ninguém. Fora do dev e da produção (o percurso, o servidor local, os
+   testes) não há outro.
+   Recebe: env — as variáveis de ambiente (usa ENV_NAME); pap — um papel
+   (string) ou lista de papéis, os da sessão.
+   Devolve: {ambiente, nome, url} — o ambiente do outro ('dev' ou 'producao'),
+   o texto da entrada do menu e o endereço do /equipa de lá —, ou null. */
+export function outroBackOffice(env, pap) {
+  const aqui = ambienteDaEquipa(env);
+  if (aqui === 'outro') return null;
+  const outro = aqui === 'dev' ? 'producao' : 'dev';
+  if (!comoLista(pap).some((p) => PAPEIS_DO_AMBIENTE[outro].indexOf(p) > -1)) return null;
+  return {
+    ambiente: outro,
+    nome: 'Abrir o back office ' + NOME_DO_AMBIENTE[outro],
+    url: 'https://' + HOST_DO_AMBIENTE[outro] + '/equipa',
+  };
 }
 
 // O papel principal, para mostrar e para dar cor: o mais alto que a pessoa tem.
