@@ -196,15 +196,17 @@ function objCaminhoPasso(pid, resto, oid) {
   return objCaminho(oid || (objAtual ? objAtual.id : ''), '/passos/' + encodeURIComponent(pid) + (resto || ''));
 }
 /* Um pedido à API dos objetivos, com as regras do pedir do guião (os cookies
-   da sessão; um 401 recarrega a página), mas a recusa traz também o campo
-   ({error, campo}), para o erro ir para o lado dele no formulário.
+   da sessão; o X-Rendorium-Equipa, sem o qual o servidor recusa as escritas,
+   equipa.js:escritaSemCliente; um 401 recarrega a página), mas a recusa traz
+   também o campo ({error, campo}), para o erro ir para o lado dele no
+   formulário.
    Recebe: metodo — 'GET', 'POST', 'PATCH' ou 'DELETE'; caminho — o que vem
    depois de /api/equipa/objetivos ('' ou '/<id>…'); corpo (opcional) — o
    objeto a mandar em JSON.
    Devolve: Promise com o JSON; rejeita com um Error com .status e .campo. */
 function objApi(metodo, caminho, corpo) {
-  var o = { method: metodo, credentials: 'same-origin' };
-  if (corpo !== undefined) { o.headers = { 'Content-Type': 'application/json' }; o.body = JSON.stringify(corpo); }
+  var o = { method: metodo, credentials: 'same-origin', headers: { 'X-Rendorium-Equipa': '1' } };
+  if (corpo !== undefined) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(corpo); }
   return fetch(OBJ_API + (caminho || ''), o).then(function (r) {
     return r.json().catch(function () { return {}; }).then(function (j) {
       if (r.status === 401) { location.reload(); throw new Error('sessão terminada'); }

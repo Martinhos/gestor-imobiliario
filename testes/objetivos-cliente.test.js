@@ -109,7 +109,9 @@ function caixa(o = {}) {
       const corpo = op && op.body ? JSON.parse(op.body) : undefined;
       const metodo = (op && op.method) || 'GET';
       pedidos.push({ metodo, url, corpo });
-      const r = api(metodo, url, corpo) || { status: 200, json: {} };
+      // como o servidor (equipa.js:escritaSemCliente): uma escrita sem o cabeçalho do back office é recusada
+      const semCabecalho = metodo !== 'GET' && !(op && op.headers && op.headers['X-Rendorium-Equipa'] === '1');
+      const r = semCabecalho ? { status: 403, json: { error: 'Este pedido não veio do back office.' } } : (api(metodo, url, corpo) || { status: 200, json: {} });
       return Promise.resolve({ status: r.status, ok: r.status >= 200 && r.status < 300, json: () => Promise.resolve(r.json === undefined ? r.json : JSON.parse(JSON.stringify(r.json))) });
     },
   };
