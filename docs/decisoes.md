@@ -254,6 +254,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-17 · Os avisos no telemóvel vão pelo Firebase, só com o sim (KAN-527)
 - 2026-12-17 · As notificações dizem o estado verdadeiro e o porquê de uma falha (KAN-527-13)
 - 2026-12-17 · O cartão do kanban abre na janela de um ticket da pílula (KAN-541)
+- 2026-12-18 · Os Objetivos mandam o cabeçalho do back office (KAN-552, KAN-554)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6935,3 +6936,20 @@ que a pílula mudar, o cartão muda.
 Porque não a outra via (o mesmo HTML e as mesmas classes no kanban): é a que a
 primeira volta tentou, e ficou «parecida». Duas cópias desencontram-se na
 primeira mudança de uma delas.
+
+## 2026-12-18 · Os Objetivos mandam o cabeçalho do back office (KAN-552, KAN-554)
+Adicionar um objetivo ou marcar um passo dava 403 «Este pedido não veio do
+back office.», no dev e na produção. O `objApi` dos objetivos
+(worker/src/equipa-objetivos.js:GUIAO_OBJETIVOS) nasceu a 2026-12-11
+(KAN-498). A guarda do cabeçalho (worker/src/equipa.js:escritaSemCliente,
+KAN-447) chegou três dias depois e pôs o cabeçalho no `pedir` e na pílula,
+mas o objApi não tinha como o usar: a recusa dos objetivos traz o campo. O
+teste que procurava fetch soltos tinha uma lista fixa de ficheiros, e o fetch
+de exemplo do teste dos objetivos ignorava os cabeçalhos. Assim, nada ficou
+vermelho, e o promove de 2026-12-17 levou o defeito para produção.
+
+O objApi passa a levar o cabeçalho em todos os pedidos. O
+testes/equipa-origem.test.js lê agora todos os guiões `/equipa/*.js` que o
+worker/src/paginas-recursos.js:recursoDePagina serve, e cada fetch tem de
+estar num cliente que leva o cabeçalho. O fetch de exemplo do
+testes/objetivos-cliente.test.js recusa, como o servidor, uma escrita sem ele.

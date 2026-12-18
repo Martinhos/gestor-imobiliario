@@ -876,7 +876,12 @@ equipa.js:escritaSemCliente, chamadas no index.js):
   da imagem e dos anexos de um ticket de QA).
 
 Quem escreve um cliente novo do back office passa pelo `pedir` do guião (equipa-guiao.js), que junta o cabeçalho, ou
-pelo `qaOpcoes` da pílula (equipa-qa.js). Um `fetch` solto numa escrita dá 403. O `/api/equipa/sair` não pede o
+pelo `qaOpcoes` da pílula (equipa-qa.js). Um `fetch` solto numa escrita dá 403. Foi o que aconteceu aos Objetivos
+(KAN-552, KAN-554): o `objApi` (equipa-objetivos.js), que não pode usar o `pedir` porque a recusa traz o campo, nasceu
+antes desta regra e ficou sem o cabeçalho, e adicionar um objetivo ou marcar um passo dava 403 nos dois ambientes.
+Agora o testes/equipa-origem.test.js lê todos os guiões `/equipa/*.js` que o paginas-recursos.js serve, e cada `fetch(`
+tem de estar num dos clientes que levam o cabeçalho (o `pedir`, o `objApi` e o `enviarJson` da entrada). O fetch de
+exemplo do testes/objetivos-cliente.test.js recusa, como o servidor, uma escrita sem ele. O `/api/equipa/sair` não pede o
 cabeçalho (só apaga a sessão de quem o chama), mas o `Origin` vale lá também.
 
 O POST de /equipa/entrar chega com `Origin: null`: a página é servida com `Referrer-Policy: no-referrer`, e com essa

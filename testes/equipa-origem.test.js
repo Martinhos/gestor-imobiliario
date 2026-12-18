@@ -209,12 +209,59 @@ describe('os clientes do back office mandam o cabeçalho', () => {
       { 'X-Rendorium-Equipa': '1' },
     ]);
     assert.equal(vistos[0].credentials, 'same-origin');
-    // nenhum fetch solto no guião nem no quadro: tudo passa pelo pedir
-    for (const f of ['equipa-guiao.js', 'equipa-kanban.js', 'equipa-kanban-arrasto.js', 'equipa-kanban-filtros.js', 'equipa-kanban-janela.js']) {
-      const t = fs.readFileSync(new URL('../worker/src/' + f, import.meta.url), 'utf8');
-      const soltos = (t.match(/\bfetch\(/g) || []).length;
-      assert.equal(soltos, f === 'equipa-guiao.js' ? 1 : 0, f + ': só o fetch do pedir');
+  });
+
+  /* KAN-552 e KAN-554: o objApi dos objetivos nasceu antes do KAN-447 e ficou
+     sem o cabeçalho; adicionar um objetivo ou marcar um passo dava 403. */
+  test('o objApi dos objetivos leva o cabeçalho em todos os pedidos, e a recusa traz o campo', async () => {
+    const { GUIAO_OBJETIVOS } = await import('../worker/src/equipa-objetivos.js');
+    const i = GUIAO_OBJETIVOS.indexOf('function objApi(');
+    assert.ok(i > -1, 'o objApi existe');
+    const fonte = GUIAO_OBJETIVOS.slice(i, GUIAO_OBJETIVOS.indexOf('\n}\n', i) + 3);
+    const vistos = [];
+    let resposta = { status: 200, json: { ok: true } };
+    const fetch = async (rota, o) => { vistos.push({ rota, o }); return new Response(JSON.stringify(resposta.json), { status: resposta.status }); };
+    const objApi = new Function('fetch', 'location', 'OBJ_API', fonte + 'return objApi;')(fetch, { reload() {} }, '/api/equipa/objetivos');
+    await objApi('POST', '', { titulo: 'Partilhar o Rendorium' });
+    await objApi('PATCH', '/o1/passos/p1', { feito: true });
+    await objApi('DELETE', '/o1/pedido');
+    await objApi('GET', '');
+    assert.deepEqual(vistos.map((v) => v.o.headers), [
+      { 'X-Rendorium-Equipa': '1', 'Content-Type': 'application/json' },
+      { 'X-Rendorium-Equipa': '1', 'Content-Type': 'application/json' },
+      { 'X-Rendorium-Equipa': '1' },
+      { 'X-Rendorium-Equipa': '1' },
+    ]);
+    assert.deepEqual(vistos.map((v) => v.rota), ['/api/equipa/objetivos', '/api/equipa/objetivos/o1/passos/p1', '/api/equipa/objetivos/o1/pedido', '/api/equipa/objetivos']);
+    assert.ok(vistos.every((v) => v.o.credentials === 'same-origin'));
+    assert.equal(vistos[2].o.body, undefined, 'um DELETE sem corpo vai sem corpo');
+    resposta = { status: 422, json: { error: 'O título é obrigatório.', campo: 'titulo' } };
+    await assert.rejects(objApi('POST', '', {}), (e) => e.status === 422 && e.campo === 'titulo' && e.message === 'O título é obrigatório.');
+  });
+
+  /* Cada fetch dos guiões que o back office serve (paginas-recursos.js, os
+     /equipa/*.js, com os módulos que cada um junta) vive dentro de um dos
+     clientes que levam o cabeçalho. Um guião novo com um fetch solto fica
+     aqui vermelho, antes de chegar ao Martinho como um 403. A pílula do QA
+     tem o seu teste (acima). */
+  test('nenhum guião do back office tem um fetch fora dos clientes que levam o cabeçalho', async () => {
+    const { CAMINHOS_DOS_RECURSOS, recursoDePagina } = await import('../worker/src/paginas-recursos.js');
+    const CLIENTES = ['pedir', 'objApi', 'enviarJson'];
+    const guioes = CAMINHOS_DOS_RECURSOS.filter((c) => /^\/equipa\/.+\.js$/.test(c));
+    assert.ok(guioes.includes('/equipa/guiao.js') && guioes.includes('/equipa/objetivos.js') && guioes.includes('/equipa/kanban.js'), 'os guiões estão todos');
+    const achados = [];
+    for (const c of guioes) {
+      const t = await (await recursoDePagina(c, 'GET', async () => true)).text();
+      for (const m of t.matchAll(/\bfetch\(/g)) {
+        const f = [...t.slice(0, m.index).matchAll(/function\s*([\w$]*)\s*\(/g)].pop();
+        const nome = f ? f[1] : '';
+        achados.push(c + ':' + nome);
+        assert.ok(CLIENTES.includes(nome), c + ': um fetch em «' + (nome || 'uma função anónima') + '», fora dos clientes do back office (' + CLIENTES.join(', ') + ')');
+        const corpo = t.slice(f.index, t.indexOf('\n}', m.index));
+        assert.match(corpo, /'X-Rendorium-Equipa': '1'/, c + ': o ' + nome + ' leva o cabeçalho');
+      }
     }
+    assert.deepEqual(achados.sort(), ['/equipa/entrar.js:enviarJson', '/equipa/guiao.js:pedir', '/equipa/objetivos.js:objApi']);
   });
 
   test('a pílula do QA: o fetch da camada leva o cabeçalho no back office e não nas páginas públicas', () => {
