@@ -7146,3 +7146,5 @@ mesmas funções que a apresentação do Dinheiro.
   DHD fica como estava (renovável).
 - **2026-12-19 · Última atualização da renda (KAN-418).** É um campo opcional e a app não o atualiza sozinha. Em
   branco, conta do início, como antes.
+- **2026-12-19 · Caução (KAN-442).** É um aviso e não bloqueia a gravação, porque a lei não diz o que a app faz a um
+  contrato já assinado. Só vale desde 2023-01-01 (Lei n.º 24-D/2022).

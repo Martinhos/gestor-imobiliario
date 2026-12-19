@@ -3385,6 +3385,15 @@ contrato no planeado e nos movimentos é 0 (`planeados.js:recRendaDoContrato`,
 (`prazos.js:PZ_ISENTAS_DO_SELO`) não tem selo: o aviso do Modelo 2 di-lo com o
 CIS art. 7.º n.º 1 y) e não manda registar a despesa.
 
+**Contratos › Caução.** No formulário de um contrato em Portugal celebrado desde
+2023-01-01, aparece um aviso âmbar (`contrato.js:ctAvisoCaucao`) com mais de
+duas rendas de caução (CC art. 1076.º n.º 2) ou com mais de três em «Rendas
+antecipadas». O campo conta todas as rendas pagas na assinatura, e só uma (a do
+mês em curso) pode já vencer-se nesse dia: com mais de três passa sempre dos
+dois meses de antecipação (art. 1076.º n.º 1). A frase não diz quando a primeira
+se vence, porque o art. 1075.º n.º 2 só vale sem convenção em contrário. O aviso
+muda ao escrever e não impede de gravar.
+
 ## A Avaliação e as Projeções
 A Avaliação lê-se do portefólio para o imóvel. O portefólio
 (avaliacao.js:portCard, a prancheta D-Avaliacao) é, por esta ordem: o herói

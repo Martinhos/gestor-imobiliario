@@ -1044,8 +1044,9 @@ function ctBody(){
         <label>Fim<input id="c_end" type="date" value="${esc(c.end||'')}" data-change="liveNet()"></label></div>
       <p class="hint ct-colado" id="c_prazoFrase">${esc(ctFraseDoPrazo(c))}</p>
       <div class="ct-par">
-        <label>Caução (€)<input id="c_dep" type="text" inputmode="decimal" class="num" value="${esc(c.deposit||'')}" placeholder="Opcional" autocomplete="off"></label>
-        <label>Rendas antecipadas (meses)<input id="c_adv" type="text" inputmode="numeric" class="num" value="${esc(c.advance||'')}" placeholder="Opcional" autocomplete="off"></label></div>
+        <label>Caução (€)<input id="c_dep" type="text" inputmode="decimal" class="num" value="${esc(c.deposit||'')}" placeholder="Opcional" data-input="liveNet()" autocomplete="off"></label>
+        <label>Rendas antecipadas (meses)<input id="c_adv" type="text" inputmode="numeric" class="num" value="${esc(c.advance||'')}" placeholder="Opcional" data-input="liveNet()" autocomplete="off"></label></div>
+      <p class="hint ct-colado" id="c_caucaoAviso"${ctAvisoCaucao(c)?'':' hidden'}><b class="amber">${esc(ctAvisoCaucao(c))}</b></p>
       ${rec?`<div class="hint ct-colado">Com rendas antecipadas, a renda recorrente arranca depois dos meses pagos à cabeça.</div>`:''}
       <label>IBAN para pagamento das rendas (opcional)<input id="c_iban" value="${esc(c.iban)}" placeholder="Ex: PT50 0002 0123 1234 5678 9015 4" autocomplete="off"></label>
     </div>
@@ -1437,6 +1438,29 @@ function ctOposicao(c){
   const o=pzOposicao(c);
   return o||{alvo:pzAddDias(c.end,-120),dias:120,terco:false,efeitos:''};
 }
+/* O dia em que a Lei n.º 24-D/2022 deu ao CC art. 1076.º a redação de hoje
+   (a caução até duas rendas e a antecipação até dois meses): o aviso da
+   caução só fala dos contratos celebrados desde então. */
+const CT_LEI_1076='2023-01-01';
+/* O aviso âmbar do formulário quando a caução ou as rendas antecipadas passam
+   do que a lei deixa (CC art. 1076.º, na redação da Lei n.º 24-D/2022): a
+   caução até duas rendas (n.º 2) e a antecipação até dois meses, com acordo
+   escrito (n.º 1). O campo «Rendas antecipadas» conta também a renda do
+   primeiro mês, que se vence na celebração (art. 1075.º n.º 2) e não é
+   antecipada: o aviso só sai com mais de três. Não bloqueia (há contratos de
+   antes da lei), e só fala dos celebrados desde 1/1/2023 (CT_LEI_1076; sem
+   celebração nem início, um contrato novo).
+   Recebe: c — o contrato (o do formulário: ctEmEdicao).
+   Devolve: o texto do aviso (por escapar), ou ''. */
+function ctAvisoCaucao(c){
+  if(!c||pzForaDePortugal(c.propertyId))return '';
+  const cel=pzCelebracao(c);
+  if(cel&&cel<CT_LEI_1076)return '';
+  const renda=Number(c.rent)||0,cau=Number(c.deposit)||0,adv=Math.round(Number(c.advance)||0),out=[];
+  if(renda>0&&cau>2*renda+0.005)out.push('A lei limita a caução a duas rendas (Código Civil, art. 1076.º n.º 2): com esta renda, até '+euro2(2*renda)+'.');
+  if(adv>3)out.push('A lei só deixa antecipar a renda até dois meses, com acordo escrito (Código Civil, art. 1076.º n.º 1): com a do primeiro mês, que se vence na celebração (art. 1075.º n.º 2), são até três rendas na assinatura.');
+  return out.join(' ');
+}
 /* A antecedência da oposição por extenso, para o parêntesis: «120 dias»,
    «41 dias, um terço do prazo».
    Recebe: o — o ctOposicao.
@@ -1445,7 +1469,8 @@ function ctOposicaoDias(o){
   return (o.dias===1?'1 dia':o.dias+' dias')+(o.terco?', um terço do prazo':'');
 }
 /* O contrato como está escrito no formulário agora, para a estimativa da
-   taxa: a renda, as datas, a finalidade, a celebração, a isenção e as duas
+   taxa e do aviso da caução: a renda, a caução e as rendas antecipadas, as
+   datas, a finalidade, a celebração, a isenção e as duas
    perguntas do art. 72.º n.os 23 e 24 dos campos que estão no ecrã — e a
    taxa escrita, as perguntas das isenções, o dia do envio ao IHRU e o que se
    paga à parte —, o resto do cForm. Não grava nada. O que está numa caixa
@@ -1469,7 +1494,9 @@ function ctEmEdicao(){
   if(document.getElementById('c_fextras'))f.extrasMensais=ctAberto('c_fextrasQ')?Math.max(0,num(val('c_fextras'))||0):0;
   if(document.getElementById('c_fcatb'))f.categoriaB=ctCategoriaBNaDobra(cForm)&&!part?false:chk('c_fcatb');
   if(document.getElementById('c_fegf'))f.egf=chk('c_fegf');
+  const eD=document.getElementById('c_dep'),eA=document.getElementById('c_adv');
   return Object.assign({},cForm,{rent:eR?num(eR.value):cForm.rent,taxRate:eT?numTaxa(eT.value):cForm.taxRate,
+    deposit:eD?num(eD.value):cForm.deposit,advance:eA?Math.max(0,Math.round(num(eA.value)))||0:cForm.advance,
     start:val('c_start')||cForm.start,end:val('c_end')||cForm.end,fisco:f});
 }
 // HTML do resumo bruto → imposto → líquido. Lê os campos do formulário se
@@ -1508,6 +1535,7 @@ function netBox(){
 // Recebe: nada — lê os campos do formulário.
 // Devolve: nada — reescreve a caixa #netBox, o placeholder de c_tax, o
 // #c_taxVazio, o #c_taxAviso (a taxa escrita que não é a da lei, D17), o
+// #c_caucaoAviso (a caução e as rendas antecipadas acima da lei, ctAvisoCaucao), o
 // #c_prazoFrase, o hidden do #c_fn23, o do #c_fempBox (a pergunta do
 // inquilino empresa, ctEmpresaVisivel), os das perguntas das isenções
 // (#c_fnrauBox, #c_falBox, #c_fihruBox), o das obras (#c_fobrasBox, com a
@@ -1530,6 +1558,7 @@ function liveNet(){
   if(v)v.textContent=ctTaxaVazia(est);
   if(t)t.placeholder='Ex: '+r;
   const av=document.getElementById('c_taxAviso');if(av){const x=ctTaxaEscritaAviso(est);av.hidden=!x;av.innerHTML=x?'<b>'+esc(x)+'</b>':''}
+  const ca=document.getElementById('c_caucaoAviso');if(ca){const x=ctAvisoCaucao(est);ca.hidden=!x;ca.innerHTML=x?'<b class="amber">'+esc(x)+'</b>':''}
   const fr=document.getElementById('c_prazoFrase');if(fr)fr.textContent=ctFraseDoPrazo(est);
   const n=document.getElementById('c_fn23');if(n)n.hidden=!ctN23Visivel(est);
   const emp=document.getElementById('c_fempBox');if(emp)emp.hidden=!ctEmpresaVisivel(est);

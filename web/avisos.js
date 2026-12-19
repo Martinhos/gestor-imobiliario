@@ -40,6 +40,7 @@ var AVISOS = [
           'Num contrato que não se renova sozinho, o «Terminar» e o «Reativar» já não dizem que se renovou: perguntam se continuou por acordo.',
           'Novo campo «Última atualização da renda» no contrato: o aviso do aumento conta um ano depois dela.',
           'O aviso do Modelo 2 de um contrato RSAA ou PAA já não manda pagar o imposto do selo.',
+          'O formulário do contrato avisa quando a caução passa de duas rendas, ou as rendas antecipadas passam de três.',
         ],
       },
     ],
