@@ -8,8 +8,9 @@
 //     (5001…), a matriz, o n.º do contrato e o código do programa (o do RSAA
 //     por conhecer, sem código nas tabelas oficiais);
 //   - o regime do quadro 10 de um subarrendamento é o de `sub` (08 no PMA);
-//   - o PAA num imóvel subarrendado não conta (DL 68/2019, art. 2.º n.º 1 c):
-//     o subarrendamento do programa é só o do IHRU): a ficha diz a mesma taxa
+//   - o PAA num imóvel subarrendado não conta (DL 68/2019, art. 2.º n.º 1 b)
+//     e c), na redação do DL 81/2020: o subarrendamento do programa é só o do
+//     IHRU, de um município ou de outra entidade pública): a ficha diz a mesma taxa
 //     que o quadro 5, e «A tratar» diz porquê.
 
 import { test, describe, afterEach } from 'node:test';
@@ -109,8 +110,8 @@ describe('o PAA num imóvel subarrendado', () => {
     assert.equal(r.quadro5[0].taxa, t.taxa);
     assert.equal(r.quadro5[0].isencao, null);
     assert.equal(r.totais.imposto, 450);
-    assert.match(app.irsIsencaoMotivo(c, 2025), /senhorio é o IHRU/);
-    assert.ok(r.avisos.some(a => /senhorio é o IHRU.*quadro 5 com imposto/.test(a.texto)));
+    assert.match(app.irsIsencaoMotivo(c, 2025), /só é do programa quando o imóvel foi arrendado para subarrendar pelo IHRU, por um município ou por outra entidade pública \(DL 68\/2019, art\. 2\.º n\.º 1 b\) e c\), na redação do DL 81\/2020\)/);
+    assert.ok(r.avisos.some(a => /pelo IHRU, por um município ou por outra entidade pública.*quadro 5 com imposto/.test(a.texto)));
     assert.doesNotMatch(app.fiscoTexto(r), /6E/);
   });
 });

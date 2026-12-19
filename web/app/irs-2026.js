@@ -170,7 +170,7 @@ registarAnoIrs({
      As datas de baixo do PAA (1/7/2019) e do ex-alojamento local (1/1/2023)
      e o corte da renda antiga, como no irs-2025.js (N150). */
   isencoes:[
-    {id:'paa',nome:'Programa de Apoio ao Arrendamento (PAA)',curto:'PAA',quadro:'6D',codigo:'01',subTexto:'no Programa de Apoio ao Arrendamento o subarrendamento só é do programa quando o senhorio é o IHRU (DL 68/2019, art. 2.º n.º 1 c)): num imóvel que arrendas e subarrendas, a isenção não conta',lei:'DL 68/2019, art. 20.º; DL 97/2026, art. 15.º',
+    {id:'paa',nome:'Programa de Apoio ao Arrendamento (PAA)',curto:'PAA',quadro:'6D',codigo:'01',subTexto:'no Programa de Apoio ao Arrendamento, o subarrendamento só é do programa quando o imóvel foi arrendado para subarrendar pelo IHRU, por um município ou por outra entidade pública (DL 68/2019, art. 2.º n.º 1 b) e c), na redação do DL 81/2020): num imóvel que arrendas e subarrendas, a isenção não conta',lei:'DL 68/2019, art. 20.º; DL 97/2026, art. 15.º',
       desde:'2019-07-01',celebradoAte:'2026-08-31',finalidade:['hp','hnp'],
       texto:'Contrato que já estava no Programa de Apoio ao Arrendamento: o programa acabou a 1 de setembro de 2026, mas estes contratos mantêm a isenção de IRS. Um contrato celebrado depois não pode ser do PAA.'},
     {id:'rsaa',nome:'Regime Simplificado de Arrendamento Acessível (RSAA)',curto:'RSAA',quadro:'6D',codigo:'',subarrendamento:{quadro:'6E',codigo:''},lei:'DL 97/2026, anexo III; Portaria 454/2026/1',

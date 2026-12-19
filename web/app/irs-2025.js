@@ -205,8 +205,9 @@ registarAnoIrs({
      quadro 5, a matriz, o n.º do contrato e o código 01 PAA, 02 PMA ou 03
      PMAE (instruções do Anexo F, quadro 6E). Os programas municipais
      isentam também o subarrendamento (EBF art. 71.º-A n.os 3 a 6). No PAA,
-     o subarrendamento só é do programa quando o senhorio é o IHRU (DL
-     68/2019, art. 2.º n.º 1 c)): um particular que subarrenda não o tem. O
+     o subarrendamento só é do programa quando quem arrendou para subarrendar
+     é o IHRU, um município ou outra entidade pública (DL 68/2019, art. 2.º
+     n.º 1 b) e c), na redação do DL 81/2020): um particular não o tem. O
      6F e o 6H só pedem campos do 4.1: o Anexo F não tem onde os pôr no
      quadro 5.
      INCERTO (6H): a data em que o RAU (DL 321-B/90, de 15 de outubro) entrou
@@ -216,7 +217,7 @@ registarAnoIrs({
      prédio com o inquilino escreve muitas vezes no início o dia em que
      passou a senhorio, e aí a app avisa em vez de cortar. */
   isencoes:[
-    {id:'paa',nome:'Programa de Apoio ao Arrendamento (PAA)',curto:'PAA',quadro:'6D',codigo:'01',subTexto:'no Programa de Apoio ao Arrendamento o subarrendamento só é do programa quando o senhorio é o IHRU (DL 68/2019, art. 2.º n.º 1 c)): num imóvel que arrendas e subarrendas, a isenção não conta',lei:'DL 68/2019, art. 20.º',desde:'2019-07-01',finalidade:['hp','hnp'],
+    {id:'paa',nome:'Programa de Apoio ao Arrendamento (PAA)',curto:'PAA',quadro:'6D',codigo:'01',subTexto:'no Programa de Apoio ao Arrendamento, o subarrendamento só é do programa quando o imóvel foi arrendado para subarrendar pelo IHRU, por um município ou por outra entidade pública (DL 68/2019, art. 2.º n.º 1 b) e c), na redação do DL 81/2020): num imóvel que arrendas e subarrendas, a isenção não conta',lei:'DL 68/2019, art. 20.º',desde:'2019-07-01',finalidade:['hp','hnp'],
       texto:'Contrato inscrito no Programa de Apoio ao Arrendamento (o antigo Arrendamento Acessível), no IHRU: as rendas ficam isentas de IRS enquanto o contrato estiver no programa.'},
     {id:'pma',nome:'Programa municipal de arrendamento acessível (PMA)',curto:'programa municipal',quadro:'6D',codigo:'02',subarrendamento:{quadro:'6E',codigo:'02'},lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
       texto:'Contrato celebrado num programa municipal de habitação a renda acessível: as rendas ficam isentas de IRS durante o contrato.'},
