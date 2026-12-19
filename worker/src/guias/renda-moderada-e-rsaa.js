@@ -292,8 +292,8 @@ export const GUIA = {
         // consulta (alínea d))
         { p: 'Os 10 % são um benefício fiscal: se acabares o ano com impostos por pagar que continuem por pagar quando ' +
           'acaba o prazo para te pronunciares sobre a liquidação do IRS, ou com contribuições à Segurança Social por ' +
-          'regularizar quando a tua situação é consultada, sem os teres contestado com garantia, perdes os 10 % nas ' +
-          'rendas desse ano ({artigo 14.º, n.os 5 a 7, do Estatuto dos Benefícios Fiscais|ebf14}).' },
+          'regularizar quando a tua situação é consultada, sem os teres contestado com garantia, quando a lei a exige, ' +
+          'e fora de um plano de prestações autorizado que estejas a cumprir, perdes os 10 % nas rendas desse ano ({artigo 14.º, n.os 5 a 7, do Estatuto dos Benefícios Fiscais|ebf14}).' },
       ] },
       { grupo: 'Como se mede a renda', blocos: [
         { info: [
@@ -410,7 +410,8 @@ export const GUIA = {
         { p: 'A isenção é um benefício fiscal, e a regra das dívidas também vale para ela: num ano em que acabes com ' +
           'impostos por pagar que continuem por pagar quando acaba o prazo para te pronunciares sobre a liquidação do ' +
           'IRS desse ano, ou com contribuições à Segurança Social por regularizar quando a tua situação é consultada, ' +
-          'sem os teres contestado com garantia, as rendas desse ano podem perder a isenção ({artigo 14.º, n.os 5 a 7, ' +
+          'sem os teres contestado com garantia, quando a lei a exige, e fora de um plano de prestações autorizado que ' +
+          'estejas a cumprir, as rendas desse ano podem perder a isenção ({artigo 14.º, n.os 5 a 7, ' +
           'do Estatuto dos Benefícios Fiscais|ebf14}; {artigo 1.º do Estatuto dos Benefícios Fiscais|ebf1}). Se pagares ' +
           'o imposto em dívida até ao fim desse prazo, não perdes a isenção.' },
         { p: 'Se o contrato deixar de cumprir as condições, por exemplo com uma renda acima do limite, perdes a isenção ' +
