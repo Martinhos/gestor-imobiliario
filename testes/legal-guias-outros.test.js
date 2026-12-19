@@ -35,6 +35,10 @@ import { GUIA as ACA } from '../worker/src/guias/acabar-o-contrato.js';
 import { GUIA as ATR } from '../worker/src/guias/renda-em-atraso.js';
 import { GUIA as ATU } from '../worker/src/guias/atualizar-a-renda.js';
 import { GUIA as MV } from '../worker/src/guias/mais-valias-casa-arrendada.js';
+import { simularMaisValia, daMaisValia, minimoDeExistencia } from '../worker/src/lib/simulador-mais-valias.js';
+import { regrasIrs } from '../worker/src/lib/irs-regras.js';
+import worker from '../worker/src/index.js';
+import { ambiente } from './lib/api.js';
 
 /* Todo o texto de um guia (ou de uma parte dele), junto, com os espaços que
    não quebram como espaços normais.
@@ -235,5 +239,78 @@ describe('KAN-426: o reinvestimento indica-se na declaração do ano da venda e 
 
   test('a fonte do artigo 57.º abre no artigo, no DR', () => {
     assert.match(fonte(MV, 'cirs57').url, /#:~:text=Artigo%2057\.%C2%BA-,Declara%C3%A7%C3%A3o%20de%20rendimentos$/);
+  });
+});
+
+describe('KAN-419: em conjunto, a mais-valia conta para o mínimo de existência de quem é dono', () => {
+  const R = regrasIrs(2026);
+  // uma compra de janeiro de 2025 vendida em junho de 2026 (sem coeficiente), em conjunto
+  const venda = (preco, a, b, dono) => simularMaisValia({ valorVenda: preco, dataVenda: '2026-06-15', origem: 'compra',
+    dataAquisicao: '2025-01-10', valorAquisicao: 100000, conjunta: true, outros: a, outros2: b, dono }, R).englobamento;
+
+  test('a repartição: toda no dono de uma casa só dele, metades numa casa dos dois ou sem o campo', () => {
+    assert.deepEqual(daMaisValia(12000, 2, 'tu'), [12000, 0]);
+    assert.deepEqual(daMaisValia(12000, 2, 'conjuge'), [0, 12000]);
+    assert.deepEqual(daMaisValia(12000, 2, 'dois'), [6000, 6000]);
+    assert.deepEqual(daMaisValia(12000, 2, undefined), [6000, 6000]);
+    assert.deepEqual(daMaisValia(12000, 1, 'tu'), [12000]);
+  });
+
+  test('6 000 € + 6 000 € e 12 000 € de mais-valia: em metades o mínimo cai; só de um, a lei dá 1 412,91 € ao outro', () => {
+    const dois = venda(112000, 6000, 6000, 'dois');
+    assert.equal(dois.minimoCom, 0);
+    assert.equal(dois.motivoMinimoCom, 'predominancia');
+    const soTu = venda(112000, 6000, 6000, 'tu');
+    assert.equal(soTu.minimoCom, 1412.91);
+    assert.equal(soTu.minimoCom, minimoDeExistencia([{ salarios: 6000, outros: 12000 }, { salarios: 6000, outros: 0 }], R).abatimento);
+    assert.equal(venda(112000, 6000, 6000, 'conjuge').minimoCom, 1412.91);
+    assert.ok(soTu.imposto < dois.imposto, 'aqui a casa só de um paga menos: ' + soTu.imposto + ' contra ' + dois.imposto);
+    assert.deepEqual(venda(112000, 6000, 6000, undefined), dois, 'sem o campo, como dos dois');
+  });
+
+  test('9 000 € + 9 000 € e 8 000 € de mais-valia: o erro também vai para o outro lado', () => {
+    const dois = venda(108000, 9000, 9000, 'dois');
+    const soTu = venda(108000, 9000, 9000, 'tu');
+    assert.equal(dois.minimoCom, 11863.46);
+    assert.equal(soTu.minimoCom, 4412.91);
+    assert.ok(soTu.imposto > dois.imposto, 'aqui a casa só de um paga mais: ' + soTu.imposto + ' contra ' + dois.imposto);
+  });
+
+  test('o formulário tem a pergunta, opcional e dos dois por omissão, e a conta do guia passa-a', () => {
+    const campo = MV.calculadora.campos.find((c) => c.nome === 'dono');
+    assert.ok(campo, 'o campo dono existe');
+    assert.equal(campo.tipo, 'escolha');
+    assert.equal(campo.omissao, 'dois');
+    assert.equal(campo.opcional, true);
+    assert.deepEqual(campo.opcoes.map((o) => o.valor), ['dois', 'tu', 'conjuge']);
+    const v = { venda: 112000, datavenda: '2026-06-15', origem: 'compra', dataaquisicao: '2025-01-10', aquisicao: 100000,
+      declaracao: 'conjunta', outros: 6000, outros2: 6000 };
+    const r = MV.calculadora.calcular({ ...v, dono: 'tu' });
+    assert.match(texto(r.notas), /de quem é dono, titular a titular \(toda em ti\)/);
+    assert.match(texto(MV.calculadora.calcular({ ...v, dono: null }).notas), /numa casa dos dois, metade em cada um; se as partes não são iguais, a estimativa pode afastar-se/);
+  });
+
+  test('por POST, sem JavaScript: com o campo, a conta muda; sem ele, é a dos dois', async () => {
+    const ASSETS = { fetch: async () => new Response('', { status: 404 }) };
+    const pedir = async (corpo) => {
+      const r = await worker.fetch(new Request('https://rendorium.com/guias/mais-valias-casa-arrendada', { method: 'POST', body: corpo,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }), ambiente({ ASSETS, ENV_NAME: undefined }), { waitUntil() {} });
+      return (await r.text()).replace(/[  ]/g, ' ');
+    };
+    const base = 'venda=112000&datavenda=2026-06-15&origem=compra&dataaquisicao=2025-01-10&aquisicao=100000&declaracao=conjunta&outros=6000&outros2=6000';
+    const soTu = await pedir(base + '&dono=tu');
+    assert.match(soTu, /class="calc-res/);
+    assert.match(soTu, /toda em ti/);
+    assert.match(soTu, /1 412,91/);
+    const semCampo = await pedir(base);
+    assert.match(semCampo, /class="calc-res/);
+    assert.match(semCampo, /numa casa dos dois, metade em cada um/);
+    assert.match(semCampo, /name="dono"/, 'o formulário que volta tem a pergunta');
+  });
+
+  test('o guia diz o que o simulador faz', () => {
+    const t = texto(MV);
+    assert.match(t, /a mais-valia conta nos rendimentos brutos de quem é dono, titular a titular \(\{artigo 70\.º, n\.os 2 e 5, do Código do IRS\|cirs70\}/);
+    assert.match(t, /em conjunto, o simulador pergunta de quem é a casa/);
   });
 });

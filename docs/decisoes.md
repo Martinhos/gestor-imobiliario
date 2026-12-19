@@ -7225,3 +7225,9 @@ mesmas funções que a apresentação do Dinheiro.
   máximo (CC 1077.º).
 - Mais-valias (KAN-426): o reinvestimento indica-se na declaração do ano da venda e nas dos três anos
   seguintes (CIRS 57.º n.º 4 a), à letra).
+- Simulador das mais-valias (KAN-419): em conjunto, pergunta de quem é a casa (campo `dono`: dois, tu,
+  cônjuge; opcional, «dos dois» por omissão), e a ajuda diz que, na comunhão de bens, a casa comprada depois do
+  casamento é na regra dos dois (CC 1724.º b)). Para o mínimo de existência, a mais-valia entra nos rendimentos
+  brutos de quem é dono (CIRS 70.º n.os 2 e 5 a); Anexo G, quadro 4); numa casa dos dois, em metades. O empate
+  dos 50 % na predominância fica por decidir (a lei não o diz; a app lê «mais de metade»), e o exemplo usa 12
+  100 € para não cair nele.

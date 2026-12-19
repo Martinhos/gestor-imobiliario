@@ -45,9 +45,11 @@
      para nenhum (n.º 4 a)). Quem, sem a venda, não pagava IRS pelo mínimo
      perde-o com ela: o IRS da venda é a coleta com a venda (sem o mínimo,
      ou com o que dele resta) menos a coleta sem ela (com o mínimo). Em
-     conjunto, a mais-valia reparte-se em metades pelos dois para o teste do
-     «predominantemente» e para o abatimento de cada um (a conta não sabe a
-     quota de cada um). O n.º 4 b) (os rendimentos tributados a taxas
+     conjunto, o mínimo conta-se titular a titular (n.º 2), e a mais-valia
+     entra nos rendimentos brutos de quem é dono (n.º 5 a); o Anexo G pede o
+     titular de cada venda, no quadro 4): numa casa só de um, toda nele;
+     numa casa dos dois, em metades, porque a conta não sabe a quota de cada
+     um (KAN-419). O n.º 4 b) (os rendimentos tributados a taxas
      liberatórias) não entra: a conta não os conhece.
    O reinvestimento (art. 10.º n.os 5, 7 e 10) não entra na conta: depende do
    que se faz depois da venda, e o guia explica-o. A venda ao Estado e às
@@ -142,14 +144,29 @@ export function minimoDeExistencia(titulares, regras) {
   return { abatimento, porTitular, motivo: abatimento > 0 ? 'aplica' : semPredominancia ? 'predominancia' : 'nenhum' };
 }
 
+/* A mais-valia nos rendimentos brutos de cada titular, para o mínimo de
+   existência (art. 70.º n.os 2 e 5 a)): toda no único titular; em conjunto,
+   toda no dono de uma casa só dele, ou em metades numa casa dos dois.
+   Recebe: minha — a mais-valia (a do casal, em conjunto); titulares — 1 ou
+   2; dono — 'tu', 'conjuge' ou outra coisa (dos dois).
+   Devolve: [a do primeiro, a do segundo] (ou [a do único]). */
+export function daMaisValia(minha, titulares, dono) {
+  if (titulares < 2) return [minha];
+  if (dono === 'tu') return [minha, 0];
+  if (dono === 'conjuge') return [0, minha];
+  return [minha / 2, minha / 2];
+}
+
 /* O simulador: a mais-valia de uma casa vendida em 2026 e o IRS estimado.
    Recebe: e — {valorVenda, dataVenda 'AAAA-MM-DD', vptVenda (ou null),
    despesasVenda (ou null), origem 'compra'|'heranca', dataAquisicao,
    valorAquisicao, despesasCompra (ou null), obras (ou null), parte (a tua
    parte da casa, em %, ou null: 100; em conjunto, a do casal, a soma das
-   quotas dos dois), conjunta, outros (salários e pensões brutos do ano,
-   teus; null: sem estimativa do imposto), outros2 (os do cônjuge, em
-   conjunto)}; regras — as do ano (lib/irs-regras.js).
+   quotas dos dois), conjunta, dono (em conjunto, de quem é a casa: 'dois'
+   ou null, dos dois, a mais-valia em metades; 'tu', só tua; 'conjuge', só do
+   cônjuge ou unido de facto; KAN-419), outros (salários e pensões brutos
+   do ano, teus; null: sem estimativa do imposto), outros2 (os do cônjuge,
+   em conjunto)}; regras — as do ano (lib/irs-regras.js).
    Devolve: {erro, campo} quando os dados não fecham; senão {ano,
    antesDoIrs, valorRealizacao, usouVpt, coeficiente, corrigido,
    aquisicaoCorrigida, encargos, maisValia (a da casa inteira), parte,
@@ -208,9 +225,10 @@ export function simularMaisValia(e, regras) {
     const brutos = aoCentimo(salarios.reduce((s, a) => s + Math.max(0, a), 0));
     const rcSalarios = aoCentimo(salarios.reduce((s, a) => s + Math.max(0, a - ded), 0));
     // sem a venda, só os salários e as pensões; com ela, a mais-valia por inteiro nos rendimentos
-    // brutos (n.º 5 a)), em conjunto repartida em metades pelos dois
+    // brutos (n.º 5 a)) de quem é dono: em conjunto, toda no titular de uma casa só dele, ou em
+    // metades numa casa dos dois (KAN-419)
     const minSem = minimoDeExistencia(salarios.map((s) => ({ salarios: s, outros: 0 })), regras);
-    const minCom = minimoDeExistencia(salarios.map((s) => ({ salarios: s, outros: minha / salarios.length })), regras);
+    const minCom = minimoDeExistencia(salarios.map((s, i) => ({ salarios: s, outros: daMaisValia(minha, salarios.length, e.dono)[i] })), regras);
     const rcOutros = aoCentimo(Math.max(0, rcSalarios - minSem.abatimento));
     const rcCom = aoCentimo(Math.max(0, rcSalarios + tributavel - minCom.abatimento));
     const impostoSem = aoCentimo(coletaPelosEscaloes(rcOutros, !!e.conjunta, regras));
