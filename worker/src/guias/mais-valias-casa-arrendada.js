@@ -52,6 +52,7 @@ import { dataPorExtenso } from '../guia-vista.js';
 const DR = 'https://diariodarepublica.pt/dr/';
 // os documentos consolidados do DR de onde saem os artigos (o texto inteiro, sempre na versão em vigor)
 const CIRS = DR + 'legislacao-consolidada/lei/2014-70048167';
+const CC = DR + 'legislacao-consolidada/decreto-lei/1966-34509075';
 const EBF = DR + 'legislacao-consolidada/decreto-lei/1989-34554075';
 const CIS = DR + 'legislacao-consolidada/lei/1999-34540175';
 const CIMT = DR + 'legislacao-consolidada/decreto-lei/2003-34499575';
@@ -424,7 +425,7 @@ export const GUIA = semQuebrasNosNumeros({
         'do Anexo G|anexog}): a parte é a do casal, e uma casa só dos dois é 100. Para o mínimo de existência, a mais-valia ' +
         'conta nos rendimentos brutos de quem é dono, titular a titular ({artigo 70.º, n.os 2 e 5, do Código do IRS|cirs70}; ' +
         'no Anexo G, cada venda leva o seu titular, {instruções do Anexo G, quadro 4|anexog}): por isso, em conjunto, o ' +
-        'simulador pergunta de quem é a casa. Numa casa dos dois, põe metade em cada um; se as partes não são iguais, a ' +
+        'simulador pergunta de quem é a casa. Numa casa dos dois, conta metade em cada um; se as partes não são iguais, a ' +
         'estimativa pode afastar-se.' },
       { calculadora: true },
     ] },
@@ -507,7 +508,7 @@ export const GUIA = semQuebrasNosNumeros({
           '480-A/2025/1|p480a}).',
         'Com salários ou pensões baixos, o mínimo de existência abate ao rendimento ({artigo 70.º, n.º 2|cirs70}), e o ' +
           'simulador aplica-o sem e com a venda. A mais-valia conta nos rendimentos brutos ({n.º 5, alínea a), do artigo 70.º|cirs70}) ' +
-          'de quem é dono, titular a titular; em conjunto, o simulador pergunta de quem é a casa, e numa casa dos dois põe ' +
+          'de quem é dono, titular a titular; em conjunto, o simulador pergunta de quem é a casa, e numa casa dos dois conta ' +
           'metade em cada um. E, ' +
           'acima de ' + TETO_DO_MINIMO + ' de rendimentos brutos por pessoa, o mínimo deixa de se aplicar ({n.º 4, alínea ' +
           'a), do artigo 70.º|cirs70}): quem não pagava IRS sem a venda pode pagar, com ela, mais do que a taxa dos escalões sobre os ' + METADE + '.',
@@ -679,6 +680,7 @@ export const GUIA = semQuebrasNosNumeros({
     { id: 'cirs69', nome: 'Diário da República, Código do IRS, artigo 69.º, versão consolidada', url: CIRS + '#:~:text=' + noFragmento('nos casos em que haja opção pela tributação conjunta as taxas aplicáveis são as correspondentes ao rendimento coletável dividido por dois') },
     { id: 'cirs25', nome: 'Diário da República, Código do IRS, artigo 25.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 25.º', 'Rendimentos do trabalho dependente: deduções') },
     { id: 'cirs53', nome: 'Diário da República, Código do IRS, artigo 53.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 53.º', 'Pensões') },
+    { id: 'cc1724', nome: 'Diário da República, Código Civil, artigo 1724.º: os bens que fazem parte da comunhão, versão consolidada', url: noArtigo(CC, 'Artigo 1724.º', '(Bens integrados na comunhão)') },
     { id: 'cirs57', nome: 'Diário da República, Código do IRS, artigo 57.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 57.º', 'Declaração de rendimentos') },
     { id: 'cirs70', nome: 'Diário da República, Código do IRS, artigo 70.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 70.º', 'Mínimo de existência') },
     { id: 'cirs78', nome: 'Diário da República, Código do IRS, artigo 78.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 78.º', 'Deduções à coleta') },
@@ -741,7 +743,10 @@ export const GUIA = semQuebrasNosNumeros({
           { valor: 'tu', rotulo: 'Só minha' },
           { valor: 'conjuge', rotulo: 'Só do cônjuge ou unido de facto' },
         ],
-        ajuda: 'Só em conjunto. Conta para o mínimo de existência de cada um.' },
+        // a correção do verificador (2026-12-19): na comunhão, a escritura com um só nome não faz a casa só de um
+        ajuda: 'Só em conjunto. Conta para o mínimo de existência de cada um. Num casamento com comunhão de bens, uma casa ' +
+          'comprada depois do casamento é, na regra, dos dois, mesmo com um só nome na escritura ({artigo 1724.º, alínea ' +
+          'b), do Código Civil|cc1724}).' },
       { nome: 'outros', grupo: 'O teu IRS', rotulo: 'Os teus salários e pensões de ' + ANO_DAS_VENDAS + ', brutos', tipo: 'euros',
         exemplo: 'Ex: 30 000,00', opcional: true, ajuda: 'O total do ano antes dos descontos, com os subsídios. Em branco: sem a ' +
           'estimativa do imposto.' },
