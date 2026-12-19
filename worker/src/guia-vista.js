@@ -974,6 +974,11 @@ const GUIA = [
           'a que pagas ao senhorio, e não no 4.1 nem no 4.2.',
         'Quadros 6D, 6F e 6H: os contratos com rendas isentas, que declaraste no quadro 4.1 (vê «Rendas isentas», ' +
           'na parte 1).',
+        // KAN-461: o subarrendamento isento (instruções do quadro 6E do Anexo F)
+        'Quadro 6E: os subarrendamentos isentos, num imóvel que arrendas e subarrendas, de um programa municipal de ' +
+          'arrendamento acessível ou de alojamento estudantil (e, desde setembro de 2026, do RSAA): indicas o campo do ' +
+          'quadro 5 onde ficou a renda, a identificação matricial, o n.º do contrato e o código do programa. Vão ao 6E, ' +
+          'e não ao 6D.',
         // D118 (2026-11-17): os benefícios raros, cada um indicado pelos campos do quadro 4.1
         'Quadros 6A, 6B e 6C: benefícios de linhas que declaraste no quadro 4.1, indicadas pelo campo de cada ' +
           'uma. No 6A, o imóvel reabilitado com a taxa de 5 % (vê «A taxa», na parte 1). No 6B, um prédio ' +
