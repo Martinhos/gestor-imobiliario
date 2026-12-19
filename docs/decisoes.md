@@ -7223,3 +7223,5 @@ mesmas funções que a apresentação do Dinheiro.
   dúvida. Repete-se dentro do prazo do CC 1085.º n.º 2.
 - Projeções (KAN-446): a nota diz a regra do KAN-213: o coeficiente só vale sem cláusula, e a cláusula não tem
   máximo (CC 1077.º).
+- Mais-valias (KAN-426): o reinvestimento indica-se na declaração do ano da venda e nas dos três anos
+  seguintes (CIRS 57.º n.º 4 a), à letra).

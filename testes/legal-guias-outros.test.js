@@ -34,6 +34,7 @@ import { GUIA as REC } from '../worker/src/guias/recibos-de-renda.js';
 import { GUIA as ACA } from '../worker/src/guias/acabar-o-contrato.js';
 import { GUIA as ATR } from '../worker/src/guias/renda-em-atraso.js';
 import { GUIA as ATU } from '../worker/src/guias/atualizar-a-renda.js';
+import { GUIA as MV } from '../worker/src/guias/mais-valias-casa-arrendada.js';
 
 /* Todo o texto de um guia (ou de uma parte dele), junto, com os espaços que
    não quebram como espaços normais.
@@ -218,5 +219,21 @@ describe('KAN-359: a comunicação sem um senhorio ou sem um dos cônjuges não 
     assert.match(t, /Se falta um dos inquilinos, a lei não diz o efeito: o seguro é não contares com ela/);
     assert.match(t, /repete-a como deve ser, dentro do prazo para resolver \(\{artigo 1085\.º, n\.º 2, do Código Civil\|cc1085\}\)/);
     assert.doesNotMatch(t, /inquilinos[^"]{0,80}ineficaz/, 'dos inquilinos a lei não escreve a sanção');
+  });
+});
+
+describe('KAN-426: o reinvestimento indica-se na declaração do ano da venda e nas dos três anos seguintes', () => {
+  test('a lista das condições diz a regra com a letra do artigo 57.º, n.º 4, alínea a)', () => {
+    const r = texto(parte(MV, 'reinvestimento'));
+    assert.match(r, /dizes na declaração do ano da venda quanto queres reinvestir \(\{artigo 10\.º, n\.º 7, alíneas b\) e c\)\|cirs10\}\)\. As compras que fazes, indica-las nessa declaração e nas dos três anos seguintes \(\{artigo 57\.º, n\.º 4, alínea a\), do Código do IRS\|cirs57\}\)/);
+  });
+
+  test('a pergunta frequente aponta para a lista', () => {
+    const r = texto(MV.perguntas.find((q) => /reinvestimento evita/.test(q.p)).r);
+    assert.match(r, /\{as condições, e o que declaras no ano da venda e nos três seguintes\|#reinvestimento\}/);
+  });
+
+  test('a fonte do artigo 57.º abre no artigo, no DR', () => {
+    assert.match(fonte(MV, 'cirs57').url, /#:~:text=Artigo%2057\.%C2%BA-,Declara%C3%A7%C3%A3o%20de%20rendimentos$/);
   });
 });

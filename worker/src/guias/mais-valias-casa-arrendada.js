@@ -387,7 +387,7 @@ export const GUIA = semQuebrasNosNumeros({
         'venda, ou antes da compra da nova casa, se foi primeiro ({artigo 10.º, n.º 5, alínea e), do Código do IRS|cirs10}). Mas nas vendas de 2026 a 2029 há outro: o dinheiro ' +
         'reinvestido noutras casas em Portugal, arrendadas para habitação com a renda até ' + LIMITE_RENDA + ' por mês, deixa ' +
         'a mais-valia fora do IRS, com condições durante cinco anos ({artigo 10.º, n.os 7 e 8|cirs10}; {Decreto-Lei n.º 97/2026, ' +
-        'artigo 18.º|dl97a18}).' },
+        'artigo 18.º|dl97a18}). Vê {as condições, e o que declaras no ano da venda e nos três seguintes|#reinvestimento}.' },
     { p: 'Com mais de 65 anos pago mais-valias na venda de uma casa?',
       r: 'Numa casa arrendada, a idade não muda nada. A exclusão de quem tem 65 anos ou é reformado, com o dinheiro aplicado num seguro financeiro ' +
         'do ramo vida, num fundo de pensões aberto, no regime público de capitalização ou num PEPP, só vale para os ganhos da casa ' +
@@ -528,7 +528,8 @@ export const GUIA = semQuebrasNosNumeros({
         '({Decreto-Lei n.º 139/2025|dl139}), e pode ser atualizado por portaria. As condições:' },
       { cond: [
         'Compras entre 24 meses antes e 36 meses depois da venda, e dizes na declaração do ano da venda quanto queres ' +
-          'reinvestir ({artigo 10.º, n.º 7, alíneas b) e c)|cirs10}).',
+          'reinvestir ({artigo 10.º, n.º 7, alíneas b) e c)|cirs10}). As compras que fazes, indica-las nessa declaração ' +
+          'e nas dos três anos seguintes ({artigo 57.º, n.º 4, alínea a), do Código do IRS|cirs57}).',
         'Arrendas para habitação nos seis meses seguintes à compra (ou à venda, se for depois), com a renda dentro do limite, ' +
           'durante pelo menos 36 meses nos primeiros cinco anos, e não vendes nem doas a casa nesses cinco anos ({artigo 10.º, ' +
           'n.º 8|cirs10}).',
