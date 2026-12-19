@@ -444,9 +444,11 @@ function fiscoKpiAnos(anos){
 /* A frase do porquê do imposto sobre os benefícios do EBF (N151): a taxa de
    10 % das rendas moderadas (EBF art. 45.º-C — numa linha, num troço com
    rendas ou numa entrada do quadro 5), as isenções (as linhas do 6D, do 6F e
-   do 6H) e os benefícios do 6A, do 6B e do 6C só valem sem dívidas por
-   regularizar às Finanças e à Segurança Social (EBF art. 14.º n.os 5 e 6;
-   PIV 30751). As reduções pela duração (CIRS art. 72.º) não são do EBF, e
+   do 6H) e os benefícios do 6A, do 6B e do 6C perdem-se num ano com dívidas
+   (EBF art. 14.º n.os 5 a 7; PIV 30751): impostos do fim desse ano ainda por
+   pagar no fim do prazo da audição da liquidação do IRS (n.º 7 a)), ou
+   contribuições à Segurança Social por regularizar quando a situação é
+   consultada (n.º 7 d)). As reduções pela duração (CIRS art. 72.º) não são do EBF, e
    não se dizem.
    Recebe: r — o resumo (resumoFiscal).
    Devolve: a frase (texto, com ponto final), ou '' sem nenhum destes. */
@@ -462,7 +464,7 @@ function fiscoKpiBeneficiosEbf(r){
   if(!bs.length)return '';
   const um=bs.length===1&&mod;
   const lista=listaE(bs);
-  return lista.charAt(0).toUpperCase()+lista.slice(1)+(um?' é um benefício fiscal: só vale':' são benefícios fiscais: só valem')+' sem dívidas por regularizar às Finanças e à Segurança Social (EBF art. 14.º).';
+  return lista.charAt(0).toUpperCase()+lista.slice(1)+(um?' é um benefício fiscal: perde-se':' são benefícios fiscais: perdem-se')+' num ano com impostos do fim desse ano ainda por pagar no fim do prazo da audição da liquidação do IRS, ou com contribuições à Segurança Social por regularizar quando a tua situação é consultada (EBF art. 14.º n.os 5 a 7).';
 }
 /* O líquido sobre que o imposto se estima, quando é outro que o dos quadros
    (o KPI do rendimento líquido): com o 6C as rendas contam 50 % e com o 6B as

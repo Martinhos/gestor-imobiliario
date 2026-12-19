@@ -294,13 +294,13 @@ describe('N123 e N124 · os prejuízos de anos anteriores no imposto', () => {
 describe('N151 · os benefícios do EBF e as dívidas', () => {
   test('uma linha a 10 % (rendas moderadas): o porquê diz que só vale sem dívidas', () => {
     const r = resumoFeito({ imposto: 2880 }, { linhas: [{ contratoId: 'C1', titularId: 'ana', titular: 'A', quadro: '4.1', motivoTaxa: 'moderada', taxa: 10 }] });
-    assert.match(kpiDe(app.fiscoKpis(r), 'Imposto estimado').expl, /A taxa de 10 % das rendas moderadas é um benefício fiscal: só vale sem dívidas por regularizar às Finanças e à Segurança Social \(EBF art\. 14\.º\)\./);
+    assert.match(kpiDe(app.fiscoKpis(r), 'Imposto estimado').expl, /A taxa de 10 % das rendas moderadas é um benefício fiscal: perde-se num ano com impostos do fim desse ano ainda por pagar no fim do prazo da audição da liquidação do IRS, ou com contribuições à Segurança Social por regularizar quando a tua situação é consultada \(EBF art\. 14\.º n\.os 5 a 7\)\./);
   });
 
   test('isentos e o 6A: no plural; só a redução pela duração não é do EBF', () => {
     let r = resumoFeito({}, { linhas: [{ contratoId: 'C1', titularId: 'ana', titular: 'A', quadro: '4.1', isencao: { quadro: '6D' } },
       { contratoId: 'C2', titularId: 'ana', titular: 'A', quadro: '4.1', motivoTaxa: 'reabilitacao', beneficios: [{ quadro: '6A', taxa: 5 }] }] });
-    assert.match(kpiDe(app.fiscoKpis(r), 'Imposto estimado').expl, /As isenções e os benefícios do quadro 6A são benefícios fiscais: só valem sem dívidas/);
+    assert.match(kpiDe(app.fiscoKpis(r), 'Imposto estimado').expl, /As isenções e os benefícios do quadro 6A são benefícios fiscais: perdem-se num ano com impostos do fim desse ano/);
     r = resumoFeito({}, { linhas: [{ contratoId: 'C1', titularId: 'ana', titular: 'A', quadro: '4.2', motivoTaxa: 'duracao', taxa: 15 }] });
     assert.doesNotMatch(kpiDe(app.fiscoKpis(r), 'Imposto estimado').expl, /dívidas/);
   });
