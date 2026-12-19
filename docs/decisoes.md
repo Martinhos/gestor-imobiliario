@@ -7191,3 +7191,7 @@ mesmas funções que a apresentação do Dinheiro.
 - TERMS_VERSION = VERSION = 2026-12-19: pede nova aceitação, porque mudou a
   conservação. A data é a do dia da mudança no dev; se o promove for noutro
   dia, passa a ser o dia do promove (a regra da ALTERADA, aplicada à VERSION).
+- Correções do verificador (2026-12-19): os registos de segurança contam também a última vez que a equipa os
+  tratou (uma coluna própria para a última tentativa fica para o Martinho); a conta apagada fica pseudonimizada; a
+  Google é responsável independente; as cópias servem só para repor a base, e uma reposição pode trazer de volta as
+  contas apagadas; a recusa dos termos deixa descarregar as fotos e os documentos.

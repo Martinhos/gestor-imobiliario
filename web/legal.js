@@ -61,8 +61,8 @@
      conservação mudou (os registos de segurança, as cópias de segurança e os
      pedidos de ajuda ao apagar a conta), e por isso pede nova aceitação. */
   var MUDA = [
-    'Os registos de segurança apagam-se 90 dias depois da última tentativa, e dizemos quanto tempo ficam as cópias ' +
-    'de segurança: até 12 meses.',
+    'Os registos de segurança apagam-se 90 dias depois da última tentativa ou da última vez que a equipa tratou o ' +
+    'registo, e dizemos quanto tempo ficam as cópias de segurança: até 12 meses.',
     'Apagar a conta leva também os pedidos de ajuda que nos escreveste e as nossas respostas.',
     'Dizemos o que leva a cópia dos teus dados, e como descarregas as fotos e os documentos.',
     'As alterações aos termos avisam-se aqui, na app, e não por email.',
@@ -349,7 +349,8 @@
       'podem por isso continuar nessas cópias, sem serem usados, até 12 meses, e saem quando sai a última cópia que ' +
       'os tem.',
       'Os registos de segurança, como o endereço IP ou a conta de quem atinge um limite de tentativas, apagam-se ' +
-      '<b>90 dias</b> depois da última tentativa. Os contadores das tentativas apagam-se até uma hora depois de acabar ' +
+      '<b>90 dias</b> depois da última tentativa ou da última vez que a equipa tratou o registo. Os contadores das ' +
+      'tentativas apagam-se até uma hora depois de acabar ' +
       'a janela de cada limite.',
       'O rasto de utilização apaga-se ao fim de <b>90 dias</b>, logo que o recusares e logo que apagares a ' +
       'conta. As cópias de segurança não o levam.',
