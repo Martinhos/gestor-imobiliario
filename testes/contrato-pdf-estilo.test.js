@@ -512,3 +512,38 @@ describe('o que a lei pede, nos avisos da folha (KAN-348)', () => {
     assert.match(av.find((x) => x.txt === 'Beatriz Lopes sem morada fiscal').sub, /^A lei pede no contrato .* o domicílio do senhorio/, 'a do senhorio, sim');
   });
 });
+
+// O «Celebrado … no dia» do PDF escreve a celebração do bloco fiscal, quando
+// existe, e senão o dia de hoje; a renovação e os cinco anos sem oposição
+// decidem-se pela mesma data que o PDF escreve (DL 160/2006, art. 2.º g)):
+// o documento não afirma uma data e aplica o regime de outra.
+describe('a data da celebração que o PDF escreve decide a renovação e os cinco anos', () => {
+  /* Gera o PDF do C1 com o contrato mudado.
+     Recebe: extra — campos do contrato (fisco já normalizado aqui).
+     Devolve: {app, junto}. */
+  async function gerar(extra) {
+    const { app, gera } = montar(() => Promise.reject(new Error('sem rede')));
+    Object.assign(app.db.contracts[0], extra, { fisco: app.normFisco(extra.fisco) });
+    const b = await gera();
+    assert.ok(b, 'o PDF gera-se');
+    return { app, junto: conferirFrases(app, b) };
+  }
+
+  test('um contrato antigo com a celebração no bloco fiscal: escreve-a, e sem os cinco anos de 2019', async () => {
+    const { junto } = await gerar({ start: '2018-07-01', end: '2021-06-30', fisco: { estado: 'declarado', finalidade: 'nh', celebracao: '2018-06-15' } });
+    assert.ok(junto.includes('Celebrado em Lisboa, no dia 15 de junho de 2018,'), 'a celebração do bloco fiscal');
+    assert.ok(!junto.includes('9 de novembro de 2026'), 'e não o dia de hoje');
+    assert.ok(!junto.includes('Nos cinco primeiros anos'), 'celebrado antes da Lei n.º 13/2019');
+  });
+
+  test('sem a celebração no bloco fiscal: escreve o dia de hoje, e decide por ele (e não pelo início)', async () => {
+    const { app, junto } = await gerar({ start: '2015-07-01', end: '2027-06-30', fisco: { estado: 'declarado', finalidade: 'nh' } });
+    assert.ok(junto.includes('Celebrado em Lisboa, no dia 9 de novembro de 2026,'));
+    assert.ok(junto.includes('Nos cinco primeiros anos após o início do contrato, os SENHORIOS não podem opor-se à renovação.'), 'um contrato celebrado hoje tem os cinco anos');
+    // uma hnp de 2015 sem a celebração lê-se celebrada hoje: com o motivo escrito, não se renova
+    const h = await gerar({ start: '2015-07-01', end: '2027-06-30', fisco: { estado: 'declarado', finalidade: 'hnp', motivoTransitoriedade: 'Erasmus' } });
+    assert.ok(h.junto.includes('Tratando-se de arrendamento para habitação não permanente, celebrado pelo motivo transitório indicado no presente contrato, o contrato não se renova automaticamente no seu termo.'));
+    assert.equal(h.app.ctPdfVerificar(h.app.contract('C1')).vai.find((x) => /^Modelo/.test(x.txt)).sub, 'A cláusula da renovação diz que não se renova no fim do prazo.', 'a folha diz o mesmo');
+    assert.equal(app.ctPdfCelebracao({ start: '2015-07-01', fisco: { celebracao: 'ontem' } }), '2026-11-09', 'uma celebração que não é data não conta');
+  });
+});
