@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 126,
+    data: '2026-12-19',
+    titulo: 'Confirmar antes do dia',
+    seccoes: [
+      {
+        titulo: 'Planeados',
+        afeta: ['movimentos'],
+        itens: [
+          'Já podes confirmar um planeado antes do dia previsto: na ficha dele, toca em «Confirmar». O movimento fica com a data de hoje e o planeado passa para a data seguinte. O «Editar» está agora no menu ⋯ da ficha.',
+        ],
+      },
+    ],
+  },
+  {
     v: 125,
     data: '2026-12-17',
     titulo: 'Notificações no telemóvel',

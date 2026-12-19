@@ -6271,6 +6271,19 @@ volta a subir (credito.js:mudancasDaPrestacao, credito.js:fimDaReducao, pelo
 relógio do credito.js:fimDaFaseFixa). A FINE não a lê
 (fine.js:fineLimparProdutos).
 
+
+A ficha de um planeado (planeados.js:recView) tem no rodapé o «Confirmar»
+quando posso confirmar (planeados.js:recConfirmavel), também antes do dia
+previsto, e então o «Editar» fica no menu ⋯; sem poder confirmar (sem
+«Adicionar movimentos», depois da venda, um encargo que o inquilino paga, sem
+crédito ou com a hipoteca paga) o rodapé é o «Editar». Antes do dia
+previsto, uma linha por baixo do Estado diz o que confirmar faz: «Ainda não
+chegou o dia previsto. Se já está pago, confirmar regista o movimento com a
+data de hoje, e o planeado passa para DD/MM/AAAA.» (ou «chega ao fim»). O
+formulário de confirmar abre com a data de hoje e não aceita uma depois de
+hoje (movimento.js:txDataDepoisDeHoje). «Devido» e «posso confirmar já» são
+duas perguntas: planeados.js:recPorConfirmar (a Agenda, a contagem, os
+atrasos) e planeados.js:recPodeConfirmarJa (a ficha e o menu dela).
 ## As datas leem-se como se escrevem em Portugal
 O ecrã dizia `2028-03-15`. Passa a dizer **15/03/2028** (formato.js:dPT), e
 os meses soltos dizem «ago 2026» (lista-movimentos.js:mesPt) — a mesma forma nas

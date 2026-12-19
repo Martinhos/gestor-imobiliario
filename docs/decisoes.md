@@ -260,6 +260,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-18 · Os objetivos são de cada pessoa, numa base da equipa (KAN-555)
 - 2026-12-18 · As etiquetas dos objetivos filtram a lista (KAN-556)
 - 2026-12-19 · O aviso do ResizeObserver não é um erro (KAN-558)
+- 2026-12-19 · Um planeado confirma-se antes do dia previsto (KAN-557)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7047,3 +7048,28 @@ dois textos do Chrome («… completed with undelivered notifications» e o anti
 «… limit exceeded»), para um erro nosso que fale de um ResizeObserver
 continuar a chegar. No servidor pela mesma razão dos robôs: apanha as cópias
 antigas da app que ainda estejam abertas.
+
+## 2026-12-19 · Um planeado confirma-se antes do dia previsto (KAN-557)
+O Martinho, num ticket de QA: «Deveria poder confirmar um planeado antes do
+dia suposto». Das três opções (o rodapé da ficha, o menu ⋯, o rodapé e a
+lista) escolheu o rodapé: na ficha de um planeado, o rodapé diz «Confirmar»
+sempre que posso confirmar (planeados.js:recConfirmavel), também antes do
+dia, e o «Editar» vai para o menu ⋯. O movimento fica com a data de hoje,
+que se edita no «Rever» e nunca passa de hoje (movimento.js:txDataDepoisDeHoje,
+que vale para todo o modo confirmar); o mês a que respeita é o previsto; e o
+planeado passa à ocorrência a seguir ao dia previsto, e não a seguir a hoje:
+a renda de fevereiro confirmada a 20 de janeiro deixa a de março agendada
+(planeados.js:recPassarUma já contava a partir do next).
+
+O «devido» não muda: a Agenda, o número da barra, o «Pede atenção», a ficha
+do imóvel e os atrasos continuam a contar só os de hoje ou antes
+(planeados.js:recPorConfirmar), e «posso confirmar já» é outra pergunta
+(planeados.js:recPodeConfirmarJa). A ficha ganha uma linha antes do dia,
+porque o Estado diz «Em dia» e o rodapé diz «Confirmar»: sem ela não se sabia
+que data o movimento leva nem para onde o planeado passa.
+
+A renda de janeiro do ano seguinte confirmada em dezembro entrou até hoje,
+no ano de hoje: fica com a data de dezembro e conta no IRS desse ano, com o
+mês de janeiro no periodo (D22), e já não pergunta o dia em que entrou
+(planeados.js:recPedeODia). A de janeiro confirmada em janeiro antes do dia
+continua a perguntar, porque pode ter entrado em dezembro (N146).
