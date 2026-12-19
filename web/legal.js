@@ -244,6 +244,9 @@
       'serviço de notificações da Google (Firebase Cloud Messaging) dá à app nesse telemóvel, ligado à tua conta e ' +
       'à sessão em que a app o registou, quando o registou e, se for o caso, quando um aviso não chegou.',
     ]) +
+    p('Para criar a conta precisamos do teu email e de uma palavra-passe, ou da entrada com a conta Google: sem ' +
+      'eles não a podemos criar. Nenhuma lei te obriga a dá-los. O nome, o perfil e o resto são opcionais e ' +
+      'servem só para o que a app faz com eles (por exemplo, os contratos em PDF).') +
 
     h('4. Para quê e com que fundamento') +
     ul([
