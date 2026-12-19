@@ -387,6 +387,12 @@
       '<b>Definições → Segurança</b>. A autorização ' +
       'à equipa para ver a tua conta está no pedido em que a deste, em <b>Ajuda e sugestões</b>, onde a removes ' +
       'quando quiseres, e quem a viu está na mesma página.') +
+    p('<b>Direito de oposição.</b> Podes opor-te a qualquer momento, por motivos relacionados com a tua situação ' +
+      'particular, ao que fazemos com base no interesse legítimo (ponto 4): a segurança e a prevenção de abusos, a ' +
+      'vista dos dados que outra pessoa partilhou contigo quando respondemos a um pedido teu e o registo de quem ' +
+      'viu a tua conta. Escreve para ' + EMAIL + ', e deixamos de o fazer, a não ser que haja razões imperiosas e ' +
+      'legítimas que prevaleçam sobre os teus interesses, direitos e liberdades, ou que seja preciso para ' +
+      'declarar, exercer ou defender um direito num processo judicial.') +
     p('Para os restantes, escreve para ' + EMAIL + '. Se entenderes que os teus dados não estão a ser ' +
       'tratados corretamente, podes reclamar junto da <b>Comissão Nacional de Proteção de Dados</b> ' +
       '(cnpd.pt).') +
