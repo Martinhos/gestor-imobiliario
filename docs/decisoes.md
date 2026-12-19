@@ -7107,3 +7107,7 @@ continua a perguntar, porque pode ter entrado em dezembro (N146).
   a lei ainda não estava publicada», e não «proposta». Cada frase leva a sua data; o `revisto` dos guias não muda. O
   texto aprovado não diz que a mudança conta para as rendas de 2026, e os guias dizem-no assim, sem prever. O teste do
   S-2 que proibia «aprovou» passou a proibir «proposta do Orçamento» (a proposta do verificador S-2 do KAN-197).
+- **O RSAA de um contrato de antes de 1 de setembro de 2026 fica por confirmar** (KAN-428): o simulador dizia «Não se
+  aplica»; a lei põe o RSAA a produzir efeitos nesse dia (DL 97/2026, art. 18.º n.º 1 c)) e conta a isenção desde a
+  celebração (anexo III, art. 6.º n.os 3 e 4), sem dizer se um contrato anterior pode entrar. Fica «Por confirmar», com o
+  IHRU ou a AT, como na pergunta do guia da renda moderada; a conta não dá a isenção.

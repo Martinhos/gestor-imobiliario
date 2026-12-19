@@ -106,3 +106,32 @@ describe('KAN-360: o estado do Orçamento do Estado para 2027 com a data em que 
     assert.match(texto(RM.aviso), /o estado do Orçamento do Estado para 2027 a 19 de dezembro de 2026/);
   });
 });
+
+describe('KAN-428: o RSAA de um contrato de antes de 1 de setembro de 2026 fica por confirmar', () => {
+  const rsaa = (v) => calcula({ renda: 800, ...v }).tabela.linhas[3][3];
+
+  test('um contrato de junho de 2026 não lê «Não se aplica», lê o que a lei não decide', () => {
+    const t = rsaa({ inicio: '2026-06-01', prazo: 5 });
+    assert.doesNotMatch(t, /Não se aplica|só contratos celebrados desde/);
+    assert.match(t, /^Por confirmar: a lei não diz se um contrato celebrado antes de 1 de setembro de 2026 pode entrar no RSAA/);
+    assert.match(t, /confirma com o IHRU ou com a AT/);
+    assert.match(t, /As rendas de antes dessa data não ficam isentas/);
+  });
+
+  test('o controlo: o contrato do antigo programa continua isento, e um de outubro continua possível', () => {
+    assert.match(rsaa({ inicio: '2020-01-01', prazo: 5 }), /Programa de Apoio ao Arrendamento, continua isento/);
+    assert.match(rsaa({ inicio: '2026-10-01', prazo: 3 }), /^Só se o contrato estiver no RSAA/);
+    assert.equal(simularIrsDasRendas({ rendaMensal: 800, finalidade: 'hp', inicio: '2026-06-01', prazo: 5 }, R).rsaa.possivel, false,
+      'a conta não dá a isenção que a lei não decide');
+  });
+
+  test('sem o início, e na parte «O RSAA», a regra da celebração desde setembro já não está', () => {
+    assert.doesNotMatch(rsaa({}), /só contratos celebrados desde/);
+    const parte = texto(SIM.partes.find((p) => p.id === 'opcoes').seccoes.find((s) => s.id === 'rsaa'));
+    assert.doesNotMatch(parte, /só conta para contratos celebrados desde então|pela data e pelo prazo/);
+    assert.match(parte, /a lei não diz se pode entrar no RSAA: confirma com o IHRU ou com a AT/);
+    assert.match(parte, /\{Decreto-Lei n\.º 97\/2026, artigo 18\.º, n\.º 1, alínea c\)\|dl97a18\}/);
+    assert.match(parte, /desde a celebração do contrato \(\{anexo III, artigo 6\.º, n\.os 3 e 4\|dl97x3\}\)/);
+    assert.ok(fonte(SIM, 'dl97a18'));
+  });
+});
