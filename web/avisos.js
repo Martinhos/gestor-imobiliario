@@ -59,7 +59,7 @@ var AVISOS = [
     seccoes: [
       {
         titulo: 'Partilha',
-        afeta: ['colaboradores'],
+        afeta: ['partilha'],
         itens: [
           'A partilha diz agora o que a app faz: quem aceita um convite passa a ver e a gerir os imóveis, e cada convite lembra quem convidar como dono e quem convidar como colaborador.',
         ],
