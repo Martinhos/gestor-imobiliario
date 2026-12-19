@@ -511,8 +511,8 @@ export const GUIA = {
             'A 19 de dezembro de 2026, a lei do Orçamento do Estado para 2027 não estava publicada.',
           'Até ser, vale a lei em vigor: os 10 % para as rendas de 2026 a 2029.',
         ] },
-        { p: 'As notícias sobre isto contradizem-se. Este guia diz só o que está nos documentos da Assembleia da ' +
-          'República e do Diário da República, e muda quando a lei sair.' },
+        { p: 'Este guia diz só o que está nos documentos da Assembleia da República e do Diário da República, e muda ' +
+          'quando a lei sair.' },
       ] },
       { fonte: 'vot20', texto: 'Fonte principal: Assembleia da República, resultado das votações de 20 de novembro de 2026.' },
     ] },

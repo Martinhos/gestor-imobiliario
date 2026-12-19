@@ -320,3 +320,11 @@ describe('KAN-361: as letras do código da freguesia não são «desde 2025»', 
     assert.match(t, /\{AT, reposição das freguesias agregadas\|reposicao\}/);
   });
 });
+
+describe('Correções do verificador (2026-12-19)', () => {
+  test('KAN-360 (verificador): o guia não fala do que dizem as notícias, que nenhuma fonte oficial decide', () => {
+    const t = texto(RM);
+    assert.doesNotMatch(t, /notícias/);
+    assert.match(t, /Este guia diz só o que está nos documentos da Assembleia da República e do Diário da República, e muda quando a lei sair/);
+  });
+});
