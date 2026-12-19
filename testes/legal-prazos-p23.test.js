@@ -3,6 +3,8 @@
 // - KAN-461: num imóvel que arrendas e subarrendas, só se oferecem as
 //   isenções do quadro 6E (contrato.js:ctIsencoesOferecidas), e nenhuma frase
 //   da ficha diz «quadro 6D» (contrato.js:ctIsencaoQuadro).
+// - KAN-339: acabado pelo senhorio antes do prazo com a mesma taxa, a ficha
+//   diz também que vai ao quadro 10, com o ano (contrato.js:ctCessacaoAviso).
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -55,5 +57,34 @@ describe('KAN-461 · o subarrendamento e as isenções (propostas 2 e 3 da folha
     const { app, c } = comContrato({ isencao: 'pma' }, false);
     assert.match(app.ctIsencaoTexto('pma', c), /Declara-se no quadro 6D do Anexo F \(código 02\)\./);
     assert.match(app.ctAtDaFicha(c), /linha do quadro 4\.1 do Anexo F, sem imposto, e o quadro 6D aponta para ela \(código 02\)/);
+  });
+});
+
+/* Um contrato de 2019-03-01, acabado pelo senhorio (motivo 01) a 30/06/2025,
+   como em testes/legal-irs-kan339.test.js.
+   Recebe: fim — o termo; estado — o estado na AT.
+   Devolve: {app, c}. */
+function acabado(fim, estado) {
+  const app = carregarApp({ hoje: '2026-03-15' });
+  limpar(app);
+  app.db.owners.push(app.normPerson({ id: 'ana', name: 'Ana' }));
+  app.db.tenants.push(app.normPerson({ id: 't1', name: 'Tiago', nif: '123456789' }));
+  app.db.properties.push(app.normProp({ id: 'v1', name: 'T2 Arroios', ownerIds: ['ana'], tipoPredio: 'U' }));
+  app.db.contracts.push(app.normContract({ id: 'C1', name: 'Arroios', propertyId: 'v1', tenantIds: ['t1'], rent: 700, start: '2019-03-01', end: fim, active: false,
+    fisco: { estado, numero: '1234567', finalidade: 'hp', cessacao: { data: '2025-06-30', motivo: '01' } } }));
+  return { app, c: app.contract('C1') };
+}
+
+describe('KAN-339 · a mesma taxa vai na mesma ao quadro 10 (proposta 4 da folha 2.3)', () => {
+  test('a ficha diz o quadro e o ano dos rendimentos', () => {
+    const { app, c } = acabado('2027-02-28', 'declarado');
+    assert.equal(app.ctCessacaoAviso(c, '2025-06-30', '01'),
+      'Por motivo do senhorio, antes do prazo: a duração que o contrato chegou a ter dá a mesma taxa (23 %), e não há diferença a regularizar (CIRS art. 72.º n.º 20). Vai ao quadro 10 do Anexo F dos rendimentos de 2025, com a data e o motivo.');
+  });
+  test('sem o contrato declarado, sem a frase do quadro; com a taxa a subir, a frase da regularização fica', () => {
+    const n = acabado('2027-02-28', 'porIndicar');
+    assert.doesNotMatch(n.app.ctCessacaoAviso(n.c, '2025-06-30', '01'), /quadro 10/);
+    const s = acabado('2029-02-28', 'declarado');
+    assert.match(s.app.ctCessacaoAviso(s.c, '2025-06-30', '01'), /passam de 14 % para 23 %/);
   });
 });

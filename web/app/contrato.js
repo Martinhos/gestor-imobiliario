@@ -3863,13 +3863,16 @@ function ctCessacaoAviso(c,data,motivo){
     if(m&&m.regulariza)return 'Por acordo das partes, a cessação do DHD tira a taxa reduzida desde o início (CIRS art. 72.º n.º 20): a diferença nos anos já declarados regulariza-se na declaração de '+ano+', com juros compensatórios. Vai ao quadro '+q+' do Anexo F com a data e o motivo.';
     return f.estado==='declarado'?'Vai ao quadro '+q+' do Anexo F dos rendimentos de '+ano+', com a data e o motivo.':'';
   }
+  /* as duas taxas pela conta da Declaração (irs.js:irsRegularizacaoTaxas);
+     com a mesma taxa, o quadro 10 continua a pedir a cessação (alínea a),
+     código 01) — proposta 4 da folha 2.3 (KAN-339) */
   if(m&&m.regulariza){
-    const vivo=Object.assign({},c,{active:true,fisco:Object.assign({},f,{cessacao:{data:'',motivo:''}})});
-    const seg=irsTaxaNaData(vivo,d),r=seg&&seg.reducao;
-    if(r){
-      const dd=irsTaxaDecorrida(cessado),para=dd?Number(dd.taxa):Number(irsAno(ano).taxas.habitacional),de=Number(r.taxa);
-      if(para>de)return 'Por motivo do senhorio, antes do prazo, a redução pela duração deste período cai (CIRS art. 72.º n.º 20): as rendas dele passam de '+dec(de)+' % para '+dec(para)+' %, a taxa da duração que o contrato chegou a ter. A diferença nos anos deste período já declarados regulariza-se na declaração de '+ano+', com juros compensatórios; a Declaração desse ano estima-a.';
-      return 'Por motivo do senhorio, antes do prazo: a duração que o contrato chegou a ter dá a mesma taxa ('+dec(de)+' %), e não há diferença a regularizar (CIRS art. 72.º n.º 20).';
+    const rt=irsRegularizacaoTaxas(cessado);
+    if(rt){
+      const para=rt.para,de=rt.de;
+      if(rt.diferenca)return 'Por motivo do senhorio, antes do prazo, a redução pela duração deste período cai (CIRS art. 72.º n.º 20): as rendas dele passam de '+dec(de)+' % para '+dec(para)+' %, a taxa da duração que o contrato chegou a ter. A diferença nos anos deste período já declarados regulariza-se na declaração de '+ano+', com juros compensatórios; a Declaração desse ano estima-a.';
+      return 'Por motivo do senhorio, antes do prazo: a duração que o contrato chegou a ter dá a mesma taxa ('+dec(de)+' %), e não há diferença a regularizar (CIRS art. 72.º n.º 20).'
+        +(f.estado==='declarado'?' Vai ao quadro '+irsAno(ano).quadros.cessados+' do Anexo F dos rendimentos de '+ano+', com a data e o motivo.':'');
     }
   }
   if(f.estado==='declarado'&&irsRegimeQuadro10(cessado,ano))return 'Vai ao quadro 10 do Anexo F dos rendimentos de '+ano+', com a data e o motivo.';
