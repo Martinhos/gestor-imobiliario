@@ -210,3 +210,40 @@ describe('KAN-433: o momento das dívidas que fazem perder os benefícios é o d
     assert.match(t, /Se pagares o imposto em dívida até ao fim desse prazo, não perdes a isenção/);
   });
 });
+
+describe('KAN-430: o quarto no arrendamento acessível, isento de IRS e de selo', () => {
+  const pergunta = QUARTOS.perguntas.find((q) => /Que imposto se paga por arrendar um quarto/.test(q.p));
+  const parte = (id) => QUARTOS.partes.find((p) => p.id === id);
+
+  test('a pergunta dos impostos já não diz «Dois» sem exceção, e aponta para as condições', () => {
+    const t = texto(pergunta);
+    assert.doesNotMatch(t, /"Dois, como numa casa inteira/);
+    assert.match(t, /Em regra, dois, como numa casa inteira/);
+    assert.match(t, /não paga nenhum dos dois se o contrato cumprir o Regime Simplificado de Arrendamento Acessível/);
+    assert.match(t, /\|dl97x3\}[^]*\|cis7\}[^]*\|dl97a14\}/);
+    assert.match(t, /\{O IRS dos quartos\|#irs\}/);
+  });
+
+  test('a parte do IRS dá as condições do quarto, com as fontes, e liga ao guia do RSAA', () => {
+    const g = parte('irs').blocos.find((b) => b.grupo === 'Um quarto no arrendamento acessível (RSAA)');
+    assert.ok(g, 'o grupo do RSAA');
+    const t = texto(g);
+    for (const frase of ['residência temporária', 'residência fiscal noutro concelho', 'acesso próprio à entrada da casa, a uma casa de banho completa e à cozinha',
+      'janela, varanda ou marquise para o exterior', 'pelo menos 3 meses', 'até ao limite do concelho', 'até 15 de janeiro do ano seguinte ao da celebração',
+      'também não paga o imposto do selo', '/guias/renda-moderada-e-rsaa']) assert.ok(t.includes(frase), 'falta: ' + frase);
+    assert.match(t, /\{Decreto-Lei n\.º 97\/2026, anexo III, artigos 3\.º a 6\.º\|dl97x3\}/);
+    assert.match(t, /\|portaria454a2\}/);
+  });
+
+  test('a parte de comunicar o contrato diz que o selo não se paga no RSAA, sem o prometer', () => {
+    const t = texto(parte('financas'));
+    assert.match(t, /Se o contrato do quarto cumprir o RSAA[^]*não paga este selo/);
+    assert.match(t, /Comunicas o contrato às Finanças na mesma/);
+  });
+
+  test('as fontes novas estão na lista, no Diário da República', () => {
+    for (const id of ['dl97x3', 'dl97a14', 'dl97a18', 'portaria454a2', 'cis7']) {
+      assert.match(fonte(QUARTOS, id).url, /^https:\/\/diariodarepublica\.pt\/dr\//, id);
+    }
+  });
+});

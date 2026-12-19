@@ -7118,3 +7118,7 @@ continua a perguntar, porque pode ter entrado em dezembro (N146).
 - **As dívidas que fazem perder um benefício contam no momento do EBF, art. 14.º, n.º 7** (KAN-433): os impostos do fim
   do ano que continuam por pagar no fim do prazo da audição da liquidação do IRS; a Segurança Social, na consulta. Pagar
   a tempo guarda o benefício.
+- **O guia dos quartos tem o RSAA do quarto, as taxas dos contratos longos, o limite dos 10 % de 2026 e a hospedagem**
+  (KAN-430, 353, 352, 351): um quarto de residência temporária que cumpra o RSAA não paga IRS nem selo (o selo pelo CIS
+  art. 7.º n.º 1 y), lido como RSAA pelo DL 97/2026 art. 14.º a)), dito «se cumprir», porque o envio ao IHRU pode vir
+  depois do selo; o alojamento local em quartos também é a hospedagem (DL 128/2014, art. 3.º n.º 4).

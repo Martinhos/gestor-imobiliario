@@ -1125,3 +1125,7 @@ Só tabelas novas, colunas novas com valor de omissão e índices
 Num texto de guia com «10 %» ou «2 300 €», o espaço antes de «%» e «€» no guia de declarar (guia-vista.js) é o fino
 que não quebra (U+202F); os testes do guia.test.js contam-no. Os guias em `worker/src/guias/` usam o espaço normal, e
 o simulador põe o fino sozinho (semQuebrasNosNumeros).
+
+## Um código de lei citado fora da ligação faz falhar o guia-ligacoes
+Um código de lei citado fora da ligação («o Código do Imposto do Selo isenta…») faz falhar o guia-ligacoes.test.js
+(referência sem ligação): o nome do código vai dentro da `{…|id}`.
