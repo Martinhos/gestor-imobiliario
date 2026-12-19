@@ -39,6 +39,7 @@ var AVISOS = [
           'Os registos de segurança, como o endereço de quem erra a palavra-passe muitas vezes, apagam-se ao fim de 90 dias.',
           'Apagar a conta apaga também os pedidos de ajuda que nos escreveste.',
           'A Política diz quanto tempo ficam as cópias de segurança: 14 dias as diárias, 12 meses as mensais.',
+          'O ecrã dos termos novos tem «Guardar uma cópia», para levares os teus dados antes de decidires.',
         ],
       },
     ],
