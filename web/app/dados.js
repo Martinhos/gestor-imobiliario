@@ -201,10 +201,12 @@ const IRS_MAPA_SEGUE3={'Obras e benfeitorias / Pintura':'Obras e benfeitorias','
 /* As notas das regras de origem que pedem uma explicação (a tabela da §1.5 do plano):
    quem mostra a regra ou a despesa «a confirmar» pode dizê-las. A da quota mensal do
    condomínio (e da categoria) diz que o fundo comum de reserva vai à parte (N044: a AT
-   só o aceita no ano em que o condomínio o gasta numa obra, PIV 13921 e 27168). */
+   só o aceita no ano em que o condomínio o gasta numa obra, PIV 13921 e 27168). Os
+   10 % do fundo contam-se sobre a parte do dono nas outras despesas do condomínio, e
+   não sobre a quota (DL 268/94, art. 4.º n.º 2; KAN-345). */
 const IRS_MAPA_NOTAS={
-  'Condomínio':'Se a quota inclui o fundo comum de reserva (pelo menos 10 %), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra, em Conservação e manutenção.',
-  'Condomínio / Quota mensal':'Se a quota inclui o fundo comum de reserva (pelo menos 10 %), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra, em Conservação e manutenção.',
+  'Condomínio':'Se a quota inclui o fundo comum de reserva (pelo menos 10 % da tua parte nas outras despesas do condomínio), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra, em Conservação e manutenção.',
+  'Condomínio / Quota mensal':'Se a quota inclui o fundo comum de reserva (pelo menos 10 % da tua parte nas outras despesas do condomínio), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra, em Conservação e manutenção.',
   'Condomínio / Quota extraordinária':'Escolhe Conservação e manutenção no ano em que o condomínio paga a obra.',
   'Seguros / Multirriscos':'Só a parte do seguro obrigatório de incêndio, se a apólice a separar, em Conservação e manutenção.',
   'Manutenção e reparações / Caldeira / AVAC':'A inspeção e a manutenção da instalação deduzem-se; reparar ou trocar o aparelho não.',

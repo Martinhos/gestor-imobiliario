@@ -1121,7 +1121,8 @@ function fixasSect(){
         `:''}O condomínio no dia 1 de cada mês; o seguro uma vez por ano, no fim do mês escolhido.</div></div>`;
 }
 /* A regra do fundo comum de reserva por baixo do condomínio (N044): a quota
-   cobrada traz o fundo lá dentro (pelo menos 10 %), e a AT só aceita o fundo
+   cobrada traz o fundo lá dentro (pelo menos 10 % da parte do dono nas outras
+   despesas do condomínio, DL 268/94, art. 4.º n.º 2), e a AT só aceita o fundo
    no ano em que o condomínio o gasta numa obra. O texto da regra é o do mapa
    das categorias (dados.js:IRS_MAPA_NOTAS, o do planeado «Condomínio › Quota
    mensal» que o campo cria): a ficha, as Definições e a despesa dizem o mesmo.
@@ -1130,7 +1131,7 @@ function fixasSect(){
 function imvFraseCondominio(v){
   const n=typeof v==='number'?v:num(v);
   if(!(n>0))return '';
-  const regra=IRS_MAPA_NOTAS['Condomínio / Quota mensal']||'Se a quota inclui o fundo comum de reserva (pelo menos 10 %), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra.';
+  const regra=IRS_MAPA_NOTAS['Condomínio / Quota mensal']||'Se a quota inclui o fundo comum de reserva (pelo menos 10 % da tua parte nas outras despesas do condomínio), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra.';
   return regra+' Nesse caso, escreve aqui a quota sem o fundo.';
 }
 /* O campo do condomínio mudou: mostra (ou esconde) a regra do fundo de reserva.

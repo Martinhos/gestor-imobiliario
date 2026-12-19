@@ -169,10 +169,13 @@ describe('N044 — a quota mensal do condomínio e o fundo comum de reserva', ()
   beforeEach(() => casaComRendas());
 
   test('a nota da quota mensal diz que o fundo vai à parte, uma vez na página das categorias, e o cartão também', () => {
-    const frase = 'Se a quota inclui o fundo comum de reserva (pelo menos 10 %), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra, em Conservação e manutenção.';
+    // os 10 % contam-se sobre a parte do dono nas outras despesas do condomínio, e
+    // não sobre a quota (DL 268/94, art. 4.º n.º 2; KAN-345)
+    const frase = 'Se a quota inclui o fundo comum de reserva (pelo menos 10 % da tua parte nas outras despesas do condomínio), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra, em Conservação e manutenção.';
     assert.equal(app.IRS_MAPA_NOTAS['Condomínio / Quota mensal'], frase);
+    assert.equal(app.IRS_MAPA_NOTAS['Condomínio'], frase, 'a da categoria diz o mesmo');
     const h = pagina('cats');
-    assert.equal(h.split('fundo comum de reserva (pelo menos 10 %)').length - 1, 1, 'na linha do Condomínio, sem a repetir na da quota mensal');
+    assert.equal(h.split('fundo comum de reserva (pelo menos 10 % da tua parte nas outras despesas do condomínio)').length - 1, 1, 'na linha do Condomínio, sem a repetir na da quota mensal');
     assert.match(h, /as quotas do condomínio \(sem o fundo comum de reserva: se a quota o inclui, regista essa parte em Fundo de reserva\)/);
   });
 });
