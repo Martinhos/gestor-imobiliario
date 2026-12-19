@@ -70,7 +70,9 @@ function toggleExc(tk,cat,sub){
   if(e[k])delete e[k];else e[k]=true;
   save();render();
 }
-/* receitas que são passivo, não rendimento: a caução devolve-se e o empréstimo paga-se.
+/* receitas que são passivo, fora da gestão: a caução devolve-se e o empréstimo paga-se.
+   (No IRS é outra conta: a AT conta a caução de um arrendamento como renda do
+   ano em que se recebe, OC 20256/2023, e a Declaração conta-a — KAN-424.)
    Nunca entram nos totais, no resultado nem no cashflow — capitalizadas a 5 % inflavam a avaliação.
    A caução é a das Rendas, pelo id ('rendas/caucao', dados.js:txCatIrsId — N074): com o
    nome mudado continua a ser caução, e uma «Caução» numa categoria da pessoa não é
