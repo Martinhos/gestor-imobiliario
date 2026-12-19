@@ -7209,3 +7209,6 @@ mesmas funções que a apresentação do Dinheiro.
 - Quadro 9 (KAN-427, KAN-343): o AIMI declara-se no quadro 9 do Anexo F da declaração do ano em que foi
   liquidado, que na regra é o ano a que respeita (o modelo do Anexo F; CIMI 135.º-G n.os 4 e 5, para a
   liquidação tardia). O IMI vai com os outros gastos, e o AIMI abate ao imposto.
+- Guias «Comunicar o contrato» e «Recibos de renda» (KAN-429): antes da coima reduzida diz-se a dispensa do
+  RGIT 29.º n.º 1 (sem condenação nem dispensa ou redução nos cinco anos anteriores; desde 1/1/2022, Lei
+  7/2021), que a dispensa conta para os cinco anos seguintes, e a notificação do 28.º-A.

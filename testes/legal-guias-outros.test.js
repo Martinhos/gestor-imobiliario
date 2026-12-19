@@ -30,6 +30,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { GUIA as IMI } from '../worker/src/guias/imi-e-aimi.js';
 import { GUIA as COM } from '../worker/src/guias/comunicar-o-contrato.js';
+import { GUIA as REC } from '../worker/src/guias/recibos-de-renda.js';
 
 /* Todo o texto de um guia (ou de uma parte dele), junto, com os espaços que
    não quebram como espaços normais.
@@ -127,5 +128,36 @@ describe('KAN-343: o fecho do guia do IMI não põe o AIMI entre os gastos', () 
     for (const frase of texto(IMI).split(/[.:]/)) {
       if (/outros gastos/.test(frase)) assert.doesNotMatch(frase.split(/, e o AIMI/)[0], /AIMI/, frase);
     }
+  });
+});
+
+describe('KAN-429: sem coimas nem dispensas nos cinco anos anteriores, a falta não leva coima', () => {
+  const DISPENSA = /não há coima se, nos cinco anos anteriores, não foste condenado por uma infração tributária nem tiveste uma coima dispensada ou paga com redução \(\{artigo 29\.º, n\.º 1, do mesmo regime\|rgit29\}\)/;
+
+  test('a pergunta frequente diz a dispensa e a notificação antes da coima reduzida', () => {
+    const r = texto(COM.perguntas.find((q) => /não comunicar o contrato/.test(q.p)).r);
+    assert.match(r, DISPENSA);
+    assert.match(r, /notifica-te para a regularizares em 30 dias \(\{artigo 28\.º-A\|rgit28a\}\)/);
+    assert.ok(r.indexOf('rgit29') < r.indexOf('12,5 %'), 'a dispensa vem antes da redução');
+  });
+
+  test('a parte «As coimas» diz a regra, a data, que a dispensa conta para os cinco anos, e a notificação', () => {
+    const c = texto(parte(COM, 'se-nao-comunicar'));
+    assert.match(c, /a coima não se aplica se, nos cinco anos anteriores[^"]*\|rgit29\}\)/);
+    assert.match(c, /desde 1 de janeiro de 2022 \(\{Lei n\.º 7\/2021, artigo 17\.º, n\.º 5\|lei7\}\)/);
+    assert.match(c, /Esta dispensa também conta para os cinco anos seguintes[^"]*\{artigo 29\.º, n\.º 1, alínea b\)\|rgit29\}/);
+    assert.match(c, /notifica-te para a regularizares em 30 dias[^"]*\|rgit28a\}/);
+    assert.match(c, /Sem esse benefício, se regularizares por tua iniciativa[^"]*12,5 %/);
+  });
+
+  test('o recibo em falta também diz a dispensa', () => {
+    assert.match(texto(REC), /150 € a 3 750 €[^"]*\|rgit123\}\)\. Mas a coima não se aplica se, nos cinco anos anteriores[^"]*\|rgit29\}\)/);
+  });
+
+  test('as fontes abrem no artigo do RGIT e na Lei n.º 7/2021, no DR', () => {
+    assert.match(fonte(COM, 'rgit29').url, /lei\/2001-34474475#:~:text=Artigo%2029\.%C2%BA-,Dispensa%20das%20coimas$/);
+    assert.match(fonte(REC, 'rgit29').url, /lei\/2001-34474475#:~:text=Artigo%2029\.%C2%BA-,Dispensa%20das%20coimas$/);
+    assert.match(fonte(COM, 'rgit28a').url, /Artigo%2028\.%C2%BA%2DA-,Notifica%C3%A7%C3%A3o%20para%20regulariza%C3%A7%C3%A3o$/);
+    assert.equal(fonte(COM, 'lei7').url, 'https://diariodarepublica.pt/dr/detalhe/lei/7-2021-158368130');
   });
 });
