@@ -137,8 +137,10 @@ export const GUIA = {
           'Nas rendas de 2026 a 2029.',
         ] },
         { p: 'Não há adesão nem candidatura, mas o contrato tem de estar comunicado às Finanças ({informação ' +
-          'vinculativa, processo 30723|piv30723}), e dívidas ao fisco ou à segurança social por pagar no fim do ano ' +
-          'podem fazer-te perder os 10 % desse ano ({artigo 14.º do Estatuto dos Benefícios Fiscais|ebf14}). O ' +
+          'vinculativa, processo 30723|piv30723}), e impostos por pagar no fim do ano que continuem por pagar quando ' +
+          'acaba o prazo para te pronunciares sobre a liquidação do IRS, ou contribuições à Segurança Social por ' +
+          'regularizar quando a tua situação é consultada, podem fazer-te perder os 10 % desse ano ({artigo 14.º, ' +
+          'n.os 5 a 7, do Estatuto dos Benefícios Fiscais|ebf14}). O ' +
           'limite pode mudar por portaria ({artigo 2.º, n.º 3|dl97a2}), e o fim dos 10 %, aprovado no Orçamento ' +
           'para 2027, ainda não estava publicado a 19 de dezembro de 2026 (vê {O Orçamento do Estado para ' +
           '2027|#orcamento-2027}).' },
@@ -286,10 +288,12 @@ export const GUIA = {
         { p: 'O inquilino pode ser uma empresa, se o contrato identificar, pelo nome e pelo NIF, a pessoa que lá vai ' +
           'morar e disser que a casa é só para a habitação dela. Se a casa servir de sede ou para a atividade da empresa, ' +
           'o arrendamento deixa de ser habitacional e paga 28 % ({informação vinculativa, processo 30723|piv30723}).' },
-        { p: 'Os 10 % são um benefício fiscal: se acabares o ano com impostos ou contribuições por pagar, sem os teres ' +
-          'contestado com garantia, e a dívida ainda lá estiver quando acabar o prazo para te pronunciares na liquidação ' +
-          'do IRS, perdes os 10 % nas rendas desse ano ({artigo 14.º, n.os 5 a 7, do Estatuto dos ' +
-          'Benefícios Fiscais|ebf14}).' },
+        // KAN-433 (2026-12-19): o prazo da audição é o dos impostos (n.º 7, alínea a)); a Segurança Social conta na
+        // consulta (alínea d))
+        { p: 'Os 10 % são um benefício fiscal: se acabares o ano com impostos por pagar que continuem por pagar quando ' +
+          'acaba o prazo para te pronunciares sobre a liquidação do IRS, ou com contribuições à Segurança Social por ' +
+          'regularizar quando a tua situação é consultada, sem os teres contestado com garantia, perdes os 10 % nas ' +
+          'rendas desse ano ({artigo 14.º, n.os 5 a 7, do Estatuto dos Benefícios Fiscais|ebf14}).' },
       ] },
       { grupo: 'Como se mede a renda', blocos: [
         { info: [
@@ -402,10 +406,13 @@ export const GUIA = {
           'Mas, se optares pelo englobamento das outras rendas, as isentas entram, pelo valor inteiro e sem os gastos, na ' +
           'conta que dá a taxa dos teus outros rendimentos ({Decreto-Lei n.º 97/2026, anexo III, artigo 6.º, n.º 2|dl97x3}; ' +
           '{artigo 22.º, n.os 4 e 7, do Código do IRS|cirs22}).' },
+        // KAN-433 (2026-12-19): o momento das dívidas é o do n.º 7 do artigo 14.º do EBF, como no guia de declarar
         { p: 'A isenção é um benefício fiscal, e a regra das dívidas também vale para ela: num ano em que acabes com ' +
-          'impostos ou contribuições por pagar, sem os teres contestado com garantia, as rendas desse ano podem perder a ' +
-          'isenção ({artigo 14.º, n.os 5 a 7, do Estatuto dos Benefícios Fiscais|ebf14}; {artigo 1.º do Estatuto dos ' +
-          'Benefícios Fiscais|ebf1}).' },
+          'impostos por pagar que continuem por pagar quando acaba o prazo para te pronunciares sobre a liquidação do ' +
+          'IRS desse ano, ou com contribuições à Segurança Social por regularizar quando a tua situação é consultada, ' +
+          'sem os teres contestado com garantia, as rendas desse ano podem perder a isenção ({artigo 14.º, n.os 5 a 7, ' +
+          'do Estatuto dos Benefícios Fiscais|ebf14}; {artigo 1.º do Estatuto dos Benefícios Fiscais|ebf1}). Se pagares ' +
+          'o imposto em dívida até ao fim desse prazo, não perdes a isenção.' },
         { p: 'Se o contrato deixar de cumprir as condições, por exemplo com uma renda acima do limite, perdes a isenção ' +
           'desde esse momento: declaras o facto e pagas a diferença de imposto de cada ano, com juros compensatórios. ' +
           'Quem o verifica é o IHRU, que te ouve antes de decidir ({Decreto-Lei n.º 97/2026, anexo III, artigo 7.º|dl97x3}).' },

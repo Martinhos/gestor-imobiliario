@@ -189,3 +189,24 @@ describe('KAN-421: a renda conta no ano em que se recebe, também a adiantada', 
     for (const id of ['cirs8', 'cc1075', 'oc20256']) assert.ok(fonte(SIM, id), id);
   });
 });
+
+describe('KAN-433: o momento das dívidas que fazem perder os benefícios é o do artigo 14.º, n.º 7, do EBF', () => {
+  const MOMENTO = /impostos por pagar (no fim do ano )?que continuem por pagar quando acaba o prazo para te pronunciares sobre a liquidação do IRS[^]*?(com )?contribuições à Segurança Social por regularizar quando a tua situação é consultada/;
+
+  test('o guia de declarar já não diz «no fim dele» como o único momento', () => {
+    const t = texto(DECLARAR);
+    assert.doesNotMatch(t, /só valem num ano se, no fim dele, não tiveres dívidas por regularizar/);
+    assert.match(t, MOMENTO);
+    assert.match(t, /Se pagares o imposto em dívida até ao fim desse prazo, não perdes o benefício/);
+    assert.match(t, /\{artigo 14\.º, n\.os 5 a 7, do Estatuto dos Benefícios Fiscais\|ebf14\}/);
+  });
+
+  test('o guia da renda moderada di-lo nos 10 %, na parte deles e na isenção do RSAA', () => {
+    const t = texto(RM);
+    assert.doesNotMatch(t, /dívidas ao fisco ou à segurança social por pagar no fim do ano/);
+    assert.doesNotMatch(t, /num ano em que acabes com impostos ou contribuições por pagar, sem os teres contestado/);
+    assert.doesNotMatch(t, /impostos ou contribuições por pagar, sem os teres contestado com garantia, e a dívida/);
+    assert.equal((t.match(new RegExp(MOMENTO.source, 'g')) || []).length, 3, 'as três frases');
+    assert.match(t, /Se pagares o imposto em dívida até ao fim desse prazo, não perdes a isenção/);
+  });
+});
