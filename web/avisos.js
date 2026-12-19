@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 127,
+    data: '2026-12-19',
+    titulo: 'O IMI nas boas-vindas',
+    seccoes: [
+      {
+        titulo: 'Boas-vindas',
+        afeta: ['app'],
+        itens: [
+          'Nas boas-vindas, o IMI do exemplo aparece nas três prestações de maio, agosto e novembro, como nos Planeados.',
+        ],
+      },
+    ],
+  },
+  {
     v: 126,
     data: '2026-12-19',
     titulo: 'Confirmar antes do dia',

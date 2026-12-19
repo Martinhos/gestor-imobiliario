@@ -263,6 +263,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-19 · O aviso do ResizeObserver não é um erro (KAN-558)
 - 2026-12-19 · Um planeado confirma-se antes do dia previsto (KAN-557)
 - 2026-12-19 · Os guias do IRS das rendas e a lei de hoje (KAN-354, 360, 428, 421, 433, 430, 353, 352, 351, 350, 361)
+- 2026-12-19 · O IMI das boas-vindas pela nota do dono (KAN-346)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7127,3 +7128,9 @@ continua a perguntar, porque pode ter entrado em dezembro (N146).
   depende de as deduções abaterem ou não o imposto das taxas especiais, que a fonte não decide.
 - **O código da freguesia pode ter letras, sem data** (KAN-361, D136): a união 0302FE já as tinha antes da reposição de
   2025.
+
+## 2026-12-19 · O IMI das boas-vindas pela nota do dono (KAN-346)
+O KAN-231 passou os Planeados e a apresentação do Dinheiro para a nota do dono,
+e as boas-vindas ficaram com a regra por imóvel (maio e novembro, metade cada).
+Agora as três imagens (o «Novo imóvel», os Planeados e os Parabéns) contam pelas
+mesmas funções que a apresentação do Dinheiro.

@@ -1928,6 +1928,13 @@ numa parte é uma função: quem só colabora não lê como se cria o que o carg
 não deixa (apresentacao.js:aprPodeCriar), e um serviço desligado leva consigo
 as imagens dele.
 
+O IMI do exemplo conta-se pela nota do dono, como nos Planeados: os quatro
+imóveis somam 938,40 €, e paga-se em três prestações, maio, agosto e novembro
+(`apresentacao.js:aprImiMesesDaNota`). O T2 Paranhos das boas-vindas mostra a
+prestação que vem a seguir, com o número dela («1.ª de 3») e o fim do mês
+(`apresentacao.js:aprProximaPrestacaoIMI`); a apresentação dos Planeados do
+Dinheiro usa as mesmas funções (`apresentacao.js:aprImiDaCasa`).
+
 A janela é um openModal (apresentacao.js:aprAbrir): o ✕ da cabeça, o Esc, o
 voltar e o arrasto da folha fecham-na como a qualquer outra, e é o aoFechar da
 camada que a marca como vista, por qualquer caminho
