@@ -323,11 +323,14 @@ function pzFraseNaoRenova(c,passou){
 }
 
 /* A frase dos cinco anos sem oposição do não habitacional (CC art. 1110.º
-   n.º 4), a mesma nos prazos, na ficha e no formulário.
+   n.º 4), a mesma nos prazos, na ficha e no formulário. Com as duas ressalvas
+   do verificador (2026-12-19): uma cláusula própria de oposição pode afastar
+   o n.º 4 (o n.º 1 deixa as partes estabelecê-la livremente), e o inquilino
+   pode opor-se (o n.º 1 remete para o art. 1098.º).
    Recebe: c — o contrato (com fim); o — o pzOposicao dele, com semOposicaoAte.
    Devolve: o texto (por escapar). */
 function pzFraseCincoAnos(c,o){
-  return 'Nos cinco primeiros anos do contrato, até '+dPT(o.semOposicaoAte)+', o senhorio não se pode opor à renovação (Código Civil, art. 1110.º n.º 4): a '+dPT(c.end)+' o contrato renova-se.';
+  return 'Nos cinco primeiros anos do contrato, até '+dPT(o.semOposicaoAte)+', o senhorio não se pode opor à renovação, salvo cláusula no contrato (Código Civil, art. 1110.º n.º 4): a '+dPT(c.end)+' o contrato renova-se, salvo se o inquilino se opuser.';
 }
 
 /* O dia da celebração de um contrato: o do bloco fiscal (fisco.celebracao),
