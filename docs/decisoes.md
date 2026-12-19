@@ -7125,3 +7125,5 @@ continua a perguntar, porque pode ter entrado em dezembro (N146).
 - **As deduções à coleta que passam o imposto podem mudar a diferença entre englobar e não englobar** (KAN-350): só as
   retenções e os pagamentos por conta se devolvem (CIRS art. 78.º n.º 3). O simulador diz «pode mudar», sem o sentido:
   depende de as deduções abaterem ou não o imposto das taxas especiais, que a fonte não decide.
+- **O código da freguesia pode ter letras, sem data** (KAN-361, D136): a união 0302FE já as tinha antes da reposição de
+  2025.
