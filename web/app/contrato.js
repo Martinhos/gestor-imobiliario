@@ -3118,7 +3118,7 @@ function ctRenovar(id,reativar){
   const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
   const re=Number(reativar)?1:0,fe=ctFimEfetivo(c);
   const naoRenova=re&&!pzForaDePortugal(c.propertyId)&&!pzRenovaSe(c);
-  const frase=re?`O prazo deste contrato acabou a ${dPT(fe)}. ${naoRenova?pzNaoRenovaSozinho(c)+': se continuou depois disso por acordo,':'Se continuou depois disso, renovou-se:'} a renovação começa a ${dPT(pzAddDias(fe,1))}, fica registada nas renovações (o quadro 4.2A do Anexo F pede-a) e o contrato volta a contar para as rendas e as projeções.`
+  const frase=re?`O prazo deste contrato acabou a ${dPT(fe)}. ${naoRenova?pzNaoRenovaSozinho(c)+': se continuou depois disso por acordo,':'Se continuou depois disso, renovou-se:'} a renovação começa a ${dPT(pzAddDias(fe,1))}, fica registada nas renovações (o quadro 4.2A do Anexo F pede-a) e o contrato volta a contar para as rendas e as projeções.${naoRenova?' '+PZ_FRASE_1056:''}`
     :`O contrato termina a ${dPT(fe)}. A renovação começa a ${dPT(pzAddDias(fe,1))} e fica registada nas renovações, e o fim do contrato passa a ser o novo. As rendas planeadas seguem-no.`;
   openModal(re?'Reativar contrato':'Renovar contrato',`<div class="form">
     <div class="hint">${frase}</div>
@@ -3577,7 +3577,7 @@ function ctRenovacaoNaFolha(c,termo){
   const fora=pzForaDePortugal(c.propertyId);
   /* o art. 1096.º só se cita onde ele renova: num contrato que não se renova
      sozinho (prazos.js:pzRenovaSe) o que continuou foi por acordo */
-  const frase=!fora&&!pzRenovaSe(c)?`O prazo do contrato acabou a ${dPT(termo)}. ${pzNaoRenovaSozinho(c)}: se continuou depois disso por acordo, regista a renovação no contrato, e ele acaba no dia em que acabou mesmo.`
+  const frase=!fora&&!pzRenovaSe(c)?`O prazo do contrato acabou a ${dPT(termo)}. ${pzNaoRenovaSozinho(c)}: se continuou depois disso por acordo, regista a renovação no contrato, e ele acaba no dia em que acabou mesmo. ${PZ_FRASE_1056}`
     :`O prazo do contrato acabou a ${dPT(termo)}. Se continuou depois disso, renovou-se${fora?'':' (Código Civil, art. 1096.º)'}: a renovação regista-se no contrato, e ele acaba no dia em que acabou mesmo.`;
   return `<div class="hint">${frase}</div>
     <label>Continuou depois de ${dPT(termo)}? <span class="req">*</span>${sel('c_cesRenov','',[{v:'',label:'—'},{v:'1',label:'Sim, renovou-se'},{v:'0',label:'Não, acabou nesse dia ou antes'}],'ctCessacaoRenovMudou','rascunho')}</label>

@@ -56,6 +56,18 @@ describe('KAN-349 · a citação do art. 1096.º só onde ele renova', () => {
     assert.doesNotMatch(f.folha + f.reativar, /motivo da transitoriedade/, 'correção do verificador: sem a condição no «não se renova»');
   });
 
+  test('correção do verificador: o Terminar e o Reativar dizem o art. 1056.º (um ano no gozo sem oposição renova)', () => {
+    const F1056 = /Se o inquilino ficou sem acordo, opõe-te por escrito: ao fim de um ano no gozo da casa sem oposição, o contrato renova-se \(Código Civil, art\. 1056\.º\)\./;
+    for (const fisco of [{ finalidade: 'hnp', celebracao: '2026-08-25' }, { finalidade: 'hp', renovavel: false }]) {
+      const { app, c } = noDia('2027-07-15', { start: '2026-09-01', end: '2027-06-30' }, fisco);
+      const f = frases(app, c);
+      assert.match(f.folha, F1056, JSON.stringify(fisco));
+      assert.match(f.reativar, F1056, JSON.stringify(fisco));
+    }
+    const { app, c } = noDia('2027-01-20', { start: '2024-01-01', end: '2026-12-31' }, { finalidade: 'hp' });
+    assert.doesNotMatch(frases(app, c).folha + frases(app, c).reativar, /1056/, 'o que se renova sozinho não precisa dele');
+  });
+
   test('controlo: a habitação permanente continua a citar o art. 1096.º', () => {
     const { app, c } = noDia('2027-01-20', { start: '2024-01-01', end: '2026-12-31' }, { finalidade: 'hp' });
     const f = frases(app, c);
