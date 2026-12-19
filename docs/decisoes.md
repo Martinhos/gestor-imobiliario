@@ -7304,3 +7304,7 @@ partilhes imóveis com ele» da ligação de partilha, que presumem o género (K
   com «Não se renova» e menos de cinco anos, a folha avisa e não impede: a Relação de Coimbra (2026) aceita a
   cláusula, e há quem defenda que ela não afasta os cinco anos do art. 1110.º n.º 4. A dúvida fica no KAN-560,
   para o Martinho.
+- **KAN-347 · «Omisso» não se reconhece no campo da matriz.** O IRS lê esse campo, por isso a declaração de
+  omisso não se escreve sozinha no PDF: «Omisso» chegaria ao quadro 4.1 e ao CSV como artigo, e a falta «artigo
+  matricial» deixava de aparecer. Sem matriz, o aviso diz que a lei a pede «ou a declaração de o prédio se
+  encontrar omisso». Fica para o KAN-561.

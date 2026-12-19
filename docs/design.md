@@ -4240,6 +4240,11 @@ por essa mesma data (contrato-pdf.js:ctPdfCelebracao).
 - Um direito real de habitação duradoura não gera: não é um arrendamento.
 - Sem finalidade, sai o modelo de habitação permanente, com um aviso.
 
+A matriz tem uma frase sua, e não depende do registo predial (DL 160/2006, art.
+3.º n.º 1 c)); sem ela, a folha avisa com a lei. A declaração de prédio omisso
+ainda não se escreve: «Omisso» no campo da matriz chegaria à Declaração do IRS
+como artigo (KAN-561).
+
 O quadro 6E (o subarrendamento isento, KAN-461) tem o seu cartão
 (fisco-quadros.js:fisco6ECard), na ordem do impresso, entre o 6D e o 6F, dentro
 do fiscoIsentosCard. O código por conhecer leva o badge amber.
