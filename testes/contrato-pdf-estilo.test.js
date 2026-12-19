@@ -112,6 +112,15 @@ function textos(b) {
     s: m[5].replace(/\\(.)/g, '$1').replace(/[\x80-\x9f]/g, (c) => WIN_UNI[c.charCodeAt(0) - 128] || c),
   }));
 }
+/* Um elemento do modelo sai neste contrato? O modelo="…" tem de ter o
+   modelo dele e o renova="…" a renovação dele (contrato-pdf.js:ctPdfDoModelo).
+   Recebe: attrs — os atributos, em texto; d — o contractData.
+   Devolve: true ou false. */
+function doModelo(attrs, d) {
+  const m = /modelo="([^"]+)"/.exec(attrs), r = /renova="([^"]+)"/.exec(attrs);
+  if (m && !m[1].split(/\s+/).includes(d['contrato.modelo'])) return false;
+  return !r || r[1] === d['contrato.renova'];
+}
 // os símbolos de 128 a 159 do WinAnsi (o TextDecoder do node lê-os como latin-1)
 const WIN_UNI = '€\x81‚ƒ„…†‡ˆ‰Š‹Œ\x8dŽ\x8f\x90‘’“”•–—˜™š›œ\x9džŸ';
 const RODAPE = /^(Feito com o Rendorium|Página \d+ de \d+)$/;
@@ -137,6 +146,50 @@ function confirmarPdf(b) {
   for (let p = 1; p <= n; p++) assert.equal(t.filter((s) => s === 'Página ' + p + ' de ' + n).length, 1, 'o rodapé da página ' + p);
   assert.equal(t.filter((s) => s === 'Feito com o Rendorium').length, n, 'a marca em cada página');
   return objs;
+}
+
+/* O texto do PDF é o do modelo deste contrato, frase a frase e pela mesma
+   ordem: as cláusulas, os pontos e os parágrafos que saem (opcional, modelo e
+   renova — contrato-pdf.js:ctPdfDoModelo), preenchidos pelo contractData.
+   Recebe: app — a app; b — os bytes do PDF.
+   Devolve: o texto do PDF numa linha, sem o rodapé. */
+function conferirFrases(app, b) {
+  const junto = textos(b).map((x) => x.s).filter((s) => !RODAPE.test(s)).join(' ').replace(/\s+/g, ' ');
+  const d = app.contractData(app.contract('C1'));
+  const ok = (k) => !(d[k] === '' || d[k] == null || d[k] === 0);
+  const xml = app.CONTRACT_XML.replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(clausula|secao|anexo)([^>]*)>([\s\S]*?)<\/\1>/g, (m, tag, attrs, inner) => {
+      const o = /opcional="([^"]+)"/.exec(attrs);
+      if (o && (o[1] === 'fotos' ? !d.fotos : !ok(o[1]))) return '';
+      const t = /titulo="([^"]+)"/.exec(attrs);
+      return (t ? '<cab>' + t[1] + '</cab>' : '') + inner;
+    });
+  const frases = [];
+  let ncl = 0;
+  for (const m of xml.matchAll(/<(n|p|destaque|item|titulo|subtitulo|cab|clausula-tit)((?:\s+[\w-]+="[^"]*")*)>([\s\S]*?)<\/\1>/g)) {
+    const o = /opcional="([^"]+)"/.exec(m[2]);
+    if (o && !ok(o[1])) continue;
+    if (!doModelo(m[2], d)) continue;
+    let s = app.fillTpl(m[3].replace(/\s+/g, ' ').trim(), d).replace(/[  ]/g, ' ');
+    if (m[1] === 'subtitulo') { frases.push(...s.split(' · ')); continue; }
+    frases.push(s);
+  }
+  // os títulos das cláusulas, como o gerador os escreve
+  for (const m of app.CONTRACT_XML.matchAll(/<clausula titulo="([^"]+)"([^>]*)>/g)) {
+    const o = /opcional="([^"]+)"/.exec(m[2]);
+    if (o && !ok(o[1])) continue;
+    ncl++;
+    assert.ok(junto.includes('CLÁUSULA ' + app.ROMANOS[ncl] + ' — ' + m[1]), 'o título da cláusula ' + ncl);
+  }
+  assert.ok(ncl >= 15, 'as cláusulas todas: ' + ncl);
+  let desde = 0;
+  for (const f of frases) {
+    const i = junto.indexOf(f, desde);
+    assert.ok(i > -1, 'a frase, pela ordem: «' + f.slice(0, 90) + '»');
+    desde = i + f.length;
+  }
+  assert.ok(frases.length > 70, 'todas as frases: ' + frases.length);
+  return junto;
 }
 
 describe('o contrato em PDF com as letras da app', () => {
@@ -174,40 +227,7 @@ describe('o contrato em PDF com as letras da app', () => {
   test('o texto legal é o do modelo, frase a frase e pela mesma ordem', async () => {
     const { app, gera } = montar('letras');
     const b = await gera();
-    const junto = textos(b).map((x) => x.s).filter((s) => !RODAPE.test(s)).join(' ').replace(/\s+/g, ' ');
-    const d = app.contractData(app.contract('C1'));
-    const ok = (k) => !(d[k] === '' || d[k] == null || d[k] === 0);
-    const xml = app.CONTRACT_XML.replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/<(clausula|secao|anexo)([^>]*)>([\s\S]*?)<\/\1>/g, (m, tag, attrs, inner) => {
-        const o = /opcional="([^"]+)"/.exec(attrs);
-        if (o && (o[1] === 'fotos' ? !d.fotos : !ok(o[1]))) return '';
-        const t = /titulo="([^"]+)"/.exec(attrs);
-        return (t ? '<cab>' + t[1] + '</cab>' : '') + inner;
-      });
-    const frases = [];
-    let ncl = 0;
-    for (const m of xml.matchAll(/<(n|p|destaque|item|titulo|subtitulo|cab|clausula-tit)((?:\s+[\w-]+="[^"]*")*)>([\s\S]*?)<\/\1>/g)) {
-      const o = /opcional="([^"]+)"/.exec(m[2]);
-      if (o && !ok(o[1])) continue;
-      let s = app.fillTpl(m[3].replace(/\s+/g, ' ').trim(), d).replace(/[  ]/g, ' ');
-      if (m[1] === 'subtitulo') { frases.push(...s.split(' · ')); continue; }
-      frases.push(s);
-    }
-    // os títulos das cláusulas, como o gerador os escreve
-    for (const m of app.CONTRACT_XML.matchAll(/<clausula titulo="([^"]+)"([^>]*)>/g)) {
-      const o = /opcional="([^"]+)"/.exec(m[2]);
-      if (o && !ok(o[1])) continue;
-      ncl++;
-      assert.ok(junto.includes('CLÁUSULA ' + app.ROMANOS[ncl] + ' — ' + m[1]), 'o título da cláusula ' + ncl);
-    }
-    assert.ok(ncl >= 15, 'as cláusulas todas: ' + ncl);
-    let desde = 0;
-    for (const f of frases) {
-      const i = junto.indexOf(f, desde);
-      assert.ok(i > -1, 'a frase, pela ordem: «' + f.slice(0, 90) + '»');
-      desde = i + f.length;
-    }
-    assert.ok(frases.length > 80, 'todas as frases: ' + frases.length);
+    const junto = conferirFrases(app, b);
     assert.ok(junto.includes('VALOR TOTAL A ENTREGAR NA ASSINATURA: 5 000 € — 2 500 € de renda antecipada + 2 500 € de caução'));
     assert.match(junto, /1\. Os SENHORIOS dão de arrendamento/, 'o número de cada ponto vem antes dele');
     for (const s of ['Ana Simões', 'Senhoria', 'Beatriz Lopes', 'Rui Carvalho', 'Inquilino', 'Joana Pereira', 'Inquilina']) assert.ok(junto.includes(s), 'a assinatura: ' + s);
@@ -292,5 +312,98 @@ describe('o registo fotográfico só com fotografias', () => {
     assert.ok(t.includes('Anexo III — Auto de entrega de chaves'));
     assert.ok(t.includes('ANEXO III — AUTO DE ENTREGA DE CHAVES'));
     assert.ok(t.includes('no Auto de Entrega e no registo fotográfico anexos'));
+  });
+});
+
+// KAN-459: o PDF sai com o modelo da finalidade (habitação permanente, não
+// permanente com o motivo da transitoriedade, não habitacional com a
+// renovação de cinco anos) e a cláusula da renovação segue o «renova-se?»
+// do contrato (prazos.js:pzRenovaSe), em vez de dizer sempre «habitação
+// permanente» e «três anos» (DL 160/2006, art. 2.º d); CC arts. 1095.º n.º 3,
+// 1096.º e 1110.º n.º 3).
+describe('os modelos pela finalidade (KAN-459)', () => {
+  const MOTIVO = 'frequência do curso de Medicina no ano letivo de 2027/2028';
+  /* Gera o PDF do C1 com o bloco fiscal dado (e as datas, se vierem).
+     Recebe: fisco — o bloco fiscal; datas (opcional) — {start, end}.
+     Devolve: {app, junto, dito} — o texto numa linha (ou null sem PDF) e o último toast. */
+  async function gerar(fisco, datas) {
+    const { app, gera } = montar(() => Promise.reject(new Error('sem rede')));
+    Object.assign(app.db.contracts[0], datas || {}, { fisco: app.normFisco(fisco) });
+    let dito = '';
+    app.toast = (m) => { dito = m; };
+    const b = await gera();
+    return { app, b, dito, junto: b ? conferirFrases(app, b) : null };
+  }
+  const RENOVA_3 = 'a renovação automática opera por períodos de três anos';
+  const PERMANENTE = 'O imóvel destina-se exclusivamente à habitação permanente dos INQUILINOS.';
+
+  test('habitação permanente que se renova: o texto de sempre', async () => {
+    const { junto } = await gerar({ estado: 'declarado', finalidade: 'hp' });
+    assert.ok(junto.startsWith('CONTRATO DE ARRENDAMENTO URBANO PARA HABITAÇÃO COM PRAZO CERTO'));
+    assert.ok(junto.includes(PERMANENTE));
+    assert.ok(junto.includes(RENOVA_3));
+    assert.doesNotMatch(junto, /não se renova|NÃO PERMANENTE|NÃO HABITACIONAL|cinco anos/);
+  });
+
+  test('habitação permanente com «Não se renova»: a cláusula diz que não se renova, e a oposição sai', async () => {
+    const { junto } = await gerar({ estado: 'declarado', finalidade: 'hp', renovavel: false });
+    assert.ok(junto.includes(PERMANENTE));
+    assert.ok(junto.includes('2. Por estipulação das partes, o contrato não se renova automaticamente no seu termo.'));
+    assert.ok(!junto.includes(RENOVA_3) && !junto.includes('podem opor-se à renovação'));
+    assert.ok(junto.includes('3. Decorrido um terço do prazo'), 'a denúncia pelo inquilino fica');
+  });
+
+  test('habitação não permanente com o motivo: o título, o motivo escrito e sem renovação automática', async () => {
+    const { junto } = await gerar({ estado: '', finalidade: 'hnp', motivoTransitoriedade: MOTIVO + '.' }, { start: '2027-09-01', end: '2028-06-30' });
+    assert.ok(junto.startsWith('CONTRATO DE ARRENDAMENTO URBANO PARA HABITAÇÃO NÃO PERMANENTE COM PRAZO CERTO'));
+    assert.ok(junto.includes('É celebrado o presente contrato de arrendamento urbano para habitação não permanente com prazo certo'));
+    assert.ok(junto.includes('1. O imóvel destina-se à habitação não permanente dos INQUILINOS, pelo seguinte motivo transitório: ' + MOTIVO + '.'), 'um ponto só');
+    assert.ok(junto.includes('Tratando-se de arrendamento para habitação não permanente, celebrado pelo motivo transitório indicado no presente contrato, o contrato não se renova automaticamente no seu termo.'));
+    assert.ok(!junto.includes(PERMANENTE) && !junto.includes(RENOVA_3) && !junto.includes('120 dias'));
+  });
+
+  test('habitação não permanente sem o motivo: não gera e diz porquê', async () => {
+    const { app, b, dito } = await gerar({ estado: '', finalidade: 'hnp' });
+    assert.equal(b, null);
+    assert.equal(dito, 'Falta o motivo da transitoriedade: a lei pede-o num contrato de habitação não permanente.');
+    assert.equal(app.ctPdfVerificar(app.contract('C1')).falta.map((x) => x.txt).join(' | '), ['Falta o motivo da transitoriedade: a lei pede-o num contrato de habitação não permanente'].join(' | '));
+  });
+
+  test('não habitacional: o título, o fim não habitacional e a renovação de cinco anos', async () => {
+    const { junto } = await gerar({ estado: 'declarado', finalidade: 'nh' });
+    assert.ok(junto.startsWith('CONTRATO DE ARRENDAMENTO URBANO PARA FIM NÃO HABITACIONAL COM PRAZO CERTO'));
+    assert.ok(junto.includes('o imóvel destinado a fim não habitacional sito em'));
+    assert.ok(junto.includes('O imóvel destina-se exclusivamente a fim não habitacional, compatível com a utilização para que se encontra licenciado ou autorizado.'));
+    assert.ok(junto.includes('o contrato renova-se automaticamente por períodos sucessivos de igual duração ou de cinco anos, se esta for inferior.'));
+    assert.ok(junto.includes('Nos cinco primeiros anos após o início do contrato, os SENHORIOS não podem opor-se à renovação.'));
+    assert.ok(junto.includes('salvo nos casos em que a lei dispensa essa autorização'));
+    assert.ok(!junto.includes(PERMANENTE) && !junto.includes(RENOVA_3) && !/destinado a habitação|interior da habitação|uso doméstico|habitabilidade/.test(junto));
+  });
+
+  test('não habitacional celebrado antes da Lei n.º 13/2019: sem os cinco anos sem oposição (CT_LEI_13_2019)', async () => {
+    const { junto } = await gerar({ estado: 'declarado', finalidade: 'nh', celebracao: '2018-06-01' });
+    assert.ok(junto.includes('ou de cinco anos, se esta for inferior.'));
+    assert.ok(!junto.includes('Nos cinco primeiros anos'));
+  });
+
+  test('não habitacional com «Não se renova»', async () => {
+    const { junto } = await gerar({ estado: 'declarado', finalidade: 'nh', renovavel: false });
+    assert.ok(junto.includes('Por estipulação das partes, o contrato não se renova automaticamente no seu termo.'));
+    assert.ok(!junto.includes('cinco anos'));
+  });
+
+  test('direito real de habitação duradoura: não gera, não é um arrendamento', async () => {
+    const { b, dito } = await gerar({ estado: 'declarado', finalidade: 'dhd' });
+    assert.equal(b, null);
+    assert.equal(dito, 'Um direito real de habitação duradoura não é um arrendamento: a app não tem modelo de contrato para ele.');
+  });
+
+  test('a folha diz o modelo na miniatura e no que vai', async () => {
+    const { app } = await gerar({ estado: 'declarado', finalidade: 'nh' });
+    const h = app.ctPdfFicha('C1');
+    assert.match(h, /<div class="ct-pdf-mini" aria-hidden="true"><p>Contrato de arrendamento urbano para fim não habitacional com prazo certo<\/p>/);
+    assert.match(h, /<p class="ct-pdf-modelo">Modelo não habitacional<\/p>/);
+    const v = app.ctPdfVerificar(app.contract('C1')).vai.find((x) => x.txt === 'Modelo não habitacional');
+    assert.equal(v.sub, 'A cláusula da renovação diz que se renova no fim do prazo.');
   });
 });

@@ -159,6 +159,15 @@ function contractData(c){
     'contrato.pagamento':iban||dia?'sim':'',
     'contrato.inicio':dataLonga(c.start),'contrato.fim':dataLonga(c.end),
     'contrato.prazo':prazoTexto(c.start,c.end),
+    /* o modelo e a renovação (ctPdfModelo, prazos.js:pzRenovaSe), o motivo da
+       habitação não permanente sem o ponto final (a frase do modelo põe o
+       seu) e, no não habitacional, os cinco anos sem oposição do senhorio
+       (CC art. 1110.º n.º 4), só nos celebrados desde a Lei n.º 13/2019
+       (prazos.js:PZ_LEI_13_2019, a decisão de contrato.js:CT_LEI_13_2019) */
+    'contrato.modelo':ctPdfModelo(c),
+    'contrato.renova':pzRenovaSe(c)?'sim':'nao',
+    'contrato.motivo':ctPdfMotivo(c),
+    'contrato.cincoAnos':(pzCelebracao(c)||'')>=PZ_LEI_13_2019?'sim':'',
     'data.hoje':dataLonga(today()),
     'local':p.locality||p.concelho||(p.address||'').split(',').pop().replace(/\d{4}-\d{3}/,'').trim()||'Portugal',
     fotos:fotos,semFotos:fotos?'':'sim','anexo.chaves':fotos?'III':'II'
@@ -178,7 +187,8 @@ const ROMANOS=['','PRIMEIRA','SEGUNDA','TERCEIRA','QUARTA','QUINTA','SEXTA','SÉ
 
 /* Gera e descarrega o PDF do contrato: valida (imóvel, pelo menos um inquilino e
    um senhorio, a morada do imóvel e as datas de início e de fim — é um contrato
-   com prazo certo, e sem elas as cláusulas ficavam a meio), lê o modelo
+   com prazo certo, e sem elas as cláusulas ficavam a meio) e o que o modelo
+   pede (ctPdfBloqueioDoModelo), lê o modelo
    CONTRACT_XML, preenche os marcadores com contractData e percorre
    cláusulas, secções e anexos a escrever no PDF — incluindo as fotografias
    escolhidas, carregadas do IndexedDB e redimensionadas (daí ser assíncrona).
@@ -195,6 +205,7 @@ async function generateContractPdf(cid){
   if(!ownersOfProp(p).map(owner).filter(Boolean).length)return toast('Associa pelo menos um proprietário ao imóvel antes de gerar o contrato.');
   if(!fullAddress(p))return toast('Indica a morada do imóvel antes de gerar o contrato.');
   if(!c.start||!c.end)return toast('Indica o início e o fim do contrato antes de gerar o PDF.');
+  const bloqueio=ctPdfBloqueioDoModelo(c);if(bloqueio)return toast(bloqueio+'.');
   let doc;
   try{doc=new DOMParser().parseFromString(CONTRACT_XML,'application/xml')}
   catch(e){return toast('Não foi possível ler o modelo do contrato.')}
@@ -208,7 +219,7 @@ async function generateContractPdf(cid){
     for(const f of metas){const j=await photoJpeg(f,1200);if(j)imgs[f.id]={n:pdf.image(j.bin,j.w,j.h),w:j.w,h:j.h}}
   }
   const ok=k=>{const v=d[k];return !(v===''||v==null||v===0)};
-  const skip=el=>{const o=el.getAttribute('opcional');return o&&!ok(o)&&o!=='fotos'?true:(o==='fotos'&&!d.fotos)};
+  const skip=el=>{const o=el.getAttribute('opcional');return o&&!ok(o)&&o!=='fotos'?true:(o==='fotos'&&!d.fotos)||!ctPdfDoModelo(el,d)};
   const T=el=>fillTpl((el.textContent||'').replace(/\s+/g,' ').trim(),d);
   let nCl=0;
 
@@ -276,6 +287,61 @@ function ctPdfPrazoCurto(a,b){
   const t=prazoTexto(a,b);if(!t)return '';
   return t.replace(/\s*\([^)]*\)/,'');
 }
+/* Os modelos do contrato em PDF, pela finalidade (KAN-459, decisão do
+   Martinho de 2026-12-19: «Modelos novos»): o de habitação permanente, o de
+   habitação não permanente (com o motivo da transitoriedade, DL 160/2006,
+   art. 2.º d), e CC art. 1095.º n.º 3) e o não habitacional (a renovação de
+   cinco anos, CC art. 1110.º n.º 3). O título é o da miniatura da folha. */
+const CT_PDF_MODELOS={
+  hp:{nome:'Modelo de habitação permanente',titulo:'Contrato de arrendamento urbano para habitação com prazo certo'},
+  hnp:{nome:'Modelo de habitação não permanente',titulo:'Contrato de arrendamento urbano para habitação não permanente com prazo certo'},
+  nh:{nome:'Modelo não habitacional',titulo:'Contrato de arrendamento urbano para fim não habitacional com prazo certo'}
+};
+/* O modelo do contrato em PDF, pela finalidade do bloco fiscal
+   (irs.js:fiscoDe): 'hnp' e 'nh' têm o seu; a finalidade por indicar e a
+   habitação permanente vão no de habitação permanente, como sempre; o
+   direito real de habitação duradoura não é um arrendamento e não tem
+   modelo (ctPdfBloqueioDoModelo).
+   Recebe: c — o contrato.
+   Devolve: 'hp', 'hnp', 'nh' ou 'dhd'. */
+function ctPdfModelo(c){
+  const f=fiscoDe(c).finalidade;
+  return f==='hnp'||f==='nh'||f==='dhd'?f:'hp';
+}
+/* O motivo da transitoriedade escrito no contrato (fisco.motivoTransitoriedade),
+   sem os espaços e o ponto final das pontas: a cláusula da finalidade põe o
+   seu.
+   Recebe: c — o contrato.
+   Devolve: o texto; '' sem motivo. */
+function ctPdfMotivo(c){
+  return String(fiscoDe(c).motivoTransitoriedade||'').replace(/\s+/g,' ').trim().replace(/[.;,\s]+$/,'');
+}
+/* Um elemento do modelo é deste contrato? Os que dizem modelo="hp hnp" só
+   saem nesses modelos, e os que dizem renova="sim" ou renova="nao" só com a
+   renovação desse lado (prazos.js:pzRenovaSe, no contractData). Os outros
+   saem em todos.
+   Recebe: el — o elemento do modelo; d — o dicionário do contractData.
+   Devolve: true quando sai. */
+function ctPdfDoModelo(el,d){
+  const m=el.getAttribute('modelo'),r=el.getAttribute('renova');
+  if(m&&m.split(/\s+/).indexOf(d['contrato.modelo'])<0)return false;
+  return !r||r===d['contrato.renova'];
+}
+/* O que impede o modelo de sair, além das partes e das datas: o direito
+   real de habitação duradoura (DL 1/2020) não é um arrendamento, e a app não
+   tem modelo para ele; a habitação não permanente sem o motivo da
+   transitoriedade não pode sair, porque a lei pede o motivo no contrato
+   (DL 160/2006, art. 2.º d)) e, sem ele escrito, o contrato não tem a exceção
+   do prazo mínimo nem deixa de se renovar (CC arts. 1095.º n.º 3 e 1096.º
+   n.º 2).
+   Recebe: c — o contrato.
+   Devolve: a frase (sem ponto final), ou ''. */
+function ctPdfBloqueioDoModelo(c){
+  const m=ctPdfModelo(c);
+  if(m==='dhd')return 'Um direito real de habitação duradoura não é um arrendamento: a app não tem modelo de contrato para ele';
+  if(m==='hnp'&&!ctPdfMotivo(c))return 'Falta o motivo da transitoriedade: a lei pede-o num contrato de habitação não permanente';
+  return '';
+}
 /* O que o contrato em PDF leva e o que lhe falta, lido das fichas — a mesma
    regra do modelo: o que falta fica de fora, nunca a meio de uma frase. Os
    bloqueios são os do generateContractPdf (sem eles não se gera); o resto são
@@ -284,6 +350,11 @@ function ctPdfPrazoCurto(a,b){
    pagamento, os dados de identificação de cada pessoa, o inventário e as
    chaves), cada uma com o caminho para completar a quem o pode fazer.
    Recebe: c — o contrato.
+   O modelo sai pela finalidade (ctPdfModelo): o direito real de habitação
+   duradoura e a habitação não permanente sem o motivo não se geram
+   (ctPdfBloqueioDoModelo); o «vai» diz o modelo e o que a cláusula da
+   renovação diz (prazos.js:pzRenovaSe), e os avisos a finalidade por indicar
+   e a caução acima do que a lei deixa (contrato.js:ctAvisoCaucao).
    Devolve: {falta: [{txt, act}], vai: [{txt, sub}], avisos: [{txt, sub, act}]} — act é a
    ação do «Completar» ('' sem caminho). */
 function ctPdfVerificar(c){
@@ -297,12 +368,23 @@ function ctPdfVerificar(c){
   /* diz a data que falta, e não as duas: um contrato que começou e não tem
      fim mandava procurar no formulário um início que já lá está */
   if(!c.start||!c.end)falta.push({txt:!c.start&&!c.end?'Faltam as datas de início e de fim do contrato':!c.end?'Falta a data de fim do contrato':'Falta a data de início do contrato',act:editaCt});
+  const modelo=ctPdfModelo(c),bloqueio=ctPdfBloqueioDoModelo(c);
+  if(bloqueio)falta.push({txt:bloqueio,act:modelo==='dhd'?'':editaCt});
   if(owners.length){
     const um=owners.length===1,o=owners[0];
     vai.push({txt:(um?(o.gender==='f'?'Senhoria: ':'Senhorio: '):'Senhorios: ')+listaE(owners.map(x=>x.name)),sub:um?'':o.name+' representa'});
   }
   if(ts.length&&p&&fullAddress(p)&&c.start&&c.end)
     vai.push({txt:(ts.length>1?'Inquilinos':'Inquilino')+', morada, prazo de '+ctPdfPrazoCurto(c.start,c.end)+' e renda',sub:''});
+  /* o modelo e o que a cláusula da renovação diz (KAN-459) */
+  if(!bloqueio)vai.push({txt:CT_PDF_MODELOS[modelo].nome+(modelo==='hnp'?', com o motivo da transitoriedade':''),
+    sub:pzRenovaSe(c)?'A cláusula da renovação diz que se renova no fim do prazo.':'A cláusula da renovação diz que não se renova no fim do prazo.'});
+  /* só onde o formulário pergunta a finalidade (contrato.js:fiscoSect) */
+  const F=fiscoDe(c);
+  if(!F.finalidade&&F.estado!=='naoDeclarado'&&!pzForaDePortugal(pid))avisos.push({txt:'Finalidade por indicar',sub:'Sai o modelo de habitação permanente. Se o contrato é de habitação não permanente ou não habitacional, indica-o no contrato.',act:editaCt});
+  /* a caução e as rendas antecipadas acima do que a lei deixa (contrato.js:ctAvisoCaucao) */
+  const caucao=ctAvisoCaucao(c);
+  if(caucao)avisos.push({txt:'A caução ou as rendas antecipadas passam do que a lei deixa',sub:caucao,act:editaCt});
   const inv=c.inventory||[],ch=c.keys||[],fotos=((p&&p.photos)||[]).filter(f=>(c.photoIds||[]).indexOf(f.id)>-1);
   const anexos=[inv.length?'inventário ('+inv.length+')':'',fotos.length?'fotos ('+fotos.length+')':'',ch.length?'chaves ('+(ch.length===1?'1 tipo':ch.length+' tipos')+')':''].filter(Boolean);
   if(anexos.length)vai.push({txt:'Anexos: '+anexos.join(', '),sub:''});
@@ -347,15 +429,18 @@ function ctPdfFicha(id){
   const adv=Math.max(0,Math.round(Number(c.advance)||0)),antecipado=adv*(Number(c.rent)||0),caucao=Number(c.deposit)||0,total=antecipado+caucao;
   const detalhe=[antecipado?(adv===1?'1 renda antecipada ':adv+' rendas antecipadas ')+euro2(antecipado):'',caucao?'caução '+euro2(caucao):''].filter(Boolean).join(' + ');
   const quem=[ctNames(c),p?p.name:'',c.roomId&&p?roomName(p,c.roomId):''].filter(Boolean).join(' · ');
+  /* a miniatura e o nome do modelo pela finalidade (ctPdfModelo); o DHD, que
+     não tem modelo, mostra o de habitação permanente e o bloqueio diz porquê */
+  const mod=CT_PDF_MODELOS[ctPdfModelo(c)]||CT_PDF_MODELOS.hp;
   return `<div class="ct-pdf">
     <p class="small ct-pdf-quem">${esc(quem)}</p>
     <div class="ct-pdf-topo">
-      <div class="ct-pdf-mini" aria-hidden="true"><p>Contrato de arrendamento urbano para habitação com prazo certo</p>
+      <div class="ct-pdf-mini" aria-hidden="true"><p>${esc(mod.titulo)}</p>
         <span class="ct-pdf-ln ct-pdf-t"></span><span class="ct-pdf-ln"></span><span class="ct-pdf-ln"></span><span class="ct-pdf-ln ct-pdf-80"></span>
         <span class="ct-pdf-ln ct-pdf-t"></span><span class="ct-pdf-ln"></span><span class="ct-pdf-ln ct-pdf-90"></span>
         <span class="ct-pdf-ln ct-pdf-t ct-pdf-55"></span><span class="ct-pdf-ln"></span><span class="ct-pdf-ln ct-pdf-70"></span>
         <span class="ct-pdf-faixa"></span></div>
-      <div class="ct-pdf-sobre"><p class="ct-pdf-modelo">Modelo único da app</p>
+      <div class="ct-pdf-sobre"><p class="ct-pdf-modelo">${esc(mod.nome)}</p>
         <p class="small">Usa os dados das fichas. O que falta fica de fora, nunca a meio de uma frase.</p>
         <p class="small num ct-pdf-ficheiro">${esc(ctPdfNome(p))}</p></div>
     </div>
@@ -458,8 +543,12 @@ function b64Latin1(s){
    sai quando vem vazio — é assim que o PDF nunca fica com uma frase a meio. */
 const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
 <!--
-  Modelo de contrato de arrendamento urbano para habitação com prazo certo.
-  Derivado do documento Word fornecido.
+  Modelos de contrato de arrendamento urbano com prazo certo: para habitação
+  permanente (o derivado do documento Word fornecido), para habitação não
+  permanente e para fim não habitacional (KAN-459). Um elemento com
+  modelo="hp hnp" só sai nesses modelos (contrato.modelo); um com renova="sim"
+  ou renova="nao" só quando o contrato se renova, ou não, no fim do prazo
+  (contrato.renova, de prazos.js:pzRenovaSe).
 
   Marcadores {{...}} são substituídos pelos dados da aplicação.
   Se um marcador não tiver valor, a frase que o contém é omitida (opcional="1")
@@ -480,38 +569,57 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
     contrato.iban             contrato.diaPagamento   contrato.pagamento
     contrato.inicio           contrato.fim            contrato.prazo
     data.hoje                 local
+    contrato.modelo           contrato.renova         contrato.motivo
+    contrato.cincoAnos
 -->
 <contrato tipo="arrendamento-habitacao-prazo-certo">
 
-  <titulo>CONTRATO DE ARRENDAMENTO URBANO PARA HABITAÇÃO COM PRAZO CERTO</titulo>
+  <titulo modelo="hp">CONTRATO DE ARRENDAMENTO URBANO PARA HABITAÇÃO COM PRAZO CERTO</titulo>
+  <titulo modelo="hnp">CONTRATO DE ARRENDAMENTO URBANO PARA HABITAÇÃO NÃO PERMANENTE COM PRAZO CERTO</titulo>
+  <titulo modelo="nh">CONTRATO DE ARRENDAMENTO URBANO PARA FIM NÃO HABITACIONAL COM PRAZO CERTO</titulo>
   <subtitulo>{{imovel.nome}} · {{imovel.morada}}</subtitulo>
 
   <secao titulo="IDENTIFICAÇÃO DAS PARTES">
     <p>SENHORIOS — {{senhorios.identificacao}}, adiante designados conjuntamente por SENHORIOS.</p>
     <p>INQUILINOS — {{inquilinos.identificacao}}, adiante designados conjuntamente por INQUILINOS.</p>
-    <p>É celebrado o presente contrato de arrendamento urbano para habitação com prazo certo, regido pelo Código Civil, pelo Novo Regime do Arrendamento Urbano (NRAU) e pelas cláusulas seguintes.</p>
+    <p modelo="hp">É celebrado o presente contrato de arrendamento urbano para habitação com prazo certo, regido pelo Código Civil, pelo Novo Regime do Arrendamento Urbano (NRAU) e pelas cláusulas seguintes.</p>
+    <p modelo="hnp">É celebrado o presente contrato de arrendamento urbano para habitação não permanente com prazo certo, regido pelo Código Civil, pelo Novo Regime do Arrendamento Urbano (NRAU) e pelas cláusulas seguintes.</p>
+    <p modelo="nh">É celebrado o presente contrato de arrendamento urbano para fim não habitacional com prazo certo, regido pelo Código Civil, pelo Novo Regime do Arrendamento Urbano (NRAU) e pelas cláusulas seguintes.</p>
   </secao>
 
   <clausula titulo="OBJETO">
-    <n>Os SENHORIOS dão de arrendamento aos INQUILINOS, que aceitam, o imóvel destinado a habitação sito em {{imovel.morada}}{{#imovel.freguesia}}, {{imovel.freguesia}}{{/}}.</n>
+    <n modelo="hp hnp">Os SENHORIOS dão de arrendamento aos INQUILINOS, que aceitam, o imóvel destinado a habitação sito em {{imovel.morada}}{{#imovel.freguesia}}, {{imovel.freguesia}}{{/}}.</n>
+    <n modelo="nh">Os SENHORIOS dão de arrendamento aos INQUILINOS, que aceitam, o imóvel destinado a fim não habitacional sito em {{imovel.morada}}{{#imovel.freguesia}}, {{imovel.freguesia}}{{/}}.</n>
     <n opcional="imovel.registo">O imóvel encontra-se descrito na Conservatória do Registo Predial sob o n.º {{imovel.registo}}{{#imovel.matriz}} e inscrito na matriz predial urbana sob o artigo {{imovel.matriz}}{{/}}.</n>
-    <n opcional="imovel.licenca">A utilização para habitação encontra-se titulada por {{imovel.licenca}}.</n>
+    <n opcional="imovel.licenca" modelo="hp hnp">A utilização para habitação encontra-se titulada por {{imovel.licenca}}.</n>
+    <n opcional="imovel.licenca" modelo="nh">A utilização do imóvel encontra-se titulada por {{imovel.licenca}}.</n>
     <n opcional="imovel.certificado">O imóvel dispõe do Certificado Energético n.º {{imovel.certificado}}{{#imovel.validadeCert}}, válido até {{imovel.validadeCert}}{{/}}{{#imovel.classe}}, com classe energética {{imovel.classe}}{{/}}.</n>
     <n>O arrendamento inclui o imóvel, os bens e equipamentos identificados no Inventário e as chaves registadas no Auto de Entrega, anexos ao presente contrato.</n>
   </clausula>
 
   <clausula titulo="FINALIDADE E OCUPAÇÃO">
-    <n>O imóvel destina-se exclusivamente à habitação permanente dos INQUILINOS.</n>
-    <n>É proibida a utilização para alojamento local, hospedagem, atividade profissional aberta ao público ou outra finalidade distinta da habitação, salvo autorização prévia e escrita dos SENHORIOS e desde que legalmente admissível.</n>
-    <n>Os INQUILINOS não poderão subarrendar, ceder, emprestar ou dar em comodato, total ou parcialmente, o imóvel, nem permitir a sua ocupação habitual por terceiros não identificados no contrato, sem autorização prévia e escrita dos SENHORIOS.</n>
+    <n modelo="hp">O imóvel destina-se exclusivamente à habitação permanente dos INQUILINOS.</n>
+    <n modelo="hnp" opcional="contrato.motivo">O imóvel destina-se à habitação não permanente dos INQUILINOS, pelo seguinte motivo transitório: {{contrato.motivo}}.</n>
+    <n modelo="nh">O imóvel destina-se exclusivamente a fim não habitacional, compatível com a utilização para que se encontra licenciado ou autorizado.</n>
+    <n modelo="hp hnp">É proibida a utilização para alojamento local, hospedagem, atividade profissional aberta ao público ou outra finalidade distinta da habitação, salvo autorização prévia e escrita dos SENHORIOS e desde que legalmente admissível.</n>
+    <n modelo="nh">É proibida a utilização para habitação, alojamento local ou outra finalidade distinta da prevista no número anterior, salvo autorização prévia e escrita dos SENHORIOS e desde que legalmente admissível.</n>
+    <n modelo="hp hnp">Os INQUILINOS não poderão subarrendar, ceder, emprestar ou dar em comodato, total ou parcialmente, o imóvel, nem permitir a sua ocupação habitual por terceiros não identificados no contrato, sem autorização prévia e escrita dos SENHORIOS.</n>
+    <n modelo="nh">Os INQUILINOS não poderão subarrendar, ceder, emprestar ou dar em comodato, total ou parcialmente, o imóvel sem autorização prévia e escrita dos SENHORIOS, salvo nos casos em que a lei dispensa essa autorização.</n>
   </clausula>
 
   <clausula titulo="PRAZO, RENOVAÇÃO E CESSAÇÃO">
     <n>O contrato é celebrado pelo prazo certo de {{contrato.prazo}}, com início em {{contrato.inicio}} e termo em {{contrato.fim}}.</n>
-    <n>No termo do prazo inicial, o contrato renova-se automaticamente pelo período legalmente aplicável. À data da celebração deste contrato, tratando-se de prazo inicial inferior a três anos, a renovação automática opera por períodos de três anos, sem prejuízo de alteração legislativa imperativa que venha a ser aplicável.</n>
-    <n>Os SENHORIOS podem opor-se à renovação mediante comunicação aos INQUILINOS com a antecedência legalmente exigida. Num contrato com prazo inicial de um ano, a antecedência é, à data da celebração, de 120 dias; a oposição à primeira renovação pelo senhorio apenas produz efeitos após decorridos três anos da celebração, salvo as exceções previstas na lei.</n>
-    <n>Os INQUILINOS podem opor-se à renovação do contrato de um ano mediante comunicação aos SENHORIOS com a antecedência legalmente exigida, que à data da celebração é de 90 dias.</n>
-    <n>Decorrido um terço do prazo de duração inicial ou da renovação, os INQUILINOS podem denunciar o contrato a todo o tempo, mediante o pré-aviso legal aplicável. Para prazo igual ou superior a um ano, o pré-aviso é, à data da celebração, de 120 dias.</n>
+    <n modelo="hp" renova="sim">No termo do prazo inicial, o contrato renova-se automaticamente pelo período legalmente aplicável. À data da celebração deste contrato, tratando-se de prazo inicial inferior a três anos, a renovação automática opera por períodos de três anos, sem prejuízo de alteração legislativa imperativa que venha a ser aplicável.</n>
+    <n modelo="hp" renova="sim">Os SENHORIOS podem opor-se à renovação mediante comunicação aos INQUILINOS com a antecedência legalmente exigida. Num contrato com prazo inicial de um ano, a antecedência é, à data da celebração, de 120 dias; a oposição à primeira renovação pelo senhorio apenas produz efeitos após decorridos três anos da celebração, salvo as exceções previstas na lei.</n>
+    <n modelo="hp" renova="sim">Os INQUILINOS podem opor-se à renovação do contrato de um ano mediante comunicação aos SENHORIOS com a antecedência legalmente exigida, que à data da celebração é de 90 dias.</n>
+    <n modelo="hnp" renova="sim">No termo do prazo inicial, o contrato renova-se automaticamente pelo período legalmente aplicável.</n>
+    <n modelo="nh" renova="sim">No termo do prazo inicial, o contrato renova-se automaticamente por períodos sucessivos de igual duração ou de cinco anos, se esta for inferior.</n>
+    <n modelo="nh" renova="sim" opcional="contrato.cincoAnos">Nos cinco primeiros anos após o início do contrato, os SENHORIOS não podem opor-se à renovação.</n>
+    <n modelo="hnp nh" renova="sim">Qualquer das partes pode opor-se à renovação, nos termos e com a antecedência legalmente exigidos.</n>
+    <n modelo="hp nh" renova="nao">Por estipulação das partes, o contrato não se renova automaticamente no seu termo.</n>
+    <n modelo="hnp" renova="nao">Tratando-se de arrendamento para habitação não permanente, celebrado pelo motivo transitório indicado no presente contrato, o contrato não se renova automaticamente no seu termo.</n>
+    <n modelo="hp">Decorrido um terço do prazo de duração inicial ou da renovação, os INQUILINOS podem denunciar o contrato a todo o tempo, mediante o pré-aviso legal aplicável. Para prazo igual ou superior a um ano, o pré-aviso é, à data da celebração, de 120 dias.</n>
+    <n modelo="hnp nh">Decorrido um terço do prazo de duração inicial ou da renovação, os INQUILINOS podem denunciar o contrato a todo o tempo, mediante o pré-aviso legal aplicável.</n>
     <n>A simples saída ou desocupação do imóvel não faz cessar o contrato nem extingue a obrigação de pagamento de renda. As rendas mantêm-se devidas até à data em que a cessação produza legalmente efeitos. A falta do pré-aviso devido obriga ao pagamento das rendas correspondentes ao período de pré-aviso em falta, sem prejuízo das exceções legalmente previstas.</n>
   </clausula>
 
@@ -542,7 +650,8 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
   </clausula>
 
   <clausula titulo="ESTADO, INVENTÁRIO E ENTREGA INICIAL">
-    <n>O imóvel é entregue em condições de habitabilidade e conservação, no estado descrito no Inventário{{#fotos}}, no Auto de Entrega e no registo fotográfico anexos{{/}}{{#semFotos}} e no Auto de Entrega anexos{{/}}, que fazem parte integrante do contrato.</n>
+    <n modelo="hp hnp">O imóvel é entregue em condições de habitabilidade e conservação, no estado descrito no Inventário{{#fotos}}, no Auto de Entrega e no registo fotográfico anexos{{/}}{{#semFotos}} e no Auto de Entrega anexos{{/}}, que fazem parte integrante do contrato.</n>
+    <n modelo="nh">O imóvel é entregue em condições de utilização e conservação, no estado descrito no Inventário{{#fotos}}, no Auto de Entrega e no registo fotográfico anexos{{/}}{{#semFotos}} e no Auto de Entrega anexos{{/}}, que fazem parte integrante do contrato.</n>
     <n>Os INQUILINOS dispõem de 10 dias após a entrega das chaves para comunicar por escrito anomalias preexistentes não registadas nos anexos, juntando fotografias sempre que possível.</n>
     <n>A ausência dessa comunicação não impede a invocação de defeitos ocultos, mas presume-se que os elementos visíveis foram recebidos no estado documentado no inventário{{#fotos}} e nas fotografias{{/}}.</n>
     <n>No Auto de Entrega serão registadas as chaves entregues aos INQUILINOS.</n>
@@ -564,7 +673,8 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
   </clausula>
 
   <clausula titulo="FUMO E ANIMAIS">
-    <n>É proibido fumar no interior da habitação, incluindo cigarros eletrónicos, dispositivos de tabaco aquecido e produtos semelhantes.</n>
+    <n modelo="hp hnp">É proibido fumar no interior da habitação, incluindo cigarros eletrónicos, dispositivos de tabaco aquecido e produtos semelhantes.</n>
+    <n modelo="nh">É proibido fumar no interior do imóvel, incluindo cigarros eletrónicos, dispositivos de tabaco aquecido e produtos semelhantes.</n>
     <n>Os custos de limpeza, desodorização, pintura ou reparação decorrentes do incumprimento são suportados pelos INQUILINOS.</n>
     <n>A permanência de animais no imóvel depende de autorização prévia e escrita dos SENHORIOS, sem prejuízo das situações legalmente protegidas.</n>
     <n>Os INQUILINOS respondem pelos danos, ruídos, odores, falta de higiene ou prejuízos causados pelos animais.</n>
@@ -572,7 +682,8 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
 
   <clausula titulo="BOA VIZINHANÇA E SEGURANÇA">
     <n>Os INQUILINOS comprometem-se a respeitar as regras de boa vizinhança, o descanso dos moradores, as normas de segurança e, quando aplicável, o regulamento do condomínio.</n>
-    <n>É proibido armazenar no imóvel substâncias perigosas ou inflamáveis em quantidade incompatível com o uso doméstico normal.</n>
+    <n modelo="hp hnp">É proibido armazenar no imóvel substâncias perigosas ou inflamáveis em quantidade incompatível com o uso doméstico normal.</n>
+    <n modelo="nh">É proibido armazenar no imóvel substâncias perigosas ou inflamáveis em quantidade incompatível com o fim do contrato e com as normas de segurança aplicáveis.</n>
     <n>Os INQUILINOS não podem alterar ou inutilizar detetores, ventilação ou equipamentos de segurança existentes.</n>
   </clausula>
 
@@ -580,7 +691,8 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
     <n>Mediante marcação prévia, motivo legítimo e horário razoável, os INQUILINOS permitirão o acesso dos SENHORIOS ou de técnicos por estes indicados para verificar o estado do imóvel, executar obras ou realizar reparações necessárias.</n>
     <n>Em caso de emergência, risco para pessoas ou bens, fuga de água, incêndio ou situação semelhante, deverá ser facultado acesso tão rapidamente quanto razoavelmente possível.</n>
     <n>Nos três meses anteriores à cessação do contrato, os INQUILINOS permitirão visitas de potenciais arrendatários ou adquirentes, mediante marcação prévia e conciliação razoável de horários.</n>
-    <n>As visitas e inspeções não podem ser utilizadas de forma abusiva nem perturbar injustificadamente a vida privada dos INQUILINOS.</n>
+    <n modelo="hp hnp">As visitas e inspeções não podem ser utilizadas de forma abusiva nem perturbar injustificadamente a vida privada dos INQUILINOS.</n>
+    <n modelo="nh">As visitas e inspeções não podem ser utilizadas de forma abusiva nem perturbar injustificadamente a utilização do imóvel pelos INQUILINOS.</n>
   </clausula>
 
   <clausula titulo="RESTITUIÇÃO DO IMÓVEL">
