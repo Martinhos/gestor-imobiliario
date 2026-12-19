@@ -394,27 +394,30 @@ export const GUIA = {
         'a limpeza, a receção ou outros de apoio, perto do que faz um hotel ({informação vinculativa da AT, processo ' +
         '24206, ponto 7|piv24206}).' },
       { tabela: {
-        colunas: ['Em quê', 'Arrendamento do quarto', 'Alojamento local em quartos'],
+        // KAN-351 (2026-12-19): os quartos do alojamento local também são a hospedagem, numa casa onde não moras
+        colunas: ['Em quê', 'Arrendamento do quarto', 'Alojamento local em quartos ou em hospedagem'],
         linhas: [
           ['O que é', 'A cedência do quarto, por um tempo, a troco de renda ({artigo 1022.º do Código Civil|cc1022})',
             'Serviços de alojamento temporário, nomeadamente a turistas, a troco de remuneração ({Decreto-Lei ' +
               'n.º 128/2014, artigo 2.º|dl128a2})'],
-          ['Onde', 'Uma parte de um prédio urbano ({artigo 1064.º do Código Civil|cc1064})', 'A tua residência e ' +
-            'domicílio fiscal, com 3 quartos no máximo ({Decreto-Lei n.º 128/2014, artigo 3.º, n.º 7|dl128a3})'],
+          ['Onde', 'Uma parte de um prédio urbano ({artigo 1064.º do Código Civil|cc1064})', 'Nos quartos, a tua ' +
+            'residência e domicílio fiscal, com 3 quartos no máximo ({Decreto-Lei n.º 128/2014, artigo 3.º, ' +
+            'n.º 7|dl128a3}). Na hospedagem, quartos numa fração, num prédio ou numa parte de prédio com utilização ' +
+            'independente, sem esse máximo, como numa casa onde não moras ({artigo 3.º, n.º 4|dl128a3})'],
           ['O registo', 'O contrato comunicado à AT ({artigo 60.º do Código do Imposto do Selo|cis60})',
             'O registo de alojamento local ({informação vinculativa da AT, processo 24206, ponto 8|piv24206})'],
           ['No IRS', 'Categoria F ({artigo 8.º do Código do IRS|cirs8})',
             'Categoria B ({artigo 4.º, n.º 1, alínea h), do Código do IRS|cirs4}; {informação vinculativa, processo ' +
               '1223/2018|piv13682})'],
         ],
-        legenda: 'O arrendamento de um quarto e o alojamento local em quartos, lado a lado.',
+        legenda: 'O arrendamento de um quarto e o alojamento local em quartos ou em hospedagem, lado a lado.',
       } },
       { p: 'A lei presume que há alojamento local quando o quarto se anuncia como alojamento para turistas ou ' +
         'alojamento temporário, ou quando, mobilado e equipado, se oferece ao público com serviços como a limpeza, por ' +
         'menos de 30 dias. Um contrato de arrendamento comunicado às Finanças serve para mostrar que não é ' +
         '({Decreto-Lei n.º 128/2014, artigo 4.º, n.os 2 e 3|dl128a4}).' },
       { p: 'No alojamento local, a lei deixa optar pelas regras da categoria F só nas modalidades moradia e ' +
-        'apartamento, não nos quartos ({artigo 28.º, n.º 14, do Código do IRS|cirs28}). E qualquer senhorio pode ' +
+        'apartamento, não nos quartos nem na hospedagem ({artigo 28.º, n.º 14, do Código do IRS|cirs28}). E qualquer senhorio pode ' +
         'optar por tributar as rendas na categoria B, na declaração de início de atividade ou na de alterações ({artigo 4.º, n.º 1, alínea ' +
         'n), e n.º 5|cirs4}).' },
       { nota: 'No meio, a dúvida', texto: 'A lei conta como renda os serviços relacionados com a cedência do quarto ' +
