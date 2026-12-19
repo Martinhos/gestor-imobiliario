@@ -64,7 +64,10 @@ describe('KAN-444: o guia do IMI diz que o programa acabou e que as isenções v
     assert.doesNotMatch(isencoes, /"grupo":"O Programa de Apoio ao Arrendamento"/, 'o título do grupo já não é o do programa');
     assert.match(isencoes, /acabou a 1 de setembro de 2026[^"]*\|dl97a17\}[^"]*\|dl97a18\}[^"]*\|dl97a14\}/);
     assert.match(isencoes, /construída para o RSAA fica isenta de IMI/);
-    assert.match(isencoes, /mantêm os efeitos fiscais[^"]*\|dl97a15\}/, 'os contratos que já estavam no programa');
+    assert.match(isencoes, /Os contratos que já estavam no programa mantêm a isenção de IRS das rendas \(\{Decreto-Lei n\.º 97\/2026, artigo 15\.º, n\.º 2\|dl97a15\}; \{Decreto-Lei n\.º 68\/2019, artigo 20\.º, n\.º 1\|dl68a20\}\)/, 'o 15.º, n.º 2, guarda a isenção de IRS');
+    assert.match(isencoes, /A isenção de IMI do \{artigo 45\.º-A\|ebf45a\} não foi revogada e lê-se como feita ao RSAA/);
+    assert.doesNotMatch(isencoes, /mantêm os efeitos fiscais que tinham/, 'o 15.º, n.º 2, não guarda a isenção de IMI');
+    assert.match(fonte(IMI, 'dl68a20').url, /decreto-lei\/2019-150114015#:~:text=Artigo%2020\.%C2%BA-,Regime%20fiscal$/);
     assert.match(isencoes, /confirma com a AT/, 'o pedido da isenção fica por confirmar com a AT');
     assert.match(isencoes, /\{Renda moderada e RSAA\|\/guias\/renda-moderada-e-rsaa\}/);
     const aimi = texto(parte(IMI, 'o-aimi'));
