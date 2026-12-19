@@ -27,6 +27,29 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 131,
+    data: '2026-12-19',
+    titulo: 'A Declaração do IRS e a lei',
+    seccoes: [
+      {
+        titulo: 'Declaração do IRS',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'Um subarrendamento num programa municipal de arrendamento acessível, ou no RSAA, fica isento: a diferença do quadro 5 fica fora do imposto estimado e o contrato vai ao quadro 6E, na página, no texto, na folha e no PDF. Num imóvel que arrendas e subarrendas, o PAA não conta, e «A tratar» diz porquê.',
+          'Num imóvel subarrendado, a escolha da isenção do contrato só mostra as que valem no subarrendamento.',
+          'As linhas do quadro 5 levam o n.º do campo (5001…), no cartão, no texto, na folha, no PDF e nas rendas de anos anteriores do quadro 8.',
+          'Um contrato acabado pelo senhorio sem mudar de taxa diz, no quadro 10 e no PDF, que não há diferença nem juros a pagar.',
+          'As regras de 2026 dizem que o Anexo F em vigor serve estes rendimentos e não tem onde assinalar os 10 % nem o RSAA.',
+          'Nas rendas de 2027, a Declaração avisa que os 10 % dependem do Orçamento do Estado para 2027.',
+          'O cartão do art. 41.º, nas Definições, diz também as obras dos 24 meses antes do arrendamento.',
+          'O «?» da Receita, na Visão geral, diz o que o IRS faz com a caução.',
+          'Num direito real de habitação duradoura, a app já não diz que a caução é renda nem que a devolução é gasto.',
+          'As frases antigas das Novidades que a app já corrigiu levam uma nota com a regra que vale.',
+        ],
+      },
+    ],
+  },
+  {
     v: 130,
     data: '2026-12-19',
     titulo: 'O aumento nas Projeções',
