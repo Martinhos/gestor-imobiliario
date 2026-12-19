@@ -27,6 +27,32 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 133,
+    data: '2026-12-19',
+    titulo: 'Os modelos do contrato em PDF',
+    seccoes: [
+      {
+        titulo: 'Contratos',
+        afeta: ['contratos'],
+        itens: [
+          'O contrato em PDF sai com o modelo da finalidade: habitação permanente, habitação não permanente (com o motivo da transitoriedade, que passa a ser obrigatório) ou não habitacional (renovação de cinco anos).',
+          'No formulário do contrato, junto das datas, escolhes se o contrato se renova no fim do prazo, e a cláusula do PDF segue essa escolha.',
+          'A Finalidade pergunta-se também num contrato que ainda não comunicaste às Finanças.',
+          'Num contrato com a data da celebração, o PDF diz essa data, e não o dia em que o geras.',
+          'No PDF, o artigo da matriz tem frase própria, e uma licença «Não exigível» (prédio anterior a 1951) sai na frase que a lei aceita.',
+          'Antes de gerar, os avisos dizem o que a lei pede: a licença, a matriz, o certificado energético e os dados das partes.',
+        ],
+      },
+      {
+        titulo: 'Declaração do IRS',
+        afeta: ['movimentos'],
+        itens: [
+          'A nota do condomínio diz que o fundo comum de reserva é de pelo menos 10 % da tua parte nas outras despesas do condomínio.',
+        ],
+      },
+    ],
+  },
+  {
     v: 132,
     data: '2026-12-19',
     titulo: 'A partilha e quem é dono',
