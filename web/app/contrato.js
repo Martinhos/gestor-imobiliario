@@ -1947,7 +1947,20 @@ function ctRenovacaoEfeito(c,renova){
   const F=fiscoDe(c);
   if(renova)return 'Sem oposição, o contrato renova-se no fim do prazo (Código Civil, art. '+(F.finalidade==='nh'?'1110.º n.º 3':'1096.º')+').';
   if(F.finalidade==='hnp'&&F.renovavel!==false)return pzNaoRenovaSozinho(c,true)+': acaba no fim do prazo, sem aviso de oposição (Código Civil, art. 1096.º n.º 2).';
+  if(ctNhNaoRenovaAntesDosCinco(c))return 'Acaba no fim do prazo, sem aviso de oposição, se a cláusula de não renovação valer antes dos cinco anos (Código Civil, art. 1110.º n.º 4).';
   return 'Acaba no fim do prazo, sem aviso de oposição.';
+}
+/* Um não habitacional com «Não se renova» e um prazo de menos de cinco anos?
+   O CC art. 1110.º n.º 3 deixa estipular a não renovação, mas o n.º 4 diz
+   que, nos cinco primeiros anos, o senhorio não se pode opor à renovação,
+   «independentemente do prazo estipulado»: os tribunais leem-no de duas
+   maneiras (INCERTO do verificador da folha 2.2; a decisão é do Martinho).
+   A linha do efeito e a folha do PDF dizem-no, sem impedir nada.
+   Recebe: c — o contrato. Devolve: true ou false. */
+function ctNhNaoRenovaAntesDosCinco(c){
+  const F=fiscoDe(c),ini=String(c.start||''),fim=String(c.end||'');
+  if(F.finalidade!=='nh'||F.renovavel!==false||!dataExiste(ini)||!dataExiste(fim))return false;
+  return fim<(Number(ini.slice(0,4))+5)+ini.slice(4);
 }
 /* O «No fim do prazo» vê-se? Num contrato com fim e que não é um direito real
    de habitação duradoura (que não é um arrendamento). Fora de Portugal nem

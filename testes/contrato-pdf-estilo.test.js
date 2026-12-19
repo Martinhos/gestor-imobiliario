@@ -547,3 +547,32 @@ describe('a data da celebração que o PDF escreve decide a renovação e os cin
     assert.equal(app.ctPdfCelebracao({ start: '2015-07-01', fisco: { celebracao: 'ontem' } }), '2026-11-09', 'uma celebração que não é data não conta');
   });
 });
+
+// O não habitacional com «Não se renova» e menos de cinco anos: o CC art.
+// 1110.º n.º 3 deixa estipular a não renovação, mas o n.º 4 tira ao senhorio
+// a oposição nos cinco primeiros anos, e os tribunais leem-no de duas
+// maneiras. A folha do PDF di-lo num aviso, que não impede de gerar.
+describe('o não habitacional que não se renova antes dos cinco anos', () => {
+  const AVISO = 'A lei diz que, nos cinco primeiros anos, o senhorio não pode opor-se à renovação (Código Civil, art. 1110.º n.º 4). Há tribunais que aceitam a cláusula de não renovação e quem entenda que ela não afasta os cinco anos. Confirma com um jurista.';
+  /* O aviso da folha para o C1 com o bloco fiscal e as datas dados.
+     Recebe: fisco; datas (opcional). Devolve: {sub, b} — o texto do aviso (ou undefined) e os bytes do PDF. */
+  async function aviso(fisco, datas) {
+    const { app, gera } = montar(() => Promise.reject(new Error('sem rede')));
+    Object.assign(app.db.contracts[0], datas || {}, { fisco: app.normFisco(fisco) });
+    const a = app.ctPdfVerificar(app.contract('C1')).avisos.find((x) => x.txt === 'Não renovar antes dos cinco anos');
+    return { sub: a && a.sub, act: a && a.act, b: await gera() };
+  }
+
+  test('nh, «Não se renova», dois anos: o aviso, e o PDF gera', async () => {
+    const r = await aviso({ estado: 'declarado', finalidade: 'nh', renovavel: false });
+    assert.equal(r.sub, AVISO);
+    assert.equal(r.act, "ctModal('C1')");
+    assert.ok(r.b, 'não impede o PDF');
+  });
+
+  test('sem o aviso: nh que se renova, nh de cinco anos ou mais, e a habitação que não se renova', async () => {
+    assert.equal((await aviso({ estado: 'declarado', finalidade: 'nh' })).sub, undefined);
+    assert.equal((await aviso({ estado: 'declarado', finalidade: 'nh', renovavel: false }, { start: '2026-12-01', end: '2031-12-01' })).sub, undefined, 'cinco anos certos');
+    assert.equal((await aviso({ estado: 'declarado', finalidade: 'hp', renovavel: false })).sub, undefined);
+  });
+});

@@ -623,3 +623,24 @@ describe('a finalidade, o motivo e o «No fim do prazo» (KAN-459)', () => {
     assert.match(taxa('', 'nh'), /"taxa":28,"motivo":"nh"/);
   });
 });
+
+// O não habitacional com «Não se renova» e menos de cinco anos: a linha do
+// efeito diz que acaba no fim do prazo só se a cláusula valer antes dos cinco
+// anos (CC art. 1110.º n.º 4, lido de duas maneiras pelos tribunais).
+describe('o «No fim do prazo» no não habitacional que não se renova', () => {
+  beforeEach(() => { monta(); });
+  const efeito = (fisco, datas) => {
+    app.cForm = app.normContract(Object.assign({ propertyId: 'P1', tenantIds: ['T1'], rent: 800, start: '2027-01-01', end: '2029-12-31', fisco }, datas || {}));
+    const html = app.ctBody();
+    return (/id="c_renovEfeito">([^<]*)<\/p>/.exec(html) || [])[1];
+  };
+
+  test('menos de cinco anos: «… se a cláusula de não renovação valer antes dos cinco anos»', () => {
+    assert.equal(efeito({ estado: 'declarado', finalidade: 'nh', renovavel: false }), 'Acaba no fim do prazo, sem aviso de oposição, se a cláusula de não renovação valer antes dos cinco anos (Código Civil, art. 1110.º n.º 4).');
+  });
+
+  test('cinco anos ou mais, ou a habitação: a frase de sempre', () => {
+    assert.equal(efeito({ estado: 'declarado', finalidade: 'nh', renovavel: false }, { end: '2032-01-01' }), 'Acaba no fim do prazo, sem aviso de oposição.');
+    assert.equal(efeito({ estado: 'declarado', finalidade: 'hp', renovavel: false }), 'Acaba no fim do prazo, sem aviso de oposição.');
+  });
+});

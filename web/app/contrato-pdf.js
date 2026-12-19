@@ -418,6 +418,10 @@ function ctPdfVerificar(c){
   /* a caução e as rendas antecipadas acima do que a lei deixa (contrato.js:ctAvisoCaucao) */
   const caucao=ctAvisoCaucao(c);
   if(caucao)avisos.push({txt:'A caução ou as rendas antecipadas passam do que a lei deixa',sub:caucao,act:editaCt});
+  /* um não habitacional que não se renova, com menos de cinco anos: a lei
+     lê-se de duas maneiras (contrato.js:ctNhNaoRenovaAntesDosCinco); não
+     impede o PDF */
+  if(!bloqueio&&!pzRenovaSe(ctPdfComCelebracao(c))&&ctNhNaoRenovaAntesDosCinco(c))avisos.push({txt:'Não renovar antes dos cinco anos',sub:'A lei diz que, nos cinco primeiros anos, o senhorio não pode opor-se à renovação (Código Civil, art. 1110.º n.º 4). Há tribunais que aceitam a cláusula de não renovação e quem entenda que ela não afasta os cinco anos. Confirma com um jurista.',act:editaCt});
   const inv=c.inventory||[],ch=c.keys||[],fotos=((p&&p.photos)||[]).filter(f=>(c.photoIds||[]).indexOf(f.id)>-1);
   const anexos=[inv.length?'inventário ('+inv.length+')':'',fotos.length?'fotos ('+fotos.length+')':'',ch.length?'chaves ('+(ch.length===1?'1 tipo':ch.length+' tipos')+')':''].filter(Boolean);
   if(anexos.length)vai.push({txt:'Anexos: '+anexos.join(', '),sub:''});
