@@ -39,6 +39,7 @@ var AVISOS = [
           'Um contrato de habitação não permanente, com o motivo escrito no contrato, ou com «não se renova» já não pede aviso de oposição: a app diz que acaba no fim do prazo.',
           'Num contrato que não se renova sozinho, o «Terminar» e o «Reativar» já não dizem que se renovou: perguntam se continuou por acordo.',
           'Novo campo «Última atualização da renda» no contrato: o aviso do aumento conta um ano depois dela.',
+          'O aviso do Modelo 2 de um contrato RSAA ou PAA já não manda pagar o imposto do selo.',
         ],
       },
     ],

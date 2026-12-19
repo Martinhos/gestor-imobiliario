@@ -3381,6 +3381,10 @@ cresce para trás da última atualização: nos meses antes dela, a renda do
 contrato no planeado e nos movimentos é 0 (`planeados.js:recRendaDoContrato`,
 `movimento.js:txRendaDoContratoNoMes`).
 
+**Prazos › Modelo 2.** Um contrato com a isenção RSAA ou PAA
+(`prazos.js:PZ_ISENTAS_DO_SELO`) não tem selo: o aviso do Modelo 2 di-lo com o
+CIS art. 7.º n.º 1 y) e não manda registar a despesa.
+
 ## A Avaliação e as Projeções
 A Avaliação lê-se do portefólio para o imóvel. O portefólio
 (avaliacao.js:portCard, a prancheta D-Avaliacao) é, por esta ordem: o herói
