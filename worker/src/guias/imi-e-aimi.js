@@ -31,9 +31,15 @@
      documento de cobrança), 120.º (as prestações), 121.º (os juros de mora)
      e 135.º-A a 135.º-I, 135.º-L e 135.º-M (o AIMI);
    - o Estatuto dos Benefícios Fiscais no DR: artigos 45.º (reabilitação),
-     45.º-A (Programa de Apoio ao Arrendamento), 46.º (a casa nova para
-     arrendar e a habitação própria) e 46.º-A (os contratos anteriores ao
-     RAU); o Decreto-Lei n.º 159/2006 (o que é um prédio devoluto);
+     45.º-A (o Programa de Apoio ao Arrendamento, que a lei lê como o RSAA
+     desde 1 de setembro de 2026), 46.º (a casa nova para arrendar e a
+     habitação própria) e 46.º-A (os contratos anteriores ao RAU); o
+     Decreto-Lei n.º 159/2006 (o que é um prédio devoluto);
+   - o Decreto-Lei n.º 97/2026 no DR: artigos 14.º, alínea a) (as referências
+     ao programa leem-se como feitas ao RSAA), 15.º, n.º 2 (os contratos que
+     já estavam no programa mantêm os efeitos fiscais), 17.º (revoga o
+     Decreto-Lei n.º 68/2019, que criou o programa) e 18.º, n.º 1 (desde 1 de
+     setembro de 2026; KAN-444, lido a 2026-12-19);
    - o Código do IRS: artigos 41.º (o IMI é gasto, o AIMI não) e 78.º (o
      AIMI abate à coleta);
    - a AT: a página «Imposto anual - IMI e AIMI», as perguntas frequentes
@@ -51,6 +57,7 @@ const EBF = DR + 'legislacao-consolidada/decreto-lei/1989-34554075';
 const CIRS = DR + 'legislacao-consolidada/lei/2014-70048167';
 const NRAU = DR + 'legislacao-consolidada/lei/2006-34578375';
 const DL159 = DR + 'legislacao-consolidada/decreto-lei/2006-122349239';
+const DL97 = DR + 'legislacao-consolidada/decreto-lei/2026-1124729375';
 const AT = 'https://info.portaldasfinancas.gov.pt/pt/';
 
 /* Um pedaço de texto para um fragmento de texto (#:~:text=): em URL, e o
@@ -80,7 +87,7 @@ export const GUIA = {
     'acima de 600 000 € em valor patrimonial, o AIMI ({artigo 135.º-C do Código do IMI|cimi135c}). Não trata das ' +
     'empresas nem do alojamento local.',
   publicado: '2026-12-07',
-  revisto: '2026-12-07',
+  revisto: '2026-12-19',
   intro: 'O IMI, o Imposto Municipal sobre Imóveis, paga-se todos os anos sobre o valor patrimonial tributário de cada ' +
     'prédio, o VPT, e é receita do município onde o prédio fica ({página do IMI e do ' +
     'AIMI da AT|atimi}). O AIMI, o Adicional ao IMI, é outro imposto, sobre a soma dos teus prédios, e só começa ' +
@@ -133,7 +140,9 @@ export const GUIA = {
             'pedido ({artigo 46.º, n.os 3 e 5|ebf46}).',
           'Prédio reabilitado nas condições da lei: três anos, mais cinco a pedido se estiver arrendado para ' +
             'habitação permanente e o município o aprovar ({artigo 45.º|ebf45}).',
-          'Casa do Programa de Apoio ao Arrendamento: três anos, mais cinco a pedido ({artigo 45.º-A|ebf45a}).',
+          'Casa do Regime Simplificado de Arrendamento Acessível, o RSAA, que desde 1 de setembro de 2026 substitui o ' +
+            'Programa de Apoio ao Arrendamento: três anos, mais cinco a pedido ({artigo 45.º-A|ebf45a}; {Decreto-Lei ' +
+            'n.º 97/2026, artigo 14.º, alínea a)|dl97a14}).',
           'Contrato para habitação anterior ao RAU, de 1990, que não passou para o NRAU por causa dos rendimentos, da ' +
             'idade ou da deficiência do inquilino: enquanto o contrato durar ({artigo 46.º-A|ebf46a}).',
         ] },
@@ -263,12 +272,19 @@ export const GUIA = {
           'municipal o aprovar ({artigo 45.º, n.º 6|ebf45}). O reconhecimento pede-se à câmara com a comunicação prévia ' +
           'ou com o pedido de licença das obras ({artigo 45.º, n.º 4|ebf45}).' },
       ] },
-      { grupo: 'O Programa de Apoio ao Arrendamento', blocos: [
-        { p: 'Uma casa comprada, reabilitada ou construída para o Programa de Apoio ao Arrendamento fica isenta de IMI ' +
-          'três anos a contar do ano da compra, renováveis por mais cinco a pedido. A isenção cai se a casa não for ' +
-          'arrendada no programa nos seis meses seguintes, ou se mudar de destino ({artigo 45.º-A, n.os 2 e 3, do ' +
-          'Estatuto dos Benefícios Fiscais|ebf45a}). Estas casas também não pagam AIMI ({artigo 135.º-B, n.º 2, do ' +
-          'Código do IMI|cimi135b}).' },
+      { grupo: 'O arrendamento acessível (RSAA)', blocos: [
+        { p: 'O Programa de Apoio ao Arrendamento acabou a 1 de setembro de 2026: o decreto-lei que o criou foi revogado ' +
+          '({Decreto-Lei n.º 97/2026, artigos 17.º|dl97a17} e {18.º, n.º 1, alínea a)|dl97a18}). Desde essa data, a lei lê ' +
+          'as referências ao programa como feitas ao Regime Simplificado de Arrendamento Acessível, o RSAA ({artigo 14.º, ' +
+          'alínea a)|dl97a14}). As isenções do programa valem, por isso, para as casas do RSAA.' },
+        { p: 'Uma casa comprada, reabilitada ou construída para o RSAA fica isenta de IMI três anos a contar do ano da ' +
+          'compra, renováveis por mais cinco a pedido. A isenção cai se a casa não for arrendada no RSAA nos seis meses ' +
+          'seguintes, ou se mudar de destino ({artigo 45.º-A, n.os 2 e 3, do Estatuto dos Benefícios Fiscais|ebf45a}, que ' +
+          'ainda nomeia o programa). Estas casas também não pagam AIMI ({artigo 135.º-B, n.º 2, do Código do IMI|cimi135b}).' },
+        { p: 'Os contratos que já estavam no programa quando o RSAA entrou em vigor mantêm os efeitos fiscais que tinham ' +
+          '({Decreto-Lei n.º 97/2026, artigo 15.º, n.º 2|dl97a15}). Antes de contares com a isenção, confirma com a AT ' +
+          'como se aplica à tua casa. O guia «{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}» explica as condições ' +
+          'do RSAA.' },
       ] },
       { grupo: 'Um contrato anterior ao RAU', blocos: [
         { p: 'Um contrato de arrendamento para habitação feito antes do RAU, o regime do arrendamento urbano aprovado em ' +
@@ -294,7 +310,8 @@ export const GUIA = {
           'Os prédios comerciais, industriais ou de serviços, e os classificados como «outros» ({artigo 135.º-B, ' +
             'n.º 2, do Código do IMI|cimi135b}). Entram as casas e os terrenos para construção ({página do IMI e do ' +
             'AIMI da AT|atimi}).',
-          'As casas do Programa de Apoio ao Arrendamento ({artigo 135.º-B, n.º 2|cimi135b}).',
+          'As casas de habitação do RSAA, que desde 1 de setembro de 2026 substitui o Programa de Apoio ao Arrendamento ' +
+            '({artigo 135.º-B, n.º 2|cimi135b}; {Decreto-Lei n.º 97/2026, artigo 14.º, alínea a)|dl97a14}).',
           'Os prédios que no ano anterior estiveram isentos de IMI ({artigo 135.º-C, n.º 3, alínea a)|cimi135c}).',
         ] },
         { p: 'Uma casa arrendada fora destes casos conta como as outras: arrendar não a deixa de fora do AIMI.' },
@@ -394,7 +411,7 @@ export const GUIA = {
     { id: 'fontes', titulo: 'As fontes oficiais', blocos: [{ fontes: true }] },
   ],
   aviso: { titulo: 'O que este guia é', paragrafos: [
-    'Este guia diz o que a lei e a AT dizem a 7 de dezembro de 2026, com a fonte de cada regra. Não é aconselhamento: ' +
+    'Este guia diz o que a lei e a AT dizem a 19 de dezembro de 2026, com a fonte de cada regra. Não é aconselhamento: ' +
       'não conhece os teus prédios. A taxa do teu município, uma isenção ou uma declaração de devoluto dependem de ' +
       'factos que só tu, a AT ou o município sabem: confirma com eles, com um contabilista, com um advogado ou com um ' +
       'solicitador.',
@@ -426,7 +443,11 @@ export const GUIA = {
     { id: 'cimi135l', nome: 'Diário da República, Código do IMI, artigo 135.º-L: os limites mínimos do AIMI, versão consolidada', url: noArtigo(CIMI, 'Artigo 135.º-L', 'Limites mínimos') },
     { id: 'cimi135m', nome: 'Diário da República, Código do IMI, artigo 135.º-M: a correção das opções do AIMI, versão consolidada', url: noArtigo(CIMI, 'Artigo 135.º-M', 'Correção das opções') },
     { id: 'ebf45', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 45.º: prédios reabilitados, versão consolidada', url: noArtigo(EBF, 'Artigo 45.º', 'Prédios urbanos objecto de reabilitação') },
-    { id: 'ebf45a', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 45.º-A: o Programa de Apoio ao Arrendamento, versão consolidada', url: noArtigo(EBF, 'Artigo 45.º-A', 'Prédios urbanos destinados ao Programa de Apoio ao Arrendamento') },
+    { id: 'ebf45a', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 45.º-A: o Programa de Apoio ao Arrendamento, que se lê como o RSAA, versão consolidada', url: noArtigo(EBF, 'Artigo 45.º-A', 'Prédios urbanos destinados ao Programa de Apoio ao Arrendamento') },
+    { id: 'dl97a14', nome: 'Diário da República, Decreto-Lei n.º 97/2026, de 20 de maio, artigo 14.º: as referências ao programa leem-se como feitas ao RSAA, versão consolidada', url: noArtigo(DL97, 'Artigo 14.º', 'Referências legais') },
+    { id: 'dl97a15', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 15.º: os contratos que já estavam no programa, versão consolidada', url: noArtigo(DL97, 'Artigo 15.º', 'Norma transitória') },
+    { id: 'dl97a17', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 17.º: a revogação do Decreto-Lei n.º 68/2019, versão consolidada', url: noArtigo(DL97, 'Artigo 17.º', 'Norma revogatória') },
+    { id: 'dl97a18', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 18.º: a produção de efeitos, versão consolidada', url: noArtigo(DL97, 'Artigo 18.º', 'Produção de efeitos') },
     { id: 'ebf46', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 46.º: habitação própria e arrendamento, versão consolidada', url: noArtigo(EBF, 'Artigo 46.º', 'Prédios urbanos construídos, ampliados, melhorados ou adquiridos a título oneroso, destinados a habitação') },
     { id: 'ebf46a', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 46.º-A: os contratos anteriores ao RAU, versão consolidada', url: noArtigo(EBF, 'Artigo 46.º-A', 'Arrendamentos para habitação celebrados antes do Regime do Arrendamento Urbano') },
     { id: 'nrau35', nome: 'Diário da República, Novo Regime do Arrendamento Urbano, artigos 35.º e 36.º: os contratos antigos que não transitam, versão consolidada', url: noArtigo(NRAU, 'Artigo 35.º', 'Arrendatário com RABC inferior a cinco RMNA') },
