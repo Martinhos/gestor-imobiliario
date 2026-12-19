@@ -359,4 +359,8 @@ describe('Correções do verificador (2026-12-19)', () => {
     assert.doesNotMatch(r, /sem os teres contestado com garantia, (perdes|as rendas)/);
     assert.equal((r.match(/sem os teres contestado com garantia, quando a lei a exige, e fora de um plano de prestações autorizado que estejas a cumprir/g) || []).length, 2);
   });
+
+  test('KAN-421 (verificador): a caução devolvida entra como gasto no ano da devolução', () => {
+    assert.match(texto(SIM.partes), /Se a devolveres ao inquilino, entra como gasto no Anexo F do ano em que a devolves \(\{Ofício-Circulado n\.º 20256, ponto 6\|oc20256\}\)/);
+  });
 });
