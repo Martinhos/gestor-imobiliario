@@ -172,7 +172,7 @@ describe('o Google só se carrega quando se escolhe (KAN-436)', () => {
 
   test('a Política diz que antes do toque a página não fala com a Google', () => {
     const P = globalThis.LEGAL.privacidade;
-    assert.match(P, /só quando tocas em «Continuar com o Google» é que a página fala com a Google/);
+    assert.match(P, /Só quando tocas em «Continuar com o Google» é que a página fala com a Google/);
     assert.match(P, /Antes desse toque, a página não fala com a Google\./);
   });
 });

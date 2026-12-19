@@ -24,7 +24,7 @@ const L = globalThis.LEGAL;
    resumo da última linha. */
 const REGISTO = {
   privacidade: [
-    { data: '2026-12-19', corpo: '22ed6be524798901' },
+    { data: '2026-12-19', corpo: '612a9ba92e622e16' },
   ],
   termos: [
     { data: '2026-12-19', corpo: '4286e34abaa6eb25' },
