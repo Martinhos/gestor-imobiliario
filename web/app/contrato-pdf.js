@@ -138,7 +138,10 @@ function contractData(c){
     'imovel.nome':p.name||'',
     'imovel.morada':fullAddress(p),
     'imovel.freguesia':fregTxt,
-    'imovel.registo':p.registry||'','imovel.matriz':p.matrix||'','imovel.licenca':p.licence||'',
+    /* a licença «Não exigível» (ctPdfLicencaNaoExigivel) sai na frase dela,
+       e não como «titulada por Não exigível» (KAN-348) */
+    'imovel.registo':p.registry||'','imovel.matriz':p.matrix||'','imovel.licenca':ctPdfLicencaNaoExigivel(p)?'':p.licence||'',
+    'imovel.licencaNaoExigivel':ctPdfLicencaNaoExigivel(p)?'sim':'',
     'imovel.certificado':p.energyCert||'','imovel.classe':p.energyClass||'','imovel.validadeCert':dataLonga(p.energyValid),
     'senhorios.identificacao':listaPessoas(owners),
     'inquilinos.identificacao':listaPessoas(tenants),
@@ -327,6 +330,16 @@ function ctPdfDoModelo(el,d){
   if(m&&m.split(/\s+/).indexOf(d['contrato.modelo'])<0)return false;
   return !r||r===d['contrato.renova'];
 }
+/* A licença de utilização do imóvel diz «Não exigível» (ou «Não é
+   exigível»)? É a referência a não ser exigível que a lei aceita no lugar da
+   licença, num edifício construído antes do RGEU, de 1951 (DL 160/2006,
+   arts. 2.º e) e 5.º n.º 2): o contrato diz porquê, numa frase sua, e lista o
+   documento da data da construção nos anexos (KAN-348).
+   Recebe: p — o imóvel.
+   Devolve: true ou false. */
+function ctPdfLicencaNaoExigivel(p){
+  return /^\s*n[ãa]o\s+(?:é\s+)?exig[íi]vel\b/i.test(String((p&&p.licence)||''));
+}
 /* O que impede o modelo de sair, além das partes e das datas: o direito
    real de habitação duradoura (DL 1/2020) não é um arrendamento, e a app não
    tem modelo para ele; a habitação não permanente sem o motivo da
@@ -389,12 +402,19 @@ function ctPdfVerificar(c){
   const anexos=[inv.length?'inventário ('+inv.length+')':'',fotos.length?'fotos ('+fotos.length+')':'',ch.length?'chaves ('+(ch.length===1?'1 tipo':ch.length+' tipos')+')':''].filter(Boolean);
   if(anexos.length)vai.push({txt:'Anexos: '+anexos.join(', '),sub:''});
   if(p){
-    if(!p.licence)avisos.push({txt:'Sem licença de utilização',sub:'Essa frase fica de fora.',act:editaImovel});
+    /* KAN-348: os avisos do que a lei pede dizem-no, com a fonte; não
+       impedem o PDF. A licença «Não exigível» (um edifício anterior ao RGEU)
+       sai na frase dela, e lembra o documento da data da construção; no não
+       habitacional, sem licença, a autorização da câmara (DL 160/2006,
+       art. 5.º n.os 2 e 4) */
+    const camara=modelo==='nh'?' Num arrendamento não habitacional de um imóvel sem licença, a lei pede também a autorização prévia da câmara municipal (art. 5.º n.º 4).':'';
+    if(!p.licence)avisos.push({txt:'Sem licença de utilização',sub:'A lei pede no contrato a licença de utilização (o número, a data e quem a emitiu), ou a referência a não ser exigível (DL 160/2006, art. 2.º e)), e arrendar sem ela pode dar uma coima de pelo menos um ano de renda (art. 5.º n.º 5). Num edifício construído antes do Regulamento Geral das Edificações Urbanas, de 1951, não é exigível: escreve «Não exigível» na licença do imóvel, e o contrato diz porquê.'+camara+' Essa frase fica de fora.',act:editaImovel});
+    else if(ctPdfLicencaNaoExigivel(p))avisos.push({txt:'Licença não exigível',sub:'O contrato diz que o edifício é anterior ao Regulamento Geral das Edificações Urbanas, de 1951. Junta-lhe um documento autêntico que prove a data da construção (DL 160/2006, art. 5.º n.º 2).'+camara,act:editaImovel});
     if(!p.registry)avisos.push({txt:'Sem o registo predial',sub:'Essa frase fica de fora.',act:editaImovel});
     /* a matriz numa frase sua, e não dentro da do registo: a lei pede-a, e o
        registo não (DL 160/2006, art. 3.º n.º 1 c); KAN-347) */
     if(!String(p.matrix||'').trim())avisos.push({txt:'Sem o artigo da matriz',sub:'A lei pede no contrato o artigo da matriz predial, ou a declaração de o prédio se encontrar omisso (DL 160/2006, art. 3.º n.º 1 c)). Essa frase fica de fora.',act:editaImovel});
-    if(!p.energyCert)avisos.push({txt:'Sem certificado energético',sub:'Essa frase fica de fora.',act:editaImovel});
+    if(!p.energyCert)avisos.push({txt:'Sem certificado energético',sub:'A lei pede, em regra, o certificado energético, e uma cópia entregue ao inquilino antes de assinar (DL 101-D/2020, art. 29.º n.º 1 a) e c)). Não é preciso, por exemplo, ao arrendar a tua residência habitual por menos de quatro meses, ou a quem já era o inquilino logo antes (art. 18.º n.º 2 d) e e)). Essa frase fica de fora.',act:editaImovel});
   }
   if(!c.iban&&!c.payDay&&!c.payDayTo)avisos.push({txt:'Sem IBAN nem dia de pagamento',sub:'A frase de como se paga a renda fica de fora.',act:editaCt});
   /* O «Completar» de uma pessoa abre logo o formulário dela, como o do
@@ -404,10 +424,14 @@ function ctPdfVerificar(c){
   const pessoa=(x,kind)=>{
     const sem=[x.cc?'':'n.º do CC',x.nif?'':'NIF',x.taxAddress?'':'morada fiscal'].filter(Boolean);
     if(!sem.length)return;
+    /* a lei pede o número de identificação civil e o fiscal de cada parte e
+       o domicílio do senhorio (DL 160/2006, art. 2.º a) e b)); a morada do
+       inquilino não */
+    const daLei=!x.cc||!x.nif||(kind==='owner'&&!x.taxAddress);
     const serv=kind==='owner'?'owners':'tenants';
     const ed=servicoLigado(serv)&&personEditavel(kind,x);
     const euSou=kind==='owner'&&!!(window.CW&&CW.user&&CW.user.id===x.id&&CW.editProfile);
-    avisos.push({txt:x.name+' sem '+listaE(sem),sub:'Vai só o que está preenchido.',act:!ed?'':euSou?'CW.editProfile()':`personModal('${kind}','${jsq(x.id)}')`});
+    avisos.push({txt:x.name+' sem '+listaE(sem),sub:(daLei?'A lei pede no contrato o nome, o número de identificação civil e o NIF de cada parte, e o domicílio do senhorio (DL 160/2006, art. 2.º a) e b)). ':'')+'Vai só o que está preenchido.',act:!ed?'':euSou?'CW.editProfile()':`personModal('${kind}','${jsq(x.id)}')`});
   };
   owners.forEach(x=>pessoa(x,'owner'));
   ts.forEach(x=>pessoa(x,'tenant'));
@@ -573,7 +597,7 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
     contrato.inicio           contrato.fim            contrato.prazo
     data.hoje                 local
     contrato.modelo           contrato.renova         contrato.motivo
-    contrato.cincoAnos
+    contrato.cincoAnos        imovel.licencaNaoExigivel
 -->
 <contrato tipo="arrendamento-habitacao-prazo-certo">
 
@@ -597,6 +621,7 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
     <n opcional="imovel.matriz">O imóvel encontra-se inscrito na matriz predial urbana sob o artigo {{imovel.matriz}}.</n>
     <n opcional="imovel.licenca" modelo="hp hnp">A utilização para habitação encontra-se titulada por {{imovel.licenca}}.</n>
     <n opcional="imovel.licenca" modelo="nh">A utilização do imóvel encontra-se titulada por {{imovel.licenca}}.</n>
+    <n opcional="imovel.licencaNaoExigivel">A licença de utilização não é exigível, por a construção do edifício ser anterior à entrada em vigor do Regulamento Geral das Edificações Urbanas, aprovado pelo Decreto-Lei n.º 38382, de 7 de agosto de 1951, sendo anexado ao presente contrato documento autêntico que demonstra a data de construção.</n>
     <n opcional="imovel.certificado">O imóvel dispõe do Certificado Energético n.º {{imovel.certificado}}{{#imovel.validadeCert}}, válido até {{imovel.validadeCert}}{{/}}{{#imovel.classe}}, com classe energética {{imovel.classe}}{{/}}.</n>
     <n>O arrendamento inclui o imóvel, os bens e equipamentos identificados no Inventário e as chaves registadas no Auto de Entrega, anexos ao presente contrato.</n>
   </clausula>
@@ -734,6 +759,7 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
       <item>Anexo I — Inventário e estado de conservação</item>
       <item opcional="fotos">Anexo II — Registo fotográfico</item>
       <item>Anexo {{anexo.chaves}} — Auto de entrega de chaves</item>
+      <item opcional="imovel.licencaNaoExigivel">Documento autêntico que demonstra a data de construção do edifício</item>
     </lista>
   </secao>
 
