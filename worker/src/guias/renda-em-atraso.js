@@ -25,7 +25,10 @@
      resolução), 1037.º e 336.º (o que o senhorio não pode fazer), 634.º,
      638.º e 640.º (o fiador);
    - o NRAU (Lei n.º 6/2006) no DR, versão consolidada: artigos 9.º a 12.º
-     (as comunicações), 13.º-A e 13.º-B (o assédio, os serviços essenciais),
+     (as comunicações; sem um senhorio ou sem um dos cônjuges, a lei diz
+     «sob pena de ineficácia», 11.º, n.º 1, e 12.º, n.º 1; sem um dos
+     inquilinos, o 11.º, n.º 4, não diz o efeito, e o guia não o inventa,
+     KAN-359), 13.º-A e 13.º-B (o assédio, os serviços essenciais),
      14.º e 14.º-A (a ação de despejo, o título para as rendas), 15.º a
      15.º-S (o procedimento especial de despejo, com o 15.º-LA, a garantia do
      Estado), na redação da Lei n.º 56/2023 (artigo 54.º, os efeitos a 1 de
@@ -279,7 +282,11 @@ export const GUIA = {
         ] },
         { p: 'Como a carta da dívida, a comunicação vai para todos os inquilinos ({artigo 11.º, n.º 4, do NRAU|nrau11}), ' +
           'para cada um dos cônjuges se a casa é a casa de morada de família ({artigo 12.º, n.º 1|nrau12}), e é ' +
-          'assinada por todos os senhorios ({artigo 11.º, n.º 1|nrau11}). Se falta um, a comunicação não vale contra ele.' },
+          'assinada por todos os senhorios ({artigo 11.º, n.º 1|nrau11}). Se falta a assinatura de um senhorio, ou a ' +
+          'comunicação a um dos cônjuges, a lei diz que a comunicação não produz efeitos ({artigo 11.º, n.º 1|nrau11}; ' +
+          '{artigo 12.º, n.º 1|nrau12}). Se falta um dos inquilinos, a lei não diz o efeito: o seguro é ' +
+          'não contares com ela. Nos dois casos, repete-a como deve ser, dentro do prazo para resolver ({artigo 1085.º, ' +
+          'n.º 2, do Código Civil|cc1085}).' },
         { p: 'A forma errada pode deitar a resolução abaixo e atrasar tudo. É o passo em que vale a pena ter um advogado ' +
           'ou um solicitador.' },
       ] },

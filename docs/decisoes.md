@@ -7218,3 +7218,6 @@ mesmas funções que a apresentação do Dinheiro.
 - A denúncia para habitação nos contratos antigos (KAN-358): a proteção dos 65 anos acaba com a transmissão
   por morte para um filho ou enteado feita depois do NRAU (26.º n.º 5; 28.º n.º 1 para os de antes do RAU). O
   aviso de cinco anos não ganha essa exceção.
+- A comunicação da resolução com falhas (KAN-359): sem um senhorio ou sem um cônjuge, a comunicação «não
+  produz efeitos» (11.º n.º 1; 12.º n.º 1); sem um dos inquilinos, a lei não diz o efeito, e o guia di-lo como
+  dúvida. Repete-se dentro do prazo do CC 1085.º n.º 2.
