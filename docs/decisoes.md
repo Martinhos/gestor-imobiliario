@@ -7311,3 +7311,6 @@ partilhes imóveis com ele» da ligação de partilha, que presumem o género (K
 - **KAN-348 · «Não exigível» na licença.** Reconhece-se /^não (é )?exigível/ no campo da licença do imóvel
   (contrato-pdf.js:ctPdfLicencaNaoExigivel), sem campo novo no imóvel. No não habitacional, a lei pede também a
   autorização prévia da câmara municipal (DL 160/2006, art. 5.º n.º 4), que vai na frase e nos Anexos.
+- **KAN-345 · os 10 % do fundo comum de reserva.** Contam-se sobre a parte do dono nas outras despesas do
+  condomínio, e não sobre a quota (DL 268/94, art. 4.º n.º 2). A nota do condomínio (dados.js:IRS_MAPA_NOTAS) e
+  o texto de reserva do imovel.js dizem-no.
