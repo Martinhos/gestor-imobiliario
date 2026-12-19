@@ -43,6 +43,7 @@ var AVISOS = [
           'A Política diz o que leva a cópia dos teus dados, e a janela de recusar os termos deixa descarregar as fotos e os documentos.',
           'As alterações aos termos avisam-se na app, no ecrã que pede que as aceites.',
           'A Política explica as datas do início: a da versão e a da última alteração.',
+          'Os Termos deixam de indicar a plataforma europeia de litígios em linha, que acabou.',
         ],
       },
     ],

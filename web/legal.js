@@ -178,8 +178,7 @@
     h('12. Lei aplicável e resolução de litígios') +
     p('Aplica-se a lei portuguesa. Em caso de litígio de consumo, podes recorrer a uma entidade de ' +
       'resolução alternativa de litígios de consumo, e também apresentar reclamação no <b>Livro de ' +
-      'Reclamações eletrónico</b> em livroreclamacoes.pt. Sendo consumidor, podes ainda usar a plataforma ' +
-      'europeia de resolução de litígios em linha.') +
+      'Reclamações eletrónico</b> em livroreclamacoes.pt.') +
     p('Sem prejuízo do foro que a lei atribua ao consumidor, é competente o foro da comarca do domicílio ' +
       'do prestador.');
 
