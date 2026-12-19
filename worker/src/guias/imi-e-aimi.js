@@ -40,8 +40,10 @@
      já estavam no programa mantêm os efeitos fiscais), 17.º (revoga o
      Decreto-Lei n.º 68/2019, que criou o programa) e 18.º, n.º 1 (desde 1 de
      setembro de 2026; KAN-444, lido a 2026-12-19);
-   - o Código do IRS: artigos 41.º (o IMI é gasto, o AIMI não) e 78.º (o
-     AIMI abate à coleta);
+   - o Código do IRS: artigos 41.º (o IMI é gasto, o AIMI não), 60.º (a
+     declaração entrega-se de abril a junho do ano seguinte: o AIMI de um
+     ano vai na declaração desse ano, KAN-427) e 78.º (o AIMI abate à
+     coleta);
    - a AT: a página «Imposto anual - IMI e AIMI», as perguntas frequentes
      das notas de cobrança do IMI e o Anexo F com as instruções (os gastos e o
      quadro 9).
@@ -394,7 +396,11 @@ export const GUIA = {
           'Se não englobas, até ao imposto calculado pela taxa especial para que a lei remete. A conta fá-la a AT, na ' +
             'liquidação do IRS.',
         ] },
-        { p: 'Declara-se no quadro 9 do Anexo F, no ano em que o AIMI foi liquidado: cada prédio que deu rendas, com o ' +
+        { p: 'Declara-se no quadro 9 do Anexo F da declaração do ano a que o AIMI respeita ({instruções do Anexo F da AT, ' +
+          'quadro 9|anexoF}): o AIMI de 2026, liquidado em junho e pago em setembro de 2026 ({artigos 135.º-G, n.º 4|cimi135g}, ' +
+          'e {135.º-H, n.º 1, do Código do IMI|cimi135h}), vai na declaração dos rendimentos de 2026, que entregas de abril ' +
+          'a junho de 2027 ({artigo 60.º, n.º 1, do Código do IRS|cirs60}).' },
+        { p: 'No quadro 9 escreves cada prédio que deu rendas, com o ' +
           'campo do quadro 4 onde ficou e o VPT; no campo 9101, o AIMI total da liquidação; no 9102, o valor tributável ' +
           'de todos os prédios sobre os quais incidiu. Os números tiram-se da demonstração de liquidação do AIMI ' +
           '({instruções do Anexo F da AT, quadro 9|anexoF}). As deduções à coleta são só para residentes em Portugal ' +
@@ -454,6 +460,7 @@ export const GUIA = {
     { id: 'dl159', nome: 'Diário da República, Decreto-Lei n.º 159/2006, de 8 de agosto: os prédios devolutos, versão consolidada', url: noArtigo(DL159, 'Artigo 2.º', 'Noção') },
     { id: 'cirs41', nome: 'Diário da República, Código do IRS, artigo 41.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 41.º', 'Deduções') },
     { id: 'cirs78', nome: 'Diário da República, Código do IRS, artigo 78.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 78.º', 'Deduções à coleta') },
+    { id: 'cirs60', nome: 'Diário da República, Código do IRS, artigo 60.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 60.º', 'Prazo de entrega da declaração') },
     { id: 'ptentrada', nome: 'Portal das Finanças, a entrada («Iniciar Sessão»), que abre a tua área pessoal', url: 'https://sitfiscal.portaldasfinancas.gov.pt/geral/dashboard' },
     { id: 'atimi', nome: 'AT, Apoio ao contribuinte: Imposto anual, IMI e AIMI (quem paga, as taxas e os prazos)', url: AT + 'apoio_ao_contribuinte/Cidadaos/Casa_e_propriedades/Imposto_anual/Paginas/default.aspx' },
     { id: 'atfaqimi', nome: 'AT, perguntas frequentes: IMI e AIMI, pagamentos, notas de cobrança', url: AT + 'apoio_contribuinte/questoes_frequentes/Pages/faqs-00255.aspx' },

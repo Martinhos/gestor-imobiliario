@@ -100,3 +100,18 @@ describe('KAN-440: o guia de comunicar o contrato dá o RSAA como isento do selo
     assert.ok(f && f.url.startsWith(DL97 + '#:~:text=Artigo%2014.%C2%BA'), f && f.url);
   });
 });
+
+describe('KAN-427: o AIMI declara-se na declaração do ano a que respeita, com o exemplo dos anos', () => {
+  test('a frase diz o ano da declaração, e não o da liquidação, com o exemplo de 2026', () => {
+    const irs = texto(parte(IMI, 'no-irs'));
+    assert.doesNotMatch(irs, /no ano em que o AIMI foi liquidado/);
+    assert.match(irs, /quadro 9 do Anexo F da declaração do ano a que o AIMI respeita/);
+    assert.match(irs, /o AIMI de 2026, liquidado em junho e pago em setembro de 2026[^"]*vai na declaração dos rendimentos de 2026, que entregas de abril a junho de 2027/);
+    assert.match(irs, /\|cimi135g\}[^"]*\|cimi135h\}[^"]*\{artigo 60\.º, n\.º 1, do Código do IRS\|cirs60\}/);
+  });
+
+  test('a fonte do artigo 60.º do Código do IRS existe e abre no artigo', () => {
+    const f = fonte(IMI, 'cirs60');
+    assert.ok(f && /#:~:text=Artigo%2060\.%C2%BA-,Prazo%20de%20entrega%20da%20declara%C3%A7%C3%A3o$/.test(f.url), f && f.url);
+  });
+});

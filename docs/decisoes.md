@@ -7206,3 +7206,6 @@ mesmas funções que a apresentação do Dinheiro.
   vigor, com um «confirma com a AT» sobre como a AT a aplica.
 - Guia «Comunicar o contrato» (KAN-440): a isenção do selo é do RSAA, pelo mesmo 14.º a) sobre o CIS 7.º n.º 1
   y), a mesma frase do guia dos quartos (KAN-430).
+- Quadro 9 (KAN-427, KAN-343): o AIMI declara-se no quadro 9 do Anexo F da declaração do ano em que foi
+  liquidado, que na regra é o ano a que respeita (o modelo do Anexo F; CIMI 135.º-G n.os 4 e 5, para a
+  liquidação tardia). O IMI vai com os outros gastos, e o AIMI abate ao imposto.
