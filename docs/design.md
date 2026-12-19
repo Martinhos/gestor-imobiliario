@@ -4245,6 +4245,13 @@ A matriz tem uma frase sua, e não depende do registo predial (DL 160/2006, art.
 ainda não se escreve: «Omisso» no campo da matriz chegaria à Declaração do IRS
 como artigo (KAN-561).
 
+Uma licença «Não exigível» (um edifício anterior ao RGEU, de 1951;
+contrato-pdf.js:ctPdfLicencaNaoExigivel) sai na frase que a lei aceita (art. 5.º
+n.º 2), com o documento da data de construção nos Anexos; no não habitacional,
+também a autorização prévia da câmara municipal (art. 5.º n.º 4). Os avisos da
+folha dizem o que a lei pede, com o artigo, mas não impedem o PDF: a licença, a
+matriz, o certificado energético e o CC, o NIF e a morada das partes.
+
 O quadro 6E (o subarrendamento isento, KAN-461) tem o seu cartão
 (fisco-quadros.js:fisco6ECard), na ordem do impresso, entre o 6D e o 6F, dentro
 do fiscoIsentosCard. O código por conhecer leva o badge amber.

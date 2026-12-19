@@ -7308,3 +7308,6 @@ partilhes imóveis com ele» da ligação de partilha, que presumem o género (K
   omisso não se escreve sozinha no PDF: «Omisso» chegaria ao quadro 4.1 e ao CSV como artigo, e a falta «artigo
   matricial» deixava de aparecer. Sem matriz, o aviso diz que a lei a pede «ou a declaração de o prédio se
   encontrar omisso». Fica para o KAN-561.
+- **KAN-348 · «Não exigível» na licença.** Reconhece-se /^não (é )?exigível/ no campo da licença do imóvel
+  (contrato-pdf.js:ctPdfLicencaNaoExigivel), sem campo novo no imóvel. No não habitacional, a lei pede também a
+  autorização prévia da câmara municipal (DL 160/2006, art. 5.º n.º 4), que vai na frase e nos Anexos.
