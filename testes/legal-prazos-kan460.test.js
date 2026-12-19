@@ -43,7 +43,7 @@ describe('KAN-460 · não habitacional nos cinco primeiros anos (CC art. 1110.º
     r = noDia('2026-11-15', { start: '2025-01-01', end: '2026-12-31' }, NH);
     const fim = tipo(r.pz, 'fim');
     assert.ok(fim, 'o fim do prazo entra a 60 dias');
-    assert.match(fim.sub, /Nos cinco primeiros anos do contrato, até 31\/12\/2029, o senhorio não se pode opor à renovação \(Código Civil, art\. 1110\.º n\.º 4\): a 31\/12\/2026 o contrato renova-se\./);
+    assert.match(fim.sub, /Nos cinco primeiros anos do contrato, até 31\/12\/2029, o senhorio não se pode opor à renovação, salvo cláusula no contrato \(Código Civil, art\. 1110\.º n\.º 4\): a 31\/12\/2026 o contrato renova-se, salvo se o inquilino se opuser\./);
     assert.doesNotMatch(fim.sub, /Sem oposição/);
   });
 
@@ -55,6 +55,11 @@ describe('KAN-460 · não habitacional nos cinco primeiros anos (CC art. 1110.º
     const topo = app.ctTopoDaFicha(c, app.db.properties[0], pz);
     assert.match(topo, /<p class="small ct-op">Nos cinco primeiros anos do contrato, até 31\/12\/2029/);
     assert.doesNotMatch(topo, /tem de chegar até/);
+  });
+
+  test('correção do verificador: a frase ressalva a cláusula no contrato (art. 1110.º n.º 1) e a oposição do inquilino', () => {
+    const { app, c } = noDia('2026-08-20', { start: '2025-01-01', end: '2026-12-31' }, NH);
+    assert.equal(app.ctFraseDoPrazo(c), '2 anos. Nos cinco primeiros anos do contrato, até 31/12/2029, o senhorio não se pode opor à renovação, salvo cláusula no contrato (Código Civil, art. 1110.º n.º 4): a 31/12/2026 o contrato renova-se, salvo se o inquilino se opuser.');
   });
 
   test('controlo: com o termo depois dos cinco anos, a oposição volta com o «tem de chegar até»', () => {
