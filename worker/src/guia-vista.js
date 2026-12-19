@@ -798,11 +798,16 @@ const GUIA = [
           'Regime do Arrendamento Urbano|nrau36}, enquanto o contrato durar. Não são todos os contratos antigos: só os que ficaram ' +
           'nesse regime. Identificam-se no quadro 6H ({artigo 46.º-A do Estatuto dos Benefícios Fiscais|ebf46a}).',
       ] },
-      // N151 (2026-11-23): os benefícios fiscais caem com dívidas por regularizar (EBF, artigo 14.º)
+      // N151 (2026-11-23): os benefícios fiscais caem com dívidas por regularizar (EBF, artigo 14.º). KAN-433
+      // (2026-12-19): o momento é o do n.º 7: a dívida do fim do ano que se mantém no fim do prazo da audição da
+      // liquidação do IRS (alínea a)) e, na Segurança Social, a situação na consulta (alínea d))
       { p: 'Os benefícios fiscais — as isenções, a taxa de 10 % das rendas moderadas e os dos quadros 6A a 6C, ' +
-        'que vês na parte 3 — só valem num ano se, no fim dele, não tiveres dívidas por regularizar às Finanças nem ' +
-        'à Segurança Social: impostos ou contribuições por pagar, sem reclamação, impugnação ou oposição com ' +
-        'garantia ({artigo 14.º, n.os 5 a 7, do Estatuto dos Benefícios Fiscais|ebf14}).' },
+        'que vês na parte 3 — só valem num ano em que não tiveres dívidas por regularizar às Finanças nem à Segurança ' +
+        'Social, contadas assim: os impostos por pagar no fim do ano que continuem por pagar quando acaba o prazo para ' +
+        'te pronunciares sobre a liquidação do IRS desse ano, e as contribuições à Segurança Social por regularizar ' +
+        'quando a tua situação é consultada. Contam as dívidas sem reclamação, impugnação ou ' +
+        'oposição com garantia ({artigo 14.º, n.os 5 a 7, do Estatuto dos Benefícios Fiscais|ebf14}). Se pagares o ' +
+        'imposto em dívida até ao fim desse prazo, não perdes o benefício.' },
     ] },
     { grupo: 'Os contratos longos', blocos: [
       { p: 'Num contrato de arrendamento para habitação permanente, a taxa autónoma baixa quanto mais longo for o ' +

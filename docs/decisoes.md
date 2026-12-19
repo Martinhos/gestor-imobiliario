@@ -7115,3 +7115,6 @@ continua a perguntar, porque pode ter entrado em dezembro (N146).
   recebidas em 2026, em meses», até 24. Um contrato que começa em 2027 aceita as rendas adiantadas recebidas em 2026
   (Código Civil, arts. 1075.º n.º 2 e 1076.º n.º 1), com a taxa do período inicial; sem elas, pede-as no campo dos meses.
   A caução fica de fora da conta, e o guia diz que, para a AT, é renda do ano em que se recebe (OC 20256, ponto 4).
+- **As dívidas que fazem perder um benefício contam no momento do EBF, art. 14.º, n.º 7** (KAN-433): os impostos do fim
+  do ano que continuam por pagar no fim do prazo da audição da liquidação do IRS; a Segurança Social, na consulta. Pagar
+  a tempo guarda o benefício.
