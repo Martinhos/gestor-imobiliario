@@ -1097,7 +1097,7 @@ CW.refuseTerms = function () {
       'Imóveis, contratos, movimentos, pessoas, ligações a outros utilizadores e os pedidos de ajuda que nos escreveste. ' +
       'Não há volta atrás.</div>' +
       '<div class="hint">Se quiseres ficar com os teus registos, guarda primeiro uma cópia. As fotos e os documentos não ' +
-      'vão na cópia: para os guardares, aceita, guarda-os um a um onde os adicionaste e apaga depois a conta em ' +
+      'vão na cópia: para os guardares, aceita, descarrega-os um a um no «Descarregar» de cada um e apaga depois a conta em ' +
       'Definições → Segurança.</div>' +
       '<div class="def-botoes"><button type="button" class="btn" data-toca="nada" data-click="CW.copiaNosTermos()">' + ic('down', 18) + ' Guardar uma cópia</button></div>' +
       '<label><span class="rotulo-txt">Escreve <b>APAGAR</b> para confirmar</span> <span class="req">*</span><input id="cw_ref_c" placeholder="APAGAR" autocomplete="off" class="u-tt-uppercase"></label>' +

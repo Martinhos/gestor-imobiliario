@@ -352,8 +352,10 @@
     h('8. Os teus direitos') +
     p('Podes pedir <b>acesso</b> aos teus dados, <b>retificação</b>, <b>apagamento</b>, <b>limitação</b> ' +
       'do tratamento, <b>portabilidade</b> e <b>oposição</b>, e retirar consentimentos a qualquer momento. ' +
-      'Na prática, a aplicação já te dá dois destes diretamente: podes exportar tudo em ' +
-      '<b>Definições → Importar e cópias</b> e apagar a conta em <b>Definições → Segurança</b>. A autorização ' +
+      'Na prática, a aplicação já te dá dois destes diretamente: em <b>Definições → Importar e cópias</b> ' +
+      'guardas num ficheiro os imóveis, os contratos, as pessoas, os movimentos e as definições, e as fotos e os ' +
+      'documentos que adicionaste descarregam-se um a um, no «Descarregar» de cada um; e apagas a conta em ' +
+      '<b>Definições → Segurança</b>. A autorização ' +
       'à equipa para ver a tua conta está no pedido em que a deste, em <b>Ajuda e sugestões</b>, onde a removes ' +
       'quando quiseres, e quem a viu está na mesma página.') +
     p('Para os restantes, escreve para ' + EMAIL + '. Se entenderes que os teus dados não estão a ser ' +

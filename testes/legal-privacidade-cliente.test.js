@@ -3,12 +3,16 @@
 // dados antes disso», e o ecrã tapava as Definições, onde está a cópia. O
 // ecrã e a janela da recusa têm o «Guardar uma cópia», que faz a mesma cópia
 // das Definições (só com o que é meu) e, num aparelho que ainda não leu a
-// conta, lê-a primeiro.
+// conta, lê-a primeiro. E a Política diz o que a cópia leva, e como se
+// levam as fotos e os documentos, que não vão nela (KAN-363): dizia «podes
+// exportar tudo».
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { carregarTudo } from './arnes.js';
 import { janelasFalsas } from './lib/dom.js';
+import { readFileSync } from 'node:fs';
+import '../web/legal.js';
 
 /* A app inteira com a nuvem por cima, sem rede, com uma sessão, e o que o
    ecrã dos termos acrescenta ao body guardado.
@@ -72,5 +76,30 @@ describe('o «Guardar uma cópia» no ecrã dos termos (KAN-434)', () => {
     await depois();
     assert.equal(guardou, 0);
     assert.match(erro.textContent, /Ainda não deu para ler a tua conta/);
+  });
+});
+
+describe('a Política diz o que a cópia leva (KAN-363)', () => {
+  const P = globalThis.LEGAL.privacidade;
+  test('não promete «exportar tudo»: diz o que vai no ficheiro e como se levam os anexos', () => {
+    assert.doesNotMatch(P, /exportar tudo/);
+    assert.match(P, /guardas num ficheiro os imóveis, os contratos, as pessoas, os movimentos e as definições/);
+    assert.match(P, /as fotos e os documentos que adicionaste descarregam-se um a um, no «Descarregar» de cada um/);
+  });
+
+  test('o que a Política diz bate com o que a cópia e os anexos fazem', () => {
+    const def = readFileSync(new URL('../web/app/definicoes.js', import.meta.url), 'utf8');
+    assert.match(def, /imóveis, contratos, pessoas, movimentos e definições\. Fotos e documentos não vão na cópia/);
+    const anexos = readFileSync(new URL('../web/app/anexos.js', import.meta.url), 'utf8');
+    assert.match(anexos, /data-click="downloadMeta\([^"]*\)">Descarregar</, 'cada documento tem o «Descarregar»');
+    assert.match(anexos, /data-click="fotoDescarregar\(\)">Descarregar</, 'e cada foto');
+  });
+
+  test('a janela da recusa diz como levar as fotos antes de apagar', async () => {
+    const { a } = comTermos();
+    const abertas = janelasFalsas(a);
+    a.CW.refuseTerms();
+    await depois();
+    assert.match(abertas[0].b, /As fotos e os documentos não vão na cópia: para os guardares, aceita, descarrega-os um a um/);
   });
 });

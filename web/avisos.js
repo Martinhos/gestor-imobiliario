@@ -40,6 +40,7 @@ var AVISOS = [
           'Apagar a conta apaga também os pedidos de ajuda que nos escreveste.',
           'A Política diz quanto tempo ficam as cópias de segurança: 14 dias as diárias, 12 meses as mensais.',
           'O ecrã dos termos novos tem «Guardar uma cópia», para levares os teus dados antes de decidires.',
+          'A Política diz o que leva a cópia dos teus dados, e a janela de recusar os termos deixa descarregar as fotos e os documentos.',
         ],
       },
     ],

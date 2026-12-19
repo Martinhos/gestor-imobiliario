@@ -7172,3 +7172,5 @@ mesmas funções que a apresentação do Dinheiro.
   passa a contar meses do calendário (salvaguarda.js:aPodar, KAN-437).
 - O ecrã dos termos tem «Guardar uma cópia» e «O que muda»
   (ajuda.js:copiaNosTermos, legal.js:MUDA; KAN-434, KAN-338).
+- A cópia não leva fotos nem documentos: descarregam-se um a um, e a
+  Política di-lo (KAN-363). Um «Descarregar tudo» em zip fica por decidir.
