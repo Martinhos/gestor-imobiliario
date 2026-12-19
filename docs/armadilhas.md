@@ -1129,6 +1129,11 @@ o simulador põe o fino sozinho (semQuebrasNosNumeros).
 ## Um código de lei citado fora da ligação faz falhar o guia-ligacoes
 Um código de lei citado fora da ligação («o Código do Imposto do Selo isenta…») faz falhar o guia-ligacoes.test.js
 (referência sem ligação): o nome do código vai dentro da `{…|id}`.
+## Um vm devolve arrays de outro reino
+Um teste que corre as funções da nuvem num `vm` recebe arrays de outro reino:
+`assert.deepEqual(app.f(), [1, 2])` falha mesmo com os mesmos valores.
+Espalha primeiro: `assert.deepEqual([...app.f()], [1, 2])`.
+
 ### Mudar o texto da Política ou dos Termos
 O testes/legal-privacidade-datas.test.js falha quando o texto muda: sobe a
 ALTERADA (só a Política, sem nova aceitação) ou a VERSION (os dois lados,

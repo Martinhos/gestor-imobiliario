@@ -73,7 +73,7 @@ describe('o contrato, em texto', () => {
 
   test('partilha.js tem os cartões da partilha, e a página do separador vive em colaboradores.js', () => {
     const s = le('web/cloud/partilha.js'), c = le('web/cloud/colaboradores.js');
-    for (const t of ['A minha ligação de partilha', 'Pedidos de partilha', 'Como dou acesso a um gestor sem o tornar comproprietário?']) {
+    for (const t of ['A minha ligação de partilha', 'Pedidos de partilha', 'Como dou acesso a quem me ajuda a gerir, sem entrar nas quotas?']) {
       assert.ok(s.includes(t), 'texto: ' + t);
     }
     for (const t of ['Convidar colaborador', 'Quem colabora', 'Onde colaboras', 'Convites por usar', '>Cargos<', 'Escolher pelo grupo',
@@ -360,7 +360,7 @@ describe('as ações da nuvem falam com a API do contrato', () => {
     await espera();
     assert.deepEqual(esp.api.map((x) => x.method + ' ' + x.path),
       ['POST /api/share-requests/p1/accept', 'POST /api/share-requests/p1/reject', 'DELETE /api/share-requests/p2']);
-    assert.match(esp.toasts[0], /^Partilha aceite: passas a comproprietário de T2 Porto, de Ana\./);
+    assert.match(esp.toasts[0], /^Partilha aceite: passas a ver e a gerir T2 Porto, de Ana\./);
   });
 
   test('aceitar convite: POST /api/convite/:token/aceitar e o modal «Agora colaboras com…»', async () => {

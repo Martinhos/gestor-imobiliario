@@ -1365,7 +1365,7 @@ function modalLigar(token, prev) {
     : '<div class="hint">Ainda não tens imóveis para partilhar — cria um primeiro e volta a abrir a ligação.</div>';
   openModal('Pedido de partilha',
     '<div class="cv"><p class="disp cv-tit">' + dono + ' pede que partilhes imóveis com ele.</p>' +
-    '<p class="small">' + dono + ' passa a comproprietário dos imóveis que escolheres — vê contratos, movimentos e pessoas desses imóveis. Cada pedido fica à espera que ele aceite.</p>' +
+    '<p class="small">' + dono + ' passa a ver e a gerir os imóveis que escolheres: contratos, movimentos e pessoas. Cada pedido fica à espera que ele aceite.</p>' +
     '<div class="form">' + caixas + '</div>' +
     entrasComo() + '</div>',
     '<button class="btn" data-toca="camada" data-click="CW.chegadaDepois(\'ligar\')">Agora não</button>' +
@@ -1391,8 +1391,8 @@ function modalGrupo(token, prev) {
     (membros ? ' (' + membros + (membros === 1 ? ' pessoa' : ' pessoas') + ')' : '') + '.</p>' +
     (casas ? '<p class="lbl">Imóveis no grupo</p>' + casas
       : '<p class="small">O grupo ainda não tem imóveis — os que os membros adicionarem passam a ser partilhados contigo.</p>') +
-    '<p class="small">Ao pedires para entrar, <b>' + dono + '</b> tem de aceitar. Depois passas a comproprietário ' +
-    (casas ? 'destes imóveis' : 'dos imóveis do grupo') + ' — vês contratos, movimentos e pessoas. ' +
+    '<p class="small">Ao pedires para entrar, <b>' + dono + '</b> tem de aceitar. Depois passas a ver e a gerir ' +
+    (casas ? 'estes imóveis' : 'os imóveis do grupo') + ': contratos, movimentos e pessoas. ' +
     'Os imóveis que adicionares ao grupo ficam partilhados com todos os membros. Podes sair quando quiseres, em Casas → Grupos. ' +
     'Quem criou cada imóvel passa a ver o teu perfil (NIF, Cartão de Cidadão e morada fiscal), que entra nos contratos.</p>' +
     entrasComo() + '</div>',

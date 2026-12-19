@@ -274,7 +274,7 @@ describe('os pedidos de grupo e os lotes no sino', () => {
     const l = cru(app.notifPedidos());
     assert.equal(l.length, 2, 'o de partilha e o de grupo');
     assert.deepEqual(l[1], { id: 'grupo:G2:ZE', tipo: 'grupo', gid: 'G2', uid: 'ZE',
-      titulo: 'Zé quer entrar no grupo «Família»', sub: 'Se aceitares, passa a comproprietário dos imóveis do grupo.' });
+      titulo: 'Zé quer entrar no grupo «Família»', sub: 'Se aceitares, essa pessoa passa a ver e a gerir os imóveis do grupo.' });
     assert.equal(app.notifConta(), 2);
     let corpo = '';
     app.openModal = (t, b) => { corpo = b; };

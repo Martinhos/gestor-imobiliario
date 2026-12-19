@@ -270,7 +270,7 @@ CW.grupoCancelarPedido = function (gid) {
 function corpoDoGrupo(g) {
   var eu = meuId(), dono = !!g._meu, gid = jsq(g.id);
   var intro = '<div class="hint u-fs-14px">' + (dono ? 'Grupo <b>teu</b>' : 'Grupo de <b>' + esc(g._donoNome || '') + '</b>') +
-    '. Quem está nele é comproprietário de todos os imóveis do grupo — vê e edita contratos, movimentos e pessoas. Cada membro adiciona ao grupo imóveis seus.</div>';
+    '. Quem está nele vê e gere todos os imóveis do grupo: contratos, movimentos e pessoas. Cada membro adiciona ao grupo imóveis seus.</div>';
   // pedidosParaEntrar já não devolve nada a quem não é dono; o «dono &&» diz a regra aqui também
   var pedidos = dono ? pedidosParaEntrar(g.id) : [];
   var pedidosHtml = !pedidos.length ? '' :
@@ -285,7 +285,7 @@ function corpoDoGrupo(g) {
         '<button class="btn primary sm" data-toca="dados" data-click="CW.grupoAceitarPedido(\'' + gid + '\',\'' + jsq(p.userId) + '\')">Aceitar</button>' +
         '<button class="btn sm" data-toca="dados" data-click="CW.grupoRecusarPedido(\'' + gid + '\',\'' + jsq(p.userId) + '\')">Recusar</button></div></div>';
     }).join('') + '</div>' +
-    '<div class="hint u-mt-6px">Se aceitares, passa a comproprietário dos imóveis do grupo — vê e edita contratos, movimentos e pessoas.</div></div>';
+    '<div class="hint u-mt-6px">Se aceitares, essa pessoa passa a ver e a gerir os imóveis do grupo: contratos, movimentos e pessoas.</div></div>';
   var membros = (g._membros || []).map(function (m) {
     var nome = m.name || nomeUtilizador(m.id);
     return '<div class="card u-p-11px-13px u-d-flex u-ai-center u-g-10px">' +
@@ -327,7 +327,8 @@ function corpoDoGrupo(g) {
           '<button class="btn sm" data-toca="dados" data-click="CW.grupoLigacaoRodar(\'' + gid + '\')">Rodar</button>' +
           '<button class="btn sm danger" data-toca="dados" data-click="CW.grupoLigacaoDesativar(\'' + gid + '\')">Desativar</button></div>'
         : '<div class="toolbar"><button class="btn primary sm" data-toca="dados" data-click="CW.grupoLigacaoCriar(\'' + gid + '\')">' + ic('plus', 14) + ' Criar ligação</button></div>') +
-      '<div class="hint u-mt-8px">Quem a abrir pede para entrar, e só entra quando aceitares — os pedidos aparecem em cima. Vale 7 dias e serve para várias pessoas; podes rodá-la ou desativá-la quando quiseres.</div></div>';
+      '<div class="hint u-mt-8px">Quem a abrir pede para entrar, e só entra quando aceitares — os pedidos aparecem em cima. Vale 7 dias e serve para várias pessoas; podes rodá-la ou desativá-la quando quiseres.</div>' +
+      '<div class="hint u-mt-6px">' + FRASE_QUEM_CONVIDAR + '</div></div>';
   }
   return '<div class="form">' + intro + pedidosHtml +
     '<div><div class="flabel">Membros</div><div class="list u-g-7px">' + membros + '</div>' + sair + '</div>' +
@@ -411,7 +412,7 @@ CW.grupoImoveis = function (id) {
   var meus = imoveisMeus();
   if (!meus.length) return toast('Ainda não tens imóveis teus para adicionar ao grupo.');
   var body = '<div class="form">' +
-    '<div class="hint">Os imóveis marcados ficam partilhados com todos os membros de <b>«' + esc(g.name) + '»</b> — passam a comproprietários: veem e editam contratos, movimentos e pessoas. Desmarcar remove-os do grupo.</div>' +
+    '<div class="hint">Os imóveis marcados ficam partilhados com todos os membros de <b>«' + esc(g.name) + '»</b>: todos passam a ver e a gerir os contratos, os movimentos e as pessoas deles. Desmarcar remove-os do grupo.</div>' +
     '<div class="list u-g-7px">' + meus.map(function (p) {
       return '<label class="check"><input type="checkbox" id="cwg_h_' + p.id + '"' + ((g.ids || []).indexOf(p.id) > -1 ? ' checked' : '') + '>' +
         '<span class="u-minw-0"><b>' + esc(p.name || 'Sem nome') + '</b>' + (p.address ? ' <span class="small">' + esc(p.address) + '</span>' : '') + '</span></label>';
@@ -542,7 +543,7 @@ function ligacaoDoGrupoNova(id, msg) {
       toast(msg);
       ligacaoModal('Ligação do grupo', r.url || '',
         'Vale 7 dias e serve para várias pessoas. Quem a abrir entra (ou cria conta) e pede para entrar no grupo <b>«' + esc(nome) +
-        '»</b>; quando aceitares, passa a comproprietário dos imóveis dele. Podes rodá-la ou desativá-la quando quiseres.');
+        '»</b>; quando aceitares, passa a ver e a gerir os imóveis dele. Podes rodá-la ou desativá-la quando quiseres. ' + FRASE_QUEM_CONVIDAR);
       return aposAcaoNoGrupo(id);
     })
     .catch(function (e) { toast(e.message, { ms: 6000 }); });
@@ -670,7 +671,7 @@ function explicarGrupoDosOutros(g, outras) {
   var quem = donos.length === 1 && donos[0] ? esc(donos[0]) : 'quem é dono deles';
   openModal(outras.length === 1 ? 'Este imóvel não é teu' : 'Estes imóveis não são teus',
     '<div class="form"><div class="hint u-fs-14px">' + frases.join(' ') + '</div>' +
-    '<div class="hint">Num grupo partilhado cada pessoa só adiciona imóveis seus: quem entra fica comproprietário deles, por isso só o dono de um imóvel o pode adicionar ao grupo. Partilhado agora, o grupo <b>«' + esc(g.name || 'Sem nome') + '»</b> ficava vazio.</div>' +
+    '<div class="hint">Num grupo partilhado cada pessoa só adiciona imóveis seus: quem entra passa a vê-los e a geri-los, por isso só o dono de um imóvel o pode adicionar ao grupo. Partilhado agora, o grupo <b>«' + esc(g.name || 'Sem nome') + '»</b> ficava vazio.</div>' +
     '<div class="hint">Junta-lhe um imóvel teu em «Editar o grupo» e volta a tocar em «Partilhar» — ' + (outras.length === 1 ? 'esse fica' : 'esses ficam') + ' de fora. Ou pede a ' + quem + ' que crie o grupo partilhado e te convide.</div></div>',
     rodapeDeGrupoPorPartilhar(g.id));
 }
@@ -705,9 +706,9 @@ CW.grupoPartilhar = function (id) {
   if (_aPartilhar[id]) return toast('Já estou a partilhar este grupo — a ligação aparece num instante.');
   var nomesFora = nomesDeCasas(fora);
   confirmModal('Partilhar este grupo',
-    'O grupo <b>«' + esc(nome) + '»</b> passa a partilhado: quem pedir para entrar pela ligação, e tu aceitares, fica comproprietário dos imóveis dele — vê e edita contratos, movimentos e pessoas — e pode adicionar ao grupo imóveis seus. ' +
+    'O grupo <b>«' + esc(nome) + '»</b> passa a partilhado: quem pedir para entrar pela ligação, e tu aceitares, passa a ver e a gerir os imóveis dele (contratos, movimentos e pessoas) e pode adicionar ao grupo imóveis seus. ' +
     (fora.length ? 'Só os imóveis teus entram: <b>' + esc(nomesFora) + '</b> ' + (fora.length === 1 ? 'sai' : 'saem') + ' do grupo. ' : '') +
-    'Um grupo partilhado não volta a ser privado.',
+    'Um grupo partilhado não volta a ser privado. ' + FRASE_QUEM_CONVIDAR,
     function () { partilharGrupoDeUmaVez(id, nome, minhas, fora, nomesFora); });
 };
 
@@ -736,7 +737,7 @@ function partilharGrupoDeUmaVez(id, nome, minhas, fora, nomesFora) {
   _aPartilhar[id] = true;
   closeAllModals();   // a janela do grupo privado, se estava aberta: o Guardar dela escrevia por cima das marcas
   var hint = 'Vale 7 dias e serve para várias pessoas. Quem a abrir entra (ou cria conta) e pede para entrar no grupo <b>«' + esc(nome) +
-    '»</b>; quando aceitares, passa a comproprietário dos imóveis dele. Podes rodá-la ou desativá-la quando quiseres, na janela do grupo.';
+    '»</b>; quando aceitares, passa a ver e a gerir os imóveis dele. Podes rodá-la ou desativá-la quando quiseres, na janela do grupo. ' + FRASE_QUEM_CONVIDAR;
   var L = openModal('Ligação do grupo',
     '<div class="form" aria-busy="true"><input id="cw_lig_url" class="u-ff-monospace u-fs-12p5px u-c-v-muted" readonly value="A criar a ligação…" aria-label="Ligação do grupo">' +
     '<div class="hint">A partilhar o grupo <b>«' + esc(nome) + '»</b> e a criar a ligação para enviares. Demora só um instante.</div></div>',
@@ -790,7 +791,7 @@ function desfechoDoGrupo(r, prev) {
   if (r.pedido) {
     openModal('Pedido enviado',
       '<div class="form"><div class="hint u-fs-14px">' + (r.jaPedido ? 'Já tinhas pedido' : 'Pediste') + ' para entrar no grupo <b>«' + esc(nome) + '»</b>. ' +
-      '<b>' + esc(dono || 'O dono do grupo') + '</b> tem de aceitar: quando aceitar, os imóveis do grupo aparecem-te e passas a comproprietário deles.</div>' +
+      '<b>' + esc(dono || 'O dono do grupo') + '</b> tem de aceitar: quando aceitar, os imóveis do grupo aparecem-te e passas a vê-los e a geri-los.</div>' +
       '<div class="hint">Vês o pedido, e podes cancelá-lo, em Casas → Grupos.</div></div>',
       '<button class="btn primary" data-toca="camada" data-click="closeModal()">Fechar</button>');
     return;
@@ -798,7 +799,7 @@ function desfechoDoGrupo(r, prev) {
   var casas = nomesDeCasas(r.houses || prev.houses || []);
   openModal((r.jaEstava ? 'Já estás' : 'Agora estás') + ' no grupo «' + nome + '»',
     '<div class="form"><div class="hint u-fs-14px">Grupo de <b>' + esc(dono) + '</b>. ' +
-    (casas ? 'Tens <b>' + esc(casas) + '</b> em compropriedade: vês e editas contratos, movimentos e pessoas.'
+    (casas ? 'Vês e geres <b>' + esc(casas) + '</b>: contratos, movimentos e pessoas.'
       : 'O grupo ainda não tem imóveis — os que os membros adicionarem passam a ser partilhados contigo.') + '</div>' +
     '<div class="hint">Podes adicionar ao grupo imóveis teus e sair quando quiseres, em Casas → Grupos.</div></div>',
     '<button class="btn primary" data-toca="ecra" data-click="closeAllModals();go(\'properties\')">Ver os imóveis</button>');
@@ -878,7 +879,7 @@ function cartaoDoGrupoPartilhado(g) {
   var pedidos = dono ? pedidosParaEntrar(g.id).map(function (p) {
     var nome = p.name || nomeUtilizador(p.userId);
     return '<div class="grp-parte grp-pedido"><p><b>' + esc(nome) + '</b> quer entrar</p>' +
-      '<p class="small">Se aceitares, passa a comproprietário dos imóveis do grupo.</p>' +
+      '<p class="small">Se aceitares, essa pessoa passa a ver e a gerir os imóveis do grupo.</p>' +
       '<div class="grp-acoes" data-sel-inerte><button type="button" class="btn sm primary" data-toca="dados" data-click="' + sem + 'CW.grupoAceitarPedido(\'' + gid + '\',\'' + jsq(p.userId) + '\')">Aceitar</button>' +
       '<button type="button" class="btn sm" data-toca="dados" data-click="' + sem + 'CW.grupoRecusarPedido(\'' + gid + '\',\'' + jsq(p.userId) + '\')">Recusar</button></div></div>';
   }).join('') : '';

@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 132,
+    data: '2026-12-19',
+    titulo: 'A partilha e quem é dono',
+    seccoes: [
+      {
+        titulo: 'Partilha',
+        afeta: ['colaboradores'],
+        itens: [
+          'A partilha diz agora o que a app faz: quem aceita um convite passa a ver e a gerir os imóveis, e cada convite lembra quem convidar como dono e quem convidar como colaborador.',
+        ],
+      },
+    ],
+  },
+  {
     v: 131,
     data: '2026-12-19',
     titulo: 'A Declaração do IRS e a lei',

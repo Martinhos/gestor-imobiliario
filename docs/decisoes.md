@@ -268,6 +268,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-19 · Privacidade, Termos e retenção: o servidor exige os Termos, e a versão sobe (KAN-458, 438, 439, 437, 434, 363, 364, 340, 435, 436, 338)
 - 2026-12-19 · Os outros guias e a lei de hoje (KAN-444, 440, 427, 343, 429, 432, 358, 359, 446, 426, 419, 354)
 - 2026-12-19 · A Declaração do IRS e a lei de hoje (KAN-461, 445, 339, 342, 366, 423, 424, 425, 431, 356, 357)
+- 2026-12-19 · A partilha não diz quem é dono (KAN-422)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7268,3 +7269,15 @@ mesmas funções que a apresentação do Dinheiro.
   da folha. E uma nota dentro do item lê-se igual no ecrã, no service worker e em qualquer cópia, sem mecanismo
   novo. Se um dia se quiser o selo «superada» à parte, a nota já tem o formato para ser lida por um regex
   (`/\(Nota de \d{4}-\d{2}-\d{2}: superada na versão (\d+)/`).
+
+## 2026-12-19 · A partilha não diz quem é dono (KAN-422)
+
+A auditoria de Legalidade (LP-01) mostrou que a app afirmava, como efeito legal, que aceitar um convite dá a
+compropriedade e que sair da app a tira; a compropriedade vem do título (CC arts. 1316.º, 875.º e 1403.º), e o
+IRS segue as quotas do título (CIRS art. 19.º). O Martinho decidiu «Só as frases»: as frases passam a dizer o
+que a app faz, e junto de cada convite há uma linha a dizer quem convidar. A partilha, as quotas, a D6 («quem
+sai da app também sai da casa») e a Declaração não mudam: nada de «Continuas dono?» nem de mexer no
+redistribuirQuotas. Revê a forma da decisão de 2026-10-28 («És comproprietário de…» → «Tens … em
+compropriedade»): a forma sem género passa a ser «Vês e geres …», porque «em compropriedade» também afirma um
+efeito que a app não dá. Ficam por fazer, de outros cartões, o «à espera que ele aceite» e o «pede que
+partilhes imóveis com ele» da ligação de partilha, que presumem o género (KAN-393).

@@ -7424,7 +7424,7 @@ convites, a última importação.
 
 ## Grupos partilhados
 Um grupo de imóveis partilha-se como grupo, e não casa a casa: quem está no
-grupo é comproprietário de todas as casas dele (menos as de que saiu — ver
+grupo vê e gere todas as casas dele (menos as de que saiu — ver
 «Sair de um imóvel» abaixo), com o que isso já significa
 numa casa partilhada por ligação — vê e edita contratos, movimentos e
 pessoas, entra nas quotas e nas propostas (worker/src/lib/acesso.js:participantsOf,
@@ -11266,6 +11266,20 @@ web/cloud/grupos.js:desfechoDoGrupo), «Reativar o contrato de X?»
 também o futuro do conjuntivo (puserem, puserdes, pusermos). E não se
 presume o género de quem lê: «convida-te para ajudar a gerir 2 imóveis»
 (entrada.js:modalConvite).
+
+A partilha diz o que a app faz, e não quem é dono. Aceitar um convite,
+entrar num grupo, sair de um imóvel ou apagar a conta não dá nem tira a
+propriedade, que vem da escritura ou da herança. As frases dizem o efeito na
+app: «passas a ver e a gerir estes imóveis» (entrada.js:modalLigar), «passa
+a ver e a gerir os imóveis do grupo» (definicoes.js:vGrupos), «a tua
+Declaração do IRS na app» (cloud/selecao-listas.js:selLSaidaFrase). Nunca
+«passas a comproprietário», «ficas com a compropriedade», «deixou de ser
+dono» nem «foste dono». «Comproprietários» continua a ser o nome das outras
+contas de uma casa (as quotas a confirmar, passar o controlo). Junto de cada
+convite para dono vai a linha de quem convidar
+(cloud/partilha.js:FRASE_QUEM_CONVIDAR): «Convida só quem é dono pela
+escritura ou pela herança; para ajudar a gerir, convida como colaborador.» O
+testes/legal-partilha.test.js confere as duas coisas.
 
 Uma contagem diz-se no singular ou no plural, nunca com «(s)»: «Vai junto 1
 contrato.», «Vão junto 2 contratos e 5 movimentos.»

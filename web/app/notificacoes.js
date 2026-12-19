@@ -61,7 +61,7 @@ function notifPedidos(){
   const st=window.CW&&CW.state;
   const partilha=((st&&st.shareRequests&&st.shareRequests.incoming)||[]).map(r=>({id:r.id,
     titulo:(r.fromName||'Alguém')+' quer partilhar '+(r.houseName||'um imóvel')+' contigo',
-    sub:'Aceitar torna-te comproprietário — vês contratos, movimentos e pessoas desse imóvel. Quem criou o imóvel passa a ver o teu perfil (NIF, Cartão de Cidadão e morada fiscal), que entra nos contratos.'}));
+    sub:'Se aceitares, passas a ver e a gerir esse imóvel: contratos, movimentos e pessoas. Quem criou o imóvel passa a ver o teu perfil (NIF, Cartão de Cidadão e morada fiscal), que entra nos contratos.'}));
   const transf=notifTransfPorResponder().map(t=>({id:'transf:'+t.lote,tipo:'transf',lote:t.lote,concluir:notifTransfSoConcluir(t),
     titulo:notifTransfTitulo(t),sub:notifTransfSub(t)}));
   const sgr=servicoLigado('colaboradores')&&st&&st.sharedGroupRequests;
@@ -70,7 +70,7 @@ function notifPedidos(){
   const grupos=((sgr&&sgr.incoming)||[]).filter(r=>r&&r.groupId&&r.userId&&meuGrupo(r)).map(r=>({
     id:'grupo:'+r.groupId+':'+r.userId,tipo:'grupo',gid:r.groupId,uid:r.userId,
     titulo:(r.name||'Alguém')+' quer entrar no grupo «'+(r.groupName||'sem nome')+'»',
-    sub:'Se aceitares, passa a comproprietário dos imóveis do grupo.'}));
+    sub:'Se aceitares, essa pessoa passa a ver e a gerir os imóveis do grupo.'}));
   const equipa=(window.CW&&typeof CW.pedidosDaEquipa==='function'?CW.pedidosDaEquipa():[]).map(e=>({
     id:'conta:'+e.pedidoId,tipo:'conta',pedido:e.pedidoId,assunto:e.assunto||'',motivo:e.motivo||'',
     titulo:'A equipa pede para ver a tua conta',
@@ -590,11 +590,11 @@ function notifFraseDoAviso(d){
   const casa=String((d&&d.houseName)||'').trim()||propName(d&&d.houseId)||'um imóvel';
   /* quem apagou a conta já não tem nome (o servidor tira-o com ela): diz-se o papel */
   const dono=nome||'Um comproprietário',criador=nome||'Quem criou '+casa;
-  const saiu='saiu da tua lista e da tua Declaração do IRS, também nos meses em que foste dono.';
+  const saiu='saiu da tua lista e da tua Declaração do IRS na app, também nos meses de antes.';
   switch(d&&d.kind){
     case 'colab.sair':return {titulo:quem+' deixou de colaborar em '+casa+'.',quem};
     case 'casa.sair':return {titulo:dono+' saiu de '+casa+notifNoDia(d)+': '+notifQuotaPassou(d),quem};
-    case 'casa.sair_conta':return {titulo:dono+' apagou a conta e deixou de ser dono de '+casa+notifNoDia(d)+': '+notifQuotaPassou(d),quem};
+    case 'casa.sair_conta':return {titulo:dono+' apagou a conta e saiu de '+casa+notifNoDia(d)+': '+notifQuotaPassou(d),quem};
     case 'casa.apagada':return {titulo:nome?nome+' apagou '+casa+': o imóvel '+saiu:criador+' apagou o imóvel: '+saiu,quem};
     case 'casa.apagada_conta':return {titulo:nome?nome+' apagou a conta, e '+casa+' foi com ela: o imóvel '+saiu:'Quem criou '+casa+' apagou a conta, e o imóvel foi com ela: '+saiu,quem};
     case 'transf.aceite':return {titulo:'Todos aceitaram: '+quem+' passou a gerir '+casa+'.',quem};

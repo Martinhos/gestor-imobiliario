@@ -527,7 +527,7 @@ CW.pedidoAceitar = function (id) {
   var p = pedidoDoEstado(id);
   api('POST', '/api/share-requests/' + encodeURIComponent(id) + '/accept')
     .then(function () {
-      toast('Partilha aceite: passas a comproprietário de ' + ((p && p.houseName) || 'imóvel') +
+      toast('Partilha aceite: passas a ver e a gerir ' + ((p && p.houseName) || 'o imóvel') +
         (p && p.fromName ? ', de ' + p.fromName : '') + '.', { ms: 5000 });
       return pullNow(true);
     })
@@ -586,7 +586,7 @@ CW.aceitarConvite = function (token) {
         '<div class="form"><div class="hint u-fs-14px"><b>' + esc(r.roleName || prev.roleName || 'Colaborador') + '</b> em ' +
         esc(nomesDeCasas(r.houses || prev.houses || [])) + '.</div>' +
         (pode.length ? '<div class="hint">Podes: ' + esc(pode.join(', ')) + '.</div>' : '') +
-        (saltadas.length ? '<div class="hint">Já tinhas ' + esc(saltadas.join(', ')) + ' em compropriedade — aí fica tudo como estava.</div>' : '') +
+        (saltadas.length ? '<div class="hint">Já partilhavas ' + esc(saltadas.join(', ')) + ' com essa conta: aí fica tudo como estava.</div>' : '') +
         '<div class="hint">Os cartões desses imóveis levam o selo «de ' + esc(r.ownerName || prev.ownerName || '') + ' · ' + esc(r.roleName || prev.roleName || '') +
         '». Podes sair quando quiseres em Pessoas → Colaboradores.</div></div>',
         '<button class="btn primary" data-toca="ecra" data-click="closeAllModals();go(\'properties\')">Ver os imóveis</button>');
@@ -618,7 +618,7 @@ CW.pedirPartilha = function (token, houseIds) {
       try { sessionStorage.removeItem('gi_ligar'); } catch (e) {}
       CW._ligarPrev = null;
       closeAllModals();
-      if (!r.pedidos && (r.saltadas || []).length) toast(dono + ' já é comproprietário desses imóveis.', { ms: 5000 });
+      if (!r.pedidos && (r.saltadas || []).length) toast(dono + ' já vê e gere esses imóveis.', { ms: 5000 });
       else toast('Pedido enviado — ' + dono + ' tem de aceitar.', { ms: 5000 });
       return pullNow(true);
     })

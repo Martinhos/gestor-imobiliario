@@ -480,12 +480,12 @@ describe('N021 e N067 no cliente — o sino e as confirmações', () => {
     const at = new Date(2026, 6, 10, 15, 0).getTime();
     const f = (kind) => app.notifFraseDoAviso({ kind, houseId: 'H2', houseName: 'Dupla', actorId: 'RUI', actorName: 'Rui', at }).titulo;
     assert.equal(f('casa.sair'), 'Rui saiu de Dupla a 10/07/2026: a quota que tinha passou para ti, desse dia em diante.');
-    assert.equal(f('casa.sair_conta'), 'Rui apagou a conta e deixou de ser dono de Dupla a 10/07/2026: a quota que tinha passou para ti, desse dia em diante.');
-    assert.equal(f('casa.apagada'), 'Rui apagou Dupla: o imóvel saiu da tua lista e da tua Declaração do IRS, também nos meses em que foste dono.');
+    assert.equal(f('casa.sair_conta'), 'Rui apagou a conta e saiu de Dupla a 10/07/2026: a quota que tinha passou para ti, desse dia em diante.');
+    assert.equal(f('casa.apagada'), 'Rui apagou Dupla: o imóvel saiu da tua lista e da tua Declaração do IRS na app, também nos meses de antes.');
     // a conta apagada já não traz o nome: diz-se o papel
     const sem = (kind) => app.notifFraseDoAviso({ kind, houseId: 'H2', houseName: 'Dupla', actorId: 'RUI', actorName: '', at }).titulo;
-    assert.equal(sem('casa.sair_conta'), 'Um comproprietário apagou a conta e deixou de ser dono de Dupla a 10/07/2026: a quota que tinha passou para ti, desse dia em diante.');
-    assert.equal(sem('casa.apagada_conta'), 'Quem criou Dupla apagou a conta, e o imóvel foi com ela: saiu da tua lista e da tua Declaração do IRS, também nos meses em que foste dono.');
+    assert.equal(sem('casa.sair_conta'), 'Um comproprietário apagou a conta e saiu de Dupla a 10/07/2026: a quota que tinha passou para ti, desse dia em diante.');
+    assert.equal(sem('casa.apagada_conta'), 'Quem criou Dupla apagou a conta, e o imóvel foi com ela: saiu da tua lista e da tua Declaração do IRS na app, também nos meses de antes.');
   });
 
   test('apagar um imóvel com outro dono diz quem o perde e propõe transferir o controlo', () => {
