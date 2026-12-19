@@ -294,7 +294,7 @@ describe('N123 e N124 · os prejuízos de anos anteriores no imposto', () => {
 describe('N151 · os benefícios do EBF e as dívidas', () => {
   test('uma linha a 10 % (rendas moderadas): o porquê diz que só vale sem dívidas', () => {
     const r = resumoFeito({ imposto: 2880 }, { linhas: [{ contratoId: 'C1', titularId: 'ana', titular: 'A', quadro: '4.1', motivoTaxa: 'moderada', taxa: 10 }] });
-    assert.match(kpiDe(app.fiscoKpis(r), 'Imposto estimado').expl, /A taxa de 10 % das rendas moderadas é um benefício fiscal: perde-se num ano com impostos do fim desse ano ainda por pagar no fim do prazo da audição da liquidação do IRS, ou com contribuições à Segurança Social por regularizar quando a tua situação é consultada \(EBF art\. 14\.º n\.os 5 a 7\)\./);
+    assert.match(kpiDe(app.fiscoKpis(r), 'Imposto estimado').expl, /A taxa de 10 % das rendas moderadas é um benefício fiscal: perde-se num ano com impostos do fim desse ano ainda por pagar no fim do prazo da audição da liquidação do IRS, ou com contribuições à Segurança Social por regularizar quando a tua situação é consultada \(EBF art\. 14\.º n\.os 5 a 7\)\. Não conta a dívida que reclamaste, impugnaste ou a que te opuseste, com garantia quando a lei a exige, nem a de um plano de prestações autorizado que estás a cumprir\./);
   });
 
   test('isentos e o 6A: no plural; só a redução pela duração não é do EBF', () => {

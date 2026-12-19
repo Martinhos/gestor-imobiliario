@@ -448,7 +448,8 @@ function fiscoKpiAnos(anos){
    (EBF art. 14.º n.os 5 a 7; PIV 30751): impostos do fim desse ano ainda por
    pagar no fim do prazo da audição da liquidação do IRS (n.º 7 a)), ou
    contribuições à Segurança Social por regularizar quando a situação é
-   consultada (n.º 7 d)). As reduções pela duração (CIRS art. 72.º) não são do EBF, e
+   consultada (n.º 7 d)); sem a dívida contestada com garantia, quando exigível
+   (n.º 5 b)), nem a de um plano de prestações que se cumpre (n.º 5 a)). As reduções pela duração (CIRS art. 72.º) não são do EBF, e
    não se dizem.
    Recebe: r — o resumo (resumoFiscal).
    Devolve: a frase (texto, com ponto final), ou '' sem nenhum destes. */
@@ -464,7 +465,7 @@ function fiscoKpiBeneficiosEbf(r){
   if(!bs.length)return '';
   const um=bs.length===1&&mod;
   const lista=listaE(bs);
-  return lista.charAt(0).toUpperCase()+lista.slice(1)+(um?' é um benefício fiscal: perde-se':' são benefícios fiscais: perdem-se')+' num ano com impostos do fim desse ano ainda por pagar no fim do prazo da audição da liquidação do IRS, ou com contribuições à Segurança Social por regularizar quando a tua situação é consultada (EBF art. 14.º n.os 5 a 7).';
+  return lista.charAt(0).toUpperCase()+lista.slice(1)+(um?' é um benefício fiscal: perde-se':' são benefícios fiscais: perdem-se')+' num ano com impostos do fim desse ano ainda por pagar no fim do prazo da audição da liquidação do IRS, ou com contribuições à Segurança Social por regularizar quando a tua situação é consultada (EBF art. 14.º n.os 5 a 7). Não conta a dívida que reclamaste, impugnaste ou a que te opuseste, com garantia quando a lei a exige, nem a de um plano de prestações autorizado que estás a cumprir.';
 }
 /* O líquido sobre que o imposto se estima, quando é outro que o dos quadros
    (o KPI do rendimento líquido): com o 6C as rendas contam 50 % e com o 6B as
