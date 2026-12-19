@@ -159,6 +159,43 @@ export function lerEtiquetas(texto) {
   }
 }
 
+/* ------------------------------- a pesquisa ------------------------------- */
+
+// O texto da pesquisa da lista, em caracteres (o resto não se lê).
+export const MAX_PESQUISA = 200;
+
+/* Um texto sem acentos nem maiúsculas, para a pesquisa: o deacc da app
+   (web/app/formato.js), com as letras compostas desfeitas.
+   Recebe: v — o texto (ou qualquer valor).
+   Devolve: o texto em minúsculas, sem as marcas dos acentos. */
+export function semAcentos(v) {
+  return String(v == null ? '' : v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/* Os termos de uma pesquisa, como a da app (vistas.js:lfHit): as frases entre
+   aspas inteiras, e as palavras soltas, cada um sem acentos nem maiúsculas.
+   Recebe: q — o que se escreveu (só os primeiros MAX_PESQUISA caracteres contam).
+   Devolve: a lista dos termos ([] sem pesquisa). */
+export function termosDaPesquisa(q) {
+  const termos = [];
+  String(q == null ? '' : q).slice(0, MAX_PESQUISA)
+    .replace(/"([^"]*)"/g, (m, frase) => { if (frase.trim()) termos.push(semAcentos(frase.trim())); return ' '; })
+    .split(/\s+/).forEach((w) => { if (w) termos.push(semAcentos(w)); });
+  return termos;
+}
+
+/* Um objetivo casa com a pesquisa? Todos os termos têm de estar no que se
+   escreveu nele: o título, a descrição, as etiquetas, e os títulos e as notas
+   dos passos e dos subpassos (cada termo pode estar num sítio diferente).
+   Recebe: textos — os textos do objetivo (os vazios não contam); termos — os
+   de termosDaPesquisa.
+   Devolve: true quando casa (sem termos, sempre). */
+export function casaPesquisa(textos, termos) {
+  if (!termos || !termos.length) return true;
+  const palheiro = (textos || []).filter((t) => t != null && t !== '').map(semAcentos).join('\n');
+  return termos.every((t) => palheiro.includes(t));
+}
+
 /* Uma data do corpo: AAAA-MM-DD, ou nada.
    Recebe: v — o valor (null, undefined e '' são sem data); campo — o nome do campo.
    Devolve: null ou o dia. Lança a recusa quando não é um dia que exista. */
