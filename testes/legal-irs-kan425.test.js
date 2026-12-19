@@ -44,6 +44,9 @@ describe('a caução de um DHD na Declaração', () => {
     const ts = dhd().avisos.map(a => a.texto);
     assert.ok(ts.some(t => /a caução recebida em 2026 \(20.000.€\) não é rendimento/.test(t)));
     assert.ok(ts.some(t => /A parte que devolves não é gasto/.test(t)));
+    // o 4.3 tem a coluna «Valor da caução»: a caução fica fora das rendas, não do quadro
+    assert.ok(ts.some(t => /não é rendimento: no quadro 4\.3 vai só na coluna «Valor da caução» \(a da escritura\), e não nas rendas/.test(t)));
+    assert.ok(!ts.some(t => /fica fora do quadro 4\.3/.test(t)));
     assert.ok(!ts.some(t => /caução devolvida .* é gasto/.test(t)));
   });
 });

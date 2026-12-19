@@ -383,7 +383,7 @@ describe('D120 — o direito real de habitação duradoura', () => {
     mov({ kind: 'income', category: 'Rendas', sub: 'Caução', amount: 20000, contractId: 'C1', date: '2026-01-02' });
     const a = avisos(/caução recebida/);
     assert.equal(a.length, 1);
-    assert.equal(a[0].texto, 'Contrato C1: a caução recebida em 2026 (20 000 €) não é rendimento e fica fora do quadro 4.3 — num direito real de habitação duradoura só o é a prestação anual, do 11.º ano em diante, que a app conta sozinha');
+    assert.equal(a[0].texto, 'Contrato C1: a caução recebida em 2026 (20 000 €) não é rendimento: no quadro 4.3 vai só na coluna «Valor da caução» (a da escritura), e não nas rendas — num direito real de habitação duradoura só é rendimento a prestação anual, do 11.º ano em diante, que a app conta sozinha');
     assert.equal(a[0].nivel, 'info');
   });
 
