@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 129,
+    data: '2026-12-19',
+    titulo: 'Privacidade e termos',
+    seccoes: [
+      {
+        titulo: 'Privacidade e termos',
+        afeta: ['conta', 'suporte'],
+        itens: [
+          'Os pedidos de ajuda que escreves ficam só no nosso suporte: a equipa recebe um aviso com o número do pedido e mais nada.',
+        ],
+      },
+    ],
+  },
+  {
     v: 128,
     data: '2026-12-19',
     titulo: 'Os prazos dos contratos',

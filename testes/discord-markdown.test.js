@@ -1,9 +1,12 @@
 // O texto de fora não monta markdown nos avisos do Discord (KAN-370): um
 // relato anónimo com três crases e uma ligação com máscara
 // ([Entrar no back office](https://…)) chegava ao canal da equipa com a
-// ligação fora do bloco de código, clicável, e o «Onde» com outra. Prova-se
-// pelo caminho real (POST /api/reports sem sessão, o webhook fingido) e pelas
-// funções dos embeds, com um leitor que só aceita markdown escapado.
+// ligação fora do bloco de código, clicável, e o «Onde» com outra. Desde o
+// KAN-458 a mensagem, o detalhe e o texto de um pedido nem vão ao Discord;
+// o que de fora ainda vai (o «Onde» e a versão de um erro) vai escapado.
+// Prova-se pelo caminho real (POST /api/reports sem sessão, o webhook
+// fingido) e pelas funções dos embeds, com um leitor que só aceita markdown
+// escapado.
 
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -64,28 +67,26 @@ describe('as formas mortas', () => {
 });
 
 describe('os embeds com texto de fora', () => {
-  test('errorEmbed: a mensagem, o detalhe, o «Onde», a versão e o «Quem»', () => {
+  test('errorEmbed: o «Onde» e a versão escapados; a mensagem, o detalhe e o «Quem» nem vão', () => {
     const e = errorEmbed({ id: 'r1', kind: 'client', message: FUGA, detail: '```\n' + LIGACAO, user_id: 'U1 [x](https://a.example)',
       n: 1, created_at: Date.now(), versao: '9](https://a.example)', contexto: 'ecrã [ver](https://ataque.example)', pessoas: 1 }, {});
-    assert.ok(blocoFechado(e.description), e.description);
     const campo = (n) => e.fields.find((f) => f.name === n).value;
-    assert.ok(blocoFechado(campo('Detalhe')));
-    for (const n of ['Onde', 'Versão da app', 'Quem']) assert.ok(soTextoMorto(campo(n)), n + ': ' + campo(n));
-    assert.equal(errorEmbed({ id: 'r', kind: 'server', message: 'm', created_at: 0 }, {}).fields[0].value, 'sem sessão');
+    for (const n of ['Onde', 'Versão da app']) assert.ok(soTextoMorto(campo(n)), n + ': ' + campo(n));
+    assert.equal(e.fields.find((f) => f.name === 'Quem'), undefined);
+    assert.doesNotMatch(JSON.stringify(e), /Sessão da equipa|U1 \[x\]/);
   });
 
-  test('ticketEmbed: o assunto, o corpo, o nome de quem escreveu e o contexto', () => {
-    const e = ticketEmbed({ id: 't1', kind: 'problema', subject: 'Ajuda ' + LIGACAO, body: FUGA, context: '[ver](https://a.example)', created_at: Date.now() },
-      { id: 'U1', name: '**Equipa** [oficial](https://a.example)' }, {});
-    assert.ok(soTextoMorto(e.description), e.description);
-    assert.ok(soTextoMorto(e.title.split(' · ').slice(1).join(' · ')), e.title);
+  test('ticketEmbed: nada de quem escreveu nem do que escreveu', () => {
+    const e = ticketEmbed({ id: 't1', kind: 'problema', subject: 'Ajuda ' + LIGACAO, body: FUGA, context: '[ver](https://a.example)', created_at: Date.now() }, {});
     for (const f of e.fields) assert.ok(soTextoMorto(f.value), f.name + ': ' + f.value);
+    assert.ok(soTextoMorto(e.description) && soTextoMorto(e.title), e.title);
+    assert.doesNotMatch(JSON.stringify(e), /ataque|a\.example|Sessão/);
   });
 
-  test('limiteEmbed: a mensagem e o detalhe em blocos fechados', () => {
-    const e = limiteEmbed({ id: 'l1', message: FUGA, detail: FUGA, user_id: null, n: 1, created_at: Date.now() }, {});
-    assert.ok(blocoFechado(e.description));
-    assert.ok(blocoFechado(e.fields.find((f) => f.name === 'Detalhe').value));
+  test('limiteEmbed: nem a mensagem nem o detalhe', () => {
+    const e = limiteEmbed({ id: 'l1', o: 'tentativas [x](https://a.example)', message: FUGA, detail: FUGA, user_id: null, n: 1, created_at: Date.now() }, {});
+    assert.doesNotMatch(JSON.stringify(e), /Sessão da equipa/);
+    assert.ok(soTextoMorto(e.title.slice('Limite atingido: '.length)), e.title);
     assert.equal(e.fields[0].value, 'sem conta (pelo IP)');
   });
 });
@@ -107,9 +108,7 @@ describe('o caminho real: um relato anónimo até ao webhook', () => {
     assert.equal(r.status, 200);
     assert.equal(enviados.length, 1, 'um aviso no canal dos erros');
     const e = enviados[0].embeds[0];
-    assert.ok(blocoFechado(e.description), e.description);
-    const fora = e.description.split('```').filter((_, i) => i % 2 === 0).join('');
-    assert.doesNotMatch(fora, /\[[^\]]+\]\(https:\/\/ataque\.example/, 'nada fora do bloco');
+    assert.doesNotMatch(JSON.stringify(e), /Sessão da equipa/, 'a mensagem do relato não vai ao Discord (KAN-458)');
     const onde = e.fields.find((f) => f.name === 'Onde');
     assert.ok(onde, 'o «Onde» vem do ecrã do relato');
     assert.ok(soTextoMorto(onde.value), onde.value);

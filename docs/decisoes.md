@@ -265,6 +265,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-19 · Os guias do IRS das rendas e a lei de hoje (KAN-354, 360, 428, 421, 433, 430, 353, 352, 351, 350, 361)
 - 2026-12-19 · O IMI das boas-vindas pela nota do dono (KAN-346)
 - 2026-12-19 · Os prazos dos contratos e a lei (KAN-460, 443, 349, 418, 441, 442, 365)
+- 2026-12-19 · Privacidade, Termos e retenção: o servidor exige os Termos, e a versão sobe (KAN-458, 438, 439, 437, 434, 363, 364, 340, 435, 436, 338)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7152,3 +7153,10 @@ mesmas funções que a apresentação do Dinheiro.
   ao motivo escrito; o 1056.º depois do termo; «salvo cláusula» nos cinco anos e na última atualização; as antecipadas
   sem o 1075.º. O nh de antes de 2019 (CT_LEI_13_2019) fica para o Martinho rever, com a jurisprudência no relatório
   da folha 2.1.
+
+## 2026-12-19 · Privacidade, Termos e retenção: o servidor exige os Termos, e a versão sobe (KAN-458, 438, 439, 437, 434, 363, 364, 340, 435, 436, 338)
+- O Discord recebe só o número do pedido ou do erro e a ligação ao back
+  office: sem texto, nome, email, conta nem IP, nos avisos (notify.js) e nas
+  respostas do bot (discord.js: /pedido, /pedidos, /erros e os botões). A
+  Política não muda; a frase da Ajuda diz o que vai (decisão do Martinho,
+  2026-12-19, KAN-458).

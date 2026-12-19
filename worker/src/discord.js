@@ -2,7 +2,7 @@
 // por HTTP e nós respondemos. Duas vistas — quem programa trata dos pedidos
 // e dos erros, quem opera vê o consumo da infraestrutura.
 
-import { dailyReport, usageFields, textoSemMarkdown, blocoDeCodigo } from './notify.js';
+import { dailyReport, usageFields, ligacaoDaEquipa, numeroCurto, SO_NO_BACK_OFFICE } from './notify.js';
 import { lerAcessos, guardarAcessos, origemDoAcesso, excecoesDoMenu } from './acessos.js';
 import {
   PODEM_TUDO, SO_MASTER, PERMISSOES,
@@ -143,26 +143,32 @@ export function comandosDe(pap, acessos) {
   return Object.keys(PERMISSOES).filter((c) => podeCorrer(pap, c, acessos));
 }
 
-// O embed completo de um pedido: estado, categoria, de quem veio e a resposta
-// já dada. Fica cinzento quando concluído.
-// Recebe: t — a linha do pedido tal como sai da tabela tickets (id, subject,
-// body, status, category, user_id, created_at, e versao/context/reply se houver).
+/* A secção do back office onde um ticket se lê: os pedidos contados por
+   pessoas em Pedidos, o resto (erros, segurança, infraestrutura) em Erros.
+   Recebe: categoria — a categoria do ticket ('user' quando vier vazia).
+   Devolve: 'pedidos' ou 'erros'. */
+function seccaoDoTicket(categoria) {
+  return (categoria || 'user') === 'user' ? 'pedidos' : 'erros';
+}
+
+// O embed de um pedido nas respostas do bot: o número, o estado, a categoria,
+// quando abriu e a ligação ao back office, onde se lê o resto (o assunto, o
+// texto, quem escreveu e a resposta não vão ao Discord: notify.js:
+// SO_NO_BACK_OFFICE, KAN-458). Fica cinzento quando concluído.
+// Recebe: t — a linha do pedido tal como sai da tabela tickets (id, kind,
+// status, category, created_at); env (opcional) — o ambiente, para a ligação.
 // Devolve: o objeto embed do Discord, pronto a ir numa resposta.
-function ticketEmbedFull(t) {
+function ticketEmbedFull(t, env) {
   return {
-    title: (t.kind === 'problema' ? '🐞 ' : '💡 ') + textoSemMarkdown(t.subject, 90),
-    description: textoSemMarkdown(t.body, 1500),
+    title: (t.kind === 'sugestao' ? 'Sugestão' : 'Pedido') + ' ' + numeroCurto(t.id),
+    url: ligacaoDaEquipa(env, seccaoDoTicket(t.category), t.id),
+    description: SO_NO_BACK_OFFICE,
     color: t.status === 'concluido' ? 0x9aa7a1 : (t.kind === 'problema' ? 0xb94a48 : 0x2f7d5b),
     fields: [
       { name: 'Estado', value: ESTADOS[t.status] || t.status, inline: true },
       { name: 'Categoria', value: CATS[t.category] || t.category || 'user', inline: true },
-      { name: 'De', value: cut(t.user_id, 40), inline: true },
       { name: 'Aberto em', value: new Date(t.created_at).toISOString().slice(0, 16).replace('T', ' '), inline: true },
-    ].concat(
-      t.versao ? [{ name: 'Versão da app', value: 'v' + t.versao, inline: true }] : [],
-      t.context ? [{ name: 'Onde', value: textoSemMarkdown(t.context, 200), inline: true }] : [],
-      t.reply ? [{ name: 'Resposta enviada', value: cut(t.reply, 900) }] : []
-    ),
+    ],
     footer: { text: 'id ' + t.id },
   };
 }
@@ -273,83 +279,28 @@ async function cmdPedidos(env, opts, pap) {
     return reply('✅ Nada' + (cat ? ' em ' + CATS[cat] : '') +
       (estado ? ' com esse estado' : ' por tratar') + '.');
   }
+  // o número e a ligação de cada um, sem o assunto nem o texto (KAN-458)
   return reply('', rows.map(function (t) {
     return {
-      title: (ICONE[t.category] || '🐞 ') + textoSemMarkdown(t.subject, 90) + (t.n > 1 ? '  ×' + t.n : ''),
-      description: textoSemMarkdown(t.body, 300),
+      title: (ICONE[t.category] || '🐞 ') + (CATS[t.category] || t.category) + ' · ' + numeroCurto(t.id) + (t.n > 1 ? '  ×' + t.n : ''),
+      url: ligacaoDaEquipa(env, seccaoDoTicket(t.category), t.id),
       color: COR[t.category] || 0xb94a48,
-      footer: { text: (CATS[t.category] || t.category) + ' · ' + ESTADOS[t.status] + ' · ' + t.id.slice(0, 8) },
+      footer: { text: ESTADOS[t.status] + ' · ' + t.id.slice(0, 8) },
     };
   }));
 }
 
-/* Quem escreveu, e o que se sabe dele.
-
-   O aviso que chega ao canal traz o nome; o /pedido, aberto mais tarde,
-   trazia só o id. Quem faz suporte estava a responder a uma pessoa de quem
-   não sabia nada — nem o plano, nem há quanto tempo era utilizador, nem se
-   já tinha escrito antes.
-   Recebe: env — acesso à base; userId — o id do utilizador na app.
-   Devolve: promessa de { u, casas, registos, antes, erros } com a conta e as
-   contagens; { desconhecido: true } se a conta já não existe; null sem id ou
-   se a consulta falhar. */
-async function fichaDe(env, userId) {
-  if (!userId) return null;
-  try {
-    const u = await env.DB.prepare(
-      `SELECT id, name, email, created_at, deleted_at, terms_version FROM users WHERE id = ?`
-    ).bind(userId).first();
-    if (!u) return { desconhecido: true };
-    const q = async (sql) => ((await env.DB.prepare(sql).bind(userId).first()) || {}).n || 0;
-    const casas = await q('SELECT COUNT(*) AS n FROM houses WHERE owner_id = ? AND deleted = 0');
-    const registos = await q(
-      'SELECT COUNT(*) AS n FROM records r JOIN houses h ON h.id = r.house_id WHERE h.owner_id = ? AND r.deleted = 0'
-    );
-    const antes = await q("SELECT COUNT(*) AS n FROM tickets WHERE user_id = ? AND category = 'user'");
-    const erros = await q("SELECT COUNT(*) AS n FROM ticket_users WHERE user_id = ?");
-    return { u, casas, registos, antes, erros };
-  } catch (e) {
-    return null;   // saber menos é melhor do que não abrir o pedido
-  }
-}
-
-// A ficha de quem escreveu, como campo de embed: plano, antiguidade, casas, e
-// os avisos que mudam a resposta. Devolve null quando não há ficha.
-// Recebe: f — a ficha vinda de fichaDe (objeto, ou null).
-// Devolve: o campo de embed { name, value, inline }, ou null quando não há ficha.
-function campoDaFicha(f) {
-  if (!f) return null;
-  if (f.desconhecido) return { name: 'Quem escreveu', value: 'conta já não existe', inline: false };
-  const u = f.u;
-  const dias = Math.max(0, Math.round((Date.now() - u.created_at) / 86400000));
-  const linhas = [
-    '**' + (u.name || 'sem nome') + '** · `' + u.id + '`',
-    u.email,
-    'Na app há ' + (dias < 1 ? 'menos de um dia' : dias + ' dias'),
-    f.casas + ' casas · ' + f.registos + ' registos',
-  ];
-  // o que faz a diferença ao responder: já escreveu antes? tem apanhado erros?
-  if (f.antes > 1) linhas.push('⚠️ já escreveu ' + (f.antes - 1) + ' vez' + (f.antes - 1 === 1 ? '' : 'es') + ' antes');
-  if (f.erros) linhas.push('⚠️ apanhou ' + f.erros + ' erro' + (f.erros === 1 ? '' : 's') + ' distinto' + (f.erros === 1 ? '' : 's'));
-  if (u.deleted_at) linhas.push('🔴 conta apagada');
-  if (!u.terms_version) linhas.push('não aceitou os termos');
-  return { name: 'Quem escreveu', value: linhas.join('\n'), inline: false };
-}
-
-// /pedido: abre um pedido pelo id, com a ficha de quem escreveu no lugar do
-// campo "De" e os botões de mudar o estado. Efémera, como as outras: a ficha
-// leva o email e a situação da conta de uma pessoa, e o comando pode ser
-// corrido num canal onde está quem nem tem papel no bot.
+// /pedido: abre um pedido pelo id, com o número, o estado, a ligação ao back
+// office e os botões de mudar o estado. Quem escreveu e o que escreveu leem-se
+// no back office, que já mostra a ficha da pessoa (KAN-458: nem o nome, nem o
+// email, nem a situação da conta vão ao Discord).
 // Recebe: env — acesso à base; opts — as opções do comando (id — o id do
 // pedido, inteiro ou prefixo); pap — um papel (string) ou lista de papéis.
 // Devolve: promessa da resposta efémera com o embed e os botões, ou a recusa.
 async function cmdPedido(env, opts, pap) {
   const g = await guardaDoPedido(env, opts.id, pap);
   if (g.erro) return g.erro;
-  const embed = ticketEmbedFull(g.t);
-  const ficha = campoDaFicha(await fichaDe(env, g.t.user_id));
-  if (ficha) embed.fields = [ficha].concat(embed.fields.filter((c) => c.name !== 'De'));
-  return { type: MSG, data: { flags: 64, embeds: [embed], components: ticketButtons(g.t.id) } };
+  return { type: MSG, data: { flags: 64, embeds: [ticketEmbedFull(g.t, env)], components: ticketButtons(g.t.id) } };
 }
 
 // /responder: escreve a resposta no pedido e marca-o em resolução; se for um
@@ -364,7 +315,7 @@ async function cmdResponder(env, opts, pap, quem, ctx) {
   if (g.erro) return g.erro;
   const t = await mudarEstado(env, g.t.id, 'resolucao', opts.texto, quem, ctx);
   return reply('✏️ Respondido e marcado como **em resolução**. A pessoa vê a resposta na app.',
-    [ticketEmbedFull(t)]);
+    [ticketEmbedFull(t, env)]);
 }
 
 // A recusa de concluir um ticket de segurança por decidir, no /fechar e no botão «Concluir».
@@ -385,7 +336,7 @@ async function cmdFechar(env, opts, pap, quem, ctx) {
     return reply(SEGURANCA_SEM_DECISAO);
   }
   const t = await mudarEstado(env, g.t.id, 'concluido', opts.texto, quem, ctx);
-  return reply('✅ Concluído.', [ticketEmbedFull(t)]);
+  return reply('✅ Concluído.', [ticketEmbedFull(t, env)]);
 }
 
 // Os erros apanhados sozinhos vivem em `tickets` desde a migração 0008, com
@@ -415,16 +366,15 @@ async function cmdErros(env, opts) {
   return reply('Erros das últimas ' + horas + ' horas, do que toca em mais gente para o que toca em menos:',
     rows.map(function (r) {
       const varios = r.pessoas > 1;
+      // o número, as contagens e a ligação; a mensagem e o detalhe leem-se no back office (KAN-458)
       return {
-        title: (varios ? '🔴 ' : '⚠️ ') + textoSemMarkdown(r.subject, 88) +
+        title: (varios ? '🔴 ' : '⚠️ ') + 'Erro ' + (r.category === 'server' ? 'no servidor' : 'na app') + ' · ' + numeroCurto(r.id) +
           (r.n > 1 ? '  ×' + r.n : '') + (varios ? '  · ' + r.pessoas + ' pessoas' : ''),
-        description: blocoDeCodigo(r.body || '—', 400),
+        url: ligacaoDaEquipa(env, 'erros', r.id),
         color: r.status === 'concluido' ? 0x2f7d5b : (varios ? 0xb94a48 : 0xd6a34a),
         footer: {
           text: [
-            r.category === 'server' ? 'servidor' : 'app',
             r.versao ? 'v' + r.versao : null,
-            r.context || null,
             'primeira vez ' + desdeQuando(r.created_at),
             ESTADOS[r.status] || r.status,
             cut(r.id, 8),
@@ -913,7 +863,7 @@ async function encaminhar(i, env, ctx, request) {
     if (!t) return json(reply('Esse pedido já não existe.'));
     return json({
       type: UPDATE,
-      data: { embeds: [ticketEmbedFull(t)], components: t.status === 'concluido' ? [] : ticketButtons(t.id) },
+      data: { embeds: [ticketEmbedFull(t, env)], components: t.status === 'concluido' ? [] : ticketButtons(t.id) },
     });
   }
 

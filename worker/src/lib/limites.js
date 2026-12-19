@@ -111,6 +111,18 @@ export function relatoDoLimite(key) {
   return { mensagem: 'Limite atingido: ' + l.o + ' · ' + quem, userId };
 }
 
+/* O que um limite conta, por extenso (LIMITES), sem a conta nem o IP: é o
+   que vai ao Discord no aviso (notify.js:limiteEmbed, KAN-458).
+   Recebe: key — a chave do contador.
+   Devolve: o texto (ex.: 'tentativas de entrada'), ou null num prefixo
+   desconhecido (a chave crua podia levar um IP). */
+export function rotuloDoLimite(key) {
+  const k = String(key == null ? '' : key);
+  const i = k.indexOf(':');
+  const prefixo = i < 0 ? '' : k.slice(0, i + 1);
+  return Object.prototype.hasOwnProperty.call(LIMITES, prefixo) ? LIMITES[prefixo].o : null;
+}
+
 const HORA_DE_LISBOA = new Intl.DateTimeFormat('pt-PT', {
   timeZone: 'Europe/Lisbon', day: '2-digit', month: '2-digit', year: 'numeric',
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
@@ -220,7 +232,8 @@ async function relatarLimite(env, key, limit, windowSec, t, fim) {
     }
   } catch (e) { /* um relato que falha não muda o 429 */ }
   if (aviso) {
-    await avisarDoLimite(env, limiteEmbed(Object.assign(aviso, { message: msg, detail: detalhe, user_id: r.userId, created_at: t }), env));
+    // ao Discord só o que o limite conta, se era de uma conta e o número (KAN-458): a conta e o IP ficam no ticket
+    await avisarDoLimite(env, limiteEmbed(Object.assign(aviso, { o: rotuloDoLimite(key), user_id: r.userId, created_at: t }), env));
   }
 }
 

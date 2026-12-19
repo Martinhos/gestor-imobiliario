@@ -257,12 +257,13 @@ describe('o bot do Discord', () => {
   });
 
   // achado A.5-10
-  test('o /pedido responde só a quem o correu: a ficha leva o email da pessoa', async () => {
+  test('o /pedido responde só a quem o correu, sem o email da pessoa (KAN-458)', async () => {
     const env = ambienteDoBot();
     await comPedido(env);
     const r = await (await interagir(env, comando('s1', 'pedido', { id: 'T1' }))).json();
     assert.equal(r.data.flags, 64, 'efémera, como as outras respostas de comando');
-    assert.ok(r.data.embeds[0].fields.some((f) => /dona@x\.pt/.test(f.value)), 'a ficha continua lá, para quem a pediu');
+    assert.doesNotMatch(JSON.stringify(r.data.embeds), /dona@x\.pt/, 'o email não vai ao Discord (KAN-458): lê-se no back office');
+    assert.match(r.data.embeds[0].url, /\/equipa#pedidos\/T1$/, 'leva a ligação ao pedido');
     assert.equal(r.data.components.length, 1, 'e os botões também');
     assert.doesNotMatch(ler('worker/src/discord.js'), /const publico = /, 'o ajudante das respostas públicas não tinha quem o chamasse');
   });
