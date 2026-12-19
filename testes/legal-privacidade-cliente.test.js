@@ -1,0 +1,76 @@
+// O ecrã dos termos novos deixa levar os dados antes de decidir (KAN-434): os
+// Termos prometem «se não aceitares, podes apagar a conta e exportar os teus
+// dados antes disso», e o ecrã tapava as Definições, onde está a cópia. O
+// ecrã e a janela da recusa têm o «Guardar uma cópia», que faz a mesma cópia
+// das Definições (só com o que é meu) e, num aparelho que ainda não leu a
+// conta, lê-a primeiro.
+
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { carregarTudo } from './arnes.js';
+import { janelasFalsas } from './lib/dom.js';
+
+/* A app inteira com a nuvem por cima, sem rede, com uma sessão, e o que o
+   ecrã dos termos acrescenta ao body guardado.
+   Devolve: { a, postos } — a app e os elementos acrescentados ao body. */
+function comTermos() {
+  const a = carregarTudo();
+  a.document.documentElement.style.removeProperty = () => {};
+  a.api = () => Promise.resolve({});
+  a.toast = () => {};
+  a.CW.user = { id: 'EU', name: 'Eu', email: 'eu@exemplo.pt', token: 't' };
+  const postos = [];
+  a.document.body.appendChild = (el) => { postos.push(el); return el; };
+  return { a, postos };
+}
+const depois = () => new Promise((r) => setImmediate(r));
+
+describe('o «Guardar uma cópia» no ecrã dos termos (KAN-434)', () => {
+  test('o ecrã e a janela da recusa têm o botão', async () => {
+    const { a, postos } = comTermos();
+    // o documento falso acha qualquer id: o ecrã só abre se ainda não estiver aberto
+    const getEl = a.document.getElementById;
+    a.document.getElementById = (id) => (id === 'cwTerms' ? null : getEl.call(a.document, id));
+    a.showTermsGate();
+    a.document.getElementById = getEl;
+    const ecra = postos.find((e) => e.id === 'cwTerms');
+    assert.ok(ecra, 'o ecrã abriu');
+    assert.match(ecra.innerHTML, /data-click="CW\.copiaNosTermos\(\)"[^>]*>[\s\S]*?Guardar uma cópia<\/button>/);
+    const abertas = janelasFalsas(a);
+    a.CW.refuseTerms();
+    await depois();
+    assert.match(abertas[0].b, /data-click="CW\.copiaNosTermos\(\)"/, 'a recusa também');
+    assert.doesNotMatch(abertas[0].b, /cancela e exporta-os primeiro em Definições/, 'já não manda para onde não se chega');
+  });
+
+  test('guarda a cópia das Definições; num aparelho por ler, lê a conta primeiro', async () => {
+    const { a } = comTermos();
+    const feitas = [];
+    a.exportarSoMeu = (fn) => feitas.push(fn === a.driveSave ? 'driveSave' : 'outra');
+    a.CW._pulled = 1;
+    a.CW.copiaNosTermos();
+    assert.deepEqual(feitas, ['driveSave'], 'com a conta lida, guarda logo');
+    a.CW._pulled = 0;
+    let leu = 0;
+    a.pullNow = (forcar) => { leu++; assert.equal(forcar, true); a.CW._pulled = 1; return Promise.resolve(); };
+    a.CW.copiaNosTermos();
+    await depois();
+    assert.equal(leu, 1, 'leu a conta');
+    assert.deepEqual(feitas, ['driveSave', 'driveSave'], 'e só depois guardou');
+  });
+
+  test('sem rede não guarda uma cópia vazia, e di-lo', async () => {
+    const { a } = comTermos();
+    const erro = { textContent: '' };
+    const getEl = a.document.getElementById;
+    a.document.getElementById = (id) => (id === 'cwt_err' ? erro : id === 'cw_ref_e' ? null : getEl.call(a.document, id));
+    let guardou = 0;
+    a.exportarSoMeu = () => { guardou++; };
+    a.CW._pulled = 0;
+    a.pullNow = () => Promise.resolve();
+    a.CW.copiaNosTermos();
+    await depois();
+    assert.equal(guardou, 0);
+    assert.match(erro.textContent, /Ainda não deu para ler a tua conta/);
+  });
+});

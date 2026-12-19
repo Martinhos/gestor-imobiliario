@@ -1007,12 +1007,13 @@ function showTermsGate() {
       doc('privacidade', 'Política de Privacidade', 'Que dados tratamos, porquê e por quanto tempo') +
     '</div>' +
     '<div class="tg-aviso"><p class="tg-aviso-tit">Antes de confiares dados reais</p><ul>' +
-      '<li>Guarda cópias tuas em Definições → Importar e cópias.</li>' +
+      '<li>Guarda cópias tuas: aqui, em «Guardar uma cópia», ou depois em Definições → Importar e cópias.</li>' +
       '<li>Os valores e as projeções são estimativas, não aconselhamento.</li>' +
       '<li>O contrato em PDF é uma minuta genérica.</li>' +
       '<li>Quem guarda dados de inquilinos é responsável por eles.</li></ul></div>' +
     '<div class="tg-botoes">' +
     '<button type="button" class="btn primary" data-toca="dados" data-click="CW.acceptTerms()">Aceitar e continuar</button>' +
+    '<button type="button" class="btn" data-toca="nada" data-click="CW.copiaNosTermos()">' + ic('down', 18) + ' Guardar uma cópia</button>' +
     '<button type="button" class="btn ghost tg-recusa" data-toca="camada" data-click="CW.refuseTerms()">Recusar e apagar a conta</button>' +
     '</div><p id="cwt_err" class="small u-c-v-danger" role="alert"></p></div>';
   document.body.appendChild(el);
@@ -1039,6 +1040,28 @@ function recusaPedePalavra() {
   }
   return CW._recusaPede;
 }
+
+/* O «Guardar uma cópia» do ecrã dos termos e da janela da recusa (KAN-434):
+   a mesma cópia das Definições → Importar e cópias (copias.js:driveSave, só
+   com o que é meu, definicoes.js:exportarSoMeu), que o ecrã tapa. Quem não
+   aceita os termos novos pode levar os dados antes de apagar a conta, como
+   os Termos prometem (ponto 11). Num aparelho que ainda não leu a conta, lê-a
+   primeiro (nucleo.js:pullNow): o servidor deixa ler o estado a quem ainda
+   não aceitou (worker/src/api.js:PASSA_SEM_TERMOS), e só depois guarda; sem
+   rede, diz-se no ecrã em vez de guardar uma cópia vazia.
+   Recebe: nada.
+   Devolve: nada — entrega o ficheiro (ou diz porque não deu). */
+CW.copiaNosTermos = function () {
+  var guardar = function () {
+    if (typeof exportarSoMeu === 'function') exportarSoMeu(driveSave); else driveSave();
+  };
+  if (CW._pulled || typeof pullNow !== 'function') return guardar();
+  pullNow(true).then(function () {
+    if (CW._pulled) return guardar();
+    var x = document.getElementById('cw_ref_e') || document.getElementById('cwt_err');
+    if (x) x.textContent = 'Ainda não deu para ler a tua conta. Liga-te à internet e tenta de novo.';
+  });
+};
 
 // Regista a aceitação dos termos na API e fecha o ecrã bloqueante; se o
 // registo falhar, o erro aparece no próprio ecrã e ele fica aberto.
@@ -1073,8 +1096,10 @@ CW.refuseTerms = function () {
       '<div class="hint u-c-v-danger"><b>A conta e os teus dados serão apagados.</b> ' +
       'Imóveis, contratos, movimentos, pessoas, ligações a outros utilizadores e os pedidos de ajuda que nos escreveste. ' +
       'Não há volta atrás.</div>' +
-      '<div class="hint">Se quiseres ficar com os teus registos, cancela e exporta-os primeiro em ' +
-      'Definições → Importar e cópias → Guardar cópia.</div>' +
+      '<div class="hint">Se quiseres ficar com os teus registos, guarda primeiro uma cópia. As fotos e os documentos não ' +
+      'vão na cópia: para os guardares, aceita, guarda-os um a um onde os adicionaste e apaga depois a conta em ' +
+      'Definições → Segurança.</div>' +
+      '<div class="def-botoes"><button type="button" class="btn" data-toca="nada" data-click="CW.copiaNosTermos()">' + ic('down', 18) + ' Guardar uma cópia</button></div>' +
       '<label><span class="rotulo-txt">Escreve <b>APAGAR</b> para confirmar</span> <span class="req">*</span><input id="cw_ref_c" placeholder="APAGAR" autocomplete="off" class="u-tt-uppercase"></label>' +
       (comPalavra ? '<label><span class="rotulo-txt">Palavra-passe</span> <span class="req">*</span><input id="cw_ref_p" type="password" autocomplete="current-password"></label>' : '') +
       '<div id="cw_ref_e" class="small u-c-v-danger"></div></div>';
