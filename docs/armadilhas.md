@@ -202,6 +202,14 @@ de `nextDate` portada em texto (`proximaData`, sem Date nem toISOString: o
 worker não sabe o fuso de quem escreveu a data). Sem fim, ou com o fim
 ainda longe, continua 403 «Só podes alterar ou apagar o que tu criaste…».
 
+
+## Confirmar antes do dia não é estar por confirmar
+O avanço de um planeado conta a partir do next (planeados.js:recPassarUma),
+e não de hoje: é o que deixa confirmar antes do dia previsto sem saltar uma
+ocorrência nem repetir a mesma. Não troques o nextDate(r.next,…) por hoje. E
+não alargues o planeados.js:recPorConfirmar aos de antes do dia: a Agenda, o
+número da barra, o «Pede atenção» e os atrasos leem-no. Para «posso
+confirmar já», usa o planeados.js:recPodeConfirmarJa (KAN-557).
 ## Patches em ficheiros com UTF-8 no Windows
 Aplicar edições por heredoc bash corrompe acentos e emoji. Os patches
 escrevem-se num ficheiro .py (UTF-8) e corre-se esse ficheiro — nunca

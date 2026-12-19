@@ -142,6 +142,7 @@ function txGuardar(id){
   if(txPedeMesDaRenda(tForm)&&!tForm.periodo)return falhaCampo('t_periodo','Indica o mês a que a renda em atraso respeita.');
   const compra=txDataAntesDaCompra(id);
   if(compra)return falhaCampo('t_date','O imóvel foi comprado a '+compra+': uma receita não pode ser de antes.');
+  if(txDataDepoisDeHoje())return falhaCampo('t_date','A data de um movimento confirmado não pode ser depois de hoje.');
   /* o NIF de quem paga uma cedência (natureza 02) vai ao Anexo F: um erro de dedo fica à vista (N076) */
   if(tForm.kind==='income'&&String(tForm.pagadorNif||'')&&nifValido(tForm.pagadorNif)===false)
     return falhaCampo('t_pagadorNif','Este NIF não bate certo: confere os dígitos.');
@@ -220,6 +221,21 @@ function txMinDaData(t){
   if(!servicoLigado('properties')||t.kind!=='income'||!t.propertyId||t.groupId||t.todos)return '';
   return minDaCompra(t.propertyId,t.date);
 }
+/* A data do formulário de confirmar um planeado passa de hoje? Confirmar
+   regista o que já se pagou ou recebeu: a data começa no dia de hoje, edita-se,
+   e não vai para depois dele — também quando se confirma antes do dia
+   previsto (planeados.js:recAntesDoDia, KAN-557, decisão do Martinho a
+   2026-12-19). O campo leva o mesmo teto (txMaxDaData).
+   Devolve: true quando a data do tForm é depois de hoje no modo 'confirmar'. */
+function txDataDepoisDeHoje(){
+  return txModo.modo==='confirmar'&&String(tForm.date||'')>today();
+}
+/* O teto do campo da data no formulário de confirmar um planeado
+   (txDataDepoisDeHoje): hoje.
+   Devolve: o atributo max (texto com um espaço à frente), ou '' fora do modo 'confirmar'. */
+function txMaxDaData(){
+  return txModo.modo==='confirmar'?` max="${esc(today())}"`:'';
+}
 /* O imóvel de uma receita nova escolhe-se, em vez de ficar «Sem imóvel»
    calado (N027)? Numa receita nova registada pelo formulário (o modo 'tx'),
    de quem pode registar sem imóvel, numa conta com algum contrato em vigor
@@ -266,7 +282,9 @@ function txPartePorResponder(t){
    confirmada em janeiro entrou num dos dois anos, e cada um é uma Declaração.
    Não volta a perguntar o dia já respondido (t._diaRespondido), nem o que quem
    abriu o formulário já perguntou (txModo.diaPerguntado), a não ser que a
-   data tenha mudado.
+   data tenha mudado. Nem, a confirmar, a renda de um ano a seguir ao da
+   data (a de janeiro confirmada em dezembro, antes do dia: KAN-557), como o
+   recPedeODia.
    Recebe: id — o id do movimento em edição (null num novo).
    Devolve: true ou false. */
 function txPedeODia(id){
@@ -274,6 +292,9 @@ function txPedeODia(id){
   if(id||t._edit||t._diaRespondido||t.kind!=='income'||!/^\d{4}-\d{2}$/.test(p)||!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;
   if(d!==today()||p.slice(0,4)===d.slice(0,4)||(m.diaPerguntado&&d===m.diaPerguntado))return false;
   if(!(m.modo==='confirmar'||(m.modo==='tx'&&!!t._aP&&p===t._aP)))return false;
+  /* a renda de um ano a seguir, confirmada antes do dia (a de janeiro em
+     dezembro, KAN-557): entrou até hoje, no ano da data de hoje */
+  if(m.modo==='confirmar'&&p.slice(0,4)>d.slice(0,4))return false;
   const papel=irsReceitaDe(t).papel;
   return papel==='renda'||papel==='caucao';
 }
@@ -1297,7 +1318,7 @@ function txBody(){
         <button type="button" class="btn sm primary${repor?'':' u-d-none'} mov-repor" id="amt_reset" title="Repor a prestação calculada" data-toca="rascunho" data-click="onAmtReset()">Repor</button></div></label>
       ${montanteOpc?'<div class="hint u-mt-n6px">Em branco, escreves o montante quando usares o modelo.</div>':''}
       <label>Descrição <span class="req">*</span><input id="t_label" value="${esc(t.label)}" placeholder="Ex: ${t.kind==='income'?'Renda de agosto':t.kind==='loan'?'Prestação de agosto':t.kind==='owed'?'Empréstimo para obras':t.kind==='repay'?'Devolução de parte do empréstimo':t.kind==='settle'?'Acerto entre proprietários':'Condomínio'}" autocomplete="off"></label>
-      ${planeado?imovel:`<div class="mov-par"><label>Data<input id="t_date" type="date" value="${esc(t.date)}" data-change="txDataMudou()"${txMinDaData(t)}></label>${imovel}</div>`}
+      ${planeado?imovel:`<div class="mov-par"><label>Data<input id="t_date" type="date" value="${esc(t.date)}" data-change="txDataMudou()"${txMinDaData(t)}${txMaxDaData()}></label>${imovel}</div>`}
       ${(!settle&&!t.propertyId&&!t.groupId&&!t.todos&&podeSemImovel())?(pedeImovel&&!t._semImovel
         ?'<div class="hint u-mt-n6px">Uma renda sem imóvel não entra na Declaração: escolhe o imóvel, e o contrato. «Sem imóvel» é para o que não é de nenhum.</div>'
         :'<div class="hint u-mt-n6px">Conta nos totais, mas não na avaliação de nenhum imóvel.</div>'):''}
