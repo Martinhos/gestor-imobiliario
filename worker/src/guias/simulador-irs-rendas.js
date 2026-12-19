@@ -552,7 +552,10 @@ export const GUIA = semQuebrasNosNumeros({
           '({artigo 78.º, n.º 2|cirs78}).',
         // KAN-421 (2026-12-19): a caução, para a AT, é renda do ano em que se recebe
         'A caução não entra. Para a AT, a caução que recebeste é renda do ano em que a recebes ({Ofício-Circulado ' +
-          'n.º 20256, de 7 de junho de 2023, ponto 4|oc20256}): se a recebeste em 2026, soma-a às rendas na declaração.',
+          'n.º 20256, de 7 de junho de 2023, ponto 4|oc20256}): se a recebeste em 2026, soma-a às rendas na declaração. ' +
+          // o verificador (2026-12-19): a devolução, pelo ponto 6 do mesmo ofício
+          'Se a devolveres ao inquilino, entra como gasto no Anexo F do ano em que a devolves ({Ofício-Circulado ' +
+          'n.º 20256, ponto 6|oc20256}).',
       ] },
     ] },
     { id: 'contabilista', titulo: 'Quando falar com um contabilista', blocos: [
