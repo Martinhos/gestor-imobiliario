@@ -2,9 +2,11 @@
 // art. 1076.º (na redação da Lei n.º 24-D/2022, em vigor a 1 de janeiro de
 // 2023), limita a caução a duas rendas (n.º 2) e a antecipação da renda a
 // dois meses, com acordo escrito (n.º 1). O campo «Rendas antecipadas» do
-// formulário conta também a renda do primeiro mês, que se vence na
-// celebração (art. 1075.º n.º 2), e por isso o aviso só sai com mais de
-// três. O formulário mostra um aviso âmbar (contrato.js:ctAvisoCaucao), sem
+// formulário conta todas as rendas pagas na assinatura, e só uma, a do mês em
+// curso, pode já vencer-se nesse dia: com mais de três passa sempre dos dois
+// meses, e o aviso sai aí. A frase não diz que a primeira se vence na
+// celebração: o art. 1075.º n.º 2 só vale sem convenção em contrário
+// (correção do verificador). O formulário mostra um aviso âmbar (contrato.js:ctAvisoCaucao), sem
 // bloquear: os contratos celebrados antes de 2023 ficam sem ele.
 
 import { test, describe, afterEach } from 'node:test';
@@ -31,9 +33,15 @@ describe('KAN-442 · a caução e as rendas antecipadas (CC art. 1076.º)', () =
       /^A lei limita a caução a duas rendas \(Código Civil, art\. 1076\.º n\.º 2\): com esta renda, até 1\s?800,00\s?€\.$/u);
   });
 
-  test('seis rendas na assinatura: o aviso diz a do primeiro mês e mais duas', () => {
+  test('seis rendas na assinatura: o aviso diz o teto, a que já se vence e as dos dois meses seguintes', () => {
     assert.match(app.ctAvisoCaucao(contrato(0, 6, '2026-10-25')),
-      /^A lei só deixa antecipar a renda até dois meses, com acordo escrito \(Código Civil, art\. 1076\.º n\.º 1\): com a do primeiro mês, que se vence na celebração \(art\. 1075\.º n\.º 2\), são até três rendas na assinatura\.$/);
+      /^A lei só deixa antecipar a renda até dois meses, com acordo escrito \(Código Civil, art\. 1076\.º n\.º 1\): na assinatura, a renda que já se vence nesse dia e, no máximo, as dos dois meses seguintes\.$/);
+  });
+
+  test('correção do verificador: o aviso não dá o art. 1075.º n.º 2 como regra, e o teto fica em três', () => {
+    assert.doesNotMatch(app.ctAvisoCaucao(contrato(0, 6, '2026-10-25')), /1075|vence na celebração/);
+    assert.equal(app.ctAvisoCaucao(contrato(0, 3, '2026-10-25')), '', 'três rendas na assinatura podem caber nos dois meses');
+    assert.match(app.ctAvisoCaucao(contrato(0, 4, '2026-10-25')), /dois meses seguintes/);
   });
 
   test('o formulário mostra o aviso por baixo da caução, sem bloquear', () => {

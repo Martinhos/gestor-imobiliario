@@ -1445,9 +1445,15 @@ const CT_LEI_1076='2023-01-01';
 /* O aviso âmbar do formulário quando a caução ou as rendas antecipadas passam
    do que a lei deixa (CC art. 1076.º, na redação da Lei n.º 24-D/2022): a
    caução até duas rendas (n.º 2) e a antecipação até dois meses, com acordo
-   escrito (n.º 1). O campo «Rendas antecipadas» conta também a renda do
-   primeiro mês, que se vence na celebração (art. 1075.º n.º 2) e não é
-   antecipada: o aviso só sai com mais de três. Não bloqueia (há contratos de
+   escrito (n.º 1). O campo «Rendas antecipadas» conta todas as rendas pagas
+   na assinatura (contrato-pdf.js:contractData, «as rendas dos primeiros N
+   meses»). Nesse dia pode já vencer-se uma, a do mês em curso (a regra do
+   art. 1075.º n.º 2 vale só sem convenção em contrário, e o contrato da app
+   tem uma: «até ao dia X do mês a que respeita»), e as outras são
+   antecipadas: com mais de três passa sempre dos dois meses; com três depende
+   de a primeira já se vencer no dia da assinatura, o que a app não sabe. Por
+   isso o aviso sai com mais de três, e a frase não diz quando a primeira se
+   vence (correção do verificador, 2026-12-19). Não bloqueia (há contratos de
    antes da lei), e só fala dos celebrados desde 1/1/2023 (CT_LEI_1076; sem
    celebração nem início, um contrato novo).
    Recebe: c — o contrato (o do formulário: ctEmEdicao).
@@ -1458,7 +1464,7 @@ function ctAvisoCaucao(c){
   if(cel&&cel<CT_LEI_1076)return '';
   const renda=Number(c.rent)||0,cau=Number(c.deposit)||0,adv=Math.round(Number(c.advance)||0),out=[];
   if(renda>0&&cau>2*renda+0.005)out.push('A lei limita a caução a duas rendas (Código Civil, art. 1076.º n.º 2): com esta renda, até '+euro2(2*renda)+'.');
-  if(adv>3)out.push('A lei só deixa antecipar a renda até dois meses, com acordo escrito (Código Civil, art. 1076.º n.º 1): com a do primeiro mês, que se vence na celebração (art. 1075.º n.º 2), são até três rendas na assinatura.');
+  if(adv>3)out.push('A lei só deixa antecipar a renda até dois meses, com acordo escrito (Código Civil, art. 1076.º n.º 1): na assinatura, a renda que já se vence nesse dia e, no máximo, as dos dois meses seguintes.');
   return out.join(' ');
 }
 /* A antecedência da oposição por extenso, para o parêntesis: «120 dias»,
