@@ -229,7 +229,7 @@ describe('KAN-430: o quarto no arrendamento acessível, isento de IRS e de selo'
     const g = parte('irs').blocos.find((b) => b.grupo === 'Um quarto no arrendamento acessível (RSAA)');
     assert.ok(g, 'o grupo do RSAA');
     const t = texto(g);
-    for (const frase of ['residência temporária', 'residência fiscal noutro concelho', 'acesso próprio à entrada da casa, a uma casa de banho completa e à cozinha',
+    for (const frase of ['residência temporária', 'residência fiscal noutro concelho', 'acesso autónomo à entrada da casa, a uma casa de banho completa e à cozinha',
       'janela, varanda ou marquise para o exterior', 'pelo menos 3 meses', 'até ao limite do concelho', 'até 15 de janeiro do ano seguinte ao da celebração',
       'também não paga o imposto do selo', '/guias/renda-moderada-e-rsaa']) assert.ok(t.includes(frase), 'falta: ' + frase);
     assert.match(t, /\{Decreto-Lei n\.º 97\/2026, anexo III, artigos 3\.º a 6\.º\|dl97x3\}/);
@@ -341,5 +341,14 @@ describe('Correções do verificador (2026-12-19)', () => {
     assert.match(t, /de 5 anos ou mais, celebrado ou renovado desde 7 de outubro de 2023; ou englobado/);
     const irs = texto(QUARTOS.partes.find((p) => p.id === 'irs').blocos[0]);
     assert.match(irs, /de 5 anos ou mais, celebrado ou renovado desde 7 de outubro de 2023 \(\{nota da Lei n\.º 56\/2023 ao artigo 72\.º do Código do IRS\|cirs72\}\): 15 % de 5 a 10 anos/);
+  });
+
+  test('KAN-430 (verificador): o fim transitório escrito no contrato, o acesso autónomo, e o selo devido fora do RSAA', () => {
+    const g = texto(QUARTOS.partes.find((p) => p.id === 'irs').blocos.find((b) => b.grupo === 'Um quarto no arrendamento acessível (RSAA)'));
+    assert.match(g, /como os estudos, escrito no contrato \(\{artigo 1095\.º, n\.º 3, do Código Civil\|cc1095\}\)/);
+    assert.doesNotMatch(g, /acesso próprio/);
+    assert.match(g, /Um quarto com acesso autónomo à entrada da casa, a uma casa de banho completa e à cozinha/);
+    const selo = texto(QUARTOS.partes.find((p) => p.id === 'financas'));
+    assert.match(selo, /Se o contrato não chegar a entrar no RSAA, o selo é devido \(\{verba 2 da Tabela Geral do Código do Imposto do Selo\|tgis2\}\)/);
   });
 });
