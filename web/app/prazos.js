@@ -45,6 +45,12 @@
    são da base e não podem depender do serviço dos Contratos. */
 const PZ_LEI_13_2019='2019-02-13';
 
+/* As isenções do contrato (fisco.isencao, irs-AAAA.js) que o isentam também
+   do imposto do selo: o Programa de Apoio ao Arrendamento (CIS art. 7.º n.º 1
+   y)) e o RSAA, que o substitui nas referências legais desde 1/9/2026 (DL
+   97/2026, art. 14.º a) e art. 18.º n.º 1). */
+const PZ_ISENTAS_DO_SELO=['paa','rsaa'];
+
 // dias de antecedência com que cada tipo de prazo começa a avisar
 const PZ_ANTECEDENCIA = { oposicao: 150, fim: 60, aumento: 45, cc: 60, energia: 90, taxa: 90, spread: 60,
   modelo2: 45, cessacao: 45, recibos: 40, irs: 90, fev15: 45, rsaa: 45, modelo44: 45 };
@@ -608,10 +614,15 @@ function prazosDe(hoje){
         const alvo=fimDoMesSeguinte(c.start);
         /* o DHD regista-se também pelo Modelo 2, e é esse registo que dá o
            n.º que o quadro 4.3 pede; o imposto do selo dele não é o de uma
-           renda (fica sem a frase) */
+           renda (fica sem a frase). Um contrato do RSAA ou do PAA está isento
+           do selo (CIS art. 7.º n.º 1 y); as referências ao PAA leem-se como
+           feitas ao RSAA desde 1/9/2026, DL 97/2026 art. 14.º a)): sem selo a
+           pagar nem despesa a registar */
+        const semSelo=PZ_ISENTAS_DO_SELO.indexOf(fiscoDe(c).isencao)>-1;
         poe('modelo2',c.id+':'+alvo,alvo,'Comunicar o contrato à AT (Modelo 2) — '+nome,
           'Até '+dPT(alvo)+', o fim do mês seguinte ao início. '
           +(dhd?'É esse registo que dá o n.º do contrato que o quadro '+(vY.quadros.dhd||'')+' do Anexo F pede. '
+            :semSelo?'Este contrato está isento do imposto do selo (Código do Imposto do Selo, art. 7.º n.º 1 y)): não há selo a pagar nem despesa a registar. '
             :'Com ele paga-se o imposto do selo (10 % de uma renda), que é dedutível no Anexo F: regista-o como despesa. ')
           +'Se já o comunicaste, ou se não vais declarar este contrato, marca-o na ficha e este aviso desaparece.',
           abrir,true);
