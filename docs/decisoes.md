@@ -7204,3 +7204,5 @@ mesmas funções que a apresentação do Dinheiro.
   14.º a). A isenção do IMI é só da casa comprada, reabilitada ou construída para o RSAA. Os contratos do
   programa mantêm a isenção de IRS e de IRC do DL 68/2019 (15.º n.º 2); a de IMI vem do 45.º-A, que continua em
   vigor, com um «confirma com a AT» sobre como a AT a aplica.
+- Guia «Comunicar o contrato» (KAN-440): a isenção do selo é do RSAA, pelo mesmo 14.º a) sobre o CIS 7.º n.º 1
+  y), a mesma frase do guia dos quartos (KAN-430).
