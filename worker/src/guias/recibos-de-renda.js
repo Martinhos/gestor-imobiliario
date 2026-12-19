@@ -182,7 +182,9 @@ export const GUIA = {
         { p: 'Se a renda subiu pela atualização anual da lei, não tens de comunicar a renda nova: escreves o valor novo ' +
           'no próprio recibo ({perguntas frequentes da AT sobre o contrato e o Imposto do Selo, 5005|atfaqselo}).' },
         { nota: 'Se não passares o recibo', texto: 'Não passar recibos, ou passá-los fora dos prazos da lei, é punível ' +
-          'com coima de 150 € a 3 750 € ({artigo 123.º, n.º 1, do Regime Geral das Infrações Tributárias|rgit123}).' },
+          'com coima de 150 € a 3 750 € ({artigo 123.º, n.º 1, do Regime Geral das Infrações Tributárias|rgit123}). ' +
+          'Mas a coima não se aplica se, nos cinco anos anteriores, não foste condenado por uma infração tributária nem ' +
+          'tiveste uma coima dispensada ou paga com redução ({artigo 29.º, n.º 1, do mesmo regime|rgit29}).' },
       ] },
       { p: 'Quem tributa as rendas como atividade, na categoria B, não passa recibo de renda: passa a fatura, a ' +
         'fatura-recibo ou o recibo da atividade ({artigo 115.º, n.º 1, alínea a), do Código do IRS|cirs115}; {Portaria ' +
@@ -453,6 +455,7 @@ export const GUIA = {
     { id: 'cis60', nome: 'Diário da República, Código do Imposto do Selo, artigo 60.º, versão consolidada', url: noArtigo(CIS, 'Artigo 60.º', 'Contratos de arrendamento') },
     { id: 'cc787', nome: 'Diário da República, Código Civil, artigo 787.º, versão consolidada', url: noArtigo(CC, 'Artigo 787.º', '(Direito à quitação)') },
     { id: 'rgit123', nome: 'Diário da República, Regime Geral das Infrações Tributárias, artigo 123.º, versão consolidada', url: noArtigo(RGIT, 'Artigo 123.º', 'Violação do dever de emitir ou exigir recibos ou facturas') },
+    { id: 'rgit29', nome: 'Diário da República, Regime Geral das Infrações Tributárias, artigo 29.º: a dispensa das coimas, versão consolidada', url: noArtigo(RGIT, 'Artigo 29.º', 'Dispensa das coimas') },
     { id: 'atrecibos', nome: 'AT, Apoio ao contribuinte: os recibos de renda, a dispensa e o Modelo 44', url: AT_ARR + 'Recibos/Paginas/default.aspx' },
     { id: 'atcontrato', nome: 'AT, Apoio ao contribuinte: o contrato de arrendamento urbano, a comunicação e as alterações', url: AT_ARR + 'Contrato%20urbano/Paginas/default.aspx' },
     { id: 'atfaq', nome: 'AT, perguntas frequentes: IRS, rendimentos, deduções e taxas, rendas', url: AT_FAQ + 'faqs-00356.aspx' },

@@ -30,7 +30,10 @@
      do inquilino, com efeitos desde 1 de agosto de 2025) e a Portaria
      n.º 110/2019 (a comunicação de 15 de fevereiro dos contratos com a taxa
      reduzida pela duração) no DR; o Código do IRS (artigos 41.º e 72.º) e o
-     Regime Geral das Infrações Tributárias (artigos 30.º, 116.º e 117.º);
+     Regime Geral das Infrações Tributárias (artigos 28.º-A e 29.º, a
+     notificação para regularizar e a dispensa da coima, na redação da Lei
+     n.º 7/2021, em vigor desde 1 de janeiro de 2022, KAN-429; 30.º, 116.º e
+     117.º);
    - o Decreto-Lei n.º 97/2026 (artigo 14.º, alínea a): desde 1 de setembro de
      2026, a isenção do selo dos contratos do Programa de Apoio ao
      Arrendamento lê-se como a dos contratos do RSAA; KAN-440, lido a
@@ -135,9 +138,12 @@ export const GUIA = {
     { p: 'O que acontece se não comunicar o contrato de arrendamento?',
       r: 'A falta da declaração, ou a entrega fora do prazo, é punível com coima de 150 € a 3 750 € ({artigo 116.º, ' +
         'n.º 1, do Regime Geral das Infrações Tributárias|rgit116}), o dobro se o senhorio é uma sociedade ({artigo ' +
-        '26.º, n.º 4|rgit26}). Se regularizares antes de um auto de notícia, de uma denúncia ou de uma inspeção, e ' +
+        '26.º, n.º 4|rgit26}). Mas não há coima se, nos cinco anos anteriores, não foste condenado por uma infração ' +
+        'tributária nem tiveste uma coima dispensada ou paga com redução ({artigo 29.º, n.º 1, do mesmo regime|rgit29}), e, ' +
+        'quando a AT sabe da falta, notifica-te para a regularizares em 30 dias ({artigo 28.º-A|rgit28a}). Sem esse ' +
+        'benefício, se regularizares antes de um auto de notícia, de uma denúncia ou de uma inspeção, e ' +
         'pedires para pagar a coima, ela desce para 12,5 % do mínimo legal, e nunca menos de 25 € ({artigo 30.º, ' +
-        'n.º 1, do mesmo regime|rgit30}; {artigo 26.º, n.º 3|rgit26}). E o inquilino pode comunicar o contrato ele ({artigo 60.º, n.º 4, do ' +
+        'n.º 1|rgit30}; {artigo 26.º, n.º 3|rgit26}). E o inquilino pode comunicar o contrato ele ({artigo 60.º, n.º 4, do ' +
         'Código do Imposto do Selo|cis60}).' },
   ],
   partes: [
@@ -357,7 +363,15 @@ export const GUIA = {
           '3 750 € ({artigo 116.º, n.º 1, do Regime Geral das Infrações Tributárias|rgit116}), o dobro se o senhorio é ' +
           'uma sociedade ({artigo 26.º, n.º 4|rgit26}). O mesmo valor tem a falta ' +
           'ou o atraso das comunicações que a lei pede ({artigo 117.º, n.º 1|rgit117}).' },
-        { p: 'Se regularizares por tua iniciativa, antes de um auto de notícia, de uma denúncia ou de uma inspeção, e ' +
+        { p: 'Mas a coima não se aplica se, nos cinco anos anteriores, não foste condenado, por decisão definitiva, por ' +
+          'uma infração tributária, nem tiveste uma coima dispensada ou paga com redução ({artigo 29.º, n.º 1, do Regime ' +
+          'Geral das Infrações Tributárias|rgit29}). É assim desde 1 de janeiro de 2022 ({Lei n.º 7/2021, artigo 17.º, ' +
+          'n.º 5|lei7}). Esta dispensa também conta para os cinco anos seguintes: numa segunda falta dentro desse ' +
+          'tempo, já não a tens ({artigo 29.º, n.º 1, alínea b)|rgit29}).' },
+        { p: 'Quando a AT sabe da falta, notifica-te para a regularizares em 30 dias, e diz-te na mesma notificação que ' +
+          'podes pedir a coima reduzida ({artigo 28.º-A do Regime Geral das Infrações Tributárias|rgit28a}). Regulariza ' +
+          'dentro desse prazo.' },
+        { p: 'Sem esse benefício, se regularizares por tua iniciativa, antes de um auto de notícia, de uma denúncia ou de uma inspeção, e ' +
           'pedires para pagar a coima, ela desce para 12,5 % do mínimo legal, com um mínimo de 25 €. Pagas nos 30 dias ' +
           'depois de a AT te notificar a coima reduzida, com a falta regularizada no mesmo prazo ({artigo 30.º, n.os 1 e ' +
           '3, do Regime Geral das Infrações Tributárias|rgit30}; {artigo 26.º, n.º 3|rgit26}).' },
@@ -403,6 +417,9 @@ export const GUIA = {
     { id: 'cirs72', nome: 'Diário da República, Código do IRS, artigo 72.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 72.º', 'Taxas especiais') },
     { id: 'rgit116', nome: 'Diário da República, Regime Geral das Infrações Tributárias, artigo 116.º, versão consolidada', url: noArtigo(RGIT, 'Artigo 116.º', 'Falta ou atraso de declarações') },
     { id: 'rgit117', nome: 'Diário da República, Regime Geral das Infrações Tributárias, artigo 117.º, versão consolidada', url: noArtigo(RGIT, 'Artigo 117', 'Falta ou atraso na apresentação ou exibição de documentos ou de declarações e de comunicações') },
+    { id: 'rgit28a', nome: 'Diário da República, Regime Geral das Infrações Tributárias, artigo 28.º-A: a notificação para regularizar, versão consolidada', url: noArtigo(RGIT, 'Artigo 28.º-A', 'Notificação para regularização') },
+    { id: 'rgit29', nome: 'Diário da República, Regime Geral das Infrações Tributárias, artigo 29.º: a dispensa das coimas, versão consolidada', url: noArtigo(RGIT, 'Artigo 29.º', 'Dispensa das coimas') },
+    { id: 'lei7', nome: 'Diário da República, Lei n.º 7/2021, de 26 de fevereiro: a dispensa das coimas do RGIT, em vigor desde 1 de janeiro de 2022 (artigo 17.º, n.º 5)', url: DR + 'detalhe/lei/7-2021-158368130' },
     { id: 'rgit30', nome: 'Diário da República, Regime Geral das Infrações Tributárias, artigo 30.º, versão consolidada', url: noArtigo(RGIT, 'Artigo 30.º', 'Direito à redução das coimas') },
     { id: 'rgit26', nome: 'Diário da República, Regime Geral das Infrações Tributárias, artigo 26.º, versão consolidada', url: noArtigo(RGIT, 'Artigo 26.º', 'Montante das coimas') },
     { id: 'atcontrato', nome: 'AT, Apoio ao contribuinte: o contrato de arrendamento urbano, a comunicação, o imposto do selo e as alterações', url: AT + 'apoio_ao_contribuinte/Cidadaos/Casa_e_propriedades/Arrendamento/Contrato%20urbano/Paginas/default.aspx' },
