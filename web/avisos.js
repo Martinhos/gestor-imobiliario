@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 130,
+    data: '2026-12-19',
+    titulo: 'O aumento nas Projeções',
+    seccoes: [
+      {
+        titulo: 'Projeções',
+        afeta: ['app'],
+        itens: [
+          'Nas Projeções, a nota do aumento anual diz a regra da lei: sem cláusula no contrato, o coeficiente publicado todos os anos; com cláusula, vale a cláusula.',
+        ],
+      },
+    ],
+  },
+  {
     v: 129,
     data: '2026-12-19',
     titulo: 'Privacidade e termos',

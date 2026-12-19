@@ -7221,3 +7221,5 @@ mesmas funções que a apresentação do Dinheiro.
 - A comunicação da resolução com falhas (KAN-359): sem um senhorio ou sem um cônjuge, a comunicação «não
   produz efeitos» (11.º n.º 1; 12.º n.º 1); sem um dos inquilinos, a lei não diz o efeito, e o guia di-lo como
   dúvida. Repete-se dentro do prazo do CC 1085.º n.º 2.
+- Projeções (KAN-446): a nota diz a regra do KAN-213: o coeficiente só vale sem cláusula, e a cláusula não tem
+  máximo (CC 1077.º).
