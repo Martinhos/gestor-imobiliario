@@ -259,6 +259,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-18 · Os dois back offices dizem onde se está (KAN-553)
 - 2026-12-18 · Os objetivos são de cada pessoa, numa base da equipa (KAN-555)
 - 2026-12-18 · As etiquetas dos objetivos filtram a lista (KAN-556)
+- 2026-12-19 · O aviso do ResizeObserver não é um erro (KAN-558)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7033,3 +7034,16 @@ kanban não é servido em produção. As sugestões são as etiquetas dos
 objetivos que a pessoa vê, pela regra «cada um vê os seus»: um dev não vê
 as etiquetas dos objetivos dos outros, o master vê as de todos. O rasto diz
 campos=etiquetas, nunca quais.
+
+## 2026-12-19 · O aviso do ResizeObserver não é um erro (KAN-558)
+O dev tinha um ticket «ResizeObserver loop completed with undelivered
+notifications.», de um Chrome a sério. É o aviso que o Chrome lança ao
+window.onerror quando o callback de um ResizeObserver muda o tamanho de outro
+observado no mesmo fotograma (os nossos: componentes.js:janelasTapadas e as
+abas da navegação): a entrega passa para o fotograma seguinte e nada se perde,
+e ninguém o vê. Fecha-se no servidor, ao lado dos robôs
+(rotas/relatos.js:ruidoDoBrowser): a mensagem inteira, do princípio, e só os
+dois textos do Chrome («… completed with undelivered notifications» e o antigo
+«… limit exceeded»), para um erro nosso que fale de um ResizeObserver
+continuar a chegar. No servidor pela mesma razão dos robôs: apanha as cópias
+antigas da app que ainda estejam abertas.

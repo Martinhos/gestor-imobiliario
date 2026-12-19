@@ -732,6 +732,25 @@ describe('os relatos dos robôs', () => {
     await relatar(env, { message: 'Outro erro', agente: CUBOT }, CUBOT);
     assert.equal(await pedidos(env), 2);
   });
+
+  // KAN-558: o ticket 226bbf5f do dev era este aviso, de um Chrome a sério
+  test('os avisos do ResizeObserver do Chrome não abrem pedido, nem gastam o tecto', async () => {
+    const env = ambiente();
+    await relatar(env, { message: 'ResizeObserver loop completed with undelivered notifications.' }, CHROME);
+    await relatar(env, { message: 'ResizeObserver loop limit exceeded' }, CHROME);
+    await relatar(env, { message: 'Uncaught ResizeObserver loop completed with undelivered notifications.' }, CHROME);
+    assert.equal(await pedidos(env), 0);
+    for (let i = 0; i < 5; i++) await relatar(env, { message: 'ResizeObserver loop limit exceeded' }, CHROME);
+    await relatar(env, { message: 'De uma pessoa' }, CHROME);
+    assert.equal(await pedidos(env), 1, 'o aviso não gastou o tecto do endereço');
+  });
+
+  test('um erro nosso que fale de um ResizeObserver continua a contar', async () => {
+    const env = ambiente();
+    await relatar(env, { message: "TypeError: Cannot read properties of null (reading 'ResizeObserver loop')" }, CHROME);
+    await relatar(env, { message: 'ResizeObserver loop completed with undelivered notifications. e mais' }, CHROME);
+    assert.equal(await pedidos(env), 2);
+  });
 });
 
 /* ------------------ A.4-17a · pimenta nas palavras-passe ---------------- */
