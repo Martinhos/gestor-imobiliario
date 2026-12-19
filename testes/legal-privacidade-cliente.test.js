@@ -142,6 +142,21 @@ describe('a Política diz o que a cópia leva (KAN-363)', () => {
   });
 });
 
+describe('a Política diz o que é preciso para criar a conta (KAN-363, RGPD 13.º/2/e)', () => {
+  const P = globalThis.LEGAL.privacidade;
+  test('o email e a palavra-passe, ou a conta Google; o nome e o perfil são opcionais', () => {
+    const tres = P.slice(P.indexOf('3. Que dados tratamos'), P.indexOf('4. Para quê e com que fundamento'));
+    assert.match(tres, /Para criar a conta precisamos do teu email e de uma palavra-passe, ou da entrada com a conta Google: sem eles não a podemos criar\. Nenhuma lei te obriga a dá-los\. O nome, o perfil e o resto são opcionais/);
+  });
+
+  test('e é o que o registo pede: o servidor recusa sem email ou palavra-passe, e o nome é opcional no ecrã', () => {
+    const auth = readFileSync(new URL('../worker/src/rotas/auth.js', import.meta.url), 'utf8');
+    assert.match(auth, /if \(!b \|\| !b\.email \|\| !b\.password\) return err\(400, 'Email e palavra-passe são obrigatórios\.'\);/);
+    const entrada = readFileSync(new URL('../web/cloud/entrada.js', import.meta.url), 'utf8');
+    assert.match(entrada, /<label>Nome \(opcional\)<input id="cwa_name"/);
+  });
+});
+
 describe('as alterações dos Termos avisam-se na app (KAN-364)', () => {
   const T = globalThis.LEGAL.termos;
   const P = globalThis.LEGAL.privacidade;
