@@ -7,6 +7,9 @@
 // respostas, e os tickets de segurança da conta; os erros que a app relatou
 // ficam na fila, passados para a conta do sistema, e a pessoa sai da lista de
 // quem os apanhou. As contas de teste do dev ficam com os pedidos (KAN-439).
+// As cópias de segurança guardam uma conta apagada até ao fim do ciclo delas,
+// e a Política diz quanto: os dias das diárias e os meses da mensal, os
+// mesmos que a poda das cópias usa (KAN-437).
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,6 +20,7 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 import { ambiente, conta } from './lib/api.js';
 import { rateLimit, limparLimites, podarSeguranca, DIAS_DA_SEGURANCA } from '../worker/src/lib/limites.js';
 import { purgeAccount } from '../worker/src/lib/acesso.js';
+import { aPodar, DIAS, MESES, PREFIXO } from '../worker/src/salvaguarda.js';
 import '../web/legal.js';
 
 const DIA = 86400000;
@@ -104,5 +108,27 @@ describe('apagar a conta leva os pedidos de ajuda (KAN-439)', () => {
   test('a Política diz o que sai e o que fica', () => {
     assert.match(L.privacidade, /Ao apagares a conta, os dados são eliminados de imediato, com os pedidos de ajuda que nos escreveste e as nossas respostas/);
     assert.match(L.privacidade, /Os erros técnicos que a app nos comunicou ficam, já sem ligação à tua conta/);
+  });
+});
+
+describe('as cópias de segurança têm o prazo escrito (KAN-437)', () => {
+  test('a Política diz os dias das diárias e os meses da mensal, os da poda', () => {
+    assert.match(L.privacidade, new RegExp('as diárias ficam <b>' + DIAS + ' dias</b> e a do dia 1 de cada mês fica <b>' + MESES + ' meses</b>'));
+    assert.match(L.privacidade, new RegExp('Depois de apagares a conta, os teus dados podem por isso continuar nessas cópias, sem serem usados, até ' + MESES + ' meses'));
+    assert.doesNotMatch(L.privacidade, /por mais algum tempo até serem substituídas/);
+  });
+
+  test('e a poda guarda mesmo isso: nenhuma cópia passa dos 12 meses', () => {
+    // a 5 de dezembro, a do dia 1 de dezembro do ano anterior já tem mais de 12 meses (369 dias)
+    const agora = Date.UTC(2026, 11, 5);
+    const chaves = [];
+    for (let d = 0; d < 800; d++) chaves.push(PREFIXO + new Date(agora - d * DIA).toISOString().slice(0, 10) + '.ndjson.gz');
+    const fora = new Set(aPodar(chaves, agora));
+    const ficam = chaves.filter((k) => !fora.has(k));
+    const maisVelha = Date.parse(ficam[ficam.length - 1].slice(PREFIXO.length, PREFIXO.length + 10));
+    const umAno = new Date(agora); umAno.setUTCMonth(umAno.getUTCMonth() - MESES);
+    assert.ok(maisVelha >= umAno.getTime(), 'a mais velha é de ' + new Date(maisVelha).toISOString().slice(0, 10) + ' e não pode ser de antes de ' + umAno.toISOString().slice(0, 10) + ' (' + MESES + ' meses)');
+    const diarias = ficam.filter((k) => !k.endsWith('-01.ndjson.gz')).map((k) => Date.parse(k.slice(PREFIXO.length, PREFIXO.length + 10)));
+    assert.ok(diarias.every((t) => agora - t <= DIAS * DIA), 'nenhuma diária passa dos ' + DIAS + ' dias');
   });
 });

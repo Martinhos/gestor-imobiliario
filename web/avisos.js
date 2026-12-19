@@ -38,6 +38,7 @@ var AVISOS = [
           'Os pedidos de ajuda que escreves ficam só no nosso suporte: a equipa recebe um aviso com o número do pedido e mais nada.',
           'Os registos de segurança, como o endereço de quem erra a palavra-passe muitas vezes, apagam-se ao fim de 90 dias.',
           'Apagar a conta apaga também os pedidos de ajuda que nos escreveste.',
+          'A Política diz quanto tempo ficam as cópias de segurança: 14 dias as diárias, 12 meses as mensais.',
         ],
       },
     ],

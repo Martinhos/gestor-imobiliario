@@ -1430,7 +1430,7 @@ var PERGUNTAS_FREQUENTES = [
   { id: 'pdf', pergunta: 'O contrato em PDF serve para assinar?', resposta: 'É uma <b>minuta genérica</b>, não validada por advogado. Usa-a como ponto de partida e pede revisão profissional antes de assinar — a lei do arrendamento muda e cada caso é um caso.' },
   { id: 'tema', pergunta: 'A app não muda para o modo escuro do telemóvel', resposta: 'Em <b>Definições → Tema</b>, escolhe «Automático». No Samsung Internet, o browser escurece as páginas à força e a app pode aparecer clara: em <b>Samsung Internet → Definições → Labs → Usar o tema escuro do site</b>, o Automático passa a seguir o telemóvel; ou escolhe «Escuro» aqui. A escolha é por aparelho.' },
   { id: 'instalar', pergunta: 'Como instalo a app no telemóvel?', resposta: 'Android: no fim das <b>Definições</b> está o APK, ou usa «Adicionar ao ecrã principal» no browser. iPhone: Safari → Partilhar → <b>Adicionar ao ecrã principal</b>.' },
-  { id: 'conta', pergunta: 'Como apago a minha conta?', resposta: 'Em <b>Definições → Segurança → Apagar a conta</b>. É definitivo: apaga imóveis, contratos, movimentos, ligações e os pedidos de ajuda que escreveste. Nas casas partilhadas, o teu nome passa a «[deleted]» para os outros.' },
+  { id: 'conta', pergunta: 'Como apago a minha conta?', resposta: 'Em <b>Definições → Segurança → Apagar a conta</b>. É definitivo: apaga imóveis, contratos, movimentos, ligações e os pedidos de ajuda que escreveste. Nas casas partilhadas, o teu nome passa a «[deleted]» para os outros. Nas cópias de segurança da base, os dados ficam até 12 meses, e saem com a última cópia que os tem.' },
 ];
 
 var perguntasAbertas = {};   // que perguntas estão abertas (vale enquanto a app está aberta)

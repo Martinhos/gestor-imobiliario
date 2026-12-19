@@ -13,6 +13,9 @@
 import { now } from './lib/http.js';
 
 export const PREFIXO = 'copias/';
+// A Política de Privacidade (web/legal.js, ponto 7) diz estes dois prazos por
+// extenso (KAN-437): mudar um deles é mudar a frase de lá, e um teste confere
+// que batem (testes/legal-privacidade-retencao.test.js).
 export const DIAS = 14;         // cópias diárias mantidas
 export const MESES = 12;        // e a do dia 1 de cada mês, durante um ano
 const PAGINA = 500;             // registos por consulta
@@ -54,8 +57,10 @@ export const diaDaChave = (k) => {
 };
 
 // Que cópias já não são precisas. Mantém-se as dos últimos DIAS dias e, para
-// trás disso, só a do dia 1 de cada mês durante MESES meses. Função pura de
-// propósito: a decisão de apagar é a que mais interessa poder testar.
+// trás disso, só a do dia 1 de cada mês durante MESES meses do calendário (a
+// mais velha tem no máximo MESES meses, como a Política diz, KAN-437; eram
+// MESES × 31 dias, uma semana a mais). Função pura de propósito: a decisão de
+// apagar é a que mais interessa poder testar.
 // Recebe: chaves — as chaves R2 das cópias (copias/AAAA-MM-DD.ndjson.gz);
 // agora — o instante atual, em milissegundos de época; dias (opcional) —
 // quantos dias de cópias diárias manter; meses (opcional) — por quantos
@@ -63,7 +68,9 @@ export const diaDaChave = (k) => {
 // Devolve: a lista das chaves a apagar (o que não se reconhece fica).
 export function aPodar(chaves, agora, dias = DIAS, meses = MESES) {
   const limiteDiario = agora - dias * 86400000;
-  const limiteMensal = agora - meses * 31 * 86400000;
+  const m = new Date(agora);
+  m.setUTCMonth(m.getUTCMonth() - meses);
+  const limiteMensal = m.getTime();
   return chaves.filter((k) => {
     const d = diaDaChave(k);
     if (!d) return false;             // o que não reconhecemos não se apaga
