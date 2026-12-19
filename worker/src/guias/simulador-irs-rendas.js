@@ -212,9 +212,12 @@ function calcular(v) {
   const rsaaTexto = {
     possivel: 'Só se o contrato estiver no RSAA: ' + (v.fim === 'hnp' ? 'para um fim transitório, com o inquilino com residência ' +
       'fiscal noutro concelho, ' : '') + 'a renda até ao limite do concelho e o contrato enviado ao IHRU até ' + PRAZO_IHRU + '.',
-    antes: 'Não se aplica: só contratos celebrados desde ' + RSAA_DESDE + '. Se o contrato já estava no Programa de Apoio ao ' +
-      'Arrendamento, continua isento.',
-    'sem-data': 'Escreve o início do contrato: só contratos celebrados desde ' + RSAA_DESDE + '.',
+    // KAN-428 (2026-12-19): a lei não diz se um contrato de antes do RSAA pode entrar (o guia «Renda moderada e RSAA»)
+    antes: 'Por confirmar: a lei não diz se um contrato celebrado antes de ' + RSAA_DESDE + ' pode entrar no RSAA; ' +
+      'confirma com o IHRU ou com a AT. As rendas de antes dessa data não ficam isentas. Se o contrato já estava no ' +
+      'Programa de Apoio ao Arrendamento, continua isento.',
+    'sem-data': 'Escreve o início do contrato: o RSAA produz efeitos desde ' + RSAA_DESDE + ', e o prazo do IHRU conta-se ' +
+      'da celebração do contrato.',
     prazo: 'Não se aplica: o RSAA pede um contrato de pelo menos ' + (S.prazoMinimoMeses >= 12 ? (S.prazoMinimoMeses / 12) + ' anos' : S.prazoMinimoMeses + ' meses') + '.',
     'nao-habitacional': 'Só nos contratos de habitação.',
     'sem-regra': 'Não se aplica.',
@@ -436,8 +439,10 @@ export const GUIA = semQuebrasNosNumeros({
       ] },
       { id: 'rsaa', titulo: 'O RSAA', blocos: [
         { p: 'O Regime Simplificado de Arrendamento Acessível isenta de IRS as rendas de um contrato de habitação que ' +
-          'cumpra as condições dele ({Decreto-Lei n.º 97/2026, anexo III, artigo 6.º|dl97x3}). Começou a ' + RSAA_DESDE +
-          ', por isso nas rendas de 2026 só conta para contratos celebrados desde então. Um contrato que já estava no ' +
+          'cumpra as condições dele ({Decreto-Lei n.º 97/2026, anexo III, artigo 6.º|dl97x3}). Produz efeitos desde ' +
+          RSAA_DESDE + ' ({Decreto-Lei n.º 97/2026, artigo 18.º, n.º 1, alínea c)|dl97a18}): as rendas de antes desse dia ' +
+          'não ficam isentas. Para um contrato celebrado antes, fora do Programa de Apoio ao Arrendamento, a lei não diz se ' +
+          'pode entrar no RSAA: confirma com o IHRU ou com a AT antes de contares com a isenção. Um contrato que já estava no ' +
           'Programa de Apoio ao Arrendamento mantém a isenção ({Decreto-Lei n.º 97/2026, artigo 15.º, n.º 2|dl97a15}), e o ' +
           'simulador não o sabe. O RSAA pede, entre outras coisas:' },
         { cond: [
@@ -448,7 +453,9 @@ export const GUIA = semQuebrasNosNumeros({
           'A cópia do contrato e o comprovativo da comunicação às Finanças na plataforma do IHRU até 15 de janeiro do ano ' +
             'seguinte ao da celebração ({anexo III, artigo 6.º, n.º 3|dl97x3}).',
         ] },
-        { p: 'O simulador não conhece o limite do teu concelho: diz só se o contrato pode entrar no RSAA, pela data e pelo prazo.' },
+        { p: 'A lei conta o prazo do IHRU e a isenção desde a celebração do contrato ({anexo III, artigo 6.º, n.os 3 e ' +
+          '4|dl97x3}), e o simulador toma o início do contrato por essa data. Não conhece o limite do teu concelho: diz só ' +
+          'se o prazo do contrato chega para o RSAA, e quando a data dele deixa a entrada por confirmar.' },
       ] },
       { id: 'englobamento', titulo: 'O englobamento, estimado', blocos: [
         { p: 'Com o englobamento, as rendas líquidas somam-se ao rendimento dos teus salários e pensões, e o total paga as ' +
@@ -575,6 +582,7 @@ export const GUIA = semQuebrasNosNumeros({
     { id: 'lei3', nome: 'Diário da República, Lei n.º 3/2019, de 9 de janeiro: as reduções pela duração de 2019', url: DR + 'detalhe/lei/3-2019-117658784' },
     { id: 'oc20268', nome: 'AT, Ofício-Circulado n.º 20268, de 12 de março de 2024: a Lei n.º 56/2023 e as rendas', url: AT_DOC + 'legislacao/instrucoes_administrativas/Documents/Oficio_circulado_20268_2024.pdf' },
     { id: 'dl97a15', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 15.º: os contratos do Programa de Apoio ao Arrendamento, versão consolidada', url: noArtigo(DL97, 'Artigo 15.º', 'Norma transitória') },
+    { id: 'dl97a18', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 18.º: a produção de efeitos, versão consolidada', url: noArtigo(DL97, 'Artigo 18.º', 'Produção de efeitos') },
     { id: 'oc20217', nome: 'AT, Ofício-Circulado n.º 20217/2020: as rendas de um ano com uma renovação, período a período', url: AT_DOC + 'legislacao/instrucoes_administrativas/Documents/Oficio_Circulado_20217_2020.pdf' },
     { id: 'dlr15a', nome: 'Diário da República, Decreto Legislativo Regional n.º 15-A/2021/A, artigo 47.º: as taxas do IRS nos Açores, 30 % mais baixas', url: DR + 'detalhe/decreto-legislativo-regional/15-a-2021-164454929#:~:text=' + noFragmento('Às taxas nacionais do imposto sobre o rendimento das pessoas singulares') },
     { id: 'dlr17m', nome: 'Diário da República, Decreto Legislativo Regional n.º 17/2026/M, de 5 de novembro, artigo 2.º: os escalões do IRS na Madeira em 2026', url: DR + 'detalhe/decreto-legislativo-regional/17-2026-1191346240' },

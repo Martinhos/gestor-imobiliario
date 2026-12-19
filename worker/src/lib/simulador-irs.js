@@ -323,7 +323,8 @@ export function simularIrsDasRendas(e, regras) {
   if (duracao.aplica) duracao.imposto = aoCentimo(duracao.trocos.reduce((s, t) => s + liquido * t.mesesNoAno / mesesTotal * (t.taxa != null ? t.taxa : base) / 100, 0));
   moderada.imposto = moderada.aplica ? impostoA(moderada.taxa) : null;
 
-  // o RSAA: só contratos de habitação celebrados desde o início dele, com o prazo mínimo
+  // o RSAA: contratos de habitação com o prazo mínimo; num celebrado antes do início dele ('antes') a lei não diz se
+  // pode entrar (DL 97/2026, art. 18.º n.º 1 c) e anexo III, art. 6.º n.os 3 e 4: KAN-428), e o guia di-lo por confirmar
   const R = (regras.isencoes || []).find((x) => x.id === 'rsaa');
   const rsaa = { possivel: false, motivo: '', desde: R ? R.desde : null, prazoMinimoMeses: null };
   if (!R) rsaa.motivo = 'sem-regra';
