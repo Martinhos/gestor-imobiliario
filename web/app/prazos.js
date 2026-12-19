@@ -153,10 +153,11 @@ function pzMes(iso){
    um INCERTO. O n.º 4 vem da Lei n.º 13/2019: num contrato celebrado antes de
    13/02/2019 (PZ_LEI_13_2019) não se aplica, como a renovação mínima
    (contrato.js:ctRenovacaoMinima). Na habitação não permanente a app só dá a
-   antecedência, que vale na falta de estipulação. Sem início conhecido, 120
-   dias.
+   antecedência quando ela se renova (pzRenovaSe: só por estipulação, ou
+   num contrato de antes de 13/02/2019). Sem início conhecido, 120 dias.
    Recebe: c — o contrato (aguenta null).
-   Devolve: null sem termo; senão {alvo, dias, terco, efeitos[, semOposicaoAte]}
+   Devolve: null sem termo ou num contrato que não se renova sozinho
+   (pzRenovaSe); senão {alvo, dias, terco, efeitos[, semOposicaoAte]}
    — alvo o último dia para o aviso seguir, dias a antecedência, terco true
    quando ela é um terço do prazo, efeitos o dia em que a oposição produz
    efeitos quando é depois do termo (a primeira renovação), senão '';
@@ -164,6 +165,7 @@ function pzMes(iso){
    último dia dos cinco primeiros anos do não habitacional. */
 function pzOposicao(c){
   if(!c||!/^\d{4}-\d{2}-\d{2}$/.test(String(c.end||'')))return null;
+  if(!pzRenovaSe(c))return null;
   const ps=irsPeriodos(c);let i=-1;
   ps.forEach((p,k)=>{if(p.inicio&&p.inicio<=c.end)i=k});
   let dias=120,terco=false,efeitos='',semOposicaoAte='';
@@ -187,6 +189,54 @@ function pzOposicao(c){
   const o={alvo:pzAddDias(c.end,-dias),dias:dias,terco:terco,efeitos:efeitos};
   if(semOposicaoAte)o.semOposicaoAte=semOposicaoAte;
   return o;
+}
+
+/* O contrato renova-se sozinho no termo? A pergunta é uma só na app: os
+   prazos (pzOposicao e o fim do prazo), a ficha e a frase do formulário
+   (contrato.js:ctTopoDaFicha, contrato.js:ctFraseDoPrazo), a folha do
+   «Terminar» e o «Reativar» (contrato.js:ctRenovacaoNaFolha,
+   contrato.js:ctRenovar), a renovação mínima (contrato.js:ctRenovacaoMinima)
+   e o PDF do contrato perguntam aqui, para não divergirem.
+   - O contrato diz que não se renova (fisco.renovavel false): não — o CC
+     art. 1096.º n.º 1 renova «salvo estipulação em contrário», e o art. 1110.º
+     n.º 3 o não habitacional também.
+   - Diz que se renova (fisco.renovavel true): sim, também na habitação não
+     permanente (o n.º 2 do art. 1096.º ressalva a estipulação).
+   - Sem estipulação: a habitação não permanente não (art. 1096.º n.º 2, que
+     tira a renovação automática aos contratos do art. 1095.º n.º 3, na
+     redação da Lei n.º 13/2019); o resto sim (art. 1096.º n.º 1, e o não
+     habitacional pelo art. 1110.º n.º 3).
+   INCERTO (Para depois): a habitação não permanente celebrada antes de
+   13/02/2019 (PZ_LEI_13_2019) conta como renovável, como a app fazia — na
+   redação da Lei n.º 31/2012 o n.º 2 só tirava a renovação automática aos
+   contratos «por prazo não superior a 30 dias», e a Lei n.º 13/2019 não tem
+   norma transitória para o art. 1096.º. O DHD fica como estava (renovável):
+   não é um arrendamento do art. 1095.º n.º 3, e a renovação dele não se
+   decide aqui. É a lei portuguesa: num imóvel fora de Portugal quem pergunta
+   trata dele à parte (PZ_LEI_DO_PAIS).
+   Recebe: c — o contrato (aguenta null).
+   Devolve: true quando se renova sozinho no termo; false quando não (e sem
+   contrato). */
+function pzRenovaSe(c){
+  if(!c)return false;
+  const F=fiscoDe(c);
+  if(F.renovavel===false)return false;
+  if(F.renovavel===true)return true;
+  if(F.finalidade==='hnp'){
+    const cel=pzCelebracao(c);
+    return !!cel&&cel<PZ_LEI_13_2019;
+  }
+  return true;
+}
+
+/* A frase de um contrato que não se renova sozinho (pzRenovaSe false), a
+   mesma nos prazos, na ficha e no formulário: acaba no termo, e o que
+   continuar por acordo regista-se como renovação.
+   Recebe: c — o contrato (com fim); passou — true quando o termo já passou.
+   Devolve: o texto (por escapar). */
+function pzFraseNaoRenova(c,passou){
+  return passou?'O prazo acabou a '+dPT(c.end)+'. Este contrato não se renova sozinho: se continuou depois disso por acordo, regista a renovação («Renovar…»); se acabou, termina-o («Terminar contrato»).'
+    :'Termina a '+dPT(c.end)+'. Este contrato não se renova sozinho: não há oposição a avisar, e se continuar por acordo regista-se a renovação («Renovar…»).';
 }
 
 /* A frase dos cinco anos sem oposição do não habitacional (CC art. 1110.º
@@ -353,8 +403,8 @@ function pzPodeMarcar(c){return !!c&&!!podeEditar(c.propertyId,'contract.add',c)
    As fontes: contratos em vigor com fim de um imóvel em Portugal (num de
    fora vale a lei do país dele — PZ_LEI_DO_PAIS) (a oposição, pela antecedência da
    lei — pzOposicao —, e o fim, que num ativo com o termo passado pede para
-   registar a renovação), o aumento anual (o aviso de 30 dias), os cartões de
-   cidadão de inquilinos ativos e de proprietários, os certificados
+   registar a renovação; sem oposição, só o fim — pzRenovaSe), o aumento anual (o aviso de
+   30 dias), os cartões de cidadão de inquilinos ativos e de proprietários, os certificados
    energéticos, o fim da fase fixa das mistas e o de uma redução de spread.
    E a AT: o Modelo 2 dos por indicar começados desde 1 de abril de 2015 (os
    de antes, um aviso sem data: os elementos mínimos e o n.º); a cessação de
@@ -423,6 +473,11 @@ function prazosDe(hoje){
          há oposição a avisar; o fim diz porquê e pede a renovação */
       poe('fim',c.id+':'+c.end,c.end,'Fim do prazo do contrato — '+nome,
         pzFraseCincoAnos(c,o)+' Regista a renovação na ficha do contrato («Renovar…»).',abrir,true);
+    }else if(!o&&/^\d{4}-\d{2}-\d{2}$/.test(String(c.end||''))){
+      /* não se renova sozinho (pzRenovaSe: o contrato diz que não, ou a
+         habitação não permanente, CC art. 1096.º n.º 2): sem oposição; o fim
+         diz que acaba, e depois dele pede a renovação combinada ou o fim */
+      poe('fim',c.id+':'+c.end,c.end,'Fim do prazo do contrato — '+nome,pzFraseNaoRenova(c,c.end<h),abrir,true);
     }else if(o){
       poe('oposicao',c.id+':'+c.end,o.alvo,'Oposição à renovação — '+nome,
         'Para o contrato não renovar a '+dPT(c.end)+', o aviso ao inquilino tem de chegar até '+dPT(o.alvo)+' ('+(o.terco?'um terço do prazo, ':'')+o.dias+' dias).'

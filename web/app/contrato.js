@@ -119,9 +119,11 @@ function ctTopoDaFicha(c,p,pzs){
   /* fora de Portugal os prazos são os da lei do país do imóvel (Roma I): a
      frase diz porquê, no lugar da oposição daqui */
   /* no não habitacional nos cinco primeiros anos não há oposição a avisar
-     (prazos.js:pzFraseCincoAnos): a frase diz porquê, se o fim dos prazos
-     ainda não o diz */
+     (prazos.js:pzFraseCincoAnos), nem num contrato que não se renova sozinho
+     (prazos.js:pzRenovaSe, prazos.js:pzFraseNaoRenova): a frase diz porquê,
+     se o fim dos prazos ainda não o diz */
   const op=fora?`<p class="small ct-op">${esc(PZ_LEI_DO_PAIS)}</p>`
+    :isActive(c)&&c.end&&!o&&dias>=0&&dias<=PZ_ANTECEDENCIA.oposicao&&!pzs.some(x=>x.tipo==='fim')?`<p class="small ct-op">${esc(pzFraseNaoRenova(c,false))}</p>`
     :isActive(c)&&c.end&&o&&o.semOposicaoAte&&dias>=0&&dias<=o.dias+30&&!pzs.some(x=>x.tipo==='fim')?`<p class="small ct-op">${esc(pzFraseCincoAnos(c,o))}</p>`
     :isActive(c)&&c.end&&o&&!o.semOposicaoAte&&dias>=0&&dias<=o.dias+30&&!pzs.some(x=>x.tipo==='oposicao')
     ?`<p class="small ct-op">Para o contrato não renovar a ${dPT(c.end)}, o aviso ao inquilino tem de chegar até <b>${dPT(o.alvo)}</b> (${esc(ctOposicaoDias(o))}).${o.efeitos?' É a primeira renovação: a oposição só produz efeitos a '+dPT(o.efeitos)+'.':''}</p>`:'';
@@ -1397,7 +1399,8 @@ function ctInterruptor(id,on,titulo,sub,muda,ajuda){
    contam pela duração do período — ctOposicao, prazos.js:pzOposicao —, e o
    dia em que a oposição produz efeitos na primeira renovação); no não
    habitacional nos cinco primeiros anos, que o senhorio não se pode opor
-   (prazos.js:pzFraseCincoAnos). Sem fim, diz que não há prazo a avisar. Num imóvel fora de Portugal, que os prazos são
+   (prazos.js:pzFraseCincoAnos); num contrato que não se renova sozinho
+   (prazos.js:pzRenovaSe), que acaba no termo sem aviso. Sem fim, diz que não há prazo a avisar. Num imóvel fora de Portugal, que os prazos são
    os da lei do país dele (prazos.js:PZ_LEI_DO_PAIS).
    Recebe: c — o contrato (o do formulário, ou o que ctEmEdicao devolve).
    Devolve: o texto (por escapar); '' com as datas trocadas. */
@@ -1412,6 +1415,7 @@ function ctFraseDoPrazo(c){
     dur=m>=12&&m%12===0?(m/12===1?'1 ano':m/12+' anos'):(m===1?'1 mês':m+' meses');
   }
   const o=ctOposicao(c),Dur=dur?dur.charAt(0).toUpperCase()+dur.slice(1)+'. ':'';
+  if(!o)return Dur+'Não se renova sozinho: acaba a '+dPT(c.end)+', sem aviso de oposição. Se continuar por acordo, regista-se a renovação.';
   if(o.semOposicaoAte)return Dur+pzFraseCincoAnos(c,o);
   return Dur+'Para não renovar, avisa o inquilino até '+dPT(o.alvo)+' ('+ctOposicaoDias(o)+') — a app lembra-te antes, nos prazos.'
     +(o.efeitos?' Na primeira renovação, a oposição só produz efeitos a '+dPT(o.efeitos)+'.':'');
@@ -1420,11 +1424,14 @@ function ctFraseDoPrazo(c){
    prazos (prazos.js:pzOposicao — 240, 120 ou 60 dias, ou um terço, pela
    duração do período que acaba no termo; e, na primeira renovação, o dia em
    que a oposição produz efeitos). Quando os prazos não a dão, os 120 dias de
-   sempre. O prazos.js é da base: chama-se sem guarda.
+   sempre. Num contrato que não se renova sozinho (prazos.js:pzRenovaSe) não
+   há oposição. O prazos.js é da base: chama-se sem guarda.
    Recebe: c — o contrato (com c.end; o do formulário serve).
-   Devolve: {alvo, dias, terco, efeitos}, ou null sem fim. */
+   Devolve: {alvo, dias, terco, efeitos[, semOposicaoAte]}, ou null sem fim e
+   num contrato que não se renova. */
 function ctOposicao(c){
   if(!c||!/^\d{4}-\d{2}-\d{2}$/.test(String(c.end||'')))return null;
+  if(!pzRenovaSe(c))return null;
   const o=pzOposicao(c);
   return o||{alvo:pzAddDias(c.end,-120),dias:120,terco:false,efeitos:''};
 }
@@ -3016,7 +3023,7 @@ const CT_LEI_13_2019='2019-02-13';
    meses: o contrato renova-se «por períodos sucessivos de igual duração ou de
    três anos se esta for inferior» na habitação (CC art. 1096.º n.º 1), e de
    cinco anos no não habitacional (art. 1110.º n.º 3). Sem mínimo (0) quando o
-   contrato diz que não se renova (fisco.renovavel false: a renovação é
+   contrato não se renova sozinho (prazos.js:pzRenovaSe; fisco.renovavel false: a renovação é
    combinada), na habitação não permanente e no DHD (o art. 1096.º n.º 2 tira
    a renovação automática aos contratos do art. 1095.º n.º 3), num imóvel fora
    de Portugal (a lei é a do país) e num contrato celebrado antes da Lei
@@ -3027,7 +3034,7 @@ const CT_LEI_13_2019='2019-02-13';
 function ctRenovacaoMinima(c){
   if(!c)return 0;
   const F=fiscoDe(c),cel=dataExiste(F.celebracao)?F.celebracao:String(c.start||'');
-  if(F.renovavel===false||pzForaDePortugal(c.propertyId)||!cel||cel<CT_LEI_13_2019)return 0;
+  if(!pzRenovaSe(c)||pzForaDePortugal(c.propertyId)||!cel||cel<CT_LEI_13_2019)return 0;
   return F.finalidade==='nh'?60:!F.finalidade||F.finalidade==='hp'?36:0;
 }
 /* O fim que a janela «Renovar…» propõe: o fim de agora mais a duração do
