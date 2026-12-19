@@ -493,6 +493,9 @@ function fiscoPdfQuadro10(pdf,r){
     /* com os anos que a estimativa não conta: sem rendas na app, ou por
        confirmar, sem as regras desses anos (N031, N125) */
     if(x.regularizacao&&!sem)F('Regularização (art. 72.º n.º 20)',fiscoExpRegularizacaoTexto(r,x.regularizacao),FALTA);
+    /* a mesma taxa na duração decorrida (KAN-339): sem diferença nem juros */
+    else if(x.semDiferenca&&!sem)F('Regularização (art. 72.º n.º 20)','a duração que o contrato chegou a ter dá a mesma taxa ('+dec(x.semDiferenca.taxa)+' %): não há diferença a regularizar nem juros compensatórios'
+      +(x.regularizacaoFalta?'. '+x.regularizacaoFalta.texto.charAt(0).toUpperCase()+x.regularizacaoFalta.texto.slice(1):''));
     else if(x.regulariza&&!x.regularizacaoAcima)F('Regularização (art. 72.º n.º 20)','o período em que o contrato acabou passa à taxa da duração efetivamente decorrida, e a diferença acresce ao imposto de '+r.ano+', com juros compensatórios'
       +(x.regularizacaoFalta&&!sem?'. '+x.regularizacaoFalta.texto.charAt(0).toUpperCase()+x.regularizacaoFalta.texto.slice(1):''),FALTA);
     fiscoPdfCartao(pdf,x.nome+(x.imovel?' · '+x.imovel:'')+(r.variosTitulares&&x.titular?' · titular '+x.titular:''),cs);

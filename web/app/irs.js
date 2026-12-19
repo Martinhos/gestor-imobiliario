@@ -964,6 +964,24 @@ function irsTaxaDecorrida(c){
   const a=Number(d.slice(0,4)),r=irsReducaoDoPeriodo(curto,a,i);
   return {periodo:i,desde:ps[i].inicio,ate:d,meses:irsMeses(ps[i].inicio,d),taxa:r?r.taxa:irsAno(a).taxas.habitacional,reducao:!!r};
 }
+/* As duas taxas da regularização do n.º 20 (CIRS art. 72.º) de um contrato
+   acabado pelo senhorio antes do prazo: a do período no dia em que acabou,
+   como se não tivesse acabado, e a da duração efetivamente decorrida
+   (irsTaxaDecorrida, ou a base sem escalão). Com a mesma taxa (um contrato de
+   8 anos a 23 % que acaba ao fim de 6), não há diferença a regularizar nem
+   juros (KAN-339): é o que a ficha diz (contrato.js:ctCessacaoAviso), e a
+   Declaração tem de dizer o mesmo.
+   Recebe: c — o contrato (aguenta null).
+   Devolve: null sem cessação ou sem redução no dia; senão {de, para,
+   diferenca} — de a taxa do período, para a da duração decorrida, diferenca
+   true quando para > de. */
+function irsRegularizacaoTaxas(c){
+  const d=c?irsCessacao(c).data:'';if(!d)return null;
+  const f=fiscoDe(c),vivo=Object.assign({},c,{active:true,fisco:Object.assign({},f,{cessacao:{data:'',motivo:''}})});
+  const seg=irsTaxaNaData(vivo,d),red=seg&&seg.reducao;if(!red)return null;
+  const dd=irsTaxaDecorrida(c),para=dd?Number(dd.taxa):Number(irsAno(Number(d.slice(0,4))).taxas.habitacional),de=Number(red.taxa);
+  return {de:de,para:para,diferenca:para>de};
+}
 /* A comunicação da duração e das renovações de que dependem as rendas de um
    ano (Portaria 110/2019, art. 2.º b); FAQ 5936 da AT). Faz-se uma vez por
    período — o contrato inicial e cada renovação —, até 15 de fevereiro do
