@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 128,
+    data: '2026-12-19',
+    titulo: 'Os prazos dos contratos',
+    seccoes: [
+      {
+        titulo: 'Contratos',
+        afeta: ['contratos'],
+        itens: [
+          'Num contrato não habitacional, a app já não pede a oposição nos cinco primeiros anos: diz até quando o senhorio não se pode opor.',
+        ],
+      },
+    ],
+  },
+  {
     v: 127,
     data: '2026-12-19',
     titulo: 'O IMI nas boas-vindas',

@@ -211,7 +211,7 @@ describe('a oposição à renovação pela duração do período (D45)', () => {
     assert.match(o.sub, /primeira renovação/);
     assert.match(o.sub, /01\/03\/2029/, 'o contrato continua até três anos depois da celebração');
     assert.doesNotMatch(op('2023-03-01', '2026-02-28', '2025-09-15').sub, /primeira renovação/, 'com três anos, a oposição vale no termo');
-    assert.doesNotMatch(op('2026-03-01', '2027-02-28', '2026-09-01', { finalidade: 'nh' }).sub, /primeira renovação/, 'o não habitacional tem regras próprias');
+    assert.equal(op('2026-03-01', '2027-02-28', '2026-09-01', { finalidade: 'nh' }), undefined, 'o não habitacional tem regras próprias: nos cinco primeiros anos não há oposição (CC art. 1110.º n.º 4)');
   });
 
   test('numa renovação conta a duração dela, e já não é a primeira', () => {

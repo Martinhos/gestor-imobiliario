@@ -118,7 +118,12 @@ function ctTopoDaFicha(c,p,pzs){
   const dias=c.end?pzDias(c.end):null,o=ctOposicao(c),fora=pzForaDePortugal(c.propertyId);
   /* fora de Portugal os prazos são os da lei do país do imóvel (Roma I): a
      frase diz porquê, no lugar da oposição daqui */
-  const op=fora?`<p class="small ct-op">${esc(PZ_LEI_DO_PAIS)}</p>`:isActive(c)&&c.end&&o&&dias>=0&&dias<=o.dias+30&&!pzs.some(x=>x.tipo==='oposicao')
+  /* no não habitacional nos cinco primeiros anos não há oposição a avisar
+     (prazos.js:pzFraseCincoAnos): a frase diz porquê, se o fim dos prazos
+     ainda não o diz */
+  const op=fora?`<p class="small ct-op">${esc(PZ_LEI_DO_PAIS)}</p>`
+    :isActive(c)&&c.end&&o&&o.semOposicaoAte&&dias>=0&&dias<=o.dias+30&&!pzs.some(x=>x.tipo==='fim')?`<p class="small ct-op">${esc(pzFraseCincoAnos(c,o))}</p>`
+    :isActive(c)&&c.end&&o&&!o.semOposicaoAte&&dias>=0&&dias<=o.dias+30&&!pzs.some(x=>x.tipo==='oposicao')
     ?`<p class="small ct-op">Para o contrato não renovar a ${dPT(c.end)}, o aviso ao inquilino tem de chegar até <b>${dPT(o.alvo)}</b> (${esc(ctOposicaoDias(o))}).${o.efeitos?' É a primeira renovação: a oposição só produz efeitos a '+dPT(o.efeitos)+'.':''}</p>`:'';
   /* o termo fica na barra; o dia em que acabou mesmo (o «Terminar contrato»)
      diz-se por baixo */
@@ -1390,8 +1395,9 @@ function ctInterruptor(id,on,titulo,sub,muda,ajuda){
 /* A frase por baixo das datas: quanto dura o contrato e, com fim, até quando
    se avisa o inquilino para ele não renovar (a antecedência que os prazos
    contam pela duração do período — ctOposicao, prazos.js:pzOposicao —, e o
-   dia em que a oposição produz efeitos na primeira renovação). Sem fim, diz
-   que não há prazo a avisar. Num imóvel fora de Portugal, que os prazos são
+   dia em que a oposição produz efeitos na primeira renovação); no não
+   habitacional nos cinco primeiros anos, que o senhorio não se pode opor
+   (prazos.js:pzFraseCincoAnos). Sem fim, diz que não há prazo a avisar. Num imóvel fora de Portugal, que os prazos são
    os da lei do país dele (prazos.js:PZ_LEI_DO_PAIS).
    Recebe: c — o contrato (o do formulário, ou o que ctEmEdicao devolve).
    Devolve: o texto (por escapar); '' com as datas trocadas. */
@@ -1405,8 +1411,9 @@ function ctFraseDoPrazo(c){
     const m=Math.round(pzDias(c.end,c.start)/30.44);
     dur=m>=12&&m%12===0?(m/12===1?'1 ano':m/12+' anos'):(m===1?'1 mês':m+' meses');
   }
-  const o=ctOposicao(c);
-  return (dur?dur.charAt(0).toUpperCase()+dur.slice(1)+'. ':'')+'Para não renovar, avisa o inquilino até '+dPT(o.alvo)+' ('+ctOposicaoDias(o)+') — a app lembra-te antes, nos prazos.'
+  const o=ctOposicao(c),Dur=dur?dur.charAt(0).toUpperCase()+dur.slice(1)+'. ':'';
+  if(o.semOposicaoAte)return Dur+pzFraseCincoAnos(c,o);
+  return Dur+'Para não renovar, avisa o inquilino até '+dPT(o.alvo)+' ('+ctOposicaoDias(o)+') — a app lembra-te antes, nos prazos.'
     +(o.efeitos?' Na primeira renovação, a oposição só produz efeitos a '+dPT(o.efeitos)+'.':'');
 }
 /* A antecedência da oposição à renovação de um contrato com fim: a dos
