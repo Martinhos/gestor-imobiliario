@@ -115,3 +115,17 @@ describe('KAN-427: o AIMI declara-se na declaração do ano a que respeita, com 
     assert.ok(f && /#:~:text=Artigo%2060\.%C2%BA-,Prazo%20de%20entrega%20da%20declara%C3%A7%C3%A3o$/.test(f.url), f && f.url);
   });
 });
+
+describe('KAN-343: o fecho do guia do IMI não põe o AIMI entre os gastos', () => {
+  test('o IMI vai com os outros gastos, e o AIMI no cartão do quadro 9, que abate ao imposto', () => {
+    const fecho = texto(IMI.fecho);
+    assert.doesNotMatch(fecho, /o IMI e o AIMI entram no resumo do Anexo F, ao lado das rendas e dos outros gastos/);
+    assert.match(fecho, /o IMI entra no resumo do Anexo F com os outros gastos, e o AIMI no cartão do quadro 9, que abate ao imposto/);
+  });
+
+  test('em todo o guia, o AIMI nunca aparece ao lado dos «outros gastos»', () => {
+    for (const frase of texto(IMI).split(/[.:]/)) {
+      if (/outros gastos/.test(frase)) assert.doesNotMatch(frase.split(/, e o AIMI/)[0], /AIMI/, frase);
+    }
+  });
+});
