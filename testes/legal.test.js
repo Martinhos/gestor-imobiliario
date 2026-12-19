@@ -217,8 +217,12 @@ describe('as notificações no telemóvel, na Política (KAN-527-6; o nome no KA
     assert.match(P, /Desligas quando quiseres em Definições › Notificações, na app, ou nas definições de notificações do Android: a app deixa então de registar esse telemóvel e apaga o identificador\./);
     assert.match(P, /Avisos de novidades ou promoções, se os houver, só com o teu consentimento, pedido à parte\./);
   });
-  test('a Google LLC, nos Estados Unidos, só de quem os quer; a Google Ireland só na entrada com Google', () => {
-    assert.match(P, /Google Ireland Ltd\. — apenas se optares por entrar com a conta Google: só quando tocas em «Continuar com o Google» é que a página fala com a Google/);
+  test('a Google LLC, nos Estados Unidos, só de quem os quer; a Google Ireland só na entrada com Google, fora dos subcontratantes', () => {
+    assert.match(P, /Fora desta lista fica a Google Ireland Ltd\., como responsável pelo tratamento que faz: apenas se optares por entrar com a conta Google\. Só quando tocas em «Continuar com o Google» é que a página fala com a Google, que trata essa entrada segundo a política de privacidade dela e nos devolve o identificador da tua conta Google, o teu email e o teu nome\./);
+    // a lista do ponto 5 é a dos subcontratantes ulteriores do ponto 9: a Google Ireland não trata dados por conta de ninguém
+    const lista = P.slice(P.indexOf('Recorremos aos seguintes subcontratantes'), P.indexOf('Fora desta lista'));
+    assert.doesNotMatch(lista, /Google Ireland/);
+    assert.match(P, /Conta: email, nome, palavra-passe \(guardada apenas como resumo criptográfico, nunca em texto\) e, se entrares com o Google, o identificador da tua conta Google, o email e o nome que a Google nos devolve\./);
     assert.match(P, /Google LLC \(Estados Unidos\) — a entrega das notificações no telemóvel na app para Android \(Firebase Cloud Messaging\), só se as quiseres: recebe o identificador do telemóvel, o endereço IP dele e cada aviso, com o título, a frase e a ligação\. Nunca recebe os dados dos teus imóveis, contratos ou inquilinos, por isso não trata dados de terceiros que introduzas \(ponto 9\)\./);
     assert.doesNotMatch(P, /para todos os que usam a app para Android/);
   });

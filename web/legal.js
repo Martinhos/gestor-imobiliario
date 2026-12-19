@@ -223,7 +223,8 @@
     h('3. Que dados tratamos') +
     ul([
       '<b>Conta:</b> email, nome, palavra-passe (guardada apenas como resumo criptográfico, nunca em ' +
-      'texto) e, se entrares com o Google, o identificador que o Google nos devolve.',
+      'texto) e, se entrares com o Google, o identificador da tua conta Google, o email e o nome que a Google nos ' +
+      'devolve.',
       '<b>Perfil:</b> os dados que optares por preencher — telemóvel, NIF, cartão de cidadão e validade, ' +
       'data de nascimento, estado civil, nacionalidade e morada fiscal. Servem para te identificar como ' +
       'senhorio nos contratos que a app gera.',
@@ -293,15 +294,16 @@
     ul([
       '<b>Cloudflare, Inc.</b> — alojamento da aplicação, base de dados e sessões, e a leitura da FINE ou ' +
       'do contrato de um crédito (Workers AI), quando a pedes.',
-      '<b>Google Ireland Ltd.</b> — apenas se optares por entrar com a conta Google: só quando tocas em ' +
-      '«Continuar com o Google» é que a página fala com a Google, que trata essa entrada segundo a política de ' +
-      'privacidade dela e nos devolve o identificador da tua conta Google.',
       '<b>Google LLC</b> (Estados Unidos) — a entrega das notificações no telemóvel na app para Android (Firebase Cloud ' +
       'Messaging), só se as quiseres: recebe o identificador do telemóvel, o endereço IP dele e cada aviso, com o ' +
       'título, a frase e a ligação. Nunca recebe os dados dos teus imóveis, contratos ou inquilinos, por isso não ' +
       'trata dados de terceiros que introduzas (ponto 9).',
       '<b>Resend, Inc.</b> — envio dos emails do serviço (confirmações, avisos e respostas do suporte).',
     ]) +
+    p('Fora desta lista fica a <b>Google Ireland Ltd.</b>, como responsável pelo tratamento que faz: apenas se ' +
+      'optares por entrar com a conta Google. Só quando tocas em «Continuar com o Google» é que a página fala com a ' +
+      'Google, que trata essa entrada segundo a política de privacidade dela e nos devolve o identificador da tua ' +
+      'conta Google, o teu email e o teu nome.') +
     p('Os outros utilizadores só veem o que <b>tu</b> decidires partilhar: quem é comproprietário de um ' +
       'imóvel teu vê os dados desse imóvel e o teu perfil. Num imóvel que outra pessoa partilhou contigo, ' +
       'ela vê o teu nome, e o teu perfil só depois de o aceitares: confirmar uma divisão das quotas, entrar ' +
