@@ -576,3 +576,31 @@ describe('o não habitacional que não se renova antes dos cinco anos', () => {
     assert.equal((await aviso({ estado: 'declarado', finalidade: 'hp', renovavel: false })).sub, undefined);
   });
 });
+
+// Um não habitacional num prédio sem licença, por ser anterior a 1951, pede
+// também a autorização prévia da câmara municipal (DL 160/2006, art. 5.º
+// n.º 4): a frase da licença e os Anexos dizem-no.
+describe('a licença «Não exigível» no não habitacional', () => {
+  const CAMARA = 'Autorização prévia da câmara municipal para o arrendamento para fim não habitacional';
+  /* Gera o PDF com a licença «Não exigível» e a finalidade dada.
+     Recebe: finalidade. Devolve: o texto do PDF numa linha. */
+  async function gerar(finalidade) {
+    const { app, gera } = montar(() => Promise.reject(new Error('sem rede')));
+    app.db.properties[0].licence = 'Não exigível';
+    app.db.contracts[0].fisco = app.normFisco({ estado: 'declarado', finalidade });
+    return conferirFrases(app, await gera());
+  }
+
+  test('nh: a frase pede a autorização da câmara, e os Anexos listam-na', async () => {
+    const junto = await gerar('nh');
+    assert.ok(junto.includes('sendo anexados ao presente contrato documento autêntico que demonstra a data de construção e a autorização prévia da câmara municipal para o arrendamento para fim não habitacional.'));
+    assert.ok(junto.includes('Documento autêntico que demonstra a data de construção do edifício'));
+    assert.ok(junto.includes(CAMARA));
+  });
+
+  test('habitação: a frase de sempre, sem a câmara', async () => {
+    const junto = await gerar('hp');
+    assert.ok(junto.includes('sendo anexado ao presente contrato documento autêntico que demonstra a data de construção.'));
+    assert.ok(!junto.includes('câmara municipal'));
+  });
+});

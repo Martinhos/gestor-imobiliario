@@ -645,7 +645,8 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
     <n opcional="imovel.matriz">O imóvel encontra-se inscrito na matriz predial urbana sob o artigo {{imovel.matriz}}.</n>
     <n opcional="imovel.licenca" modelo="hp hnp">A utilização para habitação encontra-se titulada por {{imovel.licenca}}.</n>
     <n opcional="imovel.licenca" modelo="nh">A utilização do imóvel encontra-se titulada por {{imovel.licenca}}.</n>
-    <n opcional="imovel.licencaNaoExigivel">A licença de utilização não é exigível, por a construção do edifício ser anterior à entrada em vigor do Regulamento Geral das Edificações Urbanas, aprovado pelo Decreto-Lei n.º 38382, de 7 de agosto de 1951, sendo anexado ao presente contrato documento autêntico que demonstra a data de construção.</n>
+    <n opcional="imovel.licencaNaoExigivel" modelo="hp hnp">A licença de utilização não é exigível, por a construção do edifício ser anterior à entrada em vigor do Regulamento Geral das Edificações Urbanas, aprovado pelo Decreto-Lei n.º 38382, de 7 de agosto de 1951, sendo anexado ao presente contrato documento autêntico que demonstra a data de construção.</n>
+    <n opcional="imovel.licencaNaoExigivel" modelo="nh">A licença de utilização não é exigível, por a construção do edifício ser anterior à entrada em vigor do Regulamento Geral das Edificações Urbanas, aprovado pelo Decreto-Lei n.º 38382, de 7 de agosto de 1951, sendo anexados ao presente contrato documento autêntico que demonstra a data de construção e a autorização prévia da câmara municipal para o arrendamento para fim não habitacional.</n>
     <n opcional="imovel.certificado">O imóvel dispõe do Certificado Energético n.º {{imovel.certificado}}{{#imovel.validadeCert}}, válido até {{imovel.validadeCert}}{{/}}{{#imovel.classe}}, com classe energética {{imovel.classe}}{{/}}.</n>
     <n>O arrendamento inclui o imóvel, os bens e equipamentos identificados no Inventário e as chaves registadas no Auto de Entrega, anexos ao presente contrato.</n>
   </clausula>
@@ -784,6 +785,7 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
       <item opcional="fotos">Anexo II — Registo fotográfico</item>
       <item>Anexo {{anexo.chaves}} — Auto de entrega de chaves</item>
       <item opcional="imovel.licencaNaoExigivel">Documento autêntico que demonstra a data de construção do edifício</item>
+      <item opcional="imovel.licencaNaoExigivel" modelo="nh">Autorização prévia da câmara municipal para o arrendamento para fim não habitacional</item>
     </lista>
   </secao>
 
