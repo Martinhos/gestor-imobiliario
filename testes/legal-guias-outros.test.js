@@ -1,0 +1,86 @@
+// Os outros guias públicos dizem o que a lei diz (auditoria de Legalidade de
+// 2026-12-10, épico KAN-256): «IMI e AIMI», «Comunicar o contrato», «Recibos
+// de renda», «Acabar o contrato», «Atualizar a renda», «Renda em atraso» e
+// «Mais-valias de uma casa arrendada», com o simulador delas
+// (worker/src/guias/ e worker/src/lib/simulador-mais-valias.js).
+//
+// O que aqui se guarda, um bloco por cartão:
+// - KAN-444 e KAN-440: o Programa de Apoio ao Arrendamento acabou a 1 de
+//   setembro de 2026 e a lei lê-o como o RSAA (Decreto-Lei n.º 97/2026,
+//   artigos 14.º, 15.º, 17.º e 18.º): as isenções do IMI, do AIMI e do selo
+//   dizem-se do RSAA, com a fonte;
+// - KAN-427 e KAN-343: o AIMI vai na declaração do ano a que respeita, com o
+//   exemplo dos anos, e não é um gasto das rendas;
+// - KAN-429: sem coimas nem dispensas nos cinco anos anteriores, a falta não
+//   leva coima (RGIT, artigo 29.º, n.º 1), e a AT notifica para regularizar;
+// - KAN-432 e KAN-358: a fronteira dos contratos antigos é o NRAU, no fim de
+//   junho de 2006, e a proteção dos 65 anos na denúncia para habitação cessa
+//   com a transmissão por morte para um filho ou enteado depois dele;
+// - KAN-359: a comunicação sem um senhorio ou sem um dos cônjuges não produz
+//   efeitos, e repete-se dentro do prazo;
+// - KAN-426: o reinvestimento indica-se na declaração do ano da venda e nas
+//   dos três anos seguintes (CIRS, artigo 57.º, n.º 4, alínea a));
+// - KAN-419: em conjunto, o simulador pergunta de quem é a casa e põe a
+//   mais-valia nos rendimentos de quem é dono para o mínimo de existência,
+//   pela conta e pelo formulário enviado por POST;
+// - KAN-354: os 10 % de retenção dos recibos dizem-se com o fim aprovado no
+//   Orçamento do Estado para 2027, ainda por publicar.
+
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { GUIA as IMI } from '../worker/src/guias/imi-e-aimi.js';
+
+/* Todo o texto de um guia (ou de uma parte dele), junto, com os espaços que
+   não quebram como espaços normais.
+   Recebe: x — o guia ou uma parte. Devolve: o texto. */
+function texto(x) {
+  return JSON.stringify(x, (k, v) => (typeof v === 'function' ? undefined : v)).replace(/[  ]/g, ' ');
+}
+
+/* A fonte de um guia pelo id. Recebe: g — o guia; id. Devolve: a fonte, ou undefined. */
+const fonte = (g, id) => (g.fontes || []).find((f) => f.id === id);
+
+/* A parte de um guia pelo id. Recebe: g — o guia; id. Devolve: a parte. */
+const parte = (g, id) => g.partes.find((p) => p.id === id);
+
+// o documento consolidado do Decreto-Lei n.º 97/2026 no Diário da República
+const DL97 = 'https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2026-1124729375';
+
+describe('KAN-444: o guia do IMI diz que o programa acabou e que as isenções valem para o RSAA', () => {
+  test('nenhum dos três sítios dá o programa como em vigor sem o RSAA', () => {
+    const pergunta = texto(IMI.perguntas.find((q) => /isenção de IMI/.test(q.p)));
+    assert.match(pergunta, /RSAA[^"]*substitui o Programa de Apoio ao Arrendamento[^"]*\{artigo 45\.º-A\|ebf45a\}[^"]*\|dl97a14\}/);
+    const isencoes = texto(parte(IMI, 'isencoes'));
+    assert.doesNotMatch(isencoes, /"grupo":"O Programa de Apoio ao Arrendamento"/, 'o título do grupo já não é o do programa');
+    assert.match(isencoes, /acabou a 1 de setembro de 2026[^"]*\|dl97a17\}[^"]*\|dl97a18\}[^"]*\|dl97a14\}/);
+    assert.match(isencoes, /construída para o RSAA fica isenta de IMI/);
+    assert.match(isencoes, /mantêm os efeitos fiscais[^"]*\|dl97a15\}/, 'os contratos que já estavam no programa');
+    assert.match(isencoes, /confirma com a AT/, 'o pedido da isenção fica por confirmar com a AT');
+    assert.match(isencoes, /\{Renda moderada e RSAA\|\/guias\/renda-moderada-e-rsaa\}/);
+    const aimi = texto(parte(IMI, 'o-aimi'));
+    assert.match(aimi, /casas de habitação do RSAA[^"]*\{artigo 135\.º-B, n\.º 2\|cimi135b\}[^"]*\|dl97a14\}/);
+  });
+
+  test('a data do guia acompanha a revisão', () => {
+    assert.equal(IMI.revisto, '2026-12-19');
+    assert.match(texto(IMI.aviso), /dizem a 19 de dezembro de 2026/);
+  });
+
+  test('o programa nunca aparece sem dizer que acabou ou que o substitui o RSAA', () => {
+    for (const [onde, t] of [['pergunta', texto(IMI.perguntas)], ['isenções', texto(parte(IMI, 'isencoes'))], ['AIMI', texto(parte(IMI, 'o-aimi'))]]) {
+      for (const frase of t.split(/"(?:p|r|grupo)":"|","/)) {
+        if (/Programa de Apoio ao Arrendamento/.test(frase)) {
+          assert.match(frase, /acabou|substitui|nomeia o programa|já estavam no programa/, onde + ': ' + frase);
+        }
+      }
+    }
+  });
+
+  test('as fontes do Decreto-Lei n.º 97/2026 abrem no artigo, no DR', () => {
+    for (const [id, art] of [['dl97a14', 'Artigo%2014.%C2%BA'], ['dl97a15', 'Artigo%2015.%C2%BA'], ['dl97a17', 'Artigo%2017.%C2%BA'], ['dl97a18', 'Artigo%2018.%C2%BA']]) {
+      const f = fonte(IMI, id);
+      assert.ok(f, id);
+      assert.ok(f.url.startsWith(DL97 + '#:~:text=' + art), id + ': ' + f.url);
+    }
+  });
+});

@@ -266,6 +266,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-19 · O IMI das boas-vindas pela nota do dono (KAN-346)
 - 2026-12-19 · Os prazos dos contratos e a lei (KAN-460, 443, 349, 418, 441, 442, 365)
 - 2026-12-19 · Privacidade, Termos e retenção: o servidor exige os Termos, e a versão sobe (KAN-458, 438, 439, 437, 434, 363, 364, 340, 435, 436, 338)
+- 2026-12-19 · Os outros guias e a lei de hoje (KAN-444, 440, 427, 343, 429, 432, 358, 359, 446, 426, 419, 354)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7195,3 +7196,11 @@ mesmas funções que a apresentação do Dinheiro.
   tratou (uma coluna própria para a última tentativa fica para o Martinho); a conta apagada fica pseudonimizada; a
   Google é responsável independente; as cópias servem só para repor a base, e uma reposição pode trazer de volta as
   contas apagadas; a recusa dos termos deixa descarregar as fotos e os documentos.
+
+## 2026-12-19 · Os outros guias e a lei de hoje (KAN-444, 440, 427, 343, 429, 432, 358, 359, 446, 426, 419, 354)
+
+- Guia «IMI e AIMI» (KAN-444): o Programa de Apoio ao Arrendamento acabou a 1/9/2026 (DL 97/2026, 17.º e
+  18.º), e as isenções do IMI (EBF 45.º-A) e do AIMI (CIMI 135.º-B n.º 2) dizem-se do RSAA, pela remissão do
+  14.º a). A isenção do IMI é só da casa comprada, reabilitada ou construída para o RSAA. Os contratos do
+  programa mantêm a isenção de IRS e de IRC do DL 68/2019 (15.º n.º 2); a de IMI vem do 45.º-A, que continua em
+  vigor, com um «confirma com a AT» sobre como a AT a aplica.
