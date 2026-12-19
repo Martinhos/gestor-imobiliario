@@ -259,6 +259,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-18 · Os dois back offices dizem onde se está (KAN-553)
 - 2026-12-18 · Os objetivos são de cada pessoa, numa base da equipa (KAN-555)
 - 2026-12-18 · As etiquetas dos objetivos filtram a lista (KAN-556)
+- 2026-12-19 · As etiquetas dos objetivos vivem no objetivo aberto, e a lista tem o funil da app (KAN-556)
 - 2026-12-19 · O aviso do ResizeObserver não é um erro (KAN-558)
 - 2026-12-19 · Um planeado confirma-se antes do dia previsto (KAN-557)
 
@@ -7035,6 +7036,30 @@ kanban não é servido em produção. As sugestões são as etiquetas dos
 objetivos que a pessoa vê, pela regra «cada um vê os seus»: um dev não vê
 as etiquetas dos objetivos dos outros, o master vê as de todos. O rasto diz
 campos=etiquetas, nunca quais.
+
+## 2026-12-19 · As etiquetas dos objetivos vivem no objetivo aberto, e a lista tem o funil da app (KAN-556)
+O Martinho, a testar a primeira volta: «deveria poder adicionar etiquetas (e
+listar já criadas) na vista do objetivo e não na edição», e «deve haver o
+símbolo de filtro que permite filtrar por etiquetas e procurar por nome, nomes
+do subobjetivos, texto», com ordenar «por nome, data de criação, percentagem
+completo e outro que achares que faz sentido», o funil «como na app».
+
+As etiquetas saíram dos dois formulários, o de criar e o de editar: um sítio
+só, e o objetivo novo abre logo onde se adicionam. Cada uma grava sem Guardar.
+O selo do objetivo aberto filtra e o × ao lado remove: dois botões, para um
+toque no nome não apagar nada.
+
+Várias etiquetas no filtro somam (qualquer uma), como os filtros de lista da
+app; «todas» deixava quase sempre a lista vazia com poucos objetivos. A
+quarta ordem é a Data-alvo, que era a ordem da lista e continua a primeira: a
+«última mudança» ficou de fora porque um passo marcado como feito mudava a
+ordem sem a pessoa perceber porquê. A barra «Só os objetivos com a etiqueta…»
+deu lugar à fila da app (as escolhidas com o ×, o Limpar e o «N de M»).
+
+A pesquisa corre no servidor, na leitura da lista (?q=), e não no browser: as
+notas dos passos chegam a 8000 caracteres e um objetivo a 300 passos, e a
+lista relê-se a cada volta. A lista continua em duas consultas, e a pesquisa
+só procura no que a lista mostra.
 
 ## 2026-12-19 · O aviso do ResizeObserver não é um erro (KAN-558)
 O dev tinha um ticket «ResizeObserver loop completed with undelivered

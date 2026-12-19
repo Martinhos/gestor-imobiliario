@@ -45,8 +45,8 @@ import { auditar } from '../lib/auditoria.js';
 import { PAPEIS, comoLista } from '../lib/papeis.js';
 import {
   recusa, hojeEmLisboa, confereTexto, confereTitulo, confereData, confereIntervalo, confereDependencias, nivelDoFilho,
-  estadoDoPasso, progresso, etiquetasValidas, lerEtiquetas, MAX_DESCRICAO, MAX_NOTA, MAX_PEDIDO, MAX_NIVEIS, MAX_PASSOS,
-  MAX_OBJETIVOS, PASSO_POSICAO,
+  estadoDoPasso, progresso, etiquetasValidas, lerEtiquetas, termosDaPesquisa, casaPesquisa, MAX_DESCRICAO, MAX_NOTA, MAX_PEDIDO,
+  MAX_NIVEIS, MAX_PASSOS, MAX_OBJETIVOS, MAX_PESQUISA, PASSO_POSICAO,
 } from '../lib/objetivos.js';
 
 // O começo de todos os caminhos daqui.
@@ -108,7 +108,7 @@ async function encaminhar(env, request, method, eu, seg) {
   const [id, a, pid, d] = seg;
   if (seg.length > 4) return null;
   if (!id) {
-    if (method === 'GET') return listar(env, eu);
+    if (method === 'GET') return listar(env, eu, new URL(request.url).searchParams.get('q'));
     if (method === 'POST') return criarObjetivo(env, request, eu);
     return null;
   }
@@ -315,16 +315,28 @@ async function devolver(env, eu, id, extra, status) {
    todos eles (as contas fazem-se pelas regras da lib). As etiquetas usadas
    (as sugestões do formulário e o filtro da lista) são as dos objetivos que
    a sessão vê, pela mesma regra, sem outra leitura.
-   Recebe: env; eu.
-   Devolve: promessa da Response {objetivos: [Resumo], etiquetas: [texto], eu: {id, master}}. */
-async function listar(env, eu) {
+
+   Com a pesquisa (?q=, a da lista do back office), a resposta leva também
+   os ids dos objetivos que casam com ela (lib/objetivos.js:casaPesquisa):
+   pelo título, pela descrição, pelas etiquetas e pelos títulos e notas dos
+   passos e subpassos, sem acentos nem maiúsculas. Procura-se aqui, e não no
+   browser, porque as notas (até MAX_NOTA caracteres, em até MAX_PASSOS
+   passos por objetivo) pesavam na lista, que se lê de fresco a cada volta;
+   a leitura dos passos leva o título e a nota só quando há pesquisa, e as
+   consultas continuam a ser duas. Só se procura no que a lista mostraria.
+   Recebe: env; eu; texto (opcional) — o que se procura (null ou '' sem pesquisa).
+   Devolve: promessa da Response {objetivos: [Resumo], etiquetas: [texto], eu: {id, master}},
+   e, com pesquisa, pesquisa: {q, ids: [id]}. */
+async function listar(env, eu, texto) {
   const q = quem(eu), master = eMaster(eu);
+  const pesquisa = String(texto || '').trim().slice(0, MAX_PESQUISA), termos = termosDaPesquisa(pesquisa);
   const filtro = 'removed_at IS NULL AND (dono_id = ? OR ? = 1)';
   const [os, ps] = await Promise.all([
     baseDosObjetivos(env).prepare('SELECT * FROM objetivos WHERE ' + filtro +
       ' ORDER BY dono_id = ? DESC, data_alvo IS NULL, data_alvo, created_at, id').bind(q.id, master ? 1 : 0, q.id).all(),
-    baseDosObjetivos(env).prepare('SELECT objetivo_id, pai_id, inicio, fim, feito_at FROM objetivos_passos' +
-      ' WHERE removed_at IS NULL AND objetivo_id IN (SELECT id FROM objetivos WHERE ' + filtro + ')').bind(q.id, master ? 1 : 0).all(),
+    baseDosObjetivos(env).prepare('SELECT objetivo_id, pai_id, inicio, fim, feito_at' + (termos.length ? ', titulo, nota' : '') +
+      ' FROM objetivos_passos WHERE removed_at IS NULL AND objetivo_id IN (SELECT id FROM objetivos WHERE ' + filtro + ')')
+      .bind(q.id, master ? 1 : 0).all(),
   ]);
   const porObjetivo = new Map();
   for (const p of ps.results || []) {
@@ -335,7 +347,15 @@ async function listar(env, eu) {
   const objetivos = (os.results || []).map((o) => resumoDe(o, porObjetivo.get(o.id) || [], hoje));
   const usadas = new Set();
   for (const o of objetivos) for (const e of o.etiquetas) usadas.add(e);
-  return json({ objetivos, etiquetas: [...usadas].sort(), eu: { id: q.id, master } });
+  const fora = { objetivos, etiquetas: [...usadas].sort(), eu: { id: q.id, master } };
+  if (termos.length) {
+    fora.pesquisa = {
+      q: pesquisa,
+      ids: objetivos.filter((o) => casaPesquisa([o.titulo, o.descricao, o.etiquetas.join(' ')]
+        .concat(...(porObjetivo.get(o.id) || []).map((p) => [p.titulo, p.nota])), termos)).map((o) => o.id),
+    };
+  }
+  return json(fora);
 }
 
 /* GET /api/equipa/objetivos/:id.

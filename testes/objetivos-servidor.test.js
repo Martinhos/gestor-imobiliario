@@ -6,8 +6,8 @@
 // outra pessoa, 404 em todas as rotas de um objetivo que não é dela), as
 // recusas no campo certo pelas regras da lib/objetivos.js, o remover brando
 // dos passos com os descendentes e o repor, os pedidos ao Claude, o rasto
-// antes de cada escrita (sem o título nem a nota) e as leituras num número
-// fixo de consultas.
+// antes de cada escrita (sem o título nem a nota), as leituras num número
+// fixo de consultas e a pesquisa da lista (?q=), só no que a lista mostra.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +15,9 @@ import assert from 'node:assert/strict';
 import { ambiente, auditoria } from './lib/api.js';
 import { chamar, corpoDe, MASTER, SUPORTE, DEV, ADMIN, ADMIN_E_DEV, COMERCIAL, SEM_CARGO } from './lib/equipa.js';
 import { rotasObjetivos } from '../worker/src/rotas/objetivos.js';
-import { hojeEmLisboa, somarDias, MAX_OBJETIVOS, MAX_PASSOS, MAX_NIVEIS, PASSO_POSICAO } from '../worker/src/lib/objetivos.js';
+import {
+  hojeEmLisboa, somarDias, semAcentos, termosDaPesquisa, casaPesquisa, MAX_OBJETIVOS, MAX_PASSOS, MAX_NIVEIS, MAX_PESQUISA, PASSO_POSICAO,
+} from '../worker/src/lib/objetivos.js';
 
 const O = '/api/equipa/objetivos';
 const NAO_HA = 'Esse objetivo não existe.';
@@ -793,6 +795,85 @@ describe('o que se lê', () => {
     };
     const l1 = await medirLista(1), l50 = await medirLista(50);
     assert.equal(l1, l50, 'a lista com 1: ' + l1 + ', com 50: ' + l50);
+  });
+});
+
+/* -------------------------- a pesquisa da lista -------------------------- */
+
+describe('a pesquisa da lista (KAN-556)', () => {
+  /* A pesquisa pela rota da lista.
+     Recebe: env; eu; q — o texto. Devolve: promessa de {status, ...o JSON}. */
+  const procurar = async (env, eu, q) => corpoDe(await chamar(env, eu, 'GET', O, undefined, '?q=' + encodeURIComponent(q)));
+
+  test('as regras: sem acentos nem maiúsculas, palavras soltas e frases entre aspas, cada termo em qualquer texto do objetivo', () => {
+    assert.equal(semAcentos('Ecrã INICIAL ç'), 'ecra inicial c');
+    assert.deepEqual(termosDaPesquisa('  Ecrã   "tema Escuro" app '), ['tema escuro', 'ecra', 'app']);
+    assert.deepEqual(termosDaPesquisa('""  '), []);
+    assert.deepEqual(termosDaPesquisa(null), []);
+    assert.equal(termosDaPesquisa('x'.repeat(250)).join('').length, MAX_PESQUISA, 'só os primeiros caracteres contam');
+    const textos = ['Lançar no iOS', '', null, 'Os ecrãs todos'];
+    assert.equal(casaPesquisa(textos, termosDaPesquisa('ECRAS lancar')), true, 'cada termo num sítio diferente');
+    assert.equal(casaPesquisa(textos, termosDaPesquisa('"no ios"')), true);
+    assert.equal(casaPesquisa(textos, termosDaPesquisa('"ios os"')), false, 'uma frase não salta de um texto para outro');
+    assert.equal(casaPesquisa(textos, termosDaPesquisa('ios android')), false, 'todos os termos têm de estar');
+    assert.equal(casaPesquisa(textos, []), true);
+  });
+
+  test('acha pelo título, pela descrição, pelas etiquetas e pelos títulos e notas dos passos e subpassos; sem pesquisa, a resposta é a de sempre', async () => {
+    const env = ambiente();
+    const a = await novoObjetivo(env, DEV, { titulo: 'Lançar no iOS', descricao: 'A app na App Store.', etiquetas: ['redes sociais'] });
+    const b = await novoObjetivo(env, DEV, { titulo: 'Rever os guias' });
+    const c = await novoObjetivo(env, DEV, { titulo: 'Abrir a loja' });
+    const passo = await novoPasso(env, DEV, b.id, { titulo: 'Desenhar os ecrãs' });
+    await novoPasso(env, DEV, b.id, { titulo: 'Tema escuro', pai_id: passo, nota: 'Contraste no Samsung, com o escuro forçado.' });
+    const removido = await novoPasso(env, DEV, c.id, { titulo: 'Fantasma' });
+    await ir(env, DEV, 'DELETE', O + '/' + c.id + '/passos/' + removido);
+    const ids = async (q) => {
+      const r = await procurar(env, DEV, q);
+      assert.equal(r.status, 200, JSON.stringify(r));
+      assert.equal(r.objetivos.length, 3, 'a lista vem inteira');
+      assert.equal(r.pesquisa.q, q.trim());
+      return r.pesquisa.ids.sort();
+    };
+    assert.deepEqual(await ids('lancar'), [a.id], 'o título, sem acentos');
+    assert.deepEqual(await ids('APP STORE'), [a.id], 'a descrição, sem maiúsculas');
+    assert.deepEqual(await ids('redes sociais'), [a.id], 'as etiquetas');
+    assert.deepEqual(await ids('ecras'), [b.id], 'o título de um passo');
+    assert.deepEqual(await ids('tema escuro'), [b.id], 'o título de um subpasso');
+    assert.deepEqual(await ids('samsung "escuro forçado"'), [b.id], 'a nota de um subpasso, com a frase');
+    assert.deepEqual(await ids('guias ecrãs'), [b.id], 'um termo no objetivo e outro no passo');
+    assert.deepEqual(await ids('fantasma'), [], 'nunca o de um passo removido');
+    assert.deepEqual(await ids('  '.concat('o ')), [a.id, b.id, c.id].sort());
+    const sem = await ir(env, DEV, 'GET', O);
+    assert.equal('pesquisa' in sem, false);
+    const branco = await procurar(env, DEV, '   ');
+    assert.equal('pesquisa' in branco, false, 'só espaços não é pesquisa');
+  });
+
+  test('só procura no que a lista mostra: os seus; ao master, os de todos; nunca um removido', async () => {
+    const env = ambiente();
+    const daDina = await novoObjetivo(env, DEV, { titulo: 'Segredo da Dina' });
+    const daAna = await novoObjetivo(env, ADMIN, { titulo: 'Segredo da Ana' });
+    const apagado = await novoObjetivo(env, DEV, { titulo: 'Segredo apagado' });
+    await ir(env, DEV, 'DELETE', O + '/' + apagado.id);
+    assert.deepEqual((await procurar(env, DEV, 'segredo')).pesquisa.ids, [daDina.id]);
+    assert.deepEqual((await procurar(env, ADMIN, 'segredo')).pesquisa.ids, [daAna.id]);
+    assert.deepEqual((await procurar(env, MASTER, 'segredo')).pesquisa.ids.sort(), [daDina.id, daAna.id].sort());
+  });
+
+  test('a pesquisa lê-se nas mesmas duas consultas da lista, com 1 e com 50 objetivos', async () => {
+    const medir = async (n, q) => {
+      const env = ambiente();
+      for (let i = 0; i < n; i++) { const o = await novoObjetivo(env, DEV); passosNaBase(env, o.id, 3); }
+      const c = contar(env);
+      const r = q ? await procurar(env, MASTER, q) : await ir(env, MASTER, 'GET', O);
+      assert.equal(r.objetivos.length, n);
+      if (q) assert.equal(r.pesquisa.ids.length, n, 'os passos chamam-se «Passo N»');
+      return c.n;
+    };
+    const sem = await medir(1), um = await medir(1, 'passo'), cinquenta = await medir(50, 'passo');
+    assert.equal(um, cinquenta);
+    assert.equal(um, sem, 'nem mais uma consulta que a lista');
   });
 });
 

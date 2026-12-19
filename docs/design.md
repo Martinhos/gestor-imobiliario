@@ -10825,18 +10825,37 @@ dentro dele, sem mexer no zoom da página, e cada grafo guarda o seu zoom
 na largura com o zoom a 100 %, para se ver de relance; no telemóvel desliza-se para o lado. Num roadmap com muitas ligações cruzadas, uma seta pode passar
 por baixo de uma caixa.
 
-Cada objetivo leva etiquetas, no formulário de criar e de editar: «Etiquetas», opcional (sem o *), com o placeholder
-«Ex: divulgação». Escreve-se uma e toca-se em Adicionar (ou Enter); a que ficou escrita sem Adicionar entra ao
-guardar. As regras são as das etiquetas do kanban (worker/src/lib/objetivos.js:etiquetasValidas): minúsculas, os
-espaços a hífen, até 40 caracteres cada e 20 por objetivo, sem caracteres de controlo, por ordem. As escolhidas são
-chips que se removem com um toque; por baixo, «Já usadas» sugere as etiquetas dos objetivos que a pessoa vê, pela
-regra «cada um vê os seus» (as suas; ao master, as de todos), sem outra leitura: vêm na resposta da lista
-(worker/src/rotas/objetivos.js:listar) e não do kanban, que na produção não existe. Na lista e no objetivo aberto, as
-etiquetas são selos (o alvo de 44px, o selo à vista mais pequeno); tocar num deixa na lista só os objetivos com essa
-etiqueta, com a barra «Só os objetivos com a etiqueta …» e o «Remover o filtro». O selo que filtra muda a cor da
-letra e o contorno (2px de accent), e tocá-lo outra vez tira o filtro. O filtro fica na sessão do browser
-(worker/src/equipa-objetivos.js:objFiltrar) e sobrevive a abrir um objetivo, a voltar à lista e a recarregar a
-página; um filtro que já não dá nada diz «Nenhum objetivo tem a etiqueta «…».», com o «Remover o filtro» à vista.
+As etiquetas de um objetivo adicionam-se e removem-se no objetivo aberto, nunca no formulário: nem o de criar nem o de
+editar as têm. Por baixo do resumo ficam os selos e, a seguir, «Adicionar etiqueta», que abre ali o campo «Nova
+etiqueta» (opcional, placeholder «Ex: divulgação») com o Adicionar, «Já usadas» e o Fechar
+(worker/src/equipa-objetivos.js:objEtqEditorHtml). Cada etiqueta grava logo pelo editar do objetivo, sem esperar por um
+Guardar: Adicionar ou Enter grava e deixa o campo vazio com o foco nele, e uma de «Já usadas» grava com um toque. As
+gravações seguidas vão uma de cada vez, cada uma com a lista de quando sai (worker/src/equipa-objetivos.js:objEtqGravar).
+Cada selo do objetivo aberto é um par de botões, cada um com o seu alvo de 44px: o selo leva à lista com essa etiqueta
+escolhida no filtro, e o × ao lado remove-a do objetivo, com o aviso «Etiqueta «…» removida.» e o Anular. A recusa do
+servidor fica ao lado do campo. As regras são as das etiquetas do kanban (worker/src/lib/objetivos.js:etiquetasValidas):
+minúsculas, os espaços a hífen, até 40 caracteres cada e 20 por objetivo, sem caracteres de controlo, por ordem. «Já
+usadas» sugere as etiquetas dos objetivos que a pessoa vê, pela regra «cada um vê os seus» (as suas; ao master, as de
+todos): vêm na resposta da lista (worker/src/rotas/objetivos.js:listar) e não do kanban, que na produção não existe.
+
+A lista dos objetivos tem a barra das listas da app: a pesquisa sempre à vista, «Pesquisar…», e o funil ao lado, o
+mesmo desenho e o mesmo ícone (worker/src/equipa-objetivos.js:objBarraHtml). A pesquisa procura nos títulos, nas
+descrições, nas etiquetas e nos títulos e notas dos passos e subpassos, sem acentos nem maiúsculas, com cada palavra
+em qualquer um deles e as frases entre aspas inteiras, como a da app. Corre no servidor, na mesma leitura da lista
+(?q=, worker/src/lib/objetivos.js:casaPesquisa), para as notas não pesarem na lista; procura só no que a lista mostra.
+Vai 280 ms depois da última tecla, ou logo com o Enter, que fecha o teclado. O funil abre um painel que flutua por
+baixo da barra (worker/src/equipa-objetivos.js:objFPainelHtml): «Etiquetas», com quantos objetivos têm cada uma, onde
+se escolhem várias e ficam os objetivos que têm qualquer uma; «Ordenar por» Data-alvo, Nome, Criação ou Percentagem
+feita, e «Ordem» nos dois sentidos, ditos pela ordem («A mais próxima primeiro», «De A a Z», «Os mais antigos
+primeiro», «A menor primeiro»). Os objetivos sem data ou sem passos ficam sempre no fim. Tudo se aplica ao mexer; o pé
+tem o Limpar, que tira as etiquetas e a pesquisa e deixa a ordem, e o Fechar. Fecha-se também com o Esc e com um
+toque fora. Aberto, o painel passa por cima da barra de baixo do telemóvel. O funil fica aceso com o número das
+etiquetas escolhidas (a pesquisa, à vista, e a ordem não contam), com a cor da frente e o contorno, que o escuro
+forçado não apaga. Por baixo da barra, a fila das etiquetas escolhidas, cada uma com o × para a tirar, o Limpar e
+«N de M objetivos». Tocar num selo da lista escolhe ou tira a etiqueta no filtro. O filtro inteiro (a pesquisa, as
+etiquetas e a ordem) fica na sessão do browser (worker/src/equipa-objetivos.js:objLerFiltros) e sobrevive a abrir um
+objetivo, a voltar à lista e a recarregar a página. Um filtro que já não dá nada diz porquê («Nada encontrado para
+«…».», «Nenhum objetivo tem a etiqueta «…».»), com o «Remover os filtros» à vista.
 
 Os estados de um passo (Feito, A decorrer, Por fazer, Atrasado) calculam-se pelo dia de Lisboa e nunca se guardam
 (worker/src/lib/objetivos.js:estadoDoPasso): atrasado é o que passou do fim sem estar feito. Cada estado tem ícone e

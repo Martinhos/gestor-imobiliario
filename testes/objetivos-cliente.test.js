@@ -7,7 +7,8 @@
 // ações suas e de nunca chamar o kanban, que na produção não existe. As cópias
 // das regras da lib (o estado de um passo, o dia válido) dão o mesmo que a
 // lib. Os ecrãs provam-se a correr o pedaço numa caixa com o mínimo do
-// browser e uma API de exemplo no lugar do fetch.
+// browser e uma API de exemplo no lugar do fetch: a lista com a pesquisa, o
+// funil e o painel das etiquetas e da ordem, e as etiquetas no objetivo aberto.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -78,9 +79,10 @@ function elemento(id) {
    lugar do fetch.
    Recebe: o (opcional) — {eu, api (função (metodo, url, corpo) → {status, json}), grafo (true liga um objgPintar falso), vista,
    sessao (um Map: liga o sessionStorage do browser; sem ele, a caixa não o tem, como um browser que o recusa)}.
-   Devolve: {ctx, els, pedidos, avisos, enderecos, grafos, el, esperar}. */
+   Devolve: {ctx, els, pedidos, avisos, enderecos, grafos, el, esperar, ouvintes (os do document: {tipo, fn, captura}),
+   tempos (os setTimeout pedidos, por correr: {fn, ms})}. */
 function caixa(o = {}) {
-  const els = new Map(), pedidos = [], avisos = [], enderecos = [], grafos = [], falhas = [];
+  const els = new Map(), pedidos = [], avisos = [], enderecos = [], grafos = [], falhas = [], ouvintes = [], tempos = [];
   const el = (id) => { if (!els.has(id)) els.set(id, elemento(id)); return els.get(id); };
   const dlg = el('dialogo');
   dlg.showModal = () => { dlg.open = true; };
@@ -90,10 +92,10 @@ function caixa(o = {}) {
   const ctx = {
     ICONES: {}, ACOES: {}, avisoN: 0,
     eu: o.eu || { discordId: 'd1', nome: 'Dina', master: false },
-    document: { title: '', activeElement: null, addEventListener() {}, getElementById: el },
+    document: { title: '', activeElement: null, addEventListener(tipo, fn, captura) { ouvintes.push({ tipo, fn, captura: !!captura }); }, getElementById: el },
     location: { reload() { ctx.recarregou = true; } },
     localStorage: { getItem: (k) => (guardado.has(k) ? guardado.get(k) : null), setItem: (k, v) => guardado.set(k, String(v)) },
-    setTimeout: () => 0, scrollTo() {},
+    setTimeout: (fn, ms) => tempos.push({ fn, ms }), clearTimeout() {}, scrollTo() {},
     el, esc,
     ligarA: (tipo, nome, args) => ' data-' + tipo + '="' + esc(nome) + '"' + (args || []).map((v, i) => ' data-arg' + (i ? i + 1 : '') + '="' + esc(v) + '"').join(''),
     comAcao: (nome, args) => ctx.ligarA('acao', nome, args),
@@ -123,7 +125,7 @@ function caixa(o = {}) {
   vm.createContext(ctx);
   vm.runInContext(ECRAS, ctx);
   const esperar = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
-  return { ctx, els, el, pedidos, avisos, enderecos, grafos, falhas, esperar, guardado };
+  return { ctx, els, el, pedidos, avisos, enderecos, grafos, falhas, esperar, guardado, ouvintes, tempos };
 }
 /* Os campos do formulário escrito na janela passam a elementos com o valor
    com que abriram (o que o browser faria ao ler o HTML).
@@ -754,7 +756,8 @@ describe('os formulários', () => {
     cx.el('objF-data_alvo').value = '';
     agir(cx, 'objConfirmar');
     await cx.esperar();
-    assert.deepEqual(cx.pedidos.at(-1), { metodo: 'POST', url: '/api/equipa/objetivos', corpo: { titulo: 'Novo', descricao: '', data_alvo: null, etiquetas: [] } });
+    assert.deepEqual(cx.pedidos.at(-1), { metodo: 'POST', url: '/api/equipa/objetivos', corpo: { titulo: 'Novo', descricao: '', data_alvo: null } });
+    assert.doesNotMatch(html, /etiqueta/i, 'as etiquetas não estão no formulário: adicionam-se no objetivo aberto');
     assert.equal(cx.enderecos.at(-1), 'objetivos/o7');
     assert.match(texto(cx.el('conteudo').innerHTML), /Pedir o roadmap ao Claude/);
   });
@@ -870,69 +873,280 @@ describe('as etiquetas (KAN-556)', () => {
     assert.equal(cx.ctx.objEtiquetaErro('', []), 'Escreve a etiqueta.');
   });
 
-  test('na lista, as etiquetas são selos de 44px ao lado da linha (nunca dentro do botão dela); tocar filtra sem ir ao servidor', async () => {
+  // Recebe: html. Devolve: as ações e os argumentos dos botões de escolha do painel, com o aria-pressed.
+  const escolhas = (html) => [...html.matchAll(/class="chip obj-fp-chip" aria-pressed="(true|false)" data-acao="(\w+)" data-arg="([^"]*)"/g)]
+    .map((m) => [m[2], desfaz(m[3]), m[1] === 'true']);
+  // Recebe: a caixa. Devolve: o filtro guardado na sessão do browser (ou null).
+  const guardadoNaSessao = (sessao) => (sessao.has('eq_obj_filtros') ? JSON.parse(sessao.get('eq_obj_filtros')) : null);
+
+  test('as funções puras: qualquer uma das etiquetas passa, a pesquisa só deixa o que o servidor achou, e cada ordem nos dois sentidos', () => {
+    const { ctx } = caixa();
+    const a = resumo('a', 'Zebra', ['ios'], { data_alvo: '2027-05-01', progresso: { feitos: 1, total: 4 }, created_at: 30 });
+    const b = resumo('b', 'abelha', ['guias', 'ios'], { data_alvo: null, progresso: { feitos: 3, total: 3 }, created_at: 10 });
+    const c = resumo('c', 'Ábaco 10', [], { data_alvo: '2027-01-15', progresso: { feitos: 0, total: 0 }, created_at: 20 });
+    const d = resumo('d', 'Ábaco 9', ['contas'], { data_alvo: '2027-01-15', progresso: { feitos: 1, total: 2 }, created_at: 40 });
+    const todos = [a, b, c, d];
+    const ids = (l) => js(l).map((x) => x.id);
+    const f = (etiquetas, q, ordem) => ({ q: q || '', etiquetas, ordem: ordem || 'alvo:asc' });
+    assert.deepEqual(ids(ctx.objFiltrarLista(todos, f([]))), ['c', 'd', 'a', 'b'], 'a de omissão: a data-alvo, sem data no fim, o empate pela criação');
+    assert.deepEqual(ids(ctx.objFiltrarLista(todos, f(['ios']))), ['a', 'b']);
+    assert.deepEqual(ids(ctx.objFiltrarLista(todos, f(['contas', 'guias']))), ['d', 'b'], 'qualquer uma das escolhidas');
+    assert.deepEqual(ids(ctx.objFiltrarLista(todos, f([], 'x'), { q: 'x', ids: { b: true, c: true } })), ['c', 'b'], 'a pesquisa: só os achados');
+    assert.deepEqual(ids(ctx.objFiltrarLista(todos, f(['ios'], 'x'), { q: 'x', ids: { b: true, c: true } })), ['b'], 'a pesquisa e as etiquetas juntas');
+    assert.deepEqual(ids(ctx.objFiltrarLista(todos, f([], 'x'), null)), ['c', 'd', 'a', 'b'], 'enquanto o servidor não responde, passa tudo');
+    const ordem = (o) => ids(ctx.objOrdenar(todos, o));
+    assert.deepEqual(ordem('alvo:desc'), ['a', 'c', 'd', 'b'], 'a mais distante primeiro; sem data, sempre no fim');
+    assert.deepEqual(ordem('nome:asc'), ['d', 'c', 'b', 'a'], 'sem acentos nem maiúsculas a contar (Ábaco antes de abelha), e o 9 antes do 10');
+    assert.deepEqual(ordem('nome:desc'), ['a', 'b', 'c', 'd']);
+    assert.deepEqual(ordem('criacao:asc'), ['b', 'c', 'a', 'd']);
+    assert.deepEqual(ordem('criacao:desc'), ['d', 'a', 'c', 'b']);
+    assert.deepEqual(ordem('progresso:asc'), ['a', 'd', 'b', 'c'], 'a menor primeiro; sem passos, sempre no fim');
+    assert.deepEqual(ordem('progresso:desc'), ['b', 'd', 'a', 'c']);
+    assert.deepEqual(ordem('outra:asc'), ordem('alvo:asc'), 'uma ordem que não existe vale a de omissão');
+    assert.deepEqual(ids(todos), ['a', 'b', 'c', 'd'], 'não mexe na lista que recebe');
+    assert.equal(ctx.objTemFiltros(f([])), false);
+    assert.equal(ctx.objTemFiltros(f([], 'x')), true);
+    assert.equal(ctx.objTemFiltros(f(['ios'])), true);
+  });
+
+  test('o filtro guardado lê-se sem confiar nele: o que não serve fica vazio', () => {
+    const ler = (v) => js(caixa({ sessao: new Map([['eq_obj_filtros', v]]) }).ctx.objFiltros);
+    assert.deepEqual(ler(JSON.stringify({ q: '  ecrã ', etiquetas: ['ios', 'guias', 'ios', 3, ''], ordem: 'nome:desc' })),
+      { q: 'ecrã', etiquetas: ['guias', 'ios'], ordem: 'nome:desc' });
+    assert.deepEqual(ler(JSON.stringify({ q: 7, etiquetas: 'ios', ordem: 'apagar:asc' })), { q: '', etiquetas: [], ordem: 'alvo:asc' });
+    assert.deepEqual(ler('{estragado'), { q: '', etiquetas: [], ordem: 'alvo:asc' });
+    assert.equal(ler(JSON.stringify({ q: 'x'.repeat(300) })).q.length, 200);
+    assert.deepEqual(js(caixa().ctx.objFiltros), { q: '', etiquetas: [], ordem: 'alvo:asc' }, 'sem o armazenamento da sessão');
+  });
+
+  test('a barra da app: a pesquisa sempre à vista e o funil ao lado, com o desenho da app; sem objetivos, só o vazio', async () => {
+    const cx = caixa({ api: api(), sessao: new Map() });
+    cx.ctx.verObjetivos('');
+    await cx.esperar();
+    const h = cx.el('conteudo').innerHTML;
+    assert.match(h, /<label class="procura obj-procura">[\s\S]*?<input id="objQ" type="search" placeholder="Pesquisar…"[^>]*data-enter="objPesquisar">/);
+    assert.match(h, /<button type="button" class="btn so-icone obj-funil" id="objFunil" aria-expanded="false" aria-controls="objFPainel" aria-label="Filtros" data-acao="objFiltrosAlternar"><svg class="i" data-ic="objFunil">/);
+    assert.match(h, /id="objFPainel" role="region" aria-labelledby="objFTit" hidden><\/div>/, 'o painel fechado, a flutuar por baixo da barra');
+    assert.equal(cx.ctx.ICONES.objFunil, '<path d="M22 4H2l8 9.2V19l4 2.4v-8.2z"/>', 'o funil da app (web/app/icones.js, filter)');
+    assert.ok(h.indexOf('id="objFiltros"') < h.indexOf('obj-linha-tit'), 'a barra por cima do que filtra');
+    assert.doesNotMatch(h, /obj-fila/, 'sem filtro, sem a fila do filtro');
+    const vazia = caixa({ api: () => ({ status: 200, json: { objetivos: [], etiquetas: [], eu: { id: 'd1', master: false } } }) });
+    vazia.ctx.verObjetivos('');
+    await vazia.esperar();
+    assert.doesNotMatch(vazia.el('conteudo').innerHTML, /objQ|objFunil/, 'sem objetivos nenhuns não há barra');
+  });
+
+  test('tocar num selo da lista escolhe a etiqueta no filtro (várias, qualquer uma), sem ir ao servidor; o funil diz quantas', async () => {
     const sessao = new Map();
     const cx = caixa({ api: api(), sessao });
     cx.ctx.verObjetivos('');
     await cx.esperar();
     let h = cx.el('conteudo').innerHTML;
-    assert.deepEqual(titulos(h), ['Lançar no iOS', 'Rever os guias', 'Sem etiquetas']);
     assert.doesNotMatch(h, /<button[^>]*obj-linha"[^>]*>(?:(?!<\/button>)[\s\S])*<button/, 'nenhum botão dentro do da linha');
-    assert.match(h, /<button type="button" class="obj-etq" aria-pressed="false" aria-label="Ver só os objetivos com a etiqueta ios" data-acao="objFiltro" data-arg="ios">/);
+    assert.match(h, /<button type="button" class="obj-etq" aria-pressed="false" aria-label="Filtrar pela etiqueta ios" data-acao="objEtqFiltro" data-arg="ios">/);
     const pedidos = cx.pedidos.length;
-    agir(cx, 'objFiltro', 'ios');
-    h = cx.el('conteudo').innerHTML;
+    agir(cx, 'objEtqFiltro', 'ios');
+    h = cx.el('objCorpo').innerHTML;
     assert.equal(cx.pedidos.length, pedidos, 'filtra o que já veio');
     assert.deepEqual(titulos(h), ['Lançar no iOS']);
-    assert.match(texto(h), /Só os objetivos com a etiqueta ios 1 objetivo/);
-    assert.match(h, /id="objFiltroTirar" data-acao="objFiltro" data-arg="">/);
-    assert.match(h, /Remover o filtro/);
-    assert.match(h, /aria-pressed="true" aria-label="Remover o filtro da etiqueta ios" data-acao="objFiltro" data-arg=""/, 'tocar outra vez tira-o');
-    assert.equal(cx.el('objFiltroTirar').focado, 1, 'o foco vai para o «Remover o filtro»');
-    assert.equal(sessao.get('eq_obj_etiqueta'), 'ios', 'fica na sessão do browser');
-    agir(cx, 'objFiltro', '');
-    assert.deepEqual(titulos(cx.el('conteudo').innerHTML), ['Lançar no iOS', 'Rever os guias', 'Sem etiquetas']);
-    assert.doesNotMatch(cx.el('conteudo').innerHTML, /Remover o filtro/);
-    assert.equal(sessao.has('eq_obj_etiqueta'), false);
+    assert.equal(cx.el('objFunilN').textContent, '1');
+    assert.equal(cx.el('objFunil').className, 'btn so-icone obj-funil obj-funil-on');
+    assert.equal(cx.el('objFunil').getAttribute('aria-label'), 'Filtros: 1 etiqueta escolhida');
+    assert.match(h, /aria-pressed="true" aria-label="Deixar de filtrar pela etiqueta ios" data-acao="objEtqFiltro" data-arg="ios"/, 'tocar outra vez tira-a');
+    assert.match(texto(h), /ios Limpar 1 de 3 objetivos/, 'a fila do filtro: a etiqueta, o Limpar e a conta');
+    agir(cx, 'objEtqFiltro', 'guias');
+    assert.deepEqual(titulos(cx.el('objCorpo').innerHTML), ['Lançar no iOS', 'Rever os guias'], 'a segunda junta-se: qualquer uma das duas');
+    assert.equal(cx.el('objFunilN').textContent, '2');
+    assert.equal(cx.el('objFunil').getAttribute('aria-label'), 'Filtros: 2 etiquetas escolhidas');
+    assert.deepEqual(guardadoNaSessao(sessao), { q: '', etiquetas: ['guias', 'ios'], ordem: 'alvo:asc' }, 'fica na sessão do browser');
+    agir(cx, 'objEtqFiltroTirar', 'ios');
+    assert.deepEqual(titulos(cx.el('objCorpo').innerHTML), ['Rever os guias'], 'o × da fila tira só essa');
+    assert.equal(cx.el('objFunil').focado > 0, true, 'e o foco vai para o funil');
+    agir(cx, 'objEtqFiltro', 'guias');
+    assert.deepEqual(titulos(cx.el('objCorpo').innerHTML), ['Lançar no iOS', 'Rever os guias', 'Sem etiquetas']);
+    assert.equal(cx.el('objFunilN').textContent, '');
+    assert.equal(cx.el('objFunil').getAttribute('aria-label'), 'Filtros');
+    assert.doesNotMatch(cx.el('objCorpo').innerHTML, /obj-fila/);
   });
 
-  test('o filtro sobrevive a abrir um objetivo e a voltar à lista, e a recarregar a página na mesma sessão', async () => {
+  test('o painel do funil: as etiquetas com quantos as têm, «Ordenar por» e «Ordem», o pé com Limpar e Fechar; mexes e a lista muda logo', async () => {
     const sessao = new Map();
-    const cx = caixa({ api: api(), sessao });
+    const lista = [resumo('o1', 'Lançar no iOS', ['divulgação', 'ios'], { created_at: 5, progresso: { feitos: 1, total: 4 } }),
+      resumo('o2', 'Rever os guias', ['guias'], { created_at: 9, progresso: { feitos: 2, total: 2 } }), resumo('o3', 'Abrir a loja', [], { created_at: 7 })];
+    const cx = caixa({ sessao, api: (m, u) => (m === 'GET' && u === '/api/equipa/objetivos'
+      ? { status: 200, json: { objetivos: lista, etiquetas: ['divulgação', 'guias', 'ios'], eu: { id: 'd1', master: false } } } : undefined) });
     cx.ctx.verObjetivos('');
     await cx.esperar();
-    agir(cx, 'objFiltro', 'guias');
+    agir(cx, 'objFiltrosAlternar');
+    const p = cx.el('objFPainel');
+    assert.equal(p.hidden, false);
+    assert.equal(cx.el('objFunil').getAttribute('aria-expanded'), 'true');
+    let t = texto(p.innerHTML);
+    assert.match(t, /^ Filtros Aplicam-se ao mexer · 3 objetivos Etiquetas Com várias, ficam os objetivos que têm qualquer uma\. divulgação 1 guias 1 ios 1 Ordenar por Data-alvo Nome Criação Percentagem feita Ordem A mais próxima primeiro A mais distante primeiro Fechar $/);
+    assert.deepEqual(escolhas(p.innerHTML), [
+      ['objEtqFiltro', 'divulgação', false], ['objEtqFiltro', 'guias', false], ['objEtqFiltro', 'ios', false],
+      ['objOrdenar', 'alvo:asc', true], ['objOrdenar', 'nome:asc', false], ['objOrdenar', 'criacao:asc', false], ['objOrdenar', 'progresso:asc', false],
+      ['objOrdenar', 'alvo:asc', true], ['objOrdenar', 'alvo:desc', false]]);
+    assert.doesNotMatch(p.innerHTML, /objFLimpar/, 'sem nada para limpar, sem o Limpar');
+    agir(cx, 'objEtqFiltro', 'guias');
+    assert.deepEqual(titulos(cx.el('objCorpo').innerHTML), ['Rever os guias'], 'a lista muda logo, sem «Aplicar»');
+    t = texto(p.innerHTML);
+    assert.match(t, /Aplicam-se ao mexer · 1 de 3 objetivos/);
+    assert.match(p.innerHTML, /<div class="obj-fp-pe"><button type="button" class="btn ghost obj-fp-limpar" id="objFLimpar" data-acao="objFiltrosLimpar">Limpar<\/button><button type="button" class="btn obj-fp-fechar" id="objFFechar" data-acao="objFiltrosFechar">Fechar<\/button><\/div>/,
+      'o pé: o Limpar à esquerda e o Fechar à direita');
+    agir(cx, 'objEtqFiltro', 'guias');
+    agir(cx, 'objOrdenar', 'nome:asc');
+    assert.deepEqual(titulos(cx.el('objCorpo').innerHTML), ['Abrir a loja', 'Lançar no iOS', 'Rever os guias']);
+    assert.match(texto(p.innerHTML), /Ordem De A a Z De Z a A/, 'a «Ordem» diz o que quer dizer em cada ordem');
+    agir(cx, 'objOrdenar', 'nome:desc');
+    assert.deepEqual(titulos(cx.el('objCorpo').innerHTML), ['Rever os guias', 'Lançar no iOS', 'Abrir a loja']);
+    agir(cx, 'objOrdenar', 'criacao:desc');
+    assert.deepEqual(titulos(cx.el('objCorpo').innerHTML), ['Rever os guias', 'Abrir a loja', 'Lançar no iOS']);
+    agir(cx, 'objOrdenar', 'progresso:desc');
+    assert.deepEqual(titulos(cx.el('objCorpo').innerHTML), ['Rever os guias', 'Lançar no iOS', 'Abrir a loja'], 'sem passos, no fim');
+    assert.equal(cx.el('objFunilN').textContent, '', 'a ordem não acende o funil: não é um filtro');
+    assert.equal(guardadoNaSessao(sessao).ordem, 'progresso:desc');
+    agir(cx, 'objEtqFiltro', 'ios');
+    agir(cx, 'objFiltrosLimpar');
+    assert.deepEqual(js(cx.ctx.objFiltros), { q: '', etiquetas: [], ordem: 'progresso:desc' }, 'o Limpar deixa a ordem, como na app');
+    assert.ok(cx.el('objFFechar').focado > 0, 'o Limpar some: o foco passa ao Fechar');
+    agir(cx, 'objFiltrosFechar');
+    assert.equal(cx.el('objFunil').getAttribute('aria-expanded'), 'false');
+    assert.ok(cx.el('objFunil').focado > 0, 'o Fechar devolve o foco ao funil');
+    assert.equal(cx.tempos.at(-1).ms, 160, 'sai e só então se esconde');
+    cx.tempos.at(-1).fn();
+    assert.equal(p.hidden, true);
+  });
+
+  test('um toque fora do painel fecha-o (na captura), e o Esc também; um toque dentro, no funil ou na janela, não', async () => {
+    const cx = caixa({ api: api() });
+    cx.ctx.verObjetivos('');
+    await cx.esperar();
+    const clique = cx.ouvintes.find((x) => x.tipo === 'click' && x.captura), tecla = cx.ouvintes.find((x) => x.tipo === 'keydown');
+    assert.ok(clique && tecla, 'os ouvintes do document');
+    const alvo = (dentro) => ({ closest: (sel) => (dentro && sel === '#objFPainel,#objFunil,#dialogo' ? {} : null) });
+    agir(cx, 'objFiltrosAlternar');
+    clique.fn({ target: alvo(true) });
+    assert.equal(cx.ctx.objFpAberto, true);
+    clique.fn({ target: alvo(false) });
+    assert.equal(cx.ctx.objFpAberto, false);
+    agir(cx, 'objFiltrosAlternar');
+    tecla.fn({ key: 'Escape', preventDefault() {} });
+    assert.equal(cx.ctx.objFpAberto, false);
+    assert.ok(cx.el('objFunil').focado > 0);
+  });
+
+  test('a pesquisa vai ao servidor depois de 280 ms (o Enter logo, e fecha o teclado), e a lista fica com o que ele achou', async () => {
+    const sessao = new Map();
+    const cx = caixa({ sessao, api: api((m, u) => (m === 'GET' && u.startsWith('/api/equipa/objetivos?q=')
+      ? { status: 200, json: { objetivos: LISTA, etiquetas: ['divulgação', 'guias', 'ios'], eu: { id: 'd1', master: false }, pesquisa: { q: decodeURIComponent(u.split('=')[1]), ids: ['o3'] } } }
+      : undefined)) });
+    cx.ctx.verObjetivos('');
+    await cx.esperar();
+    const escrever = cx.ouvintes.find((x) => x.tipo === 'input');
+    escrever.fn({ target: { id: 'outro', value: 'x' } });
+    const antes = cx.tempos.length;
+    escrever.fn({ target: { id: 'objQ', value: '  Ecrã inicial ' } });
+    assert.equal(cx.tempos.length, antes + 1, 'só o campo da pesquisa');
+    assert.equal(cx.tempos.at(-1).ms, 280);
+    cx.tempos.at(-1).fn();
+    assert.equal(cx.pedidos.at(-1).url, '/api/equipa/objetivos?q=Ecr%C3%A3%20inicial');
+    assert.match(texto(cx.el('objCorpo').innerHTML), /Limpar À procura…/, 'enquanto espera, a fila diz que procura');
+    await cx.esperar();
+    assert.deepEqual(titulos(cx.el('objCorpo').innerHTML), ['Sem etiquetas']);
+    assert.match(texto(cx.el('objCorpo').innerHTML), /Limpar 1 de 3 objetivos/);
+    assert.equal(cx.el('objFunilN').textContent, '', 'a pesquisa está à vista: não acende o funil');
+    assert.deepEqual(guardadoNaSessao(sessao), { q: 'Ecrã inicial', etiquetas: [], ordem: 'alvo:asc' });
+    let largou = 0;
+    agir(cx, 'objEtqFiltro', 'guias');
+    assert.deepEqual(titulos(cx.el('objCorpo').innerHTML), [], 'a pesquisa e a etiqueta juntas');
+    cx.ctx.ACOES.objPesquisar({}, { value: '', blur() { largou++; } });
+    assert.equal(largou, 1, 'o Enter no telemóvel tira o foco ao campo');
+    assert.deepEqual(titulos(cx.el('objCorpo').innerHTML), ['Rever os guias'], 'sem pesquisa, fica só a etiqueta');
+    assert.equal(cx.pedidos.at(-1).url, '/api/equipa/objetivos?q=Ecr%C3%A3%20inicial', 'tirar a pesquisa não vai ao servidor');
+  });
+
+  test('uma resposta atrasada da pesquisa não pinta por cima da mais nova, e uma que falha diz porquê', async () => {
+    const respostas = [];
+    const cx = caixa({ api: api() });
+    cx.ctx.verObjetivos('');
+    await cx.esperar();
+    cx.ctx.fetch = (url) => new Promise((r) => respostas.push({ url, r }));
+    cx.ctx.objPesquisar('primeira');
+    cx.ctx.objPesquisar('segunda');
+    const resp = (ids, status = 200) => ({ status, ok: status < 300, json: () => Promise.resolve(status < 300 ? { objetivos: LISTA, etiquetas: [], eu: { id: 'd1' }, pesquisa: { q: 'x', ids } } : { error: 'A base não respondeu.' }) });
+    respostas[1].r(resp(['o2']));
+    await cx.esperar();
+    respostas[0].r(resp(['o1']));
+    await cx.esperar();
+    assert.deepEqual(titulos(cx.el('objCorpo').innerHTML), ['Rever os guias']);
+    cx.ctx.objPesquisar('terceira');
+    respostas[2].r(resp([], 500));
+    await cx.esperar();
+    assert.deepEqual(js(cx.avisos.at(-1)), { t: 'A base não respondeu.', tipo: 'erro' });
+    assert.doesNotMatch(texto(cx.el('objCorpo').innerHTML), /À procura/);
+  });
+
+  test('a pesquisa, as etiquetas e a ordem sobrevivem a abrir um objetivo, a voltar e a recarregar; a pesquisa vem na mesma leitura', async () => {
+    const sessao = new Map();
+    const lerCom = (m, u) => (m === 'GET' && u.startsWith('/api/equipa/objetivos?q=')
+      ? { status: 200, json: { objetivos: LISTA, etiquetas: ['divulgação', 'guias', 'ios'], eu: { id: 'd1', master: false }, pesquisa: { q: 'lançar', ids: ['o1', 'o2'] } } } : undefined);
+    const cx = caixa({ api: api(lerCom), sessao });
+    cx.ctx.verObjetivos('');
+    await cx.esperar();
+    cx.ctx.objPesquisar('lançar');
+    await cx.esperar();
+    agir(cx, 'objEtqFiltro', 'ios');
+    agir(cx, 'objEtqFiltro', 'guias');
+    agir(cx, 'objOrdenar', 'nome:desc');
     agir(cx, 'objIr', 'o1');
     await cx.esperar();
     assert.equal(cx.enderecos.at(-1), 'objetivos/o1');
     agir(cx, 'objIr', '');
     await cx.esperar();
-    assert.deepEqual(titulos(cx.el('conteudo').innerHTML), ['Rever os guias'], 'de volta à lista, continua filtrada');
-    const outra = caixa({ api: api(), sessao });
+    assert.deepEqual(titulos(cx.el('conteudo').innerHTML), ['Rever os guias', 'Lançar no iOS'], 'de volta à lista, continua filtrada e ordenada');
+    assert.match(cx.el('conteudo').innerHTML, /id="objQ"[^>]*value="lançar"/, 'a pesquisa continua escrita');
+    const outra = caixa({ api: api(lerCom), sessao });
     outra.ctx.verObjetivos('');
     await outra.esperar();
-    assert.deepEqual(titulos(outra.el('conteudo').innerHTML), ['Rever os guias'], 'a página recarregada lê o filtro da sessão');
+    assert.equal(outra.pedidos.length, 1, 'uma leitura só');
+    assert.equal(outra.pedidos[0].url, '/api/equipa/objetivos?q=lan%C3%A7ar', 'a página recarregada lê o filtro da sessão');
+    assert.deepEqual(titulos(outra.el('conteudo').innerHTML), ['Rever os guias', 'Lançar no iOS']);
+    assert.equal(outra.el('objFunilN').textContent, '2', 'e o funil diz as etiquetas escolhidas');
   });
 
-  test('um filtro sem objetivos diz isso, com o «Remover o filtro»; sem o armazenamento da sessão, filtra na mesma', async () => {
-    const sessao = new Map([['eq_obj_etiqueta', 'antiga']]);
+  test('um filtro sem objetivos diz porquê, com o «Remover os filtros», que tira a pesquisa e as etiquetas e deixa a ordem', async () => {
+    const sessao = new Map([['eq_obj_filtros', JSON.stringify({ q: '', etiquetas: ['antiga'], ordem: 'nome:asc' })]]);
     const cx = caixa({ api: api(), sessao });
     cx.ctx.verObjetivos('');
     await cx.esperar();
-    const h = cx.el('conteudo').innerHTML;
-    assert.match(texto(h), /Nenhum objetivo tem a etiqueta «antiga»./);
-    assert.match(h, /id="objFiltroTirar"/);
+    let h = cx.el('conteudo').innerHTML;
+    assert.match(texto(h), /Nenhum objetivo tem a etiqueta «antiga»\. Remove os filtros para veres os objetivos todos\. Remover os filtros/);
     assert.deepEqual(titulos(h), []);
-    const semSessao = caixa({ api: api() });
-    semSessao.ctx.verObjetivos('');
-    await semSessao.esperar();
-    assert.doesNotThrow(() => agir(semSessao, 'objFiltro', 'ios'));
-    assert.deepEqual(titulos(semSessao.el('conteudo').innerHTML), ['Lançar no iOS']);
+    agir(cx, 'objFiltrosAlternar');
+    assert.deepEqual(escolhas(cx.el('objFPainel').innerHTML).slice(0, 4).map((x) => x[1]), ['antiga', 'divulgação', 'guias', 'ios'], 'a escolhida que já não existe está no painel, para a tirar');
+    agir(cx, 'objFiltrosFechar');
+    cx.ctx.objFiltros.etiquetas = ['antiga', 'velha'];
+    cx.ctx.objRepintarLista();
+    assert.match(texto(cx.el('objCorpo').innerHTML), /Nenhum objetivo tem as etiquetas «antiga» ou «velha»\./);
+    cx.ctx.objFiltros.q = 'nada';
+    cx.ctx.objAchados = { q: 'nada', ids: {} };
+    cx.ctx.objRepintarLista();
+    assert.match(texto(cx.el('objCorpo').innerHTML), /Nenhum objetivo com estes filtros\. Com a pesquisa «nada» e as etiquetas «antiga» ou «velha», não fica nenhum\./);
+    cx.ctx.objFiltros.etiquetas = [];
+    cx.ctx.objRepintarLista();
+    h = cx.el('objCorpo').innerHTML;
+    assert.match(texto(h), /Nada encontrado para «nada»\. A pesquisa procura nos títulos, nas descrições, nas etiquetas e nos passos, com as notas\./);
+    cx.el('objQ').value = 'nada';
+    agir(cx, 'objFiltrosLimpar');
+    assert.equal(cx.el('objQ').value, '', 'o campo fica vazio');
+    assert.deepEqual(titulos(cx.el('objCorpo').innerHTML), ['Lançar no iOS', 'Rever os guias', 'Sem etiquetas'], 'pela ordem do nome, que ficou');
+    assert.deepEqual(guardadoNaSessao(sessao), { q: '', etiquetas: [], ordem: 'nome:asc' });
   });
 
-  test('o master filtrado não vê o «Os meus» vazio, só os grupos que têm a etiqueta', async () => {
+  test('o master filtrado não vê o «Os meus» vazio, só os grupos que têm a etiqueta; a pesquisa não chega ao que a lista não mostra', async () => {
     const lista = [resumo('o9', 'Do Rui', ['ios'], { dono: { id: 'r1', nome: 'Rui' } }), resumo('o8', 'Da Ana', ['contas'], { dono: { id: 'a1', nome: 'Ana' } })];
-    const cx = caixa({ eu: { discordId: 'm1', nome: 'Mestre', master: true }, sessao: new Map([['eq_obj_etiqueta', 'ios']]),
+    const cx = caixa({ eu: { discordId: 'm1', nome: 'Mestre', master: true }, sessao: new Map([['eq_obj_filtros', JSON.stringify({ etiquetas: ['ios'] })]]),
       api: () => ({ status: 200, json: { objetivos: lista, etiquetas: ['contas', 'ios'], eu: { id: 'm1', master: true } } }) });
     cx.ctx.verObjetivos('');
     await cx.esperar();
@@ -940,101 +1154,190 @@ describe('as etiquetas (KAN-556)', () => {
     assert.doesNotMatch(t, /Ainda não tens objetivos/);
     assert.match(t, /Rui/);
     assert.doesNotMatch(t, /Ana/);
+    cx.ctx.objAchados = { q: 'x', ids: { o9: true, fora: true } };
+    cx.ctx.objFiltros.q = 'x';
+    assert.deepEqual(js(cx.ctx.objFiltrarLista(lista, cx.ctx.objFiltros, cx.ctx.objAchados)).map((o) => o.id), ['o9'], 'um id achado que não veio na lista não aparece');
   });
 
-  test('no objetivo aberto, as etiquetas são selos que levam à lista filtrada', async () => {
+  // a API das etiquetas do objetivo aberto: guarda o que o PATCH manda, como o servidor
+  const apiDaVista = (etiquetas, recusar) => {
+    const estado = { etiquetas: etiquetas.slice() };
+    return {
+      estado,
+      api: (m, u, c) => {
+        if (m === 'GET' && u === '/api/equipa/objetivos') return { status: 200, json: { objetivos: LISTA, etiquetas: ['divulgação', 'guias', 'ios'], eu: { id: 'd1', master: false } } };
+        if (m === 'PATCH' && u === '/api/equipa/objetivos/o1') {
+          if (recusar) return { status: 400, json: { error: 'Um objetivo leva até 20 etiquetas.', campo: 'etiquetas' } };
+          if (c.etiquetas) estado.etiquetas = c.etiquetas.slice();
+        }
+        return { status: 200, json: { objetivo: objetivo({ etiquetas: estado.etiquetas.slice() }) } };
+      },
+    };
+  };
+
+  test('no objetivo aberto, cada selo filtra a lista e o × ao lado (outro botão) remove-a; o «Adicionar etiqueta» abre o campo ali', async () => {
     const sessao = new Map();
-    const cx = caixa({ api: api(), sessao });
+    const v = apiDaVista(['divulgação', 'ios']);
+    const cx = caixa({ api: v.api, sessao });
     cx.ctx.verObjetivos('o1');
     await cx.esperar();
     const h = cx.el('conteudo').innerHTML;
-    assert.match(h, /<section class="card card-pad obj-resumo">[\s\S]*data-acao="objFiltro" data-arg="divulgação"[\s\S]*<\/section>/);
-    agir(cx, 'objFiltro', 'divulgação');
+    assert.match(h, /<section class="card card-pad obj-resumo">[\s\S]*id="objEtqVista"[\s\S]*<\/section>/, 'no resumo do objetivo');
+    assert.match(h, /<span class="obj-etq-par"><button type="button" class="obj-etq" aria-label="Ver os objetivos com a etiqueta ios" data-acao="objEtqFiltro" data-arg="ios"><span class="obj-etq-s">[^]*?<\/span><\/button><button type="button" class="obj-etq-x" aria-label="Remover a etiqueta ios deste objetivo" data-acao="objEtqTirar" data-arg="ios">/,
+      'dois botões lado a lado, nunca um dentro do outro');
+    assert.match(h, /<button type="button" class="obj-etq-mais" id="objEtqMais" data-acao="objEtqAbrir">[\s\S]*Adicionar etiqueta/);
+    assert.doesNotMatch(h, /objV-etiqueta/, 'o campo começa fechado');
+    agir(cx, 'objEtqFiltro', 'divulgação');
     await cx.esperar();
     assert.equal(cx.enderecos.at(-1), 'objetivos');
     assert.equal(cx.pedidos.at(-1).url, '/api/equipa/objetivos', 'lê a lista de fresco');
     assert.deepEqual(titulos(cx.el('conteudo').innerHTML), ['Lançar no iOS']);
-    assert.equal(sessao.get('eq_obj_etiqueta'), 'divulgação');
+    assert.deepEqual(guardadoNaSessao(sessao).etiquetas, ['divulgação']);
+    agir(cx, 'objIr', 'o1');
+    await cx.esperar();
+    agir(cx, 'objEtqFiltro', 'ios');
+    await cx.esperar();
+    assert.deepEqual(guardadoNaSessao(sessao).etiquetas, ['divulgação', 'ios'], 'do objetivo, junta-se às escolhidas (nunca as tira)');
   });
 
-  test('o formulário: «Etiquetas» opcional (sem o * vermelho), «Ex: divulgação», as já usadas por sugestão, e o Adicionar normaliza', async () => {
-    const cx = caixa({ api: api((m) => (m === 'POST' ? { status: 201, json: { objetivo: objetivo({ id: 'o7', etiquetas: [] }) } } : undefined)) });
+  test('adicionar na vista: Adicionar ou Enter grava logo pelo editar, sem repintar o campo; as já usadas sugerem-se; o erro fica ao lado', async () => {
+    const v = apiDaVista(['ios']);
+    const cx = caixa({ api: v.api });
     cx.ctx.verObjetivos('');
     await cx.esperar();
-    agir(cx, 'objNovo');
-    const html = cx.el('dialogo').innerHTML;
-    assert.match(html, /<label class="rot" for="objF-etiquetas">Etiquetas<\/label>/, 'sem o * vermelho');
-    assert.match(html, /placeholder="Ex: divulgação"/);
-    assert.match(html, /data-enter="objEtqAdicionar"/, 'o Enter adiciona (não fecha a janela)');
-    let sug = cx.el('objF-sugestoes').innerHTML;
-    assert.match(sug, /Já usadas/);
-    assert.deepEqual([...sug.matchAll(/data-acao="objEtqEscolher" data-arg="([^"]+)"/g)].map((m) => desfaz(m[1])), ['divulgação', 'guias', 'ios']);
-    semear(cx);
-    cx.el('objF-titulo').value = 'Novo';
-    cx.el('objF-etiquetas').value = '  Redes Sociais ';
-    agir(cx, 'objEtqAdicionar');
-    assert.equal(cx.el('objF-etiquetas').value, '', 'o campo fica pronto para a seguinte');
-    assert.match(cx.el('objF-escolhidas').innerHTML, /aria-label="Remover a etiqueta redes-sociais" data-acao="objEtqRemover" data-arg="redes-sociais"/);
-    agir(cx, 'objEtqEscolher', 'ios');
-    sug = cx.el('objF-sugestoes').innerHTML;
-    assert.doesNotMatch(sug, /data-arg="ios"/, 'a escolhida sai das sugestões');
-    cx.el('objF-etiquetas').value = 'x'.repeat(41);
-    agir(cx, 'objEtqAdicionar');
-    assert.equal(cx.el('objF-etiquetasErro').textContent, 'Uma etiqueta tem até 40 caracteres.');
-    assert.equal(cx.el('objF-etiquetas').getAttribute('aria-invalid'), 'true');
-    cx.el('objF-etiquetas').value = 'Guias';
-    agir(cx, 'objEtqRemover', 'redes-sociais');
-    assert.equal(cx.el('objF-etiquetasErro').textContent, '');
-    // a etiqueta ainda por adicionar entra ao confirmar
-    agir(cx, 'objConfirmar');
+    agir(cx, 'objIr', 'o1');
     await cx.esperar();
-    const post = cx.pedidos.filter((p) => p.metodo === 'POST').at(-1);
-    assert.deepEqual(post.corpo, { titulo: 'Novo', descricao: '', data_alvo: null, etiquetas: ['guias', 'ios'] });
+    agir(cx, 'objEtqAbrir');
+    const bloco = cx.el('objEtqVista').innerHTML;
+    assert.match(bloco, /<label class="rot" for="objV-etiqueta">Nova etiqueta<\/label>/, 'opcional: sem o * vermelho');
+    assert.match(bloco, /<input id="objV-etiqueta"[^>]*placeholder="Ex: divulgação"[^>]*data-enter="objEtqAdicionar">/, 'o Enter adiciona');
+    assert.match(bloco, /id="objEtqFechar" data-acao="objEtqFechar">Fechar/);
+    assert.doesNotMatch(bloco, /id="objEtqMais"/, 'aberto, sem o «Adicionar etiqueta»');
+    assert.ok(cx.el('objV-etiqueta').focado > 0, 'o foco no campo');
+    assert.deepEqual([...bloco.matchAll(/data-acao="objEtqEscolher" data-arg="([^"]+)"/g)].map((m) => desfaz(m[1])), ['divulgação', 'guias'], 'já usadas, menos as que tem');
+    const pintado = cx.el('conteudo').innerHTML;
+    cx.el('objV-etiqueta').value = '  Redes Sociais ';
+    agir(cx, 'objEtqAdicionar');
+    assert.equal(cx.el('objV-etiqueta').value, '', 'o campo fica pronto para a seguinte');
+    assert.match(cx.el('objEtqSelos').innerHTML, /data-arg="redes-sociais"/, 'o selo aparece logo');
+    await cx.esperar();
+    assert.deepEqual(cx.pedidos.at(-1), { metodo: 'PATCH', url: '/api/equipa/objetivos/o1', corpo: { etiquetas: ['ios', 'redes-sociais'] } });
+    assert.equal(cx.el('conteudo').innerHTML, pintado, 'a página não se repinta: o campo e o teclado ficam');
+    agir(cx, 'objEtqEscolher', 'guias');
+    await cx.esperar();
+    assert.deepEqual(cx.pedidos.at(-1).corpo, { etiquetas: ['guias', 'ios', 'redes-sociais'] });
+    assert.doesNotMatch(cx.el('objV-sugestoes').innerHTML, /data-arg="guias"/, 'a escolhida sai das sugestões');
+    const n = cx.pedidos.length;
+    cx.el('objV-etiqueta').value = 'x'.repeat(41);
+    agir(cx, 'objEtqAdicionar');
+    assert.equal(cx.el('objV-etiquetaErro').textContent, 'Uma etiqueta tem até 40 caracteres.');
+    assert.equal(cx.el('objV-etiqueta').getAttribute('aria-invalid'), 'true');
+    cx.el('objV-etiqueta').value = 'a\u0001b';
+    agir(cx, 'objEtqAdicionar');
+    assert.equal(cx.el('objV-etiquetaErro').textContent, 'Uma etiqueta não leva caracteres de controlo.');
+    cx.el('objV-etiqueta').value = 'IOS';
+    agir(cx, 'objEtqAdicionar');
+    await cx.esperar();
+    assert.equal(cx.pedidos.length, n, 'nem as recusadas nem a que já tem vão ao servidor');
+    assert.equal(cx.el('objV-etiquetaErro').textContent, '');
+    agir(cx, 'objEtqFechar');
+    assert.match(cx.el('objEtqVista').innerHTML, /id="objEtqMais"/);
+    assert.ok(cx.el('objEtqMais').focado > 0, 'fechado, o foco volta ao «Adicionar etiqueta»');
   });
 
-  test('uma etiqueta que não serve, escrita e por adicionar, para o confirmar sem ir ao servidor', async () => {
-    const cx = caixa({ api: api() });
-    cx.ctx.verObjetivos('');
-    await cx.esperar();
-    agir(cx, 'objNovo');
-    semear(cx);
-    cx.el('objF-titulo').value = 'Novo';
-    cx.el('objF-etiquetas').value = 'a\u0001b';
-    agir(cx, 'objConfirmar');
-    await cx.esperar();
-    assert.equal(cx.el('objF-etiquetasErro').textContent, 'Uma etiqueta não leva caracteres de controlo.');
-    assert.equal(cx.pedidos.filter((p) => p.metodo === 'POST').length, 0);
-    assert.equal(cx.el('dialogo').open, true);
-  });
-
-  test('editar manda as etiquetas só quando mudam; aberto direto, as sugestões vêm da leitura da lista', async () => {
-    const cx = caixa({ api: api((m, u, c) => (m === 'PATCH' ? { status: 200, json: { objetivo: objetivo({ etiquetas: c.etiquetas || ['divulgação', 'ios'], titulo: c.titulo || 'Lançar no iOS' }) } } : undefined)) });
+  test('duas etiquetas seguidas vão uma gravação de cada vez, cada uma com a lista de quando sai; a resposta da primeira não apaga a segunda', async () => {
+    const v = apiDaVista([]);
+    const cx = caixa({ api: v.api });
     cx.ctx.verObjetivos('o1');
     await cx.esperar();
-    agir(cx, 'objEditar', 'objetivo', 'o1');
+    agir(cx, 'objEtqAbrir');
+    let soltar;
+    const fetchDeVerdade = cx.ctx.fetch;
+    // a primeira gravação fica presa no servidor até se soltar
+    cx.ctx.fetch = (url, op) => { cx.ctx.fetch = fetchDeVerdade; return new Promise((r) => { soltar = () => r(fetchDeVerdade(url, op)); }); };
+    cx.el('objV-etiqueta').value = 'uma';
+    agir(cx, 'objEtqAdicionar');
+    await cx.esperar();
+    cx.el('objV-etiqueta').value = 'duas';
+    agir(cx, 'objEtqAdicionar');
+    await cx.esperar();
+    assert.equal(cx.pedidos.filter((p) => p.metodo === 'PATCH').length, 0, 'a segunda espera pela primeira');
+    soltar();
+    await cx.esperar();
+    await cx.esperar();
+    assert.deepEqual(cx.pedidos.filter((p) => p.metodo === 'PATCH').map((p) => p.corpo.etiquetas), [['uma'], ['duas', 'uma']]);
+    assert.deepEqual(v.estado.etiquetas, ['duas', 'uma']);
+    assert.match(cx.el('objEtqSelos').innerHTML, /data-arg="duas"[\s\S]*data-arg="uma"/, 'o ecrã mostra as duas');
+    cx.ctx.objPintar();
+    assert.match(cx.el('conteudo').innerHTML, /id="objV-etiqueta"/, 'uma pintura do objetivo deixa o campo aberto');
+  });
+
+  test('remover na vista: o × grava sem ela, e o aviso traz o Anular, que a devolve; uma recusa do servidor fica ao lado do campo', async () => {
+    const v = apiDaVista(['divulgação', 'ios']);
+    const cx = caixa({ api: v.api });
+    cx.ctx.verObjetivos('o1');
+    await cx.esperar();
+    agir(cx, 'objEtqTirar', 'ios');
+    assert.doesNotMatch(cx.el('objEtqSelos').innerHTML, /data-arg="ios"/, 'sai logo do ecrã');
+    assert.ok(cx.el('objEtqMais').focado > 0, 'o foco não se perde');
+    await cx.esperar();
+    assert.deepEqual(cx.pedidos.at(-1), { metodo: 'PATCH', url: '/api/equipa/objetivos/o1', corpo: { etiquetas: ['divulgação'] } });
+    assert.match(cx.el('aviso').innerHTML, /Etiqueta «ios» removida\.[\s\S]*data-acao="objEtqRepor" data-arg="o1" data-arg2="ios">Anular/);
+    agir(cx, 'objEtqRepor', 'o1', 'ios');
+    await cx.esperar();
+    assert.deepEqual(cx.pedidos.at(-1).corpo, { etiquetas: ['divulgação', 'ios'] });
+    assert.match(cx.el('objEtqSelos').innerHTML, /data-arg="ios"/);
+    const recusa = apiDaVista(['ios'], true);
+    const cy = caixa({ api: recusa.api });
+    cy.ctx.verObjetivos('o1');
+    await cy.esperar();
+    agir(cy, 'objEtqAbrir');
+    cy.el('objV-etiqueta').value = 'outra';
+    agir(cy, 'objEtqAdicionar');
+    await cy.esperar();
+    await cy.esperar();
+    assert.equal(cy.el('objV-etiquetaErro').textContent, 'Um objetivo leva até 20 etiquetas.');
+    assert.equal(cy.pedidos.at(-1).metodo, 'GET', 'volta a ler o objetivo');
+    assert.doesNotMatch(cy.el('objEtqSelos').innerHTML, /data-arg="outra"/, 'e o ecrã fica como o servidor');
+  });
+
+  test('aberto direto num objetivo, as sugestões vêm da leitura da lista; o formulário de editar já não tem etiquetas', async () => {
+    const v = apiDaVista(['divulgação', 'ios']);
+    const cx = caixa({ api: v.api });
+    cx.ctx.verObjetivos('o1');
+    await cx.esperar();
+    agir(cx, 'objEtqAbrir');
     await cx.esperar();
     assert.ok(cx.pedidos.some((p) => p.metodo === 'GET' && p.url === '/api/equipa/objetivos'), 'foi ler a lista para as sugestões');
-    assert.deepEqual([...cx.el('objF-sugestoes').innerHTML.matchAll(/data-arg="([^"]+)"/g)].map((m) => m[1]), ['guias']);
-    assert.match(cx.el('objF-escolhidas').innerHTML, /data-arg="divulgação"[\s\S]*data-arg="ios"/);
+    assert.deepEqual([...cx.el('objV-sugestoes').innerHTML.matchAll(/data-arg="([^"]+)"/g)].map((m) => m[1]), ['guias']);
+    agir(cx, 'objEditar', 'objetivo', 'o1');
+    assert.doesNotMatch(cx.el('dialogo').innerHTML, /etiqueta/i);
     semear(cx);
     cx.el('objF-titulo').value = 'Outro título';
     agir(cx, 'objConfirmar');
     await cx.esperar();
-    assert.deepEqual(cx.pedidos.at(-1).corpo, { titulo: 'Outro título' }, 'as etiquetas iguais não vão');
-    agir(cx, 'objEditar', 'objetivo', 'o1');
-    semear(cx);
-    agir(cx, 'objEtqRemover', 'ios');
-    agir(cx, 'objConfirmar');
-    await cx.esperar();
-    assert.deepEqual(cx.pedidos.at(-1).corpo, { etiquetas: ['divulgação'] });
+    assert.deepEqual(cx.pedidos.at(-1).corpo, { titulo: 'Outro título' }, 'as etiquetas não vão no editar do formulário');
   });
 
-  test('o CSS: o selo mede 44px de alvo, o filtrado e o escolhido mudam a cor da frente e o contorno, e o «Remover o filtro» também mede 44px', () => {
+  test('o CSS: os alvos medem 44px, e o escolhido, o filtrado e o funil aceso mudam a cor da frente e o contorno, não só o fundo', () => {
     const s = CSS_ECRAS.replace(/\/\*[\s\S]*?\*\//g, '');
     assert.match(s, /\.obj-etq\{[^}]*min-height:44px;min-width:44px/);
-    assert.match(s, /\.obj-etq\[aria-pressed="true"\] \.obj-etq-s,\.obj-filtro \.obj-etq-s\{border:2px solid var\(--accent\);[^}]*color:var\(--accent-text\)/);
-    assert.match(s, /\.obj-filtro \.btn\.sm\{min-height:44px\}/);
-    assert.match(s, /\.obj-etq-campo \.chip\{min-height:44px/);
+    assert.match(s, /\.obj-etq-x\{[^}]*min-width:44px;min-height:44px/, 'o × do selo tem o seu alvo');
+    assert.match(s, /\.obj-etq-mais\{[^}]*min-height:44px/);
+    assert.match(s, /\.obj-etq-editor \.chip\{min-height:44px/);
     assert.match(s, /\.obj-etq-nova \.btn\{[^}]*min-height:44px/);
+    assert.match(s, /\.btn\.so-icone\.obj-funil\{[^}]*width:46px;min-height:46px/);
+    assert.match(s, /\.chip\.obj-fp-chip\{min-height:44px/);
+    assert.match(s, /\.chip\.obj-fchip\{min-height:44px/);
+    assert.match(s, /\.chip\.obj-fchip-limpar\{min-height:44px/);
+    assert.match(s, /\.obj-fp-pe \.btn\{min-height:44px\}/);
+    assert.match(s, /\.obj-etq\[aria-pressed="true"\] \.obj-etq-s\{border:2px solid var\(--accent\);[^}]*color:var\(--accent-text\)/);
+    assert.match(s, /\.chip\.obj-fp-chip\[aria-pressed="true"\]\{border:2px solid var\(--accent\);[^}]*color:var\(--accent-text\)/);
+    assert.match(s, /\.obj-fp-chip\[aria-pressed="true"\] \.obj-fp-visto\{display:inline-block\}/, 'e o visto');
+    assert.match(s, /\.obj-funil\.obj-funil-on,\.obj-funil\[aria-expanded="true"\]\{border-color:var\(--accent\);color:var\(--accent-text\)\}/);
+    assert.match(s, /\.obj-fpainel\{position:absolute;[^}]*max-height:min\(70vh,560px\)/, 'flutua sem empurrar, e cabe no ecrã');
+    assert.match(s, /\.obj-fp-caixa\{[^}]*overflow:auto/, 'rola por dentro, com o pé preso ao fundo');
+    assert.match(s, /\.obj-filtros\.obj-fp-on\{z-index:45\}/, 'aberto, passa por cima da barra de baixo do telemóvel (40)');
+    assert.match(GUIAO_OBJETIVOS, /classList\.add\('obj-fp-on'\)[\s\S]*classList\.remove\('obj-fp-on'\)/, 'só enquanto está aberto');
   });
 });
