@@ -318,12 +318,14 @@ describe('as regras que a verificação fiscal do guia acertou', () => {
     assert.match(nota, /reparte as rendas pelos meses de cada um/);
   });
 
-  // verificação fiscal, S-2
-  test('a nota da renda moderada diz a lei em vigor, sem «aprovou»', () => {
+  // verificação fiscal, S-2; desde o KAN-354 (2026-12-19), o fim aprovado diz-se como aprovado e ainda por publicar
+  // (a proposta do S-2), e já não como «proposta», que o Parlamento votou a 20 de novembro de 2026
+  test('a nota da renda moderada diz a lei em vigor, e o fim aprovado ainda por publicar', () => {
     const notas = calcula({ renda: 750 }).notas.join(' ');
     assert.match(notas, /Nas rendas de 2026 valem os 10 %: a lei em vigor dá-os às rendas de 2026 a 2029/);
-    assert.match(notas, /ainda não é lei publicada/);
-    assert.doesNotMatch(notas + textoDoGuia(), /aprovou/);
+    assert.match(notas, /a 19 de dezembro de 2026 a lei ainda não estava publicada/);
+    assert.match(notas, /não diz que a mudança conta para as rendas de 2026/);
+    assert.doesNotMatch(notas + textoDoGuia(), /proposta do Orçamento/);
   });
 
   // verificação fiscal, S-3

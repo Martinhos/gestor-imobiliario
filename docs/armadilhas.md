@@ -1120,3 +1120,8 @@ usa, antes de o código chegar à produção. Uma migração que apague, mude o
 nome ou o tipo de uma coluna parte a produção no dia em que entra no dev.
 Só tabelas novas, colunas novas com valor de omissão e índices
 (testes/objetivos-partilhados.test.js).
+
+## O espaço antes de «%» e «€» no guia de declarar é o fino que não quebra
+Num texto de guia com «10 %» ou «2 300 €», o espaço antes de «%» e «€» no guia de declarar (guia-vista.js) é o fino
+que não quebra (U+202F); os testes do guia.test.js contam-no. Os guias em `worker/src/guias/` usam o espaço normal, e
+o simulador põe o fino sozinho (semQuebrasNosNumeros).

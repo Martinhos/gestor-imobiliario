@@ -262,6 +262,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-19 · As etiquetas dos objetivos vivem no objetivo aberto, e a lista tem o funil da app (KAN-556)
 - 2026-12-19 · O aviso do ResizeObserver não é um erro (KAN-558)
 - 2026-12-19 · Um planeado confirma-se antes do dia previsto (KAN-557)
+- 2026-12-19 · Os guias do IRS das rendas e a lei de hoje (KAN-354, 360, 428, 421, 433, 430, 353, 352, 351, 350, 361)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7098,3 +7099,11 @@ no ano de hoje: fica com a data de dezembro e conta no IRS desse ano, com o
 mês de janeiro no periodo (D22), e já não pergunta o dia em que entrou
 (planeados.js:recPedeODia). A de janeiro confirmada em janeiro antes do dia
 continua a perguntar, porque pode ter entrado em dezembro (N146).
+
+## 2026-12-19 · Os guias do IRS das rendas e a lei de hoje (KAN-354, 360, 428, 421, 433, 430, 353, 352, 351, 350, 361)
+- **O fim dos 10 % diz-se aprovado e por publicar, com a data em que se viu o DR** (KAN-354, KAN-360, 2026-12-19): o
+  Parlamento aprovou-o a 20 de novembro de 2026 no Orçamento do Estado para 2027; a 19 de dezembro de 2026 o Diário da
+  República ainda não o tinha. Os guias dizem «aprovou», com a fonte das votações (`vot20`), e «a 19 de dezembro de 2026,
+  a lei ainda não estava publicada», e não «proposta». Cada frase leva a sua data; o `revisto` dos guias não muda. O
+  texto aprovado não diz que a mudança conta para as rendas de 2026, e os guias dizem-no assim, sem prever. O teste do
+  S-2 que proibia «aprovou» passou a proibir «proposta do Orçamento» (a proposta do verificador S-2 do KAN-197).

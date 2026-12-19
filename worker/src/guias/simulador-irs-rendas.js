@@ -252,8 +252,10 @@ function calcular(v) {
     'outra coisa, ou se foi celebrado desde 2024 com a renda acima de 150 % do limite do concelho, a taxa pode ser outra ' +
     '(vê {Pela duração do contrato|#duracao}).');
   if (M.aplica) notas.push('Nas rendas de 2026 valem os ' + pct(M.taxa) + ': a lei em vigor dá-os às rendas de 2026 a ' +
-    T.rendaModerada.ate + ' ({artigo 45.º-C do Estatuto dos Benefícios Fiscais|ebf45c}). A proposta do Orçamento do Estado ' +
-    'para 2027 pode mudar isso, e ainda não é lei publicada: vê o guia «{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}».');
+    T.rendaModerada.ate + ' ({artigo 45.º-C do Estatuto dos Benefícios Fiscais|ebf45c}). O Parlamento aprovou o fim deles ' +
+    'no Orçamento do Estado para 2027 ({votações do Parlamento de 20 de novembro de 2026|vot20}), mas a 19 de dezembro de ' +
+    '2026 a lei ainda não estava publicada no Diário da República, e o texto aprovado não diz que a mudança conta para as ' +
+    'rendas de 2026: vê o guia «{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}».');
   if (eng) {
     notas.push('No englobamento, a cada pessoa abatemos ' + DEDUCAO + ' aos salários e pensões, a dedução específica ' +
       '({artigos 25.º|cirs25} e {53.º do Código do IRS|cirs53}); se descontas mais do que isso para a segurança social, ' +
@@ -427,8 +429,10 @@ export const GUIA = semQuebrasNosNumeros({
           '({Decreto-Lei n.º 97/2026, artigo 2.º|dl97a2}), que é de 920 € ({Decreto-Lei n.º 139/2025|dl139}). Conta a ' +
           'renda inteira, com os móveis e os serviços, e a renda do mês é o valor do ano a dividir pelos meses decorridos ' +
           '({artigo 3.º|dl97a3}).' },
-        { p: 'As condições todas, os casos de fronteira e o que a proposta do Orçamento do Estado para 2027, que ainda não ' +
-          'é lei publicada, pode mudar estão no guia «{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}».' },
+        { p: 'O Parlamento aprovou o fim dos ' + pct(T.rendaModerada.taxa) + ' no Orçamento do Estado para 2027 ({votações do ' +
+          'Parlamento de 20 de novembro de 2026|vot20}). A 19 de dezembro de 2026, a lei ainda não estava publicada no Diário ' +
+          'da República, e até lá vale a lei em vigor. As condições todas, os casos de fronteira e o que pode mudar estão no ' +
+          'guia «{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}».' },
       ] },
       { id: 'rsaa', titulo: 'O RSAA', blocos: [
         { p: 'O Regime Simplificado de Arrendamento Acessível isenta de IRS as rendas de um contrato de habitação que ' +
@@ -561,6 +565,8 @@ export const GUIA = semQuebrasNosNumeros({
     { id: 'cirs78', nome: 'Diário da República, Código do IRS, artigo 78.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 78.º', 'Deduções à coleta') },
     { id: 'cirs12b', nome: 'Diário da República, Código do IRS, artigo 12.º-B, versão consolidada', url: noArtigo(CIRS, 'Artigo 12.º-B', 'Isenção de rendimentos das categorias A e B') },
     { id: 'ebf45c', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 45.º-C, versão consolidada', url: noArtigo(EBF, 'Artigo 45.º-C', 'Rendimentos prediais no âmbito do arrendamento para habitação') },
+    // KAN-354 (2026-12-19): as votações de 20 de novembro, as mesmas do guia «Renda moderada e RSAA»
+    { id: 'vot20', nome: 'Assembleia da República, resultado das votações do Plenário de 20 de novembro de 2026 no Orçamento do Estado para 2027', url: 'https://app.parlamento.pt/webutils/docs/doc.pdf?path=wbPreX3yj8FuE67BvKUN6UYawrMw5NYaeAicDLGydjBpx4IgYMOdJPR0%2b2xZik7OhTFQdCqiCDRUfr2r%2ftgE7XPs%2f%2beHgVOlWPzB1TvOW8BjWrlV1RvYRkAb89s%2f87ax32QwDrn3hM063UgQRMAyYf2udiVZFHEjSG6rP506HTDarwxg%2fNyvV5b3jUr8Rzqk4lbty3yiTB1JGN4k2HHXWyaRf28fyO28NW%2fZFOtvjD6%2bwYiffIS122U5eYW7c85Mr5ITV4ZERjM5pZIXsNaLNlcBnVT3ydsr%2f%2bDMHul374DeLt5GBUBDzYaLeN7ou7Ey9w4b7AlaSIiFqnPMZwx3yZxOMLibvqot50jNItpLB%2fwpcfA0jjox62nc4z4vUkWY4gdV%2fMQmEz7oLej5GRV5%2bQ%3d%3d&fich=Resultado+das+vota%c3%a7%c3%b5es+-+20-11-2026.pdf&Inline=true' },
     { id: 'dl97a2', nome: 'Diário da República, Decreto-Lei n.º 97/2026, de 20 de maio, artigo 2.º, versão consolidada', url: noArtigo(DL97, 'Artigo 2.º', 'Âmbito de aplicação') },
     { id: 'dl97a3', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 3.º: como se mede a renda mensal, versão consolidada', url: noArtigo(DL97, 'Artigo 3.º', 'Determinação dos valores de aquisição ou de renda mensal') },
     { id: 'dl139', nome: 'Diário da República, Decreto-Lei n.º 139/2025, de 29 de dezembro: a retribuição mínima de 2026', url: DR + 'detalhe/decreto-lei/139-2025-992879809' },

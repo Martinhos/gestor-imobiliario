@@ -127,6 +127,10 @@ export const GUIA = {
             'renda até 2 300 € por mês ({artigo 45.º-C do Estatuto dos Benefícios Fiscais|ebf45c}), 25 % fora disso, ' +
             'ou englobado, se optares ({artigo 72.º, n.os 2 e 13, do Código do IRS|cirs72}).',
         ] },
+        // KAN-354 (2026-12-19): o fim dos 10 %, aprovado e por publicar, como no guia «Renda moderada e RSAA»
+        { p: 'O Parlamento aprovou o fim dos 10 % no Orçamento do Estado para 2027 ({votações do Parlamento de 20 de ' +
+          'novembro de 2026|vot20}). A 19 de dezembro de 2026, a lei ainda não estava publicada no Diário da República: ' +
+          'até lá valem os 10 %, e o texto aprovado não diz que a mudança conta para as rendas de 2026.' },
       ] },
     { p: 'Arrendar um quarto é alojamento local?',
       r: 'Não, se é um arrendamento: a cedência do quarto e os serviços ligados a ela são rendas da categoria F ' +
@@ -299,6 +303,13 @@ export const GUIA = {
         'Também podes optar por englobar as rendas ({artigo 72.º, n.º 13|cirs72}). O guia «{Renda moderada e ' +
         'RSAA|/guias/renda-moderada-e-rsaa}» explica quando se aplicam os 10 %. Declaram-se no Anexo F, como arrendamento habitacional ' +
         '({instruções do Anexo F da AT|anexoF}).' },
+      // KAN-354 (2026-12-19): a mesma nota do guia «Renda moderada e RSAA», com a data da verificação no DR
+      { nota: 'Os 10 % podem acabar em 2027', texto: 'A 20 de novembro de 2026, a Assembleia da República aprovou, no ' +
+        'Orçamento do Estado para 2027, uma norma que revoga a taxa de 10 % das rendas moderadas ({votações do Plenário ' +
+        'da Assembleia da República de 20 de novembro de 2026|vot20}). Ainda não é lei: a 19 de dezembro de 2026, o ' +
+        'Orçamento não estava publicado no Diário da República. Até lá vale a lei em vigor, que dá os 10 % às rendas de ' +
+        '2026 a 2029, e o texto aprovado não diz que a mudança conta para trás. Se decides agora a renda ou o contrato ' +
+        'de um quarto para 2027, lê antes o guia «{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}».' },
       { grupo: 'O que abates às rendas', blocos: [
         { p: 'Abates os gastos de cada prédio ou parte de prédio que pagaste para obter as rendas, como as obras de ' +
           'conservação, o condomínio, o IMI e o imposto do selo. O mobiliário, os eletrodomésticos e os artigos de ' +
@@ -457,6 +468,8 @@ export const GUIA = {
     { id: 'cirs28', nome: 'Diário da República, Código do IRS, artigo 28.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 28.º', 'Formas de determinação dos rendimentos') },
     { id: 'cirs41', nome: 'Diário da República, Código do IRS, artigo 41.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 41.º', 'Deduções') },
     { id: 'ebf45c', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 45.º-C, versão consolidada', url: noArtigo(EBF, 'Artigo 45.º-C', 'Rendimentos prediais no âmbito do arrendamento para habitação') },
+    // KAN-354 (2026-12-19): as votações de 20 de novembro, as mesmas do guia «Renda moderada e RSAA»
+    { id: 'vot20', nome: 'Assembleia da República, resultado das votações do Plenário de 20 de novembro de 2026 no Orçamento do Estado para 2027', url: 'https://app.parlamento.pt/webutils/docs/doc.pdf?path=wbPreX3yj8FuE67BvKUN6UYawrMw5NYaeAicDLGydjBpx4IgYMOdJPR0%2b2xZik7OhTFQdCqiCDRUfr2r%2ftgE7XPs%2f%2beHgVOlWPzB1TvOW8BjWrlV1RvYRkAb89s%2f87ax32QwDrn3hM063UgQRMAyYf2udiVZFHEjSG6rP506HTDarwxg%2fNyvV5b3jUr8Rzqk4lbty3yiTB1JGN4k2HHXWyaRf28fyO28NW%2fZFOtvjD6%2bwYiffIS122U5eYW7c85Mr5ITV4ZERjM5pZIXsNaLNlcBnVT3ydsr%2f%2bDMHul374DeLt5GBUBDzYaLeN7ou7Ey9w4b7AlaSIiFqnPMZwx3yZxOMLibvqot50jNItpLB%2fwpcfA0jjox62nc4z4vUkWY4gdV%2fMQmEz7oLej5GRV5%2bQ%3d%3d&fich=Resultado+das+vota%c3%a7%c3%b5es+-+20-11-2026.pdf&Inline=true' },
     { id: 'cirs72', nome: 'Diário da República, Código do IRS, artigo 72.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 72.º', 'Taxas especiais') },
     // o título e a epígrafe do 78.º-D aparecem antes na redação antiga, no texto da Lei n.º 82-E/2014 que o DR mostra no topo:
     // o fragmento abre a alínea d) do n.º 1 em vigor, a do arrendamento do estudante deslocado
