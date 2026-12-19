@@ -378,7 +378,12 @@ const IRS_PEDE_TEXTO={
    - pedeIhru (ou prazoIhru) — o dia em que o contrato foi ao IHRU
      (fisco.ihru) até ao prazo (o `prazoIhru` 'MM-DD' do ano seguinte ao da
      celebração); antes de o prazo passar, sem data a isenção ainda conta;
-     depois, sem data ou com uma data tardia, não.
+     depois, sem data ou com uma data tardia, não;
+   - subarrendamento — num imóvel que a pessoa arrenda e subarrenda
+     (irsSubarrendamentoDe), a isenção só conta com o `subarrendamento` da
+     versão (os programas municipais, o RSAA: o quadro 6E); sem ele (o PAA,
+     em que só o IHRU subarrenda; o 6F e o 6H, que só pedem campos do 4.1),
+     falha com o `subTexto` da versão (KAN-461).
    Sem data de celebração, as condições de datas não se verificam (a
    Declaração aponta a data em falta).
    Recebe: c — o contrato (aguenta null); ano (opcional) — o ano dos rendimentos.
@@ -396,6 +401,8 @@ function irsIsencaoAvaliada(c,ano){
     const outra=irsAnosConhecidos().map(y=>(IRS_ANOS[y].isencoes||[]).find(x=>x&&x.id===id)).find(Boolean);
     return falha('a isenção escolhida'+(outra?' ('+(outra.curto||outra.nome)+')':'')+' não existe nas regras de '+a);
   }
+  if(irsSubarrendamentoDe(c)&&!(is.subarrendamento&&typeof is.subarrendamento==='object'))
+    return falha(is.subTexto||'num imóvel que arrendas e subarrendas, esta isenção não conta');
   const celEscrita=/^\d{4}-\d{2}-\d{2}$/.test(String(f.celebracao||''))?String(f.celebracao):'';
   const cel=celEscrita||c.start||'',soInicio=!!is.datasPelaCelebracao&&!celEscrita;
   let aviso='';
@@ -781,15 +788,21 @@ function irsSubarrendamentoDe(c){
    (irsTesteModeradaBruto: o DL 97/2026 inclui o «subarrendamento
    habitacional», art. 2.º n.º 1 b); a AT ainda não o confirmou, e
    `porConfirmar` di-lo), senão a base. Sem a redução pela duração (o quadro
-   5 não tem onde a pôr: INCERTO, decisão da vaga 3) nem a isenção (o irsTaxa
-   põe-na antes).
+   5 não tem onde a pôr: INCERTO, decisão da vaga 3). Antes de tudo, a
+   isenção que vale no subarrendamento (irsIsencao, com o `subarrendamento`
+   da versão: os programas municipais, EBF art. 71.º-A n.os 3 a 6; o RSAA, DL
+   97/2026, anexo III, art. 6.º n.º 1): 0 %, fora do imposto estimado, e o
+   contrato vai ao quadro 6E (KAN-461).
    Recebe: c — o contrato (aguenta null); ano (opcional) — o ano dos rendimentos.
    Devolve: null sem subarrendamento ativo (ou num DHD); senão {taxa, motivo
-   ('nh'|'base'|'moderada'), porConfirmar, reducao:null, sublocacao:true}. */
+   ('isento'|'nh'|'base'|'moderada'), porConfirmar, reducao:null,
+   sublocacao:true[, isencao]} — isencao a da versão, no isento. */
 function irsTaxaDoSubarrendamento(c,ano){
   if(!c||!irsSubarrendamentoDe(c))return null;
   const a=anoIrs(ano),T=irsAno(a).taxas,fin=irsFinalidade(c);
   if(fin==='dhd')return null;
+  const is=irsIsencao(c,a);
+  if(is)return {taxa:0,motivo:'isento',porConfirmar:false,reducao:null,sublocacao:true,isencao:is};
   if(fin==='nh')return {taxa:T.naoHabitacional,motivo:'nh',porConfirmar:false,reducao:null,sublocacao:true};
   const m=T.rendaModerada;
   if(m&&a<=Number(m.ate)&&Number(m.taxa)<Number(T.habitacional)&&irsTesteModeradaBruto(c,a,m).cabe)
@@ -831,9 +844,10 @@ function irsSublocacaoMensal(c){
    redução do período que acabou não passa para as rendas seguintes:
    `semRenovacao` diz-o. Um ano com uma renovação a meio parte-se em
    irsSegmentosDoAno; aqui fica a taxa do último período.
-   Um contrato num imóvel subarrendado (depois da isenção) tem a taxa do
-   quadro 5, sobre a diferença (irsTaxaDoSubarrendamento): a ficha e a lista
-   dizem a mesma que a Declaração. Os troços (irsSegmentosDoAno) não mudam.
+   Um contrato num imóvel subarrendado tem a taxa do quadro 5, sobre a
+   diferença (irsTaxaDoSubarrendamento, que vê primeiro a isenção que vale no
+   subarrendamento — o 6E; as outras não contam lá): a ficha e a lista dizem
+   a mesma que a Declaração. Os troços (irsSegmentosDoAno) não mudam.
    É a estimativa: a taxa escrita no contrato manda sobre ela (taxRateOf),
    fora da Declaração.
    Recebe: c — o contrato (aguenta null); ano (opcional) — o ano dos rendimentos.
@@ -847,7 +861,7 @@ function irsSublocacaoMensal(c){
    semRenovacao:true. */
 function irsTaxa(c,ano){
   const a=anoIrs(ano);
-  const sub=c&&!irsIsencao(c,a)?irsTaxaDoSubarrendamento(c,a):null;
+  const sub=c?irsTaxaDoSubarrendamento(c,a):null;
   if(sub)return sub;
   const i=c?irsPeriodoDoAno(c,a):-1,out=irsTaxaDoPeriodo(c,a,i);
   if(c&&i<0&&c.active!==false&&!irsCessacao(c).data)out.semRenovacao=true;
@@ -1010,15 +1024,18 @@ function irsPrazosDeComunicacao(c){
    versão liga a ela; senão pelo número do art. 72.º do escalão do último
    troço com redução do ano (irsSegmentosDoAno — o período em que acabou).
    A tabela é da versão (`quadro10.regimes`, [{codigo, texto, n|isencao,
-   sub}]); os regimes do subarrendamento (`sub`) são do quadro 5, e não
-   entram aqui.
+   sub}]): num imóvel que a pessoa arrenda e subarrenda (irsSubarrendamentoDe)
+   o regime da isenção é o de `sub` (06, 08, 10: «Apoio ao Subarrendamento»,
+   «Subarrendamento Municipal»…), nos outros o sem `sub` — as instruções do
+   quadro 10 pedem os contratos de «arrendamento/subarrendamento» que saíram
+   do programa (KAN-461).
    Recebe: c — o contrato (aguenta null); ano (opcional) — o ano dos rendimentos.
    Devolve: o código ('01'…), ou '' sem benefício ou sem a tabela na versão. */
 function irsRegimeQuadro10(c,ano){
   if(!c)return '';
   const a=anoIrs(ano),q=irsAno(a).quadro10,rs=q&&Array.isArray(q.regimes)?q.regimes:[];
   const is=irsIsencao(c,a);
-  if(is){const r=rs.find(x=>x&&x.isencao===is.id&&!x.sub);return r?String(r.codigo||''):''}
+  if(is){const sub=!!irsSubarrendamentoDe(c),r=rs.find(x=>x&&x.isencao===is.id&&!!x.sub===sub);return r?String(r.codigo||''):''}
   const segs=irsSegmentosDoAno(c,a).filter(s=>s.reducao),s=segs[segs.length-1];
   if(!s)return '';
   const r=rs.find(x=>x&&Number(x.n)===s.reducao.n);
@@ -1034,7 +1051,8 @@ function irsRate(c,ano){return irsTaxa(c,ano).taxa}
    Devolve: o texto curto. */
 function irsTaxaPorque(c,ano){
   const t=irsTaxa(c,ano);
-  if(t.sublocacao)return t.motivo==='moderada'?'sublocação, renda moderada':t.motivo==='nh'?'sublocação, não habitacional':'sublocação';
+  if(t.sublocacao)return t.motivo==='isento'?'sublocação isenta'+(t.isencao&&t.isencao.subarrendamento&&t.isencao.subarrendamento.quadro?', quadro '+t.isencao.subarrendamento.quadro:'')
+    :t.motivo==='moderada'?'sublocação, renda moderada':t.motivo==='nh'?'sublocação, não habitacional':'sublocação';
   if(t.motivo==='reabilitacao')return (t.beneficio&&t.beneficio.curto)||'imóvel reabilitado';
   if(t.motivo==='dhd')return 'habitação duradoura (DHD)';
   return t.motivo==='isento'?'isento':t.motivo==='nh'?'não habitacional':t.motivo==='duracao'?'pela duração':t.motivo==='moderada'?'renda moderada':'taxa base';

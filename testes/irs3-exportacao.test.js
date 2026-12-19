@@ -235,7 +235,8 @@ describe('N039 · o 4.2C no CSV e no texto, como no PDF', () => {
     const r = app.resumoFiscal(ANO);
     assert.equal(r.linhas[0].quadro, '4.2');
     const c = csv(), l = c.quadros.find((x) => x.contrato === 'Benfica longo');
-    assert.equal(c.cab[c.cab.length - 4], 'limite_n23_4_2c', 'a coluna nova vai no fim');
+    /* depois das que já havia (as mais novas vêm a seguir a ela) */
+    assert.equal(c.cab.indexOf('limite_n23_4_2c'), c.cab.indexOf('matriz_confirmada') + 1, 'a coluna nova vai no fim');
     assert.equal(l.limite_n23_4_2c, 'sim');
     const q = c.rows.find((x) => x.declarado === 'quadro 4.2C');
     assert.ok(q, 'a linha de rodapé do 4.2C');

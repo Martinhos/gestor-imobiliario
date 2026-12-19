@@ -37,6 +37,11 @@
      qual esse envio se faz; pede — o campo de fisco que tem de ser true;
      finalidade — os valores de fisco.finalidade aceites; semCodigo — true
      quando o quadro não tem código (6F e 6H: só o campo do 4.1);
+     subarrendamento — {quadro, codigo} quando a isenção vale também no
+     subarrendamento por quem arrenda e subarrenda (as rendas vão ao quadro 5
+     a 0 % e o contrato identifica-se no 6E, com o código do programa; ''
+     por conhecer); sem ele, num imóvel subarrendado a isenção não conta, e
+     subTexto diz porquê (minúscula, sem ponto final);
    - colunas: as colunas de gastos dos quadros 4.1 e 4.2, pela ordem do impresso;
    - colunasNomes: os nomes do impresso — apos (o grupo «Após início do
      arrendamento»: {titulo, e um nome por coluna}) e obras (o grupo «Com obras
@@ -193,6 +198,15 @@ registarAnoIrs({
      o contrato celebrado e registado entre 1 de janeiro de 2023 e 31 de
      dezembro de 2024 (OC 20268/2024, ponto 13 a); PIV 25740); a renda antiga
      é de contratos celebrados antes do RAU (EBF art. 46.º-A n.º 1).
+     O subarrendamento (KAN-461): quem arrenda e subarrenda declara as rendas
+     no quadro 5, e o 6E identifica os subarrendamentos isentos — o campo do
+     quadro 5, a matriz, o n.º do contrato e o código 01 PAA, 02 PMA ou 03
+     PMAE (instruções do Anexo F, quadro 6E). Os programas municipais
+     isentam também o subarrendamento (EBF art. 71.º-A n.os 3 a 6). No PAA,
+     o subarrendamento só é do programa quando o senhorio é o IHRU (DL
+     68/2019, art. 2.º n.º 1 c)): um particular que subarrenda não o tem. O
+     6F e o 6H só pedem campos do 4.1: o Anexo F não tem onde os pôr no
+     quadro 5.
      INCERTO (6H): a data em que o RAU (DL 321-B/90, de 15 de outubro) entrou
      em vigor — umas fontes dizem 14, outras 18 de novembro de 1990 —, por
      isso o corte fica no fim de 1990 (o mais seguro), e lê-se só na data de
@@ -200,17 +214,17 @@ registarAnoIrs({
      prédio com o inquilino escreve muitas vezes no início o dia em que
      passou a senhorio, e aí a app avisa em vez de cortar. */
   isencoes:[
-    {id:'paa',nome:'Programa de Apoio ao Arrendamento (PAA)',curto:'PAA',quadro:'6D',codigo:'01',lei:'DL 68/2019, art. 20.º',desde:'2019-07-01',finalidade:['hp','hnp'],
+    {id:'paa',nome:'Programa de Apoio ao Arrendamento (PAA)',curto:'PAA',quadro:'6D',codigo:'01',subTexto:'no Programa de Apoio ao Arrendamento o subarrendamento só é do programa quando o senhorio é o IHRU (DL 68/2019, art. 2.º n.º 1 c)): num imóvel que arrendas e subarrendas, a isenção não conta',lei:'DL 68/2019, art. 20.º',desde:'2019-07-01',finalidade:['hp','hnp'],
       texto:'Contrato inscrito no Programa de Apoio ao Arrendamento (o antigo Arrendamento Acessível), no IHRU: as rendas ficam isentas de IRS enquanto o contrato estiver no programa.'},
-    {id:'pma',nome:'Programa municipal de arrendamento acessível (PMA)',curto:'programa municipal',quadro:'6D',codigo:'02',lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
+    {id:'pma',nome:'Programa municipal de arrendamento acessível (PMA)',curto:'programa municipal',quadro:'6D',codigo:'02',subarrendamento:{quadro:'6E',codigo:'02'},lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
       texto:'Contrato celebrado num programa municipal de habitação a renda acessível: as rendas ficam isentas de IRS durante o contrato.'},
-    {id:'pmae',nome:'Programa municipal de alojamento estudantil (PMAE)',curto:'alojamento estudantil municipal',quadro:'6D',codigo:'03',lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
+    {id:'pmae',nome:'Programa municipal de alojamento estudantil (PMAE)',curto:'alojamento estudantil municipal',quadro:'6D',codigo:'03',subarrendamento:{quadro:'6E',codigo:'03'},lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
       texto:'Contrato celebrado num programa municipal de alojamento para estudantes: as rendas ficam isentas de IRS durante o contrato.'},
     /* EBF art. 46.º-A n.º 1: contratos de arrendamento para habitação
        celebrados antes do RAU e sujeitos aos arts. 35.º ou 36.º do NRAU,
        isentos pelo período de duração do contrato; quadro 6H, com o campo do
        4.1 (instruções do Anexo F). */
-    {id:'prerau',nome:'Renda antiga: contrato anterior ao RAU, sujeito ao NRAU',curto:'renda antiga (anterior ao RAU)',quadro:'6H',codigo:'',semCodigo:true,lei:'EBF art. 46.º-A',
+    {id:'prerau',nome:'Renda antiga: contrato anterior ao RAU, sujeito ao NRAU',curto:'renda antiga (anterior ao RAU)',quadro:'6H',codigo:'',semCodigo:true,subTexto:'num imóvel que arrendas e subarrendas as rendas vão ao quadro 5, e o Anexo F só identifica esta isenção nas linhas do quadro 4.1: confirma com a AT antes de contar com ela',lei:'EBF art. 46.º-A',
       pede:'nrau3536',celebradoAte:'1990-12-31',datasPelaCelebracao:true,finalidade:['hp','hnp'],
       texto:'Contrato de habitação celebrado antes do Regime do Arrendamento Urbano (o RAU, de 1990) e que ficou sujeito aos artigos 35.º ou 36.º do NRAU — o inquilino com rendimentos baixos, ou com 65 ou mais anos ou deficiência de 60 % ou mais: as rendas ficam isentas de IRS enquanto o contrato durar.'},
     /* EBF art. 74.º-A: imóvel em alojamento local registado e afeto a esse fim
@@ -221,7 +235,7 @@ registarAnoIrs({
        20268/2024, ponto 13 a) e d); PIV 25740, que recusou um AL fechado em
        setembro de 2022). A data de inscrição no Portal não está no contrato
        da app: a pergunta fisco.alRegistado2022 junta as condições. */
-    {id:'al',nome:'Ex-alojamento local passado a arrendamento',curto:'ex-alojamento local',quadro:'6F',codigo:'',semCodigo:true,lei:'EBF art. 74.º-A',
+    {id:'al',nome:'Ex-alojamento local passado a arrendamento',curto:'ex-alojamento local',quadro:'6F',codigo:'',semCodigo:true,subTexto:'num imóvel que arrendas e subarrendas as rendas vão ao quadro 5, e o Anexo F só identifica esta isenção nas linhas do quadro 4.1: confirma com a AT antes de contar com ela',lei:'EBF art. 74.º-A',
       pede:'alRegistado2022',desde:'2023-01-01',celebradoAte:'2024-12-31',ateAno:2029,finalidade:['hp'],
       texto:'Imóvel que estava em alojamento local registado e afeto a esse fim a 31 de dezembro de 2022 e passou a arrendamento para habitação permanente, com o contrato celebrado e inscrito no Portal das Finanças entre 1 de janeiro de 2023 e 31 de dezembro de 2024: as rendas ficam isentas de IRS até às de 2029.'}],
   colunas:['conservacao','condominio','imi','selo','taxas','outros'],
@@ -394,12 +408,12 @@ registarAnoIrs({
      antiga, que arrendou (CIRS art. 41.º n.º 8, na redação do DL 57/2024);
      5: a sublocação; 4.3: o direito real de habitação duradoura (quadro43).
      campos: o número do primeiro campo de cada quadro de linhas no impresso
-     (4001 no 4.1, 4501 no 4.2, 4901 no 4.3), que o fisco-resumo.js lê para
+     (4001 no 4.1, 4501 no 4.2, 4901 no 4.3, 5001 no 5), que o fisco-resumo.js lê para
      numerar as linhas. */
   quadros:{semReducao:'4.1',comReducao:'4.2',datas:'4.2A',dhd:'4.3',mudanca100km:'4.4',sublocacao:'5',anosAnteriores:'8',englobamento:'6G',aimi:'9',cessados:'10',
     /* 9: as linhas dos prédios do quadro 9 (campos 9001 a 9020 do impresso do
        Anexo F, lidos pelo voto da lei do D71) */
-    campos:{'4.1':4001,'4.2':4501,'4.3':4901,'9':9001}},
+    campos:{'4.1':4001,'4.2':4501,'4.3':4901,'5':5001,'9':9001}},
   prazos:{comunicacaoDuracao:'2026-02-15'},
   /* Para simular o englobamento (quadro 6G; a página já não o simula): as
      taxas gerais do CIRS art. 68.º dos rendimentos de 2025, na redação da Lei
