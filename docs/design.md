@@ -4221,6 +4221,25 @@ antecede diz o mesmo antes de se descarregar: as mesmas recusas, e o que o
 modelo deixa de fora por falta de dados (contrato-pdf.js:ctPdfVerificar; ver
 «Os Contratos»).
 
+O modelo do PDF segue a finalidade do contrato (contrato-pdf.js:ctPdfModelo). Há
+três modelos num XML só: habitação permanente, habitação não permanente e não
+habitacional. Os elementos com `modelo="…"` só saem nesses modelos, e os com
+`renova="sim|nao"` só saem conforme o prazos.js:pzRenovaSe. A cláusula da
+renovação nunca decide por si. O «Celebrado … no dia» escreve a celebração do
+bloco fiscal, ou o dia em que se gera, e a renovação e os cinco anos decidem-se
+por essa mesma data (contrato-pdf.js:ctPdfCelebracao).
+
+- A habitação não permanente escreve o motivo da transitoriedade
+  (fisco.motivoTransitoriedade), que é obrigatório (DL 160/2006, art. 2.º d)):
+  sem ele o PDF não se gera e a folha diz porquê.
+- O não habitacional renova-se por períodos de igual duração ou de cinco anos
+  (CC art. 1110.º n.º 3). Os cinco anos sem oposição só saem nos contratos
+  celebrados desde 13/02/2019. Com «Não se renova» e menos de cinco anos, a
+  folha avisa que a lei se lê de duas maneiras, sem impedir o PDF
+  (contrato.js:ctNhNaoRenovaAntesDosCinco).
+- Um direito real de habitação duradoura não gera: não é um arrendamento.
+- Sem finalidade, sai o modelo de habitação permanente, com um aviso.
+
 O quadro 6E (o subarrendamento isento, KAN-461) tem o seu cartão
 (fisco-quadros.js:fisco6ECard), na ordem do impresso, entre o 6D e o 6F, dentro
 do fiscoIsentosCard. O código por conhecer leva o badge amber.
@@ -8262,6 +8281,18 @@ largura), os chips do quarto, o «+ Adicionar» dos inquilinos e uma área de
 8px à volta do × de cada inquilino — pelos seletores da secção da folha
 (estilos.css:.ct-form, estilos.css:.ct-quartos, estilos.css:#c_tenants), sem
 mexer nas regras base do .tag e do .tagadd.
+
+O grupo do Prazo tem, junto das datas, o segmentado «No fim do prazo»
+(contrato.js:ctRenovacaoHtml), com «Renova-se» por omissão e «Não se renova».
+Grava fisco.renovavel true ou false, e um contrato antigo sem o campo lê-se como
+«Renova-se». Por baixo, uma linha diz o efeito (contrato.js:ctRenovacaoEfeito).
+Na habitação não permanente o segmentado fica desativado, no que a lei diz, e
+grava null; sem data de fim, ou num DHD, fica escondido; fora de Portugal não
+existe. A Finalidade pergunta-se também com «Ainda não», porque o contrato em
+PDF, que se gera antes de comunicar, sai com o modelo dela. Com «Habitação não
+permanente», o «Motivo da transitoriedade *» aparece logo por baixo
+(contrato.js:ctFinalidadeCampos). Com «Não vou declarar» e fora de Portugal, a
+Finalidade não aparece.
 
 Num imóvel por quartos com quartos arrendados — um contrato que ainda não
 acabou, ctVivo (contrato.js:ctQuartosEstado) — as escolhas dependem da data

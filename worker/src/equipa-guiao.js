@@ -2788,6 +2788,7 @@ var ACOES_RASTO = {
   ctRegistarRenda: 'Registar renda', ctVerMovimentos: 'Ver movimentos', ctVerAnexos: 'Ver os anexos',
   ctFimResposta: 'É uma correção ou uma renovação', ctMarcarComunicada: 'Marcar como comunicada',
   ctEscolheQuarto: 'Escolher o quarto', ctComecaNoFim: 'Escolher o quarto', setFiscoEstado: 'Escolher o estado na AT',
+  ctRenovaEscolhe: 'Escolher se o contrato se renova',
   delInv: 'Remover artigo', delInvSelected: 'Remover selecionados', addInv: 'Adicionar artigo', addInvBulk: 'Adicionar vários',
   doInvBulk: 'Adicionar', togCtPhoto: 'Selecionar uma fotografia', allCtPhotos: 'Selecionar todas',
   delKey: 'Remover tipo de chave', delKeySelected: 'Remover selecionadas', addKey: 'Adicionar tipo de chave',

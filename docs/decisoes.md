@@ -269,6 +269,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-19 · Os outros guias e a lei de hoje (KAN-444, 440, 427, 343, 429, 432, 358, 359, 446, 426, 419, 354)
 - 2026-12-19 · A Declaração do IRS e a lei de hoje (KAN-461, 445, 339, 342, 366, 423, 424, 425, 431, 356, 357)
 - 2026-12-19 · A partilha não diz quem é dono (KAN-422)
+- 2026-12-19 · Os modelos do contrato em PDF (KAN-459, 347, 348, 345)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7281,3 +7282,25 @@ redistribuirQuotas. Revê a forma da decisão de 2026-10-28 («És comproprietá
 compropriedade»): a forma sem género passa a ser «Vês e geres …», porque «em compropriedade» também afirma um
 efeito que a app não dá. Ficam por fazer, de outros cartões, o «à espera que ele aceite» e o «pede que
 partilhes imóveis com ele» da ligação de partilha, que presumem o género (KAN-393).
+
+## 2026-12-19 · Os modelos do contrato em PDF (KAN-459, 347, 348, 345)
+
+- **KAN-459 · três modelos de contrato num XML só (decisão do Martinho, 2026-12-19: «Modelos novos»).** Os
+  elementos levam atributos `modelo` e `renova`, e não há três constantes: o texto comum (caução, obras,
+  entrega…) fica escrito uma vez, e o teste «o texto legal é o do modelo» lê os mesmos filtros
+  (contrato-pdf.js:ctPdfDoModelo). O texto da habitação permanente que se renova não mudou: o PDF saiu igual
+  byte a byte.
+- **KAN-459 · a finalidade num contrato «Ainda não».** O motivo grava-se em fisco.motivoTransitoriedade. O IRS
+  já lia a finalidade em qualquer estado (irs.js:irsFinalidade, a redução pela duração, a natureza 07 assumida)
+  e fica como estava: escolher a finalidade num contrato por declarar muda a estimativa como num declarado. Um
+  teste prova que um «Ainda não» com a finalidade X dá o mesmo que um declarado com X, e que um sem finalidade
+  dá o de habitação permanente, como antes.
+- **KAN-459 · o «No fim do prazo» volta ao formulário.** O «Renovável» do bloco fiscal saiu na v82 (N060). O
+  controlo novo vive no grupo do Prazo, porque decide a cláusula do PDF e os prazos, e não o IRS. Na hnp grava
+  null, e não false: sem estipulação, a lei decide.
+- **KAN-459 · o PDF diz a celebração que aplica.** O «Celebrado … no dia» escreve a celebração do bloco
+  fiscal, e só sem ela o dia em que se gera; a renovação e os cinco anos decidem-se pela mesma data, para o
+  documento não afirmar uma data e aplicar o regime de outra (verificador independente, C1). No não habitacional
+  com «Não se renova» e menos de cinco anos, a folha avisa e não impede: a Relação de Coimbra (2026) aceita a
+  cláusula, e há quem defenda que ela não afasta os cinco anos do art. 1110.º n.º 4. A dúvida fica no KAN-560,
+  para o Martinho.

@@ -763,6 +763,10 @@ function ctSaver(){
    Devolve: null, ou {id, msg} — o campo e a frase do erro. */
 function ctFiscoErro(c){
   const f=fiscoDe(c);
+  /* o motivo da habitação não permanente, obrigatório quando está à vista
+     (ctFinalidadeCampos), em qualquer estado */
+  if(document.getElementById('c_fmot')&&f.finalidade==='hnp'&&!String(f.motivoTransitoriedade||'').trim())
+    return {id:'c_fmot',msg:'Indica o motivo da transitoriedade: a lei pede-o num contrato de habitação não permanente.'};
   if(f.estado!=='declarado')return null;
   if(ctIsencaoPede(c,'ihru')&&f.ihru){
     if(f.ihru>today())return {id:'c_fihru',msg:'O dia do envio não pode ser depois de hoje.'};
@@ -1055,6 +1059,7 @@ function ctBody(){
       <div class="ct-par">
         <label>Início <span class="req">*</span><input id="c_start" type="date" value="${esc(c.start||'')}" data-change="ctInicioMudou()"${minDaCompra(c.propertyId,c.start)}></label>
         <label>Fim<input id="c_end" type="date" value="${esc(c.end||'')}" data-change="liveNet()"></label></div>
+      ${pzForaDePortugal(c.propertyId)?'':`<div id="c_renovW"${ctRenovacaoVisivel(c)?'':' hidden'}>${ctRenovacaoHtml(c)}</div>`}
       <p class="hint ct-colado" id="c_prazoFrase">${esc(ctFraseDoPrazo(c))}</p>
       <div class="ct-par">
         <label>Caução (€)<input id="c_dep" type="text" inputmode="decimal" class="num" value="${esc(c.deposit||'')}" placeholder="Opcional" data-input="liveNet()" autocomplete="off"></label>
@@ -1503,6 +1508,10 @@ function ctEmEdicao(){
   const simNao=id=>{const r=val(id);return r==='1'?true:r==='0'?false:null};
   const part=ctAberto('c_fpart');
   if(document.getElementById('c_ffin'))f.finalidade=val('c_ffin');
+  if(document.getElementById('c_fmot'))f.motivoTransitoriedade=f.finalidade==='hnp'?val('c_fmot'):'';
+  /* na habitação não permanente o «No fim do prazo» não se escolhe: grava-se
+     sem estipulação, como o collectCt (ctRenovacaoHtml) */
+  if(document.getElementById('c_renovW')&&f.finalidade==='hnp')f.renovavel=null;
   if(document.getElementById('c_fcel'))f.celebracao=ctCelebracaoDoCampo(val('c_start')||cForm.start);
   if(document.getElementById('c_fisen'))f.isencao=part?val('c_fisen'):'';
   if(document.getElementById('c_facima'))f.rendaAcimaDoLimite=simNao('c_facima');
@@ -1579,6 +1588,8 @@ function liveNet(){
   const av=document.getElementById('c_taxAviso');if(av){const x=ctTaxaEscritaAviso(est);av.hidden=!x;av.innerHTML=x?'<b>'+esc(x)+'</b>':''}
   const ca=document.getElementById('c_caucaoAviso');if(ca){const x=ctAvisoCaucao(est);ca.hidden=!x;ca.innerHTML=x?'<b class="amber">'+esc(x)+'</b>':''}
   const fr=document.getElementById('c_prazoFrase');if(fr)fr.textContent=ctFraseDoPrazo(est);
+  /* o «No fim do prazo» segue a finalidade e o fim escritos (ctRenovacaoHtml) */
+  const rw=document.getElementById('c_renovW');if(rw){const vis=ctRenovacaoVisivel(est);rw.hidden=!vis;if(vis)rw.innerHTML=ctRenovacaoHtml(est)}
   const n=document.getElementById('c_fn23');if(n)n.hidden=!ctN23Visivel(est);
   const emp=document.getElementById('c_fempBox');if(emp)emp.hidden=!ctEmpresaVisivel(est);
   const caixa=(id,on)=>{const e=document.getElementById(id);if(e)e.hidden=!on};
@@ -1675,6 +1686,17 @@ function collectCt(){
   const part=ctAberto('c_fpart'),catBNaDobra=ctCategoriaBNaDobra(c);
   if(document.getElementById('c_fnum'))f.numero=val('c_fnum');
   if(document.getElementById('c_ffin'))f.finalidade=val('c_ffin');
+  /* o motivo da transitoriedade só na habitação não permanente: noutra
+     finalidade grava-se em branco (ctFinalidadeCampos) */
+  if(document.getElementById('c_fmot'))f.motivoTransitoriedade=f.finalidade==='hnp'?String(val('c_fmot')).trim():'';
+  else if(document.getElementById('c_ffin')&&f.finalidade!=='hnp'&&f.motivoTransitoriedade)f.motivoTransitoriedade='';
+  /* o «No fim do prazo» (ctRenovacaoHtml): à vista, grava a escolha — true
+     com «Renova-se», false com «Não se renova»; na habitação não permanente
+     null (sem estipulação: a lei decide, prazos.js:pzRenovaSe); escondido
+     (sem fim, ou no DHD), fica como estava */
+  const rw=document.getElementById('c_renovW');
+  if(rw&&f.finalidade==='hnp')f.renovavel=null;
+  else if(rw&&ctRenovacaoVisivel(c))f.renovavel=f.renovavel!==false;
   /* a celebração do campo, sempre à vista no declarado (KAN-160): o dia do
      início grava-se em branco, que quer dizer o mesmo (ctCelebracaoDoCampo) —
      um contrato antigo sem ela, gravado sem mexer, fica igual. O «Renovável»
@@ -1799,7 +1821,10 @@ function fiscoSect(){
   if(f.estado==='naoDeclarado')return seg+ctCasoHtml('c_fnaoDecl',ctNaoDeclaradoCaso(c))+catBSo;
   /* com «Ainda não», as rendas contam: uma isenção já guardada continua a
      contar, e por isso vê-se e troca-se (ctIsencaoCampos) */
-  if(f.estado!=='declarado')return seg+ctCasoHtml('c_fporIndicar',ctPorIndicarCaso(c))+catBSo+(f.isencao?ctIsencaoCampos(c):'');
+  /* com «Ainda não», num imóvel em Portugal, também a finalidade (e, na
+     habitação não permanente, o motivo): o contrato em PDF, que se gera antes
+     de assinar, sai com o modelo dela (contrato-pdf.js:ctPdfModelo) */
+  if(f.estado!=='declarado')return seg+ctCasoHtml('c_fporIndicar',ctPorIndicarCaso(c))+(f.estado===''&&!fora?ctFinalidadeCampos(c):'')+catBSo+(f.isencao?ctIsencaoCampos(c):'');
   const obras=ctObrasAntes(c);
   const obrasBox=`<div id="c_fobrasBox"${obras?'':' hidden'}><div class="form">
       ${ctQ(`<label><span id="c_fobrasPerg">${esc(ctObrasPergunta(c,obras))}</span>${sel('c_fobras',sn(f.obrasSemOutroUso,'1','0'),[{v:'',label:'Não sei'},{v:'1',label:'Sim'},{v:'0',label:'Não'}],'','rascunho')}</label>`,'obras')}
@@ -1825,7 +1850,7 @@ function fiscoSect(){
   return seg+`
     ${ctQ(`<label>N.º do contrato na AT (opcional)<input id="c_fnum" type="text" inputmode="numeric" class="num" value="${esc(f.numero)}" placeholder="Ex: 1234567" autocomplete="off"></label>`,'num')}
     ${ctCasoHtml('c_fnumCaso',ctNumeroCaso(c))}
-    ${ctQ(`<label>Finalidade${sel('c_ffin',f.finalidade,[{v:'',label:'—'}].concat(FISCO_FINALIDADES_TODAS.map(x=>({v:x[0],label:x[1]}))),'liveNet','rascunho')}</label>`,'fin',!ctFinalidadeDica(c))}
+    ${ctFinalidadeCampos(c)}
     <div id="c_fempBox"${ctEmpresaVisivel(c)?'':' hidden'}><div class="form">
       ${ctQ(`<label>O contrato identifica pelo nome quem lá mora?${sel('c_femp',ctEmpresaMoradorValor(c),[{v:'',label:'Não sei'},{v:'1',label:'Sim'},{v:'0',label:'Não'}],'','rascunho')}</label>`,'emp')}
     </div></div>
@@ -1864,6 +1889,81 @@ function fiscoSect(){
         <button type="button" class="btn sm danger" data-toca="rascunho" data-click="delRenov('${jsq(r.id)}')" aria-label="Remover renovação">${ic('trash',14)}</button></div>`).join('')}</div>`:''}
       <div class="toolbar ${renovs.length?'u-m-4px-0-0':'u-m-0-0-0'}"><button type="button" class="btn sm" data-toca="rascunho" data-click="addRenov()">${ic('plus',14)} Adicionar renovação</button></div></div>`:''}
     ${reduzida?ctQ(`<div class="hint">${esc(ctReduzidaCaso(reduzida))}</div>`,'reduzida','','ct-q-fl'):''}`;
+}
+/* A finalidade do contrato, com o «?» dela (só no DHD), e, na habitação não
+   permanente, o motivo da transitoriedade, obrigatório: a lei pede-o no
+   contrato (DL 160/2006, art. 2.º d)), e só com ele escrito o contrato curto
+   tem a exceção do prazo mínimo e não se renova sozinho (CC arts. 1095.º
+   n.º 3 e 1096.º n.º 2). Grava-se em fisco.motivoTransitoriedade, e o
+   contrato em PDF escreve-o na cláusula da finalidade (KAN-459). A caixa do
+   motivo só existe na habitação não permanente (ctFinalidadeMudou repinta
+   quando ela entra ou sai).
+   Recebe: c — o contrato do formulário.
+   Devolve: o HTML. */
+function ctFinalidadeCampos(c){
+  const f=fiscoDe(c);
+  return `${ctQ(`<label>Finalidade${sel('c_ffin',f.finalidade,[{v:'',label:'—'}].concat(FISCO_FINALIDADES_TODAS.map(x=>({v:x[0],label:x[1]}))),'ctFinalidadeMudou','rascunho')}</label>`,'fin',!ctFinalidadeDica(c))}
+    ${f.finalidade!=='hnp'?'':`<div id="c_fmotBox"><div class="form">
+      <label>Motivo da transitoriedade <span class="req">*</span><input id="c_fmot" type="text" maxlength="300" value="${esc(f.motivoTransitoriedade||'')}" placeholder="Ex: frequência do curso de Medicina no ano letivo de 2027/2028" autocomplete="off"></label>
+      <div class="hint ct-colado">Vai escrito no contrato em PDF. A lei pede-o num arrendamento para habitação não permanente (DL 160/2006, art. 2.º d)), e só com ele escrito o contrato não se renova sozinho (Código Civil, art. 1096.º n.º 2).</div>
+    </div></div>`}`;
+}
+/* A finalidade mudou no formulário: com a habitação não permanente a entrar
+   ou a sair, repinta (o motivo aparece ou some, e o «No fim do prazo» fica
+   ou deixa de ficar desativado); nas outras, só as frases (liveNet).
+   Devolve: nada. */
+function ctFinalidadeMudou(){
+  const antes=fiscoDe(cForm).finalidade==='hnp';
+  collectCt();
+  if((fiscoDe(cForm).finalidade==='hnp')!==antes)repaintCt();
+  liveNet();
+}
+/* O segmentado «No fim do prazo», junto das datas: «Renova-se» ou «Não se
+   renova» (fisco.renovavel true ou false; sem o campo, um contrato antigo lê-se
+   como renova-se — prazos.js:pzRenovaSe). Na habitação não permanente fica
+   desativado, no que a lei diz: sem estipulação não há renovação automática
+   com o motivo escrito (CC art. 1096.º n.º 2; o collectCt grava null). Por
+   baixo, uma linha com o efeito (decisão do condutor, 2026-12-19).
+   Recebe: c — o contrato (o do formulário, ou o que ctEmEdicao devolve).
+   Devolve: o HTML do grupo. */
+function ctRenovacaoHtml(c){
+  const F=fiscoDe(c),hnp=F.finalidade==='hnp';
+  const est=hnp?Object.assign({},c,{fisco:Object.assign({},F,{renovavel:null})}):c;
+  const renova=pzRenovaSe(est);
+  const ops=[['1','Renova-se'],['0','Não se renova']],on=renova?'1':'0';
+  const frase=ctRenovacaoEfeito(est,renova);
+  return `<div class="ct-campo"><span class="flabel" id="c_renovRot">No fim do prazo</span>
+    <div class="segm ct-at-segm" role="radiogroup" aria-labelledby="c_renovRot"${hnp?' aria-disabled="true"':''}>${ops
+      .map(([k,lb])=>`<button type="button" role="radio" aria-checked="${on===k?'true':'false'}" class="${on===k?'on':''}"${hnp?' disabled':` data-toca="rascunho" data-click="ctRenovaEscolhe('${k}')"`}>${lb}</button>`).join('')}</div>
+    <p class="hint ct-colado" id="c_renovEfeito">${esc(frase)}</p></div>`;
+}
+/* A linha por baixo do «No fim do prazo»: o efeito da escolha. A renovação
+   cita o artigo da finalidade (o não habitacional renova-se pelo CC
+   art. 1110.º n.º 3); a habitação não permanente diz que é pelo motivo
+   escrito (prazos.js:pzNaoRenovaSozinho).
+   Recebe: c — o contrato; renova — o pzRenovaSe dele.
+   Devolve: o texto (por escapar). */
+function ctRenovacaoEfeito(c,renova){
+  const F=fiscoDe(c);
+  if(renova)return 'Sem oposição, o contrato renova-se no fim do prazo (Código Civil, art. '+(F.finalidade==='nh'?'1110.º n.º 3':'1096.º')+').';
+  if(F.finalidade==='hnp'&&F.renovavel!==false)return pzNaoRenovaSozinho(c,true)+': acaba no fim do prazo, sem aviso de oposição (Código Civil, art. 1096.º n.º 2).';
+  return 'Acaba no fim do prazo, sem aviso de oposição.';
+}
+/* O «No fim do prazo» vê-se? Num contrato com fim e que não é um direito real
+   de habitação duradoura (que não é um arrendamento). Fora de Portugal nem
+   existe (ctBody).
+   Recebe: c — o contrato. Devolve: true ou false. */
+function ctRenovacaoVisivel(c){
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(c.end||''))&&fiscoDe(c).finalidade!=='dhd';
+}
+/* O toque num botão do «No fim do prazo»: grava a escolha no cForm (o
+   collectCt lê-a de lá) e refaz o grupo e as frases do prazo (liveNet).
+   Recebe: v — '1' (renova-se) ou '0' (não se renova).
+   Devolve: nada. */
+function ctRenovaEscolhe(v){
+  const f=cForm.fisco=fiscoDe(cForm);
+  f.renovavel=String(v)!=='0';
+  liveNet();
 }
 /* As explicações do bloco fiscal (KAN-161, decisão do Martinho: explicações
    no «?»): por chave, o título da janela (o nome curto da pergunta, também o

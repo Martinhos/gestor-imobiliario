@@ -371,8 +371,11 @@ describe('o desenho de 2026-10: a lista, a ficha e a folha do PDF', () => {
     Object.assign(c, { deposit: 800, advance: 1, iban: '' , payDay: null, payDayTo: null });
     v = app.ctPdfVerificar(c);
     igual(v.falta, []);
-    igual(v.vai.map((x) => x.txt), ['Senhorio: Rui', 'Inquilino, morada, prazo de 3 anos e renda']);
+    // o modelo e o que a cláusula da renovação diz (KAN-459)
+    igual(v.vai.map((x) => x.txt), ['Senhorio: Rui', 'Inquilino, morada, prazo de 3 anos e renda', 'Modelo de habitação permanente']);
+    assert.equal(v.vai[2].sub, 'A cláusula da renovação diz que se renova no fim do prazo.');
     const fora = v.avisos.map((x) => x.txt);
+    assert.ok(fora.includes('Finalidade por indicar'), 'sem finalidade, o modelo de habitação permanente, e di-lo');
     assert.ok(!fora.includes('Sem licença de utilização'), 'a licença está escrita');
     for (const t of ['Sem o registo predial', 'Sem certificado energético', 'Sem IBAN nem dia de pagamento', 'Rui sem n.º do CC, NIF e morada fiscal', 'Sem inventário', 'Sem chaves registadas'])
       assert.ok(fora.includes(t), t + ' em ' + fora.join(' | '));
