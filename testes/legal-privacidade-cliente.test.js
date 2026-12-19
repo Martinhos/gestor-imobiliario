@@ -102,12 +102,43 @@ describe('a Política diz o que a cópia leva (KAN-363)', () => {
     assert.match(anexos, /data-click="fotoDescarregar\(\)">Descarregar</, 'e cada foto');
   });
 
-  test('a janela da recusa diz como levar as fotos antes de apagar', async () => {
+  test('a janela da recusa deixa levar as fotos e os documentos sem aceitar', async () => {
     const { a } = comTermos();
     const abertas = janelasFalsas(a);
     a.CW.refuseTerms();
     await depois();
-    assert.match(abertas[0].b, /As fotos e os documentos não vão na cópia: para os guardares, aceita, descarrega-os um a um/);
+    assert.match(abertas[0].b, /As fotos e os documentos não vão na cópia: descarrega-os aqui, em «Descarregar as fotos e os documentos», antes de apagares a conta\./);
+    assert.match(abertas[0].b, /data-click="CW\.anexosNosTermos\(\)"[^>]*>[\s\S]*?Descarregar as fotos e os documentos<\/button>/);
+    assert.doesNotMatch(abertas[0].b, /para os guardares, aceita/, 'não obriga a aceitar para levar os ficheiros');
+  });
+
+  test('o botão descarrega os anexos que são meus, um a um, com o nome original, mesmo os que estão só no servidor', async () => {
+    const { a } = comTermos();
+    a.CW._pulled = 1;
+    let soMeu = 0;
+    a.exportarSoMeu = (fn) => { soMeu++; fn(); };
+    a.allFileMetas = () => [{ id: 'F1', name: 'contrato.pdf' }, { id: 'F2', name: 'sala.jpg' }, { id: 'F1', name: 'contrato.pdf' }];
+    // F1 está no aparelho; F2 vem do servidor (o idbGet da nuvem); nenhum passa por um PUT
+    a.idbGet = (id) => Promise.resolve(new a.Blob(['x' + id]));
+    const descargas = [];
+    a.descarregarBlob = (blob, nome) => descargas.push(nome);
+    const avisos = [];
+    a.toast = (t) => avisos.push(t);
+    const relogio = a.setTimeout;
+    a.setTimeout = (fn) => setImmediate(fn);
+    a.CW.anexosNosTermos();
+    for (let k = 0; k < 10; k++) await depois();
+    a.setTimeout = relogio;
+    assert.equal(soMeu, 1, 'só o que é meu, pelo filtro da cópia');
+    assert.deepEqual(descargas, ['contrato.pdf', 'sala.jpg'], 'cada um uma vez');
+    assert.deepEqual(avisos, ['Descarregaste 2 ficheiros.']);
+  });
+
+  test('e o servidor deixa ler os anexos a quem ainda não aceitou', async () => {
+    const { portaoDosTermos } = await import('../worker/src/api.js');
+    const antiga = { terms_version: '2020-01-01' };
+    assert.equal(portaoDosTermos({ method: 'GET', path: '/api/files/F2', me: antiga }), null);
+    assert.equal(portaoDosTermos({ method: 'PUT', path: '/api/files/F2', me: antiga }).status, 403, 'subir é que não');
   });
 });
 
