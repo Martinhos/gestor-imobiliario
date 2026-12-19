@@ -2333,7 +2333,7 @@ var AVISOS = [
         titulo: 'Imóveis e pessoas com o que a AT pergunta',
         afeta: ['imoveis', 'contratos'],
         itens: [
-          'A ficha do imóvel ganha o código da freguesia, o tipo de prédio, a tipologia, o valor patrimonial tributário e a data de aquisição. É o que identifica o prédio no Anexo F.',
+          'A ficha do imóvel ganha o código da freguesia, o tipo de prédio, a tipologia, o valor patrimonial tributário e a data de aquisição. É o que identifica o prédio no Anexo F. (Nota de 2026-12-19: no Anexo F, o prédio identifica-se pelo código da freguesia, pelo tipo de prédio, pelo artigo matricial e pela fração ou secção; a tipologia, o valor patrimonial tributário e a data de aquisição servem outras contas, e não a identificação.)',
           'A ficha de uma pessoa ganha o país, para quem não tem NIF português, e a marca de reter na fonte, para os inquilinos que são empresas.',
           'Um NIF que não bate certo com o dígito de controlo avisa logo ao escrever, antes de ir para o contrato ou para a declaração.',
         ],
