@@ -38,6 +38,13 @@
    direito real de habitação duradoura também não. A cessação comunicada à AT
    não dispensa o quadro 10 do Anexo F: os avisos dela dizem-no. */
 
+/* O dia em que a Lei n.º 13/2019 entrou em vigor: as regras dos prazos que
+   vêm dela (os cinco anos sem oposição do não habitacional, CC art. 1110.º
+   n.º 4) não se aplicam aos contratos celebrados antes. É o mesmo dia do
+   contrato.js:CT_LEI_13_2019 (a decisão de 2026-12-07), aqui porque os prazos
+   são da base e não podem depender do serviço dos Contratos. */
+const PZ_LEI_13_2019='2019-02-13';
+
 // dias de antecedência com que cada tipo de prazo começa a avisar
 const PZ_ANTECEDENCIA = { oposicao: 150, fim: 60, aumento: 45, cc: 60, energia: 90, taxa: 90, spread: 60,
   modelo2: 45, cessacao: 45, recibos: 40, irs: 90, fev15: 45, rsaa: 45, modelo44: 45 };
@@ -137,18 +144,29 @@ function pzMes(iso){
    celebração (n.º 3): num contrato de habitação permanente (ou por indicar)
    inicial mais curto do que isso, o contrato continua até lá — a habitação
    não permanente (art. 1095.º n.º 3) e o não habitacional (art. 1110.º) têm
-   regras próprias, e aí a app só dá a antecedência, que vale na falta de
-   estipulação. Sem início conhecido, 120 dias.
+   regras próprias. No não habitacional, nos cinco primeiros anos após o
+   início do contrato o senhorio não se pode opor à renovação (art. 1110.º
+   n.º 4): com o termo antes deles acabarem, semOposicaoAte diz até quando, e
+   quem avisa não manda opor. Conta como no n.º 3 do 1097.º (a renovação que
+   começaria antes do fim dos cinco anos); um contrato de cinco anos exatos
+   fica com a oposição — a leitura que conta o dia da carta bloqueava-o, e é
+   um INCERTO. O n.º 4 vem da Lei n.º 13/2019: num contrato celebrado antes de
+   13/02/2019 (PZ_LEI_13_2019) não se aplica, como a renovação mínima
+   (contrato.js:ctRenovacaoMinima). Na habitação não permanente a app só dá a
+   antecedência, que vale na falta de estipulação. Sem início conhecido, 120
+   dias.
    Recebe: c — o contrato (aguenta null).
-   Devolve: null sem termo; senão {alvo, dias, terco, efeitos} — alvo o último
-   dia para o aviso seguir, dias a antecedência, terco true quando ela é um
-   terço do prazo, efeitos o dia em que a oposição produz efeitos quando é
-   depois do termo (a primeira renovação), senão ''. */
+   Devolve: null sem termo; senão {alvo, dias, terco, efeitos[, semOposicaoAte]}
+   — alvo o último dia para o aviso seguir, dias a antecedência, terco true
+   quando ela é um terço do prazo, efeitos o dia em que a oposição produz
+   efeitos quando é depois do termo (a primeira renovação), senão '';
+   semOposicaoAte, só quando o senhorio não se pode opor a esta renovação, o
+   último dia dos cinco primeiros anos do não habitacional. */
 function pzOposicao(c){
   if(!c||!/^\d{4}-\d{2}-\d{2}$/.test(String(c.end||'')))return null;
   const ps=irsPeriodos(c);let i=-1;
   ps.forEach((p,k)=>{if(p.inicio&&p.inicio<=c.end)i=k});
-  let dias=120,terco=false,efeitos='';
+  let dias=120,terco=false,efeitos='',semOposicaoAte='';
   if(i>-1){
     const ini=ps[i].inicio,m=irsMeses(ini,c.end);
     if(m>=72)dias=240;
@@ -161,7 +179,33 @@ function pzOposicao(c){
       if(e>pzAddDias(c.end,1))efeitos=e;
     }
   }
-  return {alvo:pzAddDias(c.end,-dias),dias:dias,terco:terco,efeitos:efeitos};
+  const ini=String(c.start||'');
+  if(fiscoDe(c).finalidade==='nh'&&/^\d{4}-\d{2}-\d{2}$/.test(ini)&&pzCelebracao(c)>=PZ_LEI_13_2019){
+    const e5=pzAddAnos(ini,5);
+    if(e5>pzAddDias(c.end,1))semOposicaoAte=pzAddDias(e5,-1);
+  }
+  const o={alvo:pzAddDias(c.end,-dias),dias:dias,terco:terco,efeitos:efeitos};
+  if(semOposicaoAte)o.semOposicaoAte=semOposicaoAte;
+  return o;
+}
+
+/* A frase dos cinco anos sem oposição do não habitacional (CC art. 1110.º
+   n.º 4), a mesma nos prazos, na ficha e no formulário.
+   Recebe: c — o contrato (com fim); o — o pzOposicao dele, com semOposicaoAte.
+   Devolve: o texto (por escapar). */
+function pzFraseCincoAnos(c,o){
+  return 'Nos cinco primeiros anos do contrato, até '+dPT(o.semOposicaoAte)+', o senhorio não se pode opor à renovação (Código Civil, art. 1110.º n.º 4): a '+dPT(c.end)+' o contrato renova-se.';
+}
+
+/* O dia da celebração de um contrato: o do bloco fiscal (fisco.celebracao),
+   ou o início quando ele não o diz — como a renovação mínima o lê
+   (contrato.js:ctRenovacaoMinima).
+   Recebe: c — o contrato (aguenta null).
+   Devolve: 'AAAA-MM-DD', ou '' sem nenhum dos dois. */
+function pzCelebracao(c){
+  if(!c)return '';
+  const cel=fiscoDe(c).celebracao;
+  return dataExiste(cel)?cel:String(c.start||'');
 }
 
 /* O dia em que um contrato acabou mesmo, para a cessação que se comunica à AT:
@@ -374,7 +418,12 @@ function prazosDe(hoje){
        eles o prazo continua a dizer-se, mas não leva a lado nenhum */
     const abrir=servicoLigado('contracts')?`ctView('${jsq(c.id)}')`:'';
     const o=pzOposicao(c);
-    if(o){
+    if(o&&o.semOposicaoAte){
+      /* não habitacional nos cinco primeiros anos (CC art. 1110.º n.º 4): não
+         há oposição a avisar; o fim diz porquê e pede a renovação */
+      poe('fim',c.id+':'+c.end,c.end,'Fim do prazo do contrato — '+nome,
+        pzFraseCincoAnos(c,o)+' Regista a renovação na ficha do contrato («Renovar…»).',abrir,true);
+    }else if(o){
       poe('oposicao',c.id+':'+c.end,o.alvo,'Oposição à renovação — '+nome,
         'Para o contrato não renovar a '+dPT(c.end)+', o aviso ao inquilino tem de chegar até '+dPT(o.alvo)+' ('+(o.terco?'um terço do prazo, ':'')+o.dias+' dias).'
         +(o.efeitos?' É a primeira renovação: a oposição do senhorio só produz efeitos três anos depois da celebração, e o contrato continua até '+dPT(o.efeitos)+'.':''),abrir,false);

@@ -45,6 +45,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - Tocar num registo é lê-lo
 - As tarefas de um imóvel ou de um contrato
 - Um contrato tem três estados
+- A renovação, a oposição e os avisos da lei
 - A Avaliação e as Projeções
 - A Declaração resume, não declara
 - As regras do IRS têm uma versão por ano
@@ -3338,6 +3339,18 @@ cessação), e num em vigor propõe terminá-lo (contrato.js:ctAvisoDeApagar);
 apagar um inquilino de um contrato assim diz que a linha fica sem ele e que
 o Anexo F pede o NIF dele (contrato.js:ctAvisoDeApagarInquilino). O valor só
 o vê quem vê os movimentos.
+
+## A renovação, a oposição e os avisos da lei
+**Contratos › Não habitacional.** Num contrato não habitacional celebrado desde
+13/02/2019, o senhorio não se pode opor à renovação nos cinco primeiros anos (CC
+art. 1110.º n.º 4). Por isso, quando a renovação começaria antes do fim dos
+cinco anos (início + 5 anos > termo + 1 dia, a contagem do 1097.º n.º 3), a app
+não pede a oposição. Diz antes, no formulário, na ficha e no fim do prazo: «Nos
+cinco primeiros anos do contrato, até DD/MM/AAAA, o senhorio não se pode opor à
+renovação, salvo cláusula no contrato (…): a DD/MM/AAAA o contrato renova-se,
+salvo se o inquilino se opuser.» (`prazos.js:pzFraseCincoAnos`; o campo
+`semOposicaoAte` de `pzOposicao`). Um contrato de cinco anos exatos ainda tem a
+oposição (INCERTO).
 
 ## A Avaliação e as Projeções
 A Avaliação lê-se do portefólio para o imóvel. O portefólio

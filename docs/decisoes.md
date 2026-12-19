@@ -264,6 +264,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-19 · Um planeado confirma-se antes do dia previsto (KAN-557)
 - 2026-12-19 · Os guias do IRS das rendas e a lei de hoje (KAN-354, 360, 428, 421, 433, 430, 353, 352, 351, 350, 361)
 - 2026-12-19 · O IMI das boas-vindas pela nota do dono (KAN-346)
+- 2026-12-19 · Os prazos dos contratos e a lei (KAN-460, 443, 349, 418, 441, 442, 365)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7134,3 +7135,8 @@ O KAN-231 passou os Planeados e a apresentação do Dinheiro para a nota do dono
 e as boas-vindas ficaram com a regra por imóvel (maio e novembro, metade cada).
 Agora as três imagens (o «Novo imóvel», os Planeados e os Parabéns) contam pelas
 mesmas funções que a apresentação do Dinheiro.
+
+## 2026-12-19 · Os prazos dos contratos e a lei (KAN-460, 443, 349, 418, 441, 442, 365)
+- **2026-12-19 · Cinco anos do não habitacional (KAN-460).** A contagem é a do 1097.º n.º 3 (a renovação que
+  começaria antes dos cinco anos). Os contratos de antes de 13/02/2019 seguem `CT_LEI_13_2019` (sem os cinco anos). Os
+  de cinco anos exatos ficam com a oposição (INCERTO).
