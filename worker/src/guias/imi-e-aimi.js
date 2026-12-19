@@ -427,7 +427,7 @@ export const GUIA = {
   ] },
   fecho: { titulo: 'O IMI de cada casa no sítio certo', texto: 'Cria conta no Rendorium e regista os teus imóveis: o ' +
     'IMI de cada um fica nos Planeados, repartido pelos meses de pagamento, para confirmares quando pagas, e, no fim do ano, o IMI ' +
-    'e o AIMI entram no resumo do Anexo F, ao lado das rendas e dos outros gastos. É grátis.' },
+    'entra no resumo do Anexo F com os outros gastos, e o AIMI no cartão do quadro 9, que abate ao imposto. É grátis.' },
   fontes: [
     { id: 'cimi8', nome: 'Diário da República, Código do IMI, artigo 8.º, versão consolidada', url: noArtigo(CIMI, 'Artigo 8.º', 'Sujeito passivo') },
     { id: 'cimi13', nome: 'Diário da República, Código do IMI, artigo 13.º, versão consolidada', url: noArtigo(CIMI, 'Artigo 13.º', 'Inscrição nas matrizes') },
