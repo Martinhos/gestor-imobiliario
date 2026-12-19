@@ -42,7 +42,9 @@
      worker, worker/src/legal-vista.js, sem a app carregada). */
   var DATA = VERSION.slice(8, 10) + '/' + VERSION.slice(5, 7) + '/' + VERSION.slice(0, 4);
   /* A última vez que o texto da Política mudou sem pedir de novo a aceitação
-     (a VERSION fica: a finalidade, o fundamento e a conservação são os mesmos).
+     (a VERSION fica: o que se trata, a finalidade, o fundamento, a conservação,
+     os destinatários e as transferências, o responsável e o modo de exercer os
+     direitos são os mesmos, como diz o ponto 15).
      Quem a relê tem de ver que mudou (o verificador legal do KAN-528, WP260
      pontos 29 a 31). Sobe com cada mudança do texto que não mexe na VERSION, e
      o testes/legal-privacidade-datas.test.js não deixa o texto mudar sem uma
@@ -486,11 +488,13 @@
       'soubermos que o fizemos, apagamo-los.') +
 
     h('15. Alterações') +
-    p('No início desta política há duas datas. «Em vigor desde» é a da versão em vigor: muda quando a política ' +
-      'muda de forma significativa (o que tratamos, para quê, com que fundamento ou durante quanto tempo), e ' +
-      'então avisamos na aplicação e pedimos-te que aceites a nova versão da próxima vez que a abrires. ' +
-      '«Última alteração» aparece quando o texto muda sem mudar nada disso, por exemplo para explicar melhor o ' +
-      'que já fazemos, e vem com a data e o que mudou, sem pedir nova aceitação.');
+    p('No início desta política está a data em que entrou em vigor («Em vigor desde») e, se o texto mudou depois ' +
+      'sem pedir nova aceitação, também a «Última alteração». «Em vigor desde» muda quando a política muda de forma ' +
+      'significativa (o que tratamos, para quê, com que fundamento, durante quanto tempo, a quem os comunicamos ou ' +
+      'para onde os transferimos, quem é o responsável e como exerces os teus direitos), e então avisamos na ' +
+      'aplicação e pedimos-te que aceites a nova versão da próxima vez que a abrires. A «Última alteração» aparece ' +
+      'quando o texto muda sem mudar nada disso, por exemplo para explicar melhor o que já fazemos, e vem com a ' +
+      'data e o que mudou, sem pedir nova aceitação.');
 
   return { version: VERSION, termos: TERMOS, privacidade: PRIVACIDADE, email: EMAIL, operador: OPERADOR, muda: MUDA };
 })();
