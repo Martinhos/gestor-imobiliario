@@ -419,7 +419,7 @@ function ctAtDaFicha(c){
     :fisc.estado==='declarado'&&fora?'Imóvel fora de Portugal: as rendas não vão ao Anexo F. Declaram-se no Anexo J, com as despesas do período arrendado e o imposto pago lá, que abate ao IRS daqui (CIRS art. 81.º).':'';
   const notas=[
     isento?'Isento de IRS: '+esc(isento.nome)+'. As rendas declaram-se na linha do quadro '+esc(ctIsencaoQuadro(c,isento).linha)+' do Anexo F, sem imposto, e o quadro '+esc(ctIsencaoQuadro(c,isento).quadro)+' aponta para ela'
-      +(isento.semCodigo?'.':ctIsencaoQuadro(c,isento).codigo?' (código '+esc(ctIsencaoQuadro(c,isento).codigo)+').':' (o código ainda não se conhece: o Anexo F destes rendimentos não foi aprovado).'):'',
+      +(isento.semCodigo?'.':ctIsencaoQuadro(c,isento).codigo?' (código '+esc(ctIsencaoQuadro(c,isento).codigo)+').':' (o código ainda não se conhece: o Anexo F em vigor não o tem).'):'',
     destino,
     isNaoConta,
     egfNota,

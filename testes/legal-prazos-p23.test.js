@@ -5,6 +5,9 @@
 //   da ficha diz «quadro 6D» (contrato.js:ctIsencaoQuadro).
 // - KAN-339: acabado pelo senhorio antes do prazo com a mesma taxa, a ficha
 //   diz também que vai ao quadro 10, com o ano (contrato.js:ctCessacaoAviso).
+// - KAN-342: o código que falta é porque o Anexo F em vigor não o tem, e não
+//   porque o Anexo F «não foi aprovado» (Portaria 104/2026/1, art. 1.º n.º 3
+//   a) e n.º 4: o modelo mantém-se em vigor).
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -86,5 +89,14 @@ describe('KAN-339 · a mesma taxa vai na mesma ao quadro 10 (proposta 4 da folha
     assert.doesNotMatch(n.app.ctCessacaoAviso(n.c, '2025-06-30', '01'), /quadro 10/);
     const s = acabado('2029-02-28', 'declarado');
     assert.match(s.app.ctCessacaoAviso(s.c, '2025-06-30', '01'), /passam de 14 % para 23 %/);
+  });
+});
+
+describe('KAN-342 · o código por conhecer (proposta 5 da folha 2.3)', () => {
+  test('a ficha de um contrato com uma isenção sem código diz que o Anexo F em vigor não o tem', () => {
+    const { app, c } = comContrato({ isencao: 'rsaa', celebracao: '2026-09-10' }, false, '2026-10-20', { start: '2026-09-15', end: '2029-09-14' });
+    const ficha = app.ctAtDaFicha(c);
+    assert.match(ficha, /\(o código ainda não se conhece: o Anexo F em vigor não o tem\)\./);
+    assert.doesNotMatch(ficha, /não foi aprovado/);
   });
 });
