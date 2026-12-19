@@ -186,6 +186,9 @@ function prjChips(){
    topo da página, e que lá competiam com os filtros. São os mesmos das
    Definições › Valores por omissão (definicoes.js:vDefaults), no mesmo
    desenho. Gravam ao escrever (prjOpcao), e a projeção por trás acompanha.
+   A nota diz a regra do aumento como o guia «Atualizar a renda» a diz (o
+   Código Civil, artigo 1077.º: o coeficiente só vale sem cláusula escrita, e
+   a cláusula não tem máximo na lei; KAN-446).
    Recebe: nada.
    Devolve: nada — abre a janela (vistas.js:anaOpcoes). */
 function prjOpcoes(){
@@ -197,7 +200,7 @@ function prjOpcoes(){
       input:"prjOpcao(this,'growth')",change:"prjOpcao(this,'growth',1)"},
     {id:'prjInflacao',titulo:'Inflação das despesas',sub:'Por ano, faz crescer as despesas previstas',valor:dec(s.inflation),modo:'decimal',unidade:'%',
       input:"prjOpcao(this,'inflation')",change:"prjOpcao(this,'inflation',1)"}],
-    'Cada contrato tem o seu aumento. Em Portugal há um coeficiente máximo publicado todos os anos. Em branco: 1 ano, e 0 % de aumento e de inflação. São os mesmos valores das Definições, em Valores por omissão.');
+    'Cada contrato tem o seu aumento. Sem cláusula no contrato, o aumento anual vai até ao coeficiente publicado todos os anos; com cláusula, vale a cláusula. Em branco: 1 ano, e 0 % de aumento e de inflação. São os mesmos valores das Definições, em Valores por omissão.');
 }
 /* Um campo da janela das opções mudou. Ao escrever, grava o valor que o
    campo vale (as regras das Definições, definicoes.js:NORMA_DOS_VALORES: o
