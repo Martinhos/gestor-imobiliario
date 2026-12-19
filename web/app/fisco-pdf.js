@@ -434,6 +434,31 @@ function fiscoPdfIsentos(pdf,r,q,ls,varios){
   fiscoPdfNota(pdf,comCodigo?'No '+q+' indicas o campo do 4.1 onde ficaram, o n.º do contrato e o código do programa. Não pagam imposto e ficam fora do imposto estimado.'
     :'No '+q+' indicas só o campo do 4.1 onde ficaram (este quadro não tem código). Não pagam imposto e ficam fora do imposto estimado.');
 }
+/* O quadro 6E (KAN-461): os subarrendamentos isentos (fiscoExp6E), um
+   cartão cada, com o que as instruções pedem — o campo do quadro 5, a
+   identificação matricial, o n.º do contrato e o código do programa (por
+   conhecer, a destaque, quando a versão não o tem) —, a diferença isenta e a
+   nota. Sem nenhum, não escreve.
+   Recebe: pdf — o escritor; r — o resumo (resumoFiscal).
+   Devolve: nada — escreve o quadro e desce. */
+function fiscoPdf6E(pdf,r){
+  const xs=fiscoExp6E(r);if(!xs.length)return;
+  const E=fiscoPdfEuro,q=xs[0].quadro6e,q5=((r.versao||{}).quadros||{}).sublocacao||'5',FALTA={bold:true,cor:PDF_COR.cobaltoTexto};
+  fiscoPdfTitulo(pdf,'Quadro '+q+' · subarrendamentos isentos',fiscoN(fiscoNContratos(xs),'contrato isento','contratos isentos')+' · ficam também na linha do quadro '+q5,q);
+  xs.forEach(e=>{
+    const cs=[],F=(c,x,o)=>cs.push([c,x,o]);
+    F('Campo do quadro '+q5,e.campo||'—');
+    F('Freguesia',e.freguesiaCodigo||'falta',e.freguesiaCodigo?undefined:FALTA);
+    F('Tipo',e.tipoPredio||'falta',e.tipoPredio?undefined:FALTA);
+    F('Artigo',e.artigo||'falta',e.artigo?undefined:FALTA);
+    if(e.fracao)F('Fração ou secção',e.fracao);
+    F('N.º do contrato na AT',e.numero||'falta',e.numero?undefined:FALTA);
+    F('Natureza do programa',e.codigoTexto,e.codigo?undefined:FALTA);
+    F('Diferença isenta',E(e.liquido));
+    fiscoPdfCartao(pdf,e.nome+(e.imovel?' · '+e.imovel:'')+(r.variosTitulares?' · titular '+e.titular:''),cs);
+  });
+  fiscoPdfNota(pdf,'No '+q+' indicas o campo do quadro '+q5+' onde ficou a renda, a identificação matricial do prédio, o n.º do contrato e o código do programa. Não pagam imposto e ficam fora do imposto estimado; se englobares, entram só para achar a taxa dos outros rendimentos.');
+}
 /* O quadro 10 (D09): os contratos de habitação permanente com redução pela
    duração, ou isentos dos programas, que acabaram no ano, um cartão cada (um
    por titular em conjunta), pela ordem do impresso: o regime fiscal, o n.º
@@ -507,7 +532,9 @@ function fiscoPdfQuadro5(pdf,r){
     F('Renda paga ao senhorio',E(e.rendaPaga));
     F('NIF do senhorio',e.nifSenhorio?nifCopia(e.nifSenhorio):'falta',e.nifSenhorio?undefined:FALTA);
     if(e.quota<1)F('Quota-parte',qx.quota);
-    F('Estimativa da app',sem?'diferença '+E(e.liquido)+' · sem taxa nem imposto: a app não tem as regras de '+r.ano
+    /* um subarrendamento isento (KAN-461): fora do imposto, e vai ao 6E */
+    F('Estimativa da app',e.isencao?'diferença '+E(e.liquido)+' · isenta ('+(e.isencao.curto||e.isencao.nome)+'): sem imposto, e o contrato vai também ao quadro '+(e.isencao.quadro||'6E')
+      :sem?'diferença '+E(e.liquido)+' · sem taxa nem imposto: a app não tem as regras de '+r.ano
       :'diferença '+E(e.liquido)+' · taxa '+dec(e.taxa)+' % · imposto estimado '+E(Math.max(0,Number(e.imposto)||0))+' (não vai ao quadro)',{cor:PDF_COR.secundario});
     if(e.faltas.length){const f=e.faltas.join(', ');F('Falta',f.charAt(0).toUpperCase()+f.slice(1)+'.',FALTA)}
     fiscoPdfCartao(pdf,e.nome+(e.imovel?' · '+e.imovel:'')+(r.variosTitulares?' · titular '+e.titular:''),cs);
@@ -726,7 +753,10 @@ function fiscoPdfDocumento(r,nomeTit,hoje){
   /* os isentos, um quadro por isenção: o 6D com o código do programa, o 6F e
      o 6H só com o campo do 4.1 (D18); e os benefícios 6A, 6B e 6C (D117,
      D119, D121) */
-  isQ.forEach(x=>fiscoPdfIsentos(pdf,r,x.quadro,x.linhas,isQ.length>1));
+  /* o 6E (KAN-461) na ordem do impresso, entre o 6D e o 6F */
+  isQ.filter(x=>x.quadro<'6E').forEach(x=>fiscoPdfIsentos(pdf,r,x.quadro,x.linhas,isQ.length>1));
+  fiscoPdf6E(pdf,r);
+  isQ.filter(x=>!(x.quadro<'6E')).forEach(x=>fiscoPdfIsentos(pdf,r,x.quadro,x.linhas,isQ.length>1));
   fiscoPdfBeneficios(pdf,r);
 
   /* o quadro 8, facultativo (N082): as linhas do 4.x e as do quadro 5 com

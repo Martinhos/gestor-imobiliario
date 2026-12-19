@@ -4214,6 +4214,10 @@ antecede diz o mesmo antes de se descarregar: as mesmas recusas, e o que o
 modelo deixa de fora por falta de dados (contrato-pdf.js:ctPdfVerificar; ver
 «Os Contratos»).
 
+O quadro 6E (o subarrendamento isento, KAN-461) tem o seu cartão
+(fisco-quadros.js:fisco6ECard), na ordem do impresso, entre o 6D e o 6F, dentro
+do fiscoIsentosCard. O código por conhecer leva o badge amber.
+
 ## As regras do IRS têm uma versão por ano
 O que muda de ano para ano na lei e no impresso não se escreve no código que
 o lê. Cada ano dos rendimentos tem o seu ficheiro, com o nome do ano —

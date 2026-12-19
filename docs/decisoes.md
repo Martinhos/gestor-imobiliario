@@ -267,6 +267,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-19 · Os prazos dos contratos e a lei (KAN-460, 443, 349, 418, 441, 442, 365)
 - 2026-12-19 · Privacidade, Termos e retenção: o servidor exige os Termos, e a versão sobe (KAN-458, 438, 439, 437, 434, 363, 364, 340, 435, 436, 338)
 - 2026-12-19 · Os outros guias e a lei de hoje (KAN-444, 440, 427, 343, 429, 432, 358, 359, 446, 426, 419, 354)
+- 2026-12-19 · A Declaração do IRS e a lei de hoje (KAN-461, 445, 339, 342, 366, 423, 424, 425, 431, 356, 357)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7233,3 +7234,16 @@ mesmas funções que a apresentação do Dinheiro.
   100 € para não cair nele.
 - Recibos (KAN-354): os 10 % de retenção levam a frase do guia das rendas moderadas: o fim foi aprovado no
   Orçamento do Estado para 2027 e ainda não estava publicado a 19/12/2026 (a mesma fonte, vot20).
+
+## 2026-12-19 · A Declaração do IRS e a lei de hoje (KAN-461, 445, 339, 342, 366, 423, 424, 425, 431, 356, 357)
+
+- **KAN-461 · a isenção num imóvel subarrendado (decisão proposta).** Uma isenção só conta num imóvel que a
+  pessoa arrenda e subarrenda (irsSubarrendamentoDe) quando a versão do ano lhe dá `subarrendamento:{quadro,
+  codigo}`: os programas municipais (PMA 02, PMAE 03, EBF art. 71.º-A n.os 3 a 6) e o RSAA em 2026 (DL 97/2026,
+  anexo III, art. 6.º n.º 1, com o código por conhecer). Aí a diferença do quadro 5 fica a 0 %, fora do imposto
+  estimado, e o contrato vai ao quadro 6E com o campo do 5, a matriz, o n.º e o código. No quadro 10, o regime é
+  o de `sub` (06/08/10). O PAA não conta, porque o subarrendamento do programa é só com o IHRU como senhorio (DL
+  68/2019, art. 2.º n.º 1 c)). O prerau (EBF 46.º-A) e o ex-AL (6F/6H) também não contam: o Anexo F só os
+  identifica nas linhas do 4.1 e não tem lugar para eles no quadro 5. Nos três casos, a ficha e a Declaração dão
+  a taxa do quadro 5, e «A tratar» diz porquê (`subTexto`). Para o prerau e o AL, o texto diz «confirma com a AT
+  antes de contar com ela». Aceite pelo condutor a 2026-12-19.

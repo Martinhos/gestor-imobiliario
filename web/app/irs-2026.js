@@ -130,6 +130,13 @@ registarAnoIrs({
      ao RSAA, o que pode querer dizer o código 01); fica vazio até a portaria
      sair. INCERTO, pela mesma razão: o RSAA não está nas tabelas do quadro 10
      de 2025 (regime e motivos).
+     O RSAA isenta também o subarrendamento habitacional (anexo III, art. 6.º
+     n.º 1; os programas municipais pelo art. 8.º n.º 1): num imóvel que a
+     pessoa arrenda e subarrenda, as rendas vão ao quadro 5 a 0 % e o
+     contrato ao 6E (`subarrendamento`). INCERTO: o código do RSAA no 6E,
+     pela mesma razão do 6D — fica vazio, «por conhecer». O PAA, os
+     programas municipais, o 6F e o 6H no subarrendamento, como no
+     irs-2025.js.
      O prazo mínimo do RSAA (anexo III, art. 5.º n.os 1 e 2: três anos na
      residência permanente, três meses na temporária) confere-se no período
      inicial (`prazoMinimo`, em meses por finalidade); um contrato sem termo
@@ -140,20 +147,20 @@ registarAnoIrs({
      As datas de baixo do PAA (1/7/2019) e do ex-alojamento local (1/1/2023)
      e o corte da renda antiga, como no irs-2025.js (N150). */
   isencoes:[
-    {id:'paa',nome:'Programa de Apoio ao Arrendamento (PAA)',curto:'PAA',quadro:'6D',codigo:'01',lei:'DL 68/2019, art. 20.º; DL 97/2026, art. 15.º',
+    {id:'paa',nome:'Programa de Apoio ao Arrendamento (PAA)',curto:'PAA',quadro:'6D',codigo:'01',subTexto:'no Programa de Apoio ao Arrendamento o subarrendamento só é do programa quando o senhorio é o IHRU (DL 68/2019, art. 2.º n.º 1 c)): num imóvel que arrendas e subarrendas, a isenção não conta',lei:'DL 68/2019, art. 20.º; DL 97/2026, art. 15.º',
       desde:'2019-07-01',celebradoAte:'2026-08-31',finalidade:['hp','hnp'],
       texto:'Contrato que já estava no Programa de Apoio ao Arrendamento: o programa acabou a 1 de setembro de 2026, mas estes contratos mantêm a isenção de IRS. Um contrato celebrado depois não pode ser do PAA.'},
-    {id:'rsaa',nome:'Regime Simplificado de Arrendamento Acessível (RSAA)',curto:'RSAA',quadro:'6D',codigo:'',lei:'DL 97/2026, anexo III; Portaria 454/2026/1',
+    {id:'rsaa',nome:'Regime Simplificado de Arrendamento Acessível (RSAA)',curto:'RSAA',quadro:'6D',codigo:'',subarrendamento:{quadro:'6E',codigo:''},lei:'DL 97/2026, anexo III; Portaria 454/2026/1',
       desde:'2026-09-01',pedeIhru:true,prazoIhru:'01-15',prazoMinimo:{hp:36,hnp:3},finalidade:['hp','hnp'],
       texto:'Contrato de habitação celebrado desde 1 de setembro de 2026, com a renda até ao limite da tipologia no concelho da Portaria 454/2026/1 (mais 10 % com estacionamento privativo e mais 10 % com certificado energético A ou superior; nos celebrados até 13 de outubro de 2026, os valores da Portaria 176/2019), e com pelo menos 3 anos (3 meses na residência temporária, com um fim transitório e o inquilino com residência fiscal noutro concelho). A cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do IHRU até 15 de janeiro do ano seguinte ao da celebração; sem isso não há isenção.'},
-    {id:'pma',nome:'Programa municipal de arrendamento acessível (PMA)',curto:'programa municipal',quadro:'6D',codigo:'02',lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
+    {id:'pma',nome:'Programa municipal de arrendamento acessível (PMA)',curto:'programa municipal',quadro:'6D',codigo:'02',subarrendamento:{quadro:'6E',codigo:'02'},lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
       texto:'Contrato celebrado num programa municipal de habitação a renda acessível: as rendas ficam isentas de IRS durante o contrato.'},
-    {id:'pmae',nome:'Programa municipal de alojamento estudantil (PMAE)',curto:'alojamento estudantil municipal',quadro:'6D',codigo:'03',lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
+    {id:'pmae',nome:'Programa municipal de alojamento estudantil (PMAE)',curto:'alojamento estudantil municipal',quadro:'6D',codigo:'03',subarrendamento:{quadro:'6E',codigo:'03'},lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
       texto:'Contrato celebrado num programa municipal de alojamento para estudantes: as rendas ficam isentas de IRS durante o contrato.'},
-    {id:'prerau',nome:'Renda antiga: contrato anterior ao RAU, sujeito ao NRAU',curto:'renda antiga (anterior ao RAU)',quadro:'6H',codigo:'',semCodigo:true,lei:'EBF art. 46.º-A',
+    {id:'prerau',nome:'Renda antiga: contrato anterior ao RAU, sujeito ao NRAU',curto:'renda antiga (anterior ao RAU)',quadro:'6H',codigo:'',semCodigo:true,subTexto:'num imóvel que arrendas e subarrendas as rendas vão ao quadro 5, e o Anexo F só identifica esta isenção nas linhas do quadro 4.1: confirma com a AT antes de contar com ela',lei:'EBF art. 46.º-A',
       pede:'nrau3536',celebradoAte:'1990-12-31',datasPelaCelebracao:true,finalidade:['hp','hnp'],
       texto:'Contrato de habitação celebrado antes do Regime do Arrendamento Urbano (o RAU, de 1990) e que ficou sujeito aos artigos 35.º ou 36.º do NRAU — o inquilino com rendimentos baixos, ou com 65 ou mais anos ou deficiência de 60 % ou mais: as rendas ficam isentas de IRS enquanto o contrato durar.'},
-    {id:'al',nome:'Ex-alojamento local passado a arrendamento',curto:'ex-alojamento local',quadro:'6F',codigo:'',semCodigo:true,lei:'EBF art. 74.º-A',
+    {id:'al',nome:'Ex-alojamento local passado a arrendamento',curto:'ex-alojamento local',quadro:'6F',codigo:'',semCodigo:true,subTexto:'num imóvel que arrendas e subarrendas as rendas vão ao quadro 5, e o Anexo F só identifica esta isenção nas linhas do quadro 4.1: confirma com a AT antes de contar com ela',lei:'EBF art. 74.º-A',
       pede:'alRegistado2022',desde:'2023-01-01',celebradoAte:'2024-12-31',ateAno:2029,finalidade:['hp'],
       texto:'Imóvel que estava em alojamento local registado e afeto a esse fim a 31 de dezembro de 2022 e passou a arrendamento para habitação permanente, com o contrato celebrado e inscrito no Portal das Finanças entre 1 de janeiro de 2023 e 31 de dezembro de 2024: as rendas ficam isentas de IRS até às de 2029.'}],
   colunas:['conservacao','condominio','imi','selo','taxas','outros'],
@@ -251,7 +258,7 @@ registarAnoIrs({
   quadros:{semReducao:'4.1',comReducao:'4.2',datas:'4.2A',dhd:'4.3',mudanca100km:'4.4',sublocacao:'5',anosAnteriores:'8',englobamento:'6G',aimi:'9',cessados:'10',
     /* 9: as linhas dos prédios do quadro 9 (campos 9001 a 9020 do impresso do
        Anexo F, lidos pelo voto da lei do D71) */
-    campos:{'4.1':4001,'4.2':4501,'4.3':4901,'9':9001}},
+    campos:{'4.1':4001,'4.2':4501,'4.3':4901,'5':5001,'9':9001}},
   prazos:{comunicacaoDuracao:'2027-02-15'},
   /* As taxas gerais do CIRS art. 68.º dos rendimentos de 2026, na redação do
      Decreto-Lei 212/2026, de 4 de novembro (no uso da autorização da Lei
