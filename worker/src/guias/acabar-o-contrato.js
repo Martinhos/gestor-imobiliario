@@ -135,7 +135,9 @@ export const GUIA = {
     { p: 'Posso acabar o contrato de arrendamento para ir viver para a casa?',
       r: 'Num contrato sem prazo, sim, salvo num contrato de antes do NRAU, que entrou em vigor no fim de junho de ' +
         '2006 ({artigo 65.º, n.º 2, do NRAU|nrau65}), com um inquilino de 65 anos ou mais ou ' +
-        'com uma das incapacidades da lei ({os casos protegidos|#casos-protegidos}): é a denúncia para habitação, ' +
+        'com uma das incapacidades da lei, protegido enquanto o contrato não passar, por morte, para um filho ou ' +
+        'enteado depois do NRAU ({os casos protegidos|#casos-protegidos}; {artigo 26.º, n.º 5|nrau26}): é a denúncia para ' +
+        'habitação, ' +
         'tua ou de um filho, com seis meses de aviso, o ' +
         'fundamento escrito na carta e um ano de renda pago ao inquilino, se tens a casa há mais de dois anos, ou a ' +
         'recebeste por herança, e quem vai lá viver, tu ou o teu filho, não tem há mais de um ano casa própria que ' +
