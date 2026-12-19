@@ -39,6 +39,12 @@
      deslocado e as informações vinculativas dos processos 24206 (o
      arrendamento e o alojamento local), 1223/2018 (o alojamento local em
      quartos), 23002 e 28509 (a água, a luz, o gás e a Internet).
+   Lidos de novo a 2026-12-19 (scope tickets-12-19, folha 2.4; as cópias em
+   .unlazy/tickets-12-19/folha-2.4/fontes): as votações do Parlamento de 20
+   de novembro de 2026 e o DR desse dia, sem o Orçamento do Estado para 2027
+   (KAN-354); o Decreto-Lei n.º 97/2026 (artigos 14.º e 18.º e o anexo III, o
+   RSAA de um quarto), a Portaria n.º 454/2026/1 (artigo 2.º, n.º 2) e o
+   artigo 7.º, n.º 1, alínea y), do Código do Imposto do Selo (KAN-430).
    A lei não diz como se repartem os gastos da casa quando o senhorio mora
    nela e arrenda só um quarto (o artigo 41.º, n.º 4, do Código do IRS é o da
    parte com utilização independente): o guia diz a leitura prudente e que há
@@ -58,6 +64,8 @@ const DL160 = DR + 'legislacao-consolidada/decreto-lei/2006-162450421';
 const DL128 = DR + 'legislacao-consolidada/decreto-lei/2014-56917875';
 const EBF = DR + 'legislacao-consolidada/decreto-lei/1989-34554075';
 const CIS = DR + 'legislacao-consolidada/lei/1999-34540175';
+const DL97 = DR + 'legislacao-consolidada/decreto-lei/2026-1124729375';
+const P454 = DR + 'detalhe/portaria/454-2026-1179722108';
 const CIRS = DR + 'legislacao-consolidada/lei/2014-70048167';
 const AT = 'https://info.portaldasfinancas.gov.pt/pt/';
 const PIV = AT + 'informacao_fiscal/informacoes_vinculativas/rendimento/cirs/Documents/';
@@ -119,7 +127,8 @@ export const GUIA = {
         'a AT, é uma das condições para os abateres no IRS ({informação vinculativa, processo 23002|piv23002}).' },
     { p: 'Que imposto se paga por arrendar um quarto?',
       r: [
-        { p: 'Dois, como numa casa inteira:' },
+        // KAN-430 (2026-12-19): um quarto no RSAA não paga nenhum dos dois, como diz a parte do IRS
+        { p: 'Em regra, dois, como numa casa inteira:' },
         { info: [
           'O imposto do selo, 10 % da renda de um mês, no início do contrato ({verba 2 da Tabela Geral do Código do ' +
             'Imposto do Selo|tgis2}).',
@@ -127,6 +136,11 @@ export const GUIA = {
             'renda até 2 300 € por mês ({artigo 45.º-C do Estatuto dos Benefícios Fiscais|ebf45c}), 25 % fora disso, ' +
             'ou englobado, se optares ({artigo 72.º, n.os 2 e 13, do Código do IRS|cirs72}).',
         ] },
+        { p: 'Um quarto arrendado para residência temporária, por exemplo a um estudante de outro concelho, não paga ' +
+          'nenhum dos dois se o contrato cumprir o Regime Simplificado de Arrendamento Acessível, o RSAA ({Decreto-Lei ' +
+          'n.º 97/2026, anexo III, artigo 6.º, n.º 1|dl97x3}; {artigo 7.º, n.º 1, alínea y), do Código do Imposto do ' +
+          'Selo|cis7}; {Decreto-Lei n.º 97/2026, artigo 14.º, alínea a)|dl97a14}). As condições estão em {O IRS dos ' +
+          'quartos|#irs}.' },
         // KAN-354 (2026-12-19): o fim dos 10 %, aprovado e por publicar, como no guia «Renda moderada e RSAA»
         { p: 'O Parlamento aprovou o fim dos 10 % no Orçamento do Estado para 2027 ({votações do Parlamento de 20 de ' +
           'novembro de 2026|vot20}). A 19 de dezembro de 2026, a lei ainda não estava publicada no Diário da República: ' +
@@ -282,6 +296,13 @@ export const GUIA = {
       { p: 'No início, pagas imposto do selo de 10 % da renda de um mês: num quarto de 350 €, são 35 € ({verba 2 da ' +
         'Tabela Geral do Código do Imposto do Selo|tgis2}). O guia «{Comunicar o contrato|/guias/comunicar-o-contrato}» explica os passos no Portal ' +
         'das Finanças e os prazos.' },
+      // KAN-430 (2026-12-19): o selo do RSAA. O Código do Imposto do Selo isenta os contratos do Programa de Apoio ao
+      // Arrendamento, e o DL 97/2026 manda ler essa referência como feita ao RSAA; diz-se «se cumprir», porque o envio
+      // ao IHRU pode ser depois do selo
+      { p: 'Se o contrato do quarto cumprir o RSAA, que vês em {O IRS dos quartos|#irs}, não paga este selo: a lei ' +
+        'isenta os contratos do Programa de Apoio ao Arrendamento ({artigo 7.º, n.º 1, alínea y), do Código do Imposto ' +
+        'do Selo|cis7}), e manda ler essa referência como feita ao RSAA ({Decreto-Lei n.º 97/2026, artigo 14.º, alínea ' +
+        'a)|dl97a14}). Comunicas o contrato às Finanças na mesma.' },
       { grupo: 'Um inquilino estudante', blocos: [
         { p: 'Um estudante com até 25 anos, numa escola do sistema nacional de educação a mais de 50 km da residência ' +
           'permanente da família, abate no IRS ' +
@@ -301,7 +322,7 @@ export const GUIA = {
         'até 2,5 salários mínimos (2 300 € em 2026), pagam 10 % ({artigo 45.º-C do Estatuto dos Benefícios ' +
         'Fiscais|ebf45c}). Se a soma das rendas dos quartos da mesma casa passar desse valor, confirma com a AT. ' +
         'Também podes optar por englobar as rendas ({artigo 72.º, n.º 13|cirs72}). O guia «{Renda moderada e ' +
-        'RSAA|/guias/renda-moderada-e-rsaa}» explica quando se aplicam os 10 %. Declaram-se no Anexo F, como arrendamento habitacional ' +
+        'RSAA|/guias/renda-moderada-e-rsaa}» explica quando se aplicam os 10 % e a isenção do RSAA. Declaram-se no Anexo F, como arrendamento habitacional ' +
         '({instruções do Anexo F da AT|anexoF}).' },
       // KAN-354 (2026-12-19): a mesma nota do guia «Renda moderada e RSAA», com a data da verificação no DR
       { nota: 'Os 10 % podem acabar em 2027', texto: 'A 20 de novembro de 2026, a Assembleia da República aprovou, no ' +
@@ -310,6 +331,28 @@ export const GUIA = {
         'Orçamento não estava publicado no Diário da República. Até lá vale a lei em vigor, que dá os 10 % às rendas de ' +
         '2026 a 2029, e o texto aprovado não diz que a mudança conta para trás. Se decides agora a renda ou o contrato ' +
         'de um quarto para 2027, lê antes o guia «{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}».' },
+      // KAN-430 (2026-12-19): o quarto no RSAA, isento de IRS (DL 97/2026, anexo III, arts. 2.º a), 3.º n.º 1 b) e
+      // n.º 2 b), 4.º, 5.º n.º 2 e 6.º n.os 1 e 3), como no guia «Renda moderada e RSAA»
+      { grupo: 'Um quarto no arrendamento acessível (RSAA)', blocos: [
+        { p: 'Desde 1 de setembro de 2026, as rendas de um quarto ficam isentas de IRS se o contrato cumprir o Regime ' +
+          'Simplificado de Arrendamento Acessível, o RSAA ({Decreto-Lei n.º 97/2026, anexo III, artigos 2.º e 6.º, ' +
+          'n.º 1|dl97x3}; {Decreto-Lei n.º 97/2026, artigo 18.º, n.º 1, alínea c)|dl97a18}). Num quarto, o RSAA pede ' +
+          '({Decreto-Lei n.º 97/2026, anexo III, artigos 3.º a 6.º|dl97x3}):' },
+        { cond: [
+          'Um contrato para residência temporária, para um fim especial transitório, como os estudos, com o inquilino ' +
+            'com a residência fiscal noutro concelho.',
+          'Um quarto com acesso próprio à entrada da casa, a uma casa de banho completa e à cozinha, e com janela, ' +
+            'varanda ou marquise para o exterior.',
+          'Um contrato de pelo menos 3 meses.',
+          'A renda até ao limite do concelho para aquele quarto, uma parte do limite da casa pela área do quarto ' +
+            '({Portaria n.º 454/2026/1, artigo 2.º, n.º 2|portaria454a2}).',
+          'A cópia do contrato e o comprovativo da comunicação às Finanças enviados ao IHRU, na plataforma dele, até 15 ' +
+            'de janeiro do ano seguinte ao da celebração.',
+        ] },
+        { p: 'Esse contrato também não paga o imposto do selo ({artigo 7.º, n.º 1, alínea y), do Código do Imposto do ' +
+          'Selo|cis7}; {Decreto-Lei n.º 97/2026, artigo 14.º, alínea a)|dl97a14}). O guia «{Renda moderada e ' +
+          'RSAA|/guias/renda-moderada-e-rsaa}» explica o RSAA todo, com o limite de cada quarto.' },
+      ] },
       { grupo: 'O que abates às rendas', blocos: [
         { p: 'Abates os gastos de cada prédio ou parte de prédio que pagaste para obter as rendas, como as obras de ' +
           'conservação, o condomínio, o IMI e o imposto do selo. O mobiliário, os eletrodomésticos e os artigos de ' +
@@ -458,6 +501,7 @@ export const GUIA = {
     { id: 'dl160a3', nome: 'Diário da República, Decreto-Lei n.º 160/2006, artigos 3.º e 4.º: o conteúdo eventual e a omissão de elementos, versão consolidada', url: noArtigo(DL160, 'Artigo 3.º', 'Conteúdo eventual') },
     { id: 'dl160a5', nome: 'Diário da República, Decreto-Lei n.º 160/2006, artigo 5.º: a licença de utilização, versão consolidada', url: noArtigo(DL160, 'Artigo 5.º', 'Licença de utilização') },
     { id: 'nrau9', nome: 'Diário da República, Novo Regime do Arrendamento Urbano (Lei n.º 6/2006), artigo 9.º, versão consolidada', url: noArtigo(NRAU, 'Artigo 9.º', 'Forma da comunicação') },
+    { id: 'cis7', nome: 'Diário da República, Código do Imposto do Selo, artigo 7.º: as isenções, versão consolidada', url: noArtigo(CIS, 'Artigo 7.º', 'Outras isenções') },
     { id: 'cis60', nome: 'Diário da República, Código do Imposto do Selo, artigo 60.º, versão consolidada', url: noArtigo(CIS, 'Artigo 60.º', 'Contratos de arrendamento') },
     { id: 'tgis2', nome: 'Diário da República, Código do Imposto do Selo, Tabela Geral, verba 2, versão consolidada', url: CIS + '#:~:text=' + noFragmento('Arrendamento e subarrendamento, incluindo as alterações que envolvam aumento de renda') },
     { id: 'dl128a2', nome: 'Diário da República, Decreto-Lei n.º 128/2014, de 29 de agosto, artigo 2.º: a noção de alojamento local, versão consolidada', url: noArtigo(DL128, 'Artigo 2.º', 'Noção de estabelecimento de alojamento local') },
@@ -470,6 +514,10 @@ export const GUIA = {
     { id: 'ebf45c', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 45.º-C, versão consolidada', url: noArtigo(EBF, 'Artigo 45.º-C', 'Rendimentos prediais no âmbito do arrendamento para habitação') },
     // KAN-354 (2026-12-19): as votações de 20 de novembro, as mesmas do guia «Renda moderada e RSAA»
     { id: 'vot20', nome: 'Assembleia da República, resultado das votações do Plenário de 20 de novembro de 2026 no Orçamento do Estado para 2027', url: 'https://app.parlamento.pt/webutils/docs/doc.pdf?path=wbPreX3yj8FuE67BvKUN6UYawrMw5NYaeAicDLGydjBpx4IgYMOdJPR0%2b2xZik7OhTFQdCqiCDRUfr2r%2ftgE7XPs%2f%2beHgVOlWPzB1TvOW8BjWrlV1RvYRkAb89s%2f87ax32QwDrn3hM063UgQRMAyYf2udiVZFHEjSG6rP506HTDarwxg%2fNyvV5b3jUr8Rzqk4lbty3yiTB1JGN4k2HHXWyaRf28fyO28NW%2fZFOtvjD6%2bwYiffIS122U5eYW7c85Mr5ITV4ZERjM5pZIXsNaLNlcBnVT3ydsr%2f%2bDMHul374DeLt5GBUBDzYaLeN7ou7Ey9w4b7AlaSIiFqnPMZwx3yZxOMLibvqot50jNItpLB%2fwpcfA0jjox62nc4z4vUkWY4gdV%2fMQmEz7oLej5GRV5%2bQ%3d%3d&fich=Resultado+das+vota%c3%a7%c3%b5es+-+20-11-2026.pdf&Inline=true' },
+    { id: 'dl97x3', nome: 'Diário da República, Decreto-Lei n.º 97/2026, anexo III: o Regime Simplificado de Arrendamento Acessível, versão consolidada', url: noArtigo(DL97, 'Anexo III', 'Regime simplificado de arrendamento acessível') },
+    { id: 'dl97a14', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 14.º, versão consolidada', url: noArtigo(DL97, 'Artigo 14.º', 'Referências legais') },
+    { id: 'dl97a18', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 18.º, versão consolidada', url: noArtigo(DL97, 'Artigo 18.º', 'Produção de efeitos') },
+    { id: 'portaria454a2', nome: 'Diário da República, Portaria n.º 454/2026/1, artigo 2.º: as majorações e as partes de habitação', url: noArtigo(P454, 'Artigo 2.º', 'Limites máximos de renda por tipologia') },
     { id: 'cirs72', nome: 'Diário da República, Código do IRS, artigo 72.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 72.º', 'Taxas especiais') },
     // o título e a epígrafe do 78.º-D aparecem antes na redação antiga, no texto da Lei n.º 82-E/2014 que o DR mostra no topo:
     // o fragmento abre a alínea d) do n.º 1 em vigor, a do arrendamento do estudante deslocado
