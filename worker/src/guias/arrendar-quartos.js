@@ -324,8 +324,13 @@ export const GUIA = {
         '10 a 20 anos e 5 % a partir de 20 anos ({artigo 72.º, n.os 3 a 5|cirs72}), salvo num contrato celebrado desde 1 ' +
         'de janeiro de 2024 com a renda mais de 50 % acima do limite do concelho para a tipologia ({artigo 72.º, ' +
         'n.º 23|cirs72}). As rendas que recebes de 2026 a 2029 de um contrato só para habitação, com a renda mensal ' +
-        'até 2,5 salários mínimos (2 300 € em 2026), pagam 10 %, salvo se a duração do contrato der menos ({artigo ' +
-        '45.º-C, n.º 1, do Estatuto dos Benefícios Fiscais|ebf45c}). Se a soma das rendas dos quartos da mesma casa passar desse valor, confirma com a AT. ' +
+        'até 2 300 €, pagam 10 %, salvo se a duração do contrato der menos ({artigo 45.º-C, n.º 1, do Estatuto dos ' +
+        'Benefícios Fiscais|ebf45c}). Os 2 300 € são 2,5 vezes a retribuição mínima mensal prevista para 2026, de ' +
+        // KAN-352 (2026-12-19): o limite fica no salário mínimo de 2026, e só uma portaria o atualiza
+        '920 € ({Decreto-Lei n.º 97/2026, artigo 2.º, n.º 2, alínea a)|dl97a2}; {Decreto-Lei n.º 139/2025, artigo ' +
+        '3.º|dl139}): não sobem com o salário mínimo dos anos seguintes, mas uma portaria pode atualizá-los pelo ' +
+        'coeficiente de atualização das rendas ({Decreto-Lei n.º 97/2026, artigo 2.º, n.º 3|dl97a2}). ' +
+        'Se a soma das rendas dos quartos da mesma casa passar desse valor, confirma com a AT. ' +
         'Também podes optar por englobar as rendas ({artigo 72.º, n.º 13|cirs72}). O guia «{Renda moderada e ' +
         'RSAA|/guias/renda-moderada-e-rsaa}» explica quando se aplicam os 10 % e a isenção do RSAA. Declaram-se no Anexo F, como arrendamento habitacional ' +
         '({instruções do Anexo F da AT|anexoF}).' },
@@ -519,6 +524,8 @@ export const GUIA = {
     { id: 'ebf45c', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 45.º-C, versão consolidada', url: noArtigo(EBF, 'Artigo 45.º-C', 'Rendimentos prediais no âmbito do arrendamento para habitação') },
     // KAN-354 (2026-12-19): as votações de 20 de novembro, as mesmas do guia «Renda moderada e RSAA»
     { id: 'vot20', nome: 'Assembleia da República, resultado das votações do Plenário de 20 de novembro de 2026 no Orçamento do Estado para 2027', url: 'https://app.parlamento.pt/webutils/docs/doc.pdf?path=wbPreX3yj8FuE67BvKUN6UYawrMw5NYaeAicDLGydjBpx4IgYMOdJPR0%2b2xZik7OhTFQdCqiCDRUfr2r%2ftgE7XPs%2f%2beHgVOlWPzB1TvOW8BjWrlV1RvYRkAb89s%2f87ax32QwDrn3hM063UgQRMAyYf2udiVZFHEjSG6rP506HTDarwxg%2fNyvV5b3jUr8Rzqk4lbty3yiTB1JGN4k2HHXWyaRf28fyO28NW%2fZFOtvjD6%2bwYiffIS122U5eYW7c85Mr5ITV4ZERjM5pZIXsNaLNlcBnVT3ydsr%2f%2bDMHul374DeLt5GBUBDzYaLeN7ou7Ey9w4b7AlaSIiFqnPMZwx3yZxOMLibvqot50jNItpLB%2fwpcfA0jjox62nc4z4vUkWY4gdV%2fMQmEz7oLej5GRV5%2bQ%3d%3d&fich=Resultado+das+vota%c3%a7%c3%b5es+-+20-11-2026.pdf&Inline=true' },
+    { id: 'dl97a2', nome: 'Diário da República, Decreto-Lei n.º 97/2026, de 20 de maio, artigo 2.º, versão consolidada', url: noArtigo(DL97, 'Artigo 2.º', 'Âmbito de aplicação') },
+    { id: 'dl139', nome: 'Diário da República, Decreto-Lei n.º 139/2025, de 29 de dezembro', url: DR + 'detalhe/decreto-lei/139-2025-992879809' },
     { id: 'dl97x3', nome: 'Diário da República, Decreto-Lei n.º 97/2026, anexo III: o Regime Simplificado de Arrendamento Acessível, versão consolidada', url: noArtigo(DL97, 'Anexo III', 'Regime simplificado de arrendamento acessível') },
     { id: 'dl97a14', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 14.º, versão consolidada', url: noArtigo(DL97, 'Artigo 14.º', 'Referências legais') },
     { id: 'dl97a18', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 18.º, versão consolidada', url: noArtigo(DL97, 'Artigo 18.º', 'Produção de efeitos') },
