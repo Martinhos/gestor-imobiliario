@@ -930,7 +930,7 @@ var AVISOS = [
         itens: [
           'A Declaração começa pelo que se copia: os números, o que falta tratar e os quadros. A tua situação fiscal fica numa linha no fim, com «Mudar», e os prazos só aparecem quando há algum.',
           'Em «A tratar», alguns avisos resolvem-se no próprio sítio: «É só meu» no dos donos, «Marcar as N como emitidas» no dos recibos, e o do imposto do selo abre a despesa já preenchida.',
-          'A renovação feita desde outubro de 2023 de um contrato de 2019 a 2023 passa a 13 %, como a AT.',
+          'A renovação feita desde outubro de 2023 de um contrato de 2019 a 2023 passa a 13 %, como a AT. (Nota de 2026-12-19: para a AT, os 13 % são o caso de um contrato de 5 a 10 anos renovado pelo mesmo período (Ofício Circulado 20268/2024, ponto 8). As reduções contam-se como se a lei nova valesse desde o início, e um contrato de menos de 5 anos deixa de ter redução: renovado pela mesma duração, paga 25 %. A taxa de cada contrato está na ficha dele.)',
           'O limite dos 2 300 € das rendas a 10 % conta o que recebeste a dividir pelos meses do contrato no ano: pagar três meses de uma vez já não te faz perder os 10 %.',
           'Cada gasto vai ao contrato que estava em vigor quando o pagaste, e a renda recebida depois de venderes o imóvel já não se perde.',
           'O imposto estimado diz à vista que usa as taxas do continente e o que não estima. Num ano sem regras já não mostra um número.',
