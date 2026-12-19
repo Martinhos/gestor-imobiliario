@@ -7122,3 +7122,6 @@ continua a perguntar, porque pode ter entrado em dezembro (N146).
   (KAN-430, 353, 352, 351): um quarto de residência temporária que cumpra o RSAA não paga IRS nem selo (o selo pelo CIS
   art. 7.º n.º 1 y), lido como RSAA pelo DL 97/2026 art. 14.º a)), dito «se cumprir», porque o envio ao IHRU pode vir
   depois do selo; o alojamento local em quartos também é a hospedagem (DL 128/2014, art. 3.º n.º 4).
+- **As deduções à coleta que passam o imposto podem mudar a diferença entre englobar e não englobar** (KAN-350): só as
+  retenções e os pagamentos por conta se devolvem (CIRS art. 78.º n.º 3). O simulador diz «pode mudar», sem o sentido:
+  depende de as deduções abaterem ou não o imposto das taxas especiais, que a fonte não decide.

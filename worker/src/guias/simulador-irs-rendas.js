@@ -386,9 +386,10 @@ export const GUIA = semQuebrasNosNumeros({
         'O englobamento é a escolha que é tua ({artigo 72.º, n.º 13, do Código do IRS|cirs72}). O valor dele é quanto o ' +
           'teu IRS sobe por causa das rendas: o imposto dos salários e das pensões com as rendas, menos o mesmo imposto sem ' +
           'elas.',
+        // KAN-350 (2026-12-19): as exceções são duas (CIRS art. 78.º, n.os 3 e 7), e estão em «O que a estimativa deixa de fora»
         'O que compensa compara as duas: a opção que dá menos IRS das rendas. As deduções à coleta, como as despesas de ' +
-          'saúde, contam nas duas e não mudam a diferença, com uma exceção que está em {O que a estimativa deixa de ' +
-          'fora|#fora}.',
+          'saúde, contam nas duas e, em regra, não mudam a diferença, salvo nos casos que estão em {O que a estimativa ' +
+          'deixa de fora|#fora}.',
         'O RSAA não é uma escolha: isenta as rendas de um contrato que cumpra as condições dele. O simulador só diz se o ' +
           'teu contrato pode entrar nele.',
       ] },
@@ -525,6 +526,10 @@ export const GUIA = semQuebrasNosNumeros({
         'As deduções à coleta (os filhos, a saúde, a educação, as despesas gerais) não entram; contam nas duas opções, mas ' +
           'o teto de algumas delas desce quando o rendimento coletável sobe, e o englobamento pode baixá-lo ({artigo 78.º, ' +
           'n.º 7, do Código do IRS|cirs78}).',
+        // KAN-350 (2026-12-19): sem o sentido da mudança nem números, que dependem do que as deduções abatem
+        'As deduções à coleta só abatem até ao imposto, e o que passa perde-se: só as retenções na fonte e os ' +
+          'pagamentos por conta que passam o imposto se devolvem ({artigo 78.º, n.º 3, do Código do IRS|cirs78}). Se ' +
+          'as tuas deduções passarem o imposto de uma das opções, a diferença entre as duas pode mudar.',
         'O mínimo de existência não entra. Conta todos os rendimentos brutos de cada pessoa, com o resultado das rendas, ' +
           'e, se a maior parte vier de salários ou pensões, pode baixar bem o imposto até perto de ' + TETO_MINIMO_TEXTO +
           ' no ano ({artigo 70.º|cirs70}).',

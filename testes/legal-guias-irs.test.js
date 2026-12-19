@@ -295,3 +295,18 @@ describe('KAN-351: a fronteira com o alojamento local também tem a hospedagem',
     assert.match(t, /só nas modalidades moradia e apartamento, não nos quartos nem na hospedagem \(\{artigo 28\.º, n\.º 14, do Código do IRS\|cirs28\}\)/);
   });
 });
+
+describe('KAN-350: as deduções à coleta que passam o imposto perdem-se, e a diferença pode mudar', () => {
+  const t = () => texto(SIM.partes);
+
+  test('«Como se lê o resultado» já não diz «com uma exceção»', () => {
+    assert.doesNotMatch(t(), /não mudam a diferença, com uma exceção/);
+    assert.match(t(), /em regra, não mudam a diferença, salvo nos casos que estão em \{O que a estimativa deixa de fora\|#fora\}/);
+  });
+
+  test('«O que a estimativa deixa de fora» tem o segundo caso, com o n.º 3, e sem dizer para que lado', () => {
+    assert.match(t(), /As deduções à coleta só abatem até ao imposto, e o que passa perde-se[^]*\{artigo 78\.º, n\.º 3, do Código do IRS\|cirs78\}/);
+    assert.match(t(), /Se as tuas deduções passarem o imposto de uma das opções, a diferença entre as duas pode mudar\./);
+    assert.doesNotMatch(t(), /500,50|diferença entre as opções fica mais pequena/);
+  });
+});
