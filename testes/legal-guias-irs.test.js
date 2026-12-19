@@ -266,3 +266,15 @@ describe('KAN-353: os quartos com as taxas mais baixas dos contratos longos', ()
     assert.match(irs, /pagam 10 %, salvo se a duração do contrato der menos \(\{artigo 45\.º-C, n\.º 1/);
   });
 });
+
+describe('KAN-352: o limite dos 10 % é o do salário mínimo previsto para 2026', () => {
+  test('o guia dos quartos já não diz «2,5 salários mínimos», e diz de onde vêm os 2 300 €', () => {
+    const t = texto(QUARTOS);
+    assert.doesNotMatch(t, /2,5 salários mínimos/);
+    assert.match(t, /Os 2 300 € são 2,5 vezes a retribuição mínima mensal prevista para 2026, de 920 €/);
+    assert.match(t, /\{Decreto-Lei n\.º 97\/2026, artigo 2\.º, n\.º 2, alínea a\)\|dl97a2\}; \{Decreto-Lei n\.º 139\/2025, artigo 3\.º\|dl139\}/);
+    assert.match(t, /não sobem com o salário mínimo dos anos seguintes, mas uma portaria pode atualizá-los/);
+    assert.match(fonte(QUARTOS, 'dl97a2').url, /^https:\/\/diariodarepublica\.pt\/dr\//);
+    assert.match(fonte(QUARTOS, 'dl139').url, /^https:\/\/diariodarepublica\.pt\/dr\/detalhe\/decreto-lei\/139-2025/);
+  });
+});
