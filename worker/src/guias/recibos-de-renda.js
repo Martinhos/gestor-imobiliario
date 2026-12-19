@@ -90,7 +90,7 @@ export const GUIA = {
   paraQuem: 'Senhorios que recebem rendas em Portugal e as declaram no IRS como rendimentos prediais, a categoria F ' +
     '({artigo 8.º do Código do IRS|cirs8}). Não trata das rendas tributadas como atividade, na categoria B.',
   publicado: '2026-12-03',
-  revisto: '2026-12-03',
+  revisto: '2026-12-19',
   intro: 'Quem recebe rendas passa um recibo de cada pagamento, no modelo oficial, ou, em certos casos de dispensa, ' +
     'entrega uma declaração anual das rendas ({artigo 115.º, n.º 5, do Código do IRS|cirs115}). Aqui vês quem passa, como se ' +
     'emite, quando leva retenção, quem está dispensado, o que muda entre comproprietários e numa herança, e o que fazer ' +
@@ -432,7 +432,7 @@ export const GUIA = {
     { id: 'fontes', titulo: 'As fontes oficiais', blocos: [{ fontes: true }] },
   ],
   aviso: { titulo: 'O que este guia é', paragrafos: [
-    'Este guia diz o que a lei e a AT dizem a 3 de dezembro de 2026, com a fonte de cada regra. Não é aconselhamento: ' +
+    'Este guia diz o que a lei e a AT dizem a 19 de dezembro de 2026, com a fonte de cada regra. Não é aconselhamento: ' +
       'não conhece o teu contrato. Num caso de fronteira, como uma herança ou uma dispensa duvidosa, confirma com a AT, ' +
       'com um advogado ou com um solicitador.',
     'O Rendorium não emite recibos nem comunica nada à AT: o recibo eletrónico e o Modelo 44 são teus, no Portal das ' +
