@@ -21,8 +21,19 @@
    quadro 5, quadro 10) são os dele; quando sair a portaria do próximo ano
    (nos últimos anos saiu entre fevereiro e março do ano da entrega),
    confirma-se tudo e muda-se o `modelo` para oficial.
-   O OE 2027 (Proposta de Lei 110/XVII, entregue a 2026-10-08) não mexe na
-   categoria F.
+   O OE 2027 (Proposta de Lei 110/XVII, entregue a 2026-10-08): a proposta
+   do Governo não mexia na categoria F, mas a Assembleia da República aprovou
+   a 20 de novembro de 2026 o art. 63.º-A (proposta de alteração 2090C), cujo
+   n.º 2 revoga o art. 45.º-C do EBF (os 10 %) e a alínea f) do n.º 1 do art.
+   101.º do CIRS (a retenção de 10 %), e o Orçamento passou na votação final
+   global a 24 de novembro. Revogação aprovada, por publicar (KAN-366): a
+   2026-12-19 a lei não está no Diário da República, e até lá o art. 45.º-C
+   vale para as rendas de 2026 a 2029. O texto aprovado não diz desde quando
+   conta. Nos anos sem versão (2027), a Declaração avisa que os 10 % dependem
+   dele (`rendaModerada.emprestada`); as regras de 2027, com a taxa que a lei
+   der, são do KAN-206. Fontes: os resultados das votações do Plenário de 20
+   e de 24 de novembro de 2026 (app.parlamento.pt, os mesmos do guia
+   worker/src/guias/renda-moderada-e-rsaa.js, vot20 e vot24).
 
    Fontes (consultadas a 2026-10-08): DL 97/2026 (DR 1.ª série n.º 97,
    2026-05-20), arts. 2.º, 3.º, 9.º, 14.º, 15.º, 17.º e 18.º e o anexo III;
@@ -83,7 +94,10 @@ registarAnoIrs({
       {desde:'2023-10-07',escaloes:[{meses:240,taxa:5,n:5},{meses:120,taxa:10,n:4},{meses:60,taxa:15,n:3,porRenovacao:2,minimo:5}]},
       {desde:'2019-01-01',ate:'2023-10-06',escaloes:[{meses:240,taxa:10,n:5},{meses:120,taxa:14,n:4},{meses:60,taxa:23,n:3,porRenovacao:5,minimo:14},{meses:24,taxa:26,n:2,porRenovacao:2,minimo:14}]}],
     /* EBF art. 45.º-C: 10 % até aos rendimentos de 2029, renda até 2 300 €/mês */
-    rendaModerada:{taxa:10,limiteMensal:2300,ate:2029},
+    rendaModerada:{taxa:10,limiteMensal:2300,ate:2029,
+      /* o aviso da Declaração num ano que empresta esta versão (KAN-366): a
+         revogação dos 10 % foi aprovada no OE 2027 e está por publicar */
+      emprestada:'A taxa de 10 % das rendas moderadas, que estas contas usam, depende do Orçamento do Estado para 2027: a Assembleia da República aprovou a revogação dela (a votação final global foi a 24 de novembro de 2026), e a lei ainda não está publicada. Se sair como foi votada, essas rendas voltam à taxa base (25 %) ou à da duração, e o imposto estimado aqui fica abaixo do real.'},
     /* CIRS art. 72.º n.º 23 e n.º 24, como em 2025 (os comentários e os pontos
        INCERTOS estão no irs-2025.js). A portaria dos limites do n.º 23 muda a
        meio do ano: até 31 de agosto de 2026 a 176/2019; desde 1 de setembro

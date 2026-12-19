@@ -22,7 +22,8 @@
      datas em que o contrato (ou a renovação) começou e os escalões
      {meses, taxa, n, porRenovacao, minimo}, em que n é o número do art. 72.º
      do escalão (o que o quadro 10 pede no «Regime fiscal»); rendaModerada —
-     {taxa, limiteMensal, ate} ou null; limiteRendaAlta — o n.º 23 do art.
+     {taxa, limiteMensal, ate, emprestada} ou null (emprestada, opcional: o
+     aviso da Declaração num ano sem versão que empresta esta); limiteRendaAlta — o n.º 23 do art.
      72.º, {desde, percentagem, portaria:[{desde, ate, portaria, valoresDa,
      texto}]}: em cada intervalo de datas (ate '' = sem fim) a portaria em
      vigor e a portaria de onde vêm os valores da tabela, com a frase que se
