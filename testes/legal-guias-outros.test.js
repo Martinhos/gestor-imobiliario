@@ -204,3 +204,19 @@ describe('KAN-358: a proteção dos 65 anos na denúncia para habitação acaba 
     assert.doesNotMatch(c, /aviso de cinco anos[^"]*filho ou enteado[^"]*alínea c\)/);
   });
 });
+
+describe('KAN-359: a comunicação sem um senhorio ou sem um dos cônjuges não produz efeitos', () => {
+  const RES = () => texto(ATR.partes);
+
+  test('já não diz que a comunicação só não vale contra quem faltou', () => {
+    assert.doesNotMatch(RES(), /a comunicação não vale contra ele/);
+  });
+
+  test('diz a consequência só onde a lei a escreve, a dúvida dos inquilinos, e o prazo para repetir', () => {
+    const t = RES();
+    assert.match(t, /Se falta a assinatura de um senhorio, ou a comunicação a um dos cônjuges, a lei diz que a comunicação não produz efeitos \(\{artigo 11\.º, n\.º 1\|nrau11\}; \{artigo 12\.º, n\.º 1\|nrau12\}\)/);
+    assert.match(t, /Se falta um dos inquilinos, a lei não diz o efeito: o seguro é não contares com ela/);
+    assert.match(t, /repete-a como deve ser, dentro do prazo para resolver \(\{artigo 1085\.º, n\.º 2, do Código Civil\|cc1085\}\)/);
+    assert.doesNotMatch(t, /inquilinos[^"]{0,80}ineficaz/, 'dos inquilinos a lei não escreve a sanção');
+  });
+});
