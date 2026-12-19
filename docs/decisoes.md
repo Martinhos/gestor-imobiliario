@@ -7148,3 +7148,7 @@ mesmas funções que a apresentação do Dinheiro.
   branco, conta do início, como antes.
 - **2026-12-19 · Caução (KAN-442).** É um aviso e não bloqueia a gravação, porque a lei não diz o que a app faz a um
   contrato já assinado. Só vale desde 2023-01-01 (Lei n.º 24-D/2022).
+- **2026-12-19 · Correções do verificador.** A hnp de 2006 a 2012 não se renova; as frases da hnp ficam condicionais
+  ao motivo escrito; o 1056.º depois do termo; «salvo cláusula» nos cinco anos e na última atualização; as antecipadas
+  sem o 1075.º. O nh de antes de 2019 (CT_LEI_13_2019) fica para o Martinho rever, com a jurisprudência no relatório
+  da folha 2.1.

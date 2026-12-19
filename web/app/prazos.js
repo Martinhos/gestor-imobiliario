@@ -44,6 +44,10 @@
    contrato.js:CT_LEI_13_2019 (a decisão de 2026-12-07), aqui porque os prazos
    são da base e não podem depender do serviço dos Contratos. */
 const PZ_LEI_13_2019='2019-02-13';
+/* A entrada em vigor do NRAU (Lei n.º 6/2006, a 27/06/2006) e da Lei
+   n.º 31/2012 (a 12/11/2012): as redações do art. 1096.º do CC pelas quais se
+   lê a habitação não permanente de antes de 2019 (pzRenovaSe). */
+const PZ_NRAU_2006='2006-06-27',PZ_LEI_31_2012='2012-11-12';
 
 /* As isenções do contrato (fisco.isencao, irs-AAAA.js) que o isentam também
    do imposto do selo: o Programa de Apoio ao Arrendamento (CIS art. 7.º n.º 1
@@ -237,11 +241,18 @@ function pzOposicao(c){
      tira a renovação automática aos contratos do art. 1095.º n.º 3, na
      redação da Lei n.º 13/2019); o resto sim (art. 1096.º n.º 1, e o não
      habitacional pelo art. 1110.º n.º 3).
-   INCERTO (Para depois): a habitação não permanente celebrada antes de
-   13/02/2019 (PZ_LEI_13_2019) conta como renovável, como a app fazia — na
-   redação da Lei n.º 31/2012 o n.º 2 só tirava a renovação automática aos
-   contratos «por prazo não superior a 30 dias», e a Lei n.º 13/2019 não tem
-   norma transitória para o art. 1096.º. O DHD fica como estava (renovável):
+   A habitação não permanente de antes de 13/02/2019 (PZ_LEI_13_2019), pela
+   celebração:
+   - de 27/06/2006 a 11/11/2012 (PZ_NRAU_2006, PZ_LEI_31_2012): não — a
+     redação de 2006 do n.º 1 (Lei n.º 6/2006) já a excluía da renovação, e
+     a de 2019 também; as duas leituras do INCERTO dão o mesmo;
+   - INCERTO (Para depois), de 12/11/2012 a 12/02/2019: conta como renovável,
+     como a app fazia — na redação da Lei n.º 31/2012 o n.º 2 só tirava a
+     renovação automática aos contratos «por prazo não superior a 30 dias», e
+     a Lei n.º 13/2019 não tem norma transitória para o art. 1096.º;
+   - antes de 27/06/2006 (o RAU): renovável, como a app fazia (as normas
+     transitórias do NRAU não foram lidas aqui).
+   O DHD fica como estava (renovável):
    não é um arrendamento do art. 1095.º n.º 3, e a renovação dele não se
    decide aqui. É a lei portuguesa: num imóvel fora de Portugal quem pergunta
    trata dele à parte (PZ_LEI_DO_PAIS).
@@ -255,7 +266,8 @@ function pzRenovaSe(c){
   if(F.renovavel===true)return true;
   if(F.finalidade==='hnp'){
     const cel=pzCelebracao(c);
-    return !!cel&&cel<PZ_LEI_13_2019;
+    if(!cel||cel>=PZ_LEI_13_2019)return false;
+    return cel>=PZ_LEI_31_2012||cel<PZ_NRAU_2006;
   }
   return true;
 }

@@ -6,9 +6,11 @@
 // renovação mínima respondem com ela: sem oposição a avisar, o fim diz que o
 // contrato acaba e, passado o termo, pede a renovação combinada ou o fim.
 // Ficam como estavam a habitação permanente, a habitação não permanente com
-// a renovação estipulada e a celebrada antes de 13 de fevereiro de 2019 (a
-// redação da Lei n.º 31/2012 só tirava a renovação aos contratos até 30 dias:
-// um ponto por decidir, que a app deixa como era).
+// a renovação estipulada, a celebrada de 12/11/2012 a 12/02/2019 (a redação
+// da Lei n.º 31/2012 só tirava a renovação aos contratos até 30 dias: um
+// ponto por decidir, que a app deixa como era) e a de antes de 27/06/2006 (o
+// RAU). A de 27/06/2006 a 11/11/2012 não se renova: a redação de 2006 do
+// art. 1096.º n.º 1 (Lei n.º 6/2006) já a excluía (correção do verificador).
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -48,9 +50,23 @@ describe('KAN-443 · a pergunta «renova-se?» (prazos.js:pzRenovaSe)', () => {
     }
   });
 
-  test('a habitação não permanente celebrada antes de 13/02/2019 fica como era (renovável)', () => {
+  test('a habitação não permanente celebrada de 12/11/2012 a 12/02/2019 fica como era (renovável, INCERTO)', () => {
     const r = noDia('2026-10-20', { start: '2018-01-01', end: '2026-12-31' }, { finalidade: 'hnp', celebracao: '2017-12-20' });
     assert.equal(r.app.pzRenovaSe(r.c), true);
+    for (const cel of ['2012-11-12', '2019-02-12']) {
+      const s = noDia('2026-10-20', { start: cel, end: '2026-12-31' }, { finalidade: 'hnp', celebracao: cel });
+      assert.equal(s.app.pzRenovaSe(s.c), true, cel);
+    }
+  });
+
+  test('correção do verificador: a habitação não permanente de 27/06/2006 a 11/11/2012 não se renova (Lei n.º 6/2006, art. 1096.º n.º 1); a do RAU fica como era', () => {
+    for (const cel of ['2006-06-27', '2010-05-01', '2012-11-11']) {
+      const r = noDia('2026-10-20', { start: cel, end: '2026-12-31' }, { finalidade: 'hnp', celebracao: cel });
+      assert.equal(r.app.pzRenovaSe(r.c), false, cel);
+      assert.equal(tipo(r.pz, 'oposicao'), undefined, cel + ': sem oposição a avisar');
+    }
+    const rau = noDia('2026-10-20', { start: '2005-01-01', end: '2026-12-31' }, { finalidade: 'hnp', celebracao: '2006-06-26' });
+    assert.equal(rau.app.pzRenovaSe(rau.c), true, 'antes de 27/06/2006 (o RAU) fica como era');
   });
 
   test('a renovação mínima responde com a mesma pergunta', () => {
