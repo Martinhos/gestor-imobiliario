@@ -7168,3 +7168,5 @@ mesmas funções que a apresentação do Dinheiro.
   pessoa sai do ticket_users. As contas de teste do dev ficam com os pedidos;
   os qa_tickets e o audit_log não mudam (acesso.js:apagarPedidosDaConta,
   KAN-439).
+- As cópias de segurança: a Política diz 14 dias e 12 meses, e a mensal
+  passa a contar meses do calendário (salvaguarda.js:aPodar, KAN-437).

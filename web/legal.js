@@ -325,8 +325,10 @@
       'nossas respostas, e a identidade fica anonimizada como “[deleted]”, para as referências nos dados de outros ' +
       'utilizadores continuarem legíveis. Os erros técnicos que a app nos comunicou ficam, já sem ligação à tua ' +
       'conta, porque podem ter acontecido também a outras pessoas.',
-      'As cópias de segurança podem manter os dados por mais algum tempo até serem substituídas no ciclo ' +
-      'normal de rotação.',
+      'As cópias de segurança da base de dados guardam o que lá estava no dia em que foram feitas: as diárias ' +
+      'ficam <b>14 dias</b> e a do dia 1 de cada mês fica <b>12 meses</b>. Depois de apagares a conta, os teus dados ' +
+      'podem por isso continuar nessas cópias, sem serem usados, até 12 meses, e saem quando sai a última cópia que ' +
+      'os tem.',
       'Os registos de segurança, como o endereço IP ou a conta de quem atinge um limite de tentativas, apagam-se ' +
       '<b>90 dias</b> depois da última tentativa. Os contadores das tentativas apagam-se até uma hora depois de acabar ' +
       'a janela de cada limite.',
