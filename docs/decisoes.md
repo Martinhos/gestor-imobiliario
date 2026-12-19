@@ -7259,3 +7259,12 @@ mesmas funções que a apresentação do Dinheiro.
 - **KAN-366 · `taxas.rendaModerada.emprestada`.** É o aviso da Declaração num ano sem versão que empresta
   esta, e só aparece com rendas a 10 %. Quando o KAN-206 criar as regras de 2027, a versão desse ano é exata e o
   aviso cala-se sozinho.
+- **KAN-431, KAN-356, KAN-357 · uma Novidade antiga errada leva uma nota, e não se reescreve.** A regra do
+  topo do decisoes.md é «Uma entrada não se reescreve quando deixa de ser verdade: acrescenta-se uma nota com a
+  data». Junta-se a «as Novidades antigas ficam como foram escritas» (KAN-153). Por isso a frase antiga fica, e
+  no fim do mesmo item vai «(Nota de 2026-12-19: superada na versão N. …)», com a regra que vale. Quando nenhuma
+  versão a corrigiu, vai só «(Nota de 2026-12-19: …)». Escolhi isto e não marcar «superada» no vNovidades, por
+  três razões. Os itens são texto (web/cloud/novidades.js escapa cada um num `<li>`). O vNovidades não é do OWNS
+  da folha. E uma nota dentro do item lê-se igual no ecrã, no service worker e em qualquer cópia, sem mecanismo
+  novo. Se um dia se quiser o selo «superada» à parte, a nota já tem o formato para ser lida por um regex
+  (`/\(Nota de \d{4}-\d{2}-\d{2}: superada na versão (\d+)/`).

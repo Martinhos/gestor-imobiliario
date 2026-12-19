@@ -2084,7 +2084,7 @@ var AVISOS = [
         itens: [
           'Renova um contrato pelo «Renovar…» da ficha e a renovação fica guardada, com o fim novo; mudar a data de fim no formulário pergunta se é uma renovação ou uma correção.',
           'Marca na ficha a comunicação de fevereiro como feita, e o aviso desse ano desaparece.',
-          'Indica a isenção do contrato (PAA, RSAA, programas municipais) e, nos contratos desde 2024, se a renda passa o limite do concelho ou é mais baixa do que a do contrato anterior — a taxa estimada acompanha.',
+          'Indica a isenção do contrato (PAA, RSAA, programas municipais) e, nos contratos desde 2024, se a renda passa o limite do concelho ou é mais baixa do que a do contrato anterior — a taxa estimada acompanha. (Nota de 2026-12-19: superada na versão 77. O limite do concelho conta nos contratos desde 2024; a renda mais baixa do que a do contrato anterior conta nos contratos desde 7 de outubro de 2023.)',
           'Com o RSAA, a app lembra o envio ao IHRU até 15 de janeiro; com a dispensa dos recibos eletrónicos, lembra o Modelo 44.',
         ],
       },
@@ -2353,7 +2353,7 @@ var AVISOS = [
         itens: [
           'Um contrato por indicar lembra o Modelo 2 até ao fim do mês seguinte ao início — e diz como calar o aviso: marca-o como declarado, ou como não declarado, na ficha.',
           'Um contrato declarado que terminou lembra a cessação, até ao fim do mês seguinte ao fim.',
-          'As rendas dos últimos três meses sem recibo eletrónico avisam até ao fim do mês seguinte, e abrem o movimento para o marcares.',
+          'As rendas dos últimos três meses sem recibo eletrónico avisam até ao fim do mês seguinte, e abrem o movimento para o marcares. (Nota de 2026-12-19: superada na versão 78. O recibo eletrónico emite-se no dia em que recebes a renda; o aviso é só o lembrete.)',
           'De 1 de abril a 30 de junho, o aviso do IRS leva-te à página Declaração com o Anexo F do ano anterior.',
           'Nos contratos declarados com taxa reduzida, o 15 de fevereiro avisa a tempo de comunicar a duração e as renovações. Sem isso perde-se a redução.',
         ],
@@ -2656,7 +2656,7 @@ var AVISOS = [
         titulo: 'A vista geral ganha o cartão «Prazos»',
         afeta: ['contratos', 'imoveis', 'creditos'],
         itens: [
-          'O fim de cada contrato avisa com antecedência — incluindo a janela legal de oposição à renovação (120 dias), enquanto ainda vais a tempo.',
+          'O fim de cada contrato avisa com antecedência — incluindo a janela legal de oposição à renovação (120 dias), enquanto ainda vais a tempo. (Nota de 2026-12-19: superada na versão 78. A antecedência da oposição é a do prazo do contrato ou da renovação: 240 dias se for de seis anos ou mais, 120 de um a seis anos, 60 de seis meses a um ano, e um terço do prazo abaixo disso.)',
           'O aumento anual da renda avisa a tempo de o comunicar ao inquilino com os 30 dias de pré-aviso.',
           'A validade do cartão de cidadão de inquilinos e proprietários, e o certificado energético de cada imóvel, avisam antes de caducarem.',
           'Nos créditos mistos, o fim da fase de taxa fixa avisa com 90 dias — o momento certo para comparar propostas.',
