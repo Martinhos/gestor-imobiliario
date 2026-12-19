@@ -37,6 +37,7 @@ describe('os 10 % num ano emprestado', () => {
     assert.ok(a, 'o aviso dos 10 %');
     assert.match(a.texto, /votação final global foi a 24 de novembro de 2026/);
     assert.match(a.texto, /voltam à taxa base \(25 %\) ou à da duração/);
+    assert.match(a.texto, /A mesma norma acaba com a retenção na fonte a 10 % destas rendas \(CIRS art\. 101\.º n\.º 1 f\)\)\.$/);
   });
   test('nas rendas de 2026, com a versão própria, não avisa', () => {
     assert.ok(!resumo(2026).avisos.some(x => AVISO.test(x.texto)));
