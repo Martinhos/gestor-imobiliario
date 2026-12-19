@@ -58,13 +58,17 @@ describe('os documentos legais', () => {
     });
   });
 
-  test('a Política diz quando o texto mudou sem pedir nova aceitação, e o que mudou; os Termos não', () => {
+  /* A versão de 19/12/2026 pediu nova aceitação (a conservação mudou,
+     KAN-338): a «Última alteração» de 17/12/2026 sai com ela, e volta só
+     quando o texto mudar outra vez sem nova versão (a ALTERADA depois da
+     VERSION). O que muda vai no ecrã da aceitação (L.muda). */
+  test('com a versão nova, a Política mostra só o «Em vigor desde»; a lista do que muda vai no ecrã dos termos', () => {
     const texto = L.privacidade.replace(/<[^>]+>/g, ' ');
-    const m = /Em vigor desde (\d{2})\/(\d{2})\/(\d{4})\. Última alteração: (\d{2})\/(\d{2})\/(\d{4})\./.exec(texto);
-    assert.ok(m, 'as duas datas, a da versão e a da última alteração');
-    assert.ok(m[6] + m[5] + m[4] > m[3] + m[2] + m[1], 'a alteração é depois da versão');
-    assert.match(texto, /Última alteração: [^.]+\.\s+Dizemos durante quanto tempo ficam os registos de segurança e as cópias de segurança, que os pedidos de ajuda saem com a conta, o que leva a cópia dos teus dados e que a página só fala com a Google quando tocas em «Continuar com o Google» \(pontos 4, 5, 7, 8, 11 e 15\)\./);
+    assert.match(texto, /^\s*Em vigor desde 19\/12\/2026\.\s+Esta política explica/);
+    assert.doesNotMatch(texto, /Última alteração: \d/, 'sem a linha da alteração (o ponto 15 explica-a, sem data)');
     assert.doesNotMatch(L.termos, /Última alteração/);
+    assert.ok(Array.isArray(L.muda) && L.muda.length >= 3, 'o que muda nesta versão');
+    assert.match(L.muda.join(' '), /90 dias[\s\S]*12 meses[\s\S]*pedidos de ajuda[\s\S]*Continuar com o Google/);
   });
 });
 

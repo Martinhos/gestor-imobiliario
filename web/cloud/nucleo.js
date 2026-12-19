@@ -550,6 +550,12 @@ function api(method, path, data, opcoes) {
         if (r.status === 403 && j.erro === 'email_por_confirmar' && CW.user && typeof emailPorConfirmar === 'function') {
           try { emailPorConfirmar(); } catch (x) {}
         }
+        /* os Termos em vigor por aceitar: o servidor só deixa ler e o
+           essencial (worker/src/api.js:portaoDosTermos, KAN-338), e a app
+           abre o ecrã deles (cloud/ajuda.js:showTermsGate) */
+        if (r.status === 403 && j.erro === 'termos_por_aceitar' && CW.user && typeof showTermsGate === 'function') {
+          try { showTermsGate(); } catch (x) {}
+        }
         throw e;
       }
       if (!opcoes.comSelo) return j;
@@ -1449,8 +1455,9 @@ function pushNow() {
         setSyncBadge('pend', porEnviar(ops));
         /* o email por confirmar diz-se no ecrã dele (cloud/entrada.js); em
            aviso aparecia por cima da janela do «Pedir ajuda». A versão abaixo
-           da mínima (426) também: o ecrã de atualizar já está por cima */
-        if (e.erro !== 'email_por_confirmar' && e.status !== 426) avisoDoServidor(e.message);
+           da mínima (426) também: o ecrã de atualizar já está por cima, e os
+           termos por aceitar também (o ecrã deles está por cima) */
+        if (e.erro !== 'email_por_confirmar' && e.erro !== 'termos_por_aceitar' && e.status !== 426) avisoDoServidor(e.message);
       } else {
         caiuALigacao();   // sem rede, ou sem resposta a tempo
       }

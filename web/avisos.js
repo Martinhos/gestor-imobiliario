@@ -45,6 +45,7 @@ var AVISOS = [
           'A Política explica as datas do início: a da versão e a da última alteração.',
           'Os Termos deixam de indicar a plataforma europeia de litígios em linha, que acabou.',
           'No browser, a página de entrada só fala com a Google quando tocas em «Continuar com o Google».',
+          'Os Termos e a Política foram atualizados: na próxima vez que abrires a app, vês o que muda e aceitas a versão nova.',
         ],
       },
     ],

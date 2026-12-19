@@ -1134,3 +1134,9 @@ O testes/legal-privacidade-datas.test.js falha quando o texto muda: sobe a
 ALTERADA (só a Política, sem nova aceitação) ou a VERSION (os dois lados,
 web/legal.js e worker/src/lib/http.js) e junta a linha ao REGISTO com o
 resumo que o teste mostra. Subir a VERSION troca também a lista MUDA.
+### O portão dos Termos (api.js:portaoDosTermos)
+Uma rota nova que alguém sem os Termos aceites tem de poder usar (apagar,
+exportar, retirar um consentimento) vai para PASSA_SEM_TERMOS; senão fica
+atrás do 403 «termos_por_aceitar». As leituras (GET/HEAD) passam sempre.
+Um teste que escreva um utilizador direto na base sem terms_version leva
+o 403 nas escritas: use testes/lib/api.js:conta, que já põe a versão.

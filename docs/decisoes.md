@@ -7182,3 +7182,12 @@ mesmas funções que a apresentação do Dinheiro.
   data (KAN-340).
 - No browser, o SDK da Google só se carrega ao tocar em «Continuar com o
   Google» (entrada.js:CW.entrarComGoogleNoBrowser, KAN-436).
+- O servidor exige os Termos (api.js:portaoDosTermos, KAN-338): sem a versão
+  em vigor aceite, qualquer escrita fora de PASSA_SEM_TERMOS dá 403
+  { erro: 'termos_por_aceitar' }. Ler passa sempre (a cópia, os artigos 15.º
+  e 20.º do RGPD). Passa também aceitar ou recusar, apagar a conta, pedir
+  ajuda e responder à autorização, proteger a conta, reenviar a confirmação
+  do email e retirar o rasto e as notificações (artigo 7.º, n.º 3).
+- TERMS_VERSION = VERSION = 2026-12-19: pede nova aceitação, porque mudou a
+  conservação. A data é a do dia da mudança no dev; se o promove for noutro
+  dia, passa a ser o dia do promove (a regra da ALTERADA, aplicada à VERSION).

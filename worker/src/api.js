@@ -19,7 +19,7 @@
 
 import { getSessionUser, tokensDoPedido } from './auth.js';
 import { foraDaLeitura } from './lib/sessao-leitura.js';
-import { json, err, body, CATEGORIAS } from './lib/http.js';
+import { json, err, body, CATEGORIAS, TERMS_VERSION } from './lib/http.js';
 import { recordReport } from './lib/relatos.js';
 import { largarAparelhosDaSessao } from './lib/push.js';
 
@@ -107,6 +107,52 @@ async function portaoDoEmail(c) {
   }, 403);
 }
 
+/* O que uma conta sem os Termos em vigor aceites ainda pode mudar (KAN-338):
+   aceitá-los ou recusá-los (e apagar a conta), apagar a conta, pedir ajuda
+   (e responder no pedido à equipa que pede para ver a conta, ou remover essa
+   autorização), proteger a conta (terminar as outras sessões, mudar a
+   palavra-passe), reenviar a confirmação do email, retirar os consentimentos
+   (o rasto, as notificações no telemóvel: retirar um consentimento não
+   depende de aceitar nada, RGPD, artigo 7.º, n.º 3) e, no dev, trocar de
+   conta de teste. Sair é
+   do rotasAuth, antes da sessão. Ler (GET e HEAD) passa sempre: é o que deixa
+   a app mostrar o ecrã dos termos e guardar a cópia dos dados antes de
+   decidir (ajuda.js:copiaNosTermos lê o estado, nucleo.js:pullNow), e o
+   acesso e a portabilidade dos próprios dados não dependem de aceitar nada
+   (RGPD, artigos 15.º e 20.º). Chaves 'MÉTODO caminho'; /api/teste/ e a
+   autorização de cada pedido vão por prefixo. */
+const PASSA_SEM_TERMOS = new Set([
+  'POST /api/me/terms',
+  'DELETE /api/me',
+  'POST /api/tickets',
+  'DELETE /api/me/sessions',
+  'POST /api/me/password',
+  'POST /api/me/confirmar/reenviar',
+  'POST /api/rasto/escolha',
+  'DELETE /api/push/aparelho',
+]);
+const PASSA_SEM_TERMOS_PREFIXO = ['/api/teste/', '/api/conta/autorizacao-equipa/'];
+
+/* O portão dos Termos no servidor (KAN-338): o ecrã da app (ajuda.js:
+   showTermsGate) não chega, porque sem isto quem chamasse a API sem a app
+   usava o serviço sem os ter aceitado. Uma conta cuja versão aceite não é a
+   TERMS_VERSION recebe 403 com { erro: 'termos_por_aceitar' } em toda a
+   escrita fora de PASSA_SEM_TERMOS (sincronizar incluído). A vista só de
+   leitura da equipa não escreve, e por isso não chega aqui com nada a
+   travar. Sem consulta: a sessão já traz o terms_version (auth.js).
+   Recebe: c — o contexto do pedido, já com c.me.
+   Devolve: a Response 403, ou null quando o pedido segue. */
+export function portaoDosTermos(c) {
+  if (c.method === 'GET' || c.method === 'HEAD') return null;
+  if (c.me.terms_version === TERMS_VERSION) return null;
+  if (PASSA_SEM_TERMOS.has(c.method + ' ' + c.path) || PASSA_SEM_TERMOS_PREFIXO.some((p) => c.path.startsWith(p))) return null;
+  return json({
+    error: 'Os Termos e Condições mudaram. Aceita-os para continuar, ou guarda uma cópia dos teus dados e apaga a conta.',
+    erro: 'termos_por_aceitar',
+    termsCurrent: TERMS_VERSION,
+  }, 403);
+}
+
 /* Ponto de entrada de todos os /api/*: normaliza o caminho, monta o contexto
    partilhado e corre as rotas por ordem — primeiro as que dispensam sessão
    (autenticação e relatos de erro), depois, já com o utilizador resolvido,
@@ -172,6 +218,10 @@ export async function handleApi(request, env, ctx) {
   // passados os 7 dias sem confirmar o email, só o essencial passa
   const travada = await portaoDoEmail(c);
   if (travada) return travada;
+
+  // sem os Termos em vigor aceites, só ler e o essencial (KAN-338)
+  const semTermos = portaoDosTermos(c);
+  if (semTermos) return semTermos;
 
   for (const rota of COM_SESSAO) {
     const r = await rota(c);

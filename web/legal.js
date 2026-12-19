@@ -28,7 +28,7 @@
 (typeof window !== 'undefined' ? window : globalThis).LEGAL = (function () {
   'use strict';
 
-  var VERSION = '2026-11-28';
+  var VERSION = '2026-12-19';
   var OPERADOR = 'Martinho Fé Santos';
   var MORADA = '';                       // apartado, escritório virtual ou sede
   var NIF = '';                          // obrigatório quando houver cobrança
@@ -53,6 +53,22 @@
   var O_QUE_MUDOU = 'Dizemos durante quanto tempo ficam os registos de segurança e as cópias de segurança, que os pedidos ' +
     'de ajuda saem com a conta, o que leva a cópia dos teus dados e que a página só fala com a Google quando tocas em ' +
     '«Continuar com o Google» (pontos 4, 5, 7, 8, 11 e 15).';
+
+  /* O que mudou nesta VERSION, numa lista curta: o ecrã que pede a aceitação
+     da versão nova mostra-a (cloud/ajuda.js:showTermsGate), para a pessoa
+     saber o que aceita sem reler os dois documentos (WP260 rev.01, pontos 29
+     a 31). Troca-se quando a VERSION sobe. A desta (19/12/2026, KAN-338): a
+     conservação mudou (os registos de segurança, as cópias de segurança e os
+     pedidos de ajuda ao apagar a conta), e por isso pede nova aceitação. */
+  var MUDA = [
+    'Os registos de segurança apagam-se 90 dias depois da última tentativa, e dizemos quanto tempo ficam as cópias ' +
+    'de segurança: até 12 meses.',
+    'Apagar a conta leva também os pedidos de ajuda que nos escreveste e as nossas respostas.',
+    'Dizemos o que leva a cópia dos teus dados, e como descarregas as fotos e os documentos.',
+    'As alterações aos termos avisam-se aqui, na app, e não por email.',
+    'A página de entrada só fala com a Google quando tocas em «Continuar com o Google».',
+    'Os Termos deixam de indicar a plataforma europeia de resolução de litígios em linha, que acabou.',
+  ];
 
   // monta a identificação com o que estiver preenchido, sem linhas vazias
   var ident = function () {
@@ -472,5 +488,5 @@
       '«Última alteração» aparece quando o texto muda sem mudar nada disso, por exemplo para explicar melhor o ' +
       'que já fazemos, e vem com a data e o que mudou, sem pedir nova aceitação.');
 
-  return { version: VERSION, termos: TERMOS, privacidade: PRIVACIDADE, email: EMAIL, operador: OPERADOR };
+  return { version: VERSION, termos: TERMOS, privacidade: PRIVACIDADE, email: EMAIL, operador: OPERADOR, muda: MUDA };
 })();

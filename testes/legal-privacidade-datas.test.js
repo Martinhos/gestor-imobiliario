@@ -2,7 +2,8 @@
 // mudou o texto e deixou a data como estava. Cada versão do texto fica aqui
 // registada com a data que a Política mostra; mudar o texto sem subir a
 // data (a «Última alteração» ou o «Em vigor desde») e sem juntar a linha
-// nova ao registo falha. E o ponto 15 explica as duas datas. Os Termos
+// nova ao registo falha; nos Termos, que não têm «Última alteração», o texto
+// só muda com a versão. E o ponto 15 explica as duas datas. Os Termos
 // deixam de mandar para a plataforma europeia de resolução de litígios em
 // linha, que o Regulamento (UE) 2024/3228 extinguiu a 20 de julho de 2025
 // (KAN-435).
@@ -14,21 +15,27 @@ import '../web/legal.js';
 
 const L = globalThis.LEGAL;
 
-/* As versões do texto da Política, da mais velha para a mais nova: o dia que
-   a Política mostra (AAAA-MM-DD) e o resumo do corpo (sha-256, 16 letras).
-   Quando o texto mudar: sobe a ALTERADA (ou a VERSION, se pede nova
-   aceitação) no web/legal.js e junta aqui uma linha com esse dia e o resumo
-   que o teste mostra. Uma segunda mudança no mesmo dia, ainda por promover,
-   troca só o resumo da última linha. */
-const REGISTO = [
-  { data: '2026-12-19', corpo: 'a98a7bd465bac434' },
-];
+/* As versões do texto de cada documento, da mais velha para a mais nova: o
+   dia que ele mostra em cima (AAAA-MM-DD) e o resumo do texto sem as datas
+   (sha-256, 16 letras). Quando o texto mudar: sobe a ALTERADA (só na
+   Política, sem nova aceitação) ou a VERSION (pede nova aceitação) no
+   web/legal.js e junta aqui uma linha com esse dia e o resumo que o teste
+   mostra. Uma segunda mudança no mesmo dia, ainda por promover, troca só o
+   resumo da última linha. */
+const REGISTO = {
+  privacidade: [
+    { data: '2026-12-19', corpo: '7c08f5ac4854de67' },
+  ],
+  termos: [
+    { data: '2026-12-19', corpo: '4286e34abaa6eb25' },
+  ],
+};
 
-/* O corpo de um documento, sem o primeiro parágrafo (o das datas e do que
-   mudou), e o seu resumo.
+/* O resumo de um documento sem a data de cima (o «Em vigor desde» e a
+   «Última alteração»; o que mudou conta, porque muda com a data).
    Recebe: html — o documento.
    Devolve: o resumo (16 letras hexadecimais). */
-const resumo = (html) => createHash('sha256').update(html.replace(/^<p>[\s\S]*?<\/p>/, '')).digest('hex').slice(0, 16);
+const resumo = (html) => createHash('sha256').update(html.replace(/^<p><b>Em vigor desde[^<]*<\/b> /, '<p>')).digest('hex').slice(0, 16);
 
 /* O dia que a Política mostra em cima: a última alteração, se a houver, se
    não o «Em vigor desde».
@@ -39,23 +46,29 @@ function diaMostrado(html) {
   return m[3] + '-' + m[2] + '-' + m[1];
 }
 
-describe('a data da Política acompanha o texto (KAN-340)', () => {
-  test('o texto de agora é o da última linha do registo', () => {
-    const ultima = REGISTO[REGISTO.length - 1];
-    assert.equal(resumo(L.privacidade), ultima.corpo,
-      'o texto da Política mudou: sobe a ALTERADA (ou a VERSION) no web/legal.js e junta ao REGISTO { data, corpo: \'' + resumo(L.privacidade) + '\' }');
-  });
+describe('a data dos documentos acompanha o texto (KAN-340)', () => {
+  for (const doc of ['privacidade', 'termos']) {
+    const R = REGISTO[doc];
+    test(doc + ': o texto de agora é o da última linha do registo', () => {
+      assert.equal(resumo(L[doc]), R[R.length - 1].corpo,
+        'o texto de «' + doc + '» mudou: sobe a data no web/legal.js e junta ao REGISTO.' + doc + ' { data, corpo: \'' + resumo(L[doc]) + '\' }');
+    });
 
-  test('e a data de cima é a dessa linha', () => {
-    assert.equal(diaMostrado(L.privacidade), REGISTO[REGISTO.length - 1].data,
-      'a Política mostra outro dia do que o da última versão do texto');
-  });
+    test(doc + ': e a data de cima é a dessa linha', () => {
+      assert.equal(diaMostrado(L[doc]), R[R.length - 1].data, 'o documento mostra outro dia do que o da última versão do texto');
+    });
 
-  test('o registo só anda para a frente, e cada linha é um texto diferente', () => {
-    for (let i = 1; i < REGISTO.length; i++) {
-      assert.ok(REGISTO[i].data > REGISTO[i - 1].data, 'as datas sobem: ' + REGISTO[i].data);
-      assert.notEqual(REGISTO[i].corpo, REGISTO[i - 1].corpo);
-    }
+    test(doc + ': o registo só anda para a frente, e cada linha é um texto diferente', () => {
+      for (let i = 1; i < R.length; i++) {
+        assert.ok(R[i].data > R[i - 1].data, 'as datas sobem: ' + R[i].data);
+        assert.notEqual(R[i].corpo, R[i - 1].corpo);
+      }
+    });
+  }
+
+  test('os Termos só mudam com a versão: mostram sempre a da aceitação', () => {
+    assert.equal(diaMostrado(L.termos), L.version);
+    assert.doesNotMatch(L.termos, /Última alteração/);
   });
 
   test('o ponto 15 explica as duas datas', () => {
