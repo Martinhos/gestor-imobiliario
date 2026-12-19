@@ -403,7 +403,8 @@ export const GUIA = {
           ['Onde', 'Uma parte de um prédio urbano ({artigo 1064.º do Código Civil|cc1064})', 'Nos quartos, a tua ' +
             'residência e domicílio fiscal, com 3 quartos no máximo ({Decreto-Lei n.º 128/2014, artigo 3.º, ' +
             'n.º 7|dl128a3}). Na hospedagem, quartos numa fração, num prédio ou numa parte de prédio com utilização ' +
-            'independente, sem esse máximo, como numa casa onde não moras ({artigo 3.º, n.º 4|dl128a3})'],
+            'independente, sem o máximo de 3, mas até 9 quartos e 27 hóspedes ({artigo 11.º, n.º 1|dl128a11}), como numa ' +
+            'casa onde não moras ({artigo 3.º, n.º 4|dl128a3})'],
           ['O registo', 'O contrato comunicado à AT ({artigo 60.º do Código do Imposto do Selo|cis60})',
             'O registo de alojamento local ({informação vinculativa da AT, processo 24206, ponto 8|piv24206})'],
           ['No IRS', 'Categoria F ({artigo 8.º do Código do IRS|cirs8})',
@@ -519,6 +520,7 @@ export const GUIA = {
     { id: 'tgis2', nome: 'Diário da República, Código do Imposto do Selo, Tabela Geral, verba 2, versão consolidada', url: CIS + '#:~:text=' + noFragmento('Arrendamento e subarrendamento, incluindo as alterações que envolvam aumento de renda') },
     { id: 'dl128a2', nome: 'Diário da República, Decreto-Lei n.º 128/2014, de 29 de agosto, artigo 2.º: a noção de alojamento local, versão consolidada', url: noArtigo(DL128, 'Artigo 2.º', 'Noção de estabelecimento de alojamento local') },
     { id: 'dl128a3', nome: 'Diário da República, Decreto-Lei n.º 128/2014, artigo 3.º: as modalidades do alojamento local, versão consolidada', url: noArtigo(DL128, 'Artigo 3.º', 'Modalidades') },
+    { id: 'dl128a11', nome: 'Diário da República, Decreto-Lei n.º 128/2014, artigo 11.º: a capacidade do alojamento local, versão consolidada', url: noArtigo(DL128, 'Artigo 11.º', 'Capacidade') },
     { id: 'dl128a4', nome: 'Diário da República, Decreto-Lei n.º 128/2014, artigo 4.º: a prestação de serviços de alojamento e a presunção, versão consolidada', url: noArtigo(DL128, 'Artigo 4.º', 'Prestação de serviços de alojamento e aprovação de regulamento') },
     { id: 'cirs4', nome: 'Diário da República, Código do IRS, artigo 4.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 4.º', 'Atividades comerciais e industriais, agrícolas, silvícolas e pecuárias') },
     { id: 'cirs8', nome: 'Diário da República, Código do IRS, artigo 8.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 8.º', 'Rendimentos da categoria F') },

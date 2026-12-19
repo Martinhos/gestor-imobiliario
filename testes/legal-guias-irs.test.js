@@ -287,7 +287,7 @@ describe('KAN-351: a fronteira com o alojamento local também tem a hospedagem',
   test('a tabela dá os quartos na tua residência e a hospedagem, cada um com o número do artigo 3.º', () => {
     const onde = tabela.linhas.find((l) => l[0] === 'Onde')[2];
     assert.match(onde, /^Nos quartos, a tua residência e domicílio fiscal, com 3 quartos no máximo \(\{Decreto-Lei n\.º 128\/2014, artigo 3\.º, n\.º 7\|dl128a3\}\)/);
-    assert.match(onde, /Na hospedagem, quartos numa fração, num prédio ou numa parte de prédio com utilização independente, sem esse máximo, como numa casa onde não moras \(\{artigo 3\.º, n\.º 4\|dl128a3\}\)/);
+    assert.match(onde, /Na hospedagem, quartos numa fração, num prédio ou numa parte de prédio com utilização independente, sem o máximo de 3, mas até 9 quartos e 27 hóspedes \(\{artigo 11\.º, n\.º 1\|dl128a11\}\), como numa casa onde não moras \(\{artigo 3\.º, n\.º 4\|dl128a3\}\)/);
     assert.equal(tabela.colunas[2], 'Alojamento local em quartos ou em hospedagem');
   });
 
@@ -326,5 +326,13 @@ describe('Correções do verificador (2026-12-19)', () => {
     const t = texto(RM);
     assert.doesNotMatch(t, /notícias/);
     assert.match(t, /Este guia diz só o que está nos documentos da Assembleia da República e do Diário da República, e muda quando a lei sair/);
+  });
+
+  test('KAN-351 (verificador): a hospedagem não tem o máximo de 3, mas tem o de 9 quartos e 27 hóspedes', () => {
+    const al = QUARTOS.partes.find((p) => p.id === 'alojamento-local');
+    const onde = al.blocos.find((b) => b.tabela).tabela.linhas.find((l) => l[0] === 'Onde')[2];
+    assert.doesNotMatch(onde, /sem esse máximo, como/);
+    assert.match(onde, /sem o máximo de 3, mas até 9 quartos e 27 hóspedes \(\{artigo 11\.º, n\.º 1\|dl128a11\}\)/);
+    assert.match(fonte(QUARTOS, 'dl128a11').url, /^https:\/\/diariodarepublica\.pt\/dr\/legislacao-consolidada\/decreto-lei\/2014-56917875#:~:text=Artigo%2011\.%C2%BA-,Capacidade/);
   });
 });
