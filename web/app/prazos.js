@@ -303,13 +303,22 @@ function pzSemMotivo(c){
   return pzPeloMotivo(c)?' Sem o motivo escrito, renova-se, e para não renovar é preciso o aviso de oposição (Código Civil, art. 1095.º n.º 3).':'';
 }
 
+/* Depois do termo de um contrato que não se renova sozinho: o inquilino que
+   fica no gozo da casa um ano sem oposição do senhorio renova o contrato (CC
+   art. 1056.º). A frase vai a seguir ao «se continuou por acordo» no fim do
+   prazo (pzFraseNaoRenova), na folha do «Terminar»
+   (contrato.js:ctRenovacaoNaFolha) e no «Reativar» (contrato.js:ctRenovar)
+   (correção do verificador, 2026-12-19). */
+const PZ_FRASE_1056='Se o inquilino ficou sem acordo, opõe-te por escrito: ao fim de um ano no gozo da casa sem oposição, o contrato renova-se (Código Civil, art. 1056.º).';
+
 /* A frase de um contrato que não se renova sozinho (pzRenovaSe false), a
    mesma nos prazos, na ficha e no formulário: acaba no termo, e o que
-   continuar por acordo regista-se como renovação.
+   continuar por acordo regista-se como renovação; depois do termo, o
+   art. 1056.º (PZ_FRASE_1056).
    Recebe: c — o contrato (com fim); passou — true quando o termo já passou.
    Devolve: o texto (por escapar). */
 function pzFraseNaoRenova(c,passou){
-  return passou?'O prazo acabou a '+dPT(c.end)+'. '+pzNaoRenovaSozinho(c)+': se continuou depois disso por acordo, regista a renovação («Renovar…»); se acabou, termina-o («Terminar contrato»).'
+  return passou?'O prazo acabou a '+dPT(c.end)+'. '+pzNaoRenovaSozinho(c)+': se continuou depois disso por acordo, regista a renovação («Renovar…»); se acabou, termina-o («Terminar contrato»). '+PZ_FRASE_1056
     :'Termina a '+dPT(c.end)+'. '+pzNaoRenovaSozinho(c)+': não há oposição a avisar, e se continuar por acordo regista-se a renovação («Renovar…»).'+pzSemMotivo(c);
 }
 

@@ -89,7 +89,7 @@ describe('KAN-443 · os prazos, a ficha e o formulário de um contrato que não 
   test('passado o termo, pede a renovação combinada ou o fim', () => {
     const fim = tipo(noDia('2027-07-15', ESTUDANTE, HNP).pz, 'fim');
     assert.match(fim.sub, /^O prazo acabou a 30\/06\/2027\. Com o motivo da transitoriedade escrito no contrato, não se renova sozinho: se continuou depois disso por acordo, regista a renovação/);
-    assert.match(fim.sub, /termina-o \(«Terminar contrato»\)/);
+    assert.match(fim.sub, /termina-o \(«Terminar contrato»\)\. Se o inquilino ficou sem acordo, opõe-te por escrito: ao fim de um ano no gozo da casa sem oposição, o contrato renova-se \(Código Civil, art\. 1056\.º\)\.$/, 'correção do verificador: o art. 1056.º');
   });
 
   test('o contrato que diz que não se renova: também sem oposição', () => {
