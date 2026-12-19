@@ -980,7 +980,8 @@ function fiscoContratoHtml(r,l){
     <dl class="fis-campos">${corpo}</dl></div>`;
 }
 /* Os campos de um contrato do quadro 5 — a sublocação (D52) —, pela ordem
-   das colunas do impresso: o titular, o n.º do contrato e a data de início
+   das colunas do impresso: o n.º do campo da linha (5001…, KAN-445), o
+   titular, o n.º do contrato e a data de início
    (do contrato com o subarrendatário), a renda recebida (com a caução e os
    reembolsos dele, menos as devoluções), a natureza (o código do quadro 5 da
    versão, com o texto), as retenções, nos contratos em vigor antes de 2022 a
@@ -998,6 +999,8 @@ function fiscoQuadro5Campos(r,x){
   const v=r.versao||{},nt=(v.quadro5&&v.quadro5.naturezasTexto)||{},c=x.contratoId?contract(x.contratoId):null,f=fiscoDe(c);
   const numero=x.numero!=null?String(x.numero||''):String(f.numero||''),inicio=x.inicio!=null?String(x.inicio||''):String((c&&c.start)||'');
   const at=x.atualizacao2023!==undefined?x.atualizacao2023:inicio&&inicio<'2022-01-01'?(f.atualizacao2023==='sim'||f.atualizacao2023==='nao'?f.atualizacao2023:''):null;
+  /* o n.º do campo da linha (5001…), que o quadro 8 e o 6E pedem (KAN-445) */
+  if(x.campo)add('','Campo',x.campo,{sub:'linha do quadro '+(x.quadro||(v.quadros&&v.quadros.sublocacao)||'5')});
   add('','Titular',x.titular||'A');
   add('','N.º do contrato',numero,{falta:!numero,nota:'falta'});
   add('','Data de início',dPT(inicio),{falta:!inicio});
