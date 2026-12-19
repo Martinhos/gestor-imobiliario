@@ -341,6 +341,11 @@ describe('KAN-354: os 10 % de retenção dos recibos dizem o fim aprovado e aind
     assert.match(t, /explica que rendas são essas\. O Parlamento aprovou o fim desta retenção no Orçamento do Estado para 2027 \(\{votações do Parlamento de 20 de novembro de 2026\|vot20\}\); a 19 de dezembro de 2026, a lei ainda não estava publicada\./);
   });
 
+  test('a data do guia acompanha a frase de 19 de dezembro de 2026', () => {
+    assert.equal(REC.revisto, '2026-12-19');
+    assert.match(texto(REC.aviso), /dizem a 19 de dezembro de 2026/);
+  });
+
   test('a fonte é a mesma do guia das rendas moderadas, no site do Parlamento', async () => {
     const { GUIA: RM } = await import('../worker/src/guias/renda-moderada-e-rsaa.js');
     assert.ok(fonte(REC, 'vot20'), 'a fonte vot20 existe');
