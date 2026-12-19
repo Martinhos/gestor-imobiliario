@@ -152,6 +152,10 @@ export const ROTAS_SO_DO_BACK_OFFICE = {
 export const GUARDAS = {
   "api.js › portaoDoEmail › PASSA_SEM_EMAIL.has(c.method + ' ' + c.path) || c.path.startsWith('/api/teste/')":
     'o portão do email por confirmar: diz o que passa, não é rota',
+  "api.js › portaoDosTermos › c.method === 'GET' || c.method === 'HEAD'":
+    'o portão dos Termos (KAN-338): as leituras passam sempre, não é rota',
+  "api.js › portaoDosTermos › PASSA_SEM_TERMOS.has(c.method + ' ' + c.path) || PASSA_SEM_TERMOS_PREFIXO.some((p) => c.path.startsWith(p))":
+    'o portão dos Termos: diz o que passa sem os aceitar, não é rota (provado em testes/legal-privacidade-termos.test.js)',
   "index.js › fetch › url.pathname.startsWith('/api/')": 'a porta da API: a Origin e o handleApi',
   "api.js › handleApi › method !== 'GET' && method !== 'HEAD'":
     'a segunda rede da vista só de leitura da equipa (só com c.me.leitura): as escritas são 403, provado em testes/leitura-equipa.test.js',

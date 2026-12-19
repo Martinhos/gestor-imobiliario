@@ -1002,6 +1002,8 @@ function showTermsGate() {
     '<div class="tg-cab"><h1 id="tgTit" tabindex="-1">Os termos foram atualizados</h1>' +
     '<p class="num">A versão de ' + esc(LEGAL_UPDATED) + ' dos Termos e da Política de Privacidade substitui a que aceitaste. ' +
     'Para continuar a usar a app, aceita a versão nova.</p></div>' +
+    ((L.muda || []).length ? '<div class="tg-aviso"><p class="tg-aviso-tit">O que muda</p><ul>' +
+      L.muda.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>' : '') +
     '<div class="card tg-docs">' +
       doc('termos', 'Termos e Condições', 'O acordo entre ti e quem opera o serviço') +
       doc('privacidade', 'Política de Privacidade', 'Que dados tratamos, porquê e por quanto tempo') +

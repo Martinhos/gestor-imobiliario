@@ -44,6 +44,9 @@ describe('o «Guardar uma cópia» no ecrã dos termos (KAN-434)', () => {
     const ecra = postos.find((e) => e.id === 'cwTerms');
     assert.ok(ecra, 'o ecrã abriu');
     assert.match(ecra.innerHTML, /data-click="CW\.copiaNosTermos\(\)"[^>]*>[\s\S]*?Guardar uma cópia<\/button>/);
+    // e diz o que muda na versão nova (KAN-338), da lista do web/legal.js
+    assert.match(ecra.innerHTML, /<p class="tg-aviso-tit">O que muda<\/p><ul><li>Os registos de segurança apagam-se 90 dias/);
+    assert.equal((ecra.innerHTML.match(/<li>/g) || []).length, globalThis.LEGAL.muda.length + 4, 'a lista do que muda e os quatro avisos');
     const abertas = janelasFalsas(a);
     a.CW.refuseTerms();
     await depois();

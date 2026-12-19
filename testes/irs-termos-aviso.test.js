@@ -86,10 +86,10 @@ describe('os termos: a cláusula do IRS e a versão nova', () => {
   /* A versão é a chave que o servidor compara: subir só num lado deixava ou
      sem pedir a aceitação dos termos novos, ou a pedi-la para sempre. */
   test('a versão subiu, igual nos dois lados, e o que se lê diz a data nova', () => {
-    assert.equal(L.version, '2026-11-28');
+    assert.equal(L.version, '2026-12-19');
     assert.equal(TERMS_VERSION, L.version, 'worker/src/lib/http.js:TERMS_VERSION = web/legal.js:VERSION');
     assert.ok(TERMS_VERSION > ANTERIOR, 'mais nova do que a de produção: toda a gente aceita de novo depois do promove');
-    for (const d of [L.termos, L.privacidade]) assert.match(textoDe(d), /Em vigor desde 28\/11\/2026\./);
+    for (const d of [L.termos, L.privacidade]) assert.match(textoDe(d), /Em vigor desde 19\/12\/2026\./);
   });
 
   test('os pontos dos termos seguem a ordem, sem números repetidos', () => {
