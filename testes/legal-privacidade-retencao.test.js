@@ -1,8 +1,9 @@
 // O que a Política de Privacidade promete sobre a conservação (ponto 7) é o
 // que o código apaga. Os tickets de segurança de um limite atingido (com o IP
-// ou a conta por extenso) apagam-se 90 dias depois da última tentativa, com
-// as mensagens e as contas ligadas, e a vigia de hora a hora é quem o faz
-// (KAN-438); os mais novos ficam, e um limite que volte abre um novo.
+// ou a conta por extenso) apagam-se 90 dias depois da última tentativa ou da
+// última vez que a equipa tratou o registo (o updated_at, que sobe com as
+// duas), com as mensagens e as contas ligadas, e a vigia de hora a hora é
+// quem o faz (KAN-438); os mais novos ficam, e um limite que volte abre um novo.
 // Apagar a conta leva os pedidos de ajuda que a pessoa escreveu, com as
 // respostas, e os tickets de segurança da conta; os erros que a app relatou
 // ficam na fila, passados para a conta do sistema, e a pessoa sai da lista de
@@ -63,8 +64,19 @@ describe('os tickets de segurança têm prazo (KAN-438)', () => {
     assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM tickets').first()).n, 2);
   });
 
-  test('a Política diz o prazo, e não o «período curto»', () => {
-    assert.match(L.privacidade, /registos de segurança, como o endereço IP[^.]*apagam-se <b>90 dias<\/b> depois da última tentativa/);
+  test('um registo antigo em que a equipa mexeu há pouco fica: conta a última vez que foi tratado', async () => {
+    const env = ambiente();
+    const id = await limiteHaDias(env, '203.0.113.9', DIAS_DA_SEGURANCA + 30);
+    // a equipa muda o estado hoje: o updated_at sobe, a primeira recusa fica no created_at
+    await env.DB.prepare("UPDATE tickets SET status = 'resolucao', updated_at = ? WHERE id = ?").bind(Date.now(), id).run();
+    assert.equal(await podarSeguranca(env), 0);
+    assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM tickets WHERE id = ?').bind(id).first()).n, 1);
+  });
+
+  test('a Política e o ecrã da aceitação dizem o prazo como o código o conta, e não o «período curto»', () => {
+    const frase = '90 dias<\/b> depois da última tentativa ou da última vez que a equipa tratou o registo\\.';
+    assert.match(L.privacidade, new RegExp('registos de segurança, como o endereço IP[^.]*apagam-se <b>' + frase));
+    assert.match(L.muda[0], /^Os registos de segurança apagam-se 90 dias depois da última tentativa ou da última vez que a equipa tratou o registo,/);
     assert.doesNotMatch(L.privacidade, /período curto, proporcional/);
     assert.equal(DIAS_DA_SEGURANCA, 90);
   });

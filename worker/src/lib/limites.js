@@ -327,8 +327,11 @@ export async function limparLimites(env, agora) {
    (lib/auditoria.js:registarOp). */
 export const DIAS_DA_SEGURANCA = 90;
 
-/* Apaga os tickets de segurança (os limites atingidos) cuja última tentativa
-   tem mais de DIAS_DA_SEGURANCA dias, decididos ou não, com o que lhes está
+/* Apaga os tickets de segurança (os limites atingidos) em que a última
+   tentativa ou a última vez que a equipa tratou o registo têm mais de
+   DIAS_DA_SEGURANCA dias, decididos ou não: é o updated_at, que sobe com uma
+   e com a outra (relatarLimite, equipa-api.js, discord.js). A Política diz o
+   mesmo (web/legal.js, ponto 7). Leva o que lhes está
    ligado: as mensagens do fio (ticket_msgs) e as contas que lá bateram
    (ticket_users, pela assinatura). Um limite que volte depois abre um ticket
    novo. Corre na vigia de hora a hora, pelo limparLimites. Nunca lança.
