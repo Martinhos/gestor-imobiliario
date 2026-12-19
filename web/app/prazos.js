@@ -272,14 +272,45 @@ function pzRenovaSe(c){
   return true;
 }
 
+/* O começo das frases de um contrato que não se renova sozinho (pzRenovaSe
+   false). Na habitação não permanente sem estipulação é condicional: ela só é
+   do art. 1095.º n.º 3 do CC com o motivo da transitoriedade «neles exarado»
+   (e o DL 160/2006, art. 2.º d), pede-o no contrato), e a app não sabe se o
+   contrato em papel o tem. O contrato que diz que não se renova
+   (fisco.renovavel false) não tem condição (correção do verificador,
+   2026-12-19).
+   Recebe: c — o contrato; curto — true para «Não se renova sozinho» (o
+   formulário), false para «Este contrato não se renova sozinho».
+   Devolve: o texto (por escapar), sem pontuação no fim. */
+function pzNaoRenovaSozinho(c,curto){
+  if(pzPeloMotivo(c))return 'Com o motivo da transitoriedade escrito no contrato, não se renova sozinho';
+  return curto?'Não se renova sozinho':'Este contrato não se renova sozinho';
+}
+
+/* A habitação não permanente sem estipulação: a que só não se renova com o
+   motivo da transitoriedade escrito no contrato (pzNaoRenovaSozinho).
+   Recebe: c — o contrato. Devolve: true ou false. */
+function pzPeloMotivo(c){
+  const F=fiscoDe(c);
+  return F.finalidade==='hnp'&&F.renovavel!==false&&F.renovavel!==true;
+}
+
+/* O que acontece sem o motivo escrito, antes do termo: o contrato renova-se
+   (CC art. 1096.º n.º 1) e não renovar pede a oposição.
+   Recebe: c — o contrato. Devolve: ' ' e a frase, ou '' fora da habitação
+   não permanente. */
+function pzSemMotivo(c){
+  return pzPeloMotivo(c)?' Sem o motivo escrito, renova-se, e para não renovar é preciso o aviso de oposição (Código Civil, art. 1095.º n.º 3).':'';
+}
+
 /* A frase de um contrato que não se renova sozinho (pzRenovaSe false), a
    mesma nos prazos, na ficha e no formulário: acaba no termo, e o que
    continuar por acordo regista-se como renovação.
    Recebe: c — o contrato (com fim); passou — true quando o termo já passou.
    Devolve: o texto (por escapar). */
 function pzFraseNaoRenova(c,passou){
-  return passou?'O prazo acabou a '+dPT(c.end)+'. Este contrato não se renova sozinho: se continuou depois disso por acordo, regista a renovação («Renovar…»); se acabou, termina-o («Terminar contrato»).'
-    :'Termina a '+dPT(c.end)+'. Este contrato não se renova sozinho: não há oposição a avisar, e se continuar por acordo regista-se a renovação («Renovar…»).';
+  return passou?'O prazo acabou a '+dPT(c.end)+'. '+pzNaoRenovaSozinho(c)+': se continuou depois disso por acordo, regista a renovação («Renovar…»); se acabou, termina-o («Terminar contrato»).'
+    :'Termina a '+dPT(c.end)+'. '+pzNaoRenovaSozinho(c)+': não há oposição a avisar, e se continuar por acordo regista-se a renovação («Renovar…»).'+pzSemMotivo(c);
 }
 
 /* A frase dos cinco anos sem oposição do não habitacional (CC art. 1110.º

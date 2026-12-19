@@ -1418,7 +1418,7 @@ function ctFraseDoPrazo(c){
     dur=m>=12&&m%12===0?(m/12===1?'1 ano':m/12+' anos'):(m===1?'1 mês':m+' meses');
   }
   const o=ctOposicao(c),Dur=dur?dur.charAt(0).toUpperCase()+dur.slice(1)+'. ':'';
-  if(!o)return Dur+'Não se renova sozinho: acaba a '+dPT(c.end)+', sem aviso de oposição. Se continuar por acordo, regista-se a renovação.';
+  if(!o)return Dur+pzNaoRenovaSozinho(c,true)+': acaba a '+dPT(c.end)+', sem aviso de oposição. Se continuar por acordo, regista-se a renovação.'+pzSemMotivo(c);
   if(o.semOposicaoAte)return Dur+pzFraseCincoAnos(c,o);
   return Dur+'Para não renovar, avisa o inquilino até '+dPT(o.alvo)+' ('+ctOposicaoDias(o)+') — a app lembra-te antes, nos prazos.'
     +(o.efeitos?' Na primeira renovação, a oposição só produz efeitos a '+dPT(o.efeitos)+'.':'');
@@ -3118,7 +3118,7 @@ function ctRenovar(id,reativar){
   const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
   const re=Number(reativar)?1:0,fe=ctFimEfetivo(c);
   const naoRenova=re&&!pzForaDePortugal(c.propertyId)&&!pzRenovaSe(c);
-  const frase=re?`O prazo deste contrato acabou a ${dPT(fe)}. ${naoRenova?'Este contrato não se renova sozinho: se continuou depois disso por acordo,':'Se continuou depois disso, renovou-se:'} a renovação começa a ${dPT(pzAddDias(fe,1))}, fica registada nas renovações (o quadro 4.2A do Anexo F pede-a) e o contrato volta a contar para as rendas e as projeções.`
+  const frase=re?`O prazo deste contrato acabou a ${dPT(fe)}. ${naoRenova?pzNaoRenovaSozinho(c)+': se continuou depois disso por acordo,':'Se continuou depois disso, renovou-se:'} a renovação começa a ${dPT(pzAddDias(fe,1))}, fica registada nas renovações (o quadro 4.2A do Anexo F pede-a) e o contrato volta a contar para as rendas e as projeções.`
     :`O contrato termina a ${dPT(fe)}. A renovação começa a ${dPT(pzAddDias(fe,1))} e fica registada nas renovações, e o fim do contrato passa a ser o novo. As rendas planeadas seguem-no.`;
   openModal(re?'Reativar contrato':'Renovar contrato',`<div class="form">
     <div class="hint">${frase}</div>
@@ -3577,7 +3577,7 @@ function ctRenovacaoNaFolha(c,termo){
   const fora=pzForaDePortugal(c.propertyId);
   /* o art. 1096.º só se cita onde ele renova: num contrato que não se renova
      sozinho (prazos.js:pzRenovaSe) o que continuou foi por acordo */
-  const frase=!fora&&!pzRenovaSe(c)?`O prazo do contrato acabou a ${dPT(termo)}. Este contrato não se renova sozinho: se continuou depois disso por acordo, regista a renovação no contrato, e ele acaba no dia em que acabou mesmo.`
+  const frase=!fora&&!pzRenovaSe(c)?`O prazo do contrato acabou a ${dPT(termo)}. ${pzNaoRenovaSozinho(c)}: se continuou depois disso por acordo, regista a renovação no contrato, e ele acaba no dia em que acabou mesmo.`
     :`O prazo do contrato acabou a ${dPT(termo)}. Se continuou depois disso, renovou-se${fora?'':' (Código Civil, art. 1096.º)'}: a renovação regista-se no contrato, e ele acaba no dia em que acabou mesmo.`;
   return `<div class="hint">${frase}</div>
     <label>Continuou depois de ${dPT(termo)}? <span class="req">*</span>${sel('c_cesRenov','',[{v:'',label:'—'},{v:'1',label:'Sim, renovou-se'},{v:'0',label:'Não, acabou nesse dia ou antes'}],'ctCessacaoRenovMudou','rascunho')}</label>
