@@ -407,3 +407,40 @@ describe('os modelos pela finalidade (KAN-459)', () => {
     assert.equal(v.sub, 'A cláusula da renovação diz que se renova no fim do prazo.');
   });
 });
+
+// KAN-347: o artigo da matriz vai numa frase sua, e não dentro da do registo
+// predial: a lei pede a matriz (ou a declaração de o prédio estar omisso) e
+// não pede o registo (DL 160/2006, art. 3.º n.º 1 c)).
+describe('a matriz sem o registo predial (KAN-347)', () => {
+  /* Gera o PDF com o imóvel mudado.
+     Recebe: imovel — os campos a mudar.
+     Devolve: {app, junto}. */
+  async function gerar(imovel) {
+    const { app, gera } = montar(() => Promise.reject(new Error('sem rede')));
+    Object.assign(app.db.properties[0], imovel);
+    return { app, junto: conferirFrases(app, await gera()) };
+  }
+  const MATRIZ = 'O imóvel encontra-se inscrito na matriz predial urbana sob o artigo 4651.';
+
+  test('sem o registo, a matriz sai na mesma', async () => {
+    const { app, junto } = await gerar({ registry: '' });
+    assert.ok(junto.includes('2. ' + MATRIZ));
+    assert.doesNotMatch(junto, /Conservatória/);
+    const av = app.ctPdfVerificar(app.contract('C1')).avisos.map((x) => x.txt);
+    assert.ok(av.includes('Sem o registo predial') && !av.includes('Sem o artigo da matriz'));
+  });
+
+  test('com os dois, duas frases, o registo primeiro', async () => {
+    const { junto } = await gerar({});
+    assert.ok(junto.includes('2. O imóvel encontra-se descrito na Conservatória do Registo Predial sob o n.º 1234. 3. ' + MATRIZ));
+  });
+
+  test('sem a matriz, o aviso diz que a lei a pede, ou a declaração de omisso', async () => {
+    const { app, junto } = await gerar({ matrix: '' });
+    assert.doesNotMatch(junto, /matriz predial/);
+    const a = app.ctPdfVerificar(app.contract('C1')).avisos.find((x) => x.txt === 'Sem o artigo da matriz');
+    assert.ok(a, 'o aviso da matriz');
+    assert.equal(a.sub, 'A lei pede no contrato o artigo da matriz predial, ou a declaração de o prédio se encontrar omisso (DL 160/2006, art. 3.º n.º 1 c)). Essa frase fica de fora.');
+    assert.equal(a.act, "propModal('P1')");
+  });
+});

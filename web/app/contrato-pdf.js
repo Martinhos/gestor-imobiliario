@@ -391,6 +391,9 @@ function ctPdfVerificar(c){
   if(p){
     if(!p.licence)avisos.push({txt:'Sem licença de utilização',sub:'Essa frase fica de fora.',act:editaImovel});
     if(!p.registry)avisos.push({txt:'Sem o registo predial',sub:'Essa frase fica de fora.',act:editaImovel});
+    /* a matriz numa frase sua, e não dentro da do registo: a lei pede-a, e o
+       registo não (DL 160/2006, art. 3.º n.º 1 c); KAN-347) */
+    if(!String(p.matrix||'').trim())avisos.push({txt:'Sem o artigo da matriz',sub:'A lei pede no contrato o artigo da matriz predial, ou a declaração de o prédio se encontrar omisso (DL 160/2006, art. 3.º n.º 1 c)). Essa frase fica de fora.',act:editaImovel});
     if(!p.energyCert)avisos.push({txt:'Sem certificado energético',sub:'Essa frase fica de fora.',act:editaImovel});
   }
   if(!c.iban&&!c.payDay&&!c.payDayTo)avisos.push({txt:'Sem IBAN nem dia de pagamento',sub:'A frase de como se paga a renda fica de fora.',act:editaCt});
@@ -590,7 +593,8 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
   <clausula titulo="OBJETO">
     <n modelo="hp hnp">Os SENHORIOS dão de arrendamento aos INQUILINOS, que aceitam, o imóvel destinado a habitação sito em {{imovel.morada}}{{#imovel.freguesia}}, {{imovel.freguesia}}{{/}}.</n>
     <n modelo="nh">Os SENHORIOS dão de arrendamento aos INQUILINOS, que aceitam, o imóvel destinado a fim não habitacional sito em {{imovel.morada}}{{#imovel.freguesia}}, {{imovel.freguesia}}{{/}}.</n>
-    <n opcional="imovel.registo">O imóvel encontra-se descrito na Conservatória do Registo Predial sob o n.º {{imovel.registo}}{{#imovel.matriz}} e inscrito na matriz predial urbana sob o artigo {{imovel.matriz}}{{/}}.</n>
+    <n opcional="imovel.registo">O imóvel encontra-se descrito na Conservatória do Registo Predial sob o n.º {{imovel.registo}}.</n>
+    <n opcional="imovel.matriz">O imóvel encontra-se inscrito na matriz predial urbana sob o artigo {{imovel.matriz}}.</n>
     <n opcional="imovel.licenca" modelo="hp hnp">A utilização para habitação encontra-se titulada por {{imovel.licenca}}.</n>
     <n opcional="imovel.licenca" modelo="nh">A utilização do imóvel encontra-se titulada por {{imovel.licenca}}.</n>
     <n opcional="imovel.certificado">O imóvel dispõe do Certificado Energético n.º {{imovel.certificado}}{{#imovel.validadeCert}}, válido até {{imovel.validadeCert}}{{/}}{{#imovel.classe}}, com classe energética {{imovel.classe}}{{/}}.</n>
