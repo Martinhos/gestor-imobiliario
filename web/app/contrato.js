@@ -1905,7 +1905,7 @@ function ctFinalidadeCampos(c){
   return `${ctQ(`<label>Finalidade${sel('c_ffin',f.finalidade,[{v:'',label:'—'}].concat(FISCO_FINALIDADES_TODAS.map(x=>({v:x[0],label:x[1]}))),'ctFinalidadeMudou','rascunho')}</label>`,'fin',!ctFinalidadeDica(c))}
     ${f.finalidade!=='hnp'?'':`<div id="c_fmotBox"><div class="form">
       <label>Motivo da transitoriedade <span class="req">*</span><input id="c_fmot" type="text" maxlength="300" value="${esc(f.motivoTransitoriedade||'')}" placeholder="Ex: frequência do curso de Medicina no ano letivo de 2027/2028" autocomplete="off"></label>
-      <div class="hint ct-colado">Vai escrito no contrato em PDF. A lei pede-o num arrendamento para habitação não permanente (DL 160/2006, art. 2.º d)), e só com ele escrito o contrato não se renova sozinho (Código Civil, art. 1096.º n.º 2).</div>
+      <div class="hint ct-colado">Vai escrito no contrato em PDF. A lei pede-o num arrendamento para habitação não permanente (DL 160/2006, art. 2.º d)). Só com ele escrito o contrato pode ter menos de um ano e não se renova sozinho (Código Civil, arts. 1095.º n.º 3 e 1096.º n.º 2). Por motivos turísticos, só um contrato por ano civil em cada imóvel (art. 1095.º n.º 4).</div>
     </div></div>`}`;
 }
 /* A finalidade mudou no formulário: com a habitação não permanente a entrar
