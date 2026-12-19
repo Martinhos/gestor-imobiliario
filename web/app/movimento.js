@@ -922,15 +922,27 @@ function txFicha(id){
       ?{rotulo:'Nota de IMI',valor:'A minha nota: conta inteira para quem a pagou'}
       :{rotulo:'Parte',valor:'Só a minha parte: conta inteira para quem a pagou'}):null,
     (t.tags||[]).length?{rotulo:'Etiquetas',valor:(t.tags||[]).map(esc).join(' · ')}:null,
-    /* a caução não entra nos totais da app, mas no IRS é renda do ano em que se recebe (N144, D03) */
+    /* a caução não entra nos totais da app, mas no IRS a AT conta-a como renda
+       do ano em que se recebe (N144, D03; OC 20256/2023); num direito real de
+       habitação duradoura não é rendimento (txCaucaoDhd) */
     !countsInTotals(t)?{tipo:'nota',valor:papelIrs==='caucao'
-      ?'Não entra nos totais nem no resultado: é dinheiro que se devolve. No IRS conta como renda do ano em que a recebes.'
+      ?'Não entra nos totais nem no resultado: é dinheiro que se devolve. '+(txCaucaoDhd(t)?'Num direito real de habitação duradoura a caução não é rendimento ao recebê-la.':'No IRS, a AT conta-a como renda do ano em que a recebes (Ofício Circulado 20256/2023).')
       :isPassivo(t)
       ?'Não entra nos totais nem no resultado: é dinheiro que se devolve — uma caução ou um empréstimo recebido.'
       :'Não entra nos totais nem no resultado.'}:null,
     {tipo:'lista',rotulo:'Anexos',valor:txAnexosDaFicha(t)},
     String(t.notes||'').trim()?{tipo:'bloco',rotulo:'Comentários',valor:rich(t.notes)}:null,
   ]);
+}
+/* A caução de um direito real de habitação duradoura: o contrato do
+   movimento é um DHD (fisco.finalidade 'dhd'). Não é rendimento ao recebê-la
+   (CIRS art. 8.º n.º 5 b); a Declaração: fisco-resumo.js, papel caucaoDhd) —
+   propostas 9 e 10 da folha 2.3 (KAN-425).
+   Recebe: t — o movimento.
+   Devolve: true quando o contrato dele é um DHD. */
+function txCaucaoDhd(t){
+  const c=t&&t.contractId?contract(t.contractId):null;
+  return !!c&&fiscoDe(c).finalidade==='dhd';
 }
 /* O papel de uma receita na Declaração, para a linha «Anexo F» da ficha
    (N144), pelo irs-papeis.js:irsReceitaDe: a renda (na linha do contrato, ou
@@ -946,7 +958,7 @@ function txAnexoFDaReceita(t){
   /* a ficha já põe o valor a negrito: o papel e, pequeno, o que lhe acontece */
   const linha=(a,b)=>esc(a)+(b?' <span class="small u-fw-400">'+esc(b)+'</span>':'');
   if(r.papel==='renda')return t.contractId?linha('Renda','na linha do contrato'):linha('Renda sem contrato','liga-a ao contrato: sem ele não vai a nenhuma linha do quadro');
-  if(r.papel==='caucao')return linha('Caução','conta como renda do ano em que a recebes');
+  if(r.papel==='caucao')return txCaucaoDhd(t)?linha('Caução','não é rendimento (direito real de habitação duradoura)'):linha('Caução','conta como renda do ano em que a recebes');
   if(r.papel==='indemnizacao')return linha('Indemnização que compensa rendas',n);
   if(r.papel==='outra')return linha('Outras receitas prediais',n);
   if(r.papel==='reembolsoGasto')return linha('Reembolso de um gasto','abate a esse gasto, e não é renda');
