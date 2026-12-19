@@ -3394,6 +3394,11 @@ dois meses de antecipação (art. 1076.º n.º 1). A frase não diz quando a pri
 se vence, porque o art. 1075.º n.º 2 só vale sem convenção em contrário. O aviso
 muda ao escrever e não impede de gravar.
 
+**Prazos › Cartão de cidadão.** O aviso do cartão a caducar diz o que a lei pede
+num contrato novo: o número de identificação civil de cada parte (DL 160/2006,
+art. 2.º a)). A lei não pede um documento válido, e uma renovação não leva
+documento.
+
 ## A Avaliação e as Projeções
 A Avaliação lê-se do portefólio para o imóvel. O portefólio
 (avaliacao.js:portCard, a prancheta D-Avaliacao) é, por esta ordem: o herói

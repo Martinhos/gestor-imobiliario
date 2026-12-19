@@ -41,6 +41,7 @@ var AVISOS = [
           'Novo campo «Última atualização da renda» no contrato: o aviso do aumento conta um ano depois dela.',
           'O aviso do Modelo 2 de um contrato RSAA ou PAA já não manda pagar o imposto do selo.',
           'O formulário do contrato avisa quando a caução passa de duas rendas, ou as rendas antecipadas passam de três.',
+          'O aviso do cartão de cidadão a caducar diz o que a lei pede num contrato novo.',
         ],
       },
     ],
