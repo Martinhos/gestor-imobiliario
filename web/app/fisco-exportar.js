@@ -68,12 +68,13 @@ function fiscoQuadro8Texto(r){
    traz não tem nenhuma).
    Recebe: r — o resumo (resumoFiscal).
    Devolve: [{linha, quadro, campo, anos:[{ano, valor, retencoes, gastos}]}],
-   só com as que têm anos; quadro e campo os de onde a renda é (o quadro 5
-   não tem campo). */
+   só com as que têm anos; quadro e campo os de onde a renda é (no quadro 5,
+   o 5001… da entrada — as instruções do quadro 8 pedem «os campos dos
+   quadros 4.1, 4.2, 4.3 e/ou 5», KAN-445). */
 function fiscoExpAnosAnteriores(r){
   const Q5=((((r||{}).versao||{}).quadros)||{}).sublocacao||'5',ok=x=>x&&Array.isArray(x.anosAnteriores)&&x.anosAnteriores.filter(Boolean).length;
   return ((r&&r.linhas)||[]).filter(ok).map(l=>({linha:l,quadro:String(l.quadro||''),campo:String(l.campo||''),anos:l.anosAnteriores.filter(Boolean)}))
-    .concat((Array.isArray(r&&r.quadro5)?r.quadro5:[]).filter(ok).map(e=>({linha:e,quadro:String(Q5),campo:'',anos:e.anosAnteriores.filter(Boolean)})));
+    .concat((Array.isArray(r&&r.quadro5)?r.quadro5:[]).filter(ok).map(e=>({linha:e,quadro:String(Q5),campo:String(e.campo||''),anos:e.anosAnteriores.filter(Boolean)})));
 }
 /* Como um inquilino se identifica no Anexo F: pelo NIF português, ou, sem
    ele, pelo país de residência. Um número estrangeiro (letras, outro
@@ -1205,9 +1206,9 @@ function fiscoTexto(r){
   /* as receitas das linhas além das rendas (D03, D20, D53), somadas */
   const recT=fiscoExpReceitas({caucao:sum(r.linhas.map(l=>Number(l.caucao)||0)),reembolsos:sum(r.linhas.map(l=>Number(l.reembolsos)||0)),devolucoes:sum(r.linhas.map(l=>Number(l.devolucoes)||0))});
   /* o quadro 5 (D52): a sublocação, à parte do 4.1 e do 4.2 */
-  const q5=fiscoExpQuadro5(r),q5T=fiscoExpTotaisQuadro5(r),q5Txt=q5.length?'\nQUADRO '+(Q.sublocacao||'5')+' · SUBLOCAÇÃO (só a diferença entre a renda recebida e a paga ao senhorio; sem gastos)\n'+q5.map(e=>{
+  const q5=fiscoExpQuadro5(r),q5T=fiscoExpTotaisQuadro5(r),q5Txt=q5.length?'\nQUADRO '+(Q.sublocacao||'5')+' · SUBLOCAÇÃO (só a diferença entre a renda recebida e a paga ao senhorio; sem gastos'+(q5.some(e=>e.campo)?'; preenche por esta ordem, um campo por linha':'')+')\n'+q5.map(e=>{
       const at=e.atualizacao,qx=fiscoExpQuota(r,e);
-      return `  ${e.numero?'n.º '+e.numero:'sem n.º na AT'} · ${e.nome}${e.imovel?' — '+e.imovel:''}${e.quota<1?' · quota-parte '+qx.quota:''} · titular ${e.titular||'A'}
+      return `  ${e.campo?'Campo '+e.campo+' · ':''}${e.numero?'n.º '+e.numero:'sem n.º na AT'} · ${e.nome}${e.imovel?' — '+e.imovel:''}${e.quota<1?' · quota-parte '+qx.quota:''} · titular ${e.titular||'A'}
     Início ${dPT(e.inicio)||'—'} · sublocatários: ${e.inquilinos.length?e.inquilinos.map((t,i)=>t.nome+' ('+e.ids[i].texto+')').join(', '):'—'}
     Renda recebida ${euro2(e.rendaRecebida)} · natureza ${e.natureza||'—'}${e.naturezaTexto?' ('+e.naturezaTexto+')':''} · renda paga ao senhorio ${euro2(e.rendaPaga)} · NIF do senhorio ${e.nifSenhorio||'—'} · retenções ${euro2(e.retencoes)}${at?'\n    '+at.nome+' '+at.texto:''}
     Diferença ${euro2(e.liquido)}${e.isencao?' · isenta (quadro '+(e.isencao.quadro||'6E')+') · fora do imposto':sem?'':' · taxa '+dec(e.taxa)+' % · imposto estimado '+euro2(Math.max(0,Number(e.imposto)||0))}${e.faltas.length?'\n    Falta: '+e.faltas.join(', ')+'.':''}`;
@@ -1435,13 +1436,13 @@ function fiscoFolha(r){
   r.semContrato.forEach(s=>out.push(linha({ano:T(ano),declarado:T('sem contrato'),imovel:T(s.imovel),rendas_iliquidas:N(s.rendas),
     faltas:T(s.n===1?'1 renda sem contrato ligado: não está em nenhuma linha do quadro; liga-a ao contrato — declara-se na mesma'
       :s.n+' rendas sem contrato ligado: não estão em nenhuma linha do quadro; liga-as ao contrato — declaram-se na mesma')})));
-  /* o quadro 5 (D52): uma linha por contrato de sublocação e titular, com a
-     renda recebida em rendas_iliquidas, a paga ao senhorio e o NIF dele, e a
+  /* o quadro 5 (D52): uma linha por contrato de sublocação e titular, com o
+     campo (5001…, KAN-445), a renda recebida em rendas_iliquidas, a paga ao senhorio e o NIF dele, e a
      diferença no líquido */
   const aa5=e=>(Array.isArray(e.anosAnteriores)?e.anosAnteriores:[]).filter(Boolean);
   fiscoExpQuadro5(r).forEach(e=>{
     const at=e.atualizacao;
-    out.push(linha({ano:T(ano),declarado:T('quadro '+(Q.sublocacao||'5')),quadro:C(Q.sublocacao||'5'),contrato:T(e.nome),n_at:C(e.numero),inicio:T(e.inicio),imovel:T(e.imovel),
+    out.push(linha({ano:T(ano),declarado:T('quadro '+(Q.sublocacao||'5')),quadro:C(Q.sublocacao||'5'),campo:C(e.campo||''),contrato:T(e.nome),n_at:C(e.numero),inicio:T(e.inicio),imovel:T(e.imovel),
       natureza:C(e.natureza),natureza_texto:T(e.naturezaTexto),inquilinos:T(e.inquilinos.map(t=>t.nome).join(' / ')),nif_ou_pais:T(e.ids.map(x=>x.nif||x.pais||'').join(' / ')),
       nif:codigos(e.ids.map(x=>x.nif)),pais:T(e.ids.map(x=>x.pais).filter(Boolean).join(' / ')),quota_pct:P((Number(e.quota)||0)*100),titular:T(e.titular||'A'),
       rendas_iliquidas:N(e.rendaRecebida),retencoes:N(e.retencoes),renda_paga_senhorio:N(e.rendaPaga),nif_senhorio:C(e.nifSenhorio),liquido:N(e.liquido),

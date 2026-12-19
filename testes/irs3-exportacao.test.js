@@ -349,11 +349,11 @@ describe('N108 · o PDF pela ordem das colunas do impresso', () => {
     assert.ok(ns.indexOf('4.2A · comunicação') > ns.indexOf('Inquilino') && ns.indexOf('Taxa') > ns.indexOf('4.2A · comunicação'));
   });
 
-  test('o quadro 5: o titular primeiro, a renda paga e o NIF do senhorio no fim', async () => {
+  test('o quadro 5: o campo e o titular primeiro, a renda paga e o NIF do senhorio no fim', async () => {
     imovel({ subarrendamento: { ativo: true, nifSenhorio: '123456789', rendaMensal: 600 } }); contrato({ rent: 900 });
     rendas(900);
     const p = await pdf(), ns = nomes(comCampo(p, 'Renda paga ao senhorio'));
-    const ordem = ['Titular', 'N.º do contrato na AT', 'Data de início', 'Renda recebida', 'Natureza', 'Retenções na fonte', 'Atualização da renda superior a 1,02?', 'Sublocatário', 'Renda paga ao senhorio', 'NIF do senhorio'];
+    const ordem = ['Campo', 'Titular', 'N.º do contrato na AT', 'Data de início', 'Renda recebida', 'Natureza', 'Retenções na fonte', 'Atualização da renda superior a 1,02?', 'Sublocatário', 'Renda paga ao senhorio', 'NIF do senhorio'];
     assert.deepEqual(plano(ns.slice(0, ordem.length)), ordem, 'pela ordem do impresso: ' + ns.join(' | '));
     assert.equal(campoDe(comCampo(p, 'Renda paga ao senhorio'), 'NIF do senhorio'), '123456789');
   });
@@ -396,9 +396,9 @@ describe('N110 e N082 · o texto do quadro 8', () => {
     rendas(900);
     ajustar((r) => { r.quadro5[0].anosAnteriores = [{ ano: 2025, valor: 900, retencoes: 225 }]; });
     const t = app.fiscoTexto();
-    assert.ok(t.includes('QUADRO 8 · RENDAS DE ANOS ANTERIORES (facultativo)\n  Arroios — T2 Arroios · respeitam a 2025: ' + e2(900) + ' · quadro 5 · retenções ' + e2(225) + '\n'));
+    assert.ok(t.includes('QUADRO 8 · RENDAS DE ANOS ANTERIORES (facultativo)\n  Arroios — T2 Arroios · respeitam a 2025: ' + e2(900) + ' · quadro 5, campo 5001 · retenções ' + e2(225) + '\n'));
     const p = await pdf();
-    assert.equal(campoDe(comCampo(p, 'Arroios · de 2025'), 'Arroios · de 2025'), euro(900) + ' · quadro 5');
+    assert.equal(campoDe(comCampo(p, 'Arroios · de 2025'), 'Arroios · de 2025'), euro(900) + ' · quadro 5, campo 5001');
     assert.equal(campoDe(comCampo(p, 'Arroios · de 2025'), 'Arroios · de 2025 · retenções'), euro(225));
     const q5 = csv().rows.find((x) => x.declarado === 'quadro 5');
     assert.equal(q5.anos_anteriores, '2025:900,00');

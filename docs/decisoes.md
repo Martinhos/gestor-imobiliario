@@ -7247,3 +7247,6 @@ mesmas funções que a apresentação do Dinheiro.
   identifica nas linhas do 4.1 e não tem lugar para eles no quadro 5. Nos três casos, a ficha e a Declaração dão
   a taxa do quadro 5, e «A tratar» diz porquê (`subTexto`). Para o prerau e o AL, o texto diz «confirma com a AT
   antes de contar com ela». Aceite pelo condutor a 2026-12-19.
+- **KAN-461 · o quadro 5 numera-se.** A versão do ano tem `quadros.campos['5']=5001` (o impresso numera o
+  quadro 5 de 5001 a 5005). Cada entrada de r.quadro5 leva `campo`, pela ordem final, como as do 4.1
+  (fiscoNumerarCampos).

@@ -514,13 +514,14 @@ function fiscoPdfQuadro5(pdf,r){
   const es=fiscoExpQuadro5(r);if(!es.length)return;
   const q=((r.versao||{}).quadros||{}).sublocacao||'5',sem=fiscoExpSemRegras(r),E=fiscoPdfEuro,T=fiscoExpTotaisQuadro5(r),FALTA={bold:true,cor:PDF_COR.cobaltoTexto};
   const parte=fiscoExpParte(r,es);
-  fiscoPdfTitulo(pdf,'Quadro '+q+' · sublocação',fiscoN(fiscoNContratos(es),'contrato','contratos')+' de sublocação em '+r.ano+(parte?' · '+parte:''),q);
+  fiscoPdfTitulo(pdf,'Quadro '+q+' · sublocação',fiscoN(fiscoNContratos(es),'contrato','contratos')+' de sublocação em '+r.ano+(parte?' · '+parte:'')+(es.some(e=>e.campo)?' · preenche por esta ordem, um campo por linha':''),q);
   es.forEach(e=>{
     const cs=[],F=(c,x,o)=>cs.push([c,x,o]),at=e.atualizacao,qx=fiscoExpQuota(r,e);
     /* pela ordem das colunas do impresso, como a página (fiscoQuadro5Campos,
-       N108): o titular, o n.º, a data, a renda recebida, a natureza, as
+       N108): o campo da linha (5001…, KAN-445), o titular, o n.º, a data, a renda recebida, a natureza, as
        retenções, a atualização de 2023, o NIF ou o país do sublocatário, a
        renda paga ao senhorio e o NIF dele (os nove algarismos seguidos) */
+    if(e.campo)F('Campo',e.campo,{bold:true});
     F('Titular',e.titular||'A');
     F('N.º do contrato na AT',e.numero||'falta',e.numero?undefined:FALTA);
     F('Data de início',dPT(e.inicio)||'—');
