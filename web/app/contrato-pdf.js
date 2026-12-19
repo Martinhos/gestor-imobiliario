@@ -168,10 +168,13 @@ function contractData(c){
        (CC art. 1110.º n.º 4), só nos celebrados desde a Lei n.º 13/2019
        (prazos.js:PZ_LEI_13_2019, a decisão de contrato.js:CT_LEI_13_2019) */
     'contrato.modelo':ctPdfModelo(c),
-    'contrato.renova':pzRenovaSe(c)?'sim':'nao',
+    'contrato.renova':pzRenovaSe(ctPdfComCelebracao(c))?'sim':'nao',
     'contrato.motivo':ctPdfMotivo(c),
-    'contrato.cincoAnos':(pzCelebracao(c)||'')>=PZ_LEI_13_2019?'sim':'',
-    'data.hoje':dataLonga(today()),
+    'contrato.cincoAnos':ctPdfCelebracao(c)>=PZ_LEI_13_2019?'sim':'',
+    /* o «Celebrado … no dia» escreve a celebração do bloco fiscal, ou o dia
+       de hoje; a renovação e os cinco anos decidem-se por essa mesma data
+       (ctPdfCelebracao) */
+    'data.hoje':dataLonga(ctPdfCelebracao(c)),
     'local':p.locality||p.concelho||(p.address||'').split(',').pop().replace(/\d{4}-\d{3}/,'').trim()||'Portugal',
     fotos:fotos,semFotos:fotos?'':'sim','anexo.chaves':fotos?'III':'II'
   };
@@ -330,6 +333,23 @@ function ctPdfDoModelo(el,d){
   if(m&&m.split(/\s+/).indexOf(d['contrato.modelo'])<0)return false;
   return !r||r===d['contrato.renova'];
 }
+/* A data da celebração que o PDF escreve no «Celebrado … no dia»: a do bloco
+   fiscal (fisco.celebracao), quando existe; senão, o dia em que se gera. A
+   renovação e os cinco anos sem oposição decidem-se por essa mesma data
+   (ctPdfComCelebracao), para o documento não afirmar uma data e aplicar o
+   regime de outra (DL 160/2006, art. 2.º g); verificador da folha 2.2, C1).
+   Recebe: c — o contrato.
+   Devolve: a data ISO (texto). */
+function ctPdfCelebracao(c){
+  const cel=fiscoDe(c).celebracao;
+  return dataExiste(cel)?cel:today();
+}
+/* O contrato como o PDF o lê: o mesmo, com a celebração do PDF no bloco
+   fiscal (ctPdfCelebracao), para o prazos.js:pzRenovaSe decidir por ela.
+   Recebe: c — o contrato. Devolve: uma cópia rasa (o original não muda). */
+function ctPdfComCelebracao(c){
+  return Object.assign({},c,{fisco:Object.assign({},fiscoDe(c),{celebracao:ctPdfCelebracao(c)})});
+}
 /* A licença de utilização do imóvel diz «Não exigível» (ou «Não é
    exigível»)? É a referência a não ser exigível que a lei aceita no lugar da
    licença, num edifício construído antes do RGEU, de 1951 (DL 160/2006,
@@ -391,7 +411,7 @@ function ctPdfVerificar(c){
     vai.push({txt:(ts.length>1?'Inquilinos':'Inquilino')+', morada, prazo de '+ctPdfPrazoCurto(c.start,c.end)+' e renda',sub:''});
   /* o modelo e o que a cláusula da renovação diz (KAN-459) */
   if(!bloqueio)vai.push({txt:CT_PDF_MODELOS[modelo].nome+(modelo==='hnp'?', com o motivo da transitoriedade':''),
-    sub:pzRenovaSe(c)?'A cláusula da renovação diz que se renova no fim do prazo.':'A cláusula da renovação diz que não se renova no fim do prazo.'});
+    sub:pzRenovaSe(ctPdfComCelebracao(c))?'A cláusula da renovação diz que se renova no fim do prazo.':'A cláusula da renovação diz que não se renova no fim do prazo.'});
   /* só onde o formulário pergunta a finalidade (contrato.js:fiscoSect) */
   const F=fiscoDe(c);
   if(!F.finalidade&&F.estado!=='naoDeclarado'&&!pzForaDePortugal(pid))avisos.push({txt:'Finalidade por indicar',sub:'Sai o modelo de habitação permanente. Se o contrato é de habitação não permanente ou não habitacional, indica-o no contrato.',act:editaCt});
@@ -595,7 +615,7 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
     contrato.total            contrato.totalLetras    contrato.totalDetalhe
     contrato.iban             contrato.diaPagamento   contrato.pagamento
     contrato.inicio           contrato.fim            contrato.prazo
-    data.hoje                 local
+    data.hoje (a celebração: ctPdfCelebracao)  local
     contrato.modelo           contrato.renova         contrato.motivo
     contrato.cincoAnos        imovel.licencaNaoExigivel
 -->
