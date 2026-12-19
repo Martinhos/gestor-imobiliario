@@ -61,6 +61,7 @@ const CIRS = DR + 'legislacao-consolidada/lei/2014-70048167';
 const NRAU = DR + 'legislacao-consolidada/lei/2006-34578375';
 const DL159 = DR + 'legislacao-consolidada/decreto-lei/2006-122349239';
 const DL97 = DR + 'legislacao-consolidada/decreto-lei/2026-1124729375';
+const DL68 = DR + 'legislacao-consolidada/decreto-lei/2019-150114015';
 const AT = 'https://info.portaldasfinancas.gov.pt/pt/';
 
 /* Um pedaço de texto para um fragmento de texto (#:~:text=): em URL, e o
@@ -284,9 +285,12 @@ export const GUIA = {
           'compra, renováveis por mais cinco a pedido. A isenção cai se a casa não for arrendada no RSAA nos seis meses ' +
           'seguintes, ou se mudar de destino ({artigo 45.º-A, n.os 2 e 3, do Estatuto dos Benefícios Fiscais|ebf45a}, que ' +
           'ainda nomeia o programa). Estas casas também não pagam AIMI ({artigo 135.º-B, n.º 2, do Código do IMI|cimi135b}).' },
-        { p: 'Os contratos que já estavam no programa quando o RSAA entrou em vigor mantêm os efeitos fiscais que tinham ' +
-          '({Decreto-Lei n.º 97/2026, artigo 15.º, n.º 2|dl97a15}). Antes de contares com a isenção, confirma com a AT ' +
-          'como se aplica à tua casa. O guia «{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}» explica as condições ' +
+        // a correção do verificador (2026-12-19): o 15.º, n.º 2, guarda os efeitos do DL 68/2019, que eram a isenção de
+        // IRS e de IRC das rendas (art. 20.º); a isenção de IMI é do EBF 45.º-A, que continua em vigor
+        { p: 'Os contratos que já estavam no programa mantêm a isenção de IRS das rendas ({Decreto-Lei n.º 97/2026, ' +
+          'artigo 15.º, n.º 2|dl97a15}; {Decreto-Lei n.º 68/2019, artigo 20.º, n.º 1|dl68a20}). A isenção de IMI do ' +
+          '{artigo 45.º-A|ebf45a} não foi revogada e lê-se como feita ao RSAA ({Decreto-Lei n.º 97/2026, artigo 14.º, ' +
+          'alínea a)|dl97a14}). Antes de contares com ela, confirma com a AT como se aplica à tua casa. O guia «{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}» explica as condições ' +
           'do RSAA.' },
       ] },
       { grupo: 'Um contrato anterior ao RAU', blocos: [
@@ -453,6 +457,7 @@ export const GUIA = {
     { id: 'ebf45a', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 45.º-A: o Programa de Apoio ao Arrendamento, que se lê como o RSAA, versão consolidada', url: noArtigo(EBF, 'Artigo 45.º-A', 'Prédios urbanos destinados ao Programa de Apoio ao Arrendamento') },
     { id: 'dl97a14', nome: 'Diário da República, Decreto-Lei n.º 97/2026, de 20 de maio, artigo 14.º: as referências ao programa leem-se como feitas ao RSAA, versão consolidada', url: noArtigo(DL97, 'Artigo 14.º', 'Referências legais') },
     { id: 'dl97a15', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 15.º: os contratos que já estavam no programa, versão consolidada', url: noArtigo(DL97, 'Artigo 15.º', 'Norma transitória') },
+    { id: 'dl68a20', nome: 'Diário da República, Decreto-Lei n.º 68/2019, de 22 de maio, artigo 20.º: a isenção de IRS e de IRC das rendas do programa, versão consolidada', url: noArtigo(DL68, 'Artigo 20.º', 'Regime fiscal') },
     { id: 'dl97a17', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 17.º: a revogação do Decreto-Lei n.º 68/2019, versão consolidada', url: noArtigo(DL97, 'Artigo 17.º', 'Norma revogatória') },
     { id: 'dl97a18', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 18.º: a produção de efeitos, versão consolidada', url: noArtigo(DL97, 'Artigo 18.º', 'Produção de efeitos') },
     { id: 'ebf46', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 46.º: habitação própria e arrendamento, versão consolidada', url: noArtigo(EBF, 'Artigo 46.º', 'Prédios urbanos construídos, ampliados, melhorados ou adquiridos a título oneroso, destinados a habitação') },
