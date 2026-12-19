@@ -325,8 +325,9 @@
       '“[deleted]”, para as referências nos dados de outros utilizadores continuarem legíveis.',
       'As cópias de segurança podem manter os dados por mais algum tempo até serem substituídas no ciclo ' +
       'normal de rotação.',
-      'Os registos técnicos de segurança são conservados por um período curto, proporcional à sua ' +
-      'finalidade.',
+      'Os registos de segurança, como o endereço IP ou a conta de quem atinge um limite de tentativas, apagam-se ' +
+      '<b>90 dias</b> depois da última tentativa. Os contadores das tentativas apagam-se até uma hora depois de acabar ' +
+      'a janela de cada limite.',
       'O rasto de utilização apaga-se ao fim de <b>90 dias</b>, logo que o recusares e logo que apagares a ' +
       'conta. As cópias de segurança não o levam.',
       'Os pedidos da equipa para ver a tua conta, a tua resposta e a lista de quem a viu ficam <b>um ano</b> ' +

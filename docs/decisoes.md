@@ -7160,3 +7160,6 @@ mesmas funções que a apresentação do Dinheiro.
   respostas do bot (discord.js: /pedido, /pedidos, /erros e os botões). A
   Política não muda; a frase da Ajuda diz o que vai (decisão do Martinho,
   2026-12-19, KAN-458).
+- Os tickets de segurança apagam-se 90 dias depois da última tentativa, com
+  as mensagens e as contas ligadas, de hora a hora (limites.js:podarSeguranca,
+  KAN-438), decididos ou não.

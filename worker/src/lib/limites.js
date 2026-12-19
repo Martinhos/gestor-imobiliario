@@ -308,9 +308,43 @@ export async function devolverAoLimite(env, key) {
    Devolve: promessa de quantas linhas saíram (0 se a base falhar — limpar
    nunca pode travar a vigia). */
 export async function limparLimites(env, agora) {
+  const t = agora || now();
+  // e, de caminho, os tickets de segurança velhos (podarSeguranca, KAN-438)
+  await podarSeguranca(env, t);
   try {
-    const r = await env.DB.prepare('DELETE FROM rate_limits WHERE expires_at < ?').bind(agora || now()).run();
+    const r = await env.DB.prepare('DELETE FROM rate_limits WHERE expires_at < ?').bind(t).run();
     return (r && r.meta && r.meta.changes) || 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+/* Quanto tempo fica um ticket de segurança depois da última vez que o limite
+   foi atingido (KAN-438). A mensagem leva o IP ou a conta por extenso, e a
+   Política de Privacidade (web/legal.js, ponto 7) promete os registos de
+   segurança só por um período curto: 90 dias chegam para ver um ataque que
+   volta e para a equipa decidir, e são o prazo do op_log
+   (lib/auditoria.js:registarOp). */
+export const DIAS_DA_SEGURANCA = 90;
+
+/* Apaga os tickets de segurança (os limites atingidos) cuja última tentativa
+   tem mais de DIAS_DA_SEGURANCA dias, decididos ou não, com o que lhes está
+   ligado: as mensagens do fio (ticket_msgs) e as contas que lá bateram
+   (ticket_users, pela assinatura). Um limite que volte depois abre um ticket
+   novo. Corre na vigia de hora a hora, pelo limparLimites. Nunca lança.
+   Recebe: env — o ambiente do worker (D1 em env.DB); agora (opcional) — o
+   instante de referência em milissegundos (por omissão, agora).
+   Devolve: promessa de quantos tickets saíram (0 se a base falhar). */
+export async function podarSeguranca(env, agora) {
+  const antes = (agora || now()) - DIAS_DA_SEGURANCA * 86400000;
+  const velhos = "SELECT id FROM tickets WHERE category = 'seguranca' AND updated_at < ?1";
+  try {
+    const r = await env.DB.batch([
+      env.DB.prepare('DELETE FROM ticket_msgs WHERE ticket_id IN (' + velhos + ')').bind(antes),
+      env.DB.prepare("DELETE FROM ticket_users WHERE fingerprint IN (SELECT fingerprint FROM tickets WHERE category = 'seguranca' AND updated_at < ?1)").bind(antes),
+      env.DB.prepare("DELETE FROM tickets WHERE category = 'seguranca' AND updated_at < ?1").bind(antes),
+    ]);
+    return (r && r[2] && r[2].meta && r[2].meta.changes) || 0;
   } catch (e) {
     return 0;
   }
