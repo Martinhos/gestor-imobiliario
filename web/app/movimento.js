@@ -464,7 +464,9 @@ function txMesRecente(mes){
    nesse mês (N080): a do planeados.js:recRendaDoContrato, com os Planeados
    ligados; sem eles, o c.rent quando não há atualização anual registada
    depois desse mês — com o c.increase, o aniversário do início deste ano já
-   passado e o mês antes dele, a renda desse mês era outra, e não se sabe.
+   passado e o mês antes dele, a renda desse mês era outra, e não se sabe;
+   com a última atualização dita no contrato (prazos.js:pzUltimaAtualizacao),
+   é ela que separa a renda de agora da de antes.
    Recebe: c — o contrato; mes — 'AAAA-MM'.
    Devolve: euros (a renda bruta), ou 0 quando não se sabe. */
 function txRendaDoContratoNoMes(c,mes){
@@ -472,6 +474,9 @@ function txRendaDoContratoNoMes(c,mes){
   if(servicoLigado('recurring'))return Math.max(0,Number(recRendaDoContrato(c,mes))||0);
   const renda=Number(c.rent)||0,ini=String(c.start||'');
   if(!(renda>0)||(/^\d{4}-\d{2}/.test(ini)&&mes<ini.slice(0,7)))return 0;
+  /* com a última atualização dita no contrato, a renda de hoje vale desde ela */
+  const ult=pzUltimaAtualizacao(c);
+  if(ult)return mes<ult.slice(0,7)?0:renda;
   if(c.increase!=null&&c.increase!==''&&/^\d{4}-\d{2}/.test(ini)){
     const h=today(),aniv=h.slice(0,4)+ini.slice(4,7);
     if(aniv<=h.slice(0,7)&&ini.slice(0,7)<aniv&&mes<aniv)return 0;

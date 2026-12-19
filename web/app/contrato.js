@@ -248,7 +248,7 @@ function ctValoresDaFicha(c){
     isActive(c)&&rec&&rec.next&&pode(pid,'rec.view')?ctRendaPlaneada(rec):'',
     dividas.length>1||dividas.some(x=>x.divida)?ctKvHtml('Rendas por receber',ctDividasHtml(dividas)):'',
     rendas.length?ctKv('Rendas registadas',rendas.length+(ultima?' · última a '+dPT(ultima):'')):'',
-    c.increase!=null&&c.increase!==''?ctKv('Aumento anual',dec(c.increase)+'%'+(c.start?' · próximo a '+dPT(pzAniversario(c.start)):'')):'',
+    c.increase!=null&&c.increase!==''?ctKv('Aumento anual',dec(c.increase)+'%'+(c.start?' · próximo a '+dPT(pzProximoAumento(c)):'')):'',
     ctKv('Encargos do inquilino',ctEncargosNomes(c))].join('');
   /* registar a renda é dos Movimentos: com o serviço desligado nesta conta o
      atalho não aparece */
@@ -1034,6 +1034,8 @@ function ctBody(){
         <div class="hint">Num mês que não tenha esse dia (o 31 em abril), conta o último dia do mês.</div></div>
       <label>Aumento anual (%, opcional)<input id="c_inc" type="text" inputmode="decimal" class="num" value="${c.increase==null?'':esc(dec(c.increase))}" placeholder="Ex: ${esc(dec(db.settings.growth))}" autocomplete="off"></label>
       <div class="hint ct-colado">Aumento em branco: ${esc(dec(db.settings.growth))} % ao ano nas projeções (o das Definições), sem o aviso do aumento nos prazos.</div>
+      <label>Última atualização da renda (opcional)<input id="c_lastinc" type="date" value="${esc(dataExiste(c.lastIncrease)?c.lastIncrease:'')}" max="${esc(today())}"></label>
+      <div class="hint ct-colado">A seguinte só pode ser um ano depois dela (Código Civil, art. 1077.º n.º 2 b)). Em branco, a app conta do início do contrato.</div>
       ${ctEncargosCampos(c)}
     </div>
     <div class="sect ct-gf" id="ct_prazo"><h3 class="ct-gf-tit">Prazo</h3>
@@ -1595,6 +1597,7 @@ function collectCt(){
   c.advance=Math.max(0,Math.min(36,Math.round(num(val('c_adv')))))||0;
   if(c.payDay&&c.payDayTo&&c.payDayTo<c.payDay)c.payDayTo=c.payDay;
   const i=val('c_inc');c.increase=String(i).trim()===''?null:num(i);
+  if(document.getElementById('c_lastinc')){const u=val('c_lastinc');c.lastIncrease=dataExiste(u)?u:''}
   if(document.getElementById('c_notes'))c.notes=richVal('c_notes');c.active=chk('c_active');
   (c.inventory||[]).forEach(it=>{
     const n=document.getElementById('invn_'+it.id);if(n)it.name=n.value;
