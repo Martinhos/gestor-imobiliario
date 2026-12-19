@@ -304,7 +304,8 @@ export const GUIA = {
       { p: 'Se o contrato do quarto cumprir o RSAA, que vês em {O IRS dos quartos|#irs}, não paga este selo: a lei ' +
         'isenta os contratos do Programa de Apoio ao Arrendamento ({artigo 7.º, n.º 1, alínea y), do Código do Imposto ' +
         'do Selo|cis7}), e manda ler essa referência como feita ao RSAA ({Decreto-Lei n.º 97/2026, artigo 14.º, alínea ' +
-        'a)|dl97a14}). Comunicas o contrato às Finanças na mesma.' },
+        'a)|dl97a14}). Comunicas o contrato às Finanças na mesma. Se o contrato não chegar a entrar no RSAA, o selo é ' +
+        'devido ({verba 2 da Tabela Geral do Código do Imposto do Selo|tgis2}).' },
       { grupo: 'Um inquilino estudante', blocos: [
         { p: 'Um estudante com até 25 anos, numa escola do sistema nacional de educação a mais de 50 km da residência ' +
           'permanente da família, abate no IRS ' +
@@ -351,9 +352,12 @@ export const GUIA = {
           'n.º 1|dl97x3}; {Decreto-Lei n.º 97/2026, artigo 18.º, n.º 1, alínea c)|dl97a18}). Num quarto, o RSAA pede ' +
           '({Decreto-Lei n.º 97/2026, anexo III, artigos 3.º a 6.º|dl97x3}):' },
         { cond: [
-          'Um contrato para residência temporária, para um fim especial transitório, como os estudos, com o inquilino ' +
-            'com a residência fiscal noutro concelho.',
-          'Um quarto com acesso próprio à entrada da casa, a uma casa de banho completa e à cozinha, e com janela, ' +
+          // o verificador (2026-12-19): o fim tem de estar escrito no contrato (CC art. 1095.º n.º 3, «neles exarados»),
+          // e o acesso é «autónomo», como no anexo III (a casa de banho pode ser partilhada)
+          'Um contrato para residência temporária, para um fim especial transitório, como os estudos, escrito no ' +
+            'contrato ({artigo 1095.º, n.º 3, do Código Civil|cc1095}), com o inquilino com a residência fiscal noutro ' +
+            'concelho.',
+          'Um quarto com acesso autónomo à entrada da casa, a uma casa de banho completa e à cozinha, e com janela, ' +
             'varanda ou marquise para o exterior.',
           'Um contrato de pelo menos 3 meses.',
           'A renda até ao limite do concelho para aquele quarto, uma parte do limite da casa pela área do quarto ' +
