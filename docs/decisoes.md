@@ -7144,3 +7144,5 @@ mesmas funções que a apresentação do Dinheiro.
   prazos.js é base e contrato.js é um serviço. A habitação não permanente celebrada antes de 13/02/2019 fica
   renovável, com a oposição: é um INCERTO, com as duas leituras no relatório da folha 2.1 (decidido pelo condutor). O
   DHD fica como estava (renovável).
+- **2026-12-19 · Última atualização da renda (KAN-418).** É um campo opcional e a app não o atualiza sozinha. Em
+  branco, conta do início, como antes.

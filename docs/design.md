@@ -3372,6 +3372,15 @@ renovação mínima (`ctRenovacaoMinima`), a frase do prazo, a ficha, os prazos,
 mostram só o fim, com «Termina a…» antes do termo e, depois dele, «se continuou
 por acordo, regista a renovação; se acabou, termina-o».
 
+**Contratos › Aumento anual.** O contrato pode ter a «Última atualização da
+renda» (`lastIncrease`, opcional, até hoje). O próximo aumento conta um ano
+depois dela (CC art. 1077.º n.º 2 b)): `prazos.js:pzProximoAumento`. Sem ela,
+conta do início do contrato. O aviso nos prazos diz de onde vem a data, e diz
+que uma cláusula de atualização vale primeiro (art. 1077.º n.º 1). A renda não
+cresce para trás da última atualização: nos meses antes dela, a renda do
+contrato no planeado e nos movimentos é 0 (`planeados.js:recRendaDoContrato`,
+`movimento.js:txRendaDoContratoNoMes`).
+
 ## A Avaliação e as Projeções
 A Avaliação lê-se do portefólio para o imóvel. O portefólio
 (avaliacao.js:portCard, a prancheta D-Avaliacao) é, por esta ordem: o herói

@@ -308,8 +308,10 @@ function recRendaComRetencao(r,c){
 }
 /* A renda do contrato num mês, quando se sabe que é a de hoje (c.rent): sem
    atualização anual (c.increase vazio ou 0), desde o início do contrato; com
-   ela, desde o último aniversário do início até hoje — antes dele a renda
-   era outra, e a app não guarda a história. É a renda com que o Confirmar
+   ela, desde a última atualização quando o contrato a diz
+   (prazos.js:pzUltimaAtualizacao, CC art. 1077.º n.º 2 b)), senão desde o
+   último aniversário do início até hoje — antes dela a renda era outra, e a
+   app não guarda a história. É a renda com que o Confirmar
    (recAbaixoDoContrato) e o formulário da renda (movimento.js:txRendaAbaixo,
    N080) comparam o que entra: um planeado com o que a gestora transfere
    (950 € numa renda de 1 000 €) não é a renda do recibo.
@@ -321,6 +323,8 @@ function recRendaDoContrato(c,mes){
   if(!(renda>0)||!/^\d{4}-\d{2}$/.test(String(mes||'')))return 0;
   const temIni=/^\d{4}-\d{2}-\d{2}$/.test(ini);
   if(temIni&&mes<ini.slice(0,7))return 0;
+  const ult=pzUltimaAtualizacao(c);
+  if(ult)return mes>=ult.slice(0,7)?renda:0;
   if(c.increase==null||Number(c.increase)===0||!temIni)return renda;
   const h=today();let y=Number(h.slice(0,4));
   if(String(y)+ini.slice(4)>h)y--;

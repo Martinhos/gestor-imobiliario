@@ -119,6 +119,31 @@ function pzAniversario(startIso,hoje){
   return a;
 }
 
+/* A última atualização da renda que conta (c.lastIncrease, o campo do
+   formulário): um dia que existe, não antes do início do contrato nem depois
+   de hoje.
+   Recebe: c — o contrato; hoje (opcional) — a base, para testes.
+   Devolve: 'AAAA-MM-DD', ou '' quando não se sabe. */
+function pzUltimaAtualizacao(c,hoje){
+  const u=String((c&&c.lastIncrease)||''),h=hoje||pzHoje();
+  if(!dataExiste(u)||u>h)return '';
+  return c.start&&u<c.start?'':u;
+}
+
+/* O próximo dia em que a renda pode subir pelo regime da lei, na falta de
+   cláusula (CC art. 1077.º n.º 2 b)): a primeira atualização um ano depois do
+   início do contrato, e as seguintes um ano depois da anterior. Com a última
+   atualização conhecida (pzUltimaAtualizacao) conta dela, senão do início;
+   uma cláusula do contrato com outra data manda (n.º 1), e a app não a lê:
+   o aviso di-lo.
+   Recebe: c — o contrato; hoje (opcional) — a base, para testes.
+   Devolve: a data ISO (o primeiro aniversário da base depois de hoje), ou ''
+   sem início. */
+function pzProximoAumento(c,hoje){
+  if(!c||!c.start)return '';
+  return pzAniversario(pzUltimaAtualizacao(c,hoje)||c.start,hoje);
+}
+
 /* A urgência visual de um prazo pelo que falta.
    Recebe: dias — quantos faltam para a data alvo.
    Devolve: 'passado' (já foi), 'urgente' (≤7), 'breve' (≤30) ou 'info'. */
@@ -404,8 +429,8 @@ function pzPodeMarcar(c){return !!c&&!!podeEditar(c.propertyId,'contract.add',c)
    fora vale a lei do país dele — PZ_LEI_DO_PAIS) (a oposição, pela antecedência da
    lei — pzOposicao —, e o fim, que num ativo com o termo passado pede para
    registar a renovação; sem oposição, só o fim — pzRenovaSe), o aumento anual (o aviso de
-   30 dias), os cartões de cidadão de inquilinos ativos e de proprietários, os certificados
-   energéticos, o fim da fase fixa das mistas e o de uma redução de spread.
+   30 dias — pzProximoAumento), os cartões de cidadão de inquilinos ativos e de proprietários,
+   os certificados energéticos, o fim da fase fixa das mistas e o de uma redução de spread.
    E a AT: o Modelo 2 dos por indicar começados desde 1 de abril de 2015 (os
    de antes, um aviso sem data: os elementos mínimos e o n.º); a cessação de
    quem acabou mesmo, pelo dia em que acabou (pzDiaDaCessacao), só do ano de
@@ -486,7 +511,7 @@ function prazosDe(hoje){
         'Termina a '+dPT(c.end)+'. Sem oposição, renova-se automaticamente pelo período legal — regista a renovação na ficha do contrato («Renovar…»).',abrir,true);
     }
     if(c.increase!=null&&c.start){
-      const aniv=pzAniversario(c.start,h);
+      const aniv=pzProximoAumento(c,h),ult=pzUltimaAtualizacao(c,h);
       const aviso=pzAddDias(aniv,-30);
       /* a atualização pelo coeficiente legal não se comunica (FAQ 5005 da AT: a
          renda nova vai no recibo); um aumento combinado entre as partes é uma
@@ -494,6 +519,9 @@ function prazosDe(hoje){
          do selo sobre o aumento (CIS art. 60.º; TGIS verba 2; FAQ 5069) */
       poe('aumento',c.id+':'+aniv,aviso,'Aumento anual da renda — '+nome,
         'Para valer a '+dPT(aniv)+', o aviso ao inquilino (30 dias) tem de chegar até '+dPT(aviso)+'. Renda '+euro(c.rent)+' '+(c.increase>0?'+':'')+c.increase+'%.'
+        +(ult?' É um ano depois da última atualização, a '+dPT(ult)+' (Código Civil, art. 1077.º n.º 2 b)).'
+          :' A data conta do início do contrato: se a renda já foi atualizada noutro dia, indica a última atualização no contrato, porque a seguinte só pode ser um ano depois dela (Código Civil, art. 1077.º n.º 2 b)).')
+        +' Se o contrato tem uma cláusula de atualização com outra data, vale a dela (art. 1077.º n.º 1).'
         +(ctDeclarado(c)&&!pzForaDePortugal(c.propertyId)?' A atualização pelo coeficiente legal não se comunica à AT: a renda nova vai no recibo. Um aumento combinado com o inquilino comunica-se pelo Modelo 2 até ao fim do mês seguinte, e o imposto do selo que paga é dedutível no Anexo F.':''),abrir,false);
     }
   });
