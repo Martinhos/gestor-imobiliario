@@ -61,7 +61,7 @@ describe('KAN-418 · o próximo aumento conta da última atualização (CC art. 
     app.openModal = (t, b) => { corpo = b; };
     app.ctModal('C1');
     assert.match(corpo, /<label>Última atualização da renda \(opcional\)<input id="c_lastinc" type="date" value="2025-07-01"/);
-    assert.match(corpo, /A seguinte só pode ser um ano depois dela \(Código Civil, art\. 1077\.º n\.º 2 b\)\)\./);
+    assert.match(corpo, /Sem cláusula no contrato, a seguinte só pode ser um ano depois dela \(Código Civil, art\. 1077\.º n\.º 2 b\)\)\./, 'correção do verificador: o n.º 2 só vale sem cláusula (n.º 1)');
   });
 
   test('controlo: sem ela, conta do aniversário do início, e o aviso diz que se pode indicar', () => {
