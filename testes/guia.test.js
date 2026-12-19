@@ -258,13 +258,15 @@ describe('o guia «Declarar as rendas»', () => {
     // KAN-164 reaberto (2026-11-27) cada artigo abre o documento no artigo, e os dois artigos citados das Portarias
     // 454/2026/1 e 104/2026/1 têm a fonte deles: a lei no DR passa a 57. Desde as perguntas frequentes (KAN-213 e
     // KAN-205, 2026-12-03), mais sete: os DL 97/2026 17.º e 18.º, a Lei 19/2022 2.º e 3.º, os CIRS 101.º e 18.º no DR
-    // (63) e o rosto do Modelo 3 na AT; e o CIRS 130.º (os representantes dos não residentes, 64)
-    assert.equal((fontes.match(/<li>/g) || []).length, 83, 'as oitenta e três fontes');
-    assert.equal(urls.length, 83, 'todas com o endereço confirmado');
+    // (63) e o rosto do Modelo 3 na AT; e o CIRS 130.º (os representantes dos não residentes, 64). Desde o KAN-354
+    // (2026-12-19), as votações do Plenário de 20 de novembro de 2026 no Parlamento: o fim dos 10 % aprovado no
+    // Orçamento do Estado para 2027, como nos outros guias (testes/guia-referencias.js: DOMINIOS_PARLAMENTO)
+    assert.equal((fontes.match(/<li>/g) || []).length, 84, 'as oitenta e quatro fontes');
+    assert.equal(urls.length, 84, 'todas com o endereço confirmado');
     assert.equal(new Set(urls).size, urls.length, 'nenhuma repetida');
     assert.equal(urls.filter((u) => u.startsWith('https://diariodarepublica.pt/dr/')).length, 64, 'a lei no DR');
     for (const u of urls) {
-      assert.match(u, /^https:\/\/(?:info\.portaldasfinancas\.gov\.pt|irs\.portaldasfinancas\.gov\.pt|diariodarepublica\.pt)\//, u);
+      assert.match(u, /^https:\/\/(?:info\.portaldasfinancas\.gov\.pt|irs\.portaldasfinancas\.gov\.pt|diariodarepublica\.pt|app\.parlamento\.pt)\//, u);
     }
   });
 

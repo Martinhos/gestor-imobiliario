@@ -459,6 +459,8 @@ export const FONTES = [
   { id: 'cirs22', nome: 'Diário da República, Código do IRS, artigo 22.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 22.º', 'Englobamento') },
   { id: 'cirs72', nome: 'Diário da República, Código do IRS, artigo 72.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 72.º', 'Taxas especiais') },
   { id: 'ebf45c', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 45.º-C, versão consolidada', url: noArtigo(EBF, 'Artigo 45.º-C', 'Rendimentos prediais no âmbito do arrendamento para habitação') },
+  // KAN-354 (2026-12-19): as votações de 20 de novembro, as mesmas do guia «Renda moderada e RSAA»
+  { id: 'vot20', nome: 'Assembleia da República, resultado das votações do Plenário de 20 de novembro de 2026 no Orçamento do Estado para 2027', url: 'https://app.parlamento.pt/webutils/docs/doc.pdf?path=wbPreX3yj8FuE67BvKUN6UYawrMw5NYaeAicDLGydjBpx4IgYMOdJPR0%2b2xZik7OhTFQdCqiCDRUfr2r%2ftgE7XPs%2f%2beHgVOlWPzB1TvOW8BjWrlV1RvYRkAb89s%2f87ax32QwDrn3hM063UgQRMAyYf2udiVZFHEjSG6rP506HTDarwxg%2fNyvV5b3jUr8Rzqk4lbty3yiTB1JGN4k2HHXWyaRf28fyO28NW%2fZFOtvjD6%2bwYiffIS122U5eYW7c85Mr5ITV4ZERjM5pZIXsNaLNlcBnVT3ydsr%2f%2bDMHul374DeLt5GBUBDzYaLeN7ou7Ey9w4b7AlaSIiFqnPMZwx3yZxOMLibvqot50jNItpLB%2fwpcfA0jjox62nc4z4vUkWY4gdV%2fMQmEz7oLej5GRV5%2bQ%3d%3d&fich=Resultado+das+vota%c3%a7%c3%b5es+-+20-11-2026.pdf&Inline=true' },
   { id: 'dl97a2', nome: 'Diário da República, Decreto-Lei n.º 97/2026, de 20 de maio, artigo 2.º, versão consolidada', url: noArtigo(DL97, 'Artigo 2.º', 'Âmbito de aplicação') },
   { id: 'dl139', nome: 'Diário da República, Decreto-Lei n.º 139/2025, de 29 de dezembro', url: DR + 'detalhe/decreto-lei/139-2025-992879809' },
   // o n.º 7 foi revogado pela Lei n.º 56/2023: o DR não tem a redação de antes, e o documento mostra-o revogado
@@ -748,11 +750,15 @@ const GUIA = [
         '25 % nas rendas de arrendamento habitacional ({artigo 72.º, n.º 2|cirs72}).',
         '28 % nas outras rendas prediais, como as de um arrendamento não habitacional ({artigo 72.º, n.º 1, alínea e)|cirs72}).',
         // D109: o limite como o Decreto-Lei n.º 97/2026 o escreve, sem «no continente», que sugeria outro nas
-        // regiões autónomas; a lei não as distingue, e a AT ainda não disse qual retribuição vale nelas
+        // regiões autónomas; a lei não as distingue, e a AT ainda não disse qual retribuição vale nelas.
+        // KAN-354 (2026-12-19): o fim dos 10 %, aprovado e por publicar, com a data da verificação no DR
         '10 % nas rendas de 2026 a 2029 de contratos só para habitação com renda mensal até 2,5 vezes o valor ' +
           'da retribuição mínima mensal prevista para 2026 (2 300 €, com a retribuição de 920 € do ' +
           '{Decreto-Lei n.º 139/2025|dl139}), salvo se tiveres direito a uma taxa mais baixa ({artigo 45.º-C do Estatuto dos ' +
-          'Benefícios Fiscais|ebf45c}; {Decreto-Lei n.º 97/2026, artigo 2.º, n.º 2, alínea a)|dl97a2}).',
+          'Benefícios Fiscais|ebf45c}; {Decreto-Lei n.º 97/2026, artigo 2.º, n.º 2, alínea a)|dl97a2}). O Parlamento ' +
+          'aprovou o fim destes 10 % no Orçamento do Estado para 2027 ({votações do Parlamento de 20 de novembro de ' +
+          '2026|vot20}). A 19 de dezembro de 2026, a lei ainda não estava publicada no Diário da República: até lá vale ' +
+          'a lei em vigor, e o texto aprovado não diz que a mudança conta para as rendas de 2026.',
         // D118 (2026-11-17): os 5 % da reabilitação, pela doutrina da AT, que já mudou uma vez
         '5 % nas rendas de um imóvel reabilitado, em área de reabilitação urbana ou do {Novo Regime do ' +
           'Arrendamento Urbano|nrau}, com a reabilitação comprovada pela câmara, se ela começou entre 2 de janeiro de ' +
