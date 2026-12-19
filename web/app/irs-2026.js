@@ -97,7 +97,7 @@ registarAnoIrs({
     rendaModerada:{taxa:10,limiteMensal:2300,ate:2029,
       /* o aviso da Declaração num ano que empresta esta versão (KAN-366): a
          revogação dos 10 % foi aprovada no OE 2027 e está por publicar */
-      emprestada:'A taxa de 10 % das rendas moderadas, que estas contas usam, depende do Orçamento do Estado para 2027: a Assembleia da República aprovou a revogação dela (a votação final global foi a 24 de novembro de 2026), e a lei ainda não está publicada. Se sair como foi votada, essas rendas voltam à taxa base (25 %) ou à da duração, e o imposto estimado aqui fica abaixo do real.'},
+      emprestada:'A taxa de 10 % das rendas moderadas, que estas contas usam, depende do Orçamento do Estado para 2027: a Assembleia da República aprovou a revogação dela (a votação final global foi a 24 de novembro de 2026), e a lei ainda não está publicada. Se sair como foi votada, essas rendas voltam à taxa base (25 %) ou à da duração, e o imposto estimado aqui fica abaixo do real. A mesma norma acaba com a retenção na fonte a 10 % destas rendas (CIRS art. 101.º n.º 1 f)).'},
     /* CIRS art. 72.º n.º 23 e n.º 24, como em 2025 (os comentários e os pontos
        INCERTOS estão no irs-2025.js). A portaria dos limites do n.º 23 muda a
        meio do ano: até 31 de agosto de 2026 a 176/2019; desde 1 de setembro
