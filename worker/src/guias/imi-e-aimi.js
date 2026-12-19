@@ -144,9 +144,10 @@ export const GUIA = {
             'pedido ({artigo 46.º, n.os 3 e 5|ebf46}).',
           'Prédio reabilitado nas condições da lei: três anos, mais cinco a pedido se estiver arrendado para ' +
             'habitação permanente e o município o aprovar ({artigo 45.º|ebf45}).',
-          'Casa do Regime Simplificado de Arrendamento Acessível, o RSAA, que desde 1 de setembro de 2026 substitui o ' +
-            'Programa de Apoio ao Arrendamento: três anos, mais cinco a pedido ({artigo 45.º-A|ebf45a}; {Decreto-Lei ' +
-            'n.º 97/2026, artigo 14.º, alínea a)|dl97a14}).',
+          'Casa comprada, reabilitada ou construída para o Regime Simplificado de Arrendamento Acessível, o RSAA, que ' +
+            'desde 1 de setembro de 2026 substitui o Programa de Apoio ao Arrendamento: três anos a contar da compra, ' +
+            'mais cinco a pedido. Uma casa que já tinhas, sem a reabilitar para o RSAA, não fica isenta ({artigo 45.º-A, ' +
+            'n.º 2|ebf45a}; {Decreto-Lei n.º 97/2026, artigo 14.º, alínea a)|dl97a14}).',
           'Contrato para habitação anterior ao RAU, de 1990, que não passou para o NRAU por causa dos rendimentos, da ' +
             'idade ou da deficiência do inquilino: enquanto o contrato durar ({artigo 46.º-A|ebf46a}).',
         ] },

@@ -59,7 +59,7 @@ const DL97 = 'https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei
 describe('KAN-444: o guia do IMI diz que o programa acabou e que as isenções valem para o RSAA', () => {
   test('nenhum dos três sítios dá o programa como em vigor sem o RSAA', () => {
     const pergunta = texto(IMI.perguntas.find((q) => /isenção de IMI/.test(q.p)));
-    assert.match(pergunta, /RSAA[^"]*substitui o Programa de Apoio ao Arrendamento[^"]*\{artigo 45\.º-A\|ebf45a\}[^"]*\|dl97a14\}/);
+    assert.match(pergunta, /Casa comprada, reabilitada ou construída para o Regime Simplificado de Arrendamento Acessível, o RSAA, que desde 1 de setembro de 2026 substitui o Programa de Apoio ao Arrendamento: três anos a contar da compra, mais cinco a pedido\. Uma casa que já tinhas, sem a reabilitar para o RSAA, não fica isenta \(\{artigo 45\.º-A, n\.º 2\|ebf45a\}; [^"]*\|dl97a14\}\)/);
     const isencoes = texto(parte(IMI, 'isencoes'));
     assert.doesNotMatch(isencoes, /"grupo":"O Programa de Apoio ao Arrendamento"/, 'o título do grupo já não é o do programa');
     assert.match(isencoes, /acabou a 1 de setembro de 2026[^"]*\|dl97a17\}[^"]*\|dl97a18\}[^"]*\|dl97a14\}/);
