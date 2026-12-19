@@ -1129,3 +1129,8 @@ o simulador põe o fino sozinho (semQuebrasNosNumeros).
 ## Um código de lei citado fora da ligação faz falhar o guia-ligacoes
 Um código de lei citado fora da ligação («o Código do Imposto do Selo isenta…») faz falhar o guia-ligacoes.test.js
 (referência sem ligação): o nome do código vai dentro da `{…|id}`.
+### Mudar o texto da Política ou dos Termos
+O testes/legal-privacidade-datas.test.js falha quando o texto muda: sobe a
+ALTERADA (só a Política, sem nova aceitação) ou a VERSION (os dois lados,
+web/legal.js e worker/src/lib/http.js) e junta a linha ao REGISTO com o
+resumo que o teste mostra. Subir a VERSION troca também a lista MUDA.

@@ -7177,3 +7177,6 @@ mesmas funções que a apresentação do Dinheiro.
 - Os Termos deixam de prometer um email das alterações (KAN-364) e de
   apontar para a plataforma europeia de litígios, revogada pelo
   Reg. (UE) 2024/3228 a 20/07/2025 (KAN-435).
+- A data acompanha o texto: testes/legal-privacidade-datas.test.js guarda o
+  resumo de cada versão dos dois documentos e falha se o texto mudar sem a
+  data (KAN-340).

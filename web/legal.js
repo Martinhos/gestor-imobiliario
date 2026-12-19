@@ -44,13 +44,14 @@
   /* A última vez que o texto da Política mudou sem pedir de novo a aceitação
      (a VERSION fica: a finalidade, o fundamento e a conservação são os mesmos).
      Quem a relê tem de ver que mudou (o verificador legal do KAN-528, WP260
-     pontos 29 a 31). Sobe com cada mudança do texto que não mexe na VERSION. */
-  var ALTERADA = '2026-12-17';
+     pontos 29 a 31). Sobe com cada mudança do texto que não mexe na VERSION, e
+     o testes/legal-privacidade-datas.test.js não deixa o texto mudar sem uma
+     das duas datas subir (KAN-340: a de 07/12/2026 mudou o texto e não a data). */
+  var ALTERADA = '2026-12-19';
   var DATA_ALTERADA = ALTERADA.slice(8, 10) + '/' + ALTERADA.slice(5, 7) + '/' + ALTERADA.slice(0, 4);
   // o que mudou nessa data, numa frase, logo a seguir à data
-  var O_QUE_MUDOU = 'A equipa só vê a tua conta com a tua autorização, dada num pedido de ajuda teu, onde lês porquê (ponto 4), e a app ' +
-    'para Android pode mandar-te notificações para o telemóvel, se as quiseres, entregues pela Google, nos Estados Unidos ' +
-    '(pontos 3 a 7 e 11).';
+  var O_QUE_MUDOU = 'Dizemos durante quanto tempo ficam os registos de segurança e as cópias de segurança, que os pedidos ' +
+    'de ajuda saem com a conta e o que leva a cópia dos teus dados (pontos 4, 7, 8 e 15).';
 
   // monta a identificação com o que estiver preenchido, sem linhas vazias
   var ident = function () {
@@ -463,8 +464,11 @@
       'soubermos que o fizemos, apagamo-los.') +
 
     h('15. Alterações') +
-    p('Se esta política mudar de forma significativa, avisamos na aplicação e pedimos nova aceitação. A ' +
-      'data no início indica a versão em vigor.');
+    p('No início desta política há duas datas. «Em vigor desde» é a da versão em vigor: muda quando a política ' +
+      'muda de forma significativa (o que tratamos, para quê, com que fundamento ou durante quanto tempo), e ' +
+      'então avisamos na aplicação e pedimos-te que aceites a nova versão da próxima vez que a abrires. ' +
+      '«Última alteração» aparece quando o texto muda sem mudar nada disso, por exemplo para explicar melhor o ' +
+      'que já fazemos, e vem com a data e o que mudou, sem pedir nova aceitação.');
 
   return { version: VERSION, termos: TERMOS, privacidade: PRIVACIDADE, email: EMAIL, operador: OPERADOR };
 })();

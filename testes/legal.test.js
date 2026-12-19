@@ -63,7 +63,7 @@ describe('os documentos legais', () => {
     const m = /Em vigor desde (\d{2})\/(\d{2})\/(\d{4})\. Última alteração: (\d{2})\/(\d{2})\/(\d{4})\./.exec(texto);
     assert.ok(m, 'as duas datas, a da versão e a da última alteração');
     assert.ok(m[6] + m[5] + m[4] > m[3] + m[2] + m[1], 'a alteração é depois da versão');
-    assert.match(texto, /Última alteração: [^.]+\.\s+A equipa só vê a tua conta com a tua autorização, dada num pedido de ajuda teu, onde lês porquê \(ponto 4\), e a app para Android pode mandar-te notificações para o telemóvel, se as quiseres, entregues pela Google, nos Estados Unidos \(pontos 3 a 7 e 11\)\./);
+    assert.match(texto, /Última alteração: [^.]+\.\s+Dizemos durante quanto tempo ficam os registos de segurança e as cópias de segurança, que os pedidos de ajuda saem com a conta e o que leva a cópia dos teus dados \(pontos 4, 7, 8 e 15\)\./);
     assert.doesNotMatch(L.termos, /Última alteração/);
   });
 });

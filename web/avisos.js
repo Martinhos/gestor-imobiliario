@@ -42,6 +42,7 @@ var AVISOS = [
           'O ecrã dos termos novos tem «Guardar uma cópia», para levares os teus dados antes de decidires.',
           'A Política diz o que leva a cópia dos teus dados, e a janela de recusar os termos deixa descarregar as fotos e os documentos.',
           'As alterações aos termos avisam-se na app, no ecrã que pede que as aceites.',
+          'A Política explica as datas do início: a da versão e a da última alteração.',
         ],
       },
     ],
