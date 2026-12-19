@@ -325,12 +325,14 @@ const scriptsNoHead = () => app.document.head.children.map((s) => s.src).filter(
 const andar = () => new Promise((r) => setTimeout(r, 0));
 
 describe('o loadSocial: browser, APK nova e APK antiga', () => {
-  test('no browser (sem window.Android): o botão da Google de sempre, com o script dela', async () => {
+  test('no browser (sem window.Android): o nosso botão, e o script da Google só depois do toque (KAN-436)', async () => {
     montar(undefined);
     app.loadSocial();
     await andar();
+    assert.deepEqual(scriptsNoHead(), [], 'abrir a entrada não fala com a Google');
+    assert.match(app.document.getElementById('cwa_gbtn').innerHTML, /id="cwa_gweb"[^>]*data-click="CW\.entrarComGoogleNoBrowser\(\)"/);
+    app.CW.entrarComGoogleNoBrowser();
     assert.deepEqual(scriptsNoHead(), [GIS]);
-    assert.doesNotMatch(app.document.getElementById('cwa_gbtn').innerHTML, /Continuar com o Google|versão nova/);
     assert.equal(app.apkGoogleModo(), 'web');
   });
 
