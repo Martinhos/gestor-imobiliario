@@ -1434,7 +1434,9 @@ function fiscoCamposQuadro10(r,x){
    redução do período em que acabou se perde: a taxa passa à da duração que
    o contrato durou mesmo (irs.js:irsTaxaDecorrida), e a diferença
    regulariza-se nesta declaração com juros compensatórios — a estimativa
-   sem juros, ano a ano (r.regularizacoes). Sem as regras do ano não se
+   sem juros, ano a ano (r.regularizacoes). Quando a duração decorrida dá a
+   mesma taxa (irs.js:irsRegularizacaoTaxas), diz, como a ficha, que não há
+   diferença nem juros (KAN-339). Sem as regras do ano não se
    estima (D50). Num ano sem rendas nos quadros 4 (o contrato acabou antes
    da primeira renda do ano), diz que o quadro 10 vai na declaração desse ano
    na mesma. Tocar abre a ficha do contrato. Sem cessados, não se escreve.
@@ -1475,6 +1477,10 @@ function fiscoQuadro10Card(r){
       const taxaDec=td&&!td.reducao?` — a taxa passa a ser a base${!semRegras?' ('+esc(dec(td.taxa))+' %)':''}: a duração que o contrato durou não chega a nenhum escalão`
         :` — a taxa passa a ser a da duração que o contrato durou mesmo${td&&!semRegras?' ('+esc(dec(td.taxa))+' %)':''}`;
       nota=`<p class="fis-ctc-nota">Acabou antes do prazo por motivo do senhorio: a redução do período em que acabou perde-se (CIRS art. 72.º n.º 20)${taxaDec}.${est}${estPc}</p>`;
+      /* a mesma taxa na duração decorrida (KAN-339): o que a ficha diz — sem
+         diferença nem juros, e o contrato vai na mesma ao quadro 10 */
+      const sd=!semRegras&&c&&typeof irsRegularizacaoTaxas==='function'?irsRegularizacaoTaxas(c):null;
+      if(sd&&!sd.diferenca&&!(g&&Number(g.total)>0))nota=`<p class="fis-ctc-nota">Acabou antes do prazo por motivo do senhorio: a duração que o contrato chegou a ter dá a mesma taxa (${esc(dec(sd.de))} %), e não há diferença a regularizar nem juros compensatórios (CIRS art. 72.º n.º 20). Vai na mesma ao quadro ${esc(Q)}, com a data e o motivo.</p>`;
     }
     return `<div class="fis-ctc tap" data-toca="camada" data-click="ctView('${jsq(x.contratoId)}')">
     <div class="fis-ctc-cab"><div class="fis-ctc-nome"><b>${esc(x.nome||'')}</b><span class="small">${esc([x.imovel||'',varios&&titular?'titular '+titular:''].filter(Boolean).join(' · '))}</span></div>${ic('chevR',18)}</div>

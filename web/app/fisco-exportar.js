@@ -354,11 +354,13 @@ function fiscoExpLimite42CNota(r,x){
    Recebe: r — o resumo (resumoFiscal).
    Devolve: [{contratoId, nome, imovel, numero, regime, regimeTexto,
    anoInicioBeneficio, anoInicioConfirmar, anoInicioPorque, data, motivo,
-   motivoCurto, regulariza, regularizacaoAcima, faltas, regularizacao,
+   motivoCurto, regulariza, regularizacaoAcima, semDiferenca, faltas, regularizacao,
    regularizacaoFalta} + a identificação de fiscoExpIdent10] —
    regularizacao null ou {anos:[{ano, diferenca}], total, anosEmFalta,
    anosSemRegras, porConfirmar, totalPorConfirmar}, a do contrato, só na
    primeira entrada dele (regularizacaoAcima nas outras, em conjunta);
+   semDiferenca null ou {taxa} quando a duração decorrida dá a mesma taxa
+   (irs.js:irsRegularizacaoTaxas, KAN-339: não há diferença nem juros);
    regularizacaoFalta null ou o fiscoExpRegularizacaoFalta dela, quando há
    anos em falta ou por confirmar (também com a diferença estimada a zero:
    N031, N125); faltas o que o quadro pede e não há, ou está a confirmar. */
@@ -381,10 +383,14 @@ function fiscoExpQuadro10(r){
     if(!motivo)faltas.push('motivo da cessação');
     /* o que a estimativa não conta (N031, N125): os anos sem rendas na app e
        os por confirmar, sem as regras desses anos — também com total 0 */
+    const ct=m&&m.regulariza&&c.contratoId!=null?contract(c.contratoId):null,tx=ct&&typeof irsRegularizacaoTaxas==='function'?irsRegularizacaoTaxas(ct):null;
+    const sd=tx&&!tx.diferenca&&!(g&&Number(g.total)>0)?tx:null;
     const fx=g?fiscoExpRegularizacaoFalta(g):null,ext=g?{anosEmFalta:fx.emFalta,anosSemRegras:fx.semRegras,porConfirmar:fx.porConfirmar,totalPorConfirmar:fx.totalPorConfirmar}:{};
     return Object.assign({contratoId:c.contratoId,nome:c.nome||'',imovel:c.imovel||'',numero:c.numero||'',regime:regime,regimeTexto:rg?String(rg.texto||''):'',
       anoInicioBeneficio:ano,anoInicioConfirmar:!!conf,anoInicioPorque:porque,data:c.data||'',motivo:motivo,motivoCurto:m?String(m.curto||m.texto||''):'',
       regulariza:!!(m&&m.regulariza),regularizacaoAcima:acima&&!!regs[c.contratoId],
+      /* a mesma taxa na duração decorrida (KAN-339): sem diferença nem juros */
+      semDiferenca:sd?{taxa:sd.de}:null,
       regularizacao:g&&total>0?Object.assign({anos:anos.map(a=>({ano:a.ano,diferenca:r2(Number(a.diferenca))})),total:total},ext):null,
       regularizacaoFalta:fx&&fx.texto?fx:null},id,{faltas:faltas.concat(id.faltas)});
   });

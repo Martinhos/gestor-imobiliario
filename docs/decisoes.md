@@ -7250,3 +7250,7 @@ mesmas funções que a apresentação do Dinheiro.
 - **KAN-461 · o quadro 5 numera-se.** A versão do ano tem `quadros.campos['5']=5001` (o impresso numera o
   quadro 5 de 5001 a 5005). Cada entrada de r.quadro5 leva `campo`, pela ordem final, como as do 4.1
   (fiscoNumerarCampos).
+- **KAN-339 · irs.js:irsRegularizacaoTaxas.** As duas taxas do n.º 20 (a do período no dia, como se não
+  tivesse acabado, e a da duração decorrida) saem de uma função só. O cartão do quadro 10 e o PDF
+  (fiscoExpQuadro10 → `semDiferenca`) dizem «não há diferença nem juros» quando são iguais, como a ficha.
+  Proposta à folha 2.1: o contrato.js usar a mesma função.
