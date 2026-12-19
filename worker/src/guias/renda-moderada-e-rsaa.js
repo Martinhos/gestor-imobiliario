@@ -63,7 +63,15 @@
    regra fiscal nova; as perguntas são as das sugestões do Google (as
    citações em .unlazy/kanban-12-03/folha-2.2/pesquisa.md). Quando a lei do
    Orçamento do Estado para 2027 sair, a resposta curta e a pergunta «A taxa
-   de 10 % das rendas moderadas acaba em 2027?» mudam com a nota do topo. */
+   de 10 % das rendas moderadas acaba em 2027?» mudam com a nota do topo.
+
+   A 2026-12-19 (KAN-360) as frases do estado do Orçamento passaram a essa
+   data: o DR desse dia (o último número, o 244/2026, de 18 de dezembro, e a
+   pesquisa «Orçamento do Estado para 2027») não tinha a lei, e o EBF
+   consolidado ainda tinha o artigo 45.º-C (última alteração 2026-08-17). O
+   grupo do estado da lei diz a data no título e o calendário no passado; o
+   resto do guia continua verificado a 2026-12-03 (o `revisto`). As provas
+   em .unlazy/tickets-12-19/folha-2.4/fontes. */
 
 const DR = 'https://diariodarepublica.pt/dr/';
 // os documentos consolidados do DR de onde saem os artigos (o texto inteiro, sempre na versão em vigor)
@@ -115,7 +123,7 @@ export const GUIA = {
     'renda até ao limite do concelho, de pelo menos 3 anos e submetido ao IHRU até 15 de janeiro do ano seguinte, ' +
     'fica isento de IRS ({Decreto-Lei n.º 97/2026, anexo III, artigos 4.º a 6.º|dl97x3}). O Parlamento aprovou o ' +
     'fim dos 10 % no Orçamento para 2027 ({votações do Parlamento de 20 de novembro de 2026|vot20}), ainda por ' +
-    'publicar a 3 de dezembro de 2026: até lá valem os 10 %, e o texto aprovado não diz que a mudança conta para ' +
+    'publicar a 19 de dezembro de 2026: até lá valem os 10 %, e o texto aprovado não diz que a mudança conta para ' +
     'as rendas de 2026 (vê {O Orçamento do Estado para 2027|#orcamento-2027}).',
   perguntas: [
     { p: 'Quem tem direito à taxa de 10 % das rendas moderadas?',
@@ -132,7 +140,7 @@ export const GUIA = {
           'vinculativa, processo 30723|piv30723}), e dívidas ao fisco ou à segurança social por pagar no fim do ano ' +
           'podem fazer-te perder os 10 % desse ano ({artigo 14.º do Estatuto dos Benefícios Fiscais|ebf14}). O ' +
           'limite pode mudar por portaria ({artigo 2.º, n.º 3|dl97a2}), e o fim dos 10 %, aprovado no Orçamento ' +
-          'para 2027, ainda não estava publicado a 3 de dezembro de 2026 (vê {O Orçamento do Estado para ' +
+          'para 2027, ainda não estava publicado a 19 de dezembro de 2026 (vê {O Orçamento do Estado para ' +
           '2027|#orcamento-2027}).' },
         { p: 'No Rendorium, cada contrato mostra a taxa de IRS estimada do ano e o motivo.' },
       ] },
@@ -189,7 +197,7 @@ export const GUIA = {
     { p: 'A taxa de 10 % das rendas moderadas acaba em 2027?',
       r: 'Pode acabar: a 20 de novembro de 2026, a Assembleia da República aprovou, no Orçamento do Estado para 2027, ' +
         'uma norma que revoga os 10 % ({votações do Parlamento de 20 de novembro de 2026|vot20}), e o Orçamento passou na votação ' +
-        'final global a 24 de novembro ({votação do Parlamento de 24 de novembro de 2026|vot24}). A 3 de dezembro de 2026 a lei ' +
+        'final global a 24 de novembro ({votação do Parlamento de 24 de novembro de 2026|vot24}). A 19 de dezembro de 2026 a lei ' +
         'ainda não estava publicada no Diário da República, e até lá valem os 10 % para as rendas de 2026 a 2029 ' +
         '({artigo 45.º-C do Estatuto dos Benefícios Fiscais|ebf45c}). O texto aprovado não diz desde quando a ' +
         'mudança conta, nem que vale para as rendas de 2026 (vê {O Orçamento do Estado para 2027|#orcamento-2027}).' },
@@ -207,7 +215,7 @@ export const GUIA = {
       { nota: 'Os 10 % podem acabar em 2027', texto: 'A 20 de novembro de 2026, a Assembleia da República aprovou, no ' +
         'Orçamento do Estado para 2027, uma norma que revoga a taxa de 10 % das rendas moderadas ({votações do Plenário ' +
         'da Assembleia da República de 20 de novembro de 2026|vot20}). A 24 de novembro, o Orçamento passou na votação ' +
-        'final global ({resultado da votação final global na Assembleia da República|vot24}). Ainda não é lei: a 3 de ' +
+        'final global ({resultado da votação final global na Assembleia da República|vot24}). Ainda não é lei: a 19 de ' +
         'dezembro de 2026, o ' +
         'Orçamento não estava publicado no Diário da República. Até lá vale a lei em vigor, que dá os 10 % às rendas de ' +
         '2026 a 2029, e o texto aprovado não diz que a mudança conta para trás. Lê a parte «O Orçamento do Estado para ' +
@@ -482,19 +490,21 @@ export const GUIA = {
           'janeiro de 2027 ({Proposta de Lei n.º 110/XVII/2.ª, artigo 139.º|ppl110}), e o número aprovado não diz que se ' +
           'aplica às rendas de 2026. Só a lei publicada dirá a partir de quando conta.' },
       ] },
-      { grupo: 'O estado da lei hoje', blocos: [
+      // KAN-360 (2026-12-19): o estado com a data em que se viu, e o calendário no passado; o DR lido nesse dia
+      { grupo: 'O estado da lei a 19 de dezembro de 2026', blocos: [
         { info: [
           'Aprovado: o número que revoga os 10 %, na votação na especialidade, a 20 de novembro de 2026.',
           'A 24 de novembro de 2026, o Orçamento foi aprovado na votação final global, com os votos a favor do PSD e do ' +
             'CDS-PP, contra do Chega, da IL, do Livre, do PCP, do BE e do PAN, e a abstenção do PS e do JPP ({resultado da ' +
             'votação final global de 24 de novembro de 2026 na Assembleia da República|vot24}).',
-          'Faltam a redação final, que vai até 9 de dezembro ({calendário do Orçamento do Estado para 2027 da Assembleia ' +
-            'da República|caloe}), a promulgação pelo Presidente da República e a publicação.',
+          'O calendário da Assembleia da República marcava a redação final até 9 de dezembro ({calendário do Orçamento ' +
+            'do Estado para 2027 da Assembleia da República|caloe}), antes da promulgação pelo Presidente da República ' +
+            'e da publicação.',
           'Uma lei só produz efeitos depois de publicada no Diário da República ({Lei n.º 74/98, artigo 1.º|lei74a1}). ' +
-            'A 3 de dezembro de 2026, a lei do Orçamento do Estado para 2027 não estava publicada.',
+            'A 19 de dezembro de 2026, a lei do Orçamento do Estado para 2027 não estava publicada.',
           'Até ser, vale a lei em vigor: os 10 % para as rendas de 2026 a 2029.',
         ] },
-        { p: 'As notícias destes dias contradizem-se. Este guia diz só o que está nos documentos da Assembleia da ' +
+        { p: 'As notícias sobre isto contradizem-se. Este guia diz só o que está nos documentos da Assembleia da ' +
           'República e do Diário da República, e muda quando a lei sair.' },
       ] },
       { fonte: 'vot20', texto: 'Fonte principal: Assembleia da República, resultado das votações de 20 de novembro de 2026.' },
@@ -518,7 +528,8 @@ export const GUIA = {
     { id: 'fontes', titulo: 'As fontes oficiais', blocos: [{ fontes: true }] },
   ],
   aviso: { titulo: 'O que este guia é', paragrafos: [
-    'Este guia diz o que a lei diz a 3 de dezembro de 2026, com a fonte de cada regra. Não é aconselhamento: não ' +
+    'Este guia diz o que a lei diz a 3 de dezembro de 2026, e o estado do Orçamento do Estado para 2027 a 19 de ' +
+      'dezembro de 2026, com a fonte de cada regra. Não é aconselhamento: não ' +
       'conhece o teu contrato nem os teus outros rendimentos. Num caso de fronteira, confirma com a AT, com um advogado ' +
       'ou com um solicitador.',
     'A app resume; quem declara és tu, no Portal das Finanças. Confirma cada valor antes de entregar: o imposto que a ' +

@@ -81,3 +81,28 @@ describe('KAN-354: o fim dos 10 % aprovado e por publicar, com a data e a fonte'
     assert.ok(fonte(DECLARAR, 'vot20'));
   });
 });
+
+describe('KAN-360: o estado do Orçamento do Estado para 2027 com a data em que se viu', () => {
+  const orcamento = RM.partes.find((p) => p.id === 'orcamento-2027');
+  const estado = orcamento.blocos.find((b) => b.grupo && /estado da lei/.test(b.grupo));
+
+  test('o título diz a data, e o «hoje» sem data já não está', () => {
+    assert.equal(estado.grupo, 'O estado da lei a 19 de dezembro de 2026');
+    assert.doesNotMatch(texto(RM), /estado da lei hoje/);
+  });
+
+  test('a redação final de 9 de dezembro já não se diz como por fazer', () => {
+    const t = texto(estado);
+    assert.doesNotMatch(t, /Faltam a redação final, que vai até/);
+    assert.match(t, /marcava a redação final até 9 de dezembro/);
+    assert.match(t, /A 19 de dezembro de 2026, a lei do Orçamento do Estado para 2027 não estava publicada/);
+    assert.match(t, /\|caloe\}/);
+    assert.match(t, /\|lei74a1\}/);
+  });
+
+  test('as frases do estado da publicação têm todas a mesma data, e o aviso di-la', () => {
+    const t = texto(RM);
+    assert.doesNotMatch(t, /(publicad[ao]|publicar) a 3 de dezembro|A 3 de dezembro de 2026 a lei|Ainda não é lei: a 3 de/);
+    assert.match(texto(RM.aviso), /o estado do Orçamento do Estado para 2027 a 19 de dezembro de 2026/);
+  });
+});
