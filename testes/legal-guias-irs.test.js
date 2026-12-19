@@ -335,4 +335,11 @@ describe('Correções do verificador (2026-12-19)', () => {
     assert.match(onde, /sem o máximo de 3, mas até 9 quartos e 27 hóspedes \(\{artigo 11\.º, n\.º 1\|dl128a11\}\)/);
     assert.match(fonte(QUARTOS, 'dl128a11').url, /^https:\/\/diariodarepublica\.pt\/dr\/legislacao-consolidada\/decreto-lei\/2014-56917875#:~:text=Artigo%2011\.%C2%BA-,Capacidade/);
   });
+
+  test('KAN-353 (verificador): as taxas dos contratos longos só nos celebrados ou renovados desde 7 de outubro de 2023', () => {
+    const t = texto(QUARTOS.perguntas.find((q) => /Que imposto se paga por arrendar um quarto/.test(q.p)));
+    assert.match(t, /de 5 anos ou mais, celebrado ou renovado desde 7 de outubro de 2023; ou englobado/);
+    const irs = texto(QUARTOS.partes.find((p) => p.id === 'irs').blocos[0]);
+    assert.match(irs, /de 5 anos ou mais, celebrado ou renovado desde 7 de outubro de 2023 \(\{nota da Lei n\.º 56\/2023 ao artigo 72\.º do Código do IRS\|cirs72\}\): 15 % de 5 a 10 anos/);
+  });
 });

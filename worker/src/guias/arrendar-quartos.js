@@ -136,7 +136,7 @@ export const GUIA = {
           'O IRS das rendas, na categoria F: 10 % nas rendas de 2026 a 2029 de um contrato só para habitação com a ' +
             'renda até 2 300 € por mês, salvo se a duração do contrato der menos ({artigo 45.º-C do Estatuto dos ' +
             'Benefícios Fiscais|ebf45c}); 25 % fora disso, ou menos num contrato de habitação permanente de 5 anos ou ' +
-            'mais; ou englobado, se optares ({artigo 72.º, n.os 2 a 5 e 13, do Código do IRS|cirs72}).',
+            'mais, celebrado ou renovado desde 7 de outubro de 2023; ou englobado, se optares ({artigo 72.º, n.os 2 a 5 e 13, do Código do IRS|cirs72}).',
         ] },
         { p: 'Um quarto arrendado para residência temporária, por exemplo a um estudante de outro concelho, não paga ' +
           'nenhum dos dois se o contrato cumprir o Regime Simplificado de Arrendamento Acessível, o RSAA ({Decreto-Lei ' +
@@ -320,7 +320,9 @@ export const GUIA = {
       { p: 'As rendas de um quarto são rendimentos prediais, da categoria F. Contam como renda o que recebes pela ' +
         'cedência do quarto e pelos serviços ligados a ela, e pelo aluguer dos móveis que estão no quarto ({artigo ' +
         '8.º, n.os 1 e 2, do Código do IRS|cirs8}). A taxa autónoma é de 25 % ({artigo 72.º, ' +
-        'n.º 2|cirs72}), ou menos num contrato de habitação permanente de 5 anos ou mais: 15 % de 5 a 10 anos, 10 % de ' +
+        // o verificador (2026-12-19): as reduções só nos contratos e nas renovações desde 7/10/2023 (Lei 56/2023, art. 50.º)
+        'n.º 2|cirs72}), ou menos num contrato de habitação permanente de 5 anos ou mais, celebrado ou renovado desde 7 ' +
+        'de outubro de 2023 ({nota da Lei n.º 56/2023 ao artigo 72.º do Código do IRS|cirs72}): 15 % de 5 a 10 anos, 10 % de ' +
         '10 a 20 anos e 5 % a partir de 20 anos ({artigo 72.º, n.os 3 a 5|cirs72}), salvo num contrato celebrado desde 1 ' +
         'de janeiro de 2024 com a renda mais de 50 % acima do limite do concelho para a tipologia ({artigo 72.º, ' +
         'n.º 23|cirs72}). As rendas que recebes de 2026 a 2029 de um contrato só para habitação, com a renda mensal ' +
