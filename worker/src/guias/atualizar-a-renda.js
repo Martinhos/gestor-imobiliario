@@ -555,7 +555,8 @@ export const GUIA = {
   ],
   aviso: { titulo: 'O que este guia é', paragrafos: [
     'Este guia diz o que a lei diz a 3 de dezembro de 2026, com a fonte de cada regra. Não é aconselhamento: não ' +
-      'conhece o teu contrato. Se ele tem uma cláusula que não percebes, se é anterior a 2006 ou se a carta voltou para ' +
+      'conhece o teu contrato. Se ele tem uma cláusula que não percebes, se é anterior ao NRAU, de junho de 2006, ou se ' +
+      'a carta voltou para ' +
       'trás, confirma o teu caso com um advogado ou um solicitador.',
   ] },
   fecho: { titulo: 'Cada contrato com a sua data', texto: 'Cria conta no Rendorium e adiciona os teus contratos: a app ' +

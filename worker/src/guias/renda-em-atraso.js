@@ -486,7 +486,8 @@ export const GUIA = {
   aviso: { titulo: 'O que este guia é', paragrafos: [
     'Este guia diz o que a lei diz a 3 de dezembro de 2026, com a fonte de cada regra. Não é aconselhamento: não ' +
       'conhece o teu contrato nem o teu inquilino. Antes de resolveres o contrato ou de pedires o despejo, e sempre que o ' +
-      'contrato é anterior a 2006, não é escrito ou tem cláusulas que não percebes, confirma o teu caso com um advogado ou ' +
+      'contrato é anterior ao NRAU, de junho de 2006, não é escrito ou tem cláusulas que não percebes, confirma o teu ' +
+      'caso com um advogado ou ' +
       'um solicitador.',
   ] },
   fecho: { titulo: 'As rendas em dia, os atrasos à vista', texto: 'Cria conta no Rendorium e adiciona os teus ' +
