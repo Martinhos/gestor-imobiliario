@@ -351,8 +351,9 @@
       'conta, porque podem ter acontecido também a outras pessoas.',
       'As cópias de segurança da base de dados guardam o que lá estava no dia em que foram feitas: as diárias ' +
       'ficam <b>14 dias</b> e a do dia 1 de cada mês fica <b>12 meses</b>. Depois de apagares a conta, os teus dados ' +
-      'podem por isso continuar nessas cópias, sem serem usados, até 12 meses, e saem quando sai a última cópia que ' +
-      'os tem.',
+      'podem por isso continuar nessas cópias até 12 meses, e saem quando sai a última cópia que os tem. As cópias ' +
+      'não se usam no dia a dia: servem só para repor a base de dados depois de uma falha, e uma reposição pode ' +
+      'trazer de volta os dados das contas apagadas depois de essa cópia ser feita.',
       'Os registos de segurança, como o endereço IP ou a conta de quem atinge um limite de tentativas, apagam-se ' +
       '<b>90 dias</b> depois da última tentativa ou da última vez que a equipa tratou o registo. Os contadores das ' +
       'tentativas apagam-se até uma hora depois de acabar ' +

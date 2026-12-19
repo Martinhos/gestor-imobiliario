@@ -14,6 +14,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { webcrypto } from 'node:crypto';
 
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
@@ -134,8 +135,16 @@ describe('apagar a conta leva os pedidos de ajuda (KAN-439)', () => {
 describe('as cópias de segurança têm o prazo escrito (KAN-437)', () => {
   test('a Política diz os dias das diárias e os meses da mensal, os da poda', () => {
     assert.match(L.privacidade, new RegExp('as diárias ficam <b>' + DIAS + ' dias</b> e a do dia 1 de cada mês fica <b>' + MESES + ' meses</b>'));
-    assert.match(L.privacidade, new RegExp('Depois de apagares a conta, os teus dados podem por isso continuar nessas cópias, sem serem usados, até ' + MESES + ' meses'));
+    assert.match(L.privacidade, new RegExp('Depois de apagares a conta, os teus dados podem por isso continuar nessas cópias até ' + MESES + ' meses'));
     assert.doesNotMatch(L.privacidade, /por mais algum tempo até serem substituídas/);
+  });
+
+  test('e não promete o que a reposição não garante: o restaurar.js não volta a apagar as contas apagadas', () => {
+    const restaurar = fs.readFileSync(new URL('../scripts/restaurar.js', import.meta.url), 'utf8');
+    // enquanto a reposição não correr o apagar das contas sobre o que repõe, a Política tem de o dizer
+    assert.doesNotMatch(restaurar, /purgeAccount|purgarConta|lápide|lapide/);
+    assert.doesNotMatch(L.privacidade, /sem serem usados/);
+    assert.match(L.privacidade, /As cópias não se usam no dia a dia: servem só para repor a base de dados depois de uma falha, e uma reposição pode trazer de volta os dados das contas apagadas depois de essa cópia ser feita\./);
   });
 
   test('e a poda guarda mesmo isso: nenhuma cópia passa dos 12 meses', () => {
