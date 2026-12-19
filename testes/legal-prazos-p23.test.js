@@ -8,6 +8,9 @@
 // - KAN-342: o código que falta é porque o Anexo F em vigor não o tem, e não
 //   porque o Anexo F «não foi aprovado» (Portaria 104/2026/1, art. 1.º n.º 3
 //   a) e n.º 4: o modelo mantém-se em vigor).
+// - KAN-425: num direito real de habitação duradoura a caução não é
+//   rendimento ao recebê-la e a devolução não é gasto (CIRS art. 8.º n.º 5 b),
+//   art. 78.º-E n.º 9); nos outros, a AT conta-a como renda (OC 20256/2023).
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -98,5 +101,54 @@ describe('KAN-342 · o código por conhecer (proposta 5 da folha 2.3)', () => {
     const ficha = app.ctAtDaFicha(c);
     assert.match(ficha, /\(o código ainda não se conhece: o Anexo F em vigor não o tem\)\./);
     assert.doesNotMatch(ficha, /não foi aprovado/);
+  });
+});
+
+const texto = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+/* Um contrato com caução, DHD ou habitação, e o que as janelas e a ficha do
+   movimento dizem dela.
+   Recebe: finalidade — 'dhd' ou 'hp'.
+   Devolve: {assinatura, devolucao, folha, nota, linha} — os textos. */
+function caucao(finalidade) {
+  const { app, c } = comContrato({ finalidade }, false, '2026-10-20', { deposit: 1000, advance: 0, start: '2026-09-01', end: '2056-08-31' });
+  let corpo = '';
+  app.openModal = (titulo, b) => { corpo = b; };
+  app.ctAntecipadasProposta('C1');
+  const assinatura = texto(corpo);
+  app.ctDevolucaoCaucao('C1');
+  const devolucao = texto(corpo);
+  const folha = texto(app.ctDevolucaoCampos(c, true));
+  const cat = app.ctCatDoId('rendas/caucao');
+  const t = app.normTx({ id: 'X1', kind: 'income', label: 'Caução', amount: 1000, category: cat.category, sub: cat.sub, propertyId: 'P1', contractId: 'C1', date: '2026-09-01' });
+  app.db.transactions.push(t);
+  const ficha = texto(app.txFicha('X1'));
+  const linha = texto(app.txAnexoFDaReceita(t));
+  app.db.transactions = [];
+  c.active = false;
+  c.fisco.cessacao = { data: '2026-10-01', motivo: '02' };
+  return { assinatura, devolucao, folha, ficha, linha, fichaContrato: texto(app.ctFicha('C1')) };
+}
+
+describe('KAN-425 · a caução no direito real de habitação duradoura (propostas 7 a 10 da folha 2.3)', () => {
+  const DEV = /A parte que devolves não é gasto: a caução de um direito real de habitação duradoura não foi rendimento\./;
+  test('DHD: a assinatura, a devolução, o «Terminar» e a ficha do movimento dizem que a caução não é rendimento', () => {
+    const r = caucao('dhd');
+    assert.match(r.assinatura, /O que o morador pagou ao assinar/);
+    assert.match(r.assinatura, /No direito real de habitação duradoura a caução não é rendimento ao recebê-la: só a prestação anual da caução, do 11\.º ano em diante\./);
+    assert.match(r.devolucao, DEV);
+    assert.doesNotMatch(r.devolucao, /é um gasto/);
+    assert.match(r.folha, DEV);
+    assert.match(r.ficha, /Num direito real de habitação duradoura a caução não é rendimento ao recebê-la\./);
+    assert.match(r.linha, /Caução não é rendimento \(direito real de habitação duradoura\)/);
+    assert.match(r.fichaContrato, /Devolveste a caução\? A parte que devolves não é gasto/);
+  });
+  test('nos outros: a AT conta-a como renda (OC 20256/2023), e a devolução é gasto', () => {
+    const r = caucao('hp');
+    assert.match(r.assinatura, /O que o inquilino pagou ao assinar/);
+    assert.doesNotMatch(r.assinatura + r.devolucao + r.folha, /habitação duradoura/);
+    assert.match(r.devolucao, /Devolvê-la é um gasto do ano em que a devolves/);
+    assert.match(r.ficha, /No IRS, a AT conta-a como renda do ano em que a recebes \(Ofício Circulado 20256\/2023\)\./);
+    assert.match(r.linha, /Caução conta como renda do ano em que a recebes/);
+    assert.match(r.fichaContrato, /Devolveste a caução\? A devolução é um gasto do ano em que a devolves/);
   });
 });

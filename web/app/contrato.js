@@ -501,7 +501,7 @@ function ctCaucaoDaFicha(c,verPessoas){
      de um que acabou há anos foi num ano já entregue */
   const terminado=(c.active===false||!!irsCessacao(c).data)&&pzCessacaoRecente(irsFimReal(c),today());
   const devolver=terminado&&ctDevolucaoPossivel(c)
-    ?`<div class="ct-nota">Devolveste a caução? A devolução é um gasto do ano em que a devolves: regista-a, com o dia e o valor (só o que devolveste).<div class="toolbar u-m-9px-0-0"><button type="button" class="btn sm" data-toca="camada" data-click="ctDevolucaoCaucao('${jsq(c.id)}')">Registar a devolução</button></div></div>`:'';
+    ?`<div class="ct-nota">Devolveste a caução? ${ctCaucaoDhd(c)?CT_DEVOLUCAO_DHD+' Regista-a':'A devolução é um gasto do ano em que a devolves: regista-a'}, com o dia e o valor (só o que devolveste).<div class="toolbar u-m-9px-0-0"><button type="button" class="btn sm" data-toca="camada" data-click="ctDevolucaoCaucao('${jsq(c.id)}')">Registar a devolução</button></div></div>`:'';
   return corpo?`<div class="card ct-sec ct-sec-kv">${corpo}${devolver}</div>`:'';
 }
 /* Os mosaicos do que vai junto ao contrato (a prancheta): o inventário, as
@@ -943,6 +943,19 @@ function ctAntecipadasPorRegistar(c){
    'devolucoes/caucao'…); arvore (opcional) — 'catsIn' (omissão) ou 'cats'.
    Devolve: {category, sub}, ou null quando a conta não tem esse id. */
 function ctCatDoId(id,arvore){return catDoIdIrs(arvore==='cats'?'cats':'catsIn',id)}
+/* A caução num direito real de habitação duradoura (fisco.finalidade 'dhd'):
+   não é rendimento quando se recebe, e a devolução não é gasto (CIRS art. 8.º
+   n.º 5 b) e art. 78.º-E n.º 9; Anexo F, quadro 4.3, naturezas 02 e 03) —
+   só a prestação anual da caução, do 11.º ano em diante, o é. Nos outros
+   contratos a AT conta-a como renda do ano em que se recebe (OC 20256/2023)
+   e a devolução é gasto. As frases da assinatura, da ficha, do «Terminar» e
+   da devolução (propostas 7 e 8 da folha 2.3, KAN-425).
+   Recebe: c — o contrato (aguenta null).
+   Devolve: true num DHD. */
+function ctCaucaoDhd(c){return !!c&&fiscoDe(c).finalidade==='dhd'}
+/* A frase da devolução da caução num DHD, a mesma na ficha, no «Terminar» e
+   na janela da devolução (ctCaucaoDhd). */
+const CT_DEVOLUCAO_DHD='A parte que devolves não é gasto: a caução de um direito real de habitação duradoura não foi rendimento.';
 /* Propõe, por cima da lista, o registo do que se pagou na assinatura
    (ctAntecipadasPorRegistar): cada renda antecipada e a caução num
    interruptor (todos ligados; a linha inteira toca-se, com 44 px), e o dia
@@ -953,9 +966,9 @@ function ctCatDoId(id,arvore){return catDoIdIrs(arvore==='cats'?'cats':'catsIn',
 function ctAntecipadasProposta(id){
   const c=contract(id),p=ctAntecipadasPorRegistar(c);if(!p)return;
   const linhas=p.itens.map((x,k)=>ctInterruptor('c_antItem_'+k,true,x.rotulo,euro2(x.valor)+(x.tipo==='caucao'?', a caução do contrato':', paga à cabeça'))).join('');
-  const temRendas=p.itens.some(x=>x.tipo==='renda');
+  const temRendas=p.itens.some(x=>x.tipo==='renda'),dhd=ctCaucaoDhd(c),temCaucao=p.itens.some(x=>x.tipo==='caucao');
   openModal('O que se pagou na assinatura',`<div class="form">
-    <div class="hint">O que o inquilino pagou ao assinar declara-se no ano em que o recebeste, com recibo${temRendas?', e cada renda antecipada fica com o mês a que respeita':''}. Desmarca o que não recebeste.</div>
+    <div class="hint">O que o ${dhd?'morador':'inquilino'} pagou ao assinar declara-se no ano em que o recebeste, com recibo${temRendas?', e cada renda antecipada fica com o mês a que respeita':''}.${dhd&&temCaucao?' No direito real de habitação duradoura a caução não é rendimento ao recebê-la: só a prestação anual da caução, do 11.º ano em diante.':''} Desmarca o que não recebeste.</div>
     ${linhas}
     <label>Pago a <span class="req">*</span><input id="c_antData" type="date" value="${esc(p.data)}" max="${esc(today())}"></label></div>`,
     `<button class="btn" data-toca="camada" data-click="closeModal()">Agora não</button><button class="btn primary" data-toca="dados" data-click="ctAntecipadasOk('${jsq(id)}')">Registar</button>`);
@@ -3770,7 +3783,7 @@ function ctDevolucaoCampos(c,naFolha){
       <label>Valor devolvido (€) <span class="req">*</span><input id="c_devValor" type="text" inputmode="decimal" class="num" value="${esc(String(dep))}" autocomplete="off"></label></div>
     <div class="hint ct-colado">Se ficaste com uma parte (danos, rendas em falta), escreve só o que devolveste. Fica uma despesa em Devoluções ao inquilino, ligada ao contrato.</div>`;
   if(!naFolha)return campos;
-  return `${ctInterruptor('c_cesDev',false,'Já devolvi a caução','Caução de '+euro2(dep)+': a devolução é um gasto do ano em que a devolves.','ctCessacaoDevMudou()')}
+  return `${ctInterruptor('c_cesDev',false,'Já devolvi a caução','Caução de '+euro2(dep)+(ctCaucaoDhd(c)?'. '+CT_DEVOLUCAO_DHD:': a devolução é um gasto do ano em que a devolves.'),'ctCessacaoDevMudou()')}
     <div id="c_devBox" hidden><div class="form">${campos}</div></div>`;
 }
 /* O interruptor «Já devolvi a caução» da folha do «Terminar» mudou: mostra
@@ -3822,7 +3835,7 @@ function ctTxDevolucao(c,dia,valor){
 function ctDevolucaoCaucao(id){
   const c=contract(id);if(!c||!ctDevolucaoPossivel(c))return;
   openModal('Devolução da caução',`<div class="form">
-    <div class="hint">A caução deste contrato é de ${euro2(c.deposit)}. Devolvê-la é um gasto do ano em que a devolves, na Declaração do IRS: regista o dia e o que devolveste.</div>
+    <div class="hint">A caução deste contrato é de ${euro2(c.deposit)}. ${ctCaucaoDhd(c)?CT_DEVOLUCAO_DHD+' Regista o dia e o que devolveste.':'Devolvê-la é um gasto do ano em que a devolves, na Declaração do IRS: regista o dia e o que devolveste.'}</div>
     ${ctDevolucaoCampos(c,false)}</div>`,
     `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn primary" data-toca="dados" data-click="ctDevolucaoCaucaoOk('${jsq(id)}')">Registar</button>`);
 }

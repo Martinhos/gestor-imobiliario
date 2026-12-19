@@ -3399,6 +3399,13 @@ num contrato novo: o número de identificação civil de cada parte (DL 160/2006
 art. 2.º a)). A lei não pede um documento válido, e uma renovação não leva
 documento.
 
+**Contratos › Subarrendamento e caução no DHD.** Num imóvel subarrendado só se
+oferecem as isenções do quadro 6E, e a ficha e o «?» falam do 6E e do quadro 5
+(`contrato.js:ctIsencaoQuadro`). Num direito real de habitação duradoura, a
+caução não é rendimento ao recebê-la, e a devolução não é gasto
+(`contrato.js:ctCaucaoDhd`, `movimento.js:txCaucaoDhd`). Nos outros contratos, a
+AT conta-a como renda do ano em que se recebe (OC 20256/2023).
+
 ## A Avaliação e as Projeções
 A Avaliação lê-se do portefólio para o imóvel. O portefólio
 (avaliacao.js:portCard, a prancheta D-Avaliacao) é, por esta ordem: o herói
