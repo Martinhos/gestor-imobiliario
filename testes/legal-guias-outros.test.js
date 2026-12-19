@@ -314,3 +314,23 @@ describe('KAN-419: em conjunto, a mais-valia conta para o mínimo de existência
     assert.match(t, /em conjunto, o simulador pergunta de quem é a casa/);
   });
 });
+
+describe('KAN-354: os 10 % de retenção dos recibos dizem o fim aprovado e ainda por publicar', () => {
+  test('a pergunta frequente da retenção diz o que o Parlamento aprovou e que até à publicação vale a lei em vigor', () => {
+    const r = texto(REC.perguntas.find((q) => /retenção na fonte/.test(q.p)).r);
+    assert.match(r, /O Parlamento aprovou o fim desta retenção de 10 % no Orçamento do Estado para 2027 \(\{votações do Parlamento de 20 de novembro de 2026\|vot20\}\)\. A 19 de dezembro de 2026, a lei ainda não estava publicada no Diário da República: até lá, vale a lei em vigor\./);
+  });
+
+  test('a lista das taxas já não diz só o que o Orçamento «pode mudar»', () => {
+    const t = texto(REC);
+    assert.doesNotMatch(t, /o que o Orçamento do Estado para 2027 pode mudar/);
+    assert.match(t, /explica que rendas são essas\. O Parlamento aprovou o fim desta retenção no Orçamento do Estado para 2027 \(\{votações do Parlamento de 20 de novembro de 2026\|vot20\}\); a 19 de dezembro de 2026, a lei ainda não estava publicada\./);
+  });
+
+  test('a fonte é a mesma do guia das rendas moderadas, no site do Parlamento', async () => {
+    const { GUIA: RM } = await import('../worker/src/guias/renda-moderada-e-rsaa.js');
+    assert.ok(fonte(REC, 'vot20'), 'a fonte vot20 existe');
+    assert.equal(fonte(REC, 'vot20').url, fonte(RM, 'vot20').url);
+    assert.match(fonte(REC, 'vot20').url, /^https:\/\/app\.parlamento\.pt\/webutils\/docs\/doc\.pdf\?path=/);
+  });
+});

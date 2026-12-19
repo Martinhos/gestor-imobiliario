@@ -7231,3 +7231,5 @@ mesmas funções que a apresentação do Dinheiro.
   brutos de quem é dono (CIRS 70.º n.os 2 e 5 a); Anexo G, quadro 4); numa casa dos dois, em metades. O empate
   dos 50 % na predominância fica por decidir (a lei não o diz; a app lê «mais de metade»), e o exemplo usa 12
   100 € para não cair nele.
+- Recibos (KAN-354): os 10 % de retenção levam a frase do guia das rendas moderadas: o fim foi aprovado no
+  Orçamento do Estado para 2027 e ainda não estava publicado a 19/12/2026 (a mesma fonte, vot20).
