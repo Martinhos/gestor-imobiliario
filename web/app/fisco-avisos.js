@@ -448,7 +448,7 @@ function fiscoAvDhd(r,L){
       +'. Se ficaste com parte da caução ('+euroS(Number(d.caucao))+') por incumprimento do morador, essa parte é rendimento de '+r.ano+' e declara-se à mão n'+q43
       +(nat?', com a natureza '+nat+(natTx?' («'+natTx+'»)':''):'')+': a app não a conta. A parte que devolves não é gasto',ct,'aviso'));
     if(Number(d.caucaoRecebida)>0)out.push(fiscoAvNovo('Contrato '+l.nome+': a caução recebida em '+r.ano+' ('+euroS(Number(d.caucaoRecebida))
-      +') não é rendimento e fica fora d'+q43+' — num direito real de habitação duradoura só o é a prestação anual, do 11.º ano em diante, que a app conta sozinha',null,'info'));
+      +') não é rendimento: n'+q43+' vai só na coluna «Valor da caução» (a da escritura), e não nas rendas — num direito real de habitação duradoura só é rendimento a prestação anual, do 11.º ano em diante, que a app conta sozinha',null,'info'));
   });
   return out;
 }
