@@ -806,7 +806,10 @@ const GUIA = [
         'Social, contadas assim: os impostos por pagar no fim do ano que continuem por pagar quando acaba o prazo para ' +
         'te pronunciares sobre a liquidação do IRS desse ano, e as contribuições à Segurança Social por regularizar ' +
         'quando a tua situação é consultada. Contam as dívidas sem reclamação, impugnação ou ' +
-        'oposição com garantia ({artigo 14.º, n.os 5 a 7, do Estatuto dos Benefícios Fiscais|ebf14}). Se pagares o ' +
+        // o verificador (2026-12-19): a garantia «quando exigível» (n.º 5, b)), e a dívida num plano de prestações
+        // cumprido não está em incumprimento (n.º 5, a))
+        'oposição com garantia, quando a lei a exige, e fora de um plano de prestações autorizado que estejas a ' +
+        'cumprir ({artigo 14.º, n.os 5 a 7, do Estatuto dos Benefícios Fiscais|ebf14}). Se pagares o ' +
         'imposto em dívida até ao fim desse prazo, não perdes o benefício.' },
     ] },
     { grupo: 'Os contratos longos', blocos: [

@@ -351,4 +351,12 @@ describe('Correções do verificador (2026-12-19)', () => {
     const selo = texto(QUARTOS.partes.find((p) => p.id === 'financas'));
     assert.match(selo, /Se o contrato não chegar a entrar no RSAA, o selo é devido \(\{verba 2 da Tabela Geral do Código do Imposto do Selo\|tgis2\}\)/);
   });
+
+  test('KAN-433 (verificador): a garantia só quando a lei a exige, e o plano de prestações que se cumpre não conta', () => {
+    const d = texto(DECLARAR);
+    assert.match(d, /Contam as dívidas sem reclamação, impugnação ou oposição com garantia, quando a lei a exige, e fora de um plano de prestações autorizado que estejas a cumprir \(\{artigo 14\.º, n\.os 5 a 7/);
+    const r = texto(RM);
+    assert.doesNotMatch(r, /sem os teres contestado com garantia, (perdes|as rendas)/);
+    assert.equal((r.match(/sem os teres contestado com garantia, quando a lei a exige, e fora de um plano de prestações autorizado que estejas a cumprir/g) || []).length, 2);
+  });
 });
