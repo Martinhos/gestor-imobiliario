@@ -17,7 +17,8 @@
 //   aceita um contrato que começa em 2027 com rendas recebidas em 2026, e
 //   mais meses de renda do que os do contrato;
 // - KAN-433: os benefícios fiscais só caem com a dívida que continua por
-//   regularizar no fim do prazo da audição (EBF, artigo 14.º, n.º 7);
+//   regularizar no fim do prazo da audição, ou, na Segurança Social, na
+//   consulta (EBF, artigo 14.º, n.º 7);
 // - KAN-430, KAN-353, KAN-352 e KAN-351: o guia dos quartos tem o RSAA do
 //   quarto (isento de IRS e de selo), as taxas dos contratos longos, o limite
 //   dos 10 % fixado pelo salário mínimo de 2026 e a hospedagem;
@@ -308,5 +309,14 @@ describe('KAN-350: as deduções à coleta que passam o imposto perdem-se, e a d
     assert.match(t(), /As deduções à coleta só abatem até ao imposto, e o que passa perde-se[^]*\{artigo 78\.º, n\.º 3, do Código do IRS\|cirs78\}/);
     assert.match(t(), /Se as tuas deduções passarem o imposto de uma das opções, a diferença entre as duas pode mudar\./);
     assert.doesNotMatch(t(), /500,50|diferença entre as opções fica mais pequena/);
+  });
+});
+
+describe('KAN-361: as letras do código da freguesia não são «desde 2025»', () => {
+  test('o guia de declarar diz o formato sem a data', () => {
+    const t = texto(DECLARAR);
+    assert.doesNotMatch(t, /desde 2025, às vezes duas letras/);
+    assert.match(t, /o código da freguesia, de seis caracteres \(quatro algarismos e dois algarismos ou, nalgumas freguesias, duas letras, como mostra a \{tabela de correspondência das freguesias da AT\|reposicao\}\)/);
+    assert.match(t, /\{AT, reposição das freguesias agregadas\|reposicao\}/);
   });
 });
