@@ -24,7 +24,7 @@ const L = globalThis.LEGAL;
    resumo da última linha. */
 const REGISTO = {
   privacidade: [
-    { data: '2026-12-19', corpo: '612a9ba92e622e16' },
+    { data: '2026-12-19', corpo: 'b4acf706d517edd5' },
   ],
   termos: [
     { data: '2026-12-19', corpo: '4286e34abaa6eb25' },
@@ -71,10 +71,16 @@ describe('a data dos documentos acompanha o texto (KAN-340)', () => {
     assert.doesNotMatch(L.termos, /Última alteração/);
   });
 
-  test('o ponto 15 explica as duas datas', () => {
-    assert.match(L.privacidade, /No início desta política há duas datas\. «Em vigor desde» é a da versão em vigor/);
-    assert.match(L.privacidade, /«Última alteração» aparece quando o texto muda sem mudar nada disso/);
+  test('o ponto 15 explica as datas, e é verdade também quando só há uma', () => {
+    // com a ALTERADA igual à VERSION, o topo mostra só o «Em vigor desde»: a frase não pode prometer duas
+    assert.doesNotMatch(L.privacidade, /há duas datas/);
+    assert.match(L.privacidade, /No início desta política está a data em que entrou em vigor \(«Em vigor desde»\) e, se o texto mudou depois sem pedir nova aceitação, também a «Última alteração»\./);
+    assert.match(L.privacidade, /A «Última alteração» aparece quando o texto muda sem mudar nada disso/);
     assert.doesNotMatch(L.privacidade, /A data no início indica a versão em vigor/);
+  });
+
+  test('o que é «significativo» leva o que o WP260 manda sempre comunicar (pontos 29 e 30)', () => {
+    assert.match(L.privacidade, /muda de forma significativa \(o que tratamos, para quê, com que fundamento, durante quanto tempo, a quem os comunicamos ou para onde os transferimos, quem é o responsável e como exerces os teus direitos\)/);
   });
 });
 
