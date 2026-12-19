@@ -43,8 +43,8 @@ describe('KAN-349 · a citação do art. 1096.º só onde ele renova', () => {
     const f = frases(app, c);
     assert.doesNotMatch(f.folha, /1096/);
     assert.doesNotMatch(f.folha, /Se continuou depois disso, renovou-se/);
-    assert.match(f.folha, /O prazo do contrato acabou a 30\/06\/2027\. Este contrato não se renova sozinho: se continuou depois disso por acordo, regista a renovação no contrato/);
-    assert.match(f.reativar, /Este contrato não se renova sozinho: se continuou depois disso por acordo, a renovação começa a 01\/07\/2027/);
+    assert.match(f.folha, /O prazo do contrato acabou a 30\/06\/2027\. Com o motivo da transitoriedade escrito no contrato, não se renova sozinho: se continuou depois disso por acordo, regista a renovação no contrato/);
+    assert.match(f.reativar, /Com o motivo da transitoriedade escrito no contrato, não se renova sozinho: se continuou depois disso por acordo, a renovação começa a 01\/07\/2027/);
     assert.doesNotMatch(f.reativar, /renovou-se/);
   });
 
@@ -52,7 +52,8 @@ describe('KAN-349 · a citação do art. 1096.º só onde ele renova', () => {
     const { app, c } = noDia('2027-01-20', { start: '2024-01-01', end: '2026-12-31' }, { finalidade: 'hp', renovavel: false });
     const f = frases(app, c);
     assert.doesNotMatch(f.folha, /1096/);
-    assert.match(f.folha, /não se renova sozinho: se continuou depois disso por acordo/);
+    assert.match(f.folha, /Este contrato não se renova sozinho: se continuou depois disso por acordo/);
+    assert.doesNotMatch(f.folha + f.reativar, /motivo da transitoriedade/, 'correção do verificador: sem a condição no «não se renova»');
   });
 
   test('controlo: a habitação permanente continua a citar o art. 1096.º', () => {

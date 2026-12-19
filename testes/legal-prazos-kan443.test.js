@@ -82,13 +82,13 @@ describe('KAN-443 · os prazos, a ficha e o formulário de um contrato que não 
     const { pz } = noDia('2027-05-15', ESTUDANTE, HNP);
     assert.equal(tipo(pz, 'oposicao'), undefined);
     const fim = tipo(pz, 'fim');
-    assert.equal(fim.sub, 'Termina a 30/06/2027. Este contrato não se renova sozinho: não há oposição a avisar, e se continuar por acordo regista-se a renovação («Renovar…»).');
+    assert.equal(fim.sub, 'Termina a 30/06/2027. Com o motivo da transitoriedade escrito no contrato, não se renova sozinho: não há oposição a avisar, e se continuar por acordo regista-se a renovação («Renovar…»). Sem o motivo escrito, renova-se, e para não renovar é preciso o aviso de oposição (Código Civil, art. 1095.º n.º 3).');
     assert.doesNotMatch(fim.sub, /renova-se automaticamente/);
   });
 
   test('passado o termo, pede a renovação combinada ou o fim', () => {
     const fim = tipo(noDia('2027-07-15', ESTUDANTE, HNP).pz, 'fim');
-    assert.match(fim.sub, /^O prazo acabou a 30\/06\/2027\. Este contrato não se renova sozinho: se continuou depois disso por acordo, regista a renovação/);
+    assert.match(fim.sub, /^O prazo acabou a 30\/06\/2027\. Com o motivo da transitoriedade escrito no contrato, não se renova sozinho: se continuou depois disso por acordo, regista a renovação/);
     assert.match(fim.sub, /termina-o \(«Terminar contrato»\)/);
   });
 
@@ -104,6 +104,17 @@ describe('KAN-443 · os prazos, a ficha e o formulário de um contrato que não 
     const topo = app.ctTopoDaFicha(c, app.db.properties[0], pz);
     assert.match(topo, /<p class="small ct-op">Termina a 31\/12\/2026\. Este contrato não se renova sozinho/);
     assert.doesNotMatch(topo, /tem de chegar até/);
+  });
+
+  test('correção do verificador: na habitação não permanente a frase é condicional ao motivo escrito (CC art. 1095.º n.º 3; DL 160/2006, art. 2.º d)); no «não se renova» não', () => {
+    const h = noDia('2027-05-15', ESTUDANTE, HNP);
+    assert.equal(h.app.pzRenovaSe(h.c), false, 'a pergunta continua a dar não');
+    assert.equal(h.app.ctFraseDoPrazo(h.c), '10 meses. Com o motivo da transitoriedade escrito no contrato, não se renova sozinho: acaba a 30/06/2027, sem aviso de oposição. Se continuar por acordo, regista-se a renovação. Sem o motivo escrito, renova-se, e para não renovar é preciso o aviso de oposição (Código Civil, art. 1095.º n.º 3).');
+    assert.match(h.app.ctTopoDaFicha(h.c, h.app.db.properties[0], []), /Termina a 30\/06\/2027\. Com o motivo da transitoriedade escrito no contrato, não se renova sozinho/);
+    const r = noDia('2026-10-20', { start: '2024-01-01', end: '2026-12-31' }, { finalidade: 'hp', renovavel: false });
+    assert.doesNotMatch(r.app.ctFraseDoPrazo(r.c), /motivo/);
+    const n = noDia('2026-10-20', { start: '2024-01-01', end: '2026-12-31' }, { finalidade: 'hnp', renovavel: false });
+    assert.doesNotMatch(n.app.ctFraseDoPrazo(n.c), /motivo/, 'a não permanente com «não se renova» escrito também não');
   });
 
   test('controlo: a habitação permanente continua com a oposição e o «tem de chegar até»', () => {
