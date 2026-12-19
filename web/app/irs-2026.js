@@ -134,8 +134,13 @@ registarAnoIrs({
      os contratos que lá estavam nesse dia mantêm a isenção (art. 15.º n.º 2):
      fica na lista, só para os celebrados até 31 de agosto de 2026 — e sem o
      envio ao IHRU, que o art. 15.º n.º 2 não lhes aplica (só os n.os 1, 2, 4
-     e 5 do art. 6.º do RSAA). O RSAA (anexo III do DL 97/2026) isenta desde 1
-     de setembro de 2026 os contratos celebrados desde então, para residência
+     e 5 do art. 6.º do RSAA). O RSAA (anexo III do DL 97/2026) isenta as
+     rendas desde 1 de setembro de 2026 (art. 18.º n.º 1 c)), desde a
+     celebração (anexo III, art. 6.º n.º 4). INCERTO: se um contrato celebrado
+     antes, fora do PAA, pode entrar (a lei não diz; o guia da renda moderada e
+     o simulador dizem-no por confirmar, KAN-428). A app só o conta celebrado
+     desde 1/9/2026 (o `desde`): antes disso, a isenção não conta, e «A
+     tratar» di-lo. Os contratos isentos são para residência
      permanente ou temporária (art. 3.º n.º 1), com a renda até ao limite da
      Portaria 454/2026/1 (art. 4.º) e pelo menos 3 anos ou 3 meses (art. 5.º),
      e só com a cópia do contrato na plataforma do IHRU até 15 de janeiro do

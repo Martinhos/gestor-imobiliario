@@ -359,8 +359,8 @@ const IRS_PEDE_TEXTO={
    (irs-AAAA.js:isencoes — o RSAA só existe desde 2026); depois cada condição
    que a versão escreve nela:
    - desde / celebradoAte — o contrato celebrado (fisco.celebracao, senão o
-     início) nesse intervalo (o RSAA desde 1/9/2026; o PAA de 1/7/2019 a
-     31/8/2026; o ex-alojamento local de 2023 a 2024). Com
+     início) nesse intervalo (o RSAA desde 1/9/2026, o início do regime, com os contratos de antes INCERTO, KAN-428;
+     o PAA de 1/7/2019 a 31/8/2026; o ex-alojamento local de 2023 a 2024); fora dele, o motivo vai a «A tratar». Com
      `datasPelaCelebracao` (a renda antiga, anterior ao RAU), as datas leem-se
      só na celebração escrita: sem ela, um início fora do intervalo não corta
      — quem herdou ou comprou o prédio com o inquilino escreve muitas vezes o
