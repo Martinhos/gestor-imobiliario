@@ -375,7 +375,7 @@ const DADOS = [
    sem marcas: o mesmo que se lê é o que os motores citam. */
 export const PERGUNTAS_DA_MONTRA = [
   { p: 'É mesmo grátis? Porquê?',
-    r: 'É. O Rendorium é um projeto pessoal: nasceu para o autor gerir os imóveis dele e está aberto a quem tem o mesmo trabalho. Não há planos, pagamentos nem publicidade, nem limite de imóveis, contratos ou movimentos, e os teus dados não se vendem nem se cedem para publicidade. As mudanças importantes são avisadas na app com antecedência.' },
+    r: 'É. O Rendorium é um projeto pessoal: nasceu para o autor gerir os imóveis dele e está aberto a quem tem o mesmo trabalho. Não há planos, pagamentos nem publicidade, nem limite de imóveis, contratos ou movimentos, e os teus dados não se vendem nem se cedem para publicidade. As mudanças importantes são avisadas na app, e as dos termos pedem que as aceites antes de continuares.' },
   { p: 'Os meus dados estão seguros?',
     r: 'Ficam no teu aparelho e numa base de dados na nuvem, na Cloudflare, com cópias de segurança diárias. A ligação é encriptada, a palavra-passe guarda-se só como resumo criptográfico e o acesso aos dados é verificado a cada pedido. Os outros utilizadores só veem o que decidires partilhar. Mesmo assim, guarda cópias tuas em Definições › Importar e cópias: nenhuma nuvem substitui uma cópia tua.' },
   { p: 'Dá muito trabalho adicionar o que já tenho?',
@@ -754,7 +754,7 @@ ${e.ecra(hoje)}
       <h2>Um projeto pessoal</h2>
       <p class="sub">Nasceu para gerir o portefólio do autor. É grátis, sem planos e sem limite de
       imóveis. As mudanças ficam registadas na app, em Novidades; as importantes são avisadas
-      com antecedência, sem perda de dados.</p>
+      na app, sem perda de dados.</p>
     </div>
   </section>
 
