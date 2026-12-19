@@ -278,3 +278,20 @@ describe('KAN-352: o limite dos 10 % é o do salário mínimo previsto para 2026
     assert.match(fonte(QUARTOS, 'dl139').url, /^https:\/\/diariodarepublica\.pt\/dr\/detalhe\/decreto-lei\/139-2025/);
   });
 });
+
+describe('KAN-351: a fronteira com o alojamento local também tem a hospedagem', () => {
+  const al = QUARTOS.partes.find((p) => p.id === 'alojamento-local');
+  const tabela = al.blocos.find((b) => b.tabela).tabela;
+
+  test('a tabela dá os quartos na tua residência e a hospedagem, cada um com o número do artigo 3.º', () => {
+    const onde = tabela.linhas.find((l) => l[0] === 'Onde')[2];
+    assert.match(onde, /^Nos quartos, a tua residência e domicílio fiscal, com 3 quartos no máximo \(\{Decreto-Lei n\.º 128\/2014, artigo 3\.º, n\.º 7\|dl128a3\}\)/);
+    assert.match(onde, /Na hospedagem, quartos numa fração, num prédio ou numa parte de prédio com utilização independente, sem esse máximo, como numa casa onde não moras \(\{artigo 3\.º, n\.º 4\|dl128a3\}\)/);
+    assert.equal(tabela.colunas[2], 'Alojamento local em quartos ou em hospedagem');
+  });
+
+  test('a opção pela categoria F também não existe na hospedagem', () => {
+    const t = texto(al);
+    assert.match(t, /só nas modalidades moradia e apartamento, não nos quartos nem na hospedagem \(\{artigo 28\.º, n\.º 14, do Código do IRS\|cirs28\}\)/);
+  });
+});
