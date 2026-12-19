@@ -204,6 +204,11 @@ describe('KAN-358: a proteção dos 65 anos na denúncia para habitação acaba 
     assert.match(c, /Esta proteção na denúncia para habitação acaba se o contrato passou, por morte do inquilino, para um filho ou enteado depois de o NRAU entrar em vigor \(\{artigo 26\.º, n\.º 5, do NRAU\|nrau26\}\); nos contratos de antes do RAU também \(\{artigo 28\.º, n\.º 1\|nrau28\}\)/);
   });
 
+  test('a pergunta frequente também o diz, numa oração curta', () => {
+    const r = texto(ACA.perguntas.find((q) => /ir viver para a casa/.test(q.p)).r);
+    assert.match(r, /protegido enquanto o contrato não passar, por morte, para um filho ou enteado depois do NRAU \(\{os casos protegidos\|#casos-protegidos\}; \{artigo 26\.º, n\.º 5\|nrau26\}\)/);
+  });
+
   test('a secção «Para viveres na casa» também', () => {
     assert.match(texto(parte(ACA, 'denuncia')), /esta denúncia não é possível[^"]*Esta proteção acaba se o contrato passou, por morte do inquilino, para um filho ou enteado depois de o NRAU entrar em vigor \(\{artigo 26\.º, n\.º 5, do NRAU\|nrau26\}\)/);
   });
