@@ -3352,6 +3352,26 @@ salvo se o inquilino se opuser.» (`prazos.js:pzFraseCincoAnos`; o campo
 `semOposicaoAte` de `pzOposicao`). Um contrato de cinco anos exatos ainda tem a
 oposição (INCERTO).
 
+**Contratos › Renovação.** Só uma função responde a «o contrato renova-se?»:
+`prazos.js:pzRenovaSe`. Responde não se o contrato diz «não se renova»
+(fisco.renovavel false). Responde não também na habitação não permanente, que
+não se renova sozinha salvo estipulação (CC art. 1096.º n.º 2). Antes de
+13/02/2019 depende da celebração: de 27/06/2006 a 11/11/2012 também não se
+renova (a redação de 2006 do n.º 1); de 12/11/2012 a 12/02/2019 fica renovável
+(INCERTO); antes de 27/06/2006 (o RAU) fica como estava, renovável. Na hnp sem
+estipulação as frases são condicionais, porque ela só é do art. 1095.º n.º 3 com
+o motivo da transitoriedade escrito no contrato (DL 160/2006, art. 2.º d)): «Com
+o motivo da transitoriedade escrito no contrato, não se renova sozinho…» e,
+antes do termo, «Sem o motivo escrito, renova-se…»
+(`prazos.js:pzNaoRenovaSozinho`, `prazos.js:pzSemMotivo`). Depois do termo, as
+frases juntam o CC art. 1056.º: um ano no gozo da casa sem oposição renova o
+contrato (`prazos.js:PZ_FRASE_1056`). A oposição (`pzOposicao`, `ctOposicao`), a
+renovação mínima (`ctRenovacaoMinima`), a frase do prazo, a ficha, os prazos, o
+«Terminar» e o «Reativar» perguntam-lhe a ela, e o PDF do contrato também
+(KAN-459). Num contrato que não se renova não há oposição a avisar: os prazos
+mostram só o fim, com «Termina a…» antes do termo e, depois dele, «se continuou
+por acordo, regista a renovação; se acabou, termina-o».
+
 ## A Avaliação e as Projeções
 A Avaliação lê-se do portefólio para o imóvel. O portefólio
 (avaliacao.js:portCard, a prancheta D-Avaliacao) é, por esta ordem: o herói

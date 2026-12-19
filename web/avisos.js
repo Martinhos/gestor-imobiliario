@@ -36,6 +36,7 @@ var AVISOS = [
         afeta: ['contratos'],
         itens: [
           'Num contrato não habitacional, a app já não pede a oposição nos cinco primeiros anos: diz até quando o senhorio não se pode opor.',
+          'Um contrato de habitação não permanente, com o motivo escrito no contrato, ou com «não se renova» já não pede aviso de oposição: a app diz que acaba no fim do prazo.',
         ],
       },
     ],

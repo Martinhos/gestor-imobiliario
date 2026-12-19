@@ -7140,3 +7140,7 @@ mesmas funções que a apresentação do Dinheiro.
 - **2026-12-19 · Cinco anos do não habitacional (KAN-460).** A contagem é a do 1097.º n.º 3 (a renovação que
   começaria antes dos cinco anos). Os contratos de antes de 13/02/2019 seguem `CT_LEI_13_2019` (sem os cinco anos). Os
   de cinco anos exatos ficam com a oposição (INCERTO).
+- **2026-12-19 · Renova-se? num sítio só (KAN-443, KAN-349, KAN-459).** Ficou em `prazos.js:pzRenovaSe` porque
+  prazos.js é base e contrato.js é um serviço. A habitação não permanente celebrada antes de 13/02/2019 fica
+  renovável, com a oposição: é um INCERTO, com as duas leituras no relatório da folha 2.1 (decidido pelo condutor). O
+  DHD fica como estava (renovável).
