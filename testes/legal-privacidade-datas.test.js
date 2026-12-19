@@ -2,7 +2,10 @@
 // mudou o texto e deixou a data como estava. Cada versão do texto fica aqui
 // registada com a data que a Política mostra; mudar o texto sem subir a
 // data (a «Última alteração» ou o «Em vigor desde») e sem juntar a linha
-// nova ao registo falha. E o ponto 15 explica as duas datas.
+// nova ao registo falha. E o ponto 15 explica as duas datas. Os Termos
+// deixam de mandar para a plataforma europeia de resolução de litígios em
+// linha, que o Regulamento (UE) 2024/3228 extinguiu a 20 de julho de 2025
+// (KAN-435).
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,5 +61,13 @@ describe('a data da Política acompanha o texto (KAN-340)', () => {
     assert.match(L.privacidade, /No início desta política há duas datas\. «Em vigor desde» é a da versão em vigor/);
     assert.match(L.privacidade, /«Última alteração» aparece quando o texto muda sem mudar nada disso/);
     assert.doesNotMatch(L.privacidade, /A data no início indica a versão em vigor/);
+  });
+});
+
+describe('os Termos sem a plataforma europeia de litígios (KAN-435)', () => {
+  test('o ponto 12 fica com a resolução alternativa e o Livro de Reclamações, sem a plataforma', () => {
+    assert.doesNotMatch(L.termos, /plataforma\s+europeia|litígios em linha/);
+    assert.match(L.termos, /podes recorrer a uma entidade de resolução alternativa de litígios de consumo/);
+    assert.match(L.termos, /Livro de Reclamações eletrónico<\/b> em livroreclamacoes\.pt\./);
   });
 });
