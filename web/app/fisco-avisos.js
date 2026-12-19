@@ -1730,7 +1730,13 @@ function fiscoAvisos(r){
   const tq=t=>[(t&&t.abrir)||'',(t&&t.toca)||''];
   const v=irsAno(ano);
   if(!v.exato){
-    if(v.pedido>v.ano)add('Ainda não há versão das regras de '+ano+'. Usam-se as de '+v.ano+', a mais recente, com as datas passadas para '+ano+' — as taxas e os quadros podem ter mudado.','','','aviso');
+    if(v.pedido>v.ano){
+      add('Ainda não há versão das regras de '+ano+'. Usam-se as de '+v.ano+', a mais recente, com as datas passadas para '+ano+' — as taxas e os quadros podem ter mudado.','','','aviso');
+      /* a taxa das rendas moderadas emprestada (KAN-366): a versão diz de
+         que depende, só com rendas a essa taxa */
+      const rmE=v.taxas&&v.taxas.rendaModerada&&v.taxas.rendaModerada.emprestada;
+      if(rmE&&L.concat(Array.isArray(r.quadro5)?r.quadro5:[]).some(l=>l&&l.motivoTaxa==='moderada'))add(String(rmE),'','','aviso');
+    }
     else add('A app não tem as regras de '+ano+': as taxas, os quadros e os códigos desse ano podem ser outros. Não uses estes números para a declaração desse ano.','','','falta');
   }
   /* a versão provisória: cinzenta até a entrega abrir; daí em diante o Anexo

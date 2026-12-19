@@ -7256,3 +7256,6 @@ mesmas funções que a apresentação do Dinheiro.
   Proposta à folha 2.1: o contrato.js usar a mesma função.
 - **KAN-342 · o PDF da versão provisória usa o `modelo.texto`.** O guião `scripts/nova-versao-irs.js` só
   aceita `modelo:{oficial, texto}`, por isso não há um campo à parte para o PDF.
+- **KAN-366 · `taxas.rendaModerada.emprestada`.** É o aviso da Declaração num ano sem versão que empresta
+  esta, e só aparece com rendas a 10 %. Quando o KAN-206 criar as regras de 2027, a versão desse ano é exata e o
+  aviso cala-se sozinho.
