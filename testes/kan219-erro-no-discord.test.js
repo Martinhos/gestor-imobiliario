@@ -29,7 +29,7 @@ describe('o aviso do Discord liga ao back office', () => {
 
   test('um pedido abre em Pedidos, e um limite em Erros', () => {
     const t = { id: 'T1', kind: 'problema', subject: 'Ajuda', body: 'x', created_at: 1 };
-    assert.equal(ticketEmbed(t, { id: 'u1', name: 'Ana' }, { ENV_NAME: 'dev' }).url, 'https://dev.rendorium.com/equipa#pedidos/T1');
+    assert.equal(ticketEmbed(t, { ENV_NAME: 'dev' }).url, 'https://dev.rendorium.com/equipa#pedidos/T1');
     assert.equal(limiteEmbed({ id: 'L1', message: 'm', created_at: 1 }, {}).url, 'https://app.rendorium.com/equipa#erros/L1');
     assert.equal(ligacaoDaEquipa({}, 'erros', ''), undefined);
   });

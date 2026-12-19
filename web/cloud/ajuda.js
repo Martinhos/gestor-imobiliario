@@ -714,7 +714,7 @@ CW.newTicket = function (kind) {
       'placeholder="Ex: ' + tx.exemplo + '"></textarea></label>' +
       '<div class="hint u-m-n4px-0-0" id="tk_nota">' + tx.nota + '</div>' +
       '<span class="small num tk-conta" id="tk_b_n" aria-hidden="true">0 / 4000</span></div>' +
-    '<div class="tk-junto">' + ic('info', 18) + '<p>Com o pedido vai a versão da app e o browser que usas. Os teus dados não vão. A resposta chega aqui e por email.</p></div>' +
+    '<div class="tk-junto">' + ic('info', 18) + '<p>Com o pedido vai a versão da app e o browser que usas, e não vão os teus imóveis nem os outros registos da app. O que escreves fica no nosso suporte: a equipa recebe só um aviso com o número do pedido. A resposta chega aqui e por email.</p></div>' +
     '<div id="tk_e" class="small u-c-v-danger" role="alert"></div></div>';
   openModal('Novo pedido', body,
     '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +

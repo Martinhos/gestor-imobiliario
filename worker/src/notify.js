@@ -166,22 +166,38 @@ export function notifySuporte(env, ctx, embed, components) {
     () => avisar(env, null, embed, components, env.DISCORD_DEV_CHANNEL, env.DISCORD_DEV_WEBHOOK));
 }
 
-// O embed de um pedido novo (problema ou sugestão): assunto, corpo, quem o fez
-// e o id do ticket no rodapé — é por esse id que os botões do bot o encontram.
-// Recebe: t — o ticket (objeto com id, kind — 'problema' ou 'sugestao' —, subject,
-// body, context e created_at em milissegundos); user — quem o fez (objeto com id e name);
-// env (opcional) — o ambiente, para o título ligar ao pedido no back office.
+/* O que vai para o Discord é só o aviso (KAN-458, decisão do Martinho de
+   2026-12-19): o número do pedido ou do erro e a ligação ao back office, onde
+   se lê o resto. Nunca o assunto, o texto, a mensagem ou o detalhe de um erro,
+   o nome, o email, o id da conta nem o IP: o Discord não está entre quem
+   recebe dados na Política de Privacidade (web/legal.js, ponto 5), e o texto
+   de um pedido fala muitas vezes de inquilinos. O id curto é o que a procura
+   do back office reconhece (KAN-219). */
+export const SO_NO_BACK_OFFICE = 'Abre no back office para ler.';
+
+/* O número de um pedido ou de um erro como se cita: os primeiros 8
+   caracteres do id, que a procura do back office reconhece.
+   Recebe: id — o id (qualquer valor).
+   Devolve: o texto. */
+export function numeroCurto(id) {
+  return String(id == null ? '' : id).slice(0, 8);
+}
+
+// O embed de um pedido novo (problema ou sugestão): o tipo, o número e a
+// ligação, e o id do ticket no rodapé (é por esse id que os botões do bot o
+// encontram). Sem o assunto, o texto, quem o fez nem o contexto (SO_NO_BACK_OFFICE).
+// Recebe: t — o ticket (objeto com id, kind — 'problema' ou 'sugestao' — e
+// created_at em milissegundos); env (opcional) — o ambiente, para o título
+// ligar ao pedido no back office.
 // Devolve: objeto embed do Discord, pronto para notifySuporte.
-export function ticketEmbed(t, user, env) {
+export function ticketEmbed(t, env) {
   return {
-    title: (t.kind === 'problema' ? '🐞 Problema' : '💡 Sugestão') + ' · ' + textoSemMarkdown(t.subject, 80),
+    title: (t.kind === 'problema' ? 'Problema' : 'Sugestão') + ' novo · pedido ' + numeroCurto(t.id),
     url: ligacaoDaEquipa(env, 'pedidos', t.id),
-    description: textoSemMarkdown(t.body, 1200),
+    description: SO_NO_BACK_OFFICE,
     color: t.kind === 'problema' ? 0xb94a48 : 0x2f7d5b,
     fields: [
-      { name: 'De', value: textoSemMarkdown((user.name || 'sem nome') + ' · ' + user.id, 100), inline: true },
       { name: 'Estado', value: 'criado', inline: true },
-      { name: 'Contexto', value: textoSemMarkdown(t.context || '—', 200), inline: false },
     ],
     footer: { text: 'ticket ' + t.id },
     timestamp: new Date(t.created_at).toISOString(),
@@ -189,10 +205,13 @@ export function ticketEmbed(t, user, env) {
 }
 
 // O embed de um relato de erro (r vem da tabela de relatos, já agregado por mensagem:
-// n é quantas vezes aconteceu, pessoas a quantos utilizadores diferentes).
-// Recebe: r — o relato (objeto com id, kind — 'server' ou 'client' —, message, detail,
-// user_id, versao, contexto, n, pessoas e created_at em milissegundos); env (opcional) —
-// o ambiente, para o título ligar ao erro no back office.
+// n é quantas vezes aconteceu, pessoas a quantos utilizadores diferentes). Leva o
+// número, as contagens, a versão da app e o ecrã com o browser; a mensagem, o
+// detalhe e a conta leem-se no back office (SO_NO_BACK_OFFICE, KAN-458).
+// Recebe: r — o relato (objeto com id, kind — 'server' ou 'client' —, versao,
+// contexto, n, pessoas e created_at em milissegundos; message, detail e user_id
+// podem vir, e não vão); env (opcional) — o ambiente, para o título ligar ao erro
+// no back office.
 // Devolve: objeto embed do Discord, pronto para notifyDev.
 export function errorEmbed(r, env) {
   /* Vermelho quando toca em mais do que uma pessoa. Um erro que só acontece a
@@ -200,17 +219,16 @@ export function errorEmbed(r, env) {
      poupa a leitura do resto. */
   const varios = r.pessoas > 1;
   const campos = [
-    { name: 'Quem', value: r.user_id ? textoSemMarkdown(r.user_id, 100) : 'sem sessão', inline: true },
+    { name: 'Erro', value: numeroCurto(r.id), inline: true },
   ];
   if (r.pessoas) campos.push({ name: 'Pessoas', value: String(r.pessoas), inline: true });
   if (r.versao) campos.push({ name: 'Versão da app', value: textoSemMarkdown(r.versao, 40), inline: true });
   if (r.contexto) campos.push({ name: 'Onde', value: textoSemMarkdown(r.contexto, 100), inline: true });
-  campos.push({ name: 'Detalhe', value: blocoDeCodigo(r.detail, 1000), inline: false });   // o campo aceita 1024
   return {
     title: (varios ? '🔴' : '⚠️') + ' Erro ' + (r.kind === 'server' ? 'no servidor' : 'na app') +
       (r.n > 1 ? ' (×' + r.n + ')' : '') + (varios ? ' · ' + r.pessoas + ' pessoas' : ''),
     url: ligacaoDaEquipa(env, 'erros', r.id),
-    description: blocoDeCodigo(r.message, 900),
+    description: SO_NO_BACK_OFFICE,
     color: varios ? 0xb94a48 : 0xd6a34a,
     fields: campos,
     footer: { text: 'report ' + r.id },
@@ -222,22 +240,27 @@ export function errorEmbed(r, env) {
    (lib/limites.js), aberto pela primeira vez ou reaberto depois de concluído.
    O título do errorEmbed («Erro na app») enganava: aqui não falhou nada, alguém
    bateu num travão. Diz que espera pela resolução proposta no back office.
-   Recebe: r — { id, message (a mensagem do ticket: o limite e a conta ou o
-   IP), detail (a chave, o limite, a janela e a hora), user_id (a conta, ou
-   nada), n (as janelas em que já foi atingido), reaberto (true quando voltou
-   depois de concluído), created_at (ms) }; env (opcional) — o ambiente,
-   para o título ligar ao ticket no back office (em Erros).
+   Leva o limite que foi (as tentativas de entrada, por exemplo), se era de
+   uma conta ou de um IP e o número; a conta, o IP e a chave leem-se no back
+   office (SO_NO_BACK_OFFICE, KAN-458).
+   Recebe: r — { id, o (o que o limite conta, de lib/limites.js:LIMITES, ou
+   nada), user_id (a conta, ou nada: só diz se era de uma conta), n (as
+   janelas em que já foi atingido), reaberto (true quando voltou depois de
+   concluído), created_at (ms); message e detail podem vir, e não vão };
+   env (opcional) — o ambiente, para o título ligar ao ticket no back office
+   (em Erros).
    Devolve: objeto embed do Discord, pronto para notifyDev. */
 export function limiteEmbed(r, env) {
   return {
-    title: 'Limite atingido' + (r.reaberto ? ' de novo (reaberto)' : '') + (r.n > 1 ? ' (×' + r.n + ')' : ''),
+    title: 'Limite atingido' + (r.o ? ': ' + textoSemMarkdown(r.o, 120) : '') +
+      (r.reaberto ? ' de novo (reaberto)' : '') + (r.n > 1 ? ' (×' + r.n + ')' : ''),
     url: ligacaoDaEquipa(env, 'erros', r.id),
-    description: blocoDeCodigo(r.message, 900),
+    description: SO_NO_BACK_OFFICE,
     color: r.reaberto ? 0xb94a48 : 0xd6a34a,
     fields: [
-      { name: 'Quem', value: r.user_id ? textoSemMarkdown(r.user_id, 100) : 'sem conta (pelo IP)', inline: true },
+      { name: 'Quem', value: r.user_id ? 'uma conta' : 'sem conta (pelo IP)', inline: true },
+      { name: 'Ticket', value: numeroCurto(r.id), inline: true },
       { name: 'O que falta', value: 'Aceitar no back office, em Erros, com a resolução proposta, ou recusar', inline: true },
-      { name: 'Detalhe', value: blocoDeCodigo(r.detail, 1000), inline: false },
     ],
     footer: { text: 'report ' + r.id },
     timestamp: new Date(r.created_at).toISOString(),

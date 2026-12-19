@@ -169,10 +169,10 @@ describe('as peças estão ligadas', () => {
     assert.match(d, /ORDER BY pessoas DESC/);
   });
 
-  test('o /pedido mostra quem escreveu', () => {
+  test('o /pedido não leva quem escreveu ao Discord (KAN-458): lê-se no back office', () => {
     const d = ler('worker/src/discord.js');
-    assert.match(d, /fichaDe/);
-    assert.match(d, /campoDaFicha/);
+    assert.doesNotMatch(d, /fichaDe|campoDaFicha/);
+    assert.match(d, /SO_NO_BACK_OFFICE/);
   });
 
   test('o cliente envia a versão com cada erro', () => {
