@@ -7163,3 +7163,8 @@ mesmas funções que a apresentação do Dinheiro.
 - Os tickets de segurança apagam-se 90 dias depois da última tentativa, com
   as mensagens e as contas ligadas, de hora a hora (limites.js:podarSeguranca,
   KAN-438), decididos ou não.
+- Apagar a conta leva os pedidos de ajuda, as respostas e os tickets de
+  segurança da conta; os erros ficam, passados para a conta SISTEMA, e a
+  pessoa sai do ticket_users. As contas de teste do dev ficam com os pedidos;
+  os qa_tickets e o audit_log não mudam (acesso.js:apagarPedidosDaConta,
+  KAN-439).

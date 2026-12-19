@@ -1070,8 +1070,9 @@ CW.acceptTerms = function () {
 CW.refuseTerms = function () {
   recusaPedePalavra().then(function (comPalavra) {
     var body = '<div class="form">' +
-      '<div class="hint u-c-v-danger"><b>A conta e todos os teus dados serão apagados.</b> ' +
-      'Imóveis, contratos, movimentos, pessoas e ligações a outros utilizadores. Não há volta atrás.</div>' +
+      '<div class="hint u-c-v-danger"><b>A conta e os teus dados serão apagados.</b> ' +
+      'Imóveis, contratos, movimentos, pessoas, ligações a outros utilizadores e os pedidos de ajuda que nos escreveste. ' +
+      'Não há volta atrás.</div>' +
       '<div class="hint">Se quiseres ficar com os teus registos, cancela e exporta-os primeiro em ' +
       'Definições → Importar e cópias → Guardar cópia.</div>' +
       '<label><span class="rotulo-txt">Escreve <b>APAGAR</b> para confirmar</span> <span class="req">*</span><input id="cw_ref_c" placeholder="APAGAR" autocomplete="off" class="u-tt-uppercase"></label>' +

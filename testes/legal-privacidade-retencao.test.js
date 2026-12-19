@@ -3,6 +3,10 @@
 // ou a conta por extenso) apagam-se 90 dias depois da última tentativa, com
 // as mensagens e as contas ligadas, e a vigia de hora a hora é quem o faz
 // (KAN-438); os mais novos ficam, e um limite que volte abre um novo.
+// Apagar a conta leva os pedidos de ajuda que a pessoa escreveu, com as
+// respostas, e os tickets de segurança da conta; os erros que a app relatou
+// ficam na fila, passados para a conta do sistema, e a pessoa sai da lista de
+// quem os apanhou. As contas de teste do dev ficam com os pedidos (KAN-439).
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +16,7 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 import { ambiente, conta } from './lib/api.js';
 import { rateLimit, limparLimites, podarSeguranca, DIAS_DA_SEGURANCA } from '../worker/src/lib/limites.js';
+import { purgeAccount } from '../worker/src/lib/acesso.js';
 import '../web/legal.js';
 
 const DIA = 86400000;
@@ -58,5 +63,46 @@ describe('os tickets de segurança têm prazo (KAN-438)', () => {
     assert.match(L.privacidade, /registos de segurança, como o endereço IP[^.]*apagam-se <b>90 dias<\/b> depois da última tentativa/);
     assert.doesNotMatch(L.privacidade, /período curto, proporcional/);
     assert.equal(DIAS_DA_SEGURANCA, 90);
+  });
+});
+
+/* Uma conta com um pedido de ajuda (e uma resposta no fio), um erro que ela e
+   outra pessoa apanharam e um limite da conta.
+   Recebe: env; extra (opcional) — colunas a mudar na conta (ex.: test_owner).
+   Devolve: promessa de { q, outra }. */
+async function contaComPedidos(env, extra) {
+  const q = await conta(env, 'Maria');
+  const outra = await conta(env, 'Rui');
+  if (extra) await env.DB.prepare('UPDATE users SET test_owner = ? WHERE id = ?').bind(extra.test_owner, q.id).run();
+  await env.DB.prepare("INSERT INTO tickets (id, user_id, kind, subject, body, status, category, created_at, updated_at) VALUES ('P1', ?, 'problema', 'O NIF', 'O inquilino Joao Silva', 'criado', 'user', 1, 1)").bind(q.id).run();
+  await env.DB.prepare("INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) VALUES ('m1', 'P1', 'resposta', 'Ola Maria', 's1', 'S', 'suporte', 1)").run();
+  await env.DB.prepare("INSERT INTO tickets (id, user_id, kind, subject, body, status, category, fingerprint, created_at, updated_at) VALUES ('E1', ?, 'problema', 'TypeError', 'd', 'criado', 'client', 'client:T', 1, 1)").bind(q.id).run();
+  await env.DB.prepare("INSERT INTO ticket_users (fingerprint, user_id, first_at) VALUES ('client:T', ?1, 1), ('client:T', ?2, 1)").bind(q.id, outra.id).run();
+  await rateLimit(env, 'w:' + q.id, 0, 900);
+  return { q, outra };
+}
+
+describe('apagar a conta leva os pedidos de ajuda (KAN-439)', () => {
+  test('os pedidos, as respostas e os limites da conta saem; o erro fica, sem a conta', async () => {
+    const env = ambiente();
+    const { q, outra } = await contaComPedidos(env);
+    await purgeAccount(env, q.id);
+    const ids = (await env.DB.prepare('SELECT id, user_id, category FROM tickets ORDER BY id').all()).results;
+    assert.deepEqual(ids.map((t) => [t.id, t.user_id]), [['E1', 'SISTEMA']], 'só o erro fica, na conta do sistema');
+    assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM ticket_msgs').first()).n, 0, 'as respostas saem');
+    const quem = (await env.DB.prepare('SELECT user_id FROM ticket_users').all()).results.map((r) => r.user_id);
+    assert.deepEqual(quem, [outra.id], 'a outra pessoa continua a contar no erro');
+  });
+
+  test('uma conta de teste do dev fica com os pedidos (o QA da equipa)', async () => {
+    const env = ambiente();
+    const { q } = await contaComPedidos(env, { test_owner: 'd1' });
+    await purgeAccount(env, q.id);
+    assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM tickets WHERE id = 'P1'").first()).n, 1);
+  });
+
+  test('a Política diz o que sai e o que fica', () => {
+    assert.match(L.privacidade, /Ao apagares a conta, os dados são eliminados de imediato, com os pedidos de ajuda que nos escreveste e as nossas respostas/);
+    assert.match(L.privacidade, /Os erros técnicos que a app nos comunicou ficam, já sem ligação à tua conta/);
   });
 });

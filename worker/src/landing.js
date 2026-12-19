@@ -389,7 +389,7 @@ export const PERGUNTAS_DA_MONTRA = [
   { p: 'Preciso de instalar alguma coisa?',
     r: 'Não. A app abre no browser, no telemóvel ou no computador, e funciona sem rede: sincroniza quando ela voltar. Se a quiseres no ecrã principal, no iPhone é no Safari, em Partilhar › Adicionar ao ecrã principal; no Android, pelo menu do browser, ou com a app para Android que descarregas nas Definições.' },
   { p: 'Posso levar os meus dados, ou apagar a conta?',
-    r: 'Podes, sem pedir a ninguém. Em Definições › Importar e cópias guardas uma cópia de segurança e exportas os movimentos para uma folha de cálculo. Em Definições › Segurança apagas a conta: os teus imóveis, contratos e movimentos são eliminados de imediato, e não há volta atrás.' },
+    r: 'Podes, sem pedir a ninguém. Em Definições › Importar e cópias guardas uma cópia de segurança e exportas os movimentos para uma folha de cálculo. Em Definições › Segurança apagas a conta: os teus imóveis, contratos, movimentos e os pedidos de ajuda que escreveste são eliminados de imediato, e não há volta atrás.' },
 ];
 // o chevron de cada pergunta: para baixo fechada, e roda para cima quando abre (o mesmo dos guias)
 const ABRIR = 'M6 9l6 6 6-6';
