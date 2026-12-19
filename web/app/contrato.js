@@ -418,8 +418,8 @@ function ctAtDaFicha(c){
       :'As rendas deste contrato tributam-se na categoria B: declaram-se no Anexo B ou C, com a tua atividade, e não no Anexo F. '+ctCategoriaBDocumento())
     :fisc.estado==='declarado'&&fora?'Imóvel fora de Portugal: as rendas não vão ao Anexo F. Declaram-se no Anexo J, com as despesas do período arrendado e o imposto pago lá, que abate ao IRS daqui (CIRS art. 81.º).':'';
   const notas=[
-    isento?'Isento de IRS: '+esc(isento.nome)+'. As rendas declaram-se na linha do quadro 4.1 do Anexo F, sem imposto, e o quadro '+esc(isento.quadro)+' aponta para ela'
-      +(isento.semCodigo?'.':isento.codigo?' (código '+esc(isento.codigo)+').':' (o código ainda não se conhece: o Anexo F destes rendimentos não foi aprovado).'):'',
+    isento?'Isento de IRS: '+esc(isento.nome)+'. As rendas declaram-se na linha do quadro '+esc(ctIsencaoQuadro(c,isento).linha)+' do Anexo F, sem imposto, e o quadro '+esc(ctIsencaoQuadro(c,isento).quadro)+' aponta para ela'
+      +(isento.semCodigo?'.':ctIsencaoQuadro(c,isento).codigo?' (código '+esc(ctIsencaoQuadro(c,isento).codigo)+').':' (o código ainda não se conhece: o Anexo F destes rendimentos não foi aprovado).'):'',
     destino,
     isNaoConta,
     egfNota,
@@ -2226,6 +2226,18 @@ function ctIsencaoCampos(c){
     </div></div>
     </div></div>`;
 }
+/* O quadro e o código de uma isenção neste contrato, e a linha para onde
+   ela aponta: num imóvel que arrendas e subarrendas (irs.js:
+   irsSubarrendamentoDe), o quadro 6E com o código do subarrendamento e a
+   linha do quadro 5; nos outros, o da isenção (6D, 6F, 6H) e a linha do 4.1
+   — proposta 3 da folha 2.3 (KAN-461): nenhuma frase diz «quadro 6D» de um
+   contrato subarrendado.
+   Recebe: c — o contrato (aguenta null); x — a isenção da versão.
+   Devolve: {quadro, codigo, linha}. */
+function ctIsencaoQuadro(c,x){
+  const s=x&&x.subarrendamento&&typeof x.subarrendamento==='object'&&irsSubarrendamentoDe(c)?x.subarrendamento:null;
+  return s?{quadro:s.quadro,codigo:s.codigo||'',linha:irsAno(YEAR).quadros.sublocacao}:{quadro:x.quadro,codigo:x.codigo||'',linha:irsAno(YEAR).quadros.semReducao};
+}
 /* A explicação da isenção escolhida, para o «?» da escolha (KAN-161):
    o texto da versão do ano e onde se declara (o 6H e o 6F sem código: só
    apontam para a linha do 4.1); sem isenção, para que servem, sem fechar a
@@ -2246,8 +2258,9 @@ function ctIsencaoTexto(id,c){
       +(reab?' Um imóvel reabilitado não é isenção: marca-se na ficha do imóvel (quadro '+reab.quadro+').':'');
   }
   if(!x)return 'Esta isenção não existe nas regras de '+YEAR+'.';
-  const onde=x.semCodigo?' Declara-se no quadro '+x.quadro+' do Anexo F, que aponta para a linha do contrato no quadro 4.1.'
-    :' Declara-se no quadro '+x.quadro+' do Anexo F'+(x.codigo?' (código '+x.codigo+')':' (o código ainda não se conhece)')+'.';
+  const q=ctIsencaoQuadro(c,x);
+  const onde=x.semCodigo?' Declara-se no quadro '+q.quadro+' do Anexo F, que aponta para a linha do contrato no quadro '+q.linha+'.'
+    :' Declara-se no quadro '+q.quadro+' do Anexo F'+(q.codigo?' (código '+q.codigo+')':' (o código ainda não se conhece)')+'.';
   const caso=c?ctIsencaoCaso(id,c):'';
   return x.texto+onde+(caso?' '+caso:'');
 }
@@ -2290,7 +2303,13 @@ function ctIsencaoDe(c){
    Devolve: [{v, label}] — a primeira é «Nenhuma» (v ''). */
 function ctIsencoesOferecidas(c){
   const f=fiscoDe(c),isens=irsAno(YEAR).isencoes||[],iso=/^\d{4}-\d{2}-\d{2}$/,fin=String(f.finalidade||'');
+  /* num imóvel que arrendas e subarrendas, só as que a versão marca com
+     `subarrendamento` (o quadro 6E: os programas municipais e o RSAA); as
+     outras o motor recusa (irs.js:irsIsencaoAvaliada) — proposta 2 da folha
+     2.3 (KAN-461) */
+  const sub=!!irsSubarrendamentoDe(c);
   const serve=x=>{
+    if(sub&&!(x.subarrendamento&&typeof x.subarrendamento==='object'))return false;
     const cel=String(x.datasPelaCelebracao?f.celebracao||'':f.celebracao||(c&&c.start)||'');
     const datas=!iso.test(cel)||((!x.desde||cel>=x.desde)&&(!x.celebradoAte||cel<=x.celebradoAte));
     return datas&&(!fin||!Array.isArray(x.finalidade)||x.finalidade.indexOf(fin)>-1);
