@@ -1092,6 +1092,34 @@ export async function purgeAccount(env, uid) {
   return comCasaFresca(() => purgarConta(env, uid));
 }
 
+/* O que os pedidos de ajuda e os erros de uma conta deixam quando ela se
+   apaga (KAN-439), para o lote de purgarConta. Saem os pedidos que a pessoa
+   escreveu (com as respostas e as notas do fio, ticket_msgs) e os tickets de
+   segurança dos limites da conta: o texto é dela, e muitas vezes fala de
+   inquilinos. Os erros que a app relatou (client, server, infra) juntam
+   pessoas diferentes pela mesma assinatura e são trabalho por fazer: ficam,
+   passados para a conta do sistema (lib/relatos.js:CONTA_SISTEMA), e a conta
+   sai da lista de quem os apanhou (ticket_users). As contas de teste do dev
+   (test_owner, ou o email @teste.rendorium.com) ficam com os pedidos: são do
+   QA da equipa, e o /test limpar apaga-as (sessoes-teste.js:apagarContasDe).
+   A Política de Privacidade (web/legal.js, ponto 7) diz o mesmo.
+   Recebe: env — o ambiente do worker (D1 em env.DB); uid — o id da conta.
+   Devolve: a lista dos statements, por esta ordem (o fio antes dos pedidos). */
+export function apagarPedidosDaConta(env, uid) {
+  const real = "NOT EXISTS (SELECT 1 FROM users WHERE id = ?1 AND (test_owner IS NOT NULL OR email LIKE '%@teste.rendorium.com'))";
+  const dela = "user_id = ?1 AND category IN ('user', 'seguranca') AND " + real;
+  return [
+    env.DB.prepare('DELETE FROM ticket_msgs WHERE ticket_id IN (SELECT id FROM tickets WHERE ' + dela + ')').bind(uid),
+    env.DB.prepare('DELETE FROM tickets WHERE ' + dela).bind(uid),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO users (id, email, name, pass_hash, pass_salt, created_at, deleted_at)
+       VALUES ('SISTEMA', 'sistema@invalido', 'Sem utilizador', '', '', 0, 1)`
+    ),
+    env.DB.prepare("UPDATE tickets SET user_id = 'SISTEMA' WHERE user_id = ?1 AND category NOT IN ('user', 'seguranca')").bind(uid),
+    env.DB.prepare('DELETE FROM ticket_users WHERE user_id = ?1 AND ' + real).bind(uid),
+  ];
+}
+
 // Uma passagem da purga de uma conta (purgeAccount, que a repete quando uma
 // casa dos outros mudou entretanto). Correr duas vezes é seguro: o R2 sai
 // antes e o lote é tudo ou nada. Nas casas dos outros de que era dona, a
@@ -1264,6 +1292,8 @@ async function purgarConta(env, uid) {
       // endereço (migração 0027), e a da palavra-passe já não serve a ninguém
       env.DB.prepare('DELETE FROM email_verifications WHERE user_id = ?').bind(uid),
       env.DB.prepare('DELETE FROM password_resets WHERE user_id = ?').bind(uid),
+      // os pedidos de ajuda, as respostas e os erros (KAN-439)
+      ...apagarPedidosDaConta(env, uid),
       // lápide: a identidade some, as referências ficam legíveis
       env.DB.prepare(
         `UPDATE users SET name = '[deleted]', email = 'apagado-' || id || '@invalido.local',
