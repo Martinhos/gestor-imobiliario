@@ -24,7 +24,7 @@ const L = globalThis.LEGAL;
    resumo da última linha. */
 const REGISTO = {
   privacidade: [
-    { data: '2026-12-19', corpo: 'd66414cc2c52caa3' },
+    { data: '2026-12-19', corpo: '9bd6675a9df65edc' },
   ],
   termos: [
     { data: '2026-12-19', corpo: '4286e34abaa6eb25' },
@@ -81,6 +81,18 @@ describe('a data dos documentos acompanha o texto (KAN-340)', () => {
 
   test('o que é «significativo» leva o que o WP260 manda sempre comunicar (pontos 29 e 30)', () => {
     assert.match(L.privacidade, /muda de forma significativa \(o que tratamos, para quê, com que fundamento, durante quanto tempo, a quem os comunicamos ou para onde os transferimos, quem é o responsável e como exerces os teus direitos\)/);
+  });
+});
+
+describe('o direito de oposição tem frase própria (KAN-340, RGPD 21.º/4)', () => {
+  test('no ponto 8, à parte dos outros direitos, com o que se faz por interesse legítimo', () => {
+    const P = L.privacidade;
+    const oito = P.slice(P.indexOf('8. Os teus direitos'), P.indexOf('9. Condições de subcontratação'));
+    assert.match(oito, /<p><b>Direito de oposição\.<\/b> Podes opor-te a qualquer momento, por motivos relacionados com a tua situação particular, ao que fazemos com base no interesse legítimo \(ponto 4\)/);
+    // cada tratamento por interesse legítimo do ponto 4 está na frase
+    assert.match(oito, /a segurança e a prevenção de abusos, a vista dos dados que outra pessoa partilhou contigo quando respondemos a um pedido teu e o registo de quem viu a tua conta/);
+    const quatro = P.slice(P.indexOf('4. Para quê e com que fundamento'), P.indexOf('5. Quem tem acesso'));
+    assert.equal((quatro.match(/interesse\s+legítimo/g) || []).length, 3, 'três tratamentos por interesse legítimo no ponto 4');
   });
 });
 
