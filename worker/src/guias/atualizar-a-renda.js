@@ -171,8 +171,8 @@ export const GUIA = {
         'renda nova, e tem de lhe chegar pelo menos 30 dias antes da renda nova ({artigo 1077.º, n.º 2, alínea c), do ' +
         'Código Civil|cc1077}); com uma cláusula, segue a antecedência que ela diz. Tens uma minuta em {Como avisas o ' +
         'inquilino|#avisar}. No Rendorium, com o aumento anual ' +
-        'escrito no contrato, a app lembra-te, com semanas de folga, da data do aviso: 30 dias antes do aniversário ' +
-        'do contrato.' },
+        'escrito no contrato, a app lembra-te, com semanas de folga, da data do aviso: 30 dias antes de um ano depois ' +
+        'da última atualização (ou do aniversário do contrato, se a renda nunca foi atualizada).' },
     { p: 'Tenho de comunicar a atualização da renda às Finanças?',
       r: 'Não, se é a atualização pelo coeficiente legal: a renda nova vai diretamente no recibo de renda ' +
         'eletrónico, e só a comunicas se quiseres os recibos já preenchidos com ela ({FAQ 5005 da ' +
@@ -309,7 +309,8 @@ export const GUIA = {
       ] },
       { app: { titulo: 'A data do aviso, lembrada a tempo', texto: 'No Rendorium, escreves no contrato o aumento anual ' +
         '(2,56 %, por exemplo) e a app avisa-te no Início, com semanas de folga, da data do aviso ao inquilino: 30 ' +
-        'dias antes do aniversário do contrato, com a renda e a percentagem. Cada contrato com a sua data, sem contas ' +
+        'dias antes de um ano depois da última atualização (ou do aniversário do contrato), com a renda e a ' +
+        'percentagem. Cada contrato com a sua data, sem contas ' +
         'de cabeça.' } },
       { fonte: 'aviso2027', texto: 'Fonte principal: Aviso n.º 24199/2026/2, Diário da República.' },
     ] },
