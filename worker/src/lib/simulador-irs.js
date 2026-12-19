@@ -64,6 +64,14 @@ export const LIMITE_DESPESAS_GERAIS_EUROS = 250;
    brutos de todos passam 2,2 × 14 × IAS por sujeito passivo. */
 export const MINIMO_TETO_DO_AGREGADO_EM_IAS = 2.2 * 14;
 
+/* As rendas de um ano contam no ano em que se recebem (CIRS art. 8.º n.º 1,
+   «pagas ou colocadas à disposição»; a D22 da app): as adiantadas na
+   assinatura (Código Civil, arts. 1075.º n.º 2 e 1076.º n.º 1) e as em
+   atraso de anos antes também. O simulador não limita os meses de renda
+   pelos do contrato (KAN-421); este teto é só o do campo, contra um número
+   escrito mal. */
+export const MAXIMO_DE_RENDAS_NO_ANO = 24;
+
 /* Arredonda ao cêntimo, sem o 1,005 a descer.
    Recebe: v — o valor. Devolve: o valor ao cêntimo. */
 export function aoCentimo(v) {
@@ -241,30 +249,37 @@ function mesesDosTrocos(trocos, mesInicial, ano) {
 
 /* O simulador: o IRS das rendas de 2026 de um contrato em cada opção.
    Recebe: e — {rendaMensal (a do contrato inteiro), quota (a parte de quem
-   declara, em %, ou null: 100), meses (ou null: os do contrato em 2026),
+   declara, em %, ou null: 100), meses (as rendas recebidas em 2026, de 1 a
+   MAXIMO_DE_RENDAS_NO_ANO, ou null: os meses do contrato em 2026; num contrato
+   que começa depois de 2026, as recebidas adiantadas, e então obrigatório),
    despesas (ou null; a parte de quem declara), finalidade 'hp'|'hnp'|'nh', inicio 'AAAA-MM-DD' (ou
    null), prazo anos (ou null), conjunta, outros (salários e pensões brutos
    do ano, teus; null: sem estimativa do englobamento), outros2 (os do
    cônjuge, em conjunto)}; regras — as do ano (lib/irs-regras.js).
    Devolve: {erro, campo} quando os dados não fecham; senão {bruto (a parte
-   da quota), quota, despesas, liquido, meses, base, duracao, moderada, rsaa, semEnglobar, englobamento,
-   compensa, diferenca} (ver os comentários de cada parte; os euros ao cêntimo). */
+   da quota), quota, despesas, liquido, meses, mesesDoContrato (os meses do contrato em 2026, 0 se começa
+   depois), base, duracao, moderada, rsaa, semEnglobar, englobamento, compensa, diferenca} (ver os
+   comentários de cada parte; os euros ao cêntimo). */
 export function simularIrsDasRendas(e, regras) {
   const ano = ANO_DO_SIMULADOR, ini = ano + '-01-01', fimDoAno = ano + '-12-31';
   const T = regras.taxas;
   if (!(e.rendaMensal > 0)) return { erro: 'Escreve a renda de um mês, maior do que zero.', campo: 'renda' };
   const quota = e.quota == null ? 100 : Number(e.quota);
   if (!(quota > 0 && quota <= 100)) return { erro: 'Escreve a tua parte do imóvel, de 1 a 100 %.', campo: 'quota' };
-  if (e.inicio && e.inicio > fimDoAno) return { erro: 'O contrato começa depois de 2026: as rendas dele não contam para o IRS de 2026.', campo: 'inicio' };
   if (e.prazo != null && !e.inicio) return { erro: 'Para contar a duração, escreve também o início do contrato.', campo: 'inicio' };
-  // os dias do contrato em 2026 (até 31 de dezembro: a conta não sabe de um fim a meio do ano)
-  const vivoDe = e.inicio && e.inicio > ini ? e.inicio : ini;
-  const mesesPossiveis = 12 - Number(vivoDe.slice(5, 7)) + 1;
-  const meses = e.meses == null ? mesesPossiveis : e.meses;
-  if (meses > mesesPossiveis) {
-    return { erro: 'O contrato começou a ' + Number(vivoDe.slice(8)) + ' do ' + Number(vivoDe.slice(5, 7)) + '.º mês de 2026: tem no máximo ' +
-      mesesPossiveis + (mesesPossiveis === 1 ? ' mês' : ' meses') + ' de renda nesse ano.', campo: 'meses' };
+  if (e.meses != null && !(Number.isInteger(e.meses) && e.meses >= 1 && e.meses <= MAXIMO_DE_RENDAS_NO_ANO)) {
+    return { erro: 'Escreve as rendas que recebeste em 2026, de 1 a ' + MAXIMO_DE_RENDAS_NO_ANO + ' meses.', campo: 'meses' };
   }
+  // um contrato que começa depois de 2026 só tem no IRS de 2026 as rendas que se receberam adiantadas (KAN-421)
+  const depois = !!e.inicio && e.inicio > fimDoAno;
+  if (depois && e.meses == null) {
+    return { erro: 'O contrato começa depois de 2026: escreve as rendas dele que recebeste em 2026, como a primeira, se a ' +
+      'recebeste na assinatura. Se não recebeste nenhuma, nem a caução, este contrato não tem rendas no IRS de 2026.', campo: 'meses' };
+  }
+  // os dias do contrato em 2026 (até 31 de dezembro: a conta não sabe de um fim a meio do ano)
+  const vivoDe = depois ? e.inicio : e.inicio && e.inicio > ini ? e.inicio : ini;
+  const mesesDoContrato = depois ? 0 : 12 - Number(vivoDe.slice(5, 7)) + 1;
+  const meses = e.meses == null ? mesesDoContrato : e.meses;
   if (e.conjunta && e.outros != null && e.outros2 == null) {
     return { erro: 'Em conjunto, escreve também os salários e as pensões do cônjuge ou unido de facto (0 se não tem).', campo: 'outros2' };
   }
@@ -282,8 +297,10 @@ export function simularIrsDasRendas(e, regras) {
   else {
     const ps = periodosDoContrato(e.inicio, e.prazo, ano);
     const cad = cadeiaDaDuracao(ps, e.inicio, regras);
-    duracao.trocos = cad.filter((p) => p.inicio <= fimDoAno && p.fim >= vivoDe).map((p) => {
-      const de = p.inicio > vivoDe ? p.inicio : vivoDe, ate = p.fim < fimDoAno ? p.fim : fimDoAno;
+    // as rendas adiantadas de um contrato que começa depois de 2026 são as do período inicial
+    const vivos = depois ? cad.slice(0, 1) : cad.filter((p) => p.inicio <= fimDoAno && p.fim >= vivoDe);
+    duracao.trocos = vivos.map((p) => {
+      const de = p.inicio > vivoDe ? p.inicio : vivoDe, ate = depois ? p.fim : p.fim < fimDoAno ? p.fim : fimDoAno;
       const reducao = p.taxa != null && p.taxa < Number(T.habitacional) ? p.taxa : null;
       return { de, ate, dias: diasEntre(de, ate), inicioDoPeriodo: p.inicio, fimDoPeriodo: p.fim, meses: p.meses, taxa: reducao };
     });
@@ -302,14 +319,16 @@ export function simularIrsDasRendas(e, regras) {
   else { moderada.aplica = true; moderada.motivo = 'aplica'; }
 
   // a taxa de cada troço sem englobar: a mais baixa das que cabem
-  const trocos = (duracao.trocos.length ? duracao.trocos : [{ de: vivoDe, ate: fimDoAno, dias: diasEntre(vivoDe, fimDoAno), taxa: null }]).map((t) => {
+  const ateDe = depois ? vivoDe : fimDoAno;
+  const trocos = (duracao.trocos.length ? duracao.trocos : [{ de: vivoDe, ate: ateDe, dias: diasEntre(vivoDe, ateDe), taxa: null }]).map((t) => {
     let taxa = base, motivo = 'base';
     if (t.taxa != null && t.taxa < taxa) { taxa = t.taxa; motivo = 'duracao'; }
     if (moderada.aplica && moderada.taxa < taxa) { taxa = moderada.taxa; motivo = 'moderada'; }
     return { de: t.de, ate: t.ate, dias: t.dias, taxa, motivo };
   });
   // as rendas de cada troço: os meses a que respeitam (OC 20217/2020, ponto III), não os dias
-  const nMeses = mesesDosTrocos(trocos, Number(vivoDe.slice(5, 7)), ano);
+  // (num contrato que começa depois de 2026, as rendas recebidas são todas do primeiro troço)
+  const nMeses = depois ? trocos.map((t, i) => (i === 0 ? 1 : 0)) : mesesDosTrocos(trocos, Number(vivoDe.slice(5, 7)), ano);
   trocos.forEach((t, i) => { t.mesesNoAno = nMeses[i]; });
   if (duracao.trocos.length) duracao.trocos.forEach((t, i) => { t.mesesNoAno = nMeses[i]; });
   const mesesTotal = nMeses.reduce((s, n) => s + n, 0) || 1;
@@ -357,5 +376,5 @@ export function simularIrsDasRendas(e, regras) {
     diferenca = aoCentimo(Math.abs(englobamento.imposto - semEnglobar.imposto));
     compensa = diferenca < 1 ? 'igual' : englobamento.imposto < semEnglobar.imposto ? 'englobar' : 'nao-englobar';
   }
-  return { ano, bruto, quota, despesas, liquido, meses, base, duracao, moderada, rsaa, semEnglobar, englobamento, compensa, diferenca };
+  return { ano, bruto, quota, despesas, liquido, meses, mesesDoContrato, base, duracao, moderada, rsaa, semEnglobar, englobamento, compensa, diferenca };
 }

@@ -7111,3 +7111,7 @@ continua a perguntar, porque pode ter entrado em dezembro (N146).
   aplica»; a lei põe o RSAA a produzir efeitos nesse dia (DL 97/2026, art. 18.º n.º 1 c)) e conta a isenção desde a
   celebração (anexo III, art. 6.º n.os 3 e 4), sem dizer se um contrato anterior pode entrar. Fica «Por confirmar», com o
   IHRU ou a AT, como na pergunta do guia da renda moderada; a conta não dá a isenção.
+- **O simulador conta as rendas recebidas no ano, e não os meses do contrato** (KAN-421, a D22): o campo é «Rendas
+  recebidas em 2026, em meses», até 24. Um contrato que começa em 2027 aceita as rendas adiantadas recebidas em 2026
+  (Código Civil, arts. 1075.º n.º 2 e 1076.º n.º 1), com a taxa do período inicial; sem elas, pede-as no campo dos meses.
+  A caução fica de fora da conta, e o guia diz que, para a AT, é renda do ano em que se recebe (OC 20256, ponto 4).
