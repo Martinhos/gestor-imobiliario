@@ -5,7 +5,8 @@
 // das Definições (só com o que é meu) e, num aparelho que ainda não leu a
 // conta, lê-a primeiro. E a Política diz o que a cópia leva, e como se
 // levam as fotos e os documentos, que não vão nela (KAN-363): dizia «podes
-// exportar tudo».
+// exportar tudo». Os Termos dizem como se avisa uma alteração: na app, no
+// ecrã que pede a aceitação, e não por um email que ninguém manda (KAN-364).
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -101,5 +102,22 @@ describe('a Política diz o que a cópia leva (KAN-363)', () => {
     a.CW.refuseTerms();
     await depois();
     assert.match(abertas[0].b, /As fotos e os documentos não vão na cópia: para os guardares, aceita, descarrega-os um a um/);
+  });
+});
+
+describe('as alterações dos Termos avisam-se na app (KAN-364)', () => {
+  const T = globalThis.LEGAL.termos;
+  const P = globalThis.LEGAL.privacidade;
+  test('os Termos não prometem um email das alterações', () => {
+    assert.doesNotMatch(T, /também por email/);
+    assert.match(T, /Alterações significativas são comunicadas na aplicação: da próxima vez que a abrires, mostra-te a nova versão e pede-te que a aceites/);
+    assert.doesNotMatch(P, /alterações aos termos/, 'nem a Política, nas comunicações por email');
+  });
+
+  test('e o que prometem é o que a app faz: o ecrã dos termos abre com a versão nova por aceitar', () => {
+    const entrada = readFileSync(new URL('../web/cloud/entrada.js', import.meta.url), 'utf8');
+    assert.match(entrada, /\.terms !== \w+\.termsCurrent\) showTermsGate\(\)/);
+    const correio = readFileSync(new URL('../worker/src/lib/correio.js', import.meta.url), 'utf8');
+    assert.doesNotMatch(correio, /TERMS_VERSION|termos novos|novos termos/i, 'nenhum email das alterações');
   });
 });

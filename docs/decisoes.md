@@ -7174,3 +7174,6 @@ mesmas funções que a apresentação do Dinheiro.
   (ajuda.js:copiaNosTermos, legal.js:MUDA; KAN-434, KAN-338).
 - A cópia não leva fotos nem documentos: descarregam-se um a um, e a
   Política di-lo (KAN-363). Um «Descarregar tudo» em zip fica por decidir.
+- Os Termos deixam de prometer um email das alterações (KAN-364) e de
+  apontar para a plataforma europeia de litígios, revogada pelo
+  Reg. (UE) 2024/3228 a 20/07/2025 (KAN-435).

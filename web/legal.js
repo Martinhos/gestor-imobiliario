@@ -170,9 +170,9 @@
       'com aviso prévio razoável e tempo para exportares os teus dados.') +
 
     h('11. Alterações a estes termos') +
-    p('Podemos alterar estes termos. Alterações significativas são comunicadas na aplicação e, quando ' +
-      'existir email confirmado, também por email. Ao voltares a entrar, será pedida a aceitação da nova ' +
-      'versão; se não aceitares, podes apagar a conta e exportar os teus dados antes disso.') +
+    p('Podemos alterar estes termos. Alterações significativas são comunicadas na aplicação: da próxima vez ' +
+      'que a abrires, mostra-te a nova versão e pede-te que a aceites antes de continuares. Se não aceitares, ' +
+      'podes guardar uma cópia dos teus dados nesse mesmo ecrã e apagar a conta.') +
 
     h('12. Lei aplicável e resolução de litígios') +
     p('Aplica-se a lei portuguesa. Em caso de litígio de consumo, podes recorrer a uma entidade de ' +
@@ -237,8 +237,8 @@
       '<b>Segurança e prevenção de abusos</b> (limites de tentativas, registos de acesso) — interesse ' +
       'legítimo em manter o serviço a funcionar e protegido.',
       '<b>Cumprir obrigações legais</b> — quando alguma norma nos obrigar a conservar ou fornecer informação.',
-      '<b>Comunicações sobre o serviço</b> (confirmação de email, avisos de segurança, alterações aos ' +
-      'termos, e os avisos dos movimentos planeados em atraso dos imóveis que geres, que podes desligar ' +
+      '<b>Comunicações sobre o serviço</b> (confirmação de email, avisos de segurança e os ' +
+      'avisos dos movimentos planeados em atraso dos imóveis que geres, que podes desligar ' +
       'nas Definições) — execução do contrato. Comunicações de marketing, se as houver, só com o teu consentimento.',
       '<b>Mandar-te notificações para o telemóvel</b> na app para Android, só se disseres que as queres: o pedido da ' +
       'equipa para ver a tua conta num pedido de ajuda teu e outros avisos sobre a tua conta. Cada aviso leva só um ' +
