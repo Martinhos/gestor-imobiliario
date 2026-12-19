@@ -211,8 +211,9 @@ function ligacaoCard() {
   return '<section class="card pt-ligacao" aria-labelledby="ptLigacao">' +
     '<div class="pt-ligacao-cab"><h3 id="ptLigacao">A minha ligação de partilha</h3>' +
       (ativa ? '<span class="badge in">Ativa</span>' : '<span class="badge grey">Sem ligação</span>') + '</div>' +
-    '<p class="small">Quem a abre pede-te para seres comproprietário das casas que escolher. Aceitas ou recusas cada pedido. ' +
+    '<p class="small">Quem a abre pede para partilhar contigo as casas que escolher, e passas a vê-las e a geri-las. Aceitas ou recusas cada pedido. ' +
       'Não tem prazo: podes rodá-la ou desativá-la quando quiseres.</p>' +
+    '<p class="small">' + FRASE_QUEM_CONVIDAR + '</p>' +
     (ativa
       ? '<p class="small num">Pedidos chegados por aqui: <b>' + usos + '</b></p>' +
         '<div class="pt-botoes">' +
@@ -244,7 +245,7 @@ function linhaDePedido(frase, nota, botoes) {
    Devolve: o HTML da linha (texto). */
 function pedidoRecebidoHtml(p) {
   return linhaDePedido(esc(p.fromName || '') + ' quer partilhar ' + esc(p.houseName || 'um imóvel') + ' contigo',
-    'Se aceitares, passas a comproprietário desse imóvel — vês contratos, movimentos e pessoas. ' + FRASE_DO_PERFIL_AO_ACEITAR,
+    'Se aceitares, passas a ver e a gerir esse imóvel: contratos, movimentos e pessoas. ' + FRASE_DO_PERFIL_AO_ACEITAR,
     '<button class="btn primary sm" data-toca="dados" data-click="CW.pedidoAceitar(\'' + jsq(p.id) + '\')">Aceitar</button>' +
     '<button class="btn sm" data-toca="dados" data-click="CW.pedidoRecusar(\'' + jsq(p.id) + '\')">Recusar</button>');
 }
@@ -260,7 +261,7 @@ function pedidoRecebidoHtml(p) {
 function pedidoDeGrupoHtml(p) {
   var gid = jsq(p.groupId), uid = jsq(p.userId);
   return linhaDePedido(esc(p.name || 'Alguém') + ' quer entrar no grupo «' + esc(p.groupName || 'sem nome') + '»',
-    'Se aceitares, passa a comproprietário dos imóveis do grupo.',
+    'Se aceitares, essa pessoa passa a ver e a gerir os imóveis do grupo.',
     '<button class="btn primary sm" data-toca="dados" data-click="CW.grupoAceitarPedido(\'' + gid + '\',\'' + uid + '\')">Aceitar</button>' +
     '<button class="btn sm" data-toca="dados" data-click="CW.grupoRecusarPedido(\'' + gid + '\',\'' + uid + '\')">Recusar</button>');
 }
@@ -354,7 +355,7 @@ function pedidosCard() {
   if (!inc.length && !out.length) return '';
   var linhas = inc.map(pedidoRecebidoHtml).concat(out.map(function (p) {
     return linhaDePedido(esc(p.houseName || 'Imóvel') + ' · à espera de ' + esc(p.toName || ''),
-      'Pediste que passasse a comproprietário. Fica pendente até responder.',
+      'Pediste para partilhar este imóvel. Fica pendente até haver resposta.',
       '<button class="btn sm" data-toca="dados" data-click="CW.pedidoCancelar(\'' + jsq(p.id) + '\')">Cancelar pedido</button>');
   })).join('');
   return card('Pedidos de partilha', inc.length ? inc.length + ' por responder' : 'À espera de resposta',
@@ -362,6 +363,12 @@ function pedidosCard() {
 }
 
 var FRASE_DA_PARTILHA = 'Partilhar uma casa dá acesso a tudo o que ela tem: contratos, movimentos e pessoas.';
+
+/* A linha junto de cada convite para dono (KAN-422): a ligação de partilha
+   dos Proprietários, o id do outro, a ligação e a partilha de um grupo
+   (cloud/grupos.js). Partilhar na app não dá nem tira a propriedade, que vem
+   da escritura ou da herança; quem só ajuda a gerir entra como colaborador. */
+var FRASE_QUEM_CONVIDAR = 'Convida só quem é dono pela escritura ou pela herança; para ajudar a gerir, convida como colaborador.';
 
 /* O corpo da partilha entre contas: o cartão com as ligações (connCard), o
    meu id com «Copiar» (CW.copyId) e, logo por baixo, o campo para escrever o
@@ -396,7 +403,8 @@ function comproprietariosCorpo(comAtivas) {
     '<label class="u-fx-1 u-minw-0">O id do outro utilizador <span class="req">*</span>' +
     '<input id="cw_peer" class="u-tt-uppercase u-ff-monospace u-ls-2px" placeholder="Ex: A7KQ2MPX" maxlength="8" autocomplete="off"></label>' +
     '<button class="btn primary u-fx-0-0-auto" data-toca="dados" data-click="CW.addConn()">Ligar</button></div>' +
-    '<p class="small">Ligar a outro utilizador: escreve o id que o outro utilizador te deu. Depois de aceite, cada um escolhe que casas partilha.</p></div>';
+    '<p class="small">Ligar a outro utilizador: escreve o id que o outro utilizador te deu. Depois de aceite, cada um escolhe que casas partilha.</p>' +
+    '<p class="small">' + FRASE_QUEM_CONVIDAR + '</p></div>';
   var pedidos = pedidosCard();
   var ligacao = ligacaoCard();
   return '<div class="card pt-cartao">' + linhas + add + '</div>' +
@@ -1233,8 +1241,8 @@ function fraseApagarContaAosOutros() {
       ' a quem fica, transfere primeiro o controlo, na ficha ' + (minhas.length === 1 ? 'desse imóvel' : 'de cada imóvel') + '.</div>';
   }
   if (delas.length) {
-    out += '<div class="hint">Nos imóveis de outras pessoas de que és dono (' + listaE(delas.map(function (p) { return '<b>' + esc(p.name || 'Sem nome') + '</b>'; })) +
-      '), a tua quota passa para os outros donos a partir de hoje, e cada um recebe um aviso.</div>';
+    out += '<div class="hint">Nos imóveis que outras pessoas partilham contigo (' + listaE(delas.map(function (p) { return '<b>' + esc(p.name || 'Sem nome') + '</b>'; })) +
+      '), a tua quota passa, na app, para quem fica a partir de hoje, e cada pessoa recebe um aviso.</div>';
   }
   return out;
 }
@@ -1422,7 +1430,7 @@ var PERGUNTAS_FREQUENTES = [
   { id: 'apagar', destaque: true, pergunta: 'Apaguei uma coisa por engano. Consigo recuperar?', resposta: 'Logo a seguir a apagar aparece um <b>«Anular»</b> no fundo do ecrã, durante seis segundos — repõe tudo, incluindo cascatas (um imóvel com os contratos e movimentos). Passado esse tempo, só repondo uma cópia de segurança que tenhas guardado em <b>Definições → Importar e cópias</b>.' },
   { id: 'renda', destaque: true, pergunta: 'Como faço para a renda aparecer sozinha todos os meses?', resposta: 'Cria o contrato com a renda mensal: a app gera um <b>movimento planeado</b> que aparece todos os meses na Visão geral, no cartão «Por confirmar». Um toque em <b>Confirmar</b> regista a renda — não escreves nada.' },
   { id: 'partilha', destaque: true, pergunta: 'Como partilho as casas com o comproprietário?', resposta: 'A outra pessoa cria conta. Em <b>Pessoas → Proprietários</b>, por baixo da lista, cada um tem o seu id de 8 caracteres, com «Copiar», e logo por baixo o campo para o id do outro: um de vocês escreve lá o id do outro, e o outro aceita. Depois, em «Casas partilhadas», cada um adiciona e remove as casas que partilha e propõe as quotas — a divisão só muda quando todos confirmarem. Há também a <b>ligação de partilha</b>: quem a abrir escolhe que imóveis partilha contigo, e tu aceitas ou recusas cada pedido.' },
-  { id: 'colaborador', destaque: true, pergunta: 'Como dou acesso a um gestor sem o tornar comproprietário?', resposta: 'Convida-o como <b>colaborador</b>: em <b>Pessoas → Colaboradores</b>, crias um cargo (o que pode ver e adicionar — movimentos, visitas, contratos, documentos…) e uma ligação de convite com esse cargo e os imóveis. Quem a abrir entra (ou cria conta) e fica logo com o acesso. Não tem quota-parte, não entra nas contas entre proprietários, e só edita o que ele próprio adicionar. Podes mudar-lhe o cargo ou removê-lo quando quiseres.' },
+  { id: 'colaborador', destaque: true, pergunta: 'Como dou acesso a quem me ajuda a gerir, sem entrar nas quotas?', resposta: 'Convida-o como <b>colaborador</b>: em <b>Pessoas → Colaboradores</b>, crias um cargo (o que pode ver e adicionar — movimentos, visitas, contratos, documentos…) e uma ligação de convite com esse cargo e os imóveis. Quem a abrir entra (ou cria conta) e fica logo com o acesso. Não tem quota-parte, não entra nas contas entre proprietários, e só edita o que ele próprio adicionar. Podes mudar-lhe o cargo ou removê-lo quando quiseres.' },
   { id: 'dados', pergunta: 'Os meus dados estão seguros?', resposta: 'Ficam numa base de dados na nuvem com cópias de segurança diárias, e também no teu aparelho. Mesmo assim, mantém as tuas próprias cópias: <b>Definições → Importar e cópias → Guardar cópia</b>. Nenhuma nuvem substitui uma cópia tua.' },
   { id: 'fotos', pergunta: 'As fotografias e documentos sincronizam entre aparelhos?', resposta: 'Sim — desde que tenhas sessão iniciada, os anexos sobem para a nuvem e descem nos outros aparelhos. Se um anexo não subir (por tamanho ou falha), a app avisa e ele fica só nesse aparelho até conseguir.' },
   { id: 'password', pergunta: 'Esqueci-me da palavra-passe. E agora?', resposta: 'No ecrã de entrada, toca em <b>«Esqueci-me da palavra-passe»</b>: enviamos-te uma ligação por email (vale 1 hora, uma só vez) para definires uma nova. Serve também a quem sempre entrou com a Google e quer passar a ter palavra-passe.' },

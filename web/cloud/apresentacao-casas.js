@@ -705,7 +705,7 @@ function aprCGruposAbrirTexto() {
    Recusar, e a ligação de convite com o Copiar, o Rodar e o Desativar.
    Devolve: o HTML da imagem. */
 function aprCGruposPartilhar() {
-  var corpo = '<span class="apr-c-parte apr-c-pedido"><b>Duarte Pinto quer entrar</b><span class="apr-m-sub">Se aceitares, passa a comproprietário dos imóveis do grupo.</span>' +
+  var corpo = '<span class="apr-c-parte apr-c-pedido"><b>Duarte Pinto quer entrar</b><span class="apr-m-sub">Se aceitares, essa pessoa passa a ver e a gerir os imóveis do grupo.</span>' +
       '<span class="apr-c-botoes">' + aprBotao('Aceitar', { primario: true, pequeno: true, alvo: true }) + aprBotao('Recusar', { pequeno: true }) + '</span></span>' +
     '<span class="apr-c-parte"><span class="apr-m-rot apr-m-maiusc">Ligação de convite</span><span class="apr-m-sub">expira a ' + esc(aprData(aprDia(5))) + ' · usada 1 vez</span>' +
       '<span class="apr-c-botoes">' + aprBotao('Copiar', { pequeno: true }) + aprBotao('Rodar', { pequeno: true }) + '<span class="apr-m-botao pequeno apr-c-perigo-txt">Desativar</span></span></span>';
@@ -735,7 +735,7 @@ registarApresentacao('groups', {
       maquete: aprCGruposLista },
     { titulo: 'Um toque abre o grupo', texto: aprCGruposAbrirTexto, maquete: aprCGruposAbrir },
     { titulo: 'Partilhar um grupo',
-      texto: 'Um grupo de imóveis partilha-se por uma ligação de convite: quem a abre pede para entrar, e só entra quando aceitares. Quem entra fica com a compropriedade de todos os imóveis do grupo, e partilhar é para sempre.',
+      texto: 'Um grupo de imóveis partilha-se por uma ligação de convite: quem a abre pede para entrar, e só entra quando aceitares. Quem entra passa a ver e a gerir todos os imóveis do grupo, e partilhar é para sempre. Convida só quem é dono pela escritura ou pela herança; para ajudar a gerir, convida como colaborador.',
       maquete: aprCGruposPartilhar, quando: aprCPartilhaGrupos },
     { titulo: 'Dica: um grupo no filtro',
       texto: 'No filtro do imóvel, nos <b>Movimentos</b> e na <b>Visão geral</b>, cada grupo de imóveis aparece como «Grupo&nbsp;·&nbsp;Porto centro» e mostra os imóveis dele todos de uma vez.',

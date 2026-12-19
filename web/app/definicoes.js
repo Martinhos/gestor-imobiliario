@@ -1300,7 +1300,7 @@ function vGrupos(){
   return `<p class="def-intro">Servem de filtro em toda a app. Um movimento lançado num grupo de imóveis divide-se por eles.</p>
   <div class="def-cab grp-cab-tipos"><div class="segm def-abas" role="group" aria-label="Tipo de grupo">${aba('prop')}${aba('owner')}${aba('contract')}</div></div>
   ${lista}
-  ${kind==='prop'&&nuvemDosGrupos()?'<p class="hint def-nota">Partilhar um grupo é para sempre: não volta a ser privado. Quem entra pela ligação, e tu aceitas, fica comproprietário de todos os imóveis do grupo. Só entram os imóveis teus.</p>':''}`;
+  ${kind==='prop'&&nuvemDosGrupos()?'<p class="hint def-nota">Partilhar um grupo é para sempre: não volta a ser privado. Quem entra pela ligação, e tu aceitas, passa a ver e a gerir todos os imóveis do grupo. Só entram os imóveis teus. Convida só quem é dono pela escritura ou pela herança; para ajudar a gerir, convida como colaborador.</p>':''}`;
 }
 let gForm=null;
 /* Abre o modal de criar (só kind) ou editar (com id) um grupo. Trabalha numa
@@ -1359,7 +1359,7 @@ function groupBody(){
     ${g.kind==='prop'?`<div class="hint">Um movimento atribuído a este grupo divide-se pelos imóveis (em partes iguais, pelo valor, por percentagens…).</div>`:''}
     ${partilhar?`<div><div class="flabel">Partilhar</div>
       <button type="button" class="btn sm" data-toca="camada" data-click="CW.grupoPartilhar('${jsq(g.id)}')">${ic('users',14)} Partilhar este grupo</button>
-      <div class="hint u-mt-6px">Quem entrar pela ligação, e tu aceitares, fica comproprietário dos imóveis do grupo; só entram os imóveis teus — os de outras pessoas ficam de fora. Partilha-se o grupo como está guardado.</div></div>`:''}</div>`;
+      <div class="hint u-mt-6px">Quem entrar pela ligação, e tu aceitares, passa a ver e a gerir os imóveis do grupo; só entram os imóveis teus, os de outras pessoas ficam de fora. Partilha-se o grupo como está guardado. Convida só quem é dono pela escritura ou pela herança; para ajudar a gerir, convida como colaborador.</div></div>`:''}</div>`;
 }
 // Redesenha o corpo do modal do grupo depois de mexer nos membros, sem o fechar.
 // Devolve: nada — redesenha o corpo do modal.

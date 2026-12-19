@@ -240,7 +240,7 @@ describe('a porta ?grupo=<token>', () => {
     assert.match(j.b, /Imóveis no grupo/);
     assert.match(j.b, /<b>Do Rui<\/b>/);
     assert.match(j.b, /<b>Minha<\/b>/);
-    assert.match(j.b, /Ao pedires para entrar, <b>Rui<\/b> tem de aceitar\. Depois passas a comproprietário destes imóveis — vês contratos, movimentos e pessoas\. Os imóveis que adicionares ao grupo ficam partilhados com todos os membros\. Podes sair quando quiseres, em Casas → Grupos\./);
+    assert.match(j.b, /Ao pedires para entrar, <b>Rui<\/b> tem de aceitar\. Depois passas a ver e a gerir estes imóveis: contratos, movimentos e pessoas\. Os imóveis que adicionares ao grupo ficam partilhados com todos os membros\. Podes sair quando quiseres, em Casas → Grupos\./);
     assert.ok(!/Ao entrares|Entrar no grupo/.test(j.b + j.f), 'nada de entrar já');
     assert.match(j.b, /Entras como <b>eu@exemplo\.pt<\/b>/);
     assert.match(j.f, /data-toca="camada" data-click="CW\.chegadaDepois\('grupo'\)">Agora não</);
@@ -279,10 +279,10 @@ describe('a porta ?grupo=<token>', () => {
     assert.equal(app.modalStack.length, 1, 'o modal da chegada fechou e abriu o do desfecho');
     const j = esp.abertas[1];
     assert.equal(j.t, 'Pedido enviado');
-    assert.match(j.b, /Pediste para entrar no grupo <b>«Casas do Porto»<\/b>\. <b>Rui<\/b> tem de aceitar: quando aceitar, os imóveis do grupo aparecem-te e passas a comproprietário deles\./);
+    assert.match(j.b, /Pediste para entrar no grupo <b>«Casas do Porto»<\/b>\. <b>Rui<\/b> tem de aceitar: quando aceitar, os imóveis do grupo aparecem-te e passas a vê-los e a geri-los\./);
     assert.match(j.b, /Vês o pedido, e podes cancelá-lo, em Casas → Grupos\./);
     assert.match(j.f, /^<button class="btn primary" data-toca="camada" data-click="closeModal\(\)">Fechar<\/button>$/);
-    assert.ok(!/Agora estás no grupo|em compropriedade:|Ver os imóveis/.test(j.t + j.b + j.f), 'ainda não está no grupo');
+    assert.ok(!/Agora estás no grupo|Vês e geres|Ver os imóveis/.test(j.t + j.b + j.f), 'ainda não está no grupo');
     assert.ok(!/on[a-z]+=|style=/.test(j.b + j.f), 'nada em linha');
     assert.deepEqual(esp.toasts, []);
   });
@@ -306,7 +306,7 @@ describe('a porta ?grupo=<token>', () => {
     assert.equal(app.modalStack.length, 1, 'o modal da chegada fechou');
     const j = esp.abertas[esp.abertas.length - 1];
     assert.equal(j.t, 'Já estás no grupo «Casas do Porto»');
-    assert.match(j.b, /Grupo de <b>Rui<\/b>\. Tens <b>Do Rui, Minha<\/b> em compropriedade: vês e editas contratos, movimentos e pessoas\./);
+    assert.match(j.b, /Grupo de <b>Rui<\/b>\. Vês e geres <b>Do Rui, Minha<\/b>: contratos, movimentos e pessoas\./);
     assert.match(j.b, /sair quando quiseres, em Casas → Grupos\./);
     assert.match(j.f, /data-toca="ecra" data-click="closeAllModals\(\);go\('properties'\)">Ver os imóveis</);
     assert.ok(!j.b.includes('tem de aceitar'), 'sem pedido nenhum');
@@ -382,7 +382,8 @@ describe('partilhar um grupo privado e criar um novo', () => {
     assert.match(espera1.f, /<button class="btn primary" disabled>Copiar ligação<\/button>/, 'copiar só depois de haver ligação');
     await espera();
     assert.equal(esp.confirmados[0].t, 'Partilhar este grupo');
-    assert.match(esp.confirmados[0].txt, /quem pedir para entrar pela ligação, e tu aceitares, fica comproprietário dos imóveis dele/);
+    assert.match(esp.confirmados[0].txt, /quem pedir para entrar pela ligação, e tu aceitares, passa a ver e a gerir os imóveis dele/);
+    assert.match(esp.confirmados[0].txt, /Convida só quem é dono pela escritura ou pela herança; para ajudar a gerir, convida como colaborador\.$/, 'a linha de quem convidar');
     assert.match(esp.confirmados[0].txt, /Só os imóveis teus entram: <b>Do Rui<\/b> sai do grupo\./);
     assert.deepEqual(esp.chamadas(), ['POST /api/shared-groups/GP/partilhar'], 'um pedido só, e não três em fila');
     assert.deepEqual(esp.api[0].body, { name: 'Privado', houseIds: ['H3'] }, 'só a Terceira é minha');
@@ -400,7 +401,7 @@ describe('partilhar um grupo privado e criar um novo', () => {
     const corpo = j.el.querySelector('.body').innerHTML;
     assert.ok(corpo.includes(url));
     assert.match(corpo, /Vale 7 dias e serve para várias pessoas/);
-    assert.match(corpo, /pede para entrar no grupo <b>«Privado»<\/b>; quando aceitares, passa a comproprietário dos imóveis dele/);
+    assert.match(corpo, /pede para entrar no grupo <b>«Privado»<\/b>; quando aceitares, passa a ver e a gerir os imóveis dele\. .*Convida só quem é dono pela escritura ou pela herança; para ajudar a gerir, convida como colaborador\./);
     assert.ok(!corpo.includes('fica logo no grupo'), 'ninguém entra sem o dono aceitar');
     assert.match(j.el.querySelector('.foot').innerHTML, /CW\.copiar\('https:\/\/teste\.local/, 'o «Copiar ligação» já leva o URL');
     assert.equal(app.modalStack.length, 1, 'a janela do grupo privado fechou: o Guardar dela escrevia por cima das marcas');
@@ -446,7 +447,7 @@ describe('a janela do grupo (CW.grupoModal)', () => {
     app.CW.grupoModal('G2');
     const j = esp.abertas[0];
     assert.equal(j.t, 'Família');
-    assert.match(j.b, /Grupo <b>teu<\/b>\. Quem está nele é comproprietário de todos os imóveis do grupo/);
+    assert.match(j.b, /Grupo <b>teu<\/b>\. Quem está nele vê e gere todos os imóveis do grupo/);
     assert.match(j.b, /<b class="u-d-block">Eu \(eu\)<\/b><span class="badge grey">dono<\/span>/);
     assert.match(j.b, /<b class="u-d-block">Ana<\/b><span class="small">membro<\/span>/);
     assert.match(j.b, /data-risco="destroi" data-click="CW\.grupoRemoverMembro\('G2','ANA'\)">Remover</);
@@ -501,7 +502,7 @@ describe('a janela do grupo (CW.grupoModal)', () => {
     app.CW.grupoImoveis('G1');
     const j = esp.abertas[1];
     assert.equal(j.t, 'Adicionar os meus imóveis');
-    assert.match(j.b, /ficam partilhados com todos os membros de <b>«Casas do Porto»<\/b> — passam a comproprietários/);
+    assert.match(j.b, /ficam partilhados com todos os membros de <b>«Casas do Porto»<\/b>: todos passam a ver e a gerir/);
     assert.match(j.b, /id="cwg_h_H1" checked>/);
     assert.match(j.b, /id="cwg_h_H3">/);
     assert.ok(!j.b.includes('cwg_h_H2'), 'a Do Rui não é minha');
@@ -736,7 +737,7 @@ describe('o pedido para entrar num grupo', () => {
     assert.match(b, /data-toca="dados" data-click="CW\.grupoAceitarPedido\('G2','LU'\)">Aceitar</);
     assert.equal((b.match(/grupoAceitarPedido\('G2','ZE'\)/g) || []).length, 1, 'o Zé aparece uma vez');
     assert.ok(b.indexOf("'ZE'") < b.indexOf("'LU'"), 'pela ordem de chegada');
-    assert.match(b, /Se aceitares, passa a comproprietário dos imóveis do grupo/);
+    assert.match(b, /Se aceitares, essa pessoa passa a ver e a gerir os imóveis do grupo/);
     assert.ok(!/on[a-z]+=|style=/.test(b), 'nada em linha');
   });
 
