@@ -2247,6 +2247,12 @@ function ctIsencaoCampos(c){
    contrato subarrendado.
    Recebe: c — o contrato (aguenta null); x — a isenção da versão.
    Devolve: {quadro, codigo, linha}. */
+/* Onde se declara uma isenção (KAN-461): num imóvel que a pessoa arrenda e
+   subarrenda (irs.js:irsSubarrendamentoDe), a isenção que a versão do ano
+   marca com `subarrendamento` vai ao quadro dela (o 6E), com o código e a
+   linha do quadro 5; as outras, ao quadro de sempre, com a linha do 4.1.
+   Recebe: c — o contrato; x — a isenção da versão do ano.
+   Devolve: {quadro, codigo, linha} (codigo '' quando ainda não se conhece). */
 function ctIsencaoQuadro(c,x){
   const s=x&&x.subarrendamento&&typeof x.subarrendamento==='object'&&irsSubarrendamentoDe(c)?x.subarrendamento:null;
   return s?{quadro:s.quadro,codigo:s.codigo||'',linha:irsAno(YEAR).quadros.sublocacao}:{quadro:x.quadro,codigo:x.codigo||'',linha:irsAno(YEAR).quadros.semReducao};
