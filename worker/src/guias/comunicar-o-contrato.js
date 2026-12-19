@@ -31,6 +31,10 @@
      n.º 110/2019 (a comunicação de 15 de fevereiro dos contratos com a taxa
      reduzida pela duração) no DR; o Código do IRS (artigos 41.º e 72.º) e o
      Regime Geral das Infrações Tributárias (artigos 30.º, 116.º e 117.º);
+   - o Decreto-Lei n.º 97/2026 (artigo 14.º, alínea a): desde 1 de setembro de
+     2026, a isenção do selo dos contratos do Programa de Apoio ao
+     Arrendamento lê-se como a dos contratos do RSAA; KAN-440, lido a
+     2026-12-19);
    - a AT: a página do contrato de arrendamento urbano (os menus do Portal, o
      selo da renda mais alta e do aumento, o e-balcão), as perguntas
      frequentes «Arrendamento-Selo Contrato», as instruções da declaração
@@ -48,6 +52,7 @@ const CIS = DR + 'legislacao-consolidada/lei/1999-34540175';
 const P98A = DR + 'legislacao-consolidada/portaria/2015-71124567';
 const CIRS = DR + 'legislacao-consolidada/lei/2014-70048167';
 const RGIT = DR + 'legislacao-consolidada/lei/2001-34474475';
+const DL97 = DR + 'legislacao-consolidada/decreto-lei/2026-1124729375';
 const AT = 'https://info.portaldasfinancas.gov.pt/pt/';
 const AT_FAQ = AT + 'apoio_contribuinte/questoes_frequentes/pages/';
 
@@ -87,9 +92,11 @@ export const GUIA = {
   resposta: 'O senhorio comunica à AT o início, as alterações e a cessação do contrato de arrendamento até ao fim do ' +
     'mês seguinte, numa declaração do imposto do selo, no Portal das Finanças ({artigo 60.º, n.os 1 e 2, do Código do ' +
     'Imposto do Selo|cis60}; {página do contrato de arrendamento da AT|atcontrato}). No início, paga de imposto do selo 10 % da renda ' +
-    'de um mês, no mesmo prazo, salvo num contrato isento, como os do Programa de Apoio ao Arrendamento, e o imposto é ' +
-    'dele, não do inquilino ({verba 2 da Tabela Geral do Código do Imposto do Selo|tgis2}; {artigo 41.º do Código do ' +
-    'Imposto do Selo|cis41}; {artigo 7.º, n.º 1, alínea y)|cis7}). Esse selo é um gasto que abate às rendas no ' +
+    'de um mês, no mesmo prazo, salvo num contrato isento, como os do Regime Simplificado de Arrendamento Acessível ' +
+    '(RSAA), que desde 1 de setembro de 2026 substitui o Programa de Apoio ao Arrendamento, e o imposto é dele, não do ' +
+    'inquilino ({verba 2 da Tabela Geral do Código do Imposto do Selo|tgis2}; {artigo 41.º do Código do Imposto do ' +
+    'Selo|cis41}; {artigo 7.º, n.º 1, alínea y)|cis7}; {Decreto-Lei n.º 97/2026, artigo 14.º, alínea a)|dl97a14}). ' +
+    'Esse selo é um gasto que abate às rendas no ' +
     'Anexo F do IRS ({artigo 41.º, n.º 5, do Código do IRS|cirs41}).',
   perguntas: [
     { p: 'Como comunicar o contrato de arrendamento nas Finanças?',
@@ -204,9 +211,12 @@ export const GUIA = {
             'AT, campo 29|modelo2}).',
           'Num arrendamento por menos de um mês, sem renovação, como umas férias: 10 % da renda do período todo ' +
             '({verba 2 da Tabela Geral do Código do Imposto do Selo|tgis2}).',
-          'Num contrato de habitação do Programa de Apoio ao Arrendamento, ou de um programa público de habitação das ' +
-            'Regiões Autónomas: nada, porque está isento. Comunica-lo na mesma, e indicas a isenção na própria declaração ' +
-            '({artigo 7.º, n.º 1, alínea y), e artigo 8.º do Código do Imposto do Selo|cis7}).',
+          'Num contrato de habitação do Regime Simplificado de Arrendamento Acessível (RSAA), que desde 1 de setembro ' +
+            'de 2026 substitui o Programa de Apoio ao Arrendamento, ou de um programa público de habitação das Regiões ' +
+            'Autónomas: nada, porque está isento. A lei isenta os contratos do programa e manda ler essa referência como ' +
+            'feita ao RSAA ({artigo 7.º, n.º 1, alínea y), e artigo 8.º do Código do Imposto do Selo|cis7}; {Decreto-Lei ' +
+            'n.º 97/2026, artigo 14.º, alínea a)|dl97a14}). Comunica-lo na mesma, e indicas a isenção na própria ' +
+            'declaração. O guia «{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}» explica o RSAA.',
         ] },
       ] },
       { grupo: 'Quem paga', blocos: [
@@ -380,6 +390,7 @@ export const GUIA = {
     { id: 'cis41', nome: 'Diário da República, Código do Imposto do Selo, artigo 41.º, versão consolidada', url: noArtigo(CIS, 'Artigo 41.º', 'Dever de pagamento') },
     { id: 'cis44', nome: 'Diário da República, Código do Imposto do Selo, artigo 44.º, versão consolidada', url: noArtigo(CIS, 'Artigo 44.º', 'Prazo e local de pagamento') },
     { id: 'cis7', nome: 'Diário da República, Código do Imposto do Selo, artigos 7.º e 8.º: as isenções e como se indicam, versão consolidada', url: noArtigo(CIS, 'Artigo 7.º', 'Outras isenções') },
+    { id: 'dl97a14', nome: 'Diário da República, Decreto-Lei n.º 97/2026, de 20 de maio, artigo 14.º: as referências ao Programa de Apoio ao Arrendamento leem-se como feitas ao RSAA, versão consolidada', url: noArtigo(DL97, 'Artigo 14.º', 'Referências legais') },
     { id: 'tgis2', nome: 'Diário da República, Código do Imposto do Selo, Tabela Geral, verba 2, versão consolidada', url: CIS + '#:~:text=' + noFragmento('Arrendamento e subarrendamento, incluindo as alterações que envolvam aumento de renda') },
     { id: 'p98a2', nome: 'Diário da República, Portaria n.º 98-A/2015, de 31 de março, artigo 2.º, versão consolidada', url: noArtigo(P98A, 'Artigo 2.º', 'Formalidades da Comunicação') },
     { id: 'p98a3', nome: 'Diário da República, Portaria n.º 98-A/2015, artigo 3.º, versão consolidada', url: noArtigo(P98A, 'Artigo 3.º', 'Entrega da declaração Modelo 2') },

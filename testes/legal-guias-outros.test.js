@@ -29,6 +29,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { GUIA as IMI } from '../worker/src/guias/imi-e-aimi.js';
+import { GUIA as COM } from '../worker/src/guias/comunicar-o-contrato.js';
 
 /* Todo o texto de um guia (ou de uma parte dele), junto, com os espaços que
    não quebram como espaços normais.
@@ -82,5 +83,20 @@ describe('KAN-444: o guia do IMI diz que o programa acabou e que as isenções v
       assert.ok(f, id);
       assert.ok(f.url.startsWith(DL97 + '#:~:text=' + art), id + ': ' + f.url);
     }
+  });
+});
+
+describe('KAN-440: o guia de comunicar o contrato dá o RSAA como isento do selo', () => {
+  test('a resposta à cabeça e o «Quanto pagas» falam do RSAA, com o Decreto-Lei n.º 97/2026 ao lado do Código do Selo', () => {
+    assert.match(texto(COM.resposta), /contrato isento, como os do Regime Simplificado de Arrendamento Acessível \(RSAA\), que desde 1 de setembro de 2026 substitui o Programa de Apoio ao Arrendamento/);
+    assert.match(texto(COM.resposta), /\|cis7\}; \{Decreto-Lei n\.º 97\/2026, artigo 14\.º, alínea a\)\|dl97a14\}/);
+    const quanto = texto(parte(COM, 'imposto-do-selo'));
+    assert.match(quanto, /Num contrato de habitação do Regime Simplificado de Arrendamento Acessível \(RSAA\)[^"]*nada, porque está isento[^"]*\|cis7\}; \{Decreto-Lei n\.º 97\/2026, artigo 14\.º, alínea a\)\|dl97a14\}/);
+    assert.doesNotMatch(quanto, /Num contrato de habitação do Programa de Apoio ao Arrendamento/);
+  });
+
+  test('a fonte do artigo 14.º abre no artigo, no DR', () => {
+    const f = fonte(COM, 'dl97a14');
+    assert.ok(f && f.url.startsWith(DL97 + '#:~:text=Artigo%2014.%C2%BA'), f && f.url);
   });
 });
