@@ -41,9 +41,10 @@
      Decreto-Lei n.º 68/2019, que criou o programa) e 18.º, n.º 1 (desde 1 de
      setembro de 2026; KAN-444, lido a 2026-12-19);
    - o Código do IRS: artigos 41.º (o IMI é gasto, o AIMI não), 60.º (a
-     declaração entrega-se de abril a junho do ano seguinte: o AIMI de um
-     ano vai na declaração desse ano, KAN-427) e 78.º (o AIMI abate à
-     coleta);
+     declaração entrega-se de abril a junho do ano seguinte; o AIMI vai na
+     declaração do ano em que foi liquidado, como diz o quadro 9 do modelo,
+     que na regra é o ano a que respeita, KAN-427 e a correção do
+     verificador) e 78.º (o AIMI abate à coleta);
    - a AT: a página «Imposto anual - IMI e AIMI», as perguntas frequentes
      das notas de cobrança do IMI e o Anexo F com as instruções (os gastos e o
      quadro 9).
@@ -396,8 +397,8 @@ export const GUIA = {
           'Se não englobas, até ao imposto calculado pela taxa especial para que a lei remete. A conta fá-la a AT, na ' +
             'liquidação do IRS.',
         ] },
-        { p: 'Declara-se no quadro 9 do Anexo F da declaração do ano a que o AIMI respeita ({instruções do Anexo F da AT, ' +
-          'quadro 9|anexoF}): o AIMI de 2026, liquidado em junho e pago em setembro de 2026 ({artigos 135.º-G, n.º 4|cimi135g}, ' +
+        { p: 'Declara-se no quadro 9 do Anexo F da declaração do ano em que o AIMI foi liquidado, que na regra é o ano a que ' +
+          'respeita ({modelo e instruções do Anexo F, quadro 9|anexoF}): o AIMI de 2026, liquidado em junho e pago em setembro de 2026 ({artigos 135.º-G, n.º 4|cimi135g}, ' +
           'e {135.º-H, n.º 1, do Código do IMI|cimi135h}), vai na declaração dos rendimentos de 2026, que entregas de abril ' +
           'a junho de 2027 ({artigo 60.º, n.º 1, do Código do IRS|cirs60}).' },
         { p: 'No quadro 9 escreves cada prédio que deu rendas, com o ' +

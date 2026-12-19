@@ -110,11 +110,12 @@ describe('KAN-440: o guia de comunicar o contrato dá o RSAA como isento do selo
   });
 });
 
-describe('KAN-427: o AIMI declara-se na declaração do ano a que respeita, com o exemplo dos anos', () => {
-  test('a frase diz o ano da declaração, e não o da liquidação, com o exemplo de 2026', () => {
+describe('KAN-427: o AIMI declara-se na declaração do ano em que foi liquidado, com o exemplo dos anos', () => {
+  test('a frase diz a declaração do ano da liquidação, que na regra é o ano a que respeita, com o exemplo de 2026', () => {
     const irs = texto(parte(IMI, 'no-irs'));
-    assert.doesNotMatch(irs, /no ano em que o AIMI foi liquidado/);
-    assert.match(irs, /quadro 9 do Anexo F da declaração do ano a que o AIMI respeita/);
+    assert.doesNotMatch(irs, /declaração do ano a que o AIMI respeita/, 'o critério do modelo é o ano da liquidação');
+    assert.doesNotMatch(irs, /Anexo F, no ano em que o AIMI foi liquidado: cada prédio/, 'a frase de antes, sem o ano da declaração');
+    assert.match(irs, /quadro 9 do Anexo F da declaração do ano em que o AIMI foi liquidado, que na regra é o ano a que respeita \(\{modelo e instruções do Anexo F, quadro 9\|anexoF\}\)/);
     assert.match(irs, /o AIMI de 2026, liquidado em junho e pago em setembro de 2026[^"]*vai na declaração dos rendimentos de 2026, que entregas de abril a junho de 2027/);
     assert.match(irs, /\|cimi135g\}[^"]*\|cimi135h\}[^"]*\{artigo 60\.º, n\.º 1, do Código do IRS\|cirs60\}/);
   });
