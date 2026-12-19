@@ -108,6 +108,11 @@ describe('apagar a conta leva os pedidos de ajuda (KAN-439)', () => {
     assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM ticket_msgs').first()).n, 0, 'as respostas saem');
     const quem = (await env.DB.prepare('SELECT user_id FROM ticket_users').all()).results.map((r) => r.user_id);
     assert.deepEqual(quem, [outra.id], 'a outra pessoa continua a contar no erro');
+    // o que a Política diz da linha que fica: o nome «[deleted]», sem o email nem a palavra-passe
+    const u = await env.DB.prepare('SELECT name, email, pass_hash FROM users WHERE id = ?').bind(q.id).first();
+    assert.equal(u.name, '[deleted]');
+    assert.notEqual(u.email, q.email);
+    assert.equal(u.pass_hash, '');
   });
 
   test('uma conta de teste do dev fica com os pedidos (o QA da equipa)', async () => {
@@ -119,6 +124,9 @@ describe('apagar a conta leva os pedidos de ajuda (KAN-439)', () => {
 
   test('a Política diz o que sai e o que fica', () => {
     assert.match(L.privacidade, /Ao apagares a conta, os dados são eliminados de imediato, com os pedidos de ajuda que nos escreveste e as nossas respostas/);
+    // a linha da conta fica, com o id ligado a outras tabelas: é pseudonimização, não anonimização (RGPD, considerando 26)
+    assert.match(L.privacidade, /a tua identidade sai da conta, que fica pseudonimizada: o nome passa a “\[deleted\]” e o email e a palavra-passe são apagados/);
+    assert.doesNotMatch(L.privacidade, /anonimizad/);
     assert.match(L.privacidade, /Os erros técnicos que a app nos comunicou ficam, já sem ligação à tua conta/);
   });
 });

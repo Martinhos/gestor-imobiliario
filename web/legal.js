@@ -341,8 +341,9 @@
     ul([
       'Os dados da conta e da tua atividade são conservados enquanto a conta existir.',
       'Ao apagares a conta, os dados são eliminados de imediato, com os pedidos de ajuda que nos escreveste e as ' +
-      'nossas respostas, e a identidade fica anonimizada como “[deleted]”, para as referências nos dados de outros ' +
-      'utilizadores continuarem legíveis. Os erros técnicos que a app nos comunicou ficam, já sem ligação à tua ' +
+      'nossas respostas, e a tua identidade sai da conta, que fica pseudonimizada: o nome passa a “[deleted]” e o ' +
+      'email e a palavra-passe são apagados, para as referências nos dados de outros utilizadores continuarem ' +
+      'legíveis. Os erros técnicos que a app nos comunicou ficam, já sem ligação à tua ' +
       'conta, porque podem ter acontecido também a outras pessoas.',
       'As cópias de segurança da base de dados guardam o que lá estava no dia em que foram feitas: as diárias ' +
       'ficam <b>14 dias</b> e a do dia 1 de cada mês fica <b>12 meses</b>. Depois de apagares a conta, os teus dados ' +
