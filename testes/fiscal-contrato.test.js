@@ -644,3 +644,14 @@ describe('o «No fim do prazo» no não habitacional que não se renova', () => 
     assert.equal(efeito({ estado: 'declarado', finalidade: 'hp', renovavel: false }), 'Acaba no fim do prazo, sem aviso de oposição.');
   });
 });
+
+// A dica do motivo da transitoriedade diz o que ele muda: só com ele escrito
+// o contrato pode ter menos de um ano e não se renova sozinho (CC arts.
+// 1095.º n.º 3 e 1096.º n.º 2), e o limite dos contratos turísticos (n.º 4).
+describe('a dica do motivo da transitoriedade', () => {
+  beforeEach(() => { monta(); });
+  test('o prazo de menos de um ano, a renovação e o limite dos turísticos', () => {
+    app.cForm = app.normContract({ propertyId: 'P1', tenantIds: ['T1'], rent: 800, start: '2027-01-01', end: '2027-06-30', fisco: { estado: '', finalidade: 'hnp' } });
+    assert.ok(app.ctBody().includes('<div class="hint ct-colado">Vai escrito no contrato em PDF. A lei pede-o num arrendamento para habitação não permanente (DL 160/2006, art. 2.º d)). Só com ele escrito o contrato pode ter menos de um ano e não se renova sozinho (Código Civil, arts. 1095.º n.º 3 e 1096.º n.º 2). Por motivos turísticos, só um contrato por ano civil em cada imóvel (art. 1095.º n.º 4).</div>'));
+  });
+});
