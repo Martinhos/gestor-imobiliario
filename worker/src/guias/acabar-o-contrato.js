@@ -32,7 +32,8 @@
    - o NRAU (Lei n.º 6/2006) no DR, versão consolidada: artigos 9.º a 12.º
      (as comunicações), 15.º e 15.º-M (o despejo, o adiamento), 26.º a 28.º
      e 36.º (os contratos antigos e os inquilinos com 65 anos ou mais ou com
-     deficiência), 59.º (a aplicação no tempo) e 65.º, n.º 2 (entrou em
+     deficiência; o 26.º, n.º 5, tira a proteção da denúncia para habitação
+     depois da transmissão por morte para um filho ou enteado, KAN-358), 59.º (a aplicação no tempo) e 65.º, n.º 2 (entrou em
      vigor 120 dias depois de publicado a 27 de fevereiro de 2006, no fim de
      junho: o DR diz 27 nas notas do Código Civil e 28 nas do NRAU, por isso
      o guia não fixa o dia; KAN-432);
@@ -339,7 +340,8 @@ export const GUIA = {
         { p: 'Num contrato sem prazo de antes do NRAU, que entrou em vigor no fim de junho de 2006 ({artigo 65.º, n.º 2, ' +
           'do NRAU|nrau65}), esta denúncia não é possível se, no dia em que produziria ' +
           'efeitos, o inquilino tem 65 anos ou mais ou uma das incapacidades da lei (vê {Inquilinos com 65 anos ou ' +
-          'mais, ou com deficiência|#casos-protegidos}).' },
+          'mais, ou com deficiência|#casos-protegidos}). Esta proteção acaba se o contrato passou, por morte do ' +
+          'inquilino, para um filho ou enteado depois de o NRAU entrar em vigor ({artigo 26.º, n.º 5, do NRAU|nrau26}).' },
         { p: 'A comunicação chega ao inquilino pelo menos seis meses antes da data em que queres a casa livre e diz, de ' +
           'forma expressa, o fundamento; sem ele, não produz efeitos ({artigo 1103.º, n.º 1|cc1103}). Depois, tens de ' +
           'dar à casa esse uso em três meses e por pelo menos dois anos ({artigo 1103.º, n.º 5|cc1103}). Se não o ' +
@@ -385,7 +387,9 @@ export const GUIA = {
           'no dia em que produziria efeitos o inquilino tem 65 anos ou mais, está reformado por invalidez absoluta, ' +
           'tem incapacidade total para o trabalho ou uma deficiência com incapacidade acima de dois terços ' +
           '({artigo 26.º, n.º 4, alínea a), do NRAU|nrau26}, que manda continuar a aplicar o {artigo 107.º do ' +
-          'RAU|rau107}).',
+          'RAU|rau107}). Esta proteção na denúncia para habitação acaba se o contrato passou, por morte do inquilino, ' +
+          'para um filho ou enteado depois de o NRAU entrar em vigor ({artigo 26.º, n.º 5, do NRAU|nrau26}); nos ' +
+          'contratos de antes do RAU também ({artigo 28.º, n.º 1|nrau28}).',
         'Contratos de duração limitada do tempo do RAU: se a 13 de fevereiro de 2019 o inquilino morava na casa há mais ' +
           'de 20 anos e tinha 65 anos ou mais, ou uma deficiência de 60 % ou mais, o senhorio só se pode opor à ' +
           'renovação ou denunciar o contrato para demolição ou obras profundas ({Lei n.º 13/2019, artigo 14.º, ' +

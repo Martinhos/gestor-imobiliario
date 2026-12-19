@@ -188,3 +188,19 @@ describe('KAN-432: a fronteira dos contratos antigos é o NRAU, no fim de junho 
     assert.match(texto(ATU.aviso), /se é anterior ao NRAU, de junho de 2006/);
   });
 });
+
+describe('KAN-358: a proteção dos 65 anos na denúncia para habitação acaba com a transmissão para um filho', () => {
+  test('a secção dos casos protegidos diz o artigo 26.º, n.º 5, e o 28.º, n.º 1, para os de antes do RAU', () => {
+    const c = texto(parte(ACA, 'casos-protegidos'));
+    assert.match(c, /Esta proteção na denúncia para habitação acaba se o contrato passou, por morte do inquilino, para um filho ou enteado depois de o NRAU entrar em vigor \(\{artigo 26\.º, n\.º 5, do NRAU\|nrau26\}\); nos contratos de antes do RAU também \(\{artigo 28\.º, n\.º 1\|nrau28\}\)/);
+  });
+
+  test('a secção «Para viveres na casa» também', () => {
+    assert.match(texto(parte(ACA, 'denuncia')), /esta denúncia não é possível[^"]*Esta proteção acaba se o contrato passou, por morte do inquilino, para um filho ou enteado depois de o NRAU entrar em vigor \(\{artigo 26\.º, n\.º 5, do NRAU\|nrau26\}\)/);
+  });
+
+  test('o aviso de cinco anos não ganha a exceção: o n.º 5 só fala da alínea a)', () => {
+    const c = texto(parte(ACA, 'casos-protegidos'));
+    assert.doesNotMatch(c, /aviso de cinco anos[^"]*filho ou enteado[^"]*alínea c\)/);
+  });
+});
