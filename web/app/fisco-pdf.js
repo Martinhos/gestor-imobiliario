@@ -691,7 +691,8 @@ function fiscoPdfDocumento(r,nomeTit,hoje){
   const sem=fiscoExpSemRegras(r);
   const regras=sem?'A app não tem as regras de '+r.ano+': as taxas, os quadros e os códigos podem ser outros. Não uses estes números para a declaração desse ano — por isso a taxa e o imposto estimado não aparecem.'
     :!v.exato?'Ainda não há versão das regras de '+r.ano+': usam-se as de '+v.ano+(v.pedido>v.ano?', com as datas passadas para '+r.ano+' — as taxas e os quadros podem ter mudado.':', a mais antiga que a app tem.')
-    :v.modelo&&!v.modelo.oficial?'Regras de '+v.ano+' em versão provisória: o Anexo F deste ano ainda não foi aprovado.'+(v.revisto?' Revistas a '+dPT(v.revisto)+'.':''):'';
+    /* o texto da versão (KAN-342): o Anexo F em vigor pode servir o ano */
+    :v.modelo&&!v.modelo.oficial?'Regras de '+v.ano+' em versão provisória. '+(v.modelo.texto||'A app ainda não conferiu o Anexo F deste ano.')+(v.revisto?' Revistas a '+dPT(v.revisto)+'.':''):'';
   if(regras)pdf.caixa(fiscoPdfTxt(regras),{size:9.5,cor:C.cobaltoTexto,fundo:C.cobaltoSuave,after:8});
 
   /* o imposto nunca é negativo; abatem-lhe, por esta ordem, os prejuízos de

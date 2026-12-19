@@ -13,11 +13,14 @@
    (anexo III do mesmo DL), que isenta de IRS desde 1 de setembro de 2026 e
    substitui o PAA, com os limites de renda da Portaria 454/2026/1.
 
-   PROVISÓRIO: o Anexo F para os rendimentos de 2026 ainda não foi aprovado
-   (a 2026-11-17 não há portaria; nos últimos anos saiu entre fevereiro e
-   março do ano da entrega). Os quadros, as colunas, os nomes do impresso e os
-   códigos aqui (naturezas, quadro 5, quadro 10) são os do modelo de 2025;
-   quando a portaria sair, confirma-se tudo e muda-se o `modelo` para oficial.
+   PROVISÓRIO: o Anexo F em vigor é o da Portaria 72-B/2025/1, de 28 de
+   fevereiro, mantido pela Portaria 104/2026/1, de 5 de março (art. 1.º n.º 3
+   a)), para os rendimentos «de 2015 e seguintes» (n.º 4): serve os de 2026,
+   mas não tem campo para a taxa de 10 % nem código para o RSAA (KAN-342). Os
+   quadros, as colunas, os nomes do impresso e os códigos aqui (naturezas,
+   quadro 5, quadro 10) são os dele; quando sair a portaria do próximo ano
+   (nos últimos anos saiu entre fevereiro e março do ano da entrega),
+   confirma-se tudo e muda-se o `modelo` para oficial.
    O OE 2027 (Proposta de Lei 110/XVII, entregue a 2026-10-08) não mexe na
    categoria F.
 
@@ -57,7 +60,7 @@ registarAnoIrs({
   revisto:'2026-11-17',
   entrega:{de:'2027-04-01',ate:'2027-06-30'},
   modelo:{oficial:false,
-    texto:'Ainda não há Anexo F aprovado para os rendimentos de 2026 — a portaria costuma sair entre fevereiro e março do ano da entrega. Até lá esta página segue os quadros do modelo de 2025, e o campo onde se assinala a taxa de 10 % ainda não se conhece.'},
+    texto:'O Anexo F em vigor, o da Portaria 72-B/2025/1, serve também os rendimentos de 2026 (a Portaria 104/2026/1 manteve-o), e é o que a app segue. Não tem onde assinalar a taxa de 10 % nem o RSAA: a portaria do próximo ano, que costuma sair entre fevereiro e março, pode mudá-lo e trazer esses campos.'},
   /* Portaria 480-A/2025/1, de 30 de dezembro, art. 2.º: o IAS de 2026 é
      537,13 €. A dispensa dos recibos de 2027 mede as rendas de 2026 contra
      2 × 537,13 = 1 074,26 €. */
@@ -124,8 +127,9 @@ registarAnoIrs({
      e só com a cópia do contrato na plataforma do IHRU até 15 de janeiro do
      ano seguinte à celebração (art. 6.º n.os 3 e 4): `pedeIhru`, e
      `prazoIhru` o dia (MM-DD) desse ano seguinte — prazos.js avisa-o.
-     INCERTO: o código do RSAA no quadro 6D — o Anexo F dos rendimentos de
-     2026 ainda não foi aprovado, e pode trazer um código novo ou um quadro
+     INCERTO: o código do RSAA no quadro 6D — o Anexo F em vigor (o de 2025,
+     mantido pela Portaria 104/2026/1) não o tem, e a portaria do próximo
+     ano pode trazer um código novo ou um quadro
      próprio (o art. 14.º a) do DL manda ler as referências ao PAA como feitas
      ao RSAA, o que pode querer dizer o código 01); fica vazio até a portaria
      sair. INCERTO, pela mesma razão: o RSAA não está nas tabelas do quadro 10
@@ -279,7 +283,7 @@ registarAnoIrs({
     'O inquilino com contabilidade organizada passa a reter 10 %, e não 25 %, nessas rendas. A retenção é um adiantamento do imposto: o que se reteve a mais acerta-se na declaração.',
     'Regime Simplificado de Arrendamento Acessível (RSAA), desde 1 de setembro de 2026: rendas isentas de IRS em contratos de habitação até ao limite por tipologia e concelho da Portaria 454/2026/1, de 13 de outubro, com pelo menos três anos, submetidos ao IHRU até 15 de janeiro do ano seguinte. Os mesmos limites contam, desde setembro, para a renda acima de 150 % que faz perder a redução pela duração.',
     'O Programa de Apoio ao Arrendamento acabou a 1 de setembro de 2026; os contratos que já estavam nele mantêm a isenção.',
-    'O Anexo F destes rendimentos ainda não foi aprovado e deve trazer um campo para a taxa de 10 % e outro para o RSAA. Até a portaria sair, esta versão é provisória — e esta página di-lo.'],
+    'O Anexo F em vigor (o de 2025, mantido pela Portaria 104/2026/1) serve estes rendimentos, mas não tem onde assinalar a taxa de 10 % nem o RSAA. Até a portaria do próximo ano dizer como, esta versão é provisória — e esta página di-lo.'],
   passos:[
     {titulo:'Antes de abrir o Portal',
       texto:'Confirma nesta página que não falta nada: cada contrato com o número que a AT lhe deu, cada imóvel com o código da freguesia, o tipo e o artigo, cada inquilino com NIF ou país. O que falta está em «A tratar antes de entregar», e cada ponto abre o sítio onde se trata.'},

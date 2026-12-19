@@ -248,7 +248,7 @@ describe('a versão provisória depois de a entrega abrir (D49)', () => {
     const antes = avisos(resumo([]), /Anexo F/);
     assert.equal(antes.length, 1);
     assert.equal(antes[0].nivel, 'info');
-    assert.match(antes[0].texto, /^Ainda não há Anexo F aprovado para os rendimentos de 2026/);
+    assert.match(antes[0].texto, /^O Anexo F em vigor, o da Portaria 72-B\/2025\/1, serve também os rendimentos de 2026/);
     const depois = avisos(resumo([]), /Anexo F|provisórias/, tarde);
     assert.deepEqual(depois, [{ texto: 'As regras de 2026 desta página ainda são as provisórias, revistas a 17/11/2026, e o Anexo F de 2026 pode já ter saído com outros quadros, campos ou códigos — o da taxa de 10 % incluído. Antes de copiar, confirma-os nas instruções do modelo oficial, no Portal das Finanças.',
       abrir: '', toca: '', nivel: 'aviso' }]);

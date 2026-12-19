@@ -7254,3 +7254,5 @@ mesmas funções que a apresentação do Dinheiro.
   tivesse acabado, e a da duração decorrida) saem de uma função só. O cartão do quadro 10 e o PDF
   (fiscoExpQuadro10 → `semDiferenca`) dizem «não há diferença nem juros» quando são iguais, como a ficha.
   Proposta à folha 2.1: o contrato.js usar a mesma função.
+- **KAN-342 · o PDF da versão provisória usa o `modelo.texto`.** O guião `scripts/nova-versao-irs.js` só
+  aceita `modelo:{oficial, texto}`, por isso não há um campo à parte para o PDF.

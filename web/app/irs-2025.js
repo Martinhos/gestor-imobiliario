@@ -11,7 +11,8 @@
      vez com as fontes do cabeçalho ('' numa cópia que ninguém reviu); o PDF,
      o CSV e o aviso das regras provisórias dizem-no;
    - entrega: {de, ate} — o prazo do Modelo 3 (CIRS art. 60.º n.º 1);
-   - modelo: {oficial, texto} — se o Anexo F deste ano já foi aprovado, e qual;
+   - modelo: {oficial, texto} — se o Anexo F deste ano já foi conferido
+     (oficial), e qual (o texto vai à página e ao PDF numa versão provisória);
    - ias: o valor do indexante dos apoios sociais (IAS) deste ano, em euros
      (null numa cópia que ninguém reviu). A dispensa do recibo eletrónico de um
      ano mede as rendas do ano anterior contra 2 × o IAS desse ano anterior —
