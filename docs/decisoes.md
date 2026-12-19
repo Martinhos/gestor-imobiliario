@@ -7180,3 +7180,5 @@ mesmas funções que a apresentação do Dinheiro.
 - A data acompanha o texto: testes/legal-privacidade-datas.test.js guarda o
   resumo de cada versão dos dois documentos e falha se o texto mudar sem a
   data (KAN-340).
+- No browser, o SDK da Google só se carrega ao tocar em «Continuar com o
+  Google» (entrada.js:CW.entrarComGoogleNoBrowser, KAN-436).

@@ -7,6 +7,9 @@
 // levam as fotos e os documentos, que não vão nela (KAN-363): dizia «podes
 // exportar tudo». Os Termos dizem como se avisa uma alteração: na app, no
 // ecrã que pede a aceitação, e não por um email que ninguém manda (KAN-364).
+// No browser, o ecrã de entrada só carrega o SDK da Google quando a pessoa
+// toca em «Continuar com o Google» (KAN-436): até lá a página não fala com
+// a Google, como a Política diz nos pontos 5 e 11.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -119,5 +122,54 @@ describe('as alterações dos Termos avisam-se na app (KAN-364)', () => {
     assert.match(entrada, /\.terms !== \w+\.termsCurrent\) showTermsGate\(\)/);
     const correio = readFileSync(new URL('../worker/src/lib/correio.js', import.meta.url), 'utf8');
     assert.doesNotMatch(correio, /TERMS_VERSION|termos novos|novos termos/i, 'nenhum email das alterações');
+  });
+});
+
+describe('o Google só se carrega quando se escolhe (KAN-436)', () => {
+  const GIS = 'https://accounts.google.com/gsi/client';
+  /* O ecrã de entrada no browser, sem sessão, com o client id da Google.
+     Devolve: { a, scripts } — a app e os src dos <script> acrescentados. */
+  function entrada() {
+    const a = carregarTudo();
+    a.CW.user = null;
+    a.authCfg = { google: 'cid' };
+    a.__ctx.Android = undefined;
+    a.document.head.children.length = 0;
+    const scripts = () => a.document.head.children.map((s) => s.src).filter(Boolean);
+    return { a, scripts };
+  }
+
+  test('abrir a entrada não carrega nada da Google: mostra o nosso botão', async () => {
+    const { a, scripts } = entrada();
+    a.loadSocial();
+    await depois();
+    assert.deepEqual(scripts(), [], 'nenhum script da Google antes do toque');
+    const html = a.document.getElementById('cwa_gbtn').innerHTML;
+    assert.match(html, /<button type="button" class="btn ent-gapp" id="cwa_gweb" data-toca="camada" data-click="CW\.entrarComGoogleNoBrowser\(\)">/);
+    assert.match(html, /<span>Continuar com o Google<\/span>/);
+    assert.doesNotMatch(html, /style=|on[a-z]+=/, 'nada que a CSP recuse');
+  });
+
+  test('o toque carrega o SDK, desenha o botão dela e abre a escolha de conta', async () => {
+    const { a, scripts } = entrada();
+    a.loadSocial();
+    await depois();
+    a.CW.entrarComGoogleNoBrowser();
+    assert.deepEqual(scripts(), [GIS], 'só depois do toque, e só o URL fixo');
+    const feito = [];
+    a.__ctx.google = { accounts: { id: {
+      initialize: (o) => feito.push('initialize:' + o.client_id),
+      renderButton: () => feito.push('renderButton'),
+      prompt: () => feito.push('prompt'),
+    } } };
+    const s = a.document.head.children[0];
+    s.onload();
+    assert.deepEqual(feito, ['initialize:cid', 'renderButton', 'prompt']);
+  });
+
+  test('a Política diz que antes do toque a página não fala com a Google', () => {
+    const P = globalThis.LEGAL.privacidade;
+    assert.match(P, /só quando tocas em «Continuar com o Google» é que a página fala com a Google/);
+    assert.match(P, /Antes desse toque, a página não fala com a Google\./);
   });
 });

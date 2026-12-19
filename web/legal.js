@@ -51,7 +51,8 @@
   var DATA_ALTERADA = ALTERADA.slice(8, 10) + '/' + ALTERADA.slice(5, 7) + '/' + ALTERADA.slice(0, 4);
   // o que mudou nessa data, numa frase, logo a seguir à data
   var O_QUE_MUDOU = 'Dizemos durante quanto tempo ficam os registos de segurança e as cópias de segurança, que os pedidos ' +
-    'de ajuda saem com a conta e o que leva a cópia dos teus dados (pontos 4, 7, 8 e 15).';
+    'de ajuda saem com a conta, o que leva a cópia dos teus dados e que a página só fala com a Google quando tocas em ' +
+    '«Continuar com o Google» (pontos 4, 5, 7, 8, 11 e 15).';
 
   // monta a identificação com o que estiver preenchido, sem linhas vazias
   var ident = function () {
@@ -276,7 +277,9 @@
     ul([
       '<b>Cloudflare, Inc.</b> — alojamento da aplicação, base de dados e sessões, e a leitura da FINE ou ' +
       'do contrato de um crédito (Workers AI), quando a pedes.',
-      '<b>Google Ireland Ltd.</b> — apenas se optares por entrar com a conta Google.',
+      '<b>Google Ireland Ltd.</b> — apenas se optares por entrar com a conta Google: só quando tocas em ' +
+      '«Continuar com o Google» é que a página fala com a Google, que trata essa entrada segundo a política de ' +
+      'privacidade dela e nos devolve o identificador da tua conta Google.',
       '<b>Google LLC</b> (Estados Unidos) — a entrega das notificações no telemóvel na app para Android (Firebase Cloud ' +
       'Messaging), só se as quiseres: recebe o identificador do telemóvel, o endereço IP dele e cada aviso, com o ' +
       'título, a frase e a ligação. Nunca recebe os dados dos teus imóveis, contratos ou inquilinos, por isso não ' +
@@ -402,8 +405,8 @@
       '<b>Na app para Android</b>, só se quiseres as notificações no telemóvel: o identificador dos avisos (ponto 3) ' +
       'fica guardado no telemóvel, pela app e pelo serviço de notificações da Google. É necessário para os avisos ' +
       'que pediste chegarem, e a app só o pede à Google depois do teu sim.',
-      '<b>Google</b> — se usares a entrada com Google, esse serviço define cookies próprios, sujeitos à ' +
-      'política de privacidade do Google.',
+      '<b>Google</b> — se tocares em «Continuar com o Google», esse serviço define cookies próprios, sujeitos à ' +
+      'política de privacidade do Google. Antes desse toque, a página não fala com a Google.',
       '<b>rd_escolha</b> — guarda a tua resposta sobre o rasto de utilização (aceitar ou recusar) e quando a ' +
       'deste, durante 180 dias, para não voltarmos a perguntar. É necessário para respeitar essa resposta.',
       '<b>rd_vis</b> — só existe se aceitares: o identificador aleatório deste aparelho para o rasto de ' +

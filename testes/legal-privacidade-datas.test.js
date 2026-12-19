@@ -18,9 +18,10 @@ const L = globalThis.LEGAL;
    a Política mostra (AAAA-MM-DD) e o resumo do corpo (sha-256, 16 letras).
    Quando o texto mudar: sobe a ALTERADA (ou a VERSION, se pede nova
    aceitação) no web/legal.js e junta aqui uma linha com esse dia e o resumo
-   que o teste mostra. */
+   que o teste mostra. Uma segunda mudança no mesmo dia, ainda por promover,
+   troca só o resumo da última linha. */
 const REGISTO = [
-  { data: '2026-12-19', corpo: '9aa9541343acac5f' },
+  { data: '2026-12-19', corpo: 'a98a7bd465bac434' },
 ];
 
 /* O corpo de um documento, sem o primeiro parágrafo (o das datas e do que

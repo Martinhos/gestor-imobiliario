@@ -1475,7 +1475,10 @@ CW.reporConfirmar = function () {
 /* ---- entrada com Google / Apple (aparece quando configurada) ---- */
 
 // Monta a zona "ou continua com…" do ecrã de entrada: pede /api/auth/config
-// (fica em cache) e, se houver id do Google, carrega o SDK e desenha o botão.
+// (fica em cache) e, se houver id do Google, desenha o botão. No browser é um
+// botão nosso, e o SDK da Google só se carrega quando a pessoa lhe toca
+// (CW.entrarComGoogleNoBrowser, KAN-436): até lá a página não fala com a
+// Google, como a Política diz (pontos 5 e 11).
 // Sem configuração — ou sem rede — a zona simplesmente não aparece. Na APK
 // (window.Android) não se carrega o SDK: a 25.0 e a 24.0 têm o botão próprio
 // (apkGoogleBotaoHtml), que na 25.0 abre a escolha de conta do Android e na
@@ -1496,6 +1499,7 @@ function loadSocial() {
     s.src = src;
     s.async = true;
     s.onload = function () { s._loaded = 1; cb(); };
+    s.onerror = function () { s.remove(); entrarGoogleWebDizer('Não deu para abrir a Google. Confirma a internet e tenta de novo.'); };
     document.head.appendChild(s);
   }
   var mount = document.getElementById('cwa_social');
@@ -1518,18 +1522,56 @@ function loadSocial() {
     var g0 = document.getElementById('cwa_gbtn');
     if (modo === 'nativa' || modo === 'app') { if (g0) g0.innerHTML = apkGoogleBotaoHtml(); return; }
     if (modo === 'app-antiga') { if (g0) g0.innerHTML = apkGoogleAntigaHtml(location.hostname); return; }
-    loadScript('https://accounts.google.com/gsi/client', function () {
-      try {
-        google.accounts.id.initialize({
-          client_id: cfg.google,
-          callback: function (resp) { socialLogin('google', { credential: resp.credential }); },
-        });
-        var g = document.getElementById('cwa_gbtn');
-        if (g) google.accounts.id.renderButton(g, { theme: 'outline', size: 'large', width: 320, text: 'continue_with' });
-      } catch (e) {}
-    });
+    if (g0) g0.innerHTML = entrarGoogleWebHtml();
+    /* O que o toque no botão faz: carrega o SDK (o URL fixo, pelo loadScript
+       daqui de dentro), troca o nosso botão pelo da Google e abre a escolha
+       de conta dela (o prompt). O botão da Google fica para quem fechar a
+       escolha ou num browser que não a mostre. */
+    CW._abrirGoogle = function () {
+      entrarGoogleWebDizer('A abrir a Google…');
+      loadScript('https://accounts.google.com/gsi/client', function () {
+        try {
+          google.accounts.id.initialize({
+            client_id: cfg.google,
+            callback: function (resp) { socialLogin('google', { credential: resp.credential }); },
+          });
+          var g = document.getElementById('cwa_gbtn');
+          if (g) {
+            g.innerHTML = '<div class="ent-gapp-zona"><div id="cwa_gbtn_g" class="ent-google"></div>' +
+              '<p id="cwa_gapp_msg" class="small ent-gapp-msg" role="status">Escolhe a conta da Google no botão.</p></div>';
+            google.accounts.id.renderButton(document.getElementById('cwa_gbtn_g'), { theme: 'outline', size: 'large', width: 320, text: 'continue_with' });
+          }
+          google.accounts.id.prompt();
+        } catch (e) { entrarGoogleWebDizer('Não deu para abrir a Google. Tenta de novo.'); }
+      });
+    };
   });
 }
+
+/* O botão «Continuar com o Google» do browser: nosso, como o da APK, para a
+   página só falar com a Google quando a pessoa o escolhe (KAN-436).
+   Devolve: o HTML. */
+function entrarGoogleWebHtml() {
+  return '<div class="ent-gapp-zona">' +
+    '<button type="button" class="btn ent-gapp" id="cwa_gweb" data-toca="camada" data-click="CW.entrarComGoogleNoBrowser()">' +
+    apkGoogleLogo() + '<span>Continuar com o Google</span></button>' +
+    '<p id="cwa_gapp_msg" class="erro-campo ent-gapp-msg" role="status"></p></div>';
+}
+
+/* Diz, junto do botão do browser, como vai a entrada com o Google.
+   Recebe: frase — o texto ('' limpa).
+   Devolve: nada. */
+function entrarGoogleWebDizer(frase) {
+  var el = document.getElementById('cwa_gapp_msg');
+  if (el) el.textContent = frase || '';
+}
+
+/* O toque em «Continuar com o Google» no browser: só aqui se carrega o SDK
+   da Google (o que o loadSocial deixou pronto em CW._abrirGoogle).
+   Devolve: nada. */
+CW.entrarComGoogleNoBrowser = function () {
+  if (typeof CW._abrirGoogle === 'function') CW._abrirGoogle();
+};
 
 // troca a credencial do fornecedor (ex.: Google) por uma sessão nossa e acaba como um login normal.
 // O servidor responde igual a quem já tinha conta e a quem a criou neste

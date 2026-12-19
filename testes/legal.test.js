@@ -63,7 +63,7 @@ describe('os documentos legais', () => {
     const m = /Em vigor desde (\d{2})\/(\d{2})\/(\d{4})\. Última alteração: (\d{2})\/(\d{2})\/(\d{4})\./.exec(texto);
     assert.ok(m, 'as duas datas, a da versão e a da última alteração');
     assert.ok(m[6] + m[5] + m[4] > m[3] + m[2] + m[1], 'a alteração é depois da versão');
-    assert.match(texto, /Última alteração: [^.]+\.\s+Dizemos durante quanto tempo ficam os registos de segurança e as cópias de segurança, que os pedidos de ajuda saem com a conta e o que leva a cópia dos teus dados \(pontos 4, 7, 8 e 15\)\./);
+    assert.match(texto, /Última alteração: [^.]+\.\s+Dizemos durante quanto tempo ficam os registos de segurança e as cópias de segurança, que os pedidos de ajuda saem com a conta, o que leva a cópia dos teus dados e que a página só fala com a Google quando tocas em «Continuar com o Google» \(pontos 4, 5, 7, 8, 11 e 15\)\./);
     assert.doesNotMatch(L.termos, /Última alteração/);
   });
 });
@@ -214,7 +214,7 @@ describe('as notificações no telemóvel, na Política (KAN-527-6; o nome no KA
     assert.match(P, /Avisos de novidades ou promoções, se os houver, só com o teu consentimento, pedido à parte\./);
   });
   test('a Google LLC, nos Estados Unidos, só de quem os quer; a Google Ireland só na entrada com Google', () => {
-    assert.match(P, /Google Ireland Ltd\. — apenas se optares por entrar com a conta Google\./);
+    assert.match(P, /Google Ireland Ltd\. — apenas se optares por entrar com a conta Google: só quando tocas em «Continuar com o Google» é que a página fala com a Google/);
     assert.match(P, /Google LLC \(Estados Unidos\) — a entrega das notificações no telemóvel na app para Android \(Firebase Cloud Messaging\), só se as quiseres: recebe o identificador do telemóvel, o endereço IP dele e cada aviso, com o título, a frase e a ligação\. Nunca recebe os dados dos teus imóveis, contratos ou inquilinos, por isso não trata dados de terceiros que introduzas \(ponto 9\)\./);
     assert.doesNotMatch(P, /para todos os que usam a app para Android/);
   });
