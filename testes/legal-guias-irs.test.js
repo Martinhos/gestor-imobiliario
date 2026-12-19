@@ -135,3 +135,57 @@ describe('KAN-428: o RSAA de um contrato de antes de 1 de setembro de 2026 fica 
     assert.ok(fonte(SIM, 'dl97a18'));
   });
 });
+
+describe('KAN-421: a renda conta no ano em que se recebe, também a adiantada', () => {
+  const simula = (e) => simularIrsDasRendas({ rendaMensal: 600, finalidade: 'hp', ...e }, R);
+
+  test('um contrato que começa a 1 de janeiro de 2027, com a renda de janeiro paga na assinatura, tem uma renda de 2026', () => {
+    const r = simula({ inicio: '2027-01-01', meses: 1 });
+    assert.equal(r.erro, undefined, String(r.erro));
+    assert.equal(r.bruto, 600);
+    assert.equal(r.mesesDoContrato, 0);
+    assert.equal(r.semEnglobar.taxa, 10);
+    assert.equal(r.semEnglobar.imposto, 60);
+    const c = calcula({ renda: 600, inicio: '2027-01-01', meses: 1 });
+    assert.ok(c.notas.some((n) => /Contámos 1 renda recebida em 2026, antes de o contrato começar/.test(n) && /\|cirs8\}/.test(n)));
+  });
+
+  test('o mesmo contrato com 20 anos paga a taxa da duração do período inicial', () => {
+    const r = simula({ inicio: '2027-01-01', prazo: 20, meses: 1 });
+    assert.equal(r.semEnglobar.taxa, 5);
+    assert.equal(r.semEnglobar.imposto, 30);
+    assert.match(calcula({ renda: 600, inicio: '2027-01-01', prazo: 20, meses: 1 }).tabela.linhas[1][3], /o período inicial, de 1 de janeiro de 2027/);
+  });
+
+  test('sem as rendas recebidas, o contrato de 2027 pede-as, e já não diz que não contam', () => {
+    const r = simula({ inicio: '2027-01-01' });
+    assert.equal(r.campo, 'meses');
+    assert.doesNotMatch(r.erro, /não contam para o IRS de 2026/);
+    assert.match(r.erro, /escreve as rendas dele que recebeste em 2026/);
+  });
+
+  test('um contrato de março de 2026 aceita 11 rendas, e um de janeiro 13', () => {
+    assert.equal(simula({ inicio: '2026-03-01', meses: 11 }).bruto, 6600);
+    assert.equal(simula({ inicio: '2026-01-01', meses: 13 }).bruto, 7800);
+    assert.doesNotMatch(String(simula({ inicio: '2026-03-15', meses: 11 }).erro), /no máximo/);
+  });
+
+  test('o controlo: em branco continuam a contar os meses do contrato, sem nota a mais', () => {
+    const r = simula({ inicio: '2026-03-01' });
+    assert.equal(r.meses, 10);
+    assert.equal(r.semEnglobar.imposto, 600);
+    assert.ok(!calcula({ renda: 600, inicio: '2026-03-01' }).notas.some((n) => /Contámos/.test(n)));
+  });
+
+  test('o campo pede as rendas recebidas, e o guia diz porquê, com a caução', () => {
+    const campo = SIM.calculadora.campos.find((c) => c.nome === 'meses');
+    assert.equal(campo.rotulo, 'Rendas recebidas em 2026, em meses');
+    assert.ok(campo.max > 12, 'mais de 12 no primeiro ano');
+    assert.match(campo.ajuda, /adiantadas/);
+    const t = texto(SIM.partes);
+    assert.match(t, /As rendas contam no IRS do ano em que as recebes \(\{artigo 8\.º, n\.º 1, do Código do IRS\|cirs8\}\)/);
+    assert.match(t, /\{artigos 1075\.º, n\.º 2, e 1076\.º, n\.º 1, do Código Civil\|cc1075\}/);
+    assert.match(t, /a caução que recebeste é renda do ano em que a recebes \(\{Ofício-Circulado n\.º 20256, de 7 de junho de 2023, ponto 4\|oc20256\}\)/);
+    for (const id of ['cirs8', 'cc1075', 'oc20256']) assert.ok(fonte(SIM, id), id);
+  });
+});

@@ -54,7 +54,7 @@
 
 import { regrasIrs } from '../lib/irs-regras.js';
 import { simularIrsDasRendas, ANO_DO_SIMULADOR, deducaoEspecifica, tetoDoMinimo, DEDUCAO_ESPECIFICA_EM_IAS,
-  MINIMO_TETO_DO_AGREGADO_EM_IAS } from '../lib/simulador-irs.js';
+  MINIMO_TETO_DO_AGREGADO_EM_IAS, MAXIMO_DE_RENDAS_NO_ANO } from '../lib/simulador-irs.js';
 import { dataPorExtenso } from '../guia-vista.js';
 
 const DR = 'https://diariodarepublica.pt/dr/';
@@ -200,7 +200,8 @@ function calcular(v) {
     durTexto = 'Aplica-se: ' + taxaDoTroco(D.trocos[0]) + ' até ' + diaDoAno(D.trocos[0].ate) + ' e ' + taxaDoTroco(D.trocos[1]) +
       ' na renovação, desde ' + diaDoAno(D.trocos[1].de) + '.';
   } else if (D.aplica) {
-    durTexto = 'Aplica-se: o período em curso, de ' + dataPorExtenso(D.trocos[0].inicioDoPeriodo) + ' a ' +
+    // as rendas adiantadas de um contrato que começa depois de 2026 são do período inicial, que ainda não começou
+    durTexto = 'Aplica-se: o período ' + (r.mesesDoContrato === 0 ? 'inicial' : 'em curso') + ', de ' + dataPorExtenso(D.trocos[0].inicioDoPeriodo) + ' a ' +
       dataPorExtenso(D.trocos[0].fimDoPeriodo) + '.';
   }
   const M = r.moderada;
@@ -244,6 +245,11 @@ function calcular(v) {
   const notas = ['É uma estimativa com as regras de 2026, e não é aconselhamento. Sem englobar, fica sempre a taxa mais ' +
     'baixa das que se aplicam ({artigo 45.º-C do Estatuto dos Benefícios Fiscais|ebf45c}). Vê {o que a estimativa deixa ' +
     'de fora|#fora}.'];
+  // KAN-421 (2026-12-19): a renda conta no ano em que se recebe (a D22), também a adiantada
+  if (r.meses > r.mesesDoContrato) notas.push('Contámos ' + r.meses + (r.meses === 1 ? ' renda recebida' : ' rendas recebidas') +
+    ' em 2026, ' + (r.mesesDoContrato === 0 ? 'antes de o contrato começar' : 'mais do que os ' + r.mesesDoContrato +
+    (r.mesesDoContrato === 1 ? ' mês' : ' meses') + ' do contrato nesse ano') + ': as rendas contam no IRS do ano em que as ' +
+    'recebes, também as pagas adiantadas ({artigo 8.º, n.º 1, do Código do IRS|cirs8}).');
   if (r.liquido === 0) notas.push('As despesas chegam às rendas: não há IRS destas rendas em 2026. O guia ' +
     '«{IRS das rendas|/guias/declarar-rendas}» diz o que acontece a um resultado negativo.');
   if (D.trocos.length > 1 && D.aplica) notas.push('O contrato renova-se a ' + diaDoAno(D.trocos[1].de) + ' de 2026: cada parte ' +
@@ -362,6 +368,12 @@ export const GUIA = semQuebrasNosNumeros({
         'sua parte, escreve a renda inteira do contrato e a tua quota, e só a tua parte das despesas ({artigo 22.º, n.º 2, ' +
         'do Código do IRS|cirs22}). O limite da renda moderada mede-se pela renda inteira do contrato ({artigo 3.º do ' +
         'Decreto-Lei n.º 97/2026|dl97a3}).' },
+      // KAN-421 (2026-12-19): a renda conta no ano em que se recebe (a D22), e o simulador aceita-o
+      { p: 'As rendas contam no IRS do ano em que as recebes ({artigo 8.º, n.º 1, do Código do IRS|cirs8}). Sem acordo em ' +
+        'contrário, a primeira renda paga-se quando se assina o contrato, e cada uma das outras no mês anterior ao ' +
+        'dela, e o contrato pode combinar, por escrito, pagá-las adiantadas até dois meses ({artigos 1075.º, n.º 2, e ' +
+        '1076.º, n.º 1, do Código Civil|cc1075}). Por isso, num contrato que começa em 2027, a renda que recebeste em ' +
+        '2026 conta no IRS de 2026: escreve-a em «Rendas recebidas em 2026».' },
       { calculadora: true },
     ] },
     { id: 'como-ler', titulo: 'Como se lê o resultado', blocos: [
@@ -533,6 +545,9 @@ export const GUIA = semQuebrasNosNumeros({
           'Legislativo Regional n.º 17/2026/M|dlr17m}). Confirma com a AT.',
         'As retenções na fonte que o inquilino fez não mudam o imposto: abatem-se a ele na declaração ' +
           '({artigo 78.º, n.º 2|cirs78}).',
+        // KAN-421 (2026-12-19): a caução, para a AT, é renda do ano em que se recebe
+        'A caução não entra. Para a AT, a caução que recebeste é renda do ano em que a recebes ({Ofício-Circulado ' +
+          'n.º 20256, de 7 de junho de 2023, ponto 4|oc20256}): se a recebeste em 2026, soma-a às rendas na declaração.',
       ] },
     ] },
     { id: 'contabilista', titulo: 'Quando falar com um contabilista', blocos: [
@@ -586,6 +601,9 @@ export const GUIA = semQuebrasNosNumeros({
     { id: 'oc20217', nome: 'AT, Ofício-Circulado n.º 20217/2020: as rendas de um ano com uma renovação, período a período', url: AT_DOC + 'legislacao/instrucoes_administrativas/Documents/Oficio_Circulado_20217_2020.pdf' },
     { id: 'dlr15a', nome: 'Diário da República, Decreto Legislativo Regional n.º 15-A/2021/A, artigo 47.º: as taxas do IRS nos Açores, 30 % mais baixas', url: DR + 'detalhe/decreto-legislativo-regional/15-a-2021-164454929#:~:text=' + noFragmento('Às taxas nacionais do imposto sobre o rendimento das pessoas singulares') },
     { id: 'dlr17m', nome: 'Diário da República, Decreto Legislativo Regional n.º 17/2026/M, de 5 de novembro, artigo 2.º: os escalões do IRS na Madeira em 2026', url: DR + 'detalhe/decreto-legislativo-regional/17-2026-1191346240' },
+    { id: 'cirs8', nome: 'Diário da República, Código do IRS, artigo 8.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 8.º', 'Rendimentos da categoria F') },
+    { id: 'cc1075', nome: 'Diário da República, Código Civil, artigos 1075.º e 1076.º: o vencimento e a antecipação das rendas, versão consolidada', url: noArtigo(CC, 'Artigo 1075.º', 'Disposições gerais') },
+    { id: 'oc20256', nome: 'AT, Ofício-Circulado n.º 20256, de 7 de junho de 2023: a tributação da caução', url: AT_DOC + 'legislacao/instrucoes_administrativas/Documents/Oficio_Circulado_20256_2023.pdf' },
     { id: 'cc1096', nome: 'Diário da República, Código Civil, artigo 1096.º, versão consolidada', url: noArtigo(CC, 'Artigo 1096.º', 'Renovação automática') },
   ],
   calculadora: {
@@ -598,8 +616,11 @@ export const GUIA = semQuebrasNosNumeros({
         ajuda: 'A renda inteira do contrato, com os móveis e os serviços incluídos, mesmo que a casa seja de mais de uma pessoa.' },
       { nome: 'quota', grupo: 'A renda', rotulo: 'A tua parte do imóvel, em %', tipo: 'inteiro', min: 1, max: 100, exemplo: 'Ex: 50',
         opcional: true, ajuda: 'Em branco: 100. Se a casa é de mais de uma pessoa, a tua quota.' },
-      { nome: 'meses', grupo: 'A renda', rotulo: 'Meses de renda em 2026', tipo: 'inteiro', min: 1, max: 12, exemplo: 'Ex: 12',
-        opcional: true, ajuda: 'Em branco: os meses do contrato em 2026, 12 se começou antes.' },
+      // KAN-421 (2026-12-19): as rendas recebidas no ano, e não os meses do contrato (CIRS art. 8.º n.º 1; a D22)
+      { nome: 'meses', grupo: 'A renda', rotulo: 'Rendas recebidas em 2026, em meses', tipo: 'inteiro', min: 1,
+        max: MAXIMO_DE_RENDAS_NO_ANO, exemplo: 'Ex: 12', opcional: true, ajuda: 'Em branco: os meses do contrato em 2026, 12 ' +
+          'se começou antes. Conta também as que recebeste adiantadas, como a primeira, na assinatura, e as em atraso que ' +
+          'recebeste em 2026.' },
       { nome: 'despesas', grupo: 'A renda', rotulo: 'Despesas do ano que deduzes', tipo: 'euros', exemplo: 'Ex: 1 200,00',
         opcional: true, ajuda: 'O IMI, o condomínio, as obras de conservação e o imposto do selo pagos em 2026. Se a casa é de mais de uma pessoa, só a tua parte.' },
       { nome: 'fim', grupo: 'O contrato', rotulo: 'O arrendamento é para', tipo: 'escolha', opcoes: [
