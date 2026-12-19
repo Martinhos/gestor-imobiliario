@@ -260,16 +260,18 @@ describe('KAN-419: em conjunto, a mais-valia conta para o mínimo de existência
     assert.deepEqual(daMaisValia(12000, 1, 'tu'), [12000]);
   });
 
-  test('6 000 € + 6 000 € e 12 000 € de mais-valia: em metades o mínimo cai; só de um, a lei dá 1 412,91 € ao outro', () => {
-    const dois = venda(112000, 6000, 6000, 'dois');
+  test('6 000 € + 6 000 € e 12 100 € de mais-valia (fora do empate dos 50 %): em metades o mínimo cai; só de um, a lei dá 1 412,91 € ao outro', () => {
+    const dois = venda(112100, 6000, 6000, 'dois');
     assert.equal(dois.minimoCom, 0);
     assert.equal(dois.motivoMinimoCom, 'predominancia');
-    const soTu = venda(112000, 6000, 6000, 'tu');
+    const soTu = venda(112100, 6000, 6000, 'tu');
     assert.equal(soTu.minimoCom, 1412.91);
-    assert.equal(soTu.minimoCom, minimoDeExistencia([{ salarios: 6000, outros: 12000 }, { salarios: 6000, outros: 0 }], R).abatimento);
-    assert.equal(venda(112000, 6000, 6000, 'conjuge').minimoCom, 1412.91);
+    assert.equal(soTu.minimoCom, minimoDeExistencia([{ salarios: 6000, outros: 12100 }, { salarios: 6000, outros: 0 }], R).abatimento);
+    assert.equal(venda(112100, 6000, 6000, 'conjuge').minimoCom, 1412.91);
+    assert.equal(dois.imposto, 1082.85);
+    assert.equal(soTu.imposto, 910.48);
     assert.ok(soTu.imposto < dois.imposto, 'aqui a casa só de um paga menos: ' + soTu.imposto + ' contra ' + dois.imposto);
-    assert.deepEqual(venda(112000, 6000, 6000, undefined), dois, 'sem o campo, como dos dois');
+    assert.deepEqual(venda(112100, 6000, 6000, undefined), dois, 'sem o campo, como dos dois');
   });
 
   test('9 000 € + 9 000 € e 8 000 € de mais-valia: o erro também vai para o outro lado', () => {
@@ -287,7 +289,9 @@ describe('KAN-419: em conjunto, a mais-valia conta para o mínimo de existência
     assert.equal(campo.omissao, 'dois');
     assert.equal(campo.opcional, true);
     assert.deepEqual(campo.opcoes.map((o) => o.valor), ['dois', 'tu', 'conjuge']);
-    const v = { venda: 112000, datavenda: '2026-06-15', origem: 'compra', dataaquisicao: '2025-01-10', aquisicao: 100000,
+    assert.match(campo.ajuda, /Num casamento com comunhão de bens, uma casa comprada depois do casamento é, na regra, dos dois, mesmo com um só nome na escritura \(\{artigo 1724\.º, alínea b\), do Código Civil\|cc1724\}\)/);
+    assert.match(fonte(MV, 'cc1724').url, /decreto-lei\/1966-34509075#:~:text=Artigo%201724\.%C2%BA-,/);
+    const v = { venda: 112100, datavenda: '2026-06-15', origem: 'compra', dataaquisicao: '2025-01-10', aquisicao: 100000,
       declaracao: 'conjunta', outros: 6000, outros2: 6000 };
     const r = MV.calculadora.calcular({ ...v, dono: 'tu' });
     assert.match(texto(r.notas), /de quem é dono, titular a titular \(toda em ti\)/);
@@ -301,7 +305,7 @@ describe('KAN-419: em conjunto, a mais-valia conta para o mínimo de existência
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }), ambiente({ ASSETS, ENV_NAME: undefined }), { waitUntil() {} });
       return (await r.text()).replace(/[  ]/g, ' ');
     };
-    const base = 'venda=112000&datavenda=2026-06-15&origem=compra&dataaquisicao=2025-01-10&aquisicao=100000&declaracao=conjunta&outros=6000&outros2=6000';
+    const base = 'venda=112100&datavenda=2026-06-15&origem=compra&dataaquisicao=2025-01-10&aquisicao=100000&declaracao=conjunta&outros=6000&outros2=6000';
     const soTu = await pedir(base + '&dono=tu');
     assert.match(soTu, /class="calc-res/);
     assert.match(soTu, /toda em ti/);
@@ -316,6 +320,7 @@ describe('KAN-419: em conjunto, a mais-valia conta para o mínimo de existência
     const t = texto(MV);
     assert.match(t, /a mais-valia conta nos rendimentos brutos de quem é dono, titular a titular \(\{artigo 70\.º, n\.os 2 e 5, do Código do IRS\|cirs70\}/);
     assert.match(t, /em conjunto, o simulador pergunta de quem é a casa/);
+    assert.doesNotMatch(t, /põe metade/, 'adicionar e remover, nunca pôr e tirar');
   });
 });
 
