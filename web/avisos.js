@@ -36,6 +36,7 @@ var AVISOS = [
         afeta: ['conta', 'suporte'],
         itens: [
           'Os pedidos de ajuda que escreves ficam só no nosso suporte: a equipa recebe um aviso com o número do pedido e mais nada.',
+          'Os registos de segurança, como o endereço de quem erra a palavra-passe muitas vezes, apagam-se ao fim de 90 dias.',
         ],
       },
     ],
