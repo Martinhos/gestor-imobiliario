@@ -31,6 +31,9 @@ import assert from 'node:assert/strict';
 import { GUIA as IMI } from '../worker/src/guias/imi-e-aimi.js';
 import { GUIA as COM } from '../worker/src/guias/comunicar-o-contrato.js';
 import { GUIA as REC } from '../worker/src/guias/recibos-de-renda.js';
+import { GUIA as ACA } from '../worker/src/guias/acabar-o-contrato.js';
+import { GUIA as ATR } from '../worker/src/guias/renda-em-atraso.js';
+import { GUIA as ATU } from '../worker/src/guias/atualizar-a-renda.js';
 
 /* Todo o texto de um guia (ou de uma parte dele), junto, com os espaços que
    não quebram como espaços normais.
@@ -159,5 +162,29 @@ describe('KAN-429: sem coimas nem dispensas nos cinco anos anteriores, a falta n
     assert.match(fonte(REC, 'rgit29').url, /lei\/2001-34474475#:~:text=Artigo%2029\.%C2%BA-,Dispensa%20das%20coimas$/);
     assert.match(fonte(COM, 'rgit28a').url, /Artigo%2028\.%C2%BA%2DA-,Notifica%C3%A7%C3%A3o%20para%20regulariza%C3%A7%C3%A3o$/);
     assert.equal(fonte(COM, 'lei7').url, 'https://diariodarepublica.pt/dr/detalhe/lei/7-2021-158368130');
+  });
+});
+
+describe('KAN-432: a fronteira dos contratos antigos é o NRAU, no fim de junho de 2006', () => {
+  test('nenhum guia põe a fronteira em «antes de 2006», «depois de 2006» ou «anterior a 2006»', () => {
+    for (const g of [ACA, ATR, ATU]) {
+      assert.doesNotMatch(texto(g), /(antes de|depois de|anterior a|entre 1990 e) 2006/, g.slug);
+    }
+  });
+
+  test('os sítios do «Acabar o contrato» dizem o NRAU e o fim de junho, com o artigo 65.º', () => {
+    const t = texto(ACA);
+    assert.match(texto(ACA.perguntas), /Num contrato feito depois do NRAU, que entrou em vigor no fim de junho de 2006 \(\{artigo 65\.º, n\.º 2, do NRAU\|nrau65\}\)/);
+    assert.match(texto(ACA.perguntas), /salvo num contrato de antes do NRAU, que entrou em vigor no fim de junho de 2006 \(\{artigo 65\.º, n\.º 2, do NRAU\|nrau65\}\), com um inquilino de 65 anos/);
+    assert.match(texto(parte(ACA, 'denuncia')), /Num contrato sem prazo de antes do NRAU, que entrou em vigor no fim de junho de 2006[^"]*\|nrau65\}\), esta denúncia não é possível/);
+    assert.match(t, /feitos no tempo do RAU, de 1990 até ao fim de junho de 2006/);
+    assert.match(texto(ACA.aviso), /Num contrato anterior ao NRAU, de junho de 2006, ou celebrado antes de 13 de fevereiro de 2019/);
+    assert.doesNotMatch(t, /27 de junho de 2006|28 de junho de 2006/, 'o dia não se fixa: o DR não é coerente');
+    assert.match(fonte(ACA, 'nrau65').url, /lei\/2006-34578375#:~:text=Artigo%2065\.%C2%BA-,Entrada%20em%20vigor$/);
+  });
+
+  test('os avisos da renda em atraso e da atualização também', () => {
+    assert.match(texto(ATR.aviso), /contrato é anterior ao NRAU, de junho de 2006/);
+    assert.match(texto(ATU.aviso), /se é anterior ao NRAU, de junho de 2006/);
   });
 });

@@ -7212,3 +7212,6 @@ mesmas funções que a apresentação do Dinheiro.
 - Guias «Comunicar o contrato» e «Recibos de renda» (KAN-429): antes da coima reduzida diz-se a dispensa do
   RGIT 29.º n.º 1 (sem condenação nem dispensa ou redução nos cinco anos anteriores; desde 1/1/2022, Lei
   7/2021), que a dispensa conta para os cinco anos seguintes, e a notificação do 28.º-A.
+- A fronteira dos contratos antigos (KAN-432): diz-se «antes do NRAU, que entrou em vigor no fim de junho de
+  2006» (NRAU 65.º n.º 2), sem fixar o dia, porque o Diário da República dá 27 e 28. Vale nos guias de acabar o
+  contrato, da renda em atraso e de atualizar a renda.

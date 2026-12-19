@@ -32,7 +32,10 @@
    - o NRAU (Lei n.º 6/2006) no DR, versão consolidada: artigos 9.º a 12.º
      (as comunicações), 15.º e 15.º-M (o despejo, o adiamento), 26.º a 28.º
      e 36.º (os contratos antigos e os inquilinos com 65 anos ou mais ou com
-     deficiência) e 59.º (a aplicação no tempo);
+     deficiência), 59.º (a aplicação no tempo) e 65.º, n.º 2 (entrou em
+     vigor 120 dias depois de publicado a 27 de fevereiro de 2006, no fim de
+     junho: o DR diz 27 nas notas do Código Civil e 28 nas do NRAU, por isso
+     o guia não fixa o dia; KAN-432);
    - a Lei n.º 13/2019, versão consolidada (artigos 2.º e 14.º), o Código de
      Processo Civil (artigos 1.º, 864.º e 865.º) e o Código do Imposto do
      Selo (artigo 60.º);
@@ -109,7 +112,8 @@ export const GUIA = {
         'inquilino não cumprir ({artigo 1079.º|cc1079}), e o contrato não pode afastar estas regras, salvo onde a lei ' +
         'o permite ({artigo 1080.º|cc1080}).' },
     { p: 'O senhorio pode opor-se à renovação se o inquilino tem mais de 65 anos?',
-      r: 'Num contrato feito depois de 2006, o {artigo 1097.º do Código Civil|cc1097} não faz exceção pela idade nem ' +
+      r: 'Num contrato feito depois do NRAU, que entrou em vigor no fim de junho de 2006 ({artigo 65.º, n.º 2, do ' +
+        'NRAU|nrau65}), o {artigo 1097.º do Código Civil|cc1097} não faz exceção pela idade nem ' +
         'pela deficiência. Nos contratos antigos é diferente: num contrato de duração limitada do tempo do RAU, se a 13 ' +
         'de fevereiro de 2019 o inquilino morava na casa há mais de 20 anos e tinha 65 anos ou mais, ou uma deficiência ' +
         'de 60 % ou mais, o senhorio só se pode opor à renovação para demolição ou obras profundas ({Lei n.º 13/2019, ' +
@@ -128,7 +132,8 @@ export const GUIA = {
         '30 dias de aviso ({artigo 1098.º, n.º 4, do Código Civil|cc1098}). A saída produz efeitos no fim de um mês do ' +
         'calendário, a contar da comunicação ({artigo 1098.º, n.º 5|cc1098}).' },
     { p: 'Posso acabar o contrato de arrendamento para ir viver para a casa?',
-      r: 'Num contrato sem prazo, sim, salvo num contrato de antes de 2006 com um inquilino de 65 anos ou mais ou ' +
+      r: 'Num contrato sem prazo, sim, salvo num contrato de antes do NRAU, que entrou em vigor no fim de junho de ' +
+        '2006 ({artigo 65.º, n.º 2, do NRAU|nrau65}), com um inquilino de 65 anos ou mais ou ' +
         'com uma das incapacidades da lei ({os casos protegidos|#casos-protegidos}): é a denúncia para habitação, ' +
         'tua ou de um filho, com seis meses de aviso, o ' +
         'fundamento escrito na carta e um ano de renda pago ao inquilino, se tens a casa há mais de dois anos, ou a ' +
@@ -331,7 +336,8 @@ export const GUIA = {
             'da casa arrendada, ou, em Lisboa e no Porto, nesses concelhos e nos que fazem fronteira com eles.',
           'Pagas ao inquilino o equivalente a um ano de renda.',
         ] },
-        { p: 'Num contrato sem prazo de antes de 2006, esta denúncia não é possível se, no dia em que produziria ' +
+        { p: 'Num contrato sem prazo de antes do NRAU, que entrou em vigor no fim de junho de 2006 ({artigo 65.º, n.º 2, ' +
+          'do NRAU|nrau65}), esta denúncia não é possível se, no dia em que produziria ' +
           'efeitos, o inquilino tem 65 anos ou mais ou uma das incapacidades da lei (vê {Inquilinos com 65 anos ou ' +
           'mais, ou com deficiência|#casos-protegidos}).' },
         { p: 'A comunicação chega ao inquilino pelo menos seis meses antes da data em que queres a casa livre e diz, de ' +
@@ -364,7 +370,8 @@ export const GUIA = {
     ] },
 
     { id: 'casos-protegidos', titulo: 'Inquilinos com 65 anos ou mais, ou com deficiência', blocos: [
-      { p: 'Num contrato feito depois do NRAU, de 2006, as regras da oposição e da denúncia são as de cima para todos: ' +
+      { p: 'Num contrato feito depois do NRAU, que entrou em vigor no fim de junho de 2006 ({artigo 65.º, n.º 2, do ' +
+        'NRAU|nrau65}), as regras da oposição e da denúncia são as de cima para todos: ' +
         'os {artigos 1097.º|cc1097} e {1101.º do Código Civil|cc1101} não fazem exceção pela idade nem pela deficiência ' +
         'do inquilino. As proteções estão nas regras dos contratos antigos, que o NRAU guardou ({artigo 59.º, n.º 1, do ' +
         'NRAU|nrau59}):' },
@@ -372,8 +379,8 @@ export const GUIA = {
         'Contratos para habitação feitos antes do RAU, o regime de 1990: o senhorio não os pode denunciar com o aviso de ' +
           'cinco anos, tenha o inquilino a idade que tiver ({artigo 28.º, n.º 2, do NRAU|nrau28}), e a regra da ' +
           'denúncia para habitação do ponto seguinte vale também para eles ({artigo 28.º, n.º 1|nrau28}).',
-        'Contratos sem duração limitada feitos no tempo do RAU, entre 1990 e 2006: o aviso de cinco anos não ' +
-          'vale se o inquilino tem 65 anos ou mais, ou uma deficiência com incapacidade de 60 % ou mais ({artigo 26.º, ' +
+        'Contratos sem duração limitada feitos no tempo do RAU, de 1990 até ao fim de junho de 2006: o aviso de cinco ' +
+          'anos não vale se o inquilino tem 65 anos ou mais, ou uma deficiência com incapacidade de 60 % ou mais ({artigo 26.º, ' +
           'n.os 1 e 4, alínea c), do NRAU|nrau26}). E a denúncia para habitação, tua ou de um filho, também não, se ' +
           'no dia em que produziria efeitos o inquilino tem 65 anos ou mais, está reformado por invalidez absoluta, ' +
           'tem incapacidade total para o trabalho ou uma deficiência com incapacidade acima de dois terços ' +
@@ -433,7 +440,8 @@ export const GUIA = {
   ],
   aviso: { titulo: 'O que este guia é', paragrafos: [
     'Este guia diz o que a lei diz a 7 de dezembro de 2026, com a fonte de cada regra. Não é aconselhamento: não ' +
-      'conhece o teu contrato nem o teu inquilino. Num contrato anterior a 2006 ou celebrado antes de 13 de fevereiro de ' +
+      'conhece o teu contrato nem o teu inquilino. Num contrato anterior ao NRAU, de junho de 2006, ou celebrado antes ' +
+      'de 13 de fevereiro de ' +
       '2019, numa denúncia para habitação ou para obras, ou se o inquilino não sai, confirma o teu caso com um advogado ' +
       'ou um solicitador.',
   ] },
@@ -470,6 +478,7 @@ export const GUIA = {
     { id: 'nrau26', nome: 'Diário da República, Novo Regime do Arrendamento Urbano (Lei n.º 6/2006), artigo 26.º (contratos do RAU), versão consolidada', url: noArtigo(NRAU, 'Artigo 26.º', 'Regime') },
     { id: 'nrau28', nome: 'Diário da República, Novo Regime do Arrendamento Urbano (Lei n.º 6/2006), artigo 28.º (contratos de antes do RAU), versão consolidada', url: noArtigo(NRAU, 'Artigo 28.º', 'Regime') },
     { id: 'nrau36', nome: 'Diário da República, Novo Regime do Arrendamento Urbano (Lei n.º 6/2006), artigo 36.º (inquilino com 65 anos ou mais ou com deficiência), versão consolidada', url: noArtigo(NRAU, 'Artigo 36.º', 'Arrendatário com idade igual ou superior a 65 anos ou com deficiência com grau de incapacidade superior a 60 %') },
+    { id: 'nrau65', nome: 'Diário da República, Novo Regime do Arrendamento Urbano (Lei n.º 6/2006), artigo 65.º (entrada em vigor), versão consolidada', url: noArtigo(NRAU, 'Artigo 65.º', 'Entrada em vigor') },
     { id: 'nrau59', nome: 'Diário da República, Novo Regime do Arrendamento Urbano (Lei n.º 6/2006), artigo 59.º (aplicação no tempo), versão consolidada', url: noArtigo(NRAU, 'Artigo 59.º', 'Aplicação no tempo') },
     { id: 'lei13a2', nome: 'Diário da República, Lei n.º 13/2019, de 12 de fevereiro, artigo 2.º (alteração ao Código Civil), versão consolidada', url: noArtigo(LEI13, 'Artigo 2.º', 'Alteração ao Código Civil') },
     { id: 'lei13a14', nome: 'Diário da República, Lei n.º 13/2019, de 12 de fevereiro, artigo 14.º (disposição transitória), versão consolidada', url: noArtigo(LEI13, 'Artigo 14.º', 'Disposição transitória') },
