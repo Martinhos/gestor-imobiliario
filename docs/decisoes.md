@@ -7215,3 +7215,6 @@ mesmas funções que a apresentação do Dinheiro.
 - A fronteira dos contratos antigos (KAN-432): diz-se «antes do NRAU, que entrou em vigor no fim de junho de
   2006» (NRAU 65.º n.º 2), sem fixar o dia, porque o Diário da República dá 27 e 28. Vale nos guias de acabar o
   contrato, da renda em atraso e de atualizar a renda.
+- A denúncia para habitação nos contratos antigos (KAN-358): a proteção dos 65 anos acaba com a transmissão
+  por morte para um filho ou enteado feita depois do NRAU (26.º n.º 5; 28.º n.º 1 para os de antes do RAU). O
+  aviso de cinco anos não ganha essa exceção.
