@@ -1065,6 +1065,52 @@ CW.copiaNosTermos = function () {
   });
 };
 
+/* O «Descarregar as fotos e os documentos» da janela da recusa dos termos
+   (KAN-363): as fotos e os documentos não vão na cópia, e o ecrã dos termos
+   tapa o «Descarregar» de cada um. Descarrega-os aqui, um a um, só os que são
+   meus (definicoes.js:exportarSoMeu, o mesmo filtro da cópia), com o nome
+   original. Os que não estão neste aparelho vêm do servidor
+   (cloud/anexos.js:idbGet), que deixa ler a quem ainda não aceitou
+   (worker/src/api.js:portaoDosTermos). Entre um e o seguinte há uma pausa:
+   o URL de cada descarga só vive até à seguinte (anexos.js:descarregarBlob).
+   Num aparelho que ainda não leu a conta, lê-a primeiro, como a cópia.
+   Recebe: nada.
+   Devolve: nada — dispara as descargas e diz no fim quantas foram. */
+CW.anexosNosTermos = function () {
+  var dizer = function (t) {
+    var x = document.getElementById('cw_ref_e') || document.getElementById('cwt_err');
+    if (x) x.textContent = t;
+  };
+  var descarregar = function () {
+    var metas = [];
+    var juntar = function () { metas = typeof allFileMetas === 'function' ? allFileMetas() : []; };
+    if (typeof exportarSoMeu === 'function') exportarSoMeu(juntar); else juntar();
+    var vistos = {};
+    metas = metas.filter(function (m) { if (!m || !m.id || vistos[m.id]) return false; vistos[m.id] = 1; return true; });
+    if (!metas.length) return dizer('Não tens fotos nem documentos na conta.');
+    var i = 0, foram = 0;
+    var seguinte = function () {
+      if (i >= metas.length) {
+        var falta = metas.length - foram;
+        if (falta) dizer(falta === 1 ? 'Um ficheiro não veio. Liga-te à internet e tenta de novo.' : falta + ' ficheiros não vieram. Liga-te à internet e tenta de novo.');
+        else dizer('');
+        if (foram) toast(foram === 1 ? 'Descarregaste 1 ficheiro.' : 'Descarregaste ' + foram + ' ficheiros.');
+        return;
+      }
+      var m = metas[i++];
+      Promise.resolve(idbGet(m.id))
+        .then(function (b) { if (b) { descarregarBlob(b, m.name || 'anexo'); foram++; } }, function () {})
+        .then(function () { setTimeout(seguinte, 600); });
+    };
+    seguinte();
+  };
+  if (CW._pulled || typeof pullNow !== 'function') return descarregar();
+  pullNow(true).then(function () {
+    if (CW._pulled) return descarregar();
+    dizer('Ainda não deu para ler a tua conta. Liga-te à internet e tenta de novo.');
+  });
+};
+
 // Regista a aceitação dos termos na API e fecha o ecrã bloqueante; se o
 // registo falhar, o erro aparece no próprio ecrã e ele fica aberto.
 // Devolve: nada — regista na API e fecha o ecrã quando corre bem.
@@ -1099,9 +1145,9 @@ CW.refuseTerms = function () {
       'Imóveis, contratos, movimentos, pessoas, ligações a outros utilizadores e os pedidos de ajuda que nos escreveste. ' +
       'Não há volta atrás.</div>' +
       '<div class="hint">Se quiseres ficar com os teus registos, guarda primeiro uma cópia. As fotos e os documentos não ' +
-      'vão na cópia: para os guardares, aceita, descarrega-os um a um no «Descarregar» de cada um e apaga depois a conta em ' +
-      'Definições → Segurança.</div>' +
-      '<div class="def-botoes"><button type="button" class="btn" data-toca="nada" data-click="CW.copiaNosTermos()">' + ic('down', 18) + ' Guardar uma cópia</button></div>' +
+      'vão na cópia: descarrega-os aqui, em «Descarregar as fotos e os documentos», antes de apagares a conta.</div>' +
+      '<div class="def-botoes"><button type="button" class="btn" data-toca="nada" data-click="CW.copiaNosTermos()">' + ic('down', 18) + ' Guardar uma cópia</button>' +
+      '<button type="button" class="btn" data-toca="nada" data-click="CW.anexosNosTermos()">' + ic('down', 18) + ' Descarregar as fotos e os documentos</button></div>' +
       '<label><span class="rotulo-txt">Escreve <b>APAGAR</b> para confirmar</span> <span class="req">*</span><input id="cw_ref_c" placeholder="APAGAR" autocomplete="off" class="u-tt-uppercase"></label>' +
       (comPalavra ? '<label><span class="rotulo-txt">Palavra-passe</span> <span class="req">*</span><input id="cw_ref_p" type="password" autocomplete="current-password"></label>' : '') +
       '<div id="cw_ref_e" class="small u-c-v-danger"></div></div>';
