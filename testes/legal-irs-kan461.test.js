@@ -101,6 +101,21 @@ describe('o subarrendamento no RSAA (2026)', () => {
   });
 });
 
+describe('o RSAA num contrato celebrado antes de 1/9/2026', () => {
+  test('conta com imposto, e a frase diz «por confirmar», sem dar o corte como regra da lei', () => {
+    limpar(app);
+    app.db.properties.push(app.normProp({ id: 'v1', name: 'T2' }));
+    const c = app.normContract({ id: 'C1', name: 'A', propertyId: 'v1', rent: 700, start: '2026-03-01', end: '2029-02-28', active: true,
+      fisco: { estado: 'declarado', finalidade: 'hp', celebracao: '2026-02-20', isencao: 'rsaa' } });
+    app.db.contracts.push(c);
+    assert.notEqual(app.irsTaxa(app.contract('C1'), 2026).motivo, 'isento');
+    const m = app.irsIsencaoMotivo(app.contract('C1'), 2026);
+    assert.match(m, /^celebrado antes de 01\/09\/2026, a isenção do RSAA está por confirmar: o DL 97\/2026 não limita o regime aos contratos celebrados desde então/);
+    assert.match(m, /ainda não tem texto escrito; se o registaste na plataforma «Incentivos ao Arrendamento», confirma com a AT antes de entregar$/);
+    assert.doesNotMatch(m, /só vale para contratos celebrados desde/);
+  });
+});
+
 describe('o PAA num imóvel subarrendado', () => {
   test('não conta: a ficha diz a taxa do quadro 5 e «A tratar» diz porquê', () => {
     const { r, c } = caso(2025, 'paa', {}, '2024-01-01', '2025-06-30');

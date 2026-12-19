@@ -359,7 +359,7 @@ const IRS_PEDE_TEXTO={
    (irs-AAAA.js:isencoes — o RSAA só existe desde 2026); depois cada condição
    que a versão escreve nela:
    - desde / celebradoAte — o contrato celebrado (fisco.celebracao, senão o
-     início) nesse intervalo (o RSAA desde 1/9/2026, o início do regime, com os contratos de antes INCERTO, KAN-428;
+     início) nesse intervalo (o RSAA desde 1/9/2026, o início do regime; antes, o `desdeTexto` diz «por confirmar», KAN-428;
      o PAA de 1/7/2019 a 31/8/2026; o ex-alojamento local de 2023 a 2024); fora dele, o motivo vai a «A tratar». Com
      `datasPelaCelebracao` (a renda antiga, anterior ao RAU), as datas leem-se
      só na celebração escrita: sem ela, um início fora do intervalo não corta
@@ -407,7 +407,7 @@ function irsIsencaoAvaliada(c,ano){
   const cel=celEscrita||c.start||'',soInicio=!!is.datasPelaCelebracao&&!celEscrita;
   let aviso='';
   const datas=[];
-  if(is.desde&&cel&&cel<is.desde)datas.push('a isenção só vale para contratos celebrados desde '+dia(is.desde));
+  if(is.desde&&cel&&cel<is.desde)datas.push(is.desdeTexto||('a isenção só vale para contratos celebrados desde '+dia(is.desde)));
   if(is.celebradoAte&&cel&&cel>is.celebradoAte)datas.push('a isenção só vale para contratos celebrados até '+dia(is.celebradoAte));
   if(datas.length){
     if(!soInicio)return falha(datas[0]);

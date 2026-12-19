@@ -140,7 +140,7 @@ registarAnoIrs({
      antes, fora do PAA, pode entrar (a lei não diz; o guia da renda moderada e
      o simulador dizem-no por confirmar, KAN-428). A app só o conta celebrado
      desde 1/9/2026 (o `desde`): antes disso, a isenção não conta, e «A
-     tratar» di-lo. Os contratos isentos são para residência
+     tratar» di-lo como «por confirmar» (desdeTexto). Os contratos isentos são para residência
      permanente ou temporária (art. 3.º n.º 1), com a renda até ao limite da
      Portaria 454/2026/1 (art. 4.º) e pelo menos 3 anos ou 3 meses (art. 5.º),
      e só com a cópia do contrato na plataforma do IHRU até 15 de janeiro do
@@ -174,7 +174,7 @@ registarAnoIrs({
       desde:'2019-07-01',celebradoAte:'2026-08-31',finalidade:['hp','hnp'],
       texto:'Contrato que já estava no Programa de Apoio ao Arrendamento: o programa acabou a 1 de setembro de 2026, mas estes contratos mantêm a isenção de IRS. Um contrato celebrado depois não pode ser do PAA.'},
     {id:'rsaa',nome:'Regime Simplificado de Arrendamento Acessível (RSAA)',curto:'RSAA',quadro:'6D',codigo:'',subarrendamento:{quadro:'6E',codigo:''},lei:'DL 97/2026, anexo III; Portaria 454/2026/1',
-      desde:'2026-09-01',pedeIhru:true,prazoIhru:'01-15',prazoMinimo:{hp:36,hnp:3},finalidade:['hp','hnp'],
+      desde:'2026-09-01',pedeIhru:true,prazoIhru:'01-15',desdeTexto:'celebrado antes de 01/09/2026, a isenção do RSAA está por confirmar: o DL 97/2026 não limita o regime aos contratos celebrados desde então, e a leitura de que a AT isenta as rendas destes desde setembro de 2026 ainda não tem texto escrito; se o registaste na plataforma «Incentivos ao Arrendamento», confirma com a AT antes de entregar',prazoMinimo:{hp:36,hnp:3},finalidade:['hp','hnp'],
       texto:'Contrato de habitação celebrado desde 1 de setembro de 2026, com a renda até ao limite da tipologia no concelho da Portaria 454/2026/1 (mais 10 % com estacionamento privativo e mais 10 % com certificado energético A ou superior; nos celebrados até 13 de outubro de 2026, os valores da Portaria 176/2019), e com pelo menos 3 anos (3 meses na residência temporária, com um fim transitório e o inquilino com residência fiscal noutro concelho). A cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do IHRU até 15 de janeiro do ano seguinte ao da celebração; sem isso não há isenção.'},
     {id:'pma',nome:'Programa municipal de arrendamento acessível (PMA)',curto:'programa municipal',quadro:'6D',codigo:'02',subarrendamento:{quadro:'6E',codigo:'02'},lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
       texto:'Contrato celebrado num programa municipal de habitação a renda acessível: as rendas ficam isentas de IRS durante o contrato.'},
