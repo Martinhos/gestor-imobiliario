@@ -33,7 +33,12 @@
      n.º 480-A/2025/1 (o IAS de 2025 e de 2026); a Lei Geral Tributária
      (artigo 19.º, a caixa postal eletrónica), o Código do Imposto do Selo
      (artigo 60.º), o Código do IVA (artigo 53.º), o Código Civil (artigo
-     787.º) e o Regime Geral das Infrações Tributárias (artigo 123.º);
+     787.º) e o Regime Geral das Infrações Tributárias (artigos 123.º e
+     29.º, a dispensa da coima, KAN-429);
+   - a Assembleia da República: as votações de 20 de novembro de 2026 no
+     Orçamento do Estado para 2027, que aprovam o fim da retenção de 10 % das
+     rendas moderadas, ainda por publicar a 19 de dezembro de 2026 (a mesma
+     fonte do guia das rendas moderadas; KAN-354);
    - a AT: a página dos recibos de renda, a do contrato de arrendamento, a do
      óbito e da herança indivisa, o folheto do Modelo 44 (março de 2026), as
      perguntas frequentes das rendas, das despesas dedutíveis e do contrato e
@@ -54,6 +59,7 @@ const CIS = DR + 'legislacao-consolidada/lei/1999-34540175';
 const CIVA = DR + 'legislacao-consolidada/decreto-lei/2008-34500675';
 const CC = DR + 'legislacao-consolidada/decreto-lei/1966-34509075';
 const RGIT = DR + 'legislacao-consolidada/lei/2001-34474475';
+const AR_DOC = 'https://app.parlamento.pt/webutils/docs/doc.pdf?path=';
 const AT = 'https://info.portaldasfinancas.gov.pt/pt/';
 const AT_FAQ = AT + 'apoio_contribuinte/questoes_frequentes/pages/';
 const AT_ARR = AT + 'apoio_ao_contribuinte/Cidadaos/Casa_e_propriedades/Arrendamento/';
@@ -128,7 +134,10 @@ export const GUIA = {
         'paga, ou 10 % nas rendas com a taxa das rendas moderadas ({artigo 101.º, n.os 1 e 8, do Código do IRS|cirs101}). ' +
         'Não há retenção quando cada retenção seria inferior a 25 € ({artigo 101.º-B, n.º 1, alínea d)|cirs101b}). E podes ' +
         'dispensá-la, com a menção da lei no recibo, se contas receber no ano menos de 15 000 € de rendas e no ano ' +
-        'anterior não chegaste a esse valor ({artigo 101.º-B, n.os 1 a 3|cirs101b}; {artigo 53.º do Código do IVA|civa53}).' },
+        'anterior não chegaste a esse valor ({artigo 101.º-B, n.os 1 a 3|cirs101b}; {artigo 53.º do Código do IVA|civa53}). ' +
+        'O Parlamento aprovou o fim desta retenção de 10 % no Orçamento do Estado para 2027 ({votações do Parlamento de 20 ' +
+        'de novembro de 2026|vot20}). A 19 de dezembro de 2026, a lei ainda não estava publicada no Diário da República: até ' +
+        'lá, vale a lei em vigor.' },
     { p: 'Quem passa o recibo de renda numa herança indivisa?',
       r: 'O cabeça de casal, em nome da herança, com o NIF da herança ({perguntas frequentes da AT sobre as rendas, ' +
         '5932|atfaq}). No IRS, cada herdeiro declara a sua quota das rendas, das despesas e das retenções ({página da AT ' +
@@ -245,7 +254,9 @@ export const GUIA = {
       { info: [
         '25 % da renda, na regra ({artigo 101.º, n.º 1, alínea e)|cirs101}).',
         '10 % nas rendas com a taxa de 10 % das rendas moderadas ({artigo 101.º, n.º 1, alínea f)|cirs101}). O guia ' +
-          '«{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}» explica que rendas são essas e o que o Orçamento do Estado para 2027 pode mudar.',
+          '«{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}» explica que rendas são essas. O Parlamento aprovou o fim ' +
+          'desta retenção no Orçamento do Estado para 2027 ({votações do Parlamento de 20 de novembro de 2026|vot20}); a 19 ' +
+          'de dezembro de 2026, a lei ainda não estava publicada.',
       ] },
       { p: 'O inquilino retém quando te paga a renda, e entrega o imposto ao Estado até ao dia 20 do mês seguinte ' +
         '({artigo 101.º, n.º 8|cirs101}; {artigo 98.º, n.os 1 e 3, do Código do IRS|cirs98}). No recibo indicas a taxa ' +
@@ -455,6 +466,7 @@ export const GUIA = {
     { id: 'cis60', nome: 'Diário da República, Código do Imposto do Selo, artigo 60.º, versão consolidada', url: noArtigo(CIS, 'Artigo 60.º', 'Contratos de arrendamento') },
     { id: 'cc787', nome: 'Diário da República, Código Civil, artigo 787.º, versão consolidada', url: noArtigo(CC, 'Artigo 787.º', '(Direito à quitação)') },
     { id: 'rgit123', nome: 'Diário da República, Regime Geral das Infrações Tributárias, artigo 123.º, versão consolidada', url: noArtigo(RGIT, 'Artigo 123.º', 'Violação do dever de emitir ou exigir recibos ou facturas') },
+    { id: 'vot20', nome: 'Assembleia da República, resultado das votações do Plenário de 20 de novembro de 2026 no Orçamento do Estado para 2027', url: AR_DOC + 'wbPreX3yj8FuE67BvKUN6UYawrMw5NYaeAicDLGydjBpx4IgYMOdJPR0%2b2xZik7OhTFQdCqiCDRUfr2r%2ftgE7XPs%2f%2beHgVOlWPzB1TvOW8BjWrlV1RvYRkAb89s%2f87ax32QwDrn3hM063UgQRMAyYf2udiVZFHEjSG6rP506HTDarwxg%2fNyvV5b3jUr8Rzqk4lbty3yiTB1JGN4k2HHXWyaRf28fyO28NW%2fZFOtvjD6%2bwYiffIS122U5eYW7c85Mr5ITV4ZERjM5pZIXsNaLNlcBnVT3ydsr%2f%2bDMHul374DeLt5GBUBDzYaLeN7ou7Ey9w4b7AlaSIiFqnPMZwx3yZxOMLibvqot50jNItpLB%2fwpcfA0jjox62nc4z4vUkWY4gdV%2fMQmEz7oLej5GRV5%2bQ%3d%3d&fich=Resultado+das+vota%c3%a7%c3%b5es+-+20-11-2026.pdf&Inline=true' },
     { id: 'rgit29', nome: 'Diário da República, Regime Geral das Infrações Tributárias, artigo 29.º: a dispensa das coimas, versão consolidada', url: noArtigo(RGIT, 'Artigo 29.º', 'Dispensa das coimas') },
     { id: 'atrecibos', nome: 'AT, Apoio ao contribuinte: os recibos de renda, a dispensa e o Modelo 44', url: AT_ARR + 'Recibos/Paginas/default.aspx' },
     { id: 'atcontrato', nome: 'AT, Apoio ao contribuinte: o contrato de arrendamento urbano, a comunicação e as alterações', url: AT_ARR + 'Contrato%20urbano/Paginas/default.aspx' },
