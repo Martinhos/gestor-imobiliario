@@ -247,3 +247,22 @@ describe('KAN-430: o quarto no arrendamento acessível, isento de IRS e de selo'
     }
   });
 });
+
+describe('KAN-353: os quartos com as taxas mais baixas dos contratos longos', () => {
+  const pergunta = QUARTOS.perguntas.find((q) => /Que imposto se paga por arrendar um quarto/.test(q.p));
+  const irs = QUARTOS.partes.find((p) => p.id === 'irs').blocos[0].p.replace(/[  ]/g, ' ');
+
+  test('a pergunta já não dá «25 % fora disso» como a única taxa', () => {
+    const t = texto(pergunta);
+    assert.doesNotMatch(t, /25 % fora disso, ou englobado/);
+    assert.match(t, /25 % fora disso, ou menos num contrato de habitação permanente de 5 anos ou mais/);
+    assert.match(t, /salvo se a duração do contrato der menos/);
+    assert.match(t, /\{artigo 72\.º, n\.os 2 a 5 e 13, do Código do IRS\|cirs72\}/);
+  });
+
+  test('a parte do IRS dá as reduções, com o limite do n.º 23, e os 10 % que cedem', () => {
+    assert.match(irs, /15 % de 5 a 10 anos, 10 % de 10 a 20 anos e 5 % a partir de 20 anos \(\{artigo 72\.º, n\.os 3 a 5\|cirs72\}\)/);
+    assert.match(irs, /\{artigo 72\.º, n\.º 23\|cirs72\}/);
+    assert.match(irs, /pagam 10 %, salvo se a duração do contrato der menos \(\{artigo 45\.º-C, n\.º 1/);
+  });
+});

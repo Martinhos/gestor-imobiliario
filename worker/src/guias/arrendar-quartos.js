@@ -132,9 +132,11 @@ export const GUIA = {
         { info: [
           'O imposto do selo, 10 % da renda de um mês, no início do contrato ({verba 2 da Tabela Geral do Código do ' +
             'Imposto do Selo|tgis2}).',
+          // KAN-353 (2026-12-19): as taxas mais baixas dos contratos longos, e os 10 % que cedem a uma mais baixa
           'O IRS das rendas, na categoria F: 10 % nas rendas de 2026 a 2029 de um contrato só para habitação com a ' +
-            'renda até 2 300 € por mês ({artigo 45.º-C do Estatuto dos Benefícios Fiscais|ebf45c}), 25 % fora disso, ' +
-            'ou englobado, se optares ({artigo 72.º, n.os 2 e 13, do Código do IRS|cirs72}).',
+            'renda até 2 300 € por mês, salvo se a duração do contrato der menos ({artigo 45.º-C do Estatuto dos ' +
+            'Benefícios Fiscais|ebf45c}); 25 % fora disso, ou menos num contrato de habitação permanente de 5 anos ou ' +
+            'mais; ou englobado, se optares ({artigo 72.º, n.os 2 a 5 e 13, do Código do IRS|cirs72}).',
         ] },
         { p: 'Um quarto arrendado para residência temporária, por exemplo a um estudante de outro concelho, não paga ' +
           'nenhum dos dois se o contrato cumprir o Regime Simplificado de Arrendamento Acessível, o RSAA ({Decreto-Lei ' +
@@ -318,9 +320,12 @@ export const GUIA = {
       { p: 'As rendas de um quarto são rendimentos prediais, da categoria F. Contam como renda o que recebes pela ' +
         'cedência do quarto e pelos serviços ligados a ela, e pelo aluguer dos móveis que estão no quarto ({artigo ' +
         '8.º, n.os 1 e 2, do Código do IRS|cirs8}). A taxa autónoma é de 25 % ({artigo 72.º, ' +
-        'n.º 2|cirs72}), mas as rendas que recebes de 2026 a 2029 de um contrato só para habitação, com a renda mensal ' +
-        'até 2,5 salários mínimos (2 300 € em 2026), pagam 10 % ({artigo 45.º-C do Estatuto dos Benefícios ' +
-        'Fiscais|ebf45c}). Se a soma das rendas dos quartos da mesma casa passar desse valor, confirma com a AT. ' +
+        'n.º 2|cirs72}), ou menos num contrato de habitação permanente de 5 anos ou mais: 15 % de 5 a 10 anos, 10 % de ' +
+        '10 a 20 anos e 5 % a partir de 20 anos ({artigo 72.º, n.os 3 a 5|cirs72}), salvo num contrato celebrado desde 1 ' +
+        'de janeiro de 2024 com a renda mais de 50 % acima do limite do concelho para a tipologia ({artigo 72.º, ' +
+        'n.º 23|cirs72}). As rendas que recebes de 2026 a 2029 de um contrato só para habitação, com a renda mensal ' +
+        'até 2,5 salários mínimos (2 300 € em 2026), pagam 10 %, salvo se a duração do contrato der menos ({artigo ' +
+        '45.º-C, n.º 1, do Estatuto dos Benefícios Fiscais|ebf45c}). Se a soma das rendas dos quartos da mesma casa passar desse valor, confirma com a AT. ' +
         'Também podes optar por englobar as rendas ({artigo 72.º, n.º 13|cirs72}). O guia «{Renda moderada e ' +
         'RSAA|/guias/renda-moderada-e-rsaa}» explica quando se aplicam os 10 % e a isenção do RSAA. Declaram-se no Anexo F, como arrendamento habitacional ' +
         '({instruções do Anexo F da AT|anexoF}).' },
