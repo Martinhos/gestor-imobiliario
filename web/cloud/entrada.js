@@ -1795,7 +1795,11 @@ function hideAuth() {
    janela não guarda nada no aparelho. */
 if ('serviceWorker' in navigator && navigator.serviceWorker && !window.CW_LEITURA &&
     !/^(localhost|127\.0\.0\.1|\[::1\]|(www\.)?rendorium\.com)$/.test(location.hostname)) {
-  try { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); } catch (e) {}
+  /* O register() devolve uma promessa, e o try só apanha o erro síncrono: a
+     recusa do browser (o renderizador do Google rejeita-o de propósito) leva o
+     seu .catch, senão chegava ao unhandledrejection como erro (KAN-562). Sem
+     service worker a app abre na mesma; só não abre sem rede. */
+  try { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {}); } catch (e) {}
 }
 
 /* ---------------- arranque ---------------- */
