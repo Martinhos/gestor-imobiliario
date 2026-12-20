@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 134,
+    data: '2026-12-20',
+    titulo: 'Pequenas correções',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Num browser que não deixa a app guardar-se para abrir sem rede, essa recusa já não chega à equipa como um erro da app.',
+        ],
+      },
+    ],
+  },
+  {
     v: 133,
     data: '2026-12-19',
     titulo: 'Os modelos do contrato em PDF',

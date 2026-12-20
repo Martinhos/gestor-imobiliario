@@ -270,6 +270,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-19 · A Declaração do IRS e a lei de hoje (KAN-461, 445, 339, 342, 366, 423, 424, 425, 431, 356, 357)
 - 2026-12-19 · A partilha não diz quem é dono (KAN-422)
 - 2026-12-19 · Os modelos do contrato em PDF (KAN-459, 347, 348, 345)
+- 2026-12-20 · A recusa do registo do service worker não é um erro (KAN-562)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7314,3 +7315,16 @@ partilhes imóveis com ele» da ligação de partilha, que presumem o género (K
 - **KAN-345 · os 10 % do fundo comum de reserva.** Contam-se sobre a parte do dono nas outras despesas do
   condomínio, e não sobre a quota (DL 268/94, art. 4.º n.º 2). A nota do condomínio (dados.js:IRS_MAPA_NOTAS) e
   o texto de reserva do imovel.js dizem-no.
+
+## 2026-12-20 · A recusa do registo do service worker não é um erro (KAN-562)
+O ticket de produção «Promessa rejeitada: Rejected» voltou a abrir-se, na v125
+e sem sessão, depois de dois meses parado pelo filtro dos robôs. A causa estava
+no nosso registo: o try/catch à volta do register() só apanha o erro síncrono,
+e a promessa que ele devolve, quando o browser recusa (o renderizador do Google
+substitui o register() por um que rejeita), chegava ao unhandledrejection. A
+intenção do catch vazio já era calar a recusa, porque a app abre sem service
+worker e só perde o abrir sem rede: o .catch() na promessa cumpre-a. O filtro
+do servidor (rotas/relatos.js:deRobo) ficou como estava. A ocorrência de hoje
+passou-o, mas o relato só guarda a stack da primeira vez, e uma regra nova
+adivinhada sem a ver é pior do que nenhuma; se voltar depois do promove, a
+versão do ticket diz se veio de uma cópia antiga da app.

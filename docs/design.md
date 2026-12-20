@@ -6851,6 +6851,11 @@ custou uma avaria em produção (a história está no diário, de 2026-09-09 a
   guarda com os da publicação anterior, e recusa se mudaram sem versão nova
   (chegada.js:decidir, chegada.js:ficheirosGuardados).
 
+O registo (no fim do cloud/entrada.js) cala a recusa do browser com um
+.catch() na promessa, além do try à volta: um browser que não aceita service
+workers não é um defeito da app, que abre na mesma e só não abre sem rede, e
+a rejeição por tratar chegava aos erros de produção (KAN-562).
+
 Uma novidade do que só existe fora de produção (o mesmo soDev do catálogo
 dos serviços) vai numa secção com soDev: true. Em produção essa secção não
 diz respeito a ninguém, e um aviso que fique sem secções não aparece
