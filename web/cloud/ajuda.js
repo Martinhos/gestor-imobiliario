@@ -1121,6 +1121,8 @@ CW.acceptTerms = function () {
       var el = document.getElementById('cwTerms');
       if (el) el.remove();
       lockScroll(false);
+      // as notificações do telemóvel que o servidor recusou enquanto faltava aceitar (push.js)
+      if (typeof avtContaPronta === 'function') avtContaPronta();
       toast('Obrigado. Bom trabalho.');
     })
     .catch(function (e) {

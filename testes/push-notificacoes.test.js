@@ -29,7 +29,7 @@ const POLITICA = /<a href="#" data-toca="camada" data-click="CW\.readDoc\(event,
 /* Devolve o push.js, a sessão e o aparelho ao estado do arranque.
    Devolve: nada. */
 function zerarNotificacoes() {
-  vm.runInContext('avtPerguntou=false;avtEsperaSim=false;avtViuNoArranque=false;clearTimeout(avtTempo);avtTempo=null;avtTentativas=0;' +
+  vm.runInContext('avtPerguntou=false;avtEsperaSim=false;avtViuNoArranque=false;avtContaLida="";clearTimeout(avtTempo);avtTempo=null;avtTentativas=0;' +
     'modalStack.length=0;CW.user=null;CW._pulled=false;tab="dashboard";setPage="";', app.__ctx);
   try { app.localStorage.removeItem('gi_avt_relatados'); } catch (e) { /* sem armazenamento */ }
 }
@@ -193,6 +193,84 @@ describe('uma falha relata-se ao servidor, uma vez por código, sem identificado
     vm.runInContext('render()', app.__ctx);
     vm.runInContext('render()', app.__ctx);
     assert.deepEqual(relatos.map((r) => r.msg), ['push: sem-firebase']);
+  });
+});
+
+/* O ecrã com um portão da conta à frente (o #cwTerms ou o #cwEmail), ou sem ele.
+   Recebe: id — o do portão, ou '' para nenhum.
+   Devolve: nada. */
+const acharNoEcra = app.document.getElementById;
+function portao(id) {
+  app.document.getElementById = (x) => (x !== 'cwTerms' && x !== 'cwEmail' ? acharNoEcra.call(app.document, x)
+    : x === id ? { remove() { portao(''); } } : null);
+}
+
+describe('os Termos por aceitar não são uma falha das notificações (KAN-567)', () => {
+  const RECUSA = { codigo: 'servidor-403', mensagem: '' };
+  const comSessao = () => { app.CW.user = { id: 'u1', name: 'Maria Costa', email: 'maria@rendorium.test' }; };
+
+  test('antes de se saber da conta, e com o portão à frente, a recusa não se relata', () => {
+    for (const id of ['cwTerms', 'cwEmail']) {
+      zerarNotificacoes();
+      const { chamadas } = ponteNova('falhou', RECUSA);
+      const { relatos } = ouvir();
+      comSessao(); portao('');
+      vm.runInContext('render()', app.__ctx);
+      app.__avisosTelemovel('falhou');
+      assert.deepEqual(relatos, [], 'o /api/me ainda não respondeu');
+      portao(id);
+      app.avtContaPronta();
+      app.__avisosTelemovel('falhou');
+      assert.deepEqual(relatos, [], id);
+      assert.ok(!chamadas.includes('ligar'), 'e com o portão à frente não se insiste');
+    }
+  });
+
+  test('aceitar os Termos volta a pedir o registo, calado; e ligou', async () => {
+    const { chamadas, ponte: p } = ponteNova('falhou', RECUSA);
+    const { relatos, toasts } = ouvir();
+    comSessao(); portao('cwTerms');
+    app.avtContaPronta();
+    app.lockScroll = () => {};
+    app.api = () => Promise.resolve({});
+    app.CW.acceptTerms();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(chamadas.filter((c) => c === 'ligar').length, 1);
+    p.estado = 'ligados'; p.diag = { codigo: 'registado', mensagem: '' };
+    app.__avisosTelemovel('ligados');
+    assert.deepEqual(relatos, []);
+    assert.deepEqual(toasts, ['Obrigado. Bom trabalho.'], 'sem um aviso que a pessoa não pediu');
+  });
+
+  test('confirmar o email também', () => {
+    const { chamadas } = ponteNova('falhou', RECUSA);
+    ouvir(); comSessao(); portao('cwEmail');
+    app.avtContaPronta();
+    app.syncCycle = () => {}; app.lockScroll = () => {};
+    app.largarEmailPorConfirmar = () => portao('');
+    app.pintarEmailPorConfirmar({ emailConfirmado: true });
+    assert.equal(chamadas.filter((c) => c === 'ligar').length, 1);
+  });
+
+  test('sem portão nenhum, a recusa pede-se outra vez uma vez, e se voltar relata-se', () => {
+    const { chamadas } = ponteNova('falhou', RECUSA);
+    const { relatos } = ouvir();
+    comSessao(); portao('');
+    assert.equal(app.avtContaPronta(), true);
+    assert.deepEqual(relatos, []);
+    app.__avisosTelemovel('falhou');
+    app.__avisosTelemovel('falhou');
+    assert.deepEqual(relatos.map((r) => r.msg), ['push: servidor-403']);
+    assert.equal(chamadas.filter((c) => c === 'ligar').length, 1);
+  });
+
+  test('nunca liga sem o sim: desligadas, sem permissão ou com outra falha, não pede nada', () => {
+    for (const [e, codigo] of [['desligados', ''], ['sem-permissao', ''], ['ligados', 'registado'], ['falhou', 'sem-rede']]) {
+      const { chamadas } = ponteNova(e, { codigo, mensagem: '' });
+      ouvir(); comSessao(); portao('');
+      assert.equal(app.avtContaPronta(), false, e);
+      assert.ok(!chamadas.includes('ligar'), e);
+    }
   });
 });
 

@@ -426,6 +426,7 @@ function finishLogin(u) {
   api('GET', '/api/me').then(function (m) {
     if (m.termsCurrent && m.terms !== m.termsCurrent) showTermsGate();
     pintarEmailPorConfirmar(m);   // a faixa dos 7 dias, ou o ecrã depois deles
+    if (typeof avtContaPronta === 'function') avtContaPronta();   // push.js
   }).catch(function () {});
   startSync();
   // veio por uma ligação de convite ou de partilha: só DEPOIS de o ecrã de
@@ -780,6 +781,7 @@ function pintarEmailPorConfirmar(m) {
     var estavaPreso = !!document.getElementById('cwEmail');
     largarEmailPorConfirmar();
     if (estavaPreso && typeof syncCycle === 'function') { try { syncCycle(); } catch (e) {} }
+    if (estavaPreso && typeof avtContaPronta === 'function') avtContaPronta();   // push.js
     return;
   }
   var antes = CW.emailPorConfirmar;
@@ -1954,6 +1956,7 @@ if (window.CW_LEITURA) {
     if (u.termsCurrent && u.terms !== u.termsCurrent) showTermsGate();
     // o email por confirmar: a faixa dos 7 dias, ou o ecrã depois deles
     pintarEmailPorConfirmar(u);
+    if (typeof avtContaPronta === 'function') avtContaPronta();   // push.js
     try {
       if (sessionStorage.getItem('gi_exemplo') === '1') {
         sessionStorage.removeItem('gi_exemplo');
