@@ -77,7 +77,7 @@ describe('os tickets de segurança têm prazo (KAN-438)', () => {
   test('a Política e o ecrã da aceitação dizem o prazo como o código o conta, e não o «período curto»', () => {
     const frase = '90 dias<\/b> depois da última tentativa ou da última vez que a equipa tratou o registo\\.';
     assert.match(L.privacidade, new RegExp('registos de segurança, como o endereço IP[^.]*apagam-se <b>' + frase));
-    assert.match(L.muda[0], /^Os registos de segurança apagam-se 90 dias depois da última tentativa ou da última vez que a equipa tratou o registo,/);
+    assert.match(L.muda.join(' '), /limite de tentativas[^.]*, guardamos o endereço IP ou a conta\. Esse registo apaga-se 90 dias depois da última tentativa ou da última vez que a equipa o tratou\./);
     assert.doesNotMatch(L.privacidade, /período curto, proporcional/);
     assert.equal(DIAS_DA_SEGURANCA, 90);
   });

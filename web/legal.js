@@ -63,17 +63,22 @@
      foto de perfil é um dado novo, e a da conta Google entra sozinha. As
      linhas da versão de 19/12/2026 (KAN-338: a conservação mudou) ficam,
      porque essa versão nunca chegou à produção: quem lá está aceita as duas
-     mudanças de uma vez. */
+     mudanças de uma vez. Por isso a lista compara-se com os documentos que
+     estão em produção, e não com a versão anterior do dev: vai também no email
+     a quem ainda não aceitou (worker/src/lib/correio.js:cartaTermos). */
   var MUDA = [
-    'Os registos de segurança apagam-se 90 dias depois da última tentativa ou da última vez que a equipa tratou o ' +
-    'registo, e dizemos quanto tempo ficam as cópias de segurança: até 12 meses.',
     'Podes ter uma foto de perfil. Se entras com a conta Google, usamos a foto dela, que trocas ou removes em ' +
-    '«O meu perfil».',
+    '«O meu perfil». A foto tem de ser tua, ou uma que tenhas direito de usar.',
     'A foto só a vê quem tem uma partilha aceite contigo, e nunca quem só tem um convite, um pedido ou uma ligação ' +
     'por aceitar.',
     'Apagar a conta leva também os pedidos de ajuda que nos escreveste e as nossas respostas.',
+    'Quando alguém atinge um limite de tentativas (por exemplo, ao errar a palavra-passe muitas vezes), guardamos o ' +
+    'endereço IP ou a conta. Esse registo apaga-se 90 dias depois da última tentativa ou da última vez que a equipa o tratou.',
+    'Dizemos quanto tempo ficam as cópias de segurança: até 12 meses. Os dados de uma conta apagada podem continuar ' +
+    'nelas até lá.',
     'Dizemos o que leva a cópia dos teus dados, e como descarregas as fotos e os documentos.',
-    'As alterações aos termos avisam-se aqui, na app, e não por email.',
+    'Explicamos como te podes opor ao que fazemos por interesse legítimo, como a segurança ou o uso da foto da conta ' +
+    'Google.',
     'A página de entrada só fala com a Google quando tocas em «Continuar com o Google».',
     'Os Termos deixam de indicar a plataforma europeia de resolução de litígios em linha, que acabou.',
   ];
@@ -199,7 +204,9 @@
 
     h('11. Alterações a estes termos') +
     p('Podemos alterar estes termos. Alterações significativas são comunicadas na aplicação: da próxima vez ' +
-      'que a abrires, mostra-te a nova versão e pede-te que a aceites antes de continuares. Se não aceitares, ' +
+      'que a abrires, mostra-te a nova versão e pede-te que a aceites antes de continuares. Se já tinhas aceitado ' +
+      'uma versão anterior, tens o email confirmado e ainda não aceitaste a nova, mandamos-te também um email com o ' +
+      'que mudou. Se não aceitares, ' +
       'podes guardar uma cópia dos teus dados nesse mesmo ecrã e apagar a conta.') +
 
     h('12. Lei aplicável e resolução de litígios') +
@@ -276,9 +283,9 @@
       '<b>Segurança e prevenção de abusos</b> (limites de tentativas, registos de acesso) — interesse ' +
       'legítimo em manter o serviço a funcionar e protegido.',
       '<b>Cumprir obrigações legais</b> — quando alguma norma nos obrigar a conservar ou fornecer informação.',
-      '<b>Comunicações sobre o serviço</b> (confirmação de email, avisos de segurança e os ' +
-      'avisos dos movimentos planeados em atraso dos imóveis que geres, que podes desligar ' +
-      'nas Definições) — execução do contrato. Comunicações de marketing, se as houver, só com o teu consentimento.',
+      '<b>Comunicações sobre o serviço</b> (confirmação de email, avisos de segurança, as ' +
+      'alterações aos termos e a esta política e os avisos dos movimentos planeados em atraso dos imóveis que ' +
+      'geres; só estes últimos podes desligar, nas Definições) — execução do contrato. Comunicações de marketing, se as houver, só com o teu consentimento.',
       '<b>Mandar-te notificações para o telemóvel</b> na app para Android, só se disseres que as queres: o pedido da ' +
       'equipa para ver a tua conta num pedido de ajuda teu e outros avisos sobre a tua conta. Cada aviso leva só um ' +
       'título, uma frase curta e a ligação para a app, nunca dados dos teus imóveis, contratos ou inquilinos — ' +
@@ -529,7 +536,9 @@
       'sem pedir nova aceitação, também a «Última alteração». «Em vigor desde» muda quando a política muda de forma ' +
       'significativa (o que tratamos, para quê, com que fundamento, durante quanto tempo, a quem os comunicamos ou ' +
       'para onde os transferimos, quem é o responsável e como exerces os teus direitos), e então avisamos na ' +
-      'aplicação e pedimos-te que aceites a nova versão da próxima vez que a abrires. A «Última alteração» aparece ' +
+      'aplicação e pedimos-te que aceites a nova versão da próxima vez que a abrires; se já tinhas aceitado ' +
+      'uma versão anterior, tens o email confirmado e ainda não aceitaste a nova, mandamos-te também um email com o ' +
+      'que mudou. A «Última alteração» aparece ' +
       'quando o texto muda sem mudar nada disso, por exemplo para explicar melhor o que já fazemos, e vem com a ' +
       'data e o que mudou, sem pedir nova aceitação.');
 

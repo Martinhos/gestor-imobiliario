@@ -9383,7 +9383,8 @@ no back office.».
 
 A pessoa vê na lista dela o nome, o início e o fim, sem o motivo.
 
-O único email que a app manda sem ninguém ter pedido nada é o dos planeados
+A app manda dois emails sem ninguém ter pedido nada: o da versão nova dos
+Termos (mais abaixo) e o dos planeados
 em atraso (avisos-atraso.js:resumoDosAtrasos), no cron de hora a hora, a
 partir das 9h de Lisboa (avisos-atraso.js:horaDosAvisos), numa invocação que
 não é a da cópia: um número fixo de consultas, seja qual for o número de casas
@@ -9404,6 +9405,18 @@ ligação para os desligar. Um atraso conta como avisado (a tabela
 avisos_atraso) só quando o Resend aceitou o email. Desliga-se por conta, nas
 Definições (users.avisos_email), e quem tem os Planeados desligados não o
 recebe.
+
+Quando os Termos ou a Política sobem de versão, a app pede a aceitação a quem
+a abre, e quem ainda não a deu recebe um email (avisos-termos.js:avisarTermos;
+KAN-364). Só em produção, uma vez por versão, a quem aceitou uma versão mais
+antiga, tem o email confirmado e não está suspenso. Corre no mesmo cron, depois
+dos atrasos e só de manhã, das 9h às 13h de Lisboa (avisos-termos.js:horaDosTermos):
+até 20 emails por hora entre os dois e 50 dos Termos em 24 horas
+(avisos-termos.js:MAX_TERMOS_POR_DIA), que o Resend grátis dá 100 por dia e
+também leva as confirmações. A carta (correio.js:cartaTermos) não tem texto
+legal próprio: o que mudou é a lista do ecrã da aceitação (web/legal.js, MUDA), e
+a data é a da versão. Não se desliga nas Definições, porque é um aviso do
+serviço, e a Política di-lo no ponto 4.
 
 O back office tem um endereço só dele: equipa.rendorium.com, e no dev
 equipa-dev.rendorium.com (worker/src/equipa.js:portaDaEquipa). O /equipa da
