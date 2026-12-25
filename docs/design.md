@@ -7576,7 +7576,7 @@ privado tem o nome, «Privado», os membros e, nos de imóveis, «Partilhar»
 (definicoes.js:cartaoDoGrupo). O partilhado tem o selo
 «Partilhado · teu» ou «de <dono>», os imóveis e as pessoas; só ao dono, os
 pedidos para entrar, com Aceitar e Recusar, e a ligação de convite, com
-Copiar, Rodar e Desativar; e os membros
+Copiar, Alterar e Desativar; e os membros
 (web/cloud/grupos.js:cartaoDoGrupoPartilhado).
 
 O cartão inteiro é um botão: um toque abre o grupo (o privado na edição,

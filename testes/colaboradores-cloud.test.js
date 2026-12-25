@@ -454,7 +454,7 @@ describe('a página Segurança', () => {
     }
     const donos = app.vOwners();
     for (const t of ['A minha ligação de partilha', 'Pedidos de partilha', 'Ana quer partilhar T2 Porto contigo',
-      'Ligar a outro utilizador', 'Ainda não tens ligações.', 'Pedidos chegados por aqui', 'CW.ligacaoRodar()', 'O teu id', 'CW.copyId()']) {
+      'Ligar a outro utilizador', 'Ainda não tens ligações.', 'Pedidos chegados por aqui', 'CW.ligacaoRodar()">Alterar<', 'O teu id', 'CW.copyId()']) {
       assert.ok(donos.includes(t), 'os Proprietários têm: ' + t);
       assert.ok(!h.includes(t), 'a Segurança não tem: ' + t);
     }

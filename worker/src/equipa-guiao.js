@@ -2940,7 +2940,7 @@ var ACOES_RASTO = {
   'CW.sharesModal': 'Casas partilhadas', 'CW.shareResponder': 'Responder à proposta de divisão',
   'CW.answerProposal': 'Responder à proposta de divisão', 'CW.proposeShares': 'Propor nova divisão',
   'CW.shareProporAbrir': 'Propor nova divisão', 'CW.shareProporFechar': 'Não propor',
-  'CW.ligacaoCopiar': 'Copiar', 'CW.ligacaoRodar': 'Rodar', 'CW.ligacaoDesativar': 'Desativar', 'CW.ligacaoCriar': 'Criar ligação',
+  'CW.ligacaoCopiar': 'Copiar', 'CW.ligacaoRodar': 'Alterar', 'CW.ligacaoDesativar': 'Desativar', 'CW.ligacaoCriar': 'Criar ligação',
   'CW.pedidoAceitar': 'Aceitar', 'CW.pedidoRecusar': 'Recusar', 'CW.pedidoCancelar': 'Cancelar pedido',
   'CW.cargoModal': 'Editar o cargo', 'CW.cargoExemplo': 'Escolher um cargo de exemplo', 'CW.cargoPermissoes': 'Permissões',
   'CW.apagarCargo': 'Apagar o cargo', 'CW.conviteModal': 'Convidar', 'CW.conviteCargo': 'Escolher o cargo do convite',
@@ -2952,7 +2952,7 @@ var ACOES_RASTO = {
   'CW.grupoRemoverImovel': 'Remover o imóvel do grupo', 'CW.grupoRemoverMembro': 'Remover do grupo', 'CW.grupoSair': 'Sair do grupo',
   'CW.grupoRenomear': 'Mudar o nome do grupo', 'CW.grupoApagar': 'Apagar o grupo', 'CW.casasDoGrupoCom': 'Casas partilhadas',
   'CW.grupoAceitarPedido': 'Aceitar', 'CW.grupoRecusarPedido': 'Recusar', 'CW.grupoCancelarPedido': 'Cancelar pedido',
-  'CW.grupoLigacaoCopiar': 'Copiar', 'CW.grupoLigacaoRodar': 'Rodar', 'CW.grupoLigacaoDesativar': 'Desativar',
+  'CW.grupoLigacaoCopiar': 'Copiar', 'CW.grupoLigacaoRodar': 'Alterar', 'CW.grupoLigacaoDesativar': 'Desativar',
   'CW.grupoLigacaoCriar': 'Criar ligação',
 };
 // os elementos que respondem ao toque sem data-click, pela classe ou pelo id

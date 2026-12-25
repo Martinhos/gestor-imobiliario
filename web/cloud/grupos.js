@@ -13,7 +13,7 @@
    cada membro põe no grupo imóveis seus; o dono cria a ligação multi-uso
    (7 dias) por onde os outros PEDEM para entrar — só entram quando o dono
    aceita (st.sharedGroupRequests: incoming, os que me chegam como dono;
-   outgoing, os que fiz) — e pode remover, rodar ou desativar. Depois de cada
+   outgoing, os que fiz) — e pode remover, alterar ou desativar. Depois de cada
    ação: pullNow(true) e render() — e a janela do grupo, se está aberta,
    repinta-se (repintarGrupo). Os cartões e as janelas escondem o que o
    servidor recusaria: «Apagar grupo», «Remover», a ligação, «Aceitar» e
@@ -263,7 +263,7 @@ CW.grupoCancelarPedido = function (gid) {
    dono); os imóveis com o dono de cada um e «Tirar» a quem pode (o dono do
    grupo, o dono do imóvel); «Adicionar os meus imóveis…» (ou a saída para criar o
    primeiro); e, só para o dono, a ligação de convite — criar, ou copiar,
-   rodar e desativar, com «expira a <data> · usada N vezes». O que o servidor
+   alterar e desativar, com «expira a <data> · usada N vezes». O que o servidor
    recusaria não se escreve.
    Recebe: g — o grupo (de grupoPartilhado).
    Devolve: o HTML do corpo (texto). */
@@ -324,10 +324,10 @@ function corpoDoGrupo(g) {
         ? '<div class="small">Ativa' + (expira ? ' · expira a ' + esc(expira) : '') + ' · ' + (usos ? 'usada ' + usos + (usos === 1 ? ' vez' : ' vezes') : 'ainda por usar') + '</div>' +
           '<div class="toolbar u-mt-9px">' +
           '<button class="btn primary sm" data-toca="nada" data-click="CW.grupoLigacaoCopiar(\'' + gid + '\')">Copiar ligação</button>' +
-          '<button class="btn sm" data-toca="dados" data-click="CW.grupoLigacaoRodar(\'' + gid + '\')">Rodar</button>' +
+          '<button class="btn sm" data-toca="dados" data-click="CW.grupoLigacaoRodar(\'' + gid + '\')">Alterar</button>' +
           '<button class="btn sm danger" data-toca="dados" data-click="CW.grupoLigacaoDesativar(\'' + gid + '\')">Desativar</button></div>'
         : '<div class="toolbar"><button class="btn primary sm" data-toca="dados" data-click="CW.grupoLigacaoCriar(\'' + gid + '\')">' + ic('plus', 14) + ' Criar ligação</button></div>') +
-      '<div class="hint u-mt-8px">Quem a abrir pede para entrar, e só entra quando aceitares — os pedidos aparecem em cima. Vale 7 dias e serve para várias pessoas; podes rodá-la ou desativá-la quando quiseres.</div>' +
+      '<div class="hint u-mt-8px">Quem a abrir pede para entrar, e só entra quando aceitares — os pedidos aparecem em cima. Vale 7 dias e serve para várias pessoas; podes alterá-la ou desativá-la quando quiseres.</div>' +
       '<div class="hint u-mt-6px">' + FRASE_QUEM_CONVIDAR + '</div></div>';
   }
   return '<div class="form">' + intro + pedidosHtml +
@@ -543,7 +543,7 @@ function ligacaoDoGrupoNova(id, msg) {
       toast(msg);
       ligacaoModal('Ligação do grupo', r.url || '',
         'Vale 7 dias e serve para várias pessoas. Quem a abrir entra (ou cria conta) e pede para entrar no grupo <b>«' + esc(nome) +
-        '»</b>; quando aceitares, passa a ver e a gerir os imóveis dele. Podes rodá-la ou desativá-la quando quiseres. ' + FRASE_QUEM_CONVIDAR);
+        '»</b>; quando aceitares, passa a ver e a gerir os imóveis dele. Podes alterá-la ou desativá-la quando quiseres. ' + FRASE_QUEM_CONVIDAR);
       return aposAcaoNoGrupo(id);
     })
     .catch(function (e) { toast(e.message, { ms: 6000 }); });
@@ -554,11 +554,11 @@ function ligacaoDoGrupoNova(id, msg) {
 // Devolve: nada — mostra a ligação e sincroniza.
 CW.grupoLigacaoCriar = function (id) { ligacaoDoGrupoNova(id, 'Ligação do grupo criada — copia-a e envia.'); };
 
-// «Rodar»: a antiga deixa de funcionar e nasce outra; quem já entrou fica.
+// «Alterar»: a antiga deixa de funcionar e nasce outra; quem já entrou fica.
 // Recebe: id — o id do grupo.
 // Devolve: nada — pede confirmação; depois mostra a ligação nova e sincroniza.
 CW.grupoLigacaoRodar = function (id) {
-  confirmModal('Rodar a ligação', 'A ligação antiga deixa de funcionar e nasce uma nova, com mais 7 dias. Quem já entrou fica no grupo.', function () {
+  confirmModal('Alterar a ligação', 'A ligação antiga deixa de funcionar e nasce uma nova, com mais 7 dias. Quem já entrou fica no grupo.', function () {
     ligacaoDoGrupoNova(id, 'Ligação nova — a antiga já não funciona.');
   });
 };
@@ -580,7 +580,7 @@ CW.grupoLigacaoDesativar = function (id) {
 // Devolve: nada — copia e avisa.
 CW.grupoLigacaoCopiar = function (id) {
   var url = ligacaoDoGrupoGuardada(id);
-  if (!url) return toast('A ligação só se mostra quando é criada. Roda-a para teres uma nova neste aparelho.', { ms: 6000 });
+  if (!url) return toast('A ligação só se mostra quando é criada. Altera-a para teres uma nova neste aparelho.', { ms: 6000 });
   CW.copiar(url);
 };
 
@@ -737,7 +737,7 @@ function partilharGrupoDeUmaVez(id, nome, minhas, fora, nomesFora) {
   _aPartilhar[id] = true;
   closeAllModals();   // a janela do grupo privado, se estava aberta: o Guardar dela escrevia por cima das marcas
   var hint = 'Vale 7 dias e serve para várias pessoas. Quem a abrir entra (ou cria conta) e pede para entrar no grupo <b>«' + esc(nome) +
-    '»</b>; quando aceitares, passa a ver e a gerir os imóveis dele. Podes rodá-la ou desativá-la quando quiseres, na janela do grupo. ' + FRASE_QUEM_CONVIDAR;
+    '»</b>; quando aceitares, passa a ver e a gerir os imóveis dele. Podes alterá-la ou desativá-la quando quiseres, na janela do grupo. ' + FRASE_QUEM_CONVIDAR;
   var L = openModal('Ligação do grupo',
     '<div class="form" aria-busy="true"><input id="cw_lig_url" class="u-ff-monospace u-fs-12p5px u-c-v-muted" readonly value="A criar a ligação…" aria-label="Ligação do grupo">' +
     '<div class="hint">A partilhar o grupo <b>«' + esc(nome) + '»</b> e a criar a ligação para enviares. Demora só um instante.</div></div>',
@@ -856,7 +856,7 @@ function diaEMes(ms) {
    o nome e o selo «Partilhado · teu» (ou «de <dono>»), os imóveis e quantas
    pessoas; só para o dono, os pedidos para entrar (quem quer entrar, o que
    aceitar quer dizer, «Aceitar» e «Recusar») e a ligação de convite —
-   «expira a <dd/mm> · usada N vezes» com «Copiar», «Rodar» e «Desativar» (com
+   «expira a <dd/mm> · usada N vezes» com «Copiar», «Alterar» e «Desativar» (com
    o texto vermelho, grp-perigo: desliga a ligação de quem a tem), ou «Criar
    ligação»; e os membros, com o dono marcado e eu com «(eu)». Com um pedido
    por responder, o cartão leva o contorno cobalto
@@ -890,7 +890,7 @@ function cartaoDoGrupoPartilhado(g) {
       '<p class="small">' + (ativa ? (expira ? 'expira a ' + expira + ' · ' : '') + (usos ? 'usada ' + usos + (usos === 1 ? ' vez' : ' vezes') : 'ainda por usar') : 'Sem ligação ativa — cria uma para convidares') + '</p></div>' +
       '<div class="grp-acoes" data-sel-inerte>' + (ativa
         ? '<button type="button" class="btn sm" data-toca="nada" data-click="' + sem + 'CW.grupoLigacaoCopiar(\'' + gid + '\')">Copiar</button>' +
-          '<button type="button" class="btn sm" data-toca="dados" data-click="' + sem + 'CW.grupoLigacaoRodar(\'' + gid + '\')">Rodar</button>' +
+          '<button type="button" class="btn sm" data-toca="dados" data-click="' + sem + 'CW.grupoLigacaoRodar(\'' + gid + '\')">Alterar</button>' +
           '<button type="button" class="btn sm grp-perigo" data-toca="dados" data-click="' + sem + 'CW.grupoLigacaoDesativar(\'' + gid + '\')">Desativar</button>'
         : '<button type="button" class="btn sm primary" data-toca="dados" data-click="' + sem + 'CW.grupoLigacaoCriar(\'' + gid + '\')">' + ic('plus', 16) + ' Criar ligação</button>') + '</div></div>';
   }

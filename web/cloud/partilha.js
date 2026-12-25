@@ -199,7 +199,7 @@ function connCard(c) {
 
 /* O cartão «A minha ligação de partilha» (o canvas M-Partilha): o título
    com o selo «Ativa», o que a ligação faz, quantos pedidos chegaram por ali,
-   e copiar, rodar e desativar; sem ligação, o botão de a criar. O URL só se
+   e copiar, alterar e desativar; sem ligação, o botão de a criar. O URL só se
    vê na criação — o «Copiar» lê o que ficou no aparelho. Desativar não
    apaga nada que se perca (cria-se outra quando se quiser), por isso é um
    botão como os outros, e não o vermelho do que destrói.
@@ -214,13 +214,13 @@ function ligacaoCard() {
     '<div class="pt-ligacao-cab"><h3 id="ptLigacao">A minha ligação de partilha</h3>' +
       (ativa ? '<span class="badge in">Ativa</span>' : '<span class="badge grey">Sem ligação</span>') + '</div>' +
     '<p class="small">Quem a abre pede para partilhar contigo as casas que escolher, e passas a vê-las e a geri-las. Aceitas ou recusas cada pedido. ' +
-      'Não tem prazo: podes rodá-la ou desativá-la quando quiseres.</p>' +
+      'Não tem prazo: podes alterá-la ou desativá-la quando quiseres.</p>' +
     '<p class="small">' + FRASE_QUEM_CONVIDAR + '</p>' +
     (ativa
       ? '<p class="small num">Pedidos chegados por aqui: <b>' + usos + '</b></p>' +
         '<div class="pt-botoes">' +
         '<button class="btn sm" data-toca="nada" data-click="CW.ligacaoCopiar()">Copiar</button>' +
-        '<button class="btn sm" data-toca="dados" data-click="CW.ligacaoRodar()">Rodar</button>' +
+        '<button class="btn sm" data-toca="dados" data-click="CW.ligacaoRodar()">Alterar</button>' +
         '<button class="btn sm" data-toca="dados" data-click="CW.ligacaoDesativar()">Desativar</button></div>'
       : '<div class="pt-botoes"><button class="btn primary sm" data-toca="dados" data-click="CW.ligacaoCriar()">' + ic('key', 15) + ' Criar ligação</button></div>') +
     '</section>';

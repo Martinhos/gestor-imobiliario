@@ -461,7 +461,7 @@ function ligacaoNova(msg) {
       guardarLigacao(r.url || '');
       toast(msg);
       ligacaoModal('A minha ligação de partilha', r.url || '',
-        'Quem a abrir escolhe que imóveis partilha contigo; tu aceitas ou recusas cada pedido. Não tem prazo — podes rodá-la ou desativá-la quando quiseres.');
+        'Quem a abrir escolhe que imóveis partilha contigo; tu aceitas ou recusas cada pedido. Não tem prazo — podes alterá-la ou desativá-la quando quiseres.');
       return pullNow(true);
     })
     .then(function () { render(); })
@@ -472,11 +472,11 @@ function ligacaoNova(msg) {
 // Devolve: nada — mostra a ligação e sincroniza.
 CW.ligacaoCriar = function () { ligacaoNova('Ligação de partilha criada — copia-a e envia.'); };
 
-// Roda a ligação: a antiga deixa de funcionar e nasce outra. Quem já pediu
+// O «Alterar» da ligação: a antiga deixa de funcionar e nasce outra. Quem já pediu
 // continua à espera da resposta.
 // Devolve: nada — pede confirmação; depois mostra a ligação nova e sincroniza.
 CW.ligacaoRodar = function () {
-  confirmModal('Rodar a ligação', 'A ligação antiga deixa de funcionar e nasce uma nova. Quem já pediu continua à espera da tua resposta.', function () {
+  confirmModal('Alterar a ligação', 'A ligação antiga deixa de funcionar e nasce uma nova. Quem já pediu continua à espera da tua resposta.', function () {
     ligacaoNova('Ligação nova — a antiga já não funciona.');
   });
 };
@@ -503,7 +503,7 @@ CW.ligacaoDesativar = function () {
 CW.ligacaoCopiar = function () {
   var url = '';
   try { url = localStorage.getItem(chaveDaLigacao()) || ''; } catch (e) {}
-  if (!url) return toast('A ligação só se mostra quando é criada. Roda-a para teres uma nova neste aparelho.', { ms: 6000 });
+  if (!url) return toast('A ligação só se mostra quando é criada. Altera-a para teres uma nova neste aparelho.', { ms: 6000 });
   CW.copiar(url);
 };
 
