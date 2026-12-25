@@ -28,7 +28,7 @@
 (typeof window !== 'undefined' ? window : globalThis).LEGAL = (function () {
   'use strict';
 
-  var VERSION = '2026-12-19';
+  var VERSION = '2026-12-25';
   var OPERADOR = 'Martinho Fé Santos';
   var MORADA = '';                       // apartado, escritório virtual ou sede
   var NIF = '';                          // obrigatório quando houver cobrança
@@ -49,7 +49,7 @@
      pontos 29 a 31). Sobe com cada mudança do texto que não mexe na VERSION, e
      o testes/legal-privacidade-datas.test.js não deixa o texto mudar sem uma
      das duas datas subir (KAN-340: a de 07/12/2026 mudou o texto e não a data). */
-  var ALTERADA = '2026-12-19';
+  var ALTERADA = '2026-12-25';
   var DATA_ALTERADA = ALTERADA.slice(8, 10) + '/' + ALTERADA.slice(5, 7) + '/' + ALTERADA.slice(0, 4);
   // o que mudou nessa data, numa frase, logo a seguir à data
   var O_QUE_MUDOU = 'Dizemos durante quanto tempo ficam os registos de segurança e as cópias de segurança, que os pedidos ' +
@@ -59,12 +59,18 @@
   /* O que mudou nesta VERSION, numa lista curta: o ecrã que pede a aceitação
      da versão nova mostra-a (cloud/ajuda.js:showTermsGate), para a pessoa
      saber o que aceita sem reler os dois documentos (WP260 rev.01, pontos 29
-     a 31). Troca-se quando a VERSION sobe. A desta (19/12/2026, KAN-338): a
-     conservação mudou (os registos de segurança, as cópias de segurança e os
-     pedidos de ajuda ao apagar a conta), e por isso pede nova aceitação. */
+     a 31). Troca-se quando a VERSION sobe. A desta (25/12/2026, KAN-565): a
+     foto de perfil é um dado novo, e a da conta Google entra sozinha. As
+     linhas da versão de 19/12/2026 (KAN-338: a conservação mudou) ficam,
+     porque essa versão nunca chegou à produção: quem lá está aceita as duas
+     mudanças de uma vez. */
   var MUDA = [
     'Os registos de segurança apagam-se 90 dias depois da última tentativa ou da última vez que a equipa tratou o ' +
     'registo, e dizemos quanto tempo ficam as cópias de segurança: até 12 meses.',
+    'Podes ter uma foto de perfil. Se entras com a conta Google, usamos a foto dela, que trocas ou removes em ' +
+    '«O meu perfil».',
+    'A foto só a vê quem tem uma partilha aceite contigo, e nunca quem só tem um convite, um pedido ou uma ligação ' +
+    'por aceitar.',
     'Apagar a conta leva também os pedidos de ajuda que nos escreveste e as nossas respostas.',
     'Dizemos o que leva a cópia dos teus dados, e como descarregas as fotos e os documentos.',
     'As alterações aos termos avisam-se aqui, na app, e não por email.',
@@ -155,6 +161,8 @@
       'dás-lhe acesso a <b>tudo o que essa casa contém</b>: contratos, movimentos, documentos e fichas de ' +
       'pessoas associadas. Cada utilizador continua dono das casas que criou; a divisão de quotas entre ' +
       'comproprietários só muda com a confirmação de todos.') +
+    p('Quem tem uma partilha aceite contigo vê também o teu nome e, se a tiveres, a tua foto de perfil. A foto tem ' +
+      'de ser tua, ou uma que tenhas direito de usar.') +
     p('A partilha é uma decisão tua e da tua responsabilidade, incluindo quanto aos dados de terceiros ' +
       'que essa casa contenha.') +
 
@@ -230,6 +238,9 @@
       '<b>Perfil:</b> os dados que optares por preencher — telemóvel, NIF, cartão de cidadão e validade, ' +
       'data de nascimento, estado civil, nacionalidade e morada fiscal. Servem para te identificar como ' +
       'senhorio nos contratos que a app gera.',
+      '<b>Foto de perfil</b>, se a tiveres: a que adicionares em «O meu perfil» ou, se entrares com o Google e não ' +
+      'tiveres escolhido outra, a da tua conta Google. Guardamos uma imagem pequena. A que adicionas é cortada e ' +
+      'reduzida no teu aparelho antes de subir, o que lhe tira a localização e os outros dados que a câmara lá deixa.',
       '<b>Dados da tua atividade:</b> imóveis, contratos, movimentos, créditos, documentos e notas.',
       '<b>Dados técnicos:</b> endereço IP e registos de acesso, usados para segurança e para travar abusos, e, nas ' +
       'calculadoras usadas por assistentes, os valores que a calculadora precisa, usados só para a conta e não ' +
@@ -252,6 +263,11 @@
     ul([
       '<b>Prestar o serviço</b> (criar a conta, guardar e sincronizar os teus dados, partilhar casas com ' +
       'quem indicares) — execução do contrato entre nós.',
+      '<b>Mostrar a tua foto de perfil</b> a ti e a quem tem uma partilha aceite contigo (ponto 5), para saberem quem é ' +
+      'quem. A que adicionas: execução do contrato, a teu pedido. A da tua conta Google, que entra sozinha: o ' +
+      'interesse legítimo de quem partilha casas se reconhecer (artigo 6.º, n.º 1, alínea f), do ' +
+      'Regulamento Geral sobre a Proteção de Dados). Não a usamos para mais nada, nem para reconhecimento facial. ' +
+      'Podes trocá-la ou removê-la quando quiseres em <b>O meu perfil</b>, e a da Google não volta depois de a removeres.',
       '<b>Ler a FINE ou o contrato de um crédito</b>, só quando o pedes no formulário da hipoteca: o PDF ' +
       'é passado a texto e lido por um modelo de inteligência artificial do Workers AI, da Cloudflare, ' +
       'para propor os valores da hipoteca, que confirmas antes de guardar. Nem o texto nem a resposta ficam ' +
@@ -308,12 +324,19 @@
     p('Fora desta lista fica a <b>Google Ireland Ltd.</b>, como responsável pelo tratamento que faz: apenas se ' +
       'optares por entrar com a conta Google. Só quando tocas em «Continuar com o Google» é que a página fala com a ' +
       'Google, que trata essa entrada segundo a política de privacidade dela e nos devolve o identificador da tua ' +
-      'conta Google, o teu email e o teu nome.') +
+      'conta Google, o teu email e o teu nome. Se a tua conta Google tiver foto, devolve-nos também o endereço dela, e é ' +
+      'o nosso servidor que a vai buscar e guarda uma cópia, a cada entrada: nem o teu aparelho nem o de quem a vê ' +
+      'pedem essa foto à Google.') +
     p('Os outros utilizadores só veem o que <b>tu</b> decidires partilhar: quem é comproprietário de um ' +
       'imóvel teu vê os dados desse imóvel e o teu perfil. Num imóvel que outra pessoa partilhou contigo, ' +
       'ela vê o teu nome, e o teu perfil só depois de o aceitares: confirmar uma divisão das quotas, entrar ' +
       'por um pedido ou por um grupo, ou aceitar uma transferência. Colaboradores veem só o que o cargo permite. ' +
       'Um convite ainda não aceite não dá acesso a nada.') +
+    p('A tua <b>foto de perfil</b> só a vê quem tem uma partilha aceite contigo: quem tem contigo uma ligação que os ' +
+      'dois aceitaram, os membros dos grupos partilhados em que estás e, nas colaborações, quem te deu o cargo ou quem ' +
+      'o recebeu de ti. Com um convite, um pedido ou uma ligação por aceitar, a foto não aparece. Quando a partilha acaba, a foto deixa de aparecer a essa ' +
+      'pessoa. E não aparece a ninguém antes de aceitares a versão destes documentos que fala dela (25/12/2026). A ' +
+      'nossa equipa não a vê quando a autorizas a ver a tua conta.') +
     p('Sem a tua autorização, a nossa equipa vê só o que precisa para gerir a tua conta e responder aos teus ' +
       'pedidos: o nome, o email, quando criaste a conta, se aceitaste os termos e como entras; os pedidos que nos ' +
       'escreveste e os erros que a app nos comunicou; as ligações a outras pessoas (o nome e o email delas) e as ' +
@@ -361,6 +384,8 @@
       '<b>90 dias</b> depois da última tentativa ou da última vez que a equipa tratou o registo. Os contadores das ' +
       'tentativas apagam-se até uma hora depois de acabar ' +
       'a janela de cada limite.',
+      'A foto de perfil apaga-se logo que a trocas, que a removes ou que apagas a conta. As cópias de segurança não ' +
+      'levam a imagem.',
       'O rasto de utilização apaga-se ao fim de <b>90 dias</b>, logo que o recusares e logo que apagares a ' +
       'conta. As cópias de segurança não o levam.',
       'Os pedidos da equipa para ver a tua conta, a tua resposta e a lista de quem a viu ficam <b>um ano</b> ' +
@@ -384,13 +409,15 @@
       'Na prática, a aplicação já te dá dois destes diretamente: em <b>Definições → Importar e cópias</b> ' +
       'guardas num ficheiro os imóveis, os contratos, as pessoas, os movimentos e as definições, e as fotos e os ' +
       'documentos que adicionaste descarregam-se um a um, no «Descarregar» de cada um; e apagas a conta em ' +
-      '<b>Definições → Segurança</b>. A autorização ' +
+      '<b>Definições → Segurança</b>. A foto de perfil não vai nesse ficheiro: está em <b>O meu perfil</b>, onde a ' +
+      'trocas ou removes. A autorização ' +
       'à equipa para ver a tua conta está no pedido em que a deste, em <b>Ajuda e sugestões</b>, onde a removes ' +
       'quando quiseres, e quem a viu está na mesma página.') +
     p('<b>Direito de oposição.</b> Podes opor-te a qualquer momento, por motivos relacionados com a tua situação ' +
       'particular, ao que fazemos com base no interesse legítimo (ponto 4): a segurança e a prevenção de abusos, a ' +
       'vista dos dados que outra pessoa partilhou contigo quando respondemos a um pedido teu e o registo de quem ' +
-      'viu a tua conta. Escreve para ' + EMAIL + ', e deixamos de o fazer, a não ser que haja razões imperiosas e ' +
+      'viu a tua conta. À foto da tua conta Google opões-te ao removê-la em <b>O meu perfil</b>, sem dizeres porquê. ' +
+      'Para o resto, escreve para ' + EMAIL + ', e deixamos de o fazer, a não ser que haja razões imperiosas e ' +
       'legítimas que prevaleçam sobre os teus interesses, direitos e liberdades, ou que seja preciso para ' +
       'declarar, exercer ou defender um direito num processo judicial.') +
     p('Para os restantes, escreve para ' + EMAIL + '. Se entenderes que os teus dados não estão a ser ' +

@@ -381,6 +381,13 @@ ausente, e as casas de antes não diferem do retrato (o anterior1951). Mas quem 
 desliga grava false. O servidor funde a ficha de um colaborador só com as chaves
 que chegam (permissoes.js:fundirCasa), e uma chave apagada voltava ligada.
 
+## O no-store do index.js ganha ao Cache-Control da rota
+O worker/src/index.js escreve «Cache-Control: no-store» em todas as respostas de
+/api/*, por cima do que a rota disser. Um <img src="/api/…"> voltava a descarregar
+a imagem a cada pintura. A foto de perfil pede-se uma vez por versão, com o fetch,
+e fica em memória como blob: (utilizadores.js:CW.fotoDaConta). Quando a conta sai
+de CW.state.fotos, a imagem sai da memória e do ecrã (utilizadores.js:CW.arrumarFotos).
+
 ## Um campo removido só sai com base
 A fusão tira um campo que a base tinha e que não chega (nucleo.js:baseParcial
 manda-o com o valor antigo). Um envio sem base nunca remove. E quem

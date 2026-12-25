@@ -31,6 +31,7 @@ import { rotasSync } from './rotas/sync.js';
 import { rotasTickets } from './rotas/tickets.js';
 import { rotasAutorizacao } from './rotas/autorizacao.js';
 import { rotasPush } from './rotas/push.js';
+import { rotasFoto } from './rotas/foto.js';
 import { rotasQa } from './rotas/qa.js';
 import { rotasModelos } from './rotas/modelos.js';
 import { rotasRasto } from './rotas/rasto.js';
@@ -54,6 +55,7 @@ const COM_SESSAO = [
   rotasTickets,
   rotasAutorizacao,
   rotasPush,
+  rotasFoto,
   rotasQa,
   rotasModelos,
   rotasRasto,
@@ -113,7 +115,8 @@ async function portaoDoEmail(c) {
    autorização), proteger a conta (terminar as outras sessões, mudar a
    palavra-passe), reenviar a confirmação do email, retirar os consentimentos
    (o rasto, as notificações no telemóvel: retirar um consentimento não
-   depende de aceitar nada, RGPD, artigo 7.º, n.º 3) e, no dev, trocar de
+   depende de aceitar nada, RGPD, artigo 7.º, n.º 3), remover a sua foto de
+   perfil (a da Google pode ter entrado antes de aceitar) e, no dev, trocar de
    conta de teste. Sair é
    do rotasAuth, antes da sessão. Ler (GET e HEAD) passa sempre: é o que deixa
    a app mostrar o ecrã dos termos e guardar a cópia dos dados antes de
@@ -130,6 +133,7 @@ const PASSA_SEM_TERMOS = new Set([
   'POST /api/me/confirmar/reenviar',
   'POST /api/rasto/escolha',
   'DELETE /api/push/aparelho',
+  'DELETE /api/me/foto',
 ]);
 const PASSA_SEM_TERMOS_PREFIXO = ['/api/teste/', '/api/conta/autorizacao-equipa/'];
 

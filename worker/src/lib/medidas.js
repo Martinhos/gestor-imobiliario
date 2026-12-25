@@ -21,7 +21,7 @@
    tal e qual para o índice do Analytics Engine, uma série nova por convite. */
 const POSICAO_DO_ID = {
   houses: 0, files: 0, roles: 0, 'collab-invites': 0, collaborators: 0, connections: 0,
-  'share-requests': 0, convite: 0, ligar: 0, records: 1, 'user-records': 1,
+  'share-requests': 0, convite: 0, ligar: 0, foto: 0, records: 1, 'user-records': 1,
 };
 // os que levam um token no lugar do id (as ligações que se entregam às pessoas)
 const COM_TOKEN = new Set(['convite', 'ligar']);

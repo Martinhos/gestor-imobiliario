@@ -18,14 +18,15 @@ vSettings = function () {
   return _vSettings();
 };
 
-/* O cartão do perfil, no topo da raiz das Definições: o nome, e se o NIF já
+/* O cartão do perfil, no topo da raiz das Definições: a foto de perfil (ou o
+   ícone), o nome, e se o NIF já
    está preenchido — é o que os contratos levam do senhorio.
    Devolve: o HTML do cartão (texto). */
 function cartaoDoPerfil() {
   var meP = CW.user && (db.owners || []).find(function (o) { return o.id === CW.user.id; });
   var psub = meP && meP.nif ? esc(meP.name) + ' · NIF preenchido' : 'Nome, NIF e contactos para os contratos';
   return '<div class="card tap u-d-flex u-ai-center u-g-13px" data-toca="camada" data-click="CW.editProfile()">' +
-    '<span class="avatar">' + ic('crown', 18) + '</span>' +
+    '<span class="avatar">' + ic('crown', 18) + avatarFoto(CW.user && CW.user.id) + '</span>' +
     '<span class="u-fx-1 u-minw-0"><b class="u-d-block">O meu perfil</b><span class="small">' + psub + '</span></span>' +
     '<span class="u-c-v-muted u-tf-rotate-180deg">' + ic('chev', 18) + '</span></div>';
 }
@@ -157,7 +158,8 @@ function botoesConvite(c) {
 }
 
 /* Uma ligação a outro utilizador, como linha do cartão da partilha entre
-   contas (comproprietariosCorpo; o canvas M-Partilha): o avatar com as iniciais, o nome, o que se passa e
+   contas (comproprietariosCorpo; o canvas M-Partilha): o avatar com as iniciais
+   (e a foto, só com a ligação aceite), o nome, o que se passa e
    os botões certos para o estado dela — convite recebido (aceitar/recusar),
    convite enviado (cancelar, que só retira o convite) ou ligação ativa, com a
    contagem de casas partilhadas em cada sentido, «Casas partilhadas» (o
@@ -186,7 +188,7 @@ function connCard(c) {
     ]);
   }
   return '<div class="pt-linha' + (c.status === 'pending' && c.incoming ? ' pt-convite' : '') + '">' +
-    '<span class="avatar pt-av" aria-hidden="true">' + esc(initials(nome)) + '</span>' +
+    '<span class="avatar pt-av" aria-hidden="true">' + avatarDentro(nome, c.status === 'accepted' ? c.peer.id : '') + '</span>' +
     '<span class="pt-txt"><b class="u-d-block">' + titulo + '</b>' +
       '<span class="small num">' + sub + '</span>' +
       '<span class="small pt-id">id ' + esc(c.peer.id) + '</span></span>' +

@@ -22,7 +22,7 @@ var ultimaAtividade = Date.now();
 // O CW.state de quem ainda não recebeu nenhum estado: as listas todas com forma, vazias.
 // Devolve: um objeto novo com a forma do estado.
 function estadoVazio() {
-  return { connections: [], roles: [], collaborators: [], invites: [], people: [], sharedGroups: [], shareLink: null, shareRequests: { incoming: [], outgoing: [] },
+  return { connections: [], roles: [], collaborators: [], invites: [], people: [], fotos: {}, sharedGroups: [], shareLink: null, shareRequests: { incoming: [], outgoing: [] },
     sharedGroupRequests: { incoming: [], outgoing: [] } };
 }
 
@@ -497,12 +497,13 @@ function versaoMinimaAoVoltar(espacar) {
    roda a sessão (sessaoRodada). Cada pedido diz a versão da app no X-Versao
    (versaoDestaApp): o servidor recusa com 426 a escrita de uma versão abaixo
    da mínima (worker/src/rotas/estado.js), e a app tranca como no arranque
-   (trancarPelaVersao). Serializa 'data' em JSON, tem tempo-limite
+   (trancarPelaVersao). Serializa 'data' em JSON (um Blob, como a foto de
+   perfil, vai tal e qual), tem tempo-limite
    (TEMPO_API), e com a app trancada recusa o que escreve. Um 401 de sessão
    encerra a sessão local (sessaoCaiu). Resposta não-ok rejeita com um Error
    cuja mensagem vem do servidor e com .status preenchido.
    Recebe: method — o verbo HTTP ('GET', 'POST', …); path — o caminho do pedido
-   (ex.: '/api/state'); data (opcional) — corpo do pedido, serializado em JSON;
+   (ex.: '/api/state'); data (opcional) — corpo do pedido, serializado em JSON, ou um Blob;
    opcoes (opcional) — {headers: cabeçalhos a juntar; comSelo: true na leitura
    do estado, que devolve o selo (ETag) e o resumo da resposta e aceita um 304}.
    Devolve: Promise com o JSON da resposta ({} se o corpo não for JSON) — com
@@ -525,7 +526,10 @@ function api(method, path, data, opcoes) {
   var extra = opcoes.headers || {};
   Object.keys(extra).forEach(function (k) { opts.headers[k] = extra[k]; });
   if (opcoes.comSelo) opts.cache = 'no-store';   // quem decide é o selo, não a cache HTTP do browser
-  if (data !== undefined) {
+  if (typeof Blob === 'function' && data instanceof Blob) {
+    opts.headers['Content-Type'] = data.type || 'application/octet-stream';
+    opts.body = data;
+  } else if (data !== undefined) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(data);
   }
@@ -688,6 +692,7 @@ function encerrarSessao(o) {
   CW.tickets = null; CW._ticketsFalhou = false;
   CW._rasto = [];
   CW.state = estadoVazio(); CW.cargos = {}; CW.pessoas = {}; CW._pulled = 0;
+  if (typeof CW.arrumarFotos === 'function') CW.arrumarFotos();   // as fotos de perfil eram desta conta
   seloAplicado = ''; resumoAplicado = '';
   // sem sessão a nuvem não diz nada; a próxima entrada volta a começar «A ligar»
   semLigacao = false; porLigar = true;
@@ -2197,6 +2202,8 @@ function applyState(st, selo, resumoSt) {
   // pedidos, pessoas) ficam sempre com forma, venham ou não do servidor
   ['roles', 'collaborators', 'invites', 'people', 'connections', 'sharedGroups'].forEach(function (k) { if (!Array.isArray(st[k])) st[k] = []; });
   if (!st.shareLink || typeof st.shareLink !== 'object') st.shareLink = null;
+  // a versão da foto de perfil de cada conta que posso ver (utilizadores.js:CW.fotoDaConta)
+  if (!st.fotos || typeof st.fotos !== 'object' || Array.isArray(st.fotos)) st.fotos = {};
   if (!st.shareRequests || typeof st.shareRequests !== 'object') st.shareRequests = {};
   if (!Array.isArray(st.shareRequests.incoming)) st.shareRequests.incoming = [];
   if (!Array.isArray(st.shareRequests.outgoing)) st.shareRequests.outgoing = [];
@@ -2205,6 +2212,7 @@ function applyState(st, selo, resumoSt) {
   if (!Array.isArray(st.sharedGroupRequests.incoming)) st.sharedGroupRequests.incoming = [];
   if (!Array.isArray(st.sharedGroupRequests.outgoing)) st.sharedGroupRequests.outgoing = [];
   CW.state = st;
+  if (typeof CW.arrumarFotos === 'function') CW.arrumarFotos();
   // as casas novas que subiram com quotas escritas e voltaram sem elas (dito no fim)
   var quotasPerdidas = quotasQueNaoVieram(st);
   /* os serviços desligados nesta conta vêm no estado (servicos.desligados);

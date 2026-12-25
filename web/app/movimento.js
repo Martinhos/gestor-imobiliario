@@ -1853,7 +1853,7 @@ function splitSect(ows){
   return `<div class="sect mov-grp mov-divisao" id="fold_split">
     <div class="mov-grp-cab"><b>Divisão entre proprietários</b><span class="small">${ows.length} donos</span></div>
     <label class="mov-rot-fraco">Como se divide${sel('t_split',mode,SPLIT_MODES.map(m=>({v:m[0],label:m[1]})),'onSplitSel','rascunho')}</label>
-    ${(mode==='quota'||mode==='equal')?'':`<div class="form u-g-7px">${ows.map(o=>`<div class="ownrow"><span class="avatar u-w-30px u-h-30px u-fs-11px u-fx-0-0-30px">${esc(initials(o.name))}</span>
+    ${(mode==='quota'||mode==='equal')?'':`<div class="form u-g-7px">${ows.map(o=>`<div class="ownrow"><span class="avatar u-w-30px u-h-30px u-fs-11px u-fx-0-0-30px">${avatarDentro(o.name,o._userId||o.id)}</span>
       <span class="nm">${esc(rotuloDoDono(o,ows.length))}</span>
       <input id="t_sp_${esc(o.id)}" type="text" inputmode="decimal" class="u-w-84px u-fx-0-0-84px" value="${parts[o.id]!=null&&parts[o.id]!==''?esc(dec(parts[o.id])):''}" placeholder="Ex: ${exemploDaParte(mode)}" aria-label="Parte de ${esc(o.name)}" data-input="refreshSplit()" autocomplete="off">
       <span class="pc">${mode==='pct'?'partes':mode==='percent'?'%':'€'}</span></div>`).join('')}</div>`}

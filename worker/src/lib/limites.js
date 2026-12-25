@@ -38,6 +38,7 @@ export const LIMITES = {
   'pw:': { o: 'mudanças de palavra-passe', quem: 'conta' },
   'verif:': { o: 'reenvios do email de confirmação', quem: 'conta' },
   'w:': { o: 'gravações de dados', quem: 'conta' },
+  'foto:': { o: 'mudanças da foto de perfil', quem: 'conta' },
   'conv:': { o: 'convites de colaborador abertos', quem: 'ip' },
   'lig:': { o: 'ligações de partilha abertas', quem: 'ip' },
   'invc:': { o: 'convites de colaborador criados', quem: 'conta' },

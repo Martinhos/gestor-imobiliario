@@ -335,12 +335,12 @@ function atencaoLinha(filtro,cor,icone,titulo,sub){
    separador dela (ou, numa saída, para a ficha do imóvel de onde a pessoa
    saiu); «Ver tudo» abre o sino, onde se marcam como lidas. Uma saída de um
    imóvel que já não está na base não tem porta: fica uma linha, não um botão.
-   Recebe: ativ — a lista do notifAtividade ({titulo, sub, ir, toca, quem}).
+   Recebe: ativ — a lista do notifAtividade ({titulo, sub, ir, toca, quem, quemId}).
    Devolve: o HTML do cartão, ou '' sem atividade. */
 function atividadeCard(ativ){
   if(!ativ.length)return '';
   const linha=n=>{
-    const dentro=`<span class="avatar" aria-hidden="true">${esc(initials(notifQuem(n)))}</span>`+
+    const dentro=`<span class="avatar" aria-hidden="true">${avatarDentro(notifQuem(n),n.quemId)}</span>`+
       `<span class="vg-item-txt"><b>${esc(n.titulo)}</b><span class="small">${esc(n.sub)}</span></span>`;
     return `<div class="vg-item">${n.ir?`<button type="button" class="vg-item-abrir" data-toca="${n.toca||'ecra'}" data-click="${n.ir}">${dentro}</button>`:`<div class="vg-item-abrir">${dentro}</div>`}</div>`;
   };

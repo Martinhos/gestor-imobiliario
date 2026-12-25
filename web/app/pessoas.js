@@ -66,13 +66,15 @@ function donosComPartilha(){
 /* ---- as peças das pessoas (o canvas M-Pessoas, M-Inquilino e M-Proprietario) ---- */
 
 /* O avatar de uma pessoa: as iniciais num círculo, cobalto suave; cinzento
-   num inquilino sem contrato que conte (o canvas). Lê-se o nome ao lado, por
+   num inquilino sem contrato que conte (o canvas). Um proprietário com conta
+   leva a foto de perfil por cima (componentes.js:avatarDentro); um inquilino
+   nunca. Lê-se o nome ao lado, por
    isso o leitor de ecrã salta-o.
    Recebe: p — a pessoa; grande (opcional) — true para o da ficha (56px);
    apagado (opcional) — true para o cinzento.
    Devolve: o HTML do avatar. */
 function pesAvatar(p,grande,apagado){
-  return `<span class="avatar pes-av${grande?' pes-av-g':''}${apagado?' pes-av-sem':''}" aria-hidden="true">${esc(initials(p&&p.name))}</span>`;
+  return `<span class="avatar pes-av${grande?' pes-av-g':''}${apagado?' pes-av-sem':''}" aria-hidden="true">${avatarDentro(p&&p.name,p&&(p._userId||(p.id&&p.id===meuId()?p.id:'')))}</span>`;
 }
 /* Os contratos de um inquilino, arrumados pelo que dizem dele hoje: os em
    vigor, os por começar e os terminados (o que acabou mais tarde primeiro).

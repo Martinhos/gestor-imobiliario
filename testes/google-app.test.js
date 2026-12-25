@@ -91,7 +91,7 @@ describe('a migração 0036', () => {
     const db = new DatabaseSync(':memory:');
     for (const f of nomes) db.exec(readFileSync(new URL('migrations/' + f, RAIZ), 'utf8'));
     const cols = db.prepare('PRAGMA table_info(google_app_entradas)').all().map((c) => c.name);
-    assert.deepEqual(cols, ['desafio', 'codigo_hash', 'google_sub', 'email', 'name', 'created_at', 'expires_at']);
+    assert.deepEqual(cols, ['desafio', 'codigo_hash', 'google_sub', 'email', 'name', 'created_at', 'expires_at', 'picture']);
     assert.ok(db.prepare('PRAGMA index_list(google_app_entradas)').all().some((i) => /expira/.test(i.name)), 'com índice na expiração');
     const sql = ler('migrations/0036_google_app.sql');
     assert.doesNotMatch(sql.replace(/^--.*$/gm, ''), /ALTER TABLE|DROP|UPDATE /i, 'só a tabela nova: nada de mexer nas outras');

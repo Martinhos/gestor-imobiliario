@@ -380,6 +380,16 @@ button,.tap,.selbtn,.selopt,.fold-head{-webkit-user-select:none;user-select:none
 .stat b{font-weight:600}
 /* as pessoas são redondas; as iniciais em cobalto sobre o suave */
 .avatar{width:36px;height:36px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;font-weight:700;font-size:13px;flex:0 0 36px}
+/* a foto de perfil por cima das iniciais (componentes.js:avatarDentro), e a linha dela em «O meu perfil»
+   (cloud/utilizadores.js:perfilFotoHtml) */
+.avatar:has(>.av-foto){position:relative;overflow:hidden}
+.av-foto{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;-webkit-user-drag:none}
+.pf-foto{display:flex;align-items:center;gap:14px}
+.pf-foto-txt{flex:1;min-width:0;display:grid;gap:6px}
+.pf-foto-txt .hint{margin:0}
+.pf-foto-bots{display:flex;flex-wrap:wrap;gap:8px}
+.pf-foto .erro-campo:empty{display:none}
+@media(pointer:coarse){.pf-foto-bots .btn.sm{min-height:44px}}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px}
 .thumb{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--chip);cursor:pointer}

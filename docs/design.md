@@ -316,6 +316,18 @@ opção do segmentado, 6 o selo — retangular, deixou de ser pílula
 (estilos.css:.badge) —, 999 os chips, as etiquetas e os crachás, e redondo o
 avatar (estilos.css:.avatar).
 
+O avatar de uma conta leva a foto de perfil por cima das iniciais, que ficam
+sempre por baixo: sem foto, sem rede ou enquanto ela chega, vê-se o de sempre,
+sem anel de espera (KAN-565). Escreve-se só com componentes.js:avatarDentro, que
+recebe o nome e o id da conta; o cartão «O meu perfil» das Definições, que tem um
+ícone, usa o componentes.js:avatarFoto. A imagem é decorativa (alt vazio), porque
+o nome se lê ao lado. Ficam sempre com iniciais os inquilinos, as pessoas sem
+conta, os convites, os pedidos, as ligações por aceitar e as apresentações. Em
+«O meu perfil» a foto está no topo e muda logo que se escolhe, sem esperar pelo
+«Guardar» da ficha (utilizadores.js:perfilFotoHtml): é da conta, e não um campo
+do formulário, e por isso fechar a janela não pergunta por ela. Os erros leem-se
+por baixo dos botões.
+
 Só flutua o que sobe: --shadow nos menus e na janela (estilos.css:.selpop,
 estilos.css:.menupop, estilos.css:.sheet); 0 10px 30px no toast; 0 4px 12px
 no + da barra de baixo, na cor de destaque do tema translúcida (um color-mix

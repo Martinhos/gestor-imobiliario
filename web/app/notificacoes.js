@@ -443,7 +443,7 @@ function notifPartilha(desde){
       const alvo=lote.alvo==='todos'?'Todos os imóveis':(g&&g.name)||'';
       casa=(alvo?alvo+' · ':'')+n+(n===1?' imóvel':' imóveis');
     }
-    const linha={tipo,at,ir,casa,titulo:rotulo+(nome?' — '+nome:''),
+    const linha={tipo,at,ir,casa,quemId:x._author,titulo:rotulo+(nome?' — '+nome:''),
       sub:notifNome(x._author)+(casa?' · '+casa:'')+' · '+quando(at)};
     if(lote)lotes[lote.id]=linha;
     out.push(linha);
@@ -558,7 +558,7 @@ function notifSaidas(desde){
     if(d.id!=null&&lidos[String(d.id)])return;   // já tocado: lido só este
     const f=notifFraseDoAviso(d);if(!f)return;
     const abre=!!d.houseId&&servicoLigado('properties')&&!!prop(d.houseId);
-    out.push({tipo:'saida',id:String(d.id||''),kind:d.kind,titulo:f.titulo,sub:notifQuando(at),quem:f.quem,at,
+    out.push({tipo:'saida',id:String(d.id||''),kind:d.kind,titulo:f.titulo,sub:notifQuando(at),quem:f.quem,quemId:d.actorId||'',at,
       // o toque lê o aviso antes de abrir a ficha, no sino e no cartão da Visão geral (painel-geral.js:atividadeCard)
       ir:abre?(d.id!=null?`notifLerAviso('${jsq(String(d.id))}');`:'')+`propView('${jsq(d.houseId)}')`:'',toca:'camada'});
   });
@@ -814,7 +814,7 @@ function atencaoCorpo(){
      aviso das casas lê-o (o notifLerAviso vai no ir dele, notifSaidas)
      antes de abrir a ficha */
   const atividade=n=>{
-    const dentro=`<span class="avatar" aria-hidden="true">${esc(initials(notifQuem(n)))}</span><div class="atencao-txt"><p class="title">${esc(n.titulo)}</p><p class="small">${esc(n.sub)}</p></div>`;
+    const dentro=`<span class="avatar" aria-hidden="true">${avatarDentro(notifQuem(n),n.quemId)}</span><div class="atencao-txt"><p class="title">${esc(n.titulo)}</p><p class="small">${esc(n.sub)}</p></div>`;
     return n.ir?`<button type="button" class="atencao-linha tap" data-toca="${n.toca||'ecra'}" data-click="closeModal();${n.ir}">${dentro}</button>`:`<div class="atencao-linha">${dentro}</div>`;
   };
   /* um pedido para transferir o controlo que fiz e ainda espera: que imóveis,

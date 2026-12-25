@@ -25,9 +25,11 @@ const L = globalThis.LEGAL;
 const REGISTO = {
   privacidade: [
     { data: '2026-12-19', corpo: '9bd6675a9df65edc' },
+    { data: '2026-12-25', corpo: 'fb562d26494d1f89' },
   ],
   termos: [
     { data: '2026-12-19', corpo: '4286e34abaa6eb25' },
+    { data: '2026-12-25', corpo: '3d44d57710edcba8' },
   ],
 };
 
@@ -92,7 +94,9 @@ describe('o direito de oposição tem frase própria (KAN-340, RGPD 21.º/4)', (
     // cada tratamento por interesse legítimo do ponto 4 está na frase
     assert.match(oito, /a segurança e a prevenção de abusos, a vista dos dados que outra pessoa partilhou contigo quando respondemos a um pedido teu e o registo de quem viu a tua conta/);
     const quatro = P.slice(P.indexOf('4. Para quê e com que fundamento'), P.indexOf('5. Quem tem acesso'));
-    assert.equal((quatro.match(/interesse\s+legítimo/g) || []).length, 3, 'três tratamentos por interesse legítimo no ponto 4');
+    assert.equal((quatro.match(/interesse\s+legítimo/g) || []).length, 4, 'quatro tratamentos por interesse legítimo no ponto 4');
+    // o quarto, a foto da conta Google, tem a oposição à mão: removê-la, sem escrever a ninguém (KAN-565)
+    assert.match(oito, /À foto da tua conta Google opões-te ao removê-la em <b>O meu perfil<\/b>, sem dizeres porquê\./);
   });
 });
 
