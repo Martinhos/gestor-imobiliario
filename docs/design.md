@@ -4849,7 +4849,9 @@ de origem dela, ou o próprio nome), com «Escolher»
 categoria é a das Rendas?» (definicoes.js:catIrsPerguntar), e a resposta
 dá-lhe o id, e às subcategorias com o nome de origem (definicoes.js:catIrsDar).
 O «Fora dos totais» ligado numa delas diz, por baixo da linha, o que continua
-a declarar-se (definicoes.js:notaDaCategoria) — só o que o resumo conta
+a declarar-se (definicoes.js:notaDaCategoria), numa frase até 90 letras
+(definicoes.js:defForaCurto); quando não chega, o texto inteiro
+(definicoes.js:defForaTexto) abre no «?» da linha — só o que o resumo conta
 (definicoes.js:defForaDeclara): nas receitas, as Rendas e todas as
 subcategorias delas e o reembolso do inquilino (o do condomínio ligado a um
 contrato também é renda), e os reembolsos que devolvem um gasto — do seguro,
@@ -7249,8 +7251,11 @@ As páginas:
   mostra como o vazio (definicoes.js:setIrsMapa, definicoes.js:colunaDoAnexo);
   sem regra de origem, o vazio apaga a chave. O AIMI
   não tem menu: «Não dedutível · vai ao quadro 9» (definicoes.js:colunaDoAimi).
-  As notas das regras de origem (dados.js:IRS_MAPA_NOTAS) ficam por baixo da
-  subcategoria, e o cartão do art. 41.º diz o mesmo que o guia de declarar as
+  As notas das regras de origem (dados.js:IRS_MAPA_NOTAS) são frases curtas, sem
+  termos de contabilidade, e abrem no «?» ao lado do nome da categoria
+  (definicoes.js:defCatAjudaBtn, definicoes.js:defCatExplicar), com 32px no rato e
+  44px no dedo; por baixo da linha fica só o que muda por escolha da pessoa. No
+  telemóvel, o nome parte em duas linhas em vez de se cortar. O cartão do art. 41.º diz o mesmo que o guia de declarar as
   rendas (definicoes.js:cartaoDoArt41). As categorias que o IRS lê não têm
   «Apagar» (ver «As categorias que o IRS lê»).
 - «Importar e cópias» (definicoes.js:vImport, D-DefDados): a cópia de

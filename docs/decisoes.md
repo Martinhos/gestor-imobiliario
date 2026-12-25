@@ -271,6 +271,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-25 · O gráfico da Operação segue os valores (KAN-563)
 - 2026-12-25 · O «Voltar à app» do back office abre a app instalada (KAN-564)
 - 2026-12-25 · Uma seleção para o prédio anterior a 1951 (KAN-348)
+- 2026-12-25 · As explicações das categorias passam para um «?» (KAN-345)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7297,3 +7298,9 @@ A lei fala da entrada em vigor do RGEU, poucos dias depois de 7 de agosto de 195
 (não há fonte que diga o dia): a app usa a data do diploma, que nunca dispensa quem
 não devia. O aviso do PDF deixa de dizer o valor da coima (DL 160/2006, art. 5.º
 n.º 5: um ano de renda, dentro dos limites do DL 433/82).
+
+## 2026-12-25 · As explicações das categorias passam para um «?» (KAN-345)
+O Martinho não percebeu a nota do condomínio e achou os textos compridos: pediu-os
+mais simples e num «?» na linha da categoria. Saem dela os 10 % do fundo de reserva
+(DL 268/94, art. 4.º n.º 2), que a decisão de 2026-12-19 tinha acertado: são um
+mínimo, e não dizem que parte da quota é o fundo.

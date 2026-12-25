@@ -1127,14 +1127,14 @@ function fixasSect(){
    despesas do condomínio, DL 268/94, art. 4.º n.º 2), e a AT só aceita o fundo
    no ano em que o condomínio o gasta numa obra. O texto da regra é o do mapa
    das categorias (dados.js:IRS_MAPA_NOTAS, o do planeado «Condomínio › Quota
-   mensal» que o campo cria): a ficha, as Definições e a despesa dizem o mesmo.
+   mensal» que o campo cria), e a frase daqui diz o que escrever no campo: a
+   ficha, as Definições e a despesa dizem o mesmo.
    Recebe: v — o condomínio (número ou o texto do campo).
    Devolve: a frase (texto, por escapar); '' sem condomínio. */
 function imvFraseCondominio(v){
   const n=typeof v==='number'?v:num(v);
   if(!(n>0))return '';
-  const regra=IRS_MAPA_NOTAS['Condomínio / Quota mensal']||'Se a quota inclui o fundo comum de reserva (pelo menos 10 % da tua parte nas outras despesas do condomínio), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra.';
-  return regra+' Nesse caso, escreve aqui a quota sem o fundo.';
+  return IRS_MAPA_NOTAS['Condomínio / Quota mensal']+' Aqui, escreve a quota sem essa parte.';
 }
 /* O campo do condomínio mudou: mostra (ou esconde) a regra do fundo de reserva.
    Recebe: v — o texto do campo.

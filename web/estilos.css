@@ -3945,8 +3945,13 @@ button.ava-barra-bloco:focus-visible,.ava-pct-btn:focus-visible{outline:2px soli
 .def-cat-tit>span:nth-child(2){text-align:right}
 .def-cat-tit>span:nth-last-child(2){text-align:center}
 .def-cat-nome{display:flex;align-items:center;gap:6px;min-width:0}
-.def-cat-nome b,.def-cat-nome>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.def-cat-nome b,.def-cat-nome>span:not(.def-cat-abre){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .def-cat-nome b{font-weight:600}
+/* o «?» da categoria (definicoes.js:defCatAjudaBtn), ao lado do nome: na linha, e
+   não ao canto como o dos formulários; no dedo, os 44px entram pelo espaço à
+   volta do ícone, e não pelo do nome */
+.def-cat-nome>.def-cat-ajuda{position:static;flex:none}
+@media(pointer:coarse){.def-cat-nome>.def-cat-ajuda{margin:0 -10px}}
 .def-cat-abre{flex:0 0 32px;width:32px;height:32px;display:inline-grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
 @media(hover:hover) and (pointer:fine){button.def-cat-abre:hover{background:var(--tint)}}
 button.def-cat-abre:active{background:var(--press)}
@@ -3998,6 +4003,7 @@ button.def-cat-abre:active{background:var(--press)}
     .def-cat-menu{grid-area:menu}
     .def-so-tel{display:inline}
     .def-sub .def-cat-nome{padding-left:16px}
+    .def-cat-nome b,.def-cat-nome>span:not(.def-cat-abre){white-space:normal;overflow-wrap:break-word}
     .def-cat-col .selpop{right:auto;width:max-content;min-width:100%;max-width:calc(100cqi - 24px)}
     .def-cat-nota{padding:0 8px 10px 12px}
   }
@@ -4017,6 +4023,7 @@ button.def-cat-abre:active{background:var(--press)}
     .def-cat-menu{grid-area:menu}
     .def-so-tel{display:inline}
     .def-sub .def-cat-nome{padding-left:16px}
+    .def-cat-nome b,.def-cat-nome>span:not(.def-cat-abre){white-space:normal;overflow-wrap:break-word}
     .def-cat-nota{padding:0 8px 10px 12px}
   }
 }
