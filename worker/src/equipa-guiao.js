@@ -2085,10 +2085,21 @@ function valorDaSerie(v, unidade) {
   return numero(Math.round(v));
 }
 
-/* O valor de um eixo, curto: 1,2 M, 840 mil, 12. Os bytes em GB.
-   Recebe: v — o número; unidade — 'bytes' ou null.
+/* O valor de um eixo, curto: 1,2 M, 840 mil, 12. Os bytes em GB. Num eixo que
+   não começa no 0, o passo diz com que casas se escreve, para dois traços não
+   ficarem com o mesmo número (20 000 e 20 001 eram os dois «20 mil»): com
+   mais de duas casas, os milhares e os milhões vão por extenso.
+   Recebe: v — o número; unidade — 'bytes' ou null; passo (opcional) — a
+   distância entre dois traços do eixo.
    Devolve: o texto. */
-function eixoDaSerie(v, unidade) {
+function eixoDaSerie(v, unidade, passo) {
+  if (passo) {
+    var div = unidade === 'bytes' ? 1e9 : v >= 1e6 ? 1e6 : v >= 1e4 ? 1e3 : 1, casas = 0;
+    var certo = function (n) { return Math.abs(n * Math.pow(10, casas) - Math.round(n * Math.pow(10, casas))) < 1e-6; };
+    while (casas < 6 && !(certo(v / div) && certo(passo / div))) casas++;
+    if (unidade !== 'bytes' && div > 1 && casas > 2) return numero(Math.round(v));
+    return (v / div).toFixed(casas).replace('.', ',') + (unidade === 'bytes' ? ' GB' : div === 1e6 ? ' M' : div === 1e3 ? ' mil' : '');
+  }
   if (unidade === 'bytes') return (v / 1e9).toFixed(v >= 1e10 ? 0 : 1).replace('.', ',') + ' GB';
   if (v >= 1e6) return (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace('.', ',').replace(/,0$/, '') + ' M';
   if (v >= 1e4) return Math.round(v / 1e3) + ' mil';
@@ -2105,6 +2116,30 @@ function topoDoEixo(v) {
   var p = Math.pow(10, Math.floor(Math.log(v) / Math.LN10)), passos = [1, 2, 2.5, 5, 10];
   for (var i = 0; i < passos.length; i++) if (passos[i] * p >= v) return passos[i] * p;
   return 10 * p;
+}
+
+/* A escala do gráfico, pelos valores da série (KAN-563: com o tecto das 20 000
+   contas sempre no desenho, passar de 12 a 15 contas era uma linha direita no
+   fundo). O tecto só entra quando o maior valor está perto dele, a partir dos
+   70 % com que o quadrado e a barra passam a âmbar (quadroDeConsumo,
+   linhaDeTecto). O eixo começa no 0, a não ser que a série varie menos de um
+   quarto do maior valor: aí aproxima-se dela, com o começo e o passo redondos
+   (e inteiros, no que se conta à unidade). Uma série que não mexe fica do 0.
+   Recebe: menor, maior — os extremos da série; tecto — o limite, ou null;
+   unidade — 'bytes' ou null.
+   Devolve: {base, topo, perto} — os extremos do eixo, e true quando o tecto
+   se desenha. */
+function escalaDaSerie(menor, maior, tecto, unidade) {
+  var perto = !!tecto && maior >= tecto * 0.7;
+  if (perto || !(maior > menor) || maior - menor >= maior / 4) return { base: 0, topo: topoDoEixo(perto ? Math.max(maior, tecto) : maior), perto: perto };
+  var minimo = unidade === 'bytes' ? 1e7 : 1, passos = [1, 2, 2.5, 5, 10];
+  for (var p = Math.pow(10, Math.floor(Math.log((maior - menor) / 2) / Math.LN10)); ; p *= 10) {
+    for (var i = 0; i < passos.length; i++) {
+      var passo = passos[i] * p, base = Math.floor(menor / passo + 1e-9) * passo;
+      if (passo < minimo || (minimo === 1 && passo !== Math.round(passo))) continue;
+      if (base + 2 * passo >= maior) return { base: base, topo: base + 2 * passo, perto: false };
+    }
+  }
 }
 
 /* O que um ponto diz na leitura: quando (pela largura do intervalo) e o valor.
@@ -2182,8 +2217,10 @@ function arrumarDias() {
    é (o pico ou o fim de cada intervalo; o tecto, quando há) e o lugar da
    leitura, que existe sempre (o molde com todas as leituras empilhadas dá-lhe
    a largura e a altura; design.md «Um gráfico lê-se com o dedo»); o desenho
-   em SVG, de 0 ao topo redondo, com o tecto tracejado, a guia e o ponto
-   lido; no 1d e no 7d, cada meia-noite tracejada por baixo da série, com o
+   em SVG, na escala da série (equipa-guiao.js:escalaDaSerie), com o tecto
+   tracejado quando ela está perto dele, a guia e o ponto lido (com o eixo a
+   começar acima do 0, só a linha: a mancha por baixo dela media a partir do
+   0); no 1d e no 7d, cada meia-noite tracejada por baixo da série, com o
    dia novo numa faixa por cima do desenho (equipa-guiao.js:meiasNoites); o
    eixo do tempo, do começo (equipa-guiao.js:comecoDoEixo) a «Agora»; e o
    «Sem dados antes de» quando a série começa
@@ -2198,18 +2235,18 @@ function pintarSerie() {
     corpo.innerHTML = '<div class="sr-estado">' + vazioHtml('Ainda sem dados.', 'A vigia de hora a hora guarda uma amostra por hora; o gráfico enche-se a partir daí.') + '</div>';
     return;
   }
-  var maior = 0;
-  pts.forEach(function (p) { if (p.v > maior) maior = p.v; });
-  var tecto = r.tecto > 0 ? Number(r.tecto) : null;
-  var topo = topoDoEixo(Math.max(maior, tecto || 0));
+  var maior = 0, menor = Infinity;
+  pts.forEach(function (p) { if (p.v > maior) maior = p.v; if (p.v < menor) menor = p.v; });
+  var escala = escalaDaSerie(menor, maior, r.tecto > 0 ? Number(r.tecto) : null, r.unidade);
+  var tecto = escala.perto ? Number(r.tecto) : null, base = escala.base, topo = escala.topo, passo = base > 0 || r.unidade === 'bytes' ? (topo - base) / 2 : 0;
   var span = Math.max(1, r.fim - r.inicio);
   var x = function (t) { return Math.max(0, Math.min(SR_L, (t - r.inicio) / span * SR_L)); };
-  var y = function (v) { return SR_A - SR_MARGEM - (v / topo) * (SR_A - 2 * SR_MARGEM); };
+  var y = function (v) { return SR_A - SR_MARGEM - ((v - base) / (topo - base)) * (SR_A - 2 * SR_MARGEM); };
   s.xy = pts.map(function (p) { return { x: x(p.t), y: y(p.v), p: p }; });
   var traco = s.xy.map(function (q, i) { return (i ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1); }).join(' ');
   var area = traco + ' L' + s.xy[s.xy.length - 1].x.toFixed(1) + ' ' + (SR_A - SR_MARGEM) + ' L' + s.xy[0].x.toFixed(1) + ' ' + (SR_A - SR_MARGEM) + ' Z';
   var grade = [0, 0.5, 1].map(function (f) {
-    var gy = y(topo * f).toFixed(1);
+    var gy = y(base + (topo - base) * f).toFixed(1);
     return '<line class="sr-grade" x1="0" x2="' + SR_L + '" y1="' + gy + '" y2="' + gy + '"/>';
   }).join('');
   var linhaTecto = tecto ? '<line class="sr-tecto" x1="0" x2="' + SR_L + '" y1="' + y(tecto).toFixed(1) + '" y2="' + y(tecto).toFixed(1) + '"/>' : '';
@@ -2224,7 +2261,7 @@ function pintarSerie() {
     return '<span class="sr-dia" data-x="' + (x(m.t) / SR_L * 100).toFixed(2) + '">' + esc(m.rotulo) + '</span>';
   }).join('') + '</div>' : '';
   var svg = '<svg class="sr-svg" viewBox="0 0 ' + SR_L + ' ' + SR_A + '" preserveAspectRatio="none" aria-hidden="true">' + grade + divisoes + linhaTecto +
-    '<path class="sr-area" d="' + area + '"/><path class="sr-linha" data-pontos="' + s.xy.length + '" d="' + traco + '"/>' + so +
+    (base > 0 ? '' : '<path class="sr-area" d="' + area + '"/>') + '<path class="sr-linha" data-pontos="' + s.xy.length + '" d="' + traco + '"/>' + so +
     '<line id="serieGuia" class="sr-guia off" x1="0" x2="0" y1="0" y2="' + SR_A + '"/>' +
     '<line id="seriePonto" class="sr-ponto off" x1="0" x2="0" y1="0" y2="0"/></svg>';
   var juntar = { 3600000: 'hora', 21600000: '6 horas', 86400000: 'dia', 604800000: 'semana' }[r.passo] || 'intervalo';
@@ -2237,8 +2274,8 @@ function pintarSerie() {
   var nomeH = EXTENSO_HORIZONTE[r.horizonte] || r.horizonte;
   corpo.innerHTML = '<div class="sr-grafico">' +
     '<div class="sr-cabeca">' + legenda + '<div class="sr-ler">' + molde + '<span class="sr-leitura n" id="serieLeitura" aria-live="polite"></span></div></div>' +
-    '<div class="sr-desenho' + (dias.length ? ' sr-com-dias' : '') + '"><div class="sr-y n" aria-hidden="true"><span>' + esc(eixoDaSerie(topo, r.unidade)) + '</span><span>' +
-      esc(eixoDaSerie(topo / 2, r.unidade)) + '</span><span>0</span></div>' +
+    '<div class="sr-desenho' + (dias.length ? ' sr-com-dias' : '') + '"><div class="sr-y n" aria-hidden="true"><span>' + esc(eixoDaSerie(topo, r.unidade, passo)) + '</span><span>' +
+      esc(eixoDaSerie(base + (topo - base) / 2, r.unidade, passo)) + '</span><span>' + (base > 0 ? esc(eixoDaSerie(base, r.unidade, passo)) : '0') + '</span></div>' +
     '<div class="sr-caixa" id="serieCaixa" tabindex="0" role="img" aria-label="' + esc(s.nome + ' · ' + nomeH + '. Percorre com o dedo ou com as setas para ler cada ponto.') + '">' + rotulosDias + svg + '</div>' +
     '<span></span><div class="sr-x sub n" aria-hidden="true"><span>' + esc(comecoDoEixo(r)) + '</span><span>Agora</span></div></div>' +
     semAntes + '</div>';

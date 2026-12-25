@@ -268,6 +268,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-19 · Os modelos do contrato em PDF (KAN-459, 347, 348, 345)
 - 2026-12-20 · A recusa do registo do service worker não é um erro (KAN-562)
 - 2026-12-25 · O que se apagou não volta de um aparelho parado (KAN-568)
+- 2026-12-25 · O gráfico da Operação segue os valores (KAN-563)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7272,3 +7273,10 @@ O preço: uma edição feita sem rede num registo que outra pessoa apagou só
 sobrevive se o aparelho tiver a base dele, o que é o caso desde que as bases
 existem. As duas rendas do mesmo contrato resolvem-se sozinhas (fica a que vai
 mais à frente), porque apagar uma à mão desliga a renda automática do contrato.
+
+## 2026-12-25 · O gráfico da Operação segue os valores (KAN-563)
+O Martinho escreveu que, com o limite das 20 000 contas no desenho, a linha não
+se mexia. A escala passa a ser a da série, e o limite aparece a partir de 70 %
+dele, o limiar do âmbar que a página já usa. Isto revê a regra de o eixo começar
+sempre no 0 e de o limite estar sempre à vista. Uma série que não muda continua
+a partir do 0, para não parecer que sobe.

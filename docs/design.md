@@ -9586,10 +9586,17 @@ com o lugar sempre reservado por um molde com todas as leituras; a guia
 vertical e o ponto no desenho; o gesto horizontal (a caixa com
 touch-action:pan-y, para a rolagem vertical continuar); as setas no
 teclado; e a leitura nasce no valor de agora e volta a ele quando o dedo
-larga (equipa-guiao.js:pintarSerie, equipa-guiao.js:ligarLeitura). O eixo
-começa no 0 e acaba num topo redondo; num tecto, a linha do tecto vai
-tracejada a vermelho, com o valor na legenda; a legenda diz se cada ponto é o
-pico do intervalo (os tectos) ou o valor no fim dele (o resto). Os estados:
+larga (equipa-guiao.js:pintarSerie, equipa-guiao.js:ligarLeitura). A escala é a
+dos valores da série, para uma mudança pequena se ver
+(equipa-guiao.js:escalaDaSerie, KAN-563): o eixo começa no 0 e acaba num topo
+redondo, e quando a série varia menos de um quarto do maior valor aproxima-se
+dela, com o começo e o passo redondos; aí fica só a linha, sem a mancha, que
+media a partir do 0. Os três números do eixo são sempre verdadeiros e
+diferentes. O tecto só entra no desenho (a linha tracejada a vermelho, com o
+valor na legenda) quando o maior valor chega a 70 % dele, o mesmo limiar do
+âmbar dos quadrados; longe dele, o quadrado já diz a percentagem. A legenda diz
+se cada ponto é o pico do intervalo (os tectos) ou o valor no fim dele (o
+resto). Os estados:
 a roda do mesmo tamanho enquanto lê, «Ainda sem dados.» sem amostras, e o
 erro com o Tentar outra vez; quando a série começa a meio do horizonte, a
 nota «Sem dados antes de <dia>» — o gráfico não inventa o que não se mediu.
