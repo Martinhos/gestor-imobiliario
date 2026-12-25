@@ -499,6 +499,8 @@ function normTarefas(t){
    e paisCodigo (o da tabela X, codigoDoPais; '' sem país) — um imóvel fora de Portugal
    vai ao Anexo J (D133) — e matrizConfirmada (o dia em que o código e o artigo se
    conferiram na caderneta atual, ou '' — D135).
+   anterior1951 diz que o prédio foi construído antes do RGEU, de 7 de agosto de 1951
+   (KAN-348): só existe numa casa onde alguém o ligou, e passa a false quando o desliga.
    Recebe: p — o imóvel em bruto, de qualquer versão dos dados (ou nada).
    Devolve: um objeto novo com o imóvel completo e já migrado. */
 function normProp(p){
@@ -560,6 +562,10 @@ function normProp(p){
      que nunca as teve não ganha o campo, nem sobe); vazia fica vazia, para a fusão
      a três ver a remoção */
   if(o.swIgnoradas!==undefined)o.swIgnoradas=normSwIgnoradasDaCasa(o.swIgnoradas);
+  /* o prédio anterior a 1951 (KAN-348): sem valor por omissão, para uma casa de
+     antes não diferir da do servidor nem subir. Desligado fica false, e não sai: a
+     ficha que um colaborador grava funde-se sem remoções (permissoes.js:fundirCasa) */
+  if(o.anterior1951!==undefined)o.anterior1951=o.anterior1951===true;
   return o;
 }
 /* O país de um imóvel (D133): '' é Portugal (e escrever «Portugal» também o é);

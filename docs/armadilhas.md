@@ -375,6 +375,12 @@ o «Anular» precisa disso (KAN-568, 2026-12-25). A prova de uma edição é a b
 uma diferença para ela (nucleo.js:mexidoAqui), nunca o retrato. Quem
 acrescentar um campo a um norm… corre o testes/sync-copia-velha.test.js.
 
+## Um interruptor novo na ficha desliga-se com false, não apagando a chave
+Um campo novo do imóvel não leva valor por omissão no normProp: ausente fica
+ausente, e as casas de antes não diferem do retrato (o anterior1951). Mas quem o
+desliga grava false. O servidor funde a ficha de um colaborador só com as chaves
+que chegam (permissoes.js:fundirCasa), e uma chave apagada voltava ligada.
+
 ## Um campo removido só sai com base
 A fusão tira um campo que a base tinha e que não chega (nucleo.js:baseParcial
 manda-o com o valor antigo). Um envio sem base nunca remove. E quem

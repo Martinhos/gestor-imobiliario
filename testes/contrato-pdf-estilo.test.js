@@ -449,9 +449,10 @@ describe('a matriz sem o registo predial (KAN-347)', () => {
 // não impedem o PDF: a licença de utilização (DL 160/2006, arts. 2.º e) e
 // 5.º n.os 2, 4 e 5), o certificado energético (DL 101-D/2020, arts. 18.º
 // n.º 2 d) e e) e 29.º n.º 1 a) e c)) e a identificação das partes (DL
-// 160/2006, art. 2.º a) e b)). Uma licença «Não exigível» (edifício anterior
-// ao RGEU, de 1951) sai na frase que a lei aceita, e não «titulada por Não
-// exigível».
+// 160/2006, art. 2.º a) e b)). Num edifício anterior ao RGEU, de 1951, sai a
+// frase que a lei aceita: pela seleção «O prédio é anterior a 1951» da ficha,
+// sem licença escrita, ou pelo «Não exigível» na licença, como se escrevia
+// antes dela. O aviso de quem não tem licença aponta para a seleção.
 describe('o que a lei pede, nos avisos da folha (KAN-348)', () => {
   /* Gera o PDF com o imóvel e o contrato mudados.
      Recebe: imovel — campos do imóvel; fisco (opcional) — o bloco fiscal.
@@ -465,7 +466,7 @@ describe('o que a lei pede, nos avisos da folha (KAN-348)', () => {
     const avisos = app.ctPdfVerificar(app.contract('C1')).avisos;
     return { app, junto: conferirFrases(app, b), avisos, aviso: (t) => (avisos.find((x) => x.txt === t) || {}).sub };
   }
-  const LICENCA = 'A lei pede no contrato a licença de utilização (o número, a data e quem a emitiu), ou a referência a não ser exigível (DL 160/2006, art. 2.º e)), e arrendar sem ela pode dar uma coima de pelo menos um ano de renda (art. 5.º n.º 5). Num edifício construído antes do Regulamento Geral das Edificações Urbanas, de 1951, não é exigível: escreve «Não exigível» na licença do imóvel, e o contrato diz porquê.';
+  const LICENCA = 'A lei pede no contrato a licença de utilização (o número, a data e quem a emitiu), ou a referência a não ser exigível (DL 160/2006, art. 2.º e)), e arrendar sem ela pode dar uma coima (art. 5.º n.º 5). Num edifício construído antes do Regulamento Geral das Edificações Urbanas, de 7 de agosto de 1951, não é exigível para habitação: liga «O prédio é anterior a 1951» na ficha do imóvel, por baixo da licença, e junta ao contrato um documento autêntico com a data da construção.';
   const CERT = 'A lei pede, em regra, o certificado energético, e uma cópia entregue ao inquilino antes de assinar (DL 101-D/2020, art. 29.º n.º 1 a) e c)). Não é preciso, por exemplo, ao arrendar a tua residência habitual por menos de quatro meses, ou a quem já era o inquilino logo antes (art. 18.º n.º 2 d) e e)). Essa frase fica de fora.';
   const NAO_EXIGIVEL = 'A licença de utilização não é exigível, por a construção do edifício ser anterior à entrada em vigor do Regulamento Geral das Edificações Urbanas, aprovado pelo Decreto-Lei n.º 38382, de 7 de agosto de 1951, sendo anexado ao presente contrato documento autêntico que demonstra a data de construção.';
 
@@ -492,6 +493,30 @@ describe('o que a lei pede, nos avisos da folha (KAN-348)', () => {
     // uma licença a sério não é «não exigível»
     const { junto } = await gerar({ licence: 'Alvará n.º 12/1990, da Câmara Municipal de Lisboa' });
     assert.ok(junto.includes('titulada por Alvará n.º 12/1990') && !junto.includes(NAO_EXIGIVEL) && !junto.includes('Documento autêntico'));
+  });
+
+  test('a seleção do prédio anterior a 1951, sem licença: o mesmo PDF e o mesmo aviso que o «Não exigível»', async () => {
+    for (const fisco of [undefined, { estado: 'declarado', finalidade: 'nh' }]) {
+      const texto = await gerar({ licence: 'Não exigível' }, fisco), sel = await gerar({ licence: '', anterior1951: true }, fisco);
+      assert.equal(sel.junto, texto.junto);
+      assert.equal(sel.aviso('Licença não exigível'), texto.aviso('Licença não exigível'));
+      assert.ok(sel.junto.includes('A licença de utilização não é exigível') && !/titulada por/i.test(sel.junto));
+      assert.equal(sel.aviso('Sem licença de utilização'), undefined);
+    }
+    assert.ok((await gerar({ licence: '', anterior1951: true })).junto.includes(NAO_EXIGIVEL));
+  });
+
+  test('com a seleção ligada e uma licença a sério, ganha a licença', async () => {
+    const { junto, aviso } = await gerar({ licence: 'Alvará n.º 12/1990', anterior1951: true });
+    assert.ok(junto.includes('titulada por Alvará n.º 12/1990') && !junto.includes(NAO_EXIGIVEL) && !junto.includes('Documento autêntico'));
+    assert.equal(aviso('Licença não exigível'), undefined);
+    assert.equal(aviso('Sem licença de utilização'), undefined);
+  });
+
+  test('o «Completar» dos avisos da licença abre a ficha nela; fora de Portugal não se aponta para uma seleção que lá não está', async () => {
+    assert.equal((await gerar({ licence: '' })).avisos.find((x) => x.txt === 'Sem licença de utilização').act, "imvAbrirNoCampo('P1','p_licence')");
+    assert.equal((await gerar({ anterior1951: true })).avisos.find((x) => x.txt === 'Licença não exigível').act, "imvAbrirNoCampo('P1','p_licence')");
+    assert.doesNotMatch((await gerar({ licence: '', pais: 'Espanha' })).aviso('Sem licença de utilização'), /anterior a 1951/);
   });
 
   test('as partes: a lei pede o CC e o NIF de cada uma e a morada do senhorio; a do inquilino não', async () => {

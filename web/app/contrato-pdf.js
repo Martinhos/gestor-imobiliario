@@ -138,7 +138,7 @@ function contractData(c){
     'imovel.nome':p.name||'',
     'imovel.morada':fullAddress(p),
     'imovel.freguesia':fregTxt,
-    /* a licença «Não exigível» (ctPdfLicencaNaoExigivel) sai na frase dela,
+    /* a licença não exigível (ctPdfLicencaNaoExigivel) sai na frase dela,
        e não como «titulada por Não exigível» (KAN-348) */
     'imovel.registo':p.registry||'','imovel.matriz':p.matrix||'','imovel.licenca':ctPdfLicencaNaoExigivel(p)?'':p.licence||'',
     'imovel.licencaNaoExigivel':ctPdfLicencaNaoExigivel(p)?'sim':'',
@@ -350,15 +350,19 @@ function ctPdfCelebracao(c){
 function ctPdfComCelebracao(c){
   return Object.assign({},c,{fisco:Object.assign({},fiscoDe(c),{celebracao:ctPdfCelebracao(c)})});
 }
-/* A licença de utilização do imóvel diz «Não exigível» (ou «Não é
-   exigível»)? É a referência a não ser exigível que a lei aceita no lugar da
-   licença, num edifício construído antes do RGEU, de 1951 (DL 160/2006,
-   arts. 2.º e) e 5.º n.º 2): o contrato diz porquê, numa frase sua, e lista o
-   documento da data da construção nos anexos (KAN-348).
+/* O contrato diz que a licença de utilização não é exigível? Quando a ficha
+   do imóvel tem ligado «O prédio é anterior a 1951» e nenhuma licença
+   escrita, ou quando a licença diz «Não exigível» (imovel.js:imvLicencaNaoExigivel,
+   como se escrevia antes da seleção). Uma licença a sério ganha à seleção. É
+   a referência a não ser exigível que a lei aceita no lugar da licença, num
+   edifício construído antes do RGEU, de 1951 (DL 160/2006, arts. 2.º e) e
+   5.º n.º 2): o contrato diz porquê, numa frase sua, e lista o documento da
+   data da construção nos anexos (KAN-348).
    Recebe: p — o imóvel.
    Devolve: true ou false. */
 function ctPdfLicencaNaoExigivel(p){
-  return /^\s*n[ãa]o\s+(?:é\s+)?exig[íi]vel\b/i.test(String((p&&p.licence)||''));
+  const licenca=String((p&&p.licence)||'').trim();
+  return licenca?imvLicencaNaoExigivel(licenca):!!p&&p.anterior1951===true;
 }
 /* O que impede o modelo de sair, além das partes e das datas: o direito
    real de habitação duradoura (DL 1/2020) não é um arrendamento, e a app não
@@ -427,13 +431,16 @@ function ctPdfVerificar(c){
   if(anexos.length)vai.push({txt:'Anexos: '+anexos.join(', '),sub:''});
   if(p){
     /* KAN-348: os avisos do que a lei pede dizem-no, com a fonte; não
-       impedem o PDF. A licença «Não exigível» (um edifício anterior ao RGEU)
-       sai na frase dela, e lembra o documento da data da construção; no não
+       impedem o PDF. Sem licença, o aviso aponta para a seleção «O prédio é
+       anterior a 1951» da ficha (que só existe em Portugal), e o «Completar»
+       abre-a ali. A licença não exigível (ctPdfLicencaNaoExigivel) sai na
+       frase dela, e lembra o documento da data da construção; no não
        habitacional, sem licença, a autorização da câmara (DL 160/2006,
        art. 5.º n.os 2 e 4) */
     const camara=modelo==='nh'?' Num arrendamento não habitacional de um imóvel sem licença, a lei pede também a autorização prévia da câmara municipal (art. 5.º n.º 4).':'';
-    if(!p.licence)avisos.push({txt:'Sem licença de utilização',sub:'A lei pede no contrato a licença de utilização (o número, a data e quem a emitiu), ou a referência a não ser exigível (DL 160/2006, art. 2.º e)), e arrendar sem ela pode dar uma coima de pelo menos um ano de renda (art. 5.º n.º 5). Num edifício construído antes do Regulamento Geral das Edificações Urbanas, de 1951, não é exigível: escreve «Não exigível» na licença do imóvel, e o contrato diz porquê.'+camara+' Essa frase fica de fora.',act:editaImovel});
-    else if(ctPdfLicencaNaoExigivel(p))avisos.push({txt:'Licença não exigível',sub:'O contrato diz que o edifício é anterior ao Regulamento Geral das Edificações Urbanas, de 1951. Junta-lhe um documento autêntico que prove a data da construção (DL 160/2006, art. 5.º n.º 2).'+camara,act:editaImovel});
+    const editaLicenca=editaImovel?`imvAbrirNoCampo('${jsq(pid)}','p_licence')`:'';
+    if(ctPdfLicencaNaoExigivel(p))avisos.push({txt:'Licença não exigível',sub:'O contrato diz que o edifício é anterior ao Regulamento Geral das Edificações Urbanas, de 1951. Junta-lhe um documento autêntico que prove a data da construção (DL 160/2006, art. 5.º n.º 2).'+camara,act:editaLicenca});
+    else if(!p.licence)avisos.push({txt:'Sem licença de utilização',sub:'A lei pede no contrato a licença de utilização (o número, a data e quem a emitiu), ou a referência a não ser exigível (DL 160/2006, art. 2.º e)), e arrendar sem ela pode dar uma coima (art. 5.º n.º 5).'+(pzForaDePortugal(pid)?'':' Num edifício construído antes do Regulamento Geral das Edificações Urbanas, de 7 de agosto de 1951, não é exigível para habitação: liga «O prédio é anterior a 1951» na ficha do imóvel, por baixo da licença, e junta ao contrato um documento autêntico com a data da construção.')+camara+' Essa frase fica de fora.',act:editaLicenca});
     if(!p.registry)avisos.push({txt:'Sem o registo predial',sub:'Essa frase fica de fora.',act:editaImovel});
     /* a matriz numa frase sua, e não dentro da do registo: a lei pede-a, e o
        registo não (DL 160/2006, art. 3.º n.º 1 c); KAN-347) */

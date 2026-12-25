@@ -496,6 +496,8 @@ function imvGravarFormulario(id){
   const sub=pForm.subarrendamento||{};if(sub.parte!=='parte')sub.rendaParte=0;
   (pForm.rooms||[]).forEach(r=>{const v=imvParteDoQuarto(r.parte);r.parte=typeof v==='number'?v:null});
   delete pForm.parteArrendada;
+  /* ligado e desligado antes de guardar: a casa que não tinha o campo continua sem ele */
+  if(pForm.anterior1951===false&&(prop(pForm.id)||{}).anterior1951===undefined)delete pForm.anterior1951;
   /* a pergunta pelas prestações desde o início (creditos.js) cria movimentos numa hipoteca:
      corre com os Créditos e os Movimentos ligados nesta conta; o planeado da prestação só
      com os Planeados */
@@ -873,7 +875,7 @@ function imvRegistais(p,vRep){
     p.freguesia||p.parish,p.freguesiaCodigo?'freguesia n.º '+p.freguesiaCodigo:'',p.concelho,p.distrito,
     p.tipoPredio==='U'?'urbano':p.tipoPredio==='R'?'rústico':'',p.tipologia,
     p.fraction?'fração '+p.fraction:'',p.floor,p.registry?'descrição predial n.º '+p.registry:'',p.matrix?'artigo '+p.matrix:'',
-    p.matrizConfirmada?'confirmados na caderneta a '+dPT(p.matrizConfirmada):'',
+    p.matrizConfirmada?'confirmados na caderneta a '+dPT(p.matrizConfirmada):'',imvAnterior1951(p)?'prédio anterior a 1951':'',
     p.afetacao?'afetação: '+imvAfetacaoNome(p.afetacao):'',p.energyClass?'classe '+p.energyClass:'',
     p.energyValid?'certificado válido até '+dPT(p.energyValid):''].filter(Boolean).map(esc).join(' · ');
   const sub=p.subarrendamento||{};
@@ -1757,12 +1759,36 @@ function imvAnexoFSect(p){
    (o que já tem valor fica à vista).
    Devolve: nada — repinta o formulário. */
 function imvTipoPredioMudou(){collectProp();repaintProp()}
+/* A licença escrita diz que não é exigível («Não exigível», «Não é
+   exigível»)? Era assim que se dizia, antes da seleção, que o prédio é
+   anterior a 1951 (KAN-348), e continua a valer.
+   Recebe: licenca — o texto da licença de utilização.
+   Devolve: true ou false. */
+function imvLicencaNaoExigivel(licenca){
+  return /^\s*n[ãa]o\s+(?:é\s+)?exig[íi]vel\b/i.test(String(licenca||''));
+}
+/* O prédio é anterior a 1951 (ao RGEU, de 7 de agosto de 1951)? Pela seleção
+   da ficha, ou pelo texto antigo na licença (imvLicencaNaoExigivel). O que o
+   contrato em PDF faz com isso decide-o o contrato-pdf.js:ctPdfLicencaNaoExigivel:
+   uma licença a sério ganha.
+   Recebe: p — o imóvel (o do formulário ou o da base).
+   Devolve: true ou false. */
+function imvAnterior1951(p){return !!p&&(p.anterior1951===true||imvLicencaNaoExigivel(p.licence))}
+/* A seleção do prédio anterior a 1951 mudou. Desligada, um «Não exigível»
+   escrito na licença sai do campo, à vista: diz o mesmo que ela, e deixado lá
+   voltava a ligá-la. Uma licença a sério nunca se toca.
+   Devolve: nada — mexe no campo da licença e lê o formulário. */
+function imvAnterior1951Mudou(){
+  const l=document.getElementById('p_licence');
+  if(l&&!chk('p_anterior1951')&&imvLicencaNaoExigivel(l.value))l.value='';
+  collectProp();
+}
 /* Os campos da dobra «Dados registais»: os do contrato em PDF (a freguesia,
    o concelho e o distrito por extenso, a tipologia, o andar, a descrição
-   predial, a rua, a porta, o código postal, a localidade, a licença e o
-   certificado energético), o VPT, a afetação e os benefícios do quadro 6
+   predial, a rua, a porta, o código postal, a localidade, a licença, a
+   seleção do prédio anterior a 1951 e o certificado energético), o VPT, a afetação e os benefícios do quadro 6
    (imvBeneficiosHtml). O que é só de Portugal (a freguesia, o concelho, o
-   distrito, o VPT, a afetação) sai num imóvel lá fora, o que é de um
+   distrito, o VPT, a afetação, o prédio anterior a 1951) sai num imóvel lá fora, o que é de um
    urbano (a tipologia, o andar, o certificado energético) num rústico, e a
    afetação num subarrendado — menos o que já tem valor (N058).
    Recebe: p — o imóvel do formulário.
@@ -1789,6 +1815,8 @@ function imvRegistaisCampos(p){
       <div class="row">
         <label>Localidade<input id="p_locality" value="${esc(p.locality||'')}" placeholder="Opcional"></label>
         <label>Licença de utilização (opcional)<input id="p_licence" value="${esc(p.licence)}" placeholder="Ex: Alvará n.º 26/2013"></label></div>
+      ${pt||imvAnterior1951(p)?`<label class="check"><input type="checkbox" role="switch" id="p_anterior1951"${imvAnterior1951(p)?' checked':''} data-change="imvAnterior1951Mudou()" aria-describedby="p_anterior1951_dica"> O prédio é anterior a 1951</label>
+      <div class="hint u-mt-n4px" id="p_anterior1951_dica">Liga se foi construído antes de 7 de agosto de 1951: para habitação, a lei não exige a licença, e o contrato em PDF diz isso por ti. Junta-lhe um documento autêntico, como uma certidão, com a data da construção. Se escreveres a licença, é ela que vai no contrato.</div>`:''}
       ${!rus||tem(p.energyCert)||tem(p.energyClass)||tem(p.energyValid)?`<div class="row3">
         <label>Certificado energético (opcional)<input id="p_energyCert" value="${esc(p.energyCert)}" placeholder="Ex: SCE395442330"></label>
         <label>Classe (opcional)<input id="p_energyClass" value="${esc(p.energyClass)}" placeholder="Ex: D"></label>
@@ -1875,6 +1903,8 @@ function collectProp(){
   if(has('p_reabCertificado'))R.certificado=chk('p_reabCertificado');
   p.reabilitacao=R;
   if(has('p_lojaHistoria'))p.lojaComHistoria=chk('p_lojaHistoria');
+  /* o prédio anterior a 1951 (KAN-348): desligado, só se escreve em quem já o tinha */
+  if(has('p_anterior1951')){if(chk('p_anterior1951'))p.anterior1951=true;else if(p.anterior1951!==undefined)p.anterior1951=false}
   /* «Confirmei na caderneta» (D135): marcado, o dia em que se confirmou (o de antes, ou hoje) */
   if(has('p_matrizConfirmada'))p.matrizConfirmada=chk('p_matrizConfirmada')?(p.matrizConfirmada||today()):'';
   if(document.getElementById('p_notes'))p.notes=richVal('p_notes');
