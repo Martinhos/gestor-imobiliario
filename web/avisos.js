@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 139,
+    data: '2026-12-25',
+    titulo: 'Confirmar com um toque',
+    seccoes: [
+      {
+        titulo: 'Movimentos planeados',
+        afeta: ['movimentos'],
+        itens: [
+          'Na ficha de um planeado, o botão «Confirmar» regista logo o movimento, com a data de hoje. Para o veres antes, abre o menu ⋯ e escolhe «Rever e confirmar».',
+        ],
+      },
+    ],
+  },
+  {
     v: 138,
     data: '2026-12-25',
     titulo: 'A tua foto de perfil',

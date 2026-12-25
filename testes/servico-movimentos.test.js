@@ -121,7 +121,7 @@ describe('autonomia: os movimentos e os planeados rendem só com a base', () => 
     igual(app.crachaDe('recurring'), { n: 1, aviso: false });
     const fr = fichaDe(app, () => app.recView('R1'));
     assert.match(fr.corpo, /Em atraso/);
-    assert.match(fr.editar.act, /confirmRec/);
+    assert.match(fr.editar.act, /^quickConfirmRec\('R1'\)$/);
     const ft = fichaDe(app, () => app.tplView('M1'));
     assert.match(ft.corpo, /Montante/);
     assert.match(ft.editar.act, /newFromTemplate/);

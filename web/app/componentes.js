@@ -1086,12 +1086,14 @@ function ficha(linhas){
    O «Editar» é primário porque é o que se quer a seguir a ler; e quando não
    se pode editar não há botão nenhum a prometê-lo, e o «Fechar», sozinho,
    passa a primário — o botão único de uma janela é azul em todas (decisão
-   do Martinho no KAN-22).
+   do Martinho no KAN-22). O que o segundo botão toca é uma camada, a não ser
+   que o descritor diga outra coisa (editar.toca): o «Confirmar» de um
+   planeado grava logo.
    Recebe: o descritor da ficha (o mesmo de abrirFicha).
    Devolve: o HTML do rodapé. */
 function fichaRodape(o){
   return `<button type="button" class="btn${o.editar?'':' primary'}" data-toca="camada" data-click="closeModal()">Fechar</button>`+
-    (o.editar?`<button type="button" class="btn primary" data-toca="camada" data-click="${o.editar.act}">${esc(o.editar.rotulo||'Editar')}</button>`:'');
+    (o.editar?`<button type="button" class="btn primary" data-toca="${o.editar.toca||'camada'}" data-click="${o.editar.act}">${esc(o.editar.rotulo||'Editar')}</button>`:'');
 }
 
 /* Abre a ficha de leitura de um registo.
@@ -1101,7 +1103,7 @@ function fichaRodape(o){
    Assim a ficha volta a ler a base sozinha — ver, editar, e voltar ao que se
    estava a ver, já mudado.
    Recebe: o — {titulo, corpo, menu (opcional), editar (opcional) com
-   {rotulo, act}, depois (opcional), nav (opcional)}, onde titulo, corpo e
+   {rotulo, act, toca (opcional)}, depois (opcional), nav (opcional)}, onde titulo, corpo e
    menu podem ser texto ou função, e depois é chamada com o corpo já no ecrã
    — é onde se pintam as coisas que o HTML sozinho não traz, como as
    miniaturas das fotos. Com nav, a ficha anda por uma lista (fichaComNav):

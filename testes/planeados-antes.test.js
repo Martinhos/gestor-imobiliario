@@ -1,7 +1,8 @@
 // Um planeado confirma-se também antes do dia previsto (KAN-557, decisão do
 // Martinho a 2026-12-19). Na ficha do planeado o rodapé diz «Confirmar»
-// sempre que posso confirmar, e o «Editar» vai para o menu ⋯; o «Confirmar
-// sem rever» e o «Confirmar e emiti o recibo» do menu seguem a mesma regra.
+// sempre que posso confirmar, e o «Editar» vai para o menu ⋯; o «Rever e
+// confirmar» e o «Confirmar e emiti o recibo» do menu seguem a mesma regra.
+// O que o rodapé e o menu fazem vive em planeados-confirmar-ficha.test.js.
 // O movimento fica com a data de hoje (no formulário editável, nunca depois
 // de hoje) e o mês previsto, e o planeado passa à ocorrência a seguir ao dia
 // previsto. O «devido» não muda: a Agenda, o número da barra e os atrasos
@@ -98,8 +99,8 @@ describe('KAN-557 · a ficha de um planeado antes do dia previsto', () => {
     assert.equal(r.next, '2027-02-08', 'o planeado pede a renda de fevereiro');
     const f = ficha(jan, r.id);
     assert.equal(f.rodape, 'Confirmar');
-    assert.equal(f.act, `confirmRec('${r.id}')`, 'o rodapé abre o Rever');
-    assert.deepEqual(f.menu, ['Confirmar sem rever', 'Confirmar e emiti o recibo', 'Silenciar', 'Editar', 'Apagar']);
+    assert.equal(f.act, `quickConfirmRec('${r.id}')`, 'o rodapé confirma logo');
+    assert.deepEqual(f.menu, ['Rever e confirmar', 'Confirmar e emiti o recibo', 'Silenciar', 'Editar', 'Apagar']);
     assert.match(f.corpo, /Em dia/, 'o Estado continua «Em dia»');
     assert.match(f.corpo, /Ainda não chegou o dia previsto\. Se já está pago, confirmar regista o movimento com a data de hoje, e o planeado passa para 08\/03\/2027\./);
   });
@@ -112,7 +113,7 @@ describe('KAN-557 · a ficha de um planeado antes do dia previsto', () => {
     assert.equal(r.next, '2027-01-08');
     const f = ficha(jan, r.id);
     assert.equal(f.rodape, 'Confirmar');
-    assert.ok(f.menu.includes('Editar') && f.menu.includes('Confirmar sem rever'), f.menu.join(' | '));
+    assert.ok(f.menu.includes('Editar') && f.menu.includes('Rever e confirmar'), f.menu.join(' | '));
     assert.doesNotMatch(f.corpo, /Ainda não chegou o dia previsto/);
   });
 
@@ -153,12 +154,12 @@ describe('KAN-557 · a ficha de um planeado antes do dia previsto', () => {
 });
 
 describe('KAN-557 · confirmar antes do dia previsto', () => {
-  test('«Confirmar sem rever»: a data de hoje, o mês previsto, e o planeado passa à de março', () => {
+  test('o Confirmar do rodapé: a data de hoje, o mês previsto, e o planeado passa à de março', () => {
     const { c } = monta(jan);
     rendas(jan, '2025-01', '2027-01');
     jan.syncAllContractRecs();
     const r = jan.ctRecOf(c);
-    assert.ok(ficha(jan, r.id).menu.includes('Confirmar sem rever'), 'está no menu da ficha');
+    assert.equal(ficha(jan, r.id).act, `quickConfirmRec('${r.id}')`, 'é o do rodapé da ficha');
     const n = jan.db.transactions.length;
     jan.quickConfirmRec(r.id);
     assert.equal(jan.db.transactions.length, n + 1);
@@ -172,19 +173,19 @@ describe('KAN-557 · confirmar antes do dia previsto', () => {
   test('uma despesa com janela avança a partir do dia previsto, com a mesma largura', () => {
     monta(jan);
     const r = despesa(jan, { until: '2027-02-10' });
-    assert.ok(ficha(jan, r.id).menu.includes('Confirmar sem rever'));
+    assert.equal(ficha(jan, r.id).rodape, 'Confirmar');
     jan.quickConfirmRec(r.id);
     const t = jan.db.transactions.at(-1);
     igual({ date: t.date, periodo: t.periodo, amount: t.amount }, { date: '2027-01-20', periodo: '2027-02', amount: 30 });
     igual({ next: r.next, until: r.until }, { next: '2027-03-05', until: '2027-03-10' });
   });
 
-  test('«Rever» (o Confirmar do rodapé): abre com a data de hoje e o mês previsto, e a data não passa de hoje', () => {
+  test('«Rever e confirmar» (o do menu ⋯): abre com a data de hoje e o mês previsto, e a data não passa de hoje', () => {
     const { c, janelas } = monta(jan);
     rendas(jan, '2025-01', '2027-01');
     jan.syncAllContractRecs();
     const r = jan.ctRecOf(c);
-    assert.equal(ficha(jan, r.id).rodape, 'Confirmar');
+    assert.ok(ficha(jan, r.id).menu.includes('Rever e confirmar'), 'está no menu da ficha');
     jan.confirmRec(r.id);
     assert.equal(jan.txModo.modo, 'confirmar');
     igual({ date: jan.tForm.date, periodo: jan.tForm.periodo }, { date: '2027-01-20', periodo: '2027-02' });
