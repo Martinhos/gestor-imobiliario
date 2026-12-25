@@ -4245,8 +4245,11 @@ A matriz tem uma frase sua, e não depende do registo predial (DL 160/2006, art.
 ainda não se escreve: «Omisso» no campo da matriz chegaria à Declaração do IRS
 como artigo (KAN-561).
 
-Uma licença «Não exigível» (um edifício anterior ao RGEU, de 1951;
-contrato-pdf.js:ctPdfLicencaNaoExigivel) sai na frase que a lei aceita (art. 5.º
+Num prédio anterior ao RGEU, de 1951, a licença não é exigível: diz-se na
+seleção «O prédio é anterior a 1951» da ficha, por baixo da licença
+(imovel.js:imvAnterior1951Mudou), ou com «Não exigível» na licença, como antes
+dela. Uma licença escrita ganha à seleção. Sem ela
+(contrato-pdf.js:ctPdfLicencaNaoExigivel), sai a frase que a lei aceita (art. 5.º
 n.º 2), com o documento da data de construção nos Anexos; no não habitacional,
 também a autorização prévia da câmara municipal (art. 5.º n.º 4). Os avisos da
 folha dizem o que a lei pede, com o artigo, mas não impedem o PDF: a licença, a

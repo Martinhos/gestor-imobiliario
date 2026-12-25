@@ -274,6 +274,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-25 · O que se apagou não volta de um aparelho parado (KAN-568)
 - 2026-12-25 · O gráfico da Operação segue os valores (KAN-563)
 - 2026-12-25 · O «Voltar à app» do back office abre a app instalada (KAN-564)
+- 2026-12-25 · Uma seleção para o prédio anterior a 1951 (KAN-348)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7352,3 +7353,14 @@ a partir do 0, para não parecer que sobe.
 ## 2026-12-25 · O «Voltar à app» do back office abre a app instalada (KAN-564)
 Usa o esquema que a APK já tem para a volta do Google, sem código: a app só vem à
 frente, no ecrã onde estava. Assim serve as APK instaladas, sem publicar outra.
+
+## 2026-12-25 · Uma seleção para o prédio anterior a 1951 (KAN-348)
+Revê a decisão de 2026-12-19, que não punha um campo novo no imóvel: escrever
+«Não exigível» na licença funcionava, mas ninguém o ia adivinhar (o Martinho,
+2026-12-25). O imóvel ganha o anterior1951, uma seleção por baixo da licença. O
+texto antigo continua a valer e mostra a seleção ligada (imovel.js:imvAnterior1951);
+desligá-la apaga esse texto, e nunca uma licença a sério.
+A lei fala da entrada em vigor do RGEU, poucos dias depois de 7 de agosto de 1951
+(não há fonte que diga o dia): a app usa a data do diploma, que nunca dispensa quem
+não devia. O aviso do PDF deixa de dizer o valor da coima (DL 160/2006, art. 5.º
+n.º 5: um ano de renda, dentro dos limites do DL 433/82).

@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 136,
+    data: '2026-12-25',
+    titulo: 'Prédios anteriores a 1951',
+    seccoes: [
+      {
+        titulo: 'Imóveis e contratos',
+        afeta: ['imoveis', 'contratos'],
+        itens: [
+          'Na ficha do imóvel, por baixo da licença de utilização, podes dizer que o prédio é anterior a 1951. O contrato em PDF passa a dizer que a licença não é exigível, sem teres de escrever nada. Junta-lhe um documento com a data da construção.',
+        ],
+      },
+    ],
+  },
+  {
     v: 135,
     data: '2026-12-25',
     titulo: 'O que apagas não volta',
