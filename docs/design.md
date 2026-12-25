@@ -10094,6 +10094,9 @@ WebView, que leva o cookie e não tem barra de endereços. A exceção é o «Ba
 office» com a app do back office instalada (a PWA «Rendorium Equipa DEV»): o
 303 do /equipa para o host da equipa abre-a. No browser é o browser que o
 decide, numa navegação deste separador com o toque (cloud/qa.js:qaBackOffice);
+no sentido contrário, o «Voltar à app» do back office, num browser de Android,
+abre a app instalada com um intent:// para o esquema e o pacote do ambiente
+(cloud/qa.js:qaIntentDaApp, KAN-564), e sem ela a app na web;
 na APK 33.0+, a MainActivity apanha esse 303 antes de o carregar e entrega-o
 à PWA (android/README.md, «O back office: a app instalada dele»). Como o
 endereço leva o bilhete de uso único da sessão de teste, só o entrega a um

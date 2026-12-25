@@ -273,6 +273,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-20 · A recusa do registo do service worker não é um erro (KAN-562)
 - 2026-12-25 · O que se apagou não volta de um aparelho parado (KAN-568)
 - 2026-12-25 · O gráfico da Operação segue os valores (KAN-563)
+- 2026-12-25 · O «Voltar à app» do back office abre a app instalada (KAN-564)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7347,3 +7348,7 @@ se mexia. A escala passa a ser a da série, e o limite aparece a partir de 70 %
 dele, o limiar do âmbar que a página já usa. Isto revê a regra de o eixo começar
 sempre no 0 e de o limite estar sempre à vista. Uma série que não muda continua
 a partir do 0, para não parecer que sobe.
+
+## 2026-12-25 · O «Voltar à app» do back office abre a app instalada (KAN-564)
+Usa o esquema que a APK já tem para a volta do Google, sem código: a app só vem à
+frente, no ecrã onde estava. Assim serve as APK instaladas, sem publicar outra.
