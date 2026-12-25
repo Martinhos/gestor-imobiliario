@@ -203,7 +203,9 @@ describe('D19 — o «Fora dos totais» nas categorias que o IRS lê', () => {
     assert.match(pagina('catsIn'), /Sai dos totais e dos gráficos, mas continua a declarar-se no Anexo F\./, 'nas Rendas');
     app.toggleExc('catsIn', 'Reembolsos');
     /* nos Reembolsos, o do inquilino continua como renda e os que devolvem um gasto continuam a abater-lhe (N078, D12) */
-    assert.match(pagina('catsIn'), /Sai dos totais e dos gráficos; na Declaração, «Inquilino» continua a declarar-se como renda, e «Seguro», «Condomínio» e «Estado» continuam a abater ao gasto que devolvem \(o do condomínio ligado a um contrato é renda; o do Estado, só num imóvel: o do IRS fica fora\)\. Um reembolso sem subcategoria sai da Declaração\./);
+    const explica = (tk, cat) => app.defCatExplica(tk, cat, '').join(' ');
+    assert.match(pagina('catsIn'), /Sai dos totais e dos gráficos\. Na Declaração fica só uma parte\./, 'à vista, curto; o resto no «?»');
+    assert.match(explica('catsIn', 'Reembolsos'), /Sai dos totais e dos gráficos; na Declaração, «Inquilino» continua a declarar-se como renda, e «Seguro», «Condomínio» e «Estado» continuam a abater ao gasto que devolvem \(o do condomínio ligado a um contrato é renda; o do Estado, só num imóvel: o do IRS fica fora\)\. Um reembolso sem subcategoria sai da Declaração\./);
     assert.equal(app.defForaDeclara('catsIn', 'Rendas', 'Caução'), 'tudo');
     assert.equal(app.defForaDeclara('catsIn', 'Reembolsos', 'Inquilino'), 'tudo');
     for (const s of ['Condomínio', 'Seguro', 'Estado']) assert.equal(app.defForaDeclara('catsIn', 'Reembolsos', s), 'abate', s);
@@ -211,10 +213,12 @@ describe('D19 — o «Fora dos totais» nas categorias que o IRS lê', () => {
     app.toggleExc('cats', 'Devoluções ao inquilino');
     app.toggleExc('cats', 'Impostos');
     const h = pagina('cats');
-    assert.match(h, /Sai dos totais e dos gráficos; no Anexo F, «Devolução da caução» e «Devolução de renda» continuam a declarar-se\./);
-    assert.match(h, /Sai dos totais e dos gráficos; no Anexo F, «IMI» e «Imposto do selo» continuam a declarar-se\./);
+    assert.match(h, /Sai dos totais e dos gráficos, mas as devoluções continuam na Declaração\./);
+    assert.match(h, /Sai dos totais e dos gráficos\. Na Declaração fica só uma parte\./);
+    assert.match(explica('cats', 'Devoluções ao inquilino'), /Sai dos totais e dos gráficos; no Anexo F, «Devolução da caução» e «Devolução de renda» continuam a declarar-se\./);
+    assert.match(explica('cats', 'Impostos'), /Sai dos totais e dos gráficos; no Anexo F, «IMI» e «Imposto do selo» continuam a declarar-se\./);
     app.toggleExc('cats', 'Seguros');
-    assert.equal((pagina('cats').match(/Sai dos totais e dos gráficos[;,]/g) || []).length, 2, 'nos Seguros nada continua');
+    assert.equal((pagina('cats').match(/Sai dos totais e dos gráficos[.,]/g) || []).length, 2, 'nos Seguros nada continua');
     assert.match(pagina('cats'), /Sai dos totais, dos gráficos e do Anexo F: estas despesas não contam na Declaração\./, 'e diz-se que saem do Anexo F (N042)');
   });
 
@@ -387,9 +391,15 @@ describe('D07, D24–D27, D60 — o cartão do art. 41.º e as notas das regras'
     assert.match(h, /«A tratar antes de entregar»/);
   });
 
-  test('as notas das regras de origem aparecem por baixo das subcategorias', () => {
+  test('as notas das regras de origem abrem no «?» da linha, e não ficam à vista', () => {
     const h = pagina('cats');
-    for (const k of Object.keys(app.IRS_MAPA_NOTAS)) assert.ok(h.includes(app.esc(app.IRS_MAPA_NOTAS[k])), k);
+    for (const [k, nota] of Object.entries(app.IRS_MAPA_NOTAS)) {
+      assert.ok(!h.includes(app.esc(nota)), k + ': à vista não');
+      if (k === 'Condomínio / Quota mensal') continue; // a mesma da categoria: não se repete
+      const cat = Object.keys(app.db.settings.cats).find((c) => k === c || k.startsWith(c + ' / ')), sub = k.slice(cat.length + 3);
+      assert.ok(h.includes('aria-label="Explicar: ' + app.esc(cat + (sub ? ' › ' + sub : '')) + '"'), k + ': o «?»');
+      assert.ok(Array.from(app.defCatExplica('cats', cat, sub)).includes(nota), k);
+    }
   });
 });
 

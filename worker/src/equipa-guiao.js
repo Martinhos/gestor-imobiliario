@@ -2806,7 +2806,7 @@ var ACOES_RASTO = {
   ctResolverComunicacao: 'Responder se comunicou a duração do contrato', ctComunicadaPergunta: 'Marcar a comunicação da duração como feita',
   imvPropostaForaEConta: 'Confirmar que o dono de fora é esta conta', imvAbrirQuotas: 'Indicar as quotas',
   ctRegistarRecebimento: 'Registar recebimento', ctTaxaOutra: 'Escrever outra taxa', ctEncargosOutros: 'Outro encargo', ctExplicar: 'Explicar uma pergunta do IRS',
-  fiscoSitMudar: 'Mudar a situação fiscal', fisExplicar: 'Explicar', imvExplicarParte: 'Explicar a parte da casa de cada quarto', fiscoSitAbrir: 'Abrir a situação fiscal',
+  fiscoSitMudar: 'Mudar a situação fiscal', fisExplicar: 'Explicar', defCatExplicar: 'Explicar', imvExplicarParte: 'Explicar a parte da casa de cada quarto', fiscoSitAbrir: 'Abrir a situação fiscal',
   fiscoAvMarcarRecibos: 'Marcar os recibos como emitidos', pzMarcarRecibos: 'Marcar como emitido',
   fiscoAvEIndemnizacao: 'É uma indemnização', fiscoAvConfirmarNaoAceites: 'Confirmar as despesas que não contam',
   fiscoAvJaVi: 'Já vi', fiscoAvMostrarVistos: 'Mostrar os avisos vistos', fiscoAvNaoE: 'Não é uma indemnização',

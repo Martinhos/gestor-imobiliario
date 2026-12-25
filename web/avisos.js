@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 137,
+    data: '2026-12-25',
+    titulo: 'Categorias mais fáceis de ler',
+    seccoes: [
+      {
+        titulo: 'Definições',
+        afeta: ['movimentos'],
+        itens: [
+          'Em Definições › Categorias, etiquetas e IRS, as explicações das categorias passaram para um «?» ao lado do nome, com frases mais curtas.',
+        ],
+      },
+    ],
+  },
+  {
     v: 136,
     data: '2026-12-25',
     titulo: 'Prédios anteriores a 1951',
