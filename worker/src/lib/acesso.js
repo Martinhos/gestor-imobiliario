@@ -1322,7 +1322,8 @@ async function purgarConta(env, uid) {
         `UPDATE users SET name = '[deleted]', email = 'apagado-' || id || '@invalido.local',
            pass_hash = '', pass_salt = '', google_sub = NULL, apple_sub = NULL,
            rasto_escolha = NULL, rasto_escolha_at = NULL,
-           foto_versao = NULL, foto_origem = NULL, deleted_at = ?
+           foto_versao = NULL, foto_origem = NULL,
+           termos_avisados = NULL, termos_avisados_em = NULL, deleted_at = ?
          WHERE id = ?`
       ).bind(now(), uid),
       // os avisos a quem fica (e a quem perde as casas dela), depois da

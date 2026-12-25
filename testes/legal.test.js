@@ -72,7 +72,7 @@ describe('os documentos legais', () => {
     const quem = /A tua foto de perfil só a vê[\s\S]*?deixa de aparecer/.exec(L.privacidade.replace(/<[^>]+>/g, ''))[0].replace(/\s+/g, ' ');
     assert.match(quem, /uma ligação que os dois aceitaram, os membros dos grupos partilhados em que estás e, nas colaborações, quem te deu o cargo ou quem o recebeu de ti\. Com um convite, um pedido ou uma ligação por aceitar, a foto não aparece\./);
     assert.doesNotMatch(quem, /proprietários de um imóvel|só se vê o nome/);
-    assert.match(L.muda.join(' '), /90 dias[\s\S]*12 meses[\s\S]*pedidos de ajuda[\s\S]*Continuar com o Google/);
+    assert.match(L.muda.join(' '), /pedidos de ajuda[\s\S]*90 dias[\s\S]*12 meses[\s\S]*Continuar com o Google/);
   });
 });
 

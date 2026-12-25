@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 141,
+    data: '2026-12-25',
+    titulo: 'Os Termos novos também por email',
+    seccoes: [
+      {
+        titulo: 'Conta',
+        afeta: ['conta'],
+        itens: [
+          'Quando houver uma versão nova dos Termos ou da Política de Privacidade, recebes um email com o que mudou, se tens o email confirmado e ainda não a aceitaste. A app continua a pedir-te que a aceites.',
+        ],
+      },
+    ],
+  },
+  {
     v: 140,
     data: '2026-12-25',
     titulo: 'Alterar uma ligação',

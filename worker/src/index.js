@@ -216,13 +216,23 @@ export default {
            com um número fixo de consultas e no máximo 20 emails por hora —
            o que fica vai na hora seguinte. Não vive no diário porque a cópia
            já gasta lá a sua parte das consultas que o plano gratuito deixa
-           fazer numa invocação. A hora é a do agendamento (scheduledTime). */
+           fazer numa invocação. A hora é a do agendamento (scheduledTime).
+           Os lugares que sobram desses 20 são, de manhã, do email da versão
+           nova dos Termos (lib/avisos-termos.js, só em produção), que só
+           deixa linha no op_log quando mandou ou falhou. Os 20 são para os
+           dois juntos: o plano gratuito dá 50 pedidos para fora por
+           invocação, e a vigia também gasta alguns. */
         try {
-          const { resumoDosAtrasos, horaDosAvisos } = await import('./lib/avisos-atraso.js');
+          const { resumoDosAtrasos, horaDosAvisos, MAX_EMAILS_POR_EXECUCAO } = await import('./lib/avisos-atraso.js');
           const agora = event.scheduledTime || Date.now();
           if (horaDosAvisos(agora)) {
             const a = await resumoDosAtrasos(env, agora);
             await registarOp(env, 'atrasos', a.ok, a.detalhe);
+            const { avisarTermos, horaDosTermos } = await import('./lib/avisos-termos.js');
+            if (horaDosTermos(agora)) {
+              const t = await avisarTermos(env, agora, MAX_EMAILS_POR_EXECUCAO - a.pessoas);
+              if (t.tentados || !t.ok) await registarOp(env, 'termos', t.ok, t.detalhe);
+            }
           }
         } catch (e) {
           await registarOp(env, 'atrasos', false, String((e && e.message) || e));

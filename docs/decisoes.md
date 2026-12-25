@@ -274,6 +274,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-25 · As explicações das categorias passam para um «?» (KAN-345)
 - 2026-12-25 · A foto de perfil só se mostra com partilha aceite (KAN-565)
 - 2026-12-25 · O Confirmar da ficha de um planeado confirma logo (KAN-557)
+- 2026-12-25 · A versão nova dos Termos avisa-se também por email (KAN-364)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7339,3 +7340,21 @@ A ficha fecha depois de confirmar (planeados.js:recFecharFicha). Ficava aberta e
 passava a mostrar a ocorrência seguinte, que também se confirma antes do dia: com o
 botão a registar sem perguntar, dois toques seguidos registavam dois meses. O aviso
 continua a levar o «Ver» do movimento.
+
+## 2026-12-25 · A versão nova dos Termos avisa-se também por email (KAN-364)
+A 2026-12-19 tirou-se dos Termos a promessa de um email que ninguém mandava. O
+Martinho escolheu o contrário: «Quero enviar email quando alterar os termos de
+prod». A promessa volta, e o cron manda-o (avisos-termos.js:avisarTermos).
+- É automático, e só em produção: o texto do dev muda muitas vezes antes disso. Sai
+  só de manhã, das 9h às 13h de Lisboa (avisos-termos.js:horaDosTermos). Um deploy
+  da tarde espera pela manhã seguinte, com tempo de ver um erro e voltar atrás.
+- Não o recebe quem já aceitou, quem não confirmou o email, quem está suspenso e
+  quem nunca aceitou versão nenhuma.
+- A pessoa reserva-se por 24 horas antes de se mandar, e só fica como avisada
+  depois de o correio aceitar. A primeira versão marcava-a logo como avisada: se a
+  resposta da D1 se perdesse, essa pessoa nunca recebia o email. Agora o pior que
+  acontece é recebê-lo outra vez no dia seguinte.
+- Um envio que ficou sem resposta repete-se logo com a mesma Idempotency-Key, que o
+  Resend guarda 24 horas, e a pessoa recebe um só.
+- A lista do que muda (web/legal.js, MUDA) compara-se com o que está em produção:
+  é essa a versão que quem lê o email aceitou.
