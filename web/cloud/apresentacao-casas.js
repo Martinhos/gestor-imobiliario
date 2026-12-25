@@ -702,13 +702,13 @@ function aprCGruposAbrirTexto() {
 
 /* Um grupo partilhado, como o dono o vê (cloud/grupos.js:
    cartaoDoGrupoPartilhado): o pedido de quem quer entrar, com o Aceitar e o
-   Recusar, e a ligação de convite com o Copiar, o Rodar e o Desativar.
+   Recusar, e a ligação de convite com o Copiar, o Alterar e o Desativar.
    Devolve: o HTML da imagem. */
 function aprCGruposPartilhar() {
   var corpo = '<span class="apr-c-parte apr-c-pedido"><b>Duarte Pinto quer entrar</b><span class="apr-m-sub">Se aceitares, essa pessoa passa a ver e a gerir os imóveis do grupo.</span>' +
       '<span class="apr-c-botoes">' + aprBotao('Aceitar', { primario: true, pequeno: true, alvo: true }) + aprBotao('Recusar', { pequeno: true }) + '</span></span>' +
     '<span class="apr-c-parte"><span class="apr-m-rot apr-m-maiusc">Ligação de convite</span><span class="apr-m-sub">expira a ' + esc(aprData(aprDia(5))) + ' · usada 1 vez</span>' +
-      '<span class="apr-c-botoes">' + aprBotao('Copiar', { pequeno: true }) + aprBotao('Rodar', { pequeno: true }) + '<span class="apr-m-botao pequeno apr-c-perigo-txt">Desativar</span></span></span>';
+      '<span class="apr-c-botoes">' + aprBotao('Copiar', { pequeno: true }) + aprBotao('Alterar', { pequeno: true }) + '<span class="apr-m-botao pequeno apr-c-perigo-txt">Desativar</span></span></span>';
   return aprCena(aprColuna([aprCCartaoGrupo(aprCExemplo.grupos[1], { corpo: corpo, flutua: true })]), { tom: 't1', arranjo: 'coluna' });
 }
 

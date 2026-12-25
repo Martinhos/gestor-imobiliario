@@ -461,7 +461,7 @@ describe('a janela do grupo (CW.grupoModal)', () => {
     assert.ok(!j.b.includes('sem mais confirmação'), 'a regra antiga saiu');
     assert.ok(!j.b.includes('Pedidos para entrar'), 'sem pedidos, sem a secção');
     assert.match(j.b, /data-toca="nada" data-click="CW\.grupoLigacaoCopiar\('G2'\)">Copiar ligação</);
-    assert.match(j.b, /data-toca="dados" data-click="CW\.grupoLigacaoRodar\('G2'\)">Rodar</);
+    assert.match(j.b, /data-toca="dados" data-click="CW\.grupoLigacaoRodar\('G2'\)">Alterar</);
     assert.match(j.b, /data-toca="dados" data-click="CW\.grupoLigacaoDesativar\('G2'\)">Desativar</);
     assert.ok(!j.b.includes('Sair do grupo'), 'o dono não sai — apaga');
     assert.match(j.m, /data-toca="camada" data-click="closePops\(\);CW\.grupoRenomear\('G2'\)"/);
@@ -542,7 +542,7 @@ describe('a janela do grupo (CW.grupoModal)', () => {
     assert.match(esp.toasts[0], /A ligação só se mostra quando é criada/);
     app.CW.grupoLigacaoRodar('G2');
     await espera();
-    assert.equal(esp.confirmados[2].t, 'Rodar a ligação');
+    assert.equal(esp.confirmados[2].t, 'Alterar a ligação');
     assert.deepEqual(esp.chamadas(), ['POST /api/shared-groups/G2/link']);
     assert.equal(app.localStorage.getItem('gi_ligacao_url_grupo_G2_EU'), url);
     assert.equal(esp.abertas[1].t, 'Ligação do grupo');
@@ -607,7 +607,7 @@ describe('a janela do grupo (CW.grupoModal)', () => {
 /* ------------------------------------------------ os cartões e o separador Grupos */
 
 describe('os cartões dos grupos partilhados no separador Grupos (o canvas de 2026-10, M-Grupos)', () => {
-  test('o cartão de um grupo meu: o selo «Partilhado · teu», os imóveis e as pessoas, a ligação com «expira a dd/mm · usada N vezes» e Copiar/Rodar/Desativar, os membros com o dono; o cartão inteiro abre o grupo', () => {
+  test('o cartão de um grupo meu: o selo «Partilhado · teu», os imóveis e as pessoas, a ligação com «expira a dd/mm · usada N vezes» e Copiar/Alterar/Desativar, os membros com o dono; o cartão inteiro abre o grupo', () => {
     const { app } = comEstado();
     const g = app.grp('G2');
     const h = app.cartaoDoGrupoPartilhado(g);
