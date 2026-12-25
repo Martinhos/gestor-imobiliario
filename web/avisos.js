@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 138,
+    data: '2026-12-25',
+    titulo: 'A tua foto de perfil',
+    seccoes: [
+      {
+        titulo: 'Conta e partilha',
+        afeta: ['conta', 'partilha', 'colaboradores'],
+        itens: [
+          'Podes ter uma foto de perfil: em «O meu perfil», escolhe «Adicionar foto». Só a vê quem tem uma partilha aceite contigo.',
+          'Se entras com a conta Google, usamos a foto dela na próxima entrada. Podes trocá-la ou removê-la quando quiseres.',
+        ],
+      },
+    ],
+  },
+  {
     v: 137,
     data: '2026-12-25',
     titulo: 'Categorias mais fáceis de ler',

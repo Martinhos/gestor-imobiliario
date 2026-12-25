@@ -103,6 +103,8 @@ const MAPA = [
     ficheiros: ['worker/src/lib/limites.js'] },
   { id: 'anexos', titulo: 'Anexos e ficheiros',
     ficheiros: ['worker/src/files.js', 'worker/src/rotas/anexos.js', 'web/cloud/anexos.js', 'web/app/anexos.js'] },
+  { id: 'foto', titulo: 'A foto de perfil (quem a vê, guardar e a da conta Google)',
+    ficheiros: ['worker/src/lib/foto.js', 'worker/src/rotas/foto.js'] },
   { id: 'fisco', titulo: 'Declaração e IRS',
     ficheiros: ['web/app/irs.js', 'web/app/irs-papeis.js', 'web/app/irs-freguesias-2025.js', 'web/app/irs-2025.js', 'web/app/irs-2026.js', 'web/app/fisco-titulares.js', 'web/app/fisco-resumo.js',
       'web/app/fisco-avisos.js', 'web/app/fisco-quadros.js', 'web/app/fisco.js', 'web/app/fisco-exportar.js', 'web/app/fisco-pdf.js', 'scripts/nova-versao-irs.js',

@@ -80,6 +80,7 @@ describe('o servidor exige os Termos aceites (KAN-338)', () => {
       ['DELETE', '/api/me/sessions', undefined],
       ['POST', '/api/rasto/escolha', { escolha: 'recusar' }],
       ['DELETE', '/api/push/aparelho', { token: 'x' }],
+      ['DELETE', '/api/me/foto', undefined],
       ['DELETE', '/api/conta/autorizacao-equipa/P1', undefined],
       ['POST', '/api/me/terms', { accept: false, confirm: 'APAGAR' }],
     ];
@@ -95,7 +96,7 @@ describe('o servidor exige os Termos aceites (KAN-338)', () => {
   });
 
   test('a versão subiu nos dois lados, e o ecrã dos termos diz o que muda', () => {
-    assert.equal(TERMS_VERSION, '2026-12-19');
+    assert.equal(TERMS_VERSION, '2026-12-25');
     assert.equal(globalThis.LEGAL.version, TERMS_VERSION);
     assert.ok(globalThis.LEGAL.muda.length >= 3);
   });

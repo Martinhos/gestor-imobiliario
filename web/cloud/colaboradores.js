@@ -684,7 +684,7 @@ function quemColaboraCard() {
   var linhas = cs.map(function (c) {
     var nome = c.name || c.userId || '';
     return '<div class="colab-linha">' +
-      '<span class="avatar">' + esc(initials(nome)) + '</span>' +
+      '<span class="avatar">' + avatarDentro(nome, c.userId) + '</span>' +
       '<span class="colab-txt"><b class="u-d-block">' + esc(nome) + '</b><span class="small">' + esc(nomesDeCasas(c.houses || [])) + '</span></span>' +
       '<span class="badge">' + esc(c.roleName || 'Colaborador') + '</span>' +
       '<span class="colab-acoes"><button type="button" class="btn sm" data-toca="camada" data-click="CW.mudarColaborador(\'' + jsq(c.id) + '\')">Mudar</button>' +
@@ -813,7 +813,7 @@ function colaboroCartao() {
     var texto = !frase ? 'Em ' + nomes + '.' : /^Só podes consultar$/.test(frase) ? 'Só podes consultar ' + nomes + '.' : esc(frase) + ' em ' + nomes + '.';
     var semFinancas = !g.casas.some(function (p) { return pode(p.id, 'tx.view'); });
     return '<section class="card colab-com">' +
-      '<div class="colab-com-cab"><span class="avatar colab-com-av">' + esc(initials(g.dono || '?')) + '</span>' +
+      '<div class="colab-com-cab"><span class="avatar colab-com-av">' + avatarDentro(g.dono || '?', g.casas[0]._ownerUserId) + '</span>' +
       '<span class="colab-txt"><span class="small">Colaboras com</span><b class="u-d-block">' + esc(g.dono || 'outra pessoa') + '</b></span>' +
       '<span class="badge">' + esc(g.cargo) + '</span></div>' +
       '<p>' + texto + '</p>' +

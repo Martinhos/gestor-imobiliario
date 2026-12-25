@@ -561,6 +561,36 @@ export const MATRIZ = [
       porque: doOutro ? 'responde quem recebe (e os comproprietários); quem pediu cancela' : 'só quem pediu cancela',
     })),
 
+  /* ------------------------------ a foto de perfil ------------------------------ */
+  {
+    rota: 'GET /api/foto/:conta/:versao',
+    onde: ["rotas/foto.js › rotasFoto › seg[1] === 'foto' && seg.length === 4 && method === 'GET'"],
+    tipo: 'objeto', objeto: 'a foto de perfil de A',
+    criar: async (m) => {
+      const r = await m.bater(m.A, 'PUT', '/api/me/foto', PNG, { 'Content-Type': 'image/png' });
+      if (!r.j || !r.j.versao) throw new Error('foto: ' + r.texto);
+      return { casa: await m.casa(), conta: m.A.id, versao: r.j.versao };
+    },
+    pedido: (o) => ['GET', '/api/foto/' + o.conta + '/' + o.versao],
+    dono: 200, estranho: 404,
+    cargos: [['tx.view', 200]],
+    porque: 'só quem tem partilha aceite com A a vê, seja qual for o cargo; a tabela das relações está em testes/foto-de-perfil.test.js',
+  },
+  {
+    rota: 'PUT /api/me/foto',
+    onde: ["rotas/foto.js › rotasFoto › path === '/api/me/foto' && (method === 'PUT' || method === 'DELETE')"],
+    tipo: 'conta', objeto: 'nenhum: a foto é a de quem pede',
+    pedido: () => ['PUT', '/api/me/foto', PNG, { 'Content-Type': 'image/png' }],
+    estranho: 200,
+  },
+  {
+    rota: 'DELETE /api/me/foto',
+    onde: ["rotas/foto.js › rotasFoto › path === '/api/me/foto' && (method === 'PUT' || method === 'DELETE')", "rotas/foto.js › rotasFoto › method === 'DELETE'"],
+    tipo: 'conta', objeto: 'nenhum: a foto é a de quem pede',
+    pedido: () => ['DELETE', '/api/me/foto'],
+    estranho: 200,
+  },
+
   /* ---------------------------------- anexos ---------------------------------- */
   {
     rota: 'PUT /api/files/:id',

@@ -57,16 +57,21 @@ describe('os documentos legais', () => {
     });
   });
 
-  /* A versão de 19/12/2026 pediu nova aceitação (a conservação mudou,
-     KAN-338): a «Última alteração» de 17/12/2026 sai com ela, e volta só
-     quando o texto mudar outra vez sem nova versão (a ALTERADA depois da
-     VERSION). O que muda vai no ecrã da aceitação (L.muda). */
+  /* A versão de 25/12/2026 pede nova aceitação (a foto de perfil é um dado
+     novo, KAN-565), e leva a de 19/12/2026 (a conservação, KAN-338), que não
+     chegou à produção. A «Última alteração» volta só quando o texto mudar
+     outra vez sem nova versão (a ALTERADA depois da VERSION). O que muda vai no ecrã da aceitação (L.muda). */
   test('com a versão nova, a Política mostra só o «Em vigor desde»; a lista do que muda vai no ecrã dos termos', () => {
     const texto = L.privacidade.replace(/<[^>]+>/g, ' ');
-    assert.match(texto, /^\s*Em vigor desde 19\/12\/2026\.\s+Esta política explica/);
+    assert.match(texto, /^\s*Em vigor desde 25\/12\/2026\.\s+Esta política explica/);
     assert.doesNotMatch(texto, /Última alteração: \d/, 'sem a linha da alteração (o ponto 15 explica-a, sem data)');
     assert.doesNotMatch(L.termos, /Última alteração/);
     assert.ok(Array.isArray(L.muda) && L.muda.length >= 3, 'o que muda nesta versão');
+    assert.match(L.muda.join(' '), /foto de perfil[\s\S]*conta Google[\s\S]*partilha aceite/);
+    // quem a vê, na Política: as três relações diretas de worker/src/lib/foto.js, e o que não se promete (numa ligação por aceitar vê-se também o email)
+    const quem = /A tua foto de perfil só a vê[\s\S]*?deixa de aparecer/.exec(L.privacidade.replace(/<[^>]+>/g, ''))[0].replace(/\s+/g, ' ');
+    assert.match(quem, /uma ligação que os dois aceitaram, os membros dos grupos partilhados em que estás e, nas colaborações, quem te deu o cargo ou quem o recebeu de ti\. Com um convite, um pedido ou uma ligação por aceitar, a foto não aparece\./);
+    assert.doesNotMatch(quem, /proprietários de um imóvel|só se vê o nome/);
     assert.match(L.muda.join(' '), /90 dias[\s\S]*12 meses[\s\S]*pedidos de ajuda[\s\S]*Continuar com o Google/);
   });
 });
@@ -196,7 +201,7 @@ describe('as notificações no telemóvel, na Política (KAN-527-6; o nome no KA
     assert.match(P, /Avisos de novidades ou promoções, se os houver, só com o teu consentimento, pedido à parte\./);
   });
   test('a Google LLC, nos Estados Unidos, só de quem os quer; a Google Ireland só na entrada com Google, fora dos subcontratantes', () => {
-    assert.match(P, /Fora desta lista fica a Google Ireland Ltd\., como responsável pelo tratamento que faz: apenas se optares por entrar com a conta Google\. Só quando tocas em «Continuar com o Google» é que a página fala com a Google, que trata essa entrada segundo a política de privacidade dela e nos devolve o identificador da tua conta Google, o teu email e o teu nome\./);
+    assert.match(P, /Fora desta lista fica a Google Ireland Ltd\., como responsável pelo tratamento que faz: apenas se optares por entrar com a conta Google\. Só quando tocas em «Continuar com o Google» é que a página fala com a Google, que trata essa entrada segundo a política de privacidade dela e nos devolve o identificador da tua conta Google, o teu email e o teu nome\. Se a tua conta Google tiver foto, devolve-nos também o endereço dela, e é o nosso servidor que a vai buscar e guarda uma cópia, a cada entrada: nem o teu aparelho nem o de quem a vê pedem essa foto à Google\./);
     // a lista do ponto 5 é a dos subcontratantes ulteriores do ponto 9: a Google Ireland não trata dados por conta de ninguém
     const lista = P.slice(P.indexOf('Recorremos aos seguintes subcontratantes'), P.indexOf('Fora desta lista'));
     assert.doesNotMatch(lista, /Google Ireland/);

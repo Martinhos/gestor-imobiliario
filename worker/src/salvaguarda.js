@@ -36,8 +36,10 @@ export const TIME_TRAVEL_DIAS = 7;
 // muito para lá disso. E as amostras do consumo (consumo_amostras, KAN-144,
 // lib/consumo-serie.js): não são dados de ninguém, e um ano delas são mais de
 // cem mil linhas — umas duzentas páginas a mais numa invocação que já conta as
-// consultas que o plano gratuito deixa fazer.
-const FORA = /^(rate_limits|rasto_|consumo_amostras$|sqlite_|_cf_|d1_)/;
+// consultas que o plano gratuito deixa fazer. E as entradas da app com a Google
+// a meio (google_app_entradas): valem dez minutos, e a cópia guardava um ano o
+// email, o nome e o endereço da foto de quem ia a entrar.
+const FORA = /^(rate_limits|rasto_|google_app_entradas$|consumo_amostras$|sqlite_|_cf_|d1_)/;
 const NOME_OK = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 // O dia UTC de um instante, como AAAA-MM-DD: é o que dá o nome a cada cópia.

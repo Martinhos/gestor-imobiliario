@@ -5,6 +5,8 @@ import { verifyIdToken } from '../oauth.js';
 import { json, err, body, now, clientIp, weakPassword, TERMS_VERSION } from '../lib/http.js';
 import { rateLimit, devolverAoLimite } from '../lib/limites.js';
 import { ligarAoEntrar } from '../lib/rasto.js';
+import { fotoDaGoogle, enderecoDaGoogle } from '../lib/foto.js';
+import { apagarFotosDaConta } from '../lib/acesso.js';
 
 // Quanto vale uma ligação de reposição da palavra-passe: 1 hora, uma vez.
 const REPOR_VALIDADE = 3600 * 1000;
@@ -390,10 +392,12 @@ export async function rotasAuth(c) {
     // as entradas que ninguém foi buscar vão de caminho
     await env.DB.prepare('DELETE FROM google_app_entradas WHERE expires_at < ?').bind(agora).run();
     const gravou = await env.DB.prepare(
-      `INSERT OR IGNORE INTO google_app_entradas (desafio, codigo_hash, google_sub, email, name, created_at, expires_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+      `INSERT OR IGNORE INTO google_app_entradas (desafio, codigo_hash, google_sub, email, name, created_at, expires_at, picture)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(desafio, await sha256hex(codigo), String(v.payload.sub), email,
-      String((b && b.name) || v.payload.name || '').trim().slice(0, 120), agora, agora + GOOGLE_APP_VALIDADE).run();
+      String((b && b.name) || v.payload.name || '').trim().slice(0, 120), agora, agora + GOOGLE_APP_VALIDADE,
+      // o endereço da foto, só se for um que o worker vá buscar (lib/foto.js)
+      enderecoDaGoogle(v.payload.picture)).run();
     if (!(gravou.meta && gravou.meta.changes === 1)) {
       /* Um desafio que já lá estava: a app gera um por toque, por isso dois a
          gravar com o mesmo não é ela. Nenhum dos dois fica — nem o primeiro,
@@ -421,10 +425,10 @@ export async function rotasAuth(c) {
     if (!VERIFICADOR_RE.test(verificador) || !/^[a-f0-9]{64}$/.test(codigo)) return err(400, FRASE_PEDIDO_INVALIDO);
     const linha = await env.DB.prepare(
       `DELETE FROM google_app_entradas WHERE desafio = ? AND codigo_hash = ? AND expires_at >= ?
-       RETURNING google_sub, email, name`
+       RETURNING google_sub, email, name, picture`
     ).bind(await desafioDoVerificador(verificador), await sha256hex(codigo), now()).first();
     if (!linha) return err(404, 'Não há nenhuma entrada com o Google à espera. Tenta outra vez.');
-    return entrarPelaGoogle(c, { sub: linha.google_sub, email: linha.email, name: linha.name }, linha.name);
+    return entrarPelaGoogle(c, { sub: linha.google_sub, email: linha.email, name: linha.name, picture: linha.picture }, linha.name);
   }
 
   if (path === '/api/auth/logout' && method === 'POST') {
@@ -487,9 +491,11 @@ async function tokenDaGoogle(env, b) {
    (/api/auth/google/app/trocar): recusa os endereços da casa, acha a conta
    pelo google_sub ou pelo email (e liga-lhe o google_sub), cria-a se não há
    (nasce confirmada), fecha a pré-apropriação de uma conta por confirmar,
-   recusa uma suspensa, cria a sessão e liga o rasto.
-   Recebe: c — o contexto do pedido (env, request); payload — {sub, email,
-   name} do token; nome (opcional) — o nome que o cliente mandou, que ganha ao
+   recusa uma suspensa, cria a sessão e liga o rasto. A foto da conta Google
+   entra depois da resposta (lib/foto.js:fotoDaGoogle, KAN-565): a entrada não
+   espera por ela nem falha com ela.
+   Recebe: c — o contexto do pedido (env, request e, se houver, ctx); payload —
+   {sub, email, name, picture?} do token; nome (opcional) — o nome que o cliente mandou, que ganha ao
    do token numa conta nova.
    Devolve: promessa da Response — {id, email, name, novo?} com o cookie da
    sessão, ou o erro (400 da casa ou sem email, 403 suspensa). */
@@ -533,12 +539,14 @@ export async function entrarPelaGoogle(c, payload, nome) {
      criou a conta com este email nunca provou que era dele, por isso a
      palavra-passe sai (fica como uma conta só da Google, pass_hash '') e
      as outras sessões caem (sess_epoch + 1; a sessão desta entrada já
-     nasce com o epoch novo). Quem a criou e quer palavra-passe usa o
+     nasce com o epoch novo). A foto de perfil que lá estivesse também sai
+     (KAN-565): era de quem a criou, e aparecia com o nome de quem entra. Quem a criou e quer palavra-passe usa o
      «Esqueci-me da palavra-passe», que chega a este email. */
   if (user.email_verified_at == null && email && String(user.email || '').toLowerCase() === email) {
     await env.DB.batch([
       env.DB.prepare(
         `UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?), pass_hash = '', pass_salt = '',
+           foto_versao = NULL, foto_origem = NULL,
            sess_epoch = COALESCE(sess_epoch, 0) + 1 WHERE id = ?`
       ).bind(now(), user.id),
       // as ligações de repor que alguém tenha pedido com a palavra-passe antiga também deixam de valer
@@ -546,12 +554,17 @@ export async function entrarPelaGoogle(c, payload, nome) {
     ]);
     user.sess_epoch = (user.sess_epoch || 0) + 1;
     user.pass_hash = '';
+    // a imagem: se o R2 falhar, já ninguém a serve, e sai com a conta
+    if (user.foto_versao) try { await apagarFotosDaConta(env, user.id); } catch (e) { console.error('foto: a de uma conta por confirmar não saiu do R2'); }
   }
   if (user.suspended_at) {
     return err(403, 'Esta conta está suspensa.');
   }
   const token2 = await createSession(env, user.id, user.sess_epoch || 0);
   await ligarAoEntrar(env, request, user.id);
+  const foto = fotoDaGoogle(env, user.id, payload.picture);
+  if (c.ctx && typeof c.ctx.waitUntil === 'function') c.ctx.waitUntil(foto);
+  else await foto;
   // a Google provou quem entra: o aparelho fica conhecido da conta (o travão por conta, na entrada)
   return comAparelho(env, request, user.id, json({ id: user.id, email: user.email, name: user.name, ...(nova ? { novo: true } : {}), ...tokenNoCorpo(env, request, token2) }, 200, {
     'Set-Cookie': sessionCookie(token2),

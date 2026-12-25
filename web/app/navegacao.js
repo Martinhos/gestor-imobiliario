@@ -222,7 +222,7 @@ function gavetaHtml(fora){
   return criar+grupos;
 }
 /* O fundo da barra lateral, a seguir às Definições: o cartão da conta
-   (avatar com as iniciais, o nome, «O meu perfil»). Vive na nuvem — a conta
+   (avatar com as iniciais ou a foto, o nome, «O meu perfil»). Vive na nuvem — a conta
    é a sessão —, e sem sessão não aparece. Abre a janela do perfil
    (abrirOMeuPerfil), a mesma do cartão do perfil das Definições — o nome e o
    email que ele mostra são os que lá se mudam. A Ajuda esteve aqui até
@@ -232,7 +232,7 @@ function gavetaHtml(fora){
 function gavetaFundo(){
   const u=typeof window!=='undefined'&&window.CW&&CW.user;if(!u)return '';
   const nome=u.name||u.email||'A minha conta';
-  return `<button type="button" class="nav-conta" data-toca="camada" data-click="abrirOMeuPerfil()"><span class="avatar">${esc(initials(nome))}</span>`+
+  return `<button type="button" class="nav-conta" data-toca="camada" data-click="abrirOMeuPerfil()"><span class="avatar">${avatarDentro(nome,u.id)}</span>`+
     `<span class="u-minw-0"><b>${esc(nome)}</b><small>O meu perfil</small></span></button>`;
 }
 /* O toque no cartão da conta, no fundo da gaveta: a janela «O meu perfil»

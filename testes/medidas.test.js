@@ -29,6 +29,9 @@ const ligacao = () => { const pontos = []; return { pontos, writeDataPoint: (p) 
 describe('a rota genérica', () => {
   test('os ids, os tokens e os números viram marcadores', () => {
     assert.equal(rotaGenerica('/api/convite/' + 'a'.repeat(64)), '/api/convite/:token');
+    // a foto de perfil leva o id da conta de quem se vê (KAN-565)
+    assert.equal(rotaGenerica('/api/foto/K7Q2M9XA/' + 'a'.repeat(32)), '/api/foto/:id/:token');
+    assert.equal(rotaGenerica('/api/me/foto'), '/api/me/foto');
     assert.equal(rotaGenerica('/api/casas/3f2a1c0e-9b8d-4e7f-a6b5-c4d3e2f1a0b9/registos'), '/api/casas/:id/registos');
     assert.equal(rotaGenerica('/api/tickets/42'), '/api/tickets/:n');
     assert.equal(rotaGenerica('/api/me'), '/api/me', 'o que não tem valor fica como está');

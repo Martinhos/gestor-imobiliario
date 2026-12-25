@@ -289,7 +289,7 @@ function corpoDoGrupo(g) {
   var membros = (g._membros || []).map(function (m) {
     var nome = m.name || nomeUtilizador(m.id);
     return '<div class="card u-p-11px-13px u-d-flex u-ai-center u-g-10px">' +
-      '<span class="avatar u-w-32px u-h-32px u-fx-0-0-32px u-fs-12px">' + esc(initials(nome)) + '</span>' +
+      '<span class="avatar u-w-32px u-h-32px u-fx-0-0-32px u-fs-12px">' + avatarDentro(nome, m.id) + '</span>' +
       '<span class="u-fx-1 u-minw-0"><b class="u-d-block">' + esc(nome) + (m.id === eu ? ' (eu)' : '') + '</b>' +
       (m.id === g._dono ? '<span class="badge grey">dono</span>' : '<span class="small">membro</span>') + '</span>' +
       (dono && m.id !== eu

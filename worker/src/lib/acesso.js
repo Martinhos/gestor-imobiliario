@@ -79,6 +79,29 @@ export async function apagarDoR2(env, ids) {
   for (let i = 0; i < ids.length; i += 1000) await env.FILES.delete(ids.slice(i, i + 1000));
 }
 
+/* O princípio das chaves de R2 das fotos de perfil de uma conta (KAN-565,
+   migração 0046): perfil/<conta>/<versão>. O '/' não cabe num id de anexo
+   (files.js:isFileId), por isso nenhuma se confunde com a de um anexo, e a
+   varredura dos anexos (files.js:varrerAnexos), que só apaga chaves de linhas
+   de files, não lhes toca. Vive aqui, e não em lib/foto.js, porque a purga da
+   conta também a usa e lib/foto.js importa este ficheiro.
+   Recebe: uid — o id da conta.
+   Devolve: o prefixo, com a barra no fim. */
+export const prefixoDasFotos = (uid) => 'perfil/' + uid + '/';
+
+/* Apaga do R2 todas as fotos de perfil de uma conta: a que vale e alguma que
+   tenha ficado de uma troca interrompida.
+   Recebe: env — o ambiente do worker (R2 em env.FILES); uid — o id da conta.
+   Devolve: nada — a promessa resolve quando saíram todas. */
+export async function apagarFotosDaConta(env, uid) {
+  let cursor;
+  do {
+    const r = await env.FILES.list({ prefix: prefixoDasFotos(uid), cursor });
+    await apagarDoR2(env, r.objects.map((o) => o.key));
+    cursor = r.truncated ? r.cursor : undefined;
+  } while (cursor);
+}
+
 // O dono acede sempre; outro utilizador só se for comproprietário — a casa
 // partilhada consigo numa conexão aceite, ou membro de um grupo partilhado
 // vivo que a contém.
@@ -1298,7 +1321,8 @@ async function purgarConta(env, uid) {
       env.DB.prepare(
         `UPDATE users SET name = '[deleted]', email = 'apagado-' || id || '@invalido.local',
            pass_hash = '', pass_salt = '', google_sub = NULL, apple_sub = NULL,
-           rasto_escolha = NULL, rasto_escolha_at = NULL, deleted_at = ?
+           rasto_escolha = NULL, rasto_escolha_at = NULL,
+           foto_versao = NULL, foto_origem = NULL, deleted_at = ?
          WHERE id = ?`
       ).bind(now(), uid),
       // os avisos a quem fica (e a quem perde as casas dela), depois da
@@ -1308,5 +1332,9 @@ async function purgarConta(env, uid) {
     // e as miniaturas deles (a chave de worker/src/files.js:chavesNoR2, escrita
     // aqui para não criar o ciclo de importações que o apagarDoR2 evita)
     await apagarDoR2(env, anexos.flatMap((id) => [id, 'tn/' + id]));
+    await apagarFotosDaConta(env, uid);   // e a foto de perfil (KAN-565)
     await env.DB.batch(stmts);
+    /* outra vez, já com a conta apagada: uma foto que subia nesse instante podia
+       ter ficado entre as duas linhas de cima, sem nada que a apagasse depois */
+    try { await apagarFotosDaConta(env, uid); } catch (e) { console.error('foto: a última limpeza da conta apagada falhou'); }
 }

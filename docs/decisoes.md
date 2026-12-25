@@ -272,6 +272,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-25 · O «Voltar à app» do back office abre a app instalada (KAN-564)
 - 2026-12-25 · Uma seleção para o prédio anterior a 1951 (KAN-348)
 - 2026-12-25 · As explicações das categorias passam para um «?» (KAN-345)
+- 2026-12-25 · A foto de perfil só se mostra com partilha aceite (KAN-565)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7304,3 +7305,24 @@ O Martinho não percebeu a nota do condomínio e achou os textos compridos: pedi
 mais simples e num «?» na linha da categoria. Saem dela os 10 % do fundo de reserva
 (DL 268/94, art. 4.º n.º 2), que a decisão de 2026-12-19 tinha acertado: são um
 mínimo, e não dizem que parte da quota é o fundo.
+
+## 2026-12-25 · A foto de perfil só se mostra com partilha aceite (KAN-565)
+«Quem tem partilha aceite comigo. Ligações pendentes não mostram» (o Martinho,
+2026-12-25). Decide-se no servidor, num sítio só, worker/src/lib/foto.js:fotosQueVejo:
+a rota da imagem e o estado perguntam-lhe as duas. Uma relação nova entre contas
+entra nessa função e na tabela de testes/foto-de-perfil.test.js, e em mais lado
+nenhum; estar em people no estado não prova partilha aceite.
+- Só relações diretas: uma ligação aceite, um cargo, o mesmo grupo. Dois proprietários
+  da mesma casa que só têm em comum quem a partilhou com os dois não se veem: nenhum
+  aceitou nada do outro, e essa pessoa podia mostrar a foto de um ao outro sem ele
+  saber. É a regra da ficha (KAN-463).
+- Uma conta por confirmar que entra com a Google perde a foto que lá estava, como
+  perde a palavra-passe: pode ter sido criada por outra pessoa com aquele email.
+- A da Google é «Automática» (o Martinho, 2026-12-25): entra a cada entrada com a
+  Google e acompanha a que a pessoa lá tiver. A que a pessoa adiciona ou remove
+  ganha sempre. O nosso servidor vai buscá-la, e nenhum endereço da Google chega à app.
+- Só se mostra a outros depois de a pessoa aceitar os Termos que falam dela
+  (worker/src/lib/foto.js:FOTO_TERMOS), uma data fixa: uma versão futura não esconde
+  as fotos de quem já aceitou esta.
+- A equipa não a vê na vista só de leitura: não é precisa para ajudar, e a Política
+  diz quem a vê.
