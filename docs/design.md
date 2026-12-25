@@ -6731,6 +6731,14 @@ o identificador nunca passa pela página nem vai ao log.
 «push: <código> (<mensagem>)», com a versão da APK. Lê-se com
 `node scripts/ticket.mjs listar --dev`.
 
+**Um portão da conta não é uma falha** (KAN-567). Com os Termos novos por
+aceitar, ou o email por confirmar passados os 7 dias, o servidor recusa o
+registo com um 403 (`servidor-403`), e a APK tenta-o logo ao abrir. A página
+não o relata enquanto o portão está à frente, nem antes de o `/api/me` dizer se
+o há (push.js:avtNoPortao). Quando a conta fica pronta, pede o registo outra vez,
+calada (push.js:avtContaPronta, chamada por entrada.js e ajuda.js:CW.acceptTerms);
+uma segunda recusa já se relata. Só o pede a quem já tinha carregado no «Ativar».
+
 **Um canal só para o que vier** (lib/push.js:notificar, com `{ tipo, ligacao }`).
 - Os textos são fixos, por tipo, em lib/push.js:AVISOS. Um tipo que não esteja
   lá não manda nada, e um aviso novo é uma entrada nova, nunca texto livre.

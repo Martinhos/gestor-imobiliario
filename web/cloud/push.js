@@ -73,6 +73,11 @@ var avtEsperaSim = false;
 var avtTempo = null, avtTentativas = 0;
 // a falha que a APK já tinha guardada viu-se neste carregamento
 var avtViuNoArranque = false;
+// o id da conta de que o GET /api/me já disse, neste carregamento, se falta aceitar os Termos ou confirmar o email
+var avtContaLida = '';
+/* O código de uma recusa do servidor que pode ser só um portão
+   (worker/src/api.js:portaoDosTermos, portaoDoEmail). */
+var AVT_RECUSADO = 'servidor-403';
 
 /* ------------------------------------------------------------ a ponte */
 
@@ -134,16 +139,48 @@ function avtDiagnostico() {
   return { codigo: codigo, mensagem: avtLimpar(d.mensagem) };
 }
 
+/* O registo deste telemóvel foi recusado por um portão da conta, ou pode ter
+   sido: com os Termos novos por aceitar, ou o email por confirmar passados os
+   7 dias, o servidor recusa toda a escrita, e a app para Android regista-se
+   logo ao abrir. Não é uma falha: o registo volta a pedir-se quando o portão
+   sai (avtContaPronta). Enquanto o /api/me não responde não se sabe, e
+   espera-se por ele.
+   Recebe: codigo — o do diagnóstico.
+   Devolve: true/false. */
+function avtNoPortao(codigo) {
+  if (codigo !== AVT_RECUSADO) return false;
+  if (!(window.CW && CW.user) || avtContaLida !== CW.user.id) return true;
+  return !!(document.getElementById('cwTerms') || document.getElementById('cwEmail'));
+}
+
+/* A conta pode escrever no servidor: o GET /api/me respondeu, os Termos
+   foram aceites ou o email foi confirmado (cloud/entrada.js, cloud/ajuda.js:
+   CW.acceptTerms). Com um portão ainda à frente, não faz nada. Um registo
+   recusado por ele pede-se outra vez, calado, sem esperar que a app volte ao
+   ecrã; se o servidor o recusar de novo, já é uma falha, e relata-se
+   (avtRelatar). Só há recusa depois do «Ativar»: nunca liga sem o sim.
+   Recebe: nada.
+   Devolve: true se voltou a pedir o registo. */
+function avtContaPronta() {
+  if (!(window.CW && CW.user)) return false;
+  avtContaLida = CW.user.id;
+  if (avtEstado() !== 'falhou') return false;
+  var d = avtDiagnostico();
+  if (!d || d.codigo !== AVT_RECUSADO || avtNoPortao(d.codigo)) return false;
+  try { avtPonte().avisosLigar(); return true; } catch (e) { return false; }
+}
+
 /* Com o registo falhado, relata o porquê ao servidor (ajuda.js:reportErr, o
    POST /api/reports, que se lê com o scripts/ticket.mjs listar): «push:
    <código> (<mensagem>)», com a versão da APK. Uma vez por código neste
    aparelho. Nunca leva identificadores: só o código fixo e a mensagem limpa.
+   Uma recusa por um portão da conta não se relata (avtNoPortao).
    Recebe: nada.
    Devolve: true se relatou. */
 function avtRelatar() {
   if (avtEstado() !== 'falhou' || typeof reportErr !== 'function') return false;
   var d = avtDiagnostico();
-  if (!d) return false;
+  if (!d || avtNoPortao(d.codigo)) return false;
   var vistos = [];
   try { vistos = JSON.parse(localStorage.getItem(AVT_RELATADOS) || '[]'); } catch (e) { vistos = []; }
   if (!Array.isArray(vistos)) vistos = [];
