@@ -1424,7 +1424,7 @@ planeados e nos modelos entra na seleção de vários com o tocado já marcado
 (cloud/selecao-listas.js:lpLongo → cloud/selecao-listas.js:CW.selLEntrar), o
 mesmo gesto em toda a app; nos proprietários não faz nada; sem conta, onde a
 nuvem não corre, abre as opções. As opções de um planeado
-vivem no ⋯ da ficha (planeados.js:recView: Confirmar sem rever, Silenciar ou
+vivem no ⋯ da ficha (planeados.js:recView: Rever e confirmar, Silenciar ou
 Reativar avisos, Editar, Apagar) e as de um modelo também
 (planeados.js:tplView: Editar e Apagar, com o «Usar modelo» no rodapé); o
 «Recusar desta vez» e o «Preencher N em falta» de um por confirmar vivem no
@@ -5288,7 +5288,7 @@ confirmada no próprio ano (paga antes do dia, pode ter entrado em
 dezembro), o «Confirmar» não regista logo: pergunta o dia em que entrou,
 numa folha só com esse campo, vazio e obrigatório (planeados.js:recPedeODia,
 planeados.js:recPerguntarDia, planeados.js:recConfirmarNoDia). O «Rever», o
-«Confirmar» da ficha do planeado e o toque no «Por confirmar» do imóvel
+«Rever e confirmar» da ficha do planeado e o toque no «Por confirmar» do imóvel
 perguntam o mesmo antes de abrir o formulário (planeados.js:confirmRec), que
 abre com o dia dito e não volta a perguntar. A renda conta no IRS do ano em
 que se recebe, e a de dezembro confirmada em janeiro tanto pode ter entrado
@@ -6402,7 +6402,12 @@ relógio do credito.js:fimDaFaseFixa). A FINE não a lê
 
 A ficha de um planeado (planeados.js:recView) tem no rodapé o «Confirmar»
 quando posso confirmar (planeados.js:recConfirmavel), também antes do dia
-previsto, e então o «Editar» fica no menu ⋯; sem poder confirmar (sem
+previsto, e então o «Editar» fica no menu ⋯. O «Confirmar» regista logo, com
+as mesmas perguntas do dos cartões (planeados.js:quickConfirmRec), e o ⋯ tem
+«Rever e confirmar», que abre o formulário (planeados.js:confirmRec). A ficha
+fecha quando a ocorrência fica resolvida (planeados.js:recFecharFicha), e
+fica aberta com um pagamento parcial ou uma pergunta cancelada. Sem poder
+confirmar (sem
 «Adicionar movimentos», depois da venda, um encargo que o inquilino paga, sem
 crédito ou com a hipoteca paga) o rodapé é o «Editar». Antes do dia
 previsto, uma linha por baixo do Estado diz o que confirmar faz: «Ainda não

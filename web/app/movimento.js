@@ -410,7 +410,10 @@ function txGuardarMovimento(id){
   /* um pagamento parcial não avança o planeado: o resto da renda fica por confirmar (D115) */
   const parcial=!!tForm.parcial;
   if(recId&&!parcial&&servicoLigado('recurring')){const r=(db.recurring||[]).find(x=>x.id===recId);if(r)recAdvance(r)}
-  save();closeModal();buildNav();render();refreshDetail();
+  save();closeModal();
+  /* a ficha do planeado por baixo sai com a ocorrência confirmada (KAN-557); com o resto por confirmar, fica */
+  if(recId&&!parcial&&servicoLigado('recurring'))recFecharFicha(recId);
+  buildNav();render();refreshDetail();
   if(!novo)return toast('Movimento guardado.');
   /* de vários imóveis, a ficha da primeira parte é a do lote inteiro (txFicha) */
   const alvo=novos&&novos.length?novos[0].id:tForm.id;

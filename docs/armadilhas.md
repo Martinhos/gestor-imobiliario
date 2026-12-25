@@ -210,6 +210,11 @@ ocorrência nem repetir a mesma. Não troques o nextDate(r.next,…) por hoje. E
 não alargues o planeados.js:recPorConfirmar aos de antes do dia: a Agenda, o
 número da barra, o «Pede atenção» e os atrasos leem-no. Para «posso
 confirmar já», usa o planeados.js:recPodeConfirmarJa (KAN-557).
+
+Por isso, um botão que confirma sem formulário não pode ficar no ecrã com a
+ocorrência seguinte: um segundo toque no mesmo sítio registava o mês a
+seguir. A ficha do planeado fecha ao confirmar (planeados.js:recFecharFicha).
+
 ## Patches em ficheiros com UTF-8 no Windows
 Aplicar edições por heredoc bash corrompe acentos e emoji. Os patches
 escrevem-se num ficheiro .py (UTF-8) e corre-se esse ficheiro — nunca

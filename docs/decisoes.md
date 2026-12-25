@@ -277,6 +277,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-25 · Uma seleção para o prédio anterior a 1951 (KAN-348)
 - 2026-12-25 · As explicações das categorias passam para um «?» (KAN-345)
 - 2026-12-25 · A foto de perfil só se mostra com partilha aceite (KAN-565)
+- 2026-12-25 · O Confirmar da ficha de um planeado confirma logo (KAN-557)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7393,3 +7394,15 @@ nenhum; estar em people no estado não prova partilha aceite.
   as fotos de quem já aceitou esta.
 - A equipa não a vê na vista só de leitura: não é precisa para ajudar, e a Política
   diz quem a vê.
+
+## 2026-12-25 · O Confirmar da ficha de um planeado confirma logo (KAN-557)
+O Martinho, ao testar a decisão de 2026-12-19: «Deveria ser ao contrário. O botão
+Confirmar grande deveria confirmar sem rever (não mudes o nome). No Kebab, deveria
+dizer "Rever e confirmar"». O rodapé da ficha passa a fazer o que já fazia o
+«Confirmar» dos cartões e do «Pede atenção» (planeados.js:quickConfirmRec), e o
+formulário (planeados.js:confirmRec) vai para o ⋯.
+
+A ficha fecha depois de confirmar (planeados.js:recFecharFicha). Ficava aberta e
+passava a mostrar a ocorrência seguinte, que também se confirma antes do dia: com o
+botão a registar sem perguntar, dois toques seguidos registavam dois meses. O aviso
+continua a levar o «Ver» do movimento.

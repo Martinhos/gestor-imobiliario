@@ -1486,7 +1486,7 @@ function quickConfirmRec(id,o){
      é a renda dele (rendaJaLancada), e não o faz saltar. */
   const ct=r.tx&&r.tx.contractId?contract(r.tx.contractId):null;
   if(ct&&rendaJaLancada(ct,r.next)){
-    const mes=r.next;recAdvance(r);save();buildNav();render();
+    const mes=r.next;recAdvance(r);save();recFecharFicha(id);buildNav();render();
     return toast('Já havia a renda deste contrato de '+mesPt(mes)+' — o planeado saltou para o seguinte.');
   }
   /* depois de um pagamento parcial, o que entra é o resto da renda, e não ela
@@ -1518,7 +1518,7 @@ function quickConfirmRec(id,o){
   reg.partes.forEach(t=>{if(t.kind==='loan')applyLoan(t);db.transactions.push(t)});
   /* o movimento nasce aqui: o «Ver» abre a ficha dele (de vários imóveis, a primeira parte, que a ficha lê como o lote) */
   const nid=reg.partes[0].id;
-  recAdvance(r);save();buildNav();render();
+  recAdvance(r);save();recFecharFicha(id);buildNav();render();
   avisoComVer(mol.recibo?'Renda confirmada, com o recibo eletrónico emitido.':'Movimento confirmado.','transactions',()=>chamarServico('transactions','txView',nid));
 }
 /* As respostas de um Confirmar que espera pela pergunta do dia (a última):
@@ -1609,7 +1609,7 @@ function recEraDesteMes(id,tid){
   if(!r||!t)return;
   const mes=recPeriodo(r),antesT=t.periodo||'',antesR=JSON.parse(JSON.stringify(r));
   t.periodo=mes;
-  recAdvance(r);save();buildNav();render();
+  recAdvance(r);save();recFecharFicha(id);buildNav();render();
   comDesfazer('A renda de '+dPT(t.date)+' passou a ser a de '+pzMes(mes)+'.',()=>{
     const x=(db.transactions||[]).find(y=>y.id===tid);if(x)x.periodo=antesT;
     const i=(db.recurring||[]).findIndex(y=>y.id===id);
@@ -1736,7 +1736,7 @@ function recPerguntarDia(id){
    não passa de hoje nem fica antes da compra da casa (a regra do formulário
    do movimento); fecha a folha e segue com esse dia e as respostas que
    esperavam por ele (recRespostas): o Confirmar (quickConfirmRec) ou, vindo
-   do «Rever» e do «Confirmar» da ficha, o formulário com esse dia
+   do «Rever» e do «Rever e confirmar» da ficha, o formulário com esse dia
    (confirmRec). O «Pede atenção» de baixo refaz-se (recRefazAtencao).
    Recebe: id — o id do planeado.
    Devolve: nada — confirma, ou diz o erro junto ao campo. */
@@ -1783,8 +1783,8 @@ function recusaConfirmar(r){
    encargo que o inquilino paga não abre (recSuspensaPeloInquilino). Antes
    do dia previsto (recAntesDoDia, KAN-557) abre da mesma maneira: a data não
    passa de hoje (movimento.js:txDataDepoisDeHoje).
-   É o «Rever», o «Confirmar» da ficha do planeado (recView) e o toque no
-   «Por confirmar» da ficha do imóvel. Numa renda que pede o dia em que
+   É o «Rever», o «Rever e confirmar» do ⋯ da ficha do planeado (recView) e o
+   toque no «Por confirmar» da ficha do imóvel. Numa renda que pede o dia em que
    entrou (recPedeODia: a de dezembro em janeiro, a de janeiro), pergunta-o
    primeiro, como o Confirmar (N026): o formulário abria com o dia de hoje, e
    a renda de dezembro guardada assim ia à Declaração do ano seguinte; abre
@@ -1880,7 +1880,7 @@ function recFicha(id){
 /* Na ficha deste planeado, confirmo? Pela data (recPodeConfirmarJa: o devido
    e também o de antes do dia previsto), pelas permissões (recusaConfirmar) e
    pelo crédito (recSemCredito, recCreditoPago). É o que põe o «Confirmar» no
-   rodapé da ficha (recView) e o «Confirmar sem rever» no menu dela.
+   rodapé da ficha (recView) e o «Rever e confirmar» no menu dela.
    Recebe: r — o planeado.
    Devolve: true ou false. */
 function recConfirmavel(r){
@@ -1901,6 +1901,19 @@ function recFraseAntesDoDia(r){
   return 'Ainda não chegou o dia previsto. Se já está pago, confirmar regista o movimento com a data de hoje, e o planeado '
     +(recTermina(r)?'chega ao fim.':'passa para '+dPT(nextDate(r.next,r.every))+'.');
 }
+/* Fecha a ficha deste planeado, se é ela a janela de cima: a ocorrência que
+   ela mostrava ficou resolvida. Aberta, repintava-se com a seguinte, que
+   também se confirma antes do dia (recPodeConfirmarJa), e um segundo toque no
+   «Confirmar» registava o mês a seguir (KAN-557). Chama-a quem confirma: o
+   quickConfirmRec, o recEraDesteMes e o Guardar do formulário
+   (movimento.js:txGuardarMovimento). Noutra janela de cima não faz nada: o
+   Confirmar dos cartões e do «Pede atenção» não tem ficha para fechar.
+   Recebe: id — o id do planeado.
+   Devolve: nada. */
+function recFecharFicha(id){
+  const L=modalTop();
+  if(L&&L.ficha&&L.ficha.rec===id)closeModal();
+}
 /* A ficha de um planeado: o que tocar num planeado passa a abrir.
 
    É a única ficha em que o botão do rodapé muda: quando posso confirmar
@@ -1908,7 +1921,10 @@ function recFraseAntesDoDia(r){
    também antes do dia previsto (KAN-557, decisão do Martinho a 2026-12-19:
    o rodapé diz «Confirmar» sempre, e o «Editar» passa para o menu ⋯). O
    «Confirmar» deixa de ser o efeito de tocar no cartão e passa a ser um
-   botão que se carrega depois de se ver o que se está a confirmar.
+   botão que se carrega depois de se ver o que se está a confirmar: regista
+   logo (quickConfirmRec), como o dos cartões, e o ⋯ tem «Rever e confirmar»,
+   que abre o formulário (confirmRec; decisão do Martinho a 2026-12-25). A
+   ficha fecha quando a ocorrência fica resolvida (recFecharFicha).
    Recebe: id — o id do planeado.
    Devolve: nada — abre a janela. */
 function recView(id){
@@ -1917,18 +1933,19 @@ function recView(id){
   const podeConf=recConfirmavel(r);
   const podeEd=podeEditar(hid,'rec.add',r);
   abrirFicha({
+    rec:id,
     titulo:()=>{const x=(db.recurring||[]).find(y=>y.id===id);return x?x.name:'Planeado'},
     corpo:()=>recFicha(id),
     menu:()=>{const x=(db.recurring||[]).find(y=>y.id===id);if(!x)return '';
       const it=[];
-      if(podeConf)it.push({label:'Confirmar sem rever',icon:'check',toca:'dados',act:`quickConfirmRec('${jsq(id)}')`});
+      if(podeConf)it.push({label:'Rever e confirmar',icon:'pen',toca:'camada',act:`confirmRec('${jsq(id)}')`});
       /* o «Confirmar e emiti o recibo» (D8), sem rever, na renda que o pede */
       if(podeConf&&recPedeRecibo(x))it.push({label:'Confirmar e emiti o recibo',icon:'check',toca:'dados',act:`recConfirmarComRecibo('${jsq(id)}')`});
       if(podeEditar(hid,'rec.add',x,'confirmar'))it.push({label:x.muted?'Reativar avisos':'Silenciar',icon:'clock',toca:'dados',act:`skipRec('${jsq(id)}')`});
       if(podeConf&&podeEd)it.push({label:'Editar',icon:'pen',toca:'camada',act:`editRec('${jsq(id)}')`});
       if(podeEditar(hid,'rec.add',x,true))it.push({label:'Apagar',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delRec('${jsq(id)}')`});
       return it.length?menu('fichaRec',it):''},
-    editar:podeConf?{rotulo:'Confirmar',act:`confirmRec('${jsq(id)}')`}
+    editar:podeConf?{rotulo:'Confirmar',toca:'dados',act:`quickConfirmRec('${jsq(id)}')`}
       :(podeEd?{rotulo:'Editar',act:`editRec('${jsq(id)}')`}:null),
   });
 }
