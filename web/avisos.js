@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 135,
+    data: '2026-12-25',
+    titulo: 'O que apagas não volta',
+    seccoes: [
+      {
+        titulo: 'Movimentos e planeados',
+        afeta: ['movimentos'],
+        itens: [
+          'O que apagaste já não volta a aparecer quando outro aparelho, teu ou de outro proprietário, abre a app muito tempo depois.',
+          'Cada contrato fica com uma só renda planeada. Se tinhas duas do mesmo contrato, a mais antiga sai sozinha.',
+        ],
+      },
+    ],
+  },
+  {
     v: 134,
     data: '2026-12-20',
     titulo: 'Pequenas correções',

@@ -365,6 +365,16 @@ sobe, e o que não tem base espera pelo primeiro estado. Um norm… novo tem de
 estar no normalizarDaChave (um kind novo também), senão o registo fica sem
 base e lê-se com os campos simples do servidor.
 
+## Diferente do retrato não quer dizer editado aqui
+Um campo novo que a normalização acrescenta (o notaPropria da v77) faz todos os
+registos de um aparelho parado ficarem diferentes do retrato dele. O
+pendentesLocais tomava essa diferença por uma edição, e um aparelho que abriu a
+app semanas depois voltou a enviar um planeado e uma renda que o outro dono
+tinha apagado: um put por cima de um apagado ressuscita-o de propósito, porque
+o «Anular» precisa disso (KAN-568, 2026-12-25). A prova de uma edição é a base e
+uma diferença para ela (nucleo.js:mexidoAqui), nunca o retrato. Quem
+acrescentar um campo a um norm… corre o testes/sync-copia-velha.test.js.
+
 ## Um campo removido só sai com base
 A fusão tira um campo que a base tinha e que não chega (nucleo.js:baseParcial
 manda-o com o valor antigo). Um envio sem base nunca remove. E quem

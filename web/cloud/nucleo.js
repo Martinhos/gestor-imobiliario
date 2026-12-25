@@ -753,7 +753,7 @@ function apagarDadosDoAparelho(id) {
 function porEnviarAoSair() {
   var r = { alteracoes: 0, tarefas: 0, anexos: 0, total: 0 };
   if (!CW.user) return r;
-  try { r.alteracoes = pendentesLocais(CW.state || {}, {}).n || 0; } catch (e) {}
+  try { r.alteracoes = pendentesLocais(CW.state || {}, null).n || 0; } catch (e) {}
   try {
     var t = JSON.parse(localStorage.getItem('gi_tf_rascunhos:' + CW.user.id) || '{}');
     if (t && typeof t === 'object' && !Array.isArray(t)) r.tarefas = Object.keys(t).length;
@@ -1759,6 +1759,22 @@ function objetoDaChave(d, pk) {
   return (lista || []).find(function (x) { return x && x.id === id; }) || null;
 }
 
+/* Uma casa ou um registo que difere do retrato foi mesmo mexido neste
+   aparelho? A prova é a base (a versão do servidor que ele leu) e uma
+   diferença para ela. Sem base, ou igual a ela, é uma cópia velha ou uma
+   normalização nova: a app que ficou semanas por abrir, e uma versão que
+   entretanto acrescentou um campo (loadBases). As definições e o perfil não
+   se apagam noutro aparelho: contam sempre.
+   Recebe: k — a chave do retrato; data — o que a exportação lhe dá;
+   porEntidade — o índice das bases (indiceDasBases).
+   Devolve: true ou false. */
+function mexidoAqui(k, data, porEntidade) {
+  if (k === 'u:settings:main' || k === 'u:profile:main') return true;
+  var b = baseDaEntidade(bases, k, porEntidade);
+  if (b && parseKey(k).kind === 'contract') b = contratoMigrado(b);
+  return !!b && Object.keys(baseParcial(b, data)).length > 0;
+}
+
 /* O que este aparelho tem e o servidor ainda não: a diferença entre a
    exportação local e o retrato — a conta do pushNow, feita ANTES de o estado
    novo substituir o db. Uma chave que o retrato não tem é nova daqui só se o
@@ -1772,22 +1788,28 @@ function objetoDaChave(d, pk) {
    daqui (a proteção do pushNow contra «Recomeçar» e restauros). E sem nenhum
    registo na base, nenhuma remoção conta: base vazia com retrato cheio não é
    «apaguei tudo» (o travão do pushNow, testes/pre-pull.test.js).
+   Uma casa ou um registo que o retrato tem e o servidor já não traz foi
+   apagado noutro lado: só fica por enviar com a prova de que foi mexido aqui
+   (mexidoAqui). Uma diferença sem prova é uma cópia velha, e enviá-la
+   ressuscitava o que se apagou (KAN-568, testes/sync-copia-velha.test.js).
    As bases vão junto: o estado novo refá-las, e a fusão das casas e dos
    registos pendentes (reporPendentes) precisa das que este aparelho tinha.
    Recebe: st — o estado que vai ser aplicado; noServidor — {chave: 1} das
-   chaves que ele traz.
+   chaves que ele traz, ou null quando só se conta o que falta enviar, sem
+   uma leitura do servidor (porEnviarAoSair, entrada.js:alteracoesPorEnviar).
    Devolve: {puts: {chave: cópia do objeto local}, dels: {chave: 1}, n, bases}. */
 function pendentesLocais(st, noServidor) {
   var map = exportEntities();
   // os grupos partilhados estão vivos sem estar na exportação (entidadesDosGruposPartilhados)
   var puts = {}, dels = {}, n = 0, registos = 0, vivas = entidadesDosGruposPartilhados(db);
-  var basesAntes = bases;
+  var basesAntes = bases, porEntidade = indiceDasBases(bases);
   Object.keys(map).forEach(function (k) {
     var pk = parseKey(k);
     vivas[entidadeDe(pk)] = 1;
     if (k !== 'u:settings:main' && k !== 'u:profile:main') registos++;
-    if (!(k in snap) && noServidor[k]) return;
+    if (!(k in snap) && noServidor && noServidor[k]) return;
     if (snap[k] === resumoDeTexto(JSON.stringify(map[k].data))) return;
+    if ((k in snap) && noServidor && !noServidor[k] && !mexidoAqui(k, map[k].data, porEntidade)) return;
     var obj = objetoDaChave(db, pk);
     if (obj) { puts[k] = JSON.parse(JSON.stringify(obj)); n++; }
   });

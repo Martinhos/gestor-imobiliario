@@ -18,6 +18,21 @@ function nextDate(iso,every){
    Recebe: c — o contrato (objeto de db.contracts).
    Devolve: a recorrência automática dessa renda em db.recurring, ou undefined se não existir. */
 function ctRecOf(c){return (db.recurring||[]).find(r=>r.auto&&r.tx&&r.tx.contractId===c.id)}
+/* Um contrato tem um planeado da renda, e só um. Com dois (um que já tinha
+   saído e voltou de um aparelho com uma cópia velha, KAN-568; ou dois
+   aparelhos sem rede que criaram cada um o seu), o ctRecOf via o primeiro, a
+   renda pedia-se duas vezes, e apagar um à mão desligava o autoRec do contrato
+   e levava o outro. Fica o que vai mais à frente (o next maior), que é o que
+   não volta a pedir um mês já confirmado; com o mesmo dia, o de id menor, para
+   dois aparelhos escolherem o mesmo.
+   Recebe: c — o contrato.
+   Devolve: nada — mexe em db.recurring; quem chama grava. */
+function ctRecRepetidos(c){
+  const rs=(db.recurring||[]).filter(r=>r.auto&&r.tx&&r.tx.contractId===c.id&&!r.tx.loanId&&!r.tx.propRec);
+  if(rs.length<2)return;
+  const dia=r=>String(r.next||''),fica=rs.reduce((a,b)=>dia(b)>dia(a)||(dia(b)===dia(a)&&String(b.id)<String(a.id))?b:a);
+  db.recurring=db.recurring.filter(r=>r===fica||rs.indexOf(r)<0);
+}
 /* Já está lançada a renda deste contrato neste mês?
 
    Ao mês, e não ao dia: a renda pode entrar no dia 3 ou no dia 9 e é a mesma
@@ -236,6 +251,7 @@ function syncContractRec(c){
   /* nem o que continua depois do termo (ctRendaDepoisDoTermo): esse fica,
      sem fim, até alguém o renovar ou terminar (D15) */
   const depois=ctRendaDepoisDoTermo(c),fimDoPlano=depois?'':(c.end||'');
+  ctRecRepetidos(c);
   const r=ctRecOf(c),want=(ctVivo(c)||depois)&&c.rent>0&&c.autoRec!==false;
   if(!want){if(r)db.recurring=db.recurring.filter(x=>x.id!==r.id);return}
   const from=Math.max(1,Math.min(31,c.payDay||1)),to=Math.max(from,Math.min(31,c.payDayTo||from));
