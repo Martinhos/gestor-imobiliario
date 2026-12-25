@@ -5230,7 +5230,9 @@ mas nunca passa por cima de um mês que já tem renda deste contrato**
 corrigir um início de 2028 para 2025 traz o cursor de volta — mas ele pára no
 primeiro mês por confirmar, e não em janeiro. É a mesma regra que faz o
 confirmar não duplicar: o cursor nunca aterra num mês já lançado, e quando
-lá chega por outro caminho (uma renda lançada à mão), salta e di-lo. Nem recua
+lá chega por outro caminho (uma renda lançada à mão), salta e di-lo. Um contrato
+tem um planeado da renda, e só um: com dois, fica o que vai mais à frente
+(planeados.js:ctRecRepetidos). Nem recua
 para antes da compra da casa: o chão do cursor é o primeiro dia de pagamento
 desde a data de compra (planeados.js:primeiraDesdeACompra), mesmo num contrato
 com o início mais antigo; ver «A data de compra é o chão das datas da casa».
@@ -6937,6 +6939,12 @@ Duas exceções: uma base de outra
 conta cede ao servidor inteira, e sem retrato os dados locais só sobem se o
 servidor estiver vazio. Trocar o db pelo do servidor, como se fazia, perdia o
 que se escreveu offline e o que um 429 recusou.
+
+O que se apagou noutro aparelho sai deste, mesmo que a cópia daqui não seja
+igual ao retrato (nucleo.js:mexidoAqui, KAN-568). Uma casa ou um registo que o
+retrato tem e o servidor já não traz só fica, e volta a subir, com a prova de
+que foi mesmo editado aqui: uma base e uma diferença para ela. Sem a prova é uma
+cópia velha, ou um campo que uma versão nova da app acrescentou.
 
 A casa e os registos fundem-se, não se gravam por cima. A casa, um
 contrato, um movimento, uma ficha são JSON que duas contas (e cada aparelho)

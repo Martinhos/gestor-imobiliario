@@ -267,6 +267,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-19 · A partilha não diz quem é dono (KAN-422)
 - 2026-12-19 · Os modelos do contrato em PDF (KAN-459, 347, 348, 345)
 - 2026-12-20 · A recusa do registo do service worker não é um erro (KAN-562)
+- 2026-12-25 · O que se apagou não volta de um aparelho parado (KAN-568)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7261,3 +7262,13 @@ do servidor (rotas/relatos.js:deRobo) ficou como estava. A ocorrência de hoje
 passou-o, mas o relato só guarda a stack da primeira vez, e uma regra nova
 adivinhada sem a ver é pior do que nenhuma; se voltar depois do promove, a
 versão do ticket diz se veio de uma cópia antiga da app.
+
+## 2026-12-25 · O que se apagou não volta de um aparelho parado (KAN-568)
+Um pedido de produção: um planeado e uma renda apagados voltaram a aparecer. O
+aparelho do outro proprietário tinha cópias de antes de serem apagados, e
+enviou-as como se fossem edições. Escolheu-se corrigir no aparelho, e não no
+servidor: recusar lá um put sobre um apagado partia o «Anular», que é esse put.
+O preço: uma edição feita sem rede num registo que outra pessoa apagou só
+sobrevive se o aparelho tiver a base dele, o que é o caso desde que as bases
+existem. As duas rendas do mesmo contrato resolvem-se sozinhas (fica a que vai
+mais à frente), porque apagar uma à mão desliga a renda automática do contrato.

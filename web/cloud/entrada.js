@@ -107,7 +107,7 @@ function esvaziarFaixa(el) {
    Devolve: o número (0 se não há nada, ou se não se consegue contar). */
 function alteracoesPorEnviar() {
   try {
-    if (typeof pendentesLocais === 'function') return pendentesLocais((CW && CW.state) || {}, {}).n || 0;
+    if (typeof pendentesLocais === 'function') return pendentesLocais((CW && CW.state) || {}, null).n || 0;
   } catch (e) {}
   return 0;
 }
