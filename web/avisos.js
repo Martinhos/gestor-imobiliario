@@ -1468,7 +1468,7 @@ var AVISOS = [
         titulo: 'Política de privacidade',
         afeta: ['conta'],
         itens: [
-          'A política de privacidade diz como se lê a FINE ou o contrato: só quando o pedes, por um modelo do Workers AI da Cloudflare, sem guardar o texto nem a resposta. Ao abrires a app, a versão nova aparece para aceitares.',
+          'A política de privacidade diz como se lê a FINE ou o contrato: só quando o pedes, por um modelo de inteligência artificial da Cloudflare, sem guardar o texto nem a resposta. Ao abrires a app, a versão nova aparece para aceitares.',
         ],
       },
     ],
@@ -2296,12 +2296,11 @@ var AVISOS = [
         ],
       },
       {
-        titulo: 'Cada separador é um serviço',
+        titulo: 'O suporte pode desligar uma parte da app',
         afeta: ['app'],
         itens: [
-          'Por dentro, cada separador da barra lateral — imóveis, contratos, movimentos, planeados, visitas, pessoas, colaboradores, créditos, calendário, projeções, avaliação e declaração — passou a ser um serviço com manifesto próprio. As Definições e os Grupos são a base. Para ti nada muda: os mesmos ecrãs, no mesmo sítio.',
-          'O suporte pode ligar ou desligar um serviço a uma conta. Um serviço desligado sai do menu e os seus dados ficam guardados no servidor, à espera de o voltar a ligar; nada se apaga.',
-          'Se chegares a um separador desligado por um atalho antigo, a app diz-te o nome do serviço e que o suporte o liga — em vez de dar erro.',
+          'O suporte pode desligar um separador numa conta e voltar a ligá-lo. Desligado, sai do menu e os dados dele ficam guardados; nada se apaga.',
+          'Se abrires um separador desligado por um atalho antigo, a app diz-te qual é e que o suporte o liga.',
         ],
       },
       {
