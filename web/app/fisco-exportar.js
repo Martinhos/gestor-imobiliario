@@ -585,7 +585,7 @@ function fiscoExpReporteTexto(r){
    art. 4.º), também as especiais do art. 72.º — a AT aplica-as pela
    residência. Na Madeira as taxas especiais não descem, e não se diz. O
    texto, o CSV e o PDF dizem-na junto do imposto estimado, como a página. */
-const FISCO_EXP_ACORES='taxas do continente; nos Açores a AT aplica menos 30 %';
+const FISCO_EXP_ACORES='taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %';
 /* Os prejuízos de anos que não estão na app (N124): a estimativa só abate os
    que a app conhece (o r.reporte), e quem tem prejuízos de anos sem registos
    não o lê em lado nenhum. Uma frase, com os anos da janela do reporte sem
@@ -633,7 +633,7 @@ function fiscoExpImpostoTexto(r){
   if(fiscoExpSemRegras(r))return '';
   const I=fiscoExpImpostos(r),T=r.totais||{},out=['imposto estimado '+euro2(I.imposto)];
   if(I.reporte)out.push('depois dos prejuízos de anos anteriores '+euro2(I.depoisReporte));
-  if(I.abate)out.push('depois do AIMI '+euro2(I.final));
+  if(I.abate)out.push('depois do adicional ao IMI (AIMI) '+euro2(I.final));
   if(I.regularizacao)out.push('com a regularização '+fiscoExpRegularizacaoQuadros(r)+' '+euro2(I.comRegularizacao)+' (+'+euro2(I.regularizacao)+', estimativa sem juros'+(fiscoExpRegularizacaoIncompleta(r)?' e sem os anos em falta ou por confirmar':'')+')');
   if(Number(T.retencoes))out.push('depois das retenções ('+euro2(T.retencoes)+'): '+(I.aPagar>=0?'falta pagar '+euro2(I.aPagar):'a receber '+euro2(-I.aPagar)));
   return out.join(' → ');
@@ -1306,7 +1306,7 @@ Rendas ilíquidas ${euro2(r.totais.rendas)}${recT.texto?' ('+recT.texto+')':''} 
 ${gastos(r.totais.gastos)}${r.totais.obras24?'\n'+G.obras+' (24 meses antes do contrato): '+G.valor+' '+euro2(r.totais.obras24):''}
 Rendimento líquido ${euro2(r.totais.liquido)}${q5.length?' (quadros '+listaE(QL)+')':''} · ${impTxt}${lt?'\nLíquido para o imposto estimado '+euro2(lt.valor)+' (o quadro leva os valores por inteiro: '+lt.porque+')':''}${q5.length?'\nSublocação (quadro '+(Q.sublocacao||'5')+'): renda recebida '+euro2(q5T.rendaRecebida)+' · renda paga ao senhorio '+euro2(q5T.rendaPaga)+' · diferença '+euro2(q5T.liquido)+(q6e.length?' (das quais '+euro2(r2(sum(q6e.map(e=>Number(e.liquido)||0))))+' isentas, quadro '+q6e[0].quadro6e+')':'')+(sem?'':' · imposto estimado '+euro2(q5T.imposto)+' (já no imposto estimado)'):''}${pre?'\n'+pre:''}${rep&&!sem?'\n'+rep:''}${preFora?'\n'+preFora:''}${isTxt}${aimi}${!sem&&(imp.regularizacao||Number(r.totais.retencoes)||imp.reporte||imp.abate)?'\nImposto: '+fiscoExpImpostoTexto(r):''}${foraF?'\n'+foraF:''}${semR?'\n'+semR:''}
 ${r.linhas.length?'\nPOR CONTRATO (preenche por esta ordem: cada entrada é uma linha do quadro, com o seu campo)\n'+r.linhas.map(linhaTxt).join('\n')+'\n':''}${c42Txt}${q6Txt}${q5Txt}${q6eTxt}${obPTxt}${jTxt}${bTxt}${r.fora.length?'\nFORA DA DECLARAÇÃO\n'+r.fora.map(f=>`  ${f.nome}${f.imovel?' — '+f.imovel:''}: ${euro2(f.rendas)}`).join('\n')+'\n':''}${r.semContrato.length?'\nRENDAS SEM CONTRATO (não estão em nenhuma linha do quadro: liga-as ao contrato — declaram-se na mesma)\n'+r.semContrato.map(s=>`  ${s.imovel}: ${euro2(s.rendas)} (${fiscoN(s.n,'movimento','movimentos')})`).join('\n')+'\n':''}${q8}${q10t}${r.avisos.length?'\nA TRATAR\n'+r.avisos.map(a=>'  · '+a.texto).join('\n')+'\n':''}
-Resumo feito pela app com o que tem registado. As rendas ilíquidas são ${FISCO_EXP_RENDA_DO_RECIBO}. Os gastos de um imóvel com mais do que um contrato repartem-se pelas rendas; o rateio por VPT ou área fica para quem preenche.
+Resumo feito pela app com o que tem registado. As rendas ilíquidas são ${FISCO_EXP_RENDA_DO_RECIBO}. Os gastos de um imóvel com mais do que um contrato repartem-se pelas rendas; o rateio pelo valor patrimonial tributário (VPT) ou pela área fica para quem preenche.
 ${IRS_AVISO}
 `;
 }
@@ -1468,7 +1468,7 @@ function fiscoFolha(r){
     obras24:N(x.valor),obras24_desde:T(x.inicioGastos),faltas:T(x.texto),obras24_condicao:T(FISCO_EXP_OBRAS_CONDICAO)})));
   const q9=fiscoExpQuadro9(r);
   if(q9)out.push(linha({ano:T(ano),declarado:T('quadro '+(Q.aimi||'9')),quadro:C(Q.aimi||'9'),
-    contrato:T('AIMI pago em '+ano+': '+euro2(r.aimi.total)+'. O 9101 e o 9102 são os da demonstração de liquidação do AIMI'+(q9.c9101==null||q9.c9102==null?' (escreve-os na Declaração, no cartão do AIMI)':'')+'.'+(q9.excluidosTexto?' '+q9.excluidosTexto:'')),
+    contrato:T('Adicional ao IMI (AIMI) pago em '+ano+': '+euro2(r.aimi.total)+'. O 9101 e o 9102 são os da demonstração de liquidação do AIMI'+(q9.c9101==null||q9.c9102==null?' (escreve-os na página do IRS, no cartão do quadro 9)':'')+'.'+(q9.excluidosTexto?' '+q9.excluidosTexto:'')),
     aimi_9101:q9.c9101!=null?N(q9.c9101):'""',aimi_9102:q9.c9102!=null?N(q9.c9102):'""'}));
   /* os prédios do quadro 9 (D71), cada um com o quadro e o campo onde ficou e o VPT */
   if(q9)fiscoExpQuadro9Predios(r).forEach(p=>out.push(linha({ano:T(ano),declarado:T('quadro '+(Q.aimi||'9')+' · prédio'),quadro:C(Q.aimi||'9'),imovel:T(p.imovel),

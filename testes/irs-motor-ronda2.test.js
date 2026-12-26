@@ -141,7 +141,7 @@ describe('D117 · o imóvel reabilitado (6A): 5 % no 4.1, nunca no 4.2', () => {
       assert.equal(b.quadro, '6A'); assert.equal(b.taxa, 5);
       assert.equal(b.inicioDesde, '2008-01-02'); assert.equal(b.inicioAte, '2023-10-06'); assert.equal(b.donoEm, '2023-10-06');
       assert.deepEqual(b.campos, ['01', '02', '03', '04', '05']);
-      assert.match(b.lei, /PIV 28153/);
+      assert.match(b.lei, /informação vinculativa das Finanças 28153/);
       assert.match(b.aviso, /28153/); assert.match(b.aviso, /23119/);
     }
   });

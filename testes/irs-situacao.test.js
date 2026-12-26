@@ -257,15 +257,15 @@ describe('D111: o limite da dispensa dos recibos', () => {
   test('em 2026: as rendas de 2025 até 1 045,00 € (duas vezes o IAS de 2025), e não o de 2026', () => {
     const t = ajuda('dispensa', 2026);
     assert.ok(t.includes('Em 2026 tem dispensa quem a 31 de dezembro de 2025 tinha 65 anos ou mais'), t);
-    assert.ok(t.includes('recebeu rendas de 2025 até ' + eur(1045) + ' (duas vezes o IAS de 2025)'), t);
+    assert.ok(t.includes('recebeu rendas de 2025 até ' + eur(1045) + ', duas vezes o indexante dos apoios sociais (IAS) de 2025'), t);
     assert.ok(t.includes('o Modelo 44, a declaração anual das rendas de 2026, até ao fim de fevereiro de 2027'), t);
     assert.ok(!t.includes(eur(1074.26)), 'o IAS de 2026 não é o da dispensa de 2026');
   });
 
   test('em 2027: as rendas de 2026 até 1 074,26 €; sem a versão do ano anterior, sem número', () => {
-    assert.ok(ajuda('dispensa', 2027).includes('recebeu rendas de 2026 até ' + eur(1074.26) + ' (duas vezes o IAS de 2026)'));
+    assert.ok(ajuda('dispensa', 2027).includes('recebeu rendas de 2026 até ' + eur(1074.26) + ', duas vezes o indexante dos apoios sociais (IAS) de 2026'));
     const t = ajuda('dispensa', 2025);
-    assert.ok(t.includes('recebeu rendas de 2024 até duas vezes o IAS de 2024 —'), t);
+    assert.ok(t.includes('recebeu rendas de 2024 até duas vezes o indexante dos apoios sociais (IAS) de 2024 —'), t);
     assert.ok(!t.includes(eur(1074.26)) && !t.includes(eur(1045)));
   });
 });
@@ -300,7 +300,7 @@ function resumoFeito(totais, extra) {
 }
 
 /* a linha das taxas do continente, à vista no imposto (N120) */
-const AC = 'taxas do continente; nos Açores a AT aplica menos 30 %';
+const AC = 'taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %';
 
 describe('D73: o KPI do imposto com os prejuízos de anos anteriores', () => {
   beforeEach(() => { limpar(app); app.db.owners.push(app.normPerson({ id: 'ana', name: 'Ana' })); });
@@ -347,7 +347,7 @@ describe('D73: o KPI do imposto com os prejuízos de anos anteriores', () => {
     const k = kpiDe(app.fiscoKpis(resumoFeito({ imposto: 3000, impostoDepoisDoReporte: 500, retencoes: 100 },
       { aimi, reporte: { porTitular: { ana: { usado: 10000, imposto: 2500 } }, usado: 10000, imposto: 2500, anosSemDados: [] } })), 'Imposto estimado');
     assert.equal(k.valor, app.euro(500));
-    assert.deepEqual(k.pes, ['depois dos prejuízos de anos anteriores: −' + app.euro(10000) + ' ao rendimento (−' + app.euro(2500) + ' de imposto)', 'depois do AIMI: ~' + app.euro(0) + ' (estimativa)',
+    assert.deepEqual(k.pes, ['depois dos prejuízos de anos anteriores: −' + app.euro(10000) + ' ao rendimento (−' + app.euro(2500) + ' de imposto)', 'depois do adicional ao IMI (AIMI): ~' + app.euro(0) + ' (estimativa)',
       'já retido ' + app.euro(100) + ' · a receber ' + app.euro(100), AC]);
   });
 });

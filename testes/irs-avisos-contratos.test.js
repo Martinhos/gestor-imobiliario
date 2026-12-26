@@ -395,13 +395,13 @@ describe('a conjunta sem o cônjuge e o AIMI do quadro 9 (D30, D32, D71)', () =>
 
   test('o AIMI sem quem o pagou e os prédios sem a afetação são âmbar, com o toque', () => {
     const um = avisos(resumo([], { aimi: { semPagador: [{ txId: 'x1', imovel: 'T2 Arroios', valor: 700 }] } }), /AIMI/);
-    assert.deepEqual(um, [{ texto: 'AIMI de ' + app.euroS(700) + ' (T2 Arroios) sem quem o pagou: contou inteiro na tua declaração. Se o pagou outro proprietário, escolhe-o no movimento — o AIMI abate-se no quadro 9 só a quem o pagou',
+    assert.deepEqual(um, [{ texto: 'Adicional ao IMI (AIMI) de ' + app.euroS(700) + ' (T2 Arroios) sem quem o pagou: contou inteiro na tua declaração. Se o pagou outro proprietário, escolhe-o no movimento — o AIMI abate-se no quadro 9 só a quem o pagou',
       abrir: "txView('x1')", toca: 'camada', nivel: 'aviso' }]);
     const dois = avisos(resumo([], { aimi: { semPagador: [{ txId: 'x1', imovel: 'A', valor: 700 }, { txId: 'x2', imovel: 'B', valor: 300 }] } }), /AIMI/);
-    assert.ok(dois[0].texto.startsWith('2 pagamentos do AIMI (' + app.euroS(1000) + ') sem quem os pagou: contaram inteiros na tua declaração'), dois[0].texto);
+    assert.ok(dois[0].texto.startsWith('2 pagamentos do adicional ao IMI (AIMI) (' + app.euroS(1000) + ') sem quem os pagou: contaram inteiros na tua declaração'), dois[0].texto);
     assert.equal(dois[0].abrir, "goMovimentos('2026','','impostos/aimi','expense','')", 'N134: os Movimentos filtrados pelo AIMI');
     const af = avisos(resumo([], { aimi: { afetacaoPorConfirmar: [{ propertyId: 'p1', imovel: 'T2 Arroios' }] } }), /afetação/);
-    assert.deepEqual(af, [{ texto: 'Imóvel T2 Arroios: sem a afetação da caderneta, e com um contrato não habitacional — o quadro 9 (AIMI) conta-o, mas um prédio de comércio, serviços ou indústria não entra. Escreve a afetação na ficha do imóvel',
+    assert.deepEqual(af, [{ texto: 'Imóvel T2 Arroios: sem a afetação da caderneta, e com um contrato não habitacional — o quadro 9, o do adicional ao IMI (AIMI), conta-o, mas um prédio de comércio, serviços ou indústria não entra. Escreve a afetação na ficha do imóvel',
       abrir: "propView('p1')", toca: 'camada', nivel: 'aviso' }]);
     assert.equal(avisos(resumo([], { aimi: { semPagador: [], afetacaoPorConfirmar: [] } }), /AIMI|afetação/).length, 0);
     assert.equal(avisos(resumo([], { aimi: null }), /AIMI|afetação/).length, 0);
