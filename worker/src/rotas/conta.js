@@ -181,7 +181,7 @@ export async function rotasConta(c) {
   }
 
   // Apagar a conta: os dados próprios desaparecem e a identidade fica como
-  // "[deleted]", para as referências noutras contas continuarem a fazer
+  // «Conta apagada», para as referências noutras contas continuarem a fazer
   // sentido sem revelar quem era.
   if (path === '/api/me' && method === 'DELETE') {
     const b = await body(request);
