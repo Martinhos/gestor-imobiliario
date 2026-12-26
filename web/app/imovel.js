@@ -3093,11 +3093,94 @@ function imvQuotasCartao(p,c){
   const aqui=!prp&&fora===null&&pode(p.id,'house.edit')&&(!nuvem||donos.length<2);
   const act=prp?`propModal('${q}')`:`imvAbrirQuotas('${q}')`;
   const rot=prp?'Ver a proposta':fora===null?'Responder':'Mudar as quotas';
+  const partilhar=imvPossoPartilhar(p.id)?`<button type="button" class="btn sm" data-toca="camada" data-click="imvPartilhar('${q}')">${ic('partilhar',16)} Partilhar</button>`:'';
   const botoes=aqui?`${imvBotaoDaAcao('btn sm','dados',`imvSoMeu('${q}')`,donos.length>1?'Não há mais donos':'É só meu')}<button type="button" class="btn sm" data-toca="camada" data-click="imvAbrirQuotas('${q}','sim')">Há outros donos</button>`
     :`<button type="button" class="btn sm" data-toca="camada" data-click="${act}">${rot}</button>`;
   return `<div class="card imv-sec">${imvCab('Quotas',desde?`<span class="small num">desde ${dPT(desde)}</span>`:'')}${linhas}
     ${notas.map(t=>`<p class="small imv-texto">${esc(t)}</p>`).join('')}
-    <div class="imv-botoes">${botoes}</div></div>`;
+    <div class="imv-sec-corpo"><div class="imv-botoes">${botoes}${partilhar}</div></div></div>`;
+}
+/* ---------- Partilhar a partir do imóvel (KAN-383) ----------
+   O «Partilhar» do ⋯ da ficha, do cartão das quotas, do toque longo na lista
+   e do formulário: escolhe-se a conta, e abrem-se as casas partilhadas com
+   ela (cloud/partilha.js:CW.sharesModal) já com este imóvel marcado. */
+/* Posso partilhar este imóvel com outra conta? Só quem o criou (o servidor
+   recusa os outros), com sessão e com o serviço Colaboradores, que é o da
+   partilha entre contas. Um colaborador nunca, seja qual for o cargo.
+   Recebe: id — o id do imóvel.
+   Devolve: true se sim. */
+function imvPossoPartilhar(id){
+  const p=prop(id);
+  return !!p&&!!meuId()&&souCriador(id)&&!p._sharedFrom&&!p._cargo&&pode(id,'house.edit')
+    &&servicoLigado('colaboradores')&&typeof (window.CW&&CW.sharesModal)==='function';
+}
+/* As contas ligadas à minha, como o estado as trouxe.
+   Devolve: array de ligações ({id, status, peer, myShares…}); vazio sem estado. */
+function imvLigacoes(){return ((window.CW&&CW.state&&CW.state.connections)||[]).filter(c=>c&&c.peer)}
+/* A janela «Partilhar» de um imóvel: com quem. É uma ficha, para se
+   atualizar sozinha quando um convite segue ou é aceite; repinta-se só
+   quando as ligações mudam (o corpo vazio deixa-a como está,
+   componentes.js:refrescarFichas), para não apagar o código que se está a
+   escrever.
+   Recebe: id — o id do imóvel.
+   Devolve: nada — abre a janela (ou a recusa num aviso). */
+function imvPartilhar(id){
+  if(!imvPossoPartilhar(id))return toast('Só quem criou o imóvel o pode partilhar.');
+  let visto='';
+  abrirFicha({
+    titulo:()=>'Partilhar «'+(propName(id)||'Sem nome')+'»',
+    corpo:()=>{
+      const agora=JSON.stringify([!!CW._pulled,imvLigacoes().map(c=>[c.id,c.status,!!c.incoming,(c.myShares||[]).indexOf(id)>-1])]);
+      if(agora===visto)return '';
+      visto=agora;return imvPartilharCorpo(id);
+    },
+  });
+}
+/* O corpo da janela «Partilhar»: as contas ligadas, uma por linha (tocar
+   abre as casas partilhadas com ela, imvPartilharCom), e por baixo como se
+   liga outra: os convites por responder e o código de partilha
+   (cloud/partilha.js:connCard, cloud/partilha.js:campoDeLigarHtml).
+   Recebe: id — o id do imóvel.
+   Devolve: o HTML (texto). */
+function imvPartilharCorpo(id){
+  const ls=imvLigacoes(),ativas=ls.filter(c=>c.status!=='pending'),pend=ls.filter(c=>c.status==='pending');
+  const linhas=ativas.map(c=>{
+    const nome=c.peer.name||c.peer.email||c.peer.id,ja=(c.myShares||[]).indexOf(id)>-1;
+    return `<button type="button" class="pt-linha pt-abre" data-toca="camada" data-click="imvPartilharCom('${jsq(c.id)}','${jsq(id)}')">
+      <span class="avatar pt-av" aria-hidden="true">${avatarDentro(nome,c.peer.id)}</span>
+      <span class="pt-txt"><b class="u-d-block">${esc(nome)}</b><span class="small">${ja?'Já partilhas este imóvel':'Ainda não partilhas este imóvel'}</span></span>
+      <span class="seta">${ic('chevR',20)}</span></button>`;
+  }).join('');
+  const intro=ativas.length?'Escolhe com quem. Essa pessoa passa a ver e a gerir este imóvel contigo: contratos, movimentos e pessoas.'
+    :CW._pulled?'Primeiro liga a tua conta à da outra pessoa, com o código de partilha. Quando o convite for aceite, volta aqui e escolhe-a para partilhares este imóvel.'
+      :'As contas ligadas ainda não chegaram a este aparelho. Aparecem aqui quando a app sincronizar.';
+  return `<div class="form"><div class="hint">${intro}</div>
+    ${linhas?`<div class="card pt-cartao">${linhas}</div><div class="section-title">Partilhar com outra pessoa</div>`:''}
+    <div class="card pt-cartao">${pend.map(connCard).join('')}${campoDeLigarHtml('cw_peer_casa')}</div></div>`;
+}
+/* Escolheu-se a conta: a janela «Partilhar» dá lugar às casas partilhadas
+   com ela, com este imóvel marcado e à vista. Um que já se partilhava fica
+   como está. Nada segue antes do Guardar dessa janela.
+   Recebe: ligacao — o id da ligação; id — o id do imóvel.
+   Devolve: nada. */
+function imvPartilharCom(ligacao,id){
+  if(!imvPossoPartilhar(id))return toast('Só quem criou o imóvel o pode partilhar.');
+  closeModal();
+  CW.sharesModal(ligacao);
+  const cx=document.getElementById('cw_sh_'+id);if(!cx)return;
+  if(!cx.checked){cx.checked=true;CW.shareCasaMudou(id)}
+  const cartao=typeof cx.closest==='function'?cx.closest('.card'):null;
+  if(cartao)try{cartao.scrollIntoView({block:'start'})}catch(e){}
+}
+/* A frase do formulário de um imóvel só meu que leva à partilha
+   (cloud/utilizadores.js:cwOwnersBlock): num guardado, a ligação abre a
+   janela «Partilhar» por cima, e o que está escrito fica; num novo, diz onde
+   se partilha depois de guardar.
+   Recebe: p — o imóvel (o da base, ou o do formulário num novo).
+   Devolve: o HTML da frase, ou '' quando não o posso partilhar. */
+function imvFrasePartilhar(p){
+  if(p&&p.id&&prop(p.id))return imvPossoPartilhar(p.id)?`<div class="hint">Para outra conta o ver e gerir contigo, <a href="#" class="u-c-v-accent" data-toca="camada" data-click="event.preventDefault();imvPartilhar('${jsq(p.id)}')">partilha este imóvel</a>.</div>`:'';
+  return meuId()&&servicoLigado('colaboradores')?'<div class="hint">Para outra conta o ver e gerir contigo, guarda-o e toca em «Partilhar», na ficha do imóvel.</div>':'';
 }
 /* ---------- As quotas com nuvem: a secção do formulário e a janela da proposta ----------
    Com sessão, a secção dos proprietários do formulário é a da nuvem
@@ -3515,13 +3598,15 @@ function imvSair(id){
    meio (enviando). null sem folha. */
 let _trf=null;
 
-/* O ⋯ da ficha do imóvel: «Transferir o controlo» a quem o pode passar
+/* O ⋯ da ficha do imóvel: «Partilhar» a quem o pode partilhar
+   (imvPossoPartilhar), «Transferir o controlo» a quem o pode passar
    (imvPossoTransferir), e «Apagar imóvel» (imvPossoApagar), por esta
    ordem — o que destrói fica no fim, vermelho.
    Recebe: id — o id do imóvel.
    Devolve: os itens do menu() (array; vazio sem nenhum). */
 function imvMenuDaFicha(id){
   const q=jsq(id),it=[],p=prop(id);
+  if(imvPossoPartilhar(id))it.push({label:'Partilhar',icon:'partilhar',toca:'camada',act:`imvPartilhar('${q}')`});
   if(imvPossoTransferir(id))it.push({label:'Transferir o controlo',icon:'swap',toca:'camada',act:`imvTransferir('${q}')`});
   /* a venda é dos donos (o servidor não a aceita de quem colabora) */
   if(p&&souDono(id))it.push(p.vendido?{label:'Desfazer venda',icon:'repetir',toca:'dados',act:`imvDesfazerVenda('${q}')`}
