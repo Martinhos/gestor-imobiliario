@@ -350,6 +350,14 @@ describe('a troca de versão', () => {
     assert.match(entrada, /register\('sw\.js', \{ updateViaCache: 'none' \}\)/,
       'o sw.js é igual entre versões; o que muda é o avisos.js que ele importa');
   });
+
+  /* O register() devolve uma promessa: um try/catch só apanha o erro síncrono,
+     e a recusa do browser (o renderizador do Google rejeita-o de propósito)
+     chegava ao unhandledrejection e abria um erro de produção (KAN-562). */
+  test('a recusa do registo não chega como promessa rejeitada', () => {
+    assert.match(entrada, /register\('sw\.js', \{ updateViaCache: 'none' \}\)\.catch\(/,
+      'a promessa do registo leva o seu .catch');
+  });
 });
 
 /* Um arranque que falha é um ecrã em branco — e o código que sabe atualizar a

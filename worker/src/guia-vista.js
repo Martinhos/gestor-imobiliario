@@ -459,6 +459,8 @@ export const FONTES = [
   { id: 'cirs22', nome: 'Diário da República, Código do IRS, artigo 22.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 22.º', 'Englobamento') },
   { id: 'cirs72', nome: 'Diário da República, Código do IRS, artigo 72.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 72.º', 'Taxas especiais') },
   { id: 'ebf45c', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 45.º-C, versão consolidada', url: noArtigo(EBF, 'Artigo 45.º-C', 'Rendimentos prediais no âmbito do arrendamento para habitação') },
+  // KAN-354 (2026-12-19): as votações de 20 de novembro, as mesmas do guia «Renda moderada e RSAA»
+  { id: 'vot20', nome: 'Assembleia da República, resultado das votações do Plenário de 20 de novembro de 2026 no Orçamento do Estado para 2027', url: 'https://app.parlamento.pt/webutils/docs/doc.pdf?path=wbPreX3yj8FuE67BvKUN6UYawrMw5NYaeAicDLGydjBpx4IgYMOdJPR0%2b2xZik7OhTFQdCqiCDRUfr2r%2ftgE7XPs%2f%2beHgVOlWPzB1TvOW8BjWrlV1RvYRkAb89s%2f87ax32QwDrn3hM063UgQRMAyYf2udiVZFHEjSG6rP506HTDarwxg%2fNyvV5b3jUr8Rzqk4lbty3yiTB1JGN4k2HHXWyaRf28fyO28NW%2fZFOtvjD6%2bwYiffIS122U5eYW7c85Mr5ITV4ZERjM5pZIXsNaLNlcBnVT3ydsr%2f%2bDMHul374DeLt5GBUBDzYaLeN7ou7Ey9w4b7AlaSIiFqnPMZwx3yZxOMLibvqot50jNItpLB%2fwpcfA0jjox62nc4z4vUkWY4gdV%2fMQmEz7oLej5GRV5%2bQ%3d%3d&fich=Resultado+das+vota%c3%a7%c3%b5es+-+20-11-2026.pdf&Inline=true' },
   { id: 'dl97a2', nome: 'Diário da República, Decreto-Lei n.º 97/2026, de 20 de maio, artigo 2.º, versão consolidada', url: noArtigo(DL97, 'Artigo 2.º', 'Âmbito de aplicação') },
   { id: 'dl139', nome: 'Diário da República, Decreto-Lei n.º 139/2025, de 29 de dezembro', url: DR + 'detalhe/decreto-lei/139-2025-992879809' },
   // o n.º 7 foi revogado pela Lei n.º 56/2023: o DR não tem a redação de antes, e o documento mostra-o revogado
@@ -748,11 +750,15 @@ const GUIA = [
         '25 % nas rendas de arrendamento habitacional ({artigo 72.º, n.º 2|cirs72}).',
         '28 % nas outras rendas prediais, como as de um arrendamento não habitacional ({artigo 72.º, n.º 1, alínea e)|cirs72}).',
         // D109: o limite como o Decreto-Lei n.º 97/2026 o escreve, sem «no continente», que sugeria outro nas
-        // regiões autónomas; a lei não as distingue, e a AT ainda não disse qual retribuição vale nelas
+        // regiões autónomas; a lei não as distingue, e a AT ainda não disse qual retribuição vale nelas.
+        // KAN-354 (2026-12-19): o fim dos 10 %, aprovado e por publicar, com a data da verificação no DR
         '10 % nas rendas de 2026 a 2029 de contratos só para habitação com renda mensal até 2,5 vezes o valor ' +
           'da retribuição mínima mensal prevista para 2026 (2 300 €, com a retribuição de 920 € do ' +
           '{Decreto-Lei n.º 139/2025|dl139}), salvo se tiveres direito a uma taxa mais baixa ({artigo 45.º-C do Estatuto dos ' +
-          'Benefícios Fiscais|ebf45c}; {Decreto-Lei n.º 97/2026, artigo 2.º, n.º 2, alínea a)|dl97a2}).',
+          'Benefícios Fiscais|ebf45c}; {Decreto-Lei n.º 97/2026, artigo 2.º, n.º 2, alínea a)|dl97a2}). O Parlamento ' +
+          'aprovou o fim destes 10 % no Orçamento do Estado para 2027 ({votações do Parlamento de 20 de novembro de ' +
+          '2026|vot20}). A 19 de dezembro de 2026, a lei ainda não estava publicada no Diário da República: até lá vale ' +
+          'a lei em vigor, e o texto aprovado não diz que a mudança conta para as rendas de 2026.',
         // D118 (2026-11-17): os 5 % da reabilitação, pela doutrina da AT, que já mudou uma vez
         '5 % nas rendas de um imóvel reabilitado, em área de reabilitação urbana ou do {Novo Regime do ' +
           'Arrendamento Urbano|nrau}, com a reabilitação comprovada pela câmara, se ela começou entre 2 de janeiro de ' +
@@ -792,11 +798,19 @@ const GUIA = [
           'Regime do Arrendamento Urbano|nrau36}, enquanto o contrato durar. Não são todos os contratos antigos: só os que ficaram ' +
           'nesse regime. Identificam-se no quadro 6H ({artigo 46.º-A do Estatuto dos Benefícios Fiscais|ebf46a}).',
       ] },
-      // N151 (2026-11-23): os benefícios fiscais caem com dívidas por regularizar (EBF, artigo 14.º)
+      // N151 (2026-11-23): os benefícios fiscais caem com dívidas por regularizar (EBF, artigo 14.º). KAN-433
+      // (2026-12-19): o momento é o do n.º 7: a dívida do fim do ano que se mantém no fim do prazo da audição da
+      // liquidação do IRS (alínea a)) e, na Segurança Social, a situação na consulta (alínea d))
       { p: 'Os benefícios fiscais — as isenções, a taxa de 10 % das rendas moderadas e os dos quadros 6A a 6C, ' +
-        'que vês na parte 3 — só valem num ano se, no fim dele, não tiveres dívidas por regularizar às Finanças nem ' +
-        'à Segurança Social: impostos ou contribuições por pagar, sem reclamação, impugnação ou oposição com ' +
-        'garantia ({artigo 14.º, n.os 5 a 7, do Estatuto dos Benefícios Fiscais|ebf14}).' },
+        'que vês na parte 3 — só valem num ano em que não tiveres dívidas por regularizar às Finanças nem à Segurança ' +
+        'Social, contadas assim: os impostos por pagar no fim do ano que continuem por pagar quando acaba o prazo para ' +
+        'te pronunciares sobre a liquidação do IRS desse ano, e as contribuições à Segurança Social por regularizar ' +
+        'quando a tua situação é consultada. Contam as dívidas sem reclamação, impugnação ou ' +
+        // o verificador (2026-12-19): a garantia «quando exigível» (n.º 5, b)), e a dívida num plano de prestações
+        // cumprido não está em incumprimento (n.º 5, a))
+        'oposição com garantia, quando a lei a exige, e fora de um plano de prestações autorizado que estejas a ' +
+        'cumprir ({artigo 14.º, n.os 5 a 7, do Estatuto dos Benefícios Fiscais|ebf14}). Se pagares o ' +
+        'imposto em dívida até ao fim desse prazo, não perdes o benefício.' },
     ] },
     { grupo: 'Os contratos longos', blocos: [
       { p: 'Num contrato de arrendamento para habitação permanente, a taxa autónoma baixa quanto mais longo for o ' +
@@ -880,8 +894,11 @@ const GUIA = [
       { info: [
         'O número do contrato, que vem da declaração Modelo 2 do Imposto do Selo (ou do registo do contrato no Portal ' +
           'das Finanças, se for anterior a 1 de abril de 2015), e a data de início.',
-        // D137 (2026-11-17): de que caderneta, e a reposição das freguesias
-        'A identificação matricial: o código da freguesia, de seis caracteres (quatro algarismos e, desde 2025, às vezes duas letras no fim), que está nos documentos de cobrança do ' +
+        // D137 (2026-11-17): de que caderneta, e a reposição das freguesias. KAN-361 (2026-12-19): as letras não são
+        // «desde 2025»: a tabela da AT tem-nas nas uniões de antes da reposição (0302FE) e nas freguesias repostas (D136)
+        'A identificação matricial: o código da freguesia, de seis caracteres (quatro algarismos e dois algarismos ou, ' +
+          'nalgumas freguesias, duas letras, como mostra a {tabela de correspondência das freguesias da AT|reposicao}), ' +
+          'que está nos documentos de cobrança do ' +
           'IMI, o tipo de prédio (U, urbano, ou R, rústico), o artigo e a fração. Tira-os da caderneta predial ' +
           'atual, que obténs no Portal das Finanças, ou da nota de cobrança do IMI mais recente.',
         'Em outubro de 2025 foram repostas cerca de 300 freguesias que estavam agregadas em uniões de freguesias, ' +
@@ -957,6 +974,11 @@ const GUIA = [
           'a que pagas ao senhorio, e não no 4.1 nem no 4.2.',
         'Quadros 6D, 6F e 6H: os contratos com rendas isentas, que declaraste no quadro 4.1 (vê «Rendas isentas», ' +
           'na parte 1).',
+        // KAN-461: o subarrendamento isento (instruções do quadro 6E do Anexo F)
+        'Quadro 6E: os subarrendamentos isentos, num imóvel que arrendas e subarrendas, de um programa municipal de ' +
+          'arrendamento acessível ou de alojamento estudantil (e, desde setembro de 2026, do RSAA): indicas o campo do ' +
+          'quadro 5 onde ficou a renda, a identificação matricial, o n.º do contrato e o código do programa. Vão ao 6E, ' +
+          'e não ao 6D.',
         // D118 (2026-11-17): os benefícios raros, cada um indicado pelos campos do quadro 4.1
         'Quadros 6A, 6B e 6C: benefícios de linhas que declaraste no quadro 4.1, indicadas pelo campo de cada ' +
           'uma. No 6A, o imóvel reabilitado com a taxa de 5 % (vê «A taxa», na parte 1). No 6B, um prédio ' +

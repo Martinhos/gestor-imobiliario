@@ -78,7 +78,7 @@ function textoNovo(texto, de, para) {
   t = trocar(t, /entrega:\{de:'(\d{4}-\d{2}-\d{2})',ate:'(\d{4}-\d{2}-\d{2})'\}/, (m, a, b) => `entrega:{de:'${mv(a)}',ate:'${mv(b)}'}`, 'a entrega');
   t = trocar(t, /comunicacaoDuracao:'(\d{4}-\d{2}-\d{2})'/, (m, a) => `comunicacaoDuracao:'${mv(a)}'`, 'a comunicação de fevereiro');
   t = trocar(t, /modelo:\{oficial:(?:true|false),\s*texto:'[^']*'\}/, `modelo:{oficial:false,
-    texto:'Ainda não há Anexo F aprovado para os rendimentos de ${para} — a portaria costuma sair entre fevereiro e março do ano da entrega. Até lá esta página segue os quadros do modelo de ${de}.'}`, 'o modelo');
+    texto:'O Anexo F em vigor serve também os rendimentos de ${para} até uma portaria nova dizer outra coisa (costuma sair entre fevereiro e março do ano da entrega): esta página segue os quadros do modelo de ${de}, e confirma-se tudo quando ela sair.'}`, 'o modelo');
   t = trocar(t, /novidades:\[[\s\S]*?\],\r?\n {2}passos:/, `novidades:[
     'Ainda sem novidades confirmadas para ${para}: valem as regras de ${de} até o Orçamento do Estado e a portaria do Modelo 3 dizerem outra coisa.'],
   passos:`, 'as novidades');

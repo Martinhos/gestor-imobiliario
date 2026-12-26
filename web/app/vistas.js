@@ -983,7 +983,7 @@ function evoMoney(field,pid,fmt){
 // Devolve: array de 12 números — o total de cada mês desse ano.
 const monthly_=(y,pid,kind)=>monthly(y,pid,kind,true);
 const WHY={
-  receita:'O que entrou este ano. Não é a renda contratada — é o que foi mesmo lançado. Cauções e empréstimos recebidos ficam de fora: são dinheiro a devolver, não rendimento.',
+  receita:'O que entrou este ano. Não é a renda contratada — é o que foi mesmo lançado. Cauções e empréstimos recebidos ficam de fora: são dinheiro a devolver. No IRS, a AT conta a caução de um arrendamento como renda no ano em que a recebes (Ofício Circulado 20256/2023), e a Declaração já a conta.',
   despesas:'Soma dos movimentos de despesa do ano: impostos, condomínio, seguros, obras, manutenção. Não inclui prestações do crédito.',
   prestacoes:'Capital, juros e selo das prestações. Separado das despesas porque parte é poupança, não custo. As amortizações antecipadas ficam à parte, no rodapé.',
   cashflow:'Receita menos despesas, prestações e amortizações antecipadas. É o dinheiro que saiu mesmo da carteira — uma amortização também sai, embora seja capital e não custo.',

@@ -889,30 +889,25 @@ function defForaDeclara(tk,cat,sub){
   if(sub)return sempre.indexOf(catIrsId(tk,cat,sub))>-1?'tudo':'';
   return cid==='impostos'||cid==='devolucoes'?'parte':'';
 }
-/* A nota de uma linha da tabela das categorias, por baixo dela: o que o «Fora
-   dos totais» ligado deixa no Anexo F (defForaDeclara) e a nota da regra de
-   origem da coluna (dados.js:IRS_MAPA_NOTAS — a quota mensal e o fundo de
-   reserva, a quota extraordinária, o multirriscos, a caldeira, as obras; D24,
-   D25, D07, N011, N044, N045). Numa categoria de pagamentos fora dos totais, a
-   nota diz que as despesas saem também do Anexo F (N042: a decisão D19 fica,
-   mas não em silêncio); nos Impostos, que só o IMI e o selo ficam. Nos
-   Reembolsos, o que fica na Declaração: o do inquilino como renda, os que
-   devolvem um gasto a abater-lhe (N078, D12). Numa subcategoria, a nota da regra
-   igual à da categoria não se repete.
+/* O que o «Fora dos totais» ligado deixa na Declaração (defForaDeclara), por
+   inteiro. Numa categoria de pagamentos, que as despesas saem também do Anexo F
+   (N042: a decisão D19 fica, mas não em silêncio); nos Impostos, que só o IMI e
+   o selo ficam. Nos Reembolsos, o que fica: o do inquilino como renda, os que
+   devolvem um gasto a abater-lhe (N078, D12).
    Recebe: tk — a árvore; cat — a categoria; sub — a subcategoria ('' na da
    categoria); fora — o «Fora dos totais» está ligado nela (ou na categoria).
-   Devolve: o HTML (texto) da nota, ou '' sem nada a dizer. */
-function notaDaCategoria(tk,cat,sub,fora){
-  const ps=[],q=sb=>'«'+sb+'»';
+   Devolve: o texto, ou '' sem nada a dizer. */
+function defForaTexto(tk,cat,sub,fora){
+  const q=sb=>'«'+sb+'»';
   const dec=fora?defForaDeclara(tk,cat,sub):'';
   /* um reembolso que devolve um gasto: o que fica na Declaração, pelo id */
   const abate=s=>{const sid=catIrsId(tk,cat,s);
     return sid==='reembolsos/condominio'?'Sai dos totais e dos gráficos, mas continua na Declaração: ligado a um contrato é renda; sem contrato abate ao condomínio.'
       :sid==='reembolsos/estado'?'Sai dos totais e dos gráficos, mas num imóvel continua a abater na Declaração ao imposto que devolve; o reembolso do IRS fica fora.'
       :'Sai dos totais e dos gráficos, mas continua a abater na Declaração ao gasto que devolve.'};
-  if(dec==='tudo')ps.push('Sai dos totais e dos gráficos, mas continua a declarar-se no Anexo F.');
-  else if(dec==='abate')ps.push(abate(sub));
-  else if(dec==='parte'){
+  if(dec==='tudo')return 'Sai dos totais e dos gráficos, mas continua a declarar-se no Anexo F.';
+  if(dec==='abate')return abate(sub);
+  if(dec==='parte'){
     const arv=(db.settings[tk]||{})[cat]||[],cid=catIrsId(tk,cat);
     const ds=arv.filter(sb=>defForaDeclara(tk,cat,sb)==='tudo'),da=arv.filter(sb=>defForaDeclara(tk,cat,sb)==='abate');
     let t='Sai dos totais e dos gráficos';
@@ -933,12 +928,71 @@ function notaDaCategoria(tk,cat,sub,fora){
       /* as Devoluções ficam todas (irsColunaDe olha à categoria delas) */
       if(cid!=='devolucoes')t+=' As outras despesas saem do Anexo F e não contam na Declaração.';
     }
-    ps.push(t);
+    return t;
   }
-  else if(fora&&tk==='cats')ps.push('Sai dos totais, dos gráficos e do Anexo F: estas despesas não contam na Declaração.');
-  const chave=sub?cat+' / '+sub:cat,tem=k=>Object.prototype.hasOwnProperty.call(IRS_MAPA_NOTAS,k);
+  return fora&&tk==='cats'?'Sai dos totais, dos gráficos e do Anexo F: estas despesas não contam na Declaração.':'';
+}
+/* A mesma frase, curta, para ficar à vista por baixo da linha: até 90 letras
+   vai inteira (defForaTexto); as compridas dizem só se fica tudo ou parte na
+   Declaração, e o resto abre no «?» da linha (defCatExplica).
+   Recebe: tk, cat, sub, fora — os de defForaTexto.
+   Devolve: o texto, ou '' sem nada a dizer. */
+function defForaCurto(tk,cat,sub,fora){
+  const t=defForaTexto(tk,cat,sub,fora);
+  if(t.length<=90)return t;
+  if(sub)return catIrsId(tk,cat,sub)==='reembolsos/estado'?'Sai dos totais e dos gráficos, mas num imóvel continua na Declaração.':'Sai dos totais e dos gráficos, mas continua na Declaração.';
+  return catIrsId(tk,cat)==='devolucoes'?'Sai dos totais e dos gráficos, mas as devoluções continuam na Declaração.':'Sai dos totais e dos gráficos. Na Declaração fica só uma parte.';
+}
+/* A nota à vista por baixo de uma linha da tabela das categorias: só o que
+   muda por escolha da pessoa, o «Fora dos totais» ligado (defForaCurto). A
+   explicação da categoria está no «?» da linha (defCatAjudaBtn, KAN-345).
+   Recebe: tk, cat, sub, fora — os de defForaTexto.
+   Devolve: o HTML (texto) da nota, ou '' sem nada a dizer. */
+function notaDaCategoria(tk,cat,sub,fora){
+  const t=defForaCurto(tk,cat,sub,fora);
+  return t?`<p class="small def-cat-nota">${esc(t)}</p>`:'';
+}
+/* O «Fora dos totais» de uma linha, para a nota e para o «?»: numa subcategoria
+   de uma categoria fora dos totais, a da categoria já diz o que fica.
+   Recebe: tk — a árvore; cat — a categoria; sub — a subcategoria ou ''.
+   Devolve: true ou false. */
+function defCatFora(tk,cat,sub){
+  const ex=db.settings.exclude||{},offCat=!!ex[excKey(tk,cat)];
+  return sub?!offCat&&!!ex[excKey(tk,cat,sub)]:offCat;
+}
+/* A explicação do «?» de uma categoria: a nota da regra de origem da coluna
+   (dados.js:IRS_MAPA_NOTAS — a quota mensal e o fundo de reserva, a quota
+   extraordinária, o multirriscos, a caldeira, as obras; D24, D25, D07, N011,
+   N044, N045) e, com o «Fora dos totais» ligado, o que a frase à vista não diz
+   por inteiro. A nota de uma subcategoria igual à da categoria não se repete.
+   Recebe: tk — a árvore; cat — a categoria; sub — a subcategoria ou ''.
+   Devolve: [parágrafos, sem HTML] — vazio sem nada a explicar. */
+function defCatExplica(tk,cat,sub){
+  const ps=[],chave=sub?cat+' / '+sub:cat,tem=k=>Object.prototype.hasOwnProperty.call(IRS_MAPA_NOTAS,k);
   if(tk==='cats'&&tem(chave)&&!(sub&&tem(cat)&&IRS_MAPA_NOTAS[cat]===IRS_MAPA_NOTAS[chave]))ps.push(IRS_MAPA_NOTAS[chave]);
-  return ps.length?`<p class="small def-cat-nota">${esc(ps.join(' '))}</p>`:'';
+  const fora=defCatFora(tk,cat,sub),t=defForaTexto(tk,cat,sub,fora);
+  if(t!==defForaCurto(tk,cat,sub,fora))ps.push(t);
+  return ps;
+}
+/* O «?» de uma categoria, ao lado do nome: um botão redondo que abre a
+   explicação numa janela (defCatExplicar), com o nome «Explicar: <categoria>».
+   Recebe: tk — a árvore; cat — a categoria; sub — a subcategoria ou ''.
+   Devolve: o HTML do botão ('' sem nada a explicar). */
+function defCatAjudaBtn(tk,cat,sub){
+  if(!defCatExplica(tk,cat,sub).length)return '';
+  return `<button type="button" class="ct-ajuda def-cat-ajuda" data-toca="camada" data-click="defCatExplicar('${jsq(tk)}','${jsq(cat)}','${jsq(sub)}')" aria-label="${esc('Explicar: '+cat+(sub?' › '+sub:''))}" aria-haspopup="dialog">${ic('ajuda',18)}</button>`;
+}
+/* Abre a explicação do «?» de uma categoria numa janela só de leitura, com um
+   «Fechar»; o foco volta ao «?» ao fechar.
+   Recebe: tk — a árvore; cat — a categoria; sub — a subcategoria ou ''.
+   Devolve: nada — abre a janela. */
+function defCatExplicar(tk,cat,sub){
+  const ps=defCatExplica(tk,cat,sub);if(!ps.length)return;
+  const L=openModal(cat+(sub?' › '+sub:''),`<div class="form">${ps.map(t=>`<p class="ct-explica">${esc(t)}</p>`).join('')}</div>`,
+    `<button type="button" class="btn primary" data-toca="camada" data-click="closeModal()">Fechar</button>`);
+  const g=L&&L.gatilho;
+  if(L&&g&&g.classList&&g.classList.contains('def-cat-ajuda'))
+    L.aoFechar=()=>setTimeout(()=>{try{g.focus({preventScroll:true})}catch(e){}},0);
 }
 /* De cada categoria do IRS ao nome dela com o artigo, para as perguntas «Esta
    categoria é a das Rendas?» (catIrsPerguntar). Pelo id das categorias (dados.js:
@@ -1084,10 +1138,10 @@ function itensDoIdIrs(falta,tk,cat,sub){
    cada linha parte-se em duas, com os rótulos à vista.
    A coluna oferece «A confirmar em cada despesa», e a omissão de uma
    categoria sem regra é «A confirmar (por omissão)» — na dúvida a app não
-   deduz (D61). O AIMI tem a coluna fixa (colunaDoAimi, D66). Por baixo de
-   uma linha, a nota dela (notaDaCategoria): as regras de origem que pedem
-   explicação, e o que o «Fora dos totais» deixa no Anexo F nas categorias que
-   o IRS lê (D19). O ⋯ de uma categoria sem id pergunta se é uma das do IRS
+   deduz (D61). O AIMI tem a coluna fixa (colunaDoAimi, D66). Ao lado do
+   nome, o «?» com a explicação das que a pedem (defCatAjudaBtn); por baixo de
+   uma linha, só o que o «Fora dos totais» deixa no Anexo F nas categorias que
+   o IRS lê (notaDaCategoria, D19). O ⋯ de uma categoria sem id pergunta se é uma das do IRS
    que a conta perdeu (itensDoIdIrs); o de uma com id não tem «Apagar», só o
    «Mudar o nome…» e as outras ações (menuDaCategoria).
    Recebe: tk — 'cats' ou 'catsIn'.
@@ -1107,19 +1161,19 @@ function tabelaDeCategorias(tk){
     const subs=cs[k]||[],aberta=!!defCatAbertas[tk+'|'+k],offCat=!!ex[excKey(tk,k)],n=txs.filter(t=>t.category===k).length;
     const qs=`'${jsq(tk)}','${jsq(k)}'`;
     const cab=`<div class="def-cat${aberta?' aberta':''}">
-      <span class="def-cat-nome">${subs.length?`<button type="button" class="def-cat-abre" aria-expanded="${aberta}" aria-controls="defsub_${tk}_${i}" aria-label="Subcategorias de ${esc(k)}" data-toca="nada" data-click="defCatAbrir(this,${qs})">${ic('chevR',18)}</button>`:'<span class="def-cat-abre" aria-hidden="true"></span>'}<b>${esc(k)}</b></span>
+      <span class="def-cat-nome">${subs.length?`<button type="button" class="def-cat-abre" aria-expanded="${aberta}" aria-controls="defsub_${tk}_${i}" aria-label="Subcategorias de ${esc(k)}" data-toca="nada" data-click="defCatAbrir(this,${qs})">${ic('chevR',18)}</button>`:'<span class="def-cat-abre" aria-hidden="true"></span>'}<b>${esc(k)}</b>${defCatAjudaBtn(tk,k,'')}</span>
       <span class="def-cat-n">${n}<span class="def-so-tel"> ${n===1?'movimento':'movimentos'}</span></span>
       ${irs?colunaDoAnexo(m,chaves,k,k,optCat,false):''}
       ${fora(k,offCat,`toggleExc(${qs})`,false)}
       <span class="def-cat-menu">${menuDaCategoria('dc_'+tk+'_'+i,[
         {label:'Mudar o nome…',icon:'pen',toca:'camada',act:`mudarNomeCategoria(${qs})`},
         {label:'Nova subcategoria',icon:'plus',toca:'camada',act:`addSub(${qs})`}].concat(itensDoIdIrs(falta,tk,k,'')),
-        {label:'Apagar categoria',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delCat(${qs})`},catDoIrs(tk,k,''))}</span></div>`+notaDaCategoria(tk,k,'',offCat);
+        {label:'Apagar categoria',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delCat(${qs})`},catDoIrs(tk,k,''))}</span></div>`+notaDaCategoria(tk,k,'',defCatFora(tk,k,''));
     const filhos=subs.map((sb,j)=>{
       const qsb=`${qs},'${jsq(sb)}'`,nsb=txs.filter(t=>t.category===k&&t.sub===sb).length,offSub=offCat||!!ex[excKey(tk,k,sb)];
       const col=!irs?'':catIrsId(tk,k,sb)==='impostos/aimi'?colunaDoAimi():colunaDoAnexo(m,chaves,k+' / '+sb,k+' › '+sb,optSub,true);
       return `<div class="def-cat def-sub">
-        <span class="def-cat-nome"><span>${esc(sb)}</span></span>
+        <span class="def-cat-nome"><span>${esc(sb)}</span>${defCatAjudaBtn(tk,k,sb)}</span>
         <span class="def-cat-n">${nsb}<span class="def-so-tel"> ${nsb===1?'movimento':'movimentos'}</span></span>
         ${col}
         ${fora(k+' › '+sb,offSub,`toggleExc(${qsb})`,offCat)}
@@ -1127,7 +1181,7 @@ function tabelaDeCategorias(tk){
           {label:'Mudar o nome…',icon:'pen',toca:'camada',act:`renameSub(${qsb})`}].concat(itensDoIdIrs(falta,tk,k,sb)),
           {label:'Apagar subcategoria',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delSub(${qsb})`},catDoIrs(tk,k,sb))}</span></div>`+
         /* fora com a categoria, a nota da categoria já diz o que fica no Anexo F */
-        notaDaCategoria(tk,k,sb,offCat?false:offSub);
+        notaDaCategoria(tk,k,sb,defCatFora(tk,k,sb));
     }).join('');
     return cab+(subs.length?`<div class="def-subs" id="defsub_${tk}_${i}"${aberta?'':' hidden'}>${filhos}</div>`:'');
   }).join('');
@@ -1161,7 +1215,10 @@ function cartaoDasEtiquetas(){
    natureza (sem subcategoria, cozinha, casa de banho, remodelação — N011, N045)
    dependem do caso. É a regra por omissão: a coluna escolhida na ficha de uma despesa
    manda sobre a da categoria (irs-papeis.js:irsColunaDe), e o que fica «a
-   confirmar» não conta até a pessoa a escolher.
+   confirmar» não conta até a pessoa a escolher. As exceções ao «enquanto o
+   imóvel esteve arrendado»: o IMI e o selo do ano das rendas (n.º 5, N094) e
+   as obras de conservação dos 24 meses antes, sem outro uso entretanto (n.º
+   7, a coluna obras24 — KAN-423).
    Recebe: nada.
    Devolve: o HTML (texto) do cartão. */
 function cartaoDoArt41(){
@@ -1169,7 +1226,7 @@ function cartaoDoArt41(){
     <p><b class="pos">Dedutível:</b> conservação e manutenção — reparar ou substituir o que já existe: pintura, canalização, eletricidade, janelas —, as quotas do condomínio (sem o fundo comum de reserva: se a quota o inclui, regista essa parte em Fundo de reserva), IMI, imposto do selo do contrato, taxas autárquicas, seguro de renda, comissão da imobiliária, certificado energético.</p>
     <p><b class="neg">Não dedutível:</b> juros e outros gastos do crédito, depreciações, mobiliário, eletrodomésticos — comprar, trocar ou reparar, o esquentador incluído —, decoração, o seguro multirriscos facultativo, o fundo comum de reserva enquanto o condomínio não o gastar numa obra, o IMT e o imposto do selo da compra, os registos e a avaliação, o Adicional ao IMI (abate ao imposto, no quadro 9) e as beneficiações, que acrescentam valor — uma ampliação, uma cozinha ou uma casa de banho novas, ar condicionado, painéis solares, uma reabilitação profunda.</p>
     <p><b class="amber">A confirmar em cada despesa:</b> as obras sem subcategoria, as da cozinha e da casa de banho e as remodelações (reparar ou substituir o que já existia — armários fixos, bancada, loiças — é conservação; o que acrescenta valor não), a água, a luz, o gás e a Internet (só se o contrato os incluir na renda e a Modelo 2 o disser), os honorários de advogado e de contabilista, a caldeira (a inspeção e a manutenção da instalação deduzem-se; reparar ou trocar o aparelho não), a quota extraordinária para obras (em Conservação e manutenção, no ano em que o condomínio paga a obra) e o que não tem regra.</p>
-    <p class="small">Conta o que pagaste enquanto o imóvel esteve arrendado, com fatura com o teu NIF e a identificação do imóvel: a comissão e o certificado pagos antes do início do contrato ficam de fora. O IMI e o imposto do selo são a exceção: contam os do ano em que o imóvel deu rendas, mesmo pagos com ele vazio (art. 41.º n.º 5). A coluna escolhida na ficha de uma despesa manda sobre a da categoria. O que está a confirmar não conta em coluna nenhuma até a escolheres na ficha da despesa: a Declaração lista essas despesas em «A tratar antes de entregar».</p></section>`;
+    <p class="small">Conta o que pagaste enquanto o imóvel esteve arrendado, com fatura com o teu NIF e a identificação do imóvel: a comissão e o certificado pagos antes do início do contrato ficam de fora. Há duas exceções. O IMI e o imposto do selo contam os do ano em que o imóvel deu rendas, mesmo pagos com ele vazio (art. 41.º n.º 5). As obras de conservação e manutenção pagas nos 24 meses antes do início do arrendamento também contam, se o imóvel não teve outro uso entretanto: vão na coluna «Obras antes do arrendamento (24 meses)» (art. 41.º n.º 7). A coluna escolhida na ficha de uma despesa manda sobre a da categoria. O que está a confirmar não conta em coluna nenhuma até a escolheres na ficha da despesa: a Declaração lista essas despesas em «A tratar antes de entregar».</p></section>`;
 }
 /* A página «Categorias, etiquetas e IRS» (o canvas de 2026-10,
    D-DefCategorias): as duas árvores num segmentado — Pagamentos e Receitas,
@@ -1297,7 +1354,7 @@ function vGrupos(){
   return `<p class="def-intro">Servem de filtro em toda a app. Um movimento lançado num grupo de imóveis divide-se por eles.</p>
   <div class="def-cab grp-cab-tipos"><div class="segm def-abas" role="group" aria-label="Tipo de grupo">${aba('prop')}${aba('owner')}${aba('contract')}</div></div>
   ${lista}
-  ${kind==='prop'&&nuvemDosGrupos()?'<p class="hint def-nota">Partilhar um grupo é para sempre: não volta a ser privado. Quem entra pela ligação, e tu aceitas, fica comproprietário de todos os imóveis do grupo. Só entram os imóveis teus.</p>':''}`;
+  ${kind==='prop'&&nuvemDosGrupos()?'<p class="hint def-nota">Partilhar um grupo é para sempre: não volta a ser privado. Quem entra pela ligação, e tu aceitas, passa a ver e a gerir todos os imóveis do grupo. Só entram os imóveis teus. Convida só quem é dono pela escritura ou pela herança; para ajudar a gerir, convida como colaborador.</p>':''}`;
 }
 let gForm=null;
 /* Abre o modal de criar (só kind) ou editar (com id) um grupo. Trabalha numa
@@ -1356,7 +1413,7 @@ function groupBody(){
     ${g.kind==='prop'?`<div class="hint">Um movimento atribuído a este grupo divide-se pelos imóveis (em partes iguais, pelo valor, por percentagens…).</div>`:''}
     ${partilhar?`<div><div class="flabel">Partilhar</div>
       <button type="button" class="btn sm" data-toca="camada" data-click="CW.grupoPartilhar('${jsq(g.id)}')">${ic('users',14)} Partilhar este grupo</button>
-      <div class="hint u-mt-6px">Quem entrar pela ligação, e tu aceitares, fica comproprietário dos imóveis do grupo; só entram os imóveis teus — os de outras pessoas ficam de fora. Partilha-se o grupo como está guardado.</div></div>`:''}</div>`;
+      <div class="hint u-mt-6px">Quem entrar pela ligação, e tu aceitares, passa a ver e a gerir os imóveis do grupo; só entram os imóveis teus, os de outras pessoas ficam de fora. Partilha-se o grupo como está guardado. Convida só quem é dono pela escritura ou pela herança; para ajudar a gerir, convida como colaborador.</div></div>`:''}</div>`;
 }
 // Redesenha o corpo do modal do grupo depois de mexer nos membros, sem o fechar.
 // Devolve: nada — redesenha o corpo do modal.

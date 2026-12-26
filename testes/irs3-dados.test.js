@@ -95,7 +95,7 @@ describe('N011 — «Obras e benfeitorias» sem subcategoria, ou com uma da pess
     app.db.settings.cats['Obras e benfeitorias'].push('Ar condicionado');
     igual(col(solta('Obras e benfeitorias', 'Ar condicionado')), { col: 'confirmar', origem: 'categoria' }, 'uma subcategoria criada pela pessoa herda «a confirmar»');
     for (const s of ['Pintura', 'Canalização', 'Eletricidade', 'Janelas']) igual(col(solta('Obras e benfeitorias', s)), { col: 'conservacao', origem: 'sub' }, s);
-    assert.match(app.IRS_MAPA_NOTAS['Obras e benfeitorias'], /é conservação: escolhe Conservação e manutenção\. O que acrescenta valor \(uma ampliação, ar condicionado, painéis solares, uma reabilitação profunda\) não se deduz\./);
+    assert.match(app.IRS_MAPA_NOTAS['Obras e benfeitorias'], /deduz-se: escolhe Conservação e manutenção\. O que dá mais valor à casa \(ampliar, ar condicionado, painéis solares, reabilitar a fundo\) não se deduz\./);
   });
 
   test('o cenário do auditor: a remodelação geral e o ar condicionado não entram na conservação, e vão a «A tratar» com o nome e o valor', () => {
@@ -146,8 +146,11 @@ describe('N045 — a cozinha, a casa de banho e a remodelação dependem do caso
   test('ficam a confirmar, com a nota de cada uma, e a Declaração lista-as em «A tratar» (antes saíam em silêncio)', () => {
     for (const s of ['Cozinha', 'Casa de banho', 'Remodelação']) {
       igual(col(solta('Obras e benfeitorias', s)), { col: 'confirmar', origem: 'sub' }, s);
-      assert.match(app.IRS_MAPA_NOTAS['Obras e benfeitorias / ' + s], /é conservação: escolhe Conservação e manutenção/, s);
+      assert.match(app.IRS_MAPA_NOTAS['Obras e benfeitorias / ' + s], /deduz-se[^.:]*: escolhe Conservação e manutenção/, s);
     }
+    // o CIRS, art. 41.º n.º 1, tira os móveis e os eletrodomésticos; o seguro de incêndio só é obrigatório em propriedade horizontal
+    assert.match(app.IRS_MAPA_NOTAS['Obras e benfeitorias / Remodelação'], /na casa deduz-se, menos móveis e eletrodomésticos:/);
+    assert.match(app.IRS_MAPA_NOTAS['Seguros / Multirriscos'], /^Num prédio em condomínio, só se deduz/);
     assert.match(app.IRS_MAPA_NOTAS['Obras e benfeitorias / Cozinha'], /armários fixos, bancada/);
     assert.match(app.IRS_MAPA_NOTAS['Obras e benfeitorias / Casa de banho'], /sanita, lavatório/);
     despesa('Obras e benfeitorias', 'Cozinha', 3000, { label: 'Armários e bancada' });
@@ -168,11 +171,15 @@ describe('N045 — a cozinha, a casa de banho e a remodelação dependem do caso
 describe('N044 — a quota mensal do condomínio e o fundo comum de reserva', () => {
   beforeEach(() => casaComRendas());
 
-  test('a nota da quota mensal diz que o fundo vai à parte, uma vez na página das categorias, e o cartão também', () => {
-    const frase = 'Se a quota inclui o fundo comum de reserva (pelo menos 10 %), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra, em Conservação e manutenção.';
+  test('a nota da quota mensal diz que o fundo vai à parte, num só «?» da página das categorias, e o cartão também', () => {
+    // em palavras simples e sem a percentagem, que não ajuda a decidir nada (KAN-345)
+    const frase = 'O fundo de reserva é a poupança do condomínio para obras. Regista essa parte da quota em Fundo de reserva: só se deduz no ano em que é gasta numa obra, em Conservação e manutenção.';
     assert.equal(app.IRS_MAPA_NOTAS['Condomínio / Quota mensal'], frase);
+    assert.equal(app.IRS_MAPA_NOTAS['Condomínio'], frase, 'a da categoria diz o mesmo');
     const h = pagina('cats');
-    assert.equal(h.split('fundo comum de reserva (pelo menos 10 %)').length - 1, 1, 'na linha do Condomínio, sem a repetir na da quota mensal');
+    assert.ok(!h.includes(frase), 'à vista, nada');
+    igual(app.defCatExplica('cats', 'Condomínio', ''), [frase], 'no «?» do Condomínio');
+    igual(app.defCatExplica('cats', 'Condomínio', 'Quota mensal'), [], 'sem a repetir na quota mensal');
     assert.match(h, /as quotas do condomínio \(sem o fundo comum de reserva: se a quota o inclui, regista essa parte em Fundo de reserva\)/);
   });
 });
@@ -189,7 +196,8 @@ describe('N042 — o «Fora dos totais» tira a despesa do Anexo F, e a página 
     app.toggleExc('cats', 'Impostos');
     const h = pagina('cats');
     assert.match(h, /Sai dos totais, dos gráficos e do Anexo F: estas despesas não contam na Declaração\./);
-    assert.match(h, /«IMI» e «Imposto do selo» continuam a declarar-se\. As outras despesas saem do Anexo F e não contam na Declaração\./);
+    assert.match(h, /Sai dos totais e dos gráficos\. Na Declaração fica só uma parte\./);
+    assert.match(app.defCatExplica('cats', 'Impostos', '').join(' '), /«IMI» e «Imposto do selo» continuam a declarar-se\. As outras despesas saem do Anexo F e não contam na Declaração\./, 'por inteiro no «?»');
   });
 
   test('irsColunaSemFora diz a coluna que a despesa teria: é o que a lista das despesas tiradas usa', () => {
@@ -225,7 +233,7 @@ describe('N078 — os reembolsos que são renda declaram-se mesmo fora dos totai
     igual(r('Estado'), { papel: 'reembolsoGasto', natureza: null, tipo: 'estado' });
     igual(r('Estado', { propertyId: null }), { papel: 'fora', natureza: null }, 'o reembolso do IRS');
     igual(r(''), { papel: 'fora', natureza: null });
-    const h = pagina('catsIn');
+    const h = app.defCatExplica('catsIn', 'Reembolsos', '').join(' ');
     assert.match(h, /«Inquilino» continua a declarar-se como renda, e «Seguro», «Condomínio» e «Estado» continuam a abater ao gasto que devolvem/);
     assert.doesNotMatch(h, /Os outros reembolsos saem da Declaração/);
   });

@@ -31,11 +31,20 @@
      documento de cobrança), 120.º (as prestações), 121.º (os juros de mora)
      e 135.º-A a 135.º-I, 135.º-L e 135.º-M (o AIMI);
    - o Estatuto dos Benefícios Fiscais no DR: artigos 45.º (reabilitação),
-     45.º-A (Programa de Apoio ao Arrendamento), 46.º (a casa nova para
-     arrendar e a habitação própria) e 46.º-A (os contratos anteriores ao
-     RAU); o Decreto-Lei n.º 159/2006 (o que é um prédio devoluto);
-   - o Código do IRS: artigos 41.º (o IMI é gasto, o AIMI não) e 78.º (o
-     AIMI abate à coleta);
+     45.º-A (o Programa de Apoio ao Arrendamento, que a lei lê como o RSAA
+     desde 1 de setembro de 2026), 46.º (a casa nova para arrendar e a
+     habitação própria) e 46.º-A (os contratos anteriores ao RAU); o
+     Decreto-Lei n.º 159/2006 (o que é um prédio devoluto);
+   - o Decreto-Lei n.º 97/2026 no DR: artigos 14.º, alínea a) (as referências
+     ao programa leem-se como feitas ao RSAA), 15.º, n.º 2 (os contratos que
+     já estavam no programa mantêm os efeitos fiscais), 17.º (revoga o
+     Decreto-Lei n.º 68/2019, que criou o programa) e 18.º, n.º 1 (desde 1 de
+     setembro de 2026; KAN-444, lido a 2026-12-19);
+   - o Código do IRS: artigos 41.º (o IMI é gasto, o AIMI não), 60.º (a
+     declaração entrega-se de abril a junho do ano seguinte; o AIMI vai na
+     declaração do ano em que foi liquidado, como diz o quadro 9 do modelo,
+     que na regra é o ano a que respeita, KAN-427 e a correção do
+     verificador) e 78.º (o AIMI abate à coleta);
    - a AT: a página «Imposto anual - IMI e AIMI», as perguntas frequentes
      das notas de cobrança do IMI e o Anexo F com as instruções (os gastos e o
      quadro 9).
@@ -51,6 +60,8 @@ const EBF = DR + 'legislacao-consolidada/decreto-lei/1989-34554075';
 const CIRS = DR + 'legislacao-consolidada/lei/2014-70048167';
 const NRAU = DR + 'legislacao-consolidada/lei/2006-34578375';
 const DL159 = DR + 'legislacao-consolidada/decreto-lei/2006-122349239';
+const DL97 = DR + 'legislacao-consolidada/decreto-lei/2026-1124729375';
+const DL68 = DR + 'legislacao-consolidada/decreto-lei/2019-150114015';
 const AT = 'https://info.portaldasfinancas.gov.pt/pt/';
 
 /* Um pedaço de texto para um fragmento de texto (#:~:text=): em URL, e o
@@ -80,7 +91,7 @@ export const GUIA = {
     'acima de 600 000 € em valor patrimonial, o AIMI ({artigo 135.º-C do Código do IMI|cimi135c}). Não trata das ' +
     'empresas nem do alojamento local.',
   publicado: '2026-12-07',
-  revisto: '2026-12-07',
+  revisto: '2026-12-19',
   intro: 'O IMI, o Imposto Municipal sobre Imóveis, paga-se todos os anos sobre o valor patrimonial tributário de cada ' +
     'prédio, o VPT, e é receita do município onde o prédio fica ({página do IMI e do ' +
     'AIMI da AT|atimi}). O AIMI, o Adicional ao IMI, é outro imposto, sobre a soma dos teus prédios, e só começa ' +
@@ -133,7 +144,10 @@ export const GUIA = {
             'pedido ({artigo 46.º, n.os 3 e 5|ebf46}).',
           'Prédio reabilitado nas condições da lei: três anos, mais cinco a pedido se estiver arrendado para ' +
             'habitação permanente e o município o aprovar ({artigo 45.º|ebf45}).',
-          'Casa do Programa de Apoio ao Arrendamento: três anos, mais cinco a pedido ({artigo 45.º-A|ebf45a}).',
+          'Casa comprada, reabilitada ou construída para o Regime Simplificado de Arrendamento Acessível, o RSAA, que ' +
+            'desde 1 de setembro de 2026 substitui o Programa de Apoio ao Arrendamento: três anos a contar da compra, ' +
+            'mais cinco a pedido. Uma casa que já tinhas, sem a reabilitar para o RSAA, não fica isenta ({artigo 45.º-A, ' +
+            'n.º 2|ebf45a}; {Decreto-Lei n.º 97/2026, artigo 14.º, alínea a)|dl97a14}).',
           'Contrato para habitação anterior ao RAU, de 1990, que não passou para o NRAU por causa dos rendimentos, da ' +
             'idade ou da deficiência do inquilino: enquanto o contrato durar ({artigo 46.º-A|ebf46a}).',
         ] },
@@ -263,12 +277,22 @@ export const GUIA = {
           'municipal o aprovar ({artigo 45.º, n.º 6|ebf45}). O reconhecimento pede-se à câmara com a comunicação prévia ' +
           'ou com o pedido de licença das obras ({artigo 45.º, n.º 4|ebf45}).' },
       ] },
-      { grupo: 'O Programa de Apoio ao Arrendamento', blocos: [
-        { p: 'Uma casa comprada, reabilitada ou construída para o Programa de Apoio ao Arrendamento fica isenta de IMI ' +
-          'três anos a contar do ano da compra, renováveis por mais cinco a pedido. A isenção cai se a casa não for ' +
-          'arrendada no programa nos seis meses seguintes, ou se mudar de destino ({artigo 45.º-A, n.os 2 e 3, do ' +
-          'Estatuto dos Benefícios Fiscais|ebf45a}). Estas casas também não pagam AIMI ({artigo 135.º-B, n.º 2, do ' +
-          'Código do IMI|cimi135b}).' },
+      { grupo: 'O arrendamento acessível (RSAA)', blocos: [
+        { p: 'O Programa de Apoio ao Arrendamento acabou a 1 de setembro de 2026: o decreto-lei que o criou foi revogado ' +
+          '({Decreto-Lei n.º 97/2026, artigos 17.º|dl97a17} e {18.º, n.º 1, alínea a)|dl97a18}). Desde essa data, a lei lê ' +
+          'as referências ao programa como feitas ao Regime Simplificado de Arrendamento Acessível, o RSAA ({artigo 14.º, ' +
+          'alínea a)|dl97a14}). As isenções do programa valem, por isso, para as casas do RSAA.' },
+        { p: 'Uma casa comprada, reabilitada ou construída para o RSAA fica isenta de IMI três anos a contar do ano da ' +
+          'compra, renováveis por mais cinco a pedido. A isenção cai se a casa não for arrendada no RSAA nos seis meses ' +
+          'seguintes, ou se mudar de destino ({artigo 45.º-A, n.os 2 e 3, do Estatuto dos Benefícios Fiscais|ebf45a}, que ' +
+          'ainda nomeia o programa). Estas casas também não pagam AIMI ({artigo 135.º-B, n.º 2, do Código do IMI|cimi135b}).' },
+        // a correção do verificador (2026-12-19): o 15.º, n.º 2, guarda os efeitos do DL 68/2019, que eram a isenção de
+        // IRS e de IRC das rendas (art. 20.º); a isenção de IMI é do EBF 45.º-A, que continua em vigor
+        { p: 'Os contratos que já estavam no programa mantêm a isenção de IRS das rendas ({Decreto-Lei n.º 97/2026, ' +
+          'artigo 15.º, n.º 2|dl97a15}; {Decreto-Lei n.º 68/2019, artigo 20.º, n.º 1|dl68a20}). A isenção de IMI do ' +
+          '{artigo 45.º-A|ebf45a} não foi revogada e lê-se como feita ao RSAA ({Decreto-Lei n.º 97/2026, artigo 14.º, ' +
+          'alínea a)|dl97a14}). Antes de contares com ela, confirma com a AT como se aplica à tua casa. O guia «{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}» explica as condições ' +
+          'do RSAA.' },
       ] },
       { grupo: 'Um contrato anterior ao RAU', blocos: [
         { p: 'Um contrato de arrendamento para habitação feito antes do RAU, o regime do arrendamento urbano aprovado em ' +
@@ -294,7 +318,8 @@ export const GUIA = {
           'Os prédios comerciais, industriais ou de serviços, e os classificados como «outros» ({artigo 135.º-B, ' +
             'n.º 2, do Código do IMI|cimi135b}). Entram as casas e os terrenos para construção ({página do IMI e do ' +
             'AIMI da AT|atimi}).',
-          'As casas do Programa de Apoio ao Arrendamento ({artigo 135.º-B, n.º 2|cimi135b}).',
+          'As casas de habitação do RSAA, que desde 1 de setembro de 2026 substitui o Programa de Apoio ao Arrendamento ' +
+            '({artigo 135.º-B, n.º 2|cimi135b}; {Decreto-Lei n.º 97/2026, artigo 14.º, alínea a)|dl97a14}).',
           'Os prédios que no ano anterior estiveram isentos de IMI ({artigo 135.º-C, n.º 3, alínea a)|cimi135c}).',
         ] },
         { p: 'Uma casa arrendada fora destes casos conta como as outras: arrendar não a deixa de fora do AIMI.' },
@@ -377,7 +402,11 @@ export const GUIA = {
           'Se não englobas, até ao imposto calculado pela taxa especial para que a lei remete. A conta fá-la a AT, na ' +
             'liquidação do IRS.',
         ] },
-        { p: 'Declara-se no quadro 9 do Anexo F, no ano em que o AIMI foi liquidado: cada prédio que deu rendas, com o ' +
+        { p: 'Declara-se no quadro 9 do Anexo F da declaração do ano em que o AIMI foi liquidado, que na regra é o ano a que ' +
+          'respeita ({modelo e instruções do Anexo F, quadro 9|anexoF}): o AIMI de 2026, liquidado em junho e pago em setembro de 2026 ({artigos 135.º-G, n.º 4|cimi135g}, ' +
+          'e {135.º-H, n.º 1, do Código do IMI|cimi135h}), vai na declaração dos rendimentos de 2026, que entregas de abril ' +
+          'a junho de 2027 ({artigo 60.º, n.º 1, do Código do IRS|cirs60}).' },
+        { p: 'No quadro 9 escreves cada prédio que deu rendas, com o ' +
           'campo do quadro 4 onde ficou e o VPT; no campo 9101, o AIMI total da liquidação; no 9102, o valor tributável ' +
           'de todos os prédios sobre os quais incidiu. Os números tiram-se da demonstração de liquidação do AIMI ' +
           '({instruções do Anexo F da AT, quadro 9|anexoF}). As deduções à coleta são só para residentes em Portugal ' +
@@ -394,7 +423,7 @@ export const GUIA = {
     { id: 'fontes', titulo: 'As fontes oficiais', blocos: [{ fontes: true }] },
   ],
   aviso: { titulo: 'O que este guia é', paragrafos: [
-    'Este guia diz o que a lei e a AT dizem a 7 de dezembro de 2026, com a fonte de cada regra. Não é aconselhamento: ' +
+    'Este guia diz o que a lei e a AT dizem a 19 de dezembro de 2026, com a fonte de cada regra. Não é aconselhamento: ' +
       'não conhece os teus prédios. A taxa do teu município, uma isenção ou uma declaração de devoluto dependem de ' +
       'factos que só tu, a AT ou o município sabem: confirma com eles, com um contabilista, com um advogado ou com um ' +
       'solicitador.',
@@ -404,7 +433,7 @@ export const GUIA = {
   ] },
   fecho: { titulo: 'O IMI de cada casa no sítio certo', texto: 'Cria conta no Rendorium e regista os teus imóveis: o ' +
     'IMI de cada um fica nos Planeados, repartido pelos meses de pagamento, para confirmares quando pagas, e, no fim do ano, o IMI ' +
-    'e o AIMI entram no resumo do Anexo F, ao lado das rendas e dos outros gastos. É grátis.' },
+    'entra no resumo do Anexo F com os outros gastos, e o AIMI no cartão do quadro 9, que abate ao imposto. É grátis.' },
   fontes: [
     { id: 'cimi8', nome: 'Diário da República, Código do IMI, artigo 8.º, versão consolidada', url: noArtigo(CIMI, 'Artigo 8.º', 'Sujeito passivo') },
     { id: 'cimi13', nome: 'Diário da República, Código do IMI, artigo 13.º, versão consolidada', url: noArtigo(CIMI, 'Artigo 13.º', 'Inscrição nas matrizes') },
@@ -426,13 +455,19 @@ export const GUIA = {
     { id: 'cimi135l', nome: 'Diário da República, Código do IMI, artigo 135.º-L: os limites mínimos do AIMI, versão consolidada', url: noArtigo(CIMI, 'Artigo 135.º-L', 'Limites mínimos') },
     { id: 'cimi135m', nome: 'Diário da República, Código do IMI, artigo 135.º-M: a correção das opções do AIMI, versão consolidada', url: noArtigo(CIMI, 'Artigo 135.º-M', 'Correção das opções') },
     { id: 'ebf45', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 45.º: prédios reabilitados, versão consolidada', url: noArtigo(EBF, 'Artigo 45.º', 'Prédios urbanos objecto de reabilitação') },
-    { id: 'ebf45a', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 45.º-A: o Programa de Apoio ao Arrendamento, versão consolidada', url: noArtigo(EBF, 'Artigo 45.º-A', 'Prédios urbanos destinados ao Programa de Apoio ao Arrendamento') },
+    { id: 'ebf45a', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 45.º-A: o Programa de Apoio ao Arrendamento, que se lê como o RSAA, versão consolidada', url: noArtigo(EBF, 'Artigo 45.º-A', 'Prédios urbanos destinados ao Programa de Apoio ao Arrendamento') },
+    { id: 'dl97a14', nome: 'Diário da República, Decreto-Lei n.º 97/2026, de 20 de maio, artigo 14.º: as referências ao programa leem-se como feitas ao RSAA, versão consolidada', url: noArtigo(DL97, 'Artigo 14.º', 'Referências legais') },
+    { id: 'dl97a15', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 15.º: os contratos que já estavam no programa, versão consolidada', url: noArtigo(DL97, 'Artigo 15.º', 'Norma transitória') },
+    { id: 'dl68a20', nome: 'Diário da República, Decreto-Lei n.º 68/2019, de 22 de maio, artigo 20.º: a isenção de IRS e de IRC das rendas do programa, versão consolidada', url: noArtigo(DL68, 'Artigo 20.º', 'Regime fiscal') },
+    { id: 'dl97a17', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 17.º: a revogação do Decreto-Lei n.º 68/2019, versão consolidada', url: noArtigo(DL97, 'Artigo 17.º', 'Norma revogatória') },
+    { id: 'dl97a18', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 18.º: a produção de efeitos, versão consolidada', url: noArtigo(DL97, 'Artigo 18.º', 'Produção de efeitos') },
     { id: 'ebf46', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 46.º: habitação própria e arrendamento, versão consolidada', url: noArtigo(EBF, 'Artigo 46.º', 'Prédios urbanos construídos, ampliados, melhorados ou adquiridos a título oneroso, destinados a habitação') },
     { id: 'ebf46a', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 46.º-A: os contratos anteriores ao RAU, versão consolidada', url: noArtigo(EBF, 'Artigo 46.º-A', 'Arrendamentos para habitação celebrados antes do Regime do Arrendamento Urbano') },
     { id: 'nrau35', nome: 'Diário da República, Novo Regime do Arrendamento Urbano, artigos 35.º e 36.º: os contratos antigos que não transitam, versão consolidada', url: noArtigo(NRAU, 'Artigo 35.º', 'Arrendatário com RABC inferior a cinco RMNA') },
     { id: 'dl159', nome: 'Diário da República, Decreto-Lei n.º 159/2006, de 8 de agosto: os prédios devolutos, versão consolidada', url: noArtigo(DL159, 'Artigo 2.º', 'Noção') },
     { id: 'cirs41', nome: 'Diário da República, Código do IRS, artigo 41.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 41.º', 'Deduções') },
     { id: 'cirs78', nome: 'Diário da República, Código do IRS, artigo 78.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 78.º', 'Deduções à coleta') },
+    { id: 'cirs60', nome: 'Diário da República, Código do IRS, artigo 60.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 60.º', 'Prazo de entrega da declaração') },
     { id: 'ptentrada', nome: 'Portal das Finanças, a entrada («Iniciar Sessão»), que abre a tua área pessoal', url: 'https://sitfiscal.portaldasfinancas.gov.pt/geral/dashboard' },
     { id: 'atimi', nome: 'AT, Apoio ao contribuinte: Imposto anual, IMI e AIMI (quem paga, as taxas e os prazos)', url: AT + 'apoio_ao_contribuinte/Cidadaos/Casa_e_propriedades/Imposto_anual/Paginas/default.aspx' },
     { id: 'atfaqimi', nome: 'AT, perguntas frequentes: IMI e AIMI, pagamentos, notas de cobrança', url: AT + 'apoio_contribuinte/questoes_frequentes/Pages/faqs-00255.aspx' },

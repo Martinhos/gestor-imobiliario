@@ -11,9 +11,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 // A interface é a da D1: prepare().bind().first()/all()/run(), com o
 // `meta.changes` de que o código depende para saber se mexeu em algo.
-export function baseDeTeste() {
+// Recebe: dir (opcional) — a pasta das migrações, relativa à raiz
+// ('migrations/' por omissão; 'migrations-equipa/' é a base da equipa).
+// Devolve: a base, com o SQLite por baixo em _db.
+export function baseDeTeste(dir) {
   const db = new DatabaseSync(':memory:');
-  const pasta = new URL('../../migrations/', import.meta.url);
+  const pasta = new URL('../../' + (dir || 'migrations/'), import.meta.url);
   readdirSync(pasta)
     .filter((f) => f.endsWith('.sql'))
     .sort()
@@ -57,6 +60,11 @@ export function baseDeTeste() {
     },
   };
 }
+
+// A base da equipa (a ligação EQUIPA_DB, KAN-555): os objetivos e os roadmaps,
+// a mesma nos dois ambientes, com as migrações de migrations-equipa/.
+// Devolve: a base, como a do baseDeTeste.
+export const baseDaEquipa = () => baseDeTeste('migrations-equipa/');
 
 // KV de faz-de-conta, o mesmo de sempre — e, como o verdadeiro, guarda os
 // metadados e a validade de cada chave e lista-as por prefixo (com cursor).

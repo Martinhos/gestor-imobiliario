@@ -68,12 +68,13 @@ function fiscoQuadro8Texto(r){
    traz não tem nenhuma).
    Recebe: r — o resumo (resumoFiscal).
    Devolve: [{linha, quadro, campo, anos:[{ano, valor, retencoes, gastos}]}],
-   só com as que têm anos; quadro e campo os de onde a renda é (o quadro 5
-   não tem campo). */
+   só com as que têm anos; quadro e campo os de onde a renda é (no quadro 5,
+   o 5001… da entrada — as instruções do quadro 8 pedem «os campos dos
+   quadros 4.1, 4.2, 4.3 e/ou 5», KAN-445). */
 function fiscoExpAnosAnteriores(r){
   const Q5=((((r||{}).versao||{}).quadros)||{}).sublocacao||'5',ok=x=>x&&Array.isArray(x.anosAnteriores)&&x.anosAnteriores.filter(Boolean).length;
   return ((r&&r.linhas)||[]).filter(ok).map(l=>({linha:l,quadro:String(l.quadro||''),campo:String(l.campo||''),anos:l.anosAnteriores.filter(Boolean)}))
-    .concat((Array.isArray(r&&r.quadro5)?r.quadro5:[]).filter(ok).map(e=>({linha:e,quadro:String(Q5),campo:'',anos:e.anosAnteriores.filter(Boolean)})));
+    .concat((Array.isArray(r&&r.quadro5)?r.quadro5:[]).filter(ok).map(e=>({linha:e,quadro:String(Q5),campo:String(e.campo||''),anos:e.anosAnteriores.filter(Boolean)})));
 }
 /* Como um inquilino se identifica no Anexo F: pelo NIF português, ou, sem
    ele, pelo país de residência. Um número estrangeiro (letras, outro
@@ -353,11 +354,13 @@ function fiscoExpLimite42CNota(r,x){
    Recebe: r — o resumo (resumoFiscal).
    Devolve: [{contratoId, nome, imovel, numero, regime, regimeTexto,
    anoInicioBeneficio, anoInicioConfirmar, anoInicioPorque, data, motivo,
-   motivoCurto, regulariza, regularizacaoAcima, faltas, regularizacao,
+   motivoCurto, regulariza, regularizacaoAcima, semDiferenca, faltas, regularizacao,
    regularizacaoFalta} + a identificação de fiscoExpIdent10] —
    regularizacao null ou {anos:[{ano, diferenca}], total, anosEmFalta,
    anosSemRegras, porConfirmar, totalPorConfirmar}, a do contrato, só na
    primeira entrada dele (regularizacaoAcima nas outras, em conjunta);
+   semDiferenca null ou {taxa} quando a duração decorrida dá a mesma taxa
+   (irs.js:irsRegularizacaoTaxas, KAN-339: não há diferença nem juros);
    regularizacaoFalta null ou o fiscoExpRegularizacaoFalta dela, quando há
    anos em falta ou por confirmar (também com a diferença estimada a zero:
    N031, N125); faltas o que o quadro pede e não há, ou está a confirmar. */
@@ -380,10 +383,14 @@ function fiscoExpQuadro10(r){
     if(!motivo)faltas.push('motivo da cessação');
     /* o que a estimativa não conta (N031, N125): os anos sem rendas na app e
        os por confirmar, sem as regras desses anos — também com total 0 */
+    const ct=m&&m.regulariza&&c.contratoId!=null?contract(c.contratoId):null,tx=ct&&typeof irsRegularizacaoTaxas==='function'?irsRegularizacaoTaxas(ct):null;
+    const sd=tx&&!tx.diferenca&&!(g&&Number(g.total)>0)?tx:null;
     const fx=g?fiscoExpRegularizacaoFalta(g):null,ext=g?{anosEmFalta:fx.emFalta,anosSemRegras:fx.semRegras,porConfirmar:fx.porConfirmar,totalPorConfirmar:fx.totalPorConfirmar}:{};
     return Object.assign({contratoId:c.contratoId,nome:c.nome||'',imovel:c.imovel||'',numero:c.numero||'',regime:regime,regimeTexto:rg?String(rg.texto||''):'',
       anoInicioBeneficio:ano,anoInicioConfirmar:!!conf,anoInicioPorque:porque,data:c.data||'',motivo:motivo,motivoCurto:m?String(m.curto||m.texto||''):'',
       regulariza:!!(m&&m.regulariza),regularizacaoAcima:acima&&!!regs[c.contratoId],
+      /* a mesma taxa na duração decorrida (KAN-339): sem diferença nem juros */
+      semDiferenca:sd?{taxa:sd.de}:null,
       regularizacao:g&&total>0?Object.assign({anos:anos.map(a=>({ano:a.ano,diferenca:r2(Number(a.diferenca))})),total:total},ext):null,
       regularizacaoFalta:fx&&fx.texto?fx:null},id,{faltas:faltas.concat(id.faltas)});
   });
@@ -660,6 +667,18 @@ function fiscoExpIsentos(r){
   return Object.keys(por).sort().map(q=>({quadro:q,linhas:por[q]}));
 }
 
+/* O quadro 6E (KAN-461): os subarrendamentos isentos — as entradas do
+   quadro 5 com `isencao` (fiscoExpQuadro5) —, cada uma com o que as
+   instruções do 6E pedem: o campo do quadro 5, a identificação matricial, o
+   n.º do contrato e o código do programa ('' por conhecer, com o porquê).
+   Recebe: r — o resumo.
+   Devolve: [entrada do fiscoExpQuadro5 + {quadro6e, codigo, codigoTexto,
+   matriz}] — vazio sem subarrendamentos isentos. */
+function fiscoExp6E(r){
+  return fiscoExpQuadro5(r).filter(e=>e.isencao).map(e=>Object.assign({},e,{quadro6e:e.isencao.quadro||'6E',codigo:e.isencao.codigo||'',
+    codigoTexto:e.isencao.codigo?e.isencao.codigo+' ('+(e.isencao.nome||e.isencao.curto||'')+')':'por conhecer: só se sabe quando sair o Anexo F de '+r.ano+' ('+(e.isencao.curto||e.isencao.nome||'')+')',
+    matriz:'freguesia '+(e.freguesiaCodigo||'—')+' · '+(e.tipoPredio||'—')+' · artigo '+(e.artigo||'—')+(e.fracao?' · fração '+e.fracao:'')}));
+}
 /* Os ajudantes da vaga 3 da auditoria ao IRS (as receitas, os gastos e os
    quadros 5 e 9): leem os campos do resumo da 1.4 «Vaga 3» (fisco-resumo.js)
    com cuidado — um resumo que ainda não os tenha cai no que havia antes. Os
@@ -1193,13 +1212,17 @@ function fiscoTexto(r){
   /* as receitas das linhas além das rendas (D03, D20, D53), somadas */
   const recT=fiscoExpReceitas({caucao:sum(r.linhas.map(l=>Number(l.caucao)||0)),reembolsos:sum(r.linhas.map(l=>Number(l.reembolsos)||0)),devolucoes:sum(r.linhas.map(l=>Number(l.devolucoes)||0))});
   /* o quadro 5 (D52): a sublocação, à parte do 4.1 e do 4.2 */
-  const q5=fiscoExpQuadro5(r),q5T=fiscoExpTotaisQuadro5(r),q5Txt=q5.length?'\nQUADRO '+(Q.sublocacao||'5')+' · SUBLOCAÇÃO (só a diferença entre a renda recebida e a paga ao senhorio; sem gastos)\n'+q5.map(e=>{
+  const q5=fiscoExpQuadro5(r),q5T=fiscoExpTotaisQuadro5(r),q5Txt=q5.length?'\nQUADRO '+(Q.sublocacao||'5')+' · SUBLOCAÇÃO (só a diferença entre a renda recebida e a paga ao senhorio; sem gastos'+(q5.some(e=>e.campo)?'; preenche por esta ordem, um campo por linha':'')+')\n'+q5.map(e=>{
       const at=e.atualizacao,qx=fiscoExpQuota(r,e);
-      return `  ${e.numero?'n.º '+e.numero:'sem n.º na AT'} · ${e.nome}${e.imovel?' — '+e.imovel:''}${e.quota<1?' · quota-parte '+qx.quota:''} · titular ${e.titular||'A'}
+      return `  ${e.campo?'Campo '+e.campo+' · ':''}${e.numero?'n.º '+e.numero:'sem n.º na AT'} · ${e.nome}${e.imovel?' — '+e.imovel:''}${e.quota<1?' · quota-parte '+qx.quota:''} · titular ${e.titular||'A'}
     Início ${dPT(e.inicio)||'—'} · sublocatários: ${e.inquilinos.length?e.inquilinos.map((t,i)=>t.nome+' ('+e.ids[i].texto+')').join(', '):'—'}
     Renda recebida ${euro2(e.rendaRecebida)} · natureza ${e.natureza||'—'}${e.naturezaTexto?' ('+e.naturezaTexto+')':''} · renda paga ao senhorio ${euro2(e.rendaPaga)} · NIF do senhorio ${e.nifSenhorio||'—'} · retenções ${euro2(e.retencoes)}${at?'\n    '+at.nome+' '+at.texto:''}
-    Diferença ${euro2(e.liquido)}${sem?'':' · taxa '+dec(e.taxa)+' % · imposto estimado '+euro2(Math.max(0,Number(e.imposto)||0))}${e.faltas.length?'\n    Falta: '+e.faltas.join(', ')+'.':''}`;
+    Diferença ${euro2(e.liquido)}${e.isencao?' · isenta (quadro '+(e.isencao.quadro||'6E')+') · fora do imposto':sem?'':' · taxa '+dec(e.taxa)+' % · imposto estimado '+euro2(Math.max(0,Number(e.imposto)||0))}${e.faltas.length?'\n    Falta: '+e.faltas.join(', ')+'.':''}`;
     }).join('\n')+'\n':'';
+  /* o 6E (KAN-461): os subarrendamentos isentos, pelo campo do quadro 5 */
+  const q6e=fiscoExp6E(r),q6eTxt=q6e.length?'\nQUADRO '+q6e[0].quadro6e+' · SUBARRENDAMENTOS ISENTOS (o campo do quadro '+(Q.sublocacao||'5')+', a identificação matricial, o n.º do contrato e o código do programa)\n'
+    +q6e.map(e=>`  Campo ${e.campo||'—'} do quadro ${Q.sublocacao||'5'} — ${e.nome}${e.imovel?' — '+e.imovel:''}${r.variosTitulares?' · titular '+(e.titular||'A'):''} · ${e.matriz} · ${e.numero?'n.º '+e.numero:'sem n.º na AT'} · código ${e.codigoTexto}`).join('\n')
+    +'\n  Não pagam imposto e ficam fora do imposto estimado; se englobares, entram só para achar a taxa dos outros rendimentos.\n':'';
   /* as obras dos 24 meses que ficam fora até à resposta do contrato (D28) */
   const obP=fiscoExpObrasPorConfirmar(r),obPTxt=obP.length?'\nOBRAS DOS 24 MESES POR CONFIRMAR (não estão em nenhuma linha: '+FISCO_EXP_OBRAS_CONDICAO+')\n'
     +obP.map(x=>`  ${x.nome}${x.imovel?' — '+x.imovel:''}: ${euro2(x.valor)}${x.inicioGastos?' (desde '+fiscoExpMesAno(x.inicioGastos)+')':''} — ${x.texto}`).join('\n')+'\n':'';
@@ -1281,8 +1304,8 @@ ${fiscoRegrasTexto(r)}${letras?'\n'+letras:''}
 
 Rendas ilíquidas ${euro2(r.totais.rendas)}${recT.texto?' ('+recT.texto+')':''} · retenções ${euro2(r.totais.retencoes)}${q5T.retencoes?' (com '+euro2(q5T.retencoes)+' do quadro '+(Q.sublocacao||'5')+')':''}
 ${gastos(r.totais.gastos)}${r.totais.obras24?'\n'+G.obras+' (24 meses antes do contrato): '+G.valor+' '+euro2(r.totais.obras24):''}
-Rendimento líquido ${euro2(r.totais.liquido)}${q5.length?' (quadros '+listaE(QL)+')':''} · ${impTxt}${lt?'\nLíquido para o imposto estimado '+euro2(lt.valor)+' (o quadro leva os valores por inteiro: '+lt.porque+')':''}${q5.length?'\nSublocação (quadro '+(Q.sublocacao||'5')+'): renda recebida '+euro2(q5T.rendaRecebida)+' · renda paga ao senhorio '+euro2(q5T.rendaPaga)+' · diferença '+euro2(q5T.liquido)+(sem?'':' · imposto estimado '+euro2(q5T.imposto)+' (já no imposto estimado)'):''}${pre?'\n'+pre:''}${rep&&!sem?'\n'+rep:''}${preFora?'\n'+preFora:''}${isTxt}${aimi}${!sem&&(imp.regularizacao||Number(r.totais.retencoes)||imp.reporte||imp.abate)?'\nImposto: '+fiscoExpImpostoTexto(r):''}${foraF?'\n'+foraF:''}${semR?'\n'+semR:''}
-${r.linhas.length?'\nPOR CONTRATO (preenche por esta ordem: cada entrada é uma linha do quadro, com o seu campo)\n'+r.linhas.map(linhaTxt).join('\n')+'\n':''}${c42Txt}${q6Txt}${q5Txt}${obPTxt}${jTxt}${bTxt}${r.fora.length?'\nFORA DA DECLARAÇÃO\n'+r.fora.map(f=>`  ${f.nome}${f.imovel?' — '+f.imovel:''}: ${euro2(f.rendas)}`).join('\n')+'\n':''}${r.semContrato.length?'\nRENDAS SEM CONTRATO (não estão em nenhuma linha do quadro: liga-as ao contrato — declaram-se na mesma)\n'+r.semContrato.map(s=>`  ${s.imovel}: ${euro2(s.rendas)} (${fiscoN(s.n,'movimento','movimentos')})`).join('\n')+'\n':''}${q8}${q10t}${r.avisos.length?'\nA TRATAR\n'+r.avisos.map(a=>'  · '+a.texto).join('\n')+'\n':''}
+Rendimento líquido ${euro2(r.totais.liquido)}${q5.length?' (quadros '+listaE(QL)+')':''} · ${impTxt}${lt?'\nLíquido para o imposto estimado '+euro2(lt.valor)+' (o quadro leva os valores por inteiro: '+lt.porque+')':''}${q5.length?'\nSublocação (quadro '+(Q.sublocacao||'5')+'): renda recebida '+euro2(q5T.rendaRecebida)+' · renda paga ao senhorio '+euro2(q5T.rendaPaga)+' · diferença '+euro2(q5T.liquido)+(q6e.length?' (das quais '+euro2(r2(sum(q6e.map(e=>Number(e.liquido)||0))))+' isentas, quadro '+q6e[0].quadro6e+')':'')+(sem?'':' · imposto estimado '+euro2(q5T.imposto)+' (já no imposto estimado)'):''}${pre?'\n'+pre:''}${rep&&!sem?'\n'+rep:''}${preFora?'\n'+preFora:''}${isTxt}${aimi}${!sem&&(imp.regularizacao||Number(r.totais.retencoes)||imp.reporte||imp.abate)?'\nImposto: '+fiscoExpImpostoTexto(r):''}${foraF?'\n'+foraF:''}${semR?'\n'+semR:''}
+${r.linhas.length?'\nPOR CONTRATO (preenche por esta ordem: cada entrada é uma linha do quadro, com o seu campo)\n'+r.linhas.map(linhaTxt).join('\n')+'\n':''}${c42Txt}${q6Txt}${q5Txt}${q6eTxt}${obPTxt}${jTxt}${bTxt}${r.fora.length?'\nFORA DA DECLARAÇÃO\n'+r.fora.map(f=>`  ${f.nome}${f.imovel?' — '+f.imovel:''}: ${euro2(f.rendas)}`).join('\n')+'\n':''}${r.semContrato.length?'\nRENDAS SEM CONTRATO (não estão em nenhuma linha do quadro: liga-as ao contrato — declaram-se na mesma)\n'+r.semContrato.map(s=>`  ${s.imovel}: ${euro2(s.rendas)} (${fiscoN(s.n,'movimento','movimentos')})`).join('\n')+'\n':''}${q8}${q10t}${r.avisos.length?'\nA TRATAR\n'+r.avisos.map(a=>'  · '+a.texto).join('\n')+'\n':''}
 Resumo feito pela app com o que tem registado. As rendas ilíquidas são ${FISCO_EXP_RENDA_DO_RECIBO}. Os gastos de um imóvel com mais do que um contrato repartem-se pelas rendas; o rateio por VPT ou área fica para quem preenche.
 ${IRS_AVISO}
 `;
@@ -1317,8 +1340,8 @@ ${IRS_AVISO}
    gastos — D133; as freguesias repostas e o dia confirmado — D135) e as da 2.ª
    auditoria: o 4.2C nas linhas do 4.2 celebradas desde a data do n.º 23 (sim ou
    por confirmar, N039) e os anos que a regularização do n.º 20 não conta, com a
-   diferença dos por confirmar (N031, N125). O isencao_6d só leva o código
-   (N106); o nif_ou_pais é o NIF português ou o país (D59); o
+   diferença dos por confirmar (N031, N125); e o 6E na linha do quadro 5
+   (isencao_quadro, isencao_6e, KAN-461). O isencao_6d só leva o código (N106); o nif_ou_pais é o NIF português ou o país (D59); o
    comunicacao_4_2a_resposta é 'sim', 'nao', 'a confirmar' ou '' por fazer; o
    4.2B sempre que o contrato o tem (D36); sem regras do ano, a taxa e o imposto
    vão vazios (D50). Em conjunta, um contrato dos dois cônjuges dá uma linha por
@@ -1341,7 +1364,8 @@ function fiscoFolha(r){
     'quadro_6a','quadro_6b','quadro_6c','liquido_tributavel','beneficios_texto',
     'dhd_escritura','dhd_caucao','dhd_caucao_recebida','dhd_conservacao_extra','dhd_condominio','dhd_outros','dhd_cessacao_data','dhd_cessacao_motivo',
     'anexo_destino','anexo_j_codigo','pais_codigo','imposto_estrangeiro','gastos_total','freguesia_repostas','matriz_confirmada',
-    'limite_n23_4_2c','regularizacao_anos_em_falta','regularizacao_anos_por_confirmar','regularizacao_por_confirmar']);
+    'limite_n23_4_2c','regularizacao_anos_em_falta','regularizacao_anos_por_confirmar','regularizacao_por_confirmar',
+    'isencao_6e']);
   /* da segunda auditoria ao IRS: o que a regularização do n.º 20 não conta — os
      anos sem rendas na app e os por confirmar, com a diferença que as regras
      de 2025 dariam, fora da soma (N031, N125) */
@@ -1418,18 +1442,23 @@ function fiscoFolha(r){
   r.semContrato.forEach(s=>out.push(linha({ano:T(ano),declarado:T('sem contrato'),imovel:T(s.imovel),rendas_iliquidas:N(s.rendas),
     faltas:T(s.n===1?'1 renda sem contrato ligado: não está em nenhuma linha do quadro; liga-a ao contrato — declara-se na mesma'
       :s.n+' rendas sem contrato ligado: não estão em nenhuma linha do quadro; liga-as ao contrato — declaram-se na mesma')})));
-  /* o quadro 5 (D52): uma linha por contrato de sublocação e titular, com a
-     renda recebida em rendas_iliquidas, a paga ao senhorio e o NIF dele, e a
+  /* o quadro 5 (D52): uma linha por contrato de sublocação e titular, com o
+     campo (5001…, KAN-445), a renda recebida em rendas_iliquidas, a paga ao senhorio e o NIF dele, e a
      diferença no líquido */
   const aa5=e=>(Array.isArray(e.anosAnteriores)?e.anosAnteriores:[]).filter(Boolean);
   fiscoExpQuadro5(r).forEach(e=>{
     const at=e.atualizacao;
-    out.push(linha({ano:T(ano),declarado:T('quadro '+(Q.sublocacao||'5')),quadro:C(Q.sublocacao||'5'),contrato:T(e.nome),n_at:C(e.numero),inicio:T(e.inicio),imovel:T(e.imovel),
+    out.push(linha({ano:T(ano),declarado:T('quadro '+(Q.sublocacao||'5')),quadro:C(Q.sublocacao||'5'),campo:C(e.campo||''),contrato:T(e.nome),n_at:C(e.numero),inicio:T(e.inicio),imovel:T(e.imovel),
       natureza:C(e.natureza),natureza_texto:T(e.naturezaTexto),inquilinos:T(e.inquilinos.map(t=>t.nome).join(' / ')),nif_ou_pais:T(e.ids.map(x=>x.nif||x.pais||'').join(' / ')),
       nif:codigos(e.ids.map(x=>x.nif)),pais:T(e.ids.map(x=>x.pais).filter(Boolean).join(' / ')),quota_pct:P((Number(e.quota)||0)*100),titular:T(e.titular||'A'),
       rendas_iliquidas:N(e.rendaRecebida),retencoes:N(e.retencoes),renda_paga_senhorio:N(e.rendaPaga),nif_senhorio:C(e.nifSenhorio),liquido:N(e.liquido),
-      taxa_pct:sem?'""':P(e.taxa),imposto_estimado:sem?'""':N(Math.max(0,Number(e.imposto)||0)),faltas:T(e.faltas.join('; ')),
+      taxa_pct:sem?'""':P(e.taxa),imposto_estimado:sem?'""':N(Math.max(0,Number(e.imposto)||0)),
+      faltas:T(e.faltas.concat(e.isencao&&!e.isencao.codigo?['código do quadro '+(e.isencao.quadro||'6E')+' por conhecer: só se sabe quando sair o Anexo F de '+ano]:[]).join('; ')),
       atualizacao_1_02:T(at?at.resposta||'por responder':''),
+      /* o 6E de um subarrendamento isento (KAN-461): o quadro, o código e a
+         matriz que ele pede; só o código, nunca o id da app */
+      isencao_quadro:C(e.isencao?(e.isencao.quadro||'6E'):''),isencao_6e:C(e.isencao?e.isencao.codigo||'':''),
+      freguesia:C(e.isencao?e.freguesiaCodigo:''),tipo_predio:T(e.isencao?e.tipoPredio:''),artigo:T(e.isencao?e.artigo:''),fracao:T(e.isencao?e.fracao:''),
       /* as rendas de anos anteriores do quadro 5, que o quadro 8 também leva (N110) */
       anos_anteriores:T(aa5(e).map(a=>a.ano+':'+r2(Number(a.valor)||0).toFixed(2).replace('.',',')).join(' ')),
       anos_anteriores_retencoes:T(aa5(e).some(a=>a.retencoes!=null)?aa5(e).map(a=>a.ano+':'+r2(Number(a.retencoes)||0).toFixed(2).replace('.',',')).join(' '):'')}));

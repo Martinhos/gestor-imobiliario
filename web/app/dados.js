@@ -198,20 +198,23 @@ const IRS_MAPA_MIGRA3={'Obras e benfeitorias':'conservacao','Obras e benfeitoria
    a segui-la (IRS_MAPA_HERDA): a escolha dela fica. */
 const IRS_MAPA_SEGUE3={'Obras e benfeitorias / Pintura':'Obras e benfeitorias','Obras e benfeitorias / Canalização':'Obras e benfeitorias',
   'Obras e benfeitorias / Eletricidade':'Obras e benfeitorias','Obras e benfeitorias / Janelas':'Obras e benfeitorias'};
-/* As notas das regras de origem que pedem uma explicação (a tabela da §1.5 do plano):
-   quem mostra a regra ou a despesa «a confirmar» pode dizê-las. A da quota mensal do
-   condomínio (e da categoria) diz que o fundo comum de reserva vai à parte (N044: a AT
-   só o aceita no ano em que o condomínio o gasta numa obra, PIV 13921 e 27168). */
+/* As notas das regras de origem que pedem uma explicação (a tabela da §1.5 do plano),
+   em frases curtas, sem termos de contabilidade (KAN-345): nas Definições abrem no «?» da
+   categoria (definicoes.js:defCatExplicar), e quem mostra a regra ou a despesa «a
+   confirmar» pode dizê-las. A da quota mensal do condomínio (e da categoria) diz que o
+   fundo comum de reserva vai à parte (N044: a AT só o aceita no ano em que o condomínio o
+   gasta numa obra, PIV 13921 e 27168). Os 10 % da lei (DL 268/94, art. 4.º n.º 2) não se
+   dizem: são um mínimo, e não chegam para saber que parte da quota é o fundo. */
 const IRS_MAPA_NOTAS={
-  'Condomínio':'Se a quota inclui o fundo comum de reserva (pelo menos 10 %), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra, em Conservação e manutenção.',
-  'Condomínio / Quota mensal':'Se a quota inclui o fundo comum de reserva (pelo menos 10 %), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra, em Conservação e manutenção.',
+  'Condomínio':'O fundo de reserva é a poupança do condomínio para obras. Regista essa parte da quota em Fundo de reserva: só se deduz no ano em que é gasta numa obra, em Conservação e manutenção.',
+  'Condomínio / Quota mensal':'O fundo de reserva é a poupança do condomínio para obras. Regista essa parte da quota em Fundo de reserva: só se deduz no ano em que é gasta numa obra, em Conservação e manutenção.',
   'Condomínio / Quota extraordinária':'Escolhe Conservação e manutenção no ano em que o condomínio paga a obra.',
-  'Seguros / Multirriscos':'Só a parte do seguro obrigatório de incêndio, se a apólice a separar, em Conservação e manutenção.',
-  'Manutenção e reparações / Caldeira / AVAC':'A inspeção e a manutenção da instalação deduzem-se; reparar ou trocar o aparelho não.',
-  'Obras e benfeitorias':'Reparar ou substituir o que já existe (pintura, canalização, janelas, loiças, armários fixos) é conservação: escolhe Conservação e manutenção. O que acrescenta valor (uma ampliação, ar condicionado, painéis solares, uma reabilitação profunda) não se deduz.',
-  'Obras e benfeitorias / Cozinha':'Reparar ou substituir o que já existia (armários fixos, bancada, revestimentos) é conservação: escolhe Conservação e manutenção. Uma cozinha nova que acrescenta valor e os eletrodomésticos não se deduzem.',
-  'Obras e benfeitorias / Casa de banho':'Reparar ou substituir o que já existia (sanita, lavatório, base de duche, azulejos, canos) é conservação: escolhe Conservação e manutenção. Uma casa de banho nova que acrescenta valor não se deduz.',
-  'Obras e benfeitorias / Remodelação':'Uma remodelação que repõe o estado do imóvel (substituir o que se gastou ou estragou) é conservação: escolhe Conservação e manutenção. A que acrescenta valor (ampliar, mudar a planta, reabilitar a fundo) não se deduz.'
+  'Seguros / Multirriscos':'Num prédio em condomínio, só se deduz a parte do seguro obrigatório de incêndio, se a apólice a separar: essa parte vai em Conservação e manutenção.',
+  'Manutenção e reparações / Caldeira / AVAC':'A inspeção e a manutenção da instalação deduzem-se. Reparar ou trocar o aparelho, não.',
+  'Obras e benfeitorias':'Reparar ou trocar o que já existe (pintura, canalização, janelas, loiças, armários fixos) deduz-se: escolhe Conservação e manutenção. O que dá mais valor à casa (ampliar, ar condicionado, painéis solares, reabilitar a fundo) não se deduz.',
+  'Obras e benfeitorias / Cozinha':'Reparar ou trocar o que já existia (armários fixos, bancada, revestimentos) deduz-se: escolhe Conservação e manutenção. Os eletrodomésticos e uma cozinha nova que dá mais valor à casa, não.',
+  'Obras e benfeitorias / Casa de banho':'Reparar ou trocar o que já existia (sanita, lavatório, base de duche, azulejos, canos) deduz-se: escolhe Conservação e manutenção. Uma casa de banho nova que dá mais valor à casa, não.',
+  'Obras e benfeitorias / Remodelação':'Trocar o que se gastou ou estragou na casa deduz-se, menos móveis e eletrodomésticos: escolhe Conservação e manutenção. O que dá mais valor à casa (ampliar, mudar a planta, reabilitar a fundo), não.'
 };
 const blank={v:13,properties:[],owners:[],tenants:[],contracts:[],transactions:[],settlements:[],templates:[],recurring:[],groups:[],visits:[],
   settings:{growth:2,inflation:2,years:10,theme:'auto',capTarget:5,quota:100,payTax:true,stampPct:4,
@@ -497,6 +500,8 @@ function normTarefas(t){
    e paisCodigo (o da tabela X, codigoDoPais; '' sem país) — um imóvel fora de Portugal
    vai ao Anexo J (D133) — e matrizConfirmada (o dia em que o código e o artigo se
    conferiram na caderneta atual, ou '' — D135).
+   anterior1951 diz que o prédio foi construído antes do RGEU, de 7 de agosto de 1951
+   (KAN-348): só existe numa casa onde alguém o ligou, e passa a false quando o desliga.
    Recebe: p — o imóvel em bruto, de qualquer versão dos dados (ou nada).
    Devolve: um objeto novo com o imóvel completo e já migrado. */
 function normProp(p){
@@ -558,6 +563,10 @@ function normProp(p){
      que nunca as teve não ganha o campo, nem sobe); vazia fica vazia, para a fusão
      a três ver a remoção */
   if(o.swIgnoradas!==undefined)o.swIgnoradas=normSwIgnoradasDaCasa(o.swIgnoradas);
+  /* o prédio anterior a 1951 (KAN-348): sem valor por omissão, para uma casa de
+     antes não diferir da do servidor nem subir. Desligado fica false, e não sai: a
+     ficha que um colaborador grava funde-se sem remoções (permissoes.js:fundirCasa) */
+  if(o.anterior1951!==undefined)o.anterior1951=o.anterior1951===true;
   return o;
 }
 /* O país de um imóvel (D133): '' é Portugal (e escrever «Portugal» também o é);
@@ -725,6 +734,10 @@ function normFisco(f){
   o.egf=o.egf===true;
   o.categoriaB=o.categoriaB===true;
   if(o.arrendamentoRural!==undefined)o.arrendamentoRural=o.arrendamentoRural===true;
+  /* o motivo da transitoriedade da habitação não permanente (DL 160/2006,
+     art. 2.º d)), que o contrato em PDF escreve (contrato-pdf.js:ctPdfMotivo):
+     texto, só quando existe — os contratos de sempre não mudam de forma */
+  if(o.motivoTransitoriedade!==undefined)o.motivoTransitoriedade=String(o.motivoTransitoriedade==null?'':o.motivoTransitoriedade).slice(0,300);
   /* o imposto pago no estrangeiro, por ano: só chaves de quatro algarismos e euros ≥ 0
      (um número, ou o texto de um), ao cêntimo */
   const ie={},ieIn=o.impostoEstrangeiro&&typeof o.impostoEstrangeiro==='object'&&!Array.isArray(o.impostoEstrangeiro)?o.impostoEstrangeiro:{};

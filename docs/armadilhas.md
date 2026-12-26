@@ -95,9 +95,10 @@ todos os passos o leem, incluindo as ações de terceiros e o build do Gradle
 ## Bots separados, chave partilhada
 Produção e dev têm aplicações Discord distintas (o endpoint das
 interações é da aplicação, não do servidor), logo tokens de bot
-diferentes. As ligações do /test são assinadas com a TESTE_CHAVE — a
-mesma nos dois ambientes — precisamente porque o token do bot deixou de
-ser partilhado. Sem a TESTE_CHAVE (nem o token do bot) num worker, o
+diferentes. As ligações do /test são cifradas (e, no formato que a
+produção ainda emite, assinadas) com a TESTE_CHAVE — a mesma nos dois
+ambientes — precisamente porque o token do bot deixou de ser partilhado.
+Sem a TESTE_CHAVE (nem o token do bot) num worker, o
 ambiente de teste recusa em vez de assinar: o /t/entrar responde 503 com
 uma página a dizer o que falta, o /test responde com o aviso, e a rota do
 back office também dá 503 — chegou a assinar com uma chave escrita no
@@ -200,6 +201,19 @@ passa com rec.add SÓ quando `planeadoTermina` diz que sim, com a aritmética
 de `nextDate` portada em texto (`proximaData`, sem Date nem toISOString: o
 worker não sabe o fuso de quem escreveu a data). Sem fim, ou com o fim
 ainda longe, continua 403 «Só podes alterar ou apagar o que tu criaste…».
+
+
+## Confirmar antes do dia não é estar por confirmar
+O avanço de um planeado conta a partir do next (planeados.js:recPassarUma),
+e não de hoje: é o que deixa confirmar antes do dia previsto sem saltar uma
+ocorrência nem repetir a mesma. Não troques o nextDate(r.next,…) por hoje. E
+não alargues o planeados.js:recPorConfirmar aos de antes do dia: a Agenda, o
+número da barra, o «Pede atenção» e os atrasos leem-no. Para «posso
+confirmar já», usa o planeados.js:recPodeConfirmarJa (KAN-557).
+
+Por isso, um botão que confirma sem formulário não pode ficar no ecrã com a
+ocorrência seguinte: um segundo toque no mesmo sítio registava o mês a
+seguir. A ficha do planeado fecha ao confirmar (planeados.js:recFecharFicha).
 
 ## Patches em ficheiros com UTF-8 no Windows
 Aplicar edições por heredoc bash corrompe acentos e emoji. Os patches
@@ -355,6 +369,29 @@ Hoje cada base guardada passa pela mesma normalização ao carregar
 sobe, e o que não tem base espera pelo primeiro estado. Um norm… novo tem de
 estar no normalizarDaChave (um kind novo também), senão o registo fica sem
 base e lê-se com os campos simples do servidor.
+
+## Diferente do retrato não quer dizer editado aqui
+Um campo novo que a normalização acrescenta (o notaPropria da v77) faz todos os
+registos de um aparelho parado ficarem diferentes do retrato dele. O
+pendentesLocais tomava essa diferença por uma edição, e um aparelho que abriu a
+app semanas depois voltou a enviar um planeado e uma renda que o outro dono
+tinha apagado: um put por cima de um apagado ressuscita-o de propósito, porque
+o «Anular» precisa disso (KAN-568, 2026-12-25). A prova de uma edição é a base e
+uma diferença para ela (nucleo.js:mexidoAqui), nunca o retrato. Quem
+acrescentar um campo a um norm… corre o testes/sync-copia-velha.test.js.
+
+## Um interruptor novo na ficha desliga-se com false, não apagando a chave
+Um campo novo do imóvel não leva valor por omissão no normProp: ausente fica
+ausente, e as casas de antes não diferem do retrato (o anterior1951). Mas quem o
+desliga grava false. O servidor funde a ficha de um colaborador só com as chaves
+que chegam (permissoes.js:fundirCasa), e uma chave apagada voltava ligada.
+
+## O no-store do index.js ganha ao Cache-Control da rota
+O worker/src/index.js escreve «Cache-Control: no-store» em todas as respostas de
+/api/*, por cima do que a rota disser. Um <img src="/api/…"> voltava a descarregar
+a imagem a cada pintura. A foto de perfil pede-se uma vez por versão, com o fetch,
+e fica em memória como blob: (utilizadores.js:CW.fotoDaConta). Quando a conta sai
+de CW.state.fotos, a imagem sai da memória e do ecrã (utilizadores.js:CW.arrumarFotos).
 
 ## Um campo removido só sai com base
 A fusão tira um campo que a base tinha e que não chega (nucleo.js:baseParcial
@@ -831,7 +868,12 @@ equipa.js:escritaSemCliente, chamadas no index.js):
   da imagem e dos anexos de um ticket de QA).
 
 Quem escreve um cliente novo do back office passa pelo `pedir` do guião (equipa-guiao.js), que junta o cabeçalho, ou
-pelo `qaOpcoes` da pílula (equipa-qa.js). Um `fetch` solto numa escrita dá 403. O `/api/equipa/sair` não pede o
+pelo `qaOpcoes` da pílula (equipa-qa.js). Um `fetch` solto numa escrita dá 403. Foi o que aconteceu aos Objetivos
+(KAN-552, KAN-554): o `objApi` (equipa-objetivos.js), que não pode usar o `pedir` porque a recusa traz o campo, nasceu
+antes desta regra e ficou sem o cabeçalho, e adicionar um objetivo ou marcar um passo dava 403 nos dois ambientes.
+Agora o testes/equipa-origem.test.js lê todos os guiões `/equipa/*.js` que o paginas-recursos.js serve, e cada `fetch(`
+tem de estar num dos clientes que levam o cabeçalho (o `pedir`, o `objApi` e o `enviarJson` da entrada). O fetch de
+exemplo do testes/objetivos-cliente.test.js recusa, como o servidor, uma escrita sem ele. O `/api/equipa/sair` não pede o
 cabeçalho (só apaga a sessão de quem o chama), mas o `Origin` vale lá também.
 
 O POST de /equipa/entrar chega com `Origin: null`: a página é servida com `Referrer-Policy: no-referrer`, e com essa
@@ -1042,3 +1084,48 @@ confere a sessão de cada aviso antes de o mostrar.
 Só o `UNREGISTERED`, no topo ou nos `details`, apaga o aparelho. Um projeto
 mal configurado também dá 404, e não pode apagar os aparelhos todos.
 
+## A base da equipa no wrangler dev local
+Os objetivos vivem na EQUIPA_DB (gestor-imobiliario-equipa), com as
+migrações em migrations-equipa/. Uma pasta de estado antiga (a
+.wrangler/state-revisao, por exemplo) não tem as tabelas dela, e os
+Objetivos dão erro até se aplicarem as migrações:
+`npx wrangler d1 migrations apply gestor-imobiliario-equipa --local --persist-to <pasta>`.
+O interface.yml já o faz no CI.
+
+## Ler os objetivos remotos com um wrangler.toml temporário
+O wrangler.toml tem dois PLACEHOLDER de bases (PLACEHOLDER_D1_ID e
+PLACEHOLDER_D1_EQUIPA_ID). Uma config temporária que só troca o primeiro
+serve para ler a base de um ambiente; os objetivos estão na
+gestor-imobiliario-equipa, que o scripts/objetivos.mjs já acha sozinho.
+
+## As migrações da base da equipa só acrescentam
+O deploy do dev aplica as migrations-equipa/ à mesma base que a produção
+usa, antes de o código chegar à produção. Uma migração que apague, mude o
+nome ou o tipo de uma coluna parte a produção no dia em que entra no dev.
+Só tabelas novas, colunas novas com valor de omissão e índices
+(testes/objetivos-partilhados.test.js).
+
+## O espaço antes de «%» e «€» no guia de declarar é o fino que não quebra
+Num texto de guia com «10 %» ou «2 300 €», o espaço antes de «%» e «€» no guia de declarar (guia-vista.js) é o fino
+que não quebra (U+202F); os testes do guia.test.js contam-no. Os guias em `worker/src/guias/` usam o espaço normal, e
+o simulador põe o fino sozinho (semQuebrasNosNumeros).
+
+## Um código de lei citado fora da ligação faz falhar o guia-ligacoes
+Um código de lei citado fora da ligação («o Código do Imposto do Selo isenta…») faz falhar o guia-ligacoes.test.js
+(referência sem ligação): o nome do código vai dentro da `{…|id}`.
+## Um vm devolve arrays de outro reino
+Um teste que corre as funções da nuvem num `vm` recebe arrays de outro reino:
+`assert.deepEqual(app.f(), [1, 2])` falha mesmo com os mesmos valores.
+Espalha primeiro: `assert.deepEqual([...app.f()], [1, 2])`.
+
+### Mudar o texto da Política ou dos Termos
+O testes/legal-privacidade-datas.test.js falha quando o texto muda: sobe a
+ALTERADA (só a Política, sem nova aceitação) ou a VERSION (os dois lados,
+web/legal.js e worker/src/lib/http.js) e junta a linha ao REGISTO com o
+resumo que o teste mostra. Subir a VERSION troca também a lista MUDA.
+### O portão dos Termos (api.js:portaoDosTermos)
+Uma rota nova que alguém sem os Termos aceites tem de poder usar (apagar,
+exportar, retirar um consentimento) vai para PASSA_SEM_TERMOS; senão fica
+atrás do 403 «termos_por_aceitar». As leituras (GET/HEAD) passam sempre.
+Um teste que escreva um utilizador direto na base sem terms_version leva
+o 403 nas escritas: use testes/lib/api.js:conta, que já põe a versão.

@@ -363,9 +363,10 @@ describe('o aviso no Discord: ao abrir e ao reabrir, uma vez', () => {
     const uid = await novaConta(env);
     await ateRecusar(env, 'w:' + uid, 2);
     assert.equal(discord.length, 1);
-    assert.match(discord[0].title, /^\[teste\] Limite atingido$/, 'o título não diz «Erro na app»');
-    assert.match(discord[0].description, new RegExp('gravações de dados · conta ' + uid));
-    assert.equal(discord[0].fields.find((f) => f.name === 'Quem').value, uid);
+    assert.match(discord[0].title, /^\[teste\] Limite atingido: gravações de dados$/, 'o título não diz «Erro na app»: diz o limite');
+    // ao Discord só o número e a ligação (KAN-458): nem a conta nem a chave
+    assert.doesNotMatch(JSON.stringify(discord[0]), new RegExp(uid), 'o id da conta não vai ao Discord');
+    assert.equal(discord[0].fields.find((f) => f.name === 'Quem').value, 'uma conta');
     assert.match(discord[0].footer.text, /^report [0-9a-f-]{36}$/);
     for (let i = 0; i < 5; i++) await rateLimit(env, 'w:' + uid, 2, 900);
     await acabarJanela(env, 'w:' + uid);
@@ -383,8 +384,9 @@ describe('o aviso no Discord: ao abrir e ao reabrir, uma vez', () => {
     await acabarJanela(env, 'login:198.51.100.9');
     await ateRecusar(env, 'login:198.51.100.9', 10);
     assert.equal(discord.length, 2);
-    assert.match(discord[1].title, /Limite atingido de novo \(reaberto\) \(×2\)$/);
+    assert.match(discord[1].title, /Limite atingido: tentativas de entrada de novo \(reaberto\) \(×2\)$/);
     assert.equal(discord[1].fields.find((f) => f.name === 'Quem').value, 'sem conta (pelo IP)');
+    assert.doesNotMatch(JSON.stringify(discord), /198\.51\.100\.9/, 'o IP não vai ao Discord (KAN-458)');
     assert.equal(discord[1].footer.text, 'report ' + t.id);
   });
 

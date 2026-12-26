@@ -22,7 +22,7 @@
 (typeof window !== 'undefined' ? window : globalThis).LEGAL = (function () {
   'use strict';
 
-  var VERSION = '2026-11-28';
+  var VERSION = '2026-12-26';
   var OPERADOR = 'Martinho Fé Santos';
   var MORADA = '';                       // apartado, escritório virtual ou sede
   var NIF = '';                          // obrigatório quando houver cobrança
@@ -36,15 +36,46 @@
      worker, worker/src/legal-vista.js, sem a app carregada). */
   var DATA = VERSION.slice(8, 10) + '/' + VERSION.slice(5, 7) + '/' + VERSION.slice(0, 4);
   /* A última vez que o texto da Política mudou sem pedir de novo a aceitação
-     (a VERSION fica: a finalidade, o fundamento e a conservação são os mesmos).
+     (a VERSION fica: o que se trata, a finalidade, o fundamento, a conservação,
+     os destinatários e as transferências, o responsável e o modo de exercer os
+     direitos são os mesmos, como diz o ponto 14).
      Quem a relê tem de ver que mudou (o verificador legal do KAN-528, WP260
-     pontos 29 a 31). Sobe com cada mudança do texto que não mexe na VERSION. */
-  var ALTERADA = '2026-12-17';
+     pontos 29 a 31). Sobe com cada mudança do texto que não mexe na VERSION, e
+     o testes/legal-privacidade-datas.test.js não deixa o texto mudar sem uma
+     das duas datas subir (KAN-340: a de 07/12/2026 mudou o texto e não a data). */
+  var ALTERADA = '2026-12-26';
   var DATA_ALTERADA = ALTERADA.slice(8, 10) + '/' + ALTERADA.slice(5, 7) + '/' + ALTERADA.slice(0, 4);
   // o que mudou nessa data, numa frase, logo a seguir à data
-  var O_QUE_MUDOU = 'A equipa só vê a tua conta com a tua autorização, dada num pedido de ajuda teu, onde lês porquê (ponto 4), e a app ' +
-    'para Android pode mandar-te notificações para o telemóvel, se as quiseres, entregues pela Google, nos Estados Unidos ' +
-    '(pontos 3 a 7 e 11).';
+  var O_QUE_MUDOU = 'Dizemos durante quanto tempo ficam os registos de segurança e as cópias de segurança, que os pedidos ' +
+    'de ajuda saem com a conta, o que leva a cópia dos teus dados e que a página só fala com a Google quando tocas em ' +
+    '«Continuar com o Google» (pontos 4, 5, 7, 8, 11 e 14).';
+
+  /* O que mudou nesta VERSION, numa lista curta: o ecrã que pede a aceitação
+     da versão nova mostra-a (cloud/ajuda.js:showTermsGate), para a pessoa
+     saber o que aceita sem reler os dois documentos (WP260 rev.01, pontos 29
+     a 31). Troca-se quando a VERSION sobe. A desta (26/12/2026, KAN-565): a
+     foto de perfil é um dado novo, e a da conta Google entra sozinha. As
+     linhas da versão de 19/12/2026 (KAN-338: a conservação mudou) ficam,
+     porque essa versão nunca chegou à produção: quem lá está aceita as duas
+     mudanças de uma vez. Por isso a lista compara-se com os documentos que
+     estão em produção, e não com a versão anterior do dev: vai também no email
+     a quem ainda não aceitou (worker/src/lib/correio.js:cartaTermos). */
+  var MUDA = [
+    'Podes ter uma foto de perfil. Se entras com a conta Google, usamos a foto dela, que trocas ou removes em ' +
+    '«O meu perfil». A foto tem de ser tua, ou uma que tenhas direito de usar.',
+    'A foto só a vê quem tem uma partilha aceite contigo, e nunca quem só tem um convite, um pedido ou uma ligação ' +
+    'por aceitar.',
+    'Apagar a conta leva também os pedidos de ajuda que nos escreveste e as nossas respostas.',
+    'Quando alguém atinge um limite de tentativas (por exemplo, ao errar a palavra-passe muitas vezes), guardamos o ' +
+    'endereço IP ou a conta. Esse registo apaga-se 90 dias depois da última tentativa ou da última vez que a equipa o tratou.',
+    'Dizemos quanto tempo ficam as cópias de segurança: até 12 meses. Os dados de uma conta apagada podem continuar ' +
+    'nelas até lá.',
+    'Dizemos o que leva a cópia dos teus dados, e como descarregas as fotos e os documentos.',
+    'Explicamos como te podes opor ao que fazemos por interesse legítimo, como a segurança ou o uso da foto da conta ' +
+    'Google.',
+    'A página de entrada só fala com a Google quando tocas em «Continuar com o Google».',
+    'Os Termos deixam de indicar a plataforma europeia de resolução de litígios em linha, que acabou.',
+  ];
 
   // monta a identificação com o que estiver preenchido, sem linhas vazias
   var ident = function () {
@@ -127,6 +158,8 @@
       'dás-lhe acesso a <b>tudo o que essa casa contém</b>: contratos, movimentos, documentos e fichas de ' +
       'pessoas associadas. Cada utilizador continua dono das casas que criou; a divisão de quotas entre ' +
       'comproprietários só muda com a confirmação de todos.') +
+    p('Quem tem uma partilha aceite contigo vê também o teu nome e, se a tiveres, a tua foto de perfil. A foto tem ' +
+      'de ser tua, ou uma que tenhas direito de usar.') +
     p('A partilha é uma decisão tua e da tua responsabilidade, incluindo quanto aos dados de terceiros ' +
       'que essa casa contenha.') +
 
@@ -162,15 +195,16 @@
       'com aviso prévio razoável e tempo para exportares os teus dados.') +
 
     h('11. Alterações a estes termos') +
-    p('Podemos alterar estes termos. Alterações significativas são comunicadas na aplicação e, quando ' +
-      'existir email confirmado, também por email. Ao voltares a entrar, será pedida a aceitação da nova ' +
-      'versão; se não aceitares, podes apagar a conta e exportar os teus dados antes disso.') +
+    p('Podemos alterar estes termos. Alterações significativas são comunicadas na aplicação: da próxima vez ' +
+      'que a abrires, mostra-te a nova versão e pede-te que a aceites antes de continuares. Se já tinhas aceitado ' +
+      'uma versão anterior, tens o email confirmado e ainda não aceitaste a nova, mandamos-te também um email com o ' +
+      'que mudou. Se não aceitares, ' +
+      'podes guardar uma cópia dos teus dados nesse mesmo ecrã e apagar a conta.') +
 
     h('12. Lei aplicável e resolução de litígios') +
     p('Aplica-se a lei portuguesa. Em caso de litígio de consumo, podes recorrer a uma entidade de ' +
       'resolução alternativa de litígios de consumo, e também apresentar reclamação no <b>Livro de ' +
-      'Reclamações eletrónico</b> em livroreclamacoes.pt. Sendo consumidor, podes ainda usar a plataforma ' +
-      'europeia de resolução de litígios em linha.') +
+      'Reclamações eletrónico</b> em livroreclamacoes.pt.') +
     p('Sem prejuízo do foro que a lei atribua ao consumidor, é competente o foro da comarca do domicílio ' +
       'do prestador.');
 
@@ -198,10 +232,14 @@
     h('3. Que dados tratamos') +
     ul([
       '<b>Conta:</b> email, nome, palavra-passe (guardada apenas como resumo criptográfico, nunca em ' +
-      'texto) e, se entrares com o Google, o identificador que o Google nos devolve.',
+      'texto) e, se entrares com o Google, o identificador da tua conta Google, o email e o nome que a Google nos ' +
+      'devolve.',
       '<b>Perfil:</b> os dados que optares por preencher — telemóvel, NIF, cartão de cidadão e validade, ' +
       'data de nascimento, estado civil, nacionalidade e morada fiscal. Servem para te identificar como ' +
       'senhorio nos contratos que a app gera.',
+      '<b>Foto de perfil</b>, se a tiveres: a que adicionares em «O meu perfil» ou, se entrares com o Google e não ' +
+      'tiveres escolhido outra, a da tua conta Google. Guardamos uma imagem pequena. A que adicionas é cortada e ' +
+      'reduzida no teu aparelho antes de subir, o que lhe tira a localização e os outros dados que a câmara lá deixa.',
       '<b>Dados da tua atividade:</b> imóveis, contratos, movimentos, créditos, documentos e notas.',
       '<b>Dados técnicos:</b> endereço IP e registos de acesso, usados para segurança e para travar abusos.',
       '<b>Rasto de utilização</b>, só se aceitares: onde tocas e o que abres na app e em rendorium.com, ' +
@@ -214,11 +252,19 @@
       'serviço de notificações da Google (Firebase Cloud Messaging) dá à app nesse telemóvel, ligado à tua conta e ' +
       'à sessão em que a app o registou, quando o registou e, se for o caso, quando um aviso não chegou.',
     ]) +
+    p('Para criar a conta precisamos do teu email e de uma palavra-passe, ou da entrada com a conta Google: sem ' +
+      'eles não a podemos criar. Nenhuma lei te obriga a dá-los. O nome, o perfil e o resto são opcionais e ' +
+      'servem só para o que a app faz com eles (por exemplo, os contratos em PDF).') +
 
     h('4. Para quê e com que fundamento') +
     ul([
       '<b>Prestar o serviço</b> (criar a conta, guardar e sincronizar os teus dados, partilhar casas com ' +
       'quem indicares) — execução do contrato entre nós.',
+      '<b>Mostrar a tua foto de perfil</b> a ti e a quem tem uma partilha aceite contigo (ponto 5), para saberem quem é ' +
+      'quem. A que adicionas: execução do contrato, a teu pedido. A da tua conta Google, que entra sozinha: o ' +
+      'interesse legítimo de quem partilha casas se reconhecer (artigo 6.º, n.º 1, alínea f), do ' +
+      'Regulamento Geral sobre a Proteção de Dados). Não a usamos para mais nada, nem para reconhecimento facial. ' +
+      'Podes trocá-la ou removê-la quando quiseres em <b>O meu perfil</b>, e a da Google não volta depois de a removeres.',
       '<b>Ler a FINE ou o contrato de um crédito</b>, só quando o pedes no formulário da hipoteca: o PDF ' +
       'é passado a texto e lido por um modelo de inteligência artificial do Workers AI, da Cloudflare, ' +
       'para propor os valores da hipoteca, que confirmas antes de guardar. Nem o texto nem a resposta ficam ' +
@@ -227,9 +273,9 @@
       '<b>Segurança e prevenção de abusos</b> (limites de tentativas, registos de acesso) — interesse ' +
       'legítimo em manter o serviço a funcionar e protegido.',
       '<b>Cumprir obrigações legais</b> — quando alguma norma nos obrigar a conservar ou fornecer informação.',
-      '<b>Comunicações sobre o serviço</b> (confirmação de email, avisos de segurança, alterações aos ' +
-      'termos, e os avisos dos movimentos planeados em atraso dos imóveis que geres, que podes desligar ' +
-      'nas Definições) — execução do contrato. Comunicações de marketing, se as houver, só com o teu consentimento.',
+      '<b>Comunicações sobre o serviço</b> (confirmação de email, avisos de segurança, as ' +
+      'alterações aos termos e a esta política e os avisos dos movimentos planeados em atraso dos imóveis que ' +
+      'geres; só estes últimos podes desligar, nas Definições) — execução do contrato. Comunicações de marketing, se as houver, só com o teu consentimento.',
       '<b>Mandar-te notificações para o telemóvel</b> na app para Android, só se disseres que as queres: o pedido da ' +
       'equipa para ver a tua conta num pedido de ajuda teu e outros avisos sobre a tua conta. Cada aviso leva só um ' +
       'título, uma frase curta e a ligação para a app, nunca dados dos teus imóveis, contratos ou inquilinos — ' +
@@ -266,18 +312,28 @@
     ul([
       '<b>Cloudflare, Inc.</b> — alojamento da aplicação, base de dados e sessões, e a leitura da FINE ou ' +
       'do contrato de um crédito (Workers AI), quando a pedes.',
-      '<b>Google Ireland Ltd.</b> — apenas se optares por entrar com a conta Google.',
       '<b>Google LLC</b> (Estados Unidos) — a entrega das notificações no telemóvel na app para Android (Firebase Cloud ' +
       'Messaging), só se as quiseres: recebe o identificador do telemóvel, o endereço IP dele e cada aviso, com o ' +
       'título, a frase e a ligação. Nunca recebe os dados dos teus imóveis, contratos ou inquilinos, por isso não ' +
       'trata dados de terceiros que introduzas (ponto 9).',
       '<b>Resend, Inc.</b> — envio dos emails do serviço (confirmações, avisos e respostas do suporte).',
     ]) +
+    p('Fora desta lista fica a <b>Google Ireland Ltd.</b>, como responsável pelo tratamento que faz: apenas se ' +
+      'optares por entrar com a conta Google. Só quando tocas em «Continuar com o Google» é que a página fala com a ' +
+      'Google, que trata essa entrada segundo a política de privacidade dela e nos devolve o identificador da tua ' +
+      'conta Google, o teu email e o teu nome. Se a tua conta Google tiver foto, devolve-nos também o endereço dela, e é ' +
+      'o nosso servidor que a vai buscar e guarda uma cópia, a cada entrada: nem o teu aparelho nem o de quem a vê ' +
+      'pedem essa foto à Google.') +
     p('Os outros utilizadores só veem o que <b>tu</b> decidires partilhar: quem é comproprietário de um ' +
       'imóvel teu vê os dados desse imóvel e o teu perfil. Num imóvel que outra pessoa partilhou contigo, ' +
       'ela vê o teu nome, e o teu perfil só depois de o aceitares: confirmar uma divisão das quotas, entrar ' +
       'por um pedido ou por um grupo, ou aceitar uma transferência. Colaboradores veem só o que o cargo permite. ' +
       'Um convite ainda não aceite não dá acesso a nada.') +
+    p('A tua <b>foto de perfil</b> só a vê quem tem uma partilha aceite contigo: quem tem contigo uma ligação que os ' +
+      'dois aceitaram, os membros dos grupos partilhados em que estás e, nas colaborações, quem te deu o cargo ou quem ' +
+      'o recebeu de ti. Com um convite, um pedido ou uma ligação por aceitar, a foto não aparece. Quando a partilha acaba, a foto deixa de aparecer a essa ' +
+      'pessoa. E não aparece a ninguém antes de aceitares a versão destes documentos que fala dela (26/12/2026). A ' +
+      'nossa equipa não a vê quando a autorizas a ver a tua conta.') +
     p('Sem a tua autorização, a nossa equipa vê só o que precisa para gerir a tua conta e responder aos teus ' +
       'pedidos: o nome, o email, quando criaste a conta, se aceitaste os termos e como entras; os pedidos que nos ' +
       'escreveste e os erros que a app nos comunicou; as ligações a outras pessoas (o nome e o email delas) e as ' +
@@ -311,12 +367,22 @@
     h('7. Durante quanto tempo') +
     ul([
       'Os dados da conta e da tua atividade são conservados enquanto a conta existir.',
-      'Ao apagares a conta, os dados são eliminados de imediato e a identidade fica anonimizada como ' +
-      '“[deleted]”, para as referências nos dados de outros utilizadores continuarem legíveis.',
-      'As cópias de segurança podem manter os dados por mais algum tempo até serem substituídas no ciclo ' +
-      'normal de rotação.',
-      'Os registos técnicos de segurança são conservados por um período curto, proporcional à sua ' +
-      'finalidade.',
+      'Ao apagares a conta, os dados são eliminados de imediato, com os pedidos de ajuda que nos escreveste e as ' +
+      'nossas respostas, e a tua identidade sai da conta, que fica pseudonimizada: o nome passa a “[deleted]” e o ' +
+      'email e a palavra-passe são apagados, para as referências nos dados de outros utilizadores continuarem ' +
+      'legíveis. Os erros técnicos que a app nos comunicou ficam, já sem ligação à tua ' +
+      'conta, porque podem ter acontecido também a outras pessoas.',
+      'As cópias de segurança da base de dados guardam o que lá estava no dia em que foram feitas: as diárias ' +
+      'ficam <b>14 dias</b> e a do dia 1 de cada mês fica <b>12 meses</b>. Depois de apagares a conta, os teus dados ' +
+      'podem por isso continuar nessas cópias até 12 meses, e saem quando sai a última cópia que os tem. As cópias ' +
+      'não se usam no dia a dia: servem só para repor a base de dados depois de uma falha, e uma reposição pode ' +
+      'trazer de volta os dados das contas apagadas depois de essa cópia ser feita.',
+      'Os registos de segurança, como o endereço IP ou a conta de quem atinge um limite de tentativas, apagam-se ' +
+      '<b>90 dias</b> depois da última tentativa ou da última vez que a equipa tratou o registo. Os contadores das ' +
+      'tentativas apagam-se até uma hora depois de acabar ' +
+      'a janela de cada limite.',
+      'A foto de perfil apaga-se logo que a trocas, que a removes ou que apagas a conta. As cópias de segurança não ' +
+      'levam a imagem.',
       'O rasto de utilização apaga-se ao fim de <b>90 dias</b>, logo que o recusares e logo que apagares a ' +
       'conta. As cópias de segurança não o levam.',
       'Os pedidos da equipa para ver a tua conta, a tua resposta e a lista de quem a viu ficam <b>um ano</b> ' +
@@ -337,10 +403,20 @@
     h('8. Os teus direitos') +
     p('Podes pedir <b>acesso</b> aos teus dados, <b>retificação</b>, <b>apagamento</b>, <b>limitação</b> ' +
       'do tratamento, <b>portabilidade</b> e <b>oposição</b>, e retirar consentimentos a qualquer momento. ' +
-      'Na prática, a aplicação já te dá dois destes diretamente: podes exportar tudo em ' +
-      '<b>Definições → Importar e cópias</b> e apagar a conta em <b>Definições → Segurança</b>. A autorização ' +
+      'Na prática, a aplicação já te dá dois destes diretamente: em <b>Definições → Importar e cópias</b> ' +
+      'guardas num ficheiro os imóveis, os contratos, as pessoas, os movimentos e as definições, e as fotos e os ' +
+      'documentos que adicionaste descarregam-se um a um, no «Descarregar» de cada um; e apagas a conta em ' +
+      '<b>Definições → Segurança</b>. A foto de perfil não vai nesse ficheiro: está em <b>O meu perfil</b>, onde a ' +
+      'trocas ou removes. A autorização ' +
       'à equipa para ver a tua conta está no pedido em que a deste, em <b>Ajuda e sugestões</b>, onde a removes ' +
       'quando quiseres, e quem a viu está na mesma página.') +
+    p('<b>Direito de oposição.</b> Podes opor-te a qualquer momento, por motivos relacionados com a tua situação ' +
+      'particular, ao que fazemos com base no interesse legítimo (ponto 4): a segurança e a prevenção de abusos, a ' +
+      'vista dos dados que outra pessoa partilhou contigo quando respondemos a um pedido teu e o registo de quem ' +
+      'viu a tua conta. À foto da tua conta Google opões-te ao removê-la em <b>O meu perfil</b>, sem dizeres porquê. ' +
+      'Para o resto, escreve para ' + EMAIL + ', e deixamos de o fazer, a não ser que haja razões imperiosas e ' +
+      'legítimas que prevaleçam sobre os teus interesses, direitos e liberdades, ou que seja preciso para ' +
+      'declarar, exercer ou defender um direito num processo judicial.') +
     p('Para os restantes, escreve para ' + EMAIL + '. Se entenderes que os teus dados não estão a ser ' +
       'tratados corretamente, podes reclamar junto da <b>Comissão Nacional de Proteção de Dados</b> ' +
       '(cnpd.pt).') +
@@ -385,8 +461,8 @@
       '<b>Na app para Android</b>, só se quiseres as notificações no telemóvel: o identificador dos avisos (ponto 3) ' +
       'fica guardado no telemóvel, pela app e pelo serviço de notificações da Google. É necessário para os avisos ' +
       'que pediste chegarem, e a app só o pede à Google depois do teu sim.',
-      '<b>Google</b> — se usares a entrada com Google, esse serviço define cookies próprios, sujeitos à ' +
-      'política de privacidade do Google.',
+      '<b>Google</b> — se tocares em «Continuar com o Google», esse serviço define cookies próprios, sujeitos à ' +
+      'política de privacidade do Google. Antes desse toque, a página não fala com a Google.',
       '<b>rd_escolha</b> — guarda a tua resposta sobre o rasto de utilização (aceitar ou recusar) e quando a ' +
       'deste, durante 180 dias, para não voltarmos a perguntar. É necessário para respeitar essa resposta.',
       '<b>rd_vis</b> — só existe se aceitares: o identificador aleatório deste aparelho para o rasto de ' +
@@ -434,8 +510,15 @@
       'soubermos que o fizemos, apagamo-los.') +
 
     h('14. Alterações') +
-    p('Se esta política mudar de forma significativa, avisamos na aplicação e pedimos nova aceitação. A ' +
-      'data no início indica a versão em vigor.');
+    p('No início desta política está a data em que entrou em vigor («Em vigor desde») e, se o texto mudou depois ' +
+      'sem pedir nova aceitação, também a «Última alteração». «Em vigor desde» muda quando a política muda de forma ' +
+      'significativa (o que tratamos, para quê, com que fundamento, durante quanto tempo, a quem os comunicamos ou ' +
+      'para onde os transferimos, quem é o responsável e como exerces os teus direitos), e então avisamos na ' +
+      'aplicação e pedimos-te que aceites a nova versão da próxima vez que a abrires; se já tinhas aceitado ' +
+      'uma versão anterior, tens o email confirmado e ainda não aceitaste a nova, mandamos-te também um email com o ' +
+      'que mudou. A «Última alteração» aparece ' +
+      'quando o texto muda sem mudar nada disso, por exemplo para explicar melhor o que já fazemos, e vem com a ' +
+      'data e o que mudou, sem pedir nova aceitação.');
 
-  return { version: VERSION, termos: TERMOS, privacidade: PRIVACIDADE, email: EMAIL, operador: OPERADOR };
+  return { version: VERSION, termos: TERMOS, privacidade: PRIVACIDADE, email: EMAIL, operador: OPERADOR, muda: MUDA };
 })();

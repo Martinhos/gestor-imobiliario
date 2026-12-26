@@ -33,7 +33,15 @@
    97/2026 (arts. 2.º e 18.º), o Decreto-Lei n.º 139/2025, a Portaria n.º
    480-A/2025/1, as instruções do Anexo G e as informações vinculativas da AT
    (27810, 28229, 30373, 30430 e 30544). Nenhuma regra fiscal se acrescenta
-   aqui sem passar pelo Martinho. */
+   aqui sem passar pelo Martinho.
+
+   A auditoria de 2026-12-10 trouxe duas, por cartões dele (lidas a
+   2026-12-19): o reinvestimento em casas para arrendar indica-se na
+   declaração do ano da venda e nas dos três anos seguintes (art. 57.º n.º 4
+   a), KAN-426); e, em conjunto, a mais-valia conta para o mínimo de
+   existência nos rendimentos brutos de quem é dono (art. 70.º n.os 2 e 5 a);
+   o titular de cada venda no quadro 4 do Anexo G), por isso o simulador
+   pergunta de quem é a casa (o campo dono, KAN-419). */
 
 import { regrasIrs } from '../lib/irs-regras.js';
 import { aoCentimo, deducaoEspecifica } from '../lib/simulador-irs.js';
@@ -44,6 +52,7 @@ import { dataPorExtenso } from '../guia-vista.js';
 const DR = 'https://diariodarepublica.pt/dr/';
 // os documentos consolidados do DR de onde saem os artigos (o texto inteiro, sempre na versão em vigor)
 const CIRS = DR + 'legislacao-consolidada/lei/2014-70048167';
+const CC = DR + 'legislacao-consolidada/decreto-lei/1966-34509075';
 const EBF = DR + 'legislacao-consolidada/decreto-lei/1989-34554075';
 const CIS = DR + 'legislacao-consolidada/lei/1999-34540175';
 const CIMT = DR + 'legislacao-consolidada/decreto-lei/2003-34499575';
@@ -203,17 +212,20 @@ function comoSeContaOImposto(conjunta) {
 /* A conta do simulador a partir dos campos do formulário, em linhas e
    notas, para o guia-vista.js desenhar.
    Recebe: v — {venda, datavenda, vpt, despvenda, origem, dataaquisicao,
-   aquisicao, despcompra, obras, parte, declaracao, outros, outros2}, cada um
+   aquisicao, despcompra, obras, parte, declaracao, dono, outros, outros2}, cada um
    já lido (números, a data 'AAAA-MM-DD', o valor da escolha) ou null.
    Devolve: {erro, campo} ou {titulo, linhas, tabela (a estimativa do IRS
    passo a passo, passosDoImposto; só com os salários e as pensões), notas}. */
 function calcular(v) {
+  // KAN-419: como a conta reparte a mais-valia, em conjunto, pelo mínimo de cada um (lib/simulador-mais-valias.js:daMaisValia)
+  const DO_DONO = { tu: 'toda em ti', conjuge: 'toda no cônjuge ou unido de facto',
+    dois: 'numa casa dos dois, metade em cada um; se as partes não são iguais, a estimativa pode afastar-se' };
   const heranca = v.origem === 'heranca';
   const r = simularMaisValia({
     valorVenda: v.venda, dataVenda: v.datavenda, vptVenda: v.vpt, despesasVenda: v.despvenda,
     origem: heranca ? 'heranca' : 'compra', dataAquisicao: v.dataaquisicao, valorAquisicao: v.aquisicao,
     despesasCompra: v.despcompra, obras: v.obras, parte: v.parte,
-    conjunta: v.declaracao === 'conjunta', outros: v.outros, outros2: v.outros2,
+    conjunta: v.declaracao === 'conjunta', dono: v.dono, outros: v.outros, outros2: v.outros2,
   }, REGRAS);
   if (r.erro) return r;
   const anoAq = Number(v.dataaquisicao.slice(0, 4));
@@ -274,7 +286,8 @@ function calcular(v) {
               ? 'os salários e as pensões deixam de ser a maior parte dos rendimentos, e o mínimo deixa de se aplicar ({n.º 2 do artigo 70.º|cirs70}).'
               : 'o mínimo já não abate nada ({n.º 2 do artigo 70.º|cirs70}).';
         notas.push('Sem a venda, o mínimo de existência abate ' + euros(abatido.minimoSem) + ' ao rendimento ({artigo 70.º do Código do ' +
-          'IRS|cirs70}). A mais-valia conta nos rendimentos brutos ({n.º 5, alínea a), do artigo 70.º|cirs70}) e, com ela, ' + comEla +
+          'IRS|cirs70}). A mais-valia conta nos rendimentos brutos ({n.º 5, alínea a), do artigo 70.º|cirs70})' +
+          (eng.conjunta ? ' de quem é dono, titular a titular (' + (DO_DONO[v.dono] || DO_DONO.dois) + ')' : '') + ' e, com ela, ' + comEla +
           (abatido.minimoCom < abatido.minimoSem ? ' O IRS estimado já conta com isso: o que o mínimo deixa de abater também é custo da venda.'
             : ' O IRS estimado já conta com isso.'));
       }
@@ -387,7 +400,7 @@ export const GUIA = semQuebrasNosNumeros({
         'venda, ou antes da compra da nova casa, se foi primeiro ({artigo 10.º, n.º 5, alínea e), do Código do IRS|cirs10}). Mas nas vendas de 2026 a 2029 há outro: o dinheiro ' +
         'reinvestido noutras casas em Portugal, arrendadas para habitação com a renda até ' + LIMITE_RENDA + ' por mês, deixa ' +
         'a mais-valia fora do IRS, com condições durante cinco anos ({artigo 10.º, n.os 7 e 8|cirs10}; {Decreto-Lei n.º 97/2026, ' +
-        'artigo 18.º|dl97a18}).' },
+        'artigo 18.º|dl97a18}). Vê {as condições, e o que declaras no ano da venda e nos três seguintes|#reinvestimento}.' },
     { p: 'Com mais de 65 anos pago mais-valias na venda de uma casa?',
       r: 'Numa casa arrendada, a idade não muda nada. A exclusão de quem tem 65 anos ou é reformado, com o dinheiro aplicado num seguro financeiro ' +
         'do ramo vida, num fundo de pensões aberto, no regime público de capitalização ou num PEPP, só vale para os ganhos da casa ' +
@@ -409,7 +422,11 @@ export const GUIA = semQuebrasNosNumeros({
       { p: 'Os campos com * são precisos para a conta. Os salários e as pensões servem para estimar o imposto. Se a casa é de ' +
         'mais de uma pessoa, escreve os valores da casa inteira e a tua parte: cada dono declara a sua quota ({artigo 22.º, ' +
         'n.º 2, do Código do IRS|cirs22}). Em conjunto, o casal declara as quotas dos dois na mesma declaração ({instruções ' +
-        'do Anexo G|anexog}): a parte é a do casal, e uma casa só dos dois é 100.' },
+        'do Anexo G|anexog}): a parte é a do casal, e uma casa só dos dois é 100. Para o mínimo de existência, a mais-valia ' +
+        'conta nos rendimentos brutos de quem é dono, titular a titular ({artigo 70.º, n.os 2 e 5, do Código do IRS|cirs70}; ' +
+        'no Anexo G, cada venda leva o seu titular, {instruções do Anexo G, quadro 4|anexog}): por isso, em conjunto, o ' +
+        'simulador pergunta de quem é a casa. Numa casa dos dois, conta metade em cada um; se as partes não são iguais, a ' +
+        'estimativa pode afastar-se.' },
       { calculadora: true },
     ] },
     { id: 'como-se-calcula', titulo: 'Como se calcula a mais-valia', blocos: [
@@ -490,7 +507,9 @@ export const GUIA = semQuebrasNosNumeros({
           ': 8,54 vezes o indexante dos apoios sociais ({artigos 25.º|cirs25} e {53.º|cirs53}; {Portaria n.º ' +
           '480-A/2025/1|p480a}).',
         'Com salários ou pensões baixos, o mínimo de existência abate ao rendimento ({artigo 70.º, n.º 2|cirs70}), e o ' +
-          'simulador aplica-o sem e com a venda. A mais-valia conta nos rendimentos brutos ({n.º 5, alínea a), do artigo 70.º|cirs70}) e, ' +
+          'simulador aplica-o sem e com a venda. A mais-valia conta nos rendimentos brutos ({n.º 5, alínea a), do artigo 70.º|cirs70}) ' +
+          'de quem é dono, titular a titular; em conjunto, o simulador pergunta de quem é a casa, e numa casa dos dois conta ' +
+          'metade em cada um. E, ' +
           'acima de ' + TETO_DO_MINIMO + ' de rendimentos brutos por pessoa, o mínimo deixa de se aplicar ({n.º 4, alínea ' +
           'a), do artigo 70.º|cirs70}): quem não pagava IRS sem a venda pode pagar, com ela, mais do que a taxa dos escalões sobre os ' + METADE + '.',
         'Uma menos-valia não paga; ' + METADE + ' dela pode abater às mais-valias dos cinco anos seguintes ({artigo 55.º, n.º 1, ' +
@@ -528,7 +547,8 @@ export const GUIA = semQuebrasNosNumeros({
         '({Decreto-Lei n.º 139/2025|dl139}), e pode ser atualizado por portaria. As condições:' },
       { cond: [
         'Compras entre 24 meses antes e 36 meses depois da venda, e dizes na declaração do ano da venda quanto queres ' +
-          'reinvestir ({artigo 10.º, n.º 7, alíneas b) e c)|cirs10}).',
+          'reinvestir ({artigo 10.º, n.º 7, alíneas b) e c)|cirs10}). As compras que fazes, indica-las nessa declaração ' +
+          'e nas dos três anos seguintes ({artigo 57.º, n.º 4, alínea a), do Código do IRS|cirs57}).',
         'Arrendas para habitação nos seis meses seguintes à compra (ou à venda, se for depois), com a renda dentro do limite, ' +
           'durante pelo menos 36 meses nos primeiros cinco anos, e não vendes nem doas a casa nesses cinco anos ({artigo 10.º, ' +
           'n.º 8|cirs10}).',
@@ -660,6 +680,7 @@ export const GUIA = semQuebrasNosNumeros({
     { id: 'cirs69', nome: 'Diário da República, Código do IRS, artigo 69.º, versão consolidada', url: CIRS + '#:~:text=' + noFragmento('nos casos em que haja opção pela tributação conjunta as taxas aplicáveis são as correspondentes ao rendimento coletável dividido por dois') },
     { id: 'cirs25', nome: 'Diário da República, Código do IRS, artigo 25.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 25.º', 'Rendimentos do trabalho dependente: deduções') },
     { id: 'cirs53', nome: 'Diário da República, Código do IRS, artigo 53.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 53.º', 'Pensões') },
+    { id: 'cc1724', nome: 'Diário da República, Código Civil, artigo 1724.º: os bens que fazem parte da comunhão, versão consolidada', url: noArtigo(CC, 'Artigo 1724.º', '(Bens integrados na comunhão)') },
     { id: 'cirs57', nome: 'Diário da República, Código do IRS, artigo 57.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 57.º', 'Declaração de rendimentos') },
     { id: 'cirs70', nome: 'Diário da República, Código do IRS, artigo 70.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 70.º', 'Mínimo de existência') },
     { id: 'cirs78', nome: 'Diário da República, Código do IRS, artigo 78.º, versão consolidada', url: noArtigo(CIRS, 'Artigo 78.º', 'Deduções à coleta') },
@@ -714,6 +735,18 @@ export const GUIA = semQuebrasNosNumeros({
         { valor: 'sozinho', rotulo: 'Sozinho' },
         { valor: 'conjunta', rotulo: 'Em conjunto, com o cônjuge ou unido de facto' },
       ] },
+      // KAN-419 (2026-12-19): em conjunto, a mais-valia conta nos rendimentos brutos de quem é dono, para o mínimo de
+      // existência (art. 70.º n.os 2 e 5 a)); opcional, e sem ele (um formulário antigo, um POST sem o campo) é dos dois
+      { nome: 'dono', grupo: 'O teu IRS', rotulo: 'Em conjunto, de quem é a casa', tipo: 'escolha', omissao: 'dois', opcional: true,
+        opcoes: [
+          { valor: 'dois', rotulo: 'Dos dois' },
+          { valor: 'tu', rotulo: 'Só minha' },
+          { valor: 'conjuge', rotulo: 'Só do cônjuge ou unido de facto' },
+        ],
+        // a correção do verificador (2026-12-19): na comunhão, a escritura com um só nome não faz a casa só de um
+        ajuda: 'Só em conjunto. Conta para o mínimo de existência de cada um. Num casamento com comunhão de bens, uma casa ' +
+          'comprada depois do casamento é, na regra, dos dois, mesmo com um só nome na escritura ({artigo 1724.º, alínea ' +
+          'b), do Código Civil|cc1724}).' },
       { nome: 'outros', grupo: 'O teu IRS', rotulo: 'Os teus salários e pensões de ' + ANO_DAS_VENDAS + ', brutos', tipo: 'euros',
         exemplo: 'Ex: 30 000,00', opcional: true, ajuda: 'O total do ano antes dos descontos, com os subsídios. Em branco: sem a ' +
           'estimativa do imposto.' },

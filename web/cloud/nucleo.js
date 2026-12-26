@@ -22,7 +22,7 @@ var ultimaAtividade = Date.now();
 // O CW.state de quem ainda não recebeu nenhum estado: as listas todas com forma, vazias.
 // Devolve: um objeto novo com a forma do estado.
 function estadoVazio() {
-  return { connections: [], roles: [], collaborators: [], invites: [], people: [], sharedGroups: [], shareLink: null, shareRequests: { incoming: [], outgoing: [] },
+  return { connections: [], roles: [], collaborators: [], invites: [], people: [], fotos: {}, sharedGroups: [], shareLink: null, shareRequests: { incoming: [], outgoing: [] },
     sharedGroupRequests: { incoming: [], outgoing: [] } };
 }
 
@@ -497,12 +497,13 @@ function versaoMinimaAoVoltar(espacar) {
    roda a sessão (sessaoRodada). Cada pedido diz a versão da app no X-Versao
    (versaoDestaApp): o servidor recusa com 426 a escrita de uma versão abaixo
    da mínima (worker/src/rotas/estado.js), e a app tranca como no arranque
-   (trancarPelaVersao). Serializa 'data' em JSON, tem tempo-limite
+   (trancarPelaVersao). Serializa 'data' em JSON (um Blob, como a foto de
+   perfil, vai tal e qual), tem tempo-limite
    (TEMPO_API), e com a app trancada recusa o que escreve. Um 401 de sessão
    encerra a sessão local (sessaoCaiu). Resposta não-ok rejeita com um Error
    cuja mensagem vem do servidor e com .status preenchido.
    Recebe: method — o verbo HTTP ('GET', 'POST', …); path — o caminho do pedido
-   (ex.: '/api/state'); data (opcional) — corpo do pedido, serializado em JSON;
+   (ex.: '/api/state'); data (opcional) — corpo do pedido, serializado em JSON, ou um Blob;
    opcoes (opcional) — {headers: cabeçalhos a juntar; comSelo: true na leitura
    do estado, que devolve o selo (ETag) e o resumo da resposta e aceita um 304}.
    Devolve: Promise com o JSON da resposta ({} se o corpo não for JSON) — com
@@ -525,7 +526,10 @@ function api(method, path, data, opcoes) {
   var extra = opcoes.headers || {};
   Object.keys(extra).forEach(function (k) { opts.headers[k] = extra[k]; });
   if (opcoes.comSelo) opts.cache = 'no-store';   // quem decide é o selo, não a cache HTTP do browser
-  if (data !== undefined) {
+  if (typeof Blob === 'function' && data instanceof Blob) {
+    opts.headers['Content-Type'] = data.type || 'application/octet-stream';
+    opts.body = data;
+  } else if (data !== undefined) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(data);
   }
@@ -549,6 +553,12 @@ function api(method, path, data, opcoes) {
            que o diz (cloud/entrada.js:emailPorConfirmar) */
         if (r.status === 403 && j.erro === 'email_por_confirmar' && CW.user && typeof emailPorConfirmar === 'function') {
           try { emailPorConfirmar(); } catch (x) {}
+        }
+        /* os Termos em vigor por aceitar: o servidor só deixa ler e o
+           essencial (worker/src/api.js:portaoDosTermos, KAN-338), e a app
+           abre o ecrã deles (cloud/ajuda.js:showTermsGate) */
+        if (r.status === 403 && j.erro === 'termos_por_aceitar' && CW.user && typeof showTermsGate === 'function') {
+          try { showTermsGate(); } catch (x) {}
         }
         throw e;
       }
@@ -682,6 +692,7 @@ function encerrarSessao(o) {
   CW.tickets = null; CW._ticketsFalhou = false;
   CW._rasto = [];
   CW.state = estadoVazio(); CW.cargos = {}; CW.pessoas = {}; CW._pulled = 0;
+  if (typeof CW.arrumarFotos === 'function') CW.arrumarFotos();   // as fotos de perfil eram desta conta
   seloAplicado = ''; resumoAplicado = '';
   // sem sessão a nuvem não diz nada; a próxima entrada volta a começar «A ligar»
   semLigacao = false; porLigar = true;
@@ -747,7 +758,7 @@ function apagarDadosDoAparelho(id) {
 function porEnviarAoSair() {
   var r = { alteracoes: 0, tarefas: 0, anexos: 0, total: 0 };
   if (!CW.user) return r;
-  try { r.alteracoes = pendentesLocais(CW.state || {}, {}).n || 0; } catch (e) {}
+  try { r.alteracoes = pendentesLocais(CW.state || {}, null).n || 0; } catch (e) {}
   try {
     var t = JSON.parse(localStorage.getItem('gi_tf_rascunhos:' + CW.user.id) || '{}');
     if (t && typeof t === 'object' && !Array.isArray(t)) r.tarefas = Object.keys(t).length;
@@ -1449,8 +1460,9 @@ function pushNow() {
         setSyncBadge('pend', porEnviar(ops));
         /* o email por confirmar diz-se no ecrã dele (cloud/entrada.js); em
            aviso aparecia por cima da janela do «Pedir ajuda». A versão abaixo
-           da mínima (426) também: o ecrã de atualizar já está por cima */
-        if (e.erro !== 'email_por_confirmar' && e.status !== 426) avisoDoServidor(e.message);
+           da mínima (426) também: o ecrã de atualizar já está por cima, e os
+           termos por aceitar também (o ecrã deles está por cima) */
+        if (e.erro !== 'email_por_confirmar' && e.erro !== 'termos_por_aceitar' && e.status !== 426) avisoDoServidor(e.message);
       } else {
         caiuALigacao();   // sem rede, ou sem resposta a tempo
       }
@@ -1752,6 +1764,22 @@ function objetoDaChave(d, pk) {
   return (lista || []).find(function (x) { return x && x.id === id; }) || null;
 }
 
+/* Uma casa ou um registo que difere do retrato foi mesmo mexido neste
+   aparelho? A prova é a base (a versão do servidor que ele leu) e uma
+   diferença para ela. Sem base, ou igual a ela, é uma cópia velha ou uma
+   normalização nova: a app que ficou semanas por abrir, e uma versão que
+   entretanto acrescentou um campo (loadBases). As definições e o perfil não
+   se apagam noutro aparelho: contam sempre.
+   Recebe: k — a chave do retrato; data — o que a exportação lhe dá;
+   porEntidade — o índice das bases (indiceDasBases).
+   Devolve: true ou false. */
+function mexidoAqui(k, data, porEntidade) {
+  if (k === 'u:settings:main' || k === 'u:profile:main') return true;
+  var b = baseDaEntidade(bases, k, porEntidade);
+  if (b && parseKey(k).kind === 'contract') b = contratoMigrado(b);
+  return !!b && Object.keys(baseParcial(b, data)).length > 0;
+}
+
 /* O que este aparelho tem e o servidor ainda não: a diferença entre a
    exportação local e o retrato — a conta do pushNow, feita ANTES de o estado
    novo substituir o db. Uma chave que o retrato não tem é nova daqui só se o
@@ -1765,22 +1793,28 @@ function objetoDaChave(d, pk) {
    daqui (a proteção do pushNow contra «Recomeçar» e restauros). E sem nenhum
    registo na base, nenhuma remoção conta: base vazia com retrato cheio não é
    «apaguei tudo» (o travão do pushNow, testes/pre-pull.test.js).
+   Uma casa ou um registo que o retrato tem e o servidor já não traz foi
+   apagado noutro lado: só fica por enviar com a prova de que foi mexido aqui
+   (mexidoAqui). Uma diferença sem prova é uma cópia velha, e enviá-la
+   ressuscitava o que se apagou (KAN-568, testes/sync-copia-velha.test.js).
    As bases vão junto: o estado novo refá-las, e a fusão das casas e dos
    registos pendentes (reporPendentes) precisa das que este aparelho tinha.
    Recebe: st — o estado que vai ser aplicado; noServidor — {chave: 1} das
-   chaves que ele traz.
+   chaves que ele traz, ou null quando só se conta o que falta enviar, sem
+   uma leitura do servidor (porEnviarAoSair, entrada.js:alteracoesPorEnviar).
    Devolve: {puts: {chave: cópia do objeto local}, dels: {chave: 1}, n, bases}. */
 function pendentesLocais(st, noServidor) {
   var map = exportEntities();
   // os grupos partilhados estão vivos sem estar na exportação (entidadesDosGruposPartilhados)
   var puts = {}, dels = {}, n = 0, registos = 0, vivas = entidadesDosGruposPartilhados(db);
-  var basesAntes = bases;
+  var basesAntes = bases, porEntidade = indiceDasBases(bases);
   Object.keys(map).forEach(function (k) {
     var pk = parseKey(k);
     vivas[entidadeDe(pk)] = 1;
     if (k !== 'u:settings:main' && k !== 'u:profile:main') registos++;
-    if (!(k in snap) && noServidor[k]) return;
+    if (!(k in snap) && noServidor && noServidor[k]) return;
     if (snap[k] === resumoDeTexto(JSON.stringify(map[k].data))) return;
+    if ((k in snap) && noServidor && !noServidor[k] && !mexidoAqui(k, map[k].data, porEntidade)) return;
     var obj = objetoDaChave(db, pk);
     if (obj) { puts[k] = JSON.parse(JSON.stringify(obj)); n++; }
   });
@@ -2168,6 +2202,8 @@ function applyState(st, selo, resumoSt) {
   // pedidos, pessoas) ficam sempre com forma, venham ou não do servidor
   ['roles', 'collaborators', 'invites', 'people', 'connections', 'sharedGroups'].forEach(function (k) { if (!Array.isArray(st[k])) st[k] = []; });
   if (!st.shareLink || typeof st.shareLink !== 'object') st.shareLink = null;
+  // a versão da foto de perfil de cada conta que posso ver (utilizadores.js:CW.fotoDaConta)
+  if (!st.fotos || typeof st.fotos !== 'object' || Array.isArray(st.fotos)) st.fotos = {};
   if (!st.shareRequests || typeof st.shareRequests !== 'object') st.shareRequests = {};
   if (!Array.isArray(st.shareRequests.incoming)) st.shareRequests.incoming = [];
   if (!Array.isArray(st.shareRequests.outgoing)) st.shareRequests.outgoing = [];
@@ -2176,6 +2212,7 @@ function applyState(st, selo, resumoSt) {
   if (!Array.isArray(st.sharedGroupRequests.incoming)) st.sharedGroupRequests.incoming = [];
   if (!Array.isArray(st.sharedGroupRequests.outgoing)) st.sharedGroupRequests.outgoing = [];
   CW.state = st;
+  if (typeof CW.arrumarFotos === 'function') CW.arrumarFotos();
   // as casas novas que subiram com quotas escritas e voltaram sem elas (dito no fim)
   var quotasPerdidas = quotasQueNaoVieram(st);
   /* os serviços desligados nesta conta vêm no estado (servicos.desligados);

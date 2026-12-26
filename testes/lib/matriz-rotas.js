@@ -152,6 +152,10 @@ export const ROTAS_SO_DO_BACK_OFFICE = {
 export const GUARDAS = {
   "api.js › portaoDoEmail › PASSA_SEM_EMAIL.has(c.method + ' ' + c.path) || c.path.startsWith('/api/teste/')":
     'o portão do email por confirmar: diz o que passa, não é rota',
+  "api.js › portaoDosTermos › c.method === 'GET' || c.method === 'HEAD'":
+    'o portão dos Termos (KAN-338): as leituras passam sempre, não é rota',
+  "api.js › portaoDosTermos › PASSA_SEM_TERMOS.has(c.method + ' ' + c.path) || PASSA_SEM_TERMOS_PREFIXO.some((p) => c.path.startsWith(p))":
+    'o portão dos Termos: diz o que passa sem os aceitar, não é rota (provado em testes/legal-privacidade-termos.test.js)',
   "index.js › fetch › url.pathname.startsWith('/api/')": 'a porta da API: a Origin e o handleApi',
   "api.js › handleApi › method !== 'GET' && method !== 'HEAD'":
     'a segunda rede da vista só de leitura da equipa (só com c.me.leitura): as escritas são 403, provado em testes/leitura-equipa.test.js',
@@ -556,6 +560,36 @@ export const MATRIZ = [
       cargos: [['house.edit', 404]],
       porque: doOutro ? 'responde quem recebe (e os comproprietários); quem pediu cancela' : 'só quem pediu cancela',
     })),
+
+  /* ------------------------------ a foto de perfil ------------------------------ */
+  {
+    rota: 'GET /api/foto/:conta/:versao',
+    onde: ["rotas/foto.js › rotasFoto › seg[1] === 'foto' && seg.length === 4 && method === 'GET'"],
+    tipo: 'objeto', objeto: 'a foto de perfil de A',
+    criar: async (m) => {
+      const r = await m.bater(m.A, 'PUT', '/api/me/foto', PNG, { 'Content-Type': 'image/png' });
+      if (!r.j || !r.j.versao) throw new Error('foto: ' + r.texto);
+      return { casa: await m.casa(), conta: m.A.id, versao: r.j.versao };
+    },
+    pedido: (o) => ['GET', '/api/foto/' + o.conta + '/' + o.versao],
+    dono: 200, estranho: 404,
+    cargos: [['tx.view', 200]],
+    porque: 'só quem tem partilha aceite com A a vê, seja qual for o cargo; a tabela das relações está em testes/foto-de-perfil.test.js',
+  },
+  {
+    rota: 'PUT /api/me/foto',
+    onde: ["rotas/foto.js › rotasFoto › path === '/api/me/foto' && (method === 'PUT' || method === 'DELETE')"],
+    tipo: 'conta', objeto: 'nenhum: a foto é a de quem pede',
+    pedido: () => ['PUT', '/api/me/foto', PNG, { 'Content-Type': 'image/png' }],
+    estranho: 200,
+  },
+  {
+    rota: 'DELETE /api/me/foto',
+    onde: ["rotas/foto.js › rotasFoto › path === '/api/me/foto' && (method === 'PUT' || method === 'DELETE')", "rotas/foto.js › rotasFoto › method === 'DELETE'"],
+    tipo: 'conta', objeto: 'nenhum: a foto é a de quem pede',
+    pedido: () => ['DELETE', '/api/me/foto'],
+    estranho: 200,
+  },
 
   /* ---------------------------------- anexos ---------------------------------- */
   {

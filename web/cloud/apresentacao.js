@@ -1471,22 +1471,71 @@ function aprBVParabensTitulo() {
    Devolve: o HTML da imagem. */
 function aprBVParabens() {
   var ex = APR_EXEMPLO, p = ex.imovel('paranhos'), ines = ex.contrato('c3');
-  var imi = aprProximoIMI();
+  var imi = aprProximaPrestacaoIMI() || { data: '', amount: 0 };
   return aprCena('<div class="apr-heroi">' +
     aprSurge('<span class="apr-marca">' + ic('home', 30) + '</span>', 0, 'apr-heroi-marca') +
     aprSurge(aprAviso('Renda confirmada', p.nome + ' · ' + aprDinheiro(ex.rendaDe('paranhos')), { icone: 'check', tom: 'in' }), 1, 'apr-heroi-a') +
-    aprSurge(aprAviso('IMI a ' + aprData(imi), aprDinheiro(p.imi / 2) + ' · ' + p.nome, { icone: 'cal', tom: 'out' }), 2, 'apr-heroi-b') +
+    aprSurge(aprAviso('IMI a ' + aprData(imi.data), aprDinheiro(imi.amount) + ' · ' + p.nome, { icone: 'cal', tom: 'out' }), 2, 'apr-heroi-b') +
     aprSurge(aprAviso('Contrato a terminar', ines.inquilino + ' · faltam ' + ines.terminaEm + ' dias', { icone: 'clock', tom: 'amber' }), 3, 'apr-heroi-c') +
     '</div>', { tom: 'noite', arranjo: 'heroi' });
 }
 
-/* O próximo fim de prestação do IMI de 100 a 500 € (no fim de maio e no fim
-   de novembro, imovel.js:imvImiFrase): a data do aviso dos parabéns e dos
-   planeados.
+/* Os nomes dos meses, para dizer os da nota do IMI («maio, agosto e novembro»). */
+var APR_NOMES_DOS_MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+/* Os meses das prestações do IMI do exemplo pela nota do dono (KAN-231,
+   KAN-346): os quatro imóveis são do mesmo dono, a AT manda-lhe uma nota com
+   todos (CIMI art. 119.º n.º 1), e o número de prestações é o do total dela
+   (art. 120.º n.º 1, planeados.js:imiPrestacoes). Os 938,40 € do exemplo
+   pagam-se em três: maio, agosto e novembro.
+   Devolve: os meses (1 a 12), vazio sem os Planeados carregados. */
+function aprImiMesesDaNota() {
+  var nota = 0;
+  APR_EXEMPLO.imoveis.forEach(function (p) { nota += Number(p.imi) || 0; });
+  return typeof imiPrestacoes === 'function' ? imiPrestacoes(nota).map(function (x) { return x.mes; }) : [];
+}
+
+/* Os meses da nota, por extenso.
+   Devolve: o texto («maio, agosto e novembro»). */
+function aprImiMesesTexto() {
+  return listaE(aprImiMesesDaNota().map(function (m) { return APR_NOMES_DOS_MESES[m - 1]; }));
+}
+
+/* As prestações do IMI de um imóvel do exemplo nos meses da nota do dono,
+   divididas ao cêntimo como em planeados.js:imiPrestacoes, com os cêntimos
+   que sobram na primeira (os 284 € do T2 Paranhos são 94,66 + 94,67 + 94,67).
+   Recebe: imi — o IMI do imóvel (euros); meses (opcional) — os meses da nota
+   (aprImiMesesDaNota, por omissão).
+   Devolve: [{n, mes, amount}]; vazio sem IMI ou sem meses. */
+function aprImiDaCasa(imi, meses) {
+  meses = meses || aprImiMesesDaNota();
+  var v = Math.round((Number(imi) || 0) * 100) / 100, n = meses.length;
+  if (!(v > 0) || !n) return [];
+  var cada = Math.round(v / n * 100) / 100;
+  return meses.map(function (mes, k) { return { n: k + 1, mes: mes, amount: k ? cada : Math.round((v - cada * (n - 1)) * 100) / 100 }; });
+}
+
+/* A próxima prestação do IMI do T2 Paranhos, o imóvel das boas-vindas: a
+   primeira cujo fim de mês ainda não passou, este ano ou no próximo.
+   Devolve: {n, de, mes, amount, data} — de o número de prestações da nota e
+   data o último dia do mês (AAAA-MM-DD); null sem prestações. */
+function aprProximaPrestacaoIMI() {
+  var ps = aprImiDaCasa(APR_EXEMPLO.imovel('paranhos').imi), hoje = today(), y = Number(hoje.slice(0, 4));
+  var vezes = ps.map(function (x) { return { x: x, data: dayInMonth(y, x.mes - 1, 31) }; })
+    .concat(ps.map(function (x) { return { x: x, data: dayInMonth(y + 1, x.mes - 1, 31) }; }))
+    .filter(function (e) { return e.data > hoje; });
+  if (!vezes.length) return null;
+  var e = vezes[0];
+  return { n: e.x.n, de: ps.length, mes: e.x.mes, amount: e.x.amount, data: e.data };
+}
+
+/* O próximo fim de prestação do IMI do exemplo, pela nota do dono (maio,
+   agosto ou novembro, aprProximaPrestacaoIMI): a data do aviso dos parabéns
+   e dos planeados.
    Devolve: a data em AAAA-MM-DD. */
 function aprProximoIMI() {
-  var hoje = today(), y = Number(hoje.slice(0, 4));
-  return [y + '-05-31', y + '-11-30', (y + 1) + '-05-31'].filter(function (d) { return d > hoje; })[0];
+  var p = aprProximaPrestacaoIMI();
+  return p ? p.data : '';
 }
 
 /* A imagem do imóvel: o formulário «Novo imóvel» atrás (o nome, a morada e
@@ -1498,7 +1547,8 @@ function aprBVImovel() {
     aprFolha('Novo imóvel', aprCampo('Nome', p.nome, { obrigatorio: true }) + aprCampo('Morada', p.morada) +
       '<span class="apr-m-rot">Destino do imóvel</span>' + aprSegmentado(['Arrendamento', 'Uso próprio'], 'Arrendamento')),
     aprCartao('<span class="apr-m-cartao-cab"><b>Despesas fixas</b><span class="apr-m-sub">viram planeados</span></span>' +
-      aprLinha({ titulo: 'IMI', sub: 'maio e novembro', valor: aprDinheiro(p.imi) + '/ano' }) +
+      // o «por ano» passa para o título: com os três meses no sub, o valor curto deixa-os caber no telemóvel
+      aprLinha({ titulo: 'IMI anual', sub: aprImiMesesTexto(), valor: aprDinheiro(p.imi) }) +
       aprLinha({ titulo: 'Condomínio', sub: 'dia 1', valor: aprDinheiro(p.condominio) + '/mês' }) +
       aprLinha({ titulo: 'Seguro', sub: 'uma vez por ano', valor: aprDinheiro(p.seguro) + '/ano' }), { flutua: true })
   ), { tom: 't0', arranjo: 'par' });
@@ -1547,7 +1597,7 @@ function aprBVContrato() {
    Devolve: o HTML da imagem. */
 function aprBVPlaneados() {
   var ex = APR_EXEMPLO, ct = ex.contrato('c4'), p = ex.imovel('paranhos'), b = ex.imovel('bonfim'), h = ex.creditos[0], m = ex.aMao[0];
-  var imi = aprProximoIMI();
+  var imi = aprProximaPrestacaoIMI() || { n: 1, de: 1, data: '', amount: 0 };
   // sem o ecrã à volta (só as abas, para dizer onde é): as quatro origens têm de caber à vista
   return aprCena(aprColuna([
     aprAbas(APR_ABAS_DINHEIRO, 'Planeados'),
@@ -1558,8 +1608,8 @@ function aprBVPlaneados() {
     aprCartao(
       aprLinha({ titulo: 'Prestação ' + h.nome + ' · ' + b.nome, sub: 'mensal, dia ' + h.dia + ' · ' + aprData(aprProximoDia(h.dia)),
         botao: aprSelo('da hipoteca', 'loan'), valor: aprDinheiro(-h.prestacao), tom: 'prest' }) +
-      aprLinha({ titulo: 'IMI · ' + p.nome, sub: 'maio e novembro · ' + aprData(imi), botao: aprSelo('do imóvel', 'grey'),
-        valor: aprDinheiro(-p.imi / 2), tom: 'neg' }) +
+      aprLinha({ titulo: 'IMI · ' + p.nome + (imi.de > 1 ? ' (' + imi.n + '.ª de ' + imi.de + ')' : ''), sub: aprImiMesesTexto() + ' · ' + aprData(imi.data),
+        botao: aprSelo('do imóvel', 'grey'), valor: aprDinheiro(-imi.amount), tom: 'neg' }) +
       aprLinha({ titulo: m.nome, sub: 'mensal, dia ' + m.dia + ' · ' + aprData(aprProximoDia(m.dia)), botao: aprSelo('personalizado', 'grey'),
         valor: aprDinheiro(m.valor), tom: 'neg' })),
   ]), { tom: 't0', arranjo: 'coluna' });

@@ -884,6 +884,7 @@ describe('o convite de uso único', () => {
     assert.equal(mascararTokens('/api/convite/' + token), '/api/convite/…');
     assert.equal(mascararTokens('POST /api/ligar/' + token + '/pedir'), 'POST /api/ligar/…/pedir');
     assert.equal(mascararTokens('https://app.x.pt/?convite=' + token + '&x=1'), 'https://app.x.pt/?convite=…&x=1');
+    assert.equal(mascararTokens('GET /api/foto/K7Q2M9XA/' + 'a'.repeat(32)), 'GET /api/foto/…', 'nem a conta de quem se vê');
     assert.equal(mascararTokens(null), '');
     assert.equal(mascararTokens('/api/convite/nao-hex'), '/api/convite/nao-hex', 'só o que tem forma de token');
     // a D1 cai a meio da consulta do convite

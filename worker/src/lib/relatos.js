@@ -60,12 +60,14 @@ async function contaDoSistema(env) {
 // (as tabelas leem-se no back office e o Discord recebe o embed): um caminho
 // /api/convite/<64 hex>, /api/ligar/<64 hex>, /api/calendario/<64 hex>/… (a
 // ligação do calendário do telemóvel, rotas/calendario.js) ou um
-// ?convite=<64 hex> perde o token e fica «…».
+// ?convite=<64 hex> perde o token e fica «…». O caminho de uma foto de perfil
+// (/api/foto/<conta>/<versão>) perde a conta de quem se via.
 // Recebe: s — o texto (um caminho, uma mensagem, um detalhe; nada vale '').
 // Devolve: o mesmo texto com cada token substituído por «…».
 export function mascararTokens(s) {
   return String(s == null ? '' : s)
     .replace(/\/(convite|ligar|calendario)\/[a-f0-9]{64}/gi, '/$1/…')
+    .replace(/\/foto\/[^/\s]+\/[a-f0-9]{32}/gi, '/foto/…')
     .replace(/([?&])(convite|ligar)=[a-f0-9]{64}/gi, '$1$2=…');
 }
 

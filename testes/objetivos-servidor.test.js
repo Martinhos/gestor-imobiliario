@@ -1,12 +1,13 @@
 // Os objetivos da equipa e os roadmaps no servidor (worker/src/rotas/objetivos.js):
 // as rotas /api/equipa/objetivos pelo caminho do back office (equipa-api.js),
-// com e sem ENV_NAME (existem nos dois ambientes, cada um na sua base). Quem
+// com e sem ENV_NAME (existem nos dois ambientes, os dois na base da equipa,
+// EQUIPA_DB; o rasto fica no audit_log da base do ambiente, DB). Quem
 // entra (um papel da equipa), quem vê o quê (o dono e o master; a qualquer
 // outra pessoa, 404 em todas as rotas de um objetivo que não é dela), as
 // recusas no campo certo pelas regras da lib/objetivos.js, o remover brando
 // dos passos com os descendentes e o repor, os pedidos ao Claude, o rasto
-// antes de cada escrita (sem o título nem a nota) e as leituras num número
-// fixo de consultas.
+// antes de cada escrita (sem o título nem a nota), as leituras num número
+// fixo de consultas e a pesquisa da lista (?q=), só no que a lista mostra.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +15,9 @@ import assert from 'node:assert/strict';
 import { ambiente, auditoria } from './lib/api.js';
 import { chamar, corpoDe, MASTER, SUPORTE, DEV, ADMIN, ADMIN_E_DEV, COMERCIAL, SEM_CARGO } from './lib/equipa.js';
 import { rotasObjetivos } from '../worker/src/rotas/objetivos.js';
-import { hojeEmLisboa, somarDias, MAX_OBJETIVOS, MAX_PASSOS, MAX_NIVEIS, PASSO_POSICAO } from '../worker/src/lib/objetivos.js';
+import {
+  hojeEmLisboa, somarDias, semAcentos, termosDaPesquisa, casaPesquisa, MAX_OBJETIVOS, MAX_PASSOS, MAX_NIVEIS, MAX_PESQUISA, PASSO_POSICAO,
+} from '../worker/src/lib/objetivos.js';
 
 const O = '/api/equipa/objetivos';
 const NAO_HA = 'Esse objetivo não existe.';
@@ -48,11 +51,16 @@ async function novoPasso(env, eu, id, corpo) {
   return r.passo;
 }
 
+/* A base de uma consulta: o audit_log na do ambiente (DB), os objetivos na da equipa (EQUIPA_DB).
+   Recebe: env; sql.
+   Devolve: o SQLite dessa base. */
+const baseDe = (env, sql) => (/audit_log/.test(sql) ? env.DB : env.EQUIPA_DB)._db;
+
 /* Uma linha (ou todas) da base, como objetos simples.
    Recebe: env; sql; a — os valores.
    Devolve: a linha ({…} ou undefined) / a lista. */
-const uma = (env, sql, ...a) => { const r = env.DB._db.prepare(sql).get(...a); return r ? { ...r } : r; };
-const todas = (env, sql, ...a) => env.DB._db.prepare(sql).all(...a).map((r) => ({ ...r }));
+const uma = (env, sql, ...a) => { const r = baseDe(env, sql).prepare(sql).get(...a); return r ? { ...r } : r; };
+const todas = (env, sql, ...a) => baseDe(env, sql).prepare(sql).all(...a).map((r) => ({ ...r }));
 
 /* O estado das tabelas dos objetivos e do rasto: duas iguais provam que nada se escreveu.
    Recebe: env.
@@ -66,13 +74,15 @@ const estadoDosObjetivos = (env) => JSON.stringify(['objetivos', 'objetivos_pass
 const rastoObj = async (env) => (await auditoria(env)).filter((x) => x.acao.startsWith('objetivos.'))
   .map((x) => ({ acao: x.acao, alvo: x.alvo, detalhe: x.detalhe, quem: x.quem }));
 
-/* Conta as consultas: cada prepare é uma (as de um batch também passam pelo prepare).
+/* Conta as consultas nas duas bases: cada prepare é uma (as de um batch também passam pelo prepare).
    Recebe: env.
    Devolve: {n} — o contador, que vai crescendo. */
 function contar(env) {
   const c = { n: 0 };
-  const prepare = env.DB.prepare.bind(env.DB);
-  env.DB.prepare = (sql) => { c.n++; return prepare(sql); };
+  for (const b of [env.DB, env.EQUIPA_DB]) {
+    const prepare = b.prepare.bind(b);
+    b.prepare = (sql) => { c.n++; return prepare(sql); };
+  }
   return c;
 }
 
@@ -82,7 +92,7 @@ function contar(env) {
 function passosNaBase(env, objetivoId, n, extra) {
   const e = extra || {};
   const ids = [];
-  const st = env.DB._db.prepare('INSERT INTO objetivos_passos (id, objetivo_id, pai_id, titulo, inicio, fim, feito_at, posicao, autor_id, created_at, updated_at)' +
+  const st = env.EQUIPA_DB._db.prepare('INSERT INTO objetivos_passos (id, objetivo_id, pai_id, titulo, inicio, fim, feito_at, posicao, autor_id, created_at, updated_at)' +
     ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   for (let i = 0; i < n; i++) {
     const id = 'p' + crypto.randomUUID().slice(0, 12);
@@ -255,7 +265,7 @@ describe('os objetivos', () => {
     const r = await ir(env, DEV, 'POST', O, { titulo: '  Lançar a app no iOS  ', descricao: 'Plano secreto', data_alvo: daquiA(60) });
     assert.equal(r.status, 201);
     const o = r.objetivo;
-    assert.deepEqual(Object.keys(o).sort(), ['atrasados', 'created_at', 'data_alvo', 'descricao', 'dono', 'hoje', 'id', 'ligacoes', 'passos', 'pedido', 'progresso', 'titulo', 'updated_at'].sort());
+    assert.deepEqual(Object.keys(o).sort(), ['atrasados', 'created_at', 'data_alvo', 'descricao', 'dono', 'etiquetas', 'hoje', 'id', 'ligacoes', 'passos', 'pedido', 'progresso', 'titulo', 'updated_at'].sort());
     assert.equal(o.titulo, 'Lançar a app no iOS');
     assert.equal(o.descricao, 'Plano secreto');
     assert.equal(o.data_alvo, daquiA(60));
@@ -295,7 +305,7 @@ describe('os objetivos', () => {
 
   test('o teto de objetivos vivos por pessoa (os de outra pessoa e os removidos não contam)', async () => {
     const env = ambiente();
-    const st = env.DB._db.prepare("INSERT INTO objetivos (id, dono_id, dono_nome, titulo, created_at, updated_at) VALUES (?, 'd1', 'Dina', 't', 1, 1)");
+    const st = env.EQUIPA_DB._db.prepare("INSERT INTO objetivos (id, dono_id, dono_nome, titulo, created_at, updated_at) VALUES (?, 'd1', 'Dina', 't', 1, 1)");
     for (let i = 0; i < MAX_OBJETIVOS; i++) st.run('o' + i);
     const r = await ir(env, DEV, 'POST', O, { titulo: 'Mais um' });
     assert.equal(r.status, 409);
@@ -323,7 +333,7 @@ describe('os objetivos', () => {
     r = await ir(env, DEV, 'PATCH', O + '/' + o.id, { data_alvo: null });
     assert.equal(r.objetivo.data_alvo, null);
     // uma data-alvo que já passou e fica igual não se confere
-    env.DB._db.prepare('UPDATE objetivos SET data_alvo = ? WHERE id = ?').run(daquiA(-30), o.id);
+    env.EQUIPA_DB._db.prepare('UPDATE objetivos SET data_alvo = ? WHERE id = ?').run(daquiA(-30), o.id);
     const n = (await rastoObj(env)).length;
     r = await ir(env, DEV, 'PATCH', O + '/' + o.id, { data_alvo: daquiA(-30), titulo: 'Depois' });
     assert.equal(r.status, 200, JSON.stringify(r));
@@ -382,7 +392,7 @@ describe('os objetivos', () => {
     assert.equal(r.status, 409);
     assert.equal(r.error, 'Este objetivo já tem passos: pede o detalhe de um passo.');
     const velho = await novoObjetivo(env, DEV);
-    env.DB._db.prepare('UPDATE objetivos SET data_alvo = ? WHERE id = ?').run(ontem, velho.id);
+    env.EQUIPA_DB._db.prepare('UPDATE objetivos SET data_alvo = ? WHERE id = ?').run(ontem, velho.id);
     r = await ir(env, DEV, 'POST', O + '/' + velho.id + '/pedido', {});
     assert.equal(r.status, 409);
     assert.equal(r.campo, 'data_alvo');
@@ -738,7 +748,7 @@ describe('o que se lê', () => {
     }
     assert.equal(detalhe.passos.length, 5);
     assert.equal(resumo.passos, 5);
-    assert.deepEqual(Object.keys(resumo).sort(), ['atrasados', 'created_at', 'data_alvo', 'descricao', 'dono', 'id', 'passos', 'pedido', 'progresso', 'titulo', 'updated_at'].sort());
+    assert.deepEqual(Object.keys(resumo).sort(), ['atrasados', 'created_at', 'data_alvo', 'descricao', 'dono', 'etiquetas', 'id', 'passos', 'pedido', 'progresso', 'titulo', 'updated_at'].sort());
   });
 
   test('os passos saem por pai e posição; os do Claude e os de outro master com o nome certo', async () => {
@@ -756,7 +766,7 @@ describe('o que se lê', () => {
     const porTitulo = new Map(lido.passos.map((p) => [p.titulo, p]));
     assert.deepEqual(porTitulo.get('Passo 0').autor, { id: 'claude', nome: 'Claude' });
     assert.deepEqual(porTitulo.get('Do master').autor, { id: 'm1', nome: 'Mestre' });
-    assert.deepEqual(porTitulo.get('Do Mário').autor, { id: 'm2', nome: 'Mário' }, 'o nome vem do rasto');
+    assert.deepEqual(porTitulo.get('Do Mário').autor, { id: 'm2', nome: 'Mário' }, 'o nome vem do passo (autor_nome), que a base da equipa não tem rasto');
     assert.equal(porTitulo.get('Do master').id, doMaster);
   });
 
@@ -766,7 +776,7 @@ describe('o que se lê', () => {
       const o = await novoObjetivo(env, DEV, { data_alvo: daquiA(100) });
       const ids = passosNaBase(env, o.id, n, { inicio: hoje, fim: daquiA(10) });
       passosNaBase(env, o.id, n, { pai_id: ids[0], autor_id: 'm9' });
-      env.DB._db.prepare('INSERT INTO objetivos_ligacoes (passo_id, depende_de, objetivo_id, created_at) SELECT a.id, b.id, ?, 1 FROM objetivos_passos a, objetivos_passos b WHERE a.posicao > b.posicao AND a.pai_id IS NULL AND b.pai_id IS NULL').run(o.id);
+      env.EQUIPA_DB._db.prepare('INSERT INTO objetivos_ligacoes (passo_id, depende_de, objetivo_id, created_at) SELECT a.id, b.id, ?, 1 FROM objetivos_passos a, objetivos_passos b WHERE a.posicao > b.posicao AND a.pai_id IS NULL AND b.pai_id IS NULL').run(o.id);
       const c = contar(env);
       const r = await ir(env, DEV, 'GET', O + '/' + o.id);
       assert.equal(r.objetivo.passos.length, 2 * n);
@@ -785,6 +795,85 @@ describe('o que se lê', () => {
     };
     const l1 = await medirLista(1), l50 = await medirLista(50);
     assert.equal(l1, l50, 'a lista com 1: ' + l1 + ', com 50: ' + l50);
+  });
+});
+
+/* -------------------------- a pesquisa da lista -------------------------- */
+
+describe('a pesquisa da lista (KAN-556)', () => {
+  /* A pesquisa pela rota da lista.
+     Recebe: env; eu; q — o texto. Devolve: promessa de {status, ...o JSON}. */
+  const procurar = async (env, eu, q) => corpoDe(await chamar(env, eu, 'GET', O, undefined, '?q=' + encodeURIComponent(q)));
+
+  test('as regras: sem acentos nem maiúsculas, palavras soltas e frases entre aspas, cada termo em qualquer texto do objetivo', () => {
+    assert.equal(semAcentos('Ecrã INICIAL ç'), 'ecra inicial c');
+    assert.deepEqual(termosDaPesquisa('  Ecrã   "tema Escuro" app '), ['tema escuro', 'ecra', 'app']);
+    assert.deepEqual(termosDaPesquisa('""  '), []);
+    assert.deepEqual(termosDaPesquisa(null), []);
+    assert.equal(termosDaPesquisa('x'.repeat(250)).join('').length, MAX_PESQUISA, 'só os primeiros caracteres contam');
+    const textos = ['Lançar no iOS', '', null, 'Os ecrãs todos'];
+    assert.equal(casaPesquisa(textos, termosDaPesquisa('ECRAS lancar')), true, 'cada termo num sítio diferente');
+    assert.equal(casaPesquisa(textos, termosDaPesquisa('"no ios"')), true);
+    assert.equal(casaPesquisa(textos, termosDaPesquisa('"ios os"')), false, 'uma frase não salta de um texto para outro');
+    assert.equal(casaPesquisa(textos, termosDaPesquisa('ios android')), false, 'todos os termos têm de estar');
+    assert.equal(casaPesquisa(textos, []), true);
+  });
+
+  test('acha pelo título, pela descrição, pelas etiquetas e pelos títulos e notas dos passos e subpassos; sem pesquisa, a resposta é a de sempre', async () => {
+    const env = ambiente();
+    const a = await novoObjetivo(env, DEV, { titulo: 'Lançar no iOS', descricao: 'A app na App Store.', etiquetas: ['redes sociais'] });
+    const b = await novoObjetivo(env, DEV, { titulo: 'Rever os guias' });
+    const c = await novoObjetivo(env, DEV, { titulo: 'Abrir a loja' });
+    const passo = await novoPasso(env, DEV, b.id, { titulo: 'Desenhar os ecrãs' });
+    await novoPasso(env, DEV, b.id, { titulo: 'Tema escuro', pai_id: passo, nota: 'Contraste no Samsung, com o escuro forçado.' });
+    const removido = await novoPasso(env, DEV, c.id, { titulo: 'Fantasma' });
+    await ir(env, DEV, 'DELETE', O + '/' + c.id + '/passos/' + removido);
+    const ids = async (q) => {
+      const r = await procurar(env, DEV, q);
+      assert.equal(r.status, 200, JSON.stringify(r));
+      assert.equal(r.objetivos.length, 3, 'a lista vem inteira');
+      assert.equal(r.pesquisa.q, q.trim());
+      return r.pesquisa.ids.sort();
+    };
+    assert.deepEqual(await ids('lancar'), [a.id], 'o título, sem acentos');
+    assert.deepEqual(await ids('APP STORE'), [a.id], 'a descrição, sem maiúsculas');
+    assert.deepEqual(await ids('redes sociais'), [a.id], 'as etiquetas');
+    assert.deepEqual(await ids('ecras'), [b.id], 'o título de um passo');
+    assert.deepEqual(await ids('tema escuro'), [b.id], 'o título de um subpasso');
+    assert.deepEqual(await ids('samsung "escuro forçado"'), [b.id], 'a nota de um subpasso, com a frase');
+    assert.deepEqual(await ids('guias ecrãs'), [b.id], 'um termo no objetivo e outro no passo');
+    assert.deepEqual(await ids('fantasma'), [], 'nunca o de um passo removido');
+    assert.deepEqual(await ids('  '.concat('o ')), [a.id, b.id, c.id].sort());
+    const sem = await ir(env, DEV, 'GET', O);
+    assert.equal('pesquisa' in sem, false);
+    const branco = await procurar(env, DEV, '   ');
+    assert.equal('pesquisa' in branco, false, 'só espaços não é pesquisa');
+  });
+
+  test('só procura no que a lista mostra: os seus; ao master, os de todos; nunca um removido', async () => {
+    const env = ambiente();
+    const daDina = await novoObjetivo(env, DEV, { titulo: 'Segredo da Dina' });
+    const daAna = await novoObjetivo(env, ADMIN, { titulo: 'Segredo da Ana' });
+    const apagado = await novoObjetivo(env, DEV, { titulo: 'Segredo apagado' });
+    await ir(env, DEV, 'DELETE', O + '/' + apagado.id);
+    assert.deepEqual((await procurar(env, DEV, 'segredo')).pesquisa.ids, [daDina.id]);
+    assert.deepEqual((await procurar(env, ADMIN, 'segredo')).pesquisa.ids, [daAna.id]);
+    assert.deepEqual((await procurar(env, MASTER, 'segredo')).pesquisa.ids.sort(), [daDina.id, daAna.id].sort());
+  });
+
+  test('a pesquisa lê-se nas mesmas duas consultas da lista, com 1 e com 50 objetivos', async () => {
+    const medir = async (n, q) => {
+      const env = ambiente();
+      for (let i = 0; i < n; i++) { const o = await novoObjetivo(env, DEV); passosNaBase(env, o.id, 3); }
+      const c = contar(env);
+      const r = q ? await procurar(env, MASTER, q) : await ir(env, MASTER, 'GET', O);
+      assert.equal(r.objetivos.length, n);
+      if (q) assert.equal(r.pesquisa.ids.length, n, 'os passos chamam-se «Passo N»');
+      return c.n;
+    };
+    const sem = await medir(1), um = await medir(1, 'passo'), cinquenta = await medir(50, 'passo');
+    assert.equal(um, cinquenta);
+    assert.equal(um, sem, 'nem mais uma consulta que a lista');
   });
 });
 

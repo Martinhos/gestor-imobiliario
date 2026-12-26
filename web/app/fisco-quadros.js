@@ -980,7 +980,8 @@ function fiscoContratoHtml(r,l){
     <dl class="fis-campos">${corpo}</dl></div>`;
 }
 /* Os campos de um contrato do quadro 5 — a sublocação (D52) —, pela ordem
-   das colunas do impresso: o titular, o n.º do contrato e a data de início
+   das colunas do impresso: o n.º do campo da linha (5001…, KAN-445), o
+   titular, o n.º do contrato e a data de início
    (do contrato com o subarrendatário), a renda recebida (com a caução e os
    reembolsos dele, menos as devoluções), a natureza (o código do quadro 5 da
    versão, com o texto), as retenções, nos contratos em vigor antes de 2022 a
@@ -998,6 +999,8 @@ function fiscoQuadro5Campos(r,x){
   const v=r.versao||{},nt=(v.quadro5&&v.quadro5.naturezasTexto)||{},c=x.contratoId?contract(x.contratoId):null,f=fiscoDe(c);
   const numero=x.numero!=null?String(x.numero||''):String(f.numero||''),inicio=x.inicio!=null?String(x.inicio||''):String((c&&c.start)||'');
   const at=x.atualizacao2023!==undefined?x.atualizacao2023:inicio&&inicio<'2022-01-01'?(f.atualizacao2023==='sim'||f.atualizacao2023==='nao'?f.atualizacao2023:''):null;
+  /* o n.º do campo da linha (5001…), que o quadro 8 e o 6E pedem (KAN-445) */
+  if(x.campo)add('','Campo',x.campo,{sub:'linha do quadro '+(x.quadro||(v.quadros&&v.quadros.sublocacao)||'5')});
   add('','Titular',x.titular||'A');
   add('','N.º do contrato',numero,{falta:!numero,nota:'falta'});
   add('','Data de início',dPT(inicio),{falta:!inicio});
@@ -1038,13 +1041,15 @@ function fiscoQuadro5Card(r){
   const cartao=x=>{
     const pj=Number(x.prejuizo)>0?Number(x.prejuizo):Number(x.liquido)<0?-Number(x.liquido):0;
     const sub=[x.imovel,r.variosTitulares?'titular '+x.titular:'',Number(x.quota)<1?'quota-parte '+fiscoPctQuota(x.quota):'',
-      semRegras?'sem regras de '+r.ano:'taxa '+dec(Number(x.taxa)||0)+' %'].filter(Boolean).join(' · ');
+      semRegras?'sem regras de '+r.ano:x.isencao?'isento · quadro '+(x.isencao.quadro||'6E'):'taxa '+dec(Number(x.taxa)||0)+' %'].filter(Boolean).join(' · ');
     const faltas=fiscoFaltasDaLinha(x);
     const dl=fiscoQuadro5Campos(r,x).map(c=>`<div class="fis-campo"><dt>${esc(c.campo)}${c.sub?`<span class="small">${esc(c.sub)}</span>`:''}</dt><dd>${valor(c)}</dd></div>`).join('');
     /* a diferença negativa não é um prejuízo a reportar (a lei tributa a
        diferença auferida, sem dedução: CIRS art. 41.º n.º 6) — diz-se o
        facto, sem afirmar mais (N140) */
-    const imp=semRegras?['Imposto','sem regras de '+r.ano]:pj>0?['Imposto estimado','sem rendimento: pagaste ao senhorio mais do que recebeste']:['Imposto estimado',euro2(Math.max(0,Number(x.imposto)||0))];
+    /* um subarrendamento isento (KAN-461): 0 %, e o contrato vai ao 6E */
+    const imp=semRegras?['Imposto','sem regras de '+r.ano]:x.isencao?['Imposto estimado','isento ('+(x.isencao.curto||x.isencao.nome)+'): vai também ao quadro '+(x.isencao.quadro||'6E')]
+      :pj>0?['Imposto estimado','sem rendimento: pagaste ao senhorio mais do que recebeste']:['Imposto estimado',euro2(Math.max(0,Number(x.imposto)||0))];
     return `<div class="fis-ctc tap" data-toca="camada" data-click="ctView('${jsq(x.contratoId)}')">
     <div class="fis-ctc-cab"><div class="fis-ctc-nome"><b>${esc(x.nome||'')}</b><span class="small">${esc(sub)}</span></div>${ic('chevR',18)}</div>
     ${faltas.length?`<p class="fis-ctc-falta">Falta: ${esc(faltas.join(', '))}.</p>`:''}
@@ -1068,13 +1073,17 @@ function fiscoQuadro5Card(r){
    que cada um destes quadros pede — pelo n.º do campo dessa linha, que vai
    ao lado de cada um (D77); não pagam imposto. O 6D leva ainda o n.º do
    contrato e o código do programa (os da versão do ano); o 6F e o 6H não
-   têm código (semCodigo na versão), só o campo. Sem isentos, não se escreve.
+   têm código (semCodigo na versão), só o campo. Os subarrendamentos isentos
+   (o 6E, fisco6ECard) vão na mesma ordem do impresso, entre o 6D e o 6F.
+   Sem isentos, não se escreve.
    Recebe: r — o resumo (resumoFiscal).
    Devolve: o HTML dos cartões (string), ou '' sem isentos. */
 function fiscoIsentosCard(r){
-  const ls=r.linhas.filter(l=>l.isencao);if(!ls.length)return '';
+  const ls=r.linhas.filter(l=>l.isencao),e6=fisco6ECard(r);if(!ls.length&&!e6)return '';
   const qs=[];ls.forEach(l=>{const q=l.isencao.quadro||'6D';if(qs.indexOf(q)<0)qs.push(q)});
-  return qs.sort().map(q=>fiscoIsentosDoQuadro(r,q,ls.filter(l=>(l.isencao.quadro||'6D')===q))).join('');
+  const cs=qs.map(q=>[q,fiscoIsentosDoQuadro(r,q,ls.filter(l=>(l.isencao.quadro||'6D')===q))]);
+  if(e6)cs.push([(r.quadro5.find(x=>x&&x.isencao).isencao.quadro)||'6E',e6]);
+  return cs.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).map(x=>x[1]).join('');
 }
 /* O cartão de um quadro das isenções (fiscoIsentosCard): cada contrato com
    o campo do 4.1 onde ficou, o imóvel, o n.º e a isenção — e o código, nos
@@ -1102,6 +1111,29 @@ function fiscoIsentosDoQuadro(r,q,ls){
     `<div>${ls.map(l=>`<div class="stat"><span class="u-minw-0">${esc(l.nome)}<div class="small">${l.campo?'campo '+esc(l.campo)+' do '+esc(l.quadro)+' · ':''}${esc(l.imovel)}${l.imovel?' · ':''}n.º ${l.atNumero?esc(l.atNumero):'—'} · ${esc(l.isencao.nome||l.isencao.curto)}${codigo(l)}${r.variosTitulares?' · titular '+esc(l.titular):''}</div></span><b>${euro2(l.rendas)}</b></div>`).join('')}
     <div class="stat"><span><b>Rendimento líquido isento</b></span><b>${euro2(liquido)}</b></div></div>
     <div class="hint">${hint}</div>`);
+}
+/* O cartão do quadro 6E (KAN-461): os subarrendamentos isentos — os de um
+   programa municipal (EBF art. 71.º-A n.os 3 a 6) ou do RSAA (DL 97/2026,
+   anexo III, art. 6.º n.º 1) num imóvel que a pessoa arrenda e subarrenda
+   (r.quadro5 com `isencao`). Cada um com o que as instruções do 6E pedem: o
+   campo do quadro 5 onde ficou a renda, a identificação matricial, o n.º do
+   contrato e o código do programa (o da versão do ano, `subarrendamento`;
+   sem ele, «por conhecer»). Não pagam imposto: ficam fora do imposto
+   estimado, e com o englobamento só contam para a taxa dos outros
+   rendimentos. Sem subarrendamentos isentos, não se escreve.
+   Recebe: r — o resumo (resumoFiscal).
+   Devolve: o HTML do cartão (string), ou ''. */
+function fisco6ECard(r){
+  const xs=(r&&Array.isArray(r.quadro5)?r.quadro5:[]).filter(x=>x&&x.isencao);if(!xs.length)return '';
+  const v=r.versao||{},Q5=(v.quadros&&v.quadros.sublocacao)||'5',q=xs[0].isencao.quadro||'6E';
+  const cods=(Array.isArray(v.isencoes)?v.isencoes:[]).filter(x=>x&&x.subarrendamento&&x.subarrendamento.codigo).map(x=>x.subarrendamento.codigo+' '+x.nome);
+  const porConhecer=[...new Set(xs.filter(x=>!x.isencao.codigo).map(x=>x.isencao.curto||x.isencao.nome))];
+  const codigo=x=>x.isencao.codigo?'código '+esc(x.isencao.codigo):'<span class="badge amber">código por conhecer</span>';
+  const matriz=x=>[x.freguesiaCodigo?'freguesia '+x.freguesiaCodigo:'',x.tipoPredio||'',x.artigo?'artigo '+x.artigo:'',x.fracao?'fração '+x.fracao:''].filter(Boolean).join(' · ');
+  return fisCartao('Quadro '+esc(q)+' — subarrendamentos isentos',fiscoN(fiscoNContratos(xs),'contrato isento','contratos isentos')+' em '+r.ano,
+    `<div>${xs.map(x=>`<div class="stat"><span class="u-minw-0">${esc(x.nome||'')}<div class="small">${x.campo?'campo '+esc(x.campo)+' do '+esc(Q5)+' · ':''}${esc(matriz(x)||'matriz por indicar')} · n.º ${x.numero?esc(x.numero):'—'} · ${esc(x.isencao.nome||x.isencao.curto)} · ${codigo(x)}${r.variosTitulares?' · titular '+esc(x.titular||'A'):''}</div></span><b>${euro2(Number(x.rendaRecebida)||0)}</b></div>`).join('')}
+    <div class="stat"><span><b>Diferença isenta</b></span><b>${euro2(r2(sum(xs.map(x=>Number(x.liquido)||0))))}</b></div></div>
+    <div class="hint">Estas rendas vão na linha do quadro ${esc(Q5)} como as outras, e no ${esc(q)} indicas o campo do ${esc(Q5)} onde ficaram (o n.º ao lado de cada uma), a identificação matricial do prédio, o n.º do contrato e o código do programa${cods.length?' ('+esc(cods.join(', '))+')':''}. Não pagam imposto e ficam fora do imposto estimado; se englobares, entram só para achar a taxa dos outros rendimentos.${porConhecer.length?' O código '+(porConhecer.length>1?'de ':'do ')+esc(listaE(porConhecer))+' só se sabe quando sair o Anexo F de '+esc(String(r.ano))+'.':''}</div>`);
 }
 /* Os cartões dos benefícios do quadro 6, um por quadro — o 6A dos imóveis
    reabilitados (D117), o 6B das Lojas com História (D121), o 6C dos rústicos
@@ -1402,7 +1434,9 @@ function fiscoCamposQuadro10(r,x){
    redução do período em que acabou se perde: a taxa passa à da duração que
    o contrato durou mesmo (irs.js:irsTaxaDecorrida), e a diferença
    regulariza-se nesta declaração com juros compensatórios — a estimativa
-   sem juros, ano a ano (r.regularizacoes). Sem as regras do ano não se
+   sem juros, ano a ano (r.regularizacoes). Quando a duração decorrida dá a
+   mesma taxa (irs.js:irsRegularizacaoTaxas), diz, como a ficha, que não há
+   diferença nem juros (KAN-339). Sem as regras do ano não se
    estima (D50). Num ano sem rendas nos quadros 4 (o contrato acabou antes
    da primeira renda do ano), diz que o quadro 10 vai na declaração desse ano
    na mesma. Tocar abre a ficha do contrato. Sem cessados, não se escreve.
@@ -1443,6 +1477,10 @@ function fiscoQuadro10Card(r){
       const taxaDec=td&&!td.reducao?` — a taxa passa a ser a base${!semRegras?' ('+esc(dec(td.taxa))+' %)':''}: a duração que o contrato durou não chega a nenhum escalão`
         :` — a taxa passa a ser a da duração que o contrato durou mesmo${td&&!semRegras?' ('+esc(dec(td.taxa))+' %)':''}`;
       nota=`<p class="fis-ctc-nota">Acabou antes do prazo por motivo do senhorio: a redução do período em que acabou perde-se (CIRS art. 72.º n.º 20)${taxaDec}.${est}${estPc}</p>`;
+      /* a mesma taxa na duração decorrida (KAN-339): o que a ficha diz — sem
+         diferença nem juros, e o contrato vai na mesma ao quadro 10 */
+      const sd=!semRegras&&c&&typeof irsRegularizacaoTaxas==='function'?irsRegularizacaoTaxas(c):null;
+      if(sd&&!sd.diferenca&&!(g&&Number(g.total)>0))nota=`<p class="fis-ctc-nota">Acabou antes do prazo por motivo do senhorio: a duração que o contrato chegou a ter dá a mesma taxa (${esc(dec(sd.de))} %), e não há diferença a regularizar nem juros compensatórios (CIRS art. 72.º n.º 20). Vai na mesma ao quadro ${esc(Q)}, com a data e o motivo.</p>`;
     }
     return `<div class="fis-ctc tap" data-toca="camada" data-click="ctView('${jsq(x.contratoId)}')">
     <div class="fis-ctc-cab"><div class="fis-ctc-nome"><b>${esc(x.nome||'')}</b><span class="small">${esc([x.imovel||'',varios&&titular?'titular '+titular:''].filter(Boolean).join(' · '))}</span></div>${ic('chevR',18)}</div>

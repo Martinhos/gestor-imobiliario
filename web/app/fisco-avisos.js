@@ -448,7 +448,7 @@ function fiscoAvDhd(r,L){
       +'. Se ficaste com parte da caução ('+euroS(Number(d.caucao))+') por incumprimento do morador, essa parte é rendimento de '+r.ano+' e declara-se à mão n'+q43
       +(nat?', com a natureza '+nat+(natTx?' («'+natTx+'»)':''):'')+': a app não a conta. A parte que devolves não é gasto',ct,'aviso'));
     if(Number(d.caucaoRecebida)>0)out.push(fiscoAvNovo('Contrato '+l.nome+': a caução recebida em '+r.ano+' ('+euroS(Number(d.caucaoRecebida))
-      +') não é rendimento e fica fora d'+q43+' — num direito real de habitação duradoura só o é a prestação anual, do 11.º ano em diante, que a app conta sozinha',null,'info'));
+      +') não é rendimento: n'+q43+' vai só na coluna «Valor da caução» (a da escritura), e não nas rendas — num direito real de habitação duradoura só é rendimento a prestação anual, do 11.º ano em diante, que a app conta sozinha',null,'info'));
   });
   return out;
 }
@@ -1730,7 +1730,13 @@ function fiscoAvisos(r){
   const tq=t=>[(t&&t.abrir)||'',(t&&t.toca)||''];
   const v=irsAno(ano);
   if(!v.exato){
-    if(v.pedido>v.ano)add('Ainda não há versão das regras de '+ano+'. Usam-se as de '+v.ano+', a mais recente, com as datas passadas para '+ano+' — as taxas e os quadros podem ter mudado.','','','aviso');
+    if(v.pedido>v.ano){
+      add('Ainda não há versão das regras de '+ano+'. Usam-se as de '+v.ano+', a mais recente, com as datas passadas para '+ano+' — as taxas e os quadros podem ter mudado.','','','aviso');
+      /* a taxa das rendas moderadas emprestada (KAN-366): a versão diz de
+         que depende, só com rendas a essa taxa */
+      const rmE=v.taxas&&v.taxas.rendaModerada&&v.taxas.rendaModerada.emprestada;
+      if(rmE&&L.concat(Array.isArray(r.quadro5)?r.quadro5:[]).some(l=>l&&l.motivoTaxa==='moderada'))add(String(rmE),'','','aviso');
+    }
     else add('A app não tem as regras de '+ano+': as taxas, os quadros e os códigos desse ano podem ser outros. Não uses estes números para a declaração desse ano.','','','falta');
   }
   /* a versão provisória: cinzenta até a entrega abrir; daí em diante o Anexo
@@ -1961,6 +1967,15 @@ function fiscoAvisos(r){
   /* a isenção escolhida no contrato que não conta no ano (D46): a primeira
      condição da versão que falha (irs.js:irsIsencaoMotivo). Sem o envio ao
      IHRU, o toque abre a janela de o marcar (prazos.js:pzIhruPergunta) */
+  /* também as do quadro 5 (KAN-461): num imóvel que se arrenda e subarrenda,
+     a isenção que não vale lá (o PAA, o 6F, o 6H) diz porquê; as rendas vão
+     ao quadro 5 com imposto. Um contrato com várias entradas diz-se uma vez */
+  const q5Isen={};
+  (Array.isArray(r.quadro5)?r.quadro5:[]).forEach(e=>{
+    const c=e&&contract(e.contratoId);if(!c||q5Isen[c.id]||e.isencao||!fiscoDe(c).isencao||typeof irsIsencaoMotivo!=='function')return;
+    const m=irsIsencaoMotivo(c,ano);if(!m)return;q5Isen[c.id]=1;
+    add('Contrato '+(e.nome||ctName(c))+': '+m+'. As rendas dele vão ao quadro '+(Q.sublocacao||'5')+' com imposto',...verCt(c.id),'aviso');
+  });
   L.forEach(l=>{
     const c=contract(l.contratoId);if(!c||!fiscoDe(c).isencao||typeof irsIsencaoMotivo!=='function')return;
     const m=irsIsencaoMotivo(c,ano);
@@ -1983,6 +1998,14 @@ function fiscoAvisos(r){
     const nomeIs=String(is.nome||is.curto||'').trim();
     add('Contrato '+l.nome+': isento de IRS'+(nomeIs?' pelo '+nomeIs:'')+', no quadro 6D: as rendas de '+ano+(Number(l.rendas)>0?' ('+euroS(Number(l.rendas))+')':'')
       +' ficam com 0 % de imposto. Confirma no contrato que está mesmo nesse programa — escolhida por engano, a isenção tira o imposto todo',...verCt(l.contratoId),'info');
+  });
+  /* o mesmo num subarrendamento isento (o 6E, KAN-461) */
+  const ja6e={};
+  (Array.isArray(r.quadro5)?r.quadro5:[]).forEach(e=>{
+    const is=e&&e.isencao&&typeof e.isencao==='object'?e.isencao:null;if(!is||ja6e[e.contratoId])return;ja6e[e.contratoId]=1;
+    const nomeIs=String(is.nome||is.curto||'').trim();
+    add('Contrato '+e.nome+': subarrendamento isento de IRS'+(nomeIs?' pelo '+nomeIs:'')+', no quadro '+(is.quadro||'6E')+': a diferença de '+ano+' do quadro '+(Q.sublocacao||'5')
+      +(Number(e.liquido)>0?' ('+euroS(Number(e.liquido))+')':'')+' fica com 0 % de imposto. Confirma no contrato que está mesmo nesse programa — escolhida por engano, a isenção tira o imposto todo',...verCt(e.contratoId),'info');
   });
   fiscoAvBeneficios(r,L).forEach(addA);
   /* uma linha sem inquilino (N036): o quadro pede o NIF de cada arrendatário

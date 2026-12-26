@@ -130,11 +130,11 @@ describe('o «Apagar imóvel» de quem não criou o imóvel', () => {
     app.delProp('H2');
     const q = esp.confirmados[0];
     assert.equal(q.t, 'Apagar «Partilhada»');
-    assert.match(q.txt, /^Sais da compropriedade de <b>Partilhada<\/b>: as tuas permissões são retiradas e ele sai da tua lista\./);
+    assert.match(q.txt, /^Sais de <b>Partilhada<\/b> na app: as tuas permissões são retiradas e ele sai da tua lista\./);
     assert.match(q.txt, / A tua quota \(30%\) é dividida por Rui e Ana na proporção das quotas deles\. /);
     // as quotas têm data (D29): as de antes ficam no histórico, e o IRS dos outros conta com elas
-    assert.match(q.txt, /As quotas de antes ficam guardadas até ontem: o IRS dos outros conta com elas nos dias em que eras dono, e os saldos passam a contar com as novas, também nos movimentos já registados\./);
-    assert.match(q.txt, /O imóvel deixa de entrar na tua Declaração do IRS, também nos anos em que foste dono\. O que registaste fica\./,
+    assert.match(q.txt, /As quotas de antes ficam guardadas até ontem: a Declaração do IRS de quem fica, na app, conta com elas até esse dia, e os saldos passam a contar com as novas, também nos movimentos já registados\./);
+    assert.match(q.txt, /O imóvel deixa de entrar na tua Declaração do IRS na app, também nos anos de antes\. O que registaste fica\./,
       'sem movimentos dele nos anos por entregar, não há PDF a oferecer');
     assert.match(q.txt, /Não se desfaz: para voltares, Rui tem de voltar a partilhá-lo contigo\.$/);
     // só com o Rui e sem quotas escritas: metade, e passa para ele
@@ -219,7 +219,7 @@ describe('a seleção das Casas', () => {
     const q = esp.confirmados[0];
     assert.equal(q.t, 'Apagar 2 imóveis');
     assert.match(q.txt, /^Sais de <b>Partilhada<\/b> e <b>Colab<\/b>: as tuas permissões neles são retiradas e saem da tua lista\./);
-    assert.match(q.txt, /Em <b>Partilhada<\/b>, que tens em compropriedade, a tua quota é dividida pelos restantes na proporção das quotas deles/);
+    assert.match(q.txt, /Em <b>Partilhada<\/b>, que partilhas com outras contas, a tua quota passa, na app, para quem fica, na proporção das quotas de cada pessoa/);
     assert.match(q.txt, /Não se desfaz: para voltares a um deles, o dono tem de te enviar um convite novo ou voltar a partilhá-lo contigo\.$/);
     assert.ok(!/Anular/.test(q.txt));
     assert.deepEqual(esp.api.sort(), ['DELETE /api/houses/H2/participacao', 'DELETE /api/houses/H3/participacao']);

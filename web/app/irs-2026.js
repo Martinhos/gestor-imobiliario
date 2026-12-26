@@ -13,13 +13,27 @@
    (anexo III do mesmo DL), que isenta de IRS desde 1 de setembro de 2026 e
    substitui o PAA, com os limites de renda da Portaria 454/2026/1.
 
-   PROVISÓRIO: o Anexo F para os rendimentos de 2026 ainda não foi aprovado
-   (a 2026-11-17 não há portaria; nos últimos anos saiu entre fevereiro e
-   março do ano da entrega). Os quadros, as colunas, os nomes do impresso e os
-   códigos aqui (naturezas, quadro 5, quadro 10) são os do modelo de 2025;
-   quando a portaria sair, confirma-se tudo e muda-se o `modelo` para oficial.
-   O OE 2027 (Proposta de Lei 110/XVII, entregue a 2026-10-08) não mexe na
-   categoria F.
+   PROVISÓRIO: o Anexo F em vigor é o da Portaria 72-B/2025/1, de 28 de
+   fevereiro, mantido pela Portaria 104/2026/1, de 5 de março (art. 1.º n.º 3
+   a)), para os rendimentos «de 2015 e seguintes» (n.º 4): serve os de 2026,
+   mas não tem campo para a taxa de 10 % nem código para o RSAA (KAN-342). Os
+   quadros, as colunas, os nomes do impresso e os códigos aqui (naturezas,
+   quadro 5, quadro 10) são os dele; quando sair a portaria do próximo ano
+   (nos últimos anos saiu entre fevereiro e março do ano da entrega),
+   confirma-se tudo e muda-se o `modelo` para oficial.
+   O OE 2027 (Proposta de Lei 110/XVII, entregue a 2026-10-08): a proposta
+   do Governo não mexia na categoria F, mas a Assembleia da República aprovou
+   a 20 de novembro de 2026 o art. 63.º-A (proposta de alteração 2090C), cujo
+   n.º 2 revoga o art. 45.º-C do EBF (os 10 %) e a alínea f) do n.º 1 do art.
+   101.º do CIRS (a retenção de 10 %), e o Orçamento passou na votação final
+   global a 24 de novembro. Revogação aprovada, por publicar (KAN-366): a
+   2026-12-19 a lei não está no Diário da República, e até lá o art. 45.º-C
+   vale para as rendas de 2026 a 2029. O texto aprovado não diz desde quando
+   conta. Nos anos sem versão (2027), a Declaração avisa que os 10 % dependem
+   dele (`rendaModerada.emprestada`); as regras de 2027, com a taxa que a lei
+   der, são do KAN-206. Fontes: os resultados das votações do Plenário de 20
+   e de 24 de novembro de 2026 (app.parlamento.pt, os mesmos do guia
+   worker/src/guias/renda-moderada-e-rsaa.js, vot20 e vot24).
 
    Fontes (consultadas a 2026-10-08): DL 97/2026 (DR 1.ª série n.º 97,
    2026-05-20), arts. 2.º, 3.º, 9.º, 14.º, 15.º, 17.º e 18.º e o anexo III;
@@ -57,7 +71,7 @@ registarAnoIrs({
   revisto:'2026-11-17',
   entrega:{de:'2027-04-01',ate:'2027-06-30'},
   modelo:{oficial:false,
-    texto:'Ainda não há Anexo F aprovado para os rendimentos de 2026 — a portaria costuma sair entre fevereiro e março do ano da entrega. Até lá esta página segue os quadros do modelo de 2025, e o campo onde se assinala a taxa de 10 % ainda não se conhece.'},
+    texto:'O Anexo F em vigor, o da Portaria 72-B/2025/1, serve também os rendimentos de 2026 (a Portaria 104/2026/1 manteve-o), e é o que a app segue. Não tem onde assinalar a taxa de 10 % nem o RSAA: a portaria do próximo ano, que costuma sair entre fevereiro e março, pode mudá-lo e trazer esses campos.'},
   /* Portaria 480-A/2025/1, de 30 de dezembro, art. 2.º: o IAS de 2026 é
      537,13 €. A dispensa dos recibos de 2027 mede as rendas de 2026 contra
      2 × 537,13 = 1 074,26 €. */
@@ -80,7 +94,10 @@ registarAnoIrs({
       {desde:'2023-10-07',escaloes:[{meses:240,taxa:5,n:5},{meses:120,taxa:10,n:4},{meses:60,taxa:15,n:3,porRenovacao:2,minimo:5}]},
       {desde:'2019-01-01',ate:'2023-10-06',escaloes:[{meses:240,taxa:10,n:5},{meses:120,taxa:14,n:4},{meses:60,taxa:23,n:3,porRenovacao:5,minimo:14},{meses:24,taxa:26,n:2,porRenovacao:2,minimo:14}]}],
     /* EBF art. 45.º-C: 10 % até aos rendimentos de 2029, renda até 2 300 €/mês */
-    rendaModerada:{taxa:10,limiteMensal:2300,ate:2029},
+    rendaModerada:{taxa:10,limiteMensal:2300,ate:2029,
+      /* o aviso da Declaração num ano que empresta esta versão (KAN-366): a
+         revogação dos 10 % foi aprovada no OE 2027 e está por publicar */
+      emprestada:'A taxa de 10 % das rendas moderadas, que estas contas usam, depende do Orçamento do Estado para 2027: a Assembleia da República aprovou a revogação dela (a votação final global foi a 24 de novembro de 2026), e a lei ainda não está publicada. Se sair como foi votada, essas rendas voltam à taxa base (25 %) ou à da duração, e o imposto estimado aqui fica abaixo do real. A mesma norma acaba com a retenção na fonte a 10 % destas rendas (CIRS art. 101.º n.º 1 f)).'},
     /* CIRS art. 72.º n.º 23 e n.º 24, como em 2025 (os comentários e os pontos
        INCERTOS estão no irs-2025.js). A portaria dos limites do n.º 23 muda a
        meio do ano: até 31 de agosto de 2026 a 176/2019; desde 1 de setembro
@@ -117,19 +134,32 @@ registarAnoIrs({
      os contratos que lá estavam nesse dia mantêm a isenção (art. 15.º n.º 2):
      fica na lista, só para os celebrados até 31 de agosto de 2026 — e sem o
      envio ao IHRU, que o art. 15.º n.º 2 não lhes aplica (só os n.os 1, 2, 4
-     e 5 do art. 6.º do RSAA). O RSAA (anexo III do DL 97/2026) isenta desde 1
-     de setembro de 2026 os contratos celebrados desde então, para residência
+     e 5 do art. 6.º do RSAA). O RSAA (anexo III do DL 97/2026) isenta as
+     rendas desde 1 de setembro de 2026 (art. 18.º n.º 1 c)), desde a
+     celebração (anexo III, art. 6.º n.º 4). INCERTO: se um contrato celebrado
+     antes, fora do PAA, pode entrar (a lei não diz; o guia da renda moderada e
+     o simulador dizem-no por confirmar, KAN-428). A app só o conta celebrado
+     desde 1/9/2026 (o `desde`): antes disso, a isenção não conta, e «A
+     tratar» di-lo como «por confirmar» (desdeTexto). Os contratos isentos são para residência
      permanente ou temporária (art. 3.º n.º 1), com a renda até ao limite da
      Portaria 454/2026/1 (art. 4.º) e pelo menos 3 anos ou 3 meses (art. 5.º),
      e só com a cópia do contrato na plataforma do IHRU até 15 de janeiro do
      ano seguinte à celebração (art. 6.º n.os 3 e 4): `pedeIhru`, e
      `prazoIhru` o dia (MM-DD) desse ano seguinte — prazos.js avisa-o.
-     INCERTO: o código do RSAA no quadro 6D — o Anexo F dos rendimentos de
-     2026 ainda não foi aprovado, e pode trazer um código novo ou um quadro
+     INCERTO: o código do RSAA no quadro 6D — o Anexo F em vigor (o de 2025,
+     mantido pela Portaria 104/2026/1) não o tem, e a portaria do próximo
+     ano pode trazer um código novo ou um quadro
      próprio (o art. 14.º a) do DL manda ler as referências ao PAA como feitas
      ao RSAA, o que pode querer dizer o código 01); fica vazio até a portaria
      sair. INCERTO, pela mesma razão: o RSAA não está nas tabelas do quadro 10
      de 2025 (regime e motivos).
+     O RSAA isenta também o subarrendamento habitacional (anexo III, art. 6.º
+     n.º 1; os programas municipais pelo art. 8.º n.º 1): num imóvel que a
+     pessoa arrenda e subarrenda, as rendas vão ao quadro 5 a 0 % e o
+     contrato ao 6E (`subarrendamento`). INCERTO: o código do RSAA no 6E,
+     pela mesma razão do 6D — fica vazio, «por conhecer». O PAA, os
+     programas municipais, o 6F e o 6H no subarrendamento, como no
+     irs-2025.js.
      O prazo mínimo do RSAA (anexo III, art. 5.º n.os 1 e 2: três anos na
      residência permanente, três meses na temporária) confere-se no período
      inicial (`prazoMinimo`, em meses por finalidade); um contrato sem termo
@@ -140,20 +170,20 @@ registarAnoIrs({
      As datas de baixo do PAA (1/7/2019) e do ex-alojamento local (1/1/2023)
      e o corte da renda antiga, como no irs-2025.js (N150). */
   isencoes:[
-    {id:'paa',nome:'Programa de Apoio ao Arrendamento (PAA)',curto:'PAA',quadro:'6D',codigo:'01',lei:'DL 68/2019, art. 20.º; DL 97/2026, art. 15.º',
+    {id:'paa',nome:'Programa de Apoio ao Arrendamento (PAA)',curto:'PAA',quadro:'6D',codigo:'01',subTexto:'no Programa de Apoio ao Arrendamento, o subarrendamento só é do programa quando o imóvel foi arrendado para subarrendar pelo IHRU, por um município ou por outra entidade pública (DL 68/2019, art. 2.º n.º 1 b) e c), na redação do DL 81/2020): num imóvel que arrendas e subarrendas, a isenção não conta',lei:'DL 68/2019, art. 20.º; DL 97/2026, art. 15.º',
       desde:'2019-07-01',celebradoAte:'2026-08-31',finalidade:['hp','hnp'],
       texto:'Contrato que já estava no Programa de Apoio ao Arrendamento: o programa acabou a 1 de setembro de 2026, mas estes contratos mantêm a isenção de IRS. Um contrato celebrado depois não pode ser do PAA.'},
-    {id:'rsaa',nome:'Regime Simplificado de Arrendamento Acessível (RSAA)',curto:'RSAA',quadro:'6D',codigo:'',lei:'DL 97/2026, anexo III; Portaria 454/2026/1',
-      desde:'2026-09-01',pedeIhru:true,prazoIhru:'01-15',prazoMinimo:{hp:36,hnp:3},finalidade:['hp','hnp'],
+    {id:'rsaa',nome:'Regime Simplificado de Arrendamento Acessível (RSAA)',curto:'RSAA',quadro:'6D',codigo:'',subarrendamento:{quadro:'6E',codigo:''},lei:'DL 97/2026, anexo III; Portaria 454/2026/1',
+      desde:'2026-09-01',pedeIhru:true,prazoIhru:'01-15',desdeTexto:'celebrado antes de 01/09/2026, a isenção do RSAA está por confirmar: o DL 97/2026 não limita o regime aos contratos celebrados desde então, e a leitura de que a AT isenta as rendas destes desde setembro de 2026 ainda não tem texto escrito; se o registaste na plataforma «Incentivos ao Arrendamento», confirma com a AT antes de entregar',prazoMinimo:{hp:36,hnp:3},finalidade:['hp','hnp'],
       texto:'Contrato de habitação celebrado desde 1 de setembro de 2026, com a renda até ao limite da tipologia no concelho da Portaria 454/2026/1 (mais 10 % com estacionamento privativo e mais 10 % com certificado energético A ou superior; nos celebrados até 13 de outubro de 2026, os valores da Portaria 176/2019), e com pelo menos 3 anos (3 meses na residência temporária, com um fim transitório e o inquilino com residência fiscal noutro concelho). A cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do IHRU até 15 de janeiro do ano seguinte ao da celebração; sem isso não há isenção.'},
-    {id:'pma',nome:'Programa municipal de arrendamento acessível (PMA)',curto:'programa municipal',quadro:'6D',codigo:'02',lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
+    {id:'pma',nome:'Programa municipal de arrendamento acessível (PMA)',curto:'programa municipal',quadro:'6D',codigo:'02',subarrendamento:{quadro:'6E',codigo:'02'},lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
       texto:'Contrato celebrado num programa municipal de habitação a renda acessível: as rendas ficam isentas de IRS durante o contrato.'},
-    {id:'pmae',nome:'Programa municipal de alojamento estudantil (PMAE)',curto:'alojamento estudantil municipal',quadro:'6D',codigo:'03',lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
+    {id:'pmae',nome:'Programa municipal de alojamento estudantil (PMAE)',curto:'alojamento estudantil municipal',quadro:'6D',codigo:'03',subarrendamento:{quadro:'6E',codigo:'03'},lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
       texto:'Contrato celebrado num programa municipal de alojamento para estudantes: as rendas ficam isentas de IRS durante o contrato.'},
-    {id:'prerau',nome:'Renda antiga: contrato anterior ao RAU, sujeito ao NRAU',curto:'renda antiga (anterior ao RAU)',quadro:'6H',codigo:'',semCodigo:true,lei:'EBF art. 46.º-A',
+    {id:'prerau',nome:'Renda antiga: contrato anterior ao RAU, sujeito ao NRAU',curto:'renda antiga (anterior ao RAU)',quadro:'6H',codigo:'',semCodigo:true,subTexto:'num imóvel que arrendas e subarrendas as rendas vão ao quadro 5, e o Anexo F só identifica esta isenção nas linhas do quadro 4.1: confirma com a AT antes de contar com ela',lei:'EBF art. 46.º-A',
       pede:'nrau3536',celebradoAte:'1990-12-31',datasPelaCelebracao:true,finalidade:['hp','hnp'],
       texto:'Contrato de habitação celebrado antes do Regime do Arrendamento Urbano (o RAU, de 1990) e que ficou sujeito aos artigos 35.º ou 36.º do NRAU — o inquilino com rendimentos baixos, ou com 65 ou mais anos ou deficiência de 60 % ou mais: as rendas ficam isentas de IRS enquanto o contrato durar.'},
-    {id:'al',nome:'Ex-alojamento local passado a arrendamento',curto:'ex-alojamento local',quadro:'6F',codigo:'',semCodigo:true,lei:'EBF art. 74.º-A',
+    {id:'al',nome:'Ex-alojamento local passado a arrendamento',curto:'ex-alojamento local',quadro:'6F',codigo:'',semCodigo:true,subTexto:'num imóvel que arrendas e subarrendas as rendas vão ao quadro 5, e o Anexo F só identifica esta isenção nas linhas do quadro 4.1: confirma com a AT antes de contar com ela',lei:'EBF art. 74.º-A',
       pede:'alRegistado2022',desde:'2023-01-01',celebradoAte:'2024-12-31',ateAno:2029,finalidade:['hp'],
       texto:'Imóvel que estava em alojamento local registado e afeto a esse fim a 31 de dezembro de 2022 e passou a arrendamento para habitação permanente, com o contrato celebrado e inscrito no Portal das Finanças entre 1 de janeiro de 2023 e 31 de dezembro de 2024: as rendas ficam isentas de IRS até às de 2029.'}],
   colunas:['conservacao','condominio','imi','selo','taxas','outros'],
@@ -251,7 +281,7 @@ registarAnoIrs({
   quadros:{semReducao:'4.1',comReducao:'4.2',datas:'4.2A',dhd:'4.3',mudanca100km:'4.4',sublocacao:'5',anosAnteriores:'8',englobamento:'6G',aimi:'9',cessados:'10',
     /* 9: as linhas dos prédios do quadro 9 (campos 9001 a 9020 do impresso do
        Anexo F, lidos pelo voto da lei do D71) */
-    campos:{'4.1':4001,'4.2':4501,'4.3':4901,'9':9001}},
+    campos:{'4.1':4001,'4.2':4501,'4.3':4901,'5':5001,'9':9001}},
   prazos:{comunicacaoDuracao:'2027-02-15'},
   /* As taxas gerais do CIRS art. 68.º dos rendimentos de 2026, na redação do
      Decreto-Lei 212/2026, de 4 de novembro (no uso da autorização da Lei
@@ -272,7 +302,7 @@ registarAnoIrs({
     'O inquilino com contabilidade organizada passa a reter 10 %, e não 25 %, nessas rendas. A retenção é um adiantamento do imposto: o que se reteve a mais acerta-se na declaração.',
     'Regime Simplificado de Arrendamento Acessível (RSAA), desde 1 de setembro de 2026: rendas isentas de IRS em contratos de habitação até ao limite por tipologia e concelho da Portaria 454/2026/1, de 13 de outubro, com pelo menos três anos, submetidos ao IHRU até 15 de janeiro do ano seguinte. Os mesmos limites contam, desde setembro, para a renda acima de 150 % que faz perder a redução pela duração.',
     'O Programa de Apoio ao Arrendamento acabou a 1 de setembro de 2026; os contratos que já estavam nele mantêm a isenção.',
-    'O Anexo F destes rendimentos ainda não foi aprovado e deve trazer um campo para a taxa de 10 % e outro para o RSAA. Até a portaria sair, esta versão é provisória — e esta página di-lo.'],
+    'O Anexo F em vigor (o de 2025, mantido pela Portaria 104/2026/1) serve estes rendimentos, mas não tem onde assinalar a taxa de 10 % nem o RSAA. Até a portaria do próximo ano dizer como, esta versão é provisória — e esta página di-lo.'],
   passos:[
     {titulo:'Antes de abrir o Portal',
       texto:'Confirma nesta página que não falta nada: cada contrato com o número que a AT lhe deu, cada imóvel com o código da freguesia, o tipo e o artigo, cada inquilino com NIF ou país. O que falta está em «A tratar antes de entregar», e cada ponto abre o sítio onde se trata.'},

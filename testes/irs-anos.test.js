@@ -352,7 +352,7 @@ describe('a página Declaração', () => {
     comRendas(2026);
     const html = app.vFisco();
     assert.doesNotMatch(html, /Versão provisória|O que mudou em/);
-    assert.match(html, /<span class="badge grey fis-num">\d+<\/span><p>Ainda não há Anexo F aprovado para os rendimentos de 2026/);
+    assert.match(html, /<span class="badge grey fis-num">\d+<\/span><p>O Anexo F em vigor, o da Portaria 72-B\/2025\/1, serve também os rendimentos de 2026/);
     assert.match(html, /taxa 10 % · renda moderada/);
   });
 

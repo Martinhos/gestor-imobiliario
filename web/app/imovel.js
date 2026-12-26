@@ -496,6 +496,8 @@ function imvGravarFormulario(id){
   const sub=pForm.subarrendamento||{};if(sub.parte!=='parte')sub.rendaParte=0;
   (pForm.rooms||[]).forEach(r=>{const v=imvParteDoQuarto(r.parte);r.parte=typeof v==='number'?v:null});
   delete pForm.parteArrendada;
+  /* ligado e desligado antes de guardar: a casa que não tinha o campo continua sem ele */
+  if(pForm.anterior1951===false&&(prop(pForm.id)||{}).anterior1951===undefined)delete pForm.anterior1951;
   /* a pergunta pelas prestações desde o início (creditos.js) cria movimentos numa hipoteca:
      corre com os Créditos e os Movimentos ligados nesta conta; o planeado da prestação só
      com os Planeados */
@@ -873,7 +875,7 @@ function imvRegistais(p,vRep){
     p.freguesia||p.parish,p.freguesiaCodigo?'freguesia n.º '+p.freguesiaCodigo:'',p.concelho,p.distrito,
     p.tipoPredio==='U'?'urbano':p.tipoPredio==='R'?'rústico':'',p.tipologia,
     p.fraction?'fração '+p.fraction:'',p.floor,p.registry?'descrição predial n.º '+p.registry:'',p.matrix?'artigo '+p.matrix:'',
-    p.matrizConfirmada?'confirmados na caderneta a '+dPT(p.matrizConfirmada):'',
+    p.matrizConfirmada?'confirmados na caderneta a '+dPT(p.matrizConfirmada):'',imvAnterior1951(p)?'prédio anterior a 1951':'',
     p.afetacao?'afetação: '+imvAfetacaoNome(p.afetacao):'',p.energyClass?'classe '+p.energyClass:'',
     p.energyValid?'certificado válido até '+dPT(p.energyValid):''].filter(Boolean).map(esc).join(' · ');
   const sub=p.subarrendamento||{};
@@ -1121,17 +1123,18 @@ function fixasSect(){
         `:''}O condomínio no dia 1 de cada mês; o seguro uma vez por ano, no fim do mês escolhido.</div></div>`;
 }
 /* A regra do fundo comum de reserva por baixo do condomínio (N044): a quota
-   cobrada traz o fundo lá dentro (pelo menos 10 %), e a AT só aceita o fundo
+   cobrada traz o fundo lá dentro (pelo menos 10 % da parte do dono nas outras
+   despesas do condomínio, DL 268/94, art. 4.º n.º 2), e a AT só aceita o fundo
    no ano em que o condomínio o gasta numa obra. O texto da regra é o do mapa
    das categorias (dados.js:IRS_MAPA_NOTAS, o do planeado «Condomínio › Quota
-   mensal» que o campo cria): a ficha, as Definições e a despesa dizem o mesmo.
+   mensal» que o campo cria), e a frase daqui diz o que escrever no campo: a
+   ficha, as Definições e a despesa dizem o mesmo.
    Recebe: v — o condomínio (número ou o texto do campo).
    Devolve: a frase (texto, por escapar); '' sem condomínio. */
 function imvFraseCondominio(v){
   const n=typeof v==='number'?v:num(v);
   if(!(n>0))return '';
-  const regra=IRS_MAPA_NOTAS['Condomínio / Quota mensal']||'Se a quota inclui o fundo comum de reserva (pelo menos 10 %), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra.';
-  return regra+' Nesse caso, escreve aqui a quota sem o fundo.';
+  return IRS_MAPA_NOTAS['Condomínio / Quota mensal']+' Aqui, escreve a quota sem essa parte.';
 }
 /* O campo do condomínio mudou: mostra (ou esconde) a regra do fundo de reserva.
    Recebe: v — o texto do campo.
@@ -1756,12 +1759,36 @@ function imvAnexoFSect(p){
    (o que já tem valor fica à vista).
    Devolve: nada — repinta o formulário. */
 function imvTipoPredioMudou(){collectProp();repaintProp()}
+/* A licença escrita diz que não é exigível («Não exigível», «Não é
+   exigível»)? Era assim que se dizia, antes da seleção, que o prédio é
+   anterior a 1951 (KAN-348), e continua a valer.
+   Recebe: licenca — o texto da licença de utilização.
+   Devolve: true ou false. */
+function imvLicencaNaoExigivel(licenca){
+  return /^\s*n[ãa]o\s+(?:é\s+)?exig[íi]vel\b/i.test(String(licenca||''));
+}
+/* O prédio é anterior a 1951 (ao RGEU, de 7 de agosto de 1951)? Pela seleção
+   da ficha, ou pelo texto antigo na licença (imvLicencaNaoExigivel). O que o
+   contrato em PDF faz com isso decide-o o contrato-pdf.js:ctPdfLicencaNaoExigivel:
+   uma licença a sério ganha.
+   Recebe: p — o imóvel (o do formulário ou o da base).
+   Devolve: true ou false. */
+function imvAnterior1951(p){return !!p&&(p.anterior1951===true||imvLicencaNaoExigivel(p.licence))}
+/* A seleção do prédio anterior a 1951 mudou. Desligada, um «Não exigível»
+   escrito na licença sai do campo, à vista: diz o mesmo que ela, e deixado lá
+   voltava a ligá-la. Uma licença a sério nunca se toca.
+   Devolve: nada — mexe no campo da licença e lê o formulário. */
+function imvAnterior1951Mudou(){
+  const l=document.getElementById('p_licence');
+  if(l&&!chk('p_anterior1951')&&imvLicencaNaoExigivel(l.value))l.value='';
+  collectProp();
+}
 /* Os campos da dobra «Dados registais»: os do contrato em PDF (a freguesia,
    o concelho e o distrito por extenso, a tipologia, o andar, a descrição
-   predial, a rua, a porta, o código postal, a localidade, a licença e o
-   certificado energético), o VPT, a afetação e os benefícios do quadro 6
+   predial, a rua, a porta, o código postal, a localidade, a licença, a
+   seleção do prédio anterior a 1951 e o certificado energético), o VPT, a afetação e os benefícios do quadro 6
    (imvBeneficiosHtml). O que é só de Portugal (a freguesia, o concelho, o
-   distrito, o VPT, a afetação) sai num imóvel lá fora, o que é de um
+   distrito, o VPT, a afetação, o prédio anterior a 1951) sai num imóvel lá fora, o que é de um
    urbano (a tipologia, o andar, o certificado energético) num rústico, e a
    afetação num subarrendado — menos o que já tem valor (N058).
    Recebe: p — o imóvel do formulário.
@@ -1788,6 +1815,8 @@ function imvRegistaisCampos(p){
       <div class="row">
         <label>Localidade<input id="p_locality" value="${esc(p.locality||'')}" placeholder="Opcional"></label>
         <label>Licença de utilização (opcional)<input id="p_licence" value="${esc(p.licence)}" placeholder="Ex: Alvará n.º 26/2013"></label></div>
+      ${pt||imvAnterior1951(p)?`<label class="check"><input type="checkbox" role="switch" id="p_anterior1951"${imvAnterior1951(p)?' checked':''} data-change="imvAnterior1951Mudou()" aria-describedby="p_anterior1951_dica"> O prédio é anterior a 1951</label>
+      <div class="hint u-mt-n4px" id="p_anterior1951_dica">Liga se foi construído antes de 7 de agosto de 1951: para habitação, a lei não exige a licença, e o contrato em PDF diz isso por ti. Junta-lhe um documento autêntico, como uma certidão, com a data da construção. Se escreveres a licença, é ela que vai no contrato.</div>`:''}
       ${!rus||tem(p.energyCert)||tem(p.energyClass)||tem(p.energyValid)?`<div class="row3">
         <label>Certificado energético (opcional)<input id="p_energyCert" value="${esc(p.energyCert)}" placeholder="Ex: SCE395442330"></label>
         <label>Classe (opcional)<input id="p_energyClass" value="${esc(p.energyClass)}" placeholder="Ex: D"></label>
@@ -1874,6 +1903,8 @@ function collectProp(){
   if(has('p_reabCertificado'))R.certificado=chk('p_reabCertificado');
   p.reabilitacao=R;
   if(has('p_lojaHistoria'))p.lojaComHistoria=chk('p_lojaHistoria');
+  /* o prédio anterior a 1951 (KAN-348): desligado, só se escreve em quem já o tinha */
+  if(has('p_anterior1951')){if(chk('p_anterior1951'))p.anterior1951=true;else if(p.anterior1951!==undefined)p.anterior1951=false}
   /* «Confirmei na caderneta» (D135): marcado, o dia em que se confirmou (o de antes, ou hoje) */
   if(has('p_matrizConfirmada'))p.matrizConfirmada=chk('p_matrizConfirmada')?(p.matrizConfirmada||today()):'';
   if(document.getElementById('p_notes'))p.notes=richVal('p_notes');
@@ -3439,8 +3470,8 @@ function imvFraseSaida(p){
   const anos=servicoLigado('fisco')?imvAnosPorEntregar().filter(a=>(db.transactions||[]).some(t=>t.propertyId===p.id&&String(t.date||'').startsWith(String(a)))):[];
   const exportar=anos.length?`<div class="imv-botoes u-mt-12px">${anos.map(a=>
     `<button type="button" class="btn" data-toca="nada" data-click="imvExportarAno('pdf',${a})">PDF de ${a}</button><button type="button" class="btn" data-toca="nada" data-click="imvExportarAno('csv',${a})">Folha de cálculo de ${a}</button>`).join('')}</div>`:'';
-  return `Sais da compropriedade de ${nome}: as tuas permissões são retiradas e ele sai da tua lista.${quota?' '+quota:''} As quotas de antes ficam guardadas até ontem: o IRS dos outros conta com elas nos dias em que eras dono, e os saldos passam a contar com as novas, também nos movimentos já registados. `
-    +`O imóvel deixa de entrar na tua Declaração do IRS, também nos anos em que foste dono${anos.length?': antes de saíres, guarda o PDF ou a folha de cálculo '+listaE(anos.map(a=>'de '+a)):''}. O que registaste fica. Não se desfaz: para voltares, ${dono||'quem o criou'} tem de voltar a partilhá-lo contigo.${exportar}`;
+  return `Sais de ${nome} na app: as tuas permissões são retiradas e ele sai da tua lista.${quota?' '+quota:''} As quotas de antes ficam guardadas até ontem: a Declaração do IRS de quem fica, na app, conta com elas até esse dia, e os saldos passam a contar com as novas, também nos movimentos já registados. `
+    +`O imóvel deixa de entrar na tua Declaração do IRS na app, também nos anos de antes${anos.length?': antes de saíres, guarda o PDF ou a folha de cálculo '+listaE(anos.map(a=>'de '+a)):''}. O que registaste fica. Não se desfaz: para voltares, ${dono||'quem o criou'} tem de voltar a partilhá-lo contigo.${exportar}`;
 }
 /* Sair de um imóvel que não criei — o «Apagar imóvel» do ⋯ da ficha, do
    formulário e do toque longo de quem não o criou (delProp encaminha para

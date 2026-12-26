@@ -223,6 +223,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-14 · A porta do dev não diz a quem não entrou que ali há um ambiente de testes (KAN-372)
 - 2026-12-14 · O back office num host só dele (KAN-467)
 - 2026-12-14 · O perfil segue o gesto, não a partilha (KAN-463)
+- 2026-12-15 · A ligação do /test é um código cifrado (KAN-376)
 - 2026-12-16 · A matriz de autorização (KAN-491)
 - 2026-12-16 · Cada cargo entra só no back office do seu ambiente (KAN-509)
 - 2026-12-16 · O aceite de um ticket de segurança de produção chega ao dev (KAN-506)
@@ -249,6 +250,31 @@ confere que cada uma aponta para código que existe.
 - 2026-12-17 · Os avisos no telemóvel vão pelo Firebase, só com o sim (KAN-527)
 - 2026-12-17 · As notificações dizem o estado verdadeiro e o porquê de uma falha (KAN-527-13)
 - 2026-12-17 · O cartão do kanban abre na janela de um ticket da pílula (KAN-541)
+- 2026-12-18 · O pedido concluído leva o cartão a Staging (KAN-548, KAN-549)
+- 2026-12-18 · Os Objetivos mandam o cabeçalho do back office (KAN-552, KAN-554)
+- 2026-12-18 · Os dois back offices dizem onde se está (KAN-553)
+- 2026-12-18 · Os objetivos são de cada pessoa, numa base da equipa (KAN-555)
+- 2026-12-18 · As etiquetas dos objetivos filtram a lista (KAN-556)
+- 2026-12-19 · As etiquetas dos objetivos vivem no objetivo aberto, e a lista tem o funil da app (KAN-556)
+- 2026-12-19 · O aviso do ResizeObserver não é um erro (KAN-558)
+- 2026-12-19 · Um planeado confirma-se antes do dia previsto (KAN-557)
+- 2026-12-19 · Os guias do IRS das rendas e a lei de hoje (KAN-354, 360, 428, 421, 433, 430, 353, 352, 351, 350, 361)
+- 2026-12-19 · O IMI das boas-vindas pela nota do dono (KAN-346)
+- 2026-12-19 · Os prazos dos contratos e a lei (KAN-460, 443, 349, 418, 441, 442, 365)
+- 2026-12-19 · Privacidade, Termos e retenção: o servidor exige os Termos, e a versão sobe (KAN-458, 438, 439, 437, 434, 363, 364, 340, 435, 436, 338)
+- 2026-12-19 · Os outros guias e a lei de hoje (KAN-444, 440, 427, 343, 429, 432, 358, 359, 446, 426, 419, 354)
+- 2026-12-19 · A Declaração do IRS e a lei de hoje (KAN-461, 445, 339, 342, 366, 423, 424, 425, 431, 356, 357)
+- 2026-12-19 · A partilha não diz quem é dono (KAN-422)
+- 2026-12-19 · Os modelos do contrato em PDF (KAN-459, 347, 348, 345)
+- 2026-12-20 · A recusa do registo do service worker não é um erro (KAN-562)
+- 2026-12-25 · O que se apagou não volta de um aparelho parado (KAN-568)
+- 2026-12-25 · O gráfico da Operação segue os valores (KAN-563)
+- 2026-12-25 · O «Voltar à app» do back office abre a app instalada (KAN-564)
+- 2026-12-25 · Uma seleção para o prédio anterior a 1951 (KAN-348)
+- 2026-12-25 · As explicações das categorias passam para um «?» (KAN-345)
+- 2026-12-25 · A foto de perfil só se mostra com partilha aceite (KAN-565)
+- 2026-12-25 · O Confirmar da ficha de um planeado confirma logo (KAN-557)
+- 2026-12-25 · A versão nova dos Termos avisa-se também por email (KAN-364)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -6357,6 +6383,29 @@ partilha, o convite de um grupo, as notificações) e a Política de privacidade
 também; a versão dos termos não sobe, porque a mudança só tira dados a quem os
 via.
 
+## 2026-12-15 · A ligação do /test é um código cifrado (KAN-376)
+Depois de a ligação passar a abrir uma vez, o Martinho reabriu o KAN-376 com a
+ligação que o /test lhe deu: via-se o id e o nome dele no Discord (q= e n=),
+a validade, as bandeiras, o acaso e a assinatura. A escolha dele: «Quero-a
+curta, sem o meu nome».
+
+A ligação passou a ser /t/entrar?c=<código>: os campos (a validade, as três
+bandeiras, o id, o email e o nome do dev) cifrados e autenticados com AES-GCM,
+numa chave feita da TESTE_CHAVE só para isto (teste.js:cifrarLigacao). A cifra
+autenticada faz o papel da assinatura: um byte mexido, ou outra chave, e o
+código não decifra (teste.js:decifrarLigacao). O IV ao acaso faz de cada
+ligação uma só, no lugar do &a=, e a marca de uso único é o hash do código;
+só se aceita a escrita canónica do base64url, porque o último carácter tem
+bits que o descodificador ignora e duas escritas dos mesmos bytes passavam
+duas vezes. A ligação do Martinho passa de 197 para 145 caracteres; a pior
+(email de 254, nome de 64) fica nos 652, folgada para uma mensagem do Discord.
+
+Os campos continuam a viajar na ligação, e não num estado guardado por quem a
+emite, porque o /test da produção emite ligações para o dev sem os dois
+ambientes falarem um com o outro. Por isso, até o promove levar isto à
+produção, o dev continua a aceitar o formato assinado que ela emite
+(teste.js:lerLigacao), também de uso único; esse ramo sai depois do promove.
+
 ## 2026-12-16 · A matriz de autorização (KAN-491)
 Nenhum teste provava, para todas as rotas, que a conta B não lê nem mexe nos
 objetos da conta A, nem que um colaborador só faz o que o cargo dele deixa: os
@@ -6844,3 +6893,468 @@ que a pílula mudar, o cartão muda.
 Porque não a outra via (o mesmo HTML e as mesmas classes no kanban): é a que a
 primeira volta tentou, e ficou «parecida». Duas cópias desencontram-se na
 primeira mudança de uma delas.
+
+## 2026-12-18 · O pedido concluído leva o cartão a Staging (KAN-548, KAN-549)
+O Martinho criou e concluiu dois pedidos de teste no dev («Teste 4» e
+«Vsjsbd»). Os cartões foram para Human Tests, como a regra mandava desde o
+KAN-137/138 (2026-11-16: «concluído, Human Tests»). Ele comentou nos dois:
+«Este pedido já foi fechado pelo dev. Devia ter passado para staging». O
+comentário, num cartão em Human Tests, devolveu-os a A fazer, e ficaram na
+fila com o pedido fechado.
+
+Concluir um pedido é enviar a resposta à pessoa, e quem a envia já viu o que
+se fez. Por isso, fechar é a aceitação, e o cartão vai no próximo promove.
+A resposta proposta continua a levar o cartão a Human Tests, para se testar
+antes de a enviar (worker/src/lib/kanban.js:colunaDaOrigem). O resto fica
+como estava:
+- a sincronização só move quando o estado muda;
+- um cartão em Adiado ou em Produção não sai de lá (um pedido da produção
+  fecha depois do promove, com o cartão já em Produção);
+- um pedido que chega já concluído nasce em Produção;
+- reabrir o pedido leva o cartão de Staging a A fazer.
+
+Os tickets de segurança da produção (KAN-506) continuam a ir para Human
+Tests quando se concluem: o Martinho falou só dos pedidos.
+
+## 2026-12-18 · Os Objetivos mandam o cabeçalho do back office (KAN-552, KAN-554)
+Adicionar um objetivo ou marcar um passo dava 403 «Este pedido não veio do
+back office.», no dev e na produção. O `objApi` dos objetivos
+(worker/src/equipa-objetivos.js:GUIAO_OBJETIVOS) nasceu a 2026-12-11
+(KAN-498). A guarda do cabeçalho (worker/src/equipa.js:escritaSemCliente,
+KAN-447) chegou três dias depois e pôs o cabeçalho no `pedir` e na pílula,
+mas o objApi não tinha como o usar: a recusa dos objetivos traz o campo. O
+teste que procurava fetch soltos tinha uma lista fixa de ficheiros, e o fetch
+de exemplo do teste dos objetivos ignorava os cabeçalhos. Assim, nada ficou
+vermelho, e o promove de 2026-12-17 levou o defeito para produção.
+
+O objApi passa a levar o cabeçalho em todos os pedidos. O
+testes/equipa-origem.test.js lê agora todos os guiões `/equipa/*.js` que o
+worker/src/paginas-recursos.js:recursoDePagina serve, e cada fetch tem de
+estar num cliente que leva o cabeçalho. O fetch de exemplo do
+testes/objetivos-cliente.test.js recusa, como o servidor, uma escrita sem ele.
+
+## 2026-12-18 · Os dois back offices dizem onde se está (KAN-553)
+O Martinho perguntou se fazia sentido ter duas aplicações de back office:
+«só 1 backoffice com as permissões devidas. Ter tags de dev e de prod». Juntar
+os dois desfazia o que o KAN-509/511/512 decidiu: uma base por ambiente, as
+sessões e as chaves de acesso presas ao host, e os cargos de cada ambiente.
+Ele escolheu ficar com os dois e juntar só a experiência: o selo do ambiente
+bem visível na marca, em todos os ecrãs, e uma ligação para o outro back
+office para quem tem cargos nos dois (lib/papeis.js:outroBackOffice). Juntar
+as bases, as sessões ou as chaves fica de fora. Os objetivos, que ele quer
+iguais nos dois, passam a viver numa base só deles (KAN-555).
+
+## 2026-12-18 · Os objetivos são de cada pessoa, numa base da equipa (KAN-555)
+O Martinho: «Os objetivos no backoffice devem ser por membro, e não por
+ambiente. Os meus objetivos devem aparecer no dev e em prod.» Até aqui cada
+objetivo vivia na base do ambiente onde nasceu (KAN-498). Ele escolheu uma
+base D1 nova, só da equipa (gestor-imobiliario-equipa), ligada aos dois
+workers como EQUIPA_DB, em vez de os guardar na base de produção e de o dev
+lhes chegar por uma ponte: o dev não ganha acesso aos dados das pessoas, e
+funciona já, sem esperar por um promove. Escolheu também copiar os
+objetivos que já existiam (scripts/objetivos.mjs juntar); as tabelas
+antigas ficam nas bases dos ambientes, sem uso, como cópia.
+
+A base nasceu à mão (wrangler d1 create, a 2026-12-18) e o terraform
+adota-a por um bloco import, com prevent_destroy e o ignore_changes nos
+atributos que só valem ao criar (primary_location_hint, jurisdiction), para
+o import nunca virar uma substituição. O julgamento do plano
+(scripts/entrega.js:analisarPlano) aceita um import e continua a recusar um
+destroy ou um replace, com ou sem import. O id não vem do terraform: o
+deploy acha a base pelo nome (scripts/entrega.js:idDaBase), porque o dev
+precisa dela antes de o terraform da produção a adotar; na produção, se o
+output do terraform já existir e disser outro id, o deploy pára.
+
+As migrações dela vivem em migrations-equipa/ e só acrescentam: o deploy do
+dev aplica-as à base que a produção usa, antes de o código chegar à
+produção. O testes/objetivos-partilhados.test.js falha com um DROP, um
+RENAME, um ALTER que não seja ADD COLUMN ou uma coluna NOT NULL sem valor
+de omissão. O nome do autor de cada passo passou a uma coluna (autor_nome),
+porque a base da equipa não tem audit_log; o rasto das escritas continua no
+audit_log do ambiente onde se fizeram.
+
+## 2026-12-18 · As etiquetas dos objetivos filtram a lista (KAN-556)
+O Martinho: «Devo poder adicionar etiquetas aos objetivos». Escolheu que
+apareçam na lista e no objetivo aberto, que tocar numa filtre a lista e
+que, ao escrever, se sugiram as que já se usaram.
+
+As etiquetas de um objetivo são uma lista JSON numa coluna do próprio
+objetivo (migrations-equipa/0002), e não uma tabela à parte como as do
+kanban: lê-se com o objetivo, na mesma consulta, e escreve-se num só
+UPDATE. As regras são as do kanban, mas o campo é dos objetivos: o guião do
+kanban não é servido em produção. As sugestões são as etiquetas dos
+objetivos que a pessoa vê, pela regra «cada um vê os seus»: um dev não vê
+as etiquetas dos objetivos dos outros, o master vê as de todos. O rasto diz
+campos=etiquetas, nunca quais.
+
+## 2026-12-19 · As etiquetas dos objetivos vivem no objetivo aberto, e a lista tem o funil da app (KAN-556)
+O Martinho, a testar a primeira volta: «deveria poder adicionar etiquetas (e
+listar já criadas) na vista do objetivo e não na edição», e «deve haver o
+símbolo de filtro que permite filtrar por etiquetas e procurar por nome, nomes
+do subobjetivos, texto», com ordenar «por nome, data de criação, percentagem
+completo e outro que achares que faz sentido», o funil «como na app».
+
+As etiquetas saíram dos dois formulários, o de criar e o de editar: um sítio
+só, e o objetivo novo abre logo onde se adicionam. Cada uma grava sem Guardar.
+O selo do objetivo aberto filtra e o × ao lado remove: dois botões, para um
+toque no nome não apagar nada.
+
+Várias etiquetas no filtro somam (qualquer uma), como os filtros de lista da
+app; «todas» deixava quase sempre a lista vazia com poucos objetivos. A
+quarta ordem é a Data-alvo, que era a ordem da lista e continua a primeira: a
+«última mudança» ficou de fora porque um passo marcado como feito mudava a
+ordem sem a pessoa perceber porquê. A barra «Só os objetivos com a etiqueta…»
+deu lugar à fila da app (as escolhidas com o ×, o Limpar e o «N de M»).
+
+A pesquisa corre no servidor, na leitura da lista (?q=), e não no browser: as
+notas dos passos chegam a 8000 caracteres e um objetivo a 300 passos, e a
+lista relê-se a cada volta. A lista continua em duas consultas, e a pesquisa
+só procura no que a lista mostra.
+
+## 2026-12-19 · O aviso do ResizeObserver não é um erro (KAN-558)
+O dev tinha um ticket «ResizeObserver loop completed with undelivered
+notifications.», de um Chrome a sério. É o aviso que o Chrome lança ao
+window.onerror quando o callback de um ResizeObserver muda o tamanho de outro
+observado no mesmo fotograma (o nosso: as
+abas da navegação): a entrega passa para o fotograma seguinte e nada se perde,
+e ninguém o vê. Fecha-se no servidor, ao lado dos robôs
+(rotas/relatos.js:ruidoDoBrowser): a mensagem inteira, do princípio, e só os
+dois textos do Chrome («… completed with undelivered notifications» e o antigo
+«… limit exceeded»), para um erro nosso que fale de um ResizeObserver
+continuar a chegar. No servidor pela mesma razão dos robôs: apanha as cópias
+antigas da app que ainda estejam abertas.
+
+## 2026-12-19 · Um planeado confirma-se antes do dia previsto (KAN-557)
+O Martinho, num ticket de QA: «Deveria poder confirmar um planeado antes do
+dia suposto». Das três opções (o rodapé da ficha, o menu ⋯, o rodapé e a
+lista) escolheu o rodapé: na ficha de um planeado, o rodapé diz «Confirmar»
+sempre que posso confirmar (planeados.js:recConfirmavel), também antes do
+dia, e o «Editar» vai para o menu ⋯. O movimento fica com a data de hoje,
+que se edita no «Rever» e nunca passa de hoje (movimento.js:txDataDepoisDeHoje,
+que vale para todo o modo confirmar); o mês a que respeita é o previsto; e o
+planeado passa à ocorrência a seguir ao dia previsto, e não a seguir a hoje:
+a renda de fevereiro confirmada a 20 de janeiro deixa a de março agendada
+(planeados.js:recPassarUma já contava a partir do next).
+
+O «devido» não muda: a Agenda, o número da barra, o «Pede atenção», a ficha
+do imóvel e os atrasos continuam a contar só os de hoje ou antes
+(planeados.js:recPorConfirmar), e «posso confirmar já» é outra pergunta
+(planeados.js:recPodeConfirmarJa). A ficha ganha uma linha antes do dia,
+porque o Estado diz «Em dia» e o rodapé diz «Confirmar»: sem ela não se sabia
+que data o movimento leva nem para onde o planeado passa.
+
+A renda de janeiro do ano seguinte confirmada em dezembro entrou até hoje,
+no ano de hoje: fica com a data de dezembro e conta no IRS desse ano, com o
+mês de janeiro no periodo (D22), e já não pergunta o dia em que entrou
+(planeados.js:recPedeODia). A de janeiro confirmada em janeiro antes do dia
+continua a perguntar, porque pode ter entrado em dezembro (N146).
+
+## 2026-12-19 · Os guias do IRS das rendas e a lei de hoje (KAN-354, 360, 428, 421, 433, 430, 353, 352, 351, 350, 361)
+- **O fim dos 10 % diz-se aprovado e por publicar, com a data em que se viu o DR** (KAN-354, KAN-360, 2026-12-19): o
+  Parlamento aprovou-o a 20 de novembro de 2026 no Orçamento do Estado para 2027; a 19 de dezembro de 2026 o Diário da
+  República ainda não o tinha. Os guias dizem «aprovou», com a fonte das votações (`vot20`), e «a 19 de dezembro de 2026,
+  a lei ainda não estava publicada», e não «proposta». Cada frase leva a sua data; o `revisto` dos guias não muda. O
+  texto aprovado não diz que a mudança conta para as rendas de 2026, e os guias dizem-no assim, sem prever. O teste do
+  S-2 que proibia «aprovou» passou a proibir «proposta do Orçamento» (a proposta do verificador S-2 do KAN-197).
+- **O RSAA de um contrato de antes de 1 de setembro de 2026 fica por confirmar** (KAN-428): o simulador dizia «Não se
+  aplica»; a lei põe o RSAA a produzir efeitos nesse dia (DL 97/2026, art. 18.º n.º 1 c)) e conta a isenção desde a
+  celebração (anexo III, art. 6.º n.os 3 e 4), sem dizer se um contrato anterior pode entrar. Fica «Por confirmar», com o
+  IHRU ou a AT, como na pergunta do guia da renda moderada; a conta não dá a isenção.
+- **O simulador conta as rendas recebidas no ano, e não os meses do contrato** (KAN-421, a D22): o campo é «Rendas
+  recebidas em 2026, em meses», até 24. Um contrato que começa em 2027 aceita as rendas adiantadas recebidas em 2026
+  (Código Civil, arts. 1075.º n.º 2 e 1076.º n.º 1), com a taxa do período inicial; sem elas, pede-as no campo dos meses.
+  A caução fica de fora da conta, e o guia diz que, para a AT, é renda do ano em que se recebe (OC 20256, ponto 4).
+- **As dívidas que fazem perder um benefício contam no momento do EBF, art. 14.º, n.º 7** (KAN-433): os impostos do fim
+  do ano que continuam por pagar no fim do prazo da audição da liquidação do IRS; a Segurança Social, na consulta. Pagar
+  a tempo guarda o benefício.
+- **O guia dos quartos tem o RSAA do quarto, as taxas dos contratos longos, o limite dos 10 % de 2026 e a hospedagem**
+  (KAN-430, 353, 352, 351): um quarto de residência temporária que cumpra o RSAA não paga IRS nem selo (o selo pelo CIS
+  art. 7.º n.º 1 y), lido como RSAA pelo DL 97/2026 art. 14.º a)), dito «se cumprir», porque o envio ao IHRU pode vir
+  depois do selo; o alojamento local em quartos também é a hospedagem (DL 128/2014, art. 3.º n.º 4).
+- **As deduções à coleta que passam o imposto podem mudar a diferença entre englobar e não englobar** (KAN-350): só as
+  retenções e os pagamentos por conta se devolvem (CIRS art. 78.º n.º 3). O simulador diz «pode mudar», sem o sentido:
+  depende de as deduções abaterem ou não o imposto das taxas especiais, que a fonte não decide.
+- **O código da freguesia pode ter letras, sem data** (KAN-361, D136): a união 0302FE já as tinha antes da reposição de
+  2025.
+
+## 2026-12-19 · O IMI das boas-vindas pela nota do dono (KAN-346)
+O KAN-231 passou os Planeados e a apresentação do Dinheiro para a nota do dono,
+e as boas-vindas ficaram com a regra por imóvel (maio e novembro, metade cada).
+Agora as três imagens (o «Novo imóvel», os Planeados e os Parabéns) contam pelas
+mesmas funções que a apresentação do Dinheiro.
+
+## 2026-12-19 · Os prazos dos contratos e a lei (KAN-460, 443, 349, 418, 441, 442, 365)
+- **2026-12-19 · Cinco anos do não habitacional (KAN-460).** A contagem é a do 1097.º n.º 3 (a renovação que
+  começaria antes dos cinco anos). Os contratos de antes de 13/02/2019 seguem `CT_LEI_13_2019` (sem os cinco anos). Os
+  de cinco anos exatos ficam com a oposição (INCERTO).
+- **2026-12-19 · Renova-se? num sítio só (KAN-443, KAN-349, KAN-459).** Ficou em `prazos.js:pzRenovaSe` porque
+  prazos.js é base e contrato.js é um serviço. A habitação não permanente celebrada antes de 13/02/2019 fica
+  renovável, com a oposição: é um INCERTO, com as duas leituras no relatório da folha 2.1 (decidido pelo condutor). O
+  DHD fica como estava (renovável).
+- **2026-12-19 · Última atualização da renda (KAN-418).** É um campo opcional e a app não o atualiza sozinha. Em
+  branco, conta do início, como antes.
+- **2026-12-19 · Caução (KAN-442).** É um aviso e não bloqueia a gravação, porque a lei não diz o que a app faz a um
+  contrato já assinado. Só vale desde 2023-01-01 (Lei n.º 24-D/2022).
+- **2026-12-19 · Correções do verificador.** A hnp de 2006 a 2012 não se renova; as frases da hnp ficam condicionais
+  ao motivo escrito; o 1056.º depois do termo; «salvo cláusula» nos cinco anos e na última atualização; as antecipadas
+  sem o 1075.º. O nh de antes de 2019 (CT_LEI_13_2019) fica para o Martinho rever, com a jurisprudência no relatório
+  da folha 2.1.
+
+## 2026-12-19 · Privacidade, Termos e retenção: o servidor exige os Termos, e a versão sobe (KAN-458, 438, 439, 437, 434, 363, 364, 340, 435, 436, 338)
+- O Discord recebe só o número do pedido ou do erro e a ligação ao back
+  office: sem texto, nome, email, conta nem IP, nos avisos (notify.js) e nas
+  respostas do bot (discord.js: /pedido, /pedidos, /erros e os botões). A
+  Política não muda; a frase da Ajuda diz o que vai (decisão do Martinho,
+  2026-12-19, KAN-458).
+- Os tickets de segurança apagam-se 90 dias depois da última tentativa, com
+  as mensagens e as contas ligadas, de hora a hora (limites.js:podarSeguranca,
+  KAN-438), decididos ou não.
+- Apagar a conta leva os pedidos de ajuda, as respostas e os tickets de
+  segurança da conta; os erros ficam, passados para a conta SISTEMA, e a
+  pessoa sai do ticket_users. As contas de teste do dev ficam com os pedidos;
+  os qa_tickets e o audit_log não mudam (acesso.js:apagarPedidosDaConta,
+  KAN-439).
+- As cópias de segurança: a Política diz 14 dias e 12 meses, e a mensal
+  passa a contar meses do calendário (salvaguarda.js:aPodar, KAN-437).
+- O ecrã dos termos tem «Guardar uma cópia» e «O que muda»
+  (ajuda.js:copiaNosTermos, legal.js:MUDA; KAN-434, KAN-338).
+- A cópia não leva fotos nem documentos: descarregam-se um a um, e a
+  Política di-lo (KAN-363). Um «Descarregar tudo» em zip fica por decidir.
+- Os Termos deixam de prometer um email das alterações (KAN-364) e de
+  apontar para a plataforma europeia de litígios, revogada pelo
+  Reg. (UE) 2024/3228 a 20/07/2025 (KAN-435).
+- A data acompanha o texto: testes/legal-privacidade-datas.test.js guarda o
+  resumo de cada versão dos dois documentos e falha se o texto mudar sem a
+  data (KAN-340).
+- No browser, o SDK da Google só se carrega ao tocar em «Continuar com o
+  Google» (entrada.js:CW.entrarComGoogleNoBrowser, KAN-436).
+- O servidor exige os Termos (api.js:portaoDosTermos, KAN-338): sem a versão
+  em vigor aceite, qualquer escrita fora de PASSA_SEM_TERMOS dá 403
+  { erro: 'termos_por_aceitar' }. Ler passa sempre (a cópia, os artigos 15.º
+  e 20.º do RGPD). Passa também aceitar ou recusar, apagar a conta, pedir
+  ajuda e responder à autorização, proteger a conta, reenviar a confirmação
+  do email e retirar o rasto e as notificações (artigo 7.º, n.º 3).
+- TERMS_VERSION = VERSION = 2026-12-19: pede nova aceitação, porque mudou a
+  conservação. A data é a do dia da mudança no dev; se o promove for noutro
+  dia, passa a ser o dia do promove (a regra da ALTERADA, aplicada à VERSION).
+- Correções do verificador (2026-12-19): os registos de segurança contam também a última vez que a equipa os
+  tratou (uma coluna própria para a última tentativa fica para o Martinho); a conta apagada fica pseudonimizada; a
+  Google é responsável independente; as cópias servem só para repor a base, e uma reposição pode trazer de volta as
+  contas apagadas; a recusa dos termos deixa descarregar as fotos e os documentos.
+
+## 2026-12-19 · Os outros guias e a lei de hoje (KAN-444, 440, 427, 343, 429, 432, 358, 359, 446, 426, 419, 354)
+
+- Guia «IMI e AIMI» (KAN-444): o Programa de Apoio ao Arrendamento acabou a 1/9/2026 (DL 97/2026, 17.º e
+  18.º), e as isenções do IMI (EBF 45.º-A) e do AIMI (CIMI 135.º-B n.º 2) dizem-se do RSAA, pela remissão do
+  14.º a). A isenção do IMI é só da casa comprada, reabilitada ou construída para o RSAA. Os contratos do
+  programa mantêm a isenção de IRS e de IRC do DL 68/2019 (15.º n.º 2); a de IMI vem do 45.º-A, que continua em
+  vigor, com um «confirma com a AT» sobre como a AT a aplica.
+- Guia «Comunicar o contrato» (KAN-440): a isenção do selo é do RSAA, pelo mesmo 14.º a) sobre o CIS 7.º n.º 1
+  y), a mesma frase do guia dos quartos (KAN-430).
+- Quadro 9 (KAN-427, KAN-343): o AIMI declara-se no quadro 9 do Anexo F da declaração do ano em que foi
+  liquidado, que na regra é o ano a que respeita (o modelo do Anexo F; CIMI 135.º-G n.os 4 e 5, para a
+  liquidação tardia). O IMI vai com os outros gastos, e o AIMI abate ao imposto.
+- Guias «Comunicar o contrato» e «Recibos de renda» (KAN-429): antes da coima reduzida diz-se a dispensa do
+  RGIT 29.º n.º 1 (sem condenação nem dispensa ou redução nos cinco anos anteriores; desde 1/1/2022, Lei
+  7/2021), que a dispensa conta para os cinco anos seguintes, e a notificação do 28.º-A.
+- A fronteira dos contratos antigos (KAN-432): diz-se «antes do NRAU, que entrou em vigor no fim de junho de
+  2006» (NRAU 65.º n.º 2), sem fixar o dia, porque o Diário da República dá 27 e 28. Vale nos guias de acabar o
+  contrato, da renda em atraso e de atualizar a renda.
+- A denúncia para habitação nos contratos antigos (KAN-358): a proteção dos 65 anos acaba com a transmissão
+  por morte para um filho ou enteado feita depois do NRAU (26.º n.º 5; 28.º n.º 1 para os de antes do RAU). O
+  aviso de cinco anos não ganha essa exceção.
+- A comunicação da resolução com falhas (KAN-359): sem um senhorio ou sem um cônjuge, a comunicação «não
+  produz efeitos» (11.º n.º 1; 12.º n.º 1); sem um dos inquilinos, a lei não diz o efeito, e o guia di-lo como
+  dúvida. Repete-se dentro do prazo do CC 1085.º n.º 2.
+- Projeções (KAN-446): a nota diz a regra do KAN-213: o coeficiente só vale sem cláusula, e a cláusula não tem
+  máximo (CC 1077.º).
+- Mais-valias (KAN-426): o reinvestimento indica-se na declaração do ano da venda e nas dos três anos
+  seguintes (CIRS 57.º n.º 4 a), à letra).
+- Simulador das mais-valias (KAN-419): em conjunto, pergunta de quem é a casa (campo `dono`: dois, tu,
+  cônjuge; opcional, «dos dois» por omissão), e a ajuda diz que, na comunhão de bens, a casa comprada depois do
+  casamento é na regra dos dois (CC 1724.º b)). Para o mínimo de existência, a mais-valia entra nos rendimentos
+  brutos de quem é dono (CIRS 70.º n.os 2 e 5 a); Anexo G, quadro 4); numa casa dos dois, em metades. O empate
+  dos 50 % na predominância fica por decidir (a lei não o diz; a app lê «mais de metade»), e o exemplo usa 12
+  100 € para não cair nele.
+- Recibos (KAN-354): os 10 % de retenção levam a frase do guia das rendas moderadas: o fim foi aprovado no
+  Orçamento do Estado para 2027 e ainda não estava publicado a 19/12/2026 (a mesma fonte, vot20).
+
+## 2026-12-19 · A Declaração do IRS e a lei de hoje (KAN-461, 445, 339, 342, 366, 423, 424, 425, 431, 356, 357)
+
+- **KAN-461 · a isenção num imóvel subarrendado (decisão proposta).** Uma isenção só conta num imóvel que a
+  pessoa arrenda e subarrenda (irsSubarrendamentoDe) quando a versão do ano lhe dá `subarrendamento:{quadro,
+  codigo}`: os programas municipais (PMA 02, PMAE 03, EBF art. 71.º-A n.os 3 a 6) e o RSAA em 2026 (DL 97/2026,
+  anexo III, art. 6.º n.º 1, com o código por conhecer). Aí a diferença do quadro 5 fica a 0 %, fora do imposto
+  estimado, e o contrato vai ao quadro 6E com o campo do 5, a matriz, o n.º e o código. No quadro 10, o regime é
+  o de `sub` (06/08/10). O PAA não conta, porque o subarrendamento do programa é só com o IHRU como senhorio (DL
+  68/2019, art. 2.º n.º 1 c)). O prerau (EBF 46.º-A) e o ex-AL (6F/6H) também não contam: o Anexo F só os
+  identifica nas linhas do 4.1 e não tem lugar para eles no quadro 5. Nos três casos, a ficha e a Declaração dão
+  a taxa do quadro 5, e «A tratar» diz porquê (`subTexto`). Para o prerau e o AL, o texto diz «confirma com a AT
+  antes de contar com ela». Aceite pelo condutor a 2026-12-19.
+- **KAN-461 · o quadro 5 numera-se.** A versão do ano tem `quadros.campos['5']=5001` (o impresso numera o
+  quadro 5 de 5001 a 5005). Cada entrada de r.quadro5 leva `campo`, pela ordem final, como as do 4.1
+  (fiscoNumerarCampos).
+- **KAN-339 · irs.js:irsRegularizacaoTaxas.** As duas taxas do n.º 20 (a do período no dia, como se não
+  tivesse acabado, e a da duração decorrida) saem de uma função só. O cartão do quadro 10 e o PDF
+  (fiscoExpQuadro10 → `semDiferenca`) dizem «não há diferença nem juros» quando são iguais, como a ficha.
+  Proposta à folha 2.1: o contrato.js usar a mesma função.
+- **KAN-342 · o PDF da versão provisória usa o `modelo.texto`.** O guião `scripts/nova-versao-irs.js` só
+  aceita `modelo:{oficial, texto}`, por isso não há um campo à parte para o PDF.
+- **KAN-366 · `taxas.rendaModerada.emprestada`.** É o aviso da Declaração num ano sem versão que empresta
+  esta, e só aparece com rendas a 10 %. Quando o KAN-206 criar as regras de 2027, a versão desse ano é exata e o
+  aviso cala-se sozinho.
+- **KAN-431, KAN-356, KAN-357 · uma Novidade antiga errada leva uma nota, e não se reescreve.** A regra do
+  topo do decisoes.md é «Uma entrada não se reescreve quando deixa de ser verdade: acrescenta-se uma nota com a
+  data». Junta-se a «as Novidades antigas ficam como foram escritas» (KAN-153). Por isso a frase antiga fica, e
+  no fim do mesmo item vai «(Nota de 2026-12-19: superada na versão N. …)», com a regra que vale. Quando nenhuma
+  versão a corrigiu, vai só «(Nota de 2026-12-19: …)». Escolhi isto e não marcar «superada» no vNovidades, por
+  três razões. Os itens são texto (web/cloud/novidades.js escapa cada um num `<li>`). O vNovidades não é do OWNS
+  da folha. E uma nota dentro do item lê-se igual no ecrã, no service worker e em qualquer cópia, sem mecanismo
+  novo. Se um dia se quiser o selo «superada» à parte, a nota já tem o formato para ser lida por um regex
+  (`/\(Nota de \d{4}-\d{2}-\d{2}: superada na versão (\d+)/`).
+
+## 2026-12-19 · A partilha não diz quem é dono (KAN-422)
+
+A auditoria de Legalidade (LP-01) mostrou que a app afirmava, como efeito legal, que aceitar um convite dá a
+compropriedade e que sair da app a tira; a compropriedade vem do título (CC arts. 1316.º, 875.º e 1403.º), e o
+IRS segue as quotas do título (CIRS art. 19.º). O Martinho decidiu «Só as frases»: as frases passam a dizer o
+que a app faz, e junto de cada convite há uma linha a dizer quem convidar. A partilha, as quotas, a D6 («quem
+sai da app também sai da casa») e a Declaração não mudam: nada de «Continuas dono?» nem de mexer no
+redistribuirQuotas. Revê a forma da decisão de 2026-10-28 («És comproprietário de…» → «Tens … em
+compropriedade»): a forma sem género passa a ser «Vês e geres …», porque «em compropriedade» também afirma um
+efeito que a app não dá. Ficam por fazer, de outros cartões, o «à espera que ele aceite» e o «pede que
+partilhes imóveis com ele» da ligação de partilha, que presumem o género (KAN-393).
+
+## 2026-12-19 · Os modelos do contrato em PDF (KAN-459, 347, 348, 345)
+
+- **KAN-459 · três modelos de contrato num XML só (decisão do Martinho, 2026-12-19: «Modelos novos»).** Os
+  elementos levam atributos `modelo` e `renova`, e não há três constantes: o texto comum (caução, obras,
+  entrega…) fica escrito uma vez, e o teste «o texto legal é o do modelo» lê os mesmos filtros
+  (contrato-pdf.js:ctPdfDoModelo). O texto da habitação permanente que se renova não mudou: o PDF saiu igual
+  byte a byte.
+- **KAN-459 · a finalidade num contrato «Ainda não».** O motivo grava-se em fisco.motivoTransitoriedade. O IRS
+  já lia a finalidade em qualquer estado (irs.js:irsFinalidade, a redução pela duração, a natureza 07 assumida)
+  e fica como estava: escolher a finalidade num contrato por declarar muda a estimativa como num declarado. Um
+  teste prova que um «Ainda não» com a finalidade X dá o mesmo que um declarado com X, e que um sem finalidade
+  dá o de habitação permanente, como antes.
+- **KAN-459 · o «No fim do prazo» volta ao formulário.** O «Renovável» do bloco fiscal saiu na v82 (N060). O
+  controlo novo vive no grupo do Prazo, porque decide a cláusula do PDF e os prazos, e não o IRS. Na hnp grava
+  null, e não false: sem estipulação, a lei decide.
+- **KAN-459 · o PDF diz a celebração que aplica.** O «Celebrado … no dia» escreve a celebração do bloco
+  fiscal, e só sem ela o dia em que se gera; a renovação e os cinco anos decidem-se pela mesma data, para o
+  documento não afirmar uma data e aplicar o regime de outra (verificador independente, C1). No não habitacional
+  com «Não se renova» e menos de cinco anos, a folha avisa e não impede: a Relação de Coimbra (2026) aceita a
+  cláusula, e há quem defenda que ela não afasta os cinco anos do art. 1110.º n.º 4. A dúvida fica no KAN-560,
+  para o Martinho.
+- **KAN-347 · «Omisso» não se reconhece no campo da matriz.** O IRS lê esse campo, por isso a declaração de
+  omisso não se escreve sozinha no PDF: «Omisso» chegaria ao quadro 4.1 e ao CSV como artigo, e a falta «artigo
+  matricial» deixava de aparecer. Sem matriz, o aviso diz que a lei a pede «ou a declaração de o prédio se
+  encontrar omisso». Fica para o KAN-561.
+- **KAN-348 · «Não exigível» na licença.** Reconhece-se /^não (é )?exigível/ no campo da licença do imóvel
+  (contrato-pdf.js:ctPdfLicencaNaoExigivel), sem campo novo no imóvel. No não habitacional, a lei pede também a
+  autorização prévia da câmara municipal (DL 160/2006, art. 5.º n.º 4), que vai na frase e nos Anexos.
+- **KAN-345 · os 10 % do fundo comum de reserva.** Contam-se sobre a parte do dono nas outras despesas do
+  condomínio, e não sobre a quota (DL 268/94, art. 4.º n.º 2). A nota do condomínio (dados.js:IRS_MAPA_NOTAS) e
+  o texto de reserva do imovel.js dizem-no.
+
+## 2026-12-20 · A recusa do registo do service worker não é um erro (KAN-562)
+O ticket de produção «Promessa rejeitada: Rejected» voltou a abrir-se, na v125
+e sem sessão, depois de dois meses parado pelo filtro dos robôs. A causa estava
+no nosso registo: o try/catch à volta do register() só apanha o erro síncrono,
+e a promessa que ele devolve, quando o browser recusa (o renderizador do Google
+substitui o register() por um que rejeita), chegava ao unhandledrejection. A
+intenção do catch vazio já era calar a recusa, porque a app abre sem service
+worker e só perde o abrir sem rede: o .catch() na promessa cumpre-a. O filtro
+do servidor (rotas/relatos.js:deRobo) ficou como estava. A ocorrência de hoje
+passou-o, mas o relato só guarda a stack da primeira vez, e uma regra nova
+adivinhada sem a ver é pior do que nenhuma; se voltar depois do promove, a
+versão do ticket diz se veio de uma cópia antiga da app.
+
+## 2026-12-25 · O que se apagou não volta de um aparelho parado (KAN-568)
+Um pedido de produção: um planeado e uma renda apagados voltaram a aparecer. O
+aparelho do outro proprietário tinha cópias de antes de serem apagados, e
+enviou-as como se fossem edições. Escolheu-se corrigir no aparelho, e não no
+servidor: recusar lá um put sobre um apagado partia o «Anular», que é esse put.
+O preço: uma edição feita sem rede num registo que outra pessoa apagou só
+sobrevive se o aparelho tiver a base dele, o que é o caso desde que as bases
+existem. As duas rendas do mesmo contrato resolvem-se sozinhas (fica a que vai
+mais à frente), porque apagar uma à mão desliga a renda automática do contrato.
+
+## 2026-12-25 · O gráfico da Operação segue os valores (KAN-563)
+O Martinho escreveu que, com o limite das 20 000 contas no desenho, a linha não
+se mexia. A escala passa a ser a da série, e o limite aparece a partir de 70 %
+dele, o limiar do âmbar que a página já usa. Isto revê a regra de o eixo começar
+sempre no 0 e de o limite estar sempre à vista. Uma série que não muda continua
+a partir do 0, para não parecer que sobe.
+
+## 2026-12-25 · O «Voltar à app» do back office abre a app instalada (KAN-564)
+Usa o esquema que a APK já tem para a volta do Google, sem código: a app só vem à
+frente, no ecrã onde estava. Assim serve as APK instaladas, sem publicar outra.
+
+## 2026-12-25 · Uma seleção para o prédio anterior a 1951 (KAN-348)
+Revê a decisão de 2026-12-19, que não punha um campo novo no imóvel: escrever
+«Não exigível» na licença funcionava, mas ninguém o ia adivinhar (o Martinho,
+2026-12-25). O imóvel ganha o anterior1951, uma seleção por baixo da licença. O
+texto antigo continua a valer e mostra a seleção ligada (imovel.js:imvAnterior1951);
+desligá-la apaga esse texto, e nunca uma licença a sério.
+A lei fala da entrada em vigor do RGEU, poucos dias depois de 7 de agosto de 1951
+(não há fonte que diga o dia): a app usa a data do diploma, que nunca dispensa quem
+não devia. O aviso do PDF deixa de dizer o valor da coima (DL 160/2006, art. 5.º
+n.º 5: um ano de renda, dentro dos limites do DL 433/82).
+
+## 2026-12-25 · As explicações das categorias passam para um «?» (KAN-345)
+O Martinho não percebeu a nota do condomínio e achou os textos compridos: pediu-os
+mais simples e num «?» na linha da categoria. Saem dela os 10 % do fundo de reserva
+(DL 268/94, art. 4.º n.º 2), que a decisão de 2026-12-19 tinha acertado: são um
+mínimo, e não dizem que parte da quota é o fundo.
+
+## 2026-12-25 · A foto de perfil só se mostra com partilha aceite (KAN-565)
+«Quem tem partilha aceite comigo. Ligações pendentes não mostram» (o Martinho,
+2026-12-25). Decide-se no servidor, num sítio só, worker/src/lib/foto.js:fotosQueVejo:
+a rota da imagem e o estado perguntam-lhe as duas. Uma relação nova entre contas
+entra nessa função e na tabela de testes/foto-de-perfil.test.js, e em mais lado
+nenhum; estar em people no estado não prova partilha aceite.
+- Só relações diretas: uma ligação aceite, um cargo, o mesmo grupo. Dois proprietários
+  da mesma casa que só têm em comum quem a partilhou com os dois não se veem: nenhum
+  aceitou nada do outro, e essa pessoa podia mostrar a foto de um ao outro sem ele
+  saber. É a regra da ficha (KAN-463).
+- Uma conta por confirmar que entra com a Google perde a foto que lá estava, como
+  perde a palavra-passe: pode ter sido criada por outra pessoa com aquele email.
+- A da Google é «Automática» (o Martinho, 2026-12-25): entra a cada entrada com a
+  Google e acompanha a que a pessoa lá tiver. A que a pessoa adiciona ou remove
+  ganha sempre. O nosso servidor vai buscá-la, e nenhum endereço da Google chega à app.
+- Só se mostra a outros depois de a pessoa aceitar os Termos que falam dela
+  (worker/src/lib/foto.js:FOTO_TERMOS), uma data fixa: uma versão futura não esconde
+  as fotos de quem já aceitou esta.
+- A equipa não a vê na vista só de leitura: não é precisa para ajudar, e a Política
+  diz quem a vê.
+
+## 2026-12-25 · O Confirmar da ficha de um planeado confirma logo (KAN-557)
+O Martinho, ao testar a decisão de 2026-12-19: «Deveria ser ao contrário. O botão
+Confirmar grande deveria confirmar sem rever (não mudes o nome). No Kebab, deveria
+dizer "Rever e confirmar"». O rodapé da ficha passa a fazer o que já fazia o
+«Confirmar» dos cartões e do «Pede atenção» (planeados.js:quickConfirmRec), e o
+formulário (planeados.js:confirmRec) vai para o ⋯.
+
+A ficha fecha depois de confirmar (planeados.js:recFecharFicha). Ficava aberta e
+passava a mostrar a ocorrência seguinte, que também se confirma antes do dia: com o
+botão a registar sem perguntar, dois toques seguidos registavam dois meses. O aviso
+continua a levar o «Ver» do movimento.
+
+## 2026-12-25 · A versão nova dos Termos avisa-se também por email (KAN-364)
+A 2026-12-19 tirou-se dos Termos a promessa de um email que ninguém mandava. O
+Martinho escolheu o contrário: «Quero enviar email quando alterar os termos de
+prod». A promessa volta, e o cron manda-o (avisos-termos.js:avisarTermos).
+- É automático, e só em produção: o texto do dev muda muitas vezes antes disso. Sai
+  só de manhã, das 9h às 13h de Lisboa (avisos-termos.js:horaDosTermos). Um deploy
+  da tarde espera pela manhã seguinte, com tempo de ver um erro e voltar atrás.
+- Não o recebe quem já aceitou, quem não confirmou o email, quem está suspenso e
+  quem nunca aceitou versão nenhuma.
+- A pessoa reserva-se por 24 horas antes de se mandar, e só fica como avisada
+  depois de o correio aceitar. A primeira versão marcava-a logo como avisada: se a
+  resposta da D1 se perdesse, essa pessoa nunca recebia o email. Agora o pior que
+  acontece é recebê-lo outra vez no dia seguinte.
+- Um envio que ficou sem resposta repete-se logo com a mesma Idempotency-Key, que o
+  Resend guarda 24 horas, e a pessoa recebe um só.
+- A lista do que muda (web/legal.js, MUDA) compara-se com o que está em produção:
+  é essa a versão que quem lê o email aceitou.

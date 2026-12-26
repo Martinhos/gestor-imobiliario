@@ -13,6 +13,8 @@
    de produção o assunto leva o prefixo do ambiente, para um teste nunca
    se confundir com um email a sério. */
 
+import '../../../web/legal.js';   // põe o LEGAL no globalThis, como em legal-vista.js
+
 const DOMINIO = 'rendorium.com';
 // Quanto se espera pelo Resend. Um envio pendurado segurava quem esperasse
 // por ele — o pedido de repor a palavra-passe, ou o fim de um waitUntil —
@@ -87,7 +89,7 @@ const ESTILO = '<style>' +
   '.rd-tinta{color:' + COR_ESCURO.tinta + '!important}' +
   '.rd-sec{color:' + COR_ESCURO.secundario + '!important}' +
   '.rd-rodape{color:' + COR_ESCURO.terciario + '!important;border-color:' + COR_ESCURO.contorno + '!important}' +
-  '.rd-rodape a{color:' + COR_ESCURO.cobalto + '!important}' +
+  '.rd-rodape a,.rd-lig{color:' + COR_ESCURO.cobalto + '!important}' +
   '.rd-caixa{border-color:' + COR_ESCURO.contorno + '!important}' +
   '.rd-cit{background:' + COR_ESCURO.suave + '!important;color:' + COR_ESCURO.suaveTinta + '!important}' +
   '.rd-botao{background:' + COR_ESCURO.cobalto + '!important}' +
@@ -251,9 +253,12 @@ export function dominioDaCasa(email) {
    desvio das contas de teste, DB e SESSIONS); para — o endereço de destino;
    assunto — o assunto (cortado a 200 caracteres); html (opcional) — o corpo
    em HTML; texto (opcional) — o corpo em texto simples; remetente (opcional)
-   — chave de REMETENTES ('maquina' por omissão).
-   Devolve: promessa de { enviado, motivo } — o motivo só vem quando não foi. */
-export async function enviarEmail(env, { para, assunto, html, texto, remetente }) {
+   — chave de REMETENTES ('maquina' por omissão); chave (opcional) — a
+   Idempotency-Key: durante 24 horas, o Resend não manda outra vez o que já
+   aceitou com ela.
+   Devolve: promessa de { enviado, motivo } — o motivo só vem quando não foi —,
+   com incerto: true quando ficou sem resposta (o email pode ter saído). */
+export async function enviarEmail(env, { para, assunto, html, texto, remetente, chave }) {
   if (!env.RESEND_API_KEY) return { enviado: false, motivo: 'sem RESEND_API_KEY' };
   /* O correio de uma conta de teste não vai para o endereço dela (não
      existe, só daria bounces): vai para o email do DEV que a criou — o que
@@ -285,6 +290,7 @@ export async function enviarEmail(env, { para, assunto, html, texto, remetente }
       headers: {
         Authorization: 'Bearer ' + env.RESEND_API_KEY,
         'Content-Type': 'application/json',
+        ...(chave ? { 'Idempotency-Key': chave } : {}),
       },
       body: JSON.stringify({
         from: quem.de,
@@ -303,9 +309,9 @@ export async function enviarEmail(env, { para, assunto, html, texto, remetente }
     return { enviado: true };
   } catch (e) {
     if (corta && corta.signal.aborted) {
-      return { enviado: false, motivo: 'o Resend não respondeu dentro do prazo (' + PRAZO_CORREIO_MS / 1000 + ' s)' };
+      return { enviado: false, incerto: true, motivo: 'o Resend não respondeu dentro do prazo (' + PRAZO_CORREIO_MS / 1000 + ' s)' };
     }
-    return { enviado: false, motivo: String((e && e.message) || e) };
+    return { enviado: false, incerto: true, motivo: String((e && e.message) || e) };
   } finally {
     if (prazo) clearTimeout(prazo);
   }
@@ -525,6 +531,59 @@ export function cartaEmailMudou(novo) {
 export async function emailEmailMudou(env, para, novo) {
   const c = cartaEmailMudou(novo);
   return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
+}
+
+/* O aviso de que os Termos e a Política mudaram (KAN-364), a quem ainda não
+   aceitou a versão nova (lib/avisos-termos.js). O que mudou é a lista que a
+   app mostra no ecrã que pede a aceitação (web/legal.js: MUDA), e a data é a
+   da versão: o email não tem texto legal próprio. É um aviso do serviço, e
+   por isso não traz como o desligar.
+   Recebe: env — o ambiente do worker (dá o endereço da app).
+   Devolve: { assunto, html, texto } — o email pronto a enviar. */
+export function cartaTermos(env) {
+  const L = globalThis.LEGAL;
+  const titulo = 'Os Termos do Rendorium mudaram';
+  const data = L.version.split('-').reverse().join('/');
+  const intro = 'Há uma nova versão dos Termos e da Política de Privacidade, de ' + data +
+    '. Da próxima vez que abrires a app, pedimos-te que a aceites para continuares.';
+  const mudou = 'O que muda';
+  const app = enderecoDaApp(env);
+  const termos = 'https://' + DOMINIO + '/termos';
+  const politica = 'https://' + DOMINIO + '/privacidade';
+  const naoAceitas = 'Se não aceitares, podes guardar uma cópia dos teus dados no ecrã que pede a aceitação e apagar a conta.';
+  const rodape = 'Recebeste este email porque tens uma conta no Rendorium e ainda não aceitaste a nova versão. ' +
+    'É um aviso sobre o serviço, e não publicidade.';
+  const lig = (href, rotulo) => '<a class="rd-lig" href="' + escaparHtml(href) + '" target="_blank" style="color:' + COR.cobalto +
+    ';text-decoration:underline">' + escaparHtml(rotulo) + '</a>';
+  return {
+    assunto: titulo,
+    texto: textoDoEmail([titulo, intro, mudou + '\n' + L.muda.map((m) => '- ' + m).join('\n'), 'Abrir a app: ' + app,
+      'Os textos completos:\nTermos e Condições: ' + termos + '\nPolítica de Privacidade: ' + politica, naoAceitas, rodape]),
+    html: molde({
+      assunto: titulo,
+      titulo,
+      blocos: [
+        paragrafo(escaparHtml(intro)),
+        '<h2 class="rd-tinta" style="margin:0 0 8px;font-family:' + LETRA_TITULO + ';font-size:16px;line-height:1.3;font-weight:700;color:' +
+          COR.tinta + '">' + mudou + '</h2>' +
+          '<ul class="rd-tinta" style="margin:0;padding:0 0 0 20px;font-family:' + LETRA + ';font-size:15px;line-height:1.5;color:' + COR.tinta + '">' +
+          L.muda.map((m) => '<li style="margin:0 0 8px">' + escaparHtml(m) + '</li>').join('') + '</ul>',
+        botao(app, 'Abrir a app'),
+        paragrafo('Lê os textos completos: ' + lig(termos, 'Termos e Condições') + ' e ' + lig(politica, 'Política de Privacidade') + '.'),
+        paragrafo(escaparHtml(naoAceitas)),
+      ],
+      rodape,
+    }),
+  };
+}
+
+// O aviso da versão nova dos Termos (a cartaTermos), enviado do no-reply.
+// Recebe: env — o ambiente do worker; para — o email da pessoa; chave — a
+// Idempotency-Key deste envio.
+// Devolve: promessa de { enviado, motivo, incerto } — o que o enviarEmail disser.
+export async function emailTermos(env, para, chave) {
+  const c = cartaTermos(env);
+  return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto, chave });
 }
 
 /* A resposta da equipa a um pedido: o número e o assunto por cima, a

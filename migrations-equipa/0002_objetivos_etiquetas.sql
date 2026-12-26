@@ -1,0 +1,16 @@
+-- As etiquetas de um objetivo (KAN-556): a pessoa marca cada objetivo com
+-- etiquetas (divulgação, ios, impostos…) e, na lista, toca numa para ver só os
+-- que a têm. As regras são as das etiquetas do kanban (rotas/kanban.js:
+-- etiquetasValidas): minúsculas, os espaços a hífen, até 40 caracteres cada e
+-- até 20 por objetivo, sem caracteres de controlo; vivem em
+-- worker/src/lib/objetivos.js:etiquetasValidas.
+--
+-- Numa coluna do próprio objetivo, uma lista JSON já normalizada e por ordem
+-- ('["divulgacao","ios"]'): lê-se com o objetivo, na mesma consulta, e
+-- escreve-se num só UPDATE, sem tabela à parte para manter em acordo. As
+-- etiquetas já usadas (as sugestões do formulário) saem dos objetivos que a
+-- pessoa vê, pela regra «cada um vê os seus».
+--
+-- Só acrescenta (o cabeçalho da 0001): uma coluna nova com valor de omissão,
+-- que o código de produção que ainda não a conhece não lê nem escreve.
+ALTER TABLE objetivos ADD COLUMN etiquetas TEXT NOT NULL DEFAULT '[]';

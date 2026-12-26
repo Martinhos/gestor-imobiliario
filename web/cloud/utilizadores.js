@@ -66,9 +66,244 @@ function injectPhoneCountry() {
   inp.placeholder = 'Ex: 912 345 678';
 }
 
+/* ---- a foto de perfil (KAN-565) ---- */
+
+/* As fotos que já chegaram, por conta: {chave: 'conta/versão', url: object
+   URL ('' enquanto não chega), em: quando se pediu}. Só em memória: a foto de
+   outra pessoa não fica guardada neste aparelho, e sai com o estado que a
+   deixa de trazer (CW.arrumarFotos). */
+var FOTOS = {};
+// passado este tempo, uma foto que não chegou (sem rede) volta a pedir-se (ms)
+var FOTO_REPETE = 30000;
+// o lado do quadrado que sobe para o servidor (px)
+var FOTO_LADO = 256;
+
+/* A foto de uma conta para o avatarFoto (componentes.js). Se o estado diz que
+   a posso ver e ainda não está cá, pede-a em fundo.
+   Recebe: conta — o id da conta.
+   Devolve: {chave, url} (url '' enquanto não chega), ou null sem foto. */
+CW.fotoDaConta = function (conta) {
+  var fotos = (CW.user && CW.state && CW.state.fotos) || {};
+  var v = Object.prototype.hasOwnProperty.call(fotos, conta) ? fotos[conta] : '';
+  if (!/^[a-f0-9]{32}$/.test(String(v || ''))) return null;
+  var chave = conta + '/' + v, f = FOTOS[conta];
+  if (!f || f.chave !== chave) { largarFoto(conta); f = FOTOS[conta] = { chave: chave, url: '', em: 0 }; }
+  if (!f.url && !(Date.now() - f.em < FOTO_REPETE)) pedirFoto(f, conta, v);
+  return { chave: f.chave, url: f.url };
+};
+
+/* Vai buscar uma foto (GET /api/foto/<conta>/<versão>) e põe-na nos avatares
+   que já estão no ecrã à espera dela. Uma que não chega, ou que o browser não
+   lê, deixa ficar as iniciais.
+   Recebe: f — a entrada de FOTOS; conta; v — a versão.
+   Devolve: Promise que acaba quando chegou ou falhou. */
+function pedirFoto(f, conta, v) {
+  f.em = Date.now();
+  return fetch('/api/foto/' + encodeURIComponent(conta) + '/' + v, { headers: cabecalhosDaSessao(), credentials: 'same-origin' })
+    .then(function (r) { return r.ok ? r.blob() : null; })
+    .then(function (b) { return b && b.size ? fotoQueSeLe(b) : ''; })
+    .then(function (url) {
+      if (!url) return;
+      if (FOTOS[conta] !== f || f.url) return URL.revokeObjectURL(url);   // entretanto mudou, ou deixei de a poder ver
+      f.url = url;
+      fotosNoEcra(function (img) {
+        if (img.getAttribute('data-foto') === f.chave) { img.src = url; img.hidden = false; }
+      });
+    })
+    .catch(function () { /* sem rede: ficam as iniciais, e a próxima pintura tenta outra vez */ });
+}
+
+/* O endereço de uma imagem descarregada, só depois de o browser a abrir: uma
+   estragada não tapa as iniciais.
+   Recebe: b — o Blob.
+   Devolve: Promise do object URL, ou de '' quando não se lê. */
+function fotoQueSeLe(b) {
+  var url = URL.createObjectURL(b);
+  if (typeof Image !== 'function') return Promise.resolve(url);
+  var im = new Image();
+  im.src = url;
+  if (typeof im.decode !== 'function') return Promise.resolve(url);
+  return im.decode().then(function () { return url; }, function () { URL.revokeObjectURL(url); return ''; });
+}
+
+/* Corre uma função em cada foto de perfil que está no ecrã.
+   Recebe: fazer — recebe o <img>.
+   Devolve: nada. */
+function fotosNoEcra(fazer) {
+  [].slice.call(document.querySelectorAll('img.av-foto') || []).forEach(fazer);
+}
+
+/* Larga da memória a foto de uma conta.
+   Recebe: conta — o id. Devolve: nada. */
+function largarFoto(conta) {
+  var f = FOTOS[conta];
+  if (f && f.url) try { URL.revokeObjectURL(f.url); } catch (e) {}
+  delete FOTOS[conta];
+}
+
+/* O estado mudou: o que já não vem nele (a partilha acabou, a foto mudou ou
+   foi removida, saí da conta) sai da memória e do ecrã, sem esperar pela
+   próxima pintura.
+   Devolve: nada. */
+CW.arrumarFotos = function () {
+  var fotos = (CW.state && CW.state.fotos) || {};
+  Object.keys(FOTOS).forEach(function (conta) {
+    if (FOTOS[conta].chave !== conta + '/' + fotos[conta]) largarFoto(conta);
+  });
+  fotosNoEcra(function (img) {
+    var p = String(img.getAttribute('data-foto') || '').split('/');
+    if (fotos[p[0]] !== p[1]) img.remove();
+  });
+};
+
+/* A linha da foto, no topo de «O meu perfil»: como ela está agora, e os
+   botões. A foto muda logo que se escolhe, sem esperar pelo «Guardar» da
+   ficha: é da conta, e não um campo do formulário.
+   Recebe: ocupado (opcional) — true enquanto sobe ou se remove.
+   Devolve: o HTML de dentro do #pf_foto. */
+function perfilFotoHtml(ocupado) {
+  var eu = CW.user, tem = !!avatarFoto(eu.id);
+  // aria-disabled e não disabled: um botão desativado perde o foco. A trava é ele ficar sem ação
+  var trava = ocupado ? ' aria-busy="true" aria-disabled="true"' : '';
+  return '<span class="avatar pes-av pes-av-g" aria-hidden="true">' + avatarDentro(eu.name || eu.email, eu.id) + '</span>' +
+    '<div class="pf-foto-txt"><div class="pf-foto-bots">' +
+      '<button type="button" class="btn sm" id="pf_foto_por"' + trava + (ocupado ? '>' : ' data-toca="nada" data-click="abrirSeletorFicheiros(\'pf_foto_in\')">') +
+        ic('photo', 14) + (ocupado ? ' A guardar…' : tem ? ' Trocar foto' : ' Adicionar foto') + '</button>' +
+      (tem ? '<button type="button" class="btn sm ghost"' + trava + (ocupado ? '' : ' data-toca="dados" data-click="CW.removerFoto()"') + ' aria-label="Remover foto">Remover</button>' : '') + '</div>' +
+    '<p class="hint">Só a vê quem tem uma partilha aceite contigo. Fica guardada logo que a escolhes.</p>' +
+    '<p class="erro-campo" id="pf_foto_erro" role="alert"></p></div>';
+}
+
+/* Pinta (ou repinta) a linha da foto, se «O meu perfil» estiver aberto.
+   Recebe: ocupado (opcional) — como no perfilFotoHtml; erro (opcional) — a
+   frase a mostrar por baixo.
+   Devolve: nada. */
+function pintarPerfilFoto(ocupado, erro) {
+  var el = document.getElementById('pf_foto');
+  if (!el) return;
+  var foco = typeof el.contains === 'function' && el.contains(document.activeElement);
+  el.innerHTML = perfilFotoHtml(ocupado);
+  var b = foco && document.getElementById('pf_foto_por');
+  if (b) b.focus();   // quem está no teclado não volta ao princípio da janela
+  var e = document.getElementById('pf_foto_erro');
+  if (e && erro) e.textContent = erro;
+}
+
+/* Põe a linha da foto no topo do formulário do perfil, com o seletor de
+   ficheiros escondido ao lado (fora do que se repinta: o seletor aberto não
+   perde o input). O retrato da janela tira-se outra vez: a foto não é um
+   campo por gravar, e fechar não pergunta por ela.
+   Devolve: nada — mexe no DOM da janela. */
+function injectPerfilFoto() {
+  var nome = document.getElementById('pe_name');
+  var form = nome && nome.closest ? nome.closest('.form') : null;
+  if (!form || document.getElementById('pf_foto')) return;
+  form.insertAdjacentHTML('afterbegin', '<div class="pf-foto" id="pf_foto"></div>' +
+    '<input type="file" id="pf_foto_in" accept="image/*" class="u-d-none" aria-label="Escolher a foto de perfil" data-change="CW.escolherFoto(this)">');
+  pintarPerfilFoto(CW._fotoAMudar);
+  var L = modalTop();
+  if (L && L.el) L.snap = modalSnap(L.el);
+}
+
+/* Corta uma imagem ao centro, num quadrado, e escreve-a outra vez a
+   FOTO_LADO px. O que sobe é o desenho novo e não o ficheiro da pessoa: a
+   localização e o resto que a câmara lá deixou não saem do aparelho.
+   Recebe: f — o File escolhido.
+   Devolve: Promise do Blob JPEG; rejeita quando o browser não lê a imagem. */
+function quadradoDaFoto(f) {
+  return createImageBitmap(f).then(function (bm) {
+    var lado = Math.min(bm.width, bm.height);
+    if (!lado) throw new Error('imagem vazia');
+    var c = document.createElement('canvas');
+    c.width = c.height = FOTO_LADO;
+    var x = c.getContext('2d');
+    x.fillStyle = '#fff';   // um PNG transparente não fica com o fundo preto no JPEG
+    x.fillRect(0, 0, FOTO_LADO, FOTO_LADO);
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(bm, (bm.width - lado) / 2, (bm.height - lado) / 2, lado, lado, 0, 0, FOTO_LADO, FOTO_LADO);
+    try { bm.close(); } catch (e) {}
+    return new Promise(function (ok, falha) {
+      c.toBlob(function (b) { if (b) ok(b); else falha(new Error('sem imagem')); }, 'image/jpeg', 0.86);
+    });
+  });
+}
+
+/* A foto da conta mudou neste aparelho: o estado fica a sabê-lo já (o
+   servidor confirma-o na leitura seguinte) e repintam-se a gaveta, o ecrã e
+   a linha do perfil.
+   Recebe: versao — a nova, ou '' sem foto; blob (opcional) — a imagem que
+   subiu, para não a pedir outra vez.
+   Devolve: nada. */
+function fotoMudou(versao, blob) {
+  var eu = CW.user.id;
+  if (versao) CW.state.fotos[eu] = versao; else delete CW.state.fotos[eu];
+  CW.arrumarFotos();
+  if (versao && blob) largarFoto(eu);   // uma leitura do estado pode ter chegado antes e já a ter pedido
+  if (versao && blob) FOTOS[eu] = { chave: eu + '/' + versao, url: URL.createObjectURL(blob), em: Date.now() };
+  buildNav(); render();
+  pintarPerfilFoto();
+}
+
+/* O que se diz quando a foto não mudou.
+   Recebe: e — o erro da api (sem .status, não houve resposta: sem rede).
+   Devolve: a frase. */
+function fraseDaFoto(e) {
+  return e && e.status ? e.message : 'Não há ligação, e a foto ficou como estava. Tenta outra vez quando tiveres rede.';
+}
+
+/* Uma mudança da foto de cada vez: trava os botões, corre-a e mostra o
+   resultado — só se a sessão ainda for a mesma.
+   Recebe: fazer — devolve a Promise da mudança, que resolve para a função
+   que a aplica aqui; aviso — a frase de quando correu bem.
+   Devolve: Promise de true quando mudou. */
+function mudarFoto(fazer, aviso) {
+  if (!CW.user || CW._fotoAMudar) return Promise.resolve(false);
+  var eu = CW.user.id;
+  CW._fotoAMudar = true;
+  pintarPerfilFoto(true);
+  return fazer().then(function (aplicar) {
+    CW._fotoAMudar = false;
+    if (!CW.user || CW.user.id !== eu) return false;
+    aplicar();
+    toast(aviso);
+    return true;
+  }, function (e) {
+    CW._fotoAMudar = false;
+    pintarPerfilFoto(false, e && e.daImagem ? e.message : fraseDaFoto(e));
+    return false;
+  });
+}
+
+/* A foto escolhida no seletor de ficheiros: corta-se, sobe e fica. Sem rede
+   não fica nada por enviar: diz-se, e a pessoa tenta outra vez.
+   Recebe: input — o <input type="file"> (o this da ação).
+   Devolve: Promise de true quando ficou. */
+CW.escolherFoto = function (input) {
+  var f = input && input.files && input.files[0];
+  try { input.value = ''; } catch (e) {}
+  if (!f) return Promise.resolve(false);
+  return mudarFoto(function () {
+    return Promise.resolve().then(function () { return quadradoDaFoto(f); }).catch(function () {
+      var e = new Error('Esta imagem não se deixa ler. Experimenta um JPEG, um PNG ou um WebP.');
+      e.daImagem = true;
+      throw e;
+    }).then(function (blob) {
+      return api('PUT', '/api/me/foto', blob).then(function (r) { return function () { fotoMudou(r.versao, blob); }; });
+    });
+  }, 'Foto de perfil guardada.');
+};
+
+/* Remove a foto de perfil. A da conta Google também não volta sozinha.
+   Devolve: Promise de true quando saiu. */
+CW.removerFoto = function () {
+  return mudarFoto(function () {
+    return api('DELETE', '/api/me/foto').then(function () { return function () { fotoMudou(''); }; });
+  }, 'Foto de perfil removida.');
+};
+
 /* abre "O meu perfil": a ficha de proprietário do próprio utilizador (criada na hora
    se faltar, com nome e email da conta a entrarem nos campos vazios), com o seletor
-   de indicativo no telefone. Embrulha o onSave do modal para juntar indicativo e
+   de indicativo no telefone e a foto de perfil no topo (injectPerfilFoto). Embrulha o onSave do modal para juntar indicativo e
    número antes de gravar. Sem sessão iniciada, abre antes o ecrã de entrada.
    Devolve: nada — abre o modal do perfil (ou o ecrã de entrada). */
 CW.editProfile = function () {
@@ -91,6 +326,7 @@ CW.editProfile = function () {
   chamarServico(fichaDe, 'personModal', 'owner', CW.user.id);
   try { modalTop().el.querySelector('.head h2').textContent = 'O meu perfil'; } catch (e) {}
   injectPhoneCountry();
+  injectPerfilFoto();
   // junta indicativo + número antes de o formulário recolher o campo
   var orig = onSave;
   onSave = function () {
@@ -153,7 +389,7 @@ function cwOwnersBlock() {
     // a pergunta dos donos fora da app é dos Imóveis (imovel.js:imvQuotasSoTeu)
     return grupo('Proprietários', '<div class="hint">Este imóvel é só teu na app.</div>' +
       (servicoLigado('properties') ? imvQuotasSoTeu(live, myId) : '') +
-      '<div class="hint">Para o teres em compropriedade com outra conta, partilha-o com outro utilizador em <b>Pessoas → Proprietários</b>.</div>' + colabHtml);
+      '<div class="hint">Para outra conta o ver e gerir contigo, partilha-o em <b>Pessoas → Proprietários</b>.</div>' + colabHtml);
   }
   var prp = (CW.state.proposals || []).filter(function (x) { return x.houseId === p.id; })[0];
   // uma proposta igual à divisão de hoje não pede nada (KAN-127-7, imovel.js:imvPropostaSemMudanca)

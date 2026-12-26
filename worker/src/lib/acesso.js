@@ -79,6 +79,29 @@ export async function apagarDoR2(env, ids) {
   for (let i = 0; i < ids.length; i += 1000) await env.FILES.delete(ids.slice(i, i + 1000));
 }
 
+/* O princípio das chaves de R2 das fotos de perfil de uma conta (KAN-565,
+   migração 0046): perfil/<conta>/<versão>. O '/' não cabe num id de anexo
+   (files.js:isFileId), por isso nenhuma se confunde com a de um anexo, e a
+   varredura dos anexos (files.js:varrerAnexos), que só apaga chaves de linhas
+   de files, não lhes toca. Vive aqui, e não em lib/foto.js, porque a purga da
+   conta também a usa e lib/foto.js importa este ficheiro.
+   Recebe: uid — o id da conta.
+   Devolve: o prefixo, com a barra no fim. */
+export const prefixoDasFotos = (uid) => 'perfil/' + uid + '/';
+
+/* Apaga do R2 todas as fotos de perfil de uma conta: a que vale e alguma que
+   tenha ficado de uma troca interrompida.
+   Recebe: env — o ambiente do worker (R2 em env.FILES); uid — o id da conta.
+   Devolve: nada — a promessa resolve quando saíram todas. */
+export async function apagarFotosDaConta(env, uid) {
+  let cursor;
+  do {
+    const r = await env.FILES.list({ prefix: prefixoDasFotos(uid), cursor });
+    await apagarDoR2(env, r.objects.map((o) => o.key));
+    cursor = r.truncated ? r.cursor : undefined;
+  } while (cursor);
+}
+
 // O dono acede sempre; outro utilizador só se for comproprietário — a casa
 // partilhada consigo numa conexão aceite, ou membro de um grupo partilhado
 // vivo que a contém.
@@ -1092,6 +1115,34 @@ export async function purgeAccount(env, uid) {
   return comCasaFresca(() => purgarConta(env, uid));
 }
 
+/* O que os pedidos de ajuda e os erros de uma conta deixam quando ela se
+   apaga (KAN-439), para o lote de purgarConta. Saem os pedidos que a pessoa
+   escreveu (com as respostas e as notas do fio, ticket_msgs) e os tickets de
+   segurança dos limites da conta: o texto é dela, e muitas vezes fala de
+   inquilinos. Os erros que a app relatou (client, server, infra) juntam
+   pessoas diferentes pela mesma assinatura e são trabalho por fazer: ficam,
+   passados para a conta do sistema (lib/relatos.js:CONTA_SISTEMA), e a conta
+   sai da lista de quem os apanhou (ticket_users). As contas de teste do dev
+   (test_owner, ou o email @teste.rendorium.com) ficam com os pedidos: são do
+   QA da equipa, e o /test limpar apaga-as (sessoes-teste.js:apagarContasDe).
+   A Política de Privacidade (web/legal.js, ponto 7) diz o mesmo.
+   Recebe: env — o ambiente do worker (D1 em env.DB); uid — o id da conta.
+   Devolve: a lista dos statements, por esta ordem (o fio antes dos pedidos). */
+export function apagarPedidosDaConta(env, uid) {
+  const real = "NOT EXISTS (SELECT 1 FROM users WHERE id = ?1 AND (test_owner IS NOT NULL OR email LIKE '%@teste.rendorium.com'))";
+  const dela = "user_id = ?1 AND category IN ('user', 'seguranca') AND " + real;
+  return [
+    env.DB.prepare('DELETE FROM ticket_msgs WHERE ticket_id IN (SELECT id FROM tickets WHERE ' + dela + ')').bind(uid),
+    env.DB.prepare('DELETE FROM tickets WHERE ' + dela).bind(uid),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO users (id, email, name, pass_hash, pass_salt, created_at, deleted_at)
+       VALUES ('SISTEMA', 'sistema@invalido', 'Sem utilizador', '', '', 0, 1)`
+    ),
+    env.DB.prepare("UPDATE tickets SET user_id = 'SISTEMA' WHERE user_id = ?1 AND category NOT IN ('user', 'seguranca')").bind(uid),
+    env.DB.prepare('DELETE FROM ticket_users WHERE user_id = ?1 AND ' + real).bind(uid),
+  ];
+}
+
 // Uma passagem da purga de uma conta (purgeAccount, que a repete quando uma
 // casa dos outros mudou entretanto). Correr duas vezes é seguro: o R2 sai
 // antes e o lote é tudo ou nada. Nas casas dos outros de que era dona, a
@@ -1264,11 +1315,15 @@ async function purgarConta(env, uid) {
       // endereço (migração 0027), e a da palavra-passe já não serve a ninguém
       env.DB.prepare('DELETE FROM email_verifications WHERE user_id = ?').bind(uid),
       env.DB.prepare('DELETE FROM password_resets WHERE user_id = ?').bind(uid),
+      // os pedidos de ajuda, as respostas e os erros (KAN-439)
+      ...apagarPedidosDaConta(env, uid),
       // lápide: a identidade some, as referências ficam legíveis
       env.DB.prepare(
         `UPDATE users SET name = '[deleted]', email = 'apagado-' || id || '@invalido.local',
            pass_hash = '', pass_salt = '', google_sub = NULL, apple_sub = NULL,
-           rasto_escolha = NULL, rasto_escolha_at = NULL, deleted_at = ?
+           rasto_escolha = NULL, rasto_escolha_at = NULL,
+           foto_versao = NULL, foto_origem = NULL,
+           termos_avisados = NULL, termos_avisados_em = NULL, deleted_at = ?
          WHERE id = ?`
       ).bind(now(), uid),
       // os avisos a quem fica (e a quem perde as casas dela), depois da
@@ -1278,5 +1333,9 @@ async function purgarConta(env, uid) {
     // e as miniaturas deles (a chave de worker/src/files.js:chavesNoR2, escrita
     // aqui para não criar o ciclo de importações que o apagarDoR2 evita)
     await apagarDoR2(env, anexos.flatMap((id) => [id, 'tn/' + id]));
+    await apagarFotosDaConta(env, uid);   // e a foto de perfil (KAN-565)
     await env.DB.batch(stmts);
+    /* outra vez, já com a conta apagada: uma foto que subia nesse instante podia
+       ter ficado entre as duas linhas de cima, sem nada que a apagasse depois */
+    try { await apagarFotosDaConta(env, uid); } catch (e) { console.error('foto: a última limpeza da conta apagada falhou'); }
 }

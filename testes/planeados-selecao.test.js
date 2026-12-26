@@ -230,7 +230,7 @@ describe('o toque longo e a seleção nos Planeados (cloud/selecao-listas.js)', 
     nuvem.abrirFicha = (o) => { ficha = o; };
     nuvem.menu = (id, itens) => itens;
     nuvem.recView('R1');
-    assert.deepEqual(Array.from(ficha.menu(), (x) => x.label), ['Confirmar sem rever', 'Silenciar', 'Editar', 'Apagar']);
+    assert.deepEqual(Array.from(ficha.menu(), (x) => x.label), ['Rever e confirmar', 'Silenciar', 'Editar', 'Apagar']);
     nuvem.recView('R2');
     assert.ok(ficha.menu().some((x) => x.label === 'Reativar avisos'), 'o silenciado reativa-se');
     nuvem.tplView('T1');

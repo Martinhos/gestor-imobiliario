@@ -18,6 +18,21 @@ function nextDate(iso,every){
    Recebe: c — o contrato (objeto de db.contracts).
    Devolve: a recorrência automática dessa renda em db.recurring, ou undefined se não existir. */
 function ctRecOf(c){return (db.recurring||[]).find(r=>r.auto&&r.tx&&r.tx.contractId===c.id)}
+/* Um contrato tem um planeado da renda, e só um. Com dois (um que já tinha
+   saído e voltou de um aparelho com uma cópia velha, KAN-568; ou dois
+   aparelhos sem rede que criaram cada um o seu), o ctRecOf via o primeiro, a
+   renda pedia-se duas vezes, e apagar um à mão desligava o autoRec do contrato
+   e levava o outro. Fica o que vai mais à frente (o next maior), que é o que
+   não volta a pedir um mês já confirmado; com o mesmo dia, o de id menor, para
+   dois aparelhos escolherem o mesmo.
+   Recebe: c — o contrato.
+   Devolve: nada — mexe em db.recurring; quem chama grava. */
+function ctRecRepetidos(c){
+  const rs=(db.recurring||[]).filter(r=>r.auto&&r.tx&&r.tx.contractId===c.id&&!r.tx.loanId&&!r.tx.propRec);
+  if(rs.length<2)return;
+  const dia=r=>String(r.next||''),fica=rs.reduce((a,b)=>dia(b)>dia(a)||(dia(b)===dia(a)&&String(b.id)<String(a.id))?b:a);
+  db.recurring=db.recurring.filter(r=>r===fica||rs.indexOf(r)<0);
+}
 /* Já está lançada a renda deste contrato neste mês?
 
    Ao mês, e não ao dia: a renda pode entrar no dia 3 ou no dia 9 e é a mesma
@@ -236,6 +251,7 @@ function syncContractRec(c){
   /* nem o que continua depois do termo (ctRendaDepoisDoTermo): esse fica,
      sem fim, até alguém o renovar ou terminar (D15) */
   const depois=ctRendaDepoisDoTermo(c),fimDoPlano=depois?'':(c.end||'');
+  ctRecRepetidos(c);
   const r=ctRecOf(c),want=(ctVivo(c)||depois)&&c.rent>0&&c.autoRec!==false;
   if(!want){if(r)db.recurring=db.recurring.filter(x=>x.id!==r.id);return}
   const from=Math.max(1,Math.min(31,c.payDay||1)),to=Math.max(from,Math.min(31,c.payDayTo||from));
@@ -308,8 +324,10 @@ function recRendaComRetencao(r,c){
 }
 /* A renda do contrato num mês, quando se sabe que é a de hoje (c.rent): sem
    atualização anual (c.increase vazio ou 0), desde o início do contrato; com
-   ela, desde o último aniversário do início até hoje — antes dele a renda
-   era outra, e a app não guarda a história. É a renda com que o Confirmar
+   ela, desde a última atualização quando o contrato a diz
+   (prazos.js:pzUltimaAtualizacao, CC art. 1077.º n.º 2 b)), senão desde o
+   último aniversário do início até hoje — antes dela a renda era outra, e a
+   app não guarda a história. É a renda com que o Confirmar
    (recAbaixoDoContrato) e o formulário da renda (movimento.js:txRendaAbaixo,
    N080) comparam o que entra: um planeado com o que a gestora transfere
    (950 € numa renda de 1 000 €) não é a renda do recibo.
@@ -321,6 +339,8 @@ function recRendaDoContrato(c,mes){
   if(!(renda>0)||!/^\d{4}-\d{2}$/.test(String(mes||'')))return 0;
   const temIni=/^\d{4}-\d{2}-\d{2}$/.test(ini);
   if(temIni&&mes<ini.slice(0,7))return 0;
+  const ult=pzUltimaAtualizacao(c);
+  if(ult)return mes>=ult.slice(0,7)?renda:0;
   if(c.increase==null||Number(c.increase)===0||!temIni)return renda;
   const h=today();let y=Number(h.slice(0,4));
   if(String(y)+ini.slice(4)>h)y--;
@@ -1204,6 +1224,24 @@ function recAcabouNaVenda(r){return !!(r&&r.next&&recDepoisDaVenda(r,r.next))}
 function recPorConfirmar(r){
   return !!(r&&r.next&&r.next<=today()&&!recDepoisDaVenda(r,r.next)&&!recSuspensaPeloInquilino(r,r.next));
 }
+/* Posso confirmar já este planeado? O que o recPorConfirmar pede e também a
+   ocorrência seguinte antes do dia previsto (KAN-557, decisão do Martinho a
+   2026-12-19): a renda de fevereiro paga a 20 de janeiro confirma-se nesse
+   dia, com a data de hoje, e o planeado passa à de março. Os de depois da
+   venda do imóvel e os encargos que o inquilino paga não se confirmam em dia
+   nenhum. O recPorConfirmar continua a ser o «devido»: a Agenda, o número da
+   barra e os atrasos não contam os de antes do dia. As permissões e o
+   crédito são de quem chama (recusaConfirmar, recSemCredito, recCreditoPago).
+   Recebe: r — o planeado.
+   Devolve: true ou false. */
+function recPodeConfirmarJa(r){
+  return !!(r&&r.next&&!recDepoisDaVenda(r,r.next)&&!recSuspensaPeloInquilino(r,r.next));
+}
+/* O planeado confirma-se antes do dia previsto: posso confirmá-lo já
+   (recPodeConfirmarJa) e ainda não está por confirmar (recPorConfirmar).
+   Recebe: r — o planeado.
+   Devolve: true ou false. */
+function recAntesDoDia(r){return recPodeConfirmarJa(r)&&!recPorConfirmar(r)}
 /* recorrências vencidas (a data prevista já passou ou é hoje), sem as de
    depois da venda do imóvel (recPorConfirmar)
    Devolve: a lista dessas recorrências (array de objetos de db.recurring). */
@@ -1406,6 +1444,10 @@ function recPeriodo(r){
    passou; ticket de QA e8ec9555) e passa à seguinte. A renda de um contrato
    leva o mês previsto em periodo (recPeriodo). O «Preencher N em falta»
    (cloud/painel.js:fillCriar) não é confirmar: fica com a data de cada mês.
+   Confirma-se também antes do dia previsto (recAntesDoDia, KAN-557): o
+   movimento fica com a data de hoje e o mês previsto, e o planeado passa à
+   ocorrência a seguir ao dia previsto, e não a seguir a hoje (o recPassarUma
+   conta a partir do r.next).
    Numa renda cujo dia previsto é de outro ano que hoje (recPedeODia), não
    regista: pergunta primeiro o dia em que entrou (recPerguntarDia), porque a
    renda conta no IRS do ano em que se recebe (D22, decisão do Martinho).
@@ -1444,7 +1486,7 @@ function quickConfirmRec(id,o){
      é a renda dele (rendaJaLancada), e não o faz saltar. */
   const ct=r.tx&&r.tx.contractId?contract(r.tx.contractId):null;
   if(ct&&rendaJaLancada(ct,r.next)){
-    const mes=r.next;recAdvance(r);save();buildNav();render();
+    const mes=r.next;recAdvance(r);save();recFecharFicha(id);buildNav();render();
     return toast('Já havia a renda deste contrato de '+mesPt(mes)+' — o planeado saltou para o seguinte.');
   }
   /* depois de um pagamento parcial, o que entra é o resto da renda, e não ela
@@ -1476,7 +1518,7 @@ function quickConfirmRec(id,o){
   reg.partes.forEach(t=>{if(t.kind==='loan')applyLoan(t);db.transactions.push(t)});
   /* o movimento nasce aqui: o «Ver» abre a ficha dele (de vários imóveis, a primeira parte, que a ficha lê como o lote) */
   const nid=reg.partes[0].id;
-  recAdvance(r);save();buildNav();render();
+  recAdvance(r);save();recFecharFicha(id);buildNav();render();
   avisoComVer(mol.recibo?'Renda confirmada, com o recibo eletrónico emitido.':'Movimento confirmado.','transactions',()=>chamarServico('transactions','txView',nid));
 }
 /* As respostas de um Confirmar que espera pela pergunta do dia (a última):
@@ -1567,7 +1609,7 @@ function recEraDesteMes(id,tid){
   if(!r||!t)return;
   const mes=recPeriodo(r),antesT=t.periodo||'',antesR=JSON.parse(JSON.stringify(r));
   t.periodo=mes;
-  recAdvance(r);save();buildNav();render();
+  recAdvance(r);save();recFecharFicha(id);buildNav();render();
   comDesfazer('A renda de '+dPT(t.date)+' passou a ser a de '+pzMes(mes)+'.',()=>{
     const x=(db.transactions||[]).find(y=>y.id===tid);if(x)x.periodo=antesT;
     const i=(db.recurring||[]).findIndex(y=>y.id===id);
@@ -1659,13 +1701,17 @@ function recRefazAtencao(){
    do dia — o regime supletivo do Código Civil (art. 1075.º n.º 2) vence-a no
    1.º dia útil do mês anterior —, pode ter entrado ainda em dezembro, e é do
    IRS desse ano. Nos outros meses do mesmo ano a data de hoje serve (o ano do
-   IRS é o mesmo). As prestações e as despesas não perguntam.
+   IRS é o mesmo). Nem a renda de um ano a seguir ao de hoje, confirmada
+   antes do dia (recAntesDoDia, KAN-557: a de janeiro confirmada em
+   dezembro): entrou até hoje, no ano de hoje, que é o da data que o
+   movimento leva. As prestações e as despesas não perguntam.
    Recebe: r — o planeado.
    Devolve: true ou false. */
 function recPedeODia(r){
   const t=(r&&r.tx)||{},n=String((r&&r.next)||''),h=today();
   if(t.kind!=='income'||!/^\d{4}-\d{2}-\d{2}$/.test(n))return false;
   if(n.slice(0,4)===h.slice(0,4)&&n.slice(5,7)!=='01')return false;
+  if(n.slice(0,4)>h.slice(0,4))return false;
   const papel=irsReceitaDe(Object.assign({},t,{date:n})).papel;
   return papel==='renda'||papel==='caucao';
 }
@@ -1690,7 +1736,7 @@ function recPerguntarDia(id){
    não passa de hoje nem fica antes da compra da casa (a regra do formulário
    do movimento); fecha a folha e segue com esse dia e as respostas que
    esperavam por ele (recRespostas): o Confirmar (quickConfirmRec) ou, vindo
-   do «Rever» e do «Confirmar» da ficha, o formulário com esse dia
+   do «Rever» e do «Rever e confirmar» da ficha, o formulário com esse dia
    (confirmRec). O «Pede atenção» de baixo refaz-se (recRefazAtencao).
    Recebe: id — o id do planeado.
    Devolve: nada — confirma, ou diz o erro junto ao campo. */
@@ -1734,9 +1780,11 @@ function recusaConfirmar(r){
    traz o mês previsto no «Mês a que respeita» (recPeriodo) — sem ele, o
    formulário tirava-o da data de hoje (movimento.js:prefill). Num mês pago
    só em parte, o montante e a retenção são o resto (recRestoDaRenda); o
-   encargo que o inquilino paga não abre (recSuspensaPeloInquilino).
-   É o «Rever», o «Confirmar» da ficha do planeado (recView) e o toque no
-   «Por confirmar» da ficha do imóvel. Numa renda que pede o dia em que
+   encargo que o inquilino paga não abre (recSuspensaPeloInquilino). Antes
+   do dia previsto (recAntesDoDia, KAN-557) abre da mesma maneira: a data não
+   passa de hoje (movimento.js:txDataDepoisDeHoje).
+   É o «Rever», o «Rever e confirmar» do ⋯ da ficha do planeado (recView) e o
+   toque no «Por confirmar» da ficha do imóvel. Numa renda que pede o dia em que
    entrou (recPedeODia: a de dezembro em janeiro, a de janeiro), pergunta-o
    primeiro, como o Confirmar (N026): o formulário abria com o dia de hoje, e
    a renda de dezembro guardada assim ia à Declaração do ano seguinte; abre
@@ -1815,6 +1863,8 @@ function recFicha(id){
     {rotulo:'Estado',valor:(recIsLate(r)?'<span class="perigo">Em atraso</span> desde '+dPT(r.until||r.next||'')
       :(recPorConfirmar(r)?'Por confirmar':(recDepoisDaVenda(r,r.next)?'Imóvel vendido a '+dPT(recVendidoEm(r))
       :(sus?'Pago pelo inquilino':'Em dia'))))+(r.muted?' · silenciada':'')},
+    /* antes do dia previsto, o rodapé diz «Confirmar» e o Estado «Em dia»: a linha diz o que confirmar já faz (KAN-557) */
+    recFraseAntesDoDia(r)?{tipo:'nota',valor:esc(recFraseAntesDoDia(r))}:null,
     /* o encargo que um contrato em vigor põe a cargo do inquilino (Q13) diz porque não se pede */
     sus?{tipo:'nota',valor:esc(recFraseDoInquilino(sus))}:null,
     {rotulo:'Tipo',valor:esc((KIND[t.kind]||{}).short||'')},
@@ -1827,32 +1877,75 @@ function recFicha(id){
     String(t.notes||'').trim()?{tipo:'bloco',rotulo:'Comentários',valor:rich(t.notes)}:null,
   ]);
 }
+/* Na ficha deste planeado, confirmo? Pela data (recPodeConfirmarJa: o devido
+   e também o de antes do dia previsto), pelas permissões (recusaConfirmar) e
+   pelo crédito (recSemCredito, recCreditoPago). É o que põe o «Confirmar» no
+   rodapé da ficha (recView) e o «Rever e confirmar» no menu dela.
+   Recebe: r — o planeado.
+   Devolve: true ou false. */
+function recConfirmavel(r){
+  return recPodeConfirmarJa(r)&&!recusaConfirmar(r)&&!recSemCredito(r)&&!recCreditoPago(r);
+}
+/* A linha da ficha de um planeado que se confirma antes do dia previsto
+   (recAntesDoDia, KAN-557): o Estado diz «Em dia» e o rodapé diz
+   «Confirmar», e a linha diz o que confirmar já faz — o movimento com a data
+   de hoje, e a data seguinte do planeado (ou o fim dele, recTermina). Só a
+   quem confirma (recConfirmavel), e não no mês de uma renda já lançada
+   (rendaJaLancada), onde o Confirmar salta sem registar.
+   Recebe: r — o planeado.
+   Devolve: o texto (por escapar), ou '' quando não é o caso. */
+function recFraseAntesDoDia(r){
+  if(!recAntesDoDia(r)||!recConfirmavel(r))return '';
+  const ct=(r.tx||{}).contractId?contract(r.tx.contractId):null;
+  if(ct&&rendaJaLancada(ct,r.next))return '';
+  return 'Ainda não chegou o dia previsto. Se já está pago, confirmar regista o movimento com a data de hoje, e o planeado '
+    +(recTermina(r)?'chega ao fim.':'passa para '+dPT(nextDate(r.next,r.every))+'.');
+}
+/* Fecha a ficha deste planeado, se é ela a janela de cima: a ocorrência que
+   ela mostrava ficou resolvida. Aberta, repintava-se com a seguinte, que
+   também se confirma antes do dia (recPodeConfirmarJa), e um segundo toque no
+   «Confirmar» registava o mês a seguir (KAN-557). Chama-a quem confirma: o
+   quickConfirmRec, o recEraDesteMes e o Guardar do formulário
+   (movimento.js:txGuardarMovimento). Noutra janela de cima não faz nada: o
+   Confirmar dos cartões e do «Pede atenção» não tem ficha para fechar.
+   Recebe: id — o id do planeado.
+   Devolve: nada. */
+function recFecharFicha(id){
+  const L=modalTop();
+  if(L&&L.ficha&&L.ficha.rec===id)closeModal();
+}
 /* A ficha de um planeado: o que tocar num planeado passa a abrir.
 
-   É a única ficha em que o botão do rodapé muda: quando há uma data por
-   confirmar, o que se quer a seguir a ler é confirmar, e não editar. O
+   É a única ficha em que o botão do rodapé muda: quando posso confirmar
+   (recConfirmavel), o que se quer a seguir a ler é confirmar, e não editar —
+   também antes do dia previsto (KAN-557, decisão do Martinho a 2026-12-19:
+   o rodapé diz «Confirmar» sempre, e o «Editar» passa para o menu ⋯). O
    «Confirmar» deixa de ser o efeito de tocar no cartão e passa a ser um
-   botão que se carrega depois de se ver o que se está a confirmar.
+   botão que se carrega depois de se ver o que se está a confirmar: regista
+   logo (quickConfirmRec), como o dos cartões, e o ⋯ tem «Rever e confirmar»,
+   que abre o formulário (confirmRec; decisão do Martinho a 2026-12-25). A
+   ficha fecha quando a ocorrência fica resolvida (recFecharFicha).
    Recebe: id — o id do planeado.
    Devolve: nada — abre a janela. */
 function recView(id){
   const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
   const hid=(r.tx||{}).propertyId;
-  const podeConf=recPorConfirmar(r)&&!recusaConfirmar(r)&&!recSemCredito(r)&&!recCreditoPago(r);
+  const podeConf=recConfirmavel(r);
   const podeEd=podeEditar(hid,'rec.add',r);
   abrirFicha({
+    rec:id,
     titulo:()=>{const x=(db.recurring||[]).find(y=>y.id===id);return x?x.name:'Planeado'},
     corpo:()=>recFicha(id),
     menu:()=>{const x=(db.recurring||[]).find(y=>y.id===id);if(!x)return '';
       const it=[];
-      if(podeConf)it.push({label:'Confirmar sem rever',icon:'check',toca:'dados',act:`quickConfirmRec('${jsq(id)}')`});
+      if(podeConf)it.push({label:'Rever e confirmar',icon:'pen',toca:'camada',act:`confirmRec('${jsq(id)}')`});
       /* o «Confirmar e emiti o recibo» (D8), sem rever, na renda que o pede */
       if(podeConf&&recPedeRecibo(x))it.push({label:'Confirmar e emiti o recibo',icon:'check',toca:'dados',act:`recConfirmarComRecibo('${jsq(id)}')`});
       if(podeEditar(hid,'rec.add',x,'confirmar'))it.push({label:x.muted?'Reativar avisos':'Silenciar',icon:'clock',toca:'dados',act:`skipRec('${jsq(id)}')`});
       if(podeConf&&podeEd)it.push({label:'Editar',icon:'pen',toca:'camada',act:`editRec('${jsq(id)}')`});
       if(podeEditar(hid,'rec.add',x,true))it.push({label:'Apagar',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delRec('${jsq(id)}')`});
       return it.length?menu('fichaRec',it):''},
-    editar:podeConf?{rotulo:'Confirmar',act:`confirmRec('${jsq(id)}')`}
+    editar:podeConf?{rotulo:'Confirmar',toca:'dados',act:`quickConfirmRec('${jsq(id)}')`}
       :(podeEd?{rotulo:'Editar',act:`editRec('${jsq(id)}')`}:null),
   });
 }
@@ -2567,7 +2660,7 @@ function recCracha(){
 function lpPlaneado(a){
   const id=a[1],r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
   const hid=(r.tx||{}).propertyId,conf=podeEditar(hid,'rec.add',r,'confirmar'),edita=podeEditar(hid,'rec.add',r),opts=[];
-  if(recPorConfirmar(r)&&!recusaConfirmar(r)){
+  if(recPodeConfirmarJa(r)&&!recusaConfirmar(r)){
     opts.push({label:'Confirmar',icon:'check',act:()=>quickConfirmRec(id)});
     if(recPedeRecibo(r))opts.push({label:'Confirmar e emiti o recibo',icon:'check',act:()=>recConfirmarComRecibo(id)});
   }

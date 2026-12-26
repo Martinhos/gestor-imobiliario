@@ -704,14 +704,14 @@ function selLSaidaFrase(ps) {
   var exportar = '';
   if (co.length) {
     var um = co.length === 1, nomeCo = um ? '<b>' + esc(co[0].name || 'Sem nome') + '</b>' : '';
-    f += ' ' + (um ? 'Em ' + nomeCo + ', que tens em compropriedade,' : 'Nos ' + co.length + ' que tens em compropriedade,') +
-      ' a tua quota é dividida pelos restantes na proporção das quotas deles (sem quotas escritas, em partes iguais), a partir de hoje. ' +
-      'As quotas de antes ficam guardadas até ontem: o IRS dos outros conta com elas nos dias em que eras dono, e os saldos passam a contar com as novas, também nos movimentos já registados.';
+    f += ' ' + (um ? 'Em ' + nomeCo + ', que partilhas com outras contas,' : 'Nos ' + co.length + ' que partilhas com outras contas,') +
+      ' a tua quota passa, na app, para quem fica, na proporção das quotas de cada pessoa (sem quotas escritas, em partes iguais), a partir de hoje. ' +
+      'As quotas de antes ficam guardadas até ontem: a Declaração do IRS de quem fica, na app, conta com elas até esse dia, e os saldos passam a contar com as novas, também nos movimentos já registados.';
     var cids = co.map(function (p) { return p.id; });
     var anos = servicoLigado('fisco') && servicoLigado('properties') ? imvAnosPorEntregar().filter(function (a) {
       return (db.transactions || []).some(function (t) { return cids.indexOf(t.propertyId) > -1 && String(t.date || '').indexOf(String(a)) === 0; });
     }) : [];
-    f += ' ' + (um ? nomeCo + ' deixa' : 'Deixam') + ' de entrar na tua Declaração do IRS, também nos anos em que foste dono' +
+    f += ' ' + (um ? nomeCo + ' deixa' : 'Deixam') + ' de entrar na tua Declaração do IRS na app, também nos anos de antes' +
       (anos.length ? ': antes de saíres, guarda o PDF ou a folha de cálculo ' + listaE(anos.map(function (a) { return 'de ' + a; })) : '') + '.';
     if (anos.length) exportar = '<div class="imv-botoes u-mt-12px">' + anos.map(function (a) {
       return '<button type="button" class="btn" data-toca="nada" data-click="imvExportarAno(\'pdf\',' + a + ')">PDF de ' + a + '</button>' +

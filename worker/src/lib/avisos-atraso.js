@@ -75,7 +75,7 @@ function nextSql(col) {
 /* As partes da data e da hora em Lisboa de um instante.
    Recebe: agora (opcional) — ms de época (Date.now() por omissão).
    Devolve: { year, month, day, hour } em texto, com dois algarismos. */
-function emLisboa(agora) {
+export function emLisboa(agora) {
   const partes = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
   }).formatToParts(new Date(agora == null ? Date.now() : agora));

@@ -56,7 +56,7 @@ function prefixar(pre, tabela) {
 export const CAMPOS = {
   contract: {
     rent: NUM, taxRate: NUM, deposit: NUM, payDay: NUM, payDayTo: NUM, advance: NUM, increase: NUM,
-    start: DATA, end: DATA,
+    start: DATA, end: DATA, lastIncrease: DATA,
     'inventory[].qty': NUM, 'keys[].qty': NUM,
     'fisco.extrasMensais': NUM, 'fisco.rendaAnterior': NUM, 'fisco.impostoEstrangeiro.*': NUM,
     'fisco.celebracao': DATA, 'fisco.ihru': DATA, 'fisco.cessacao.data': DATA,

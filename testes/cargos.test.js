@@ -129,7 +129,7 @@ describe('posso X nesta casa?', () => {
     app.confirmModal = (t, txt) => { pergunta = { t, txt }; };
     app.delProp('P1');
     assert.equal(pergunta.t, 'Apagar «T1 Meu»');
-    assert.match(pergunta.txt, /^Sais da compropriedade de <b>T1 Meu<\/b>/);
+    assert.match(pergunta.txt, /^Sais de <b>T1 Meu<\/b> na app/);
     assert.equal(app.db.properties.length, 3, 'nada foi apagado');
   });
 

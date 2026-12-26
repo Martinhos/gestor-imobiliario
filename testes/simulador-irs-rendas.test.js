@@ -207,11 +207,14 @@ describe('os três exemplos do guia', () => {
 describe('os dados que não fecham', () => {
   test('cada erro vai para o campo que o explica', () => {
     assert.equal(simularIrsDasRendas({ rendaMensal: 0, finalidade: 'hp' }, R).campo, 'renda');
-    assert.equal(simularIrsDasRendas({ rendaMensal: 500, finalidade: 'hp', inicio: '2027-01-01' }, R).campo, 'inicio');
+    // KAN-421: um contrato que começa em 2027 pede as rendas recebidas em 2026, e já não se recusa
+    assert.equal(simularIrsDasRendas({ rendaMensal: 500, finalidade: 'hp', inicio: '2027-01-01' }, R).campo, 'meses');
     assert.equal(simularIrsDasRendas({ rendaMensal: 500, finalidade: 'hp', prazo: 5 }, R).campo, 'inicio');
-    const meses = simularIrsDasRendas({ rendaMensal: 500, finalidade: 'hp', inicio: '2026-09-15', meses: 6 }, R);
+    // KAN-421: as rendas recebidas podem passar os meses do contrato (as adiantadas e as em atraso); o teto é só o do campo
+    assert.equal(simularIrsDasRendas({ rendaMensal: 500, finalidade: 'hp', inicio: '2026-09-15', meses: 6 }, R).erro, undefined);
+    const meses = simularIrsDasRendas({ rendaMensal: 500, finalidade: 'hp', inicio: '2026-09-15', meses: 25 }, R);
     assert.equal(meses.campo, 'meses');
-    assert.match(meses.erro, /no máximo 4 meses/);
+    assert.match(meses.erro, /de 1 a 24 meses/);
     assert.equal(simularIrsDasRendas({ rendaMensal: 500, finalidade: 'hp', conjunta: true, outros: 10000 }, R).campo, 'outros2');
     assert.equal(simularIrsDasRendas({ rendaMensal: 500, finalidade: 'hp', inicio: '2026-09-15' }, R).meses, 4, 'em branco, os meses do contrato');
   });
@@ -318,12 +321,14 @@ describe('as regras que a verificação fiscal do guia acertou', () => {
     assert.match(nota, /reparte as rendas pelos meses de cada um/);
   });
 
-  // verificação fiscal, S-2
-  test('a nota da renda moderada diz a lei em vigor, sem «aprovou»', () => {
+  // verificação fiscal, S-2; desde o KAN-354 (2026-12-19), o fim aprovado diz-se como aprovado e ainda por publicar
+  // (a proposta do S-2), e já não como «proposta», que o Parlamento votou a 20 de novembro de 2026
+  test('a nota da renda moderada diz a lei em vigor, e o fim aprovado ainda por publicar', () => {
     const notas = calcula({ renda: 750 }).notas.join(' ');
     assert.match(notas, /Nas rendas de 2026 valem os 10 %: a lei em vigor dá-os às rendas de 2026 a 2029/);
-    assert.match(notas, /ainda não é lei publicada/);
-    assert.doesNotMatch(notas + textoDoGuia(), /aprovou/);
+    assert.match(notas, /a 19 de dezembro de 2026 a lei ainda não estava publicada/);
+    assert.match(notas, /não diz que a mudança conta para as rendas de 2026/);
+    assert.doesNotMatch(notas + textoDoGuia(), /proposta do Orçamento/);
   });
 
   // verificação fiscal, S-3

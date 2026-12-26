@@ -126,6 +126,7 @@ const CONTEUDO = {
   houses: [{ id: 'h1', owner_id: 'u1', name: 'T2' }],
   records: [],
   rate_limits: [{ k: 'rp:u1', n: 3 }],
+  google_app_entradas: [{ desafio: 'd', email: 'a@b.pt', picture: 'https://lh3.googleusercontent.com/a/x' }],
 };
 
 // -------------------------------------------------------------------- a cópia
@@ -133,7 +134,7 @@ const CONTEUDO = {
 describe('fazer a cópia', () => {
   test('descobre as tabelas e deixa de fora as efémeras', async () => {
     const t = await tabelasDaBase({ DB: baseFalsa(CONTEUDO) });
-    assert.deepEqual(t, ['houses', 'records', 'users'], 'rate_limits fica de fora');
+    assert.deepEqual(t, ['houses', 'records', 'users'], 'rate_limits e as entradas da Google a meio ficam de fora');
   });
 
   test('a cópia leva todos os registos de todas as tabelas', async () => {

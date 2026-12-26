@@ -38,6 +38,23 @@
    direito real de habitação duradoura também não. A cessação comunicada à AT
    não dispensa o quadro 10 do Anexo F: os avisos dela dizem-no. */
 
+/* O dia em que a Lei n.º 13/2019 entrou em vigor: as regras dos prazos que
+   vêm dela (os cinco anos sem oposição do não habitacional, CC art. 1110.º
+   n.º 4) não se aplicam aos contratos celebrados antes. É o mesmo dia do
+   contrato.js:CT_LEI_13_2019 (a decisão de 2026-12-07), aqui porque os prazos
+   são da base e não podem depender do serviço dos Contratos. */
+const PZ_LEI_13_2019='2019-02-13';
+/* A entrada em vigor do NRAU (Lei n.º 6/2006, a 27/06/2006) e da Lei
+   n.º 31/2012 (a 12/11/2012): as redações do art. 1096.º do CC pelas quais se
+   lê a habitação não permanente de antes de 2019 (pzRenovaSe). */
+const PZ_NRAU_2006='2006-06-27',PZ_LEI_31_2012='2012-11-12';
+
+/* As isenções do contrato (fisco.isencao, irs-AAAA.js) que o isentam também
+   do imposto do selo: o Programa de Apoio ao Arrendamento (CIS art. 7.º n.º 1
+   y)) e o RSAA, que o substitui nas referências legais desde 1/9/2026 (DL
+   97/2026, art. 14.º a) e art. 18.º n.º 1). */
+const PZ_ISENTAS_DO_SELO=['paa','rsaa'];
+
 // dias de antecedência com que cada tipo de prazo começa a avisar
 const PZ_ANTECEDENCIA = { oposicao: 150, fim: 60, aumento: 45, cc: 60, energia: 90, taxa: 90, spread: 60,
   modelo2: 45, cessacao: 45, recibos: 40, irs: 90, fev15: 45, rsaa: 45, modelo44: 45 };
@@ -112,6 +129,31 @@ function pzAniversario(startIso,hoje){
   return a;
 }
 
+/* A última atualização da renda que conta (c.lastIncrease, o campo do
+   formulário): um dia que existe, não antes do início do contrato nem depois
+   de hoje.
+   Recebe: c — o contrato; hoje (opcional) — a base, para testes.
+   Devolve: 'AAAA-MM-DD', ou '' quando não se sabe. */
+function pzUltimaAtualizacao(c,hoje){
+  const u=String((c&&c.lastIncrease)||''),h=hoje||pzHoje();
+  if(!dataExiste(u)||u>h)return '';
+  return c.start&&u<c.start?'':u;
+}
+
+/* O próximo dia em que a renda pode subir pelo regime da lei, na falta de
+   cláusula (CC art. 1077.º n.º 2 b)): a primeira atualização um ano depois do
+   início do contrato, e as seguintes um ano depois da anterior. Com a última
+   atualização conhecida (pzUltimaAtualizacao) conta dela, senão do início;
+   uma cláusula do contrato com outra data manda (n.º 1), e a app não a lê:
+   o aviso di-lo.
+   Recebe: c — o contrato; hoje (opcional) — a base, para testes.
+   Devolve: a data ISO (o primeiro aniversário da base depois de hoje), ou ''
+   sem início. */
+function pzProximoAumento(c,hoje){
+  if(!c||!c.start)return '';
+  return pzAniversario(pzUltimaAtualizacao(c,hoje)||c.start,hoje);
+}
+
 /* A urgência visual de um prazo pelo que falta.
    Recebe: dias — quantos faltam para a data alvo.
    Devolve: 'passado' (já foi), 'urgente' (≤7), 'breve' (≤30) ou 'info'. */
@@ -137,18 +179,31 @@ function pzMes(iso){
    celebração (n.º 3): num contrato de habitação permanente (ou por indicar)
    inicial mais curto do que isso, o contrato continua até lá — a habitação
    não permanente (art. 1095.º n.º 3) e o não habitacional (art. 1110.º) têm
-   regras próprias, e aí a app só dá a antecedência, que vale na falta de
-   estipulação. Sem início conhecido, 120 dias.
+   regras próprias. No não habitacional, nos cinco primeiros anos após o
+   início do contrato o senhorio não se pode opor à renovação (art. 1110.º
+   n.º 4): com o termo antes deles acabarem, semOposicaoAte diz até quando, e
+   quem avisa não manda opor. Conta como no n.º 3 do 1097.º (a renovação que
+   começaria antes do fim dos cinco anos); um contrato de cinco anos exatos
+   fica com a oposição — a leitura que conta o dia da carta bloqueava-o, e é
+   um INCERTO. O n.º 4 vem da Lei n.º 13/2019: num contrato celebrado antes de
+   13/02/2019 (PZ_LEI_13_2019) não se aplica, como a renovação mínima
+   (contrato.js:ctRenovacaoMinima). Na habitação não permanente a app só dá a
+   antecedência quando ela se renova (pzRenovaSe: só por estipulação, ou
+   num contrato de antes de 13/02/2019). Sem início conhecido, 120 dias.
    Recebe: c — o contrato (aguenta null).
-   Devolve: null sem termo; senão {alvo, dias, terco, efeitos} — alvo o último
-   dia para o aviso seguir, dias a antecedência, terco true quando ela é um
-   terço do prazo, efeitos o dia em que a oposição produz efeitos quando é
-   depois do termo (a primeira renovação), senão ''. */
+   Devolve: null sem termo ou num contrato que não se renova sozinho
+   (pzRenovaSe); senão {alvo, dias, terco, efeitos[, semOposicaoAte]}
+   — alvo o último dia para o aviso seguir, dias a antecedência, terco true
+   quando ela é um terço do prazo, efeitos o dia em que a oposição produz
+   efeitos quando é depois do termo (a primeira renovação), senão '';
+   semOposicaoAte, só quando o senhorio não se pode opor a esta renovação, o
+   último dia dos cinco primeiros anos do não habitacional. */
 function pzOposicao(c){
   if(!c||!/^\d{4}-\d{2}-\d{2}$/.test(String(c.end||'')))return null;
+  if(!pzRenovaSe(c))return null;
   const ps=irsPeriodos(c);let i=-1;
   ps.forEach((p,k)=>{if(p.inicio&&p.inicio<=c.end)i=k});
-  let dias=120,terco=false,efeitos='';
+  let dias=120,terco=false,efeitos='',semOposicaoAte='';
   if(i>-1){
     const ini=ps[i].inicio,m=irsMeses(ini,c.end);
     if(m>=72)dias=240;
@@ -161,7 +216,132 @@ function pzOposicao(c){
       if(e>pzAddDias(c.end,1))efeitos=e;
     }
   }
-  return {alvo:pzAddDias(c.end,-dias),dias:dias,terco:terco,efeitos:efeitos};
+  const ini=String(c.start||'');
+  if(fiscoDe(c).finalidade==='nh'&&/^\d{4}-\d{2}-\d{2}$/.test(ini)&&pzCelebracao(c)>=PZ_LEI_13_2019){
+    const e5=pzAddAnos(ini,5);
+    if(e5>pzAddDias(c.end,1))semOposicaoAte=pzAddDias(e5,-1);
+  }
+  const o={alvo:pzAddDias(c.end,-dias),dias:dias,terco:terco,efeitos:efeitos};
+  if(semOposicaoAte)o.semOposicaoAte=semOposicaoAte;
+  return o;
+}
+
+/* O contrato renova-se sozinho no termo? A pergunta é uma só na app: os
+   prazos (pzOposicao e o fim do prazo), a ficha e a frase do formulário
+   (contrato.js:ctTopoDaFicha, contrato.js:ctFraseDoPrazo), a folha do
+   «Terminar» e o «Reativar» (contrato.js:ctRenovacaoNaFolha,
+   contrato.js:ctRenovar), a renovação mínima (contrato.js:ctRenovacaoMinima)
+   e o PDF do contrato perguntam aqui, para não divergirem.
+   - O contrato diz que não se renova (fisco.renovavel false): não — o CC
+     art. 1096.º n.º 1 renova «salvo estipulação em contrário», e o art. 1110.º
+     n.º 3 o não habitacional também.
+   - Diz que se renova (fisco.renovavel true): sim, também na habitação não
+     permanente (o n.º 2 do art. 1096.º ressalva a estipulação).
+   - Sem estipulação: a habitação não permanente não (art. 1096.º n.º 2, que
+     tira a renovação automática aos contratos do art. 1095.º n.º 3, na
+     redação da Lei n.º 13/2019); o resto sim (art. 1096.º n.º 1, e o não
+     habitacional pelo art. 1110.º n.º 3).
+   A habitação não permanente de antes de 13/02/2019 (PZ_LEI_13_2019), pela
+   celebração:
+   - de 27/06/2006 a 11/11/2012 (PZ_NRAU_2006, PZ_LEI_31_2012): não — a
+     redação de 2006 do n.º 1 (Lei n.º 6/2006) já a excluía da renovação, e
+     a de 2019 também; as duas leituras do INCERTO dão o mesmo;
+   - INCERTO (Para depois), de 12/11/2012 a 12/02/2019: conta como renovável,
+     como a app fazia — na redação da Lei n.º 31/2012 o n.º 2 só tirava a
+     renovação automática aos contratos «por prazo não superior a 30 dias», e
+     a Lei n.º 13/2019 não tem norma transitória para o art. 1096.º;
+   - antes de 27/06/2006 (o RAU): renovável, como a app fazia (as normas
+     transitórias do NRAU não foram lidas aqui).
+   O DHD fica como estava (renovável):
+   não é um arrendamento do art. 1095.º n.º 3, e a renovação dele não se
+   decide aqui. É a lei portuguesa: num imóvel fora de Portugal quem pergunta
+   trata dele à parte (PZ_LEI_DO_PAIS).
+   Recebe: c — o contrato (aguenta null).
+   Devolve: true quando se renova sozinho no termo; false quando não (e sem
+   contrato). */
+function pzRenovaSe(c){
+  if(!c)return false;
+  const F=fiscoDe(c);
+  if(F.renovavel===false)return false;
+  if(F.renovavel===true)return true;
+  if(F.finalidade==='hnp'){
+    const cel=pzCelebracao(c);
+    if(!cel||cel>=PZ_LEI_13_2019)return false;
+    return cel>=PZ_LEI_31_2012||cel<PZ_NRAU_2006;
+  }
+  return true;
+}
+
+/* O começo das frases de um contrato que não se renova sozinho (pzRenovaSe
+   false). Na habitação não permanente sem estipulação é condicional: ela só é
+   do art. 1095.º n.º 3 do CC com o motivo da transitoriedade «neles exarado»
+   (e o DL 160/2006, art. 2.º d), pede-o no contrato), e a app não sabe se o
+   contrato em papel o tem. O contrato que diz que não se renova
+   (fisco.renovavel false) não tem condição (correção do verificador,
+   2026-12-19).
+   Recebe: c — o contrato; curto — true para «Não se renova sozinho» (o
+   formulário), false para «Este contrato não se renova sozinho».
+   Devolve: o texto (por escapar), sem pontuação no fim. */
+function pzNaoRenovaSozinho(c,curto){
+  if(pzPeloMotivo(c))return 'Com o motivo da transitoriedade escrito no contrato, não se renova sozinho';
+  return curto?'Não se renova sozinho':'Este contrato não se renova sozinho';
+}
+
+/* A habitação não permanente sem estipulação: a que só não se renova com o
+   motivo da transitoriedade escrito no contrato (pzNaoRenovaSozinho).
+   Recebe: c — o contrato. Devolve: true ou false. */
+function pzPeloMotivo(c){
+  const F=fiscoDe(c);
+  return F.finalidade==='hnp'&&F.renovavel!==false&&F.renovavel!==true;
+}
+
+/* O que acontece sem o motivo escrito, antes do termo: o contrato renova-se
+   (CC art. 1096.º n.º 1) e não renovar pede a oposição.
+   Recebe: c — o contrato. Devolve: ' ' e a frase, ou '' fora da habitação
+   não permanente. */
+function pzSemMotivo(c){
+  return pzPeloMotivo(c)?' Sem o motivo escrito, renova-se, e para não renovar é preciso o aviso de oposição (Código Civil, art. 1095.º n.º 3).':'';
+}
+
+/* Depois do termo de um contrato que não se renova sozinho: o inquilino que
+   fica no gozo da casa um ano sem oposição do senhorio renova o contrato (CC
+   art. 1056.º). A frase vai a seguir ao «se continuou por acordo» no fim do
+   prazo (pzFraseNaoRenova), na folha do «Terminar»
+   (contrato.js:ctRenovacaoNaFolha) e no «Reativar» (contrato.js:ctRenovar)
+   (correção do verificador, 2026-12-19). */
+const PZ_FRASE_1056='Se o inquilino ficou sem acordo, opõe-te por escrito: ao fim de um ano no gozo da casa sem oposição, o contrato renova-se (Código Civil, art. 1056.º).';
+
+/* A frase de um contrato que não se renova sozinho (pzRenovaSe false), a
+   mesma nos prazos, na ficha e no formulário: acaba no termo, e o que
+   continuar por acordo regista-se como renovação; depois do termo, o
+   art. 1056.º (PZ_FRASE_1056).
+   Recebe: c — o contrato (com fim); passou — true quando o termo já passou.
+   Devolve: o texto (por escapar). */
+function pzFraseNaoRenova(c,passou){
+  return passou?'O prazo acabou a '+dPT(c.end)+'. '+pzNaoRenovaSozinho(c)+': se continuou depois disso por acordo, regista a renovação («Renovar…»); se acabou, termina-o («Terminar contrato»). '+PZ_FRASE_1056
+    :'Termina a '+dPT(c.end)+'. '+pzNaoRenovaSozinho(c)+': não há oposição a avisar, e se continuar por acordo regista-se a renovação («Renovar…»).'+pzSemMotivo(c);
+}
+
+/* A frase dos cinco anos sem oposição do não habitacional (CC art. 1110.º
+   n.º 4), a mesma nos prazos, na ficha e no formulário. Com as duas ressalvas
+   do verificador (2026-12-19): uma cláusula própria de oposição pode afastar
+   o n.º 4 (o n.º 1 deixa as partes estabelecê-la livremente), e o inquilino
+   pode opor-se (o n.º 1 remete para o art. 1098.º).
+   Recebe: c — o contrato (com fim); o — o pzOposicao dele, com semOposicaoAte.
+   Devolve: o texto (por escapar). */
+function pzFraseCincoAnos(c,o){
+  return 'Nos cinco primeiros anos do contrato, até '+dPT(o.semOposicaoAte)+', o senhorio não se pode opor à renovação, salvo cláusula no contrato (Código Civil, art. 1110.º n.º 4): a '+dPT(c.end)+' o contrato renova-se, salvo se o inquilino se opuser.';
+}
+
+/* O dia da celebração de um contrato: o do bloco fiscal (fisco.celebracao),
+   ou o início quando ele não o diz — como a renovação mínima o lê
+   (contrato.js:ctRenovacaoMinima).
+   Recebe: c — o contrato (aguenta null).
+   Devolve: 'AAAA-MM-DD', ou '' sem nenhum dos dois. */
+function pzCelebracao(c){
+  if(!c)return '';
+  const cel=fiscoDe(c).celebracao;
+  return dataExiste(cel)?cel:String(c.start||'');
 }
 
 /* O dia em que um contrato acabou mesmo, para a cessação que se comunica à AT:
@@ -309,9 +489,9 @@ function pzPodeMarcar(c){return !!c&&!!podeEditar(c.propertyId,'contract.add',c)
    As fontes: contratos em vigor com fim de um imóvel em Portugal (num de
    fora vale a lei do país dele — PZ_LEI_DO_PAIS) (a oposição, pela antecedência da
    lei — pzOposicao —, e o fim, que num ativo com o termo passado pede para
-   registar a renovação), o aumento anual (o aviso de 30 dias), os cartões de
-   cidadão de inquilinos ativos e de proprietários, os certificados
-   energéticos, o fim da fase fixa das mistas e o de uma redução de spread.
+   registar a renovação; sem oposição, só o fim — pzRenovaSe), o aumento anual (o aviso de
+   30 dias — pzProximoAumento), os cartões de cidadão de inquilinos ativos e de proprietários,
+   os certificados energéticos, o fim da fase fixa das mistas e o de uma redução de spread.
    E a AT: o Modelo 2 dos por indicar começados desde 1 de abril de 2015 (os
    de antes, um aviso sem data: os elementos mínimos e o n.º); a cessação de
    quem acabou mesmo, pelo dia em que acabou (pzDiaDaCessacao), só do ano de
@@ -374,7 +554,17 @@ function prazosDe(hoje){
        eles o prazo continua a dizer-se, mas não leva a lado nenhum */
     const abrir=servicoLigado('contracts')?`ctView('${jsq(c.id)}')`:'';
     const o=pzOposicao(c);
-    if(o){
+    if(o&&o.semOposicaoAte){
+      /* não habitacional nos cinco primeiros anos (CC art. 1110.º n.º 4): não
+         há oposição a avisar; o fim diz porquê e pede a renovação */
+      poe('fim',c.id+':'+c.end,c.end,'Fim do prazo do contrato — '+nome,
+        pzFraseCincoAnos(c,o)+' Regista a renovação na ficha do contrato («Renovar…»).',abrir,true);
+    }else if(!o&&/^\d{4}-\d{2}-\d{2}$/.test(String(c.end||''))){
+      /* não se renova sozinho (pzRenovaSe: o contrato diz que não, ou a
+         habitação não permanente, CC art. 1096.º n.º 2): sem oposição; o fim
+         diz que acaba, e depois dele pede a renovação combinada ou o fim */
+      poe('fim',c.id+':'+c.end,c.end,'Fim do prazo do contrato — '+nome,pzFraseNaoRenova(c,c.end<h),abrir,true);
+    }else if(o){
       poe('oposicao',c.id+':'+c.end,o.alvo,'Oposição à renovação — '+nome,
         'Para o contrato não renovar a '+dPT(c.end)+', o aviso ao inquilino tem de chegar até '+dPT(o.alvo)+' ('+(o.terco?'um terço do prazo, ':'')+o.dias+' dias).'
         +(o.efeitos?' É a primeira renovação: a oposição do senhorio só produz efeitos três anos depois da celebração, e o contrato continua até '+dPT(o.efeitos)+'.':''),abrir,false);
@@ -382,7 +572,7 @@ function prazosDe(hoje){
         'Termina a '+dPT(c.end)+'. Sem oposição, renova-se automaticamente pelo período legal — regista a renovação na ficha do contrato («Renovar…»).',abrir,true);
     }
     if(c.increase!=null&&c.start){
-      const aniv=pzAniversario(c.start,h);
+      const aniv=pzProximoAumento(c,h),ult=pzUltimaAtualizacao(c,h);
       const aviso=pzAddDias(aniv,-30);
       /* a atualização pelo coeficiente legal não se comunica (FAQ 5005 da AT: a
          renda nova vai no recibo); um aumento combinado entre as partes é uma
@@ -390,6 +580,9 @@ function prazosDe(hoje){
          do selo sobre o aumento (CIS art. 60.º; TGIS verba 2; FAQ 5069) */
       poe('aumento',c.id+':'+aniv,aviso,'Aumento anual da renda — '+nome,
         'Para valer a '+dPT(aniv)+', o aviso ao inquilino (30 dias) tem de chegar até '+dPT(aviso)+'. Renda '+euro(c.rent)+' '+(c.increase>0?'+':'')+c.increase+'%.'
+        +(ult?' É um ano depois da última atualização, a '+dPT(ult)+' (Código Civil, art. 1077.º n.º 2 b)).'
+          :' A data conta do início do contrato: se a renda já foi atualizada noutro dia, indica a última atualização no contrato, porque a seguinte só pode ser um ano depois dela (Código Civil, art. 1077.º n.º 2 b)).')
+        +' Se o contrato tem uma cláusula de atualização com outra data, vale a dela (art. 1077.º n.º 1).'
         +(ctDeclarado(c)&&!pzForaDePortugal(c.propertyId)?' A atualização pelo coeficiente legal não se comunica à AT: a renda nova vai no recibo. Um aumento combinado com o inquilino comunica-se pelo Modelo 2 até ao fim do mês seguinte, e o imposto do selo que paga é dedutível no Anexo F.':''),abrir,false);
     }
   });
@@ -476,10 +669,15 @@ function prazosDe(hoje){
         const alvo=fimDoMesSeguinte(c.start);
         /* o DHD regista-se também pelo Modelo 2, e é esse registo que dá o
            n.º que o quadro 4.3 pede; o imposto do selo dele não é o de uma
-           renda (fica sem a frase) */
+           renda (fica sem a frase). Um contrato do RSAA ou do PAA está isento
+           do selo (CIS art. 7.º n.º 1 y); as referências ao PAA leem-se como
+           feitas ao RSAA desde 1/9/2026, DL 97/2026 art. 14.º a)): sem selo a
+           pagar nem despesa a registar */
+        const semSelo=PZ_ISENTAS_DO_SELO.indexOf(fiscoDe(c).isencao)>-1;
         poe('modelo2',c.id+':'+alvo,alvo,'Comunicar o contrato à AT (Modelo 2) — '+nome,
           'Até '+dPT(alvo)+', o fim do mês seguinte ao início. '
           +(dhd?'É esse registo que dá o n.º do contrato que o quadro '+(vY.quadros.dhd||'')+' do Anexo F pede. '
+            :semSelo?'Este contrato está isento do imposto do selo (Código do Imposto do Selo, art. 7.º n.º 1 y)): não há selo a pagar nem despesa a registar. '
             :'Com ele paga-se o imposto do selo (10 % de uma renda), que é dedutível no Anexo F: regista-o como despesa. ')
           +'Se já o comunicaste, ou se não vais declarar este contrato, marca-o na ficha e este aviso desaparece.',
           abrir,true);
@@ -585,9 +783,12 @@ function prazosDe(hoje){
     /* a ficha da pessoa é dos Inquilinos ou dos Proprietários: sem o serviço
        ligado o prazo diz-se na mesma, mas não abre nada. A ficha, e não o
        formulário: num proprietário com conta ela manda o «Editar» para o perfil
-       dele (pessoas.js:personView), e o formulário gravava só neste aparelho */
+       dele (pessoas.js:personView), e o formulário gravava só neste aparelho.
+       O número vai no contrato que se celebra (DL 160/2006, art. 2.º a)); a
+       renovação de um contrato é automática no termo (CC art. 1096.º n.º 1) e
+       não leva documento: o aviso não fala dela */
     poe('cc',p.id+':'+p.ccValid,p.ccValid,'Cartão de cidadão — '+(p.name||'pessoa'),
-      'Caduca a '+dPT(p.ccValid)+'. Um contrato novo (ou renovado) precisa do documento válido.',
+      'Caduca a '+dPT(p.ccValid)+'. Um contrato novo leva o número de identificação civil de cada parte (DL 160/2006, art. 2.º a)).',
       servicoLigado(papel==='owner'?'owners':'tenants')?`personView('${papel}','${jsq(p.id)}')`:'',true);
   };
   (db.tenants||[]).forEach(t=>{if(ativos[t.id])pessoa(t,'tenant')});

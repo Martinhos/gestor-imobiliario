@@ -507,3 +507,151 @@ describe('a ficha do movimento', () => {
     assert.doesNotMatch(renda(), /pela (sub)?categoria|escolhida neste movimento/, 'uma renda não tem coluna');
   });
 });
+
+// KAN-459: o contrato em PDF sai com o modelo da finalidade, por isso a
+// finalidade pergunta-se também num contrato por declarar («Ainda não»), e na
+// habitação não permanente o motivo da transitoriedade é obrigatório (DL
+// 160/2006, art. 2.º d)). Junto das datas, o «No fim do prazo» grava se o
+// contrato se renova (fisco.renovavel), e na habitação não permanente fica
+// desativado: sem estipulação, não se renova (CC art. 1096.º n.º 2).
+describe('a finalidade, o motivo e o «No fim do prazo» (KAN-459)', () => {
+  let desfazerDom = null;
+  beforeEach(() => { monta(); });
+  afterEach(() => { if (desfazerDom) desfazerDom(); desfazerDom = null; });
+  const LONGO = { propertyId: 'P1', tenantIds: ['T1'], rent: 800, start: '2027-01-01', end: '2029-12-31' };
+  const prazo = (html) => html.slice(html.indexOf('id="ct_prazo"'), html.indexOf('id="ct_fisco"'));
+
+  test('«Ainda não»: a finalidade pergunta-se, e com a habitação não permanente o motivo obrigatório', () => {
+    app.cForm = app.normContract(Object.assign({ fisco: { estado: '' } }, LONGO));
+    let dobra = dobraFisco(app.ctBody());
+    assert.match(dobra, /<label>Finalidade<div class="sel" id="sel_c_ffin">/);
+    assert.equal(app.__sel.c_ffin.onchange, 'ctFinalidadeMudou');
+    assert.doesNotMatch(dobra, /c_fmot/, 'o motivo só na habitação não permanente');
+    app.cForm = app.normContract(Object.assign({ fisco: { estado: '', finalidade: 'hnp' } }, LONGO));
+    dobra = dobraFisco(app.ctBody());
+    assert.match(dobra, /<label>Motivo da transitoriedade <span class="req">\*<\/span><input id="c_fmot" type="text" maxlength="300" value="" placeholder="Ex: [^"]+"/);
+    assert.match(dobra, /Vai escrito no contrato em PDF\. A lei pede-o num arrendamento para habitação não permanente \(DL 160\/2006, art\. 2\.º d\)\)/);
+  });
+
+  test('declarado também tem o motivo; «Não vou declarar» e fora de Portugal ficam como estavam', () => {
+    app.cForm = app.normContract(Object.assign({ fisco: { estado: 'declarado', finalidade: 'hnp', motivoTransitoriedade: 'Erasmus' } }, LONGO));
+    assert.match(dobraFisco(app.ctBody()), /id="c_fmot"[^>]*value="Erasmus"/);
+    app.cForm = app.normContract(Object.assign({ fisco: { estado: 'naoDeclarado', finalidade: 'hnp' } }, LONGO));
+    assert.doesNotMatch(dobraFisco(app.ctBody()), /c_ffin|c_fmot/);
+    app.prop('P1').pais = 'Espanha';
+    app.cForm = app.normContract(Object.assign({ fisco: { estado: '', finalidade: 'hnp' } }, LONGO));
+    const html = app.ctBody();
+    assert.doesNotMatch(dobraFisco(html), /c_ffin|c_fmot/);
+    assert.doesNotMatch(html, /c_renovW/, 'fora de Portugal não há «No fim do prazo»: a lei é a do país');
+  });
+
+  test('o motivo grava-se em fisco, aparado, e sem ele a habitação não permanente não grava', () => {
+    app.cForm = app.normContract(Object.assign({ fisco: { estado: '' } }, LONGO));
+    desfazerDom = domCom({ c_rent: '800', c_ffin: 'hnp', c_fmot: '  Erasmus em Lisboa  ', c_renovW: '' });
+    app.collectCt();
+    assert.equal(app.cForm.fisco.motivoTransitoriedade, 'Erasmus em Lisboa');
+    assert.equal(app.normFisco(app.cForm.fisco).motivoTransitoriedade, 'Erasmus em Lisboa', 'o normFisco guarda-o');
+    assert.equal(app.ctFiscoErro(app.cForm), null);
+    desfazerDom(); desfazerDom = domCom({ c_rent: '800', c_ffin: 'hnp', c_fmot: '   ' });
+    app.collectCt();
+    igual(app.ctFiscoErro(app.cForm), { id: 'c_fmot', msg: 'Indica o motivo da transitoriedade: a lei pede-o num contrato de habitação não permanente.' });
+    // noutra finalidade o motivo grava-se em branco
+    desfazerDom(); desfazerDom = domCom({ c_rent: '800', c_ffin: 'hp' });
+    app.cForm.fisco.motivoTransitoriedade = 'antigo';
+    app.collectCt();
+    assert.equal(app.cForm.fisco.motivoTransitoriedade, '');
+    assert.equal(app.ctFiscoErro(app.cForm), null);
+    // os contratos de sempre não ganham o campo
+    assert.equal('motivoTransitoriedade' in app.normFisco({ finalidade: 'hp' }), false);
+  });
+
+  test('«No fim do prazo»: «Renova-se» por omissão, grava true ou false, e diz o efeito', () => {
+    app.cForm = app.normContract(Object.assign({ fisco: { estado: '' } }, LONGO));
+    let g = prazo(app.ctBody());
+    assert.match(g, /<div id="c_renovW"><div class="ct-campo"><span class="flabel" id="c_renovRot">No fim do prazo<\/span>/);
+    assert.match(g, /role="radio" aria-checked="true" class="on" data-toca="rascunho" data-click="ctRenovaEscolhe\('1'\)">Renova-se</);
+    assert.match(g, /aria-checked="false" class="" data-toca="rascunho" data-click="ctRenovaEscolhe\('0'\)">Não se renova</);
+    assert.match(g, /<p class="hint ct-colado" id="c_renovEfeito">Sem oposição, o contrato renova-se no fim do prazo \(Código Civil, art\. 1096\.º\)\.<\/p>/);
+    app.ctRenovaEscolhe('0');
+    assert.equal(app.cForm.fisco.renovavel, false);
+    g = prazo(app.ctBody());
+    assert.match(g, /aria-checked="true" class="on" data-toca="rascunho" data-click="ctRenovaEscolhe\('0'\)">Não se renova</);
+    assert.match(g, /id="c_renovEfeito">Acaba no fim do prazo, sem aviso de oposição\.<\/p>/);
+    // gravar: com o grupo no ecrã, «Renova-se» é true e «Não se renova» false
+    desfazerDom = domCom({ c_rent: '800', c_start: '2027-01-01', c_end: '2029-12-31', c_renovW: '' });
+    app.collectCt();
+    assert.equal(app.cForm.fisco.renovavel, false);
+    app.ctRenovaEscolhe('1');
+    app.collectCt();
+    assert.equal(app.cForm.fisco.renovavel, true);
+    // no não habitacional a renovação cita o art. 1110.º n.º 3
+    app.cForm = app.normContract(Object.assign({ fisco: { estado: 'declarado', finalidade: 'nh' } }, LONGO));
+    assert.match(prazo(app.ctBody()), /renova-se no fim do prazo \(Código Civil, art\. 1110\.º n\.º 3\)\./);
+  });
+
+  test('na habitação não permanente o grupo fica em «Não se renova», desativado, e grava null', () => {
+    app.cForm = app.normContract(Object.assign({ fisco: { estado: '', finalidade: 'hnp', renovavel: true, motivoTransitoriedade: 'Erasmus' } }, LONGO));
+    const g = prazo(app.ctBody());
+    assert.match(g, /role="radiogroup" aria-labelledby="c_renovRot" aria-disabled="true">/);
+    assert.match(g, /aria-checked="true" class="on" disabled>Não se renova</);
+    assert.doesNotMatch(g, /ctRenovaEscolhe/);
+    assert.match(g, /id="c_renovEfeito">Com o motivo da transitoriedade escrito no contrato, não se renova sozinho: acaba no fim do prazo, sem aviso de oposição \(Código Civil, art\. 1096\.º n\.º 2\)\.<\/p>/);
+    desfazerDom = domCom({ c_rent: '800', c_ffin: 'hnp', c_fmot: 'Erasmus', c_start: '2027-01-01', c_end: '2029-12-31', c_renovW: '' });
+    app.collectCt();
+    assert.equal(app.cForm.fisco.renovavel, null, 'sem estipulação: a lei decide (prazos.js:pzRenovaSe)');
+    assert.equal(app.pzRenovaSe(app.cForm), false);
+  });
+
+  test('sem fim, ou num DHD, o grupo fica escondido e o valor gravado não muda', () => {
+    app.cForm = app.normContract(Object.assign({ fisco: { estado: '', renovavel: false } }, LONGO, { end: '' }));
+    assert.match(prazo(app.ctBody()), /<div id="c_renovW" hidden>/);
+    desfazerDom = domCom({ c_rent: '800', c_start: '2027-01-01', c_end: '', c_renovW: '' });
+    app.collectCt();
+    assert.equal(app.cForm.fisco.renovavel, false);
+    app.cForm = app.normContract(Object.assign({ fisco: { estado: 'declarado', finalidade: 'dhd' } }, LONGO));
+    assert.equal(app.ctRenovacaoVisivel(app.cForm), false);
+  });
+
+  test('o IRS lê a finalidade de um «Ainda não» como a de um declarado, e sem ela fica como estava', () => {
+    const taxa = (estado, finalidade) => JSON.stringify(app.irsTaxa(app.normContract(Object.assign({ fisco: { estado, finalidade } }, LONGO, { start: '2026-01-01', end: '2035-12-31' })), 2026));
+    for (const fin of ['', 'hp', 'hnp', 'nh']) assert.equal(taxa('', fin), taxa('declarado', fin), 'a finalidade ' + (fin || 'por indicar'));
+    // por indicar conta como habitação permanente, como antes (a redução pela duração fica)
+    assert.equal(taxa('', ''), taxa('', 'hp'));
+    assert.match(taxa('', ''), /"motivo":"duracao"/);
+    // e escolher outra muda a estimativa: é o que a lei pede para ela
+    assert.match(taxa('', 'hnp'), /"reducao":null/);
+    assert.match(taxa('', 'nh'), /"taxa":28,"motivo":"nh"/);
+  });
+});
+
+// O não habitacional com «Não se renova» e menos de cinco anos: a linha do
+// efeito diz que acaba no fim do prazo só se a cláusula valer antes dos cinco
+// anos (CC art. 1110.º n.º 4, lido de duas maneiras pelos tribunais).
+describe('o «No fim do prazo» no não habitacional que não se renova', () => {
+  beforeEach(() => { monta(); });
+  const efeito = (fisco, datas) => {
+    app.cForm = app.normContract(Object.assign({ propertyId: 'P1', tenantIds: ['T1'], rent: 800, start: '2027-01-01', end: '2029-12-31', fisco }, datas || {}));
+    const html = app.ctBody();
+    return (/id="c_renovEfeito">([^<]*)<\/p>/.exec(html) || [])[1];
+  };
+
+  test('menos de cinco anos: «… se a cláusula de não renovação valer antes dos cinco anos»', () => {
+    assert.equal(efeito({ estado: 'declarado', finalidade: 'nh', renovavel: false }), 'Acaba no fim do prazo, sem aviso de oposição, se a cláusula de não renovação valer antes dos cinco anos (Código Civil, art. 1110.º n.º 4).');
+  });
+
+  test('cinco anos ou mais, ou a habitação: a frase de sempre', () => {
+    assert.equal(efeito({ estado: 'declarado', finalidade: 'nh', renovavel: false }, { end: '2032-01-01' }), 'Acaba no fim do prazo, sem aviso de oposição.');
+    assert.equal(efeito({ estado: 'declarado', finalidade: 'hp', renovavel: false }), 'Acaba no fim do prazo, sem aviso de oposição.');
+  });
+});
+
+// A dica do motivo da transitoriedade diz o que ele muda: só com ele escrito
+// o contrato pode ter menos de um ano e não se renova sozinho (CC arts.
+// 1095.º n.º 3 e 1096.º n.º 2), e o limite dos contratos turísticos (n.º 4).
+describe('a dica do motivo da transitoriedade', () => {
+  beforeEach(() => { monta(); });
+  test('o prazo de menos de um ano, a renovação e o limite dos turísticos', () => {
+    app.cForm = app.normContract({ propertyId: 'P1', tenantIds: ['T1'], rent: 800, start: '2027-01-01', end: '2027-06-30', fisco: { estado: '', finalidade: 'hnp' } });
+    assert.ok(app.ctBody().includes('<div class="hint ct-colado">Vai escrito no contrato em PDF. A lei pede-o num arrendamento para habitação não permanente (DL 160/2006, art. 2.º d)). Só com ele escrito o contrato pode ter menos de um ano e não se renova sozinho (Código Civil, arts. 1095.º n.º 3 e 1096.º n.º 2). Por motivos turísticos, só um contrato por ano civil em cada imóvel (art. 1095.º n.º 4).</div>'));
+  });
+});

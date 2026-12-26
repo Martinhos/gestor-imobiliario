@@ -434,6 +434,31 @@ function fiscoPdfIsentos(pdf,r,q,ls,varios){
   fiscoPdfNota(pdf,comCodigo?'No '+q+' indicas o campo do 4.1 onde ficaram, o n.º do contrato e o código do programa. Não pagam imposto e ficam fora do imposto estimado.'
     :'No '+q+' indicas só o campo do 4.1 onde ficaram (este quadro não tem código). Não pagam imposto e ficam fora do imposto estimado.');
 }
+/* O quadro 6E (KAN-461): os subarrendamentos isentos (fiscoExp6E), um
+   cartão cada, com o que as instruções pedem — o campo do quadro 5, a
+   identificação matricial, o n.º do contrato e o código do programa (por
+   conhecer, a destaque, quando a versão não o tem) —, a diferença isenta e a
+   nota. Sem nenhum, não escreve.
+   Recebe: pdf — o escritor; r — o resumo (resumoFiscal).
+   Devolve: nada — escreve o quadro e desce. */
+function fiscoPdf6E(pdf,r){
+  const xs=fiscoExp6E(r);if(!xs.length)return;
+  const E=fiscoPdfEuro,q=xs[0].quadro6e,q5=((r.versao||{}).quadros||{}).sublocacao||'5',FALTA={bold:true,cor:PDF_COR.cobaltoTexto};
+  fiscoPdfTitulo(pdf,'Quadro '+q+' · subarrendamentos isentos',fiscoN(fiscoNContratos(xs),'contrato isento','contratos isentos')+' · ficam também na linha do quadro '+q5,q);
+  xs.forEach(e=>{
+    const cs=[],F=(c,x,o)=>cs.push([c,x,o]);
+    F('Campo do quadro '+q5,e.campo||'—');
+    F('Freguesia',e.freguesiaCodigo||'falta',e.freguesiaCodigo?undefined:FALTA);
+    F('Tipo',e.tipoPredio||'falta',e.tipoPredio?undefined:FALTA);
+    F('Artigo',e.artigo||'falta',e.artigo?undefined:FALTA);
+    if(e.fracao)F('Fração ou secção',e.fracao);
+    F('N.º do contrato na AT',e.numero||'falta',e.numero?undefined:FALTA);
+    F('Natureza do programa',e.codigoTexto,e.codigo?undefined:FALTA);
+    F('Diferença isenta',E(e.liquido));
+    fiscoPdfCartao(pdf,e.nome+(e.imovel?' · '+e.imovel:'')+(r.variosTitulares?' · titular '+e.titular:''),cs);
+  });
+  fiscoPdfNota(pdf,'No '+q+' indicas o campo do quadro '+q5+' onde ficou a renda, a identificação matricial do prédio, o n.º do contrato e o código do programa. Não pagam imposto e ficam fora do imposto estimado; se englobares, entram só para achar a taxa dos outros rendimentos.');
+}
 /* O quadro 10 (D09): os contratos de habitação permanente com redução pela
    duração, ou isentos dos programas, que acabaram no ano, um cartão cada (um
    por titular em conjunta), pela ordem do impresso: o regime fiscal, o n.º
@@ -468,6 +493,9 @@ function fiscoPdfQuadro10(pdf,r){
     /* com os anos que a estimativa não conta: sem rendas na app, ou por
        confirmar, sem as regras desses anos (N031, N125) */
     if(x.regularizacao&&!sem)F('Regularização (art. 72.º n.º 20)',fiscoExpRegularizacaoTexto(r,x.regularizacao),FALTA);
+    /* a mesma taxa na duração decorrida (KAN-339): sem diferença nem juros */
+    else if(x.semDiferenca&&!sem)F('Regularização (art. 72.º n.º 20)','a duração que o contrato chegou a ter dá a mesma taxa ('+dec(x.semDiferenca.taxa)+' %): não há diferença a regularizar nem juros compensatórios'
+      +(x.regularizacaoFalta?'. '+x.regularizacaoFalta.texto.charAt(0).toUpperCase()+x.regularizacaoFalta.texto.slice(1):''));
     else if(x.regulariza&&!x.regularizacaoAcima)F('Regularização (art. 72.º n.º 20)','o período em que o contrato acabou passa à taxa da duração efetivamente decorrida, e a diferença acresce ao imposto de '+r.ano+', com juros compensatórios'
       +(x.regularizacaoFalta&&!sem?'. '+x.regularizacaoFalta.texto.charAt(0).toUpperCase()+x.regularizacaoFalta.texto.slice(1):''),FALTA);
     fiscoPdfCartao(pdf,x.nome+(x.imovel?' · '+x.imovel:'')+(r.variosTitulares&&x.titular?' · titular '+x.titular:''),cs);
@@ -489,13 +517,14 @@ function fiscoPdfQuadro5(pdf,r){
   const es=fiscoExpQuadro5(r);if(!es.length)return;
   const q=((r.versao||{}).quadros||{}).sublocacao||'5',sem=fiscoExpSemRegras(r),E=fiscoPdfEuro,T=fiscoExpTotaisQuadro5(r),FALTA={bold:true,cor:PDF_COR.cobaltoTexto};
   const parte=fiscoExpParte(r,es);
-  fiscoPdfTitulo(pdf,'Quadro '+q+' · sublocação',fiscoN(fiscoNContratos(es),'contrato','contratos')+' de sublocação em '+r.ano+(parte?' · '+parte:''),q);
+  fiscoPdfTitulo(pdf,'Quadro '+q+' · sublocação',fiscoN(fiscoNContratos(es),'contrato','contratos')+' de sublocação em '+r.ano+(parte?' · '+parte:'')+(es.some(e=>e.campo)?' · preenche por esta ordem, um campo por linha':''),q);
   es.forEach(e=>{
     const cs=[],F=(c,x,o)=>cs.push([c,x,o]),at=e.atualizacao,qx=fiscoExpQuota(r,e);
     /* pela ordem das colunas do impresso, como a página (fiscoQuadro5Campos,
-       N108): o titular, o n.º, a data, a renda recebida, a natureza, as
+       N108): o campo da linha (5001…, KAN-445), o titular, o n.º, a data, a renda recebida, a natureza, as
        retenções, a atualização de 2023, o NIF ou o país do sublocatário, a
        renda paga ao senhorio e o NIF dele (os nove algarismos seguidos) */
+    if(e.campo)F('Campo',e.campo,{bold:true});
     F('Titular',e.titular||'A');
     F('N.º do contrato na AT',e.numero||'falta',e.numero?undefined:FALTA);
     F('Data de início',dPT(e.inicio)||'—');
@@ -507,7 +536,9 @@ function fiscoPdfQuadro5(pdf,r){
     F('Renda paga ao senhorio',E(e.rendaPaga));
     F('NIF do senhorio',e.nifSenhorio?nifCopia(e.nifSenhorio):'falta',e.nifSenhorio?undefined:FALTA);
     if(e.quota<1)F('Quota-parte',qx.quota);
-    F('Estimativa da app',sem?'diferença '+E(e.liquido)+' · sem taxa nem imposto: a app não tem as regras de '+r.ano
+    /* um subarrendamento isento (KAN-461): fora do imposto, e vai ao 6E */
+    F('Estimativa da app',e.isencao?'diferença '+E(e.liquido)+' · isenta ('+(e.isencao.curto||e.isencao.nome)+'): sem imposto, e o contrato vai também ao quadro '+(e.isencao.quadro||'6E')
+      :sem?'diferença '+E(e.liquido)+' · sem taxa nem imposto: a app não tem as regras de '+r.ano
       :'diferença '+E(e.liquido)+' · taxa '+dec(e.taxa)+' % · imposto estimado '+E(Math.max(0,Number(e.imposto)||0))+' (não vai ao quadro)',{cor:PDF_COR.secundario});
     if(e.faltas.length){const f=e.faltas.join(', ');F('Falta',f.charAt(0).toUpperCase()+f.slice(1)+'.',FALTA)}
     fiscoPdfCartao(pdf,e.nome+(e.imovel?' · '+e.imovel:'')+(r.variosTitulares?' · titular '+e.titular:''),cs);
@@ -660,7 +691,8 @@ function fiscoPdfDocumento(r,nomeTit,hoje){
   const sem=fiscoExpSemRegras(r);
   const regras=sem?'A app não tem as regras de '+r.ano+': as taxas, os quadros e os códigos podem ser outros. Não uses estes números para a declaração desse ano — por isso a taxa e o imposto estimado não aparecem.'
     :!v.exato?'Ainda não há versão das regras de '+r.ano+': usam-se as de '+v.ano+(v.pedido>v.ano?', com as datas passadas para '+r.ano+' — as taxas e os quadros podem ter mudado.':', a mais antiga que a app tem.')
-    :v.modelo&&!v.modelo.oficial?'Regras de '+v.ano+' em versão provisória: o Anexo F deste ano ainda não foi aprovado.'+(v.revisto?' Revistas a '+dPT(v.revisto)+'.':''):'';
+    /* o texto da versão (KAN-342): o Anexo F em vigor pode servir o ano */
+    :v.modelo&&!v.modelo.oficial?'Regras de '+v.ano+' em versão provisória. '+(v.modelo.texto||'A app ainda não conferiu o Anexo F deste ano.')+(v.revisto?' Revistas a '+dPT(v.revisto)+'.':''):'';
   if(regras)pdf.caixa(fiscoPdfTxt(regras),{size:9.5,cor:C.cobaltoTexto,fundo:C.cobaltoSuave,after:8});
 
   /* o imposto nunca é negativo; abatem-lhe, por esta ordem, os prejuízos de
@@ -726,7 +758,10 @@ function fiscoPdfDocumento(r,nomeTit,hoje){
   /* os isentos, um quadro por isenção: o 6D com o código do programa, o 6F e
      o 6H só com o campo do 4.1 (D18); e os benefícios 6A, 6B e 6C (D117,
      D119, D121) */
-  isQ.forEach(x=>fiscoPdfIsentos(pdf,r,x.quadro,x.linhas,isQ.length>1));
+  /* o 6E (KAN-461) na ordem do impresso, entre o 6D e o 6F */
+  isQ.filter(x=>x.quadro<'6E').forEach(x=>fiscoPdfIsentos(pdf,r,x.quadro,x.linhas,isQ.length>1));
+  fiscoPdf6E(pdf,r);
+  isQ.filter(x=>!(x.quadro<'6E')).forEach(x=>fiscoPdfIsentos(pdf,r,x.quadro,x.linhas,isQ.length>1));
   fiscoPdfBeneficios(pdf,r);
 
   /* o quadro 8, facultativo (N082): as linhas do 4.x e as do quadro 5 com

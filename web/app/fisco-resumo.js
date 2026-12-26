@@ -606,9 +606,15 @@ function fiscoRendaPagaMensal(p){
    recibosPorEmitir (art. 115.º n.º 5 a), alínea c) do art. 8.º — N077).
    Recebe: E — {chave: entrada} acumuladas no ciclo das rendas; ano — o ano;
    props — {id: imóvel}.
+   Uma isenção que vale no subarrendamento (os programas municipais, o RSAA:
+   irs.js:irsTaxaDoSubarrendamento) dá taxa 0 e a entrada leva-a em
+   `isencao` ({id, nome, curto, quadro '6E', codigo, lei}), com o n.º e a
+   matriz que o 6E pede; fica fora do imposto estimado (KAN-461). Cada
+   entrada leva o campo do impresso (5001…, pela ordem final).
    Devolve: [{contratoId, nome, imovel, propertyId, titularId, titular,
-   quota, natureza, inquilinos, nifSenhorio, rendaRecebida, retencoes,
-   rendaPaga, liquido, taxa, motivoTaxa ('nh'|'base'|'moderada'),
+   quadro, campo, isencao, numero, freguesiaCodigo, tipoPredio, artigo,
+   fracao, quota, natureza, inquilinos, nifSenhorio, rendaRecebida, retencoes,
+   rendaPaga, liquido, taxa, motivoTaxa ('isento'|'nh'|'base'|'moderada'),
    moderadaPorConfirmar, imposto, prejuizo, faltas, parteSub ('toda'|'parte'
    |''), semParte, parteSubPorDizer (= semParte), recibosPorEmitir,
    anosAnteriores:[{ano, valor, retencoes}]}], pelo imóvel, pelo nome e pelo
@@ -632,7 +638,7 @@ function fiscoQuadro5(E,ano,props){
     });
     ls.forEach(e=>{e.rendaPaga=(cabe[e.contratoId]||0)*e.quota});
   });
-  return es.map(e=>{
+  const xs=es.map(e=>{
     const c=contract(e.contratoId),nh=c&&irsFinalidade(c)==='nh',p=props[e.propertyId],sub=(p&&p.subarrendamento)||{},faltas=[];
     const nif=nifValido(sub.nifSenhorio),parte=sub.parte==='toda'||sub.parte==='parte'?sub.parte:'';
     if(nif===null)faltas.push('NIF do senhorio');else if(nif===false)faltas.push('NIF do senhorio não bate certo');
@@ -641,7 +647,12 @@ function fiscoQuadro5(E,ano,props){
     if(!e.inquilinos.length)faltas.push('inquilino do contrato');
     e.inquilinos.forEach(t=>{const x=fiscoFaltaDoInquilino(t.nome,t.nif,t.pais);if(x)faltas.push(x)});
     const tx=(c&&irsTaxaDoSubarrendamento(c,ano))||{taxa:nh?T.naoHabitacional:T.habitacional,motivo:nh?'nh':'base',porConfirmar:false};
+    /* a isenção que vale no subarrendamento (KAN-461): o quadro 6E, com o
+       código da versão ('' por conhecer, o RSAA) */
+    const is=tx.isencao||null,s6e=is&&is.subarrendamento||{};
     const out={contratoId:e.contratoId,nome:e.nome,imovel:e.imovel,propertyId:e.propertyId,titularId:e.titularId,titular:e.titular,
+      isencao:is?{id:is.id||'',nome:is.nome||'',curto:is.curto||is.nome||'',quadro:s6e.quadro||'6E',codigo:s6e.codigo||'',lei:is.lei||''}:null,
+      numero:fiscoDe(c).numero||'',freguesiaCodigo:(p&&p.freguesiaCodigo)||'',tipoPredio:(p&&p.tipoPredio)||'',artigo:(p&&p.matrix)||'',fracao:(p&&p.fraction)||'',
       quota:e.quota,natureza:(nh?n.naoHabitacional:n.habitacional)||'',inquilinos:e.inquilinos,nifSenhorio:sub.nifSenhorio||'',
       rendaRecebida:r2(e.rendaRecebida),retencoes:r2(e.retencoes),rendaPaga:r2(e.rendaPaga),liquido:0,
       taxa:tx.taxa,motivoTaxa:tx.motivo,moderadaPorConfirmar:!!tx.porConfirmar,imposto:0,prejuizo:0,faltas:faltas,
@@ -651,6 +662,12 @@ function fiscoQuadro5(E,ano,props){
     out.liquido=r2(out.rendaRecebida-out.rendaPaga);
     return out;
   }).sort((a,b)=>String(a.imovel).localeCompare(String(b.imovel),'pt')||String(a.nome).localeCompare(String(b.nome),'pt')||String(a.titular).localeCompare(String(b.titular),'pt'));
+  /* o campo de cada linha pela ordem do impresso (5001, 5002…), que o 6E e o
+     quadro 8 pedem («o campo do quadro 5») — como as do 4.1 (fiscoNumerarCampos) */
+  const Q5=(v.quadros&&v.quadros.sublocacao)||'5';
+  xs.forEach(x=>{x.quadro=Q5});
+  fiscoNumerarCampos(xs,v);
+  return xs;
 }
 /* O que falta ao inquilino de uma linha (o 4.1/4.2 e o quadro 5) para a AT o
    identificar: o NIF português, ou — sem ele — o país de residência (D59). Um
@@ -2412,15 +2429,17 @@ function fiscoResumoDoAno(ano,eu,opcoes){
      saem deste mesmo cálculo (a soma dos l.imposto e, com a sublocação, dos
      do quadro 5). A diferença do quadro 5 entra no titular como uma linha à
      taxa dela; negativa não abate às outras rendas (art. 41.º n.º 6: não
-     beneficia de dedução nenhuma — INCERTO se a AT a reporta) */
-  const Q5L=Q5.map(e=>({titularId:e.titularId,liquido:Math.max(0,e.liquido),taxa:e.taxa,isencao:null,imposto:0,prejuizo:0}));
+     beneficia de dedução nenhuma — INCERTO se a AT a reporta). Uma entrada
+     isenta (o 6E, KAN-461) fica de fora, como as linhas isentas do 4.1 */
+  const Q5L=Q5.map(e=>({titularId:e.titularId,liquido:Math.max(0,e.liquido),taxa:e.taxa,isencao:e.isencao||null,imposto:0,prejuizo:0}));
   totais.porTitular=fiscoImpostoPorTitular(L.concat(Q5L));
   Q5.forEach((e,i)=>{e.imposto=Q5L[i].imposto});
   const PT=Object.keys(totais.porTitular).map(k=>totais.porTitular[k]);
   totais.imposto=r2(sum(PT.map(x=>x.imposto)));totais.prejuizo=r2(sum(PT.map(x=>x.prejuizo)));
   totais.quadro5={n:Q5.length,rendaRecebida:r2(sum(Q5.map(e=>e.rendaRecebida))),rendaPaga:r2(sum(Q5.map(e=>e.rendaPaga))),
     liquido:r2(sum(Q5.map(e=>e.liquido))),retencoes:r2(sum(Q5.map(e=>e.retencoes))),imposto:r2(sum(Q5.map(e=>e.imposto))),
-    anosAnteriores:r2(sum(Q5.map(e=>sum(e.anosAnteriores.map(a=>a.valor)))))};
+    anosAnteriores:r2(sum(Q5.map(e=>sum(e.anosAnteriores.map(a=>a.valor))))),
+    isentos:{n:Q5.filter(e=>e.isencao).length,liquido:r2(sum(Q5.filter(e=>e.isencao).map(e=>e.liquido)))}};
   totais.retencoes=r2(totais.retencoes+totais.quadro5.retencoes);
   /* o imposto de cada troço: o da linha repartido pelas rendas × taxa de
      cada um, com o último a fechar a soma ao cêntimo (l.imposto = a soma dos

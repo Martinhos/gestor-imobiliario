@@ -61,10 +61,26 @@ export function deRobo(request, b) {
   return /wrsParams/.test(String((b && b.message) || '') + ' ' + String((b && b.detail) || ''));
 }
 
+/* Os avisos do próprio browser que chegam ao window.onerror sem serem um
+   defeito: o Chrome diz «ResizeObserver loop …» quando o callback de um
+   ResizeObserver muda o tamanho de outro observado no mesmo fotograma, e a
+   entrega passa para o fotograma seguinte sem se perder nada (KAN-558).
+   Só a mensagem inteira, do princípio: um erro nosso que fale de um
+   ResizeObserver continua a chegar. */
+const RUIDO = /^(?:Uncaught )?ResizeObserver loop (?:completed with undelivered notifications|limit exceeded)\.?$/;
+
+/* Um relato é ruído do browser quando a mensagem é um dos avisos de RUIDO.
+   Recebe: b — o corpo já lido ({message}).
+   Devolve: true se é ruído, false se é um erro a guardar. */
+export function ruidoDoBrowser(b) {
+  return RUIDO.test(String((b && b.message) || '').trim());
+}
+
 /* Rota do POST /api/reports: guarda um relato de erro vindo do browser,
    assinado pela sessão quando existe, anónimo e com tecto mais baixo quando
    não. Acima do tecto responde ok na mesma, para o cliente não insistir; a
-   um robô também, sem gravar nem gastar o tecto. Devolve null noutros caminhos.
+   um robô e ao ruído do browser também, sem gravar nem gastar o tecto.
+   Devolve null noutros caminhos.
    Recebe: c — o contexto do pedido: {env, request, ctx, path, method}.
    Devolve: uma Promise — a Response JSON ({ok:true}, ou erro 400 com corpo inválido) quando trata o pedido; null nos outros caminhos. */
 export async function rotasRelatos(c) {
@@ -74,6 +90,8 @@ export async function rotasRelatos(c) {
   const b = await body(request);
   // o que um robô apanha não é um defeito que alguém veja: não vai à fila
   if (deRobo(request, b)) return json({ ok: true });
+  // nem um aviso do browser que ninguém vê (o ResizeObserver, KAN-558)
+  if (ruidoDoBrowser(b)) return json({ ok: true });
 
   // quem já tem sessão assina o relato; quem não tem fica pelo endereço
   const me = await getSessionUser(env, request).catch(() => null);

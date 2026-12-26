@@ -38,12 +38,18 @@
 // Imóveis não saem casas nem registos, e sem Colaboradores as tabelas de
 // cargos, convites, ligação, pedidos, conexões e grupos vêm vazias — mas o
 // acesso às casas por grupo mantém-se, como o das partilhas por ligação.
+//
+// `fotos` diz a versão da foto de perfil de cada conta de `people` que eu
+// posso ver (lib/foto.js:fotosQueVejo, KAN-565): a minha e a de quem tem
+// partilha aceite comigo. Das outras não vai nada, nem que têm foto. Como a
+// versão muda com cada foto e vai no corpo, uma foto nova muda também o ETag.
 
 import { casasDeColaborador, SAIU_DA_CASA } from '../lib/acesso.js';
 import { kindsVisiveis, projetarCasa, projetarRegisto } from '../lib/permissoes.js';
 import {
   servicosDesligados, kindsDesligados, userKindsDesligados, casaDesligada, colabDesligado,
 } from '../lib/servicos.js';
+import { fotosQueVejo } from '../lib/foto.js';
 import { recordReport } from '../lib/relatos.js';
 import { json } from '../lib/http.js';
 import { versaoRecusada } from '../lib/escritas.js';
@@ -220,7 +226,7 @@ async function perfisQueVejo(env, meId, casas, partes) {
    e fica num relato para quem programa, com a linha.
    Recebe: c — o contexto do pedido montado pelo handleApi (env, request,
    ctx, path, method e o utilizador em c.me).
-   Devolve: a Response JSON com o estado completo (me, profiles, proposals,
+   Devolve: a Response JSON com o estado completo (me, profiles, fotos, proposals,
    houses, records, userRecords, connections, people, roles, collaborators,
    invites, shareLink, shareRequests, sharedGroups, sharedGroupRequests,
    departures, transfers, servicos) e o ETag, ou o
@@ -476,6 +482,7 @@ export async function rotasEstado(c) {
     const people = userRows.map((u) => (cargoDe.has(u.id) && !userIdSet.has(u.id)
       ? { id: u.id, name: u.name, kind: 'collab', roleName: cargoDe.get(u.id) }
       : { id: u.id, name: u.name, kind: 'owner' }));
+    const fotos = await fotosQueVejo(env, me, uidArr);
     const nomeDe = new Map(userRows.map((u) => [u.id, u.name]));
     // os colaboradores de uma casa minha ou partilhada comigo, em leitura
     // (nenhuns quando os Colaboradores estão desligados nesta conta)
@@ -566,6 +573,7 @@ export async function rotasEstado(c) {
       servicos: { desligados },
       profiles,
       people,
+      fotos,
       proposals,
       houses: semCasas ? [] : houses.map((h) => ({
         id: h.id,

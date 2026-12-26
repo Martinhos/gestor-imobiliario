@@ -714,7 +714,7 @@ CW.newTicket = function (kind) {
       'placeholder="Ex: ' + tx.exemplo + '"></textarea></label>' +
       '<div class="hint u-m-n4px-0-0" id="tk_nota">' + tx.nota + '</div>' +
       '<span class="small num tk-conta" id="tk_b_n" aria-hidden="true">0 / 4000</span></div>' +
-    '<div class="tk-junto">' + ic('info', 18) + '<p>Com o pedido vai a versão da app e o browser que usas. Os teus dados não vão. A resposta chega aqui e por email.</p></div>' +
+    '<div class="tk-junto">' + ic('info', 18) + '<p>Com o pedido vai a versão da app e o browser que usas, e não vão os teus imóveis nem os outros registos da app. O que escreves fica no nosso suporte: a equipa recebe só um aviso com o número do pedido. A resposta chega aqui e por email.</p></div>' +
     '<div id="tk_e" class="small u-c-v-danger" role="alert"></div></div>';
   openModal('Novo pedido', body,
     '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
@@ -1002,17 +1002,20 @@ function showTermsGate() {
     '<div class="tg-cab"><h1 id="tgTit" tabindex="-1">Os termos foram atualizados</h1>' +
     '<p class="num">A versão de ' + esc(LEGAL_UPDATED) + ' dos Termos e da Política de Privacidade substitui a que aceitaste. ' +
     'Para continuar a usar a app, aceita a versão nova.</p></div>' +
+    ((L.muda || []).length ? '<div class="tg-aviso"><p class="tg-aviso-tit">O que muda</p><ul>' +
+      L.muda.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>' : '') +
     '<div class="card tg-docs">' +
       doc('termos', 'Termos e Condições', 'O acordo entre ti e quem opera o serviço') +
       doc('privacidade', 'Política de Privacidade', 'Que dados tratamos, porquê e por quanto tempo') +
     '</div>' +
     '<div class="tg-aviso"><p class="tg-aviso-tit">Antes de confiares dados reais</p><ul>' +
-      '<li>Guarda cópias tuas em Definições → Importar e cópias.</li>' +
+      '<li>Guarda cópias tuas: aqui, em «Guardar uma cópia», ou depois em Definições → Importar e cópias.</li>' +
       '<li>Os valores e as projeções são estimativas, não aconselhamento.</li>' +
       '<li>O contrato em PDF é uma minuta genérica.</li>' +
       '<li>Quem guarda dados de inquilinos é responsável por eles.</li></ul></div>' +
     '<div class="tg-botoes">' +
     '<button type="button" class="btn primary" data-toca="dados" data-click="CW.acceptTerms()">Aceitar e continuar</button>' +
+    '<button type="button" class="btn" data-toca="nada" data-click="CW.copiaNosTermos()">' + ic('down', 18) + ' Guardar uma cópia</button>' +
     '<button type="button" class="btn ghost tg-recusa" data-toca="camada" data-click="CW.refuseTerms()">Recusar e apagar a conta</button>' +
     '</div><p id="cwt_err" class="small u-c-v-danger" role="alert"></p></div>';
   document.body.appendChild(el);
@@ -1040,6 +1043,74 @@ function recusaPedePalavra() {
   return CW._recusaPede;
 }
 
+/* O «Guardar uma cópia» do ecrã dos termos e da janela da recusa (KAN-434):
+   a mesma cópia das Definições → Importar e cópias (copias.js:driveSave, só
+   com o que é meu, definicoes.js:exportarSoMeu), que o ecrã tapa. Quem não
+   aceita os termos novos pode levar os dados antes de apagar a conta, como
+   os Termos prometem (ponto 11). Num aparelho que ainda não leu a conta, lê-a
+   primeiro (nucleo.js:pullNow): o servidor deixa ler o estado a quem ainda
+   não aceitou (worker/src/api.js:PASSA_SEM_TERMOS), e só depois guarda; sem
+   rede, diz-se no ecrã em vez de guardar uma cópia vazia.
+   Recebe: nada.
+   Devolve: nada — entrega o ficheiro (ou diz porque não deu). */
+CW.copiaNosTermos = function () {
+  var guardar = function () {
+    if (typeof exportarSoMeu === 'function') exportarSoMeu(driveSave); else driveSave();
+  };
+  if (CW._pulled || typeof pullNow !== 'function') return guardar();
+  pullNow(true).then(function () {
+    if (CW._pulled) return guardar();
+    var x = document.getElementById('cw_ref_e') || document.getElementById('cwt_err');
+    if (x) x.textContent = 'Ainda não deu para ler a tua conta. Liga-te à internet e tenta de novo.';
+  });
+};
+
+/* O «Descarregar as fotos e os documentos» da janela da recusa dos termos
+   (KAN-363): as fotos e os documentos não vão na cópia, e o ecrã dos termos
+   tapa o «Descarregar» de cada um. Descarrega-os aqui, um a um, só os que são
+   meus (definicoes.js:exportarSoMeu, o mesmo filtro da cópia), com o nome
+   original. Os que não estão neste aparelho vêm do servidor
+   (cloud/anexos.js:idbGet), que deixa ler a quem ainda não aceitou
+   (worker/src/api.js:portaoDosTermos). Entre um e o seguinte há uma pausa:
+   o URL de cada descarga só vive até à seguinte (anexos.js:descarregarBlob).
+   Num aparelho que ainda não leu a conta, lê-a primeiro, como a cópia.
+   Recebe: nada.
+   Devolve: nada — dispara as descargas e diz no fim quantas foram. */
+CW.anexosNosTermos = function () {
+  var dizer = function (t) {
+    var x = document.getElementById('cw_ref_e') || document.getElementById('cwt_err');
+    if (x) x.textContent = t;
+  };
+  var descarregar = function () {
+    var metas = [];
+    var juntar = function () { metas = typeof allFileMetas === 'function' ? allFileMetas() : []; };
+    if (typeof exportarSoMeu === 'function') exportarSoMeu(juntar); else juntar();
+    var vistos = {};
+    metas = metas.filter(function (m) { if (!m || !m.id || vistos[m.id]) return false; vistos[m.id] = 1; return true; });
+    if (!metas.length) return dizer('Não tens fotos nem documentos na conta.');
+    var i = 0, foram = 0;
+    var seguinte = function () {
+      if (i >= metas.length) {
+        var falta = metas.length - foram;
+        if (falta) dizer(falta === 1 ? 'Um ficheiro não veio. Liga-te à internet e tenta de novo.' : falta + ' ficheiros não vieram. Liga-te à internet e tenta de novo.');
+        else dizer('');
+        if (foram) toast(foram === 1 ? 'Descarregaste 1 ficheiro.' : 'Descarregaste ' + foram + ' ficheiros.');
+        return;
+      }
+      var m = metas[i++];
+      Promise.resolve(idbGet(m.id))
+        .then(function (b) { if (b) { descarregarBlob(b, m.name || 'anexo'); foram++; } }, function () {})
+        .then(function () { setTimeout(seguinte, 600); });
+    };
+    seguinte();
+  };
+  if (CW._pulled || typeof pullNow !== 'function') return descarregar();
+  pullNow(true).then(function () {
+    if (CW._pulled) return descarregar();
+    dizer('Ainda não deu para ler a tua conta. Liga-te à internet e tenta de novo.');
+  });
+};
+
 // Regista a aceitação dos termos na API e fecha o ecrã bloqueante; se o
 // registo falhar, o erro aparece no próprio ecrã e ele fica aberto.
 // Devolve: nada — regista na API e fecha o ecrã quando corre bem.
@@ -1050,6 +1121,8 @@ CW.acceptTerms = function () {
       var el = document.getElementById('cwTerms');
       if (el) el.remove();
       lockScroll(false);
+      // as notificações do telemóvel que o servidor recusou enquanto faltava aceitar (push.js)
+      if (typeof avtContaPronta === 'function') avtContaPronta();
       toast('Obrigado. Bom trabalho.');
     })
     .catch(function (e) {
@@ -1070,10 +1143,13 @@ CW.acceptTerms = function () {
 CW.refuseTerms = function () {
   recusaPedePalavra().then(function (comPalavra) {
     var body = '<div class="form">' +
-      '<div class="hint u-c-v-danger"><b>A conta e todos os teus dados serão apagados.</b> ' +
-      'Imóveis, contratos, movimentos, pessoas e ligações a outros utilizadores. Não há volta atrás.</div>' +
-      '<div class="hint">Se quiseres ficar com os teus registos, cancela e exporta-os primeiro em ' +
-      'Definições → Importar e cópias → Guardar cópia.</div>' +
+      '<div class="hint u-c-v-danger"><b>A conta e os teus dados serão apagados.</b> ' +
+      'Imóveis, contratos, movimentos, pessoas, ligações a outros utilizadores e os pedidos de ajuda que nos escreveste. ' +
+      'Não há volta atrás.</div>' +
+      '<div class="hint">Se quiseres ficar com os teus registos, guarda primeiro uma cópia. As fotos e os documentos não ' +
+      'vão na cópia: descarrega-os aqui, em «Descarregar as fotos e os documentos», antes de apagares a conta.</div>' +
+      '<div class="def-botoes"><button type="button" class="btn" data-toca="nada" data-click="CW.copiaNosTermos()">' + ic('down', 18) + ' Guardar uma cópia</button>' +
+      '<button type="button" class="btn" data-toca="nada" data-click="CW.anexosNosTermos()">' + ic('down', 18) + ' Descarregar as fotos e os documentos</button></div>' +
       '<label><span class="rotulo-txt">Escreve <b>APAGAR</b> para confirmar</span> <span class="req">*</span><input id="cw_ref_c" placeholder="APAGAR" autocomplete="off" class="u-tt-uppercase"></label>' +
       (comPalavra ? '<label><span class="rotulo-txt">Palavra-passe</span> <span class="req">*</span><input id="cw_ref_p" type="password" autocomplete="current-password"></label>' : '') +
       '<div id="cw_ref_e" class="small u-c-v-danger"></div></div>';

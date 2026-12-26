@@ -146,7 +146,7 @@ describe('o token da Cloudflare só no passo que o usa (KAN-448)', () => {
     }
     assert.deepEqual(comToken, {
       'deploy.yml': ['Trazer o estado do terraform', 'Terraform', 'Guardar o estado do terraform no R2',
-        'Aplicar migrações D1', 'Publicar o worker e os segredos', 'Recuar para a versão anterior'],
+        'Achar a base da equipa', 'Aplicar migrações D1', 'Publicar o worker e os segredos', 'Recuar para a versão anterior'],
       'limpar-dev.yml': ['Apagar as contas e o que lhes pertence'],
     }, 'os passos com o token, nem mais nem menos');
   });

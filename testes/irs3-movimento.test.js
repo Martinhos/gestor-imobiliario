@@ -464,7 +464,7 @@ describe('N144 · a ficha de uma receita diz o papel dela na Declaração', () =
     const c = lancar(app, { kind: 'income', label: 'Caução', amount: 2000, category: 'Rendas', sub: 'Caução', contractId: 'C1', date: '2026-01-05' });
     const f = texto(app.txFicha(c.id));
     assert.match(f, /Anexo F Caução conta como renda do ano em que a recebes/);
-    assert.match(f, /No IRS conta como renda do ano em que a recebes/);
+    assert.match(f, /No IRS, a AT conta-a como renda do ano em que a recebes \(Ofício Circulado 20256\/2023\)\./);
     assert.doesNotMatch(f, /uma caução ou um empréstimo recebido/);
     const o = lancar(app, { kind: 'income', label: 'Outra', amount: 50, category: 'Outras receitas', contractId: 'C1', date: '2026-01-05' });
     assert.match(texto(app.txFicha(o.id)), /Anexo F Por classificar a Declaração não a conta/);

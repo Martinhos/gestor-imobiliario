@@ -434,7 +434,7 @@ describe('N044 · o fundo comum de reserva por baixo do condomínio', () => {
   test('com o condomínio escrito, a regra do fundo (a mesma das categorias); sem ele, escondida, e acompanha o que se escreve', () => {
     local();
     let html = corpo(app.normProp({ id: 'N1', name: 'T2', condominio: 60 }));
-    const frase = /<p class="hint imv-colado" id="imv_cond_frase" aria-live="polite">Se a quota inclui o fundo comum de reserva \(pelo menos 10 %\), regista essa parte em Fundo de reserva: só se deduz no ano em que o condomínio a gasta numa obra[^<]*Nesse caso, escreve aqui a quota sem o fundo\.<\/p>/;
+    const frase = /<p class="hint imv-colado" id="imv_cond_frase" aria-live="polite">O fundo de reserva é a poupança do condomínio para obras\. Regista essa parte da quota em Fundo de reserva: só se deduz no ano em que é gasta numa obra[^<]*Aqui, escreve a quota sem essa parte\.<\/p>/;
     assert.match(html, frase);
     assert.match(html, /id="p_condominio"[^>]*data-input="imvCondominioMudou\(this\.value\)"/);
     html = corpo(app.normProp({ id: 'N2', name: 'T2' }));
@@ -442,7 +442,7 @@ describe('N044 · o fundo comum de reserva por baixo do condomínio', () => {
     const e = el.imv_cond_frase, classes = new Set();
     e.classList = { toggle: (c, on) => { if (on) classes.add(c); else classes.delete(c); } };
     app.imvCondominioMudou('45');
-    assert.match(e.textContent, /fundo comum de reserva/);
+    assert.match(e.textContent, /fundo de reserva/);
     assert.equal(classes.has('u-d-none'), false);
     app.imvCondominioMudou('');
     assert.equal(e.textContent, '');

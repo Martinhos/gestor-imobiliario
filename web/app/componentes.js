@@ -640,6 +640,25 @@ function thumbSrc(id){
     return idbGet(id).then(b=>b?miniaturaDoBlob(id,b):null);
   }));
 }
+/* O que vai dentro do círculo de uma pessoa com conta (.avatar): as iniciais
+   e, por cima delas, a foto de perfil (KAN-565). As iniciais ficam sempre por
+   baixo: sem foto, sem rede ou enquanto ela chega, vê-se o de sempre. É o
+   único sítio que põe a foto num avatar: inquilinos, pessoas sem conta,
+   convites e ligações por aceitar escrevem só as iniciais.
+   Recebe: nome — o da pessoa (formato.js:initials); conta (opcional) — o id
+   da conta dela; sem ele, ou sem foto que eu possa ver, ficam as iniciais.
+   Devolve: o HTML de dentro do avatar. */
+function avatarDentro(nome,conta){return esc(initials(nome))+avatarFoto(conta)}
+/* A foto de perfil de uma conta, para pôr dentro de um .avatar. O servidor só
+   diz (CW.state.fotos) as que posso ver (worker/src/lib/foto.js:fotosQueVejo),
+   e a imagem pede-se uma vez (cloud/utilizadores.js:CW.fotoDaConta), que a
+   põe em todos os sítios quando chega. É decorativa: o nome lê-se ao lado.
+   Recebe: conta — o id da conta (pode vir vazio, ou ser de quem não tem foto).
+   Devolve: o <img>, escondido enquanto a foto não chegou, ou ''. */
+function avatarFoto(conta){
+  const f=conta&&typeof window!=='undefined'&&window.CW&&typeof CW.fotoDaConta==='function'?CW.fotoDaConta(conta):null;
+  return f?`<img class="av-foto" data-foto="${esc(f.chave)}" alt="" draggable="false" decoding="sync"${f.url?` src="${esc(f.url)}"`:' hidden'}>`:'';
+}
 /* Encolhe uma imagem para miniatura (lado maior ≤ 220px) e devolve uma Promise
    com o blob JPEG. Nunca amplia; rejeita se o blob não for imagem legível.
    Recebe: blob — a imagem original (Blob), tal como vive no IndexedDB.
@@ -1067,12 +1086,14 @@ function ficha(linhas){
    O «Editar» é primário porque é o que se quer a seguir a ler; e quando não
    se pode editar não há botão nenhum a prometê-lo, e o «Fechar», sozinho,
    passa a primário — o botão único de uma janela é azul em todas (decisão
-   do Martinho no KAN-22).
+   do Martinho no KAN-22). O que o segundo botão toca é uma camada, a não ser
+   que o descritor diga outra coisa (editar.toca): o «Confirmar» de um
+   planeado grava logo.
    Recebe: o descritor da ficha (o mesmo de abrirFicha).
    Devolve: o HTML do rodapé. */
 function fichaRodape(o){
   return `<button type="button" class="btn${o.editar?'':' primary'}" data-toca="camada" data-click="closeModal()">Fechar</button>`+
-    (o.editar?`<button type="button" class="btn primary" data-toca="camada" data-click="${o.editar.act}">${esc(o.editar.rotulo||'Editar')}</button>`:'');
+    (o.editar?`<button type="button" class="btn primary" data-toca="${o.editar.toca||'camada'}" data-click="${o.editar.act}">${esc(o.editar.rotulo||'Editar')}</button>`:'');
 }
 
 /* Abre a ficha de leitura de um registo.
@@ -1082,7 +1103,7 @@ function fichaRodape(o){
    Assim a ficha volta a ler a base sozinha — ver, editar, e voltar ao que se
    estava a ver, já mudado.
    Recebe: o — {titulo, corpo, menu (opcional), editar (opcional) com
-   {rotulo, act}, depois (opcional), nav (opcional)}, onde titulo, corpo e
+   {rotulo, act, toca (opcional)}, depois (opcional), nav (opcional)}, onde titulo, corpo e
    menu podem ser texto ou função, e depois é chamada com o corpo já no ecrã
    — é onde se pintam as coisas que o HTML sozinho não traz, como as
    miniaturas das fotos. Com nav, a ficha anda por uma lista (fichaComNav):
@@ -1839,8 +1860,9 @@ function falhaCampo(id,msg){
   e.addEventListener('input',larga,{once:true});
 }
 /* escolher de uma lista, no estilo da app
-   Recebe: title — o texto do título; options — lista de opções {label,sub,icon,
-   avatar,nome,…} (sub, icon e avatar são opcionais; nome, quando o label leva
+   Recebe: title — o texto do título; options — lista de opções {v,label,sub,icon,
+   avatar,nome,…} (sub, icon e avatar são opcionais; com avatar, se o v é o de
+   uma conta, leva a foto dela; nome, quando o label leva
    mais do que o nome — « (eu)» —, dá as iniciais do avatar; a opção inteira
    volta no onPick);
    onPick — função chamada com a opção escolhida; extra (opcional) — HTML
@@ -1850,7 +1872,7 @@ function pickModal(title,options,onPick,extra){
   openModal(title,`<div class="form">
     ${options.length?`<div class="list u-g-7px">${options.map((o,i)=>
       `<button type="button" class="card tap u-p-12px-14px u-d-flex u-ai-center u-g-11px" data-click="_pick(${i})">
-        ${o.icon?`<span class="ic u-w-34px u-h-34px u-br-10px u-d-grid u-pi-center u-fx-0-0-34px ${o.icon==='trash'?'comp-pick-ic-destroi':'comp-pick-ic-normal'}">${ic(o.icon,18)}</span>`:o.avatar?`<span class="avatar">${esc(initials(o.nome||o.label))}</span>`:''}
+        ${o.icon?`<span class="ic u-w-34px u-h-34px u-br-10px u-d-grid u-pi-center u-fx-0-0-34px ${o.icon==='trash'?'comp-pick-ic-destroi':'comp-pick-ic-normal'}">${ic(o.icon,18)}</span>`:o.avatar?`<span class="avatar">${avatarDentro(o.nome||o.label,o.v)}</span>`:''}
         <span class="u-fx-1 u-minw-0 u-ta-left"><b class="u-d-block u-fs-14px">${esc(o.label)}</b>
         ${o.sub?`<span class="small">${esc(o.sub)}</span>`:''}</span></button>`).join('')}</div>`
       :`<div class="hint">Não há nada para escolher.</div>`}

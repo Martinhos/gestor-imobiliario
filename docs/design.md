@@ -45,6 +45,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - Tocar num registo é lê-lo
 - As tarefas de um imóvel ou de um contrato
 - Um contrato tem três estados
+- A renovação, a oposição e os avisos da lei
 - A Avaliação e as Projeções
 - A Declaração resume, não declara
 - As regras do IRS têm uma versão por ano
@@ -313,6 +314,18 @@ lateral (estilos.css:.btn.sm, estilos.css:.selopt, estilos.css:nav), 9 a
 opção do segmentado, 6 o selo — retangular, deixou de ser pílula
 (estilos.css:.badge) —, 999 os chips, as etiquetas e os crachás, e redondo o
 avatar (estilos.css:.avatar).
+
+O avatar de uma conta leva a foto de perfil por cima das iniciais, que ficam
+sempre por baixo: sem foto, sem rede ou enquanto ela chega, vê-se o de sempre,
+sem anel de espera (KAN-565). Escreve-se só com componentes.js:avatarDentro, que
+recebe o nome e o id da conta; o cartão «O meu perfil» das Definições, que tem um
+ícone, usa o componentes.js:avatarFoto. A imagem é decorativa (alt vazio), porque
+o nome se lê ao lado. Ficam sempre com iniciais os inquilinos, as pessoas sem
+conta, os convites, os pedidos, as ligações por aceitar e as apresentações. Em
+«O meu perfil» a foto está no topo e muda logo que se escolhe, sem esperar pelo
+«Guardar» da ficha (utilizadores.js:perfilFotoHtml): é da conta, e não um campo
+do formulário, e por isso fechar a janela não pergunta por ela. Os erros leem-se
+por baixo dos botões.
 
 Só flutua o que sobe: --shadow nos menus e na janela (estilos.css:.selpop,
 estilos.css:.menupop, estilos.css:.sheet); 0 10px 30px no toast; 0 4px 12px
@@ -1410,7 +1423,7 @@ planeados e nos modelos entra na seleção de vários com o tocado já marcado
 (cloud/selecao-listas.js:lpLongo → cloud/selecao-listas.js:CW.selLEntrar), o
 mesmo gesto em toda a app; nos proprietários não faz nada; sem conta, onde a
 nuvem não corre, abre as opções. As opções de um planeado
-vivem no ⋯ da ficha (planeados.js:recView: Confirmar sem rever, Silenciar ou
+vivem no ⋯ da ficha (planeados.js:recView: Rever e confirmar, Silenciar ou
 Reativar avisos, Editar, Apagar) e as de um modelo também
 (planeados.js:tplView: Editar e Apagar, com o «Usar modelo» no rodapé); o
 «Recusar desta vez» e o «Preencher N em falta» de um por confirmar vivem no
@@ -1926,6 +1939,13 @@ imagem que só serve a algumas contas leva um `quando`, e um texto que só muda
 numa parte é uma função: quem só colabora não lê como se cria o que o cargo
 não deixa (apresentacao.js:aprPodeCriar), e um serviço desligado leva consigo
 as imagens dele.
+
+O IMI do exemplo conta-se pela nota do dono, como nos Planeados: os quatro
+imóveis somam 938,40 €, e paga-se em três prestações, maio, agosto e novembro
+(`apresentacao.js:aprImiMesesDaNota`). O T2 Paranhos das boas-vindas mostra a
+prestação que vem a seguir, com o número dela («1.ª de 3») e o fim do mês
+(`apresentacao.js:aprProximaPrestacaoIMI`); a apresentação dos Planeados do
+Dinheiro usa as mesmas funções (`apresentacao.js:aprImiDaCasa`).
 
 A janela é um openModal (apresentacao.js:aprAbrir): o ✕ da cabeça, o Esc, o
 voltar e o arrasto da folha fecham-na como a qualquer outra, e é o aoFechar da
@@ -3331,6 +3351,72 @@ apagar um inquilino de um contrato assim diz que a linha fica sem ele e que
 o Anexo F pede o NIF dele (contrato.js:ctAvisoDeApagarInquilino). O valor só
 o vê quem vê os movimentos.
 
+## A renovação, a oposição e os avisos da lei
+**Contratos › Não habitacional.** Num contrato não habitacional celebrado desde
+13/02/2019, o senhorio não se pode opor à renovação nos cinco primeiros anos (CC
+art. 1110.º n.º 4). Por isso, quando a renovação começaria antes do fim dos
+cinco anos (início + 5 anos > termo + 1 dia, a contagem do 1097.º n.º 3), a app
+não pede a oposição. Diz antes, no formulário, na ficha e no fim do prazo: «Nos
+cinco primeiros anos do contrato, até DD/MM/AAAA, o senhorio não se pode opor à
+renovação, salvo cláusula no contrato (…): a DD/MM/AAAA o contrato renova-se,
+salvo se o inquilino se opuser.» (`prazos.js:pzFraseCincoAnos`; o campo
+`semOposicaoAte` de `pzOposicao`). Um contrato de cinco anos exatos ainda tem a
+oposição (INCERTO).
+
+**Contratos › Renovação.** Só uma função responde a «o contrato renova-se?»:
+`prazos.js:pzRenovaSe`. Responde não se o contrato diz «não se renova»
+(fisco.renovavel false). Responde não também na habitação não permanente, que
+não se renova sozinha salvo estipulação (CC art. 1096.º n.º 2). Antes de
+13/02/2019 depende da celebração: de 27/06/2006 a 11/11/2012 também não se
+renova (a redação de 2006 do n.º 1); de 12/11/2012 a 12/02/2019 fica renovável
+(INCERTO); antes de 27/06/2006 (o RAU) fica como estava, renovável. Na hnp sem
+estipulação as frases são condicionais, porque ela só é do art. 1095.º n.º 3 com
+o motivo da transitoriedade escrito no contrato (DL 160/2006, art. 2.º d)): «Com
+o motivo da transitoriedade escrito no contrato, não se renova sozinho…» e,
+antes do termo, «Sem o motivo escrito, renova-se…»
+(`prazos.js:pzNaoRenovaSozinho`, `prazos.js:pzSemMotivo`). Depois do termo, as
+frases juntam o CC art. 1056.º: um ano no gozo da casa sem oposição renova o
+contrato (`prazos.js:PZ_FRASE_1056`). A oposição (`pzOposicao`, `ctOposicao`), a
+renovação mínima (`ctRenovacaoMinima`), a frase do prazo, a ficha, os prazos, o
+«Terminar» e o «Reativar» perguntam-lhe a ela, e o PDF do contrato também
+(KAN-459). Num contrato que não se renova não há oposição a avisar: os prazos
+mostram só o fim, com «Termina a…» antes do termo e, depois dele, «se continuou
+por acordo, regista a renovação; se acabou, termina-o».
+
+**Contratos › Aumento anual.** O contrato pode ter a «Última atualização da
+renda» (`lastIncrease`, opcional, até hoje). O próximo aumento conta um ano
+depois dela (CC art. 1077.º n.º 2 b)): `prazos.js:pzProximoAumento`. Sem ela,
+conta do início do contrato. O aviso nos prazos diz de onde vem a data, e diz
+que uma cláusula de atualização vale primeiro (art. 1077.º n.º 1). A renda não
+cresce para trás da última atualização: nos meses antes dela, a renda do
+contrato no planeado e nos movimentos é 0 (`planeados.js:recRendaDoContrato`,
+`movimento.js:txRendaDoContratoNoMes`).
+
+**Prazos › Modelo 2.** Um contrato com a isenção RSAA ou PAA
+(`prazos.js:PZ_ISENTAS_DO_SELO`) não tem selo: o aviso do Modelo 2 di-lo com o
+CIS art. 7.º n.º 1 y) e não manda registar a despesa.
+
+**Contratos › Caução.** No formulário de um contrato em Portugal celebrado desde
+2023-01-01, aparece um aviso âmbar (`contrato.js:ctAvisoCaucao`) com mais de
+duas rendas de caução (CC art. 1076.º n.º 2) ou com mais de três em «Rendas
+antecipadas». O campo conta todas as rendas pagas na assinatura, e só uma (a do
+mês em curso) pode já vencer-se nesse dia: com mais de três passa sempre dos
+dois meses de antecipação (art. 1076.º n.º 1). A frase não diz quando a primeira
+se vence, porque o art. 1075.º n.º 2 só vale sem convenção em contrário. O aviso
+muda ao escrever e não impede de gravar.
+
+**Prazos › Cartão de cidadão.** O aviso do cartão a caducar diz o que a lei pede
+num contrato novo: o número de identificação civil de cada parte (DL 160/2006,
+art. 2.º a)). A lei não pede um documento válido, e uma renovação não leva
+documento.
+
+**Contratos › Subarrendamento e caução no DHD.** Num imóvel subarrendado só se
+oferecem as isenções do quadro 6E, e a ficha e o «?» falam do 6E e do quadro 5
+(`contrato.js:ctIsencaoQuadro`). Num direito real de habitação duradoura, a
+caução não é rendimento ao recebê-la, e a devolução não é gasto
+(`contrato.js:ctCaucaoDhd`, `movimento.js:txCaucaoDhd`). Nos outros contratos, a
+AT conta-a como renda do ano em que se recebe (OC 20256/2023).
+
 ## A Avaliação e as Projeções
 A Avaliação lê-se do portefólio para o imóvel. O portefólio
 (avaliacao.js:portCard, a prancheta D-Avaliacao) é, por esta ordem: o herói
@@ -4146,6 +4232,44 @@ antecede diz o mesmo antes de se descarregar: as mesmas recusas, e o que o
 modelo deixa de fora por falta de dados (contrato-pdf.js:ctPdfVerificar; ver
 «Os Contratos»).
 
+O modelo do PDF segue a finalidade do contrato (contrato-pdf.js:ctPdfModelo). Há
+três modelos num XML só: habitação permanente, habitação não permanente e não
+habitacional. Os elementos com `modelo="…"` só saem nesses modelos, e os com
+`renova="sim|nao"` só saem conforme o prazos.js:pzRenovaSe. A cláusula da
+renovação nunca decide por si. O «Celebrado … no dia» escreve a celebração do
+bloco fiscal, ou o dia em que se gera, e a renovação e os cinco anos decidem-se
+por essa mesma data (contrato-pdf.js:ctPdfCelebracao).
+
+- A habitação não permanente escreve o motivo da transitoriedade
+  (fisco.motivoTransitoriedade), que é obrigatório (DL 160/2006, art. 2.º d)):
+  sem ele o PDF não se gera e a folha diz porquê.
+- O não habitacional renova-se por períodos de igual duração ou de cinco anos
+  (CC art. 1110.º n.º 3). Os cinco anos sem oposição só saem nos contratos
+  celebrados desde 13/02/2019. Com «Não se renova» e menos de cinco anos, a
+  folha avisa que a lei se lê de duas maneiras, sem impedir o PDF
+  (contrato.js:ctNhNaoRenovaAntesDosCinco).
+- Um direito real de habitação duradoura não gera: não é um arrendamento.
+- Sem finalidade, sai o modelo de habitação permanente, com um aviso.
+
+A matriz tem uma frase sua, e não depende do registo predial (DL 160/2006, art.
+3.º n.º 1 c)); sem ela, a folha avisa com a lei. A declaração de prédio omisso
+ainda não se escreve: «Omisso» no campo da matriz chegaria à Declaração do IRS
+como artigo (KAN-561).
+
+Num prédio anterior ao RGEU, de 1951, a licença não é exigível: diz-se na
+seleção «O prédio é anterior a 1951» da ficha, por baixo da licença
+(imovel.js:imvAnterior1951Mudou), ou com «Não exigível» na licença, como antes
+dela. Uma licença escrita ganha à seleção. Sem ela
+(contrato-pdf.js:ctPdfLicencaNaoExigivel), sai a frase que a lei aceita (art. 5.º
+n.º 2), com o documento da data de construção nos Anexos; no não habitacional,
+também a autorização prévia da câmara municipal (art. 5.º n.º 4). Os avisos da
+folha dizem o que a lei pede, com o artigo, mas não impedem o PDF: a licença, a
+matriz, o certificado energético e o CC, o NIF e a morada das partes.
+
+O quadro 6E (o subarrendamento isento, KAN-461) tem o seu cartão
+(fisco-quadros.js:fisco6ECard), na ordem do impresso, entre o 6D e o 6F, dentro
+do fiscoIsentosCard. O código por conhecer leva o badge amber.
+
 ## As regras do IRS têm uma versão por ano
 O que muda de ano para ano na lei e no impresso não se escreve no código que
 o lê. Cada ano dos rendimentos tem o seu ficheiro, com o nome do ano —
@@ -4737,7 +4861,9 @@ de origem dela, ou o próprio nome), com «Escolher»
 categoria é a das Rendas?» (definicoes.js:catIrsPerguntar), e a resposta
 dá-lhe o id, e às subcategorias com o nome de origem (definicoes.js:catIrsDar).
 O «Fora dos totais» ligado numa delas diz, por baixo da linha, o que continua
-a declarar-se (definicoes.js:notaDaCategoria) — só o que o resumo conta
+a declarar-se (definicoes.js:notaDaCategoria), numa frase até 90 letras
+(definicoes.js:defForaCurto); quando não chega, o texto inteiro
+(definicoes.js:defForaTexto) abre no «?» da linha — só o que o resumo conta
 (definicoes.js:defForaDeclara): nas receitas, as Rendas e todas as
 subcategorias delas e o reembolso do inquilino (o do condomínio ligado a um
 contrato também é renda), e os reembolsos que devolvem um gasto — do seguro,
@@ -5121,7 +5247,9 @@ mas nunca passa por cima de um mês que já tem renda deste contrato**
 corrigir um início de 2028 para 2025 traz o cursor de volta — mas ele pára no
 primeiro mês por confirmar, e não em janeiro. É a mesma regra que faz o
 confirmar não duplicar: o cursor nunca aterra num mês já lançado, e quando
-lá chega por outro caminho (uma renda lançada à mão), salta e di-lo. Nem recua
+lá chega por outro caminho (uma renda lançada à mão), salta e di-lo. Um contrato
+tem um planeado da renda, e só um: com dois, fica o que vai mais à frente
+(planeados.js:ctRecRepetidos). Nem recua
 para antes da compra da casa: o chão do cursor é o primeiro dia de pagamento
 desde a data de compra (planeados.js:primeiraDesdeACompra), mesmo num contrato
 com o início mais antigo; ver «A data de compra é o chão das datas da casa».
@@ -5159,7 +5287,7 @@ confirmada no próprio ano (paga antes do dia, pode ter entrado em
 dezembro), o «Confirmar» não regista logo: pergunta o dia em que entrou,
 numa folha só com esse campo, vazio e obrigatório (planeados.js:recPedeODia,
 planeados.js:recPerguntarDia, planeados.js:recConfirmarNoDia). O «Rever», o
-«Confirmar» da ficha do planeado e o toque no «Por confirmar» do imóvel
+«Rever e confirmar» da ficha do planeado e o toque no «Por confirmar» do imóvel
 perguntam o mesmo antes de abrir o formulário (planeados.js:confirmRec), que
 abre com o dia dito e não volta a perguntar. A renda conta no IRS do ano em
 que se recebe, e a de dezembro confirmada em janeiro tanto pode ter entrado
@@ -6270,6 +6398,24 @@ volta a subir (credito.js:mudancasDaPrestacao, credito.js:fimDaReducao, pelo
 relógio do credito.js:fimDaFaseFixa). A FINE não a lê
 (fine.js:fineLimparProdutos).
 
+
+A ficha de um planeado (planeados.js:recView) tem no rodapé o «Confirmar»
+quando posso confirmar (planeados.js:recConfirmavel), também antes do dia
+previsto, e então o «Editar» fica no menu ⋯. O «Confirmar» regista logo, com
+as mesmas perguntas do dos cartões (planeados.js:quickConfirmRec), e o ⋯ tem
+«Rever e confirmar», que abre o formulário (planeados.js:confirmRec). A ficha
+fecha quando a ocorrência fica resolvida (planeados.js:recFecharFicha), e
+fica aberta com um pagamento parcial ou uma pergunta cancelada. Sem poder
+confirmar (sem
+«Adicionar movimentos», depois da venda, um encargo que o inquilino paga, sem
+crédito ou com a hipoteca paga) o rodapé é o «Editar». Antes do dia
+previsto, uma linha por baixo do Estado diz o que confirmar faz: «Ainda não
+chegou o dia previsto. Se já está pago, confirmar regista o movimento com a
+data de hoje, e o planeado passa para DD/MM/AAAA.» (ou «chega ao fim»). O
+formulário de confirmar abre com a data de hoje e não aceita uma depois de
+hoje (movimento.js:txDataDepoisDeHoje). «Devido» e «posso confirmar já» são
+duas perguntas: planeados.js:recPorConfirmar (a Agenda, a contagem, os
+atrasos) e planeados.js:recPodeConfirmarJa (a ficha e o menu dela).
 ## As datas leem-se como se escrevem em Portugal
 O ecrã dizia `2028-03-15`. Passa a dizer **15/03/2028** (formato.js:dPT), e
 os meses soltos dizem «ago 2026» (lista-movimentos.js:mesPt) — a mesma forma nas
@@ -6607,6 +6753,14 @@ o identificador nunca passa pela página nem vai ao log.
 «push: <código> (<mensagem>)», com a versão da APK. Lê-se com
 `node scripts/ticket.mjs listar --dev`.
 
+**Um portão da conta não é uma falha** (KAN-567). Com os Termos novos por
+aceitar, ou o email por confirmar passados os 7 dias, o servidor recusa o
+registo com um 403 (`servidor-403`), e a APK tenta-o logo ao abrir. A página
+não o relata enquanto o portão está à frente, nem antes de o `/api/me` dizer se
+o há (push.js:avtNoPortao). Quando a conta fica pronta, pede o registo outra vez,
+calada (push.js:avtContaPronta, chamada por entrada.js e ajuda.js:CW.acceptTerms);
+uma segunda recusa já se relata. Só o pede a quem já tinha carregado no «Ativar».
+
 **Um canal só para o que vier** (lib/push.js:notificar, com `{ tipo, ligacao }`).
 - Os textos são fixos, por tipo, em lib/push.js:AVISOS. Um tipo que não esteja
   lá não manda nada, e um aviso novo é uma entrada nova, nunca texto livre.
@@ -6684,6 +6838,11 @@ custou uma avaria em produção (a história está no diário, de 2026-09-09 a
 - Publicar sem subir a versão não sai: o CI compara os ficheiros que a cache
   guarda com os da publicação anterior, e recusa se mudaram sem versão nova
   (chegada.js:decidir, chegada.js:ficheirosGuardados).
+
+O registo (no fim do cloud/entrada.js) cala a recusa do browser com um
+.catch() na promessa, além do try à volta: um browser que não aceita service
+workers não é um defeito da app, que abre na mesma e só não abre sem rede, e
+a rejeição por tratar chegava aos erros de produção (KAN-562).
 
 Uma novidade do que só existe fora de produção (o mesmo soDev do catálogo
 dos serviços) vai numa secção com soDev: true. Em produção essa secção não
@@ -6810,6 +6969,12 @@ Duas exceções: uma base de outra
 conta cede ao servidor inteira, e sem retrato os dados locais só sobem se o
 servidor estiver vazio. Trocar o db pelo do servidor, como se fazia, perdia o
 que se escreveu offline e o que um 429 recusou.
+
+O que se apagou noutro aparelho sai deste, mesmo que a cópia daqui não seja
+igual ao retrato (nucleo.js:mexidoAqui, KAN-568). Uma casa ou um registo que o
+retrato tem e o servidor já não traz só fica, e volta a subir, com a prova de
+que foi mesmo editado aqui: uma base e uma diferença para ela. Sem a prova é uma
+cópia velha, ou um campo que uma versão nova da app acrescentou.
 
 A casa e os registos fundem-se, não se gravam por cima. A casa, um
 contrato, um movimento, uma ficha são JSON que duas contas (e cada aparelho)
@@ -7103,8 +7268,11 @@ As páginas:
   mostra como o vazio (definicoes.js:setIrsMapa, definicoes.js:colunaDoAnexo);
   sem regra de origem, o vazio apaga a chave. O AIMI
   não tem menu: «Não dedutível · vai ao quadro 9» (definicoes.js:colunaDoAimi).
-  As notas das regras de origem (dados.js:IRS_MAPA_NOTAS) ficam por baixo da
-  subcategoria, e o cartão do art. 41.º diz o mesmo que o guia de declarar as
+  As notas das regras de origem (dados.js:IRS_MAPA_NOTAS) são frases curtas, sem
+  termos de contabilidade, e abrem no «?» ao lado do nome da categoria
+  (definicoes.js:defCatAjudaBtn, definicoes.js:defCatExplicar), com 32px no rato e
+  44px no dedo; por baixo da linha fica só o que muda por escolha da pessoa. No
+  telemóvel, o nome parte em duas linhas em vez de se cortar. O cartão do art. 41.º diz o mesmo que o guia de declarar as
   rendas (definicoes.js:cartaoDoArt41). As categorias que o IRS lê não têm
   «Apagar» (ver «As categorias que o IRS lê»).
 - «Importar e cópias» (definicoes.js:vImport, D-DefDados): a cópia de
@@ -7289,7 +7457,7 @@ convites, a última importação.
 
 ## Grupos partilhados
 Um grupo de imóveis partilha-se como grupo, e não casa a casa: quem está no
-grupo é comproprietário de todas as casas dele (menos as de que saiu — ver
+grupo vê e gere todas as casas dele (menos as de que saiu — ver
 «Sair de um imóvel» abaixo), com o que isso já significa
 numa casa partilhada por ligação — vê e edita contratos, movimentos e
 pessoas, entra nas quotas e nas propostas (worker/src/lib/acesso.js:participantsOf,
@@ -7364,7 +7532,7 @@ privado tem o nome, «Privado», os membros e, nos de imóveis, «Partilhar»
 (definicoes.js:cartaoDoGrupo). O partilhado tem o selo
 «Partilhado · teu» ou «de <dono>», os imóveis e as pessoas; só ao dono, os
 pedidos para entrar, com Aceitar e Recusar, e a ligação de convite, com
-Copiar, Rodar e Desativar; e os membros
+Copiar, Alterar e Desativar; e os membros
 (web/cloud/grupos.js:cartaoDoGrupoPartilhado).
 
 O cartão inteiro é um botão: um toque abre o grupo (o privado na edição,
@@ -8127,6 +8295,18 @@ largura), os chips do quarto, o «+ Adicionar» dos inquilinos e uma área de
 8px à volta do × de cada inquilino — pelos seletores da secção da folha
 (estilos.css:.ct-form, estilos.css:.ct-quartos, estilos.css:#c_tenants), sem
 mexer nas regras base do .tag e do .tagadd.
+
+O grupo do Prazo tem, junto das datas, o segmentado «No fim do prazo»
+(contrato.js:ctRenovacaoHtml), com «Renova-se» por omissão e «Não se renova».
+Grava fisco.renovavel true ou false, e um contrato antigo sem o campo lê-se como
+«Renova-se». Por baixo, uma linha diz o efeito (contrato.js:ctRenovacaoEfeito).
+Na habitação não permanente o segmentado fica desativado, no que a lei diz, e
+grava null; sem data de fim, ou num DHD, fica escondido; fora de Portugal não
+existe. A Finalidade pergunta-se também com «Ainda não», porque o contrato em
+PDF, que se gera antes de comunicar, sai com o modelo dela. Com «Habitação não
+permanente», o «Motivo da transitoriedade *» aparece logo por baixo
+(contrato.js:ctFinalidadeCampos). Com «Não vou declarar» e fora de Portugal, a
+Finalidade não aparece.
 
 Num imóvel por quartos com quartos arrendados — um contrato que ainda não
 acabou, ctVivo (contrato.js:ctQuartosEstado) — as escolhas dependem da data
@@ -9159,7 +9339,8 @@ no back office.».
 
 A pessoa vê na lista dela o nome, o início e o fim, sem o motivo.
 
-O único email que a app manda sem ninguém ter pedido nada é o dos planeados
+A app manda dois emails sem ninguém ter pedido nada: o da versão nova dos
+Termos (mais abaixo) e o dos planeados
 em atraso (avisos-atraso.js:resumoDosAtrasos), no cron de hora a hora, a
 partir das 9h de Lisboa (avisos-atraso.js:horaDosAvisos), numa invocação que
 não é a da cópia: um número fixo de consultas, seja qual for o número de casas
@@ -9181,6 +9362,18 @@ avisos_atraso) só quando o Resend aceitou o email. Desliga-se por conta, nas
 Definições (users.avisos_email), e quem tem os Planeados desligados não o
 recebe.
 
+Quando os Termos ou a Política sobem de versão, a app pede a aceitação a quem
+a abre, e quem ainda não a deu recebe um email (avisos-termos.js:avisarTermos;
+KAN-364). Só em produção, uma vez por versão, a quem aceitou uma versão mais
+antiga, tem o email confirmado e não está suspenso. Corre no mesmo cron, depois
+dos atrasos e só de manhã, das 9h às 13h de Lisboa (avisos-termos.js:horaDosTermos):
+até 20 emails por hora entre os dois e 50 dos Termos em 24 horas
+(avisos-termos.js:MAX_TERMOS_POR_DIA), que o Resend grátis dá 100 por dia e
+também leva as confirmações. A carta (correio.js:cartaTermos) não tem texto
+legal próprio: o que mudou é a lista do ecrã da aceitação (web/legal.js, MUDA), e
+a data é a da versão. Não se desliga nas Definições, porque é um aviso do
+serviço, e a Política di-lo no ponto 4.
+
 O back office tem um endereço só dele: equipa.rendorium.com, e no dev
 equipa-dev.rendorium.com (worker/src/equipa.js:portaDaEquipa). O /equipa da
 app, da raiz e do www leva lá, e a pílula de quem veio da app de teste mostra
@@ -9199,6 +9392,24 @@ servir fecha no pedido seguinte, com a linha equipa.sair na auditoria
 de produção, em equipa.rendorium.com: corre o /entrar do bot de produção.» Fora
 do dev e da produção (o percurso do CI, o servidor local, os testes), os quatro
 cargos entram, como antes.
+
+O back office diz em que ambiente se está. A marca leva, ao lado do selo
+«Equipa», o selo do ambiente: «Dev» a âmbar no do dev (a cor do dev nos ícones)
+e «Produção» a verde no de produção, com a letra e o contorno na cor e o fundo
+um véu dela, para se ler no escuro forçado do Samsung
+(equipa-vista.js:marcaDaEquipa, os tokens --eq-dev e --eq-prod). Aparece no
+cabeçalho do telemóvel, na barra lateral, na gaveta e em todos os ecrãs de
+entrada (a chave de acesso, o convite, a recuperação e a ligação do Discord).
+No cabeçalho e nos ecrãs de entrada fica na mesma linha; na barra lateral e na
+gaveta, que não têm largura para ele, desce para a linha de baixo, alinhado
+com o nome. Num ecrã com menos de 360px o cabeçalho larga o «Equipa» e fica
+com o nome e o ambiente. Fora do dev e da produção (o percurso, o servidor
+local, os testes) não há selo. Quem tem um cargo que também entra no outro
+back office tem, no fundo da barra, por cima de «A tua chave de acesso», a
+ligação «Abrir o back office de produção» ou «Abrir o back office do dev»
+(lib/papeis.js:outroBackOffice), que abre o /equipa de lá num separador à
+parte; lê a mesma regra da entrada, por isso só a vê quem lá entra. As bases,
+as sessões e as chaves continuam uma por host: lá entra-se com a chave de lá.
 
 A entrada com chave de acesso. Entra-se no back office com uma chave de
 acesso (passkey) do próprio aparelho: o desbloqueio do ecrã, a impressão
@@ -9413,10 +9624,17 @@ com o lugar sempre reservado por um molde com todas as leituras; a guia
 vertical e o ponto no desenho; o gesto horizontal (a caixa com
 touch-action:pan-y, para a rolagem vertical continuar); as setas no
 teclado; e a leitura nasce no valor de agora e volta a ele quando o dedo
-larga (equipa-guiao.js:pintarSerie, equipa-guiao.js:ligarLeitura). O eixo
-começa no 0 e acaba num topo redondo; num tecto, a linha do tecto vai
-tracejada a vermelho, com o valor na legenda; a legenda diz se cada ponto é o
-pico do intervalo (os tectos) ou o valor no fim dele (o resto). Os estados:
+larga (equipa-guiao.js:pintarSerie, equipa-guiao.js:ligarLeitura). A escala é a
+dos valores da série, para uma mudança pequena se ver
+(equipa-guiao.js:escalaDaSerie, KAN-563): o eixo começa no 0 e acaba num topo
+redondo, e quando a série varia menos de um quarto do maior valor aproxima-se
+dela, com o começo e o passo redondos; aí fica só a linha, sem a mancha, que
+media a partir do 0. Os três números do eixo são sempre verdadeiros e
+diferentes. O tecto só entra no desenho (a linha tracejada a vermelho, com o
+valor na legenda) quando o maior valor chega a 70 % dele, o mesmo limiar do
+âmbar dos quadrados; longe dele, o quadrado já diz a percentagem. A legenda diz
+se cada ponto é o pico do intervalo (os tectos) ou o valor no fim dele (o
+resto). Os estados:
 a roda do mesmo tamanho enquanto lê, «Ainda sem dados.» sem amostras, e o
 erro com o Tentar outra vez; quando a série começa a meio do horizonte, a
 nota «Sem dados antes de <dia>» — o gráfico não inventa o que não se mediu.
@@ -9488,6 +9706,17 @@ produção e o percurso ficam abertos. Para os ficheiros da app também ficarem
 atrás da porta, no dev todos passam pelo worker (o run_worker_first do
 [env.dev.assets]), ao preço de uma invocação por ficheiro; a conferência da
 sessão fica lembrada 30 segundos por isolado (teste.js:temSessaoDeTeste).
+
+A ligação do /test é /t/entrar?c=<código>, e mais nada à vista: a validade
+(10 minutos), as bandeiras (dados de exemplo, conta extra, limpar), o id, o
+email e o nome do dev no Discord vão cifrados e autenticados com AES-GCM,
+numa chave feita da TESTE_CHAVE (teste.js:cifrarLigacao). Um código mexido ou
+de outra chave não decifra e é recusado (teste.js:decifrarLigacao). Abre uma
+vez: a primeira abertura marca o hash do código no KV até ao fim da
+validade, e as seguintes são recusadas (teste.js:rotaTeste). O 302 vai para
+«/?entrou=1» só com o cookie da sessão; o token nunca vai no endereço. Até a
+produção emitir o código, o dev aceita também o formato assinado que ela
+emite, com os campos à vista e o HMAC (teste.js:lerLigacao).
 
 A APK de dev abre as ligações do /test direto na app, e não no browser: sem
 elas o WebView dela nunca teria a sessão e via só o 404. O intent-filter (VIEW
@@ -9820,6 +10049,9 @@ WebView, que leva o cookie e não tem barra de endereços. A exceção é o «Ba
 office» com a app do back office instalada (a PWA «Rendorium Equipa DEV»): o
 303 do /equipa para o host da equipa abre-a. No browser é o browser que o
 decide, numa navegação deste separador com o toque (cloud/qa.js:qaBackOffice);
+no sentido contrário, o «Voltar à app» do back office, num browser de Android,
+abre a app instalada com um intent:// para o esquema e o pacote do ambiente
+(cloud/qa.js:qaIntentDaApp, KAN-564), e sem ela a app na web;
 na APK 33.0+, a MainActivity apanha esse 303 antes de o carregar e entrega-o
 à PWA (android/README.md, «O back office: a app instalada dele»). Como o
 endereço leva o bilhete de uso único da sessão de teste, só o entrega a um
@@ -9992,9 +10224,9 @@ com o que lá estiver escrito (cloud/qa.js:qaRepintarTicket).
 
 Quem escreveu um ticket numa conta de teste é a conta do Discord que pediu a
 ligação do /test, e não a conta de teste: a ligação leva o nome do Discord
-assinado (teste.js:ligacaoTeste, o parâmetro n; a assinatura só o conta
-quando vem, por isso as ligações de um worker sem esta versão continuam a
-valer), abri-la guarda-o no KV (teste.js:chaveNomeDev), e criar o ticket
+cifrado dentro do código (teste.js:ligacaoTeste; no formato assinado, o
+parâmetro n, que a assinatura só conta quando vem), abri-la guarda-o no KV
+(teste.js:chaveNomeDev), e criar o ticket
 copia o id (users.test_owner) e o nome para o próprio ticket
 (worker/src/teste.js:discordDoAutor), porque o /test limpar apaga as
 contas de teste. Quando a ligação não trouxe o nome (as do bot de produção
@@ -10514,8 +10746,9 @@ Erro em A fazer, com o texto, a gravidade como prioridade e a etiqueta qa; em
 resolução vai para Auto Tests, resolvido para Human Tests (com a nota como
 comentário) e reaberto volta a A fazer. Um pedido de uma pessoa aceite no
 back office é uma História em A fazer, com as alterações da aceitação; em
-resolução vai para Auto Tests, e com a resposta proposta ou concluído para
-Human Tests. Os erros não criam cartão, nem os tickets de segurança do dev; os
+resolução vai para Auto Tests, com a resposta proposta para Human Tests (testa-se
+antes de a enviar) e concluído para Staging (enviar a resposta é a aceitação, e o
+cartão vai no próximo promove; worker/src/lib/kanban.js:colunaDaOrigem). Os erros não criam cartão, nem os tickets de segurança do dev; os
 de segurança da produção aceites pelo admin criam (abaixo). Um cartão só
 se move sozinho quando o estado da origem muda, e mover um cartão à mão nunca
 mexe no ticket; um cartão numa coluna de fim (Staging, Adiado, Produção) só
@@ -10645,10 +10878,17 @@ veem e mexem num objetivo, e a quem não é nenhum dos dois as rotas respondem 4
 de qualquer validação, para não se saber que existe (worker/src/rotas/objetivos.js:objetivoVisivel). O master vê na
 lista os de todos, agrupados por pessoa, com os seus primeiro.
 
-Ao contrário do kanban, os objetivos existem nos dois back offices, cada um com os seus: um objetivo fica na base do
-ambiente onde nasceu (o suporte e o admin trabalham na produção, os devs no dev). As rotas não olham para o
-ENV_NAME (worker/src/rotas/objetivos.js:rotasObjetivos), a página carrega o guião dos objetivos nos dois, e a secção
-fica no cimo da barra lateral e da gaveta (a barra de baixo não a leva). A limpeza do dev não lhes toca.
+Ao contrário do kanban, os objetivos existem nos dois back offices, e os dois mostram os mesmos: os objetivos são de
+cada pessoa da equipa, e não de cada ambiente. Vivem numa base só, a da equipa (gestor-imobiliario-equipa, a ligação
+EQUIPA_DB), ligada aos dois workers; o que alguém escreve em equipa.rendorium.com aparece em
+equipa-dev.rendorium.com, e ao contrário. As rotas não olham para o ENV_NAME e falam com essa base por uma função só
+(worker/src/rotas/objetivos.js:baseDosObjetivos); sem a ligação, respondem 503 e não escrevem na base do ambiente. O
+rasto (auditar) continua no audit_log do ambiente onde se fez, e o nome de quem escreveu cada passo fica no próprio
+passo (a coluna autor_nome), porque a base da equipa não tem rasto. A página carrega o guião dos objetivos nos dois,
+e a secção fica no cimo da barra lateral e da gaveta (a barra de baixo não a leva). A limpeza do dev não lhe toca.
+Um objetivo é de um id de equipa (lib/equipa-membros.js:idDeEquipa): quem entra pelo Discord tem o mesmo nos dois
+back offices, mas um membro convidado à parte em cada um (sem Discord) tem um membro:<id> diferente em cada, e por
+isso vê objetivos diferentes em cada.
 
 O roadmap escreve-o o Claude, quando lho pedem: «Pedir o roadmap ao Claude», num objetivo sem passos, com uma nota
 opcional («O que o Claude deve saber»). Até ele o escrever, o objetivo diz «À espera do Claude», com a nota e
@@ -10670,6 +10910,38 @@ dentro dele, sem mexer no zoom da página, e cada grafo guarda o seu zoom
 (worker/src/equipa-objetivos-grafo.js:objgPintar). Num computador (uma caixa de 900px ou mais), o roadmap inteiro cabe
 na largura com o zoom a 100 %, para se ver de relance; no telemóvel desliza-se para o lado. Num roadmap com muitas ligações cruzadas, uma seta pode passar
 por baixo de uma caixa.
+
+As etiquetas de um objetivo adicionam-se e removem-se no objetivo aberto, nunca no formulário: nem o de criar nem o de
+editar as têm. Por baixo do resumo ficam os selos e, a seguir, «Adicionar etiqueta», que abre ali o campo «Nova
+etiqueta» (opcional, placeholder «Ex: divulgação») com o Adicionar, «Já usadas» e o Fechar
+(worker/src/equipa-objetivos.js:objEtqEditorHtml). Cada etiqueta grava logo pelo editar do objetivo, sem esperar por um
+Guardar: Adicionar ou Enter grava e deixa o campo vazio com o foco nele, e uma de «Já usadas» grava com um toque. As
+gravações seguidas vão uma de cada vez, cada uma com a lista de quando sai (worker/src/equipa-objetivos.js:objEtqGravar).
+Cada selo do objetivo aberto é um par de botões, cada um com o seu alvo de 44px: o selo leva à lista com essa etiqueta
+escolhida no filtro, e o × ao lado remove-a do objetivo, com o aviso «Etiqueta «…» removida.» e o Anular. A recusa do
+servidor fica ao lado do campo. As regras são as das etiquetas do kanban (worker/src/lib/objetivos.js:etiquetasValidas):
+minúsculas, os espaços a hífen, até 40 caracteres cada e 20 por objetivo, sem caracteres de controlo, por ordem. «Já
+usadas» sugere as etiquetas dos objetivos que a pessoa vê, pela regra «cada um vê os seus» (as suas; ao master, as de
+todos): vêm na resposta da lista (worker/src/rotas/objetivos.js:listar) e não do kanban, que na produção não existe.
+
+A lista dos objetivos tem a barra das listas da app: a pesquisa sempre à vista, «Pesquisar…», e o funil ao lado, o
+mesmo desenho e o mesmo ícone (worker/src/equipa-objetivos.js:objBarraHtml). A pesquisa procura nos títulos, nas
+descrições, nas etiquetas e nos títulos e notas dos passos e subpassos, sem acentos nem maiúsculas, com cada palavra
+em qualquer um deles e as frases entre aspas inteiras, como a da app. Corre no servidor, na mesma leitura da lista
+(?q=, worker/src/lib/objetivos.js:casaPesquisa), para as notas não pesarem na lista; procura só no que a lista mostra.
+Vai 280 ms depois da última tecla, ou logo com o Enter, que fecha o teclado. O funil abre um painel que flutua por
+baixo da barra (worker/src/equipa-objetivos.js:objFPainelHtml): «Etiquetas», com quantos objetivos têm cada uma, onde
+se escolhem várias e ficam os objetivos que têm qualquer uma; «Ordenar por» Data-alvo, Nome, Criação ou Percentagem
+feita, e «Ordem» nos dois sentidos, ditos pela ordem («A mais próxima primeiro», «De A a Z», «Os mais antigos
+primeiro», «A menor primeiro»). Os objetivos sem data ou sem passos ficam sempre no fim. Tudo se aplica ao mexer; o pé
+tem o Limpar, que tira as etiquetas e a pesquisa e deixa a ordem, e o Fechar. Fecha-se também com o Esc e com um
+toque fora. Aberto, o painel passa por cima da barra de baixo do telemóvel. O funil fica aceso com o número das
+etiquetas escolhidas (a pesquisa, à vista, e a ordem não contam), com a cor da frente e o contorno, que o escuro
+forçado não apaga. Por baixo da barra, a fila das etiquetas escolhidas, cada uma com o × para a tirar, o Limpar e
+«N de M objetivos». Tocar num selo da lista escolhe ou tira a etiqueta no filtro. O filtro inteiro (a pesquisa, as
+etiquetas e a ordem) fica na sessão do browser (worker/src/equipa-objetivos.js:objLerFiltros) e sobrevive a abrir um
+objetivo, a voltar à lista e a recarregar a página. Um filtro que já não dá nada diz porquê («Nada encontrado para
+«…».», «Nenhum objetivo tem a etiqueta «…».»), com o «Remover os filtros» à vista.
 
 Os estados de um passo (Feito, A decorrer, Por fazer, Atrasado) calculam-se pelo dia de Lisboa e nunca se guardam
 (worker/src/lib/objetivos.js:estadoDoPasso): atrasado é o que passou do fim sem estar feito. Cada estado tem ícone e
@@ -11002,6 +11274,20 @@ web/cloud/grupos.js:desfechoDoGrupo), «Reativar o contrato de X?»
 também o futuro do conjuntivo (puserem, puserdes, pusermos). E não se
 presume o género de quem lê: «convida-te para ajudar a gerir 2 imóveis»
 (entrada.js:modalConvite).
+
+A partilha diz o que a app faz, e não quem é dono. Aceitar um convite,
+entrar num grupo, sair de um imóvel ou apagar a conta não dá nem tira a
+propriedade, que vem da escritura ou da herança. As frases dizem o efeito na
+app: «passas a ver e a gerir estes imóveis» (entrada.js:modalLigar), «passa
+a ver e a gerir os imóveis do grupo» (definicoes.js:vGrupos), «a tua
+Declaração do IRS na app» (cloud/selecao-listas.js:selLSaidaFrase). Nunca
+«passas a comproprietário», «ficas com a compropriedade», «deixou de ser
+dono» nem «foste dono». «Comproprietários» continua a ser o nome das outras
+contas de uma casa (as quotas a confirmar, passar o controlo). Junto de cada
+convite para dono vai a linha de quem convidar
+(cloud/partilha.js:FRASE_QUEM_CONVIDAR): «Convida só quem é dono pela
+escritura ou pela herança; para ajudar a gerir, convida como colaborador.» O
+testes/legal-partilha.test.js confere as duas coisas.
 
 Uma contagem diz-se no singular ou no plural, nunca com «(s)»: «Vai junto 1
 contrato.», «Vão junto 2 contratos e 5 movimentos.»

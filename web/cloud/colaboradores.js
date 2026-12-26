@@ -461,7 +461,7 @@ function ligacaoNova(msg) {
       guardarLigacao(r.url || '');
       toast(msg);
       ligacaoModal('A minha ligação de partilha', r.url || '',
-        'Quem a abrir escolhe que imóveis partilha contigo; tu aceitas ou recusas cada pedido. Não tem prazo — podes rodá-la ou desativá-la quando quiseres.');
+        'Quem a abrir escolhe que imóveis partilha contigo; tu aceitas ou recusas cada pedido. Não tem prazo — podes alterá-la ou desativá-la quando quiseres.');
       return pullNow(true);
     })
     .then(function () { render(); })
@@ -472,11 +472,11 @@ function ligacaoNova(msg) {
 // Devolve: nada — mostra a ligação e sincroniza.
 CW.ligacaoCriar = function () { ligacaoNova('Ligação de partilha criada — copia-a e envia.'); };
 
-// Roda a ligação: a antiga deixa de funcionar e nasce outra. Quem já pediu
+// O «Alterar» da ligação: a antiga deixa de funcionar e nasce outra. Quem já pediu
 // continua à espera da resposta.
 // Devolve: nada — pede confirmação; depois mostra a ligação nova e sincroniza.
 CW.ligacaoRodar = function () {
-  confirmModal('Rodar a ligação', 'A ligação antiga deixa de funcionar e nasce uma nova. Quem já pediu continua à espera da tua resposta.', function () {
+  confirmModal('Alterar a ligação', 'A ligação antiga deixa de funcionar e nasce uma nova. Quem já pediu continua à espera da tua resposta.', function () {
     ligacaoNova('Ligação nova — a antiga já não funciona.');
   });
 };
@@ -503,7 +503,7 @@ CW.ligacaoDesativar = function () {
 CW.ligacaoCopiar = function () {
   var url = '';
   try { url = localStorage.getItem(chaveDaLigacao()) || ''; } catch (e) {}
-  if (!url) return toast('A ligação só se mostra quando é criada. Roda-a para teres uma nova neste aparelho.', { ms: 6000 });
+  if (!url) return toast('A ligação só se mostra quando é criada. Altera-a para teres uma nova neste aparelho.', { ms: 6000 });
   CW.copiar(url);
 };
 
@@ -527,7 +527,7 @@ CW.pedidoAceitar = function (id) {
   var p = pedidoDoEstado(id);
   api('POST', '/api/share-requests/' + encodeURIComponent(id) + '/accept')
     .then(function () {
-      toast('Partilha aceite: passas a comproprietário de ' + ((p && p.houseName) || 'imóvel') +
+      toast('Partilha aceite: passas a ver e a gerir ' + ((p && p.houseName) || 'o imóvel') +
         (p && p.fromName ? ', de ' + p.fromName : '') + '.', { ms: 5000 });
       return pullNow(true);
     })
@@ -586,7 +586,7 @@ CW.aceitarConvite = function (token) {
         '<div class="form"><div class="hint u-fs-14px"><b>' + esc(r.roleName || prev.roleName || 'Colaborador') + '</b> em ' +
         esc(nomesDeCasas(r.houses || prev.houses || [])) + '.</div>' +
         (pode.length ? '<div class="hint">Podes: ' + esc(pode.join(', ')) + '.</div>' : '') +
-        (saltadas.length ? '<div class="hint">Já tinhas ' + esc(saltadas.join(', ')) + ' em compropriedade — aí fica tudo como estava.</div>' : '') +
+        (saltadas.length ? '<div class="hint">Já partilhavas ' + esc(saltadas.join(', ')) + ' com essa conta: aí fica tudo como estava.</div>' : '') +
         '<div class="hint">Os cartões desses imóveis levam o selo «de ' + esc(r.ownerName || prev.ownerName || '') + ' · ' + esc(r.roleName || prev.roleName || '') +
         '». Podes sair quando quiseres em Pessoas → Colaboradores.</div></div>',
         '<button class="btn primary" data-toca="ecra" data-click="closeAllModals();go(\'properties\')">Ver os imóveis</button>');
@@ -618,7 +618,7 @@ CW.pedirPartilha = function (token, houseIds) {
       try { sessionStorage.removeItem('gi_ligar'); } catch (e) {}
       CW._ligarPrev = null;
       closeAllModals();
-      if (!r.pedidos && (r.saltadas || []).length) toast(dono + ' já é comproprietário desses imóveis.', { ms: 5000 });
+      if (!r.pedidos && (r.saltadas || []).length) toast(dono + ' já vê e gere esses imóveis.', { ms: 5000 });
       else toast('Pedido enviado — ' + dono + ' tem de aceitar.', { ms: 5000 });
       return pullNow(true);
     })
@@ -684,7 +684,7 @@ function quemColaboraCard() {
   var linhas = cs.map(function (c) {
     var nome = c.name || c.userId || '';
     return '<div class="colab-linha">' +
-      '<span class="avatar">' + esc(initials(nome)) + '</span>' +
+      '<span class="avatar">' + avatarDentro(nome, c.userId) + '</span>' +
       '<span class="colab-txt"><b class="u-d-block">' + esc(nome) + '</b><span class="small">' + esc(nomesDeCasas(c.houses || [])) + '</span></span>' +
       '<span class="badge">' + esc(c.roleName || 'Colaborador') + '</span>' +
       '<span class="colab-acoes"><button type="button" class="btn sm" data-toca="camada" data-click="CW.mudarColaborador(\'' + jsq(c.id) + '\')">Mudar</button>' +
@@ -813,7 +813,7 @@ function colaboroCartao() {
     var texto = !frase ? 'Em ' + nomes + '.' : /^Só podes consultar$/.test(frase) ? 'Só podes consultar ' + nomes + '.' : esc(frase) + ' em ' + nomes + '.';
     var semFinancas = !g.casas.some(function (p) { return pode(p.id, 'tx.view'); });
     return '<section class="card colab-com">' +
-      '<div class="colab-com-cab"><span class="avatar colab-com-av">' + esc(initials(g.dono || '?')) + '</span>' +
+      '<div class="colab-com-cab"><span class="avatar colab-com-av">' + avatarDentro(g.dono || '?', g.casas[0]._ownerUserId) + '</span>' +
       '<span class="colab-txt"><span class="small">Colaboras com</span><b class="u-d-block">' + esc(g.dono || 'outra pessoa') + '</b></span>' +
       '<span class="badge">' + esc(g.cargo) + '</span></div>' +
       '<p>' + texto + '</p>' +

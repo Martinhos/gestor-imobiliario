@@ -350,7 +350,7 @@ describe('o guião da Operação', () => {
     assert.doesNotMatch(h, /<div class="lm-topo">/, 'dentro de um botão só vai texto (o topo da linha é um span)');
   });
 
-  test('o cartão: os seis horizontes, um só escolhido, o gráfico com o tecto e a leitura; o horizonte muda a série e lembra-se por medida', async () => {
+  test('o cartão: os seis horizontes, um só escolhido, o gráfico e a leitura; o horizonte muda a série e lembra-se por medida', async () => {
     const g = await correrGuiao(responder);
     g.contexto.ir('operacao'); await assentar();
     g.contexto.verSerie('contas', 'Contas'); await assentar();
@@ -363,7 +363,6 @@ describe('o guião da Operação', () => {
     assert.ok(g.rotas.includes('/api/equipa/operacao/serie?medida=contas&horizonte=7d'));
     const corpo = g.els.serieCorpo.innerHTML;
     assert.match(corpo, /class="sr-linha" data-pontos="3" d="M300\.0 [\d.]+ L450\.0 [\d.]+ L600\.0 [\d.]+"/, 'a linha pelos três pontos, até agora');
-    assert.match(corpo, /class="sr-tecto"/, 'o tecto marcado');
     assert.match(corpo, /Sem dados antes de /, 'a série começa a meio do horizonte e diz-o');
     assert.equal(g.els.serieLeitura.textContent, 'Agora · 12', 'a leitura nasce no valor de agora');
 
@@ -381,6 +380,56 @@ describe('o guião da Operação', () => {
     g.contexto.verSerie('contas', 'Contas'); await assentar();
     assert.match(g.els.serieHorizontes.innerHTML, /data-arg="1a"/);
     assert.match(g.els.serieHorizontes.innerHTML, /class="chip on" aria-pressed="true" data-acao="mudarHorizonte" data-arg="1a"/, 'as contas voltam no 1a');
+  });
+
+  /* O gráfico de uma série, aberto no cartão.
+     Recebe: valores — os pontos, por ordem; tecto — o limite, ou null; unidade (opcional).
+     Devolve: {corpo, eixo, alturas} — o HTML, os três números do eixo (do topo à base) e as alturas dos pontos. */
+  async function grafico(valores, tecto, unidade = null) {
+    const g = await correrGuiao((rota) => (/\/serie\?/.test(rota) ? { medida: 'contas', nome: 'Contas', horizonte: '7d', inicio: 0, fim: 8 * HORA, passo: HORA, agrega: 'fim', unidade, tecto,
+      desde: 0, pontos: valores.map((v, i) => ({ t: i * HORA, v })) } : responder(rota)));
+    g.contexto.verSerie('contas', 'Contas'); await assentar();
+    const corpo = g.els.serieCorpo.innerHTML;
+    const eixo = [.../<div class="sr-y n"[^>]*>(.*?)<\/div>/.exec(corpo)[1].matchAll(/<span>(.*?)<\/span>/g)].map((m) => m[1].replace(/\s/g, ' '));
+    const alturas = [.../class="sr-linha"[^>]* d="([^"]+)"/.exec(corpo)[1].matchAll(/[ML][\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
+    return { corpo, eixo, alturas };
+  }
+
+  test('longe do limite, a escala é a dos valores: de 12 a 15 contas vê-se, e o limite das 20 000 não aparece (KAN-563)', async () => {
+    const { corpo, eixo, alturas } = await grafico([12, 13, 13, 15], 20000);
+    assert.deepEqual(eixo, ['16', '14', '12']);
+    assert.ok(alturas[0] - alturas[3] > 100, 'a subida ocupa mais de metade do desenho: ' + alturas);
+    assert.doesNotMatch(corpo, /sr-tecto|sr-leg-tecto|20\s?000|20 mil/, 'sem o limite');
+    assert.doesNotMatch(corpo, /sr-area/, 'sem a mancha, que media a partir do 0');
+  });
+
+  test('perto do limite (a partir de 70 %) ele aparece, na linha e na legenda, e o eixo começa no 0', async () => {
+    for (const [v, perto] of [[13900, false], [14000, true], [19990, true], [21000, true]]) {
+      const { corpo, eixo } = await grafico([13000, v], 20000);
+      assert.equal(/class="sr-tecto"/.test(corpo), perto, String(v));
+      assert.equal(/sr-leg-tecto/.test(corpo), perto, String(v));
+      if (perto) assert.equal(eixo[2], '0', String(v));
+    }
+  });
+
+  test('uma variação grande, ou nenhuma, fica do 0, com a mancha', async () => {
+    for (const vs of [[3, 100], [12, 12, 12], [0, 4], [0, 0]]) {
+      const { corpo, eixo } = await grafico(vs, 20000);
+      assert.equal(eixo[2], '0', vs.join());
+      assert.match(corpo, /sr-area/, vs.join());
+    }
+  });
+
+  test('os três números do eixo são sempre diferentes e verdadeiros, e nenhum ponto sai do desenho', async () => {
+    const lidos = (s) => Number(s.replace(/ (M|mil|GB)$/, '').replace(/[\s.]/g, '').replace(',', '.')) * ({ M: 1e6, mil: 1e3, GB: 1e9 }[(/(M|mil|GB)$/.exec(s) || [])[1]] || 1);
+    for (const [vs, u] of [[[20000, 20001]], [[10, 11, 12]], [[999, 1003]], [[1234567, 1250000]], [[8, 9]], [[99, 101]], [[104000, 118500]], [[4.21e9, 4.37e9], 'bytes'], [[4.3e9, 4.3001e9], 'bytes'], [[5e6, 5.1e6], 'bytes']]) {
+      const { eixo, alturas } = await grafico(vs, null, u);
+      const [topo, meio, base] = eixo.map(lidos);
+      assert.ok(topo > meio && meio > base, vs.join() + ': ' + eixo.join(' · '));
+      assert.ok(Math.abs(topo + base - 2 * meio) < 1e-6 * topo, vs.join() + ': o do meio é o meio: ' + eixo.join(' · '));
+      assert.ok(base <= Math.min(...vs) && topo >= Math.max(...vs), vs.join() + ': ' + eixo.join(' · '));
+      assert.ok(alturas.every((a) => a >= 10 && a <= 190), vs.join() + ': ' + alturas);
+    }
   });
 
   test('o 1d vai de ontem à hora em ponto até agora, e cada meia-noite é uma linha tracejada com o dia novo (1d e 7d, não o 14d)', async () => {

@@ -481,8 +481,9 @@ describe('os prazos da AT na ficha e na lista (com a vaga 2 dos prazos)', () => 
     const topo = app.ctTopoDaFicha(seis, app.prop('P1'), []);
     assert.match(topo, new RegExp('aviso ao inquilino tem de chegar até <b>' + app.dPT(app.pzAddDias('2026-12-31', -240)) + '</b> \\(240 dias\\)'));
     // dez meses: 60 dias; quatro meses: um terço, arredondado para cima
-    assert.match(app.ctFraseDoPrazo({ start: '2026-01-01', end: '2026-10-31', fisco: { finalidade: 'nh' } }), /\(60 dias\)/);
-    assert.match(app.ctFraseDoPrazo({ start: '2026-07-01', end: '2026-10-31', fisco: { finalidade: 'nh' } }), /\(41 dias, um terço do prazo\)/);
+    // (num não habitacional de antes da Lei n.º 13/2019: nos de depois, os cinco primeiros anos não têm oposição, CC art. 1110.º n.º 4)
+    assert.match(app.ctFraseDoPrazo({ start: '2018-01-01', end: '2018-10-31', fisco: { finalidade: 'nh' } }), /\(60 dias\)/);
+    assert.match(app.ctFraseDoPrazo({ start: '2018-07-01', end: '2018-10-31', fisco: { finalidade: 'nh' } }), /\(41 dias, um terço do prazo\)/);
     // um ano de habitação permanente: a primeira renovação só deixa a oposição valer aos três anos
     assert.match(app.ctFraseDoPrazo({ start: '2026-11-01', end: '2027-10-31', fisco: { finalidade: 'hp' } }),
       /\(120 dias\) — a app lembra-te antes, nos prazos\. Na primeira renovação, a oposição só produz efeitos a 01\/11\/2029\.$/);

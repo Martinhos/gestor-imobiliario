@@ -406,10 +406,31 @@ function qaVerMontra() {
   location.href = qaOrigemDaApp() + '/montra';
 }
 
-/* Das páginas públicas (ou do back office), volta à app (o / do dev), neste separador.
+/* O endereço que abre a app para Android à frente, a partir do back office
+   (KAN-564): lá, o «/» da app abria dentro da janela do back office. Um
+   intent:// com o esquema e o pacote da app de cada ambiente, os mesmos do
+   regresso da entrada com o Google (web/entrar/google.js:enderecoDeVolta),
+   mas sem código: a MainActivity só vem à frente (codigoDoRegresso dá null),
+   e serve as APK já instaladas. Sem ela instalada, o browser segue para o
+   S.browser_fallback_url, a app na web. Só num browser de Android: a WebView
+   da APK (window.Android) não abre intents, e nos outros não há app.
+   Recebe: origem — a da app (qaOrigemDaApp).
+   Devolve: o endereço (texto), ou '' quando se vai pelo caminho de sempre. */
+function qaIntentDaApp(origem) {
+  var app = { 'https://dev.rendorium.com': ['rendorium-dev', 'pt.gestorimobiliario.app.dev'],
+    'https://app.rendorium.com': ['rendorium', 'pt.gestorimobiliario.app'] }[origem];
+  if (!app || window.Android || !/Android/i.test(navigator.userAgent || '')) return '';
+  return 'intent://google#Intent;scheme=' + app[0] + ';package=' + app[1] +
+    ';S.browser_fallback_url=' + encodeURIComponent(origem + '/') + ';end';
+}
+
+/* Das páginas públicas (ou do back office), volta à app: no back office, num
+   Android, abre a app instalada (qaIntentDaApp); senão vai ao / dela, neste
+   separador.
    Devolve: nada. */
 function qaVoltarApp() {
-  location.href = qaOrigemDaApp() + '/';
+  var origem = qaOrigemDaApp();
+  location.href = qaIntentDaApp(origem) || origem + '/';
 }
 
 /* Vai para o back office (/equipa), neste separador. O /equipa da app leva

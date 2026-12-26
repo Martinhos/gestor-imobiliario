@@ -620,9 +620,10 @@ describe('um comentário em Human Tests devolve o cartão a A fazer', () => {
     // o cartão de um pedido em Human Tests também volta a A fazer (KAN-137), e o pedido fica como estava
     const pid = await novoPedido(env, await novaConta(env));
     await ir(env, SUPORTE, 'POST', '/api/equipa/pedidos/' + pid + '/aceitar');
-    await ir(env, SUPORTE, 'POST', '/api/equipa/pedidos/' + pid + '/fechar');
     const k = cartaoDaOrigem(env, 'pedido', pid);
-    assert.equal(k.coluna_id, 'human-tests');
+    // o Claude leva-o a Human Tests à mão, com a correção no dev
+    assert.equal((await ir(env, DEV, 'POST', K + '/cartoes/KAN-' + k.numero + '/mover', { coluna_id: 'human-tests' })).status, 200);
+    assert.equal(cartaoDaOrigem(env, 'pedido', pid).coluna_id, 'human-tests');
     const pedidoAntes = uma(env, 'SELECT * FROM tickets WHERE id = ?', pid);
     const rp = await comentar(env, MASTER, 'KAN-' + k.numero, 'O back office deve ser igual.');
     assert.equal(rp.coluna_id, 'a-fazer', 'a resposta diz a coluna nova');
@@ -1090,12 +1091,15 @@ describe('os pedidos aceites levam o seu cartão', () => {
 
     assert.equal((await ir(env, SUPORTE, 'POST', url('responder'), { texto: 'Olá, já está.' })).status, 200);
     assert.equal(cartaoDaOrigem(env, 'pedido', pid).coluna_id, 'auto-tests');
+    // fechar é a aceitação: o cartão vai no próximo promove (KAN-548, KAN-549)
     assert.equal((await ir(env, SUPORTE, 'POST', url('fechar'))).status, 200);
-    assert.equal(cartaoDaOrigem(env, 'pedido', pid).coluna_id, 'human-tests');
+    assert.equal(cartaoDaOrigem(env, 'pedido', pid).coluna_id, 'staging');
+    assert.ok(cartaoDaOrigem(env, 'pedido', pid).concluido_at, 'Staging é de fim: leva a data de feito');
     assert.equal((await ir(env, SUPORTE, 'POST', url('reabrir'))).status, 200);
     assert.equal(cartaoDaOrigem(env, 'pedido', pid).coluna_id, 'a-fazer');
+    assert.equal(cartaoDaOrigem(env, 'pedido', pid).concluido_at, null);
     assert.deepEqual(historicoDe(env, k.id).map((h) => [h.antes, h.depois]),
-      [['a-fazer', 'auto-tests'], ['auto-tests', 'human-tests'], ['human-tests', 'a-fazer']]);
+      [['a-fazer', 'auto-tests'], ['auto-tests', 'staging'], ['staging', 'a-fazer']]);
     assert.deepEqual(todas(env, 'SELECT DISTINCT autor_id FROM kanban_historico WHERE cartao_id = ?', k.id), [{ autor_id: 's1' }]);
     // a nota e o atribuir não mexem no cartão
     await ir(env, SUPORTE, 'POST', url('nota'), { texto: 'Interna.' });

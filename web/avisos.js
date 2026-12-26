@@ -27,6 +27,283 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 142,
+    data: '2026-12-26',
+    titulo: 'Os Termos e a Política de Privacidade de 26/12/2026',
+    seccoes: [
+      {
+        titulo: 'Conta',
+        afeta: ['conta'],
+        itens: [
+          'Os Termos e a Política de Privacidade novos têm a data de 26/12/2026. A app pede-te que os aceites, e o ecrã que os pede diz o que muda.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 141,
+    data: '2026-12-25',
+    titulo: 'Os Termos novos também por email',
+    seccoes: [
+      {
+        titulo: 'Conta',
+        afeta: ['conta'],
+        itens: [
+          'Quando houver uma versão nova dos Termos ou da Política de Privacidade, recebes um email com o que mudou, se tens o email confirmado e ainda não a aceitaste. A app continua a pedir-te que a aceites.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 140,
+    data: '2026-12-25',
+    titulo: 'Alterar uma ligação',
+    seccoes: [
+      {
+        titulo: 'Partilha e grupos',
+        afeta: ['partilha', 'colaboradores'],
+        itens: [
+          'O botão «Rodar» de uma ligação de partilha, ou da de um grupo, chama-se agora «Alterar». Faz o mesmo: a ligação antiga deixa de funcionar e nasce outra.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 139,
+    data: '2026-12-25',
+    titulo: 'Confirmar com um toque',
+    seccoes: [
+      {
+        titulo: 'Movimentos planeados',
+        afeta: ['movimentos'],
+        itens: [
+          'Na ficha de um planeado, o botão «Confirmar» regista logo o movimento, com a data de hoje. Para o veres antes, abre o menu ⋯ e escolhe «Rever e confirmar».',
+        ],
+      },
+    ],
+  },
+  {
+    v: 138,
+    data: '2026-12-25',
+    titulo: 'A tua foto de perfil',
+    seccoes: [
+      {
+        titulo: 'Conta e partilha',
+        afeta: ['conta', 'partilha', 'colaboradores'],
+        itens: [
+          'Podes ter uma foto de perfil: em «O meu perfil», escolhe «Adicionar foto». Só a vê quem tem uma partilha aceite contigo.',
+          'Se entras com a conta Google, usamos a foto dela na próxima entrada. Podes trocá-la ou removê-la quando quiseres.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 137,
+    data: '2026-12-25',
+    titulo: 'Categorias mais fáceis de ler',
+    seccoes: [
+      {
+        titulo: 'Definições',
+        afeta: ['movimentos'],
+        itens: [
+          'Em Definições › Categorias, etiquetas e IRS, as explicações das categorias passaram para um «?» ao lado do nome, com frases mais curtas.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 136,
+    data: '2026-12-25',
+    titulo: 'Prédios anteriores a 1951',
+    seccoes: [
+      {
+        titulo: 'Imóveis e contratos',
+        afeta: ['imoveis', 'contratos'],
+        itens: [
+          'Na ficha do imóvel, por baixo da licença de utilização, podes dizer que o prédio é anterior a 1951. O contrato em PDF passa a dizer que a licença não é exigível, sem teres de escrever nada. Junta-lhe um documento com a data da construção.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 135,
+    data: '2026-12-25',
+    titulo: 'O que apagas não volta',
+    seccoes: [
+      {
+        titulo: 'Movimentos e planeados',
+        afeta: ['movimentos'],
+        itens: [
+          'O que apagaste já não volta a aparecer quando outro aparelho, teu ou de outro proprietário, abre a app muito tempo depois.',
+          'Cada contrato fica com uma só renda planeada. Se tinhas duas do mesmo contrato, a mais antiga sai sozinha.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 134,
+    data: '2026-12-20',
+    titulo: 'Pequenas correções',
+    seccoes: [
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Num browser que não deixa a app guardar-se para abrir sem rede, essa recusa já não chega à equipa como um erro da app.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 133,
+    data: '2026-12-19',
+    titulo: 'Os modelos do contrato em PDF',
+    seccoes: [
+      {
+        titulo: 'Contratos',
+        afeta: ['contratos'],
+        itens: [
+          'O contrato em PDF sai com o modelo da finalidade: habitação permanente, habitação não permanente (com o motivo da transitoriedade, que passa a ser obrigatório) ou não habitacional (renovação de cinco anos).',
+          'No formulário do contrato, junto das datas, escolhes se o contrato se renova no fim do prazo, e a cláusula do PDF segue essa escolha.',
+          'A Finalidade pergunta-se também num contrato que ainda não comunicaste às Finanças.',
+          'Num contrato com a data da celebração, o PDF diz essa data, e não o dia em que o geras.',
+          'No PDF, o artigo da matriz tem frase própria, e uma licença «Não exigível» (prédio anterior a 1951) sai na frase que a lei aceita.',
+          'Antes de gerar, os avisos dizem o que a lei pede: a licença, a matriz, o certificado energético e os dados das partes.',
+        ],
+      },
+      {
+        titulo: 'Declaração do IRS',
+        afeta: ['movimentos'],
+        itens: [
+          'A nota do condomínio diz que o fundo comum de reserva é de pelo menos 10 % da tua parte nas outras despesas do condomínio.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 132,
+    data: '2026-12-19',
+    titulo: 'A partilha e quem é dono',
+    seccoes: [
+      {
+        titulo: 'Partilha',
+        afeta: ['partilha'],
+        itens: [
+          'A partilha diz agora o que a app faz: quem aceita um convite passa a ver e a gerir os imóveis, e cada convite lembra quem convidar como dono e quem convidar como colaborador.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 131,
+    data: '2026-12-19',
+    titulo: 'A Declaração do IRS e a lei',
+    seccoes: [
+      {
+        titulo: 'Declaração do IRS',
+        afeta: ['contratos', 'movimentos'],
+        itens: [
+          'Um subarrendamento num programa municipal de arrendamento acessível, ou no RSAA, fica isento: a diferença do quadro 5 fica fora do imposto estimado e o contrato vai ao quadro 6E, na página, no texto, na folha e no PDF. Num imóvel que arrendas e subarrendas, o PAA não conta, e «A tratar» diz porquê.',
+          'Num imóvel subarrendado, a escolha da isenção do contrato só mostra as que valem no subarrendamento.',
+          'As linhas do quadro 5 levam o n.º do campo (5001…), no cartão, no texto, na folha, no PDF e nas rendas de anos anteriores do quadro 8.',
+          'Um contrato acabado pelo senhorio sem mudar de taxa diz, no quadro 10 e no PDF, que não há diferença nem juros a pagar.',
+          'As regras de 2026 dizem que o Anexo F em vigor serve estes rendimentos e não tem onde assinalar os 10 % nem o RSAA.',
+          'Nas rendas de 2027, a Declaração avisa que os 10 % dependem do Orçamento do Estado para 2027.',
+          'O cartão do art. 41.º, nas Definições, diz também as obras dos 24 meses antes do arrendamento.',
+          'O «?» da Receita, na Visão geral, diz o que o IRS faz com a caução.',
+          'Num direito real de habitação duradoura, a app já não diz que a caução é renda nem que a devolução é gasto.',
+          'As frases antigas das Novidades que a app já corrigiu levam uma nota com a regra que vale.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 130,
+    data: '2026-12-19',
+    titulo: 'O aumento nas Projeções',
+    seccoes: [
+      {
+        titulo: 'Projeções',
+        afeta: ['app'],
+        itens: [
+          'Nas Projeções, a nota do aumento anual diz a regra da lei: sem cláusula no contrato, o coeficiente publicado todos os anos; com cláusula, vale a cláusula.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 129,
+    data: '2026-12-19',
+    titulo: 'Privacidade e termos',
+    seccoes: [
+      {
+        titulo: 'Privacidade e termos',
+        afeta: ['conta', 'suporte'],
+        itens: [
+          'Os pedidos de ajuda que escreves ficam só no nosso suporte: a equipa recebe um aviso com o número do pedido e mais nada.',
+          'Os registos de segurança, como o endereço de quem erra a palavra-passe muitas vezes, apagam-se ao fim de 90 dias.',
+          'Apagar a conta apaga também os pedidos de ajuda que nos escreveste.',
+          'A Política diz quanto tempo ficam as cópias de segurança: 14 dias as diárias, 12 meses as mensais.',
+          'O ecrã dos termos novos tem «Guardar uma cópia», para levares os teus dados antes de decidires.',
+          'A Política diz o que leva a cópia dos teus dados, e a janela de recusar os termos deixa descarregar as fotos e os documentos.',
+          'As alterações aos termos avisam-se na app, no ecrã que pede que as aceites.',
+          'A Política explica as datas do início: a da versão e a da última alteração.',
+          'Os Termos deixam de indicar a plataforma europeia de litígios em linha, que acabou.',
+          'No browser, a página de entrada só fala com a Google quando tocas em «Continuar com o Google».',
+          'Os Termos e a Política foram atualizados: na próxima vez que abrires a app, vês o que muda e aceitas a versão nova.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 128,
+    data: '2026-12-19',
+    titulo: 'Os prazos dos contratos',
+    seccoes: [
+      {
+        titulo: 'Contratos',
+        afeta: ['contratos'],
+        itens: [
+          'Num contrato não habitacional, a app já não pede a oposição nos cinco primeiros anos: diz até quando o senhorio não se pode opor.',
+          'Um contrato de habitação não permanente, com o motivo escrito no contrato, ou com «não se renova» já não pede aviso de oposição: a app diz que acaba no fim do prazo.',
+          'Num contrato que não se renova sozinho, o «Terminar» e o «Reativar» já não dizem que se renovou: perguntam se continuou por acordo.',
+          'Novo campo «Última atualização da renda» no contrato: o aviso do aumento conta um ano depois dela.',
+          'O aviso do Modelo 2 de um contrato RSAA ou PAA já não manda pagar o imposto do selo.',
+          'O formulário do contrato avisa quando a caução passa de duas rendas, ou as rendas antecipadas passam de três.',
+          'O aviso do cartão de cidadão a caducar diz o que a lei pede num contrato novo.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 127,
+    data: '2026-12-19',
+    titulo: 'O IMI nas boas-vindas',
+    seccoes: [
+      {
+        titulo: 'Boas-vindas',
+        afeta: ['app'],
+        itens: [
+          'Nas boas-vindas, o IMI do exemplo aparece nas três prestações de maio, agosto e novembro, como nos Planeados.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 126,
+    data: '2026-12-19',
+    titulo: 'Confirmar antes do dia',
+    seccoes: [
+      {
+        titulo: 'Planeados',
+        afeta: ['movimentos'],
+        itens: [
+          'Já podes confirmar um planeado antes do dia previsto: na ficha dele, toca em «Confirmar». O movimento fica com a data de hoje e o planeado passa para a data seguinte. O «Editar» está agora no menu ⋯ da ficha.',
+        ],
+      },
+    ],
+  },
+  {
     v: 125,
     data: '2026-12-17',
     titulo: 'Notificações no telemóvel',
@@ -753,7 +1030,7 @@ var AVISOS = [
         itens: [
           'A Declaração começa pelo que se copia: os números, o que falta tratar e os quadros. A tua situação fiscal fica numa linha no fim, com «Mudar», e os prazos só aparecem quando há algum.',
           'Em «A tratar», alguns avisos resolvem-se no próprio sítio: «É só meu» no dos donos, «Marcar as N como emitidas» no dos recibos, e o do imposto do selo abre a despesa já preenchida.',
-          'A renovação feita desde outubro de 2023 de um contrato de 2019 a 2023 passa a 13 %, como a AT.',
+          'A renovação feita desde outubro de 2023 de um contrato de 2019 a 2023 passa a 13 %, como a AT. (Nota de 2026-12-19: para a AT, os 13 % são o caso de um contrato de 5 a 10 anos renovado pelo mesmo período (Ofício Circulado 20268/2024, ponto 8). As reduções contam-se como se a lei nova valesse desde o início, e um contrato de menos de 5 anos deixa de ter redução: renovado pela mesma duração, paga 25 %. A taxa de cada contrato está na ficha dele.)',
           'O limite dos 2 300 € das rendas a 10 % conta o que recebeste a dividir pelos meses do contrato no ano: pagar três meses de uma vez já não te faz perder os 10 %.',
           'Cada gasto vai ao contrato que estava em vigor quando o pagaste, e a renda recebida depois de venderes o imóvel já não se perde.',
           'O imposto estimado diz à vista que usa as taxas do continente e o que não estima. Num ano sem regras já não mostra um número.',
@@ -1907,7 +2184,7 @@ var AVISOS = [
         itens: [
           'Renova um contrato pelo «Renovar…» da ficha e a renovação fica guardada, com o fim novo; mudar a data de fim no formulário pergunta se é uma renovação ou uma correção.',
           'Marca na ficha a comunicação de fevereiro como feita, e o aviso desse ano desaparece.',
-          'Indica a isenção do contrato (PAA, RSAA, programas municipais) e, nos contratos desde 2024, se a renda passa o limite do concelho ou é mais baixa do que a do contrato anterior — a taxa estimada acompanha.',
+          'Indica a isenção do contrato (PAA, RSAA, programas municipais) e, nos contratos desde 2024, se a renda passa o limite do concelho ou é mais baixa do que a do contrato anterior — a taxa estimada acompanha. (Nota de 2026-12-19: superada na versão 77. O limite do concelho conta nos contratos desde 2024; a renda mais baixa do que a do contrato anterior conta nos contratos desde 7 de outubro de 2023.)',
           'Com o RSAA, a app lembra o envio ao IHRU até 15 de janeiro; com a dispensa dos recibos eletrónicos, lembra o Modelo 44.',
         ],
       },
@@ -1948,7 +2225,7 @@ var AVISOS = [
         itens: [
           'No separador Grupos, cada grupo de imóveis que já tens tem o botão «Partilhar» — ou cria-se um novo. Se um grupo ainda não se pode partilhar (está vazio, ou os imóveis são de outra pessoa), a app diz porquê e leva-te a editá-lo. Quem está no grupo é comproprietário de todas as casas dele — vê e edita contratos, movimentos e pessoas, e entra nas quotas — e uma casa que entre no grupo mais tarde chega logo a toda a gente. Antes partilhava-se casa a casa.',
           'Entra-se por uma ligação do dono do grupo, que vale sete dias e serve várias pessoas — mas ninguém entra sem o dono aceitar. Quem abre a ligação pede para entrar; o pedido aparece ao dono em «Pedidos por responder», no sino e na janela do grupo, com Aceitar e Recusar. Uma ligação enviada à pessoa errada já não dá acesso a nada.',
-          'O dono vê quem entrou, remove, roda ou desativa a ligação, e apaga o grupo (as casas ficam). Cada membro pode adicionar ao grupo casas suas, e removê-las; ao sair do grupo, as casas que adicionou são removidas dele. O cartão «Grupos partilhados», no cimo do separador Grupos, lista os teus, os em que entraste e os pedidos à espera; o separador leva no menu quantos pedidos esperam a tua resposta.',
+          'O dono vê quem entrou, remove, altera ou desativa a ligação, e apaga o grupo (as casas ficam). Cada membro pode adicionar ao grupo casas suas, e removê-las; ao sair do grupo, as casas que adicionou são removidas dele. O cartão «Grupos partilhados», no cimo do separador Grupos, lista os teus, os em que entraste e os pedidos à espera; o separador leva no menu quantos pedidos esperam a tua resposta.',
         ],
       },
       {
@@ -2156,7 +2433,7 @@ var AVISOS = [
         titulo: 'Imóveis e pessoas com o que a AT pergunta',
         afeta: ['imoveis', 'contratos'],
         itens: [
-          'A ficha do imóvel ganha o código da freguesia, o tipo de prédio, a tipologia, o valor patrimonial tributário e a data de aquisição. É o que identifica o prédio no Anexo F.',
+          'A ficha do imóvel ganha o código da freguesia, o tipo de prédio, a tipologia, o valor patrimonial tributário e a data de aquisição. É o que identifica o prédio no Anexo F. (Nota de 2026-12-19: no Anexo F, o prédio identifica-se pelo código da freguesia, pelo tipo de prédio, pelo artigo matricial e pela fração ou secção; a tipologia, o valor patrimonial tributário e a data de aquisição servem outras contas, e não a identificação.)',
           'A ficha de uma pessoa ganha o país, para quem não tem NIF português, e a marca de reter na fonte, para os inquilinos que são empresas.',
           'Um NIF que não bate certo com o dígito de controlo avisa logo ao escrever, antes de ir para o contrato ou para a declaração.',
         ],
@@ -2176,7 +2453,7 @@ var AVISOS = [
         itens: [
           'Um contrato por indicar lembra o Modelo 2 até ao fim do mês seguinte ao início — e diz como calar o aviso: marca-o como declarado, ou como não declarado, na ficha.',
           'Um contrato declarado que terminou lembra a cessação, até ao fim do mês seguinte ao fim.',
-          'As rendas dos últimos três meses sem recibo eletrónico avisam até ao fim do mês seguinte, e abrem o movimento para o marcares.',
+          'As rendas dos últimos três meses sem recibo eletrónico avisam até ao fim do mês seguinte, e abrem o movimento para o marcares. (Nota de 2026-12-19: superada na versão 78. O recibo eletrónico emite-se no dia em que recebes a renda; o aviso é só o lembrete.)',
           'De 1 de abril a 30 de junho, o aviso do IRS leva-te à página Declaração com o Anexo F do ano anterior.',
           'Nos contratos declarados com taxa reduzida, o 15 de fevereiro avisa a tempo de comunicar a duração e as renovações. Sem isso perde-se a redução.',
         ],
@@ -2479,7 +2756,7 @@ var AVISOS = [
         titulo: 'A vista geral ganha o cartão «Prazos»',
         afeta: ['contratos', 'imoveis', 'creditos'],
         itens: [
-          'O fim de cada contrato avisa com antecedência — incluindo a janela legal de oposição à renovação (120 dias), enquanto ainda vais a tempo.',
+          'O fim de cada contrato avisa com antecedência — incluindo a janela legal de oposição à renovação (120 dias), enquanto ainda vais a tempo. (Nota de 2026-12-19: superada na versão 78. A antecedência da oposição é a do prazo do contrato ou da renovação: 240 dias se for de seis anos ou mais, 120 de um a seis anos, 60 de seis meses a um ano, e um terço do prazo abaixo disso.)',
           'O aumento anual da renda avisa a tempo de o comunicar ao inquilino com os 30 dias de pré-aviso.',
           'A validade do cartão de cidadão de inquilinos e proprietários, e o certificado energético de cada imóvel, avisam antes de caducarem.',
           'Nos créditos mistos, o fim da fase de taxa fixa avisa com 90 dias — o momento certo para comparar propostas.',

@@ -176,7 +176,7 @@ describe('pedidosDashCard', () => {
     const { app } = comEstado(GRUPO);
     const h = app.pedidosDashCard();
     assert.match(h, /<div class="title">Pedidos por responder<\/div><div class="small">1 por responder<\/div>/);
-    assert.match(h, /<b class="u-d-block">Zé quer entrar no grupo «Família»<\/b><span class="small">Se aceitares, passa a comproprietário dos imóveis do grupo\.<\/span>/);
+    assert.match(h, /<b class="u-d-block">Zé quer entrar no grupo «Família»<\/b><span class="small">Se aceitares, essa pessoa passa a ver e a gerir os imóveis do grupo\.<\/span>/);
     assert.match(h, /data-toca="dados" data-click="CW\.grupoAceitarPedido\('G2','ZE'\)">Aceitar</);
     assert.match(h, /data-toca="dados" data-click="CW\.grupoRecusarPedido\('G2','ZE'\)">Recusar</);
     assert.ok(!h.includes('Casas de Faro') && !h.includes('Cancelar'), 'o pedido que fiz não é para responder: ' + h);
