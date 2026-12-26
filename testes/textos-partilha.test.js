@@ -235,3 +235,13 @@ describe('KAN-396: uma conta apagada lê-se «Conta apagada», e nunca «[delete
     assert.doesNotMatch(j + faq, /deleted|registado/);
   });
 });
+
+describe('KAN-395: a pergunta dos vários movimentos descreve a seleção que existe', () => {
+  test('o que a resposta manda tocar está no ecrã, e as «caixas por mês» saíram', () => {
+    const faq = ler(app.PERGUNTAS_FREQUENTES.find((q) => q.id === 'varios').resposta);
+    assert.match(faq, /faz um toque longo num deles ou toca em «Selecionar vários» , no cabeçalho\. Marca um a um, ou todos com a caixa do cabeçalho, e escolhe Editar ou Apagar na barra do fundo\./);
+    assert.doesNotMatch(faq, /por mês/);
+    assert.match(ler(app.selBarraHtml()), /Cancelar .*Editar Apagar$/, 'a barra tem estas duas ações');
+    assert.match(app.selCaixaTudoHtml(), /aria-label="Selecionar todos os movimentos à vista"/, 'e há uma caixa de tudo');
+  });
+});
