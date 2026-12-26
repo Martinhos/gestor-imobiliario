@@ -1056,7 +1056,7 @@ function ctBody(){
           <label>e o dia<input id="c_dayTo" type="text" inputmode="numeric" class="num" value="${esc(c.payDayTo||'')}" placeholder="Opcional" autocomplete="off"></label></div>
         <div class="hint">Num mês que não tenha esse dia (o 31 em abril), conta o último dia do mês.</div></div>
       <label>Aumento anual (%, opcional)<input id="c_inc" type="text" inputmode="decimal" class="num" value="${c.increase==null?'':esc(dec(c.increase))}" placeholder="Ex: ${esc(dec(db.settings.growth))}" autocomplete="off"></label>
-      <div class="hint ct-colado">Aumento em branco: ${esc(dec(db.settings.growth))} % ao ano nas projeções (o das Definições), sem o aviso do aumento nos prazos.</div>
+      <div class="hint ct-colado">Aumento em branco: ${esc(dec(db.settings.growth))} % ao ano nas projeções (o de Definições → Valores por omissão), sem o aviso do aumento nos prazos.</div>
       <label>Última atualização da renda (opcional)<input id="c_lastinc" type="date" value="${esc(dataExiste(c.lastIncrease)?c.lastIncrease:'')}" max="${esc(today())}"></label>
       <div class="hint ct-colado">Sem cláusula no contrato, a seguinte só pode ser um ano depois dela (Código Civil, art. 1077.º n.º 2 b)). Em branco, a app conta do início do contrato.</div>
       ${ctEncargosCampos(c)}

@@ -200,3 +200,17 @@ describe('KAN-323: um registo novo é «adicionado»; ao editar, «guardado»', 
     assert.deepEqual(app.__avisos.map(String), ['Adiciona primeiro um imóvel.']);
   });
 });
+
+describe('KAN-294: o caminho vai completo, com o grupo da barra', () => {
+  test('o aumento por omissão de um contrato, e os nomes que o caminho cita', () => {
+    monta();
+    app.modalStack.length = 0;
+    const abertas = janelasFalsas(app);
+    app.ctModal('C1');
+    assert.match(lido(abertas.at(-1).b), /\(o de Definições → Valores por omissão\)/);
+    assert.equal(app.SUBPAGE.defaults.label, 'Valores por omissão');
+    assert.equal(app.SUBPAGE.calendario.label, 'Calendário do telemóvel');
+    assert.equal(app.TABS.find((t) => t.id === 'owners').label, 'Proprietários');
+    assert.ok(Array.from(app.AREAS.casas.ids).includes('pessoas'));
+  });
+});
