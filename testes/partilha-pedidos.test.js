@@ -725,7 +725,7 @@ describe('a ligação ativa só na lista de cima, e o «Remover ligação» na f
     const { app } = comEstado((st) => { CONVITE(st); ENVIADO(st); });
     const h = app.comproprietariosHtml();
     assert.ok(!h.includes("CW.sharesModal('K1')") && !h.includes('cw_conn_K1') && !h.includes("CW.delConn('K1')"), 'sem a ligação ativa com o Rui: ' + h);
-    assert.ok(!/>Rui</.test(h) && !h.includes('id RUI'), 'o Rui não aparece no cartão');
+    assert.ok(!/>Rui</.test(h) && !h.includes('código RUI'), 'o Rui não aparece no cartão');
     assert.match(h, /<div class="pt-linha pt-convite">[\s\S]*?Zé quer ligar-se a ti/, 'o convite recebido, com o fundo do convite');
     assert.match(h, /data-click="CW\.acceptConn\('K2'\)">Aceitar</);
     assert.match(h, /Lurdes[\s\S]*?À espera que aceite o convite\.[\s\S]*?data-click="CW\.delConn\('K3',1\)">Cancelar</, 'o enviado, com Cancelar');
@@ -758,16 +758,16 @@ describe('a ligação ativa só na lista de cima, e o «Remover ligação» na f
     assert.match(h, /data-toca="camada" data-click="CW\.sharesModal\('K1'\)">Casas partilhadas</);
     assert.ok(h.includes("CW.delConn('K1')") && h.includes('Remover ligação'), 'o ⋯ da linha fica');
     assert.ok(h.includes('Zé quer ligar-se a ti'), 'e o convite');
-    assert.ok(h.includes('O id do outro utilizador'), 'e o campo');
-    assert.ok(h.indexOf('O teu id') > -1 && h.indexOf('O teu id') < h.indexOf('O id do outro utilizador'), 'e o meu id, por cima do campo');
+    assert.ok(h.includes('O código do outro utilizador'), 'e o campo');
+    assert.ok(h.indexOf('O teu código de partilha') > -1 && h.indexOf('O teu código de partilha') < h.indexOf('O código do outro utilizador'), 'e o meu id, por cima do campo');
     assert.ok(h.indexOf('Apagar a conta') < h.indexOf('Partilhar com outras contas'), 'a segurança primeiro, a partilha numa secção à parte por baixo');
   });
 
-  test('o campo diz «O id do outro utilizador», com o asterisco vermelho e o exemplo; a dica e a secção não dizem «dele»', () => {
+  test('o campo diz «O código do outro utilizador», com o asterisco vermelho e o exemplo; a dica e a secção não dizem «dele»', () => {
     const { app } = comEstado();
     const h = app.comproprietariosHtml();
-    assert.match(h, /<label class="u-fx-1 u-minw-0">O id do outro utilizador <span class="req">\*<\/span><input id="cw_peer"[^>]*placeholder="Ex: A7KQ2MPX"/);
-    assert.ok(h.includes('<p class="small">Ligar a outro utilizador: escreve o id que o outro utilizador te deu. Depois de aceite, cada um escolhe que casas partilha.</p>'), h);
+    assert.match(h, /<label class="u-fx-1 u-minw-0">O código do outro utilizador <span class="req">\*<\/span><input id="cw_peer"[^>]*placeholder="Ex: A7KQ2MPX"/);
+    assert.ok(h.includes('<p class="small">Escreve o código da pessoa com quem queres partilhar. Cada conta tem o seu em Pessoas → Proprietários. Depois de o convite ser aceite, cada um escolhe que casas partilha.</p>'), h);
     assert.ok(!/\bdele\b|ele te deu/.test(h.replace(/<[^>]+>/g, ' ')), 'nenhum «dele» na secção');
     assert.ok(h.includes('Na ficha de cada um, em «Editar casas partilhadas»'), 'a frase de cima aponta para onde as casas se editam agora');
   });

@@ -929,14 +929,14 @@ function aprCDonosLista() {
     { tom: 't3', arranjo: 'tela' });
 }
 
-/* Ligar-se a outra conta (cloud/partilha.js:comproprietariosCorpo): o id
-   desta conta com o Copiar em destaque, o campo do id do outro com o
+/* Ligar-se a outra conta (cloud/partilha.js:comproprietariosCorpo): o código
+   desta conta com o Copiar em destaque, o campo do código do outro com o
    Ligar, e a ligação de partilha.
    Devolve: o HTML da imagem. */
 function aprCDonosLigar() {
   return aprCena(aprColuna([
-    aprCartao('<span class="apr-c-meuid"><span><span class="apr-m-sub">O teu id</span><b>' + esc(aprCMeuId()) + '</b></span>' + aprBotao('Copiar', { pequeno: true, alvo: true }) + '</span>' +
-      '<span class="apr-c-ligar">' + aprCampo('O id do outro utilizador', '', { obrigatorio: true, vazio: 'Ex: A7KQ2MPX' }) + aprBotao('Ligar', { primario: true, pequeno: true }) + '</span>' +
+    aprCartao('<span class="apr-c-meuid"><span><span class="apr-m-sub">O teu código de partilha</span><b>' + esc(aprCMeuId()) + '</b></span>' + aprBotao('Copiar', { pequeno: true, alvo: true }) + '</span>' +
+      '<span class="apr-c-ligar">' + aprCampo('O código do outro utilizador', '', { obrigatorio: true, vazio: 'Ex: A7KQ2MPX' }) + aprBotao('Ligar', { primario: true, pequeno: true }) + '</span>' +
       '<span class="apr-m-sub">Depois de aceite, cada um escolhe que casas partilha.</span>', { flutua: true }),
     aprCartao('<span class="apr-m-cartao-cab"><b>A minha ligação de partilha</b>' + aprSelo('Sem ligação', 'grey') + '</span>' +
       '<span class="apr-c-botoes">' + aprBotao('Criar ligação', { primario: true, pequeno: true, icone: 'key' }) + '</span>'),
@@ -974,7 +974,7 @@ registarApresentacao('owners', {
       texto: 'Em <b>Casas → Pessoas → Proprietários</b> estão as contas Rendorium com quem partilhas casas: as casas em comum e a parte da renda de cada uma. Não se criam à mão: a lista enche-se quando te ligas a outra conta.',
       maquete: aprCDonosLista },
     { titulo: 'Ligar-te a outra conta',
-      texto: 'Por baixo da lista, em <b>Partilhar com outras contas</b>, dás o teu id (o <b>Copiar</b> copia-o) e escreves o do outro utilizador. Depois de aceite, cada um escolhe que casas partilha.',
+      texto: 'Por baixo da lista, em <b>Partilhar com outras contas</b>, está o teu código de partilha. Envia-o à outra pessoa (o <b>Copiar</b> copia-o), ou escreve o dela em baixo. Depois de o convite ser aceite, cada um escolhe que casas partilha.',
       maquete: aprCDonosLigar, quando: function () { return !!(window.CW && CW.user) && servicoLigado('colaboradores'); } },
     { titulo: 'A ficha de cada conta', texto: aprCDonosFichaTexto, maquete: aprCDonosFicha },
   ],

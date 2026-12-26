@@ -191,7 +191,7 @@ function connCard(c) {
     '<span class="avatar pt-av" aria-hidden="true">' + avatarDentro(nome, c.status === 'accepted' ? c.peer.id : '') + '</span>' +
     '<span class="pt-txt"><b class="u-d-block">' + titulo + '</b>' +
       '<span class="small num">' + sub + '</span>' +
-      '<span class="small pt-id">id ' + esc(c.peer.id) + '</span></span>' +
+      '<span class="small pt-id">código ' + esc(c.peer.id) + '</span></span>' +
     '<span class="pt-acoes">' + btns + menuHtml + '</span></div>';
 }
 
@@ -367,13 +367,13 @@ function pedidosCard() {
 var FRASE_DA_PARTILHA = 'Partilhar uma casa dá acesso a tudo o que ela tem: contratos, movimentos e pessoas.';
 
 /* A linha junto de cada convite para dono (KAN-422): a ligação de partilha
-   dos Proprietários, o id do outro, a ligação e a partilha de um grupo
+   dos Proprietários, o código do outro, a ligação e a partilha de um grupo
    (cloud/grupos.js). Partilhar na app não dá nem tira a propriedade, que vem
    da escritura ou da herança; quem só ajuda a gerir entra como colaborador. */
 var FRASE_QUEM_CONVIDAR = 'Convida só quem é dono pela escritura ou pela herança; para ajudar a gerir, convida como colaborador.';
 
 /* O corpo da partilha entre contas: o cartão com as ligações (connCard), o
-   meu id com «Copiar» (CW.copyId) e, logo por baixo, o campo para escrever o
+   meu código de partilha (o id da conta) com «Copiar» (CW.copyId) e, logo por baixo, o campo para escrever o
    do outro — dar o meu e escrever o do outro lado a lado, no mesmo cartão —,
    e por baixo os pedidos de partilha e a minha ligação de partilha. Nos
    Proprietários as ligações ativas já estão na lista de cima
@@ -383,7 +383,7 @@ var FRASE_QUEM_CONVIDAR = 'Convida só quem é dono pela escritura ou pela heran
    Sem o separador dos Proprietários (partilha.js:vCloud, a página Segurança)
    não há lista de cima, e o cartão leva-as todas. O vazio só se diz quando
    é verdade: sem ligação nenhuma, «Ainda não tens ligações.»; com
-   ativas e sem convites, nada (o cartão começa no id); antes do primeiro sync, uma
+   ativas e sem convites, nada (o cartão começa no meu código); antes do primeiro sync, uma
    lista vazia não quer dizer que não haja ligações: diz-se que ainda não
    chegaram.
    Recebe: comAtivas — true para levar também as ligações ativas (onde não
@@ -397,15 +397,15 @@ function comproprietariosCorpo(comAtivas) {
     : (haAtivas ? '' : 'Ainda não tens ligações.');
   var linhas = conns.length ? conns.map(connCard).join('')
     : (vazio ? '<div class="pt-linha pt-vazio"><span class="small">' + vazio + '</span></div>' : '');
-  /* o meu id, para o dar ao outro; o «Copiar» diz ao leitor de ecrã o que copia */
-  var meu = CW.user && CW.user.id ? '<div class="pt-linha pt-meu"><span class="pt-txt"><span class="small">O teu id</span>' +
+  /* o meu código, para o dar ao outro; o «Copiar» diz ao leitor de ecrã o que copia */
+  var meu = CW.user && CW.user.id ? '<div class="pt-linha pt-meu"><span class="pt-txt"><span class="small">O teu código de partilha</span>' +
     '<b class="u-d-block pt-meuid">' + esc(CW.user.id) + '</b></span>' +
-    '<span class="pt-acoes"><button type="button" class="btn sm" data-toca="nada" aria-label="Copiar o teu id" data-click="CW.copyId()">Copiar</button></span></div>' : '';
+    '<span class="pt-acoes"><button type="button" class="btn sm" data-toca="nada" aria-label="Copiar o teu código de partilha" data-click="CW.copyId()">Copiar</button></span></div>' : '';
   var add = meu + '<div class="pt-linha pt-ligar"><div class="pt-ligar-campo">' +
-    '<label class="u-fx-1 u-minw-0">O id do outro utilizador <span class="req">*</span>' +
+    '<label class="u-fx-1 u-minw-0">O código do outro utilizador <span class="req">*</span>' +
     '<input id="cw_peer" class="u-tt-uppercase u-ff-monospace u-ls-2px" placeholder="Ex: A7KQ2MPX" maxlength="8" autocomplete="off"></label>' +
     '<button class="btn primary u-fx-0-0-auto" data-toca="dados" data-click="CW.addConn()">Ligar</button></div>' +
-    '<p class="small">Ligar a outro utilizador: escreve o id que o outro utilizador te deu. Depois de aceite, cada um escolhe que casas partilha.</p>' +
+    '<p class="small">Escreve o código da pessoa com quem queres partilhar. Cada conta tem o seu em Pessoas → Proprietários. Depois de o convite ser aceite, cada um escolhe que casas partilha.</p>' +
     '<p class="small">' + FRASE_QUEM_CONVIDAR + '</p></div>';
   var pedidos = pedidosCard();
   var ligacao = ligacaoCard();
@@ -508,29 +508,29 @@ function vCloud() {
 
 /* ---------------- ações da Segurança e da partilha entre contas ---------------- */
 
-// Copia o id do utilizador para a área de transferência, para o dar a quem se
-// quer ligar (o «O teu id» por baixo dos Proprietários), e o toast diz o que
+// Copia o código de partilha (o id da conta) para a área de transferência, para o dar a quem se
+// quer ligar (o «O teu código de partilha» por baixo dos Proprietários), e o toast diz o que
 // fazer com ele. Sem clipboard, ou com a cópia recusada pelo browser, não diz
-// que copiou: diz o id, para se dar à mão (dizia «copiado» na mesma).
+// que copiou: diz o código, para se dar à mão (dizia «copiado» na mesma).
 // Recebe: nada; lê CW.user.id.
-// Devolve: nada — copia o id e mostra o toast.
+// Devolve: nada — copia o código e mostra o toast.
 CW.copyId = function () {
   var id = CW.user.id;
-  var done = function () { toast('Id copiado. Dá-o ao outro utilizador para ele te ligar.'); };
-  var falhou = function () { toast('Não deu para copiar. O teu id é ' + id + ': dá-o ao outro utilizador.'); };
+  var done = function () { toast('Código copiado. Envia-o à pessoa com quem queres partilhar: é com ele que se liga à tua conta.', { ms: 5000 }); };
+  var falhou = function () { toast('Não foi possível copiar. O teu código de partilha é ' + id + '.', { ms: 6000 }); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(id).then(done, falhou);
   else falhou();
 };
 
-/* Envia um convite de ligação para o id escrito no campo; fica pendente até
+/* Envia um convite de ligação para o código escrito no campo; fica pendente até
    o outro utilizador aceitar do lado dele. O campo vazio e o que o servidor
-   recusa (o próprio id, um id que não existe) dizem-se junto do campo
+   recusa (o próprio código, um que não existe) dizem-se junto do campo
    (componentes.js:falhaCampo), como no Entrar e no Novo pedido — era só um
    aviso em baixo, longe do campo e sem o marcar.
    Devolve: nada — envia o convite à API, sincroniza e repinta. */
 CW.addConn = function () {
   var id = (val('cw_peer') || '').trim().toUpperCase();
-  if (!id) return falhaCampo('cw_peer', 'Escreve o id que o outro utilizador te deu.');
+  if (!id) return falhaCampo('cw_peer', 'Escreve o código que a outra pessoa te deu.');
   api('POST', '/api/connections', { peerId: id })
     .then(function () { toast('Convite enviado — falta o outro utilizador aceitar.'); return pullNow(true); })
     .then(function () { render(); })
@@ -1431,7 +1431,7 @@ SUBPAGE.faq = { label: 'Perguntas frequentes', sub: 'As dúvidas mais comuns' };
 var PERGUNTAS_FREQUENTES = [
   { id: 'apagar', destaque: true, pergunta: 'Apaguei uma coisa por engano. Consigo recuperar?', resposta: 'Logo a seguir a apagar aparece um <b>«Anular»</b> no fundo do ecrã, durante seis segundos — repõe tudo, incluindo cascatas (um imóvel com os contratos e movimentos). Passado esse tempo, só repondo uma cópia de segurança que tenhas guardado em <b>Definições → Importar e cópias</b>.' },
   { id: 'renda', destaque: true, pergunta: 'Como faço para a renda aparecer sozinha todos os meses?', resposta: 'Cria o contrato com a renda mensal: a app gera um <b>movimento planeado</b> que aparece todos os meses na Visão geral, no cartão «Por confirmar». Um toque em <b>Confirmar</b> regista a renda — não escreves nada.' },
-  { id: 'partilha', destaque: true, pergunta: 'Como partilho as casas com o comproprietário?', resposta: 'A outra pessoa cria conta. Em <b>Pessoas → Proprietários</b>, por baixo da lista, cada um tem o seu id de 8 caracteres, com «Copiar», e logo por baixo o campo para o id do outro: um de vocês escreve lá o id do outro, e o outro aceita. Depois, em «Casas partilhadas», cada um adiciona e remove as casas que partilha e propõe as quotas — a divisão só muda quando todos confirmarem. Há também a <b>ligação de partilha</b>: quem a abrir escolhe que imóveis partilha contigo, e tu aceitas ou recusas cada pedido.' },
+  { id: 'partilha', destaque: true, pergunta: 'Como partilho as casas com o comproprietário?', resposta: 'A outra pessoa cria conta. Em <b>Pessoas → Proprietários</b>, por baixo da lista, cada um tem o seu código de partilha, com «Copiar», e logo por baixo o campo para o código do outro: um de vocês escreve lá o código do outro, e o outro aceita. Depois, em «Casas partilhadas», cada um adiciona e remove as casas que partilha e propõe as quotas — a divisão só muda quando todos confirmarem. Há também a <b>ligação de partilha</b>: quem a abrir escolhe que imóveis partilha contigo, e tu aceitas ou recusas cada pedido.' },
   { id: 'colaborador', destaque: true, pergunta: 'Como dou acesso a quem me ajuda a gerir, sem entrar nas quotas?', resposta: 'Convida-o como <b>colaborador</b>: em <b>Pessoas → Colaboradores</b>, crias um cargo (o que pode ver e adicionar — movimentos, visitas, contratos, documentos…) e uma ligação de convite com esse cargo e os imóveis. Quem a abrir entra (ou cria conta) e fica logo com o acesso. Não tem quota-parte, não entra nas contas entre proprietários, e só edita o que ele próprio adicionar. Podes mudar-lhe o cargo ou removê-lo quando quiseres.' },
   { id: 'dados', pergunta: 'Os meus dados estão seguros?', resposta: 'Ficam numa base de dados na nuvem com cópias de segurança diárias, e também no teu aparelho. Mesmo assim, mantém as tuas próprias cópias: <b>Definições → Importar e cópias → Guardar cópia</b>. Nenhuma nuvem substitui uma cópia tua.' },
   { id: 'fotos', pergunta: 'As fotografias e documentos sincronizam entre aparelhos?', resposta: 'Sim — desde que tenhas sessão iniciada, os anexos sobem para a nuvem e descem nos outros aparelhos. Se um anexo não subir (por tamanho ou falha), a app avisa e ele fica só nesse aparelho até conseguir.' },

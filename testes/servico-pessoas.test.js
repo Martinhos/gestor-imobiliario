@@ -320,7 +320,7 @@ describe('desligado: com os outros desligados, as pessoas rendem sem os atalhos'
     // a frase de quem liga o serviço vai para onde se vem procurar o id: por baixo dos Proprietários
     const donos = app.vOwners();
     assert.match(donos, /O serviço Colaboradores está desligado nesta conta\. A partilha entre contas fica disponível quando o suporte o ligar\./);
-    for (const t of ['Ligar a outro utilizador', 'Utilizadores ligados', 'Ainda não tens ligações', 'CW.ligacaoRodar()', 'CW.ligacaoCriar()', 'Pedidos de partilha', 'CW.pedidoAceitar', 'CW.copyId()']) {
+    for (const t of ['Escreve o código da pessoa com quem queres partilhar', 'Utilizadores ligados', 'Ainda não tens ligações', 'CW.ligacaoRodar()', 'CW.ligacaoCriar()', 'Pedidos de partilha', 'CW.pedidoAceitar', 'CW.copyId()']) {
       assert.ok(!conta.includes(t), 'a Segurança sem ' + t);
       assert.ok(!donos.includes(t), 'os Proprietários sem ' + t);
     }
@@ -368,8 +368,8 @@ describe('desligado: com os outros desligados, as pessoas rendem sem os atalhos'
     assert.match(app.abasDaArea(), /go\('colaboradores'\)">Colaboradores <span class="n">1<\/span>/, 'ligado e com sessão, os Colaboradores são o terceiro das Pessoas');
     const conta = app.vCloud();
     assert.ok(!conta.includes("go('owners')") && !conta.includes('Partilhar com outras contas'), 'a Segurança é só a segurança');
-    assert.ok(donos.includes('Ligar a outro utilizador') && donos.includes('CW.ligacaoRodar()') && donos.includes('Pedidos de partilha'), 'a partilha vive por baixo da lista dos proprietários');
-    assert.ok(donos.includes('O teu id') && donos.includes('CW.copyId()'), 'e o meu id, com «Copiar»');
+    assert.ok(donos.includes('Escreve o código da pessoa com quem queres partilhar') && donos.includes('CW.ligacaoRodar()') && donos.includes('Pedidos de partilha'), 'a partilha vive por baixo da lista dos proprietários');
+    assert.ok(donos.includes('O teu código de partilha') && donos.includes('CW.copyId()'), 'e o meu id, com «Copiar»');
     assert.ok(!conta.includes('está desligado nesta conta') && !donos.includes('está desligado nesta conta'));
     const bloco = app.cwOwnersBlock();
     assert.ok(bloco.includes('Maria') && bloco.includes('cwGerirColaboradores()'), 'a ficha do imóvel aponta para o separador');

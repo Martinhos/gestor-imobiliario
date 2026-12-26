@@ -96,7 +96,7 @@ describe('as perguntas frequentes da montra: a lista', () => {
       // os quartos e as visitas por quarto
       [resposta(/quartos/), /inteiro ou por quartos/, ler('web/app/imovel.js'), /Por quartos/],
       // o comproprietário: o id e a quota que só muda com todos
-      [resposta(/dono\?$/), /escreve o id da conta do outro, o outro aceita/, partilha, /escreve lá o id do outro, e o outro aceita/],
+      [resposta(/dono\?$/), /escreve o id da conta do outro, o outro aceita/, partilha, /escreve lá o código do outro, e o outro aceita/],
       [resposta(/dono\?$/), /a divisão só muda quando todos a confirmam/, legal, /a divisão de quotas entre ' \+\s*'comproprietários só muda com a confirmação de todos/],
       // quem ajuda
       [resposta(/acesso a quem me ajuda/), /só edita o que ela própria adicionou/, partilha, /só edita o que ele próprio adicionar/],
