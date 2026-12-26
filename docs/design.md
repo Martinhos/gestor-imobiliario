@@ -9849,7 +9849,7 @@ contém, e não pelo `hidden` dele: o estilo dos botões do menu ganharia ao
 
 - Uma página pública como os guias (`worker/src/assistentes.js`): o cabeçalho, o fecho e o rodapé dos guias, importados do `guia-vista.js`; o CSS deles; sem JavaScript; CSP_ESTRITA; `FAQPage` e o caminho nos dados estruturados, só na raiz.
 - Diz o endereço do servidor (fora da raiz, o do próprio host: no dev, `https://dev.rendorium.com/mcp`), o botão «Adicionar ao Claude» (a ligação `claude.ai/customize/connectors?modal=add-custom-connector&…` com o nome e o endereço), o que a calculadora faz (com o ano, o coeficiente e o nome da ferramenta lidos do servidor), o que se envia e o que não se guarda (com a ligação ao ponto 13 da Política, `#assistentes`), que o ChatGPT vem depois, e a parte técnica.
-- Os rodapés da montra, dos guias e dos documentos ligam a ela («Nos assistentes»), e está no mapa do sítio.
+- Os rodapés da montra, dos guias e dos documentos ligam a ela («A calculadora no Claude»), e está no mapa do sítio.
 
 ### As páginas legais
 
