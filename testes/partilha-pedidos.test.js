@@ -405,10 +405,10 @@ describe('as quotas ao escolher a casa a partilhar', () => {
     marcar(app, 'H5', true);
     const b = bloco(app, 'H5');
     // uma linha por pessoa (o canvas M-Quotas): o nome, o campo com nome para o leitor de ecrã, e o %
-    assert.match(b, /<label class="pt-quota"><span class="pt-quota-nome">Eu \(tu\)<\/span><input id="cw_q_H5_EU" type="text" inputmode="decimal" value="50" aria-label="Eu \(tu\), quota em %" autocomplete="off"><span class="pt-pct" aria-hidden="true">%<\/span><\/label>/);
-    assert.match(b, /<label class="pt-quota"><span class="pt-quota-nome">Rui<\/span><input id="cw_q_H5_RUI" type="text" inputmode="decimal" value="50" aria-label="Rui, quota em %" autocomplete="off">/);
-    // a frase diz o que a casa conta até lá — nunca «fica em partes iguais», que só é verdade numa casa sem quotas (N017)
-    assert.match(b, /A divisão só entra em vigor depois de Rui confirmar; até lá, o que já passou conta como antes e, a partir de hoje, em partes iguais\./);
+    assert.match(b, /<label class="pt-quota"><span class="pt-quota-nome">Eu \(tu\)<\/span><input id="cw_q_H5_EU" type="text" inputmode="decimal" value="50" aria-label="Eu \(tu\), quota em %" autocomplete="off" data-input="CW\.shareQuotasMudaram\('H5'\)"><span class="pt-pct" aria-hidden="true">%<\/span><\/label>/);
+    assert.match(b, /<label class="pt-quota"><span class="pt-quota-nome">Rui<\/span><input id="cw_q_H5_RUI" type="text" inputmode="decimal" value="50" aria-label="Rui, quota em %" autocomplete="off" data-input="CW\.shareQuotasMudaram\('H5'\)">/);
+    // a meias já é a divisão de hoje: o servidor aplica-a logo, e a frase di-lo (KAN-382)
+    assert.match(b, /A casa fica partilhada já, a meias, desde sempre: as contas da casa mudam também nos meses que já passaram\./);
     assert.doesNotMatch(b, /até lá fica em partes iguais/);
     // desde quando o Rui é dono (N018): «desde sempre» por omissão, sem campo de data
     assert.match(b, /Rui já era dono deste imóvel\?/);

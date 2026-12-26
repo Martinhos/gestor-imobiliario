@@ -3,7 +3,7 @@ import { json, err, body, now, idsDeCasas } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
 import {
   connectionForUser, limparSaida, participantsOf, participantesDeCasas, estadoDasQuotas, redistribuirQuotas,
-  fecharQuotasHoje, fecharQuotasNaEntrada, gravarCasa, comCasaFresca, casaMudou, avisoDeSaida, nomesDeContas,
+  fecharQuotasHoje, fecharQuotasNaEntrada, gravarCasa, comCasaFresca, casaMudou, avisoDeSaida, nomesDeContas, nomeDaCasaGuardada,
   SAIU_DA_CASA, anexosAoDono,
 } from '../lib/acesso.js';
 import { servicosDesligados, colabDesligado, FRASE_DESLIGADO } from '../lib/servicos.js';
@@ -347,6 +347,9 @@ export async function rotasConexoes(c) {
         limparSaida(env, hid, par)
       );
     }
+    // quem recebe fica a saber de onde veio a casa (KAN-382); quem já a tinha por um grupo não precisa
+    novas.filter((h) => !(donosDasNovas.get(h) || []).includes(par)).forEach((h) => stmts.push(
+      avisoDeSaida(env, par, 'casa.partilhada', h, nomeDaCasaGuardada((linhas.get(h) || {}).data), me, now())));
     await env.DB.batch(stmts);
     await fecharQuotasDeQuemSaiu(env, donos, undefined, me);
     await fecharQuotasDeQuemEntrou(env, donosDasNovas, undefined,

@@ -734,7 +734,7 @@ function quotasDe(p, peer) {
    partida; nota (opcional) — a frase por baixo (por omissão, a da casa
    nova).
    Devolve: o HTML do bloco (texto). */
-function quotasHtml(hid, peer, valores, nota) {
+function quotasHtml(hid, peer, valores, nota, aoVivo) {
   var p = (db.properties || []).find(function (x) { return x.id === hid; });
   var quem = quotasDe(p, peer);
   // a divisão real depois da partilha (N017): as percentagens escritas, com o
@@ -743,10 +743,11 @@ function quotasHtml(hid, peer, valores, nota) {
   return '<div class="pt-quotas"><div class="pt-quotas-cab small" aria-hidden="true"><span>Pessoa</span><span>Quota</span></div>' + quem.map(function (u) {
     var v = valores && valores[u.id] != null ? valores[u.id] : dec(Math.round((real[u.id] || 0) * 1000) / 10);
     return '<label class="pt-quota"><span class="pt-quota-nome">' + esc(u.nome) + '</span>' +
-      '<input id="cw_q_' + hid + '_' + u.id + '" type="text" inputmode="decimal" value="' + esc(v) + '" aria-label="' + esc(u.nome) + ', quota em %" autocomplete="off">' +
+      '<input id="cw_q_' + hid + '_' + u.id + '" type="text" inputmode="decimal" value="' + esc(v) + '" aria-label="' + esc(u.nome) + ', quota em %" autocomplete="off"' +
+        (aoVivo ? ' data-input="CW.shareQuotasMudaram(\'' + jsq(hid) + '\')"' : '') + '>' +
       '<span class="pt-pct" aria-hidden="true">%</span></label>';
   }).join('') +
-    '<p class="hint">' + (nota || 'A divisão só entra em vigor depois de o outro confirmar.') + '</p></div>';
+    (aoVivo ? '' : '<p class="hint">' + (nota || 'A divisão só entra em vigor depois de o outro confirmar.') + '</p>') + '</div>';
 }
 
 /* As escolhas de «… já era dono deste imóvel?» no modal das partilhas, numa
@@ -765,12 +766,47 @@ function partilhaPelaJanela(p) {
   return !!p && (hasShares(p) || (Array.isArray(fora) && fora.length > 0));
 }
 
+/* O que acontece ao guardar uma casa que se vai partilhar, conforme o que está
+   escrito (KAN-382). Aqui só chegam casas sem quotas escritas
+   (partilhaPelaJanela), e a divisão de hoje é em partes iguais: com ela o
+   servidor não tem nada para o outro confirmar e aplica-a logo, com o desde
+   quando (worker/src/rotas/casas.js:propostaSemMudanca, a regra que o
+   imovel.js:imvPropostaSemMudanca repete no cliente); com outra, espera pelo
+   sim dele.
+   Recebe: p — a casa; em — o CW._partilha; textos — {userId: o texto da
+   quota}, ou nada quando ainda não se escreveu (partes iguais).
+   Devolve: o HTML da nota (texto, com o nome escapado). */
+function notaDaCasaNova(p, em, textos) {
+  var nome = esc(em.peer.name || em.peer.email || em.peer.id), dia = em.quando[p.id] === 'dia';
+  var ids = quotasDe(p, em.peer).map(function (u) { return u.id; }), shares = {}, total = 0;
+  ids.forEach(function (u) { shares[u] = textos ? numTaxa(textos[u]) : 100 / ids.length; total += shares[u]; });
+  // uma quota por escrever, ou que não soma 100, ainda não é a divisão de hoje
+  var certa = ids.every(function (u) { return isFinite(shares[u]) && shares[u] >= 0; }) && Math.abs(total - 100) <= 0.5;
+  var oDia = ' O dia é o da compra, da doação ou da herança.';
+  if (certa && servicoLigado('properties') && imvPropostaSemMudanca({ ownerIds: ids }, { shares: shares })) {
+    return 'A casa fica partilhada já, ' + (ids.length === 2 ? 'a meias' : 'em partes iguais') +
+      (dia ? ', desde esse dia. Até à véspera, conta como antes da partilha.' + oDia
+        : ', desde sempre: as contas da casa mudam também nos meses que já passaram.');
+  }
+  return 'A divisão só entra em vigor depois de ' + nome + ' confirmar. Até lá, o que já passou conta como antes e, a partir de hoje, em partes iguais.' +
+    (dia ? oDia : ' Depois de confirmada, vale também para trás.');
+}
+
+/* Escreve-se uma quota de uma casa que se vai partilhar: a nota por baixo
+   acompanha (notaDaCasaNova).
+   Recebe: hid — o id da casa.
+   Devolve: nada. */
+CW.shareQuotasMudaram = function (hid) {
+  var em = CW._partilha, p = prop(hid), e = document.getElementById('cw_qn_' + hid);
+  if (em && p && e) e.innerHTML = notaDaCasaNova(p, em, quotasEscritas(hid, quotasDe(p, em.peer)).texto);
+};
+
 /* O bloco de uma casa que se vai partilhar (marcada agora), no modal das
    partilhas. Com quotas escritas ou donos fora da app, a frase de que a
    janela das quotas abre ao guardar (partilhaPelaJanela). Sem elas, os
-   campos das quotas a partir da divisão real (quotasHtml), a frase do que a
-   casa conta até o outro confirmar, e «… já era dono deste imóvel?» — desde
-   sempre (por omissão) ou desde um dia, com o dia (N018).
+   campos das quotas a partir da divisão real (quotasHtml), «… já era dono
+   deste imóvel?» — desde sempre (por omissão) ou desde um dia, com o dia
+   (N018) — e, por baixo, o que acontece ao guardar (notaDaCasaNova).
    Recebe: hid — o id da casa.
    Devolve: o HTML do bloco (texto). */
 function quotasDaCasaNovaHtml(hid) {
@@ -782,13 +818,11 @@ function quotasDaCasaNovaHtml(hid) {
       ': ao guardar, abre-se a janela das quotas com a divisão de agora, para propores a nova e dizeres desde quando ' + nome + ' é dono.</p>';
   }
   var quando = em.quando[hid] === 'dia' ? 'dia' : 'sempre', hoje = today();
-  return quotasHtml(hid, em.peer, em.escrito[hid],
-    'A divisão só entra em vigor depois de ' + nome + ' confirmar; até lá, o que já passou conta como antes e, a partir de hoje, em partes iguais.') +
+  return quotasHtml(hid, em.peer, em.escrito[hid], '', true) +
     '<label>' + nome + ' já era dono deste imóvel?' +
     sel('cw_qd_' + hid, quando, PT_JA_ERA, function () { CW.shareQuandoMudou(hid); }, 'rascunho') + '</label>' +
     (quando === 'dia' ? '<label>Desde que dia <span class="req">*</span><input id="cw_qdia_' + hid + '" type="date" value="' + esc(em.dia[hid] || hoje) + '" max="' + hoje + '"></label>' : '') +
-    '<p class="hint">' + (quando === 'dia' ? 'O dia da compra, da doação ou da herança: até à véspera, a casa conta como antes da partilha.'
-      : 'As quotas valem também para trás, como se tivesse entrado na app no dia em que passou a ser dono.') + '</p>';
+    '<p class="hint" id="cw_qn_' + hid + '">' + notaDaCasaNova(p, em, em.escrito[hid]) + '</p>';
 }
 
 /* A escolha de «… já era dono deste imóvel?» de uma casa no modal das

@@ -392,3 +392,59 @@ describe('KAN-381: o convite para ligar as contas entra no sino, com Aceitar e R
     }
   });
 });
+
+describe('KAN-382: ao partilhar uma casa, a nota diz o que acontece mesmo, e quem a recebe fica a saber', () => {
+  /* A nota da casa H2, partilhada com o Rui, com o que está escrito.
+     Recebe: textos — as quotas escritas; quando — 'sempre' ou 'dia'; dados (opcional) — o que muda na casa.
+     Devolve: o texto que se lê. */
+  const nota = (textos, quando, dados) => {
+    entrar();
+    const p = Object.assign(app.prop('H2'), dados);
+    return ler(app.notaDaCasaNova(p, { peer: { id: 'RUI', name: 'Rui' }, quando: { H2: quando } }, textos));
+  };
+
+  test('com a divisão de hoje, a casa fica partilhada já; com outra, espera pelo Rui', () => {
+    assert.equal(nota(undefined, 'sempre'), 'A casa fica partilhada já, a meias, desde sempre: as contas da casa mudam também nos meses que já passaram.');
+    assert.equal(nota({ EU: '50', RUI: '50' }, 'dia'), 'A casa fica partilhada já, a meias, desde esse dia. Até à véspera, conta como antes da partilha. O dia é o da compra, da doação ou da herança.');
+    assert.equal(nota({ EU: '70', RUI: '30' }, 'sempre'), 'A divisão só entra em vigor depois de Rui confirmar. Até lá, o que já passou conta como antes e, a partir de hoje, em partes iguais. Depois de confirmada, vale também para trás.');
+    assert.equal(nota({ EU: '70', RUI: '30' }, 'dia'), 'A divisão só entra em vigor depois de Rui confirmar. Até lá, o que já passou conta como antes e, a partir de hoje, em partes iguais. O dia é o da compra, da doação ou da herança.');
+    // a meio de escrever ainda não é a divisão de hoje
+    assert.match(nota({ EU: '50', RUI: '' }, 'sempre'), /^A divisão só entra em vigor depois/);
+    // com três donos, as partes iguais escrevem-se 33,3
+    assert.match(nota({ EU: '33,3', ZE: '33,3', RUI: '33,3' }, 'sempre', { ownerIds: ['EU', 'ZE'] }), /^A casa fica partilhada já, em partes iguais, desde sempre:/);
+  });
+
+  test('a nota segue o mesmo caminho do servidor: igual aplica-se logo, diferente fica à espera', async () => {
+    for (const quotas of [[50, 50], [70, 30], [100, 0]]) {
+      const env = ambiente();
+      const ana = await conta(env, 'Ana'), rui = await conta(env, 'Rui');
+      await casa(env, ana, 'H1', { name: 'T2 Arroios' });
+      await comproprietario(env, ana, rui, ['H1']);
+      const r = await resp(pedir(env, ana, '/api/houses/H1/proposal', 'POST', { shares: { [ana.id]: quotas[0], [rui.id]: quotas[1] }, desde: 'sempre' }));
+      entrar();
+      const p = Object.assign(app.prop('H2'), { ownerIds: [ana.id] });
+      const t = app.notaDaCasaNova(p, { peer: { id: rui.id, name: 'Rui' }, quando: {} }, { [ana.id]: String(quotas[0]), [rui.id]: String(quotas[1]) });
+      assert.equal(/fica partilhada já/.test(t), !!r.applied, quotas.join('/') + ': ' + t);
+      assert.equal(!!r.applied, quotas[0] === 50);
+    }
+  });
+
+  test('quem recebe a casa tem uma linha no sino, uma vez, e quem a partilha não', async () => {
+    const env = ambiente();
+    const ana = await conta(env, 'Ana'), rui = await conta(env, 'Rui');
+    await casa(env, ana, 'H1', { name: 'T2 Arroios' });
+    await casa(env, ana, 'H2', { name: 'T1 Graça' });
+    await comproprietario(env, ana, rui, []);
+    const k = (await estado(env, ana)).connections[0].id;
+    const guardar = (ids, quem) => resp(pedir(env, quem || ana, '/api/connections/' + k + '/shares', 'PUT', { houseIds: ids }));
+    assert.equal((await guardar(['H1'])).status, 200);
+    assert.equal((await guardar(['H1'])).status, 200);
+    const dele = (await estado(env, rui)).departures.filter((d) => d.kind === 'casa.partilhada');
+    assert.equal(dele.length, 1, 'guardar outra vez a mesma lista não repete o aviso');
+    assert.equal(app.notifFraseDoAviso(dele[0]).titulo, 'Ana partilhou T2 Arroios contigo: passas a ver e a gerir os contratos, os movimentos e as pessoas.');
+    assert.equal((await estado(env, ana)).departures.length, 0);
+    // o aviso não abre nada: o Rui continua sem ver a outra casa, e não a partilha por ela
+    assert.deepEqual((await estado(env, rui)).houses.map((h) => h.id), ['H1']);
+    assert.equal((await guardar(['H2'], rui)).status, 403);
+  });
+});

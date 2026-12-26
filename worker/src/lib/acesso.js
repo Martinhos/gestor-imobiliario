@@ -482,7 +482,7 @@ export async function apagarCasa(env, houseId, ownerId) {
 /* O nome de uma casa a partir do JSON guardado (estragado ou vazio dá '').
    Recebe: texto — o houses.data.
    Devolve: o nome (texto). */
-function nomeDaCasaGuardada(texto) {
+export function nomeDaCasaGuardada(texto) {
   try { const d = JSON.parse(texto); return d && typeof d === 'object' ? String(d.name || '') : ''; } catch (e) { return ''; }
 }
 
@@ -1025,7 +1025,8 @@ export function fecharQuotasNaEntrada(data, eram, depois, agora) {
 // participante que fica: saiu, ou a ligação, a partilha ou o grupo deixaram
 // de lha dar), 'casa.sair_conta' (um comproprietário apagou a conta; vai a
 // cada um que fica), 'casa.apagada' e 'casa.apagada_conta' (o criador apagou
-// a casa, ou a conta com ela; vão a cada comproprietário), ou um dos da
+// a casa, ou a conta com ela; vão a cada comproprietário), 'casa.partilhada'
+// (o dono partilhou-a; vai a quem a recebe, KAN-382), ou um dos da
 // passagem do controlo ('transf.pedido',
 // 'transf.aceite', 'transf.recusada', 'transf.cancelada', 'casa.novo_dono',
 // 'colab.novo_dono'); houseId, houseName — a casa, com o
