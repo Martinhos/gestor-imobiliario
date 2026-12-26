@@ -13,7 +13,7 @@ delPerson = function (kind, id) {
   if (kind === 'owner') {
     if (CW.user && id === CW.user.id) return toast('Este perfil és tu — podes editá-lo, não apagá-lo.');
     var per = (db.owners || []).find(function (x) { return x.id === id; });
-    if (per && per._userId) return toast('Este proprietário é um utilizador ligado — para o remover, desfaz a partilha em Pessoas → Proprietários.');
+    if (per && per._userId) return toast('Este proprietário é um utilizador ligado — para o remover, desfaz a partilha em Casas → Pessoas → Proprietários.');
   }
   _delPerson(kind, id);
 };

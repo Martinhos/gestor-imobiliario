@@ -178,7 +178,7 @@ describe('a página Segurança', () => {
   test('os textos que mandavam à «Conta e partilha» dizem onde as coisas estão agora', () => {
     const { app } = comEstado();
     const faq = Object.fromEntries(app.PERGUNTAS_FREQUENTES.map((q) => [q.id, q.resposta]));
-    assert.match(faq.partilha, /Em <b>Pessoas → Proprietários<\/b>, por baixo da lista, cada um tem o seu código de partilha, com «Copiar», e logo por baixo o campo para o código do outro/);
+    assert.match(faq.partilha, /Em <b>Casas → Pessoas → Proprietários<\/b>, por baixo da lista, cada um tem o seu código de partilha, com «Copiar», e logo por baixo o campo para o código do outro/);
     assert.match(faq.conta, /Em <b>Definições → Segurança → Apagar a conta<\/b>\./);
     assert.match(le('web/app/copias.js'), /sai da conta primeiro \(Definições → Segurança → Terminar sessão\)[\s\S]*?usa Definições → Segurança → Apagar a conta\./);
     for (const f of ['web/cloud/partilha.js', 'web/app/copias.js', 'web/cloud/ajuda.js']) {

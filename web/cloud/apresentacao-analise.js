@@ -712,7 +712,7 @@ registarApresentacao('dashboard', {
       texto: 'No fim da página, <b>Personalizar a Visão geral</b> deixa-te arrastar os cartões para a ordem que quiseres. O funil do cabeçalho mostra só os números de um imóvel ou de um grupo.',
       maquete: aprAPainelArrumar, quando: aprAPodeArrumar },
     { titulo: 'O «Como se faz» fica na Ajuda',
-      texto: '<b>Dispensar os primeiros passos</b>, por baixo do cartão, deixa de os mostrar neste aparelho. A explicação de cada passo continua em <b>Ajuda → Como se faz</b>.',
+      texto: '<b>Dispensar os primeiros passos</b>, por baixo do cartão, deixa de os mostrar neste aparelho. A explicação de cada passo continua em <b>Definições → Ajuda e sugestões → Como se faz</b>.',
       maquete: aprAPainelDispensar, quando: function () { return aprAPainelEm(['jornada']); } },
     { titulo: 'As contas ficam com o dono',
       texto: 'O teu cargo não abre as finanças destes imóveis, e por isso aqui não há indicadores nem gráficos. Os imóveis estão em <b>Casas → Imóveis</b>.',
@@ -1133,7 +1133,7 @@ registarApresentacao('settings', {
       texto: 'Em <b>Categorias, etiquetas e IRS</b> escolhes a coluna do Anexo F de cada despesa. Os <b>Valores por omissão</b> valem quando um contrato ou uma hipoteca não diz outra coisa.',
       maquete: aprADefinicoesDinheiro },
     { titulo: 'A app à tua maneira',
-      texto: 'O <b>Tema</b> escolhe-se aqui mesmo e vale só neste aparelho. Esta janela e a de cada separador reveem-se em <b>Ajuda → Apresentações</b>.',
+      texto: 'O <b>Tema</b> escolhe-se aqui mesmo e vale só neste aparelho. Esta janela e a de cada separador reveem-se em <b>Definições → Ajuda e sugestões → Apresentações</b>.',
       maquete: aprADefinicoesApp },
   ],
 });

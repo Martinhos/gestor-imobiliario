@@ -189,12 +189,12 @@ describe('a autorização da equipa para ver a conta, na Política (KAN-528)', (
   test('por pedido, até 7 dias, e acaba quando o pedido fica concluído', () => {
     const { PRAZO_MS } = AUTZ;
     assert.equal(PRAZO_MS, 7 * 24 * 3600 * 1000);
-    assert.match(P, /só quando a equipa pede para a ver num pedido de ajuda teu e tu autorizas nesse pedido, em Ajuda e sugestões \(recebes o pedido da equipa na app e por email\)/);
+    assert.match(P, /só quando a equipa pede para a ver num pedido de ajuda teu e tu autorizas nesse pedido, em Definições → Ajuda e sugestões \(recebes o pedido da equipa na app e por email\)/);
     assert.match(P, /até o pedido de ajuda ficar concluído ou até 7 dias depois de autorizares, o que vier primeiro/);
     assert.match(P, /só o vê se a autorizares num pedido teu \(ponto 4\)/);
     assert.match(P, /Quando removes a autorização, quando o teu pedido de ajuda fica concluído ou quando passam os 7 dias, quem estiver a ver a tua conta perde logo o acesso/);
     assert.match(P, /só quando a equipa a pede num pedido de ajuda teu: o pedido de ajuda, quem da equipa pediu a autorização, quando e com que motivo, se autorizaste ou recusaste/);
-    assert.match(P, /está no pedido em que a deste, em Ajuda e sugestões, onde a removes/);
+    assert.match(P, /está no pedido em que a deste, em Definições → Ajuda e sugestões, onde a removes/);
     assert.doesNotMatch(P, /24 horas ou 7 dias/);
     assert.doesNotMatch(P, /à tua escolha\)/);
   });
@@ -218,7 +218,7 @@ describe('as notificações no telemóvel, na Política (KAN-527-6; o nome no KA
   test('para quê e com que fundamento, a teu pedido, o que o aviso leva e como se desliga', () => {
     assert.match(P, /Mandar-te notificações para o telemóvel na app para Android, só se disseres que as queres: o pedido da equipa para ver a tua conta num pedido de ajuda teu e outros avisos sobre a tua conta\./);
     assert.match(P, /nunca dados dos teus imóveis, contratos ou inquilinos — execução do contrato, a teu pedido\./);
-    assert.match(P, /Desligas quando quiseres em Definições › Notificações, na app, ou nas definições de notificações do Android: a app deixa então de registar esse telemóvel e apaga o identificador\./);
+    assert.match(P, /Desligas quando quiseres em Definições → Notificações, na app, ou nas definições de notificações do Android: a app deixa então de registar esse telemóvel e apaga o identificador\./);
     assert.match(P, /Avisos de novidades ou promoções, se os houver, só com o teu consentimento, pedido à parte\./);
   });
   test('a Google LLC, nos Estados Unidos, só de quem os quer; a Google Ireland só na entrada com Google, fora dos subcontratantes', () => {
