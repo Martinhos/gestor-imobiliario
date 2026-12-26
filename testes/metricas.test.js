@@ -510,17 +510,17 @@ describe('a Visão geral', () => {
     assert.match(h, /<\/section><!--fim-pedidos-->/, 'a marca do fim dos pedidos fecha o bloco');
     assert.equal((h.match(/<!--fim-pedidos-->/g) || []).length, 1);
     assert.match(h, /data-click="notifModal\('pedidos'\)"><span class="ic"><svg[\s\S]*?<b>1 pedido por responder<\/b>/, 'e a linha do telemóvel');
-    // um convite de ligação não está no sino: o cartão fica à vista no telemóvel
+    // com um convite de ligação, o cartão fica à vista também no telemóvel
     tudo.CW.state.connections = [{ id: 'K1', status: 'pending', incoming: true, peer: { id: 'u2', name: 'Rui' } }];
     h = tudo.vDashboard();
     assert.match(h, /<div class="vg-atencao-pedidos com-convites">/);
-    // sem o «Pede atenção» (nada a pedir atenção a não ser o pedido), os pedidos voltam à cabeça
+    // só com um convite, que o sino também conta (KAN-381): o «Pede atenção» existe, com o cartão lá dentro
     tudo.CW.state.connections = [];
     tudo.db.properties[0].energyValid = '';
     tudo.CW.state.shareRequests.incoming = [];
     tudo.CW.state.connections = [{ id: 'K1', status: 'pending', incoming: true, peer: { id: 'u2', name: 'Rui' } }];
     h = tudo.vDashboard();
-    assert.ok(h.startsWith('<div class="card"><div><div class="title">Pedidos por responder'), 'só com um convite (que o sino não conta), o cartão vai à cabeça como antes');
+    assert.match(h, /<section class="vg-atencao"[\s\S]*<b>1 pedido por responder<\/b>[\s\S]*com-convites"><div class="card"><div><div class="title">Pedidos por responder/);
   });
 
   test('o nome curto nas frases das contas: o primeiro nome, ou o inteiro quando dois donos o partilham', () => {

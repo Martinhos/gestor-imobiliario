@@ -159,7 +159,7 @@ function linhaDeValor(o){
 }
 /* O que cada valor por omissão vale a partir do que se escreveu: o aumento e
    a inflação são taxas (numTaxa: «2,5» é 2,5 e o vazio é 0); o horizonte
-   fica entre 1 e 30 anos; o yield exigido é o do capTargetSet (avaliacao.js:
+   fica entre 1 e 30 anos; a rentabilidade exigida é o do capTargetSet (avaliacao.js:
    maior que zero, e o vazio volta aos 5 %); o selo não desce de 0. */
 const NORMA_DOS_VALORES={
   growth:t=>numTaxa(t),
@@ -183,7 +183,7 @@ function gravarValorPorOmissao(campo,k){
   campo.value=k==='years'?String(v):dec(v);
 }
 /* Subpágina «Valores por omissão»: o aumento das rendas, a inflação, o
-   horizonte das projeções, o yield exigido na avaliação (só com a Avaliação
+   horizonte das projeções, a rentabilidade exigida na avaliação (só com a Avaliação
    ligada) e o imposto do selo, em duas listas — as projeções e o resto.
    Cada campo grava logo ao sair, sem repintar (gravarValorPorOmissao), e
    nenhum recusa o vazio — por isso dizem «Opcional» (a regra dos
@@ -197,12 +197,12 @@ function vDefaults(){
     {id:'def_growth',chave:'growth',titulo:'Aumento anual das rendas',sub:'Para contratos sem aumento próprio, nas projeções',valor:dec(s.growth),modo:'decimal',unidade:'%'},
     {id:'def_inflation',chave:'inflation',titulo:'Inflação das despesas',sub:'Faz crescer as despesas previstas',valor:dec(s.inflation),modo:'decimal',unidade:'%'},
     {id:'def_years',chave:'years',titulo:'Horizonte das projeções',sub:'Entre 1 e 30 anos',valor:s.years,modo:'numeric',unidade:'anos'}];
-  const resto=(servicoLigado('reports')?[{id:'def_capTarget',chave:'capTarget',titulo:'Yield exigido na avaliação',sub:'O resultado anual de cada imóvel a dividir por este yield dá o valor por rendimento',valor:dec(s.capTarget),modo:'decimal',unidade:'%'}]:[])
+  const resto=(servicoLigado('reports')?[{id:'def_capTarget',chave:'capTarget',titulo:'Rentabilidade que queres ter',sub:'Na Avaliação, o resultado anual de cada imóvel, sem o crédito, a dividir por esta percentagem dá o valor por rendimento',valor:dec(s.capTarget),modo:'decimal',unidade:'%'}]:[])
     .concat([{id:'def_stamp',chave:'stampPct',titulo:'Imposto do selo sobre juros',sub:'Em cada prestação, salvo nas hipotecas com o selo desligado. Em Portugal é 4 %',valor:dec(s.stampPct??4),modo:'decimal',unidade:'%'}]);
   return `<p class="def-intro">Usados quando um contrato ou uma hipoteca não diz outra coisa. Gravam ao sair do campo.</p>
   <section class="card def-lista" aria-label="Projeções">${proj.map(linhaDeValor).join('')}</section>
   <section class="card def-lista" aria-label="Avaliação e crédito">${resto.map(linhaDeValor).join('')}</section>
-  <p class="hint def-nota">Em branco, o aumento e a inflação contam 0 % e o horizonte 1 ano (no máximo 30); o selo em branco conta 0 %; e o yield exigido, que tem de ser maior que zero, em branco volta aos 5 %.</p>`;
+  <p class="hint def-nota">Em branco, o aumento, a inflação e o selo contam 0%, e o horizonte 1 ano (no máximo 30). A rentabilidade que queres ter tem de ser maior que zero; em branco, volta aos 5%.</p>`;
 }
 /* A raiz das Definições, como dados. É uma só: a base declara as secções e as
    linhas dela, e a nuvem acrescenta as suas (linhaDefinicoes) — o perfil e a

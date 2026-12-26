@@ -11,7 +11,7 @@ const LF_COM_CABECALHO=['properties','contracts'];
 /* As análises cujo botão do cabeçalho é a roda dentada das opções, e não o
    funil dos filtros — as Projeções e a Avaliação, que filtram só pelo chip
    «Imóvel» da página (vistas.js:anaChips) e têm números a afinar (o
-   horizonte, o aumento, a inflação; o yield exigido). Separador → o nome que
+   horizonte, o aumento, a inflação; a rentabilidade exigida). Separador → o nome que
    o leitor de ecrã ouve («Opções da projeção»). Quem a pede é o próprio
    serviço (registarRoda), que regista também o «alternar» da análise dele:
    é esse que a roda abre (hdrFiltToggle). A base não nomeia serviços. */
@@ -854,8 +854,8 @@ const kpi=(l,v,c,f,why,evo,acao,o)=>{
    mesmos valores, mais nada. Ler duas vezes a mesma coisa não é ler melhor.
 
    Fica quando há uma SEGUNDA coluna, que o gráfico não pode mostrar — e que
-   quase sempre está noutra unidade: o Yield bruto traz a renda anual em
-   euros, o LTV e o Equity trazem a dívida, a avaliação traz o NOI. E fica
+   quase sempre está noutra unidade: a rentabilidade bruta traz a renda anual em
+   euros, a dívida face ao valor e o capital próprio trazem a dívida, a avaliação traz o resultado anual. E fica
    quando não há gráfico nenhum para repetir: com um ano só não se desenha
    uma linha, e sem a tabela o bloco desaparecia.
    Recebe: k — o registo do cartão ({title,…}); d — o que o evo() devolveu;
@@ -987,14 +987,14 @@ const WHY={
   despesas:'Soma dos movimentos de despesa do ano: impostos, condomínio, seguros, obras, manutenção. Não inclui prestações do crédito.',
   prestacoes:'Capital, juros e selo das prestações. Separado das despesas porque parte é poupança, não custo. As amortizações antecipadas ficam à parte, no rodapé.',
   cashflow:'Receita menos despesas, prestações e amortizações antecipadas. É o dinheiro que saiu mesmo da carteira — uma amortização também sai, embora seja capital e não custo.',
-  yieldBruto:'Renda anual contratada sobre o valor de mercado dos imóveis com contrato ativo — os mesmos imóveis em cima e em baixo. Ignora despesas; serve para comparar com anúncios.',
-  cap:'Resultado líquido (rendas menos despesas, sem o banco) a dividir pelo valor de mercado. No ano corrente o resultado é anualizado. Mede o imóvel, não o financiamento.',
-  aquisicao:'Cashflow do ano até hoje a dividir pelo preço de compra, com o crédito incluído. Não é o retorno sobre o capital próprio: para isso faltaria tirar ao preço o que o banco emprestou.',
-  ltv:'Dívida a dividir pelo valor de mercado. Quanto mais baixo, menos alavancado está o portefólio.',
+  yieldBruto:'As rendas de um ano, pelos contratos em vigor, a dividir pelo valor de mercado das casas arrendadas. Não desconta despesas nem impostos; serve para comparar com os anúncios.',
+  cap:'O que as casas rendem depois das despesas, a dividir pelo valor de mercado. As prestações do crédito ficam de fora: mede a casa, e não o empréstimo. No ano em curso, o resultado até hoje divide-se pelos meses que já passaram e multiplica-se por 12.',
+  aquisicao:'Cashflow do ano até hoje a dividir pelo preço de compra, com o crédito incluído. Não é o que rendeu só o dinheiro que saiu do teu bolso: para isso, ao preço descontava-se o que o banco emprestou.',
+  ltv:'Quanto deves face ao que as casas valem: a dívida a dividir pelo valor de mercado. Com 40%, deves 40 € por cada 100 € de valor. Quanto mais baixo, menos pesa a dívida.',
   valorIntro:'O valor de mercado que introduziste na ficha do imóvel. É a tua estimativa, não um cálculo.',
-  valorRend:'Quanto valeria o imóvel se o comprasses hoje exigindo o yield que definiste: resultado líquido anual dividido por esse yield. No ano corrente, o resultado até hoje é anualizado.',
+  valorRend:'Quanto podias pagar hoje por um imóvel para ele te dar a rentabilidade que queres ter: o resultado anual (rendas menos despesas, sem o crédito) a dividir por essa rentabilidade. No ano em curso, o resultado até hoje divide-se pelos meses que já passaram e multiplica-se por 12.',
   diferenca:'Positivo: as rendas justificam mais do que o valor de mercado que indicaste. Sem valor de mercado na ficha não há comparação.',
-  equity:'Valor de mercado menos o que ainda está em dívida. É o que sobraria se vendesses e liquidasses as hipotecas hoje.',
+  equity:'O valor de mercado menos o que ainda deves ao banco. É o que sobraria se vendesses hoje e pagasses os créditos, antes dos impostos e das despesas da venda.',
   rendaHoje:'Soma das rendas anuais dos contratos ativos, aos valores de hoje.',
   rendaFim:'A mesma soma no último ano do horizonte, já com os aumentos anuais aplicados.',
   totalPeriodo:'Soma de todas as rendas do período projetado.',

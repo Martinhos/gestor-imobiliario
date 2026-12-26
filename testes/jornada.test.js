@@ -146,12 +146,12 @@ describe('a jornada no lugar da vista geral', () => {
     const app = montar();
     app.CW.user.name = 'Maria Costa';
     semear(app, false);
-    app.db.owners[0].nif = '';   // nada feito: o perfil é o primeiro
+    app.db.owners[0].name = '';   // nada feito: o perfil é o primeiro
     let html = app.vDashboard();
     assert.match(html, /<section class="pp-boas" aria-label="Boas-vindas"><div class="pp-boas-mosaico mosaico mosaico-t0" aria-hidden="true"><\/div>/);
     assert.match(html, /<h2>Olá, Maria\. Vamos adicionar as tuas casas à app\.<\/h2>/);
     assert.match(html, /<p>Os números da Visão geral saem dos movimentos\. Começa pelo teu perfil; o resto vem a seguir\.<\/p>/);
-    app.db.owners[0].nif = '123456789';
+    app.db.owners[0].name = 'Maria Costa';
     html = app.vDashboard();
     assert.match(html, /Continua pelos imóveis; o resto vem a seguir\./);
     // sem nome, só o olá

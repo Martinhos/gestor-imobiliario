@@ -245,11 +245,11 @@ describe('a janela das opções', () => {
     assert.equal(j.pe, '<button type="button" class="btn primary" data-toca="camada" data-click="closeModal()">Fechar</button>');
   });
 
-  test('Avaliação: o yield exigido', () => {
+  test('Avaliação: a rentabilidade que se quer ter', () => {
     const j = abrirOpcoes('reports');
     assert.equal(j.titulo, 'Opções da avaliação');
-    assert.match(j.corpo, /<b>Yield exigido<\/b>[\s\S]*<input id="avaYield" type="text" inputmode="decimal" value="5" placeholder="Opcional"[^>]*><span class="def-unidade">%<\/span>/);
-    assert.match(j.corpo, /em branco volta aos 5 %/);
+    assert.match(j.corpo, /<b>Rentabilidade que queres ter<\/b>[\s\S]*<input id="avaYield" type="text" inputmode="decimal" value="5" placeholder="Opcional"[^>]*><span class="def-unidade">%<\/span>/);
+    assert.match(j.corpo, /em branco volta aos 5%/);
   });
 
   test('mudar o horizonte grava ao escrever, muda a projeção e, ao sair, o campo diz o que ficou', async () => {

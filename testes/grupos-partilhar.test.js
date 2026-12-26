@@ -336,9 +336,8 @@ describe('os formulários das Definições e dos grupos', () => {
     const h = app.vDefaults();
     const cs = conferir('valores por omissão', h, { obrigatorios: [] });
     assert.deepEqual(cs.map((c) => c.id), ['def_growth', 'def_inflation', 'def_years', 'def_capTarget', 'def_stamp']);
-    assert.match(h, /Em branco, o aumento e a inflação contam 0 % e o horizonte 1 ano/);
-    assert.match(h, /em branco volta aos 5 %/);
-    assert.match(h, /em branco conta 0 %/);
+    assert.match(h, /Em branco, o aumento, a inflação e o selo contam 0%, e o horizonte 1 ano/);
+    assert.match(h, /em branco, volta aos 5%/);
     assert.ok(!h.includes('class="req"'));
   });
 
