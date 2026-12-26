@@ -485,3 +485,18 @@ describe('KAN-286: a janela de partilhar um grupo diz onde se cria um grupo part
     assert.doesNotMatch(t, /imóveis dos Grupos|passam a comproprietários/);
   });
 });
+
+describe('KAN-289: a app para Android sem «APK», «app nativa» nem «cascatas»', () => {
+  test('o cartão das Definições e as duas perguntas frequentes', () => {
+    entrar();
+    const cartao = ler(app.cartaoDaAppNoTelemovel());
+    assert.match(cartao, /Instala a app no telemóvel: tem o mesmo que vês aqui, e ainda as notificações/);
+    assert.match(cartao, /Ao abrires o ficheiro que descarregaste, o Android pede para autorizares/);
+    assert.match(cartao, /Descarregar a app para Android$/);
+    assert.match(app.cartaoDaAppNoTelemovel(), /href="\/Rendorium\.apk" download/, 'o ficheiro é o mesmo');
+    const faq = (id) => ler(app.PERGUNTAS_FREQUENTES.find((q) => q.id === id).resposta);
+    assert.match(faq('instalar'), /toca em «Descarregar a app para Android»/);
+    assert.match(faq('apagar'), /repõe tudo, também os contratos e os movimentos que iam com um imóvel\./);
+    for (const t of [cartao, faq('instalar'), faq('apagar')]) assert.doesNotMatch(t, /APK|nativa|cascata/);
+  });
+});

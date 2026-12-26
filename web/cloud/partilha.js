@@ -105,7 +105,7 @@ function cartaoDaAppNoTelemovel() {
   var standalone = false;
   var emDev = !!(window.CW && CW.ambiente && CW.ambiente !== 'producao');
   var notaDev = emDev
-    ? '<div class="hint u-mt-9px"><b>Ambiente de desenvolvimento:</b> este APK é o <b>Rendorium DEV</b>. Instala-se ao lado da app de produção, sem a substituir, e liga-se a este ambiente.</div>'
+    ? '<div class="hint u-mt-9px"><b>Ambiente de desenvolvimento:</b> esta app é o <b>Rendorium DEV</b>. Instala-se ao lado da app de produção, sem a substituir, e liga-se a este ambiente.</div>'
     : '';
   try { standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) {}
   if (isIOS) {
@@ -120,10 +120,10 @@ function cartaoDaAppNoTelemovel() {
   }
   if (!window.Android) {
     return card('App para Android', 'A mesma app no telemóvel',
-        '<div class="hint">Instala a app nativa: é o mesmo gestor, com notificações dos movimentos por confirmar e o seletor de ficheiros do Android (Google Drive incluído). Ao abrir o APK, o Android pede para autorizares a instalação de apps fora da Play Store — é normal.</div>' +
+        '<div class="hint">Instala a app no telemóvel: tem o mesmo que vês aqui, e ainda as notificações dos movimentos por confirmar e o seletor de ficheiros do Android (Google Drive incluído). Ao abrires o ficheiro que descarregaste, o Android pede para autorizares a instalação de apps de fora da Play Store: é normal.</div>' +
         notaDev +
         '<div class="hint u-mt-9px">Se já tinhas a app instalada de antes de setembro de 2026, <b>desinstala-a primeiro</b>: a chave de assinatura mudou e o Android recusa a instalação por cima. Antes de desinstalar, entra com a tua conta para os dados ficarem na nuvem, ou guarda uma cópia em <b>Definições → Importar e cópias</b>.</div>' +
-        '<div class="toolbar u-mt-11px"><a class="btn primary u-td-none" href="/Rendorium.apk" download data-toca="nada">' + ic('down', 16) + ' Descarregar APK</a></div>');
+        '<div class="toolbar u-mt-11px"><a class="btn primary u-td-none" href="/Rendorium.apk" download data-toca="nada">' + ic('down', 16) + ' Descarregar a app para Android</a></div>');
   }
   return cartaoDaApkInstalada();
 }
@@ -1481,7 +1481,7 @@ SUBPAGE.faq = { label: 'Perguntas frequentes', sub: 'As dúvidas mais comuns' };
    destaque (cloud/ajuda.js:vAjuda) e a página das perguntas mostra-as
    todas (vFaq). A resposta é HTML de confiança, escrito aqui. */
 var PERGUNTAS_FREQUENTES = [
-  { id: 'apagar', destaque: true, pergunta: 'Apaguei uma coisa por engano. Consigo recuperar?', resposta: 'Logo a seguir a apagar aparece um <b>«Anular»</b> no fundo do ecrã, durante seis segundos — repõe tudo, incluindo cascatas (um imóvel com os contratos e movimentos). Passado esse tempo, só repondo uma cópia de segurança que tenhas guardado em <b>Definições → Importar e cópias</b>.' },
+  { id: 'apagar', destaque: true, pergunta: 'Apaguei uma coisa por engano. Consigo recuperar?', resposta: 'Logo a seguir a apagar aparece um <b>«Anular»</b> no fundo do ecrã, durante seis segundos — repõe tudo, também os contratos e os movimentos que iam com um imóvel. Passado esse tempo, só repondo uma cópia de segurança que tenhas guardado em <b>Definições → Importar e cópias</b>.' },
   { id: 'renda', destaque: true, pergunta: 'Como faço para a renda aparecer sozinha todos os meses?', resposta: 'Cria o contrato com a renda mensal: a app gera um <b>movimento planeado</b> que aparece todos os meses na Visão geral, no cartão «Por confirmar». Um toque em <b>Confirmar</b> regista a renda — não escreves nada.' },
   { id: 'partilha', destaque: true, pergunta: 'Como partilho as casas com o comproprietário?', resposta: 'A outra pessoa cria conta. Em <b>Pessoas → Proprietários</b>, por baixo da lista, cada um tem o seu código de partilha, com «Copiar», e logo por baixo o campo para o código do outro: um de vocês escreve lá o código do outro, e o outro aceita. Depois, em «Casas partilhadas», cada um adiciona e remove as casas que partilha e propõe as quotas — a divisão só muda quando todos confirmarem. Há também a <b>ligação de partilha</b>: quem a abrir escolhe que imóveis partilha contigo, e tu aceitas ou recusas cada pedido.' },
   { id: 'colaborador', destaque: true, pergunta: 'Como dou acesso a quem me ajuda a gerir, sem entrar nas quotas?', resposta: 'Convida-o como <b>colaborador</b>: em <b>Pessoas → Colaboradores</b>, crias um cargo (o que pode ver e adicionar — movimentos, visitas, contratos, documentos…) e uma ligação de convite com esse cargo e os imóveis. Quem a abrir entra (ou cria conta) e fica logo com o acesso. Não tem quota-parte, não entra nas contas entre proprietários, e só edita o que ele próprio adicionar. Podes mudar-lhe o cargo ou removê-lo quando quiseres.' },
@@ -1491,7 +1491,7 @@ var PERGUNTAS_FREQUENTES = [
   { id: 'varios', pergunta: 'Como apago ou edito vários movimentos de uma vez?', resposta: 'Nos Movimentos, faz um <b>toque longo</b> num deles ou toca em <b>«Selecionar vários»</b>, no cabeçalho. Marca um a um, ou todos com a caixa do cabeçalho, e escolhe <b>Editar</b> ou <b>Apagar</b> na barra do fundo. Num ecrã largo, as caixas já estão à vista, à esquerda de cada linha. Nos imóveis e nos contratos também há «Selecionar vários».' },
   { id: 'pdf', pergunta: 'O contrato em PDF serve para assinar?', resposta: 'É uma <b>minuta genérica</b>, não validada por advogado. Usa-a como ponto de partida e pede revisão profissional antes de assinar — a lei do arrendamento muda e cada caso é um caso.' },
   { id: 'tema', pergunta: 'A app não muda para o modo escuro do telemóvel', resposta: 'Em <b>Definições → Tema</b>, escolhe «Automático». No Samsung Internet, o browser escurece as páginas à força e a app pode aparecer clara: em <b>Samsung Internet → Definições → Labs → Usar o tema escuro do site</b>, o Automático passa a seguir o telemóvel; ou escolhe «Escuro» aqui. A escolha é por aparelho.' },
-  { id: 'instalar', pergunta: 'Como instalo a app no telemóvel?', resposta: 'Android: no fim das <b>Definições</b> está o APK, ou usa «Adicionar ao ecrã principal» no browser. iPhone: Safari → Partilhar → <b>Adicionar ao ecrã principal</b>.' },
+  { id: 'instalar', pergunta: 'Como instalo a app no telemóvel?', resposta: 'Android: no fim das <b>Definições</b>, toca em <b>«Descarregar a app para Android»</b>, ou usa «Adicionar ao ecrã principal» no browser. iPhone: Safari → Partilhar → <b>Adicionar ao ecrã principal</b>.' },
   { id: 'conta', pergunta: 'Como apago a minha conta?', resposta: 'Em <b>Definições → Segurança → Apagar a conta</b>. É definitivo: apaga os teus imóveis, contratos e movimentos e os pedidos de ajuda que escreveste, e a tua conta deixa de estar ligada às outras. Nas casas partilhadas, quem as partilhava contigo passa a ler «Conta apagada» no lugar do teu nome. Nas cópias de segurança da base, os dados ficam até 12 meses, e saem com a última cópia que os tem.' },
 ];
 

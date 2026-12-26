@@ -102,7 +102,7 @@ describe('as perguntas frequentes da montra: a lista', () => {
       [resposta(/acesso a quem me ajuda/), /só edita o que ela própria adicionou/, partilha, /só edita o que ele próprio adicionar/],
       // instalar
       [resposta(/instalar/), /Partilhar › Adicionar ao ecrã principal/, partilha, /Partilha → <b>Adicionar ao ecrã principal<\/b>|Partilhar → <b>Adicionar ao ecrã principal<\/b>/],
-      [resposta(/instalar/), /app para Android que descarregas nas Definições/, partilha, /Descarregar APK/],
+      [resposta(/instalar/), /app para Android que descarregas nas Definições/, partilha, /Descarregar a app para Android/],
       // levar os dados e apagar a conta
       [resposta(/apagar a conta/), /exportas os movimentos para uma folha de cálculo/, def, /Os movimentos numa folha de cálculo \(\.xlsx\)/],
       [resposta(/apagar a conta/), /Definições › Segurança apagas a conta/, partilha, /label: 'Segurança'[\s\S]{0,120}apagar a conta/],
