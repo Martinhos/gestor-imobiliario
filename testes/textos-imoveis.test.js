@@ -7,6 +7,7 @@
 
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { carregarTudo, repor } from './arnes.js';
 import { janelasFalsas, menuDe } from './lib/dom.js';
 
@@ -213,5 +214,15 @@ describe('KAN-325: apagar uma hipoteca conta as prestações no singular e no pl
     assert.equal(pergunta('delMort', 0), 'Apagar “Aquisição”?');
     assert.equal(pergunta('delMort', 1), 'Apagar “Aquisição”? 1 prestação fica sem hipoteca associada.');
     assert.equal(pergunta('delMort', 2), 'Apagar “Aquisição”? 2 prestações ficam sem hipoteca associada.');
+  });
+});
+
+describe('KAN-320: «N.º», com o ponto', () => {
+  test('a ordenação dos inquilinos e a dos proprietários', () => {
+    const fonte = readFileSync(new URL('../web/app/lista-pessoas.js', import.meta.url), 'utf8');
+    assert.match(fonte, /label:'N\.º de contratos'/);
+    assert.match(fonte, /label:'N\.º de imóveis'/);
+    for (const f of ['imovel', 'lista-imoveis', 'lista-pessoas', 'creditos', 'fine'])
+      assert.doesNotMatch(readFileSync(new URL(`../web/app/${f}.js`, import.meta.url), 'utf8'), /\b[Nn]º/, f);
   });
 });
