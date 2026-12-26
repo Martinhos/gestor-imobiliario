@@ -450,7 +450,7 @@ function imvBeneficiosHtml(p){
         <label>Início da reabilitação <span class="req">*</span><input id="p_reabInicio" type="date" value="${esc(R.inicio||'')}"></label>
         <label>Conclusão <span class="req">*</span><input id="p_reabConclusao" type="date" value="${esc(R.conclusao||'')}"></label></div>
       <label class="check"><input type="checkbox" role="switch" id="p_reabCertificado"${R.certificado?' checked':''}> Tenho o certificado da câmara do início e da conclusão</label>
-      <div class="hint u-mt-n4px">${b?esc(b.texto)+' A data de aquisição, em Valores, diz se já eras dono'+(b.donoEm?' a '+imvDiaPorExtenso(b.donoEm):'')+'.'+(b.aviso?' '+esc(b.aviso):''):''}</div>`:''}`:'';
+      <div class="hint u-mt-n4px">${b?esc(b.texto)+' A data de aquisição, em Valores, diz se o imóvel já era teu'+(b.donoEm?' a '+imvDiaPorExtenso(b.donoEm):'')+'.'+(b.aviso?' '+esc(b.aviso):''):''}</div>`:''}`:'';
   const loja=l&&(p.lojaComHistoria||(pt&&dono&&IMV_NAO_HABITACAO.indexOf(p.afetacao)>-1))?`<label class="check"><input type="checkbox" role="switch" id="p_lojaHistoria"${p.lojaComHistoria?' checked':''}> Reconhecido como Loja com História (Lei 42/2017)</label>
       <div class="hint u-mt-n4px">${esc(l.texto)} Quadro 6B.</div>`:'';
   return reab+loja;
@@ -475,7 +475,7 @@ function imvReabErro(p){
   if(R.conclusao<R.inicio)return {campo:'p_reabConclusao',msg:'A conclusão é antes do início.'};
   const b=imvBeneficio('reab71'),dono=b&&b.donoEm?imvDiaPorExtenso(b.donoEm):'';
   // quem não vê os valores (KAN-449) não tem a data: o servidor guarda a do dono
-  if(pode(p.id,'report.view')&&!dataExiste(String(p.purchaseDate||'')))return {campo:'p_purchaseDate',msg:'Indica a data de aquisição: o 6A só vale se já eras dono'+(dono?' a '+dono:'')+'.'};
+  if(pode(p.id,'report.view')&&!dataExiste(String(p.purchaseDate||'')))return {campo:'p_purchaseDate',msg:'Indica a data de aquisição: o 6A só vale se o imóvel já era teu'+(dono?' a '+dono:'')+'.'};
   return null;
 }
 /* O fim do Guardar do formulário do imóvel, já validado: as hipotecas com
@@ -1217,7 +1217,7 @@ function imvSubSect(p){
   const sub=p.subarrendamento||{},on=!!sub.ativo;
   if(!on&&!imvArrenda(p))return '';
   const parte=sub.parte==='parte';
-  return `<div class="imv-campo" data-parte="sub"><label class="check"><input type="checkbox" role="switch" id="p_sub_ativo"${on?' checked':''} data-change="imvSubMudou()"> Não sou dono: arrendo-o ao senhorio e subarrendo-o</label>
+  return `<div class="imv-campo" data-parte="sub"><label class="check"><input type="checkbox" role="switch" id="p_sub_ativo"${on?' checked':''} data-change="imvSubMudou()"> O imóvel não é meu: arrendo-o ao senhorio e subarrendo-o</label>
       <div class="hint">Quem não é dono e subarrenda declara no quadro 5 do Anexo F a renda que recebe e a que paga ao senhorio, sem gastos.</div>
       ${on?`<div class="row">
         <label>NIF do senhorio <span class="req">*</span><input id="p_sub_nif" value="${esc(sub.nifSenhorio||'')}" inputmode="numeric" maxlength="9" placeholder="Ex: 123456789" autocomplete="off"></label>
@@ -3343,7 +3343,7 @@ function imvPropostaCorpo(){
   /* quem entrou fui eu (um pedido de partilha aceite, ou um grupo): a janela fala comigo */
   const soEu=s.entrou.length===1&&s.entrou[0]===meuId();
   const quem=listaE(s.entrou.map(u=>'<b>'+esc(imvPropostaNome(u))+'</b>'));
-  const intro=entrada?(soEu?`Aceitaste a partilha de <b>${esc(s.nome||'esta casa')}</b>. Indica a quota de cada um, da casa toda, e desde quando és dono. Só entra em vigor quando os outros comproprietários confirmarem; até lá, a casa conta como está na ficha.`
+  const intro=entrada?(soEu?`Aceitaste a partilha de <b>${esc(s.nome||'esta casa')}</b>. Indica a quota de cada um, da casa toda, e desde quando o imóvel é teu. Só entra em vigor quando os outros comproprietários confirmarem; até lá, a casa conta como está na ficha.`
       :`Acabaste de partilhar <b>${esc(s.nome||'esta casa')}</b> com ${quem}. Indica a quota de cada um, da casa toda, e desde quando ${s.entrou.length>1?'são donos':'é dono'}. Só entra em vigor quando os outros comproprietários confirmarem; até lá, a casa conta como está na ficha.`)
     :um?'Diz se o imóvel tem outros donos fora da app, e a quota de cada um. Com uma conta só, as quotas valem logo.'
     :'Escreve a quota de cada comproprietário, da casa toda. A nova divisão só entra em vigor depois de todos confirmarem.';
@@ -3352,9 +3352,9 @@ function imvPropostaCorpo(){
   let quando;
   if(entrada){
     const dia=s.quando==='dia';
-    quando=`<label>${soEu?'Já eras dono':quem+' já '+(s.entrou.length>1?'eram donos':'era dono')} antes de entrar na app?${sel('cwq_quando',s.quando,IMV_ENTROU_QUANDO,'imvPropostaQuandoMudou','rascunho')}</label>
+    quando=`<label>${soEu?'O imóvel já era teu antes de entrares':quem+' já '+(s.entrou.length>1?'eram donos':'era dono')+' antes de entrar'} na app?${sel('cwq_quando',s.quando,IMV_ENTROU_QUANDO,'imvPropostaQuandoMudou','rascunho')}</label>
     ${dia?`<label>Desde que dia <span class="req">*</span><input id="cwq_desde" type="date" value="${esc(s.desde||hoje)}" max="${hoje}"></label>`:''}
-    <div class="hint">${dia?'O dia da compra, da doação ou da herança. Até à véspera, a casa conta como antes da partilha.':soEu?'As quotas valem também para trás, como se tivesses entrado na app no dia em que passaste a ser dono.':'As quotas valem também para trás, como se tivesse entrado na app no dia em que passou a ser dono.'}</div>`;
+    <div class="hint">${dia?'O dia da compra, da doação ou da herança. Até à véspera, a casa conta como antes da partilha.':soEu?'As quotas valem também para trás, como se tivesses entrado na app no dia em que o imóvel passou a ser teu.':'As quotas valem também para trás, como se tivesse entrado na app no dia em que passou a ser dono.'}</div>`;
   }else if(um&&!Array.isArray((prop(s.hid)||{}).comproprietariosFora)){
     /* uma conta só, com os de fora por confirmar: a única mudança é a primeira
        resposta, que pergunta desde quando no bloco dos de fora (N019) */
@@ -3376,7 +3376,7 @@ function imvPropostaForaConta(){
   const nomes=ed.linhas.map((f,i)=>({i,nome:String(f.nome||'').trim()})).filter(x=>x.nome);
   if(!nomes.length)return '';
   const quem=esc(imvPropostaNome(s.entrou[0])),soEu=s.entrou[0]===meuId();
-  return `<div class="hint">${soEu?'Eras um dos donos fora da app? Assim, a quota passa para a tua conta e sai dos de fora.':quem+' era um dos donos fora da app? Assim, a quota passa para a conta e sai dos de fora.'}</div>
+  return `<div class="hint">${soEu?'Estavas entre os donos fora da app? Assim, a quota passa para a tua conta e sai dos de fora.':quem+' era um dos donos fora da app? Assim, a quota passa para a conta e sai dos de fora.'}</div>
     <div class="imv-botoes">${nomes.map(x=>`<button type="button" class="btn sm" data-toca="rascunho" data-click="imvPropostaForaEConta(${x.i})">Sim, era ${esc(x.nome)}</button>`).join('')}</div>`;
 }
 /* «Sim, era …»: o dono fora da app da linha i é a conta que entrou — sai dos
@@ -3718,7 +3718,7 @@ function imvTrfFrase(){
   const nome=_trf.para?esc(nomeUtilizador(_trf.para)):'',quem=nome?'<b>'+nome+'</b>':'quem escolheres';
   const minha=um?sharesOf(ps[0])[eu]:null;
   const f=[`Só muda quem controla ${listaE(ps.map(p=>'<b>'+esc(p.name||'Sem nome')+'</b>'))} na app: ${quem} passa a gerir as partilhas e os colaboradores, e é quem pode apagar ${um?'o imóvel':'os imóveis'}.`,
-    `Continuas comproprietário com ${um?'a tua quota'+(minha!=null?' ('+imvQuotaTexto(minha)+')':''):'as tuas quotas'}, e nada muda nas quotas, nos grupos nem nos outros comproprietários.`];
+    `Manténs ${um?'a tua quota'+(minha!=null?' ('+imvQuotaTexto(minha)+')':''):'as tuas quotas'}, e nada muda nas quotas, nos grupos nem nos outros comproprietários.`];
   const colabs=notifTransfColaboradores(_trf.ids);
   if(colabs.length){
     const n=listaE(colabs.map(esc)),onde=um?'neste imóvel':'nestes imóveis',por=nome||'quem receber';

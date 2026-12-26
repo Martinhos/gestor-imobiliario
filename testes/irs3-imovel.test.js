@@ -244,7 +244,7 @@ describe('N058 · cada campo só quando conta, e nunca escondido com valor', () 
     local();
     const html = corpo(app.normProp({ id: 'N1', name: 'Novo' }));
     const g1 = entre(html, 'id="p_name"', 'id="imv_anexoF"');
-    assert.match(g1, /id="p_sub_ativo"[^>]*> Não sou dono: arrendo-o ao senhorio e subarrendo-o/);
+    assert.match(g1, /id="p_sub_ativo"[^>]*> O imóvel não é meu: arrendo-o ao senhorio e subarrendo-o/);
     assert.doesNotMatch(entre(html, 'id="fold_reg"', 'id="fold_text"'), /p_sub_ativo/);
   });
 });
@@ -374,9 +374,9 @@ describe('a janela das quotas a quem acabou de entrar na casa', () => {
     app.nextShareProposal = () => {};
     app.imvPropostaAbrir('H2', true);
     const b = abertas.at(-1).b;
-    assert.match(b, /Aceitaste a partilha de <b>Do Rui<\/b>\. Indica a quota de cada um, da casa toda, e desde quando és dono\./);
-    assert.match(b, /<label>Já eras dono antes de entrar na app\?/);
-    assert.match(b, /como se tivesses entrado na app no dia em que passaste a ser dono/);
+    assert.match(b, /Aceitaste a partilha de <b>Do Rui<\/b>\. Indica a quota de cada um, da casa toda, e desde quando o imóvel é teu\./);
+    assert.match(b, /<label>O imóvel já era teu antes de entrares na app\?/);
+    assert.match(b, /como se tivesses entrado na app no dia em que o imóvel passou a ser teu/);
     assert.doesNotMatch(b, /\(tu\)<\/b> já era dono/);
   });
 });

@@ -383,7 +383,7 @@ function ctAtDaFicha(c){
     const rendasAno=pedeRecibo&&servicoLigado('transactions')&&pode(c.propertyId,'tx.view')
       ?(db.transactions||[]).filter(t=>t.contractId===c.id&&ehRenda(t)&&String(t.date||'').slice(0,4)===String(YEAR)):[];
     const porEmitir=rendasAno.filter(t=>!t.recibo).length;
-    const recibos=!pedeRecibo?'':dispensa?'dispensado · Modelo 44':rendasAno.length?(porEmitir?porEmitir+' de '+rendasAno.length+' por emitir em '+YEAR:'todos emitidos em '+YEAR):'';
+    const recibos=!pedeRecibo?'':dispensa?'com dispensa · Modelo 44':rendasAno.length?(porEmitir?porEmitir+' de '+rendasAno.length+' por emitir em '+YEAR:'todos emitidos em '+YEAR):'';
     corpo=ctKvHtml('N.º do contrato',String(fisc.numero||'').trim()?esc(fisc.numero):'<span class="badge red">Falta o n.º</span>')
       +ctKv('Finalidade',fin)
       +ctKv('Atividade',fisc.finalidade==='nh'?fisc.atividade:'')

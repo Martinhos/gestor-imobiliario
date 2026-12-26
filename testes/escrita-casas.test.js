@@ -151,3 +151,14 @@ describe('KAN-416: a página chama-se IRS', () => {
     assert.equal(app.nomeDoServico('fisco'), 'Declaração');
   });
 });
+
+describe('KAN-393: a app não presume o género de quem lê', () => {
+  test('o imóvel reabilitado e o subarrendamento', () => {
+    monta();
+    const p = app.normProp({ id: 'P2', name: 'Loja', use: 'investimento', reabilitacao: { tipo: 'aru', inicio: '2020-01-01', conclusao: '2021-01-01' } });
+    assert.match(app.imvReabErro(p).msg, /^Indica a data de aquisição: o 6A só vale se o imóvel já era teu/);
+    const t = lido(app.imvSubSect(app.prop('P1')));
+    assert.match(t, /O imóvel não é meu: arrendo-o ao senhorio e subarrendo-o/);
+    assert.doesNotMatch(t, /Não sou dono/);
+  });
+});

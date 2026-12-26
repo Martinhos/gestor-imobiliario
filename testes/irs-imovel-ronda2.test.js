@@ -261,7 +261,7 @@ describe('D117 · o imóvel reabilitado (quadro 6A)', () => {
     assert.match(html, /<input type="checkbox" role="switch" id="p_reabCertificado"> Tenho o certificado da câmara do início e da conclusão/);
     assert.match(html, /Data de aquisição <span class="req">\*<\/span><input id="p_purchaseDate"/);
     assert.match(html, /as rendas pagam 5 %/, 'o texto da versão do ano');
-    assert.match(html, /diz se já eras dono a 6 de outubro de 2023/);
+    assert.match(html, /diz se o imóvel já era teu a 6 de outubro de 2023/);
     conferir('imóvel reabilitado', html, { obrigatorios: ['p_name', 'p_reabInicio', 'p_reabConclusao', 'p_purchaseDate'], exemplos: { p_freguesiaCodigo: true, p_fraction: true, p_floor: true,
       p_registry: true, p_postalCode: true, p_matrix: true, p_licence: true, p_energyCert: true, p_energyClass: true }, deixados: ['p_share_', 'p_room_', 'fn_'] });
   });
@@ -272,7 +272,7 @@ describe('D117 · o imóvel reabilitado (quadro 6A)', () => {
     assert.equal(tenta({}), 'Indica quando começou a reabilitação.');
     assert.equal(tenta({ p_reabInicio: '2018-02-01' }), 'Indica quando ficou concluída a reabilitação.');
     assert.equal(tenta({ p_reabInicio: '2018-02-01', p_reabConclusao: '2017-12-01' }), 'A conclusão é antes do início.');
-    assert.equal(tenta({ p_reabInicio: '2018-02-01', p_reabConclusao: '2019-06-30' }), 'Indica a data de aquisição: o 6A só vale se já eras dono a 6 de outubro de 2023.');
+    assert.equal(tenta({ p_reabInicio: '2018-02-01', p_reabConclusao: '2019-06-30' }), 'Indica a data de aquisição: o 6A só vale se o imóvel já era teu a 6 de outubro de 2023.');
     assert.equal(app.db.properties.length, 0, 'nada gravado');
   });
 
