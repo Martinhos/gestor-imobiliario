@@ -39,7 +39,7 @@ export const KIND_PERM = { tx: 'tx', rec: 'rec', visit: 'visit', contract: 'cont
 export const CARGOS_EXEMPLO = [
   { nome: 'Gestor de visitas',
     perms: ['visit.view', 'visit.add', 'tenant.view', 'tenant.add'],
-    sub: 'Marca visitas e cria fichas de quem quer arrendar.' },
+    sub: 'Marca visitas e adiciona as fichas de quem quer arrendar.' },
   { nome: 'Contabilista',
     perms: ['tx.view', 'tx.add', 'rec.view', 'rec.add', 'contract.view', 'loan.view',
       'file.view', 'file.add', 'report.view'],

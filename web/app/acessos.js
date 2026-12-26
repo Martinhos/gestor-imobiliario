@@ -40,7 +40,7 @@ const ROTULOS={
 };
 /* Os três cargos prontos do modal «Novo cargo» — iguais aos do servidor. */
 const CARGOS_EXEMPLO=[
-  {nome:'Gestor de visitas',perms:['visit.view','visit.add','tenant.view','tenant.add'],sub:'Marca visitas e cria fichas de quem quer arrendar.'},
+  {nome:'Gestor de visitas',perms:['visit.view','visit.add','tenant.view','tenant.add'],sub:'Marca visitas e adiciona as fichas de quem quer arrendar.'},
   {nome:'Contabilista',perms:['tx.view','tx.add','rec.view','rec.add','contract.view','loan.view','file.view','file.add','report.view'],sub:'Regista movimentos e vê contratos, hipotecas e avaliação. Não mexe nas fichas.'},
   {nome:'Ver tudo',perms:['tx.view','rec.view','visit.view','contract.view','tenant.view','loan.view','file.view','report.view'],sub:'Vê tudo sobre o imóvel, sem alterar nada.'}
 ];
