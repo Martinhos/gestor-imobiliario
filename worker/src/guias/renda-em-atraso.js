@@ -277,8 +277,8 @@ export const GUIA = {
           'Por notificação avulsa, um pedido ao tribunal para notificar o inquilino.',
           'Em mão, por um advogado, um solicitador ou um agente de execução mandatado por ti, com o inquilino a assinar ' +
             'o original.',
-          'Por carta registada com aviso de receção, assinada por ti, mas só se o contrato é escrito e tem um domicílio ' +
-            'convencionado para as comunicações.',
+          'Por carta registada com aviso de receção, assinada por ti, mas só se o contrato é escrito e fixa a ' +
+            'morada para onde vão as cartas, o «domicílio convencionado».',
         ] },
         { p: 'Como a carta da dívida, a comunicação vai para todos os inquilinos ({artigo 11.º, n.º 4, do NRAU|nrau11}), ' +
           'para cada um dos cônjuges se a casa é a casa de morada de família ({artigo 12.º, n.º 1|nrau12}), e é ' +
