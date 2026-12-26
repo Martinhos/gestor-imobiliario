@@ -207,7 +207,7 @@ describe('perguntar e inserir', () => {
     assert.ok(n > 20);
     app.perguntarPrestacoesEmFalta(p, {});
     assert.equal(perguntas.length, 1);
-    assert.ok(/Aquisição/.test(perguntas[0]) && /desce de/.test(perguntas[0]) && !/liquidado/.test(perguntas[0]), perguntas[0]);
+    assert.ok(/Aquisição/.test(perguntas[0]) && /desce de/.test(perguntas[0]) && !/fica paga/.test(perguntas[0]), perguntas[0]);
     assert.ok(perguntas[0].indexOf(app.euro2(lista[n - 1].bal)) > -1, 'diz para quanto desce: ' + perguntas[0]);
     assert.equal(inseridas().length, n);
     perto(l().outstanding, lista[n - 1].bal, 0.005);
@@ -312,7 +312,7 @@ describe('perguntar e inserir', () => {
     l().years = 2; l().start = (ANO - 3) + '-01-15';
     app.perguntarPrestacoesEmFalta(p, {});
     assert.equal(perguntas.length, 1);
-    assert.ok(/liquidado/.test(perguntas[0]), perguntas[0]);
+    assert.ok(/fica paga/.test(perguntas[0]), perguntas[0]);
     assert.equal(inseridas().length, 24);
     perto(l().outstanding, 0, 0.005);
     assert.equal(app.loanRecOf(l()), undefined, 'sem dívida não há recorrência');

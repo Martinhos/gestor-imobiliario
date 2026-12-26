@@ -23,7 +23,7 @@ const IMPLICA={'tx.add':['tx.view'],'rec.add':['rec.view'],'visit.add':['visit.v
 /* Rótulo, hint e grupo de cada permissão, para o modal do cargo e para as frases de recusa. */
 const ROTULOS={
   'tx.view':{rotulo:'Ver movimentos',hint:'Movimentos, os indicadores de receita, despesas, prestações e cashflow, e o donut destes imóveis.',grupo:'Movimentos'},
-  'tx.add':{rotulo:'Adicionar movimentos',hint:'Registar renda, despesa, pagamento de crédito e amortização.',grupo:'Movimentos'},
+  'tx.add':{rotulo:'Adicionar movimentos',hint:'Registar renda, despesa, pagamento da hipoteca e amortização.',grupo:'Movimentos'},
   'rec.view':{rotulo:'Ver planeados',hint:'Planeados, o cartão «por confirmar», o calendário e as despesas fixas do imóvel (IMI, condomínio e seguro).',grupo:'Planeados'},
   'rec.add':{rotulo:'Adicionar e confirmar planeados',hint:'Confirmar, silenciar e criar planeados.',grupo:'Planeados'},
   'visit.view':{rotulo:'Ver visitas',hint:'Visitas e o calendário.',grupo:'Visitas'},
@@ -146,7 +146,7 @@ function motivoRecusa(pid,perm,x,acao){
    Devolve: a frase da recusa (texto), ou '' quando posso registar pagamentos de crédito. */
 function motivoCredito(pid){
   if(!pode(pid,'tx.add'))return fraseSemPerm('tx.add');
-  return pode(pid,'house.edit')?'':'Registar pagamentos de crédito precisa de poder editar a ficha do imóvel — pede ao dono.';
+  return pode(pid,'house.edit')?'':'Para registar pagamentos da hipoteca, precisas de poder editar a ficha do imóvel. Pede ao dono.';
 }
 // A frase «Não tens permissão para <rótulo> neste imóvel — pede ao dono.».
 // Recebe: perm — a chave da permissão em falta.

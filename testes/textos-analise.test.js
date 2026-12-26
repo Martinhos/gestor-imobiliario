@@ -229,7 +229,7 @@ describe('KAN-405: a Avaliação diz em português o que cada número é', () =>
     const t = lido(app.vReports());
     for (const r of ['Capital próprio', 'Rentabilidade bruta', 'Rentabilidade líquida', 'Dívida face ao valor', 'Resultado (sem o crédito)', 'Resultado anual (sem o crédito)']) assert.ok(t.includes(r), r);
     assert.match(t, /Resultado anual de 9\s600 € a dividir pelos 5,0% de rentabilidade que queres ter\./);
-    assert.match(t, /Resultado: as rendas menos as despesas, sem as prestações do crédito\. Rentabilidade bruta: as rendas de um ano ÷ o valor\. Rentabilidade líquida: o resultado ÷ o valor\./);
+    assert.match(t, /Resultado: as rendas menos as despesas, sem as prestações da hipoteca\. Rentabilidade bruta: as rendas de um ano ÷ o valor\. Rentabilidade líquida: o resultado ÷ o valor\./);
     assert.doesNotMatch(t, SIGLAS);
     app.repProp = 'casa';
     assert.doesNotMatch(lido(app.vReports()), SIGLAS, 'nem na ficha de um imóvel');

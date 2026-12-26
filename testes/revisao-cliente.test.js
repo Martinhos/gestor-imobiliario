@@ -123,7 +123,7 @@ describe('regressão: o toque longo de cada prefixo abre com o serviço dono lig
     semear(app);
     const vistas = folhas(app);
     app.lpMenu('prop:p1');
-    igual(vistas[0].labels, ['Editar imóvel', 'Novo contrato', 'Registar despesa', 'Pagamento de crédito', 'Amortização', 'Apagar imóvel']);
+    igual(vistas[0].labels, ['Editar imóvel', 'Novo contrato', 'Registar despesa', 'Pagamento da hipoteca', 'Amortização', 'Apagar imóvel']);
     assert.equal(vistas[0].titulo, 'T2 Lisboa');
     // os vizinhos desligados levam as suas opções e as dos imóveis ficam
     app.definirServicosDesligados(['contracts', 'transactions']);

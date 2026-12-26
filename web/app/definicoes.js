@@ -1886,7 +1886,7 @@ function fcModal(id){
    repintar o formulário.
    Devolve: o HTML (texto) do corpo do modal, gerado a partir de fcForm. */
 function fcCorpo(){
-  const kinds=[{v:'',label:'Todos os tipos'},{v:'income',label:'Receitas'},{v:'expense',label:'Despesas'},{v:'loan',label:'Pagamentos de crédito'},{v:'debt',label:'Dívidas'}];
+  const kinds=[{v:'',label:'Todos os tipos'},{v:'income',label:'Receitas'},{v:'expense',label:'Despesas'},{v:'loan',label:'Pagamentos da hipoteca'},{v:'debt',label:'Dívidas'}];
   const props=[{v:'',label:'Todos os imóveis'}].concat(db.properties.map(p=>({v:p.id,label:p.name})));
   const tree=allCats(fcForm.kind==='debt'?'expense':fcForm.kind);
   const catOpts=[{v:'',label:'Todas as categorias'}].concat(Object.keys(tree).map(c=>({v:c,label:c})));

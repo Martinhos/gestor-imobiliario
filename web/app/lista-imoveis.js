@@ -237,7 +237,7 @@ function propsDepois(){db.properties.forEach(p=>paintThumbs(p.photos,view()))}
    o aviso «só podes ver este registo». Aqui só entra o que é dos imóveis
    (editar, partilhar com outra conta, apagar); o resto vem dos outros serviços, quando estão ligados, por
    lpExtras (servicos.js:lpExtrasDe): «Novo contrato» dos Contratos, a despesa
-   dos Movimentos, «Pagamento de crédito» e «Amortização» dos Créditos
+   dos Movimentos, «Pagamento da hipoteca» e «Amortização» dos Créditos
    (creditos.js:lpExtrasCreditosImovel). Num imóvel onde colaboro entram
    também as ações do cargo (acessos.js:acoesNoImovel) que ainda lá não estão —
    as mesmas dos botões da ficha.

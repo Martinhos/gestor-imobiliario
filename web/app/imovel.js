@@ -665,7 +665,7 @@ function imvNotaDeColaborador(p,c){
 /* As ações rápidas da ficha, em chips, só as que o cargo e os serviços
    ligados deixam: à frente e aceso, «Movimentos · N» (os do imóvel); ao
    dono, «Novo contrato» (num imóvel de arrendamento que não foi vendido), «Registar despesa» e
-   «Pagamento de crédito» (com hipoteca viva e podendo abater capital —
+   «Pagamento da hipoteca» (com hipoteca viva e podendo abater capital —
    acessos.js:motivoCredito); a quem colabora, as do cargo
    (acessos.js:acoesNoImovel). Um
    chip que muda de ecrã fecha antes a ficha, senão ela ficava por cima.
@@ -677,7 +677,7 @@ function imvAcoesRapidas(p,c){
     if(servicoLigado('contracts')&&p.use==='investimento'&&!imovelVendido(p)&&pode(id,'contract.add'))a.push({rotulo:'Novo contrato',icon:'plus',toca:'camada',act:`ctModal(null,'${q}')`});
     if(servicoLigado('transactions')&&pode(id,'tx.add'))a.push({rotulo:'Registar despesa',icon:'dn',toca:'camada',act:`despesaNoImovel('${q}')`});
     if(servicoLigado('credits')&&servicoLigado('transactions')&&liveLoans(p).length&&!motivoCredito(id))
-      a.push({rotulo:'Pagamento de crédito',icon:'bank',toca:'camada',act:`pagamentoNoImovel('${q}')`});
+      a.push({rotulo:'Pagamento da hipoteca',icon:'bank',toca:'camada',act:`pagamentoNoImovel('${q}')`});
   }else acoesNoImovel(id).filter(x=>x.perm!=='house.edit').forEach(x=>a.push({rotulo:x.rotulo,icon:x.icon,toca:x.toca,act:x.act}));
   /* o «Movimentos · N» vai à frente e aceso: é o que mais se procura na
      ficha, e no fim da fila, que rola de lado, ficava fora de vista */
@@ -988,7 +988,7 @@ function despesaNoImovel(pid){
   if(!pode(pid,'tx.add'))return toast(fraseSemPerm('tx.add'));
   chamarServico('transactions','txModal',{kind:'expense',propId:pid});
 }
-/* «Pagamento de crédito» da ficha: o formulário do pagamento já com o imóvel
+/* «Pagamento da hipoteca» da ficha: o formulário do pagamento já com o imóvel
    e, havendo uma só hipoteca viva, com ela. Abate capital, e por isso pede
    também «Editar a ficha» (acessos.js:motivoCredito).
    Recebe: pid — o id do imóvel.
@@ -1753,7 +1753,7 @@ function propBody(){
         <div class="stat u-pt-0 u-b-0"><span>Total das prestações</span><b class="u-fs-16px">${euro2(payOf(p))}/mês</b></div>
         <div class="hint">${euro(debtOf(p))} em dívida no total.</div></div>`:''}
       <button type="button" class="btn imv-mais" data-toca="rascunho" data-click="addLoan()">${ic('plus',18)} ${ls.length?'Adicionar outra hipoteca':'Adicionar hipoteca'}</button>
-      <div class="hint">${ls.length?'Um imóvel pode ter várias hipotecas em simultâneo. Todas contam para a dívida e para o LTV.':'Crédito à aquisição ou outro. Simulamos a prestação enquanto escreves; se o crédito vem de trás, propomos registar as prestações em falta.'}</div>
+      <div class="hint">${ls.length?'Um imóvel pode ter várias hipotecas em simultâneo. Todas contam para a dívida e para o LTV.':'Crédito à aquisição ou outro. Simulamos a prestação enquanto escreves; se a hipoteca vem de trás, propomos registar as prestações em falta.'}</div>
     </div>`}
     ${fixasSect()}
     ${fold('photos','Fotos',fileBlock('',p.photos||[],'p_photoin','propAddPhotos','delPropPhoto',{photos:true,move:1,semAdicionar:!pode(p.id,'file.add'),hint:'A primeira foto é a capa do imóvel. Arrasta pelo puxador para reordenar.'}),{icon:'photo',open:!!(p.photos||[]).length,summary:(p.photos||[]).length?p.photos.length+' foto'+(p.photos.length===1?'':'s'):'a primeira é a capa'})}
@@ -1898,7 +1898,7 @@ function loanSect(l,i,sozinha){
       <label${fineMarca(l,'outstanding')}>Capital em dívida (€) <span class="req">*</span><input id="l_out_${lid}" type="text" inputmode="decimal" value="${imvEurosNoCampo(capitalDoInicio(l,db.transactions))}" placeholder="Ex: 150000" data-input="liveLoan('${lq}')" autocomplete="off"></label>
       <label${fineMarca(l,'prazoMeses')}>Prazo (anos)<input id="l_years_${lid}" type="text" inputmode="numeric" value="${esc(l.years||'')}" placeholder="Opcional" data-input="liveLoan('${lq}')" autocomplete="off"></label>
       <label>Início<input id="l_start_${lid}" type="date" value="${esc(l.start||'')}"${minDaCompra(pForm,l.start)}></label></div>
-    <div class="hint u-mt-n4px">À data de início: as prestações registadas abatem-no, e a caixa abaixo diz o que falta hoje. Se o crédito já vem de trás, ao guardar a app propõe registar as prestações desde então — e o capital desce com elas. Prazo em branco: 30 anos.</div>
+    <div class="hint u-mt-n4px">À data de início: as prestações registadas abatem-no, e a caixa abaixo diz o que falta hoje. Se a hipoteca já vem de trás, ao guardar a app propõe registar as prestações desde então — e o capital desce com elas. Prazo em branco: 30 anos.</div>
     <div${fineMarca(l,'type')}><div class="flabel">Tipo de taxa</div>
       <div class="seg c3">${[['fixa','lock','Fixa','não muda'],['mista','split','Mista','fixa e depois variável'],['variavel','wave','Variável','Euribor + spread']]
         .map(([k,ico,lb,sb])=>`<button type="button" class="opt ${l.type===k?'on':''}" data-toca="rascunho" data-click="setLType('${lq}','${k}')"><span class="ic">${ic(ico,18)}</span><b>${lb}</b><small>${sb}</small></button>`).join('')}</div></div>
@@ -2457,7 +2457,7 @@ function loanBox(l){
   if(!l)return '';
   const capital=capitalDoInicio(l,db.transactions);
   if(!(capital>0)||!l.years)return `<div class="hint">Falta o capital em dívida e o prazo.</div>`;
-  if(!(Number(l.outstanding)>0))return `<div class="hint">Crédito liquidado: as prestações registadas já pagaram o capital todo.</div>`;
+  if(!(Number(l.outstanding)>0))return `<div class="hint">Hipoteca paga: as prestações registadas já pagaram o capital todo.</div>`;
   const c=loanCalc(l),a=amort(l);
   let extra='';
   /* as linhas do plano começam na próxima por pagar: a taxa muda em rows[mês − registadas], e o
