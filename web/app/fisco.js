@@ -552,6 +552,16 @@ function fiscoRotuloDoAviso(abrir){
   if(/go\('settings'\)/.test(a))return 'Abrir definições';
   return 'Abrir';
 }
+/* Quantos avisos de «A tratar» são para tratar (vermelhos e âmbar) e quantos só
+   dizem (cinzentos), por palavras: o selo do cartão conta os primeiros, e um
+   total só fazia parecer que faltavam pontos. O cartão passa os que mostra
+   (sem os do «Já vi»), e o PDF todos (fisco-pdf.js:fiscoPdfDocumento).
+   Recebe: avisos — os avisos (array, com um ou mais); ano — o ano.
+   Devolve: o texto, ex.: «Em 2026: 12 por tratar · 3 para saber». */
+function fiscoContaAvisos(avisos,ano){
+  const saber=avisos.filter(a=>a.nivel==='info').length,tratar=avisos.length-saber;
+  return 'Em '+ano+': '+[tratar?tratar+' por tratar':'',saber?saber+' para saber':''].filter(Boolean).join(' · ');
+}
 /* O cartão «A tratar antes de entregar» (a prancheta): os avisos do resumo,
    numerados, com o selo do nível (vermelho o que falta à AT, âmbar o que
    convém tratar, cinzento o que só se diz) e o botão que abre o sítio onde se
@@ -601,7 +611,7 @@ function fiscoObrigacoesCard(r,temPrazos){
   const mostrar=vistos.length?`<div class="fis-vistos"><span class="small">${vistos.length===1?'1 aviso visto':vistos.length+' avisos vistos'}</span><button type="button" class="btn sm" data-toca="dados" data-click="fiscoAvMostrarVistos(${Number(r.ano)})">Mostrar</button></div>`:'';
   /* o selo da contagem cola-se ao título (a prancheta), em vez de fugir para o canto */
   return fisCartao('A tratar antes de entregar'+(nTratar?` <span class="badge amber">${nTratar}</span>`:''),
-    lista.length?fiscoN(lista.length,'ponto','pontos')+' de '+r.ano:'Nada encontrado em falta em '+r.ano,
+    lista.length?fiscoContaAvisos(lista,r.ano):'Nada encontrado em falta em '+r.ano,
     corpo+mostrar+`<p class="hint">A app resume, não declara: o que falta fica escrito aqui e ao pé de cada linha dos quadros.${temPrazos?' Os prazos com data estão nos Prazos das Finanças (AT), depois dos quadros.':''}</p>`,
     'fis-tratar');
 }

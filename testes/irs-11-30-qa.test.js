@@ -212,7 +212,7 @@ describe('KAN-184 — «Já vi» nos avisos cinzentos', () => {
     const h = cartao([cinzento, ambar]);
     assert.doesNotMatch(h, /Um aviso que só diz/);
     assert.match(h, /fis-num">1<\/span><p>Um aviso a tratar/);
-    assert.match(h, /1 ponto de 2026/);
+    assert.match(h, /Em 2026: 1 por tratar/);
     assert.match(h, /1 aviso visto<\/span><button[^>]*data-click="fiscoAvMostrarVistos\(2026\)">Mostrar</);
     correr('fiscoAvMostrarVistos(2026)');
     assert.match(cartao([cinzento, ambar]), /Um aviso que só diz/);

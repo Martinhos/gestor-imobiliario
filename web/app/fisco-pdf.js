@@ -820,7 +820,7 @@ function fiscoPdfDocumento(r,nomeTit,hoje){
   }
 
   if(r.avisos.length){
-    fiscoPdfTitulo(pdf,'A tratar antes de entregar',fiscoN(r.avisos.length,'ponto','pontos')+' de '+r.ano);
+    fiscoPdfTitulo(pdf,'A tratar antes de entregar',fiscoContaAvisos(r.avisos,r.ano));
     r.avisos.forEach((x,i)=>pdf.text(fiscoPdfTxt(x.texto),{size:9.5,marca:(i+1)+'.',recuo:16,after:3,cor:x.nivel==='info'?C.secundario:C.tinta}));
   }
 

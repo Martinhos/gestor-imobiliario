@@ -170,7 +170,7 @@ describe('D12: sem avisos, não se diz que não falta nada', () => {
 
   test('com avisos, a contagem e a lista, sem a frase do vazio', () => {
     const h = app.fiscoObrigacoesCard({ ano: ANO, avisos: [{ texto: 'Falta X.', nivel: 'falta' }] });
-    assert.match(h, /1 ponto de 2025/);
+    assert.match(h, /Em 2025: 1 por tratar/);
     assert.doesNotMatch(h, /Não encontrámos/);
   });
 });
