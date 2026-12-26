@@ -158,7 +158,7 @@ function projDespesasTxt(base){
    Recebe: nada.
    Devolve: o HTML do corpo do cartão. */
 function livreDeDividas(){
-  return `<div class="livre"><span class="livre-selo">${ic('check',24)}</span><b>Boa! Não tens dívidas registadas.</b>
+  return `<div class="livre"><span class="livre-selo">${ic('check',24)}</span><b>Não tens dívidas registadas.</b>
     <span>Nenhum crédito em uso nos imóveis desta vista: não há prestações a abater às rendas.</span></div>`;
 }
 /* Um cartão da Análise nas Projeções: o título na letra dos títulos e o
