@@ -815,9 +815,11 @@ lpMenu = function (v) {
 // Recebe: list — array de planos recorrentes por confirmar (cada um com id, name, next, tx…).
 // Devolve: o HTML (string) do bloco.
 function pendBlock(list) {
+  // um por período, como o sino e os Planeados: três meses por pagar do mesmo contrato são três (KAN-389)
+  var n = recNPorConfirmar(list);
   return '<div class="cw-pend">' +
     '<p class="small cw-pend-tit">' +
-    list.length + ' movimento' + (list.length === 1 ? '' : 's') + ' por confirmar</p>' +
+    n + ' movimento' + (n === 1 ? '' : 's') + ' por confirmar</p>' +
     list.map(pendLinha).join('') + '</div>';
 }
 

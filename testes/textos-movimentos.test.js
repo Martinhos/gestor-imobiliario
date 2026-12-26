@@ -259,6 +259,18 @@ describe('KAN-387: o passo dos movimentos leva aonde está a renda por confirmar
   });
 });
 
+describe('KAN-389: por baixo do contrato contam-se os meses, e não o planeado', () => {
+  test('três meses por pagar da mesma renda são três', () => {
+    monta(app);
+    contrato(app);
+    const r = app.normRec({ id: 'R9', name: 'Renda', next: '2026-08-08', every: 'month', tx: { kind: 'income', amount: 800, propertyId: 'P1', category: 'Rendas' } });
+    app.db.recurring.push(r);
+    const n = app.recNPorConfirmar([r]);
+    assert.ok(n >= 2, 'há mais do que um mês por pagar: ' + n);
+    assert.match(app.pendBlock([r]), new RegExp('>' + n + ' movimentos por confirmar<'));
+  });
+});
+
 describe('KAN-386: o perfil fica feito com o nome, e o NIF está à vista', () => {
   test('com o nome e sem NIF, o passo está feito e diz o que falta', () => {
     monta(app);
