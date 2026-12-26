@@ -491,7 +491,7 @@ describe('KAN-286: a janela de partilhar um grupo diz onde se cria um grupo part
     const { janelas } = entrar();
     app.explicarGrupoVazio({ id: 'G1', name: 'Lisboa' });
     const t = ler(janelas[0].b);
-    assert.match(t, /Para começar um grupo partilhado do zero, toca em «Novo grupo partilhado», em Casas → Grupos\.$/);
+    assert.match(t, /Para começar um grupo partilhado do zero, toca no \+, em «Grupo» e em «Partilhado»\.$/);
     assert.doesNotMatch(t, /imóveis dos Grupos|passam a comproprietários/);
   });
 });
