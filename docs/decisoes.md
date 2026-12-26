@@ -275,6 +275,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-25 · A foto de perfil só se mostra com partilha aceite (KAN-565)
 - 2026-12-25 · O Confirmar da ficha de um planeado confirma logo (KAN-557)
 - 2026-12-25 · A versão nova dos Termos avisa-se também por email (KAN-364)
+- 2026-12-26 · A ligação do /test só vale cifrada (KAN-540)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7358,3 +7359,9 @@ prod». A promessa volta, e o cron manda-o (avisos-termos.js:avisarTermos).
   Resend guarda 24 horas, e a pessoa recebe um só.
 - A lista do que muda (web/legal.js, MUDA) compara-se com o que está em produção:
   é essa a versão que quem lê o email aceitou.
+
+## 2026-12-26 · A ligação do /test só vale cifrada (KAN-540)
+A produção passou a emitir o código cifrado no promove de 2026-12-26 (KAN-376), e
+as ligações antigas duravam dez minutos. O ramo que ainda aceitava o formato
+assinado saiu do teste.js:lerLigacao, com a chave HMAC que só ele usava: uma
+ligação sem o código é inválida (400), mesmo com uma assinatura boa.

@@ -1,11 +1,11 @@
 // A ligação do /test é um código cifrado só (KAN-376, reaberto a 2026-12-15:
 // «Quero-a curta, sem o meu nome»): /t/entrar?c=<código>, com a validade,
 // as bandeiras, o id, o email e o nome do dev cifrados e autenticados
-// (AES-GCM). Quem a vê não lê nada de quem a pediu; é mais curta do que a
-// assinada; abre uma vez; um byte mexido, outra chave ou uma escrita não
-// canónica do mesmo código não entram; o que vai dentro chega ao KV como
-// antes. O formato assinado que a produção ainda emite continua a valer até
-// ao promove.
+// (AES-GCM). Quem a vê não lê nada de quem a pediu; é curta; abre uma
+// vez; um byte mexido, outra chave ou uma escrita não canónica do mesmo
+// código não entram; o que vai dentro chega ao KV como
+// antes. É a única forma: uma ligação com os campos à vista e uma assinatura
+// é inválida (KAN-540).
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +15,7 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 import { rotaTeste, ligacaoTeste, decifrarLigacao } from '../worker/src/teste.js';
 import { ambiente } from './lib/api.js';
-import { mexerNoCodigo, ligacaoExpirada, ligacaoAssinada } from './lib/ligacao-teste.js';
+import { mexerNoCodigo, ligacaoExpirada } from './lib/ligacao-teste.js';
 
 const CHAVE = 'chave-das-ligacoes';
 const ORIGEM = 'https://dev.rendorium.com';
@@ -52,11 +52,9 @@ describe('a ligação não mostra nada de quem a pediu', () => {
       'e vai tudo dentro do código');
   });
 
-  test('é mais curta do que a assinada com os mesmos campos', async () => {
+  test('é curta', async () => {
     const env = dev();
     const cifrada = await ligacaoTeste(env, ORIGEM, false, false, ID, false, '', NOME);
-    const assinada = await ligacaoAssinada(env, ORIGEM, { quem: ID, nome: NOME, acaso: 'b6ada454d7b784b8' });
-    assert.ok(cifrada.length < assinada.length, cifrada.length + ' < ' + assinada.length);
     assert.ok(cifrada.length < 160, 'a do Martinho tem ' + cifrada.length + ' caracteres');
   });
 
@@ -137,17 +135,5 @@ describe('o que vai dentro do código chega como antes', () => {
     assert.equal(await env.SESSIONS.get('teste:email:' + ID), 'martinho@exemplo.pt');
     assert.equal(await env.SESSIONS.get('teste:nome:' + ID), NOME);
     assert.equal((await env.DB.prepare('SELECT test_owner FROM users').first()).test_owner, ID);
-  });
-});
-
-describe('o formato assinado da produção vale até ao promove', () => {
-  test('a ligação assinada sem acaso (a que a produção emite hoje) entra uma vez; com acaso também', async () => {
-    const env = dev();
-    for (const acaso of ['', 'b6ada454d7b784b8']) {
-      const lig = await ligacaoAssinada(env, ORIGEM, { quem: ID, nome: NOME, acaso });
-      assert.equal((await abrir(env, lig)).status, 302, 'acaso «' + acaso + '»');
-      assert.equal((await abrir(env, lig)).status, 410, 'e só uma vez');
-    }
-    assert.equal(await env.SESSIONS.get('teste:nome:' + ID), NOME);
   });
 });
