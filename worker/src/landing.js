@@ -333,7 +333,7 @@ const CAPACIDADES = [
    telemóvel com a maquete. O tom é o do mosaico por trás do telemóvel. */
 const ECRAS = [
   { id: 'imoveis', chapeu: 'Imóveis', tom: 't0', titulo: 'Todos os imóveis num relance',
-    texto: 'Arrendado, por quartos ou vago: a renda, a yield e a dívida de cada imóvel, e quais têm rendas em atraso. A gestão de imóveis arrendados sem folhas de Excel.',
+    texto: 'Arrendado, por quartos ou vago: a renda, a yield e a dívida de cada imóvel, e quais têm rendas em atraso. Fazes a gestão de imóveis arrendados sem folhas de Excel, porque a app soma por ti.',
     pontos: ['Arrendamento do imóvel inteiro ou por quartos.', 'O IMI, o condomínio e o seguro da ficha tornam-se despesas planeadas.', 'O crédito à habitação ligado ao imóvel que o paga.'],
     rotulo: 'O ecrã dos Imóveis num telemóvel: quatro imóveis no Porto, com o estado, a renda, a yield e a dívida de cada um; o T3 Bonfim tem uma renda em atraso e o T1 Cedofeita está vago.',
     ecra: ecraImoveis },

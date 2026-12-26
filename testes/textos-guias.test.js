@@ -211,3 +211,10 @@ describe('KAN-277: a montra diz o que acontece a um pagamento que não chega', (
     assert.doesNotMatch(t, /passa a em atraso/);
   });
 });
+
+describe('KAN-276: a secção dos Imóveis da montra acaba numa frase com verbo', () => {
+  test('mantém «gestão de imóveis arrendados», que é como se procura', async () => {
+    const t = visivel(await paginaLanding({ raiz: true }).text());
+    assert.match(t, /e quais têm rendas em atraso\. Fazes a gestão de imóveis arrendados sem folhas de Excel, porque a app soma por ti\./);
+  });
+});
