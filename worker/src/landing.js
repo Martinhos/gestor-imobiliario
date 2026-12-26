@@ -343,7 +343,7 @@ const ECRAS = [
     rotulo: 'O ecrã dos Contratos num telemóvel: os contratos agrupados por imóvel com a renda do mês, um contrato que termina daqui a poucas semanas e uma renda em atraso pronta a confirmar.',
     ecra: ecraContratos },
   { id: 'planeados', chapeu: 'Planeados', tom: 't1', titulo: 'Nenhum pagamento passa despercebido',
-    texto: 'Cada renda, prestação, IMI, condomínio e seguro chega na data e fica por confirmar. Se um pagamento não chega, passa a em atraso e aparece primeiro: o controlo de rendas faz-se sozinho.',
+    texto: 'Cada renda, prestação, IMI, condomínio e seguro chega na data e fica por confirmar. Se um pagamento não chega, fica marcado em atraso e aparece primeiro: o controlo de rendas faz-se sozinho.',
     pontos: ['Confirmas num toque, e o seguinte fica agendado.', 'As rendas em atraso à vista, a vermelho, até as resolveres.', 'O sino junta tudo o que pede a tua atenção.'],
     rotulo: 'O ecrã dos Planeados num telemóvel: três rendas por confirmar, uma delas em atraso, cada uma com o botão Confirmar, e a seguir a prestação do crédito, o condomínio e o IMI que vêm aí.',
     ecra: ecraPlaneados },

@@ -203,3 +203,11 @@ describe('KAN-278: a marca é «o Rendorium» em todas as páginas públicas', (
     assert.equal(entrarSemDesafio().botao, 'Abrir o Rendorium no browser');
   });
 });
+
+describe('KAN-277: a montra diz o que acontece a um pagamento que não chega', () => {
+  test('fica marcado em atraso e aparece primeiro', async () => {
+    const t = visivel(await paginaLanding({ raiz: true }).text());
+    assert.match(t, /Se um pagamento não chega, fica marcado em atraso e aparece primeiro: o controlo de rendas faz-se sozinho\./);
+    assert.doesNotMatch(t, /passa a em atraso/);
+  });
+});
