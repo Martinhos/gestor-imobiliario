@@ -645,7 +645,7 @@ function rodapeDeGrupoPorPartilhar(id) {
 function explicarGrupoVazio(g) {
   openModal('Este grupo ainda não tem imóveis',
     '<div class="form"><div class="hint u-fs-14px">O grupo <b>«' + esc(g.name || 'Sem nome') + '»</b> está vazio. Um grupo partilhado leva os imóveis teus que lá estão: junta-lhe pelo menos um em «Editar o grupo» e volta a tocar em «Partilhar».</div>' +
-    '<div class="hint">Para começar um grupo partilhado do zero, há «Novo grupo partilhado», nos imóveis dos Grupos.</div></div>',
+    '<div class="hint">Para começar um grupo partilhado do zero, toca em «Novo grupo partilhado», em Casas → Grupos.</div></div>',
     rodapeDeGrupoPorPartilhar(g.id));
 }
 
