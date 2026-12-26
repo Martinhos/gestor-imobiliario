@@ -338,10 +338,10 @@ describe('N081 · a retenção na fonte chega ao planeado', () => {
     app.syncAllContractRecs();
     assert.equal(app.recPropoeRetencaoDoInquilino('t1'), true);
     assert.equal(janelas.at(-1).t, 'O inquilino retém IRS: e a renda planeada?');
-    assert.match(janelas.at(-1).b, /Reter 25 %/);
+    assert.match(janelas.at(-1).b, /Reter 25%/);
     let anular = null;
     app.comDesfazer = (m, f) => { anular = f; };
-    escolher(app, janelas, /^Reter 25 %$/);
+    escolher(app, janelas, /^Reter 25%$/);
     igual({ amount: app.ctRecOf(c).tx.amount, retencao: app.ctRecOf(c).tx.retencao }, { amount: 750, retencao: 250 });
     anular();
     igual({ amount: app.ctRecOf(c).tx.amount, retencao: app.ctRecOf(c).tx.retencao }, { amount: 1000, retencao: 0 });

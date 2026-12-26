@@ -10,6 +10,8 @@ import { ambiente, conta, casa, pedir, resp } from './lib/api.js';
 import { cartaPedidoRecebido, cartaRespostaPedido } from '../worker/src/lib/correio.js';
 import { paginaGuia } from '../worker/src/guia-vista.js';
 import { GUIAS, guiaPorSlug } from '../worker/src/guias/indice.js';
+import { paginaLanding } from '../worker/src/landing.js';
+import '../web/legal.js';
 
 const app = carregarTudo();
 afterEach(() => repor(app));
@@ -212,6 +214,23 @@ describe('KAN-294: o caminho inteiro, com «→»', () => {
     for (const c of [cartaPedidoRecebido({}, ID, 'Ajuda'), cartaRespostaPedido({}, 'Ajuda', 'Já está.', ID)]) {
       assert.match(c.texto, /na app, em Definições → Ajuda e sugestões\./);
       assert.doesNotMatch(c.html, /›/);
+    }
+  });
+});
+
+describe('KAN-308: o % escreve-se de uma só maneira', () => {
+  test('cada guia usa um só espaço antes do %, do princípio ao fim da página', async () => {
+    for (const g of GUIAS) {
+      const h = (await (await paginaGuia({ guia: g, guias: GUIAS })).text()).replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, '');
+      const formas = new Set([...h.replace(/<[^>]+>/g, '').matchAll(/\d(\s*)%/g)].map((m) => m[1]));
+      assert.ok(formas.size < 2, g.slug + ': ' + JSON.stringify([...formas]));
+    }
+  });
+
+  test('a página inicial e os documentos legais não misturam as duas', () => {
+    for (const h of [paginaLanding({}), globalThis.LEGAL.termos, globalThis.LEGAL.privacidade]) {
+      const limpo = String(h).replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<[^>]+>/g, '');
+      assert.ok(new Set([...limpo.matchAll(/\d(\s*)%/g)].map((m) => m[1])).size < 2);
     }
   });
 });
