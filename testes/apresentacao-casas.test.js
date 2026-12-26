@@ -162,7 +162,7 @@ describe('os textos', () => {
     }
     assert.match(imagens('properties')[1].texto, /<b>⋮<\/b>/);
     assert.match(imagens('contracts')[2].texto, /<b>⋮<\/b>/);
-    assert.match(imagens('owners')[2].texto, /<b>Remover ligação<\/b>/);
+    assert.match(imagens('owners')[2].texto, /<b>Remover das contas ligadas<\/b>/);
   });
 });
 
@@ -234,7 +234,7 @@ describe('quem vê e onde', () => {
     assert.doesNotMatch(imagens('groups')[0].html, /Partilhado · teu/, 'a lista sem o grupo partilhado');
     igual(titulos('owners'), ['As contas com quem partilhas', 'A ficha de cada conta']);
     assert.doesNotMatch(imagens('owners')[1].html, /Editar casas partilhadas/);
-    assert.doesNotMatch(imagens('owners')[1].texto, /Remover ligação/);
+    assert.doesNotMatch(imagens('owners')[1].texto, /Remover das contas ligadas/);
     app.definirServicosDesligados(['transactions']);
     assert.ok(!titulos('groups').includes('Dica: um grupo no filtro'), 'sem os Movimentos não há o filtro deles');
     assert.doesNotMatch(imagens('contracts')[3].texto, /fica planeada/, 'sem os Planeados (que pedem os Movimentos) a renda não fica planeada');

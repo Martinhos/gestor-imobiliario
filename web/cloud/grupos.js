@@ -887,7 +887,7 @@ function cartaoDoGrupoPartilhado(g) {
   if (dono) {
     var l = g._ligacao, ativa = !!(l && l.ativo), usos = Number(l && l.uses) || 0, expira = ativa ? diaEMes(l.expiresAt) : '';
     ligacao = '<div class="grp-parte grp-ligacao"><div><p class="lbl">Ligação de convite</p>' +
-      '<p class="small">' + (ativa ? (expira ? 'expira a ' + expira + ' · ' : '') + (usos ? 'usada ' + usos + (usos === 1 ? ' vez' : ' vezes') : 'ainda por usar') : 'Sem ligação ativa — cria uma para convidares') + '</p></div>' +
+      '<p class="small">' + (ativa ? (expira ? 'expira a ' + expira + ' · ' : '') + (usos ? 'usada ' + usos + (usos === 1 ? ' vez' : ' vezes') : 'ainda por usar') : 'Por criar. Cria uma para convidares.') + '</p></div>' +
       '<div class="grp-acoes" data-sel-inerte>' + (ativa
         ? '<button type="button" class="btn sm" data-toca="nada" data-click="' + sem + 'CW.grupoLigacaoCopiar(\'' + gid + '\')">Copiar</button>' +
           '<button type="button" class="btn sm" data-toca="dados" data-click="' + sem + 'CW.grupoLigacaoRodar(\'' + gid + '\')">Alterar</button>' +

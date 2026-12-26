@@ -293,7 +293,7 @@ function notifTransfVer(lote){
     `${quem} fica com a quota que tem, tu ficas com a tua, e nada muda nas quotas, nos grupos nem nos outros comproprietários.`];
   if(colabs.length)frases.push(colabs.length===1?`O colaborador de ${quem} ${onde}, ${n}, continua com o mesmo cargo e passa a ser gerido por ${porQuem}.`
     :`Os colaboradores de ${quem} ${onde}, ${n}, continuam com o mesmo cargo e passam a ser geridos por ${porQuem}.`);
-  if(responder&&notifTransfLigoAoAceitar(t))frases.push(`Ainda não tens ligação a ${para}: a ligação fica feita quando aceitares.`);
+  if(responder&&notifTransfLigoAoAceitar(t))frases.push(`A tua conta e a de ${para} ainda não estão ligadas: ficam ligadas quando aceitares.`);
   let prog='';
   if(varios){
     frases.push(um?'Todos os comproprietários têm de aceitar; se alguém recusar, o pedido cai.'
