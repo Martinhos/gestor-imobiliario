@@ -51,7 +51,7 @@ async function ligacoes(env, id) {
   return (await env.DB.prepare('SELECT COUNT(*) AS n FROM password_resets WHERE user_id = ?').bind(id).first()).n;
 }
 
-const SEMPRE = { ok: true, msg: 'Se esse email tiver conta, enviámos uma ligação para repor a palavra-passe.' };
+const SEMPRE = { ok: true, msg: 'Se esse email tiver conta, recebes lá uma ligação para repor a palavra-passe.' };
 
 describe('o travão do repor por conta', () => {
   test('30 pedidos de 30 IPs para o mesmo email: saem 3 emails, e todas as respostas são iguais', async () => {

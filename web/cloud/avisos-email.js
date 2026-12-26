@@ -38,11 +38,11 @@ var aveDestinos = ['avisos', 'planeados'];
 var aveTextos = {
   rotulo: 'Avisos por email',
   ligado: 'Ligado: um email no dia em que um planeado fica em atraso',
-  desligado: 'Desligado: não te mandamos estes avisos',
+  desligado: 'Desligado: não recebes estes avisos',
   aLer: 'A ler a tua escolha…',
   falhouLer: 'Não deu para ler a tua escolha. Toca para tentar outra vez',
-  avisoLigado: 'Avisos ligados. Mandamos-te um email no dia em que um planeado ficar em atraso.',
-  avisoDesligado: 'Avisos desligados. Deixamos de te mandar emails dos planeados em atraso.',
+  avisoLigado: 'Avisos ligados. Recebes um email no dia em que um planeado ficar em atraso.',
+  avisoDesligado: 'Avisos desligados. Deixas de receber emails dos planeados em atraso.',
   avisoFalhou: 'Não deu para mudar os avisos. Tenta outra vez.',
 };
 

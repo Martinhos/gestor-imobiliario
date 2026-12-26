@@ -505,7 +505,7 @@ function boasVindas(e) {
   return '<section class="pp-boas" aria-label="Boas-vindas">' +
     '<div class="pp-boas-mosaico mosaico mosaico-t0" aria-hidden="true"></div>' +
     '<div class="pp-boas-txt">' +
-      '<h2>Olá' + (nome ? ', ' + esc(nome) : '') + '. Vamos adicionar as tuas casas à app.</h2>' +
+      '<h2>Olá' + (nome ? ', ' + esc(nome) : '') + '. Adiciona as tuas casas à app.</h2>' +
       '<p>Os números da Visão geral saem dos movimentos. ' + (e.nFeitos ? 'Continua ' : 'Começa ') + esc(p.fase) + '; o resto vem a seguir.</p>' +
     '</div></section>';
 }

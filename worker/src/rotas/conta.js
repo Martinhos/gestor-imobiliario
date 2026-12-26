@@ -76,14 +76,14 @@ export async function rotasConta(c) {
     const em = await estadoDoEmail(env, me);
     if (em.confirmado) return json({ ok: true, emailConfirmado: true, msg: 'O teu email já está confirmado.' });
     if (!(await rateLimit(env, 'verif:' + me.id, 3, 3600))) {
-      return err(429, 'Já enviámos 3 emails nesta hora. Espera um pouco, e vê também a pasta de spam.');
+      return err(429, 'Já pediste 3 emails nesta hora. Espera um pouco, e vê também a pasta de spam.');
     }
     const r = await pedirConfirmacao(env, me, new URL(request.url).origin);
     if (!r.enviado) {
       console.error('confirmar: email não enviado —', r.motivo);
       if (env.RESEND_API_KEY) return err(502, 'Não deu para enviar o email agora. Tenta daqui a pouco.');
     }
-    return json({ ok: true, emailConfirmado: false, msg: 'Enviámos uma ligação nova para ' + me.email + '.' });
+    return json({ ok: true, emailConfirmado: false, msg: 'Ligação nova enviada para ' + me.email + '.' });
   }
 
   /* Aceitar os termos em vigor. Recusar apaga a conta — está explicado no

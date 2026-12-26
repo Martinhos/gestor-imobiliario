@@ -135,7 +135,7 @@ describe('a jornada no lugar da vista geral', () => {
     assert.match(html, /Receita/);
     assert.equal(vezes(html, 'Primeiros passos'), 1, 'uma vez só');
     assert.ok(html.indexOf('Primeiros passos') < html.indexOf('class="grid"'), 'e por cima');
-    assert.doesNotMatch(html, /pp-boas|Vamos adicionar/, 'as boas-vindas são só da jornada');
+    assert.doesNotMatch(html, /pp-boas|Adiciona as tuas casas/, 'as boas-vindas são só da jornada');
     const passos = fita(html);
     igual(passos.map((p) => [p.rotulo, p.classe]), [[PERFIL, 'feito'], [IMOVEIS, 'feito'], [CONTRATOS, 'atual'], [MOVS, 'feito']]);
     assert.equal(passos[3].resto, '<span class="small">1 movimento registado.</span>');
@@ -149,14 +149,14 @@ describe('a jornada no lugar da vista geral', () => {
     app.db.owners[0].name = '';   // nada feito: o perfil é o primeiro
     let html = app.vDashboard();
     assert.match(html, /<section class="pp-boas" aria-label="Boas-vindas"><div class="pp-boas-mosaico mosaico mosaico-t0" aria-hidden="true"><\/div>/);
-    assert.match(html, /<h2>Olá, Maria\. Vamos adicionar as tuas casas à app\.<\/h2>/);
+    assert.match(html, /<h2>Olá, Maria\. Adiciona as tuas casas à app\.<\/h2>/);
     assert.match(html, /<p>Os números da Visão geral saem dos movimentos\. Começa pelo teu perfil; o resto vem a seguir\.<\/p>/);
     app.db.owners[0].name = 'Maria Costa';
     html = app.vDashboard();
     assert.match(html, /Continua pelos imóveis; o resto vem a seguir\./);
     // sem nome, só o olá
     app.CW.user.name = '';
-    assert.match(app.vDashboard(), /<h2>Olá\. Vamos adicionar/);
+    assert.match(app.vDashboard(), /<h2>Olá\. Adiciona/);
   });
 
   test('dispensado (gi_passos_fora) e sem movimentos: nem indicadores a 0 nem gráficos — o vazio que leva aos Movimentos, e o portefólio', () => {
@@ -226,7 +226,7 @@ describe('a jornada no lugar da vista geral', () => {
     assert.doesNotMatch(html, /Perfil|editProfile/);
     igual(fita(html).map((p) => [p.rotulo, p.classe]), [[IMOVEIS, 'feito'], [CONTRATOS, 'atual'], [MOVS, '']]);
     assert.match(html, /1 de 3 feitos/);
-    assert.match(html, /<h2>Olá\. Vamos adicionar as tuas casas à app\.<\/h2>/, 'sem sessão não há nome');
+    assert.match(html, /<h2>Olá\. Adiciona as tuas casas à app\.<\/h2>/, 'sem sessão não há nome');
     assert.match(html, /<span>Imóveis<\/span><b>1<\/b>/);
   });
 

@@ -487,7 +487,7 @@ export async function handleMiniatura(request, env, me, id, method) {
   if (!corpo.byteLength) return err(400, 'A miniatura veio vazia.');
   if (corpo.byteLength > MAX_MINIATURA) return err(413, 'A miniatura é grande de mais.');
   if (!(await rateLimit(env, 'tn:' + me.id, MINIATURAS_POR_HORA, 3600))) {
-    return err(429, 'Demasiadas miniaturas seguidas. Tentamos daqui a pouco.');
+    return err(429, 'Demasiadas miniaturas seguidas. A app tenta outra vez daqui a pouco.');
   }
   await env.FILES.put(chaveDaMiniatura(id), corpo, { httpMetadata: { contentType: tipo } });
   // a foto saiu entretanto (um DELETE a meio): a miniatura sai também

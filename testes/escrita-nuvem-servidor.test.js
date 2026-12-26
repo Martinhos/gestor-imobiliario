@@ -167,3 +167,28 @@ describe('KAN-323: um registo novo é «adicionado», e a edição «guardada»'
     assert.deepEqual(textosDasApresentacoes().filter((f) => /\bcria (primeiro|o teu primeiro)/i.test(f)), []);
   });
 });
+
+describe('KAN-304: uma voz só, impessoal ou «a app»', () => {
+  test('os avisos por email dizem o que a pessoa recebe', () => {
+    entrar();
+    assert.equal(app.aveTextos.desligado, 'Desligado: não recebes estes avisos');
+    assert.equal(app.aveTextos.avisoLigado, 'Avisos ligados. Recebes um email no dia em que um planeado ficar em atraso.');
+    assert.equal(app.aveTextos.avisoDesligado, 'Avisos desligados. Deixas de receber emails dos planeados em atraso.');
+  });
+
+  test('o servidor confirma o reenvio e recusa o quarto sem falar em «nós»', async () => {
+    const env = ambiente(), eu = await conta(env, 'Eu');
+    const msgs = [];
+    for (let i = 0; i < 4; i++) {
+      const r = await resp(pedir(env, eu, '/api/me/confirmar/reenviar', 'POST', {}));
+      msgs.push(r.msg || r.error);
+    }
+    assert.equal(msgs[0], 'Ligação nova enviada para ' + eu.email + '.');
+    assert.equal(msgs[3], 'Já pediste 3 emails nesta hora. Espera um pouco, e vê também a pasta de spam.');
+  });
+
+  test('as apresentações falam à pessoa, e não em «nós»', () => {
+    entrar();
+    assert.deepEqual(textosDasApresentacoes().filter((f) => /\b(Vamos|Registamos|Guardamos|Enviámos|Mandamos|Encontrámos)\b/i.test(f)), []);
+  });
+});

@@ -162,7 +162,7 @@ describe('a Visão geral, cara a cara', () => {
     montar();
     const e = app.estadoDosPassos(), atual = e.ps[e.atual];
     const html = app.aprImagensDe('dashboard')[0].html;
-    assert.match(html, /Olá, Maria\. Vamos adicionar as tuas casas à app\./);
+    assert.match(html, /Olá, Maria\. Adiciona as tuas casas à app\./);
     assert.ok(html.includes(app.esc(atual.titulo)) && html.includes(app.esc(atual.botao)), 'o passo de agora: ' + atual.titulo);
     assert.match(html, new RegExp(e.nFeitos + ' de ' + e.ps.length + ' feitos'));
     app.db.properties.push(app.normProp({ id: 'P9', name: 'T2 Paranhos', use: 'proprio' }));
