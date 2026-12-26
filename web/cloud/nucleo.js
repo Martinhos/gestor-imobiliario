@@ -37,8 +37,11 @@ try { CW.user = JSON.parse(localStorage.getItem(LS_USER) || 'null'); } catch (e)
    depois de o GET /api/me responder (cloud/entrada.js), e um pedido pendurado
    nunca chegava a armá-lo — a app ficava calada sem limite sobre o que já
    sabia. Com sessão, o primeiro estado tem seis segundos; passados eles, o que
-   está no aparelho é o que há, e diz-se. */
-if (CW.user) setTimeout(function () { fimDaEspera(); }, 6000);
+   está no aparelho é o que há, e diz-se — salvo quando não há cá nada e o
+   estado ainda vem a caminho (tectoDaEspera). */
+var estadoNoAr = null;      // a última leitura do estado pedida que não falhou
+var tectoPassou = false, tectoTimer = null;
+if (CW.user) armarEspera();
 
 // Fora do wrapper Android, o browser já desconta a barra de estado — o
 // palpite de 28px do fitInsets() (pensado para o WebView antigo em ecrã
@@ -1774,6 +1777,27 @@ function fimDaEspera() {
   CW._esperaFim = 1;
   try { buildNav(); render(); } catch (e) {}
 }
+
+/* Começa a contar os seis segundos da espera pelo primeiro estado. Corre no
+   arranque com sessão e ao entrar numa conta.
+   Devolve: nada — ao fim deles chama o tectoDaEspera. */
+function armarEspera() {
+  clearTimeout(tectoTimer);
+  tectoPassou = false;
+  tectoTimer = setTimeout(function () { tectoPassou = true; tectoDaEspera(); }, 6000);
+}
+
+/* Passados os seis segundos, a espera acaba — menos num caso: num aparelho
+   sem nada desta conta (espera.js:aparelhoVazio) e com a leitura do estado
+   ainda a caminho. Aí o que há a dizer é «À espera do servidor», e não uma
+   conta vazia a quem tem doze imóveis: fica até ela responder (applyState) ou
+   falhar, e o máximo é o tempo do próprio pedido (TEMPO_API.estado). Sem
+   pedido no ar, ou com dados cá, os seis segundos valem como sempre.
+   Devolve: nada — chama o fimDaEspera quando já não há por que esperar. */
+function tectoDaEspera() {
+  if (!tectoPassou || (estadoNoAr && aparelhoVazio())) return;
+  fimDaEspera();
+}
 /* Um registo do servidor que não se deixa ler (a normalização rebentou): não
    entra na base — nem, por isso, na exportação —, fica congelado no servidor
    (o applyState não o dá por obsoleto) e vai no relato de erro, com a chave e
@@ -2378,12 +2402,18 @@ function aEscreverNumCampo() {
    servidor lê as linhas todas antes de calcular o selo. O que poupa leituras
    é ler menos vezes (intervaloDeLeitura). A primeira leitura da página nunca é
    condicional: o CW.state (cargos, ligações, pedidos) só vive em memória.
+   Enquanto não falha, conta como leitura a caminho (tectoDaEspera): uma que
+   respondeu está a caminho até ser aplicada, porque no arranque a aplicação
+   espera pelo /api/me (cloud/entrada.js).
    Recebe: condicional — verdadeiro para mandar o selo, se o houver.
    Devolve: Promise com {estado, selo, resumo}, ou {naoMudou: true} num 304. */
 function pedirEstado(condicional) {
-  var cab = {};
+  var cab = {}, este = estadoNoAr = {};
   if (condicional && seloAplicado) cab['If-None-Match'] = seloAplicado;
-  return api('GET', '/api/state', undefined, { headers: cab, comSelo: true });
+  return api('GET', '/api/state', undefined, { headers: cab, comSelo: true }).catch(function (e) {
+    if (estadoNoAr === este) { estadoNoAr = null; tectoDaEspera(); }
+    throw e;
+  });
 }
 
 // O servidor está como estava no último estado aplicado: não há nada para

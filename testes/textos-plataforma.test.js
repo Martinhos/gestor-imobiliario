@@ -384,3 +384,76 @@ describe('KAN-335: o que a APK diz por si está escrito em português', () => {
     assert.match(LEMBRETES, /static final String CHANNEL = "lembretes";/, 'o id não muda: num canal novo perdia-se o que a pessoa escolheu');
   });
 });
+
+describe('KAN-414: com o estado a caminho, um aparelho vazio espera em vez de se dizer sem nada', () => {
+  /* A app a abrir com sessão, com um relógio à mão e a leitura do estado presa.
+     Recebe: casas — os imóveis já guardados no aparelho.
+     Devolve: {app, passa, responde, falha, espera} — passa(ms) avança o relógio e
+     deixa correr as promessas; responde() e falha() soltam a leitura do estado;
+     espera() diz se a app ainda espera pelo servidor. */
+  function aAbrir(casas = []) {
+    const app = carregarTudo(), relogio = { agora: 0, id: 0, fila: new Map() };
+    app.setTimeout = (fn, ms) => { relogio.fila.set(++relogio.id, { fn, em: relogio.agora + (ms || 0) }); return relogio.id; };
+    app.clearTimeout = (id) => { relogio.fila.delete(id); }; app.setInterval = () => 0;   // o ciclo dos 30 s prendia o processo
+    let solta;
+    app.fetch = (url) => (url === '/api/state' ? new Promise((ok, nao) => { solta = { ok, nao }; }) : Promise.resolve(resposta(200, {})));
+    app.CW.user = { id: 'EU', name: 'Eu' }; app.CW._pulled = 0; app.CW._esperaFim = 0;
+    for (const k of ['properties', 'transactions', 'contracts', 'tenants', 'owners', 'visits']) app.db[k] = [];
+    app.db.properties = casas;
+    const corre = () => new Promise((r) => { setImmediate(r); });
+    const passa = async (ms) => {
+      relogio.agora += ms;
+      for (const [id, t] of [...relogio.fila]) if (t.em <= relogio.agora && relogio.fila.delete(id)) t.fn();
+      await corre();
+    };
+    const vazio = { me: { id: 'EU', name: 'Eu' }, houses: [], records: [], userRecords: [], profiles: [], people: [], proposals: [] };
+    return { app, passa, espera: () => !app.sabemosOEstado(), falha: async () => { solta.nao(new Error('caiu')); await corre(); await corre(); },
+      responde: async () => { solta.ok(resposta(200, vazio)); await corre(); await corre(); } };
+  }
+
+  test('com rede lenta, o painel fica até o servidor responder', async () => {
+    const x = aAbrir();
+    x.app.armarEspera(); x.app.startSync();
+    await x.passa(7000);
+    assert.match(x.app.esperaDoServidor(), /À espera do servidor/, 'aos 7 s o pedido ainda está a caminho');
+    await x.passa(20000);
+    assert.equal(x.espera(), true, 'e aos 27 s também');
+    await x.responde();
+    assert.equal(x.espera(), false);
+    assert.equal(x.app.CW._pulled, 1);
+  });
+
+  test('uma leitura que não responde acaba no tempo do pedido, e uma que falha acaba logo', async () => {
+    const a = aAbrir(); a.app.armarEspera(); a.app.startSync();
+    await a.passa(44000);
+    assert.equal(a.espera(), true);
+    await a.passa(1000); await a.passa(0);
+    assert.equal(a.espera(), false, 'aos 45 s, o tempo do próprio pedido');
+    const b = aAbrir(); b.app.armarEspera(); b.app.startSync();
+    await b.passa(7000); await b.falha();
+    assert.equal(b.espera(), false);
+    assert.equal(b.app.CW._pulled, 0, 'o servidor não falou');
+  });
+
+  test('sem pedido no ar, valem os seis segundos; e a falha sem rede acaba antes deles', async () => {
+    const a = aAbrir(); a.app.armarEspera();
+    await a.passa(5900); assert.equal(a.espera(), true);
+    await a.passa(200); assert.equal(a.espera(), false);
+    const b = aAbrir(); b.app.armarEspera(); b.app.startSync(); await b.falha();
+    assert.equal(b.espera(), false, 'sem rede o pedido falha logo');
+  });
+
+  test('quem já tem dados no aparelho não nota diferença: aos seis segundos a app fala', async () => {
+    const x = aAbrir([{ id: 'P1', name: 'T2 Lisboa' }]); x.app.armarEspera(); x.app.startSync();
+    await x.passa(5900); assert.equal(x.espera(), true);
+    await x.passa(200); assert.equal(x.espera(), false, 'com o pedido ainda a caminho');
+  });
+
+  test('uma leitura que respondeu e ainda não foi aplicada (falta o /api/me) continua a caminho', async () => {
+    const x = aAbrir(); x.app.armarEspera();
+    const pedido = x.app.pedirEstado(false); await x.responde(); await x.passa(7000);
+    assert.equal(x.espera(), true, 'os dados já cá estão, falta aplicá-los');
+    x.app.startSync(pedido); await x.passa(0);
+    assert.equal(x.espera(), false);
+  });
+});
