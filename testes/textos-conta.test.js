@@ -15,7 +15,7 @@ import { carregarTudo, repor } from './arnes.js';
 import { TERMS_VERSION } from '../worker/src/lib/http.js';
 import {
   REMETENTES, emailPedidoRecebido, emailConfirmarEmail, emailEmailMudou, emailReporPassword, emailRespostaPedido, emailPedidoVerConta,
-  cartaConfirmarEmail, cartaReporPassword, cartaRecuperarEquipa, cartaRespostaPedido, cartaEmailMudou, cartaTermos,
+  cartaConfirmarEmail, cartaReporPassword, cartaRecuperarEquipa, cartaRespostaPedido, cartaAtrasos, cartaEmailMudou, cartaTermos,
 } from '../worker/src/lib/correio.js';
 
 const EMAIL_DO_SUPORTE = REMETENTES.suporte.responderA;
@@ -208,5 +208,34 @@ describe('KAN-292: o assunto da resposta separa o número do que a pessoa escrev
     assert.equal(cartaRespostaPedido({}, '', 'Já está.', 'T1').assunto, 'Respondemos ao teu pedido #T1');
     assert.equal(cartaRespostaPedido({}, 'Ajuda', 'Já está.').assunto, 'Respondemos ao teu pedido: Ajuda');
     assert.equal(cartaRespostaPedido({}, '', 'Já está.').assunto, 'Respondemos ao teu pedido');
+  });
+});
+
+describe('KAN-291: o email dos atrasos diz o que falta confirmar, e não que a pessoa deve', () => {
+  const euros = (t) => t.replace(/[\u202f\u00a0]/g, ' ');
+  const renda = { casa: 'Casa Soure', casaId: 'h', descricao: 'Renda de Ana', data: '2026-10-08', montante: 600, fluxo: 'in', datas: ['2026-10-08'] };
+  const imi = { casa: 'Casa Soure', casaId: 'h', descricao: 'IMI', data: '2026-11-30', montante: 300, fluxo: 'out', datas: ['2026-11-30'] };
+
+  test('o assunto diz se é a receber ou a pagar, quantos são e desde quando', () => {
+    assert.equal(cartaAtrasos({}, [renda], []).assunto, 'Falta confirmar 1 recebimento de 08/10/2026');
+    assert.equal(cartaAtrasos({}, [imi], []).assunto, 'Falta confirmar 1 pagamento de 30/11/2026');
+    assert.equal(cartaAtrasos({}, [imi], [renda]).assunto, 'Falta confirmar 2 movimentos, desde 08/10/2026');
+    for (const t of versoes(cartaAtrasos({}, [renda], []))) {
+      assert.ok(t.includes('a app ainda não sabe se aconteceu. Se já foi recebido ou pago, confirma-o nos Planeados.'), t);
+      assert.doesNotMatch(t, /\bTens\b/);
+    }
+  });
+
+  test('três rendas do mesmo contrato contam-se como três, com o total e as datas', () => {
+    const tres = { ...renda, datas: ['2026-10-08', '2026-11-08', '2026-12-08'] };
+    const c = cartaAtrasos({}, [tres], []);
+    assert.equal(c.assunto, 'Falta confirmar 3 recebimentos, desde 08/10/2026');
+    assert.ok(euros(c.texto).includes('- Renda de Ana · previsto para 08/10/2026, 08/11/2026 e 08/12/2026 · 1 800,00 € a receber (3 × 600,00 €)'), c.texto);
+    assert.match(c.texto, /\nNovos em atraso\n/);
+    const h = euros(visivel(c.html));
+    assert.ok(h.includes('Previsto para 08/10/2026, 08/11/2026 e 08/12/2026'), h);
+    assert.match(h, /1 800,00 €\s+a receber\s+3 × 600,00 €/);
+    const cinco = { ...renda, datas: ['2026-08-08', '2026-09-08', '2026-10-08', '2026-11-08', '2026-12-08'] };
+    assert.match(cartaAtrasos({}, [cinco], []).texto, /previsto para 08\/08\/2026 e mais 4 datas/);
   });
 });
