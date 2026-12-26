@@ -735,7 +735,7 @@ function aprAHeroi(valor, noiAnual, conta) {
       '<span class="apr-a-barra-lin apr-a-rend"><span>Valor por rendimento</span><b>' + esc(money(rend)) + '</b></span>' + aprProgresso(rend / topo * 100) +
       '<b class="apr-a-dif ' + (dif >= 0 ? 'pos' : 'neg') + '">' + esc((dif >= 0 ? '+' : '') + pct(dif)) + '</b>' +
       '<span class="apr-a-frase">' + esc(dif >= 0 ? 'As rendas de hoje justificam mais do que o valor de mercado.' : 'As rendas de hoje justificam menos do que o valor de mercado.') + '</span>' +
-      (conta ? '<span class="apr-m-sub">' + esc('Resultado anualizado de ' + money(noiAnual) + ' ÷ yield exigido de ' + pct(y / 100) + '.') + '</span>' : '') +
+      (conta ? '<span class="apr-m-sub">' + esc('Resultado anual de ' + money(noiAnual) + ' a dividir pelos ' + pct(y / 100) + ' de rentabilidade que queres ter.') + '</span>' : '') +
     '</span>';
 }
 
@@ -750,24 +750,24 @@ function aprAAvaliacaoHeroi() {
     { tom: 't0', arranjo: 'tela' });
 }
 
-/* A imagem dos rácios: os cinco cartões (o equity e os quatro de sempre,
+/* A imagem dos rácios: os cinco cartões (o capital próprio e os quatro de sempre,
    avaliacao.js:rentGrid), com a conta que os dá, e a conta de exploração
-   por baixo, com o NOI na faixa (avaliacao.js:contaCard).
+   por baixo, com o resultado na faixa (avaliacao.js:contaCard).
    Devolve: o HTML da imagem. */
 function aprAAvaliacaoRacios() {
   var a = aprAAno();
   var linha = function (r, v, c, x) { return '<span class="apr-a-ce' + (x ? ' ' + x : '') + '"><span>' + esc(r) + '</span><b class="apr-m-valor ' + (c || '') + '">' + esc(v) + '</b></span>'; };
   return aprCena(aprColuna([
     aprAKpis([
-      aprAKpi('Equity', money(a.valor - a.divida), { nota: 'mercado − dívida' }),
-      aprAKpi('Yield bruto', pct(a.rendaAno / a.valorArrendados), { nota: 'renda ÷ valor', alvo: true }),
-      aprAKpi('Cap rate', pct(a.noiAnual / a.valor), { nota: 'NOI ÷ valor' }),
+      aprAKpi('Capital próprio', money(a.valor - a.divida), { nota: 'mercado − dívida' }),
+      aprAKpi('Rentabilidade bruta', pct(a.rendaAno / a.valorArrendados), { nota: 'renda ÷ valor', alvo: true }),
+      aprAKpi('Rentabilidade líquida', pct(a.noiAnual / a.valor), { nota: 'resultado ÷ valor' }),
       aprAKpi('Sobre a aquisição', pct(a.cashflow / a.aquisicao), { nota: 'cashflow ÷ aquisição' }),
-      aprAKpi('LTV', pct(a.divida / a.valor), { nota: 'dívida ÷ valor' }),
+      aprAKpi('Dívida face ao valor', pct(a.divida / a.valor), { nota: 'dívida ÷ valor' }),
     ], true),
     aprACartao('Conta de exploração · ' + today().slice(0, 4), '',
-      linha('Rendas recebidas', money(a.receita), 'pos') + linha('Despesas operacionais', money(-a.despesas), 'neg') +
-      linha('Resultado líquido (NOI)', money(a.noi), '', 'noi') + linha('Prestações pagas', money(-a.prestacoes), 'prest') +
+      linha('Rendas recebidas', money(a.receita), 'pos') + linha('Despesas', money(-a.despesas), 'neg') +
+      linha('Resultado (sem o crédito)', money(a.noi), '', 'noi') + linha('Prestações pagas', money(-a.prestacoes), 'prest') +
       linha('Cashflow', money(a.cashflow), '', 'cf'), { flutua: true }),
   ]), { tom: 't2', arranjo: 'coluna' });
 }
@@ -794,15 +794,15 @@ function aprAAvaliacaoTabela() {
 }
 
 /* A imagem das opções e da partilha: a janela «Opções da avaliação» com o
-   yield exigido (avaliacao.js:avaOpcoes) atrás e o menu do botão de
+   rentabilidade que se quer ter (avaliacao.js:avaOpcoes) atrás e o menu do botão de
    partilha à frente (avaliacao.js:avaPartilha).
    Devolve: o HTML da imagem. */
 function aprAAvaliacaoOpcoes() {
   var y = aprAAno().yieldExigido;
   return aprCena(aprPar(
-    aprFolha('Opções da avaliação', '<span class="apr-a-opcao"><span><b>Yield exigido</b><span class="apr-m-sub">O resultado anual de cada imóvel a dividir por este yield dá o valor por rendimento</span></span>' +
+    aprFolha('Opções da avaliação', '<span class="apr-a-opcao"><span><b>Rentabilidade que queres ter</b><span class="apr-m-sub">O resultado anual de cada imóvel, sem o crédito, a dividir por esta percentagem dá o valor por rendimento</span></span>' +
       '<span class="apr-m-caixa apr-a-valor apr-alvo">' + esc(dec(y.toFixed(1))) + '<span class="apr-m-sub">%</span></span></span>' +
-      '<span class="apr-m-sub">Tem de ser maior que zero; em branco volta aos 5 %.</span>'),
+      '<span class="apr-m-sub">Tem de ser maior que zero; em branco volta aos 5%.</span>'),
     aprCartao(aprLinha({ icone: 'partilhar', titulo: 'Partilhar avaliação' }) + aprLinha({ icone: 'down', titulo: 'Exportar movimentos (folha de cálculo)' }), { flutua: true, classe: 'apr-a-menu' })
   ), { tom: 't3', arranjo: 'par' });
 }
@@ -812,16 +812,16 @@ registarApresentacao('reports', {
   resumo: 'Quanto valem as casas pelo que rendem',
   imagens: [
     { titulo: 'Quanto valem pelo que rendem',
-      texto: 'Em <b>Análise → Avaliação</b>, o valor de mercado fica ao lado do valor por rendimento: o resultado anual a dividir pelo yield que exiges. A diferença diz se as rendas justificam o preço.',
+      texto: 'Em <b>Análise → Avaliação</b>, o valor de mercado fica ao lado do valor por rendimento: o resultado anual a dividir pela rentabilidade que queres ter. A diferença diz se as rendas justificam o preço.',
       maquete: aprAAvaliacaoHeroi },
     { titulo: 'Os rácios e a conta do ano',
-      texto: 'Por baixo, o equity, o yield bruto, o cap rate, o retorno sobre a aquisição e o LTV; um toque abre a explicação ou a evolução de cada um. A conta de exploração chega ao NOI e ao cashflow.',
+      texto: 'Por baixo, o capital próprio, a rentabilidade bruta e a líquida, e a dívida face ao valor: um toque explica cada número. A conta de exploração diz o que sobra antes e depois do crédito.',
       maquete: aprAAvaliacaoRacios },
     { titulo: 'Do portefólio para cada imóvel',
       texto: 'A tabela <b>Por imóvel</b> compara as casas lado a lado. Toca numa linha e a página passa a ser a avaliação desse imóvel; o × do chip <b>Imóvel</b> volta ao portefólio.',
       maquete: aprAAvaliacaoTabela },
-    { titulo: 'O yield exigido muda-se na roda',
-      texto: 'A roda dentada do cabeçalho muda o yield exigido (em branco, 5 %), e a avaliação acompanha. O botão de partilha partilha-a em texto, ou exporta os movimentos em CSV.',
+    { titulo: 'A rentabilidade muda-se na roda',
+      texto: 'A roda dentada do cabeçalho muda a rentabilidade que queres ter (em branco, 5%), e a avaliação acompanha. O botão de partilha envia-a em texto, ou exporta os movimentos numa folha de cálculo.',
       maquete: aprAAvaliacaoOpcoes },
   ],
 });

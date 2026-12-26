@@ -214,3 +214,62 @@ describe('KAN-261: as contas entre proprietários dizem de que imóveis são', (
     assert.deepEqual(['casa', 'g:G', null].map(de), ['Neste imóvel', 'Neste grupo', 'Todos os imóveis']);
   });
 });
+
+describe('KAN-405: a Avaliação diz em português o que cada número é', () => {
+  const SIGLAS = /\bNOI\b|\b[Yy]ield\b|[Cc]ap rate|\bLTV\b|\b[Ee]quity\b|alavancad|capitaliza/;
+  // duas casas, uma arrendada por 1000 € e com uma dívida, e um ano com rendas e uma despesa
+  const contas = () => {
+    app.db.properties[0].loans = [{ id: 'L1', name: 'Aquisição', outstanding: 80000, years: 20, rate: 3, type: 'fixa', start: '2020-01-10' }];
+    app.db.contracts.push(app.normContract({ id: 'C1', propertyId: 'casa', rent: 1000, active: true, start: '2026-01-01' }));
+    mov({ kind: 'income', category: 'Rendas', amount: 9000 }); mov({ amount: 1800 });
+  };
+
+  test('os cartões, a conta e a tabela «Por imóvel», e o que cada coluna conta', () => {
+    contas();
+    const t = lido(app.vReports());
+    for (const r of ['Capital próprio', 'Rentabilidade bruta', 'Rentabilidade líquida', 'Dívida face ao valor', 'Resultado (sem o crédito)', 'Resultado anual (sem o crédito)']) assert.ok(t.includes(r), r);
+    assert.match(t, /Resultado anual de 9\s600 € a dividir pelos 5,0% de rentabilidade que queres ter\./);
+    assert.match(t, /Resultado: as rendas menos as despesas, sem as prestações do crédito\. Rentabilidade bruta: as rendas de um ano ÷ o valor\. Rentabilidade líquida: o resultado ÷ o valor\./);
+    assert.doesNotMatch(t, SIGLAS);
+    app.repProp = 'casa';
+    assert.doesNotMatch(lido(app.vReports()), SIGLAS, 'nem na ficha de um imóvel');
+  });
+
+  test('os nomes condizem com a conta: a bruta é a renda sobre o valor, a líquida desconta as despesas', () => {
+    contas();
+    const m = app.metrics(2026, 'casa', { share: true });
+    assert.equal(m.grossYield, 12000 / 200000);
+    assert.equal(m.cap, (9000 - 1800) * 12 / 9 / 200000);
+    assert.equal(m.ltv, 80000 / 200000);
+  });
+
+  test('os «porquês», a janela da evolução e o texto que se partilha', () => {
+    contas();
+    for (const k of ['yieldBruto', 'cap', 'ltv', 'aquisicao', 'valorRend', 'equity']) assert.doesNotMatch(app.WHY[k], SIGLAS, k);
+    assert.match(app.WHY.ltv, /Com 40%, deves 40 € por cada 100 € de valor\./);
+    const evo = app.evoValuation(app.db.properties[0], 'val');
+    assert.doesNotMatch(evo.extraTitle + evo.note, SIGLAS);
+    const r = app.reportText();
+    assert.match(r, /Rentabilidade bruta 6,0% · rentabilidade líquida 3,2% .* dívida face ao valor 26,7%/);
+    assert.doesNotMatch(r, SIGLAS);
+  });
+
+  test('a opção, na roda da Avaliação e nas Definições, chama-se «Rentabilidade que queres ter» e guarda na mesma chave', () => {
+    const abertas = janelasFalsas(app, 'render', 'save');
+    app.avaOpcoes();
+    for (const t of [lido(abertas[0].b), lido(app.vDefaults())]) {
+      assert.match(t, /Rentabilidade que queres ter/);
+      assert.match(t, /em branco,? volta aos 5%/);
+      assert.doesNotMatch(t, SIGLAS);
+    }
+    app.gravarValorPorOmissao({ value: '6' }, 'capTarget');
+    assert.equal(app.db.settings.capTarget, 6);
+  });
+
+  test('a apresentação da Avaliação usa os nomes do ecrã', () => {
+    const a = apresentacao('reports');
+    assert.match(a, /o capital próprio, a rentabilidade bruta e a líquida, e a dívida face ao valor/);
+    assert.doesNotMatch(a, SIGLAS);
+    assert.doesNotMatch(a, /CSV/, 'a exportação é uma folha de cálculo');
+  });
+});
