@@ -91,7 +91,7 @@ function pesFiltroRapido(k,chave,v){lf(k)[chave]=String(v||'');render()}
 /* Lista de inquilinos (o canvas M-Pessoas), com os filtros dos Movimentos
    (vistas.js:lfCabeca): a pesquisa à vista com o funil do painel completo e o
    chip do contrato — com contrato, por começar, sem contrato —, que é o mesmo
-   filtro do seletor do painel; ordenação por nome, nº de contratos ou renda
+   filtro do seletor do painel; ordenação por nome, n.º de contratos ou renda
    (no painel e, no ecrã largo, no chip). Sem inquilinos não há barra: fica o
    vazio com o seu botão. As linhas dividem-se pela origem da casa de cada um
    — os meus inquilinos, os partilhados comigo, aqueles em que colaboro
@@ -125,7 +125,7 @@ function vTenants(){
     campos:[comCt?pesChips(K,'ct','Contrato',[['','Todos','Todos os inquilinos'],['com','Com contrato','Com contrato ativo',n('com')],
       ['fut','Por começar','Com contrato por começar',n('fut')],['sem','Sem contrato','Sem contrato',n('sem')]]):null,
       org.campo(doCt(achados),ORIGEM_INQUILINOS.rot)],
-    ordem:{opcoes:[{v:'nome',label:'Nome'}].concat(comCt?[{v:'contratos',label:'Nº de contratos'},{v:'renda',label:'Renda'}]:[]),rapido:'largo'}});
+    ordem:{opcoes:[{v:'nome',label:'Nome'}].concat(comCt?[{v:'contratos',label:'N.º de contratos'},{v:'renda',label:'Renda'}]:[]),rapido:'largo'}});
   if(!list.length)return head+vazioFiltro();
   return head+listaPorOrigem('inquilinos',list,origemDoInquilino,ORIGEM_INQUILINOS.titulos,
     (ts,suf)=>listaViva('inquilinos'+suf,ts.map(t=>({chave:'ten:'+t.id,html:personCard(t,'tenant',sit[t.id])})),'pes-lista'));
@@ -150,7 +150,7 @@ function partilhaNosDonos(){
 /* Lista de proprietários, na mesma família: a pesquisa à vista com o funil,
    o chip dos imóveis — com e sem imóveis, o mesmo filtro do seletor do painel
    — e o do imóvel de que é dono (só no ecrã largo, ou ligado); ordenação por
-   nome ou nº de imóveis. Sem proprietários não há barra. Por baixo, com
+   nome ou n.º de imóveis. Sem proprietários não há barra. Por baixo, com
    sessão, a partilha com outras contas (partilhaNosDonos) — a não ser à
    espera do servidor, em que fica só a roda.
    Devolve: string com o HTML completo da vista. */
@@ -177,7 +177,7 @@ function vOwners(){
     campos:comProp?[pesChips(K,'pr','Imóveis',[['','Todos','Todos os proprietários'],['com','Com imóveis','Com imóveis',n('com')],['sem','Sem imóveis','Sem imóveis',n('sem')]]),
       db.properties.length?{chave:'p',nome:'Dono de',curto:'Qualquer imóvel',rapido:'largo',rotulo:v=>'Dono de '+propName(v),
         opcoes:[{v:'',label:'Qualquer imóvel'}].concat(db.properties.map(p=>({v:p.id,label:p.name})))}:null]:[],
-    ordem:{opcoes:[{v:'nome',label:'Nome'}].concat(comProp?[{v:'imoveis',label:'Nº de imóveis'}]:[]),rapido:'largo'}});
+    ordem:{opcoes:[{v:'nome',label:'Nome'}].concat(comProp?[{v:'imoveis',label:'N.º de imóveis'}]:[]),rapido:'largo'}});
   if(!list.length)return head+vazioFiltro()+partilhaNosDonos();
   return head+listaViva('proprietarios',list.map(o=>({chave:'own:'+o.id,html:personCard(o,'owner')})),'pes-lista')+partilhaNosDonos();
 }
