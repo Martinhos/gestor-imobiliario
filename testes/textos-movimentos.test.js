@@ -222,3 +222,40 @@ describe('KAN-388: um mês deixado vazio no preenchimento fica por pagar logo', 
     assert.match(lido(corpo), /Se um mês não foi pago, deixa-o vazio: fica por pagar\./);
   });
 });
+
+/* A lista dos primeiros passos, com sessão.
+   Recebe: perfil (opcional) — a minha ficha de proprietário.
+   Devolve: o HTML do cartão. */
+function jornada(perfil) {
+  app.CW.user = { id: 'EU', name: 'Eu', email: 'eu@exemplo.pt', token: 't' };
+  app.CW._esperaFim = 1;
+  if (perfil) app.db.owners.push(app.normPerson(Object.assign({ id: 'EU' }, perfil)));
+  return app.jornadaInicial();
+}
+
+describe('KAN-387: o passo dos movimentos leva aonde está a renda por confirmar', () => {
+  test('com uma renda por confirmar, diz de que mês é e abre os Planeados', () => {
+    monta(app);
+    contrato(app);
+    const h = jornada({ name: 'Eu', nif: '123456789' });
+    assert.match(lido(h), /Confirma a renda de outubro Está à tua espera nos Planeados\. Os números da Visão geral saem do que confirmas\. Ir para os planeados/);
+    assert.match(h, /data-click="go\('recurring'\)">Ir para os planeados/);
+  });
+
+  test('sem nada por confirmar, leva aos Movimentos, como sempre', () => {
+    monta(app);
+    contrato(app, { start: '2027-02-01' });
+    const h = jornada({ name: 'Eu', nif: '123456789' });
+    assert.match(lido(h), /Confirma os primeiros movimentos É daqui que saem os números da Visão geral\. Ir para os movimentos/);
+    assert.match(h, /data-click="go\('transactions'\)">Ir para os movimentos/);
+  });
+
+  test('uma despesa por confirmar leva aos Planeados, sem falar de renda', () => {
+    monta(app);
+    contrato(app, { start: '2027-02-01' });
+    despesa(app);
+    const h = jornada({ name: 'Eu', nif: '123456789' });
+    assert.match(lido(h), /Confirma os primeiros movimentos Está à tua espera nos Planeados\./);
+    assert.match(h, /data-click="go\('recurring'\)"/);
+  });
+});

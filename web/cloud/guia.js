@@ -316,6 +316,21 @@ function euSou() {
   return (db.owners || []).find(function (o) { return o.id === id; }) || null;
 }
 
+/* O planeado mais antigo que espera por mim nos Planeados: com ele, o passo
+   dos movimentos leva lá, e não à lista vazia dos Movimentos (KAN-387: quem
+   registava a renda à mão ficava com ela em dobro ao confirmar o planeado).
+   Só os que posso confirmar, e só depois de se saber o estado
+   (espera.js:sabemosOEstado).
+   Devolve: {renda} — o mês da renda, por extenso, ou '' quando o planeado não
+   é uma renda; null sem nenhum. */
+function passoPorConfirmar() {
+  if (!sabemosOEstado()) return null;
+  var rs = servicoLigado('recurring') ? recActive().filter(function (x) { return !recusaConfirmar(x); }) : [];
+  var r = rs.sort(function (a, b) { return a.next < b.next ? -1 : a.next > b.next ? 1 : 0; })[0];
+  if (!r) return null;
+  return { renda: servicoLigado('recurring') && ehRenda(r.tx || {}) ? recMesPorExtenso(recPeriodo(r)) : '' };
+}
+
 /* A lista de primeiros passos com o estado calculado da base local: perfil
    (há NIF?), imóveis, contratos e movimentos. O passo dos contratos salta
    quando não há imóveis para arrendar; quem é só colaborador salta os de
@@ -345,6 +360,7 @@ function passos() {
   });
   var podeMovimentos = !colab || casasComo('tx.add').length > 0;
   var nImoveis = (db.properties || []).length, nMovs = (db.transactions || []).length;
+  var pend = nMovs ? null : passoPorConfirmar();
   return [
     {
       id: 'perfil',
@@ -402,14 +418,14 @@ function passos() {
     },
     {
       id: 'movimentos',
-      titulo: 'Confirma os primeiros movimentos',
-      porque: 'É daqui que saem os números da Visão geral.',
+      titulo: pend && pend.renda ? 'Confirma a renda de ' + pend.renda : 'Confirma os primeiros movimentos',
+      porque: pend ? 'Está à tua espera nos Planeados. Os números da Visão geral saem do que confirmas.' : 'É daqui que saem os números da Visão geral.',
       feitoTxt: nMovs === 1 ? '1 movimento registado.' : nMovs + ' movimentos registados.',
       feito: nMovs > 0,
       salta: !podeMovimentos || !servicoLigado('transactions'),
-      botao: 'Ir para os movimentos',
+      botao: pend ? 'Ir para os planeados' : 'Ir para os movimentos',
       toca: 'ecra',
-      act: "go('transactions')",
+      act: pend ? "go('recurring')" : "go('transactions')",
       fase: 'pelos movimentos',
     },
   ].filter(function (p) { return !p.salta; });
