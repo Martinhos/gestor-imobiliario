@@ -1051,6 +1051,13 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:0;paddi
   border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;
   box-shadow:0 8px 22px rgba(0,0,0,.24);cursor:pointer;opacity:0;visibility:hidden}
 .totop.on{opacity:1;visibility:visible;transform:translateX(-50%)}
+/* O fim da página reserva a altura do círculo, por baixo do último conteúdo:
+   com a página no fim, um botão largo («Terminar sessão») ficava com ele em
+   cima, e o toque no meio subia ao topo em vez de fazer o que o botão diz.
+   Soma-se ao enchimento de baixo de cada modo (a barra, a seleção). E o
+   círculo sai enquanto há um aviso no fundo do ecrã, no mesmo sítio dele. */
+#view::after{content:"";display:block;height:52px}
+body:has(#toast.on) .totop{opacity:0;visibility:hidden}
 .qwrap{position:relative;width:100%}
 .qwrap .txq{width:100%;padding-right:36px}
 .qclear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:50%;
@@ -1953,10 +1960,6 @@ body.sel-on #hdrFilt.mov-hdr-sel{display:none}
   /* uma ligação no canto acaba o texto na margem do conteúdo (o padding dela
      é de 4px; os 8px eram do botão de ícone) */
   .vg-card-cab:has(>.vg-cab-acao)>.vg-ligacao.vg-cab-acao{margin-right:-4px}
-  /* o «Topo» flutuante (index.html:#toTop) fica centrado por cima da barra de
-     baixo, à altura do «Personalizar painel» no fim da página: o padding (as
-     utilidades do botão ganham à margem) sobe o botão para fora dele */
-  #dashPersonalizar:not(:empty){padding-bottom:64px}
 }
 
 /* --- Pede atenção --- */
