@@ -107,7 +107,7 @@ function vFisco(){
     <div class="hint u-mt-9px">${quem}${auto&&ano===YEAR-1?' Até junho mostra-se o ano anterior, que é o que se está a declarar.':''}</div>`);
   if(!r.imoveis){
     const deOutros=!r.porInteiro&&pidProps(null).some(p=>pode(p.id,'report.view'));
-    return panel+(esperaDoServidor()||(deOutros?`<div class="empty"><b>Nenhum imóvel teu</b>O Anexo F é de quem tem direito às rendas, pela sua quota-parte (CIRS art. 19.º): o dono ou, havendo usufruto, o usufrutuário — e não quem tem só a nua-propriedade. Aqui entram só os imóveis de que és proprietário. Quem só recebe as rendas por conta do dono não as declara.</div>`
+    return panel+(esperaDoServidor()||(deOutros?`<div class="empty"><b>Nenhum imóvel teu</b>O Anexo F é de quem tem direito às rendas, pela sua quota-parte (CIRS art. 19.º): o dono ou, havendo usufruto, o usufrutuário — e não quem tem só a nua-propriedade. Aqui entram só os imóveis que são teus. Quem só recebe as rendas por conta do dono não as declara.</div>`
       :`<div class="empty"><b>Sem imóveis</b>O Anexo F parte das rendas de cada imóvel.
     ${saida('Adicionar imóvel',"go('properties')",'ecra')}</div>`));
   }
@@ -807,7 +807,7 @@ function fiscoLimiteDispensa(ano){
    O cartão é o primeiro da página (KAN-127-17, decisão do Martinho de
    2026-11-27, que troca a da maqueta 6 de o pôr depois dos quadros): o
    título, uma frase de uma ou duas linhas com o que está escolhido
-   (fiscoSituacaoResumo — «Declaração em separado, és o titular A · passas
+   (fiscoSituacaoResumo — «Declaração em separado, és titular A · passas
    recibos eletrónicos») e o botão «Mudar a situação fiscal» (fiscoSitMudar),
    que abre o resto no sítio; aberto, diz «Fechar». As explicações — porque
    importa (fiscoSituacaoPorque), o que é cada escolha, quem tem dispensa
@@ -952,10 +952,10 @@ function fiscoSituacaoResumo(r,s){
   s=s||{};
   const letra=s.minhaLetra==='B'?'B':'A';
   const cj=s.conjunta&&eu&&s.conjugeId&&s.conjugeId!==eu&&(db.owners||[]).some(o=>o&&o.id===s.conjugeId)?s.conjugeId:'';
-  const quem=!s.conjunta?'Declaração em separado, és o titular A'
+  const quem=!s.conjunta?'Declaração em separado, és titular A'
     :!eu?'Declaração conjunta'
-    :cj?'Declaração conjunta com '+esc((owner(cj)||{}).name||'o teu cônjuge')+', és o titular '+letra
-    :fiscoBensComuns(s)?'Declaração conjunta com os bens comuns do casal, és o titular '+letra
+    :cj?'Declaração conjunta com '+esc((owner(cj)||{}).name||'o teu cônjuge')+', és titular '+letra
+    :fiscoBensComuns(s)?'Declaração conjunta com os bens comuns do casal, és titular '+letra
     :'Declaração conjunta, sem o cônjuge escolhido';
   return quem+' · '+(s.dispensaRecibos?'tens dispensa dos recibos eletrónicos':'passas recibos eletrónicos');
 }

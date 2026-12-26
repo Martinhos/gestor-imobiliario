@@ -185,3 +185,19 @@ describe('KAN-416: a página chama-se IRS, e o que conta «conta no IRS»', () =
     assert.equal(app.nomeDoServico('fisco'), 'Declaração');
   });
 });
+
+describe('KAN-393: os textos não presumem o género de quem lê', () => {
+  test('o benefício dos imóveis reabilitados fala do imóvel, e não de «ser dono»', () => {
+    monta();
+    for (const ano of [2025, 2026]) {
+      const b = app.irsAno(ano).beneficios.find((x) => x.id === 'reab71');
+      assert.match(b.texto, /e o imóvel já era teu a 6 de outubro de 2023\.$/);
+      assert.match(b.taxaTexto, /se o imóvel já era teu a 6 de outubro de 2023$/);
+    }
+  });
+
+  test('a situação fiscal diz a letra sem «o» nem «a»', () => {
+    monta();
+    assert.match(lido(app.fiscoSituacaoResumo({ conjunta: false })), /^Declaração em separado, és titular A · /);
+  });
+});

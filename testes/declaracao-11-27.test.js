@@ -64,7 +64,7 @@ describe('KAN-127-17 · a situação fiscal à cabeça, curta, com as explicaç�
     lumiar();
     const h = app.fiscoSituacaoCard(app.resumoFiscal(2026));
     const fora = h.slice(0, h.indexOf('<div class="fis-sit-corpo"'));
-    assert.equal(texto(fora), 'A tua situação fiscal em 2026 Declaração em separado, és o titular A · passas recibos eletrónicos Mudar a situação fiscal');
+    assert.equal(texto(fora), 'A tua situação fiscal em 2026 Declaração em separado, és titular A · passas recibos eletrónicos Mudar a situação fiscal');
     assert.match(fora, /<span class="ana-extra"><button type="button" class="ct-ajuda fis-ajuda" id="fis_aj_situacao" data-toca="camada" data-click="fisExplicar\('situacao',2026\)" aria-label="Explicar: A tua situação fiscal" aria-haspopup="dialog">/);
     assert.match(h, /<div class="fis-sit-corpo" id="fiscoSitCorpo" hidden>/);
     assert.match(app.fisAjudaTexto('situacao', 2026)[0], /^Daqui depende o Anexo F de 2026\./, 'o porquê no «?»');
