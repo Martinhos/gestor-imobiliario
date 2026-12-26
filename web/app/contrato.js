@@ -3093,7 +3093,7 @@ function ctComunicacaoNota(c){
     const id=jsq(c.id),k=Number(x.chave);
     if(!x.data&&x.porConfirmar===true&&dataExiste(x.dataAntiga)){
       const oque=renov?'a renovação de '+dPT(x.periodoInicio):'a duração do contrato';
-      const per='Comunicaste '+oque+' no Portal das Finanças até '+dPT(x.prazo)+'? A app antiga marcou-a a '+dPT(x.dataAntiga)
+      const per='Comunicaste '+oque+' no Portal das Finanças até '+dPT(x.prazo)+'? Uma versão anterior do Rendorium marcou-a a '+dPT(x.dataAntiga)
         +', mas essa marca não diz quando a comunicaste. O quadro 4.2A do Anexo F pergunta se foi a tempo: se não foi, a resposta é «Não».';
       const bts=pode?`<div class="toolbar u-m-9px-0-0"><button type="button" class="btn sm" data-toca="dados" data-click="ctResolverComunicacao('${id}',${k},1)">Comuniquei a ${dPT(x.dataAntiga)}</button><button type="button" class="btn sm" data-toca="camada" data-click="ctComunicadaPergunta('${id}',${k})">Noutro dia</button><button type="button" class="btn sm" data-toca="dados" data-click="ctResolverComunicacao('${id}',${k},0)">Não comuniquei</button></div>`:'';
       return `<div>${esc(per)}${bts}</div>`;

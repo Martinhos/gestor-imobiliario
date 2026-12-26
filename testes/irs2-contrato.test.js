@@ -470,7 +470,7 @@ describe('N003 — a comunicação por confirmar responde-se na ficha: o dia ant
     const c = comMarcaAntiga();
     assert.deepEqual(copia(c.fisco.comunicacoesPorConfirmar), { 2025: '2026-03-10' }, 'a migração deixou-a por confirmar');
     const h = app.ctAtDaFicha(c);
-    assert.match(h, /Comunicaste a duração do contrato no Portal das Finanças até 15\/02\/2026\? A app antiga marcou-a a 10\/03\/2026, mas essa marca não diz quando a comunicaste\./);
+    assert.match(h, /Comunicaste a duração do contrato no Portal das Finanças até 15\/02\/2026\? Uma versão anterior do Rendorium marcou-a a 10\/03\/2026, mas essa marca não diz quando a comunicaste\./);
     assert.match(h, /data-click="ctResolverComunicacao\('C1',2025,1\)">Comuniquei a 10\/03\/2026<\/button>/);
     assert.match(h, /data-click="ctComunicadaPergunta\('C1',2025\)">Noutro dia<\/button>/);
     assert.match(h, /data-click="ctResolverComunicacao\('C1',2025,0\)">Não comuniquei<\/button>/);
