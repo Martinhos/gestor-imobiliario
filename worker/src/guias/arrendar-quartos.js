@@ -443,8 +443,8 @@ export const GUIA = {
       { minuta: {
         tipo: 'contrato',
         titulo: 'Contrato de arrendamento de um quarto',
-        remetente: 'Senhorio: [nome completo]\nCartão de cidadão [número] · NIF [número]\nData de nascimento [data], natural de [naturalidade], [estado civil]\nMorada: [morada completa]',
-        destinatario: 'Inquilino: [nome completo]\nCartão de cidadão [número] · NIF [número]\nData de nascimento ' +
+        remetente: 'Senhorio: [nome completo]\nCartão de Cidadão [número] · NIF [número]\nData de nascimento [data], natural de [naturalidade], [estado civil]\nMorada: [morada completa]',
+        destinatario: 'Inquilino: [nome completo]\nCartão de Cidadão [número] · NIF [número]\nData de nascimento ' +
           '[data], natural de [naturalidade], [estado civil]',
         data: '[Localidade], [dia] de [mês] de [ano]',
         assunto: 'Contrato de arrendamento urbano de parte de casa para habitação',
