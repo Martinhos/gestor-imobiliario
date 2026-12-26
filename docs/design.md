@@ -7478,7 +7478,8 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
   quotas diz o que vai acontecer, pela mesma regra do servidor
   (imovel.js:imvPropostaSemMudanca, o par de rotas/casas.js:propostaSemMudanca):
   com a divisão de hoje, a casa fica partilhada já; com outra, só depois de o outro
-  confirmar. Muda enquanto se escreve. Quem recebe a casa tem uma linha no sino
+  confirmar. Uma casa acabada de adicionar ainda não traz os donos do servidor: conta
+  como minha (partilha.js:quotasDe), e a divisão de partida é a meias. Muda enquanto se escreve. Quem recebe a casa tem uma linha no sino
   («Ana partilhou T2 Arroios contigo»), do house_events 'casa.partilhada'.
 - «Ajuda e sugestões» (ajuda.js:vAjuda, M-Ajuda): «Como se faz», os
   tutoriais num carrossel (ajuda.js:tutoriaisNaAjuda); as «Apresentações» —

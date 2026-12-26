@@ -709,13 +709,17 @@ var FRASE_DO_PERFIL_AO_ACEITAR = 'Quem criou o imóvel passa a ver o teu perfil 
 
 /* Quem entra na divisão de uma casa que se vai partilhar: os comproprietários
    atuais (como CW.proposeShares os lê, pelos ownerIds) e o par com quem se
-   partilha, no fim.
+   partilha, no fim. Uma casa acabada de adicionar ainda não traz os ownerIds
+   (é o servidor que os manda): o dono sou eu. Sem isto a janela só mostrava o
+   par, com 100%, e era essa a divisão que se lhe propunha (KAN-258).
    Recebe: p — o imóvel; peer — o outro utilizador da ligação {id, name, email}.
    Devolve: array de {id, nome}, com «(tu)» no meu. */
 function quotasDe(p, peer) {
   var meu = CW.user ? CW.user.id : '';
-  var quem = ((p && p.ownerIds) || []).map(function (u) {
-    var o = owner(u) || { name: u };
+  var ids = (p && p.ownerIds) || [];
+  if (!ids.length && meu) ids = [meu];
+  var quem = ids.map(function (u) {
+    var o = owner(u) || { name: u === meu ? CW.user.name || CW.user.email || u : u };
     return { id: u, nome: (o.name || u) + (u === meu ? ' (tu)' : '') };
   });
   if (!quem.some(function (x) { return x.id === peer.id; })) quem.push({ id: peer.id, nome: peer.name || peer.email || peer.id });

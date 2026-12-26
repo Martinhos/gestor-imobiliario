@@ -419,6 +419,17 @@ describe('as quotas ao escolher a casa a partilhar', () => {
     assert.equal(bloco(app, 'H5'), '');
   });
 
+  test('KAN-258: uma casa acabada de adicionar, ainda sem os donos que o servidor manda, mostra-me a mim e ao par, a 50 cada um', () => {
+    const { app } = abrir();
+    app.db.properties.push(app.normProp({ id: 'NOVA', name: 'Casa nova' }));
+    assert.equal(app.prop('NOVA').ownerIds.length, 0);
+    marcar(app, 'NOVA', true);
+    const b = bloco(app, 'NOVA');
+    for (const u of ['EU', 'RUI']) assert.match(b, new RegExp('id="cw_q_NOVA_' + u + '" [^>]*value="50"'));
+    assert.equal((b.match(/<input id="cw_q_/g) || []).length, 2);
+    assert.match(b, /A casa fica partilhada já, a meias/);
+  });
+
   test('com três donos (a casa já a meias com a Ana) os campos são três, a 33,3', () => {
     const { app } = abrir((st) => { st.houses[1].participants = ['EU', 'ANA']; });
     marcar(app, 'H5', true);
