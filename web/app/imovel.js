@@ -519,7 +519,7 @@ function imvGravarFormulario(id){
   const nasceram=!novos?'':novos===1?' Nasceu 1 planeado.':' Nasceram '+novos+' planeados.';
   if(!id)avisoComVer('Imóvel adicionado.'+nasceram,'properties',()=>propView(casa.id));
   else if(novos)avisoComVer('Imóvel guardado.'+nasceram,'recurring',()=>closeAllModals());
-  else toast('Imóvel atualizado.');
+  else toast('Imóvel guardado.');
 }
 /* ---- a data de compra: o dia antes do qual a casa não tem história ----
    Um contrato, um movimento ou uma hipoteca de uma casa não começam antes de

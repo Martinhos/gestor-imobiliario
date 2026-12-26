@@ -640,13 +640,13 @@ function ctModal(id,pid,tid){
      escolhe-se qual é a janela a abrir. */
   const _c=id?contract(id):null;
   if(_c&&!podeEditar(_c.propertyId,'contract.add',_c))return ctView(id);
-  if(!db.properties.length)return toast('Cria primeiro um imóvel.');
+  if(!db.properties.length)return toast('Adiciona primeiro um imóvel.');
   /* só onde posso adicionar contratos: os meus imóveis e os de colaboração
      com o cargo certo — e nunca um vendido (D33: sai das listas do dia a dia) */
   const rentables=casasComo('contract.add').filter(p=>p.use==='investimento'&&!imovelVendido(p));
   if(!id&&!rentables.length){
     const inv=db.properties.filter(p=>p.use==='investimento');
-    return toast(!inv.length?'Nenhum imóvel de arrendamento. Muda o uso na ficha do imóvel para criar contratos.'
+    return toast(!inv.length?'Nenhum imóvel de arrendamento. Muda o uso na ficha do imóvel para adicionar contratos.'
       :inv.every(p=>imovelVendido(p))?'Os imóveis de arrendamento foram todos vendidos: não há onde adicionar um contrato.':fraseSemPerm('contract.add'));
   }
   cForm=normContract(id?JSON.parse(JSON.stringify(contract(id))):{propertyId:(pid&&(prop(pid)||{}).use==='investimento'&&!imovelVendido(prop(pid))&&pode(pid,'contract.add')?pid:rentables[0].id),start:today(),
@@ -3511,7 +3511,7 @@ function addCtTenant(){
   const free=db.tenants.filter(t=>(cForm.tenantIds||[]).indexOf(t.id)<0);
   pickModal('Escolher inquilino',free.map(t=>({v:t.id,label:t.name,sub:[t.phone,t.email].filter(Boolean).join(' · '),avatar:true})),
     t=>{cForm.tenantIds.push(t.v);fillTenantContact(t.v);closeModal();repaintCt()},
-    `<button type="button" class="btn u-w-100pc u-jc-center" data-toca="camada" data-click="newTenantFromCt()">${ic('plus',15)} Criar inquilino novo</button>`);
+    `<button type="button" class="btn u-w-100pc u-jc-center" data-toca="camada" data-click="newTenantFromCt()">${ic('plus',15)} Adicionar inquilino</button>`);
 }
 // Tira um inquilino do contrato — a ficha da pessoa fica intacta.
 // Recebe: tid — id do inquilino a tirar do contrato.
@@ -3531,7 +3531,7 @@ function newTenantFromCt(){
     if(cForm.tenantIds.indexOf(nid)<0)cForm.tenantIds.push(nid);
     fillTenantContact(nid);
     closeModal();render();repaintCt();
-    toast('Inquilino criado e adicionado ao contrato.');
+    toast('Inquilino adicionado ao contrato.');
   },souDono(cForm.propertyId)?'':cForm.propertyId);
 }
 // Acrescenta um artigo vazio ao inventário (quantidade 1, usado) e repinta.

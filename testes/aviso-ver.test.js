@@ -70,7 +70,7 @@ function semVer(e, m) {
 }
 
 describe('o «Ver» no aviso de um registo novo', () => {
-  test('imóvel: o novo dá «Imóvel adicionado.» com Ver para a ficha; editar, «Imóvel atualizado.» sem botão', () => {
+  test('imóvel: o novo dá «Imóvel adicionado.» com Ver para a ficha; editar, «Imóvel guardado.» sem botão', () => {
     const e = ecra();
     app.perguntarPrestacoesEmFalta = () => {};
     app.collectProp = () => {};
@@ -82,7 +82,7 @@ describe('o «Ver» no aviso de um registo novo', () => {
     confereVer(e, 'Imóvel adicionado.', 'properties', ['propView', id]);
     app.propModal('A');
     app.onSave();
-    semVer(e, 'Imóvel atualizado.');
+    semVer(e, 'Imóvel guardado.');
   });
 
   test('imóvel: se a app abre logo a pergunta das prestações em falta, o aviso não leva Ver por cima dela', () => {
@@ -194,7 +194,7 @@ describe('o «Ver» no aviso de um registo novo', () => {
     confereVer(e, 'Movimento confirmado.', 'transactions', ['txView', t.id]);
   });
 
-  test('planeado: o novo dá «Movimento recorrente adicionado.» com Ver; editar, «Movimento recorrente atualizado.»', () => {
+  test('planeado: o novo dá «Movimento recorrente adicionado.» com Ver; editar, «Movimento recorrente guardado.»', () => {
     const e = ecra();
     app.collectTx = () => {};
     app.txModal({ kind: 'expense', propId: 'A', modo: 'rec', every: 'month' });
@@ -205,10 +205,10 @@ describe('o «Ver» no aviso de um registo novo', () => {
     confereVer(e, 'Movimento recorrente adicionado.', 'recurring', ['recView', r.id]);
     app.editRec(r.id);
     app.onSave();
-    semVer(e, 'Movimento recorrente atualizado.');
+    semVer(e, 'Movimento recorrente guardado.');
   });
 
-  test('modelo: o novo dá «Modelo adicionado.» (ou «… e movimento registado.») com Ver para o modelo; editar, «Modelo atualizado.»', () => {
+  test('modelo: o novo dá «Modelo adicionado.» (ou «… e movimento registado.») com Ver para o modelo; editar, «Modelo guardado.»', () => {
     const e = ecra();
     app.collectTx = () => {};
     app.txModal({ kind: 'expense', propId: 'A', modo: 'tpl', tplName: 'Água' });
@@ -225,7 +225,7 @@ describe('o «Ver» no aviso de um registo novo', () => {
     confereVer(e, 'Modelo adicionado e movimento registado.', 'recurring', ['tplView', y.id]);
     app.editTpl(x.id);
     app.onSave();
-    semVer(e, 'Modelo atualizado.');
+    semVer(e, 'Modelo guardado.');
   });
 
   test('visita: a nova dá «Visita adicionada.» com Ver; editar, «Visita guardada.»', () => {

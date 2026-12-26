@@ -70,7 +70,7 @@ describe('à espera do servidor', () => {
     // e depois de o estado chegar, cada um diz o seu vazio verdadeiro
     app.CW._esperaFim = 1;
     assert.match(vistas['visão geral'](), /não há nada registado/);
-    assert.match(vistas.contratos(), /Cria primeiro um imóvel/);
+    assert.match(vistas.contratos(), /Adiciona primeiro um imóvel/);
     assert.match(vistas.inquilinos(), /Sem inquilinos/);
     assert.match(vistas.movimentos(), /Sem movimentos/);
   });

@@ -87,7 +87,7 @@ describe('autonomia: os imóveis e os créditos rendem só com a base', () => {
     assert.ok(!/addLoan\(\)/.test(abertas[0].b) && !/Banco Azul/.test(abertas[0].b), 'sem os Créditos o formulário não tem a dobra das hipotecas');
     app.collectProp = () => {};
     app.onSave();
-    assert.equal(msg, 'Imóvel atualizado.', 'gravou sem chamar os planeados');
+    assert.equal(msg, 'Imóvel guardado.', 'gravou sem chamar os planeados');
     igual(menuDe(app, 'lpImovel', ['prop', 'p1']), ['Editar imóvel', 'Apagar imóvel']);
     // a ficha (janela) leva o corpo e o botão de editar
     app.propView('p1');
@@ -335,7 +335,7 @@ describe('desligado: com os outros serviços desligados, a lista, a ficha e os m
     app.definirServicosDesligados(['recurring']);
     app.propModal('p1');
     app.onSave();
-    assert.equal(msg, 'Imóvel atualizado.');
+    assert.equal(msg, 'Imóvel guardado.');
     app.mortModal('p1', 'l1');
     app.onSave();
     assert.equal(msg, 'Hipoteca guardada.');

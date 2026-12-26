@@ -388,7 +388,7 @@ describe('KAN-265: as despesas fixas têm entrada própria na ficha', () => {
     app.imvFixasAbrir('A'); noEcra(Object.assign({}, FIXAS, { p_condominio: '50' })); app.onSave();
     assert.deepEqual([...app.db.recurring].map((r) => r.id), antes, 'os mesmos cinco, nenhum novo');
     assert.equal(app.db.recurring.find((r) => r.tx.propRec === 'condominio').tx.amount, 50);
-    assert.deepEqual(avisos.at(-1), { m: 'Imóvel atualizado.', ver: false });
+    assert.deepEqual(avisos.at(-1), { m: 'Imóvel guardado.', ver: false });
   });
 
   test('um só planeado diz-se no singular, e o resto do imóvel fica como estava', () => {

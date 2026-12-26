@@ -61,7 +61,7 @@ function vContracts(){
      sem imóvel entrava nas contagens sem nunca aparecer. */
   const noAmbito=new Set(visiveis().map(p=>p.id)),base=db.contracts.filter(c=>noAmbito.has(c.propertyId));
   /* sem imóveis ou sem contratos não há o que pesquisar nem filtrar: fica o vazio com o seu botão */
-  if(!db.properties.length)return esperaDoServidor()||`<div class="empty"><b>Cria primeiro um imóvel</b>Um contrato liga um imóvel a um ou mais inquilinos.
+  if(!db.properties.length)return esperaDoServidor()||`<div class="empty"><b>Adiciona primeiro um imóvel</b>Um contrato liga um imóvel a um ou mais inquilinos.
     ${saida('Adicionar imóvel',"go('properties')",'ecra')}</div>`;
   if(!db.contracts.length)return `<div class="empty"><b>Sem contratos</b>O contrato é onde vive a renda: podes arrendar o imóvel inteiro, ou um contrato por quarto.${adiciona?saida('Novo contrato','ctModal()','camada'):''}</div>`;
   /* a origem segue o imóvel do contrato: o filtro e as secções (vistas.js:lfOrigem, vistas.js:listaPorOrigem) */

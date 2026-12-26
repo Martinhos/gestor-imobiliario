@@ -274,7 +274,7 @@ function visFicha(id){
     ${nota?`<p class="hint">${esc(nota)}</p>`:''}
     <div class="vis-topo"><p class="vis-quando num">${visQuando(v)}</p>${selos?`<div class="vis-selos">${selos}</div>`:''}</div>
     ${converte?`<section class="vis-converte"><p class="vis-converte-tit">Há interesse em arrendar.</p>
-      <p>Cria a ficha de inquilino com o nome, o contacto e as notas desta visita. Depois, o contrato já a encontra.</p>
+      <p>Adiciona a pessoa aos inquilinos, com o nome, o contacto e as notas desta visita. Depois, já a encontras ao fazer o contrato.</p>
       <button type="button" class="btn primary" data-toca="camada" data-click="visConverte('${jsq(v.id)}')">${ic('pessoaMais',18)} Converter em inquilino</button></section>`:''}
     <section class="card vis-sec">
       ${visKv('Imóvel',esc(p?(p.name||p.address||'imóvel'):'imóvel apagado'))}
@@ -458,7 +458,7 @@ function visConverte(id){
     notes:v.notas?'Da visita de '+(dPT(v.date)||'?')+': '+v.notas:''});
   db.tenants.push(novo);save();
   chamarServico('tenants','personModal','tenant',novo.id);
-  toast('Ficha criada a partir da visita — completa o que faltar.');
+  toast('Inquilino adicionado a partir da visita — completa o que faltar.');
 }
 /* ---- registo do serviço (servicos.js) ---- */
 /* A folha das opções de uma visita (data-lp "vis:<id>"), a que o

@@ -271,7 +271,7 @@ describe('D08, D29 e D93 com nuvem — a proposta leva os de fora, a data e as p
     await espera();
     igual(esp.api.map((x) => [x.m, x.p, x.b.shares, x.b.fora.map((f) => [f.nome, f.quota]), x.b.desde]),
       [['POST', '/api/houses/H1/proposal', { EU: 100 }, [['Irmão', 50]], 'sempre']]);
-    assert.equal(esp.toasts[0], 'Imóvel atualizado.');
+    assert.equal(esp.toasts[0], 'Imóvel guardado.');
   });
 
   test('num imóvel novo só meu, a resposta dos de fora fica no imóvel (sobe com ele) e o botão morto já não existe (N059)', () => {
