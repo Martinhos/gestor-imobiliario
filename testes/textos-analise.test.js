@@ -195,3 +195,22 @@ describe('KAN-297: «Apagar tudo» chama sempre «aparelho» ao telemóvel ou co
     assert.equal(app.db.properties.length, 2);
   });
 });
+
+describe('KAN-261: as contas entre proprietários dizem de que imóveis são', () => {
+  // a legenda ao lado do título do cartão
+  const cabeca = (html) => /Contas entre proprietários<\/h[23]><span class="small">([^<]*)</.exec(html)[1].split(' · ')[0];
+  test('o cartão da Visão geral e dos Movimentos: um imóvel, um grupo, um proprietário ou todos', () => {
+    mov(); mov({ propertyId: 'casa2' });
+    assert.equal(cabeca(app.contasCard('casa')), 'Neste imóvel');
+    assert.equal(cabeca(app.contasCard('g:G')), 'Neste grupo');
+    assert.equal(cabeca(app.contasCard('g:o:bruno')), 'Imóveis de Bruno');
+    assert.equal(cabeca(app.contasCard('g:o:*')), 'Os meus imóveis');
+    assert.equal(cabeca(app.contasCard(null)), 'Todos os imóveis');
+  });
+
+  test('o cartão da Avaliação diz o mesmo', () => {
+    mov(); mov({ propertyId: 'casa2' });
+    const de = (pid) => cabeca(app.avaContasCard(app.metrics(2026, pid, { share: true }), pid, null));
+    assert.deepEqual(['casa', 'g:G', null].map(de), ['Neste imóvel', 'Neste grupo', 'Todos os imóveis']);
+  });
+});
