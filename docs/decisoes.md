@@ -286,6 +286,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-26 · A pergunta do rasto espera pelo primeiro registo (KAN-268)
 - 2026-12-26 · Os Termos também têm «Última alteração» (KAN-279)
 - 2026-12-26 · O subtítulo do guia do IRS é a frase direta (KAN-274)
+- 2026-12-26 · O contrato em PDF diz a atividade, os exemplares e o que falta (KAN-561, KAN-316, KAN-266, KAN-409)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7437,3 +7438,11 @@ delas subir.
 ## 2026-12-26 · O subtítulo do guia do IRS é a frase direta (KAN-274)
 O Martinho escolheu «Se tens de declarar as rendas no IRS, como o fazes e que despesas podes deduzir.». Substitui a frase de
 2026-11-09: «encontrar se» não se diz, e no resto do guia a palavra é «deduzir». O tom amigável dessa decisão fica.
+
+## 2026-12-26 · O contrato em PDF diz a atividade, os exemplares e o que falta (KAN-561, KAN-316, KAN-266, KAN-409)
+A atividade de um contrato não habitacional é opcional: o DL 160/2006, art. 2.º d), só pede «habitacional ou não
+habitacional». Grava-se em fisco.atividade só nessa finalidade, e o servidor recusa o que não for um texto até 300 letras
+(tipos-dos-campos.js:TEXTO). Um contrato antigo não ganha o campo, e o PDF dele sai como dantes. Os exemplares contam-se por
+pessoa que assina, porque «partes» se lia por lado ou por pessoa. Um contrato sem data de fim é válido na app: só o PDF a
+pede, e o formulário di-lo antes. Os 10% das rendas moderadas só se dizem num ano com regras próprias (irs.js:irsAno, exato);
+nos outros, a nota diz de que ano é a taxa e que o Orçamento seguinte acaba com ela.
