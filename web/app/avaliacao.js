@@ -146,7 +146,7 @@ function diffKpi(diff){
    um diz a conta, com os valores que entram nela.
    Recebe: m — as métricas do ano (metrics(), com share); pid — id do imóvel,
    'g:ID' ou null (o que evoRatio recebe); eq (opcional) — o HTML do cartão do
-   capital próprio, que o portefólio e o imóvel fazem de maneira diferente.
+   património líquido, que o portefólio e o imóvel fazem de maneira diferente.
    Devolve: o HTML da grelha (string). */
 function rentGrid(m,pid,eq){
   return `<div class="grid ava-metricas">${eq||''}
@@ -299,7 +299,7 @@ function portCard(pid){
   if(!ps.length)return '';
   const {valuation,diff}=valuationOf(m.noiAnual,m.value);
   return avaHeroi(m,valuation,diff,null)
-    +rentGrid(m,pid||null,kpi('Capital próprio',euro(m.value-m.debt),'','valor de mercado − dívida',WHY.equity))
+    +rentGrid(m,pid||null,kpi('Património líquido',euro(m.value-m.debt),'','valor de mercado − dívida',WHY.equity))
     +`<div class="cols">${contaCard(m)}${avaContasCard(m,pid||null,null)}</div>`
     +avaTabela(ps.filter(p=>pode(p.id,'report.view')),pid||null)
     +avaGraficos(pid||null,`<div class="hint">Sem gastos em ${YEAR}.</div>`);
@@ -349,7 +349,7 @@ function repCard(p){
   return `<div class="ava-cab-imovel"><div class="u-minw-0"><h2 class="ava-nome">${esc(p.name)}</h2>${linhaSub?`<p class="small">${linhaSub}</p>`:''}</div>
       <span class="badge ${avaSelo(st)}">${esc(st.label)}</span></div>
     ${avaHeroi(m,valuation,diff,p)}
-    ${rentGrid(m,p.id,kpi('Capital próprio',euro(m.value-m.debt),'','valor de mercado − dívida',WHY.equity,()=>evoValuation(p,'equity')))}
+    ${rentGrid(m,p.id,kpi('Património líquido',euro(m.value-m.debt),'','valor de mercado − dívida',WHY.equity,()=>evoValuation(p,'equity')))}
     <div class="cols">${contaCard(m)}${avaContasCard(m,p.id,netY,semEst)}</div>
     ${comContratos?avaCartao('Contratos em vigor',ac.length+' '+(ac.length===1?'contrato':'contratos')+' · renda por mês',`<div class="tablewrap"><table class="table ana-fixa"><thead><tr>
       <th>${p.rentalMode==='quartos'?'Quarto':'Contrato'}</th><th class="u-ta-left">Inquilinos</th><th>Renda</th><th>Imposto</th><th>Líquida</th></tr></thead><tbody>
@@ -379,7 +379,7 @@ function repCard(p){
     })():''}`;
 }
 /* avaliação por rendimento ano a ano (histórico, com o resultado anualizado no ano corrente)
-   e capital próprio projetado com a amortização — na quota-parte do proprietário filtrado
+   e património líquido projetado com a amortização — na quota-parte do proprietário filtrado
    Recebe: p — o imóvel; what — o que evolui: 'val' (avaliação), 'diff' (diferença) ou 'equity' (projeção).
    Devolve: a série para a janela do KPI (objeto {fmt, yearly: [{label, value, extra}], extraTitle, …}). */
 function evoValuation(p,what){

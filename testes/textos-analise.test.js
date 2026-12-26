@@ -227,7 +227,7 @@ describe('KAN-405: a Avaliação diz em português o que cada número é', () =>
   test('os cartões, a conta e a tabela «Por imóvel», e o que cada coluna conta', () => {
     contas();
     const t = lido(app.vReports());
-    for (const r of ['Capital próprio', 'Rentabilidade bruta', 'Rentabilidade líquida', 'Dívida face ao valor', 'Resultado (sem o crédito)', 'Resultado anual (sem o crédito)']) assert.ok(t.includes(r), r);
+    for (const r of ['Património líquido', 'Rentabilidade bruta', 'Rentabilidade líquida', 'Dívida face ao valor', 'Resultado (sem o crédito)', 'Resultado anual (sem o crédito)']) assert.ok(t.includes(r), r);
     assert.match(t, /Resultado anual de 9\s600 € a dividir pelos 5,0% de rentabilidade que queres ter\./);
     assert.match(t, /Resultado: as rendas menos as despesas, sem as prestações da hipoteca\. Rentabilidade bruta: as rendas de um ano ÷ o valor\. Rentabilidade líquida: o resultado ÷ o valor\./);
     assert.doesNotMatch(t, SIGLAS);
@@ -268,7 +268,7 @@ describe('KAN-405: a Avaliação diz em português o que cada número é', () =>
 
   test('a apresentação da Avaliação usa os nomes do ecrã', () => {
     const a = apresentacao('reports');
-    assert.match(a, /o capital próprio, a rentabilidade bruta e a líquida, e a dívida face ao valor/);
+    assert.match(a, /o património líquido, a rentabilidade bruta e a líquida, e a dívida face ao valor/);
     assert.doesNotMatch(a, SIGLAS);
     assert.doesNotMatch(a, /CSV/, 'a exportação é uma folha de cálculo');
   });

@@ -2230,7 +2230,7 @@ mesma coisa não é ler melhor.
 
 Fica quando há uma **segunda coluna**, que o gráfico não pode mostrar e que
 quase sempre está noutra unidade: a Rentabilidade bruta traz a renda anual em euros,
-a Dívida face ao valor e o Capital próprio trazem a dívida, a avaliação traz o Resultado. E fica quando não
+a Dívida face ao valor e o Património líquido trazem a dívida, a avaliação traz o Resultado. E fica quando não
 há gráfico nenhum para repetir — com um ano só não se desenha uma linha, e
 sem a tabela o bloco desaparecia (vistas.js:tabelaDoKpi).
 
@@ -3450,7 +3450,7 @@ A Avaliação lê-se do portefólio para o imóvel. O portefólio
 (avaliacao.js:portCard, a prancheta D-Avaliacao) é, por esta ordem: o herói
 — o valor de mercado contra o valor por rendimento, em duas barras à mesma
 escala, com a diferença em grande, a frase que a lê e a conta que a dá
-(avaliacao.js:avaHeroi); os cinco rácios, o Capital próprio e os quatro de sempre
+(avaliacao.js:avaHeroi); os cinco rácios, o Património líquido e os quatro de sempre
 (avaliacao.js:rentGrid); a conta de exploração com o Resultado numa faixa
 (avaliacao.js:contaCard), ao lado das contas entre proprietários
 (avaliacao.js:avaContasCard); a tabela «Por imóvel» (avaliacao.js:avaTabela), com os cabeçalhos compridos
@@ -11399,7 +11399,7 @@ montra, e o «porquê» explica a conta (a decisão de 2026-12-26):
 | `grossYield` | Rentabilidade bruta | rendas de um ano ÷ valor dos arrendados |
 | `cap` | Rentabilidade líquida | resultado anual ÷ valor de mercado |
 | `ltv` | Dívida face ao valor | dívida ÷ valor de mercado |
-| `value − debt` | Capital próprio | valor de mercado − dívida |
+| `value − debt` | Património líquido (nunca «Capital próprio», que é o dinheiro que a pessoa já investiu, e a app não o calcula) | valor de mercado − dívida |
 | `capTarget` | Rentabilidade que queres ter | a percentagem que dá o valor por rendimento |
 
 No cartão da lista dos Imóveis (e nas maquetes dele) a rentabilidade bruta

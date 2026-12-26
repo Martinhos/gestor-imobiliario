@@ -750,7 +750,7 @@ function aprAAvaliacaoHeroi() {
     { tom: 't0', arranjo: 'tela' });
 }
 
-/* A imagem dos rácios: os cinco cartões (o capital próprio e os quatro de sempre,
+/* A imagem dos rácios: os cinco cartões (o património líquido e os quatro de sempre,
    avaliacao.js:rentGrid), com a conta que os dá, e a conta de exploração
    por baixo, com o resultado na faixa (avaliacao.js:contaCard).
    Devolve: o HTML da imagem. */
@@ -759,7 +759,7 @@ function aprAAvaliacaoRacios() {
   var linha = function (r, v, c, x) { return '<span class="apr-a-ce' + (x ? ' ' + x : '') + '"><span>' + esc(r) + '</span><b class="apr-m-valor ' + (c || '') + '">' + esc(v) + '</b></span>'; };
   return aprCena(aprColuna([
     aprAKpis([
-      aprAKpi('Capital próprio', money(a.valor - a.divida), { nota: 'mercado − dívida' }),
+      aprAKpi('Património líquido', money(a.valor - a.divida), { nota: 'mercado − dívida' }),
       aprAKpi('Rentabilidade bruta', pct(a.rendaAno / a.valorArrendados), { nota: 'renda ÷ valor', alvo: true }),
       aprAKpi('Rentabilidade líquida', pct(a.noiAnual / a.valor), { nota: 'resultado ÷ valor' }),
       aprAKpi('Sobre a aquisição', pct(a.cashflow / a.aquisicao), { nota: 'fluxo de caixa ÷ aquisição' }),
@@ -815,7 +815,7 @@ registarApresentacao('reports', {
       texto: 'Em <b>Análise → Avaliação</b>, o valor de mercado fica ao lado do valor por rendimento: o resultado anual a dividir pela rentabilidade que queres ter. A diferença diz se as rendas justificam o preço.',
       maquete: aprAAvaliacaoHeroi },
     { titulo: 'Os rácios e a conta do ano',
-      texto: 'Por baixo, o capital próprio, a rentabilidade bruta e a líquida, e a dívida face ao valor: um toque explica cada número. A conta de exploração diz o que sobra antes e depois do crédito.',
+      texto: 'Por baixo, o património líquido, a rentabilidade bruta e a líquida, e a dívida face ao valor: um toque explica cada número. A conta de exploração diz o que sobra antes e depois do crédito.',
       maquete: aprAAvaliacaoRacios },
     { titulo: 'Do portefólio para cada imóvel',
       texto: 'A tabela <b>Por imóvel</b> compara as casas lado a lado. Toca numa linha e a página passa a ser a avaliação desse imóvel; o × do chip <b>Imóvel</b> volta ao portefólio.',
