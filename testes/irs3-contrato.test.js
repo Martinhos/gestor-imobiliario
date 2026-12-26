@@ -257,7 +257,7 @@ describe('N061 — os três estados respondem à pergunta do grupo', () => {
   test('«Não vou declarar» não diz que o Modelo 2 deixa de ser devido; fora de Portugal a pergunta é outra', () => {
     monta({ fisco: { estado: 'naoDeclarado' } });
     fisco();
-    assert.match(app.ctAjudaTexto('at', app.cForm), /\(o Modelo 2\) é do Imposto do Selo: esta escolha só diz respeito ao IRS\./);
+    assert.match(app.ctAjudaTexto('at', app.cForm), /\(o Modelo 2\) é do imposto do selo: esta escolha só diz respeito ao IRS\./);
     monta({ fisco: { estado: '' } }, { pais: 'França', paisCodigo: '250' });
     const h = fisco();
     assert.match(h, /Vais declarar estas rendas no IRS\?/);
