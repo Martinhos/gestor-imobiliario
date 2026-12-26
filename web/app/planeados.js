@@ -2671,7 +2671,7 @@ function vRecurring(){
   const rcS=lfSort(K,rc,{nome:r=>r.name,valor:r=>r.tx.amount||0,data:r=>r.next||''});
   const tp=lfSort(K,(db.templates||[]).filter(x=>(!s.k||x.tx.kind===s.k)&&recNoImovel(x.tx,s.p)&&(!s.st||s.st==='manual')&&hit(x.name,x.tx)),
     {nome:x=>x.name,valor:x=>x.tx.amount||0,data:()=>0});
-  const kinds=[{v:'',label:'Todos os tipos'},{v:'income',label:'Receitas'},{v:'expense',label:'Despesas'},{v:'loan',label:'Pagamentos da hipoteca'},{v:'owed',label:'Dívidas recebidas'},{v:'repay',label:'Pagamentos de dívida'}];
+  const kinds=[{v:'',label:'Todos os tipos'},{v:'income',label:'Receitas'},{v:'expense',label:'Despesas'},{v:'loan',label:'Pagamentos da hipoteca'},{v:'owed',label:'Empréstimos recebidos'},{v:'repay',label:'Devoluções de empréstimos'}];
   /* os filtros por cima do que filtram, e só com alguma coisa para filtrar.
      As escolhas do estado dizem quantos há em cada um pelos olhos dos outros
      filtros (o tipo, o imóvel e a pesquisa contam; o estado é o próprio

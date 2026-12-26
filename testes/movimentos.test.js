@@ -52,8 +52,8 @@ describe('os cartões de resumo levam ao filtro', () => {
     assert.match(rodapeDe(abertas, 'Receitas'), /Ver só as receitas/);
     assert.match(rodapeDe(abertas, 'Despesas'), /txVerTipo\('expense'\)/);
     assert.match(rodapeDe(abertas, 'Prestações'), /txVerTipo\('loan'\)/);
-    assert.match(rodapeDe(abertas, 'Dívidas recebidas'), /txVerTipo\('owed'\)/);
-    assert.match(rodapeDe(abertas, 'Dívidas pagas'), /txVerTipo\('repay'\)/);
+    assert.match(rodapeDe(abertas, 'Empréstimos recebidos'), /txVerTipo\('owed'\)/);
+    assert.match(rodapeDe(abertas, 'Devoluções de empréstimos'), /txVerTipo\('repay'\)/);
     // sem filtro, o saldo já mostra tudo: não há para onde voltar
     assert.doesNotMatch(rodapeDe(abertas, 'Saldo'), /txVerTipo/);
     // todas fecham
@@ -87,8 +87,8 @@ describe('os cartões de resumo levam ao filtro', () => {
     assert.deepEqual(Array.from(so('debt')), ['T4', 'T5'], 'juntas, como sempre');
     app.txFilter = '';
     const corpo = app.txFilterBody();
-    assert.match(corpo, /Dívidas recebidas/);
-    assert.match(corpo, /Dívidas pagas/);
+    assert.match(corpo, /Empréstimos recebidos/);
+    assert.match(corpo, /Devoluções de empréstimos/);
   });
 });
 
@@ -274,7 +274,7 @@ describe('a linha e o mês, nos dois desenhos do canvas', () => {
     const html = app.vTransactions();
     assert.match(html, /<div class="grid mov-tot" role="group" aria-label="Totais no filtro atual">/);
     const pe = [...html.matchAll(/<div class="label">([^<]*)<\/div><div class="value ([^"]*)">[^<]*<\/div>(?:<div class="foot">([^<]*)<\/div>)?/g)].map((m) => [m[1], m[2].trim(), m[3] || '']);
-    assert.deepEqual(pe, [['Receitas', 'pos', ''], ['Despesas', 'neg', ''], ['Prestações', 'prest', ''], ['Dívidas recebidas', 'mov-div', ''], ['Dívidas pagas', 'mov-div', ''], ['Saldo', '', '5 movimentos']]);
+    assert.deepEqual(pe, [['Receitas', 'pos', ''], ['Despesas', 'neg', ''], ['Prestações', 'prest', ''], ['Empréstimos recebidos', 'mov-div', ''], ['Devoluções de empréstimos', 'mov-div', ''], ['Saldo', '', '5 movimentos']]);
   });
 });
 
