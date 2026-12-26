@@ -326,7 +326,7 @@ function notifTransfVer(lote){
   const nomes=listaE(hs.map(h=>'<b>'+casa(h)+'</b>'));
   const colabs=notifTransfColaboradores(hs.map(h=>h.id)),onde=um?'neste imóvel':'nestes imóveis',n=listaE(colabs.map(esc));
   const frases=[
-    `Só muda quem ${um?'o controla':'os controla'} na app: ${mim?'passas':para+' passa'} a gerir as partilhas, os colaboradores e o apagar.`,
+    `Só muda quem ${um?'o controla':'os controla'} na app: ${mim?'passas':para+' passa'} a gerir as partilhas e os colaboradores, e ${mim?'és':'é'} quem pode apagar ${um?'o imóvel':'os imóveis'}.`,
     `${quem} fica com a quota que tem, tu ficas com a tua, e nada muda nas quotas, nos grupos nem nos outros comproprietários.`];
   if(colabs.length)frases.push(colabs.length===1?`O colaborador de ${quem} ${onde}, ${n}, continua com o mesmo cargo e passa a ser gerido por ${porQuem}.`
     :`Os colaboradores de ${quem} ${onde}, ${n}, continuam com o mesmo cargo e passam a ser geridos por ${porQuem}.`);
@@ -334,7 +334,7 @@ function notifTransfVer(lote){
   let prog='';
   if(varios){
     frases.push(um?'Todos os comproprietários têm de aceitar; se alguém recusar, o pedido cai.'
-      :'Cada imóvel passa quando todos os comproprietários dele aceitarem; se alguém recusar, o pedido cai nesse imóvel.');
+      :'O controlo de cada imóvel muda quando todos os comproprietários dele aceitarem; se alguém recusar, o pedido cai nesse imóvel.');
     prog=um?`<p class="small trf-prog-um">${esc(notifTransfProgresso(hs[0]))}</p>`
       :`<ul class="trf-prog">${hs.map(h=>`<li><b>${casa(h)}</b> ${esc(notifTransfProgresso(h))}</li>`).join('')}</ul>`;
   }
@@ -395,7 +395,7 @@ function notifTransfAvisoAceite(ok,falhas,para,aguardam){
   const casas=ok.length===1?ok[0]:ok.length+' imóveis';
   if(ok.length)partes.push(para?'Aceitaste: '+para+' passou a gerir '+casas+'.':'Aceitaste: passas a gerir '+casas+'.');
   else if(esp.length)partes.push('Aceitaste.');
-  else partes.push(para?'Nenhum imóvel passou.':'Não passaste a gerir nenhum imóvel.');
+  else partes.push(para?'O controlo de nenhum imóvel mudou.':'Não passaste a gerir nenhum imóvel.');
   if(esp.length)partes.push(esp.map((a,i)=>(i?a.nome+', de ':a.nome+' fica à espera de ')+(a.faltam.length?listaE(a.faltam):'quem falta')).join('; ')+'.');
   if(falhas.length){
     const nomes=falhas.map(f=>'«'+f.nome+'»').join(', ');
