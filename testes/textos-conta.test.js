@@ -418,6 +418,11 @@ describe('KAN-269: o aviso «Antes de começares» diz quando aparece', () => {
       app.CW._legalShown = false;   // a app reabre
       app.showLegalGate();
       assert.equal(montados.length, 1, 'neste aparelho não volta');
+      // uns Termos novos têm o ecrã deles: este aviso não volta por causa disso
+      app.localStorage.setItem('gi_demo_visto', '2026-11-28');
+      app.CW._legalShown = false;
+      app.showLegalGate();
+      assert.equal(montados.length, 1, 'com os Termos atualizados também não volta');
       app.localStorage.removeItem('gi_demo_visto');   // outro aparelho
       app.showLegalGate();
       assert.equal(montados.length, 2);

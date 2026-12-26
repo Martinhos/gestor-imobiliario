@@ -1204,14 +1204,16 @@ CW.doRefuseTerms = function () {
 var LS_GATE = 'gi_demo_visto';
 
 // Abre o aviso prático por cima da app, logo depois de haver sessão — uma vez
-// por aparelho e por versão dos documentos. Fica até se carregar num botão.
+// por aparelho, seja qual for a versão dos documentos: uns Termos novos têm o
+// ecrã deles (showTermsGate) e não o trazem de volta (KAN-269). Fica até se
+// carregar num botão.
 // Devolve: nada — monta o ecrã #cwLegal e trava o scroll (ou não faz nada,
-// se já foi visto nesta versão ou não houver sessão).
+// se já foi visto neste aparelho ou não houver sessão).
 function showLegalGate() {
   if (!CW.user || CW._legalShown) return;
   var visto = null;
   try { visto = localStorage.getItem(LS_GATE); } catch (e) {}
-  if (visto === L.version) return;
+  if (visto) return;
   CW._legalShown = true;
   var el = document.createElement('div');
   el.id = 'cwLegal';
@@ -1235,10 +1237,10 @@ function showLegalGate() {
   lockScroll(true);
 }
 
-// Fecha o aviso prático e marca-o como visto nesta versão; com `full`, segue
+// Fecha o aviso prático e marca-o como visto neste aparelho; com `full`, segue
 // para a página legal das Definições, onde está o detalhe todo.
 // Recebe: full (opcional) — qualquer valor verdadeiro abre a página legal das Definições.
-// Devolve: nada — fecha o aviso e grava a versão vista no localStorage.
+// Devolve: nada — fecha o aviso e grava no localStorage a versão em que se viu.
 CW.acceptLegal = function (full) {
   var el = document.getElementById('cwLegal');
   if (el) el.remove();

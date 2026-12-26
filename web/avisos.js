@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 147,
+    data: '2026-12-26',
+    titulo: 'O aviso «Antes de começares»',
+    seccoes: [
+      {
+        titulo: 'Conta e entrada',
+        afeta: ['conta'],
+        itens: [
+          'O aviso «Antes de começares» aparece uma só vez em cada aparelho. Já não volta quando os Termos são atualizados.',
+        ],
+      },
+    ],
+  },
+  {
     v: 146,
     data: '2026-12-26',
     titulo: 'As despesas de uma casa sem contrato e o IRS',
