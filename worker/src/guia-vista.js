@@ -1084,7 +1084,7 @@ export const GUIA_IRS = {
   // (KAN-213; as perguntas 1, 3, 4 e 5 com o KAN-205): o texto da folha 2.1, 2026-12-03
   resposta: 'As rendas de um imóvel em Portugal declaram-se no IRS do ano seguinte, de 1 de abril a 30 de junho, ' +
     'no Modelo 3, com o Anexo F ({artigo 57.º do Código do IRS|cirs57}; {artigo 60.º, n.º 1|cirs60}). Pagam uma ' +
-    'taxa autónoma, à parte dos teus outros rendimentos, de 25 % no arrendamento habitacional e de 28 % no não habitacional, mais baixa nos contratos longos ' +
+    'taxa autónoma, à parte dos teus outros rendimentos, de 25 % no arrendamento habitacional e de 28 % no não habitacional, mais baixa nos contratos longos ' +
     '({artigo 72.º|cirs72}) e nas rendas moderadas de contratos só para habitação ({artigo 45.º-C do Estatuto dos ' +
     'Benefícios Fiscais|ebf45c}), ou as taxas gerais, se optares por englobar, ou seja, por juntá-las aos teus outros rendimentos ({artigo 72.º, n.º 13|cirs72}). Abates às rendas os ' +
     'gastos que pagaste para as obter, como o IMI, o imposto do selo, o condomínio, o seguro de renda e as obras de ' +
@@ -1128,7 +1128,7 @@ export const GUIA_IRS = {
       r: [
         { p: 'Só quando o inquilino é uma entidade que tem, ou deve ter, contabilidade organizada, como uma empresa:' },
         { info: [
-          'Retém 25 % da renda ilíquida quando a paga, ou 10 % nas rendas com a taxa de 10 % das rendas moderadas ' +
+          'Retém 25 % da renda ilíquida quando a paga, ou 10 % nas rendas com a taxa de 10 % das rendas moderadas ' +
             '({artigo 101.º, n.os 1 e 8, do Código do IRS|cirs101}).',
           'Não retém quando a retenção seria inferior a 25 € ({artigo 101.º-B, n.º 1, alínea d)|cirs101b}).',
         ] },
@@ -1141,7 +1141,7 @@ export const GUIA_IRS = {
     { p: 'A caução declara-se no IRS? E tem retenção na fonte?',
       r: 'Declara-se: para a AT, a caução é renda do ano em que a recebes, e entra nas rendas desse ano, na ' +
         'linha do contrato ({Ofício-Circulado n.º 20256, ponto 4|oc20256}). Tem retenção na fonte se o inquilino ' +
-        'for uma entidade que tem, ou deve ter, contabilidade organizada, que retém sobre ela como sobre as rendas, em regra 25 % ' +
+        'for uma entidade que tem, ou deve ter, contabilidade organizada, que retém sobre ela como sobre as rendas, em regra 25 % ' +
         '({ponto 5 do mesmo ofício|oc20256}; {artigo 101.º, n.º 1, alínea e), do Código do IRS|cirs101}). ' +
         'Quando a devolves, o que devolves pode ser abatido como gasto no Anexo F desse ano, e a retenção que ' +
         'houve já contou no ano em que a recebeste ({ponto 6 do mesmo ofício|oc20256}).' },
@@ -1153,7 +1153,7 @@ export const GUIA_IRS = {
         'vives fora da União Europeia e do Espaço Económico Europeu, a lei pede-te um representante fiscal em ' +
         'Portugal, cujo NIF indicas no mesmo quadro ({artigo 130.º do Código do IRS|cirs130}): confirma com a AT ' +
         'se o teu caso o dispensa. ' +
-        'Pagam as mesmas taxas autónomas, 25 % no arrendamento habitacional e 28 % no não habitacional ({artigo ' +
+        'Pagam as mesmas taxas autónomas, 25 % no arrendamento habitacional e 28 % no não habitacional ({artigo ' +
         '72.º, n.os 1 e 2|cirs72}). O englobamento por opção é só dos residentes (quem reside noutro país da União ' +
         'Europeia ou do Espaço Económico Europeu tem opções próprias no quadro 8B), e o resto deste guia é ' +
         'escrito para residentes: confirma o teu caso com a AT ({artigo 72.º, n.os 13 e 15|cirs72}).' },
