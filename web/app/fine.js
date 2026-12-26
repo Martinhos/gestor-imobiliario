@@ -288,6 +288,9 @@ function fineIgual(a,b){
    milhões ou um prazo de séculos não é uma FINE de confiança. Pode trazer
    instruções escondidas que puseram o modelo a mentir também nos valores
    que passam nas gamas, e por isso a pessoa é avisada para conferir tudo.
+   O banco é a exceção: o servidor recusa os que não estão na lista dele
+   (worker/src/lib/fine.js:BANCOS), e um banco pequeno não torna o documento
+   suspeito — fica só no que ficou por ler, e a pessoa escreve-o.
    Os produtos facultativos lidos (limpos outra vez, fineLimparProdutos, com
    o tipo de taxa já aplicado) SUBSTITUEM os que a hipoteca tinha: todos
    desligados e com id novo — a pessoa liga os que tem. Sem nenhum que sirva,
@@ -319,7 +322,7 @@ function fineAplicar(l,campos,e,ignorados,produtos,prestacaoComProdutos){
   e.prazoMeses=c.prazoMeses||0;
   e.prestacao=c.prestacao||0;
   e.faltou=quer.concat(['prestacao']).filter(k=>c[k]===undefined).map(k=>FINE_CAMPOS[k].nome);
-  e.estranhos=Array.isArray(ignorados)?Object.keys(FINE_CAMPOS).filter(k=>ignorados.indexOf(k)>-1).map(k=>FINE_CAMPOS[k].nome):[];
+  e.estranhos=Array.isArray(ignorados)?Object.keys(FINE_CAMPOS).filter(k=>k!=='bank'&&ignorados.indexOf(k)>-1).map(k=>FINE_CAMPOS[k].nome):[];
   const pc=fineNumero(prestacaoComProdutos,1,50000);
   e.prestacaoComProdutos=pc!==null&&c.prestacao>0&&pc<c.prestacao?pc:0;
   e.erro='';
