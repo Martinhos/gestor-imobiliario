@@ -312,3 +312,99 @@ describe('KAN-264: um banco que a app não conhece não torna o documento suspei
     assert.match(b.lido, /não fazem sentido num crédito \(o capital\)/);
   });
 });
+
+describe('KAN-265: as despesas fixas têm entrada própria na ficha', () => {
+  let avisos;
+  /* Dois imóveis meus, sem despesas fixas, e os avisos à vista.
+     Devolve: as janelas que se abrem (janelasFalsas). */
+  function contaComCasas() {
+    const abertas = entrar();
+    app.CW.user = null; app.CW.state = null; app.CW.cargos = null;
+    app.db.recurring = [];
+    app.db.properties = [app.normProp({ id: 'A', name: 'T2' }), app.normProp({ id: 'B', name: 'T3' })];
+    avisos = [];
+    app.toast = (m, op) => avisos.push({ m, ver: !!op });
+    app.perguntarPrestacoesEmFalta = () => {};
+    return abertas;
+  }
+  /* Só estes campos no ecrã, com estes valores.
+     Recebe: campos — {id: valor}.
+     Devolve: nada. */
+  const noEcra = (campos) => { app.document.getElementById = (id) => (id in campos ? { value: campos[id], checked: false } : null); };
+  const FIXAS = { p_imi: '600', p_condominio: '45', p_seguro: '120', p_seguroMes: '3' };
+  // os planeados de um imóvel, sem o id de cada um nem o do imóvel (que são os que têm de diferir)
+  const planeados = (id) => [...app.db.recurring].filter((r) => r.tx.propertyId === id)
+    .map((r) => [r.tx.propRec, r.tx.propRecN, r.tx.amount, r.every, r.next, r.name.replace(/T\d/, 'T'), r.tx.category, r.tx.sub, r.auto]);
+
+  test('sem nada escrito, a ficha tem o cartão com o botão; escrito, o botão muda-as', () => {
+    contaComCasas();
+    const cartao = () => app.imvFixas(app.prop('A'), app.cargoDe('A'));
+    assert.match(texto(cartao()), /^Despesas fixas viram planeados O IMI, o condomínio e o seguro escrevem-se aqui: .* Adicionar despesas fixas$/);
+    assert.match(cartao(), /data-click="imvFixasAbrir\('A'\)"/);
+    assert.ok(app.propFicha('A').includes('Adicionar despesas fixas'));
+    app.prop('A').condominio = 45;
+    assert.match(texto(cartao()), /Condomínio dia 1 45,00\s€\/mês Mudar as despesas fixas$/);
+    app.prop('B').vendido = { em: '2026-01-05' };
+    assert.equal(app.imvFixas(app.prop('B'), app.cargoDe('B')), '', 'num vendido, sem despesas, não se convida a escrevê-las');
+  });
+
+  test('sem os Planeados, ou a quem não edita a ficha, não há entrada', () => {
+    contaComCasas();
+    app.servicoLigado = (s) => s !== 'recurring';
+    assert.equal(app.imvFixas(app.prop('A'), app.cargoDe('A')), '');
+    repor(app);
+    const abertas = contaComCasas();
+    app.pode = (id, perm) => perm !== 'house.edit';
+    assert.equal(app.imvFixas(app.prop('A'), app.cargoDe('A')), '');
+    app.imvFixasAbrir('A');
+    assert.equal(abertas.length, 0);
+    app.prop('A').condominio = 45;
+    assert.doesNotMatch(app.imvFixas(app.prop('A'), app.cargoDe('A')), /<button/);
+  });
+
+  test('a janela só tem os campos das despesas fixas, os mesmos do formulário', () => {
+    const abertas = contaComCasas();
+    app.imvFixasAbrir('A');
+    assert.equal(abertas[0].t, 'Despesas fixas');
+    const ids = (h) => [...h.matchAll(/ id="(p_[a-zA-Z]+)"/g)].map((x) => x[1]);
+    assert.deepEqual(ids(abertas[0].b).filter((x) => x in FIXAS), Object.keys(FIXAS));
+    assert.deepEqual(ids(abertas[0].b).filter((x) => !(x in FIXAS)), []);
+    app.pForm = app.normProp({ id: 'A', name: 'T2' });
+    assert.ok(ids(app.propBody()).includes('p_imi'));
+  });
+
+  test('pela janela nascem os mesmos planeados que pelo formulário inteiro, e guardar outra vez não os repete', () => {
+    contaComCasas();
+    app.imvFixasAbrir('A'); noEcra(FIXAS); app.onSave();
+    assert.deepEqual(avisos.at(-1), { m: 'Imóvel guardado. Nasceram 5 planeados.', ver: true });
+    const pelaJanela = planeados('A');
+    assert.equal(pelaJanela.length, 5, 'três prestações do IMI, o condomínio e o seguro');
+
+    contaComCasas();
+    app.propModal('A'); noEcra(Object.assign({ p_name: 'T2' }, FIXAS)); app.onSave();
+    assert.deepEqual(planeados('A'), pelaJanela);
+
+    const antes = [...app.db.recurring].map((r) => r.id);
+    app.imvFixasAbrir('A'); noEcra(Object.assign({}, FIXAS, { p_condominio: '50' })); app.onSave();
+    assert.deepEqual([...app.db.recurring].map((r) => r.id), antes, 'os mesmos cinco, nenhum novo');
+    assert.equal(app.db.recurring.find((r) => r.tx.propRec === 'condominio').tx.amount, 50);
+    assert.deepEqual(avisos.at(-1), { m: 'Imóvel atualizado.', ver: false });
+  });
+
+  test('um só planeado diz-se no singular, e o resto do imóvel fica como estava', () => {
+    contaComCasas();
+    Object.assign(app.prop('A'), app.normProp({ id: 'A', name: 'T2', address: 'Rua A', purchase: 90000, ownerIds: ['X'], ownerShares: { X: 100 }, comproprietariosFora: [{ nome: 'Irmã', quota: 50 }], loans: [{ id: 'L', name: 'Aq', outstanding: 1000 }] }));
+    const antes = JSON.parse(JSON.stringify(app.prop('A')));
+    app.db.recurring = []; app.syncAllLoanRecs();
+    app.imvFixasAbrir('A'); noEcra({ p_imi: '', p_condominio: '45', p_seguro: '', p_seguroMes: '0' }); app.onSave();
+    assert.deepEqual(avisos.at(-1), { m: 'Imóvel guardado. Nasceu 1 planeado.', ver: true });
+    assert.deepEqual(JSON.parse(JSON.stringify(app.prop('A'))), Object.assign(antes, { condominio: 45 }));
+  });
+
+  test('a explicação são duas frases, com a regra da nota de cobrança e as prestações da lei', () => {
+    app.pForm = app.normProp({ id: 'A', name: 'T2', imi: 300 });
+    const dica = texto(app.fixasSect().split('<div class="hint">').at(-1));
+    assert.equal(dica, 'Cada valor cria um planeado que pede confirmação na data: o condomínio no dia 1 de cada mês, o seguro no fim do mês escolhido e o IMI no fim do mês de cada prestação. '
+      + 'O IMI é o do prédio todo (havendo mais donos, a soma do que cada um paga), e as prestações são as do total da nota de cobrança que a AT manda a cada dono, com todos os prédios dele: até 100 €, uma em maio; até 500 €, em maio e novembro; acima disso, em maio, agosto e novembro.');
+  });
+});

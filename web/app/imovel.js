@@ -481,7 +481,8 @@ function imvReabErro(p){
 /* O fim do Guardar do formulário do imóvel, já validado: as hipotecas com
    nome, a reabilitação e o país na forma guardada, o imóvel na base, os
    planeados da ficha, a pergunta das prestações
-   em falta e o aviso. Fecha a janela de cima, que é a do formulário (a
+   em falta e o aviso, que diz quantos planeados nasceram e, a editar, leva
+   «Ver» para os Planeados. Fecha a janela de cima, que é a do formulário (a
    pergunta «Desde quando?» fecha a dela antes de chamar).
    Recebe: id — o id com que o formulário abriu ('' ou nada num imóvel novo).
    Devolve: nada. */
@@ -507,14 +508,18 @@ function imvGravarFormulario(id){
   if(i<0)db.properties.push(pForm);else db.properties[i]=pForm;
   /* os planeados da ficha (IMI, condomínio, seguro) e os das hipotecas são dos
      Planeados; o IMI dos outros imóveis dos mesmos donos segue a nota deles (KAN-231) */
+  const havia=new Set((db.recurring||[]).map(r=>r.id));
   if(servicoLigado('recurring')){syncPropRecs(pForm);syncImiDosOutros(pForm.id);syncAllLoanRecs()}
+  const novos=(db.recurring||[]).filter(r=>!havia.has(r.id)).length;
   save();closeModal();render();
   const casa=pForm;
   if(historia)perguntarPrestacoesEmFalta(casa,antes);
   /* o aviso vem depois da pergunta das prestações: aberta, ele não leva
      «Ver» por cima dela (componentes.js:avisoComVer) */
-  if(id)toast('Imóvel atualizado.');
-  else avisoComVer('Imóvel adicionado.','properties',()=>propView(casa.id));
+  const nasceram=!novos?'':novos===1?' Nasceu 1 planeado.':' Nasceram '+novos+' planeados.';
+  if(!id)avisoComVer('Imóvel adicionado.'+nasceram,'properties',()=>propView(casa.id));
+  else if(novos)avisoComVer('Imóvel guardado.'+nasceram,'recurring',()=>closeAllModals());
+  else toast('Imóvel atualizado.');
 }
 /* ---- a data de compra: o dia antes do qual a casa não tem história ----
    Um contrato, um movimento ou uma hipoteca de uma casa não começam antes de
@@ -824,9 +829,12 @@ function imvHipotecas(p){
    meses do IMI são os dos planeados que o imóvel tem (os que se pedem, também
    num imóvel de outra conta); sem eles, os das prestações pela nota de cada
    dono (planeados.js:imiPlanoDaCasa, KAN-231). É dos Planeados, e vê-o quem
-   é dono ou vê planeados.
+   é dono ou vê planeados. Quem edita a ficha tem o cartão mesmo sem nenhuma
+   despesa escrita, com o botão que abre só estes campos (imvFixasAbrir): no
+   fundo do formulário do imóvel ninguém os procurava. Num imóvel vendido, só
+   com despesas.
    Recebe: p — o imóvel; c — o cargo (acessos.js:cargoDe).
-   Devolve: o HTML do cartão, ou '' sem nenhuma despesa fixa. */
+   Devolve: o HTML do cartão; '' sem despesas a quem não edita. */
 function imvFixas(p,c){
   if(!servicoLigado('recurring')||!(c.dono||pode(p.id,'rec.view')))return '';
   const curto=m=>nomeDoMes(m).slice(0,3),ja=propRecsOf(p,'imi');
@@ -834,9 +842,37 @@ function imvFixas(p,c){
   const imi=p.imi>0?meses.map(curto).join(' · '):'';
   const linhas=[p.imi>0?['IMI',imi,euro2(p.imi)+'/ano']:null,p.condominio>0?['Condomínio','dia 1',euro2(p.condominio)+'/mês']:null,
     p.seguro>0?['Seguro',p.seguroMes?'fim de '+curto(p.seguroMes):'uma vez por ano',euro2(p.seguro)+'/ano']:null].filter(Boolean);
-  if(!linhas.length)return '';
+  const edita=imvFixasEdito(p.id);
+  if(!linhas.length&&(!edita||p.vendido))return '';
+  const vazio=`<p class="small">${imvSubAtivo(p)?'O condomínio e o seguro escrevem-se':'O IMI, o condomínio e o seguro escrevem-se'} aqui: cada um passa a ser um planeado, que a app pede na data.</p>`;
+  const botao=edita?`<div class="imv-botoes"><button type="button" class="btn sm" data-toca="camada" data-click="imvFixasAbrir('${jsq(p.id)}')">${linhas.length?'Mudar as despesas fixas':'Adicionar despesas fixas'}</button></div>`:'';
   return `<div class="card imv-sec">${imvCab('Despesas fixas','<span class="small">viram planeados</span>')}
-    ${linhas.map(([n,q,x])=>`<div class="imv-linha imv-fixa num"><span class="imv-fixa-n">${n}</span><span class="small">${q}</span><b>${x}</b></div>`).join('')}</div>`;
+    ${linhas.map(([n,q,x])=>`<div class="imv-linha imv-fixa num"><span class="imv-fixa-n">${n}</span><span class="small">${q}</span><b>${x}</b></div>`).join('')}
+    ${linhas.length&&!edita?'':`<div class="imv-sec-corpo">${linhas.length?'':vazio}${botao}</div>`}</div>`;
+}
+/* Posso escrever as despesas fixas deste imóvel? É a condição do grupo delas
+   no formulário (fixasSect): os Planeados ligados, editar a ficha e ver os
+   planeados, porque sem isso o servidor não manda os valores.
+   Recebe: id — o id do imóvel.
+   Devolve: true/false. */
+function imvFixasEdito(id){return !!prop(id)&&servicoLigado('recurring')&&pode(id,'house.edit')&&pode(id,'rec.view')}
+/* A janela só das despesas fixas (KAN-265): os campos do grupo do formulário
+   do imóvel (fixasSect), lidos pelo mesmo collectProp e gravados pelo mesmo
+   imvGravarFormulario, e por isso com os mesmos planeados, sem repetir os que
+   já existem.
+   Recebe: id — o id do imóvel.
+   Devolve: nada — abre a janela e deixa o onSave armado. */
+function imvFixasAbrir(id){
+  if(!imvFixasEdito(id))return toast(fraseSemPerm('house.edit'));
+  foldState={};
+  pForm=normProp(JSON.parse(JSON.stringify(prop(id))));
+  imvForaIniciar('p',pForm.comproprietariosFora);
+  const corpo=()=>`<div class="form"><div class="hint u-m-n2px-0-0">Imóvel: <b>${esc(pForm.name)}</b></div>${fixasSect(true)}</div>`;
+  _propPaint=corpo;
+  openModal('Despesas fixas',corpo(),null,'');
+  onSave=()=>{
+    if(!imvFixasEdito(id))return toast(fraseSemPerm('house.edit'));
+    collectProp();imvGravarFormulario(id)};
 }
 /* A parte arrendada do ano corrente que a Declaração usa num imóvel por
    quartos (KAN-152): a média do ano das partes dos quartos com contrato
@@ -1094,8 +1130,10 @@ function imvEurosNoCampo(v){const n=Number(v)||0;return n?dec(r2(n)):''}
    criaria nada. Por baixo do condomínio, quando tem valor, a regra do fundo
    comum de reserva (imvFraseCondominio, N044). Num imóvel subarrendado (quem
    não é dono) o IMI não se pede, a não ser que já tenha valor (N058).
+   Recebe: sozinho (opcional) — verdadeiro na janela só das despesas fixas
+   (imvFixasAbrir), que já tem o título.
    Devolve: o HTML do grupo (texto); '' sem os Planeados. */
-function fixasSect(){
+function fixasSect(sozinho){
   if(!servicoLigado('recurring'))return '';
   /* sem «Ver planeados» o servidor não manda o IMI, o condomínio e o seguro
      nem grava o que vier neles (permissoes.js:fundirCasa, KAN-449): campos
@@ -1107,7 +1145,7 @@ function fixasSect(){
      coluna (estilos.css:.imv-2col-largo), porque «O mês em que o guardares»
      não cabe em meia coluna e cortado não se lê */
   return `<div class="sect imv-grupo">
-      ${imvCab('Despesas fixas do imóvel','<span class="small">viram planeados</span>')}
+      ${sozinho?'':imvCab('Despesas fixas do imóvel','<span class="small">viram planeados</span>')}
       <div class="imv-2col">
         ${imi?`<label>IMI do prédio (€/ano)<input id="p_imi" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.imi)}" placeholder="Opcional" data-input="imvImiMudou(this.value)" autocomplete="off"></label>`:''}
         <label>Condomínio (€/mês)<input id="p_condominio" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.condominio)}" placeholder="Opcional" data-input="imvCondominioMudou(this.value)" autocomplete="off"></label></div>
@@ -1116,11 +1154,8 @@ function fixasSect(){
         <label>Seguro (€/ano)<input id="p_seguro" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.seguro)}" placeholder="Opcional" autocomplete="off"></label>
         <label>Mês do seguro${sel('p_seguroMes',p.seguroMes||0,meses,'','rascunho')}</label></div>
       <p class="imv-frase num${frase?'':' u-d-none'}" id="imv_imi_frase" aria-live="polite">${esc(frase)}</p>
-      <div class="hint">Cada valor cria um planeado que pede confirmação na data, e o valor vive aqui: apagar o planeado apaga-o daqui.
-        ${imi?`O IMI é o do prédio todo: havendo mais donos, a soma do que cada um paga.
-        O IMI sai nas prestações da lei: até 100 € numa só, em maio; de 100 a 500 € em maio e novembro; acima de 500 € em maio, agosto e novembro — no último dia do mês.
-        A AT manda a cada dono uma só nota de cobrança do IMI, com todos os prédios dele, e as prestações contam-se pelo total dela; a app soma os imóveis que estão nela.
-        `:''}O condomínio no dia 1 de cada mês; o seguro uma vez por ano, no fim do mês escolhido.</div></div>`;
+      <div class="hint">Cada valor cria um planeado que pede confirmação na data: o condomínio no dia 1 de cada mês${imi?', ':' e '}o seguro no fim do mês escolhido${imi?' e o IMI no fim do mês de cada prestação':''}.${imi?`
+        O IMI é o do prédio todo (havendo mais donos, a soma do que cada um paga), e as prestações são as do total da nota de cobrança que a AT manda a cada dono, com todos os prédios dele: até 100 €, uma em maio; até 500 €, em maio e novembro; acima disso, em maio, agosto e novembro.`:''}</div></div>`;
 }
 /* A regra do fundo comum de reserva por baixo do condomínio (N044): a quota
    cobrada traz o fundo lá dentro (pelo menos 10 % da parte do dono nas outras
