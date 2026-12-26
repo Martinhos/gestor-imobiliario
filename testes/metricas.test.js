@@ -487,7 +487,7 @@ describe('a Visão geral', () => {
       assert.equal((d.match(/<div class="vg-saldo zero">/g) || []).length, 2);
       assert.match(d, /Em dia/);
       assert.doesNotMatch(d, /Acertar contas|vg-plano/);
-      assert.match(d, /Está tudo liquidado/);
+      assert.match(d, /Está tudo acertado/);
     } finally { app.window.CW = undefined; }
   });
 
