@@ -132,7 +132,7 @@ describe('o botão da ficha do contrato conta o resto', () => {
     tudo.recusaConfirmar = () => '';
     let f;
     try { f = N(tudo.recRetroFaixa()); } finally { tudo.CW._esperaFim = antes; }
-    assert.match(f, /Registamos 2 movimentos de 800,00 € e o resto da renda paga só em parte \(1 900,00 €\)/);
+    assert.match(f, /Registar 2 movimentos de 800,00 € e o resto da renda paga só em parte \(1 900,00 €\)/);
     assert.match(f, /Em dívida: 300,00 € da renda de setembro \(pagos 500,00 € de 800,00 €\)<\/b>: entra também, com o valor do resto\./);
     assert.match(f, /data-click="CW\.fillMissed\('[^']+'\)">Registar os 3</);
   });

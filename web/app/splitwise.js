@@ -436,7 +436,7 @@ function swEscreverQuotas(){
 function swMapModal(){
   const c=swColunas(),pid=(db.properties[0]||{}).id||'',desde=swDesdeOmissao(pid);
   openModal('Importar do Splitwise',`<div class="form">
-    <div class="hint">Encontrei <b>${swRows.length}</b> ${swRows.length===1?'linha':'linhas'}. Escolhe a coluna do CSV de cada campo: as despesas entram com estes campos.</div>
+    <div class="hint">O ficheiro tem <b>${swRows.length}</b> ${swRows.length===1?'linha':'linhas'}. Escolhe a coluna do CSV de cada campo: as despesas entram com estes campos.</div>
     ${swReparado?'<div class="hint">O ficheiro vinha com os acentos estragados (gravado duas vezes, como acontece quando passa por algumas apps de mensagens): a app corrigiu-os.</div>':''}
     ${swCamposHtml(c)}
     <div id="swCampoAviso"></div>

@@ -159,10 +159,10 @@ describe('D04: o vazio «Sem rendas» nomeia os contratos em vigor sem rendas', 
 });
 
 describe('D12: sem avisos, não se diz que não falta nada', () => {
-  test('«Não encontrámos nada em falta nos dados que registaste», e nunca «não falta nada»', () => {
+  test('«A app não encontrou nada em falta nos dados que registaste», e nunca «não falta nada»', () => {
     const h = app.fiscoObrigacoesCard({ ano: ANO, avisos: [] });
     const t = textoDe(h);
-    assert.ok(t.includes('Não encontrámos nada em falta nos dados que registaste.'), t);
+    assert.ok(t.includes('A app não encontrou nada em falta nos dados que registaste.'), t);
     assert.match(t, /todas as rendas que recebeste em 2025 estão registadas/);
     assert.doesNotMatch(t, /não falta nada|Nada em falta em/);
     assert.match(t, /Nada encontrado em falta em 2025/);
@@ -171,7 +171,7 @@ describe('D12: sem avisos, não se diz que não falta nada', () => {
   test('com avisos, a contagem e a lista, sem a frase do vazio', () => {
     const h = app.fiscoObrigacoesCard({ ano: ANO, avisos: [{ texto: 'Falta X.', nivel: 'falta' }] });
     assert.match(h, /Em 2025: 1 por tratar/);
-    assert.doesNotMatch(h, /Não encontrámos/);
+    assert.doesNotMatch(h, /não encontrou nada/);
   });
 });
 

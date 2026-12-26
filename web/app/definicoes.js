@@ -716,7 +716,7 @@ function vCalLigacao(){
     corpo=(end?`<div class="form"><label>A ligação<input id="calLigEnd" class="cal-lig-end" readonly value="${esc(end)}" aria-describedby="calLigEstado"></label></div>
       <div class="def-botoes"><button type="button" class="btn primary"${ocup} data-toca="nada" data-click="calLigCopiar()">Copiar</button>
         ${apple?`<a class="btn" href="${esc(calLigWebcal(end))}">${ic('cal',18)} Abrir no calendário</a>`:''}</div>`
-      :`<p class="small">A ligação está ativa. Por segurança só a mostramos no aparelho onde a criaste; para a juntar a outro calendário a partir daqui, troca-a (a de antes deixa de funcionar).</p>`)
+      :`<p class="small">A ligação está ativa. Por segurança, só aparece no aparelho onde a criaste; para a juntar a outro calendário a partir daqui, troca-a (a de antes deixa de funcionar).</p>`)
       +`<p class="small cal-lig-estado" id="calLigEstado"><b class="cal-lig-ativa">Ativa.</b> ${esc(quando+lida)}</p>
       <div class="def-botoes"><button type="button" class="btn"${ocup} data-toca="dados" data-click="calLigTrocar()">Trocar a ligação</button>
         <button type="button" class="btn ghost"${ocup} data-toca="dados" data-risco="destroi" data-click="calLigRemover()">Remover a ligação</button></div>`;
