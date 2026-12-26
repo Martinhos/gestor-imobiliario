@@ -219,7 +219,7 @@ describe('D117, D119, D121 — os benefícios do quadro 6', () => {
     app.db.properties[0].reabilitacao = Object.assign({}, reab, { tipo: 'outro' }); // um registo de fora, por normalizar
     const a = avisosMao(r, /quadro 6A/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /falta dizer se a reabilitação foi numa área de reabilitação urbana ou no NRAU\. Sem ele, as rendas vão a 25 %, e não a 5 %$/);
+    assert.match(a[0].texto, /falta dizer se a reabilitação foi numa área de reabilitação urbana ou no Novo Regime do Arrendamento Urbano \(NRAU\)\. Sem ele, as rendas vão a 25 %, e não a 5 %$/);
   });
 });
 

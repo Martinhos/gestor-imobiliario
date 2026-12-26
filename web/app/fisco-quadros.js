@@ -666,7 +666,7 @@ function fiscoQuadroCard(r,q){
   const reparte=ls.some(l=>temG(l)&&outroCt(l))?' Os gastos de um imóvel com mais do que um contrato no ano repartem-se pelas linhas na proporção das rendas de cada uma — é uma estimativa; o rateio pelo valor patrimonial tributário (VPT) ou pela área, quando o imóvel se arrenda por partes, fica para quem preenche.':'';
   const grupoG=N.apos.titulo!=='Gastos'&&ls.some(temG)?` Os gastos vão na tabela de baixo do impresso, pelo mesmo campo, no grupo «${esc(N.apos.titulo)}»${obras?`, e as obras dos 24 meses no grupo «${esc(N.obras.titulo)}»`:''}.`:'';
   const hint=dhd
-    ?`No quadro ${esc(q)} vão as prestações de um direito real de habitação duradoura (Decreto-Lei 1/2020): a prestação mensal com a natureza ${esc(N43.nat('prestacao','01'))}, a 5 % (CIRS art. 72.º n.º 5), e a prestação anual da caução, do 11.º ano em diante, com a natureza ${esc(N43.nat('caucao','02'))}, à taxa base. A caução que recebes na escritura não é rendimento, e devolvê-la não é gasto. A dedução à caução por incumprimento do morador (natureza ${esc(N43.nat('deducaoCaucao','03'))}) a app não a calcula: se ficaste com parte da caução, essa parte vai numa linha à parte. Cessado por acordo das partes (motivo 01), os 5 % caem desde o início e a diferença dos anos anteriores regulariza-se nesta declaração (CIRS art. 72.º n.º 20). Os gastos vão em três colunas: ${esc(listaE(N43.gastos.map(g=>g[1].toLowerCase())))}.${caderneta}${confirmar}`
+    ?`No quadro ${esc(q)} vão as prestações de um direito real de habitação duradoura (DHD), do Decreto-Lei 1/2020: a prestação mensal com a natureza ${esc(N43.nat('prestacao','01'))}, a 5 % (CIRS art. 72.º n.º 5), e a prestação anual da caução, do 11.º ano em diante, com a natureza ${esc(N43.nat('caucao','02'))}, à taxa base. A caução que recebes na escritura não é rendimento, e devolvê-la não é gasto. A dedução à caução por incumprimento do morador (natureza ${esc(N43.nat('deducaoCaucao','03'))}) a app não a calcula: se ficaste com parte da caução, essa parte vai numa linha à parte. Cessado por acordo das partes (motivo 01), os 5 % caem desde o início e a diferença dos anos anteriores regulariza-se nesta declaração (CIRS art. 72.º n.º 20). Os gastos vão em três colunas: ${esc(listaE(N43.gastos.map(g=>g[1].toLowerCase())))}.${caderneta}${confirmar}`
     :`${rendasHint}${outras}${grupoG}${reparte}${seis}${caderneta}${confirmar}`;
   const titulo='Quadro '+esc(q)+' · '+(dhd?'direito real de habitação duradoura':(red?'com':'sem')+' redução pela duração');
   /* o total em cartão só com mais de uma linha: com uma, repetia os campos
@@ -1235,8 +1235,8 @@ function fiscoAimiCard(r){
   const falta=dem.total==null||dem.valorTributavel==null;
   /* o n.º da primeira linha do quadro 9 (9001…), quando a versão o tem */
   const n0=Number(((r.versao.quadros&&r.versao.quadros.campos)||{})[Q])||0;
-  const sub=a?'Adicional ao IMI pago em '+r.ano+' · '+fiscoN(a.n,'pagamento','pagamentos'):'Adicional ao IMI de '+r.ano;
-  return fisCartao('Quadro '+esc(Q)+' — AIMI',sub,
+  const sub=a?'Pago em '+r.ano+' · '+fiscoN(a.n,'pagamento','pagamentos'):'De '+r.ano;
+  return fisCartao('Quadro '+esc(Q)+' — Adicional ao IMI (AIMI)',sub,
     `<div class="form"><div class="row">${campo('fiscoAimiTotal','9101 · AIMI liquidado (€)','total',dem.total)}${campo('fiscoAimiVt','9102 · Valor tributável (€)','valorTributavel',dem.valorTributavel)}</div></div>
     <p class="hint">${falta?`Escreve-os da demonstração do AIMI de ${esc(String(r.ano))} (a nota de liquidação, no Portal das Finanças): o 9101 e o 9102 copiam-se de lá, tal e qual. Sem eles ficam por preencher — a app não os estima.`
       :`Os números da demonstração do AIMI de ${esc(String(r.ano))}: o 9101 e o 9102 copiam-se como estão. Gravam ao mudar.`}</p>

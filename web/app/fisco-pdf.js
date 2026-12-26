@@ -392,7 +392,7 @@ function fiscoPdfQuadro(pdf,r,q){
   /* o que o 4.3 pede e a caução que não é rendimento (D120) */
   if(d43){
     const n43=(v.quadro43||{}).naturezas||{};
-    fiscoPdfNota(pdf,'No '+q+' vai cada direito real de habitação duradoura (DL 1/2020), com o n.º do contrato registado no Portal das Finanças, a escritura e a caução. A prestação mensal (natureza '+(n43.prestacao||'01')+') paga 5 % (CIRS art. 72.º n.º 5).'
+    fiscoPdfNota(pdf,'No '+q+' vai cada direito real de habitação duradoura (DHD), do DL 1/2020, com o n.º do contrato registado no Portal das Finanças, a escritura e a caução. A prestação mensal (natureza '+(n43.prestacao||'01')+') paga 5 % (CIRS art. 72.º n.º 5).'
       +' A caução inicial não é rendimento: só a prestação anual do 11.º ano em diante (natureza '+(n43.caucao||'02')+') e a parte que fiques por incumprimento do morador (natureza '+(n43.deducaoCaucao||'03')+', que a app não regista: junta-a à mão).');
   }
   /* de onde vem a identificação matricial (D137) */
@@ -780,7 +780,7 @@ function fiscoPdfDocumento(r,nomeTit,hoje){
   }
 
   if(a){
-    fiscoPdfTitulo(pdf,'Quadro '+(Q.aimi||'9')+' · AIMI','adicional ao IMI pago em '+r.ano+' · '+fiscoN(a.n,'pagamento','pagamentos'),Q.aimi||'9');
+    fiscoPdfTitulo(pdf,'Quadro '+(Q.aimi||'9')+' · adicional ao IMI (AIMI)','pago em '+r.ano+' · '+fiscoN(a.n,'pagamento','pagamentos'),Q.aimi||'9');
     a.predios.forEach(p=>{const cs=r.linhas.filter(l=>l.propertyId===p.propertyId&&l.campo).map(l=>l.campo);
       F(p.imovel+(cs.length?' · campo '+listaE(cs):'')+' · valor patrimonial tributário (VPT)',p.vpt?E(p.vpt):'falta')});
     /* o 9101 e o 9102 são os da demonstração de liquidação; sem eles, os

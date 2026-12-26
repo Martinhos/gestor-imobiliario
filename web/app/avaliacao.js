@@ -219,7 +219,7 @@ function contaCard(m){
 function avaContasCard(m,pid,netY,semEst){
   const ind=`<div class="ava-ind">
     <div><span class="small">Renda anual contratada</span><b>${euro(m.annualRent)}</b></div>
-    ${netY!=null?`<div><span class="small">Renda anual líquida de impostos (estim.)</span><b>${euro(netY)}</b>${semEst>0?`<span class="small">${avaSemEstimativaTexto(semEst)}</span>`:''}</div>`:''}
+    ${netY!=null?`<div><span class="small">Renda anual líquida de impostos (estimativa)</span><b>${euro(netY)}</b>${semEst>0?`<span class="small">${avaSemEstimativaTexto(semEst)}</span>`:''}</div>`:''}
     <div><span class="small">Resultado anual (sem o crédito)</span><b>${euro(m.noiAnual)}</b></div></div>`;
   const dono=!pid||String(pid).startsWith('g:')||souDono(pid),bal=dono?ownerBalances(pid):{},ks=Object.keys(bal);
   if(!ks.length)return avaCartao('Indicadores','',ind,'ava-contas');
@@ -313,14 +313,14 @@ function avaSemEstimativaTexto(n){
   return n===1?'fica de fora um contrato sem estimativa do imposto':'ficam de fora '+n+' contratos sem estimativa do imposto';
 }
 /* As duas células do imposto e da líquida de um contrato na tabela
-   «Contratos em vigor»: a taxa escrita, a estimada («estim.») ou «—» com
+   «Contratos em vigor»: a taxa escrita, a estimada («estimativa») ou «—» com
    «sem estimativa» (irs.js:irsTaxaParaMostrar: o Anexo J e a categoria B sem
    taxa escrita; um subarrendado com a taxa do quadro 5 sobre a diferença).
    Recebe: x — o contrato.
    Devolve: o HTML das duas células (<td>…</td><td>…</td>). */
 function avaImpostoDoContrato(x){
   const t=irsTaxaParaMostrar(x),lq=irsLiquidaParaMostrar(x);
-  const imp=t.taxa==null?`— <span class="small">sem estimativa</span>`:`${dec(t.taxa)}%${t.escrita?'':' <span class="small">estim.</span>'}`;
+  const imp=t.taxa==null?`— <span class="small">sem estimativa</span>`:`${dec(t.taxa)}%${t.escrita?'':' <span class="small">estimativa</span>'}`;
   return `<td class="neg">${imp}</td><td><b>${lq==null?'—':euro(lq)}</b></td>`;
 }
 /* A avaliação de um imóvel (a ficha que a linha da tabela abre): o nome, a
@@ -437,7 +437,7 @@ function reportText(){
   return `AVALIAÇÃO DO PORTEFÓLIO — ${YEAR}${ownerFilter?' · '+ownerFilterName()+(ownerIsGrp()?'':' (na quota-parte)'):''}
 
 Imóveis: ${m.props.length} · contratos em vigor: ${act.length}
-Renda contratada ${euro(sum(act.map(c=>c.rent*cs(c))))}/mês · líquida de impostos (estim.) ${euro(liquida)}/mês${semEst?' ('+avaSemEstimativaTexto(semEst)+')':''}
+Renda contratada ${euro(sum(act.map(c=>c.rent*cs(c))))}/mês · líquida de impostos (estimativa) ${euro(liquida)}/mês${semEst?' ('+avaSemEstimativaTexto(semEst)+')':''}
 Valor de mercado: ${euro(m.value)} · em dívida ${euro(m.debt)} · líquido ${euro(m.value-m.debt)}
 Valor por rendimento ${euro(v.valuation)} (resultado anual de ${euro(m.noiAnual)}, sem o crédito, para uma rentabilidade de ${pct(capTargetFrac())}) · diferença ${diffKpi(v.diff).v}
 

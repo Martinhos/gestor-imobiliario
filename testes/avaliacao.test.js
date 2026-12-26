@@ -127,7 +127,7 @@ describe('onde vive a rentabilidade', () => {
     const html = app.vDashboard();
     assert.doesNotMatch(html, /Rentabilidade|Sobre a aquisição|Dívida face ao valor/);
     assert.match(html, /Fluxo de caixa/, 'os KPIs do ano ficam');
-    assert.match(html, /Renda líquida de impostos \(estim\.\)/);
+    assert.match(html, /Renda líquida de impostos \(estimativa\)/);
   });
 
   test('a avaliação mostra os quatro rácios como KPI com explicação e evolução, no portefólio e na ficha do imóvel', () => {

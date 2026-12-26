@@ -1207,8 +1207,8 @@ function fiscoTexto(r){
   const campo=l=>l.campo?' (campo '+l.campo+')':'';
   const ant=l=>{const c=l.contratoAnterior;return c&&c.numero?'n.º '+c.numero+' ('+c.nome+')':c?c.nome+', sem n.º nas Finanças':'—'};
   const q9=fiscoExpQuadro9(r),q9p=fiscoExpQuadro9Predios(r);
-  const aimi=a?'\nAIMI (quadro 9): 9101 '+q9.textos.c9101+' · 9102 '+q9.textos.c9102+(q9.excluidosTexto?' · '+q9.excluidosTexto.slice(0,-1):'')+' · pago '+euro2(a.total)+(a.abate!=null&&!sem?' · abate ao imposto cerca de '+euro2(imp.abate)+' (leitura da app: até ao imposto estimado das rendas; a lei fala da coleta à taxa de 28 % — as Finanças fazem a conta) · imposto depois do AIMI '+euro2(imp.final):a.semVpt&&a.semVpt.length?' · falta o VPT de '+listaE(a.semVpt):'')
-    +(q9p.length?'\n  Prédios do quadro 9: '+q9p.map(p=>p.imovel+' ('+(p.campos?'quadro / campo '+p.campos+', ':'')+'VPT '+(p.vpt!=null?euro2(p.vpt):'por indicar')+')').join(', '):''):'';
+  const aimi=a?'\nAdicional ao IMI (AIMI), quadro 9: 9101 '+q9.textos.c9101+' · 9102 '+q9.textos.c9102+(q9.excluidosTexto?' · '+q9.excluidosTexto.slice(0,-1):'')+' · pago '+euro2(a.total)+(a.abate!=null&&!sem?' · abate ao imposto cerca de '+euro2(imp.abate)+' (leitura da app: até ao imposto estimado das rendas; a lei fala da coleta à taxa de 28 % — as Finanças fazem a conta) · imposto depois do AIMI '+euro2(imp.final):a.semVpt&&a.semVpt.length?' · falta o valor patrimonial tributário (VPT) de '+listaE(a.semVpt):'')
+    +(q9p.length?'\n  Prédios do quadro 9: '+q9p.map(p=>p.imovel+' ('+(p.campos?'quadro / campo '+p.campos+', ':'')+'valor patrimonial tributário '+(p.vpt!=null?euro2(p.vpt):'por indicar')+')').join(', '):''):'';
   /* as receitas das linhas além das rendas (D03, D20, D53), somadas */
   const recT=fiscoExpReceitas({caucao:sum(r.linhas.map(l=>Number(l.caucao)||0)),reembolsos:sum(r.linhas.map(l=>Number(l.reembolsos)||0)),devolucoes:sum(r.linhas.map(l=>Number(l.devolucoes)||0))});
   /* o quadro 5 (D52): a sublocação, à parte do 4.1 e do 4.2 */

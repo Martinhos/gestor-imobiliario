@@ -352,7 +352,7 @@ describe('D71 — o quadro 9: os prédios sobre os quais o AIMI incide, e a demo
     igual(a.predios.map((p) => p.imovel), []);
     const x = a.excluidos.find((e) => e.imovel === 'Moradia arrendada');
     assert.equal(x.motivo, 'paa');
-    assert.match(x.porque, /PAA/);
+    assert.match(x.porque, /Programa de Apoio ao Arrendamento/);
   });
 
   test('o AIMI de 700 € pago pela Ana no prédio a meias é 700 €, não 350 €', () => {

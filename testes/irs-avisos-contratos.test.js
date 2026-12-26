@@ -260,7 +260,7 @@ describe('a isenção escolhida que não conta (D46)', () => {
   test('o RSAA sem o envio ao IHRU, passado o prazo: aviso com o toque que marca o envio; com o dia, nada', () => {
     const c = ct({ start: '2026-10-01', end: '2031-09-30', rent: 700, fisco: { finalidade: 'hp', celebracao: '2026-09-20', isencao: 'rsaa' } }, tarde);
     const a = avisos(resumo([linha(c, {}, tarde)]), /IHRU/, tarde);
-    assert.deepEqual(a, [{ texto: 'Contrato Loja: sem a data do envio ao IHRU, a isenção não conta (RSAA). As rendas dele vão à Declaração com imposto; se o enviaste a tempo, marca o dia em que o enviaste',
+    assert.deepEqual(a, [{ texto: 'Contrato Loja: sem a data do envio ao Instituto da Habitação e da Reabilitação Urbana (IHRU), a isenção não conta (Regime Simplificado de Arrendamento Acessível). As rendas dele vão à Declaração com imposto; se o enviaste a tempo, marca o dia em que o enviaste',
       abrir: "pzIhruPergunta('C1')", toca: 'camada', nivel: 'aviso' }]);
     c.fisco.ihru = '2027-01-10';
     assert.equal(avisos(resumo([linha(c, {}, tarde)]), /IHRU/, tarde).length, 0);
@@ -272,7 +272,7 @@ describe('a isenção escolhida que não conta (D46)', () => {
   test('o PAA celebrado depois do fim do programa: aviso com o porquê e o toque no contrato', () => {
     const c = ct({ start: '2026-11-01', end: '2031-10-31', rent: 700, fisco: { finalidade: 'hp', celebracao: '2026-10-20', isencao: 'paa' } });
     const a = avisos(resumo([linha(c)]), /isenção/);
-    assert.deepEqual(a, [{ texto: 'Contrato Loja: a isenção só vale para contratos celebrados até 31/08/2026 (PAA). As rendas dele vão à Declaração com imposto',
+    assert.deepEqual(a, [{ texto: 'Contrato Loja: a isenção só vale para contratos celebrados até 31/08/2026 (Programa de Apoio ao Arrendamento). As rendas dele vão à Declaração com imposto',
       abrir: "ctView('C1')", toca: 'camada', nivel: 'aviso' }]);
   });
 });

@@ -208,7 +208,7 @@ function vDashboard(){
     {rot:'Imóveis',val:pm.props.length,so:'largo'},
     {rot:'Contratos em vigor',val:act.length,so:'largo'},
     {rot:'Renda contratada',val:euro2(sum(act.map(c=>c.rent)))+'<span class="small">/mês</span>'},
-    {rot:'Renda líquida de impostos (estim.)',val:euro2(sum(liquidas.filter(v=>v!=null)))+'<span class="small">/mês</span>',so:'largo',
+    {rot:'Renda líquida de impostos (estimativa)',val:euro2(sum(liquidas.filter(v=>v!=null)))+'<span class="small">/mês</span>',so:'largo',
       nota:semEstimativa?(semEstimativa===1?'fica de fora um contrato sem estimativa do imposto':'ficam de fora '+semEstimativa+' contratos sem estimativa do imposto'):''},
     {rot:'Valor de mercado',val:euro(pm.value)},
     {rot:'Valor de aquisição',val:euro(pm.purchase),so:'largo'},
