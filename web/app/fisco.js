@@ -292,7 +292,7 @@ function fiscoPartilha(){
    abate (nunca mais do que o de depois do reporte); com a regularização do
    quadro 10 (código 01, D10) ou de um direito real de habitação duradoura
    cessado por acordo (o 4.3, D120), uma linha soma-a à parte, estimativa sem
-   juros. A falta a pagar conta com os três. As rendas ilíquidas são a renda
+   juros. O que falta pagar conta com os três. As rendas ilíquidas são a renda
    do recibo, antes da retenção, da comissão e de descontos (D112), com a
    caução do ano em que se recebe (D03), os reembolsos e as indemnizações,
    menos as devolvidas; as do quadro 5 (D52), do Anexo J e da categoria B
@@ -302,7 +302,7 @@ function fiscoPartilha(){
    taxas do continente (nos Açores a AT aplica-as 30 % mais baixas, N120) e,
    com rendas no Anexo J ou na categoria B, que a app não as estima (N051).
    Num ano sem regras (fiscoSemRegras, N050) o imposto é «—», «sem regras de
-   AAAA», sem reporte, AIMI, regularização nem falta a pagar; sem nenhuma
+   AAAA», sem reporte, AIMI, regularização nem o que falta pagar; sem nenhuma
    linha do Anexo F e com rendas no J ou na B, «sem estimativa», e não 0 €
    (N051). O porquê diz ainda os prejuízos dos anos da janela que não estão
    na app (r.reporte.anosSemDados, N124) e que os benefícios do EBF caem com
@@ -377,7 +377,7 @@ function fiscoKpis(r){
      explicação, nunca em «A tratar» — vale para quase todas as contas */
   const asd=(r.reporte&&Array.isArray(r.reporte.anosSemDados)?r.reporte.anosSemDados:[]).map(Number).filter(y=>y>0);
   const ebf=fiscoKpiBeneficiosEbf(r);
-  const porqueImp=semRegras?'A app não tem as regras de '+r.ano+': as taxas e os quadros desse ano eram outros, e a app não estima o imposto, o que os prejuízos de anos anteriores e o adicional ao IMI (AIMI) abatem, a regularização nem a falta a pagar. O valor certo é o da liquidação das Finanças (AT).'
+  const porqueImp=semRegras?'A app não tem as regras de '+r.ano+': as taxas e os quadros desse ano eram outros, e a app não estima o imposto, o que os prejuízos de anos anteriores e o adicional ao IMI (AIMI) abatem, a regularização nem o que falta pagar. O valor certo é o da liquidação das Finanças (AT).'
     :semEst?'Não há rendas no Anexo F em '+r.ano+'. '+listaE((fx.anexoJ>0?['as rendas de imóveis fora de Portugal (Anexo J) dependem do país, da convenção e do englobamento']:[]).concat(fx.categoriaB>0?['as da categoria B (Anexo B ou C) seguem as regras da tua atividade']:[])).replace(/^./,c=>c.toUpperCase())+': a app não as estima. O valor certo é o da liquidação das Finanças (AT).'
     :'O rendimento líquido de cada linha à taxa que a lei de '+r.ano+' dá ao contrato, somado titular a titular: as perdas de uma linha abatem às rendas das outras do mesmo titular, nunca às de outro titular, e o imposto nunca é negativo. '+(T5&&Number(T5.n)>0?'Conta também a diferença positiva de cada linha do quadro '+esc(Q5)+' (a sublocação). ':'')
     +(tem6A||tem43?(tem6A&&tem43?'As rendas de imóveis reabilitados (quadro 6A) e a prestação mensal de um direito real de habitação duradoura (quadro '+esc(q43)+') pagam 5 %. ':tem6A?'As rendas de imóveis reabilitados (quadro 6A) pagam 5 %. ':'A prestação mensal de um direito real de habitação duradoura (quadro '+esc(q43)+') paga 5 %. '):'')
@@ -387,10 +387,10 @@ function fiscoKpis(r){
     +(fx.anexoJ>0||fx.categoriaB>0?' Não conta '+listaE((fx.anexoJ>0?['as rendas de imóveis fora de Portugal (Anexo J)']:[]).concat(fx.categoriaB>0?['as da categoria B (Anexo B ou C)']:[]))+': a app não as estima.':'')
     +(repUsado?' O imposto estimado das linhas é '+euro(impLinhas)+'; os prejuízos de anos anteriores que a app conhece ('+euro(repUsado)+') abatem ao rendimento deste ano, o mais antigo primeiro e titular a titular (CIRS art. 55.º): o imposto desce '+euro(repImposto)+', e depois dos prejuízos de anos anteriores fica em '+euro(imposto)+' — o número de cima. Pode faltar informação — imóveis fora da app, anos sem registos, a condição dos 36 meses de rendas nos cinco anos seguintes —, e a AT faz a conta na liquidação.'
       :asd.length&&impLinhas>0?' Prejuízos de anos que não estão na app ('+fiscoKpiAnos(asd)+') não entram nesta estimativa; a AT abate-os na liquidação.':'')
-    +(a?' O adicional ao IMI (AIMI) pago abate ao imposto (quadro '+Q9+'): a app estima a parte dos prédios arrendados e limita-a ao imposto estimado das rendas. É a leitura da app; a lei fala da coleta à taxa de 28 %, e a conta certa é a das Finanças.'+(abate>0&&T.retencoes?' A falta a pagar já conta com este abate.':''):'')
+    +(a?' O adicional ao IMI (AIMI) pago abate ao imposto (quadro '+Q9+'): a app estima a parte dos prédios arrendados e limita-a ao imposto estimado das rendas. É a leitura da app; a lei fala da coleta à taxa de 28 %, e a conta certa é a das Finanças.'+(abate>0&&T.retencoes?(aPagar>=0?' O que falta pagar':' O valor a receber')+' já conta com este abate.':''):'')
     +(reg>0&&reg10?' Um contrato com redução pela duração que acabou antes do prazo por motivo do senhorio (quadro '+Q10+') perde a redução do período em que acabou: a diferença para a taxa da duração que decorreu regulariza-se nesta declaração, com juros compensatórios (CIRS art. 72.º).':'')
     +(reg>0&&regDhd?' Um direito real de habitação duradoura que cessou por acordo das partes (quadro '+esc(q43)+') perde os 5 % desde o início: a diferença para a taxa base regulariza-se nesta declaração, com juros compensatórios (CIRS art. 72.º n.º 20).':'')
-    +(reg>0?' A app soma a diferença à parte, sem os juros'+(T.retencoes?', e a falta a pagar já a conta.':'.'):'');
+    +(reg>0?' A app soma a diferença à parte, sem os juros'+(T.retencoes?', e '+(aPagar>=0?'o que falta pagar':'o valor a receber')+' já conta com ela.':'.'):'');
   /* o que as rendas ilíquidas são: a renda do recibo, antes da retenção, da
      comissão e de descontos (D112) */
   const porqueRendas='A renda do recibo, antes da retenção, da comissão e de descontos: o que entrou como renda mais o que o inquilino reteve na fonte, no ano em que foi recebida. Se uma gestora te transfere a renda já sem a comissão, a renda é a do recibo e a comissão é um gasto, na coluna Outros. Conta com a caução, que é renda do ano em que a recebes (a de um direito real de habitação duradoura não), os reembolsos que o inquilino te pagou, as indemnizações que compensam rendas e as outras receitas prediais, menos as rendas que devolveste. É o valor que vai aos quadros 4.1, 4.2 e 4.3; os empréstimos recebidos ficam de fora.'
@@ -402,7 +402,7 @@ function fiscoKpis(r){
      o retido e a falta, e as taxas do continente (N120) — à vista, fora do
      porquê */
   const linhaFora=foraNomes.length?`<div class="foot">sem as rendas ${listaE(foraNomes)}: a app não as estima</div>`:'';
-  const retido=T.retencoes?'já retido '+euro(T.retencoes)+' · '+(aPagar>=0?'falta '+euro(aPagar):'a receber '+euro(-aPagar)):'sem englobamento';
+  const retido=T.retencoes?'já retido '+euro(T.retencoes)+' · '+(aPagar>=0?'falta pagar '+euro(aPagar):'a receber '+euro(-aPagar)):'sem englobamento';
   const acores=impLinhas>0||reg>0?'taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %':'';
   /* KAN-170: cada cartão abre o porquê numa janela, como os da Visão geral, e não cresce */
   const J={janela:true};

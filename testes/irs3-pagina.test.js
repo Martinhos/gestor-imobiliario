@@ -273,7 +273,7 @@ describe('N123 e N124 · os prejuízos de anos anteriores no imposto', () => {
     const k = kpiDe(app.fiscoKpis(resumoFeito({ imposto: 7200, impostoDepoisDoReporte: 5850, retencoes: 600 }, { reporte })), 'Imposto estimado');
     assert.equal(k.valor, app.euro(5850), 'o número de cima é o de depois (D73)');
     assert.equal(k.pes[0], 'depois dos prejuízos de anos anteriores: −' + app.euro(5400) + ' ao rendimento (−' + app.euro(1350) + ' de imposto)');
-    assert.ok(k.pes.includes('já retido ' + app.euro(600) + ' · falta ' + app.euro(5250)));
+    assert.ok(k.pes.includes('já retido ' + app.euro(600) + ' · falta pagar ' + app.euro(5250)));
     assert.ok(k.expl.includes('O imposto estimado das linhas é ' + eu(7200) + ';'), k.expl);
     assert.ok(k.expl.includes('depois dos prejuízos de anos anteriores fica em ' + eu(5850)), k.expl);
     assert.doesNotMatch(k.expl, /não entram nesta estimativa/, 'com abate, a frase do reporte já diz o que pode faltar');

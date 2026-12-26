@@ -314,7 +314,7 @@ describe('D73: o KPI do imposto com os prejuízos de anos anteriores', () => {
     assert.equal(k.valor, app.euro(5850));
     /* N123: o que abateu é ao rendimento, e diz-se quanto desce o imposto; as taxas do continente no fim (N120) */
     assert.deepEqual(k.pes, ['depois dos prejuízos de anos anteriores: −' + app.euro(5400) + ' ao rendimento (−' + app.euro(1350) + ' de imposto)',
-      'já retido ' + app.euro(600) + ' · falta ' + app.euro(5250), AC]);
+      'já retido ' + app.euro(600) + ' · falta pagar ' + app.euro(5250), AC]);
     assert.match(k.expl, /O imposto estimado das linhas é 7\s200\s€; os prejuízos de anos anteriores que a app conhece \(5\s400\s€\) abatem ao rendimento deste ano, o mais antigo primeiro e titular a titular \(CIRS art\. 55\.º\): o imposto desce 1\s350\s€, e depois dos prejuízos de anos anteriores fica em 5\s850\s€/);
     assert.match(k.expl, /Pode faltar informação — imóveis fora da app, anos sem registos, a condição dos 36 meses de rendas nos cinco anos seguintes —, e a AT faz a conta na liquidação\./);
   });
@@ -359,8 +359,8 @@ describe('D10: a regularização do quadro 10 soma-se à parte', () => {
     const k = kpiDe(app.fiscoKpis(resumoFeito({ imposto: 3000, impostoDepoisDoReporte: 3000, regularizacao: 900, retencoes: 500 })), 'Imposto estimado');
     assert.equal(k.valor, app.euro(3000), 'o número principal é o do ano');
     assert.deepEqual(k.pes, ['com a regularização do quadro 10: ~' + app.euro(3900) + ' (+' + app.euro(900) + ', estimativa sem juros)',
-      'já retido ' + app.euro(500) + ' · falta ' + app.euro(3400), AC]);
-    assert.match(k.expl, /regulariza-se nesta declaração, com juros compensatórios \(CIRS art\. 72\.º\)\. A app soma a diferença à parte, sem os juros, e a falta a pagar já a conta\./);
+      'já retido ' + app.euro(500) + ' · falta pagar ' + app.euro(3400), AC]);
+    assert.match(k.expl, /regulariza-se nesta declaração, com juros compensatórios \(CIRS art\. 72\.º\)\. A app soma a diferença à parte, sem os juros, e o que falta pagar já conta com ela\./);
   });
 
   test('sem o totais.regularizacao, a soma das r.regularizacoes; sem nenhuma, nada', () => {

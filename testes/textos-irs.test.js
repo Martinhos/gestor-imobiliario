@@ -189,3 +189,31 @@ describe('KAN-306: uma marca antiga é «de uma versão anterior do Rendorium»,
     for (const t of [ecra, papel, f, texto]) assert.doesNotMatch(t, /app antiga/i);
   });
 });
+
+describe('KAN-302: «falta pagar» tem o mesmo nome no cartão, na explicação e no papel', () => {
+  /* um ano com AIMI a abater e com retenções; retido — o que o inquilino reteve em cada renda */
+  const ano = (retido) => {
+    app.db.properties[0].vpt = 100000;
+    contrato(); rendas('C1', 1000, { retencao: retido });
+    mov({ kind: 'expense', category: 'Impostos', sub: 'AIMI', amount: 400, date: ANO + '-09-20' });
+    return app.resumoFiscal(ANO);
+  };
+
+  test('com imposto por pagar, o cartão, a explicação e o PDF dizem «falta pagar»', async () => {
+    const r = ano(100), I = app.fiscoExpImpostos(r), k = lido(app.fiscoKpis(r));
+    assert.ok(I.aPagar > 0 && I.abate > 0, 'controlo: há abate e falta pagar');
+    assert.ok(k.includes(lido('· falta pagar ' + app.euro(I.aPagar))), k);
+    assert.match(k, /O que falta pagar já conta com este abate\./);
+    assert.doesNotMatch(k, /falta a pagar/);
+    assert.ok((await pdf()).campos.some((c) => c[0] === 'Depois das retenções' && c[1] === 'falta pagar ' + app.fiscoPdfEuro(I.aPagar)));
+    assert.ok(folha(r).includes('falta pagar ' + app.euro2(I.aPagar)));
+  });
+
+  test('quando as retenções passam o imposto, a explicação fala do valor a receber, como o cartão', () => {
+    const r = ano(400), I = app.fiscoExpImpostos(r), k = lido(app.fiscoKpis(r));
+    assert.ok(I.aPagar < 0, 'controlo: há a receber');
+    assert.ok(k.includes(lido('· a receber ' + app.euro(-I.aPagar))), k);
+    assert.match(k, /O valor a receber já conta com este abate\./);
+    assert.doesNotMatch(k, /falta pagar/);
+  });
+});
