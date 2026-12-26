@@ -505,15 +505,20 @@ function personModal(kind,id,after,houseId){
 // HTML do formulário da ficha, montado a partir de perForm. Proprietários
 // não têm a secção de documentos nem as notas, nem a retenção na fonte. O país
 // só aparece quando conta (pessoas.js:pessoaPedePais), e a retenção do
-// inquilino é uma pergunta de três respostas (pessoas.js:pessoaRetemHtml).
+// inquilino é uma pergunta de três respostas (pessoas.js:pessoaRetemHtml). No
+// meu perfil o NIF está à vista, com a razão, e não dentro da «Identificação»
+// (KAN-386: o passo do perfil mandava preenchê-lo e não se via onde).
 // Devolve: string com o HTML do formulário da ficha.
 function personBody(){
-  const t=perForm;
+  const t=perForm,meu=perKind==='owner'&&!!(typeof window!=='undefined'&&window.CW&&CW.user&&CW.user.id===t.id);
+  const nif=`<label>NIF<input id="pe_nif" value="${esc(t.nif)}" ${meu?'placeholder="Ex: 123456789"':'placeholder="Opcional"'} inputmode="numeric" data-input="pessoaNifEscrito()" autocomplete="off"></label>
+    <div class="hint u-mt-n4px" id="pe_nifHint"${pessoaNifHint(t.nif,t.pais)?'':' hidden'}>${esc(pessoaNifHint(t.nif,t.pais))}</div>`;
   return `<div class="form">
     <label>Nome completo <span class="req">*</span><input id="pe_name" value="${esc(t.name)}" placeholder="Ex: Ana Rodrigues" autocomplete="off"></label>
     <div class="row">
       <label>Telemóvel<input id="pe_phone" value="${esc(t.phone)}" placeholder="Opcional" autocomplete="off"></label>
       <label>Email<input id="pe_mail" value="${esc(t.email)}" placeholder="Opcional" autocomplete="off"></label></div>
+    ${meu?nif+'<div class="hint u-mt-n4px">Entra nos contratos e no IRS. Se não o tens à mão, preenche-o depois.</div>':''}
     ${fold('ident','Identificação',`
     <div class="row">
       <label>Género${sel('pe_gender',t.gender,GENDER.map(g=>({v:g[0],label:g[1]})),'','rascunho')}</label>
@@ -524,15 +529,14 @@ function personBody(){
     <div class="row">
       <label>N.º do Cartão de Cidadão (opcional)<input id="pe_cc" value="${esc(t.cc)}" placeholder="Ex: 12345678 9 ZX4" autocomplete="off"></label>
       <label>Validade do CC<input id="pe_ccv" type="date" value="${esc(t.ccValid||'')}"></label></div>
-    <label>NIF<input id="pe_nif" value="${esc(t.nif)}" placeholder="Opcional" inputmode="numeric" data-input="pessoaNifEscrito()" autocomplete="off"></label>
-    <div class="hint u-mt-n4px" id="pe_nifHint"${pessoaNifHint(t.nif,t.pais)?'':' hidden'}>${esc(pessoaNifHint(t.nif,t.pais))}</div>
+    ${meu?'':nif}
     <div id="pe_paisL"${pessoaPedePais(t.nif,t.pais)?'':' hidden'}>
       <label>País (opcional)<input id="pe_pais" value="${esc(t.pais)}" placeholder="Ex: Espanha" data-input="pessoaNifEscrito()" autocomplete="off"></label>
       <div class="hint u-mt-8px">Sem NIF português, o Anexo F identifica a pessoa pelo país.</div></div>
     ${perKind==='tenant'?pessoaRetemHtml(t):''}
     <label>Morada fiscal (opcional)<textarea id="pe_addr" class="u-minh-66px" placeholder="Ex: Rua das Flores 12, 1200-195 Lisboa">${esc(t.taxAddress)}</textarea></label>
     <div class="hint">A morada com rua, número, código postal e localidade. Estes dados identificam as partes no contrato em PDF; o NIF e o país entram no resumo do Anexo F.</div>`,
-      {icon:'contract',summary:[t.nif?'NIF '+fmtNIF(t.nif):'',t.cc?'CC':''].filter(Boolean).join(' · ')||'para o contrato'})}
+      {icon:'contract',summary:[t.nif&&!meu?'NIF '+fmtNIF(t.nif):'',t.cc?'CC':''].filter(Boolean).join(' · ')||'para o contrato'})}
     ${perKind==='owner'?'':fold('docs','Documentos',
       fileBlock('',t.files||[],'pe_filein','personAddFiles','delPersonFile',{hint:'Cartão de cidadão, contrato de trabalho, comprovativo de morada, recibos de vencimento.'}),
       {icon:'clip',open:!!(t.files||[]).length,summary:(t.files||[]).length?t.files.length+' doc.':''})

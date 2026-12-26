@@ -259,3 +259,33 @@ describe('KAN-387: o passo dos movimentos leva aonde está a renda por confirmar
     assert.match(h, /data-click="go\('recurring'\)"/);
   });
 });
+
+describe('KAN-386: o perfil fica feito com o nome, e o NIF está à vista', () => {
+  test('com o nome e sem NIF, o passo está feito e diz o que falta', () => {
+    monta(app);
+    const h = jornada({ name: 'Eu' });
+    assert.match(h, /<li class="jornada-passo feito"><span class="jornada-n" role="img" aria-label="Feito">[\s\S]*?Preenche o teu perfil/);
+    assert.match(lido(h), /Nome preenchido\. O NIF entra nos contratos e no IRS: preenche-o quando quiseres\./);
+  });
+
+  test('sem perfil nenhum, continua por fazer', () => {
+    monta(app);
+    assert.match(jornada(), /<li class="jornada-passo atual" aria-current="step">[\s\S]*?Preenche o teu perfil/);
+  });
+
+  test('no meu perfil o NIF vem antes da «Identificação», com a razão; na ficha de outra pessoa fica dentro dela', () => {
+    monta(app);
+    app.CW.user = { id: 'EU', name: 'Eu', email: 'eu@exemplo.pt', token: 't' };
+    app.db.owners.push(app.normPerson({ id: 'EU', name: 'Eu' }), app.normPerson({ id: 'O2', name: 'Rui' }));
+    let corpo = '';
+    app.openModal = (t, b) => { corpo = b; };
+    app.personModal('owner', 'EU');
+    assert.ok(corpo.indexOf('id="pe_nif"') < corpo.indexOf('Identificação'), 'à vista');
+    assert.equal(corpo.split('id="pe_nif"').length, 2, 'uma vez só');
+    assert.match(lido(corpo), /Entra nos contratos e no IRS\. Se não o tens à mão, preenche-o depois\./);
+    assert.match(corpo, /id="pe_nif" value="" placeholder="Ex: 123456789"/);
+    app.personModal('owner', 'O2');
+    assert.ok(corpo.indexOf('id="pe_nif"') > corpo.indexOf('Identificação'));
+    assert.match(corpo, /id="pe_nif" value="" placeholder="Opcional"/);
+  });
+});
