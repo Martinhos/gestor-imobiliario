@@ -4,16 +4,19 @@ name: Interface
 # Separado dos testes unitários porque é lento (descarrega um browser) e
 # porque falha por razões diferentes: ali é a lógica, aqui é o que se vê.
 on:
+  # Sem filtro de caminhos: a ruleset do main pede o check «percurso» a todos os
+  # PRs, e um workflow que não dispara deixa-o à espera para sempre. Quem decide
+  # se o browser corre é o primeiro passo do job.
   pull_request:
+  push:
+    branches: [main, dev]
     # o package.json entra para um bump do playwright ser exercitado antes de
     # se fundir — o Dependabot abre esses PRs e sem isto passavam sem percurso.
     # O worker, as migrações e o wrangler.toml entram porque o percurso corre
     # contra um wrangler dev a sério e entra pela API — cria a conta, semeia,
     # lê o estado: uma alteração ao registo, ao /api/state ou uma migração que
-    # partisse o arranque passavam sem ele. As duas listas são a mesma.
-    paths: ['web/**', 'worker/**', 'migrations/**', 'migrations-equipa/**', 'wrangler.toml', 'testes/ui/**', '.github/workflows/interface.yml', 'package.json', 'package-lock.json']
-  push:
-    branches: [main, dev]
+    # partisse o arranque passavam sem ele. A lista do passo «Ver se o que mudou
+    # pede o percurso» é esta (testes/percurso-nos-pr.test.js).
     paths: ['web/**', 'worker/**', 'migrations/**', 'migrations-equipa/**', 'wrangler.toml', 'testes/ui/**', '.github/workflows/interface.yml', 'package.json', 'package-lock.json']
   workflow_dispatch:
     inputs:
@@ -34,13 +37,34 @@ jobs:
   percurso:
     runs-on: ubuntu-latest
     steps:
+      # num PR o commit é a junção com o destino: com a profundidade 2 vem também
+      # o destino (HEAD^1), e a diferença entre os dois é o que o PR muda
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      # O check passa sem browser só quando o PR não toca em nada disto. O git
+      # diff --quiet sai com 0 quando nada mudou nestes caminhos e com 1 quando
+      # mudou; se falhar (outro código), corre-se o percurso inteiro.
+      - name: Ver se o que mudou pede o percurso
+        id: caminhos
+        run: |
+          correr=sim
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            if git diff --quiet HEAD^1 HEAD -- web worker migrations migrations-equipa wrangler.toml testes/ui .github/workflows/interface.yml package.json package-lock.json; then
+              correr=nao
+              echo "Este PR não mexe na app nem no worker: o percurso não tem o que provar."
+            fi
+          fi
+          echo "correr=$correr" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.caminhos.outputs.correr == 'sim'
         with:
           node-version: 22.18.0
 
       - run: npm ci --no-audit --no-fund
+        if: steps.caminhos.outputs.correr == 'sim'
 
       # O browser são ~150 MB por corrida, e não muda entre corridas. A cache
       # das Actions é uma verba à parte (10 GB por repositório) que não conta
@@ -49,6 +73,7 @@ jobs:
       # repõem esses.
       - name: Cache do browser
         id: browser
+        if: steps.caminhos.outputs.correr == 'sim'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/ms-playwright
@@ -59,7 +84,7 @@ jobs:
       # 403. Com ~230 corridas por mês, um apt que espirra custava uma reexecução
       # de cada vez. Três tentativas com quinze segundos entre elas.
       - name: Instalar o browser
-        if: steps.browser.outputs.cache-hit != 'true'
+        if: steps.caminhos.outputs.correr == 'sim' && steps.browser.outputs.cache-hit != 'true'
         run: |
           for tentativa in 1 2 3; do
             npx playwright install --with-deps chromium && exit 0
@@ -68,7 +93,7 @@ jobs:
           exit 1
 
       - name: Repor as dependências do sistema
-        if: steps.browser.outputs.cache-hit == 'true'
+        if: steps.caminhos.outputs.correr == 'sim' && steps.browser.outputs.cache-hit == 'true'
         run: |
           for tentativa in 1 2 3; do
             npx playwright install-deps chromium && exit 0
@@ -80,6 +105,7 @@ jobs:
       # nada que esteja publicado. As duas bases do wrangler.toml: a do
       # ambiente e a da equipa (os objetivos, KAN-555).
       - name: Preparar a base local
+        if: steps.caminhos.outputs.correr == 'sim'
         run: |
           set -e
           npx wrangler d1 migrations apply gestor-imobiliario --local
@@ -92,6 +118,7 @@ jobs:
       # da Cloudflare o wrangler dev nem arranca; assim o env.AI fica de fora e
       # a leitura da FINE dá o 503 dela (o percurso não a usa).
       - name: Levantar a app
+        if: steps.caminhos.outputs.correr == 'sim'
         run: |
           npx wrangler dev --local --port 8788 --var ENV_NAME:percurso > /tmp/app.log 2>&1 &
           for _ in $(seq 1 40); do
@@ -104,6 +131,7 @@ jobs:
       # uma cena que não se monta, um erro na página e um erro na consola fora
       # do ruído conhecido do Google Sign-In (testes/ui/percorrer.js:veredicto).
       - name: Percorrer e verificar
+        if: steps.caminhos.outputs.correr == 'sim'
         run: node testes/ui/percorrer.js
 
       # O parecer do modelo é opinião, não regra: nunca trava o processo.

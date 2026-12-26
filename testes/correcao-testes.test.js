@@ -121,7 +121,7 @@ describe('o percurso corre quando muda o que ele exercita', () => {
     const wf = ler('.github/workflows/interface.yml');
     const listas = [...wf.matchAll(/^\s+paths: \[([^\]]*)\]/gm)]
       .map((m) => m[1].split(',').map((s) => s.trim().replace(/^'|'$/g, '')));
-    assert.equal(listas.length, 2, 'as duas listas: pull_request e push');
+    assert.equal(listas.length, 1, 'a do push; num PR decide o passo dos caminhos (testes/percurso-nos-pr.test.js)');
     for (const l of listas) {
       for (const p of ['web/**', 'testes/ui/**', 'worker/**', 'migrations/**', 'wrangler.toml',
         'package.json', 'package-lock.json', '.github/workflows/interface.yml']) {
