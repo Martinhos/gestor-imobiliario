@@ -1500,7 +1500,7 @@ function loadSocial() {
     s.src = src;
     s.async = true;
     s.onload = function () { s._loaded = 1; cb(); };
-    s.onerror = function () { s.remove(); entrarGoogleWebDizer('Não deu para abrir a Google. Confirma a internet e tenta de novo.'); };
+    s.onerror = function () { s.remove(); entrarGoogleWebDizer('Não foi possível abrir o Google. Confirma que tens internet e tenta de novo.'); };
     document.head.appendChild(s);
   }
   var mount = document.getElementById('cwa_social');
@@ -1528,7 +1528,7 @@ function loadSocial() {
        de conta dela (o prompt). O botão da Google fica para quem fechar a
        escolha ou num browser que não a mostre. */
     CW._abrirGoogle = function () {
-      entrarGoogleWebDizer('A abrir a Google…');
+      entrarGoogleWebDizer('A abrir o Google…');
       loadScript('https://accounts.google.com/gsi/client', function () {
         try {
           google.accounts.id.initialize({
@@ -1538,11 +1538,11 @@ function loadSocial() {
           var g = document.getElementById('cwa_gbtn');
           if (g) {
             g.innerHTML = '<div class="ent-gapp-zona"><div id="cwa_gbtn_g" class="ent-google"></div>' +
-              '<p id="cwa_gapp_msg" class="small ent-gapp-msg" role="status">Escolhe a conta da Google no botão.</p></div>';
+              '<p id="cwa_gapp_msg" class="small ent-gapp-msg" role="status">Escolhe a tua conta Google no botão.</p></div>';
             google.accounts.id.renderButton(document.getElementById('cwa_gbtn_g'), { theme: 'outline', size: 'large', width: 320, text: 'continue_with' });
           }
           google.accounts.id.prompt();
-        } catch (e) { entrarGoogleWebDizer('Não deu para abrir a Google. Tenta de novo.'); }
+        } catch (e) { entrarGoogleWebDizer('Não foi possível abrir o Google. Tenta de novo.'); }
       });
     };
   });
