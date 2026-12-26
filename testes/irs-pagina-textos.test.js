@@ -293,10 +293,10 @@ describe('D99: o imposto depois do AIMI', () => {
     const h = app.fiscoKpis(resumoFeito({ imposto: 3000, retencoes: 500 }, { aimi: aimi(800) }));
     const k = kpiDe(h, 'Imposto estimado');
     assert.equal(k.valor, app.euro(3000), 'o número principal fica');
-    assert.deepEqual(k.pes, ['depois do adicional ao IMI (AIMI): ~' + app.euro(2200) + ' (estimativa)', 'já retido ' + app.euro(500) + ' · falta ' + app.euro(1700), AC]);
+    assert.deepEqual(k.pes, ['depois do adicional ao IMI (AIMI): ~' + app.euro(2200) + ' (estimativa)', 'já retido ' + app.euro(500) + ' · falta pagar ' + app.euro(1700), AC]);
     assert.match(k.expl, /O adicional ao IMI \(AIMI\) pago abate ao imposto \(quadro 9\)/);
     assert.match(k.expl, /É a leitura da app; a lei fala da coleta à taxa de 28 %, e a conta certa é a das Finanças\./);
-    assert.match(k.expl, /A falta a pagar já conta com este abate\./);
+    assert.match(k.expl, /O que falta pagar já conta com este abate\./);
   });
 
   test('sem o VPT de um prédio, a linha diz que falta; sem AIMI, nada', () => {

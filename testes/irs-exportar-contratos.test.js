@@ -532,7 +532,7 @@ describe('o quadro 10 (D09) e a regularização (D10)', () => {
     const html = app.vFisco();
     assert.ok(html.includes('depois do adicional ao IMI (AIMI): ~' + app.euro(I.final)), 'o AIMI da página');
     assert.ok(html.includes('com a regularização do quadro 10: ~' + app.euro(I.comRegularizacao) + ' (+' + app.euro(450) + ', estimativa sem juros)'), 'a regularização da página');
-    assert.ok(html.includes('falta ' + app.euro(I.aPagar)), 'a falta a pagar da página');
+    assert.ok(html.includes('falta pagar ' + app.euro(I.aPagar)), 'o que falta pagar, na página');
     const t = app.fiscoTexto();
     assert.ok(t.includes('Imposto: imposto estimado ' + app.euro2(I.imposto) + ' → depois dos prejuízos de anos anteriores ' + app.euro2(I.depoisReporte) + ' → depois do adicional ao IMI (AIMI) ' + app.euro2(I.final)
       + ' → com a regularização do quadro 10 ' + app.euro2(I.comRegularizacao)), 'a mesma ordem no texto');
