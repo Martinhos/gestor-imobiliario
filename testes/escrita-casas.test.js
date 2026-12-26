@@ -6,6 +6,7 @@
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { carregarTudo, limpar, repor } from './arnes.js';
+import { janelasFalsas } from './lib/dom.js';
 
 const HOJE = '2026-12-10';
 const app = carregarTudo({ hoje: HOJE });
@@ -169,5 +170,33 @@ describe('KAN-324: adicionar e remover, nunca pôr e tirar', () => {
     const t = lido(app.ctEncargosCampos(c));
     assert.match(t, /Os que o contrato deixa a cargo do inquilino\./);
     assert.doesNotMatch(t, /põe|pôr|tirar/);
+  });
+});
+
+describe('KAN-323: um registo novo é «adicionado»; ao editar, «guardado»', () => {
+  test('o imóvel e a visita: a mesma função dá o aviso da ação que se fez', () => {
+    monta();
+    app.modalStack.length = 0;
+    janelasFalsas(app, 'paintThumbs', 'buildNav', 'refreshDetail');
+    ['perguntarPrestacoesEmFalta', 'collectProp', 'visColhe'].forEach((n) => { app[n] = () => {}; });
+    app.avisoComVer = (m) => { app.__avisos.push(m); };
+    app.propModal();
+    app.pForm.name = 'T2 Faro';
+    app.onSave();
+    app.propModal('P1');
+    app.onSave();
+    app.visitModal();
+    Object.assign(app.visForm, { nomes: 'Rita', propertyId: 'P1', date: '2026-12-12' });
+    app.onSave();
+    app.visitModal(app.db.visits[0].id);
+    app.onSave();
+    assert.deepEqual(app.__avisos, ['Imóvel adicionado.', 'Imóvel guardado.', 'Visita adicionada.', 'Visita guardada.']);
+  });
+
+  test('sem imóveis, pede-se que se adicione o primeiro', () => {
+    monta();
+    app.db.properties = [];
+    app.ctModal(null);
+    assert.deepEqual(app.__avisos.map(String), ['Adiciona primeiro um imóvel.']);
   });
 });

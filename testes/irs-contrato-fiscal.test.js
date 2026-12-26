@@ -238,7 +238,7 @@ describe('as condições das isenções: o envio ao IHRU e a data do PAA (D46)',
       assert.match(b.ctFicha('C1'), /<span>Contrato enviado<\/span><b>ao Instituto da Habitação e da Reabilitação Urbana \(IHRU\), a 10\/01\/2027<\/b>/);
       // sem o dia: a ficha diz porque não conta, com o caminho para a pergunta
       b.db.contracts[0].fisco.ihru = '';
-      assert.match(b.ctFicha('C1'), /Nas rendas de 2027, sem a data do envio ao Instituto da Habitação e da Reabilitação Urbana (IHRU), a isenção não conta\.[\s\S]*data-click="ctIrParaPergunta\('C1','c_fihru'\)">Responder</);
+      assert.match(b.ctFicha('C1'), /Nas rendas de 2027, sem a data do envio ao Instituto da Habitação e da Reabilitação Urbana \(IHRU\), a isenção não conta\.[\s\S]*data-click="ctIrParaPergunta\('C1','c_fihru'\)">Responder</);
     } finally { repor(b); }
   });
 });

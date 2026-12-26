@@ -61,7 +61,7 @@ describe('autonomia: os contratos e as visitas rendem só com a base e o que req
     assert.equal(app.vistaDoSeparador('contracts'), app.vContracts);
     const vazio = app.vContracts();
     assert.ok(vazio.length > 0);
-    assert.match(vazio, /Cria primeiro um imóvel/);
+    assert.match(vazio, /Adiciona primeiro um imóvel/);
     semear(app);
     const html = app.vContracts();
     assert.match(html, /T2 Lisboa/);
