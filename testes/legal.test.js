@@ -60,13 +60,12 @@ describe('os documentos legais', () => {
 
   /* A versão de 26/12/2026 pede nova aceitação (a foto de perfil é um dado
      novo, KAN-565), e leva a de 19/12/2026 (a conservação, KAN-338), que não
-     chegou à produção. A «Última alteração» volta só quando o texto mudar
-     outra vez sem nova versão (a ALTERADA depois da VERSION). O que muda vai no ecrã da aceitação (L.muda). */
-  test('com a versão nova, a Política mostra só o «Em vigor desde»; a lista do que muda vai no ecrã dos termos', () => {
+     chegou à produção. A «Última alteração» de 27/12/2026 (KAN-279) só explica o
+     que já lá estava. O que muda vai no ecrã da aceitação (L.muda). */
+  test('a versão fica a de 26/12/2026, com a «Última alteração» ao lado; a lista do que muda vai no ecrã dos termos', () => {
     const texto = L.privacidade.replace(/<[^>]+>/g, ' ');
-    assert.match(texto, /^\s*Em vigor desde 26\/12\/2026\.\s+Esta política explica/);
-    assert.doesNotMatch(texto, /Última alteração: \d/, 'sem a linha da alteração (o ponto 15 explica-a, sem data)');
-    assert.doesNotMatch(L.termos, /Última alteração/);
+    assert.match(texto, /^\s*Em vigor desde 26\/12\/2026\. Última alteração: 27\/12\/2026\.\s+Explicamos [\s\S]*?não mudou\. Esta política explica/);
+    assert.match(L.termos.replace(/<[^>]+>/g, ' '), /^\s*Em vigor desde 26\/12\/2026\. Última alteração: 27\/12\/2026\.\s+Explicamos [\s\S]*?não mudaram\. Estes termos regulam/);
     assert.ok(Array.isArray(L.muda) && L.muda.length >= 3, 'o que muda nesta versão');
     assert.match(L.muda.join(' '), /foto de perfil[\s\S]*conta Google[\s\S]*partilha aceite/);
     // quem a vê, na Política: as três relações diretas de worker/src/lib/foto.js, e o que não se promete (numa ligação por aceitar vê-se também o email)
@@ -227,7 +226,7 @@ describe('as notificações no telemóvel, na Política (KAN-527-6; o nome no KA
     // a lista do ponto 5 é a dos subcontratantes ulteriores do ponto 9: a Google Ireland não trata dados por conta de ninguém
     const lista = P.slice(P.indexOf('Recorremos aos seguintes subcontratantes'), P.indexOf('Fora desta lista'));
     assert.doesNotMatch(lista, /Google Ireland/);
-    assert.match(P, /Conta: email, nome, palavra-passe \(guardada apenas como resumo criptográfico, nunca em texto\) e, se entrares com o Google, o identificador da tua conta Google, o email e o nome que a Google nos devolve\./);
+    assert.match(P, /Conta: email, nome, palavra-passe \(guardada apenas como resumo criptográfico, um código que não deixa ler a palavra-passe, e nunca em texto\) e, se entrares com o Google, o identificador da tua conta Google, o email e o nome que a Google nos devolve\./);
     assert.match(P, /Google LLC \(Estados Unidos\) — a entrega das notificações no telemóvel na app para Android \(Firebase Cloud Messaging\), só se as quiseres: recebe o identificador do telemóvel, o endereço IP dele e cada aviso, com o título, a frase e a ligação\. Nunca recebe os dados dos teus imóveis, contratos ou inquilinos, por isso não trata dados de terceiros que introduzas \(ponto 9\)\./);
     assert.doesNotMatch(P, /para todos os que usam a app para Android/);
   });

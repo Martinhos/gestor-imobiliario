@@ -13,6 +13,7 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 import { ambiente, conta, pedir } from './lib/api.js';
 import { carregarTudo, repor } from './arnes.js';
 import { TERMS_VERSION } from '../worker/src/lib/http.js';
+import { paginaLegal } from '../worker/src/legal-vista.js';
 import { avisarTermos } from '../worker/src/lib/avisos-termos.js';
 import {
   REMETENTES, emailPedidoRecebido, emailConfirmarEmail, emailEmailMudou, emailReporPassword, emailRespostaPedido, emailPedidoVerConta,
@@ -522,4 +523,42 @@ describe('KAN-570: quem salta uma versão dos Termos vê também o que mudou na 
       assert.ok(t.includes(NOVA.linhas[0]) && !t.includes(ANTIGAS[0]), t);
     }
   }));
+});
+
+describe('KAN-279: os documentos explicam as siglas e os termos técnicos', () => {
+  const L = globalThis.LEGAL;
+  const [T, P] = [visivel(L.termos), visivel(L.privacidade)];
+
+  test('cada expressão vem com o que quer dizer', () => {
+    assert.ok(T.includes('licença AMI, a licença que a lei exige a quem faz mediação imobiliária'));
+    assert.ok(T.includes('o foro da comarca do domicílio do prestador, ou seja, o tribunal da zona onde fica a morada de quem opera o serviço'));
+    assert.ok(P.includes('a FINE é a Ficha de Informação Normalizada Europeia'));
+    assert.ok(P.includes('decisões de adequação da Comissão Europeia (reconhecem que um país protege os dados a um nível equivalente ao da União)'));
+    assert.ok(P.includes('Cláusulas Contratuais-Tipo (um contrato com o texto aprovado pela Comissão'));
+    assert.ok(P.includes('Subcontratantes ulteriores (as empresas a que nós recorremos para prestar o serviço)'));
+    assert.ok(P.indexOf('Regulamento Geral sobre a Proteção de Dados, o RGPD') < P.indexOf('artigo 28.º do RGPD'), 'por extenso antes da sigla');
+    for (const t of [T, P]) assert.doesNotMatch(t, /com sal\b|\[deleted\]|[“”]/);
+    assert.ok(T.includes('«Conta apagada» nas referências') && P.includes('o nome passa a «Conta apagada»'));
+  });
+
+  test('/termos e /privacidade abrem com a última alteração e o que mudou', async () => {
+    for (const [qual, frase] of [['termos', 'Os teus direitos e deveres não mudaram.'], ['privacidade', 'O que fazemos com os teus dados não mudou.']]) {
+      const t = visivel(await paginaLegal(qual, {}).text());
+      assert.ok(t.includes('Em vigor desde 26/12/2026. Última alteração: 27/12/2026.') && t.includes(frase), t.slice(0, 600));
+    }
+  });
+
+  test('a versão não sobe: quem aceitou a de 26/12/2026 não volta ao ecrã nem entra no email', async () => {
+    assert.equal(L.version, '2026-12-26');
+    assert.equal(TERMS_VERSION, '2026-12-26');
+    const env = ambiente({ RESEND_API_KEY: 'k', ENV_NAME: undefined });
+    const A = await conta(env, 'Ana');
+    await env.DB.prepare("UPDATE users SET terms_version = '2026-12-26', email_verified_at = 1 WHERE id = ?").bind(A.id).run();
+    const me = await (await pedir(env, A, '/api/me')).json();
+    assert.equal(me.terms, me.termsCurrent, 'é esta a comparação que abre o ecrã (entrada.js)');
+    let saiu = 0;
+    globalThis.fetch = async () => { saiu++; return new Response('{}', { status: 200 }); };
+    assert.equal((await avisarTermos(env, Date.UTC(2027, 0, 5, 9), 20, { pausa: 0 })).tentados, 0);
+    assert.equal(saiu, 0);
+  });
 });

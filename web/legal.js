@@ -41,20 +41,36 @@
      chamar: este ficheiro é lido também pela página /termos e /privacidade do
      worker, worker/src/legal-vista.js, sem a app carregada). */
   var DATA = VERSION.slice(8, 10) + '/' + VERSION.slice(5, 7) + '/' + VERSION.slice(0, 4);
-  /* A última vez que o texto da Política mudou sem pedir de novo a aceitação
-     (a VERSION fica: o que se trata, a finalidade, o fundamento, a conservação,
+  /* A última vez que o texto mudou sem pedir de novo a aceitação, à parte para
+     a Política (ALTERADA) e para os Termos (ALTERADA_TERMOS).
+     Na Política, a VERSION fica (o que se trata, a finalidade, o fundamento, a conservação,
      os destinatários e as transferências, o responsável e o modo de exercer os
-     direitos são os mesmos, como diz o ponto 15).
-     Quem a relê tem de ver que mudou (o verificador legal do KAN-528, WP260
+     direitos são os mesmos, como diz o ponto 15). Nos Termos, só quando o
+     texto explica melhor o que já dizia, sem mudar direitos, deveres, dados nem
+     prazos; qualquer outra mudança sobe a VERSION (KAN-279, decisão do Martinho
+     a 2026-12-26). Quem os relê tem de ver que mudou (o verificador legal do KAN-528, WP260
      pontos 29 a 31). Sobe com cada mudança do texto que não mexe na VERSION, e
      o testes/legal-privacidade-datas.test.js não deixa o texto mudar sem uma
      das duas datas subir (KAN-340: a de 07/12/2026 mudou o texto e não a data). */
-  var ALTERADA = '2026-12-26';
-  var DATA_ALTERADA = ALTERADA.slice(8, 10) + '/' + ALTERADA.slice(5, 7) + '/' + ALTERADA.slice(0, 4);
+  var ALTERADA = '2026-12-27';
+  var ALTERADA_TERMOS = '2026-12-27';
   // o que mudou nessa data, numa frase, logo a seguir à data
-  var O_QUE_MUDOU = 'Dizemos durante quanto tempo ficam os registos de segurança e as cópias de segurança, que os pedidos ' +
-    'de ajuda saem com a conta, o que leva a cópia dos teus dados e que a página só fala com a Google quando tocas em ' +
-    '«Continuar com o Google» (pontos 4, 5, 7, 8, 11 e 15).';
+  var O_QUE_MUDOU = 'Explicamos por palavras simples as siglas e os termos técnicos, e uma conta apagada passa a aparecer ' +
+    'como «Conta apagada» (pontos 3, 4, 6, 7, 9 e 10). O que fazemos com os teus dados não mudou.';
+  var O_QUE_MUDOU_TERMOS = 'Explicamos o que são a licença AMI e o foro da comarca, e uma conta apagada passa a aparecer ' +
+    'como «Conta apagada» (pontos 2, 4 e 12). Os teus direitos e deveres não mudaram.';
+
+  /* O começo de um documento: a data em que entrou em vigor e, se o texto
+     mudou depois sem pedir nova aceitação, a última alteração e o que mudou.
+     Recebe: alterada — o dia da última alteração (AAAA-MM-DD); oQueMudou — a
+     frase desse dia.
+     Devolve: o HTML (texto), a acabar num espaço. */
+  var topo = function (alterada, oQueMudou) {
+    var ha = alterada > VERSION;
+    return '<b>Em vigor desde ' + DATA + '.' +
+      (ha ? ' Última alteração: ' + alterada.slice(8, 10) + '/' + alterada.slice(5, 7) + '/' + alterada.slice(0, 4) + '.' : '') + '</b> ' +
+      (ha ? oQueMudou + ' ' : '');
+  };
 
   /* O que mudou em cada versão, em listas curtas, da mais velha para a mais
      nova: o ecrã que pede a aceitação da versão nova mostra-as
@@ -112,8 +128,8 @@
   /* ---------------------- TERMOS E CONDIÇÕES ---------------------- */
 
   var TERMOS =
-    p('<b>Em vigor desde ' + DATA + '.</b> Estes termos regulam a utilização do Rendorium ' +
-      '(“a aplicação”), um serviço acessível em app.rendorium.com.') +
+    p(topo(ALTERADA_TERMOS, O_QUE_MUDOU_TERMOS) + 'Estes termos regulam a utilização do Rendorium ' +
+      '(«a aplicação»), um serviço acessível em app.rendorium.com.') +
 
     h('1. Quem opera o serviço') +
     p('O serviço é operado por ' + ident() + '. Para qualquer questão relacionada com estes termos, ' +
@@ -127,7 +143,7 @@
     ul([
       '<b>Mediação imobiliária.</b> Não intermediamos arrendamentos nem compras e vendas, não procuramos ' +
       'inquilinos nem senhorios, e não recebemos qualquer comissão por negócios celebrados. Não exercemos ' +
-      'atividade sujeita a licença AMI.',
+      'atividade sujeita a licença AMI, a licença que a lei exige a quem faz mediação imobiliária.',
       '<b>Aconselhamento profissional.</b> Os valores, indicadores e projeções são estimativas calculadas a ' +
       'partir do que introduzes e de pressupostos simplificados. Não substituem contabilista certificado, ' +
       'advogado, solicitador nem intermediário de crédito.',
@@ -170,7 +186,7 @@
       'Podes apagar a conta a qualquer momento em <b>Definições → Segurança</b>.',
     ]) +
     p('Ao apagares a conta, os teus dados são eliminados e a tua identidade passa a aparecer como ' +
-      '“[deleted]” nas referências que existam nos dados de outros utilizadores — por exemplo, num ' +
+      '«Conta apagada» nas referências que existam nos dados de outros utilizadores — por exemplo, num ' +
       'movimento que tenhas pago numa casa partilhada. Os dados dessas outras pessoas não são apagados.') +
 
     h('5. Partilha entre utilizadores') +
@@ -226,13 +242,12 @@
       'resolução alternativa de litígios de consumo, e também apresentar reclamação no <b>Livro de ' +
       'Reclamações eletrónico</b> em livroreclamacoes.pt.') +
     p('Sem prejuízo do foro que a lei atribua ao consumidor, é competente o foro da comarca do domicílio ' +
-      'do prestador.');
+      'do prestador, ou seja, o tribunal da zona onde fica a morada de quem opera o serviço.');
 
   /* ------------------- POLÍTICA DE PRIVACIDADE ------------------- */
 
   var PRIVACIDADE =
-    p('<b>Em vigor desde ' + DATA + '.' + (ALTERADA > VERSION ? ' Última alteração: ' + DATA_ALTERADA + '.' : '') + '</b> ' +
-      (ALTERADA > VERSION ? O_QUE_MUDOU + ' ' : '') +
+    p(topo(ALTERADA, O_QUE_MUDOU) +
       'Esta política explica que dados pessoais tratamos, porquê, ' +
       'durante quanto tempo e que direitos tens.') +
 
@@ -251,8 +266,8 @@
 
     h('3. Que dados tratamos') +
     ul([
-      '<b>Conta:</b> email, nome, palavra-passe (guardada apenas como resumo criptográfico, nunca em ' +
-      'texto) e, se entrares com o Google, o identificador da tua conta Google, o email e o nome que a Google nos ' +
+      '<b>Conta:</b> email, nome, palavra-passe (guardada apenas como resumo criptográfico, um código ' +
+      'que não deixa ler a palavra-passe, e nunca em texto) e, se entrares com o Google, o identificador da tua conta Google, o email e o nome que a Google nos ' +
       'devolve.',
       '<b>Perfil:</b> os dados que optares por preencher — telemóvel, NIF, cartão de cidadão e validade, ' +
       'data de nascimento, estado civil, nacionalidade e morada fiscal. Servem para te identificar como ' +
@@ -285,9 +300,10 @@
       '<b>Mostrar a tua foto de perfil</b> a ti e a quem tem uma partilha aceite contigo (ponto 5), para saberem quem é ' +
       'quem. A que adicionas: execução do contrato, a teu pedido. A da tua conta Google, que entra sozinha: o ' +
       'interesse legítimo de quem partilha casas se reconhecer (artigo 6.º, n.º 1, alínea f), do ' +
-      'Regulamento Geral sobre a Proteção de Dados). Não a usamos para mais nada, nem para reconhecimento facial. ' +
+      'Regulamento Geral sobre a Proteção de Dados, o RGPD). Não a usamos para mais nada, nem para reconhecimento facial. ' +
       'Podes trocá-la ou removê-la quando quiseres em <b>O meu perfil</b>, e a da Google não volta depois de a removeres.',
-      '<b>Ler a FINE ou o contrato de um crédito</b>, só quando o pedes no formulário da hipoteca: o PDF ' +
+      '<b>Ler a FINE ou o contrato de um crédito</b> (a FINE é a Ficha de Informação Normalizada Europeia, que o ' +
+      'banco te dá com a proposta de crédito), só quando o pedes no formulário da hipoteca: o PDF ' +
       'é passado a texto e lido por um modelo de inteligência artificial do Workers AI, da Cloudflare, ' +
       'para propor os valores da hipoteca, que confirmas antes de guardar. Nem o texto nem a resposta ficam ' +
       'guardados; o PDF fica só como anexo da hipoteca, como qualquer documento teu — execução do contrato, ' +
@@ -379,8 +395,9 @@
 
     h('6. Transferências fora da União Europeia') +
     p('Alguns destes prestadores podem tratar dados fora do Espaço Económico Europeu. Nesses casos, a ' +
-      'transferência assenta em decisões de adequação da Comissão Europeia ou em Cláusulas Contratuais-Tipo, ' +
-      'com as garantias adicionais aplicáveis.') +
+      'transferência assenta em decisões de adequação da Comissão Europeia (reconhecem que um país protege os dados a ' +
+      'um nível equivalente ao da União) ou em Cláusulas Contratuais-Tipo (um contrato com o texto aprovado pela ' +
+      'Comissão, em que o prestador se obriga a proteger os dados dessa forma), com as garantias adicionais aplicáveis.') +
     p('A Google LLC, que entrega as notificações no telemóvel, está nos Estados Unidos e aderiu ao Quadro de Privacidade ' +
       'de Dados UE-EUA (Data Privacy Framework), reconhecido pela decisão de adequação da Comissão Europeia de 10 ' +
       'de julho de 2023. Na falta dele, valem as Cláusulas Contratuais-Tipo dos termos de tratamento de dados do ' +
@@ -390,7 +407,7 @@
     ul([
       'Os dados da conta e da tua atividade são conservados enquanto a conta existir.',
       'Ao apagares a conta, os dados são eliminados de imediato, com os pedidos de ajuda que nos escreveste e as ' +
-      'nossas respostas, e a tua identidade sai da conta, que fica pseudonimizada: o nome passa a “[deleted]” e o ' +
+      'nossas respostas, e a tua identidade sai da conta, que fica pseudonimizada: o nome passa a «Conta apagada» e o ' +
       'email e a palavra-passe são apagados, para as referências nos dados de outros utilizadores continuarem ' +
       'legíveis. Os erros técnicos que a app nos comunicou ficam, já sem ligação à tua ' +
       'conta, porque podem ter acontecido também a outras pessoas.',
@@ -455,7 +472,7 @@
       'finalidades próprias.',
       '<b>Confidencialidade:</b> quem tem acesso está vinculado a sigilo.',
       '<b>Segurança:</b> aplicamos as medidas descritas no ponto 10.',
-      '<b>Subcontratantes ulteriores:</b> os listados no ponto 5, com autorização geral; qualquer alteração ' +
+      '<b>Subcontratantes ulteriores</b> (as empresas a que nós recorremos para prestar o serviço): os listados no ponto 5, com autorização geral; qualquer alteração ' +
       'é comunicada com antecedência e podes opor-te, cessando o contrato.',
       '<b>Apoio:</b> ajudamos-te, na medida do razoável, a responder a pedidos de titulares e a cumprir as ' +
       'tuas obrigações de segurança e de notificação.',
@@ -469,7 +486,8 @@
       'informar as pessoas em causa e recolher apenas o que for necessário.') +
 
     h('10. Segurança') +
-    p('As palavras-passe são guardadas apenas como resumo criptográfico com sal, a ligação é encriptada, ' +
+    p('As palavras-passe são guardadas apenas como resumo criptográfico, que não as deixa ler e que é diferente em cada ' +
+      'conta mesmo quando a palavra-passe é igual, a ligação é encriptada, ' +
       'as sessões podem ser revogadas em todos os aparelhos e o acesso aos dados é verificado a cada ' +
       'pedido. Ainda assim, nenhum sistema é infalível: usa uma palavra-passe única e forte, e mantém ' +
       'cópias dos teus registos.') +

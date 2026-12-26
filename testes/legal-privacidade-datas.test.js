@@ -2,8 +2,9 @@
 // mudou o texto e deixou a data como estava. Cada versão do texto fica aqui
 // registada com a data que a Política mostra; mudar o texto sem subir a
 // data (a «Última alteração» ou o «Em vigor desde») e sem juntar a linha
-// nova ao registo falha; nos Termos, que não têm «Última alteração», o texto
-// só muda com a versão. E o ponto 15 explica as duas datas. Os Termos
+// nova ao registo falha. Nos Termos, a «Última alteração» só serve para o que
+// explica melhor sem mudar direitos nem deveres (KAN-279, decisão do
+// Martinho a 2026-12-26), e diz-o; o resto sobe a versão. E o ponto 15 explica as duas datas. Os Termos
 // deixam de mandar para a plataforma europeia de resolução de litígios em
 // linha, que o Regulamento (UE) 2024/3228 extinguiu a 20 de julho de 2025
 // (KAN-435).
@@ -17,8 +18,8 @@ const L = globalThis.LEGAL;
 
 /* As versões do texto de cada documento, da mais velha para a mais nova: o
    dia que ele mostra em cima (AAAA-MM-DD) e o resumo do texto sem as datas
-   (sha-256, 16 letras). Quando o texto mudar: sobe a ALTERADA (só na
-   Política, sem nova aceitação) ou a VERSION (pede nova aceitação) no
+   (sha-256, 16 letras). Quando o texto mudar: sobe a ALTERADA (na
+   Política) ou a ALTERADA_TERMOS (nos Termos), sem nova aceitação, ou a VERSION (pede nova aceitação) no
    web/legal.js e junta aqui uma linha com esse dia e o resumo que o teste
    mostra. Uma segunda mudança no mesmo dia, ainda por promover, troca só o
    resumo da última linha. */
@@ -26,10 +27,12 @@ const REGISTO = {
   privacidade: [
     { data: '2026-12-19', corpo: '9bd6675a9df65edc' },
     { data: '2026-12-26', corpo: '71ad2c6b7482146b' },
+    { data: '2026-12-27', corpo: 'f347d34de0cdfd85' },
   ],
   termos: [
     { data: '2026-12-19', corpo: '4286e34abaa6eb25' },
     { data: '2026-12-26', corpo: '2118c19014287706' },
+    { data: '2026-12-27', corpo: '399814f329d2377c' },
   ],
 };
 
@@ -39,9 +42,9 @@ const REGISTO = {
    Devolve: o resumo (16 letras hexadecimais). */
 const resumo = (html) => createHash('sha256').update(html.replace(/^<p><b>Em vigor desde[^<]*<\/b> /, '<p>')).digest('hex').slice(0, 16);
 
-/* O dia que a Política mostra em cima: a última alteração, se a houver, se
+/* O dia que um documento mostra em cima: a última alteração, se a houver, se
    não o «Em vigor desde».
-   Recebe: html — a Política.
+   Recebe: html — o documento.
    Devolve: o dia (AAAA-MM-DD). */
 function diaMostrado(html) {
   const m = /Última alteração: (\d{2})\/(\d{2})\/(\d{4})/.exec(html) || /Em vigor desde (\d{2})\/(\d{2})\/(\d{4})/.exec(html);
@@ -68,9 +71,16 @@ describe('a data dos documentos acompanha o texto (KAN-340)', () => {
     });
   }
 
-  test('os Termos só mudam com a versão: mostram sempre a da aceitação', () => {
-    assert.equal(diaMostrado(L.termos), L.version);
-    assert.doesNotMatch(L.termos, /Última alteração/);
+  test('sem subir a versão, cada documento mostra as duas datas e diz o que mudou; nos Termos, que os direitos e os deveres são os mesmos', () => {
+    for (const doc of ['privacidade', 'termos']) {
+      const topo = L[doc].slice(0, L[doc].indexOf('</p>')).replace(/<[^>]+>/g, '');
+      assert.ok(topo.startsWith('Em vigor desde ' + L.version.split('-').reverse().join('/') + '.'), 'a data da aceitação fica sempre: ' + topo);
+      if (diaMostrado(L[doc]) === L.version) { assert.doesNotMatch(topo, /Última alteração/); continue; }
+      assert.ok(diaMostrado(L[doc]) > L.version, 'a alteração é depois da versão aceite');
+      assert.match(topo, /Última alteração: \d{2}\/\d{2}\/\d{4}\. \S[^.]{20,}\(pontos? [\d, e]+\)\./, 'o que mudou, e em que pontos');
+      if (doc === 'termos') assert.match(topo, /Os teus direitos e deveres não mudaram\./);
+      else assert.match(topo, /O que fazemos com os teus dados não mudou\./);
+    }
   });
 
   test('o ponto 15 explica as datas, e é verdade também quando só há uma', () => {
