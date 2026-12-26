@@ -161,3 +161,30 @@ describe('KAN-383: partilhar começa no imóvel', () => {
     assert.doesNotMatch(novo, /<a /);
   });
 });
+
+describe('KAN-321: as quotas dizem o que escrever, com a mesma palavra', () => {
+  test('a soma que falta diz quanto somam, sem espaço antes do %', () => {
+    assert.equal(app.imvAcertarQuotas({ a: 60, b: 30 }).erro, 'As quotas somam 90%, e têm de somar 100%.');
+    assert.equal(app.imvQuotasEntreContas({ a: 25, b: 25 }, 33.33).erro, 'As quotas somam 83,33%, e têm de somar 100%.');
+    assert.match(app.imvFraseQuotasSoma(80), /^As quotas somam 80%, e têm de somar 100%\. Se o resto é de alguém sem conta na app/);
+  });
+
+  test('um valor que não serve pede a quota, em vez de dizer que é inválido', () => {
+    const pede = 'Escreve uma quota entre 0 e 100 para cada dono.';
+    assert.equal(app.imvAcertarQuotas({ a: -1, b: 101 }).erro, pede);
+    assert.equal(app.imvQuotasEntreContas({ a: 'x' }, 0).erro, pede);
+  });
+
+  test('o formulário fala de quotas: o título e a frase por baixo', () => {
+    app.db.owners = [{ id: 'A', name: 'Ana Lima' }, { id: 'B', name: 'Bruno Reis' }];
+    app.pForm = app.normProp({ id: 'N', name: 'N', ownerIds: ['A', 'B'] });
+    assert.match(app.donosSect(), /<h3>Proprietários e quotas<\/h3>/);
+    const donos = app.db.owners;
+    assert.match(app.shareHint(donos, false, 0), /Escreve a quota de cada um para uma divisão diferente\./);
+    assert.match(app.shareHint([], false, 0), /dividem-se pela quota de cada um\.$/);
+    app.pForm.ownerShares = { A: 60, B: 40 };
+    assert.match(app.shareHint(donos, true, 100), /^As quotas somam 100%\. /);
+    app.pForm.ownerShares = { A: 60 };
+    assert.match(app.shareHint(donos, true, 60), /^Quem não tem quota escrita fica com o restante\. /);
+  });
+});

@@ -1319,7 +1319,7 @@ function seccaoDosDonos(){
   if(donosDoFormulario){try{const h=donosDoFormulario();if(h)return h}catch(e){}}
   return donosSect();
 }
-/* O grupo «Proprietários e quota-parte» sem contas: um proprietário por
+/* O grupo «Proprietários e quotas» sem contas: um proprietário por
    linha com a percentagem da casa toda (em branco, partes iguais do que não é
    dos de fora — o exemplo diz quanto) e o remover, a frase que explica a
    divisão, o botão de adicionar um que já existe, e a pergunta pelos donos
@@ -1331,7 +1331,7 @@ function donosSect(){
   const shares=quotasFiscais(Object.assign({},p,{comproprietariosFora:imvForaRascunho('p')}),''),custom=hasShares(p);
   const sumSh=sum(owners.map(o=>Number((p.ownerShares||{})[o.id])||0));
   return `<div class="sect imv-grupo">
-    ${imvCab('Proprietários e quota-parte')}
+    ${imvCab('Proprietários e quotas')}
     ${owners.length?`<div class="imv-donos-lista">${owners.map(o=>`<div class="imv-dono">
         <span class="imv-dono-nome">${esc(o.name)}</span>
         <span class="imv-pct"><input id="p_share_${esc(o.id)}" type="text" inputmode="decimal" value="${(p.ownerShares||{})[o.id]!=null?esc(dec(p.ownerShares[o.id])):''}" placeholder="Ex: ${dec(Math.round(shares[o.id]*1000)/10)}" aria-label="Quota de ${esc(o.name)} (%, opcional)" data-input="liveShares()" autocomplete="off"><span aria-hidden="true">%</span></span>
@@ -1498,12 +1498,12 @@ function imvForaValidar(pref){
     const f=ed.linhas[i],nome=String(f.nome||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,80),q=imvLerQuota(f.quota);
     if(!nome&&!String(f.quota||'').trim())continue;
     if(!nome)return {erro:{campo:pref+'_fn_'+i,msg:'Escreve o nome de quem é dono.'}};
-    if(!(q>0&&q<100))return {erro:{campo:pref+'_fq_'+i,msg:'A quota é uma percentagem entre 0 e 100.'}};
+    if(!(q>0&&q<100))return {erro:{campo:pref+'_fq_'+i,msg:'Escreve a quota de '+nome+': um número entre 0 e 100.'}};
     soma+=Math.round(q*100);ultimo=pref+'_fq_'+i;
     out.push(Object.assign(f.id?{id:f.id}:{},{nome,quota:q}));
   }
   if(!out.length)return {erro:{campo:'selb_'+pref+'_foraEstado',msg:'Adiciona quem é dono fora da app, ou escolhe «Não, mais ninguém».'}};
-  if(soma>=10000)return {erro:{campo:ultimo,msg:'As quotas de quem está fora da app têm de somar menos de 100 %.'}};
+  if(soma>=10000)return {erro:{campo:ultimo,msg:'As quotas de quem está fora da app têm de somar menos de 100%.'}};
   return {fora:out};
 }
 /* Repinta a janela onde os de fora estão a ser escritos: o formulário do
@@ -1558,9 +1558,9 @@ function imvAcertarQuotas(shares){
   const ids=Object.keys(shares||{});
   const cent=ids.map(k=>Math.round(Number(shares[k])*100));
   const soma=cent.reduce((n,v)=>n+v,0)/100;
-  if(!ids.length||cent.some(v=>!isFinite(v)||v<0))return {erro:'Percentagens inválidas.',soma};
+  if(!ids.length||cent.some(v=>!isFinite(v)||v<0))return {erro:'Escreve uma quota entre 0 e 100 para cada dono.',soma};
   const falta=10000-cent.reduce((n,v)=>n+v,0);
-  if(Math.abs(falta)>5*ids.length)return {erro:'As percentagens têm de somar 100 (agora somam '+dec(soma)+').',soma};
+  if(Math.abs(falta)>5*ids.length)return {erro:imvFraseSoma(soma),soma};
   let k=ids.length-1;
   if(cent[k]+falta<0)cent.forEach((v,j)=>{if(v>cent[k])k=j});
   cent[k]+=falta;
@@ -1575,8 +1575,8 @@ function imvAcertarQuotas(shares){
 function imvQuotasEntreContas(casa,foraSoma){
   const ids=Object.keys(casa||{}),f=Number(foraSoma)||0;
   const total=Math.round((sum(ids.map(u=>Number(casa[u])||0))+f)*100)/100;
-  if(ids.some(u=>!(Number(casa[u])>=0)))return {erro:'Percentagens inválidas.',soma:total};
-  if(Math.abs(total*100-10000)>5*(ids.length+1))return {erro:'As percentagens têm de somar 100 (agora somam '+dec(total)+').',soma:total};
+  if(ids.some(u=>!(Number(casa[u])>=0)))return {erro:'Escreve uma quota entre 0 e 100 para cada dono.',soma:total};
+  if(Math.abs(total*100-10000)>5*(ids.length+1))return {erro:imvFraseSoma(total),soma:total};
   const resto=100-f,rel={};
   ids.forEach(u=>{rel[u]=resto>0?Math.round(Number(casa[u])/resto*10000)/100:0});
   const a=imvAcertarQuotas(rel);
@@ -1610,11 +1610,17 @@ function imvQuotasCalcular(os,raw,fora){
   }
   return {sh,soma,falha:false};
 }
-/* A frase de quando as quotas escritas não somam 100.
+/* Quanto somam as quotas e quanto têm de somar, a mesma frase no formulário e
+   na janela das quotas.
+   Recebe: soma — a soma da casa toda, com os de fora (%).
+   Devolve: a frase (texto). */
+function imvFraseSoma(soma){return 'As quotas somam '+imvQuotaTexto(soma/100)+', e têm de somar 100%.'}
+/* A frase do formulário quando as quotas escritas não somam 100: quanto
+   somam, e onde se diz de quem é o resto.
    Recebe: soma — a soma da casa toda, com os de fora (%).
    Devolve: a frase (texto). */
 function imvFraseQuotasSoma(soma){
-  return 'As quotas somam '+dec(Math.round(soma*100)/100)+' %, e têm de somar 100 %. Se o resto é de alguém sem conta na app, diz quem em «Há outros donos fora da app?».';
+  return imvFraseSoma(soma)+' Se o resto é de alguém sem conta na app, diz quem em «Há outros donos fora da app?».';
 }
 /* As quotas do formulário sem nuvem, validadas e prontas a gravar (D08,
    D93): os de fora (imvForaValidar) e as percentagens das contas, escritas
@@ -1962,17 +1968,17 @@ function collectProp(){
    percentagens (número, em %).
    Devolve: string de HTML com a frase, para pôr no hint das quotas. */
 function shareHint(owners,custom,sumSh){
-  if(!owners.length)return 'Sem proprietários. Podes filtrar a visão geral por proprietário e as contas entre donos dividem-se pela quota-parte.';
+  if(!owners.length)return 'Sem proprietários. Podes filtrar a visão geral por proprietário e as contas entre donos dividem-se pela quota de cada um.';
   const fora=imvForaRascunho('p')||[],fs=sum(fora.map(f=>f.quota)),resto=Math.max(0,100-fs);
   const deFora=fora.length?` O resto (${dec(Math.round(fs*100)/100)}%) é de quem está fora da app.`:'';
-  if(!custom)return owners.length>1?`Partes iguais (${dec(Math.round(resto*10/owners.length)/10)}% cada). Escreve as percentagens para uma divisão diferente.${deFora}`
+  if(!custom)return owners.length>1?`Partes iguais (${dec(Math.round(resto*10/owners.length)/10)}% cada). Escreve a quota de cada um para uma divisão diferente.${deFora}`
     :(fora.length?`${esc(owners[0].name.split(' ')[0])} fica com ${dec(Math.round(resto*100)/100)}%.${deFora}`:'Proprietário único.');
   const c=imvQuotasCalcular(owners.map(o=>o.id),pForm.ownerShares,fora);
   if(c.falha)return esc(imvFraseQuotasSoma(c.soma));
   const fis=quotasFiscais(Object.assign({},pForm,{ownerShares:c.sh,comproprietariosFora:fora}),'');
   const parts=owners.map(o=>`${esc(o.name.split(' ')[0])} ${pct(fis[o.id]||0,0)}`).join(' · ');
   const branco=owners.some(o=>(pForm.ownerShares||{})[o.id]==null);
-  return (branco?'Quem não tem percentagem fica com o restante. ':`Soma 100%${fora.length?' com quem está fora da app':''}. `)+parts;
+  return (branco?'Quem não tem quota escrita fica com o restante. ':`As quotas somam 100%${fora.length?' com quem está fora da app':''}. `)+parts;
 }
 // oninput das percentagens: relê o formulário e actualiza a frase das quotas.
 // Devolve: nada — reescreve o hint das quotas no DOM.
@@ -3261,7 +3267,7 @@ function imvPropostaNome(u){return (owner(u)||{name:u}).name+(u===meuId()?' (tu)
    Devolve: o texto. */
 function imvPropostaMinha(pref){
   const fora=imvForaRascunho(pref||'cwq')||[];
-  return 'A tua quota: '+dec(Math.round(Math.max(0,100-sum(fora.map(f=>f.quota)))*100)/100)+' %.';
+  return 'A tua quota: '+imvQuotaTexto(Math.max(0,100-sum(fora.map(f=>f.quota)))/100)+'.';
 }
 /* As escolhas da pergunta de quem acabou de entrar na casa (N018): já era
    dono antes de entrar na app — as quotas valem também para trás —, ou é
@@ -3288,7 +3294,7 @@ function imvPropostaCorpo(){
   const intro=entrada?(soEu?`Aceitaste a partilha de <b>${esc(s.nome||'esta casa')}</b>. Indica a quota de cada um, da casa toda, e desde quando és dono. Só entra em vigor quando os outros comproprietários confirmarem; até lá, a casa conta como está na ficha.`
       :`Acabaste de partilhar <b>${esc(s.nome||'esta casa')}</b> com ${quem}. Indica a quota de cada um, da casa toda, e desde quando ${s.entrou.length>1?'são donos':'é dono'}. Só entra em vigor quando os outros comproprietários confirmarem; até lá, a casa conta como está na ficha.`)
     :um?'Diz se o imóvel tem outros donos fora da app, e a quota de cada um. Com uma conta só, as quotas valem logo.'
-    :'Define a percentagem de cada comproprietário, da casa toda. A nova divisão só entra em vigor depois de todos confirmarem.';
+    :'Escreve a quota de cada comproprietário, da casa toda. A nova divisão só entra em vigor depois de todos confirmarem.';
   const contas=um?`<div class="hint" id="cwq_minha">${esc(imvPropostaMinha())}</div>`
     :s.parts.map(u=>`<label>${esc(imvPropostaNome(u))} (%)<input id="cw_pp_${esc(u)}" type="text" inputmode="decimal" value="${esc(s.vals[u])}" data-input="imvPropostaAoVivo()" autocomplete="off"></label>`).join('');
   let quando;
@@ -3445,7 +3451,7 @@ function imvPropostaAbrir(hid,fromShare){
       const casa={};
       for(const u of parts){
         const x=imvLerQuota(_imvProposta.vals[u]);   /* é uma percentagem: «33,333» são 33,333, não 33 333 */
-        if(!(x>=0))return toast('Percentagens inválidas.');
+        if(!(x>=0))return falhaCampo('cw_pp_'+u,'Escreve a quota de '+((owner(u)||{}).name||'cada dono')+': um número entre 0 e 100.');
         casa[u]=x;
       }
       const a=imvQuotasEntreContas(casa,fs);

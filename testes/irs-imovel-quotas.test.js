@@ -103,13 +103,13 @@ describe('D08 — os comproprietários fora da app, sem nuvem', () => {
     escreve('p_fn_0', 'Irmão');
     escreve('p_fq_0', '100');
     app.onSave();
-    assert.equal(avisos.at(-1), 'A quota é uma percentagem entre 0 e 100.');
+    assert.equal(avisos.at(-1), 'Escreve a quota de Irmão: um número entre 0 e 100.');
     escreve('p_fq_0', '60');
     app.imvForaAdicionar('p');
     escreve('p_fn_1', 'Prima');
     escreve('p_fq_1', '40');
     app.onSave();
-    assert.equal(avisos.at(-1), 'As quotas de quem está fora da app têm de somar menos de 100 %.');
+    assert.equal(avisos.at(-1), 'As quotas de quem está fora da app têm de somar menos de 100%.');
     assert.equal(app.prop('v1').comproprietariosFora, null, 'nada gravado');
     app.imvForaRemover('p', 1);
     escreve('p_fn_0', 'Irmão');
@@ -143,7 +143,7 @@ describe('D93 e D29 — as quotas sem nuvem: somam 100 com os de fora, e mudam c
     escreve('p_share_ana', '25');
     escreve('p_share_bruno', '25');
     app.onSave();
-    assert.match(avisos.at(-1), /^As quotas somam 50 %, e têm de somar 100 %\./);
+    assert.match(avisos.at(-1), /^As quotas somam 50%, e têm de somar 100%\./);
     igual(app.prop('v1').ownerShares, {}, 'nada gravado');
     escreve('p_foraEstado', 'sim');
     app.imvForaMudouNoForm();
@@ -335,7 +335,7 @@ describe('D08, D29 e D93 com nuvem — a proposta leva os de fora, a data e as p
     app.onSave();
     await espera();
     igual(esp.api, []);
-    assert.equal(esp.toasts.at(-1), 'As percentagens têm de somar 100 (agora somam 99,6).');
+    assert.equal(esp.toasts.at(-1), 'As quotas somam 99,6%, e têm de somar 100%.');
     app.closeAllModals();
     app.CW.proposeShares('H3');
     for (const u of ['EU', 'RUI', 'ANA']) escreve('cw_pp_' + u, '33,33');
