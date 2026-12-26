@@ -95,7 +95,7 @@ describe('KAN-360: o estado do Orçamento do Estado para 2027 com a data em que 
   test('a redação final de 9 de dezembro já não se diz como por fazer', () => {
     const t = texto(estado);
     assert.doesNotMatch(t, /Faltam a redação final, que vai até/);
-    assert.match(t, /marcava a redação final até 9 de dezembro/);
+    assert.match(t, /marcava a redação final, o acerto do texto aprovado, até 9 de dezembro/);
     assert.match(t, /A 19 de dezembro de 2026, a lei do Orçamento do Estado para 2027 não estava publicada/);
     assert.match(t, /\|caloe\}/);
     assert.match(t, /\|lei74a1\}/);
