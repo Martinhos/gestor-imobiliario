@@ -377,3 +377,14 @@ describe('KAN-310: o modo das partes chama-se «Partes à escolha», e o guardad
     assert.equal(app.normTx({ kind: 'expense', split: { mode: 'pct', parts: { A: 2, B: 1 } } }).split.mode, 'pct');
   });
 });
+
+describe('KAN-303: um movimento que não se divide pelos imóveis diz o que fazer', () => {
+  test('sem falar de ids, e a base fica como estava', () => {
+    monta(app);
+    app.db.properties = ['P1', 'P2'].map((id) => app.normProp({ id, name: id, ownerIds: [] }));
+    app.db.transactions = [app.normTx({ id: app.parteId('T1', 'P2'), kind: 'expense', propertyId: 'P2', amount: 5, date: HOJE })];
+    const r = app.partirMovimento(app.normTx({ id: 'T1', kind: 'expense', todos: true, amount: 100, date: HOJE }));
+    assert.equal(r.erro, 'Não foi possível dividir este movimento pelos imóveis. Nada ficou gravado: regista-o de novo.');
+    assert.equal(app.db.transactions.length, 1);
+  });
+});

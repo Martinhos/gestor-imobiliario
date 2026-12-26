@@ -2606,7 +2606,7 @@ function partirMovimento(t){
      partes com o mesmo id — e uma apagava a outra no servidor */
   const ids=new Set(partes.map(x=>x.id));
   if(ids.size<partes.length||(db.transactions||[]).some(x=>ids.has(x.id)&&x.id!==t.id&&!(x.lote&&x.lote.id===t.id)))
-    return {erro:'Não consegui dividir este movimento pelos imóveis (os ids das partes colidem). Regista-o de novo.'};
+    return {erro:'Não foi possível dividir este movimento pelos imóveis. Nada ficou gravado: regista-o de novo.'};
   return {partes};
 }
 /* Troca na base tudo o que é deste lote — o movimento com o id do lote e as
