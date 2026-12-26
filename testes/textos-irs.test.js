@@ -7,7 +7,7 @@ import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { carregarApp, limpar, repor } from './arnes.js';
+import { carregarApp, carregarTudo, limpar, repor } from './arnes.js';
 
 const app = carregarApp({ hoje: '2026-03-15' });
 if (typeof app.fiscoPdf !== 'function') {
@@ -215,5 +215,28 @@ describe('KAN-302: «falta pagar» tem o mesmo nome no cartão, na explicação 
     assert.ok(k.includes(lido('· a receber ' + app.euro(-I.aPagar))), k);
     assert.match(k, /O valor a receber já conta com este abate\./);
     assert.doesNotMatch(k, /falta pagar/);
+  });
+});
+
+describe('KAN-295: ao sair de vários imóveis, o botão diz o ficheiro que sai', () => {
+  const tudo = carregarTudo({ hoje: '2026-11-06' });
+  afterEach(() => repor(tudo));
+
+  test('os botões são «PDF de 2026» e «Folha de cálculo de 2026», como na frase ao lado, e o segundo descarrega um .xlsx', () => {
+    limpar(tudo);
+    tudo.CW.user = { id: 'EU' };
+    tudo.CW.cargos = { H2: { dono: true, criador: false }, H5: { dono: true, criador: false } };
+    tudo.db.owners = [tudo.normPerson({ id: 'EU', name: 'Eu' })];
+    tudo.db.properties = ['H2', 'H5'].map((id) => tudo.normProp({ id, name: 'Casa ' + id, ownerIds: ['RUI', 'EU'] }));
+    tudo.db.transactions = [tudo.normTx({ id: 'X1', kind: 'income', category: 'Rendas', amount: 500, date: '2026-03-02', propertyId: 'H2' })];
+    const h = tudo.selLSaidaFrase(tudo.db.properties);
+    assert.deepEqual([...h.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map((m) => m[1]), ['PDF de 2026', 'Folha de cálculo de 2026']);
+    assert.match(h, /guarda o PDF ou a folha de cálculo de 2026/);
+    assert.doesNotMatch(h, />[^<]*CSV/);
+    const saiu = [];
+    tudo.download = (nome) => { saiu.push(nome); };
+    tudo.toast = () => {};
+    tudo.imvExportarAno('csv', 2026);
+    assert.deepEqual(saiu, ['anexo-f-2026.xlsx']);
   });
 });

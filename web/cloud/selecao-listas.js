@@ -693,7 +693,7 @@ CW.selLApagar = function () {
    antes ficam guardadas até ontem, e o IRS dos outros conta com elas nos
    dias em que eras dono —, os saldos passam a contar com as novas, e os
    imóveis saem da tua Declaração do IRS, também nos anos em que foste dono,
-   com o PDF e o CSV dos anos por entregar à mão (imovel.js:imvExportarAno,
+   com o PDF e a folha de cálculo dos anos por entregar à mão (imovel.js:imvExportarAno,
    D29, N067); não se desfaz, e como se volta.
    Recebe: ps — os imóveis (objetos de db.properties), dois ou mais.
    Devolve: a frase (HTML, com os nomes escapados, e os botões da exportação). */
@@ -715,7 +715,7 @@ function selLSaidaFrase(ps) {
       (anos.length ? ': antes de saíres, guarda o PDF ou a folha de cálculo ' + listaE(anos.map(function (a) { return 'de ' + a; })) : '') + '.';
     if (anos.length) exportar = '<div class="imv-botoes u-mt-12px">' + anos.map(function (a) {
       return '<button type="button" class="btn" data-toca="nada" data-click="imvExportarAno(\'pdf\',' + a + ')">PDF de ' + a + '</button>' +
-        '<button type="button" class="btn" data-toca="nada" data-click="imvExportarAno(\'csv\',' + a + ')">CSV de ' + a + '</button>';
+        '<button type="button" class="btn" data-toca="nada" data-click="imvExportarAno(\'csv\',' + a + ')">Folha de cálculo de ' + a + '</button>';
     }).join('') + '</div>';
   }
   return f + ' Não se desfaz: para voltares a um deles, ' + (co.length && col ? 'o dono tem de te enviar um convite novo ou voltar a partilhá-lo contigo.'
