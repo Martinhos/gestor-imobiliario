@@ -246,6 +246,23 @@ function cenReducao(){
   const txs=[].concat(cenRendas(c,'Renda T2 Solum',T),cenSelo(c,o));
   return cenDados(o,{properties:[p],tenants:[t],contracts:[c],transactions:txs,settings:cenSituacao(T)});
 }
+/* «Marca de uma versão anterior» (KAN-306): um contrato de habitação
+   permanente de 5 anos, começado no ano antes da Declaração, com a
+   comunicação da duração marcada por uma versão anterior da app e ainda por
+   confirmar (fisco.comunicacoesPorConfirmar). A app já não cria essa marca:
+   sem este modelo, os avisos dela não se conseguiam testar.
+   Devolve: os dados (cenDados). */
+function cenComunicacaoAntiga(){
+  const T=cenAnoDaDeclaracao(),o=donoDoExemplo();
+  const p=cenImovel(o,{name:'T2 Celas',address:'Celas, Coimbra',value:204000,purchase:158000,
+    distrito:'Coimbra',freguesiaCodigo:'060316',tipologia:'T2',vpt:71000,matrix:'4522',fraction:'C',purchaseDate:cenDia(T-4,5,6)});
+  const t=normPerson({name:'Rui Tavares',phone:'912 000 032',email:'rui@exemplo.pt',nif:'220000239',gender:'m',marital:'Solteiro(a)'});
+  const ini=cenDia(T-1,9,1);
+  const c=cenContrato({propertyId:p.id,tenantIds:[t.id],rent:820,deposit:1640,payDay:1,start:ini,end:cenVespera(cenDia(T+4,9,1))},
+    {numero:'1238805',celebracao:cenDia(T-1,8,20),rendaAcimaDoLimite:false,comunicacoes:{},comunicacoesV:2,comunicacoesPorConfirmar:{[T-1]:cenDia(T,3,10)}});
+  const txs=[].concat(cenRendas(c,'Renda T2 Celas',T-1),cenRendas(c,'Renda T2 Celas',T),cenSelo(c,o));
+  return cenDados(o,{properties:[p],tenants:[t],contracts:[c],transactions:txs,settings:cenSituacao(T)});
+}
 /* «Redução terminada» (KAN-127-11): dois contratos de habitação permanente
    de 5 anos com a redução pela duração, celebrados no ano antes da Declaração e
    terminados nela antes do prazo, os dois no quadro 10 do Anexo F. Um acabou
@@ -635,7 +652,10 @@ const MODELOS_CENARIOS=[
     construir:cenModeradaDeUmaVez},
   {id:'reembolso-seguro',nome:'Reembolso do seguro',base:false,
     descricao:'A «Devolução Seguro» de 1 215 € e quatro despesas que a AT não aceita: os botões de «A tratar» na Análise.',
-    construir:cenReembolsoSeguro}];
+    construir:cenReembolsoSeguro},
+  {id:'comunicacao-antiga',nome:'Marca de uma versão anterior',base:false,
+    descricao:'Um contrato de 5 anos com a comunicação da duração marcada numa versão anterior: «A tratar» pede que a confirmes.',
+    construir:cenComunicacaoAntiga}];
 /* Um modelo de base pelo id.
    Recebe: id — o id do cenário (texto).
    Devolve: o cenário ({id, nome, descricao, construir}), ou null. */
