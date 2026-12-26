@@ -119,7 +119,7 @@ export function recusaPelaCompra(kind, novo, antigo, compra) {
       if (!d || d >= c) continue;
       const velho = l.id ? antes.get(l.id) : null;
       if (velho && dataISO(velho.start) === d) continue;
-      return recusa('O crédito «' + String(l.name || l.bank || 'Hipoteca').slice(0, 60) + '» começa');
+      return recusa('A hipoteca «' + String(l.name || l.bank || 'Hipoteca').slice(0, 60) + '» começa');
     }
   }
   return null;

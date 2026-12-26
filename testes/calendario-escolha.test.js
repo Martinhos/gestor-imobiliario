@@ -80,7 +80,7 @@ describe('o planeado', () => {
     assert.equal(tipoDoPlaneado({ tx: { kind: 'expense', propRec: 'imi', propRecN: 1 } }, 1), 'IMI');
     assert.equal(tipoDoPlaneado({ tx: { kind: 'expense', propRec: 'condominio' } }), 'Condomínio');
     assert.equal(tipoDoPlaneado({ tx: { kind: 'expense', propRec: 'seguro' } }), 'Seguro');
-    assert.equal(tipoDoPlaneado({ tx: { kind: 'loan', loanId: 'L1', label: 'Prestação Casa da Joana' } }), 'Prestação do crédito');
+    assert.equal(tipoDoPlaneado({ tx: { kind: 'loan', loanId: 'L1', label: 'Prestação Casa da Joana' } }), 'Prestação da hipoteca');
     assert.equal(tipoDoPlaneado({ name: 'Pagar ao Sr. Manuel', tx: { kind: 'expense' } }), 'Despesa planeada');
     assert.equal(tipoDoPlaneado({ name: 'Acerto da Ana', tx: { kind: 'income' } }), 'Receita planeada');
     assert.equal(tipoDoPlaneado({}), 'Planeado');

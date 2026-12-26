@@ -1919,7 +1919,7 @@ function loanSect(l,i,sozinha){
     ${loanProdSect(l)}
     <label class="check"><input type="checkbox" role="switch" id="l_stamp_${lid}" ${l.stampTax?'checked':''} data-change="toggleStamp('${lq}')">
       Pagar imposto do selo sobre os juros (${esc(dec(db.settings.stampPct??4))}%)</label>
-    <div class="hint u-mt-n4px">Créditos mais antigos podem não o ter. Desliga se a tua prestação não o inclui.</div>
+    <div class="hint u-mt-n4px">As hipotecas mais antigas podem não o ter. Desliga se a tua prestação não o inclui.</div>
     <div class="card u-bg-v-tint" id="loanBox_${lid}">${loanBox(l)}</div>
     ${fileBlock('FINE e outros documentos',l.files||[],'l_filein_'+l.id,'loanAddFiles','delLoanFile',
       {arg:l.id,addLabel:'Anexar documento',semAdicionar:!pode(pForm.id,'file.add'),hint:'Ficha de Informação Normalizada Europeia, escritura, plano de amortização, cartas do banco.'})}
@@ -2325,7 +2325,7 @@ function loanProdFraseReducao(l){
   if(!rs.length||!produtosReducoes(l.type).spread)return '';
   if(!rs.some(p=>Number(p.meses)>=1))return 'A redução de spread só conta com os meses que dura.';
   const m=fimDaReducaoMes(l),N=Math.round((Number(l.years)||0)*12);
-  if(m&&N&&m>=N)return 'A redução de spread dura até ao fim do crédito.';
+  if(m&&N&&m>=N)return 'A redução de spread dura até ao fim da hipoteca.';
   if(m){
     const r0=servicoLigado('recurring')?loanRecOf(l):null;
     const fim=fimDaReducao(l,db.transactions||[],today(),r0&&r0.next);
@@ -2476,7 +2476,7 @@ function loanBox(l){
     <div class="stat"><span>Capital</span><b>${euro2(c.principal)}</b></div>
     <div class="stat"><span>Juros</span><b>${euro2(c.interest)}</b></div>
     ${l.stampTax?`<div class="stat"><span>Imposto do selo (${esc(dec(db.settings.stampPct??4))}% dos juros)</span><b>${euro2(c.stamp)}</b></div>`:''}${extra}
-    <div class="stat u-b-0"><span>Custo total do crédito</span><b class="neg">${euro(a.totInt+a.totStamp)}</b></div>
+    <div class="stat u-b-0"><span>Custo total da hipoteca</span><b class="neg">${euro(a.totInt+a.totStamp)}</b></div>
     <div class="hint">${esc(rateLabel(l))} · ${c.n} prestações por pagar</div>`;
 }
 // Junta as fotos escolhidas no input às do imóvel (assíncrono) e repinta.
