@@ -457,3 +457,21 @@ describe('KAN-312: sem sessão, o separador Colaboradores diz o que são e o que
     assert.equal(t, 'Precisas de uma conta Os colaboradores são pessoas que te ajudam a gerir os imóveis na app, com um cargo que escolhes. Para os convidares, entra na tua conta ou cria uma. Criar conta ou entrar');
   });
 });
+
+describe('KAN-290: o limite de pedidos de partilha diz quantos ainda se podem escolher', () => {
+  test('nenhum feito, quatro feitos e os cinco feitos', async () => {
+    const env = ambiente();
+    const ana = await conta(env, 'Ana'), rui = await conta(env, 'Rui');
+    for (let i = 1; i <= 7; i++) await casa(env, rui, 'HR' + i, { name: 'R' + i });
+    const t = /ligar=(\w+)/.exec((await resp(pedir(env, ana, '/api/share-link', 'POST', {}))).url)[1];
+    const pede = (...ids) => resp(pedir(env, rui, '/api/ligar/' + t + '/pedir', 'POST', { houseIds: ids }));
+    const recusa = async (frase, ...ids) => { const r = await pede(...ids); assert.equal(r.status, 429); assert.equal(r.error, frase); };
+    await recusa('Só podes pedir 5 imóveis em 24 horas. Escolhe até 5 agora, ou tenta amanhã.', 'HR1', 'HR2', 'HR3', 'HR4', 'HR5', 'HR6');
+    assert.equal((await estado(env, ana)).shareRequests.incoming.length, 0, 'passar do limite não envia nenhum');
+    assert.equal((await pede('HR1', 'HR2', 'HR3', 'HR4')).pedidos, 4);
+    await recusa('Só podes pedir 5 imóveis em 24 horas. Escolhe só um agora, ou tenta amanhã.', 'HR5', 'HR6');
+    assert.equal((await pede('HR5')).pedidos, 1);
+    await recusa('Já pediste 5 imóveis nas últimas 24 horas. Tenta amanhã.', 'HR6');
+    assert.equal((await estado(env, ana)).shareRequests.incoming.length, 5);
+  });
+});
