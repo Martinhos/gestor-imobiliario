@@ -389,10 +389,10 @@ describe('o pendente e a resposta', () => {
     const L = esp.modais[0];
     assert.equal(L.title, 'Pedido de Rui');
     assert.match(L.corpo, /<p>Rui quer transferir o controlo de <b>Partilhada<\/b> e <b>Casa Z<\/b> a ti\.<\/p>/);
-    assert.match(L.corpo, /Só muda quem os controla na app: passas a gerir as partilhas, os colaboradores e o apagar\./);
+    assert.match(L.corpo, /Só muda quem os controla na app: passas a gerir as partilhas e os colaboradores, e és quem pode apagar os imóveis\./);
     assert.match(L.corpo, /Rui fica com a quota que tem, tu ficas com a tua, e nada muda nas quotas, nos grupos nem nos outros comproprietários\./);
     assert.match(L.corpo, /O colaborador de Rui nestes imóveis, Tiago, continua com o mesmo cargo e passa a ser gerido por ti\./);
-    assert.match(L.corpo, /Cada imóvel passa quando todos os comproprietários dele aceitarem; se alguém recusar, o pedido cai nesse imóvel\./);
+    assert.match(L.corpo, /O controlo de cada imóvel muda quando todos os comproprietários dele aceitarem; se alguém recusar, o pedido cai nesse imóvel\./);
     assert.match(L.corpo, /<ul class="trf-prog"><li><b>Partilhada<\/b> Já aceitou: Ana\. Falta a tua resposta\.<\/li><li><b>Casa Z<\/b> Falta responder: Zé e tu\.<\/li><\/ul>/);
     assert.match(L.corpo, /Nada muda até todos aceitarem\./);
     assert.doesNotMatch(L.corpo, /pt-quota|espaço de armazenamento|perdem o acesso|ligação/);
@@ -409,7 +409,7 @@ describe('o pendente e a resposta', () => {
     app.notifTransfVer('LT2');
     let L = esp.modais.at(-1);
     assert.match(L.corpo, /<p>Rui quer transferir o controlo de <b>Partilhada<\/b> a Bruno\.<\/p>/);
-    assert.match(L.corpo, /Só muda quem o controla na app: Bruno passa a gerir as partilhas, os colaboradores e o apagar\./);
+    assert.match(L.corpo, /Só muda quem o controla na app: Bruno passa a gerir as partilhas e os colaboradores, e é quem pode apagar o imóvel\./);
     assert.match(L.corpo, /O colaborador de Rui neste imóvel, Tiago, continua com o mesmo cargo e passa a ser gerido por Bruno\./);
     assert.match(L.corpo, /A tua conta e a de Bruno ainda não estão ligadas: ficam ligadas quando aceitares\./);
     assert.match(L.corpo, /Todos os comproprietários têm de aceitar; se alguém recusar, o pedido cai\.<\/p><p class="small trf-prog-um">Falta responder: Bruno e tu\.<\/p>/);
