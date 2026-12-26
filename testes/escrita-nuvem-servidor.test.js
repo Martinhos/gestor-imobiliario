@@ -81,3 +81,11 @@ describe('KAN-327: a entidade são «as Finanças»', () => {
     assert.deepEqual(textosDasApresentacoes().filter((f) => /\bAT\b/.test(f)), []);
   });
 });
+
+describe('KAN-412: a primeira sigla de cada ecrã vem por extenso', () => {
+  test('mudar a coluna de vários movimentos diz o que é o AIMI', () => {
+    const uma = app.selRazoes({ aimi: 1 }, ['aimi']), duas = app.selRazoes({ aimi: 2 }, ['aimi']);
+    assert.equal(uma[0], 'Uma despesa do adicional ao IMI (AIMI) não leva coluna: vai ao quadro do AIMI.');
+    assert.equal(duas[0], '2 despesas do adicional ao IMI (AIMI) não levam coluna: vão ao quadro do AIMI.');
+  });
+});

@@ -162,7 +162,7 @@ describe('o Aplicar', () => {
     escolher('selCol', 'conservacao');
     app.CW.selGravar();
     igual([a.irsCol, aimi.irsCol, propria.irsCol], ['conservacao', '', '']);
-    assert.equal(esp.desfazer.msg, '1 movimento alterado. Uma despesa de AIMI não leva coluna: vai ao quadro do AIMI. ' +
+    assert.equal(esp.desfazer.msg, '1 movimento alterado. Uma despesa do adicional ao IMI (AIMI) não leva coluna: vai ao quadro do AIMI. ' +
       'Uma despesa não leva coluna: não vai ao Anexo F, porque não é de um imóvel arrendado nesse ano.');
   });
 
