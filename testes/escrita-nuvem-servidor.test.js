@@ -6,6 +6,7 @@ import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { carregarTudo, repor, limpar } from './arnes.js';
 import { janelasFalsas } from './lib/dom.js';
+import { ambiente, conta, casa, pedir, resp } from './lib/api.js';
 import { paginaGuia } from '../worker/src/guia-vista.js';
 import { GUIAS, guiaPorSlug } from '../worker/src/guias/indice.js';
 
@@ -128,5 +129,19 @@ describe('KAN-393: os guias não presumem quem os lê', () => {
     for (const g of GUIAS) {
       assert.doesNotMatch(await guia(g.slug), /\b(és|eras) (dono|obrigado)|foste condenado|estás atrasado|Sozinho\b/, g.slug);
     }
+  });
+});
+
+describe('KAN-324: adiciona-se e remove-se', () => {
+  test('quem criou um imóvel e o quer fora da lista lê «removeres»', async () => {
+    const env = ambiente(), eu = await conta(env, 'Eu');
+    await casa(env, eu, 'H1', { id: 'H1', name: 'T2 Arroios' });
+    const r = await resp(pedir(env, eu, '/api/houses/H1/participacao', 'DELETE'));
+    assert.equal(r.status, 400);
+    assert.equal(r.error, 'Criaste este imóvel: para o removeres da tua lista, apaga-o.');
+  });
+
+  test('os guias não «tiram» nem «põem»', async () => {
+    for (const g of GUIAS) assert.doesNotMatch(await guia(g.slug), /(?<!\p{L})(tir(a|as|e|es|ar|am|ou)(-\p{L}+)?|p[õo]e(m)?(-\p{L}+)?|pôr)(?!\p{L})/iu, g.slug);
   });
 });

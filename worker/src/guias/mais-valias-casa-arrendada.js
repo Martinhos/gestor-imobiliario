@@ -630,7 +630,7 @@ export const GUIA = semQuebrasNosNumeros({
         'As deduções à coleta (os filhos, a saúde, a educação, as despesas gerais) não entram ({artigo 78.º do Código do ' +
           'IRS|cirs78}).',
         'O mínimo de existência entra só com os salários e as pensões que escreves e com a mais-valia ({artigo 70.º|cirs70}). ' +
-          'Outros rendimentos teus mudam-no, e tiram-no os que pagam taxas liberatórias, em que o imposto fica logo retido ' +
+          'Outros rendimentos teus mudam-no, e deixas de o ter com os que pagam taxas liberatórias, em que o imposto fica logo retido ' +
           'na fonte, se não os englobares e se, somados aos dos teus dependentes, passarem 14 vezes o indexante dos apoios ' +
           'sociais por contribuinte (os dependentes não contam para o limite) ({n.º 4, alínea b), do artigo 70.º|cirs70}).',
         'Só entram os salários e as pensões, com a dedução específica mínima. Ficam de fora as rendas que englobes, os outros ' +

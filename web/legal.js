@@ -266,7 +266,7 @@
       'senhorio nos contratos que a app gera.',
       '<b>Foto de perfil</b>, se a tiveres: a que adicionares em «O meu perfil» ou, se entrares com o Google e não ' +
       'tiveres escolhido outra, a da tua conta Google. Guardamos uma imagem pequena. A que adicionas é cortada e ' +
-      'reduzida no teu aparelho antes de subir, o que lhe tira a localização e os outros dados que a câmara lá deixa.',
+      'reduzida no teu aparelho antes de subir, o que remove a localização e os outros dados que a câmara lá deixa.',
       '<b>Dados da tua atividade:</b> imóveis, contratos, movimentos, créditos, documentos e notas.',
       '<b>Dados técnicos:</b> endereço IP e registos de acesso, usados para segurança e para travar abusos.',
       '<b>Rasto de utilização</b>, só se aceitares: onde tocas e o que abres na app e em rendorium.com, ' +
@@ -425,7 +425,7 @@
       'palavra-passe, quando a Google nos diz que já não vale (por exemplo, porque desinstalaste a app) e quando ' +
       'apagas a conta. Quando os desligas ou terminas a sessão, a app pede também à Google que o apague. Se não o ' +
       'puder pedir (por exemplo, porque desinstalaste a app), a Google apaga-o ao fim de 270 dias sem uso. Em ' +
-      'qualquer dos casos, a Google tira-o dos sistemas dela, cópias incluídas, até 180 dias depois. Um aviso que ' +
+      'qualquer dos casos, a Google remove-o dos sistemas dela, cópias incluídas, até 180 dias depois. Um aviso que ' +
       'não consiga entregar fica na Google no máximo um dia.',
     ]) +
 
@@ -520,7 +520,7 @@
     p('<b>Nunca</b> registamos o que escreves, os valores dos campos nem os dados da tua conta e dos teus ' +
       'imóveis.') +
     p('<b>Com que identificador:</b> um código sem nome (por exemplo P-7K2QXM), sorteado ao acaso e não ' +
-      'tirado da tua conta nem do teu email. Não é anónimo: se tiveres conta, o código fica ligado a ela, e ' +
+      'criado a partir da tua conta nem do teu email. Não é anónimo: se tiveres conta, o código fica ligado a ela, e ' +
       'o que se registou antes de entrares, no mesmo aparelho, junta-se-lhe.') +
     p('<b>Fundamento:</b> o teu consentimento (artigo 6.º, n.º 1, alínea a) do RGPD), que podes retirar a ' +
       'qualquer momento, sem afetar o que foi feito antes.') +

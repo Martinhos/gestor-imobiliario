@@ -22,7 +22,7 @@ import { listarGrupos } from '../worker/src/rotas/grupos.js';
 
 /* ------------------------------ armações ------------------------------- */
 
-const FRASE_CRIADOR = 'Criaste este imóvel: para o tirar da tua lista, apaga-o.';
+const FRASE_CRIADOR = 'Criaste este imóvel: para o removeres da tua lista, apaga-o.';
 const FRASE_CASA = 'Casa não encontrada.';
 
 // Recebe: env; quem — a conta; hid — a casa.

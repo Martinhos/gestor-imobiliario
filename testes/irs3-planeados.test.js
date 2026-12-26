@@ -414,7 +414,7 @@ describe('N079 · as rendas por estimativa dizem que são da Declaração e que 
     tudo.CW.fillMissed(r.id);
     assert.match(corpo, /entra no IRS como rendas recebidas/);
     assert.match(corpo, /Confere-as com os recibos: o valor \(antes da última atualização a renda era outra\), o dia em que entrou e os meses que não foram pagos/);
-    assert.match(corpo, /tira-a de cada uma depois de a conferires/);
+    assert.match(corpo, /remove-a de cada uma depois de a conferires/);
     tudo.contract('C1').increase = null;
     tudo.CW.fillMissed(r.id);
     assert.match(corpo, /Confere-as com os recibos: o valor, o dia em que entrou/, 'sem atualização anual, sem a frase dela');

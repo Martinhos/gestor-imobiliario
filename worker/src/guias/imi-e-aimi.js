@@ -410,7 +410,7 @@ export const GUIA = {
           'a junho de 2027 ({artigo 60.º, n.º 1, do Código do IRS|cirs60}).' },
         { p: 'No quadro 9 escreves cada prédio que deu rendas, com o ' +
           'campo do quadro 4 onde ficou e o VPT; no campo 9101, o AIMI total da liquidação; no 9102, o valor tributável ' +
-          'de todos os prédios sobre os quais incidiu. Os números tiram-se da demonstração de liquidação do AIMI ' +
+          'de todos os prédios sobre os quais incidiu. Os números vêm na demonstração de liquidação do AIMI ' +
           '({instruções do Anexo F da AT, quadro 9|anexoF}). As deduções à coleta são só para residentes em Portugal ' +
           '({artigo 78.º, n.º 5, do Código do IRS|cirs78}).' },
       ] },

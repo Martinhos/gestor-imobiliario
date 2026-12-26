@@ -414,7 +414,7 @@ export async function rotasCasas(c) {
     if (casaDesligada(desligados)) return err(403, FRASE_DESLIGADO('properties'));
     const acesso = await acessoACasa(env, me.id, houseId);
     if (!acesso.ok) return err(404, 'Casa não encontrada.');
-    if (acesso.owner) return err(400, 'Criaste este imóvel: para o tirar da tua lista, apaga-o.');
+    if (acesso.owner) return err(400, 'Criaste este imóvel: para o removeres da tua lista, apaga-o.');
     if (acesso.collab && colabDesligado(desligados)) return err(403, FRASE_DESLIGADO('colaboradores'));
     if (acesso.coowner) return sairComoComproprietario(env, me, houseId, acesso.ownerId);
     // o colaborador não mexe na casa: só o nome, para o aviso
