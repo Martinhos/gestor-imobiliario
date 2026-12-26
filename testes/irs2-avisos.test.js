@@ -260,7 +260,7 @@ describe('as quotas dos comproprietários (N135, N136, N138, N021, N035)', () =>
     app.CW = { state: { proposals: [{ houseId: 'v1', proposedBy: 'ana', proposedByName: 'Ana', shares: { ana: 70, bruno: 30 }, approvals: ['ana'], desde: '2026-01-01' }] } };
     const a = avisos(/divisão de quotas à espera/);
     assert.deepEqual(a, [{ texto: 'Imóvel T2 Arroios: há uma nova divisão de quotas à espera de confirmação (proposta por ti, desde 01/01/2026; falta a confirmação de Bruno). '
-      + 'Até todos confirmarem, a Declaração conta a divisão em vigor — a tua quota: 50 %', abrir: "propView('v1')", toca: 'camada', nivel: 'aviso' }]);
+      + 'Até todos confirmarem, no IRS conta a divisão em vigor — a tua quota: 50 %', abrir: "propView('v1')", toca: 'camada', nivel: 'aviso' }]);
     app.CW.state.proposals[0] = { houseId: 'v1', proposedBy: 'bruno', proposedByName: 'Bruno', shares: { ana: 30, bruno: 70 }, approvals: ['bruno'], desde: 'sempre' };
     assert.match(avisos(/divisão de quotas à espera/)[0].texto, /\(proposta por Bruno, desde sempre; falta a tua confirmação\)/);
     app.CW.state.proposals = [];
@@ -334,7 +334,7 @@ describe('a conjunta com o cônjuge sem conta (N020) e a quota de outro dia (N06
       imiDeOutraQuota: [{ txId: 'i1', nome: 'IMI', propertyId: 'v1', imovel: 'T2 Arroios', data: '2026-11-30', valor: 400, quotaAno: 1, quotaDia: 0.5 }] });
     const a = avisosMao(r, /quotas mudarem|31\/12\/2025/);
     assert.equal(a.length, 2);
-    assert.equal(a[0].texto, 'Contrato C1: a renda de março de 2026 (1 000 €), paga a 05/08/2026, respeita a um mês antes de as quotas mudarem (a 01/07/2026): a Declaração conta-a pela quota desse mês '
+    assert.equal(a[0].texto, 'Contrato C1: a renda de março de 2026 (1 000 €), paga a 05/08/2026, respeita a um mês antes de as quotas mudarem (a 01/07/2026): no IRS conta pela quota desse mês '
       + '(a tua: 100 %, e não 50 %) — a de quem era dono quando se venceu (Código Civil, art. 213.º n.º 2). Confirma de quem é');
     assert.equal(a[0].abrir, "txView('x1')");
     assert.match(a[1].texto, /^IMI de 400 € \(T2 Arroios\) pago a 30\/11\/2026: conta pela quota a 31\/12\/2025 \(a tua: 100 %, e não 50 %\) — o IMI é de quem era dono a 31 de dezembro/);

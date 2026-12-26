@@ -122,7 +122,7 @@ describe('o ano e o contrato (D50, D43, D16, D69, D17, D34)', () => {
     const c = ct({ taxRate: 25, fisco: { estado: 'declarado', numero: '1', finalidade: 'hp' } });
     const a = avisos(resumo([linha(c, { taxa: 10, taxaEscrita: 25, motivoTaxa: 'moderada' })]), /escrit/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /^Contrato Loja: tem 25 % escrito no contrato, mas pelas regras de 2026 a taxa é 10 % \(\w[^)]*\)\. A Declaração usa a da lei; a escrita fica só para a renda líquida$/);
+    assert.match(a[0].texto, /^Contrato Loja: tem 25 % escrito no contrato, mas pelas regras de 2026 a taxa é 10 % \(\w[^)]*\)\. No IRS conta a da lei; a escrita fica só para a renda líquida$/);
     assert.equal(a[0].nivel, 'aviso'); assert.equal(a[0].abrir, "ctView('C1')");
     assert.equal(avisos(resumo([linha(c, { taxa: 25, taxaEscrita: 25 })]), /escrit/).length, 0, 'igual à lei');
     assert.equal(avisos(resumo([linha(c, { taxa: 10, taxaEscrita: null })]), /escrit/).length, 0, 'sem escrita');

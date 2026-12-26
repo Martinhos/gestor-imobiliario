@@ -253,7 +253,7 @@ describe('a coluna do Anexo F no formulário e na ficha', () => {
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'p1', category: 'Outros', date: '2026-03-01' });
     let html = app.txBody();
     assert.match(html, /Pela categoria: a confirmar — escolhe a coluna</);
-    assert.match(texto(html), /Até escolheres a coluna \(ou «Não dedutível»\), não conta na Declaração\./);
+    assert.match(texto(html), /Até escolheres a coluna \(ou «Não dedutível»\), não conta no IRS\./);
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'p1', category: 'Manutenção e reparações', sub: 'Caldeira / AVAC', date: '2026-03-01' });
     html = texto(app.txBody());
     assert.ok(html.includes(app.IRS_MAPA_NOTAS['Manutenção e reparações / Caldeira / AVAC']), 'a nota da regra');
@@ -281,7 +281,7 @@ describe('a coluna do Anexo F no formulário e na ficha', () => {
   test('D65 · a coluna escolhida numa altura sem contrato diz que a despesa passa a contar', () => {
     casa(app, { start: '2026-06-01' });
     renda(app, '2026-07-08', 800);
-    const D65 = 'Esta despesa é de uma altura sem contrato: com a coluna escolhida, conta na Declaração.';
+    const D65 = 'Esta despesa é de uma altura sem contrato: com a coluna escolhida, conta no IRS.';
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'p1', category: 'Condomínio', irsCol: 'condominio', date: '2026-02-10', amount: 250 });
     assert.ok(texto(app.txBody()).includes(D65));
     // e conta mesmo (a decisão de 2026-10-08: a escolha do movimento manda)

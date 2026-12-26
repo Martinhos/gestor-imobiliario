@@ -218,11 +218,11 @@ describe('D31 e D70: as notas da conjunta', () => {
   test('com cônjuge: só entram os imóveis dele que estão nesta app; sem cônjuge: só as minhas rendas', () => {
     let t = textoDe(cartao(2025));
     assert.match(t, /Sem cônjuge escolhido, entram só as tuas rendas\./, 'o caso de agora, à vista');
-    assert.match(ajuda('conjuge', 2025), /Sem cônjuge escolhido, a Declaração tem só as tuas rendas\./);
+    assert.match(ajuda('conjuge', 2025), /Sem cônjuge escolhido, a página do IRS tem só as tuas rendas\./);
     assert.doesNotMatch(t, /Entram só os imóveis do cônjuge/);
     app.fiscoSetSituacao(2025, 'conjugeId', 'rui');
     t = textoDe(cartao(2025));
-    assert.match(ajuda('conjuge', 2025), /Entram só os imóveis do cônjuge que vês nesta app, os partilhados contigo\. Os que estão só na conta do cônjuge não chegam aqui: junta-os no Portal das Finanças, a partir do PDF ou da folha de cálculo da Declaração dessa conta\./);
+    assert.match(ajuda('conjuge', 2025), /Entram só os imóveis do cônjuge que vês nesta app, os partilhados contigo\. Os que estão só na conta do cônjuge não chegam aqui: junta-os no Portal das Finanças, a partir do PDF ou da folha de cálculo do IRS dessa conta\./);
     assert.doesNotMatch(t, /Sem cônjuge escolhido/);
   });
 
