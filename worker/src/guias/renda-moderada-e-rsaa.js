@@ -519,7 +519,7 @@ export const GUIA = {
             'da República, e da publicação.',
           'A 23 de dezembro de 2026, o Presidente da República promulgou o Orçamento, isto é, assinou-o, e anunciou que pede ' +
             'ao Tribunal Constitucional que veja três normas ({nota da Presidência da República|pr23}). Uma é a que acaba ' +
-            'com os 10 % ({artigo 106.º, n.º 1, do texto aprovado|dar124}). O pedido não impede a lei de entrar em vigor.',
+            'com os 10 % ({artigo 106.º, n.º 1, do texto que a Assembleia da República aprovou|dar124}). O pedido não impede a lei de entrar em vigor.',
           'Uma lei só produz efeitos depois de publicada no Diário da República ({Lei n.º 74/98, artigo 1.º|lei74a1}). ' +
             'A 26 de dezembro de 2026, a lei do Orçamento do Estado para 2027 não estava publicada.',
           'Até ser, vale a lei em vigor: os 10 % para as rendas de 2026 a 2029.',
