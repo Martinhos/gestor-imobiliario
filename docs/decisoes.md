@@ -290,6 +290,8 @@ confere que cada uma aponta para código que existe.
 - 2026-12-26 · Património líquido, e nunca capital próprio (KAN-405)
 - 2026-12-26 · Os Termos não dizem a morada de quem opera (KAN-279, KAN-362)
 - 2026-12-26 · A pergunta do rasto não aceita respostas no primeiro segundo (KAN-332)
+- 2026-12-26 · Sem contrato, uma despesa diz sempre que não conta no IRS (KAN-416)
+- 2026-12-26 · Nada se dá a testar sem os passos percorridos na app (KAN-416, KAN-408)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7466,3 +7468,18 @@ ponto 11 passa a explicar o «Em vigor desde» e a «Última alteração».
 ## 2026-12-26 · A pergunta do rasto não aceita respostas no primeiro segundo (KAN-332)
 Um toque que vinha a caminho de outra coisa podia cair em «Aceitar» sem ninguém ter lido a pergunta. O Martinho concordou:
 no primeiro segundo, Recusar e Aceitar ignoram-se, como já acontecia ao toque no fundo. O ✕ e o voltar continuam a fechar.
+
+## 2026-12-26 · Sem contrato, uma despesa diz sempre que não conta no IRS (KAN-416)
+O Martinho abriu despesas de uma casa sem contrato e só algumas falavam do IRS: «Deve aparecer em todas as categorias». Na de uso
+próprio, nenhuma. Desde agora, num dia sem contrato em vigor no imóvel, a ficha e o formulário dizem «Não conta no IRS» e a razão
+em todas as categorias, e também sem categoria. A razão da casa vem antes da da categoria: sem rendas nesse ano, escolher a
+coluna não muda nada, e o formulário deixa de o prometer. Muda a de 2026-11-30 só nisto: a casa de uso próprio continua sem a
+coluna do Anexo F, mas passa a ter a frase. Com um contrato em vigor fica «Não dedutível» ou «A confirmar», como estava. O AIMI
+diz o que diz sempre, porque conta no quadro dele.
+
+## 2026-12-26 · Nada se dá a testar sem os passos percorridos na app (KAN-416, KAN-408)
+O Martinho mandou para trás dois cartões: «o teste não corresponde nada à realidade (…) Isto não pode voltar a acontecer!». Os
+passos tinham sido escritos a partir do código. O testes/ui/passos.mjs percorre-os num browser e guarda o que se via; o
+scripts/kanban.mjs só publica um «O que testar» com essas provas (--provas), com as frases citadas à vista no ecrã e a versão
+do commit, ou com a razão de não se poderem percorrer (--sem-provas), que fica escrita para quem testa. A janela dos tickets
+passa também a avisar quando a app aberta é mais antiga do que a publicada: ele tinha a versão 143 à frente e o teste era da 144.

@@ -850,10 +850,11 @@ function txFicha(id){
      (txAnexoFDaReceita, N144). Numa despesa: a coluna do Anexo F, e de onde
      veio a decisão — ou o que a Declaração lhe faz, quando a deixa de fora ou
      a leva às obras dos 24 meses (txAnexoFDaDespesa, N113); só quando a
-     despesa toca um imóvel arrendado (txAnexoFAplica, N064). */
+     despesa toca um imóvel arrendado (txAnexoFAplica, N064) — e, num imóvel
+     sem contrato, que não conta no IRS e porquê (txForaSemContrato, KAN-416). */
   const papelIrs=t.kind==='income'?irsReceitaDe(t).papel:'';
   const renda=t.kind==='income',recibo=txPedeRecibo(t);
-  const anexoF=t.kind==='expense'?(txAnexoFAplica(t)?txAnexoFDaDespesa(t):''):renda?txAnexoFDaReceita(t):'';
+  const anexoF=t.kind==='expense'?(txAnexoFAplica(t)||txForaSemContrato(t)?txAnexoFDaDespesa(t):''):renda?txAnexoFDaReceita(t):'';
   /* a divisão própria não muda o IRS: lá conta a quota de cada um no imóvel (D95);
      «só a minha parte» já não é cortada pela quota, e a frase não se diz */
   const divisaoPropria=verDivisao&&(t.kind==='income'||t.kind==='expense')&&!!(t.split&&t.split.mode&&t.split.mode!=='quota')&&t.notaPropria!==true;
@@ -978,6 +979,8 @@ function txAnexoFDaReceita(t){
    Recebe: t — a despesa.
    Devolve: o HTML do valor (já escapado), ou ''. */
 function txAnexoFDaDespesa(t){
+  const fora=txForaSemContrato(t);
+  if(fora)return 'Não conta no IRS <span class="small u-fw-400">'+esc(fora)+'</span>';
   const col=irsColunaDe(t);
   const quadroAimi=((irsAno(anoIrs(String(t.date||'').slice(0,4)))||{}).quadros||{}).aimi;
   const origem=({movimento:'escolhida neste movimento',sub:'pela subcategoria',categoria:'pela categoria',
@@ -992,6 +995,37 @@ function txAnexoFDaDespesa(t){
     return esc(nome)+(porque?' <span class="small u-fw-400">'+esc(porque)+'</span>':'');
   }
   return esc(irsColunaNome(col.col))+(origemTxt?' <span class="small u-fw-400">'+esc(origemTxt)+'</span>':'');
+}
+/* Porque é que uma despesa de um imóvel sem contrato não conta no IRS, em
+   todas as categorias e também sem categoria (KAN-416: o Martinho abriu
+   despesas de uma casa sem contrato e só algumas o diziam; na de uso próprio,
+   nenhuma). «Sem contrato» é o dia da despesa sem nenhum em vigor no imóvel;
+   com um em vigor fica o que a coluna diz. Primeiro o que vale para a casa —
+   sem rendas nesse ano não tem linha no Anexo F, e escolher a coluna não
+   muda nada — e só depois o que é desta despesa. O AIMI fica de fora: conta no
+   quadro dele, tenha a casa contrato ou não (fisco-titulares.js:fiscoAimi).
+   Recebe: t — a despesa (da base ou do formulário); memo (opcional) — o que
+   o formulário guarda por ano (txMemoDaBase).
+   Devolve: a razão, por escapar, para a seguir a «Não conta no IRS»; ou ''
+   quando conta, quando havia contrato nesse dia, sem imóvel, ou sem o IRS. */
+function txForaSemContrato(t,memo){
+  const x=txDestinoDaDespesa(t,memo);
+  if(!x||x.conta||irsColunaDe(t).origem==='lei')return '';
+  const ps=txProps(t),d=x.data,ano=x.ano;
+  if(!ps.length||ps.some(p=>fiscoHaviaContrato(p.id,d)))return '';
+  if(x.motivo==='obras24')return x.obrasSemOutroUso===false?'é uma obra de antes do contrato '+x.contrato.nome+', e o imóvel teve outro uso entretanto'
+    :'vai às obras antes do arrendamento do contrato '+x.contrato.nome+', e passa a contar se disseres, no contrato, que o imóvel esteve só à espera de inquilino';
+  const m=memo||{},S=m[ano]||(m[ano]=fiscoImoveisComLinha(ano));
+  if(!ps.some(p=>S.comLinha[p.id]||S.sublocados[p.id])){
+    if(ps.every(p=>p.vendido&&p.vendido<ano+'-01-01'))return 'o imóvel foi vendido antes de '+ano;
+    const viveu=c=>c&&ps.some(p=>p.id===c.propertyId)&&c.start&&c.start<=ano+'-12-31'&&(!irsFimReal(c)||irsFimReal(c)>=ano+'-01-01');
+    return 'o imóvel não tem '+((db.contracts||[]).some(viveu)?'rendas em ':'contrato nem rendas em ')+ano;
+  }
+  if(x.motivo==='nao')return irsColunaDe(t).origem==='excluido'?'a categoria está fora dos totais':'não é dedutível';
+  if(x.motivo==='confirmar')return 'foi paga sem contrato em vigor. Se é um gasto dessas rendas, escolhe a coluna do Anexo F';
+  if(x.motivo==='semContrato')return 'foi paga sem contrato em vigor, a '+dPT(d);
+  const r=String(x.texto||'').replace(/^Não conta no IRS:\s*/,'');
+  return r.charAt(0).toLowerCase()+r.slice(1);
 }
 /* O que a Declaração faz a esta despesa (fisco-resumo.js:fiscoDespesaNaDeclaracao,
    N113), lido com cuidado: só com a Declaração ligada, e um erro dela não
@@ -1365,7 +1399,7 @@ function txBody(){
         <label>Categoria${sel('t_cat',t.category,[{v:'',label:'— sem categoria —'}].concat(catKeys.map(c=>({v:c,label:c}))).concat([{v:'__new__',label:'+ Adicionar categoria…'}]),'onCatChange','rascunho')}</label>
         ${subs.length||t.category?`<label>${irsSubDecide(t.kind,t.category)?'Subcategoria':'Subcategoria (opcional)'}${sel('t_sub',t.sub,[{v:'',label:irsSubDecide(t.kind,t.category)?'Escolhe a subcategoria':'Sem subcategoria'}].concat(subs.map(x=>({v:x,label:x}))).concat([{v:'__new__',label:'+ Adicionar subcategoria…'}]),'onSubChange','rascunho')}</label>`:''}</div>
       ${t.kind==='income'?txDicaDaReceita(t):''}
-      ${t.kind==='expense'&&txAnexoFAplica(t)?txColunaHtml(t):''}
+      ${t.kind==='expense'?(txAnexoFAplica(t)?txColunaHtml(t):txSemColunaHtml(t)):''}
       ${t.kind==='expense'&&txParteVisivel(t)?txParteHtml(t):''}
       <div class="mov-etiquetas"><div class="flabel">Etiquetas</div>${tagField((t.tags||[]).map(g=>({id:g,label:g})),'Adicionar','addTxTag()','delTxTag','')}</div>
     </div>`}
@@ -1686,6 +1720,16 @@ function txColunaHtml(t){
   return `<label>Coluna no Anexo F${sel('t_irscol',t.irsCol||'',[{v:'',label:primeira}].concat(escrita,cols.map(x=>({v:x[0],label:x[1]}))),'onIrsCol','rascunho')}</label>
       ${dica}`;
 }
+/* No lugar da coluna, na despesa de uma casa onde o Anexo F não se aplica (de
+   uso próprio e sem contrato nesse ano, txAnexoFAplica): que não conta no IRS
+   e porquê, sem nada para escolher (KAN-416). Numa despesa, mudar a data
+   repinta o formulário (txDataMudou), e a frase segue o ano.
+   Recebe: t — o movimento do formulário (tForm), uma despesa.
+   Devolve: o HTML (texto), ou '' sem o que dizer (sem imóvel, sem o IRS). */
+function txSemColunaHtml(t){
+  const f=txFraseDoDestino(t);
+  return f?`<div class="mov-campo mov-anexof"><span class="flabel">Anexo F</span><p class="mov-anexof-linha u-m-0">${esc(f)}</p></div>`:'';
+}
 /* A frase do AIMI no formulário e na ficha: não é um gasto do Anexo F e vai
    ao quadro dele, com o n.º do quadro da versão do ano da despesa
    (irs.js:irsAno, quadros.aimi).
@@ -1711,12 +1755,16 @@ function txDicaDaColunaHtml(t){
   const out=[],pela=irsColunaDe(Object.assign({},t,{irsCol:''}));
   const cat=String(t.category||'').trim(),sub=String(t.sub||'').trim();
   const nota=(sub&&IRS_MAPA_NOTAS[cat+' / '+sub])||IRS_MAPA_NOTAS[cat]||'';
+  /* sem contrato e fora do IRS: a razão vem à cabeça, e não se promete que escolher a coluna a faz contar */
+  const semCt=txForaSemContrato(t,txMemoDaBase());
+  if(semCt)out.push('<span class="amber">'+esc('Não conta no IRS: '+semCt+'.')+'</span>');
   if(pela.origem!=='lei'&&pela.origem!=='excluido')out.push(esc('Só o que pagaste para obter a renda entra. Juros, mobiliário, eletrodomésticos e obras que acrescentam valor ficam de fora.'));
-  if(!t.irsCol&&pela.col==='confirmar'){
+  if(semCt){if(!t.irsCol&&nota&&pela.origem!=='excluido')out.push(esc(nota))}
+  else if(!t.irsCol&&pela.col==='confirmar'){
     if(!sub&&irsSubDecide('expense',cat))out.push(esc('A subcategoria decide a coluna do Anexo F: escolhe-a, ou escolhe a coluna. Até lá, não conta no IRS.'));
     else out.push(esc((nota?nota+' ':'')+'Até escolheres a coluna (ou «Não dedutível»), não conta no IRS.'));
   }else if(!t.irsCol&&nota&&pela.origem!=='excluido')out.push(esc(nota));
-  const fora=txFraseDoDestino(t);
+  const fora=semCt?'':txFraseDoDestino(t);
   if(fora)out.push('<span class="amber">'+esc(fora)+'</span>');
   return out.join(' ');
 }
@@ -1736,9 +1784,11 @@ function txFraseDoDestino(t){
   if(!t||t.kind!=='expense'||!servicoLigado('fisco'))return '';
   const x=txDestinoDaDespesa(t,txMemoDaBase());
   if(x){
-    if(x.motivo==='obras24')return obras(x.contrato&&x.contrato.id?contract(x.contrato.id):null);
+    const semCt=txForaSemContrato(t,txMemoDaBase());
+    if(semCt)return 'Não conta no IRS: '+semCt+'.';
+    if(x.motivo==='obras24'){const c=x.contrato&&x.contrato.id?contract(x.contrato.id):null;
+      return x.conta&&c&&c.start?'Conta nas obras antes do arrendamento do contrato '+ctName(c)+', no IRS de '+String(c.start).slice(0,4)+'.':obras(c)}
     if(x.motivo==='porEscolha')return D65;
-    if(x.motivo==='semContrato')return 'Esta despesa é de uma altura sem contrato: não conta no IRS.';
     return '';
   }
   const o=fiscoObra24De(t,irsColunaDe(t).col),k=Object.keys(o);
