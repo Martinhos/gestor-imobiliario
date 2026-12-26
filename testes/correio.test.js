@@ -176,7 +176,7 @@ describe('o que cada email diz, e como chega', () => {
         'Podes acompanhar na app, em Definições › Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.', 'Abrir a app', 'Se responderes a este email, a resposta também chega ao suporte.']],
       [cartaReporPassword('https://app.rendorium.com/?repor=abc'), ['Repor a tua palavra-passe',
         'Alguém pediu para repor a palavra-passe desta conta. A ligação vale 1 hora e serve uma vez.', 'Definir palavra-passe nova',
-        'https://app.rendorium.com/?repor=abc', 'Se não pediste isto, ignora.', 'Recebeste este email porque tens uma conta no Rendorium.']],
+        'https://app.rendorium.com/?repor=abc', 'Se não pediste isto, ignora este email: a palavra-passe fica como está.']],
       [cartaRespostaPedido({}, ASSUNTO, 'Já está.\nVê em Movimentos.', ID), ['Respondemos ao teu pedido', '#AB12CD34 · ' + ASSUNTO,
         'Já está.', 'Vê em Movimentos.', 'Podes ver o histórico na app, em Definições › Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.', 'Ver na app']],
     ];
