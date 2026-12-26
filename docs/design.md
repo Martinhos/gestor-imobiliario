@@ -11503,7 +11503,9 @@ sobre o uso da app, os Termos e a Política) e os emails que a equipa escreve.
 Num botão, quem fala pode ser a pessoa («Percebi»).
 
 A percentagem escreve-se sem espaço, como a do formato.js:pct («12,5%»); nos
-guias leva um espaço, igual na página toda. As aspas são «…».
+guias leva um espaço que não parte, posto pela página
+(guia-vista.js:percentagensJuntas): no texto do guia escreve-se um normal. As
+aspas são «…».
 
 O que a app escreve num motivo pode ser lido por outra função: o
 fisco-avisos.js procura «IHRU», «já era teu» e «já o tinha» no texto do irs.js

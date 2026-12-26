@@ -312,7 +312,8 @@ describe('cada guia, desenhado dos dados dele', () => {
     for (const g of GUIAS) {
       const h = await paginaGuia({ raiz: true, guia: g, guias: GUIAS }).text();
       const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      assert.ok(h.includes('<h1>' + esc(g.h1) + '</h1>'), g.slug + ': o h1');
+      // no corpo, o % não parte da linha do número (KAN-308); o título e a descrição ficam com o espaço normal
+      assert.ok(h.includes('<h1>' + esc(g.h1).replace(/(\d) %/g, '$1&nbsp;%') + '</h1>'), g.slug + ': o h1');
       assert.ok(h.includes('<title>' + esc(g.h1) + '</title>'), g.slug + ': o título é o h1');
       assert.ok(h.includes('<meta name="description" content="' + esc(g.descricao) + '">'), g.slug + ': a descrição');
       const itens = caminho(h).match(/<li>[\s\S]*?<\/li>/g);
@@ -354,8 +355,8 @@ describe('os blocos novos', () => {
     assert.match(tres, /^<div class="tabela" data-cartoes>/, 'três colunas: cartões no telemóvel');
     assert.match(duas, /<table role="table" aria-labelledby="(tab-\d+)">\s*<caption id="\1">Duas colunas\.<\/caption>/);
     assert.match(duas, /<th scope="col" role="columnheader">Ano<\/th><th scope="col" role="columnheader">Taxa<\/th>/);
-    assert.match(duas, /<tr role="row"><th scope="row" role="rowheader">2026<\/th><td role="cell" data-col="Taxa">25 %<\/td><\/tr>/);
-    assert.match(duas, /<td role="cell" data-col="Taxa"><a class="ref" href="https:\/\/diariodarepublica\.pt\/dr\/x" target="_blank" rel="noopener noreferrer">10 %<\/a><\/td>/,
+    assert.match(duas, /<tr role="row"><th scope="row" role="rowheader">2026<\/th><td role="cell" data-col="Taxa">25&nbsp;%<\/td><\/tr>/);
+    assert.match(duas, /<td role="cell" data-col="Taxa"><a class="ref" href="https:\/\/diariodarepublica\.pt\/dr\/x" target="_blank" rel="noopener noreferrer">10&nbsp;%<\/a><\/td>/,
       'as células aceitam referências');
     assert.match(tres, /data-col="Fonte"><a class="ref"/);
     // no telemóvel, os cartões: o cabeçalho sai da vista, e cada valor leva o nome da coluna antes
@@ -618,7 +619,7 @@ describe('os blocos novos', () => {
       assert.doesNotMatch(a[0], /target=|rel=/, 'dentro da página, sem o separador novo das fontes');
       assert.match(h, new RegExp('<section[^>]* id="' + id + '"'), 'a secção #' + id + ' existe na página');
     }
-    assert.match(h, /E se o contrato diz mais, como 10 %\?/);
+    assert.match(h, /E se o contrato diz mais, como 10&nbsp;%\?/);
     const mau = { ...ENSAIO, intro: 'Vê {a parte que falta|#nao-existe}.' };
     assert.throws(() => paginaGuia({ raiz: true, guia: mau }), /secção do guia ensaio que não existe: nao-existe/);
   });
