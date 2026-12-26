@@ -127,8 +127,8 @@ export const GUIA = {
         { p: 'No ano seguinte ao que respeita, conforme o valor ({artigo 120.º, n.º 1, do Código do IMI|cimi120}):' },
         { info: [
           'Até 100 €: tudo em maio.',
-          'De 100 € a 500 €: em maio e em novembro.',
-          'Acima de 500 €: em maio, em agosto e em novembro.',
+          'Mais de 100 € e até 500 €: em maio e em novembro.',
+          'Mais de 500 €: em maio, em agosto e em novembro.',
         ] },
         { p: 'Acima de 100 €, a AT deixa pagar tudo em maio ({perguntas frequentes da AT sobre as notas de cobrança ' +
           'do IMI|atfaqimi}). Uma prestação que fique por pagar faz vencer logo as outras ({artigo 120.º, ' +
