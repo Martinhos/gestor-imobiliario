@@ -982,7 +982,7 @@ const GUIA = [
           'na parte 1).',
         // KAN-461: o subarrendamento isento (instruções do quadro 6E do Anexo F)
         'Quadro 6E: os subarrendamentos isentos, num imóvel que arrendas e subarrendas, de um programa municipal de ' +
-          'arrendamento acessível ou de alojamento estudantil (e, desde setembro de 2026, do RSAA): indicas o número do campo ' +
+          'arrendamento acessível ou de alojamento estudantil (e, desde setembro de 2026, do Regime Simplificado de Arrendamento Acessível, o RSAA): indicas o número do campo ' +
           'do quadro 5 onde ficou a renda (5001, 5002 e por aí fora), a identificação matricial, o n.º do contrato e o código do programa. Vão ao 6E, ' +
           'e não ao 6D.',
         // D118 (2026-11-17): os benefícios raros, cada um indicado pelos campos do quadro 4.1
