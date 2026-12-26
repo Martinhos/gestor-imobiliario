@@ -696,7 +696,7 @@ function imvAcoesRapidas(p,c){
 function imvNumerosDaFicha(p,v){
   const rent=v.ct?rentOf(p):0,ls=v.loan?liveLoans(p):[],cel=[];
   if(rent>0)cel.push(['Renda em vigor',euro2(rent)+'<span class="small">/mês</span>']);
-  if(rent>0&&v.rep&&p.value)cel.push(['Yield',pct(rent*12/p.value)]);
+  if(rent>0&&v.rep&&p.value)cel.push(['Rentabilidade bruta',pct(rent*12/p.value)]);
   if(v.rep)cel.push(['Valor de mercado',p.value?euro(p.value):'—']);
   if(v.rep&&!(rent>0))cel.push(['Valor de aquisição',p.purchase?euro(p.purchase):'—']);
   if(ls.length)cel.push(['Em dívida · '+(ls.length===1?'1 hipoteca':ls.length+' hipotecas'),euro(debtOf(p))]);

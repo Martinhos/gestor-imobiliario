@@ -572,7 +572,7 @@ function aprCMes() {
 
 /* A lista dos Imóveis (lista-imoveis.js:vProperties): a pesquisa com o
    funil, o chip do estado e os cartões por origem, cada um com a capa, o
-   estado, a renda, a yield e a dívida, e os selos do que pede atenção
+   estado, a renda, a rentabilidade bruta e a dívida, e os selos do que pede atenção
    (lista-imoveis.js:imvCartao) — a renda do Tomás Matos em atraso no T3
    Bonfim, que é por quartos.
    Devolve: o HTML da imagem. */
@@ -602,7 +602,7 @@ function aprCImoveisFicha() {
   var corpo = aprCCapaLarga(p.tom, 3) + '<span class="apr-m-sub">' + esc(p.morada) + '</span>' +
     '<span class="apr-m-selos">' + aprSelo('Arrendado', 'in') + aprSelo('Arrendamento · imóvel inteiro', 'grey') + '</span>' +
     aprCAcoes([aprCChipAcao('Movimentos · 26', 'lista', true), aprCChipAcao('Novo contrato', 'plus'), aprCChipAcao('Registar despesa', 'dn')]) +
-    aprCNumeros([['Renda em vigor', aprDinheiro(ct.renda) + '/mês'], ['Yield', pct(ct.renda * 12 / p.valor, 1)]]);
+    aprCNumeros([['Renda em vigor', aprDinheiro(ct.renda) + '/mês'], ['Rentabilidade bruta', pct(ct.renda * 12 / p.valor, 1)]]);
   return aprCena(aprCFicha(p.nome, corpo), { tom: 't2' });
 }
 
@@ -656,7 +656,7 @@ registarApresentacao('properties', {
   nome: 'Imóveis',
   imagens: [
     { titulo: 'Cada imóvel, um cartão',
-      texto: 'Em <b>Casas → Imóveis</b>, cada cartão mostra a capa, o estado, a renda, a yield e a dívida, e os selos do que pede atenção. Por cima, a pesquisa e o funil dos filtros.',
+      texto: 'Em <b>Casas → Imóveis</b>, cada cartão mostra a capa, o estado, a renda, a rentabilidade bruta e a dívida, e os selos do que pede atenção. Por cima, a pesquisa e o funil dos filtros.',
       maquete: aprCImoveisLista },
     { titulo: 'A ficha do imóvel', texto: aprCImoveisFichaTexto, maquete: aprCImoveisFicha },
     { titulo: 'Segura para escolher vários', texto: aprCImoveisSelecaoTexto, maquete: aprCImoveisSelecao },

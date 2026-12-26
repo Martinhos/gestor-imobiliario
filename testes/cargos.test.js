@@ -402,7 +402,7 @@ describe('o que se esconde', () => {
     const cartao = (id) => { const i = html.indexOf('data-lp="prop:' + id + '"'), j = html.indexOf('data-lp="prop:', i + 1); return html.slice(i, j < 0 ? undefined : j); };
     const t3 = cartao('P3');
     // os números do cartão são pares <span>rótulo</span><b>valor</b> (lista-imoveis.js:imvNumeros)
-    assert.doesNotMatch(t3, /<span>(Yield|Valor|Renda|Dívida)<\/span>|Arrendado|Vago/);
+    assert.doesNotMatch(t3, /<span>(Rentabilidade|Valor|Renda|Dívida)<\/span>|Arrendado|Vago/);
     assert.match(t3, /de Rui · Gestor de visitas/);
     assert.match(t3, /cw-shared/, 'a nuvem não pendura outro selo por cima');
     const t2 = cartao('P2');
