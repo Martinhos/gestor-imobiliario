@@ -111,3 +111,22 @@ describe('KAN-416: a página chama-se IRS', () => {
     assert.match(await guia('recibos-de-renda'), /Se tens dispensa, marca-a na página do IRS do Rendorium/);
   });
 });
+
+describe('KAN-393: os guias não presumem quem os lê', () => {
+  const FRASES = [
+    ['acabar-o-contrato', 'A casa é tua, por inteiro, em compropriedade ou em usufruto, há mais de dois anos, ou recebeste-a por herança'],
+    ['declarar-rendas', 'e o imóvel já era teu a 6 de outubro de 2023'],
+    ['recibos-de-renda', 'Não tens caixa postal eletrónica, nem a lei te obriga a tê-la'],
+    ['comunicar-o-contrato', 'não tiveste nenhuma condenação por uma infração tributária nem uma coima dispensada'],
+    ['atualizar-a-renda', 'Sem a cláusula, por tua iniciativa só podes subir até ao coeficiente'],
+  ];
+  for (const [slug, frase] of FRASES) {
+    test(slug, async () => assert.ok((await guia(slug)).includes(frase), frase));
+  }
+
+  test('nenhum guia trata quem lê por «dono», «condenado», «obrigado» ou «sozinho»', async () => {
+    for (const g of GUIAS) {
+      assert.doesNotMatch(await guia(g.slug), /\b(és|eras) (dono|obrigado)|foste condenado|estás atrasado|Sozinho\b/, g.slug);
+    }
+  });
+});

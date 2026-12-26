@@ -590,7 +590,7 @@ export const GUIA = semQuebrasNosNumeros({
         colunas: ['O caso', 'A mais-valia', 'O que conta', 'O IRS estimado'],
         linhas: [
           ['Casa comprada em 2005 por 100 000 €, com 4 000 € de IMT, selo e escritura, arrendada, 10 000 € de obras em 2018, ' +
-            'vendida por 220 000 € com 6 000 € de comissão. Sozinho, com 30 000 € de salários.',
+            'vendida por 220 000 € com 6 000 € de comissão. Declaração individual, com 30 000 € de salários.',
           euros(EX1.maisValia),
           METADE + ': ' + euros(EX1.tributavel),
           euros(EX1.englobamento.imposto)],
@@ -734,7 +734,7 @@ export const GUIA = semQuebrasNosNumeros({
         min: 1, max: 100, exemplo: 'Ex: 50', opcional: true, ajuda: 'Em branco: a casa toda. Em conjunto, a soma das partes dos ' +
           'dois: uma casa só do casal é 100.' },
       { nome: 'declaracao', grupo: 'O teu IRS', rotulo: 'Entregas o IRS', tipo: 'escolha', omissao: 'sozinho', opcoes: [
-        { valor: 'sozinho', rotulo: 'Sozinho' },
+        { valor: 'sozinho', rotulo: 'Individualmente' },
         { valor: 'conjunta', rotulo: 'Em conjunto, com o cônjuge ou unido de facto' },
       ] },
       // KAN-419 (2026-12-19): em conjunto, a mais-valia conta nos rendimentos brutos de quem é dono, para o mínimo de

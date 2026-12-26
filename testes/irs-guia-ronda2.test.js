@@ -62,7 +62,7 @@ describe('o guia na ronda 2 da auditoria ao IRS', () => {
   test('D118: os 5 % da reabilitação em «A taxa», com a mudança de posição da AT, e os quadros 4.3, 6A, 6B e 6C', () => {
     const taxa = grupo(parte('tens-de-declarar'), 'A taxa');
     const cinco = linha(taxa, '5 % nas rendas de um imóvel reabilitado');
-    for (const f of ['entre 2 de janeiro de 2008 e 6 de outubro de 2023', 'já eras dono do imóvel a 6 de outubro de 2023',
+    for (const f of ['entre 2 de janeiro de 2008 e 6 de outubro de 2023', 'o imóvel já era teu a 6 de outubro de 2023',
       'artigo 71.º, n.º 7, do Estatuto dos Benefícios Fiscais', 'revogada pela Lei n.º 56/2023',
       'processo 28153, de 25 de setembro de 2026', 'A AT já mudou de posição', 'processo 23119',
       'no quadro 4.1', 'no quadro 6A']) assert.ok(cinco.includes(f), 'falta: ' + f);

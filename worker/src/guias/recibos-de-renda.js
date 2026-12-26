@@ -192,8 +192,8 @@ export const GUIA = {
           'no próprio recibo ({perguntas frequentes da AT sobre o contrato e o Imposto do Selo, 5005|atfaqselo}).' },
         { nota: 'Se não passares o recibo', texto: 'Não passar recibos, ou passá-los fora dos prazos da lei, é punível ' +
           'com coima de 150 € a 3 750 € ({artigo 123.º, n.º 1, do Regime Geral das Infrações Tributárias|rgit123}). ' +
-          'Mas a coima não se aplica se, nos cinco anos anteriores, não foste condenado por uma infração tributária nem ' +
-          'tiveste uma coima dispensada ou paga com redução ({artigo 29.º, n.º 1, do mesmo regime|rgit29}).' },
+          'Mas a coima não se aplica se, nos cinco anos anteriores, não tiveste nenhuma condenação por uma infração tributária nem ' +
+          'uma coima dispensada ou paga com redução ({artigo 29.º, n.º 1, do mesmo regime|rgit29}).' },
       ] },
       { p: 'Quem tributa as rendas como atividade, na categoria B, não passa recibo de renda: passa a fatura, a ' +
         'fatura-recibo ou o recibo da atividade ({artigo 115.º, n.º 1, alínea a), do Código do IRS|cirs115}; {Portaria ' +
@@ -289,7 +289,7 @@ export const GUIA = {
         linhas: [
           ['Tinhas 65 anos ou mais a 31 de dezembro do ano anterior', 'Dispensado', 'Sim, até ao fim de fevereiro do ' +
             'ano seguinte'],
-          ['Não tens nem és obrigado a ter caixa postal eletrónica, e no ano anterior recebeste até duas vezes o IAS em ' +
+          ['Não tens caixa postal eletrónica, nem a lei te obriga a tê-la, e no ano anterior recebeste até duas vezes o IAS em ' +
             'rendas', 'Dispensado', 'Sim, até ao fim de fevereiro do ano seguinte'],
           ['Rendas de um contrato do Regime do Arrendamento Rural', 'Dispensado', 'Não, mas podes declará-las nele'],
           ['Todos os outros', 'Obrigatório, de cada pagamento', 'Não'],
@@ -304,7 +304,7 @@ export const GUIA = {
       { grupo: 'Poucas rendas e sem caixa postal eletrónica', blocos: [
         { p: 'Têm de se juntar as duas condições ({Portaria n.º 98-A/2015, artigo 5.º, n.º 2|p98a5}):' },
         { cond: [
-          'Não tens caixa postal eletrónica, nem és obrigado a tê-la. São obrigados, por exemplo, as empresas e quem ' +
+          'Não tens caixa postal eletrónica, nem a lei te obriga a tê-la. São obrigados, por exemplo, as empresas e quem ' +
             'está no regime normal do IVA ({artigo 19.º, n.º 12, da Lei Geral Tributária|lgt19}).',
           'No ano anterior recebeste até duas vezes o IAS, o indexante dos apoios sociais, em rendas; ou não recebeste ' +
             'rendas nesse ano e contas não passar esse valor.',
