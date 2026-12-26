@@ -3781,16 +3781,16 @@ function imvTrfMudou(){
   const f=document.getElementById('trfFrase');if(f)f.innerHTML=imvTrfFrase();
   imvTrfVerificar();
 }
-/* A frase de quem fica ligado a quem recebe ao aceitar: «Carlos ainda não
-   tem ligação a Bruno: a ligação fica feita quando aceitar.» (ou «Carlos e
-   Duarte ainda não têm …, quando aceitarem.»).
+/* A frase de quem fica ligado a quem recebe ao aceitar: «A conta de Carlos e
+   a de Bruno ainda não estão ligadas: ficam ligadas quando Carlos aceitar.»
+   (ou «As contas de Carlos e Duarte e a de Bruno …, quando aceitarem.»).
    Recebe: para — o nome de quem recebe; nomes — os de quem ainda não está
    ligado.
    Devolve: a frase (texto), ou '' sem ninguém. */
 function imvTrfFraseLiga(para,nomes){
   if(!nomes.length)return '';
   const um=nomes.length===1;
-  return listaE(nomes)+(um?' ainda não tem':' ainda não têm')+' ligação a '+para+': a ligação fica feita quando '+(um?'aceitar.':'aceitarem.');
+  return (um?'A conta de ':'As contas de ')+listaE(nomes)+' e a de '+para+' ainda não estão ligadas: ficam ligadas quando '+(um?nomes[0]+' aceitar.':'aceitarem.');
 }
 /* Pergunta ao servidor quem, dos comproprietários que chegam às casas por
    uma partilha, ainda não está ligado a quem foi escolhido

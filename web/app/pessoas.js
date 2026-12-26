@@ -387,7 +387,7 @@ function pesJuntarDocs(id,input){
    perfil, o «Editar» vai ao editProfile da nuvem, que é quem sabe guardar.
    O contrato abre-se no corpo (a ação rápida «Ver contrato» e as linhas de
    «Mora em»); o ⋯ fica com o que destrói: «Apagar» numa ficha minha, e
-   «Remover ligação» na de outro proprietário ligado a mim
+   «Remover das contas ligadas» na de outro proprietário ligado a mim
    (removerLigacaoDaFicha). O ⋯ e o rodapé voltam a ler-se a cada repinte
    (componentes.js:refrescarFichas): removida a ligação, saem com ela. A
    ficha de um proprietário leva o id dele (dono), para a nuvem a fechar
@@ -421,7 +421,7 @@ function personView(kind,id){
   Object.defineProperty(o,'editar',{enumerable:true,get:()=>ok?{rotulo:'Editar',act:act}:casasPartilhadasDaFicha(kind,atual()||p)});
   abrirFicha(o);
 }
-/* O «Remover ligação» do ⋯ da ficha de outro proprietário com conta, ao lado
+/* O «Remover das contas ligadas» do ⋯ da ficha de outro proprietário com conta, ao lado
    do X: só quando a partilha com ele é por uma ligação ativa (comoPartilhoCom
    traz o id dela); só por grupo, ou no meu perfil, não há. Chama o CW.delConn
    da nuvem, que pergunta antes, com as casas que vão junto.
@@ -431,7 +431,7 @@ function removerLigacaoDaFicha(kind,p){
   if(kind!=='owner'||!p||!p._userId||p.id===meuId())return null;
   const c=comoPartilhoCom(p.id);
   if(!c||!c.ligacao||!(window.CW&&typeof CW.delConn==='function'))return null;
-  return {label:'Remover ligação',icon:'trash',danger:true,toca:'camada',risco:'destroi',act:`CW.delConn('${jsq(c.ligacao)}')`};
+  return {label:'Remover das contas ligadas',icon:'trash',danger:true,toca:'camada',risco:'destroi',act:`CW.delConn('${jsq(c.ligacao)}')`};
 }
 /* O botão do rodapé da ficha de outro proprietário com conta, no lugar do
    «Editar» que ele não tem (o perfil é dele): «Editar casas partilhadas»,

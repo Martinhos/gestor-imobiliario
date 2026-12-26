@@ -1148,7 +1148,7 @@ CW.refuseTerms = function () {
   recusaPedePalavra().then(function (comPalavra) {
     var body = '<div class="form">' +
       '<div class="hint u-c-v-danger"><b>A conta e os teus dados serão apagados.</b> ' +
-      'Imóveis, contratos, movimentos, pessoas, ligações a outros utilizadores e os pedidos de ajuda que nos escreveste. ' +
+      'Imóveis, contratos, movimentos, pessoas, contas ligadas à tua e os pedidos de ajuda que nos escreveste. ' +
       'Não há volta atrás.</div>' +
       '<div class="hint">Se quiseres ficar com os teus registos, guarda primeiro uma cópia. As fotos e os documentos não ' +
       'vão na cópia: descarrega-os aqui, em «Descarregar as fotos e os documentos», antes de apagares a conta.</div>' +
