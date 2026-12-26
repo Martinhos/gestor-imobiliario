@@ -133,3 +133,12 @@ describe('KAN-282: o estado de uma proposta de lei diz-se pela consequência, e 
     assert.match(t, /a redação final, o acerto do texto aprovado, até 9 de dezembro/);
   });
 });
+
+describe('KAN-281: uma nota de cobrança do IMI de 100 € cai numa linha só', () => {
+  test('a resposta «Quando se paga o IMI?» tem os limites da tabela', () => {
+    const q = guiaPorSlug('imi-e-aimi').perguntas.find((x) => x.p === 'Quando se paga o IMI?');
+    const linhas = q.r.find((b) => b.info).info.map(visivel);
+    assert.deepEqual(linhas, ['Até 100 €: tudo em maio.', 'Mais de 100 € e até 500 €: em maio e em novembro.',
+      'Mais de 500 €: em maio, em agosto e em novembro.']);
+  });
+});
