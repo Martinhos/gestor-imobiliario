@@ -328,7 +328,7 @@ function fiscoFreguesiaUniaoTexto(l){
   const lista=rs.length<2?(rs[0]||''):rs.slice(0,-1).join(', ')+' ou '+rs[rs.length-1];
   return 'O código '+u.codigo+' é o de uma união de freguesias que deixou de existir em outubro de 2025 (Lei 25-A/2025)'
     +(lista?': o prédio passou para '+(rs.length>1?'uma destas — ':'')+lista:'')+', e o artigo pode ter mudado.'
-    +' Vê na caderneta predial atual (Portal das Finanças › Imóveis) o código e o artigo novos, e troca-os na ficha do imóvel.';
+    +' Vê na caderneta predial atual (Portal das Finanças → Imóveis) o código e o artigo novos, e troca-os na ficha do imóvel.';
 }
 /* O que as rendas de uma linha levam além das rendas do mês (D03, D20, D53):
    a caução recebida (renda do ano em que se recebe, OC 20256), os reembolsos

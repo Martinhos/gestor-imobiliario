@@ -1504,7 +1504,7 @@ function fiscoAvEstimativas(r,L){
     out.push(fiscoAvNovo('Contrato '+l.nome+': '+(um?'uma renda de '+A+' ('+val+') foi registada':fiscoN(ts.length,'renda','rendas')+' de '+A+' ('+val+') foram registadas')
       +' por estimativa — com a renda de hoje e no dia previsto de cada mês — e '+(um?'conta':'contam')+' no IRS como '+(um?'recebida':'recebidas')
       +'. Confere '+(um?'a':'cada uma')+' com os recibos (o valor, o dia em que entrou, os meses que não foram pagos) e, '+(um?'conferida, remove-lhe':'conferidas, remove de cada uma')
-      +' a etiqueta «Estimativa»: Editar › Etiquetas',
+      +' a etiqueta «Estimativa»: Dinheiro → Movimentos → Editar → Etiquetas',
       um?fiscoAvToque('transactions',`txView('${jsq(ts[0].id)}')`,'camada'):fiscoAvVerMovimentos(A,c.propertyId||l.propertyId||'','rendas','income',c.id),'aviso'));
   });
   return out;
