@@ -398,7 +398,7 @@ describe('o formulário do movimento', () => {
     app.collectTx = () => {};
     Object.assign(app.tForm, { label: 'Seguro novo', amount: 22 });
     app.onSave();
-    assert.equal(dito, 'Movimento recorrente atualizado.');
+    assert.equal(dito, 'Movimento recorrente guardado.');
     assert.equal(app.db.recurring[0].tx.amount, 22);
     app.confirmRec('R1');
     assert.equal(app.txModo.modo, 'confirmar');

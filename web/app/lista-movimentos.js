@@ -299,7 +299,7 @@ function newTxFromFilters(kind){
 function newTxPick(after){
   const items=TX_TYPES.map(([k,i,l,sb])=>({v:k,label:l,sub:sb,icon:i}));
   /* os modelos são dos Planeados: sem esse serviço nesta conta, a opção não se oferece */
-  if(!after&&servicoLigado('recurring'))items.push({v:'__tpl__',label:'A partir de um modelo…',sub:(db.templates||[]).length?'copia um movimento guardado':'ainda não há modelos: cria o primeiro',icon:'file'});
+  if(!after&&servicoLigado('recurring'))items.push({v:'__tpl__',label:'A partir de um modelo…',sub:(db.templates||[]).length?'copia um movimento guardado':'ainda não há modelos: adiciona o primeiro',icon:'file'});
   pickModal('Que movimento?',items,o=>{
     if(o.v==='__tpl__')return useTemplateNew();   /* fica por cima: voltar regressa a este menu */
     closeAllModals();

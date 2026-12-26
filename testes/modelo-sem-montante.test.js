@@ -150,7 +150,7 @@ describe('modelo com montante opcional', () => {
     const m2 = copia(app.db.templates.find((x) => x.id === 'M2').tx);
     assert.equal(m2.amount, 0);
     for (const k of ['interest', 'stamp', 'principal', 'fee']) assert.ok(!m2[k], k + ' sai com o montante: ' + m2[k]);
-    assert.equal(toasts.at(-1), 'Modelo atualizado.');
+    assert.equal(toasts.at(-1), 'Modelo guardado.');
     /* com montante, a prestação reparte-se como sempre */
     app.txModal({ kind: 'loan', modo: 'tpl', propId: 'P1' });
     preencher(app, { t_prop: 'P1', t_loan: 'L1', t_label: 'Prestação', t_amount: '400', t_int: '', t_cap: '' });

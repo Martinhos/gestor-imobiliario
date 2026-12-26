@@ -1156,7 +1156,7 @@ function tabelaDeCategorias(tk){
      28px do interruptor */
   const fora=(nome,on,acao,parado)=>`<label class="def-cat-fora"><span class="def-so-tel small" aria-hidden="true">Fora dos totais</span><button type="button" class="interruptor" role="switch" aria-checked="${on}" aria-label="Fora dos totais: ${esc(nome)}"${parado?' disabled title="Fora dos totais com a categoria"':` data-toca="dados" data-click="${acao}"`}></button></label>`;
   const nomes=Object.keys(cs);
-  if(!nomes.length)return `<div class="empty"><b>Ainda não há categorias de ${irs?'pagamentos':'receitas'}</b>Cria a primeira, ou repõe as de origem.<div><button class="btn primary" data-toca="camada" data-click="addCat('${jsq(tk)}')">${ic('plus',18)} Nova categoria</button></div></div>`;
+  if(!nomes.length)return `<div class="empty"><b>Ainda não há categorias de ${irs?'pagamentos':'receitas'}</b>Adiciona a primeira, ou repõe as de origem.<div><button class="btn primary" data-toca="camada" data-click="addCat('${jsq(tk)}')">${ic('plus',18)} Nova categoria</button></div></div>`;
   const linhas=nomes.map((k,i)=>{
     const subs=cs[k]||[],aberta=!!defCatAbertas[tk+'|'+k],offCat=!!ex[excKey(tk,k)],n=txs.filter(t=>t.category===k).length;
     const qs=`'${jsq(tk)}','${jsq(k)}'`;
@@ -1388,7 +1388,7 @@ function groupModal(kind,id){
     db.groups=db.groups||[];
     const i=db.groups.findIndex(x=>x.id===gForm.id);
     if(i<0)db.groups.push(gForm);else db.groups[i]=gForm;
-    save();closeModal();render();toast('Grupo guardado.');
+    save();closeModal();render();toast(i<0?'Grupo adicionado.':'Grupo guardado.');
   };
 }
 /* Corpo do modal do grupo, gerado a partir de gForm: nome e membros em chips,
@@ -1528,7 +1528,7 @@ function promptModal(title,label,value,cb,exemplo,botao){
 // Pede o nome (com um exemplo da árvore) e cria uma categoria vazia na árvore tk; grava e repinta.
 // Recebe: tk — a árvore: 'cats' (pagamentos) ou 'catsIn' (receitas).
 // Devolve: nada — abre o prompt; só ao guardar cria e grava.
-function addCat(tk){promptModal('Nova categoria','Nome da categoria',null,v=>{const cs=db.settings[tk]||(db.settings[tk]={});if(!cs[v])cs[v]=[];save();render();toast('Categoria criada.')},tk==='catsIn'?'Garagem':'Jardim e piscina')}
+function addCat(tk){promptModal('Nova categoria','Nome da categoria',null,v=>{const cs=db.settings[tk]||(db.settings[tk]={});if(!cs[v])cs[v]=[];save();render();toast('Categoria adicionada.')},tk==='catsIn'?'Garagem':'Jardim e piscina')}
 /* Leva as escolhas guardadas por categoria (as exclusões dos totais, as colunas do
    Anexo F) das chaves antigas para as novas, ou tira-as. Vai chave a chave, e não
    por prefixo: «Obras/» apanhava também uma categoria chamada «Obras/Casa», que é
@@ -1610,7 +1610,7 @@ function delCat(tk,k){
 // Devolve: nada — abre o prompt; só ao guardar cria e grava.
 function addSub(tk,k){promptModal('Nova subcategoria','Nome da subcategoria',null,v=>{
   const cs=db.settings[tk]||(db.settings[tk]={}),l=cs[k]||(cs[k]=[]);
-  if(l.indexOf(v)<0)l.push(v);save();render();toast('Subcategoria criada.')},'Canalização')}
+  if(l.indexOf(v)<0)l.push(v);save();render();toast('Subcategoria adicionada.')},'Canalização')}
 /* Muda o nome de uma subcategoria via prompt: atualiza a lista, os movimentos,
    os planeados e os modelos que a usavam (txEMoldesDaArvore, N005) e leva as
    escolhas dela (fora dos totais, coluna do Anexo F, o id do IRS — D19) para o
@@ -1805,7 +1805,7 @@ function resetIrsMapa(){
 // Devolve: nada — abre o prompt; só ao guardar cria e grava.
 function addTag(){promptModal('Nova etiqueta','Nome da etiqueta',null,v=>{
   const l=db.settings.tags||(db.settings.tags=[]);
-  if(l.indexOf(v)<0)l.push(v);save();render();toast('Etiqueta criada.')},'Obras de 2026')}
+  if(l.indexOf(v)<0)l.push(v);save();render();toast('Etiqueta adicionada.')},'Obras de 2026')}
 // Apaga a etiqueta depois de confirmar com o impacto: sai das definições e de
 // todos os movimentos que a tinham. A frase diz de quantos, no singular ou no
 // plural.
@@ -1927,8 +1927,9 @@ function fcGuardar(){
   fcColher();
   if(!String(fcForm.name||'').trim())return falhaCampo('fc_name','Dá um nome ao filtro.');
   delete fcForm.owner;
-  db.settings.filters=filtrosComuns().filter(x=>x.id!==fcForm.id).concat([fcForm]);
-  save();closeModal();render();toast('Filtro comum guardado.');
+  const outros=filtrosComuns().filter(x=>x.id!==fcForm.id),novo=outros.length===filtrosComuns().length;
+  db.settings.filters=outros.concat([fcForm]);
+  save();closeModal();render();toast(novo?'Filtro comum adicionado.':'Filtro comum guardado.');
 }
 // Apaga um filtro comum sem pedir confirmação — o toast traz Desfazer,
 // que repõe a cópia guardada.
