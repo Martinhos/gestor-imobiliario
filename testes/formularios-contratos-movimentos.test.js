@@ -144,15 +144,15 @@ describe('o formulário do movimento no desenho do canvas (M-Novo movimento)', (
      Devolve: array de [texto, true/false]. */
   const tipos = (html) => [...html.matchAll(/role="radio" aria-checked="(true|false)"[^>]*data-click="txMudaTipo\('\w+'\)">([^<]*)</g)].map((m) => [m[2], m[1] === 'true']);
 
-  test('o tipo num segmentado de cinco, ligado o do movimento — a dívida paga também liga a «Dívida»', () => {
+  test('o tipo num segmentado de cinco, ligado o do movimento — a dívida paga também liga o «Empréstimo»', () => {
     const abertas = base();
     app.txModal({ kind: 'expense', propId: 'P1' });
-    assert.deepEqual(tipos(abertas[0].b).map((t) => t[0]), ['Receita', 'Despesa', 'Hipoteca', 'Dívida', 'Transf.']);
+    assert.deepEqual(tipos(abertas[0].b).map((t) => t[0]), ['Receita', 'Despesa', 'Hipoteca', 'Emprést.', 'Transf.']);
     assert.deepEqual(tipos(abertas[0].b).filter((t) => t[1]).map((t) => t[0]), ['Despesa']);
     assert.match(abertas[0].b, /<div class="segm mov-tipo-segm" role="radiogroup" aria-label="Tipo de movimento">/);
     assert.match(abertas[0].b, /aria-label="Transferência entre proprietários"/, 'o «Transf.» diz-se por inteiro ao leitor de ecrã');
     app.txModal({ kind: 'repay', propId: 'P1' });
-    assert.deepEqual(tipos(abertas[1].b).filter((t) => t[1]).map((t) => t[0]), ['Dívida']);
+    assert.deepEqual(tipos(abertas[1].b).filter((t) => t[1]).map((t) => t[0]), ['Emprést.']);
   });
 
   test('o montante grande, na letra dos títulos, com o €, e os campos em grupos', () => {
@@ -185,7 +185,7 @@ describe('o formulário do movimento no desenho do canvas (M-Novo movimento)', (
     // o setKind colhe o formulário antes de trocar: o nome escreve-se no campo
     app.document.getElementById('t_creditor').value = 'Pai';
     app.txMudaTipo('owed');
-    assert.equal(app.tForm.kind, 'owed', 'a «Dívida» já escolhida fica');
+    assert.equal(app.tForm.kind, 'owed', 'o «Empréstimo» já escolhido fica');
     app.setKind('repay');
     assert.equal(app.tForm.creditor, 'Pai', 'entre recebida e paga não muda nada');
     app.txMudaTipo('settle');
@@ -326,7 +326,7 @@ describe('o formulário do contrato no desenho do canvas (M-NovoContrato)', () =
 
   test('a frase do prazo diz quanto dura e até quando se avisa o inquilino', () => {
     // um ano de habitação (ou por indicar): 120 dias, e a primeira renovação só deixa a oposição valer aos três anos (prazos.js:pzOposicao)
-    assert.equal(app.ctFraseDoPrazo({ start: '2026-11-01', end: '2027-10-31' }), '1 ano. Para não renovar, avisa o inquilino até 03/07/2027 (120 dias) — a app lembra-te antes, nos prazos. Na primeira renovação, a oposição só produz efeitos a 01/11/2029.');
+    assert.equal(app.ctFraseDoPrazo({ start: '2026-11-01', end: '2027-10-31' }), '1 ano. Para não renovar, o aviso ao inquilino tem de chegar até 03/07/2027 (120 dias) — a app lembra-te antes, nos prazos. Na primeira renovação, a oposição só produz efeitos a 01/11/2029.');
     assert.equal(app.ctFraseDoPrazo({ start: '2026-01-01', end: '2026-06-30' }).slice(0, 9), '6 meses. ');
     assert.match(app.ctFraseDoPrazo({ start: '2026-01-01', end: '' }), /^Sem data de fim/);
     assert.equal(app.ctFraseDoPrazo({ start: '2026-05-01', end: '2026-01-01' }), '', 'com as datas trocadas é o erro do campo que fala');
@@ -337,7 +337,7 @@ describe('o formulário do contrato no desenho do canvas (M-NovoContrato)', () =
     el('c_start').value = '2026-11-01';
     el('c_end').value = '2028-10-31';
     app.liveNet();
-    assert.match(el('c_prazoFrase').textContent, /^2 anos\. Para não renovar, avisa o inquilino até 03\/07\/2028/);
+    assert.match(el('c_prazoFrase').textContent, /^2 anos\. Para não renovar, o aviso ao inquilino tem de chegar até 03\/07\/2028/);
   });
 
   test('os contactos: o contacto copiado de uma pessoa fica com ela escolhida em «Usar o contacto de», e vazio nunca casa com vazio', () => {

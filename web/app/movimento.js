@@ -1258,7 +1258,7 @@ function txDicaDaReceita(t){
     s='Se o seguro pagou rendas que não recebeste (um seguro de renda), é uma indemnização e declara-se: muda a Categoria para '+((x&&x.category)||'Rendas')
       +' e a Subcategoria para '+((x&&x.sub)||'Indemnização')+', e liga-a ao contrato. Se pagou uma despesa (uma reparação), não é rendimento: abate o reembolso a essa despesa (diminui-lhe o valor).';
   }
-  else if(String(t.category||'').trim()==='Empréstimos recebidos')s='Se tens de o devolver a uma pessoa, escolhe antes o tipo Dívida, em cima: a app soma o que falta pagar a cada uma. Nos dois casos, fica fora dos totais e do IRS.';
+  else if(String(t.category||'').trim()==='Empréstimos recebidos')s='Se tens de o devolver a uma pessoa, escolhe antes o tipo Empréstimo, em cima: a app soma o que falta pagar a cada uma. Nos dois casos, fica fora dos totais e do IRS.';
   return s?`<div class="hint u-mt-n6px">${esc(s)}</div>`:'';
 }
 /* A dica por baixo de «Todos os imóveis»: por quantos imóveis se divide, os
@@ -1334,7 +1334,7 @@ function txBody(){
     ${modelo?`<label>Nome do modelo (opcional)<input id="t_tplName" value="${esc(txModo.tplName||'')}" placeholder="Ex: Renda mensal T2" autocomplete="off"></label>
     <div class="hint u-mt-n6px">Em branco, o modelo fica com o nome da descrição.</div>`:''}
     ${txTipoSegm(t)}
-    ${credit?`<div class="seg c2">${[['owed','users','Recebida','alguém me emprestou'],['repay','down','Paga','devolvo a essa pessoa']].map(([k,i,l,sb])=>`<button type="button" class="opt ${t.kind===k?'on':''}" aria-pressed="${t.kind===k}" data-toca="rascunho" data-click="setKind('${k}')"><span class="ic">${ic(i,18)}</span><b>${l}</b><small>${sb}</small></button>`).join('')}</div>`:''}
+    ${credit?`<div class="seg c2">${[['owed','users','Empréstimo recebido','alguém me emprestou'],['repay','down','Devolução de empréstimo','devolvo a essa pessoa']].map(([k,i,l,sb])=>`<button type="button" class="opt ${t.kind===k?'on':''}" aria-pressed="${t.kind===k}" data-toca="rascunho" data-click="setKind('${k}')"><span class="ic">${ic(i,18)}</span><b>${l}</b><small>${sb}</small></button>`).join('')}</div>`:''}
     <div class="sect mov-grp">
       <label>Montante (€)${montanteOpc?'':' <span class="req">*</span>'}<div class="mov-montante">
         <span class="mov-montante-campo ${tom.valor}"><input id="t_amount" type="text" inputmode="decimal" class="disp" value="${txMontanteNoCampo(t.amount)}" ${montanteOpc?'placeholder="Opcional"':`placeholder="Ex: ${t.kind==='income'?'900':t.kind==='loan'?'650':t.kind==='settle'?'250':t.kind==='owed'||t.kind==='repay'?'5000':'80'}"`} data-input="txMontanteEscrito(this.value)" autocomplete="off"><span class="disp mov-euro" aria-hidden="true">€</span></span>
@@ -1371,7 +1371,7 @@ function txBody(){
     </div>`}
     ${(!settle&&(t.groupId||t.todos)&&txProps(t).length>1)?psplitSect():''}
     ${(!settle&&!credit&&ows.length>1)?splitSect(ows):''}
-    ${credit&&ows.length>1?`<div class="hint">Dívidas a terceiros não entram nas contas entre proprietários: ficam com quem as recebe ou paga.</div>`:''}
+    ${credit&&ows.length>1?`<div class="hint">Os empréstimos de outras pessoas não entram nas contas entre proprietários: ficam com quem os recebe ou devolve.</div>`:''}
     ${planeado&&servicoLigado('recurring')?recSect():''}
     ${txAnexosSect(t)}
     ${richEditor('Comentários','t_notes',t.notes,'Opcional')}</div>`;
@@ -1446,18 +1446,18 @@ function txAddFiles(input){
    Devolve: nada — repinta o formulário. */
 function txDelFile(fid){collectTx();tForm.files=(tForm.files||[]).filter(f=>f.id!==fid);idbDel(fid).catch(()=>{});repaintTx()}
 /* O tipo do movimento num segmentado, no cimo do formulário (o canvas):
-   Receita, Despesa, Hipoteca, Dívida e Transferência. Mudar de tipo passa pelo
+   Receita, Despesa, Hipoteca, Empréstimo e Transferência. Mudar de tipo passa pelo
    setKind, como já passava trocar entre dívida recebida e paga; a dívida
    recebida ou paga escolhe-se logo a seguir.
    Recebe: t — o movimento do formulário (tForm).
    Devolve: o HTML do segmentado (texto). */
 function txTipoSegm(t){
-  const ops=[['income','Receita',''],['expense','Despesa',''],['loan','Hipoteca','Pagamento da hipoteca'],['owed','Dívida',''],['settle','Transf.','Transferência entre proprietários']];
+  const ops=[['income','Receita',''],['expense','Despesa',''],['loan','Hipoteca','Pagamento da hipoteca'],['owed','Emprést.','Empréstimo recebido ou devolvido'],['settle','Transf.','Transferência entre proprietários']];
   const atual=t.kind==='repay'?'owed':t.kind;
   return `<div class="segm mov-tipo-segm" role="radiogroup" aria-label="Tipo de movimento">${ops.map(([k,l,a])=>{const on=atual===k;
     return `<button type="button" role="radio" aria-checked="${on}"${on?` class="on ${txTomDoTipo(k).valor}"`:''}${a?` aria-label="${a}" title="${a}"`:''} data-toca="rascunho" data-click="txMudaTipo('${k}')">${l}</button>`}).join('')}</div>`;
 }
-/* Um toque no segmentado do tipo. A «Dívida» já escolhida (recebida ou paga)
+/* Um toque no segmentado do tipo. O empréstimo já escolhido (recebida ou paga)
    fica como está; o resto passa pelo setKind.
    Recebe: k — o tipo tocado ('income', 'expense', 'loan', 'owed' ou 'settle').
    Devolve: nada — muda o tipo e repinta o formulário (ou nada, se já era esse). */
@@ -1499,9 +1499,9 @@ function txPagoPor(v){
 // Devolve: o texto da dica (string, pode levar HTML).
 function credHint(){
   const t=tForm,name=(t.creditor||'').trim();
-  if(!name)return t.kind==='owed'?'Não precisa de ficha: escreve o nome. Estas dívidas ficam fora da conta de exploração do imóvel.':'Escreve a quem estás a devolver o dinheiro.';
+  if(!name)return t.kind==='owed'?'Não precisa de ficha: escreve o nome. Os empréstimos ficam fora das receitas e das despesas do imóvel.':'Escreve a quem estás a devolver o dinheiro.';
   const r=creditorBalances(t.propertyId||null).find(x=>x.creditor===name);
-  if(!r)return t.kind==='owed'?'Primeira dívida a '+esc(name)+'.':'Não há dívida registada a '+esc(name)+' neste imóvel.';
+  if(!r)return t.kind==='owed'?'Primeiro empréstimo de '+esc(name)+'.':'Não há empréstimos de '+esc(name)+' neste imóvel.';
   return `Recebido de ${esc(name)}: ${euro2(r.received)} · devolvido ${euro2(r.repaid)} · <b>${r.due>0.005?'em dívida '+euro2(r.due):'liquidado'}</b>`;
 }
 // Ao escrever o nome do credor: atualiza tForm.creditor e repinta só a dica do saldo.

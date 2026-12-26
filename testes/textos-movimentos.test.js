@@ -388,3 +388,24 @@ describe('KAN-303: um movimento que não se divide pelos imóveis diz o que faze
     assert.equal(app.db.transactions.length, 1);
   });
 });
+
+describe('KAN-299: o empréstimo de uma pessoa tem um par de nomes, o mesmo em todo o lado', () => {
+  test('no formulário, na ficha, no «+» e nos dois filtros', () => {
+    monta(app);
+    app.txModo = { modo: 'tx' };
+    app.tForm = app.normTx({ kind: 'owed', propertyId: 'P1', date: HOJE, creditor: 'Pai' });
+    const h = lido(app.txBody());
+    assert.match(h, /Empréstimo recebido alguém me emprestou Devolução de empréstimo devolvo a essa pessoa/);
+    assert.match(h, /Primeiro empréstimo de Pai\./);
+    assert.equal(app.txNewWord('owed') + app.txTypeName('owed'), 'Novo empréstimo recebido');
+    assert.equal(app.txNewWord('repay') + app.txTypeName('repay'), 'Nova devolução de empréstimo');
+    igual(['owed', 'repay', 'debt'].map((k) => app.nomeDoTipo(k)), ['Empréstimo recebido', 'Devolução de empréstimo', 'Empréstimos']);
+    const nos = (k) => app.TX_FILTRO_TIPOS.find((x) => x[0] === k)[1];
+    igual([nos('owed'), nos('repay')], ['Empréstimos recebidos', 'Devoluções de empréstimos']);
+    despesa(app);
+    const planeados = lido(app.vRecurring());
+    assert.match(planeados, /Empréstimos recebidos/);
+    assert.match(planeados, /Devoluções de empréstimos/);
+    assert.doesNotMatch(h + planeados, /Dívidas? (recebida|paga)|Pagamentos? de dívida/);
+  });
+});

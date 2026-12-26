@@ -6,21 +6,21 @@
    empréstimos recebidos), as despesas que um planeado já reconhece, e as
    dívidas a terceiros por credor. */
 const KIND={income:{short:'Receita',sign:'+',color:'pos',flow:'in'},expense:{short:'Despesa',sign:'−',color:'neg',flow:'out'},
-  loan:{short:'Hipoteca',sign:'−',color:'amber',flow:'out'},owed:{short:'Dívida recebida',sign:'+',color:'amber',flow:'in'},
-  repay:{short:'Pagamento de dívida',sign:'−',color:'neg',flow:'out'},settle:{short:'Transferência',sign:'',color:'',flow:'none'}};
+  loan:{short:'Hipoteca',sign:'−',color:'amber',flow:'out'},owed:{short:'Empréstimo recebido',sign:'+',color:'amber',flow:'in'},
+  repay:{short:'Devolução de empréstimo',sign:'−',color:'neg',flow:'out'},settle:{short:'Transferência',sign:'',color:'',flow:'none'}};
 /* os cinco tipos que se escolhem ao criar um movimento */
 const TX_TYPES=[['income','up','Receita','renda recebida, reembolso, subsídio'],['expense','dn','Despesa','impostos, obras, condomínio, seguros'],
-  ['loan','bank','Pagamento da hipoteca','prestação ou amortização'],['owed','users','Dívida','dinheiro recebido de alguém, ou devolvido'],
+  ['loan','bank','Pagamento da hipoteca','prestação ou amortização'],['owed','users','Empréstimo recebido','dinheiro recebido de alguém, ou devolvido'],
   ['settle','swap','Transferência entre proprietários','um dono passa dinheiro a outro para acertar contas']];
 /* O nome de um tipo de movimento, em minúsculas, para o meio das frases.
    Recebe: k — o tipo.
    Devolve: o texto; 'movimento' num tipo desconhecido. */
-const txTypeName=k=>({income:'receita',expense:'despesa',loan:'pagamento da hipoteca',owed:'dívida',repay:'dívida',settle:'transferência'})[k]||'movimento';
-/* «Novo » ou «Nova », a concordar com o nome do tipo (o pagamento da hipoteca é o
-   único masculino).
+const txTypeName=k=>({income:'receita',expense:'despesa',loan:'pagamento da hipoteca',owed:'empréstimo recebido',repay:'devolução de empréstimo',settle:'transferência'})[k]||'movimento';
+/* «Novo » ou «Nova », a concordar com o nome do tipo (o pagamento da hipoteca e o
+   empréstimo recebido são os masculinos).
    Recebe: k — o tipo.
    Devolve: o texto, com o espaço. */
-const txNewWord=k=>(k==='loan'?'Novo ':'Nova ');
+const txNewWord=k=>(k==='loan'||k==='owed'?'Novo ':'Nova ');
 /* O sentido do dinheiro num tipo de movimento.
    Recebe: k — o tipo (um desconhecido conta como despesa).
    Devolve: 'in', 'out' ou 'none'. */
@@ -131,8 +131,8 @@ function creditorBalances(pid){
 const knownCreditors=()=>[...new Set(db.transactions.map(t=>(t.creditor||'').trim()).filter(Boolean))].sort();
 
 /* O nome de um tipo de movimento para os resumos de filtro. O 'debt' não é um
-   tipo de movimento — é o pseudo-tipo do filtro que junta as duas dívidas —,
+   tipo de movimento — é o pseudo-tipo do filtro que junta os empréstimos recebidos e devolvidos —,
    por isso não está no KIND, e sem isto aparecia o código cru ao utilizador.
    Recebe: k — o tipo do filtro ('income', 'owed', 'debt'…).
    Devolve: o nome a mostrar (texto); o próprio código, se for um desconhecido. */
-function nomeDoTipo(k){return (KIND[k]||{}).short||({debt:'Dívidas'})[k]||k}
+function nomeDoTipo(k){return (KIND[k]||{}).short||({debt:'Empréstimos'})[k]||k}
