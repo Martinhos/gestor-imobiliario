@@ -538,7 +538,7 @@ function personBody(){
     <div class="hint">A morada com rua, número, código postal e localidade. Estes dados identificam as partes no contrato em PDF; o NIF e o país entram no resumo do Anexo F.</div>`,
       {icon:'contract',summary:[t.nif&&!meu?'NIF '+fmtNIF(t.nif):'',t.cc?'CC':''].filter(Boolean).join(' · ')||'para o contrato'})}
     ${perKind==='owner'?'':fold('docs','Documentos',
-      fileBlock('',t.files||[],'pe_filein','personAddFiles','delPersonFile',{hint:'Cartão de cidadão, contrato de trabalho, comprovativo de morada, recibos de vencimento.'}),
+      fileBlock('',t.files||[],'pe_filein','personAddFiles','delPersonFile',{hint:'Cartão de Cidadão, contrato de trabalho, comprovativo de morada, recibos de vencimento.'}),
       {icon:'clip',open:!!(t.files||[]).length,summary:(t.files||[]).length?t.files.length+' doc.':''})
       +`<label>Notas (opcional)<textarea id="pe_notes" placeholder="Ex: Fiador: João Rodrigues, 913 456 789">${esc(t.notes)}</textarea></label>
     <div class="hint u-mt-n4px">O fiador, as referências, outras observações.</div>`}</div>`;

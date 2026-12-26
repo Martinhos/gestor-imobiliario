@@ -119,7 +119,7 @@ export const GUIA = {
     { p: 'O que é o Balcão Nacional do Arrendamento?',
       r: 'Era o nome da secretaria judicial onde corre o procedimento especial de despejo, em todo o país. Desde 4 de ' +
         'fevereiro de 2024 chama-se Balcão do Arrendatário e do Senhorio, o BAS ({artigo 15.º-A do NRAU|nrau15a}; ' +
-        '{Decreto-Lei n.º 1/2013, artigo 2.º|dl1}; {Portaria n.º 50/2024|p50}). O requerimento entrega-se em linha, com o cartão de cidadão ou a ' +
+        '{Decreto-Lei n.º 1/2013, artigo 2.º|dl1}; {Portaria n.º 50/2024|p50}). O requerimento entrega-se em linha, com o Cartão de Cidadão ou a ' +
         'Chave Móvel Digital, ou em papel numa secretaria de tribunal ({Portaria n.º 49/2024, artigo 3.º|p49}).' },
     { p: 'O senhorio pode cortar a água ou a luz ao inquilino que não paga?',
       r: 'Não. Cortar a água, a luz ou o gás para o inquilino sair é assédio no arrendamento, proibido ({artigo 13.º-A do ' +
@@ -351,7 +351,7 @@ export const GUIA = {
             'alínea j)|nrau15b}).',
           'Com vários inquilinos, ou se a casa é a casa de morada de família, o pedido vai contra todos os inquilinos e ' +
             'os dois cônjuges ({artigo 15.º-B, n.º 3|nrau15b}).',
-          'Podes apresentá-lo tu, em linha, na Área de Serviços Digitais dos Tribunais, com o cartão de cidadão ou a ' +
+          'Podes apresentá-lo tu, em linha, na Área de Serviços Digitais dos Tribunais, com o Cartão de Cidadão ou a ' +
             'Chave Móvel Digital, ou em papel numa secretaria de um tribunal ({Portaria n.º 49/2024, artigos 2.º e ' +
             '3.º|p49}).',
           'Só conta como apresentado no dia em que pagas a taxa de justiça, ou juntas o pedido de apoio judiciário ' +
