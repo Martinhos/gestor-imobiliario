@@ -384,7 +384,7 @@ export const GUIA = semQuebrasNosNumeros({
         { p: 'Pelas regras do {Código do IRS|cirs10}, por esta ordem:' },
         { info: [
           'O valor de realização é o preço, ou o valor patrimonial se for maior ({artigo 44.º|cirs44}).',
-          'O valor de aquisição é o que serviu ao imposto municipal sobre as transmissões (IMT) na compra, ou o do imposto do selo na herança ({artigos 45.º|cirs45} e {46.º|cirs46}).',
+          'O valor de aquisição é o que serviu para calcular o imposto municipal sobre as transmissões (IMT) na compra, ou o imposto do selo na herança ({artigos 45.º|cirs45} e {46.º|cirs46}).',
           'Com mais de 24 meses, o valor de aquisição multiplica-se pelo coeficiente do ano ({artigo 50.º|cirs50}; {' + PORTARIA + '|p457}).',
           'Abatem-se as despesas da compra e da venda e as obras de valorização dos últimos 12 anos ({artigo 51.º|cirs51}).',
           'Da mais-valia, conta ' + METADE + ', somada aos outros rendimentos ({artigo 43.º, n.º 2|cirs43}).',
