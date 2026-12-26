@@ -132,7 +132,7 @@ describe('autonomia: os contratos e as visitas rendem só com a base e o que req
     limpar(app);
     const vazio = app.vVisits();
     assert.ok(vazio.length > 0);
-    assert.match(vazio, /Ainda não há visitas|À espera do servidor/);
+    assert.match(vazio, /Adiciona primeiro um imóvel/, 'sem imóveis, o vazio leva a adicionar um (KAN-330)');
     app.db.properties = [app.normProp({ id: 'P1', name: 'T2 Lisboa', rentalMode: 'quartos', rooms: [{ id: 'Q1', name: 'Quarto 1' }] })];
     app.db.visits = [
       app.normVisit({ id: 'V1', nomes: 'Bruno', propertyId: 'P1', roomId: 'Q1', date: '2999-01-01', start: '15:00' }),
