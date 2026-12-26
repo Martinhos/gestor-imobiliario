@@ -201,3 +201,18 @@ describe('KAN-393: os textos não presumem o género de quem lê', () => {
     assert.match(lido(app.fiscoSituacaoResumo({ conjunta: false })), /^Declaração em separado, és titular A · /);
   });
 });
+
+describe('KAN-324: adiciona-se e remove-se, ou diz-se o verbo certo', () => {
+  test('a comissão da gestora desconta-se, e o ajuste também', () => {
+    assert.equal(app.TX_DESCONTOS_RENDA.comissao.sub, 'A gestora descontou a comissão antes de te transferir a renda.');
+    assert.match(app.SPLIT_MODES.find((m) => m[0] === 'adjust')[2], /: desconta-se ao total o extra de cada um, /);
+  });
+
+  test('uma categoria «Fora dos totais» fica fora do Anexo F, e a isenção escolhida por engano deixa as rendas sem imposto', () => {
+    monta();
+    assert.match(lido(app.vCats('catsIn')), /«Fora dos totais» deixa-os fora do Anexo F/);
+    app.db.contracts = [app.normContract({ id: 'C1', name: 'Rua A', propertyId: 'P1', rent: 600, start: '2026-01-01', end: '2028-12-31', fisco: { estado: 'declarado', numero: '1', finalidade: 'hp', isencao: 'pma' } })];
+    app.db.transactions = [app.normTx({ kind: 'income', category: 'Rendas', sub: 'Renda mensal', amount: 600, contractId: 'C1', propertyId: 'P1', date: '2026-03-08' })];
+    assert.ok([...app.resumoFiscal(2026).avisos].some((a) => /escolhida por engano, a isenção deixa as rendas sem imposto nenhum$/.test(a.texto)));
+  });
+});

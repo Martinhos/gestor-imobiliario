@@ -672,9 +672,9 @@ function fiscoAvSplitwise(r){
   const R=g.repor;
   if(R.length){
     const um=R.length===1;
-    out.push(fiscoAvNovo((um?'Despesa de '+ano+' importada do Splitwise com o valor já cortado pela tua quota: '+lista(R)+'. No IRS a quota volta a aplicar-se, e deduzes menos do que pagaste. Repor põe-lhe o custo total, '+euroS(Number(R[0].total))
+    out.push(fiscoAvNovo((um?'Despesa de '+ano+' importada do Splitwise com o valor já cortado pela tua quota: '+lista(R)+'. No IRS a quota volta a aplicar-se, e deduzes menos do que pagaste. Repor devolve-lhe o custo total, '+euroS(Number(R[0].total))
       :fiscoN(R.length,'despesa','despesas')+' de '+ano+' importadas do Splitwise com o valor já cortado pela tua quota ('+euroS(sum(R.map(x=>Number(x.valor)||0)))+'): '+lista(R)
-        +'. No IRS a quota volta a aplicar-se, e deduzes menos do que pagaste. Repor põe em cada uma o custo total ('+euroS(sum(R.map(x=>Number(x.total)||0)))+' ao todo)')
+        +'. No IRS a quota volta a aplicar-se, e deduzes menos do que pagaste. Repor devolve a cada uma o custo total ('+euroS(sum(R.map(x=>Number(x.total)||0)))+' ao todo)')
       +', pela quota de hoje no imóvel — confirma-o no Splitwise',fiscoAvToque('transactions',`fiscoAvReporSplitwise(${Number(ano)},'${jsq(r.titularId||'')}')`,'camada'),'aviso'));
   }
   const D=g.repetidas;
@@ -1503,7 +1503,7 @@ function fiscoAvEstimativas(r,L){
     const um=ts.length===1,val=euroS(sum(ts.map(rendaBruta)));
     out.push(fiscoAvNovo('Contrato '+l.nome+': '+(um?'uma renda de '+A+' ('+val+') foi registada':fiscoN(ts.length,'renda','rendas')+' de '+A+' ('+val+') foram registadas')
       +' por estimativa — com a renda de hoje e no dia previsto de cada mês — e '+(um?'conta':'contam')+' no IRS como '+(um?'recebida':'recebidas')
-      +'. Confere '+(um?'a':'cada uma')+' com os recibos (o valor, o dia em que entrou, os meses que não foram pagos) e, '+(um?'conferida, tira-lhe':'conferidas, tira a cada uma')
+      +'. Confere '+(um?'a':'cada uma')+' com os recibos (o valor, o dia em que entrou, os meses que não foram pagos) e, '+(um?'conferida, remove-lhe':'conferidas, remove de cada uma')
       +' a etiqueta «Estimativa»: Editar › Etiquetas',
       um?fiscoAvToque('transactions',`txView('${jsq(ts[0].id)}')`,'camada'):fiscoAvVerMovimentos(A,c.propertyId||l.propertyId||'','rendas','income',c.id),'aviso'));
   });
@@ -1997,7 +1997,7 @@ function fiscoAvisos(r){
     const is=l.isencao&&typeof l.isencao==='object'?l.isencao:null;if(!is||String(is.quadro||'')!=='6D')return;
     const nomeIs=String(is.nome||is.curto||'').trim();
     add('Contrato '+l.nome+': isento de IRS'+(nomeIs?' pelo '+nomeIs:'')+', no quadro 6D: as rendas de '+ano+(Number(l.rendas)>0?' ('+euroS(Number(l.rendas))+')':'')
-      +' ficam com 0 % de imposto. Confirma no contrato que está mesmo nesse programa — escolhida por engano, a isenção tira o imposto todo',...verCt(l.contratoId),'info');
+      +' ficam com 0 % de imposto. Confirma no contrato que está mesmo nesse programa — escolhida por engano, a isenção deixa as rendas sem imposto nenhum',...verCt(l.contratoId),'info');
   });
   /* o mesmo num subarrendamento isento (o 6E, KAN-461) */
   const ja6e={};
@@ -2005,7 +2005,7 @@ function fiscoAvisos(r){
     const is=e&&e.isencao&&typeof e.isencao==='object'?e.isencao:null;if(!is||ja6e[e.contratoId])return;ja6e[e.contratoId]=1;
     const nomeIs=String(is.nome||is.curto||'').trim();
     add('Contrato '+e.nome+': subarrendamento isento de IRS'+(nomeIs?' pelo '+nomeIs:'')+', no quadro '+(is.quadro||'6E')+': a diferença de '+ano+' do quadro '+(Q.sublocacao||'5')
-      +(Number(e.liquido)>0?' ('+euroS(Number(e.liquido))+')':'')+' fica com 0 % de imposto. Confirma no contrato que está mesmo nesse programa — escolhida por engano, a isenção tira o imposto todo',...verCt(e.contratoId),'info');
+      +(Number(e.liquido)>0?' ('+euroS(Number(e.liquido))+')':'')+' fica com 0 % de imposto. Confirma no contrato que está mesmo nesse programa — escolhida por engano, a isenção deixa as rendas sem imposto nenhum',...verCt(e.contratoId),'info');
   });
   fiscoAvBeneficios(r,L).forEach(addA);
   /* uma linha sem inquilino (N036): o quadro pede o NIF de cada arrendatário

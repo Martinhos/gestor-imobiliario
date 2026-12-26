@@ -493,7 +493,7 @@ function txRendaDoContratoNoMes(c,mes){
    movimento quando a categoria não a dá. O encargo do imóvel escolhe-se
    depois, de ENCARGOS_DO_INQUILINO. */
 const TX_DESCONTOS_RENDA={
-  comissao:{label:'Comissão da gestora',sub:'A gestora tirou a comissão antes de te transferir a renda.',icon:'carteira',
+  comissao:{label:'Comissão da gestora',sub:'A gestora descontou a comissão antes de te transferir a renda.',icon:'carteira',
     desc:'Comissão da gestora',cat:['Gestão e mediação','Gestão do imóvel'],col:'outros'},
   conservacao:{label:'Obra de reparação paga pelo inquilino',sub:'Conservação ou manutenção: deduz-se com a fatura em teu nome.',icon:'gear',
     desc:'Obra paga pelo inquilino',cat:['Manutenção e reparações',''],col:'conservacao'},
@@ -1292,7 +1292,7 @@ function txDataMudou(){
    do CIRS é o das rendas, e nos gastos a regra é a dos gastos suportados
    (art. 41.º), que a AT imputa pela quota-parte (N115). */
 const TX_IRS_QUOTA='Para o IRS, a app conta a quota de cada dono no imóvel, e não quem pagou nem a divisão escolhida aqui.';
-const SPLIT_MODES=[['equal','Partes iguais','o mesmo para cada proprietário'],['quota','Quotas do imóvel','pela quota-parte de cada um'],['pct','Partes à escolha','quem tem 2 paga o dobro de quem tem 1 (2 e 1 → 2/3 e 1/3)'],['percent','Percentagem','percentagem de cada um; têm de somar 100'],['amount','Valor certo','montante de cada um; têm de somar o total'],['adjust','Ajuste','um extra por cima da parte igual: tira-se ao total o extra de cada um, o resto divide-se em partes iguais por todos e cada um soma o seu (15 € com 5 de extra para um de dois → 10 € e 5 €)']];
+const SPLIT_MODES=[['equal','Partes iguais','o mesmo para cada proprietário'],['quota','Quotas do imóvel','pela quota-parte de cada um'],['pct','Partes à escolha','quem tem 2 paga o dobro de quem tem 1 (2 e 1 → 2/3 e 1/3)'],['percent','Percentagem','percentagem de cada um; têm de somar 100'],['amount','Valor certo','montante de cada um; têm de somar o total'],['adjust','Ajuste','um extra por cima da parte igual: desconta-se ao total o extra de cada um, o resto divide-se em partes iguais por todos e cada um soma o seu (15 € com 5 de extra para um de dois → 10 € e 5 €)']];
 /* Monta o HTML do formulário do movimento a partir do tForm. Os campos variam com o tipo
    (contrato nas rendas, hipoteca e distribuição nos créditos, credor nas dívidas a terceiros,
    quem paga/recebe nos acertos) e com o contexto (modelo, recorrência, grupo de imóveis).
