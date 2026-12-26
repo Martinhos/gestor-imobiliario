@@ -2473,6 +2473,8 @@ button.vg-item-abrir:active{background:var(--press)}
 .ct-nome{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ct-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ct-selos{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+/* um selo comprido («Aviso de não renovação tem de chegar até 31/10») parte em duas linhas */
+.ct-selos>.badge,.ct-c-at>.badge{max-width:100%;white-space:normal}
 .ct-c-renda{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;text-align:right;font-variant-numeric:tabular-nums}
 .ct-c-renda b{font-weight:600;white-space:nowrap}
 .ct-c-per,.ct-c-imp,.ct-c-liq,.ct-c-at,.ct-c-seta,.ct-cab{display:none}
