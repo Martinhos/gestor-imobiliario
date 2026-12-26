@@ -2135,7 +2135,7 @@ function delLoan(lid){
     pForm.loans=pForm.loans.filter(x=>x.id!==lid);
   };
   if(!used)return confirmModal('Apagar hipoteca',`Apagar “${esc(loanName(l))}”? Não tem prestações registadas.`,()=>{drop();repaintProp();toast('Hipoteca apagada.')});
-  confirmModal('Apagar hipoteca',`Há ${used} prestação(ões) registada(s) em “${esc(loanName(l))}”. Os movimentos ficam, mas deixam de estar ligados a esta hipoteca.`,()=>{
+  confirmModal('Apagar hipoteca',`Há ${used===1?'1 prestação registada':used+' prestações registadas'} em “${esc(loanName(l))}”. ${used===1?'O movimento fica, mas deixa de estar ligado':'Os movimentos ficam, mas deixam de estar ligados'} a esta hipoteca.`,()=>{
     db.transactions.forEach(t=>{if(t.loanId===lid)t.loanId=null});
     drop();repaintProp();
     toast('Hipoteca apagada.');

@@ -188,3 +188,30 @@ describe('KAN-321: as quotas dizem o que escrever, com a mesma palavra', () => {
     assert.match(app.shareHint(donos, true, 60), /^Quem não tem quota escrita fica com o restante\. /);
   });
 });
+
+describe('KAN-325: apagar uma hipoteca conta as prestações no singular e no plural', () => {
+  /* A pergunta de apagar a hipoteca L1 com n prestações registadas.
+     Recebe: funcao — 'delLoan' (o formulário do imóvel) ou 'delMort' (os Créditos); n — quantas.
+     Devolve: o texto da pergunta. */
+  function pergunta(funcao, n) {
+    app.db.properties = [app.normProp({ id: 'P', name: 'T2', loans: [{ id: 'L1', name: 'Aquisição', outstanding: 1000 }] })];
+    app.db.transactions = Array.from({ length: n }, (_, i) => app.normTx({ id: 't' + i, kind: 'loan', amount: 10, propertyId: 'P', loanId: 'L1', date: '2026-01-05' }));
+    app.pForm = app.normProp(JSON.parse(JSON.stringify(app.prop('P'))));
+    app.collectProp = () => {};
+    let dito = '';
+    app.confirmModal = (t, h) => { dito = texto(h); };
+    app[funcao]('L1');
+    return dito;
+  }
+
+  test('no formulário do imóvel', () => {
+    assert.equal(pergunta('delLoan', 1), 'Há 1 prestação registada em “Aquisição”. O movimento fica, mas deixa de estar ligado a esta hipoteca.');
+    assert.equal(pergunta('delLoan', 3), 'Há 3 prestações registadas em “Aquisição”. Os movimentos ficam, mas deixam de estar ligados a esta hipoteca.');
+  });
+
+  test('nos Créditos', () => {
+    assert.equal(pergunta('delMort', 0), 'Apagar “Aquisição”?');
+    assert.equal(pergunta('delMort', 1), 'Apagar “Aquisição”? 1 prestação fica sem hipoteca associada.');
+    assert.equal(pergunta('delMort', 2), 'Apagar “Aquisição”? 2 prestações ficam sem hipoteca associada.');
+  });
+});

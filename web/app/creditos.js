@@ -608,7 +608,7 @@ function delMortFrom(pid,lid){pForm=normProp(JSON.parse(JSON.stringify(prop(pid)
    Devolve: nada — pede confirmação e, com o sim, grava, fecha e repinta. */
 function delMort(lid){
   const l=findLoan(pForm,lid),used=db.transactions.filter(t=>t.loanId===lid).length;
-  confirmModal('Apagar hipoteca',`Apagar “${esc(loanName(l))}”?${used?` ${used} prestação(ões) ficam sem hipoteca associada.`:''}`,()=>{
+  confirmModal('Apagar hipoteca',`Apagar “${esc(loanName(l))}”?${used?` ${used===1?'1 prestação fica':used+' prestações ficam'} sem hipoteca associada.`:''}`,()=>{
     db.transactions.forEach(t=>{if(t.loanId===lid){t.loanId=null;t.loanOff=true}});
     (db.recurring||[]).forEach(r=>{if(!r.auto&&r.tx&&r.tx.loanId===lid){r.tx.loanId=null;r.loanOff=true}});
     ((l||{}).files||[]).forEach(f=>idbDel(f.id).catch(()=>{}));
