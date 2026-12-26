@@ -1009,7 +1009,7 @@ describe('cargos', () => {
     await darCargo(env, D, C, visitas, ['H1']);
     const del = await resp(pedir(env, D, '/api/roles/' + visitas, 'DELETE'));
     assert.equal(del.status, 409);
-    assert.equal(del.error, 'Este cargo está atribuído a 1 pessoa — troca-lhes o cargo primeiro.');
+    assert.equal(del.error, 'Este cargo está atribuído a 1 pessoa: troca-lhe o cargo primeiro.');
     // mais permissões no cargo: o colaborador passa a ver movimentos
     assert.equal((await estado(env, C)).records.some((r) => r.kind === 'tx'), false);
     const upd = await resp(pedir(env, D, '/api/roles/' + visitas, 'PUT', { name: 'Gestor de visitas', perms: [...CARGOS_EXEMPLO[0].perms, 'tx.view'] }));
