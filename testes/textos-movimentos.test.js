@@ -4,7 +4,6 @@
 
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { carregarApp, carregarTudo, limpar, repor, igual } from './arnes.js';
 import { ambiente, conta, casa, registo } from './lib/api.js';
 import { atrasosPorPessoa, datasEmAtraso } from '../worker/src/lib/avisos-atraso.js';
@@ -407,5 +406,48 @@ describe('KAN-299: o empréstimo de uma pessoa tem um par de nomes, o mesmo em t
     assert.match(planeados, /Empréstimos recebidos/);
     assert.match(planeados, /Devoluções de empréstimos/);
     assert.doesNotMatch(h + planeados, /Dívidas? (recebida|paga)|Pagamentos? de dívida/);
+  });
+});
+
+describe('KAN-389: fora dos Planeados contam-se as mesmas datas', () => {
+  /* O contrato de três meses por receber, com a nuvem calada.
+     Devolve: o imóvel P1. */
+  const tresMeses = () => {
+    monta(app);
+    contrato(app);
+    app.db.settings.notifLidoAte = null;
+    return app.db.properties[0];
+  };
+
+  test('o número do sino e a janela «Pede atenção»', () => {
+    tresMeses();
+    assert.equal(app.notifConta(), 3);
+    const t = lido(app.atencaoCorpo().corpo);
+    assert.match(t, /Por confirmar 3 /, 'o chip');
+    assert.match(t, /3 · 3 rendas em atraso · 1 800,00 €/);
+    assert.match(t, /out, nov e dez por pagar · 1 800,00 €/);
+  });
+
+  test('o selo do cartão na lista dos Imóveis e o cartão da ficha', () => {
+    const p = tresMeses();
+    assert.equal(lido(app.imvSeloPendentes(app.recActive())), '3 rendas em atraso');
+    const t = lido(app.imvPorConfirmar(p, app.cargoDe(p.id)));
+    assert.match(t, /^Por confirmar 3 /);
+    assert.match(t, /out, nov e dez por pagar · 1 800,00 €/);
+  });
+
+  test('a linha da Visão geral e o cartão da Agenda', () => {
+    tresMeses();
+    assert.match(lido(app.pedeAtencao()), /3 por confirmar 3 rendas em atraso · 1 800,00 €/);
+    assert.match(lido(app.vCalendar()), /Por confirmar 3 rendas em atraso/);
+  });
+
+  test('uma data só diz-se como sempre, sem os meses', () => {
+    monta(app);
+    despesa(app);
+    assert.equal(lido(app.imvSeloPendentes(app.recActive())), '1 em atraso');
+    const t = lido(app.atencaoCorpo().corpo);
+    assert.match(t, /1 · 1 em atraso · 85,00 €/);
+    assert.doesNotMatch(t, /por pagar/);
   });
 });
