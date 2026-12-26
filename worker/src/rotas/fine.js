@@ -141,7 +141,7 @@ export async function rotasFine(c) {
 
   // se é um crédito, di-lo o modelo: sem nada aceite do que ele leu, as
   // frases fixas sozinhas não fazem uma hipoteca
-  if (!Object.keys(validar(bruto).campos).length) return err(422, 'Este documento não tem os valores de um crédito.');
+  if (!Object.keys(validar(bruto).campos).length) return err(422, 'Este documento não tem os valores de um crédito. Escolhe a FINE ou o contrato do crédito, em PDF, ou preenche à mão.');
   // o indexante, as taxas, as prestações e as comissões que as frases fixas
   // da ficha dizem passam por cima do modelo (lib/fine.js:lidoDoTexto)
   const { campos, ignorados, produtos, prestacaoComProdutos } = validar(comOTexto(bruto, texto));
