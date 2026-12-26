@@ -965,7 +965,7 @@ var AVISOS = [
         afeta: ['app'],
         itens: [
           'O aviso do reembolso do seguro diz que se muda a Categoria e a Subcategoria, e com um só reembolso tem o botão «É uma indemnização», que faz a mudança.',
-          'O aviso das despesas que a AT não aceita tem «Confirmar as N», que as marca como não dedutíveis e o tira da lista.',
+          'O aviso das despesas que a AT não aceita tem «Confirmar as N», que as marca como não dedutíveis e remove o aviso da lista.',
           'Os avisos cinzentos, que só informam, têm «Já vi»: saem da lista até mudarem, e «Mostrar» trá-los de volta.',
         ],
       },
@@ -1389,7 +1389,7 @@ var AVISOS = [
         titulo: 'As categorias',
         afeta: ['app'],
         itens: [
-          'Mudar o nome a uma categoria que o IRS lê (as Rendas, o IMI, as Devoluções…) já não a tira da Declaração, e essas categorias já não se removem por engano. As colunas do Anexo F ganham «A confirmar em cada despesa», e as Projeções dizem que o IRS é sobre as rendas brutas.',
+          'Mudar o nome a uma categoria que o IRS lê (as Rendas, o IMI, as Devoluções…) já não a faz sair da Declaração, e essas categorias já não se removem por engano. As colunas do Anexo F ganham «A confirmar em cada despesa», e as Projeções dizem que o IRS é sobre as rendas brutas.',
         ],
       },
       {
@@ -1619,7 +1619,7 @@ var AVISOS = [
         titulo: 'Créditos à habitação',
         afeta: ['creditos'],
         itens: [
-          'No topo do formulário da hipoteca há «Ler a partir da FINE ou do contrato»: escolhes o PDF do banco e a app preenche o banco, o capital, o prazo, o tipo de taxa, as taxas, o indexante e as comissões, e põe nos produtos da hipoteca os produtos facultativos que o documento indicar, desligados. Confirmas antes de guardar, ou preenches à mão por baixo. Lês até 5 documentos por dia.',
+          'No topo do formulário da hipoteca há «Ler a partir da FINE ou do contrato»: escolhes o PDF do banco e a app preenche o banco, o capital, o prazo, o tipo de taxa, as taxas, o indexante e as comissões, e adiciona aos produtos da hipoteca os produtos facultativos que o documento indicar, desligados. Confirmas antes de guardar, ou preenches à mão por baixo. Lês até 5 documentos por dia.',
         ],
       },
       {
@@ -2297,7 +2297,7 @@ var AVISOS = [
           'Para criar um grupo, usa o + em baixo: «Grupo» deixa-te escolher se é de imóveis, de proprietários, de contratos ou partilhado.',
           'No telemóvel, as janelas fecham-se a puxar para baixo, pela barra ou pelo título. Se tiveres alterações por guardar, a app pergunta primeiro.',
           'As abas das Casas e do Dinheiro têm cada uma a largura do seu nome, e as cinco das Casas cabem no ecrã sem teres de as arrastar para o lado.',
-          'Apagar um imóvel em que colaboras tira-o da tua lista e retira as tuas permissões nele. O dono deixa de te ver como colaborador e recebe um aviso. Não se desfaz: para voltares, pedes-lhe um convite novo.',
+          'Apagar um imóvel em que colaboras remove-o da tua lista e retira as tuas permissões nele. O dono deixa de te ver como colaborador e recebe um aviso. Não se desfaz: para voltares, pedes-lhe um convite novo.',
           'Apagar um imóvel que alguém partilha contigo faz-te deixar de ser comproprietário dele. A tua quota é dividida pelos que ficam, na proporção das quotas deles, e todos recebem um aviso. Para voltares, quem o criou tem de o partilhar contigo outra vez.',
         ],
       },

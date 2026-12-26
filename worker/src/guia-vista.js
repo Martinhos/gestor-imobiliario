@@ -905,7 +905,7 @@ const GUIA = [
         'A identificação matricial: o código da freguesia, de seis caracteres (quatro algarismos e dois algarismos ou, ' +
           'nalgumas freguesias, duas letras, como mostra a {tabela de correspondência das freguesias da AT|reposicao}), ' +
           'que está nos documentos de cobrança do ' +
-          'IMI, o tipo de prédio (U, urbano, ou R, rústico), o artigo e a fração. Tira-os da caderneta predial ' +
+          'IMI, o tipo de prédio (U, urbano, ou R, rústico), o artigo e a fração. Copia-os da caderneta predial ' +
           'atual, que obténs no Portal das Finanças, ou da nota de cobrança do IMI mais recente.',
         'Em outubro de 2025 foram repostas cerca de 300 freguesias que estavam agregadas em uniões de freguesias, ' +
           'e os prédios delas passaram para as freguesias repostas ({Lei n.º 25-A/2025|lei25a}; {AT, reposição das ' +
@@ -1120,7 +1120,7 @@ export const GUIA_IRS = {
         { p: 'A lista e os casos que a AT já respondeu estão em {As deduções|#deducoes}. Não contam os móveis nem os ' +
           'eletrodomésticos, uma obra que amplia ou valoriza o imóvel pode não contar, e as obras dos 24 meses antes do ' +
           'arrendamento têm colunas próprias ({artigo 41.º, n.os 1 e 7|cirs41}).' },
-        { p: 'No Rendorium, cada despesa que registas fica no imóvel a que pertence, e o resumo do Anexo F põe-na na ' +
+        { p: 'No Rendorium, cada despesa que registas fica no imóvel a que pertence, e o resumo do Anexo F leva-a à ' +
           'coluna da sua categoria, diz-te quando não é dedutível ou pede-te que a confirmes.' },
       ] },
     // KAN-213 (sugestões do Google: «rendimentos prediais retenção na fonte»): NOVA — o Martinho verifica

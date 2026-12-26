@@ -433,7 +433,7 @@ export const GUIA = {
         'ao domingo das 15 às 19 horas ({artigo 1081.º, n.os 3 e 4|cc1081}).' },
       { p: 'Se ele não sai, deve-te, como indemnização, o valor da renda até entregar a casa, e o dobro desde que fica em ' +
         'mora, isto é, em atraso na entrega ({artigo 1045.º do Código Civil|cc1045}).' },
-      { p: 'Não o tires de lá pelas tuas mãos: a lei proíbe o recurso à força para fazer valer o teu direito ({artigo ' +
+      { p: 'Não o obrigues a sair pelas tuas mãos: a lei proíbe o recurso à força para fazer valer o teu direito ({artigo ' +
         '1.º do Código de Processo Civil|cpc1}), salvo quando é impossível recorrer a tempo aos meios normais ({artigo ' +
         '336.º do Código Civil|cc336}). O caminho é o procedimento especial de despejo, no Balcão do Arrendatário e do ' +
         'Senhorio, com o contrato e o comprovativo da tua carta de oposição ou de denúncia ({artigo 15.º, n.os 1 e 2, ' +

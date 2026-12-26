@@ -27,7 +27,7 @@ const REGISTO = {
   privacidade: [
     { data: '2026-12-19', corpo: '9bd6675a9df65edc' },
     { data: '2026-12-26', corpo: '71ad2c6b7482146b' },
-    { data: '2026-12-27', corpo: 'f347d34de0cdfd85' },
+    { data: '2026-12-27', corpo: '9e79abc786a9d2eb' },
   ],
   termos: [
     { data: '2026-12-19', corpo: '4286e34abaa6eb25' },
