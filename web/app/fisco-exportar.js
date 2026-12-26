@@ -888,7 +888,7 @@ const FISCO_EXP_RENDA_DO_RECIBO='a renda do recibo, antes da retenção, da comi
 /* De onde vêm o código da freguesia, o tipo e o artigo (D137): a caderneta de
    agora, não a da compra, desde a reposição das freguesias de 2025. O PDF
    di-lo ao lado da identificação matricial. */
-const FISCO_EXP_CADERNETA_NOTA='O código da freguesia, o tipo e o artigo são os da caderneta predial atual (Portal das Finanças › Imóveis) ou da nota de cobrança do IMI mais recente, não os da caderneta da compra: em outubro de 2025 foram repostas 303 freguesias (Lei 25-A/2025), e nas que eram uniões de freguesias o código e o artigo mudaram.';
+const FISCO_EXP_CADERNETA_NOTA='O código da freguesia, o tipo e o artigo são os da caderneta predial atual (Portal das Finanças → Imóveis) ou da nota de cobrança do IMI mais recente, não os da caderneta da compra: em outubro de 2025 foram repostas 303 freguesias (Lei 25-A/2025), e nas que eram uniões de freguesias o código e o artigo mudaram.';
 /* Para onde vão as rendas da categoria B (D134), e porquê. */
 const FISCO_EXP_CATEGORIA_B_NOTA='Rendas tributadas na categoria B — por opção (CIRS art. 4.º n.º 1 n), na declaração de início ou de alterações de atividade) ou por o imóvel estar afeto à tua atividade (art. 3.º n.º 2 a)): declaram-se no Anexo B ou C, com a atividade, e não no Anexo F. O Modelo 2 e os recibos continuam.';
 /* Se uma linha é do quadro 4.3, o do direito real de habitação duradoura

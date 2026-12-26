@@ -272,3 +272,14 @@ describe('KAN-304: a app não fala na primeira pessoa', () => {
     assert.match(lido(app.fiscoObrigacoesCard({ ano: 2026, avisos: [] })), /A app não encontrou nada em falta nos dados que registaste\./);
   });
 });
+
+describe('KAN-294: os caminhos vão completos, com «→»', () => {
+  test('a etiqueta de uma renda por estimativa e os passos do Portal das Finanças', () => {
+    monta();
+    app.db.contracts = [app.normContract({ id: 'C1', name: 'Rua A', propertyId: 'P1', rent: 600, start: '2026-01-01', fisco: { estado: 'declarado', numero: '1', finalidade: 'hp' } })];
+    app.db.transactions = [app.normTx({ kind: 'income', category: 'Rendas', sub: 'Renda mensal', amount: 600, contractId: 'C1', propertyId: 'P1', date: '2026-03-08', tags: ['Estimativa'] })];
+    const a = [...app.resumoFiscal(2026).avisos].map((x) => x.texto).find((t) => /por estimativa/.test(t));
+    assert.match(a, /remove-lhe a etiqueta «Estimativa»: Dinheiro → Movimentos → Editar → Etiquetas$/);
+    for (const ano of [2025, 2026]) assert.match(JSON.stringify(app.irsAno(ano).passos), /No Portal das Finanças, IRS → Entregar declaração, ano/);
+  });
+});
