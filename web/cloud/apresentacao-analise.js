@@ -976,7 +976,7 @@ function aprAPonto(n, tom, texto, botao, alvo) {
 function aprAFiscoTratar() {
   var ex = APR_EXEMPLO, ano = aprAFiscoAno();
   return aprCena(aprColuna([
-    aprCartao('<span class="apr-m-cartao-cab"><b>A tratar antes de entregar ' + aprSelo('3', 'amber') + '</b><span class="apr-m-sub">3 pontos de ' + ano + '</span></span>' +
+    aprCartao('<span class="apr-m-cartao-cab"><b>A tratar antes de entregar ' + aprSelo('3', 'amber') + '</b><span class="apr-m-sub">Em ' + ano + ': 3 por tratar</span></span>' +
       aprAPonto(1, 'red', 'Inquilino ' + ex.inquilino('tiago').nome + ': sem NIF nem país de residência', 'Abrir inquilino', true) +
       aprAPonto(2, 'red', 'Imóvel ' + ex.imovel('campanha').nome + ': sem artigo matricial', 'Abrir imóvel') +
       aprAPonto(3, 'amber', '2 rendas de ' + ano + ' sem recibo eletrónico emitido', 'Ver movimentos') +

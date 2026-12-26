@@ -163,7 +163,7 @@ describe('a montra depois da auditoria ao IRS', () => {
     // na página de hoje: o ano escrito é o do quadro, e as linhas sem gastos pagam a taxa desse ano sobre as rendas
     const ano = anoIrsDaMontra(new Date());
     const ecra = /<section[^>]*id="irs"[\s\S]*?<\/section>/.exec(montra)[0];
-    assert.match(ecra, new RegExp('2 pontos de ' + ano + '<'));
+    assert.match(ecra, new RegExp('Em ' + ano + ': 2 por tratar<'));
     const euros = (t) => Number(t.replace(/\s/g, '').replace('€', '').replace(',', '.'));
     const linhas = [...ecra.matchAll(/<span class="m-q-linha"><span>([^<]+)<\/span><span>([^<]+)<\/span><b>([^<]+)<\/b><\/span>/g)]
       .map((m) => ({ nome: m[1], rendas: euros(m[2]), imposto: euros(m[3]) }));
