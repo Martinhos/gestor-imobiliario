@@ -230,7 +230,7 @@ describe('D54 · o mês a que a renda respeita', () => {
     app.tForm._edit = false; app.prefill();
     assert.equal(app.tForm.periodo, '');
     assert.match(app.txFiscoSect(), /Mês a que respeita \(opcional\)/);
-    assert.match(app.txFiscoSect(), /Mês em branco: o da data\./);
+    assert.match(app.txFiscoSect(), /Sem mês, conta o mês da data\./);
   });
 });
 
