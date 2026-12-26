@@ -11775,7 +11775,9 @@ pointer que o usam).
 
 Na APK a letra segue a do telemóvel, de 100 a 130%
 (MainActivity.java:zoomDaLetra), que é até onde os ecrãs foram conferidos: lê-se
-ao abrir, ao voltar à app e quando muda com ela à frente. Só a letra cresce: a
+ao abrir, ao voltar à app e quando muda com ela à frente. As escolhas e os
+separadores que não cabem com a letra maior passam para uma segunda linha
+(estilos.css, «as escolhas que já iam justas»). Só a letra cresce: a
 pinça e o zoom ao tocar num campo continuam desligados.
 
 Fechada, a gaveta do telemóvel não se alcança: fica com visibility:hidden no fim

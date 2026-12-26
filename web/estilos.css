@@ -806,8 +806,11 @@ body.sel-on #hdrSec{display:none}
 /* três no telemóvel (Inquilinos, Proprietários, Colaboradores — navegacao.js:PESSOAS):
    aos 375px, com os 18px e os 15px, o terceiro passava da margem. Abaixo dos
    420px o intervalo e a letra encolhem um pouco; e, num ecrã ainda mais
-   estreito, cada um pode encolher (flex:0 1 auto: corta-se o fim, nunca rola de lado) */
-@media(max-width:420px){.segm.abas-pessoas{gap:14px}.segm.abas-pessoas>a{font-size:14px}}
+   estreito ou com a letra do telemóvel maior, o que não cabe passa para a
+   linha de baixo (as escolhas que iam justas, mais abaixo): nunca se corta nem
+   rola de lado */
+@media(max-width:420px){.segm.abas-pessoas{gap:0 14px}.segm.abas-pessoas>a{font-size:14px}}
+@media(max-width:374px){.segm.abas-pessoas{gap:0 8px}}
 @media(min-width:901px){#abasArea,.abas>.abas-area{display:none}}
 /* A casa das abas da área (index.html:#abasArea, navegacao.js:abasAssentar):
    por cima do #view e fora dele, para ficar parada enquanto o painel desliza.
@@ -2429,8 +2432,8 @@ button.vg-item-abrir:active{background:var(--press)}
    zoomDaLetra), as escolhas que já iam justas passam para uma segunda linha em
    vez de perderem as pontas: nenhuma fica mais estreita do que o seu texto. Com
    a letra normal cabem todas numa linha, em colunas iguais. */
-.mov-tipo-segm,.ct-at-segm,.def-tema .segm{flex-wrap:wrap}
-.mov-tipo-segm>button,.ct-at-segm>button,.def-tema .segm>button{min-width:min-content}
+.mov-tipo-segm,.ct-at-segm,.def-tema .segm,.abas-pessoas,.def-abas{flex-wrap:wrap}
+.mov-tipo-segm>button,.ct-at-segm>button,.def-tema .segm>button,.abas-pessoas>a,.def-abas>button{min-width:min-content}
 /* O que desliza (imovel.js:imvSegmentado): o contorno e o fundo vão na peça
    que corre por baixo (.segm-polegar), e o botão aceso fica só com o texto.
    Os dois seletores, para o :root.dark da secção de cima não ganhar no escuro. */

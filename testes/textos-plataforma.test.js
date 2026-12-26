@@ -495,9 +495,9 @@ describe('KAN-413: na APK, a letra segue a do telemóvel, até 130%', () => {
 });
 
 describe('KAN-413: com a letra a 130%, o que ia justo passa para outra linha em vez de se cortar', () => {
-  test('as escolhas do movimento, do contrato e do tema', () => {
-    assert.match(css, /\n\.mov-tipo-segm,\.ct-at-segm,\.def-tema \.segm\{flex-wrap:wrap\}/);
-    assert.match(css, /\n\.mov-tipo-segm>button,\.ct-at-segm>button,\.def-tema \.segm>button\{min-width:min-content\}/, 'nenhuma mais estreita do que o seu texto');
+  test('as escolhas do movimento, do contrato e do tema, e os separadores de Pessoas e de Grupos', () => {
+    assert.match(css, /\n\.mov-tipo-segm,\.ct-at-segm,\.def-tema \.segm,\.abas-pessoas,\.def-abas\{flex-wrap:wrap\}/);
+    assert.match(css, /\n\.mov-tipo-segm>button,\.ct-at-segm>button,\.def-tema \.segm>button,\.abas-pessoas>a,\.def-abas>button\{min-width:min-content\}/, 'nenhuma mais estreita do que o seu texto');
   });
 
   test('a data ao lado do imóvel e os totais da Visão geral medem-se em ch, que cresce com a letra', () => {
