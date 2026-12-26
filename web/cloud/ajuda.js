@@ -1218,7 +1218,7 @@ function showLegalGate() {
     '<div class="u-d-flex u-g-12px u-ai-center">' +
     '<span class="avatar u-bg-v-warn-soft u-c-v-warn">' + ic('info', 20) + '</span>' +
     '<div><div class="title u-fs-18px">Antes de começares</div>' +
-    '<div class="small">Aparece só desta vez</div></div></div>' +
+    '<div class="small">Aparece uma vez em cada aparelho</div></div></div>' +
     '<div class="hint u-fs-14p5px u-lh-1p6 u-mt-14px">' +
     '<b>Guarda cópias de vez em quando</b> — nenhuma nuvem substitui uma cópia tua. ' +
     'Os números que a app mostra são estimativas, não aconselhamento.' +

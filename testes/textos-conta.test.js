@@ -374,3 +374,27 @@ describe('KAN-270: o ecrã da palavra-passe nova tem o que o registo tem', () =>
     app.CW._emailDaEntrada = '';
   });
 });
+
+describe('KAN-269: o aviso «Antes de começares» diz quando aparece', () => {
+  test('uma vez em cada aparelho, e é assim que se porta', () => {
+    app.CW.user = { id: 'u269', name: 'Ana', email: 'ana@exemplo.pt' };
+    app.CW._legalShown = false;
+    app.localStorage.removeItem('gi_demo_visto');
+    const montados = [];
+    const antes = app.document.body.appendChild;
+    app.document.body.appendChild = (el) => { montados.push(el.innerHTML || ''); return el; };
+    try {
+      app.showLegalGate();
+      assert.equal(montados.length, 1);
+      assert.match(montados[0], /Antes de começares/);
+      assert.match(montados[0], /Aparece uma vez em cada aparelho</);
+      app.CW.acceptLegal();
+      app.CW._legalShown = false;   // a app reabre
+      app.showLegalGate();
+      assert.equal(montados.length, 1, 'neste aparelho não volta');
+      app.localStorage.removeItem('gi_demo_visto');   // outro aparelho
+      app.showLegalGate();
+      assert.equal(montados.length, 2);
+    } finally { app.document.body.appendChild = antes; app.CW.user = null; }
+  });
+});
