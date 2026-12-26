@@ -2183,8 +2183,8 @@ function delLoan(lid){
     pForm.loans=pForm.loans.filter(x=>x.id!==lid);
   };
   if(!loanGuardada(lid)){drop();return repaintProp()}
-  if(!used)return confirmModal('Apagar hipoteca',`Apagar “${esc(loanName(l))}”? Não tem prestações registadas.`,()=>{drop();repaintProp();toast('Hipoteca apagada.')});
-  confirmModal('Apagar hipoteca',`Há ${used===1?'1 prestação registada':used+' prestações registadas'} em “${esc(loanName(l))}”. ${used===1?'O movimento fica, mas deixa de estar ligado':'Os movimentos ficam, mas deixam de estar ligados'} a esta hipoteca.`,()=>{
+  if(!used)return confirmModal('Apagar hipoteca',`Apagar «${esc(loanName(l))}»? Não tem prestações registadas.`,()=>{drop();repaintProp();toast('Hipoteca apagada.')});
+  confirmModal('Apagar hipoteca',`Há ${used===1?'1 prestação registada':used+' prestações registadas'} em «${esc(loanName(l))}». ${used===1?'O movimento fica, mas deixa de estar ligado':'Os movimentos ficam, mas deixam de estar ligados'} a esta hipoteca.`,()=>{
     db.transactions.forEach(t=>{if(t.loanId===lid)t.loanId=null});
     drop();repaintProp();
     toast('Hipoteca apagada.');
@@ -2717,7 +2717,7 @@ function delProp(id){
   /* um comproprietário ou um colaborador não apaga o imóvel de outro: sai dele */
   if(!souCriador(id))return imvSair(id);
   const aviso=imvAvisoDeApagar(p),outros=imvAvisoDeApagarPartilhado(p);
-  confirmModal('Apagar imóvel',`Apagar “${esc(p.name)}”${n===1?', o seu contrato':n?`, os seus ${n} contratos`:''} e todos os movimentos associados?${outros?' '+outros:''}${aviso?' '+aviso:''}`,()=>{
+  confirmModal('Apagar imóvel',`Apagar «${esc(p.name)}»${n===1?', o seu contrato':n?`, os seus ${n} contratos`:''} e todos os movimentos associados?${outros?' '+outros:''}${aviso?' '+aviso:''}`,()=>{
     /* a cópia primeiro, os blobs só quando o Anular expirar: uma cascata
        destas confirmada por hábito era irrecuperável */
     const copia={p:JSON.parse(JSON.stringify(p)),

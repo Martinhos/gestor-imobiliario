@@ -225,7 +225,7 @@ describe('a seleção dos Inquilinos e das Visitas', () => {
     nuvem.db.contracts = [];
     nuvem.CW.selLApagar();
     assert.equal(perguntas[0].t, 'Apagar 1 inquilino');
-    assert.equal(perguntas[0].txt, 'Apagar “Carla Matos”? Sem contratos ligados.');
+    assert.equal(perguntas[0].txt, 'Apagar «Carla Matos»? Sem contratos ligados.');
     assert.equal(msgs.pop(), '1 inquilino apagado.');
     nuvem.CW.selL = { tipo: 'ten', ids: { t2: 1, tr: 1 } };
     nuvem.CW.selLApagar();

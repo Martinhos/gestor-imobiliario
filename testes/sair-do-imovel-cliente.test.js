@@ -175,7 +175,7 @@ describe('o «Apagar imóvel» de quem não criou o imóvel', () => {
     assert.equal(esp.confirmados.length, 1);
     app.delProp('H1');
     assert.equal(esp.confirmados[1].t, 'Apagar imóvel');
-    assert.equal(esp.confirmados[1].txt, 'Apagar “Minha”, o seu contrato e todos os movimentos associados?', 'com um contrato, no singular');
+    assert.equal(esp.confirmados[1].txt, 'Apagar «Minha», o seu contrato e todos os movimentos associados?', 'com um contrato, no singular');
   });
 
   test('CW.sairDaCasa só chama a rota e devolve a promessa, sem perguntar', async () => {

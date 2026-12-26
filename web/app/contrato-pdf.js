@@ -817,7 +817,7 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
   </secao>
 
   <anexo titulo="ANEXO I — INVENTÁRIO E ESTADO DE CONSERVAÇÃO">
-    <p>O inventário identifica os bens, equipamentos e principais elementos fixos entregues com o imóvel. O estado deverá ser confirmado na entrega{{#fotos}} e complementado pelo registo fotográfico anexo{{/}}. A indicação “Novo” significa que o elemento é entregue sem uso anterior; “Usado” identifica um elemento já utilizado, prevalecendo sempre o estado efetivamente documentado na data da entrega.</p>
+    <p>O inventário identifica os bens, equipamentos e principais elementos fixos entregues com o imóvel. O estado deverá ser confirmado na entrega{{#fotos}} e complementado pelo registo fotográfico anexo{{/}}. A indicação «Novo» significa que o elemento é entregue sem uso anterior; «Usado» identifica um elemento já utilizado, prevalecendo sempre o estado efetivamente documentado na data da entrega.</p>
     <tabela fonte="inventario" colunas="N.º|Elemento / equipamento|Qt.|Estado"/>
   </anexo>
 
