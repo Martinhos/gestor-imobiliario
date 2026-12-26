@@ -89,3 +89,45 @@ describe('KAN-399: o código de cada conta é o «código de partilha», e nunca
     assert.deepEqual(await ligar(rui.id), ['pending', undefined], 'o convite segue');
   });
 });
+
+describe('KAN-398: «ligação» é só o endereço que se envia; as contas estão ou não «ligadas»', () => {
+  test('o cartão da ligação por criar diz «Por criar», e nunca «Sem ligação», que se lia como falta de rede', () => {
+    entrar({ connections: [] });
+    const t = ler(app.comproprietariosHtml());
+    assert.match(t, /A minha ligação de partilha Por criar/);
+    assert.match(t, /Ainda não tens contas ligadas\./);
+    assert.doesNotMatch(t, /Sem ligação|não tens ligações/);
+    assert.doesNotMatch(ler(app.aprCDonosLigar()), /Sem ligação/);
+    app.CW.state.shareLink = { ativo: true, uses: 0 };
+    assert.match(ler(app.ligacaoCard()), /A minha ligação de partilha Ativa/, 'a que existe continua «Ativa»');
+  });
+
+  test('remover alguém das contas ligadas: a pergunta, o botão e o aviso', async () => {
+    const { janelas, avisos, pedidos } = entrar();
+    assert.match(ler(app.connCard(app.CW.state.connections[0])), /Remover das contas ligadas/);
+    app.CW.delConn('K1');
+    assert.equal(janelas[0].t, 'Remover Rui das contas ligadas');
+    assert.equal(ler(janelas[0].b), 'Deixas de partilhar 1 casa com Rui. Os dados de cada um não são apagados.');
+    assert.equal(ler(janelas[0].f), 'Cancelar Remover');
+    assert.equal(pedidos.length, 0, 'só depois de confirmar');
+    app._ok();
+    await espera();
+    assert.deepEqual(pedidos, ['DELETE /api/connections/K1']);
+    assert.deepEqual(avisos, ['As contas deixaram de estar ligadas.']);
+  });
+
+  test('o servidor diz o mesmo, e só as duas contas mexem na ligação entre elas', async () => {
+    const env = ambiente();
+    const ana = await conta(env, 'Ana'), rui = await conta(env, 'Rui'), ze = await conta(env, 'Zé');
+    const fazer = async (quem, m, p, b) => { const r = await pedir(env, quem, p, m, b); return [r.status, (await r.json()).error]; };
+    const { id } = await resp(pedir(env, ana, '/api/connections', 'POST', { peerId: rui.id }));
+    assert.deepEqual(await fazer(ana, 'POST', '/api/connections', { peerId: rui.id }), [409, 'Essa conta já está ligada à tua, ou tem um convite por aceitar.']);
+    assert.deepEqual(await fazer(ana, 'PUT', '/api/connections/' + id + '/shares', { houseIds: [] }),
+      [400, 'A outra pessoa ainda não aceitou o convite. Só depois podes partilhar casas com ela.']);
+    assert.deepEqual(await fazer(ze, 'POST', '/api/connections/' + id + '/accept'), [404, 'Este convite já não existe. Pede à outra pessoa que te envie outro.']);
+    assert.deepEqual(await fazer(ze, 'DELETE', '/api/connections/' + id), [404, 'As contas já não estão ligadas.']);
+    assert.equal((await fazer(ana, 'POST', '/api/connections/' + id + '/accept'))[0], 403, 'quem convida não aceita por si');
+    assert.deepEqual(await fazer(rui, 'POST', '/api/connections/' + id + '/accept'), [200, undefined]);
+    assert.deepEqual(await fazer(rui, 'DELETE', '/api/connections/' + id), [200, undefined]);
+  });
+});

@@ -938,7 +938,7 @@ function aprCDonosLigar() {
     aprCartao('<span class="apr-c-meuid"><span><span class="apr-m-sub">O teu código de partilha</span><b>' + esc(aprCMeuId()) + '</b></span>' + aprBotao('Copiar', { pequeno: true, alvo: true }) + '</span>' +
       '<span class="apr-c-ligar">' + aprCampo('O código do outro utilizador', '', { obrigatorio: true, vazio: 'Ex: A7KQ2MPX' }) + aprBotao('Ligar', { primario: true, pequeno: true }) + '</span>' +
       '<span class="apr-m-sub">Depois de aceite, cada um escolhe que casas partilha.</span>', { flutua: true }),
-    aprCartao('<span class="apr-m-cartao-cab"><b>A minha ligação de partilha</b>' + aprSelo('Sem ligação', 'grey') + '</span>' +
+    aprCartao('<span class="apr-m-cartao-cab"><b>A minha ligação de partilha</b>' + aprSelo('Por criar', 'grey') + '</span>' +
       '<span class="apr-c-botoes">' + aprBotao('Criar ligação', { primario: true, pequeno: true, icone: 'key' }) + '</span>'),
   ]), { tom: 't0', arranjo: 'coluna' });
 }
@@ -946,7 +946,7 @@ function aprCDonosLigar() {
 /* A ficha de outro proprietário com conta (pessoas.js:pesFichaDono): o
    selo da conta, as contas entre proprietários, os imóveis com a quota e a
    renda que lhe cabe; no rodapé, «Editar casas partilhadas»
-   (pessoas.js:casasPartilhadasDaFicha), e o ⋮ do «Remover ligação» — os dois
+   (pessoas.js:casasPartilhadasDaFicha), e o ⋮ do «Remover das contas ligadas» — os dois
    da partilha entre contas, do serviço Colaboradores.
    Devolve: o HTML da imagem. */
 function aprCDonosFicha() {
@@ -963,7 +963,7 @@ function aprCDonosFicha() {
 function aprCDonosFichaTexto() {
   var base = 'Na ficha estão as casas em comum, com as quotas, e as contas entre proprietários.';
   return servicoLigado('colaboradores')
-    ? base + ' Em <b>Editar casas partilhadas</b>, no rodapé, adicionas e removes casas e propões as quotas; no <b>⋮</b>, <b>Remover ligação</b>.'
+    ? base + ' Em <b>Editar casas partilhadas</b>, no rodapé, adicionas e removes casas e propões as quotas; no <b>⋮</b>, <b>Remover das contas ligadas</b>.'
     : base;
 }
 

@@ -941,7 +941,7 @@ describe('os Proprietários com sessão: a lista e o «Editar casas partilhadas�
     app.CW.delConn('L1');
     await espera();
     assert.deepEqual(esp.chamadas(), ['DELETE /api/connections/L1']);
-    assert.equal(esp.confirmados[0].t, 'Remover a ligação a Rui');
+    assert.equal(esp.confirmados[0].t, 'Remover Rui das contas ligadas');
     assert.ok(app.donosComPartilha().some((o) => o.id === 'RUI'), 'controlo: o Rui fica na lista, pelo grupo G1 e pela casa em comum');
     assert.equal(app.modalStack[app.modalStack.length - 1], L, 'a ficha dele fica aberta');
     // o que o repinte lê agora: sem «Remover ligação», e o rodapé passa ao grupo

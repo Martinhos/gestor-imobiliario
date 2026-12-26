@@ -247,7 +247,7 @@ export async function rotasConexoes(c) {
     )
       .bind(me.id, peerId)
       .first();
-    if (dup) return err(409, 'Já existe uma conexão com esse utilizador.');
+    if (dup) return err(409, 'Essa conta já está ligada à tua, ou tem um convite por aceitar.');
     const id = crypto.randomUUID();
     await env.DB.prepare(
       "INSERT INTO connections (id, requester_id, target_id, status, created_at) VALUES (?, ?, ?, 'pending', ?)"
@@ -259,7 +259,7 @@ export async function rotasConexoes(c) {
 
   if (seg[1] === 'connections' && seg.length === 4 && seg[3] === 'accept' && method === 'POST') {
     const conn = await connectionForUser(env, seg[2], me.id);
-    if (!conn) return err(404, 'Conexão não encontrada.');
+    if (!conn) return err(404, 'Este convite já não existe. Pede à outra pessoa que te envie outro.');
     if (conn.target_id !== me.id) return err(403, 'Só o utilizador convidado pode aceitar.');
     await env.DB.prepare("UPDATE connections SET status = 'accepted' WHERE id = ?").bind(conn.id).run();
     return json({ ok: true });
@@ -267,7 +267,7 @@ export async function rotasConexoes(c) {
 
   if (seg[1] === 'connections' && seg.length === 3 && method === 'DELETE') {
     const conn = await connectionForUser(env, seg[2], me.id);
-    if (!conn) return err(404, 'Conexão não encontrada.');
+    if (!conn) return err(404, 'As contas já não estão ligadas.');
     // um pedido para transferir o controlo de uma casa cai se quem recebe deixar
     // de ser comproprietário dela, e passa se só faltava o sim de quem saiu
     // (rotas/casas.js:rotasTransferencias): as casas com partilha nesta
@@ -287,8 +287,8 @@ export async function rotasConexoes(c) {
 
   if (seg[1] === 'connections' && seg.length === 4 && seg[3] === 'shares' && method === 'PUT') {
     const conn = await connectionForUser(env, seg[2], me.id);
-    if (!conn) return err(404, 'Conexão não encontrada.');
-    if (conn.status !== 'accepted') return err(400, 'A conexão ainda não foi aceite.');
+    if (!conn) return err(404, 'As contas já não estão ligadas.');
+    if (conn.status !== 'accepted') return err(400, 'A outra pessoa ainda não aceitou o convite. Só depois podes partilhar casas com ela.');
     const b = await body(request);
     // a mesma porta das outras listas de casas (até 200, ids válidos, sem
     // repetidos) — e aqui a lista vazia vale: deixar de partilhar tudo

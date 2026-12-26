@@ -664,13 +664,13 @@ describe('remover e aceitar uma ligação', () => {
     const { app, esp } = comEstado((st) => { st.connections[0].myShares = ['H1', 'H5']; st.connections[0].peerShares = ['X1']; });
     app.CW.delConn('K1');
     const j = esp.abertas[0];
-    assert.equal(j.t, 'Remover a ligação a Rui');
+    assert.equal(j.t, 'Remover Rui das contas ligadas');
     assert.ok(j.b.includes('Deixas de partilhar 2 casas com Rui, e a casa que recebes deixa de aparecer. Os dados de cada um não são apagados.'), j.b);
     assert.match(j.f, /<button class="btn danger" data-toca="dados" data-click="_ok\(\)">Remover<\/button>/);
     app._ok();
     await espera();
     assert.deepEqual(esp.api.map((x) => x.method + ' ' + x.path), ['DELETE /api/connections/K1']);
-    assert.deepEqual(esp.toasts, ['Ligação removida.']);
+    assert.deepEqual(esp.toasts, ['As contas deixaram de estar ligadas.']);
   });
 
   test('no singular, só num sentido, e sem casas nenhumas', () => {
@@ -681,18 +681,18 @@ describe('remover e aceitar uma ligação', () => {
     assert.equal(frase(['H1'], []), 'Deixas de partilhar 1 casa com Rui. Os dados de cada um não são apagados.');
     assert.equal(frase([], ['X1', 'X2', 'X3']), 'As 3 casas que recebes de Rui deixam de aparecer. Os dados de cada um não são apagados.');
     assert.equal(frase([], ['X1']), 'A casa que recebes de Rui deixa de aparecer. Os dados de cada um não são apagados.');
-    assert.equal(frase([], []), 'Ainda não partilham casas um com o outro: sai só a ligação. Os dados de cada um não são apagados.');
+    assert.equal(frase([], []), 'Ainda não partilham casas um com o outro: as contas só deixam de estar ligadas. Os dados de cada um não são apagados.');
     const { app } = comEstado((st) => { st.connections[0].peer.name = '<b>Zé</b>'; });
     assert.ok(app.fraseRemoverLigacao(app.CW.state.connections[0]).includes('&lt;b&gt;Zé&lt;/b&gt;'), 'o nome passa pelo esc');
   });
 
-  test('um convite enviado sai sem perguntar; aceitar diz «Ligação aceite»', async () => {
+  test('um convite enviado sai sem perguntar; aceitar diz «Contas ligadas»', async () => {
     const { app, esp } = comEstado(CONVITE);
     app.CW.delConn('K2', 1);
     app.CW.acceptConn('K2');
     await espera();
     assert.equal(esp.abertas.length, 0, 'sem janela');
-    assert.deepEqual(esp.toasts.slice().sort(), ['Convite removido.', 'Ligação aceite. Escolhe agora que casas queres partilhar.']);
+    assert.deepEqual(esp.toasts.slice().sort(), ['Contas ligadas. Escolhe agora que casas queres partilhar.', 'Convite removido.']);
     assert.ok(!/'[^'\n]*[Cc]onex(ão|ões)[^'\n]*'/.test(le('web/cloud/partilha.js')), 'nenhuma «conexão» nas frases');
   });
 
@@ -739,16 +739,16 @@ describe('a ligação ativa só na lista de cima, e o «Remover ligação» na f
   test('o vazio do cartão: sem ligação nenhuma diz que ainda não há ligações; com ativas e sem convites não diz nada; antes do sync diz que ainda não chegaram', () => {
     const { app } = comEstado();
     const comAtiva = app.comproprietariosHtml();
-    assert.ok(!comAtiva.includes('pt-vazio') && !comAtiva.includes('Ainda não tens ligações'), 'o Rui está ligado: o cartão começa no meu id');
+    assert.ok(!comAtiva.includes('pt-vazio') && !comAtiva.includes('Ainda não tens contas ligadas'), 'o Rui está ligado: o cartão começa no meu id');
     assert.match(comAtiva, /<div class="card pt-cartao"><div class="pt-linha pt-meu">[\s\S]*?<\/div><div class="pt-linha pt-ligar">/);
     const { app: sem } = comEstado((st) => { st.connections = []; });
-    assert.match(sem.comproprietariosHtml(), /<div class="pt-linha pt-vazio"><span class="small">Ainda não tens ligações\.<\/span><\/div>/);
+    assert.match(sem.comproprietariosHtml(), /<div class="pt-linha pt-vazio"><span class="small">Ainda não tens contas ligadas\.<\/span><\/div>/);
     // só um convite enviado: há uma linha, e o vazio não se diz
     const { app: so } = comEstado((st) => { st.connections = []; ENVIADO(st); });
     assert.ok(!so.comproprietariosHtml().includes('pt-vazio'));
     const { app: antes } = comEstado((st) => { st.connections = []; });
     antes.CW._pulled = 0;
-    assert.match(antes.comproprietariosHtml(), /Ainda não recebemos as ligações deste aparelho/);
+    assert.match(antes.comproprietariosHtml(), /As contas ligadas ainda não chegaram a este aparelho/);
   });
 
   test('sem o separador dos Proprietários não há lista de cima: a Segurança leva a partilha, com as ativas no cartão, «Casas partilhadas» e o ⋯', () => {
@@ -756,7 +756,7 @@ describe('a ligação ativa só na lista de cima, e o «Remover ligação» na f
     app.definirServicosDesligados(['owners']);
     const h = app.vCloud();
     assert.match(h, /data-toca="camada" data-click="CW\.sharesModal\('K1'\)">Casas partilhadas</);
-    assert.ok(h.includes("CW.delConn('K1')") && h.includes('Remover ligação'), 'o ⋯ da linha fica');
+    assert.ok(h.includes("CW.delConn('K1')") && h.includes('Remover das contas ligadas'), 'o ⋯ da linha fica');
     assert.ok(h.includes('Zé quer ligar-se a ti'), 'e o convite');
     assert.ok(h.includes('O código do outro utilizador'), 'e o campo');
     assert.ok(h.indexOf('O teu código de partilha') > -1 && h.indexOf('O teu código de partilha') < h.indexOf('O código do outro utilizador'), 'e o meu id, por cima do campo');
@@ -785,7 +785,7 @@ describe('a ligação ativa só na lista de cima, e o «Remover ligação» na f
     // o que o ⋯ corre: a confirmação de sempre, e o DELETE com o id certo
     app.CW.delConn('K1');
     const j = esp.abertas[esp.abertas.length - 1];
-    assert.equal(j.t, 'Remover a ligação a Rui');
+    assert.equal(j.t, 'Remover Rui das contas ligadas');
     assert.ok(j.b.includes(app.fraseRemoverLigacao(app.CW.state.connections[0])), j.b);
     app._ok();
     await espera();
@@ -819,7 +819,7 @@ describe('a ligação ativa só na lista de cima, e o «Remover ligação» na f
     app.CW.delConn('K1');
     app._ok();
     await espera();
-    assert.deepEqual(esp.toasts, ['Ligação removida.']);
+    assert.deepEqual(esp.toasts, ['As contas deixaram de estar ligadas.']);
     assert.ok(!app.donosComPartilha().some((o) => o.id === 'RUI'), 'controlo: o Rui saiu da lista');
     assert.equal(app.modalStack.length, 0, 'a ficha do Rui fechou');
     // com a ficha de outra pessoa por cima, nada fecha

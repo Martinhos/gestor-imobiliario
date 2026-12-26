@@ -411,7 +411,7 @@ describe('o pendente e a resposta', () => {
     assert.match(L.corpo, /<p>Rui quer transferir o controlo de <b>Partilhada<\/b> a Bruno\.<\/p>/);
     assert.match(L.corpo, /Só muda quem o controla na app: Bruno passa a gerir as partilhas, os colaboradores e o apagar\./);
     assert.match(L.corpo, /O colaborador de Rui neste imóvel, Tiago, continua com o mesmo cargo e passa a ser gerido por Bruno\./);
-    assert.match(L.corpo, /Ainda não tens ligação a Bruno: a ligação fica feita quando aceitares\./);
+    assert.match(L.corpo, /A tua conta e a de Bruno ainda não estão ligadas: ficam ligadas quando aceitares\./);
     assert.match(L.corpo, /Todos os comproprietários têm de aceitar; se alguém recusar, o pedido cai\.<\/p><p class="small trf-prog-um">Falta responder: Bruno e tu\.<\/p>/);
     assert.deepEqual(acoes(L.pe), ["notifTransfRecusar('LT2')", "notifTransfAceitar('LT2')"]);
     // já ligado ao Bruno: não há ligação a fazer

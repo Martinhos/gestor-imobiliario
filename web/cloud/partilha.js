@@ -164,7 +164,7 @@ function botoesConvite(c) {
    convite enviado (cancelar, que só retira o convite) ou ligação ativa, com a
    contagem de casas partilhadas em cada sentido, «Casas partilhadas» (o
    modal onde se adiciona e remove casas e se propõe quotas) e, no ⋯,
-   «Remover ligação» (que pergunta antes, CW.delConn).
+   «Remover das contas ligadas» (que pergunta antes, CW.delConn).
    Recebe: c — a ligação, com id, status ('pending' ou ativa), incoming,
    peer {id, name, email} e as listas myShares/peerShares.
    Devolve: string de HTML da linha, pronta a inserir com innerHTML. */
@@ -184,7 +184,7 @@ function connCard(c) {
     sub = 'Partilhas ' + mine + ' casa' + (mine === 1 ? '' : 's') + ' · recebes ' + theirs;
     btns = '<button class="btn sm" data-toca="camada" data-click="CW.sharesModal(\'' + jsq(c.id) + '\')">Casas partilhadas</button>';
     menuHtml = menu('cw_conn_' + c.id, [
-      { label: 'Remover ligação', icon: 'trash', danger: true, toca: 'camada', risco: 'destroi', act: "CW.delConn('" + jsq(c.id) + "')" },
+      { label: 'Remover das contas ligadas', icon: 'trash', danger: true, toca: 'camada', risco: 'destroi', act: "CW.delConn('" + jsq(c.id) + "')" },
     ]);
   }
   return '<div class="pt-linha' + (c.status === 'pending' && c.incoming ? ' pt-convite' : '') + '">' +
@@ -212,7 +212,7 @@ function ligacaoCard() {
   var usos = Number(sl && sl.uses) || 0;
   return '<section class="card pt-ligacao" aria-labelledby="ptLigacao">' +
     '<div class="pt-ligacao-cab"><h3 id="ptLigacao">A minha ligação de partilha</h3>' +
-      (ativa ? '<span class="badge in">Ativa</span>' : '<span class="badge grey">Sem ligação</span>') + '</div>' +
+      (ativa ? '<span class="badge in">Ativa</span>' : '<span class="badge grey">Por criar</span>') + '</div>' +
     '<p class="small">Quem a abre pede para partilhar contigo as casas que escolher, e passas a vê-las e a geri-las. Aceitas ou recusas cada pedido. ' +
       'Não tem prazo: podes alterá-la ou desativá-la quando quiseres.</p>' +
     '<p class="small">' + FRASE_QUEM_CONVIDAR + '</p>' +
@@ -377,12 +377,12 @@ var FRASE_QUEM_CONVIDAR = 'Convida só quem é dono pela escritura ou pela heran
    do outro — dar o meu e escrever o do outro lado a lado, no mesmo cartão —,
    e por baixo os pedidos de partilha e a minha ligação de partilha. Nos
    Proprietários as ligações ativas já estão na lista de cima
-   (pessoas.js:donosComPartilha), com «Editar casas partilhadas» e «Remover
-   ligação» na ficha de cada um: o cartão fica só com os convites por
+   (pessoas.js:donosComPartilha), com «Editar casas partilhadas» e o remover
+   das contas ligadas na ficha de cada um: o cartão fica só com os convites por
    responder, nos dois sentidos, e uma ligação ativa não aparece duas vezes.
    Sem o separador dos Proprietários (partilha.js:vCloud, a página Segurança)
    não há lista de cima, e o cartão leva-as todas. O vazio só se diz quando
-   é verdade: sem ligação nenhuma, «Ainda não tens ligações.»; com
+   é verdade: sem ligação nenhuma, «Ainda não tens contas ligadas.»; com
    ativas e sem convites, nada (o cartão começa no meu código); antes do primeiro sync, uma
    lista vazia não quer dizer que não haja ligações: diz-se que ainda não
    chegaram.
@@ -393,8 +393,8 @@ function comproprietariosCorpo(comAtivas) {
   var todas = CW.state.connections || [];
   var conns = todas.filter(function (c) { return comAtivas || c.status === 'pending'; });
   var haAtivas = todas.some(function (c) { return c.status !== 'pending'; });
-  var vazio = !CW._pulled ? 'Ainda não recebemos as ligações deste aparelho — aparecem quando a app sincronizar.'
-    : (haAtivas ? '' : 'Ainda não tens ligações.');
+  var vazio = !CW._pulled ? 'As contas ligadas ainda não chegaram a este aparelho. Aparecem quando a app sincronizar.'
+    : (haAtivas ? '' : 'Ainda não tens contas ligadas.');
   var linhas = conns.length ? conns.map(connCard).join('')
     : (vazio ? '<div class="pt-linha pt-vazio"><span class="small">' + vazio + '</span></div>' : '');
   /* o meu código, para o dar ao outro; o «Copiar» diz ao leitor de ecrã o que copia */
@@ -443,7 +443,7 @@ partilhaDosDonos = comproprietariosHtml;
    meus imóveis do grupo (cloud/grupos.js:CW.casasDoGrupoCom, que carrega
    depois deste ficheiro — daí o typeof). Uma ligação por aceitar ainda não
    partilha nada. Com a ligação ativa vai também o id dela, para a ficha ter
-   «Remover ligação» no ⋯ (pessoas.js:removerLigacaoDaFicha, que chama o
+   o remover das contas ligadas no ⋯ (pessoas.js:removerLigacaoDaFicha, que chama o
    CW.delConn). Só com sessão e com o serviço Colaboradores.
    Recebe: id — o id da conta do outro.
    Devolve: {act} (texto para o data-click), mais {ligacao} — o id da ligação
@@ -542,7 +542,7 @@ CW.addConn = function () {
 // Devolve: nada — aceita na API, sincroniza e repinta.
 CW.acceptConn = function (id) {
   api('POST', '/api/connections/' + id + '/accept')
-    .then(function () { toast('Ligação aceite. Escolhe agora que casas queres partilhar.'); return pullNow(true); })
+    .then(function () { toast('Contas ligadas. Escolhe agora que casas queres partilhar.'); return pullNow(true); })
     .then(function () { render(); })
     .catch(function (e) { toast(e.message); });
 };
@@ -550,7 +550,7 @@ CW.acceptConn = function (id) {
 /* O que remover uma ligação leva, dito com números (contrato §4, a janela de
    confirmação): as casas que deixo de partilhar com o outro e as que recebo
    dele e deixam de aparecer, sem «casa(s)» e sem género (a app não sabe o
-   de ninguém). Sem casas nenhuma, sai só a ligação.
+   de ninguém). Sem casas nenhuma, as contas só deixam de estar ligadas.
    Recebe: c — a ligação ({peer, myShares, peerShares}).
    Devolve: o HTML da frase (texto, com o nome escapado). */
 function fraseRemoverLigacao(c) {
@@ -562,7 +562,7 @@ function fraseRemoverLigacao(c) {
     var de = mine ? '' : ' de ' + nome;
     partes.push(theirs === 1 ? 'a casa que recebes' + de + ' deixa de aparecer' : 'as ' + theirs + ' casas que recebes' + de + ' deixam de aparecer');
   }
-  var frase = partes.length ? partes.join(', e ') : 'ainda não partilham casas um com o outro: sai só a ligação';
+  var frase = partes.length ? partes.join(', e ') : 'ainda não partilham casas um com o outro: as contas só deixam de estar ligadas';
   return frase.charAt(0).toUpperCase() + frase.slice(1) + '. Os dados de cada um não são apagados.';
 }
 
@@ -571,7 +571,7 @@ function fraseRemoverLigacao(c) {
    dos Proprietários (pessoas.js:donosComPartilha — sem casa, ligação nem
    grupo em comum), a ficha fecha: ficava aberta sobre quem já não está na
    lista. Se ele fica (um grupo partilhado, uma casa em comum), o render já a
-   repintou, sem o «Remover ligação» no ⋯.
+   repintou, sem o remover das contas ligadas no ⋯.
    Recebe: peerId — o id da conta do outro.
    Devolve: nada. */
 function fecharFichaDeQuemSaiu(peerId) {
@@ -584,8 +584,8 @@ function fecharFichaDeQuemSaiu(peerId) {
 /* Remove uma ligação, ou retira um convite (isPending). Convites saem sem
    perguntar; ligações feitas pedem confirmação, com o nome do outro e as
    casas que vão junto (fraseRemoverLigacao) — os dados de cada um não se
-   apagam. O nome é «ligação», como no ⋯ e no resto da página («conexão» era
-   o do Brasil). Removida a partir da ficha do outro (o ⋯ dela,
+   apagam. O nome é «contas ligadas», como no ⋯ e no resto da página: «ligação»
+   é só o endereço que se envia. Removida a partir da ficha do outro (o ⋯ dela,
    pessoas.js:removerLigacaoDaFicha), a ficha fecha se ele saiu da lista
    (fecharFichaDeQuemSaiu).
    Recebe: id — o id da ligação ou do convite; isPending — verdadeiro quando
@@ -596,15 +596,15 @@ CW.delConn = function (id, isPending) {
   var peerId = c && c.peer ? c.peer.id : '';
   var doDel = function () {
     api('DELETE', '/api/connections/' + id)
-      .then(function () { toast(isPending ? 'Convite removido.' : 'Ligação removida.'); return pullNow(true); })
+      .then(function () { toast(isPending ? 'Convite removido.' : 'As contas deixaram de estar ligadas.'); return pullNow(true); })
       .then(function () { render(); if (!isPending) fecharFichaDeQuemSaiu(peerId); })
       .catch(function (e) { toast(e.message); });
   };
   if (isPending) return doDel();
   /* o confirmModal tira o rótulo do botão da primeira palavra do título:
      «Remover», vermelho cheio */
-  if (!c || !c.peer) return confirmModal('Remover a ligação', 'Deixam ambos de ver as casas partilhadas um do outro. Os dados de cada um não são apagados.', doDel);
-  confirmModal('Remover a ligação a ' + (c.peer.name || c.peer.email || c.peer.id), fraseRemoverLigacao(c), doDel);
+  if (!c || !c.peer) return confirmModal('Remover das contas ligadas', 'Deixam ambos de ver as casas partilhadas um do outro. Os dados de cada um não são apagados.', doDel);
+  confirmModal('Remover ' + (c.peer.name || c.peer.email || c.peer.id) + ' das contas ligadas', fraseRemoverLigacao(c), doDel);
 };
 
 /* Sair de um imóvel que não criei (DELETE /api/houses/:id/participacao): o
@@ -1258,7 +1258,7 @@ CW.deleteAccount = function () {
   var body = '<div class="form">' +
     '<div class="hint u-c-v-danger"><b>Isto não se pode desfazer.</b> Vais apagar ' + mine +
     ' imóvel' + (mine === 1 ? '' : 'is') + ', com os contratos, movimentos e pessoas que lhes pertencem, ' +
-    'e todas as tuas ligações a outros utilizadores.</div>' + fraseApagarContaAosOutros() +
+    'e deixas de ter contas ligadas à tua.</div>' + fraseApagarContaAosOutros() +
     '<div class="hint">Nas casas de outras pessoas onde tenhas ficado registado (num movimento pago por ti, por exemplo), o teu nome ' +
     'passa a aparecer como <b>[deleted]</b>. As casas que os outros partilharam contigo deixam de estar ligadas a ti — os dados deles não são apagados.</div>' +
     '<div class="hint">Se quiseres guardar os teus registos, cancela e faz primeiro uma cópia de segurança ' +
@@ -1440,7 +1440,7 @@ var PERGUNTAS_FREQUENTES = [
   { id: 'pdf', pergunta: 'O contrato em PDF serve para assinar?', resposta: 'É uma <b>minuta genérica</b>, não validada por advogado. Usa-a como ponto de partida e pede revisão profissional antes de assinar — a lei do arrendamento muda e cada caso é um caso.' },
   { id: 'tema', pergunta: 'A app não muda para o modo escuro do telemóvel', resposta: 'Em <b>Definições → Tema</b>, escolhe «Automático». No Samsung Internet, o browser escurece as páginas à força e a app pode aparecer clara: em <b>Samsung Internet → Definições → Labs → Usar o tema escuro do site</b>, o Automático passa a seguir o telemóvel; ou escolhe «Escuro» aqui. A escolha é por aparelho.' },
   { id: 'instalar', pergunta: 'Como instalo a app no telemóvel?', resposta: 'Android: no fim das <b>Definições</b> está o APK, ou usa «Adicionar ao ecrã principal» no browser. iPhone: Safari → Partilhar → <b>Adicionar ao ecrã principal</b>.' },
-  { id: 'conta', pergunta: 'Como apago a minha conta?', resposta: 'Em <b>Definições → Segurança → Apagar a conta</b>. É definitivo: apaga imóveis, contratos, movimentos, ligações e os pedidos de ajuda que escreveste. Nas casas partilhadas, o teu nome passa a «[deleted]» para os outros. Nas cópias de segurança da base, os dados ficam até 12 meses, e saem com a última cópia que os tem.' },
+  { id: 'conta', pergunta: 'Como apago a minha conta?', resposta: 'Em <b>Definições → Segurança → Apagar a conta</b>. É definitivo: apaga os teus imóveis, contratos e movimentos e os pedidos de ajuda que escreveste, e a tua conta deixa de estar ligada às outras. Nas casas partilhadas, o teu nome passa a «[deleted]» para os outros. Nas cópias de segurança da base, os dados ficam até 12 meses, e saem com a última cópia que os tem.' },
 ];
 
 var perguntasAbertas = {};   // que perguntas estão abertas (vale enquanto a app está aberta)
