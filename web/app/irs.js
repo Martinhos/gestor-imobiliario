@@ -527,8 +527,8 @@ function irsBeneficiosAvaliados(c,ano){
       }
       if(b.donoEm){
         const pd=data(p&&p.purchaseDate);
-        if(!pd)return 'sem a data de compra do imóvel não se sabe se já eras dono a '+dia(b.donoEm);
-        if(pd>b.donoEm)return 'compraste o imóvel depois de '+dia(b.donoEm)+', e o benefício é só de quem já era dono nesse dia';
+        if(!pd)return 'sem a data de compra do imóvel não se sabe se já era teu a '+dia(b.donoEm);
+        if(pd>b.donoEm)return 'compraste o imóvel depois de '+dia(b.donoEm)+', e o benefício é só de quem já o tinha nesse dia';
       }
       if(b.tipoPredio&&(!p||p.tipoPredio!==b.tipoPredio))return 'só vale num prédio '+(b.tipoPredio==='R'?'rústico':'urbano');
       if(b.finalidade){

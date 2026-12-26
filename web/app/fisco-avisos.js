@@ -493,7 +493,7 @@ function fiscoAvBeneficios(r,L){
         :b.fatorObras24!=null?'as obras dos 24 meses antes do arrendamento contam a 100 %, e não a '+dec(Math.round(Number(b.fatorObras24)*100))+' %':'';
       /* a doutrina da AT (a informação vinculativa da lei do benefício) é a das
          condições da reabilitação: o certificado, as datas, ser dono no dia */
-      const piv=/informação vinculativa das Finanças (\d+)/.exec(String(b.lei||'')),daAT=!!(piv&&/certificado|dono|começou entre|concluída|data de início|data de conclusão/.test(m));
+      const piv=/informação vinculativa das Finanças (\d+)/.exec(String(b.lei||'')),daAT=!!(piv&&/certificado|já era teu|já o tinha|começou entre|concluída|data de início|data de conclusão/.test(m));
       const marca=String(b.marca||''),k=marca.slice(marca.indexOf('.')+1);
       /* o que falha é o tipo de prédio (o 6C só num rústico — N127): a ficha
          do imóvel, onde se vê e corrige o tipo; a pergunta do contrato fica
