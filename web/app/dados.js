@@ -1472,10 +1472,10 @@ function scheduleReminders(){
       if(!r.next||r.muted)return;
       const v=r.tx&&r.tx.amount?' ('+euro2(r.tx.amount)+')':'';
       list.push({id:'c_'+r.id+'_'+r.next,at:at(r.next,9),title:'Por confirmar: '+r.name,
-        text:'“'+r.name+'”'+v+' entrou hoje para os movimentos por confirmar.'});
+        text:'«'+r.name+'»'+v+' entrou hoje para os movimentos por confirmar.'});
       const lim=addDays(r.until&&r.until>r.next?r.until:r.next,1);
       list.push({id:'l_'+r.id+'_'+lim,at:at(lim,9),title:'Em atraso: '+r.name,
-        text:'“'+r.name+'”'+v+' passou o prazo sem confirmação.'});
+        text:'«'+r.name+'»'+v+' passou o prazo sem confirmação.'});
     });
     if(typeof prazosLembretes==='function')list.push(...prazosLembretes());
     Android.scheduleReminders(JSON.stringify(list.filter(x=>x.at>Date.now()).sort((a,b)=>a.at-b.at).slice(0,60)));

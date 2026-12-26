@@ -390,7 +390,7 @@ function associarOrfaos(pid,lid){
   if(!txs.length)return toast('Já não há pagamentos por associar.');
   const antes=l.outstanding,copias={};txs.forEach(t=>{copias[t.id]=JSON.parse(JSON.stringify(t))});
   const recsAntes=JSON.parse(JSON.stringify(db.recurring||[]));
-  confirmModal('Associar à hipoteca',`${txs.length===1?'1 pagamento da hipoteca':txs.length+' pagamentos da hipoteca'} de ${esc(p.name)} (${euro2(sum(txs.map(t=>t.amount||0)))} no total) ${txs.length===1?'ficou':'ficaram'} sem hipoteca associada e nunca ${txs.length===1?'abateu':'abateram'} capital. Associar a “${esc(loanName(l))}”? Cada um fica com os juros, o selo e o capital do plano na sua data, e o capital em dívida desce a partir dos <b>${euro2(antes)}</b> de agora.`,()=>{
+  confirmModal('Associar à hipoteca',`${txs.length===1?'1 pagamento da hipoteca':txs.length+' pagamentos da hipoteca'} de ${esc(p.name)} (${euro2(sum(txs.map(t=>t.amount||0)))} no total) ${txs.length===1?'ficou':'ficaram'} sem hipoteca associada e nunca ${txs.length===1?'abateu':'abateram'} capital. Associar a «${esc(loanName(l))}»? Cada um fica com os juros, o selo e o capital do plano na sua data, e o capital em dívida desce a partir dos <b>${euro2(antes)}</b> de agora.`,()=>{
     /* o capital do início fica gravado antes de estes pagamentos passarem a contar nele */
     fixarCapitalInicio(l,db.transactions);
     const capital=l.capitalInicio,feitos=[];
@@ -406,10 +406,10 @@ function associarOrfaos(pid,lid){
       feitos.push(t);
     }
     const fora=txs.length-feitos.length;
-    if(!feitos.length)return toast('Só faltam '+euro2(antes)+' de capital em “'+loanName(l)+'”: o pagamento de '+euro2(txs[0].amount||0)+' não cabe. Associa-o à mão, ajustando a distribuição.');
+    if(!feitos.length)return toast('Só faltam '+euro2(antes)+' de capital em «'+loanName(l)+'»: o pagamento de '+euro2(txs[0].amount||0)+' não cabe. Associa-o à mão, ajustando a distribuição.');
     if(servicoLigado('recurring'))syncLoanRec(p,l);   /* a prestação planeada é dos Planeados */
     save();buildNav();render();
-    const frase=(feitos.length===1?'Pagamento associado a “'+loanName(l)+'”.':feitos.length+' pagamentos associados a “'+loanName(l)+'”.')
+    const frase=(feitos.length===1?'Pagamento associado a «'+loanName(l)+'».':feitos.length+' pagamentos associados a «'+loanName(l)+'».')
       +(fora?' '+(fora===1?'1 ficou':fora+' ficaram')+' de fora: o capital em dívida acabou.':'');
     comDesfazer(frase,()=>{
       db.transactions=db.transactions.map(t=>copias[t.id]?normTx(JSON.parse(JSON.stringify(copias[t.id]))):t);
@@ -608,7 +608,7 @@ function delMortFrom(pid,lid){pForm=normProp(JSON.parse(JSON.stringify(prop(pid)
    Devolve: nada — pede confirmação e, com o sim, grava, fecha e repinta. */
 function delMort(lid){
   const l=findLoan(pForm,lid),used=db.transactions.filter(t=>t.loanId===lid).length;
-  confirmModal('Apagar hipoteca',`Apagar “${esc(loanName(l))}”?${used?` ${used===1?'1 prestação fica':used+' prestações ficam'} sem hipoteca associada.`:''}`,()=>{
+  confirmModal('Apagar hipoteca',`Apagar «${esc(loanName(l))}»?${used?` ${used===1?'1 prestação fica':used+' prestações ficam'} sem hipoteca associada.`:''}`,()=>{
     db.transactions.forEach(t=>{if(t.loanId===lid){t.loanId=null;t.loanOff=true}});
     (db.recurring||[]).forEach(r=>{if(!r.auto&&r.tx&&r.tx.loanId===lid){r.tx.loanId=null;r.loanOff=true}});
     ((l||{}).files||[]).forEach(f=>idbDel(f.id).catch(()=>{}));
@@ -652,7 +652,7 @@ function perguntarPrestacoesEmFalta(p,antes){
     const {l,lista}=x,n=lista.length,de=lista[0].date,a=lista[n-1].date;
     /* o capital em dívida desce o capital destas — as que já estavam registadas também o abateram */
     const fim=Math.max(0,r2((Number(l.outstanding)||0)-sum(lista.map(x2=>x2.principal))));
-    confirmModal('Prestações em falta',`“${esc(loanName(l))}” começou a ${esc(mesPt(de))} e não tem ${n===1?'a prestação de '+esc(mesPt(de))+' registada':n+' prestações registadas, de '+esc(mesPt(de))+' a '+esc(mesPt(a))} (${euro2(sum(lista.map(x2=>x2.amount)))} no total). Inserir agora? Ficam com os juros, o selo e o capital do plano, e o capital em dívida desce de <b>${euro2(l.outstanding)}</b> para <b>${euro2(fim)}</b>${fim>0?'':', e a hipoteca fica paga'}.`,
+    confirmModal('Prestações em falta',`«${esc(loanName(l))}» começou a ${esc(mesPt(de))} e não tem ${n===1?'a prestação de '+esc(mesPt(de))+' registada':n+' prestações registadas, de '+esc(mesPt(de))+' a '+esc(mesPt(a))} (${euro2(sum(lista.map(x2=>x2.amount)))} no total). Inserir agora? Ficam com os juros, o selo e o capital do plano, e o capital em dívida desce de <b>${euro2(l.outstanding)}</b> para <b>${euro2(fim)}</b>${fim>0?'':', e a hipoteca fica paga'}.`,
       ()=>{inserirPrestacoesEmFalta(p,l,lista);seguinte()});
   };
   seguinte();

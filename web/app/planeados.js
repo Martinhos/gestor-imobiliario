@@ -1338,7 +1338,7 @@ function recPorPagarTexto(r){
 function recAdvance(r){
   r.muted=false;
   /* o passo é o do recPassarUma; só o fim de um que se repetia se diz */
-  if(!recPassarUma(r)){if(r.every!=='once')toast('“'+r.name+'” chegou ao fim: deixa de se repetir.');return}
+  if(!recPassarUma(r)){if(r.every!=='once')toast('«'+r.name+'» chegou ao fim: deixa de se repetir.');return}
   const c=r.auto&&(r.tx||{}).contractId?contract(r.tx.contractId):null;
   while(c&&rendaJaLancada(c,r.next)&&!recTermina(r))recPassarUma(r);
 }
@@ -2108,7 +2108,7 @@ function delRec(id){
   const recusa=motivoRecusa((r.tx||{}).propertyId,'rec.add',r,true);if(recusa)return toast(recusa);
   const isLoan=r.auto&&(r.tx||{}).loanId,pr=r.auto?(r.tx||{}).propRec:'';
   const doImovel=pr?`Este é ${({imi:'o IMI',condominio:'o condomínio',seguro:'o seguro'})[pr]} da ficha do imóvel ${esc(propName(r.tx.propertyId))}. Apagar remove também o valor da ficha${pr==='imi'?' (e as outras prestações)':''}; para voltar, escreve-o de novo no imóvel.`:'';
-  confirmModal('Apagar movimento recorrente',r.auto?(isLoan?`Esta é a prestação de uma hipoteca. Apagar deixa de a pedir todos os meses (podes voltar a ligá-la na hipoteca).`:doImovel||`Este é a renda de um contrato. Apagar deixa de a pedir todos os meses (podes voltar a ligá-la guardando o contrato de novo).`):`Deixar de repetir “${esc(r.name)}”? Os movimentos já criados ficam.`,()=>{
+  confirmModal('Apagar movimento recorrente',r.auto?(isLoan?`Esta é a prestação de uma hipoteca. Apagar deixa de a pedir todos os meses (podes voltar a ligá-la na hipoteca).`:doImovel||`Este é a renda de um contrato. Apagar deixa de a pedir todos os meses (podes voltar a ligá-la guardando o contrato de novo).`):`Deixar de repetir «${esc(r.name)}»? Os movimentos já criados ficam.`,()=>{
     recTirar(r);save();closeAllModals();buildNav();render();toast('Movimento recorrente apagado.');
   });
 }
@@ -2254,7 +2254,7 @@ function tplApagarVarios(ids){
 // Devolve: nada — pede confirmação; ao confirmar, apaga, grava e redesenha.
 function delTpl(id){
   const x=(db.templates||[]).find(y=>y.id===id);if(!x)return;
-  confirmModal('Apagar modelo',`Apagar o modelo “${esc(x.name)}”?`,()=>{db.templates=db.templates.filter(y=>y.id!==id);save();closeAllModals();render();toast('Modelo apagado.')});
+  confirmModal('Apagar modelo',`Apagar o modelo «${esc(x.name)}»?`,()=>{db.templates=db.templates.filter(y=>y.id!==id);save();closeAllModals();render();toast('Modelo apagado.')});
 }
 /* Despeja o tx do modelo no formulário aberto, preservando o que é da sessão
    de edição (o id, a data e se é uma edição) e os anexos do movimento (a
