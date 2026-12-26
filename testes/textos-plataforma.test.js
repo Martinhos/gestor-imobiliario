@@ -30,6 +30,97 @@ async function erroDoApi(responde, sessao = true) {
   return assert.fail('o pedido devia falhar');
 }
 
+/* A app com sessão e um movimento novo por enviar, um servidor que se troca a
+   meio e a lista do que o núcleo mandou dizer: os selos e os avisos.
+   Devolve: {app, esp} — esp.sync é o que o /api/sync responde às operações; esp.pedidos, as de cada envio. */
+async function comUmaPorEnviar() {
+  const app = carregarTudo();
+  const estado = { me: { id: 'EU', name: 'Eu' }, servicos: { desligados: [] }, profiles: [], people: [], proposals: [],
+    houses: [{ id: 'H1', ownerId: 'EU', ownerName: 'Eu', mine: true, participants: ['EU'], collaborators: [], updatedAt: 1, data: { id: 'H1', name: 'T2 Lisboa', rooms: [] } }],
+    records: [], userRecords: [{ kind: 'settings', id: 'main', updatedAt: 1, data: { catsV: 2, irsMapaV: 3 } }, { kind: 'profile', id: 'main', updatedAt: 1, data: { id: 'EU', name: 'Eu' } }], roles: [], collaborators: [], invites: [], shareLink: null, shareRequests: { incoming: [], outgoing: [] }, connections: [] };
+  const aceita = (ops) => resposta(200, { results: ops.map(() => ({ ok: true })) });
+  const esp = { sync: aceita, selos: [], avisos: [], pedidos: [] };
+  app.fetch = async (url, o) => {
+    if (url === '/api/state') return resposta(200, estado);
+    if (url !== '/api/sync') return resposta(200, {});
+    const ops = JSON.parse(o.body).ops;
+    esp.pedidos.push(ops);
+    return esp.sync(ops);
+  };
+  app.toast = (m) => { esp.avisos.push(String(m)); };
+  app.setSyncBadge = (s, n) => { esp.selos.push(n ? s + ':' + n : s); };
+  for (const f of ['render', 'buildNav', 'subirPendentes', 'scheduleReminders']) app[f] = () => {};
+  app.setTimeout = () => 1;   // nada se envia sozinho: cada envio é o do teste
+  app.CW.user = { id: 'EU', name: 'Eu', email: 'eu@x.pt' };
+  app.applyState(structuredClone(estado));
+  await app.pushNow();
+  app.db.transactions.push(app.normTx({ id: 'T9', propertyId: 'H1', label: 'Obras', amount: 1, kind: 'expense', date: '2026-02-01' }));
+  esp.selos.length = 0; esp.avisos.length = 0; esp.pedidos.length = 0;
+  esp.aceita = aceita;
+  return { app, esp };
+}
+
+describe('KAN-333: o que o servidor não aceitou fica à vista até entrar', () => {
+  const ultimo = (l) => l[l.length - 1];
+
+  test('com o servidor em baixo (5xx) a faixa conta o que falta, e o aviso não manda repetir', async () => {
+    const { app, esp } = await comUmaPorEnviar();
+    esp.sync = () => resposta(500, { error: 'O servidor teve um problema.' });
+    await app.pushNow();
+    assert.equal(ultimo(esp.selos), 'recusa:1');
+    assert.deepEqual(esp.avisos, ['O servidor não está a responder. O que mudaste fica guardado neste aparelho e envia-se sozinho.']);
+    assert.ok(app.db.transactions.some((t) => t.id === 'T9'), 'o movimento fica no aparelho');
+  });
+
+  test('a leitura seguinte e uma nova falha não apagam a faixa; o envio aceite apaga-a', async () => {
+    const { app, esp } = await comUmaPorEnviar();
+    esp.sync = () => resposta(503, 'em baixo');
+    await app.pushNow();
+    esp.selos.length = 0;
+    await app.pullNow(true);
+    await app.pushNow();
+    assert.deepEqual([...new Set(esp.selos)], ['recusa:1'], 'sem piscar entre ciclos');
+    assert.equal(esp.avisos.length, 1, 'o mesmo aviso não se repete a cada ciclo');
+    esp.sync = esp.aceita;
+    await app.pushNow();
+    assert.equal(ultimo(esp.selos), 'ok');
+    assert.deepEqual(ultimo(esp.pedidos).map((o) => o.id), ['T9'], 'subiu o mesmo registo, uma vez');
+  });
+
+  test('uma operação recusada com 500 dentro de um envio aceite também se vê', async () => {
+    const { app, esp } = await comUmaPorEnviar();
+    esp.sync = (ops) => resposta(200, { results: ops.map(() => ({ ok: false, status: 500 })) });
+    await app.pushNow();
+    assert.equal(ultimo(esp.selos), 'recusa:1');
+  });
+
+  test('desfazer o que faltava enviar também tira a faixa', async () => {
+    const { app, esp } = await comUmaPorEnviar();
+    esp.sync = () => resposta(500, {});
+    await app.pushNow();
+    app.db.transactions = app.db.transactions.filter((t) => t.id !== 'T9');
+    await app.pushNow();
+    assert.equal(ultimo(esp.selos), 'ok');
+  });
+
+  test('uma recusa que não passa sozinha não promete que segue', async () => {
+    const { app, esp } = await comUmaPorEnviar();
+    esp.sync = () => resposta(413, { error: 'O envio é grande demais.' });
+    await app.pushNow();
+    assert.equal(ultimo(esp.selos), 'pend:1');
+    assert.deepEqual(esp.avisos, ['O envio é grande demais.']);
+  });
+
+  test('o 422 continua a mostrar a frase do servidor e a largar a alteração', async () => {
+    const { app, esp } = await comUmaPorEnviar();
+    esp.sync = (ops) => resposta(200, { results: ops.map(() => ({ ok: false, status: 422, error: 'O movimento é de antes da compra do imóvel.' })) });
+    await app.pushNow();
+    assert.equal(ultimo(esp.selos), 'ok');
+    assert.deepEqual(esp.avisos, ['O movimento é de antes da compra do imóvel. Não foi guardado.']);
+    assert.ok(!app.db.transactions.some((t) => t.id === 'T9'));
+  });
+});
+
 describe('KAN-403: sem rede ou com o servidor em baixo, a frase é nossa e diz o que fazer', () => {
   const semRede = 'Sem ligação ao servidor. Tenta daqui a pouco.';
   const HTML = '<html><body>502 Bad Gateway</body></html>';

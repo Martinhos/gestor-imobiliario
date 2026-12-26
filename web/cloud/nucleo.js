@@ -445,7 +445,9 @@ var FRASES_API = {
   semRede: 'Sem ligação ao servidor. Tenta daqui a pouco.',
   semTempo: 'O servidor não respondeu a tempo. Tenta daqui a pouco.',
   semFrase: 'O servidor não está a responder. Tenta daqui a pouco.',
-  ajuda: ' Se continuar, conta-nos em «Ajuda e sugestões».'
+  ajuda: ' Se continuar, conta-nos em «Ajuda e sugestões».',
+  // uma gravação não se repete à mão: quem a voltasse a fazer ficava com o registo em dobro
+  envio: 'O servidor não está a responder. O que mudaste fica guardado neste aparelho e envia-se sozinho.'
 };
 /* O que ainda pode sair com a app trancada pela versão mínima
    (novidades.js:gateAtualizar): o relato de erro e o terminar sessão, que não
@@ -714,7 +716,7 @@ function encerrarSessao(o) {
   if (typeof CW.arrumarFotos === 'function') CW.arrumarFotos();   // as fotos de perfil eram desta conta
   seloAplicado = ''; resumoAplicado = '';
   // sem sessão a nuvem não diz nada; a próxima entrada volta a começar «A ligar»
-  semLigacao = false; porLigar = true;
+  semLigacao = false; porLigar = true; porAceitar = 0;
   try { setSyncBadge(''); } catch (e) {}
   // e a faixa ou o ecrã do email por confirmar eram desta conta
   try { if (typeof largarEmailPorConfirmar === 'function') largarEmailPorConfirmar(); } catch (e) {}
@@ -1048,13 +1050,14 @@ var seloAplicado = '', resumoAplicado = '';
 var semLigacao = false;   // a última conversa com o servidor falhou por falta de rede
 var porLigar = true;      // nesta sessão ainda nenhuma conversa com o servidor acabou
 var ultimaTentativa = 0;  // quando começou a última tentativa de ligar (tentarLigar), em ms
+var porAceitar = 0;       // quantas alterações o servidor não aceitou no último envio e seguem sozinhas (recusaPassageira)
 
 /* Uma conversa com o servidor vai começar. Se a última falhou por falta de
    rede (semLigacao), ou se ainda nenhuma acabou nesta sessão (porLigar), é
    uma tentativa de ligar: o selo passa a «A ligar ao servidor…» — laranja,
    com o relógio — e fica até ela acabar, em 'ok' (ligou) ou em 'off'
    (caiuALigacao). Com a ligação de pé não mexe no selo: quem chama diz o seu
-   (o 'pend' do envio).
+   (o 'pend' do envio, o 'recusa' do que ficou por aceitar).
    Recebe: nada.
    Devolve: true se é uma tentativa de ligar (e o selo ficou em 'liga'). */
 function tentarLigar() {
@@ -1084,6 +1087,24 @@ function ligou() {
 function caiuALigacao() {
   semLigacao = true; porLigar = false;
   if (CW.user) setSyncBadge('off');
+}
+
+/* Uma recusa que passa sozinha: o servidor em baixo (5xx), gravações a mais
+   (429) ou o imóvel a mudar ao mesmo tempo (409). O ciclo volta a enviar e
+   acaba por entrar. As outras (sem permissão, um pedido inválido) não passam
+   por esperar, e a faixa não o promete.
+   Recebe: status — o código da resposta, ou o de uma operação do envio.
+   Devolve: true/false. */
+function recusaPassageira(status) {
+  return status === 409 || status === 429 || status >= 500;
+}
+
+/* O selo de quando o servidor respondeu a uma leitura: «Guardado», salvo se o
+   último envio ficou por aceitar. Sem isto a leitura a seguir ao envio
+   recusado apagava a faixa que o dizia, e ela piscava a cada ciclo.
+   Devolve: nada. */
+function seloDaLeitura() {
+  setSyncBadge(porAceitar ? 'recusa' : 'ok', porAceitar);
 }
 
 // Agenda um envio daqui a 1,2s, juntando alterações seguidas num só push.
@@ -1247,8 +1268,9 @@ function porEnviar(ops) {
   return ops.filter(function (o) { return o.op === 'put' ? snap[o._key] !== o._res : (o._key in snap); }).length;
 }
 
-/* Diz a frase do servidor quando ele recusou o envio inteiro (429: demasiadas
-   gravações seguidas; 5xx) — a mesma frase uma vez em cada cinco minutos: o
+/* Diz porque é que o envio inteiro ficou por aceitar: a frase do servidor
+   (429: demasiadas gravações seguidas) ou, com ele em baixo (5xx), que o que
+   se mudou fica guardado (FRASES_API.envio) — a mesma frase uma vez em cada cinco minutos: o
    ciclo volta a tentar de 30 em 30 segundos, e repeti-la era ruído.
    Recebe: msg — a frase (pode vir vazia).
    Devolve: nada — mostra o toast, ou não. */
@@ -1341,7 +1363,7 @@ function pushNow() {
   /* o que vai subir agora e o que a pessoa tem por enviar: diz-se, em vez de
      ficar em silencio ate correr mal. Sem ligação (ou ainda por ligar), este
      envio é uma tentativa de ligar, e o selo diz isso primeiro */
-  if (ops.length && !tentarLigar()) setSyncBadge('pend', ops.length);
+  if (ops.length && !tentarLigar() && !porAceitar) setSyncBadge('pend', ops.length);
   /* As remoções por diferença esperam pelo primeiro estado. O retrato é por
      utilizador e não se apaga ao sair; o db é apagado no finishLogin quando
      quem entra é outra conta. Base vazia mais retrato cheio dava um «del»
@@ -1371,6 +1393,8 @@ function pushNow() {
     ops.push(Object.assign({ _key: k, op: 'del' }, pk));
   });
   if (!ops.length) {
+    // o que o servidor não tinha aceitado já não está por enviar (desfez-se, ou veio de outro aparelho)
+    if (porAceitar) { porAceitar = 0; if (!semLigacao) setSyncBadge('ok'); }
     if (protecao && reposicaoArmada === protecao) reposicaoArmada = null;   // a reposição não tinha nada a enviar
     pushing = false; return Promise.resolve();
   }
@@ -1413,7 +1437,10 @@ function pushNow() {
             else if (o.op === 'put' && o.scope === 'record' && r.status === 403) recusaRegisto(o, r.error);
             // os dados não passam na validação (uma data antes da compra): não se insiste
             else if (o.op === 'put' && r.status === 422) recusaPorValidacao(o, r.error);
-            else pushNow._recusadas = (pushNow._recusadas || 0) + 1;
+            else {
+              pushNow._recusadas = (pushNow._recusadas || 0) + 1;
+              if (recusaPassageira(r.status)) pushNow._passageiras = (pushNow._passageiras || 0) + 1;
+            }
           });
         });
       });
@@ -1427,9 +1454,11 @@ function pushNow() {
       if (protecao && reposicaoArmada === protecao) reposicaoArmada = null;
       /* um 200 com operações recusadas lá dentro ficava 'ok' para sempre,
          com o selo verde e os dados sem subir — e «Sem ligação» também não
-         é: o servidor respondeu. Ficam por enviar, e o ciclo volta a tentar */
+         é: o servidor respondeu. Ficam por enviar, e o ciclo volta a tentar;
+         as que passam sozinhas (recusaPassageira) dizem-se na faixa */
       var recusadas = pushNow._recusadas || 0; pushNow._recusadas = 0;
-      setSyncBadge(recusadas ? 'pend' : 'ok', recusadas);
+      porAceitar = pushNow._passageiras || 0; pushNow._passageiras = 0;
+      setSyncBadge(porAceitar ? 'recusa' : recusadas ? 'pend' : 'ok', porAceitar || recusadas);
       var fora = pushNow._recusadosAgora || []; pushNow._recusadosAgora = [];
       if (fora.length) {
         try { rawSet(KEY, JSON.stringify(db)); render(); } catch (e) {}
@@ -1469,19 +1498,22 @@ function pushNow() {
       try { subirPendentes(); } catch (e) {}
     })
     .catch(function (e) {
-      pushNow._recusadas = 0;
+      pushNow._recusadas = 0; pushNow._passageiras = 0;
       saveSnap(); saveBases();   // o que um lote anterior já fez subir fica marcado
       if (e && e.status) {
         /* o servidor respondeu e recusou o envio inteiro — 429 («Demasiadas
            gravações seguidas… os dados não se perdem»), 5xx. Não é falta de
-           rede: o selo fica em «N por enviar» e a frase dele chega à pessoa */
+           rede: com uma recusa que passa sozinha a faixa diz quantas ficaram
+           por enviar, e um aviso diz porquê */
         ligou();
-        setSyncBadge('pend', porEnviar(ops));
+        var faltam = porEnviar(ops);
+        porAceitar = recusaPassageira(e.status) ? faltam : 0;
+        setSyncBadge(porAceitar ? 'recusa' : 'pend', faltam);
         /* o email por confirmar diz-se no ecrã dele (cloud/entrada.js); em
            aviso aparecia por cima da janela do «Pedir ajuda». A versão abaixo
            da mínima (426) também: o ecrã de atualizar já está por cima, e os
            termos por aceitar também (o ecrã deles está por cima) */
-        if (e.erro !== 'email_por_confirmar' && e.erro !== 'termos_por_aceitar' && e.status !== 426) avisoDoServidor(e.message);
+        if (e.erro !== 'email_por_confirmar' && e.erro !== 'termos_por_aceitar' && e.status !== 426) avisoDoServidor(e.status >= 500 ? FRASES_API.envio : e.message);
       } else {
         caiuALigacao();   // sem rede, ou sem resposta a tempo
       }
@@ -2318,7 +2350,7 @@ function applyState(st, selo, resumoSt) {
      que acabou de chegar (é adiado 400 ms lá dentro, não custa nada). */
   try { scheduleReminders(); } catch (e) {}
   applyLocalTheme(); buildNav(); render();
-  setSyncBadge('ok');
+  seloDaLeitura();
   avisarQuotasQueNaoVieram(quotasPerdidas);
   schedulePush(); // envia o que ainda faltar no servidor
 }
@@ -2366,7 +2398,7 @@ function estadoIgual() {
     if (migracoesLidasEm) { migracoesLidasEm = Date.now(); schedulePush(); }
   }
   if (!ligou()) return;
-  setSyncBadge('ok');
+  seloDaLeitura();
   schedulePush();
 }
 
