@@ -2409,7 +2409,18 @@ ${partesDaPagina(guia).map((s, i) => parteDoGuia(s, i, cx)).join('\n\n')}${aviso
   <p class="voltar"><a class="btn" href="${inicio}">${icone(VOLTAR, 'seta')}<span>Voltar ao início</span></a></p>
 
 ${fimDasPaginas(guia.fecho, inicio, qa, cx, setaDoTopo())}`;
-  return respostaDaPagina(html, raiz);
+  const corpo = html.indexOf('<main');
+  return respostaDaPagina(html.slice(0, corpo) + percentagensJuntas(html.slice(corpo)), raiz);
+}
+
+/* O número e o % na mesma linha: o espaço entre os dois passa a um que não
+   parte. É aqui, na página já escrita, e não frase a frase, para valer em
+   todos os guias e nos que vierem (KAN-308: no telemóvel lia-se «Os 20» numa
+   linha e «% não entram» na seguinte). Só mexe no texto entre as etiquetas:
+   os atributos (a minuta que se copia) ficam como estão.
+   Recebe: html — o corpo da página. Devolve: o mesmo, com as percentagens juntas. */
+function percentagensJuntas(html) {
+  return html.replace(/>[^<]*</g, (t) => t.replace(/(\d) %/g, '$1&nbsp;%'));
 }
 
 /* O cartão de um guia nas listas (a /guias e a /guias/todos): o chapéu, o

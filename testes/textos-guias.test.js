@@ -286,3 +286,16 @@ describe('KAN-274: o subtítulo do guia do IRS é a frase direta', () => {
     assert.doesNotMatch(await paginaLanding({ raiz: true }).text(), /podes encontrar se/);
   });
 });
+
+describe('KAN-308: o % não fica sozinho no princípio de uma linha', () => {
+  for (const g of GUIAS) {
+    test(g.slug, async () => {
+      const h = await pagina(g.slug), corpo = h.slice(h.indexOf('<main'));
+      const soltas = [...corpo.matchAll(/>[^<]*</g)].map((m) => m[0]).filter((t) => /\d %/.test(t));
+      assert.deepEqual(soltas, [], 'o espaço antes do % é um que não parte');
+    });
+  }
+  test('e há percentagens juntas no guia da renda em atraso', async () => {
+    assert.match(await pagina('renda-em-atraso'), /Os 20&nbsp;% não entram neste título/);
+  });
+});
