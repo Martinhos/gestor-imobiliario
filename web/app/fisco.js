@@ -341,7 +341,7 @@ function fiscoKpis(r){
   const pePre=!pre.length?'':!varios?'prejuízo a reportar'
     :pre.length===1?'prejuízo a reportar'+(pre[0].letra?' do titular '+esc(pre[0].letra):'')+': '+euro(pre[0].valor)
     :'prejuízos a reportar: '+pre.map(x=>(x.letra?esc(x.letra)+' ':'')+euro(x.valor)).join(' · ');
-  const seis=trib!=null?' Com os benefícios do quadro 6 o imposto conta outro valor: no 6C as rendas contam 50 % e no 6B as obras dos 24 meses 110 % — o imposto estimado parte de '+euro(trib)+'. Os quadros levam os valores por inteiro, e são as Finanças que aplicam o fator pelo campo do quadro 6.':'';
+  const seis=trib!=null?' Com os benefícios do quadro 6 o imposto conta outro valor: no 6C as rendas contam 50% e no 6B as obras dos 24 meses 110% — o imposto estimado parte de '+euro(trib)+'. Os quadros levam os valores por inteiro, e são as Finanças que aplicam o fator pelo campo do quadro 6.':'';
   const porqueLiq=(!pre.length?'As rendas ilíquidas menos os gastos dedutíveis, linha a linha.'+(trib!=null?'':' É sobre isto que se paga o imposto.')
     :(varios?'Cada titular tem o seu resultado: o prejuízo de um não abate às rendas do outro, e o imposto sai só das rendas de quem não teve prejuízo. ':'As rendas não chegaram para os gastos. ')+reporte)+seis;
   /* a linha do reporte: o número de cima é o de depois dos prejuízos de anos
@@ -380,16 +380,16 @@ function fiscoKpis(r){
   const porqueImp=semRegras?'A app não tem as regras de '+r.ano+': as taxas e os quadros desse ano eram outros, e a app não estima o imposto, o que os prejuízos de anos anteriores e o adicional ao IMI (AIMI) abatem, a regularização nem o que falta pagar. O valor certo é o da liquidação das Finanças.'
     :semEst?'Não há rendas no Anexo F em '+r.ano+'. '+listaE((fx.anexoJ>0?['as rendas de imóveis fora de Portugal (Anexo J) dependem do país, da convenção e do englobamento']:[]).concat(fx.categoriaB>0?['as da categoria B (Anexo B ou C) seguem as regras da tua atividade']:[])).replace(/^./,c=>c.toUpperCase())+': a app não as estima. O valor certo é o da liquidação das Finanças.'
     :'O rendimento líquido de cada linha à taxa que a lei de '+r.ano+' dá ao contrato, somado titular a titular: as perdas de uma linha abatem às rendas das outras do mesmo titular, nunca às de outro titular, e o imposto nunca é negativo. '+(T5&&Number(T5.n)>0?'Conta também a diferença positiva de cada linha do quadro '+esc(Q5)+' (a sublocação). ':'')
-    +(tem6A||tem43?(tem6A&&tem43?'As rendas de imóveis reabilitados (quadro 6A) e a prestação mensal de um direito real de habitação duradoura (quadro '+esc(q43)+') pagam 5 %. ':tem6A?'As rendas de imóveis reabilitados (quadro 6A) pagam 5 %. ':'A prestação mensal de um direito real de habitação duradoura (quadro '+esc(q43)+') paga 5 %. '):'')
-    +(trib!=null?'No 6C as rendas contam 50 %, e no 6B as obras dos 24 meses 110 %. ':'')
-    +'É uma estimativa sem englobamento, com as taxas do continente: a quem reside nos Açores as Finanças aplicam-nas 30 % mais baixas, pela residência. O valor certo é o da liquidação das Finanças. As retenções do inquilino abatem a isto.'
+    +(tem6A||tem43?(tem6A&&tem43?'As rendas de imóveis reabilitados (quadro 6A) e a prestação mensal de um direito real de habitação duradoura (quadro '+esc(q43)+') pagam 5%. ':tem6A?'As rendas de imóveis reabilitados (quadro 6A) pagam 5%. ':'A prestação mensal de um direito real de habitação duradoura (quadro '+esc(q43)+') paga 5%. '):'')
+    +(trib!=null?'No 6C as rendas contam 50%, e no 6B as obras dos 24 meses 110%. ':'')
+    +'É uma estimativa sem englobamento, com as taxas do continente: a quem reside nos Açores as Finanças aplicam-nas 30% mais baixas, pela residência. O valor certo é o da liquidação das Finanças. As retenções do inquilino abatem a isto.'
     +(ebf?' '+ebf:'')
     +(fx.anexoJ>0||fx.categoriaB>0?' Não conta '+listaE((fx.anexoJ>0?['as rendas de imóveis fora de Portugal (Anexo J)']:[]).concat(fx.categoriaB>0?['as da categoria B (Anexo B ou C)']:[]))+': a app não as estima.':'')
     +(repUsado?' O imposto estimado das linhas é '+euro(impLinhas)+'; os prejuízos de anos anteriores que a app conhece ('+euro(repUsado)+') abatem ao rendimento deste ano, o mais antigo primeiro e titular a titular (CIRS art. 55.º): o imposto desce '+euro(repImposto)+', e depois dos prejuízos de anos anteriores fica em '+euro(imposto)+' — o número de cima. Pode faltar informação — imóveis fora da app, anos sem registos, a condição dos 36 meses de rendas nos cinco anos seguintes —, e as Finanças fazem a conta na liquidação.'
       :asd.length&&impLinhas>0?' Prejuízos de anos que não estão na app ('+fiscoKpiAnos(asd)+') não entram nesta estimativa; as Finanças abatem-nos na liquidação.':'')
-    +(a?' O adicional ao IMI (AIMI) pago abate ao imposto (quadro '+Q9+'): a app estima a parte dos prédios arrendados e limita-a ao imposto estimado das rendas. É a leitura da app; a lei fala da coleta à taxa de 28 %, e a conta certa é a das Finanças.'+(abate>0&&T.retencoes?(aPagar>=0?' O que falta pagar':' O valor a receber')+' já conta com este abate.':''):'')
+    +(a?' O adicional ao IMI (AIMI) pago abate ao imposto (quadro '+Q9+'): a app estima a parte dos prédios arrendados e limita-a ao imposto estimado das rendas. É a leitura da app; a lei fala da coleta à taxa de 28%, e a conta certa é a das Finanças.'+(abate>0&&T.retencoes?(aPagar>=0?' O que falta pagar':' O valor a receber')+' já conta com este abate.':''):'')
     +(reg>0&&reg10?' Um contrato com redução pela duração que acabou antes do prazo por motivo do senhorio (quadro '+Q10+') perde a redução do período em que acabou: a diferença para a taxa da duração que decorreu regulariza-se nesta declaração, com juros compensatórios (CIRS art. 72.º).':'')
-    +(reg>0&&regDhd?' Um direito real de habitação duradoura que cessou por acordo das partes (quadro '+esc(q43)+') perde os 5 % desde o início: a diferença para a taxa base regulariza-se nesta declaração, com juros compensatórios (CIRS art. 72.º n.º 20).':'')
+    +(reg>0&&regDhd?' Um direito real de habitação duradoura que cessou por acordo das partes (quadro '+esc(q43)+') perde os 5% desde o início: a diferença para a taxa base regulariza-se nesta declaração, com juros compensatórios (CIRS art. 72.º n.º 20).':'')
     +(reg>0?' A app soma a diferença à parte, sem os juros'+(T.retencoes?', e '+(aPagar>=0?'o que falta pagar':'o valor a receber')+' já conta com ela.':'.'):'');
   /* o que as rendas ilíquidas são: a renda do recibo, antes da retenção, da
      comissão e de descontos (D112) */
@@ -403,7 +403,7 @@ function fiscoKpis(r){
      porquê */
   const linhaFora=foraNomes.length?`<div class="foot">sem as rendas ${listaE(foraNomes)}: a app não as estima</div>`:'';
   const retido=T.retencoes?'já retido '+euro(T.retencoes)+' · '+(aPagar>=0?'falta pagar '+euro(aPagar):'a receber '+euro(-aPagar)):'sem englobamento';
-  const acores=impLinhas>0||reg>0?'taxas do continente; nos Açores as Finanças aplicam menos 30 %':'';
+  const acores=impLinhas>0||reg>0?'taxas do continente; nos Açores as Finanças aplicam menos 30%':'';
   /* KAN-170: cada cartão abre o porquê numa janela, como os da Visão geral, e não cresce */
   const J={janela:true};
   const kpiImp=semRegras?kpi('Imposto estimado','—','','sem regras de '+r.ano,porqueImp,null,null,J)
@@ -461,7 +461,7 @@ function fiscoKpiBeneficiosEbf(r){
   const ise=ls.some(l=>l.isencao);
   const seis=[...new Set(ls.filter(l=>!l.isencao).reduce((a,l)=>a.concat(fiscoBeneficiosDe(l).map(b=>String(b.quadro))),[]))].sort();
   const tx=dec(Number((((r&&r.versao&&r.versao.taxas)||{}).rendaModerada||{}).taxa)||10);
-  const bs=(mod?['a taxa de '+tx+' % das rendas moderadas']:[]).concat(ise?['as isenções']:[]).concat(seis.length?['os benefícios do quadro '+listaE(seis)]:[]);
+  const bs=(mod?['a taxa de '+tx+'% das rendas moderadas']:[]).concat(ise?['as isenções']:[]).concat(seis.length?['os benefícios do quadro '+listaE(seis)]:[]);
   if(!bs.length)return '';
   const um=bs.length===1&&mod;
   const lista=listaE(bs);

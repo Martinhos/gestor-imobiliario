@@ -231,7 +231,7 @@ function fiscoPdfLinha(pdf,r,l,red,medir){
       F('4.2B · renda deste contrato',fiscoPdfEuro(l.renda)+' por mês · a de hoje no contrato');
       F('4.2B · contrato anterior',a&&a.numero?'n.º '+a.numero:a?a.nome+' · falta o n.º nas Finanças':'falta');
       F('4.2B · renda anterior',l.rendaAnterior?fiscoPdfEuro(l.rendaAnterior)+' por mês':'falta');
-      if(!l.bonus)F('4.2B · taxa','a estimativa não desce abaixo de '+dec(bon.minimo||5)+' % (leitura prudente); as Finanças podem aplicar os '+dec(bon.pontos||5)+' pontos',{cor:PDF_COR.secundario});
+      if(!l.bonus)F('4.2B · taxa','a estimativa não desce abaixo de '+dec(bon.minimo||5)+'% (leitura prudente); as Finanças podem aplicar os '+dec(bon.pontos||5)+' pontos',{cor:PDF_COR.secundario});
     }
   }
   /* a quota usada, com as casas que tem, a de cada parte do ano e os de fora (D93, D08) */
@@ -244,7 +244,7 @@ function fiscoPdfLinha(pdf,r,l,red,medir){
      (D50) — no fim, com a estimativa: não são colunas do quadro */
   F('Taxa',l.isencao?'isento · quadro '+(l.isencao.quadro||'6D')+(l.isencao.codigo?' · código '+l.isencao.codigo:'')
     :sem||tx.partes.length>1||(tx.partes[0]&&tx.partes[0].semRenovacao)?tx.texto:tx.texto+' · '+(MOTIVO[l.motivoTaxa]||'—'),sem?AVISO:undefined);
-  if(escr!=null)F('Taxa escrita no contrato',dec(escr)+' % · não é a da lei de '+r.ano+': na declaração conta a de '+dec(l.taxa)+' %',{cor:PDF_COR.secundario});
+  if(escr!=null)F('Taxa escrita no contrato',dec(escr)+'% · não é a da lei de '+r.ano+': na declaração conta a de '+dec(l.taxa)+'%',{cor:PDF_COR.secundario});
   if(pc&&l.isencao)F(pc.campo,pc.valor,AVISO);
   fiscoPdfEstimativa(F,r,l,'líquido');
   if(l.faltas.length){const f=l.faltas.join(', ');F('Falta',f.charAt(0).toUpperCase()+f.slice(1)+'.',{bold:true,cor:PDF_COR.cobaltoTexto})}
@@ -278,7 +278,7 @@ function fiscoPdfMatriz(F,l){
    Devolve: nada — junta os campos. */
 function fiscoPdfEstimativa(F,r,l,rotulo){
   const sem=fiscoExpSemRegras(r),pre=fiscoPrejuizoLinha(l),lt=fiscoExpLiquidoImposto(l);
-  const pct=x=>dec(r2(Number(x)*100))+' %',ok=x=>x!=null&&isFinite(Number(x));
+  const pct=x=>dec(r2(Number(x)*100))+'%',ok=x=>x!=null&&isFinite(Number(x));
   const porque=(Array.isArray(l.beneficios)?l.beneficios:[]).map(b=>!b?'':ok(b.fator)?'no '+b.quadro+' as rendas contam '+pct(b.fator)
     :ok(b.fatorObras24)?'no '+b.quadro+' as obras dos 24 meses contam '+pct(b.fatorObras24):'').filter(Boolean);
   /* só os benefícios mudam o líquido do imposto */
@@ -392,7 +392,7 @@ function fiscoPdfQuadro(pdf,r,q){
   /* o que o 4.3 pede e a caução que não é rendimento (D120) */
   if(d43){
     const n43=(v.quadro43||{}).naturezas||{};
-    fiscoPdfNota(pdf,'No '+q+' vai cada direito real de habitação duradoura (DHD), do DL 1/2020, com o n.º do contrato registado no Portal das Finanças, a escritura e a caução. A prestação mensal (natureza '+(n43.prestacao||'01')+') paga 5 % (CIRS art. 72.º n.º 5).'
+    fiscoPdfNota(pdf,'No '+q+' vai cada direito real de habitação duradoura (DHD), do DL 1/2020, com o n.º do contrato registado no Portal das Finanças, a escritura e a caução. A prestação mensal (natureza '+(n43.prestacao||'01')+') paga 5% (CIRS art. 72.º n.º 5).'
       +' A caução inicial não é rendimento: só a prestação anual do 11.º ano em diante (natureza '+(n43.caucao||'02')+') e a parte que fiques por incumprimento do morador (natureza '+(n43.deducaoCaucao||'03')+', que a app não regista: junta-a à mão).');
   }
   /* de onde vem a identificação matricial (D137) */
@@ -494,7 +494,7 @@ function fiscoPdfQuadro10(pdf,r){
        confirmar, sem as regras desses anos (N031, N125) */
     if(x.regularizacao&&!sem)F('Regularização (art. 72.º n.º 20)',fiscoExpRegularizacaoTexto(r,x.regularizacao),FALTA);
     /* a mesma taxa na duração decorrida (KAN-339): sem diferença nem juros */
-    else if(x.semDiferenca&&!sem)F('Regularização (art. 72.º n.º 20)','a duração que o contrato chegou a ter dá a mesma taxa ('+dec(x.semDiferenca.taxa)+' %): não há diferença a regularizar nem juros compensatórios'
+    else if(x.semDiferenca&&!sem)F('Regularização (art. 72.º n.º 20)','a duração que o contrato chegou a ter dá a mesma taxa ('+dec(x.semDiferenca.taxa)+'%): não há diferença a regularizar nem juros compensatórios'
       +(x.regularizacaoFalta?'. '+x.regularizacaoFalta.texto.charAt(0).toUpperCase()+x.regularizacaoFalta.texto.slice(1):''));
     else if(x.regulariza&&!x.regularizacaoAcima)F('Regularização (art. 72.º n.º 20)','o período em que o contrato acabou passa à taxa da duração efetivamente decorrida, e a diferença acresce ao imposto de '+r.ano+', com juros compensatórios'
       +(x.regularizacaoFalta&&!sem?'. '+x.regularizacaoFalta.texto.charAt(0).toUpperCase()+x.regularizacaoFalta.texto.slice(1):''),FALTA);
@@ -539,7 +539,7 @@ function fiscoPdfQuadro5(pdf,r){
     /* um subarrendamento isento (KAN-461): fora do imposto, e vai ao 6E */
     F('Estimativa da app',e.isencao?'diferença '+E(e.liquido)+' · isenta ('+(e.isencao.curto||e.isencao.nome)+'): sem imposto, e o contrato vai também ao quadro '+(e.isencao.quadro||'6E')
       :sem?'diferença '+E(e.liquido)+' · sem taxa nem imposto: a app não tem as regras de '+r.ano
-      :'diferença '+E(e.liquido)+' · taxa '+dec(e.taxa)+' % · imposto estimado '+E(Math.max(0,Number(e.imposto)||0))+' (não vai ao quadro)',{cor:PDF_COR.secundario});
+      :'diferença '+E(e.liquido)+' · taxa '+dec(e.taxa)+'% · imposto estimado '+E(Math.max(0,Number(e.imposto)||0))+' (não vai ao quadro)',{cor:PDF_COR.secundario});
     if(e.faltas.length){const f=e.faltas.join(', ');F('Falta',f.charAt(0).toUpperCase()+f.slice(1)+'.',FALTA)}
     fiscoPdfCartao(pdf,e.nome+(e.imovel?' · '+e.imovel:'')+(r.variosTitulares?' · titular '+e.titular:''),cs);
   });
@@ -794,7 +794,7 @@ function fiscoPdfDocumento(r,nomeTit,hoje){
     q9.excluidos.forEach(x=>F('Fora do quadro 9 · '+x.imovel,x.porque||'—',{cor:C.secundario}));
     F('Parte que abate (estimativa)',a.abate==null||sem?'—':E(I.abate),{bold:true});
     cartao('');
-    fiscoPdfNota(pdf,'O AIMI não é gasto das rendas: abate ao imposto na proporção do valor patrimonial tributário dos prédios que deram rendas. A app limita o abate ao imposto estimado das rendas; a lei fala da coleta à taxa de 28 % (CIMI art. 135.º-I) — as Finanças fazem a conta. Os valores certos estão na demonstração de liquidação do AIMI.');
+    fiscoPdfNota(pdf,'O AIMI não é gasto das rendas: abate ao imposto na proporção do valor patrimonial tributário dos prédios que deram rendas. A app limita o abate ao imposto estimado das rendas; a lei fala da coleta à taxa de 28% (CIMI art. 135.º-I) — as Finanças fazem a conta. Os valores certos estão na demonstração de liquidação do AIMI.');
   }
 
   fiscoPdfQuadro10(pdf,r);

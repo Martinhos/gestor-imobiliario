@@ -229,7 +229,7 @@ registarAnoIrs({
        4.1 (instruções do Anexo F). */
     {id:'prerau',nome:'Renda antiga: contrato anterior ao Regime do Arrendamento Urbano (RAU) e sujeito ao Novo Regime (NRAU)',curto:'renda antiga',quadro:'6H',codigo:'',semCodigo:true,subTexto:'num imóvel que arrendas e subarrendas as rendas vão ao quadro 5, e o Anexo F só identifica esta isenção nas linhas do quadro 4.1: confirma com as Finanças antes de contar com ela',lei:'EBF art. 46.º-A',
       pede:'nrau3536',celebradoAte:'1990-12-31',datasPelaCelebracao:true,finalidade:['hp','hnp'],
-      texto:'Contrato de habitação celebrado antes do Regime do Arrendamento Urbano (RAU), de 1990, e que ficou sujeito aos artigos 35.º ou 36.º do Novo Regime do Arrendamento Urbano (NRAU) — o inquilino com rendimentos baixos, ou com 65 ou mais anos ou deficiência de 60 % ou mais: as rendas ficam isentas de IRS enquanto o contrato durar.'},
+      texto:'Contrato de habitação celebrado antes do Regime do Arrendamento Urbano (RAU), de 1990, e que ficou sujeito aos artigos 35.º ou 36.º do Novo Regime do Arrendamento Urbano (NRAU) — o inquilino com rendimentos baixos, ou com 65 ou mais anos ou deficiência de 60% ou mais: as rendas ficam isentas de IRS enquanto o contrato durar.'},
     /* EBF art. 74.º-A: imóvel em alojamento local registado e afeto a esse fim
        a 31/12/2022, passado a arrendamento para habitação permanente com o
        contrato celebrado e inscrito no Portal das Finanças até 31/12/2024
@@ -352,17 +352,17 @@ registarAnoIrs({
       tipos:['aru','nrau'],certificado:true,inicioDesde:'2008-01-02',inicioAte:'2023-10-06',concluida:true,donoEm:'2023-10-06',
       nome:'Imóvel reabilitado',curto:'imóvel reabilitado',
       lei:'EBF art. 71.º n.º 7, revogado pela Lei 56/2023; EBF art. 11.º n.º 1; informação vinculativa das Finanças 28153',
-      texto:'Imóvel numa área de reabilitação urbana recuperado, ou arrendado no Novo Regime do Arrendamento Urbano (NRAU) e objeto de ações de reabilitação, com o início e a conclusão certificados pela câmara: as rendas pagam 5 %, se a reabilitação começou entre 2 de janeiro de 2008 e 6 de outubro de 2023 e o imóvel já era teu a 6 de outubro de 2023.',
+      texto:'Imóvel numa área de reabilitação urbana recuperado, ou arrendado no Novo Regime do Arrendamento Urbano (NRAU) e objeto de ações de reabilitação, com o início e a conclusão certificados pela câmara: as rendas pagam 5%, se a reabilitação começou entre 2 de janeiro de 2008 e 6 de outubro de 2023 e o imóvel já era teu a 6 de outubro de 2023.',
       taxaTexto:'Nas rendas de imóveis reabilitados com certificado da câmara, se o imóvel já era teu a 6 de outubro de 2023',
-      aviso:'Os 5 % seguem a posição mais recente das Finanças (informação vinculativa 28153, de setembro de 2026): a lei que os dava foi revogada em 2023, e em 2025 as Finanças chegaram a dizer que só valiam até às rendas de 2024 (informação vinculativa 23119). Confirma antes de entregar.'},
+      aviso:'Os 5% seguem a posição mais recente das Finanças (informação vinculativa 28153, de setembro de 2026): a lei que os dava foi revogada em 2023, e em 2025 as Finanças chegaram a dizer que só valiam até às rendas de 2024 (informação vinculativa 23119). Confirma antes de entregar.'},
     {id:'lojaHistoria',quadro:'6B',campos:['08','09','10','11','12'],marca:'imovel.lojaComHistoria',fatorObras24:1.1,finalidade:['nh'],
       nome:'Loja com História (Lei 42/2017)',curto:'Loja com História',
       lei:'EBF art. 59.º-I n.º 2; Lei 42/2017',
-      texto:'Imóvel reconhecido pelo município como Loja com História e inscrito no inventário nacional: as obras de conservação dos 24 meses antes do arrendamento contam 110 %.'},
+      texto:'Imóvel reconhecido pelo município como Loja com História e inscrito no inventário nacional: as obras de conservação dos 24 meses antes do arrendamento contam 110%.'},
     {id:'egf',quadro:'6C',campos:['13','14','15','16','17'],marca:'contrato.egf',fator:0.5,tipoPredio:'R',contratosAte:'2020-12-31',anos:12,vigenteAte:'2026-12-31',
       nome:'Prédio rústico arrendado a uma entidade ou unidade de gestão florestal (EGF ou UGF)',curto:'arrendado a uma entidade de gestão florestal',
       lei:'EBF art. 59.º-G n.os 11, 14 e 15; Lei 45-A/2024, art. 333.º; Lei 73-A/2025, art. 260.º n.º 3',
-      texto:'Prédio rústico florestal arrendado até 31 de dezembro de 2020 a uma entidade ou unidade de gestão florestal reconhecida: as rendas contam 50 %, durante 12 anos a contar do ano do contrato.'}],
+      texto:'Prédio rústico florestal arrendado até 31 de dezembro de 2020 a uma entidade ou unidade de gestão florestal reconhecida: as rendas contam 50%, durante 12 anos a contar do ano do contrato.'}],
   /* Quadro 10 (instruções do Anexo F): todos os contratos de habitação
      permanente com redução do art. 72.º que cessaram no ano, seja qual for o
      motivo, e os que saíram do PAA, PMA ou PMAE. Os textos das duas tabelas
@@ -454,7 +454,7 @@ registarAnoIrs({
     {titulo:'Rendas de anos anteriores (quadro 8)',
       texto:'Uma renda de outro ano recebida em {ano} já está no valor da linha. No quadro 8 dizes que parte é de que ano: no 8A se englobares (o valor reparte-se pelos anos a que respeita), ou no 8B se entregares declarações de substituição desses anos, até cinco para trás.'},
     {titulo:'Englobar ou não (quadro 6G)',
-      texto:'Sem englobamento, as rendas pagam a taxa especial: 25 % na habitação, 28 % no resto, menos nos contratos longos, 5 % nos imóveis reabilitados do quadro 6A e na prestação de um direito real de habitação duradoura (quadro 4.3). Com englobamento somam-se aos teus outros rendimentos e pagam a taxa dos escalões — compensa quando o teu escalão fica abaixo da taxa especial. A opção vale para todas as rendas: simula as duas no Portal das Finanças antes de entregar.'},
+      texto:'Sem englobamento, as rendas pagam a taxa especial: 25% na habitação, 28% no resto, menos nos contratos longos, 5% nos imóveis reabilitados do quadro 6A e na prestação de um direito real de habitação duradoura (quadro 4.3). Com englobamento somam-se aos teus outros rendimentos e pagam a taxa dos escalões — compensa quando o teu escalão fica abaixo da taxa especial. A opção vale para todas as rendas: simula as duas no Portal das Finanças antes de entregar.'},
     {titulo:'Adicional ao IMI (AIMI) e contratos que acabaram (quadros 9 e 10)',
       texto:'Se pagaste o Adicional ao IMI, o quadro 9 abate-o ao imposto na parte dos prédios arrendados (não é um gasto do 4.1). Cada contrato com redução de taxa, ou isento num programa de arrendamento acessível, que acabou no ano vai ao quadro 10, seja qual for o motivo: o regime, o n.º, o ano de início do benefício, a data e o motivo (nos contratos com redução, a data e o motivo também se comunicam no Portal das Finanças até 15 de fevereiro do ano seguinte). Se acabou antes do prazo por motivo do senhorio, a redução perde-se desde o início do contrato ou da renovação, e a diferença de imposto de cada ano paga-se nesta declaração, com juros compensatórios.'},
     {titulo:'Simular e entregar',

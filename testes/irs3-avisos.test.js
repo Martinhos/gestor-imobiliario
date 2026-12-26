@@ -306,7 +306,7 @@ describe('as rendas (N080, N013, N054, N055)', () => {
     const a = avisos(/no limite das rendas moderadas/);
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'aviso');
-    assert.match(a[0].texto, /^Contrato C1: no limite das rendas moderadas \(2 300 € por mês\), a app mede o que entrou — 2 000 € por mês \(24 000 € em 12 meses em vigor\) — e a renda do contrato é 2 500 €: o que entrou cabe no limite e a renda do contrato não\. A app dá a taxa de 10 %/);
+    assert.match(a[0].texto, /^Contrato C1: no limite das rendas moderadas \(2 300 € por mês\), a app mede o que entrou — 2 000 € por mês \(24 000 € em 12 meses em vigor\) — e a renda do contrato é 2 500 €: o que entrou cabe no limite e a renda do contrato não\. A app dá a taxa de 10%/);
     assert.match(a[0].texto, /DL 97\/2026, art\. 3\.º n\.º 3/);
   });
 
@@ -439,11 +439,11 @@ describe('os gastos (N047, N048, N111, N115, N012, N024)', () => {
     const quemNaoPagou = avisosMao(d(0, 500), /^Pintura/);
     assert.equal(quemNaoPagou.length, 1);
     assert.equal(quemNaoPagou[0].nivel, 'aviso');
-    assert.match(quemNaoPagou[0].texto, /^Pintura, 1 000 € \(T2 Arroios\): a divisão diz que não pagaste nada, e a tua quota no imóvel é 50 %\. Aqui conta pela quota de cada dono — 500 € nos teus gastos —/);
+    assert.match(quemNaoPagou[0].texto, /^Pintura, 1 000 € \(T2 Arroios\): a divisão diz que não pagaste nada, e a tua quota no imóvel é 50%\. Aqui conta pela quota de cada dono — 500 € nos teus gastos —/);
     assert.match(quemNaoPagou[0].texto, /se não acertaram contas entre vocês, a parte que não pagaste não é gasto teu: corrige-a à mão/i);
     const quemPagou = avisosMao(d(1, 500), /^Pintura/);
     assert.equal(quemPagou[0].nivel, 'info');
-    assert.match(quemPagou[0].texto, /a divisão diz que pagaste 100 %/);
+    assert.match(quemPagou[0].texto, /a divisão diz que pagaste 100%/);
     assert.match(quemPagou[0].texto, /não aceitam deduzir acima da quota/);
     // o sinónimo do resumo
     assert.equal(avisosMao(resumoMao({ divisaoPropria: d(0, 500).divisoesProprias }), /^Pintura/).length, 1);
@@ -454,7 +454,7 @@ describe('os gastos (N047, N048, N111, N115, N012, N024)', () => {
     const a = avisosMao(r, /por quartos/);
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'info');
-    assert.match(a[0].texto, /^Imóvel T3 Graça \(por quartos\): os gastos da casa contam só na parte arrendada, 33,33 % — sem a parte de cada quarto, cada um conta por igual \(3 quartos\): 656,67 € dos 1 970 € de gastos do ano\. /);
+    assert.match(a[0].texto, /^Imóvel T3 Graça \(por quartos\): os gastos da casa contam só na parte arrendada, 33,33% — sem a parte de cada quarto, cada um conta por igual \(3 quartos\): 656,67 € dos 1 970 € de gastos do ano\. /);
     // KAN-234: o n.º 4 é o da parte com utilização independente; um quarto segue o n.º 1, com a área como critério prudente
     assert.match(a[0].texto, /A lei não diz como se reparte uma casa por quartos; a área de cada quarto, com a sua parte das zonas comuns, é um critério prudente \(CIRS art\. 41\.º n\.º 1\): indica na ficha do imóvel a parte da casa de cada quarto, com a sua parte das zonas comuns$/);
     assert.doesNotMatch(a[0].texto, /n\.º 4/);
@@ -463,7 +463,7 @@ describe('os gastos (N047, N048, N111, N115, N012, N024)', () => {
     // com as partes dos quartos todas indicadas (KAN-152-1: uma parte por quarto)
     r.parteArrendada[0].origem = 'partes'; r.parteArrendada[0].parte = 0.4; r.parteArrendada[0].semParte = [];
     const b = avisosMao(r, /por quartos/);
-    assert.match(b[0].texto, /40 %, pelas partes que indicaste para cada quarto/);
+    assert.match(b[0].texto, /40%, pelas partes que indicaste para cada quarto/);
     assert.equal(b[0].abrirTexto, 'Corrigir as partes');
   });
 });
@@ -476,7 +476,7 @@ describe('o 6A, a regularização e os anos sem regras (N091, N125)', () => {
     const a = avisos(/a reabilitação do imóvel ficou concluída/);
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'aviso');
-    assert.match(a[0].texto, /^Contrato C1: a reabilitação do imóvel ficou concluída a 15\/07\/2026\. Os 5 % do quadro 6A só valem nas rendas a partir de 01\/08\/2026: as de antes vêm de um imóvel ainda por recuperar e não os têm — a app já as conta sem eles\./);
+    assert.match(a[0].texto, /^Contrato C1: a reabilitação do imóvel ficou concluída a 15\/07\/2026\. Os 5% do quadro 6A só valem nas rendas a partir de 01\/08\/2026: as de antes vêm de um imóvel ainda por recuperar e não os têm — a app já as conta sem eles\./);
     assert.match(a[0].texto, /confirma com as Finanças como declarar as rendas de antes da conclusão/);
     // no ano seguinte, nada
     rendas(1000, M12, 2027);
@@ -524,7 +524,7 @@ describe('os pedidos das outras folhas (N150, N042, N011, N045)', () => {
     const a = avisosMao(resumoMao({ linhas: [linhaMao({ isencao: paa, taxa: 0 })] }), /isento de IRS/);
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'info');
-    assert.equal(a[0].texto, 'Contrato C1: isento de IRS pelo Programa de Apoio ao Arrendamento (PAA), no quadro 6D: as rendas de 2026 (12 000 €) ficam com 0 % de imposto. '
+    assert.equal(a[0].texto, 'Contrato C1: isento de IRS pelo Programa de Apoio ao Arrendamento (PAA), no quadro 6D: as rendas de 2026 (12 000 €) ficam com 0% de imposto. '
       + 'Confirma no contrato que está mesmo nesse programa — escolhida por engano, a isenção deixa as rendas sem imposto nenhum');
     assert.equal(a[0].abrir, "ctView('C1')");
     // a renda antiga (6H) não é de programa

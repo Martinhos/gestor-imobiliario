@@ -256,8 +256,8 @@ describe('D86: a estimativa e os Açores', () => {
   /* N120: as taxas do continente, e os Açores também à vista no cartão */
   test('a explicação do imposto diz as taxas do continente e os Açores, sem a Madeira', () => {
     const k = kpiDe(app.fiscoKpis(resumoFeito({})), 'Imposto estimado'), e = k.expl;
-    assert.match(e, /com as taxas do continente: a quem reside nos Açores as Finanças aplicam-nas 30 % mais baixas, pela residência/);
-    assert.ok(k.pes.includes('taxas do continente; nos Açores as Finanças aplicam menos 30 %'));
+    assert.match(e, /com as taxas do continente: a quem reside nos Açores as Finanças aplicam-nas 30% mais baixas, pela residência/);
+    assert.ok(k.pes.includes('taxas do continente; nos Açores as Finanças aplicam menos 30%'));
     assert.doesNotMatch(e, /Madeira/);
   });
 });
@@ -284,7 +284,7 @@ describe('D96: o Anexo F é de quem é dono', () => {
 });
 
 /* a linha das taxas do continente, à vista no imposto (N120) */
-const AC = 'taxas do continente; nos Açores as Finanças aplicam menos 30 %';
+const AC = 'taxas do continente; nos Açores as Finanças aplicam menos 30%';
 
 describe('D99: o imposto depois do AIMI', () => {
   const aimi = (abate) => ({ total: 1000, n: 1, predios: [], vptArrendados: 0, vptTotal: 0, semVpt: abate == null ? ['T2 Arroios'] : [], parte: abate, abate });
@@ -295,7 +295,7 @@ describe('D99: o imposto depois do AIMI', () => {
     assert.equal(k.valor, app.euro(3000), 'o número principal fica');
     assert.deepEqual(k.pes, ['depois do adicional ao IMI (AIMI): ~' + app.euro(2200) + ' (estimativa)', 'já retido ' + app.euro(500) + ' · falta pagar ' + app.euro(1700), AC]);
     assert.match(k.expl, /O adicional ao IMI \(AIMI\) pago abate ao imposto \(quadro 9\)/);
-    assert.match(k.expl, /É a leitura da app; a lei fala da coleta à taxa de 28 %, e a conta certa é a das Finanças\./);
+    assert.match(k.expl, /É a leitura da app; a lei fala da coleta à taxa de 28%, e a conta certa é a das Finanças\./);
     assert.match(k.expl, /O que falta pagar já conta com este abate\./);
   });
 

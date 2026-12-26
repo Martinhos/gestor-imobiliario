@@ -227,13 +227,13 @@ describe('o 4.2B (D36, D37)', () => {
     longo({ start: '2024-06-01', end: '2044-05-31' }, { celebracao: '2024-05-20', rendaAnterior: 1000 });
     rendas('L1', 900);
     const l = linhaDe(app.resumoFiscal(ANO), 'L1');
-    assert.equal(l.bonus, false, 'a estimativa fica nos 5 % (leitura prudente)');
+    assert.equal(l.bonus, false, 'a estimativa fica nos 5% (leitura prudente)');
     const c = csv().quadros[0];
     assert.equal(c.reducao_4_2b, 'sim');
     assert.equal(c.taxa_desceu_4_2b, 'nao');
     assert.equal(c.renda_4_2b, '900,00');
     assert.equal(c.renda_anterior_4_2b, '1000,00');
-    assert.match(app.fiscoTexto(), /\n {4}4\.2B[^\n]*: a estimativa não desce a taxa abaixo de 5 % \(leitura prudente\); as Finanças podem aplicar os 5 pontos · renda deste contrato /);
+    assert.match(app.fiscoTexto(), /\n {4}4\.2B[^\n]*: a estimativa não desce a taxa abaixo de 5% \(leitura prudente\); as Finanças podem aplicar os 5 pontos · renda deste contrato /);
     const b = cartao(await pdf(), 'Benfica longo');
     assert.equal(campoDe(b, '4.2B · renda anterior'), euro(1000) + ' por mês');
     assert.match(campoDe(b, '4.2B · taxa'), /as Finanças podem aplicar os 5 pontos/);
@@ -268,9 +268,9 @@ describe('a taxa de cada período (D41, D15), a natureza assumida (D16) e a taxa
         { de: '2025-01-01', ate: '2025-06-30', taxa: 23, motivo: 'duracao', reducao: true, semRenovacao: false, rendas: 5400, imposto: 1242 },
         { de: '2025-07-01', ate: '2025-12-31', taxa: 13, motivo: 'duracao', reducao: true, semRenovacao: false, rendas: 5400, imposto: 702 }];
     });
-    assert.match(app.fiscoTexto(), / · taxa 23 % até 30\/06\/2025, 13 % depois\n/);
-    assert.equal(csv().quadros[0].taxas_por_periodo, '23 % até 30/06/2025, 13 % depois');
-    assert.equal(campoDe(cartao(await pdf(), 'Benfica longo'), 'Taxa'), '23 % até 30/06/2025, 13 % depois');
+    assert.match(app.fiscoTexto(), / · taxa 23% até 30\/06\/2025, 13% depois\n/);
+    assert.equal(csv().quadros[0].taxas_por_periodo, '23% até 30/06/2025, 13% depois');
+    assert.equal(campoDe(cartao(await pdf(), 'Benfica longo'), 'Taxa'), '23% até 30/06/2025, 13% depois');
   });
 
   test('D41: troços seguidos com a mesma taxa juntam-se, e um troço sem rendas não conta', () => {
@@ -284,7 +284,7 @@ describe('a taxa de cada período (D41, D15), a natureza assumida (D16) e a taxa
       linhaDe(r, 'L1').taxa = 10;
     });
     assert.equal(csv().quadros[0].taxas_por_periodo, '', 'uma taxa só');
-    assert.match(app.fiscoTexto(), / · taxa 10 %\n/);
+    assert.match(app.fiscoTexto(), / · taxa 10%\n/);
   });
 
   test('D15: as rendas depois do termo sem renovação registada vão à taxa base, e diz-se', async () => {
@@ -295,14 +295,14 @@ describe('a taxa de cada período (D41, D15), a natureza assumida (D16) e a taxa
         { de: '2025-01-01', ate: '2025-02-28', taxa: 15, motivo: 'duracao', reducao: true, semRenovacao: false, rendas: 1800, imposto: 270 },
         { de: '2025-03-01', ate: '2025-12-31', taxa: 25, motivo: 'semRenovacao', reducao: false, semRenovacao: true, rendas: 9000, imposto: 2250 }];
     });
-    const t = '15 % até 28/02/2025, 25 % depois do termo, sem renovação registada';
+    const t = '15% até 28/02/2025, 25% depois do termo, sem renovação registada';
     assert.ok(app.fiscoTexto().includes(' · taxa ' + t), 'no texto');
     assert.equal(csv().quadros[0].taxas_por_periodo, t);
     const p = await pdf();
     assert.equal(campoDe(cartao(p, 'Benfica longo'), 'Taxa'), t);
     ajustar((r) => { linhaDe(r, 'L1').segmentos[0].rendas = 0; });
     const p2 = await pdf();
-    assert.equal(campoDe(cartao(p2, 'Benfica longo'), 'Taxa'), '25 % depois do termo, sem renovação registada', 'só depois do termo, sem repetir o porquê');
+    assert.equal(campoDe(cartao(p2, 'Benfica longo'), 'Taxa'), '25% depois do termo, sem renovação registada', 'só depois do termo, sem repetir o porquê');
   });
 
   test('D16: sem finalidade, a natureza 07 vai como assumida', async () => {
@@ -322,12 +322,12 @@ describe('a taxa de cada período (D41, D15), a natureza assumida (D16) e a taxa
       fisco: { estado: 'declarado', numero: '111', finalidade: 'hp' } }));
     rendas('C1', 1000);
     const b = cartao(await pdf(), 'Arroios');
-    assert.equal(campoDe(b, 'Taxa'), '25 % · taxa base');
-    assert.equal(campoDe(b, 'Taxa escrita no contrato'), '28 % · não é a da lei de 2025: na declaração conta a de 25 %');
+    assert.equal(campoDe(b, 'Taxa'), '25% · taxa base');
+    assert.equal(campoDe(b, 'Taxa escrita no contrato'), '28% · não é a da lei de 2025: na declaração conta a de 25%');
     const c = csv().quadros[0];
     assert.equal(c.taxa_pct, '25');
     assert.equal(c.taxa_escrita_pct, '28');
-    assert.match(app.fiscoTexto(), / · taxa 25 % \(escreveste 28 % no contrato; conta a da lei de 2025\)/);
+    assert.match(app.fiscoTexto(), / · taxa 25% \(escreveste 28% no contrato; conta a da lei de 2025\)/);
   });
 });
 
@@ -379,9 +379,9 @@ describe('o modelo provisório (D49), os anos sem regras (D50) e o 4.2C (D78)', 
       fisco: { estado: 'declarado', numero: '555', finalidade: 'hp' } }));
     rendas('M1', 900, 2026, [1, 2, 3]);
     assert.equal(linhaDe(app.resumoFiscal(2026), 'M1').motivoTaxa, 'moderada');
-    assert.equal(campoDe(cartao(await pdf(), 'Moderada'), 'Taxa de 10 % (EBF art. 45.º-C)'), 'campo do modelo novo por conhecer');
-    assert.equal(csv().quadros[0].taxa_campo_por_conhecer, 'Taxa de 10 % (EBF art. 45.º-C): campo do modelo novo por conhecer');
-    assert.match(app.fiscoTexto(), / · taxa 10 % · Taxa de 10 % \(EBF art\. 45\.º-C\): campo do modelo novo por conhecer/);
+    assert.equal(campoDe(cartao(await pdf(), 'Moderada'), 'Taxa de 10% (EBF art. 45.º-C)'), 'campo do modelo novo por conhecer');
+    assert.equal(csv().quadros[0].taxa_campo_por_conhecer, 'Taxa de 10% (EBF art. 45.º-C): campo do modelo novo por conhecer');
+    assert.match(app.fiscoTexto(), / · taxa 10% · Taxa de 10% \(EBF art\. 45\.º-C\): campo do modelo novo por conhecer/);
     app.fiscoAno = String(ANO);
     rendas('M1', 900, ANO, [1, 2, 3]);
     assert.equal(csv().quadros[0].taxa_campo_por_conhecer, '', 'no modelo oficial já se sabe');
@@ -416,7 +416,7 @@ describe('o modelo provisório (D49), os anos sem regras (D50) e o 4.2C (D78)', 
     const t = app.fiscoTexto();
     assert.match(t, /imposto estimado por conhecer \(a app não tem as regras de 2023\)/);
     assert.match(t, / · taxa por conhecer \(a app não tem as regras de 2023\)/);
-    assert.doesNotMatch(t, /taxa 25 %/);
+    assert.doesNotMatch(t, /taxa 25%/);
     const p = await pdf();
     assert.match(campoDe(cartao(p, 'Arroios'), 'Estimativa da app'), /sem taxa nem imposto: a app não tem as regras de 2023$/);
     assert.equal(campoDe(cartao(p, 'Arroios'), 'Taxa'), 'por conhecer (a app não tem as regras de 2023)');
@@ -439,7 +439,7 @@ describe('o modelo provisório (D49), os anos sem regras (D50) e o 4.2C (D78)', 
     rendas('L1', 900, 2026, [1, 2, 3]);
     assert.equal(linhaDe(app.resumoFiscal(2026), 'L1').quadro, '4.2');
     let nota = (await pdf()).ditos.find((s) => s.startsWith('O 4.2C pergunta'));
-    assert.match(nota, /passa 150 % dos limites de renda \(até 31\/08\/2026, [^;]*Portaria 176\/2019[^;]*; de 01\/09\/2026 a 13\/10\/2026, [^;]*; desde 14\/10\/2026, [^)]*Portaria 454\/2026\/1, de 13 de outubro\)/);
+    assert.match(nota, /passa 150% dos limites de renda \(até 31\/08\/2026, [^;]*Portaria 176\/2019[^;]*; de 01\/09\/2026 a 13\/10\/2026, [^;]*; desde 14\/10\/2026, [^)]*Portaria 454\/2026\/1, de 13 de outubro\)/);
     app.fiscoAno = String(ANO);
     rendas('L1', 900, ANO, [1, 2]);
     nota = (await pdf()).ditos.find((s) => s.startsWith('O 4.2C pergunta'));

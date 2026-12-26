@@ -300,7 +300,7 @@ function resumoFeito(totais, extra) {
 }
 
 /* a linha das taxas do continente, à vista no imposto (N120) */
-const AC = 'taxas do continente; nos Açores as Finanças aplicam menos 30 %';
+const AC = 'taxas do continente; nos Açores as Finanças aplicam menos 30%';
 
 describe('D73: o KPI do imposto com os prejuízos de anos anteriores', () => {
   beforeEach(() => { limpar(app); app.db.owners.push(app.normPerson({ id: 'ana', name: 'Ana' })); });

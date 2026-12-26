@@ -198,7 +198,7 @@ function vDefaults(){
     {id:'def_inflation',chave:'inflation',titulo:'Inflação das despesas',sub:'Faz crescer as despesas previstas',valor:dec(s.inflation),modo:'decimal',unidade:'%'},
     {id:'def_years',chave:'years',titulo:'Horizonte das projeções',sub:'Entre 1 e 30 anos',valor:s.years,modo:'numeric',unidade:'anos'}];
   const resto=(servicoLigado('reports')?[{id:'def_capTarget',chave:'capTarget',titulo:'Rentabilidade que queres ter',sub:'Na Avaliação, o resultado anual de cada imóvel, sem o crédito, a dividir por esta percentagem dá o valor por rendimento',valor:dec(s.capTarget),modo:'decimal',unidade:'%'}]:[])
-    .concat([{id:'def_stamp',chave:'stampPct',titulo:'Imposto do selo sobre juros',sub:'Em cada prestação, salvo nas hipotecas com o selo desligado. Em Portugal é 4 %',valor:dec(s.stampPct??4),modo:'decimal',unidade:'%'}]);
+    .concat([{id:'def_stamp',chave:'stampPct',titulo:'Imposto do selo sobre juros',sub:'Em cada prestação, salvo nas hipotecas com o selo desligado. Em Portugal é 4%',valor:dec(s.stampPct??4),modo:'decimal',unidade:'%'}]);
   return `<p class="def-intro">Usados quando um contrato ou uma hipoteca não diz outra coisa. Gravam ao sair do campo.</p>
   <section class="card def-lista" aria-label="Projeções">${proj.map(linhaDeValor).join('')}</section>
   <section class="card def-lista" aria-label="Avaliação e crédito">${resto.map(linhaDeValor).join('')}</section>

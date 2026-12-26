@@ -58,7 +58,7 @@ function fiscoTaxaPorPeriodos(l){
   if(!l||l.isencao)return '';
   const ss=(Array.isArray(l.segmentos)?l.segmentos:[]).filter(s=>s&&(s.rendas==null||Number(s.rendas)>0));
   if(!ss.length)return '';
-  const tx=s=>dec(s.taxa)+' %'+(s.regulariza&&s.taxaAntes!=null?' (era '+dec(s.taxaAntes)+' %, n.º 20)':'');
+  const tx=s=>dec(s.taxa)+'%'+(s.regulariza&&s.taxaAntes!=null?' (era '+dec(s.taxaAntes)+'%, n.º 20)':'');
   if(ss.every(s=>!s.regulariza&&Number(s.taxa)===Number(ss[0].taxa)))return '';
   const ult=ss[ss.length-1],fim=ult.semRenovacao?' depois do termo, sem renovação registada':' depois';
   if(ss.length===1)return tx(ult);
@@ -111,8 +111,8 @@ function fiscoTaxaTexto(r,l,cartao){
     reabilitacao:'imóvel reabilitado',dhd:'habitação duradoura (DHD)'};
   const pp=fiscoTaxaPorPeriodos(l);
   if(pp)return (cartao?'taxa ':'')+pp;
-  if(cartao)return 'taxa '+dec(l.taxa)+' %'+(l.taxaEscrita===true?'':' · '+(MOTIVO[l.motivoTaxa]||''));
-  return (dec(l.taxa)+' % '+(l.taxaEscrita===true?'escrita no contrato':MOTIVO[l.motivoTaxa]||'')).trim();
+  if(cartao)return 'taxa '+dec(l.taxa)+'%'+(l.taxaEscrita===true?'':' · '+(MOTIVO[l.motivoTaxa]||''));
+  return (dec(l.taxa)+'% '+(l.taxaEscrita===true?'escrita no contrato':MOTIVO[l.motivoTaxa]||'')).trim();
 }
 /* A comunicação da duração no 4.2A (Portaria 110/2019): faz-se uma vez por
    período — o contrato e cada renovação —, até 15 de fevereiro do ano
@@ -178,7 +178,7 @@ function fiscoModeradaPorConhecer(r,l){
    (opcional) — o resumo (resumoFiscal).
    Devolve: o texto («150 % dos limites … da Portaria 176/2019 …»), sem HTML. */
 function fiscoLimitesDoN23(L23,ls,r){
-  const pct=(Number(L23&&L23.percentagem)||150)+' % ',ps=Array.isArray(L23&&L23.portaria)?L23.portaria:[];
+  const pct=(Number(L23&&L23.percentagem)||150)+'% ',ps=Array.isArray(L23&&L23.portaria)?L23.portaria:[];
   const de=t=>/^[oa]s? /.test(t)?'d'+t:'de '+t;
   if(r){
     const ano=fiscoExpLimites23(r),nota=String((L23&&L23.nota)||'').trim();
@@ -390,7 +390,7 @@ function fiscoFaltasDaLinha(l){
    Devolve: o texto. */
 function fiscoPctQuota(q){
   const v=Math.round((Number(q)||0)*10000)/100;
-  return String(v).replace('.',',')+' %';
+  return String(v).replace('.',',')+'%';
 }
 /* O dia das quotas de um ano: o último dia do ano, ou hoje num ano que ainda
    corre — o estado que a pessoa vê na ficha do imóvel.
@@ -442,7 +442,7 @@ function fiscoQuotaNotas(r,l){
     const sh=e.ownerShares||{},tem=o=>sh[o]!==undefined&&sh[o]!==null&&sh[o]!==''&&isFinite(Number(sh[o]))&&Number(sh[o])>=0;
     if(ids.length>1&&ids.every(tem)){
       const soma=Math.round(sum(ids.map(o=>Number(sh[o])))*100)/100;
-      if(Math.abs(soma-100)>0.005)out.push('As quotas escritas na ficha do imóvel somam '+String(soma).replace('.',',')+' %: a app reparte-as na proporção, e a tua quota-parte fica '+fiscoPctQuota(l.quota)+'. Se a parte das rendas que cabe a cada um é outra, corrige-as na ficha'+(soma<100?'; se o resto é de quem não está na app, junta-o lá, nos comproprietários sem conta.':'.'));
+      if(Math.abs(soma-100)>0.005)out.push('As quotas escritas na ficha do imóvel somam '+String(soma).replace('.',',')+'%: a app reparte-as na proporção, e a tua quota-parte fica '+fiscoPctQuota(l.quota)+'. Se a parte das rendas que cabe a cada um é outra, corrige-as na ficha'+(soma<100?'; se o resto é de quem não está na app, junta-o lá, nos comproprietários sem conta.':'.'));
     }
   }
   const qs=Array.isArray(l.quotas)?l.quotas.filter(x=>x&&x.desde):[];
@@ -491,8 +491,8 @@ function fiscoReducoesHtml(r,ls){
   if(bon.length){
     const parado=bon.filter(l=>!l.bonus);
     h+=`<div class="flabel u-mt-12px">Quadro 4.2B · renda abaixo da do contrato anterior</div>
-    <div class="hint">${esc(listaE(bon.map(l=>l.nome+(l.campo?' (campo '+l.campo+')':''))))}: o n.º 24 do art. 72.º do CIRS desce a taxa mais ${pontos} pontos num contrato novo com a renda pelo menos ${menos} % abaixo da do contrato anterior no mesmo imóvel. No 4.2B escreves o campo do 4.2 e a renda deste contrato, e o n.º e a renda do anterior — estão no cartão de cada um. A app compara a renda de hoje com a do anterior.`
-      +(parado.length&&!fiscoSemRegras(r)?` Em ${esc(listaE([...new Set(parado.map(l=>l.nome+' ('+dec(l.taxa)+' %)'))]))} a taxa estimada não desce mais, mas as Finanças podem aplicar os ${pontos} pontos: confirma o imposto na liquidação.`:'')+`</div>`;
+    <div class="hint">${esc(listaE(bon.map(l=>l.nome+(l.campo?' (campo '+l.campo+')':''))))}: o n.º 24 do art. 72.º do CIRS desce a taxa mais ${pontos} pontos num contrato novo com a renda pelo menos ${menos}% abaixo da do contrato anterior no mesmo imóvel. No 4.2B escreves o campo do 4.2 e a renda deste contrato, e o n.º e a renda do anterior — estão no cartão de cada um. A app compara a renda de hoje com a do anterior.`
+      +(parado.length&&!fiscoSemRegras(r)?` Em ${esc(listaE([...new Set(parado.map(l=>l.nome+' ('+dec(l.taxa)+'%)'))]))} a taxa estimada não desce mais, mas as Finanças podem aplicar os ${pontos} pontos: confirma o imposto na liquidação.`:'')+`</div>`;
   }
   if(n23.length){
     const porConfirmar=n23.filter(l=>l.acimaDoLimite!==false);
@@ -546,7 +546,7 @@ function fiscoQuadroResumoHtml(r,ls,q,red){
     /* os quadros do 6 que apontam para esta linha (D117, D119, D121) */
     const seis=bs.length?'com o '+listaE([...new Set(bs.map(b=>b.quadro))]):'';
     const sub=[l.campo?'campo '+l.campo:'',fiscoPapelTexto(l),l.imovel,l.artigo?'art. '+l.artigo:'',l.fracao?'fr. '+l.fracao:'',l.atNumero?'n.º '+l.atNumero:'',taxa,seis,
-      escrita!=null?'escreveste '+dec(escrita)+' % no contrato':'',r.variosTitulares?'titular '+l.titular:'',
+      escrita!=null?'escreveste '+dec(escrita)+'% no contrato':'',r.variosTitulares?'titular '+l.titular:'',
       fiscoReducaoCaida(r,l)?'a redução caiu (n.º 20): confirma o quadro':''].filter(Boolean).map(esc).join(' · ');
     const fs=fiscoFaltasDaLinha(l);
     const falta=fs.length?`<span class="fis-qr-falta"><span class="badge red">${esc(cap(fs[0]).replace(/ nas Finanças$/,''))}</span>${fs.length>1?` <span class="small">+${fs.length-1}</span>`:''}</span>`:'';
@@ -647,7 +647,7 @@ function fiscoQuadroCard(r,q){
      quando uma linha do quadro tem o código de uma união extinta (N066) */
   const caderneta=Number(r.ano)>=2025&&ls.some(l=>l.freguesiaUniao&&l.freguesiaUniao.codigo)?' O código da freguesia, o tipo e o artigo copiam-se da caderneta predial atual ou da nota de cobrança do IMI mais recente: em outubro de 2025 foram repostas cerca de 300 freguesias que estavam em uniões (Lei 25-A/2025), e o código e o artigo de um prédio que era de uma união podem ter mudado.':'';
   /* com o 6B ou o 6C, o imposto conta outro líquido que o do quadro */
-  const seis=ls.some(l=>fiscoLiquidoDoImpostoOutro(l)!=null)?' Nas linhas com o 6C as rendas contam 50 % no imposto, e nas com o 6B as obras dos 24 meses contam 110 %: o quadro leva os valores por inteiro, e são as Finanças que aplicam o fator pelo campo do quadro 6.':'';
+  const seis=ls.some(l=>fiscoLiquidoDoImpostoOutro(l)!=null)?' Nas linhas com o 6C as rendas contam 50% no imposto, e nas com o 6B as obras dos 24 meses contam 110%: o quadro leva os valores por inteiro, e são as Finanças que aplicam o fator pelo campo do quadro 6.':'';
   /* cada frase da dica só com o seu caso (N066, D8): o que as rendas levam
      (a caução, os reembolsos, as devoluções), o grupo dos gastos do impresso
      só com gastos, e a repartição pelas rendas só num imóvel com gastos e
@@ -666,7 +666,7 @@ function fiscoQuadroCard(r,q){
   const reparte=ls.some(l=>temG(l)&&outroCt(l))?' Os gastos de um imóvel com mais do que um contrato no ano repartem-se pelas linhas na proporção das rendas de cada uma — é uma estimativa; o rateio pelo valor patrimonial tributário (VPT) ou pela área, quando o imóvel se arrenda por partes, fica para quem preenche.':'';
   const grupoG=N.apos.titulo!=='Gastos'&&ls.some(temG)?` Os gastos vão na tabela de baixo do impresso, pelo mesmo campo, no grupo «${esc(N.apos.titulo)}»${obras?`, e as obras dos 24 meses no grupo «${esc(N.obras.titulo)}»`:''}.`:'';
   const hint=dhd
-    ?`No quadro ${esc(q)} vão as prestações de um direito real de habitação duradoura (DHD), do Decreto-Lei 1/2020: a prestação mensal com a natureza ${esc(N43.nat('prestacao','01'))}, a 5 % (CIRS art. 72.º n.º 5), e a prestação anual da caução, do 11.º ano em diante, com a natureza ${esc(N43.nat('caucao','02'))}, à taxa base. A caução que recebes na escritura não é rendimento, e devolvê-la não é gasto. A dedução à caução por incumprimento do morador (natureza ${esc(N43.nat('deducaoCaucao','03'))}) a app não a calcula: se ficaste com parte da caução, essa parte vai numa linha à parte. Cessado por acordo das partes (motivo 01), os 5 % caem desde o início e a diferença dos anos anteriores regulariza-se nesta declaração (CIRS art. 72.º n.º 20). Os gastos vão em três colunas: ${esc(listaE(N43.gastos.map(g=>g[1].toLowerCase())))}.${caderneta}${confirmar}`
+    ?`No quadro ${esc(q)} vão as prestações de um direito real de habitação duradoura (DHD), do Decreto-Lei 1/2020: a prestação mensal com a natureza ${esc(N43.nat('prestacao','01'))}, a 5% (CIRS art. 72.º n.º 5), e a prestação anual da caução, do 11.º ano em diante, com a natureza ${esc(N43.nat('caucao','02'))}, à taxa base. A caução que recebes na escritura não é rendimento, e devolvê-la não é gasto. A dedução à caução por incumprimento do morador (natureza ${esc(N43.nat('deducaoCaucao','03'))}) a app não a calcula: se ficaste com parte da caução, essa parte vai numa linha à parte. Cessado por acordo das partes (motivo 01), os 5% caem desde o início e a diferença dos anos anteriores regulariza-se nesta declaração (CIRS art. 72.º n.º 20). Os gastos vão em três colunas: ${esc(listaE(N43.gastos.map(g=>g[1].toLowerCase())))}.${caderneta}${confirmar}`
     :`${rendasHint}${outras}${grupoG}${reparte}${seis}${caderneta}${confirmar}`;
   const titulo='Quadro '+esc(q)+' · '+(dhd?'direito real de habitação duradoura':(red?'com':'sem')+' redução pela duração');
   /* o total em cartão só com mais de uma linha: com uma, repetia os campos
@@ -767,7 +767,7 @@ function fiscoCamposDe(r,l){
      campo onde se assinala ainda não se conhece (D49) */
   if(fiscoModeradaPorConhecer(r,l)){
     const RM=(r.versao.taxas||{}).rendaModerada||{};
-    add('','Taxa de '+dec(Number(RM.taxa)||10)+' % (EBF 45.º-C)','campo do modelo novo por conhecer',{aviso:true});
+    add('','Taxa de '+dec(Number(RM.taxa)||10)+'% (EBF 45.º-C)','campo do modelo novo por conhecer',{aviso:true});
   }
   add('','Retenções na fonte',eur(l.retencoes));
   fiscoCamposInquilinos(add,'',l.inquilinos||[]);
@@ -776,7 +776,7 @@ function fiscoCamposDe(r,l){
      null quando não se aplica */
   const at=l.atualizacao2023;
   if(at==='sim'||at==='nao'||at==='')add('',N.atualizacao,at==='sim'?'Sim':at==='nao'?'Não':'',
-    {sub:'a renda de 2023 subiu mais de 2 %?',aviso:at==='',nota:'por responder no contrato'});
+    {sub:'a renda de 2023 subiu mais de 2%?',aviso:at==='',nota:'por responder no contrato'});
   r.colunas.forEach(k=>add(N.apos.titulo,N.apos[k],eur(l.gastos[k])));
   if(l.obras24.valor>0){
     /* só entram com a pergunta do contrato respondida «sim» (art. 41.º n.º 7,
@@ -852,14 +852,14 @@ function fiscoCamposDhd(r,l){
   add('',N43.col('titular','Titular'),l.titular||'A');
   fiscoCamposMatriz(add,l);
   add('','Fração ou secção',l.fracao,{falta:(l.faltas||[]).some(f=>/^fração:/.test(String(f))),nota:'uma fração por linha'});
-  const sub=l.papel==='caucaoDhd'?'5 % da caução da escritura':fiscoRendasDiz(l);
+  const sub=l.papel==='caucaoDhd'?'5% da caução da escritura':fiscoRendasDiz(l);
   add('',N43.col('valor','Valor ilíquido'),euro2(l.rendas),{sub:sub});
   add('',N43.col('natureza','Natureza'),l.natureza,{sub:N43.natTexto(l.natureza),falta:!l.natureza,nota:'falta'});
   add('',N43.col('retencoes','Retenções na fonte'),eur(l.retencoes));
   fiscoCamposInquilinos(add,'',l.inquilinos||[],'morador');
   const at=l.atualizacao2023;
   if(at==='sim'||at==='nao'||at==='')add('',N43.col('atualizacao',fiscoNomesDoImpresso(r).atualizacao),at==='sim'?'Sim':at==='nao'?'Não':'',
-    {sub:'a renda de 2023 subiu mais de 2 %?',aviso:at==='',nota:'por responder no contrato'});
+    {sub:'a renda de 2023 subiu mais de 2%?',aviso:at==='',nota:'por responder no contrato'});
   const g=N43.col('gastos','Gastos obrigatórios suportados e pagos'),gs=d.gastos||{};
   N43.gastos.forEach(x=>add(g,x[1],eur(Number(gs[x[0]])||0)));
   const cx=d.cessacao;
@@ -885,7 +885,7 @@ function fiscoDhdNotas(r,l){
   const m=d.cessacao&&d.cessacao.motivo?fiscoNomes43(r).motivo(d.cessacao.motivo):null;
   if(m&&m.regulariza&&l.papel!=='caucaoDhd'){
     const g=(Array.isArray(r.regularizacoes)?r.regularizacoes:[]).find(x=>x&&x.contratoId===l.contratoId&&x.dhd);
-    out.push('Cessou por acordo das partes: os 5 % caem desde o início do direito, a prestação de '+r.ano+' paga a taxa base e a diferença dos anos anteriores regulariza-se nesta declaração, com juros compensatórios (CIRS art. 72.º n.º 20)'
+    out.push('Cessou por acordo das partes: os 5% caem desde o início do direito, a prestação de '+r.ano+' paga a taxa base e a diferença dos anos anteriores regulariza-se nesta declaração, com juros compensatórios (CIRS art. 72.º n.º 20)'
       +(g&&Number(g.total)>0&&!fiscoSemRegras(r)?' — estimativa sem juros: '+euro2(g.total)+'.':'.'));
   }
   return out;
@@ -902,7 +902,7 @@ function fiscoBeneficiosNotas(r,l){
   const bs=fiscoBeneficiosDe(l);if(!bs.length)return [];
   const campo=l.campo?'o campo '+l.campo+' desta linha':'o campo desta linha no quadro '+l.quadro;
   const out=bs.map(b=>{
-    const o=b.taxa!=null?'as rendas pagam '+dec(b.taxa)+' %':b.fatorObras24!=null?'as obras dos 24 meses contam '+dec(r2(b.fatorObras24*100))+' % no imposto':b.fator!=null?'as rendas contam '+dec(r2(b.fator*100))+' % no imposto':'';
+    const o=b.taxa!=null?'as rendas pagam '+dec(b.taxa)+'%':b.fatorObras24!=null?'as obras dos 24 meses contam '+dec(r2(b.fatorObras24*100))+'% no imposto':b.fator!=null?'as rendas contam '+dec(r2(b.fator*100))+'% no imposto':'';
     return 'Quadro '+b.quadro+' ('+(b.curto||b.nome)+'): indica '+campo+(o?' — '+o:'')+(b.lei?' ('+b.lei+')':'')+'.'+(b.aviso?' '+b.aviso:'');
   });
   const t=fiscoLiquidoDoImpostoOutro(l);
@@ -966,10 +966,10 @@ function fiscoContratoHtml(r,l){
   });
   /* as linhas 05 e 02 dizem o que são e porque vão à parte (D21, D51) */
   const papel=l.papel==='indemnizacao'?`Indemnização que compensa rendas deste contrato (a do seguro de renda, a da mora, a da ocupação depois do fim): vai numa linha à parte do mesmo contrato, com a natureza ${esc(l.natureza||'')}, à taxa base e sem recibo de renda (CIRS art. 8.º n.º 2 g)).`
-    :l.papel==='outra'?`Outras receitas prediais ${l.contratoId?'deste contrato':'deste imóvel'} (a cedência de uso que não é arrendamento: publicidade, antenas, partes comuns): vão numa linha à parte, com a natureza ${esc(l.natureza||'')} (CIRS art. 8.º n.º 2)${semRegras?'':l.motivoTaxa==='nh'?`, a ${esc(dec(Number(l.taxa)||0))} %: não é arrendamento habitacional (CIRS art. 72.º n.º 1 e))`:', à taxa base'}. Pedem recibo eletrónico, como as rendas (CIRS art. 115.º n.º 5 a)).`
-    :l.papel==='caucaoDhd'?`Prestação anual da caução deste direito real de habitação duradoura: do 11.º ao 30.º ano, 5 % da caução da escritura por ano passam a ser teus e são rendimento (CIRS art. 8.º n.º 5 b)). Vai numa linha à parte do mesmo contrato, com a natureza ${esc(l.natureza||'')}, à taxa base — os 5 % do n.º 5 do art. 72.º são só da prestação mensal.`:'';
+    :l.papel==='outra'?`Outras receitas prediais ${l.contratoId?'deste contrato':'deste imóvel'} (a cedência de uso que não é arrendamento: publicidade, antenas, partes comuns): vão numa linha à parte, com a natureza ${esc(l.natureza||'')} (CIRS art. 8.º n.º 2)${semRegras?'':l.motivoTaxa==='nh'?`, a ${esc(dec(Number(l.taxa)||0))}%: não é arrendamento habitacional (CIRS art. 72.º n.º 1 e))`:', à taxa base'}. Pedem recibo eletrónico, como as rendas (CIRS art. 115.º n.º 5 a)).`
+    :l.papel==='caucaoDhd'?`Prestação anual da caução deste direito real de habitação duradoura: do 11.º ao 30.º ano, 5% da caução da escritura por ano passam a ser teus e são rendimento (CIRS art. 8.º n.º 5 b)). Vai numa linha à parte do mesmo contrato, com a natureza ${esc(l.natureza||'')}, à taxa base — os 5% do n.º 5 do art. 72.º são só da prestação mensal.`:'';
   const nota=(papel?`<p class="fis-ctc-nota">${papel}</p>`:'')
-    +(escrita==null?'':`<p class="fis-ctc-nota">Escreveste ${esc(dec(escrita))} % no contrato; a lei de ${esc(String(r.ano))} dá ${esc(dec(l.taxa))} %, e é essa que conta aqui.</p>`)
+    +(escrita==null?'':`<p class="fis-ctc-nota">Escreveste ${esc(dec(escrita))}% no contrato; a lei de ${esc(String(r.ano))} dá ${esc(dec(l.taxa))}%, e é essa que conta aqui.</p>`)
     +(termo?`<p class="fis-ctc-nota">Rendas depois do termo (${dPT(termo)}) sem renovação registada: contam sem a redução pela duração. Se o contrato se renovou, regista a renovação na ficha.</p>`:'')
     +(fiscoReducaoCaida(r,l)?`<p class="fis-ctc-nota">A redução caiu (n.º 20): confirma o quadro. O contrato acabou antes do prazo por motivo do senhorio sem chegar a nenhum escalão de duração, e a redução cai desde o início do período (CIRS art. 72.º n.º 20): as rendas de ${esc(String(r.ano))} pagam a taxa base, e o quadro 10 diz a cessação. As instruções reservam o quadro ${esc(r.versao.quadros.comReducao)} às rendas que podem ter a redução: a app deixa a linha aqui até as Finanças dizerem se vai ao ${esc(r.versao.quadros.semReducao)} — pergunta-lhes pelo e-balcão antes de entregar.</p>`:'')
     +fiscoQuotaNotas(r,l).concat(fiscoDhdNotas(r,l),fiscoBeneficiosNotas(r,l),[fiscoFreguesiaUniaoTexto(l)]).filter(Boolean).map(t=>`<p class="fis-ctc-nota">${esc(t)}</p>`).join('');
@@ -1008,7 +1008,7 @@ function fiscoQuadro5Campos(r,x){
   add('','Natureza',x.natureza,{sub:nt[x.natureza]||'',falta:!x.natureza,nota:'falta'});
   add('','Retenções na fonte',Number(x.retencoes)>0?euro2(x.retencoes):'');
   if(at==='sim'||at==='nao'||at==='')add('',fiscoNomesDoImpresso(r).atualizacao,at==='sim'?'Sim':at==='nao'?'Não':'',
-    {sub:'a renda de 2023 subiu mais de 2 %?',aviso:at==='',nota:'por responder no contrato'});
+    {sub:'a renda de 2023 subiu mais de 2%?',aviso:at==='',nota:'por responder no contrato'});
   fiscoCamposInquilinos(add,'',x.inquilinos||[],'subarrendatário');
   add('','Renda paga ao senhorio',Number(x.rendaPaga)>0?euro2(x.rendaPaga):'',{sub:'a parte subarrendada',falta:!(Number(x.rendaPaga)>0),nota:'falta na ficha do imóvel'});
   const ok=nifValido(x.nifSenhorio);
@@ -1041,7 +1041,7 @@ function fiscoQuadro5Card(r){
   const cartao=x=>{
     const pj=Number(x.prejuizo)>0?Number(x.prejuizo):Number(x.liquido)<0?-Number(x.liquido):0;
     const sub=[x.imovel,r.variosTitulares?'titular '+x.titular:'',Number(x.quota)<1?'quota-parte '+fiscoPctQuota(x.quota):'',
-      semRegras?'sem regras de '+r.ano:x.isencao?'isento · quadro '+(x.isencao.quadro||'6E'):'taxa '+dec(Number(x.taxa)||0)+' %'].filter(Boolean).join(' · ');
+      semRegras?'sem regras de '+r.ano:x.isencao?'isento · quadro '+(x.isencao.quadro||'6E'):'taxa '+dec(Number(x.taxa)||0)+'%'].filter(Boolean).join(' · ');
     const faltas=fiscoFaltasDaLinha(x);
     const dl=fiscoQuadro5Campos(r,x).map(c=>`<div class="fis-campo"><dt>${esc(c.campo)}${c.sub?`<span class="small">${esc(c.sub)}</span>`:''}</dt><dd>${valor(c)}</dd></div>`).join('');
     /* a diferença negativa não é um prejuízo a reportar (a lei tributa a
@@ -1167,9 +1167,9 @@ function fiscoBeneficioDoQuadro(r,q,ls){
     const sub=[cs[i]?'campo '+cs[i]+' do '+q:'',l.campo?'indica o campo '+l.campo+' do '+l.quadro:'campo do '+l.quadro+' por numerar',l.imovel,r.variosTitulares?'titular '+l.titular:''].filter(Boolean).map(esc).join(' · ');
     return `<div class="stat"><span class="u-minw-0">${esc(l.nome)}<div class="small">${sub}</div></span><b>${euro2(valor(l))}</b></div>`;
   }).join('');
-  const efeito=b.taxa!=null?'Pagam '+dec(b.taxa)+' % em vez da taxa do contrato'
-    :obras?'As Finanças consideram estas obras em '+dec(r2(b.fatorObras24*100))+' %'
-    :b.fator!=null?'As Finanças consideram estas rendas em '+dec(r2(b.fator*100))+' %':'';
+  const efeito=b.taxa!=null?'Pagam '+dec(b.taxa)+'% em vez da taxa do contrato'
+    :obras?'As Finanças consideram estas obras em '+dec(r2(b.fatorObras24*100))+'%'
+    :b.fator!=null?'As Finanças consideram estas rendas em '+dec(r2(b.fator*100))+'%':'';
   const o=obras?'As obras de conservação dos 24 meses antes do arrendamento vão na linha do quadro, por inteiro, no grupo das obras':'Estas rendas vão na linha do quadro como as outras, por inteiro';
   const hint=`${o}, e no ${esc(q)} indicas o campo do quadro de cada linha (o n.º ao lado de cada uma). ${esc(efeito)}${b.lei?' ('+esc(b.lei)+')':''}.`
     +(b.fator!=null||obras?(semRegras?'':' O imposto estimado da página já conta com isso.'):'')
@@ -1474,13 +1474,13 @@ function fiscoQuadro10Card(r){
       const pc=g&&Array.isArray(g.porConfirmar)?g.porConfirmar.filter(y=>y&&Number(y.diferenca)>0):[];
       const estPc=pc.length&&!semRegras&&(!dosDois||primeiro)?` Os anos antes das regras da app (${pc.map(y=>esc(String(y.ano))+': '+euro2(y.diferenca)).join(', ')}) ficam por confirmar: as taxas eram outras, e não se somam.`:'';
       /* sem escalão nenhum na duração decorrida, a taxa é a base, e não «uma da duração» (N101) */
-      const taxaDec=td&&!td.reducao?` — a taxa passa a ser a base${!semRegras?' ('+esc(dec(td.taxa))+' %)':''}: a duração que o contrato durou não chega a nenhum escalão`
-        :` — a taxa passa a ser a da duração que o contrato durou mesmo${td&&!semRegras?' ('+esc(dec(td.taxa))+' %)':''}`;
+      const taxaDec=td&&!td.reducao?` — a taxa passa a ser a base${!semRegras?' ('+esc(dec(td.taxa))+'%)':''}: a duração que o contrato durou não chega a nenhum escalão`
+        :` — a taxa passa a ser a da duração que o contrato durou mesmo${td&&!semRegras?' ('+esc(dec(td.taxa))+'%)':''}`;
       nota=`<p class="fis-ctc-nota">Acabou antes do prazo por motivo do senhorio: a redução do período em que acabou perde-se (CIRS art. 72.º n.º 20)${taxaDec}.${est}${estPc}</p>`;
       /* a mesma taxa na duração decorrida (KAN-339): o que a ficha diz — sem
          diferença nem juros, e o contrato vai na mesma ao quadro 10 */
       const sd=!semRegras&&c&&typeof irsRegularizacaoTaxas==='function'?irsRegularizacaoTaxas(c):null;
-      if(sd&&!sd.diferenca&&!(g&&Number(g.total)>0))nota=`<p class="fis-ctc-nota">Acabou antes do prazo por motivo do senhorio: a duração que o contrato chegou a ter dá a mesma taxa (${esc(dec(sd.de))} %), e não há diferença a regularizar nem juros compensatórios (CIRS art. 72.º n.º 20). Vai na mesma ao quadro ${esc(Q)}, com a data e o motivo.</p>`;
+      if(sd&&!sd.diferenca&&!(g&&Number(g.total)>0))nota=`<p class="fis-ctc-nota">Acabou antes do prazo por motivo do senhorio: a duração que o contrato chegou a ter dá a mesma taxa (${esc(dec(sd.de))}%), e não há diferença a regularizar nem juros compensatórios (CIRS art. 72.º n.º 20). Vai na mesma ao quadro ${esc(Q)}, com a data e o motivo.</p>`;
     }
     return `<div class="fis-ctc tap" data-toca="camada" data-click="ctView('${jsq(x.contratoId)}')">
     <div class="fis-ctc-cab"><div class="fis-ctc-nome"><b>${esc(x.nome||'')}</b><span class="small">${esc([x.imovel||'',varios&&titular?'titular '+titular:''].filter(Boolean).join(' · '))}</span></div>${ic('chevR',18)}</div>

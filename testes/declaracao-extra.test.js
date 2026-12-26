@@ -251,7 +251,7 @@ describe('a Declaração é a de quem tem a sessão (KAN-73)', () => {
     const html = app.vFisco();
     assert.match(html, /<dt>Titular<\/dt><dd>A<\/dd>/);
     assert.match(html, /<dt>Titular<\/dt><dd>B<\/dd>/);
-    assert.match(html, /T2 Arroios · titular B · quota-parte 50 %/, 'a quota com as casas que tem (D93, folha 2.3.4)');
+    assert.match(html, /T2 Arroios · titular B · quota-parte 50%/, 'a quota com as casas que tem (D93, folha 2.3.4)');
     assert.match(html, /Preenche no <b>quadro 4\.1<\/b> do Anexo F[^.]*e por titular/, 'uma linha por titular (o texto do cartão é da folha 2.1.11)');
     assert.match(html, /<b>Total do quadro 4\.1<\/b><span class="small">2 contratos · líquido /);
     assert.match(html, /<span class="small">2025 · a tua parte e a do titular B<\/span>/);
@@ -378,7 +378,7 @@ describe('o AIMI no quadro 9', () => {
     perto(r.aimi.vptArrendados, 300000);
     perto(r.aimi.vptTotal, 400000);
     perto(r.aimi.parte, 300, 0.01, '400 × 300 000 / 400 000');
-    perto(r.aimi.abate, 300, 0.01, 'o imposto das rendas (25 % de 12 000) chega para a parte toda');
+    perto(r.aimi.abate, 300, 0.01, 'o imposto das rendas (25% de 12 000) chega para a parte toda');
     const html = app.vFisco();
     assert.match(html, /Quadro 9 — Adicional ao IMI \(AIMI\)/);
     assert.match(html, /9101/);

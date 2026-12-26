@@ -85,13 +85,13 @@ describe('KAN-339 · a mesma taxa vai na mesma ao quadro 10 (proposta 4 da folha
   test('a ficha diz o quadro e o ano dos rendimentos', () => {
     const { app, c } = acabado('2027-02-28', 'declarado');
     assert.equal(app.ctCessacaoAviso(c, '2025-06-30', '01'),
-      'Por motivo do senhorio, antes do prazo: a duração que o contrato chegou a ter dá a mesma taxa (23 %), e não há diferença a regularizar (CIRS art. 72.º n.º 20). Vai ao quadro 10 do Anexo F dos rendimentos de 2025, com a data e o motivo.');
+      'Por motivo do senhorio, antes do prazo: a duração que o contrato chegou a ter dá a mesma taxa (23%), e não há diferença a regularizar (CIRS art. 72.º n.º 20). Vai ao quadro 10 do Anexo F dos rendimentos de 2025, com a data e o motivo.');
   });
   test('sem o contrato declarado, sem a frase do quadro; com a taxa a subir, a frase da regularização fica', () => {
     const n = acabado('2027-02-28', 'porIndicar');
     assert.doesNotMatch(n.app.ctCessacaoAviso(n.c, '2025-06-30', '01'), /quadro 10/);
     const s = acabado('2029-02-28', 'declarado');
-    assert.match(s.app.ctCessacaoAviso(s.c, '2025-06-30', '01'), /passam de 14 % para 23 %/);
+    assert.match(s.app.ctCessacaoAviso(s.c, '2025-06-30', '01'), /passam de 14% para 23%/);
   });
 });
 

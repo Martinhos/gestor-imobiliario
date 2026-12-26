@@ -241,7 +241,7 @@ describe('a janela das opções', () => {
       assert.match(j.corpo, new RegExp(`<input id="${id}" type="text" inputmode="(numeric|decimal)" value="${v}" placeholder="Opcional" autocomplete="off" data-input="prjOpcao\\(this,'${k}'\\)" data-change="prjOpcao\\(this,'${k}',1\\)"><span class="def-unidade">${un}</span>`), id);
     }
     assert.match(j.corpo, /<b>Horizonte<\/b>[\s\S]*<b>Aumento das rendas<\/b>[\s\S]*<b>Inflação das despesas<\/b>/);
-    assert.match(j.corpo, /Em branco: 1 ano, e 0 % de aumento e de inflação\./);
+    assert.match(j.corpo, /Em branco: 1 ano, e 0% de aumento e de inflação\./);
     assert.equal(j.pe, '<button type="button" class="btn primary" data-toca="camada" data-click="closeModal()">Fechar</button>');
   });
 

@@ -27,17 +27,17 @@ function resumo(ano, extra) {
   for (let m = 1; m <= 4; m++) app.db.transactions.push(app.normTx({ kind: 'income', category: 'Rendas', sub: 'Renda mensal', amount: 700, propertyId: 'v1', contractId: 'C1', date: `${ano}-0${m}-05`, recibo: true }));
   return app.resumoFiscal(ano, '');
 }
-const AVISO = /A taxa de 10 % das rendas moderadas, que estas contas usam, depende do Orçamento do Estado para 2027/;
+const AVISO = /A taxa de 10% das rendas moderadas, que estas contas usam, depende do Orçamento do Estado para 2027/;
 
 describe('os 10 % num ano emprestado', () => {
   test('nas rendas de 2027, com a versão de 2026, a Declaração avisa que dependem do OE 2027', () => {
     const r = resumo(2027);
     assert.equal(r.linhas[0].motivoTaxa, 'moderada');
     const a = r.avisos.find(x => AVISO.test(x.texto));
-    assert.ok(a, 'o aviso dos 10 %');
+    assert.ok(a, 'o aviso dos 10%');
     assert.match(a.texto, /votação final global foi a 24 de novembro de 2026/);
-    assert.match(a.texto, /voltam à taxa base \(25 %\) ou à da duração/);
-    assert.match(a.texto, /A mesma norma acaba com a retenção na fonte a 10 % destas rendas \(CIRS art\. 101\.º n\.º 1 f\)\)\.$/);
+    assert.match(a.texto, /voltam à taxa base \(25%\) ou à da duração/);
+    assert.match(a.texto, /A mesma norma acaba com a retenção na fonte a 10% destas rendas \(CIRS art\. 101\.º n\.º 1 f\)\)\.$/);
   });
   test('nas rendas de 2026, com a versão própria, não avisa', () => {
     assert.ok(!resumo(2026).avisos.some(x => AVISO.test(x.texto)));

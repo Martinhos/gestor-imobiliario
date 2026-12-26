@@ -1660,7 +1660,7 @@ function fiscoDespesaNaDeclaracao(t,memo){
   }
   const pa=fiscoParteArrendada(comL[0],R.semPeriodo?'':d,ano);
   Object.assign(o,{col:r.col,conta:true,parte:pa.parte});
-  const parte=pa.parte<1-1e-9?' Conta só a parte arrendada da casa ('+String(Math.round(pa.parte*1000)/10).replace('.',',')+' %).':'';
+  const parte=pa.parte<1-1e-9?' Conta só a parte arrendada da casa ('+String(Math.round(pa.parte*1000)/10).replace('.',',')+'%).':'';
   if(r.origem==='consumos')return fim('consumos','Conta em Outros gastos: a renda inclui os consumos.'+parte);
   return fim('',parte.trim());
 }

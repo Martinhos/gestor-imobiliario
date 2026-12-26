@@ -519,7 +519,7 @@ describe('N041 · numa casa com mais de um dono a despesa diz se é o total ou a
     meias(app);
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'p1', category: 'Condomínio', amount: 300, label: 'Condomínio', date: '2026-03-01', paidBy: 'eu' });
     const h = texto(app.txBody());
-    assert.match(h, /É o total da casa no IRS conta a quota de cada dono \(a tua é 50 %\)/);
+    assert.match(h, /É o total da casa no IRS conta a quota de cada dono \(a tua é 50%\)/);
     assert.match(h, /É só a minha parte/);
     semLer(app, () => app.txParte(1));
     assert.equal(app.tForm.notaPropria, true);

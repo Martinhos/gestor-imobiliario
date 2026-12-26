@@ -1785,7 +1785,7 @@ function txContaForaDoContrato(t){
 function txParteHtml(t){
   const imi=txCatIrsId(t,true)==='impostos/imi',porResponder=txPartePorResponder(t),minha=t.notaPropria===true;
   const p=prop(t.propertyId),d=/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||''))?t.date:today();
-  const q=p?Number(quotasFiscais(p,d)[t.paidBy||meuId()])||0:0,pct=q>0&&q<1?' (a tua é '+dec(Math.round(q*1000)/10)+' %)':'';
+  const q=p?Number(quotasFiscais(p,d)[t.paidBy||meuId()])||0:0,pct=q>0&&q<1?' (a tua é '+dec(Math.round(q*1000)/10)+'%)':'';
   const ops=imi?[[0,'É o IMI do prédio todo','repartido pela quota de cada dono'+pct],[1,'É a minha nota de IMI','a que as Finanças te mandaram, já pela tua quota: conta inteira para quem a pagou']]
     :[[0,'É o total da casa','no IRS conta a quota de cada dono'+pct],[1,'É só a minha parte','conta inteira para quem a pagou, sem a cortar pela quota']];
   const v=porResponder?'':minha?'1':'0';

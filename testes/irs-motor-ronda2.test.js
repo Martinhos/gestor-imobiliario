@@ -151,8 +151,8 @@ describe('D118 · a frase das taxas diz os 5 % da reabilitação', () => {
   test('2025 e 2026', () => {
     for (const ano of [2025, 2026]) {
       const t = app.irsTaxasTexto(ano);
-      assert.match(t, /reabilitados com certificado da câmara, se o imóvel já era teu a 6 de outubro de 2023, a taxa é 5 % \(quadro 6A\)/, String(ano));
-      assert.match(t, /15 % com 5 anos, 10 % com 10 anos, 5 % com 20 anos ou mais/);
+      assert.match(t, /reabilitados com certificado da câmara, se o imóvel já era teu a 6 de outubro de 2023, a taxa é 5% \(quadro 6A\)/, String(ano));
+      assert.match(t, /15% com 5 anos, 10% com 10 anos, 5% com 20 anos ou mais/);
       const p = copia(app.irsAno(ano)).passos.find((x) => /6G/.test(x.titulo)).texto;
       assert.match(p, /6A/, 'o passo do englobamento');
     }

@@ -270,7 +270,7 @@ describe('D29 — as quotas que mudaram no ano', () => {
     contrato();
     rendas(1000);
     const a = avisos(/mudou em 2026/);
-    assert.deepEqual(a, [{ texto: 'Imóvel T2 Arroios: a tua quota mudou em 2026 (50 % desde 01/01/2026 e 100 % desde 01/06/2026). '
+    assert.deepEqual(a, [{ texto: 'Imóvel T2 Arroios: a tua quota mudou em 2026 (50% desde 01/01/2026 e 100% desde 01/06/2026). '
       + 'No IRS, cada renda e cada gasto contam pela quota do dia em que entrou ou foi pago (CIRS art. 19.º)',
       abrir: "propView('v1')", toca: 'camada', nivel: 'info' }]);
   });

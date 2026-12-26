@@ -39,7 +39,7 @@ describe('o Anexo F em vigor nos rendimentos de 2026', () => {
     const a = r.avisos.find(x => /Portaria 104\/2026\/1/.test(x.texto));
     assert.ok(a, 'o aviso das regras provisórias');
     assert.match(a.texto, /serve também os rendimentos de 2026/);
-    assert.match(a.texto, /Não tem onde assinalar a taxa de 10 %/);
+    assert.match(a.texto, /Não tem onde assinalar a taxa de 10%/);
     assert.ok(!r.avisos.some(x => /Ainda não há Anexo F aprovado/.test(x.texto)));
   });
   test('o PDF e a novidade da versão dizem o mesmo', () => {

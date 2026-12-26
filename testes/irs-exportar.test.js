@@ -432,7 +432,7 @@ describe('o PDF do Anexo F', () => {
     assert.equal(campoDe(tot, 'Depois do adicional ao IMI (AIMI), quadro 9'), app.fiscoPdfEuro(depois) + ' · abate ' + app.fiscoPdfEuro(r.aimi.abate) + ' (estimativa)');
     const nota = pdf.ditos.find((s) => s.startsWith('O AIMI não é gasto das rendas'));
     assert.doesNotMatch(nota, /nunca mais do que o imposto delas/);
-    assert.match(nota, /A app limita o abate ao imposto estimado das rendas; a lei fala da coleta à taxa de 28 %/);
+    assert.match(nota, /A app limita o abate ao imposto estimado das rendas; a lei fala da coleta à taxa de 28%/);
     assert.ok(app.fiscoTexto().includes('imposto depois do AIMI ' + app.euro2(depois)));
   });
 

@@ -478,7 +478,7 @@ function fiscoAvBeneficios(r,L){
       const iso=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''));
       if(b&&x.aplica&&iso(x.desde)&&iso(x.conclusao)&&String(x.desde).slice(0,4)===String(ano)&&String(x.desde)>String(ano)+'-01-01'){
         const toque=l.propertyId?fiscoAvToque('properties',`propView('${jsq(l.propertyId)}')`,'camada'):fiscoAvToque('contracts',`ctView('${jsq(c.id)}')`,'camada');
-        const q=String(b.quadro||'6A'),taxa=b.taxa!=null?dec(b.taxa)+' %':'a taxa do quadro '+q;
+        const q=String(b.quadro||'6A'),taxa=b.taxa!=null?dec(b.taxa)+'%':'a taxa do quadro '+q;
         out.push(fiscoAvNovo('Contrato '+l.nome+': a reabilitação do imóvel ficou concluída a '+dPT(x.conclusao)+'. Os '+taxa+' do quadro '+q+' só valem nas rendas a partir de '+dPT(x.desde)
           +': as de antes vêm de um imóvel ainda por recuperar e não os têm — a app já as conta sem eles. O quadro '+q+' identifica a linha inteira: confirma com as Finanças como declarar as rendas de antes da conclusão'
           +(l.quadro?' (por exemplo, numa linha à parte do quadro '+l.quadro+', sem o '+q+')':''),toque,'aviso'));
@@ -488,9 +488,9 @@ function fiscoAvBeneficios(r,L){
          princípio (o da vigência fica: fala do ano seguinte) */
       const m=String(x.motivo).replace(/(, o quadro \S+ não conta|: o quadro \S+ não conta( em \d{4})?)$/,'');
       const taxa=Number(l.taxa),efeito=l.isencao?''
-        :b.taxa!=null?(isFinite(taxa)&&taxa!==Number(b.taxa)?'as rendas vão a '+dec(taxa)+' %, e não a '+dec(b.taxa)+' %':'')
-        :b.fator!=null?'as rendas contam por inteiro, e não a '+dec(Math.round(Number(b.fator)*100))+' %'
-        :b.fatorObras24!=null?'as obras dos 24 meses antes do arrendamento contam a 100 %, e não a '+dec(Math.round(Number(b.fatorObras24)*100))+' %':'';
+        :b.taxa!=null?(isFinite(taxa)&&taxa!==Number(b.taxa)?'as rendas vão a '+dec(taxa)+'%, e não a '+dec(b.taxa)+'%':'')
+        :b.fator!=null?'as rendas contam por inteiro, e não a '+dec(Math.round(Number(b.fator)*100))+'%'
+        :b.fatorObras24!=null?'as obras dos 24 meses antes do arrendamento contam a 100%, e não a '+dec(Math.round(Number(b.fatorObras24)*100))+'%':'';
       /* a doutrina da AT (a informação vinculativa da lei do benefício) é a das
          condições da reabilitação: o certificado, as datas, ser dono no dia */
       const piv=/informação vinculativa das Finanças (\d+)/.exec(String(b.lei||'')),daAT=!!(piv&&/certificado|já era teu|já o tinha|começou entre|concluída|data de início|data de conclusão/.test(m));
@@ -776,7 +776,7 @@ function fiscoAvAnos(ys){
    «66,67 %».
    Recebe: q — a fração (0 a 1).
    Devolve: o texto. */
-function fiscoAvPct(q){return dec(Math.round((Number(q)||0)*10000)/100)+' %'}
+function fiscoAvPct(q){return dec(Math.round((Number(q)||0)*10000)/100)+'%'}
 /* O dia das quotas «de agora» de um ano, para dizer a quota que a Declaração
    conta: hoje, dentro do ano; o último dia, num ano que já passou; o
    primeiro, num que ainda não começou.
@@ -1223,7 +1223,7 @@ function fiscoAvQuotasDasCasas(r,pids,aCem){
   });
   props.forEach(p=>{
     const x=fiscoAvQuotasForaDe100(p,ano);if(!x)return;
-    out.push(fiscoAvNovo('Imóvel '+nome(p)+': as quotas escritas na ficha somam '+dec(x.soma)+' %, e não 100 %: a app reparte-as na proporção'+(eu?', e a tua quota-parte fica '+fiscoAvPct(fiscoQuota(p,eu,x.dia)):'')
+    out.push(fiscoAvNovo('Imóvel '+nome(p)+': as quotas escritas na ficha somam '+dec(x.soma)+'%, e não 100%: a app reparte-as na proporção'+(eu?', e a tua quota-parte fica '+fiscoAvPct(fiscoQuota(p,eu,x.dia)):'')
       +'. Se a parte das rendas que cabe a cada um é outra, corrige-as na ficha'+(x.soma<100?'; se o resto é de quem não está na app, junta-o em «Há outros donos fora da app?»':''),fiscoAvToqueQuotas(p.id),'aviso'));
   });
   const SH=(Array.isArray(r.quotasSemHistorico)?r.quotasSemHistorico:[]).filter(x=>x&&x.propertyId),vistoSH={};
@@ -1569,7 +1569,7 @@ function fiscoAvModeradas(r,L){
     const lados=x.cabe?'o que entrou cabe no limite e a renda do contrato não':'a renda do contrato cabe no limite e o que entrou não';
     out.push(fiscoAvNovo('Contrato '+l.nome+': no limite das rendas moderadas ('+lim+' por mês), a app mede o que entrou — '+euroS(Number(x.renda)||0)+' por mês'
       +(meses?' ('+euroS(Number(x.recebido)||0)+' em '+fiscoN(meses,'mês','meses')+' em vigor)':'')+' — e a renda do contrato é '+euroS(Number(x.rendaContrato)||0)+': '+lados
-      +'. A app '+(x.cabe?'dá':'não dá')+' a taxa de 10 % das rendas moderadas. A lei divide o valor do ano pelos meses decorridos (DL 97/2026, art. 3.º n.º 3), e as Finanças ainda não disseram se conta o que se recebeu ou a renda do contrato: confirma-o antes de entregar'
+      +'. A app '+(x.cabe?'dá':'não dá')+' a taxa de 10% das rendas moderadas. A lei divide o valor do ano pelos meses decorridos (DL 97/2026, art. 3.º n.º 3), e as Finanças ainda não disseram se conta o que se recebeu ou a renda do contrato: confirma-o antes de entregar'
       +(x.cabe?'; um mês pago só em parte baixa a média':''),
       fiscoAvToque('contracts',`ctView('${jsq(c.id)}')`,'camada'),'aviso'));
   });
@@ -1579,7 +1579,7 @@ function fiscoAvModeradas(r,L){
     const lista=cs.map(y=>{const c=contract(y.id);return (c?ctName(c):'Contrato')+', '+euroS(Number(y.renda)||0)}).join('; ');
     const quando=/^\d{4}-\d{2}$/.test(String(x.mes||''))?' em '+pzMes(x.mes):'';
     out.push(fiscoAvNovo('Imóvel '+String((p&&p.name)||'')+': '+(cs.length?'os '+cs.length+' contratos':'os contratos')+' em vigor'+quando+' somam '+euroS(Number(x.soma)||0)+' por mês'+(lista?' ('+lista+')':'')
-      +', acima do limite das rendas moderadas ('+euroS(Number(x.limite)||0)+'), e cada um cabe nele. A app mede o limite contrato a contrato e dá os 10 % a cada um; '
+      +', acima do limite das rendas moderadas ('+euroS(Number(x.limite)||0)+'), e cada um cabe nele. A app mede o limite contrato a contrato e dá os 10% a cada um; '
       +'a lei fala do valor pago pela fração (DL 97/2026, art. 3.º n.º 1), e as Finanças podem medir a renda pela fração inteira: confirma-o antes de entregar',
       fiscoAvToque('properties',`propView('${jsq(pid)}')`,'camada'),'aviso'));
   });
@@ -1745,7 +1745,7 @@ function fiscoAvisos(r){
   else if(v.modelo&&!v.modelo.oficial){
     const entrega=v.entrega&&/^\d{4}-\d{2}-\d{2}$/.test(String(v.entrega.de||''))?String(v.entrega.de):'';
     if(entrega&&hoje>=entrega)add('As regras de '+ano+' desta página ainda são as provisórias'+(v.revisto?', revistas a '+dPT(v.revisto):'')
-      +', e o Anexo F de '+ano+' pode já ter saído com outros quadros, campos ou códigos — o da taxa de 10 % incluído. Antes de copiar, confirma-os nas instruções do modelo oficial, no Portal das Finanças.','','','aviso');
+      +', e o Anexo F de '+ano+' pode já ter saído com outros quadros, campos ou códigos — o da taxa de 10% incluído. Antes de copiar, confirma-os nas instruções do modelo oficial, no Portal das Finanças.','','','aviso');
     else if(v.modelo.texto)add(v.modelo.texto,'','','info');
   }
   if(semSessao)add('Sem sessão não se sabe qual dos proprietários és: os valores vão por inteiro, de todos, e não pela tua quota-parte. O Anexo F é por titular.','','','aviso');
@@ -1825,7 +1825,7 @@ function fiscoAvisos(r){
       if(p&&typeof nifColetivo==='function'&&nifColetivo(p.nif!=null?p.nif:x.nif))emp={id:x.id,nome:p.name||x.nome||''};
     });
     if(!emp)return;
-    const T=v.taxas||{},nat=(v.naturezas||{}).naoHabitacional,nh='não habitacional'+(nat||T.naoHabitacional?' ('+[nat?'natureza '+nat:'',T.naoHabitacional?dec(T.naoHabitacional)+' %':''].filter(Boolean).join(', ')+', sem a redução pela duração)':'');
+    const T=v.taxas||{},nat=(v.naturezas||{}).naoHabitacional,nh='não habitacional'+(nat||T.naoHabitacional?' ('+[nat?'natureza '+nat:'',T.naoHabitacional?dec(T.naoHabitacional)+'%':''].filter(Boolean).join(', ')+', sem a redução pela duração)':'');
     if(mora===false){
       const ja=l.empresaNaoHabitacional===true;
       add('Contrato '+l.nome+': o contrato com '+emp.nome+' não identifica quem lá mora — para as Finanças o arrendamento é '+nh
@@ -1881,7 +1881,7 @@ function fiscoAvisos(r){
     const estima=Number(x.total)>0?' — a app estima '+euroS(Number(x.total))+' sem os juros'+(anos.length?' ('+anos.join('; ')+')':''):'';
     if(x.dhd===true){
       add('Contrato '+nome+': o direito real de habitação duradoura acabou por acordo das partes'+(m43&&m43.codigo&&Q.dhd?' (o motivo '+m43.codigo+' do quadro '+Q.dhd+')':'')
-        +'. '+(v.taxas&&Number(v.taxas.dhd)>0?'Os '+dec(v.taxas.dhd)+' % caem':'A taxa reduzida cai')+' desde o início do contrato (CIRS art. 72.º n.º 20), e a diferença de imposto dos anos anteriores paga-se com esta declaração, com juros compensatórios'
+        +'. '+(v.taxas&&Number(v.taxas.dhd)>0?'Os '+dec(v.taxas.dhd)+'% caem':'A taxa reduzida cai')+' desde o início do contrato (CIRS art. 72.º n.º 20), e a diferença de imposto dos anos anteriores paga-se com esta declaração, com juros compensatórios'
         +estima+fiscoAvRegularizacaoFalta(x,ano),...verCt(x.contratoId),'falta');
       return;
     }
@@ -1957,7 +1957,7 @@ function fiscoAvisos(r){
   const L23=v.taxas&&v.taxas.limiteRendaAlta,q42=Q.comReducao;
   if(L23&&L23.desde&&q42){
     const n23=L.filter(l=>l.quadro===q42&&l.acimaDoLimite===null&&String(l.celebracao||l.inicio||'')>=L23.desde);
-    const pct=dec(L23.percentagem)+' %',per='«Renda acima de '+pct+' do limite do concelho?»';
+    const pct=dec(L23.percentagem)+'%',per='«Renda acima de '+pct+' do limite do concelho?»';
     /* com a redução já caída pelo n.º 20 em todos (N101), a app já não a conta */
     const contaRed=n23.some(l=>!fiscoAvReducaoCaida(l,contract(l.contratoId),ano));
     if(n23.length)add((n23.length===1?'Contrato '+n23[0].nome+': celebrado a '+dPT(String(n23[0].celebracao||n23[0].inicio))+', com «Não sei» em '+per+'. Confirma-o no contrato'
@@ -1997,7 +1997,7 @@ function fiscoAvisos(r){
     const is=l.isencao&&typeof l.isencao==='object'?l.isencao:null;if(!is||String(is.quadro||'')!=='6D')return;
     const nomeIs=String(is.nome||is.curto||'').trim();
     add('Contrato '+l.nome+': isento de IRS'+(nomeIs?' pelo '+nomeIs:'')+', no quadro 6D: as rendas de '+ano+(Number(l.rendas)>0?' ('+euroS(Number(l.rendas))+')':'')
-      +' ficam com 0 % de imposto. Confirma no contrato que está mesmo nesse programa — escolhida por engano, a isenção deixa as rendas sem imposto nenhum',...verCt(l.contratoId),'info');
+      +' ficam com 0% de imposto. Confirma no contrato que está mesmo nesse programa — escolhida por engano, a isenção deixa as rendas sem imposto nenhum',...verCt(l.contratoId),'info');
   });
   /* o mesmo num subarrendamento isento (o 6E, KAN-461) */
   const ja6e={};
@@ -2005,7 +2005,7 @@ function fiscoAvisos(r){
     const is=e&&e.isencao&&typeof e.isencao==='object'?e.isencao:null;if(!is||ja6e[e.contratoId])return;ja6e[e.contratoId]=1;
     const nomeIs=String(is.nome||is.curto||'').trim();
     add('Contrato '+e.nome+': subarrendamento isento de IRS'+(nomeIs?' pelo '+nomeIs:'')+', no quadro '+(is.quadro||'6E')+': a diferença de '+ano+' do quadro '+(Q.sublocacao||'5')
-      +(Number(e.liquido)>0?' ('+euroS(Number(e.liquido))+')':'')+' fica com 0 % de imposto. Confirma no contrato que está mesmo nesse programa — escolhida por engano, a isenção deixa as rendas sem imposto nenhum',...verCt(e.contratoId),'info');
+      +(Number(e.liquido)>0?' ('+euroS(Number(e.liquido))+')':'')+' fica com 0% de imposto. Confirma no contrato que está mesmo nesse programa — escolhida por engano, a isenção deixa as rendas sem imposto nenhum',...verCt(e.contratoId),'info');
   });
   fiscoAvBeneficios(r,L).forEach(addA);
   /* uma linha sem inquilino (N036): o quadro pede o NIF de cada arrendatário
@@ -2104,7 +2104,7 @@ function fiscoAvisos(r){
       const dono=l.titularId?(db.owners||[]).find(o=>o&&o.id===l.titularId):null;
       const cjf=fiscoEhConjugeFora(l.titularId)&&r.conjugeFora&&typeof r.conjugeFora==='object'?String(r.conjugeFora.nome||'').trim():'';
       const quem=!l.titularId?'a parte da casa nesta declaração':l.titularId===r.titularId?'a tua quota':'a quota de '+String(cjf||(dono&&dono.name)||'quem declara contigo');
-      const qs=l.quotas.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.desde||''))).map(x=>dec(Math.round((Number(x.quota)||0)*10000)/100)+' % desde '+dPT(x.desde));
+      const qs=l.quotas.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.desde||''))).map(x=>dec(Math.round((Number(x.quota)||0)*10000)/100)+'% desde '+dPT(x.desde));
       add('Imóvel '+l.imovel+': '+quem+' mudou em '+ano+' ('+listaE(qs)+'). No IRS, cada renda e cada gasto contam pela quota do dia em que entrou ou foi pago (CIRS art. 19.º)',
         ...se('properties',`propView('${jsq(l.propertyId)}')`,'camada'),'info');
     });
@@ -2158,7 +2158,7 @@ function fiscoAvisos(r){
     const antesDe=selo[l.contratoId].antes,t=fiscoAvNovaDespesaDoSelo(contract(l.contratoId),l,ano);
     add('Contrato '+l.nome+': começou em '+ano+' e não há imposto do selo nos gastos'
       +(antesDe?' (o de '+dPT(antesDe)+' foi pago antes de o contrato se celebrar: não é o dele)':'')
-      +' — o que se paga com o Modelo 2 (10 % de uma renda) é dedutível no ano em que o pagaste: adiciona-o como despesa, em '+fiscoAvNomeDoId('cats','impostos/imposto-do-selo','Impostos › Imposto do selo')+', com o dia em que o pagaste',
+      +' — o que se paga com o Modelo 2 (10% de uma renda) é dedutível no ano em que o pagaste: adiciona-o como despesa, em '+fiscoAvNomeDoId('cats','impostos/imposto-do-selo','Impostos › Imposto do selo')+', com o dia em que o pagaste',
       t.abrir,t.toca,'aviso',t);
   });
   /* as rendas sem contrato são rendimento na mesma (CIRS art. 8.º): não estão
@@ -2269,8 +2269,8 @@ function fiscoAvisos(r){
   });
   if(escritas.length){
     const x=escritas[0];
-    add((escritas.length===1?'Contrato '+x.l.nome+': tem '+dec(x.e)+' % escrito no contrato, mas pelas regras de '+ano+' a taxa é '+dec(x.lei)+' %'+(x.porque?' ('+x.porque+')':'')
-      :escritas.length+' contratos têm escrita uma taxa que não é a das regras de '+ano+': '+listaE(escritas.map(y=>y.l.nome+' ('+dec(y.e)+' %, a lei dá '+dec(y.lei)+' %)')))
+    add((escritas.length===1?'Contrato '+x.l.nome+': tem '+dec(x.e)+'% escrito no contrato, mas pelas regras de '+ano+' a taxa é '+dec(x.lei)+'%'+(x.porque?' ('+x.porque+')':'')
+      :escritas.length+' contratos têm escrita uma taxa que não é a das regras de '+ano+': '+listaE(escritas.map(y=>y.l.nome+' ('+dec(y.e)+'%, a lei dá '+dec(y.lei)+'%)')))
       +'. No IRS conta a da lei; a escrita fica só para a renda líquida',...umCt(escritas.map(y=>y.l)),'aviso');
   }
   /* as rendas moderadas: o que entrou e a renda do contrato de lados
@@ -2295,7 +2295,7 @@ function fiscoAvisos(r){
       const pcts=[],ks=[];
       x.taxa.forEach(y=>{if(pcts.indexOf(y.pct)<0)pcts.push(y.pct);(y.certas||[]).forEach(k=>{if(ks.indexOf(k)<0)ks.push(k)})});
       ks.sort((a,b)=>b-a);
-      add('Contrato '+l.nome+': '+nas(x.taxa)+', o retido é '+listaE(pcts.map(p=>dec(p)+' %'))+' da renda, e não '+ks.map(k=>dec(k)+' %').join(' nem ')+'. Confirma no recibo o que o inquilino reteve',
+      add('Contrato '+l.nome+': '+nas(x.taxa)+', o retido é '+listaE(pcts.map(p=>dec(p)+'%'))+' da renda, e não '+ks.map(k=>dec(k)+'%').join(' nem ')+'. Confirma no recibo o que o inquilino reteve',
         ...toqueRendas(ids(x.taxa),l),'aviso');
     }
   });
@@ -2311,7 +2311,7 @@ function fiscoAvisos(r){
     const q=fiscoAvQuemRetem(l);if(!q)return;
     const c=contract(l.contratoId),R=v.retencao&&Number(v.retencao.taxa)>0?v.retencao:null,m=v.taxas&&v.taxas.rendaModerada;
     const hab=c&&fiscoDe(c).finalidade!=='nh',mod=R&&Number(R.moderada)>0&&m&&hab&&ano<=Number(m.ate);
-    const taxas=R?' retém '+dec(R.taxa)+' %'+(mod?' ('+dec(R.moderada)+' % nas rendas de habitação até '+euro(m.limiteMensal)+')':''):' retém IRS na fonte';
+    const taxas=R?' retém '+dec(R.taxa)+'%'+(mod?' ('+dec(R.moderada)+'% nas rendas de habitação até '+euro(m.limiteMensal)+')':''):' retém IRS na fonte';
     add('Contrato '+l.nome+': '+(q.porque==='retem'?'na ficha, o inquilino '+q.nome+' retém IRS':'o inquilino '+q.nome+' tem NIF de empresa ou de outra entidade')
       +', e as rendas de '+ano+' não têm retenção. Confirma no recibo se reteve: uma empresa com contabilidade organizada'+taxas
       +', e o retido soma-se à renda ilíquida e vai às Retenções na fonte. Se pediste a dispensa, o recibo diz «Sem retenção»',

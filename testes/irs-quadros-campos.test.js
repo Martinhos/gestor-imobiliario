@@ -100,10 +100,10 @@ describe('D17 · a taxa escrita no contrato é uma nota; conta a da lei', () => 
     const r = resumoAMao((l) => { if (l.contratoId === 'C1') Object.assign(l, { taxa: 10, motivoTaxa: 'moderada', taxaEscrita: 25 }); });
     const l = linhaDe(r, 'C1');
     const card = app.fiscoContratoHtml(r, l);
-    assert.match(card, /<span class="small">T2 Arroios · taxa 10 % · renda moderada<\/span>/);
-    assert.match(card, /<p class="fis-ctc-nota">Escreveste 25 % no contrato; a lei de 2026 dá 10 %, e é essa que conta aqui\.<\/p>/);
+    assert.match(card, /<span class="small">T2 Arroios · taxa 10% · renda moderada<\/span>/);
+    assert.match(card, /<p class="fis-ctc-nota">Escreveste 25% no contrato; a lei de 2026 dá 10%, e é essa que conta aqui\.<\/p>/);
     const res = app.fiscoQuadroResumoHtml(r, [l], '4.1', false);
-    assert.match(res, /10 % renda moderada · escreveste 25 % no contrato/);
+    assert.match(res, /10% renda moderada · escreveste 25% no contrato/);
     assert.doesNotMatch(res + card, /escrita no contrato/, 'a linha nunca diz que a taxa é a escrita');
   });
 
@@ -120,7 +120,7 @@ describe('D17 · a taxa escrita no contrato é uma nota; conta a da lei', () => 
     const l = linhaDe(r, 'C1');
     assert.equal(l.taxa, 10, 'a taxa da linha é a da lei (2.1.7)');
     assert.equal(l.taxaEscrita, 25);
-    assert.match(app.fiscoContratoHtml(r, l), /Escreveste 25 % no contrato; a lei de 2026 dá 10 %/);
+    assert.match(app.fiscoContratoHtml(r, l), /Escreveste 25% no contrato; a lei de 2026 dá 10%/);
   });
 });
 

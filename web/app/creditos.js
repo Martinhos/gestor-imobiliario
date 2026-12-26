@@ -207,8 +207,8 @@ function credProdutosNomes(l){
 function credProdutosFrase(l){
   const nomes=credProdutosNomes(l);if(!nomes)return '';
   const red=produtosReducoes(l.type),partes=[];
-  if(red.tan)partes.push((l.type==='mista'?'taxa fixa de ':'TAN de ')+dec(taxa3(taxaFixaEmVigor(l)))+' %');
-  if(red.spread)partes.push('spread de '+dec(taxa3(spreadEmVigor(l)))+' %');
+  if(red.tan)partes.push((l.type==='mista'?'taxa fixa de ':'TAN de ')+dec(taxa3(taxaFixaEmVigor(l)))+'%');
+  if(red.spread)partes.push('spread de '+dec(taxa3(spreadEmVigor(l)))+'%');
   return 'Com '+nomes+': '+partes.join(' e ')+'.';
 }
 /* O painel da hipoteca aberta, ao lado da lista no computador (o canvas
