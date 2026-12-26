@@ -230,7 +230,7 @@ function avaContasCard(m,pid,netY,semEst){
   const acerto=tot>0.005?`<div class="hint">${plan.map(x=>`<b>${esc((owner(x.from)||{}).name)}</b> paga <b>${euro2(x.amount)}</b> a <b>${esc((owner(x.to)||{}).name)}</b>`).join('<br>')}</div>
     <div class="ava-acerto"><button type="button" class="btn primary" data-toca="camada" data-click="settleModal(${arg})">${ic('check',16)}Acertar contas</button></div>`
     :`<div class="hint">Está tudo acertado.</div>`;
-  return avaCartao('Contas entre proprietários',(pid&&!String(pid).startsWith('g:')?'Neste imóvel':'Todos os imóveis')+' · receitas, despesas e prestações com pessoa indicada',
+  return avaCartao('Contas entre proprietários',esc(contasDeOnde(pid))+' · receitas, despesas e prestações com pessoa indicada',
     saldos+acerto+ind,'ava-contas',
     `<button type="button" class="btn sm ghost so-icone" aria-label="Como se chega aos saldos" data-toca="camada" data-click="balancesDetail(${arg})">${ic('info',18)}</button>`);
 }

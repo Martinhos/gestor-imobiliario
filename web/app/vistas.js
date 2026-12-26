@@ -1047,6 +1047,17 @@ function nomeCurto(id,ids){
   const repete=(ids||[]).some(o=>o!==id&&String((owner(o)||{}).name||'').trim().split(/\s+/)[0]===pri);
   return repete?nome:pri;
 }
+/* De que imóveis são as contas entre proprietários, para a legenda dos cartões
+   (contasCard e avaliacao.js:avaContasCard): com um grupo ou um proprietário no
+   filtro, os saldos são a soma de vários imóveis.
+   Recebe: pid — id do imóvel, 'g:ID' de um grupo, 'g:o:UID' de um proprietário, ou null/vazio para todos.
+   Devolve: o texto (por escapar). */
+function contasDeOnde(pid){
+  if(!pid)return 'Todos os imóveis';
+  const dono=pidDono(pid);
+  if(dono)return dono===DONO_EU?'Os meus imóveis':'Imóveis de '+((owner(dono)||{}).name||'?');
+  return String(pid).startsWith('g:')?'Neste grupo':'Neste imóvel';
+}
 /* O cartão «Contas entre proprietários» (o canvas da Visão geral): um mosaico
    por proprietário — «A receber» em verde suave, «A pagar» em laranja suave,
    «Em dia» em cinzento —, o plano de acerto num quadro tracejado com o botão
@@ -1072,7 +1083,7 @@ function contasCard(pid){
     return `<div class="vg-saldo ${tipo}"><p class="vg-saldo-nome">${esc(r.name)}${eu&&r.id===eu?' (eu)':''}</p>
       <p class="vg-saldo-valor num">${z?'Em dia':r.v>0?'A receber '+euro2(r.v):'A pagar '+euro2(-r.v)}</p></div>`};
   return `<div class="card vg-cartao vg-contas">
-    <div class="vg-card-cab"><h3 class="title vg-tit">Contas entre proprietários</h3><span class="small">${pid?'Neste imóvel':'Todos os imóveis'}</span>
+    <div class="vg-card-cab"><h3 class="title vg-tit">Contas entre proprietários</h3><span class="small">${esc(contasDeOnde(pid))}</span>
       <button type="button" class="btn sm ghost so-icone vg-cab-acao" aria-label="Como se chega aos saldos" title="Como se chega aos saldos" data-toca="camada" data-click="${stop}balancesDetail(${alvo})">${ic('info',18)}</button></div>
     <div class="vg-saldos">${rows.map(tile).join('')}</div>
     ${tot>0.005?`<div class="vg-plano"><p><span class="small">Plano de acerto</span>${plan.map(x=>`<b class="num">${nm(x.from)} paga ${euro2(x.amount)} a ${nm(x.to)}</b>`).join('')}</p>
