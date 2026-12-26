@@ -608,7 +608,7 @@ export function cartaRespostaPedido(env, assunto, resposta, id) {
   const referencia = [num, pedido].filter(Boolean).join(' · ');
   const titulo = 'Respondemos ao teu pedido';
   const naApp = 'Podes ver o histórico na app, em Definições › Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.';
-  const oAssunto = titulo + (num ? ' ' + num + ' ' : ': ') + String(assunto || '').slice(0, 120);
+  const oAssunto = titulo + (num ? ' ' + [num, pedido.slice(0, 120)].filter(Boolean).join(' · ') : pedido && ': ' + pedido.slice(0, 120));
   return {
     assunto: oAssunto,
     texto: textoDoEmail([titulo, referencia, corpo, naApp, 'Ver na app: ' + app, RODAPE_PEDIDO]),

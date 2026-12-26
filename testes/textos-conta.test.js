@@ -15,7 +15,7 @@ import { carregarTudo, repor } from './arnes.js';
 import { TERMS_VERSION } from '../worker/src/lib/http.js';
 import {
   REMETENTES, emailPedidoRecebido, emailConfirmarEmail, emailEmailMudou, emailReporPassword, emailRespostaPedido, emailPedidoVerConta,
-  cartaConfirmarEmail, cartaReporPassword, cartaRecuperarEquipa, cartaEmailMudou, cartaTermos,
+  cartaConfirmarEmail, cartaReporPassword, cartaRecuperarEquipa, cartaRespostaPedido, cartaEmailMudou, cartaTermos,
 } from '../worker/src/lib/correio.js';
 
 const EMAIL_DO_SUPORTE = REMETENTES.suporte.responderA;
@@ -197,5 +197,16 @@ describe('KAN-293: um email que pede resposta não chega de «no-reply»', () =>
     for (const c of enviados.slice(0, 3)) for (const t of [c.text, visivel(c.html)]) {
       assert.ok(t.includes('Se responderes a este email, a resposta chega ao suporte.'), t);
     }
+  });
+});
+
+describe('KAN-292: o assunto da resposta separa o número do que a pessoa escreveu', () => {
+  test('com o mesmo « · » do corpo, e sem separador a mais quando falta um dos dois', () => {
+    const c = cartaRespostaPedido({}, 'O gráfico das rendas não aparece', 'Já está.', '1a2b3c4d-0000-4000-8000-000000000000');
+    assert.equal(c.assunto, 'Respondemos ao teu pedido #1A2B3C4D · O gráfico das rendas não aparece');
+    for (const t of versoes(c)) assert.ok(t.includes('#1A2B3C4D · O gráfico das rendas não aparece'), t);
+    assert.equal(cartaRespostaPedido({}, '', 'Já está.', 'T1').assunto, 'Respondemos ao teu pedido #T1');
+    assert.equal(cartaRespostaPedido({}, 'Ajuda', 'Já está.').assunto, 'Respondemos ao teu pedido: Ajuda');
+    assert.equal(cartaRespostaPedido({}, '', 'Já está.').assunto, 'Respondemos ao teu pedido');
   });
 });
