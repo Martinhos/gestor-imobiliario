@@ -121,6 +121,44 @@ describe('KAN-333: o que o servidor não aceitou fica à vista até entrar', () 
   });
 });
 
+describe('KAN-337: os avisos com o nome de um registo ou de um serviço servem a qualquer género', () => {
+  // o que o servidor responde a cada operação, e o aviso que sai do envio
+  async function avisoDe(mexe, r) {
+    const { app, esp } = await comUmaPorEnviar();
+    app.db.transactions = app.db.transactions.filter((t) => t.id !== 'T9');
+    mexe(app.db, app);
+    esp.sync = (ops) => resposta(200, { results: ops.map(() => r) });
+    await app.pushNow();
+    return esp.avisos;
+  }
+  const SEM_PERMISSAO = { ok: false, status: 403, error: 'Sem acesso a esta casa.' };
+  const DESLIGADO = (s, n) => ({ ok: false, status: 403, servico: s, error: 'O serviço ' + n + ' está desligado nesta conta.' });
+
+  test('sem permissão: o nome vai entre aspas, e sem nome diz-se o que era', async () => {
+    const tx = (label) => (db, app) => { db.transactions.push(app.normTx({ id: 'T1', propertyId: 'H1', label, amount: 1, kind: 'income', date: '2026-03-01' })); };
+    assert.deepEqual(await avisoDe(tx('Renda de março'), SEM_PERMISSAO), ['Não foi possível guardar «Renda de março»: sem permissão neste imóvel.']);
+    const visita = (db, app) => { db.visits.push(app.normVisit({ id: 'V1', propertyId: 'H1', date: '2026-03-01' })); };
+    assert.deepEqual(await avisoDe(visita, SEM_PERMISSAO), ['Não foi possível guardar a visita: sem permissão neste imóvel.']);
+  });
+
+  test('um serviço desligado: guardar e apagar', async () => {
+    const visita = (db, app) => { db.visits.push(app.normVisit({ id: 'V1', propertyId: 'H1', date: '2026-03-01' })); };
+    assert.deepEqual(await avisoDe(visita, DESLIGADO('visits', 'Visitas')), ['Não foi possível guardar a visita: o serviço Visitas está desligado nesta conta.']);
+    const { app, esp } = await comUmaPorEnviar();
+    await app.pushNow();
+    app.db.transactions = app.db.transactions.filter((t) => t.id !== 'T9');
+    esp.sync = (ops) => resposta(200, { results: ops.map(() => DESLIGADO('transactions', 'Movimentos')) });
+    await app.pushNow();
+    assert.deepEqual(esp.avisos, ['Não foi possível apagar o movimento: o serviço Movimentos está desligado nesta conta.']);
+  });
+
+  test('os ecrãs dizem «O serviço …» e «O separador …», em qualquer um deles', () => {
+    app.console = { ...console, error() {} };
+    assert.match(app.servicoDesligadoHtml('projections'), /<b>O serviço Projeções está desligado nesta conta<\/b>/);
+    assert.match(app.vistaNaoCarregouHtml('transactions'), /<b>O separador Movimentos não carregou<\/b>/);
+  });
+});
+
 describe('KAN-402: um anexo recusado diz a razão, e só promete seguir quando segue', () => {
   const SEM_ESPACO = 'Sem espaço para este anexo: cada conta tem 500 MB e sobram 2 MB. Apaga anexos de que já não precisas.';
   /* Manda anexos ao servidor e devolve os avisos.
