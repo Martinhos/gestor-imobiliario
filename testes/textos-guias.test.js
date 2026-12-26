@@ -71,7 +71,7 @@ describe('KAN-392: a primeira vez de cada sigla vem por extenso', () => {
 describe('KAN-391: um termo da lei vem com a explicação ao lado', () => {
   // o guia, a explicação que se lê e o termo cru que já não aparece sozinho
   const FRASES = [
-    ['acabar-o-contrato', /Por resolução: um dos dois acaba o contrato porque o outro não o cumpriu\./, /por resolução, por caducidade, por denúncia/],
+    ['acabar-o-contrato', /Por resolução: um dos dois acaba o contrato porque o outro falhou de forma grave, por exemplo com três meses de renda em atraso/, /por resolução, por caducidade, por denúncia/],
     ['acabar-o-contrato', /Por caducidade: o contrato acaba por si, por exemplo no fim do prazo, se não se renova/],
     ['acabar-o-contrato', /Por denúncia: um dos dois acaba o contrato com um aviso feito com antecedência\. O senhorio só o pode fazer num contrato sem prazo, e nos casos da lei/],
     ['acabar-o-contrato', /Se o contrato fixa a morada para onde vão as cartas, o «domicílio convencionado», a lei abre uma exceção.*mesmo com essa morada, envia a segunda carta/],
@@ -81,7 +81,7 @@ describe('KAN-391: um termo da lei vem com a explicação ao lado', () => {
     ['comunicar-o-contrato', /O contrato de comodato, o empréstimo de uma casa sem pagar renda, que não está sujeito a esta comunicação/],
     ['comunicar-o-contrato', /Quem tem de pagar o imposto às Finanças, o «sujeito passivo», é quem entrega a declaração, mas qualquer dos senhorios pode ter de responder se a declaração faltar/],
     ['imi-e-aimi', /até ao imposto calculado à taxa especial do IRS \(uma taxa fixa, fora dos escalões\) que esse artigo indica/, /para que a lei remete/],
-    ['mais-valias-casa-arrendada', /taxas liberatórias, em que o imposto fica logo retido na fonte, se passarem 14 vezes o indexante dos apoios sociais por pessoa/],
+    ['mais-valias-casa-arrendada', /taxas liberatórias, em que o imposto fica logo retido na fonte, se não os englobares e se, somados aos dos teus dependentes, passarem 14 vezes o indexante dos apoios sociais por contribuinte \(os dependentes não contam para o limite\)/],
     ['renda-em-atraso', /fica em mora, isto é, em atraso, e se não pagar nos 8 dias seguintes/],
     ['declarar-rendas', /taxa autónoma, à parte dos teus outros rendimentos, de 25 %.*englobar, ou seja, por juntá-las aos teus outros rendimentos/],
   ];
