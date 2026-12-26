@@ -588,7 +588,7 @@ function mortBody(lid){
   if(!l)return '<div class="hint">Hipoteca não encontrada.</div>';
   return `<div class="form">
     <div class="hint u-m-n2px-0-0">Imóvel: <b>${esc(pForm.name)}</b></div>
-    ${loanSect(l,i)}</div>`;
+    ${loanSect(l,i,true)}</div>`;
 }
 // Apagar a partir da lista, onde ainda não há pForm: carrega o imóvel e delega no delMort.
 // Recebe: pid — o id do imóvel; lid — o id da hipoteca.

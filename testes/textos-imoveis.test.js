@@ -240,3 +240,43 @@ describe('KAN-318: transferir o controlo, em frases inteiras', () => {
     assert.doesNotMatch(f, /o apagar|Cada imóvel passa/);
   });
 });
+
+describe('KAN-262: uma hipoteca por guardar não tem o caixote vermelho', () => {
+  /* Um imóvel com a hipoteca L1 guardada, e no formulário (pForm) mais uma, a
+     L2, ainda por guardar.
+     Devolve: nada. */
+  function casa() {
+    app.db.properties = [app.normProp({ id: 'P', name: 'T2', loans: [{ id: 'L1', name: 'Aquisição', outstanding: 1000 }] })];
+    app.pForm = app.normProp(JSON.parse(JSON.stringify(app.prop('P'))));
+    app.pForm.loans.push(app.normLoan({ id: 'L2', name: 'Obras' }));
+    app.collectProp = () => {};
+    app.repaintProp = () => {};
+  }
+  const caixote = /class="btn sm danger so-icone" aria-label="Apagar a hipoteca"/;
+
+  test('na janela «Nova hipoteca» não há botão nenhum ao lado do título; na guardada, o caixote', () => {
+    casa();
+    assert.doesNotMatch(app.mortBody('L2'), /delLoan/);
+    assert.match(app.mortBody('L1'), caixote);
+  });
+
+  test('no formulário do imóvel, a nova tem o «Remover» neutro, que a tira logo e deixa o resto', () => {
+    casa();
+    const nova = app.loanSect(app.pForm.loans[1], 1);
+    assert.doesNotMatch(nova, /danger|data-risco/);
+    assert.match(nova, /class="btn ghost so-icone" aria-label="Remover Obras" data-toca="rascunho" data-click="delLoan\('L2'\)"/);
+    let perguntas = 0;
+    app.confirmModal = () => { perguntas++; };
+    app.delLoan('L2');
+    assert.equal(perguntas, 0);
+    assert.deepEqual([...app.pForm.loans].map((l) => l.id), ['L1']);
+    app.delLoan('L1');
+    assert.equal(perguntas, 1, 'a guardada pergunta primeiro');
+    assert.equal(app.pForm.loans.length, 1);
+  });
+
+  test('num imóvel novo, nenhuma hipoteca tem o caixote', () => {
+    app.pForm = app.normProp({ id: 'NOVO', loans: [{ id: 'L3' }] });
+    assert.doesNotMatch(app.loanSect(app.pForm.loans[0], 0), caixote);
+  });
+});
