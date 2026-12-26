@@ -280,3 +280,42 @@ describe('KAN-284: na entrada diz-se «o Google», como no botão', () => {
     assert.equal(msg(), 'Não foi possível abrir o Google. Confirma que tens internet e tenta de novo.');
   });
 });
+
+describe('KAN-271: «Esqueci-me da palavra-passe» tira o erro da tentativa anterior', () => {
+  const el = (id) => app.document.getElementById(id);
+  const depoisDeErrar = () => {
+    el('cwa_err').textContent = 'Email ou palavra-passe errados.';
+    el('cwa_info').textContent = '';
+  };
+
+  test('com o email escrito, fica só a confirmação', async () => {
+    depoisDeErrar();
+    el('cwa_email').value = 'ana@exemplo.pt';
+    app.api = () => Promise.resolve({ msg: 'Se esse email tiver conta, enviámos uma ligação para repor a palavra-passe.' });
+    app.CW.esqueci();
+    assert.equal(el('cwa_err').textContent, '', 'sai logo, sem esperar pela resposta');
+    await andar();
+    assert.equal(el('cwa_err').textContent, '');
+    assert.match(el('cwa_info').textContent, /^Se esse email tiver conta, enviámos/);
+  });
+
+  test('sem email, fica só o erro do campo e não se pede nada', async () => {
+    depoisDeErrar();
+    el('cwa_email').value = '';
+    const campos = [];
+    app.falhaCampo = (id, msg) => { campos.push([id, msg]); };
+    app.api = () => { throw new Error('não se pede'); };
+    app.CW.esqueci();
+    assert.equal(el('cwa_err').textContent, '');
+    assert.deepEqual(campos, [['cwa_email', 'Escreve o email da tua conta: é para lá que vai a ligação.']]);
+  });
+
+  test('sem rede, diz o que fazer', async () => {
+    depoisDeErrar();
+    el('cwa_email').value = 'ana@exemplo.pt';
+    app.api = () => Promise.reject(new Error('x'));
+    app.CW.esqueci();
+    await andar();
+    assert.equal(el('cwa_info').textContent, 'Não foi possível pedir a ligação. Tenta daqui a pouco.');
+  });
+});
