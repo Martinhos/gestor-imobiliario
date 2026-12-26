@@ -322,7 +322,7 @@ function ecraIrs(hoje) {
   const ponto = (num, texto, botao) => `<div class="m-ponto">${selo(String(num), 'red')}<span><span class="m-ponto-txt">${texto}</span><span class="botao-maquete pequeno">${botao}</span></span></div>`;
   return `<p class="tit ecra-titulo">Análise</p>${abasDaMaquete(['Avaliação', 'Projeções', 'IRS'], 'IRS')}
 <div class="m-cartao m-irs-cartao"><div class="m-entre"><span class="m-cab"><span class="tit">A tratar antes de entregar</span>${selo('2', 'amber')}</span></div>
-<span class="m-sub">2 pontos de ${ano}</span>
+<span class="m-sub">Em ${ano}: 2 por tratar</span>
 ${ponto(1, 'Inquilino Tiago Lopes: sem NIF', 'Abrir inquilino')}
 ${ponto(2, 'Imóvel T1 Cedofeita: sem artigo matricial', 'Abrir imóvel')}</div>
 <div class="m-cartao m-irs-cartao"><div class="m-entre"><span class="m-cab"><span class="tit">Quadro 4.1 · sem redução</span></span></div>
