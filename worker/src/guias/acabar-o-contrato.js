@@ -447,8 +447,8 @@ export const GUIA = {
           'Código do Imposto do Selo|cis60}). Como se faz está no guia «{Comunicar o contrato|/guias/comunicar-o-contrato}».' },
       ] },
       { app: { titulo: 'O fim do prazo e a cessação, à vista', texto: 'No Rendorium, 60 dias antes do fim do prazo de ' +
-        'cada contrato aparece o aviso «Fim do prazo do contrato», que fica depois de passar até registares a renovação ' +
-        'ou terminares o contrato. E quando terminas um contrato declarado, os prazos lembram-te de comunicar a cessação ' +
+        'cada contrato aparece o aviso «Fim do prazo do contrato». Depois do fim do prazo, o aviso continua lá até ' +
+        'registares a renovação ou terminares o contrato. E quando terminas um contrato declarado, os prazos lembram-te de comunicar a cessação ' +
         'à AT até ao fim do mês seguinte.' } },
       { fonte: 'nrau15', texto: 'Fonte principal: artigo 15.º do NRAU, Diário da República.' },
     ] },

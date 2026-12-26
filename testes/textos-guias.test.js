@@ -151,3 +151,10 @@ describe('KAN-280: a minuta do quarto separa a escolha do exemplo', () => {
     assert.doesNotMatch(c7, /na parte de Ex:/);
   });
 });
+
+describe('KAN-275: o cartão da app diz até quando fica o aviso do fim do prazo', () => {
+  test('o aviso continua depois do fim do prazo, até ao que o faz sair', async () => {
+    assert.match(await lida('acabar-o-contrato'),
+      /aparece o aviso «Fim do prazo do contrato»\. Depois do fim do prazo, o aviso continua lá até registares a renovação ou terminares o contrato\./);
+  });
+});
