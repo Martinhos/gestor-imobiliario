@@ -143,7 +143,8 @@ ${vista.cabecalhoDasPaginas(inicio, false)}
     <h2 id="t-calculadora"><span class="num" aria-hidden="true">2</span>O que a calculadora faz</h2>
     <p>A ferramenta <strong>${esc(ferramenta)}</strong> faz a mesma conta da <a class="ref" href="${guia}#quanto-em-${coef.ano}">calculadora
     do guia</a>: a renda atual multiplicada pelo coeficiente de ${coef.ano}, ${coef.texto} (mais ${coef.percentagem}),
-    arredondada ao cêntimo de cima, como manda o artigo 25.º do NRAU.</p>
+    arredondada ao cêntimo de cima, como manda o artigo 25.º do Novo Regime do Arrendamento Urbano (NRAU), a lei das
+    rendas.</p>
     ${lista([
       'Recebe só a renda mensal atual, em euros.',
       'Devolve a renda nova, o aumento por mês, a nota do arredondamento e do aviso ao inquilino, as fontes do Diário ' +
@@ -167,8 +168,9 @@ ${vista.cabecalhoDasPaginas(inicio, false)}
 
   <section class="bloco" id="chatgpt" aria-labelledby="t-chatgpt">
     <h2 id="t-chatgpt"><span class="num" aria-hidden="true">4</span>E o ChatGPT?</h2>
-    <p>O ChatGPT vem depois. O mesmo endereço já responde a qualquer assistente que fale o protocolo MCP, mas no
-    ChatGPT só alguns planos pagos deixam adicionar um servidor à mão.</p>
+    <p>O ChatGPT vem depois. O mesmo endereço já responde a qualquer assistente que use o MCP (Model Context Protocol), a
+    forma comum de ligar um assistente a um serviço de fora. No ChatGPT, só alguns planos pagos deixam adicionar um
+    endereço destes à mão.</p>
   </section>
 
   <section class="bloco" id="tecnico" aria-labelledby="t-tecnico">

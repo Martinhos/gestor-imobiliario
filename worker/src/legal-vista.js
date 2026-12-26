@@ -110,7 +110,7 @@ ${cabecaRaiz}
   <span class="rodape-marca">${marca()}<span>© ${new Date().getFullYear()} Rendorium</span></span>
   <a href="${inicio}">Início</a>
   <a href="${d.outro[0]}">${d.outro[1]}</a>
-  <a href="/assistentes">Nos assistentes</a>
+  <a href="/assistentes">A calculadora no Claude</a>
   <a href="${APP}">Abrir a app</a>
 </footer>
 </body></html>`;

@@ -53,7 +53,7 @@ describe('a página /assistentes', () => {
     const texto = visivel(await paginaAssistentes({ raiz: true }).text());
     assert.ok(texto.includes(FERRAMENTAS[0].name));
     assert.ok(texto.includes(c.texto) && texto.includes(String(c.ano)) && texto.includes(c.percentagem));
-    assert.match(texto, /artigo 25\.º do NRAU/);
+    assert.match(texto, /artigo 25\.º do Novo Regime do Arrendamento Urbano \(NRAU\)/);
   });
 
   test('diz o que se envia e o que não se guarda, e leva ao ponto da Política que existe', async () => {

@@ -790,7 +790,7 @@ ${e.ecra(hoje)}
   <span class="rodape-marca">${marca()}<span>© ${new Date().getFullYear()} Rendorium</span></span>
   <a href="${CAMINHO_GUIAS}">Guias</a>
   <a href="${CAMINHO_GUIA}">Guia do IRS das rendas</a>
-  <a href="/assistentes">Nos assistentes</a>
+  <a href="/assistentes">A calculadora no Claude</a>
   <a href="/termos">Termos e Condições</a>
   <a href="/privacidade">Política de Privacidade</a>
   <a href="${APP}">Abrir a app</a>

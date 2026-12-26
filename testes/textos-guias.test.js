@@ -218,3 +218,21 @@ describe('KAN-276: a secção dos Imóveis da montra acaba numa frase com verbo'
     assert.match(t, /e quais têm rendas em atraso\. Fazes a gestão de imóveis arrendados sem folhas de Excel, porque a app soma por ti\./);
   });
 });
+
+describe('KAN-272: a ligação do rodapé e a página dos assistentes percebem-se sozinhas', () => {
+  test('a montra, os guias e os documentos dizem «A calculadora no Claude»', async () => {
+    const paginas = [paginaLanding({ raiz: true }), paginaGuia({ guia: guiaPorSlug('declarar-rendas'), guias: GUIAS }), paginaLegal('termos')];
+    for (const p of paginas) {
+      const h = await p.text();
+      assert.ok(h.includes('<a href="/assistentes">A calculadora no Claude</a>'));
+      assert.doesNotMatch(h, /Nos assistentes/);
+    }
+  });
+
+  test('na página, o MCP e o NRAU vêm por extenso na primeira vez, e o OAuth fica com o nome que o Claude mostra', async () => {
+    const t = visivel(await paginaAssistentes({ raiz: true }).text()).replace(/\s+/g, ' ');
+    assert.match(t, /artigo 25\.º do Novo Regime do Arrendamento Urbano \(NRAU\), a lei das rendas\./);
+    assert.equal(t.indexOf('MCP'), t.indexOf('MCP (Model Context Protocol), a forma comum de ligar um assistente a um serviço de fora'));
+    assert.match(t, /deixa em branco os campos do OAuth/);
+  });
+});

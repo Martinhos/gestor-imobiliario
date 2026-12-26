@@ -2301,7 +2301,7 @@ ${seta}<footer class="wrap rodape">
   <span class="rodape-marca">${marca()}<span>© ${new Date().getFullYear()} Rendorium</span></span>
   <a href="${inicio}">Início</a>
   <a href="${CAMINHO_GUIAS}">Guias</a>
-  <a href="/assistentes">Nos assistentes</a>
+  <a href="/assistentes">A calculadora no Claude</a>
   <a href="/termos">Termos e Condições</a>
   <a href="/privacidade">Política de Privacidade</a>
 </footer>
