@@ -243,7 +243,7 @@ function gateAtualizar(minima) {
     'A versão que tens (' + VERSAO + ') deixou de ser aceite; a mais antiga que serve é a ' + minima +
     '. Enquanto não atualizares, nada é enviado para a tua conta.',
     caixaDosPassos('nova', '') +
-    '<p class="upd-nota">Atualizar não apaga nada. O que registaste neste aparelho e ainda não subiu sobe logo a seguir.</p>' +
+    '<p class="upd-nota">Atualizar não apaga nada. O que registaste neste aparelho e ainda não foi enviado segue logo depois.</p>' +
     '<p id="cwUpdErro" class="upd-erro" role="alert"></p>' +
     '<button type="button" class="btn upd-botao" data-toca="ecra" data-click="CW.atualizarAgora()">Atualizar agora</button>');
   document.body.appendChild(el);
