@@ -131,3 +131,16 @@ describe('KAN-404: as siglas das Finanças dizem-se por extenso', () => {
     }
   });
 });
+
+describe('KAN-336: quem subarrenda chama-se «subarrendatário» no ecrã e no papel', () => {
+  test('o cartão do quadro 5, o PDF e o resumo em texto usam a mesma palavra, e o título do quadro fica o do impresso', async () => {
+    app.db.properties[0] = app.normProp(Object.assign({}, app.db.properties[0], { subarrendamento: { ativo: true, nifSenhorio: '123456789', rendaMensal: 600 } }));
+    contrato(); rendas('C1', 900);
+    const r = app.resumoFiscal(ANO), ecra = lido(app.fiscoQuadro5Card(r)), texto = app.fiscoTexto(r), p = await pdf();
+    assert.match(ecra, /Quadro 5 · sublocação/);
+    assert.match(ecra, /do subarrendatário/);
+    assert.ok(p.campos.some((c) => c[0] === 'Subarrendatário' && c[1].startsWith('Tiago')), p.campos.map((c) => c[0]).join(' | '));
+    assert.match(texto, /subarrendatários: Tiago \(/);
+    for (const t of [ecra, texto, folha(r), p.ditos.concat(p.campos.flat()).join(' ')]) assert.doesNotMatch(t, /sublocatári/i);
+  });
+});

@@ -335,13 +335,13 @@ function fiscoPdfLinha43(pdf,r,l,medir){
   if(l.faltas.length){const f=l.faltas.join(', ');F('Falta',f.charAt(0).toUpperCase()+f.slice(1)+'.',AVISO)}
   return fiscoPdfCartao(pdf,l.nome+(l.imovel?' · '+l.imovel:'')+(l.papel&&l.papel!=='renda'?' · natureza '+l.natureza:'')+(r.variosTitulares?' · titular '+l.titular:''),campos,{medir:!!medir});
 }
-/* Os inquilinos (ou sublocatários) de uma linha, um a um, com o NIF
+/* Os inquilinos (ou subarrendatários) de uma linha, um a um, com o NIF
    português e, sem ele, o país com o código da tabela X (D59): «NIF
    português: —» e «País: Espanha · …», em vez de um número estrangeiro na
    coluna do NIF. O NIF vai com os nove algarismos seguidos (nifCopia, N107):
    no PDF o que se vê é o que se copia, e o campo do Portal tem nove casas.
    Recebe: F — o que junta um campo ao cartão (campo, valor, opções); ts — os
-   inquilinos [{nome, nif, pais}]; rotulo — 'Inquilino' ou 'Sublocatário'.
+   inquilinos [{nome, nif, pais}]; rotulo — 'Inquilino' ou 'Subarrendatário'.
    Devolve: nada — junta os campos. */
 function fiscoPdfInquilinos(F,ts,rotulo){
   if(!ts.length){F(rotulo,'falta');return}
@@ -506,7 +506,7 @@ function fiscoPdfQuadro10(pdf,r){
 /* O quadro 5 — a sublocação (D52): um cartão por contrato de sublocação e
    titular, com o que o impresso pede, pela ordem das colunas dele (N108: o
    titular, o n.º e o início do contrato, a renda recebida e a natureza da
-   versão, as retenções, a atualização de 2023, os sublocatários com o NIF
+   versão, as retenções, a atualização de 2023, os subarrendatários com o NIF
    português ou o país, a renda paga ao senhorio e o NIF dele), a estimativa
    (a diferença e o imposto dela) e o que
    falta; o total do quadro; e a nota de que só a diferença conta, sem gastos.
@@ -522,7 +522,7 @@ function fiscoPdfQuadro5(pdf,r){
     const cs=[],F=(c,x,o)=>cs.push([c,x,o]),at=e.atualizacao,qx=fiscoExpQuota(r,e);
     /* pela ordem das colunas do impresso, como a página (fiscoQuadro5Campos,
        N108): o campo da linha (5001…, KAN-445), o titular, o n.º, a data, a renda recebida, a natureza, as
-       retenções, a atualização de 2023, o NIF ou o país do sublocatário, a
+       retenções, a atualização de 2023, o NIF ou o país do subarrendatário, a
        renda paga ao senhorio e o NIF dele (os nove algarismos seguidos) */
     if(e.campo)F('Campo',e.campo,{bold:true});
     F('Titular',e.titular||'A');
@@ -532,7 +532,7 @@ function fiscoPdfQuadro5(pdf,r){
     F('Natureza',(e.natureza||'—')+(e.naturezaTexto?' · '+e.naturezaTexto:''));
     F('Retenções na fonte',E(e.retencoes));
     if(at)F(at.nome,at.texto,at.resposta?undefined:FALTA);
-    fiscoPdfInquilinos(F,e.inquilinos,'Sublocatário');
+    fiscoPdfInquilinos(F,e.inquilinos,'Subarrendatário');
     F('Renda paga ao senhorio',E(e.rendaPaga));
     F('NIF do senhorio',e.nifSenhorio?nifCopia(e.nifSenhorio):'falta',e.nifSenhorio?undefined:FALTA);
     if(e.quota<1)F('Quota-parte',qx.quota);
