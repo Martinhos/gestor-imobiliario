@@ -1303,7 +1303,8 @@ function fraseApagarContaAosOutros() {
 
 // Modal de confirmação para apagar a conta: diz quantos imóveis se perdem, o
 // que isso faz aos outros donos (fraseApagarContaAosOutros) e exige escrever
-// APAGAR e a palavra-passe (vazia para quem entra com Google).
+// APAGAR e a palavra-passe. A janela abre logo e pergunta ao /api/me se a conta
+// tem uma (palavraDoApagar); até lá, e sem rede, o campo diz quando fica vazio.
 // Devolve: nada — abre o modal de confirmação.
 CW.deleteAccount = function () {
   var mine = (db.properties || []).filter(function (p) { return cwMinha(p); }).length;
@@ -1318,13 +1319,29 @@ CW.deleteAccount = function () {
     '<div class="hint">Se quiseres guardar os teus registos, cancela e faz primeiro uma cópia de segurança ' +
     'em Definições → Importar e cópias → Guardar cópia.</div>' +
     '<label><span class="rotulo-txt">Escreve <b>APAGAR</b> para confirmar</span> <span class="req">*</span><input id="cw_del_c" class="u-tt-uppercase" placeholder="APAGAR" autocomplete="off"></label>' +
-    '<label>Palavra-passe<input id="cw_del_p" type="password" placeholder="Opcional" autocomplete="current-password"></label>' +
-    '<div class="hint u-m-n4px-0-0">Só fica vazia se entras com o Google.</div>' +
+    '<label id="cw_del_pl"><span class="rotulo-txt">Palavra-passe</span> <span class="req" id="cw_del_pr" hidden>*</span><input id="cw_del_p" type="password" placeholder="Opcional" autocomplete="current-password"></label>' +
+    '<div class="hint u-m-n4px-0-0" id="cw_del_ph">Só fica vazia se entras com o Google.</div>' +
     '<div id="cw_del_e" class="small u-c-v-danger"></div></div>';
   openModal('Apagar a minha conta', body,
     '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
     '<button class="btn danger" data-toca="dados" data-click="CW.doDeleteAccount()">Apagar definitivamente</button>');
+  api('GET', '/api/me').then(function (m) { palavraDoApagar(!!(m && m.temPalavraPasse)); }).catch(function () {});
 };
+
+/* Acerta o campo da palavra-passe na janela de apagar a conta (KAN-259): numa
+   conta com palavra-passe é obrigatório, com o asterisco; numa que só entra
+   com o Google não há campo. Quem manda é o servidor
+   (worker/src/rotas/conta.js:pedePalavraPasse). O que já se escreveu fica.
+   Recebe: tem — se a conta tem palavra-passe (booleano).
+   Devolve: nada; sem a janela aberta não faz nada. */
+function palavraDoApagar(tem) {
+  var rotulo = document.getElementById('cw_del_pl'), nota = document.getElementById('cw_del_ph');
+  if (!rotulo) return;
+  if (nota) nota.remove();
+  if (!tem) { rotulo.remove(); return; }
+  document.getElementById('cw_del_pr').hidden = false;
+  document.getElementById('cw_del_p').removeAttribute('placeholder');
+}
 
 /* Apaga a conta na API (confirmação e palavra-passe validadas lá) e limpa
    este aparelho — dados locais, sessão e retrato, pelo ritual de saída

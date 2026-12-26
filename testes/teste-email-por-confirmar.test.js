@@ -110,7 +110,7 @@ describe('o «Usar» do modelo, no servidor', () => {
     assert.equal(me.temPalavraPasse, true, 'o «Mudar a palavra-passe» do ecrã aparece');
     const semPw = await resp(pedir(env, t, '/api/me', 'DELETE', { confirm: 'APAGAR' }));
     assert.equal(semPw.status, 401);
-    assert.equal(semPw.error, 'Palavra-passe errada.', 'é a palavra-passe que falta, não a sessão');
+    assert.equal(semPw.error, 'Escreve a tua palavra-passe.', 'é a palavra-passe que falta, não a sessão');
     const errada = await resp(pedir(env, t, '/api/me/password', 'POST', { current: 'Outra-coisa-9', next: 'Nova-palavra-2' }));
     assert.equal(errada.status, 401, 'a atual pede-se, e errada não passa');
     const certa = await resp(pedir(env, t, '/api/me/password', 'POST', { current: PW, next: 'Nova-palavra-2' }));
