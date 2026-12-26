@@ -12,12 +12,25 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 import { ambiente, conta, pedir } from './lib/api.js';
 import { TERMS_VERSION } from '../worker/src/lib/http.js';
-import { REMETENTES } from '../worker/src/lib/correio.js';
+import {
+  REMETENTES, cartaConfirmarEmail, cartaReporPassword, cartaRecuperarEquipa, cartaEmailMudou, cartaTermos,
+} from '../worker/src/lib/correio.js';
 
 const EMAIL_DO_SUPORTE = REMETENTES.suporte.responderA;
 const PASS = 'Certa#2026';
 const fetchDeAntes = globalThis.fetch;
 afterEach(() => { globalThis.fetch = fetchDeAntes; });
+
+/* O que se lê num email em HTML: sem etiquetas, com as entidades desfeitas e
+   os espaços juntos.
+   Recebe: html — o email.
+   Devolve: o texto visível. */
+const visivel = (html) => html.replace(/<!--[\s\S]*?-->/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<title>[\s\S]*?<\/title>/, '')
+  .replace(/<br>/g, ' ').replace(/<[^>]+>/g, ' ')
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+
+// Recebe: c — a carta ({html, texto}). Devolve: as duas versões, já em texto.
+const versoes = (c) => [c.texto, visivel(c.html)];
 
 // cada pedido sem sessão vem de um IP novo: o limite por IP não se mete
 let ips = 0;
@@ -76,5 +89,37 @@ describe('KAN-400: as recusas que só o suporte resolve dizem a quem escrever', 
     const google = await entrada(env, '/api/auth/google', { credential: tokenDoGoogle({ email: A.email }) });
     assert.equal(google.status, 403);
     assert.equal(google.error, SUSPENSA);
+  });
+});
+
+describe('KAN-394: cada email da conta diz o que fazer a quem não o pediu', () => {
+  const URL_ = 'https://app.rendorium.com/?x=abc';
+
+  test('o de confirmar manda responder, porque a conta já existe; nunca manda ignorar', () => {
+    for (const t of versoes(cartaConfirmarEmail(URL_))) {
+      assert.ok(t.includes('Se não foste tu a criar esta conta, responde a este email e apagamo-la.'), t);
+      assert.doesNotMatch(t, /ignora/);
+    }
+    for (const t of versoes(cartaConfirmarEmail(URL_, true))) {
+      assert.ok(t.includes('Se não pediste esta mudança, responde a este email. A equipa revê a mudança e fala contigo.'), t);
+      assert.doesNotMatch(t, /criar esta conta|ignora/);
+    }
+    // a resposta tem de chegar a alguém
+    assert.equal(REMETENTES.maquina.responderA, EMAIL_DO_SUPORTE);
+  });
+
+  test('os de repor e de recuperar dizem uma vez só que se pode ignorar, e o que fica na mesma', () => {
+    for (const t of versoes(cartaReporPassword(URL_))) {
+      assert.ok(t.includes('Se não pediste isto, ignora este email: a palavra-passe fica como está.'), t);
+      assert.equal(t.match(/ignora/g).length, 1);
+    }
+    for (const t of versoes(cartaRecuperarEquipa(URL_))) assert.equal(t.match(/ignora/g).length, 1);
+  });
+
+  test('nenhum email leva a frase genérica, nem um rodapé vazio', () => {
+    for (const c of [cartaConfirmarEmail(URL_), cartaReporPassword(URL_), cartaRecuperarEquipa(URL_), cartaEmailMudou('b@exemplo.pt'), cartaTermos({})]) {
+      for (const t of versoes(c)) assert.doesNotMatch(t, /sem o teu clique|Se não foste tu, ignora —|undefined/);
+      assert.match(c.html, /<td class="rd-rodape"[^>]*>[^<]+<\/td>/);
+    }
   });
 });

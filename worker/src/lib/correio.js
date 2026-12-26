@@ -62,8 +62,6 @@ const COR_ESCURO = {
 };
 const LETRA = "'Geist',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const LETRA_TITULO = "'Bricolage Grotesque'," + LETRA;
-// O aviso do fim por omissão: quem tem conta e não pediu nada.
-const RODAPE_CONTA = 'Recebeste este email porque tens uma conta no Rendorium. Se não foste tu, ignora — nada acontece sem o teu clique.';
 // O aviso do fim dos emails de pedidos: o no-reply e o support respondem ambos para o suporte.
 const RODAPE_PEDIDO = 'Se responderes a este email, a resposta também chega ao suporte.';
 // Quanto da resposta da equipa vai no email (o resto lê-se na app).
@@ -197,8 +195,9 @@ function marca() {
    rodapé pequeno. A versão em texto escreve-a quem chama (textoDoEmail).
    Recebe: opcoes — { assunto: o assunto do email (vai para o <title>);
    titulo: o título dentro do cartão; blocos: array de HTML (parágrafos,
-   citação, caixa, botão; os falsos saltam-se); rodape (opcional): o texto
-   pequeno do fim, por omissão o aviso de quem tem conta; rodapeHtml
+   citação, caixa, botão; os falsos saltam-se); rodape: o texto
+   pequeno do fim, que cada email escreve à sua medida: o que fazer se não foi
+   a pessoa, ou porque o recebeu; rodapeHtml
    (opcional): o mesmo rodapé já em HTML (escapado por quem chama), para
    quando leva uma ligação — ganha ao rodape }.
    Devolve: o HTML completo do email, como texto. */
@@ -228,7 +227,7 @@ export function molde({ assunto, titulo, blocos, rodape, rodapeHtml }) {
     ';font-size:22px;line-height:1.25;font-weight:700;letter-spacing:-0.015em;color:' + COR.tinta + '">' + escaparHtml(titulo) + '</h1></td></tr>' +
     linhas + '</table></td></tr>' +
     '<tr><td class="rd-rodape" style="padding:16px 28px 22px;border-top:1px solid ' + COR.contorno + ';font-family:' + LETRA +
-    ';font-size:12.5px;line-height:1.5;color:' + COR.terciario + '">' + (rodapeHtml || escaparHtml(rodape || RODAPE_CONTA)) + '</td></tr>' +
+    ';font-size:12.5px;line-height:1.5;color:' + COR.terciario + '">' + (rodapeHtml || escaparHtml(rodape)) + '</td></tr>' +
     '</table>' +
     '<!--[if mso]></td></tr></table><![endif]-->' +
     '</td></tr></table></body></html>';
@@ -376,11 +375,11 @@ export async function emailPedidoRecebido(env, para, id, assunto) {
 export function cartaReporPassword(ligacao) {
   const titulo = 'Repor a tua palavra-passe';
   const pedido = 'Alguém pediu para repor a palavra-passe desta conta. A ligação vale 1 hora e serve uma vez.';
-  const ignora = 'Se não pediste isto, ignora.';
+  const ignora = 'Se não pediste isto, ignora este email: a palavra-passe fica como está.';
   const url = String(ligacao || '');
   return {
     assunto: titulo,
-    texto: textoDoEmail([titulo, pedido, 'Definir palavra-passe nova:\n' + url, ignora, RODAPE_CONTA]),
+    texto: textoDoEmail([titulo, pedido, 'Definir palavra-passe nova:\n' + url, ignora]),
     html: molde({
       assunto: titulo,
       titulo,
@@ -389,9 +388,8 @@ export function cartaReporPassword(ligacao) {
         botao(url, 'Definir palavra-passe nova'),
         paragrafo('Se o botão não abrir, copia esta ligação:<br><span class="rd-tinta" style="color:' + COR.tinta +
           ';word-break:break-all">' + escaparHtml(url) + '</span>', 'sub'),
-        paragrafo(escaparHtml(ignora)),
       ],
-      rodape: RODAPE_CONTA,
+      rodape: ignora,
     }),
   };
 }
@@ -428,8 +426,8 @@ export function cartaRecuperarEquipa(ligacao) {
         botao(url, 'Criar a chave de acesso nova'),
         paragrafo('Se o botão não abrir, copia esta ligação:<br><span class="rd-tinta" style="color:' + COR.tinta +
           ';word-break:break-all">' + escaparHtml(url) + '</span>', 'sub'),
-        paragrafo(escaparHtml(ignora)),
       ],
+      rodape: ignora,
     }),
   };
 }
@@ -445,8 +443,9 @@ export async function emailRecuperarEquipa(env, para, ligacao) {
 
 /* O email «Confirma o teu email», no molde do repor: o botão com a ligação,
    a ligação por extenso por baixo para quem a tiver de copiar, a validade
-   (7 dias, a mesma janela em que a conta funciona sem confirmar) e o rodapé
-   da conta. O «vale 7 dias e serve uma vez» é garantido por quem a criou
+   (7 dias, a mesma janela em que a conta funciona sem confirmar) e, no
+   rodapé, o que fazer se a conta não é de quem o recebe: responder, que chega
+   ao suporte (a conta já existe com o email dela, e ignorar não a fecha). O «vale 7 dias e serve uma vez» é garantido por quem a criou
    (rotas/auth.js:pedirConfirmacao) — aqui só se escreve o envelope.
    Quando o email da conta foi mudado pela equipa (a ação «Mudar email» do
    back office, equipa-api.js), a carta diz isso e não «criaste uma conta»;
@@ -464,10 +463,13 @@ export function cartaConfirmarEmail(ligacao, mudou) {
   const validade = mudou
     ? 'A ligação vale 7 dias e serve uma vez. Até confirmares, a app pede-te para o fazer antes de continuar.'
     : 'A ligação vale 7 dias e serve uma vez. Passados os 7 dias, a app pede-te para confirmar antes de continuar.';
+  const naoFoste = mudou
+    ? 'Se não pediste esta mudança, responde a este email. A equipa revê a mudança e fala contigo.'
+    : 'Se não foste tu a criar esta conta, responde a este email e apagamo-la.';
   const url = String(ligacao || '');
   return {
     assunto: titulo,
-    texto: textoDoEmail([titulo, pedido, 'Confirmar o email:\n' + url, validade, RODAPE_CONTA]),
+    texto: textoDoEmail([titulo, pedido, 'Confirmar o email:\n' + url, validade, naoFoste]),
     html: molde({
       assunto: titulo,
       titulo,
@@ -478,7 +480,7 @@ export function cartaConfirmarEmail(ligacao, mudou) {
           ';word-break:break-all">' + escaparHtml(url) + '</span>', 'sub'),
         paragrafo(escaparHtml(validade)),
       ],
-      rodape: RODAPE_CONTA,
+      rodape: naoFoste,
     }),
   };
 }

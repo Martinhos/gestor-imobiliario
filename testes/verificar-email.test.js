@@ -177,12 +177,12 @@ describe('o registo manda o email «Confirma o teu email»', () => {
     await Promise.all(fundo);
   });
 
-  test('a carta: título, botão, ligação por extenso, validade e rodapé da conta', () => {
+  test('a carta: título, botão, ligação por extenso, validade e o que fazer se a conta não é de quem lê', () => {
     const c = cartaConfirmarEmail('https://app.rendorium.com/?confirmar=' + 'a'.repeat(64));
     assert.equal(c.assunto, 'Confirma o teu email');
     assert.match(c.html, /<h1[^>]*>Confirma o teu email<\/h1>/);
     assert.match(c.html, /Se o botão não abrir, copia esta ligação/);
-    assert.match(c.html, /tens uma conta no Rendorium/);
+    assert.match(c.html, /Se não foste tu a criar esta conta, responde a este email/);
     assert.match(c.texto, /Confirmar o email:\nhttps:\/\/app\.rendorium\.com\/\?confirmar=a{64}/);
     assert.doesNotMatch(c.texto, /!/, 'sem pontos de exclamação');
   });
