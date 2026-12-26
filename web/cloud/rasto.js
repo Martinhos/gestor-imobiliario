@@ -57,7 +57,7 @@ var rstLimites = {
   toquePx: 10, repetidoPx: 24, repetidoMs: 1000, repetidoN: 3,
   vaiEVoltaMs: 4000, guardarMs: 10000, acaoMs: 1500,
   pedirDeNovoMs: 60000, perguntaMs: 1500, perguntaMax: 400, perguntaDeNovoMs: 7 * 24 * 3600 * 1000,
-  paradoMs: 3000, folgaDoVeuMs: 1000,
+  paradoMs: 3000, folgaDoToqueMs: 1000,
 };
 /* Os textos da pergunta e da linha das Definições (iguais aos da montra). */
 var rstTextos = {
@@ -750,6 +750,13 @@ function rstMexeu() { rstMexeuEm = rstAgora(); }
    Devolve: true/false. */
 function rstParada() { return rstAgora() - rstMexeuEm >= rstLimites.paradoMs; }
 
+/* A pergunta abriu há menos de rstLimites.folgaDoToqueMs? Um toque nesse
+   instante vinha a caminho de outra coisa: ninguém leu a pergunta ainda, e
+   por isso não a fecha (rstVeuCedoDemais) nem lhe responde (rstResponder).
+   Recebe: p — o rstPergunta da camada.
+   Devolve: true/false. */
+function rstAcabouDeAbrir(p) { return rstAgora() - p.aberta < rstLimites.folgaDoToqueMs; }
+
 /* O toque no véu que vinha a caminho quando a pergunta abriu: não era para
    ela, e fechá-la aí contava como fechada sem responder, sem ninguém a ter
    lido.
@@ -757,7 +764,7 @@ function rstParada() { return rstAgora() - rstMexeuEm >= rstLimites.paradoMs; }
    Devolve: true quando esse fecho se ignora. */
 function rstVeuCedoDemais(origem) {
   var L = origem === 'fundo' ? rstCamadaDeCima() : null;
-  return !!(L && L.rstPergunta && rstAgora() - L.rstPergunta.aberta < rstLimites.folgaDoVeuMs);
+  return !!(L && L.rstPergunta && rstAcabouDeAbrir(L.rstPergunta));
 }
 
 /* A pessoa já guardou algum registo seu? Um imóvel que criou, ou uma pessoa,
@@ -839,12 +846,14 @@ function rstPerguntar() {
 }
 
 /* A resposta à pergunta: fecha a janela e grava a escolha; o aviso diz o
-   que ficou e onde se muda.
+   que ficou e onde se muda. No primeiro segundo o toque ignora-se
+   (rstAcabouDeAbrir) e a pergunta fica aberta: ninguém aceita sem querer.
    Recebe: r — 'sim' ou 'nao'.
-   Devolve: Promise com true se gravou (null sem a pergunta aberta). */
+   Devolve: Promise com true se gravou (null sem a pergunta aberta, ou cedo
+   demais). */
 function rstResponder(r) {
   var L = rstCamadaDeCima(), p = L && L.rstPergunta;
-  if (!p || p.feito || (r !== 'sim' && r !== 'nao')) return null;
+  if (!p || p.feito || (r !== 'sim' && r !== 'nao') || rstAcabouDeAbrir(p)) return null;
   p.feito = true;
   if (typeof closeModal === 'function') closeModal();
   return rstGravarEscolha(r).then(function (ok) {

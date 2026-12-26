@@ -293,6 +293,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-26 · O contrato em PDF diz a atividade, os exemplares e o que falta (KAN-561, KAN-316, KAN-266, KAN-409)
 - 2026-12-26 · Património líquido, e nunca capital próprio (KAN-405)
 - 2026-12-26 · Os Termos não dizem a morada de quem opera (KAN-279, KAN-362)
+- 2026-12-26 · A pergunta do rasto não aceita respostas no primeiro segundo (KAN-332)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7528,3 +7529,7 @@ frase passa a «onde vive quem opera o serviço» e a MORADA fica vazia. O DL 7/
 endereço geográfico e o NIF a quem presta um serviço pago ou no âmbito de uma atividade económica; se um projeto pessoal e
 gratuito lá cabe é incerto, e o KAN-362 espera por um parecer. Se houver cobrança, a dúvida acaba e os dois publicam-se. O
 ponto 11 passa a explicar o «Em vigor desde» e a «Última alteração».
+
+## 2026-12-26 · A pergunta do rasto não aceita respostas no primeiro segundo (KAN-332)
+Um toque que vinha a caminho de outra coisa podia cair em «Aceitar» sem ninguém ter lido a pergunta. O Martinho concordou:
+no primeiro segundo, Recusar e Aceitar ignoram-se, como já acontecia ao toque no fundo. O ✕ e o voltar continuam a fechar.
