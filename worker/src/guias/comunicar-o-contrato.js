@@ -245,7 +245,7 @@ export const GUIA = {
           'rendas tributadas nesse ano ({artigo 41.º, n.º 5, do Código do IRS|cirs41}). O guia «{IRS das rendas|/guias/declarar-rendas}» explica ' +
           'os outros gastos que podes deduzir.' },
       ] },
-      { app: { titulo: 'O selo no resumo do Anexo F', texto: 'Na página Declaração, o Rendorium avisa-te dos contratos ' +
+      { app: { titulo: 'O selo no resumo do Anexo F', texto: 'Na página do IRS, o Rendorium avisa-te dos contratos ' +
         'declarados que começaram no ano, com o selo a pagar nesse ano, e que ainda não o têm nos gastos. O toque abre a despesa já ' +
         'preenchida, e o selo entra no resumo do Anexo F do ano. Quem o paga és tu, com o documento de cobrança da AT.' } },
       { fonte: 'tgis2', texto: 'Fonte principal: verba 2 da Tabela Geral do Código do Imposto do Selo, Diário da República.' },

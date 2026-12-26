@@ -276,7 +276,7 @@ export const GUIA = {
           'seguinte àquele em que chegares ao limite ({artigo 101.º-B, n.º 3|cirs101b}).' },
       ] },
       { app: { titulo: 'A retenção de cada renda, somada', texto: 'No Rendorium, registas em cada renda o que o ' +
-        'inquilino reteve, e a página Declaração soma as retenções de cada contrato no resumo do Anexo F do ano, com as ' +
+        'inquilino reteve, e a página do IRS soma as retenções de cada contrato no resumo do Anexo F do ano, com as ' +
         'rendas e os gastos. A app resume; quem declara és tu, no Portal das Finanças.' } },
       { fonte: 'cirs101', texto: 'Fonte principal: artigo 101.º do Código do IRS, Diário da República.' },
     ] },
@@ -335,7 +335,7 @@ export const GUIA = {
           'ficas com as regras de toda a gente, e emites no mesmo dia os recibos das rendas dos meses anteriores desse ' +
           'ano ({Portaria n.º 98-A/2015, artigo 5.º, n.º 4|p98a5}).' },
       ] },
-      { app: { titulo: 'A dispensa, e o Modelo 44 a tempo', texto: 'Se tens dispensa, marca-a na página Declaração do ' +
+      { app: { titulo: 'A dispensa, e o Modelo 44 a tempo', texto: 'Se tens dispensa, marca-a na página do IRS do ' +
         'Rendorium: as rendas sem recibo eletrónico deixam de contar como falta, e a app lembra-te do Modelo 44 das ' +
         'rendas do ano, até ao fim de fevereiro do ano seguinte.' } },
       { fonte: 'p98a5', texto: 'Fonte principal: Portaria n.º 98-A/2015, artigo 5.º, Diário da República.' },

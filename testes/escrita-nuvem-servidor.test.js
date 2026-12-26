@@ -6,6 +6,8 @@ import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { carregarTudo, repor, limpar } from './arnes.js';
 import { janelasFalsas } from './lib/dom.js';
+import { paginaGuia } from '../worker/src/guia-vista.js';
+import { GUIAS, guiaPorSlug } from '../worker/src/guias/indice.js';
 
 const app = carregarTudo();
 afterEach(() => repor(app));
@@ -87,5 +89,25 @@ describe('KAN-412: a primeira sigla de cada ecrã vem por extenso', () => {
     const uma = app.selRazoes({ aimi: 1 }, ['aimi']), duas = app.selRazoes({ aimi: 2 }, ['aimi']);
     assert.equal(uma[0], 'Uma despesa do adicional ao IMI (AIMI) não leva coluna: vai ao quadro do AIMI.');
     assert.equal(duas[0], '2 despesas do adicional ao IMI (AIMI) não levam coluna: vão ao quadro do AIMI.');
+  });
+});
+
+/* O que se lê na página de um guia, sem o estilo nem os guiões.
+   Recebe: slug. Devolve: a promessa do texto. */
+const guia = async (slug) => ler((await paginaGuia({ guia: guiaPorSlug(slug), guias: GUIAS }).text())
+  .replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, '')).replace(/[\u00a0\u202f]/g, ' ');
+
+describe('KAN-416: a página chama-se IRS', () => {
+  test('recusar uma renda lembra que se declara, e diz onde não conta', () => {
+    const { janelas } = entrar({
+      recurring: [{ id: 'R1', name: 'Renda T2', every: 'month', next: '2026-12-01', tx: { kind: 'income', category: 'Rendas', sub: 'Renda mensal' } }],
+    });
+    app.CW.rejectRec('R1');
+    assert.match(ler(janelas[0].b), /continua a declarar-se no IRS: sem a registar, a página do IRS não a conta\./);
+  });
+
+  test('os guias mandam à página do IRS, e nunca à «página Declaração»', async () => {
+    for (const g of GUIAS) assert.doesNotMatch(await guia(g.slug), /página Declaração/, g.slug);
+    assert.match(await guia('recibos-de-renda'), /Se tens dispensa, marca-a na página do IRS do Rendorium/);
   });
 });

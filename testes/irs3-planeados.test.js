@@ -412,7 +412,7 @@ describe('N079 · as rendas por estimativa dizem que são da Declaração e que 
     let corpo = '';
     tudo.openModal = (t, b) => { corpo = t + '|' + b; };
     tudo.CW.fillMissed(r.id);
-    assert.match(corpo, /entra na Declaração do IRS como rendas recebidas/);
+    assert.match(corpo, /entra no IRS como rendas recebidas/);
     assert.match(corpo, /Confere-as com os recibos: o valor \(antes da última atualização a renda era outra\), o dia em que entrou e os meses que não foram pagos/);
     assert.match(corpo, /tira-a de cada uma depois de a conferires/);
     tudo.contract('C1').increase = null;

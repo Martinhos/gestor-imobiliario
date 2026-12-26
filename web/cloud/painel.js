@@ -183,8 +183,8 @@ function rendaAindaSeDeclara(r, n) {
   if (t.kind !== 'income') return '';
   var papel = irsReceitaDe(Object.assign({}, t, { date: r.next || '' })).papel;
   if (papel !== 'renda') return '';
-  return n === 1 ? ' Se recebeste esta renda, continua a declarar-se no IRS: sem a registar, a Declaração não a conta.'
-    : ' Se recebeste estas rendas, continuam a declarar-se no IRS: sem as registar, a Declaração não as conta.';
+  return n === 1 ? ' Se recebeste esta renda, continua a declarar-se no IRS: sem a registar, a página do IRS não a conta.'
+    : ' Se recebeste estas rendas, continuam a declarar-se no IRS: sem as registar, a página do IRS não as conta.';
 }
 
 /* ---------------- começar um planeado a partir de hoje ----------------
@@ -456,8 +456,8 @@ function fillAbrir(r) {
       fillLista(linhas, val0, r.every) +
       '<div class="hint u-bl-3px-solid-v-warn u-pl-10px">' +
       (renda
-        ? '<b>Isto é uma estimativa, e entra na Declaração do IRS como rendas recebidas</b>, cada uma no dia de pagamento do seu mês. Confere-as com os recibos: o valor' + (atualiza ? ' (antes da última atualização a renda era outra)' : '') + ', o dia em que entrou e os meses que não foram pagos.</div>' +
-          '<div class="hint">Ficam com a etiqueta <b>Estimativa</b>: tira-a de cada uma depois de a conferires (Editar, na renda). Enquanto houver rendas com ela, a Declaração avisa.</div>'
+        ? '<b>Isto é uma estimativa, e entra no IRS como rendas recebidas</b>, cada uma no dia de pagamento do seu mês. Confere-as com os recibos: o valor' + (atualiza ? ' (antes da última atualização a renda era outra)' : '') + ', o dia em que entrou e os meses que não foram pagos.</div>' +
+          '<div class="hint">Ficam com a etiqueta <b>Estimativa</b>: tira-a de cada uma depois de a conferires (Editar, na renda). Enquanto houver rendas com ela, a página do IRS avisa.</div>'
         : '<b>Isto é uma estimativa.</b> Confere e corrige depois o que não bater certo: atrasos, aumentos ou meses por pagar.</div>' +
           '<div class="hint">Ficam marcados com a etiqueta <b>Estimativa</b> — procura por «estimativa» nos Movimentos para os veres todos.</div>') +
       '<div class="stat u-mt-6px"><span>Total a registar<span id="fill_conta"></span></span><b id="fill_total">' + euro2(Math.round(total0 * 100) / 100) + '</b></div></div>';
