@@ -72,3 +72,12 @@ describe('KAN-285: o «Como se faz» tem um nome só', () => {
     assert.deepEqual(frases.filter((f) => /tutoria/i.test(f)), []);
   });
 });
+
+describe('KAN-327: a entidade são «as Finanças»', () => {
+  test('a apresentação da ficha de um contrato', () => {
+    entrar();
+    const t = ler(app.aprCContratosFichaTexto());
+    assert.match(t, /os inquilinos e o que há a comunicar às Finanças\./);
+    assert.deepEqual(textosDasApresentacoes().filter((f) => /\bAT\b/.test(f)), []);
+  });
+});
