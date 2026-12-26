@@ -802,7 +802,7 @@ function aprCContratosFicha() {
    não pode.
    Devolve: o HTML do texto. */
 function aprCContratosFichaTexto() {
-  return 'Na ficha está quanto falta do prazo, a renda e o que fica líquido, os inquilinos e como está perante a AT. ' +
+  return 'Na ficha está quanto falta do prazo, a renda e o que fica líquido, os inquilinos e o que há a comunicar às Finanças. ' +
     (aprPodeCriar('contracts', 'contract.add') ? '<b>Editar</b> fica no rodapé; renovar, terminar e o contrato em PDF, no <b>⋮</b>.' : 'O contrato em PDF está no <b>⋮</b>.');
 }
 

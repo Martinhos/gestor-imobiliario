@@ -56,7 +56,7 @@ describe('a jornada no lugar da vista geral', () => {
     assert.match(html, /<span>Imóveis<\/span><b>1<\/b>/);
     assert.match(html, /<span>Valor de mercado<\/span><b>200/);
     assert.match(html, /<span>Património líquido<\/span>/);
-    assert.doesNotMatch(html, /Contratos ativos|Renda contratada|mais-valias/);
+    assert.doesNotMatch(html, /Contratos em vigor|Renda contratada|mais-valias/);
     assert.equal(vezes(html, 'Primeiros passos'), 1, 'o cartão dos passos uma vez só');
   });
 
