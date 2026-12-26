@@ -423,7 +423,7 @@ describe('o desenho: as listas e as fichas das pessoas lêem o que a app sabe', 
     assert.match(marta, /<span class="small pes-contacto">\+351 912 000 111<\/span>/, 'o contacto na coluna do computador');
     // o chip do contrato (vistas.js:lfCabeca): desligado diz o nome, e cada escolha diz quantos lhe cabem
     assert.match(html, /<span class="mov-chip"><div class="sel" id="sel_lfc_lten_ct">[\s\S]*?<span id="lab_lfc_lten_ct">Contrato<\/span>/);
-    assert.match(html, /id="pop_lfc_lten_ct"[\s\S]*?<span>Todos os inquilinos<\/span>[\s\S]*?<span>Com contrato ativo · 2<\/span>[\s\S]*?<span>Com contrato por começar · 1<\/span>[\s\S]*?<span>Sem contrato · 2<\/span>/);
+    assert.match(html, /id="pop_lfc_lten_ct"[\s\S]*?<span>Todos os inquilinos<\/span>[\s\S]*?<span>Com contrato em vigor · 2<\/span>[\s\S]*?<span>Com contrato por começar · 1<\/span>[\s\S]*?<span>Sem contrato · 2<\/span>/);
     // a escolha filtra logo, sem «Aplicar», e é o mesmo filtro do painel
     let pintou = 0;
     app.render = () => { pintou++; };

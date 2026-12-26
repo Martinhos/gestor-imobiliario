@@ -122,7 +122,7 @@ function vTenants(){
   /* sem inquilinos nenhuns não há o que pesquisar nem filtrar: fica o vazio com o seu botão */
   if(!db.tenants.length)return esperaDoServidor()||`<div class="empty"><b>Sem inquilinos</b>A ficha guarda só os dados da pessoa. A renda fica no contrato.${adiciona?saida('Adicionar inquilino',"personModal('tenant')",'camada'):''}</div>`;
   const head=lfCabeca(K,{nome:['inquilino','inquilinos'],dos:'dos inquilinos',n:list.length,
-    campos:[comCt?pesChips(K,'ct','Contrato',[['','Todos','Todos os inquilinos'],['com','Com contrato','Com contrato ativo',n('com')],
+    campos:[comCt?pesChips(K,'ct','Contrato',[['','Todos','Todos os inquilinos'],['com','Com contrato','Com contrato em vigor',n('com')],
       ['fut','Por começar','Com contrato por começar',n('fut')],['sem','Sem contrato','Sem contrato',n('sem')]]):null,
       org.campo(doCt(achados),ORIGEM_INQUILINOS.rot)],
     ordem:{opcoes:[{v:'nome',label:'Nome'}].concat(comCt?[{v:'contratos',label:'N.º de contratos'},{v:'renda',label:'Renda'}]:[]),rapido:'largo'}});

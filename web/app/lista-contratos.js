@@ -424,7 +424,7 @@ function lpContrato(a){
      entra logo a seguir a Editar, antes do PDF — a ordem de sempre */
   lpExtrasDe('ct',a).forEach(o=>opts.push(o));
   opts.push({label:'Gerar contrato em PDF',icon:'down',act:()=>ctPdfJanela(id)});
-  /* Terminar ou Reativar pela mesma regra do menu da ficha
+  /* Terminar ou Retomar pela mesma regra do menu da ficha
      (contrato.js:ctTerminarOuReativar): um em vigor com o termo passado
      termina-se (ou renova-se), e não se «reativa»; um por começar não se termina */
   if(ok){
