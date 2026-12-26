@@ -13,6 +13,7 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 import { ambiente, conta, pedir } from './lib/api.js';
 import { carregarTudo, repor } from './arnes.js';
 import { TERMS_VERSION } from '../worker/src/lib/http.js';
+import { avisarTermos } from '../worker/src/lib/avisos-termos.js';
 import {
   REMETENTES, emailPedidoRecebido, emailConfirmarEmail, emailEmailMudou, emailReporPassword, emailRespostaPedido, emailPedidoVerConta,
   cartaConfirmarEmail, cartaReporPassword, cartaRecuperarEquipa, cartaRespostaPedido, cartaAtrasos, cartaEmailMudou, cartaTermos,
@@ -460,4 +461,65 @@ describe('KAN-332: a pergunta do rasto não abre debaixo do dedo', () => {
     app.closeModal('fundo');
     assert.equal(app.modalStack.length, 0);
   });
+});
+
+describe('KAN-570: quem salta uma versão dos Termos vê também o que mudou na que saltou', () => {
+  const NOVA = { versao: '2027-03-01', linhas: ['Uma linha da versão de março.'] };
+  /* Corre com mais uma versão na lista, nas duas cópias do legal.js (a do
+     servidor e a da app).
+     Recebe: f — o que correr.
+     Devolve: a promessa do que o f devolver. */
+  const comMaisUma = async (f) => {
+    const listas = [globalThis.LEGAL.mudancas, app.LEGAL.mudancas];
+    listas.forEach((l) => l.push(NOVA));
+    try { return await f(); } finally { listas.forEach((l) => l.pop()); }
+  };
+  const ANTIGAS = globalThis.LEGAL.mudancas[0].linhas;
+
+  test('a lista acaba na versão em vigor, e as versões sobem', () => {
+    const v = globalThis.LEGAL.mudancas.map((m) => m.versao);
+    assert.equal(v.at(-1), globalThis.LEGAL.version);
+    assert.deepEqual(v, [...new Set(v)].sort());
+    assert.ok(globalThis.LEGAL.mudancas.every((m) => m.linhas.length));
+  });
+
+  test('as linhas são as posteriores à versão aceite, as mais recentes primeiro', () => comMaisUma(() => {
+    const L = globalThis.LEGAL;
+    assert.deepEqual(L.mudaDesde('2026-11-28'), [...NOVA.linhas, ...ANTIGAS]);
+    assert.deepEqual(L.mudaDesde('2026-12-26'), NOVA.linhas);
+    assert.deepEqual(L.mudaDesde('2027-03-01'), []);
+    assert.deepEqual(L.mudaDesde(null), [...NOVA.linhas, ...ANTIGAS]);
+  }));
+
+  test('o ecrã da aceitação mostra-as a cada pessoa', () => comMaisUma(() => {
+    const getEl = app.document.getElementById, por = app.document.body.appendChild;
+    const abrir = (aceite) => {
+      let html = '';
+      app.document.getElementById = (id) => (id === 'cwTerms' ? null : getEl.call(app.document, id));
+      app.document.body.appendChild = (el) => { html = el.innerHTML; return el; };
+      app.api = () => Promise.resolve({});
+      app.lockScroll = () => {};
+      try { app.showTermsGate(aceite); } finally { app.document.getElementById = getEl; app.document.body.appendChild = por; }
+      return html;
+    };
+    const saltou = abrir('2026-11-28'), seguiu = abrir('2026-12-26');
+    assert.ok(saltou.includes(NOVA.linhas[0]) && saltou.includes('Podes ter uma foto de perfil.'));
+    assert.ok(seguiu.includes(NOVA.linhas[0]) && !seguiu.includes('Podes ter uma foto de perfil.'));
+  }));
+
+  test('o email também, pela versão que está na conta de cada pessoa', () => comMaisUma(async () => {
+    const env = ambiente({ RESEND_API_KEY: 'k', ENV_NAME: undefined });
+    const enviados = [];
+    globalThis.fetch = async (u, op) => { enviados.push(JSON.parse(op.body)); return new Response('{"id":"e"}', { status: 200 }); };
+    const A = await conta(env, 'Ana'), B = await conta(env, 'Rui');
+    for (const [c, v] of [[A, '2026-11-28'], [B, '2026-12-01']]) {
+      await env.DB.prepare('UPDATE users SET terms_version = ?, email_verified_at = 1 WHERE id = ?').bind(v, c.id).run();
+    }
+    assert.equal((await avisarTermos(env, Date.UTC(2027, 2, 2, 9), 20, { pausa: 0 })).enviados, 2);
+    for (const e of enviados) assert.ok(e.text.includes(NOVA.linhas[0]) && e.text.includes(ANTIGAS[0]));
+    // e quem aceitou a de dezembro recebe só a de março, no texto e no HTML
+    for (const t of versoes(cartaTermos({}, '2026-12-26'))) {
+      assert.ok(t.includes(NOVA.linhas[0]) && !t.includes(ANTIGAS[0]), t);
+    }
+  }));
 });

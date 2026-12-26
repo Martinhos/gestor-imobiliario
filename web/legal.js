@@ -50,32 +50,44 @@
     'de ajuda saem com a conta, o que leva a cópia dos teus dados e que a página só fala com a Google quando tocas em ' +
     '«Continuar com o Google» (pontos 4, 5, 7, 8, 11 e 14).';
 
-  /* O que mudou nesta VERSION, numa lista curta: o ecrã que pede a aceitação
-     da versão nova mostra-a (cloud/ajuda.js:showTermsGate), para a pessoa
-     saber o que aceita sem reler os dois documentos (WP260 rev.01, pontos 29
-     a 31). Troca-se quando a VERSION sobe. A desta (26/12/2026, KAN-565): a
-     foto de perfil é um dado novo, e a da conta Google entra sozinha. As
-     linhas da versão de 19/12/2026 (KAN-338: a conservação mudou) ficam,
-     porque essa versão nunca chegou à produção: quem lá está aceita as duas
-     mudanças de uma vez. Por isso a lista compara-se com os documentos que
-     estão em produção, e não com a versão anterior do dev: vai também no email
-     a quem ainda não aceitou (worker/src/lib/correio.js:cartaTermos). */
+  /* O que mudou em cada versão, em listas curtas, da mais velha para a mais
+     nova: o ecrã que pede a aceitação da versão nova mostra-as
+     (cloud/ajuda.js:showTermsGate), para a pessoa saber o que aceita sem reler
+     os dois documentos (WP260 rev.01, pontos 29 a 31), e vão no email a quem
+     ainda não aceitou (worker/src/lib/correio.js:cartaTermos). Quem saltou uma
+     versão vê também as linhas dela (mudaDesde, KAN-570). Por isso, quando a
+     VERSION sobe, junta-se uma entrada no fim e as outras ficam. Só entram as
+     versões que chegaram à produção: uma que ficou pelo dev passa as linhas
+     para a que a leva. Foi o que se fez na de 26/12/2026 (KAN-565), que traz
+     também as linhas da de 19/12/2026 (KAN-338). */
   var MUDA = [
-    'Podes ter uma foto de perfil. Se entras com a conta Google, usamos a foto dela, que trocas ou removes em ' +
-    '«O meu perfil». A foto tem de ser tua, ou uma que tenhas direito de usar.',
-    'A foto só a vê quem tem uma partilha aceite contigo, e nunca quem só tem um convite, um pedido ou uma ligação ' +
-    'por aceitar.',
-    'Apagar a conta leva também os pedidos de ajuda que nos escreveste e as nossas respostas.',
-    'Quando alguém atinge um limite de tentativas (por exemplo, ao errar a palavra-passe muitas vezes), guardamos o ' +
-    'endereço IP ou a conta. Esse registo apaga-se 90 dias depois da última tentativa ou da última vez que a equipa o tratou.',
-    'Dizemos quanto tempo ficam as cópias de segurança: até 12 meses. Os dados de uma conta apagada podem continuar ' +
-    'nelas até lá.',
-    'Dizemos o que leva a cópia dos teus dados, e como descarregas as fotos e os documentos.',
-    'Explicamos como te podes opor ao que fazemos por interesse legítimo, como a segurança ou o uso da foto da conta ' +
-    'Google.',
-    'A página de entrada só fala com a Google quando tocas em «Continuar com o Google».',
-    'Os Termos deixam de indicar a plataforma europeia de resolução de litígios em linha, que acabou.',
+    { versao: '2026-12-26', linhas: [
+      'Podes ter uma foto de perfil. Se entras com a conta Google, usamos a foto dela, que trocas ou removes em ' +
+      '«O meu perfil». A foto tem de ser tua, ou uma que tenhas direito de usar.',
+      'A foto só a vê quem tem uma partilha aceite contigo, e nunca quem só tem um convite, um pedido ou uma ligação ' +
+      'por aceitar.',
+      'Apagar a conta leva também os pedidos de ajuda que nos escreveste e as nossas respostas.',
+      'Quando alguém atinge um limite de tentativas (por exemplo, ao errar a palavra-passe muitas vezes), guardamos o ' +
+      'endereço IP ou a conta. Esse registo apaga-se 90 dias depois da última tentativa ou da última vez que a equipa o tratou.',
+      'Dizemos quanto tempo ficam as cópias de segurança: até 12 meses. Os dados de uma conta apagada podem continuar ' +
+      'nelas até lá.',
+      'Dizemos o que leva a cópia dos teus dados, e como descarregas as fotos e os documentos.',
+      'Explicamos como te podes opor ao que fazemos por interesse legítimo, como a segurança ou o uso da foto da conta ' +
+      'Google.',
+      'A página de entrada só fala com a Google quando tocas em «Continuar com o Google».',
+      'Os Termos deixam de indicar a plataforma europeia de resolução de litígios em linha, que acabou.',
+    ] },
   ];
+
+  /* As linhas do que mudou depois da versão que a pessoa aceitou, das mais
+     recentes para as mais antigas.
+     Recebe: aceite (opcional) — a versão que aceitou (AAAA-MM-DD); sem ela,
+     vão todas: mais vale repetir uma do que calar outra.
+     Devolve: array de frases (texto, sem HTML). */
+  var mudaDesde = function (aceite) {
+    return MUDA.filter(function (m) { return !aceite || m.versao > aceite; }).reverse()
+      .reduce(function (todas, m) { return todas.concat(m.linhas); }, []);
+  };
 
   // monta a identificação com o que estiver preenchido, sem linhas vazias
   var ident = function () {
@@ -520,5 +532,6 @@
       'quando o texto muda sem mudar nada disso, por exemplo para explicar melhor o que já fazemos, e vem com a ' +
       'data e o que mudou, sem pedir nova aceitação.');
 
-  return { version: VERSION, termos: TERMOS, privacidade: PRIVACIDADE, email: EMAIL, operador: OPERADOR, muda: MUDA };
+  return { version: VERSION, termos: TERMOS, privacidade: PRIVACIDADE, email: EMAIL, operador: OPERADOR,
+    mudancas: MUDA, muda: mudaDesde(), mudaDesde: mudaDesde };
 })();

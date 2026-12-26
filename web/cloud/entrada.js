@@ -427,7 +427,7 @@ function finishLogin(u) {
   showLegalGate();
   // quem entra com Google numa conta antiga também tem de aceitar
   api('GET', '/api/me').then(function (m) {
-    if (m.termsCurrent && m.terms !== m.termsCurrent) showTermsGate();
+    if (m.termsCurrent && m.terms !== m.termsCurrent) showTermsGate(m.terms);
     pintarEmailPorConfirmar(m);   // a faixa dos 7 dias, ou o ecrã depois deles
     if (typeof avtContaPronta === 'function') avtContaPronta();   // push.js
   }).catch(function () {});
@@ -1910,7 +1910,7 @@ if (window.CW_LEITURA) {
     CW.user = Object.assign({}, CW.user, { id: u.id, name: u.name, email: u.email });
     guardarSessao();
     // conta anterior a estes documentos: pedir a aceitação antes de continuar
-    if (u.termsCurrent && u.terms !== u.termsCurrent) showTermsGate();
+    if (u.termsCurrent && u.terms !== u.termsCurrent) showTermsGate(u.terms);
     // o email por confirmar: a faixa dos 7 dias, ou o ecrã depois deles
     pintarEmailPorConfirmar(u);
     if (typeof avtContaPronta === 'function') avtContaPronta();   // push.js
