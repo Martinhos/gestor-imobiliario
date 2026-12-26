@@ -532,11 +532,11 @@ function calPendShut(){try{return localStorage.getItem(CAL_PEND_LS)!=='0'}catch(
 function calPendCard(){
   const pend=calPendentes();
   if(!pend.length)return '';
-  const n=pend.length,nl=pend.filter(calPendAtraso).length,aberto=!calPendShut();
+  const n=pend.length,nl=servicoLigado('recurring')?recEmAtrasoTexto(pend):'',aberto=!calPendShut();
   const itens=pend.map(r=>({chave:'pend:'+r.id,html:servicoLigado('recurring')?pendLinha(r):''}));
   return `<section class="card cal-pend${aberto?'':' fechado'}" id="calPendCard" aria-labelledby="calPendNome">
     <h2 class="cal-pend-h"><button type="button" class="cal-pend-cab" id="calPendCab" data-toca="nada" data-click="calPendAlternar()" aria-expanded="${aberto?'true':'false'}" aria-controls="calPendCorpo">
-      <span class="cal-pend-tit"><span class="cal-pend-nome" id="calPendNome">Por confirmar</span>${nl?`<span class="badge red">${nl} em atraso</span>`:''}</span>
+      <span class="cal-pend-tit"><span class="cal-pend-nome" id="calPendNome">Por confirmar</span>${nl?`<span class="badge red">${nl}</span>`:''}</span>
       <span class="cal-pend-n num" aria-hidden="true">${n}</span>
       <span class="cal-pend-chev" aria-hidden="true">${ic('chevD',20)}</span>
       <span class="small cal-pend-sub">${n} ${n===1?'planeado à espera':'planeados à espera'}<span class="cal-pend-ver"> · toca para ver</span></span></button></h2>

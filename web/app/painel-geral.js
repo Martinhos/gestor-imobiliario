@@ -301,12 +301,12 @@ function pedeAtencao(){
      disso é o notifPartilha que a marca (e grava), e não a vista */
   const ativ=db.settings.notifLidoAte==null?[]:notifAtividade();
   if(!conf.length&&!pz.length&&!ped.length&&!ativ.length)return '';
-  const nl=rec?conf.filter(recIsLate).length:0,total=sum(conf.map(r=>servicoLigado('recurring')?recMontanteAPedir(r):(Number((r.tx||{}).amount)||0)));
+  const nl=servicoLigado('recurring')?recEmAtrasoTexto(conf):'',nConf=servicoLigado('recurring')?recNPorConfirmar(conf):conf.length,total=sum(conf.map(r=>servicoLigado('recurring')?recValorPorConfirmar(r):(Number((r.tx||{}).amount)||0)));
   /* a frase da linha da atividade: «Maria Costa · Movimento — Obra»; uma
      saída já começa por quem saiu («Rui deixou de colaborar em …»), e vai sozinha */
   const passou=pz.filter(p=>p.dias<0),resumo=n=>n.tipo==='saida'?n.titulo:notifQuem(n)+' · '+n.titulo;
   const linhas=[
-    conf.length?atencaoLinha('confirmar',nl?'red':'','repetir',conf.length+' por confirmar',(nl?nl+' em atraso · ':'')+euro2(total)):'',
+    conf.length?atencaoLinha('confirmar',nl?'red':'','repetir',nConf+' por confirmar',(nl?nl+' · ':'')+euro2(total)):'',
     pz.length?atencaoLinha('prazos','amber','clock',pz.length+(pz.length===1?' prazo':' prazos'),
       passou.length?(passou.length===1?'1 já passou':passou.length+' já passaram')+' · '+pzPartes(passou[0]).titulo:pzQuando(pz[0])+' · '+pzPartes(pz[0]).titulo):'',
     ped.length?atencaoLinha('pedidos','','pessoaMais',ped.length+(ped.length===1?' pedido por responder':' pedidos por responder'),ped[0].titulo):'',
