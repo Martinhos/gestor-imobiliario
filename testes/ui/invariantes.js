@@ -368,6 +368,22 @@ function dentroDaPagina() {
     });
   }
 
+  /* 6c. A gaveta fechada do telemovel nao se alcanca.
+     Fechada, ela esta fora do ecra (estilos.css:aside, position:fixed abaixo dos
+     900px), e o teclado e o leitor de ecra tem de saltar por cima dela: percorriam
+     os vinte destinos escondidos antes de chegar ao cabecalho. Mede-se o visibility
+     de cada um, que e o que os tira do Tab, e so em repouso: a fechar, ela ainda se
+     ve. Um filho com visibility:visible furava o do aside, e por isso conta-se um a um. */
+  const gaveta = document.querySelector('aside');
+  if (gaveta && getComputedStyle(gaveta).position === 'fixed' && !document.body.classList.contains('open') &&
+      !gaveta.getAnimations({ subtree: true }).length) {
+    const alcancaveis = [...gaveta.querySelectorAll('a, button')].filter((e) => getComputedStyle(e).visibility !== 'hidden');
+    medidas.gavetaFechadaAlcancavel = alcancaveis.length;
+    if (alcancaveis.length) {
+      falhar('a gaveta fechada sai do teclado e do leitor de ecra', alcancaveis.length + ' botoes focaveis fora do ecra, o primeiro «' + (alcancaveis[0].textContent || '').trim().slice(0, 30) + '»');
+    }
+  }
+
   /* 7. As familias dos pontos de interacao (docs/design.md).
 
      Dois eixos, e so um se declara. O «o que toca» vem num data-toca, porque
