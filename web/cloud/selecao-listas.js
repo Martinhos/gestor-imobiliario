@@ -987,7 +987,7 @@ function selLApagarInquilinos(ids) {
   var tem = function (c) { return (c.tenantIds || []).some(function (t) { return oids.indexOf(t) > -1; }); };
   var comCt = servicoLigado('contracts'), nc = comCt ? db.contracts.filter(tem).length : 0;
   // como o delPerson: o nome de quem sai, quando é um só
-  var quem = n === 1 ? 'Apagar “' + esc(q.ok[0].name || '(sem nome)') + '”? ' : '';
+  var quem = n === 1 ? 'Apagar «' + esc(q.ok[0].name || '(sem nome)') + '»? ' : '';
   var frase = !comCt ? '' : nc ? (n === 1 ? 'Sai de ' : 'Saem de ') + nc + (nc === 1 ? ' contrato, que se mantém.' : ' contratos, que se mantêm.') : 'Sem contratos ligados.';
   var aviso = nc ? selLAvisoInquilinos(q.ok) : '';
   confirmModal('Apagar ' + n + (n === 1 ? ' inquilino' : ' inquilinos'), ((quem + frase).trim() || 'As fichas saem da lista.') + selLFora(q.fora) + (aviso ? ' ' + aviso : ''), function () {
