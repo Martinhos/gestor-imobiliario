@@ -435,7 +435,7 @@ describe('N036 · apagar pela seleção diz o que a Declaração perde', () => {
     app.CW.selL = { tipo: 'ten', ids: { T1: 1 } };
     app.CW.selLApagar();
     const txt = perguntas[0].txt;
-    assert.match(txt, /^Apagar “Ana”\? Sai de 1 contrato, que se mantém\. A Declaração do IRS de 2026, ainda por entregar, tem rendas do contrato «Arroios» \(900,00/);
+    assert.match(txt, /^Apagar «Ana»\? Sai de 1 contrato, que se mantém\. A Declaração do IRS de 2026, ainda por entregar, tem rendas do contrato «Arroios» \(900,00/);
     assert.match(txt, /fica sem este inquilino, e o Anexo F pede o NIF dele/);
     assert.match(txt, /data-click="closeModal\(\);(CW\.selLSair\(\);)?endContract\('C1'\)">Terminar contrato<\/button>/);
   });

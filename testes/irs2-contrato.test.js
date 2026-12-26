@@ -435,13 +435,13 @@ describe('N036 — apagar um contrato ou um inquilino com rendas por entregar', 
     rendas(2026, 900, [1, 2, 3, 4, 5, 6, 7, 8]);
     app.delPerson('tenant', 'T1');
     const b = ultima(o).b;
-    assert.match(b, /^Apagar “Ana”\? Sai de 1 contrato, que se mantém\. /);
+    assert.match(b, /^Apagar «Ana»\? Sai de 1 contrato, que se mantém\. /);
     assert.match(b, /A Declaração do IRS de 2026, ainda por entregar, tem rendas do contrato «Ana · T2» \(7\s200,00\s€\): sem esta ficha, a linha dele fica sem este inquilino, e o Anexo F pede o NIF dele\. Guarda-a até entregares essa declaração\./);
     assert.match(b, /data-click="closeModal\(\);endContract\('C1'\)">Terminar contrato<\/button>/);
     // sem rendas por entregar, só a frase de sempre
     monta();
     app.delPerson('tenant', 'T1');
-    assert.equal(ultima(o).b, 'Apagar “Ana”? Sai de 1 contrato, que se mantém.');
+    assert.equal(ultima(o).b, 'Apagar «Ana»? Sai de 1 contrato, que se mantém.');
   });
 });
 

@@ -691,7 +691,7 @@ function delPerson(kind,id){
   const used=kind==='owner'?(servicoLigado('properties')?propsOf(id).length:0):(servicoLigado('contracts')?contractsOfTenant(id).length:0);
   const sai=!used?'':' Sai de '+used+' '+(kind==='owner'?(used===1?'imóvel, que se mantém.':'imóveis, que se mantêm.'):(used===1?'contrato, que se mantém.':'contratos, que se mantêm.'));
   const aviso=kind==='tenant'&&used?ctAvisoDeApagarInquilino(id):'';
-  confirmModal('Apagar '+word,`Apagar “${esc(p.name)}”?${sai}${aviso?' '+aviso:''}`,()=>{
+  confirmModal('Apagar '+word,`Apagar «${esc(p.name)}»?${sai}${aviso?' '+aviso:''}`,()=>{
     (p.files||[]).forEach(f=>idbDel(f.id).catch(()=>{}));
     if(kind==='owner'){db.owners=db.owners.filter(x=>x.id!==id);db.properties.forEach(x=>{x.ownerIds=(x.ownerIds||[]).filter(o=>o!==id)});if(ownerFilter===id)ownerFilter=''}
     else{db.tenants=db.tenants.filter(x=>x.id!==id);db.contracts.forEach(c=>{c.tenantIds=(c.tenantIds||[]).filter(t=>t!==id)})}

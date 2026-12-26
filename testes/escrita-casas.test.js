@@ -1,0 +1,49 @@
+// A escrita dos imóveis, dos contratos, das pessoas, das visitas, dos prazos
+// e das notificações: uma só maneira de dizer cada coisa, lida como a app a
+// mostra — as aspas, os nomes, as siglas por extenso, os verbos e os
+// caminhos (a auditoria de textos de 2026-12-10).
+
+import { test, describe, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { carregarTudo, limpar, repor } from './arnes.js';
+
+const HOJE = '2026-12-10';
+const app = carregarTudo({ hoje: HOJE });
+afterEach(() => repor(app));
+
+/* o texto que se lê num HTML: sem etiquetas, com os espaços normais */
+const lido = (html) => String(html).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+
+/* Uma base com o imóvel P1, o inquilino T1 e o contrato C1, e o que pinta e
+   grava calado. Os avisos ficam em app.__avisos e as perguntas em app.__perguntas.
+   Recebe: ct — os campos do contrato que mudam; casa — os do imóvel.
+   Devolve: o contrato que ficou na base. */
+function monta(ct, casa) {
+  limpar(app);
+  app.db.owners = [app.normPerson({ id: 'O1', name: 'Rui Alves' })];
+  app.db.tenants = [app.normPerson({ id: 'T1', name: 'Ana Rodrigues' })];
+  app.db.properties = [app.normProp(Object.assign({ id: 'P1', name: 'T1 Graça', ownerIds: ['O1'], use: 'investimento' }, casa))];
+  app.db.contracts = [app.normContract(Object.assign({ id: 'C1', propertyId: 'P1', tenantIds: ['T1'], rent: 800, active: true, start: '2026-01-01', end: '2027-12-31' }, ct))];
+  app.__avisos = [];
+  app.__perguntas = [];
+  ['render', 'save'].forEach((n) => { app[n] = () => {}; });
+  app.toast = (m) => { app.__avisos.push(m); };
+  app.confirmModal = (t, h) => { app.__perguntas.push(lido(h)); };
+  return app.db.contracts[0];
+}
+
+describe('KAN-287: a app cita sempre com «…»', () => {
+  test('ao apagar um imóvel e um inquilino', () => {
+    monta();
+    app.delProp('P1');
+    app.delPerson('tenant', 'T1');
+    assert.match(app.__perguntas[0], /^Apagar «T1 Graça», o seu contrato e todos os movimentos associados\?/);
+    assert.match(app.__perguntas[1], /^Apagar «Ana Rodrigues»\?/);
+  });
+
+  test('um ficheiro grande de mais', async () => {
+    monta();
+    await app.takeFiles({ files: [{ name: 'foto.jpg', size: 26 * 1024 * 1024, type: 'image/jpeg' }], value: '' });
+    assert.deepEqual(app.__avisos, ['«foto.jpg» é demasiado grande (máx. 25 MB).']);
+  });
+});

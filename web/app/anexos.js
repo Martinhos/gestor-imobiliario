@@ -160,7 +160,7 @@ function takeFiles(input){
   const fs=[].slice.call(input.files||[]);input.value='';
   if(!fs.length)return Promise.resolve([]);
   return Promise.all(fs.map(f=>{
-    if(f.size>25*1024*1024){toast(`“${f.name}” é demasiado grande (máx. 25 MB).`);return null}
+    if(f.size>25*1024*1024){toast(`«${f.name}» é demasiado grande (máx. 25 MB).`);return null}
     const id=uid();pendingFiles[id]=1;
     return idbPut(id,f).then(()=>new Promise(resolve=>{
       if(!isImg(f.type)){resolve(normFile({id,name:f.name,type:f.type||'',size:f.size,added:today()}));return}
