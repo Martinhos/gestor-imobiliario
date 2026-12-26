@@ -59,9 +59,9 @@ var FINE_FRASES={
   semRede:'Sem ligação ao servidor. Tenta daqui a pouco, ou preenche à mão.',
   demorou:'A leitura demorou de mais. Tenta daqui a pouco, ou preenche à mão.',
   falhou:'Não deu para ler o documento agora. Tenta daqui a pouco, ou preenche à mão.',
-  grande:'O PDF é grande demais para ler (máx. 5 MB).',
+  grande:'O PDF é grande demais para ler (máx. 5 MB). Escolhe um mais pequeno, ou preenche à mão.',
   naoPdf:'Escolhe um PDF.',
-  nada:'Este documento não tem os valores de um crédito.',
+  nada:'Este documento não tem os valores de um crédito. Escolhe a FINE ou o contrato do crédito, em PDF, ou preenche à mão.',
 };
 /* Os campos que a rota pode devolver, com o nome em português (para «Ficou
    por ler: …») e o sufixo do campo do loanSect (l_<sufixo>_<id>) onde a
