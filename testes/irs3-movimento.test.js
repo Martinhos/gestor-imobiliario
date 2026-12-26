@@ -218,16 +218,16 @@ describe('KAN-181 · a coluna do Anexo F é sempre o seletor (a linha com «Muda
   });
 });
 
-describe('N133 · a subcategoria que decide a coluna chama-se «— escolhe —»', () => {
-  test('em Impostos a opção vazia é «— escolhe —» e a dica diz que a subcategoria decide; em Condomínio é «— indiferente —»', () => {
+describe('N133 · a subcategoria que decide a coluna chama-se «Escolhe a subcategoria»', () => {
+  test('em Impostos a opção vazia é «Escolhe a subcategoria» e a dica diz que a subcategoria decide; em Condomínio é «Sem subcategoria»', () => {
     casa(app);
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'p1', category: 'Impostos', date: '2026-05-01' });
     const h = app.txBody();
-    assert.equal(opcoes(app, 't_sub')[0], '— escolhe —');
+    assert.equal(opcoes(app, 't_sub')[0], 'Escolhe a subcategoria');
     assert.match(texto(h), /A subcategoria decide a coluna do Anexo F/);
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'p1', category: 'Condomínio', date: '2026-05-01' });
     app.txBody();
-    assert.equal(opcoes(app, 't_sub')[0], '— indiferente —');
+    assert.equal(opcoes(app, 't_sub')[0], 'Sem subcategoria');
   });
 });
 

@@ -1360,7 +1360,7 @@ function txBody(){
     ${settle?'':`<div class="sect mov-grp" id="fold_cat">
       <div class="${subs.length||t.category?'row':''}">
         <label>Categoria${sel('t_cat',t.category,[{v:'',label:'— sem categoria —'}].concat(catKeys.map(c=>({v:c,label:c}))).concat([{v:'__new__',label:'+ Criar categoria…'}]),'onCatChange','rascunho')}</label>
-        ${subs.length||t.category?`<label>Subcategoria${sel('t_sub',t.sub,[{v:'',label:irsSubDecide(t.kind,t.category)?'— escolhe —':'— indiferente —'}].concat(subs.map(x=>({v:x,label:x}))).concat([{v:'__new__',label:'+ Criar subcategoria…'}]),'onSubChange','rascunho')}</label>`:''}</div>
+        ${subs.length||t.category?`<label>${irsSubDecide(t.kind,t.category)?'Subcategoria':'Subcategoria (opcional)'}${sel('t_sub',t.sub,[{v:'',label:irsSubDecide(t.kind,t.category)?'Escolhe a subcategoria':'Sem subcategoria'}].concat(subs.map(x=>({v:x,label:x}))).concat([{v:'__new__',label:'+ Criar subcategoria…'}]),'onSubChange','rascunho')}</label>`:''}</div>
       ${t.kind==='income'?txDicaDaReceita(t):''}
       ${t.kind==='expense'&&txAnexoFAplica(t)?txColunaHtml(t):''}
       ${t.kind==='expense'&&txParteVisivel(t)?txParteHtml(t):''}
