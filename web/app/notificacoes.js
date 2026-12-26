@@ -49,9 +49,11 @@ function notifNome(uid){
    comproprietário, e todos temos de aceitar. E os pedidos da equipa para ver
    a minha conta num pedido de ajuda meu, à espera da minha resposta
    (KAN-527-6; a nuvem lê-os sem abrir a Ajuda, CW.pedidosDaEquipa): saem
-   quando respondo ou quando acabam.
+   quando respondo ou quando acabam. E as novas divisões das quotas que me
+   falta confirmar (notifQuotas).
    Devolve: lista de {id, titulo, sub} por ordem de chegada — os de partilha,
-   os de transferir o controlo, os de grupo e os da equipa; um pedido de
+   os de transferir o controlo, as quotas, os de grupo e os da equipa; uma
+   das quotas leva tipo 'quotas' e hid (o imóvel); um pedido de
    grupo leva também tipo 'grupo', gid e uid — o que o modal passa ao
    notifGrupoAceitar/notifGrupoRecusar —, um de transferir o controlo tipo
    'transf', o lote e concluir (já aceitei e só falta concluir: sem
@@ -64,6 +66,7 @@ function notifPedidos(){
     sub:'Se aceitares, passas a ver e a gerir esse imóvel: contratos, movimentos e pessoas. Quem criou o imóvel passa a ver o teu perfil (NIF, Cartão de Cidadão e morada fiscal), que entra nos contratos.'}));
   const transf=notifTransfPorResponder().map(t=>({id:'transf:'+t.lote,tipo:'transf',lote:t.lote,concluir:notifTransfSoConcluir(t),
     titulo:notifTransfTitulo(t),sub:notifTransfSub(t)}));
+  const quotas=notifQuotas().map(x=>({id:'quotas:'+x.houseId,tipo:'quotas',hid:x.houseId,titulo:notifQuotasTitulo(x),sub:NOTIF_QUOTAS_SUB}));
   const sgr=servicoLigado('colaboradores')&&st&&st.sharedGroupRequests;
   // só os grupos meus: um grupo partilhado da base que não é meu nunca pede a minha resposta
   const meuGrupo=r=>{const g=grp(r.groupId);return !(g&&g._partilhado&&!g._meu)};
@@ -75,8 +78,29 @@ function notifPedidos(){
     id:'conta:'+e.pedidoId,tipo:'conta',pedido:e.pedidoId,assunto:e.assunto||'',motivo:e.motivo||'',
     titulo:'A equipa pede para ver a tua conta',
     sub:'No pedido «'+(e.assunto||'sem assunto')+'».'+(e.motivo?' Para: '+e.motivo:'')}));
-  return partilha.concat(transf,grupos,equipa);
+  return partilha.concat(transf,quotas,grupos,equipa);
 }
+
+/* ---- as quotas por confirmar ---- */
+
+/* As propostas de nova divisão que esperam por mim (CW.state.proposals): sou
+   comproprietário do imóvel e ainda não confirmei. Quem propôs já confirmou,
+   e por isso não a vê aqui. Uma que não muda nada não pede resposta
+   (imovel.js:imvPropostaSemMudanca). Sem os Imóveis nesta conta não há onde
+   a ler, e não há nenhuma.
+   Devolve: array das propostas ({houseId, proposedByName, shares, …}). */
+function notifQuotas(){
+  const st=window.CW&&CW.state,eu=meuId();
+  if(!eu||!servicoLigado('properties'))return [];
+  return (st&&Array.isArray(st.proposals)?st.proposals:[]).filter(x=>{
+    const p=x&&prop(x.houseId);
+    return p&&(p.ownerIds||[]).indexOf(eu)>-1&&(x.approvals||[]).indexOf(eu)<0&&servicoLigado('properties')&&!imvPropostaSemMudanca(p,x)});
+}
+/* O que se lê de uma proposta de quotas no sino e na Visão geral.
+   Recebe: x — a proposta (notifQuotas).
+   Devolve: o texto (por escapar). */
+function notifQuotasTitulo(x){return (x.proposedByName||'Alguém')+' propôs novas quotas em '+(propName(x.houseId)||'um imóvel')}
+const NOTIF_QUOTAS_SUB='Vê a nova divisão antes de responder. Só entra em vigor quando todos os comproprietários confirmarem.';
 
 /* Abre, a partir do sino, o pedido de ajuda em que a equipa pede para ver a
    conta: fecha a janela primeiro e leva à Ajuda, nesse pedido, onde estão o
@@ -759,6 +783,10 @@ function atencaoCorpo(){
     if(n.tipo==='transf')return `<div class="card atencao-pedido"><p><b>${esc(n.titulo)}</b></p><p class="small">${esc(n.sub)}</p>
       <div class="chips-fila"><button class="btn sm primary" data-toca="camada" data-click="notifTransfVer('${jsq(n.lote)}')">Ver</button>
       ${n.concluir?'':`<button class="btn sm" data-toca="dados" data-click="notifTransfRecusar('${jsq(n.lote)}')">Recusar</button>`}</div></div>`;
+    /* a nova divisão lê-se antes de confirmar: o «Ver» abre-a, com o
+       Confirmar e o Rejeitar (cloud/utilizadores.js:CW.quotasVer) */
+    if(n.tipo==='quotas')return `<div class="card atencao-pedido"><p><b>${esc(n.titulo)}</b></p><p class="small">${esc(n.sub)}</p>
+      <div class="chips-fila"><button class="btn sm primary" data-toca="camada" data-click="CW.quotasVer('${jsq(n.hid)}')">Ver</button></div></div>`;
     const sim=n.tipo==='grupo'?`notifGrupoAceitar('${jsq(n.gid)}','${jsq(n.uid)}')`:`notifPedidoAceitar('${jsq(n.id)}')`;
     const nao=n.tipo==='grupo'?`notifGrupoRecusar('${jsq(n.gid)}','${jsq(n.uid)}')`:`notifPedidoRecusar('${jsq(n.id)}')`;
     return `<div class="card atencao-pedido"><p><b>${esc(n.titulo)}</b></p><p class="small">${esc(n.sub)}</p>

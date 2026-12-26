@@ -274,3 +274,67 @@ describe('KAN-383: o campo do código também está na ficha do imóvel, por cim
     assert.deepEqual(falhas.slice(1), ['cw_peer_casa: Não existe.', 'cw_peer: Não existe.']);
   });
 });
+
+describe('KAN-384: novas quotas por confirmar chegam a quem as tem de confirmar', () => {
+  const PROPOSTA = (extra) => Object.assign({ houseId: 'H1', proposedBy: 'RUI', proposedByName: 'Rui', shares: { EU: 30, RUI: 70 }, approvals: ['RUI'] }, extra);
+
+  test('uma linha no sino e outra nos «Pedidos por responder», com «Ver»; e só para quem falta confirmar', () => {
+    const { janelas } = entrar({ proposals: [PROPOSTA()] });
+    assert.deepEqual(JSON.parse(JSON.stringify(app.notifPedidos())), [{ id: 'quotas:H1', tipo: 'quotas', hid: 'H1', titulo: 'Rui propôs novas quotas em T2 Arroios',
+      sub: 'Vê a nova divisão antes de responder. Só entra em vigor quando todos os comproprietários confirmarem.' }]);
+    assert.equal(app.notifConta(), 1);
+    app.notifModal();
+    assert.match(janelas[0].b, /Rui propôs novas quotas em T2 Arroios<\/b>[\s\S]*data-click="CW\.quotasVer\('H1'\)">Ver<\/button>/);
+    assert.doesNotMatch(janelas[0].b, /Tudo em dia/);
+    assert.match(ler(app.pedidosDashCard()), /^Pedidos por responder 1 por responder Rui propôs novas quotas em T2 Arroios .* Ver$/);
+    // quem propôs já confirmou; uma que não muda nada e uma de uma casa que não é minha não pedem resposta
+    for (const p of [PROPOSTA({ approvals: ['RUI', 'EU'] }), PROPOSTA({ shares: { EU: 50, RUI: 50 } }), PROPOSTA({ houseId: 'H9' })]) {
+      entrar({ proposals: [p] });
+      assert.equal(app.notifPedidos().length + app.pedidosParaResponder().n, 0, JSON.stringify(p));
+    }
+    const st = entrar({ proposals: [PROPOSTA()] });
+    app.db.properties.find((p) => p.id === 'H1').ownerIds = ['RUI', 'ZE'];   // só colaboro aqui
+    assert.equal(app.notifPedidos().length, 0);
+    assert.ok(st);
+  });
+
+  test('«Ver» abre a divisão de agora e a nova, com Confirmar e Rejeitar; responder fecha tudo e diz o que mudou', async () => {
+    for (const [sim, rota, aviso] of [[1, 'accept', 'A nova divisão de T2 Arroios está em vigor. A tua quota é de 30%.'], [0, 'reject', 'Proposta rejeitada. As quotas de T2 Arroios ficam como estavam.']]) {
+      const { janelas, avisos, pedidos } = entrar({ proposals: [PROPOSTA()] });
+      app.CW.quotasVer('H1');
+      assert.equal(janelas[0].t, 'Novas quotas · T2 Arroios');
+      assert.match(ler(janelas[0].b), /\(tu\) 50% → 30% Rui 50% → 70% Rui propôs esta nova divisão\./);
+      assert.equal(ler(janelas[0].f), 'Rejeitar Confirmar');
+      assert.match(janelas[0].f, new RegExp("data-click=\"CW\\.quotasResponder\\('H1'," + sim + '\\)"'));
+      app.api = (m, p) => { pedidos.push(m + ' ' + p); return Promise.resolve({ applied: true }); };
+      app.pullNow = () => { app.CW.state.proposals = []; if (sim) app.db.properties.find((p) => p.id === 'H1').ownerShares = { EU: 30, RUI: 70 }; return Promise.resolve(); };
+      await app.CW.quotasResponder('H1', sim);
+      assert.deepEqual([pedidos, avisos], [['POST /api/houses/H1/proposal/' + rota], [aviso]]);
+      app.CW.quotasVer('H1');
+      assert.equal(avisos[1], 'Esta proposta já não está à espera da tua resposta.');
+    }
+  });
+
+  test('com as duas contas: quem propõe não a recebe, um estranho não a responde, e só o sim do outro a põe em vigor', async () => {
+    const env = ambiente();
+    const ana = await conta(env, 'Ana'), rui = await conta(env, 'Rui'), ze = await conta(env, 'Zé');
+    await casa(env, ana, 'H1', { name: 'T2 Arroios' });
+    await comproprietario(env, ana, rui, ['H1']);
+    const p = '/api/houses/H1/proposal';
+    assert.equal((await pedir(env, ana, p, 'POST', { shares: { [ana.id]: 70, [rui.id]: 30 } })).status, 201);
+    const noSino = async (quem) => {
+      const st = JSON.parse(JSON.stringify(await estado(env, quem)));
+      entrar();
+      app.CW.user = { id: quem.id, name: quem.name };
+      app.CW.state = st;
+      app.db = app.rebuildDb(st);
+      return app.notifPedidos().map((x) => x.titulo);
+    };
+    assert.deepEqual([...await noSino(ana)], []);
+    assert.deepEqual([...await noSino(rui)], ['Ana propôs novas quotas em T2 Arroios']);
+    assert.ok([403, 404].includes((await pedir(env, ze, p + '/accept', 'POST')).status));
+    assert.equal((await resp(pedir(env, rui, p + '/accept', 'POST'))).applied, true);
+    assert.deepEqual([...await noSino(rui)], []);
+    assert.equal(app.imvQuotaTexto(app.imvQuotasDaCasa(app.prop('H1'))[rui.id]), '30%');
+  });
+});
