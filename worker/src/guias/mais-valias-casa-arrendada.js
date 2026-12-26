@@ -631,7 +631,8 @@ export const GUIA = semQuebrasNosNumeros({
           'IRS|cirs78}).',
         'O mínimo de existência entra só com os salários e as pensões que escreves e com a mais-valia ({artigo 70.º|cirs70}). ' +
           'Outros rendimentos teus mudam-no, e tiram-no os que pagam taxas liberatórias, em que o imposto fica logo retido ' +
-          'na fonte, se passarem 14 vezes o indexante dos apoios sociais por pessoa ({n.º 4, alínea b), do artigo 70.º|cirs70}).',
+          'na fonte, se não os englobares e se, somados aos dos teus dependentes, passarem 14 vezes o indexante dos apoios ' +
+          'sociais por contribuinte (os dependentes não contam para o limite) ({n.º 4, alínea b), do artigo 70.º|cirs70}).',
         'Só entram os salários e as pensões, com a dedução específica mínima. Ficam de fora as rendas que englobes, os outros ' +
           'rendimentos e os descontos para a segurança social acima dessa dedução.',
         'Só entra uma venda. As mais-valias e as menos-valias de imóveis do mesmo ano somam-se antes dos ' + METADE +

@@ -151,7 +151,8 @@ export const GUIA = {
         'Civil|cc1079}):' },
       { info: [
         'Por acordo entre os dois.',
-        'Por resolução: um dos dois acaba o contrato porque o outro não o cumpriu.',
+        'Por resolução: um dos dois acaba o contrato porque o outro falhou de forma grave, por exemplo com três meses de ' +
+          'renda em atraso ({artigo 1083.º|cc1083}).',
         'Por caducidade: o contrato acaba por si, por exemplo no fim do prazo, se não se renova ({artigo 1051.º, alínea ' +
           'a)|cc1051}).',
         'Por denúncia: um dos dois acaba o contrato com um aviso feito com antecedência. O senhorio só o pode fazer num ' +
@@ -469,6 +470,7 @@ export const GUIA = {
     { id: 'cc1079', nome: 'Diário da República, Código Civil, artigo 1079.º (formas de cessação), versão consolidada', url: noArtigo(CC, 'Artigo 1079.º', 'Formas de cessação') },
     { id: 'cc1080', nome: 'Diário da República, Código Civil, artigo 1080.º (imperatividade), versão consolidada', url: noArtigo(CC, 'Artigo 1080.º', 'Imperatividade') },
     { id: 'cc1081', nome: 'Diário da República, Código Civil, artigo 1081.º (efeitos da cessação), versão consolidada', url: noArtigo(CC, 'Artigo 1081.º', 'Efeitos da cessação') },
+    { id: 'cc1083', nome: 'Diário da República, Código Civil, artigo 1083.º (fundamento da resolução), versão consolidada', url: noArtigo(CC, 'Artigo 1083.º', 'Fundamento da resolução') },
     { id: 'cc1094', nome: 'Diário da República, Código Civil, artigo 1094.º (tipos de contratos), versão consolidada', url: noArtigo(CC, 'Artigo 1094.º', 'Tipos de contratos') },
     { id: 'cc1095', nome: 'Diário da República, Código Civil, artigo 1095.º (estipulação de prazo certo), versão consolidada', url: noArtigo(CC, 'Artigo 1095.º', 'Estipulação de prazo certo') },
     { id: 'cc1096', nome: 'Diário da República, Código Civil, artigo 1096.º (renovação automática), versão consolidada', url: noArtigo(CC, 'Artigo 1096.º', 'Renovação automática') },
