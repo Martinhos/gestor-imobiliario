@@ -1263,7 +1263,7 @@ function contagemDePessoas(id){
 }
 /* o rótulo do botão da ação do ecrã no cabeçalho, pela ação */
 const ROTULO_ACAO={movimento:'Novo movimento',imovel:'Novo imóvel',contrato:'Novo contrato',inquilino:'Novo inquilino',
-  visita:'Marcar visita',planeado:'Novo recorrente',hipoteca:'Nova hipoteca'};
+  visita:'Marcar visita',planeado:'Novo movimento recorrente',hipoteca:'Nova hipoteca'};
 /* As ações secundárias do cabeçalho do computador, por separador: só as que o
    canvas desenha no cabeçalho e que a app já tem. Hoje é uma — o «Exportar
    folha de cálculo» dos Movimentos (D-Movimentos), a mesma exportação das Definições →
