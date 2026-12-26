@@ -104,7 +104,7 @@ async function portaoDoEmail(c) {
   const em = await estadoDoEmail(c.env, c.me);
   if (!em.travada) return null;
   return json({
-    error: 'Confirma o teu email para continuar. Abre a ligação que te enviámos, ou pede outra em «Reenviar».',
+    error: 'Confirma o teu email para continuar. Abre a ligação que recebeste por email, ou pede outra em «Reenviar».',
     erro: 'email_por_confirmar',
   }, 403);
 }

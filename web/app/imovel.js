@@ -1753,7 +1753,7 @@ function propBody(){
         <div class="stat u-pt-0 u-b-0"><span>Total das prestações</span><b class="u-fs-16px">${euro2(payOf(p))}/mês</b></div>
         <div class="hint">${euro(debtOf(p))} em dívida no total.</div></div>`:''}
       <button type="button" class="btn imv-mais" data-toca="rascunho" data-click="addLoan()">${ic('plus',18)} ${ls.length?'Adicionar outra hipoteca':'Adicionar hipoteca'}</button>
-      <div class="hint">${ls.length?'Um imóvel pode ter várias hipotecas em simultâneo. Todas contam para a dívida do imóvel e para a dívida face ao valor, na Avaliação.':'Crédito à aquisição ou outro. Simulamos a prestação enquanto escreves; se a hipoteca vem de trás, propomos registar as prestações em falta.'}</div>
+      <div class="hint">${ls.length?'Um imóvel pode ter várias hipotecas em simultâneo. Todas contam para a dívida do imóvel e para a dívida face ao valor, na Avaliação.':'Crédito à aquisição ou outro. A app simula a prestação enquanto escreves e, se a hipoteca vem de trás, propõe registar as prestações em falta.'}</div>
     </div>`}
     ${fixasSect()}
     ${fold('photos','Fotos',fileBlock('',p.photos||[],'p_photoin','propAddPhotos','delPropPhoto',{photos:true,move:1,semAdicionar:!pode(p.id,'file.add'),hint:'A primeira foto é a capa do imóvel. Arrasta pelo puxador para reordenar.'}),{icon:'photo',open:!!(p.photos||[]).length,summary:(p.photos||[]).length?p.photos.length+' foto'+(p.photos.length===1?'':'s'):'a primeira é a capa'})}
