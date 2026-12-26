@@ -222,13 +222,13 @@ describe('o desenho de 2026-10: a lista, a ficha e a folha do PDF', () => {
     c.fisco = app.normFisco({ estado: 'declarado' });
     const ctx = app.ctContextoDaLista();
     const avisos = app.ctAvisos(c, app.prop('P1'), ctx);
-    igual(avisos.map((a) => a.cor + ':' + a.txt).filter((x) => /Oposição|Falta o n/.test(x)),
-      ['red:Falta o n.º na AT', 'amber:Oposição até ' + app.dPT(app.pzAddDias(app.today(), 10)).slice(0, 5)], 'do mais grave para o menos');
+    igual(avisos.map((a) => a.cor + ':' + a.txt).filter((x) => /não renovação|Falta o n/.test(x)),
+      ['red:Falta o n.º do contrato', 'amber:Aviso de não renovação tem de chegar até ' + app.dPT(app.pzAddDias(app.today(), 10)).slice(0, 5)], 'do mais grave para o menos');
     igual(app.ctSeloDoEstado(c), { txt: 'Em vigor · faltam 130 dias', cor: 'in' });
     igual(app.ctSeloDoEstado(app.contract('C2')), { txt: 'Terminado', cor: 'grey' });
     assert.equal(app.ctDescDoImovel(app.prop('P1')), 'por quartos · 1/1');
     const html = app.ctLinha(c, app.prop('P1'), ctx);
-    assert.match(html, /<span class="ct-selos ct-so-estreito"><span class="badge red">Falta o n\.º na AT<\/span><span class="badge amber">Oposição até/);
+    assert.match(html, /<span class="ct-selos ct-so-estreito"><span class="badge red">Falta o n\.º do contrato<\/span><span class="badge amber">Aviso de não renovação tem de chegar até/);
     assert.match(html, /<div class="ct-c-at"><span class="badge in">Declarado<\/span>/, 'na tabela, a AT e os avisos');
     assert.match(html, /<div class="ct-c-renda"><b>800,00\s€<\/b><span class="small ct-so-estreito">líquida /);
   });

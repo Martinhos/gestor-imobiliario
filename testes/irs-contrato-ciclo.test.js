@@ -449,7 +449,7 @@ describe('os prazos da AT na ficha e na lista (com a vaga 2 dos prazos)', () => 
 
   test('a lista: o registo dos elementos mínimos é do contrato, e o de fevereiro diz o que se comunica', () => {
     assert.ok(app.CT_PRAZOS_DO_CONTRATO.includes('elementos'));
-    assert.equal(app.ctTextoDoPrazo(pz({ tipo: 'elementos', chave: 'elementos:C1', dias: 0, semData: true, alvo: '2026-11-17' })), 'Registar no Portal');
+    assert.equal(app.ctTextoDoPrazo(pz({ tipo: 'elementos', chave: 'elementos:C1', dias: 0, semData: true, alvo: '2026-11-17' })), 'Registar nas Finanças');
     assert.equal(app.ctTextoDoPrazo(pz({ tipo: 'fev15', evento: 'cessacao' })), 'Comunicar a cessação até 15/02');
     assert.equal(app.ctTextoDoPrazo(pz({ tipo: 'fev15', evento: 'cessacao', dias: -3 })), 'Cessação por comunicar');
     assert.equal(app.ctTextoDoPrazo(pz({ tipo: 'fev15', evento: 'renovacao' })), 'Comunicar a renovação até 15/02');

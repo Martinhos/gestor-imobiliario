@@ -120,7 +120,7 @@ describe('KAN-443 · os prazos, a ficha e o formulário de um contrato que não 
   test('controlo: a habitação permanente continua com a oposição e o «tem de chegar até»', () => {
     const { app, c, pz } = noDia('2026-08-20', { start: '2024-01-01', end: '2026-12-31' }, { finalidade: 'hp', celebracao: '2023-12-20' });
     assert.match(tipo(pz, 'oposicao').sub, /tem de chegar até 02\/09\/2026/);
-    assert.match(app.ctFraseDoPrazo(c), /Para não renovar, avisa o inquilino até 02\/09\/2026/);
+    assert.match(app.ctFraseDoPrazo(c), /Para não renovar, o aviso ao inquilino tem de chegar até 02\/09\/2026/);
   });
 
   test('controlo: a habitação não permanente com a renovação estipulada tem a oposição', () => {

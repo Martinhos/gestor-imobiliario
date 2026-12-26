@@ -153,8 +153,10 @@ function ctContextoDaLista(){
    Recebe: iso — 'AAAA-MM-DD'.
    Devolve: 'DD/MM'. */
 function ctDiaMes(iso){return dPT(iso).slice(0,5)}
-/* O selo curto de um prazo do contrato, como o canvas os escreve na lista
-   («Oposição até 31/10», «Cessação por comunicar»). A frase inteira (o
+/* O selo de um prazo do contrato na lista: curto, mas a dizer o que tem de
+   acontecer e a quem («Comunicar às Finanças até 31/10», «Cessação por
+   comunicar»). A data da oposição e a do aumento são as da chegada da carta
+   ao inquilino, e não as do envio (KAN-207): o selo di-lo. A frase inteira (o
    porquê e o como) está na ficha e no «Pede atenção». O de fevereiro diz o
    que se comunica pelo evento do prazo (a duração, a renovação, a cessação);
    o registo dos elementos mínimos não tem data.
@@ -163,12 +165,12 @@ function ctDiaMes(iso){return dPT(iso).slice(0,5)}
 function ctTextoDoPrazo(p){
   const dm=ctDiaMes(p.alvo),passou=p.dias<0;
   switch(p.tipo){
-    case 'oposicao':return 'Oposição até '+dm;
+    case 'oposicao':return 'Aviso de não renovação tem de chegar até '+dm;
     case 'fim':return passou?'Passou o fim do prazo':'Termina a '+dm;
-    case 'aumento':return 'Aviso do aumento até '+dm;
-    case 'modelo2':return passou?'Modelo 2 em atraso':'Modelo 2 até '+dm;
+    case 'aumento':return 'Aviso do aumento tem de chegar até '+dm;
+    case 'modelo2':return passou?'Comunicação às Finanças em atraso':'Comunicar às Finanças até '+dm;
     case 'cessacao':return 'Cessação por comunicar';
-    case 'elementos':return 'Registar no Portal';
+    case 'elementos':return 'Registar nas Finanças';
     case 'fev15':
       if(p.evento==='cessacao')return passou?'Cessação por comunicar':'Comunicar a cessação até '+dm;
       if(p.evento==='renovacao')return passou?'Renovação por comunicar':'Comunicar a renovação até '+dm;
@@ -196,7 +198,7 @@ function ctAvisos(c,p,ctx){
     out.push({txt:recibos.length===1?'Recibo por emitir':recibos.length+' recibos por emitir',cor:pzSelo(pior)});
   }
   const f=fiscoDe(c);
-  if(f.estado==='declarado'&&!String(f.numero||'').trim())out.push({txt:'Falta o n.º na AT',cor:'red'});
+  if(f.estado==='declarado'&&!String(f.numero||'').trim())out.push({txt:'Falta o n.º do contrato',cor:'red'});
   const peso={red:0,amber:1,'':2,grey:3};
   return out.sort((a,b)=>peso[a.cor]-peso[b.cor]);
 }

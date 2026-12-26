@@ -1416,7 +1416,7 @@ function ctInterruptor(id,on,titulo,sub,muda,ajuda){
   return ajuda?ctQ(h,ajuda,false,'ct-q-sw'):h;
 }
 /* A frase por baixo das datas: quanto dura o contrato e, com fim, até quando
-   se avisa o inquilino para ele não renovar (a antecedência que os prazos
+   o aviso tem de chegar ao inquilino para ele não renovar (a antecedência que os prazos
    contam pela duração do período — ctOposicao, prazos.js:pzOposicao —, e o
    dia em que a oposição produz efeitos na primeira renovação); no não
    habitacional nos cinco primeiros anos, que o senhorio não se pode opor
@@ -1438,7 +1438,7 @@ function ctFraseDoPrazo(c){
   const o=ctOposicao(c),Dur=dur?dur.charAt(0).toUpperCase()+dur.slice(1)+'. ':'';
   if(!o)return Dur+pzNaoRenovaSozinho(c,true)+': acaba a '+dPT(c.end)+', sem aviso de oposição. Se continuar por acordo, regista-se a renovação.'+pzSemMotivo(c);
   if(o.semOposicaoAte)return Dur+pzFraseCincoAnos(c,o);
-  return Dur+'Para não renovar, avisa o inquilino até '+dPT(o.alvo)+' ('+ctOposicaoDias(o)+') — a app lembra-te antes, nos prazos.'
+  return Dur+'Para não renovar, o aviso ao inquilino tem de chegar até '+dPT(o.alvo)+' ('+ctOposicaoDias(o)+') — a app lembra-te antes, nos prazos.'
     +(o.efeitos?' Na primeira renovação, a oposição só produz efeitos a '+dPT(o.efeitos)+'.':'');
 }
 /* A antecedência da oposição à renovação de um contrato com fim: a dos
