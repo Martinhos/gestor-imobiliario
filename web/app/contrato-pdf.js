@@ -555,7 +555,7 @@ function tabela(pdf,el,c,p,d,imgs){
     metas.forEach((f,i)=>{
       const im=(imgs||{})[f.id],cap=`${i+1}. ${f.name||'Fotografia '+(i+1)}`;
       if(im)pdf.photo(im.n,im.w,im.h,cap,300);
-      else pdf.text(cap+' (imagem não disponível neste dispositivo)',{size:9.5,after:6,cor:PDF_COR.secundario});
+      else pdf.text(cap+' (fotografia não incluída)',{size:9.5,after:6,cor:PDF_COR.secundario});
     });
     pdf.gap(4);return;
   }
