@@ -121,6 +121,52 @@ describe('KAN-333: o que o servidor não aceitou fica à vista até entrar', () 
   });
 });
 
+describe('KAN-402: um anexo recusado diz a razão, e só promete seguir quando segue', () => {
+  const SEM_ESPACO = 'Sem espaço para este anexo: cada conta tem 500 MB e sobram 2 MB. Apaga anexos de que já não precisas.';
+  /* Manda anexos ao servidor e devolve os avisos.
+     Recebe: responde — a resposta de cada PUT; nomes — os ficheiros, um a um. Devolve: {avisos, app}. */
+  async function envia(responde, nomes) {
+    const app = carregarTudo(), avisos = [];
+    app.CW.user = { id: 'EU', name: 'Eu', email: 'eu@x.pt' };
+    app.toast = (m) => { avisos.push(String(m)); };
+    app.fetch = async () => responde();
+    for (const n of nomes) { app.subirAnexo('id_' + n, { type: 'application/pdf', name: n }); await new Promise((r) => setTimeout(r, 5)); }
+    return { avisos, app };
+  }
+
+  test('sem espaço na conta, mostra a frase do servidor com o nome do ficheiro', async () => {
+    const { avisos } = await envia(() => resposta(413, { error: SEM_ESPACO }), ['contrato.pdf']);
+    assert.deepEqual(avisos, ['O anexo «contrato.pdf» ficou só neste aparelho. ' + SEM_ESPACO]);
+  });
+
+  test('sem permissão no imóvel, também', async () => {
+    const { avisos } = await envia(() => resposta(403, { error: 'Sem permissão para adicionar fotos e documentos neste imóvel.' }), ['foto.jpg']);
+    assert.deepEqual(avisos, ['O anexo «foto.jpg» ficou só neste aparelho. Sem permissão para adicionar fotos e documentos neste imóvel.']);
+  });
+
+  test('o que passa sozinho (429, 5xx) diz que segue, uma vez por sessão, e não cala a recusa definitiva que venha depois', async () => {
+    for (const status of [429, 500, 503]) {
+      let r = () => resposta(status, status === 503 ? 'em baixo' : { error: 'x' });
+      const { avisos, app } = await envia(() => r(), ['a.pdf', 'b.pdf']);
+      assert.deepEqual(avisos, ['O anexo «a.pdf» ainda não foi enviado. Fica guardado neste aparelho e segue sozinho mais tarde.']);
+      r = () => resposta(413, { error: SEM_ESPACO });
+      app.subirAnexo('id_c.pdf', { type: 'application/pdf', name: 'c.pdf' });
+      await new Promise((ok) => setTimeout(ok, 5));
+      assert.equal(avisos[1], 'O anexo «c.pdf» ficou só neste aparelho. ' + SEM_ESPACO);
+    }
+  });
+
+  test('várias fotos da mesma leva dão um aviso; o mesmo anexo não se repete', async () => {
+    const { avisos } = await envia(() => resposta(413, { error: SEM_ESPACO }), ['1.jpg', '2.jpg', '1.jpg']);
+    assert.equal(avisos.length, 1);
+  });
+
+  test('sem rede continua calado, e o anexo aceite não dá aviso', async () => {
+    assert.deepEqual((await envia(() => { throw new TypeError('Failed to fetch'); }, ['a.pdf'])).avisos, []);
+    assert.deepEqual((await envia(() => resposta(200, { ok: true }), ['a.pdf'])).avisos, []);
+  });
+});
+
 describe('KAN-403: sem rede ou com o servidor em baixo, a frase é nossa e diz o que fazer', () => {
   const semRede = 'Sem ligação ao servidor. Tenta daqui a pouco.';
   const HTML = '<html><body>502 Bad Gateway</body></html>';
