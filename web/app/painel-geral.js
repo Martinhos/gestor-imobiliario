@@ -108,7 +108,7 @@ function vDashboard(){
      A espera do servidor ganha: antes do primeiro estado não se afirma nada. */
   if(!db.transactions.length&&!souSoColaborador()&&typeof jornadaInicial==='function'){
     const jornada=jornadaInicial();
-    if(jornada)return esperaDoServidor()||'<!--jornada-->'+dashBarVazia()+jornada+portefolioInicial(m);
+    if(jornada)return esperaDoServidor()||'<!--jornada-->'+dashBarVazia()+pedeAtencao()+jornada+portefolioInicial(m);
   }
   /* o primeiro passo é um imóvel, e o botão é do serviço dos Imóveis: com ele
      desligado nesta conta o botão não se escreve, e a frase diz quem o liga */
