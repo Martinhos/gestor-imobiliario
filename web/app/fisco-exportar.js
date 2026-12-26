@@ -825,7 +825,7 @@ function fiscoExpPais(t){
 /* O quadro 5 — a sublocação (D52): as entradas do resumo (r.quadro5), cada
    uma com o que o impresso pede e a app tem: o n.º e o início do contrato de
    sublocação, a natureza com o texto da versão (quadro5.naturezasTexto), os
-   sublocatários (o NIF português ou o país, fiscoIdInquilino), a renda
+   subarrendatários (o NIF português ou o país, fiscoIdInquilino), a renda
    recebida e a paga ao senhorio, o NIF dele, as retenções e a atualização de
    2023 (fiscoExpAtualizacao). Lido com cuidado: sem o campo, [].
    Recebe: r — o resumo.
@@ -1215,7 +1215,7 @@ function fiscoTexto(r){
   const q5=fiscoExpQuadro5(r),q5T=fiscoExpTotaisQuadro5(r),q5Txt=q5.length?'\nQUADRO '+(Q.sublocacao||'5')+' · SUBLOCAÇÃO (só a diferença entre a renda recebida e a paga ao senhorio; sem gastos'+(q5.some(e=>e.campo)?'; preenche por esta ordem, um campo por linha':'')+')\n'+q5.map(e=>{
       const at=e.atualizacao,qx=fiscoExpQuota(r,e);
       return `  ${e.campo?'Campo '+e.campo+' · ':''}${e.numero?'n.º '+e.numero:'sem n.º na AT'} · ${e.nome}${e.imovel?' — '+e.imovel:''}${e.quota<1?' · quota-parte '+qx.quota:''} · titular ${e.titular||'A'}
-    Início ${dPT(e.inicio)||'—'} · sublocatários: ${e.inquilinos.length?e.inquilinos.map((t,i)=>t.nome+' ('+e.ids[i].texto+')').join(', '):'—'}
+    Início ${dPT(e.inicio)||'—'} · subarrendatários: ${e.inquilinos.length?e.inquilinos.map((t,i)=>t.nome+' ('+e.ids[i].texto+')').join(', '):'—'}
     Renda recebida ${euro2(e.rendaRecebida)} · natureza ${e.natureza||'—'}${e.naturezaTexto?' ('+e.naturezaTexto+')':''} · renda paga ao senhorio ${euro2(e.rendaPaga)} · NIF do senhorio ${e.nifSenhorio||'—'} · retenções ${euro2(e.retencoes)}${at?'\n    '+at.nome+' '+at.texto:''}
     Diferença ${euro2(e.liquido)}${e.isencao?' · isenta (quadro '+(e.isencao.quadro||'6E')+') · fora do imposto':sem?'':' · taxa '+dec(e.taxa)+' % · imposto estimado '+euro2(Math.max(0,Number(e.imposto)||0))}${e.faltas.length?'\n    Falta: '+e.faltas.join(', ')+'.':''}`;
     }).join('\n')+'\n':'';

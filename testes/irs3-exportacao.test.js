@@ -353,7 +353,7 @@ describe('N108 · o PDF pela ordem das colunas do impresso', () => {
     imovel({ subarrendamento: { ativo: true, nifSenhorio: '123456789', rendaMensal: 600 } }); contrato({ rent: 900 });
     rendas(900);
     const p = await pdf(), ns = nomes(comCampo(p, 'Renda paga ao senhorio'));
-    const ordem = ['Campo', 'Titular', 'N.º do contrato na AT', 'Data de início', 'Renda recebida', 'Natureza', 'Retenções na fonte', 'Atualização da renda superior a 1,02?', 'Sublocatário', 'Renda paga ao senhorio', 'NIF do senhorio'];
+    const ordem = ['Campo', 'Titular', 'N.º do contrato na AT', 'Data de início', 'Renda recebida', 'Natureza', 'Retenções na fonte', 'Atualização da renda superior a 1,02?', 'Subarrendatário', 'Renda paga ao senhorio', 'NIF do senhorio'];
     assert.deepEqual(plano(ns.slice(0, ordem.length)), ordem, 'pela ordem do impresso: ' + ns.join(' | '));
     assert.equal(campoDe(comCampo(p, 'Renda paga ao senhorio'), 'NIF do senhorio'), '123456789');
   });
