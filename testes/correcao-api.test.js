@@ -305,7 +305,7 @@ describe('a reposição da palavra-passe não depende do KV', () => {
     assert.equal(linha.user_id, A.id);
     // o telemóvel abre a ligação noutro ponto de presença: outro KV, a mesma D1
     const noutro = Object.assign({}, env, { SESSIONS: kvFalso() });
-    assert.deepEqual(await confirmar(noutro, t, 'Nova#20261'), { status: 200, ok: true });
+    assert.deepEqual(await confirmar(noutro, t, 'Nova#20261'), { status: 200, ok: true, email: A.email });
     assert.equal((await confirmar(noutro, t, 'Outra#20261')).status, 410, 'uso único');
     const u = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(A.id).first();
     assert.equal(await verifyPassword('Nova#20261', u.pass_salt, u.pass_hash), true);

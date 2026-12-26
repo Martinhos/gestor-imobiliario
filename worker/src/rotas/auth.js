@@ -247,7 +247,7 @@ export async function rotasAuth(c) {
       'UPDATE password_resets SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at >= ?'
     ).bind(agora, h, agora).run();
     const linha = gasto.meta && gasto.meta.changes === 1
-      ? await env.DB.prepare('SELECT user_id FROM password_resets WHERE token_hash = ?').bind(h).first()
+      ? await env.DB.prepare('SELECT r.user_id, u.email FROM password_resets r LEFT JOIN users u ON u.id = r.user_id WHERE r.token_hash = ?').bind(h).first()
       : null;
     if (!linha) return err(410, 'Essa ligação já foi usada ou expirou. Pede outra no ecrã de entrada.');
     const { hash, salt, v } = await palavraNova(env, pass);
@@ -265,8 +265,10 @@ export async function rotasAuth(c) {
     ]);
     /* quem abriu a ligação do email provou que é o dono: o aparelho fica
        conhecido, e a entrada a seguir passa o travão por conta mesmo com um
-       ataque a decorrer (o dono num aparelho novo sai por aqui) */
-    return comAparelho(env, request, linha.user_id, json({ ok: true }));
+       ataque a decorrer (o dono num aparelho novo sai por aqui). O email da
+       conta segue só para quem gastou a ligação, que lhe chegou lá: a entrada
+       a seguir já o traz escrito */
+    return comAparelho(env, request, linha.user_id, json({ ok: true, email: linha.email || '' }));
   }
 
   /* Confirmar o email pela ligação do email (?confirmar=<token>). Sem sessão:
