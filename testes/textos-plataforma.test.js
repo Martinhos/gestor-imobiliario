@@ -423,6 +423,17 @@ describe('KAN-414: com o estado a caminho, um aparelho vazio espera em vez de se
     assert.equal(x.app.CW._pulled, 1);
   });
 
+  test('quem entra num aparelho novo (entrada.js:finishLogin) também espera, para lá dos seis segundos', async () => {
+    const x = aAbrir();
+    for (const f of ['render', 'buildNav', 'hideAuth', 'showLegalGate', 'showTermsGate', 'pintarEmailPorConfirmar']) x.app[f] = () => {};
+    x.app.finishLogin({ id: 'EU', name: 'Eu', email: 'eu@x.pt' });
+    await x.passa(0);
+    await x.passa(9000);
+    assert.equal(x.espera(), true, 'com o estado a demorar nove segundos, a conta não se dá por vazia');
+    await x.responde();
+    assert.equal(x.espera(), false);
+  });
+
   test('uma leitura que não responde acaba no tempo do pedido, e uma que falha acaba logo', async () => {
     const a = aAbrir(); a.app.armarEspera(); a.app.startSync();
     await a.passa(44000);
