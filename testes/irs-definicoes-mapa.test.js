@@ -244,7 +244,7 @@ describe('D19 — o «Fora dos totais» nas categorias que o IRS lê', () => {
   });
 
   test('a nota da página diz que fora dos totais sai do Anexo F, salvo o que fica', () => {
-    assert.match(pagina('catsIn'), /«Fora dos totais» tira-os do Anexo F — salvo as rendas e os reembolsos, que continuam a contar no IRS: o do inquilino como renda, os do seguro, do condomínio e do Estado a abater ao gasto que devolvem — e deixa-os na lista, mas não somam\./);
+    assert.match(pagina('catsIn'), /«Fora dos totais» deixa-os fora do Anexo F — salvo as rendas e os reembolsos, que continuam a contar no IRS: o do inquilino como renda, os do seguro, do condomínio e do Estado a abater ao gasto que devolvem — e deixa-os na lista, mas não somam\./);
     assert.match(pagina('cats'), /salvo o IMI, o imposto do selo do contrato e as devoluções da caução e de renda, que continuam a declarar-se/);
   });
 });

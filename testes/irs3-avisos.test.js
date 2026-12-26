@@ -275,7 +275,7 @@ describe('as receitas (N024, N027, N006, N071, N072, N079)', () => {
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'aviso');
     assert.match(a[0].texto, /^Contrato C1: 12 rendas de 2026 \(12 000 €\) foram registadas por estimativa — com a renda de hoje e no dia previsto de cada mês — e contam no IRS como recebidas\./);
-    assert.match(a[0].texto, /Confere cada uma com os recibos \(o valor, o dia em que entrou, os meses que não foram pagos\) e, conferidas, tira a cada uma a etiqueta «Estimativa»/);
+    assert.match(a[0].texto, /Confere cada uma com os recibos \(o valor, o dia em que entrou, os meses que não foram pagos\) e, conferidas, remove de cada uma a etiqueta «Estimativa»/);
     assert.equal(a[0].abrir, "goMovimentos('2026','v1','rendas','income','C1')");
     // sem a etiqueta, nada
     app.db.transactions.forEach((t) => { t.tags = []; });
@@ -525,7 +525,7 @@ describe('os pedidos das outras folhas (N150, N042, N011, N045)', () => {
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'info');
     assert.equal(a[0].texto, 'Contrato C1: isento de IRS pelo Programa de Apoio ao Arrendamento (PAA), no quadro 6D: as rendas de 2026 (12 000 €) ficam com 0 % de imposto. '
-      + 'Confirma no contrato que está mesmo nesse programa — escolhida por engano, a isenção tira o imposto todo');
+      + 'Confirma no contrato que está mesmo nesse programa — escolhida por engano, a isenção deixa as rendas sem imposto nenhum');
     assert.equal(a[0].abrir, "ctView('C1')");
     // a renda antiga (6H) não é de programa
     const prerau = { id: 'prerau', nome: 'Renda antiga', curto: 'renda antiga', quadro: '6H', codigo: '' };

@@ -2713,7 +2713,7 @@ function recSuspensosHtml(susp){
   if(!susp||!susp.length)return '';
   return `<div class="plan-cab" id="planSuspensos"><h2>Suspensos</h2></div>
     <div class="card plan-lista">${listaViva('suspensos',susp.map(r=>({chave:'sus:'+r.id,html:recLinha(r)})),'plan-linhas')}</div>
-    <p class="hint">Encargos que o contrato põe a cargo do inquilino: não se pedem nem se confirmam enquanto ele estiver em vigor, e voltam quando acabar ou quando os desligares no contrato.</p>`;
+    <p class="hint">Encargos que o contrato deixa a cargo do inquilino: não se pedem nem se confirmam enquanto ele estiver em vigor, e voltam quando acabar ou quando os desligares no contrato.</p>`;
 }
 /* secção do formulário de um planeado: a periodicidade, a janela e o fim — os
    campos do planeado, que vivem no modo do formulário (movimento.js:txModo) e
