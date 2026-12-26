@@ -24,6 +24,14 @@ export const FALHAS_POR_CONTA = 30;
 // O que ouve quem passou esse limite num aparelho onde a conta nunca entrou.
 const FRASE_CONTA_TRAVADA = 'Demasiadas tentativas nesta conta. Espera uns minutos, ou usa «Esqueci-me da palavra-passe».';
 
+/* As duas recusas que só o suporte resolve dizem a quem escrever: quem as lê
+   está à porta, sem a Ajuda da app. A da conta suspensa só a ouve quem provou
+   ser o dono (a palavra-passe certa, ou a conta Google). */
+const EMAIL_SUPORTE = 'support@rendorium.com';
+const FRASE_SEM_LUGAR = 'O Rendorium chegou ao limite de contas que pode ter por agora. Tenta daqui a uns dias, ou escreve para ' +
+  EMAIL_SUPORTE + ' a pedir uma conta.';
+const FRASE_SUSPENSA = 'Esta conta está suspensa. Para saberes porquê e o que podes fazer, escreve para ' + EMAIL_SUPORTE + '.';
+
 /* A confirmação do email (migração 0027; decisão do Martinho de 2026-10-29,
    «Entra durante 7 dias»): uma conta nova com palavra-passe funciona 7 dias
    sem confirmar, com a faixa a lembrar; depois, só o ecrã «Confirma o teu
@@ -160,7 +168,7 @@ export async function rotasAuth(c) {
     if (max > 0) {
       const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE deleted_at IS NULL').first();
       if ((c && c.n) >= max) {
-        return err(503, 'A app atingiu o limite de contas desta fase. Tenta mais tarde ou pede acesso.');
+        return err(503, FRASE_SEM_LUGAR);
       }
     }
     if (weakPassword(b.password)) {
@@ -333,7 +341,7 @@ export async function rotasAuth(c) {
     /* Depois da password certa, de propósito: dizer "suspensa" a quem não
        provou ser o dono era contar a estranhos o estado da conta. */
     if (user.suspended_at) {
-      return err(403, 'Esta conta está suspensa.');
+      return err(403, FRASE_SUSPENSA);
     }
     // um hash sem pimenta refaz-se agora que se sabe a palavra-passe (fica pass_v 2)
     if (conf.refazer) {
@@ -561,7 +569,7 @@ export async function entrarPelaGoogle(c, payload, nome) {
     if (user.foto_versao) try { await apagarFotosDaConta(env, user.id); } catch (e) { console.error('foto: a de uma conta por confirmar não saiu do R2'); }
   }
   if (user.suspended_at) {
-    return err(403, 'Esta conta está suspensa.');
+    return err(403, FRASE_SUSPENSA);
   }
   const token2 = await createSession(env, user.id, user.sess_epoch || 0);
   await ligarAoEntrar(env, request, user.id);
