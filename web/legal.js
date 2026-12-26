@@ -307,7 +307,7 @@
       '<b>Mandar-te notificações para o telemóvel</b> na app para Android, só se disseres que as queres: o pedido da ' +
       'equipa para ver a tua conta num pedido de ajuda teu e outros avisos sobre a tua conta. Cada aviso leva só um ' +
       'título, uma frase curta e a ligação para a app, nunca dados dos teus imóveis, contratos ou inquilinos — ' +
-      'execução do contrato, a teu pedido. Desligas quando quiseres em Definições › Notificações, na app, ou nas ' +
+      'execução do contrato, a teu pedido. Desligas quando quiseres em Definições → Notificações, na app, ou nas ' +
       'definições de notificações do Android: a ' +
       'app deixa então de registar esse telemóvel e apaga o identificador. Também deixam de chegar a esse telemóvel ' +
       'quando terminas a sessão nele. Avisos de novidades ou promoções, se os houver, só com o teu consentimento, ' +
@@ -315,7 +315,7 @@
       '<b>Perceber o que é difícil de usar e melhorar a app e a página</b> (o rasto de utilização do ' +
       'ponto 12) — o teu consentimento, que podes retirar quando quiseres.',
       '<b>Ver a tua conta para te ajudar com o que nos pediste</b>, só quando a equipa pede para a ver num pedido de ' +
-      'ajuda teu e tu autorizas nesse pedido, em <b>Ajuda e sugestões</b> (recebes o pedido da equipa na app e por ' +
+      'ajuda teu e tu autorizas nesse pedido, em <b>Definições → Ajuda e sugestões</b> (recebes o pedido da equipa na app e por ' +
       'email), e só enquanto a autorização vale: até o pedido de ajuda ficar concluído ou até 7 dias depois de ' +
       'autorizares, o que vier primeiro — o teu consentimento (artigo 6.º, ' +
       'n.º 1, alínea a), do Regulamento Geral sobre a Proteção de Dados, o Regulamento (UE) 2016/679), que podes ' +
@@ -437,7 +437,7 @@
       'documentos que adicionaste descarregam-se um a um, no «Descarregar» de cada um; e apagas a conta em ' +
       '<b>Definições → Segurança</b>. A foto de perfil não vai nesse ficheiro: está em <b>O meu perfil</b>, onde a ' +
       'trocas ou removes. A autorização ' +
-      'à equipa para ver a tua conta está no pedido em que a deste, em <b>Ajuda e sugestões</b>, onde a removes ' +
+      'à equipa para ver a tua conta está no pedido em que a deste, em <b>Definições → Ajuda e sugestões</b>, onde a removes ' +
       'quando quiseres, e quem a viu está na mesma página.') +
     p('<b>Direito de oposição.</b> Podes opor-te a qualquer momento, por motivos relacionados com a tua situação ' +
       'particular, ao que fazemos com base no interesse legítimo (ponto 4): a segurança e a prevenção de abusos, a ' +

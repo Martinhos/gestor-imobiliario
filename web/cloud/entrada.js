@@ -1389,7 +1389,7 @@ function modalConvite(token, prev) {
         pode.map(function (t) { return '<li>' + ic('check', 18) + '<span>' + esc(t) + '</span></li>'; }).join('') +
         '<li class="cv-nao">' + ic('lock', 18) + '<span>As quotas e as contas entre donos ficam com os donos</span></li></ul></section>'
       : '') +
-    '<p class="small">Podes sair quando quiseres, em Pessoas → Colaboradores.</p>' +
+    '<p class="small">Podes sair quando quiseres, em Casas → Pessoas → Colaboradores.</p>' +
     entrasComo() + '</div>',
     '<button class="btn" data-toca="camada" data-click="CW.chegadaDepois(\'convite\')">Agora não</button>' +
     '<button class="btn primary" data-toca="dados" data-click="CW.aceitarConvite(\'' + jsq(token) + '\')">Aceitar convite</button>');

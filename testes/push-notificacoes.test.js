@@ -118,7 +118,7 @@ describe('o cartão diz a verdade: «Ligadas» só com o registo feito', () => {
     p.estado = 'falhou';
     p.diag = { codigo: 'servidor-401', mensagem: '' };
     app.__avisosTelemovel('falhou');
-    assert.deepEqual(toasts.slice(1), ['Não deu para ligar as notificações. Tenta outra vez em Definições › Notificações.']);
+    assert.deepEqual(toasts.slice(1), ['Não deu para ligar as notificações. Tenta outra vez em Definições → Notificações.']);
   });
 
   test('a ponte aceita os estados novos e só esses', () => {
@@ -285,7 +285,7 @@ describe('a janela e o cartão sem o Firebase nem a Google, com a ligação à P
     assert.equal(L.t, 'Notificações');
     assert.doesNotMatch(L.b + L.f, /Firebase|Google|Estados Unidos|EUA/i);
     assert.match(L.b, /como um pedido da equipa para a ver/, 'o que chega');
-    assert.match(L.b, /Desligas quando quiseres em Definições › Notificações/, 'onde se desliga');
+    assert.match(L.b, /Desligas quando quiseres em Definições → Notificações/, 'onde se desliga');
     assert.match(L.b, POLITICA, 'quem quiser saber mais, tem a Política');
     assert.doesNotMatch(L.b + L.f, /!/);
     assert.ok(!SEM_EM_LINHA.test(L.b + L.f));
@@ -309,7 +309,7 @@ describe('o nome é «Notificações» (KAN-527-13)', () => {
     for (const [k, v] of Object.entries(t)) {
       assert.doesNotMatch(v, /\bavisos?\b|Avisos? no telemóvel/i, k + ': ' + v);
     }
-    for (const k of ['desligar', 'avisoNao', 'avisoNaoLigou']) assert.match(t[k], /Definições › Notificações/, k);
+    for (const k of ['desligar', 'avisoNao', 'avisoNaoLigou']) assert.match(t[k], /Definições → Notificações/, k);
     ponteNova('desligados');
     assert.match(cartao(), /Notificações/);
   });
@@ -320,7 +320,7 @@ describe('o nome é «Notificações» (KAN-527-13)', () => {
     const P = janela.LEGAL.privacidade.replace(/<[^>]+>/g, '');
     assert.doesNotMatch(P, /Avisos no telemóvel|avisos no telemóvel|avisos para o telemóvel/);
     assert.match(P, /Notificações no telemóvel, só se usares a app para Android/);
-    assert.match(P, /Desligas quando quiseres em Definições › Notificações, na app, ou nas definições de notificações do Android/);
+    assert.match(P, /Desligas quando quiseres em Definições → Notificações, na app, ou nas definições de notificações do Android/);
     assert.match(P, /Firebase Cloud Messaging/, 'quem entrega continua na Política');
   });
 

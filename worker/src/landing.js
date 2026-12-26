@@ -390,7 +390,7 @@ export const PERGUNTAS_DA_MONTRA = [
   { p: 'É mesmo grátis? Porquê?',
     r: 'É. O Rendorium é um projeto pessoal: nasceu para o autor gerir os imóveis dele e está aberto a quem tem o mesmo trabalho. Não há planos, pagamentos nem publicidade, nem limite de imóveis, contratos ou movimentos, e os teus dados não se vendem nem se cedem para publicidade. As mudanças importantes são avisadas na app, e as dos termos pedem que as aceites antes de continuares.' },
   { p: 'Os meus dados estão seguros?',
-    r: 'Ficam no teu aparelho e numa base de dados na nuvem, na Cloudflare, com cópias de segurança diárias. A ligação é encriptada, a palavra-passe guarda-se só como resumo criptográfico e o acesso aos dados é verificado a cada pedido. Os outros utilizadores só veem o que decidires partilhar. Mesmo assim, guarda cópias tuas em Definições › Importar e cópias: nenhuma nuvem substitui uma cópia tua.' },
+    r: 'Ficam no teu aparelho e numa base de dados na nuvem, na Cloudflare, com cópias de segurança diárias. A ligação é encriptada, a palavra-passe guarda-se só como resumo criptográfico e o acesso aos dados é verificado a cada pedido. Os outros utilizadores só veem o que decidires partilhar. Mesmo assim, guarda cópias tuas em Definições → Importar e cópias: nenhuma nuvem substitui uma cópia tua.' },
   { p: 'Dá muito trabalho adicionar o que já tenho?',
     r: 'Começas por um imóvel e o contrato dele, e a renda de todos os meses fica planeada; o IMI, o condomínio e o seguro da ficha do imóvel também. Se o contrato já vem de trás, a app propõe registar de uma vez as rendas que faltam, ou começas a partir de hoje e o que ficou para trás deixa de te ser pedido. As despesas que dividias no Splitwise também se importam, a partir do ficheiro que ele exporta.' },
   { p: 'Serve para quem arrenda por quartos?',
@@ -400,9 +400,9 @@ export const PERGUNTAS_DA_MONTRA = [
   { p: 'Posso dar acesso a quem me ajuda, sem o tornar dono?',
     r: 'Podes, como colaborador. Escolhes os imóveis e o cargo, que diz o que essa pessoa pode ver e adicionar, e ela só edita o que ela própria adicionou. Não fica com quota nem entra nas contas entre donos, e podes remover o acesso quando quiseres.' },
   { p: 'Preciso de instalar alguma coisa?',
-    r: 'Não. A app abre no browser, no telemóvel ou no computador, e funciona sem rede: sincroniza quando ela voltar. Se a quiseres no ecrã principal, no iPhone é no Safari, em Partilhar › Adicionar ao ecrã principal; no Android, pelo menu do browser, ou com a app para Android que descarregas nas Definições.' },
+    r: 'Não. A app abre no browser, no telemóvel ou no computador, e funciona sem rede: sincroniza quando ela voltar. Se a quiseres no ecrã principal, no iPhone é no Safari, em Partilhar → Adicionar ao ecrã principal; no Android, pelo menu do browser, ou com a app para Android que descarregas nas Definições.' },
   { p: 'Posso levar os meus dados, ou apagar a conta?',
-    r: 'Podes, sem pedir a ninguém. Em Definições › Importar e cópias guardas uma cópia de segurança e exportas os movimentos para uma folha de cálculo. Em Definições › Segurança apagas a conta: os teus imóveis, contratos, movimentos e os pedidos de ajuda que escreveste são eliminados de imediato, e não há volta atrás. Nas cópias de segurança da base ficam no máximo 12 meses.' },
+    r: 'Podes, sem pedir a ninguém. Em Definições → Importar e cópias guardas uma cópia de segurança e exportas os movimentos para uma folha de cálculo. Em Definições → Segurança apagas a conta: os teus imóveis, contratos, movimentos e os pedidos de ajuda que escreveste são eliminados de imediato, e não há volta atrás. Nas cópias de segurança da base ficam no máximo 12 meses.' },
 ];
 // o chevron de cada pergunta: para baixo fechada, e roda para cima quando abre (o mesmo dos guias)
 const ABRIR = 'M6 9l6 6 6-6';

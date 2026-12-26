@@ -588,7 +588,7 @@ CW.aceitarConvite = function (token) {
         (pode.length ? '<div class="hint">Podes: ' + esc(pode.join(', ')) + '.</div>' : '') +
         (saltadas.length ? '<div class="hint">Já partilhavas ' + esc(saltadas.join(', ')) + ' com essa conta: aí fica tudo como estava.</div>' : '') +
         '<div class="hint">Os cartões desses imóveis levam o selo «de ' + esc(r.ownerName || prev.ownerName || '') + ' · ' + esc(r.roleName || prev.roleName || '') +
-        '». Podes sair quando quiseres em Pessoas → Colaboradores.</div></div>',
+        '». Podes sair quando quiseres em Casas → Pessoas → Colaboradores.</div></div>',
         '<button class="btn primary" data-toca="ecra" data-click="closeAllModals();go(\'properties\')">Ver os imóveis</button>');
     })
     .catch(function (e) {

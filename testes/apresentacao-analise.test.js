@@ -236,8 +236,8 @@ describe('os textos', () => {
     const rotulo = (id) => app.TABS.find((x) => x.id === id).label;
     const texto = IDS.map((id) => app.APRESENTACOES[id].imagens.map((x) => app.aprTexto(x.texto)).join(' ')).join(' ');
     for (const id of ['reports', 'projections', 'fisco']) assert.ok(texto.includes('<b>Análise → ' + rotulo(id) + '</b>'), 'Análise → ' + rotulo(id));
-    assert.ok(texto.includes('<b>Ajuda → Apresentações</b>') && /cabecaDaAjuda\('Apresentações'/.test(fonte), 'a secção da Ajuda');
-    assert.ok(texto.includes('<b>Ajuda → Como se faz</b>') && /cabecaDaAjuda\('Como se faz'/.test(fonte));
+    assert.ok(texto.includes('<b>Definições → Ajuda e sugestões → Apresentações</b>') && /cabecaDaAjuda\('Apresentações'/.test(fonte), 'a secção da Ajuda');
+    assert.ok(texto.includes('<b>Definições → Ajuda e sugestões → Como se faz</b>') && /cabecaDaAjuda\('Como se faz'/.test(fonte));
   });
 });
 

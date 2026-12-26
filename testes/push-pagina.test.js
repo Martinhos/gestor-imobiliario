@@ -96,7 +96,7 @@ describe('a janela «Notificações»', () => {
     assert.equal(L.t, 'Notificações');
     assert.match(L.b, /como um pedido da equipa para a ver/, 'o que chega');
     assert.match(L.b, /data-click="CW\.readDoc\(event,'privacidade'\)">Política de Privacidade<\/a>/, 'quem entrega, e onde: na Política');
-    assert.match(L.b, /Desligas quando quiseres em Definições › Notificações/, 'onde se desliga');
+    assert.match(L.b, /Desligas quando quiseres em Definições → Notificações/, 'onde se desliga');
     assert.doesNotMatch(L.b + L.f, /!/, 'sem pontos de exclamação');
     const botoes = [...L.f.matchAll(/<button type="button" class="([^"]+)" data-toca="dados" data-click="avtResponder\('(sim|nao)'\)">([^<]+)<\/button>/g)];
     assert.deepEqual(botoes.map((m) => [m[2], m[3]]), [['nao', 'Agora não'], ['sim', 'Ativar']]);
@@ -136,7 +136,7 @@ describe('a janela «Notificações»', () => {
     assert.equal(app.modalStack.length, 0, 'a janela fechou');
     assert.ok(!chamadas.includes('ligar'), 'nunca o ligar');
     assert.equal(chamadas.filter((c) => c === 'desligar').length, 1);
-    assert.deepEqual(lista, ['As notificações ficam desligadas. Ativas quando quiseres em Definições › Notificações.']);
+    assert.deepEqual(lista, ['As notificações ficam desligadas. Ativas quando quiseres em Definições → Notificações.']);
     assert.equal(p.perguntado, true);
     // num carregamento novo da página, com a mesma APK, não pergunta
     vm.runInContext('avtPerguntou=false;', app.__ctx);

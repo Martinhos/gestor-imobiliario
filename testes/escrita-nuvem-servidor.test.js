@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { carregarTudo, repor, limpar } from './arnes.js';
 import { janelasFalsas } from './lib/dom.js';
 import { ambiente, conta, casa, pedir, resp } from './lib/api.js';
+import { cartaPedidoRecebido, cartaRespostaPedido } from '../worker/src/lib/correio.js';
 import { paginaGuia } from '../worker/src/guia-vista.js';
 import { GUIAS, guiaPorSlug } from '../worker/src/guias/indice.js';
 
@@ -55,12 +56,14 @@ describe('KAN-287: as aspas são as angulares', () => {
 });
 
 /* Tudo o que as apresentações dizem: o título e o texto de cada imagem.
+   Recebe: como (opcional) — o que fazer a cada frase; por omissão, tira-lhe as
+   etiquetas.
    Devolve: as frases, por ordem. */
-function textosDasApresentacoes() {
+function textosDasApresentacoes(como = ler) {
   const frases = [];
   for (const id of Object.keys(app.APRESENTACOES)) {
     for (const i of app.APRESENTACOES[id].imagens) {
-      frases.push(ler(typeof i.titulo === 'function' ? i.titulo() : i.titulo), ler(typeof i.texto === 'function' ? i.texto() : i.texto));
+      frases.push(como(typeof i.titulo === 'function' ? i.titulo() : i.titulo), como(typeof i.texto === 'function' ? i.texto() : i.texto));
     }
   }
   return frases;
@@ -190,5 +193,25 @@ describe('KAN-304: uma voz só, impessoal ou «a app»', () => {
   test('as apresentações falam à pessoa, e não em «nós»', () => {
     entrar();
     assert.deepEqual(textosDasApresentacoes().filter((f) => /\b(Vamos|Registamos|Guardamos|Enviámos|Mandamos|Encontrámos)\b/i.test(f)), []);
+  });
+});
+
+describe('KAN-294: o caminho inteiro, com «→»', () => {
+  test('cada caminho das apresentações e das perguntas frequentes existe na gaveta ou nas Definições', () => {
+    entrar();
+    const grupos = Array.from(app.NAV_GROUPS).map((g) => g.label).filter(Boolean);
+    const textos = [...textosDasApresentacoes(String), ...Array.from(app.PERGUNTAS_FREQUENTES).map((p) => p.resposta)];
+    const caminhos = textos.flatMap((t) => [...t.matchAll(/<b>([^<]+ → [^<]+)<\/b>/g)].map((m) => m[1]));
+    assert.ok(caminhos.length > 10, 'há caminhos para conferir');
+    for (const c of caminhos) assert.ok([...grupos, 'Definições', 'Criar', 'Samsung Internet'].includes(c.split(' → ')[0]), c);
+    for (const t of textos) assert.doesNotMatch(t, /(Definições|Pessoas|Casas|Dinheiro|Análise|Agenda) › /);
+  });
+
+  test('os emails da equipa dizem onde está o pedido', () => {
+    const ID = 'ab12cd34-0000';
+    for (const c of [cartaPedidoRecebido({}, ID, 'Ajuda'), cartaRespostaPedido({}, 'Ajuda', 'Já está.', ID)]) {
+      assert.match(c.texto, /na app, em Definições → Ajuda e sugestões\./);
+      assert.doesNotMatch(c.html, /›/);
+    }
   });
 });

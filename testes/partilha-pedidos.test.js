@@ -767,7 +767,7 @@ describe('a ligação ativa só na lista de cima, e o «Remover das contas ligad
     const { app } = comEstado();
     const h = app.comproprietariosHtml();
     assert.match(h, /<label class="u-fx-1 u-minw-0">O código do outro utilizador <span class="req">\*<\/span><input id="cw_peer"[^>]*placeholder="Ex: A7KQ2MPX"/);
-    assert.ok(h.includes('<p class="small">Escreve o código da pessoa com quem queres partilhar. Cada conta tem o seu em Pessoas → Proprietários. Depois de o convite ser aceite, cada um escolhe que casas partilha.</p>'), h);
+    assert.ok(h.includes('<p class="small">Escreve o código da pessoa com quem queres partilhar. Cada conta tem o seu em Casas → Pessoas → Proprietários. Depois de o convite ser aceite, cada um escolhe que casas partilha.</p>'), h);
     assert.ok(!/\bdele\b|ele te deu/.test(h.replace(/<[^>]+>/g, ' ')), 'nenhum «dele» na secção');
     assert.ok(h.includes('Na ficha de cada um, em «Editar casas partilhadas»'), 'a frase de cima aponta para onde as casas se editam agora');
   });

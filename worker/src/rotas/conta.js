@@ -109,7 +109,7 @@ export async function rotasConta(c) {
         return err(400, 'Escreve APAGAR para confirmar que queres apagar a conta.');
       }
       if (me.terms_version === TERMS_VERSION) {
-        return err(400, 'Já aceitaste os termos em vigor. Para apagar a conta, usa Definições › Apagar a minha conta.');
+        return err(400, 'Já aceitaste os termos em vigor. Para apagar a conta, usa Definições → Segurança → Apagar a conta.');
       }
       const full = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(me.id).first();
       if (pedePalavraPasse(env, me, full)) {

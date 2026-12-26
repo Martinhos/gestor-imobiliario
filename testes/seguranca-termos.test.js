@@ -110,7 +110,7 @@ describe('só se recusa o que há para recusar', () => {
     const A = await conta(env, 'Ana', { pass: 'Certa#2026' });
     const r = await recusar(env, A, { password: 'Certa#2026' });
     assert.equal(r.status, 400);
-    assert.equal(r.error, 'Já aceitaste os termos em vigor. Para apagar a conta, usa Definições › Apagar a minha conta.');
+    assert.equal(r.error, 'Já aceitaste os termos em vigor. Para apagar a conta, usa Definições → Segurança → Apagar a conta.');
     assert.equal(await viva(env, A.id), true);
   });
 

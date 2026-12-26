@@ -340,7 +340,7 @@ export function cartaPedidoRecebido(env, id, assunto) {
   const app = enderecoDaApp(env);
   const titulo = 'Recebemos o teu pedido';
   const registado = 'Ficou registado com o número ' + num + '. Vamos responder-te por email.';
-  const naApp = 'Podes acompanhar na app, em Definições › Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.';
+  const naApp = 'Podes acompanhar na app, em Definições → Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.';
   return {
     assunto: titulo + ' ' + num,
     texto: textoDoEmail([titulo, pedido && '«' + pedido + '»', registado, naApp, 'Abrir a app: ' + app, RODAPE_PEDIDO]),
@@ -610,7 +610,7 @@ export function cartaRespostaPedido(env, assunto, resposta, id) {
   const corpo = inteira.length > RESPOSTA_MAX ? inteira.slice(0, RESPOSTA_MAX).trimEnd() + '…' : inteira;
   const referencia = [num, pedido].filter(Boolean).join(' · ');
   const titulo = 'Respondemos ao teu pedido';
-  const naApp = 'Podes ver o histórico na app, em Definições › Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.';
+  const naApp = 'Podes ver o histórico na app, em Definições → Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.';
   const oAssunto = titulo + (num ? ' ' + [num, pedido.slice(0, 120)].filter(Boolean).join(' · ') : pedido && ': ' + pedido.slice(0, 120));
   return {
     assunto: oAssunto,
@@ -662,7 +662,7 @@ export function cartaPedidoVerConta(env, id, assunto, motivo) {
   const referencia = [num, pedido].filter(Boolean).join(' · ');
   const oQue = 'Para resolver este pedido, a equipa do Rendorium pede para ver a tua conta, só para ler: não pode mudar nem apagar nada, nem ver a tua palavra-passe.';
   const prazo = 'Se autorizares, vale enquanto o pedido estiver aberto, até 7 dias, e podes remover a autorização quando quiseres. Nada acontece sem a tua resposta.';
-  const onde = 'Autorizas ou recusas no próprio pedido, na app, em Definições › Ajuda e sugestões.';
+  const onde = 'Autorizas ou recusas no próprio pedido, na app, em Definições → Ajuda e sugestões.';
   // um email «a equipa pede para ver a tua conta» é um molde que se imita
   const nunca = 'Nunca te pedimos a palavra-passe nem códigos por email.';
   const oAssunto = titulo + ' ' + num;

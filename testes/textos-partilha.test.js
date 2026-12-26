@@ -56,7 +56,7 @@ describe('KAN-399: o código de cada conta é o «código de partilha», e nunca
     entrar({ connections: [{ id: 'K2', status: 'pending', incoming: false, peer: { id: 'A7KQ2MPX', name: 'Zé' }, myShares: [], peerShares: [] }] });
     const t = ler(app.comproprietariosHtml());
     assert.match(t, /O teu código de partilha EU Copiar O código do outro utilizador \* Ligar/);
-    assert.match(t, /Escreve o código da pessoa com quem queres partilhar\. Cada conta tem o seu em Pessoas → Proprietários\./);
+    assert.match(t, /Escreve o código da pessoa com quem queres partilhar\. Cada conta tem o seu em Casas → Pessoas → Proprietários\./);
     assert.match(t, /Zé À espera que aceite o convite\. código A7KQ2MPX/);
     const faq = ler(app.PERGUNTAS_FREQUENTES.find((q) => q.id === 'partilha').resposta);
     assert.match(faq, /cada um tem o seu código de partilha, com «Copiar»/);
