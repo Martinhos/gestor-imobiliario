@@ -298,7 +298,7 @@ describe('pedir para transferir o controlo', () => {
     app.imvTransferir(['H2']);
     assert.equal(esp.toasts.at(-1), 'Só quem criou o imóvel lhe transfere o controlo.');
     app.imvTransferir('H7');
-    assert.equal(esp.toasts.at(-1), 'Só transferes o controlo a um comproprietário, e este imóvel ainda não tem nenhum. Partilha-o primeiro em Pessoas › Proprietários.');
+    assert.equal(esp.toasts.at(-1), 'Só transferes o controlo a um comproprietário, e este imóvel ainda não tem nenhum. Partilha-o primeiro em Casas → Pessoas → Proprietários.');
     app.imvTransferir(['H2', 'H7']);
     assert.equal(esp.toasts.at(-1), 'Partilhada fica de fora: só quem criou um imóvel lhe transfere o controlo. Sozinha fica de fora: não tem comproprietários.');
     assert.equal(esp.modais.length, 0);
@@ -309,7 +309,7 @@ describe('pedir para transferir o controlo', () => {
     const L = esp.modais[0];
     assert.equal(L.title, 'Transferir o controlo de 2 imóveis');
     assert.match(L.corpo, /Só transferes o controlo a um comproprietário, e ninguém é comproprietário de todos estes imóveis\./);
-    assert.match(L.corpo, /Escolhe só imóveis que partilhas com a mesma pessoa, ou partilha-os com ela primeiro em Pessoas › Proprietários\./);
+    assert.match(L.corpo, /Escolhe só imóveis que partilhas com a mesma pessoa, ou partilha-os com ela primeiro em Casas → Pessoas → Proprietários\./);
     assert.deepEqual(acoes(L.pe), ['closeModal()', 'imvTrfLigar()']);
     assert.match(L.pe, />Ir para os proprietários<\/button>$/);
   });

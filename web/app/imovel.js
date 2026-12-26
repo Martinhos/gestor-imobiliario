@@ -3842,7 +3842,7 @@ function imvTransferir(ids,aoPedir){
   const semComp=meus.filter(p=>pend.indexOf(p)<0&&!imvTrfDestinos([p.id]).length);
   const vao=meus.filter(p=>pend.indexOf(p)<0&&semComp.indexOf(p)<0);
   const id=l=>l.map(p=>p.id),fora={naoMeus:id(ps.filter(p=>meus.indexOf(p)<0)),pend:id(pend),semComp:id(semComp)};
-  const partilhar=servicoLigado('owners')?' em Pessoas › Proprietários':'';
+  const partilhar=servicoLigado('owners')?' em Casas → Pessoas → Proprietários':'';
   if(!vao.length){
     if(ps.length>1)return toast(imvTrfFora(fora,n=>n).join(' '),{ms:6000});
     return toast(fora.naoMeus.length?'Só quem criou o imóvel lhe transfere o controlo.':fora.pend.length?'Este imóvel já tem um pedido pendente.'

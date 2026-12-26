@@ -75,7 +75,7 @@ const TF_BOTAO_NOVA='Adicionar';
 const TF_BOTAO_EDITAR='Aplicar';
 /* a frase por baixo do dia e da hora no formulário (tfFormTarefa): para que
    servem, e o que quer dizer deixar a hora em branco */
-const TF_DICA_DIA='Opcional. Com um dia, a tarefa aparece no Calendário e no calendário do telemóvel, se o ligaste nas Definições. Sem hora, fica o dia todo.';
+const TF_DICA_DIA='Opcional. Com um dia, a tarefa aparece no Calendário e no calendário do telemóvel, se o ligaste em Definições → Calendário do telemóvel. Sem hora, fica o dia todo.';
 /* a tarefa em edição no formulário (tfFormTarefa): o id, ou '' numa nova */
 let tfEmEdicao='';
 /* as secções criadas no formulário aberto pelo «+ Adicionar secção…», ainda por
