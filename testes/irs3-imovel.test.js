@@ -487,7 +487,7 @@ describe('N114 · a permilagem das frações do mesmo prédio numa despesa de gr
     const outro = app.normProp({ id: 'O', name: 'Outro', freguesiaCodigo: '110623', matrix: '999' });
     const f = app.psplitFrasePermilagem([ap, gar, outro]);
     assert.match(f, /^Frações do mesmo prédio \(Apartamento e Garagem\): os encargos comuns, como o condomínio, repartem-se pela permilagem de cada uma, a do título da propriedade horizontal \(CIRS art\. 41\.º n\.º 3\)\./);
-    assert.match(f, /Escolhe «Quotas a definir» e escreve a permilagem de cada fração — 800 e 200, por exemplo\./);
+    assert.match(f, /Escolhe «Partes à escolha» e escreve a permilagem de cada fração — 800 e 200, por exemplo\./);
     assert.equal(app.psplitFrasePermilagem([ap, outro]), '', 'prédios diferentes: nada');
     const r1 = app.normProp({ id: 'R1', name: 'R/C', street: 'Rua do Sol', doorNumber: '12', postalCode: '1200-195' });
     const r2 = app.normProp({ id: 'R2', name: '1.º', street: 'rua do sol', doorNumber: '12' });

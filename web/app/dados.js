@@ -846,7 +846,7 @@ function normContract(c){
    porque o normTx só deixa passar um destes — e o normTx corre quando este
    ficheiro carrega, antes de haver formulário.
    O custo: o formulário lê daqui os nomes e as explicações. */
-const PSPLIT_MODES=[['equal','Partes iguais','o mesmo para cada imóvel'],['value','Pelo valor de mercado','proporcional ao valor atual'],['purchase','Pelo valor de aquisição','proporcional ao que custou'],['pct','Quotas a definir','em partes: 2 e 1 → 2/3 e 1/3'],['percent','Percentagem','de cada imóvel; devem somar 100'],['amount','Valor certo','montante de cada imóvel; têm de somar o total'],['adjust','Ajuste','um extra por cima da parte igual: o total menos os extras divide-se em partes iguais por todos os imóveis e cada um soma o seu']];
+const PSPLIT_MODES=[['equal','Partes iguais','o mesmo para cada imóvel'],['value','Pelo valor de mercado','proporcional ao valor atual'],['purchase','Pelo valor de aquisição','proporcional ao que custou'],['pct','Partes à escolha','quem tem 2 leva o dobro de quem tem 1 (2 e 1 → 2/3 e 1/3)'],['percent','Percentagem','de cada imóvel; têm de somar 100'],['amount','Valor certo','montante de cada imóvel; têm de somar o total'],['adjust','Ajuste','um extra por cima da parte igual: o total menos os extras divide-se em partes iguais por todos os imóveis e cada um soma o seu']];
 /* A marca de uma parte de um lote (um movimento de vários imóveis partido por
    imóvel ao guardar): {id, n, total, alvo, modo, partes} — o id do lote, de
    quantas partes é, o valor do lote inteiro (euros), 'todos' ou 'g:<grupo>',

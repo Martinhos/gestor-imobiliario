@@ -225,7 +225,7 @@ function txOwnerFrac(t,oid){
 /* O modo de divisão de um movimento pelos donos, em palavras.
    Recebe: t — o movimento.
    Devolve: o texto ('em partes iguais', 'por ajuste'…); '' sem divisão escolhida. */
-const splitLabel=t=>({equal:'em partes iguais',pct:'por quotas a definir',percent:'por percentagem',amount:'por valor',adjust:'por ajuste'})[(t.split||{}).mode]||'';
+const splitLabel=t=>({equal:'em partes iguais',pct:'por partes à escolha',percent:'por percentagem',amount:'por valor',adjust:'por ajuste'})[(t.split||{}).mode]||'';
 /* Os imóveis de «Todos os imóveis» numa data: os meus (dono ou comproprietário)
    onde posso adicionar movimentos, e que ainda eram meus nessa data —
    comprados até ela (ou sem data de compra) e não vendidos antes dela (no
@@ -305,7 +305,7 @@ function txGroupOwners(t){
 /* O modo de divisão de um movimento de grupo pelos imóveis, em palavras.
    Recebe: t — o movimento.
    Devolve: o texto ('pelo valor de mercado'…); '' sem divisão escolhida. */
-const psplitLabel=t=>({equal:'em partes iguais',value:'pelo valor de mercado',purchase:'pelo valor de aquisição',pct:'por quotas a definir',percent:'por percentagem',amount:'por valor certo',adjust:'por ajuste'})[(t.psplit||{}).mode]||'';
+const psplitLabel=t=>({equal:'em partes iguais',value:'pelo valor de mercado',purchase:'pelo valor de aquisição',pct:'por partes à escolha',percent:'por percentagem',amount:'por valor certo',adjust:'por ajuste'})[(t.psplit||{}).mode]||'';
 /* Dois imóveis são frações do mesmo prédio em propriedade horizontal (CIRS
    art. 41.º n.º 3, N114) quando a ficha o diz: o mesmo artigo matricial
    urbano na mesma freguesia (o artigo é o do prédio; a fração é que as
@@ -329,7 +329,7 @@ function mesmoPredio(a,b){
    movimento.js:psplitSect: quando dois ou mais dos imóveis são frações do
    mesmo prédio (mesmoPredio), os encargos comuns repartem-se pela
    permilagem de cada fração (CIRS art. 41.º n.º 3), e a divisão por omissão
-   é em partes iguais. O modo «Quotas a definir» leva a permilagem tal como
+   é em partes iguais. O modo «Partes à escolha» leva a permilagem tal como
    está no título (800 e 200 dão 80 % e 20 %), sem contas. Entre imóveis que
    não são frações do mesmo prédio, nada (a lei só fala delas).
    Recebe: ps — os imóveis da divisão (array de objetos; txProps).
@@ -338,7 +338,7 @@ function psplitFrasePermilagem(ps){
   const xs=(ps||[]).filter(Boolean),fr=xs.filter(p=>xs.some(q=>mesmoPredio(p,q)));
   if(fr.length<2)return '';
   return 'Frações do mesmo prédio ('+listaE(fr.map(p=>String(p.name||'Sem nome')))+'): os encargos comuns, como o condomínio, repartem-se pela permilagem de cada uma, a do título da propriedade horizontal (CIRS art. 41.º n.º 3). '
-    +'Escolhe «Quotas a definir» e escreve a permilagem de cada fração — 800 e 200, por exemplo.';
+    +'Escolhe «Partes à escolha» e escreve a permilagem de cada fração — 800 e 200, por exemplo.';
 }
 /* o que entra nas contas entre donos: receitas, despesas e prestações com pessoa indicada.
    Dívidas a terceiros (recebidas ou pagas) ficam de fora — são de quem as contraiu.
