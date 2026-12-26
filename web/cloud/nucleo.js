@@ -436,6 +436,17 @@ function saveSnap() {
    telemóvel em 3G): têm mais margem — o tecto existe para largar, não para
    apressar. */
 var TEMPO_API = { estado: 45000, sync: 45000, outros: 20000 };
+/* O que o api() diz quando não há frase do servidor para mostrar: sem rede,
+   sem resposta a tempo, e com uma resposta que não é da app (uma página de
+   erro em HTML). Quem chama mostra a mensagem do erro tal como chega. A
+   Ajuda só se aponta a quem tem sessão: no ecrã de entrada não há como lá
+   chegar. */
+var FRASES_API = {
+  semRede: 'Sem ligação ao servidor. Tenta daqui a pouco.',
+  semTempo: 'O servidor não respondeu a tempo. Tenta daqui a pouco.',
+  semFrase: 'O servidor não está a responder. Tenta daqui a pouco.',
+  ajuda: ' Se continuar, conta-nos em «Ajuda e sugestões».'
+};
 /* O que ainda pode sair com a app trancada pela versão mínima
    (novidades.js:gateAtualizar): o relato de erro e o terminar sessão, que não
    escrevem dados. */
@@ -501,7 +512,10 @@ function versaoMinimaAoVoltar(espacar) {
    perfil, vai tal e qual), tem tempo-limite
    (TEMPO_API), e com a app trancada recusa o que escreve. Um 401 de sessão
    encerra a sessão local (sessaoCaiu). Resposta não-ok rejeita com um Error
-   cuja mensagem vem do servidor e com .status preenchido.
+   cuja mensagem vem do servidor e com .status preenchido. Quem chama mostra
+   essa mensagem tal e qual: sem rede, e quando a resposta não traz a frase do
+   servidor (uma página de erro da Cloudflare), a frase é a daqui
+   (FRASES_API), nunca a do browser nem o número do erro.
    Recebe: method — o verbo HTTP ('GET', 'POST', …); path — o caminho do pedido
    (ex.: '/api/state'); data (opcional) — corpo do pedido, serializado em JSON, ou um Blob;
    opcoes (opcional) — {headers: cabeçalhos a juntar; comSelo: true na leitura
@@ -536,7 +550,7 @@ function api(method, path, data, opcoes) {
   var ctl = typeof AbortController === 'function' ? new AbortController() : null;
   if (ctl) opts.signal = ctl.signal;
   var ms = path === '/api/state' ? TEMPO_API.estado : path === '/api/sync' ? TEMPO_API.sync : TEMPO_API.outros;
-  var pedido = fetch(path, opts).catch(function (e) { rastoPoe(method + ' ' + path + ' → sem rede'); throw e; }).then(function (r) {
+  var pedido = fetch(path, opts).catch(function () { rastoPoe(method + ' ' + path + ' → sem rede'); throw new Error(FRASES_API.semRede); }).then(function (r) {
     rastoPoe(method + ' ' + path + ' → ' + r.status);
     // um 304 não traz corpo: não há nada para ler, e nada para aplicar
     if (r.status === 304 && opcoes.comSelo) return { naoMudou: true };
@@ -544,7 +558,7 @@ function api(method, path, data, opcoes) {
       var j = lido.json;
       if (r.status === 401 && CW.user && sessaoCaiu(method, path, j)) sessionLost();
       if (!r.ok) {
-        var e = new Error(j.error || ('Erro ' + r.status)); e.status = r.status;
+        var e = new Error(j.error || FRASES_API.semFrase + (CW.user ? FRASES_API.ajuda : '')); e.status = r.status;
         if (j.erro) e.erro = j.erro;
         // uma versão abaixo da mínima: o servidor não grava, e a app tranca já
         if (r.status === 426) trancarPelaVersao(Number(j.minima) || 0);
@@ -612,7 +626,7 @@ function comTempoLimite(pedido, ms, ctl, onde) {
     var t = setTimeout(function () {
       rastoPoe(onde + ' → sem resposta');
       try { if (ctl) ctl.abort(); } catch (e) {}
-      var e = new Error('O servidor não respondeu a tempo.');
+      var e = new Error(FRASES_API.semTempo);
       e.semResposta = true;
       falha(e);
     }, ms);

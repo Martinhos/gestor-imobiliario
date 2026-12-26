@@ -676,7 +676,9 @@ export default {
         // esse não pode ficar nos relatos
         ctx.waitUntil(recordReport(env, ctx, 'server', e && e.message,
           request.method + ' ' + mascararTokens(url.pathname) + '\n' + String((e && e.stack) || '').slice(0, 800)));
-        return new Response(JSON.stringify({ error: 'Erro interno do servidor.' }), {
+        // a app mostra esta frase tal e qual; no ecrã de entrada (/api/auth/) não há Ajuda para onde mandar
+        const ajuda = url.pathname.startsWith('/api/auth/') ? '' : ' Se continuar, conta-nos em «Ajuda e sugestões».';
+        return new Response(JSON.stringify({ error: 'O servidor teve um problema. Tenta daqui a pouco.' + ajuda }), {
           status: 500,
           headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
         });
