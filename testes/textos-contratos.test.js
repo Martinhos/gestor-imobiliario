@@ -217,6 +217,7 @@ describe('KAN-561: a atividade de um contrato não habitacional', () => {
   /* as frases do fim do imóvel que saem no PDF deste contrato, já preenchidas */
   const doPdf = (c) => {
     const d = app.contractData(c), saem = [];
+    if (d['contrato.modelo'] !== 'nh') return saem;   // as duas cláusulas são do modelo não habitacional (ctPdfDoModelo)
     for (const m of app.CONTRACT_XML.matchAll(/<n modelo="nh" opcional="(contrato\.(?:a|semA)tividade)">([^<]*)<\/n>/g)) if (d[m[1]]) saem.push(app.fillTpl(m[2], d));
     return saem;
   };
