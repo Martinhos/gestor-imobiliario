@@ -2903,7 +2903,7 @@ var ACOES_RASTO = {
   // ajuda, apresentações, tutorial, novidades e QA
   aprResponder: 'Não mostrar mais ou voltar à apresentação', aprPassar: 'Anterior', aprSeguinte: 'Seguinte',
   aprRever: 'Rever uma apresentação', aprMarcarTodasVistas: 'Marcar todas como vistas',
-  'CW.guiaAbrir': 'Abrir o tutorial', 'CW.guiaFechar': 'Fechar o tutorial', 'CW.guiaAnterior': 'Anterior',
+  'CW.guiaAbrir': 'Abrir o «Como se faz»', 'CW.guiaFechar': 'Fechar o «Como se faz»', 'CW.guiaAnterior': 'Anterior',
   'CW.guiaSeguinte': 'Seguinte', 'CW.passosFora': 'Dispensar os primeiros passos', 'CW.novToggle': 'Abrir ou fechar uma novidade',
   'CW.novFechar': 'Continuar', 'CW.atualizarAgora': 'Atualizar agora', fecharFaixaAtualizar: 'Depois',
   'CW.newTicket': 'Novo pedido', 'CW.ticketTipo': 'Escolher o tipo de pedido', 'CW.sendTicket': 'Enviar',
