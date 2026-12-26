@@ -186,14 +186,14 @@ describe('a jornada no lugar da vista geral', () => {
     assert.doesNotMatch(com, /Ainda não há dados para mostrar|<!--sem-movimentos-->/);
   });
 
-  test('o vazio sem movimentos não escreve o «Personalizar painel» nem o FAB, que saiu: o movimento cria-se no +', () => {
+  test('o vazio sem movimentos não escreve o «Personalizar a Visão geral» nem o FAB, que saiu: o movimento cria-se no +', () => {
     const app = montar();
     semear(app, true);
     app.localStorage.setItem('gi_passos_fora', '1');
     const fixos = elementos(app);
     fixos.view.innerHTML = app.vDashboard();
     app.dashDepois();
-    assert.doesNotMatch(fixos.view.innerHTML, /Personalizar painel/);
+    assert.doesNotMatch(fixos.view.innerHTML, /Personalizar a Visão geral/);
     assert.doesNotMatch(fixos.view.innerHTML, /class="fab|fabpad/);
     assert.ok(Array.from(app.acoesDeAdicionar(), (a) => a.id).includes('movimento'), 'o «Movimento» está no +');
   });
@@ -263,20 +263,20 @@ describe('a jornada no lugar da vista geral', () => {
     }
   });
 
-  test('o «depois» da vista geral não escreve o «Personalizar painel» na jornada (não há blocos para arrumar); o movimento é o passo seguinte, e está no +', () => {
+  test('o «depois» da vista geral não escreve o «Personalizar a Visão geral» na jornada (não há blocos para arrumar); o movimento é o passo seguinte, e está no +', () => {
     const app = montar();
     semear(app, true);
     const fixos = elementos(app);
     fixos.view.innerHTML = app.vDashboard();
     app.dashDepois();
-    assert.doesNotMatch(fixos.view.innerHTML, /Personalizar painel/);
+    assert.doesNotMatch(fixos.view.innerHTML, /Personalizar a Visão geral/);
     assert.doesNotMatch(fixos.view.innerHTML, /class="fab|fabpad/, 'o FAB saiu');
     assert.ok(Array.from(app.acoesDeAdicionar(), (a) => a.id).includes('movimento'), 'o «Movimento» está no +');
     // e com movimentos, o botão volta
     app.db.transactions.push(app.normTx({ id: 'X1', kind: 'income', category: 'Rendas', amount: 800, propertyId: 'P1', date: app.YEAR + '-01-05' }));
     fixos.view.innerHTML = app.vDashboard();
     app.dashDepois();
-    assert.match(fixos.view.innerHTML, /Personalizar painel/);
+    assert.match(fixos.view.innerHTML, /Personalizar a Visão geral/);
   });
 
   test('jornadaInicial devolve o cartão dos passos com as boas-vindas, e vazio quando não há passos por fazer', () => {

@@ -11,7 +11,7 @@
    dos primeiros passos (cloud/guia.js:jornadaInicial); com o cartão dos
    passos dispensado e ainda sem movimentos, o vazio que diz de onde vêm os
    números (e, sem imóveis, o que pede o primeiro); com movimentos, os
-   indicadores, os gráficos, o «Pede atenção» e o «Personalizar painel»
+   indicadores, os gráficos, o «Pede atenção» e o «Personalizar a Visão geral»
    (painel-geral.js:vDashboard, cloud/painel.js); e a quem só colabora sem
    acesso às finanças, o «O que podes fazer». Quem
    cria conta já a tem por vista (as boas-vindas marcam-na): esta é
@@ -445,7 +445,7 @@ function aprACaraDoPainel() {
    Devolve: true/false. */
 function aprAPainelEm(caras) { return caras.indexOf(aprACaraDoPainel()) > -1; }
 
-/* O «Personalizar painel» está no fim da Visão geral? Com os números, e
+/* O «Personalizar a Visão geral» está no fim da página? Com os números, e
    quando a pessoa pode registar movimentos (painel-geral.js:dashDepois):
    quem só colabora precisa do cargo com tx.add.
    Devolve: true/false. */
@@ -565,7 +565,7 @@ function aprAAtencao(icone, tom, titulo, sub, alvo) {
 function aprAPainelAtencao() {
   var ex = APR_EXEMPLO, tm = ex.contrato('c2'), ines = ex.contrato('c3'), helena = ex.proprietarios[0];
   var baixo = aprACaraDoPainel() === 'vazio'
-    ? '<div class="apr-m-vazio"><b>Ainda não há dados para mostrar</b><span class="apr-m-sub">Os indicadores e os gráficos da vista geral saem dos movimentos.</span>' +
+    ? '<div class="apr-m-vazio"><b>Ainda não há dados para mostrar</b><span class="apr-m-sub">Os indicadores e os gráficos da Visão geral saem dos movimentos.</span>' +
       aprBotao('Ir para os movimentos', { pequeno: true }) + '</div>'
     : aprAQuatro(aprAAno());
   return aprCena(aprAEcra('Visão geral', aprADireita('painel'),
@@ -597,7 +597,7 @@ function aprAPainelGraficos() {
   ]), { tom: 't3', arranjo: 'coluna' });
 }
 
-/* A imagem do «Personalizar painel»: o painel em modo de arrumar — a barra
+/* A imagem do «Personalizar a Visão geral»: a página em modo de arrumar — a barra
    com «Repor ordem» e «Concluir», os cartões com a pega e um deles a ser
    levado — e, à frente, o painel do funil com o imóvel em foco.
    Devolve: o HTML da imagem. */
@@ -708,8 +708,8 @@ registarApresentacao('dashboard', {
     { titulo: 'Um gráfico lê-se com o dedo',
       texto: 'Percorre as <b>Entradas e saídas</b> com o dedo, ou com o rato carregado: os valores do mês ficam no canto, onde a mão não tapa. Nas despesas, toca numa categoria para veres as subcategorias.',
       maquete: aprAPainelGraficos, quando: function () { return aprAPainelEm(['numeros']); } },
-    { titulo: 'O painel arruma-se à tua maneira',
-      texto: 'No fim da página, <b>Personalizar painel</b> deixa-te arrastar os cartões para a ordem que quiseres. O funil do cabeçalho mostra o painel de um imóvel ou de um grupo.',
+    { titulo: 'Arruma a Visão geral à tua maneira',
+      texto: 'No fim da página, <b>Personalizar a Visão geral</b> deixa-te arrastar os cartões para a ordem que quiseres. O funil do cabeçalho mostra só os números de um imóvel ou de um grupo.',
       maquete: aprAPainelArrumar, quando: aprAPodeArrumar },
     { titulo: 'Os tutoriais ficam na Ajuda',
       texto: '<b>Dispensar os primeiros passos</b>, por baixo do cartão, deixa de os mostrar neste aparelho. Os tutoriais de cada passo continuam em <b>Ajuda → Como se faz</b>.',

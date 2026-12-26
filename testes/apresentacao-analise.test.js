@@ -130,11 +130,11 @@ describe('a Visão geral, cara a cara', () => {
     assert.match(sem.texto, /O serviço Imóveis está desligado nesta conta\. O suporte pode ligá-lo quando quiseres\./);
   });
 
-  test('com movimentos são os números: os indicadores, o «Pede atenção», os gráficos e o «Personalizar painel»', () => {
+  test('com movimentos são os números: os indicadores, o «Pede atenção», os gráficos e o «Personalizar a Visão geral»', () => {
     montar();
     comMovimentos();
     assert.equal(app.aprACaraDoPainel(), 'numeros');
-    igual(titulos('dashboard'), ['O teu ano num relance', 'No cimo, o que pede atenção', 'Um gráfico lê-se com o dedo', 'O painel arruma-se à tua maneira']);
+    igual(titulos('dashboard'), ['O teu ano num relance', 'No cimo, o que pede atenção', 'Um gráfico lê-se com o dedo', 'Arruma a Visão geral à tua maneira']);
     assert.match(app.aprImagensDe('dashboard')[1].html, /Prestações/, 'por baixo do «Pede atenção», os indicadores');
   });
 
@@ -152,7 +152,7 @@ describe('a Visão geral, cara a cara', () => {
     soColabora(['tx.view']);
     assert.equal(app.aprACaraDoPainel(), 'numeros');
     igual(titulos('dashboard'), ['O teu ano num relance', 'No cimo, o que pede atenção', 'Um gráfico lê-se com o dedo'],
-      'sem tx.add não há «Personalizar painel» (painel-geral.js:dashDepois)');
+      'sem tx.add não há «Personalizar a Visão geral» (painel-geral.js:dashDepois)');
     montar();
     soColabora(['tx.view', 'tx.add']);
     assert.equal(titulos('dashboard').length, 4);

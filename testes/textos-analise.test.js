@@ -4,11 +4,14 @@
 
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { carregarApp, limpar, repor } from './arnes.js';
+import { carregarApp, carregarTudo, elementos, limpar, repor } from './arnes.js';
 import { janelasFalsas } from './lib/dom.js';
 
 const app = carregarApp({ hoje: '2026-09-06' });
 afterEach(() => repor(app));
+// a app com a nuvem, para as apresentações de cada separador
+const tudo = carregarTudo({ hoje: '2026-09-06' });
+afterEach(() => repor(tudo));
 
 /* O que se lê de um pedaço de HTML: sem etiquetas e com os espaços juntos.
    Recebe: html — o HTML. Devolve: o texto. */
@@ -20,6 +23,19 @@ function avisos() {
   const a = [];
   app.toast = (t) => { a.push(t); };
   return a;
+}
+
+/* A apresentação de um separador, para uma conta com sessão, um imóvel e um movimento.
+   Recebe: id — o separador; semMovimentos (opcional) — verdade para a conta sem movimentos, com os primeiros passos dispensados.
+   Devolve: o que se lê nela (os títulos, os textos e as imagens). */
+function apresentacao(id, semMovimentos) {
+  limpar(tudo);
+  tudo.CW.user = { id: 'EU', name: 'Maria Costa', email: 'eu@exemplo.pt' };
+  tudo.CW._pulled = 1; tudo.CW._esperaFim = 1; tudo.CW.cargos = {}; tudo.CW.ambiente = 'percurso';
+  tudo.localStorage.setItem('gi_passos_fora', '1');
+  tudo.db.properties.push(tudo.normProp({ id: 'P9', name: 'T2 Paranhos' }));
+  if (!semMovimentos) tudo.db.transactions.push(tudo.normTx({ id: 'M1', kind: 'income', amount: 950, date: tudo.today(), label: 'Renda', propertyId: 'P9', category: 'Rendas' }));
+  return tudo.aprImagensDe(id).map((x) => lido(x.titulo + ' ' + x.texto + ' ' + x.html)).join('\n');
 }
 
 beforeEach(() => {
@@ -67,5 +83,27 @@ describe('KAN-322: acertar as contas entre proprietários chama-se sempre «acer
     mov(); mov({ kind: 'settle', amount: 100, paidBy: 'ana', toId: 'bruno' });
     assert.match(lido(app.contasCard(null)), /Está tudo acertado: ninguém deve nada a ninguém\./);
     assert.match(lido(app.avaContasCard(app.metrics(2026, null, { share: true }), null, null)), /Está tudo acertado\./);
+  });
+});
+
+describe('KAN-319: o ecrã inicial chama-se «Visão geral» em todos os textos dele', () => {
+  test('sem movimentos, o filtro e o vazio dizem «Visão geral»', () => {
+    assert.match(lido(app.dashBarVazia()), /o proprietário que a Visão geral mostra/);
+    assert.match(lido(app.vDashboard()), /Os indicadores e os gráficos da Visão geral saem dos movimentos\./);
+  });
+
+  test('o botão do fim da página diz o que se personaliza', () => {
+    mov();
+    const { view } = elementos(app);
+    view.innerHTML = app.vDashboard();
+    app.dashDepois();
+    assert.match(lido(view.innerHTML), /Personalizar a Visão geral$/);
+    assert.doesNotMatch(lido(view.innerHTML), /[Pp]ainel|vista geral/);
+  });
+
+  test('a apresentação usa os mesmos nomes, com e sem movimentos', () => {
+    assert.match(apresentacao('dashboard'), /Arruma a Visão geral à tua maneira No fim da página, Personalizar a Visão geral deixa-te arrastar os cartões/);
+    assert.match(apresentacao('dashboard', true), /Os indicadores e os gráficos da Visão geral saem dos movimentos\./);
+    assert.doesNotMatch(apresentacao('dashboard') + apresentacao('dashboard', true), /[Pp]ainel|vista geral/);
   });
 });
