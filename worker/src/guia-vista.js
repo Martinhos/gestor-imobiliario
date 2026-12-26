@@ -553,7 +553,7 @@ const DEDUCOES = [
     { p: 'Às rendas brutas de cada prédio, ou de cada parte de um prédio, podes abater os gastos que cumpram estas ' +
       'cinco condições, todas ao mesmo tempo ({artigo 41.º, n.os 1 e 9, do Código do IRS|cirs41}):' },
     { cond: [
-      'Foste tu, senhorio, quem os suportou.',
+      'Foste tu quem os suportou.',
       'Já estão pagos.',
       'Foram precisos para receberes ou garantires as rendas.',
       'São do imóvel que te deu essas rendas.',
@@ -768,7 +768,7 @@ const GUIA = [
         // D118 (2026-11-17): os 5 % da reabilitação, pela doutrina da AT, que já mudou uma vez
         '5 % nas rendas de um imóvel reabilitado, em área de reabilitação urbana ou do {Novo Regime do ' +
           'Arrendamento Urbano|nrau}, com a reabilitação comprovada pela câmara, se ela começou entre 2 de janeiro de ' +
-          '2008 e 6 de outubro de 2023 e já eras dono do imóvel a 6 de outubro de 2023. A norma que dava esta ' +
+          '2008 e 6 de outubro de 2023 e o imóvel já era teu a 6 de outubro de 2023. A norma que dava esta ' +
           'taxa ({artigo 71.º, n.º 7, do Estatuto dos Benefícios Fiscais|ebf71}) foi revogada pela {Lei n.º 56/2023|lei56}, ' +
           'mas a AT continua a aplicá-la a estes donos, também nas rendas depois dessa data ({informação vinculativa, ' +
           'processo 28153, de 25 de setembro de 2026|piv28153}). A AT já mudou de posição: em 2025 só a aplicava às rendas ' +

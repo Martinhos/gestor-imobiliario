@@ -144,7 +144,7 @@ describe('KAN-343: o fecho do guia do IMI não põe o AIMI entre os gastos', () 
 });
 
 describe('KAN-429: sem coimas nem dispensas nos cinco anos anteriores, a falta não leva coima', () => {
-  const DISPENSA = /não há coima se, nos cinco anos anteriores, não foste condenado por uma infração tributária nem tiveste uma coima dispensada ou paga com redução \(\{artigo 29\.º, n\.º 1, do mesmo regime\|rgit29\}\)/;
+  const DISPENSA = /não há coima se, nos cinco anos anteriores, não tiveste nenhuma condenação por uma infração tributária nem uma coima dispensada ou paga com redução \(\{artigo 29\.º, n\.º 1, do mesmo regime\|rgit29\}\)/;
 
   test('a pergunta frequente diz a dispensa e a notificação antes da coima reduzida', () => {
     const r = texto(COM.perguntas.find((q) => /não comunicar o contrato/.test(q.p)).r);

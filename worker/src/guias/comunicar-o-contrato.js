@@ -138,8 +138,8 @@ export const GUIA = {
     { p: 'O que acontece se não comunicar o contrato de arrendamento?',
       r: 'A falta da declaração, ou a entrega fora do prazo, é punível com coima de 150 € a 3 750 € ({artigo 116.º, ' +
         'n.º 1, do Regime Geral das Infrações Tributárias|rgit116}), o dobro se o senhorio é uma sociedade ({artigo ' +
-        '26.º, n.º 4|rgit26}). Mas não há coima se, nos cinco anos anteriores, não foste condenado por uma infração ' +
-        'tributária nem tiveste uma coima dispensada ou paga com redução ({artigo 29.º, n.º 1, do mesmo regime|rgit29}), e, ' +
+        '26.º, n.º 4|rgit26}). Mas não há coima se, nos cinco anos anteriores, não tiveste nenhuma condenação por uma infração ' +
+        'tributária nem uma coima dispensada ou paga com redução ({artigo 29.º, n.º 1, do mesmo regime|rgit29}), e, ' +
         'quando a AT sabe da falta, notifica-te para a regularizares em 30 dias ({artigo 28.º-A|rgit28a}). Sem esse ' +
         'benefício, se regularizares antes de um auto de notícia, de uma denúncia ou de uma inspeção, e ' +
         'pedires para pagar a coima, ela desce para 12,5 % do mínimo legal, e nunca menos de 25 € ({artigo 30.º, ' +
@@ -301,7 +301,7 @@ export const GUIA = {
           '2959|atfaqselo}):' },
         { info: [
           'Tinhas 65 anos ou mais a 31 de dezembro do ano anterior.',
-          'Não tens nem és obrigado a ter caixa postal eletrónica e, no ano anterior, recebeste em rendas até duas vezes ' +
+          'Não tens caixa postal eletrónica, nem a lei te obriga a tê-la, e, no ano anterior, recebeste em rendas até duas vezes ' +
             'o IAS, o indexante dos apoios sociais; ou não recebeste rendas nesse ano e contas não passar esse valor.',
         ] },
       ] },
@@ -363,8 +363,8 @@ export const GUIA = {
           '3 750 € ({artigo 116.º, n.º 1, do Regime Geral das Infrações Tributárias|rgit116}), o dobro se o senhorio é ' +
           'uma sociedade ({artigo 26.º, n.º 4|rgit26}). O mesmo valor tem a falta ' +
           'ou o atraso das comunicações que a lei pede ({artigo 117.º, n.º 1|rgit117}).' },
-        { p: 'Mas a coima não se aplica se, nos cinco anos anteriores, não foste condenado, por decisão definitiva, por ' +
-          'uma infração tributária, nem tiveste uma coima dispensada ou paga com redução ({artigo 29.º, n.º 1, do Regime ' +
+        { p: 'Mas a coima não se aplica se, nos cinco anos anteriores, não tiveste nenhuma condenação, por decisão definitiva, por ' +
+          'uma infração tributária, nem uma coima dispensada ou paga com redução ({artigo 29.º, n.º 1, do Regime ' +
           'Geral das Infrações Tributárias|rgit29}). É assim desde 1 de janeiro de 2022 ({Lei n.º 7/2021, artigo 17.º, ' +
           'n.º 5|lei7}). Esta dispensa também conta para os cinco anos seguintes: numa segunda falta dentro desse ' +
           'tempo, já não a tens ({artigo 29.º, n.º 1, alínea b)|rgit29}).' },
@@ -377,7 +377,7 @@ export const GUIA = {
           '3, do Regime Geral das Infrações Tributárias|rgit30}; {artigo 26.º, n.º 3|rgit26}).' },
         { nota: 'Comunicar tarde não apaga o imposto', texto: 'Mesmo fora do prazo, a declaração continua a liquidar o ' +
           'imposto do selo, que pagas com o documento de cobrança ({Portaria n.º 98-A/2015, artigo 4.º|p98a4}). Se ' +
-          'estás atrasado há muito tempo, ou com vários contratos, fala com a AT ou com um contabilista antes de ' +
+          'o atraso é de muito tempo, ou de vários contratos, fala com a AT ou com um contabilista antes de ' +
           'regularizar.' },
       ] },
       { fonte: 'p106', texto: 'Fonte principal: Portaria n.º 106/2025/1, Diário da República.' },

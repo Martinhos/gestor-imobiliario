@@ -499,7 +499,7 @@ export const GUIA = semQuebrasNosNumeros({
       { tabela: {
         colunas: ['O caso', 'Sem englobar', 'Com englobamento', 'O que compensa'],
         linhas: [
-          ['Casa a 750 € por mês, o ano inteiro, com 1 200 € de despesas: 7 800 €. Sozinho, com 20 000 € de salários.',
+          ['Casa a 750 € por mês, o ano inteiro, com 1 200 € de despesas: 7 800 €. Declaração individual, com 20 000 € de salários.',
             'Renda moderada: 7 800 € × 10 % = 780,00 €',
             'Os salários dão 15 412,91 € e 2 247,92 € de imposto; com as rendas, 23 212,91 € e 4 027,07 €: 1 779,15 €',
             'Não englobar, por 999,15 €'],
@@ -508,7 +508,7 @@ export const GUIA = semQuebrasNosNumeros({
             'Pela duração: 28 000 € × 13 % = 3 640,00 €',
             'Os salários dão 45 825,82 € e 7 895,19 € de imposto; com as rendas, 73 825,82 € e 17 039,81 €: 9 144,62 €',
             'Não englobar, por 5 504,62 €'],
-          ['Loja a 600 € por mês, com 700 € de despesas: 6 500 €. Sozinho, com 14 000 € de pensão.',
+          ['Loja a 600 € por mês, com 700 € de despesas: 6 500 €. Declaração individual, com 14 000 € de pensão.',
             'Taxa geral: 6 500 € × 28 % = 1 820,00 €',
             'A pensão dá 9 412,91 € e 1 180,50 € de imposto; com as rendas, 15 912,91 € e 2 351,42 €: 1 170,92 €',
             'Englobar, por 649,08 €'],
@@ -641,7 +641,7 @@ export const GUIA = semQuebrasNosNumeros({
       { nome: 'prazo', grupo: 'O contrato', rotulo: 'Prazo do contrato, em anos', tipo: 'inteiro', min: 1, max: 99, exemplo: 'Ex: 5',
         opcional: true, ajuda: 'O que o contrato diz. Em branco: sem a redução pela duração.' },
       { nome: 'declaracao', grupo: 'O englobamento', rotulo: 'Entregas o IRS', tipo: 'escolha', omissao: 'sozinho', opcoes: [
-        { valor: 'sozinho', rotulo: 'Sozinho' },
+        { valor: 'sozinho', rotulo: 'Individualmente' },
         { valor: 'conjunta', rotulo: 'Em conjunto, com o cônjuge ou unido de facto' },
       ] },
       { nome: 'outros', grupo: 'O englobamento', rotulo: 'Os teus salários e pensões de 2026, brutos', tipo: 'euros',

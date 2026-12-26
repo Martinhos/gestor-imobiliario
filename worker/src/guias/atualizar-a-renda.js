@@ -155,7 +155,7 @@ export const GUIA = {
       ] },
     { p: 'O senhorio pode aumentar a renda sem contrato escrito?',
       r: 'Sim, mas só pela regra geral: sem contrato escrito não há cláusula escrita de atualização, e por isso, ' +
-        'sozinho, só a sobes pelo coeficiente, uma vez por ano e com aviso escrito de 30 dias ({artigo 1077.º do ' +
+        'por tua iniciativa, só a sobes pelo coeficiente, uma vez por ano e com aviso escrito de 30 dias ({artigo 1077.º do ' +
         'Código Civil|cc1077}). A lei pede que o contrato de arrendamento seja feito por escrito ({artigo 1069.º do ' +
         'Código Civil|cc1069}), e a falta dele não te dá mais margem para subir a renda.' },
     { p: 'A atualização da renda é sempre em janeiro?',
@@ -420,7 +420,7 @@ export const GUIA = {
         'Finanças e os recibos já aparecem preenchidos com o valor novo ({mesma FAQ da AT|faqarrendamento}).' },
       { grupo: 'Um aumento combinado é outra coisa', blocos: [
         { p: 'Se combinas com o inquilino uma renda acima da que o coeficiente dá, ou fora da cláusula do contrato, isso já ' +
-          'não é uma atualização: é uma alteração do contrato. Sem a cláusula, sozinho só podes subir até ao coeficiente ' +
+          'não é uma atualização: é uma alteração do contrato. Sem a cláusula, por tua iniciativa só podes subir até ao coeficiente ' +
           '({artigo 1077.º, n.º 2, alínea a), do Código Civil|cc1077}). Com o acordo dele:' },
         { info: [
           'Comunicas a alteração às Finanças até ao fim do mês seguinte ao da alteração ({artigo 60.º, n.os 1 e 2, ' +
