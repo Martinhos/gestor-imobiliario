@@ -1163,9 +1163,12 @@ Espalha primeiro: `assert.deepEqual([...app.f()], [1, 2])`.
 
 ### Mudar o texto da Política ou dos Termos
 O testes/legal-privacidade-datas.test.js falha quando o texto muda: sobe a
-ALTERADA (só a Política, sem nova aceitação) ou a VERSION (os dois lados,
-web/legal.js e worker/src/lib/http.js) e junta a linha ao REGISTO com o
-resumo que o teste mostra. Subir a VERSION troca também a lista MUDA.
+ALTERADA (a Política) ou a ALTERADA_TERMOS (os Termos), com a frase do que
+mudou, se nada mudou nos direitos, deveres, dados ou prazos; senão, a VERSION dos
+dois lados (web/legal.js e worker/src/lib/http.js). Junta a linha ao REGISTO com
+o resumo que o teste mostra. Subir a VERSION junta uma entrada no fim da lista
+MUDA (web/legal.js): as das versões anteriores ficam, para quem saltou uma. A
+data da entrada é a da VERSION: se o promove acerta uma, acerta a outra.
 ### O portão dos Termos (api.js:portaoDosTermos)
 Uma rota nova que alguém sem os Termos aceites tem de poder usar (apagar,
 exportar, retirar um consentimento) vai para PASSA_SEM_TERMOS; senão fica
