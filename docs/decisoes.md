@@ -7015,7 +7015,7 @@ só procura no que a lista mostra.
 O dev tinha um ticket «ResizeObserver loop completed with undelivered
 notifications.», de um Chrome a sério. É o aviso que o Chrome lança ao
 window.onerror quando o callback de um ResizeObserver muda o tamanho de outro
-observado no mesmo fotograma (os nossos: componentes.js:janelasTapadas e as
+observado no mesmo fotograma (o nosso: as
 abas da navegação): a entrega passa para o fotograma seguinte e nada se perde,
 e ninguém o vê. Fecha-se no servidor, ao lado dos robôs
 (rotas/relatos.js:ruidoDoBrowser): a mensagem inteira, do princípio, e só os
