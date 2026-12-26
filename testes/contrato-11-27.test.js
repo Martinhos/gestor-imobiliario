@@ -214,7 +214,7 @@ describe('KAN-129-4 · o resto da renda paga em parte, em dívida', () => {
     assert.match(l, /Em dívida: 300,00 € da renda de setembro \(pagos 500,00 € de 800,00 €\)/);
     assert.match(l, /<div class="plan-valor">[^]*300,00[^]*<\/div>/);
     assert.doesNotMatch(l.slice(l.indexOf('plan-valor')), /800,00/);
-    assert.equal(app.pendTotal([r]), 300);
+    assert.equal(app.pendTotal([r]), 1900, 'o resto de setembro, outubro e novembro inteiros: o total conta os três (KAN-389)');
     assert.equal(app.recMontanteAPedir(r), 300);
   });
 
