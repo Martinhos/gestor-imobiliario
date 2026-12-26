@@ -170,12 +170,9 @@ function imvPendentesPorImovel(){
    Devolve: o HTML do selo, ou ''. */
 function imvSeloPendentes(rs){
   if(!rs||!rs.length)return '';
-  const late=rs.filter(recIsLate);
-  if(late.length){
-    const rendas=late.every(r=>r.tx&&r.tx.kind==='income');
-    return `<span class="badge red">${late.length}${rendas?(late.length===1?' renda':' rendas'):''} em atraso</span>`;
-  }
-  return `<span class="badge">${rs.length} por confirmar</span>`;
+  const late=recEmAtrasoTexto(rs);
+  if(late)return `<span class="badge red">${late}</span>`;
+  return `<span class="badge">${recNPorConfirmar(rs)} por confirmar</span>`;
 }
 /* O cartão de um imóvel na lista. Num imóvel onde só colaboro, cada número e
    cada selo pede a sua permissão; o que o servidor não mandou não se inventa.

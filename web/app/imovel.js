@@ -733,11 +733,11 @@ function imvPorConfirmar(p,c){
     const recibo=conf&&recPedeRecibo(r);
     const ok=conf?`<button type="button" class="btn sm primary" data-toca="dados" data-click="quickConfirmRec('${q}')">Confirmar</button>`:'';
     return `<div class="imv-linha imv-pend${recibo?' imv-pend-recibo':''}">
-      <div class="imv-linha-txt tap" data-toca="camada" data-click="confirmRec('${q}')"><b>${esc(r.name)}</b><span class="small num">${dPT(r.next)}${r.until&&r.until!==r.next?' – '+dPT(r.until):''}${r.tx.amount?' · '+euro2(r.tx.amount):''}</span>
+      <div class="imv-linha-txt tap" data-toca="camada" data-click="confirmRec('${q}')"><b>${esc(r.name)}</b><span class="small num">${dPT(r.next)}${r.until&&r.until!==r.next?' – '+dPT(r.until):''}${r.tx.amount?' · '+euro2(r.tx.amount):''}</span>${recPorPagarTexto(r)?'<span class="small num"><b class="amber">'+esc(recPorPagarTexto(r))+'</b></span>':''}
         <span class="badge${late?' red':''}">${late?'Em atraso':'Por confirmar'}</span></div>
       ${recibo?`<div class="imv-botoes">${ok}<button type="button" class="btn sm" data-toca="dados" data-click="recConfirmarComRecibo('${q}')">Confirmar e emiti o recibo</button></div>`:ok}</div>`;
   }).join('');
-  return `<div class="card imv-sec">${imvCab('Por confirmar',`<span class="small num">${rs.length}</span>`)}${linhas}</div>`;
+  return `<div class="card imv-sec">${imvCab('Por confirmar',`<span class="small num">${recNPorConfirmar(rs)}</span>`)}${linhas}</div>`;
 }
 /* Uma linha de contrato num cartão da ficha: o quarto (ou o rótulo), quem lá
    mora e até quando (ou desde quando), a renda; tocar abre a ficha do

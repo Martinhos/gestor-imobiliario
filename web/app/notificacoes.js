@@ -692,7 +692,7 @@ function notifQuem(n){
    muda decisões.
    Devolve: o número para o crachá do sino (inteiro). */
 function notifConta(){
-  return (servicoLigado('recurring')?recLate().length:0)+notifAtividade().length+notifPedidos().length;
+  return (servicoLigado('recurring')?recNEmAtraso(recLate()):0)+notifAtividade().length+notifPedidos().length;
 }
 
 /* O sino do cabeçalho da vista geral, com o crachá quando há novidades. O
@@ -796,7 +796,7 @@ function atencaoCorpo(){
   const partilha=notifAtividade(),pedidos=notifPedidos();
   const f=_atencaoFiltro,ve=k=>!f||f===k;
   const chip=(k,rot,n)=>`<button type="button" class="chip${f===k?' on':''}" aria-pressed="${f===k}" data-toca="vista" data-click="notifModal('${k}')">${rot}${n!=null?' <span class="n">'+n+'</span>':''}</button>`;
-  const chips=`<div class="chips-fila atencao-chips">${chip('','Tudo')}${chip('confirmar','Por confirmar',conf.length)}${chip('prazos','Prazos',prazos.length)}${chip('pedidos','Pedidos',pedidos.length)}</div>`;
+  const chips=`<div class="chips-fila atencao-chips">${chip('','Tudo')}${chip('confirmar','Por confirmar',servicoLigado('recurring')?recNPorConfirmar(conf):conf.length)}${chip('prazos','Prazos',prazos.length)}${chip('pedidos','Pedidos',pedidos.length)}</div>`;
   const cab=(titulo,extra)=>`<div class="atencao-cab"><h3>${titulo}</h3>${extra?'<span class="small">'+extra+'</span>':''}</div>`;
   /* um pedido responde-se aqui mesmo: a nuvem define CW.pedidoAceitar(id) e
      CW.pedidoRecusar(id) (partilha) e CW.grupoAceitarPedido(gid,uid) e
@@ -845,7 +845,7 @@ function atencaoCorpo(){
     /* o que se pede agora: numa renda paga só em parte, o resto (planeados.js:recMontanteAPedir, KAN-129-4) */
     const valor=servicoLigado('recurring')?recMontanteAPedir(r):(Number(t.amount)||0);
     return `<div class="atencao-linha"><div class="atencao-txt"><p class="title">${esc(r.name)}</p>
-      <p class="small">${onde?esc(onde)+' · ':''}${r.until&&r.until!==r.next?'entre '+dPT(r.next)+' e '+dPT(r.until):dPT(r.next)}</p></div>
+      <p class="small">${onde?esc(onde)+' · ':''}${r.until&&r.until!==r.next?'entre '+dPT(r.next)+' e '+dPT(r.until):dPT(r.next)}</p>${servicoLigado('recurring')&&recPorPagarTexto(r)?'<p class="small num"><b class="amber">'+esc(recPorPagarTexto(r))+'</b></p>':''}</div>
       <div class="atencao-valor"><b class="num${cor?' '+cor:''}">${valor?(sai?'−':'')+euro2(valor):''}</b><span class="badge ${late?'red':''}">${late?'Em atraso':'Por confirmar'}</span></div>
       <div class="chips-fila atencao-acoes">${podeConf?`<button class="btn sm primary" data-toca="dados" data-click="quickConfirmRec('${jsq(r.id)}');notifModal('${jsq(f)}')">Confirmar</button>`:''}
       ${podeConf&&servicoLigado('recurring')&&recPedeRecibo(r)?`<button class="btn sm" data-toca="dados" data-click="recConfirmarComRecibo('${jsq(r.id)}');notifModal('${jsq(f)}')">Confirmar e emiti o recibo</button>`:''}
@@ -892,12 +892,12 @@ function atencaoCorpo(){
       <p class="small">${esc(notifTransfEspera(t))}</p></div>
       <button class="btn sm" data-toca="camada" aria-label="Ver o pedido de ${esc(notifTransfNome(t.from))}" data-click="notifTransfVer('${jsq(t.lote)}')">Ver</button></div>`;
   const enviadas=notifTransfEnviadas(),aEspera=notifTransfAEspera();
-  const total=conf.reduce((s,r)=>s+(servicoLigado('recurring')?recMontanteAPedir(r):(Number((r.tx||{}).amount)||0)),0),nl=servicoLigado('recurring')?conf.filter(recIsLate).length:0;
+  const total=conf.reduce((s,r)=>s+(servicoLigado('recurring')?recValorPorConfirmar(r):(Number((r.tx||{}).amount)||0)),0),nPed=servicoLigado('recurring')?recNPorConfirmar(conf):conf.length,nl=servicoLigado('recurring')?recEmAtrasoTexto(conf):'';
   const partes=[];
   if(ve('pedidos')&&pedidos.length)partes.push(cab('Pedidos por responder',String(pedidos.length))+pedidos.map(pedido).join(''));
   if(ve('pedidos')&&enviadas.length)partes.push(cab('À espera de resposta',String(enviadas.length))+`<div class="card atencao-lista">${enviadas.map(enviada).join('')}</div>`);
   if(ve('pedidos')&&aEspera.length)partes.push(cab('À espera dos outros',String(aEspera.length))+`<div class="card atencao-lista">${aEspera.map(aceite).join('')}</div>`);
-  if(ve('confirmar')&&conf.length)partes.push(cab('Por confirmar',conf.length+(nl?' · '+nl+' em atraso':'')+' · '+euro2(total))+`<div class="card atencao-lista">${conf.map(porConfirmar).join('')}</div>`);
+  if(ve('confirmar')&&conf.length)partes.push(cab('Por confirmar',nPed+(nl?' · '+nl:'')+' · '+euro2(total))+`<div class="card atencao-lista">${conf.map(porConfirmar).join('')}</div>`);
   if(ve('prazos')&&prazos.length)partes.push(cab('Prazos legais e fiscais',String(prazos.length))+`<div class="card atencao-lista">${prazos.map(prazo).join('')}</div>`);
   if(!f&&partilha.length)partes.push(cab('Atividade nas casas partilhadas')+`<div class="card atencao-lista">${partilha.map(atividade).join('')}</div>`);
   const vazio=f?'<div class="empty"><b>Nada aqui</b>Neste filtro não há nada a pedir atenção.<div><button class="btn sm" data-toca="vista" data-click="notifModal(\'\')">Ver tudo</button></div></div>'
