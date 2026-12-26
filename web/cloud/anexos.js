@@ -102,8 +102,8 @@ function casaDoMovimento(tem) {
 
 /* Sobe um anexo para o servidor (PUT /api/files/:id), a indicar a casa a que pertence
    para quem recebe a partilha o poder ler. Ignora miniaturas e uploads já em curso.
-   Sem rede fica tudo local e tenta-se de novo na próxima sincronização; uma recusa do
-   servidor (grande de mais, sem permissão) avisa por toast, mas só uma vez por sessão.
+   Sem rede fica tudo local e tenta-se de novo na próxima sincronização; o que o
+   servidor recusa diz-se num aviso (avisarAnexoRecusado).
    Uma foto começa a subir mal é escolhida (anexos.js:takeFiles), antes de o
    registo a referir: sobe sem casa, com o nome do ficheiro. Se, quando acaba,
    o registo já está gravado (casaDoAnexo encontra-o), pode ter chegado ao
@@ -126,17 +126,42 @@ function subirAnexo(id, blob) {
     method: 'PUT', headers: h, body: blob, credentials: 'same-origin',
   }).then(function (r) {
     delete subindo[id];
-    /* o PUT podia falhar com resposta (grande de mais, sem permissão) e
-       ninguém sabia: parecia anexado, nunca chegava ao outro aparelho */
-    if (r && !r.ok && !subirAnexo._avisado) {
-      subirAnexo._avisado = 1;
-      try { toast('Um anexo não subiu (' + (meta.name || 'ficheiro') + '). Fica neste aparelho; tentamos de novo.'); } catch (e) {}
-    }
+    if (r && !r.ok) avisarAnexoRecusado(r, id, meta.name || blob.name || '');
     if (!r || !r.ok) return;
     anexosTratados[id] = 1;
     if (!casa) { var agora = casaDoAnexo(id); if (agora) prenderAnexo(id, agora); }
     subirMiniatura(id);
   }).catch(function () { delete subindo[id]; });   // sem rede: fica local; sobe na próxima
+}
+
+/* O servidor recusou um anexo: sem o dizer, ele parecia guardado e nunca
+   chegava aos outros aparelhos. Uma recusa que não se resolve por esperar —
+   a conta sem espaço, a falta de permissão no imóvel, um ficheiro grande de
+   mais — leva a razão que o servidor deu, uma vez por anexo em cada sessão
+   (e uma só por cada leva: várias fotos escolhidas juntas têm a mesma
+   razão). As outras (o servidor em baixo, anexos a mais seguidos, o email ou
+   os termos por confirmar, que têm ecrã próprio) passam sozinhas: diz-se uma
+   vez por sessão que o anexo segue depois.
+   Recebe: r — a resposta do PUT; id — o id do anexo; nome — o nome do
+   ficheiro ('' quando não se sabe).
+   Devolve: nada — mostra o aviso, ou não. */
+function avisarAnexoRecusado(r, id, nome) {
+  var qual = nome ? 'O anexo «' + nome + '»' : 'Um anexo';
+  r.json().catch(function () { return {}; }).then(function (j) {
+    var definitiva = (r.status === 400 || r.status === 403 || r.status === 413) && j && j.error && !j.erro;
+    if (definitiva) {
+      var ditos = avisarAnexoRecusado._ditos = avisarAnexoRecusado._ditos || {};
+      if (ditos[id]) return;
+      ditos[id] = 1;
+      if (Date.now() - (avisarAnexoRecusado._em || 0) < 6000) return;
+      avisarAnexoRecusado._em = Date.now();
+      toast(qual + ' ficou só neste aparelho. ' + j.error, { ms: 8000 });
+      return;
+    }
+    if (avisarAnexoRecusado._espera) return;
+    avisarAnexoRecusado._espera = 1;
+    toast(qual + ' ainda não foi enviado. Fica guardado neste aparelho e segue sozinho mais tarde.', { ms: 6000 });
+  }).catch(function () {});
 }
 
 /* O anexo subiu sem casa e o registo que o refere já está gravado: pede ao
