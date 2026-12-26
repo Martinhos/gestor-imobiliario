@@ -3805,6 +3805,8 @@ button.ava-barra-bloco:focus-visible,.ava-pct-btn:focus-visible{outline:2px soli
 .fis-qr-nome b{display:block;font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
 .fis-qr-nome .small{display:block;overflow-wrap:anywhere}
 .fis-qr-falta{display:block;margin-top:4px}
+/* «NIF ou país do inquilino…» não cabe numa linha a 384 px: o selo parte, em vez de tapar o valor */
+.fis-qr-falta .badge{white-space:normal;max-width:100%;text-align:left}
 .fis-qr-num{flex:0 0 auto;text-align:right;font-variant-numeric:tabular-nums}
 .fis-qr-num b{display:block;font-weight:600}
 .fis-qr-num .small{display:block}
