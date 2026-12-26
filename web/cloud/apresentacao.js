@@ -1214,7 +1214,7 @@ function aprCartaoImovel(im, o) {
   var renda = ex ? ex.rendaDe(im.id) : 0, divida = ex ? ex.dividaDe(im.id) : 0;
   var estado = o.estado || (!renda ? ['Vago', 'amber'] : im.modo === 'quartos'
     ? [ex.contratosDe(im.id).length + '/' + im.quartos + ' quartos', ''] : ['Arrendado', 'in']);
-  var nums = o.nums || [['Renda', renda ? money(renda) : '—'], ['Yield', renda ? pct(renda * 12 / im.valor, 1) : '—'],
+  var nums = o.nums || [['Renda', renda ? money(renda) : '—'], ['Rentabilidade', renda ? pct(renda * 12 / im.valor, 1) : '—'],
     ['Dívida', divida ? money(divida) : '—']];
   var selos = (o.selos || []).map(function (s) { return aprSelo(s[0], s[1]); }).join('');
   return '<div class="apr-m-imv' + (o.alvo ? ' apr-alvo' : '') + (o.flutua ? ' apr-flutua' : '') + '">' + aprCapa(im.tom) +

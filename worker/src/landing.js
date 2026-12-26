@@ -15,7 +15,7 @@
    texto; a maquete segue os tokens, muda de tema com quem lê e não pesa
    nada. Os números da maquete são de um portefólio inventado (RECEITA_MES,
    DESPESA_MES, PRESTACAO_MES) e fecham entre si: a receita e as despesas são
-   a soma das barras, e o cashflow é o que sobra delas e das prestações. Cada
+   a soma das barras, e o fluxo de caixa é o que sobra delas e das prestações. Cada
    maquete é um role="img" com a descrição do que mostra.
 
    As letras são as da app, auto-alojadas em web/fonts/ e servidas em /fonts/
@@ -97,13 +97,13 @@ function icone(d, classe) {
 }
 
 /* Os quatro indicadores do ano das maquetes, com os números do portefólio
-   inventado; o cashflow vai no cartão azul-noite, como na Visão geral.
+   inventado; o fluxo de caixa vai no cartão azul-noite, como na Visão geral.
    Devolve: o HTML dos quatro cartões. */
 function indicadores() {
   return [['Receita', RECEITA], ['Despesas', DESPESAS], ['Prestações', PRESTACOES]]
     .map(([rotulo, v]) => `<div class="m-kpi"><p class="m-sub">${rotulo}</p><p class="tit">${eurosDaMontra(v)}</p></div>`)
     .join('') +
-    `<div class="m-kpi noite"><p>Cashflow</p><p class="tit">${eurosDaMontra(CASHFLOW)}</p></div>`;
+    `<div class="m-kpi noite"><p>Fluxo de caixa</p><p class="tit">${eurosDaMontra(CASHFLOW)}</p></div>`;
 }
 
 /* Os imóveis do mesmo portefólio inventado, para as maquetes dos três ecrãs
@@ -174,7 +174,7 @@ function abasDaMaquete(abas, aberta) {
 }
 
 /* O ecrã dos Imóveis (web/app/lista-imoveis.js:imvCartao): um cartão por
-   casa, com a capa em mosaico, o estado, a renda, a yield e a dívida, e os
+   casa, com a capa em mosaico, o estado, a renda, a rentabilidade bruta e a dívida, e os
    selos do que pede atenção.
    Devolve: o HTML do interior do ecrã. */
 function ecraImoveis() {
@@ -185,7 +185,7 @@ function ecraImoveis() {
     const estado = !renda ? selo('Vago', 'amber')
       : c.quartos ? selo(c.contratos.length + '/' + c.quartos + ' quartos') : selo('Arrendado', 'in');
     const nums = renda
-      ? [['Renda', eurosDaMontra(renda)], ['Yield', ((renda * 12) / c.valor * 100).toFixed(1).replace('.', ',') + '%'],
+      ? [['Renda', eurosDaMontra(renda)], ['Rentabilidade', ((renda * 12) / c.valor * 100).toFixed(1).replace('.', ',') + '%'],
         ['Dívida', c.divida ? eurosDaMontra(c.divida) : '—']]
       : [['Renda', '—'], ['Valor', eurosDaMontra(c.valor)], ['Dívida', c.divida ? eurosDaMontra(c.divida) : '—']];
     const selos = (atrasos ? selo(atrasos === 1 ? '1 renda em atraso' : atrasos + ' rendas em atraso', 'red')
@@ -346,9 +346,9 @@ const CAPACIDADES = [
    telemóvel com a maquete. O tom é o do mosaico por trás do telemóvel. */
 const ECRAS = [
   { id: 'imoveis', chapeu: 'Imóveis', tom: 't0', titulo: 'Todos os imóveis num relance',
-    texto: 'Arrendado, por quartos ou vago: a renda, a yield e a dívida de cada imóvel, e quais têm rendas em atraso. Fazes a gestão de imóveis arrendados sem folhas de Excel, porque a app soma por ti.',
+    texto: 'Arrendado, por quartos ou vago: a renda, a rentabilidade bruta e a dívida de cada imóvel, e quais têm rendas em atraso. Fazes a gestão de imóveis arrendados sem folhas de Excel, porque a app soma por ti.',
     pontos: ['Arrendamento do imóvel inteiro ou por quartos.', 'O IMI, o condomínio e o seguro da ficha tornam-se despesas planeadas.', 'O crédito à habitação ligado ao imóvel que o paga.'],
-    rotulo: 'O ecrã dos Imóveis num telemóvel: quatro imóveis no Porto, com o estado, a renda, a yield e a dívida de cada um; o T3 Bonfim tem uma renda em atraso e o T1 Cedofeita está vago.',
+    rotulo: 'O ecrã dos Imóveis num telemóvel: quatro imóveis no Porto, com o estado, a renda, a rentabilidade bruta e a dívida de cada um; o T3 Bonfim tem uma renda em atraso e o T1 Cedofeita está vago.',
     ecra: ecraImoveis },
   { id: 'contratos', chapeu: 'Contratos', tom: 't2', titulo: 'Contratos de arrendamento que trabalham por ti',
     texto: 'Inquilinos, quartos, prazos e quanto falta para cada contrato acabar. Ao criares o contrato, a renda de todos os meses fica planeada, e acompanha as renovações.',
@@ -671,7 +671,7 @@ ${escolha === 'sim' ? '<script src="/paginas/rasto-montra.js" defer></script>\n'
     </div>
     <div class="hero-visual">
       <div class="tile" aria-hidden="true"></div>
-      <div class="telemovel" role="img" aria-label="A Visão geral do Rendorium num telemóvel: receita, despesas, prestações e cashflow do ano, e o que pede atenção.">
+      <div class="telemovel" role="img" aria-label="A Visão geral do Rendorium num telemóvel: receita, despesas, prestações e fluxo de caixa do ano, e o que pede atenção.">
         <div class="ecra">
           <p class="tit ecra-titulo">Visão geral</p>
           <div class="m-cartao m-atencao"><span class="m-icone">${icone(AVISO)}</span><span><strong>${PENDENTES.length} por confirmar</strong><br><span class="m-sub">${PENDENTES.filter((p) => p.atraso).length} em atraso</span></span></div>
@@ -723,7 +723,7 @@ ${e.ecra(hoje)}
   <section class="wrap par-pc" id="computador">
     <div class="pc-texto">
       <h2>No computador, a mesma app — sem instalar nada.</h2>
-      <p class="sub">Receita, despesas, prestações e cashflow do ano, por mês e por imóvel.</p>
+      <p class="sub">Receita, despesas, prestações e fluxo de caixa do ano, por mês e por imóvel.</p>
     </div>
     <div class="computador" role="img" aria-label="O Rendorium no computador: a barra lateral azul-noite e a Visão geral, com os quatro indicadores do ano e as receitas e despesas mês a mês.">
       <div class="pc-barra">

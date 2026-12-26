@@ -381,7 +381,7 @@ describe('a lista, a ficha e o formulário na linguagem nova', () => {
     assert.match(praia, /<div class="imv-capa mosaico mosaico-t[0-3]">/, 'sem fotos, o mosaico');
     assert.equal(app.imvMosaico(app.prop('p1')), app.imvMosaico(app.normProp({ id: 'p1' })), 'a mesma cor para o mesmo imóvel');
     assert.match(praia, /<span class="badge in">Arrendado<\/span>/);
-    assert.deepEqual([...praia.matchAll(/<div class="imv-kv"><span>([^<]*)<\/span>/g)].map((m) => m[1]), ['Renda', 'Yield', 'Dívida']);
+    assert.deepEqual([...praia.matchAll(/<div class="imv-kv"><span>([^<]*)<\/span>/g)].map((m) => m[1]), ['Renda', 'Rentabilidade', 'Dívida']);
     assert.match(campo, /<span class="badge grey">Uso próprio<\/span>/);
     assert.deepEqual([...campo.matchAll(/<div class="imv-kv"><span>([^<]*)<\/span>/g)].map((m) => m[1]), ['Valor', 'Aquisição', 'Dívida']);
     assert.doesNotMatch(praia, /class="iconbtn opcoes"/, 'o cartão já não tem o ⋮: tocar abre a ficha');
@@ -406,7 +406,7 @@ describe('a lista, a ficha e o formulário na linguagem nova', () => {
     assert.match(f, /<button type="button" class="chip on destaque" aria-label="Ver os movimentos deste imóvel[^"]*"/);
     assert.match(f, /data-click="pagamentoNoImovel\('p1'\)"/);
     assert.match(f, /data-toca="ecra" data-click="closeAllModals\(\);verMovimentosDoImovel\('p1'\)"/, 'mudar de ecrã fecha a ficha');
-    assert.match(f, /Renda em vigor[\s\S]*Yield[\s\S]*Valor de mercado[\s\S]*Em dívida · 1 hipoteca/);
+    assert.match(f, /Renda em vigor[\s\S]*Rentabilidade bruta[\s\S]*Valor de mercado[\s\S]*Em dívida · 1 hipoteca/);
     assert.match(f, /<h3>Por confirmar<\/h3>[\s\S]*Renda Rui Costa[\s\S]*Em atraso[\s\S]*quickConfirmRec\('r1'\)/);
     assert.doesNotMatch(f, /Renda de outro imóvel/, 'só os do imóvel');
     assert.ok(f.indexOf('Por confirmar') < f.indexOf('<h3>Contrato</h3>') && f.indexOf('<h3>Contrato</h3>') < f.indexOf('Hipoteca · Aquisição'), 'pela ordem do canvas');

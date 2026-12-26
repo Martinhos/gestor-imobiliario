@@ -22,7 +22,7 @@ const IMPLICA={'tx.add':['tx.view'],'rec.add':['rec.view'],'visit.add':['visit.v
   'tenant.add':['tenant.view'],'file.add':['file.view'],'house.edit':['loan.view','file.view']};
 /* Rótulo, hint e grupo de cada permissão, para o modal do cargo e para as frases de recusa. */
 const ROTULOS={
-  'tx.view':{rotulo:'Ver movimentos',hint:'Movimentos, os indicadores de receita, despesas, prestações e cashflow, e o donut destes imóveis.',grupo:'Movimentos'},
+  'tx.view':{rotulo:'Ver movimentos',hint:'Movimentos, os indicadores de receita, despesas, prestações e fluxo de caixa, e o gráfico das despesas destes imóveis.',grupo:'Movimentos'},
   'tx.add':{rotulo:'Adicionar movimentos',hint:'Registar renda, despesa, pagamento da hipoteca e amortização.',grupo:'Movimentos'},
   'rec.view':{rotulo:'Ver planeados',hint:'Planeados, o cartão «por confirmar», o calendário e as despesas fixas do imóvel (IMI, condomínio e seguro).',grupo:'Planeados'},
   'rec.add':{rotulo:'Adicionar e confirmar planeados',hint:'Confirmar, silenciar e criar planeados.',grupo:'Planeados'},

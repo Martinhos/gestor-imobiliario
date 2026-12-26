@@ -48,7 +48,7 @@ function vProperties(){
         org.campo(todos.filter(p=>passaSt(p)&&passaVd(p)),ORIGEM_IMOVEIS.rot),
         imvCampoVendidos(nVend,s.vd)],
       /* a renda e a yield são dos Contratos, a dívida dos Créditos: sem eles, ordenar por elas não ordenava nada */
-      ordem:{opcoes:[{v:'nome',label:'Nome'},{v:'valor',label:'Valor'}].concat(vEstado?[{v:'renda',label:'Renda'},{v:'yield',label:'Yield'}]:[])
+      ordem:{opcoes:[{v:'nome',label:'Nome'},{v:'valor',label:'Valor'}].concat(vEstado?[{v:'renda',label:'Renda'},{v:'yield',label:'Rentabilidade bruta'}]:[])
         .concat(servicoLigado('credits')?[{v:'divida',label:'Dívida'}]:[])}}))
     +(db.properties.length||!podeExemplo()?'':`<div class="toolbar"><button class="btn" data-toca="dados" data-click="seed()">Carregar exemplo</button></div>`);
   list=lfSort(K,list,{nome:p=>p.name,valor:p=>p.value,renda:p=>rentOf(p),divida:p=>debtOf(p),yield:p=>{const r=rentOf(p);return r&&p.value?r*12/p.value:0}});
@@ -132,7 +132,7 @@ function imvCapa(p,vFile){
    Devolve: o HTML dos números, ou '' sem nenhum para mostrar. */
 function imvNumeros(p,o){
   const rent=o.vCt?rentOf(p):0,kv=[];
-  if(rent>0){kv.push(['Renda',imvEuroCurto(rent)]);if(o.vRep)kv.push(['Yield',p.value?pct(rent*12/p.value):'—'])}
+  if(rent>0){kv.push(['Renda',imvEuroCurto(rent)]);if(o.vRep)kv.push(['Rentabilidade',`<span title="Rentabilidade bruta">${p.value?pct(rent*12/p.value):'—'}</span>`])}
   else if(p.use==='investimento'&&o.vCt){kv.push(['Renda','—']);if(o.vRep)kv.push(['Valor',p.value?imvEuroCurto(p.value):'—'])}
   else if(o.vRep){kv.push(['Valor',p.value?imvEuroCurto(p.value):'—']);kv.push(['Aquisição',p.purchase?imvEuroCurto(p.purchase):'—'])}
   if(o.vLoan)kv.push(['Dívida',liveLoans(p).length?imvEuroCurto(debtOf(p)):'—']);
