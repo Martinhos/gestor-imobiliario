@@ -11,6 +11,8 @@ import { carregarTudo, repor } from './arnes.js';
 import { ambiente, conta } from './lib/api.js';
 
 const app = carregarTudo();
+/* a folha de estilos, sem comentários e com \n (a árvore no Windows tem CRLF) */
+const css = fs.readFileSync(new URL('../web/estilos.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
 afterEach(() => repor(app));
 
 /* Uma resposta de fetch. Recebe: status; corpo — um objeto (JSON), ou um texto
@@ -123,7 +125,6 @@ describe('KAN-333: o que o servidor não aceitou fica à vista até entrar', () 
 });
 
 describe('KAN-415: a gaveta fechada do telemóvel sai do teclado e do leitor de ecrã', () => {
-  const css = fs.readFileSync(new URL('../web/estilos.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
   // o que se foca de facto mede-se no browser (testes/ui/invariantes.js); aqui, as regras de que isso depende
   test('abaixo dos 900px fica escondida, aparece ao abrir, e nada lá dentro fura o escondido', () => {
     const i = css.lastIndexOf('@media(max-width:900px){', css.indexOf('aside{position:fixed')), bloco = css.slice(i, css.indexOf('\n}', i));
@@ -276,5 +277,25 @@ describe('KAN-403: sem rede ou com o servidor em baixo, a frase é nossa e diz o
     };
     assert.deepEqual(await falha('/api/sync'), { status: 500, erro: 'O servidor teve um problema. Tenta daqui a pouco. Se continuar, conta-nos em «Ajuda e sugestões».' });
     assert.deepEqual(await falha('/api/auth/login'), { status: 500, erro: 'O servidor teve um problema. Tenta daqui a pouco.' });
+  });
+});
+
+describe('KAN-385: o «↑» não fica por cima do último botão da página', () => {
+  const px = (re) => Number((re.exec(css) || assert.fail('falta a regra: ' + re))[1]);
+  const reserva = () => px(/\n#view::after\{content:"";display:block;height:(\d+)px\}/), alto = () => px(/\n\.totop\{[^}]*height:(\d+)px/);
+
+  for (const [modo, fundo, circulo] of [
+    ['no telemóvel', /\n  \.wrap\{padding-bottom:calc\((\d+)px \+ var\(--inset-bottom\)\)\}/, /\n  body \.totop\{bottom:calc\((\d+)px/],
+    ['no telemóvel, a selecionar movimentos', /body\.sel-mov \.wrap\{padding-bottom:calc\((\d+)px/, /@media\(max-width:900px\)\{body\.sel-mov \.totop\{bottom:calc\((\d+)px/],
+    ['a selecionar nas outras listas', /body\.sel-on \.wrap\{padding-bottom:calc\((\d+)px/, /\n  body \.totop\{bottom:calc\((\d+)px/],
+    ['no computador', /\n\.wrap\{padding:24px [^;]*? calc\((\d+)px \+ var\(--inset-bottom\)\)/, /\n\.totop\{[^}]*bottom:calc\((\d+)px/],
+    ['no computador, a selecionar movimentos', /body\.sel-mov \.wrap\{padding-bottom:calc\((\d+)px/, /@media\(min-width:901px\)\{body\.sel-mov \.totop\{bottom:calc\((\d+)px/],
+  ]) test(modo + ', o conteúdo acaba acima do círculo', () => {
+    const cimaDoCirculo = px(circulo) + alto(), fimDoConteudo = px(fundo) + reserva();
+    assert.ok(fimDoConteudo >= cimaDoCirculo + 8, 'o conteúdo acaba a ' + fimDoConteudo + 'px do fundo e o círculo chega aos ' + cimaDoCirculo);
+  });
+
+  test('com um aviso no fundo do ecrã, o círculo sai da frente dele', () => {
+    assert.match(css, /\nbody:has\(#toast\.on\) \.totop\{opacity:0;visibility:hidden\}/);
   });
 });
