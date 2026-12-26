@@ -4,7 +4,7 @@
 /* =====================================================================
    Painel: movimentos por trás de cada indicador, pendentes nas vistas de
    imóveis e contratos, recusa de planeados e ordem dos cartões da visão
-   geral (o modo de edição entra pelo botão «Personalizar painel»).
+   geral (o modo de edição entra pelo botão «Personalizar a Visão geral»).
    ===================================================================== */
 
 var KPI_KINDS = { income: ['income'], op: ['expense'], loan: ['loan'], cf: ['income', 'expense', 'loan'] };
@@ -1063,7 +1063,7 @@ function patchHdr() {
   }
 }
 
-// Entra no modo de edição dos cartões — pelo botão «Personalizar painel»
+// Entra no modo de edição dos cartões — pelo botão «Personalizar a Visão geral»
 // (web/app/painel-geral.js). O toque longo não entra: na app inteira ele só
 // seleciona vários, onde há seleção (cloud/selecao-listas.js). Já em edição,
 // o arrasto começa ao primeiro toque num cartão (o pointerdown, mais abaixo).

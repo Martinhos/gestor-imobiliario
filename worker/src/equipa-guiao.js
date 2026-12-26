@@ -2868,7 +2868,7 @@ var ACOES_RASTO = {
   // visão geral, avaliação, projeções e IRS
   kpiModal: 'Ver a evolução', kpiPorque: 'Como se calcula', repFoco: 'Abrir a avaliação do imóvel', donutDrill: 'Abrir ou voltar no gráfico',
   anaChipFocar: 'Escolher o imóvel', repAnaLimpar: 'Voltar a todos os imóveis', projAnaLimpar: 'Voltar a todos os imóveis',
-  dashPersonalizarPainel: 'Personalizar painel', 'CW.backToDash': 'Visão geral', 'CW.resetDashOrder': 'Repor ordem',
+  dashPersonalizarPainel: 'Personalizar a Visão geral', 'CW.backToDash': 'Visão geral', 'CW.resetDashOrder': 'Repor ordem',
   'CW.exitEdit': 'Concluir', limparAmbito: 'Limpar o titular',
   hdrFiltToggle: 'Filtros', fiscoPartilha: 'Partilhar', fiscoCsv: 'Exportar folha de cálculo',
   fiscoPdf: 'Exportar PDF',
