@@ -447,7 +447,7 @@ describe('a Visão geral', () => {
 
   test('o Portefólio é a grelha de números, com o que o telemóvel junta e o que deixa de fora marcado', () => {
     const html = vista();
-    assert.match(html, /<div class="vg-port"><div class="stat vg-so-estreito"><span>Imóveis · contratos ativos<\/span><b>2 · 0<\/b><\/div><div class="stat vg-so-largo"><span>Imóveis<\/span><b>2<\/b><\/div>/);
+    assert.match(html, /<div class="vg-port"><div class="stat vg-so-estreito"><span>Imóveis · contratos em vigor<\/span><b>2 · 0<\/b><\/div><div class="stat vg-so-largo"><span>Imóveis<\/span><b>2<\/b><\/div>/);
     assert.match(html, /<div class="stat vg-so-largo"><span>Valor de aquisição<\/span>/);
     assert.match(html, /<div class="stat"><span>Património líquido<\/span><b>300 000 €<\/b><\/div>/);
     assert.match(html, /data-click="go\('reports'\)">Avaliação<\/button>/, 'a porta da Avaliação no canto');

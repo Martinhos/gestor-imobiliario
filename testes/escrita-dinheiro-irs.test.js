@@ -86,3 +86,17 @@ describe('KAN-309: o género concorda com o que se nomeia', () => {
     assert.match(lido(app.cartaoDoArt41()), /só se o contrato os incluir na renda e o Modelo 2 o disser/);
   });
 });
+
+describe('KAN-326: um contrato a correr está «em vigor»', () => {
+  test('na Visão geral, no texto da Avaliação e nas Projeções sem contratos', () => {
+    monta();
+    app.db.contracts = [app.normContract({ id: 'C1', name: 'Rua A', propertyId: 'P1', rent: 600, start: '2026-10-01' })];
+    app.db.transactions = [app.normTx({ kind: 'expense', category: 'Impostos', amount: 10, propertyId: 'P1', date: '2026-11-02' })];
+    const vg = lido(app.vDashboard());
+    assert.match(vg, /Imóveis · contratos em vigor 1 · 1/);
+    assert.match(vg, /Contratos em vigor 1/);
+    assert.match(app.reportText(), /Imóveis: 1 · contratos em vigor: 1/);
+    app.db.contracts = [];
+    assert.match(lido(app.vProjections()), /Nenhum contrato em vigor As projeções partem das rendas contratadas\./);
+  });
+});

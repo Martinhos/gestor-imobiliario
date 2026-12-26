@@ -117,7 +117,7 @@ describe('autonomia: cada serviço de análise carrega e rende só com a base', 
     const html = app.vReports();
     assert.match(html, /Não há gastos atribuídos a este imóvel/);
     assert.doesNotMatch(html, /despesas sem imóvel atribuído/, 'a frase é da visão geral, que não está cá');
-    assert.doesNotMatch(html, /Contratos ativos/, 'a tabela é dos contratos, que não estão cá');
+    assert.doesNotMatch(html, /Contratos em vigor/, 'a tabela é dos contratos, que não estão cá');
   });
 
   /* Desde o D57 a Declaração requer os Contratos e os Movimentos, e com eles
@@ -191,7 +191,7 @@ describe('desligado: com os serviços que usam desligados, cada vista rende sem 
     desligar(app);
     let html = app.vProjections();
     assert.doesNotMatch(html, /go\('contracts'\)|go\('properties'\)/);
-    assert.match(html, /Nenhum contrato ativo/);
+    assert.match(html, /Nenhum contrato em vigor/);
     assert.match(html, /O serviço Contratos está desligado nesta conta\./);
     assert.match(html, SUPORTE);
     // com contratos na db e os serviços desligados, a tabela rende na mesma
@@ -211,10 +211,10 @@ describe('desligado: com os serviços que usam desligados, cada vista rende sem 
   test('desligado: a avaliação sem os contratos, os imóveis e a visão geral', () => {
     const app = carregarApp();
     semear(app);
-    assert.match(app.vReports(), /Contratos ativos/, 'controlo: a tabela dos contratos');
+    assert.match(app.vReports(), /Contratos em vigor/, 'controlo: a tabela dos contratos');
     desligar(app);
     let html = app.vReports();
-    assert.doesNotMatch(html, /Contratos ativos|go\('properties'\)/);
+    assert.doesNotMatch(html, /Contratos em vigor|go\('properties'\)/);
     assert.match(html, /Conta de exploração/, 'os cartões do imóvel ficam');
     // a frase das despesas sem imóvel é da visão geral: some com ela desligada
     ligarTudo(app);

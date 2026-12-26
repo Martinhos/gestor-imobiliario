@@ -60,7 +60,7 @@ function projRows(pid){
   /* ctVivo: quem corta por datas é o mesesEmVigor, ano a ano. Filtrar à
      entrada com o isActive apagava o contrato de 2028 de TODOS os anos do
      horizonte, incluindo 2028 — e um portefólio só com ele dizia «Nenhum
-     contrato ativo» e não mostrava projeção nenhuma. */
+     contrato em vigor» e não mostrava projeção nenhuma. */
   const act=db.contracts.filter(c=>ctVivo(c)&&inScope(c.propertyId)&&pps.some(p=>p.id===c.propertyId));
   const prev=despesasPrevistas(pid),uma=despesasDeUmaVez(pid);
   const mods=[...Array(n)].map((_,i)=>{const m=irsAno(YEAR+i).taxas.rendaModerada;return m&&YEAR+i<=Number(m.ate)?m:null}).filter(Boolean);
@@ -300,7 +300,7 @@ function vProjections(){
   const head=prjChips()+`<div class="ana prj">`;
   /* a saída do vazio leva aos Contratos ou aos Imóveis: com esse serviço
      desligado nesta conta o botão não se escreve, e a frase diz quem o liga */
-  if(!act.length)return head+`<div class="empty"><b>Nenhum contrato ativo</b>As projeções partem das rendas contratadas.
+  if(!act.length)return head+`<div class="empty"><b>Nenhum contrato em vigor</b>As projeções partem das rendas contratadas.
     ${db.properties.length?(servicoLigado('contracts')?saida('Ver contratos',"go('contracts')",'ecra'):vazioServicoDesligado('contracts'))
       :(servicoLigado('properties')?saida('Adicionar imóvel',"go('properties')",'ecra'):vazioServicoDesligado('properties'))}</div></div>`;
   /* o eixo da dívida leva o ano em dois algarismos (cabem mais), a leitura por extenso */

@@ -313,7 +313,7 @@ function avaSemEstimativaTexto(n){
   return n===1?'fica de fora um contrato sem estimativa do imposto':'ficam de fora '+n+' contratos sem estimativa do imposto';
 }
 /* As duas células do imposto e da líquida de um contrato na tabela
-   «Contratos ativos»: a taxa escrita, a estimada («estim.») ou «—» com
+   «Contratos em vigor»: a taxa escrita, a estimada («estim.») ou «—» com
    «sem estimativa» (irs.js:irsTaxaParaMostrar: o Anexo J e a categoria B sem
    taxa escrita; um subarrendado com a taxa do quadro 5 sobre a diferença).
    Recebe: x — o contrato.
@@ -351,7 +351,7 @@ function repCard(p){
     ${avaHeroi(m,valuation,diff,p)}
     ${rentGrid(m,p.id,kpi('Capital próprio',euro(m.value-m.debt),'','valor de mercado − dívida',WHY.equity,()=>evoValuation(p,'equity')))}
     <div class="cols">${contaCard(m)}${avaContasCard(m,p.id,netY,semEst)}</div>
-    ${comContratos?avaCartao('Contratos ativos',ac.length+' '+(ac.length===1?'contrato':'contratos')+' · renda por mês',`<div class="tablewrap"><table class="table ana-fixa"><thead><tr>
+    ${comContratos?avaCartao('Contratos em vigor',ac.length+' '+(ac.length===1?'contrato':'contratos')+' · renda por mês',`<div class="tablewrap"><table class="table ana-fixa"><thead><tr>
       <th>${p.rentalMode==='quartos'?'Quarto':'Contrato'}</th><th class="u-ta-left">Inquilinos</th><th>Renda</th><th>Imposto</th><th>Líquida</th></tr></thead><tbody>
       ${ac.map(x=>`<tr><td><b>${x.roomId?esc(roomName(p,x.roomId)):'Imóvel inteiro'}</b></td>
         <td class="u-ta-left u-ws-normal">${esc(ctNames(x))}</td><td>${euro(x.rent)}</td>
@@ -422,7 +422,7 @@ function evoRatio(field,pid){
     }
   }
   return {fmt:v=>pct(v),yearly:out,yearlyTitle:'Projeção ano a ano',extraTitle:field==='grossYield'?'Renda anual':'Em dívida',marks:decadeMarks(YEAR,n),
-    note:field==='grossYield'?'Renda projetada com o aumento anual de cada contrato, sobre o valor de mercado atual dos imóveis com contrato ativo.':'Dívida no fim de cada ano segundo o plano de cada hipoteca, sobre o valor de mercado atual.'};
+    note:field==='grossYield'?'Renda projetada com o aumento anual de cada contrato, sobre o valor de mercado atual dos imóveis com contrato em vigor.':'Dívida no fim de cada ano segundo o plano de cada hipoteca, sobre o valor de mercado atual.'};
 }
 // A avaliação em texto simples, para partilhar ou copiar: totais do portefólio,
 // contas entre proprietários e cada imóvel com os seus contratos. Respeita o filtro de
@@ -436,7 +436,7 @@ function reportText(){
   const liquida=sum(liqs.filter(x=>x.l!=null).map(x=>x.l*cs(x.c)));
   return `AVALIAÇÃO DO PORTEFÓLIO — ${YEAR}${ownerFilter?' · '+ownerFilterName()+(ownerIsGrp()?'':' (na quota-parte)'):''}
 
-Imóveis: ${m.props.length} · contratos ativos: ${act.length}
+Imóveis: ${m.props.length} · contratos em vigor: ${act.length}
 Renda contratada ${euro(sum(act.map(c=>c.rent*cs(c))))}/mês · líquida de impostos (estim.) ${euro(liquida)}/mês${semEst?' ('+avaSemEstimativaTexto(semEst)+')':''}
 Valor de mercado: ${euro(m.value)} · em dívida ${euro(m.debt)} · líquido ${euro(m.value-m.debt)}
 Valor por rendimento ${euro(v.valuation)} (resultado anual de ${euro(m.noiAnual)}, sem o crédito, para uma rentabilidade de ${pct(capTargetFrac())}) · diferença ${diffKpi(v.diff).v}

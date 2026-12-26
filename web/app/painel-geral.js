@@ -204,9 +204,9 @@ function vDashboard(){
      nota diz quantos ficaram de fora em vez de os somar à taxa errada */
   const liquidas=act.map(c=>irsLiquidaParaMostrar(c)),semEstimativa=liquidas.filter(v=>v==null).length;
   const portItens=[
-    {rot:'Imóveis · contratos ativos',val:pm.props.length+' · '+act.length,so:'estreito'},
+    {rot:'Imóveis · contratos em vigor',val:pm.props.length+' · '+act.length,so:'estreito'},
     {rot:'Imóveis',val:pm.props.length,so:'largo'},
-    {rot:'Contratos ativos',val:act.length,so:'largo'},
+    {rot:'Contratos em vigor',val:act.length,so:'largo'},
     {rot:'Renda contratada',val:euro2(sum(act.map(c=>c.rent)))+'<span class="small">/mês</span>'},
     {rot:'Renda líquida de impostos (estim.)',val:euro2(sum(liquidas.filter(v=>v!=null)))+'<span class="small">/mês</span>',so:'largo',
       nota:semEstimativa?(semEstimativa===1?'fica de fora um contrato sem estimativa do imposto':'ficam de fora '+semEstimativa+' contratos sem estimativa do imposto'):''},
