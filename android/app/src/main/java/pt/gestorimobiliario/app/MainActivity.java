@@ -254,7 +254,7 @@ public class MainActivity extends Activity {
                     return true;
                 } catch (Exception e) {
                     formCallback = null;
-                    toast("Nao foi possivel abrir o seletor de ficheiros.");
+                    toast("Não foi possível abrir a escolha de ficheiros. Tenta outra vez.");
                     return false;
                 }
             }
@@ -917,7 +917,7 @@ public class MainActivity extends Activity {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, u));
         } catch (ActivityNotFoundException e) {
-            toast("Nao ha nenhum browser para entrar com o Google.");
+            toast("Não há nenhum browser neste aparelho para entrar com o Google.");
         }
     }
 
@@ -973,7 +973,7 @@ public class MainActivity extends Activity {
             "fetch(h).then(function(r){return r.blob()}).then(function(b){" +
             "var f=new FileReader();f.onloadend=function(){" +
             "Android.saveAs(n,b.type||'',String(f.result).split(',')[1])};" +
-            "f.readAsDataURL(b)})['catch'](function(e){Android.toast('Nao foi possivel exportar: '+e)});return;}" +
+            "f.readAsDataURL(b)})['catch'](function(){Android.toast('Não foi possível exportar o ficheiro. Tenta outra vez.')});return;}" +
             "}catch(e){}return c.apply(this,arguments)}})()";
 
     private final class Bridge {
@@ -989,7 +989,7 @@ public class MainActivity extends Activity {
                 try {
                     startActivity(Intent.createChooser(i, "Partilhar"));
                 } catch (ActivityNotFoundException e) {
-                    toast("Nenhuma app disponivel para partilhar.");
+                    toast("Não há nenhuma app neste aparelho para partilhar.");
                 }
             });
         }
@@ -1000,7 +1000,7 @@ public class MainActivity extends Activity {
             try {
                 pendingBytes = Base64.decode(base64, Base64.DEFAULT);
             } catch (Exception e) {
-                toast("Conteudo invalido.");
+                toast("Não foi possível preparar o ficheiro. Tenta outra vez.");
                 return;
             }
             final String type = (mime == null || mime.isEmpty()) ? "application/octet-stream"
@@ -1013,7 +1013,7 @@ public class MainActivity extends Activity {
                 try {
                     startActivityForResult(i, REQ_CREATE_DOC);
                 } catch (ActivityNotFoundException e) {
-                    toast("Nao ha nenhuma app para guardar ficheiros.");
+                    toast("Não há nenhuma app neste aparelho para guardar ficheiros.");
                 }
             });
         }
@@ -1031,7 +1031,7 @@ public class MainActivity extends Activity {
                 try {
                     startActivityForResult(i, REQ_OPEN_DOC);
                 } catch (ActivityNotFoundException e) {
-                    toast("Nao ha nenhuma app para escolher ficheiros.");
+                    toast("Não há nenhuma app neste aparelho para escolher ficheiros.");
                 }
             });
         }
@@ -1185,7 +1185,7 @@ public class MainActivity extends Activity {
                 out.write(bytes);
                 toast("Guardado.");
             } catch (Exception e) {
-                toast("Nao foi possivel guardar: " + e.getMessage());
+                toast("Não foi possível guardar o ficheiro. Tenta outra vez ou escolhe outra pasta.");
             }
             return;
         }
@@ -1206,7 +1206,7 @@ public class MainActivity extends Activity {
                         + JSONObject.quote(name) + "," + JSONObject.quote(text) + ")";
                 runOnUiThread(() -> web.evaluateJavascript(js, null));
             } catch (Exception e) {
-                toast("Nao foi possivel ler o ficheiro: " + e.getMessage());
+                toast("Não foi possível abrir o ficheiro. Tenta outra vez ou escolhe outro.");
             }
         }
     }
