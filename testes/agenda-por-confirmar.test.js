@@ -70,10 +70,21 @@ describe('o cartão e o crachá contam o mesmo', () => {
     const html = cartao();
     assert.ok(html, 'há cartão');
     assert.match(html, /<span class="cal-pend-n num" aria-hidden="true">2<\/span>/, 'a contagem no cabeçalho');
-    assert.match(html, /2 planeados à espera/);
+    assert.match(html, /2 à espera/);
     assert.doesNotMatch(html, /Seguro/, 'o silenciado não avisa nem conta');
     assert.deepEqual(Array.from(app.calPendentes(), (r) => r.id), ['R2', 'R1'], 'os em atraso primeiro');
     assert.match(html, /<span class="badge red">1 em atraso<\/span>/);
+  });
+
+  test('KAN-389: três meses por pagar da mesma renda são três, no crachá e no cartão', () => {
+    monta();
+    app.db.recurring = [app.normRec({ id: 'R9', name: 'Renda Ana', next: '2026-08-08', every: 'month', tx: { kind: 'income', amount: 800, propertyId: 'P1', category: 'Rendas' } })];
+    const n = app.recNPorConfirmar(app.calPendentes());
+    assert.ok(n >= 2, 'há mais do que um mês por pagar: ' + n);
+    assert.equal(app.calPendentes().length, 1, 'num planeado só');
+    assert.equal(app.calCracha().n, n);
+    assert.match(cartao(), new RegExp('<span class="cal-pend-n num" aria-hidden="true">' + n + '</span>'));
+    assert.match(cartao(), new RegExp(n + ' à espera'));
   });
 
   test('sem nada por confirmar não há cartão, e o crachá é 0', () => {

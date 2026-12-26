@@ -6319,8 +6319,9 @@ computador, a segunda coluna da .cal-pag), vive o cartão «Por confirmar»
 (calendario.js:calPendCard): os planeados vencidos que ainda avisam, a mesma
 lista que o crachá da Agenda conta na barra de baixo
 (calendario.js:calPendentes, que o calendario.js:calCracha também usa — o
-número no ícone e o do cartão não podem discordar). Sem nada por confirmar,
-ou com os Planeados desligados, não há cartão. O cabeçalho é um botão dentro
+número no ícone e o do cartão não podem discordar, e contam um por período,
+como o sino e os Planeados: planeados.js:recNPorConfirmar, KAN-389). Sem nada
+por confirmar, ou com os Planeados desligados, não há cartão. O cabeçalho é um botão dentro
 de um título (o acordeão: o leitor de ecrã diz «recolhido» ou «expandido»,
 aria-controls para o corpo) com «Por confirmar», quantos em atraso num selo
 vermelho, o número num selo com a cor do crachá da barra de baixo
