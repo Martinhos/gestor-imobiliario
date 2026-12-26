@@ -149,3 +149,76 @@ describe('KAN-389: três rendas por pagar contam como três', () => {
     igual(l.map((x) => [x.data, x.montante, x.datas]), [['2026-10-08', 600, ['2026-10-08', '2026-12-08']]]);
   });
 });
+
+/* Regista o preenchimento de um planeado com estes valores escritos na janela.
+   Recebe: r — o planeado; valores — um texto por linha ('' deixa-a vazia).
+   Devolve: nada. */
+function preencher(r, valores) {
+  const antes = app.document.querySelectorAll, campos = valores.map((value) => ({ value }));
+  app.document.querySelectorAll = (s) => (s === '#fill_lista input' ? campos : antes.call(app.document, s));
+  try { app.CW.doFillMissed(r.id); } finally { app.document.querySelectorAll = antes; }
+}
+const registados = () => Array.from(app.db.transactions, (t) => t.periodo || t.date.slice(0, 7));
+
+describe('KAN-388: um mês deixado vazio no preenchimento fica por pagar logo', () => {
+  test('só outubro pago: novembro e dezembro ficam em atraso, e o arranque diz o mesmo', () => {
+    monta(app);
+    const { c, r } = contrato(app);
+    assert.match(app.recRetroFaixa(), /vem de trás/);
+    preencher(r, ['600', '', '']);
+    igual(registados(), ['2026-10']);
+    assert.equal(r.next, '2026-11-08');
+    assert.match(lido(app.pendingCard(true)), /2 rendas em atraso 1 200,00 €/);
+    assert.equal(app.recRetroFaixa(), '', 'a faixa não propõe como recebidos os meses que não foram pagos');
+    app.syncContractRec(c);
+    assert.equal(app.ctRecOf(c).next, '2026-11-08', 'recarregar não muda nada');
+  });
+
+  test('o primeiro mês vazio no meio dos outros: fica ele, e confirmá-lo não volta a pedir o que já está', () => {
+    monta(app);
+    const { r } = contrato(app);
+    preencher(r, ['', '600', '600']);
+    igual(registados(), ['2026-11', '2026-12']);
+    assert.equal(r.next, '2026-10-08');
+    assert.match(lido(app.pendingCard(true)), /1 renda em atraso 600,00 €/);
+    app.quickConfirmRec(r.id);
+    igual(registados(), ['2026-11', '2026-12', '2026-10']);
+    assert.equal(r.next, '2027-01-08');
+    assert.equal(app.pendingCard(true), '');
+  });
+
+  test('com todos preenchidos, tudo em dia', () => {
+    monta(app);
+    const { r } = contrato(app);
+    preencher(r, ['600', '600', '600']);
+    assert.equal(registados().length, 3);
+    assert.equal(r.next, '2027-01-08');
+    assert.equal(app.pendingCard(true), '');
+  });
+
+  test('uma despesa mensal: os últimos vazios ficam por confirmar; um vazio antes de um registado passa', () => {
+    monta(app);
+    const mensal = { every: 'month', next: '2026-10-01', desde: '' };
+    preencher(despesa(app, mensal), ['85', '85', '']);
+    assert.equal(app.db.recurring[0].next, '2026-12-01');
+    monta(app);
+    preencher(despesa(app, mensal), ['85', '', '85']);
+    assert.equal(app.db.recurring[0].next, '2027-01-01', 'dezembro já está registado: não se pede outra vez');
+  });
+
+  test('uma despesa que vence uma vez regista-se e sai', () => {
+    monta(app);
+    preencher(despesa(app), ['85']);
+    assert.equal(app.db.transactions.length, 1);
+    assert.equal(app.db.recurring.length, 0);
+  });
+
+  test('a janela diz o que acontece a um mês vazio', () => {
+    monta(app);
+    const { r } = contrato(app);
+    let corpo = '';
+    app.openModal = (t, b) => { corpo = b; };
+    app.CW.fillMissed(r.id);
+    assert.match(lido(corpo), /Se um mês não foi pago, deixa-o vazio: fica por pagar\./);
+  });
+});
