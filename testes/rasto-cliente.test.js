@@ -440,7 +440,7 @@ describe('a pergunta', () => {
     relogio();
     documento();
     ecraLivre();
-    vm.runInContext("rstAdotarEscolha(null,'u1')", app.__ctx);
+    vm.runInContext("db.properties=[{id:'h1',name:'Casa'}];rstAdotarEscolha(null,'u1')", app.__ctx);   // já guardou um registo (rstJaGuardou)
     return janelas();
   }
 
