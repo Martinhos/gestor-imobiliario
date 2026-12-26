@@ -27,6 +27,73 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 143,
+    data: '2026-12-26',
+    titulo: 'Textos mais claros em toda a app',
+    seccoes: [
+      {
+        titulo: 'Movimentos e planeados',
+        afeta: ['movimentos'],
+        itens: [
+          'Três rendas por receber contam como três: a app, o sino e o email dizem quantas são, de que meses e o total.',
+          'Ao preencher rendas antigas, o mês que deixares vazio fica por pagar.',
+          'Nomes mais claros nos movimentos: «Hipoteca», «Empréstimo recebido», «Devolução de empréstimo» e «Partes à escolha».',
+        ],
+      },
+      {
+        titulo: 'Imóveis e portefólio',
+        afeta: ['imoveis'],
+        itens: [
+          'Partilha um imóvel a partir da ficha dele: toca no ⋯ e em «Partilhar».',
+          'O IMI, o condomínio e o seguro têm entrada própria na ficha do imóvel, e a app diz quantos planeados nasceram.',
+        ],
+      },
+      {
+        titulo: 'Contratos e inquilinos',
+        afeta: ['contratos'],
+        itens: [
+          'Os prazos na lista dos contratos dizem-se por palavras: «Aviso de não renovação tem de chegar até 31/10», «Comunicar às Finanças até 31/01».',
+          'Num contrato não habitacional, escreves a atividade do inquilino, e ela sai no contrato em PDF como o único uso do imóvel.',
+        ],
+      },
+      {
+        titulo: 'Análise e IRS',
+        afeta: ['app'],
+        itens: [
+          'Os indicadores passaram a ter nome em português: «Fluxo de caixa» em vez de «Cashflow», «Rentabilidade bruta» em vez de «Yield», «Dívida face ao valor» em vez de «LTV». As contas são as mesmas.',
+          'O IRS explica as siglas das Finanças, como o VPT, o AIMI e o IAS, e diz «falta pagar» no imposto estimado.',
+          'Os guias explicam os termos da lei e dizem em que ponto está cada proposta de lei.',
+        ],
+      },
+      {
+        titulo: 'Partilha entre proprietários',
+        afeta: ['partilha', 'colaboradores'],
+        itens: [
+          'O sino avisa-te quando alguém quer ligar-se a ti, propõe novas quotas ou partilha uma casa contigo.',
+          'O código que dás a alguém para partilharem casas chama-se «código de partilha» em todo o lado.',
+        ],
+      },
+      {
+        titulo: 'Conta e entrada',
+        afeta: ['conta'],
+        itens: [
+          'O ecrã da palavra-passe nova tem «Mostrar» e diz o que falta à palavra-passe enquanto a escreves.',
+          'Ao apagar a conta, a palavra-passe só se pede a quem a tem.',
+          'Os Termos e a Política de Privacidade explicam as siglas e os termos técnicos. O que dizem não mudou, e não tens de os aceitar outra vez.',
+        ],
+      },
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'A app para Android segue o tamanho de letra do teu telemóvel, até 130%. Precisa da versão 37.0 da app.',
+          'Num telemóvel novo com rede lenta, a app espera pelos teus dados em vez de mostrar a conta vazia.',
+          'Quando o servidor falha, a app diz o que fazer e que alterações ainda não foram enviadas.',
+        ],
+      },
+    ],
+  },
+  {
     v: 142,
     data: '2026-12-26',
     titulo: 'Os Termos e a Política de Privacidade de 26/12/2026',
