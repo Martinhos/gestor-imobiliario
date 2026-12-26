@@ -3094,12 +3094,12 @@ function ctComunicacaoNota(c){
     if(!x.data&&x.porConfirmar===true&&dataExiste(x.dataAntiga)){
       const oque=renov?'a renovação de '+dPT(x.periodoInicio):'a duração do contrato';
       const per='Comunicaste '+oque+' no Portal das Finanças até '+dPT(x.prazo)+'? A app antiga marcou-a a '+dPT(x.dataAntiga)
-        +', mas essa marca não diz quando a comunicaste. O quadro 4.2A do Anexo F pergunta se foi a tempo: se não foi, a resposta é NÃO.';
+        +', mas essa marca não diz quando a comunicaste. O quadro 4.2A do Anexo F pergunta se foi a tempo: se não foi, a resposta é «Não».';
       const bts=pode?`<div class="toolbar u-m-9px-0-0"><button type="button" class="btn sm" data-toca="dados" data-click="ctResolverComunicacao('${id}',${k},1)">Comuniquei a ${dPT(x.dataAntiga)}</button><button type="button" class="btn sm" data-toca="camada" data-click="ctComunicadaPergunta('${id}',${k})">Noutro dia</button><button type="button" class="btn sm" data-toca="dados" data-click="ctResolverComunicacao('${id}',${k},0)">Não comuniquei</button></div>`:'';
       return `<div>${esc(per)}${bts}</div>`;
     }
     const txt=x.data?quem+' foi comunicada no Portal das Finanças a '+dPT(x.data)
-        +(x.foraDePrazo?', depois do prazo ('+dPT(x.prazo)+'): no quadro 4.2A do Anexo F a resposta é NÃO.':'.')
+        +(x.foraDePrazo?', depois do prazo ('+dPT(x.prazo)+'): no quadro 4.2A do Anexo F a resposta é «Não».':'.')
       :quem+' está por comunicar no Portal das Finanças: '+(h>x.prazo?'o prazo era ':'até ')+dPT(x.prazo)+'.'
         +(h>x.prazo?'':' Comunica-se uma vez, e vale para todos os anos '+(renov?'da renovação.':'do contrato.'));
     const btn=pode?`<div class="toolbar u-m-9px-0-0"><button type="button" class="btn sm" data-toca="${x.data?'dados':'camada'}" data-click="${x.data?`ctMarcarComunicada('${id}',${k},0)`:`ctComunicadaPergunta('${id}',${k})`}">${x.data?'Desmarcar':'Marcar como comunicada'}</button></div>`:'';
@@ -3124,7 +3124,7 @@ function ctComunicacaoBloco(c){
    comunicação foi feita no Portal, em branco e obrigatório — um dia proposto
    (o do prazo, ou hoje) passava por um que a pessoa soubesse, e o 4.2A
    pergunta se foi feita a tempo. Escolhido um dia depois do prazo, a frase
-   por baixo diz que no 4.2A a resposta é NÃO (ctComDiaMudou).
+   por baixo diz que no 4.2A a resposta é «Não» (ctComDiaMudou).
    Recebe: id — o id do contrato; chave — o ano do início do período (fisco.comunicacoes).
    Devolve: nada — abre a janela. */
 function ctComunicadaPergunta(id,chave){
@@ -3135,11 +3135,11 @@ function ctComunicadaPergunta(id,chave){
   openModal('Comunicação da duração',`<div class="form">
     <div class="hint">${esc(quem)} comunica-se uma vez no Portal das Finanças, até ${dPT(x.prazo)}. Indica o dia em que a comunicaste.</div>
     <label>Comunicada a <span class="req">*</span><input id="c_comdia" type="date" max="${esc(h)}" data-prazo="${esc(x.prazo)}" data-change="ctComDiaMudou()"></label>
-    <div class="hint" id="c_comdiaFora" hidden>Depois de ${dPT(x.prazo)}: no quadro 4.2A do Anexo F a resposta é NÃO, porque a comunicação não foi feita no prazo.</div></div>`,
+    <div class="hint" id="c_comdiaFora" hidden>Depois de ${dPT(x.prazo)}: no quadro 4.2A do Anexo F a resposta é «Não», porque a comunicação não foi feita no prazo.</div></div>`,
     `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn primary" data-toca="dados" data-click="ctMarcarComunicada('${jsq(id)}',${Number(k)},1)">Marcar</button>`);
 }
 /* O dia da janela da comunicação mudou: acende a frase de que, depois do
-   prazo (o data-prazo do campo), no 4.2A a resposta é NÃO; apaga-a antes.
+   prazo (o data-prazo do campo), no 4.2A a resposta é «Não»; apaga-a antes.
    Devolve: nada — mexe no hidden da frase. */
 function ctComDiaMudou(){
   const e=document.getElementById('c_comdia'),a=document.getElementById('c_comdiaFora');if(!e||!a)return;
@@ -3170,12 +3170,12 @@ function ctMarcarComunicada(id,chave,on){
   }else delete com[k];
   c.fisco=normFisco(Object.assign({},f,{comunicacoes:com,comunicacoesV:2}));
   save();render();
-  toast(!Number(on)?'Comunicação desmarcada.':fora?'Comunicação marcada, depois do prazo: no quadro 4.2A a resposta é NÃO.':'Comunicação marcada como feita.');
+  toast(!Number(on)?'Comunicação desmarcada.':fora?'Comunicação marcada, depois do prazo: no quadro 4.2A a resposta é «Não».':'Comunicação marcada como feita.');
 }
 /* A resposta da ficha à pergunta de uma comunicação por confirmar (N003):
    «Comuniquei a …» grava o dia antigo (fisco.comunicacoesPorConfirmar[chave],
    lido do contrato e não da ação) como o dia da comunicação — depois do
-   prazo, no 4.2A a resposta é NÃO —; «Não comuniquei» tira só a pergunta, e
+   prazo, no 4.2A a resposta é «Não» —; «Não comuniquei» tira só a pergunta, e
    o período fica por comunicar (dados.js:resolverComunicacao). Grava e
    repinta pelo caminho de sempre.
    Recebe: id — o id do contrato; chave — o ano do início do período;
@@ -3190,8 +3190,8 @@ function ctResolverComunicacao(id,chave,comuniquei){
   if(!resolverComunicacao(c,k,sim?antiga:''))return;
   save();render();
   const x=irsPrazosDeComunicacao(c).find(p=>p.chave===k),fora=!!(x&&x.prazo&&antiga>x.prazo);
-  toast(!sim?'Fica por comunicar: no quadro 4.2A a resposta é NÃO. Se a comunicares, marca o dia na ficha.'
-    :fora?'Comunicação marcada a '+dPT(antiga)+', depois do prazo: no quadro 4.2A a resposta é NÃO.':'Comunicação marcada a '+dPT(antiga)+'.');
+  toast(!sim?'Fica por comunicar: no quadro 4.2A a resposta é «Não». Se a comunicares, marca o dia na ficha.'
+    :fora?'Comunicação marcada a '+dPT(antiga)+', depois do prazo: no quadro 4.2A a resposta é «Não».':'Comunicação marcada a '+dPT(antiga)+'.');
 }
 /* Soma meses a uma data, em hora local; um dia que não existe no mês de
    chegada (31 de abril) cai no último dia desse mês.
