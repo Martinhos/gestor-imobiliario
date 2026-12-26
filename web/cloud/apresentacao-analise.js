@@ -1030,7 +1030,7 @@ registarApresentacao('fisco', {
       texto: 'Em <b>A tua situação fiscal</b> dizes se há tributação conjunta e se tens dispensa dos recibos eletrónicos. Com a dispensa, a página lembra-te o Modelo 44 e o prazo dele.',
       maquete: aprAFiscoSituacao, quando: aprAFiscoAqui },
     { titulo: 'A tua declaração, com o guia ao lado',
-      texto: 'A declaração é a tua: as rendas e os gastos entram pela tua quota-parte de cada imóvel. No <b>funil</b> escolhes o ano. <b>Guia</b> abre o guia de como declarar as rendas; a partilha exporta a folha de cálculo ou o PDF.',
+      texto: 'A declaração é a tua: as rendas e os gastos entram pela tua quota-parte de cada imóvel. No <b>funil</b> escolhes o ano. <b>Guia</b> diz como declarar as rendas; a partilha exporta a folha de cálculo ou o PDF.',
       maquete: aprAFiscoTitular, quando: aprAFiscoAqui },
   ],
 });
