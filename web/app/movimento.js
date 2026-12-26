@@ -1292,7 +1292,7 @@ function txDataMudou(){
    do CIRS é o das rendas, e nos gastos a regra é a dos gastos suportados
    (art. 41.º), que a AT imputa pela quota-parte (N115). */
 const TX_IRS_QUOTA='Para o IRS, a app conta a quota de cada dono no imóvel, e não quem pagou nem a divisão escolhida aqui.';
-const SPLIT_MODES=[['equal','Partes iguais','o mesmo para cada proprietário'],['quota','Quotas do imóvel','pela quota-parte de cada um'],['pct','Quotas a definir','em partes: quem tem 2 paga o dobro de quem tem 1 (2 e 1 → 2/3 e 1/3)'],['percent','Percentagem','percentagem de cada um; devem somar 100'],['amount','Valor certo','montante de cada um; têm de somar o total'],['adjust','Ajuste','um extra por cima da parte igual: tira-se ao total o extra de cada um, o resto divide-se em partes iguais por todos e cada um soma o seu (15 € com 5 de extra para um de dois → 10 € e 5 €)']];
+const SPLIT_MODES=[['equal','Partes iguais','o mesmo para cada proprietário'],['quota','Quotas do imóvel','pela quota-parte de cada um'],['pct','Partes à escolha','quem tem 2 paga o dobro de quem tem 1 (2 e 1 → 2/3 e 1/3)'],['percent','Percentagem','percentagem de cada um; têm de somar 100'],['amount','Valor certo','montante de cada um; têm de somar o total'],['adjust','Ajuste','um extra por cima da parte igual: tira-se ao total o extra de cada um, o resto divide-se em partes iguais por todos e cada um soma o seu (15 € com 5 de extra para um de dois → 10 € e 5 €)']];
 /* Monta o HTML do formulário do movimento a partir do tForm. Os campos variam com o tipo
    (contrato nas rendas, hipoteca e distribuição nos créditos, credor nas dívidas a terceiros,
    quem paga/recebe nos acertos) e com o contexto (modelo, recorrência, grupo de imóveis).
@@ -1936,7 +1936,7 @@ function splitError(){
     if(os.some(o=>Number(parts[o])<0))return 'Os ajustes não podem ser negativos: um ajuste é sempre um extra.';
     if(!semTotal&&s2>total+0.005)return 'Os ajustes somam '+euro2(s2)+' e não podem passar o total ('+euro2(total)+').';
   }
-  if(mode==='pct'&&!(s2>0))return 'Indica pelo menos uma quota.';
+  if(mode==='pct'&&!(s2>0))return 'Indica a parte de, pelo menos, uma pessoa.';
   if(mode==='percent'&&Math.abs(s2-100)>0.01)return 'As percentagens têm de somar 100 (somam '+dec(Math.round(s2*100)/100)+').';
   return '';
 }
@@ -2014,7 +2014,7 @@ function psplitError(){
     if(ps.some(p=>Number(parts[p.id])<0))return 'Os ajustes por imóvel não podem ser negativos: um ajuste é sempre um extra.';
     if(!semTotal&&s2>total+0.005)return 'Os ajustes por imóvel somam '+euro2(s2)+' e não podem passar o total ('+euro2(total)+').';
   }
-  if(mode==='pct'&&!(s2>0))return 'Indica pelo menos uma quota de imóvel.';
+  if(mode==='pct'&&!(s2>0))return 'Indica a parte de, pelo menos, um imóvel.';
   if(mode==='percent'&&Math.abs(s2-100)>0.01)return 'As percentagens por imóvel têm de somar 100 (somam '+dec(Math.round(s2*100)/100)+').';
   return '';
 }

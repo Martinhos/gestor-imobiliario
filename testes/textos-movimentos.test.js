@@ -362,3 +362,18 @@ describe('KAN-311: a hipoteca chama-se hipoteca, e o tipo guardado é o mesmo', 
     assert.doesNotMatch(lido(app.txBody()), /Se tens de o devolver/);
   });
 });
+
+describe('KAN-310: o modo das partes chama-se «Partes à escolha», e o guardado não muda', () => {
+  test('nos dois seletores, no resumo e no aviso da permilagem', () => {
+    monta(app);
+    for (const modos of [app.SPLIT_MODES, app.PSPLIT_MODES]) {
+      const m = modos.find((x) => x[0] === 'pct');
+      assert.equal(m[1], 'Partes à escolha');
+      assert.match(m[2], /^quem tem 2 (paga|leva) o dobro de quem tem 1 \(2 e 1 → 2\/3 e 1\/3\)$/);
+      for (const id of ['percent', 'amount']) assert.match(modos.find((x) => x[0] === id)[2], /; têm de somar/);
+      assert.doesNotMatch(JSON.stringify(modos), /a definir|devem somar/);
+    }
+    assert.equal(app.splitLabel({ split: { mode: 'pct', parts: { A: 2, B: 1 } } }), 'por partes à escolha');
+    assert.equal(app.normTx({ kind: 'expense', split: { mode: 'pct', parts: { A: 2, B: 1 } } }).split.mode, 'pct');
+  });
+});
