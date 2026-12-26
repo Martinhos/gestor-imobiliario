@@ -154,7 +154,7 @@ describe('desligado: com os serviços que usam desligados, cada vista rende sem 
     assert.ok(!noMais(), 'sem os Movimentos, o + não o tem');
     fixos.view.innerHTML = ''; app.dashDepois();
     assert.doesNotMatch(fixos.view.innerHTML, /newTxPick\(|class="fab"/);
-    assert.match(fixos.view.innerHTML, /Personalizar painel/, 'a personalização é da base e fica');
+    assert.match(fixos.view.innerHTML, /Personalizar a Visão geral/, 'a personalização é da base e fica');
     // o ecrã vazio sem os Imóveis: sem o botão, e a frase diz quem os liga
     zerar(app); ligarTudo(app);
     assert.match(app.vDashboard(), /propModal\(\)/, 'controlo: com tudo ligado há botão');

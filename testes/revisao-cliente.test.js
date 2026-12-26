@@ -293,7 +293,7 @@ describe('regressão: o que o go, o botão de filtros e os «depois de pintar» 
   });
 
   // o FAB saiu (cria-se no + e na ação do cabeçalho): o «depois» da visão geral é só o personalizar
-  test('a visão geral ganha o «Personalizar painel» uma vez só, depois dos cartões, e nenhum FAB; sem os Movimentos o personalizar fica', () => {
+  test('a visão geral ganha o «Personalizar a Visão geral» uma vez só, depois dos cartões, e nenhum FAB; sem os Movimentos o personalizar fica', () => {
     const app = carregarApp();
     const fixos = elementos(app);
     semear(app);
@@ -302,13 +302,13 @@ describe('regressão: o que o go, o botão de filtros e os «depois de pintar» 
     const html = fixos.view.innerHTML;
     assert.doesNotMatch(html, /class="fab|fabpad/, 'nenhum FAB');
     assert.equal((html.match(/id="dashPersonalizar"/g) || []).length, 1, 'uma vez só');
-    assert.ok(html.indexOf('Personalizar painel') > html.indexOf('donutCard'), 'entra depois dos cartões');
+    assert.ok(html.indexOf('Personalizar a Visão geral') > html.indexOf('donutCard'), 'entra depois dos cartões');
     assert.match(html, /id="pendCard"/, 'o cartão dos por confirmar (dos Planeados) está');
     app.definirServicosDesligados(['transactions']);
     app.render();
     const sem = fixos.view.innerHTML;
     assert.doesNotMatch(sem, /class="fab|fabpad/);
-    assert.match(sem, /Personalizar painel/);
+    assert.match(sem, /Personalizar a Visão geral/);
   });
 
   test('o crachá dos Planeados na gaveta e o do Calendário na barra de baixo vêm do registo, com o número e a cor de antes, e pulsam quando o número muda', () => {

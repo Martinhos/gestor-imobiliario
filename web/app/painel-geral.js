@@ -19,7 +19,7 @@ function dashBar(){return anaPanel(`<div class="u-w-100pc">${sel('dashPropSel',d
    Devolve: string HTML do painel (vistas.js:anaPanel). */
 function dashBarVazia(){
   const pode=servicoLigado('transactions')&&(podeSemImovel()||casasComo('tx.add').length>0);
-  return anaPanel(`<div class="fp-vazio"><b>Ainda não há movimentos</b>O filtro escolhe o imóvel, o grupo ou o proprietário que a vista geral mostra, e os números saem dos movimentos. Adiciona o primeiro para começares.${pode?'<div><button type="button" class="btn primary" data-toca="camada" data-click="anaApply();newTxPick()">Adicionar movimento</button></div>':''}</div>`)}
+  return anaPanel(`<div class="fp-vazio"><b>Ainda não há movimentos</b>O filtro escolhe o imóvel, o grupo ou o proprietário que a Visão geral mostra, e os números saem dos movimentos. Adiciona o primeiro para começares.${pode?'<div><button type="button" class="btn primary" data-toca="camada" data-click="anaApply();newTxPick()">Adicionar movimento</button></div>':''}</div>`)}
 /* As opções do seletor da Visão geral: as das análises (vistas.js:anaOpcoesImovel
    — todos, cada imóvel do âmbito e, depois de uma linha, os grupos) e, depois de
    outra linha, os proprietários: «Os meus» (os imóveis de que sou dono ou
@@ -132,7 +132,7 @@ function vDashboard(){
      cima: é o caminho mais curto para o primeiro movimento. A marca
      <!--sem-movimentos--> diz ao dashDepois que não há blocos para personalizar. */
   if(!db.transactions.length&&!souSoColaborador())
-    return esperaDoServidor()||'<!--sem-movimentos-->'+dashBarVazia()+colabHint+pedeAtencao()+`<div class="empty u-mb-14px"><b>Ainda não há dados para mostrar</b>Os indicadores e os gráficos da vista geral saem dos movimentos. Regista a primeira renda recebida ou despesa paga.
+    return esperaDoServidor()||'<!--sem-movimentos-->'+dashBarVazia()+colabHint+pedeAtencao()+`<div class="empty u-mb-14px"><b>Ainda não há dados para mostrar</b>Os indicadores e os gráficos da Visão geral saem dos movimentos. Regista a primeira renda recebida ou despesa paga.
       ${servicoLigado('transactions')?saida('Ir para os movimentos',"go('transactions')",'ecra'):vazioServicoDesligado('transactions')}</div>`+portefolioInicial(m);
   /* As entradas e saídas e o cashflow acumulado mostram os últimos 12 meses
      de registos (metricas.js:janelaMeses, a decisão do Martinho de
@@ -510,7 +510,7 @@ function orphanCard(){
    Devolve: nada — entra em edição, ou não faz nada sem a camada da nuvem. */
 function dashPersonalizarPainel(){if(window.CW&&CW.enterEdit)CW.enterEdit()}
 /* O que o painel pinta depois de o render pôr o HTML: o «Personalizar
-   painel», no fim. Entra depois de o painel rearranjar os cartões, para não
+   a Visão geral», no fim. Entra depois de o painel rearranjar os cartões, para não
    virar um cartão arrastável, e uma vez só (o #dashPersonalizar é a marca).
    É só de quem pode registar movimentos, como era a criação rápida que aqui
    vivia: quem só vê fica com o painel como está. Na jornada e no vazio sem
@@ -523,7 +523,7 @@ function dashPersonalizarPainel(){if(window.CW&&CW.enterEdit)CW.enterEdit()}
 function dashDepois(){
   if(view().querySelector('#dashPersonalizar')||!(podeSemImovel()||casasComo('tx.add').length))return;
   const h=view().innerHTML;
-  const arrumar=h.indexOf('<!--jornada-->')>-1||h.indexOf('<!--sem-movimentos-->')>-1?'':'<button type="button" class="btn sm" data-toca="modo" data-click="dashPersonalizarPainel()">'+ic('grip',13)+' Personalizar painel</button>';
+  const arrumar=h.indexOf('<!--jornada-->')>-1||h.indexOf('<!--sem-movimentos-->')>-1?'':'<button type="button" class="btn sm" data-toca="modo" data-click="dashPersonalizarPainel()">'+ic('grip',13)+' Personalizar a Visão geral</button>';
   view().insertAdjacentHTML('beforeend','<div id="dashPersonalizar" class="u-ta-center u-m-2px-0-0">'+arrumar+'</div>');
 }
 // nº de filtros ativos no painel de análise da visão geral: o imóvel em foco
