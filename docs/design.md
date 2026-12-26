@@ -11129,7 +11129,8 @@ separador por abrir (apresentacao.js:aprQueAbrir) e as novidades
 (novidades.js:ecraLivre). O título é «Ajudas-nos a melhorar o Rendorium?», a
 frase é a da montra, e Recusar e Aceitar têm o mesmo peso (dois .btn, sem
 primário). No primeiro segundo, um toque no fundo não a fecha
-(cloud/rasto.js:rstVeuCedoDemais): vinha a caminho de outra coisa.
+(cloud/rasto.js:rstVeuCedoDemais) e um toque em Recusar ou Aceitar não lhe
+responde (cloud/rasto.js:rstAcabouDeAbrir): vinha a caminho de outra coisa.
 Fechá-la no ✕, no fundo ou no voltar não é escolha: o aparelho
 guarda só a hora em que se fechou (cloud/rasto.js:rstMarcarPerguntado), e a
 pergunta volta numa abertura da app passados 7 dias

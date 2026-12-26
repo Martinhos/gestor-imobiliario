@@ -615,6 +615,9 @@ async function responderAoRasto(pagina) {
   await repouso(pagina);
   const botoes = await pagina.$$eval('.modal.open.rst-pergunta .foot .btn', (bs) => bs.map((b) => b.textContent.trim() + '|' + b.className));
   if (botoes.join() !== 'Recusar|btn,Aceitar|btn') throw new Error('a pergunta do rasto não tem Recusar e Aceitar do mesmo peso: ' + botoes.join(', '));
+  // no primeiro segundo a pergunta não aceita respostas (rasto.js:rstAcabouDeAbrir)
+  await pagina.waitForFunction(() => { const L = window.rstCamadaDeCima(); return !!(L && L.rstPergunta && !window.rstAcabouDeAbrir(L.rstPergunta)); },
+    null, { timeout: 5000 });
   // armada ANTES do clique, para não perder uma resposta rápida
   const resposta = pagina.waitForResponse((r) => r.request().method() === 'POST' &&
     new URL(r.url()).pathname === '/api/rasto/escolha', { timeout: 15000 }).catch(() => null);
