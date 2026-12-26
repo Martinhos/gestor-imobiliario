@@ -16,7 +16,7 @@
    Devolve: o HTML da página (texto). */
 function vColabTab(){
   if(typeof paginaDosColaboradores==='function')return paginaDosColaboradores();
-  return `<div class="empty"><b>Precisas de uma conta</b>Os colaboradores são pessoas que entram nos teus imóveis com um cargo — isso vive na tua conta, não só neste aparelho.
+  return `<div class="empty"><b>Precisas de uma conta</b>Os colaboradores são pessoas que te ajudam a gerir os imóveis na app, com um cargo que escolhes. Para os convidares, entra na tua conta ou cria uma.
     <div class="toolbar u-jc-center u-mt-16px">
     <button class="btn primary" data-toca="ecra" data-click="goSet('cloud')">Criar conta ou entrar</button></div></div>`;
 }
