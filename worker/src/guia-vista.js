@@ -1071,8 +1071,7 @@ export const GUIA_IRS = {
   descricao: DESCRICAO,
   nomeCurto: NOME_CURTO,
   chapeu: 'Guia · IRS do senhorio',
-  sub: 'Neste guia podes encontrar se tens de declarar as rendas no IRS, como o fazer e algumas despesas que podes ' +
-    'descontar.',
+  sub: 'Se tens de declarar as rendas no IRS, como o fazes e que despesas podes deduzir.',
   paraQuem: 'Para ti, se és residente em Portugal e recebes rendas de imóveis em Portugal, que declaras como rendimentos ' +
     'prediais, da categoria F, sem teres escolhido as regras da categoria B. As de um imóvel fora de Portugal vão ao ' +
     'Anexo J.',

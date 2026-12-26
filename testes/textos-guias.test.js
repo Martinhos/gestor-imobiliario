@@ -261,3 +261,12 @@ describe('KAN-559: o IMI do T2 Paranhos na montra, nas três prestações que a 
     assert.equal(t2.imposto, 931.07);
   });
 });
+
+describe('KAN-274: o subtítulo do guia do IRS é a frase direta', () => {
+  test('por baixo do título, e em mais nenhum sítio fica a de antes', async () => {
+    const h = await pagina('declarar-rendas');
+    assert.match(h, /<p class="sub">Se tens de declarar as rendas no IRS, como o fazes e que despesas podes deduzir\.<\/p>/);
+    assert.doesNotMatch(h, /podes encontrar se/);
+    assert.doesNotMatch(await paginaLanding({ raiz: true }).text(), /podes encontrar se/);
+  });
+});
