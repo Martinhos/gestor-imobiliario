@@ -245,3 +245,32 @@ describe('KAN-395: a pergunta dos vários movimentos descreve a seleção que ex
     assert.match(app.selCaixaTudoHtml(), /aria-label="Selecionar todos os movimentos à vista"/, 'e há uma caixa de tudo');
   });
 });
+
+describe('KAN-383: o campo do código também está na ficha do imóvel, por cima do dos Proprietários', () => {
+  test('com os dois campos no ecrã, cada «Ligar» lê o seu e o erro aparece no seu', async () => {
+    entrar();
+    const doCartao = app.campoDeLigarHtml(), daCasa = app.campoDeLigarHtml('cw_peer_casa');
+    assert.ok(app.comproprietariosHtml().includes(doCartao), 'nos Proprietários é o mesmo campo');
+    assert.match(doCartao, /<input id="cw_peer" .*data-click="CW\.addConn\(\)">Ligar</);
+    assert.match(daCasa, /<input id="cw_peer_casa" .*data-click="CW\.addConn\('cw_peer_casa'\)">Ligar</);
+    assert.equal(ler(daCasa), ler(doCartao));
+    const falhas = [], enviados = [];
+    let recusa = null;
+    app.falhaCampo = (id, msg) => { falhas.push(id + ': ' + msg); };
+    app.api = (m, p, b) => { enviados.push(b.peerId); return recusa ? Promise.reject(new Error(recusa)) : Promise.resolve({}); };
+    app.document.getElementById('cw_peer').value = 'aaaa1111';
+    app.document.getElementById('cw_peer_casa').value = '';
+    app.CW.addConn('cw_peer_casa');
+    assert.deepEqual([falhas, enviados], [['cw_peer_casa: Escreve o código que a outra pessoa te deu.'], []]);
+    app.document.getElementById('cw_peer_casa').value = 'bbbb2222';
+    app.CW.addConn('cw_peer_casa');
+    app.CW.addConn();
+    assert.deepEqual(enviados, ['BBBB2222', 'AAAA1111']);
+    recusa = 'Não existe.';
+    app.CW.addConn('cw_peer_casa');
+    await espera();
+    app.CW.addConn();
+    await espera();
+    assert.deepEqual(falhas.slice(1), ['cw_peer_casa: Não existe.', 'cw_peer: Não existe.']);
+  });
+});
