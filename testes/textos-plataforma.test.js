@@ -345,3 +345,12 @@ describe('KAN-331: no dedo, os chips e as abas das áreas têm 44px', () => {
     assert.deepEqual(percurso(38, false), []);
   });
 });
+
+describe('KAN-314: o botão do cabeçalho dos Planeados diz o que cria', () => {
+  test('é o nome que o + dá ao mesmo registo, com «Novo» à frente, como nos outros separadores', () => {
+    assert.equal(app.acaoDoSeparador('recurring'), 'planeado');
+    assert.equal(app.ROTULO_ACAO.planeado, 'Novo movimento recorrente');
+    for (const r of Object.values(app.ROTULO_ACAO)) assert.match(r, /^(Novo|Nova|Marcar) \S+/, 'um botão não fica com um adjetivo sozinho');
+    assert.ok(!Object.values(app.ROTULO_ACAO).includes('Novo recorrente'));
+  });
+});
