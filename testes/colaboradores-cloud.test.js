@@ -281,7 +281,7 @@ describe('as ações da nuvem falam com a API do contrato', () => {
     assert.match(j.corpo, /role="radiogroup" aria-labelledby="cw_inv_cl"><p class="flabel" id="cw_inv_cl">Cargo <span class="req">\*<\/span>/);
     assert.match(j.corpo, /<input type="hidden" id="cw_inv_cargo" value="R2">/);
     assert.match(j.corpo, /role="radio" aria-checked="true" class="colab-cargo-op on" data-id="R2" data-toca="rascunho" data-click="CW\.conviteCargo\(this\)">[\s\S]*?Gestor de visitas[\s\S]*?Adiciona visitas/);
-    assert.match(j.corpo, /data-click="CW\.cargoModal\(\)">[\s\S]*? Criar outro cargo/);
+    assert.match(j.corpo, /data-click="CW\.cargoModal\(\)">[\s\S]*? Adicionar outro cargo/);
     assert.ok(j.corpo.includes('id="cw_inv_h_H1"') && !j.corpo.includes('cw_inv_h_H2'), 'só os imóveis meus');
     // os imóveis numa lista em cartão, linha a linha (o canvas, M-Convidar), e não caixas soltas
     assert.match(j.corpo, /<div class="colab-casas"><label class="check colab-casa"><input type="checkbox" id="cw_inv_h_H1"><span class="colab-txt"><b>Minha<\/b>/);

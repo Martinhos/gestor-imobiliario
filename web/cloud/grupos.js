@@ -600,7 +600,7 @@ CW.grupoNovo = function () {
     api('PUT', '/api/shared-groups/' + encodeURIComponent(id), { name: nome })
       .then(function () {
         grupoLocalPartilhado(id, nome, []);
-        toast('Grupo criado — adiciona-lhe imóveis e cria a ligação.');
+        toast('Grupo adicionado — junta-lhe imóveis e cria a ligação.');
         return pullNow(true);
       })
       .then(function () { render(); CW.grupoModal(id); })

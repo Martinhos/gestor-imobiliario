@@ -351,7 +351,7 @@ const ECRAS = [
     rotulo: 'O ecrã dos Imóveis num telemóvel: quatro imóveis no Porto, com o estado, a renda, a rentabilidade bruta e a dívida de cada um; o T3 Bonfim tem uma renda em atraso e o T1 Cedofeita está vago.',
     ecra: ecraImoveis },
   { id: 'contratos', chapeu: 'Contratos', tom: 't2', titulo: 'Contratos de arrendamento que trabalham por ti',
-    texto: 'Inquilinos, quartos, prazos e quanto falta para cada contrato acabar. Ao criares o contrato, a renda de todos os meses fica planeada, e acompanha as renovações.',
+    texto: 'Inquilinos, quartos, prazos e quanto falta para cada contrato acabar. Ao adicionares o contrato, a renda de todos os meses fica planeada, e acompanha as renovações.',
     pontos: ['Um contrato por quarto, ou um para o imóvel inteiro.', 'Um aviso antes de o contrato acabar.', 'A caução, os inquilinos e o contrato em PDF já preenchido.'],
     rotulo: 'O ecrã dos Contratos num telemóvel: os contratos agrupados por imóvel com a renda do mês, um contrato que termina daqui a poucas semanas e uma renda em atraso pronta a confirmar.',
     ecra: ecraContratos },

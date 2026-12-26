@@ -223,7 +223,7 @@ var TUTORIAIS = {
       },
       {
         titulo: 'Para render ou para viver?',
-        texto: 'Ao criar o imóvel, escolhe <b>Arrendamento</b> se é para render, ou <b>Uso próprio</b> se vives lá. ' +
+        texto: 'Ao adicionar o imóvel, escolhe <b>Arrendamento</b> se é para render, ou <b>Uso próprio</b> se vives lá. ' +
           'Só os de arrendamento pedem contratos e entram nas contas da rentabilidade.',
       },
       {
@@ -250,7 +250,7 @@ var TUTORIAIS = {
       },
       {
         titulo: 'Casa inteira ou por quartos',
-        texto: 'Se arrendas por quartos, cria um contrato por quarto. A app percebe quando a casa ' +
+        texto: 'Se arrendas por quartos, adiciona um contrato por quarto. A app percebe quando a casa ' +
           'está só parcialmente ocupada.',
       },
       {

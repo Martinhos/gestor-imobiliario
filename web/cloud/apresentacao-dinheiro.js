@@ -850,7 +850,7 @@ function aprDCreditosCapitalTexto() {
    Devolve: o HTML (de confiança). */
 function aprDCreditosNovaTexto() {
   if (!aprCComCasas('house.edit')) {
-    return 'Uma hipoteca fica na ficha de um imóvel: cria primeiro o imóvel, em <b>Casas → Imóveis</b>, e ' +
+    return 'Uma hipoteca fica na ficha de um imóvel: adiciona primeiro o imóvel, em <b>Casas → Imóveis</b>, e ' +
       (aprCLargo() ? 'o <b>Nova hipoteca</b> passa a estar no cabeçalho.' : 'a <b>Hipoteca</b> passa a estar no <b>+</b>.');
   }
   return (aprCLargo() ? '<b>Nova hipoteca</b>, no cabeçalho, pergunta primeiro o imóvel'

@@ -1408,7 +1408,7 @@ function modalLigar(token, prev) {
         return '<label class="check"><input type="checkbox" id="cw_lig_h_' + p.id + '"><span class="u-minw-0"><b>' + esc(p.name || 'Sem nome') + '</b>' +
           (p.address ? ' <span class="small">' + esc(p.address) + '</span>' : '') + '</span></label>';
       }).join('') + '</div></div>'
-    : '<div class="hint">Ainda não tens imóveis para partilhar — cria um primeiro e volta a abrir a ligação.</div>';
+    : '<div class="hint">Ainda não tens imóveis para partilhar — adiciona um primeiro e volta a abrir a ligação.</div>';
   openModal('Pedido de partilha',
     '<div class="cv"><p class="disp cv-tit">' + dono + ' pede que partilhes imóveis com ele.</p>' +
     '<p class="small">' + dono + ' passa a ver e a gerir os imóveis que escolheres: contratos, movimentos e pessoas. Cada pedido fica à espera que ele aceite.</p>' +
