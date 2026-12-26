@@ -279,11 +279,12 @@ async function generateContractPdf(cid){
   toast('Contrato gerado.');
 }
 /* O nome do ficheiro do contrato: «contrato-<imóvel>-<hoje>.pdf», só com
-   letras sem acento, algarismos e hífenes.
+   letras sem acento, algarismos e hífenes («T1 Graça» fica «t1-graca»: o
+   acento sai e a letra fica).
    Recebe: p — o imóvel do contrato.
    Devolve: o nome (texto). */
 function ctPdfNome(p){
-  return ('contrato-'+((p&&p.name)||'imovel')+'-'+today()).replace(/[^\w\-]+/g,'-').toLowerCase()+'.pdf';
+  return ('contrato-'+((p&&p.name)||'imovel')+'-'+today()).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').toLowerCase()+'.pdf';
 }
 /* O prazo de um contrato em palavras curtas, para a folha do PDF: «2 anos»,
    «6 meses». O PDF escreve-o por extenso (prazoTexto).
