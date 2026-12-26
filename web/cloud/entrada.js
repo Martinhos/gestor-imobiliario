@@ -486,11 +486,17 @@ CW.submitAuth = function () {
    é sempre a mesma, exista a conta ou não. Sem email escrito, o campo diz que
    é para lá que vai a ligação (era um prompt() do sistema). O que o servidor
    responde fica escrito no próprio ecrã (#cwa_info): um aviso em baixo
-   ficava por trás do ecrã de entrada, que está por cima de tudo.
+   ficava por trás do ecrã de entrada, que está por cima de tudo. O erro da
+   tentativa de entrar antes desta sai logo: por cima da confirmação, parecia
+   que o pedido tinha falhado.
    Recebe: e (opcional) — o evento do clique, para travar a navegação da ligação.
    Devolve: nada — pede a ligação de reposição e diz o resultado no ecrã. */
 CW.esqueci = function (e) {
   if (e) e.preventDefault();
+  ['cwa_err', 'cwa_info'].forEach(function (id) {
+    var x = document.getElementById(id);
+    if (x) x.textContent = '';
+  });
   var em = String(val('cwa_email') || '').trim();
   if (!em) return falhaCampo('cwa_email', 'Escreve o email da tua conta: é para lá que vai a ligação.');
   var diz = function (t) {
@@ -499,7 +505,7 @@ CW.esqueci = function (e) {
   };
   api('POST', '/api/auth/repor', { email: em })
     .then(function (r) { diz(r.msg || 'Se esse email tiver conta, enviámos uma ligação.'); })
-    .catch(function () { diz('Não deu para pedir agora — tenta daqui a pouco.'); });
+    .catch(function () { diz('Não foi possível pedir a ligação. Tenta daqui a pouco.'); });
 };
 
 /* No ambiente de dev, numa conta de teste, a marca do topo dá lugar a um
