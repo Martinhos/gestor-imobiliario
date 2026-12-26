@@ -564,7 +564,7 @@ describe('D52, D32 e D71 — o subarrendamento, o IMI do prédio e a afetação'
     const { abertas } = local();
     abrirForm('v1');
     assert.match(abertas[0].b, /IMI do prédio \(€\/ano\)<input id="p_imi"/);
-    assert.match(abertas[0].b, /O IMI é o do prédio todo: havendo mais donos, a soma do que cada um paga\./);
+    assert.match(abertas[0].b, /O IMI é o do prédio todo \(havendo mais donos, a soma do que cada um paga\)/);
   });
 
   test('a afetação da caderneta escolhe-se no formulário, grava-se e lê-se na ficha', () => {

@@ -291,7 +291,7 @@ describe('a frase do formulário e a ficha', () => {
     casa('A', { imi: 300 });
     app.pForm = app.normProp({ id: 'novo', name: 'Novo', imi: 300 });
     const html = app.propBody();
-    assert.match(html, /A AT manda a cada dono uma só nota de cobrança do IMI, com todos os prédios dele, e as prestações contam-se pelo total dela; a app soma os imóveis que estão nela\./);
+    assert.match(html, /as prestações são as do total da nota de cobrança que a AT manda a cada dono, com todos os prédios dele: até 100 €/);
     assert.match(html, /id="imv_imi_frase"[^>]*>IMI 300,00\u202F€\/ano em 3 prestações[^<]*soma 600,00\u202F€/);
     const el = app.document.getElementById('imv_imi_frase');
     app.imvImiMudou('500');
