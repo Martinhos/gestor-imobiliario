@@ -350,6 +350,9 @@ function passoPorConfirmar() {
    feito, botao, mais, toca, act, fase}). */
 function passos() {
   var eu = euSou();
+  // sem nome na conta, a ficha mostra o email no lugar dele (nucleo.js): não é um nome escrito (KAN-386)
+  var nome = eu ? String(eu.name || '').trim() : '';
+  var temNome = !!nome && !(CW.user && !CW.user.name && nome === CW.user.email);
   // só colaboradora (souSoColaborador, web/app/acessos.js): os passos de dono não lhe dizem respeito
   var colab = souSoColaborador();
   // uma visita é minha se o servidor a marcou como minha, ou se ainda não subiu (acessos.js:podeEditar)
@@ -367,7 +370,7 @@ function passos() {
       titulo: 'Preenche o teu perfil',
       porque: 'Os teus dados entram nos contratos que a app gera.',
       feitoTxt: eu && eu.nif ? 'Nome e NIF preenchidos.' : 'Nome preenchido. O NIF entra nos contratos e no IRS: preenche-o quando quiseres.',
-      feito: !!(eu && String(eu.name || '').trim()),
+      feito: temNome,
       salta: colab || !CW.user,
       botao: 'Preencher o perfil',
       toca: 'camada',

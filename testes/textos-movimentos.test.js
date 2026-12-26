@@ -279,6 +279,18 @@ describe('KAN-386: o perfil fica feito com o nome, e o NIF está à vista', () =
     assert.match(lido(h), /Nome preenchido\. O NIF entra nos contratos e no IRS: preenche-o quando quiseres\./);
   });
 
+  test('sem nome na conta, o email no lugar dele não conta como nome', () => {
+    monta(app);
+    app.db.owners.push(app.normPerson({ id: 'EU', name: 'eu@exemplo.pt' }));
+    app.CW.user = { id: 'EU', name: '', email: 'eu@exemplo.pt', token: 't' };
+    app.CW._esperaFim = 1;
+    const h = app.jornadaInicial();
+    assert.match(h, /<li class="jornada-passo atual" aria-current="step">[\s\S]*?Preenche o teu perfil/);
+    assert.doesNotMatch(lido(h), /Nome preenchido/);
+    app.db.owners[app.db.owners.length - 1].name = 'Eu';
+    assert.match(lido(app.jornadaInicial()), /Nome preenchido/, 'com o nome escrito no perfil, fica feito');
+  });
+
   test('sem perfil nenhum, continua por fazer', () => {
     monta(app);
     assert.match(jornada(), /<li class="jornada-passo atual" aria-current="step">[\s\S]*?Preenche o teu perfil/);
