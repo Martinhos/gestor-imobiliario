@@ -1822,7 +1822,7 @@ var AVISOS = [
         itens: [
           'Quem cria conta com email e palavra-passe recebe um email para o confirmar. Até lá a app funciona, com uma faixa a lembrar; passados 7 dias sem confirmar, só se entra depois de clicar na ligação do email.',
           'No ecrã de confirmação há «Pedir ajuda», para falares com a equipa se o email não chegar.',
-          'As contas que já existiam e as que entram pela Google contam como confirmadas. Entrar pela Google numa conta por confirmar confirma-a e remove a palavra-passe que lá estivesse.',
+          'As contas que já existiam e as que entram com o Google contam como confirmadas. Entrar com o Google numa conta por confirmar confirma-a e remove a palavra-passe que lá estivesse.',
         ],
       },
       {
@@ -2798,7 +2798,7 @@ var AVISOS = [
         titulo: 'Recuperar a palavra-passe, e respostas por email',
         afeta: ['conta', 'suporte'],
         itens: [
-          '«Esqueci-me da palavra-passe» no ecrã de entrada: chega-te uma ligação por email, válida 1 hora, para definires uma nova — também serve a quem entra pela Google e quer ter palavra-passe.',
+          '«Esqueci-me da palavra-passe» no ecrã de entrada: chega-te uma ligação por email, válida 1 hora, para definires uma nova — também serve a quem entra com o Google e quer ter palavra-passe.',
           'Quando respondemos a um pedido de ajuda, recebes um email — deixa de ser preciso ir à app ver se já há resposta.',
         ],
       },
