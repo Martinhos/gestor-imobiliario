@@ -218,7 +218,7 @@ export const GUIA = {
       { nota: 'Os 10 % podem acabar em 2027', texto: 'A 20 de novembro de 2026, a Assembleia da República aprovou, no ' +
         'Orçamento do Estado para 2027, uma norma que revoga a taxa de 10 % das rendas moderadas ({votações do Plenário ' +
         'da Assembleia da República de 20 de novembro de 2026|vot20}). A 24 de novembro, o Orçamento passou na votação ' +
-        'final global ({resultado da votação final global na Assembleia da República|vot24}). Ainda não é lei: a 19 de ' +
+        'final global, a do texto inteiro ({resultado da votação final global na Assembleia da República|vot24}). Ainda não é lei: a 19 de ' +
         'dezembro de 2026, o ' +
         'Orçamento não estava publicado no Diário da República. Até lá vale a lei em vigor, que dá os 10 % às rendas de ' +
         '2026 a 2029, e o texto aprovado não diz que a mudança conta para trás. Lê a parte «O Orçamento do Estado para ' +
@@ -473,8 +473,8 @@ export const GUIA = {
 
     { id: 'orcamento-2027', titulo: 'O Orçamento do Estado para 2027', blocos: [
       { p: 'O Governo entregou a proposta do Orçamento do Estado para 2027 sem mexer nas taxas das rendas ({Proposta de ' +
-        'Lei n.º 110/XVII/2.ª|ppl110}). A mudança veio de uma proposta de alteração do PS, aprovada na votação na ' +
-        'especialidade.' },
+        'Lei n.º 110/XVII/2.ª|ppl110}). A mudança veio de uma proposta de alteração do PS, aprovada na votação ' +
+        'artigo a artigo, a votação na especialidade.' },
       { grupo: 'O que foi aprovado', blocos: [
         { info: [
           'Quem propôs: o Grupo Parlamentar do Partido Socialista, a 6 de novembro de 2026, no {artigo 63.º-A da ' +
@@ -502,13 +502,13 @@ export const GUIA = {
       // KAN-360 (2026-12-19): o estado com a data em que se viu, e o calendário no passado; o DR lido nesse dia
       { grupo: 'O estado da lei a 19 de dezembro de 2026', blocos: [
         { info: [
-          'Aprovado: o número que revoga os 10 %, na votação na especialidade, a 20 de novembro de 2026.',
-          'A 24 de novembro de 2026, o Orçamento foi aprovado na votação final global, com os votos a favor do PSD e do ' +
+          'Aprovado: o número que revoga os 10 %, na votação artigo a artigo, a 20 de novembro de 2026.',
+          'A 24 de novembro de 2026, o Orçamento foi aprovado na votação final global, a do texto inteiro, com os votos a favor do PSD e do ' +
             'CDS-PP, contra do Chega, da IL, do Livre, do PCP, do BE e do PAN, e a abstenção do PS e do JPP ({resultado da ' +
             'votação final global de 24 de novembro de 2026 na Assembleia da República|vot24}).',
-          'O calendário da Assembleia da República marcava a redação final até 9 de dezembro ({calendário do Orçamento ' +
-            'do Estado para 2027 da Assembleia da República|caloe}), antes da promulgação pelo Presidente da República ' +
-            'e da publicação.',
+          'O calendário da Assembleia da República marcava a redação final, o acerto do texto aprovado, até 9 de dezembro ({calendário do Orçamento ' +
+            'do Estado para 2027 da Assembleia da República|caloe}), antes da promulgação, a assinatura do Presidente ' +
+            'da República, e da publicação.',
           'Uma lei só produz efeitos depois de publicada no Diário da República ({Lei n.º 74/98, artigo 1.º|lei74a1}). ' +
             'A 19 de dezembro de 2026, a lei do Orçamento do Estado para 2027 não estava publicada.',
           'Até ser, vale a lei em vigor: os 10 % para as rendas de 2026 a 2029.',

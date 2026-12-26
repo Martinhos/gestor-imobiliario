@@ -316,9 +316,11 @@ export const GUIA = {
       ] },
       { nota: 'Os três meses podem passar a dois', texto: 'Está no Parlamento uma proposta de lei que autoriza o Governo a ' +
         'mudar o regime do arrendamento. Uma das mudanças é baixar os três meses de mora para dois, e os atrasos ' +
-        'repetidos para mais de três em 12 meses ou mais de quatro em 18 ({Proposta de Lei n.º 103/XVII|ppl103}). Foi ' +
-        'aprovada na generalidade a 30 de setembro de 2026 e está na especialidade: a 3 de dezembro de 2026 não é lei, e ' +
-        'valem os três meses. Se a lei mudar, este guia muda.' },
+        'repetidos para mais de três em 12 meses ou mais de quatro em 18 ({Proposta de Lei n.º 103/XVII|ppl103}). A 3 ' +
+        'de dezembro de 2026 não é lei, e valem os três meses: a 30 de setembro, o Parlamento aprovou a ideia geral (a ' +
+        'votação na generalidade) e está a discutir o texto artigo a artigo (a especialidade). Depois faltam a votação ' +
+        'final, a assinatura do Presidente da República, a publicação e a lei que o Governo fizer com essa autorização. ' +
+        'Se a lei mudar, este guia muda.' },
       { fonte: 'cc1083', texto: 'Fonte principal: artigos 1083.º e 1084.º do Código Civil, Diário da República.' },
     ] },
 
@@ -421,7 +423,7 @@ export const GUIA = {
           'dizer ao inquilino a que serviços sociais se pode dirigir.' },
         { p: 'Os três meses de mora e os oito dias não mudaram: os {artigos 1041.º|cc1041} e {1083.º do Código ' +
           'Civil|cc1083} não mudam desde 2019. A {Proposta de Lei n.º 103/XVII|ppl103} quer baixar os três meses para ' +
-          'dois, mas a 3 de dezembro de 2026 ainda está no Parlamento, na especialidade.' },
+          'dois, mas a 3 de dezembro de 2026 não é lei: o Parlamento ainda a está a discutir artigo a artigo.' },
       ] },
       { id: 'acao-em-tribunal', titulo: 'A ação de despejo em tribunal', blocos: [
         { p: 'A ação de despejo é o processo comum, para os casos em que a lei manda ir a tribunal ({artigo 14.º, n.º 1, ' +

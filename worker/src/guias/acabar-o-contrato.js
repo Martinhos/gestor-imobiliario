@@ -259,8 +259,10 @@ export const GUIA = {
           'Governo a mudar o regime do arrendamento. Entre outras mudanças, quer acabar com a regra dos três anos, fazer ' +
           'a renovação por um período igual ao do contrato e, quando a primeira carta enviada a tempo não produz efeitos ' +
           'por um motivo que não é teu, fazer a segunda valer desde o dia em que enviaste a primeira ({Proposta de Lei ' +
-          'n.º 103/XVII|ppl103}). Foi aprovada na generalidade a 30 de setembro de 2026 e está na especialidade: a 7 de ' +
-          'dezembro de 2026 não é lei, e valem as regras deste guia. Se a lei mudar, este guia muda.' },
+          'n.º 103/XVII|ppl103}). A 7 de dezembro de 2026 não é lei, e valem as regras deste guia: a 30 de setembro, ' +
+          'o Parlamento aprovou a ideia geral (a votação na generalidade) e está a discutir o texto artigo a artigo (a ' +
+          'especialidade). Depois faltam a votação final, a assinatura do Presidente da República, a publicação e a lei que ' +
+          'o Governo fizer com essa autorização. Se a lei mudar, este guia muda.' },
         { fonte: 'cc1097', texto: 'Fonte principal: artigo 1097.º do Código Civil, Diário da República.' },
       ] },
     ] },

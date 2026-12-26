@@ -116,3 +116,20 @@ describe('KAN-334: o simulador do IRS das rendas não diz um mês pelo número',
     }
   });
 });
+
+describe('KAN-282: o estado de uma proposta de lei diz-se pela consequência, e a fase explica-se', () => {
+  for (const [slug, dia] of [['acabar-o-contrato', '7'], ['renda-em-atraso', '3']]) {
+    test(slug, async () => {
+      const t = await lida(slug);
+      assert.match(t, new RegExp('A ' + dia + ' de dezembro de 2026 não é lei, e valem [^:]+: a 30 de setembro, o Parlamento aprovou a ideia geral \\(a votação na generalidade\\) e está a discutir o texto artigo a artigo \\(a especialidade\\)\\. Depois faltam a votação final'));
+      assert.doesNotMatch(t, /aprovada na generalidade|Parlamento, na especialidade/);
+    });
+  }
+
+  test('o guia da renda moderada explica cada votação, e continua a dizer que ainda não é lei', async () => {
+    const t = await lida('renda-moderada-e-rsaa');
+    assert.match(t, /na votação final global, a do texto inteiro \([^)]*\)\. Ainda não é lei/);
+    assert.match(t, /votação artigo a artigo, a votação na especialidade\./);
+    assert.match(t, /a redação final, o acerto do texto aprovado, até 9 de dezembro/);
+  });
+});
