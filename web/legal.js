@@ -38,7 +38,7 @@
   /* A última vez que o texto da Política mudou sem pedir de novo a aceitação
      (a VERSION fica: o que se trata, a finalidade, o fundamento, a conservação,
      os destinatários e as transferências, o responsável e o modo de exercer os
-     direitos são os mesmos, como diz o ponto 15).
+     direitos são os mesmos, como diz o ponto 14).
      Quem a relê tem de ver que mudou (o verificador legal do KAN-528, WP260
      pontos 29 a 31). Sobe com cada mudança do texto que não mexe na VERSION, e
      o testes/legal-privacidade-datas.test.js não deixa o texto mudar sem uma
@@ -48,7 +48,7 @@
   // o que mudou nessa data, numa frase, logo a seguir à data
   var O_QUE_MUDOU = 'Dizemos durante quanto tempo ficam os registos de segurança e as cópias de segurança, que os pedidos ' +
     'de ajuda saem com a conta, o que leva a cópia dos teus dados e que a página só fala com a Google quando tocas em ' +
-    '«Continuar com o Google» (pontos 4, 5, 7, 8, 11 e 15).';
+    '«Continuar com o Google» (pontos 4, 5, 7, 8, 11 e 14).';
 
   /* O que mudou nesta VERSION, numa lista curta: o ecrã que pede a aceitação
      da versão nova mostra-a (cloud/ajuda.js:showTermsGate), para a pessoa
@@ -509,7 +509,7 @@
     p('O serviço destina-se a maiores de 18 anos. Não recolhemos conscientemente dados de menores; se ' +
       'soubermos que o fizemos, apagamo-los.') +
 
-    h('15. Alterações') +
+    h('14. Alterações') +
     p('No início desta política está a data em que entrou em vigor («Em vigor desde») e, se o texto mudou depois ' +
       'sem pedir nova aceitação, também a «Última alteração». «Em vigor desde» muda quando a política muda de forma ' +
       'significativa (o que tratamos, para quê, com que fundamento, durante quanto tempo, a quem os comunicamos ou ' +
