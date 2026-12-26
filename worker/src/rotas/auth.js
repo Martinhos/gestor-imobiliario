@@ -327,7 +327,7 @@ export async function rotasAuth(c) {
     if (!cabe && !(await aparelhoConhecido(env, request, user ? user.id : ''))) {
       return err(429, FRASE_CONTA_TRAVADA);
     }
-    if (user && !user.pass_hash) return err(401, 'Esta conta entra com Google — usa esse botão.');
+    if (user && !user.pass_hash) return err(401, 'Esta conta entra com o Google. Toca em «Continuar com o Google».');
     if (!user) {
       // gasta o mesmo tempo de uma palavra-passe errada numa conta real: sem
       // isto, a diferença de resposta dizia a um atacante que emails existem

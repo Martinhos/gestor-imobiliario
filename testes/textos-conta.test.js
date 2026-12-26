@@ -256,3 +256,27 @@ describe('KAN-288: aceitar os termos novos diz o que se fez', () => {
     assert.equal(app.document.getElementById('cwt_err').textContent, 'Sem ligação ao servidor.');
   });
 });
+
+describe('KAN-284: na entrada diz-se «o Google», como no botão', () => {
+  test('uma conta sem palavra-passe manda para o botão pelo nome dele', async () => {
+    const env = ambiente();
+    const A = await conta(env, 'Ana');
+    await env.DB.prepare("UPDATE users SET pass_hash = '', pass_salt = '', google_sub = 'g' WHERE id = ?").bind(A.id).run();
+    const r = await entrada(env, '/api/auth/login', { email: A.email, password: PASS });
+    assert.deepEqual(r, { status: 401, error: 'Esta conta entra com o Google. Toca em «Continuar com o Google».' });
+  });
+
+  test('no browser, abrir o Google e a falha a abri-lo', async () => {
+    app.CW.user = null;
+    app.authCfg = { google: 'cid', ambiente: 'dev' };
+    app.document.head.children.length = 0;
+    app.loadSocial();
+    await andar();
+    assert.match(app.document.getElementById('cwa_gbtn').innerHTML, /Continuar com o Google/);
+    app.CW.entrarComGoogleNoBrowser();
+    const msg = () => app.document.getElementById('cwa_gapp_msg').textContent;
+    assert.equal(msg(), 'A abrir o Google…');
+    app.document.head.children[0].onerror();
+    assert.equal(msg(), 'Não foi possível abrir o Google. Confirma que tens internet e tenta de novo.');
+  });
+});
