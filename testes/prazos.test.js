@@ -335,12 +335,12 @@ describe('o cartão «Prazos legais e fiscais»', () => {
     assert.match(h, new RegExp('data-toca="camada" data-click="notifModal\\(\'prazos\'\\)">Ver os ' + lista.length + '<'));
     assert.equal((h.match(/<div class="vg-item">/g) || []).length, 4, 'quatro linhas');
     assert.equal((h.match(/data-click="pzSilencia\('/g) || []).length, 4, 'cada uma com o seu ✕');
-    assert.match(h, /aria-label="Silenciar: Cartão de cidadão"/, 'o ✕ diz o que silencia');
+    assert.match(h, /aria-label="Silenciar: Cartão de Cidadão"/, 'o ✕ diz o que silencia');
     assert.ok(h.indexOf('Passou há 3 dias') > -1 && h.indexOf('Passou há 3 dias') < h.indexOf('Faltam 5 dias'), 'pela ordem da urgência');
     assert.doesNotMatch(h, /Faltam 50 dias|Faltam 80 dias/, 'os menos urgentes ficam para o «Ver os N»');
     assert.match(h, /<span class="badge red">Passou há 3 dias<\/span>/);
     assert.match(h, /<span class="badge amber">Faltam 20 dias<\/span>/);
-    assert.match(h, /<b>Cartão de cidadão<\/b><span class="small">Rui · /, 'o quê, e de quem com a data');
+    assert.match(h, /<b>Cartão de Cidadão<\/b><span class="small">Rui · /, 'o quê, e de quem com a data');
     assert.match(h, /<button type="button" class="vg-item-abrir" data-toca="camada" data-click="personView\('owner','O1'\)">/, 'a linha abre a ficha da pessoa');
     assert.doesNotMatch(h, /\sstyle=|\son[a-z]+=/);
   });

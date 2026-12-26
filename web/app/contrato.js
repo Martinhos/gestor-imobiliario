@@ -2191,7 +2191,7 @@ function ctCategoriaBCampo(ligado){
   return ctInterruptor('c_fcatb',ligado,'Tens atividade aberta com estas rendas na categoria B?','','liveNet()','catb');
 }
 /* O documento das rendas da categoria B (N029): o contrato continua com o
-   Modelo 2 (Imposto do Selo, para todos os contratos), mas não há recibo de
+   Modelo 2 (imposto do selo, para todos os contratos), mas não há recibo de
    renda eletrónico — é a fatura da atividade (Portaria 98-A/2015, art. 5.º
    n.º 1; CIRS art. 115.º n.º 1 a)).
    Devolve: o texto (sem HTML). */
@@ -2595,12 +2595,12 @@ function ctPorIndicarCaso(c){
 }
 /* O que «Não vou declarar» quer dizer (D85), para o «?» do segmentado:
    fica fora do resumo e dos prazos (num imóvel fora de Portugal, fora da
-   Declaração), muda-se quando se quiser, e o Modelo 2 é do Imposto do Selo.
+   Declaração), muda-se quando se quiser, e o Modelo 2 é do imposto do selo.
    Recebe: c — o contrato.
    Devolve: o texto (sem HTML). */
 function ctNaoDeclaradoDica(c){
   const fora=!!c&&pzForaDePortugal(c.propertyId);
-  return ctNaoDeclaradoCaso(c)+' Podes mudar isto quando quiseres.'+(!fora&&!ctAntesDoModelo2(c)?' A comunicação do contrato às Finanças (o Modelo 2) é do Imposto do Selo: esta escolha só diz respeito ao IRS.':'');
+  return ctNaoDeclaradoCaso(c)+' Podes mudar isto quando quiseres.'+(!fora&&!ctAntesDoModelo2(c)?' A comunicação do contrato às Finanças (o Modelo 2) é do imposto do selo: esta escolha só diz respeito ao IRS.':'');
 }
 /* A frase curta por baixo de «Não vou declarar» (KAN-161): o que fica de
    fora com esta escolha.

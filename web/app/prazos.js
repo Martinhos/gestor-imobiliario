@@ -787,7 +787,7 @@ function prazosDe(hoje){
        O número vai no contrato que se celebra (DL 160/2006, art. 2.º a)); a
        renovação de um contrato é automática no termo (CC art. 1096.º n.º 1) e
        não leva documento: o aviso não fala dela */
-    poe('cc',p.id+':'+p.ccValid,p.ccValid,'Cartão de cidadão — '+(p.name||'pessoa'),
+    poe('cc',p.id+':'+p.ccValid,p.ccValid,'Cartão de Cidadão — '+(p.name||'pessoa'),
       'Caduca a '+dPT(p.ccValid)+'. Um contrato novo leva o número de identificação civil de cada parte (DL 160/2006, art. 2.º a)).',
       servicoLigado(papel==='owner'?'owners':'tenants')?`personView('${papel}','${jsq(p.id)}')`:'',true);
   };

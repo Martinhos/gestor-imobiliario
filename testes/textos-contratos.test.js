@@ -165,3 +165,17 @@ describe('KAN-330: sem visitas, cada pessoa lê o que pode fazer', () => {
     assert.doesNotMatch(h, /<button/);
   });
 });
+
+describe('KAN-313: o mesmo nome escreve-se sempre da mesma maneira', () => {
+  test('«Cartão de Cidadão» no prazo, como na ficha da pessoa', () => {
+    monta();
+    app.db.tenants[0].ccValid = '2026-12-20';
+    const p = Array.from(app.prazosDe(HOJE)).find((x) => x.tipo === 'cc');
+    assert.equal(p.titulo, 'Cartão de Cidadão — Ana Rodrigues');
+  });
+
+  test('«imposto do selo» em minúsculas, como no resto da app', () => {
+    const c = monta({ fisco: { estado: 'naoDeclarado' } });
+    assert.match(app.ctNaoDeclaradoDica(c), /\(o Modelo 2\) é do imposto do selo: esta escolha só diz respeito ao IRS\./);
+  });
+});
