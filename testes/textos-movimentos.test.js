@@ -325,3 +325,17 @@ describe('KAN-406: cada data de um planeado diz o que é', () => {
     assert.equal(app.recIsLate(r), true);
   });
 });
+
+describe('KAN-328: a subcategoria por escolher diz se faz falta', () => {
+  test('no Condomínio é opcional; nos Seguros escolhe-se, e a dica diz porquê', () => {
+    monta(app);
+    app.txModo = { modo: 'tx' };
+    const corpo = (category) => { app.tForm = app.normTx({ kind: 'expense', propertyId: 'P1', category, date: HOJE }); return app.txBody(); };
+    const cond = corpo('Condomínio'), seg = corpo('Seguros');
+    assert.match(cond, /<label>Subcategoria \(opcional\)/);
+    assert.match(lido(cond), /Sem subcategoria/);
+    assert.match(seg, /<label>Subcategoria</);
+    assert.match(lido(seg), /Escolhe a subcategoria[\s\S]*A subcategoria decide a coluna do Anexo F: escolhe-a, ou escolhe a coluna\./);
+    assert.doesNotMatch(cond + seg, /indiferente|— escolhe —/);
+  });
+});
