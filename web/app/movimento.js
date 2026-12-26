@@ -138,7 +138,7 @@ function txGuardar(id){
      «Não é de nenhum contrato» de propósito: uma renda é sempre de um contrato (N083) */
   if(txPedeContrato(tForm)&&!tForm.contractId&&!tForm._semContrato)
     return falhaCampo('t_ct','Escolhe o contrato desta receita, ou «Não é de nenhum contrato».');
-  /* uma renda em atraso é de outro mês, e é o mês que a leva ao ano certo (o quadro 8): sem ele não se grava (D54) */
+  /* uma renda em atraso é de outro mês, e é o mês que a leva às rendas de anos anteriores (o quadro 8): sem ele não se grava (D54) */
   if(txPedeMesDaRenda(tForm)&&!tForm.periodo)return falhaCampo('t_periodo','Indica o mês a que a renda em atraso respeita.');
   const compra=txDataAntesDaCompra(id);
   if(compra)return falhaCampo('t_date','O imóvel foi comprado a '+compra+': uma receita não pode ser de antes.');
@@ -1534,10 +1534,10 @@ function txFiscoSect(){
   const ret=txDicaDaRetencao(t),abre=txRetencaoAberta(t),outra=irsReceitaDe(t).papel==='outra';
   /* o mês sugerido pelo planeado (txSugereMesDaRenda) que não é o da data diz de onde veio */
   const doPlaneado=fixo&&!atraso&&!!t._aP&&t.periodo===t._aP&&t.periodo!==String(t.date||'').slice(0,7);
-  const dicaMes=!fixo?'':atraso?'Numa renda em atraso, o mês a que respeita é o que a leva ao ano certo. '
+  const dicaMes=!fixo?'':atraso?'O mês diz de quando é a renda: se for de um ano anterior, entra nas rendas de anos anteriores. '
     :(doPlaneado?(t._aPAdiantada?'O mês da data já tem a renda deste contrato: esta fica como a de '+mesPt(t.periodo)+'. Corrige-o se for outra. '
-      :'O mês é o da renda mais antiga por confirmar deste contrato: corrige-o se esta renda é de outro. '):'')+'Mês em branco: o da data. ';
-  const dicaData=fixo?'A data é o dia em que a renda entrou: é ela que decide o ano do IRS. ':'';
+      :'O mês é o da renda mais antiga por confirmar deste contrato: corrige-o se esta renda é de outro. '):'')+'Sem mês, conta o mês da data. ';
+  const dicaData=fixo?'A data é o dia em que a renda entrou, e decide em que ano do IRS conta. ':'';
   const dicaRet=abre?'O montante é a renda do recibo menos o retido na fonte. No retido entra só o IRS que '+(outra?'quem te paga':'o inquilino')+' reteve e entregou à AT por ti (vem no recibo).':'';
   return `<div class="${fixo&&abre?'row':''}">
       ${fixo?`<label>Mês a que respeita${atraso?' <span class="req">*</span>':' (opcional)'}<input id="t_periodo" type="month" value="${esc(t.periodo||'')}" placeholder="Ex: 2026-08"></label>`:''}

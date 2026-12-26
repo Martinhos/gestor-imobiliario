@@ -80,13 +80,13 @@ describe('os movimentos, tipo a tipo', () => {
     const html = abertas[0].b;
     conferir('renda', html, { obrigatorios: ['t_label', 't_amount'], deixados: LINHAS });
     assert.match(html, /Mês a que respeita \(opcional\)<input id="t_periodo" type="month"[^>]*placeholder="Ex: \d{4}-\d{2}"/);
-    assert.match(html, /Mês em branco: o da data\./);
+    assert.match(html, /Sem mês, conta o mês da data\./);
     assert.equal(ph(html, 't_label'), EX + 'Renda de agosto');
     // o modelo guarda a retenção, mas não o mês: o campo não está lá, nem a frase dele
     app.txModal({ kind: 'income', propId: 'P1', ctId: 'C1', modo: 'tpl' });
     const tpl = abertas[1].b;
     conferir('modelo de renda', tpl, { obrigatorios: ['t_label'], exemplos: { t_tplName: EX + 'Renda mensal T2' }, deixados: LINHAS });
-    assert.doesNotMatch(tpl, /t_periodo|Mês em branco/);
+    assert.doesNotMatch(tpl, /t_periodo|Sem mês, conta/);
     assert.match(tpl, /Em branco, o modelo fica com o nome da descrição\./);
   });
 

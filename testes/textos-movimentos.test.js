@@ -289,3 +289,22 @@ describe('KAN-386: o perfil fica feito com o nome, e o NIF está à vista', () =
     assert.match(corpo, /id="pe_nif" value="" placeholder="Opcional"/);
   });
 });
+
+describe('KAN-407: a dica da renda diz uma regra só sobre o ano do IRS', () => {
+  const dica = (campos) => {
+    monta(app);
+    contrato(app);
+    app.db.recurring = [];
+    app.txModo = { modo: 'tx' };
+    app.tForm = app.normTx(Object.assign({ kind: 'income', category: 'Rendas', propertyId: 'P1', contractId: 'C1', date: HOJE }, campos));
+    return lido(app.txFiscoSect());
+  };
+  test('na renda em atraso, o mês e a data servem para coisas diferentes', () => {
+    const t = dica({ sub: 'Renda em atraso' });
+    assert.match(t, /O mês diz de quando é a renda: se for de um ano anterior, entra nas rendas de anos anteriores\. A data é o dia em que a renda entrou, e decide em que ano do IRS conta\./);
+    assert.doesNotMatch(t, /ano certo|Sem mês/);
+  });
+  test('nas outras, sem mês conta o da data', () => {
+    assert.match(dica({ sub: 'Renda mensal' }), /Sem mês, conta o mês da data\. A data é o dia em que a renda entrou, e decide em que ano do IRS conta\./);
+  });
+});
