@@ -117,3 +117,26 @@ describe('KAN-317: o «Pede atenção» diz em português corrente o que lá est
     assert.doesNotMatch(a, /muda decisões/);
   });
 });
+
+describe('KAN-305: um ficheiro errado na cópia ou no Splitwise diz qual é o certo', () => {
+  test('repor uma cópia: o que não é uma cópia, e uma a que faltam os dados', () => {
+    const a = avisos();
+    app.bkLoad('Date,Description,Cost');
+    app.bkLoad('{"properties":[]}');
+    assert.deepEqual(a, ['Isto não é uma cópia do Rendorium. Usa o ficheiro .json que guardaste nas Definições, inteiro.',
+      'Faltam os imóveis ou os movimentos nesta cópia. Usa o ficheiro .json que guardaste nas Definições, inteiro.']);
+    assert.equal(app.db.properties.length, 2, 'e nada muda');
+  });
+
+  test('importar do Splitwise: sem texto, e só com a linha dos títulos', () => {
+    const a = avisos(), abertas = janelasFalsas(app);
+    app.swParse('  ');
+    app.swParse('Date,Description,Category,Cost,Currency');
+    assert.deepEqual(a, ['O CSV está vazio. Escolhe o ficheiro que guardaste do Splitwise, ou cola o texto todo.',
+      'Não há despesas para ler. Usa o CSV inteiro do Splitwise, com a linha dos títulos.']);
+    assert.equal(abertas.length, 0);
+    app.swParse('Date,Description,Category,Cost,Currency\n2026-03-01,Luz,Utilities,40.00,EUR');
+    assert.equal(a.length, 2, 'um CSV certo não avisa');
+    assert.equal(abertas.length, 1, 'e abre a janela da importação');
+  });
+});
