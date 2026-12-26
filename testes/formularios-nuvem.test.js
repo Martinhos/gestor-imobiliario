@@ -255,9 +255,9 @@ describe('o resto da base', () => {
     try { app.prjOpcoes(); app.avaOpcoes(); } finally { app.openModal = abrir; }
     const html = app.vReports() + app.vProjections() + janelas;
     const ph = [...html.matchAll(/placeholder="([^"]*)"/g)].map((m) => m[1]);
-    assert.ok(ph.filter((p) => p === 'Opcional').length >= 4, 'o yield, o horizonte, o aumento e a inflação');
+    assert.ok(ph.filter((p) => p === 'Opcional').length >= 4, 'a rentabilidade, o horizonte, o aumento e a inflação');
     for (const p of ph) assert.ok(p === 'Opcional' || p.startsWith(EX) || p === 'Pesquisar…', 'placeholder «' + p + '»');
-    assert.match(html, /em branco: 5 %/);
+    assert.match(html, /em branco, conta 5%/);
     assert.match(html, /Em branco: 1 ano, e 0 % de aumento e de inflação\./);
   });
 });
