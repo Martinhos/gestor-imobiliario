@@ -172,3 +172,32 @@ describe('KAN-397: trocar uma ligação e apagar um convite dizem o que acontece
     assert.equal((await pedir(env, ana, '/api/collab-invites/' + inv.id, 'DELETE')).status, 200);
   });
 });
+
+describe('KAN-401: uma ligação que já não serve diz o que se passou e a quem pedir outra', () => {
+  const FRASE = 'Esta ligação expirou, foi trocada ou foi desativada. Pede uma nova a quem ta enviou.';
+  const abrir = async (env, p) => { const r = await pedir(env, null, p); const j = await r.json(); return [r.status, j.error]; };
+
+  test('a de partilha: a que serve abre, a trocada e a desativada dão a mesma frase, sem dizer qual das duas', async () => {
+    const env = ambiente();
+    const ana = await conta(env, 'Ana');
+    const criar = async () => (await resp(pedir(env, ana, '/api/share-link', 'POST'))).url.split('ligar=')[1];
+    const um = await criar();
+    assert.deepEqual(await abrir(env, '/api/ligar/' + um), [200, undefined]);
+    const dois = await criar();
+    assert.deepEqual(await abrir(env, '/api/ligar/' + um), [404, FRASE], 'trocada');
+    assert.deepEqual(await abrir(env, '/api/ligar/' + dois), [200, undefined]);
+    await pedir(env, ana, '/api/share-link', 'DELETE');
+    assert.deepEqual(await abrir(env, '/api/ligar/' + dois), [404, FRASE], 'desativada');
+    assert.deepEqual(await abrir(env, '/api/ligar/' + 'a'.repeat(64)), [404, FRASE], 'inventada');
+  });
+
+  test('a de um grupo: a que serve abre, a que passou dos 7 dias dá a frase', async () => {
+    const env = ambiente();
+    const ana = await conta(env, 'Ana');
+    await pedir(env, ana, '/api/shared-groups/G1', 'PUT', { name: 'Família' });
+    const t = (await resp(pedir(env, ana, '/api/shared-groups/G1/link', 'POST'))).url.split('grupo=')[1];
+    assert.deepEqual(await abrir(env, '/api/grupo/' + t), [200, undefined]);
+    await env.DB.prepare('UPDATE shared_group_links SET expires_at = ?').bind(Date.now() - 1000).run();
+    assert.deepEqual(await abrir(env, '/api/grupo/' + t), [404, FRASE]);
+  });
+});

@@ -41,7 +41,7 @@ const MAX_NOME_CARGO = 40;
 const MAX_LABEL = 60;
 const TOKEN_RE = /^[a-f0-9]{64}$/;
 const ERRO_CONVITE = 'Essa ligação já foi usada, expirou, ou não existe. Pede outra a quem te convidou.';
-const ERRO_LIGACAO = 'Esta ligação não serve.';
+const ERRO_LIGACAO = 'Esta ligação expirou, foi trocada ou foi desativada. Pede uma nova a quem ta enviou.';
 
 // A identidade com que um utilizador da app assina a auditoria.
 // Recebe: me — o utilizador com sessão.

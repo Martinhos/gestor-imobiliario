@@ -1052,7 +1052,7 @@ describe('a ligação de partilha', () => {
 
     const pre = await resp(pedir(env, null, '/api/ligar/' + token));
     assert.deepEqual(pre, { status: 200, ownerName: 'Dono' }, 'só o nome');
-    assert.equal((await resp(pedir(env, null, '/api/ligar/' + 'b'.repeat(64)))).error, 'Esta ligação não serve.');
+    assert.equal((await resp(pedir(env, null, '/api/ligar/' + 'b'.repeat(64)))).error, 'Esta ligação expirou, foi trocada ou foi desativada. Pede uma nova a quem ta enviou.');
     assert.equal((await pedirPartilha(env, null, token, ['HB1'])).status, 401);
     assert.deepEqual(await pedirPartilha(env, D, token, ['HB1']), { status: 400, error: 'A ligação é tua.' });
     assert.equal((await pedirPartilha(env, B, token, ['NAO'])).status, 403);
