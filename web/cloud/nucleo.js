@@ -1128,14 +1128,16 @@ function despacharJa() {
   pushNow();
 }
 
-// A descrição curta de um registo, para os avisos («Renda de março», «T2 — Ana»).
-// Recebe: kind — o tipo ('tx', 'contract', 'rec', 'visit', 'tenant'); data — o registo.
-// Devolve: um texto curto; o tipo por extenso quando o registo não tem nome.
+// A descrição curta de um registo, para o meio de uma frase («Não foi possível
+// guardar …»): o nome entre aspas («Renda de março»), que serve a qualquer
+// género e número, ou o tipo com o artigo (a visita).
+// Recebe: kind — o tipo ('tx', 'contract', 'rec', 'visit', 'tenant', 'house'); data — o registo.
+// Devolve: um texto curto.
 function descricaoDe(kind, data) {
   var d = data || {};
-  var nomes = { tx: 'O movimento', contract: 'O contrato', rec: 'O planeado', visit: 'A visita', tenant: 'A ficha de inquilino' };
+  var nomes = { tx: 'o movimento', contract: 'o contrato', rec: 'o planeado', visit: 'a visita', tenant: 'a ficha de inquilino', house: 'o imóvel' };
   var t = kind === 'tx' ? (d.label || d.category) : kind === 'visit' ? d.nomes : (d.name || d.label);
-  return t ? String(t).slice(0, 60) : (nomes[kind] || 'O registo');
+  return t ? '«' + String(t).slice(0, 60) + '»' : (nomes[kind] || 'o registo');
 }
 
 /* O servidor recusou um registo por falta de permissão (403 num put de
@@ -1214,9 +1216,9 @@ function recusaPorServico(o, sid) {
     var reg = i > -1 ? lista.splice(i, 1)[0] : null;
     delete snap[o._key];
     delete bases[chaveDaBase(o._key)]; delete basesPorEnviar[o._key];
-    nome = o.scope === 'house' ? (((reg || o.data) || {}).name || 'O imóvel') : descricaoDe(o.kind, reg || o.data);
+    nome = descricaoDe(o.scope === 'house' ? 'house' : o.kind, reg || o.data);
   } else {
-    nome = o.scope === 'house' ? 'O imóvel' : descricaoDe(o.kind, {});
+    nome = descricaoDe(o.scope === 'house' ? 'house' : o.kind, {});
   }
   pushNow._servicoAgora = (pushNow._servicoAgora || []).concat([{ servico: sid, nome: nome, op: o.op }]);
 }
@@ -1463,7 +1465,7 @@ function pushNow() {
       if (fora.length) {
         try { rawSet(KEY, JSON.stringify(db)); render(); } catch (e) {}
         try {
-          toast(fora[0] + ' não foi guardado: sem permissão neste imóvel.' +
+          toast('Não foi possível guardar ' + fora[0] + ': sem permissão neste imóvel.' +
             (fora.length > 1 ? ' E mais ' + (fora.length - 1) + '.' : ''), { ms: 6000 });
         } catch (e) {}
       }
@@ -1488,9 +1490,9 @@ function pushNow() {
         try { rawSet(KEY, JSON.stringify(db)); buildNav(); render(); } catch (e) {}
         ids.filter(function (id, n) { return ids.indexOf(id) === n; }).forEach(function (id) {
           var dele = porServico.filter(function (x) { return x.servico === id; });
-          var verbo = dele[0].op === 'del' ? ' não foi apagado' : ' não foi guardado';
+          var verbo = dele[0].op === 'del' ? 'apagar ' : 'guardar ';
           try {
-            toast(dele[0].nome + verbo + ': o serviço ' + nomeDoServico(id) + ' está desligado nesta conta.' +
+            toast('Não foi possível ' + verbo + dele[0].nome + ': o serviço ' + nomeDoServico(id) + ' está desligado nesta conta.' +
               (dele.length > 1 ? ' E mais ' + (dele.length - 1) + '.' : ''), { ms: 7000 });
           } catch (e) {}
         });

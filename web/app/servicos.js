@@ -263,7 +263,7 @@ function aoMudarDeSeparador(){
    Devolve: o HTML do .empty (string). */
 function servicoDesligadoHtml(tab){
   const id=servicoDoSeparador(tab)||tab,nome=nomeDoServico(id);
-  return `<div class="empty"><b>${esc(nome)} está desligado nesta conta</b>Este serviço não está ativo para ti. ${QUEM_LIGA}
+  return `<div class="empty"><b>O serviço ${esc(nome)} está desligado nesta conta</b>Este serviço não está ativo para ti. ${QUEM_LIGA}
     <div class="toolbar u-jc-center u-mt-16px"><button type="button" class="btn primary" data-toca="ecra" data-click="go(primeiroSeparadorLigado())">Voltar</button></div></div>`;
 }
 /* Os separadores cuja vista falhou e já foram relatados, para o relato sair
@@ -288,7 +288,7 @@ function vistaNaoCarregouHtml(tab){
     if(typeof reportErr==='function')try{reportErr(msg,'servicos.js:vistaNaoCarregouHtml')}catch(e){}
   }
   const t=(typeof TABS!=='undefined'?TABS:[]).find(x=>x.id===tab);
-  return `<div class="empty"><b>${esc(servicoDoSeparador(tab)?nomeDoServico(tab):(t?t.label:tab))} não carregou</b>É um problema da app, e não da tua conta. Recarregar costuma resolver.
+  return `<div class="empty"><b>O separador ${esc(servicoDoSeparador(tab)?nomeDoServico(tab):(t?t.label:tab))} não carregou</b>É um problema da app, e não da tua conta. Recarregar costuma resolver.
     <div class="toolbar u-jc-center u-mt-16px"><button type="button" class="btn primary" data-toca="ecra" data-click="recarregarApp()">Recarregar</button></div></div>`;
 }
 /* Recarrega a página — o botão «Recarregar» do ecrã de uma vista que não
