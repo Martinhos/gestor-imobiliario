@@ -2427,9 +2427,11 @@ button.vg-item-abrir:active{background:var(--press)}
    à direita; as linhas num cartão. */
 .list.ct-lista{display:flex;flex-direction:column;gap:16px}
 .ct-grupo{display:flex;flex-direction:column;gap:8px;min-width:0}
-.ct-grupo-cab{display:flex;align-items:baseline;gap:8px;min-width:0;padding:4px 2px 0}
+/* quando não cabe tudo numa linha (um nome comprido, a letra grande), o tipo e a
+   renda passam para a de baixo: «por quartos · 2/4» lê-se sempre inteiro */
+.ct-grupo-cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0;padding:4px 2px 0}
 .ct-grupo-nome{margin:0;min-width:0;font-family:var(--letra-titulo);font-size:16px;font-weight:650;letter-spacing:-.015em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ct-grupo-desc{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-grupo-desc{flex:0 0 auto;white-space:nowrap}
 .ctrenda{flex:0 0 auto;margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
 .list.ct-linhas{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .ct-linha{position:relative;min-width:0}
