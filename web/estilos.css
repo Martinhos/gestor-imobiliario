@@ -3289,6 +3289,16 @@ body.sel-on #hdrFilt.lst-hdr-sel{display:none}
   .plan-pend-linhas.list{padding:0 14px}
   .plan-pend-dica{padding:10px 14px 14px}
 }
+/* as ações de uma renda por confirmar, no telemóvel (o sino e os Planeados):
+   o Confirmar, o Rever e o Silenciar em colunas iguais, de ponta a ponta, e o
+   «Confirmar e emiti o recibo», que é o comprido, a toda a largura por baixo.
+   Soltos, cada um tinha a largura do seu texto e o Rever caía sozinho na
+   segunda linha, sem alinhar com nada (KAN-408) */
+@media(max-width:520px){
+  .acoes-renda{flex:1 0 100%;margin-left:0}
+  .acoes-renda>.btn{flex:1 1 0;min-width:0;padding-inline:8px}
+  .acoes-renda>.btn.com-recibo{flex:1 0 100%;order:1}
+}
 /* num cartão estreito (a coluna da Visão geral) as ações descem para a linha
    de baixo antes de o nome ficar cortado: o quarto é o que distingue duas rendas */
 @media(min-width:521px){.plan-pend-topo{flex-basis:260px}}

@@ -103,6 +103,7 @@ describe('N062 · «Confirmar e emiti o recibo» no Confirmar da renda (D8, maqu
     assert.equal(r.next, '2026-03-08');
     const linha = app.pendLinha(r);
     assert.match(linha, /data-click="recConfirmarComRecibo\('[^']+'\)">Confirmar e emiti o recibo<\/button>/);
+    assert.match(linha, /class="plan-acoes acoes-renda"[\s\S]*class="btn sm com-recibo"/, 'no telemóvel alinham em colunas (KAN-408)');
     assert.match(linha, /data-click="quickConfirmRec\('[^']+'\)">.*Confirmar<\/button>/, 'o Confirmar continua');
     app.recConfirmarComRecibo(r.id);
     const t = app.db.transactions.at(-1);
@@ -118,6 +119,7 @@ describe('N062 · «Confirmar e emiti o recibo» no Confirmar da renda (D8, maqu
     const r = app.ctRecOf(c);
     const corpo = app.atencaoCorpo().corpo;
     assert.ok(corpo.includes(`data-click="recConfirmarComRecibo('${r.id}');notifModal('')">Confirmar e emiti o recibo</button>`));
+    assert.match(corpo, /class="chips-fila atencao-acoes acoes-renda"[\s\S]*class="btn sm com-recibo"/, 'no telemóvel alinham em colunas (KAN-408)');
     assert.ok(corpo.includes(`data-click="quickConfirmRec('${r.id}');notifModal('')">Confirmar</button>`), 'o Confirmar continua');
   });
 
