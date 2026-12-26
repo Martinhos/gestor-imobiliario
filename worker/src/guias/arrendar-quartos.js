@@ -108,8 +108,8 @@ export const GUIA = {
     'artigos 2.º e 3.º|dl160a3}). Para um estudante, o contrato pode durar menos de um ano, se o motivo estiver ' +
     'escrito, e não se renova sozinho, salvo acordo ({artigo 1095.º, n.º 3|cc1095}; {artigo 1096.º, n.º 2|cc1096}). As ' +
     'rendas são da categoria F do IRS; se prestas serviços de alojamento temporário, como num alojamento local, ' +
-    'passam à categoria B ({artigo 8.º do Código do IRS|cirs8}; {informação vinculativa da AT, processo ' +
-    '24206|piv24206}).',
+    'passam à categoria B ({artigo 8.º do Código do IRS|cirs8}; {informação vinculativa da Autoridade ' +
+    'Tributária (AT), processo 24206|piv24206}).',
   perguntas: [
     { p: 'Como fazer um contrato de arrendamento de um quarto?',
       r: 'Por escrito, um por quarto, com a identificação das partes, a do quarto, os sítios da casa de uso comum, o fim, ' +
@@ -242,7 +242,7 @@ export const GUIA = {
           'Um terço do prazo, num prazo de menos de 6 meses.',
         ] },
         { p: 'A carta é assinada e vai registada com aviso de receção, ou entregue em mão, com o inquilino a assinar a ' +
-          'cópia ({artigo 9.º, n.os 1 e 6, do NRAU|nrau9}). Num contrato que se renova, a oposição do senhorio à primeira ' +
+          'cópia ({artigo 9.º, n.os 1 e 6, do Novo Regime do Arrendamento Urbano, o NRAU|nrau9}). Num contrato que se renova, a oposição do senhorio à primeira ' +
           'renovação só produz efeitos três anos depois da celebração, salvo para habitação do próprio ou dos filhos ' +
           '({artigo 1097.º, n.os 3 e 4|cc1097}). A lei não separa os contratos de estudante desta regra: se combinares a ' +
           'renovação, conta que ela se pode aplicar, e confirma com um advogado ou um solicitador antes de contares ' +
@@ -301,7 +301,7 @@ export const GUIA = {
       // KAN-430 (2026-12-19): o selo do RSAA. O Código do Imposto do Selo isenta os contratos do Programa de Apoio ao
       // Arrendamento, e o DL 97/2026 manda ler essa referência como feita ao RSAA; diz-se «se cumprir», porque o envio
       // ao IHRU pode ser depois do selo
-      { p: 'Se o contrato do quarto cumprir o RSAA, que vês em {O IRS dos quartos|#irs}, não paga este selo: a lei ' +
+      { p: 'Se o contrato do quarto cumprir o Regime Simplificado de Arrendamento Acessível (RSAA), que vês em {O IRS dos quartos|#irs}, não paga este selo: a lei ' +
         'isenta os contratos do Programa de Apoio ao Arrendamento ({artigo 7.º, n.º 1, alínea y), do Código do Imposto ' +
         'do Selo|cis7}), e manda ler essa referência como feita ao RSAA ({Decreto-Lei n.º 97/2026, artigo 14.º, alínea ' +
         'a)|dl97a14}). Comunicas o contrato às Finanças na mesma. Se o contrato não chegar a entrar no RSAA, o selo é ' +
@@ -362,7 +362,7 @@ export const GUIA = {
           'Um contrato de pelo menos 3 meses.',
           'A renda até ao limite do concelho para aquele quarto, uma parte do limite da casa pela área do quarto ' +
             '({Portaria n.º 454/2026/1, artigo 2.º, n.º 2|portaria454a2}).',
-          'A cópia do contrato e o comprovativo da comunicação às Finanças enviados ao IHRU, na plataforma dele, até 15 ' +
+          'A cópia do contrato e o comprovativo da comunicação às Finanças enviados ao Instituto da Habitação e da Reabilitação Urbana (IHRU), na plataforma dele, até 15 ' +
             'de janeiro do ano seguinte ao da celebração.',
         ] },
         { p: 'Esse contrato também não paga o imposto do selo ({artigo 7.º, n.º 1, alínea y), do Código do Imposto do ' +

@@ -259,7 +259,7 @@ export const GUIA = {
 
     { id: 'a-carta', titulo: 'A carta da oposição à renovação', blocos: [
       { p: 'A oposição à renovação é uma comunicação sobre o fim do contrato, e a lei pede-a por escrito, assinada por ' +
-        'ti, de uma destas formas ({artigo 9.º do NRAU|nrau9}):' },
+        'ti, de uma destas formas ({artigo 9.º do Novo Regime do Arrendamento Urbano, o NRAU|nrau9}):' },
       { info: [
         'Por carta registada com aviso de receção ({artigo 9.º, n.º 1|nrau9}).',
         'Entregue em mão, com o inquilino a assinar a tua cópia, com a nota de que a recebeu ({artigo 9.º, n.º 6|nrau9}).',
@@ -380,7 +380,7 @@ export const GUIA = {
         'do inquilino. As proteções estão nas regras dos contratos antigos, que o NRAU guardou ({artigo 59.º, n.º 1, do ' +
         'NRAU|nrau59}):' },
       { info: [
-        'Contratos para habitação feitos antes do RAU, o regime de 1990: o senhorio não os pode denunciar com o aviso de ' +
+        'Contratos para habitação feitos antes do RAU, o regime do arrendamento urbano de 1990: o senhorio não os pode denunciar com o aviso de ' +
           'cinco anos, tenha o inquilino a idade que tiver ({artigo 28.º, n.º 2, do NRAU|nrau28}), e a regra da ' +
           'denúncia para habitação do ponto seguinte vale também para eles ({artigo 28.º, n.º 1|nrau28}).',
         'Contratos sem duração limitada feitos no tempo do RAU, de 1990 até ao fim de junho de 2006: o aviso de cinco ' +
@@ -432,7 +432,7 @@ export const GUIA = {
       { p: 'Não deixes arrastar: se o inquilino continuar na casa um ano depois do fim, sem te opores, o contrato pode ' +
         'considerar-se renovado ({artigo 1056.º do Código Civil|cc1056}).' },
       { grupo: 'Depois de a casa ficar livre', blocos: [
-        { p: 'O fim do contrato comunica-se à AT até ao fim do mês seguinte ao da cessação ({artigo 60.º, n.os 1 e 2, do ' +
+        { p: 'O fim do contrato comunica-se às Finanças (a Autoridade Tributária, AT) até ao fim do mês seguinte ao da cessação ({artigo 60.º, n.os 1 e 2, do ' +
           'Código do Imposto do Selo|cis60}). Como se faz está no guia «{Comunicar o contrato|/guias/comunicar-o-contrato}».' },
       ] },
       { app: { titulo: 'O fim do prazo e a cessação, à vista', texto: 'No Rendorium, 60 dias antes do fim do prazo de ' +

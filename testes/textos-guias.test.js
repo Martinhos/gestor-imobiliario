@@ -1,0 +1,64 @@
+// O que lê quem chega às páginas públicas, sem saber Direito nem finanças:
+// os guias, a montra, a página dos assistentes e a de entrar com o Google.
+// As siglas vêm por extenso na primeira vez, os termos da lei explicam-se
+// onde aparecem, e as frases dizem o que se faz a seguir. Os guias leem-se
+// na página desenhada (guia-vista.js:paginaGuia), pela ordem de leitura.
+
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { paginaGuia, lerCalculadora } from '../worker/src/guia-vista.js';
+import { GUIAS, guiaPorSlug } from '../worker/src/guias/indice.js';
+
+/* O texto que se vê num pedaço de HTML: sem etiquetas, com as entidades
+   desfeitas, os espaços que não quebram como normais e uma linha por bloco.
+   Recebe: html. Devolve: o texto. */
+const visivel = (html) => html.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<svg[\s\S]*?<\/svg>/g, '')
+  .replace(/<\/(p|li|h\d|td|th|dt|dd|div|summary|label)>/g, '\n').replace(/<[^>]+>/g, '')
+  .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+  .replace(/[ \u00a0\u202f]+/g, ' ').replace(/\s*\n\s*/g, '\n');
+
+/* A página de um guia, em HTML. Recebe: slug. Devolve: a promessa do HTML. */
+const pagina = (slug) => paginaGuia({ guia: guiaPorSlug(slug), guias: GUIAS }).text();
+
+/* O que se lê na página de um guia, a partir do título.
+   Recebe: slug. Devolve: a promessa do texto. */
+const lida = async (slug) => visivel((await pagina(slug)).split('<h1>')[1]);
+
+/* O resultado do simulador do IRS das rendas, como quem preenche o
+   formulário. Recebe: campos — o que se escreveu. Devolve: a leitura (guia-vista.js:lerCalculadora). */
+const simular = (campos) => lerCalculadora(guiaPorSlug('simulador-irs-rendas').calculadora,
+  new URLSearchParams({ renda: '800', fim: 'hp', declaracao: 'sozinho', ...campos }));
+
+describe('KAN-392: a primeira vez de cada sigla vem por extenso', () => {
+  // a sigla e o nome por extenso que tem de vir antes dela, ou colado a ela
+  const SIGLAS = {
+    AT: /Autoridade Tributária/, IAS: /indexante dos apoios sociais/, IHRU: /Instituto da Habitação e da Reabilitação Urbana/,
+    RSAA: /arrendamento acessível/i, NRAU: /Novo Regime do Arrendamento Urbano/, RAU: /Regime do Arrendamento Urbano/i,
+    VPT: /valor patrimonial tributário/, AIMI: /adicional ao I/i, INE: /Instituto Nacional de Estatística/,
+  };
+  for (const g of GUIAS) {
+    test(g.slug, async () => {
+      // sem o título, o índice e os títulos das partes, que só nomeiam
+      const html = (await pagina(g.slug)).split('</h1>')[1].replace(/<nav[\s\S]*?<\/nav>/g, '').replace(/<h\d[\s\S]*?<\/h\d>/g, '');
+      const t = visivel(html.split('id="fontes"')[0]);
+      for (const [sigla, extenso] of Object.entries(SIGLAS)) {
+        const onde = t.search(new RegExp('(?<![\\p{L}])' + sigla + '(?![\\p{L}])', 'u'));
+        if (onde < 0) continue;
+        const antes = t.slice(0, onde + 110);
+        assert.match(antes, extenso, sigla + ' sem o nome por extenso: «' + t.slice(Math.max(0, onde - 80), onde + 60) + '»');
+      }
+    });
+  }
+
+  test('o «Em resumo» dos recibos diz o IAS por extenso e quanto é', async () => {
+    const t = await lida('recibos-de-renda');
+    assert.match(t, /até duas vezes o indexante dos apoios sociais \(IAS\), ou seja, 1 045 € nas rendas de 2025/);
+  });
+
+  test('o resultado do simulador diz por extenso a quem se envia o contrato', () => {
+    const linha = simular({ inicio: '01/10/2026', prazo: '5' }).resultado.tabela.linhas.find((l) => /RSAA/.test(l[0]));
+    assert.equal(linha[0], 'Arrendamento acessível (RSAA)');
+    assert.match(linha[3], /enviado ao Instituto da Habitação e da Reabilitação Urbana \(IHRU\) até/);
+  });
+});

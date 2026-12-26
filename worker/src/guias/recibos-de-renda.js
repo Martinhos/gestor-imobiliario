@@ -97,10 +97,10 @@ export const GUIA = {
     'quando o inquilino não vê o recibo.',
   resposta: 'Quem declara as rendas no IRS como rendimentos prediais passa um recibo de renda eletrónico, no Portal das ' +
     'Finanças, de tudo o que recebe do inquilino, incluindo a caução e os adiantamentos, no momento em que recebe ' +
-    '({artigo 115.º, n.º 5, do Código do IRS|cirs115}; {página dos recibos de renda da AT|atrecibos}). Há dispensa ' +
+    '({artigo 115.º, n.º 5, do Código do IRS|cirs115}; {página dos recibos de renda da Autoridade Tributária (AT)|atrecibos}). Há dispensa ' +
     'para quem tinha 65 anos ou mais a 31 de dezembro do ano anterior, para as rendas de um arrendamento rural e para ' +
-    'quem não tem nem é obrigado a ter caixa postal eletrónica e recebeu no ano anterior até duas vezes o IAS em rendas ' +
-    '({Portaria n.º 98-A/2015, artigo 5.º|p98a5}). Quem tem dispensa pela idade ou pelas poucas rendas, e não passa ' +
+    'quem não tem nem é obrigado a ter caixa postal eletrónica e recebeu em rendas, no ano anterior, até duas vezes o ' +
+    'indexante dos apoios sociais (IAS), ou seja, 1 045 € nas rendas de 2025 ({Portaria n.º 98-A/2015, artigo 5.º|p98a5}; {folheto do Modelo 44 da AT|folheto44}). Quem tem dispensa pela idade ou pelas poucas rendas, e não passa ' +
     'recibos eletrónicos, entrega o Modelo 44 até ao fim de fevereiro do ano seguinte ({artigo 115.º, n.º 5, alínea ' +
     'b)|cirs115}).',
   perguntas: [
@@ -118,7 +118,7 @@ export const GUIA = {
           'Quem tinha 65 anos ou mais a 31 de dezembro do ano anterior.',
           'As rendas de um arrendamento rural.',
           'Quem não tem nem é obrigado a ter caixa postal eletrónica e, ao mesmo tempo, recebeu no ano anterior até ' +
-            'duas vezes o IAS em rendas: 1 045 € nas rendas de 2025 ({folheto do Modelo 44 da AT|folheto44}).',
+            'duas vezes o indexante dos apoios sociais (IAS) em rendas: 1 045 € nas rendas de 2025 ({folheto do Modelo 44 da AT|folheto44}).',
         ] },
         { p: 'A dispensa é de cada pessoa, e quem a tem pode passar recibos eletrónicos na mesma ({perguntas frequentes ' +
           'da AT, 1590|atfaq}; {artigo 5.º, n.º 4, da portaria|p98a5}).' },
@@ -254,7 +254,8 @@ export const GUIA = {
       { info: [
         '25 % da renda, na regra ({artigo 101.º, n.º 1, alínea e)|cirs101}).',
         '10 % nas rendas com a taxa de 10 % das rendas moderadas ({artigo 101.º, n.º 1, alínea f)|cirs101}). O guia ' +
-          '«{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}» explica que rendas são essas. O Parlamento aprovou o fim ' +
+          '«{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}» explica que rendas são essas e o que é o RSAA, o Regime ' +
+          'Simplificado de Arrendamento Acessível. O Parlamento aprovou o fim ' +
           'desta retenção no Orçamento do Estado para 2027 ({votações do Parlamento de 20 de novembro de 2026|vot20}); a 19 ' +
           'de dezembro de 2026, a lei ainda não estava publicada.',
       ] },

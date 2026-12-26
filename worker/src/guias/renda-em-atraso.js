@@ -97,7 +97,7 @@ export const GUIA = {
     'terceiro, podes acabar o contrato por uma comunicação ao inquilino ({artigo 1083.º, n.os 3, 4 e 6|cc1083}); no ' +
     'caso dos três meses, se ele pagar tudo no mês seguinte, a resolução fica sem efeito, uma única vez por contrato ' +
     '({artigo 1084.º|cc1084}). Se ele não sair, o despejo pede-se no Balcão do Arrendatário e do Senhorio, o antigo ' +
-    'Balcão Nacional do Arrendamento ({artigo 15.º do NRAU|nrau15}), e nunca se faz pelas próprias mãos.',
+    'Balcão Nacional do Arrendamento ({artigo 15.º do Novo Regime do Arrendamento Urbano, o NRAU|nrau15}), e nunca se faz pelas próprias mãos.',
   perguntas: [
     { p: 'Quantos meses de renda em atraso para o despejo?',
       r: 'Três meses de mora, pela lei em vigor a 3 de dezembro de 2026: com a renda em atraso há três meses ou mais, ' +
@@ -404,7 +404,7 @@ export const GUIA = {
           'O inquilino não pagou tudo no mês que a lei lhe dá ({artigo 1084.º, n.º 3, do Código Civil|cc1084}).',
           'O inquilino continua na casa.',
         ] },
-        { p: 'O IHRU paga para a conta que indicaste no pedido ({artigo 15.º-LA, n.º 2|nrau15la}; {Portaria ' +
+        { p: 'O Instituto da Habitação e da Reabilitação Urbana (IHRU) paga para a conta que indicaste no pedido ({artigo 15.º-LA, n.º 2|nrau15la}; {Portaria ' +
           'n.º 49/2024, artigo 10.º|p49}), até 1,5 vezes a remuneração mínima mensal garantida, o salário mínimo, por ' +
           'mês, e 9 vezes no total ({artigo 15.º-LA, n.º 6|nrau15la}). Depois de receberes, já não podes ' +
           'desistir do procedimento ({artigo 15.º-LA, n.º 8|nrau15la}).' },

@@ -86,7 +86,7 @@ export const GUIA = {
   nomeCurto: 'IMI e AIMI',
   chapeu: 'Guia · Impostos do senhorio',
   sub: 'Quem paga o IMI, quanto e em que meses, o que muda numa casa arrendada ou vazia, as isenções que te podem ' +
-    'tocar, o AIMI a partir de que valor, e o que cada um faz no IRS das rendas.',
+    'tocar, o adicional ao IMI (AIMI) a partir de que valor, e o que cada um faz no IRS das rendas.',
   paraQuem: 'Senhorios, pessoas singulares, com casas ou outros prédios urbanos em Portugal, que pagam o IMI e, ' +
     'acima de 600 000 € em valor patrimonial, o AIMI ({artigo 135.º-C do Código do IMI|cimi135c}). Não trata das ' +
     'empresas nem do alojamento local.',
@@ -94,12 +94,12 @@ export const GUIA = {
   revisto: '2026-12-19',
   intro: 'O IMI, o Imposto Municipal sobre Imóveis, paga-se todos os anos sobre o valor patrimonial tributário de cada ' +
     'prédio, o VPT, e é receita do município onde o prédio fica ({página do IMI e do ' +
-    'AIMI da AT|atimi}). O AIMI, o Adicional ao IMI, é outro imposto, sobre a soma dos teus prédios, e só começa ' +
+    'AIMI da Autoridade Tributária (AT)|atimi}). O AIMI, o adicional ao IMI, é outro imposto, sobre a soma dos teus prédios, e só começa ' +
     'acima de 600 000 €, salvo nas casas devolutas. Arrendar uma casa, só por si, não te livra de nenhum dos dois, mas muda a taxa, as isenções e o que ' +
     'abates no IRS das rendas. Aqui vês tudo isso pela ordem do ano.',
   resposta: 'O IMI é de quem é dono do prédio a 31 de dezembro e paga-se no ano seguinte: numa prestação em maio até ' +
     '100 €, em maio e novembro até 500 €, e em maio, agosto e novembro acima disso ({artigo 8.º do Código do ' +
-    'IMI|cimi8}; {artigo 120.º|cimi120}). O AIMI soma o VPT das casas e dos terrenos para construção que tens a 1 de ' +
+    'IMI|cimi8}; {artigo 120.º|cimi120}). O AIMI soma o valor patrimonial tributário (VPT) das casas e dos terrenos para construção que tens a 1 de ' +
     'janeiro, desconta 600 000 € (1 200 000 € a um casal que opte pela tributação conjunta; sem desconto nos prédios devolutos há mais de um ano ou em ruínas) e paga-se em setembro, ' +
     'a 0,7 % e mais acima dos 1 000 000 € ({artigos 135.º-C, 135.º-F e 135.º-H|cimi135c}). Nas rendas, o IMI pago ' +
     'no ano é um gasto do Anexo F, e o AIMI não é gasto, mas abate-se ao imposto, no quadro 9 ({artigo 41.º do ' +
@@ -148,7 +148,7 @@ export const GUIA = {
             'desde 1 de setembro de 2026 substitui o Programa de Apoio ao Arrendamento: três anos a contar da compra, ' +
             'mais cinco a pedido. Uma casa que já tinhas, sem a reabilitar para o RSAA, não fica isenta ({artigo 45.º-A, ' +
             'n.º 2|ebf45a}; {Decreto-Lei n.º 97/2026, artigo 14.º, alínea a)|dl97a14}).',
-          'Contrato para habitação anterior ao RAU, de 1990, que não passou para o NRAU por causa dos rendimentos, da ' +
+          'Contrato para habitação anterior ao RAU, o regime do arrendamento urbano de 1990, que não passou para o NRAU por causa dos rendimentos, da ' +
             'idade ou da deficiência do inquilino: enquanto o contrato durar ({artigo 46.º-A|ebf46a}).',
         ] },
         { p: 'As condições de cada uma estão em {As isenções que podem tocar a uma casa arrendada|#isencoes}.' },
@@ -296,8 +296,8 @@ export const GUIA = {
       ] },
       { grupo: 'Um contrato anterior ao RAU', blocos: [
         { p: 'Um contrato de arrendamento para habitação feito antes do RAU, o regime do arrendamento urbano aprovado em ' +
-          'outubro de 1990, que não passou para o NRAU porque o inquilino tem rendimentos baixos, 65 anos ou mais, ou uma ' +
-          'deficiência de 60 % ou mais ({artigos 35.º e 36.º do NRAU|nrau35}), dá isenção de IRS às rendas e de IMI ao ' +
+          'outubro de 1990, que não passou para o regime de 2006 porque o inquilino tem rendimentos baixos, 65 anos ou mais, ou uma ' +
+          'deficiência de 60 % ou mais ({artigos 35.º e 36.º do Novo Regime do Arrendamento Urbano, o NRAU|nrau35}), dá isenção de IRS às rendas e de IMI ao ' +
           'imóvel, enquanto o contrato durar ({artigo 46.º-A do Estatuto dos Benefícios Fiscais|ebf46a}). Se é o teu ' +
           'caso, confirma com a AT como se aplica ao teu prédio.' },
       ] },

@@ -786,7 +786,7 @@ const GUIA = [
           'decreto-lei|dl97a15}). Se o teu contrato é de 2026, confirma com a AT se está abrangido.',
         'As dos contratos do Regime Simplificado de Arrendamento Acessível, desde 1 de setembro de 2026, se o ' +
           'contrato cumprir as condições dele, entre elas a renda até ao limite da tipologia no concelho, que a ' +
-          '{Portaria n.º 454/2026/1|portaria454} fixou, e se o submeteres ao IHRU até 15 de janeiro do ano seguinte ao da ' +
+          '{Portaria n.º 454/2026/1|portaria454} fixou, e se o submeteres ao Instituto da Habitação e da Reabilitação Urbana (IHRU) até 15 de janeiro do ano seguinte ao da ' +
           'celebração ({Decreto-Lei n.º 97/2026, anexo III, artigos 4.º e 6.º|dl97x3}). O modelo do Anexo F em vigor ainda ' +
           'não tem código para ele no quadro 6D: confirma o quadro nas instruções do modelo do teu ano.',
         'As de um imóvel que passou do alojamento local para arrendamento para habitação permanente, se o ' +
@@ -1025,7 +1025,7 @@ const GUIA = [
           'rural (agrícola, florestal ou de campanha) e nas que tributas na categoria B, que levam a fatura, a ' +
           'fatura-recibo ou o recibo da tua atividade ({artigo 115.º, n.º 1, alínea a)|cirs115}). E o Modelo 44 é só de quem ' +
           'está dispensado dele e não o passa — quem não tem nem é obrigado a ter caixa postal eletrónica e, no ano ' +
-          'anterior, não recebeu mais de duas vezes o IAS em rendas (ou não as recebeu e não conta passar esse ' +
+          'anterior, não recebeu mais de duas vezes o indexante dos apoios sociais (IAS) em rendas (ou não as recebeu e não conta passar esse ' +
           'valor), ou quem tinha 65 anos ou mais a 31 de dezembro do ano anterior ({Portaria n.º 98-A/2015, artigos ' +
           '5.º e 8.º|portaria98a}). As rendas de um arrendamento rural podes declará-las no Modelo 44, se quiseres; isso não te ' +
           'dispensa dos recibos das outras rendas ({artigo 5.º, n.º 3, alínea a)|portaria98a5}, e {artigo 8.º, n.º 4, ' +
