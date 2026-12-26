@@ -94,16 +94,16 @@ describe('a página de entrada', () => {
   });
 
   /* Os números da maquete são inventados, mas não podem ser absurdos: quem
-     gere rendas faz a conta de cabeça. A prancheta trazia um cashflow que não
-     fechava (7 534 € para 29 910 − 6 312 − 11 064); aqui o cashflow é o que
+     gere rendas faz a conta de cabeça. A prancheta trazia um fluxo de caixa que não
+     fechava (7 534 € para 29 910 − 6 312 − 11 064); aqui o fluxo de caixa é o que
      sobra, e é o mesmo no telemóvel e no computador. */
   test('os números das maquetes fecham entre si', () => {
     const valor = (rotulo) => [...html.matchAll(new RegExp('<p(?: class="m-sub")?>' + rotulo +
       '</p><p class="tit">([−\\d\\u202F]+)\\u202F€</p>', 'g'))]
       .map((m) => Number(m[1].replace(/ /g, '').replace('−', '-')));
-    const [r, d, p, c] = ['Receita', 'Despesas', 'Prestações', 'Cashflow'].map(valor);
+    const [r, d, p, c] = ['Receita', 'Despesas', 'Prestações', 'Fluxo de caixa'].map(valor);
     [r, d, p, c].forEach((v) => assert.equal(v.length, 2, 'cada indicador nas duas maquetes'));
-    assert.equal(c[0], r[0] - d[0] - p[0], 'o cashflow é a receita menos as despesas e as prestações');
+    assert.equal(c[0], r[0] - d[0] - p[0], 'o fluxo de caixa é a receita menos as despesas e as prestações');
     assert.deepEqual([r[0], d[0], p[0], c[0]], [r[1], d[1], p[1], c[1]], 'e o computador diz o mesmo que o telemóvel');
   });
 
