@@ -3146,7 +3146,10 @@ function imvQuotasCartao(p,c){
      por confirmar, responde-se aqui mesmo, como no aviso da Declaração (imvSoMeu, N065) — menos com
      várias contas, em que a resposta é de todos */
   const aqui=!prp&&fora===null&&pode(p.id,'house.edit')&&(!nuvem||donos.length<2);
-  const act=prp?`propModal('${q}')`:`imvAbrirQuotas('${q}')`;
+  /* a que espera por mim abre a janela de responder, com o Confirmar e o Rejeitar (cloud/utilizadores.js:CW.quotasVer);
+     a que já confirmei lê-se no formulário, com quem falta */
+  const minha=!!prp&&typeof CW.quotasVer==='function'&&notifQuotas().some(x=>x.houseId===p.id);
+  const act=minha?`CW.quotasVer('${q}')`:prp?`propModal('${q}')`:`imvAbrirQuotas('${q}')`;
   const rot=prp?'Ver a proposta':fora===null?'Responder':'Mudar as quotas';
   const partilhar=imvPossoPartilhar(p.id)?`<button type="button" class="btn sm" data-toca="camada" data-click="imvPartilhar('${q}')">${ic('partilhar',16)} Partilhar</button>`:'';
   const botoes=aqui?`${imvBotaoDaAcao('btn sm','dados',`imvSoMeu('${q}')`,donos.length>1?'Não há mais donos':'É só meu')}<button type="button" class="btn sm" data-toca="camada" data-click="imvAbrirQuotas('${q}','sim')">Há outros donos</button>`
