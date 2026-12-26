@@ -277,6 +277,15 @@ confere que cada uma aponta para código que existe.
 - 2026-12-25 · A versão nova dos Termos avisa-se também por email (KAN-364)
 - 2026-12-26 · A ligação do /test só vale cifrada (KAN-540)
 - 2026-12-26 · O «percurso» corre em todos os PRs, e o primeiro passo decide (KAN-551)
+- 2026-12-26 · Os indicadores em português (KAN-405, KAN-410)
+- 2026-12-26 · Três meses de renda por confirmar são três rendas (KAN-389, KAN-388)
+- 2026-12-26 · Um aparelho vazio espera pelo servidor enquanto o pedido estiver a caminho (KAN-414)
+- 2026-12-26 · A APK segue o tamanho de letra do telemóvel, até 130% (KAN-413)
+- 2026-12-26 · O convite para ligar as contas entra no sino (KAN-381)
+- 2026-12-26 · O código de cada conta chama-se «código de partilha» (KAN-399)
+- 2026-12-26 · A pergunta do rasto espera pelo primeiro registo (KAN-268)
+- 2026-12-26 · Os Termos também têm «Última alteração» (KAN-279)
+- 2026-12-26 · O subtítulo do guia do IRS é a frase direta (KAN-274)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -4921,7 +4930,7 @@ O porquê do resto, por vaga:
   da quota diz-se a 20 pontos, e a regra continua a quota: os gastos seguem a proporção das rendas, desde que
   suportados (CIRS art. 41.º; PIV 25058; N115). Os encargos que o contrato põe a cargo do inquilino dizem-se sem o IMI,
   que a AT liquida ao dono (N111). Frações do mesmo prédio repartem os encargos comuns pela permilagem (CIRS art. 41.º
-  n.º 3), e a frase aponta para «Quotas a definir», que leva o número do título sem contas (N114). A marca de uma linha
+  n.º 3), e a frase aponta para «Partes à escolha», que leva o número do título sem contas (N114). A marca de uma linha
   apagada do Splitwise é da casa, não de quem apagou, numa lista com ids para dois aparelhos ou duas contas não se
   esmagarem, e um resumo da chave porque a ficha também a lê quem colabora (N102).
 - **Os textos, o guia e as exportações (V7).** A dispensa do arrendamento rural é das rendas desses contratos e não
@@ -7375,3 +7384,56 @@ todos os PRs e o primeiro passo compara a junção com o destino (HEAD^1). Se na
 mudou na app, no worker, nas migrações nem no próprio percurso, o job acaba verde
 sem browser; se a comparação falhar, corre tudo. No push o filtro fica: ali
 nenhum check está à espera.
+
+## 2026-12-26 · Os indicadores em português (KAN-405, KAN-410)
+O Martinho escolheu «Tudo em português»: Fluxo de caixa, Rentabilidade bruta, Rentabilidade líquida, Resultado (sem o
+crédito), Dívida face ao valor, Capital próprio e gráfico das despesas. Um senhorio não conhece cashflow, yield, cap rate,
+NOI, LTV nem equity. O «Yield exigido» ficou «Rentabilidade que queres ter», porque é uma escolha de quem usa. O título
+«Cashflow acumulado», pedido dele a 2026-11-03, passa a «Fluxo de caixa acumulado» com a mesma chave, para ninguém perder a
+ordem dos cartões. No cartão da lista dos Imóveis fica «Rentabilidade»: o nome inteiro partia em duas linhas no telemóvel.
+
+## 2026-12-26 · Três meses de renda por confirmar são três rendas (KAN-389, KAN-388)
+Um planeado com três meses em atraso contava como um, e o total era só o do primeiro: quem tinha 1 800 € por receber lia
+600 €. Conta-se por data em toda a parte. As datas contam-se a partir do próximo por confirmar, e não de todas as que
+faltam, porque essas também trazem as que a pessoa recusou. Um mês deixado vazio no «Preencher» conta como por pagar só nas
+rendas, ou quando não há nada registado depois: num condomínio com um mês registado à frente, parar no vazio fazia o
+«Confirmar» registar esse mês outra vez.
+
+## 2026-12-26 · Um aparelho vazio espera pelo servidor enquanto o pedido estiver a caminho (KAN-414)
+Muda a de 2026-09-09 («O que aparece tarde, e o que não devia aparecer já»). Os seis segundos foram pensados para a rede
+pendurada, mas cortavam também a rede lenta: com o estado a demorar 8 segundos, quem entrava num telemóvel novo via a conta
+sem nada («0 de 3 feitos») e os imóveis só depois. O Martinho decidiu: sem dados no aparelho e com o pedido no ar, espera-se
+até ele responder ou falhar. O preço é que, com a rede pendurada, a espera pode chegar aos 45 segundos do pedido em vez de
+6; paga-o só quem não tem nada no aparelho. Sem pedido no ar, ou com dados cá, os seis segundos ficam.
+
+## 2026-12-26 · A APK segue o tamanho de letra do telemóvel, até 130% (KAN-413)
+Ao lado da de 2026-11-14 («Sem zoom na app»), que fica: a pinça e o zoom ao tocar num campo continuam desligados. A letra
+fixa a 100% vinha do primeiro commit da APK, sem razão escrita, e deixava quem aumenta a letra do telemóvel sem caminho
+nenhum. O teto é 130% porque foi até aí que os ecrãs se conferiram a 384px; o Android vai a 200%, e aí as barras e as linhas
+partiam-se. Abaixo de 100% não se desce: há textos a 11,5px.
+
+## 2026-12-26 · O convite para ligar as contas entra no sino (KAN-381)
+Só se via na Visão geral, e quem abria a app noutro separador não dava por ele. O Martinho decidiu: entra no sino, como os
+pedidos de partilha, com Aceitar e Recusar, e conta no número. O cartão da Visão geral fica. Substitui a regra «o sino não os
+mostra».
+
+## 2026-12-26 · O código de cada conta chama-se «código de partilha» (KAN-399)
+«O teu id» não diz para que serve. «Do outro utilizador», a escolha de 2026-10-22, mantém-se: muda só «id». E as contas estão
+«ligadas»; «ligação» fica para um endereço (KAN-398).
+
+## 2026-12-26 · A pergunta do rasto espera pelo primeiro registo (KAN-268)
+Uma conta nova passava por dez janelas antes de poder adicionar o primeiro imóvel. O Martinho decidiu tirar do caminho só a
+pergunta «Ajudas-nos a melhorar o Rendorium?»: aparece depois do primeiro registo que a pessoa guardar. As boas-vindas em
+sete imagens, o aviso e as apresentações dos separadores ficam como estão. Até lá conta como sem resposta, e sem resposta
+nada se recolhe. Quem já tem registos vê-a como antes, e quem já respondeu não volta a ser perguntado. Muda a de 2026-10-29
+(O rasto das pessoas, debaixo de um pseudónimo), só na altura em que a pergunta abre.
+
+## 2026-12-26 · Os Termos também têm «Última alteração» (KAN-279)
+Explicar siglas nos Termos obrigava a subir a versão, e isso manda um email a toda a gente e volta a pedir a aceitação. O
+Martinho decidiu que uma alteração que só explica, sem mudar direitos, deveres, dados nem prazos, leva a «Última alteração»
+com o que mudou, como na Política. Qualquer outra sobe a versão. O teste das datas continua a não deixar o texto mudar sem uma
+delas subir.
+
+## 2026-12-26 · O subtítulo do guia do IRS é a frase direta (KAN-274)
+O Martinho escolheu «Se tens de declarar as rendas no IRS, como o fazes e que despesas podes deduzir.». Substitui a frase de
+2026-11-09: «encontrar se» não se diz, e no resto do guia a palavra é «deduzir». O tom amigável dessa decisão fica.
