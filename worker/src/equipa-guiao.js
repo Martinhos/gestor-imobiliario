@@ -2841,7 +2841,7 @@ var ACOES_RASTO = {
   clearTxFilters: 'Limpar', txLimparFiltro: 'Limpar o filtro', txPorEtiqueta: 'Filtrar por etiqueta', txFilterFechar: 'Fechar',
   txPorTipo: 'Filtrar por tipo', txVerTipo: 'Ver o tipo', onTxNoPayer: 'Só os sem pagador', txqLimpar: 'Limpar a pesquisa',
   txFiltrosAlternar: 'Filtros', txEtiqAbrir: 'Etiquetas', aplicarFiltroComum: 'Aplicar um filtro comum',
-  newTplForTx: 'Criar modelo novo', newTagFromTx: 'Criar etiqueta nova', setKind: 'Escolher o tipo de movimento',
+  newTplForTx: 'Adicionar modelo', newTagFromTx: 'Adicionar etiqueta', setKind: 'Escolher o tipo de movimento',
   txMudaTipo: 'Mudar o tipo', txPagoPor: 'Escolher quem pagou', setPayType: 'Escolher a forma de pagamento',
   onAmtReset: 'Repor', onLoanReset: 'Repor', pagarCredor: 'Pagar', 'CW.kpiToTx': 'Ver nos movimentos',
   dashVerSemImovel: 'Ver movimentos sem imóvel', podesFechar: 'Fechar «O que podes fazer»',
