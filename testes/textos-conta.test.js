@@ -6,7 +6,7 @@
 
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { webcrypto, generateKeyPairSync, sign as assinarNode } from 'node:crypto';
+import { webcrypto, createHash, generateKeyPairSync, sign as assinarNode } from 'node:crypto';
 
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
@@ -317,5 +317,60 @@ describe('KAN-271: «Esqueci-me da palavra-passe» tira o erro da tentativa ante
     app.CW.esqueci();
     await andar();
     assert.equal(el('cwa_info').textContent, 'Não foi possível pedir a ligação. Tenta daqui a pouco.');
+  });
+});
+
+describe('KAN-270: o ecrã da palavra-passe nova tem o que o registo tem', () => {
+  const el = (id) => app.document.getElementById(id);
+
+  test('o servidor diz o email só a quem gastou a ligação', async () => {
+    const env = ambiente();
+    const A = await conta(env, 'Ana');
+    const t = 'a'.repeat(64);
+    const agora = Date.now();
+    await env.DB.prepare('INSERT INTO password_resets (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+      .bind(createHash('sha256').update(t).digest('hex'), A.id, agora, agora + 60000).run();
+    const repor = async (x) => { const r = await pedir(env, null, '/api/auth/repor/confirmar', 'POST', { t: x, password: 'Nova#20261' }); return [r.status, await r.json()]; };
+    assert.deepEqual(Object.keys((await repor('b'.repeat(64)))[1]), ['error']);
+    assert.deepEqual(await repor(t), [200, { ok: true, email: A.email }]);
+    const outra = await repor(t);
+    assert.deepEqual([outra[0], Object.keys(outra[1])], [410, ['error']], 'a mesma ligação, outra vez, já não o diz');
+  });
+
+  test('os campos: «Mostrar» nos dois e a caixa dos requisitos', () => {
+    const h = app.camposDeRepor();
+    assert.equal(h.match(/>Mostrar<\/button>/g).length, 2);
+    assert.match(h, /aria-controls="rp_1"/);
+    assert.match(h, /aria-controls="rp_2"/);
+    assert.match(h, /id="rp_req" class="ent-reqs"/);
+  });
+
+  test('guardar leva o email para a entrada, e um segundo Enter não gasta a ligação outra vez', async () => {
+    app.CW.user = null;
+    app.CW._reporToken = 'c'.repeat(64);
+    app.CW.showAuthMode = 'register';
+    el('rp_1').value = el('rp_2').value = 'Nova#20261';
+    el('cwa_email').value = '';
+    let pedidos = 0;
+    app.api = (m, rota) => { if (/repor/.test(rota)) pedidos++; return Promise.resolve({ ok: true, email: 'ana@exemplo.pt' }); };
+    app.CW.reporConfirmar();
+    app.CW.reporConfirmar();
+    await andar();
+    assert.equal(pedidos, 1);
+    assert.equal(app.CW.showAuthMode, 'login');
+    assert.equal(el('cwa_email').value, 'ana@exemplo.pt');
+    assert.equal(el('cwa_info').textContent, 'Palavra-passe mudada. Entra com a nova.');
+  });
+
+  test('a entrada depois de sair traz o email da conta, e o que já estava escrito manda', () => {
+    app.CW.user = null;
+    el('cwa_email').value = '';
+    app.CW._emailDaEntrada = 'ana@exemplo.pt';
+    app.showAuth();
+    assert.equal(el('cwa_email').value, 'ana@exemplo.pt');
+    el('cwa_email').value = 'rui@exemplo.pt';
+    app.showAuth();
+    assert.equal(el('cwa_email').value, 'rui@exemplo.pt');
+    app.CW._emailDaEntrada = '';
   });
 });

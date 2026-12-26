@@ -242,7 +242,9 @@ function pintarNotaDaChegada() {
    não errou nada). No registo liga a validação do email ao sair do campo e
    os requisitos da palavra-passe; no fim tenta montar a entrada social
    (Google), se estiver configurada. Trocar de separador não apaga o email
-   já escrito. Uma ligação que já não serve (CW._chegadaErro, posto pela
+   já escrito, e quem acabou de sair da conta neste aparelho encontra o
+   email dela (CW._emailDaEntrada, só em memória; vazio quando os dados saem
+   do aparelho). Uma ligação que já não serve (CW._chegadaErro, posto pela
    pré-visualização que falhou) diz-se no topo como erro, sem a faixa e sem o
    «e ver o convite» — o convite já não existe —, e continua a dizer-se ao
    trocar de separador, até se entrar.
@@ -313,7 +315,7 @@ function showAuth(msg, nota) {
   lockScroll(true);
   if (ch) pintarNotaDaChegada();
   var em = document.getElementById('cwa_email');
-  if (em && emailAntes) em.value = emailAntes;
+  if (em && (emailAntes || CW._emailDaEntrada)) em.value = emailAntes || CW._emailDaEntrada;
   var last = document.getElementById(login ? 'cwa_pass' : 'cwa_pass2');
   if (last) last.addEventListener('keydown', function (e) { if (e.key === 'Enter') CW.submitAuth(); });
   if (!login) {
@@ -386,6 +388,7 @@ CW.verPalavraPasse = function (id) {
    Devolve: nada — guarda a sessão, repinta a app e arranca o sync. */
 function finishLogin(u) {
   CW.user = { id: u.id, name: u.name, email: u.email };
+  CW._emailDaEntrada = '';
   guardarSessao();
   var prevOwner = null;
   try { prevOwner = localStorage.getItem(LS_OWNER); } catch (e) {}
@@ -715,6 +718,37 @@ function fecharRepor() {
   document.getElementById('cwRepor').remove();
 }
 
+/* Os campos da palavra-passe nova, iguais aos do registo (camposDaEntrada):
+   o «Mostrar» em cada um e a caixa dos requisitos, que se acendem enquanto se
+   escreve (pintarRequisitos).
+   Recebe: nada.
+   Devolve: o HTML dos campos (texto). */
+function camposDeRepor() {
+  var campo = function (id, rotulo, extra) {
+    return '<div class="ent-pw"><label>' + rotulo + ' <span class="req">*</span>' +
+      '<input id="' + id + '" type="password" autocomplete="new-password"' + (extra || '') + '></label>' +
+      '<button type="button" class="ent-ver" aria-controls="' + id + '" aria-pressed="false" data-toca="nada" data-click="CW.verPalavraPasse(\'' + id + '\')">Mostrar</button></div>';
+  };
+  return campo('rp_1', 'Nova palavra-passe', ' aria-describedby="rp_req"') +
+    '<div id="rp_req" class="ent-reqs"></div>' +
+    campo('rp_2', 'Confirmar palavra-passe') +
+    '<p id="rp_err" class="erro-campo" role="alert"></p>';
+}
+
+/* Liga os campos da palavra-passe nova: os requisitos seguem o que se
+   escreve no primeiro, e o Enter passa do primeiro ao segundo e, no segundo,
+   guarda.
+   Recebe: nada.
+   Devolve: nada — põe os ouvintes nos campos do #cwRepor. */
+function ligarCamposDeRepor() {
+  var p1 = document.getElementById('rp_1'), p2 = document.getElementById('rp_2');
+  if (!p1 || !p2) return;
+  pintarRequisitos('', 'rp_req');
+  p1.addEventListener('input', function () { pintarRequisitos(p1.value, 'rp_req'); });
+  p1.addEventListener('keydown', function (e) { if (e.key === 'Enter') p2.focus(); });
+  p2.addEventListener('keydown', function (e) { if (e.key === 'Enter') CW.reporConfirmar(); });
+}
+
 (function () {
   var m = /[?&]repor=([a-f0-9]{64})/.exec(location.search);
   if (!m) return;
@@ -733,15 +767,12 @@ function fecharRepor() {
     el.innerHTML =
       '<div class="card u-maxw-420px u-w-100pc u-p-24px u-m-auto">' +
       '<div class="title u-fs-18px u-mb-12px">Palavra-passe nova</div>' +
-      '<div class="form">' +
-      '<label>Nova palavra-passe <span class="req">*</span><input id="rp_1" type="password" autocomplete="new-password"></label>' +
-      '<label>Repete-a <span class="req">*</span><input id="rp_2" type="password" autocomplete="new-password"></label>' +
-      '<div class="hint">8+ caracteres, com maiúscula, minúscula, número e símbolo.</div>' +
-      '<div id="rp_err" class="small u-c-v-danger"></div></div>' +
+      '<div class="form ent-form">' + camposDeRepor() + '</div>' +
       '<div class="toolbar u-mt-14px u-d-flex u-g-8px u-jc-flex-end">' +
       '<button class="btn" data-toca="camada" data-click="fecharRepor()">Cancelar</button>' +
       '<button class="btn primary" data-toca="dados" data-click="CW.reporConfirmar()">Guardar</button></div></div>';
     document.body.appendChild(el);
+    ligarCamposDeRepor();
     try { document.getElementById('rp_1').focus(); } catch (e) {}
   }, 700);
 })();
@@ -1283,7 +1314,7 @@ CW.naoSouEu = function (e) {
   var ch = chegadaGuardada();
   CW._chegadaMsg = ch ? fraseDaChegada(ch, prevDaChegada(ch.tipo)) : '';
   CW._chegadaPrev = ch ? prevDaChegada(ch.tipo) : null;
-  encerrarSessao({ avisarServidor: true, apagarDados: !porEnviarAoSair().total });
+  encerrarSessao({ avisarServidor: true, outraPessoa: true, apagarDados: !porEnviarAoSair().total });
 };
 
 // «Agora não»: fecha o modal e esquece a ligação nesta sessão (a ligação em
@@ -1460,7 +1491,10 @@ CW.resgatarChegada = function () {
    email; se o servidor aceitar, fecha a sobreposição e devolve o ecrã de
    entrada, com a confirmação escrita nele (#cwa_info, role=status): o aviso
    em baixo (.toast, z 90) ficava por trás do ecrã de entrada (z 200), e quem
-   acabava de mudar a palavra-passe não via confirmação nenhuma.
+   acabava de mudar a palavra-passe não via confirmação nenhuma. O email da
+   conta, que o servidor diz a quem usou a ligação, fica escrito: só falta a
+   palavra-passe. Enquanto o pedido anda, um segundo Enter não faz nada: a
+   ligação só vale uma vez.
    Devolve: nada — os erros ficam escritos na sobreposição; o sucesso fecha-a. */
 CW.reporConfirmar = function () {
   var p1 = val('rp_1'), p2 = val('rp_2');
@@ -1468,16 +1502,24 @@ CW.reporConfirmar = function () {
   var prob = passProblem(p1);
   if (prob) { errEl.textContent = prob; return; }
   if (p1 !== p2) { errEl.textContent = 'As palavras-passe não coincidem.'; return; }
+  if (CW._reporEmCurso) return;
+  CW._reporEmCurso = true;
+  errEl.textContent = '';
   api('POST', '/api/auth/repor/confirmar', { t: CW._reporToken, password: p1 })
-    .then(function () {
+    .then(function (r) {
       CW._reporToken = null;
+      CW._reporEmCurso = false;
       var el = document.getElementById('cwRepor');
       if (el) el.remove();
+      CW.showAuthMode = 'login';
       showAuth();
+      var em = document.getElementById('cwa_email');
+      if (em && r && r.email) em.value = r.email;
       var info = document.getElementById('cwa_info');
       if (info) info.textContent = 'Palavra-passe mudada. Entra com a nova.';
+      try { document.getElementById('cwa_pass').focus(); } catch (e) {}
     })
-    .catch(function (e) { errEl.textContent = e.message || 'Essa ligação já não serve.'; });
+    .catch(function (e) { CW._reporEmCurso = false; errEl.textContent = e.message || 'Essa ligação já não serve.'; });
 };
 
 /* ---- entrada com Google / Apple (aparece quando configurada) ---- */
