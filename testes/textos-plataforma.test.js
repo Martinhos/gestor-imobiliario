@@ -6,10 +6,13 @@
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
 import worker from '../worker/src/index.js';
 import { carregarTudo, repor } from './arnes.js';
 import { ambiente, conta } from './lib/api.js';
 
+const invariantes = createRequire(import.meta.url)('./ui/invariantes.js');
 const app = carregarTudo();
 /* a folha de estilos, sem comentários e com \n (a árvore no Windows tem CRLF) */
 const css = fs.readFileSync(new URL('../web/estilos.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -297,5 +300,48 @@ describe('KAN-385: o «↑» não fica por cima do último botão da página', (
 
   test('com um aviso no fundo do ecrã, o círculo sai da frente dele', () => {
     assert.match(css, /\nbody:has\(#toast\.on\) \.totop\{opacity:0;visibility:hidden\}/);
+  });
+});
+
+describe('KAN-331: no dedo, os chips e as abas das áreas têm 44px', () => {
+  /* A última altura mínima que a folha dá a um seletor num ecrã de dedo: a de
+     fora das @media e, por cima, a do pointer:coarse. Recebe: s — o seletor
+     tal como está escrito. Devolve: o número de px. */
+  const noDedo = (s) => {
+    const alvo = s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const m = [...css.matchAll(new RegExp('(?:^|\\n|\\{)' + alvo + '\\{[^}]*?min-height:(\\d+)px', 'g'))];
+    return Number(m[m.length - 1][1]);
+  };
+
+  test('os chips, as abas e os segmentados, e o «+ Adicionar» dos membros de um grupo', () => {
+    assert.equal(noDedo('.chip'), 44);
+    assert.equal(noDedo('.segm>button,.segm>a'), 44);
+    assert.equal(noDedo('#g_membros .tagadd'), 44);
+    assert.match(css, /\n\.chip\{[^}]*min-height:36px/, 'com o rato fica o tamanho compacto');
+    assert.match(css, /\n\.segm>button,\.segm>a\{[^}]*min-height:38px/);
+  });
+
+  test('o «Limpar» da fila dos filtros fica da altura dos vizinhos, e alarga o toque como eles', () => {
+    assert.match(css, /@media\(pointer:coarse\)\{\.mov-chips>\.chip\.limpar\{position:relative;min-height:36px\}\.mov-chips>\.chip\.limpar::after\{content:"";position:absolute;inset:-5px 0\}\}/);
+    assert.match(css, /\n\.mov-chip\{[^}]*min-height:36px/);
+  });
+
+  /* A regra do percurso numa página que só tem abas. Recebe: alto — a altura
+     delas; dedo — se o ecrã é de toque. Devolve: as regras que falharam. */
+  const percurso = (alto, dedo) => {
+    const aba = { offsetParent: {}, offsetHeight: alto, offsetWidth: 90, textContent: 'Imóveis' };
+    const nada = { position: 'static', transform: 'none', filter: 'none', display: 'block', visibility: 'visible' };
+    const pagina = {
+      document: { documentElement: { scrollWidth: 384, clientWidth: 384, classList: { contains: () => false } },
+        querySelectorAll: (s) => (s === '.segm>a, .segm>button' ? [aba] : []), querySelector: () => null, getElementById: () => null },
+      innerWidth: 384, innerHeight: 785, matchMedia: (q) => ({ matches: dedo && /coarse/.test(q) }), getComputedStyle: () => nada,
+    };
+    return [...vm.runInNewContext(invariantes.fonte(), pagina).falhas].map((f) => f.regra);
+  };
+
+  test('o percurso do browser falha quando uma aba fica baixa, e só no dedo', () => {
+    assert.deepEqual(percurso(38, true), ['as abas e os segmentados com 44px no ecra de dedo']);
+    assert.deepEqual(percurso(44, true), []);
+    assert.deepEqual(percurso(38, false), []);
   });
 });
