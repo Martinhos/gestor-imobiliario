@@ -190,7 +190,7 @@ function openFileMeta(meta,doFormulario){
   const fotos=isImg(meta.type)?fotosDoImovel(meta.id,doFormulario):null;
   if(fotos&&fotos.lista.length>1)return fotoCarrossel(fotos,meta.id);
   idbGet(meta.id).then(blob=>{
-    if(!blob)return toast('Anexo não encontrado no dispositivo.');
+    if(!blob)return toast('Este anexo não está neste aparelho. Abre a app no aparelho onde o adicionaste, ou adiciona-o de novo.');
     if(isImg(meta.type)){
       const url=URL.createObjectURL(blob);
       const L=openModal(meta.name||'Imagem',`<div class="form"><img src="${url}" alt="" class="u-w-100pc u-br-12px">
