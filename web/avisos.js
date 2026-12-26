@@ -27,6 +27,36 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 144,
+    data: '2026-12-26',
+    titulo: 'As mesmas palavras em toda a app',
+    seccoes: [
+      {
+        titulo: 'Contratos e inquilinos',
+        afeta: ['contratos'],
+        itens: [
+          'Um contrato terminado antes do tempo tem agora «Retomar contrato», e o cartão do que há a comunicar chama-se «Finanças».',
+        ],
+      },
+      {
+        titulo: 'Análise e IRS',
+        afeta: ['app'],
+        itens: [
+          'O IRS diz «as Finanças», e as siglas trazem o nome por extenso na primeira vez que aparecem.',
+          'Ao escolher uma categoria ou uma coluna, a app diz se o movimento conta no IRS.',
+        ],
+      },
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Quando a app te manda a um sítio, diz o caminho completo: «Casas → Pessoas → Proprietários».',
+          'Um registo novo fica «adicionado» e um que alteraste fica «guardado».',
+        ],
+      },
+    ],
+  },
+  {
     v: 143,
     data: '2026-12-26',
     titulo: 'Textos mais claros em toda a app',
