@@ -417,7 +417,8 @@ function porPerguntar(uid) {
   app.aprEcraOcupado = () => ''; app.aprOcupaOEcra = () => false; app.aprQueAbrir = () => ''; app.ecraLivre = () => true;
   app.rstOpenModalDeAntes = (t) => { const L = { t, el: null }; app.modalStack.push(L); r.abertas.push(L); return L; };
   app.rstCloseModalDeAntes = (origem) => { const L = app.modalStack.pop(); if (L && L.aoFechar) L.aoFechar(origem || ''); };
-  app.rstPerguntou = false; app.rstLivreAntes = false; app.rstMexeuEm = 0;
+  app.rstPerguntou = false; app.rstLivreAntes = false; app.rstMexeuEm = 0; app.rstPerguntaTempo = null;
+  app.db.properties = [{ id: 'h1', name: 'Casa Soure' }];   // já guardou um registo
   app.rstAdotarEscolha(null, uid);
   return r;
 }
@@ -560,5 +561,57 @@ describe('KAN-279: os documentos explicam as siglas e os termos técnicos', () =
     globalThis.fetch = async () => { saiu++; return new Response('{}', { status: 200 }); };
     assert.equal((await avisarTermos(env, Date.UTC(2027, 0, 5, 9), 20, { pausa: 0 })).tentados, 0);
     assert.equal(saiu, 0);
+  });
+});
+
+describe('KAN-268: a pergunta do rasto espera pelo primeiro registo', () => {
+  const comBase = (dados) => { for (const k of ['properties', 'tenants', 'contracts', 'transactions', 'recurring', 'settlements', 'visits']) app.db[k] = dados[k] || []; };
+  const tentar = () => { for (let i = 0; i < 3; i++) app.rstTentarPergunta(); };
+
+  test('conta nova: não abre nem se agenda; ao guardar o primeiro imóvel, o render agenda-a e ela abre', () => {
+    const r = porPerguntar('u268a');
+    comBase({});
+    app.rstAgendarPergunta();
+    assert.equal(app.rstPerguntaTempo, null, 'nem se agenda');
+    tentar();
+    assert.equal(r.abertas.length, 0);
+    assert.equal(app.rstEscolha, null, 'conta como sem resposta');
+    assert.equal(app.rstLigado(), false, 'e sem resposta não se recolhe nada');
+    assert.equal(app.localStorage.getItem('gi_rasto_perguntado'), null);
+    comBase({ properties: [{ id: 'h1', name: 'Casa Soure' }] });
+    app.rstSincronizar();   // o que cada render chama
+    assert.ok(app.rstPerguntaTempo, 'agendada');
+    tentar();
+    assert.equal(r.abertas.length, 1);
+  });
+
+  test('quem já tem registos vê-a como antes, também sem imóvel nenhum', () => {
+    for (const [i, dados] of [{ properties: [{ id: 'h1' }] }, { transactions: [{ id: 't1' }] }, { visits: [{ id: 'v1', _createdBy: 'u268b2', _atServidor: 1 }] }].entries()) {
+      const r = porPerguntar('u268b' + i);
+      comBase(dados);
+      tentar();
+      assert.equal(r.abertas.length, 1, JSON.stringify(dados));
+    }
+  });
+
+  test('o que outra conta partilhou não é um registo da pessoa', () => {
+    const r = porPerguntar('u268c');
+    comBase({ properties: [{ id: 'h9', _sharedFrom: 'Rui' }], contracts: [{ id: 'c9', _createdBy: 'rui', _atServidor: 1 }], transactions: [{ id: 't9', _atServidor: 1 }] });
+    tentar();
+    assert.equal(r.abertas.length, 0);
+    app.db.transactions.push({ id: 't10' });
+    tentar();
+    assert.equal(r.abertas.length, 1, 'o primeiro movimento que ela regista');
+  });
+
+  test('quem já respondeu não volta a ser perguntado', () => {
+    for (const escolha of ['sim', 'nao']) {
+      const r = porPerguntar('u268d');
+      comBase({ properties: [{ id: 'h1' }] });
+      app.rstAdotarEscolha(escolha, 'u268d');
+      app.rstSincronizar();
+      tentar();
+      assert.equal(r.abertas.length, 0, escolha);
+    }
   });
 });

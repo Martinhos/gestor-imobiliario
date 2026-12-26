@@ -760,13 +760,30 @@ function rstVeuCedoDemais(origem) {
   return !!(L && L.rstPergunta && rstAgora() - L.rstPergunta.aberta < rstLimites.folgaDoVeuMs);
 }
 
+/* A pessoa já guardou algum registo seu? Um imóvel que criou, ou uma pessoa,
+   um contrato, um movimento, um planeado, um acerto ou uma visita. O que
+   outra conta partilhou com ela não conta (o _createdBy do servidor), e o que
+   ainda não subiu é dela.
+   Recebe: nada; lê o db.
+   Devolve: true/false. */
+function rstJaGuardou() {
+  if (typeof db === 'undefined' || !db) return false;
+  var eu = rstConta();
+  var meu = function (x) { return !!x && (x._createdBy ? x._createdBy === eu : !x._atServidor); };
+  return (db.properties || []).some(cwMinha) ||
+    ['tenants', 'contracts', 'transactions', 'recurring', 'settlements', 'visits'].some(function (k) { return (db[k] || []).some(meu); });
+}
+
 /* A pergunta ainda tem de ser feita: a escolha desta conta é null, não foi
-   feita neste carregamento, nem fechada neste aparelho há menos de 7 dias.
+   feita neste carregamento, nem fechada neste aparelho há menos de 7 dias, e
+   a pessoa já guardou o primeiro registo (KAN-268: numa conta nova, a pergunta
+   não se mete entre as boas-vindas e o primeiro imóvel). Até lá a conta está
+   sem resposta, e sem resposta nada se recolhe (rstLigado).
    Recebe: nada.
    Devolve: true/false. */
 function rstFaltaPerguntar() {
   var uid = rstConta();
-  return !!uid && rstEscolha === null && rstEscolhaDe === uid && !rstPerguntou && !rstJaPerguntado(uid);
+  return !!uid && rstEscolha === null && rstEscolhaDe === uid && !rstPerguntou && !rstJaPerguntado(uid) && rstJaGuardou();
 }
 
 /* Agenda a tentativa de perguntar (uma de cada vez).
