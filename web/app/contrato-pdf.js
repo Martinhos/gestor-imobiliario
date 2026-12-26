@@ -797,7 +797,7 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
   </secao>
 
   <secao titulo="ASSINATURA E FORMALIZAÇÃO">
-    <p>Celebrado em {{local}}, no dia {{data.hoje}}, em exemplares destinados a cada uma das partes.</p>
+    <p>Celebrado em {{local}}, no dia {{data.hoje}}, em tantos exemplares quantas as pessoas que o assinam, ficando um com cada uma.</p>
     <assinaturas parte="senhorios"/>
     <assinaturas parte="inquilinos"/>
   </secao>
