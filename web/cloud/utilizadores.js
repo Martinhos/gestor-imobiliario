@@ -350,7 +350,7 @@ CW.editProfile = function () {
    Devolve: o HTML da secção, ou '' sem sessão. */
 donosDoFormulario = function () { return CW.user ? cwOwnersBlock() : ''; };
 
-/* HTML da secção "Proprietários e quota-parte" do formulário do imóvel, na versão
+/* HTML da secção "Proprietários e quotas" do formulário do imóvel, na versão
    com contas: quotas atuais (da casa toda, com os donos fora da app a abater)
    e, se houver proposta pendente, as novas — com os de fora e o dia em que
    começam, se ela os traz (imovel.js:imvQuotasDaProposta) — e os botões de
@@ -413,9 +413,9 @@ function cwOwnersBlock() {
     }
   } else {
     foot = '<div class="imv-botoes"><button type="button" class="btn sm" data-toca="camada" data-click="CW.proposeShares(\'' + p.id + '\')">Propor nova divisão</button></div>' +
-      '<div class="hint">Mudar as percentagens só entra em vigor depois de todos os comproprietários confirmarem.</div>';
+      '<div class="hint">As quotas novas só entram em vigor depois de todos os comproprietários confirmarem.</div>';
   }
-  return grupo('Proprietários e quota-parte', '<div class="cw-donos-quotas">' + rows + '</div>' + foot + colabHtml);
+  return grupo('Proprietários e quotas', '<div class="cw-donos-quotas">' + rows + '</div>' + foot + colabHtml);
 }
 
 /* O que se lê de uma proposta que me falta confirmar: quem a fez, quando

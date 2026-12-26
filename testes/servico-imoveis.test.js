@@ -485,7 +485,7 @@ describe('a lista, a ficha e o formulário na linguagem nova', () => {
     app.CW.user = { id: 'eu', name: 'Rui Dono', token: 't' };
     app.pForm = app.normProp(JSON.parse(JSON.stringify(app.prop('p1'))));
     let html = app.propBody();
-    assert.match(html, /<div class="sect imv-grupo cw-donos"><div class="imv-sec-cab"><h3>Proprietários e quota-parte<\/h3>/);
+    assert.match(html, /<div class="sect imv-grupo cw-donos"><div class="imv-sec-cab"><h3>Proprietários e quotas<\/h3>/);
     assert.match(html, /CW\.proposeShares\('p1'\)/, 'as quotas mudam por proposta');
     assert.doesNotMatch(html, /p_share_/, 'e não à mão');
     app.CW.user = null;

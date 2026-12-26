@@ -355,7 +355,7 @@ describe('os comproprietários sem conta (D08)', () => {
       assert.deepEqual(await propor(env, A, 'H1', { fora }), { status: 400, error: frase }, JSON.stringify(fora));
     }
     assert.deepEqual(await propor(env, A, 'H1', { fora: [{ nome: 'X', quota: 60 }, { nome: 'Y', quota: 40 }] }),
-      { status: 400, error: 'As quotas dos comproprietários de fora têm de somar menos de 100.' });
+      { status: 400, error: 'As quotas de quem está fora da app têm de somar menos de 100%.' });
     assert.equal((await propor(env, A, 'H1', { fora: 'Irmão' })).status, 400);
     assert.equal((await dadosDa(env, 'H1')).comproprietariosFora, undefined, 'nada se gravou');
   });
@@ -410,7 +410,7 @@ describe('a soma das percentagens (D93)', () => {
     await comproprietario(env, A, B, ['H1']);
     await comproprietario(env, A, C, ['H1']);
     assert.deepEqual(await propor(env, A, 'H1', { shares: { [A.id]: 50, [B.id]: 49.6, [C.id]: 0 } }),
-      { status: 400, error: 'As percentagens têm de somar 100.' });
+      { status: 400, error: 'As quotas têm de somar 100%.' });
     assert.equal((await propor(env, A, 'H1', { shares: { [A.id]: 33.33, [B.id]: 33.33, [C.id]: 33.33 } })).status, 201);
     const guardada = JSON.parse((await env.DB.prepare('SELECT shares FROM share_proposals').first()).shares);
     assert.deepEqual(guardada, { [A.id]: 33.33, [B.id]: 33.33, [C.id]: 33.34 });
@@ -427,9 +427,9 @@ describe('a soma das percentagens (D93)', () => {
     assert.deepEqual(acertarQuotas({ a: 33.3, b: 33.3, c: 33.3 }), { quotas: { a: 33.3, b: 33.3, c: 33.4 } });
     assert.deepEqual(acertarQuotas({ a: 50, b: 50 }), { quotas: { a: 50, b: 50 } });
     assert.deepEqual(acertarQuotas({ a: 100.04, b: 0 }), { quotas: { a: 100, b: 0 } });
-    assert.deepEqual(acertarQuotas({ a: 50, b: 49.6 }), { erro: 'As percentagens têm de somar 100.' });
-    assert.deepEqual(acertarQuotas({ a: -1, b: 101 }), { erro: 'Percentagens inválidas.' });
-    assert.deepEqual(acertarQuotas({ a: null, b: 100 }), { erro: 'Percentagens inválidas.' });
+    assert.deepEqual(acertarQuotas({ a: 50, b: 49.6 }), { erro: 'As quotas têm de somar 100%.' });
+    assert.deepEqual(acertarQuotas({ a: -1, b: 101 }), { erro: 'Escreve uma quota entre 0 e 100 para cada dono.' });
+    assert.deepEqual(acertarQuotas({ a: null, b: 100 }), { erro: 'Escreve uma quota entre 0 e 100 para cada dono.' });
   });
 });
 
