@@ -27,6 +27,28 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 145,
+    data: '2026-12-26',
+    titulo: 'O teu património com um nome só',
+    seccoes: [
+      {
+        titulo: 'Análise',
+        afeta: ['app'],
+        itens: [
+          'O valor de mercado menos a dívida chama-se «Património líquido» na Visão geral e na Avaliação.',
+        ],
+      },
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'No sino, os botões são mais altos no telemóvel e tocam-se melhor.',
+          'Os Termos explicam as datas que têm no início.',
+        ],
+      },
+    ],
+  },
+  {
     v: 144,
     data: '2026-12-26',
     titulo: 'As mesmas palavras em toda a app',
