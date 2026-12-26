@@ -448,7 +448,9 @@ function fillAbrir(r) {
     body = '<div class="form">' +
       '<div class="hint">Vais registar <b>' + n + '</b> movimento' + (n === 1 ? '' : 's') +
       ' de <b>' + esc(r.name) + '</b>' + quando + comValor +
-      (n === 1 ? ' Muda o valor se foi outro; vazio, não se regista.</div>' : ' Muda o valor de cada um se foi outro; vazio, esse não se regista.</div>') +
+      (n === 1 ? ' Muda o valor se foi outro; vazio, não se regista.</div>'
+        : renda ? ' Muda o valor de cada um se foi outro. Se um mês não foi pago, deixa-o vazio: fica por pagar.</div>'
+          : ' Muda o valor de cada um se foi outro; vazio, esse não se regista.</div>') +
       planoQuem(r) +
       (compra ? '<div class="hint">O imóvel foi comprado a <b>' + compra + '</b>: antes disso não há nada a registar.</div>' : '') +
       fillLista(linhas, val0, r.every) +
@@ -508,6 +510,26 @@ function fillCriar(r, linhas) {
   return n;
 }
 
+/* Onde o plano pára depois do preenchimento: a primeira data deixada vazia,
+   que é a de um mês que não foi pago (decisão de 2026-11-14, KAN-131) e fica
+   por confirmar logo, sem esperar pelo arranque (KAN-388: o plano saltava
+   para o mês que vem, e o atraso só voltava ao recarregar). Numa renda, a
+   primeira a partir do r.next, e o Confirmar salta as que já têm renda. Fora
+   das rendas o Confirmar não as salta: só conta uma vazia sem nenhuma
+   registada depois dela, senão pedia-se outra vez o que já lá está.
+   Recebe: r — o plano; linhas — as de planeados.js:linhasPorPreencher; vs — o
+   valor de cada uma (0 ou vazio não se regista).
+   Devolve: a data (AAAA-MM-DD), ou '' quando todas se registaram. */
+function fillParaEm(r, linhas, vs) {
+  var renda = (r.tx || {}).kind === 'income' && !!(r.tx || {}).contractId, i = linhas.length, para = '';
+  while (i-- > 0) {
+    if (linhas[i].date.slice(0, 7) < String(r.next).slice(0, 7)) break;
+    if (!(vs[i] > 0)) para = linhas[i].date;
+    else if (!renda) break;
+  }
+  return para;
+}
+
 // Sem nenhum valor na lista, a janela fica aberta com o erro junto dela.
 // Recebe: linhas — as de planeados.js:linhasPorPreencher; val0 — o valor do plano.
 // Devolve: true quando não há valor nenhum (e já disse o erro).
@@ -537,8 +559,9 @@ CW.doFillContrato = function (cid) {
    simulada a inserirPrestacoesEmFalta (cada uma abate o seu capital; grava
    e dá Anular em bloco). Nos outros planos, todos com o valor atual e
    a etiqueta "Estimativa" (que fica registada nas etiquetas das definições),
-   e no fim empurra o plano até à próxima data futura, grava e fecha os
-   modais. Se a oferta automática deixou mais planos na fila, segue para o
+   e no fim empurra o plano até à próxima data futura, ou até ao primeiro mês
+   deixado vazio (fillParaEm), grava e fecha os modais. A faixa «vem de trás»
+   não volta a propor os vazios (planeados.js:recRetroCalar). Se a oferta automática deixou mais planos na fila, segue para o
    próximo.
    Recebe: id — o id (string) do plano recorrente a preencher.
    Devolve: nada — grava os movimentos novos e redesenha a vista. */
@@ -573,15 +596,19 @@ CW.doFillMissed = function (id) {
   if (fillSemValores(linhas, Number(r.tx.amount) || 0)) return;
   /* cada linha com o valor escrito na lista da janela (KAN-131), os restos
      das rendas pagas só em parte também (KAN-129-9) */
+  var para = fillParaEm(r, linhas, fillValores(linhas, Number(r.tx.amount) || 0));
   var n = fillCriar(r, linhas);
-  // as ocorrências já vencidas ficam saldadas: empurra o plano para a frente.
+  // as ocorrências já vencidas ficam saldadas: empurra o plano para a frente,
+  // até à primeira que ficou vazia (numa semana vê-se o dia, no resto o mês).
   // O guarda é largo: o cursor de uma renda pode estar 600 meses atrás (sem
   // data de compra na casa), e parar aos 600 deixava-o um ou dois meses aquém
-  var live = r, guard = 0;
+  var live = r, guard = 0, corte = r.every === 'week' ? 10 : 7;
   while (live && live.next && live.next <= today() && guard++ < 100000) {
+    if (para && live.next.slice(0, corte) >= para.slice(0, corte)) break;
     recAdvance(live);
     live = (db.recurring || []).find(function (x) { return x.id === id; });
   }
+  if (para) recRetroCalar(r);
   save(); buildNav(); render(); closeAllModals();
   toast(n + ' movimento' + (n === 1 ? '' : 's') + ' registado' + (n === 1 ? '' : 's') + ' por estimativa.');
   CW.fillNext();

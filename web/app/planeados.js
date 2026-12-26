@@ -1329,13 +1329,18 @@ function recPorPagarTexto(r){
 /* Avança a recorrência para a ocorrência seguinte (depois de confirmada):
    "uma só vez" apaga-se; as outras saltam para a próxima data mantendo a
    largura da janela next..until. Passado o fim (end), remove-se e avisa.
-   Tira também o silêncio — confirmar volta a ligar os avisos.
+   Tira também o silêncio — confirmar volta a ligar os avisos. A renda de um
+   contrato não pára num mês que já tem renda (rendaJaLancada), como no
+   cursorDaRenda: com outubro por pagar e novembro registado, confirmar
+   outubro deixava novembro em atraso até recarregar (KAN-388).
    Recebe: r — a recorrência a avançar (objeto de db.recurring).
    Devolve: nada — altera r (ou tira-a de db.recurring); quem chama grava. */
 function recAdvance(r){
   r.muted=false;
   /* o passo é o do recPassarUma; só o fim de um que se repetia se diz */
-  if(!recPassarUma(r)&&r.every!=='once')toast('“'+r.name+'” chegou ao fim: deixa de se repetir.');
+  if(!recPassarUma(r)){if(r.every!=='once')toast('“'+r.name+'” chegou ao fim: deixa de se repetir.');return}
+  const c=r.auto&&(r.tx||{}).contractId?contract(r.tx.contractId):null;
+  while(c&&rendaJaLancada(c,r.next)&&!recTermina(r))recPassarUma(r);
 }
 /* Um planeado que termina ao ser confirmado: «uma só vez», ou com fim e a
    ocorrência seguinte já para lá dele — o que o recAdvance apaga em vez de
@@ -2554,12 +2559,21 @@ function recRetroFaixa(){
    Devolve: nada — grava no aparelho e redesenha. */
 function recRetroAgoraNao(id){
   const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
+  recRetroCalar(r);
+  render();
+}
+/* Cala a faixa de quem vem de trás para os períodos que faltam agora a este
+   planeado: o «Agora não», e os meses deixados vazios no preenchimento
+   (cloud/painel.js:CW.doFillMissed), que se acabou de dizer que não foram
+   pagos (KAN-388).
+   Recebe: r — o planeado.
+   Devolve: nada — grava no aparelho. */
+function recRetroCalar(r){
   const o=recRetroVistos(),vivos={};
   (db.recurring||[]).forEach(x=>{vivos[x.id]=1});
   Object.keys(o).forEach(k=>{if(!vivos[k])delete o[k]});
-  o[id]=datasEmFalta(r).length;
+  o[r.id]=datasEmFalta(r).length;
   try{localStorage.setItem(RETRO_LS,JSON.stringify(o))}catch(e){}
-  render();
 }
 /* Os estados do filtro dos Planeados (o «st» do lf('lrec')): o valor, o que o
    chip ligado diz e o rótulo da escolha. Primeiro os quatro que eram chips
