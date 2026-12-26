@@ -147,9 +147,17 @@ export const GUIA = {
   ],
   partes: [
     { id: 'qual-o-caminho', titulo: 'Oposição ou denúncia: qual é o teu caso', blocos: [
-      { p: 'Um arrendamento acaba por acordo, por resolução, por caducidade, por denúncia ou por outras causas da lei ' +
-        '({artigo 1079.º do Código Civil|cc1079}). Quando és tu a querer acabar, sem culpa do inquilino, o caminho ' +
-        'depende do tipo de contrato ({artigo 1094.º, n.º 1|cc1094}):' },
+      { p: 'Um arrendamento acaba de uma destas formas, ou por outras causas da lei ({artigo 1079.º do Código ' +
+        'Civil|cc1079}):' },
+      { info: [
+        'Por acordo entre os dois.',
+        'Por resolução: um dos dois acaba o contrato porque o outro não o cumpriu.',
+        'Por caducidade: o contrato acaba por si, por exemplo no fim do prazo, se não se renova ({artigo 1051.º, alínea ' +
+          'a)|cc1051}).',
+        'Por denúncia: um dos dois acaba o contrato com um aviso feito com antecedência. O senhorio só o pode fazer num ' +
+          'contrato sem prazo, e nos casos da lei ({artigos 1099.º|cc1099} e {1101.º|cc1101}).',
+      ] },
+      { p: 'Quando és tu a querer acabar, sem culpa do inquilino, o caminho depende do tipo de contrato ({artigo 1094.º, n.º 1|cc1094}):' },
       { info: [
         'Com prazo certo, de um, dois ou cinco anos, por exemplo: no fim do prazo o contrato renova-se sozinho, e para o ' +
           'acabares opões-te à renovação ({artigos 1096.º|cc1096} e {1097.º|cc1097}). É a {oposição à ' +
@@ -278,8 +286,9 @@ export const GUIA = {
       { grupo: 'Se a carta volta para trás', blocos: [
         { p: 'Esta é a carta que mais tarde serve para pedir o despejo ({artigo 15.º, n.º 2, alínea c), do NRAU|nrau15}). ' +
           'Por isso, se voltar por não ter sido levantada, se for recusada ou se o aviso de receção vier assinado por ' +
-          'outra pessoa, não contes com ela como recebida. (A lei ressalva o domicílio convencionado no contrato, mas ' +
-          'remete para a regra das cartas de resolução; mesmo com ele, envia a segunda carta.) ' +
+          'outra pessoa, não contes com ela como recebida. (Se o contrato fixa a morada para onde vão as cartas, o ' +
+          '«domicílio convencionado», a lei abre uma exceção, mas remete para a regra das cartas de resolução, as de ' +
+          'acabar o contrato por incumprimento; mesmo com essa morada, envia a segunda carta.) ' +
           'Envias outra carta registada com aviso de receção, 30 a 60 dias depois da primeira, e, se essa voltar, ' +
           'recusada ou por levantar, conta como recebida no 10.º dia depois de a enviares ({artigo 10.º, n.os 1 a 4, do ' +
           'NRAU|nrau10}).' },
@@ -419,7 +428,7 @@ export const GUIA = {
         'queira arrendar, num horário combinado contigo; sem acordo, nos dias úteis das 17h30 às 19h30 e ao sábado e ' +
         'ao domingo das 15 às 19 horas ({artigo 1081.º, n.os 3 e 4|cc1081}).' },
       { p: 'Se ele não sai, deve-te, como indemnização, o valor da renda até entregar a casa, e o dobro desde que fica em ' +
-        'mora ({artigo 1045.º do Código Civil|cc1045}).' },
+        'mora, isto é, em atraso na entrega ({artigo 1045.º do Código Civil|cc1045}).' },
       { p: 'Não o tires de lá pelas tuas mãos: a lei proíbe o recurso à força para fazer valer o teu direito ({artigo ' +
         '1.º do Código de Processo Civil|cpc1}), salvo quando é impossível recorrer a tempo aos meios normais ({artigo ' +
         '336.º do Código Civil|cc336}). O caminho é o procedimento especial de despejo, no Balcão do Arrendatário e do ' +
