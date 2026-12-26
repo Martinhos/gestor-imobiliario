@@ -308,7 +308,7 @@ function vCredits(){
      imóvel: um caminho que acaba num aviso não é um caminho. E sem hipotecas
      não há o que pesquisar nem filtrar: fica o vazio com o seu botão */
   if(!rows.length)return esperaDoServidor()||`<div class="empty"><b>Sem hipotecas</b>${db.properties.length
-    ?'Uma hipoteca está sempre associada a um imóvel.'+(adiciona?' Cria a primeira aqui ou na ficha do imóvel.'+saida('Nova hipoteca','newMort()','camada'):'')
+    ?'Uma hipoteca está sempre associada a um imóvel.'+(adiciona?' Adiciona a primeira aqui ou na ficha do imóvel.'+saida('Nova hipoteca','newMort()','camada'):'')
     :'Uma hipoteca está sempre associada a um imóvel, e ainda não há nenhum.'+saida('Adicionar imóvel',"go('properties')",'ecra')}</div>`;
   /* os imóveis do âmbito com hipotecas, e o escolhido mesmo que já não tenha */
   const comHipotecas=scope().filter(p=>loansOf(p).length||p.id===s.p);
@@ -435,7 +435,7 @@ function distribuicaoBate(t){
    Devolve: nada — abre o seletor de imóvel e depois o modal da hipoteca nova
    (ou um toast, quando ainda não há imóveis ou nenhum que eu possa editar). */
 function newMort(){
-  if(!db.properties.length)return toast('Cria primeiro um imóvel.');
+  if(!db.properties.length)return toast('Adiciona primeiro um imóvel.');
   const casas=casasComo('house.edit');
   if(!casas.length)return toast(fraseSemPerm('house.edit'));
   pickModal('Hipoteca de que imóvel?',casas.map(p=>({v:p.id,label:p.name,sub:loansOf(p).length?loansOf(p).length+(loansOf(p).length===1?' hipoteca':' hipotecas'):'sem hipotecas',icon:'building'})),
@@ -679,7 +679,7 @@ function inserirPrestacoesEmFalta(p,l,lista){
   if(servicoLigado('recurring'))syncLoanRec(p,l);
   save();buildNav();render();
   const ids=novos.map(t=>t.id);
-  comDesfazer(novos.length===1?'Prestação inserida.':novos.length+' prestações inseridas.',()=>{
+  comDesfazer(novos.length===1?'Prestação adicionada.':novos.length+' prestações adicionadas.',()=>{
     db.transactions=db.transactions.filter(t=>ids.indexOf(t.id)<0);
     /* volta a procurar a hipoteca: um sync entretanto pode ter trocado os objetos da db (como o delTx faz) */
     const x=anyLoan(l.id);if(!x)return;

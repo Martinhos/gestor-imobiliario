@@ -759,7 +759,7 @@ describe('o que um colaborador faz — e o ecrã não desmente', () => {
     assert.ok(app.window.__sel.t_prop.options.some((o) => o.label === 'T2 Rui'), 'o seletor tem o imóvel onde tenho rec.add');
     Object.assign(app.tForm, { label: 'IMI 2026', amount: 520, propertyId: 'P2' });
     app.onSave();
-    assert.equal(msg, 'Movimento recorrente atualizado.');
+    assert.equal(msg, 'Movimento recorrente guardado.');
     assert.equal(app.db.recurring[0].tx.amount, 520);
     assert.equal(app.db.recurring[0].name, 'IMI 2026');
     // um planeado novo: o seletor lista P1 e P2 (rec.add), enquanto um movimento novo só lista P1 (tx.add)

@@ -748,7 +748,7 @@ function swPrevHtml(prep){
    Recebe: nada (lê a janela e o swRows).
    Devolve: nada — grava, fecha o modal, redesenha a vista e avisa por toast. */
 function swDo(){
-  if(!db.properties.length)return toast('Cria primeiro um imóvel.');
+  if(!db.properties.length)return toast('Adiciona primeiro um imóvel.');
   const c=swColunas();
   if(c.data<0)return falhaCampo('sw_col_data','Escolhe a coluna da data.');
   if(c.custo<0)return falhaCampo('sw_col_custo','Escolhe a coluna do montante.');

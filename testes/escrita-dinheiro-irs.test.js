@@ -6,7 +6,7 @@
 
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { carregarApp, limpar, repor } from './arnes.js';
+import { carregarApp, elementos, limpar, repor } from './arnes.js';
 
 const HOJE = '2026-12-10';
 const app = carregarApp({ hoje: HOJE });
@@ -214,5 +214,45 @@ describe('KAN-324: adiciona-se e remove-se, ou diz-se o verbo certo', () => {
     app.db.contracts = [app.normContract({ id: 'C1', name: 'Rua A', propertyId: 'P1', rent: 600, start: '2026-01-01', end: '2028-12-31', fisco: { estado: 'declarado', numero: '1', finalidade: 'hp', isencao: 'pma' } })];
     app.db.transactions = [app.normTx({ kind: 'income', category: 'Rendas', sub: 'Renda mensal', amount: 600, contractId: 'C1', propertyId: 'P1', date: '2026-03-08' })];
     assert.ok([...app.resumoFiscal(2026).avisos].some((a) => /escolhida por engano, a isenção deixa as rendas sem imposto nenhum$/.test(a.texto)));
+  });
+});
+
+describe('KAN-323: o registo novo é «adicionado» e o editado «guardado»', () => {
+  /* Preenche os campos de um formulário. Recebe: v — o valor de cada id. Devolve: nada. */
+  const campos = (v) => { for (const [id, x] of Object.entries(v)) elementos(app)[id].value = x; };
+
+  test('o mesmo «Guardar» do grupo diz as duas coisas', () => {
+    const o = monta();
+    campos({ g_name: 'Lisboa' });
+    app.openModal = () => { app.modalStack.length = 0; app.modalStack.push({}); };
+    app.groupModal('prop');
+    app.gForm.ids = ['P1'];
+    app.onSave();
+    assert.equal(o.avisos.pop(), 'Grupo adicionado.');
+    app.groupModal('prop', app.db.groups[0].id);
+    app.onSave();
+    assert.equal(o.avisos.pop(), 'Grupo guardado.');
+    assert.equal(app.db.groups.length, 1);
+  });
+
+  test('o do filtro comum também', () => {
+    const o = monta();
+    campos({ fc_name: 'Obras' });
+    app.fcForm = { id: 'F1', name: '', kind: '', cat: '' };
+    app.fcGuardar();
+    assert.equal(o.avisos.pop(), 'Filtro comum adicionado.');
+    app.fcGuardar();
+    assert.equal(o.avisos.pop(), 'Filtro comum guardado.');
+    assert.equal(app.db.settings.filters.length, 1);
+  });
+
+  test('categorias, subcategorias e etiquetas novas, e as prestações que faltavam', () => {
+    const o = monta();
+    app.promptModal = (t, l, d, fim) => fim('Jardim');
+    app.addCat('cats');
+    assert.equal(o.avisos.pop(), 'Categoria adicionada.');
+    app.db.properties = [];
+    app.newMort();
+    assert.equal(o.avisos.pop(), 'Adiciona primeiro um imóvel.');
   });
 });

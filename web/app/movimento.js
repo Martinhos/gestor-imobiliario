@@ -342,7 +342,7 @@ function txGuardarPlaneado(){
   else{const r=(db.recurring||[]).find(x=>x.id===m.recId);if(r){r.tx=txSnapshot(tForm);r.name=tForm.label;r.every=every;r.next=tForm.date;r.until=until;r.end=recEnd;
     if(r.tx.loanId)delete r.loanOff}}   /* escolheu a hipoteca à mão: a marca do delMort deixa de fazer sentido */
   save();closeModal();buildNav();render();
-  if(!novo)return toast('Movimento recorrente atualizado.');
+  if(!novo)return toast('Movimento recorrente guardado.');
   /* a ficha do planeado é dos Planeados: o chamarServico guarda-a, e o avisoComVer
      nem mostra o «Ver» com o separador deles desligado */
   const rid=novo.id;
@@ -365,7 +365,7 @@ function txGuardarModelo(){
   else{const x=(db.templates||[]).find(y=>y.id===m.tplId);if(x){x.name=name;x.tx=txSnapshot(tForm)}}
   if(novos)novos.forEach(tx=>{if(tx.kind==='loan')applyLoan(tx);db.transactions.push(tx)});
   save();closeModal();buildNav();render();
-  if(!novo)return toast('Modelo atualizado.');
+  if(!novo)return toast('Modelo guardado.');
   /* o «Ver» abre o modelo, que é o que se criou; os modelos vivem nos Planeados */
   const tid=novo.id;
   avisoComVer(m.alsoTx?'Modelo adicionado e movimento registado.':'Modelo adicionado.','recurring',()=>chamarServico('recurring','tplView',tid));
@@ -2292,7 +2292,7 @@ function onCatChange(){
   if(v==='__new__'){repaintTx();return promptModal('Nova categoria','Nome','',nm=>{
     const tr=catsFor(tForm.kind);if(tr&&!tr[nm])tr[nm]=[];
     save();tForm.category=nm;tForm.sub='';repaintTx();
-    toast('Categoria criada.');
+    toast('Categoria adicionada.');
   },isIn(tForm.kind)?'Garagem':'Obras')}
   tForm.category=v;tForm.sub='';
   if(tForm.kind==='income')txSugereMesDaRenda();   /* a «Renda em atraso» que saiu deixa de pedir o mês */
@@ -2311,7 +2311,7 @@ function onSubChange(){
     const tr=catsFor(tForm.kind)||{},l=tr[tForm.category]||(tr[tForm.category]=[]);
     if(l.indexOf(nm)<0)l.push(nm);
     save();tForm.sub=nm;repaintTx();
-    toast('Subcategoria criada.');
+    toast('Subcategoria adicionada.');
   },isIn(tForm.kind)?'Renda de garagem':'Canalização')}
   tForm.sub=v;
   if(tForm.kind==='income'){
@@ -2400,7 +2400,7 @@ function newTagFromTx(){
     if(l.indexOf(nm)<0)l.push(nm);
     if((tForm.tags||[]).indexOf(nm)<0)tForm.tags.push(nm);
     save();repaintTx();
-    toast('Etiqueta criada e aplicada.');
+    toast('Etiqueta adicionada e aplicada.');
   },'Obras 2026');
 }
 // Tira uma etiqueta do movimento e repinta o modal.
