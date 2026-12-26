@@ -1768,7 +1768,7 @@ Uma ligação no canto de um cartão («Avaliação», «Ver todos») lê-se na 
 do título: na grelha do telemóvel, sem nota, fica na linha 1 e acaba o texto
 na margem do conteúdo; no computador, na linha de base, com margem negativa
 para o alvo de 44px do dedo não engrossar a cabeça. No fim da página, o
-«Personalizar painel» sobe 64px (estilos.css:#dashPersonalizar, com padding,
+«Personalizar a Visão geral» sobe 64px (estilos.css:#dashPersonalizar, com padding,
 porque as utilidades do botão ganham à margem): o «Topo» flutuante
 (index.html:#toTop) ficava-lhe por cima.
 
@@ -1884,7 +1884,7 @@ com o porquê. Só o atual tem botões: decide-se uma coisa de cada vez. Por
 baixo do cartão, «Dispensar os primeiros passos» é um botão fantasma. Quando
 já há imóveis, vem ainda o cartão do portefólio com o que já tem números
 (painel-geral.js:portefolioInicial: o cartão genérico, vistas.js:card, com a
-grelha do Portefólio) — sem o «Personalizar painel», que não teria nada
+grelha do Portefólio) — sem o «Personalizar a Visão geral», que não teria nada
 para arrumar (painel-geral.js:dashDepois). O primeiro movimento traz os
 indicadores; o cartão dos passos fica no topo até estar tudo feito, ou até
 ser dispensado (guia.js:passosDispensados). Os pedidos por responder
@@ -1894,7 +1894,7 @@ Com o cartão dispensado (ou sem passos por fazer) e ainda sem movimentos, os
 indicadores a 0 € também não voltam: a vista é um vazio, «Ainda não há dados
 para mostrar», com o botão «Ir para os movimentos», mais o mesmo portefólio
 (painel-geral.js:vDashboard, marca `<!--sem-movimentos-->`, também sem o
-«Personalizar painel»). O «Pede atenção» fica por cima: os por confirmar e os
+«Personalizar a Visão geral»). O «Pede atenção» fica por cima: os por confirmar e os
 prazos são o caminho mais curto para o primeiro movimento.
 
 A jornada não exige sessão: sem ela, o passo do perfil não se propõe, e o
@@ -2084,7 +2084,7 @@ cada contrato (apresentacao-analise.js:aprAFisco). A da Visão geral mostra a ca
 conta tem, pela ordem do painel-geral.js:vDashboard
 (apresentacao-analise.js:aprACaraDoPainel): a jornada, o vazio sem imóveis, o
 vazio com eles, os números, e o «O que podes fazer» de quem só colabora sem
-finanças; o «Personalizar painel» só a quem pode registar movimentos
+finanças; o «Personalizar a Visão geral» só a quem pode registar movimentos
 (painel-geral.js:dashDepois). Como as boas-vindas a marcam como vista, ela é
 sobretudo das contas de antes e de quem a revê pela Ajuda. A do IRS
 só existe fora de produção, como o separador (apresentacao-analise.js:aprAFiscoAqui),
