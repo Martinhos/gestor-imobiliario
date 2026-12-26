@@ -2936,7 +2936,7 @@ var ACOES_RASTO = {
   'CW.readDoc': 'Ler os Termos ou a Privacidade', 'CW.closeDoc': 'Voltar', 'CW.acceptLegal': 'Começar',
   'CW.acceptTerms': 'Aceitar e continuar', 'CW.copiaNosTermos': 'Guardar uma cópia (ecrã dos termos)', 'CW.anexosNosTermos': 'Descarregar as fotos e os documentos (recusa dos termos)', 'CW.refuseTerms': 'Recusar e apagar a conta', 'CW.doRefuseTerms': 'Apagar definitivamente',
   // partilha, proprietários, colaboradores e grupos
-  'CW.addConn': 'Ligar', 'CW.acceptConn': 'Aceitar o convite para ligar as contas', 'CW.delConn': 'Recusar, cancelar ou remover das contas ligadas',
+  'CW.addConn': 'Ligar', notifLigacaoAceitar: 'Aceitar o convite para ligar as contas', notifLigacaoRecusar: 'Recusar o convite para ligar as contas', 'CW.acceptConn': 'Aceitar o convite para ligar as contas', 'CW.delConn': 'Recusar, cancelar ou remover das contas ligadas',
   'CW.sharesModal': 'Casas partilhadas', 'CW.shareResponder': 'Responder à proposta de divisão',
   'CW.answerProposal': 'Responder à proposta de divisão', 'CW.proposeShares': 'Propor nova divisão',
   'CW.shareProporAbrir': 'Propor nova divisão', 'CW.shareProporFechar': 'Não propor',
