@@ -100,7 +100,7 @@ describe('a ficha do imóvel', () => {
     assert.ok(html.includes('T2'));
     assert.ok(html.includes('Coimbra'));
     assert.ok(html.includes('Fiscal'));
-    assert.ok(html.includes('VPT ' + app.euro(85000)));
+    assert.ok(html.includes('valor patrimonial tributário (VPT) ' + app.euro(85000)));
     assert.ok(html.includes('adquirido a 20/04/2019'));
   });
 

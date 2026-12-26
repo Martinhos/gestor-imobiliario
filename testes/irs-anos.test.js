@@ -380,7 +380,7 @@ describe('a página Declaração', () => {
     app.db.contracts[0].end = '2027-12-31';
     // a ficha do contrato é desde 2026-10 um conjunto de cartões (contrato.js:ctFicha), sem o componentes.js:ficha
     const html = app.ctFicha('c1');
-    assert.match(html, /10%<\/b><span class="small">renda moderada · estim\./);
+    assert.match(html, /10%<\/b><span class="small">renda moderada · estimativa/);
     assert.match(html, /taxa de 10 % das rendas moderadas \(EBF art\. 45\.º-C\)/);
   });
 });

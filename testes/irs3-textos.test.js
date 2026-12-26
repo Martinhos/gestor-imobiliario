@@ -451,8 +451,8 @@ describe('N036 · apagar pela seleção diz o que a Declaração perde', () => {
     app.CW.selL = { tipo: 'ten', ids: { T1: 1, T2: 1, T3: 1 } };
     app.CW.selLApagar();
     const txt = perguntas[0].txt;
-    assert.match(txt, /^Saem de 2 contratos, que se mantêm\. A Declaração do IRS de 2026, ainda por entregar, tem rendas dos contratos de <b>Ana<\/b> \(«Arroios», 900,00.€\) e <b>Bruno<\/b> \(«Benfica», 700,00.€\): sem estas fichas/);
-    assert.match(txt, /Se saíram, termina os contratos em vez de apagar as fichas: ficam na Declaração com eles, nos anos em que lá moraram\.$/);
+    assert.match(txt, /^Saem de 2 contratos, que se mantêm\. O IRS de 2026, ainda por entregar, tem rendas dos contratos de <b>Ana<\/b> \(«Arroios», 900,00.€\) e <b>Bruno<\/b> \(«Benfica», 700,00.€\): sem estas fichas/);
+    assert.match(txt, /Se saíram, termina os contratos em vez de apagar as fichas: ficam no IRS com eles, nos anos em que lá moraram\.$/);
     assert.doesNotMatch(txt, /Carla/, 'quem não tem contrato não entra na lista');
   });
 
@@ -479,7 +479,7 @@ describe('N036 · apagar pela seleção diz o que a Declaração perde', () => {
     app.CW.selL = { tipo: 'ct', ids: { C1: 1, C3: 1 } };
     app.CW.selLApagar();
     const txt = perguntas[1].txt;
-    assert.match(txt, /As rendas de 2026 de «Arroios» \(900,00.€\) e «Benfica» \(700,00.€\) ficam sem contrato, e a Declaração do IRS desse ano, ainda por entregar, perde a linha de cada um: a taxa e as datas, e a cessação nos que já terminaram\./);
+    assert.match(txt, /As rendas de 2026 de «Arroios» \(900,00.€\) e «Benfica» \(700,00.€\) ficam sem contrato, e o IRS desse ano, ainda por entregar, perde a linha de cada um: a taxa e as datas, e a cessação nos que já terminaram\./);
     assert.match(txt, /Se um contrato acabou, termina-o em vez de o apagar/);
   });
 });
@@ -506,7 +506,7 @@ describe('N067 · apagar imóveis partilhados pela seleção, e sair de vários'
     casas();
     app.CW.selL = { tipo: 'prop', ids: { P3: 1 } };
     app.CW.selLApagar();
-    assert.match(perguntas[0].txt, /O imóvel desaparece também para <b>Bruno<\/b>, que deixa de o ter na lista e na Declaração do IRS, também nos meses em que foi dono, e recebe um aviso\./);
+    assert.match(perguntas[0].txt, /O imóvel desaparece também para <b>Bruno<\/b>, que deixa de o ter na lista e no IRS, também nos meses em que foi dono, e recebe um aviso\./);
   });
 
   test('vários partilhados: os nomes e os donos de cada um, e «Transferir o controlo» a quem pode', () => {
@@ -534,8 +534,8 @@ describe('N067 · apagar imóveis partilhados pela seleção, e sair de vários'
     app.CW.selLApagar();
     const txt = perguntas[0].txt;
     assert.doesNotMatch(txt, /e os saldos e o IRS passam a contar com as quotas novas/, 'a frase de antes, que mudava o IRS para trás, saiu');
-    assert.match(txt, /a partir de hoje\. As quotas de antes ficam guardadas até ontem: a Declaração do IRS de quem fica, na app, conta com elas até esse dia/);
-    assert.match(txt, /Deixam de entrar na tua Declaração do IRS na app, também nos anos de antes: antes de saíres, guarda o PDF ou a folha de cálculo de 2026./);
+    assert.match(txt, /a partir de hoje\. As quotas de antes ficam guardadas até ontem: o IRS de quem fica, na app, conta com elas até esse dia/);
+    assert.match(txt, /Deixam de entrar no teu IRS na app, também nos anos de antes: antes de saíres, guarda o PDF ou a folha de cálculo de 2026./);
     assert.match(txt, /data-click="imvExportarAno\('pdf',2026\)">PDF de 2026<\/button>/);
   });
 });

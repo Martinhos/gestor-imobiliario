@@ -376,7 +376,7 @@ describe('N127 — a gestão florestal marcada num imóvel que deixou de ser rú
     assert.equal(aVista(h, 'c_fegf'), true);
     assert.match(h, /id="c_fegf" checked/);
     assert.match(app.ctEgfDica(app.cForm), /Atenção: em 2026 não conta/);
-    assert.match(texto(app.ctAtDaFicha(c)), /Gestão florestal arrendado a uma EGF ou UGF/);
+    assert.match(texto(app.ctAtDaFicha(c)), /Gestão florestal arrendado a uma entidade ou unidade de gestão florestal/);
     assert.match(texto(app.ctAtDaFicha(c)), /o quadro 6C não conta em 2026/);
     monta({ fisco: { egf: false } }, { tipoPredio: 'U' });
     assert.equal(aVista(fisco(), 'c_fegf'), null, 'desligada num urbano, nada');

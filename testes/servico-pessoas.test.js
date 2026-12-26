@@ -460,7 +460,7 @@ describe('o desenho: as listas e as fichas das pessoas lêem o que a app sabe', 
     ana.ccValid = dia(20);
     let lista = linhaDe(app.vTenants(), 'tenant', 't1');
     assert.match(lista, /<span class="badge red">Renda em atraso<\/span>/);
-    assert.ok(lista.includes('<span class="badge amber">CC caduca a ' + app.pesDataCurta(dia(20)) + '</span>'), lista);
+    assert.ok(lista.includes('<span class="badge amber">Cartão de Cidadão caduca a ' + app.pesDataCurta(dia(20)) + '</span>'), lista);
     let ficha = app.personFicha('tenant', 't1');
     assert.match(ficha, /<div class="pes-selos"><span class="badge in">Com contrato em vigor<\/span><span class="badge red">Renda em atraso<\/span>/, 'no topo da ficha');
     assert.match(ficha, /<b>T2 Porto<\/b>[\s\S]*?<span class="badge red">Renda em atraso<\/span>/, 'e na linha do contrato');
@@ -480,9 +480,9 @@ describe('o desenho: as listas e as fichas das pessoas lêem o que a app sabe', 
     app.definirServicosDesligados([]);
     // o cartão de cidadão: vermelho a sete dias e depois de caducar; nada fora da janela
     ana.ccValid = dia(5);
-    assert.match(linhaDe(app.vTenants(), 'tenant', 't1'), /<span class="badge red">CC caduca a /);
+    assert.match(linhaDe(app.vTenants(), 'tenant', 't1'), /<span class="badge red">Cartão de Cidadão caduca a /);
     ana.ccValid = dia(-3);
-    assert.match(linhaDe(app.vTenants(), 'tenant', 't1'), /<span class="badge red">CC caducou a /);
+    assert.match(linhaDe(app.vTenants(), 'tenant', 't1'), /<span class="badge red">Cartão de Cidadão caducou a /);
     ana.ccValid = dia(90);
     assert.doesNotMatch(linhaDe(app.vTenants(), 'tenant', 't1'), /CC cad/);
     // um inquilino sem contrato que conte não é avisado (o critério do «Pede atenção»)
@@ -491,7 +491,7 @@ describe('o desenho: as listas e as fichas das pessoas lêem o que a app sabe', 
     assert.doesNotMatch(linhaDe(app.vTenants(), 'tenant', 't1'), /CC cad/);
     // um proprietário é, e fora dos 30 dias o selo é cinzento
     app.db.owners[0].ccValid = dia(45);
-    assert.match(linhaDe(app.vOwners(), 'owner', 'o1'), /<span class="badge grey">CC caduca a /);
+    assert.match(linhaDe(app.vOwners(), 'owner', 'o1'), /<span class="badge grey">Cartão de Cidadão caduca a /);
   });
 
   test('a ficha do inquilino lê-se primeiro: o selo, as ações rápidas, onde mora, os contactos que tocam, a identificação, os documentos e as notas — sem campos', () => {

@@ -150,7 +150,7 @@ describe('o direito real de habitação duradoura (D120)', () => {
     const folha = ecra.abertas.pop();
     assert.match(folha.b, /O quadro 4\.3 do Anexo F e a comunicação da cessação às Finanças pedem-no\./);
     assert.match(folha.b, /Morte do morador/);
-    assert.match(app.ctCessacaoAviso(app.contract('C1'), '2026-10-31', '01'), /^Por acordo das partes, a cessação do DHD tira a taxa reduzida desde o início \(CIRS art\. 72\.º n\.º 20\)/);
+    assert.match(app.ctCessacaoAviso(app.contract('C1'), '2026-10-31', '01'), /^Por acordo das partes, a cessação do direito real de habitação duradoura \(DHD\) tira a taxa reduzida desde o início \(CIRS art\. 72\.º n\.º 20\)/);
     assert.equal(app.ctCessacaoAviso(app.contract('C1'), '2026-10-31', '02'), 'Vai ao quadro 4.3 do Anexo F dos rendimentos de 2026, com a data e o motivo.');
     assert.deepEqual(copia(app.ctCessacaoErro(app.contract('C1'), '2026-10-31', '', true)), { id: 'c_cesMot', msg: 'Escolhe o motivo: o quadro 4.3 do Anexo F pede-o.' });
     assert.equal(app.ctTerminar('C1', '2026-10-31', '03'), '');
@@ -174,7 +174,7 @@ describe('o prédio rústico arrendado a uma entidade de gestão florestal (D119
   test('num rústico, o interruptor da EGF/UGF com o quadro 6C; num urbano, não', () => {
     monta(app, { start: '2019-03-01', end: '2031-02-28', fisco: { finalidade: 'nh', celebracao: '2019-02-20' } }, { tipoPredio: 'R' });
     const h = form(app);
-    assert.match(h, /<b>Arrendado a entidade de gestão florestal reconhecida \(EGF\/UGF\)<\/b><\/span><input type="checkbox" role="switch" class="ct-sw" id="c_fegf" data-change="liveNet\(\)">/);
+    assert.match(h, /<b>Arrendado a uma entidade ou unidade de gestão florestal reconhecida<\/b><\/span><input type="checkbox" role="switch" class="ct-sw" id="c_fegf" data-change="liveNet\(\)">/);
     assert.match(h, /id="c_aj_egf"[^>]*aria-label="Explicar: Entidade de gestão florestal"/);
     assert.match(h, /<div class="hint ct-colado ct-caso" id="c_fegfCaso" hidden><\/div>/, 'desligada: nenhuma frase do caso');
     assert.equal(app.ctAjudaTexto('egf', app.cForm), 'Prédio rústico florestal arrendado até 31 de dezembro de 2020 a uma entidade ou unidade de gestão florestal reconhecida: as rendas contam 50 %, durante 12 anos a contar do ano do contrato. Declara-se no quadro 6C do Anexo F, que aponta para a linha do contrato no quadro 4.1.');
@@ -193,7 +193,7 @@ describe('o prédio rústico arrendado a uma entidade de gestão florestal (D119
     // por baixo do interruptor fica só porque não conta (KAN-161)
     assert.match(h, /<div class="hint ct-colado ct-caso" id="c_fegfCaso">Atenção: em 2026 não conta — só vale para os arrendamentos celebrados até 31 de dezembro de 2020\.<\/div>/);
     const t = texto(app.ctAtDaFicha(c));
-    assert.match(t, /Gestão florestal arrendado a uma EGF ou UGF/);
+    assert.match(t, /Gestão florestal arrendado a uma entidade ou unidade de gestão florestal/);
     assert.match(t, /o quadro 6C não conta em 2026: só vale para os arrendamentos celebrados até 31 de dezembro de 2020\./);
     const c2 = monta(app, { start: '2019-03-01', end: '2031-02-28', fisco: { finalidade: 'nh', celebracao: '2019-02-20', egf: true } }, { tipoPredio: 'R' });
     assert.match(texto(app.ctAtDaFicha(c2)), /as rendas contam 50 %, e o quadro 6C do Anexo F aponta para a linha do contrato\./);

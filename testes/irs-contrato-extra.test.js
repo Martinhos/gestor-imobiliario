@@ -287,7 +287,7 @@ describe('as isenções (quadros 6D, 6F e 6H)', () => {
     assert.ok(p, 'a 36 dias avisa');
     assert.equal(p.alvo, '2027-01-15');
     assert.match(p.sub, /Até 15\/01\/2027/);
-    assert.match(p.titulo, /Enviar o contrato ao IHRU \(RSAA\)/);
+    assert.match(p.titulo, /Enviar o contrato ao Instituto da Habitação e da Reabilitação Urbana \(IHRU\)/);
     // passado o dia fica, para quem o enviou a tempo marcar o dia; marcado, cala-se (D46)
     assert.ok(app.prazosDe('2027-01-20').some((x) => x.tipo === 'rsaa'), 'passado o dia fica até se marcar o envio');
     app.db.contracts[0].fisco.ihru = '2027-01-10';
