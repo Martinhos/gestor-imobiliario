@@ -50,3 +50,25 @@ describe('KAN-287: as aspas são as angulares', () => {
     assert.match(t, /→ «Adicionar ao ecrã inicial»\./);
   });
 });
+
+/* Tudo o que as apresentações dizem: o título e o texto de cada imagem.
+   Devolve: as frases, por ordem. */
+function textosDasApresentacoes() {
+  const frases = [];
+  for (const id of Object.keys(app.APRESENTACOES)) {
+    for (const i of app.APRESENTACOES[id].imagens) {
+      frases.push(ler(typeof i.titulo === 'function' ? i.titulo() : i.titulo), ler(typeof i.texto === 'function' ? i.texto() : i.texto));
+    }
+  }
+  return frases;
+}
+
+describe('KAN-285: o «Como se faz» tem um nome só', () => {
+  test('as apresentações dizem «Como se faz», e nunca «tutorial»', () => {
+    entrar();
+    const frases = textosDasApresentacoes();
+    assert.ok(frases.length > 40, 'leu as apresentações todas');
+    assert.ok(frases.includes('O «Como se faz» fica na Ajuda'));
+    assert.deepEqual(frases.filter((f) => /tutoria/i.test(f)), []);
+  });
+});

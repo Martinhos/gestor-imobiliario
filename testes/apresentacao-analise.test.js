@@ -105,7 +105,7 @@ describe('a Visão geral, cara a cara', () => {
   test('sem movimentos é a jornada: os primeiros passos, os números que vêm aí e a dica de dispensar', () => {
     montar();
     assert.equal(app.aprACaraDoPainel(), 'jornada');
-    igual(titulos('dashboard'), ['Primeiros passos, um de cada vez', 'Os números saem dos movimentos', 'Os tutoriais ficam na Ajuda']);
+    igual(titulos('dashboard'), ['Primeiros passos, um de cada vez', 'Os números saem dos movimentos', 'O «Como se faz» fica na Ajuda']);
   });
 
   test('com os passos dispensados e ainda sem movimentos é o vazio: os números que vêm aí e o «Pede atenção», com o vazio por baixo', () => {

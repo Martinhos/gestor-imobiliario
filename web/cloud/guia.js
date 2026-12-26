@@ -161,10 +161,10 @@ function guiaPintar() {
   var fita = '';
   for (var k = 0; k < n; k++) fita += '<span' + (k <= guia.i ? ' class="on"' : '') + '></span>';
   el.innerHTML =
-    '<section class="guia-cartao" role="region" aria-label="' + esc('Tutorial: ' + t.titulo) + '">' +
+    '<section class="guia-cartao" role="region" aria-label="' + esc('Como se faz: ' + t.titulo) + '">' +
       '<div class="guia-cab">' +
         '<p class="guia-conta num">' + esc(t.titulo) + ' · passo ' + (guia.i + 1) + ' de ' + n + '</p>' +
-        '<button type="button" class="guia-fechar" aria-label="Fechar o tutorial" data-toca="camada" data-click="CW.guiaFechar()">' + ic('x', 18) + '</button>' +
+        '<button type="button" class="guia-fechar" aria-label="Fechar o Como se faz" data-toca="camada" data-click="CW.guiaFechar()">' + ic('x', 18) + '</button>' +
       '</div>' +
       '<h2 class="guia-tit">' + esc(p.titulo) + '</h2>' +
       '<p class="guia-txt">' + p.texto + '</p>' +
@@ -465,7 +465,7 @@ function estadoDosPassos() {
    no atual, o número em cinzento nos que faltam —, o título e a frase. O
    feito lê-se riscado, com o que já se fez; o atual tem a faixa cobalto
    suave, o título maior, o porquê, e os dois botões: a ação do passo e o
-   tutorial dele («Como se faz · N passos», ou «Rever o tutorial» depois de
+   tutorial dele («Como se faz · N passos», ou «Ver outra vez» depois de
    visto até ao fim). Só o atual tem botões: a pessoa só tem de decidir uma
    coisa de cada vez.
    Recebe: q — o passo (de passos()); i — a posição dele; atual — o índice
@@ -486,7 +486,7 @@ function linhaDoPasso(q, i, atual, f) {
         '<button type="button" class="btn primary" data-toca="' + q.toca + '" data-click="' + q.act + '">' +
           (q.mais ? ic('plus', 18) : '') + esc(q.botao) + '</button>' +
         (t ? '<button type="button" class="btn" data-toca="ecra" data-click="CW.guiaAbrir(\'' + q.id + '\')">' +
-          (f[q.id] ? 'Rever o tutorial' : 'Como se faz · ' + t.passos.length + ' passos') + '</button>' : '') +
+          (f[q.id] ? 'Ver outra vez' : 'Como se faz · ' + t.passos.length + ' passos') + '</button>' : '') +
       '</span>';
   }
   return '<li class="jornada-passo' + (q.feito ? ' feito' : agora ? ' atual' : '') + '"' + (agora ? ' aria-current="step"' : '') + '>' +
