@@ -398,3 +398,66 @@ describe('KAN-269: o aviso «Antes de começares» diz quando aparece', () => {
     } finally { app.document.body.appendChild = antes; app.CW.user = null; }
   });
 });
+
+/* Uma conta por escolher o rasto, com o ecrã livre, o relógio na mão do teste
+   e as janelas numa pilha à vista (por baixo dos embrulhos do rasto).
+   Recebe: uid — a conta.
+   Devolve: { abertas, passa(ms) }. */
+function porPerguntar(uid) {
+  const r = { agora: 1_800_000_000_000, abertas: [], passa(ms) { r.agora += ms; } };
+  app.CW.user = { id: uid, name: 'Ana', email: 'ana@exemplo.pt' };
+  app.CW._pulled = true;
+  app.modalStack.length = 0;
+  app.localStorage.removeItem('gi_rasto_perguntado');
+  app.rstAgora = () => r.agora;
+  app.setTimeout = () => ({ unref() {} });
+  app.document.querySelector = (s) => (s === 'body' ? {} : null);
+  app.aprEcraOcupado = () => ''; app.aprOcupaOEcra = () => false; app.aprQueAbrir = () => ''; app.ecraLivre = () => true;
+  app.rstOpenModalDeAntes = (t) => { const L = { t, el: null }; app.modalStack.push(L); r.abertas.push(L); return L; };
+  app.rstCloseModalDeAntes = (origem) => { const L = app.modalStack.pop(); if (L && L.aoFechar) L.aoFechar(origem || ''); };
+  app.rstPerguntou = false; app.rstLivreAntes = false; app.rstMexeuEm = 0;
+  app.rstAdotarEscolha(null, uid);
+  return r;
+}
+
+describe('KAN-332: a pergunta do rasto não abre debaixo do dedo', () => {
+  const guardado = () => app.localStorage.getItem('gi_rasto_perguntado');
+
+  test('só abre com a pessoa parada há 3 segundos', () => {
+    const r = porPerguntar('u332a');
+    app.rstMexeu();
+    r.passa(1500); app.rstTentarPergunta();
+    app.rstMexeu();
+    r.passa(1500); app.rstTentarPergunta();
+    r.passa(1500); app.rstTentarPergunta();
+    assert.equal(r.abertas.length, 0, 'parou há 3 s: esta tentativa só o confirma');
+    r.passa(1500); app.rstTentarPergunta();
+    assert.equal(r.abertas.length, 1);
+  });
+
+  test('o toque no véu no primeiro segundo não a fecha nem a dá por perguntada; a seguir, fecha-a como hoje', () => {
+    const r = porPerguntar('u332b');
+    app.rstTentarPergunta(); app.rstTentarPergunta();
+    r.passa(900);
+    app.closeModal('fundo');
+    assert.equal(app.modalStack.length, 1, 'continua aberta');
+    assert.equal(guardado(), null, 'nada guardado');
+    r.passa(100);
+    app.closeModal('fundo');
+    assert.equal(app.modalStack.length, 0);
+    assert.deepEqual(JSON.parse(guardado()), { u332b: r.agora }, 'os 7 dias contam daqui, como antes');
+    assert.equal(app.rstEscolha, null, 'fechar não é escolher');
+  });
+
+  test('o ✕, o Esc e o «voltar» fecham-na logo, e o véu das outras janelas não muda', () => {
+    for (const origem of ['x', 'esc', 'voltar']) {
+      porPerguntar('u332-' + origem);
+      app.rstTentarPergunta(); app.rstTentarPergunta();
+      app.closeModal(origem);
+      assert.equal(app.modalStack.length, 0, origem);
+    }
+    app.openModal('Outra');
+    app.closeModal('fundo');
+    assert.equal(app.modalStack.length, 0);
+  });
+});

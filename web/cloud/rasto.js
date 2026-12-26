@@ -48,7 +48,8 @@
    sempre e a app nunca reage.
 
    Uma falha aqui nunca parte a app: cada ouvinte e cada embrulho vai num
-   try/catch, e um embrulho chama sempre a função de antes primeiro. */
+   try/catch, e um embrulho chama a função de antes primeiro
+   (menos num caso: rstVeuCedoDemais). */
 
 /* Os números do rasto: o envio, o lote, a fila, e as regras dos sinais. */
 var rstLimites = {
@@ -56,6 +57,7 @@ var rstLimites = {
   toquePx: 10, repetidoPx: 24, repetidoMs: 1000, repetidoN: 3,
   vaiEVoltaMs: 4000, guardarMs: 10000, acaoMs: 1500,
   pedirDeNovoMs: 60000, perguntaMs: 1500, perguntaMax: 400, perguntaDeNovoMs: 7 * 24 * 3600 * 1000,
+  paradoMs: 3000, folgaDoVeuMs: 1000,
 };
 /* Os textos da pergunta e da linha das Definições (iguais aos da montra). */
 var rstTextos = {
@@ -85,6 +87,8 @@ var rstEcra = null;
 var rstPerguntou = false, rstPerguntaTempo = null, rstPerguntaTentativas = 0, rstLivreAntes = false;
 // a linha das Definições a meio de mudar a escolha
 var rstAMudar = false;
+// a última vez que se mexeu no ecrã (rstMexeu): a pergunta espera que a pessoa pare
+var rstMexeuEm = 0;
 
 /* ------------------------------------------------------------ o básico */
 
@@ -734,6 +738,28 @@ function rstPorqueNaoAgora() {
   return '';
 }
 
+/* A pessoa mexeu no ecrã: um toque, uma rolagem, a roda ou uma tecla. Fica só
+   a hora, em memória, para a pergunta não abrir debaixo do dedo; não é
+   rasto, não se guarda nem se envia, e corre com ou sem escolha feita.
+   Recebe: nada.
+   Devolve: nada. */
+function rstMexeu() { rstMexeuEm = rstAgora(); }
+
+/* A pessoa está parada há rstLimites.paradoMs?
+   Recebe: nada.
+   Devolve: true/false. */
+function rstParada() { return rstAgora() - rstMexeuEm >= rstLimites.paradoMs; }
+
+/* O toque no véu que vinha a caminho quando a pergunta abriu: não era para
+   ela, e fechá-la aí contava como fechada sem responder, sem ninguém a ter
+   lido.
+   Recebe: origem — a do closeModal.
+   Devolve: true quando esse fecho se ignora. */
+function rstVeuCedoDemais(origem) {
+  var L = origem === 'fundo' ? rstCamadaDeCima() : null;
+  return !!(L && L.rstPergunta && rstAgora() - L.rstPergunta.aberta < rstLimites.folgaDoVeuMs);
+}
+
 /* A pergunta ainda tem de ser feita: a escolha desta conta é null, não foi
    feita neste carregamento, nem fechada neste aparelho há menos de 7 dias.
    Recebe: nada.
@@ -754,13 +780,13 @@ function rstAgendarPergunta() {
 
 /* Tenta perguntar: abre só com o ecrã livre em duas tentativas seguidas
    (1,5 s de folga: as novidades e a apresentação abrem nesse intervalo, e
-   passam à frente); senão volta a tentar, até rstLimites.perguntaMax vezes.
+   passam à frente) e com a pessoa parada (rstParada); senão volta a tentar, até rstLimites.perguntaMax vezes.
    Recebe: nada.
    Devolve: a camada aberta, ou null. */
 function rstTentarPergunta() {
   rstPerguntaTempo = null;
   if (!rstFaltaPerguntar()) return null;
-  if (!rstPorqueNaoAgora()) {
+  if (!rstPorqueNaoAgora() && rstParada()) {
     if (rstLivreAntes) return rstPerguntar();
     rstLivreAntes = true;
   } else rstLivreAntes = false;
@@ -771,7 +797,8 @@ function rstTentarPergunta() {
 /* A pergunta, numa janela da casa: o título, a frase, e Recusar e Aceitar com
    o mesmo peso (recusar é tão fácil como aceitar). Fechá-la sem responder (o
    ✕, o fundo, o voltar) não escolhe nada: volta numa abertura da app
-   passados 7 dias (rstMarcarPerguntado); fechada pela app (sem origem), volta
+   passados 7 dias (rstMarcarPerguntado), menos um toque no fundo no primeiro
+   segundo, que não a fecha (rstVeuCedoDemais); fechada pela app (sem origem), volta
    a perguntar mais tarde.
    Recebe: nada.
    Devolve: a camada, ou null. */
@@ -784,7 +811,7 @@ function rstPerguntar() {
     '<button type="button" class="btn" data-toca="dados" data-click="rstResponder(\'sim\')">Aceitar</button>');
   if (!L) { rstPerguntou = false; return null; }
   L.rstJanela = 'rasto-pergunta';
-  L.rstPergunta = { feito: false, uid: uid };
+  L.rstPergunta = { feito: false, uid: uid, aberta: rstAgora() };
   try { if (L.el && L.el.classList) L.el.classList.add('rst-pergunta'); } catch (e) {}
   L.aoFechar = function (origem) {
     if (L.rstPergunta.feito) return;
@@ -880,7 +907,9 @@ function rstPilha() { return typeof modalStack !== 'undefined' && modalStack ? m
 
 /* Os embrulhos, pela reatribuição da casa (como cloud/ajuda.js faz com o go,
    e cloud/apresentacao.js com o render e o closeModal): cada um chama a
-   função de antes primeiro, e o que é do rasto vai num try/catch. O render
+   função de antes primeiro, e o que é do rasto vai num try/catch (menos o
+   closeModal no primeiro segundo da pergunta, que não a chama:
+   rstVeuCedoDemais). O render
    do vizinho que o carrossel pinta às escondidas (vistas.js:_pintarAParte)
    não conta. */
 var rstRenderDeAntes = render;
@@ -907,7 +936,8 @@ if (rstOpenModalDeAntes) {
 }
 var rstCloseModalDeAntes = typeof closeModal === 'function' ? closeModal : null;
 if (rstCloseModalDeAntes) {
-  closeModal = function () {
+  closeModal = function (origem) {
+    try { if (rstVeuCedoDemais(origem)) return; } catch (e) {}
     var antes = rstPilha();
     var r = rstCloseModalDeAntes.apply(this, arguments);
     try { rstFecharAsQueSairam(antes); } catch (e) {}
@@ -954,6 +984,9 @@ try {
   document.addEventListener('pointerdown', function (e) { try { rstAoPousar(e); } catch (x) {} }, { capture: true, passive: true });
   document.addEventListener('pointerup', function (e) { try { rstAoLevantar(e); } catch (x) {} }, { capture: true, passive: true });
   document.addEventListener('pointercancel', function () { rstAoCancelar(); }, { capture: true, passive: true });
+  ['pointerdown', 'pointerup', 'touchmove', 'scroll', 'wheel', 'keydown'].forEach(function (n) {
+    document.addEventListener(n, rstMexeu, { capture: true, passive: true });
+  });
   document.addEventListener('visibilitychange', rstAoSair);
   window.addEventListener('pagehide', function () { try { rstEnviar(true); } catch (x) {} });
   window.addEventListener('error', rstAoErro);

@@ -535,6 +535,7 @@ describe('a pergunta', () => {
     assert.equal(app.rstFaltaPerguntar(), true, 'passados 7 dias, volta');
     app.rstTentarPergunta(); app.rstTentarPergunta();
     assert.equal(abertas.length, 2);
+    T += 1000;   // passada a folga do véu (rstVeuCedoDemais)
     app.closeModal('fundo');
     assert.equal(JSON.parse(app.localStorage.getItem('gi_rasto_perguntado')).u1, T, 'a hora nova');
     vm.runInContext('rstPerguntou=false', app.__ctx);
