@@ -107,3 +107,13 @@ describe('KAN-319: o ecrã inicial chama-se «Visão geral» em todos os textos 
     assert.doesNotMatch(apresentacao('dashboard') + apresentacao('dashboard', true), /[Pp]ainel|vista geral/);
   });
 });
+
+describe('KAN-317: o «Pede atenção» diz em português corrente o que lá está', () => {
+  test('a legenda do bloco e a apresentação', () => {
+    app.db.properties[0].energyValid = app.pzAddDias(app.today(), 10);
+    assert.match(lido(app.pedeAtencao()), /^Pede atenção Só o que precisa de ti: atrasos, prazos, pedidos e novidades\./);
+    const a = apresentacao('dashboard');
+    assert.match(a, /No cimo está só o que precisa de ti: os planeados por confirmar/);
+    assert.doesNotMatch(a, /muda decisões/);
+  });
+});

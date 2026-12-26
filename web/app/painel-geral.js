@@ -280,7 +280,7 @@ function vgCard(t,s,b,o){
 function portefolioHtml(itens){
   return `<div class="vg-port">${itens.map(x=>`<div class="stat${x.so?' vg-so-'+x.so:''}"><span>${x.rot}</span><b${x.cls?` class="${x.cls}"`:''}>${x.val}</b>${x.nota?`<span class="small vg-port-nota">${esc(x.nota)}</span>`:''}</div>`).join('')}</div>`;
 }
-/* O «Pede atenção» da Visão geral (o canvas): só o que muda decisões. No
+/* O «Pede atenção» da Visão geral (o canvas): só o que precisa de quem lê. No
    computador, cartões lado a lado — os por confirmar (planeados.js:pendingCard,
    dos Planeados), os prazos legais e fiscais (prazos.js:prazosCard) e, numa
    coluna, os pedidos por responder (o lugar <!--vg-pedidos-->, que a nuvem
@@ -313,7 +313,7 @@ function pedeAtencao(){
     ativ.length?atencaoLinha('','','users',ativ.length+(ativ.length===1?' novidade nas casas partilhadas':' novidades nas casas partilhadas'),resumo(ativ[0])):''
   ].join('');
   return `<section class="vg-atencao" aria-labelledby="vgAtencaoT">
-    <div class="vg-atencao-cab"><h2 id="vgAtencaoT">Pede atenção</h2><span class="small">Só o que muda decisões: atrasos, prazos, pedidos e atividade nova.</span></div>
+    <div class="vg-atencao-cab"><h2 id="vgAtencaoT">Pede atenção</h2><span class="small">Só o que precisa de ti: atrasos, prazos, pedidos e novidades.</span></div>
     <div class="vg-atencao-linhas">${linhas}</div>
     <div class="vg-atencao-grade">${rec?pendingCard():''}${prazosCard()}<div class="vg-atencao-pilha"><!--vg-pedidos-->${atividadeCard(ativ)}</div></div>
   </section><!--fim-atencao-->`;

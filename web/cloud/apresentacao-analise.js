@@ -703,7 +703,7 @@ registarApresentacao('dashboard', {
       texto: 'Com a primeira renda ou despesa registada, a <b>Visão geral</b> passa a somar o ano: a receita, as despesas, as prestações e o cashflow, com os gráficos mês a mês.',
       maquete: aprAPainelPrimeiro, quando: function () { return aprAPainelEm(['jornada', 'vazio', 'nada']); } },
     { titulo: 'No cimo, o que pede atenção',
-      texto: 'No cimo vai só o que muda decisões: os planeados por confirmar, os prazos legais e fiscais, os pedidos por responder. Um toque leva-te ao que há a fazer.',
+      texto: 'No cimo está só o que precisa de ti: os planeados por confirmar, os prazos legais e fiscais, os pedidos por responder. Um toque leva-te ao que há a fazer.',
       maquete: aprAPainelAtencao, quando: function () { return aprAPainelEm(['numeros', 'vazio']); } },
     { titulo: 'Um gráfico lê-se com o dedo',
       texto: 'Percorre as <b>Entradas e saídas</b> com o dedo, ou com o rato carregado: os valores do mês ficam no canto, onde a mão não tapa. Nas despesas, toca numa categoria para veres as subcategorias.',
