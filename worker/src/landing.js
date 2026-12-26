@@ -216,6 +216,21 @@ ${k.atraso ? `<div class="m-pend"><p>1 movimento por confirmar</p><div class="m-
 ${CASAS.slice(0, 2).map(grupo).join('\n')}`;
 }
 
+/* O IMI do T2 Paranhos (284 €), nas prestações da nota do dono: ela soma os
+   quatro imóveis (938,40 €, acima de 500 €), e por isso são três, no fim de
+   maio, de agosto e de novembro (CIMI art. 120.º n.º 1), como a app as conta
+   nas boas-vindas (web/cloud/apresentacao.js:aprImiDaCasa, KAN-346). */
+const IMI_DO_T2 = [{ mes: 4, dia: 31, valor: 94.66 }, { mes: 7, dia: 31, valor: 94.67 }, { mes: 10, dia: 30, valor: 94.67 }];
+
+/* A prestação do IMI do T2 que vem a seguir, este ano ou em maio do próximo.
+   Recebe: hoje — a Date do pedido.
+   Devolve: {data, valor} — a Date do fim do mês dela e o valor em euros. */
+function proximaPrestacaoDoImi(hoje) {
+  const ano = hoje.getUTCFullYear();
+  return [...IMI_DO_T2.map((p) => ({ ...p, ano })), { ...IMI_DO_T2[0], ano: ano + 1 }]
+    .map((p) => ({ data: new Date(Date.UTC(p.ano, p.mes, p.dia)), valor: p.valor })).find((p) => p.data > hoje);
+}
+
 /* O ecrã dos Planeados (web/app/planeados.js:pendingCard e recLinha): o
    cartão «Por confirmar», com a renda em atraso primeiro, e a seguir o que
    vem — a prestação, o condomínio e o IMI que o imóvel e o crédito criaram.
@@ -226,15 +241,13 @@ function ecraPlaneados(hoje) {
   const atrasos = PENDENTES.filter((p) => p.atraso).length;
   const pend = PENDENTES.map((p) => `<div class="m-plan"><div class="m-entre"><span><b>Renda — ${p.parte === 'Imóvel inteiro' ? p.casa : p.parte}</b><span class="m-sub">${p.casa} · ${dataDaMontra(diaDaMontra(hoje, p.atraso ? -9 : 0))}</span></span>
 <span class="m-valor"><b class="n pos">${eurosDaMontra(p.renda, true)}</b>${p.atraso ? selo('Em atraso', 'red') : selo('Por confirmar')}</span></div><span class="botao-maquete pequeno">Confirmar</span></div>`).join('');
-  // o IMI de 284 € paga-se em duas prestações: no fim de maio e no fim de novembro
-  const ano = hoje.getUTCFullYear();
-  const imi = [new Date(Date.UTC(ano, 4, 31)), new Date(Date.UTC(ano, 10, 30)), new Date(Date.UTC(ano + 1, 4, 31))].find((d) => d > hoje);
+  const imi = proximaPrestacaoDoImi(hoje);
   const prestacao = proximoDia(hoje, 15);
   const condominio = proximoDia(hoje, 1);
   const seguintes = [
     ['Prestação — T3 Bonfim', 'mensal, dia 15 · próxima ' + dataDaMontra(prestacao), selo('da hipoteca', 'loan'), 'prest', -PRESTACAO_MES, prestacao],
     ['Condomínio — T3 Bonfim', 'mensal, dia 1 · próxima ' + dataDaMontra(condominio), selo('do imóvel', 'grey'), 'neg', -45, condominio],
-    ['IMI — T2 Paranhos', 'em maio e novembro · próxima ' + dataDaMontra(imi), selo('do imóvel', 'grey'), 'neg', -142, imi],
+    ['IMI — T2 Paranhos', 'em maio, agosto e novembro · próxima ' + dataDaMontra(imi.data), selo('do imóvel', 'grey'), 'neg', -imi.valor, imi.data],
   ].sort((a, b) => a[5] - b[5]);
   return `<p class="tit ecra-titulo">Dinheiro</p>${abasDaMaquete(['Movimentos', 'Planeados', 'Créditos'], 'Planeados')}
 <div class="m-cartao m-pend-cartao"><div class="m-entre"><span class="m-cab"><span class="tit">Por confirmar</span>${atrasos ? selo(atrasos + ' em atraso', 'red') : ''}</span><b class="n pos">${eurosDaMontra(total, true)}</b></div>
@@ -270,9 +283,9 @@ export function anoIrsDaMontra(hoje) {
 /* O resumo do Anexo F do mesmo portefólio, no ano dos dez meses: as rendas
    de cada imóvel somam a RECEITA (o T3 com os 140 € a mais do terceiro mês,
    o T1 com os oito meses antes de ficar vago), e os gastos são os que as
-   outras maquetes mostram — o condomínio do T3 todos os meses e a primeira
-   prestação do IMI do T2. Tudo no quadro 4.1, sem redução pela duração, à
-   taxa que a app dá a estas rendas nesse ano (IRS_DA_MAQUETE).
+   outras maquetes mostram — o condomínio do T3 todos os meses e as duas
+   prestações do IMI do T2 que cabem nos dez meses, a de maio e a de agosto.
+   Tudo no quadro 4.1, sem redução pela duração, à taxa que a app dá a estas rendas nesse ano (IRS_DA_MAQUETE).
    Recebe: ano — o ano dos rendimentos (uma chave de IRS_DA_MAQUETE).
    Devolve: [{nome, rendas, gastos, imposto}], um por imóvel. */
 export function quadroDaMontra(ano) {
@@ -280,7 +293,7 @@ export function quadroDaMontra(ano) {
   const taxa = IRS_DA_MAQUETE[ano];
   const linhas = [
     { nome: 'T3 Bonfim', rendas: rendaDaCasa(CASAS[0]) * n + 140, gastos: 45 * n },
-    { nome: 'T2 Paranhos', rendas: rendaDaCasa(CASAS[1]) * n, gastos: 142 },
+    { nome: 'T2 Paranhos', rendas: rendaDaCasa(CASAS[1]) * n, gastos: IMI_DO_T2.filter((p) => p.mes < n).reduce((a, p) => a + p.valor, 0) },
     { nome: 'T0 Campanhã', rendas: rendaDaCasa(CASAS[2]) * n, gastos: 0 },
     { nome: 'T1 Cedofeita', rendas: 690 * (n - 2), gastos: 0 },
   ];

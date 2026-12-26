@@ -11,7 +11,7 @@ import vm from 'node:vm';
 
 import { paginaGuia, lerCalculadora } from '../worker/src/guia-vista.js';
 import { GUIAS, guiaPorSlug } from '../worker/src/guias/indice.js';
-import { paginaLanding } from '../worker/src/landing.js';
+import { paginaLanding, quadroDaMontra } from '../worker/src/landing.js';
 import { paginaAssistentes } from '../worker/src/assistentes.js';
 import { paginaLegal } from '../worker/src/legal-vista.js';
 
@@ -234,5 +234,30 @@ describe('KAN-272: a ligação do rodapé e a página dos assistentes percebem-s
     assert.match(t, /artigo 25\.º do Novo Regime do Arrendamento Urbano \(NRAU\), a lei das rendas\./);
     assert.equal(t.indexOf('MCP'), t.indexOf('MCP (Model Context Protocol), a forma comum de ligar um assistente a um serviço de fora'));
     assert.match(t, /deixa em branco os campos do OAuth/);
+  });
+});
+
+describe('KAN-559: o IMI do T2 Paranhos na montra, nas três prestações que a app conta', () => {
+  /* A linha do IMI no ecrã dos Planeados da montra, num dia.
+     Recebe: t e o dia (AAAA-MM-DD). Devolve: a promessa do texto da linha. */
+  const linhaDoImi = async (t, dia) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date(dia + 'T12:00:00Z') });
+    const h = await paginaLanding({ raiz: true }).text();
+    t.mock.timers.reset();
+    return visivel(/<b>IMI — T2 Paranhos<\/b>[\s\S]*?<\/b>/.exec(h)[0]);
+  };
+  for (const [dia, data, valor] of [['2026-02-10', '31/05/2026', '94,66'], ['2026-06-15', '31/08/2026', '94,67'],
+    ['2026-09-20', '30/11/2026', '94,67'], ['2026-12-26', '31/05/2027', '94,66']]) {
+    test('a ' + dia + ', a próxima é a de ' + data, async (t) => {
+      const l = await linhaDoImi(t, dia);
+      assert.match(l, new RegExp('em maio, agosto e novembro · próxima ' + data.slice(0, 5)));
+      assert.ok(l.includes('−' + valor + ' €'), l);
+    });
+  }
+
+  test('o resumo do IRS conta as duas prestações dos dez meses, e o imposto desce com elas', () => {
+    const t2 = quadroDaMontra(2026).find((l) => l.nome === 'T2 Paranhos');
+    assert.equal(Math.round(t2.gastos * 100), 18933);
+    assert.equal(t2.imposto, 931.07);
   });
 });
