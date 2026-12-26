@@ -5,6 +5,7 @@
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { carregarApp, limpar, repor, igual } from './arnes.js';
+import { camposComTipoErrado, fraseTipoErrado } from '../worker/src/lib/tipos-dos-campos.js';
 
 const HOJE = '2026-12-10';
 const app = carregarApp({ hoje: HOJE }), APP = app;
@@ -206,5 +207,75 @@ describe('KAN-266: sem data de fim, o formulário diz que o contrato em PDF a pe
     assert.equal(app.ctFraseDoPrazo(fora), app.PZ_LEI_DO_PAIS + PDF);
     const dhd = monta({ end: '', fisco: { estado: '', finalidade: 'dhd' } });
     assert.equal(app.ctFraseDoPrazo(dhd), 'Sem data de fim: não há oposição à renovação a avisar.');
+  });
+});
+
+describe('KAN-561: a atividade de um contrato não habitacional', () => {
+  const NH = { estado: 'declarado', finalidade: 'nh', numero: '1' };
+  const HOJE_NH = 'O imóvel destina-se exclusivamente a fim não habitacional, compatível com a utilização para que se encontra licenciado ou autorizado.';
+  const LONGO = { start: '2026-01-01', end: '2031-12-31' };
+  /* as frases do fim do imóvel que saem no PDF deste contrato, já preenchidas */
+  const doPdf = (c) => {
+    const d = app.contractData(c), saem = [];
+    for (const m of app.CONTRACT_XML.matchAll(/<n modelo="nh" opcional="(contrato\.(?:a|semA)tividade)">([^<]*)<\/n>/g)) if (d[m[1]]) saem.push(app.fillTpl(m[2], d));
+    return saem;
+  };
+  /* o documento de faz de conta com estes campos do formulário */
+  const comCampos = (campos, faz) => {
+    const antes = app.document.getElementById;
+    app.document.getElementById = (id) => (id in campos ? { value: campos[id], checked: false, classList: { contains: () => false, toggle() {}, add() {}, remove() {} }, style: {}, querySelector: () => null, querySelectorAll: () => [] } : null);
+    try { return faz(); } finally { app.document.getElementById = antes; }
+  };
+
+  test('o campo só existe no não habitacional, é opcional e diz para que serve', () => {
+    monta(LONGO);
+    app.cForm = app.normContract({ id: 'C9', propertyId: 'P1', fisco: Object.assign({ atividade: 'café' }, NH) });
+    const h = app.ctFinalidadeCampos(app.cForm);
+    assert.match(h, /<label>Atividade \(opcional\)<input id="c_fativ" type="text" maxlength="300" value="café" placeholder="Ex: comércio de vestuário"/);
+    assert.match(h, /menos habitação e alojamento local \(Código Civil, arts\. 1027\.º e 1067\.º, n\.º 2\)/);
+    for (const fin of ['', 'hp', 'hnp', 'dhd']) { app.cForm.fisco.finalidade = fin; assert.doesNotMatch(app.ctFinalidadeCampos(app.cForm), /c_fativ/, fin || 'por indicar'); }
+  });
+
+  test('grava-se aparada; noutra finalidade fica em branco; um contrato antigo não ganha o campo', () => {
+    monta(LONGO);
+    app.cForm = app.normContract(Object.assign({ id: 'C9', propertyId: 'P1', tenantIds: ['T1'], rent: 800, fisco: { estado: '' } }, LONGO));
+    comCampos({ c_rent: '800', c_ffin: 'nh', c_fativ: '  restauração  ' }, () => app.collectCt());
+    assert.equal(app.cForm.fisco.atividade, 'restauração');
+    assert.equal(app.normContract(JSON.parse(JSON.stringify(app.cForm))).fisco.atividade, 'restauração', 'sobrevive a ser guardada e lida outra vez');
+    comCampos({ c_rent: '800', c_ffin: 'hp' }, () => app.collectCt());
+    assert.equal(app.cForm.fisco.atividade, '');
+    const antigo = app.normContract(Object.assign({ id: 'C8', propertyId: 'P1', tenantIds: ['T1'], rent: 800, fisco: { estado: '', finalidade: 'nh' } }, LONGO));
+    app.cForm = antigo;
+    comCampos({ c_rent: '800', c_ffin: 'nh', c_fativ: '' }, () => app.collectCt());
+    assert.equal('atividade' in app.cForm.fisco, false);
+  });
+
+  test('no PDF, a atividade na cláusula do fim; sem ela, a frase de sempre', () => {
+    igual(doPdf(monta(Object.assign({ fisco: NH }, LONGO))), [HOJE_NH]);
+    igual(doPdf(monta(Object.assign({ fisco: Object.assign({ atividade: '  comércio   de vestuário. ' }, NH) }, LONGO))),
+      ['O imóvel destina-se exclusivamente ao exercício da atividade de comércio de vestuário, compatível com a utilização para que se encontra licenciado ou autorizado.']);
+    igual(doPdf(monta(Object.assign({ fisco: { estado: 'declarado', finalidade: 'hp', atividade: 'café' } }, LONGO))), [], 'numa habitação não se escreve');
+  });
+
+  test('a folha do PDF avisa sem a atividade, e não impede; com ela, cala-se', () => {
+    const avisos = (f) => { const r = app.ctPdfVerificar(monta(Object.assign({ fisco: f }, LONGO))); return Array.from(r.avisos, (x) => x.txt); };
+    assert.ok(avisos(NH).includes('Sem a atividade'));
+    assert.ok(!avisos(Object.assign({ atividade: 'café' }, NH)).includes('Sem a atividade'));
+    assert.ok(!avisos({ estado: 'declarado', finalidade: 'hp' }).includes('Sem a atividade'));
+  });
+
+  test('a ficha mostra-a, com o texto escapado', () => {
+    monta(Object.assign({ fisco: Object.assign({ atividade: '<b>café</b>' }, NH) }, LONGO));
+    const h = app.ctFicha('C1');
+    assert.match(h, /Atividade/);
+    assert.match(h, /&lt;b&gt;café&lt;\/b&gt;/);
+  });
+
+  test('o servidor aceita um texto até 300 letras e recusa o resto', () => {
+    const mal = (v) => camposComTipoErrado('contract', { fisco: { atividade: v } });
+    for (const v of [undefined, null, '', 'café', 'a'.repeat(300)]) assert.deepEqual(mal(v), []);
+    for (const v of [5, true, ['café'], { a: 1 }, 'a'.repeat(301)]) assert.deepEqual(mal(v), ['fisco.atividade']);
+    assert.equal(fraseTipoErrado(['fisco.atividade']), 'A atividade do contrato tem de ser um texto até 300 letras.');
+    assert.match(fraseTipoErrado(['payDay', 'fisco.atividade']), /^O registo traz texto onde se espera um número/);
   });
 });

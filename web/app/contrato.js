@@ -386,6 +386,7 @@ function ctAtDaFicha(c){
     const recibos=!pedeRecibo?'':dispensa?'dispensado · Modelo 44':rendasAno.length?(porEmitir?porEmitir+' de '+rendasAno.length+' por emitir em '+YEAR:'todos emitidos em '+YEAR):'';
     corpo=ctKvHtml('N.º do contrato',String(fisc.numero||'').trim()?esc(fisc.numero):'<span class="badge red">Falta o n.º</span>')
       +ctKv('Finalidade',fin)
+      +ctKv('Atividade',fisc.finalidade==='nh'?fisc.atividade:'')
       +ctKv('Celebrado a',fisc.celebracao?dPT(fisc.celebracao):'')
       +ctKv('Renovações',renovs.length?renovs.length+' · a última até '+dPT(renovs[renovs.length-1].fim):'')
       +ctKv('Cessação',cessacao)
@@ -1518,6 +1519,7 @@ function ctEmEdicao(){
   const part=ctAberto('c_fpart');
   if(document.getElementById('c_ffin'))f.finalidade=val('c_ffin');
   if(document.getElementById('c_fmot'))f.motivoTransitoriedade=f.finalidade==='hnp'?val('c_fmot'):'';
+  if(document.getElementById('c_fativ'))f.atividade=f.finalidade==='nh'?val('c_fativ'):'';
   /* na habitação não permanente o «No fim do prazo» não se escolhe: grava-se
      sem estipulação, como o collectCt (ctRenovacaoHtml) */
   if(document.getElementById('c_renovW')&&f.finalidade==='hnp')f.renovavel=null;
@@ -1699,6 +1701,10 @@ function collectCt(){
      finalidade grava-se em branco (ctFinalidadeCampos) */
   if(document.getElementById('c_fmot'))f.motivoTransitoriedade=f.finalidade==='hnp'?String(val('c_fmot')).trim():'';
   else if(document.getElementById('c_ffin')&&f.finalidade!=='hnp'&&f.motivoTransitoriedade)f.motivoTransitoriedade='';
+  /* a atividade só no não habitacional, pela mesma regra; um contrato sem ela
+     não ganha o campo (KAN-561) */
+  const ativ=document.getElementById('c_fativ')&&f.finalidade==='nh'?String(val('c_fativ')||'').trim().slice(0,CT_ATIVIDADE_MAX):'';
+  if(document.getElementById('c_fativ')||(document.getElementById('c_ffin')&&f.finalidade!=='nh')){if(ativ||f.atividade)f.atividade=ativ}
   /* o «No fim do prazo» (ctRenovacaoHtml): à vista, grava a escolha — true
      com «Renova-se», false com «Não se renova»; na habitação não permanente
      null (sem estipulação: a lei decide, prazos.js:pzRenovaSe); escondido
@@ -1899,6 +1905,9 @@ function fiscoSect(){
       <div class="toolbar ${renovs.length?'u-m-4px-0-0':'u-m-0-0-0'}"><button type="button" class="btn sm" data-toca="rascunho" data-click="addRenov()">${ic('plus',14)} Adicionar renovação</button></div></div>`:''}
     ${reduzida?ctQ(`<div class="hint">${esc(ctReduzidaCaso(reduzida))}</div>`,'reduzida','','ct-q-fl'):''}`;
 }
+/* Quantas letras leva a atividade de um contrato não habitacional: as do
+   servidor (worker/src/lib/tipos-dos-campos.js:TEXTO_MAX). */
+const CT_ATIVIDADE_MAX=300;
 /* A finalidade do contrato, com o «?» dela (só no DHD), e, na habitação não
    permanente, o motivo da transitoriedade, obrigatório: a lei pede-o no
    contrato (DL 160/2006, art. 2.º d)), e só com ele escrito o contrato curto
@@ -1906,7 +1915,10 @@ function fiscoSect(){
    n.º 3 e 1096.º n.º 2). Grava-se em fisco.motivoTransitoriedade, e o
    contrato em PDF escreve-o na cláusula da finalidade (KAN-459). A caixa do
    motivo só existe na habitação não permanente (ctFinalidadeMudou repinta
-   quando ela entra ou sai).
+   quando ela entra ou sai). No não habitacional, a atividade, opcional
+   (fisco.atividade): o contrato em PDF escreve-a na mesma cláusula, e sem ela
+   o inquilino pode ter lá qualquer atividade lícita que a licença permita (CC
+   arts. 1027.º e 1067.º n.º 2, KAN-561).
    Recebe: c — o contrato do formulário.
    Devolve: o HTML. */
 function ctFinalidadeCampos(c){
@@ -1915,16 +1927,21 @@ function ctFinalidadeCampos(c){
     ${f.finalidade!=='hnp'?'':`<div id="c_fmotBox"><div class="form">
       <label>Motivo da transitoriedade <span class="req">*</span><input id="c_fmot" type="text" maxlength="300" value="${esc(f.motivoTransitoriedade||'')}" placeholder="Ex: frequência do curso de Medicina no ano letivo de 2027/2028" autocomplete="off"></label>
       <div class="hint ct-colado">Vai escrito no contrato em PDF. A lei pede-o num arrendamento para habitação não permanente (DL 160/2006, art. 2.º d)). Só com ele escrito o contrato pode ter menos de um ano e não se renova sozinho (Código Civil, arts. 1095.º n.º 3 e 1096.º n.º 2). Por motivos turísticos, só um contrato por ano civil em cada imóvel (art. 1095.º n.º 4).</div>
+    </div></div>`}
+    ${f.finalidade!=='nh'?'':`<div id="c_fativBox"><div class="form">
+      <label>Atividade (opcional)<input id="c_fativ" type="text" maxlength="${CT_ATIVIDADE_MAX}" value="${esc(f.atividade||'')}" placeholder="Ex: comércio de vestuário" autocapitalize="none" autocomplete="off"></label>
+      <div class="hint ct-colado">Vai escrita no contrato em PDF, como o único uso do imóvel. Sem ela, o contrato diz só «fim não habitacional»: o inquilino pode ter lá qualquer atividade lícita que a licença permita, menos habitação e alojamento local (Código Civil, arts. 1027.º e 1067.º, n.º 2).</div>
     </div></div>`}`;
 }
-/* A finalidade mudou no formulário: com a habitação não permanente a entrar
-   ou a sair, repinta (o motivo aparece ou some, e o «No fim do prazo» fica
-   ou deixa de ficar desativado); nas outras, só as frases (liveNet).
+/* A finalidade mudou no formulário: com a habitação não permanente ou o não
+   habitacional a entrar ou a sair, repinta (o motivo ou a atividade aparece ou
+   some, e o «No fim do prazo» fica ou deixa de ficar desativado); nas outras,
+   só as frases (liveNet).
    Devolve: nada. */
 function ctFinalidadeMudou(){
-  const antes=fiscoDe(cForm).finalidade==='hnp';
+  const caixa=()=>{const f=fiscoDe(cForm).finalidade;return f==='hnp'||f==='nh'?f:''},antes=caixa();
   collectCt();
-  if((fiscoDe(cForm).finalidade==='hnp')!==antes)repaintCt();
+  if(caixa()!==antes)repaintCt();
   liveNet();
 }
 /* O segmentado «No fim do prazo», junto das datas: «Renova-se» ou «Não se

@@ -170,6 +170,9 @@ function contractData(c){
     'contrato.modelo':ctPdfModelo(c),
     'contrato.renova':pzRenovaSe(ctPdfComCelebracao(c))?'sim':'nao',
     'contrato.motivo':ctPdfMotivo(c),
+    /* a atividade do não habitacional; sem ela sai a frase do fim não
+       habitacional, a de sempre */
+    'contrato.atividade':ctPdfAtividade(c),'contrato.semAtividade':ctPdfAtividade(c)?'':'sim',
     'contrato.cincoAnos':ctPdfCelebracao(c)>=PZ_LEI_13_2019?'sim':'',
     /* o «Celebrado … no dia» escreve a celebração do bloco fiscal, ou o dia
        de hoje; a renovação e os cinco anos decidem-se por essa mesma data
@@ -323,6 +326,13 @@ function ctPdfModelo(c){
 function ctPdfMotivo(c){
   return String(fiscoDe(c).motivoTransitoriedade||'').replace(/\s+/g,' ').trim().replace(/[.;,\s]+$/,'');
 }
+/* A atividade de um contrato não habitacional (fisco.atividade), como o motivo
+   acima: sem os espaços e o ponto final das pontas (KAN-561).
+   Recebe: c — o contrato.
+   Devolve: o texto; '' sem atividade e nas outras finalidades. */
+function ctPdfAtividade(c){
+  return ctPdfModelo(c)!=='nh'?'':String(fiscoDe(c).atividade||'').replace(/\s+/g,' ').trim().replace(/[.;,\s]+$/,'');
+}
 /* Um elemento do modelo é deste contrato? Os que dizem modelo="hp hnp" só
    saem nesses modelos, e os que dizem renova="sim" ou renova="nao" só com a
    renovação desse lado (prazos.js:pzRenovaSe, no contractData). Os outros
@@ -415,11 +425,13 @@ function ctPdfVerificar(c){
   if(ts.length&&p&&fullAddress(p)&&c.start&&c.end)
     vai.push({txt:(ts.length>1?'Inquilinos':'Inquilino')+', morada, prazo de '+ctPdfPrazoCurto(c.start,c.end)+' e renda',sub:''});
   /* o modelo e o que a cláusula da renovação diz (KAN-459) */
-  if(!bloqueio)vai.push({txt:CT_PDF_MODELOS[modelo].nome+(modelo==='hnp'?', com o motivo da transitoriedade':''),
+  if(!bloqueio)vai.push({txt:CT_PDF_MODELOS[modelo].nome+(modelo==='hnp'?', com o motivo da transitoriedade':ctPdfAtividade(c)?', com a atividade':''),
     sub:pzRenovaSe(ctPdfComCelebracao(c))?'A cláusula da renovação diz que se renova no fim do prazo.':'A cláusula da renovação diz que não se renova no fim do prazo.'});
   /* só onde o formulário pergunta a finalidade (contrato.js:fiscoSect) */
   const F=fiscoDe(c);
   if(!F.finalidade&&F.estado!=='naoDeclarado'&&!pzForaDePortugal(pid))avisos.push({txt:'Finalidade por indicar',sub:'Sai o modelo de habitação permanente. Se o contrato é de habitação não permanente ou não habitacional, indica-o no contrato.',act:editaCt});
+  /* o não habitacional sem a atividade escrita: o fim fica aberto (KAN-561) */
+  if(modelo==='nh'&&!ctPdfAtividade(c))avisos.push({txt:'Sem a atividade',sub:'Sem ela escrita, o inquilino pode ter no imóvel qualquer atividade lícita que a licença permita, menos habitação e alojamento local (Código Civil, arts. 1027.º e 1067.º, n.º 2).',act:editaCt});
   /* a caução e as rendas antecipadas acima do que a lei deixa (contrato.js:ctAvisoCaucao) */
   const caucao=ctAvisoCaucao(c);
   if(caucao)avisos.push({txt:'A caução ou as rendas antecipadas passam do que a lei deixa',sub:caucao,act:editaCt});
@@ -662,7 +674,8 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
   <clausula titulo="FINALIDADE E OCUPAÇÃO">
     <n modelo="hp">O imóvel destina-se exclusivamente à habitação permanente dos INQUILINOS.</n>
     <n modelo="hnp" opcional="contrato.motivo">O imóvel destina-se à habitação não permanente dos INQUILINOS, pelo seguinte motivo transitório: {{contrato.motivo}}.</n>
-    <n modelo="nh">O imóvel destina-se exclusivamente a fim não habitacional, compatível com a utilização para que se encontra licenciado ou autorizado.</n>
+    <n modelo="nh" opcional="contrato.atividade">O imóvel destina-se exclusivamente ao exercício da atividade de {{contrato.atividade}}, compatível com a utilização para que se encontra licenciado ou autorizado.</n>
+    <n modelo="nh" opcional="contrato.semAtividade">O imóvel destina-se exclusivamente a fim não habitacional, compatível com a utilização para que se encontra licenciado ou autorizado.</n>
     <n modelo="hp hnp">É proibida a utilização para alojamento local, hospedagem, atividade profissional aberta ao público ou outra finalidade distinta da habitação, salvo autorização prévia e escrita dos SENHORIOS e desde que legalmente admissível.</n>
     <n modelo="nh">É proibida a utilização para habitação, alojamento local ou outra finalidade distinta da prevista no número anterior, salvo autorização prévia e escrita dos SENHORIOS e desde que legalmente admissível.</n>
     <n modelo="hp hnp">Os INQUILINOS não poderão subarrendar, ceder, emprestar ou dar em comodato, total ou parcialmente, o imóvel, nem permitir a sua ocupação habitual por terceiros não identificados no contrato, sem autorização prévia e escrita dos SENHORIOS.</n>
