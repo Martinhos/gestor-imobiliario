@@ -357,7 +357,7 @@ function armazemEmMemoria() {
       L.fimAt = (u.leitura && Number(u.leitura.fimAt)) || 0;
       L.pintarFaixa();
       startSync(pEstado);
-      setTimeout(function () { try { fimDaEspera(); } catch (e) {} }, 6000);
+      try { armarEspera(); } catch (e) {}
       /* o servidor diz se a vista ainda vale (a pessoa pode ter removido a
          autorização): a cada 15 segundos, e logo que a janela volta a estar
          à vista, para os dados saírem do ecrã depressa */

@@ -432,7 +432,7 @@ function finishLogin(u) {
   CW.state = estadoVazio();
   CW.cargos = {}; CW.pessoas = {}; CW._pulled = 0; CW._esperaFim = 0;
   seloAplicado = ''; resumoAplicado = '';   // o selo do estado era da sessão anterior
-  setTimeout(function () { fimDaEspera(); }, 6000);
+  armarEspera();   // os seis segundos da espera, desta conta (nucleo.js)
   hideAuth();
   tab = 'dashboard'; setPage = '';   // entrar leva sempre à visão geral
   buildNav(); render();
