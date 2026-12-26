@@ -168,7 +168,7 @@
     if (!desafioValido(desafio)) {
       dizer('Entrar com o Google',
         'Esta página abre-se a partir da app Rendorium para Android, quando tocas em «Continuar com o Google» no ecrã de entrada.');
-      acao('Abrir a Rendorium no browser', '/', false);
+      acao('Abrir o Rendorium no browser', '/', false);
       return;
     }
     fetch('/api/auth/config', { credentials: 'same-origin' })

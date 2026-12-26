@@ -6,9 +6,14 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
 
 import { paginaGuia, lerCalculadora } from '../worker/src/guia-vista.js';
 import { GUIAS, guiaPorSlug } from '../worker/src/guias/indice.js';
+import { paginaLanding } from '../worker/src/landing.js';
+import { paginaAssistentes } from '../worker/src/assistentes.js';
+import { paginaLegal } from '../worker/src/legal-vista.js';
 
 /* O texto que se vê num pedaço de HTML: sem etiquetas, com as entidades
    desfeitas, os espaços que não quebram como normais e uma linha por bloco.
@@ -165,5 +170,36 @@ describe('KAN-273: o aviso do fim do guia do IRS diz o que tem', () => {
     assert.match(h, /<h2 id="t-seguranca">Na dúvida, não deduzas<\/h2>/);
     assert.match(h, /<li><a href="#seguranca">Na dúvida, não deduzas<\/a><\/li>/);
     assert.doesNotMatch(visivel(h), /nota de segurança/i);
+  });
+});
+
+/* A página de entrar com o Google aberta sem o desafio da app, com um
+   documento a fingir. Devolve: {titulo, texto, botao}, o que ela escreve. */
+function entrarSemDesafio() {
+  const el = () => ({ textContent: '', className: '', href: '', filhos: [], appendChild(f) { this.filhos.push(f); } });
+  const ids = { eg: el(), eg_tit: el(), eg_texto: el(), eg_erro: el(), eg_acoes: el() };
+  const janela = { URLSearchParams, setTimeout, location: { search: '', hostname: 'rendorium.com' },
+    document: { getElementById: (id) => ids[id] || null, createElement: el, documentElement: { classList: { toggle() {} } } } };
+  janela.window = janela;
+  vm.runInNewContext(fs.readFileSync(new URL('../web/entrar/google.js', import.meta.url), 'utf8'), janela);
+  return { titulo: ids.eg_tit.textContent, texto: ids.eg_texto.textContent, botao: ids.eg_acoes.filhos[0].textContent };
+}
+
+describe('KAN-278: a marca é «o Rendorium» em todas as páginas públicas', () => {
+  const FEMININO = /(^|[\s>"«(])(a|da|na|à|pela|numa) Rendorium/i;
+  test('os guias e os simuladores', async () => {
+    for (const g of GUIAS) assert.doesNotMatch(await pagina(g.slug), FEMININO, g.slug);
+  });
+
+  test('a montra, com o texto das imagens, e a página dos assistentes', async () => {
+    const h = await paginaLanding({ raiz: true }).text();
+    assert.doesNotMatch(h, FEMININO);
+    assert.match(h, /aria-label="A Visão geral do Rendorium num telemóvel:/);
+    assert.match(h, /aria-label="O Rendorium no computador:/);
+    assert.doesNotMatch(await paginaAssistentes({ raiz: true }).text(), FEMININO);
+  });
+
+  test('o botão da página de entrar com o Google, aberta fora da app', () => {
+    assert.equal(entrarSemDesafio().botao, 'Abrir o Rendorium no browser');
   });
 });

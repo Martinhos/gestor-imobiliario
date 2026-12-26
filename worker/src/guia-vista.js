@@ -1107,7 +1107,7 @@ export const GUIA_IRS = {
           'rendimento, já depois das deduções, multiplicado por um coeficiente menor do que 1, como 0,90. Num contrato mais ' +
           'recente as {instruções|anexoF} não dizem o que assinalar: se o Portal te pedir resposta, confirma com a AT.' },
       ] },
-    // KAN-205: as regras já estão na parte 4; a frase da Rendorium é a app (web/app/dados.js:IRS_COLUNAS)
+    // KAN-205: as regras já estão na parte 4; a frase do Rendorium é a app (web/app/dados.js:IRS_COLUNAS)
     { p: 'O que conta como «conservação e manutenção» no Anexo F?',
       r: [
         { p: 'Os gastos que mantêm ou repõem o imóvel, pagos por ti no tempo em que esteve arrendado e com os ' +
@@ -1184,13 +1184,13 @@ export const GUIA_IRS = {
         'ou a despesa for fora do comum, não substituem uma informação vinculativa pedida por ti. Se tiveres uma ' +
         'despesa importante que não encaixe bem nas listas de cima, o mais seguro é não a deduzir até teres uma ' +
         'resposta escrita da AT.',
-      'Se preparas a declaração com o resumo do IRS da Rendorium, lembra-te:',
+      'Se preparas a declaração com o resumo do IRS do Rendorium, lembra-te:',
     ],
     destaque: IRS_AVISO_GUIA,
   },
   fecho: {
     titulo: 'As rendas e as despesas, imóvel a imóvel',
-    texto: 'A Rendorium regista cada renda e cada despesa no imóvel a que pertence, e lembra-te de cada pagamento. ' +
+    texto: 'O Rendorium regista cada renda e cada despesa no imóvel a que pertence, e lembra-te de cada pagamento. ' +
       'Grátis, sem planos.',
   },
   fontes: FONTES,

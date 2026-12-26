@@ -658,7 +658,7 @@ ${escolha === 'sim' ? '<script src="/paginas/rasto-montra.js" defer></script>\n'
     </div>
     <div class="hero-visual">
       <div class="tile" aria-hidden="true"></div>
-      <div class="telemovel" role="img" aria-label="A Visão geral da Rendorium num telemóvel: receita, despesas, prestações e cashflow do ano, e o que pede atenção.">
+      <div class="telemovel" role="img" aria-label="A Visão geral do Rendorium num telemóvel: receita, despesas, prestações e cashflow do ano, e o que pede atenção.">
         <div class="ecra">
           <p class="tit ecra-titulo">Visão geral</p>
           <div class="m-cartao m-atencao"><span class="m-icone">${icone(AVISO)}</span><span><strong>${PENDENTES.length} por confirmar</strong><br><span class="m-sub">${PENDENTES.filter((p) => p.atraso).length} em atraso</span></span></div>
@@ -712,7 +712,7 @@ ${e.ecra(hoje)}
       <h2>No computador, a mesma app — sem instalar nada.</h2>
       <p class="sub">Receita, despesas, prestações e cashflow do ano, por mês e por imóvel.</p>
     </div>
-    <div class="computador" role="img" aria-label="A Rendorium no computador: a barra lateral azul-noite e a Visão geral, com os quatro indicadores do ano e as receitas e despesas mês a mês.">
+    <div class="computador" role="img" aria-label="O Rendorium no computador: a barra lateral azul-noite e a Visão geral, com os quatro indicadores do ano e as receitas e despesas mês a mês.">
       <div class="pc-barra">
         <div class="pc-marca">${marca()}<span>Rendorium</span></div>
         <span class="pc-item"></span><span class="pc-traco"></span><span class="pc-traco"></span><span class="pc-traco"></span><span class="pc-traco"></span>
