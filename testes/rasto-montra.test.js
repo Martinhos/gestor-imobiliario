@@ -368,7 +368,7 @@ describe('a Política de Privacidade do rasto', () => {
   });
 
   test('a leitura da FINE pelo Workers AI está na política: só a pedido, nada guardado além do anexo, e a Cloudflare a fazê-la', () => {
-    assert.match(texto, /Ler a FINE ou o contrato de um crédito, só quando o pedes no formulário da hipoteca/);
+    assert.match(texto, /Ler a FINE ou o contrato de um crédito \(a FINE é a Ficha de Informação Normalizada Europeia, que o banco te dá com a proposta de crédito\), só quando o pedes no formulário da hipoteca/);
     assert.match(texto, /Nem o texto nem a resposta ficam guardados; o PDF fica só como anexo da hipoteca/);
     assert.match(texto, /Cloudflare, Inc\. — alojamento da aplicação, base de dados e sessões, e a leitura da FINE ou do contrato de um crédito \(Workers AI\), quando a pedes\./);
   });
