@@ -106,7 +106,7 @@ export const GUIA = {
   perguntas: [
     { p: 'Como passar recibo de renda eletrónico no Portal das Finanças?',
       r: 'Entras no Portal das Finanças e vais a Arrendamento › Recibos de Renda › Emitir Recibo de Renda, onde ' +
-        'aparecem os contratos em que és senhorio ({perguntas frequentes da AT sobre as rendas, ' +
+        'aparecem os contratos das casas que arrendas ({perguntas frequentes da AT sobre as rendas, ' +
         '5938|atfaq}). Escolhes o contrato e indicas o período a que a renda respeita e a data em que a recebeste; o ' +
         'valor que aparece é o do contrato, e podes alterá-lo ({página dos recibos de renda da AT|atrecibos}). O contrato tem de ' +
         'estar registado no Portal das Finanças (vê {Como se emite no Portal das Finanças|#como-emitir}).' },
@@ -204,7 +204,7 @@ export const GUIA = {
     { id: 'como-emitir', titulo: 'Como se emite no Portal das Finanças', blocos: [
       { grupo: 'Antes do primeiro recibo', blocos: [
         { p: 'O recibo emite-se a partir do contrato registado no Portal das Finanças: a página dos recibos lista os ' +
-          'contratos em que és senhorio ({perguntas frequentes da AT sobre as rendas, 5938|atfaq}). Comunicar o contrato ' +
+          'contratos das casas que arrendas ({perguntas frequentes da AT sobre as rendas, 5938|atfaq}). Comunicar o contrato ' +
           'é obrigação tua, até ao fim do mês seguinte ao início do arrendamento ({artigo 60.º, n.os 1 e 2, do Código do ' +
           'Imposto do Selo|cis60}), e a comunicação regista-o na base de dados da AT ({resposta 5938 da AT|atfaq}).' },
         { p: 'Um contrato anterior a 1 de abril de 2015, com o imposto do selo pago a tempo, não tem de ser registado de ' +
@@ -220,7 +220,7 @@ export const GUIA = {
         { info: [
           'Entras no {Portal das Finanças|ptentrada} com o NIF e a senha, o Cartão de Cidadão ou a Chave Móvel Digital.',
           'Vais a Arrendamento › Recibos de Renda › Emitir Recibo de Renda, ou escreves «emitir recibo de renda» na pesquisa do ' +
-            'Portal. Aparecem os contratos em que és senhorio.',
+            'Portal. Aparecem os contratos das casas que arrendas.',
           'Escolhes o contrato e indicas o período a que a renda respeita e a data em que a recebeste.',
           'Confirmas o valor: aparece o do contrato, e podes alterá-lo.',
           'Indicas a taxa de retenção na fonte, se houver, ou a dispensa dela ({modelo do recibo de renda ' +

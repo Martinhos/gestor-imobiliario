@@ -899,7 +899,7 @@ function vLegal() {
       '<li class="u-mb-5px">Anexos e fotos sincronizam com a sessão iniciada, mas não entram nas cópias de segurança.</li>' +
       '<li class="u-mb-5px">Os valores e projeções são estimativas, não aconselhamento fiscal ou jurídico.</li>' +
       '<li class="u-mb-5px">O contrato em PDF é um modelo genérico: revê-o antes de assinar.</li>' +
-      '<li>Ao guardares dados de inquilinos, és tu o responsável por eles.</li>' +
+      '<li>Ao guardares dados de inquilinos, a responsabilidade por eles é tua.</li>' +
       '</ul></div>') +
     '<div class="hint u-ta-center u-mt-16px">Versão ' + L.version + '</div>';
 }
