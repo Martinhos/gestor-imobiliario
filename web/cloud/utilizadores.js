@@ -403,8 +403,7 @@ function cwOwnersBlock() {
     var waiting = parts.filter(function (u) { return prp.approvals.indexOf(u) < 0; })
       .map(function (u) { return esc((owner(u) || { name: u }).name); });
     if (!meOk) {
-      foot = '<div class="hint"><b>' + esc(prp.proposedByName) + '</b> propôs esta nova divisão. Só entra em vigor quando todos os comproprietários confirmarem.' +
-        (typeof fraseDoPerfilAoCriador === 'function' ? fraseDoPerfilAoCriador(p.id) : '') + '</div>' +
+      foot = fraseDaPropostaPorConfirmar(prp) +
         '<div class="imv-botoes">' +
         '<button type="button" class="btn primary sm" data-toca="dados" data-click="CW.answerProposal(\'' + p.id + '\',1)">Confirmar nova divisão</button>' +
         '<button type="button" class="btn sm" data-toca="dados" data-click="CW.answerProposal(\'' + p.id + '\',0)">Rejeitar</button></div>';
@@ -418,6 +417,44 @@ function cwOwnersBlock() {
   }
   return grupo('Proprietários e quota-parte', '<div class="cw-donos-quotas">' + rows + '</div>' + foot + colabHtml);
 }
+
+/* O que se lê de uma proposta que me falta confirmar: quem a fez, quando
+   vale, e o que confirmar abre a quem criou o imóvel. Está no formulário do
+   imóvel (cwOwnersBlock) e na janela de responder (CW.quotasVer).
+   Recebe: prp — a proposta. Devolve: o HTML da nota. */
+function fraseDaPropostaPorConfirmar(prp) {
+  return '<div class="hint"><b>' + esc(prp.proposedByName) + '</b> propôs esta nova divisão. Só entra em vigor quando todos os comproprietários confirmarem.' +
+    (typeof fraseDoPerfilAoCriador === 'function' ? fraseDoPerfilAoCriador(prp.houseId) : '') + '</div>';
+}
+
+/* A janela de responder a uma proposta de quotas, do sino e dos «Pedidos por
+   responder» da Visão geral: a quota de cada um, a de agora e a nova, desde
+   quando vale (imovel.js:imvQuotasDaProposta), e o Confirmar e o Rejeitar no
+   rodapé. Uma proposta que já não espera por mim (respondida noutro aparelho,
+   cancelada) diz-se num aviso.
+   Recebe: hid — o id do imóvel.
+   Devolve: nada — abre a janela por cima do que houver. */
+CW.quotasVer = function (hid) {
+  var prp = notifQuotas().filter(function (x) { return x.houseId === hid; })[0], p = prop(hid);
+  if (!prp || !p) return toast('Esta proposta já não está à espera da tua resposta.');
+  var linhas = servicoLigado('properties') ? imvQuotasDaProposta(p, p.ownerIds || [], prp, meuId()) : '';
+  var j = jsq(hid), L = openModal('Novas quotas · ' + (p.name || 'Sem nome'),
+    '<div class="form"><div class="cw-donos-quotas">' + linhas + '</div>' + fraseDaPropostaPorConfirmar(prp) + '</div>',
+    '<button type="button" class="btn" data-toca="dados" data-click="CW.quotasResponder(\'' + j + '\',0)">Rejeitar</button>' +
+    '<button type="button" class="btn primary" data-toca="dados" data-click="CW.quotasResponder(\'' + j + '\',1)">Confirmar</button>');
+  if (L) L.quotas = hid;
+};
+
+/* A resposta dada na janela das quotas (CW.quotasVer): fecha-a, e ao sino que
+   estiver por baixo, e só depois responde, para os botões não ficarem à vista
+   de um pedido já respondido.
+   Recebe: hid — o id do imóvel; accept — 1 confirma, 0 rejeita.
+   Devolve: a promessa do CW.answerProposal. */
+CW.quotasResponder = function (hid, accept) {
+  if (modalTop() && modalTop().quotas) closeModal();
+  if (modalTop() && modalTop().title === 'Pede atenção') closeModal();
+  return CW.answerProposal(hid, accept);
+};
 
 /* «Gerir» os colaboradores, a partir do grupo dos proprietários do formulário
    do imóvel: muda para o separador Colaboradores, que fecha as janelas todas.
@@ -487,19 +524,25 @@ CW.proposeShares = function (hid, fromShare) {
 };
 
 /* responde à proposta de divisão pendente da casa hid: com accept confirma (e avisa
-   se, sendo o último, a divisão entrou logo em vigor), sem accept rejeita — que
-   serve também para quem propôs a cancelar. Fala com a API e atualiza o modal.
+   se, sendo o último, a divisão entrou logo em vigor, com a minha quota nova), sem
+   accept rejeita — que serve também para quem propôs a cancelar. Fala com a API,
+   relê o estado, repinta e atualiza o modal; o aviso vem depois de reler.
    Recebe: hid — o id da casa; accept — 1/verdadeiro confirma, 0/falso rejeita.
    Devolve: a promessa — resolve depois de repintar o modal (o modal das
    partilhas repinta a seguir o seu bloco: partilha.js:CW.shareResponder). */
 CW.answerProposal = function (hid, accept) {
+  var r;
   return api('POST', '/api/houses/' + hid + '/proposal/' + (accept ? 'accept' : 'reject'))
-    .then(function (r) {
-      toast(accept
-        ? (r.applied ? 'Confirmado por todos — a nova divisão já está em vigor.' : 'Confirmado — falta a resposta dos outros.')
-        : 'Proposta rejeitada.');
-      return pullNow(true);
+    .then(function (x) { r = x || {}; return pullNow(true); })
+    .then(function () {
+      var p = prop(hid), casa = (p && p.name) || 'este imóvel';
+      // a minha quota só se diz se a leitura trouxe a divisão nova (sem rede, a proposta ainda lá está)
+      var lida = p && !(CW.state.proposals || []).some(function (x) { return x.houseId === hid; });
+      toast(!accept ? 'Proposta rejeitada. As quotas de ' + casa + ' ficam como estavam.'
+        : !r.applied ? 'Confirmaste. A nova divisão de ' + casa + ' espera pela resposta dos outros comproprietários.'
+        : 'A nova divisão de ' + casa + ' está em vigor.' + (lida && servicoLigado('properties') ? ' A tua quota é de ' + imvQuotaTexto(imvQuotasDaCasa(p)[meuId()] || 0) + '.' : ''), { ms: 6000 });
+      render();
+      refreshPropModal(hid);
     })
-    .then(function () { refreshPropModal(hid); })
     .catch(function (e) { toast(e.message); });
 };

@@ -293,10 +293,11 @@ function pedidoDeTransferenciaHtml(t) {
    pedidos para transferir o controlo a que me falta responder (da base:
    CW.state.transfers, que um servidor de antes não manda —
    notificacoes.js:notifTransfPorResponder aguenta a falta; os que já aceitei
-   esperam no sino, não aqui) e os convites de ligação recebidos (da partilha entre
+   esperam no sino, não aqui), as novas quotas que me falta confirmar
+   (notificacoes.js:notifQuotas) e os convites de ligação recebidos (da partilha entre
    contas, sempre). Os que enviei ficam de fora — não são para responder.
    Recebe: nada (lê CW.state e os serviços ligados).
-   Devolve: {inc, grupos, transf, convites, n} — as quatro listas e quantos são ao todo. */
+   Devolve: {inc, grupos, transf, quotas, convites, n} — as listas e quantos são ao todo. */
 function pedidosParaResponder() {
   var st = CW.state || {};
   var colab = servicoLigado('colaboradores');
@@ -309,13 +310,13 @@ function pedidosParaResponder() {
     return p && p.groupId && p.userId && !(g && g._partilhado && !g._meu);
   });
   var convites = (st.connections || []).filter(function (c) { return c.status === 'pending' && c.incoming; });
-  var transf = notifTransfPorResponder();
-  return { inc: inc, grupos: grupos, transf: transf, convites: convites, n: inc.length + grupos.length + transf.length + convites.length };
+  var transf = notifTransfPorResponder(), quotas = notifQuotas();
+  return { inc: inc, grupos: grupos, transf: transf, quotas: quotas, convites: convites, n: inc.length + grupos.length + transf.length + quotas.length + convites.length };
 }
 
 /* Só as LINHAS dos pedidos por responder, sem cartão nem contentor: as de
-   partilha, as de transferir o controlo (com Ver e Recusar), as de grupo e os
-   convites de ligação, por esta ordem, cada uma uma .pd-linha com os botões
+   partilha, as de transferir o controlo (com Ver e Recusar), as das quotas
+   (com Ver), as de grupo e os convites de ligação, por esta ordem, cada uma uma .pd-linha com os botões
    dela. É o que o cartão «Pedidos por
    responder» leva por dentro (pedidosDashCard), e o que a Visão geral pode
    juntar a outras linhas — a atividade nas casas partilhadas — num cartão só
@@ -325,7 +326,10 @@ function pedidosParaResponder() {
 function linhasDosPedidos() {
   var r = pedidosParaResponder();
   if (!r.n) return '';
-  return r.inc.map(pedidoRecebidoHtml).concat(r.transf.map(pedidoDeTransferenciaHtml), r.grupos.map(pedidoDeGrupoHtml), r.convites.map(function (c) {
+  return r.inc.map(pedidoRecebidoHtml).concat(r.transf.map(pedidoDeTransferenciaHtml), r.quotas.map(function (x) {
+    return linhaDePedido(esc(notifQuotasTitulo(x)), NOTIF_QUOTAS_SUB,
+      '<button class="btn primary sm" data-toca="camada" data-click="CW.quotasVer(\'' + jsq(x.houseId) + '\')">Ver</button>');
+  }), r.grupos.map(pedidoDeGrupoHtml), r.convites.map(function (c) {
     return linhaDePedido(esc(c.peer.name || c.peer.email || c.peer.id) + ' quer ligar-se a ti', CONVITE_SE_ACEITARES, botoesConvite(c));
   })).join('');
 }
