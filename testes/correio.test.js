@@ -129,11 +129,11 @@ describe('os emails concretos', () => {
     assert.equal(numeroPedido('T1'), '#T1', 'ids curtos ficam como sao');
   });
 
-  test('a confirmacao de rececao vem da maquina e cita o numero nas duas versoes', async () => {
+  test('a confirmacao de rececao vem do suporte e cita o numero nas duas versoes', async () => {
     armarFetch();
     await emailPedidoRecebido({ RESEND_API_KEY: 'k' }, 'a@x.pt', 'ab12cd34-e5f6-7890-abcd-ef1234567890', 'Ajuda com renda');
     const c = capturados[0].corpo;
-    assert.match(c.from, /no-reply@/);
+    assert.match(c.from, /support@/);
     assert.match(c.subject, /#AB12CD34/);
     assert.match(c.text, /#AB12CD34/);
     assert.match(c.html, /#AB12CD34/);
@@ -173,7 +173,7 @@ describe('o que cada email diz, e como chega', () => {
   test('a versão em texto diz o mesmo que o HTML, nos três', () => {
     const casos = [
       [cartaPedidoRecebido({}, ID, ASSUNTO), ['Recebemos o teu pedido', ASSUNTO, 'Ficou registado com o número #AB12CD34. Vamos responder-te por email.',
-        'Podes acompanhar na app, em Definições › Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.', 'Abrir a app', 'Se responderes a este email, a resposta também chega ao suporte.']],
+        'Podes acompanhar na app, em Definições › Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.', 'Abrir a app', 'Se responderes a este email, a resposta chega ao suporte.']],
       [cartaReporPassword('https://app.rendorium.com/?repor=abc'), ['Repor a tua palavra-passe',
         'Alguém pediu para repor a palavra-passe desta conta. A ligação vale 1 hora e serve uma vez.', 'Definir palavra-passe nova',
         'https://app.rendorium.com/?repor=abc', 'Se não pediste isto, ignora este email: a palavra-passe fica como está.']],

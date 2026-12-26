@@ -5,7 +5,8 @@
    no-reply@rendorium.com   o que a máquina diz sozinha (reset de password,
                             avisos) — com Reply-To para o support, porque
                             as pessoas respondem na mesma e alguém tem de ler
-   support@rendorium.com    respostas a pedidos de ajuda
+   support@rendorium.com    os pedidos de ajuda, e qualquer email que peça
+                            para responder: quem vê «no-reply» não responde
    general@rendorium.com    o resto (contacto, anúncios)
 
    Sem RESEND_API_KEY definido, tudo isto é um no-op que diz que não enviou
@@ -62,8 +63,8 @@ const COR_ESCURO = {
 };
 const LETRA = "'Geist',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const LETRA_TITULO = "'Bricolage Grotesque'," + LETRA;
-// O aviso do fim dos emails de pedidos: o no-reply e o support respondem ambos para o suporte.
-const RODAPE_PEDIDO = 'Se responderes a este email, a resposta também chega ao suporte.';
+// O aviso do fim dos emails de pedidos, que saem todos do support@.
+const RODAPE_PEDIDO = 'Se responderes a este email, a resposta chega ao suporte.';
 // Quanto da resposta da equipa vai no email (o resto lê-se na app).
 const RESPOSTA_MAX = 1500;
 
@@ -358,13 +359,13 @@ export function cartaPedidoRecebido(env, id, assunto) {
 }
 
 // A confirmação automática de que um pedido de ajuda ficou registado (a
-// cartaPedidoRecebido), enviada do no-reply. Devolve o resultado do enviarEmail.
+// cartaPedidoRecebido), enviada do support@ porque pede para responder. Devolve o resultado do enviarEmail.
 // Recebe: env — o ambiente do worker; para — o email da pessoa; id — o id do
 // pedido (dá o número); assunto — o assunto que a pessoa escreveu.
 // Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
 export async function emailPedidoRecebido(env, para, id, assunto) {
   const c = cartaPedidoRecebido(env, id, assunto);
-  return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
+  return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
 /* O email de repor a palavra-passe: entrega a `ligacao` já pronta, no botão e
@@ -485,7 +486,8 @@ export function cartaConfirmarEmail(ligacao, mudou) {
   };
 }
 
-// O email «Confirma o teu email» (a cartaConfirmarEmail), enviado do no-reply.
+// O email «Confirma o teu email» (a cartaConfirmarEmail), enviado do support@: pede
+// para responder a quem não criou a conta.
 // Uma conta de teste recebe-o no email do dev que a criou (enviarEmail).
 // Recebe: env — o ambiente do worker; para — o email da conta; ligacao — o
 // URL de confirmação, completo; mudou (opcional) — true quando o email
@@ -493,14 +495,14 @@ export function cartaConfirmarEmail(ligacao, mudou) {
 // Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
 export async function emailConfirmarEmail(env, para, ligacao, mudou) {
   const c = cartaConfirmarEmail(ligacao, mudou);
-  return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
+  return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
 /* O aviso ao endereço ANTIGO quando a equipa muda o email de uma conta (a
    ação «Mudar email» do back office, KAN-457): diz para onde passou, e que,
    se não foi a pessoa a pedir, responde a este email. É a única coisa que o
    dono verdadeiro recebe se alguém enganar o suporte, por isso não diz
-   «ignora»: diz o que fazer. Sai do no-reply, que responde para o suporte.
+   «ignora»: diz o que fazer. Sai do support@, porque pede para responder.
    Recebe: novo — o email novo da conta.
    Devolve: { assunto, html, texto } — o email pronto a enviar. */
 export function cartaEmailMudou(novo) {
@@ -527,12 +529,12 @@ export function cartaEmailMudou(novo) {
 }
 
 // O aviso de que o email da conta mudou (a cartaEmailMudou), enviado do
-// no-reply para o endereço antigo; a resposta chega ao suporte.
+// support@ para o endereço antigo; a resposta chega ao suporte.
 // Recebe: env — o ambiente do worker; para — o email ANTIGO da conta; novo — o email novo.
 // Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
 export async function emailEmailMudou(env, para, novo) {
   const c = cartaEmailMudou(novo);
-  return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
+  return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
 /* O aviso de que os Termos e a Política mudaram (KAN-364), a quem ainda não

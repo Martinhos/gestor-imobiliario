@@ -14,7 +14,8 @@ import { ambiente, conta, pedir } from './lib/api.js';
 import { carregarTudo, repor } from './arnes.js';
 import { TERMS_VERSION } from '../worker/src/lib/http.js';
 import {
-  REMETENTES, cartaConfirmarEmail, cartaReporPassword, cartaRecuperarEquipa, cartaEmailMudou, cartaTermos,
+  REMETENTES, emailPedidoRecebido, emailConfirmarEmail, emailEmailMudou, emailReporPassword, emailRespostaPedido, emailPedidoVerConta,
+  cartaConfirmarEmail, cartaReporPassword, cartaRecuperarEquipa, cartaEmailMudou, cartaTermos,
 } from '../worker/src/lib/correio.js';
 
 const EMAIL_DO_SUPORTE = REMETENTES.suporte.responderA;
@@ -172,5 +173,29 @@ describe('KAN-296: a recusa do Google diz o que fazer, sem a razão técnica', (
     await andar();
     assert.equal(app.document.getElementById('cwa_err').textContent, 'Esta conta está suspensa.');
     assert.equal(relatos.length, 1);
+  });
+});
+
+describe('KAN-293: um email que pede resposta não chega de «no-reply»', () => {
+  test('o pedido de ajuda, a confirmação do email e a mudança dele saem do suporte; o de repor continua na máquina', async () => {
+    const env = { RESEND_API_KEY: 'k' }, ID = 'ab12cd34-e5f6-7890-abcd-ef1234567890', para = 'a@exemplo.pt';
+    const enviados = [];
+    globalThis.fetch = async (u, o) => { enviados.push(JSON.parse(o.body)); return new Response('{"id":"x"}', { status: 200 }); };
+    await emailPedidoRecebido(env, para, ID, 'O gráfico não aparece');
+    await emailRespostaPedido(env, para, 'O gráfico não aparece', 'Já está.', ID);
+    await emailPedidoVerConta(env, para, ID, 'O gráfico não aparece');
+    await emailConfirmarEmail(env, para, 'https://x.pt/?confirmar=a');
+    await emailEmailMudou(env, para, 'b@exemplo.pt');
+    await emailReporPassword(env, para, 'https://x.pt/?repor=a');
+    assert.equal(enviados.length, 6);
+    for (const c of enviados) {
+      const pede = /responde a este email|responderes a este email/.test(c.text);
+      assert.equal(/no-reply@/.test(c.from), !pede, c.subject + ' · ' + c.from);
+      assert.equal(c.reply_to, EMAIL_DO_SUPORTE);
+    }
+    assert.match(enviados[5].from, /no-reply@/);
+    for (const c of enviados.slice(0, 3)) for (const t of [c.text, visivel(c.html)]) {
+      assert.ok(t.includes('Se responderes a este email, a resposta chega ao suporte.'), t);
+    }
   });
 });
