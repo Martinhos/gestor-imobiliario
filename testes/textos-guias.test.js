@@ -142,3 +142,12 @@ describe('KAN-281: uma nota de cobrança do IMI de 100 € cai numa linha só', 
       'Mais de 500 €: em maio, em agosto e em novembro.']);
   });
 });
+
+describe('KAN-280: a minuta do quarto separa a escolha do exemplo', () => {
+  test('a cláusula 7 dá a escolha num campo e a parte do inquilino noutro', async () => {
+    const t = (await lida('arrendar-quartos')).replace(/\s+/g, ' ');
+    const c7 = t.split('7. As despesas.')[1].split('8. A caução.')[0];
+    assert.match(c7, /\[estão incluídas na renda e ficam a cargo do senhorio, ou são pagas em parte pelo inquilino\]\. A parte do inquilino, \[parte, se houver, Ex: um terço\], paga-se com a renda do mês seguinte/);
+    assert.doesNotMatch(c7, /na parte de Ex:/);
+  });
+});
