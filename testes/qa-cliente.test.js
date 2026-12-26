@@ -506,7 +506,7 @@ describe('o novo ticket', () => {
   test('enviar: o POST com o texto, a gravidade e o contexto de antes da janela, e depois o PUT da captura', async () => {
     const pedidos = apiFalsa({ 'POST /api/qa': { ok: true, id: 'T1' } });
     const envios = [];
-    app.fetch = (url, o) => { envios.push([url, o]); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ok: true }) }); };
+    app.fetch = (url, o) => { if (url !== '/versao.json') envios.push([url, o]); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ok: true }) }); };
     const avisos = [];
     app.toast = (m) => avisos.push(m);
     const abertas = janelasFalsas(app, 'render', 'save');
@@ -538,7 +538,7 @@ describe('o novo ticket', () => {
     let falha = true;
     const envios = [];
     app.fetch = (url) => {
-      envios.push(url);
+      if (url !== '/versao.json') envios.push(url);
       return Promise.resolve(falha
         ? { ok: false, status: 413, json: () => Promise.resolve({ error: 'A imagem é grande de mais.' }) }
         : { ok: true, status: 200, json: () => Promise.resolve({ ok: true }) });

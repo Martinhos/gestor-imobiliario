@@ -6081,6 +6081,9 @@ p.qa-quem{margin:0}
 .qa-p5{color:var(--muted)}
 .qa-linha-txt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
 .qa-desatual{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:13.5px;font-weight:600}
+/* a faixa da versão antiga também vai por cima do vazio e de um ticket, que não têm o gap da lista */
+.qa-versao{margin-bottom:12px}
+.qa-lista>.qa-versao{margin-bottom:0}
 /* Um ticket: o texto inteiro com as mudanças de linha, a captura, a
    resolução (verde) ou a resolução anterior (neutra), o contexto dobrado */
 .qa-ver-cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
