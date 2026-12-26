@@ -10053,6 +10053,12 @@ que quem testa arrasta para onde estorvar menos. O menu começa pela secção
 e outro separa as idas à montra, à app e ao back office. Chama-se Lab porque já
 não serve só para os tickets (KAN-167).
 
+Quando a versão aberta é mais antiga do que a publicada, a janela dos tickets e
+a de um ticket dizem-no em cima, numa faixa (cloud/qa.js:qaHtmlVersao,
+.qa-versao), com «Atualizar» (KAN-571): os passos do «O que testar» são os da
+versão nova. A pergunta ao /versao.json vai com cada carregamento da lista
+(cloud/qa.js:qaVerVersao), porque a app só a faz ao arrancar.
+
 **Os modelos de dados** (KAN-167). São cenários prontos a carregar na conta de
 teste em que se está. Os de base vêm do código (app/modelos-cenarios.js:MODELOS_CENARIOS),
 geram as datas ao construir, a partir de hoje, e nascem a cada pessoa na

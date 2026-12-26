@@ -1822,6 +1822,7 @@ function qaAbrirAnexo(id) {
    Devolve: Promise que acaba quando a resposta chega (ou falha). */
 function qaCarregar() {
   if (qaLista.aPedir) return qaLista.aPedir;
+  qaVerVersao();
   var p = Promise.resolve().then(function () { return api('GET', '/api/qa'); }).then(function (r) {
     qaLista.aPedir = null;
     qaLista.falhou = false;
@@ -1839,6 +1840,39 @@ function qaCarregar() {
   });
   qaLista.aPedir = p;
   return p;
+}
+
+/* A versão da app publicada neste ambiente, quando é mais nova do que a que
+   está aberta (0 sem nenhuma). Uma app que ficou aberta no telemóvel só
+   procura versão nova ao arrancar: quem testava lia o «O que testar» da
+   versão nova com a antiga à frente, e nada batia (KAN-416, 2026-12-26). */
+var qaVersaoNova = 0;
+
+/* Pergunta ao /versao.json (nunca vem da cache: web/sw.js) que versão está
+   publicada, e repinta a lista e o ticket aberto se passou a haver uma mais
+   nova. Só na app: a montra e o back office não têm versão. Sem rede fica
+   como estava.
+   Devolve: Promise que acaba quando a resposta chega (nunca rejeita). */
+function qaVerVersao() {
+  if (typeof VERSAO === 'undefined' || !VERSAO || typeof fetch !== 'function' || !(window.CW && typeof CW.atualizarAgora === 'function')) return Promise.resolve();
+  return Promise.resolve().then(function () { return fetch('/versao.json', { cache: 'no-store' }); })
+    .then(function (r) { return r && r.ok ? r.json() : null; })
+    .then(function (d) {
+      var nova = d && Number(d.versao) > VERSAO ? Number(d.versao) : 0;
+      if (nova === qaVersaoNova) return;
+      qaVersaoNova = nova;
+      qaPintarLista();
+    }).catch(function () {});
+}
+
+/* A faixa de quem está a testar numa versão antiga, com o «Atualizar» (o
+   caminho de todos: novidades.js:CW.atualizarAgora), em cima da lista e de
+   cada ticket.
+   Devolve: o HTML (texto; vazio com a versão em dia). */
+function qaHtmlVersao() {
+  if (!qaVersaoNova) return '';
+  return '<div class="qa-desatual qa-versao"><span>Tens a versão ' + esc(String(VERSAO)) + ' aberta, e já há a ' + esc(String(qaVersaoNova)) + '. Atualiza antes de testar: os passos são da nova.</span>' +
+    '<button type="button" class="btn sm" data-toca="dados" data-click="CW.atualizarAgora()">Atualizar</button></div>';
 }
 
 /* «Tentar de novo» depois de uma falha a carregar os tickets.
@@ -2122,7 +2156,7 @@ function qaHtmlLista() {
       ? '<div class="empty"><b>Não deu para carregar os tickets.</b>Pode ser a ligação. Tenta de novo daqui a pouco.<div>' + deNovo + '</div></div>'
       : '<div class="espera"><span class="roda" aria-hidden="true"></span><span><b>À espera do servidor.</b> Os tickets aparecem assim que chegarem.</span></div>';
   }
-  var aviso = qaLista.falhou ? '<div class="qa-desatual"><span>Não deu para atualizar: isto é o que havia.</span>' + deNovo + '</div>' : '';
+  var aviso = qaHtmlVersao() + (qaLista.falhou ? '<div class="qa-desatual"><span>Não deu para atualizar: isto é o que havia.</span>' + deNovo + '</div>' : '');
   if (!ts.length) {
     return aviso + '<div class="empty"><b>Não há tickets por concluir.</b>Quando vires alguma coisa que não está bem, toca em Lab e depois em Novo ticket.</div>';
   }
@@ -3127,7 +3161,7 @@ function qaHtmlTopo(t) {
       '<p class="hint">O texto deste pedido é de quem o escreveu na Ajuda: lê-se no back office, nos Pedidos.</p>';
   }
   var texto = String(t.body || '').trim();
-  return '<div class="qa-ver-cab">' + qaSeloEstado(t.status) + qaSelo(qaPrioridade(t)) + qaHtmlTipo(t) + cartao + '</div>' +
+  return qaHtmlVersao() + '<div class="qa-ver-cab">' + qaSeloEstado(t.status) + qaSelo(qaPrioridade(t)) + qaHtmlTipo(t) + cartao + '</div>' +
     qaHtmlDoPai(t) +
     '<p class="small qa-quem">' + esc(qaAutor(t, true)) + ' · ' + esc(qaQuando(t.created_at)) + '</p>' +
     titulo + (texto ? qaHtmlTexto(texto, 'qa-ver-txt') : (titulo ? '' : '<p class="hint">Sem descrição.</p>')) +
@@ -3707,13 +3741,14 @@ function qaHtmlMover(t) {
    no updated_at: os nomes das colunas do kanban (o master renomeia-as no
    quadro, KAN-178: a janela aberta mostra o nome novo na leitura seguinte da
    lista) e a coluna de cada subticket e de cada subtarefa (o filho de um
-   épico muda de coluna sem mexer no épico, KAN-182). Muda isto, repinta-se.
+   épico muda de coluna sem mexer no épico, KAN-182), e a faixa da versão
+   nova (qaHtmlVersao). Muda isto, repinta-se.
    Recebe: t — o item.
    Devolve: o texto que o resume. */
 function qaAssinatura(t) {
   var filhos = function (l) { return (Array.isArray(l) ? l : []).map(function (s) { return s && s.cartao + ':' + s.status; }).join(','); };
   return qaColunas().map(function (c) { return c.id + '=' + c.nome; }).join('|') + '#' + filhos(t && t.subtickets) + '#' + filhos(t && t.subtarefas) +
-    '#' + (t && t.progresso ? t.progresso.feitas + '/' + t.progresso.total : '');
+    '#' + (t && t.progresso ? t.progresso.feitas + '/' + t.progresso.total : '') + '#' + qaVersaoNova;
 }
 
 /* Repinta a janela de um ticket com o que mudou (reaberto, comentado, ou
