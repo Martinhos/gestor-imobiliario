@@ -500,3 +500,14 @@ describe('KAN-289: a app para Android sem «APK», «app nativa» nem «cascatas
     for (const t of [cartao, faq('instalar'), faq('apagar')]) assert.doesNotMatch(t, /APK|nativa|cascata/);
   });
 });
+
+describe('KAN-260: a janela de apagar a conta conta os imóveis com o plural certo', () => {
+  test('nenhum, um e dois', () => {
+    const casas = (n) => ['H1', 'H2'].slice(0, n).map((id) => ({ id, ownerId: 'EU', ownerName: 'Eu', mine: true, participants: ['EU'], updatedAt: 1, data: { id, name: id } }));
+    const frase = (n) => { const { janelas } = entrar({ houses: casas(n) }); app.CW.deleteAccount(); return ler(janelas[0].b); };
+    assert.match(frase(0), /^Isto não se pode desfazer\. Não tens imóveis teus\. Vais apagar os teus dados, e deixas de ter contas ligadas à tua\./);
+    assert.match(frase(1), /Vais apagar 1 imóvel, com os contratos, os movimentos e as pessoas que lhe pertencem, e deixas de ter/);
+    assert.match(frase(2), /Vais apagar 2 imóveis, com os contratos, os movimentos e as pessoas que lhes pertencem, e deixas de ter/);
+    for (const n of [0, 1, 2]) assert.doesNotMatch(frase(n), /imóvelis/);
+  });
+});
