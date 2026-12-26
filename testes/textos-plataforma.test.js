@@ -5,6 +5,7 @@
 
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import worker from '../worker/src/index.js';
 import { carregarTudo, repor } from './arnes.js';
 import { ambiente, conta } from './lib/api.js';
@@ -118,6 +119,35 @@ describe('KAN-333: o que o servidor não aceitou fica à vista até entrar', () 
     assert.equal(ultimo(esp.selos), 'ok');
     assert.deepEqual(esp.avisos, ['O movimento é de antes da compra do imóvel. Não foi guardado.']);
     assert.ok(!app.db.transactions.some((t) => t.id === 'T9'));
+  });
+});
+
+describe('KAN-415: a gaveta fechada do telemóvel sai do teclado e do leitor de ecrã', () => {
+  const css = fs.readFileSync(new URL('../web/estilos.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  // o que se foca de facto mede-se no browser (testes/ui/invariantes.js); aqui, as regras de que isso depende
+  test('abaixo dos 900px fica escondida, aparece ao abrir, e nada lá dentro fura o escondido', () => {
+    const i = css.lastIndexOf('@media(max-width:900px){', css.indexOf('aside{position:fixed')), bloco = css.slice(i, css.indexOf('\n}', i));
+    assert.ok(i > -1, 'controlo: a media query da gaveta');
+    assert.match(bloco, /\n  aside\{[^}]*visibility:hidden;[^}]*visibility 0s var\(--medio\)\}/, 'só no fim da saída');
+    assert.match(bloco, /body\.open aside\{[^}]*visibility:visible;[^}]*visibility 0s\}/, 'logo no início da entrada');
+    assert.doesNotMatch(css, /\.navsec-itens\{[^}]*visibility:visible/);
+    assert.doesNotMatch(css.slice(0, i), /(^|\n)aside\{[^}]*visibility/, 'no computador é uma coluna, sempre à vista');
+  });
+
+  test('fechar devolve ao «Menu» o foco que estava na gaveta, e não mexe no que está fora dela', () => {
+    const body = app.document.body, antes = body.classList, cls = new Set(['open']);
+    const focos = [], burger = { setAttribute() {}, focus() { focos.push('menu'); } };
+    body.classList = { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c), toggle() {} };
+    app.document.querySelector = (s) => (s === '.burger' ? burger : null);
+    try {
+      app.document.activeElement = { closest: (s) => (s === 'aside' ? {} : null) };
+      app.closeDrawer();
+      assert.deepEqual(focos, ['menu']);
+      cls.add('open');
+      app.document.activeElement = { closest: () => null };
+      app.closeDrawer();
+      assert.deepEqual(focos, ['menu'], 'o foco de fora fica onde está');
+    } finally { body.classList = antes; delete app.document.activeElement; }
   });
 });
 

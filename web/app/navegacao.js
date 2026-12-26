@@ -1383,6 +1383,10 @@ function closeFilterPanels(){
 // Fecha a gaveta se estiver aberta e destrava o scroll do fundo. fromPop marca
 // as chamadas vindas do voltar do sistema (de momento não muda o comportamento).
 // Recebe: fromPop (opcional) — verdadeiro nas chamadas vindas do voltar do sistema (sem efeito de momento).
+// O foco que estava lá dentro volta ao botão que a abriu: a gaveta fechada sai
+// do Tab (estilos.css:aside), e o foco perdia-se.
 // Devolve: nada — fecha a gaveta e destrava o scroll.
 function closeDrawer(fromPop){if(!document.body.classList.contains('open'))return;document.body.classList.remove('open');lockPage();
-  const b=document.querySelector('.burger');if(b)b.setAttribute('aria-expanded','false')}
+  const b=document.querySelector('.burger');if(!b)return;
+  b.setAttribute('aria-expanded','false');
+  const el=document.activeElement;try{if(el&&el.closest&&el.closest('aside'))b.focus({preventScroll:true})}catch(e){}}

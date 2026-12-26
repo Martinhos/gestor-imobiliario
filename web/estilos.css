@@ -170,10 +170,14 @@ header.top .sub{color:var(--muted);font-size:14px;margin-top:4px}
 /* a página no computador: 24px em cima, clamp(16px,3vw,36px) aos lados e no
    máximo 1240px (o contrato); no telemóvel, 16px aos lados (a @media de baixo) */
 .wrap{padding:24px calc(clamp(16px,3vw,36px) + var(--inset-right)) calc(44px + var(--inset-bottom)) calc(clamp(16px,3vw,36px) + var(--inset-left));max-width:1240px;width:100%}
+/* fechada, a gaveta sai do ecrã e também do Tab e do leitor de ecrã: sem o
+   visibility, o teclado percorria os vinte destinos escondidos antes de
+   chegar ao cabeçalho. Só no fim da saída, para se ver a gaveta a fechar */
 @media(max-width:900px){
-  aside{position:fixed;left:0;top:0;transform:translateX(-100%);width:var(--rail);flex-basis:var(--rail)}
-  body.open aside{transform:none;box-shadow:8px 0 32px rgba(0,0,0,.3);
-    transition:width var(--medio) var(--curva-entra),flex-basis var(--medio) var(--curva-entra),transform var(--medio) var(--curva-entra)}
+  aside{position:fixed;left:0;top:0;transform:translateX(-100%);width:var(--rail);flex-basis:var(--rail);visibility:hidden;
+    transition:width var(--medio) var(--curva-entra),flex-basis var(--medio) var(--curva-entra),transform var(--medio) var(--curva-sai),visibility 0s var(--medio)}
+  body.open aside{transform:none;box-shadow:8px 0 32px rgba(0,0,0,.3);visibility:visible;
+    transition:width var(--medio) var(--curva-entra),flex-basis var(--medio) var(--curva-entra),transform var(--medio) var(--curva-entra),visibility 0s}
   body.open .scrim{opacity:1;visibility:visible;transition:opacity var(--medio) var(--curva-entra),visibility 0s}
   .burger{display:inline-flex;align-items:center;justify-content:center}
   .wrap{padding:4px calc(16px + var(--inset-right)) calc(44px + var(--inset-bottom)) calc(16px + var(--inset-left))}
@@ -502,7 +506,8 @@ nav .cnt.u-bg-v-warn{background:#9fb4ff!important;color:#0e1830} /* o azul infor
    cortar o traço do ativo (nav a.on::before, a -10px); o anel de foco dos
    itens passa para dentro pela mesma razão. Recolhida, o visibility tira os
    itens do Tab e do leitor de ecrã — só no FIM da transição, para se verem a
-   encolher; a abrir, logo no início. Sem movimento (prefers-reduced-motion)
+   encolher; a abrir, logo no início. Aberta, herda: um visible escrito aqui
+   furava o hidden da gaveta fechada do telemóvel. Sem movimento (prefers-reduced-motion)
    a regra geral desliga as transições, e tudo acontece de uma vez. */
 .navsec{display:grid;min-width:0}
 /* o espaço que separa a secção da de cima é MARGEM e não enchimento: com os
@@ -521,7 +526,7 @@ nav .cnt.u-bg-v-warn{background:#9fb4ff!important;color:#0e1830} /* o azul infor
 .navsec-tit:focus-visible{outline:2px solid var(--side-ink);outline-offset:-2px}
 .navsec-corpo{display:grid;grid-template-rows:1fr;transition:grid-template-rows var(--medio) var(--curva-entra)}
 .navsec.fechada>.navsec-corpo{grid-template-rows:0fr;transition-timing-function:var(--curva-sai)}
-.navsec-itens{display:grid;gap:2px;min-height:0;overflow:hidden;margin:0 -10px;padding:0 10px;visibility:visible;transition:visibility 0s}
+.navsec-itens{display:grid;gap:2px;min-height:0;overflow:hidden;margin:0 -10px;padding:0 10px;transition:visibility 0s}
 .navsec.fechada .navsec-itens{visibility:hidden;transition:visibility 0s var(--medio)}
 .navsec-itens a:focus-visible{outline-offset:-2px}
 @media(pointer:coarse){.navsec-tit{min-height:44px}}
