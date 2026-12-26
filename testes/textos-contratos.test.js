@@ -116,3 +116,24 @@ describe('KAN-316: o fecho do contrato em PDF diz quantos exemplares há', () =>
     assert.equal(app.fillTpl(fecho, app.contractData(c)), 'Celebrado em Lisboa, no dia 5 de março de 2026, em tantos exemplares quantas as pessoas que o assinam, ficando um com cada uma.');
   });
 });
+
+/* Uma visita marcada para 20/12/2026 no imóvel P1.
+   Devolve: a visita que ficou na base. */
+function visita() {
+  monta();
+  app.db.visits = [app.normVisit({ id: 'V1', nomes: 'Bruno', propertyId: 'P1', date: '2026-12-20', start: '10:00' })];
+  return app.db.visits[0];
+}
+
+describe('KAN-315: as ações de uma visita dizem o que marcam', () => {
+  test('os rótulos, e o aviso de cada uma', () => {
+    const v = visita(), op = Array.from(app.visOpcoes(v, true)), marcar = op.filter((o) => /^Marcar/.test(o.label));
+    igual(marcar.map((o) => o.label), ['Marcar como realizada', 'Marcar que faltou']);
+    marcar[0].act();
+    assert.equal(v.estado, 'realizada');
+    v.estado = 'agendada';
+    marcar[1].act();
+    assert.equal(v.estado, 'faltou');
+    igual(app.__avisos, ['Visita marcada como realizada. Preenche o desfecho quando souberes.', 'Visita marcada como falta.']);
+  });
+});

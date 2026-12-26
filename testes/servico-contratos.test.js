@@ -156,8 +156,8 @@ describe('autonomia: os contratos e as visitas rendem só com a base e o que req
     app.visView('V1');
     assert.equal(abertas[0].t, 'Bruno');
     assert.doesNotMatch(abertas[0].m, /Converter em inquilino|visConverte\(/, 'converter é criar um inquilino, e os Inquilinos não estão');
-    assert.match(abertas[0].m, /Marcar realizada/);
-    igual(app.visOpcoes(app.db.visits[0]).map((i) => i.label), ['Marcar realizada', 'Marcar falta', 'Apagar visita']);
+    assert.match(abertas[0].m, /Marcar como realizada/);
+    igual(app.visOpcoes(app.db.visits[0]).map((i) => i.label), ['Marcar como realizada', 'Marcar que faltou', 'Apagar visita']);
     app.visitModal();
     assert.equal(abertas[1].t, 'Marcar visita');
     assert.match(abertas[1].b, /id="vi_nomes"/);
@@ -190,7 +190,7 @@ describe('autonomia: os contratos e as visitas rendem só com a base e o que req
     limpar(v);
     v.db.properties = [v.normProp({ id: 'P1', name: 'T2 Lisboa' })];
     v.db.visits = [v.normVisit({ id: 'V1', nomes: 'Bruno', propertyId: 'P1', date: '2999-01-01' })];
-    igual(menuDe(v, v.lpVisita, ['vis', 'V1']), ['Editar visita', 'Marcar realizada', 'Marcar falta', 'Apagar visita']);
+    igual(menuDe(v, v.lpVisita, ['vis', 'V1']), ['Editar visita', 'Marcar como realizada', 'Marcar que faltou', 'Apagar visita']);
   });
 
   test('autonomia: o registo dos contratos contribui «Novo contrato» para os menus de imóvel e de pessoa, e o das visitas só o seu prefixo', () => {
@@ -566,7 +566,7 @@ describe('desligado: com os outros serviços desligados, os contratos e as visit
     app.visView('V1');
     const L = abertas[abertas.length - 1];
     assert.doesNotMatch(L.m, /Converter em inquilino|visConverte\(/);
-    assert.match(L.m, /Marcar realizada/, 'o que é da visita fica');
+    assert.match(L.m, /Marcar como realizada/, 'o que é da visita fica');
     assert.ok(!menuDe(app, app.lpVisita, ['vis', 'V1']).includes('Converter em inquilino'));
     // e converter à mão não cria a ficha: diz que o serviço está desligado, sem culpa
     let msg = '', abriuPessoa = false;
