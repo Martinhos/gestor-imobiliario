@@ -133,8 +133,8 @@ describe('o «Apagar imóvel» de quem não criou o imóvel', () => {
     assert.match(q.txt, /^Sais de <b>Partilhada<\/b> na app: as tuas permissões são retiradas e ele sai da tua lista\./);
     assert.match(q.txt, / A tua quota \(30%\) é dividida por Rui e Ana na proporção das quotas deles\. /);
     // as quotas têm data (D29): as de antes ficam no histórico, e o IRS dos outros conta com elas
-    assert.match(q.txt, /As quotas de antes ficam guardadas até ontem: a Declaração do IRS de quem fica, na app, conta com elas até esse dia, e os saldos passam a contar com as novas, também nos movimentos já registados\./);
-    assert.match(q.txt, /O imóvel deixa de entrar na tua Declaração do IRS na app, também nos anos de antes\. O que registaste fica\./,
+    assert.match(q.txt, /As quotas de antes ficam guardadas até ontem: o IRS de quem fica, na app, conta com elas até esse dia, e os saldos passam a contar com as novas, também nos movimentos já registados\./);
+    assert.match(q.txt, /O imóvel deixa de entrar no teu IRS na app, também nos anos de antes\. O que registaste fica\./,
       'sem movimentos dele nos anos por entregar, não há PDF a oferecer');
     assert.match(q.txt, /Não se desfaz: para voltares, Rui tem de voltar a partilhá-lo contigo\.$/);
     // só com o Rui e sem quotas escritas: metade, e passa para ele

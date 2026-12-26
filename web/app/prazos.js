@@ -769,7 +769,7 @@ function prazosDe(hoje){
     const alvo=vY.entrega.ate,letras=[houveRendasEmY?'F':'',houveBEmY?'B (ou C)':'',houveJEmY?'J':''].filter(Boolean);
     const anexos=(letras.length>1?'Anexos '+letras.slice(0,-1).join(', ')+' e '+letras[letras.length-1]:'Anexo '+letras[0]);
     poe('irs',String(Y),alvo,'Entregar o IRS — '+anexos+' de '+Y,
-      'De '+irsDiaMes(vY.entrega.de)+' a '+irsDiaMes(alvo)+'.'+(houveRendasEmY&&servicoLigado('fisco')?' A página Declaração tem as linhas dos quadros 4.1 e 4.2 e o que ainda falta.':'')
+      'De '+irsDiaMes(vY.entrega.de)+' a '+irsDiaMes(alvo)+'.'+(houveRendasEmY&&servicoLigado('fisco')?' A página do IRS tem as linhas dos quadros 4.1 e 4.2 e o que ainda falta.':'')
       +(houveBEmY?' As rendas da categoria B vão ao Anexo B ou C, com a tua atividade.':'')
       +(houveJEmY?' As rendas dos imóveis fora de Portugal vão ao Anexo J, com o imposto pago lá.':''),
       servicoLigado('fisco')?"go('fisco')":'',false);

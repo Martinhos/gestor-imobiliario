@@ -70,7 +70,8 @@ describe('regressão: o render de cada um dos quinze separadores, com tudo carre
 
 describe('regressão: cada serviço desligado pinta o ecrã que diz o nome e quem o liga', () => {
   for (const s of SERVICOS_FICHEIROS) {
-    test('desligado: «' + s.id + '» no separador dele mostra «' + s.nome + ' está desligado nesta conta»', () => {
+    const nome = s.id === 'fisco' ? 'IRS' : s.nome;   // no ecrã, o nome do menu
+    test('desligado: «' + s.id + '» no separador dele mostra «' + nome + ' está desligado nesta conta»', () => {
       const app = carregarApp();
       const fixos = elementos(app);
       semear(app);
@@ -79,7 +80,7 @@ describe('regressão: cada serviço desligado pinta o ecrã que diz o nome e que
       app.tab = s.id;
       app.render();
       const html = fixos.view.innerHTML;
-      assert.ok(html.includes(app.esc(s.nome) + ' está desligado nesta conta'), html.slice(0, 200));
+      assert.ok(html.includes(app.esc(nome) + ' está desligado nesta conta'), html.slice(0, 200));
       assert.match(html, /O suporte pode ligá-lo quando quiseres\./);
       assert.match(html, /data-toca="ecra" data-click="go\(primeiroSeparadorLigado\(\)\)"/, 'o Voltar tem data-toca e vai ao primeiro ligado');
       assert.doesNotMatch(html, /não podes|não tens|erro/i, 'sem culpa');

@@ -392,7 +392,7 @@ describe('N034 — o inquilino empresa: só a identificação de quem lá mora (
     comNif('503504564', { empresaMorador: false });
     const h = app.ctFicha('C1');
     assert.match(h, /<span>Inquilino empresa<\/span><b>não identifica quem lá mora: para as Finanças é não habitacional<\/b>/);
-    assert.match(h, /A Declaração conta este contrato como não habitacional: natureza 06, 28 %, sem a redução pela duração\./);
+    assert.match(h, /No IRS, este contrato conta como não habitacional: natureza 06, 28 %, sem a redução pela duração\./);
     rendas(2026, 1000, [1, 2, 3]);
     const l = linha(app.resumoFiscal(2026, 'O1'), 'C1');
     assert.equal(l.natureza, '06');
@@ -411,7 +411,7 @@ describe('N036 — apagar um contrato ou um inquilino com rendas por entregar', 
     app.delContract('C1');
     const b = ultima(o).b;
     assert.equal(ultima(o).t, 'Apagar contrato');
-    assert.match(b, /As rendas de 2026 deste contrato \(7\s200,00\s€\) ficam sem contrato, e a Declaração do IRS desse ano, ainda por entregar, perde a linha dele: a taxa e as datas\./);
+    assert.match(b, /As rendas de 2026 deste contrato \(7\s200,00\s€\) ficam sem contrato, e o IRS desse ano, ainda por entregar, perde a linha dele: a taxa e as datas\./);
     assert.match(b, /Se o contrato acabou, termina-o em vez de o apagar/);
     assert.match(b, /data-click="closeModal\(\);endContract\('C1'\)">Terminar contrato<\/button>/);
   });
@@ -421,7 +421,7 @@ describe('N036 — apagar um contrato ou um inquilino com rendas por entregar', 
     monta({ start: '2024-01-01', end: '2026-12-31', rent: 900, active: false, fisco: { cessacao: { data: '2026-08-31', motivo: '02' } } });
     rendas(2026, 900, [1, 2, 3, 4, 5, 6, 7, 8]);
     app.delContract('C1');
-    assert.match(ultima(o).b, /perde a linha dele: a taxa, as datas e a cessação\. Já está terminado: assim, fica na Declaração com o dia em que acabou\./);
+    assert.match(ultima(o).b, /perde a linha dele: a taxa, as datas e a cessação\. Já está terminado: assim, fica no IRS com o dia em que acabou\./);
     assert.doesNotMatch(ultima(o).b, /endContract/);
     monta({ fisco: { estado: 'naoDeclarado' } });
     rendas(2026, 900, [1, 2]);
@@ -436,7 +436,7 @@ describe('N036 — apagar um contrato ou um inquilino com rendas por entregar', 
     app.delPerson('tenant', 'T1');
     const b = ultima(o).b;
     assert.match(b, /^Apagar «Ana»\? Sai de 1 contrato, que se mantém\. /);
-    assert.match(b, /A Declaração do IRS de 2026, ainda por entregar, tem rendas do contrato «Ana · T2» \(7\s200,00\s€\): sem esta ficha, a linha dele fica sem este inquilino, e o Anexo F pede o NIF dele\. Guarda-a até entregares essa declaração\./);
+    assert.match(b, /O IRS de 2026, ainda por entregar, tem rendas do contrato «Ana · T2» \(7\s200,00\s€\): sem esta ficha, a linha dele fica sem este inquilino, e o Anexo F pede o NIF dele\. Guarda-a até entregares essa declaração\./);
     assert.match(b, /data-click="closeModal\(\);endContract\('C1'\)">Terminar contrato<\/button>/);
     // sem rendas por entregar, só a frase de sempre
     monta();

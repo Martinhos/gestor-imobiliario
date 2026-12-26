@@ -401,8 +401,8 @@ function ctAtDaFicha(c){
       +ctKv('Arrendamento rural',rural?'sem recibo de renda eletrónico':'')
       +ctKv('Gestão florestal',fisc.egf===true?'arrendado a uma entidade ou unidade de gestão florestal':'')
       +(catB?ctKv('Categoria B','fora do Anexo F · Anexo B ou C'):ctKv('Anexo F',ctQuadroDaFicha(c,isento,taxaReduzida)));
-  }else corpo=`<p class="hint">${fisc.estado==='naoDeclarado'?(fora?'Fica fora da Declaração.':'Fica fora do resumo do Anexo F e dos prazos das Finanças.')
-    :fora?'Vais declarar as rendas deste imóvel no IRS? Fora de Portugal não há Modelo 2: as rendas vão ao Anexo J, com o imposto pago lá. Indica-o ao editar: a Declaração depende disso.'
+  }else corpo=`<p class="hint">${fisc.estado==='naoDeclarado'?(fora?'Fica fora da página do IRS.':'Fica fora do resumo do Anexo F e dos prazos das Finanças.')
+    :fora?'Vais declarar as rendas deste imóvel no IRS? Fora de Portugal não há Modelo 2: as rendas vão ao Anexo J, com o imposto pago lá. Indica-o ao editar: a página do IRS depende disso.'
     :ctAntesDoModelo2(c)?'Começou antes de abril de 2015: não tem Modelo 2. Registaste-o no Portal das Finanças (os elementos mínimos do contrato)? Indica-o ao editar: o resumo do Anexo F e os prazos dependem disso.'
     :'Comunicaste este contrato às Finanças (Modelo 2)? Indica-o ao editar: o resumo do Anexo F e os prazos dependem disso.'}</p>`
     +(catB?ctKv('Categoria B','fora do Anexo F · Anexo B ou C'):'');
@@ -2597,7 +2597,7 @@ function ctNumeroCaso(c){
    Recebe: c — o contrato (o do formulário, ou o que ctEmEdicao devolve).
    Devolve: o texto (sem HTML). */
 function ctPorIndicarDica(c){
-  if(c&&pzForaDePortugal(c.propertyId))return 'Fora de Portugal não há Modelo 2: as rendas vão ao Anexo J, com o imposto pago lá. Com «Sim» ou «Ainda não sei», a Declaração conta-as; com «Não vou declarar», ficam de fora.';
+  if(c&&pzForaDePortugal(c.propertyId))return 'Fora de Portugal não há Modelo 2: as rendas vão ao Anexo J, com o imposto pago lá. Com «Sim» ou «Ainda não sei», a página do IRS conta-as; com «Não vou declarar», ficam de fora.';
   if(ctAntesDoModelo2(c))return 'Começou antes de abril de 2015: não tem Modelo 2. Regista-se no Portal das Finanças com os elementos mínimos do contrato, e é desse registo que vem o n.º que o Anexo F pede. Com «Ainda não», as rendas contam no resumo do Anexo F.';
   const caso=ctPorIndicarCaso(c);
   return 'Com «Ainda não», as rendas contam no resumo do Anexo F e a app lembra-te o prazo do Modelo 2.'+(caso?' '+caso:'');
@@ -2628,7 +2628,7 @@ function ctNaoDeclaradoDica(c){
    Recebe: c — o contrato.
    Devolve: o texto (sem HTML). */
 function ctNaoDeclaradoCaso(c){
-  return c&&pzForaDePortugal(c.propertyId)?'As rendas deste contrato ficam fora da Declaração.':'Este contrato fica fora do resumo do Anexo F e dos prazos das Finanças.';
+  return c&&pzForaDePortugal(c.propertyId)?'As rendas deste contrato ficam fora da página do IRS.':'Este contrato fica fora do resumo do Anexo F e dos prazos das Finanças.';
 }
 /* O que «Sim» quer dizer num imóvel fora de Portugal (D133), para o «?» do
    segmentado: o Anexo J, e nada do Modelo 2 nem dos recibos.
@@ -2717,7 +2717,7 @@ function ctTaxaEscritaAviso(c){
   if(ctSemEstimativa(c))return '';
   const lei=irsRate(c,YEAR);
   if(Math.round(escrita*100)===Math.round(lei*100))return '';
-  return 'Escreveste '+dec(escrita)+' %, e pelas regras de '+YEAR+' a taxa deste contrato é '+dec(lei)+' % ('+irsTaxaPorque(c,YEAR)+'). Na Declaração conta sempre a da lei de cada ano: a escrita serve só para a renda líquida.';
+  return 'Escreveste '+dec(escrita)+' %, e pelas regras de '+YEAR+' a taxa deste contrato é '+dec(lei)+' % ('+irsTaxaPorque(c,YEAR)+'). No IRS conta sempre a da lei de cada ano: a escrita serve só para a renda líquida.';
 }
 /* O contrato cujas rendas não têm a taxa especial do Anexo F, e por isso
    nenhuma estimativa do imposto: as de um imóvel fora de Portugal vão ao
@@ -2857,7 +2857,7 @@ function ctTaxaVazia(c){return ctSemEstimativa(c)?'sem estimativa':dec(irsRate(c
    Devolve: o HTML da dica. */
 function ctTaxaDica(c){
   if(ctSemEstimativa(c))return `Em branco: <b id="c_taxVazio">sem estimativa</b>. ${esc(ctSemEstimativaTexto(c))}`;
-  return `Em branco: <b id="c_taxVazio">${esc(ctTaxaVazia(c))}</b>, a estimativa para ${YEAR}. Na Declaração conta sempre a taxa da lei de cada ano: a que escreves aqui serve só para a renda líquida.`;
+  return `Em branco: <b id="c_taxVazio">${esc(ctTaxaVazia(c))}</b>, a estimativa para ${YEAR}. No IRS conta sempre a taxa da lei de cada ano: a que escreves aqui serve só para a renda líquida.`;
 }
 /* Os encargos do imóvel que o contrato põe a cargo do inquilino (o Q13,
    c.encargosInquilino), pelos nomes de dados.js:ENCARGOS_DO_INQUILINO e pela
@@ -2969,7 +2969,7 @@ function ctEmpresaMoradorValor(c){
 function ctEmpresaDica(){
   const v=irsAno(YEAR);
   return 'Um inquilino com NIF de empresa ou de outra entidade: as Finanças só tratam a renda como de habitação se o contrato identifica pelo nome a pessoa que lá mora. Sem isso, o arrendamento é não habitacional (natureza '
-    +v.naturezas.naoHabitacional+', '+dec(v.taxas.naoHabitacional)+' %, sem a redução pela duração), e a Declaração conta-o assim.';
+    +v.naturezas.naoHabitacional+', '+dec(v.taxas.naoHabitacional)+' %, sem a redução pela duração), e é assim que conta no IRS.';
 }
 /* O inquilino empresa na ficha (o cartão «Finanças»), quando a pergunta
    se aplica (ctEmpresaVisivel): a resposta numa linha (com «Não», a
@@ -2986,7 +2986,7 @@ function ctEmpresaDaFicha(c){
   if(r===false){
     const v=irsAno(YEAR);
     return {kv:'não identifica quem lá mora: para as Finanças é não habitacional',
-      nota:esc('A Declaração conta este contrato como não habitacional: natureza '+v.naturezas.naoHabitacional+', '+dec(v.taxas.naoHabitacional)+' %, sem a redução pela duração.')};
+      nota:esc('No IRS, este contrato conta como não habitacional: natureza '+v.naturezas.naoHabitacional+', '+dec(v.taxas.naoHabitacional)+' %, sem a redução pela duração.')};
   }
   const pode=podeEditar(c.propertyId,'contract.add',c);
   return {kv:'<span class="badge amber">Por confirmar</span>',
@@ -3992,7 +3992,7 @@ function ctTxDevolucao(c,dia,valor){
 function ctDevolucaoCaucao(id){
   const c=contract(id);if(!c||!ctDevolucaoPossivel(c))return;
   openModal('Devolução da caução',`<div class="form">
-    <div class="hint">A caução deste contrato é de ${euro2(c.deposit)}. ${ctCaucaoDhd(c)?CT_DEVOLUCAO_DHD+' Regista o dia e o que devolveste.':'Devolvê-la é um gasto do ano em que a devolves, na Declaração do IRS: regista o dia e o que devolveste.'}</div>
+    <div class="hint">A caução deste contrato é de ${euro2(c.deposit)}. ${ctCaucaoDhd(c)?CT_DEVOLUCAO_DHD+' Regista o dia e o que devolveste.':'Devolvê-la é um gasto do ano em que a devolves, e conta no IRS: regista o dia e o que devolveste.'}</div>
     ${ctDevolucaoCampos(c,false)}</div>`,
     `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn primary" data-toca="dados" data-click="ctDevolucaoCaucaoOk('${jsq(id)}')">Registar</button>`);
 }
@@ -4040,7 +4040,7 @@ function ctCessacaoAviso(c,data,motivo){
     const rt=irsRegularizacaoTaxas(cessado);
     if(rt){
       const para=rt.para,de=rt.de;
-      if(rt.diferenca)return 'Por motivo do senhorio, antes do prazo, a redução pela duração deste período cai (CIRS art. 72.º n.º 20): as rendas dele passam de '+dec(de)+' % para '+dec(para)+' %, a taxa da duração que o contrato chegou a ter. A diferença nos anos deste período já declarados regulariza-se na declaração de '+ano+', com juros compensatórios; a Declaração desse ano estima-a.';
+      if(rt.diferenca)return 'Por motivo do senhorio, antes do prazo, a redução pela duração deste período cai (CIRS art. 72.º n.º 20): as rendas dele passam de '+dec(de)+' % para '+dec(para)+' %, a taxa da duração que o contrato chegou a ter. A diferença nos anos deste período já declarados regulariza-se na declaração de '+ano+', com juros compensatórios; a página do IRS desse ano estima-a.';
       return 'Por motivo do senhorio, antes do prazo: a duração que o contrato chegou a ter dá a mesma taxa ('+dec(de)+' %), e não há diferença a regularizar (CIRS art. 72.º n.º 20).'
         +(f.estado==='declarado'?' Vai ao quadro '+irsAno(ano).quadros.cessados+' do Anexo F dos rendimentos de '+ano+', com a data e o motivo.':'');
     }
@@ -4123,11 +4123,11 @@ function ctAvisoDeApagar(c,antes){
   if(!c||ctNaoDeclarado(c))return '';
   const rs=ctRendasPorEntregar(c);if(!rs.length)return '';
   const um=rs.length===1,term=c.active===false||!!irsCessacao(c).data;
-  const frase='As rendas de '+listaE(rs.map(r=>String(r.ano)))+' deste contrato'+ctValorPorEntregar(c,rs)+' ficam sem contrato, e a Declaração do IRS '
+  const frase='As rendas de '+listaE(rs.map(r=>String(r.ano)))+' deste contrato'+ctValorPorEntregar(c,rs)+' ficam sem contrato, e o IRS '
     +(um?'desse ano, ainda por entregar, perde':'desses anos, ainda por entregar, perde')+' a linha dele: '+(term?'a taxa, as datas e a cessação.':'a taxa e as datas.');
-  if(term)return esc(frase)+' Já está terminado: assim, fica na Declaração com o dia em que acabou.';
+  if(term)return esc(frase)+' Já está terminado: assim, fica no IRS com o dia em que acabou.';
   if(!podeEditar(c.propertyId,'contract.add',c)||(c.start&&c.start>today()))return esc(frase);
-  return esc(frase)+' Se o contrato acabou, termina-o em vez de o apagar: fica na Declaração com o dia em que acabou.'
+  return esc(frase)+' Se o contrato acabou, termina-o em vez de o apagar: fica no IRS com o dia em que acabou.'
     +`<div class="toolbar u-mt-12px"><button type="button" class="btn" data-toca="camada" data-click="closeModal();${antes||''}endContract('${jsq(c.id)}')">Terminar contrato</button></div>`;
 }
 /* O que a confirmação de apagar um inquilino acrescenta quando um contrato
@@ -4145,11 +4145,11 @@ function ctAvisoDeApagarInquilino(tid,antes){
   if(!cs.length)return '';
   const anos=[...new Set(cs.flatMap(x=>x.rs.map(r=>r.ano)))].sort(),um=cs.length===1,umAno=anos.length===1;
   const cada=cs.map(x=>'«'+ctName(x.c)+'»'+ctValorPorEntregar(x.c,x.rs));
-  const frase='A Declaração do IRS de '+listaE(anos.map(String))+', ainda por entregar, tem rendas '+(um?'do contrato ':'dos contratos ')+listaE(cada)
+  const frase='O IRS de '+listaE(anos.map(String))+', ainda por entregar, tem rendas '+(um?'do contrato ':'dos contratos ')+listaE(cada)
     +': sem esta ficha, a linha '+(um?'dele':'de cada um')+' fica sem este inquilino, e o Anexo F pede o NIF dele. Guarda-a até entregares '+(umAno?'essa declaração.':'essas declarações.');
   const vivos=cs.filter(x=>x.c.active!==false&&!irsCessacao(x.c).data&&!(x.c.start&&x.c.start>today())&&podeEditar(x.c.propertyId,'contract.add',x.c));
   if(!vivos.length)return esc(frase);
-  return esc(frase)+' Se o inquilino saiu, termina o contrato: fica na Declaração com ele, nos anos em que lá morou.'
+  return esc(frase)+' Se o inquilino saiu, termina o contrato: fica no IRS com ele, nos anos em que lá morou.'
     +`<div class="toolbar u-mt-12px">${vivos.map(x=>`<button type="button" class="btn" data-toca="camada" data-click="closeModal();${antes||''}endContract('${jsq(x.c.id)}')">${vivos.length>1?'Terminar «'+esc(ctName(x.c))+'»':'Terminar contrato'}</button>`).join('')}</div>`;
 }
 /* Apaga o contrato, com confirmação: sai da lista, o recorrente automático

@@ -207,7 +207,7 @@ describe('os prazos da AT', () => {
     assert.ok(!app.prazosDe('2026-09-12').find((p) => p.tipo === 'recibos'), 'sem contrato não se sabe de que contrato é o recibo');
   });
 
-  test('o IRS avisa de abril a junho quando houve rendas no ano anterior, e abre a página Declaração', () => {
+  test('o IRS avisa de abril a junho quando houve rendas no ano anterior, e abre a página do IRS', () => {
     monta({});                                       // por indicar conta: é renda a declarar
     renda('R1', '2025-06-05');
     const i = app.prazosDe('2026-04-01').find((p) => p.tipo === 'irs');
@@ -216,7 +216,7 @@ describe('os prazos da AT', () => {
     assert.equal(i.dias, 90);
     assert.match(i.titulo, /Anexo F de 2025/);
     assert.match(i.sub, /1 de abril a 30 de junho/);
-    assert.match(i.sub, /página Declaração/);
+    assert.match(i.sub, /página do IRS/);
     assert.equal(i.abrir, "go('fisco')");
     assert.equal(i.chave, 'irs:2025');
     assert.ok(!app.prazosDe('2026-03-31').find((p) => p.tipo === 'irs'), 'a 31 de março ainda não');

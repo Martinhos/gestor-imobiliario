@@ -136,7 +136,7 @@ let imvFreguesiaSeguir=null;
 function imvPerguntarFreguesia(rep,seguir){
   imvFreguesiaSeguir=seguir;
   openModal('Este código de freguesia mudou',`<div class="form"><div class="hint u-fs-14px">${esc(imvFreguesiaFrase(rep))}</div>
-    <div class="hint">Nas declarações de substituição de 2024 e antes, o código da união é o certo. Sem a caderneta à mão, guarda assim: a ficha e a Declaração lembram-te.</div></div>`,
+    <div class="hint">Nas declarações de substituição de 2024 e antes, o código da união é o certo. Sem a caderneta à mão, guarda assim: a ficha e a página do IRS lembram-te.</div></div>`,
     `<button type="button" class="btn" data-toca="dados" data-click="imvFreguesiaGuardar(0)">Guardar assim</button><button type="button" class="btn primary" data-toca="camada" data-click="imvFreguesiaCorrigir()">Corrigir o código</button>`);
 }
 /* A resposta «Guardar assim» à pergunta da união extinta: fecha-a e grava o
@@ -168,7 +168,7 @@ function imvMatrizHtml(p){
   const rep=imvFreguesiaUniao(p),conf=p.matrizConfirmada;
   if(rep)return `<div class="imv-nota imv-nota-aviso small">${esc(imvFreguesiaFrase(rep))}</div>`;
   return `<label class="check"><input type="checkbox" role="switch" id="p_matrizConfirmada"${conf?' checked':''}> Confirmei o código e o artigo na caderneta predial atual</label>
-      <div class="hint u-mt-n4px">${conf?'Confirmado a '+dPT(conf)+'. Mudar o código ou o artigo pede outra confirmação.':'Opcional. A Declaração lembra-te dos códigos que mudaram desde então.'}</div>`;
+      <div class="hint u-mt-n4px">${conf?'Confirmado a '+dPT(conf)+'. Mudar o código ou o artigo pede outra confirmação.':'Opcional. A página do IRS lembra-te dos códigos que mudaram desde então.'}</div>`;
 }
 /* O código da freguesia ou o artigo mudou no formulário: guarda-os em pForm, e
    a confirmação na caderneta, que era a dos de antes, cai (D135). Repinta só o
@@ -796,7 +796,7 @@ function imvContratos(p,vCt){
   const vivos=contractsOf(p.id).filter(ctVivo);if(!vivos.length)return '';
   const nA=vivos.filter(isActive).length,nF=vivos.length-nA;
   const sub=[nA?nA+' em vigor':'',nF?nF+' por começar':''].filter(Boolean).join(' · ');
-  const nota=proprio?`<p class="small imv-texto">O imóvel está em «Uso próprio», mas ${vivos.length===1?'este contrato não acabou: as rendas dele contam':'estes contratos não acabaram: as rendas deles contam'} na Declaração. ${vivos.length===1?'Se acabou, termina-o na ficha do contrato':'Os que acabaram terminam-se na ficha de cada um'}, com o dia e o motivo.</p>`:'';
+  const nota=proprio?`<p class="small imv-texto">O imóvel está em «Uso próprio», mas ${vivos.length===1?'este contrato não acabou: as rendas dele contam':'estes contratos não acabaram: as rendas deles contam'} no IRS. ${vivos.length===1?'Se acabou, termina-o na ficha do contrato':'Os que acabaram terminam-se na ficha de cada um'}, com o dia e o motivo.</p>`:'';
   return `<div class="card imv-sec">${imvCab(vivos.length===1?'Contrato':'Contratos',`<span class="small">${sub}</span>`)}${nota}${vivos.map(x=>imvLinhaContrato(x,p.rentalMode==='quartos'?imvNomeDoQuarto(p,x):'')).join('')}</div>`;
 }
 /* O nome do quarto de um contrato, para a linha do cartão dos contratos de
@@ -1429,7 +1429,7 @@ function imvForaHtml(pref){
       <span class="imv-pct"><input id="${pref}_fq_${i}" type="text" inputmode="decimal" value="${esc(f.quota)}" placeholder="Ex: 50" aria-label="Quota de ${esc(f.nome||'quem é dono fora da app')} (% da casa toda)" data-input="${pref==='p'?'liveShares()':'imvPropostaAoVivo()'}" autocomplete="off"><span aria-hidden="true">%</span></span>
       <button type="button" class="btn ghost so-icone" aria-label="Remover ${esc(f.nome||'esta linha')}" data-toca="rascunho" data-click="imvForaRemover('${pref}',${i})">${ic('x',18)}</button></div>`).join('')}</div>
     <div class="imv-botoes"><button type="button" class="btn" data-toca="rascunho" data-click="imvForaAdicionar('${pref}')">${ic('plus',16)} Adicionar dono fora da app</button></div>${imvForaQuandoHtml(pref)}`:''}
-    <div class="hint">Conta quem tem direito às rendas: os donos ou, havendo usufruto, os usufrutuários (quem tem só a nua-propriedade não conta). ${sim?'A quota de cada um é a parte das rendas que lhe cabe, em % do total. ':''}Regista as rendas e os gastos da casa toda: a Declaração conta a cada um só a sua parte (CIRS art. 19.º). ${ed.estado?'':'Até responderes, a Declaração conta a casa como só dos donos da app.'}</div></div>`;
+    <div class="hint">Conta quem tem direito às rendas: os donos ou, havendo usufruto, os usufrutuários (quem tem só a nua-propriedade não conta). ${sim?'A quota de cada um é a parte das rendas que lhe cabe, em % do total. ':''}Regista as rendas e os gastos da casa toda: a página do IRS conta a cada um só a sua parte (CIRS art. 19.º). ${ed.estado?'':'Até responderes, a casa conta no IRS como só dos donos da app.'}</div></div>`;
 }
 /* «Desde quando é assim?» na primeira resposta com donos fora da app (N019):
    o seletor e, com «Desde um dia», o dia (hoje ou antes). Não aparece quando
@@ -1791,7 +1791,7 @@ function imvAnexoFSect(p){
         <label>Artigo matricial (opcional)<input id="p_matrix" value="${esc(p.matrix)}" placeholder="Ex: 4651" autocomplete="off" data-input="imvMatrizEscrito()"></label>
         <label>${rus?'Secção (opcional)':'Fração autónoma (opcional)'}<input id="p_fraction" value="${esc(p.fraction||'')}" placeholder="Ex: ${rus?'G':'A'}" autocomplete="off"></label></div>
       <div id="imv_matriz">${imvMatrizHtml(p)}</div>
-      <div class="hint">O código da freguesia (6 caracteres), o tipo de prédio e o artigo vêm da caderneta predial atual (no Portal das Finanças) ou da nota de cobrança do IMI mais recente; o Anexo F pede-os em cada linha do quadro das rendas. Podes guardar sem eles: a ficha e a Declaração dizem o que falta.
+      <div class="hint">O código da freguesia (6 caracteres), o tipo de prédio e o artigo vêm da caderneta predial atual (no Portal das Finanças) ou da nota de cobrança do IMI mais recente; o Anexo F pede-os em cada linha do quadro das rendas. Podes guardar sem eles: a ficha e a página do IRS dizem o que falta.
         ${rus?'Num prédio rústico, a secção vai no campo da fração (no artigo R 155 G, a secção é a G).':'A fração é a letra do prédio em propriedade horizontal; uma moradia não a tem.'}
         Em outubro de 2025 foram repostas cerca de 300 freguesias que estavam em uniões (Lei 25-A/2025): se o prédio era de uma união, o código e o artigo podem ter mudado — usa a caderneta de agora, não a da compra.</div></div>`;
 }
@@ -2103,7 +2103,7 @@ function imvUsoProprioAviso(p){
   const quem=c=>ctNames(c)+(isActive(c)?(c.end?', até '+dPT(c.end):''):c.start?', a partir de '+dPT(c.start):'');
   const um=vivos.length===1,c0=vivos[0];
   const frase=(um?'Este imóvel tem um contrato '+(isActive(c0)?'em vigor':'por começar')+' ('+quem(c0)+')':'Este imóvel tem '+vivos.length+' contratos que não acabaram ('+vivos.map(quem).join('; ')+')')
-    +'. Passar a «Uso próprio» não '+(um?'o':'os')+' termina: as rendas continuam na Declaração e a renda planeada continua a pedir confirmação. Se o inquilino saiu, termina primeiro o contrato, com o dia em que acabou e o motivo.';
+    +'. Passar a «Uso próprio» não '+(um?'o':'os')+' termina: as rendas continuam a contar no IRS e a renda planeada continua a pedir confirmação. Se o inquilino saiu, termina primeiro o contrato, com o dia em que acabou e o motivo.';
   const podeT=pode(p.id,'contract.add');
   const botoes=vivos.map(c=>{const nome=um?'':' «'+ctName(c)+'»',q=jsq(c.id);
     return isActive(c)?(podeT?`<button type="button" class="btn sm" data-toca="camada" data-click="imvTerminarDoFormulario('${q}')">Terminar o contrato${esc(nome)}</button>`:'')
@@ -2778,9 +2778,9 @@ function imvAvisoDeApagar(p,antes){
   const rs=imvRendasPorEntregar(p.id);if(!rs.length)return '';
   const um=rs.length===1;
   const quais=um?`de ${rs[0].ano} deste imóvel (${euro2(rs[0].total)})`:`${listaE(rs.map(r=>'de '+r.ano+' ('+euro2(r.total)+')'))} deste imóvel`;
-  const frase=`As rendas ${quais} deixam de entrar na Declaração do IRS, e ${um?'esse ano ainda está':'esses anos ainda estão'} por entregar.`;
+  const frase=`As rendas ${quais} deixam de entrar na página do IRS, e ${um?'esse ano ainda está':'esses anos ainda estão'} por entregar.`;
   if(p.vendido)return frase+' Já está marcado como vendido: não precisas de o apagar para o tirar das listas.';
-  return frase+` Se o vendeste, marca-o como vendido: sai das listas do dia a dia, e as rendas e os gastos ficam na Declaração dos anos em que foi teu.`
+  return frase+` Se o vendeste, marca-o como vendido: sai das listas do dia a dia, e as rendas e os gastos ficam no IRS dos anos em que foi teu.`
     +`<div class="imv-botoes u-mt-12px"><button type="button" class="btn" data-toca="camada" data-click="closeModal();${antes||''}imvVendidoModal('${jsq(p.id)}')">Marcar como vendido</button></div>`;
 }
 /* O que a confirmação de apagar acrescenta num imóvel com outros donos na
@@ -2794,8 +2794,8 @@ function imvAvisoDeApagarPartilhado(p){
   const eu=meuId(),outros=((p&&p.ownerIds)||[]).filter(u=>u&&u!==eu);
   if(!outros.length)return '';
   const nomes=listaE(outros.map(u=>'<b>'+esc(nomeUtilizador(u))+'</b>')),um=outros.length===1;
-  const frase=um?`O imóvel desaparece também para ${nomes}, que deixa de o ter na lista e na Declaração do IRS, também nos meses em que foi dono, e recebe um aviso.`
-    :`O imóvel desaparece também para ${nomes}, que deixam de o ter na lista e na Declaração do IRS, também nos meses em que foram donos, e recebem um aviso.`;
+  const frase=um?`O imóvel desaparece também para ${nomes}, que deixa de o ter na lista e no IRS, também nos meses em que foi dono, e recebe um aviso.`
+    :`O imóvel desaparece também para ${nomes}, que deixam de o ter na lista e no IRS, também nos meses em que foram donos, e recebem um aviso.`;
   if(!imvPossoTransferir(p.id))return frase;
   return frase+` Se só queres deixar de o gerir, transfere o controlo: o imóvel continua para ${um?'quem fica':'os outros'}.`
     +`<div class="imv-botoes u-mt-12px"><button type="button" class="btn" data-toca="camada" data-click="closeModal();imvTransferir('${jsq(p.id)}')">Transferir o controlo</button></div>`;
@@ -2815,10 +2815,10 @@ function imvAvisoDeApagarVarios(ps,antes){
   const anos=[...new Set(com.flatMap(x=>x.rs.map(r=>r.ano)))].sort();
   const umAno=anos.length===1,nome=p=>'«'+esc(p.name||'Sem nome')+'»';
   const cada=com.map(x=>'de '+nome(x.p)+' ('+(umAno?euro2(x.rs[0].total):x.rs.map(r=>r.ano+': '+euro2(r.total)).join('; '))+')');
-  const frase=`As rendas ${umAno?'de '+anos[0]+' ':''}${listaE(cada)} deixam de entrar na Declaração do IRS, e ${umAno?'esse ano ainda está':'esses anos ainda estão'} por entregar.`;
+  const frase=`As rendas ${umAno?'de '+anos[0]+' ':''}${listaE(cada)} deixam de entrar na página do IRS, e ${umAno?'esse ano ainda está':'esses anos ainda estão'} por entregar.`;
   const porVender=com.filter(x=>!x.p.vendido);
   if(!porVender.length)return frase+' Já estão marcados como vendidos: não precisas de os apagar para os tirar das listas.';
-  return frase+` Se os vendeste, marca-os como vendidos: saem das listas do dia a dia, e as rendas e os gastos ficam na Declaração dos anos em que foram teus.`
+  return frase+` Se os vendeste, marca-os como vendidos: saem das listas do dia a dia, e as rendas e os gastos ficam no IRS dos anos em que foram teus.`
     +`<div class="imv-botoes u-mt-12px">${porVender.map(x=>`<button type="button" class="btn" data-toca="camada" data-click="closeModal();${antes||''}imvVendidoModal('${jsq(x.p.id)}')">Marcar ${nome(x.p)} como vendido</button>`).join('')}</div>`;
 }
 /* O selo da venda na ficha e no cartão da lista: «Vendido a …» depois do
@@ -2839,7 +2839,7 @@ function imvVendidoModal(id){
   const hoje=today(),compra=dataDeCompra(p);
   openModal('Marcar como vendido',`<div class="form">
     <label>Data da venda <span class="req">*</span><input id="imv_vendido" type="date" value="${esc(hoje)}"${compra?` min="${esc(compra)}"`:''}></label>
-    <div class="hint">O dia da escritura. A partir dele, «${esc(p.name||'Sem nome')}» sai das listas do dia a dia e da visão geral; as rendas e os gastos ficam na Declaração dos anos em que foi teu. Desfaz-se no ⋯ da ficha.</div></div>`,
+    <div class="hint">O dia da escritura. A partir dele, «${esc(p.name||'Sem nome')}» sai das listas do dia a dia e da visão geral; as rendas e os gastos ficam no IRS dos anos em que foi teu. Desfaz-se no ⋯ da ficha.</div></div>`,
     `<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button type="button" class="btn primary" data-toca="dados" data-click="onSave&&onSave()">Marcar como vendido</button>`);
   onSave=()=>{
     const d=String(val('imv_vendido')||'').slice(0,10);
@@ -3111,7 +3111,7 @@ function imvDesdeErro(d){
    Devolve: nada — abre a pergunta. */
 function imvPerguntarDesde(seguir){
   const hoje=today();
-  openModal('Desde quando?',`<div class="form"><div class="hint">As quotas deste imóvel mudaram. A Declaração de cada ano conta com as quotas desse ano: diz desde que dia valem as novas.</div>
+  openModal('Desde quando?',`<div class="form"><div class="hint">As quotas deste imóvel mudaram. O IRS de cada ano conta com as quotas desse ano: diz desde que dia valem as novas.</div>
     <label>Valem desde <span class="req">*</span><input id="imv_desde" type="date" value="${esc(hoje)}" max="${esc(hoje)}"></label>
     <div class="hint">Hoje ou antes. As de antes ficam guardadas até à véspera. Se só corriges um engano, escolhe o dia em que as de antes começaram.</div></div>`);
   onSave=()=>{
@@ -3140,7 +3140,7 @@ function imvQuotasCartao(p,c){
   const prp0=nuvem&&window.CW.state?(CW.state.proposals||[]).find(x=>x.houseId===p.id):null;
   /* uma proposta igual à divisão de hoje não é uma nova divisão (KAN-127-7) */
   const prp=prp0&&!imvPropostaSemMudanca(p,prp0)?prp0:null;
-  const notas=[fora===null?`Há outros donos fora da app? Está por confirmar: até responderes, a Declaração conta a casa como só ${donos.length>1?'dos donos da app':'tua'}.`:'',
+  const notas=[fora===null?`Há outros donos fora da app? Está por confirmar: até responderes, a casa conta no IRS como só ${donos.length>1?'dos donos da app':'tua'}.`:'',
     prp?'Há uma nova divisão proposta, à espera de confirmação.':''].filter(Boolean);
   /* a resposta: a janela das quotas com mais de uma conta, o formulário num só meu (imvAbrirQuotas, N059);
      por confirmar, responde-se aqui mesmo, como no aviso da Declaração (imvSoMeu, N065) — menos com
@@ -3361,7 +3361,7 @@ function imvPropostaCorpo(){
     quando='';
   }else{
     quando=`<div id="cwq_quando" class="${imvPropostaMuda()?'':'u-d-none'}"><label>Desde quando valem?<input id="cwq_desde" type="date" value="${esc(s.desde||hoje)}" max="${hoje}"></label>
-    <div class="hint">O primeiro dia das quotas novas, hoje ou antes: a Declaração de cada ano conta com as quotas desse ano. Se só corriges um engano, escolhe o dia em que as de antes começaram.</div></div>`;
+    <div class="hint">O primeiro dia das quotas novas, hoje ou antes: o IRS de cada ano conta com as quotas desse ano. Se só corriges um engano, escolhe o dia em que as de antes começaram.</div></div>`;
   }
   return `<div class="form"><div class="hint">${intro}</div>${contas}${imvForaHtml('cwq')}${imvPropostaForaConta()}${quando}</div>`;
 }
@@ -3611,8 +3611,8 @@ function imvFraseSaida(p){
   const anos=servicoLigado('fisco')?imvAnosPorEntregar().filter(a=>(db.transactions||[]).some(t=>t.propertyId===p.id&&String(t.date||'').startsWith(String(a)))):[];
   const exportar=anos.length?`<div class="imv-botoes u-mt-12px">${anos.map(a=>
     `<button type="button" class="btn" data-toca="nada" data-click="imvExportarAno('pdf',${a})">PDF de ${a}</button><button type="button" class="btn" data-toca="nada" data-click="imvExportarAno('csv',${a})">Folha de cálculo de ${a}</button>`).join('')}</div>`:'';
-  return `Sais de ${nome} na app: as tuas permissões são retiradas e ele sai da tua lista.${quota?' '+quota:''} As quotas de antes ficam guardadas até ontem: a Declaração do IRS de quem fica, na app, conta com elas até esse dia, e os saldos passam a contar com as novas, também nos movimentos já registados. `
-    +`O imóvel deixa de entrar na tua Declaração do IRS na app, também nos anos de antes${anos.length?': antes de saíres, guarda o PDF ou a folha de cálculo '+listaE(anos.map(a=>'de '+a)):''}. O que registaste fica. Não se desfaz: para voltares, ${dono||'quem o criou'} tem de voltar a partilhá-lo contigo.${exportar}`;
+  return `Sais de ${nome} na app: as tuas permissões são retiradas e ele sai da tua lista.${quota?' '+quota:''} As quotas de antes ficam guardadas até ontem: o IRS de quem fica, na app, conta com elas até esse dia, e os saldos passam a contar com as novas, também nos movimentos já registados. `
+    +`O imóvel deixa de entrar no teu IRS na app, também nos anos de antes${anos.length?': antes de saíres, guarda o PDF ou a folha de cálculo '+listaE(anos.map(a=>'de '+a)):''}. O que registaste fica. Não se desfaz: para voltares, ${dono||'quem o criou'} tem de voltar a partilhá-lo contigo.${exportar}`;
 }
 /* Sair de um imóvel que não criei — o «Apagar imóvel» do ⋯ da ficha, do
    formulário e do toque longo de quem não o criou (delProp encaminha para
