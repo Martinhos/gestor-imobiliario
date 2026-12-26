@@ -1620,7 +1620,7 @@ nav a:focus-visible,.railbtn:focus-visible{outline-color:var(--side-ink)}
   @container vista (max-width:559px){.cw-dash{gap:11px}.cw-dash>.cw-wide,.cw-dash>.cw-terco{grid-column:1/-1}}
   /* dois por linha; e um, quando a letra do telemóvel é maior e o valor não
      cabe em metade (o ch cresce com ela; os 34% não deixam passar a três) */
-  @container vista (max-width:559px){.cw-dash .grid{grid-template-columns:repeat(auto-fit,minmax(max(34%,15ch),1fr));gap:11px}}
+  @container vista (max-width:559px){.cw-dash .grid{grid-template-columns:repeat(auto-fit,minmax(max(34%,13.9ch),1fr));gap:11px}}
   @container vista (min-width:560px){.cw-dash .grid{grid-template-columns:repeat(4,1fr);gap:11px}}
   @container vista (min-width:760px){.cw-dash .grid{gap:14px}}
   /* as metades a partir de 560px; os terços só a partir de 900px — abaixo
@@ -3089,7 +3089,7 @@ label.mov-interr{display:flex;align-items:center;gap:12px;min-height:44px;paddin
    para o dia e o ícone do calendário caberem a 390px */
 /* o ch cresce com a letra: com a do telemóvel maior, a data não cabe em meia
    linha, e os dois ficam um por baixo do outro */
-.mov-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14ch),1fr));gap:10px}
+.mov-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13ch),1fr));gap:10px}
 .mov-par input[type=date]{padding-left:12px;padding-right:10px}
 @media(max-width:340px){.mov-par{grid-template-columns:1fr}}
 .mov-grp-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
