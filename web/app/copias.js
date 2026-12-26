@@ -205,8 +205,8 @@ function perguntaDaReposicao(d,quando,plano,comSessao){
    Devolve: nada sem sessão; com sessão, a promessa da leitura da conta (que
    acaba com a pergunta aberta). */
 function bkLoad(text,nome){
-  let d;try{d=JSON.parse(text)}catch(e){return toast('Isso não é um ficheiro válido.')}
-  if(!d||!Array.isArray(d.properties)||!Array.isArray(d.transactions))return toast('Falta a lista de imóveis ou de movimentos.');
+  let d;try{d=JSON.parse(text)}catch(e){return toast('Isto não é uma cópia do Rendorium. Usa o ficheiro .json que guardaste nas Definições, inteiro.')}
+  if(!d||!Array.isArray(d.properties)||!Array.isArray(d.transactions))return toast('Faltam os imóveis ou os movimentos nesta cópia. Usa o ficheiro .json que guardaste nas Definições, inteiro.');
   const quando=instanteDaCopia(d,nome);delete d.copia;
   const regras=regrasDaReposicao(quando);
   const planear=()=>planoDaReposicao(db,normalizarBase(JSON.parse(JSON.stringify(d))),regras);
