@@ -157,6 +157,8 @@ export const GUARDAS = {
   "api.js › portaoDosTermos › PASSA_SEM_TERMOS.has(c.method + ' ' + c.path) || PASSA_SEM_TERMOS_PREFIXO.some((p) => c.path.startsWith(p))":
     'o portão dos Termos: diz o que passa sem os aceitar, não é rota (provado em testes/legal-privacidade-termos.test.js)',
   "index.js › fetch › url.pathname.startsWith('/api/')": 'a porta da API: a Origin e o handleApi',
+  "index.js › fetch › url.pathname.startsWith('/api/auth/') ? '' : ' Se continuar, conta-nos em «Ajuda e sugestões».'":
+    'a frase do 500: no ecrã de entrada não há Ajuda para onde mandar; não é rota (KAN-403, provado em testes/textos-plataforma.test.js)',
   "api.js › handleApi › method !== 'GET' && method !== 'HEAD'":
     'a segunda rede da vista só de leitura da equipa (só com c.me.leitura): as escritas são 403, provado em testes/leitura-equipa.test.js',
   "api.js › handleApi › path === '/api/auth/logout' && method === 'POST'":
