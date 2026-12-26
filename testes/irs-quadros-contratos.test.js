@@ -97,7 +97,7 @@ describe('D01 · D35 · a comunicação do 4.2A é do período', () => {
     const r = resumoAMao(2025, (l) => { if (l.contratoId === 'L1') Object.assign(l, { comunicado: '2025-03-01',
       comunicacao: { periodoInicio: '2024-03-01', chave: '2024', prazo: '2025-02-15', data: '2025-03-01', foraDePrazo: true } }); });
     const c = campo(app.fiscoCamposDe(r, linhaDe(r, 'L1')), 'Quadro 4.2A', 'Comunicação');
-    assert.equal(c.valor, 'comunicada fora do prazo (a 01/03/2025) — no 4.2A é NÃO');
+    assert.equal(c.valor, 'comunicada fora do prazo (a 01/03/2025): no 4.2A a resposta é «Não»');
     assert.equal(c.aviso, true);
     const card = texto(app.fiscoQuadroCard(r, '4.2'));
     assert.match(card, /1 contrato comunicado fora do prazo/);
@@ -115,7 +115,7 @@ describe('D01 · D35 · a comunicação do 4.2A é do período', () => {
     const r = resumoAMao(2025, (l) => { if (l.contratoId === 'L1') Object.assign(l, { comunicado: '',
       comunicacao: { periodoInicio: '2024-03-01', chave: '2024', prazo: '2025-02-15', data: '', foraDePrazo: false } }); });
     const c = campo(app.fiscoCamposDe(r, linhaDe(r, 'L1')), 'Quadro 4.2A', 'Comunicação');
-    assert.equal(c.valor, 'por comunicar · o prazo acabou a 15/02/2025 — no 4.2A é NÃO');
+    assert.equal(c.valor, 'por comunicar · o prazo acabou a 15/02/2025: no 4.2A a resposta é «Não»');
     assert.equal(c.aviso, true);
   });
 

@@ -456,7 +456,7 @@ describe('o 4.2: a comunicação de fevereiro, o 4.2B e o 4.2C', () => {
     assert.doesNotMatch(html, /O 4\.2A pergunta ainda se a duração/, 'o aviso fixo saiu');
     const t = app.fiscoTexto();
     assert.match(t, /4\.2A \(campo 45\d\d\): comunicada a 10\/02\/2025 · início/, 'com o campo do 4.2 a que se liga (D77)');
-    assert.match(t, /4\.2A \(campo 45\d\d\): por comunicar \(o prazo acabou a 15\/02\/2024\) — no 4\.2A é NÃO · início/, 'D01: o prazo é o do período');
+    assert.match(t, /4\.2A \(campo 45\d\d\): por comunicar \(o prazo acabou a 15\/02\/2024\): no 4\.2A a resposta é «Não» · início/, 'D01: o prazo é o do período');
   });
 
   test('a renda 10 % abaixo da anterior vai ao 4.2B; o celebrado desde 2024 e confirmado responde Sim no 4.2C', () => {

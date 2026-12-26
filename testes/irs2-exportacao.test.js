@@ -309,8 +309,8 @@ describe('N003: a comunicação migrada por confirmar sai «a confirmar» no 4.2
     assert.equal(l.quadro, '4.2');
     const t = app.fiscoTexto();
     assert.match(t, /4\.2A[^\n]*: a confirmar — a marca de 10\/02\/2026 vem da app antiga/);
-    assert.match(t, /se comunicaste a duração deste período até 15\/02\/2022, no 4\.2A é SIM/);
-    assert.doesNotMatch(t, /no 4\.2A é NÃO · início/, 'nem NÃO');
+    assert.match(t, /se comunicaste a duração deste período até 15\/02\/2022, no 4\.2A a resposta é «Sim»/);
+    assert.doesNotMatch(t, /no 4\.2A a resposta é «Não» · início/, 'nem NÃO');
     assert.doesNotMatch(t, /fora do prazo/);
     const q = csv().rows.find((x) => x.contrato === 'Contrato C1' && x.declarado === 'sim');
     assert.equal(q.comunicacao_4_2a_resposta, 'a confirmar');
@@ -327,7 +327,7 @@ describe('N003: a comunicação migrada por confirmar sai «a confirmar» no 4.2
       fisco: { estado: 'declarado', numero: '556', finalidade: 'hp', celebracao: '2021-05-20', rendaAcimaDoLimite: false, comunicacoes: { 2025: '2026-02-10' } } }));
     rendas('C3', 700, 2025);
     const t = app.fiscoTexto();
-    assert.match(t, /4\.2A[^\n]*: a confirmar — a marca de 10\/02\/2026 vem da app antiga[^\n]*até 15\/02\/2022, no 4\.2A é SIM, senão é NÃO · início/);
+    assert.match(t, /4\.2A[^\n]*: a confirmar — a marca de 10\/02\/2026 vem da app antiga[^\n]*até 15\/02\/2022, no 4\.2A a resposta é «Sim»; senão, é «Não» · início/);
     assert.doesNotMatch(t, /comunicada fora do prazo/);
     const q = csv().rows.find((x) => x.contrato === 'Contrato antigo' && x.declarado === 'sim');
     assert.deepEqual([q.comunicacao_4_2a, q.comunicacao_4_2a_resposta], ['', 'a confirmar']);

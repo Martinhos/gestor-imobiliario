@@ -144,3 +144,34 @@ describe('KAN-336: quem subarrenda chama-se «subarrendatário» no ecrã e no p
     for (const t of [ecra, texto, folha(r), p.ditos.concat(p.campos.flat()).join(' ')]) assert.doesNotMatch(t, /sublocatári/i);
   });
 });
+
+describe('KAN-307: a resposta do quadro 4.2A lê-se «Sim» ou «Não», sem maiúsculas a meio da frase', () => {
+  /* um contrato longo, com redução, cuja duração se comunicava até 15/02/2025 */
+  const longo = (comunicacoes) => { contrato({ start: '2024-03-01', end: '2034-02-28' }, { celebracao: '2024-02-15', comunicacoes, comunicacoesV: 2 }); rendas('C1', 1000); };
+  /* tudo o que a pessoa lê do ano: a página, o PDF, a folha de cálculo e o resumo em texto */
+  const tudo = async () => { const p = await pdf(); return { ecra: lido(app.vFisco()), pdf: p.ditos.concat(p.campos.flat()).join('\n'), folha: folha(), texto: app.fiscoTexto() }; };
+
+  test('por comunicar com o prazo passado: «Não» no cartão, no aviso, no PDF e na folha de cálculo', async () => {
+    longo({});
+    const t = await tudo();
+    assert.match(t.ecra, /por comunicar · o prazo acabou a 15\/02\/2025: no 4\.2A a resposta é «Não»/);
+    assert.match(t.ecra, /com «comunicada a …» a resposta é «Sim»; com «por comunicar» ou «comunicada fora do prazo» é «Não», e arriscas a redução/);
+    assert.match(t.ecra, /se não, no quadro 4\.2A do Anexo F a resposta é «Não»/);
+    assert.match(t.pdf, /^Não \(por comunicar; o prazo acabou a 15\/02\/2025\)$/m);
+    assert.match(t.folha, /no quadro 4\.2A do Anexo F a resposta é «Não»/);
+    for (const [k, x] of Object.entries(t)) assert.doesNotMatch(x, /NÃO|\bSIM\b/, k);
+  });
+
+  test('fora do prazo é «Não»; a tempo é «Sim», e nenhum aviso o contradiz', async () => {
+    longo({ 2024: '2025-03-20' });
+    let t = await tudo();
+    assert.match(t.ecra, /comunicada fora do prazo \(a 20\/03\/2025\): no 4\.2A a resposta é «Não»/);
+    assert.match(t.pdf, /Não \(comunicada fora do prazo, a 20\/03\/2025; o prazo era 15\/02\/2025\)/);
+    for (const [k, x] of Object.entries(t)) assert.doesNotMatch(x, /NÃO|\bSIM\b/, k);
+    app.db.contracts.length = 0; app.db.transactions.length = 0;
+    longo({ 2024: '2025-02-10' });
+    t = await tudo();
+    assert.match(t.pdf, /^Sim \(comunicada a 10\/02\/2025\)$/m);
+    assert.doesNotMatch(t.ecra, /a resposta é «Não»/);
+  });
+});
