@@ -465,7 +465,7 @@ export const GUIA = {
           '6. A renda. A renda é de [valor] € por mês, paga até ao dia [dia] de cada mês, por transferência para o ' +
             'IBAN [IBAN].',
           '7. As despesas. A água, a eletricidade, o gás e a Internet [estão incluídas na renda e ficam a cargo do ' +
-            'senhorio, ou são pagas pelo inquilino na parte de Ex: um terço]. A parte do inquilino paga-se com a renda ' +
+            'senhorio, ou são pagas em parte pelo inquilino]. A parte do inquilino, [parte, se houver, Ex: um terço], paga-se com a renda ' +
             'do mês seguinte ao da comunicação do senhorio, contra o comprovativo do pagamento.',
           '8. A caução. O inquilino entrega [valor] € de caução, até ao valor de duas rendas, para garantir o ' +
             'cumprimento das suas obrigações, que o senhorio devolve no fim do contrato, descontado o que for devido.',
