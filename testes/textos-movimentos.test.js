@@ -339,3 +339,26 @@ describe('KAN-328: a subcategoria por escolher diz se faz falta', () => {
     assert.doesNotMatch(cond + seg, /indiferente|— escolhe —/);
   });
 });
+
+describe('KAN-311: a hipoteca chama-se hipoteca, e o tipo guardado é o mesmo', () => {
+  test('o nome do tipo no formulário, na ficha, no «+» e nos filtros', () => {
+    monta(app);
+    app.txModo = { modo: 'tx' };
+    app.tForm = app.normTx({ kind: 'loan', propertyId: 'P1', date: HOJE });
+    const h = app.txTipoSegm(app.tForm);
+    assert.match(h, /aria-checked="true" class="on prest" aria-label="Pagamento da hipoteca" title="Pagamento da hipoteca" data-toca="rascunho" data-click="txMudaTipo\('loan'\)">Hipoteca</);
+    assert.equal(app.nomeDoTipo('loan'), 'Hipoteca');
+    assert.equal(app.txNewWord('loan') + app.txTypeName('loan'), 'Novo pagamento da hipoteca');
+    assert.equal(app.TX_TYPES.find((x) => x[0] === 'loan')[2], 'Pagamento da hipoteca');
+    assert.equal(app.TX_FILTRO_TIPOS.find((x) => x[0] === 'loan')[1], 'Pagamentos da hipoteca');
+    assert.equal(app.tForm.kind, 'loan', 'o guardado não muda');
+  });
+  test('um empréstimo recebido registado como receita diz quando se usa o outro tipo', () => {
+    monta(app);
+    app.txModo = { modo: 'tx' };
+    app.tForm = app.normTx({ kind: 'income', category: 'Empréstimos recebidos', propertyId: 'P1', date: HOJE });
+    assert.match(lido(app.txBody()), /Se tens de o devolver a uma pessoa, escolhe antes o tipo/);
+    app.tForm = app.normTx({ kind: 'income', category: 'Rendas', propertyId: 'P1', date: HOJE });
+    assert.doesNotMatch(lido(app.txBody()), /Se tens de o devolver/);
+  });
+});

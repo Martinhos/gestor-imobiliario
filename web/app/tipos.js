@@ -6,17 +6,17 @@
    empréstimos recebidos), as despesas que um planeado já reconhece, e as
    dívidas a terceiros por credor. */
 const KIND={income:{short:'Receita',sign:'+',color:'pos',flow:'in'},expense:{short:'Despesa',sign:'−',color:'neg',flow:'out'},
-  loan:{short:'Pagamento de crédito',sign:'−',color:'amber',flow:'out'},owed:{short:'Dívida recebida',sign:'+',color:'amber',flow:'in'},
+  loan:{short:'Hipoteca',sign:'−',color:'amber',flow:'out'},owed:{short:'Dívida recebida',sign:'+',color:'amber',flow:'in'},
   repay:{short:'Pagamento de dívida',sign:'−',color:'neg',flow:'out'},settle:{short:'Transferência',sign:'',color:'',flow:'none'}};
 /* os cinco tipos que se escolhem ao criar um movimento */
 const TX_TYPES=[['income','up','Receita','renda recebida, reembolso, subsídio'],['expense','dn','Despesa','impostos, obras, condomínio, seguros'],
-  ['loan','bank','Pagamento de crédito','prestação ou amortização do crédito'],['owed','users','Dívida','dinheiro recebido de alguém, ou devolvido'],
+  ['loan','bank','Pagamento da hipoteca','prestação ou amortização'],['owed','users','Dívida','dinheiro recebido de alguém, ou devolvido'],
   ['settle','swap','Transferência entre proprietários','um dono passa dinheiro a outro para acertar contas']];
 /* O nome de um tipo de movimento, em minúsculas, para o meio das frases.
    Recebe: k — o tipo.
    Devolve: o texto; 'movimento' num tipo desconhecido. */
-const txTypeName=k=>({income:'receita',expense:'despesa',loan:'pagamento de crédito',owed:'dívida',repay:'dívida',settle:'transferência'})[k]||'movimento';
-/* «Novo » ou «Nova », a concordar com o nome do tipo (o pagamento de crédito é o
+const txTypeName=k=>({income:'receita',expense:'despesa',loan:'pagamento da hipoteca',owed:'dívida',repay:'dívida',settle:'transferência'})[k]||'movimento';
+/* «Novo » ou «Nova », a concordar com o nome do tipo (o pagamento da hipoteca é o
    único masculino).
    Recebe: k — o tipo.
    Devolve: o texto, com o espaço. */
@@ -29,7 +29,7 @@ const flowOf=k=>(KIND[k]||KIND.expense).flow;
    Recebe: k — o tipo do movimento.
    Devolve: true/false. */
 const isIn=k=>flowOf(k)==='in';
-/* O tipo é de dinheiro que sai (despesa, pagamento de crédito, dívida paga).
+/* O tipo é de dinheiro que sai (despesa, pagamento da hipoteca, dívida paga).
    Recebe: k — o tipo do movimento.
    Devolve: true/false. */
 const isOut=k=>flowOf(k)==='out';

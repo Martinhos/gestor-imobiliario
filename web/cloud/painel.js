@@ -416,7 +416,7 @@ function fillAbrir(r) {
       '<div class="hint u-bl-3px-solid-v-warn u-pl-10px">' +
       '<b>O capital em dívida desce com cada uma</b>, como se as confirmasses uma a uma' +
       (x0 ? ': de <b>' + euro2(x0.l.outstanding) + '</b> para <b>' + euro2(fim) + '</b>' : '') +
-      (fim > 0 ? '' : ' — o crédito fica liquidado') + '. Apagar uma repõe o capital dela. ' +
+      (fim > 0 ? '' : ', e a hipoteca fica paga') + '. Apagar uma repõe o capital dela. ' +
       '<b>É uma estimativa:</b> o que o banco cobrou pode ter sido diferente. Confere e corrige depois o que não bater certo.</div>' +
       '<div class="hint">Ficam marcadas com a etiqueta <b>Estimativa</b> — procura por “estimativa” nos Movimentos para as veres todas.</div>' +
       '<div class="stat u-mt-6px"><span>Total a registar</span><b>' + euro2(total) + '</b></div></div>';

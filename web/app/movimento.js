@@ -1240,7 +1240,9 @@ function txOpcoesDoContrato(t,acs){
    (irs.js:irsNaturezasDoAno). Num reembolso do condomínio, o que o contrato
    ligado muda (com ele é o inquilino, e é renda; sem ele abate ao gasto). Num
    reembolso do seguro, os dois campos que o passam a indemnização das rendas
-   (KAN-183: o aviso da Declaração manda mudá-lo, e não se via onde).
+   (KAN-183: o aviso da Declaração manda mudá-lo, e não se via onde). Nos
+   Empréstimos recebidos, quando se usa antes o tipo da dívida, que soma o que
+   falta devolver a cada pessoa (KAN-311).
    Recebe: t — o movimento do formulário (tForm), uma receita.
    Devolve: o HTML da dica, ou ''. */
 function txDicaDaReceita(t){
@@ -1256,6 +1258,7 @@ function txDicaDaReceita(t){
     s='Se o seguro pagou rendas que não recebeste (um seguro de renda), é uma indemnização e declara-se: muda a Categoria para '+((x&&x.category)||'Rendas')
       +' e a Subcategoria para '+((x&&x.sub)||'Indemnização')+', e liga-a ao contrato. Se pagou uma despesa (uma reparação), não é rendimento: abate o reembolso a essa despesa (diminui-lhe o valor).';
   }
+  else if(String(t.category||'').trim()==='Empréstimos recebidos')s='Se tens de o devolver a uma pessoa, escolhe antes o tipo Dívida, em cima: a app soma o que falta pagar a cada uma. Nos dois casos, fica fora dos totais e do IRS.';
   return s?`<div class="hint u-mt-n6px">${esc(s)}</div>`:'';
 }
 /* A dica por baixo de «Todos os imóveis»: por quantos imóveis se divide, os
@@ -1443,13 +1446,13 @@ function txAddFiles(input){
    Devolve: nada — repinta o formulário. */
 function txDelFile(fid){collectTx();tForm.files=(tForm.files||[]).filter(f=>f.id!==fid);idbDel(fid).catch(()=>{});repaintTx()}
 /* O tipo do movimento num segmentado, no cimo do formulário (o canvas):
-   Receita, Despesa, Crédito, Dívida e Transferência. Mudar de tipo passa pelo
+   Receita, Despesa, Hipoteca, Dívida e Transferência. Mudar de tipo passa pelo
    setKind, como já passava trocar entre dívida recebida e paga; a dívida
    recebida ou paga escolhe-se logo a seguir.
    Recebe: t — o movimento do formulário (tForm).
    Devolve: o HTML do segmentado (texto). */
 function txTipoSegm(t){
-  const ops=[['income','Receita',''],['expense','Despesa',''],['loan','Crédito','Pagamento de crédito'],['owed','Dívida',''],['settle','Transf.','Transferência entre proprietários']];
+  const ops=[['income','Receita',''],['expense','Despesa',''],['loan','Hipoteca','Pagamento da hipoteca'],['owed','Dívida',''],['settle','Transf.','Transferência entre proprietários']];
   const atual=t.kind==='repay'?'owed':t.kind;
   return `<div class="segm mov-tipo-segm" role="radiogroup" aria-label="Tipo de movimento">${ops.map(([k,l,a])=>{const on=atual===k;
     return `<button type="button" role="radio" aria-checked="${on}"${on?` class="on ${txTomDoTipo(k).valor}"`:''}${a?` aria-label="${a}" title="${a}"`:''} data-toca="rascunho" data-click="txMudaTipo('${k}')">${l}</button>`}).join('')}</div>`;

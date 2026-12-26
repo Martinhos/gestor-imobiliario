@@ -147,7 +147,7 @@ describe('o formulário do movimento no desenho do canvas (M-Novo movimento)', (
   test('o tipo num segmentado de cinco, ligado o do movimento — a dívida paga também liga a «Dívida»', () => {
     const abertas = base();
     app.txModal({ kind: 'expense', propId: 'P1' });
-    assert.deepEqual(tipos(abertas[0].b).map((t) => t[0]), ['Receita', 'Despesa', 'Crédito', 'Dívida', 'Transf.']);
+    assert.deepEqual(tipos(abertas[0].b).map((t) => t[0]), ['Receita', 'Despesa', 'Hipoteca', 'Dívida', 'Transf.']);
     assert.deepEqual(tipos(abertas[0].b).filter((t) => t[1]).map((t) => t[0]), ['Despesa']);
     assert.match(abertas[0].b, /<div class="segm mov-tipo-segm" role="radiogroup" aria-label="Tipo de movimento">/);
     assert.match(abertas[0].b, /aria-label="Transferência entre proprietários"/, 'o «Transf.» diz-se por inteiro ao leitor de ecrã');
