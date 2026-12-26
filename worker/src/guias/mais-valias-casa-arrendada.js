@@ -296,7 +296,7 @@ function calcular(v) {
       ' por mês, parte ou toda a mais-valia pode ficar de fora: vê {O reinvestimento|#reinvestimento}.');
   }
   if (r.usouVpt) notas.push('O valor patrimonial é maior do que o preço, e a lei conta-o como valor de realização ({artigo 44.º, ' +
-    'n.º 2, do Código do IRS|cirs44}), salvo se provares, num pedido à AT pelo procedimento do Código do IRC que o ' +
+    'n.º 2, do Código do IRS|cirs44}), salvo se provares, num pedido às Finanças pelo procedimento do Código do IRC que o ' +
     '{artigo 44.º, n.os 5 e 6|cirs44} prevê, que o preço foi o real.');
   notas.push(r.corrigido
     ? 'O coeficiente de ' + anoAq + ' para as vendas de ' + ANO_DAS_VENDAS + ' é ' + coeficiente(r.coeficiente) + ' ({' + PORTARIA + '|p457}).'
