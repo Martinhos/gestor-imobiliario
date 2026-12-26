@@ -63,3 +63,26 @@ describe('KAN-287: as aspas são as angulares, «…»', () => {
     assert.equal(o.perguntas[1].txt, 'Apagar o modelo «Limpeza»?');
   });
 });
+
+describe('KAN-309: o género concorda com o que se nomeia', () => {
+  test('silenciar um planeado diz «Silenciado», e a ficha dele também', () => {
+    const o = monta();
+    app.db.recurring = [app.normRec({ id: 'R1', name: 'Seguro', every: 'month', next: '2026-12-20', tx: { kind: 'expense', amount: 9, propertyId: 'P1' } })];
+    app.skipRec('R1');
+    assert.equal(o.avisos.pop(), 'Silenciado: fica em Planeados à espera de confirmação, sem avisos.');
+    assert.match(lido(app.recFicha('R1')), /Em dia · silenciado/);
+  });
+
+  test('apagar o planeado da renda diz «Esta é a renda de um contrato.», e o da hipoteca fica como estava', () => {
+    const o = monta();
+    app.db.contracts = [app.normContract({ id: 'C1', name: 'Rua A', propertyId: 'P1', rent: 600, start: '2026-10-01' })];
+    app.syncContractRec(app.contract('C1'));
+    app.delRec(app.ctRecOf(app.contract('C1')).id);
+    assert.match(o.perguntas[0].txt, /^Esta é a renda de um contrato\. Apagar deixa de a pedir todos os meses/);
+  });
+
+  test('o que se deduz fala do Modelo 2 no masculino', () => {
+    monta();
+    assert.match(lido(app.cartaoDoArt41()), /só se o contrato os incluir na renda e o Modelo 2 o disser/);
+  });
+});

@@ -1832,7 +1832,7 @@ function recConfirmarNoDia(id){
 // Devolve: nada — grava e redesenha.
 function skipRec(id){const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
   const recusa=motivoRecusa((r.tx||{}).propertyId,'rec.add',r,'confirmar');if(recusa)return toast(recusa);
-  r.muted=!r.muted;save();buildNav();render();toast(r.muted?'Silenciada: fica em Planeados à espera de confirmação, sem avisos.':'Volta a avisar.')}
+  r.muted=!r.muted;save();buildNav();render();toast(r.muted?'Silenciado: fica em Planeados à espera de confirmação, sem avisos.':'Volta a avisar.')}
 /* Confirmar um planeado cria um movimento: num imóvel onde só colaboro pede
    «Adicionar e confirmar planeados» e também «Adicionar movimentos» — sem a
    segunda, o servidor recusava o movimento que a confirmação cria. Num
@@ -1936,7 +1936,7 @@ function recFicha(id){
     {rotulo:'Quando',valor:dPT(r.next||'')+(r.until&&r.until!==r.next?' a '+dPT(r.until):'')+(r.every?' · '+esc(EVERY[r.every]||r.every):'')},
     {rotulo:'Estado',valor:(recIsLate(r)?'<span class="perigo">Em atraso</span> desde '+dPT(r.until||r.next||'')+(recPorPagarTexto(r)?' · '+esc(recPorPagarTexto(r)):'')
       :(recPorConfirmar(r)?'Por confirmar':(recDepoisDaVenda(r,r.next)?'Imóvel vendido a '+dPT(recVendidoEm(r))
-      :(sus?'Pago pelo inquilino':'Em dia'))))+(r.muted?' · silenciada':'')},
+      :(sus?'Pago pelo inquilino':'Em dia'))))+(r.muted?' · silenciado':'')},
     /* antes do dia previsto, o rodapé diz «Confirmar» e o Estado «Em dia»: a linha diz o que confirmar já faz (KAN-557) */
     recFraseAntesDoDia(r)?{tipo:'nota',valor:esc(recFraseAntesDoDia(r))}:null,
     /* o encargo que um contrato em vigor põe a cargo do inquilino (Q13) diz porque não se pede */
@@ -2108,7 +2108,7 @@ function delRec(id){
   const recusa=motivoRecusa((r.tx||{}).propertyId,'rec.add',r,true);if(recusa)return toast(recusa);
   const isLoan=r.auto&&(r.tx||{}).loanId,pr=r.auto?(r.tx||{}).propRec:'';
   const doImovel=pr?`Este é ${({imi:'o IMI',condominio:'o condomínio',seguro:'o seguro'})[pr]} da ficha do imóvel ${esc(propName(r.tx.propertyId))}. Apagar remove também o valor da ficha${pr==='imi'?' (e as outras prestações)':''}; para voltar, escreve-o de novo no imóvel.`:'';
-  confirmModal('Apagar movimento recorrente',r.auto?(isLoan?`Esta é a prestação de uma hipoteca. Apagar deixa de a pedir todos os meses (podes voltar a ligá-la na hipoteca).`:doImovel||`Este é a renda de um contrato. Apagar deixa de a pedir todos os meses (podes voltar a ligá-la guardando o contrato de novo).`):`Deixar de repetir «${esc(r.name)}»? Os movimentos já criados ficam.`,()=>{
+  confirmModal('Apagar movimento recorrente',r.auto?(isLoan?`Esta é a prestação de uma hipoteca. Apagar deixa de a pedir todos os meses (podes voltar a ligá-la na hipoteca).`:doImovel||`Esta é a renda de um contrato. Apagar deixa de a pedir todos os meses (podes voltar a ligá-la guardando o contrato de novo).`):`Deixar de repetir «${esc(r.name)}»? Os movimentos já criados ficam.`,()=>{
     recTirar(r);save();closeAllModals();buildNav();render();toast('Movimento recorrente apagado.');
   });
 }
