@@ -238,7 +238,7 @@ function propsDepois(){db.properties.forEach(p=>paintThumbs(p.photos,view()))}
    para AGIR: ler é o toque simples, que abre a ficha. Um «Ver» aqui duplicava-o
    e nunca mais deixava o menu ficar vazio — e é o menu vazio que faz aparecer
    o aviso «só podes ver este registo». Aqui só entra o que é dos imóveis
-   (editar, apagar); o resto vem dos outros serviços, quando estão ligados, por
+   (editar, partilhar com outra conta, apagar); o resto vem dos outros serviços, quando estão ligados, por
    lpExtras (servicos.js:lpExtrasDe): «Novo contrato» dos Contratos, a despesa
    dos Movimentos, «Pagamento de crédito» e «Amortização» dos Créditos
    (creditos.js:lpExtrasCreditosImovel). Num imóvel onde colaboro entram
@@ -249,6 +249,7 @@ function propsDepois(){db.properties.forEach(p=>paintThumbs(p.photos,view()))}
 function lpImovel(a){
   const id=a[1],p=prop(id);if(!p)return;
   const opts=pode(id,'house.edit')?[{label:'Editar imóvel',icon:'pen',act:()=>propModal(id)}]:[];
+  if(imvPossoPartilhar(id))opts.push({label:'Partilhar',icon:'partilhar',act:()=>imvPartilhar(id)});
   lpExtrasDe('prop',a).forEach(o=>opts.push(o));
   acoesNoImovel(id).forEach(x=>{if(x.perm!=='house.edit'&&!opts.some(o=>o.label===x.rotulo))opts.push({label:x.rotulo,icon:x.icon,act:()=>correrAcao(x.act)})});
   /* num imóvel que não criei, o mesmo «Apagar imóvel» é sair dele (imovel.js:imvSair, pelo delProp) */
