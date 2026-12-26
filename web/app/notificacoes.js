@@ -50,10 +50,14 @@ function notifNome(uid){
    a minha conta num pedido de ajuda meu, à espera da minha resposta
    (KAN-527-6; a nuvem lê-os sem abrir a Ajuda, CW.pedidosDaEquipa): saem
    quando respondo ou quando acabam. E as novas divisões das quotas que me
-   falta confirmar (notifQuotas).
+   falta confirmar (notifQuotas). E os convites para ligar as contas que me
+   chegaram (CW.state.connections, KAN-381): quem o enviou não tem nada a
+   responder, e não ganha linha. São da partilha entre contas, e por isso não
+   dependem do serviço Colaboradores.
    Devolve: lista de {id, titulo, sub} por ordem de chegada — os de partilha,
-   os de transferir o controlo, as quotas, os de grupo e os da equipa; uma
-   das quotas leva tipo 'quotas' e hid (o imóvel); um pedido de
+   os de transferir o controlo, as quotas, os de grupo, os convites de ligação
+   e os da equipa; uma das quotas leva tipo 'quotas' e hid (o imóvel); um
+   convite tipo 'ligacao' e cid (o id da ligação); um pedido de
    grupo leva também tipo 'grupo', gid e uid — o que o modal passa ao
    notifGrupoAceitar/notifGrupoRecusar —, um de transferir o controlo tipo
    'transf', o lote e concluir (já aceitei e só falta concluir: sem
@@ -78,8 +82,17 @@ function notifPedidos(){
     id:'conta:'+e.pedidoId,tipo:'conta',pedido:e.pedidoId,assunto:e.assunto||'',motivo:e.motivo||'',
     titulo:'A equipa pede para ver a tua conta',
     sub:'No pedido «'+(e.assunto||'sem assunto')+'».'+(e.motivo?' Para: '+e.motivo:'')}));
-  return partilha.concat(transf,quotas,grupos,equipa);
+  const ligar=((st&&st.connections)||[]).filter(c=>c&&c.status==='pending'&&c.incoming&&c.peer).map(c=>({
+    id:'ligacao:'+c.id,tipo:'ligacao',cid:c.id,titulo:notifLigacaoTitulo(c),sub:NOTIF_LIGACAO_SUB}));
+  return partilha.concat(transf,quotas,grupos,ligar,equipa);
 }
+
+/* O que se lê de um convite para ligar as contas, no sino e nos «Pedidos por
+   responder» (cloud/partilha.js:linhasDosPedidos).
+   Recebe: c — a ligação ({peer}).
+   Devolve: o texto (por escapar). */
+function notifLigacaoTitulo(c){return (c.peer.name||c.peer.email||c.peer.id)+' quer ligar-se a ti'}
+const NOTIF_LIGACAO_SUB='Se aceitares, cada um pode escolher que casas partilha com o outro.';
 
 /* ---- as quotas por confirmar ---- */
 
@@ -670,7 +683,7 @@ function notifQuem(n){
 
 /* O que o sino conta: atrasados + atividade nova dos outros (um lote conta
    uma vez, e cada saída de um colaborador ou comproprietário conta uma) +
-   pedidos à espera de resposta (de partilha e para entrar num grupo meu). O
+   pedidos à espera de resposta (notifPedidos, com os convites de ligação). O
    que está só «por confirmar» ou é prazo
    informativo não incha o número — está no modal, mas o crachá é para o que
    muda decisões.
@@ -734,6 +747,22 @@ function notifGrupoRecusar(gid,uid){
   closeModal();window.CW&&CW.grupoRecusarPedido&&CW.grupoRecusarPedido(gid,uid);
 }
 
+/* Aceitar um convite para ligar as contas, a partir do sino. O molde do
+   notifPedidoAceitar: fecha o modal primeiro e só depois responde, pela
+   mesma ação do cartão da Visão geral (CW.acceptConn).
+   Recebe: cid — o id da ligação.
+   Devolve: nada — fecha o modal e chama a nuvem. */
+function notifLigacaoAceitar(cid){
+  closeModal();window.CW&&CW.acceptConn&&CW.acceptConn(cid);
+}
+/* Recusar um convite para ligar as contas, a partir do sino: como o
+   notifLigacaoAceitar, mas o convite sai sem ligar as contas (CW.delConn).
+   Recebe: cid — o id da ligação.
+   Devolve: nada — fecha o modal e chama a nuvem. */
+function notifLigacaoRecusar(cid){
+  closeModal();window.CW&&CW.delConn&&CW.delConn(cid,1);
+}
+
 /* o filtro do «Pede atenção» aberto: '' (tudo), 'confirmar', 'prazos' ou 'pedidos' */
 let _atencaoFiltro='';
 /* O «Pede atenção» (o canvas de 2026-10, M-Atencao): o sino abre um sítio
@@ -787,8 +816,8 @@ function atencaoCorpo(){
        Confirmar e o Rejeitar (cloud/utilizadores.js:CW.quotasVer) */
     if(n.tipo==='quotas')return `<div class="card atencao-pedido"><p><b>${esc(n.titulo)}</b></p><p class="small">${esc(n.sub)}</p>
       <div class="chips-fila"><button class="btn sm primary" data-toca="camada" data-click="CW.quotasVer('${jsq(n.hid)}')">Ver</button></div></div>`;
-    const sim=n.tipo==='grupo'?`notifGrupoAceitar('${jsq(n.gid)}','${jsq(n.uid)}')`:`notifPedidoAceitar('${jsq(n.id)}')`;
-    const nao=n.tipo==='grupo'?`notifGrupoRecusar('${jsq(n.gid)}','${jsq(n.uid)}')`:`notifPedidoRecusar('${jsq(n.id)}')`;
+    const sim=n.tipo==='ligacao'?`notifLigacaoAceitar('${jsq(n.cid)}')`:n.tipo==='grupo'?`notifGrupoAceitar('${jsq(n.gid)}','${jsq(n.uid)}')`:`notifPedidoAceitar('${jsq(n.id)}')`;
+    const nao=n.tipo==='ligacao'?`notifLigacaoRecusar('${jsq(n.cid)}')`:n.tipo==='grupo'?`notifGrupoRecusar('${jsq(n.gid)}','${jsq(n.uid)}')`:`notifPedidoRecusar('${jsq(n.id)}')`;
     return `<div class="card atencao-pedido"><p><b>${esc(n.titulo)}</b></p><p class="small">${esc(n.sub)}</p>
       <div class="chips-fila"><button class="btn sm primary" data-toca="dados" data-click="${sim}">Aceitar</button>
       <button class="btn sm" data-toca="dados" data-click="${nao}">Recusar</button></div></div>`;

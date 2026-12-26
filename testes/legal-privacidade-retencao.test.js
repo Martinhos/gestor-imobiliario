@@ -126,7 +126,7 @@ describe('apagar a conta leva os pedidos de ajuda (KAN-439)', () => {
   test('a Política diz o que sai e o que fica', () => {
     assert.match(L.privacidade, /Ao apagares a conta, os dados são eliminados de imediato, com os pedidos de ajuda que nos escreveste e as nossas respostas/);
     // a linha da conta fica, com o id ligado a outras tabelas: é pseudonimização, não anonimização (RGPD, considerando 26)
-    assert.match(L.privacidade, /a tua identidade sai da conta, que fica pseudonimizada: o nome passa a “\[deleted\]” e o email e a palavra-passe são apagados/);
+    assert.match(L.privacidade, /a tua identidade sai da conta, que fica pseudonimizada: o nome passa a «Conta apagada» e o email e a palavra-passe são apagados/);
     assert.doesNotMatch(L.privacidade, /anonimizad/);
     assert.match(L.privacidade, /Os erros técnicos que a app nos comunicou ficam, já sem ligação à tua conta/);
   });
