@@ -206,8 +206,8 @@ var TUTORIAIS = {
       },
       {
         titulo: 'O que vale a pena preencher já',
-        texto: 'O <b>nome</b> e o <b>NIF</b> chegam para começar. A morada e o IBAN só fazem falta ' +
-          'quando gerares o primeiro contrato.',
+        texto: 'O <b>nome</b> chega para começar. O <b>NIF</b> entra nos contratos e no IRS, e a morada e o IBAN ' +
+          'só fazem falta quando gerares o primeiro contrato.',
       },
     ],
   },
@@ -332,7 +332,7 @@ function passoPorConfirmar() {
 }
 
 /* A lista de primeiros passos com o estado calculado da base local: perfil
-   (há NIF?), imóveis, contratos e movimentos. O passo dos contratos salta
+   (há nome? O NIF não é condição, KAN-386), imóveis, contratos e movimentos. O passo dos contratos salta
    quando não há imóveis para arrendar; quem é só colaborador salta os de
    dono (perfil, imóveis, contratos) e o dos movimentos se nenhum cargo lhos
    deixa adicionar, e tem o de marcar a primeira visita quando o cargo o
@@ -366,8 +366,8 @@ function passos() {
       id: 'perfil',
       titulo: 'Preenche o teu perfil',
       porque: 'Os teus dados entram nos contratos que a app gera.',
-      feitoTxt: eu && eu.name ? 'Nome e NIF preenchidos.' : 'NIF preenchido.',
-      feito: !!(eu && eu.nif),
+      feitoTxt: eu && eu.nif ? 'Nome e NIF preenchidos.' : 'Nome preenchido. O NIF entra nos contratos e no IRS: preenche-o quando quiseres.',
+      feito: !!(eu && String(eu.name || '').trim()),
       salta: colab || !CW.user,
       botao: 'Preencher o perfil',
       toca: 'camada',
