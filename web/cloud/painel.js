@@ -160,7 +160,7 @@ CW.rejectRec = function (id) {
   if (!r) return;
   var once = r.every === 'once';
   confirmModal('Recusar movimento',
-    'Salta “' + esc(r.name) + '” desta vez: não cria nenhum movimento' +
+    'Salta «' + esc(r.name) + '» desta vez: não cria nenhum movimento' +
     (once ? ' e, como só acontecia uma vez, deixa de ser pedido.' : ' e passa à data seguinte. O plano continua ativo.') +
     rendaAindaSeDeclara(r, 1),
     function () {
@@ -418,7 +418,7 @@ function fillAbrir(r) {
       (x0 ? ': de <b>' + euro2(x0.l.outstanding) + '</b> para <b>' + euro2(fim) + '</b>' : '') +
       (fim > 0 ? '' : ', e a hipoteca fica paga') + '. Apagar uma repõe o capital dela. ' +
       '<b>É uma estimativa:</b> o que o banco cobrou pode ter sido diferente. Confere e corrige depois o que não bater certo.</div>' +
-      '<div class="hint">Ficam marcadas com a etiqueta <b>Estimativa</b> — procura por “estimativa” nos Movimentos para as veres todas.</div>' +
+      '<div class="hint">Ficam marcadas com a etiqueta <b>Estimativa</b> — procura por «estimativa» nos Movimentos para as veres todas.</div>' +
       '<div class="stat u-mt-6px"><span>Total a registar</span><b>' + euro2(total) + '</b></div></div>';
   } else {
     /* as datas em falta e, numa renda, os restos das pagas só em parte, cada
@@ -459,7 +459,7 @@ function fillAbrir(r) {
         ? '<b>Isto é uma estimativa, e entra na Declaração do IRS como rendas recebidas</b>, cada uma no dia de pagamento do seu mês. Confere-as com os recibos: o valor' + (atualiza ? ' (antes da última atualização a renda era outra)' : '') + ', o dia em que entrou e os meses que não foram pagos.</div>' +
           '<div class="hint">Ficam com a etiqueta <b>Estimativa</b>: tira-a de cada uma depois de a conferires (Editar, na renda). Enquanto houver rendas com ela, a Declaração avisa.</div>'
         : '<b>Isto é uma estimativa.</b> Confere e corrige depois o que não bater certo: atrasos, aumentos ou meses por pagar.</div>' +
-          '<div class="hint">Ficam marcados com a etiqueta <b>Estimativa</b> — procura por “estimativa” nos Movimentos para os veres todos.</div>') +
+          '<div class="hint">Ficam marcados com a etiqueta <b>Estimativa</b> — procura por «estimativa» nos Movimentos para os veres todos.</div>') +
       '<div class="stat u-mt-6px"><span>Total a registar<span id="fill_conta"></span></span><b id="fill_total">' + euro2(Math.round(total0 * 100) / 100) + '</b></div></div>';
   }
   /* a outra resposta: não registar o que ficou para trás e começar hoje

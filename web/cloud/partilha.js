@@ -115,8 +115,8 @@ function cartaoDaAppNoTelemovel() {
           '<div class="list u-g-7px u-mt-9px">' +
           '<div class="small"><b>1.</b> Abre este site no <b>Safari</b> — se estiveres dentro de outra app (WhatsApp, Gmail, Instagram…), toca no ícone do browser para abrir no Safari a sério.</div>' +
           '<div class="small"><b>2.</b> Toca no botão <b>Partilhar</b> (quadrado com seta para cima, na barra de baixo).</div>' +
-          '<div class="small"><b>3.</b> Desliza e escolhe <b>“Adicionar ao ecrã principal”</b> e confirma.</div></div>' +
-          '<div class="hint u-mt-9px">No Chrome do iPhone: menu <b>⋯</b> → “Adicionar ao ecrã inicial”. A opção não existe em janelas privadas.</div>');
+          '<div class="small"><b>3.</b> Desliza e escolhe <b>«Adicionar ao ecrã principal»</b> e confirma.</div></div>' +
+          '<div class="hint u-mt-9px">No Chrome do iPhone: menu <b>⋯</b> → «Adicionar ao ecrã inicial». A opção não existe em janelas privadas.</div>');
   }
   if (!window.Android) {
     return card('App para Android', 'A mesma app no telemóvel',
