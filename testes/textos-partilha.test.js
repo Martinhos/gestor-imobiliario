@@ -552,3 +552,34 @@ describe('KAN-259: apagar a conta pede a palavra-passe só a quem a tem', () => 
     }
   });
 });
+
+describe('KAN-258: partilhar uma casa que ainda não está na conta', () => {
+  test('a recusa diz o que fazer, sem o código da casa, e nada fica partilhado', async () => {
+    const env = ambiente();
+    const ana = await conta(env, 'Ana'), rui = await conta(env, 'Rui');
+    await casa(env, ana, 'H1', { name: 'T2 Arroios' });
+    await casa(env, rui, 'HR', { name: 'Do Rui' });
+    await comproprietario(env, ana, rui, []);
+    const k = (await estado(env, ana)).connections[0].id;
+    for (const alheia of ['3f2a9c1e-0000-4000-8000-000000000000', 'HR']) {
+      const r = await resp(pedir(env, ana, '/api/connections/' + k + '/shares', 'PUT', { houseIds: ['H1', alheia] }));
+      assert.equal(r.status, 403);
+      assert.equal(r.error, 'Uma das casas não está guardada na tua conta. Espera uns segundos e abre a partilha outra vez.');
+    }
+    assert.deepEqual((await estado(env, rui)).houses.map((h) => h.id), ['HR']);
+  });
+
+  test('o que falta enviar vai antes da partilha, e só quando falta', async () => {
+    for (const falta of [1, 0]) {
+      const { janelas, pedidos } = entrar();
+      if (falta) app.db.properties.push(app.normProp({ id: 'HN', name: 'Nova', ownerIds: ['EU'] }));
+      app.pushNow = () => { pedidos.push('envio'); return Promise.resolve(); };
+      app.CW.sharesModal('K1');
+      app.document.getElementById('cw_sh_H1').checked = true;
+      if (falta) { app.document.getElementById('cw_sh_HN').checked = true; app.CW.shareCasaMudou('HN'); app.document.getElementById('cw_q_HN_EU').value = '50'; app.document.getElementById('cw_q_HN_RUI').value = '50'; }
+      await janelas[0].onSave();
+      await espera();
+      assert.deepEqual(pedidos.slice(0, falta + 1), falta ? ['envio', 'PUT /api/connections/K1/shares'] : ['PUT /api/connections/K1/shares']);
+    }
+  });
+});

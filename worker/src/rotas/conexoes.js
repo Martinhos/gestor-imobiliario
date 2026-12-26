@@ -315,7 +315,8 @@ export async function rotasConexoes(c) {
       });
     }
     const alheia = houseIds.find((h) => !minhas.has(h));
-    if (alheia) return err(403, `A casa ${alheia} não é tua.`);
+    // uma casa que ainda não subiu, ou apagada noutro aparelho: o id dela não diz nada a ninguém (KAN-258)
+    if (alheia) return err(403, 'Uma das casas não está guardada na tua conta. Espera uns segundos e abre a partilha outra vez.');
     // as minhas casas partilhadas aqui antes: as que saírem acertam os pedidos de as passar
     const antes = (await env.DB.prepare('SELECT house_id FROM shares WHERE connection_id = ? AND owner_id = ?')
       .bind(conn.id, me.id).all()).results.map((r) => r.house_id).filter((h) => !herdadas.has(h));

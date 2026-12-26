@@ -1089,7 +1089,11 @@ CW.sharesModal = function (connId) {
     }
     var mudou = ids.length !== before.length || ids.some(function (id) { return before.indexOf(id) < 0; });
     var falhas = [], respostas = [];
-    api('PUT', '/api/connections/' + connId + '/shares', { houseIds: ids })
+    // uma casa acabada de adicionar pode ainda não ter subido: envia-se primeiro (KAN-258)
+    var noServidor = (CW.state && CW.state.houses) || [];
+    var porSubir = ids.some(function (id) { return !noServidor.some(function (h) { return h.id === id; }); });
+    (porSubir ? pushNow() : Promise.resolve())
+      .then(function () { return api('PUT', '/api/connections/' + connId + '/shares', { houseIds: ids }); })
       .then(function () { closeModal(); return pullNow(true); })
       .then(function () {
         // as propostas seguem uma a uma, já com a partilha no servidor; uma que falhe não trava as outras
