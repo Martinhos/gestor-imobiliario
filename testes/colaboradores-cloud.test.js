@@ -64,7 +64,7 @@ describe('o contrato, em texto', () => {
   test('nucleo.js lê o cargo, os colaboradores e o criador, e trata o 403', () => {
     const s = le('web/cloud/nucleo.js');
     for (const t of ['cargosDoEstado', '_colaboradores', '_cargo', '_collabId', '_createdBy',
-      'não foi guardado: sem permissão neste imóvel.', 'podeExportar', "'house.edit'"]) {
+      'sem permissão neste imóvel.', 'podeExportar', "'house.edit'"]) {
       assert.ok(s.includes(t), 'texto: ' + t);
     }
     const marca = s.match(/var marca = function[\s\S]*?\};/);
@@ -207,7 +207,7 @@ describe('rebuildDb com colaboração', () => {
     await app.pushNow();
     assert.ok(!app.db.transactions.some((t) => t.id === 'T1'), 'o movimento saiu da base');
     assert.ok(!('r:H2:tx:T1' in app.snap), 'e do retrato: o que falta não é uma remoção por enviar');
-    assert.ok(esp.toasts.some((t) => /Renda não foi guardado: sem permissão neste imóvel\./.test(t)), esp.toasts.join(' | '));
+    assert.ok(esp.toasts.some((t) => /^Não foi possível guardar «Renda»: sem permissão neste imóvel\.$/.test(t)), esp.toasts.join(' | '));
   });
 });
 

@@ -397,21 +397,32 @@ function comproprietariosCorpo(comAtivas) {
     : (haAtivas ? '' : 'Ainda não tens contas ligadas.');
   var linhas = conns.length ? conns.map(connCard).join('')
     : (vazio ? '<div class="pt-linha pt-vazio"><span class="small">' + vazio + '</span></div>' : '');
-  /* o meu código, para o dar ao outro; o «Copiar» diz ao leitor de ecrã o que copia */
-  var meu = CW.user && CW.user.id ? '<div class="pt-linha pt-meu"><span class="pt-txt"><span class="small">O teu código de partilha</span>' +
-    '<b class="u-d-block pt-meuid">' + esc(CW.user.id) + '</b></span>' +
-    '<span class="pt-acoes"><button type="button" class="btn sm" data-toca="nada" aria-label="Copiar o teu código de partilha" data-click="CW.copyId()">Copiar</button></span></div>' : '';
-  var add = meu + '<div class="pt-linha pt-ligar"><div class="pt-ligar-campo">' +
-    '<label class="u-fx-1 u-minw-0">O código do outro utilizador <span class="req">*</span>' +
-    '<input id="cw_peer" class="u-tt-uppercase u-ff-monospace u-ls-2px" placeholder="Ex: A7KQ2MPX" maxlength="8" autocomplete="off"></label>' +
-    '<button class="btn primary u-fx-0-0-auto" data-toca="dados" data-click="CW.addConn()">Ligar</button></div>' +
-    '<p class="small">Escreve o código da pessoa com quem queres partilhar. Cada conta tem o seu em Pessoas → Proprietários. Depois de o convite ser aceite, cada um escolhe que casas partilha.</p>' +
-    '<p class="small">' + FRASE_QUEM_CONVIDAR + '</p></div>';
+  var add = campoDeLigarHtml();
   var pedidos = pedidosCard();
   var ligacao = ligacaoCard();
   return '<div class="card pt-cartao">' + linhas + add + '</div>' +
     (pedidos ? '<div class="pt-mais">' + pedidos + '</div>' : '') +
     (ligacao ? '<div class="pt-mais">' + ligacao + '</div>' : '');
+}
+
+/* O meu código, para o dar ao outro, e por baixo o campo do código dele com o
+   «Ligar» (CW.addConn). Está no cartão dos Proprietários e na ficha de um
+   imóvel, que pode abrir por cima dele: cada um tem o seu id, para o «Ligar»
+   ler o campo que está ao lado.
+   Recebe: campo (opcional) — o id do campo; por omissão, 'cw_peer'.
+   Devolve: o HTML das duas linhas (texto); sem sessão, só a do campo. */
+function campoDeLigarHtml(campo) {
+  var id = campo || 'cw_peer', ligar = campo ? 'CW.addConn(\'' + jsq(campo) + '\')' : 'CW.addConn()';
+  /* o «Copiar» diz ao leitor de ecrã o que copia */
+  var meu = CW.user && CW.user.id ? '<div class="pt-linha pt-meu"><span class="pt-txt"><span class="small">O teu código de partilha</span>' +
+    '<b class="u-d-block pt-meuid">' + esc(CW.user.id) + '</b></span>' +
+    '<span class="pt-acoes"><button type="button" class="btn sm" data-toca="nada" aria-label="Copiar o teu código de partilha" data-click="CW.copyId()">Copiar</button></span></div>' : '';
+  return meu + '<div class="pt-linha pt-ligar"><div class="pt-ligar-campo">' +
+    '<label class="u-fx-1 u-minw-0">O código do outro utilizador <span class="req">*</span>' +
+    '<input id="' + esc(id) + '" class="u-tt-uppercase u-ff-monospace u-ls-2px" placeholder="Ex: A7KQ2MPX" maxlength="8" autocomplete="off"></label>' +
+    '<button class="btn primary u-fx-0-0-auto" data-toca="dados" data-click="' + ligar + '">Ligar</button></div>' +
+    '<p class="small">Escreve o código da pessoa com quem queres partilhar. Cada conta tem o seu em Pessoas → Proprietários. Depois de o convite ser aceite, cada um escolhe que casas partilha.</p>' +
+    '<p class="small">' + FRASE_QUEM_CONVIDAR + '</p></div>';
 }
 
 /* A partilha entre contas no separador Proprietários (lista-pessoas.js:
@@ -527,14 +538,17 @@ CW.copyId = function () {
    recusa (o próprio código, um que não existe) dizem-se junto do campo
    (componentes.js:falhaCampo), como no Entrar e no Novo pedido — era só um
    aviso em baixo, longe do campo e sem o marcar.
+   Recebe: campo (opcional) — o id do campo (campoDeLigarHtml); por omissão,
+   'cw_peer'.
    Devolve: nada — envia o convite à API, sincroniza e repinta. */
-CW.addConn = function () {
-  var id = (val('cw_peer') || '').trim().toUpperCase();
-  if (!id) return falhaCampo('cw_peer', 'Escreve o código que a outra pessoa te deu.');
+CW.addConn = function (campo) {
+  campo = campo || 'cw_peer';
+  var id = (val(campo) || '').trim().toUpperCase();
+  if (!id) return falhaCampo(campo, 'Escreve o código que a outra pessoa te deu.');
   api('POST', '/api/connections', { peerId: id })
     .then(function () { toast('Convite enviado — falta o outro utilizador aceitar.'); return pullNow(true); })
     .then(function () { render(); })
-    .catch(function (e) { falhaCampo('cw_peer', e.message || 'Não deu para enviar o convite.'); });
+    .catch(function (e) { falhaCampo(campo, e.message || 'Não deu para enviar o convite.'); });
 };
 
 // Aceita o convite de ligação id e sincroniza logo, para o que o outro já partilhou aparecer.

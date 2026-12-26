@@ -389,7 +389,8 @@ function cwOwnersBlock() {
     // a pergunta dos donos fora da app é dos Imóveis (imovel.js:imvQuotasSoTeu)
     return grupo('Proprietários', '<div class="hint">Este imóvel é só teu na app.</div>' +
       (servicoLigado('properties') ? imvQuotasSoTeu(live, myId) : '') +
-      '<div class="hint">Para outra conta o ver e gerir contigo, partilha-o em <b>Pessoas → Proprietários</b>.</div>' + colabHtml);
+      // como o partilhar com outra conta (imovel.js:imvFrasePartilhar)
+      (servicoLigado('properties') && typeof imvFrasePartilhar === 'function' ? imvFrasePartilhar(live) : '') + colabHtml);
   }
   var prp = (CW.state.proposals || []).filter(function (x) { return x.houseId === p.id; })[0];
   // uma proposta igual à divisão de hoje não pede nada (KAN-127-7, imovel.js:imvPropostaSemMudanca)
