@@ -744,17 +744,36 @@ function porCasa(lista) {
   return grupos;
 }
 
-/* Uma linha de atraso em texto: a descrição, a data e o montante com o sentido.
-   Recebe: a — o atraso ({ descricao, data, montante, fluxo }).
+/* As datas por confirmar de um atraso, uma por período (três rendas do mesmo
+   contrato são três).
+   Recebe: a — o atraso ({ data, datas? }).
+   Devolve: array de 'AAAA-MM-DD', com pelo menos uma. */
+function datasDoAviso(a) {
+  return a.datas && a.datas.length ? a.datas : [a.data];
+}
+
+/* As datas de um atraso escritas: até três por extenso, e daí em diante a
+   primeira e quantas faltam.
+   Recebe: a — o atraso.
+   Devolve: «01/10/2026», «01/10/2026, 01/11/2026 e 01/12/2026» ou «01/10/2026 e mais 4 datas». */
+function datasEscritas(a) {
+  const ds = datasDoAviso(a).map(dataDoAviso);
+  if (ds.length > 3) return ds[0] + ' e mais ' + (ds.length - 1) + ' datas';
+  return ds.length > 1 ? ds.slice(0, -1).join(', ') + ' e ' + ds[ds.length - 1] : ds[0];
+}
+
+/* Uma linha de atraso em texto: a descrição, as datas e o montante com o
+   sentido. Com várias datas, o montante é o total, e diz-se quanto é cada uma.
+   Recebe: a — o atraso ({ descricao, data, datas?, montante, fluxo }).
    Devolve: a linha, ex.: «- Renda · previsto para 01/10/2026 · 750,00 € a receber». */
 function linhaDoAviso(a) {
-  const sentido = sentidoDoAviso(a.fluxo);
-  return '- ' + String(a.descricao || '') + ' · previsto para ' + dataDoAviso(a.data) + ' · ' +
-    montanteDoAviso(a.montante) + (sentido ? ' ' + sentido : '');
+  const sentido = sentidoDoAviso(a.fluxo), n = datasDoAviso(a).length;
+  return '- ' + String(a.descricao || '') + ' · previsto para ' + datasEscritas(a) + ' · ' +
+    montanteDoAviso(a.montante * n) + (sentido ? ' ' + sentido : '') + (n > 1 ? ' (' + n + ' × ' + montanteDoAviso(a.montante) + ')' : '');
 }
 
 /* Uma casa da lista dos atrasos, em HTML: o nome por cima e uma linha por
-   atraso — a descrição e a data à esquerda, o montante e o sentido à direita
+   atraso — a descrição e as datas à esquerda, o montante e o sentido à direita
    —, numa caixa com contorno como a da resposta da equipa.
    Recebe: grupo — { casa, itens } (o de porCasa).
    Devolve: a tabela da casa. */
@@ -762,14 +781,15 @@ function casaDoAviso(grupo) {
   const sec = 'font-family:' + LETRA + ';font-size:13px;line-height:1.5;color:' + COR.secundario;
   const linhas = grupo.itens.map((a, i) => {
     const filete = i ? 'border-top:1px solid ' + COR.contorno + ';' : '';
-    const sentido = sentidoDoAviso(a.fluxo);
+    const sentido = sentidoDoAviso(a.fluxo), n = datasDoAviso(a).length;
+    const pequeno = (t) => (t ? '<br><span class="rd-sec" style="' + sec + ';font-weight:400">' + escaparHtml(t) + '</span>' : '');
     return '<tr><td class="rd-caixa rd-tinta" valign="top" style="' + filete + 'padding:10px 16px;font-family:' + LETRA +
       ';font-size:15px;line-height:1.4;color:' + COR.tinta + ';overflow-wrap:anywhere;word-break:break-word">' +
-      escaparHtml(a.descricao) + '<br><span class="rd-sec" style="' + sec + '">Previsto para ' + escaparHtml(dataDoAviso(a.data)) + '</span></td>' +
+      escaparHtml(a.descricao) + '<br><span class="rd-sec" style="' + sec + '">Previsto para ' + escaparHtml(datasEscritas(a)) + '</span></td>' +
       '<td class="rd-caixa rd-tinta" valign="top" align="right" style="' + filete + 'padding:10px 16px 10px 0;font-family:' + LETRA +
       ';font-size:15px;line-height:1.4;font-weight:600;color:' + COR.tinta + ';white-space:nowrap;font-variant-numeric:tabular-nums">' +
-      escaparHtml(montanteDoAviso(a.montante)) +
-      (sentido ? '<br><span class="rd-sec" style="' + sec + ';font-weight:400">' + escaparHtml(sentido) + '</span>' : '') + '</td></tr>';
+      escaparHtml(montanteDoAviso(a.montante * n)) + pequeno(sentido) +
+      pequeno(n > 1 ? n + ' × ' + montanteDoAviso(a.montante) : '') + '</td></tr>';
   }).join('');
   return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="rd-caixa" style="border-collapse:separate;border-spacing:0;border:1px solid ' +
     COR.contorno + ';border-radius:12px">' +
@@ -781,28 +801,37 @@ function casaDoAviso(grupo) {
    foram num email a esta pessoa) e, quando os há, os que continuam em atraso,
    cada secção agrupada por casa, com a descrição, a data em que devia ter
    acontecido e o montante; o botão «Abrir os Planeados» e, no rodapé, a
-   ligação para desligar os avisos nas Definições. Os títulos das secções
-   concordam com o número («Novo em atraso» / «Novos em atraso»).
+   ligação para desligar os avisos nas Definições. O assunto diz o que falta
+   confirmar e desde quando («Falta confirmar 3 recebimentos, desde
+   01/10/2026»), e nunca «tens … em atraso»: numa renda, quem se atrasou é o
+   inquilino. Conta as datas, e não os planeados. Os títulos das secções
+   concordam com esse número («Novo em atraso» / «Novos em atraso»).
    Recebe: env — o ambiente do worker (dá o endereço da app); novos e
    continuam — arrays de { casa (o nome a mostrar), casaId (opcional: agrupa
    por ele), descricao, data
-   (AAAA-MM-DD), montante (número), fluxo ('in', 'out' ou outro) }, já
+   (AAAA-MM-DD), datas (opcional: as datas por confirmar, uma por período),
+   montante (o de cada período, número), fluxo ('in', 'out' ou outro) }, já
    ordenados.
    Devolve: { assunto, html, texto } — o email pronto a enviar. */
 export function cartaAtrasos(env, novos, continuam) {
   const lnovos = novos || [];
   const lcont = continuam || [];
-  const n = lnovos.length + lcont.length;
-  const assunto = n === 1 ? 'Tens um movimento em atraso' : 'Tens ' + n + ' movimentos em atraso';
+  const quantos = (lista) => lista.reduce((s, a) => s + datasDoAviso(a).length, 0);
+  const todos = [...lnovos, ...lcont];
+  const n = quantos(todos);
+  const sentidos = new Set(todos.map((a) => a.fluxo));
+  const nome = sentidos.size !== 1 ? 'movimento' : sentidos.has('in') ? 'recebimento' : sentidos.has('out') ? 'pagamento' : 'movimento';
+  const desde = dataDoAviso(todos.flatMap(datasDoAviso).sort()[0]);
+  const assunto = 'Falta confirmar ' + n + ' ' + nome + (n === 1 ? ' de ' : 's, desde ') + desde;
   const app = enderecoDaApp(env);
   const planeados = app + '/?planeados';
   const avisos = app + '/?avisos';
   const intro = n === 1
-    ? 'Este movimento planeado passou a data e ainda não está confirmado na app.'
-    : 'Estes movimentos planeados passaram a data e ainda não estão confirmados na app.';
+    ? 'A data deste movimento planeado já passou, e a app ainda não sabe se aconteceu. Se já foi recebido ou pago, confirma-o nos Planeados.'
+    : 'A data destes movimentos planeados já passou, e a app ainda não sabe se aconteceram. Confirma nos Planeados os que já foram recebidos ou pagos.';
   const seccoes = [
-    { titulo: lnovos.length === 1 ? 'Novo em atraso' : 'Novos em atraso', grupos: porCasa(lnovos) },
-    { titulo: lcont.length === 1 ? 'Continua em atraso' : 'Continuam em atraso', grupos: porCasa(lcont) },
+    { titulo: quantos(lnovos) === 1 ? 'Novo em atraso' : 'Novos em atraso', grupos: porCasa(lnovos) },
+    { titulo: quantos(lcont) === 1 ? 'Continua em atraso' : 'Continuam em atraso', grupos: porCasa(lcont) },
   ].filter((s) => s.grupos.length);
   const pergunta = 'Não queres estes avisos?';
   const desliga = 'Desliga-os nas Definições';
