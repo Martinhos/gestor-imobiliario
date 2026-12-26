@@ -179,3 +179,13 @@ describe('KAN-313: o mesmo nome escreve-se sempre da mesma maneira', () => {
     assert.match(app.ctNaoDeclaradoDica(c), /\(o Modelo 2\) é do imposto do selo: esta escolha só diz respeito ao IRS\./);
   });
 });
+
+describe('KAN-267: o nome do ficheiro do contrato guarda as letras', () => {
+  test('o acento sai e a letra fica; o resto são hífenes, um de cada vez', () => {
+    const nome = (n) => app.ctPdfNome({ name: n });
+    assert.equal(nome('T1 Graça'), 'contrato-t1-graca-2026-12-10.pdf');
+    assert.equal(nome('São João (2.º Dto.)'), 'contrato-sao-joao-2-dto-2026-12-10.pdf');
+    assert.equal(nome('T2 Arroios'), 'contrato-t2-arroios-2026-12-10.pdf');
+    assert.equal(nome(''), 'contrato-imovel-2026-12-10.pdf');
+  });
+});
