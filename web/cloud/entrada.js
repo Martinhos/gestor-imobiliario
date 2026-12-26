@@ -1058,7 +1058,7 @@ CW.jaConfirmei = function () {
         toast('Email confirmado.');
         return;
       }
-      dizDoEmail('Ainda não vemos o email confirmado. Abre a ligação do email mais recente, ou pede outra.', true);
+      dizDoEmail('O email ainda não está confirmado. Abre a ligação do email mais recente, ou pede outra.', true);
     })
     .catch(function (e) {
       if (b) b.disabled = false;
