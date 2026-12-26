@@ -8,16 +8,15 @@
 
    ATENÇÃO: preenche a identificação de quem opera o serviço.
 
-   Sobre a MORADA: não tens de publicar a tua morada de casa. O que a lei
-   pede é um endereço de contacto onde possas ser alcançado. Alternativas,
-   da mais simples à mais formal:
-     · um apartado dos CTT (poucos euros por ano);
-     · um serviço de domiciliação / escritório virtual (dá-te uma morada
-       comercial real, tipicamente 10–30 €/mês);
-     · a sede de uma sociedade unipessoal, se e quando criares uma.
-   Enquanto o serviço for gratuito e pessoal, podes deixar MORADA e NIF
-   vazios: os documentos escondem essas linhas sozinhos. A partir do
-   momento em que cobrares, precisas de morada e NIF publicados.
+   Sobre a MORADA e o NIF: estão vazios por decisão do Martinho
+   (2026-12-26), e os documentos escondem essas linhas sozinhos. O DL 7/2004
+   (art. 10.º, n.º 1, b) e d)) pede o endereço geográfico e o NIF a quem
+   presta um serviço em linha pago «ou pelo menos no âmbito de uma actividade
+   económica» (art. 3.º, n.º 1). Se um projeto pessoal e gratuito está aí
+   dentro é incerto e espera por um parecer (KAN-362). A partir do momento em
+   que houver cobrança deixa de haver dúvida: morada e NIF publicados. Não
+   tem de ser a morada de casa: um serviço de domiciliação dá uma morada
+   comercial.
    ===================================================================== */
 (typeof window !== 'undefined' ? window : globalThis).LEGAL = (function () {
   'use strict';
@@ -51,8 +50,8 @@
   // o que mudou nessa data, numa frase, logo a seguir à data
   var O_QUE_MUDOU = 'Explicamos por palavras simples as siglas e os termos técnicos, e uma conta apagada passa a aparecer ' +
     'como «Conta apagada» (pontos 3, 4, 6, 7, 9 e 10). O que fazemos com os teus dados não mudou.';
-  var O_QUE_MUDOU_TERMOS = 'Explicamos o que são a licença AMI e o foro da comarca, e uma conta apagada passa a aparecer ' +
-    'como «Conta apagada» (pontos 2, 4 e 12). Os teus direitos e deveres não mudaram.';
+  var O_QUE_MUDOU_TERMOS = 'Explicamos o que são a licença AMI, a «Última alteração» e o foro da comarca, e uma conta apagada ' +
+    'passa a aparecer como «Conta apagada» (pontos 2, 4, 11 e 12). Os teus direitos e deveres não mudaram.';
 
   /* O começo de um documento: a data em que entrou em vigor e, se o texto
      mudou depois sem pedir nova aceitação, a última alteração e o que mudou.
@@ -228,13 +227,16 @@
       'uma versão anterior, tens o email confirmado e ainda não aceitaste a nova, mandamos-te também um email com o ' +
       'que mudou. Se não aceitares, ' +
       'podes guardar uma cópia dos teus dados nesse mesmo ecrã e apagar a conta.') +
+    p('No início destes termos está a data em que entraram em vigor («Em vigor desde») e, se o texto mudou depois ' +
+      'sem pedir nova aceitação, também a «Última alteração», com o que mudou: só aparece quando explicamos melhor ' +
+      'o que os termos já diziam, sem mudar os teus direitos nem os teus deveres.') +
 
     h('12. Lei aplicável e resolução de litígios') +
     p('Aplica-se a lei portuguesa. Em caso de litígio de consumo, podes recorrer a uma entidade de ' +
       'resolução alternativa de litígios de consumo, e também apresentar reclamação no <b>Livro de ' +
       'Reclamações eletrónico</b> em livroreclamacoes.pt.') +
     p('Sem prejuízo do foro que a lei atribua ao consumidor, é competente o foro da comarca do domicílio ' +
-      'do prestador, ou seja, o tribunal da zona onde fica a morada de quem opera o serviço.');
+      'do prestador, ou seja, o tribunal da zona onde vive quem opera o serviço.');
 
   /* ------------------- POLÍTICA DE PRIVACIDADE ------------------- */
 

@@ -556,7 +556,7 @@ describe('KAN-279: os documentos explicam as siglas e os termos técnicos', () =
 
   test('cada expressão vem com o que quer dizer', () => {
     assert.ok(T.includes('licença AMI, a licença que a lei exige a quem faz mediação imobiliária'));
-    assert.ok(T.includes('o foro da comarca do domicílio do prestador, ou seja, o tribunal da zona onde fica a morada de quem opera o serviço'));
+    assert.ok(T.includes('o foro da comarca do domicílio do prestador, ou seja, o tribunal da zona onde vive quem opera o serviço'));
     assert.ok(P.includes('a FINE é a Ficha de Informação Normalizada Europeia'));
     assert.ok(P.includes('decisões de adequação da Comissão Europeia (reconhecem que um país protege os dados a um nível equivalente ao da União)'));
     assert.ok(P.includes('Cláusulas Contratuais-Tipo (um contrato com o texto aprovado pela Comissão'));
