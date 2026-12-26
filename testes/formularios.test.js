@@ -114,7 +114,7 @@ describe('«Opcional» nos formulários', () => {
     app.txModal({ kind: 'expense', modo: 'rec', every: 'month' });
     conferir('planeado', abertas[0].b, { obrigatorios: ['t_label', 't_amount'], deixados: ['t_sp_', 't_pp_'] });
     assert.match(abertas[0].b, /id="t_until" type="date"/);
-    assert.match(abertas[0].b, /Até \(deixa de se repetir; opcional\)<input id="t_recEnd" type="date"/, 'a data de fim diz-se opcional no rótulo, não no placeholder');
+    assert.match(abertas[0].b, /Termina a \(opcional\)<input id="t_recEnd" type="date"/, 'a data de fim diz-se opcional no rótulo, não no placeholder');
     assert.doesNotMatch(abertas[0].b, /type="date"[^>]*placeholder=/, 'nenhuma data leva placeholder: o browser ignora-o');
   });
 

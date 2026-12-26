@@ -308,3 +308,20 @@ describe('KAN-407: a dica da renda diz uma regra só sobre o ano do IRS', () => 
     assert.match(dica({ sub: 'Renda mensal' }), /Sem mês, conta o mês da data\. A data é o dia em que a renda entrou, e decide em que ano do IRS conta\./);
   });
 });
+
+describe('KAN-406: cada data de um planeado diz o que é', () => {
+  test('os três rótulos e a dica', () => {
+    monta(app);
+    app.txModo = { modo: 'rec', every: 'month', until: '', recEnd: '' };
+    app.tForm = app.normTx({ kind: 'expense', date: HOJE });
+    const h = app.recSect();
+    igual([...h.matchAll(/<label>([^<]*)<input id="(\w+)"/g)].map((m) => [m[1], m[2]]),
+      [['Previsto para', 't_date'], ['Em atraso depois de', 't_until'], ['Termina a (opcional)', 't_recEnd']]);
+    assert.match(lido(h), /No dia previsto, a app pede que o confirmes\. Sem data em «Em atraso depois de», fica em atraso no dia seguinte\. Depois de «Termina a», deixa de se repetir\./);
+    // a dica diz a verdade: sem a segunda data, o atraso começa no dia seguinte
+    const r = despesa(app, { every: 'month', next: HOJE, until: '' });
+    assert.equal(app.recIsLate(r), false);
+    r.next = '2026-12-09';
+    assert.equal(app.recIsLate(r), true);
+  });
+});
