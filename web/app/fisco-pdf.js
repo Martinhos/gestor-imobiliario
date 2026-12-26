@@ -724,7 +724,7 @@ function fiscoPdfDocumento(r,nomeTit,hoje){
       else F('Prejuízos de anos anteriores','abatem '+E(rep.usado)+' ao líquido',{bold:true});
       F('Depois dos prejuízos de anos anteriores',E(rep.depois)+' · o imposto desce '+E(rep.imposto)+' (estimativa)',{bold:true});
     }
-    if(I.abate)F('Depois do AIMI (quadro '+(Q.aimi||'9')+')',E(I.final)+' · abate '+E(I.abate)+' (estimativa)',{bold:true});
+    if(I.abate)F('Depois do adicional ao IMI (AIMI), quadro '+(Q.aimi||'9'),E(I.final)+' · abate '+E(I.abate)+' (estimativa)',{bold:true});
   }
   fiscoPrejuizos(r).forEach(p=>F('Prejuízo a reportar'+(p.letra?' · titular '+p.letra:''),E(p.valor),{bold:true}));
   /* a regularização acresce ao imposto do ano da cessação (art. 72.º n.º
@@ -747,7 +747,7 @@ function fiscoPdfDocumento(r,nomeTit,hoje){
   if(preFora)fiscoPdfNota(pdf,preFora);
   if(fiscoPrejuizos(r).length)fiscoPdfNota(pdf,'As rendas não chegaram para os gastos. '+FISCO_PREJUIZO_NOTA);
   /* a renda ilíquida é a do recibo (D112): a comissão da gestora não a baixa, vai aos gastos */
-  fiscoPdfNota(pdf,'Rendas ilíquidas: '+FISCO_EXP_RENDA_DO_RECIBO+' (se a gestora te transferiu a renda sem a comissão, a renda é a inteira e a comissão vai aos gastos), com a caução (renda do ano em que a recebes) e os reembolsos que o inquilino te pagou, menos as rendas que devolveste. Os gastos de um imóvel com mais do que um contrato no ano repartem-se pelas linhas na proporção das rendas de cada uma (estimativa); o rateio por VPT ou por área fica para quem preenche.');
+  fiscoPdfNota(pdf,'Rendas ilíquidas: '+FISCO_EXP_RENDA_DO_RECIBO+' (se a gestora te transferiu a renda sem a comissão, a renda é a inteira e a comissão vai aos gastos), com a caução (renda do ano em que a recebes) e os reembolsos que o inquilino te pagou, menos as rendas que devolveste. Os gastos de um imóvel com mais do que um contrato no ano repartem-se pelas linhas na proporção das rendas de cada uma (estimativa); o rateio pelo valor patrimonial tributário (VPT) ou pela área fica para quem preenche.');
 
   fiscoPdfQuadro(pdf,r,Q.semReducao);
   fiscoPdfQuadro(pdf,r,Q.comReducao);
@@ -782,7 +782,7 @@ function fiscoPdfDocumento(r,nomeTit,hoje){
   if(a){
     fiscoPdfTitulo(pdf,'Quadro '+(Q.aimi||'9')+' · AIMI','adicional ao IMI pago em '+r.ano+' · '+fiscoN(a.n,'pagamento','pagamentos'),Q.aimi||'9');
     a.predios.forEach(p=>{const cs=r.linhas.filter(l=>l.propertyId===p.propertyId&&l.campo).map(l=>l.campo);
-      F(p.imovel+(cs.length?' · campo '+listaE(cs):'')+' · VPT',p.vpt?E(p.vpt):'falta')});
+      F(p.imovel+(cs.length?' · campo '+listaE(cs):'')+' · valor patrimonial tributário (VPT)',p.vpt?E(p.vpt):'falta')});
     /* o 9101 e o 9102 são os da demonstração de liquidação; sem eles, os
        campos dizem de onde vêm, sem valor (D71); o AIMI conta inteiro para
        quem o pagou (D32) */
@@ -790,11 +790,11 @@ function fiscoPdfDocumento(r,nomeTit,hoje){
     F('9101 · AIMI liquidado',q9.textos.c9101,q9.c9101!=null?{bold:true}:DEM);
     F('9102 · valor tributável',q9.textos.c9102,q9.c9102!=null?{bold:true}:DEM);
     F('AIMI pago (o que a app tem)',E(a.total));
-    F('VPT dos prédios urbanos (estimativa)',a.semVpt.length?'falta o VPT de '+listaE(a.semVpt):E(a.vptTotal));
+    F('Valor patrimonial tributário (VPT) dos prédios urbanos (estimativa)',a.semVpt.length?'falta o VPT de '+listaE(a.semVpt):E(a.vptTotal));
     q9.excluidos.forEach(x=>F('Fora do quadro 9 · '+x.imovel,x.porque||'—',{cor:C.secundario}));
     F('Parte que abate (estimativa)',a.abate==null||sem?'—':E(I.abate),{bold:true});
     cartao('');
-    fiscoPdfNota(pdf,'O AIMI não é gasto das rendas: abate ao imposto na proporção do VPT dos prédios que deram rendas. A app limita o abate ao imposto estimado das rendas; a lei fala da coleta à taxa de 28 % (CIMI art. 135.º-I) — a AT faz a conta. Os valores certos estão na demonstração de liquidação do AIMI.');
+    fiscoPdfNota(pdf,'O AIMI não é gasto das rendas: abate ao imposto na proporção do valor patrimonial tributário dos prédios que deram rendas. A app limita o abate ao imposto estimado das rendas; a lei fala da coleta à taxa de 28 % (CIMI art. 135.º-I) — a AT faz a conta. Os valores certos estão na demonstração de liquidação do AIMI.');
   }
 
   fiscoPdfQuadro10(pdf,r);

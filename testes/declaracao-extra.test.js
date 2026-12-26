@@ -393,7 +393,7 @@ describe('o AIMI no quadro 9', () => {
     const a = app.resumoFiscal(ANO, '').aimi;
     assert.equal(a.parte, null);
     assert.deepEqual(copia(a.semVpt), ['T1 Benfica']);
-    assert.match(app.vFisco(), /Falta o VPT de T1 Benfica/);
+    assert.match(app.vFisco(), /Falta o valor patrimonial tributário \(VPT\) de T1 Benfica/);
   });
 
   test('com um titular, o AIMI do imóvel conta inteiro para quem o pagou (D32), e o VPT pela quota dele', () => {

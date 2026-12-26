@@ -1,0 +1,133 @@
+// O que se lê na página do IRS, no PDF e na folha de cálculo do Anexo F: as
+// palavras de quem nunca abriu o impresso, iguais no ecrã e no papel. Cada
+// teste monta o ano, pede o texto à função que o escreve e confere o que a
+// pessoa lê. Os números e os campos têm os testes deles.
+
+import { test, describe, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { carregarApp, limpar, repor } from './arnes.js';
+
+const app = carregarApp({ hoje: '2026-03-15' });
+if (typeof app.fiscoPdf !== 'function') {
+  const f = new URL('../web/app/fisco-pdf.js', import.meta.url);
+  vm.runInContext(fs.readFileSync(f, 'utf8'), app.__ctx, { filename: f.href });
+}
+const ANO = 2025;
+afterEach(() => repor(app));
+
+/* O que se lê de um pedaço de HTML: sem etiquetas e com os espaços juntos.
+   Recebe: html — o HTML. Devolve: o texto. */
+const lido = (html) => String(html).replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+
+/* Um movimento do ano, na base.
+   Recebe: extra — os campos dele. Devolve: nada. */
+const mov = (extra) => { app.db.transactions.push(app.normTx(Object.assign({ propertyId: 'v1', date: ANO + '-03-05' }, extra))); };
+
+/* As doze rendas de um contrato no ano.
+   Recebe: contractId — o contrato; valor — a renda; extra (opcional) — o que
+   muda em cada uma. Devolve: nada. */
+const rendas = (contractId, valor, extra) => {
+  for (let i = 1; i <= 12; i++) {
+    mov(Object.assign({ kind: 'income', category: 'Rendas', amount: valor, contractId, recibo: true, date: `${ANO}-${String(i).padStart(2, '0')}-05` }, extra));
+  }
+};
+
+/* Um contrato no imóvel v1, com o inquilino t1.
+   Recebe: extra — o que muda no contrato; fisco (opcional) — o que muda nos
+   dados fiscais. Devolve: nada. */
+const contrato = (extra, fisco) => {
+  app.db.contracts.push(app.normContract(Object.assign({ id: 'C1', name: 'Arroios', propertyId: 'v1', tenantIds: ['t1'], rent: 1000, start: '2020-01-01', active: true,
+    fisco: Object.assign({ estado: 'declarado', numero: '1234567', finalidade: 'hp' }, fisco) }, extra)));
+};
+
+/* O PDF do ano, lido à entrada do escritor.
+   Recebe: r (opcional) — o resumo que o PDF lê. Devolve: {ditos (os textos
+   soltos), campos ([campo, valor] de todos os cartões)}. */
+async function pdf(r) {
+  const out = { ditos: [], campos: [] }, original = app.PDF;
+  if (r) app.resumoFiscal = () => r;
+  app.PDF = function () {
+    const p = original.apply(this, arguments);
+    for (const k of Object.keys(p)) {
+      if (typeof p[k] !== 'function') continue;
+      const f = p[k];
+      p[k] = function (...a) {
+        for (const x of a) {
+          if (typeof x === 'string') out.ditos.push(x);
+          else if (k === 'cartao' && x && Array.isArray(x.itens)) out.campos.push(...x.itens.filter((i) => i.texto == null).map((i) => [i.campo, i.valor]));
+        }
+        return f.apply(this, a);
+      };
+    }
+    return p;
+  };
+  app.downloadBytes = () => {};
+  await app.fiscoPdf();
+  return out;
+}
+
+/* Todo o texto da folha de cálculo, uma célula por linha.
+   Recebe: r (opcional) — o resumo. Devolve: o texto. */
+const folha = (r) => app.fiscoXlsxFolhas(r || app.resumoFiscal(ANO)).flatMap((f) => f.linhas.flat()).filter(Boolean).map((c) => String(c.v)).join('\n');
+
+beforeEach(() => {
+  limpar(app);
+  app.fiscoAno = String(ANO);
+  app.toast = () => {};
+  app.db.owners.push(app.normPerson({ id: 'ana', name: 'Ana' }));
+  app.db.tenants.push(app.normPerson({ id: 't1', name: 'Tiago', nif: '123456789' }));
+  app.db.properties.push(app.normProp({ id: 'v1', name: 'T2 Arroios', ownerIds: ['ana'], freguesiaCodigo: '110623', tipoPredio: 'U', matrix: '4651' }));
+});
+
+describe('KAN-404: as siglas das Finanças dizem-se por extenso', () => {
+  beforeEach(() => { contrato(); rendas('C1', 1000); });
+
+  test('sem o valor patrimonial de um imóvel, o imposto estimado diz o que falta pelo nome, e o cartão do quadro 9 também', () => {
+    mov({ kind: 'expense', category: 'Impostos', sub: 'AIMI', amount: 400, date: ANO + '-09-20' });
+    const t = lido(app.vFisco());
+    assert.ok(t.includes('abate do adicional ao IMI (AIMI) por estimar: falta o valor patrimonial tributário (VPT) de um imóvel'), t);
+    assert.ok(t.includes('Falta o valor patrimonial tributário (VPT) de T2 Arroios na ficha do imóvel'));
+    assert.doesNotMatch(t, /falta um VPT/);
+  });
+
+  test('o PDF e a folha de cálculo dizem os mesmos nomes', async () => {
+    app.db.properties[0].vpt = 100000;
+    mov({ kind: 'expense', category: 'Impostos', sub: 'AIMI', amount: 400, date: ANO + '-09-20' });
+    const p = await pdf(), campos = p.campos.map((c) => c[0]);
+    for (const c of ['Depois do adicional ao IMI (AIMI), quadro 9', 'Valor patrimonial tributário (VPT) dos prédios urbanos (estimativa)']) assert.ok(campos.includes(c), c + ' em ' + campos.join(' | '));
+    for (const c of ['9101 · AIMI liquidado', '9102 · valor tributável']) assert.ok(campos.includes(c), 'o nome do campo do impresso fica: ' + c);
+    assert.match(p.ditos.join(' '), /o rateio pelo valor patrimonial tributário \(VPT\) ou pela área fica para quem preenche/);
+    const f = folha();
+    assert.match(f, /depois do adicional ao IMI \(AIMI\) /);
+    assert.match(f, /Adicional ao IMI \(AIMI\) pago em 2025: /);
+  });
+
+  test('«as Finanças (AT)»: na estimativa, nas retenções e no cartão dos prazos', async () => {
+    const acores = 'taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %';
+    app.prazosAtivos = () => [{ tipo: 'irs', titulo: 'Entrega do IRS', sub: 'até 30/06', data: '2026-06-30', abrir: '' }];
+    const t = lido(app.vFisco());
+    assert.ok(t.includes(acores), 'no ecrã');
+    assert.match(t, /entregaram às Finanças \(AT\) por ti/);
+    assert.match(t, /Os prazos com data estão nos Prazos das Finanças \(AT\), depois dos quadros/);
+    assert.ok((await pdf()).campos.some((c) => c[0] === 'Imposto estimado' && c[1].endsWith(acores)), 'no PDF');
+    assert.ok(folha().includes(acores), 'na folha de cálculo');
+  });
+
+  test('o limite da dispensa dos recibos diz o que é o IAS, com o mesmo valor', () => {
+    const t = app.fisAjudaTexto('dispensa', 2026).join(' ');
+    assert.ok(t.includes('até ' + app.euro2(1045) + ', duas vezes o indexante dos apoios sociais (IAS) de 2025 —'), t);
+  });
+
+  test('as informações vinculativas dizem de quem são, e nenhuma sigla interna chega à pessoa', () => {
+    const a = app.fiscoAvDivisoes({ ano: ANO, divisoesProprias: [{ txId: 'p1', nome: 'Pintura', valor: 1000, propertyId: 'v1', imovel: 'T2 Arroios', quota: 0.5, divisao: 1, conta: 500 }] });
+    assert.equal(a.length, 1);
+    assert.match(a[0].texto, /\(CIRS art\. 41\.º; informação vinculativa das Finanças 25058\)/);
+    for (const ano of [2025, 2026]) {
+      const b = app.irsAno(ano).beneficios.find((x) => x.quadro === '6A');
+      assert.match(b.lei, /informação vinculativa das Finanças 28153$/);
+      assert.doesNotMatch(JSON.stringify(app.irsAno(ano)), /\bPIV\b/);
+    }
+  });
+});

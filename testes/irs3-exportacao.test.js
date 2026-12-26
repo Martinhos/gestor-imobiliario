@@ -409,11 +409,11 @@ describe('N110 e N082 · o texto do quadro 8', () => {
 describe('N120, N123 e N124 · o imposto estimado nas saídas', () => {
   test('N120: a ressalva dos Açores junto do imposto estimado, no texto, no CSV e no PDF', async () => {
     imovel(); contrato(); rendas(1000);
-    const ress = 'taxas do continente; nos Açores a AT aplica menos 30 %';
+    const ress = 'taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %';
     assert.ok(app.fiscoTexto().includes('(sem englobamento) — ' + ress));
     assert.ok(csv().rows.find((x) => x.declarado === 'imposto').contrato.includes('Estimativa sem englobamento, com as ' + ress + '.'));
     const p = await pdf();
-    assert.match(campoDe(comCampo(p, 'Imposto estimado'), 'Imposto estimado'), / · sem englobamento · taxas do continente; nos Açores a AT aplica menos 30 %$/);
+    assert.match(campoDe(comCampo(p, 'Imposto estimado'), 'Imposto estimado'), / · sem englobamento · taxas do continente; nos Açores as Finanças \(AT\) aplicam menos 30 %$/);
   });
 
   test('N120: sem as regras do ano não há imposto, nem a ressalva', () => {

@@ -530,11 +530,11 @@ describe('o quadro 10 (D09) e a regularização (D10)', () => {
     assert.equal(I.regularizacao, app.fiscoRegularizacao(r), 'a regularização é a do KPI');
     assert.equal(I.abate, 50);
     const html = app.vFisco();
-    assert.ok(html.includes('depois do AIMI: ~' + app.euro(I.final)), 'o AIMI da página');
+    assert.ok(html.includes('depois do adicional ao IMI (AIMI): ~' + app.euro(I.final)), 'o AIMI da página');
     assert.ok(html.includes('com a regularização do quadro 10: ~' + app.euro(I.comRegularizacao) + ' (+' + app.euro(450) + ', estimativa sem juros)'), 'a regularização da página');
     assert.ok(html.includes('falta ' + app.euro(I.aPagar)), 'a falta a pagar da página');
     const t = app.fiscoTexto();
-    assert.ok(t.includes('Imposto: imposto estimado ' + app.euro2(I.imposto) + ' → depois dos prejuízos de anos anteriores ' + app.euro2(I.depoisReporte) + ' → depois do AIMI ' + app.euro2(I.final)
+    assert.ok(t.includes('Imposto: imposto estimado ' + app.euro2(I.imposto) + ' → depois dos prejuízos de anos anteriores ' + app.euro2(I.depoisReporte) + ' → depois do adicional ao IMI (AIMI) ' + app.euro2(I.final)
       + ' → com a regularização do quadro 10 ' + app.euro2(I.comRegularizacao)), 'a mesma ordem no texto');
     assert.equal(csv().rows.find((x) => x.declarado === 'imposto').falta_pagar, I.aPagar.toFixed(2).replace('.', ','));
     assert.equal(campoDe(comCampo(await pdf(), 'Imposto estimado'), 'Depois das retenções'), 'falta pagar ' + euro(I.aPagar));
@@ -600,7 +600,7 @@ describe('o abate dos prejuízos de anos anteriores (Q10, D73)', () => {
     const tot = comCampo(await pdf(), 'Imposto estimado');
     assert.equal(campoDe(tot, 'Prejuízos de anos anteriores · titular A'), 'abatem ' + euro(1000) + ' ao líquido');
     assert.equal(campoDe(tot, 'Prejuízos de anos anteriores · titular B'), 'abatem ' + euro(500) + ' ao líquido');
-    if (r.aimi) assert.equal(campoDe(tot, 'Depois do AIMI (quadro 9)'), euro(0) + ' · abate ' + euro(r.totais.impostoDepoisDoReporte) + ' (estimativa)');
+    if (r.aimi) assert.equal(campoDe(tot, 'Depois do adicional ao IMI (AIMI), quadro 9'), euro(0) + ' · abate ' + euro(r.totais.impostoDepoisDoReporte) + ' (estimativa)');
   });
 
   test('sem nada a abater (ou um resumo sem o reporte), nada se diz', () => {
@@ -646,7 +646,7 @@ describe('o quadro 9: os números da demonstração do AIMI e os prédios de for
     assert.equal(campoDe(q9, '9102 · valor tributável'), 'da demonstração do AIMI');
     const row = csv().rows.find((x) => x.declarado === 'quadro 9');
     assert.equal(row.aimi_9101, '');
-    assert.match(row.contrato, /escreve-os na Declaração/);
+    assert.match(row.contrato, /escreve-os na página do IRS, no cartão do quadro 9/);
     assert.match(app.fiscoTexto(), /AIMI \(quadro 9\): 9101 da demonstração do AIMI · 9102 da demonstração do AIMI · pago /);
   });
 });

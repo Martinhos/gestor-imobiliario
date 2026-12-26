@@ -213,8 +213,8 @@ describe('D71 — o quadro 9 prédio a prédio', () => {
     const t = texto(app.fiscoAimiCard(r));
     // (as linhas do 4.1 vão pelo nome do imóvel: o T1 Benfica é a 4001)
     // e cada prédio tem o seu campo do quadro 9 (9001…, da versão do ano)
-    assert.match(t, /T2 Arroios 9001 · 110623-U-4651-A · campo 4002 do quadro 4\.1 · valor patrimonial tributário 100 000,00 €/);
-    assert.match(t, /T1 Benfica 9002 · 110624-U-777 · campo 4001 do quadro 4\.1 · valor patrimonial tributário 80 000,00 €/);
+    assert.match(t, /T2 Arroios 9001 · 110623-U-4651-A · campo 4002 do quadro 4\.1 · valor patrimonial tributário \(VPT\) 100 000,00 €/);
+    assert.match(t, /T1 Benfica 9002 · 110624-U-777 · campo 4001 do quadro 4\.1 · valor patrimonial tributário \(VPT\) 80 000,00 €/);
     assert.match(t, /Total do valor patrimonial dos prédios 180 000,00 €/);
     assert.equal(app.fiscoMatrizDe('nada'), '', 'sem imóvel, nada');
   });

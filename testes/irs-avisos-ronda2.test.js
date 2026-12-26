@@ -155,7 +155,7 @@ describe('D117, D119, D121 — os benefícios do quadro 6', () => {
     assert.equal(a.length, 1);
     assert.match(a[0].texto, /^Contrato C1: o quadro 6A \(imóvel reabilitado\) está marcado, mas não conta em 2026 — compraste o imóvel depois de 6 de outubro de 2023/);
     assert.match(a[0].texto, /Sem ele, as rendas vão a \d+ %, e não a 5 %\./);
-    assert.match(a[0].texto, /É a posição mais recente da AT \(informação vinculativa 28153\); confirma-a antes de entregar$/);
+    assert.match(a[0].texto, /É a posição mais recente das Finanças \(informação vinculativa 28153\); confirma-a antes de entregar$/);
     assert.equal(a[0].nivel, 'aviso');
     assert.equal(a[0].abrir, "propView('v1')");
   });
@@ -178,7 +178,7 @@ describe('D117, D119, D121 — os benefícios do quadro 6', () => {
     rendas(1000);
     const a = avisos(/^Quadro 6A/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /^Quadro 6A \(imóvel reabilitado\), contrato C1: os 5 % seguem a posição mais recente da AT \(informação vinculativa 28153/);
+    assert.match(a[0].texto, /^Quadro 6A \(imóvel reabilitado\), contrato C1: os 5 % seguem a posição mais recente das Finanças \(informação vinculativa 28153/);
     assert.match(a[0].texto, /Confirma antes de entregar$/);
     assert.equal(a[0].nivel, 'info');
     assert.equal(avisos(/está marcado, mas não conta/).length, 0);

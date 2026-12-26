@@ -111,16 +111,16 @@ describe('N066 · a ordem da Declaração (maqueta 6) e o cartão do quadro', ()
     const sit = html.indexOf('A tua situação fiscal em 2026'), aviso = html.indexOf('fis-aviso');
     assert.ok(sit > -1 && kpis > sit && tratar > kpis && q41 > tratar && aviso > q41, 'situação < kpis < A tratar < 4.1 < aviso');
     assert.ok(sit < html.indexOf('fiscoPilha'), 'a situação antes da pilha dos quadros');
-    assert.doesNotMatch(html, /Prazos da AT|Nada para já/, 'sem prazos, sem o cartão');
-    assert.doesNotMatch(html, /Os prazos com data estão nos Prazos da AT/, 'nem a frase que aponta para ele');
+    assert.doesNotMatch(html, /Prazos das Finanças|Nada para já/, 'sem prazos, sem o cartão');
+    assert.doesNotMatch(html, /Os prazos com data estão nos Prazos das Finanças/, 'nem a frase que aponta para ele');
   });
 
   test('com prazos ativos, o cartão dos prazos vem depois da situação', () => {
     contrato({ id: 'C1' }); rendas('C1', 2026, 1000, 1, 10);
     app.prazosAtivos = () => [{ tipo: 'irs', titulo: 'Entrega do IRS', sub: 'até 30/06', data: '2027-06-30', abrir: '' }];
     const html = app.vFisco();
-    assert.ok(html.indexOf('<h2 class="ana-tit">Prazos da AT') > html.indexOf('<h2 class="ana-tit">A tua situação fiscal'), 'os prazos depois da situação');
-    assert.match(html, /Os prazos com data estão nos Prazos da AT, depois dos quadros\./);
+    assert.ok(html.indexOf('<h2 class="ana-tit">Prazos das Finanças (AT)') > html.indexOf('<h2 class="ana-tit">A tua situação fiscal'), 'os prazos depois da situação');
+    assert.match(html, /Os prazos com data estão nos Prazos das Finanças \(AT\), depois dos quadros\./);
   });
 
   test('um contrato só: o quadro 4.1 sem «Total do quadro 4.1»; com dois, o total volta', () => {
@@ -212,7 +212,7 @@ describe('N063 e N030 · «A tua situação fiscal», aberta', () => {
     app.db.settings.irs = app.normIrsDefs({ porAno: { 2026: { dispensaRecibos: true } } });
     assert.match(texto(sit()), /Entregas o Modelo 44 das rendas de 2026 até ao fim de fevereiro de 2027\./);
     const t = ajuda('dispensa');
-    assert.match(t, /Em 2026 tem dispensa quem a 31 de dezembro de 2025 tinha 65 anos ou mais, ou quem não tem nem é obrigado a ter caixa postal eletrónica e recebeu rendas de 2025 até [^(]+\(duas vezes o IAS de 2025\) — ou não as recebeu e não conta passar esse valor em 2026 \(Portaria 98-A\/2015, art\. 5\.º\)\./);
+    assert.match(t, /Em 2026 tem dispensa quem a 31 de dezembro de 2025 tinha 65 anos ou mais, ou quem não tem nem é obrigado a ter caixa postal eletrónica e recebeu rendas de 2025 até [^(]+, duas vezes o indexante dos apoios sociais \(IAS\) de 2025 — ou não as recebeu e não conta passar esse valor em 2026 \(Portaria 98-A\/2015, art\. 5\.º\)\./);
     assert.doesNotMatch(t, /e o arrendamento rural/, 'o rural não está entre quem tem dispensa');
     assert.match(t, /As rendas de um arrendamento rural não pedem recibo eletrónico \(art\. 5\.º n\.º 3 a\)\): isso marca-se no contrato, e não aqui, e não te dispensa dos recibos dos outros contratos; podes declará-las no Modelo 44, se quiseres\./);
     assert.match(t, /o Modelo 44, a declaração anual das rendas de 2026, até ao fim de fevereiro de 2027/);
@@ -256,13 +256,13 @@ describe('N051 e N120 · o que fica de fora do imposto, à vista', () => {
     const k = kpiDe(app.fiscoKpis(r), 'Imposto estimado');
     assert.equal(k.valor, app.euro(7200));
     assert.ok(k.pes.includes('sem as rendas do Anexo J: a app não as estima'), k.pes.join(' | '));
-    assert.equal(k.pes[k.pes.length - 1], 'taxas do continente; nos Açores a AT aplica menos 30 %');
+    assert.equal(k.pes[k.pes.length - 1], 'taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %');
   });
 
   test('o porquê: as taxas do continente e os Açores, sem a Madeira', () => {
     const k = kpiDe(app.fiscoKpis(resumoFeito({})), 'Imposto estimado');
-    assert.deepEqual(k.pes, ['sem englobamento', 'taxas do continente; nos Açores a AT aplica menos 30 %']);
-    assert.match(k.expl, /com as taxas do continente: a quem reside nos Açores a AT aplica-as 30 % mais baixas, pela residência/);
+    assert.deepEqual(k.pes, ['sem englobamento', 'taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %']);
+    assert.match(k.expl, /com as taxas do continente: a quem reside nos Açores as Finanças \(AT\) aplicam-nas 30 % mais baixas, pela residência/);
     assert.doesNotMatch(k.expl, /Madeira/);
   });
 });

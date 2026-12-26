@@ -493,7 +493,7 @@ function fiscoAvBeneficios(r,L){
         :b.fatorObras24!=null?'as obras dos 24 meses antes do arrendamento contam a 100 %, e não a '+dec(Math.round(Number(b.fatorObras24)*100))+' %':'';
       /* a doutrina da AT (a informação vinculativa da lei do benefício) é a das
          condições da reabilitação: o certificado, as datas, ser dono no dia */
-      const piv=/\bPIV (\d+)/.exec(String(b.lei||'')),daAT=!!(piv&&/certificado|dono|começou entre|concluída|data de início|data de conclusão/.test(m));
+      const piv=/informação vinculativa das Finanças (\d+)/.exec(String(b.lei||'')),daAT=!!(piv&&/certificado|dono|começou entre|concluída|data de início|data de conclusão/.test(m));
       const marca=String(b.marca||''),k=marca.slice(marca.indexOf('.')+1);
       /* o que falha é o tipo de prédio (o 6C só num rústico — N127): a ficha
          do imóvel, onde se vê e corrige o tipo; a pergunta do contrato fica
@@ -503,7 +503,7 @@ function fiscoAvBeneficios(r,L){
         :k==='egf'?fiscoAvToque('contracts',`ctIrParaPergunta('${jsq(c.id)}','c_fegf')`,'camada')
         :fiscoAvToque('contracts',`ctView('${jsq(c.id)}')`,'camada');
       out.push(fiscoAvNovo('Contrato '+l.nome+': o quadro '+b.quadro+' ('+String(b.curto||b.nome||'')+') está marcado, mas não conta em '+ano+' — '+m
-        +(efeito?'. Sem ele, '+efeito:'')+(daAT?'. É a posição mais recente da AT (informação vinculativa '+piv[1]+'); confirma-a antes de entregar':''),toque,'aviso'));
+        +(efeito?'. Sem ele, '+efeito:'')+(daAT?'. É a posição mais recente das Finanças (informação vinculativa '+piv[1]+'); confirma-a antes de entregar':''),toque,'aviso'));
     });
     (Array.isArray(l.beneficios)?l.beneficios:[]).forEach(b=>{
       if(!b||!b.id||!String(b.aviso||'').trim())return;
@@ -1639,7 +1639,7 @@ function fiscoAvDivisoes(r){
     const q=Number(x.quota),d=Number(x.divisao),v=Number(x.valor),menos=d<q;
     const conta=Number(x.conta)>0?Number(x.conta):v*q;
     return fiscoAvNovo(String(x.nome||'Despesa')+', '+euroS(v)+(x.imovel?' ('+String(x.imovel)+')':'')+': a divisão diz que '+(d>0?'pagaste '+fiscoAvPct(d):'não pagaste nada')
-      +', e a tua quota no imóvel é '+fiscoAvPct(q)+'. Aqui conta pela quota de cada dono — '+euroS(conta)+' nos teus gastos —, porque os gastos seguem a proporção das rendas, desde que suportados (CIRS art. 41.º; PIV 25058). '
+      +', e a tua quota no imóvel é '+fiscoAvPct(q)+'. Aqui conta pela quota de cada dono — '+euroS(conta)+' nos teus gastos —, porque os gastos seguem a proporção das rendas, desde que suportados (CIRS art. 41.º; informação vinculativa das Finanças 25058). '
       +(menos?'Se não acertaram contas entre vocês, a parte que não pagaste não é gasto teu: corrige-a à mão no Portal das Finanças'
         :'A AT não aceita deduzir acima da quota, mesmo tendo pago mais: o que pagaste a mais acerta-se entre os donos'),
       fiscoAvToque('transactions',`txView('${jsq(x.txId)}')`,'camada'),menos?'aviso':'info');
@@ -2519,14 +2519,14 @@ function fiscoAvisos(r){
      dela (o AIMI não toca o comércio nem os serviços). Âmbar, com o toque */
   const aimi=r.aimi&&typeof r.aimi==='object'?r.aimi:{},q9=Q.aimi?'o quadro '+Q.aimi:'o quadro do AIMI';
   const semPag=(Array.isArray(aimi.semPagador)?aimi.semPagador:[]).filter(x=>x&&Number(x.valor)>0);
-  if(semPag.length)add((semPag.length===1?'AIMI de '+euroS(Number(semPag[0].valor))+(semPag[0].imovel?' ('+semPag[0].imovel+')':'')+' sem quem o pagou: contou inteiro na tua declaração. Se o pagou outro proprietário, escolhe-o no movimento'
-    :fiscoN(semPag.length,'pagamento','pagamentos')+' do AIMI ('+euroS(sum(semPag.map(x=>Number(x.valor))))+') sem quem os pagou: contaram inteiros na tua declaração. Se os pagou outro proprietário, escolhe-o em cada movimento')
+  if(semPag.length)add((semPag.length===1?'Adicional ao IMI (AIMI) de '+euroS(Number(semPag[0].valor))+(semPag[0].imovel?' ('+semPag[0].imovel+')':'')+' sem quem o pagou: contou inteiro na tua declaração. Se o pagou outro proprietário, escolhe-o no movimento'
+    :fiscoN(semPag.length,'pagamento','pagamentos')+' do adicional ao IMI (AIMI) ('+euroS(sum(semPag.map(x=>Number(x.valor))))+') sem quem os pagou: contaram inteiros na tua declaração. Se os pagou outro proprietário, escolhe-o em cada movimento')
     +' — o AIMI abate-se n'+q9+' só a quem o pagou',
     ...(semPag.length===1&&semPag[0].txId?se('transactions',`txView('${jsq(semPag[0].txId)}')`,'camada'):tq(fiscoAvVerMovimentos(ano,'','impostos/aimi','expense'))),'aviso');
   const semAfet=(Array.isArray(aimi.afetacaoPorConfirmar)?aimi.afetacaoPorConfirmar:[]).filter(x=>x&&(x.propertyId||x.imovel));
   if(semAfet.length)add((semAfet.length===1?'Imóvel '+semAfet[0].imovel+': sem a afetação da caderneta, e com um contrato não habitacional'
     :fiscoN(semAfet.length,'imóvel','imóveis')+' sem a afetação da caderneta, e com contratos não habitacionais: '+listaE(semAfet.map(x=>String(x.imovel||''))))
-    +' — '+q9+' (AIMI) conta-'+(semAfet.length===1?'o':'os')+', mas um prédio de comércio, serviços ou indústria não entra. Escreve a afetação na ficha do imóvel',
+    +' — '+q9+', o do adicional ao IMI (AIMI), conta-'+(semAfet.length===1?'o':'os')+', mas um prédio de comércio, serviços ou indústria não entra. Escreve a afetação na ficha do imóvel',
     ...(semAfet.length===1&&semAfet[0].propertyId?se('properties',`propView('${jsq(semAfet[0].propertyId)}')`,'camada'):se('properties',"go('properties')",'ecra')),'aviso');
   /* o prejuízo de anos anteriores que o imposto estimado já abate (Q10/D73,
      CIRS art. 55.º): a app só conta com o que tem, e a AT faz a conta com as
