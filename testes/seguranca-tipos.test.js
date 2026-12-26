@@ -118,7 +118,7 @@ describe('camposComTipoErrado', () => {
 
   test('cada caminho da tabela tem um tipo conhecido', () => {
     for (const [kind, t] of Object.entries(CAMPOS)) {
-      for (const [c, tipo] of Object.entries(t)) assert.ok(tipo === 'número' || tipo === 'data', kind + ' ' + c);
+      for (const [c, tipo] of Object.entries(t)) assert.ok(tipo === 'número' || tipo === 'data' || tipo === 'texto', kind + ' ' + c);
     }
   });
 });

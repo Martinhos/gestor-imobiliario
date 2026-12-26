@@ -738,6 +738,7 @@ function normFisco(f){
      art. 2.º d)), que o contrato em PDF escreve (contrato-pdf.js:ctPdfMotivo):
      texto, só quando existe — os contratos de sempre não mudam de forma */
   if(o.motivoTransitoriedade!==undefined)o.motivoTransitoriedade=String(o.motivoTransitoriedade==null?'':o.motivoTransitoriedade).slice(0,300);
+  if(o.atividade!==undefined)o.atividade=String(o.atividade==null?'':o.atividade).slice(0,300);
   /* o imposto pago no estrangeiro, por ano: só chaves de quatro algarismos e euros ≥ 0
      (um número, ou o texto de um), ao cêntimo */
   const ie={},ieIn=o.impostoEstrangeiro&&typeof o.impostoEstrangeiro==='object'&&!Array.isArray(o.impostoEstrangeiro)?o.impostoEstrangeiro:{};
