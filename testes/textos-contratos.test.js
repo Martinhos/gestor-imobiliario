@@ -108,3 +108,11 @@ describe('KAN-380: os anexos do contrato dizem onde ficam e quem os vê', () => 
     assert.doesNotMatch(t, /na tua conta/);
   });
 });
+
+describe('KAN-316: o fecho do contrato em PDF diz quantos exemplares há', () => {
+  test('tantos quantas as pessoas que o assinam', () => {
+    const c = monta({ start: '2026-03-05', fisco: { estado: '', celebracao: '2026-03-05' } }, { locality: 'Lisboa' });
+    const fecho = /<p>(Celebrado em [^<]*)<\/p>/.exec(app.CONTRACT_XML)[1];
+    assert.equal(app.fillTpl(fecho, app.contractData(c)), 'Celebrado em Lisboa, no dia 5 de março de 2026, em tantos exemplares quantas as pessoas que o assinam, ficando um com cada uma.');
+  });
+});
