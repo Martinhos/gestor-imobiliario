@@ -711,7 +711,7 @@ describe('um 429 não é falta de rede', () => {
     const frase = 'Demasiadas gravações seguidas. Espera um pouco — os dados não se perdem.';
     esp.responde = () => ({ status: 429, json: { error: frase } });
     await app.pushNow();
-    assert.equal(esp.selos[esp.selos.length - 1], 'pend:1');
+    assert.equal(esp.selos[esp.selos.length - 1], 'recusa:1');
     assert.ok(esp.toasts.includes(frase), esp.toasts.join(' | '));
     esp.responde = () => new TypeError('Failed to fetch');
     await app.pushNow();

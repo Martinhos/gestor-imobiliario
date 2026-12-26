@@ -198,11 +198,11 @@ describe('quando se põe cada estado (cloud/nucleo.js)', () => {
     app.db.transactions.push(app.normTx({ id: 'T9', propertyId: 'H1', label: 'x', amount: 1, kind: 'expense', date: '2026-02-01' }));
     esp.responde = () => ({ status: 429, json: { error: 'Demasiadas gravações seguidas.' } });
     await app.pushNow();
-    assert.equal(esp.selos[esp.selos.length - 1], 'pend:1');
+    assert.equal(esp.selos[esp.selos.length - 1], 'recusa:1');
     esp.selos.length = 0;
     esp.responde = null;
     await app.pushNow();
-    assert.deepEqual(esp.selos, ['pend:1', 'ok']);
+    assert.deepEqual(esp.selos, ['ok'], 'a faixa fica até o servidor aceitar');
   });
 
   test('sem ligação, o ciclo de 30 s tenta outra vez sem esperar pelo intervalo de leitura — salvo se o envio já tentou', async () => {
