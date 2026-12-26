@@ -102,3 +102,17 @@ describe('KAN-390: os quadros do Anexo F dizem o que se escreve em cada campo', 
     assert.match(t, /o número do campo do quadro 5 onde ficou a renda \(5001, 5002 e por aí fora\)/);
   });
 });
+
+describe('KAN-334: o simulador do IRS das rendas não diz um mês pelo número', () => {
+  test('um contrato de setembro de 2026 com 12 meses de renda faz a conta, sem erro nenhum', () => {
+    const r = simular({ inicio: '01/09/2026', meses: '12' });
+    assert.deepEqual(r.campos.map((c) => c.erro).filter(Boolean), []);
+    assert.equal(r.resultado.linhas[0].rotulo, 'Rendas de 2026 (12 meses)');
+  });
+
+  test('nem o erro nem o resultado escrevem «do 9.º mês»', () => {
+    for (const campos of [{ inicio: '01/09/2026', meses: '12' }, { inicio: '01/09/2026', meses: '25' }, { inicio: '01/09/2027' }]) {
+      assert.doesNotMatch(JSON.stringify(simular(campos)), /\.º mês/);
+    }
+  });
+});
