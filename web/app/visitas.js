@@ -295,8 +295,8 @@ function visOpcoes(v,comoFuncao){
   const id=v.id,ok=podeEditar(v.propertyId,'visit.add',v),it=[];
   const op=(o,texto,fn)=>it.push(Object.assign(o,{act:comoFuncao?fn:texto}));
   if(v.estado==='agendada'&&ok){
-    op({label:'Marcar realizada',icon:'check',toca:'dados'},`visEstado('${jsq(id)}','realizada')`,()=>visEstado(id,'realizada'));
-    op({label:'Marcar falta',icon:'x',toca:'dados'},`visEstado('${jsq(id)}','faltou')`,()=>visEstado(id,'faltou'));
+    op({label:'Marcar como realizada',icon:'check',toca:'dados'},`visEstado('${jsq(id)}','realizada')`,()=>visEstado(id,'realizada'));
+    op({label:'Marcar que faltou',icon:'x',toca:'dados'},`visEstado('${jsq(id)}','faltou')`,()=>visEstado(id,'faltou'));
   }
   /* converter é criar uma ficha de inquilino, que é dos Inquilinos: com o
      serviço desligado nesta conta a opção não aparece */
@@ -416,7 +416,7 @@ function visEstado(id,estado){
   const v=(db.visits||[]).find(x=>x.id===id);if(!v)return;
   const recusa=motivoRecusa(v.propertyId,'visit.add',v);if(recusa)return toast(recusa);
   v.estado=estado;save();render();
-  toast(estado==='realizada'?'Realizada — preenche o desfecho quando souberes.':'Ficou registado.');
+  toast(estado==='realizada'?'Visita marcada como realizada. Preenche o desfecho quando souberes.':'Visita marcada como falta.');
 }
 
 /* Apaga uma visita com rede: seis segundos de «Anular» antes de ser de vez.

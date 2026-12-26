@@ -50,9 +50,9 @@ describe('as visitas sob a CSP da app', () => {
     app.lpShow = (t, o) => { opts = o; };
     app.lpVisita(['vis', 'V1']);
     assert.ok(opts, 'a folha de opções abriu');
-    igual(opts.map((o) => o.label), ['Editar visita', 'Marcar realizada', 'Marcar falta', 'Converter em inquilino', 'Apagar visita']);
+    igual(opts.map((o) => o.label), ['Editar visita', 'Marcar como realizada', 'Marcar que faltou', 'Converter em inquilino', 'Apagar visita']);
     opts.forEach((o) => assert.equal(typeof o.act, 'function', o.label));
-    opts.find((o) => o.label === 'Marcar realizada').act();
+    opts.find((o) => o.label === 'Marcar como realizada').act();
     assert.equal(app.db.visits[0].estado, 'realizada', 'e a opção faz o que diz');
     // a mesma lista continua a servir a ficha e o kebab, em texto de onclick
     assert.match(app.visOpcoes(app.db.visits[0]).map((o) => o.act).join(' '), /visApaga\('V1'\)/);
