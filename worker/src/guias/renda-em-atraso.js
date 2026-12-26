@@ -91,10 +91,10 @@ export const GUIA = {
     'Dá-te outros direitos: uma indemnização, a carta com a dívida e, a partir de certo ponto, acabar o contrato e ' +
     'pedir o despejo a quem o pode fazer. Este guia segue a ordem em que as coisas acontecem, com a ligação para cada ' +
     'artigo no Diário da República.',
-  resposta: 'Se o inquilino não paga a renda no dia em que ela se vence, fica em mora, e se não pagar nos 8 dias ' +
+  resposta: 'Se o inquilino não paga a renda no dia em que ela se vence, fica em mora, isto é, em atraso, e se não pagar nos 8 dias ' +
     'seguintes podes exigir-lhe as rendas em atraso e mais 20 % ({artigo 1041.º do Código Civil|cc1041}). Com três ' +
     'meses ou mais de mora, ou com mais de quatro atrasos de mais de 8 dias em 12 meses e a carta de aviso depois do ' +
-    'terceiro, podes acabar o contrato por uma comunicação ao inquilino ({artigo 1083.º, n.os 3, 4 e 6|cc1083}); no ' +
+    'terceiro, podes acabar o contrato por uma comunicação ao inquilino, a resolução ({artigo 1083.º, n.os 3, 4 e 6|cc1083}); no ' +
     'caso dos três meses, se ele pagar tudo no mês seguinte, a resolução fica sem efeito, uma única vez por contrato ' +
     '({artigo 1084.º|cc1084}). Se ele não sair, o despejo pede-se no Balcão do Arrendatário e do Senhorio, o antigo ' +
     'Balcão Nacional do Arrendamento ({artigo 15.º do Novo Regime do Arrendamento Urbano, o NRAU|nrau15}), e nunca se faz pelas próprias mãos.',

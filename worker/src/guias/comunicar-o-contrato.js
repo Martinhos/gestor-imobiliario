@@ -173,7 +173,7 @@ export const GUIA = {
           'A atualização anual da renda pelo coeficiente da lei: não é um aumento acordado, e a renda nova escreve-se no ' +
             'próprio recibo. Podes comunicá-la, se quiseres que os recibos já venham com o valor novo ({perguntas ' +
             'frequentes da AT sobre o contrato e o Imposto do Selo, 5005|atfaqselo}).',
-          'O contrato de comodato, que não está sujeito a esta comunicação ({perguntas frequentes da AT, ' +
+          'O contrato de comodato, o empréstimo de uma casa sem pagar renda, que não está sujeito a esta comunicação ({perguntas frequentes da AT, ' +
             '5064|atfaqselo}).',
           'Um contrato que começou antes de 1 de abril de 2015, com o imposto do selo pago a tempo: não se regista de ' +
             'novo. Mas as alterações e a cessação dele comunicam-se, e registá-lo no Portal facilita os recibos de renda ' +
@@ -311,8 +311,8 @@ export const GUIA = {
     { id: 'varios-senhorios', titulo: 'Vários senhorios, casais e heranças', blocos: [
       { p: 'Com mais de um senhorio, a declaração entregue por um deles, com a identificação dos outros, dispensa a dos ' +
         'outros ({Portaria n.º 98-A/2015, artigo 2.º, n.º 2|p98a2}), e cada um entra com a sua quota ({instruções da ' +
-        'declaração Modelo 2 da AT, campo 24|modelo2}). Para o imposto, o sujeito passivo é quem entrega a declaração, ' +
-        'sem prejuízo da responsabilidade de qualquer dos senhorios se a declaração faltar ({artigo 2.º, n.º 6, alínea ' +
+        'declaração Modelo 2 da AT, campo 24|modelo2}). Quem tem de pagar o imposto às Finanças, o «sujeito ' +
+        'passivo», é quem entrega a declaração, mas qualquer dos senhorios pode ter de responder se a declaração faltar ({artigo 2.º, n.º 6, alínea ' +
         'a), do Código do Imposto do Selo|cis2}).' },
       { p: 'Depois, só quem entregou a declaração pode comunicar no Portal as alterações e a cessação. Se ele não puder, ' +
         'qualquer dos senhorios o faz, de preferência pelo e-balcão ({perguntas frequentes da AT sobre o contrato e o ' +

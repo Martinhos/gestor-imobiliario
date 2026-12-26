@@ -399,7 +399,8 @@ export const GUIA = {
           'n.º 1, do Código do IMI|cimi135i}):' },
         { info: [
           'Se englobas as rendas, até à parte do imposto proporcional às rendas líquidas.',
-          'Se não englobas, até ao imposto calculado pela taxa especial para que a lei remete. A conta fá-la a AT, na ' +
+          'Se não englobas, até ao imposto calculado à taxa especial do IRS (uma taxa fixa, fora dos escalões) que esse ' +
+            'artigo indica. A conta fá-la a AT, na ' +
             'liquidação do IRS.',
         ] },
         { p: 'Declara-se no quadro 9 do Anexo F da declaração do ano em que o AIMI foi liquidado, que na regra é o ano a que ' +

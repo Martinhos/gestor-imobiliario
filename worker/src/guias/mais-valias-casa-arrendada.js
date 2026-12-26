@@ -496,7 +496,7 @@ export const GUIA = semQuebrasNosNumeros({
     ] },
     { id: 'englobamento', titulo: 'Os 50 % e o englobamento', blocos: [
       { p: 'O saldo das mais-valias e das menos-valias de imóveis do ano conta só em ' + METADE + ' ({artigo 43.º, n.º 2, alínea b), ' +
-        'do Código do IRS|cirs43}). Ao contrário das rendas, não há taxa especial nem escolha: o artigo das taxas especiais ' +
+        'do Código do IRS|cirs43}). Ao contrário das rendas, não há uma taxa especial (fixa, fora dos escalões) nem escolha: o artigo das taxas especiais ' +
         'não as inclui ({artigo 72.º, n.º 1|cirs72}), e somam-se aos teus outros rendimentos ({artigo 22.º, n.os 1 e 3|cirs22}).' },
       { info: [
         'O total paga as taxas dos escalões, de ' + pct(ESC[0].taxa) + ' até ' + eurosRedondos(ESC[0].ate) + ' a ' +
@@ -630,8 +630,8 @@ export const GUIA = semQuebrasNosNumeros({
         'As deduções à coleta (os filhos, a saúde, a educação, as despesas gerais) não entram ({artigo 78.º do Código do ' +
           'IRS|cirs78}).',
         'O mínimo de existência entra só com os salários e as pensões que escreves e com a mais-valia ({artigo 70.º|cirs70}). ' +
-          'Outros rendimentos teus mudam-no, e os tributados a taxas liberatórias acima de 14 vezes o indexante dos apoios ' +
-          'sociais por pessoa tiram-no ({n.º 4, alínea b), do artigo 70.º|cirs70}).',
+          'Outros rendimentos teus mudam-no, e tiram-no os que pagam taxas liberatórias, em que o imposto fica logo retido ' +
+          'na fonte, se passarem 14 vezes o indexante dos apoios sociais por pessoa ({n.º 4, alínea b), do artigo 70.º|cirs70}).',
         'Só entram os salários e as pensões, com a dedução específica mínima. Ficam de fora as rendas que englobes, os outros ' +
           'rendimentos e os descontos para a segurança social acima dessa dedução.',
         'Só entra uma venda. As mais-valias e as menos-valias de imóveis do mesmo ano somam-se antes dos ' + METADE +

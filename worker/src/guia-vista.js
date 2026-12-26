@@ -1080,9 +1080,9 @@ export const GUIA_IRS = {
   // (KAN-213; as perguntas 1, 3, 4 e 5 com o KAN-205): o texto da folha 2.1, 2026-12-03
   resposta: 'As rendas de um imóvel em Portugal declaram-se no IRS do ano seguinte, de 1 de abril a 30 de junho, ' +
     'no Modelo 3, com o Anexo F ({artigo 57.º do Código do IRS|cirs57}; {artigo 60.º, n.º 1|cirs60}). Pagam uma ' +
-    'taxa autónoma de 25 % no arrendamento habitacional e de 28 % no não habitacional, mais baixa nos contratos longos ' +
+    'taxa autónoma, à parte dos teus outros rendimentos, de 25 % no arrendamento habitacional e de 28 % no não habitacional, mais baixa nos contratos longos ' +
     '({artigo 72.º|cirs72}) e nas rendas moderadas de contratos só para habitação ({artigo 45.º-C do Estatuto dos ' +
-    'Benefícios Fiscais|ebf45c}), ou as taxas gerais, se optares por englobar ({artigo 72.º, n.º 13|cirs72}). Abates às rendas os ' +
+    'Benefícios Fiscais|ebf45c}), ou as taxas gerais, se optares por englobar, ou seja, por juntá-las aos teus outros rendimentos ({artigo 72.º, n.º 13|cirs72}). Abates às rendas os ' +
     'gastos que pagaste para as obter, como o IMI, o imposto do selo, o condomínio, o seguro de renda e as obras de ' +
     'conservação e manutenção, com os documentos que o provam ({artigo 41.º|cirs41}).',
   perguntas: [

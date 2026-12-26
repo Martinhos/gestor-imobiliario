@@ -283,9 +283,10 @@ export const GUIA = {
         { p: 'Mesmo fora destes contratos, uma cláusula de subidas muito altas pode não valer:' },
         { info: [
           'Num arrendamento para habitação feito com uma minuta que o inquilino só assinou, sem a poder negociar, a ' +
-            'cláusula segue o regime das cláusulas contratuais gerais ({Decreto-Lei n.º 446/85, artigo 1.º, ' +
-            'n.os 1 e 2|dl446a1}). Nele, consoante o caso, são proibidas as cláusulas que, em contratos de ' +
-            'prestações sucessivas, permitam aumentos de preço em prazos muito curtos ou aumentos exagerados ' +
+            'cláusula segue as regras das cláusulas contratuais gerais, as que já vêm escritas e que quem assina só pode ' +
+            'aceitar ({Decreto-Lei n.º 446/85, artigo 1.º, n.os 1 e 2|dl446a1}). Nessas regras, consoante o caso, são ' +
+            'proibidas as cláusulas que, em contratos de prestações sucessivas, os que se pagam período a período, como a ' +
+            'renda, permitam aumentos de preço em prazos muito curtos ou aumentos exagerados ' +
             '({artigo 22.º, n.º 1, alínea e)|dl446a22}). ' +
             'Uma cláusula proibida é nula e, se o contrato se mantém, vale no lugar dela a regra geral do coeficiente ' +
             '({artigos 12.º e 13.º|dl446a12}). Se houver dúvida, és tu que tens de provar que a cláusula foi negociada ' +

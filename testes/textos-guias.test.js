@@ -62,3 +62,29 @@ describe('KAN-392: a primeira vez de cada sigla vem por extenso', () => {
     assert.match(linha[3], /enviado ao Instituto da Habitação e da Reabilitação Urbana \(IHRU\) até/);
   });
 });
+
+describe('KAN-391: um termo da lei vem com a explicação ao lado', () => {
+  // o guia, a explicação que se lê e o termo cru que já não aparece sozinho
+  const FRASES = [
+    ['acabar-o-contrato', /Por resolução: um dos dois acaba o contrato porque o outro não o cumpriu\./, /por resolução, por caducidade, por denúncia/],
+    ['acabar-o-contrato', /Por caducidade: o contrato acaba por si, por exemplo no fim do prazo, se não se renova/],
+    ['acabar-o-contrato', /Por denúncia: um dos dois acaba o contrato com um aviso feito com antecedência\. O senhorio só o pode fazer num contrato sem prazo, e nos casos da lei/],
+    ['acabar-o-contrato', /Se o contrato fixa a morada para onde vão as cartas, o «domicílio convencionado», a lei abre uma exceção.*mesmo com essa morada, envia a segunda carta/],
+    ['acabar-o-contrato', /o dobro desde que fica em mora, isto é, em atraso na entrega/],
+    ['atualizar-a-renda', /as regras das cláusulas contratuais gerais, as que já vêm escritas e que quem assina só pode aceitar/],
+    ['atualizar-a-renda', /em contratos de prestações sucessivas, os que se pagam período a período, como a renda, permitam aumentos/],
+    ['comunicar-o-contrato', /O contrato de comodato, o empréstimo de uma casa sem pagar renda, que não está sujeito a esta comunicação/],
+    ['comunicar-o-contrato', /Quem tem de pagar o imposto às Finanças, o «sujeito passivo», é quem entrega a declaração, mas qualquer dos senhorios pode ter de responder se a declaração faltar/],
+    ['imi-e-aimi', /até ao imposto calculado à taxa especial do IRS \(uma taxa fixa, fora dos escalões\) que esse artigo indica/, /para que a lei remete/],
+    ['mais-valias-casa-arrendada', /taxas liberatórias, em que o imposto fica logo retido na fonte, se passarem 14 vezes o indexante dos apoios sociais por pessoa/],
+    ['renda-em-atraso', /fica em mora, isto é, em atraso, e se não pagar nos 8 dias seguintes/],
+    ['declarar-rendas', /taxa autónoma, à parte dos teus outros rendimentos, de 25 %.*englobar, ou seja, por juntá-las aos teus outros rendimentos/],
+  ];
+  for (const [slug, tem, saiu] of FRASES) {
+    test(slug + ': ' + String(tem).slice(1, 60), async () => {
+      const t = await lida(slug);
+      assert.match(t, tem);
+      if (saiu) assert.doesNotMatch(t, saiu);
+    });
+  }
+});
