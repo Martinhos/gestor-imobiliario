@@ -617,7 +617,7 @@ function pessoaRetemHtml(t){
     <div id="pe_retemBox"${ve?'':' hidden'}><span class="flabel" id="pe_retemRot">Retém IRS na fonte?</span><input type="hidden" id="pe_retemR" value="${esc(v)}">
       <div class="chips-fila pes-retem" role="radiogroup" aria-labelledby="pe_retemRot">${PES_RETEM.map(([k,r])=>{const on=v===k;
         return `<button type="button" role="radio" aria-checked="${on}" class="chip${on?' on':''}" data-v="${k}" data-toca="rascunho" data-click="pessoaRetem('${k}')">${ic('check',14)}<span>${r}</span></button>`}).join('')}</div>
-      <div class="hint u-mt-8px">Retém quem tem, ou devia ter, contabilidade organizada: uma empresa, e às vezes um empresário em nome individual. O que retém regista-se em cada renda; aqui fica só se retém. Com «Não retém», a Declaração deixa de o perguntar.</div></div>`;
+      <div class="hint u-mt-8px">Retém quem tem, ou devia ter, contabilidade organizada: uma empresa, e às vezes um empresário em nome individual. O que retém regista-se em cada renda; aqui fica só se retém. Com «Não retém», a página do IRS deixa de o perguntar.</div></div>`;
 }
 /* Toque na ligação «Este inquilino retém IRS?» (ou um NIF de pessoa coletiva
    acabado de escrever): mostra a pergunta e esconde a ligação, e lembra-o

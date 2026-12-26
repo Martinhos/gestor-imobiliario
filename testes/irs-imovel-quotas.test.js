@@ -390,7 +390,7 @@ describe('D08, D29 e D93 com nuvem — a proposta leva os de fora, a data e as p
     const { esp } = nuvem();
     app.delProp('H5');
     const txt = esp.confirmados[0].txt;
-    assert.match(txt, /deixa de entrar na tua Declaração do IRS/);
+    assert.match(txt, /deixa de entrar no teu IRS na app/);
     assert.match(txt, /data-click="imvExportarAno\('pdf',2026\)"/);
     assert.match(txt, /data-click="imvExportarAno\('csv',2026\)"/);
     assert.match(txt, /As quotas de antes ficam guardadas até ontem/);
@@ -419,7 +419,7 @@ describe('D33 — o imóvel vendido', () => {
     app.delProp('v2');
     const txt = confirmados[0].txt;
     assert.equal(confirmados[0].t, 'Apagar imóvel');
-    assert.ok(txt.includes('As rendas de 2026 deste imóvel (' + app.euro2(3000) + ') deixam de entrar na Declaração do IRS'), txt);
+    assert.ok(txt.includes('As rendas de 2026 deste imóvel (' + app.euro2(3000) + ') deixam de entrar na página do IRS'), txt);
     assert.doesNotMatch(txt, /2025/, 'a Declaração de 2025 já se entregou (até 30 de junho)');
     assert.match(txt, /data-click="closeModal\(\);imvVendidoModal\('v2'\)">Marcar como vendido</);
     assert.ok(app.prop('v2'), 'sem o sim, nada sai');
@@ -493,7 +493,7 @@ describe('D33 — o imóvel vendido', () => {
     app.CW.selLApagar();
     const txt = confirmados[0].txt;
     assert.equal(confirmados[0].t, 'Apagar 2 imóveis');
-    assert.ok(txt.includes('As rendas de 2026 de «T2 herdado» (' + app.euro2(8800) + ') e de «T1 Benfica» (' + app.euro2(3000) + ') deixam de entrar na Declaração do IRS'), txt);
+    assert.ok(txt.includes('As rendas de 2026 de «T2 herdado» (' + app.euro2(8800) + ') e de «T1 Benfica» (' + app.euro2(3000) + ') deixam de entrar na página do IRS'), txt);
     assert.match(txt, /data-click="closeModal\(\);CW\.selLSair\(\);imvVendidoModal\('v2'\)">Marcar «T1 Benfica» como vendido</);
     assert.ok(app.prop('v2') && app.prop('v1'), 'sem o sim, nada sai');
     // um só marcado: a frase do apagar de um

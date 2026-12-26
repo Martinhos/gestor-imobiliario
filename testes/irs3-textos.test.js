@@ -435,7 +435,7 @@ describe('N036 · apagar pela seleção diz o que a Declaração perde', () => {
     app.CW.selL = { tipo: 'ten', ids: { T1: 1 } };
     app.CW.selLApagar();
     const txt = perguntas[0].txt;
-    assert.match(txt, /^Apagar «Ana»\? Sai de 1 contrato, que se mantém\. A Declaração do IRS de 2026, ainda por entregar, tem rendas do contrato «Arroios» \(900,00/);
+    assert.match(txt, /^Apagar «Ana»\? Sai de 1 contrato, que se mantém\. O IRS de 2026, ainda por entregar, tem rendas do contrato «Arroios» \(900,00/);
     assert.match(txt, /fica sem este inquilino, e o Anexo F pede o NIF dele/);
     assert.match(txt, /data-click="closeModal\(\);(CW\.selLSair\(\);)?endContract\('C1'\)">Terminar contrato<\/button>/);
   });
@@ -472,7 +472,7 @@ describe('N036 · apagar pela seleção diz o que a Declaração perde', () => {
     selecao();
     app.CW.selL = { tipo: 'ct', ids: { C1: 1 } };
     app.CW.selLApagar();
-    assert.match(perguntas[0].txt, /^Os movimentos ficam, mas deixam de estar ligados a eles\. As rendas de 2026 deste contrato \(900,00.€\) ficam sem contrato, e a Declaração do IRS desse ano, ainda por entregar, perde a linha dele/);
+    assert.match(perguntas[0].txt, /^Os movimentos ficam, mas deixam de estar ligados a eles\. As rendas de 2026 deste contrato \(900,00.€\) ficam sem contrato, e o IRS desse ano, ainda por entregar, perde a linha dele/);
     app.db.contracts.push(app.normContract({ id: 'C3', name: 'Benfica', propertyId: 'P1', tenantIds: [], rent: 700, start: '2025-01-01', active: false, end: '2026-10-31',
       fisco: { estado: 'declarado', numero: '333', finalidade: 'hp', cessacao: { data: '2026-10-31', motivo: '02' } } }));
     receita('R3', '2026-10-06', { recibo: true, contractId: 'C3', amount: 700 });

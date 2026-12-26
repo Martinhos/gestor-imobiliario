@@ -629,7 +629,7 @@ function notifFraseDoAviso(d){
   const casa=String((d&&d.houseName)||'').trim()||propName(d&&d.houseId)||'um imóvel';
   /* quem apagou a conta já não tem nome (o servidor tira-o com ela): diz-se o papel */
   const dono=nome||'Um comproprietário',criador=nome||'Quem criou '+casa;
-  const saiu='saiu da tua lista e da tua Declaração do IRS na app, também nos meses de antes.';
+  const saiu='saiu da tua lista e do teu IRS na app, também nos meses de antes.';
   switch(d&&d.kind){
     case 'colab.sair':return {titulo:quem+' deixou de colaborar em '+casa+'.',quem};
     case 'casa.partilhada':return {titulo:quem+' partilhou '+casa+' contigo: passas a ver e a gerir os contratos, os movimentos e as pessoas.',quem};

@@ -35,7 +35,7 @@ const ROTULOS={
   'loan.view':{rotulo:'Ver hipotecas',hint:'Créditos, banco, capital, plano e documentos da hipoteca. Editar hipotecas é editar a ficha do imóvel.',grupo:'Hipotecas'},
   'file.view':{rotulo:'Ver fotos e documentos',hint:'As fotos do imóvel e os anexos dos registos.',grupo:'Anexos'},
   'file.add':{rotulo:'Adicionar fotos e documentos',hint:'Nos registos que pode adicionar.',grupo:'Anexos'},
-  'report.view':{rotulo:'Ver valores e avaliação',hint:'Valor de mercado, valor patrimonial tributário (VPT), aquisição (o valor e a data), dívida, património, Avaliação, Projeções, mais-valias e a Declaração (o resumo do Anexo F).',grupo:'Avaliação'},
+  'report.view':{rotulo:'Ver valores e avaliação',hint:'Valor de mercado, valor patrimonial tributário (VPT), aquisição (o valor e a data), dívida, património, Avaliação, Projeções, mais-valias e a página do IRS (o resumo do Anexo F).',grupo:'Avaliação'},
   'house.edit':{rotulo:'Editar a ficha do imóvel',hint:'Nome, morada, quartos, dados registais, hipotecas, fotos e anúncio. Nunca donos, quotas nem apagar.',grupo:'Imóvel'}
 };
 /* Os três cargos prontos do modal «Novo cargo» — iguais aos do servidor. */

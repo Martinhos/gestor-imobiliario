@@ -134,3 +134,20 @@ describe('KAN-412: uma sigla diz-se por extenso da primeira vez', () => {
     assert.match(app.ctSeloDoCc('2026-12-01'), />Cartão de Cidadão caducou a 01\/12\/2026</);
   });
 });
+
+describe('KAN-416: a página chama-se IRS', () => {
+  test('o prazo do IRS e a ficha de um contrato mandam à página do IRS', () => {
+    monta({ start: '2025-01-01', fisco: { estado: 'declarado', numero: '1', finalidade: 'hp' } });
+    app.db.transactions = [app.normTx({ id: 'R1', kind: 'income', category: 'Rendas', amount: 800, date: '2025-03-05', propertyId: 'P1', contractId: 'C1' })];
+    const p = app.prazosDe('2026-05-20').find((x) => x.tipo === 'irs');
+    assert.match(p.sub, /A página do IRS tem as linhas dos quadros 4\.1 e 4\.2/);
+    assert.doesNotMatch(p.sub, /Declaração/);
+  });
+
+  test('com o serviço desligado lê-se «IRS»; no catálogo continua «Declaração»', () => {
+    assert.match(lido(app.servicoDesligadoHtml('fisco')), /^O serviço IRS está desligado nesta conta/);
+    assert.equal(app.hintServicoDesligado('fisco'), 'O serviço IRS está desligado nesta conta.');
+    assert.equal(app.hintServicoDesligado('credits'), 'O serviço Créditos está desligado nesta conta.');
+    assert.equal(app.nomeDoServico('fisco'), 'Declaração');
+  });
+});

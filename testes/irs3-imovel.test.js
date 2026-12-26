@@ -89,7 +89,7 @@ describe('N057 · o que o Anexo F pede, num grupo sempre aberto e dito na ficha'
     const dobra = entre(html, 'id="fold_reg"', 'id="fold_text"');
     assert.ok(dobra, 'a dobra dos dados registais continua');
     assert.doesNotMatch(dobra, /p_freguesiaCodigo|p_matrix|p_tipoPredio|p_fraction/, 'nenhum dos quatro na dobra');
-    assert.match(g, /o Anexo F pede-os em cada linha do quadro das rendas\. Podes guardar sem eles: a ficha e a Declaração dizem o que falta\./);
+    assert.match(g, /o Anexo F pede-os em cada linha do quadro das rendas\. Podes guardar sem eles: a ficha e a página do IRS dizem o que falta\./);
     assert.equal(app.__sel.p_tipoPredio.options.map((o) => o.label).join('|'), '—|Urbano|Rústico', 'o tipo nasce «—»: nunca se adivinha');
   });
 
@@ -257,14 +257,14 @@ describe('N129 · «Uso próprio» com contratos que não acabaram', () => {
     app.propModal('P1');
     app.setUse('proprio');
     const b = app.modalBodyEl().innerHTML;
-    assert.match(b, /Este imóvel tem um contrato em vigor \(Tiago, até 31\/12\/2027\)\. Passar a «Uso próprio» não o termina: as rendas continuam na Declaração/);
+    assert.match(b, /Este imóvel tem um contrato em vigor \(Tiago, até 31\/12\/2027\)\. Passar a «Uso próprio» não o termina: as rendas continuam a contar no IRS/);
     assert.match(b, /data-click="imvTerminarDoFormulario\('C1'\)">Terminar o contrato</);
     app.imvTerminarDoFormulario('C1');
     assert.equal(abertas.at(-1).t, 'Terminar contrato', 'a folha de sempre, por cima do formulário');
     assert.equal(typeof abertas.at(-1).aoFechar, 'function', 'ao fechar, o formulário repinta-se');
     app.prop('P1').use = 'proprio';
     const f = app.propFicha('P1');
-    assert.match(f, /O imóvel está em «Uso próprio», mas este contrato não acabou: as rendas dele contam na Declaração\./);
+    assert.match(f, /O imóvel está em «Uso próprio», mas este contrato não acabou: as rendas dele contam no IRS\./);
     assert.match(f, /data-click="ctView\('C1'\)"/);
   });
 
