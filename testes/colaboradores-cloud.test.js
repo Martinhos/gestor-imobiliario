@@ -454,13 +454,13 @@ describe('a página Segurança', () => {
     }
     const donos = app.vOwners();
     for (const t of ['A minha ligação de partilha', 'Pedidos de partilha', 'Ana quer partilhar T2 Porto contigo',
-      'Ligar a outro utilizador', 'Ainda não tens ligações.', 'Pedidos chegados por aqui', 'CW.ligacaoRodar()">Alterar<', 'O teu id', 'CW.copyId()']) {
+      'Escreve o código da pessoa com quem queres partilhar', 'Ainda não tens ligações.', 'Pedidos chegados por aqui', 'CW.ligacaoRodar()">Alterar<', 'O teu código de partilha', 'CW.copyId()']) {
       assert.ok(donos.includes(t), 'os Proprietários têm: ' + t);
       assert.ok(!h.includes(t), 'a Segurança não tem: ' + t);
     }
     // sem o separador dos Proprietários nesta conta, a partilha fica na Segurança, que é onde se chega
     app.definirServicosDesligados(['owners']);
-    assert.ok(app.vCloud().includes('Ligar a outro utilizador') && !app.vCloud().includes("go('owners')"));
+    assert.ok(app.vCloud().includes('Escreve o código da pessoa com quem queres partilhar') && !app.vCloud().includes("go('owners')"));
     app.definirServicosDesligados([]);
     for (const t of ['Convidar colaborador', 'cw_inv_h_H1', 'Convites por usar', 'Novo cargo', 'O que cada colaborador pode fazer',
       'Mudar cargo ou imóveis', 'Imóveis onde colaboras', "CW.sairDeImovel('C9')",

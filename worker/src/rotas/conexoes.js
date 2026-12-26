@@ -235,12 +235,12 @@ export async function rotasConexoes(c) {
     }
     const b = await body(request);
     const peerId = String((b && b.peerId) || '').trim().toUpperCase();
-    if (!peerId) return err(400, 'Indica o id do outro utilizador.');
-    if (peerId === me.id) return err(400, 'Não te podes ligar a ti próprio.');
+    if (!peerId) return err(400, 'Escreve o código que a outra pessoa te deu.');
+    if (peerId === me.id) return err(400, 'Esse código é o teu. Escreve o da pessoa com quem queres partilhar.');
     const peer = await env.DB.prepare('SELECT id, name FROM users WHERE id = ? AND deleted_at IS NULL')
       .bind(peerId)
       .first();
-    if (!peer) return err(404, 'Não existe nenhum utilizador com esse id.');
+    if (!peer) return err(404, 'Não há nenhuma conta com esse código. Confirma-o com a outra pessoa.');
     const dup = await env.DB.prepare(
       `SELECT id FROM connections
         WHERE (requester_id = ?1 AND target_id = ?2) OR (requester_id = ?2 AND target_id = ?1)`

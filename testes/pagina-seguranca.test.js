@@ -77,7 +77,7 @@ describe('a página Segurança', () => {
     assert.match(linhas[3], /class="pt-linha pt-abre pt-perigo" data-toca="camada" data-risco="destroi"/, 'o apagar é a linha vermelha, que avisa antes');
     assert.ok(linhas.slice(0, 3).every((l) => !/data-risco/.test(l)), 'só o apagar leva o risco');
     assert.match(texto(linhas[2]), /Entraste como eu@exemplo\.pt\. Os dados ficam na conta/, 'sair diz de que conta se sai');
-    for (const t of ['A minha conta', 'Comproprietários', 'Partilhar com outras contas', 'Grupos', 'O teu id', 'O meu id', 'A7KQ2MPX',
+    for (const t of ['A minha conta', 'Comproprietários', 'Partilhar com outras contas', 'Grupos', 'O teu código de partilha', 'O teu id', 'O meu id', 'A7KQ2MPX',
       'CW.copyId()', 'CW.editProfile()', "go('owners')", "go('groups')", 'cw_peer']) {
       assert.ok(!h.includes(t), 'a Segurança não tem: ' + t);
     }
@@ -107,13 +107,13 @@ describe('a página Segurança', () => {
     const { app } = comEstado();
     const donos = app.vOwners();
     const sec = donos.slice(donos.indexOf('pes-partilha'));
-    assert.match(sec, /<div class="pt-linha pt-meu"><span class="pt-txt"><span class="small">O teu id<\/span><b class="u-d-block pt-meuid">A7KQ2MPX<\/b><\/span>/);
-    assert.match(sec, /<button type="button" class="btn sm" data-toca="nada" aria-label="Copiar o teu id" data-click="CW\.copyId\(\)">Copiar<\/button>/);
+    assert.match(sec, /<div class="pt-linha pt-meu"><span class="pt-txt"><span class="small">O teu código de partilha<\/span><b class="u-d-block pt-meuid">A7KQ2MPX<\/b><\/span>/);
+    assert.match(sec, /<button type="button" class="btn sm" data-toca="nada" aria-label="Copiar o teu código de partilha" data-click="CW\.copyId\(\)">Copiar<\/button>/);
     // logo acima do campo: a linha do id fecha e a seguir vem a do campo
-    assert.match(sec, /Copiar<\/button><\/span><\/div><div class="pt-linha pt-ligar"><div class="pt-ligar-campo"><label class="u-fx-1 u-minw-0">O id do outro utilizador/);
-    assert.ok(sec.indexOf('Zé quer ligar-se a ti') < sec.indexOf('O teu id'), 'o convite por responder fica por cima, como antes');
+    assert.match(sec, /Copiar<\/button><\/span><\/div><div class="pt-linha pt-ligar"><div class="pt-ligar-campo"><label class="u-fx-1 u-minw-0">O código do outro utilizador/);
+    assert.ok(sec.indexOf('Zé quer ligar-se a ti') < sec.indexOf('O teu código de partilha'), 'o convite por responder fica por cima, como antes');
     assert.equal((donos.match(/CW\.copyId\(\)/g) || []).length, 1, 'uma vez só');
-    assert.ok(donos.indexOf('Partilhar com outras contas') < donos.indexOf('O teu id'), 'dentro da secção «Partilhar com outras contas»');
+    assert.ok(donos.indexOf('Partilhar com outras contas') < donos.indexOf('O teu código de partilha'), 'dentro da secção «Partilhar com outras contas»');
   });
 
   test('o «Copiar» copia o id e diz para o dar ao outro; sem clipboard ou com a cópia recusada, diz o id em vez de mentir', async () => {
@@ -123,15 +123,15 @@ describe('a página Segurança', () => {
     app.CW.copyId();
     await espera();
     assert.deepEqual(copiado, ['A7KQ2MPX']);
-    assert.deepEqual(esp.toasts, ['Id copiado. Dá-o ao outro utilizador para ele te ligar.']);
+    assert.deepEqual(esp.toasts, ['Código copiado. Envia-o à pessoa com quem queres partilhar: é com ele que se liga à tua conta.']);
     esp.toasts.length = 0;
     app.navigator.clipboard = { writeText: () => Promise.reject(new Error('NotAllowedError')) };
     app.CW.copyId();
     await espera();
     delete app.navigator.clipboard;
     app.CW.copyId();
-    assert.deepEqual(esp.toasts, ['Não deu para copiar. O teu id é A7KQ2MPX: dá-o ao outro utilizador.',
-      'Não deu para copiar. O teu id é A7KQ2MPX: dá-o ao outro utilizador.']);
+    assert.deepEqual(esp.toasts, ['Não foi possível copiar. O teu código de partilha é A7KQ2MPX.',
+      'Não foi possível copiar. O teu código de partilha é A7KQ2MPX.']);
   });
 
   test('sem sessão: a Segurança convida a entrar, a linha diz «Inicia sessão», e os Proprietários não têm id', () => {
@@ -140,7 +140,7 @@ describe('a página Segurança', () => {
     const h = app.vCloud();
     assert.match(h, /data-toca="camada" data-click="CW\.showAuth\(\)">Iniciar sessão<\/button>/);
     assert.match(texto(h), /Segurança Sem sessão iniciada/);
-    for (const t of ['CW.passwordModal()', 'CW.logout()', 'CW.deleteAccount()', 'O teu id']) assert.ok(!h.includes(t), 'sem sessão, sem ' + t);
+    for (const t of ['CW.passwordModal()', 'CW.logout()', 'CW.deleteAccount()', 'O teu código de partilha']) assert.ok(!h.includes(t), 'sem sessão, sem ' + t);
     assert.equal(app.linhasDaSeccao('conta').find((l) => l.page === 'cloud').sub(), 'Inicia sessão');
     assert.equal(app.comproprietariosHtml(), '');
     assert.ok(!app.vOwners().includes('CW.copyId()'));
@@ -153,8 +153,8 @@ describe('a página Segurança', () => {
     const iSeg = h.indexOf('Apagar a conta'), iPart = h.indexOf('<h2 id="ptPartilhaConta">Partilhar com outras contas</h2>');
     assert.ok(iSeg > -1 && iPart > iSeg, 'a segurança primeiro, a partilha por baixo: ' + [iSeg, iPart].join(', '));
     const part = h.slice(iPart);
-    assert.match(part, /O teu id<\/span><b class="u-d-block pt-meuid">A7KQ2MPX<\/b>/);
-    assert.ok(part.indexOf('O teu id') < part.indexOf('O id do outro utilizador'), 'o id acima do campo');
+    assert.match(part, /O teu código de partilha<\/span><b class="u-d-block pt-meuid">A7KQ2MPX<\/b>/);
+    assert.ok(part.indexOf('O teu código de partilha') < part.indexOf('O código do outro utilizador'), 'o id acima do campo');
     assert.match(part, /CW\.sharesModal\('K1'\)">Casas partilhadas</, 'com a ligação ativa, que aqui não tem lista por cima');
     assert.ok(part.includes('Zé quer ligar-se a ti'), 'e o convite');
     assert.match(h, /<section class="pt-seccao" aria-labelledby="ptPartilhaConta">/);
@@ -162,7 +162,7 @@ describe('a página Segurança', () => {
     app.definirServicosDesligados(['owners', 'colaboradores']);
     const sem = app.vCloud();
     assert.match(sem, /<p class="hint pt-nota">O serviço Colaboradores está desligado nesta conta\. A partilha entre contas fica disponível quando o suporte o ligar\.<\/p>/);
-    assert.ok(!sem.includes('O teu id') && !sem.includes('cw_peer'));
+    assert.ok(!sem.includes('O teu código de partilha') && !sem.includes('cw_peer'));
     assert.ok(sem.includes('CW.deleteAccount()'), 'a segurança fica');
   });
 
@@ -178,7 +178,7 @@ describe('a página Segurança', () => {
   test('os textos que mandavam à «Conta e partilha» dizem onde as coisas estão agora', () => {
     const { app } = comEstado();
     const faq = Object.fromEntries(app.PERGUNTAS_FREQUENTES.map((q) => [q.id, q.resposta]));
-    assert.match(faq.partilha, /Em <b>Pessoas → Proprietários<\/b>, por baixo da lista, cada um tem o seu id de 8 caracteres, com «Copiar», e logo por baixo o campo para o id do outro/);
+    assert.match(faq.partilha, /Em <b>Pessoas → Proprietários<\/b>, por baixo da lista, cada um tem o seu código de partilha, com «Copiar», e logo por baixo o campo para o código do outro/);
     assert.match(faq.conta, /Em <b>Definições → Segurança → Apagar a conta<\/b>\./);
     assert.match(le('web/app/copias.js'), /sai da conta primeiro \(Definições → Segurança → Terminar sessão\)[\s\S]*?usa Definições → Segurança → Apagar a conta\./);
     for (const f of ['web/cloud/partilha.js', 'web/app/copias.js', 'web/cloud/ajuda.js']) {

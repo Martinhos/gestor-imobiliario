@@ -82,7 +82,7 @@ describe('junto de cada convite para dono, a linha de quem convidar', () => {
     const app = montar();
     assert.ok(app.ligacaoCard().includes(CONVIDAR), 'o cartão da ligação de partilha');
     const corpo = app.comproprietariosCorpo(false);
-    const ligar = corpo.indexOf('O id do outro utilizador');
+    const ligar = corpo.indexOf('O código do outro utilizador');
     assert.ok(ligar > -1 && corpo.indexOf(CONVIDAR, ligar) > -1, 'por baixo do campo do id do outro');
   });
 
