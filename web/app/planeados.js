@@ -2645,7 +2645,7 @@ function recGrupoTemPlaneados(g){
    Por confirmar, Em dia, cada um com quantos há: planeados.js:recChip), do
    tipo e, no ecrã largo, do imóvel —; depois a lista dos planeados num cartão,
    os suspensos pelo inquilino à parte (recSuspensosHtml), e os modelos em
-   chips com o valor. O «Novo recorrente» vive no cabeçalho
+   chips com o valor. O «Novo movimento recorrente» vive no cabeçalho
    (navegacao.js:#hdrAcao) e no +, e o modelo novo no + (à cabeça, aqui:
    acessos.js:outrasDoSeparador) — a secção dos Modelos já não tem botão ao
    lado do título; os vazios têm o seu botão, e com filtros são o vazio dos
@@ -2682,7 +2682,7 @@ function vRecurring(){
       {chave:'k',nome:'Tipo',curto:'Todos',rapido:true,opcoes:kinds},
       servicoLigado('properties')?{chave:'p',nome:'Imóvel',curto:'Todos',rapido:'largo',opcoes:imoveisEGruposOpts(db.properties,s.p,recGrupoTemPlaneados)}:null],
     ordem:{omissao:'Próxima data',opcoes:[{v:'data',label:'Data'},{v:'valor',label:'Valor'},{v:'nome',label:'Nome'}]}});
-  /* quem pode adicionar: a condição do «Novo recorrente» do cabeçalho, para os vazios e o «Novo modelo» */
+  /* quem pode adicionar: a condição do «Novo movimento recorrente» do cabeçalho, para os vazios e o «Novo modelo» */
   const adiciona=podeSemImovel()||casasComo('rec.add').length;
   /* com filtros, o vazio é o dos filtros, com «Limpar filtros» (vistas.js:vazioFiltro) */
   const filtrado=lfCount('lrec')>0;
