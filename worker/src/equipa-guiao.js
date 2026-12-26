@@ -2830,7 +2830,7 @@ var ACOES_RASTO = {
   doInvBulk: 'Adicionar', togCtPhoto: 'Selecionar uma fotografia', allCtPhotos: 'Selecionar todas',
   delKey: 'Remover tipo de chave', delKeySelected: 'Remover selecionadas', addKey: 'Adicionar tipo de chave',
   addKeyBulk: 'Adicionar várias', doKeyBulk: 'Adicionar', delRenov: 'Remover renovação', addRenov: 'Adicionar renovação',
-  newTenantFromCt: 'Criar inquilino novo', pzSilencia: 'Silenciar o prazo', ctIrParaAt: 'Ver na ficha (Finanças)',
+  newTenantFromCt: 'Adicionar inquilino', pzSilencia: 'Silenciar o prazo', ctIrParaAt: 'Ver na ficha (Finanças)',
   // pessoas
   personModal: 'Adicionar ou editar pessoa', personView: 'Abrir a pessoa', delPerson: 'Apagar a pessoa',
   abrirFicha: 'Abrir a ficha', settleModal: 'Acertar contas', doSettle: 'Registar pagamentos',
