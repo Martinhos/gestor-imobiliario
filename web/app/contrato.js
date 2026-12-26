@@ -1426,14 +1426,18 @@ function ctInterruptor(id,on,titulo,sub,muda,ajuda){
    dia em que a oposição produz efeitos na primeira renovação); no não
    habitacional nos cinco primeiros anos, que o senhorio não se pode opor
    (prazos.js:pzFraseCincoAnos); num contrato que não se renova sozinho
-   (prazos.js:pzRenovaSe), que acaba no termo sem aviso. Sem fim, diz que não há prazo a avisar. Num imóvel fora de Portugal, que os prazos são
-   os da lei do país dele (prazos.js:PZ_LEI_DO_PAIS).
+   (prazos.js:pzRenovaSe), que acaba no termo sem aviso. Sem fim, diz que não há prazo a avisar e que o
+   contrato em PDF não se gera (contrato-pdf.js:ctPdfVerificar pede as duas
+   datas): informa, e não impede de guardar. Num direito real de habitação
+   duradoura, que não tem PDF, não fala dele. Num imóvel fora de Portugal, diz
+   que os prazos são os da lei do país dele (prazos.js:PZ_LEI_DO_PAIS).
    Recebe: c — o contrato (o do formulário, ou o que ctEmEdicao devolve).
    Devolve: o texto (por escapar); '' com as datas trocadas. */
 function ctFraseDoPrazo(c){
-  if(c&&pzForaDePortugal(c.propertyId))return PZ_LEI_DO_PAIS;
-  const iso=/^\d{4}-\d{2}-\d{2}$/;
-  if(!iso.test(String(c.end||'')))return 'Sem data de fim: não há oposição à renovação a avisar.';
+  const iso=/^\d{4}-\d{2}-\d{2}$/,semFim=!iso.test(String((c&&c.end)||''));
+  const pdf=semFim&&fiscoDe(c).finalidade!=='dhd'?' Para gerar o contrato em PDF, a data de fim é precisa.':'';
+  if(c&&pzForaDePortugal(c.propertyId))return PZ_LEI_DO_PAIS+pdf;
+  if(semFim)return 'Sem data de fim: não há oposição à renovação a avisar.'+pdf;
   if(iso.test(String(c.start||''))&&c.end<c.start)return '';
   let dur='';
   if(iso.test(String(c.start||''))){

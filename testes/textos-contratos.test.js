@@ -189,3 +189,22 @@ describe('KAN-267: o nome do ficheiro do contrato guarda as letras', () => {
     assert.equal(nome(''), 'contrato-imovel-2026-12-10.pdf');
   });
 });
+
+describe('KAN-266: sem data de fim, o formulário diz que o contrato em PDF a pede', () => {
+  const PDF = ' Para gerar o contrato em PDF, a data de fim é precisa.';
+
+  test('sem fim, a frase diz as duas coisas; com fim, não fala do PDF', () => {
+    const c = monta({ end: '' });
+    assert.equal(app.ctFraseDoPrazo(c), 'Sem data de fim: não há oposição à renovação a avisar.' + PDF);
+    assert.match(Array.from(app.ctPdfVerificar(c).falta, (x) => x.txt).join(), /Falta a data de fim do contrato/, 'e é mesmo o que a folha do PDF pede');
+    c.end = '2027-12-31';
+    assert.doesNotMatch(app.ctFraseDoPrazo(c), /PDF/);
+  });
+
+  test('fora de Portugal também; num direito real de habitação duradoura, que não tem PDF, não', () => {
+    const fora = monta({ end: '' }, { pais: 'Espanha' });
+    assert.equal(app.ctFraseDoPrazo(fora), app.PZ_LEI_DO_PAIS + PDF);
+    const dhd = monta({ end: '', fisco: { estado: '', finalidade: 'dhd' } });
+    assert.equal(app.ctFraseDoPrazo(dhd), 'Sem data de fim: não há oposição à renovação a avisar.');
+  });
+});
