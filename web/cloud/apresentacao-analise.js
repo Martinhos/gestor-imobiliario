@@ -186,7 +186,7 @@ function aprAFisco(ano) {
 
 /* Um indicador em miniatura (o .kpi da app): o rótulo com a bolinha da cor
    da série, o valor na letra dos títulos e, se houver, a nota por baixo. O
-   escuro é o cartão azul-noite do Cashflow (estilos.css:.vg-kpi.cf).
+   escuro é o cartão azul-noite do Fluxo de caixa (estilos.css:.vg-kpi.cf).
    Recebe: rotulo — o texto; valor — o valor já escrito; o (opcional) —
    {cor: 'in', 'out', 'loan' ou 'acc' (a bolinha; sem ela não há), tom: 'pos'
    ou 'neg' (a cor do valor), nota (o texto pequeno), escuro, alvo}.
@@ -218,7 +218,7 @@ function aprAQuatro(v, alvo) {
     aprAKpi('Receita', aprDinheiro(v.receita), { cor: 'in', alvo: alvo === 0 }),
     aprAKpi('Despesas', aprDinheiro(v.despesas), { cor: 'out', alvo: alvo === 1 }),
     aprAKpi('Prestações', aprDinheiro(v.prestacoes), { cor: 'loan', alvo: alvo === 2 }),
-    aprAKpi('Cashflow', aprDinheiro(v.cashflow), { cor: 'acc', escuro: true, alvo: alvo === 3 }),
+    aprAKpi('Fluxo de caixa', aprDinheiro(v.cashflow), { cor: 'acc', escuro: true, alvo: alvo === 3 }),
   ]);
 }
 
@@ -609,7 +609,7 @@ function aprAPainelArrumar() {
     aprCartao('<span class="apr-a-edicao"><span class="apr-m-sub">Arrasta os cartões para mudar a ordem.</span>' +
         aprBotao('Repor ordem', { pequeno: true }) + aprBotao('Concluir', { primario: true, pequeno: true, icone: 'check' }) + '</span>' +
       '<span class="apr-a-arrumar">' +
-        aprACartao('Cashflow acumulado', '', aprATraco(cum), { acao: pega, classe: 'apr-a-levado apr-flutua' }) +
+        aprACartao('Fluxo de caixa acumulado', '', aprATraco(cum), { acao: pega, classe: 'apr-a-levado apr-flutua' }) +
         aprACartao('Renda por contrato', aprDinheiro(a.rendaMes) + '/mês', '', { acao: pega }) + '</span>', { classe: 'apr-a-cartao-edicao' }),
     aprCartao(aprASeletor('Todos os imóveis', true) + '<span class="apr-a-opcoes">' +
       ['T3 Bonfim', 'T2 Paranhos', 'T0 Campanhã'].map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</span>' +
@@ -692,7 +692,7 @@ registarApresentacao('dashboard', {
       texto: 'Enquanto não há movimentos, a <b>Visão geral</b> é a lista dos primeiros passos. Só o de agora tem botões: o que o faz e o <b>Como se faz</b>, com o tutorial dele.',
       maquete: aprAPainelJornada, quando: function () { return aprAPainelEm(['jornada']); } },
     { titulo: 'O teu ano num relance',
-      texto: 'A <b>Visão geral</b> soma o que entrou e saiu este ano: a receita, as despesas, as prestações e o cashflow. Toca num indicador para veres a evolução e os movimentos que o somam.',
+      texto: 'A <b>Visão geral</b> soma o que entrou e saiu este ano: a receita, as despesas, as prestações e o fluxo de caixa, que é o que sobra. Toca num indicador para veres a evolução e os movimentos que o somam.',
       maquete: aprAPainelNumeros, quando: function () { return aprAPainelEm(['numeros']); } },
     { titulo: 'O que o teu cargo deixa fazer',
       texto: 'Quem colabora vê no cimo da <b>Visão geral</b> um botão por cada coisa que o cargo deixa fazer nos imóveis a que tem acesso.',
@@ -700,7 +700,7 @@ registarApresentacao('dashboard', {
     { titulo: 'Primeiro, um imóvel', texto: aprAPainelNadaTexto,
       maquete: aprAPainelNada, quando: function () { return aprAPainelEm(['nada']); } },
     { titulo: 'Os números saem dos movimentos',
-      texto: 'Com a primeira renda ou despesa registada, a <b>Visão geral</b> passa a somar o ano: a receita, as despesas, as prestações e o cashflow, com os gráficos mês a mês.',
+      texto: 'Com a primeira renda ou despesa registada, a <b>Visão geral</b> passa a somar o ano: a receita, as despesas, as prestações e o fluxo de caixa, com os gráficos mês a mês.',
       maquete: aprAPainelPrimeiro, quando: function () { return aprAPainelEm(['jornada', 'vazio', 'nada']); } },
     { titulo: 'No cimo, o que pede atenção',
       texto: 'No cimo está só o que precisa de ti: os planeados por confirmar, os prazos legais e fiscais, os pedidos por responder. Um toque leva-te ao que há a fazer.',
@@ -762,13 +762,13 @@ function aprAAvaliacaoRacios() {
       aprAKpi('Capital próprio', money(a.valor - a.divida), { nota: 'mercado − dívida' }),
       aprAKpi('Rentabilidade bruta', pct(a.rendaAno / a.valorArrendados), { nota: 'renda ÷ valor', alvo: true }),
       aprAKpi('Rentabilidade líquida', pct(a.noiAnual / a.valor), { nota: 'resultado ÷ valor' }),
-      aprAKpi('Sobre a aquisição', pct(a.cashflow / a.aquisicao), { nota: 'cashflow ÷ aquisição' }),
+      aprAKpi('Sobre a aquisição', pct(a.cashflow / a.aquisicao), { nota: 'fluxo de caixa ÷ aquisição' }),
       aprAKpi('Dívida face ao valor', pct(a.divida / a.valor), { nota: 'dívida ÷ valor' }),
     ], true),
     aprACartao('Conta de exploração · ' + today().slice(0, 4), '',
       linha('Rendas recebidas', money(a.receita), 'pos') + linha('Despesas', money(-a.despesas), 'neg') +
       linha('Resultado (sem o crédito)', money(a.noi), '', 'noi') + linha('Prestações pagas', money(-a.prestacoes), 'prest') +
-      linha('Cashflow', money(a.cashflow), '', 'cf'), { flutua: true }),
+      linha('Fluxo de caixa', money(a.cashflow), '', 'cf'), { flutua: true }),
   ]), { tom: 't2', arranjo: 'coluna' });
 }
 
@@ -788,7 +788,7 @@ function aprAAvaliacaoTabela() {
     return ['<b>' + esc(im.nome) + '</b>', estado(im), esc(money(im.valor)), '<b class="apr-m-valor ' + (cf < 0 ? 'neg' : '') + '">' + esc(money(cf)) + '</b>'];
   });
   return aprCena(aprPar(
-    aprACartao('Por imóvel', ex.imoveis.length + ' imóveis', aprATabela(['Imóvel', 'Ocupação', 'Valor', 'Cashflow'], linhas, { alvo: 1 })),
+    aprACartao('Por imóvel', ex.imoveis.length + ' imóveis', aprATabela(['Imóvel', 'Ocupação', 'Valor', 'Fluxo de caixa'], linhas, { alvo: 1 })),
     aprCartao('<span class="apr-a-topo">' + aprAChipImovel(p.nome) + '</span>' + aprAHeroi(p.valor, por.paranhos.noiAnual), { flutua: true })
   ), { tom: 't1', arranjo: 'par' });
 }
@@ -845,7 +845,7 @@ function aprAProjecoesFluxos() {
   var pj = aprAProjecao().anos, ini = pj[0], fim = pj[pj.length - 1];
   return aprCena(aprAEcraDaAnalise('Projeções', aprADireita('roda'),
     aprAKpis([aprAKpi('Renda anual hoje', money(ini.rendas), { nota: 'a preços de ' + ini.ano }),
-      aprAKpi('Cashflow em ' + fim.ano, money(fim.cashflow), { tom: fim.cashflow >= 0 ? 'pos' : 'neg', nota: 'com IRS, despesas e prestações' })]) +
+      aprAKpi('Fluxo de caixa em ' + fim.ano, money(fim.cashflow), { tom: fim.cashflow >= 0 ? 'pos' : 'neg', nota: 'com IRS, despesas e prestações' })]) +
     aprACartao('Entradas e saídas por ano', '', aprALegenda([['Rendas', 'in'], ['IRS', 'irs'], ['Despesas', 'out'], ['Prestações', 'loan']]) +
       aprAColunas(aprAColunasDaProjecao(pj)), { classe: 'apr-a-cartao-prj' })),
     { tom: 't0', arranjo: 'tela' });
@@ -858,7 +858,7 @@ function aprAProjecoesFluxos() {
 function aprAProjecoesTabela() {
   var ex = APR_EXEMPLO, pj = aprAProjecao().anos, fim = pj[pj.length - 1];
   // duas das colunas dos contratos (a do Quarto 3 com o «—» depois de acabar), e os totais
-  var ids = ['c1', 'c3'], cab = ['Ano'].concat(ids.map(function (id) { return ex.contrato(id).parte; }), ['Rendas', 'Cashflow']);
+  var ids = ['c1', 'c3'], cab = ['Ano'].concat(ids.map(function (id) { return ex.contrato(id).parte; }), ['Rendas', 'Fluxo de caixa']);
   var linhas = pj.slice(0, 5).map(function (r) {
     return ['<b>' + r.ano + '</b>'].concat(ids.map(function (id) { return r.porContrato[id] ? esc(money(r.porContrato[id])) : '—'; }),
       ['<b class="apr-m-valor pos">' + esc(money(r.rendas)) + '</b>', '<b class="apr-m-valor ' + (r.cashflow < 0 ? 'neg' : 'pos') + '">' + esc(money(r.cashflow)) + '</b>']);
@@ -912,7 +912,7 @@ registarApresentacao('projections', {
       texto: 'Em <b>Análise → Projeções</b>, cada ano soma as rendas dos contratos, com o aumento de cada um, e desconta o IRS, as despesas planeadas e as prestações das hipotecas.',
       maquete: aprAProjecoesFluxos },
     { titulo: 'Contrato a contrato',
-      texto: 'A tabela <b>Ano a ano</b> tem uma coluna por contrato, e as rendas, o IRS, as despesas, as prestações e o cashflow. Com hipotecas, o gráfico da dívida diz quanto falta no fim de cada ano.',
+      texto: 'A tabela <b>Ano a ano</b> tem uma coluna por contrato, e as rendas, o IRS, as despesas, as prestações e o fluxo de caixa. Com hipotecas, o gráfico da dívida diz quanto falta no fim de cada ano.',
       maquete: aprAProjecoesTabela },
     { titulo: 'A projeção não inventa renovações',
       texto: 'Um contrato conta até ao dia em que acaba: a renovação só entra quando está registada nele. Os que acabam dentro do horizonte vêm num aviso, com <b>Ver contratos</b>.',

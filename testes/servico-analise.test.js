@@ -150,7 +150,7 @@ describe('desligado: com os serviços que usam desligados, cada vista rende sem 
     desligar(app);
     html = app.vDashboard();
     assert.doesNotMatch(html, /dashVerSemImovel\(|go\('transactions'\)|newTxPick\(|pendToggle\(|confirmRec\(|propModal\(|go\('properties'\)/);
-    assert.match(html, /Cashflow/, 'os indicadores ficam');
+    assert.match(html, /Fluxo de caixa/, 'os indicadores ficam');
     assert.ok(!noMais(), 'sem os Movimentos, o + não o tem');
     fixos.view.innerHTML = ''; app.dashDepois();
     assert.doesNotMatch(fixos.view.innerHTML, /newTxPick\(|class="fab"/);

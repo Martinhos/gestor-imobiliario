@@ -126,7 +126,7 @@ describe('onde vive a rentabilidade', () => {
     oitoRendas();
     const html = app.vDashboard();
     assert.doesNotMatch(html, /Rentabilidade|Sobre a aquisição|Dívida face ao valor/);
-    assert.match(html, /Cashflow/, 'os KPIs do ano ficam');
+    assert.match(html, /Fluxo de caixa/, 'os KPIs do ano ficam');
     assert.match(html, /Renda líquida de impostos \(estim\.\)/);
   });
 
@@ -148,7 +148,7 @@ describe('onde vive a rentabilidade', () => {
       assert.equal((html.match(new RegExp('class="label">' + r + '<', 'g')) || []).length, 1, r + ' no portefólio');
     }
     assert.equal((html.match(/class="card kpi evo"/g) || []).length, 4, 'os quatro rácios do portefólio com evolução');
-    assert.match(html, /<th>Imóvel<\/th><th class="u-ta-left">Ocupação<\/th><th>Valor<\/th><th>Renda anual<\/th><th class="u-ws-normal">Resultado\sanual \(sem\so\scrédito\)<\/th><th class="u-ws-normal">Rentabilidade bruta<\/th><th class="u-ws-normal">Rentabilidade líquida<\/th><th class="u-ws-normal">Dívida\sface ao\svalor<\/th><th>Cashflow<\/th>/);
+    assert.match(html, /<th>Imóvel<\/th><th class="u-ta-left">Ocupação<\/th><th>Valor<\/th><th>Renda anual<\/th><th class="u-ws-normal">Resultado\sanual \(sem\so\scrédito\)<\/th><th class="u-ws-normal">Rentabilidade bruta<\/th><th class="u-ws-normal">Rentabilidade líquida<\/th><th class="u-ws-normal">Dívida\sface ao\svalor<\/th><th class="u-ws-normal">Fluxo de\scaixa<\/th>/);
     assert.match(html, /data-click="repFoco\('v1'\)"/);
     assert.match(html, /data-click="repFoco\('v2'\)"/);
     const m = app.metrics(ANO, 'v1', { share: true });
