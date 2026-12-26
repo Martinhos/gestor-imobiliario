@@ -12,5 +12,5 @@ test('KAN-461: o guia de declarar tem o quadro 6E, a seguir ao 6D, 6F e 6H', () 
   const i6e = t.indexOf('Quadro 6E: os subarrendamentos isentos');
   assert.ok(i6d >= 0 && i6e > i6d, 'o 6E vem depois do 6D, 6F e 6H');
   assert.match(t, /Quadro 6E: os subarrendamentos isentos, num imóvel que arrendas e subarrendas, de um programa municipal de arrendamento acessível ou de alojamento estudantil/);
-  assert.match(t, /o campo do quadro 5 onde ficou a renda, a identificação matricial, o n\.º do contrato e o código do programa\. Vão ao 6E, e não ao 6D\./);
+  assert.match(t, /o número do campo do quadro 5 onde ficou a renda \(5001, 5002 e por aí fora\), a identificação matricial, o n\.º do contrato e o código do programa\. Vão ao 6E, e não ao 6D\./);
 });

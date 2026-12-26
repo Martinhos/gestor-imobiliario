@@ -88,3 +88,17 @@ describe('KAN-391: um termo da lei vem com a explicação ao lado', () => {
     });
   }
 });
+
+describe('KAN-390: os quadros do Anexo F dizem o que se escreve em cada campo', () => {
+  test('o quadro 4.4 pede quatro dados, um por linha', async () => {
+    const t = await lida('declarar-rendas');
+    assert.match(t, /quadro 4\.4 do Anexo F\. Cada linha pede quatro dados \([^)]*\):\nQuadro\/Campo: o número do campo da linha do quadro 4\.1 ou 4\.2 onde declaraste a casa de onde saíste\. No 4\.1 é 4001, 4002 e por aí fora; no 4\.2 começa em 4501\.\nNúmero de contrato: [^\n]+\nIdentificação matricial: [^\n]+\nRendas pagas: [^\n]+\n/);
+    assert.doesNotMatch(t, /com o campo da linha da casa que arrendaste/);
+  });
+
+  test('os quadros 6A, 6B, 6C e 6E dizem que número se escreve', async () => {
+    const t = await lida('declarar-rendas');
+    assert.match(t, /Para dizeres qual é a linha, escreves o número do campo dela \(4001, 4002 e por aí fora\)/);
+    assert.match(t, /o número do campo do quadro 5 onde ficou a renda \(5001, 5002 e por aí fora\)/);
+  });
+});

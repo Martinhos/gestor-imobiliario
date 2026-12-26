@@ -623,9 +623,15 @@ const DEDUCOES = [
         'A casa de onde saíste está arrendada para habitação.',
         'Os dois contratos de arrendamento estão registados no Portal das Finanças.',
       ] },
-      { p: 'Estas rendas têm um quadro próprio: declara-las no quadro 4.4 do Anexo F, com o campo da ' +
-        'linha da casa que arrendaste, o número do contrato em que és tu o inquilino, a identificação matricial da casa nova e as rendas que pagaste no ano ' +
-        '({instruções do quadro 4.4 do Anexo F|anexoF}).' },
+      { p: 'Estas rendas têm um quadro próprio: declara-las no quadro 4.4 do Anexo F. Cada linha ' +
+        'pede quatro dados ({instruções do quadro 4.4 do Anexo F|anexoF}):' },
+      { info: [
+        'Quadro/Campo: o número do campo da linha do quadro 4.1 ou 4.2 onde declaraste a casa de onde saíste. No 4.1 é ' +
+          '4001, 4002 e por aí fora; no 4.2 começa em 4501.',
+        'Número de contrato: o do contrato da casa nova, em que és tu o inquilino.',
+        'Identificação matricial: a freguesia, o tipo, o artigo e a fração ou secção da casa nova, como no quadro 4.1.',
+        'Rendas pagas: o que pagaste pela casa nova no ano da declaração.',
+      ] },
     ] },
   ] },
 
@@ -976,12 +982,12 @@ const GUIA = [
           'na parte 1).',
         // KAN-461: o subarrendamento isento (instruções do quadro 6E do Anexo F)
         'Quadro 6E: os subarrendamentos isentos, num imóvel que arrendas e subarrendas, de um programa municipal de ' +
-          'arrendamento acessível ou de alojamento estudantil (e, desde setembro de 2026, do RSAA): indicas o campo do ' +
-          'quadro 5 onde ficou a renda, a identificação matricial, o n.º do contrato e o código do programa. Vão ao 6E, ' +
+          'arrendamento acessível ou de alojamento estudantil (e, desde setembro de 2026, do RSAA): indicas o número do campo ' +
+          'do quadro 5 onde ficou a renda (5001, 5002 e por aí fora), a identificação matricial, o n.º do contrato e o código do programa. Vão ao 6E, ' +
           'e não ao 6D.',
         // D118 (2026-11-17): os benefícios raros, cada um indicado pelos campos do quadro 4.1
-        'Quadros 6A, 6B e 6C: benefícios de linhas que declaraste no quadro 4.1, indicadas pelo campo de cada ' +
-          'uma. No 6A, o imóvel reabilitado com a taxa de 5 % (vê «A taxa», na parte 1). No 6B, um prédio ' +
+        'Quadros 6A, 6B e 6C: benefícios de linhas que declaraste no quadro 4.1. Para dizeres qual é a linha, ' +
+          'escreves o número do campo dela (4001, 4002 e por aí fora). No 6A, o imóvel reabilitado com a taxa de 5 % (vê «A taxa», na parte 1). No 6B, um prédio ' +
           'arrendado que o município reconheceu como loja com história ({Lei n.º 42/2017|lei42}): as obras de conservação ' +
           'e manutenção dos 24 meses antes do arrendamento contam 110 % ({artigo 59.º-I, n.º 2, do Estatuto dos ' +
           'Benefícios Fiscais|ebf59i}). No 6C, um prédio rústico florestal arrendado a uma entidade ou unidade de gestão ' +
