@@ -1308,9 +1308,11 @@ function fraseApagarContaAosOutros() {
 CW.deleteAccount = function () {
   var mine = (db.properties || []).filter(function (p) { return cwMinha(p); }).length;
   var body = '<div class="form">' +
-    '<div class="hint u-c-v-danger"><b>Isto não se pode desfazer.</b> Vais apagar ' + mine +
-    ' imóvel' + (mine === 1 ? '' : 'is') + ', com os contratos, movimentos e pessoas que lhes pertencem, ' +
-    'e deixas de ter contas ligadas à tua.</div>' + fraseApagarContaAosOutros() +
+    '<div class="hint u-c-v-danger"><b>Isto não se pode desfazer.</b> ' +
+    (mine ? 'Vais apagar ' + (mine === 1 ? '1 imóvel' : mine + ' imóveis') + ', com os contratos, os movimentos e as pessoas que ' +
+        (mine === 1 ? 'lhe pertencem' : 'lhes pertencem') + ', e deixas'
+      : 'Não tens imóveis teus. Vais apagar os teus dados, e deixas') +
+    ' de ter contas ligadas à tua.</div>' + fraseApagarContaAosOutros() +
     '<div class="hint">Onde o teu nome ficou num registo das casas de outras pessoas (um movimento pago por ti, por exemplo), passa a ler-se ' +
     '<b>Conta apagada</b>. Deixas de ver as casas que outras pessoas partilharam contigo, e os dados dessas pessoas não são apagados.</div>' +
     '<div class="hint">Se quiseres guardar os teus registos, cancela e faz primeiro uma cópia de segurança ' +
