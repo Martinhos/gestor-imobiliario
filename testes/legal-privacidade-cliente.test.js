@@ -174,7 +174,7 @@ describe('as alterações dos Termos avisam-se na app e por email (KAN-364)', ()
 
   test('e o que prometem é o que se faz: o ecrã dos termos abre com a versão nova por aceitar', () => {
     const entrada = readFileSync(new URL('../web/cloud/entrada.js', import.meta.url), 'utf8');
-    assert.match(entrada, /\.terms !== \w+\.termsCurrent\) showTermsGate\(\)/);
+    assert.match(entrada, /\.terms !== \w+\.termsCurrent\) showTermsGate\(\w+\.terms\)/);
     const indice = readFileSync(new URL('../worker/src/index.js', import.meta.url), 'utf8');
     assert.match(indice, /await avisarTermos\(env, agora,/, 'e o cron manda o email');
   });

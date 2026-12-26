@@ -539,13 +539,16 @@ export async function emailEmailMudou(env, para, novo) {
 
 /* O aviso de que os Termos e a Política mudaram (KAN-364), a quem ainda não
    aceitou a versão nova (lib/avisos-termos.js). O que mudou é a lista que a
-   app mostra no ecrã que pede a aceitação (web/legal.js: MUDA), e a data é a
-   da versão: o email não tem texto legal próprio. É um aviso do serviço, e
+   app mostra no ecrã que pede a aceitação, com as linhas de todas as versões
+   depois da que a pessoa aceitou (web/legal.js: mudaDesde), e a data é a da
+   versão em vigor: o email não tem texto legal próprio. É um aviso do serviço, e
    por isso não traz como o desligar.
-   Recebe: env — o ambiente do worker (dá o endereço da app).
+   Recebe: env — o ambiente do worker (dá o endereço da app); aceite
+   (opcional) — a versão que a pessoa aceitou; sem ela vão as linhas todas.
    Devolve: { assunto, html, texto } — o email pronto a enviar. */
-export function cartaTermos(env) {
+export function cartaTermos(env, aceite) {
   const L = globalThis.LEGAL;
+  const muda = L.mudaDesde(aceite);
   const titulo = 'Os Termos do Rendorium mudaram';
   const data = L.version.split('-').reverse().join('/');
   const intro = 'Há uma nova versão dos Termos e da Política de Privacidade, de ' + data +
@@ -561,7 +564,7 @@ export function cartaTermos(env) {
     ';text-decoration:underline">' + escaparHtml(rotulo) + '</a>';
   return {
     assunto: titulo,
-    texto: textoDoEmail([titulo, intro, mudou + '\n' + L.muda.map((m) => '- ' + m).join('\n'), 'Abrir a app: ' + app,
+    texto: textoDoEmail([titulo, intro, mudou + '\n' + muda.map((m) => '- ' + m).join('\n'), 'Abrir a app: ' + app,
       'Os textos completos:\nTermos e Condições: ' + termos + '\nPolítica de Privacidade: ' + politica, naoAceitas, rodape]),
     html: molde({
       assunto: titulo,
@@ -571,7 +574,7 @@ export function cartaTermos(env) {
         '<h2 class="rd-tinta" style="margin:0 0 8px;font-family:' + LETRA_TITULO + ';font-size:16px;line-height:1.3;font-weight:700;color:' +
           COR.tinta + '">' + mudou + '</h2>' +
           '<ul class="rd-tinta" style="margin:0;padding:0 0 0 20px;font-family:' + LETRA + ';font-size:15px;line-height:1.5;color:' + COR.tinta + '">' +
-          L.muda.map((m) => '<li style="margin:0 0 8px">' + escaparHtml(m) + '</li>').join('') + '</ul>',
+          muda.map((m) => '<li style="margin:0 0 8px">' + escaparHtml(m) + '</li>').join('') + '</ul>',
         botao(app, 'Abrir a app'),
         paragrafo('Lê os textos completos: ' + lig(termos, 'Termos e Condições') + ' e ' + lig(politica, 'Política de Privacidade') + '.'),
         paragrafo(escaparHtml(naoAceitas)),
@@ -583,10 +586,10 @@ export function cartaTermos(env) {
 
 // O aviso da versão nova dos Termos (a cartaTermos), enviado do no-reply.
 // Recebe: env — o ambiente do worker; para — o email da pessoa; chave — a
-// Idempotency-Key deste envio.
+// Idempotency-Key deste envio; aceite — a versão dos Termos que a pessoa aceitou.
 // Devolve: promessa de { enviado, motivo, incerto } — o que o enviarEmail disser.
-export async function emailTermos(env, para, chave) {
-  const c = cartaTermos(env);
+export async function emailTermos(env, para, chave, aceite) {
+  const c = cartaTermos(env, aceite);
   return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto, chave });
 }
 

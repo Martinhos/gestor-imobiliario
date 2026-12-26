@@ -3,10 +3,10 @@
    ------------------------------------------------------------------------
    A app já pede a aceitação de uma versão nova a quem a abre (o
    termos_por_aceitar do api.js). Quem não a abre só o sabia semanas depois;
-   este email diz-lho, com o que mudou (web/legal.js, a lista MUDA). Vai a
-   quem aceitou uma versão mais antiga do que a TERMS_VERSION e tem o email
-   confirmado, uma vez por versão, e só em produção: o texto do dev muda
-   muitas vezes antes de lá chegar.
+   este email diz-lho, com o que mudou depois da versão que a pessoa aceitou
+   (web/legal.js: mudaDesde). Vai a quem aceitou uma versão mais antiga do
+   que a TERMS_VERSION e tem o email confirmado, uma vez por versão, e só em
+   produção: o texto do dev muda muitas vezes antes de lá chegar.
 
    Corre no cron de hora a hora (index.js), só de manhã (horaDosTermos),
    depois dos avisos dos planeados em atraso (avisos-atraso.js). Uma versão
@@ -74,15 +74,15 @@ export async function avisarTermos(env, agora, maximo, opcoes) {
              AND email_verified_at IS NOT NULL AND deleted_at IS NULL AND suspended_at IS NULL AND test_owner IS NULL
            ORDER BY termos_avisados_em IS NOT NULL, id
            LIMIT MAX(0, MIN(?3, ?4 - (SELECT COUNT(*) FROM users WHERE termos_avisados_em > ?5))))
-        RETURNING id, email`
+        RETURNING id, email, terms_version`
     ).bind(TERMS_VERSION, agora, maximo, MAX_TERMOS_POR_DIA, agora - DIA_MS).all();
     for (const p of results || []) {
       if (tentados++) await espera(pausa);
       const chave = 'termos/' + TERMS_VERSION + '/' + p.id;
-      let r = await emailTermos(env, p.email, chave);
+      let r = await emailTermos(env, p.email, chave, p.terms_version);
       if (r.incerto) {
         await espera(pausa);
-        r = await emailTermos(env, p.email, chave);
+        r = await emailTermos(env, p.email, chave, p.terms_version);
       }
       if (r.enviado) avisados.push(p.id);
       else falhas.push(r.motivo || 'não enviado');

@@ -979,10 +979,13 @@ CW.closeDoc = function () {
    nova, os dois documentos para ler (cada um abre por cima, CW.readDoc), o
    essencial do aviso prático, e só sai dali aceitando — ou recusando, o que
    apaga a conta depois de mais uma confirmação, essa sim com o botão
-   vermelho (CW.refuseTerms). Se já estiver aberto, não duplica.
-   Recebe: nada.
+   vermelho (CW.refuseTerms). Se já estiver aberto, não duplica. «O que muda»
+   traz as linhas de todas as versões depois da que a pessoa aceitou
+   (legal.js:mudaDesde): quem saltou uma vê também as dela.
+   Recebe: aceite (opcional) — a versão que a pessoa aceitou (o terms do
+   /api/me); sem ela (nucleo.js:api, no 403), vão as linhas todas.
    Devolve: nada — monta o ecrã #cwTerms e trava o scroll. */
-function showTermsGate() {
+function showTermsGate(aceite) {
   if (document.getElementById('cwTerms')) return;
   var el = document.createElement('div');
   el.id = 'cwTerms';
@@ -996,14 +999,15 @@ function showTermsGate() {
       '<span class="tg-doc-txt"><b>' + titulo + '</b><span class="small">' + sub + '</span></span>' +
       '<span class="seta">' + ic('chevR', 20) + '</span></button>';
   };
+  var muda = L.mudaDesde(aceite);
   el.innerHTML =
     '<div class="tg-caixa">' +
     '<span class="tg-ic" aria-hidden="true">' + ic('contract', 28) + '</span>' +
     '<div class="tg-cab"><h1 id="tgTit" tabindex="-1">Os termos foram atualizados</h1>' +
     '<p class="num">A versão de ' + esc(LEGAL_UPDATED) + ' dos Termos e da Política de Privacidade substitui a que aceitaste. ' +
     'Para continuar a usar a app, aceita a versão nova.</p></div>' +
-    ((L.muda || []).length ? '<div class="tg-aviso"><p class="tg-aviso-tit">O que muda</p><ul>' +
-      L.muda.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>' : '') +
+    (muda.length ? '<div class="tg-aviso"><p class="tg-aviso-tit">O que muda</p><ul>' +
+      muda.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>' : '') +
     '<div class="card tg-docs">' +
       doc('termos', 'Termos e Condições', 'O acordo entre ti e quem opera o serviço') +
       doc('privacidade', 'Política de Privacidade', 'Que dados tratamos, porquê e por quanto tempo') +
