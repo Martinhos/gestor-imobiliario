@@ -1441,6 +1441,11 @@ visível a linha focável que abre a ficha (testes/ui/invariantes.js); a porta
 da seleção pelo teclado é o ☑ do cabeçalho. Em seleção, a porta visível é a
 barra do fundo.
 
+No telemóvel (até 520px), as ações de uma renda por confirmar alinham-se em
+colunas iguais, de ponta a ponta, e o «Confirmar e emiti o recibo» vai a toda
+a largura por baixo (.acoes-renda e .com-recibo, KAN-408), no sino e nos
+Planeados.
+
 A lista dos imóveis é a exceção com capa, a prancheta M-Casas
 (lista-imoveis.js:vProperties): cada cartão leva a capa à esquerda, da altura
 do cartão — a primeira foto, pintada depois do render

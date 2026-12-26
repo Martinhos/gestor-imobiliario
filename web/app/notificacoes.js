@@ -847,8 +847,8 @@ function atencaoCorpo(){
     return `<div class="atencao-linha"><div class="atencao-txt"><p class="title">${esc(r.name)}</p>
       <p class="small">${onde?esc(onde)+' · ':''}${r.until&&r.until!==r.next?'entre '+dPT(r.next)+' e '+dPT(r.until):dPT(r.next)}</p>${servicoLigado('recurring')&&recPorPagarTexto(r)?'<p class="small num"><b class="amber">'+esc(recPorPagarTexto(r))+'</b></p>':''}</div>
       <div class="atencao-valor"><b class="num${cor?' '+cor:''}">${valor?(sai?'−':'')+euro2(valor):''}</b><span class="badge ${late?'red':''}">${late?'Em atraso':'Por confirmar'}</span></div>
-      <div class="chips-fila atencao-acoes">${podeConf?`<button class="btn sm primary" data-toca="dados" data-click="quickConfirmRec('${jsq(r.id)}');notifModal('${jsq(f)}')">Confirmar</button>`:''}
-      ${podeConf&&servicoLigado('recurring')&&recPedeRecibo(r)?`<button class="btn sm" data-toca="dados" data-click="recConfirmarComRecibo('${jsq(r.id)}');notifModal('${jsq(f)}')">Confirmar e emiti o recibo</button>`:''}
+      <div class="chips-fila atencao-acoes acoes-renda">${podeConf?`<button class="btn sm primary" data-toca="dados" data-click="quickConfirmRec('${jsq(r.id)}');notifModal('${jsq(f)}')">Confirmar</button>`:''}
+      ${podeConf&&servicoLigado('recurring')&&recPedeRecibo(r)?`<button class="btn sm com-recibo" data-toca="dados" data-click="recConfirmarComRecibo('${jsq(r.id)}');notifModal('${jsq(f)}')">Confirmar e emiti o recibo</button>`:''}
       <button class="btn sm" data-toca="camada" data-click="closeModal();confirmRec('${jsq(r.id)}')">Rever</button>
       ${podeEd?`<button class="btn sm ghost" data-toca="dados" data-click="skipRec('${jsq(r.id)}');notifModal('${jsq(f)}')">Silenciar</button>`:''}</div></div>`;
   };

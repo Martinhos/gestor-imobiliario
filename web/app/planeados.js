@@ -2386,7 +2386,7 @@ function pendLinha(r){
   const id=jsq(r.id),onde=imovelDoMolde(t),itens=pendMenuItens(r,ok,!recusa),div=recEmDivida(r),porPagar=recPorPagarTexto(r);
   const acoes=(conf?`<button type="button" class="btn sm primary" data-toca="dados" data-click="quickConfirmRec('${id}')">${ic('check',16)} Confirmar</button>`:'')
     /* a renda de um contrato que pede o recibo eletrónico: o segundo botão (D8, maqueta 4) */
-    +(conf&&recPedeRecibo(r)?`<button type="button" class="btn sm" data-toca="dados" data-click="recConfirmarComRecibo('${id}')">Confirmar e emiti o recibo</button>`:'')
+    +(conf&&recPedeRecibo(r)?`<button type="button" class="btn sm com-recibo" data-toca="dados" data-click="recConfirmarComRecibo('${id}')">Confirmar e emiti o recibo</button>`:'')
     +(recusa?'':`<button type="button" class="btn sm" data-toca="camada" data-click="confirmRec('${id}')">Rever</button>`)
     +(itens.length?menu('pend_'+r.id,itens):'');
   return `<div class="plan-pend-linha" data-fk="rec:${esc(r.id)}">
@@ -2398,7 +2398,7 @@ function pendLinha(r){
       ${semCred?'<p class="small"><b class="amber">Falta escolher a hipoteca: abre para escolher</b></p>':''}
       ${pago?'<p class="small"><b class="amber">Hipoteca já paga — abre para rever</b></p>':''}</div>
     <div class="plan-valor">${recValor(div?Object.assign({},t,{amount:div.amount}):t)}${recSelo(r)}</div></div>
-    ${acoes?`<div class="plan-acoes">${acoes}</div>`:''}</div>`;
+    ${acoes?`<div class="plan-acoes acoes-renda">${acoes}</div>`:''}</div>`;
 }
 /* O total do cabeçalho do cartão «Por confirmar», com o sinal das linhas por
    baixo (planeados.js:recValor): o que entra soma, o que sai (a prestação
