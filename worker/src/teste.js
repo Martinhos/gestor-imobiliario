@@ -102,42 +102,6 @@ export function temChaveDeTeste(env) {
   return !!segredoDoTeste(env);
 }
 
-// A chave HMAC das ligações de teste, feita do segredo.
-// Recebe: env — o ambiente do worker, de onde sai o segredo.
-// Devolve: promessa de uma CryptoKey HMAC-SHA256, só para assinar; rejeita
-// com SEM_CHAVE quando não há segredo.
-async function chave(env) {
-  const segredo = segredoDoTeste(env);
-  if (!segredo) throw new Error(SEM_CHAVE);
-  return crypto.subtle.importKey('raw', new TextEncoder().encode('teste:' + segredo),
-    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-}
-
-// A assinatura HMAC-SHA256, em hexadecimal, dos campos de uma ligação de
-// teste no formato assinado (exp, dados, m, l, q, e, n, a e sig à vista) —
-// na ordem fixa em que o rotaTeste os volta a verificar. Os campos vazios
-// também contam: mudar qualquer um muda a assinatura. É o formato que a
-// produção ainda emite até receber o código cifrado (cifrarLigacao); o dev
-// só o verifica (lerLigacao), já não o emite.
-// Recebe: env — o ambiente do worker (dá a chave); exp — a validade, em
-// milissegundos de época como texto; dados — '1' com dados de exemplo, '0'
-// sem; manter (opcional) — '1' para conta extra; quem (opcional) — o id do
-// dev dono; limpar (opcional) — '1' para lavar as contas do dono; email
-// (opcional) — o email do dev para o correio das contas de teste; nome
-// (opcional) — o nome do dev no Discord; acaso (opcional) — os 16 hex ao
-// acaso que fazem de cada ligação uma só (ligacaoTeste). O nome e o acaso só
-// entram na assinatura quando vêm: uma ligação sem eles assina-se como antes
-// de existirem, e as ligações de um worker ainda sem esta versão continuam a
-// valer. O acaso vai à cabeça («a:<acaso>:»), onde uma ligação sem ele tem
-// os algarismos da validade: as duas formas nunca dão o mesmo texto.
-// Devolve: promessa da assinatura em hexadecimal (64 caracteres).
-export async function assinarTeste(env, exp, dados, manter, quem, limpar, email, nome, acaso) {
-  const sig = await crypto.subtle.sign('HMAC', await chave(env),
-    new TextEncoder().encode((acaso ? 'a:' + acaso + ':' : '') + exp + ':' + dados + ':' + (manter || '0') + ':' + (quem || '') +
-      ':' + (limpar || '0') + ':' + (email || '') + (nome ? ':' + nome : '')));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
 /* O nome do dev no Discord como viaja na ligação: sem caracteres de
    controlo, aparado, até 64 caracteres. É só para mostrar (o autor de um
    ticket de QA): a afinidade das contas continua a ser o id (quem).
@@ -147,10 +111,10 @@ export function nomeDoDev(v) {
   return String(v || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 64);
 }
 
-/* Os campos de uma ligação como o rotaTeste os usa, venham do código
-   cifrado ou do formato assinado: o id do dev só com letras, algarismos,
-   «_», «.» e «-» (até 32), o email em minúsculas (até 254), o nome limpo
-   (nomeDoDev) e só com um dono, e as bandeiras em '1' ou '0'.
+/* Os campos de uma ligação como o rotaTeste os usa, saídos do código
+   cifrado: o id do dev só com letras, algarismos, «_», «.» e «-» (até 32),
+   o email em minúsculas (até 254), o nome limpo (nomeDoDev) e só com um
+   dono, e as bandeiras em '1' ou '0'.
    Recebe: c — { exp, dados, manter, limpar, quem, email, nome } (textos;
    os que faltam contam como vazios).
    Devolve: os mesmos campos, limpos. */
@@ -168,8 +132,8 @@ function camposLimpos(c) {
 }
 
 /* A chave AES-GCM das ligações do /test, feita do segredo numa derivação
-   só dela («ligacao-teste:»): a do HMAC do formato assinado («teste:», a
-   chave) e a do passe do aparelho têm as suas, e nenhuma serve às outras.
+   só dela («ligacao-teste:»): a do passe do aparelho tem a sua, e nenhuma
+   serve à outra.
    Recebe: env — o ambiente do worker, de onde sai o segredo.
    Devolve: promessa de uma CryptoKey AES-GCM de 256 bits, para cifrar e
    decifrar; rejeita com SEM_CHAVE quando não há segredo. */
@@ -267,12 +231,8 @@ export async function ligacaoTeste(env, base, comExemplo, manter, quem, limpar, 
 }
 
 /* Os campos de uma ligação aberta no /t/entrar, e a marca do uso único.
-   Com o parâmetro c, é o código cifrado (decifrarLigacao), e a marca é o
-   próprio código. Sem ele, é o formato assinado que o /test da produção
-   ainda emite (exp, dados, m, l, q, e, n, a opcional e sig, assinarTeste),
-   e a marca é a assinatura. Esse ramo é de transição: sai quando a
-   produção emitir o código cifrado (o promove do KAN-376), e as ligações
-   dela que ainda andarem por aí deixam de valer 10 minutos depois.
+   Só há uma forma: o código cifrado do parâmetro c (decifrarLigacao), e a
+   marca é o próprio código. Uma ligação sem ele é inválida.
    Recebe: env — o ambiente do worker; url — o URL do pedido.
    Devolve: promessa de { campos, marca } — os campos limpos (camposLimpos)
    —, ou de { erro: [status, titulo, texto] } para a recusa (400 sem um
@@ -281,34 +241,18 @@ async function lerLigacao(env, url) {
   const invalida = [400, 'Ligação inválida', 'Falta-lhe um pedaço. Pede uma nova com /test no Discord.'];
   const naoNossa = [403, 'Assinatura errada', 'Esta ligação não foi emitida por nós. Pede uma nova com /test.'];
   const codigo = url.searchParams.get('c');
-  if (codigo !== null) {
-    if (!CODIGO_RE.test(codigo)) return { erro: invalida };
-    const campos = await decifrarLigacao(env, codigo);
-    return campos ? { campos, marca: codigo } : { erro: naoNossa };
-  }
-  const p = url.searchParams;
-  const campos = camposLimpos({
-    exp: p.get('exp'), dados: p.get('dados'), manter: p.get('m'), limpar: p.get('l'),
-    quem: p.get('q'), email: p.get('e'), nome: p.get('n'),
-  });
-  const acaso = p.get('a') || '';
-  const sig = p.get('sig') || '';
-  if (!/^\d{10,16}$/.test(campos.exp) || !/^[a-f0-9]{64}$/.test(sig) || !/^(?:[a-f0-9]{16})?$/.test(acaso)) {
-    return { erro: invalida };
-  }
-  // todos os campos, sempre (a assinatura antiga, só sobre exp:dados, saiu: o /test da produção já os assina todos)
-  const esperada = await assinarTeste(env, campos.exp, campos.dados, campos.manter, campos.quem, campos.limpar,
-    campos.email, campos.nome, acaso);
-  return sig === esperada ? { campos, marca: sig } : { erro: naoNossa };
+  if (!CODIGO_RE.test(codigo || '')) return { erro: invalida };
+  const campos = await decifrarLigacao(env, codigo);
+  return campos ? { campos, marca: codigo } : { erro: naoNossa };
 }
 
-// a marca de uma ligação do /test já aberta, no KV (SESSIONS), pelo hash do código (ou da assinatura)
-// Recebe: hash — o SHA-256 do código cifrado (ou da assinatura) da ligação, em hexadecimal.
+// a marca de uma ligação do /test já aberta, no KV (SESSIONS), pelo hash do código
+// Recebe: hash — o SHA-256 do código cifrado da ligação, em hexadecimal.
 // Devolve: a chave (texto).
 const chaveLigacaoUsada = (hash) => 'teste:usada:' + hash;
 
 // o correio das contas deste dev vai para aqui (gravado pela ligação)
-// Recebe: quem — o dev que pediu a ligação (o identificador que ela traz assinado).
+// Recebe: quem — o dev que pediu a ligação (o identificador que ela traz cifrado).
 // Devolve: a chave no KV (SESSIONS) onde fica o email dele (texto).
 export const chaveEmailDev = (quem) => 'teste:email:' + quem;
 
@@ -523,25 +467,24 @@ p{margin:0;color:var(--muted);font-size:15px}
 a{color:var(--accent)}
 `;
 
-/* A rota /t/entrar: decifra a ligação (ou confere a assinatura, no formato
-   de transição: lerLigacao) e a validade, confere que a
-   ligação ainda não foi aberta e, conforme as opções da ligação, limpa as
+/* A rota /t/entrar: decifra a ligação (lerLigacao), confere a validade e
+   que ela ainda não foi aberta e, conforme as opções da ligação, limpa as
    contas do dono, retoma a mais recente ou cria uma nova — e entra com ela
    (302 para «/?entrou=1» com o cookie de sessão; o token nunca vai no
    endereço). Os erros são páginas legíveis, porque quem abre isto é uma
    pessoa num browser. Fora do ambiente de teste é sempre 404, venha a
-   assinatura de onde vier.
+   ligação de onde vier.
    Recebe: c — o contexto do pedido, com env, url e request (as opções vêm
-   todas do código c da ligação, ou da query string no formato assinado).
+   todas do código c da ligação).
    Devolve: promessa de uma Response — o 302 com cookie de sessão quando tudo
    bate certo, ou uma página de erro (400/403/404/410, 200 à pré-visualização
    e 503 sem chave); com a porta do dev fechada e sem passe nem sessão de
    teste, cada uma delas é o 404 seco (recusa). */
 export async function rotaTeste(c) {
   const { env, url } = c;
-  // produção nunca cria contas de teste — nem com assinatura boa
+  // produção nunca cria contas de teste — nem com uma ligação boa
   if (!env.ENV_NAME) return pagina(404, 'Não há ambiente de teste aqui', 'Isto é produção. O /test do Discord dá ligações para o ambiente de desenvolvimento.');
-  // sem segredo, nenhuma assinatura prova nada: falha alto em vez de aceitar
+  // sem segredo, nenhuma ligação prova nada: falha alto em vez de aceitar
   if (!temChaveDeTeste(env)) {
     return recusa(env, c.request, 503, 'Ambiente de teste sem chave',
       'Falta a TESTE_CHAVE neste ambiente — sem ela ninguém consegue assinar uma ligação que valha. Adiciona o segredo e corre o deploy do dev.');
@@ -561,8 +504,8 @@ export async function rotaTeste(c) {
   /* Uso único: a ligação passa pelo Discord, por ecrãs partilhados e pelo
      histórico do browser, e cada abertura criava mais uma sessão de 30 dias
      e mais um passe do aparelho. A primeira abertura marca-a no KV (pelo
-     hash do código, que o IV faz único por ligação — ou da assinatura, no
-     formato assinado) até ao fim da validade, e as seguintes são recusadas
+     hash do código, que o IV faz único por ligação) até ao fim da validade,
+     e as seguintes são recusadas
      — com a porta do dev fechada, o 404 seco das outras recusas (recusa).
      Marca-se antes de criar o que quer que seja, para a janela entre duas
      aberturas quase juntas ser a mais curta possível (o KV não tem escrita
@@ -647,7 +590,7 @@ export async function rotaTeste(c) {
   cabecalhos.append('Set-Cookie', sessionCookie(token));
   /* e o passe do aparelho (passeNovo), só onde a porta está fechada:
      este aparelho continua a ver o dev 30 dias, mesmo depois de «Sair». Só
-     nasce aqui, depois da assinatura e da validade da ligação conferidas. */
+     nasce aqui, depois do código e da validade da ligação conferidos. */
   if (portaFechada(env)) {
     const passe = await passeNovo(segredoDoTeste(env));
     if (passe) cabecalhos.append('Set-Cookie', passeCookie(passe));

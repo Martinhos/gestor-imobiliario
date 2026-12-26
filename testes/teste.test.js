@@ -10,7 +10,7 @@ import { webcrypto } from 'node:crypto';
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 import { rotaTeste, ligacaoTeste, decifrarLigacao, eContaDeTeste, CSS_TESTE } from '../worker/src/teste.js';
-import { mexerNoCodigo, ligacaoExpirada, ligacaoAssinada } from './lib/ligacao-teste.js';
+import { mexerNoCodigo, ligacaoExpirada } from './lib/ligacao-teste.js';
 import { handleApi } from '../worker/src/api.js';
 import { createSession, hashPassword } from '../worker/src/auth.js';
 import { TERMS_VERSION } from '../worker/src/lib/http.js';
@@ -56,15 +56,6 @@ describe('a porta /t/entrar', () => {
     const cortada = await abrir(env, false, (l) => l.replace(/(\?c=.{20}).+$/, '$1'));
     assert.equal(cortada.status, 400, 'um código curto demais para ter o IV e a etiqueta');
     assert.equal((await contas(env)).length, 0);
-  });
-
-  test('no formato assinado (o da produção até ao promove), mexer no exp para esticar a validade rebenta na assinatura', async () => {
-    const env = ambienteDoTeste();
-    const lig = await ligacaoAssinada(env, 'https://dev.x.pt');
-    const esticada = lig.replace(/exp=(\d+)/, (m, e) => 'exp=' + (Number(e) + 86400000));
-    const r = await rotaTeste({ env, url: new URL(esticada), request: new Request(esticada) });
-    assert.equal(r.status, 403);
-    assert.equal((await rotaTeste({ env, url: new URL(lig), request: new Request(lig) })).status, 302, 'controlo: a genuína entra');
   });
 
   test('uma ligação boa entra: conta nova, sessão posta, e a marca de exemplo quando pedida', async () => {
@@ -157,11 +148,6 @@ describe('a opção manter: conta extra sem lavar', () => {
     assert.equal(vivas.length, 2, 'a primeira sobreviveu à extra');
     assert.equal((await decifrarLigacao(env, new URL(await ligacaoTeste(env, 'https://dev.x.pt', false, true)).searchParams.get('c'))).manter, '1',
       'na ligação cifrada o manter vai dentro do código');
-
-    // no formato assinado: promover um link "lavar" a "manter" sem assinar de novo é 403
-    const lig = (await ligacaoAssinada(env, 'https://dev.x.pt')).replace('&m=0&', '&m=1&');
-    const mau = await rotaTeste({ env, url: new URL(lig), request: new Request(lig) });
-    assert.equal(mau.status, 403, 'o manter está dentro do que se assina');
   });
 });
 
@@ -179,8 +165,8 @@ describe('a TESTE_CHAVE partilhada manda sobre o token do bot', () => {
   });
 });
 
-describe('a assinatura antiga (só exp:dados) já não vale', () => {
-  test('uma ligação assinada à moda antiga é recusada, com ou sem manter', async () => {
+describe('uma ligação assinada, sem o código cifrado, já não vale', () => {
+  test('uma ligação assinada só sobre exp:dados é recusada, com ou sem manter', async () => {
     const env = ambienteDoTeste();
     const exp = String(Date.now() + 300000);
     const sig = [...new Uint8Array(await crypto.subtle.sign('HMAC',
@@ -189,13 +175,13 @@ describe('a assinatura antiga (só exp:dados) já não vale', () => {
       new TextEncoder().encode(exp + ':0')))].map((b) => b.toString(16).padStart(2, '0')).join('');
     const lig = 'https://dev.x.pt/t/entrar?exp=' + exp + '&dados=0&sig=' + sig;
     const r = await rotaTeste({ env, url: new URL(lig), request: new Request(lig) });
-    assert.equal(r.status, 403, 'a ligação antiga já não entra');
+    assert.equal(r.status, 400, 'a ligação antiga já não entra');
     assert.equal((await contas(env)).length, 0, 'e não criou nada');
 
     // nem como "manter"
     const lig2 = 'https://dev.x.pt/t/entrar?exp=' + exp + '&dados=0&m=1&sig=' + sig;
     const r2 = await rotaTeste({ env, url: new URL(lig2), request: new Request(lig2) });
-    assert.equal(r2.status, 403);
+    assert.equal(r2.status, 400);
   });
 });
 
@@ -204,31 +190,21 @@ describe('a assinatura antiga (só exp:dados) já não vale', () => {
 const dentroDe = (env, lig) => decifrarLigacao(env, new URL(lig).searchParams.get('c'));
 
 describe('o email do dev viaja na ligação', () => {
-  test('abrir a ligação grava o registo no KV; no formato assinado, mexer no email rebenta a assinatura', async () => {
+  test('abrir a ligação grava o registo no KV', async () => {
     const env = ambienteDoTeste();
     await abrir(env, false, null, false, 'alice', false, 'Alice@Gmail.com');
     assert.equal(await env.SESSIONS.get('teste:email:alice'), 'alice@gmail.com', 'guardado, normalizado');
-
-    const lig = (await ligacaoAssinada(env, 'https://dev.x.pt', { quem: 'alice', email: 'alice@gmail.com' }))
-      .replace('alice%40gmail.com', 'ladrao%40mal.com');
-    const mau = await rotaTeste({ env, url: new URL(lig), request: new Request(lig) });
-    assert.equal(mau.status, 403, 'o destino do correio não se troca sem assinar');
   });
 });
 
 describe('o nome do dev no Discord viaja na ligação', () => {
-  test('abrir a ligação grava o nome no KV; no formato assinado, mexer no nome rebenta a assinatura; sem dono não vai', async () => {
+  test('abrir a ligação grava o nome no KV; sem dono não vai', async () => {
     const env = ambienteDoTeste();
     const lig = await ligacaoTeste(env, 'https://dev.x.pt', false, false, 'alice', false, '', '  Alice\u0007 Abreu ');
     assert.equal((await dentroDe(env, lig)).nome, 'Alice Abreu', 'limpo dos caracteres de controlo e aparado');
     const r = await rotaTeste({ env, url: new URL(lig), request: new Request(lig) });
     assert.equal(r.status, 302);
     assert.equal(await env.SESSIONS.get('teste:nome:alice'), 'Alice Abreu');
-
-    const assinada = await ligacaoAssinada(env, 'https://dev.x.pt', { quem: 'alice', nome: 'Alice' });
-    const trocada = assinada.replace('n=Alice', 'n=Outra');
-    assert.equal((await rotaTeste({ env, url: new URL(trocada), request: new Request(trocada) })).status, 403,
-      'o nome não se troca sem assinar');
 
     const semDono = await ligacaoTeste(env, 'https://dev.x.pt', false, false, '', false, '', 'Alice');
     assert.equal((await dentroDe(env, semDono)).nome, '', 'sem dono o nome não serve para nada e não vai');
@@ -241,12 +217,6 @@ describe('o nome do dev no Discord viaja na ligação', () => {
     const r = await rotaTeste({ env, url: new URL(lig), request: new Request(lig) });
     assert.equal(r.status, 302);
     assert.equal(await env.SESSIONS.get('teste:nome:bruno'), null, 'sem nome, nada no KV');
-  });
-
-  test('uma ligação assinada sem nome (a de um /test que ainda não o sabia pôr) continua a valer', async () => {
-    const env = ambienteDoTeste();
-    const lig = await ligacaoAssinada(env, 'https://dev.x.pt', { quem: 'bruno' });
-    assert.equal((await rotaTeste({ env, url: new URL(lig), request: new Request(lig) })).status, 302);
   });
 });
 

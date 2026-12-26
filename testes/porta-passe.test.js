@@ -11,6 +11,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
 
 import worker from '../worker/src/index.js';
 import { ligacaoTeste, passaNaPorta, passeNovo, passeValido, passeDoPedido, passeCookie, PASSE_VALIDADE, PASSE_COOKIE } from '../worker/src/teste.js';
@@ -261,13 +262,14 @@ describe('as peças do passe', () => {
     assert.equal(passeCookie(bom), 'gi_passe_dev=' + bom + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000');
   });
 
-  test('a chave do passe não é a das ligações: a assinatura de uma não serve à outra', async () => {
-    const { assinarTeste } = await import('../worker/src/teste.js');
+  test('a chave do passe é só dele: uma assinatura feita com o mesmo segredo noutra derivação não serve', async () => {
     const exp = String(Date.now() + PASSE_VALIDADE);
     const acaso = 'b'.repeat(32);
-    // a assinatura das ligações sobre o mesmo texto que o passe assina
-    const sigDaLigacao = await assinarTeste({ TESTE_CHAVE: CHAVE }, exp + '.' + acaso, '0');
-    assert.equal(await passeValido(CHAVE, exp + '.' + acaso + '.' + sigDaLigacao), false);
+    // o mesmo texto que o passe assina, com o segredo sozinho e com a derivação que as ligações tinham
+    for (const rotulo of ['', 'teste:']) {
+      const sig = createHmac('sha256', rotulo + CHAVE).update(exp + '.' + acaso).digest('hex');
+      assert.equal(await passeValido(CHAVE, exp + '.' + acaso + '.' + sig), false, 'derivação «' + rotulo + '»');
+    }
   });
 });
 

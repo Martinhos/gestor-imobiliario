@@ -9762,9 +9762,8 @@ numa chave feita da TESTE_CHAVE (teste.js:cifrarLigacao). Um código mexido ou
 de outra chave não decifra e é recusado (teste.js:decifrarLigacao). Abre uma
 vez: a primeira abertura marca o hash do código no KV até ao fim da
 validade, e as seguintes são recusadas (teste.js:rotaTeste). O 302 vai para
-«/?entrou=1» só com o cookie da sessão; o token nunca vai no endereço. Até a
-produção emitir o código, o dev aceita também o formato assinado que ela
-emite, com os campos à vista e o HMAC (teste.js:lerLigacao).
+«/?entrou=1» só com o cookie da sessão; o token nunca vai no endereço. É a
+única forma: uma ligação sem o código é inválida (teste.js:lerLigacao).
 
 A ligação do /test deixa também, ao lado da sessão, o passe do aparelho: o
 cookie gi_passe_dev (HttpOnly, Secure, SameSite=Lax, 30 dias), que abre a porta
@@ -10307,8 +10306,7 @@ com o que lá estiver escrito (cloud/qa.js:qaRepintarTicket).
 
 Quem escreveu um ticket numa conta de teste é a conta do Discord que pediu a
 ligação do /test, e não a conta de teste: a ligação leva o nome do Discord
-cifrado dentro do código (teste.js:ligacaoTeste; no formato assinado, o
-parâmetro n, que a assinatura só conta quando vem), abri-la guarda-o no KV
+cifrado dentro do código (teste.js:ligacaoTeste), abri-la guarda-o no KV
 (teste.js:chaveNomeDev), e criar o ticket
 copia o id (users.test_owner) e o nome para o próprio ticket
 (worker/src/teste.js:discordDoAutor), porque o /test limpar apaga as
