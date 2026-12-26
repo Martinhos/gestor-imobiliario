@@ -194,7 +194,8 @@ describe('a base da equipa na infraestrutura (KAN-555)', () => {
   test('o percurso migra as duas bases locais, e corre quando a pasta nova muda', () => {
     const interfaceYml = lerTexto('.github/workflows/interface.yml');
     assert.match(interfaceYml, /npx wrangler d1 migrations apply gestor-imobiliario --local\n\s+npx wrangler d1 migrations apply gestor-imobiliario-equipa --local/);
-    assert.equal((interfaceYml.match(/'migrations-equipa\/\*\*'/g) || []).length, 2, 'no pull_request e no push');
+    assert.match(interfaceYml, /^\s+paths: \[[^\]]*'migrations-equipa\/\*\*'/m, 'no push');
+    assert.match(interfaceYml, /git diff --quiet HEAD\^1 HEAD -- [^;\n]* migrations-equipa /, 'e num PR');
   });
 
   test('o limpar-dev não toca na base da equipa', () => {

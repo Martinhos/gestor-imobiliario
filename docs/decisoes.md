@@ -280,6 +280,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-25 · O Confirmar da ficha de um planeado confirma logo (KAN-557)
 - 2026-12-25 · A versão nova dos Termos avisa-se também por email (KAN-364)
 - 2026-12-26 · A ligação do /test só vale cifrada (KAN-540)
+- 2026-12-26 · O «percurso» corre em todos os PRs, e o primeiro passo decide (KAN-551)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7432,3 +7433,12 @@ A produção passou a emitir o código cifrado no promove de 2026-12-26 (KAN-376
 as ligações antigas duravam dez minutos. O ramo que ainda aceitava o formato
 assinado saiu do teste.js:lerLigacao, com a chave HMAC que só ele usava: uma
 ligação sem o código é inválida (400), mesmo com uma assinatura boa.
+
+## 2026-12-26 · O «percurso» corre em todos os PRs, e o primeiro passo decide (KAN-551)
+A ruleset do main pede os checks «testes» e «percurso». O interface.yml tinha um
+filtro de caminhos no pull_request, e um PR só com scripts ou testes nunca recebia
+o segundo: o PR #195 teve de ser junto com --admin. Agora o workflow dispara em
+todos os PRs e o primeiro passo compara a junção com o destino (HEAD^1). Se nada
+mudou na app, no worker, nas migrações nem no próprio percurso, o job acaba verde
+sem browser; se a comparação falhar, corre tudo. No push o filtro fica: ali
+nenhum check está à espera.

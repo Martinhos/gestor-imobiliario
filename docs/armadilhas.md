@@ -1172,3 +1172,9 @@ exportar, retirar um consentimento) vai para PASSA_SEM_TERMOS; senão fica
 atrás do 403 «termos_por_aceitar». As leituras (GET/HEAD) passam sempre.
 Um teste que escreva um utilizador direto na base sem terms_version leva
 o 403 nas escritas: use testes/lib/api.js:conta, que já põe a versão.
+
+## Um check exigido e um workflow com filtro de caminhos
+Um workflow que não dispara não dá check nenhum, e a ruleset fica à espera dele
+para sempre (uma corrida à mão no mesmo commit não conta para o PR). Um check que
+o main exija não leva `paths` no pull_request: o job corre sempre e um passo
+decide se há trabalho, como no interface.yml.
