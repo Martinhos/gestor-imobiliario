@@ -723,7 +723,8 @@ export const GUIA = semQuebrasNosNumeros({
       { nome: 'dataaquisicao', grupo: 'A compra ou a herança', rotulo: 'Data da compra ou do óbito', tipo: 'data', exemplo: 'Ex: 10/03/2005',
         ajuda: 'Na compra, a da escritura. Na herança, a do óbito.' },
       { nome: 'aquisicao', grupo: 'A compra ou a herança', rotulo: 'Valor de aquisição', tipo: 'euros', exemplo: 'Ex: 100 000,00',
-        ajuda: 'Na compra, o valor que pagou o imposto municipal sobre as transmissões (IMT): o preço da escritura ou o valor patrimonial, se foi maior. Na herança, o valor ' +
+        ajuda: 'Na compra, o valor da casa que serviu para calcular o imposto municipal sobre as transmissões (IMT), e não o imposto que pagaste: o preço da ' +
+          'escritura ou o valor patrimonial, se foi maior. Na herança, o valor ' +
           'patrimonial à data do óbito.' },
       { nome: 'despcompra', grupo: 'A compra ou a herança', rotulo: 'Despesas da compra', tipo: 'euros', exemplo: 'Ex: 4 000,00',
         opcional: true, ajuda: 'O IMT, o imposto do selo, a escritura e os registos.' },

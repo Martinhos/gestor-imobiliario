@@ -296,7 +296,8 @@ export const GUIA = {
       ] },
       { grupo: 'Um contrato anterior ao RAU', blocos: [
         { p: 'Um contrato de arrendamento para habitação feito antes do RAU, o regime do arrendamento urbano aprovado em ' +
-          'outubro de 1990, que não passou para o regime de 2006 porque o inquilino tem rendimentos baixos, 65 anos ou mais, ou uma ' +
+          'outubro de 1990, que não passou para o regime de 2006 porque o rendimento anual do agregado do inquilino é inferior a cinco ' +
+          'salários mínimos anuais, ou porque o inquilino tem 65 anos ou mais, ou uma ' +
           'deficiência de 60 % ou mais ({artigos 35.º e 36.º do Novo Regime do Arrendamento Urbano, o NRAU|nrau35}), dá isenção de IRS às rendas e de IMI ao ' +
           'imóvel, enquanto o contrato durar ({artigo 46.º-A do Estatuto dos Benefícios Fiscais|ebf46a}). Se é o teu ' +
           'caso, confirma com a AT como se aplica ao teu prédio.' },
