@@ -11,7 +11,7 @@
    reporta-se aos seis anos seguintes só se os prédios desses gastos derem
    rendas 36 meses nos cinco anos seguintes, e o reporte é de cada titular. O
    texto e o PDF escrevem-no igual. */
-const FISCO_PREJUIZO_NOTA='Não se perde: abate às rendas dos seis anos seguintes, desde que os prédios desses gastos deem rendas durante pelo menos 36 meses nos cinco anos seguintes (CIRS art. 55.º n.º 8); a AT faz a conta, titular a titular.';
+const FISCO_PREJUIZO_NOTA='Não se perde: abate às rendas dos seis anos seguintes, desde que os prédios desses gastos deem rendas durante pelo menos 36 meses nos cinco anos seguintes (CIRS art. 55.º n.º 8); as Finanças fazem a conta, titular a titular.';
 
 /* A linha das regras com que o resumo se fez, para o PDF, o CSV e o texto:
    o ano da versão, se é a oficial ou a provisória, o dia em que foi revista
@@ -376,7 +376,7 @@ function fiscoExpQuadro10(r){
     const total=g?r2(Number(g.total)||sum(anos.map(a=>Number(a.diferenca)||0))):0;
     const id=fiscoExpIdent10(r,c),ano=c.anoInicioBeneficio?String(c.anoInicioBeneficio):'',conf=fiscoExpAnoInicioConfirmar(c),porque=conf?conf.porque:'';
     const faltas=[];
-    if(!c.numero)faltas.push('n.º do contrato na AT');
+    if(!c.numero)faltas.push('n.º do contrato nas Finanças');
     if(!regime)faltas.push('regime fiscal');
     if(!ano)faltas.push('ano de início do benefício');
     else if(conf)faltas.push('ano de início do benefício a confirmar'+(porque?' ('+porque+')':': o da primeira declaração em que as rendas deste contrato tiveram o benefício'));
@@ -578,14 +578,14 @@ function fiscoExpReporteTexto(r){
   return 'Prejuízos de anos anteriores: abatem '+euro2(x.usado)+quem+' ao rendimento líquido; o imposto desce '+euro2(x.imposto)+': depois dos prejuízos de anos anteriores, '+euro2(x.depois)+'.'
     +(x.resto>0?' Ficam '+euro2(x.resto)+' para os anos seguintes.':'')
     +' A conta é feita com o que a app sabe e pode faltar informação: imóveis fora da app, anos sem registos'+(x.anosSemDados.length?' ('+fiscoExpAnos(x.anosSemDados)+')':'')
-    +' e a condição de os prédios darem rendas 36 meses nos cinco anos seguintes (CIRS art. 55.º n.º 8). A AT faz a conta, titular a titular.';
+    +' e a condição de os prédios darem rendas 36 meses nos cinco anos seguintes (CIRS art. 55.º n.º 8). As Finanças fazem a conta, titular a titular.';
 }
 /* A ressalva das regiões autónomas (N120): a estimativa usa as taxas do
    continente, e nos Açores as taxas do IRS são 30 % mais baixas (DLR 2/99/A,
    art. 4.º), também as especiais do art. 72.º — a AT aplica-as pela
    residência. Na Madeira as taxas especiais não descem, e não se diz. O
    texto, o CSV e o PDF dizem-na junto do imposto estimado, como a página. */
-const FISCO_EXP_ACORES='taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %';
+const FISCO_EXP_ACORES='taxas do continente; nos Açores as Finanças aplicam menos 30 %';
 /* Os prejuízos de anos que não estão na app (N124): a estimativa só abate os
    que a app conhece (o r.reporte), e quem tem prejuízos de anos sem registos
    não o lê em lado nenhum. Uma frase, com os anos da janela do reporte sem
@@ -595,12 +595,12 @@ const FISCO_EXP_ACORES='taxas do continente; nos Açores as Finanças (AT) aplic
    página.
    Recebe: r — o resumo (resumoFiscal).
    Devolve: a frase, ex.: «Prejuízos de anos que não estão na app (de 2019 a
-   2024) não entram nesta estimativa; a AT abate-os na liquidação.», ou ''. */
+   2024) não entram nesta estimativa; as Finanças abatem-nos na liquidação.», ou ''. */
 function fiscoExpPrejuizosForaTexto(r){
   const R=(r&&r.reporte)||{},ys=Array.isArray(R.anosSemDados)?R.anosSemDados:[];
   if(!ys.length||fiscoExpSemRegras(r)||fiscoExpReporte(r)||!(Number(((r&&r.totais)||{}).imposto)>0))return '';
   const a=fiscoExpAnos(ys);
-  return 'Prejuízos de anos que não estão na app'+(a?' ('+a+')':'')+' não entram nesta estimativa; a AT abate-os na liquidação.';
+  return 'Prejuízos de anos que não estão na app'+(a?' ('+a+')':'')+' não entram nesta estimativa; as Finanças abatem-nos na liquidação.';
 }
 /* Os impostos do ano pela ordem em que se abatem, os mesmos números do KPI
    da página (fisco.js:fiscoKpis): o estimado das linhas; depois dos
@@ -1117,7 +1117,7 @@ function fiscoExpAnexoJNota(r){
   return (J.conjunta?'O Anexo J é individual: cada titular entrega o seu, com o NIF dele no quadro 3A, e só com as rendas da sua quota-parte. ':'')
     +'O Anexo F é só dos imóveis em Portugal. As rendas de um imóvel no estrangeiro declaram-se no quadro '+J.quadro+' do Anexo J'
     +(J.codigo?', com o código '+J.codigo:'')+', o país (tabela X das instruções do Anexo J), o rendimento líquido dos gastos do período arrendado e o imposto pago lá, com o comprovativo;'
-    +' os imóveis do mesmo país podem somar-se numa linha. O crédito por dupla tributação (CIRS art. 81.º) calcula-o a AT. A app não estima o imposto destas rendas.';
+    +' os imóveis do mesmo país podem somar-se numa linha. O crédito por dupla tributação (CIRS art. 81.º) são as Finanças que o calculam. A app não estima o imposto destas rendas.';
 }
 /* As rendas da categoria B (D134), fora do Anexo F: por contrato, com o
    valor na quota da declaração, as rendas contadas à parte da caução
@@ -1205,23 +1205,23 @@ function fiscoTexto(r){
   const gastos=g=>G.apos+': '+r.colunas.map(k=>fiscoExpColNome(r,k)+' '+euro2(g[k])).join(' · '),a=r.aimi,I=r.totais.isentos,pre=fiscoPrejuizoTexto(r);
   const imp=fiscoExpImpostos(r),rep=fiscoExpReporteTexto(r),q10=fiscoExpQuadro10(r),isQ=fiscoExpIsentos(r);
   const campo=l=>l.campo?' (campo '+l.campo+')':'';
-  const ant=l=>{const c=l.contratoAnterior;return c&&c.numero?'n.º '+c.numero+' ('+c.nome+')':c?c.nome+', sem n.º na AT':'—'};
+  const ant=l=>{const c=l.contratoAnterior;return c&&c.numero?'n.º '+c.numero+' ('+c.nome+')':c?c.nome+', sem n.º nas Finanças':'—'};
   const q9=fiscoExpQuadro9(r),q9p=fiscoExpQuadro9Predios(r);
-  const aimi=a?'\nAIMI (quadro 9): 9101 '+q9.textos.c9101+' · 9102 '+q9.textos.c9102+(q9.excluidosTexto?' · '+q9.excluidosTexto.slice(0,-1):'')+' · pago '+euro2(a.total)+(a.abate!=null&&!sem?' · abate ao imposto cerca de '+euro2(imp.abate)+' (leitura da app: até ao imposto estimado das rendas; a lei fala da coleta à taxa de 28 % — a AT faz a conta) · imposto depois do AIMI '+euro2(imp.final):a.semVpt&&a.semVpt.length?' · falta o VPT de '+listaE(a.semVpt):'')
+  const aimi=a?'\nAIMI (quadro 9): 9101 '+q9.textos.c9101+' · 9102 '+q9.textos.c9102+(q9.excluidosTexto?' · '+q9.excluidosTexto.slice(0,-1):'')+' · pago '+euro2(a.total)+(a.abate!=null&&!sem?' · abate ao imposto cerca de '+euro2(imp.abate)+' (leitura da app: até ao imposto estimado das rendas; a lei fala da coleta à taxa de 28 % — as Finanças fazem a conta) · imposto depois do AIMI '+euro2(imp.final):a.semVpt&&a.semVpt.length?' · falta o VPT de '+listaE(a.semVpt):'')
     +(q9p.length?'\n  Prédios do quadro 9: '+q9p.map(p=>p.imovel+' ('+(p.campos?'quadro / campo '+p.campos+', ':'')+'VPT '+(p.vpt!=null?euro2(p.vpt):'por indicar')+')').join(', '):''):'';
   /* as receitas das linhas além das rendas (D03, D20, D53), somadas */
   const recT=fiscoExpReceitas({caucao:sum(r.linhas.map(l=>Number(l.caucao)||0)),reembolsos:sum(r.linhas.map(l=>Number(l.reembolsos)||0)),devolucoes:sum(r.linhas.map(l=>Number(l.devolucoes)||0))});
   /* o quadro 5 (D52): a sublocação, à parte do 4.1 e do 4.2 */
   const q5=fiscoExpQuadro5(r),q5T=fiscoExpTotaisQuadro5(r),q5Txt=q5.length?'\nQUADRO '+(Q.sublocacao||'5')+' · SUBLOCAÇÃO (só a diferença entre a renda recebida e a paga ao senhorio; sem gastos'+(q5.some(e=>e.campo)?'; preenche por esta ordem, um campo por linha':'')+')\n'+q5.map(e=>{
       const at=e.atualizacao,qx=fiscoExpQuota(r,e);
-      return `  ${e.campo?'Campo '+e.campo+' · ':''}${e.numero?'n.º '+e.numero:'sem n.º na AT'} · ${e.nome}${e.imovel?' — '+e.imovel:''}${e.quota<1?' · quota-parte '+qx.quota:''} · titular ${e.titular||'A'}
+      return `  ${e.campo?'Campo '+e.campo+' · ':''}${e.numero?'n.º '+e.numero:'sem n.º nas Finanças'} · ${e.nome}${e.imovel?' — '+e.imovel:''}${e.quota<1?' · quota-parte '+qx.quota:''} · titular ${e.titular||'A'}
     Início ${dPT(e.inicio)||'—'} · subarrendatários: ${e.inquilinos.length?e.inquilinos.map((t,i)=>t.nome+' ('+e.ids[i].texto+')').join(', '):'—'}
     Renda recebida ${euro2(e.rendaRecebida)} · natureza ${e.natureza||'—'}${e.naturezaTexto?' ('+e.naturezaTexto+')':''} · renda paga ao senhorio ${euro2(e.rendaPaga)} · NIF do senhorio ${e.nifSenhorio||'—'} · retenções ${euro2(e.retencoes)}${at?'\n    '+at.nome+' '+at.texto:''}
     Diferença ${euro2(e.liquido)}${e.isencao?' · isenta (quadro '+(e.isencao.quadro||'6E')+') · fora do imposto':sem?'':' · taxa '+dec(e.taxa)+' % · imposto estimado '+euro2(Math.max(0,Number(e.imposto)||0))}${e.faltas.length?'\n    Falta: '+e.faltas.join(', ')+'.':''}`;
     }).join('\n')+'\n':'';
   /* o 6E (KAN-461): os subarrendamentos isentos, pelo campo do quadro 5 */
   const q6e=fiscoExp6E(r),q6eTxt=q6e.length?'\nQUADRO '+q6e[0].quadro6e+' · SUBARRENDAMENTOS ISENTOS (o campo do quadro '+(Q.sublocacao||'5')+', a identificação matricial, o n.º do contrato e o código do programa)\n'
-    +q6e.map(e=>`  Campo ${e.campo||'—'} do quadro ${Q.sublocacao||'5'} — ${e.nome}${e.imovel?' — '+e.imovel:''}${r.variosTitulares?' · titular '+(e.titular||'A'):''} · ${e.matriz} · ${e.numero?'n.º '+e.numero:'sem n.º na AT'} · código ${e.codigoTexto}`).join('\n')
+    +q6e.map(e=>`  Campo ${e.campo||'—'} do quadro ${Q.sublocacao||'5'} — ${e.nome}${e.imovel?' — '+e.imovel:''}${r.variosTitulares?' · titular '+(e.titular||'A'):''} · ${e.matriz} · ${e.numero?'n.º '+e.numero:'sem n.º nas Finanças'} · código ${e.codigoTexto}`).join('\n')
     +'\n  Não pagam imposto e ficam fora do imposto estimado; se englobares, entram só para achar a taxa dos outros rendimentos.\n':'';
   /* as obras dos 24 meses que ficam fora até à resposta do contrato (D28) */
   const obP=fiscoExpObrasPorConfirmar(r),obPTxt=obP.length?'\nOBRAS DOS 24 MESES POR CONFIRMAR (não estão em nenhuma linha: '+FISCO_EXP_OBRAS_CONDICAO+')\n'
@@ -1240,7 +1240,7 @@ function fiscoTexto(r){
      benefício (a confirmar quando a app não o sabe), a cessação e, na linha
      de baixo, a identificação matricial, o titular e os inquilinos — uma
      entrada por titular em conjunta */
-  const q10t=q10.length?'\nQUADRO '+(Q.cessados||'10')+' · CONTRATOS QUE ACABARAM (com redução pela duração ou isenção)\n'+q10.map(x=>`  ${x.nome}${x.imovel?' — '+x.imovel:''}${r.variosTitulares&&x.titular?' · titular '+x.titular:''}: regime ${x.regime?x.regime+(x.regimeTexto?' ('+x.regimeTexto+')':''):'—'} · ${x.numero?'n.º '+x.numero:'sem n.º na AT'} · benefício desde ${x.anoInicioBeneficio||'—'}${x.anoInicioConfirmar?' (a confirmar)':''} · cessação ${dPT(x.data)||'—'} · motivo ${x.motivo?x.motivo+(x.motivoCurto?' ('+x.motivoCurto+')':''):'por indicar'}
+  const q10t=q10.length?'\nQUADRO '+(Q.cessados||'10')+' · CONTRATOS QUE ACABARAM (com redução pela duração ou isenção)\n'+q10.map(x=>`  ${x.nome}${x.imovel?' — '+x.imovel:''}${r.variosTitulares&&x.titular?' · titular '+x.titular:''}: regime ${x.regime?x.regime+(x.regimeTexto?' ('+x.regimeTexto+')':''):'—'} · ${x.numero?'n.º '+x.numero:'sem n.º nas Finanças'} · benefício desde ${x.anoInicioBeneficio||'—'}${x.anoInicioConfirmar?' (a confirmar)':''} · cessação ${dPT(x.data)||'—'} · motivo ${x.motivo?x.motivo+(x.motivoCurto?' ('+x.motivoCurto+')':''):'por indicar'}
     Freguesia ${fregTxt(x)} · ${x.tipoPredio||'—'} · artigo ${x.artigo||'—'}${x.fracao?' · fração '+x.fracao:''} · titular ${x.titular||'—'} · inquilinos: ${x.inquilinos.length?x.inquilinos.map((t,i)=>t.nome+' ('+x.ids[i].texto+')').join(', '):'—'}${x.regularizacao&&!sem?'\n    Regularização: '+fiscoExpRegularizacaoTexto(r,x.regularizacao)+'.':x.regularizacaoFalta&&!sem?'\n    Regularização (art. 72.º n.º 20, sem diferença estimada): '+x.regularizacaoFalta.texto+'.':''}${x.faltas.length?'\n    Falta: '+x.faltas.join(', ')+'.':''}`).join('\n')+'\n':'';
   /* a taxa, a natureza e o que vem com elas, numa linha do contrato */
   const taxaDe=l=>{
@@ -1252,7 +1252,7 @@ function fiscoTexto(r){
   const d42a=l=>{const x=fiscoExpComunicacao(r,l);return x?x.texto+' · ':''};
   const d42b=l=>{
     if(!fiscoExpElegivel24(r,l))return '';
-    return '\n    4.2B'+campo(l)+': '+(l.bonus?'−'+dec(bon.pontos||5)+' p.p.':'a estimativa não desce a taxa abaixo de '+dec(bon.minimo||5)+' % (leitura prudente); a AT pode aplicar os '+dec(bon.pontos||5)+' pontos')
+    return '\n    4.2B'+campo(l)+': '+(l.bonus?'−'+dec(bon.pontos||5)+' p.p.':'a estimativa não desce a taxa abaixo de '+dec(bon.minimo||5)+' % (leitura prudente); as Finanças podem aplicar os '+dec(bon.pontos||5)+' pontos')
       +' · renda deste contrato '+euro2(l.renda)+' (a de hoje, a que a app comparou) · contrato anterior '+ant(l)+' · renda anterior '+(l.rendaAnterior?euro2(l.rendaAnterior):'—');
   };
   const isTxt=I.n?'\nIsentos (quadro'+(isQ.length>1?'s ':' ')+listaE(isQ.map(x=>x.quadro))+'): rendas '+euro2(I.rendas)+' · líquido '+euro2(I.liquido)+' — fora do imposto':'';
@@ -1278,7 +1278,7 @@ function fiscoTexto(r){
   const linhaTxt=l=>{
     const nt=fiscoExpNaturezaTexto(r,l),qx=fiscoExpQuota(r,l),rec=fiscoExpReceitas(l),at=fiscoExpAtualizacao(r,l),dx=fiscoExpDhd(r,l),fs=fiscoExpFaltas(l);
     const outra=!!(l.papel&&l.papel!=='renda');
-    return `  ${l.campo?'Campo '+l.campo+' · ':''}[${l.quadro}] ${l.atNumero?'n.º '+l.atNumero:'sem n.º na AT'} · ${l.nome} — ${l.imovel||'sem imóvel'}${outra&&nt?' · natureza '+l.natureza:''}${l.quota<1?' · quota-parte '+qx.quota+(qx.periodos?' ('+qx.periodos+')':''):''} · titular ${l.titular||'A'}
+    return `  ${l.campo?'Campo '+l.campo+' · ':''}[${l.quadro}] ${l.atNumero?'n.º '+l.atNumero:'sem n.º nas Finanças'} · ${l.nome} — ${l.imovel||'sem imóvel'}${outra&&nt?' · natureza '+l.natureza:''}${l.quota<1?' · quota-parte '+qx.quota+(qx.periodos?' ('+qx.periodos+')':''):''} · titular ${l.titular||'A'}
     Início ${dPT(l.inicio)||'—'} · freguesia ${fregTxt(l)} · ${l.tipoPredio||'—'} · artigo ${l.artigo||'—'}${l.fracao?' · fração '+l.fracao:''} · natureza ${l.natureza}${nt?' ('+nt+')':''}${l.naturezaAssumida&&l.natureza?' (assumida: finalidade por indicar)':''}${taxaDe(l)}${qx.foraTexto?'\n    Comproprietários fora da app: '+qx.foraTexto+' — declaram a parte deles':''}${dx?dhdTxt(l,dx):''}${benTxt(l)}
     ${dx?'Moradores':'Inquilinos'}: ${l.inquilinos.length?l.inquilinos.map(t=>t.nome+' ('+fiscoIdInquilino(t).texto+')').join(', '):'—'}
     Rendas ilíquidas ${euro2(l.rendas)}${rec.texto?' ('+rec.texto+')':''} · retenções ${euro2(l.retencoes)}${l.anosAnteriores.length?' · de anos anteriores: '+l.anosAnteriores.map(a=>a.ano+' '+euro2(a.valor)+(Number(a.retencoes)>0?' (retenções '+euro2(a.retencoes)+')':'')).join(', '):''}

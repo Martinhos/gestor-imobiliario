@@ -172,7 +172,7 @@ describe('o fim dos contratos (N031, N032, N033, N098, N101)', () => {
     rendas(3000, M12, 2025);
     rendas(3000, [1, 2, 3, 4, 5, 6]);
     const tudo = json(app.resumoFiscal(2026, 'ana').avisos);
-    assert.equal(tudo.filter((x) => /pode não aplicar a redução pela duração/.test(x.texto)).length, 0);
+    assert.equal(tudo.filter((x) => /podem não aplicar a redução pela duração/.test(x.texto)).length, 0);
     assert.equal(tudo.filter((x) => /Até lá, a app conta a redução/.test(x.texto)).length, 0);
     const com = tudo.filter((x) => /marcada como comunicada/.test(x.texto));
     assert.equal(com.length, 1);
@@ -181,8 +181,8 @@ describe('o fim dos contratos (N031, N032, N033, N098, N101)', () => {
     // a marca da linha manda (l.reducaoCaida)
     const x = { periodoInicio: '2024-01-01', chave: '2024', prazo: '2025-02-15', data: '', foraDePrazo: false };
     const l = linhaMao({ quadro: '4.2', taxa: 25, celebracao: '2024-01-01', inicio: '2024-01-01', comunicacao: x, reducaoCaida: false });
-    assert.equal(avisosMao(resumoMao({ linhas: [l] }), /pode não aplicar a redução/).length, 1, 'sem a marca, a frase fica');
-    assert.equal(avisosMao(resumoMao({ linhas: [Object.assign({}, l, { reducaoCaida: true })] }), /pode não aplicar a redução/).length, 0);
+    assert.equal(avisosMao(resumoMao({ linhas: [l] }), /podem não aplicar a redução/).length, 1, 'sem a marca, a frase fica');
+    assert.equal(avisosMao(resumoMao({ linhas: [Object.assign({}, l, { reducaoCaida: true })] }), /podem não aplicar a redução/).length, 0);
   });
 });
 
@@ -218,7 +218,7 @@ describe('as despesas que a AT não aceita (N117)', () => {
     const a = avisos(/não contam nos gastos/, 2025);
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'info');
-    assert.match(a[0].texto, /^5 despesas de 2025 \(500 €\) não contam nos gastos: Seguro multirriscos, 180 €; Fundo de reserva, 120 €; Reparação da máquina, 90 €; Registo predial, 70 €; Avaliação, 40 €\. A AT não as aceita: /);
+    assert.match(a[0].texto, /^5 despesas de 2025 \(500 €\) não contam nos gastos: Seguro multirriscos, 180 €; Fundo de reserva, 120 €; Reparação da máquina, 90 €; Registo predial, 70 €; Avaliação, 40 €\. As Finanças não as aceitam: /);
     assert.match(a[0].texto, /o notário e os registos são da compra ou da venda do imóvel, e não das rendas; a avaliação do imóvel não é um gasto de obter as rendas\./);
     assert.match(a[0].texto, /Se copiaste daqui gastos de 2025 antes desta versão, confere-os — até aí a app contava-as\. Se estão certas, confirma-as: cada uma fica com a coluna «Não dedutível» escolhida e sai daqui \(muda-se na ficha de cada uma\)$/);
     // KAN-184: o botão que as confirma
@@ -315,13 +315,13 @@ describe('a conjunta com o cônjuge sem conta (N020) e a quota de outro dia (N06
       bensComuns: { imoveis: [], porDecidir: [{ propertyId: 'v1', imovel: 'T2 Arroios', nomes: ['Rui', 'Rita'] }], soMeus: [] } }), /conjunta|cônjuge/);
     assert.equal(b[0].texto, 'Tributação conjunta com os bens comuns do casal: a parte de Bruno nos imóveis em comum vai às linhas do titular B. Os imóveis só de Bruno, que não estão na app, inserem-se à mão no Portal das Finanças');
     assert.equal(b[0].nivel, 'info');
-    assert.match(b[1].texto, /^Imóvel T2 Arroios: tem mais do que um dono fora da app \(Rui e Rita\), e a app não sabe qual é o teu cônjuge — a parte do teu cônjuge não entra\. Junta-a à mão no Portal, numa linha do titular B/);
+    assert.match(b[1].texto, /^Imóvel T2 Arroios: tem mais do que um dono fora da app \(Rui e Rita\), e a app não sabe qual é o teu cônjuge — a parte do teu cônjuge não entra\. Junta-a à mão no Portal das Finanças, numa linha do titular B/);
     assert.equal(b[1].nivel, 'aviso');
     // quem conta como o cônjuge em cada imóvel; com nomes diferentes, âmbar
     const c = avisosMao(resumoMao({ semConjuge: true, titulares: ['ana', 'conjuge~ana'], conjugeFora: { id: 'conjuge~ana', nome: '', letra: 'B' },
       bensComuns: { imoveis: [{ propertyId: 'v1', imovel: 'T2 Arroios', nome: 'Bruno', quota: 50 }, { propertyId: 'v2', imovel: 'T3 Lumiar', nome: 'Rui', quota: 50 }], porDecidir: [], soMeus: [] } }), /^Tributação conjunta/);
     assert.equal(c[0].texto, 'Tributação conjunta com os bens comuns do casal: conta como o teu cônjuge, nas linhas do titular B, Bruno (T2 Arroios) e Rui (T3 Lumiar). '
-      + 'Se algum não é o teu cônjuge (uma casa herdada com um irmão), desliga «Os bens são comuns do casal» em «A tua situação fiscal em 2026» e junta à mão no Portal a parte do teu cônjuge. '
+      + 'Se algum não é o teu cônjuge (uma casa herdada com um irmão), desliga «Os bens são comuns do casal» em «A tua situação fiscal em 2026» e junta à mão no Portal das Finanças a parte do teu cônjuge. '
       + 'Os imóveis só do teu cônjuge, que não estão na app, inserem-se à mão no Portal das Finanças');
     assert.equal(c[0].nivel, 'aviso');
   });

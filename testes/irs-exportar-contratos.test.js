@@ -233,10 +233,10 @@ describe('o 4.2B (D36, D37)', () => {
     assert.equal(c.taxa_desceu_4_2b, 'nao');
     assert.equal(c.renda_4_2b, '900,00');
     assert.equal(c.renda_anterior_4_2b, '1000,00');
-    assert.match(app.fiscoTexto(), /\n {4}4\.2B[^\n]*: a estimativa não desce a taxa abaixo de 5 % \(leitura prudente\); a AT pode aplicar os 5 pontos · renda deste contrato /);
+    assert.match(app.fiscoTexto(), /\n {4}4\.2B[^\n]*: a estimativa não desce a taxa abaixo de 5 % \(leitura prudente\); as Finanças podem aplicar os 5 pontos · renda deste contrato /);
     const b = cartao(await pdf(), 'Benfica longo');
     assert.equal(campoDe(b, '4.2B · renda anterior'), euro(1000) + ' por mês');
-    assert.match(campoDe(b, '4.2B · taxa'), /a AT pode aplicar os 5 pontos/);
+    assert.match(campoDe(b, '4.2B · taxa'), /as Finanças podem aplicar os 5 pontos/);
   });
 
   test('D36: o elegivel24 do resumo manda; sem ele nem a descida, não há 4.2B', () => {
@@ -469,14 +469,14 @@ describe('o quadro 10 (D09) e a regularização (D10)', () => {
     comCessados();
     const t = app.fiscoTexto();
     assert.match(t, /\nQUADRO 10 · CONTRATOS QUE ACABARAM[^\n]*\n {2}Benfica longo — T2 Bragança: regime 02 \(Artigo 72\.º, n\.º 3, do Código do IRS\) · n\.º 333 · benefício desde 2024 · cessação 15\/08\/2025 · motivo 01 \(Acabou antes do prazo, por motivo do senhorio\)/);
-    assert.match(t, /Antigo — T2 Bragança: [^\n]*motivo por indicar\n {4}Freguesia 040810 · U · artigo 3850 · titular A · inquilinos: Tiago \(NIF 123456789\)\n {4}Falta: n\.º do contrato na AT, motivo da cessação\./);
+    assert.match(t, /Antigo — T2 Bragança: [^\n]*motivo por indicar\n {4}Freguesia 040810 · U · artigo 3850 · titular A · inquilinos: Tiago \(NIF 123456789\)\n {4}Falta: n\.º do contrato nas Finanças, motivo da cessação\./);
     const c = csv(), q10 = c.rows.filter((x) => x.declarado === 'quadro 10');
     assert.equal(q10.length, 2);
     assert.deepEqual([q10[0].contrato, q10[0].n_at, q10[0].cessacao_regime, q10[0].cessacao_ano_beneficio, q10[0].cessacao_data, q10[0].cessacao_motivo],
       ['Benfica longo', '333', '02', '2024', '2025-08-15', '01']);
     const i = c.rows.indexOf(q10[0]);
     assert.equal(c.cruas[i + 1][c.cab.indexOf('cessacao_motivo')], '="01"', 'o motivo como código');
-    assert.equal(q10[1].faltas, 'n.º do contrato na AT; motivo da cessação');
+    assert.equal(q10[1].faltas, 'n.º do contrato nas Finanças; motivo da cessação');
     c.cruas.forEach((ls, k) => assert.equal(ls.length, c.cab.length, 'a linha ' + k + ' tem as colunas do cabeçalho'));
     const p = await pdf();
     assert.ok(p.ditos.includes('Quadro 10 · contratos que acabaram'));

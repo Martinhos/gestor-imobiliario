@@ -300,7 +300,7 @@ function resumoFeito(totais, extra) {
 }
 
 /* a linha das taxas do continente, à vista no imposto (N120) */
-const AC = 'taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %';
+const AC = 'taxas do continente; nos Açores as Finanças aplicam menos 30 %';
 
 describe('D73: o KPI do imposto com os prejuízos de anos anteriores', () => {
   beforeEach(() => { limpar(app); app.db.owners.push(app.normPerson({ id: 'ana', name: 'Ana' })); });
@@ -316,7 +316,7 @@ describe('D73: o KPI do imposto com os prejuízos de anos anteriores', () => {
     assert.deepEqual(k.pes, ['depois dos prejuízos de anos anteriores: −' + app.euro(5400) + ' ao rendimento (−' + app.euro(1350) + ' de imposto)',
       'já retido ' + app.euro(600) + ' · falta pagar ' + app.euro(5250), AC]);
     assert.match(k.expl, /O imposto estimado das linhas é 7\s200\s€; os prejuízos de anos anteriores que a app conhece \(5\s400\s€\) abatem ao rendimento deste ano, o mais antigo primeiro e titular a titular \(CIRS art\. 55\.º\): o imposto desce 1\s350\s€, e depois dos prejuízos de anos anteriores fica em 5\s850\s€/);
-    assert.match(k.expl, /Pode faltar informação — imóveis fora da app, anos sem registos, a condição dos 36 meses de rendas nos cinco anos seguintes —, e a AT faz a conta na liquidação\./);
+    assert.match(k.expl, /Pode faltar informação — imóveis fora da app, anos sem registos, a condição dos 36 meses de rendas nos cinco anos seguintes —, e as Finanças fazem a conta na liquidação\./);
   });
 
   test('em conjunta, o prejuízo que abateu é de cada titular, pela letra', () => {

@@ -100,3 +100,26 @@ describe('KAN-326: um contrato a correr está «em vigor»', () => {
     assert.match(lido(app.vProjections()), /Nenhum contrato em vigor As projeções partem das rendas contratadas\./);
   });
 });
+
+describe('KAN-327: a entidade são «as Finanças» e o sítio é o «Portal das Finanças»', () => {
+  test('num contrato declarado sem número, os avisos, a falta da linha e a lista de «A tratar» dizem o mesmo nome', () => {
+    monta();
+    app.fiscoAno = '2026';
+    app.db.contracts = [app.normContract({ id: 'C1', name: 'Rua A', propertyId: 'P1', rent: 600, start: '2026-01-01', fisco: { estado: 'declarado', finalidade: 'hp' } })];
+    app.db.transactions = [app.normTx({ kind: 'income', category: 'Rendas', sub: 'Renda mensal', amount: 600, contractId: 'C1', propertyId: 'P1', date: '2026-03-08' })];
+    const r = app.resumoFiscal(2026), l = r.linhas[0];
+    assert.ok([...l.faltas].includes('n.º do contrato nas Finanças'), [...l.faltas].join('; '));
+    assert.ok(r.avisos.some((a) => a.texto === 'Contrato Rua A: declarado às Finanças, sem o n.º do contrato'), r.avisos.map((a) => a.texto).join('\n'));
+    const t = lido(app.vFisco());
+    assert.doesNotMatch(t, /(?<!\()\bAT\b/, 'nenhuma «AT» na página do IRS');
+    assert.match(t, /Falta: n\.º do contrato nas Finanças/);
+    assert.match(app.fiscoQuadroResumoHtml(r, [l], '4.1', false), /<span class="badge red">N\.º do contrato<\/span>/, 'o selo da linha, ao lado do valor, vai curto');
+  });
+
+  test('com quem paga uma cedência identificado, a falta do número do contrato de arrendamento sai da linha', () => {
+    monta();
+    const l = { faltas: ['n.º do contrato nas Finanças', 'artigo matricial'] };
+    app.fiscoPoePagador(l, { nif: '123456789', numero: '77', nome: 'Antenas' });
+    assert.deepEqual([...l.faltas], ['artigo matricial']);
+  });
+});

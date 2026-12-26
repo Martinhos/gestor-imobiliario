@@ -337,11 +337,11 @@ function fiscoKpis(r){
   const q43=fiscoQuadroDhd(r),tem6A=r.linhas.some(l=>l&&fiscoBeneficiosDe(l).some(b=>b.taxa!=null)),tem43=!!q43&&r.linhas.some(l=>l&&l.quadro===q43);
   /* o rodapé e a explicação do rendimento líquido: com prejuízo, de quem é e
      a condição do reporte (n.º 8: 36 meses de rendas nos cinco anos seguintes) */
-  const reporte='O resultado negativo não se perde: abate às rendas dos seis anos seguintes, desde que os imóveis desses gastos deem rendas durante pelo menos 36 meses, seguidos ou não, nos cinco anos seguintes (CIRS art. 55.º). É de cada titular e só abate às rendas dele; as Finanças (AT) fazem a conta.';
+  const reporte='O resultado negativo não se perde: abate às rendas dos seis anos seguintes, desde que os imóveis desses gastos deem rendas durante pelo menos 36 meses, seguidos ou não, nos cinco anos seguintes (CIRS art. 55.º). É de cada titular e só abate às rendas dele; as Finanças fazem a conta.';
   const pePre=!pre.length?'':!varios?'prejuízo a reportar'
     :pre.length===1?'prejuízo a reportar'+(pre[0].letra?' do titular '+esc(pre[0].letra):'')+': '+euro(pre[0].valor)
     :'prejuízos a reportar: '+pre.map(x=>(x.letra?esc(x.letra)+' ':'')+euro(x.valor)).join(' · ');
-  const seis=trib!=null?' Com os benefícios do quadro 6 o imposto conta outro valor: no 6C as rendas contam 50 % e no 6B as obras dos 24 meses 110 % — o imposto estimado parte de '+euro(trib)+'. Os quadros levam os valores por inteiro, e são as Finanças (AT) que aplicam o fator pelo campo do quadro 6.':'';
+  const seis=trib!=null?' Com os benefícios do quadro 6 o imposto conta outro valor: no 6C as rendas contam 50 % e no 6B as obras dos 24 meses 110 % — o imposto estimado parte de '+euro(trib)+'. Os quadros levam os valores por inteiro, e são as Finanças que aplicam o fator pelo campo do quadro 6.':'';
   const porqueLiq=(!pre.length?'As rendas ilíquidas menos os gastos dedutíveis, linha a linha.'+(trib!=null?'':' É sobre isto que se paga o imposto.')
     :(varios?'Cada titular tem o seu resultado: o prejuízo de um não abate às rendas do outro, e o imposto sai só das rendas de quem não teve prejuízo. ':'As rendas não chegaram para os gastos. ')+reporte)+seis;
   /* a linha do reporte: o número de cima é o de depois dos prejuízos de anos
@@ -377,16 +377,16 @@ function fiscoKpis(r){
      explicação, nunca em «A tratar» — vale para quase todas as contas */
   const asd=(r.reporte&&Array.isArray(r.reporte.anosSemDados)?r.reporte.anosSemDados:[]).map(Number).filter(y=>y>0);
   const ebf=fiscoKpiBeneficiosEbf(r);
-  const porqueImp=semRegras?'A app não tem as regras de '+r.ano+': as taxas e os quadros desse ano eram outros, e a app não estima o imposto, o que os prejuízos de anos anteriores e o adicional ao IMI (AIMI) abatem, a regularização nem o que falta pagar. O valor certo é o da liquidação das Finanças (AT).'
-    :semEst?'Não há rendas no Anexo F em '+r.ano+'. '+listaE((fx.anexoJ>0?['as rendas de imóveis fora de Portugal (Anexo J) dependem do país, da convenção e do englobamento']:[]).concat(fx.categoriaB>0?['as da categoria B (Anexo B ou C) seguem as regras da tua atividade']:[])).replace(/^./,c=>c.toUpperCase())+': a app não as estima. O valor certo é o da liquidação das Finanças (AT).'
+  const porqueImp=semRegras?'A app não tem as regras de '+r.ano+': as taxas e os quadros desse ano eram outros, e a app não estima o imposto, o que os prejuízos de anos anteriores e o adicional ao IMI (AIMI) abatem, a regularização nem o que falta pagar. O valor certo é o da liquidação das Finanças.'
+    :semEst?'Não há rendas no Anexo F em '+r.ano+'. '+listaE((fx.anexoJ>0?['as rendas de imóveis fora de Portugal (Anexo J) dependem do país, da convenção e do englobamento']:[]).concat(fx.categoriaB>0?['as da categoria B (Anexo B ou C) seguem as regras da tua atividade']:[])).replace(/^./,c=>c.toUpperCase())+': a app não as estima. O valor certo é o da liquidação das Finanças.'
     :'O rendimento líquido de cada linha à taxa que a lei de '+r.ano+' dá ao contrato, somado titular a titular: as perdas de uma linha abatem às rendas das outras do mesmo titular, nunca às de outro titular, e o imposto nunca é negativo. '+(T5&&Number(T5.n)>0?'Conta também a diferença positiva de cada linha do quadro '+esc(Q5)+' (a sublocação). ':'')
     +(tem6A||tem43?(tem6A&&tem43?'As rendas de imóveis reabilitados (quadro 6A) e a prestação mensal de um direito real de habitação duradoura (quadro '+esc(q43)+') pagam 5 %. ':tem6A?'As rendas de imóveis reabilitados (quadro 6A) pagam 5 %. ':'A prestação mensal de um direito real de habitação duradoura (quadro '+esc(q43)+') paga 5 %. '):'')
     +(trib!=null?'No 6C as rendas contam 50 %, e no 6B as obras dos 24 meses 110 %. ':'')
-    +'É uma estimativa sem englobamento, com as taxas do continente: a quem reside nos Açores as Finanças (AT) aplicam-nas 30 % mais baixas, pela residência. O valor certo é o da liquidação das Finanças. As retenções do inquilino abatem a isto.'
+    +'É uma estimativa sem englobamento, com as taxas do continente: a quem reside nos Açores as Finanças aplicam-nas 30 % mais baixas, pela residência. O valor certo é o da liquidação das Finanças. As retenções do inquilino abatem a isto.'
     +(ebf?' '+ebf:'')
     +(fx.anexoJ>0||fx.categoriaB>0?' Não conta '+listaE((fx.anexoJ>0?['as rendas de imóveis fora de Portugal (Anexo J)']:[]).concat(fx.categoriaB>0?['as da categoria B (Anexo B ou C)']:[]))+': a app não as estima.':'')
-    +(repUsado?' O imposto estimado das linhas é '+euro(impLinhas)+'; os prejuízos de anos anteriores que a app conhece ('+euro(repUsado)+') abatem ao rendimento deste ano, o mais antigo primeiro e titular a titular (CIRS art. 55.º): o imposto desce '+euro(repImposto)+', e depois dos prejuízos de anos anteriores fica em '+euro(imposto)+' — o número de cima. Pode faltar informação — imóveis fora da app, anos sem registos, a condição dos 36 meses de rendas nos cinco anos seguintes —, e a AT faz a conta na liquidação.'
-      :asd.length&&impLinhas>0?' Prejuízos de anos que não estão na app ('+fiscoKpiAnos(asd)+') não entram nesta estimativa; a AT abate-os na liquidação.':'')
+    +(repUsado?' O imposto estimado das linhas é '+euro(impLinhas)+'; os prejuízos de anos anteriores que a app conhece ('+euro(repUsado)+') abatem ao rendimento deste ano, o mais antigo primeiro e titular a titular (CIRS art. 55.º): o imposto desce '+euro(repImposto)+', e depois dos prejuízos de anos anteriores fica em '+euro(imposto)+' — o número de cima. Pode faltar informação — imóveis fora da app, anos sem registos, a condição dos 36 meses de rendas nos cinco anos seguintes —, e as Finanças fazem a conta na liquidação.'
+      :asd.length&&impLinhas>0?' Prejuízos de anos que não estão na app ('+fiscoKpiAnos(asd)+') não entram nesta estimativa; as Finanças abatem-nos na liquidação.':'')
     +(a?' O adicional ao IMI (AIMI) pago abate ao imposto (quadro '+Q9+'): a app estima a parte dos prédios arrendados e limita-a ao imposto estimado das rendas. É a leitura da app; a lei fala da coleta à taxa de 28 %, e a conta certa é a das Finanças.'+(abate>0&&T.retencoes?(aPagar>=0?' O que falta pagar':' O valor a receber')+' já conta com este abate.':''):'')
     +(reg>0&&reg10?' Um contrato com redução pela duração que acabou antes do prazo por motivo do senhorio (quadro '+Q10+') perde a redução do período em que acabou: a diferença para a taxa da duração que decorreu regulariza-se nesta declaração, com juros compensatórios (CIRS art. 72.º).':'')
     +(reg>0&&regDhd?' Um direito real de habitação duradoura que cessou por acordo das partes (quadro '+esc(q43)+') perde os 5 % desde o início: a diferença para a taxa base regulariza-se nesta declaração, com juros compensatórios (CIRS art. 72.º n.º 20).':'')
@@ -403,7 +403,7 @@ function fiscoKpis(r){
      porquê */
   const linhaFora=foraNomes.length?`<div class="foot">sem as rendas ${listaE(foraNomes)}: a app não as estima</div>`:'';
   const retido=T.retencoes?'já retido '+euro(T.retencoes)+' · '+(aPagar>=0?'falta pagar '+euro(aPagar):'a receber '+euro(-aPagar)):'sem englobamento';
-  const acores=impLinhas>0||reg>0?'taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %':'';
+  const acores=impLinhas>0||reg>0?'taxas do continente; nos Açores as Finanças aplicam menos 30 %':'';
   /* KAN-170: cada cartão abre o porquê numa janela, como os da Visão geral, e não cresce */
   const J={janela:true};
   const kpiImp=semRegras?kpi('Imposto estimado','—','','sem regras de '+r.ano,porqueImp,null,null,J)
@@ -411,7 +411,7 @@ function fiscoKpis(r){
     :kpi('Imposto estimado',euro(imposto),'',acores,porqueImp,null,null,{janela:true,extra:linhaRep+linhaAimi+linhaReg+linhaFora+`<div class="foot">${retido}</div>`});
   return `<div class="grid fis-kpis">
     ${kpi('Rendas ilíquidas',euro(T.rendas),'',fiscoN(fiscoNContratos(r.linhas),'contrato','contratos')+' em '+r.ano,porqueRendas,null,null,{janela:true,extra:linha5+linhaJ+linhaB})}
-    ${kpi('Retenções na fonte',euro(T.retencoes),'',T.retencoes?'retidas pelos inquilinos':'nenhuma registada','O que os inquilinos retiveram na fonte e entregaram às Finanças (AT) por ti, como está nos movimentos'+(T5&&Number(T5.retencoes)>0?' — com as do quadro '+esc(Q5)+', a sublocação':'')+'. Já conta nas rendas ilíquidas e abate ao imposto.',null,null,J)}
+    ${kpi('Retenções na fonte',euro(T.retencoes),'',T.retencoes?'retidas pelos inquilinos':'nenhuma registada','O que os inquilinos retiveram na fonte e entregaram às Finanças por ti, como está nos movimentos'+(T5&&Number(T5.retencoes)>0?' — com as do quadro '+esc(Q5)+', a sublocação':'')+'. Já conta nas rendas ilíquidas e abate ao imposto.',null,null,J)}
     ${kpi('Gastos dedutíveis',euro(g),'',T.obras24?'com '+euro(T.obras24)+' de obras dos 24 meses':'conservação, condomínio, IMI, selo, taxas e outros','As colunas de gastos dos quadros, pela regra de cada categoria (Definições → Categorias, etiquetas e IRS), só do período em que o imóvel esteve arrendado — salvo o IMI e o imposto do selo, que contam os pagos no ano em que o imóvel deu rendas, mesmo com ele vazio (CIRS art. 41.º n.º 5) —, e as obras de conservação dos 24 meses antes de um contrato. Ficam fora os juros, o mobiliário, o adicional ao IMI (AIMI) e as obras que acrescentam valor. Para o IRS conta a quota de cada um no imóvel, e não quem pagou nem a divisão escolhida no movimento (CIRS art. 19.º).',null,null,J)}
     ${kpi('Rendimento líquido',euro(T.liquido),T.liquido<0?'neg':'',pePre||(T.isentos.n?'sem os '+euro(T.isentos.liquido)+' isentos (6D)':'rendas menos gastos'),porqueLiq,null,null,{janela:true,extra:linhaTrib})}
     ${kpiImp}</div>`;
@@ -612,7 +612,7 @@ function fiscoObrigacoesCard(r,temPrazos){
   /* o selo da contagem cola-se ao título (a prancheta), em vez de fugir para o canto */
   return fisCartao('A tratar antes de entregar'+(nTratar?` <span class="badge amber">${nTratar}</span>`:''),
     lista.length?fiscoContaAvisos(lista,r.ano):'Nada encontrado em falta em '+r.ano,
-    corpo+mostrar+`<p class="hint">A app resume, não declara: o que falta fica escrito aqui e ao pé de cada linha dos quadros.${temPrazos?' Os prazos com data estão nos Prazos das Finanças (AT), depois dos quadros.':''}</p>`,
+    corpo+mostrar+`<p class="hint">A app resume, não declara: o que falta fica escrito aqui e ao pé de cada linha dos quadros.${temPrazos?' Os prazos com data estão nos Prazos das Finanças, depois dos quadros.':''}</p>`,
     'fis-tratar');
 }
 /* Um aviso de «A tratar» pode levar o «Já vi» (KAN-184)? Os cinzentos, que
@@ -701,7 +701,7 @@ function fiscoAvMostrarVistos(ano){
   Object.keys(v).forEach(x=>{if(String(x).indexOf(A)===0)delete v[x]});
   save();render();
 }
-/* O cartão «Prazos das Finanças (AT)»: os prazos da AT que já entraram na janela de aviso
+/* O cartão «Prazos das Finanças»: os prazos da AT que já entraram na janela de aviso
    (prazos.js:prazosAtivos — o Modelo 2, a cessação, os recibos, a entrega do
    Anexo F, a comunicação de fevereiro, o envio ao IHRU, o Modelo 44 e o
    registo dos elementos mínimos de um contrato de antes de abril de 2015, que
@@ -737,9 +737,9 @@ function fisPrazosCard(lista){
     return `<div class="fis-pz${abre?' tap':''}"${abre?` data-toca="${tocaDe(p.abrir)}" data-click="${p.abrir}"`:''}><div>${txt}</div>${selo(p)}</div>`};
   const mais=lista.length-5;
   const corpo=`<div class="fis-pzs">${lista.slice(0,5).map(row).join('')}</div>${mais>0?`<p class="hint">E ${fiscoN(mais,'outro','outros')} nos Prazos da visão geral.</p>`:''}`;
-  return fisCartao('Prazos das Finanças (AT)',fiscoN(lista.length,'prazo','prazos')+' na janela de aviso',corpo,'fis-prazos');
+  return fisCartao('Prazos das Finanças',fiscoN(lista.length,'prazo','prazos')+' na janela de aviso',corpo,'fis-prazos');
 }
-/* Os prazos da AT que o cartão «Prazos das Finanças (AT)» mostra (fisPrazosCard): os
+/* Os prazos da AT que o cartão «Prazos das Finanças» mostra (fisPrazosCard): os
    ativos (prazos.js:prazosAtivos) do Modelo 2, da cessação, dos recibos, da
    entrega do Anexo F, da comunicação de fevereiro, do envio ao IHRU, do
    Modelo 44 e dos elementos mínimos — nenhum antes de o estado chegar

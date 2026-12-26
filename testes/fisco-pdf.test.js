@@ -105,7 +105,7 @@ describe('o PDF do Anexo F', () => {
     const T = r.totais;
     assert.ok(t.includes(app.fiscoPdfEuro(T.liquido)), 'o líquido da página');
     // o valor parte em linhas no cartão: lê-se junto; com a ressalva dos Açores (N120)
-    assert.ok(t.join(' ').includes(app.fiscoPdfEuro(T.imposto) + ' · sem englobamento · taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %'), 'o imposto estimado da página');
+    assert.ok(t.join(' ').includes(app.fiscoPdfEuro(T.imposto) + ' · sem englobamento · taxas do continente; nos Açores as Finanças aplicam menos 30 %'), 'o imposto estimado da página');
     // o 4.1, campo a campo, e o total dele
     const q41 = junto.slice(junto.indexOf('Quadro 4.1 ·'), junto.indexOf('Quadro 4.2 ·'));
     for (const s of ['Arroios · T2 Arroios', '111', '01/01/2020', '25 % · taxa base', '110623', 'U', '4651', 'A',

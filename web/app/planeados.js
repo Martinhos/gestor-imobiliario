@@ -438,7 +438,7 @@ function recPropoeRetencaoDoInquilino(tid){
     comDesfazer('A renda planeada passa a ter '+dec(o.v)+' % retidos na fonte.',()=>{
       antes.forEach(a=>{const r=(db.recurring||[]).find(y=>y.id===a.id);if(r&&r.tx){r.tx.amount=a.amount;r.tx.retencao=a.retencao}});
     });
-  },`<div class="hint u-fs-14px">Quem retém entrega à AT parte da renda por ti, e o recibo diz quanto. ${um?'A renda planeada de '+esc(nomes)+', '+euro2(um.c.rent)+', está':'As rendas planeadas de '+esc(nomes)+' estão'} sem retenção: com ela, o Confirmar regista o que entra e o retido, e as Retenções na fonte do Anexo F ficam certas.</div>`);
+  },`<div class="hint u-fs-14px">Quem retém entrega às Finanças parte da renda por ti, e o recibo diz quanto. ${um?'A renda planeada de '+esc(nomes)+', '+euro2(um.c.rent)+', está':'As rendas planeadas de '+esc(nomes)+' estão'} sem retenção: com ela, o Confirmar regista o que entra e o retido, e as Retenções na fonte do Anexo F ficam certas.</div>`);
   return true;
 }
 /* Varre as recorrências automáticas de contratos: apaga as órfãs (o contrato
@@ -1711,7 +1711,7 @@ function recPerguntarRetencao(id,o,p){
       }else quickConfirmRec(id,Object.assign({},o,{ret:false}));
       recRefazAtencao();
     },
-    `<div class="hint u-fs-14px">Em ${esc(ant)}, o inquilino reteve ${euro2(p.retAntes)} de ${euro2(p.brutaAntes)} e entregou-os à AT por ti (vêm no recibo). O IRS conta a renda inteira, e o retido vai às Retenções na fonte. E esta renda?</div>`);
+    `<div class="hint u-fs-14px">Em ${esc(ant)}, o inquilino reteve ${euro2(p.retAntes)} de ${euro2(p.brutaAntes)} e entregou-os às Finanças por ti (vêm no recibo). O IRS conta a renda inteira, e o retido vai às Retenções na fonte. E esta renda?</div>`);
 }
 /* O planeado de uma renda está abaixo da renda do contrato (N080)? Quem
    escreve no planeado o que a gestora transfere (950 € numa renda de

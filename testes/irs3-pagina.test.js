@@ -119,8 +119,8 @@ describe('N066 · a ordem da Declaração (maqueta 6) e o cartão do quadro', ()
     contrato({ id: 'C1' }); rendas('C1', 2026, 1000, 1, 10);
     app.prazosAtivos = () => [{ tipo: 'irs', titulo: 'Entrega do IRS', sub: 'até 30/06', data: '2027-06-30', abrir: '' }];
     const html = app.vFisco();
-    assert.ok(html.indexOf('<h2 class="ana-tit">Prazos das Finanças (AT)') > html.indexOf('<h2 class="ana-tit">A tua situação fiscal'), 'os prazos depois da situação');
-    assert.match(html, /Os prazos com data estão nos Prazos das Finanças \(AT\), depois dos quadros\./);
+    assert.ok(html.indexOf('<h2 class="ana-tit">Prazos das Finanças') > html.indexOf('<h2 class="ana-tit">A tua situação fiscal'), 'os prazos depois da situação');
+    assert.match(html, /Os prazos com data estão nos Prazos das Finanças, depois dos quadros\./);
   });
 
   test('um contrato só: o quadro 4.1 sem «Total do quadro 4.1»; com dois, o total volta', () => {
@@ -256,13 +256,13 @@ describe('N051 e N120 · o que fica de fora do imposto, à vista', () => {
     const k = kpiDe(app.fiscoKpis(r), 'Imposto estimado');
     assert.equal(k.valor, app.euro(7200));
     assert.ok(k.pes.includes('sem as rendas do Anexo J: a app não as estima'), k.pes.join(' | '));
-    assert.equal(k.pes[k.pes.length - 1], 'taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %');
+    assert.equal(k.pes[k.pes.length - 1], 'taxas do continente; nos Açores as Finanças aplicam menos 30 %');
   });
 
   test('o porquê: as taxas do continente e os Açores, sem a Madeira', () => {
     const k = kpiDe(app.fiscoKpis(resumoFeito({})), 'Imposto estimado');
-    assert.deepEqual(k.pes, ['sem englobamento', 'taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %']);
-    assert.match(k.expl, /com as taxas do continente: a quem reside nos Açores as Finanças \(AT\) aplicam-nas 30 % mais baixas, pela residência/);
+    assert.deepEqual(k.pes, ['sem englobamento', 'taxas do continente; nos Açores as Finanças aplicam menos 30 %']);
+    assert.match(k.expl, /com as taxas do continente: a quem reside nos Açores as Finanças aplicam-nas 30 % mais baixas, pela residência/);
     assert.doesNotMatch(k.expl, /Madeira/);
   });
 });
@@ -283,7 +283,7 @@ describe('N123 e N124 · os prejuízos de anos anteriores no imposto', () => {
     const reporte = { porTitular: {}, usado: 0, imposto: 0, anosSemDados: [2020, 2021, 2022, 2023, 2024] };
     const r = resumoFeito({ imposto: 1200, impostoDepoisDoReporte: 1200 }, { reporte });
     const k = kpiDe(app.fiscoKpis(r), 'Imposto estimado');
-    assert.ok(k.expl.includes('Prejuízos de anos que não estão na app (de 2020 a 2024) não entram nesta estimativa; a AT abate-os na liquidação.'), k.expl);
+    assert.ok(k.expl.includes('Prejuízos de anos que não estão na app (de 2020 a 2024) não entram nesta estimativa; as Finanças abatem-nos na liquidação.'), k.expl);
     assert.ok(!k.pes.some((p) => /prejuízos/.test(p)), 'nenhum rodapé');
     assert.doesNotMatch(app.fiscoObrigacoesCard(r, false), /não entram nesta estimativa/, 'nunca em «A tratar»');
     assert.equal(app.fiscoKpiAnos([2019, 2021, 2023]), 'de 2019, 2021 e 2023');
@@ -344,8 +344,8 @@ describe('N010 e N142 · o Anexo J', () => {
   test('o líquido negativo vai a âmbar, e os imóveis do mesmo país podem somar-se numa linha', () => {
     const r = resumoFeito({}, { anexoJ: [j1({ titularId: 'ana', titular: 'A', quota: 1, rendas: 2000, gastos: 5000, liquido: -3000 })] });
     const h = app.fiscoAnexoJCard(r), t = texto(h);
-    assert.match(t, /Gastos acima das rendas: confirma no Portal como o campo aceita o valor\./);
-    assert.match(h, /<dt>Rendimento líquido<span class="small">as rendas menos os gastos<\/span><\/dt><dd><span class="cp-eur">-3<span class="cp-g">000<\/span>,00<\/span> <span class="badge amber">confirma no Portal<\/span><\/dd>/);
+    assert.match(t, /Gastos acima das rendas: confirma no Portal das Finanças como o campo aceita o valor\./);
+    assert.match(h, /<dt>Rendimento líquido<span class="small">as rendas menos os gastos<\/span><\/dt><dd><span class="cp-eur">-3<span class="cp-g">000<\/span>,00<\/span> <span class="badge amber">confirma no Portal das Finanças<\/span><\/dd>/);
     assert.match(t, /os imóveis do mesmo país podem somar-se numa linha/);
     assert.doesNotMatch(t, /uma linha por imóvel/);
     assert.ok(cartao(h, 'Anexo J · quadro 7A'), 'fora da conjunta, sem «do titular»');
@@ -443,7 +443,7 @@ describe('N116 · as obras de um contrato que começou num ano sem rendas', () =
     const r = resumoFeito({ obras24: 2000 }, { linhas: [{ contratoId: 'C1', nome: 'Lumiar', imovel: 'T2 Lumiar', titular: 'A', quadro: '4.1', campo: '4001',
       inicio: '2025-12-10', obras24: { valor: 2000, inicioGastos: '2025-11-15' } }] });
     const t = texto(app.fiscoObrasCard(r));
-    assert.match(t, /As instruções pedem estas obras no ano do início do contrato; se o Portal não aceitar o início em 2025 nesta declaração, confirma com a AT \(e-balcão\)\./);
+    assert.match(t, /As instruções pedem estas obras no ano do início do contrato; se o Portal das Finanças não aceitar o início em 2025 nesta declaração, confirma com as Finanças \(e-balcão\)\./);
     const r2 = resumoFeito({ obras24: 2000 }, { linhas: [Object.assign({}, r.linhas[0], { inicio: '2026-02-01' })] });
     assert.doesNotMatch(texto(app.fiscoObrasCard(r2)), /e-balcão/, 'no ano do início, nada a confirmar');
   });

@@ -304,7 +304,7 @@ function fiscoBeneficiosDe(l){
 /* O líquido sobre que o imposto de uma linha se estima, quando é outro que o
    do quadro: com o 6C as rendas contam 50 % e com o 6B as obras dos 24 meses
    110 % (l.liquidoTributavel, do resumo — o quadro leva os valores por
-   inteiro, e é a AT que aplica o fator pelo campo do quadro 6). Um isento, ou
+   inteiro, e são as Finanças que aplicam o fator pelo campo do quadro 6). Um isento, ou
    um resumo sem o campo, não tem outro.
    Recebe: l — a linha do resumo.
    Devolve: o líquido do imposto (euros), ou null quando é o do quadro. */
@@ -365,7 +365,7 @@ function fiscoCamposInquilinos(add,grupo,ts,rotulo){
   ts.forEach(t=>{
     if(fiscoInquilinoEstrangeiro(t)){
       add(grupo,'NIF do '+q,'',{sub:t.nome+' · sem NIF português'});
-      add(grupo,'País do '+q,String(t.pais).trim(),{sub:t.nome,aviso:true,nota:'no Portal, o código do país (tabela X)'});
+      add(grupo,'País do '+q,String(t.pais).trim(),{sub:t.nome,aviso:true,nota:'no Portal das Finanças, o código do país (tabela X)'});
       return;
     }
     const ok=nifValido(t.nif);
@@ -492,7 +492,7 @@ function fiscoReducoesHtml(r,ls){
     const parado=bon.filter(l=>!l.bonus);
     h+=`<div class="flabel u-mt-12px">Quadro 4.2B · renda abaixo da do contrato anterior</div>
     <div class="hint">${esc(listaE(bon.map(l=>l.nome+(l.campo?' (campo '+l.campo+')':''))))}: o n.º 24 do art. 72.º do CIRS desce a taxa mais ${pontos} pontos num contrato novo com a renda pelo menos ${menos} % abaixo da do contrato anterior no mesmo imóvel. No 4.2B escreves o campo do 4.2 e a renda deste contrato, e o n.º e a renda do anterior — estão no cartão de cada um. A app compara a renda de hoje com a do anterior.`
-      +(parado.length&&!fiscoSemRegras(r)?` Em ${esc(listaE([...new Set(parado.map(l=>l.nome+' ('+dec(l.taxa)+' %)'))]))} a taxa estimada não desce mais, mas a AT pode aplicar os ${pontos} pontos: confirma o imposto na liquidação.`:'')+`</div>`;
+      +(parado.length&&!fiscoSemRegras(r)?` Em ${esc(listaE([...new Set(parado.map(l=>l.nome+' ('+dec(l.taxa)+' %)'))]))} a taxa estimada não desce mais, mas as Finanças podem aplicar os ${pontos} pontos: confirma o imposto na liquidação.`:'')+`</div>`;
   }
   if(n23.length){
     const porConfirmar=n23.filter(l=>l.acimaDoLimite!==false);
@@ -549,7 +549,7 @@ function fiscoQuadroResumoHtml(r,ls,q,red){
       escrita!=null?'escreveste '+dec(escrita)+' % no contrato':'',r.variosTitulares?'titular '+l.titular:'',
       fiscoReducaoCaida(r,l)?'a redução caiu (n.º 20): confirma o quadro':''].filter(Boolean).map(esc).join(' · ');
     const fs=fiscoFaltasDaLinha(l);
-    const falta=fs.length?`<span class="fis-qr-falta"><span class="badge red">${esc(cap(fs[0]))}</span>${fs.length>1?` <span class="small">+${fs.length-1}</span>`:''}</span>`:'';
+    const falta=fs.length?`<span class="fis-qr-falta"><span class="badge red">${esc(cap(fs[0]).replace(/ nas Finanças$/,''))}</span>${fs.length>1?` <span class="small">+${fs.length-1}</span>`:''}</span>`:'';
     const num=l.isencao?'isento':pj>0?'prejuízo '+euro2(pj):semRegras?'sem regras de '+r.ano:'imposto estimado '+euro2(Math.max(0,Number(l.imposto)||0));
     return `<div class="fis-qr-linha${fiscoToqueDaLinha(l)?' tap':''}"${fiscoToqueDaLinha(l)}${l.contratoId?` aria-label="${esc(l.nome)}: abrir o contrato"`:''}><div class="fis-qr-nome"><b>${esc(l.nome)}</b><span class="small">${sub}</span>${falta}</div>
       <div class="fis-qr-num"><b>${euro2(l.rendas)}</b><span class="small">${num}</span></div></div>`;
@@ -635,7 +635,7 @@ function fiscoQuadroCard(r,q){
   const estados={};ls.forEach(l=>{estados[l.contratoId]=fiscoComunicacaoDe(l).estado});
   const nEst=e=>Object.keys(estados).filter(k=>estados[k]===e).length,porComunicar=nEst('porFazer'),fora=nEst('fora'),aConfirmar=nEst('confirmar');
   const datas=red?`<div class="flabel u-mt-12px">Quadro ${A2} · datas de cada contrato</div>
-    <div class="hint">O campo «Comunicação» do ${A2} pergunta se a duração do contrato e de cada renovação foi comunicada no Portal até ${esc(dia)} do ano seguinte ao início do contrato ou de cada renovação (Portaria 110/2019). Comunica-se uma vez por período, e não todos os anos: com «comunicada a …» a resposta é «Sim»; com «por comunicar» ou «comunicada fora do prazo» é «Não», e arriscas a redução.${porComunicar?' '+fiscoN(porComunicar,'contrato ainda por comunicar','contratos ainda por comunicar')+': marca a data na ficha do contrato quando o fizeres.':''}${fora?' '+fiscoN(fora,'contrato comunicado fora do prazo','contratos comunicados fora do prazo')+': no '+A2+' a resposta é «Não».':''}${aConfirmar?' '+fiscoN(aConfirmar,'contrato com a comunicação a confirmar','contratos com a comunicação a confirmar')+': a marca vem de uma versão anterior do Rendorium e não diz quando comunicaste; responde na ficha do contrato.':''}</div>`
+    <div class="hint">O campo «Comunicação» do ${A2} pergunta se a duração do contrato e de cada renovação foi comunicada no Portal das Finanças até ${esc(dia)} do ano seguinte ao início do contrato ou de cada renovação (Portaria 110/2019). Comunica-se uma vez por período, e não todos os anos: com «comunicada a …» a resposta é «Sim»; com «por comunicar» ou «comunicada fora do prazo» é «Não», e arriscas a redução.${porComunicar?' '+fiscoN(porComunicar,'contrato ainda por comunicar','contratos ainda por comunicar')+': marca a data na ficha do contrato quando o fizeres.':''}${fora?' '+fiscoN(fora,'contrato comunicado fora do prazo','contratos comunicados fora do prazo')+': no '+A2+' a resposta é «Não».':''}${aConfirmar?' '+fiscoN(aConfirmar,'contrato com a comunicação a confirmar','contratos com a comunicação a confirmar')+': a marca vem de uma versão anterior do Rendorium e não diz quando comunicaste; responde na ficha do contrato.':''}</div>`
     +fiscoReducoesHtml(r,ls):'';
   /* as despesas a confirmar não contam em coluna nenhuma (o resumo não as
      soma); um resumo antigo, sem r.aConfirmar, somava as sem regra em Outros */
@@ -647,7 +647,7 @@ function fiscoQuadroCard(r,q){
      quando uma linha do quadro tem o código de uma união extinta (N066) */
   const caderneta=Number(r.ano)>=2025&&ls.some(l=>l.freguesiaUniao&&l.freguesiaUniao.codigo)?' O código da freguesia, o tipo e o artigo copiam-se da caderneta predial atual ou da nota de cobrança do IMI mais recente: em outubro de 2025 foram repostas cerca de 300 freguesias que estavam em uniões (Lei 25-A/2025), e o código e o artigo de um prédio que era de uma união podem ter mudado.':'';
   /* com o 6B ou o 6C, o imposto conta outro líquido que o do quadro */
-  const seis=ls.some(l=>fiscoLiquidoDoImpostoOutro(l)!=null)?' Nas linhas com o 6C as rendas contam 50 % no imposto, e nas com o 6B as obras dos 24 meses contam 110 %: o quadro leva os valores por inteiro, e é a AT que aplica o fator pelo campo do quadro 6.':'';
+  const seis=ls.some(l=>fiscoLiquidoDoImpostoOutro(l)!=null)?' Nas linhas com o 6C as rendas contam 50 % no imposto, e nas com o 6B as obras dos 24 meses contam 110 %: o quadro leva os valores por inteiro, e são as Finanças que aplicam o fator pelo campo do quadro 6.':'';
   /* cada frase da dica só com o seu caso (N066, D8): o que as rendas levam
      (a caução, os reembolsos, as devoluções), o grupo dos gastos do impresso
      só com gastos, e a repartição pelas rendas só num imóvel com gastos e
@@ -800,7 +800,7 @@ function fiscoCamposDe(r,l){
       const a=l.contratoAnterior,b='Quadro '+Q.comReducao+'B';
       if(l.campo)add(b,'Campo do quadro '+Q.comReducao,l.campo);
       add(b,'Renda deste contrato',euro2(l.renda),{sub:'por mês · a de hoje, a que a app comparou'});
-      add(b,'N.º do contrato anterior',a&&a.numero?a.numero:'',{sub:a?a.nome:'',falta:!(a&&a.numero),nota:a?'sem n.º na AT':'por identificar'});
+      add(b,'N.º do contrato anterior',a&&a.numero?a.numero:'',{sub:a?a.nome:'',falta:!(a&&a.numero),nota:a?'sem n.º nas Finanças':'por identificar'});
       add(b,'Renda do contrato anterior',eur(l.rendaAnterior),{sub:'por mês',falta:!l.rendaAnterior});
     }
   }
@@ -906,7 +906,7 @@ function fiscoBeneficiosNotas(r,l){
     return 'Quadro '+b.quadro+' ('+(b.curto||b.nome)+'): indica '+campo+(o?' — '+o:'')+(b.lei?' ('+b.lei+')':'')+'.'+(b.aviso?' '+b.aviso:'');
   });
   const t=fiscoLiquidoDoImpostoOutro(l);
-  if(t!=null&&!fiscoSemRegras(r))out.push('O quadro leva as rendas e as obras por inteiro (líquido '+euro2(l.liquido)+'); o imposto estimado conta '+euro2(t)+', e é a AT que aplica o fator pelo campo do quadro 6.');
+  if(t!=null&&!fiscoSemRegras(r))out.push('O quadro leva as rendas e as obras por inteiro (líquido '+euro2(l.liquido)+'); o imposto estimado conta '+euro2(t)+', e são as Finanças que aplicam o fator pelo campo do quadro 6.');
   return out;
 }
 /* O cartão de um contrato num quadro: à cabeça o nome, o imóvel (o titular,
@@ -971,7 +971,7 @@ function fiscoContratoHtml(r,l){
   const nota=(papel?`<p class="fis-ctc-nota">${papel}</p>`:'')
     +(escrita==null?'':`<p class="fis-ctc-nota">Escreveste ${esc(dec(escrita))} % no contrato; a lei de ${esc(String(r.ano))} dá ${esc(dec(l.taxa))} %, e é essa que conta aqui.</p>`)
     +(termo?`<p class="fis-ctc-nota">Rendas depois do termo (${dPT(termo)}) sem renovação registada: contam sem a redução pela duração. Se o contrato se renovou, regista a renovação na ficha.</p>`:'')
-    +(fiscoReducaoCaida(r,l)?`<p class="fis-ctc-nota">A redução caiu (n.º 20): confirma o quadro. O contrato acabou antes do prazo por motivo do senhorio sem chegar a nenhum escalão de duração, e a redução cai desde o início do período (CIRS art. 72.º n.º 20): as rendas de ${esc(String(r.ano))} pagam a taxa base, e o quadro 10 diz a cessação. As instruções reservam o quadro ${esc(r.versao.quadros.comReducao)} às rendas que podem ter a redução: a app deixa a linha aqui até a AT dizer se vai ao ${esc(r.versao.quadros.semReducao)} — pergunta-lhe pelo e-balcão antes de entregar.</p>`:'')
+    +(fiscoReducaoCaida(r,l)?`<p class="fis-ctc-nota">A redução caiu (n.º 20): confirma o quadro. O contrato acabou antes do prazo por motivo do senhorio sem chegar a nenhum escalão de duração, e a redução cai desde o início do período (CIRS art. 72.º n.º 20): as rendas de ${esc(String(r.ano))} pagam a taxa base, e o quadro 10 diz a cessação. As instruções reservam o quadro ${esc(r.versao.quadros.comReducao)} às rendas que podem ter a redução: a app deixa a linha aqui até as Finanças dizerem se vai ao ${esc(r.versao.quadros.semReducao)} — pergunta-lhes pelo e-balcão antes de entregar.</p>`:'')
     +fiscoQuotaNotas(r,l).concat(fiscoDhdNotas(r,l),fiscoBeneficiosNotas(r,l),[fiscoFreguesiaUniaoTexto(l)]).filter(Boolean).map(t=>`<p class="fis-ctc-nota">${esc(t)}</p>`).join('');
   const faltas=fiscoFaltasDaLinha(l),toque=fiscoToqueDaLinha(l);
   return `<div class="fis-ctc${toque?' tap':''}"${toque}>
@@ -1168,14 +1168,14 @@ function fiscoBeneficioDoQuadro(r,q,ls){
     return `<div class="stat"><span class="u-minw-0">${esc(l.nome)}<div class="small">${sub}</div></span><b>${euro2(valor(l))}</b></div>`;
   }).join('');
   const efeito=b.taxa!=null?'Pagam '+dec(b.taxa)+' % em vez da taxa do contrato'
-    :obras?'A AT considera estas obras em '+dec(r2(b.fatorObras24*100))+' %'
-    :b.fator!=null?'A AT considera estas rendas em '+dec(r2(b.fator*100))+' %':'';
+    :obras?'As Finanças consideram estas obras em '+dec(r2(b.fatorObras24*100))+' %'
+    :b.fator!=null?'As Finanças consideram estas rendas em '+dec(r2(b.fator*100))+' %':'';
   const o=obras?'As obras de conservação dos 24 meses antes do arrendamento vão na linha do quadro, por inteiro, no grupo das obras':'Estas rendas vão na linha do quadro como as outras, por inteiro';
   const hint=`${o}, e no ${esc(q)} indicas o campo do quadro de cada linha (o n.º ao lado de cada uma). ${esc(efeito)}${b.lei?' ('+esc(b.lei)+')':''}.`
     +(b.fator!=null||obras?(semRegras?'':' O imposto estimado da página já conta com isso.'):'')
     +(b.aviso?' '+esc(b.aviso):'')
     +(b.taxa!=null?` Se optares pelo englobamento (quadro ${Q6G}), estas rendas entram também, à taxa dos escalões: a opção vale para todas as rendas.`:'')
-    +(cs.length&&ls.length>cs.length?` O impresso tem ${fiscoN(cs.length,'campo','campos')} no ${esc(q)}: com mais linhas, confirma no Portal como as indicar.`:'');
+    +(cs.length&&ls.length>cs.length?` O impresso tem ${fiscoN(cs.length,'campo','campos')} no ${esc(q)}: com mais linhas, confirma no Portal das Finanças como as indicar.`:'');
   const tot=obras?'Obras dos 24 meses':'Rendas';
   return fisCartao('Quadro '+esc(q)+' — '+esc(b.nome||b.curto||'benefício'),fiscoN(fiscoNContratos(ls),'contrato','contratos')+' em '+r.ano,
     `<div>${rows}<div class="stat"><span><b>${tot}</b></span><b>${euro2(r2(sum(ls.map(valor))))}</b></div></div>
@@ -1296,7 +1296,7 @@ function fiscoObrasCard(r){
     /* o ano do início sem rendas (N116): as instruções pedem as obras no ano
        do início do contrato, e não se sabe se o Portal aceita esse início
        noutra declaração — diz-se, e a conta não muda */
-    const portal=y?`<div class="fis-ctc-nota">As instruções pedem estas obras no ano do início do contrato; se o Portal não aceitar o início em ${esc(y)} nesta declaração, confirma com a AT (e-balcão).</div>`:'';
+    const portal=y?`<div class="fis-ctc-nota">As instruções pedem estas obras no ano do início do contrato; se o Portal das Finanças não aceitar o início em ${esc(y)} nesta declaração, confirma com as Finanças (e-balcão).</div>`:'';
     return `<div class="stat"><span>${esc(l.nome)}<div class="small">${esc(l.imovel)} · quadro ${esc(l.quadro)}${l.campo?' · campo '+esc(l.campo):''}${r.variosTitulares?' · titular '+esc(l.titular):''} · contrato desde ${dPT(l.inicio)} · gastos desde ${dPT(l.obras24.inicioGastos)}${y?' · começou em '+y+', sem rendas nesse ano: vão no primeiro ano com rendas':''}${q43&&l.quadro===q43&&ex43?' · no '+esc(q43)+' vão na coluna «'+esc(ex43)+'»':''}</div>${portal}</span><b>${euro2(l.obras24.valor)}</b></div>`};
   const porConf=x=>`<div class="stat"><span class="u-minw-0">${esc(x.nome||'')}<div class="small">${esc(x.imovel||'')}${x.imovel?' · ':''}gastos desde ${dPT(x.inicioGastos)} · ${x.resposta===false?'respondeste que não: ficam fora':'por responder: ficam fora até confirmares'}</div>`
     +`<button type="button" class="btn sm u-mt-6px" data-toca="camada" data-click="ctIrParaPergunta('${jsq(x.contratoId)}','c_fobras')">Responder</button></span><b>${euro2(x.valor)}</b></div>`;
@@ -1454,7 +1454,7 @@ function fiscoQuadro10Card(r){
     const mot=motivos.find(m=>m&&String(m.codigo)===String(x.motivo));
     const campos=fiscoCamposQuadro10(r,x),titular=(campos.find(c=>c.campo==='Titular')||{}).valor||'';
     const dl=campos.map(fiscoCampoHtml).join('');
-    const faltas=[!x.motivo?'o motivo da cessação':'',!x.numero?'o n.º do contrato na AT':''].filter(Boolean);
+    const faltas=[!x.motivo?'o motivo da cessação':'',!x.numero?'o n.º do contrato nas Finanças':''].filter(Boolean);
     const conf=fiscoAnoInicioPorConfirmar(r,x),notaAno=x.anoInicioBeneficio&&conf.sim?`<p class="fis-ctc-nota">${esc(conf.nota)}</p>`:'';
     let nota='';
     if(mot&&mot.regulariza){
@@ -1563,14 +1563,14 @@ function fiscoAnexoJCard(r){
     const cod=String(x.codigo||J.codigo||''),ie=Number(x.impostoEstrangeiro)||0,liq=Number(x.liquido)||0;
     const campos=[{campo:'Código do rendimento',valor:cod,sub:'rendimentos prediais',falta:!cod,nota:'por conhecer'},
       {campo:'País da fonte',valor:x.paisCodigo?x.paisCodigo+' · '+(x.pais||''):String(x.pais||''),sub:'o código da tabela X',falta:!x.paisCodigo,nota:'falta o código na ficha do imóvel'},
-      {campo:'Rendimento líquido',valor:euro2(liq),sub:'as rendas menos os gastos',aviso:liq<0,nota:liq<0?'confirma no Portal':''},
+      {campo:'Rendimento líquido',valor:euro2(liq),sub:'as rendas menos os gastos',aviso:liq<0,nota:liq<0?'confirma no Portal das Finanças':''},
       {campo:'Imposto pago no estrangeiro',valor:ie>0?euro2(ie):'',sub:'no país do imóvel, com o comprovativo'}];
     const conta=[{campo:'Rendas',valor:euro2(Number(x.rendas)||0),sub:'com a caução e as indemnizações'},
       {campo:'Gastos',valor:euro2(Number(x.gastos)||0),sub:'só do período arrendado (CIRS art. 41.º)'}]
       .concat(Number(x.retencoes)>0?[{campo:'Retenções na fonte',valor:euro2(x.retencoes)}]:[]);
     const sub=[x.imovel,Number(x.quota)<1?'quota-parte '+fiscoPctQuota(x.quota):''].filter(Boolean).join(' · ');
     const faltas=Array.isArray(x.faltas)?x.faltas:[];
-    const neg=liq<0?`<p class="fis-ctc-nota">Gastos acima das rendas: confirma no Portal como o campo aceita o valor.</p>`:'';
+    const neg=liq<0?`<p class="fis-ctc-nota">Gastos acima das rendas: confirma no Portal das Finanças como o campo aceita o valor.</p>`:'';
     const toque=fiscoToqueDaLinha(x);
     return `<div class="fis-ctc${toque?' tap':''}"${toque}>
     <div class="fis-ctc-cab"><div class="fis-ctc-nome"><b>${esc(x.nome||'')}</b><span class="small">${esc(sub)}</span></div>${toque?ic('chevR',18):''}</div>

@@ -522,7 +522,7 @@ const TX_DESCONTOS_RENDA={
 function txPerguntarRendaAbaixo(id,a){
   txAbaixo={id:id||null,falta:a.falta,renda:a.renda,mes:a.mes,pid:tForm.propertyId,camada:modalTop()};
   const D=TX_DESCONTOS_RENDA,f=euro2(a.falta),rp=txRetencaoProvavel(tForm,a);
-  const ret=rp.oferece?[{v:'retencao',label:'O inquilino reteve IRS na fonte',sub:'Os '+f+' são o IRS que ele reteve e entregou à AT por ti: ficam no retido, e a renda conta inteira. Se o recibo diz «Sem retenção», não é isto.',icon:'recibo'}]:[];
+  const ret=rp.oferece?[{v:'retencao',label:'O inquilino reteve IRS na fonte',sub:'Os '+f+' são o IRS que ele reteve e entregou às Finanças por ti: ficam no retido, e a renda conta inteira. Se o recibo diz «Sem retenção», não é isto.',icon:'recibo'}]:[];
   const c=contract(tForm.contractId),comPlaneado=!!c&&servicoLigado('recurring')&&!!ctRecOf(c);
   const opts=(rp.cabeca?ret:[]).concat([{v:'parcial',label:'Pagamento parcial',sub:'Faltam '+f+': ficam em dívida'+(comPlaneado?', e o planeado continua a pedir esta renda.':'.'),icon:'clock'}])
     .concat(['comissao','conservacao','melhoria'].map(k=>({v:k,label:D[k].label,sub:D[k].sub,icon:D[k].icon})))
@@ -929,7 +929,7 @@ function txFicha(id){
        do ano em que se recebe (N144, D03; OC 20256/2023); num direito real de
        habitação duradoura não é rendimento (txCaucaoDhd) */
     !countsInTotals(t)?{tipo:'nota',valor:papelIrs==='caucao'
-      ?'Não entra nos totais nem no resultado: é dinheiro que se devolve. '+(txCaucaoDhd(t)?'Num direito real de habitação duradoura a caução não é rendimento ao recebê-la.':'No IRS, a AT conta-a como renda do ano em que a recebes (Ofício Circulado 20256/2023).')
+      ?'Não entra nos totais nem no resultado: é dinheiro que se devolve. '+(txCaucaoDhd(t)?'Num direito real de habitação duradoura a caução não é rendimento ao recebê-la.':'No IRS, as Finanças contam-na como renda do ano em que a recebes (Ofício Circulado 20256/2023).')
       :isPassivo(t)
       ?'Não entra nos totais nem no resultado: é dinheiro que se devolve — uma caução ou um empréstimo recebido.'
       :'Não entra nos totais nem no resultado.'}:null,
@@ -1541,7 +1541,7 @@ function txFiscoSect(){
     :(doPlaneado?(t._aPAdiantada?'O mês da data já tem a renda deste contrato: esta fica como a de '+mesPt(t.periodo)+'. Corrige-o se for outra. '
       :'O mês é o da renda mais antiga por confirmar deste contrato: corrige-o se esta renda é de outro. '):'')+'Sem mês, conta o mês da data. ';
   const dicaData=fixo?'A data é o dia em que a renda entrou, e decide em que ano do IRS conta. ':'';
-  const dicaRet=abre?'O montante é a renda do recibo menos o retido na fonte. No retido entra só o IRS que '+(outra?'quem te paga':'o inquilino')+' reteve e entregou à AT por ti (vem no recibo).':'';
+  const dicaRet=abre?'O montante é a renda do recibo menos o retido na fonte. No retido entra só o IRS que '+(outra?'quem te paga':'o inquilino')+' reteve e entregou às Finanças por ti (vem no recibo).':'';
   return `<div class="${fixo&&abre?'row':''}">
       ${fixo?`<label>Mês a que respeita${atraso?' <span class="req">*</span>':' (opcional)'}<input id="t_periodo" type="month" value="${esc(t.periodo||'')}" placeholder="Ex: 2026-08"></label>`:''}
       ${abre?`<label>Retido na fonte (€)<input id="t_retencao" type="text" inputmode="decimal" value="${t.retencao?esc(dec(t.retencao)):''}" placeholder="Opcional" data-input="txRetencaoEscrita()" autocomplete="off"></label>`:''}</div>

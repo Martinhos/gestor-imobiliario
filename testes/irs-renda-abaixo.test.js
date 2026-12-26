@@ -423,7 +423,7 @@ describe('D116 e D112 · os textos dos campos da renda', () => {
     app.syncAllContractRecs();
     app.txModal({ kind: 'income', propId: 'p1', ctId: 'C1' });
     const h = app.txFiscoSect().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-    assert.match(h, /só o IRS que o inquilino reteve e entregou à AT por ti/);
+    assert.match(h, /só o IRS que o inquilino reteve e entregou às Finanças por ti/);
     assert.doesNotMatch(h, /a comissão da gestora/, 'a pergunta da renda abaixo é que a trata');
     assert.match(h, /O montante é a renda do recibo menos o retido na fonte/);
     assert.doesNotMatch(h, /a renda bruta é o montante mais isto/, 'a dica que convidava a escrever ali a comissão');

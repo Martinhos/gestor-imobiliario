@@ -232,7 +232,7 @@ describe('D117, D119, D121 — os quadros 6A, 6B e 6C', () => {
     assert.ok(p.ditos.includes('Quadro 6A · ' + app.fiscoPdfTxt(b6.nome)));
     const k = cartao(p, 'Arroios · T2 Arroios · quadro 6A');
     assert.equal(campoDe(k, 'Campo do quadro 4.1'), '4001');
-    assert.equal(campoDe(k, 'N.º do contrato na AT'), '1234567');
+    assert.equal(campoDe(k, 'N.º do contrato nas Finanças'), '1234567');
     assert.equal(campoDe(k, 'O que muda'), 'taxa de 5 %');
     assert.equal(campoDe(k, 'Confirma'), app.fiscoPdfTxt(b6.aviso));
     assert.match(campoDe(cartao(p, 'Arroios · T2 Arroios'), 'Quadro 6A'), /^imóvel reabilitado · o campo 4001 vai ao 6A · taxa de 5 %/);

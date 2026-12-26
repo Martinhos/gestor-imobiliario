@@ -272,7 +272,7 @@ describe('N101 · a redução caída pelo n.º 20', () => {
     const h = cartao(app.vFisco(), 'Quadro 4.2');
     assert.match(texto(h), /a redução caiu \(n\.º 20\): confirma o quadro/, 'na linha do resumo do quadro');
     assert.match(h, /<p class="fis-ctc-nota">A redução caiu \(n\.º 20\): confirma o quadro\./, 'e no cartão do contrato, com o porquê');
-    assert.match(texto(h), /pergunta-lhe pelo e-balcão antes de entregar/);
+    assert.match(texto(h), /pergunta-lhes pelo e-balcão antes de entregar/);
     const q10 = texto(cartao(app.vFisco(), 'Quadro 10'));
     assert.match(q10, /a taxa passa a ser a base \(25 %\): a duração que o contrato durou não chega a nenhum escalão/, 'o quadro 10 não chama «da duração» à taxa base');
   });

@@ -173,7 +173,7 @@ function fiscoPdfLinha(pdf,r,l,red,medir){
      natureza, as retenções, o NIF ou o país, a atualização de 2023, os
      gastos e as obras; a taxa e a estimativa, que não vão ao quadro, no fim */
   if(l.campo)F('Campo',l.campo,{bold:true});
-  F('N.º do contrato na AT',l.atNumero||(l.estado==='declarado'?'falta':'—'));
+  F('N.º do contrato nas Finanças',l.atNumero||(l.estado==='declarado'?'falta':'—'));
   if(!red)F('Início do contrato',dPT(l.inicio)||'—');
   const tx=l.isencao?null:fiscoExpTaxa(r,l),escr=sem||l.isencao||typeof fiscoTaxaEscritaOutra!=='function'?null:fiscoTaxaEscritaOutra(l),pc=fiscoExpPorConhecer(r,l);
   F('Imóvel',l.imovel||'—');
@@ -229,9 +229,9 @@ function fiscoPdfLinha(pdf,r,l,red,medir){
       const a=l.contratoAnterior;
       if(l.campo)F('4.2B · campo do quadro 4.2',l.campo);
       F('4.2B · renda deste contrato',fiscoPdfEuro(l.renda)+' por mês · a de hoje no contrato');
-      F('4.2B · contrato anterior',a&&a.numero?'n.º '+a.numero:a?a.nome+' · falta o n.º na AT':'falta');
+      F('4.2B · contrato anterior',a&&a.numero?'n.º '+a.numero:a?a.nome+' · falta o n.º nas Finanças':'falta');
       F('4.2B · renda anterior',l.rendaAnterior?fiscoPdfEuro(l.rendaAnterior)+' por mês':'falta');
-      if(!l.bonus)F('4.2B · taxa','a estimativa não desce abaixo de '+dec(bon.minimo||5)+' % (leitura prudente); a AT pode aplicar os '+dec(bon.pontos||5)+' pontos',{cor:PDF_COR.secundario});
+      if(!l.bonus)F('4.2B · taxa','a estimativa não desce abaixo de '+dec(bon.minimo||5)+' % (leitura prudente); as Finanças podem aplicar os '+dec(bon.pontos||5)+' pontos',{cor:PDF_COR.secundario});
     }
   }
   /* a quota usada, com as casas que tem, a de cada parte do ano e os de fora (D93, D08) */
@@ -392,14 +392,14 @@ function fiscoPdfQuadro(pdf,r,q){
   /* o que o 4.3 pede e a caução que não é rendimento (D120) */
   if(d43){
     const n43=(v.quadro43||{}).naturezas||{};
-    fiscoPdfNota(pdf,'No '+q+' vai cada direito real de habitação duradoura (DL 1/2020), com o n.º do contrato registado no Portal, a escritura e a caução. A prestação mensal (natureza '+(n43.prestacao||'01')+') paga 5 % (CIRS art. 72.º n.º 5).'
+    fiscoPdfNota(pdf,'No '+q+' vai cada direito real de habitação duradoura (DL 1/2020), com o n.º do contrato registado no Portal das Finanças, a escritura e a caução. A prestação mensal (natureza '+(n43.prestacao||'01')+') paga 5 % (CIRS art. 72.º n.º 5).'
       +' A caução inicial não é rendimento: só a prestação anual do 11.º ano em diante (natureza '+(n43.caucao||'02')+') e a parte que fiques por incumprimento do morador (natureza '+(n43.deducaoCaucao||'03')+', que a app não regista: junta-a à mão).');
   }
   /* de onde vem a identificação matricial (D137) */
   fiscoPdfNota(pdf,FISCO_EXP_CADERNETA_NOTA);
   if(!red)return;
   /* a comunicação é uma por período, não uma por ano (D01) */
-  pdf.gap(4);fiscoPdfNota(pdf,'No '+v.quadros.datas+', «Sim» na comunicação quer dizer que a duração do contrato, ou da renovação em que estas rendas assentam, foi comunicada no Portal até '+(v.prazos&&v.prazos.comunicacaoDuracao?irsDiaMes(v.prazos.comunicacaoDuracao):'15 de fevereiro')+' do ano seguinte ao início dela (Portaria 110/2019). Comunica-se uma vez por período, e não todos os anos; feita depois do prazo, a resposta é «Não».');
+  pdf.gap(4);fiscoPdfNota(pdf,'No '+v.quadros.datas+', «Sim» na comunicação quer dizer que a duração do contrato, ou da renovação em que estas rendas assentam, foi comunicada no Portal das Finanças até '+(v.prazos&&v.prazos.comunicacaoDuracao?irsDiaMes(v.prazos.comunicacaoDuracao):'15 de fevereiro')+' do ano seguinte ao início dela (Portaria 110/2019). Comunica-se uma vez por período, e não todos os anos; feita depois do prazo, a resposta é «Não».');
   /* o 4.2C com a conta do texto e da folha de cálculo (fiscoExpLimite42C, N039): um
      contrato dos dois cônjuges conta uma vez */
   const x=fiscoExpLimite42C(r);
@@ -424,7 +424,7 @@ function fiscoPdfIsentos(pdf,r,q,ls,varios){
   ls.forEach(l=>{
     const is=(v.isencoes||[]).find(x=>x&&x.id===l.isencao.id),pc=fiscoExpPorConhecer(r,l),campos=[];
     campos.push(['Campo do quadro 4.1',l.campo||'—']);
-    campos.push(['N.º do contrato na AT',l.atNumero||'falta']);
+    campos.push(['N.º do contrato nas Finanças',l.atNumero||'falta']);
     campos.push([comCodigo?'Programa':'Isenção',(l.isencao.nome||l.isencao.curto||'—')+(!comCodigo&&is&&is.lei?' · '+is.lei:'')]);
     if(!(is&&is.semCodigo))campos.push(['Código',l.isencao.codigo||(pc?pc.valor:'por conhecer'),pc?{bold:true,cor:PDF_COR.cobaltoTexto}:undefined]);
     campos.push(['Rendas ilíquidas',E(l.rendas)]);
@@ -452,7 +452,7 @@ function fiscoPdf6E(pdf,r){
     F('Tipo',e.tipoPredio||'falta',e.tipoPredio?undefined:FALTA);
     F('Artigo',e.artigo||'falta',e.artigo?undefined:FALTA);
     if(e.fracao)F('Fração ou secção',e.fracao);
-    F('N.º do contrato na AT',e.numero||'falta',e.numero?undefined:FALTA);
+    F('N.º do contrato nas Finanças',e.numero||'falta',e.numero?undefined:FALTA);
     F('Natureza do programa',e.codigoTexto,e.codigo?undefined:FALTA);
     F('Diferença isenta',E(e.liquido));
     fiscoPdfCartao(pdf,e.nome+(e.imovel?' · '+e.imovel:'')+(r.variosTitulares?' · titular '+e.titular:''),cs);
@@ -481,7 +481,7 @@ function fiscoPdfQuadro10(pdf,r){
   xs.forEach(x=>{
     const cs=[],F=(c,v,o)=>cs.push([c,v,o]);
     F('Regime fiscal',x.regime?x.regime+(x.regimeTexto?' · '+x.regimeTexto:''):'falta',x.regime?undefined:FALTA);
-    F('N.º do contrato na AT',x.numero||'falta',x.numero?undefined:FALTA);
+    F('N.º do contrato nas Finanças',x.numero||'falta',x.numero?undefined:FALTA);
     F('Ano de início do benefício',!x.anoInicioBeneficio?'falta':x.anoInicioConfirmar?x.anoInicioBeneficio+' · a confirmar ('+(x.anoInicioPorque||'confirma o ano da primeira declaração em que as rendas deste contrato tiveram o benefício')+')'
       :x.anoInicioBeneficio,x.anoInicioBeneficio&&!x.anoInicioConfirmar?undefined:FALTA);
     F('Data da cessação',dPT(x.data)||'—');
@@ -526,7 +526,7 @@ function fiscoPdfQuadro5(pdf,r){
        renda paga ao senhorio e o NIF dele (os nove algarismos seguidos) */
     if(e.campo)F('Campo',e.campo,{bold:true});
     F('Titular',e.titular||'A');
-    F('N.º do contrato na AT',e.numero||'falta',e.numero?undefined:FALTA);
+    F('N.º do contrato nas Finanças',e.numero||'falta',e.numero?undefined:FALTA);
     F('Data de início',dPT(e.inicio)||'—');
     F('Renda recebida',E(e.rendaRecebida));
     F('Natureza',(e.natureza||'—')+(e.naturezaTexto?' · '+e.naturezaTexto:''));
@@ -573,14 +573,14 @@ function fiscoPdfBeneficios(pdf,r){
     const Q41=((r.versao||{}).quadros||{}).semReducao||'4.1';
     fiscoPdfTitulo(pdf,'Quadro '+x.quadro+' · '+x.nome,fiscoN(fiscoNContratos(x.linhas.map(y=>y.linha)),'contrato','contratos')+' · as linhas ficam no '+Q41+', e aqui vai o campo de cada uma',x.quadro);
     x.linhas.forEach(({linha:l,beneficio:b})=>{
-      const cs=[['Campo do quadro '+Q41,l.campo||'—'],['N.º do contrato na AT',l.atNumero||'falta'],['Benefício',b.nome+(b.lei?' · '+b.lei:'')]];
+      const cs=[['Campo do quadro '+Q41,l.campo||'—'],['N.º do contrato nas Finanças',l.atNumero||'falta'],['Benefício',b.nome+(b.lei?' · '+b.lei:'')]];
       if(b.efeito)cs.push(['O que muda',b.efeito]);
       if((b.muda==='rendas'||b.muda==='obras')&&!fiscoExpSemRegras(r))cs.push(['Líquido para o imposto',fiscoPdfEuro(fiscoExpLiquidoImposto(l))+' · no quadro vai '+fiscoPdfEuro(l.liquido)+' (estimativa)',{cor:PDF_COR.secundario}]);
       if(b.aviso)cs.push(['Confirma',b.aviso,{bold:true,cor:PDF_COR.cobaltoTexto}]);
       fiscoPdfCartao(pdf,l.nome+(l.imovel?' · '+l.imovel:'')+' · quadro '+x.quadro+(r.variosTitulares?' · titular '+l.titular:''),cs);
     });
     fiscoPdfNota(pdf,'No '+x.quadro+' indicas o campo do '+Q41+' de cada linha'+(x.campos.length?' (campos '+x.campos[0]+' a '+x.campos[x.campos.length-1]+')':'')
-      +'. A linha do '+Q41+' leva as rendas e os gastos por inteiro: é a AT que aplica o benefício pelo campo indicado aqui.');
+      +'. A linha do '+Q41+' leva as rendas e os gastos por inteiro: são as Finanças que aplicam o benefício pelo campo indicado aqui.');
   });
 }
 /* O quadro 7A do Anexo J (D133, Q12): um cartão por contrato e titular de um
@@ -794,7 +794,7 @@ function fiscoPdfDocumento(r,nomeTit,hoje){
     q9.excluidos.forEach(x=>F('Fora do quadro 9 · '+x.imovel,x.porque||'—',{cor:C.secundario}));
     F('Parte que abate (estimativa)',a.abate==null||sem?'—':E(I.abate),{bold:true});
     cartao('');
-    fiscoPdfNota(pdf,'O AIMI não é gasto das rendas: abate ao imposto na proporção do valor patrimonial tributário dos prédios que deram rendas. A app limita o abate ao imposto estimado das rendas; a lei fala da coleta à taxa de 28 % (CIMI art. 135.º-I) — a AT faz a conta. Os valores certos estão na demonstração de liquidação do AIMI.');
+    fiscoPdfNota(pdf,'O AIMI não é gasto das rendas: abate ao imposto na proporção do valor patrimonial tributário dos prédios que deram rendas. A app limita o abate ao imposto estimado das rendas; a lei fala da coleta à taxa de 28 % (CIMI art. 135.º-I) — as Finanças fazem a conta. Os valores certos estão na demonstração de liquidação do AIMI.');
   }
 
   fiscoPdfQuadro10(pdf,r);
@@ -814,7 +814,7 @@ function fiscoPdfDocumento(r,nomeTit,hoje){
     fiscoPdfNota(pdf,'São rendimento do ano e declaram-se na mesma: liga cada uma ao seu contrato na app, para entrar na linha certa do quadro.');
   }
   if(fo.length){
-    fiscoPdfTitulo(pdf,'Fora da declaração',fiscoN(fo.length,'contrato marcado como não declarado à AT','contratos marcados como não declarados à AT'));
+    fiscoPdfTitulo(pdf,'Fora da declaração',fiscoN(fo.length,'contrato marcado como não declarado às Finanças','contratos marcados como não declarados às Finanças'));
     fo.forEach(f=>F(f.nome+(f.imovel?' · '+f.imovel:''),E(f.rendas)));
     cartao('');
   }

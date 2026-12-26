@@ -124,7 +124,7 @@ describe('D01 · D35 · a comunicação do 4.2A é do período', () => {
     const card = texto(app.fiscoQuadroCard(r, '4.2'));
     assert.match(card, /uma vez por período/);
     assert.match(card, /ano seguinte ao início do contrato ou de cada renovação/);
-    assert.doesNotMatch(card, /comunicadas no Portal até \d\d\/\d\d\/\d{4}/, 'sem o 15 de fevereiro do ano dos rendimentos');
+    assert.doesNotMatch(card, /comunicadas no Portal das Finanças até \d\d\/\d\d\/\d{4}/, 'sem o 15 de fevereiro do ano dos rendimentos');
   });
 
   test('de ponta a ponta: a comunicação de 2025 do período de 2024 vale em 2026', () => {
@@ -214,7 +214,7 @@ describe('D36 · D37 · o 4.2B', () => {
     assert.equal(campo(cs, 'Quadro 4.2B', 'N.º do contrato anterior').valor, '999');
     const h = texto(app.fiscoReducoesHtml(r, [l]));
     assert.match(h, /Quadro 4\.2B/);
-    assert.match(h, /a AT pode aplicar os 5 pontos/);
+    assert.match(h, /as Finanças podem aplicar os 5 pontos/);
   });
 
   test('sem o facto, não há 4.2B', () => {
