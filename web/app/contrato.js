@@ -2897,7 +2897,7 @@ function ctEncargosCampos(c){
     <div class="ct-campo" role="group" aria-labelledby="c_encRot"><div class="flabel" id="c_encRot">Encargos a cargo do inquilino</div>
     ${doImovel.map(e=>`<div id="c_encW_${e.id}"${mostra(e)?'':' hidden'}>${ctInterruptor('c_enc_'+e.id,ids.indexOf(e.id)>-1,e.nome,'')}</div>`).join('')}
     ${outros?`<div id="c_encOutros"><button type="button" class="btn sm ct-abre" data-toca="rascunho" data-click="ctEncargosOutros()">Outro encargo</button></div>`:''}
-    <div class="hint ct-colado">Os que o contrato põe a pagar ao inquilino. Enquanto o contrato estiver em vigor, os planeados do IMI e do condomínio deste imóvel, e o do seguro da ficha do imóvel, ficam suspensos: não se pedem nem se confirmam. Os da água, da luz e do gás, e um seguro adicionado à mão, continuam a pedir-se: não os confirmes nos meses em que o inquilino os paga.</div></div>
+    <div class="hint ct-colado">Os que o contrato deixa a cargo do inquilino. Enquanto o contrato estiver em vigor, os planeados do IMI e do condomínio deste imóvel, e o do seguro da ficha do imóvel, ficam suspensos: não se pedem nem se confirmam. Os da água, da luz e do gás, e um seguro adicionado à mão, continuam a pedir-se: não os confirmes nos meses em que o inquilino os paga.</div></div>
     <label>Água, luz e gás${sel('c_fconsumos',cons,[{v:'',label:'Não se aplica'},{v:'inquilino',label:'O inquilino paga-os à parte'},{v:'incluidos',label:'Incluídos na renda'}],'ctConsumosMudou','rascunho')}</label>
     <div class="hint ct-colado" id="c_fconsumosHint">${esc(ctConsumosDica(cons))}</div>
     </div></div></div>`;
@@ -4030,7 +4030,7 @@ function ctCessacaoAviso(c,data,motivo){
      o início (art. 72.º n.º 20) */
   if(f.finalidade==='dhd'){
     const q=irsAno(ano).quadros.dhd;
-    if(m&&m.regulariza)return 'Por acordo das partes, a cessação do direito real de habitação duradoura (DHD) tira a taxa reduzida desde o início (CIRS art. 72.º n.º 20): a diferença nos anos já declarados regulariza-se na declaração de '+ano+', com juros compensatórios. Vai ao quadro '+q+' do Anexo F com a data e o motivo.';
+    if(m&&m.regulariza)return 'Por acordo das partes, a cessação do direito real de habitação duradoura (DHD) faz perder a taxa reduzida desde o início (CIRS art. 72.º n.º 20): a diferença nos anos já declarados regulariza-se na declaração de '+ano+', com juros compensatórios. Vai ao quadro '+q+' do Anexo F com a data e o motivo.';
     return f.estado==='declarado'?'Vai ao quadro '+q+' do Anexo F dos rendimentos de '+ano+', com a data e o motivo.':'';
   }
   /* as duas taxas pela conta da Declaração (irs.js:irsRegularizacaoTaxas);

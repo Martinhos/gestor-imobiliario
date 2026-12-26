@@ -2779,7 +2779,7 @@ function imvAvisoDeApagar(p,antes){
   const um=rs.length===1;
   const quais=um?`de ${rs[0].ano} deste imóvel (${euro2(rs[0].total)})`:`${listaE(rs.map(r=>'de '+r.ano+' ('+euro2(r.total)+')'))} deste imóvel`;
   const frase=`As rendas ${quais} deixam de entrar na página do IRS, e ${um?'esse ano ainda está':'esses anos ainda estão'} por entregar.`;
-  if(p.vendido)return frase+' Já está marcado como vendido: não precisas de o apagar para o tirar das listas.';
+  if(p.vendido)return frase+' Já está marcado como vendido: não precisas de o apagar para o remover das listas.';
   return frase+` Se o vendeste, marca-o como vendido: sai das listas do dia a dia, e as rendas e os gastos ficam no IRS dos anos em que foi teu.`
     +`<div class="imv-botoes u-mt-12px"><button type="button" class="btn" data-toca="camada" data-click="closeModal();${antes||''}imvVendidoModal('${jsq(p.id)}')">Marcar como vendido</button></div>`;
 }
@@ -2817,7 +2817,7 @@ function imvAvisoDeApagarVarios(ps,antes){
   const cada=com.map(x=>'de '+nome(x.p)+' ('+(umAno?euro2(x.rs[0].total):x.rs.map(r=>r.ano+': '+euro2(r.total)).join('; '))+')');
   const frase=`As rendas ${umAno?'de '+anos[0]+' ':''}${listaE(cada)} deixam de entrar na página do IRS, e ${umAno?'esse ano ainda está':'esses anos ainda estão'} por entregar.`;
   const porVender=com.filter(x=>!x.p.vendido);
-  if(!porVender.length)return frase+' Já estão marcados como vendidos: não precisas de os apagar para os tirar das listas.';
+  if(!porVender.length)return frase+' Já estão marcados como vendidos: não precisas de os apagar para os remover das listas.';
   return frase+` Se os vendeste, marca-os como vendidos: saem das listas do dia a dia, e as rendas e os gastos ficam no IRS dos anos em que foram teus.`
     +`<div class="imv-botoes u-mt-12px">${porVender.map(x=>`<button type="button" class="btn" data-toca="camada" data-click="closeModal();${antes||''}imvVendidoModal('${jsq(x.p.id)}')">Marcar ${nome(x.p)} como vendido</button>`).join('')}</div>`;
 }

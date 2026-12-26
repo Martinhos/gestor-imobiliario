@@ -138,7 +138,7 @@ function dadosDoExemplo(){
     /* quatro meses antes de o quarto 3 ser arrendado, com o T3 ainda sem contrato:
        é conservação antes do arrendamento — a coluna das obras dos 24 meses */
     normTx({kind:'expense',label:'Pintura do quarto',amount:220,date:`${YEAR}-03-06`,propertyId:p2,category:'Manutenção e reparações',sub:'Pequenas reparações',
-      notes:'Quarto 3, antes de o pôr a arrendar.'}),
+      notes:'Quarto 3, antes de o arrendar.'}),
     normTx({kind:'expense',label:'Reparação da caldeira',amount:245,date:`${YEAR}-06-14`,propertyId:p2,category:'Manutenção e reparações',sub:'Caldeira / AVAC',tags:['Urgente']}),
     normTx({kind:'expense',label:'Certificado energético',amount:130,date:`${YEAR}-07-20`,propertyId:p2,category:'Serviços profissionais',sub:'Certificado energético'}),
     /* o selo do contrato do quarto 4 (10 % de uma renda), pago com o Modelo 2

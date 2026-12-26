@@ -162,3 +162,12 @@ describe('KAN-393: a app não presume o género de quem lê', () => {
     assert.doesNotMatch(t, /Não sou dono/);
   });
 });
+
+describe('KAN-324: adicionar e remover, nunca pôr e tirar', () => {
+  test('os encargos que o inquilino paga', () => {
+    const c = monta();
+    const t = lido(app.ctEncargosCampos(c));
+    assert.match(t, /Os que o contrato deixa a cargo do inquilino\./);
+    assert.doesNotMatch(t, /põe|pôr|tirar/);
+  });
+});
