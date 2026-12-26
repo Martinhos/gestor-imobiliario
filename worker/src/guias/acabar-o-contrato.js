@@ -346,7 +346,7 @@ export const GUIA = {
         { p: 'Podes denunciar o contrato se precisas da casa para habitação tua ou de um filho ({artigo 1101.º, alínea a), ' +
           'do Código Civil|cc1101}), quando tudo isto se junta ({artigo 1102.º, n.os 1 e 3|cc1102}):' },
         { info: [
-          'A casa é tua, por inteiro, em compropriedade ou em usufruto, há mais de dois anos, ou recebeste-a por herança, há ' +
+          'Tens a propriedade, a compropriedade ou o usufruto da casa há mais de dois anos, ou recebeste-a por herança, há ' +
             'qualquer tempo.',
           'Quem vai viver na casa, tu ou o teu filho, não tem há mais de um ano casa própria que lhe sirva no concelho ' +
             'da casa arrendada, ou, em Lisboa e no Porto, nesses concelhos e nos que fazem fronteira com eles.',

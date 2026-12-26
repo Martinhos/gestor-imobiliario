@@ -120,7 +120,7 @@ describe('KAN-416: a página chama-se IRS', () => {
 
 describe('KAN-393: os guias não presumem quem os lê', () => {
   const FRASES = [
-    ['acabar-o-contrato', 'A casa é tua, por inteiro, em compropriedade ou em usufruto, há mais de dois anos, ou recebeste-a por herança'],
+    ['acabar-o-contrato', 'Tens a propriedade, a compropriedade ou o usufruto da casa há mais de dois anos, ou recebeste-a por herança'],
     ['declarar-rendas', 'e o imóvel já era teu a 6 de outubro de 2023'],
     ['recibos-de-renda', 'Não tens caixa postal eletrónica, nem a lei te obriga a tê-la'],
     ['comunicar-o-contrato', 'não tiveste nenhuma condenação por uma infração tributária nem uma coima dispensada'],
