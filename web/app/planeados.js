@@ -2724,10 +2724,10 @@ function recSect(){
   const body=`
     <label>Repetir${sel('t_every',every,Object.keys(EVERY).map(k=>({v:k,label:EVERY[k]})),'','rascunho')}</label>
     <div class="row">
-      <label>Entre<input id="t_date" type="date" value="${esc(t.date)}"></label>
-      <label>e<input id="t_until" type="date" value="${esc(m.until||'')}"></label></div>
-    <label>Até (deixa de se repetir; opcional)<input id="t_recEnd" type="date" value="${esc(m.recEnd||'')}"></label>
-    <div class="hint">Entra por confirmar no primeiro dia; passado o segundo sem confirmares, fica em atraso.</div>`;
+      <label>Previsto para<input id="t_date" type="date" value="${esc(t.date)}"></label>
+      <label>Em atraso depois de<input id="t_until" type="date" value="${esc(m.until||'')}"></label></div>
+    <label>Termina a (opcional)<input id="t_recEnd" type="date" value="${esc(m.recEnd||'')}"></label>
+    <div class="hint">No dia previsto, a app pede que o confirmes. Sem data em «Em atraso depois de», fica em atraso no dia seguinte. Depois de «Termina a», deixa de se repetir.</div>`;
   return fold('rec','Datas e repetição',body,{icon:'clock',open:true,summary:EVERY[every]});
 }
 /* ---- registo do serviço (servicos.js) ---- */
