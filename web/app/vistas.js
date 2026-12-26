@@ -855,7 +855,7 @@ const kpi=(l,v,c,f,why,evo,acao,o)=>{
 
    Fica quando há uma SEGUNDA coluna, que o gráfico não pode mostrar — e que
    quase sempre está noutra unidade: a rentabilidade bruta traz a renda anual em
-   euros, a dívida face ao valor e o capital próprio trazem a dívida, a avaliação traz o resultado anual. E fica
+   euros, a dívida face ao valor e o património líquido trazem a dívida, a avaliação traz o resultado anual. E fica
    quando não há gráfico nenhum para repetir: com um ano só não se desenha
    uma linha, e sem a tabela o bloco desaparecia.
    Recebe: k — o registo do cartão ({title,…}); d — o que o evo() devolveu;
@@ -994,7 +994,7 @@ const WHY={
   valorIntro:'O valor de mercado que introduziste na ficha do imóvel. É a tua estimativa, não um cálculo.',
   valorRend:'Quanto podias pagar hoje por um imóvel para ele te dar a rentabilidade que queres ter: o resultado anual (rendas menos despesas, sem o crédito) a dividir por essa rentabilidade. No ano em curso, o resultado até hoje divide-se pelos meses que já passaram e multiplica-se por 12.',
   diferenca:'Positivo: as rendas justificam mais do que o valor de mercado que indicaste. Sem valor de mercado na ficha não há comparação.',
-  equity:'O valor de mercado menos o que ainda deves ao banco. É o que sobraria se vendesses hoje e pagasses os créditos, antes dos impostos e das despesas da venda.',
+  equity:'O valor de mercado menos o que ainda deves ao banco. É o que sobraria se vendesses hoje e pagasses os créditos, antes dos impostos e das despesas da venda. Sobe e desce com o valor de mercado, e por isso não é o dinheiro que já investiste.',
   rendaHoje:'Soma das rendas anuais dos contratos em vigor, aos valores de hoje.',
   rendaFim:'A mesma soma no último ano do horizonte, já com os aumentos anuais aplicados.',
   totalPeriodo:'Soma de todas as rendas do período projetado.',

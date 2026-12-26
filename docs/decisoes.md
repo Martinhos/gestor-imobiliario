@@ -291,6 +291,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-26 · Os Termos também têm «Última alteração» (KAN-279)
 - 2026-12-26 · O subtítulo do guia do IRS é a frase direta (KAN-274)
 - 2026-12-26 · O contrato em PDF diz a atividade, os exemplares e o que falta (KAN-561, KAN-316, KAN-266, KAN-409)
+- 2026-12-26 · Património líquido, e nunca capital próprio (KAN-405)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7513,3 +7514,9 @@ habitacional». Grava-se em fisco.atividade só nessa finalidade, e o servidor r
 pessoa que assina, porque «partes» se lia por lado ou por pessoa. Um contrato sem data de fim é válido na app: só o PDF a
 pede, e o formulário di-lo antes. Os 10% das rendas moderadas só se dizem num ano com regras próprias (irs.js:irsAno, exato);
 nos outros, a nota diz de que ano é a taxa e que o Orçamento seguinte acaba com ela.
+
+## 2026-12-26 · Património líquido, e nunca capital próprio (KAN-405)
+Muda uma palavra da decisão do mesmo dia («Os indicadores em português»). A Visão geral dizia «Património líquido» e a
+Avaliação «Capital próprio» para a mesma conta. O Martinho: «capital próprio é o dinheiro que eu já investi, e património
+líquido é a avaliação das casas (que é volátil) menos as dívidas». A conta é a segunda, por isso o nome é «Património
+líquido» nos dois. «Capital próprio» fica livre para o dia em que a app somar o dinheiro investido, que hoje não soma.

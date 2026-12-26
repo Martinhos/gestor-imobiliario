@@ -134,10 +134,10 @@ describe('onde vive a rentabilidade', () => {
     oitoRendas();
     /* com um imóvel só, o portefólio É esse imóvel: a página é logo a ficha dele */
     let html = app.vReports();
-    for (const r of ['Rentabilidade bruta', 'Rentabilidade líquida', 'Sobre a aquisição', 'Dívida face ao valor', 'Capital próprio']) {
+    for (const r of ['Rentabilidade bruta', 'Rentabilidade líquida', 'Sobre a aquisição', 'Dívida face ao valor', 'Património líquido']) {
       assert.equal((html.match(new RegExp('class="label">' + r + '<', 'g')) || []).length, 1, r + ' na ficha do imóvel');
     }
-    assert.equal((html.match(/class="card kpi evo"/g) || []).length, 5, 'cinco KPIs com evolução (o capital próprio e os quatro rácios)');
+    assert.equal((html.match(/class="card kpi evo"/g) || []).length, 5, 'cinco KPIs com evolução (o património líquido e os quatro rácios)');
     assert.match(html, /kpiModal\('k\d+'\)" aria-label="Valor por rendimento, /, 'o valor por rendimento abre a evolução');
     assert.match(html, /kpiModal\('k\d+'\)" aria-label="Diferença, /, 'e a diferença também');
     assert.doesNotMatch(html, /Por imóvel/, 'sem tabela de uma linha');
