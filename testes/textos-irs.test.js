@@ -240,3 +240,42 @@ describe('KAN-295: ao sair de vários imóveis, o botão diz o ficheiro que sai'
     assert.deepEqual(saiu, ['anexo-f-2026.xlsx']);
   });
 });
+
+describe('KAN-263: «A tratar antes de entregar» explica as duas contagens', () => {
+  const aviso = (texto, nivel) => ({ texto, nivel, abrir: '', toca: '' });
+  /* o que o cartão diz: o selo ao lado do título, a linha por baixo e quantos pontos lista */
+  const conta = (avisos) => {
+    const h = app.fiscoObrigacoesCard({ ano: ANO, avisos }, false);
+    return { selo: (/A tratar antes de entregar <span class="badge amber">(\d+)<\/span>/.exec(h) || [])[1] || '', linhas: (h.match(/class="fis-ob"/g) || []).length, texto: lido(h) };
+  };
+
+  test('com 12 por tratar e 3 que só dizem, o selo é 12 e a linha explica os 15', () => {
+    const c = conta([...Array.from({ length: 12 }, (_, i) => aviso('Falta ' + i, i % 2 ? 'aviso' : 'falta')), ...Array.from({ length: 3 }, (_, i) => aviso('Nota ' + i, 'info'))]);
+    assert.equal(c.selo, '12');
+    assert.equal(c.linhas, 15);
+    assert.match(c.texto, /Em 2025: 12 por tratar · 3 para saber/);
+    assert.doesNotMatch(c.texto, /15 pontos/);
+  });
+
+  test('só com um dos dois, diz só esse; sem nenhum, a frase de sempre', () => {
+    assert.match(conta([aviso('Falta', 'falta')]).texto, /Em 2025: 1 por tratar(?! ·)/);
+    const s = conta([aviso('Nota', 'info')]);
+    assert.equal(s.selo, '');
+    assert.match(s.texto, /Em 2025: 1 para saber/);
+    assert.doesNotMatch(s.texto, /por tratar/);
+    assert.match(conta([]).texto, /Nada encontrado em falta em 2025/);
+  });
+
+  test('um aviso com o «Já vi» sai das duas contagens do cartão; o PDF leva todos, com a mesma forma', async () => {
+    contrato({ start: '2024-03-01', end: '2034-02-28' }, { celebracao: '2024-02-15', comunicacoes: {}, comunicacoesV: 2 });
+    rendas('C1', 1000);
+    const r = app.resumoFiscal(ANO), nota = aviso('Uma nota', 'info');
+    r.avisos = [aviso('Falta isto', 'falta'), nota, aviso('Outra nota', 'info')];
+    app.db.settings.avisosVistos = { [app.fiscoAvChaveVisto(ANO, nota)]: true };
+    const c = conta(r.avisos);
+    assert.equal(c.linhas, 2);
+    assert.match(c.texto, /Em 2025: 1 por tratar · 1 para saber .*1 aviso visto/);
+    const p = await pdf(r);
+    assert.ok(p.ditos.includes('Em 2025: 1 por tratar · 2 para saber'), p.ditos.filter((x) => /tratar/.test(x)).join(' | '));
+  });
+});
