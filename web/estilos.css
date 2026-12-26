@@ -907,6 +907,7 @@ main.sep-arrasto{overflow-x:clip}
 .atencao-acoes{flex:1 0 100%}
 .atencao-pedido{display:flex;flex-direction:column;gap:8px}
 .atencao-pedido p{margin:0}
+@media(pointer:coarse){.atencao .btn.sm{min-height:44px}}
 .donut{display:flex;gap:14px;align-items:center;flex-wrap:wrap;min-width:0}
 .donut .pie{flex:0 0 132px;max-width:132px}
 .donut .leg{flex:1 1 160px;min-width:0}

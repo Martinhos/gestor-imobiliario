@@ -3,6 +3,7 @@
 // primeiro arranque de despejar o histórico inteiro.
 
 import { test, describe, afterEach } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { carregarApp, repor } from './arnes.js';
 
@@ -251,6 +252,15 @@ describe('o modal e a tabbar', () => {
 /* Os pedidos para entrar num grupo meu chegam ao sino como os de partilha, e
    respondem-se ali; e um movimento de varios imoveis (um lote) vive partido
    numa parte por imovel — o sino conta-o uma vez, pelo lote.id. */
+describe('os botões do sino no dedo (KAN-381)', () => {
+  test('medem 44px, os dos pedidos e os das linhas; no rato ficam compactos', () => {
+    const css = readFileSync(new URL('../web/estilos.css', import.meta.url), 'utf8');
+    assert.match(css, /@media\(pointer:coarse\)\{\.atencao \.btn\.sm\{min-height:44px\}\}/);
+    assert.match(css, /\n\.btn\.sm\{min-height:36px;/, 'no rato, os 36px de sempre');
+    assert.match(app.atencaoCorpo().corpo, /^<div class="atencao">/, 'a regra apanha a janela inteira');
+  });
+});
+
 describe('os pedidos de grupo e os lotes no sino', () => {
   const cru = (x) => JSON.parse(JSON.stringify(x));
   const PEDIDOS = () => ({
