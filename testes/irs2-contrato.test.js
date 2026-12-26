@@ -326,7 +326,7 @@ describe('N100 — o motivo da cessação: obrigatório num declarado, e o quadr
     app.endContract('C1');
     const f = ultima(o);
     assert.match(f.b, /Motivo <span class="req">\*<\/span>/);
-    assert.doesNotMatch(f.b, /quadro 10 do Anexo F e a comunicação da cessação à AT pedem-no/);
+    assert.doesNotMatch(f.b, /quadro 10 do Anexo F e a comunicação da cessação às Finanças pedem-no/);
     assert.match(f.b, /Fica registado no contrato\. Só vai ao quadro 10 do Anexo F quando o contrato tem redução da taxa pela duração ou isenção, e este não tem nenhuma das duas em 2026\./);
     const e = copia(app.ctCessacaoErro(c, '2026-08-31', '', app.ctMotivoExigido(c)));
     assert.deepEqual(e, { id: 'c_cesMot', msg: 'Escolhe o motivo por que o contrato acabou.' });
@@ -336,7 +336,7 @@ describe('N100 — o motivo da cessação: obrigatório num declarado, e o quadr
     const o = semEcra();
     const c = monta({ start: '2024-03-01', end: '2029-02-28' });
     app.endContract('C1');
-    assert.match(ultima(o).b, /O quadro 10 do Anexo F e a comunicação da cessação à AT pedem-no\./);
+    assert.match(ultima(o).b, /O quadro 10 do Anexo F e a comunicação da cessação às Finanças pedem-no\./);
     assert.deepEqual(copia(app.ctCessacaoErro(c, '2026-08-31', '', true)), { id: 'c_cesMot', msg: 'Escolhe o motivo: o quadro 10 do Anexo F pede-o.' });
   });
 
@@ -363,7 +363,7 @@ describe('N034 — o inquilino empresa: só a identificação de quem lá mora (
     assert.match(f, /<label>O contrato identifica pelo nome quem lá mora\?<div class="sel" id="sel_c_femp">/);
     assert.doesNotMatch(f, /sublocação|sublocar/);
     assert.doesNotMatch(app.ctAjudaTexto('emp', app.cForm), /sublocação|sublocar/);
-    assert.match(app.ctAjudaTexto('emp', app.cForm), /a AT só trata a renda como de habitação se o contrato identifica pelo nome a pessoa que lá mora/);
+    assert.match(app.ctAjudaTexto('emp', app.cForm), /as Finanças só tratam a renda como de habitação se o contrato identifica pelo nome a pessoa que lá mora/);
   });
 
   test('a resposta vai a fisco.empresaMorador; um «Não» antigo da pergunta junta volta a «por confirmar»', () => {
@@ -391,7 +391,7 @@ describe('N034 — o inquilino empresa: só a identificação de quem lá mora (
   test('com «Não», a ficha diz que a Declaração o conta como não habitacional, e a linha vai assim', () => {
     comNif('503504564', { empresaMorador: false });
     const h = app.ctFicha('C1');
-    assert.match(h, /<span>Inquilino empresa<\/span><b>não identifica quem lá mora: para a AT é não habitacional<\/b>/);
+    assert.match(h, /<span>Inquilino empresa<\/span><b>não identifica quem lá mora: para as Finanças é não habitacional<\/b>/);
     assert.match(h, /A Declaração conta este contrato como não habitacional: natureza 06, 28 %, sem a redução pela duração\./);
     rendas(2026, 1000, [1, 2, 3]);
     const l = linha(app.resumoFiscal(2026, 'O1'), 'C1');
@@ -449,7 +449,7 @@ describe('N097 — o prazo da cessação só dos anos que ainda pesam', () => {
   test('um contrato terminado em 2021 sem o dia da cessação não acende o prazo; a ficha diz, sem alarme, que se comunica', () => {
     monta({ start: '2019-01-01', end: '2021-12-31', active: false });
     assert.deepEqual(copia(app.prazosDe('2026-09-10').filter((p) => p.tipo === 'cessacao')), []);
-    assert.match(app.ctAtDaFicha(app.contract('C1')), /O contrato acabou a 31\/12\/2021: a cessação comunica-se à AT até ao fim do mês seguinte \(o Modelo 2 também serve\)\. Se nunca a comunicaste, ainda o deves fazer\./);
+    assert.match(app.ctAtDaFicha(app.contract('C1')), /O contrato acabou a 31\/12\/2021: a cessação comunica-se às Finanças até ao fim do mês seguinte \(o Modelo 2 também serve\)\. Se nunca a comunicaste, ainda o deves fazer\./);
   });
 
   test('o mesmo limite com o dia da cessação; a do ano anterior continua', () => {

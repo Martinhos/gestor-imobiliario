@@ -277,7 +277,7 @@ describe('os prazos da AT', () => {
 
   test('o aumento de um contrato declarado diz o que se comunica (só o combinado, pelo Modelo 2); o de um por indicar não', () => {
     monta({ increase: 2.5, fisco: { estado: 'declarado' } });
-    assert.match(app.prazosDe('2027-01-20').find((p) => p.tipo === 'aumento').sub, /atualização pelo coeficiente legal não se comunica à AT.*aumento combinado com o inquilino comunica-se pelo Modelo 2/);
+    assert.match(app.prazosDe('2027-01-20').find((p) => p.tipo === 'aumento').sub, /atualização pelo coeficiente legal não se comunica às Finanças.*aumento combinado com o inquilino comunica-se pelo Modelo 2/);
     monta({ increase: 2.5 });
     assert.doesNotMatch(app.prazosDe('2027-01-20').find((p) => p.tipo === 'aumento').sub, /Modelo 2/);
   });

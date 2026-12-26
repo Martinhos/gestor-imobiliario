@@ -164,9 +164,9 @@ function ctTituloDoPrazo(x){
     case 'oposicao':return 'Oposição à renovação até '+d;
     case 'fim':return (x.dias<0?'O prazo acabou a ':'O contrato termina a ')+d;
     case 'aumento':return 'Aviso do aumento até '+d;
-    case 'modelo2':return 'Comunicar o contrato à AT até '+d;
-    case 'cessacao':return 'Comunicar a cessação à AT até '+d;
-    case 'fev15':return (x.evento==='cessacao'?'Comunicar a cessação à AT até ':x.evento==='renovacao'?'Comunicar a renovação à AT até ':'Comunicar a duração à AT até ')+d;
+    case 'modelo2':return 'Comunicar o contrato às Finanças até '+d;
+    case 'cessacao':return 'Comunicar a cessação às Finanças até '+d;
+    case 'fev15':return (x.evento==='cessacao'?'Comunicar a cessação às Finanças até ':x.evento==='renovacao'?'Comunicar a renovação às Finanças até ':'Comunicar a duração às Finanças até ')+d;
     case 'rsaa':return 'Enviar o contrato ao IHRU até '+d;
     case 'recibos':return 'Emitir o recibo da renda recebida a '+d.slice(0,5);
     case 'elementos':return 'Registar o contrato no Portal das Finanças';
@@ -301,7 +301,7 @@ function ctVerMovimentos(id){
   pickModal('Movimentos do contrato',movs.map(t=>({v:t.id,label:(t.label||'Movimento')+' · '+euro2(t.amount),sub:dPT(t.date),icon:'swap'})),
     o=>{closeModal();chamarServico('transactions','txView',o.v)});
 }
-/* O cartão «Perante a AT»: o estado num selo (declarado a verde, por indicar
+/* O cartão «Finanças»: o estado num selo (declarado a verde, por indicar
    a cobalto, não declarado a cinzento — uma escolha do senhorio, sem cor de
    aviso), e o que se sabe do declarado — o número que a AT deu, a finalidade,
    a celebração, as renovações, a cessação (o dia e o motivo do quadro 10) e
@@ -355,7 +355,7 @@ function ctAtDaFicha(c){
      (prazos.js:pzCessacaoRecente): a ficha diz, sem alarme, que se comunica */
   const diaCes=fisc.estado==='declarado'&&!fora?pzDiaDaCessacao(c,today()):'';
   const cesAntiga=diaCes&&!pzCessacaoRecente(diaCes,today())
-    ?'O contrato acabou a '+dPT(diaCes)+': a cessação comunica-se à AT até ao fim do mês seguinte (o Modelo 2 também serve). Se nunca a comunicaste, ainda o deves fazer.':'';
+    ?'O contrato acabou a '+dPT(diaCes)+': a cessação comunica-se às Finanças até ao fim do mês seguinte (o Modelo 2 também serve). Se nunca a comunicaste, ainda o deves fazer.':'';
   /* o inquilino empresa num contrato de habitação (D16): a resposta numa
      linha, e por responder a frase do aviso da Declaração com «Responder» */
   const empresa=fisc.estado==='declarado'&&!fora?ctEmpresaDaFicha(c):null;
@@ -401,10 +401,10 @@ function ctAtDaFicha(c){
       +ctKv('Arrendamento rural',rural?'sem recibo de renda eletrónico':'')
       +ctKv('Gestão florestal',fisc.egf===true?'arrendado a uma EGF ou UGF':'')
       +(catB?ctKv('Categoria B','fora do Anexo F · Anexo B ou C'):ctKv('Anexo F',ctQuadroDaFicha(c,isento,taxaReduzida)));
-  }else corpo=`<p class="hint">${fisc.estado==='naoDeclarado'?(fora?'Fica fora da Declaração.':'Fica fora do resumo do Anexo F e dos prazos da AT.')
+  }else corpo=`<p class="hint">${fisc.estado==='naoDeclarado'?(fora?'Fica fora da Declaração.':'Fica fora do resumo do Anexo F e dos prazos das Finanças.')
     :fora?'Vais declarar as rendas deste imóvel no IRS? Fora de Portugal não há Modelo 2: as rendas vão ao Anexo J, com o imposto pago lá. Indica-o ao editar: a Declaração depende disso.'
-    :ctAntesDoModelo2(c)?'Começou antes de abril de 2015: não tem Modelo 2. Registaste-o no Portal das Finanças (os elementos mínimos do contrato)? Indica-o ao editar: o resumo do Anexo F e os prazos da AT dependem disso.'
-    :'Comunicaste este contrato às Finanças (Modelo 2)? Indica-o ao editar: o resumo do Anexo F e os prazos da AT dependem disso.'}</p>`
+    :ctAntesDoModelo2(c)?'Começou antes de abril de 2015: não tem Modelo 2. Registaste-o no Portal das Finanças (os elementos mínimos do contrato)? Indica-o ao editar: o resumo do Anexo F e os prazos dependem disso.'
+    :'Comunicaste este contrato às Finanças (Modelo 2)? Indica-o ao editar: o resumo do Anexo F e os prazos dependem disso.'}</p>`
     +(catB?ctKv('Categoria B','fora do Anexo F · Anexo B ou C'):'');
   /* a isenção escolhida que não conta no ano: porquê, e o caminho para a
      pergunta que a confirma, a quem pode alterar o contrato */
@@ -438,10 +438,10 @@ function ctAtDaFicha(c){
     moderada&&regras.exato&&!taxaReduzida?'Com a renda até '+euro(irsAno(YEAR).taxas.rendaModerada.limiteMensal)+' por mês, as rendas de '+YEAR+' pagam a taxa de '+dec(irsDoAno.taxa)+' % das rendas moderadas (EBF art. 45.º-C), em vez de '+dec(irsAno(YEAR).taxas.habitacional)+' %.':'',
     moderada&&!regras.exato?'A taxa de '+dec(irsDoAno.taxa)+'% das rendas moderadas vale para as rendas de '+regras.ano+'. O Orçamento do Estado para '+(regras.ano+1)+' acaba com ela: não contes com ela nas rendas de '+YEAR+' sem confirmar a lei publicada.':''
   ].filter(Boolean).map(t=>`<div class="ct-nota">${t}</div>`).join('');
-  return ctSecao('Perante a AT',comunicacao+corpo+notas,selo,'ct-sec-at');
+  return ctSecao('Finanças',comunicacao+corpo+notas,selo,'ct-sec-at');
 }
 /* «Ver na ficha» dos avisos do Modelo 2 e da comunicação de fevereiro
-   (ctPrazoDaFicha): rola o corpo da janela até ao cartão «Perante a AT», que
+   (ctPrazoDaFicha): rola o corpo da janela até ao cartão «Finanças», que
    é onde se diz o estado perante a AT e se marca a comunicação. Suave, ou de
    uma vez com o movimento reduzido; o foco passa para o cartão sem rolar
    outra vez, para o leitor de ecrã chegar ao mesmo sítio.
@@ -1863,7 +1863,7 @@ function fiscoSect(){
   const cel=ctCelebracaoNoCampo(c);
   const celEst=Object.assign({},c,{fisco:Object.assign({},f,{celebracao:cel.valor})});
   return seg+`
-    ${ctQ(`<label>N.º do contrato na AT (opcional)<input id="c_fnum" type="text" inputmode="numeric" class="num" value="${esc(f.numero)}" placeholder="Ex: 1234567" autocomplete="off"></label>`,'num')}
+    ${ctQ(`<label>N.º do contrato nas Finanças (opcional)<input id="c_fnum" type="text" inputmode="numeric" class="num" value="${esc(f.numero)}" placeholder="Ex: 1234567" autocomplete="off"></label>`,'num')}
     ${ctCasoHtml('c_fnumCaso',ctNumeroCaso(c))}
     ${ctFinalidadeCampos(c)}
     <div id="c_fempBox"${ctEmpresaVisivel(c)?'':' hidden'}><div class="form">
@@ -2012,7 +2012,7 @@ function ctRenovaEscolhe(v){
 const CT_AJUDAS={
   at:{titulo:c=>pzForaDePortugal(c.propertyId)?'Vais declarar estas rendas no IRS?':'Já o comunicaste às Finanças?',
     texto:c=>{const e=fiscoDe(c).estado;return e==='naoDeclarado'?ctNaoDeclaradoDica(c):e!=='declarado'?ctPorIndicarDica(c):pzForaDePortugal(c.propertyId)?ctForaDica():''}},
-  num:{titulo:()=>'N.º do contrato na AT',texto:c=>ctNumeroDica(c)},
+  num:{titulo:()=>'N.º do contrato nas Finanças',texto:c=>ctNumeroDica(c)},
   fin:{titulo:()=>'Finalidade',texto:c=>ctFinalidadeDica(c)},
   emp:{titulo:()=>'Inquilino com NIF de empresa',texto:()=>ctEmpresaDica()},
   cel:{titulo:()=>'Data de celebração',texto:()=>ctCelebracaoDica()},
@@ -2628,13 +2628,13 @@ function ctNaoDeclaradoDica(c){
    Recebe: c — o contrato.
    Devolve: o texto (sem HTML). */
 function ctNaoDeclaradoCaso(c){
-  return c&&pzForaDePortugal(c.propertyId)?'As rendas deste contrato ficam fora da Declaração.':'Este contrato fica fora do resumo do Anexo F e dos prazos da AT.';
+  return c&&pzForaDePortugal(c.propertyId)?'As rendas deste contrato ficam fora da Declaração.':'Este contrato fica fora do resumo do Anexo F e dos prazos das Finanças.';
 }
 /* O que «Sim» quer dizer num imóvel fora de Portugal (D133), para o «?» do
    segmentado: o Anexo J, e nada do Modelo 2 nem dos recibos.
    Devolve: o texto (sem HTML). */
 function ctForaDica(){
-  return 'Imóvel fora de Portugal: as rendas não vão ao Anexo F, nem há Modelo 2, recibos eletrónicos ou comunicações à AT. Declaram-se no Anexo J, com as despesas do período arrendado e o imposto pago lá.';
+  return 'Imóvel fora de Portugal: as rendas não vão ao Anexo F, nem há Modelo 2, recibos eletrónicos ou comunicações às Finanças. Declaram-se no Anexo J, com as despesas do período arrendado e o imposto pago lá.';
 }
 /* O contrato começou antes de haver Modelo 2 (1 de abril de 2015,
    prazos.js:PZ_MODELO2_DESDE)?
@@ -2968,10 +2968,10 @@ function ctEmpresaMoradorValor(c){
    Devolve: o texto (sem HTML). */
 function ctEmpresaDica(){
   const v=irsAno(YEAR);
-  return 'Um inquilino com NIF de empresa ou de outra entidade: a AT só trata a renda como de habitação se o contrato identifica pelo nome a pessoa que lá mora. Sem isso, o arrendamento é não habitacional (natureza '
+  return 'Um inquilino com NIF de empresa ou de outra entidade: as Finanças só tratam a renda como de habitação se o contrato identifica pelo nome a pessoa que lá mora. Sem isso, o arrendamento é não habitacional (natureza '
     +v.naturezas.naoHabitacional+', '+dec(v.taxas.naoHabitacional)+' %, sem a redução pela duração), e a Declaração conta-o assim.';
 }
-/* O inquilino empresa na ficha (o cartão «Perante a AT»), quando a pergunta
+/* O inquilino empresa na ficha (o cartão «Finanças»), quando a pergunta
    se aplica (ctEmpresaVisivel): a resposta numa linha (com «Não», a
    Declaração conta o contrato como não habitacional); por responder, a
    linha diz-o a âmbar e a nota diz o que confirmar, com «Responder» para
@@ -2985,12 +2985,12 @@ function ctEmpresaDaFicha(c){
   if(r===true)return {kv:'identifica quem lá mora',nota:''};
   if(r===false){
     const v=irsAno(YEAR);
-    return {kv:'não identifica quem lá mora: para a AT é não habitacional',
+    return {kv:'não identifica quem lá mora: para as Finanças é não habitacional',
       nota:esc('A Declaração conta este contrato como não habitacional: natureza '+v.naturezas.naoHabitacional+', '+dec(v.taxas.naoHabitacional)+' %, sem a redução pela duração.')};
   }
   const pode=podeEditar(c.propertyId,'contract.add',c);
   return {kv:'<span class="badge amber">Por confirmar</span>',
-    nota:esc('Arrendamento de habitação a '+(emp&&emp.name||'uma empresa')+', com NIF de empresa ou de outra entidade. Confirma se o contrato identifica pelo nome quem lá mora: sem isso, a AT trata o arrendamento como não habitacional.')
+    nota:esc('Arrendamento de habitação a '+(emp&&emp.name||'uma empresa')+', com NIF de empresa ou de outra entidade. Confirma se o contrato identifica pelo nome quem lá mora: sem isso, as Finanças tratam o arrendamento como não habitacional.')
       +(pode?`<div class="toolbar u-m-9px-0-0"><button type="button" class="btn sm" data-toca="camada" data-click="ctResponderEmpresa('${jsq(c.id)}')">Responder</button></div>`:'')};
 }
 /* O «Responder» da pergunta do inquilino empresa (a ficha, e o aviso da
@@ -3132,7 +3132,7 @@ function ctComunicacaoNota(c){
     return `<div>${esc(txt)}${btn}</div>`;
   }).join('');
 }
-/* O bloco da comunicação da duração à cabeça do cartão «Perante a AT»
+/* O bloco da comunicação da duração à cabeça do cartão «Finanças»
    (KAN-127-18: «Não vejo nada para comunicar a duração» — a frase e o botão
    viviam no fim das notas, depois do parágrafo da taxa reduzida). Uma linha
    à vista, «Comunicação da duração às Finanças · por marcar» (ou «· feita»),
@@ -3691,7 +3691,7 @@ function ctMotivoDica(c,data){
   const f=fiscoDe(c),d=dataExiste(data)?data:today(),q=ctMotivoVaiAoAnexo(c,d);
   if(f.estado!=='declarado')return 'Num contrato declarado às Finanças, o '+(f.finalidade==='dhd'?ctQuadroDaCessacao(c):'quadro 10')+' do Anexo F pede-o'+(f.finalidade==='dhd'?'.':' quando o contrato tem redução da taxa pela duração ou isenção.');
   if(q==='quadro 10'&&irsIsencao(Object.assign({},c,{active:false,fisco:Object.assign({},f,{cessacao:{data:d,motivo:''}})}),Number(d.slice(0,4))))return 'O quadro 10 do Anexo F pede-o.';
-  if(q)return 'O '+q+' do Anexo F e a comunicação da cessação à AT pedem-no.';
+  if(q)return 'O '+q+' do Anexo F e a comunicação da cessação às Finanças pedem-no.';
   const sem=ctSemEstimativa(c);
   if(sem==='fora')return 'Fica registado no contrato: as rendas deste imóvel declaram-se no Anexo J, que não o pede.';
   if(sem==='catB')return 'Fica registado no contrato: as rendas dele declaram-se no Anexo B ou C, que não o pedem.';

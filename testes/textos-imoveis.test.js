@@ -405,6 +405,6 @@ describe('KAN-265: as despesas fixas têm entrada própria na ficha', () => {
     app.pForm = app.normProp({ id: 'A', name: 'T2', imi: 300 });
     const dica = texto(app.fixasSect().split('<div class="hint">').at(-1));
     assert.equal(dica, 'Cada valor cria um planeado que pede confirmação na data: o condomínio no dia 1 de cada mês, o seguro no fim do mês escolhido e o IMI no fim do mês de cada prestação. '
-      + 'O IMI é o do prédio todo (havendo mais donos, a soma do que cada um paga), e as prestações são as do total da nota de cobrança que a AT manda a cada dono, com todos os prédios dele: até 100 €, uma em maio; até 500 €, em maio e novembro; acima disso, em maio, agosto e novembro.');
+      + 'O IMI é o do prédio todo (havendo mais donos, a soma do que cada um paga), e as prestações são as do total da nota de cobrança que as Finanças mandam a cada dono, com todos os prédios dele: até 100 €, uma em maio; até 500 €, em maio e novembro; acima disso, em maio, agosto e novembro.');
   });
 });

@@ -285,7 +285,7 @@ describe('o desenho de 2026-10: a lista, a ficha e a folha do PDF', () => {
     assert.match(h, /<div class="ct-barra" role="progressbar"[^>]*aria-valuenow="50"[^>]*><span class="ct-barra-feita" data-largura="50"><\/span><\/div>/, 'metade do prazo, pela largura dos dados');
     // a cor do cartão é a do prazo (prazos.js:pzSelo, com a antecedência do período): aqui conta o que ele oferece
     assert.match(h, /<div class="ct-prazo ct-prazo-\w+">[\s\S]*?Oposição à renovação até[\s\S]*?ctRenovar\('C1'\)[\s\S]*?endContract\('C1'\)[\s\S]*?pzSilencia\('oposicao:C1:/, 'a oposição com Renovar, Terminar e o silenciar');
-    assert.match(h, /<h3>Perante a AT<\/h3><span class="badge">Por indicar<\/span>/);
+    assert.match(h, /<h3>Finanças<\/h3><span class="badge">Por indicar<\/span>/);
     assert.match(h, /<h3>Inquilino<\/h3>/);
     assert.match(h, /data-click="ctVerAnexos\('C1','inv'\)"><span class="small">Inventário<\/span><b>1 artigo<\/b>/);
     assert.match(h, /class="btn ct-gerar-pdf" data-toca="camada" data-click="ctPdfJanela\('C1'\)"/);

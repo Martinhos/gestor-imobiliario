@@ -90,7 +90,7 @@ describe('a comunicação da duração, uma vez por período (D01)', () => {
     assert.doesNotMatch(f.sub, /perde-se a redução/);
     assert.match(f.sub, /comunica-se uma vez, até 15\/02 do ano seguinte ao início do contrato ou de cada renovação/);
     assert.match(f.sub, /até 15\/02\/2026/);
-    assert.match(f.titulo, /^Comunicar a duração do contrato à AT — Arroios$/);
+    assert.match(f.titulo, /^Comunicar a duração do contrato às Finanças — Arroios$/);
   });
 
   test('um período que já não pesa em nenhuma declaração por entregar não avisa', () => {
@@ -169,7 +169,7 @@ describe('a cessação, só de quem acabou mesmo (D02, D44, D09)', () => {
     const f = doTipo('2027-01-10', 'fev15');
     assert.equal(f.length, 1);
     assert.equal(f[0].alvo, '2027-02-15');
-    assert.match(f[0].titulo, /^Comunicar a cessação do contrato à AT \(Portaria 110\/2019\) — Arroios$/);
+    assert.match(f[0].titulo, /^Comunicar a cessação do contrato às Finanças \(Portaria 110\/2019\) — Arroios$/);
     assert.match(f[0].sub, /comunica a data e o motivo da cessação/);
     assert.match(f[0].sub, /30\/06\/2026/);
     assert.doesNotMatch(f[0].sub, /a duração e as renovações/);
@@ -280,8 +280,8 @@ describe('o aumento anual (D83)', () => {
   test('a atualização legal não se comunica; o aumento combinado comunica-se e paga selo', () => {
     monta({ start: '2025-12-20', increase: 2.24 });
     const a = doTipo('2026-11-13', 'aumento')[0];
-    assert.doesNotMatch(a.sub, /comunica a nova renda à AT \(Modelo 2\)/);
-    assert.match(a.sub, /atualização pelo coeficiente legal não se comunica à AT/);
+    assert.doesNotMatch(a.sub, /comunica a nova renda às Finanças \(Modelo 2\)/);
+    assert.match(a.sub, /atualização pelo coeficiente legal não se comunica às Finanças/);
     assert.match(a.sub, /aumento combinado com o inquilino comunica-se pelo Modelo 2 até ao fim do mês seguinte/);
     assert.match(a.sub, /imposto do selo/);
   });

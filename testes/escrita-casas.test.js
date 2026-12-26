@@ -69,3 +69,23 @@ describe('KAN-326: um contrato a correr está «em vigor»', () => {
     assert.doesNotMatch(h, /contrato ativo/);
   });
 });
+
+describe('KAN-327: a entidade são «as Finanças»', () => {
+  test('na ficha do contrato, no formulário e na lista', () => {
+    monta({ fisco: { estado: 'naoDeclarado' } });
+    const t = lido(app.ctFicha('C1'));
+    assert.match(t, /Finanças Não declarado/);
+    assert.match(t, /Fica fora do resumo do Anexo F e dos prazos das Finanças\./);
+    assert.doesNotMatch(t, /\bAT\b/);
+    monta({ fisco: { estado: 'declarado', finalidade: 'hp' } });
+    app.cForm = app.contract('C1');
+    assert.match(lido(app.fiscoSect()), /N\.º do contrato nas Finanças \(opcional\)/);
+    assert.doesNotMatch(lido(app.vContracts()), /\bAT\b/);
+  });
+
+  test('os prazos', () => {
+    monta({ fisco: {} , start: '2026-11-15' });
+    const p = app.prazosDe(HOJE).find((x) => x.tipo === 'modelo2');
+    assert.match(p.titulo, /^Comunicar o contrato às Finanças \(Modelo 2\) — /);
+  });
+});
