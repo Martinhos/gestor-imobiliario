@@ -191,7 +191,7 @@ export const GUIA = {
           'uma coima ao senhorio não inferior a um ano de renda ({artigo 5.º, n.os 1 e 5|dl160a5}).' },
       ] },
       { grupo: 'Se a casa não é tua', blocos: [
-        { p: 'Se és inquilino e queres arrendar um quarto da casa onde moras, isso é um subarrendamento: precisas da ' +
+        { p: 'Se moras numa casa arrendada e queres arrendar um quarto dela, isso é um subarrendamento: precisas da ' +
           'autorização do senhorio, por escrito, e de lhe comunicar o subarrendamento em 15 dias ({artigo 1038.º, ' +
           'alíneas f) e g), do Código Civil|cc1038}; {artigo 1088.º, n.º 1|cc1088}). Sem cláusula em contrário, a lei deixa ' +
           'o inquilino ter até três hóspedes, pessoas a quem dá habitação e presta serviços ou alimentos, mediante ' +

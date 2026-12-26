@@ -628,7 +628,7 @@ const DEDUCOES = [
       { info: [
         'Quadro/Campo: o número do campo da linha do quadro 4.1 ou 4.2 onde declaraste a casa de onde saíste. No 4.1 é ' +
           '4001, 4002 e por aí fora; no 4.2 começa em 4501.',
-        'Número de contrato: o do contrato da casa nova, em que és tu o inquilino.',
+        'Número de contrato: o do contrato da casa nova, a que arrendas para viver.',
         'Identificação matricial: a freguesia, o tipo, o artigo e a fração ou secção da casa nova, como no quadro 4.1.',
         'Rendas pagas: o que pagaste pela casa nova no ano da declaração.',
       ] },
@@ -914,8 +914,8 @@ const GUIA = [
           'liquida-se com as matrizes a 31 de dezembro ({artigo 113.º, n.º 1, do Código do IMI|cimi113}): a nota do IMI de ' +
           '2025, que pagas em 2026, já traz os novos.',
         'O titular das rendas: A ou B, a posição de cada um no rosto da declaração (o sujeito passivo A no quadro ' +
-          '3, o B no quadro 5A), ou o código do dependente (D1, D2…). O B só existe quando és casado ou unido de ' +
-          'facto e optam pela tributação conjunta. Aí a declaração é uma só, com as rendas de todo o agregado, as ' +
+          '3, o B no quadro 5A), ou o código do dependente (D1, D2…). O B só existe quando há casamento ou união ' +
+          'de facto e optam pela tributação conjunta. Aí a declaração é uma só, com as rendas de todo o agregado, as ' +
           'tuas e as do teu cônjuge também, cada linha ' +
           'com a letra de quem é titular delas ({artigo 59.º, n.º 2, alínea a)|cirs59}; {instruções do quadro 3 e da ' +
           'coluna Titular do Anexo F|anexoF}).',
@@ -976,7 +976,7 @@ const GUIA = [
           'arrendaste, se esta foi a tua habitação própria e permanente durante pelo menos 12 meses e os dois ' +
           'contratos estão registados no Portal das Finanças. Abatem às rendas brutas de arrendamento habitacional, até ao valor ' +
           'delas ({artigo 41.º, n.º 8|cirs41}; vê a parte 4).',
-        'Quadro 5: a sublocação. Se és inquilino de um imóvel e o subarrendas, declaras aqui a renda que recebes e ' +
+        'Quadro 5: a sublocação. Se arrendas um imóvel de outra pessoa e o subarrendas, declaras aqui a renda que recebes e ' +
           'a que pagas ao senhorio, e não no 4.1 nem no 4.2.',
         'Quadros 6D, 6F e 6H: os contratos com rendas isentas, que declaraste no quadro 4.1 (vê «Rendas isentas», ' +
           'na parte 1).',

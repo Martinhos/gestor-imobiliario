@@ -46,7 +46,7 @@ const REGRAS = [
     mau: /\b(página|separador|ecrã) (da )?Declaração\b|\b[nd]a Declaração\b|\ba Declaração\b|\bà Declaração\b|\bDeclaração está\b/,
     acusa: 'confirma o dia na Declaração', passa: 'confirma o dia na página do IRS; a declaração de substituição' },
   { kan: 'KAN-393', nome: 'a app não presume quem lê', onde: lidos,
-    mau: /\b(passas|ficas|continuas|continuarás|seres|serás|és) (a |o |um |como )?(único )?(comproprietário|dono|proprietário|senhorio|convidado|colaborador)\b|\b(foste|eras|és|sejas|sou) (o único )?(dono|proprietário|comproprietário|senhorio)\b|\bti próprio\b|\bsozinho com\b/i,
+    mau: /\b(passas|ficas|continuas|continuarás|seres|serás|és) (a |o |um |como )?(único )?(comproprietário|dono|proprietário|senhorio|convidado|colaborador)\b|\b(foste|eras|és|sejas|sou) (o único )?(dono|proprietário|comproprietário|senhorio)\b|\bti próprio\b|\bsozinho com\b|(?<![\p{L}])és (tu o|(o )?(único )?(dono|proprietário|comproprietário|senhorio|inquilino)|casado|divorciado|viúvo|solteiro)(?![\p{L}])/iu,
     acusa: 'Se aceitares, passas a comproprietário', passa: 'Se aceitares, ficas com o imóvel em compropriedade' },
   { kan: 'KAN-324', nome: 'adiciona-se e remove-se', onde: lidos,
     mau: /(?<![\p{L}])(pôr|p[õo]e(?:m)?|pus|puseste|puseram|puser(?:es|em|mos)?|pôs|tir(?:ar|a|am|ou|aste|ares|es|e|ado|ada|ados|adas|á-l[oa]s?))(?![\p{L}])/iu,
@@ -97,6 +97,8 @@ const EXCECOES = [
   { kan: 'KAN-304', f: /cloud\/rasto\.js$/, texto: 'guardamos' },
   { kan: 'KAN-304', f: /cloud\/rasto\.js$/, texto: 'Apagámos o que estava registado' },
   { kan: 'KAN-304', f: /cloud\/(ajuda|partilha)\.js$/, texto: 'Que dados tratamos' },
+  // os documentos legais só mudam com uma versão nova deles
+  { kan: 'KAN-393', f: /web\/legal\.js$/, texto: 'és tu o' },
   // os menus do Portal das Finanças, como o Portal os separa
   { kan: 'KAN-294', f: /guias\/(atualizar-a-renda|comunicar-o-contrato)\.js$/, texto: 'Arrendamento › Contratos' },
   { kan: 'KAN-294', f: /guias\/imi-e-aimi\.js$/, texto: 'Imposto Municipal sobre Imóveis ›' },

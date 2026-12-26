@@ -214,7 +214,7 @@ describe('o guia «Declarar as rendas»', () => {
     assert.deepEqual(grupos, ['Linha a linha', 'Quando a renda não chega inteira', 'A caução', 'O quadro de cada contrato', 'Os outros quadros',
       'Se os gastos passarem as rendas', 'Depois de entregares', 'O que mudou em 2025'], 'os grupos da parte 3, pela ordem');
     for (const frase of [
-      'O B só existe quando és casado ou unido de facto e optam pela tributação conjunta',
+      'O B só existe quando há casamento ou união de facto e optam pela tributação conjunta',
       'Quadro 8: as rendas de anos anteriores', 'no 8A, se englobares', '(artigo 74.º, n.º 1)',
       'até ao quinto ano anterior ao do pagamento (artigo 74.º, n.º 3)',
       'Quadro 9: o Adicional ao IMI (AIMI)', 'Não entra nos gastos da linha, mas abate-se ao imposto',
