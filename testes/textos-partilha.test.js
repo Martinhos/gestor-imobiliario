@@ -511,3 +511,44 @@ describe('KAN-260: a janela de apagar a conta conta os imóveis com o plural cer
     for (const n of [0, 1, 2]) assert.doesNotMatch(frase(n), /imóvelis/);
   });
 });
+
+describe('KAN-259: apagar a conta pede a palavra-passe só a quem a tem', () => {
+  test('o servidor não apaga sem ela: vazia, errada e certa', async () => {
+    const env = ambiente();
+    const ana = await conta(env, 'Ana', { pass: 'Certa-palavra-1' });
+    assert.equal((await resp(pedir(env, ana, '/api/me'))).temPalavraPasse, true);
+    const apagar = (corpo) => resp(pedir(env, ana, '/api/me', 'DELETE', corpo));
+    for (const [corpo, erro] of [[{ confirm: 'APAGAR' }, 'Escreve a tua palavra-passe.'], [{ confirm: 'APAGAR', password: '' }, 'Escreve a tua palavra-passe.'],
+      [{ confirm: 'APAGAR', password: 'Outra-palavra-1' }, 'Palavra-passe errada.']]) {
+      const r = await apagar(corpo);
+      assert.equal(r.status, 401);
+      assert.equal(r.error, erro);
+      assert.equal((await resp(pedir(env, ana, '/api/me'))).status, 200, 'a conta continua cá');
+    }
+    assert.equal((await apagar({ confirm: 'APAGAR', password: 'Certa-palavra-1' })).status, 200);
+    assert.equal((await resp(pedir(env, ana, '/api/me'))).status, 401, 'só com a certa se apaga');
+  });
+
+  test('a janela segue o /api/me: obrigatório com palavra-passe, sem campo só com o Google, e como estava sem resposta', async () => {
+    for (const [tem, espero] of [[true, 'obrigatório'], [false, 'sem campo'], [null, 'como estava']]) {
+      const { janelas } = entrar();
+      const els = {};
+      for (const id of ['cw_del_pl', 'cw_del_ph', 'cw_del_pr', 'cw_del_p']) els[id] = { id, hidden: true, placeholder: 'Opcional', value: 'já escrita', remove() { delete els[id]; }, removeAttribute(a) { delete this[a]; } };
+      const antes = app.document.getElementById;
+      app.document.getElementById = (id) => (id.startsWith('cw_del_') ? els[id] || null : antes(id));
+      app.api = (m, p) => { assert.equal(m + ' ' + p, 'GET /api/me'); return tem === null ? Promise.reject(new Error('sem rede')) : Promise.resolve({ temPalavraPasse: tem }); };
+      try {
+        app.CW.deleteAccount();
+        assert.match(ler(janelas[0].b), /Palavra-passe \* Só fica vazia se entras com o Google\.$/, 'a janela abre sem esperar');
+        await espera();
+        if (espero === 'obrigatório') {
+          assert.equal(els.cw_del_pr.hidden, false, 'o asterisco');
+          assert.equal(els.cw_del_p.placeholder, undefined, 'sem «Opcional»');
+          assert.equal(els.cw_del_p.value, 'já escrita');
+          assert.ok(!els.cw_del_ph, 'a nota do Google sai');
+        } else if (espero === 'sem campo') assert.ok(!els.cw_del_pl && !els.cw_del_ph);
+        else assert.ok(els.cw_del_pl && els.cw_del_ph && els.cw_del_pr.hidden);
+      } finally { app.document.getElementById = antes; }
+    }
+  });
+});

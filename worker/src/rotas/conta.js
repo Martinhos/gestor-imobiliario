@@ -192,7 +192,8 @@ export async function rotasConta(c) {
     // quem tem palavra-passe confirma com ela; contas Google confirmam so com a
     // palavra, e as de teste so sem a palavra-passe ao acaso (pedePalavraPasse)
     if (pedePalavraPasse(env, me, full)) {
-      if (!b.password || !(await conferePalavra(env, String(b.password), full)).ok) {
+      if (!b.password) return err(401, 'Escreve a tua palavra-passe.');
+      if (!(await conferePalavra(env, String(b.password), full)).ok) {
         return err(401, 'Palavra-passe errada.');
       }
     }
