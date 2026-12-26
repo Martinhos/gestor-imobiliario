@@ -239,7 +239,7 @@ describe('os Termos por aceitar não são uma falha das notificações (KAN-567)
     p.estado = 'ligados'; p.diag = { codigo: 'registado', mensagem: '' };
     app.__avisosTelemovel('ligados');
     assert.deepEqual(relatos, []);
-    assert.deepEqual(toasts, ['Obrigado. Bom trabalho.'], 'sem um aviso que a pessoa não pediu');
+    assert.deepEqual(toasts, ['Termos aceites.'], 'sem um aviso que a pessoa não pediu');
   });
 
   test('confirmar o email também', () => {
