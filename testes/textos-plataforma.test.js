@@ -457,3 +457,48 @@ describe('KAN-414: com o estado a caminho, um aparelho vazio espera em vez de se
     assert.equal(x.espera(), false);
   });
 });
+
+describe('KAN-413: na APK, a letra segue a do telemóvel, até 130%', () => {
+  const java = fs.readFileSync(new URL('../android/app/src/main/java/pt/gestorimobiliario/app/MainActivity.java', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const corpo = (assinatura) => { const i = java.indexOf(assinatura); assert.ok(i > -1, assinatura); return java.slice(i, java.indexOf('\n    }\n', i)); };
+
+  test('a percentagem é a escala do sistema, entre 100 e 130', () => {
+    const conta = /return (Math\.max\([^;]+)/.exec(corpo('static int zoomDaLetra(float escala)'))[1];
+    const zoom = new Function('escala', 'return ' + conta);
+    assert.deepEqual([0.85, 1, 1.15, 1.3, 1.5, 2].map((e) => zoom(e)), [100, 100, 115, 130, 130, 130]);
+  });
+
+  test('lê-se ao abrir, ao voltar à app e quando a letra muda com ela à frente', () => {
+    assert.match(corpo('private void letraDoSistema()'), /setTextZoom\(zoomDaLetra\(getResources\(\)\.getConfiguration\(\)\.fontScale\)\)/);
+    assert.match(corpo('protected void onResume()'), /letraDoSistema\(\);/);
+    assert.match(corpo('public void onConfigurationChanged(Configuration nova)'), /letraDoSistema\(\);/);
+    assert.equal(java.split('.setTextZoom(').length, 2, 'nenhum outro sítio a fixa');
+    assert.match(java, /\nimport android\.content\.res\.Configuration;/);
+    const xml = fs.readFileSync(new URL('../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
+    assert.match(xml, /android:configChanges="[^"]*\bfontScale\b/, 'mudar a letra não recarrega a página');
+  });
+
+  test('a pinça e o zoom ao tocar num campo continuam desligados', () => {
+    assert.match(java, /s\.setSupportZoom\(false\);\n\s+s\.setBuiltInZoomControls\(false\);/);
+  });
+});
+
+describe('KAN-413: com a letra a 130%, o que ia justo passa para outra linha em vez de se cortar', () => {
+  test('as escolhas do movimento, do contrato e do tema', () => {
+    assert.match(css, /\n\.mov-tipo-segm,\.ct-at-segm,\.def-tema \.segm\{flex-wrap:wrap\}/);
+    assert.match(css, /\n\.mov-tipo-segm>button,\.ct-at-segm>button,\.def-tema \.segm>button\{min-width:min-content\}/, 'nenhuma mais estreita do que o seu texto');
+  });
+
+  test('a data ao lado do imóvel e os totais da Visão geral medem-se em ch, que cresce com a letra', () => {
+    assert.match(css, /\n\.mov-par\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,14ch\),1fr\)\)/);
+    assert.match(css, /@container vista \(max-width:559px\)\{\.cw-dash \.grid\{grid-template-columns:repeat\(auto-fit,minmax\(max\(34%,15ch\),1fr\)\)/);
+    assert.match(css, /\n\.chartcab\.so\{grid-template-columns:minmax\(0,1fr\) auto\}/, 'sem legenda, a leitura do gráfico tem a largura que precisar');
+  });
+
+  test('no cartão de um imóvel o selo desce antes de cortar o nome, e nenhum número se corta', () => {
+    assert.match(css, /\n\.card \.imv-topo\{flex-wrap:wrap\}/);
+    assert.match(css, /\n\.imv-nums\{display:flex;flex-wrap:wrap;/);
+    assert.match(css, /\n\.imv-kv\{display:flex;flex:1 1 0;flex-direction:column;min-width:min-content\}/);
+    assert.match(css, /\n\.imv-morada\{width:0;min-width:100%;/, 'uma morada comprida não desce o selo');
+  });
+});

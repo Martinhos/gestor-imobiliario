@@ -445,6 +445,8 @@ button,.tap,.selbtn,.selopt,.fold-head{-webkit-user-select:none;user-select:none
    desenho. Sem legenda (.so), o lugar fica sozinho no canto. */
 .chartcab{display:grid;grid-template-columns:minmax(0,1fr) fit-content(58%);gap:10px 12px;align-items:start;margin-bottom:10px}
 .chartcab>.legend{margin-top:0;grid-column:1;grid-row:1}
+/* sem legenda não há com quem repartir: a leitura tem a largura que precisar */
+.chartcab.so{grid-template-columns:minmax(0,1fr) auto}
 .chartlugar{grid-column:2;grid-row:1;align-self:end;position:relative;min-width:0}
 /* Empilhado (graficos.js:cabecaEmpilha — nomes compridos ou mais de quatro
    séries): a legenda toma a largura toda e parte os nomes em linhas, que é
@@ -1623,7 +1625,9 @@ nav a:focus-visible,.railbtn:focus-visible{outline-color:var(--side-ink)}
 @supports (container-type:inline-size){
   .cw-cont{container-type:inline-size;container-name:vista}
   @container vista (max-width:559px){.cw-dash{gap:11px}.cw-dash>.cw-wide,.cw-dash>.cw-terco{grid-column:1/-1}}
-  @container vista (max-width:559px){.cw-dash .grid{grid-template-columns:repeat(2,1fr);gap:11px}}
+  /* dois por linha; e um, quando a letra do telemóvel é maior e o valor não
+     cabe em metade (o ch cresce com ela; os 34% não deixam passar a três) */
+  @container vista (max-width:559px){.cw-dash .grid{grid-template-columns:repeat(auto-fit,minmax(max(34%,15ch),1fr));gap:11px}}
   @container vista (min-width:560px){.cw-dash .grid{grid-template-columns:repeat(4,1fr);gap:11px}}
   @container vista (min-width:760px){.cw-dash .grid{gap:14px}}
   /* as metades a partir de 560px; os terços só a partir de 900px — abaixo
@@ -2208,9 +2212,14 @@ button.vg-item-abrir:active{background:var(--press)}
 .imv-topo>.badge{flex:0 0 auto}
 #raiz .card .imv-topo>div:first-child>.imv-nome{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
   font-family:var(--letra-titulo);font-size:17px;font-weight:650;letter-spacing:-.015em;line-height:1.25}
-.imv-morada{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.imv-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-variant-numeric:tabular-nums}
-.imv-kv{display:flex;flex-direction:column;min-width:0}
+/* Quando o nome e o selo não cabem lado a lado (a letra do telemóvel maior), o
+   selo desce; e nenhum valor fica mais estreito do que o seu número. A morada
+   não conta para a largura (width:0), senão uma comprida descia o selo. */
+.card .imv-topo{flex-wrap:wrap}
+#raiz .card .imv-topo>div:first-child{flex:1 1 0;min-width:min-content}
+.imv-morada{width:0;min-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imv-nums{display:flex;flex-wrap:wrap;gap:6px;font-variant-numeric:tabular-nums}
+.imv-kv{display:flex;flex:1 1 0;flex-direction:column;min-width:min-content}
 .imv-kv>span{font-size:11.5px;color:var(--muted)}
 .imv-kv b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .imv-selos{display:flex;flex-wrap:wrap;gap:6px}
@@ -2412,6 +2421,12 @@ button.vg-item-abrir:active{background:var(--press)}
 .segm.mov-tipo-segm>button{font-size:13px;padding-left:3px;padding-right:3px}
 .segm.ct-at-segm>button[type="button"]{font-size:13px;padding-left:1px;padding-right:1px}
 .segm.abas-area>a{padding-left:6px;padding-right:6px}
+/* Com a letra do telemóvel maior (a APK segue-a até 130%, MainActivity.java:
+   zoomDaLetra), as escolhas que já iam justas passam para uma segunda linha em
+   vez de perderem as pontas: nenhuma fica mais estreita do que o seu texto. Com
+   a letra normal cabem todas numa linha, em colunas iguais. */
+.mov-tipo-segm,.ct-at-segm,.def-tema .segm{flex-wrap:wrap}
+.mov-tipo-segm>button,.ct-at-segm>button,.def-tema .segm>button{min-width:min-content}
 /* O que desliza (imovel.js:imvSegmentado): o contorno e o fundo vão na peça
    que corre por baixo (.segm-polegar), e o botão aceso fica só com o texto.
    Os dois seletores, para o :root.dark da secção de cima não ganhar no escuro. */
@@ -3077,7 +3092,9 @@ label.mov-interr{display:flex;align-items:center;gap:12px;min-height:44px;paddin
 .mov-repor{flex:0 0 auto}
 /* a data e o imóvel lado a lado (o canvas); a data com menos folga de lado,
    para o dia e o ícone do calendário caberem a 390px */
-.mov-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px}
+/* o ch cresce com a letra: com a do telemóvel maior, a data não cabe em meia
+   linha, e os dois ficam um por baixo do outro */
+.mov-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14ch),1fr));gap:10px}
 .mov-par input[type=date]{padding-left:12px;padding-right:10px}
 @media(max-width:340px){.mov-par{grid-template-columns:1fr}}
 .mov-grp-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}

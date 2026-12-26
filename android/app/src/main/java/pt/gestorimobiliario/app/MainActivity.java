@@ -8,6 +8,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.InstallSourceInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.content.pm.ResolveInfo;
 import android.content.pm.Signature;
 import android.net.Uri;
@@ -232,7 +233,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setTextZoom(100);
+        letraDoSistema();
 
         // A sessao vive num cookie: persisti-lo evita voltar a pedir login.
         CookieManager.getInstance().setAcceptCookie(true);
@@ -870,11 +871,40 @@ public class MainActivity extends Activity {
         avisosNaPagina();
     }
 
+    /**
+     * O tamanho da letra da pagina, em percentagem, para a escala de letra do
+     * Android (KAN-413): a do telemovel, nunca abaixo de 100 nem acima de 130,
+     * que e ate onde os ecras da app foram conferidos.
+     * Recebe: escala - o fontScale do sistema (1 = normal).
+     * Devolve: a percentagem para o setTextZoom.
+     */
+    static int zoomDaLetra(float escala) {
+        return Math.max(100, Math.min(130, Math.round(escala * 100)));
+    }
+
+    /**
+     * Poe na pagina a letra escolhida nas definicoes do Android. So a letra: a
+     * pinca e o zoom ao tocar num campo continuam desligados (setSupportZoom).
+     */
+    private void letraDoSistema() {
+        if (web == null) return;
+        web.getSettings().setTextZoom(zoomDaLetra(getResources().getConfiguration().fontScale));
+    }
+
+    // O fontScale esta no configChanges do manifesto: mudar a letra nao refaz a
+    // pagina (perdia-se um formulario a meio), so lhe muda o tamanho.
+    @Override
+    public void onConfigurationChanged(Configuration nova) {
+        super.onConfigurationChanged(nova);
+        letraDoSistema();
+    }
+
     // De volta a frente (do browser, ou de outra app): a pagina fica a saber,
     // com o codigo do browser se o ha (window.__appVoltou, cloud/entrada.js).
     @Override
     protected void onResume() {
         super.onResume();
+        letraDoSistema();   // de volta das definicoes do Android, a letra pode ser outra
         entregarRegresso();
         pushAgora();
         avisosNaPagina();   // de volta das definicoes do Android, o estado pode ter mudado
