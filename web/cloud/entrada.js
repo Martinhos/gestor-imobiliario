@@ -5,12 +5,9 @@
 
 /* A faixa que diz que não há ligação ao servidor.
 
-   Até 2026-10-29 era um selo com uma nuvem no cabeçalho, com quatro estados
-   («A ligar», «Guardado», «N por enviar», «Sem ligação»). O Martinho
-   decidiu que a nuvem sai e que, no lugar dela, fica o «?» da Ajuda
-   (index.html:#hdrAjuda): dos estados fica só o que pede atenção — não
-   haver ligação —, e o «N alterações por enviar» passa para dentro dele.
-   Com a ligação de pé a app guarda e envia calada, como antes do selo.
+   No lugar da nuvem do cabeçalho está o «?» da Ajuda (2026-10-29), e dos
+   estados fica só o que pede atenção: não haver ligação, ou o servidor não
+   aceitar o envio. Com a ligação de pé a app guarda e envia calada.
 
    O núcleo continua a dizer os mesmos estados (cloud/nucleo.js:tentarLigar,
    ligou, caiuALigacao, pushNow), e é aqui que se decide o que se vê:
@@ -22,11 +19,9 @@
               servidor…», com a mesma contagem (a classe .tenta). Sem ela a
               faixa entrava e saía de 30 em 30 segundos enquanto a rede não
               voltasse. O 'liga' da abertura (a faixa vazia) não mostra nada.
-     'recusa' — o servidor respondeu e não aceitou o envio por agora (em
-              baixo, ou gravações a mais; cloud/nucleo.js:recusaPassageira):
-              a faixa vermelha com «N alterações por enviar.» e, por baixo,
-              que ficam no aparelho e se enviam sozinhas. Fica até o servidor
-              as aceitar.
+     'recusa' — o servidor não aceitou o envio por agora
+              (cloud/nucleo.js:recusaPassageira): a faixa vermelha com «N
+              alterações por enviar.», até ele as aceitar.
      'ok', 'pend' — o servidor respondeu: a faixa sai, a desvanecer (.sai).
      ''     — a sessão acabou: esvazia já.
 
