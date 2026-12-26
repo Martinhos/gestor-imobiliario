@@ -137,3 +137,31 @@ describe('KAN-315: as ações de uma visita dizem o que marcam', () => {
     igual(app.__avisos, ['Visita marcada como realizada. Preenche o desfecho quando souberes.', 'Visita marcada como falta.']);
   });
 });
+
+describe('KAN-330: sem visitas, cada pessoa lê o que pode fazer', () => {
+  test('sem imóveis, o caminho é adicionar um', () => {
+    monta();
+    app.db.contracts = []; app.db.properties = [];
+    const h = app.vVisits();
+    assert.match(lido(h), /^Adiciona primeiro um imóvel Uma visita marca-se num imóvel\./);
+    assert.match(h, /data-click="go\('properties'\)">Adicionar imóvel</);
+    assert.doesNotMatch(h, /onde colaboras/);
+  });
+
+  test('com um imóvel meu, marcar a primeira', () => {
+    monta();
+    const h = app.vVisits();
+    assert.match(lido(h), /Ainda não há visitas Marca a primeira/);
+    assert.match(h, />Marcar visita</);
+  });
+
+  test('a quem só colabora e não pode marcar, a frase de quem colabora, sem botão', () => {
+    monta();
+    const casas = app.casasComo;
+    app.casasComo = () => [];
+    const h = app.vVisits();
+    app.casasComo = casas;
+    assert.match(lido(h), /As visitas aos imóveis onde colaboras aparecem aqui\.$/);
+    assert.doesNotMatch(h, /<button/);
+  });
+});

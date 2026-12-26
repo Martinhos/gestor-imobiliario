@@ -62,7 +62,8 @@ function visIntervalo(tipo,k1,k2,rotulo){
    (vistas.js:listaPorOrigem), as minhas, as partilhadas comigo e aquelas em
    que colaboro são secções, cada uma com as suas próximas e passadas dentro,
    e há o chip «Origem» (vistas.js:lfOrigem). Sem FAB: o «Marcar visita» está no
-   cabeçalho e no + da barra, e no vazio.
+   cabeçalho e no + da barra, e no vazio — que, sem imóvel nenhum, leva a
+   adicionar um.
    Devolve: o HTML da página (texto). */
 function vVisits(){
   const K='lvis',s=lf(K);
@@ -80,6 +81,10 @@ function vVisits(){
   });
   const lista=org.filtra(achadas);
   const marca=casasComo('visit.add').length>0;   /* sem imóvel onde possa marcar, não há botão */
+  /* sem imóvel nenhum, nem meu nem de colaboração, o caminho é adicionar um,
+     como nos Contratos; a frase de quem colabora é só para quem colabora */
+  if(!(db.visits||[]).length&&!db.properties.length)
+    return esperaDoServidor()||`<div class="empty"><b>Adiciona primeiro um imóvel</b>Uma visita marca-se num imóvel. Depois de o adicionares, volta aqui para a marcar.${saida('Adicionar imóvel',"go('properties')",'ecra')}</div>`;
   if(!(db.visits||[]).length)
     return esperaDoServidor()||`<div class="empty"><b>Ainda não há visitas</b>${marca?'Marca a primeira: quem vem, a que imóvel, e quando.':'As visitas aos imóveis onde colaboras aparecem aqui.'}${marca?saida('Marcar visita','visitModal()','camada'):''}</div>`;
   /* na grelha os pares ficam lado a lado: o imóvel e o estado, os dias, as
