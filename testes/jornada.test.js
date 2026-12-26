@@ -90,10 +90,10 @@ describe('a jornada no lugar da vista geral', () => {
     assert.equal(passos[0].resto, '<span class="small">Nome e NIF preenchidos.</span>');
     assert.equal(passos[1].resto, '<span class="small">1 imóvel adicionado.</span>');
     assert.equal(passos[3].resto, '<span class="small">É daqui que saem os números da Visão geral.</span>');
-    // visto até ao fim, o botão passa a «Rever o tutorial»
+    // visto até ao fim, o botão passa a «Ver outra vez»
     app.localStorage.setItem('gi_guia_feitos', JSON.stringify({ contratos: 1 }));
     html = app.vDashboard();
-    assert.match(html, /data-click="CW\.guiaAbrir\('contratos'\)">Rever o tutorial</);
+    assert.match(html, /data-click="CW\.guiaAbrir\('contratos'\)">Ver outra vez</);
   });
 
   test('a lista: o título em cada passo, o visto nos feitos (anunciado «Feito») e o número nos outros, e «Dispensar os primeiros passos» por baixo', () => {

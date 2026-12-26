@@ -470,7 +470,7 @@ function aprAPassos() {
     return { atual: e.atual, nFeitos: e.nFeitos, ps: e.ps.map(function (q) {
       var t = tut[q.id];
       return { titulo: q.titulo, sub: q.feito ? q.feitoTxt : q.porque, feito: !!q.feito, botao: q.botao, mais: !!q.mais,
-        tutorial: t ? (vistos[q.id] ? 'Rever o tutorial' : 'Como se faz · ' + t.passos.length + ' passos') : '' };
+        tutorial: t ? (vistos[q.id] ? 'Ver outra vez' : 'Como se faz · ' + t.passos.length + ' passos') : '' };
     }) };
   }
   return { atual: 1, nFeitos: 1, ps: [
@@ -689,7 +689,7 @@ registarApresentacao('dashboard', {
   resumo: 'Os números do ano e o que pede atenção',
   imagens: [
     { titulo: 'Primeiros passos, um de cada vez',
-      texto: 'Enquanto não há movimentos, a <b>Visão geral</b> é a lista dos primeiros passos. Só o de agora tem botões: o que o faz e o <b>Como se faz</b>, com o tutorial dele.',
+      texto: 'Enquanto não há movimentos, a <b>Visão geral</b> é a lista dos primeiros passos. Só o de agora tem botões: o que o faz e o <b>Como se faz</b>, que o mostra passo a passo.',
       maquete: aprAPainelJornada, quando: function () { return aprAPainelEm(['jornada']); } },
     { titulo: 'O teu ano num relance',
       texto: 'A <b>Visão geral</b> soma o que entrou e saiu este ano: a receita, as despesas, as prestações e o fluxo de caixa, que é o que sobra. Toca num indicador para veres a evolução e os movimentos que o somam.',
@@ -711,8 +711,8 @@ registarApresentacao('dashboard', {
     { titulo: 'Arruma a Visão geral à tua maneira',
       texto: 'No fim da página, <b>Personalizar a Visão geral</b> deixa-te arrastar os cartões para a ordem que quiseres. O funil do cabeçalho mostra só os números de um imóvel ou de um grupo.',
       maquete: aprAPainelArrumar, quando: aprAPodeArrumar },
-    { titulo: 'Os tutoriais ficam na Ajuda',
-      texto: '<b>Dispensar os primeiros passos</b>, por baixo do cartão, deixa de os mostrar neste aparelho. Os tutoriais de cada passo continuam em <b>Ajuda → Como se faz</b>.',
+    { titulo: 'O «Como se faz» fica na Ajuda',
+      texto: '<b>Dispensar os primeiros passos</b>, por baixo do cartão, deixa de os mostrar neste aparelho. A explicação de cada passo continua em <b>Ajuda → Como se faz</b>.',
       maquete: aprAPainelDispensar, quando: function () { return aprAPainelEm(['jornada']); } },
     { titulo: 'As contas ficam com o dono',
       texto: 'O teu cargo não abre as finanças destes imóveis, e por isso aqui não há indicadores nem gráficos. Os imóveis estão em <b>Casas → Imóveis</b>.',
