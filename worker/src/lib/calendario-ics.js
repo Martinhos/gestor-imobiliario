@@ -320,7 +320,7 @@ export function tipoDoPlaneado(r, nImi) {
   }
   if (t.propRec === 'condominio') return 'Condomínio';
   if (t.propRec === 'seguro') return 'Seguro';
-  if (t.loanId || t.kind === 'loan') return 'Prestação do crédito';
+  if (t.loanId || t.kind === 'loan') return 'Prestação da hipoteca';
   if (t.kind === 'income') return 'Receita planeada';
   if (t.kind === 'expense') return 'Despesa planeada';
   return 'Planeado';

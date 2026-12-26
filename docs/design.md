@@ -3271,7 +3271,7 @@ As visitas agendadas com um dia que existe vão como «Visita · imóvel», com 
 hora do início e a do fim (ou uma hora, sem fim; do dia todo, sem início), UID
 visita-<imóvel>-<visita>; nunca quem visita, o contacto nem os comentários. Os
 planeados vão pelo tipo (calendario-ics.js:tipoDoPlaneado: «Renda a receber»,
-«IMI» ou «IMI, N.ª prestação», «Condomínio», «Seguro», «Prestação do crédito»,
+«IMI» ou «IMI, N.ª prestação», «Condomínio», «Seguro», «Prestação da hipoteca»,
 «Despesa planeada», «Receita planeada») e o imóvel, com o quarto na renda de um
 contrato de quarto, do dia todo no dia do vencimento, uma ocorrência por evento
 (UID planeado-<planeado>-<dia>): do próximo vencimento pelo passo da app

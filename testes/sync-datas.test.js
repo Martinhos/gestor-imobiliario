@@ -121,7 +121,7 @@ describe('o servidor recusa datas antes da compra do imóvel', () => {
 
   test('um crédito novo (ou que recuou) antes da compra recusa a ficha; um antigo que não mudou deixa gravar, e mudar a compra para depois não é recusado', async () => {
     const { env, D } = await comprada();
-    const frase = 'O crédito «Aquisição» começa antes da compra do imóvel (12/03/2020).';
+    const frase = 'A hipoteca «Aquisição» começa antes da compra do imóvel (12/03/2020).';
     let r = await sync(env, D, [ficha([{ id: 'L1', name: 'Aquisição', start: '2010-01-01', outstanding: 1 }])]);
     assert.deepEqual(r, [{ ok: false, status: 422, error: frase }]);
     // um crédito que já lá estava antes da compra (dados de hoje)
@@ -149,7 +149,7 @@ describe('o servidor recusa datas antes da compra do imóvel', () => {
     const r = await sync(env, D, [{ op: 'put', scope: 'house', houseId: 'H2',
       data: { id: 'H2', name: 'Nova', rooms: [], purchaseDate: COMPRA, loans: [{ id: 'L1', bank: 'Banco X', start: '2000-01-01' }] } }]);
     assert.equal(r[0].status, 422);
-    assert.match(r[0].error, /^O crédito «Banco X» começa antes da compra/);
+    assert.match(r[0].error, /^A hipoteca «Banco X» começa antes da compra/);
   });
 
   test('a lápide que volta com a mesma data (o «desfazer») passa', async () => {
@@ -264,7 +264,7 @@ describe('o cliente com uma recusa de validação (422)', () => {
     const p = app.db.properties.find((x) => x.id === 'H1');
     p.loans.push(app.normLoan({ id: 'L2', name: 'Obras', start: '2015-01-01', outstanding: 5 }));
     p.loans[0].start = '2019-01-01';   // e o L1 recuou para antes da compra
-    const frase = 'O crédito «Obras» começa antes da compra do imóvel (12/03/2020).';
+    const frase = 'A hipoteca «Obras» começa antes da compra do imóvel (12/03/2020).';
     esp.responde = recusaCom((o) => o.scope === 'house' && o.data.loans.some((l) => l.start < COMPRA), frase);
     await app.pushNow();
     const depois = app.db.properties.find((x) => x.id === 'H1');
