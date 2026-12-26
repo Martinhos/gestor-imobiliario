@@ -188,13 +188,13 @@ describe('o 4.2A: a comunicação por período (D01, D35)', () => {
     assert.equal(c.comunicacao_4_2a_resposta, '', 'ainda não se sabe');
     assert.equal(c.comunicacao_4_2a_prazo, '2027-02-15');
     const p = await pdf();
-    assert.equal(campoDe(cartao(p, 'Benfica longo'), '4.2A · comunicação'), 'Por comunicar (até 15/02/2027; sem ela, é Não)');
+    assert.equal(campoDe(cartao(p, 'Benfica longo'), '4.2A · comunicação'), 'Por comunicar (até 15/02/2027; sem ela, a resposta é «Não»)');
   });
 
   test('D01: por comunicar com o prazo do período já passado é Não', () => {
     longo({}, { comunicacoes: {} });
     rendas('L1', 900);
-    assert.match(app.fiscoTexto(), /4\.2A[^\n]*: por comunicar \(o prazo acabou a 15\/02\/2025\) — no 4\.2A é NÃO · início/);
+    assert.match(app.fiscoTexto(), /4\.2A[^\n]*: por comunicar \(o prazo acabou a 15\/02\/2025\): no 4\.2A a resposta é «Não» · início/);
     assert.equal(csv().quadros[0].comunicacao_4_2a_resposta, 'nao');
   });
 
@@ -203,7 +203,7 @@ describe('o 4.2A: a comunicação por período (D01, D35)', () => {
     // antigo com esta data ficava por confirmar
     longo({}, { comunicacoes: { 2024: '2025-03-20' }, comunicacoesV: 2 });
     rendas('L1', 900);
-    assert.match(app.fiscoTexto(), /4\.2A[^\n]*: comunicada fora do prazo \(a 20\/03\/2025; o prazo era 15\/02\/2025\) — no 4\.2A é NÃO · início/);
+    assert.match(app.fiscoTexto(), /4\.2A[^\n]*: comunicada fora do prazo \(a 20\/03\/2025; o prazo era 15\/02\/2025\): no 4\.2A a resposta é «Não» · início/);
     const c = csv().quadros[0];
     assert.equal(c.comunicacao_4_2a, '2025-03-20', 'a data fica na coluna de sempre');
     assert.equal(c.comunicacao_4_2a_resposta, 'nao');

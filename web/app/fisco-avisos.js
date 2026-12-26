@@ -1921,7 +1921,7 @@ function fiscoAvisos(r){
      início dele; feita, vale em todos os anos do período
      (irs.js:irsComunicacaoDoAno, ou o l.comunicacao do resumo). Por fazer é
      âmbar; passado o prazo, falta: o 4.2A pergunta se foi a tempo. Feita
-     depois do prazo, o 4.2A é NÃO. A app não tira a redução por isso */
+     depois do prazo, o 4.2A é «Não». A app não tira a redução por isso */
   const q4a='quadro '+Q.datas+' do Anexo F';
   L.forEach(l=>{
     const c=contract(l.contratoId);if(!c)return;
@@ -1933,22 +1933,22 @@ function fiscoAvisos(r){
        mas não há redução a perder: sem a frase da AT, e âmbar */
     const caiu=fiscoAvReducaoCaida(l,c,ano),aAT=caiu?'. A redução pela duração já caiu (CIRS art. 72.º n.º 20): não há redução a perder':', e a AT pode não aplicar a redução pela duração';
     if(x.data){
-      if(x.foraDePrazo||String(x.data)>x.prazo)add('Contrato '+l.nome+': '+oque+' foi comunicada a '+dPT(x.data)+', depois do prazo ('+dPT(x.prazo)+'). Se a comunicaste antes, corrige o dia no contrato; se não, no '+q4a+' a resposta é NÃO'+aAT,...verCt(c.id),'aviso');
+      if(x.foraDePrazo||String(x.data)>x.prazo)add('Contrato '+l.nome+': '+oque+' foi comunicada a '+dPT(x.data)+', depois do prazo ('+dPT(x.prazo)+'). Se a comunicaste antes, corrige o dia no contrato; se não, no '+q4a+' a resposta é «Não»'+aAT,...verCt(c.id),'aviso');
       return;
     }
     /* a data da app antiga (a comunicação pedida todos os anos), que a
        migração deixou por confirmar por cair depois do prazo do período
        (N003; fisco.comunicacoesPorConfirmar, ou o porConfirmar/dataAntiga do
        irs.js:irsComunicacaoDoAno): não prova quando se comunicou, e
-       pergunta-se o dia — nunca se afirma o NÃO */
+       pergunta-se o dia — nunca se afirma o «Não» */
     const pc=(fiscoDe(c).comunicacoesPorConfirmar||{})[x.chave],antiga=String((x.porConfirmar===true&&x.dataAntiga)||pc||'');
     if(x.porConfirmar===true||/^\d{4}-\d{2}-\d{2}$/.test(antiga)){
       add('Contrato '+l.nome+': comunicaste '+oque+' no Portal das Finanças até '+dPT(x.prazo)+'? Em que dia? A app antiga pedia esta comunicação todos os anos'
         +(/^\d{4}-\d{2}-\d{2}$/.test(antiga)?' e marcaste-a a '+dPT(antiga):'')+', mas essa marca não diz quando comunicaste '+oque+'. Marca no contrato o dia em que o fizeste: o '+q4a+' pergunta se foi até '+dPT(x.prazo)
-        +'; se não a comunicaste a tempo, a resposta é NÃO'+(caiu?aAT:''),...verCt(c.id),caiu?'aviso':'falta');
+        +'; se não a comunicaste a tempo, a resposta é «Não»'+(caiu?aAT:''),...verCt(c.id),caiu?'aviso':'falta');
       return;
     }
-    if(hoje>x.prazo)add('Contrato '+l.nome+': '+oque+' não está marcada como comunicada, e o prazo era '+dPT(x.prazo)+'. Se a comunicaste, marca no contrato o dia em que o fizeste; se não, no '+q4a+' a resposta é NÃO'+aAT,...verCt(c.id),caiu?'aviso':'falta');
+    if(hoje>x.prazo)add('Contrato '+l.nome+': '+oque+' não está marcada como comunicada, e o prazo era '+dPT(x.prazo)+'. Se a comunicaste, marca no contrato o dia em que o fizeste; se não, no '+q4a+' a resposta é «Não»'+aAT,...verCt(c.id),caiu?'aviso':'falta');
     else add('Contrato '+l.nome+': '+oque+' está por comunicar no Portal das Finanças. '+Oque+' comunica-se uma vez, até '+dPT(x.prazo)+', e o '+q4a+' pergunta se foi a tempo; quando o fizeres, marca-o no contrato',...verCt(c.id),'aviso');
   });
   /* o 4.2C (art. 72.º n.º 23) nos do 4.2 celebrados desde a data da versão

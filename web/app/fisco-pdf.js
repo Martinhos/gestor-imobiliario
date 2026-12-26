@@ -215,11 +215,11 @@ function fiscoPdfLinha(pdf,r,l,red,medir){
        com a marca do modelo antigo por confirmar, nem Sim nem Não */
     F(D+' · comunicação',!com?'—'
       :com.porConfirmar?'A confirmar ('+(com.dataAntiga?'a marca de '+dPT(com.dataAntiga)+' vem':'a marca vem')+' da app antiga, que a pedia todos os anos: se comunicaste a duração deste período até '
-        +(com.prazo?dPT(com.prazo):'15 de fevereiro do ano seguinte ao início dele')+', é Sim, senão é Não; confirma o dia na Declaração)'
+        +(com.prazo?dPT(com.prazo):'15 de fevereiro do ano seguinte ao início dele')+', a resposta é «Sim»; senão, é «Não». Confirma o dia na Declaração)'
       :com.resposta==='sim'?'Sim (comunicada a '+dPT(com.data)+')'
       :com.foraDePrazo?'Não (comunicada fora do prazo, a '+dPT(com.data)+(com.prazo?'; o prazo era '+dPT(com.prazo):'')+')'
       :com.resposta==='nao'?'Não (por comunicar; o prazo acabou a '+dPT(com.prazo)+')'
-      :'Por comunicar'+(com.prazo?' (até '+dPT(com.prazo)+'; sem ela, é Não)':''),com&&com.resposta!=='sim'?AVISO:undefined);
+      :'Por comunicar'+(com.prazo?' (até '+dPT(com.prazo)+'; sem ela, a resposta é «Não»)':''),com&&com.resposta!=='sim'?AVISO:undefined);
     F(D+' · início',dPT(l.datas.inicio)||'—');
     F(D+' · termo',dPT(l.datas.fim)||'—');
     F(D+' · última renovação',l.datas.renovacaoInicio?dPT(l.datas.renovacaoInicio)+' a '+(dPT(l.datas.renovacaoFim)||'—'):'—');

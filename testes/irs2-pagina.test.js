@@ -299,7 +299,7 @@ describe('N003 · a comunicação por confirmar na página, como no PDF e no CSV
     const h = cartao(app.vFisco(), 'Quadro 4.2');
     assert.match(texto(valorDe(h, 'Comunicação')), /^a confirmar na ficha do contrato — a marca de 10\/02\/2026 vem da app antiga/);
     assert.match(texto(h), /1 contrato com a comunicação a confirmar: a marca vem da app antiga/);
-    assert.doesNotMatch(texto(h), /o prazo acabou a 15\/02\/2022 — no 4\.2A é NÃO/);
+    assert.doesNotMatch(texto(h), /o prazo acabou a 15\/02\/2022: no 4\.2A a resposta é «Não»/);
   });
 });
 

@@ -85,7 +85,7 @@ describe('a comunicação da duração e o 4.2C (D12)', () => {
   test('por fazer, com o prazo passado, é uma falta com o prazo e o 4.2A; a app não tira a redução', () => {
     const c = hp();
     const a = avisos(resumo([l42(c)], { ano: 2025 }), /comunica/);
-    assert.deepEqual(a, [{ texto: 'Contrato Loja: a duração do contrato não está marcada como comunicada, e o prazo era 15/02/2025. Se a comunicaste, marca no contrato o dia em que o fizeste; se não, no quadro 4.2A do Anexo F a resposta é NÃO, e a AT pode não aplicar a redução pela duração',
+    assert.deepEqual(a, [{ texto: 'Contrato Loja: a duração do contrato não está marcada como comunicada, e o prazo era 15/02/2025. Se a comunicaste, marca no contrato o dia em que o fizeste; se não, no quadro 4.2A do Anexo F a resposta é «Não», e a AT pode não aplicar a redução pela duração',
       abrir: "ctView('C1')", toca: 'camada', nivel: 'falta' }]);
   });
 
@@ -115,7 +115,7 @@ describe('a comunicação da duração e o 4.2C (D12)', () => {
     const a = avisos(resumo([l42(c)], { ano: 2025 }), /comunica/);
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'aviso');
-    assert.equal(a[0].texto, 'Contrato Loja: a duração do contrato foi comunicada a 20/03/2025, depois do prazo (15/02/2025). Se a comunicaste antes, corrige o dia no contrato; se não, no quadro 4.2A do Anexo F a resposta é NÃO, e a AT pode não aplicar a redução pela duração');
+    assert.equal(a[0].texto, 'Contrato Loja: a duração do contrato foi comunicada a 20/03/2025, depois do prazo (15/02/2025). Se a comunicaste antes, corrige o dia no contrato; se não, no quadro 4.2A do Anexo F a resposta é «Não», e a AT pode não aplicar a redução pela duração');
   });
 
   test('o resumo manda quando traz a comunicação da linha; sem redução, nada', () => {

@@ -176,7 +176,7 @@ describe('o fim dos contratos (N031, N032, N033, N098, N101)', () => {
     assert.equal(tudo.filter((x) => /Até lá, a app conta a redução/.test(x.texto)).length, 0);
     const com = tudo.filter((x) => /marcada como comunicada/.test(x.texto));
     assert.equal(com.length, 1);
-    assert.match(com[0].texto, /a resposta é NÃO\. A redução pela duração já caiu \(CIRS art\. 72\.º n\.º 20\): não há redução a perder$/);
+    assert.match(com[0].texto, /a resposta é «Não»\. A redução pela duração já caiu \(CIRS art\. 72\.º n\.º 20\): não há redução a perder$/);
     assert.equal(com[0].nivel, 'aviso');
     // a marca da linha manda (l.reducaoCaida)
     const x = { periodoInicio: '2024-01-01', chave: '2024', prazo: '2025-02-15', data: '', foraDePrazo: false };
@@ -194,7 +194,7 @@ describe('a comunicação da app antiga por confirmar (N003)', () => {
     assert.equal(a.length, 1);
     assert.equal(a[0].texto, 'Contrato C1: comunicaste a duração do contrato no Portal das Finanças até 15/02/2022? Em que dia? A app antiga pedia esta comunicação todos os anos e marcaste-a a 10/02/2026, '
       + 'mas essa marca não diz quando comunicaste a duração do contrato. Marca no contrato o dia em que o fizeste: o quadro 4.2A do Anexo F pergunta se foi até 15/02/2022; '
-      + 'se não a comunicaste a tempo, a resposta é NÃO');
+      + 'se não a comunicaste a tempo, a resposta é «Não»');
     assert.doesNotMatch(a[0].texto, /depois do prazo|foi comunicada a/);
     // a forma do resumo (porConfirmar e dataAntiga do irsComunicacaoDoAno)
     const x = { periodoInicio: '2021-06-01', chave: '2021', prazo: '2022-02-15', data: '', foraDePrazo: false, porConfirmar: true, dataAntiga: '2026-02-10' };

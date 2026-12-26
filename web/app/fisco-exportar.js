@@ -177,21 +177,21 @@ function fiscoExpSemRegras(r){
 /* A resposta do 4.2A à comunicação da duração (Portaria 110/2019), pelo
    período em que as rendas do ano assentam (D01): faz-se uma vez, até 15 de
    fevereiro do ano seguinte ao início do contrato ou de cada renovação, e o
-   4.2A pergunta se foi feita até lá. Feita depois é NÃO (D35); por fazer com
+   4.2A pergunta se foi feita até lá. Feita depois é «Não» (D35); por fazer com
    o prazo passado também. O período vem do resumo (l.comunicacao,
    irs.js:irsComunicacaoDoAno); sem ele, do contrato; sem o contrato, do
    l.comunicado de antes. Sem o dia do período e com a marca do modelo antigo
    por confirmar (a app pedia a comunicação todos os anos e guardava-a pelo ano
    dos rendimentos: a data dessa marca, depois do prazo do período para onde
    a migração a levou, não diz quando a duração foi comunicada —
-   fiscoExpComPorConfirmar), a resposta fica «a confirmar», e nunca NÃO.
+   fiscoExpComPorConfirmar), a resposta fica «a confirmar», e nunca «Não».
    Recebe: r — o resumo; l — a linha (do quadro 4.2).
    Devolve: null quando não há nada a comunicar; senão {resposta ('sim',
    'nao', 'a confirmar', ou '' por fazer com o prazo à frente), data, prazo,
    periodoInicio ('AAAA-MM-DD' ou ''), foraDePrazo, porConfirmar, dataAntiga
    ('AAAA-MM-DD' da marca antiga, ou ''), texto} — texto a forma curta, ex.:
    «comunicada a 10/02/2025», «comunicada fora do prazo (a 20/03/2026; o
-   prazo era 15/02/2026) — no 4.2A é NÃO», «por comunicar · até 15/02/2027»,
+   prazo era 15/02/2026): no 4.2A a resposta é «Não»», «por comunicar · até 15/02/2027»,
    «a confirmar — a marca de 10/02/2026 vem da app antiga, …». */
 function fiscoExpComunicacao(r,l){
   if(!l)return null;
@@ -209,10 +209,10 @@ function fiscoExpComunicacao(r,l){
   return {resposta:pc?'a confirmar':data&&!fora?'sim':fora||passou?'nao':'',data:data,prazo:prazo,periodoInicio:String(x.periodoInicio||''),foraDePrazo:fora,
     porConfirmar:!!pc,dataAntiga:pc?pc.data:'',
     texto:pc?'a confirmar — '+(pc.data?'a marca de '+dPT(pc.data)+' vem':'a marca vem')+' da app antiga, que pedia a comunicação todos os anos; se comunicaste a duração deste período até '
-        +(prazo?dPT(prazo):'15 de fevereiro do ano seguinte ao início dele')+', no '+Q+' é SIM, senão é NÃO'
+        +(prazo?dPT(prazo):'15 de fevereiro do ano seguinte ao início dele')+', no '+Q+' a resposta é «Sim»; senão, é «Não»'
       :data&&!fora?'comunicada a '+dPT(data)
-      :fora?'comunicada fora do prazo (a '+dPT(data)+(prazo?'; o prazo era '+dPT(prazo):'')+') — no '+Q+' é NÃO'
-      :passou?'por comunicar (o prazo acabou a '+dPT(prazo)+') — no '+Q+' é NÃO'
+      :fora?'comunicada fora do prazo (a '+dPT(data)+(prazo?'; o prazo era '+dPT(prazo):'')+'): no '+Q+' a resposta é «Não»'
+      :passou?'por comunicar (o prazo acabou a '+dPT(prazo)+'): no '+Q+' a resposta é «Não»'
       :'por comunicar'+(prazo?' · até '+dPT(prazo):'')};
 }
 /* A marca do modelo antigo por confirmar na comunicação de um período (a
