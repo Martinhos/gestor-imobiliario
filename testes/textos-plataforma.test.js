@@ -501,6 +501,8 @@ describe('KAN-413: com a letra a 130%, o que ia justo passa para outra linha em 
   });
 
   test('a data ao lado do imóvel e os totais da Visão geral medem-se em ch, que cresce com a letra', () => {
+    assert.match(css, /\n\.vg-atencao-linhas \.txt>\*\{[^}]*-webkit-line-clamp:2/, 'o total em atraso parte em duas linhas');
+    assert.match(css, /\n\.modal\.rst-pergunta \.sheet \.head h2\{-webkit-line-clamp:4/, 'o título da pergunta lê-se inteiro');
     assert.match(css, /\n\.mov-par\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,13ch\),1fr\)\)/);
     assert.match(css, /@container vista \(max-width:559px\)\{\.cw-dash \.grid\{grid-template-columns:repeat\(auto-fit,minmax\(max\(34%,13\.9ch\),1fr\)\)/);
     assert.match(css, /\n\.chartcab\.so\{grid-template-columns:minmax\(0,1fr\) auto\}/, 'sem legenda, a leitura do gráfico tem a largura que precisar');

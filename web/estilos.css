@@ -1980,7 +1980,8 @@ body.sel-on #hdrFilt.mov-hdr-sel{display:none}
 @media(hover:hover) and (pointer:fine){.vg-atencao-linhas .linha:hover{background:var(--tint)}}
 .vg-atencao-linhas .linha:active{background:var(--press)}
 .vg-atencao-linhas .linha:focus-visible{outline-offset:-2px}
-.vg-atencao-linhas .txt>*{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* o total de rendas em atraso vem no fim da segunda linha: com a letra grande, passa para baixo em vez de se cortar */
+.vg-atencao-linhas .txt>*{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .vg-atencao-linhas .txt b{font-weight:650}
 @media(min-width:901px){
   .vg-atencao{display:flex;flex-direction:column;gap:12px;margin:0 0 22px}
@@ -6738,6 +6739,8 @@ label.check:has(>input[type=checkbox][role=switch]:disabled){cursor:not-allowed}
    parte em duas linhas no máximo e corta com reticências. A janela de um
    ticket tem a regra dela (uma linha só, estilos.css:.qa-janela-ticket) */
 .modal:not(.qa-janela-ticket) .sheet .head h2{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+/* a pergunta sobre melhorar o Rendorium lê-se inteira, também com a letra do telemóvel a 130% */
+.modal.rst-pergunta .sheet .head h2{-webkit-line-clamp:4;line-clamp:4}
 /* === fim: kanban-11-30 leaf-1.3 === */
 /* === kanban-11-30 leaf-1.4: os quartos em cartões e o «É só meu» ocupado === */
 /* Cada quarto do formulário do imóvel num cartão (KAN-152-5, imovel.js:propBody):
