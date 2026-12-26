@@ -4289,6 +4289,10 @@ por essa mesma data (contrato-pdf.js:ctPdfCelebracao).
 - A habitação não permanente escreve o motivo da transitoriedade
   (fisco.motivoTransitoriedade), que é obrigatório (DL 160/2006, art. 2.º d)):
   sem ele o PDF não se gera e a folha diz porquê.
+- O não habitacional escreve a atividade (fisco.atividade), que é opcional: com
+  ela, a cláusula do fim diz «ao exercício da atividade de …»; sem ela sai a frase
+  do fim não habitacional e a folha avisa, sem impedir (CC art. 1027.º,
+  contrato-pdf.js:ctPdfAtividade).
 - O não habitacional renova-se por períodos de igual duração ou de cinco anos
   (CC art. 1110.º n.º 3). Os cinco anos sem oposição só saem nos contratos
   celebrados desde 13/02/2019. Com «Não se renova» e menos de cinco anos, a
@@ -5511,10 +5515,13 @@ abre também o contrato: o bloco é irmão do toque que abre, e não filho dele.
 Os selos vão do mais grave para o menos (lista-contratos.js:ctAvisos): os
 prazos que já avisam — os mesmos do sino, numa passagem só por pintura
 (prazos.js:prazosAtivos, lista-contratos.js:ctContextoDaLista) —, nas cores
-de prazos.js:pzSelo e com o texto curto da lista («Oposição até 31/10»,
-«Cessação por comunicar», «Modelo 2 em atraso»,
-lista-contratos.js:ctTextoDoPrazo), e «Falta o n.º na AT» num declarado sem
-número. A renda em atraso não se repete na linha: o bloco dos por confirmar
+de prazos.js:pzSelo e com o texto curto da lista («Aviso de não renovação tem de
+chegar até 31/10», «Comunicação às Finanças em atraso»,
+lista-contratos.js:ctTextoDoPrazo), e «Falta o n.º do contrato» num declarado sem
+número. O selo diz o que tem de acontecer e a quem, e a data da oposição e a do
+aumento são as da chegada do aviso (KAN-411). Um selo comprido parte em duas
+linhas, e o tipo no cabeçalho de um grupo não encolhe: quando não cabe, passa para
+a linha de baixo (estilos.css:.ct-grupo-cab, KAN-329). A renda em atraso não se repete na linha: o bloco dos por confirmar
 já a diz, com o Confirmar. O estado (lista-contratos.js:ctSeloDoEstado): em
 vigor verde, com os dias que faltam a menos de meio ano do fim; por começar
 cobalto; terminado cinzento. A AT (lista-contratos.js:ctSeloDaAt):
@@ -5547,7 +5554,8 @@ Gerar o PDF passa por uma folha, «Contrato em PDF»
 (contrato-pdf.js:ctPdfJanela, contrato-pdf.js:ctPdfFicha — a prancheta
 M-ContratoPDF), que abre do botão da ficha, do ⋯ da ficha e do formulário
 (o toque longo num contrato entra na seleção): a miniatura do documento com o nome do ficheiro
-(contrato-pdf.js:ctPdfNome); o que falta para se poder gerar, a vermelho; o
+(contrato-pdf.js:ctPdfNome, que guarda as letras: «T1 Graça» fica «t1-graca»); o que
+falta para se poder gerar, a vermelho; o
 que vai e o que fica de fora (contrato-pdf.js:ctPdfVerificar — a licença, o
 registo, o certificado energético, a frase do pagamento, os dados de cada
 pessoa, o inventário, as chaves), cada um com «Completar» a quem o pode
@@ -5681,7 +5689,9 @@ campo é o nome inteiro, à vista e para o leitor de ecrã. Por baixo,
 (estilos.css:.vis-lista); no computador, lado a lado (estilos.css:.vis-grupos).
 Com visitas de mais de uma origem, as Próximas e as Passadas vivem dentro de
 cada secção da origem (ver as listas por origem, em «Padrões de página»). Um filtro sem resultados usa o vazio de sempre
-(vistas.js:vazioFiltro).
+(vistas.js:vazioFiltro). Sem imóvel nenhum, o vazio leva a adicionar um, como o
+dos Contratos; a frase de quem colabora só aparece a quem tem o imóvel de outra
+pessoa (visitas.js:vVisits).
 
 A linha de uma visita (visitas.js:visCard) começa pelo bloco da data
 (visitas.js:visBlocoData): o dia em grande e, por baixo, «hoje», «amanhã»,
