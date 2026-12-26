@@ -20,7 +20,7 @@ afterEach(() => zerar());
 
 const SEM_EM_LINHA = /\sstyle=|\son[a-z]+\s*=/i;
 const LIGADO = 'Ligado: um email no dia em que um planeado fica em atraso';
-const DESLIGADO = 'Desligado: não te mandamos estes avisos';
+const DESLIGADO = 'Desligado: não recebes estes avisos';
 
 /* Devolve o avisos-email.js ao estado de quando carregou, sem sessão, nas
    Definições fechadas e com os serviços todos ligados.
@@ -232,8 +232,8 @@ describe('mudar a escolha', () => {
     assert.equal(await app.aveMudarNasDefinicoes(), true);
     assert.equal(app.aveEmail, true);
     assert.deepEqual(pedidos, [['POST', '/api/conta/avisos', { email: false }], ['POST', '/api/conta/avisos', { email: true }]]);
-    assert.deepEqual(toques, ['Avisos desligados. Deixamos de te mandar emails dos planeados em atraso.',
-      'Avisos ligados. Mandamos-te um email no dia em que um planeado ficar em atraso.']);
+    assert.deepEqual(toques, ['Avisos desligados. Deixas de receber emails dos planeados em atraso.',
+      'Avisos ligados. Recebes um email no dia em que um planeado ficar em atraso.']);
   });
 
   test('vale o que o servidor devolve', async () => {

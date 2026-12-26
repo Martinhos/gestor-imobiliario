@@ -54,7 +54,7 @@ var avtTextos = {
   semPermissao: 'Ativaste, mas as notificações da app estão desligadas no Android. Toca em «Ativar» para as ligares',
   avisoLigados: 'Notificações ativadas neste telemóvel.',
   avisoNaoLigou: 'Não deu para ligar as notificações. Tenta outra vez em Definições › Notificações.',
-  avisoNao: 'Não ativámos as notificações. Ativas quando quiseres em Definições › Notificações.',
+  avisoNao: 'As notificações ficam desligadas. Ativas quando quiseres em Definições › Notificações.',
   avisoDesligados: 'Notificações desligadas neste telemóvel.',
   avisoFalhou: 'Não deu para mudar as notificações. Tenta outra vez.',
 };

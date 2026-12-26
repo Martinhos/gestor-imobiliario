@@ -293,12 +293,12 @@ describe('KAN-271: «Esqueci-me da palavra-passe» tira o erro da tentativa ante
   test('com o email escrito, fica só a confirmação', async () => {
     depoisDeErrar();
     el('cwa_email').value = 'ana@exemplo.pt';
-    app.api = () => Promise.resolve({ msg: 'Se esse email tiver conta, enviámos uma ligação para repor a palavra-passe.' });
+    app.api = () => Promise.resolve({ msg: 'Se esse email tiver conta, recebes lá uma ligação para repor a palavra-passe.' });
     app.CW.esqueci();
     assert.equal(el('cwa_err').textContent, '', 'sai logo, sem esperar pela resposta');
     await andar();
     assert.equal(el('cwa_err').textContent, '');
-    assert.match(el('cwa_info').textContent, /^Se esse email tiver conta, enviámos/);
+    assert.match(el('cwa_info').textContent, /^Se esse email tiver conta, recebes lá/);
   });
 
   test('sem email, fica só o erro do campo e não se pede nada', async () => {

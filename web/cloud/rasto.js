@@ -849,7 +849,7 @@ function rstResponder(r) {
   if (typeof closeModal === 'function') closeModal();
   return rstGravarEscolha(r).then(function (ok) {
     if (typeof toast === 'function') {
-      toast(!ok ? 'Não deu para guardar a tua escolha. Voltamos a perguntar noutra altura.'
+      toast(!ok ? 'Não deu para guardar a tua escolha. A app volta a perguntar noutra altura.'
         : r === 'sim' ? 'Obrigado. Podes mudar quando quiseres nas Definições.'
           : 'Não guardamos nada. Podes mudar quando quiseres nas Definições.');
     }

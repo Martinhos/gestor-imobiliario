@@ -136,7 +136,7 @@ describe('a janela «Notificações»', () => {
     assert.equal(app.modalStack.length, 0, 'a janela fechou');
     assert.ok(!chamadas.includes('ligar'), 'nunca o ligar');
     assert.equal(chamadas.filter((c) => c === 'desligar').length, 1);
-    assert.deepEqual(lista, ['Não ativámos as notificações. Ativas quando quiseres em Definições › Notificações.']);
+    assert.deepEqual(lista, ['As notificações ficam desligadas. Ativas quando quiseres em Definições › Notificações.']);
     assert.equal(p.perguntado, true);
     // num carregamento novo da página, com a mesma APK, não pergunta
     vm.runInContext('avtPerguntou=false;', app.__ctx);

@@ -425,7 +425,7 @@ function aprDRetro(alvo) {
   var m = APR_EXEMPLO.aMao[0], v = Math.abs(m.valor), datas = [-3, -2, -1].map(function (k) { return aprDNoMes(k, m.dia); });
   var falta = typeof recRetroMeses === 'function' ? recRetroMeses(datas, 'month') : 'faltam ' + datas.length + ' meses';
   return '<div class="apr-d-retro"><b>«' + esc(m.nome) + '» vem de trás</b>' +
-    '<span>Começa a ' + esc(dPT(datas[0])) + ': ' + esc(falta) + '. Registamos ' + datas.length + ' movimentos de ' + esc(aprDinheiro(v)) +
+    '<span>Começa a ' + esc(dPT(datas[0])) + ': ' + esc(falta) + '. Queres registar ' + datas.length + ' movimentos de ' + esc(aprDinheiro(v)) +
       ' (' + esc(aprDinheiro(v * datas.length)) + '), com a etiqueta «Estimativa»?</span>' +
     '<span class="apr-d-retro-acoes">' + aprBotao('Registar os ' + datas.length, { primario: true, pequeno: true, alvo: alvo }) + aprBotao('Agora não', { pequeno: true }) + '</span></div>';
 }

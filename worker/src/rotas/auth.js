@@ -219,7 +219,7 @@ export async function rotasAuth(c) {
   if (path === '/api/auth/repor' && method === 'POST') {
     const b = await body(request);
     const email = String((b && b.email) || '').trim().toLowerCase();
-    const sempre = json({ ok: true, msg: 'Se esse email tiver conta, enviámos uma ligação para repor a palavra-passe.' });
+    const sempre = json({ ok: true, msg: 'Se esse email tiver conta, recebes lá uma ligação para repor a palavra-passe.' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return sempre;
     /* A resposta sai antes de tudo o resto (KAN-455): procurar a conta, os
        travões, gravar a ligação e mandar o email correm depois, num
@@ -541,7 +541,7 @@ export async function entrarPelaGoogle(c, payload, nome) {
      a acabou de criar */
   let nova = false;
   if (!user) {
-    if (!email) return err(400, 'A tua conta Google não tem um email que possamos usar. Cria a conta com um email e uma palavra-passe.');
+    if (!email) return err(400, 'A tua conta Google não tem um email que a app possa usar. Cria a conta com um email e uma palavra-passe.');
     const name = String(nome || payload.name || '').trim();
     let id = newUserId();
     while (await env.DB.prepare('SELECT 1 FROM users WHERE id = ?').bind(id).first()) id = newUserId();

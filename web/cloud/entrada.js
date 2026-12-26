@@ -514,7 +514,7 @@ CW.esqueci = function (e) {
     if (info) info.textContent = t; else toast(t);
   };
   api('POST', '/api/auth/repor', { email: em })
-    .then(function (r) { diz(r.msg || 'Se esse email tiver conta, enviámos uma ligação.'); })
+    .then(function (r) { diz(r.msg || 'Se esse email tiver conta, recebes lá uma ligação.'); })
     .catch(function () { diz('Não foi possível pedir a ligação. Tenta daqui a pouco.'); });
 };
 
@@ -901,7 +901,7 @@ function pintarFaixaDoEmail() {
   var dia = diaDoPrazo(info.ate);
   el.innerHTML = '<span class="faixa-email-ic">' + icCarta(18) + '</span>' +
     '<p><b>Confirma o teu email' + (dia ? ' até ' + dia : '') + '.</b>' +
-    '<span>Enviámos a ligação para ' + esc(info.email) + '.</span></p>' +
+    '<span>A ligação foi para ' + esc(info.email) + '.</span></p>' +
     '<button type="button" class="btn faixa-email-btn" data-toca="dados" data-click="CW.reenviarConfirmacao()">Reenviar</button>';
 }
 
@@ -971,7 +971,7 @@ function mostrarPortaoDoEmail() {
     '<div class="tg-caixa">' +
     '<span class="tg-ic" aria-hidden="true">' + icCarta(28) + '</span>' +
     '<div class="tg-cab"><h1 id="cweTit" tabindex="-1">Confirma o teu email</h1>' +
-    '<p id="cweTxt">Passaram os 7 dias para confirmar o email desta conta. Abre a ligação que enviámos para ' +
+    '<p id="cweTxt">Passaram os 7 dias para confirmar o email desta conta. Abre a ligação que foi para ' +
     '<b id="cweEndereco" class="email-endereco">' + esc(email) + '</b> e volta aqui.</p></div>' +
     '<p class="email-dica">Não a encontras? Vê a pasta de spam, ou pede outra. Os teus dados continuam guardados.</p>' +
     '<a href="#" class="ent-esqueci email-ajuda" data-toca="camada" data-click="CW.pedirAjudaSemConfirmar(event)">Pedir ajuda</a>' +
@@ -1035,7 +1035,7 @@ CW.reenviarConfirmacao = function () {
         toast(r.msg || 'O teu email já está confirmado.');
         return;
       }
-      dizDoEmail((r && r.msg) || 'Enviámos uma ligação nova.');
+      dizDoEmail((r && r.msg) || 'Ligação nova enviada.');
     })
     .catch(function (e) {
       repoe();

@@ -327,7 +327,7 @@ function blocoDaAutorizacao(x) {
         '<li><b>A equipa vê</b> tudo o que tens na app, só para ler: os imóveis, os contratos, os movimentos, os documentos e o teu perfil.</li>' +
         '<li><b>A equipa não pode</b> mudar nem apagar nada, nem ver a tua palavra-passe.</li>' +
         '<li><b>Quanto tempo:</b> enquanto este pedido estiver aberto, até 7 dias. Podes remover a autorização quando quiseres.</li>' +
-        '<li><b>Se recusares</b>, respondemos na mesma ao teu pedido, com o que nos contares.</li>' +
+        '<li><b>Se recusares</b>, o pedido tem resposta na mesma, com o que contares.</li>' +
         '<li><b>Cada vez que alguém entra</b>, fica na lista da Ajuda, com o nome e a hora. A ' +
           '<a href="#" data-toca="camada" data-click="CW.readDoc(event,\'privacidade\')">Política de Privacidade</a> explica o resto (pontos 4, 5 e 7).</li>' +
       '</ul>' +
@@ -372,7 +372,7 @@ function autorizacaoNaAjuda() {
     lista = CW._autzFalhou
       ? '<p class="small az-frase">Não deu para saber quem da equipa viu a tua conta.</p>' +
         '<div class="az-botoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.autorizacaoDeNovo()">Tentar de novo</button></div>'
-      : '<div class="espera aj-espera"><span class="roda" aria-hidden="true"></span><span><b>À espera do servidor.</b> Já te dizemos quem da equipa viu a tua conta.</span></div>';
+      : '<div class="espera aj-espera"><span class="roda" aria-hidden="true"></span><span><b>À espera do servidor.</b> A seguir vês quem da equipa viu a tua conta.</span></div>';
   } else {
     var vs = CW.autorizacao.vistas || [];
     lista = '<div class="az-vistas"><div class="flabel">Quem da equipa viu a tua conta</div>' +
@@ -598,7 +598,7 @@ function vAjuda() {
       ? '<div class="card aj-cartao">' + t.filter(function (x) { return x.status !== 'concluido'; })
           .concat(t.filter(function (x) { return x.status === 'concluido'; }).slice(0, 10))
           .map(linhaDoPedidoAjuda).join('') + '</div>'
-      : '<div class="empty aj-vazio"><b>Ainda não enviaste nenhum pedido.</b>Se algo correu mal, ou te falta alguma coisa, conta-nos — respondemos aqui e por email.</div>';
+      : '<div class="empty aj-vazio"><b>Ainda não enviaste nenhum pedido.</b>Se algo correu mal, ou te falta alguma coisa, envia um pedido: a resposta chega aqui e por email.</div>';
   var destaque = typeof PERGUNTAS_FREQUENTES !== 'undefined' ? PERGUNTAS_FREQUENTES.filter(function (q) { return q.destaque; }) : [];
   var perguntas = destaque.length
     ? cabecaDaAjuda('Perguntas frequentes') +
@@ -714,7 +714,7 @@ CW.newTicket = function (kind) {
       'placeholder="Ex: ' + tx.exemplo + '"></textarea></label>' +
       '<div class="hint u-m-n4px-0-0" id="tk_nota">' + tx.nota + '</div>' +
       '<span class="small num tk-conta" id="tk_b_n" aria-hidden="true">0 / 4000</span></div>' +
-    '<div class="tk-junto">' + ic('info', 18) + '<p>Com o pedido vai a versão da app e o browser que usas, e não vão os teus imóveis nem os outros registos da app. O que escreves fica no nosso suporte: a equipa recebe só um aviso com o número do pedido. A resposta chega aqui e por email.</p></div>' +
+    '<div class="tk-junto">' + ic('info', 18) + '<p>Com o pedido vai a versão da app e o browser que usas, e não vão os teus imóveis nem os outros registos da app. O que escreves fica no suporte do Rendorium: a equipa recebe só um aviso com o número do pedido. A resposta chega aqui e por email.</p></div>' +
     '<div id="tk_e" class="small u-c-v-danger" role="alert"></div></div>';
   openModal('Novo pedido', body,
     '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
@@ -1148,7 +1148,7 @@ CW.refuseTerms = function () {
   recusaPedePalavra().then(function (comPalavra) {
     var body = '<div class="form">' +
       '<div class="hint u-c-v-danger"><b>A conta e os teus dados serão apagados.</b> ' +
-      'Imóveis, contratos, movimentos, pessoas, contas ligadas à tua e os pedidos de ajuda que nos escreveste. ' +
+      'Imóveis, contratos, movimentos, pessoas, contas ligadas à tua e os pedidos de ajuda que enviaste. ' +
       'Não há volta atrás.</div>' +
       '<div class="hint">Se quiseres ficar com os teus registos, guarda primeiro uma cópia. As fotos e os documentos não ' +
       'vão na cópia: descarrega-os aqui, em «Descarregar as fotos e os documentos», antes de apagares a conta.</div>' +
