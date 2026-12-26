@@ -229,7 +229,7 @@ function pzOposicao(c){
 /* O contrato renova-se sozinho no termo? A pergunta é uma só na app: os
    prazos (pzOposicao e o fim do prazo), a ficha e a frase do formulário
    (contrato.js:ctTopoDaFicha, contrato.js:ctFraseDoPrazo), a folha do
-   «Terminar» e o «Reativar» (contrato.js:ctRenovacaoNaFolha,
+   «Terminar» e o «Retomar» (contrato.js:ctRenovacaoNaFolha,
    contrato.js:ctRenovar), a renovação mínima (contrato.js:ctRenovacaoMinima)
    e o PDF do contrato perguntam aqui, para não divergirem.
    - O contrato diz que não se renova (fisco.renovavel false): não — o CC
@@ -307,7 +307,7 @@ function pzSemMotivo(c){
    fica no gozo da casa um ano sem oposição do senhorio renova o contrato (CC
    art. 1056.º). A frase vai a seguir ao «se continuou por acordo» no fim do
    prazo (pzFraseNaoRenova), na folha do «Terminar»
-   (contrato.js:ctRenovacaoNaFolha) e no «Reativar» (contrato.js:ctRenovar)
+   (contrato.js:ctRenovacaoNaFolha) e no «Retomar» (contrato.js:ctRenovar)
    (correção do verificador, 2026-12-19). */
 const PZ_FRASE_1056='Se o inquilino ficou sem acordo, opõe-te por escrito: ao fim de um ano no gozo da casa sem oposição, o contrato renova-se (Código Civil, art. 1056.º).';
 

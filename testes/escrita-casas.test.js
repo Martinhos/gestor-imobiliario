@@ -47,3 +47,25 @@ describe('KAN-287: a app cita sempre com «…»', () => {
     assert.deepEqual(app.__avisos, ['«foto.jpg» é demasiado grande (máx. 25 MB).']);
   });
 });
+
+describe('KAN-326: um contrato a correr está «em vigor»', () => {
+  test('um contrato terminado retoma-se: o menu, a pergunta e o aviso', () => {
+    const c = monta({ active: false });
+    let fazer = null;
+    app.confirmModal = (t, h, ok) => { app.__perguntas.push(t, lido(h)); fazer = ok; };
+    assert.deepEqual(Array.from(app.ctTerminarOuReativar(c), (x) => x.label), ['Retomar contrato']);
+    app.reactivateContract('C1');
+    assert.equal(app.__perguntas[0], 'Retomar contrato');
+    assert.match(app.__perguntas[1], /^Retomar o contrato de Ana Rodrigues\? Volta a contar para as rendas e projeções/);
+    fazer();
+    assert.deepEqual(app.__avisos, ['Contrato retomado.']);
+    assert.equal(app.contract('C1').active, true);
+  });
+
+  test('o filtro dos inquilinos diz «Com contrato em vigor»', () => {
+    monta();
+    const h = app.vTenants();
+    assert.match(h, /Com contrato em vigor/);
+    assert.doesNotMatch(h, /contrato ativo/);
+  });
+});

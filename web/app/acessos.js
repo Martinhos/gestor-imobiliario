@@ -29,7 +29,7 @@ const ROTULOS={
   'visit.view':{rotulo:'Ver visitas',hint:'Visitas e o calendário.',grupo:'Visitas'},
   'visit.add':{rotulo:'Marcar visitas',hint:'Marcar, dar por realizada ou por falta, comentar. Converter em inquilino pede «Adicionar inquilinos».',grupo:'Visitas'},
   'contract.view':{rotulo:'Ver contratos',hint:'Renda, datas, IBAN, inventário e o PDF.',grupo:'Contratos'},
-  'contract.add':{rotulo:'Adicionar contratos',hint:'Criar contratos e terminar ou reativar os próprios. Traz consigo os planeados.',grupo:'Contratos'},
+  'contract.add':{rotulo:'Adicionar contratos',hint:'Criar contratos e terminar ou retomar os próprios. Traz consigo os planeados.',grupo:'Contratos'},
   'tenant.view':{rotulo:'Ver fichas de inquilinos',hint:'Contactos, NIF, CC, documentos e notas.',grupo:'Inquilinos'},
   'tenant.add':{rotulo:'Adicionar inquilinos',hint:'Criar fichas de inquilino.',grupo:'Inquilinos'},
   'loan.view':{rotulo:'Ver hipotecas',hint:'Créditos, banco, capital, plano e documentos da hipoteca. Editar hipotecas é editar a ficha do imóvel.',grupo:'Hipotecas'},

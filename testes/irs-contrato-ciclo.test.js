@@ -222,7 +222,7 @@ describe('reativar nunca apaga o termo (D14)', () => {
     const o = semEcra();
     monta({ start: '2021-01-01', end: '2025-12-31', active: false, fisco: { cessacao: { data: '2025-12-31', motivo: '03' } } });
     app.reactivateContract('C1');
-    assert.equal(ultima(o).t, 'Reativar contrato');
+    assert.equal(ultima(o).t, 'Retomar contrato');
     assert.match(ultima(o).f, /ctRenovarOk\('C1',1\)/);
     assert.equal(app.contract('C1').active, false, 'só abre a janela');
     domCom({ c_renfim: '2030-12-31' });
@@ -244,10 +244,10 @@ describe('reativar nunca apaga o termo (D14)', () => {
     app.ctView('C1');
     const rot = ficha.menu();
     assert.ok(rot.includes('Renovar…') && rot.includes('Terminar contrato'));
-    assert.ok(!rot.includes('Reativar contrato'));
+    assert.ok(!rot.includes('Retomar contrato'));
     app.db.contracts[0].active = false;
     app.ctView('C1');
-    assert.ok(ficha.menu().includes('Reativar contrato'));
+    assert.ok(ficha.menu().includes('Retomar contrato'));
     monta({ start: '2027-01-01', end: '2031-12-31' });
     app.ctView('C1');
     assert.ok(!ficha.menu().includes('Terminar contrato'), 'por começar não se termina');
@@ -437,13 +437,13 @@ describe('os prazos da AT na ficha e na lista (com a vaga 2 dos prazos)', () => 
     app.lpShow = (t, o) => { rot = copia(o.map((x) => x.label)); };
     monta({ start: '2021-01-01', end: '2025-12-31' });
     app.lpContrato(['ct', 'C1']);
-    assert.ok(rot.includes('Terminar contrato') && !rot.includes('Reativar contrato'), 'em vigor com o termo passado: termina-se');
+    assert.ok(rot.includes('Terminar contrato') && !rot.includes('Retomar contrato'), 'em vigor com o termo passado: termina-se');
     app.db.contracts[0].active = false;
     app.lpContrato(['ct', 'C1']);
-    assert.ok(rot.includes('Reativar contrato') && !rot.includes('Terminar contrato'));
+    assert.ok(rot.includes('Retomar contrato') && !rot.includes('Terminar contrato'));
     monta({ start: '2027-01-01', end: '2031-12-31' });
     app.lpContrato(['ct', 'C1']);
-    assert.ok(!rot.includes('Terminar contrato') && !rot.includes('Reativar contrato'), 'por começar: nenhum dos dois');
+    assert.ok(!rot.includes('Terminar contrato') && !rot.includes('Retomar contrato'), 'por começar: nenhum dos dois');
     assert.ok(rot.includes('Apagar contrato'));
   });
 

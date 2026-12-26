@@ -111,7 +111,7 @@ describe('autonomia: os contratos e as visitas rendem só com a base e o que req
     assert.doesNotMatch(abertas[1].b, /c_autorec|Planeados/, 'sem os Planeados não há renda recorrente a prometer');
     app.ctModal('C2');
     assert.equal(abertas[2].t, 'Editar contrato');
-    assert.match(abertas[2].m, /Reativar contrato/);
+    assert.match(abertas[2].m, /Retomar contrato/);
     assert.equal(typeof app.onSave, 'function');
     // e um contrato novo a partir de um inquilino entra já com ele dentro
     app.ctModal(null, null, 'T1');
@@ -184,7 +184,7 @@ describe('autonomia: os contratos e as visitas rendem só com a base e o que req
     const app = carregarServico(['contracts']);
     semear(app);
     igual(menuDe(app, app.lpContrato, ['ct', 'C1']), ['Editar contrato', 'Gerar contrato em PDF', 'Terminar contrato', 'Apagar contrato']);
-    igual(menuDe(app, app.lpContrato, ['ct', 'C2']), ['Editar contrato', 'Gerar contrato em PDF', 'Reativar contrato', 'Apagar contrato']);
+    igual(menuDe(app, app.lpContrato, ['ct', 'C2']), ['Editar contrato', 'Gerar contrato em PDF', 'Retomar contrato', 'Apagar contrato']);
     assert.equal(menuDe(app, app.lpContrato, ['ct', 'nada']), null, 'um contrato que já não existe não abre nada');
     const v = carregarServico(['visits']);
     limpar(v);

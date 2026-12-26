@@ -577,8 +577,8 @@ function ctView(id){
     editar:ok?{rotulo:'Editar',act:`ctModal('${jsq(id)}')`}:null,
   });
 }
-/* O item do menu de um contrato entre Terminar e Reativar. Terminado
-   (active false): «Reativar contrato». Em vigor — também com o termo
+/* O item do menu de um contrato entre Terminar e Retomar. Terminado
+   (active false): «Retomar contrato». Em vigor — também com o termo
    passado, que a ficha diz terminado mas que continua (renovou-se sem
    registo: «Renovar…», ou «Terminar» com o dia em que acabou): «Terminar
    contrato». Por começar, nenhum: não há dia em que tenha acabado, e
@@ -590,7 +590,7 @@ function ctView(id){
 function ctTerminarOuReativar(c){
   if(!c)return [];
   const id=jsq(c.id),cid=c.id;
-  if(c.active===false)return [{label:'Reativar contrato',icon:'check',toca:'camada',act:`reactivateContract('${id}')`,fn:()=>reactivateContract(cid)}];
+  if(c.active===false)return [{label:'Retomar contrato',icon:'check',toca:'camada',act:`reactivateContract('${id}')`,fn:()=>reactivateContract(cid)}];
   if(c.start&&c.start>today())return [];
   return [{label:'Terminar contrato',icon:'x',toca:'camada',act:`endContract('${id}')`,fn:()=>endContract(cid)}];
 }
@@ -796,7 +796,7 @@ function ctTeveReducao(c){
    desliga em «Contrato em vigor» sem o dia em que acabou pede-o, com o
    motivo, na folha do «Terminar» (ctTerminarFolha, que grava a seguir) — um
    por começar não, que não acabou dia nenhum; um terminado que se volta a
-   ligar perde a cessação (como no «Reativar»); e grava.
+   ligar perde a cessação (como no «Retomar»); e grava.
    Devolve: nada — abre a folha ou grava (ctGravar). */
 function ctGravarOuCessar(){
   const antes=contract(cForm.id),ces=irsCessacao(cForm);
@@ -3282,9 +3282,9 @@ function ctRenovacaoDica(c,acabou){
     ' mais curto (Código Civil, art. '+(min===60?'1110.º':'1096.º')+').';
 }
 /* A janela pequena do «Renovar…» da ficha: a nova data de fim, já com a
-   sugestão (ctRenovacaoSugerida). Vinda do «Reativar» de um contrato com o
+   sugestão (ctRenovacaoSugerida). Vinda do «Retomar» de um contrato com o
    termo passado (reactivateContract), é a mesma janela com o título e o
-   botão de reativar: o contrato que continuou depois do termo renovou-se (ou,
+   botão de retomar: o contrato que continuou depois do termo renovou-se (ou,
    num que não se renova sozinho — prazos.js:pzRenovaSe —, continuou por
    acordo), e a renovação regista-se (o 4.2A pede-a) — reativar sem ela apagava o termo
    ou deixava-o terminado.
@@ -3297,15 +3297,15 @@ function ctRenovar(id,reativar){
   const naoRenova=re&&!pzForaDePortugal(c.propertyId)&&!pzRenovaSe(c);
   const frase=re?`O prazo deste contrato acabou a ${dPT(fe)}. ${naoRenova?pzNaoRenovaSozinho(c)+': se continuou depois disso por acordo,':'Se continuou depois disso, renovou-se:'} a renovação começa a ${dPT(pzAddDias(fe,1))}, fica registada nas renovações (o quadro 4.2A do Anexo F pede-a) e o contrato volta a contar para as rendas e as projeções.${naoRenova?' '+PZ_FRASE_1056:''}`
     :`O contrato termina a ${dPT(fe)}. A renovação começa a ${dPT(pzAddDias(fe,1))} e fica registada nas renovações, e o fim do contrato passa a ser o novo. As rendas planeadas seguem-no.`;
-  openModal(re?'Reativar contrato':'Renovar contrato',`<div class="form">
+  openModal(re?'Retomar contrato':'Renovar contrato',`<div class="form">
     <div class="hint">${frase}</div>
     <label>Novo fim <span class="req">*</span><input id="c_renfim" type="date" value="${esc(ctRenovacaoSugerida(c))}"></label>
     <div class="hint u-mt-n6px">${esc(ctRenovacaoDica(c,false))}</div></div>`,
-    `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn primary" data-toca="dados" data-click="ctRenovarOk('${jsq(id)}',${re?1:0})">${re?'Renovar e reativar':'Renovar'}</button>`);
+    `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn primary" data-toca="dados" data-click="ctRenovarOk('${jsq(id)}',${re?1:0})">${re?'Renovar e retomar':'Renovar'}</button>`);
 }
 /* Grava a renovação da janela «Renovar…»: uma entrada nas renovações (do dia
    a seguir ao fim antigo até ao fim novo), o fim novo no contrato, e as
-   rendas planeadas acertadas pelo syncContractRec. Vinda do «Reativar», o
+   rendas planeadas acertadas pelo syncContractRec. Vinda do «Retomar», o
    contrato volta a estar em vigor e perde a cessação.
    Recebe: id — o id do contrato; reativar (opcional) — 1 para reativar também.
    Devolve: nada — grava, fecha a janela e redesenha. */
@@ -3323,7 +3323,7 @@ function ctRenovarOk(id,reativar){
   if(re){c.active=true;c.fisco=normFisco(Object.assign({},fiscoDe(c),{cessacao:{data:'',motivo:''}}))}
   if(servicoLigado('recurring'))syncContractRec(c);
   save();closeModal();buildNav();render();
-  toast((re?'Contrato reativado, com a renovação registada':'Renovação registada')+': o contrato vai até '+dPT(fim)+'.');
+  toast((re?'Contrato retomado, com a renovação registada':'Renovação registada')+': o contrato vai até '+dPT(fim)+'.');
 }
 
 /* contacto: escolher de uma pessoa conhecida, ou escrever outro
@@ -4072,10 +4072,10 @@ function ctCessacaoCampos(c){
     ${ms.length?`<label>Motivo${sel('c_cesMot',x.motivo,[{v:'',label:'—'}].concat(ms.map(y=>({v:y.v,label:y.label}))),'','rascunho')}</label>`:''}
     <div class="hint ct-colado">O dia em que o contrato acabou e porquê${q?': o '+esc(q)+' do Anexo F pede-os':''}. O fim do contrato fica o do prazo.${antiga?' Escrito antes: «'+esc(antiga)+'».':''}</div>`;
 }
-/* O «Reativar contrato»: volta a contar para as rendas e as projeções e perde
+/* O «Retomar contrato»: volta a contar para as rendas e as projeções e perde
    a cessação, e o termo (c.end) nunca se apaga (D14 — sem ele o contrato
    perdia a redução em todos os anos). Com o termo passado, reativar é
-   renovar: abre o «Renovar…» com o botão de reativar (ctRenovar).
+   renovar: abre o «Renovar…» com o botão de retomar (ctRenovar).
    Recebe: id — id do contrato.
    Devolve: nada — pede confirmação e, se aceite, grava e redesenha a vista. */
 function reactivateContract(id){
@@ -4084,9 +4084,9 @@ function reactivateContract(id){
   const termo=irsFimEfetivo(c);
   if(termo&&termo<today())return ctRenovar(id,1);
   const ces=irsCessacao(c).data;
-  confirmModal('Reativar contrato',`Reativar o contrato de ${esc(ctNames(c))}? Volta a contar para as rendas e projeções${ces?', e o dia em que acabou ('+dPT(ces)+') sai':''}.`,()=>{
+  confirmModal('Retomar contrato',`Retomar o contrato de ${esc(ctNames(c))}? Volta a contar para as rendas e projeções${ces?', e o dia em que acabou ('+dPT(ces)+') sai':''}.`,()=>{
     c.active=true;c.fisco=normFisco(Object.assign({},fiscoDe(c),{cessacao:{data:'',motivo:''}}));
-    if(servicoLigado('recurring'))syncContractRec(c);save();closeAllModals();buildNav();render();toast('Contrato reativado.');
+    if(servicoLigado('recurring'))syncContractRec(c);save();closeAllModals();buildNav();render();toast('Contrato retomado.');
   });
 }
 /* As rendas de um contrato nos anos cuja Declaração ainda está por entregar
