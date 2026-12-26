@@ -150,7 +150,7 @@ describe('o direito real de habitação duradoura (D120)', () => {
     const folha = ecra.abertas.pop();
     assert.match(folha.b, /O quadro 4\.3 do Anexo F e a comunicação da cessação às Finanças pedem-no\./);
     assert.match(folha.b, /Morte do morador/);
-    assert.match(app.ctCessacaoAviso(app.contract('C1'), '2026-10-31', '01'), /^Por acordo das partes, a cessação do direito real de habitação duradoura \(DHD\) tira a taxa reduzida desde o início \(CIRS art\. 72\.º n\.º 20\)/);
+    assert.match(app.ctCessacaoAviso(app.contract('C1'), '2026-10-31', '01'), /^Por acordo das partes, a cessação do direito real de habitação duradoura \(DHD\) faz perder a taxa reduzida desde o início \(CIRS art\. 72\.º n\.º 20\)/);
     assert.equal(app.ctCessacaoAviso(app.contract('C1'), '2026-10-31', '02'), 'Vai ao quadro 4.3 do Anexo F dos rendimentos de 2026, com a data e o motivo.');
     assert.deepEqual(copia(app.ctCessacaoErro(app.contract('C1'), '2026-10-31', '', true)), { id: 'c_cesMot', msg: 'Escolhe o motivo: o quadro 4.3 do Anexo F pede-o.' });
     assert.equal(app.ctTerminar('C1', '2026-10-31', '03'), '');
