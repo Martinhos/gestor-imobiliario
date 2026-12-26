@@ -25,11 +25,11 @@ const L = globalThis.LEGAL;
 const REGISTO = {
   privacidade: [
     { data: '2026-12-19', corpo: '9bd6675a9df65edc' },
-    { data: '2026-12-25', corpo: '6cdf4b52d266a025' },
+    { data: '2026-12-26', corpo: '71ad2c6b7482146b' },
   ],
   termos: [
     { data: '2026-12-19', corpo: '4286e34abaa6eb25' },
-    { data: '2026-12-25', corpo: '2118c19014287706' },
+    { data: '2026-12-26', corpo: '2118c19014287706' },
   ],
 };
 

@@ -96,7 +96,7 @@ describe('o servidor exige os Termos aceites (KAN-338)', () => {
   });
 
   test('a versão subiu nos dois lados, e o ecrã dos termos diz o que muda', () => {
-    assert.equal(TERMS_VERSION, '2026-12-25');
+    assert.equal(TERMS_VERSION, '2026-12-26');
     assert.equal(globalThis.LEGAL.version, TERMS_VERSION);
     assert.ok(globalThis.LEGAL.muda.length >= 3);
   });

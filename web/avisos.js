@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 142,
+    data: '2026-12-26',
+    titulo: 'Os Termos e a Política de Privacidade de 26/12/2026',
+    seccoes: [
+      {
+        titulo: 'Conta',
+        afeta: ['conta'],
+        itens: [
+          'Os Termos e a Política de Privacidade novos têm a data de 26/12/2026. A app pede-te que os aceites, e o ecrã que os pede diz o que muda.',
+        ],
+      },
+    ],
+  },
+  {
     v: 141,
     data: '2026-12-25',
     titulo: 'Os Termos novos também por email',

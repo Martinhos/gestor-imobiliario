@@ -58,13 +58,13 @@ describe('os documentos legais', () => {
     });
   });
 
-  /* A versão de 25/12/2026 pede nova aceitação (a foto de perfil é um dado
+  /* A versão de 26/12/2026 pede nova aceitação (a foto de perfil é um dado
      novo, KAN-565), e leva a de 19/12/2026 (a conservação, KAN-338), que não
      chegou à produção. A «Última alteração» volta só quando o texto mudar
      outra vez sem nova versão (a ALTERADA depois da VERSION). O que muda vai no ecrã da aceitação (L.muda). */
   test('com a versão nova, a Política mostra só o «Em vigor desde»; a lista do que muda vai no ecrã dos termos', () => {
     const texto = L.privacidade.replace(/<[^>]+>/g, ' ');
-    assert.match(texto, /^\s*Em vigor desde 25\/12\/2026\.\s+Esta política explica/);
+    assert.match(texto, /^\s*Em vigor desde 26\/12\/2026\.\s+Esta política explica/);
     assert.doesNotMatch(texto, /Última alteração: \d/, 'sem a linha da alteração (o ponto 15 explica-a, sem data)');
     assert.doesNotMatch(L.termos, /Última alteração/);
     assert.ok(Array.isArray(L.muda) && L.muda.length >= 3, 'o que muda nesta versão');
