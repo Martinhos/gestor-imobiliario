@@ -192,7 +192,7 @@ describe('a comunicação da app antiga por confirmar (N003)', () => {
     rendas(1000, M12, 2025);
     const a = json(app.resumoFiscal(2025, 'ana').avisos).filter((x) => /comunica/.test(x.texto));
     assert.equal(a.length, 1);
-    assert.equal(a[0].texto, 'Contrato C1: comunicaste a duração do contrato no Portal das Finanças até 15/02/2022? Em que dia? A app antiga pedia esta comunicação todos os anos e marcaste-a a 10/02/2026, '
+    assert.equal(a[0].texto, 'Contrato C1: comunicaste a duração do contrato no Portal das Finanças até 15/02/2022? Em que dia? Uma versão anterior do Rendorium pedia esta comunicação todos os anos e marcaste-a a 10/02/2026, '
       + 'mas essa marca não diz quando comunicaste a duração do contrato. Marca no contrato o dia em que o fizeste: o quadro 4.2A do Anexo F pergunta se foi até 15/02/2022; '
       + 'se não a comunicaste a tempo, a resposta é «Não»');
     assert.doesNotMatch(a[0].texto, /depois do prazo|foi comunicada a/);

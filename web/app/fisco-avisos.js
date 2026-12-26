@@ -1936,14 +1936,14 @@ function fiscoAvisos(r){
       if(x.foraDePrazo||String(x.data)>x.prazo)add('Contrato '+l.nome+': '+oque+' foi comunicada a '+dPT(x.data)+', depois do prazo ('+dPT(x.prazo)+'). Se a comunicaste antes, corrige o dia no contrato; se não, no '+q4a+' a resposta é «Não»'+aAT,...verCt(c.id),'aviso');
       return;
     }
-    /* a data da app antiga (a comunicação pedida todos os anos), que a
+    /* a data de uma versão anterior do Rendorium (a comunicação pedida todos os anos), que a
        migração deixou por confirmar por cair depois do prazo do período
        (N003; fisco.comunicacoesPorConfirmar, ou o porConfirmar/dataAntiga do
        irs.js:irsComunicacaoDoAno): não prova quando se comunicou, e
        pergunta-se o dia — nunca se afirma o «Não» */
     const pc=(fiscoDe(c).comunicacoesPorConfirmar||{})[x.chave],antiga=String((x.porConfirmar===true&&x.dataAntiga)||pc||'');
     if(x.porConfirmar===true||/^\d{4}-\d{2}-\d{2}$/.test(antiga)){
-      add('Contrato '+l.nome+': comunicaste '+oque+' no Portal das Finanças até '+dPT(x.prazo)+'? Em que dia? A app antiga pedia esta comunicação todos os anos'
+      add('Contrato '+l.nome+': comunicaste '+oque+' no Portal das Finanças até '+dPT(x.prazo)+'? Em que dia? Uma versão anterior do Rendorium pedia esta comunicação todos os anos'
         +(/^\d{4}-\d{2}-\d{2}$/.test(antiga)?' e marcaste-a a '+dPT(antiga):'')+', mas essa marca não diz quando comunicaste '+oque+'. Marca no contrato o dia em que o fizeste: o '+q4a+' pergunta se foi até '+dPT(x.prazo)
         +'; se não a comunicaste a tempo, a resposta é «Não»'+(caiu?aAT:''),...verCt(c.id),caiu?'aviso':'falta');
       return;

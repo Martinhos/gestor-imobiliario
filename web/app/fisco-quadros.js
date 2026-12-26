@@ -119,14 +119,14 @@ function fiscoTaxaTexto(r,l,cartao){
    seguinte ao início dele, e o 4.2A pergunta se foi feita a tempo (D01, D35).
    Lê l.comunicacao ({periodoInicio, chave, prazo, data, foraDePrazo}, do
    resumo); um resumo sem ela dá só a data em l.comunicado. Sem data, um
-   período com a marca da app antiga por confirmar (a migração das
+   período com a marca de uma versão anterior do Rendorium por confirmar (a migração das
    comunicações, N003) lê-se como no PDF e na folha de cálculo
    (fisco-exportar.js:fiscoExpComPorConfirmar), e nunca é «Não».
    Recebe: l — a linha do resumo.
    Devolve: {estado ('feita'|'fora'|'confirmar'|'porFazer'), valor, sub,
    aviso} — valor «comunicada a dd/mm/aaaa»; «comunicada fora do prazo (a
    dd/mm/aaaa): no 4.2A a resposta é «Não»»; «a confirmar na ficha do contrato — a marca
-   de dd/mm/aaaa vem da app antiga»; «por comunicar · até dd/mm/aaaa», ou com
+   de dd/mm/aaaa vem de uma versão anterior do Rendorium»; «por comunicar · até dd/mm/aaaa», ou com
    o prazo passado «por comunicar · o prazo acabou a dd/mm/aaaa: no 4.2A a
    resposta é «Não»»; sub o período a que respeita; aviso true quando não é «Sim». */
 function fiscoComunicacaoDe(l){
@@ -137,7 +137,7 @@ function fiscoComunicacaoDe(l){
   if(data&&!fora)return {estado:'feita',valor:'comunicada a '+dPT(data),sub:sub,aviso:false};
   if(data)return {estado:'fora',valor:'comunicada fora do prazo (a '+dPT(data)+'): no 4.2A a resposta é «Não»',sub:sub,aviso:true};
   const pc=x?fiscoExpComPorConfirmar(l,x):null;
-  if(pc)return {estado:'confirmar',valor:'a confirmar na ficha do contrato'+(pc.data?' — a marca de '+dPT(pc.data)+' vem da app antiga':''),sub:sub,aviso:true};
+  if(pc)return {estado:'confirmar',valor:'a confirmar na ficha do contrato'+(pc.data?' — a marca de '+dPT(pc.data)+' vem de uma versão anterior do Rendorium':''),sub:sub,aviso:true};
   const passou=!!prazo&&prazo<today();
   return {estado:'porFazer',valor:'por comunicar'+(!prazo?'':passou?' · o prazo acabou a '+dPT(prazo)+': no 4.2A a resposta é «Não»':' · até '+dPT(prazo)),sub:sub,aviso:true};
 }
@@ -635,7 +635,7 @@ function fiscoQuadroCard(r,q){
   const estados={};ls.forEach(l=>{estados[l.contratoId]=fiscoComunicacaoDe(l).estado});
   const nEst=e=>Object.keys(estados).filter(k=>estados[k]===e).length,porComunicar=nEst('porFazer'),fora=nEst('fora'),aConfirmar=nEst('confirmar');
   const datas=red?`<div class="flabel u-mt-12px">Quadro ${A2} · datas de cada contrato</div>
-    <div class="hint">O campo «Comunicação» do ${A2} pergunta se a duração do contrato e de cada renovação foi comunicada no Portal até ${esc(dia)} do ano seguinte ao início do contrato ou de cada renovação (Portaria 110/2019). Comunica-se uma vez por período, e não todos os anos: com «comunicada a …» a resposta é «Sim»; com «por comunicar» ou «comunicada fora do prazo» é «Não», e arriscas a redução.${porComunicar?' '+fiscoN(porComunicar,'contrato ainda por comunicar','contratos ainda por comunicar')+': marca a data na ficha do contrato quando o fizeres.':''}${fora?' '+fiscoN(fora,'contrato comunicado fora do prazo','contratos comunicados fora do prazo')+': no '+A2+' a resposta é «Não».':''}${aConfirmar?' '+fiscoN(aConfirmar,'contrato com a comunicação a confirmar','contratos com a comunicação a confirmar')+': a marca vem da app antiga, que não diz quando comunicaste; responde na ficha do contrato.':''}</div>`
+    <div class="hint">O campo «Comunicação» do ${A2} pergunta se a duração do contrato e de cada renovação foi comunicada no Portal até ${esc(dia)} do ano seguinte ao início do contrato ou de cada renovação (Portaria 110/2019). Comunica-se uma vez por período, e não todos os anos: com «comunicada a …» a resposta é «Sim»; com «por comunicar» ou «comunicada fora do prazo» é «Não», e arriscas a redução.${porComunicar?' '+fiscoN(porComunicar,'contrato ainda por comunicar','contratos ainda por comunicar')+': marca a data na ficha do contrato quando o fizeres.':''}${fora?' '+fiscoN(fora,'contrato comunicado fora do prazo','contratos comunicados fora do prazo')+': no '+A2+' a resposta é «Não».':''}${aConfirmar?' '+fiscoN(aConfirmar,'contrato com a comunicação a confirmar','contratos com a comunicação a confirmar')+': a marca vem de uma versão anterior do Rendorium e não diz quando comunicaste; responde na ficha do contrato.':''}</div>`
     +fiscoReducoesHtml(r,ls):'';
   /* as despesas a confirmar não contam em coluna nenhuma (o resumo não as
      soma); um resumo antigo, sem r.aConfirmar, somava as sem regra em Outros */

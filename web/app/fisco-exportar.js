@@ -192,7 +192,7 @@ function fiscoExpSemRegras(r){
    ('AAAA-MM-DD' da marca antiga, ou ''), texto} — texto a forma curta, ex.:
    «comunicada a 10/02/2025», «comunicada fora do prazo (a 20/03/2026; o
    prazo era 15/02/2026): no 4.2A a resposta é «Não»», «por comunicar · até 15/02/2027»,
-   «a confirmar — a marca de 10/02/2026 vem da app antiga, …». */
+   «a confirmar — a marca de 10/02/2026 vem de uma versão anterior do Rendorium, …». */
 function fiscoExpComunicacao(r,l){
   if(!l)return null;
   let x=l.comunicacao;
@@ -208,7 +208,7 @@ function fiscoExpComunicacao(r,l){
   const passou=!data&&!pc&&!!prazo&&prazo<today();
   return {resposta:pc?'a confirmar':data&&!fora?'sim':fora||passou?'nao':'',data:data,prazo:prazo,periodoInicio:String(x.periodoInicio||''),foraDePrazo:fora,
     porConfirmar:!!pc,dataAntiga:pc?pc.data:'',
-    texto:pc?'a confirmar — '+(pc.data?'a marca de '+dPT(pc.data)+' vem':'a marca vem')+' da app antiga, que pedia a comunicação todos os anos; se comunicaste a duração deste período até '
+    texto:pc?'a confirmar — '+(pc.data?'a marca de '+dPT(pc.data)+' vem':'a marca vem')+' de uma versão anterior do Rendorium, que pedia a comunicação todos os anos; se comunicaste a duração deste período até '
         +(prazo?dPT(prazo):'15 de fevereiro do ano seguinte ao início dele')+', no '+Q+' a resposta é «Sim»; senão, é «Não»'
       :data&&!fora?'comunicada a '+dPT(data)
       :fora?'comunicada fora do prazo (a '+dPT(data)+(prazo?'; o prazo era '+dPT(prazo):'')+'): no '+Q+' a resposta é «Não»'
