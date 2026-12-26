@@ -448,3 +448,12 @@ describe('KAN-382: ao partilhar uma casa, a nota diz o que acontece mesmo, e que
     assert.equal((await guardar(['H2'], rui)).status, 403);
   });
 });
+
+describe('KAN-312: sem sessão, o separador Colaboradores diz o que são e o que falta', () => {
+  test('o que é um colaborador, e que é preciso uma conta', () => {
+    limpar(app);
+    app.paginaDosColaboradores = undefined;   // sem a nuvem
+    const t = ler(app.vColabTab());
+    assert.equal(t, 'Precisas de uma conta Os colaboradores são pessoas que te ajudam a gerir os imóveis na app, com um cargo que escolhes. Para os convidares, entra na tua conta ou cria uma. Criar conta ou entrar');
+  });
+});
