@@ -27,6 +27,58 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 146,
+    data: '2026-12-26',
+    titulo: 'As despesas de uma casa sem contrato e o IRS',
+    seccoes: [
+      {
+        titulo: 'Movimentos e IRS',
+        afeta: ['app'],
+        itens: [
+          'Numa casa sem contrato, a ficha e o formulário de uma despesa dizem que não conta no IRS, e porquê, em todas as categorias.',
+        ],
+      },
+      {
+        titulo: 'Rendas por confirmar',
+        afeta: ['app'],
+        itens: [
+          'No telemóvel, os botões de cada renda por confirmar ficam alinhados.',
+          'A Agenda e os Contratos contam as rendas em atraso mês a mês, com o mesmo número do sino.',
+        ],
+      },
+      {
+        titulo: 'Partilha',
+        afeta: ['partilha'],
+        itens: [
+          'Ao partilhar um imóvel acabado de adicionar, a janela mostra a tua quota e a da outra pessoa, em partes iguais.',
+          'A janela de um grupo sem imóveis diz onde se cria um grupo partilhado: no +, em «Grupo» e em «Partilhado».',
+        ],
+      },
+      {
+        titulo: 'Hipotecas',
+        afeta: ['app'],
+        itens: [
+          'O formulário e o calendário do telemóvel dizem sempre «hipoteca», e não «crédito».',
+        ],
+      },
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Com a letra do telemóvel no máximo, os separadores de Pessoas e de Grupos leem-se inteiros.',
+          'Nos guias, o sinal de percentagem fica sempre na linha do número.',
+        ],
+      },
+      {
+        titulo: 'Primeiros passos',
+        afeta: ['app'],
+        itens: [
+          'Numa conta criada sem nome, o passo do perfil fica por fazer até escreveres o teu nome.',
+        ],
+      },
+    ],
+  },
+  {
     v: 145,
     data: '2026-12-26',
     titulo: 'O teu património com um nome só',
