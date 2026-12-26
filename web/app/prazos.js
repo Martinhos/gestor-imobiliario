@@ -678,7 +678,7 @@ function prazosDe(hoje){
           'Até '+dPT(alvo)+', o fim do mês seguinte ao início. '
           +(dhd?'É esse registo que dá o n.º do contrato que o quadro '+(vY.quadros.dhd||'')+' do Anexo F pede. '
             :semSelo?'Este contrato está isento do imposto do selo (Código do Imposto do Selo, art. 7.º n.º 1 y)): não há selo a pagar nem despesa a registar. '
-            :'Com ele paga-se o imposto do selo (10 % de uma renda), que é dedutível no Anexo F: regista-o como despesa. ')
+            :'Com ele paga-se o imposto do selo (10% de uma renda), que é dedutível no Anexo F: regista-o como despesa. ')
           +'Se já o comunicaste, ou se não vais declarar este contrato, marca-o na ficha e este aviso desaparece.',
           abrir,true);
       }

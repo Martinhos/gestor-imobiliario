@@ -392,7 +392,7 @@ describe('N034 — o inquilino empresa: só a identificação de quem lá mora (
     comNif('503504564', { empresaMorador: false });
     const h = app.ctFicha('C1');
     assert.match(h, /<span>Inquilino empresa<\/span><b>não identifica quem lá mora: para as Finanças é não habitacional<\/b>/);
-    assert.match(h, /No IRS, este contrato conta como não habitacional: natureza 06, 28 %, sem a redução pela duração\./);
+    assert.match(h, /No IRS, este contrato conta como não habitacional: natureza 06, 28%, sem a redução pela duração\./);
     rendas(2026, 1000, [1, 2, 3]);
     const l = linha(app.resumoFiscal(2026, 'O1'), 'C1');
     assert.equal(l.natureza, '06');

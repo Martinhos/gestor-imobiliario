@@ -42,7 +42,7 @@ describe('KAN-441 · o Modelo 2 de um contrato isento do selo', () => {
   test('controlo: sem isenção, e com outra isenção, a frase do selo fica', () => {
     for (const isencao of ['', 'pma']) {
       const a = modelo2('2026-10-20', { start: '2026-10-01', end: '2029-09-30' }, { isencao });
-      assert.match(a.sub, /Com ele paga-se o imposto do selo \(10 % de uma renda\), que é dedutível no Anexo F: regista-o como despesa\./, isencao || 'sem isenção');
+      assert.match(a.sub, /Com ele paga-se o imposto do selo \(10% de uma renda\), que é dedutível no Anexo F: regista-o como despesa\./, isencao || 'sem isenção');
     }
   });
 

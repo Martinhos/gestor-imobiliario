@@ -154,7 +154,7 @@ describe('o bloco do formulário', () => {
     const l = casa({ produtos: [seguro(), ordenado({ ativo: false })] });
     const h = app.loanSect(l, 0);
     assert.match(h, />Spread sem produtos \(%\)<input id="l_spr_a"/);
-    assert.match(h, /<p class="hip-prod-vigor" id="l_pvig_a" role="status">Com os produtos ligados, o spread fica em 1 %\.<\/p>/);
+    assert.match(h, /<p class="hip-prod-vigor" id="l_pvig_a" role="status">Com os produtos ligados, o spread fica em 1%\.<\/p>/);
     assert.match(h, /O custo dos produtos \(seguros, cartão\) não entra na hipoteca: regista-o à parte, como despesa\./);
     assert.match(h, /<li class="hip-prod-linha on" id="l_prow_pv">/);
     assert.match(h, /<li class="hip-prod-linha" id="l_prow_po">/);
@@ -173,18 +173,18 @@ describe('o bloco do formulário', () => {
     assert.match(h, />TAN sem produtos \(%\)<input id="l_rate_a"/);
     assert.match(h, /Baixa a TAN em \(%\)<input id="l_ptan_pv"[^>]*value="0,2"/);
     assert.ok(!/l_pspr_pv/.test(h));
-    assert.match(h, /Com os produtos ligados, a TAN fica em 3,2 %\./);
+    assert.match(h, /Com os produtos ligados, a TAN fica em 3,2%\./);
     limpar(app);
     h = app.loanSect(casa({ type: 'mista', fixedYears: 5, rate: 3, produtos: [seguro()] }), 0);
     assert.match(h, />Taxa fixa sem produtos \(%\)<input id="l_rate_a"/);
     assert.match(h, />Spread sem produtos \(%\)<input id="l_spr_a"/);
     assert.match(h, /Baixa o spread em \(%\)<input id="l_pspr_pv"/);
     assert.match(h, /Baixa a taxa fixa em \(%\)<input id="l_ptan_pv"/);
-    assert.match(h, /Com os produtos ligados, a taxa fixa fica em 2,8 % e o spread em 1 %\./);
+    assert.match(h, /Com os produtos ligados, a taxa fixa fica em 2,8% e o spread em 1%\./);
   });
   test('sem nenhum ligado, a linha diz a taxa sem produtos', () => {
     const l = casa({ produtos: [seguro({ ativo: false })] });
-    igual(app.loanProdFraseVigor(l), 'Sem produtos ligados, o spread fica em 1,25 %.');
+    igual(app.loanProdFraseVigor(l), 'Sem produtos ligados, o spread fica em 1,25%.');
   });
 });
 
@@ -218,7 +218,7 @@ describe('ligar, adicionar e remover', () => {
     igual(L().produtos[0].ativo, true);
     igual(repintou, 0, 'o foco fica no interruptor');
     igual(app.document.getElementById('l_pest_pv').textContent, 'Ligado');
-    igual(vig.textContent, 'Com os produtos ligados, o spread fica em 1 %.');
+    igual(vig.textContent, 'Com os produtos ligados, o spread fica em 1%.');
     app.loanProdLigar('a', 'pv');
     igual(L().produtos[0].ativo, false);
     igual(app.document.getElementById('l_pest_pv').textContent, 'Desligado');
@@ -256,7 +256,7 @@ describe('a ficha da hipoteca', () => {
     assert.match(h, /Euribor 6m 2,2% \+ 0,85% = 3,05% com 2 produtos/);
     assert.match(h, /Produtos ligados[\s\S]*Seguro de vida e Ordenado domiciliado/);
     assert.ok(!/Cartão de crédito/.test(h), 'o desligado não aparece');
-    igual(app.credProdutosFrase(app.findLoan(app.prop('p1'), 'a')), 'Com Seguro de vida e Ordenado domiciliado: spread de 0,85 %.');
+    igual(app.credProdutosFrase(app.findLoan(app.prop('p1'), 'a')), 'Com Seguro de vida e Ordenado domiciliado: spread de 0,85%.');
   });
   test('sem ligados, a ficha não fala de produtos', () => {
     app.db.properties.push(app.normProp({ id: 'p1', name: 'Casa', loans: [hip({ produtos: [seguro({ ativo: false })] })] }));
