@@ -1830,20 +1830,31 @@ function imvRegistaisCampos(p){
       <div class="hint">Usados nas cláusulas do contrato em PDF. Deixa em branco o que não se aplicar — as frases correspondentes são omitidas.${vpt?' O VPT serve para repartir os gastos quando só se arrenda parte do imóvel.':''}${af?' A afetação decide o AIMI: só contam os prédios urbanos de habitação e os terrenos para construção. Num imóvel que não é de habitação, pergunta-se também pela Loja com História (quadro 6B).':''}</div>
       ${imvBeneficiosHtml(p)}`;
 }
+/* A hipoteca do formulário já está guardada no imóvel?
+   Recebe: lid — o id da hipoteca.
+   Devolve: true/false; false num imóvel novo. */
+function loanGuardada(lid){const p=prop((pForm||{}).id);return !!(p&&findLoan(p,lid))}
 // Secção de uma hipoteca no formulário: no topo, o «Ler a partir da FINE ou
 // do contrato» (fine.js:fineSect, só fora de produção); depois os campos
 // consoante o tipo de taxa — com a marca dos que vieram do documento
 // (fine.js:fineMarca, no rótulo) —, os produtos facultativos
 // (loanProdSect: com eles, a TAN e o spread dizem-se «sem produtos»), caixa
 // de simulação e documentos. O i serve só para o título por omissão.
+// O caixote vermelho é só de uma hipoteca já guardada: numa por guardar, o
+// formulário do imóvel tem o «Remover» neutro dos quartos e dos donos (o
+// Cancelar deitava fora o resto do imóvel), e a janela «Nova hipoteca» não tem
+// nada, porque o Cancelar dela faz o mesmo.
 // Recebe: l — a hipoteca (objeto de normLoan); i — a posição dela na lista (a
-// contar do zero), para o título "Hipoteca N" quando não tem nome.
+// contar do zero), para o título "Hipoteca N" quando não tem nome; sozinha
+// (opcional) — verdadeiro na janela só desta hipoteca (creditos.js:mortBody).
 // Devolve: string de HTML da secção, pronta a inserir com innerHTML.
-function loanSect(l,i){
+function loanSect(l,i,sozinha){
+  const apagar=loanGuardada(l.id)?`<button type="button" class="btn sm danger so-icone" aria-label="Apagar a hipoteca" data-toca="dados" data-risco="destroi" data-click="delLoan('${jsq(l.id)}')">${ic('trash',16)}</button>`
+    :sozinha?'':`<button type="button" class="btn ghost so-icone" aria-label="Remover ${esc(l.name||'a hipoteca')}" data-toca="rascunho" data-click="delLoan('${jsq(l.id)}')">${ic('x',18)}</button>`;
   const sem=(l.produtos||[]).length?' sem produtos':'',lid=esc(l.id),lq=jsq(l.id);
   return `<div class="sect">
     <div class="sect-head"><span class="ic">${ic('bank',18)}</span><b>${esc(l.name||'Hipoteca '+(i+1))}</b><span class="spacer"></span>
-      <button type="button" class="btn sm danger so-icone" aria-label="Apagar a hipoteca" data-toca="dados" data-risco="destroi" data-click="delLoan('${lq}')">${ic('trash',16)}</button></div>
+      ${apagar}</div>
     ${fineSect(l)}
     <div class="row">
       <label>Finalidade<input id="l_name_${lid}" value="${esc(l.name)}" placeholder="Opcional" autocomplete="off" data-input="liveLoan('${lq}')"></label>
@@ -2124,7 +2135,9 @@ function addLoan(){
 }
 /* Apaga uma hipoteca depois de confirmar. Se há prestações registadas, os
    movimentos ficam mas perdem a ligação (loanId a null); os documentos
-   anexados são apagados do IndexedDB de imediato, sem Anular.
+   anexados são apagados do IndexedDB de imediato, sem Anular. Uma hipoteca
+   que ainda não foi guardada (loanGuardada) sai logo do formulário, como um
+   quarto: não há nada para apagar.
    Recebe: lid — o id da hipoteca a apagar.
    Devolve: nada — abre a confirmação; só se apaga depois do sim. */
 function delLoan(lid){
@@ -2134,6 +2147,7 @@ function delLoan(lid){
     ((findLoan(pForm,lid)||{}).files||[]).forEach(f=>idbDel(f.id).catch(()=>{}));
     pForm.loans=pForm.loans.filter(x=>x.id!==lid);
   };
+  if(!loanGuardada(lid)){drop();return repaintProp()}
   if(!used)return confirmModal('Apagar hipoteca',`Apagar “${esc(loanName(l))}”? Não tem prestações registadas.`,()=>{drop();repaintProp();toast('Hipoteca apagada.')});
   confirmModal('Apagar hipoteca',`Há ${used===1?'1 prestação registada':used+' prestações registadas'} em “${esc(loanName(l))}”. ${used===1?'O movimento fica, mas deixa de estar ligado':'Os movimentos ficam, mas deixam de estar ligados'} a esta hipoteca.`,()=>{
     db.transactions.forEach(t=>{if(t.loanId===lid)t.loanId=null});
