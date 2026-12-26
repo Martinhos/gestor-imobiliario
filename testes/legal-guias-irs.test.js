@@ -88,7 +88,7 @@ describe('KAN-360: o estado do Orçamento do Estado para 2027 com a data em que 
   const estado = orcamento.blocos.find((b) => b.grupo && /estado da lei/.test(b.grupo));
 
   test('o título diz a data, e o «hoje» sem data já não está', () => {
-    assert.equal(estado.grupo, 'O estado da lei a 19 de dezembro de 2026');
+    assert.equal(estado.grupo, 'O estado da lei a 26 de dezembro de 2026');
     assert.doesNotMatch(texto(RM), /estado da lei hoje/);
   });
 
@@ -96,7 +96,7 @@ describe('KAN-360: o estado do Orçamento do Estado para 2027 com a data em que 
     const t = texto(estado);
     assert.doesNotMatch(t, /Faltam a redação final, que vai até/);
     assert.match(t, /marcava a redação final, o acerto do texto aprovado, até 9 de dezembro/);
-    assert.match(t, /A 19 de dezembro de 2026, a lei do Orçamento do Estado para 2027 não estava publicada/);
+    assert.match(t, /A 26 de dezembro de 2026, a lei do Orçamento do Estado para 2027 não estava publicada/);
     assert.match(t, /\|caloe\}/);
     assert.match(t, /\|lei74a1\}/);
   });
@@ -104,7 +104,8 @@ describe('KAN-360: o estado do Orçamento do Estado para 2027 com a data em que 
   test('as frases do estado da publicação têm todas a mesma data, e o aviso di-la', () => {
     const t = texto(RM);
     assert.doesNotMatch(t, /(publicad[ao]|publicar) a 3 de dezembro|A 3 de dezembro de 2026 a lei|Ainda não é lei: a 3 de/);
-    assert.match(texto(RM.aviso), /o estado do Orçamento do Estado para 2027 a 19 de dezembro de 2026/);
+    assert.doesNotMatch(t, /19 de dezembro de 2026/, 'nenhuma ficou com a data de antes');
+    assert.match(texto(RM.aviso), /o estado do Orçamento do Estado para 2027 a 26 de dezembro de 2026/);
   });
 });
 
@@ -325,7 +326,7 @@ describe('Correções do verificador (2026-12-19)', () => {
   test('KAN-360 (verificador): o guia não fala do que dizem as notícias, que nenhuma fonte oficial decide', () => {
     const t = texto(RM);
     assert.doesNotMatch(t, /notícias/);
-    assert.match(t, /Este guia diz só o que está nos documentos da Assembleia da República e do Diário da República, e muda quando a lei sair/);
+    assert.match(t, /Este guia diz só o que está nos documentos da Assembleia da República, da Presidência da República e do Diário da República, e muda quando a lei sair/);
   });
 
   test('KAN-351 (verificador): a hospedagem não tem o máximo de 3, mas tem o de 9 quartos e 27 hóspedes', () => {

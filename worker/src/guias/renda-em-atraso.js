@@ -38,8 +38,8 @@
      n.º 291/2003 (os juros legais de 4 %), o Código de Processo Civil
      (artigos 1.º, 864.º e 865.º), o Código Penal (artigo 190.º) e o
      Decreto-Lei n.º 269/98 (a injunção);
-   - o Parlamento: a Proposta de Lei n.º 103/XVII (os dois meses), ainda na
-     especialidade a 3 de dezembro de 2026. Se a lei sair, a parte
+   - o Parlamento: a Proposta de Lei n.º 103/XVII (os dois meses), numa
+     comissão, à espera da especialidade, a 26 de dezembro de 2026. Se a lei sair, a parte
      «acabar-o-contrato», a secção «o-que-mudou», a resposta curta e a
      primeira pergunta são as primeiras coisas a rever.
    A carta (minuta) é a do montante em dívida (NRAU, artigo 14.º-A), e não a
@@ -316,10 +316,10 @@ export const GUIA = {
       ] },
       { nota: 'Os três meses podem passar a dois', texto: 'Está no Parlamento uma proposta de lei que autoriza o Governo a ' +
         'mudar o regime do arrendamento. Uma das mudanças é baixar os três meses de mora para dois, e os atrasos ' +
-        'repetidos para mais de três em 12 meses ou mais de quatro em 18 ({Proposta de Lei n.º 103/XVII|ppl103}). A 3 ' +
+        'repetidos para mais de três em 12 meses ou mais de quatro em 18 ({Proposta de Lei n.º 103/XVII|ppl103}). A 26 ' +
         'de dezembro de 2026 não é lei, e valem os três meses: a 30 de setembro, o Parlamento aprovou a ideia geral (a ' +
-        'votação na generalidade) e está a discutir o texto artigo a artigo (a especialidade). Depois faltam a votação ' +
-        'final, a assinatura do Presidente da República, a publicação e a lei que o Governo fizer com essa autorização. ' +
+        'votação na generalidade), e a proposta está numa comissão, à espera da discussão artigo a artigo (a ' +
+        'especialidade). Depois faltam essa votação, a votação final, a assinatura do Presidente da República, a publicação e a lei que o Governo fizer com essa autorização. ' +
         'Se a lei mudar, este guia muda.' },
       { fonte: 'cc1083', texto: 'Fonte principal: artigos 1083.º e 1084.º do Código Civil, Diário da República.' },
     ] },
@@ -423,7 +423,7 @@ export const GUIA = {
           'dizer ao inquilino a que serviços sociais se pode dirigir.' },
         { p: 'Os três meses de mora e os oito dias não mudaram: os {artigos 1041.º|cc1041} e {1083.º do Código ' +
           'Civil|cc1083} não mudam desde 2019. A {Proposta de Lei n.º 103/XVII|ppl103} quer baixar os três meses para ' +
-          'dois, mas a 3 de dezembro de 2026 não é lei: o Parlamento ainda a está a discutir artigo a artigo.' },
+          'dois, mas a 26 de dezembro de 2026 não é lei: está no Parlamento, à espera da discussão artigo a artigo.' },
       ] },
       { id: 'acao-em-tribunal', titulo: 'A ação de despejo em tribunal', blocos: [
         { p: 'A ação de despejo é o processo comum, para os casos em que a lei manda ir a tribunal ({artigo 14.º, n.º 1, ' +
