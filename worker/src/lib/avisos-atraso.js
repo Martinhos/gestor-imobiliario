@@ -9,12 +9,15 @@
    atraso vai num email uma única vez: a tabela avisos_atraso (migração 0026)
    guarda os que já foram, e só os grava quando o Resend aceitou o email —
    sem RESEND_API_KEY, ou com o Resend a recusar, a hora seguinte tenta outra
-   vez.
+   vez. Um planeado com vários períodos por pagar vai numa linha só, com as
+   datas todas (datasEmAtraso): três rendas em atraso contam-se como três.
 
    O plano gratuito da Cloudflare limita as consultas à D1 e os subpedidos
    por invocação (50). Por isso o número de consultas de uma execução é FIXO:
    cinco para saber quem vê o quê (os planeados das casas, as partilhas, os
-   grupos, os cargos e os «Sem imóvel»), três para as pessoas (as contas, os
+   grupos, os cargos e os «Sem imóvel»), até três só quando é preciso (os
+   contratos e a última renda dos encargos do inquilino, e os meses já
+   registados de quem tem mais do que um em atraso), três para as pessoas (as contas, os
    serviços e o que já foi), uma para a poda — mais uma escrita por email
    enviado, e no máximo MAX_EMAILS_POR_EXECUCAO emails; quem fica de fora vai
    na hora seguinte. As listas de ids vão num só parâmetro em JSON
@@ -116,6 +119,41 @@ export function emAtraso(rec, hoje) {
   const next = typeof rec.next === 'string' ? rec.next : '';
   if (!DATA_ISO.test(next)) return false;
   return next <= hoje && String(rec.until || next) < hoje;
+}
+
+/* A k-ésima ocorrência de um planeado a contar do next (web/app/planeados.js:
+   recDataN): a semana são 7 dias; o mês, o trimestre e o ano contam meses e
+   ficam presos ao último dia quando o dia não existe.
+   Recebe: rec — o planeado ({next, every}); k — quantas à frente (≥ 0).
+   Devolve: 'AAAA-MM-DD'. */
+function ocorrencia(rec, k) {
+  const [a, m, d] = rec.next.split('-').map(Number);
+  if (rec.every === 'week') return new Date(Date.UTC(a, m - 1, d + 7 * k)).toISOString().slice(0, 10);
+  const alvo = m - 1 + k * (rec.every === 'year' ? 12 : rec.every === 'quarter' ? 3 : 1);
+  const ultimo = new Date(Date.UTC(a, alvo + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(a, alvo, Math.min(d, ultimo))).toISOString().slice(0, 10);
+}
+
+/* As datas em atraso de um planeado, uma por período: a do next e as
+   seguintes cuja janela já fechou (web/app/planeados.js:recDatasEmAtraso).
+   Três rendas por pagar do mesmo contrato são três, e não uma. Só o
+   calendário: os meses que já têm movimento, os de depois da venda e os que o
+   inquilino paga tiram-se em atrasosPorPessoa.
+   Recebe: rec — o planeado; hoje — 'AAAA-MM-DD'.
+   Devolve: array de 'AAAA-MM-DD', por ordem; vazio quando não está em atraso (emAtraso). */
+export function datasEmAtraso(rec, hoje) {
+  if (!emAtraso(rec, hoje)) return [];
+  const datas = [rec.next];
+  if (rec.every === 'once') return datas;
+  const ate = String(rec.until || '');
+  const janela = DATA_ISO.test(ate) && ate > rec.next ? Date.parse(ate) - Date.parse(rec.next) : 0;
+  for (let k = 1; k <= 600; k++) {
+    const d = ocorrencia(rec, k);
+    if (rec.end && d > rec.end) break;
+    if (new Date(Date.parse(d) + janela).toISOString().slice(0, 10) >= hoje) break;
+    datas.push(d);
+  }
+  return datas;
 }
 
 /* A ocorrência do planeado é de depois da venda da casa (o p.vendido que o
@@ -220,16 +258,18 @@ export function suspensoPeloInquilino(rec, contratos, hoje, ultimas) {
 
 /* O que o email diz de um planeado em atraso: a descrição (o rótulo do
    movimento, o nome do planeado, ou a categoria), a data em que devia ter
-   acontecido (o next), o montante e o sentido do dinheiro.
+   acontecido (o next), o montante de cada período, o sentido do dinheiro e as
+   datas em atraso (datasEmAtraso), que o email conta uma a uma.
    Recebe: rec — o planeado (objeto); casa — o nome a mostrar da casa;
-   casaId — o id da casa ('' para um «Sem imóvel»), que agrupa no email.
-   Devolve: { casa, casaId, descricao, data, montante, fluxo }. */
-function linhaDoAtraso(rec, casa, casaId) {
+   casaId — o id da casa ('' para um «Sem imóvel»), que agrupa no email;
+   datas — as datas em atraso dele.
+   Devolve: { casa, casaId, descricao, data, montante, fluxo, datas }. */
+function linhaDoAtraso(rec, casa, casaId, datas) {
   const tx = (rec && typeof rec.tx === 'object' && rec.tx) || {};
   const descricao = String(tx.label || '').trim() || String(rec.name || '').trim() ||
     String(tx.category || '').trim() || 'Movimento planeado';
   const fluxo = Object.prototype.hasOwnProperty.call(FLUXO, tx.kind) ? FLUXO[tx.kind] : 'none';
-  return { casa, casaId, descricao, data: rec.next, montante: Math.abs(Number(tx.amount) || 0), fluxo };
+  return { casa, casaId, descricao, data: rec.next, montante: Math.abs(Number(tx.amount) || 0), fluxo, datas };
 }
 
 /* Um JSON da base interpretado, sem lançar.
@@ -259,11 +299,12 @@ async function linhas(env, sql, ...args) {
    linha } (a chave é casaId + recId + data; a linha a de linhaDoAtraso). */
 export async function atrasosPorPessoa(env, hoje) {
   const porPessoa = new Map();
+  const datasDe = new Map();   // planeado → as datas em atraso dele
   const juntar = (uid, casaId, rec, nomeDaCasa) => {
     if (!uid) return;
     if (!porPessoa.has(uid)) porPessoa.set(uid, new Map());
     const chave = casaId + '\u0000' + rec.id + '\u0000' + rec.next;
-    porPessoa.get(uid).set(chave, { casaId, recId: rec.id, data: rec.next, linha: linhaDoAtraso(rec, nomeDaCasa, casaId) });
+    porPessoa.get(uid).set(chave, { casaId, recId: rec.id, data: rec.next, linha: linhaDoAtraso(rec, nomeDaCasa, casaId, datasDe.get(rec)) });
   };
 
   // 1. os planeados das casas vivas (o next em SQL só poupa o que não pode estar em atraso)
@@ -280,6 +321,7 @@ export async function atrasosPorPessoa(env, hoje) {
     const c = jsonDaCasa.get(row.house_id);
     // depois da venda a casa já não é de ninguém aqui: a app não o pede (recDepoisDaVenda)
     if (depoisDaVenda(rec, c)) continue;
+    datasDe.set(rec, datasEmAtraso(rec, hoje).filter((d) => !depoisDaVenda({ next: d }, c)));
     if (!casas.has(row.house_id)) {
       casas.set(row.house_id, {
         nome: String(c.name || '').trim() || 'Imóvel sem nome',
@@ -328,8 +370,44 @@ export async function atrasosPorPessoa(env, hoje) {
     }
     for (const id of comEncargos) {
       const casa = casas.get(id), cs = contratos.get(id) || [];
-      if (cs.length) casa.recs = casa.recs.filter((rec) => !suspensoPeloInquilino(rec, cs, hoje, ultimas));
+      if (cs.length) {
+        casa.recs = casa.recs.filter((rec) => !suspensoPeloInquilino(rec, cs, hoje, ultimas));
+        for (const rec of casa.recs) datasDe.set(rec, datasDe.get(rec).filter((d) => !suspensoPeloInquilino({ ...rec, next: d }, cs, hoje, ultimas)));
+      }
       if (!casa.recs.length) casas.delete(id);
+    }
+  }
+
+  /* 1c. os meses que já têm movimento, para os planeados com mais do que uma
+     data em atraso: uma renda registada à mão num mês a seguir não está por
+     pagar (planeados.js:recDatasPorConfirmar). Uma consulta, só quando há
+     algum. A primeira data fica sempre: é a que a app está a pedir. */
+  const comVarias = [...casas].filter(([, casa]) => casa.recs.some((rec) => datasDe.get(rec).length > 1));
+  if (comVarias.length) {
+    const desde = comVarias.flatMap(([, casa]) => casa.recs.map((rec) => rec.next)).sort()[0].slice(0, 7);
+    const feitos = new Set();   // casa + contrato, hipoteca ou descrição + mês
+    for (const t of await linhas(env,
+      `SELECT house_id, cid, lid, rotulo, mes, renda FROM (
+         SELECT house_id, json_extract(data, '$.contractId') AS cid, json_extract(data, '$.loanId') AS lid,
+                json_extract(data, '$.label') AS rotulo,
+                CASE WHEN json_extract(data, '$.periodo') GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'
+                     THEN json_extract(data, '$.periodo') ELSE substr(json_extract(data, '$.date'), 1, 7) END AS mes,
+                (json_extract(data, '$.kind') = 'income' AND COALESCE(json_extract(data, '$.parcial'), 0) = 0
+                 AND COALESCE(json_extract(data, '$.sub'), '') <> 'Caução') AS renda
+           FROM records
+          WHERE kind = ? AND deleted = 0 AND json_valid(data) AND house_id IN (SELECT value FROM json_each(?)))
+        WHERE mes >= ?`, KIND_MOVIMENTO, JSON.stringify(comVarias.map(([id]) => id)), desde)) {
+      if (t.cid && t.renda) feitos.add(JSON.stringify([t.house_id, 'c', t.cid, t.mes]));
+      if (t.lid) feitos.add(JSON.stringify([t.house_id, 'l', t.lid, t.mes]));
+      feitos.add(JSON.stringify([t.house_id, 'd', t.rotulo || '', t.mes]));
+    }
+    for (const [id, casa] of comVarias) {
+      for (const rec of casa.recs) {
+        if (rec.every === 'week') continue;   // o mês tem várias semanas
+        const tx = (typeof rec.tx === 'object' && rec.tx) || {};
+        const quem = tx.contractId ? ['c', tx.contractId] : tx.loanId ? ['l', tx.loanId] : ['d', tx.label || ''];
+        datasDe.set(rec, datasDe.get(rec).filter((d, i) => !i || !feitos.has(JSON.stringify([id, ...quem, d.slice(0, 7)]))));
+      }
     }
   }
 
@@ -389,6 +467,7 @@ export async function atrasosPorPessoa(env, hoje) {
     const rec = lerJson(row.data);
     if (!emAtraso(rec, hoje)) continue;
     rec.id = row.id;
+    datasDe.set(rec, datasEmAtraso(rec, hoje));
     juntar(row.user_id, '', rec, SEM_IMOVEL);
   }
   return porPessoa;

@@ -334,8 +334,8 @@ fitInsets();applyTheme();buildNav();render();cleanFiles();migrateInline();
    ainda não houver estado, cala-se — mais vale não avisar do que avisar mal. */
 (function(){
   // sem Planeados nesta conta não há o que confirmar
-  const diz=()=>{const n=servicoLigado('recurring')?recLate().length:0,p=servicoLigado('recurring')?recActive().length:0;
-    if(n)toast(n===1?'Atenção: há 1 movimento em atraso por confirmar.':'Atenção: há '+n+' movimentos em atraso por confirmar.');
+  const diz=()=>{const n=servicoLigado('recurring')?recEmAtrasoTexto(recLate(),['movimento','movimentos']):'',p=servicoLigado('recurring')?recNPorConfirmar(recActive()):0;
+    if(n)toast('Atenção: há '+n+' por confirmar.');
     else if(p)toast(p===1?'Há 1 movimento por confirmar.':'Há '+p+' movimentos por confirmar.')};
   setTimeout(()=>{if(sabemosOEstado())return diz();
     setTimeout(()=>{if(sabemosOEstado())diz()},1400)},600);

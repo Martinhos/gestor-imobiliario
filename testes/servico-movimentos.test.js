@@ -118,7 +118,8 @@ describe('autonomia: os movimentos e os planeados rendem só com a base', () => 
     assert.match(html, /id="pendCard"/);
     assert.doesNotMatch(html, /lfsel_lrec_p/, 'sem Imóveis não há filtro por imóvel');
     assert.doesNotMatch(html, ATALHOS);
-    igual(app.crachaDe('recurring'), { n: 1, aviso: false });
+    // um por período em falta (KAN-389), e não um por planeado
+    igual(app.crachaDe('recurring'), { n: app.recNPorConfirmar([app.db.recurring[0]]), aviso: false });
     const fr = fichaDe(app, () => app.recView('R1'));
     assert.match(fr.corpo, /Em atraso/);
     assert.match(fr.editar.act, /^quickConfirmRec\('R1'\)$/);
@@ -255,7 +256,8 @@ describe('desligado: com os outros serviços desligados nada rebenta e os atalho
     const com = escolhasDe(app, () => app.newTxPick());
     assert.ok(com.some((l) => /modelo/i.test(l)), com.join(', '));
     assert.match(app.txBody(), /id="t_every"/);
-    igual(app.crachaDe('recurring'), { n: 1, aviso: false });
+    // um por período em falta (KAN-389), e não um por planeado
+    igual(app.crachaDe('recurring'), { n: app.recNPorConfirmar([app.db.recurring[0]]), aviso: false });
     assert.match(app.vRecurring(), /id="pendCard"/);
   });
 
