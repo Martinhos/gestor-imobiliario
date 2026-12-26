@@ -22,6 +22,11 @@
               servidor…», com a mesma contagem (a classe .tenta). Sem ela a
               faixa entrava e saía de 30 em 30 segundos enquanto a rede não
               voltasse. O 'liga' da abertura (a faixa vazia) não mostra nada.
+     'recusa' — o servidor respondeu e não aceitou o envio por agora (em
+              baixo, ou gravações a mais; cloud/nucleo.js:recusaPassageira):
+              a faixa vermelha com «N alterações por enviar.» e, por baixo,
+              que ficam no aparelho e se enviam sozinhas. Fica até o servidor
+              as aceitar.
      'ok', 'pend' — o servidor respondeu: a faixa sai, a desvanecer (.sai).
      ''     — a sessão acabou: esvazia já.
 
@@ -35,9 +40,9 @@
    era repetir a mesma frase para sempre. A tentativa e a falha repetida (com
    a mesma contagem) mudam a faixa com o aria-live desligado; uma contagem
    nova diz-se.
-   Recebe: state — 'liga', 'ok', 'pend', 'off' ou '' (esvazia); n
-   (opcional) — quantas alterações estão por enviar; no 'off' sem n
-   contam-se aqui (alteracoesPorEnviar).
+   Recebe: state — 'liga', 'ok', 'pend', 'recusa', 'off' ou '' (esvazia); n
+   (opcional) — quantas alterações estão por enviar; no 'off' e no 'recusa'
+   sem n contam-se aqui (alteracoesPorEnviar).
    Devolve: nada — mexe só no elemento #hdrSync. */
 function setSyncBadge(state, n) {
   var el = document.getElementById('hdrSync');
@@ -46,7 +51,8 @@ function setSyncBadge(state, n) {
   var aVista = /\s(fora|tenta)\s/.test(antes);
   var tenta = state === 'liga' && aVista;
   clearTimeout(setSyncBadge._t);
-  if (state !== 'off' && !tenta) {
+  var recusa = state === 'recusa';
+  if (state !== 'off' && !recusa && !tenta) {
     /* a ligação voltou (ou nunca caiu): a faixa que estava à vista sai a
        desvanecer (estilos.css:.faixa-sync.sai) e só depois se esvazia; sem
        sessão, ou sem faixa, esvazia-se já */
@@ -63,14 +69,18 @@ function setSyncBadge(state, n) {
     return;
   }
   // a tentativa fica com a contagem da falha que a trouxe
-  var q = state === 'off' ? (Number(n) || alteracoesPorEnviar()) : (setSyncBadge._n || 0);
+  var q = state === 'off' || recusa ? (Number(n) || alteracoesPorEnviar()) : (setSyncBadge._n || 0);
   setSyncBadge._n = q;
   var frase = tenta ? 'A tentar ligar ao servidor…' : 'Sem ligação ao servidor.';
   /* e diz quando sobem, para ninguém ficar à espera de as enviar à mão
      (o pedido do Martinho no KAN-22): a faixa só existe sem ligação */
   var conta = !q ? '' : q === 1 ? '1 alteração por enviar — sobe quando houver rede.' : q + ' alterações por enviar — sobem quando houver rede.';
+  if (recusa) {
+    frase = q === 1 ? '1 alteração por enviar.' : q + ' alterações por enviar.';
+    conta = q === 1 ? 'Está guardada neste aparelho e envia-se sozinha quando o servidor responder.' : 'Estão guardadas neste aparelho e enviam-se sozinhas quando o servidor responder.';
+  }
   var classe = tenta ? 'tenta' : 'fora';
-  var k = classe + '|' + conta, kAntes = setSyncBadge._k || '';
+  var k = classe + '|' + conta + '|' + frase, kAntes = setSyncBadge._k || '';
   // a mesma faixa outra vez: não se refaz nem se anuncia
   if (el.className === classe && kAntes === k) return;
   var repete = tenta || (/\stenta\s/.test(antes) && kAntes.split('|')[1] === conta);
