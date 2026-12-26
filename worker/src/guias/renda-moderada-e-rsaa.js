@@ -540,7 +540,7 @@ export const GUIA = {
       { p: 'O que te retiveram ao longo do ano abate-se ao imposto que a declaração apurar ({artigo 78.º, n.º 2, do ' +
         'Código do IRS|cirs78}).' },
       { app: { titulo: 'O resumo do Anexo F, contrato a contrato', texto: 'Com as rendas e as despesas no Rendorium, a ' +
-        'página Declaração monta o resumo do Anexo F do ano: uma linha por contrato, com a taxa e o motivo, as ' +
+        'página do IRS monta o resumo do Anexo F do ano: uma linha por contrato, com a taxa e o motivo, as ' +
         'retenções, os gastos e o imposto estimado. A app resume; quem declara és tu, no Portal das Finanças.' } },
       { fonte: 'anexoF', texto: 'Fonte principal: Anexo F e instruções de preenchimento, AT.' },
     ] },

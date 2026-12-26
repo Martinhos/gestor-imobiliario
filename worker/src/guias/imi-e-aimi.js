@@ -414,7 +414,7 @@ export const GUIA = {
           '({instruções do Anexo F da AT, quadro 9|anexoF}). As deduções à coleta são só para residentes em Portugal ' +
           '({artigo 78.º, n.º 5, do Código do IRS|cirs78}).' },
       ] },
-      { app: { titulo: 'O IMI e o AIMI no resumo do Anexo F', texto: 'Na página Declaração, o IMI pago no ano entra no ' +
+      { app: { titulo: 'O IMI e o AIMI no resumo do Anexo F', texto: 'Na página do IRS, o IMI pago no ano entra no ' +
         'resumo do Anexo F, na coluna do IMI de cada imóvel. O AIMI tem o cartão do quadro 9: os imóveis que deram ' +
         'rendas, com o VPT de cada um, os dois campos que copias da demonstração da AT e uma estimativa da parte que ' +
         'abate ao imposto. Quem declara és tu.' } },

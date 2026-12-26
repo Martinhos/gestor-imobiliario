@@ -1295,7 +1295,7 @@ function fraseApagarContaAosOutros() {
     var nomes = listaE(gente.map(function (u) { return '<b>' + esc(nomeUtilizador(u)) + '</b>'; }));
     out += '<div class="hint">' + (minhas.length === 1 ? 'Um dos teus imóveis, <b>' + esc(minhas[0].name || 'Sem nome') + '</b>, tem'
       : minhas.length + ' dos teus imóveis têm') + ' outros donos na app (' + nomes + '): ' + (minhas.length === 1 ? 'desaparece' : 'desaparecem') +
-      ' também para ' + (gente.length === 1 ? 'essa pessoa' : 'essas pessoas') + ', da lista e da Declaração do IRS. Para ' + (minhas.length === 1 ? 'o deixares' : 'os deixares') +
+      ' também para ' + (gente.length === 1 ? 'essa pessoa' : 'essas pessoas') + ', da lista e do IRS. Para ' + (minhas.length === 1 ? 'o deixares' : 'os deixares') +
       ' a quem fica, transfere primeiro o controlo, na ficha ' + (minhas.length === 1 ? 'desse imóvel' : 'de cada imóvel') + '.</div>';
   }
   if (delas.length) {

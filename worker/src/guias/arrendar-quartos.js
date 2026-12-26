@@ -388,7 +388,7 @@ export const GUIA = {
           'contabilista.' },
       ] },
       { app: { titulo: 'A parte de cada quarto no resumo do Anexo F', texto: 'No Rendorium, indicas a parte da casa ' +
-        'de cada quarto, já com a sua parte das zonas comuns. Na página Declaração, os gastos da casa contam só na ' +
+        'de cada quarto, já com a sua parte das zonas comuns. Na página do IRS, os gastos da casa contam só na ' +
         'parte que estava arrendada, e a água, a luz e o gás só nos contratos que os têm incluídos na renda. O resumo ' +
         'do Anexo F sai com essa conta; quem declara és tu.' } },
       { fonte: 'cirs41', texto: 'Fonte principal: artigos 8.º e 41.º do Código do IRS, Diário da República.' },

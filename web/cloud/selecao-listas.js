@@ -634,11 +634,11 @@ function selLAvisoContratos(cs) {
   var cada = com.map(function (x) {
     return '«' + esc(ctName(x.c)) + '»' + esc(ctValorPorEntregar(x.c, x.rs));
   });
-  return 'As rendas de ' + listaE(as) + ' de ' + listaE(cada) + ' ficam sem contrato, e a Declaração do IRS ' +
+  return 'As rendas de ' + listaE(as) + ' de ' + listaE(cada) + ' ficam sem contrato, e o IRS ' +
     (umAno ? 'desse ano, ainda por entregar, perde' : 'desses anos, ainda por entregar, perde') + ' a linha de cada um: a taxa e as datas' +
     (todos ? ' e a cessação.' : terminados ? ', e a cessação nos que já terminaram.' : '.') +
-    (todos ? (com.length === 1 ? ' Já está terminado: assim, fica na Declaração com o dia em que acabou.' : ' Já estão terminados: assim, ficam na Declaração com o dia em que acabaram.')
-      : ' Se um contrato acabou, termina-o em vez de o apagar: fica na Declaração com o dia em que acabou.');
+    (todos ? (com.length === 1 ? ' Já está terminado: assim, fica no IRS com o dia em que acabou.' : ' Já estão terminados: assim, ficam no IRS com o dia em que acabaram.')
+      : ' Se um contrato acabou, termina-o em vez de o apagar: fica no IRS com o dia em que acabou.');
 }
 
 /* Apagar em massa, com os números à vista e o Anular por baixo: um imóvel
@@ -706,12 +706,12 @@ function selLSaidaFrase(ps) {
     var um = co.length === 1, nomeCo = um ? '<b>' + esc(co[0].name || 'Sem nome') + '</b>' : '';
     f += ' ' + (um ? 'Em ' + nomeCo + ', que partilhas com outras contas,' : 'Nos ' + co.length + ' que partilhas com outras contas,') +
       ' a tua quota passa, na app, para quem fica, na proporção das quotas de cada pessoa (sem quotas escritas, em partes iguais), a partir de hoje. ' +
-      'As quotas de antes ficam guardadas até ontem: a Declaração do IRS de quem fica, na app, conta com elas até esse dia, e os saldos passam a contar com as novas, também nos movimentos já registados.';
+      'As quotas de antes ficam guardadas até ontem: o IRS de quem fica, na app, conta com elas até esse dia, e os saldos passam a contar com as novas, também nos movimentos já registados.';
     var cids = co.map(function (p) { return p.id; });
     var anos = servicoLigado('fisco') && servicoLigado('properties') ? imvAnosPorEntregar().filter(function (a) {
       return (db.transactions || []).some(function (t) { return cids.indexOf(t.propertyId) > -1 && String(t.date || '').indexOf(String(a)) === 0; });
     }) : [];
-    f += ' ' + (um ? nomeCo + ' deixa' : 'Deixam') + ' de entrar na tua Declaração do IRS na app, também nos anos de antes' +
+    f += ' ' + (um ? nomeCo + ' deixa' : 'Deixam') + ' de entrar no teu IRS na app, também nos anos de antes' +
       (anos.length ? ': antes de saíres, guarda o PDF ou a folha de cálculo ' + listaE(anos.map(function (a) { return 'de ' + a; })) : '') + '.';
     if (anos.length) exportar = '<div class="imv-botoes u-mt-12px">' + anos.map(function (a) {
       return '<button type="button" class="btn" data-toca="nada" data-click="imvExportarAno(\'pdf\',' + a + ')">PDF de ' + a + '</button>' +
@@ -743,11 +743,11 @@ function selLAvisoPartilhados(meus, total) {
   if (com.length === 1) {
     var x = com[0], um = x.outros.length === 1;
     frase = (total === 1 ? 'O imóvel' : '<b>' + esc(x.p.name || 'Sem nome') + '</b>') + ' desaparece também para ' + nomes(x.outros) +
-      (um ? ', que deixa de o ter na lista e na Declaração do IRS, também nos meses em que foi dono, e recebe um aviso.'
-        : ', que deixam de o ter na lista e na Declaração do IRS, também nos meses em que foram donos, e recebem um aviso.');
+      (um ? ', que deixa de o ter na lista e no IRS, também nos meses em que foi dono, e recebe um aviso.'
+        : ', que deixam de o ter na lista e no IRS, também nos meses em que foram donos, e recebem um aviso.');
   } else {
     frase = listaE(com.map(function (y) { return '<b>' + esc(y.p.name || 'Sem nome') + '</b> (de ' + nomes(y.outros) + ')'; })) +
-      ' desaparecem também para os outros donos, que deixam de os ter na lista e na Declaração do IRS, também nos meses em que foram donos, e recebem um aviso.';
+      ' desaparecem também para os outros donos, que deixam de os ter na lista e no IRS, também nos meses em que foram donos, e recebem um aviso.';
   }
   var transf = com.filter(function (y) { return imvPossoTransferir(y.p.id); }), u1 = transf.length === 1;
   if (!transf.length) return frase;
@@ -964,10 +964,10 @@ function selLAvisoInquilinos(ps) {
   });
   if (!cada.length) return '';
   var as = Object.keys(anos).sort(), um = cada.length === 1, umAno = as.length === 1;
-  return 'A Declaração do IRS de ' + listaE(as) + ', ainda por entregar, tem rendas dos contratos de ' + listaE(cada) +
+  return 'O IRS de ' + listaE(as) + ', ainda por entregar, tem rendas dos contratos de ' + listaE(cada) +
     ': sem ' + (um ? 'esta ficha' : 'estas fichas') + ', a linha de cada contrato fica sem o inquilino, e o Anexo F pede o NIF dele. Guarda-' +
     (um ? 'a' : 'as') + ' até entregares ' + (umAno ? 'essa declaração.' : 'essas declarações.') +
-    (vivos ? ' Se saíram, termina os contratos em vez de apagar as fichas: ficam na Declaração com eles, nos anos em que lá moraram.' : '');
+    (vivos ? ' Se saíram, termina os contratos em vez de apagar as fichas: ficam no IRS com eles, nos anos em que lá moraram.' : '');
 }
 
 /* Apagar vários inquilinos, com as regras do pessoas.js:delPerson a cada um

@@ -393,7 +393,7 @@ export const GUIA = semQuebrasNosNumeros({
         'O RSAA não é uma escolha: isenta as rendas de um contrato que cumpra as condições dele. O simulador só diz se o ' +
           'teu contrato pode entrar nele.',
       ] },
-      { app: { titulo: 'Com os teus movimentos, a app faz esta conta sozinha', texto: 'No Rendorium, a página Declaração ' +
+      { app: { titulo: 'Com os teus movimentos, a app faz esta conta sozinha', texto: 'No Rendorium, a página do IRS ' +
         'junta as rendas e as despesas de cada contrato do ano, escolhe a taxa de cada um (a geral, a da duração ou a da ' +
         'renda moderada) e estima o imposto, sem englobar. A app resume; quem declara és tu, no Portal das Finanças.' } },
     ] },
