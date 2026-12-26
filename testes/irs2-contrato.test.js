@@ -484,7 +484,7 @@ describe('N003 — a comunicação por confirmar responde-se na ficha: o dia ant
     const c = app.contract('C1');
     assert.equal(c.fisco.comunicacoesPorConfirmar, undefined);
     assert.deepEqual(copia(c.fisco.comunicacoes), {});
-    assert.match(o.avisos.pop(), /^Fica por comunicar: no quadro 4\.2A a resposta é NÃO\./);
+    assert.match(o.avisos.pop(), /^Fica por comunicar: no quadro 4\.2A a resposta é «Não»\./);
     const h = app.ctAtDaFicha(c);
     assert.match(h, /A duração do contrato está por comunicar no Portal das Finanças: o prazo era 15\/02\/2026\./);
     assert.match(h, />Marcar como comunicada</);
@@ -497,7 +497,7 @@ describe('N003 — a comunicação por confirmar responde-se na ficha: o dia ant
     let c = app.contract('C1');
     assert.deepEqual(copia(c.fisco.comunicacoes), { 2025: '2026-03-10' });
     assert.equal(c.fisco.comunicacoesPorConfirmar, undefined);
-    assert.match(o.avisos.pop(), /^Comunicação marcada a 10\/03\/2026, depois do prazo: no quadro 4\.2A a resposta é NÃO\.$/);
+    assert.match(o.avisos.pop(), /^Comunicação marcada a 10\/03\/2026, depois do prazo: no quadro 4\.2A a resposta é «Não»\.$/);
     assert.match(app.ctAtDaFicha(c), /A duração do contrato foi comunicada no Portal das Finanças a 10\/03\/2026, depois do prazo \(15\/02\/2026\)/);
     comMarcaAntiga();
     domCom({ c_comdia: '2026-02-01' });

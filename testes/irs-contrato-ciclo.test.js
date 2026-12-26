@@ -403,16 +403,16 @@ describe('a comunicação da duração, uma vez por período (D01, D35)', () => 
     app.ctComunicadaPergunta('C1', 2024);
     const j = ultima(o);
     assert.match(j.b, /<input id="c_comdia" type="date" max="2026-11-17" data-prazo="2025-02-15" data-change="ctComDiaMudou\(\)">/, 'sem value: a pessoa escreve o dia que sabe');
-    assert.match(j.b, /<div class="hint" id="c_comdiaFora" hidden>Depois de 15\/02\/2025: no quadro 4\.2A do Anexo F a resposta é NÃO/);
+    assert.match(j.b, /<div class="hint" id="c_comdiaFora" hidden>Depois de 15\/02\/2025: no quadro 4\.2A do Anexo F a resposta é «Não»/);
     assert.match(j.f, /ctMarcarComunicada\('C1',2024,1\)/);
     domCom({ c_comdia: '' });
     app.ctMarcarComunicada('C1', 2024, 1);
     assert.match(o.erros.pop(), /^c_comdia: /);
     domCom({ c_comdia: '2025-03-20' });
     app.ctMarcarComunicada('C1', 2024, 1);
-    assert.match(o.avisos.pop(), /depois do prazo: no quadro 4\.2A a resposta é NÃO/);
+    assert.match(o.avisos.pop(), /depois do prazo: no quadro 4\.2A a resposta é «Não»/);
     domCom({});
-    assert.match(app.ctFicha('C1'), /comunicada no Portal das Finanças a 20\/03\/2025, depois do prazo \(15\/02\/2025\): no quadro 4\.2A do Anexo F a resposta é NÃO\./);
+    assert.match(app.ctFicha('C1'), /comunicada no Portal das Finanças a 20\/03\/2025, depois do prazo \(15\/02\/2025\): no quadro 4\.2A do Anexo F a resposta é «Não»\./);
   });
 
   test('o aviso da janela acende quando o dia passa o prazo', () => {
