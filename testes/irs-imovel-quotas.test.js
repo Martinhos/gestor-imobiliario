@@ -534,10 +534,10 @@ describe('D100 — o cashflow das Projeções diz que o IRS é sobre a renda bru
 });
 
 describe('D52, D32 e D71 — o subarrendamento, o IMI do prédio e a afetação', () => {
-  test('«Não sou dono: arrendo-o ao senhorio e subarrendo-o» pede o NIF do senhorio, a renda paga e se é a casa toda, e grava-os', () => {
+  test('«O imóvel não é meu: arrendo-o ao senhorio e subarrendo-o» pede o NIF do senhorio, a renda paga e se é a casa toda, e grava-os', () => {
     const { abertas, avisos } = local();
     abrirForm('v1');
-    assert.match(abertas[0].b, /Não sou dono: arrendo-o ao senhorio e subarrendo-o/);
+    assert.match(abertas[0].b, /O imóvel não é meu: arrendo-o ao senhorio e subarrendo-o/);
     assert.doesNotMatch(abertas[0].b, /p_sub_nif/, 'desligado, sem os campos');
     el('p_sub_ativo').checked = true;
     app.imvSubMudou();

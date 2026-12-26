@@ -167,7 +167,7 @@ describe('pedir para transferir o controlo', () => {
     app.imvTransferir('H1');
     assert.equal(app.imvTrfFrase(),
       'Só muda quem controla <b>T2 Benfica</b> na app: <b>Bruno</b> passa a gerir as partilhas e os colaboradores, e é quem pode apagar o imóvel. ' +
-      'Continuas comproprietário com a tua quota (60%), e nada muda nas quotas, nos grupos nem nos outros comproprietários. ' +
+      'Manténs a tua quota (60%), e nada muda nas quotas, nos grupos nem nos outros comproprietários. ' +
       'O teu colaborador Rita Colab continua neste imóvel com o mesmo cargo e passa a ser gerido por Bruno; é avisado. ' +
       'Bruno tem de aceitar: até lá nada muda, e podes cancelar o pedido na ficha do imóvel.');
   });
@@ -279,7 +279,7 @@ describe('pedir para transferir o controlo', () => {
     assert.match(L.corpo, /a um comproprietário de todos estes imóveis\./);
     const f = app.imvTrfFrase();
     assert.match(f, /^Só muda quem controla <b>T2 Benfica<\/b> e <b>Loja<\/b> na app: <b>Bruno<\/b> passa a gerir as partilhas e os colaboradores, e é quem pode apagar os imóveis\./);
-    assert.match(f, /Continuas comproprietário com as tuas quotas, e nada muda/);
+    assert.match(f, /Manténs as tuas quotas, e nada muda/);
     assert.match(f, /Os teus colaboradores Rita Colab e Tó Colab continuam nestes imóveis com o mesmo cargo e passam a ser geridos por Bruno; são avisados\./);
     assert.match(f, /O controlo de cada imóvel muda quando todos os comproprietários dele aceitarem \(Bruno e Ana\): até lá nada muda nele, e podes cancelar o pedido na ficha de cada imóvel\.$/);
   });

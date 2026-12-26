@@ -542,7 +542,7 @@ describe('N055 — a ficha lê a dispensa dos recibos da situação fiscal do an
     const c = monta({ start: '2025-03-01', end: '2030-02-28' });
     app.db.transactions = [app.normTx({ kind: 'income', category: 'Rendas', sub: 'Renda mensal', amount: 900, date: '2026-10-05', propertyId: 'P1', contractId: 'C1', recibo: false })];
     app.db.settings.irs = { dispensaRecibos: false, porAno: { 2026: { dispensaRecibos: true } } };
-    assert.match(texto(app.ctAtDaFicha(c)), /Recibos eletrónicos dispensado · Modelo 44/);
+    assert.match(texto(app.ctAtDaFicha(c)), /Recibos eletrónicos com dispensa · Modelo 44/);
     app.db.settings.irs = { dispensaRecibos: true, porAno: { 2026: { dispensaRecibos: false } } };
     assert.match(texto(app.ctAtDaFicha(c)), /Recibos eletrónicos 1 de 1 por emitir em 2026/);
   });

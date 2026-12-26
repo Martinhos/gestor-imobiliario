@@ -269,7 +269,7 @@ describe('a ficha do contrato diz o estado fiscal', () => {
     app.db.transactions[1].recibo = true;
     assert.match(app.ctFicha('C1'), new RegExp('<b>todos emitidos em ' + ANO + '</b>'));
     app.db.settings.irs = { dispensaRecibos: true };
-    assert.match(app.ctFicha('C1'), /<span>Recibos eletrónicos<\/span><b>dispensado · Modelo 44<\/b>/);
+    assert.match(app.ctFicha('C1'), /<span>Recibos eletrónicos<\/span><b>com dispensa · Modelo 44<\/b>/);
   });
 
   test('não declarado: um selo cinzento como os outros, sem cor de aviso nem nota', () => {
