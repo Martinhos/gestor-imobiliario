@@ -52,7 +52,7 @@ const REGRAS = [
     mau: /(?<![\p{L}])(pôr|p[õo]e(?:m)?|pus|puseste|puseram|puser(?:es|em|mos)?|pôs|tir(?:ar|a|am|ou|aste|ares|es|e|ado|ada|ados|adas|á-l[oa]s?))(?![\p{L}])/iu,
     acusa: 'para o tirar das listas', passa: 'para o remover das listas; por ano; por um lado' },
   { kan: 'KAN-323', nome: 'um registo novo é «adicionado»', onde: daApp,
-    mau: /\b(Inquilino|Imóvel|Contrato|Movimento|Planeado|Categoria|Subcategoria|Etiqueta|Grupo|Filtro|Ficha|Secção|Tarefa|Visita|Crédito|Hipoteca|Pessoa|Prestaç\w+)( comum| nov[oa])? (criad|inserid)[oa]s?\b|\b[Cc]riar inquilino|\bCriar secção|\b[Cc]ria primeiro um|\bCriar (contratos|fichas)/,
+    mau: /\b(Inquilino|Imóvel|Contrato|Movimento|Planeado|Categoria|Subcategoria|Etiqueta|Grupo|Filtro|Ficha|Secção|Tarefa|Visita|Crédito|Hipoteca|Pessoa|Prestaç\w+)( comum| nov[oa])? (criad|inserid)[oa]s?\b|\b[Cc]riar inquilino|\bCriar secção|\b[Cc]ria primeiro um|\bCriar (contratos|fichas)|\bficam? criad[oa]s?\b/,
     acusa: 'Categoria criada.', passa: 'Categoria adicionada.' },
   { kan: 'KAN-304', nome: 'a app fala de si no impessoal', onde: daApp,
     mau: /(?<![\p{L}])(consegui|recebi|encontrei|percebi|guardei|encontrámos|encontramos|mostramos|conseguimos|recebemos|guardamos|enviámos|enviamos|pedimos|precisamos|avisamos|sabemos|tratamos|usamos|vamos|regist[aá]mos|temos|deixamos|cri[aá]mos|mand[aá]mos|dizemos|junt[aá]mos|preenchemos|apag[aá]mos|fazemos|calculamos|contamos|pusemos)(?![\p{L}])/iu,
