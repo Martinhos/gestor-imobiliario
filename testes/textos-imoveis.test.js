@@ -226,3 +226,17 @@ describe('KAN-320: «N.º», com o ponto', () => {
       assert.doesNotMatch(readFileSync(new URL(`../web/app/${f}.js`, import.meta.url), 'utf8'), /\b[Nn]º/, f);
   });
 });
+
+describe('KAN-318: transferir o controlo, em frases inteiras', () => {
+  test('diz quem gere e quem pode apagar, e o que muda quando todos aceitam', () => {
+    entrar((st) => { st.houses.push({ id: 'H5', ownerId: 'EU', ownerName: 'Eu', mine: true, participants: ['EU', 'BRUNO', 'RUI'], updatedAt: 1, data: { id: 'H5', name: 'Loja' } }); });
+    app.imvTransferir('H2');
+    assert.match(app.imvTrfFrase(), /<b>Bruno<\/b> passa a gerir as partilhas e os colaboradores, e é quem pode apagar o imóvel\./);
+    app.modalStack.length = 0;
+    app.imvTransferir(['H2', 'H5']);
+    const f = app.imvTrfFrase();
+    assert.match(f, /e é quem pode apagar os imóveis\./);
+    assert.match(f, /O controlo de cada imóvel muda quando todos os comproprietários dele aceitarem/);
+    assert.doesNotMatch(f, /o apagar|Cada imóvel passa/);
+  });
+});

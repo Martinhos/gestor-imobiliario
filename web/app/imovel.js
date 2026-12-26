@@ -3649,8 +3649,8 @@ function imvTrfDestinos(ids){
     .map(u=>({id:u,nome:nomeUtilizador(u)})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
 }
 /* O que transferir o controlo faz, dito antes de pedir: que só muda quem
-   controla o imóvel na app (quem recebe passa a gerir as partilhas, os
-   colaboradores e o apagar); que continuo comproprietário com a minha quota
+   controla o imóvel na app (quem recebe passa a gerir as partilhas e os
+   colaboradores, e é quem o pode apagar); que continuo comproprietário com a minha quota
    (dita, com um imóvel só) e que nada muda nas quotas, nos grupos nem nos
    outros comproprietários; os meus colaboradores nesses imóveis, pelo nome
    (notificacoes.js:notifTransfColaboradores), que ficam com o mesmo cargo,
@@ -3665,7 +3665,7 @@ function imvTrfFrase(){
   const ps=_trf.ids.map(prop).filter(Boolean),um=ps.length===1,eu=meuId();
   const nome=_trf.para?esc(nomeUtilizador(_trf.para)):'',quem=nome?'<b>'+nome+'</b>':'quem escolheres';
   const minha=um?sharesOf(ps[0])[eu]:null;
-  const f=[`Só muda quem controla ${listaE(ps.map(p=>'<b>'+esc(p.name||'Sem nome')+'</b>'))} na app: ${quem} passa a gerir as partilhas, os colaboradores e o apagar.`,
+  const f=[`Só muda quem controla ${listaE(ps.map(p=>'<b>'+esc(p.name||'Sem nome')+'</b>'))} na app: ${quem} passa a gerir as partilhas e os colaboradores, e é quem pode apagar ${um?'o imóvel':'os imóveis'}.`,
     `Continuas comproprietário com ${um?'a tua quota'+(minha!=null?' ('+imvQuotaTexto(minha)+')':''):'as tuas quotas'}, e nada muda nas quotas, nos grupos nem nos outros comproprietários.`];
   const colabs=notifTransfColaboradores(_trf.ids);
   if(colabs.length){
@@ -3676,7 +3676,7 @@ function imvTrfFrase(){
   const todos=imvTrfQuemAceita(_trf.ids,_trf.para).map(esc),cancela=`podes cancelar o pedido na ficha ${um?'do imóvel':'de cada imóvel'}.`;
   if(todos.length<2)f.push(`${todos[0]||nome||'Quem receber'} tem de aceitar: até lá nada muda, e ${cancela}`);
   else if(um)f.push(`Todos os comproprietários têm de aceitar (${listaE(todos)}): até lá nada muda, e ${cancela}`);
-  else f.push(`Cada imóvel passa quando todos os comproprietários dele aceitarem (${listaE(todos)}): até lá nada muda nele, e ${cancela}`);
+  else f.push(`O controlo de cada imóvel muda quando todos os comproprietários dele aceitarem (${listaE(todos)}): até lá nada muda nele, e ${cancela}`);
   return f.join(' ');
 }
 /* Quem tem de aceitar o pedido: os comproprietários destes imóveis — os
