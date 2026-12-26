@@ -1123,7 +1123,7 @@ function ctBody(){
         <button type="button" class="btn sm" data-toca="rascunho" data-click="addKey()">${ic('plus',14)} Adicionar tipo de chave</button>
         <button type="button" class="btn sm" data-toca="camada" data-click="addKeyBulk()">Adicionar várias</button></div>`,
       {icon:'key',summary:nSum})}
-    ${fold('files','Anexos',fileBlock('',c.files||[],'c_filein','ctAddFiles','ctDelFile',{hint:'PDF do contrato assinado, recibos, comunicações. Ficam neste aparelho e não entram na cópia de segurança.'}),
+    ${fold('files','Anexos',fileBlock('',c.files||[],'c_filein','ctAddFiles','ctDelFile',{hint:ctAnexosDica()}),
       {icon:'clip',summary:(c.files||[]).length?c.files.length+' anexo'+(c.files.length===1?'':'s'):''})}
     <div class="sect ct-gf" id="ct_notas">${richEditor('Notas','c_notes',c.notes,'Opcional')}</div>
   </div>`;
@@ -3561,6 +3561,18 @@ function doInvBulk(){
   });
   closeModal();repaintCt();
   toast(added?added+' artigos adicionados.':'Nada para adicionar.');
+}
+/* O texto por baixo dos anexos do contrato: onde ficam guardados e quem os vê.
+   Com sessão sobem para a conta (cloud/anexos.js:subirAnexo), presos ao imóvel
+   do contrato, e por isso vê-os também quem tem acesso aos documentos dele
+   (cloud/anexos.js:casaDoAnexo); sem sessão ficam só no aparelho. A cópia de
+   segurança não leva ficheiros.
+   Devolve: o texto (sem HTML). */
+function ctAnexosDica(){
+  const conta=!!(typeof window!=='undefined'&&window.CW&&CW.user);
+  return 'Por exemplo, o contrato assinado, recibos ou cartas. '+(conta
+    ?'Ficam guardados na tua conta e aparecem nos teus outros aparelhos. Quem tem acesso aos documentos deste imóvel também os vê.'
+    :'Ficam só neste aparelho.')+' Não vão na cópia de segurança.';
 }
 // Recebe os ficheiros do input de anexos: o conteúdo vai para o IndexedDB
 // (takeFiles) e os metadados juntam-se a cForm.files. Assíncrono — repinta no fim.
