@@ -8604,7 +8604,12 @@ pede, opcionais, o NIF de quem paga e o n.º da cedência
 (movimento.js:txPedeRecibo). A coluna do Anexo F é sempre o seletor, com
 a regra da categoria na primeira opção («Pela categoria: Condomínio»)
 (movimento.js:txColunaHtml), e só numa despesa de um imóvel arrendado
-nesse ano ou que não é de uso próprio (movimento.js:txAnexoFAplica); «Pela
+nesse ano ou que não é de uso próprio (movimento.js:txAnexoFAplica). Num dia
+sem contrato em vigor no imóvel, a ficha e o formulário dizem «Não conta no
+IRS» e a razão em todas as categorias, e também sem categoria (KAN-416:
+movimento.js:txForaSemContrato), também na casa de uso próprio, que fica sem
+o seletor (movimento.js:txSemColunaHtml); só se calam quando conta mesmo (o
+IMI de um ano com rendas, a coluna escolhida à mão, o AIMI). «Pela
 categoria: a confirmar — escolhe a coluna» onde a categoria não decide, e
 até se escolher não conta (movimento.js:txDicaDaColunaHtml); numa categoria
 fora dos totais, «não conta no Anexo F»; o AIMI não tem coluna: vai ao

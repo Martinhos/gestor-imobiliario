@@ -330,6 +330,9 @@ describe('KAN-328: a subcategoria por escolher diz se faz falta', () => {
     monta(app);
     app.txModo = { modo: 'tx' };
     const corpo = (category) => { app.tForm = app.normTx({ kind: 'expense', propertyId: 'P1', category, date: HOJE }); return app.txBody(); };
+    // sem contrato, a dica diz antes que não conta no IRS, e porquê (KAN-416)
+    assert.match(lido(corpo('Seguros')), /Não conta no IRS: o imóvel não tem contrato nem rendas em/);
+    contrato(app);
     const cond = corpo('Condomínio'), seg = corpo('Seguros');
     assert.match(cond, /<label>Subcategoria \(opcional\)/);
     assert.match(lido(cond), /Sem subcategoria/);
