@@ -270,7 +270,9 @@ function showAuth(msg, nota) {
     document.body.appendChild(authEl);
   }
   var login = CW.showAuthMode === 'login';
-  var emailAntes = val('cwa_email');
+  // só com o ecrã à vista: escondido, guarda o email de quem entrou por último, que
+  // não pode voltar quando os dados dessa pessoa saem do aparelho
+  var emailAntes = authEl.style.display === 'none' ? '' : val('cwa_email');
   var ch = nota ? chegadaGuardada() : null;
   var depois = !ch ? '' : ch.tipo === 'ligar' ? ' e ver o pedido' : ' e ver o convite';
   var aba = function (modo, rotulo) {

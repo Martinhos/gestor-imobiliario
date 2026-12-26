@@ -375,6 +375,30 @@ describe('KAN-270: o ecrã da palavra-passe nova tem o que o registo tem', () =>
     assert.equal(el('cwa_email').value, 'rui@exemplo.pt');
     app.CW._emailDaEntrada = '';
   });
+
+  test('terminar a sessão deixa o email na entrada, e não o deixa se os dados saem ou se não é a pessoa da conta', () => {
+    const sair = (o) => { app.CW.user = { id: 'u1', name: 'Ana', email: 'ana@exemplo.pt' }; app.CW._emailDaEntrada = ''; app.encerrarSessao(o); return app.CW._emailDaEntrada; };
+    assert.equal(sair({}), 'ana@exemplo.pt');
+    assert.equal(sair({ apagarDados: true }), '');
+    assert.equal(sair({ outraPessoa: true }), '');
+    app.CW._emailDaEntrada = '';
+  });
+
+  test('o email escrito antes de entrar não volta quando a conta sai do aparelho', () => {
+    app.CW.user = null;
+    app.showAuth();
+    el('cwa_email').value = 'ana@exemplo.pt';
+    app.authEl.style.display = 'none';   // entrou: o ecrã fica escondido, com o campo escrito
+    app.CW._emailDaEntrada = '';         // saiu com «Não, apagar daqui»
+    el('cwa_email').value = 'ana@exemplo.pt';
+    const antes = app.authEl.innerHTML;
+    const campo = el('cwa_email'); let escrito = null;
+    Object.defineProperty(campo, 'value', { configurable: true, get: () => 'ana@exemplo.pt', set: (v) => { escrito = v; } });
+    try { app.showAuth(); } finally { delete campo.value; campo.value = ''; }
+    assert.ok(antes);
+    assert.equal(escrito, null, 'não se volta a escrever');
+    assert.equal(app.authEl.style.display, 'flex');
+  });
 });
 
 describe('KAN-269: o aviso «Antes de começares» diz quando aparece', () => {
