@@ -227,7 +227,7 @@ describe('as ações da nuvem falam com a API do contrato', () => {
     assert.deepEqual(esp.confirmados, ['Apagar cargo']);
     assert.equal(esp.api[0].method, 'DELETE');
     assert.equal(esp.api[0].path, '/api/roles/R2');
-    assert.match(esp.toasts[0], /atribuído a 1 pessoas/);
+    assert.match(esp.toasts[0], /atribuído a 1 pessoa:/);
   });
 
   test('a janela do cargo: cada caixa Ver/Adicionar/Editar tem o rótulo como área de toque (a classe da folha, e não letra de 13px)', () => {
