@@ -2799,7 +2799,7 @@ var ACOES_RASTO = {
   delFileConfirm: 'Remover o anexo', pesEscolherDocs: 'Adicionar documentos',
   // contratos
   ctModal: 'Adicionar ou editar contrato', ctView: 'Abrir o contrato', ctAbrirDaLista: 'Abrir o contrato',
-  ctFiltroRapido: 'Ver terminados', delContract: 'Apagar o contrato', reactivateContract: 'Reativar o contrato',
+  ctFiltroRapido: 'Ver terminados', delContract: 'Apagar o contrato', reactivateContract: 'Retomar o contrato',
   ctPdfJanela: 'Gerar contrato em PDF', ctPdfDescarregar: 'Descarregar o PDF', ctRenovar: 'Renovar', ctRenovarOk: 'Renovar',
   endContract: 'Terminar', ctTerminarOk: 'Terminar o contrato com o dia e o motivo',
   ctDevolucaoCaucao: 'Registar a devolução da caução', ctDevolucaoCaucaoOk: 'Registar a devolução da caução',
