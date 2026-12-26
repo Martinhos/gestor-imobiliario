@@ -451,3 +451,17 @@ describe('KAN-389: fora dos Planeados contam-se as mesmas datas', () => {
     assert.doesNotMatch(t, /por pagar/);
   });
 });
+
+describe('KAN-387: a Visão geral sem movimentos mostra o que pede atenção', () => {
+  test('por cima dos primeiros passos; e nada quando não há nada a pedir', () => {
+    monta(app);
+    contrato(app);
+    const h = app.vDashboard();
+    assert.ok(h.includes('<!--jornada-->'), 'é a vista dos primeiros passos');
+    const t = lido(h);
+    assert.ok(t.indexOf('3 por confirmar') > -1, 'as rendas por confirmar estão à vista');
+    assert.ok(h.indexOf('por confirmar') < h.indexOf('class="card jornada') || h.indexOf('class="card jornada') < 0);
+    monta(app);
+    assert.doesNotMatch(lido(app.vDashboard()), /por confirmar/);
+  });
+});
