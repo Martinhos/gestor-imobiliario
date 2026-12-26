@@ -354,3 +354,33 @@ describe('KAN-314: o botão do cabeçalho dos Planeados diz o que cria', () => {
     assert.ok(!Object.values(app.ROTULO_ACAO).includes('Novo recorrente'));
   });
 });
+
+describe('KAN-335: o que a APK diz por si está escrito em português', () => {
+  const java = (f) => fs.readFileSync(new URL('../android/app/src/main/java/pt/gestorimobiliario/app/' + f, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const MAIN = java('MainActivity.java'), LEMBRETES = java('Reminders.java');
+  /* as frases dos avisos nativos: as do toast() do Java e a do Android.toast() que a APK injeta na página */
+  const frases = [...MAIN.matchAll(/\btoast\((["'])(.*?)\1(\)| \+)/g)].map((m) => ({ f: m[2], junta: m[3] !== ')' }));
+
+  test('os avisos têm acentos e nenhum junta a mensagem técnica da falha', () => {
+    assert.ok(frases.length >= 12, 'controlo: ' + frases.length);
+    for (const { f, junta } of frases) {
+      assert.doesNotMatch(f, /\b(Nao|nao|possivel|disponivel|Conteudo|invalido|ha|versao)\b/, f);
+      assert.equal(junta, false, 'a frase acaba nela: ' + f);
+      assert.match(f, /\.$/, f);
+    }
+    assert.doesNotMatch(MAIN, /toast\([^;]*getMessage\(\)/);
+  });
+
+  test('quando um ficheiro falha, a frase diz o que fazer', () => {
+    const falhas = frases.map((x) => x.f).filter((f) => /^Não foi possível .*ficheiro/.test(f));
+    assert.ok(falhas.length >= 5, falhas.join(' | '));
+    for (const f of falhas) assert.match(f, /\. Tenta outra vez( ou escolhe outr[oa]( pasta)?)?\.$/, f);
+  });
+
+  test('o canal dos avisos: a descrição com acentos, que chega também a quem já o tem, e o nome da casa', () => {
+    assert.match(LEMBRETES, /setDescription\("Avisos quando um movimento recorrente fica por confirmar ou em atraso\."\)/);
+    assert.match(LEMBRETES, /optString\("title", "Rendorium"\)/);
+    assert.doesNotMatch(LEMBRETES, /getNotificationChannel\(/, 'criar de novo com o mesmo id só atualiza o nome e a descrição');
+    assert.match(LEMBRETES, /static final String CHANNEL = "lembretes";/, 'o id não muda: num canal novo perdia-se o que a pessoa escolheu');
+  });
+});
