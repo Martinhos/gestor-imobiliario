@@ -292,6 +292,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-26 · O subtítulo do guia do IRS é a frase direta (KAN-274)
 - 2026-12-26 · O contrato em PDF diz a atividade, os exemplares e o que falta (KAN-561, KAN-316, KAN-266, KAN-409)
 - 2026-12-26 · Património líquido, e nunca capital próprio (KAN-405)
+- 2026-12-26 · Os Termos não dizem a morada de quem opera (KAN-279, KAN-362)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7520,3 +7521,10 @@ Muda uma palavra da decisão do mesmo dia («Os indicadores em português»). A 
 Avaliação «Capital próprio» para a mesma conta. O Martinho: «capital próprio é o dinheiro que eu já investi, e património
 líquido é a avaliação das casas (que é volátil) menos as dívidas». A conta é a segunda, por isso o nome é «Património
 líquido» nos dois. «Capital próprio» fica livre para o dia em que a app somar o dinheiro investido, que hoje não soma.
+
+## 2026-12-26 · Os Termos não dizem a morada de quem opera (KAN-279, KAN-362)
+O foro remetia para «a morada de quem opera o serviço», que não está publicada. O Martinho prefere não publicar nenhuma: a
+frase passa a «onde vive quem opera o serviço» e a MORADA fica vazia. O DL 7/2004 (arts. 3.º, n.º 1, e 10.º, n.º 1) pede o
+endereço geográfico e o NIF a quem presta um serviço pago ou no âmbito de uma atividade económica; se um projeto pessoal e
+gratuito lá cabe é incerto, e o KAN-362 espera por um parecer. Se houver cobrança, a dúvida acaba e os dois publicam-se. O
+ponto 11 passa a explicar o «Em vigor desde» e a «Última alteração».
