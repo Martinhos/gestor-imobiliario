@@ -2045,6 +2045,8 @@ button.vg-item-abrir:active{background:var(--press)}
 .vg-kpi{display:flex;flex-direction:column;gap:6px}
 .vg-kpi .kic{display:none}
 .vg-kpi .label{font-size:14px;gap:8px;padding-right:52px}
+/* sem a silhueta (não há movimentos do ano passado), o rótulo fica com a linha toda: «Fluxo de caixa» partia em duas */
+.vg-kpi:not(:has(.ksilhueta)) .label{padding-right:0}
 .kdot{width:10px;height:10px;border-radius:3px;flex:0 0 10px}
 /* 30px no ecrã largo, a encolher com o CARTÃO (cqi — o cartão é o
    contentor): logo acima do corte da casca (900px) a barra lateral come 264px
@@ -2082,7 +2084,7 @@ button.vg-item-abrir:active{background:var(--press)}
 :root.dark .vg-kpi.cf .ksilhueta{color:var(--accent)}
 @media(max-width:900px){
   .vg-kpi{gap:4px}
-  .vg-kpi .label{font-size:13px;gap:6px;padding-right:40px}
+  .vg-kpi .label{font-size:13px;gap:6px;padding-right:37px}
   .vg-kpi .kdot{width:8px;height:8px;border-radius:2px;flex-basis:8px}
   .vg-kpi .value{font-size:min(21px,15cqi)}
   .vg-kpi .kserie .kvar,.vg-kpi .kserie .kvsub,.vg-kpi-extra{font-size:12px}
