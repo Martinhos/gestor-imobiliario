@@ -634,7 +634,7 @@ function aprDDuo(cima, baixo) {
    Devolve: o HTML da imagem. */
 function aprDMovimentosCriar() {
   var ex = APR_EXEMPLO, lote = aprDMovimentosDoMes(-1).filter(function (m) { return m.lote; })[0];
-  var tipos = [['up', 'in', 'Receita'], ['dn', 'out', 'Despesa'], ['bank', 'loan', 'Pagamento de crédito'], ['users', 'amber', 'Dívida'], ['swap', '', 'Transferência entre proprietários']];
+  var tipos = [['up', 'in', 'Receita'], ['dn', 'out', 'Despesa'], ['bank', 'loan', 'Pagamento da hipoteca'], ['users', 'amber', 'Dívida'], ['swap', '', 'Transferência entre proprietários']];
   var modelos = servicoLigado('recurring') ? '<span class="apr-m-rot apr-m-maiusc">A partir de um modelo</span><div class="apr-m-chips apr-d-fila">' + ex.modelos.map(function (m) {
     return '<span class="apr-m-chip">' + esc(m.nome) + (m.imovel ? '<span class="apr-d-n2">· ' + esc(ex.imovel(m.imovel).nome) + '</span>' : '') + '</span>';
   }).join('') + '</div>' : '';

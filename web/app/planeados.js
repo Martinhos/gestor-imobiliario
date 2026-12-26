@@ -1551,7 +1551,7 @@ function quickConfirmRec(id,o){
   if(recDepoisDaVenda(r,r.next))return toast('O imóvel foi vendido a '+dPT(recVendidoEm(r))+': o planeado já não pede nada depois disso.');
   const sus=recSuspensaPeloInquilino(r,r.next);if(sus)return toast(recFraseDoInquilino(sus));
   /* sem saber a que hipoteca abate, o movimento saía sem crédito: abre-se para escolher */
-  if(recSemCredito(r))return toast('Sem crédito associado — abre o planeado para escolher a hipoteca.');
+  if(recSemCredito(r))return toast('Falta escolher a hipoteca. Abre o planeado e escolhe-a.');
   /* a mesma frase do formulário: confirmar depressa não pode aceitar o que o Guardar recusa */
   if(recCreditoPago(r))return toast('Esta hipoteca já está paga: não é possível associar novos pagamentos.');
   /* Um mês que já tem a renda deste contrato não se lança outra vez: salta
@@ -2395,7 +2395,7 @@ function pendLinha(r){
       <p class="small num">${[onde?esc(onde):'',esc(recQuando(r))].filter(Boolean).join(' · ')}</p>
       ${div?`<p class="small"><b class="amber">${esc(recEmDividaTexto(r,div))}</b></p>`:''}
       ${porPagar?`<p class="small num"><b class="amber">${esc(porPagar)}</b></p>`:''}
-      ${semCred?'<p class="small"><b class="amber">Sem crédito associado — abre para escolher</b></p>':''}
+      ${semCred?'<p class="small"><b class="amber">Falta escolher a hipoteca: abre para escolher</b></p>':''}
       ${pago?'<p class="small"><b class="amber">Hipoteca já paga — abre para rever</b></p>':''}</div>
     <div class="plan-valor">${recValor(div?Object.assign({},t,{amount:div.amount}):t)}${recSelo(r)}</div></div>
     ${acoes?`<div class="plan-acoes">${acoes}</div>`:''}</div>`;
@@ -2611,7 +2611,7 @@ function recLinha(r){
       ${sus?`<p class="small">${esc(recSuspensoTexto(sus))}</p>`:''}
       ${div?`<p class="small"><b class="amber">${esc(recEmDividaTexto(r,div))}</b></p>`:''}
       ${porPagar?`<p class="small num"><b class="amber">${esc(porPagar)}</b></p>`:''}
-      ${recSemCredito(r)?'<p class="small"><b class="amber">Sem crédito associado — abre para escolher</b></p>':''}
+      ${recSemCredito(r)?'<p class="small"><b class="amber">Falta escolher a hipoteca: abre para escolher</b></p>':''}
       <div class="plan-selos">${recOrigem(r)}${sus?'<span class="badge grey">Suspenso</span>':recSelo(r)}</div></div>
     ${recValor(div?Object.assign({},t,{amount:div.amount}):t)}</div>`;
 }
@@ -2671,7 +2671,7 @@ function vRecurring(){
   const rcS=lfSort(K,rc,{nome:r=>r.name,valor:r=>r.tx.amount||0,data:r=>r.next||''});
   const tp=lfSort(K,(db.templates||[]).filter(x=>(!s.k||x.tx.kind===s.k)&&recNoImovel(x.tx,s.p)&&(!s.st||s.st==='manual')&&hit(x.name,x.tx)),
     {nome:x=>x.name,valor:x=>x.tx.amount||0,data:()=>0});
-  const kinds=[{v:'',label:'Todos os tipos'},{v:'income',label:'Receitas'},{v:'expense',label:'Despesas'},{v:'loan',label:'Pagamentos de crédito'},{v:'owed',label:'Dívidas recebidas'},{v:'repay',label:'Pagamentos de dívida'}];
+  const kinds=[{v:'',label:'Todos os tipos'},{v:'income',label:'Receitas'},{v:'expense',label:'Despesas'},{v:'loan',label:'Pagamentos da hipoteca'},{v:'owed',label:'Dívidas recebidas'},{v:'repay',label:'Pagamentos de dívida'}];
   /* os filtros por cima do que filtram, e só com alguma coisa para filtrar.
      As escolhas do estado dizem quantos há em cada um pelos olhos dos outros
      filtros (o tipo, o imóvel e a pesquisa contam; o estado é o próprio

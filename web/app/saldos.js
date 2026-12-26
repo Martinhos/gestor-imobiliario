@@ -1,5 +1,5 @@
 /* ================= SALDOS ENTRE PROPRIETÁRIOS =================
-   Cada movimento com "pago por" fica a crédito de quem pagou, e o custo divide-se
+   Cada movimento com "pago por" fica a favor de quem pagou, e o custo divide-se
    pelos proprietários do imóvel — em partes iguais, pelas quotas, ou pela divisão
    escolhida no próprio movimento. Receber uma renda é o inverso: quem recebeu
    passa a dever aos outros. Movimentos sem pagador indicado não entram nestas
@@ -444,7 +444,7 @@ function balancesDetail(pid){
   const run={};ids.forEach(o=>run[o]=0);
   const ate=lines.map(l=>{ids.forEach(o=>run[o]+=(l.eff[o]||0));return Object.assign({},run)});
   openModal('Como se chega aos saldos',`<div class="form">
-    <div class="hint">Quem paga fica a crédito; quem recebe fica a dever a parte dos outros. Positivo: a receber. Negativo: a pagar.</div>
+    <div class="hint">Quem paga fica a receber a parte dos outros. Quem recebe fica a dever a parte dos outros. Positivo: a receber. Negativo: a pagar.</div>
     <div class="list u-g-7px">${lines.map((l,i)=>({l,saldo:ate[i]})).reverse().map(({l,saldo})=>{return `<div class="card tap u-p-10px-12px" data-click="txView('${jsq(l.t.id)}')">
       <div class="row-between"><b class="u-minw-0 u-ov-hidden u-to-ellipsis u-ws-nowrap">${esc(l.t.label)}</b><span class="small u-fx-0-0-auto">${dPT(l.t.date)}</span></div>
       <div class="small">${l.t.kind==='settle'?nm(l.t.paidBy)+' → '+nm(l.t.toId):(KIND[l.t.kind]||{}).short+' · '+(isIn(l.t.kind)?'recebeu ':'pagou ')+nm(l.t.paidBy)+(splitLabel(l.t)?' · '+splitLabel(l.t):' · quotas')}${!pid?' · '+esc(l.p.name):''} · <b>${euro2(l.t.amount)}</b></div>

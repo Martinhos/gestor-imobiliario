@@ -246,11 +246,11 @@ describe('o crédito e a divisão das prestações planeadas', () => {
     let dito = ''; app.toast = (m) => { dito = m; };
     app.quickConfirmRec('rm');
     assert.equal(app.db.transactions.length, 0, 'não regista nada');
-    assert.match(dito, /Sem crédito associado/);
+    assert.match(dito, /Falta escolher a hipoteca/);
     app.localStorage.setItem('gi_pend_shut', '0');   // o cartão só mostra as linhas quando está aberto
-    assert.match(app.pendingCard(true), /Sem crédito associado — abre para escolher/);
+    assert.match(app.pendingCard(true), /Falta escolher a hipoteca: abre para escolher/);
     assert.ok(!/quickConfirmRec/.test(app.pendingCard(true)), 'e sem o botão de confirmar depressa');
-    assert.match(app.vRecurring(), /Sem crédito associado — abre para escolher/);
+    assert.match(app.vRecurring(), /Falta escolher a hipoteca: abre para escolher/);
   });
 
   test('a reparação do arranque liga o planeado órfão e não deixa dois para a mesma hipoteca', () => {
@@ -525,7 +525,7 @@ describe('defeitos da revisão do crédito', () => {
     let dito = ''; app.toast = (m) => { dito = m; };
     app.quickConfirmRec('rm');
     assert.equal(app.db.transactions.length, 0, 'não regista nada');
-    assert.match(dito, /Sem crédito associado/);
+    assert.match(dito, /Falta escolher a hipoteca/);
     perto(B().outstanding, 100000, 0.001);
     assert.ok(recDe('b'), 'e B fica com a sua prestação automática');
   });

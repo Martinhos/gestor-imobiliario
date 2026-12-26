@@ -232,7 +232,7 @@ var TUTORIAIS = {
           'escreve o de aquisição nos dois e corriges depois.',
       },
       {
-        titulo: 'Se tiveres crédito',
+        titulo: 'Se tiveres uma hipoteca',
         texto: 'Dentro do imóvel podes registar a hipoteca. A partir daí a prestação aparece ' +
           'sozinha nos movimentos por confirmar, todos os meses.',
       },
@@ -266,7 +266,7 @@ var TUTORIAIS = {
     passos: [
       {
         titulo: 'O que entra e o que sai',
-        texto: 'Rendas recebidas, despesas pagas, prestações do crédito. É daqui que saem todos ' +
+        texto: 'Rendas recebidas, despesas pagas, prestações da hipoteca. É daqui que saem todos ' +
           'os números da Visão geral.',
         ir: 'transactions',
       },

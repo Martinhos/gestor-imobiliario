@@ -331,7 +331,7 @@ function newTplForTx(){
 function txRerender(){refrescarMovimentos()}
 /* Os tipos por que se filtra, pela ordem do painel e do chip: o valor do
    txFilter e o rótulo. 'debt' junta as dívidas recebidas e as pagas. */
-const TX_FILTRO_TIPOS=[['','Todos'],['income','Receitas'],['expense','Despesas'],['loan','Pagamentos de crédito'],
+const TX_FILTRO_TIPOS=[['','Todos'],['income','Receitas'],['expense','Despesas'],['loan','Pagamentos da hipoteca'],
   ['debt','Dívidas'],['owed','Dívidas recebidas'],['repay','Dívidas pagas'],['settle','Transferências']];
 /* «1 movimento», «3 movimentos».
    Recebe: n — quantos.
@@ -627,7 +627,7 @@ function vTransactions(){
   const resumo=`<div class="grid mov-tot" role="group" aria-label="Totais no filtro atual">
     ${kpi('Receitas',euro(tot.income),'pos','','Soma das receitas dos movimentos que passam no filtro.',evoTx('income'),jaSo('income')?null:ver('income','Ver só as receitas'))}
     ${kpi('Despesas',euro(tot.expense),'neg','','Soma das despesas dos movimentos que passam no filtro.',evoTx('expense'),jaSo('expense')?null:ver('expense','Ver só as despesas'))}
-    ${kpi('Prestações',euro(tot.loan),'prest','','Prestações do crédito dos movimentos que passam no filtro.',evoTx('loan'),jaSo('loan')?null:ver('loan','Ver só as prestações'))}
+    ${kpi('Prestações',euro(tot.loan),'prest','','Prestações e amortizações da hipoteca, dos movimentos que passam no filtro.',evoTx('loan'),jaSo('loan')?null:ver('loan','Ver só os pagamentos da hipoteca'))}
     ${tot.owed?kpi('Dívidas recebidas',euro(tot.owed),'mov-div','','Dinheiro recebido de terceiros.',evoTx('owed'),jaSo('owed')?null:ver('owed','Ver só as dívidas recebidas')):''}
     ${tot.repay?kpi('Dívidas pagas',euro(tot.repay),'mov-div','','Devoluções a terceiros.',evoTx('repay'),jaSo('repay')?null:ver('repay','Ver só as dívidas pagas')):''}
     ${kpi('Saldo',euro(saldo),saldo>=0?'':'neg',txNMov(list.length),'Entradas menos saídas dos movimentos que passam no filtro.',evoTx('saldo'),txFilter?ver('','Ver todos os tipos'):null)}</div>`;
@@ -1046,7 +1046,7 @@ function txGuardarNo(v,molde,seletor){
   novo.parentNode.replaceChild(vivo,novo);
   return vivo;
 }
-const TX_PLURAL={income:'as receitas',expense:'as despesas',loan:'as prestações',owed:'as dívidas recebidas',repay:'as dívidas pagas',settle:'as transferências',debt:'as dívidas'};
+const TX_PLURAL={income:'as receitas',expense:'as despesas',loan:'os pagamentos da hipoteca',owed:'as dívidas recebidas',repay:'as dívidas pagas',settle:'as transferências',debt:'as dívidas'};
 /* Filtra os movimentos por um tipo, a partir da janela de um cartão de resumo.
    A categoria e a subcategoria limpam-se: as que havia eram do tipo anterior.
    Recebe: k — o tipo ('income', 'expense', 'loan', 'owed', 'repay'), ou '' para todos.
