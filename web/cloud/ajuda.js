@@ -1123,7 +1123,7 @@ CW.acceptTerms = function () {
       lockScroll(false);
       // as notificações do telemóvel que o servidor recusou enquanto faltava aceitar (push.js)
       if (typeof avtContaPronta === 'function') avtContaPronta();
-      toast('Obrigado. Bom trabalho.');
+      toast('Termos aceites.');
     })
     .catch(function (e) {
       var x = document.getElementById('cwt_err');

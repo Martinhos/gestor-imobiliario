@@ -239,3 +239,20 @@ describe('KAN-291: o email dos atrasos diz o que falta confirmar, e não que a p
     assert.match(cartaAtrasos({}, [cinco], []).texto, /previsto para 08\/08\/2026 e mais 4 datas/);
   });
 });
+
+describe('KAN-288: aceitar os termos novos diz o que se fez', () => {
+  test('o aviso é «Termos aceites.»; se não se registou, o erro fica no ecrã e não há aviso', async () => {
+    const avisos = [];
+    app.toast = (t) => avisos.push(t);
+    app.lockScroll = () => {};
+    app.api = () => Promise.resolve({});
+    app.CW.acceptTerms();
+    await andar();
+    assert.deepEqual(avisos, ['Termos aceites.']);
+    app.api = () => Promise.reject(new Error('Sem ligação ao servidor.'));
+    app.CW.acceptTerms();
+    await andar();
+    assert.equal(avisos.length, 1);
+    assert.equal(app.document.getElementById('cwt_err').textContent, 'Sem ligação ao servidor.');
+  });
+});
