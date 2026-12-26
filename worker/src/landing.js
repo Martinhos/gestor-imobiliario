@@ -1094,7 +1094,7 @@ ${alturasDasBarras()}
 .m-imv{display:grid;grid-template-columns:58px 1fr;gap:10px;padding:9px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .m-imv-capa{display:block;min-height:76px;border-radius:10px;background-size:20px 20px}
 .m-imv-corpo{min-width:0;display:flex;flex-direction:column;gap:5px}
-.m-nums{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:6px;font-size:11px;font-weight:600;white-space:nowrap}
+.m-nums{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:3px;font-size:11px;font-weight:600;white-space:nowrap}
 .m-nums > span{display:flex;flex-direction:column;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .m-nums .m-sub{font-size:9.5px;font-weight:400}
 
