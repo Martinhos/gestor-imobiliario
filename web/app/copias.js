@@ -492,7 +492,7 @@ function shareReport(){
 // Devolve: nada — com sessão iniciada só explica; sem sessão, apaga após o sim.
 function wipe(){
   /* Com sessão iniciada, o sync propagava o apagão à conta e aos outros
-     aparelhos — e a confirmação dizia "deste dispositivo". Um botão que
+     aparelhos — e a confirmação dizia que era só neste. Um botão que
      promete menos do que destrói não se corrige com texto: bloqueia-se, e
      aponta-se o caminho certo para cada intenção. */
   if(window.CW&&CW.user){
@@ -504,7 +504,7 @@ function wipe(){
       '<button class="btn primary" data-toca="camada" data-click="closeModal()">Percebi</button>');
     return;
   }
-  confirmModal('Apagar tudo','Isto apaga imóveis, contratos, pessoas, movimentos e definições deste dispositivo.',()=>{
+  confirmModal('Apagar tudo','Isto apaga imóveis, contratos, pessoas, movimentos e definições deste aparelho.',()=>{
     const th=db.settings.theme;db=JSON.parse(JSON.stringify(blank));db.settings.theme=th;
     ownerFilter='';save();render();toast('Dados apagados.');
   });

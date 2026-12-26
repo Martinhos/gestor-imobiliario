@@ -169,3 +169,29 @@ describe('KAN-298: a folha de cálculo dos movimentos escreve «não» com til',
     assert.equal(coluna(linhas[1], 'contrato_fisco'), 'não declarado');
   });
 });
+
+describe('KAN-297: «Apagar tudo» chama sempre «aparelho» ao telemóvel ou computador', () => {
+  test('sem sessão, a pergunta diz o que sai deste aparelho, e é o que sai', () => {
+    let p = null;
+    app.confirmModal = (t, txt, sim) => { p = { txt, sim }; };
+    app.toast = app.render = app.save = () => {};
+    app.db.settings.theme = 'dark';
+    mov();
+    app.wipe();
+    assert.equal(p.txt, 'Isto apaga imóveis, contratos, pessoas, movimentos e definições deste aparelho.');
+    assert.equal(app.db.properties.length, 2, 'nada sai antes do sim');
+    p.sim();
+    assert.deepEqual([app.db.properties, app.db.contracts, app.db.owners, app.db.transactions].map((x) => x.length), [0, 0, 0, 0]);
+    assert.equal(app.db.settings.theme, 'dark', 'o tema fica');
+  });
+
+  test('com sessão, a janela só aponta os dois caminhos', () => {
+    const abertas = janelasFalsas(app);
+    app.window.CW = { user: { id: 'ana' } };
+    try { app.wipe(); } finally { app.window.CW = undefined; }
+    const t = lido(abertas[0].b);
+    assert.match(t, /Para limpar só este aparelho, sai da conta primeiro/);
+    assert.doesNotMatch(t, /dispositivo/);
+    assert.equal(app.db.properties.length, 2);
+  });
+});
