@@ -149,3 +149,11 @@ describe('KAN-301: a dica do Splitwise diz o que fazer, sem adivinhar onde a pes
     assert.doesNotMatch(t, /fora do telemóvel/);
   });
 });
+
+describe('KAN-300: sem créditos, as Projeções dão a boa notícia sem exclamação', () => {
+  test('o cartão da dívida', () => {
+    const t = lido(app.livreDeDividas());
+    assert.match(t, /^Não tens dívidas registadas\. Nenhum crédito em uso/);
+    assert.doesNotMatch(t, /!/);
+  });
+});
