@@ -640,8 +640,11 @@ export async function rotasColaboradores(c) {
       const meus = await env.DB.prepare(
         'SELECT COUNT(*) AS n FROM share_requests WHERE from_user = ? AND created_at >= ?'
       ).bind(me.id, t - 86400000).first();
-      if (((meus && meus.n) || 0) + pedir.length > MAX_PEDIDOS_POR_DIA) {
-        return err(429, 'Já enviaste ' + MAX_PEDIDOS_POR_DIA + ' pedidos de partilha hoje — tenta amanhã.');
+      const livres = Math.max(0, MAX_PEDIDOS_POR_DIA - ((meus && meus.n) || 0));
+      if (pedir.length > livres) {
+        return err(429, livres
+          ? 'Só podes pedir ' + MAX_PEDIDOS_POR_DIA + ' imóveis em 24 horas. Escolhe ' + (livres === 1 ? 'só um' : 'até ' + livres) + ' agora, ou tenta amanhã.'
+          : 'Já pediste ' + MAX_PEDIDOS_POR_DIA + ' imóveis nas últimas 24 horas. Tenta amanhã.');
       }
       /* a linha antiga reabre-se seja qual for o desfecho que teve: recusada,
          ou aceite e entretanto cortada (a partilha já não existe — foi isso
