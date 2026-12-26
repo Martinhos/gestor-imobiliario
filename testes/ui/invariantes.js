@@ -215,6 +215,16 @@ function dentroDaPagina() {
       tipos.length + ' tipos de alvo abaixo de 40px, e o teto é ' + TETO_ALVOS_PEQUENOS + ': ' + tipos.join(', '));
   }
 
+  /* 4b. As abas das areas e os segmentados.
+     As abas sao <a> sem data-click e sem classe, por isso a regra 4 nao as via:
+     ficaram com 38px, e sao a navegacao de todos os dias. Aqui o minimo e o dos
+     botoes da casa, 44 (estilos.css:.segm>button,.segm>a), e nao ha teto. */
+  if (aoDedo) {
+    const baixos = [...document.querySelectorAll('.segm>a, .segm>button')].filter((e) => e.offsetParent && e.offsetHeight < 44);
+    medidas.segmentadosBaixos = baixos.length;
+    if (baixos.length) falhar('as abas e os segmentados com 44px no ecra de dedo', baixos.length + ' abaixo: ' + baixos.slice(0, 4).map((e) => '«' + (e.textContent || '').trim().slice(0, 20) + '» ' + N(e.offsetWidth) + 'x' + N(e.offsetHeight)).join(', '));
+  }
+
   /* 5. As linhas dos movimentos nascem decoradas.
 
      A camada da nuvem (cloud/selecao.js) acrescenta a cada linha o data-tx —

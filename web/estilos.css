@@ -1232,6 +1232,7 @@ html.kb-aberto .sheet .body{scroll-padding-bottom:12px}
 .chip .n{color:var(--muted);font-variant-numeric:tabular-nums}
 .chip.on .n{color:inherit}
 .chip svg{flex:0 0 auto}
+@media(pointer:coarse){.chip{min-height:44px}}
 .chips-fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 /* O segmentado: duas a cinco escolhas curtas, uma ligada (tipo de movimento,
    tema, pago por, imóvel inteiro ou por quartos, e os separadores das áreas no
@@ -1240,6 +1241,7 @@ html.kb-aberto .sheet .body{scroll-padding-bottom:12px}
 .segm>button,.segm>a{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 8px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;text-decoration:none}
 .segm>.on,.segm>[aria-checked="true"],.segm>[aria-current="page"],.segm>[aria-selected="true"]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.14)}
 .segm .n{color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+@media(pointer:coarse){.segm>button,.segm>a{min-height:44px}}
 /* O segmentado que desliza (imovel.js:imvSegmentado, imovel.js:imvSegDeslizar):
    o realce da escolha é uma peça à parte, por baixo dos botões, com a largura
    de um deles (duas escolhas: o que sobra do enchimento e do espaço, a meias)
@@ -4086,6 +4088,8 @@ button.def-cat-abre:active{background:var(--press)}
 .card.grp-partilhado:has(.grp-pedido){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .btn.grp-perigo{color:var(--danger)}
 /* a janela do grupo privado: o erro de um grupo sem membros na caixa deles */
+/* no dedo, o «+ Adicionar» dos membros tem os 44px do dos inquilinos (#c_tenants .tagadd) */
+@media(pointer:coarse){#g_membros .tagadd{min-height:44px}}
 #g_membros.err{box-shadow:none}
 #g_membros.err>.tagbox{border:2px solid var(--danger)}
 /* Colaboradores e cargos (D-Colaboradores) */
@@ -6462,7 +6466,7 @@ label.fine-lido>input,label.fine-lido .selbtn{border-color:var(--accent);box-sha
    de 36px, mas acerta-se em 46px, como os outros da fila (.mov-chip). */
 .mov-seccao-campos{display:flex;flex-direction:column;gap:16px}
 .mov-seccao+.mov-seccao{padding-top:16px;border-top:1px solid var(--line)}
-@media(pointer:coarse){.mov-chips>.chip.limpar{position:relative}.mov-chips>.chip.limpar::after{content:"";position:absolute;inset:-5px 0}}
+@media(pointer:coarse){.mov-chips>.chip.limpar{position:relative;min-height:36px}.mov-chips>.chip.limpar::after{content:"";position:absolute;inset:-5px 0}}
 /* === fim: o painel dos filtros em secções sem nome === */
 /* os valores a copiar para o Portal (formato.js:fmtCopiavel): os separadores dos
    milhares e o € desenham-se aqui, e o que se copia sai limpo (N107) */
