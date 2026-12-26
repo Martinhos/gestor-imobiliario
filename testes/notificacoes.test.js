@@ -58,7 +58,7 @@ describe('a atividade partilhada', () => {
     app.tab = 'dashboard';
     // um planeado em atraso, do que está guardado no aparelho
     app.db.recurring = [app.normRec({
-      id: 'R1', name: 'Renda', every: 'month', next: '2000-01-01',
+      id: 'R1', name: 'Renda', every: 'once', next: '2000-01-01',
       tx: { kind: 'income', amount: 500, propertyId: 'P1' },
     })];
     assert.equal(app.notifConta(), 1, 'a conta em si sabe que há um atrasado');
