@@ -475,3 +475,13 @@ describe('KAN-290: o limite de pedidos de partilha diz quantos ainda se podem es
     assert.equal((await estado(env, ana)).shareRequests.incoming.length, 5);
   });
 });
+
+describe('KAN-286: a janela de partilhar um grupo diz onde se cria um grupo partilhado', () => {
+  test('num grupo sem imóveis, o caminho é Casas → Grupos, e o botão existe', () => {
+    const { janelas } = entrar();
+    app.explicarGrupoVazio({ id: 'G1', name: 'Lisboa' });
+    const t = ler(janelas[0].b);
+    assert.match(t, /Para começar um grupo partilhado do zero, toca em «Novo grupo partilhado», em Casas → Grupos\.$/);
+    assert.doesNotMatch(t, /imóveis dos Grupos|passam a comproprietários/);
+  });
+});
