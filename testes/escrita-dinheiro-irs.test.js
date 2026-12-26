@@ -283,3 +283,15 @@ describe('KAN-294: os caminhos vão completos, com «→»', () => {
     for (const ano of [2025, 2026]) assert.match(JSON.stringify(app.irsAno(ano).passos), /No Portal das Finanças, IRS → Entregar declaração, ano/);
   });
 });
+
+describe('KAN-308: a percentagem escreve-se sem espaço', () => {
+  test('na página do IRS, nas versões dos dois anos e na pergunta do imposto do selo', () => {
+    monta();
+    app.fiscoAno = '2026';
+    app.db.contracts = [app.normContract({ id: 'C1', name: 'Rua A', propertyId: 'P1', rent: 600, start: '2026-01-01', fisco: { estado: 'declarado', numero: '1', finalidade: 'hp' } })];
+    app.db.transactions = [app.normTx({ kind: 'income', category: 'Rendas', sub: 'Renda mensal', amount: 600, contractId: 'C1', propertyId: 'P1', date: '2026-03-08' })];
+    const t = lido(app.vFisco()) + ' ' + lido(app.fiscoTexto()) + ' ' + JSON.stringify([app.irsAno(2025), app.irsAno(2026)]) + lido(app.vProjections());
+    assert.match(t, /\d%/);
+    assert.deepEqual(t.match(/.{0,30}\d\s%/g), null);
+  });
+});

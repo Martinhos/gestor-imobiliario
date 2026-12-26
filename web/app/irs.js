@@ -523,7 +523,7 @@ function irsBeneficiosAvaliados(c,ano){
         if(!con)return 'sem a data de conclusão da reabilitação, '+Q;
         if(con>a+'-12-31')return 'a reabilitação só ficou concluída a '+dia(con)+': '+Q+' em '+a;
         const des=irsInicioDaReabilitacao(con);
-        if(des>a+'-12-31')return 'a reabilitação só ficou concluída a '+dia(con)+': os '+dec(b.taxa)+' % começam nas rendas de janeiro de '+des.slice(0,4)+', e as de '+a+' ficam fora do quadro '+b.quadro;
+        if(des>a+'-12-31')return 'a reabilitação só ficou concluída a '+dia(con)+': os '+dec(b.taxa)+'% começam nas rendas de janeiro de '+des.slice(0,4)+', e as de '+a+' ficam fora do quadro '+b.quadro;
       }
       if(b.donoEm){
         const pd=data(p&&p.purchaseDate);
@@ -1085,12 +1085,12 @@ function irsTaxaPorque(c,ano){
 function irsTaxasTexto(ano){
   const a=anoIrs(ano),T=irsAno(a).taxas,atual=(T.duracao||[]).find(r=>!r.ate);
   const es=atual?atual.escaloes.slice().sort((x,y)=>x.meses-y.meses):[];
-  let t='A taxa especial de IRS sobre rendas de habitação é '+dec(T.habitacional)+' % ('+dec(T.naoHabitacional)+' % no não habitacional)';
-  if(es.length)t+=', e desce na habitação permanente pela duração: '+es.map(e=>dec(e.taxa)+' % com '+Math.round(e.meses/12)+' anos').join(', ')+' ou mais';
+  let t='A taxa especial de IRS sobre rendas de habitação é '+dec(T.habitacional)+'% ('+dec(T.naoHabitacional)+'% no não habitacional)';
+  if(es.length)t+=', e desce na habitação permanente pela duração: '+es.map(e=>dec(e.taxa)+'% com '+Math.round(e.meses/12)+' anos').join(', ')+' ou mais';
   t+='.';
-  (irsAno(a).beneficios||[]).filter(b=>b&&b.taxa!=null&&b.taxaTexto).forEach(b=>{t+=' '+b.taxaTexto+', a taxa é '+dec(b.taxa)+' % (quadro '+b.quadro+').'});
+  (irsAno(a).beneficios||[]).filter(b=>b&&b.taxa!=null&&b.taxaTexto).forEach(b=>{t+=' '+b.taxaTexto+', a taxa é '+dec(b.taxa)+'% (quadro '+b.quadro+').'});
   const m=T.rendaModerada;
-  if(m&&a<=m.ate)t+=' Até '+m.ate+', as rendas de habitação até '+euro(m.limiteMensal)+' por mês pagam '+dec(m.taxa)+' %, se a duração não der menos.';
+  if(m&&a<=m.ate)t+=' Até '+m.ate+', as rendas de habitação até '+euro(m.limiteMensal)+' por mês pagam '+dec(m.taxa)+'%, se a duração não der menos.';
   return t;
 }
 /* a taxa de imposto que se aplica à renda de um contrato num ano: a que foi escrita; em

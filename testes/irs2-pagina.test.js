@@ -274,7 +274,7 @@ describe('N101 · a redução caída pelo n.º 20', () => {
     assert.match(h, /<p class="fis-ctc-nota">A redução caiu \(n\.º 20\): confirma o quadro\./, 'e no cartão do contrato, com o porquê');
     assert.match(texto(h), /pergunta-lhes pelo e-balcão antes de entregar/);
     const q10 = texto(cartao(app.vFisco(), 'Quadro 10'));
-    assert.match(q10, /a taxa passa a ser a base \(25 %\): a duração que o contrato durou não chega a nenhum escalão/, 'o quadro 10 não chama «da duração» à taxa base');
+    assert.match(q10, /a taxa passa a ser a base \(25%\): a duração que o contrato durou não chega a nenhum escalão/, 'o quadro 10 não chama «da duração» à taxa base');
   });
 
   test('a marca do resumo manda; sem ela e sem troços regularizados, nada', () => {
@@ -371,7 +371,7 @@ describe('N020 · os bens comuns do casal (D5)', () => {
     const t = texto(situacao({ conjugeFora: { id: 'conjuge~ana', nome: 'Bruno', letra: 'B' },
       bensComuns: { imoveis: [{ propertyId: 'v1', imovel: 'T2 Lumiar', nome: 'Bruno', quota: 0.5 }], porDecidir: [{ propertyId: 'v2', imovel: 'T1 Benfica', nomes: ['Bruno', 'Carla'] }],
         soMeus: [{ propertyId: 'v3', imovel: 'T0 Graça' }] } }));
-    assert.match(t, /A parte do teu cônjuge vai numa linha do titular B: T2 Lumiar \(Bruno, 50 %\)\./);
+    assert.match(t, /A parte do teu cônjuge vai numa linha do titular B: T2 Lumiar \(Bruno, 50%\)\./);
     assert.match(t, /Em T1 Benfica há mais do que um dono fora da app, e a app não sabe qual é o teu cônjuge/);
     assert.match(t, /T0 Graça está todo em teu nome na app: a linha fica inteira no titular A\./);
   });
@@ -388,8 +388,8 @@ describe('N020 · os bens comuns do casal (D5)', () => {
     assert.deepEqual(j(r.linhas.map((l) => l.titular + ' ' + l.rendas)), ['A 6000', 'B 6000'], 'controlo: a linha do cônjuge');
     const t = texto(app.vFisco());
     assert.match(t, /Em tributação conjunta entra também a parte do teu cônjuge nos bens comuns do casal, nas linhas do titular B\./);
-    assert.match(t, /Linha do teu cônjuge \(titular B\), que não tem conta na app: os bens são comuns do casal, e a parte de Bruno, o dono fora da app deste imóvel \(50 %\) vai aqui/);
-    assert.match(t, /A tua quota-parte \(50 %\) já os desconta, e a parte do teu cônjuge vai numa linha do titular B \(os bens são comuns do casal\)\./);
+    assert.match(t, /Linha do teu cônjuge \(titular B\), que não tem conta na app: os bens são comuns do casal, e a parte de Bruno, o dono fora da app deste imóvel \(50%\) vai aqui/);
+    assert.match(t, /A tua quota-parte \(50%\) já os desconta, e a parte do teu cônjuge vai numa linha do titular B \(os bens são comuns do casal\)\./);
     assert.doesNotMatch(app.fiscoQuemDeclara(r), /—/, 'o cônjuge sem conta tem nome');
   });
 
@@ -399,6 +399,6 @@ describe('N020 · os bens comuns do casal (D5)', () => {
     assert.equal(app.fiscoQuemDeclara(Object.assign({}, r, { conjugeFora: { id: 'conjuge~ana', nome: '', letra: 'B' } })), 'Ana (A) e o cônjuge (B)');
     const l = { propertyId: 'v1', titular: 'B', titularId: 'conjuge~ana', conjugeFora: true, quota: 0.5 };
     const notas = j(app.fiscoQuotaNotas(Object.assign({}, r, { bensComuns: { imoveis: [{ propertyId: 'v1', imovel: 'T2 Lumiar', nome: 'Bruno', quota: 0.5 }], porDecidir: [], soMeus: [] } }), l));
-    assert.match(notas.join(' '), /Linha do teu cônjuge \(titular B\), que não tem conta na app: os bens são comuns do casal, e a parte de Bruno, o dono fora da app deste imóvel \(50 %\) vai aqui/);
+    assert.match(notas.join(' '), /Linha do teu cônjuge \(titular B\), que não tem conta na app: os bens são comuns do casal, e a parte de Bruno, o dono fora da app deste imóvel \(50%\) vai aqui/);
   });
 });

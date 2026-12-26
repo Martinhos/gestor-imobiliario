@@ -131,7 +131,7 @@ describe('a comunicação da duração e o 4.2C (D12)', () => {
   test('o 4.2C em «Não sei» nos celebrados desde 2024 é âmbar, sem tirar a redução; com a resposta, ou antes de 2024, nada', () => {
     const c = hp({ comunicacoes: { 2024: '2025-02-10' }, comunicacoesV: 2 });
     const a = avisos(resumo([l42(c, { celebracao: '2024-03-01' })], { ano: 2025 }), /4\.2C/);
-    assert.deepEqual(a, [{ texto: 'Contrato Loja: celebrado a 01/03/2024, com «Não sei» em «Renda acima de 150 % do limite do concelho?». Confirma-o no contrato: o quadro 4.2C pergunta-o, e uma renda acima do limite não tem a redução pela duração. Até lá, a app conta a redução',
+    assert.deepEqual(a, [{ texto: 'Contrato Loja: celebrado a 01/03/2024, com «Não sei» em «Renda acima de 150% do limite do concelho?». Confirma-o no contrato: o quadro 4.2C pergunta-o, e uma renda acima do limite não tem a redução pela duração. Até lá, a app conta a redução',
       abrir: "ctView('C1')", toca: 'camada', nivel: 'aviso' }]);
     assert.equal(avisos(resumo([l42(c, { acimaDoLimite: false })], { ano: 2025 }), /4\.2C/).length, 0, 'respondido');
     assert.equal(avisos(resumo([l42(c, { celebracao: '2023-06-01' })], { ano: 2025 }), /4\.2C/).length, 0, 'celebrado antes');
@@ -205,12 +205,12 @@ describe('o inquilino pessoa coletiva num contrato de habitação (D47)', () => 
   test('sem a confirmação é uma falta, e a app não muda a natureza nem a taxa', () => {
     const c = ct({ tenantIds: ['emp'], start: '2025-01-01', end: '2034-12-31', fisco: { finalidade: 'hp' } });
     const a = avisos(resumo([linha(c, { natureza: '07', quadro: '4.2', taxa: 10 })]), /pessoa|empresa|quem lá mora/);
-    assert.deepEqual(a, [{ texto: 'Contrato Loja: arrendamento de habitação a Empresa, Lda., com NIF de empresa ou de outra entidade. Confirma se o contrato identifica pelo nome quem lá mora: sem isso, as Finanças tratam o arrendamento como não habitacional (natureza 06, 28 %, sem a redução pela duração). A app mantém a finalidade escolhida até responderes',
+    assert.deepEqual(a, [{ texto: 'Contrato Loja: arrendamento de habitação a Empresa, Lda., com NIF de empresa ou de outra entidade. Confirma se o contrato identifica pelo nome quem lá mora: sem isso, as Finanças tratam o arrendamento como não habitacional (natureza 06, 28%, sem a redução pela duração). A app mantém a finalidade escolhida até responderes',
       abrir: "ctResponderEmpresa('C1')", toca: 'camada', nivel: 'falta' }]);
     rendas('C1', 2026, [1, 2, 3]);
     const r = app.resumoFiscal(2026, 'o1');
     assert.equal(r.linhas[0].natureza, '07', 'a natureza fica a da finalidade');
-    assert.notEqual(r.linhas[0].taxa, 28, 'a taxa não passa a 28 %');
+    assert.notEqual(r.linhas[0].taxa, 28, 'a taxa não passa a 28%');
     assert.ok(r.avisos.some((x) => /^Contrato Loja: arrendamento de habitação a Empresa, Lda\., com NIF de empresa/.test(x.texto) && x.nivel === 'falta'));
   });
 
@@ -220,12 +220,12 @@ describe('o inquilino pessoa coletiva num contrato de habitação (D47)', () => 
     const a = avisos(resumo([linha(c, { empresaNaoHabitacional: true })]), /quem lá mora/);
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'info');
-    assert.equal(a[0].texto, 'Contrato Loja: o contrato com Empresa, Lda. não identifica quem lá mora — para as Finanças o arrendamento é não habitacional (natureza 06, 28 %, sem a redução pela duração), e a página do IRS já o conta assim');
+    assert.equal(a[0].texto, 'Contrato Loja: o contrato com Empresa, Lda. não identifica quem lá mora — para as Finanças o arrendamento é não habitacional (natureza 06, 28%, sem a redução pela duração), e a página do IRS já o conta assim');
     assert.equal(a[0].abrir, "ctView('C1')");
     // um resumo sem a marca da linha: a falta manda mudar a finalidade, sem falar da sublocação
     const b = avisos(resumo([linha(c)]), /quem lá mora/);
     assert.equal(b[0].nivel, 'falta');
-    assert.match(b[0].texto, /^Contrato Loja: o contrato com Empresa, Lda\. não identifica quem lá mora — para as Finanças o arrendamento é não habitacional \(natureza 06, 28 %, sem a redução pela duração\)\. Muda a finalidade do contrato para não habitacional$/);
+    assert.match(b[0].texto, /^Contrato Loja: o contrato com Empresa, Lda\. não identifica quem lá mora — para as Finanças o arrendamento é não habitacional \(natureza 06, 28%, sem a redução pela duração\)\. Muda a finalidade do contrato para não habitacional$/);
     assert.doesNotMatch(b[0].texto, /subloca/);
     // o «não» antigo (empresaHabitacao) não diz qual das duas faltava: fica por responder
     delete c.fisco.empresaMorador; c.fisco.empresaHabitacao = false;
@@ -250,7 +250,7 @@ describe('a versão provisória depois de a entrega abrir (D49)', () => {
     assert.equal(antes[0].nivel, 'info');
     assert.match(antes[0].texto, /^O Anexo F em vigor, o da Portaria 72-B\/2025\/1, serve também os rendimentos de 2026/);
     const depois = avisos(resumo([]), /Anexo F|provisórias/, tarde);
-    assert.deepEqual(depois, [{ texto: 'As regras de 2026 desta página ainda são as provisórias, revistas a 17/11/2026, e o Anexo F de 2026 pode já ter saído com outros quadros, campos ou códigos — o da taxa de 10 % incluído. Antes de copiar, confirma-os nas instruções do modelo oficial, no Portal das Finanças.',
+    assert.deepEqual(depois, [{ texto: 'As regras de 2026 desta página ainda são as provisórias, revistas a 17/11/2026, e o Anexo F de 2026 pode já ter saído com outros quadros, campos ou códigos — o da taxa de 10% incluído. Antes de copiar, confirma-os nas instruções do modelo oficial, no Portal das Finanças.',
       abrir: '', toca: '', nivel: 'aviso' }]);
     assert.equal(avisos(resumo([], { ano: 2025 }), /provisórias|Anexo F aprovado/, tarde).length, 0, 'um ano com o modelo oficial não diz nada');
   });

@@ -154,7 +154,7 @@ describe('D117, D119, D121 — os benefícios do quadro 6', () => {
     const a = avisos(/quadro 6A/);
     assert.equal(a.length, 1);
     assert.match(a[0].texto, /^Contrato C1: o quadro 6A \(imóvel reabilitado\) está marcado, mas não conta em 2026 — compraste o imóvel depois de 6 de outubro de 2023/);
-    assert.match(a[0].texto, /Sem ele, as rendas vão a \d+ %, e não a 5 %\./);
+    assert.match(a[0].texto, /Sem ele, as rendas vão a \d+%, e não a 5%\./);
     assert.match(a[0].texto, /É a posição mais recente das Finanças \(informação vinculativa 28153\); confirma-a antes de entregar$/);
     assert.equal(a[0].nivel, 'aviso');
     assert.equal(a[0].abrir, "propView('v1')");
@@ -178,7 +178,7 @@ describe('D117, D119, D121 — os benefícios do quadro 6', () => {
     rendas(1000);
     const a = avisos(/^Quadro 6A/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /^Quadro 6A \(imóvel reabilitado\), contrato C1: os 5 % seguem a posição mais recente das Finanças \(informação vinculativa 28153/);
+    assert.match(a[0].texto, /^Quadro 6A \(imóvel reabilitado\), contrato C1: os 5% seguem a posição mais recente das Finanças \(informação vinculativa 28153/);
     assert.match(a[0].texto, /Confirma antes de entregar$/);
     assert.equal(a[0].nivel, 'info');
     assert.equal(avisos(/está marcado, mas não conta/).length, 0);
@@ -191,7 +191,7 @@ describe('D117, D119, D121 — os benefícios do quadro 6', () => {
     rendas(500);
     const a = avisos(/quadro 6C/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /só vale num prédio rústico\. Sem ele, as rendas contam por inteiro, e não a 50 %$/);
+    assert.match(a[0].texto, /só vale num prédio rústico\. Sem ele, as rendas contam por inteiro, e não a 50%$/);
     assert.equal(a[0].abrir, "propView('v1')");
   });
 
@@ -200,7 +200,7 @@ describe('D117, D119, D121 — os benefícios do quadro 6', () => {
     rendas(1000);
     const a = avisos(/quadro 6B/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /as obras dos 24 meses antes do arrendamento contam a 100 %, e não a 110 %$/);
+    assert.match(a[0].texto, /as obras dos 24 meses antes do arrendamento contam a 100%, e não a 110%$/);
     assert.doesNotMatch(a[0].texto, /informação vinculativa/);
   });
 
@@ -219,7 +219,7 @@ describe('D117, D119, D121 — os benefícios do quadro 6', () => {
     app.db.properties[0].reabilitacao = Object.assign({}, reab, { tipo: 'outro' }); // um registo de fora, por normalizar
     const a = avisosMao(r, /quadro 6A/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /falta dizer se a reabilitação foi numa área de reabilitação urbana ou no Novo Regime do Arrendamento Urbano \(NRAU\)\. Sem ele, as rendas vão a 25 %, e não a 5 %$/);
+    assert.match(a[0].texto, /falta dizer se a reabilitação foi numa área de reabilitação urbana ou no Novo Regime do Arrendamento Urbano \(NRAU\)\. Sem ele, as rendas vão a 25%, e não a 5%$/);
   });
 });
 
@@ -394,7 +394,7 @@ describe('D120 — o direito real de habitação duradoura', () => {
     rendas(500, [1, 2, 3, 4, 5, 6]);
     const g = avisos(/acabou por acordo das partes/);
     assert.equal(g.length, 1);
-    assert.match(g[0].texto, /^Contrato C1: o direito real de habitação duradoura acabou por acordo das partes \(o motivo 01 do quadro 4\.3\)\. Os 5 % caem desde o início do contrato \(CIRS art\. 72\.º n\.º 20\)/);
+    assert.match(g[0].texto, /^Contrato C1: o direito real de habitação duradoura acabou por acordo das partes \(o motivo 01 do quadro 4\.3\)\. Os 5% caem desde o início do contrato \(CIRS art\. 72\.º n\.º 20\)/);
     assert.match(g[0].texto, /a app estima [\d ]+(,\d+)? € sem os juros \(2025: /);
     assert.equal(g[0].nivel, 'falta');
     assert.equal(avisos(/acabou antes do prazo por motivo do senhorio/).length, 0, 'não é o texto do quadro 10');

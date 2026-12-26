@@ -47,7 +47,7 @@ describe('a mesma taxa na duração decorrida', () => {
   });
   test('o cartão do quadro 10 diz o mesmo, sem diferença nem juros a pagar', () => {
     const card = semTags(app.fiscoQuadro10Card(acabado('2027-02-28')));
-    assert.match(card, /dá a mesma taxa \(23 %\), e não há diferença a regularizar nem juros compensatórios/);
+    assert.match(card, /dá a mesma taxa \(23%\), e não há diferença a regularizar nem juros compensatórios/);
     assert.match(card, /Vai na mesma ao quadro 10, com a data e o motivo/);
     assert.doesNotMatch(card, /A diferença regulariza-se nesta declaração/);
   });

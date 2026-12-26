@@ -122,7 +122,7 @@ describe('o ano e o contrato (D50, D43, D16, D69, D17, D34)', () => {
     const c = ct({ taxRate: 25, fisco: { estado: 'declarado', numero: '1', finalidade: 'hp' } });
     const a = avisos(resumo([linha(c, { taxa: 10, taxaEscrita: 25, motivoTaxa: 'moderada' })]), /escrit/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /^Contrato Loja: tem 25 % escrito no contrato, mas pelas regras de 2026 a taxa é 10 % \(\w[^)]*\)\. No IRS conta a da lei; a escrita fica só para a renda líquida$/);
+    assert.match(a[0].texto, /^Contrato Loja: tem 25% escrito no contrato, mas pelas regras de 2026 a taxa é 10% \(\w[^)]*\)\. No IRS conta a da lei; a escrita fica só para a renda líquida$/);
     assert.equal(a[0].nivel, 'aviso'); assert.equal(a[0].abrir, "ctView('C1')");
     assert.equal(avisos(resumo([linha(c, { taxa: 25, taxaEscrita: 25 })]), /escrit/).length, 0, 'igual à lei');
     assert.equal(avisos(resumo([linha(c, { taxa: 10, taxaEscrita: null })]), /escrit/).length, 0, 'sem escrita');
@@ -130,7 +130,7 @@ describe('o ano e o contrato (D50, D43, D16, D69, D17, D34)', () => {
     // um resumo antigo (taxaEscrita true e a taxa escrita na linha): a da lei sai do motor
     const b = avisos(resumo([linha(c, { taxa: 25, taxaEscrita: true })]), /escrit/);
     assert.equal(b.length, 1);
-    assert.match(b[0].texto, /tem 25 % escrito no contrato, mas pelas regras de 2026 a taxa é 10 %/);
+    assert.match(b[0].texto, /tem 25% escrito no contrato, mas pelas regras de 2026 a taxa é 10%/);
   });
 
   test('D34: as rendas sem contrato são uma falta, com o valor, e declaram-se na mesma', () => {
@@ -223,7 +223,7 @@ describe('as rendas de cada contrato (D15, D23, D58, D88, D56)', () => {
     renda('r1', 'C1', '2026-03-05', 850, { retencao: 150 });
     assert.equal(avisos(resumo([linha(c)]), /retido é/).length, 0, 'sem o bloco da retenção na versão, a app não confere a taxa');
     comRetencao();
-    igual(avisos(resumo([linha(c)]), /retido é/), [{ texto: 'Contrato Loja: na renda de março de 2026, o retido é 15 % da renda, e não 25 %. Confirma no recibo o que o inquilino reteve',
+    igual(avisos(resumo([linha(c)]), /retido é/), [{ texto: 'Contrato Loja: na renda de março de 2026, o retido é 15% da renda, e não 25%. Confirma no recibo o que o inquilino reteve',
       abrir: "txView('r1')", toca: 'camada', nivel: 'aviso' }]);
   });
 
@@ -235,7 +235,7 @@ describe('as rendas de cada contrato (D15, D23, D58, D88, D56)', () => {
     renda('ago', 'C1', '2026-08-05', 810, { retencao: 90 });    // 10 % depois
     const a = avisos(resumo([linha(c, { taxa: 10, natureza: '07' })]), /retido é/);
     assert.equal(a.length, 1);
-    assert.equal(a[0].texto, 'Contrato Loja: na renda de julho de 2026, o retido é 25 % da renda, e não 10 %. Confirma no recibo o que o inquilino reteve');
+    assert.equal(a[0].texto, 'Contrato Loja: na renda de julho de 2026, o retido é 25% da renda, e não 10%. Confirma no recibo o que o inquilino reteve');
     assert.equal(a[0].abrir, "txView('jul')");
   });
 
@@ -256,10 +256,10 @@ describe('as rendas de cada contrato (D15, D23, D58, D88, D56)', () => {
     assert.doesNotMatch(a[0].texto, /regist/);
     // com as regras da versão, as taxas: numa loja só os 25 %
     comRetencao();
-    assert.match(avisos(resumo([linha(c)]), /não têm retenção/)[0].texto, /contabilidade organizada retém 25 %, e o retido/);
+    assert.match(avisos(resumo([linha(c)]), /não têm retenção/)[0].texto, /contabilidade organizada retém 25%, e o retido/);
     // numa habitação, também os 10 % das rendas moderadas
     c.fisco.finalidade = 'hp';
-    assert.match(avisos(resumo([linha(c)]), /não têm retenção/)[0].texto, new RegExp('retém 25 % \\(10 % nas rendas de habitação até ' + app.euro(2300) + '\\)'));
+    assert.match(avisos(resumo([linha(c)]), /não têm retenção/)[0].texto, new RegExp('retém 25% \\(10% nas rendas de habitação até ' + app.euro(2300) + '\\)'));
   });
 
   test('D58: cala-se com o «confirmei: não retém», com uma renda retida e abaixo do mínimo; a caixa «Retém IRS» acende-o num particular', () => {

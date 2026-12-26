@@ -221,21 +221,21 @@ describe('D117, D119, D121 — os quadros 6A, 6B e 6C', () => {
     const r = app.resumoFiscal(ANO), l = r.linhas[0], b6 = l.beneficios[0];
     assert.equal(b6.quadro, '6A');
     const t = app.fiscoTexto();
-    assert.ok(t.includes('Quadro 6A (campo 4001 do 4.1): ' + b6.curto + ' · taxa de 5 %'), 'na linha');
+    assert.ok(t.includes('Quadro 6A (campo 4001 do 4.1): ' + b6.curto + ' · taxa de 5%'), 'na linha');
     assert.ok(t.includes(b6.aviso), 'o aviso da PIV 28153');
     assert.match(t, /\nQUADRO 6A · IMÓVEL REABILITADO[^\n]*\n {2}Campo 4001 — Arroios — T2 Arroios/);
     const c = csv().quadros[0];
     assert.equal(c.quadro_6a, '4001');
     assert.equal(c.quadro_6b, '');
-    assert.match(c.beneficios_texto, /^6A · imóvel reabilitado · taxa de 5 %/);
+    assert.match(c.beneficios_texto, /^6A · imóvel reabilitado · taxa de 5%/);
     const p = await pdf();
     assert.ok(p.ditos.includes('Quadro 6A · ' + app.fiscoPdfTxt(b6.nome)));
     const k = cartao(p, 'Arroios · T2 Arroios · quadro 6A');
     assert.equal(campoDe(k, 'Campo do quadro 4.1'), '4001');
     assert.equal(campoDe(k, 'N.º do contrato nas Finanças'), '1234567');
-    assert.equal(campoDe(k, 'O que muda'), 'taxa de 5 %');
+    assert.equal(campoDe(k, 'O que muda'), 'taxa de 5%');
     assert.equal(campoDe(k, 'Confirma'), app.fiscoPdfTxt(b6.aviso));
-    assert.match(campoDe(cartao(p, 'Arroios · T2 Arroios'), 'Quadro 6A'), /^imóvel reabilitado · o campo 4001 vai ao 6A · taxa de 5 %/);
+    assert.match(campoDe(cartao(p, 'Arroios · T2 Arroios'), 'Quadro 6A'), /^imóvel reabilitado · o campo 4001 vai ao 6A · taxa de 5%/);
   });
 
   test('6C: as rendas por inteiro no quadro e a 50 % no imposto, sem confundir os dois líquidos', async () => {
@@ -247,8 +247,8 @@ describe('D117, D119, D121 — os quadros 6A, 6B e 6C', () => {
     assert.equal(l.liquidoTributavel, 2900, 'o resumo dá o líquido do imposto');
     const t = app.fiscoTexto();
     assert.ok(t.includes('Rendimento líquido ' + e2(5900)), 'o líquido do quadro, por inteiro');
-    assert.ok(t.includes('Líquido para o imposto estimado ' + e2(2900) + ' (o quadro leva os valores por inteiro: no 6C as rendas contam 50 %)'));
-    assert.ok(t.includes('Quadro 6C (campo 4001 do 4.1): arrendado a uma entidade de gestão florestal · as rendas (' + e2(6000) + ') contam 50 % no imposto · líquido para o imposto ' + e2(2900)));
+    assert.ok(t.includes('Líquido para o imposto estimado ' + e2(2900) + ' (o quadro leva os valores por inteiro: no 6C as rendas contam 50%)'));
+    assert.ok(t.includes('Quadro 6C (campo 4001 do 4.1): arrendado a uma entidade de gestão florestal · as rendas (' + e2(6000) + ') contam 50% no imposto · líquido para o imposto ' + e2(2900)));
     const c = csv().quadros[0];
     assert.equal(c.quadro_6c, '4001');
     assert.equal(c.liquido, '5900,00');
@@ -256,8 +256,8 @@ describe('D117, D119, D121 — os quadros 6A, 6B e 6C', () => {
     const im = csv().rows.find((x) => x.declarado === 'imposto');
     assert.equal(im.liquido_tributavel, '2900,00');
     const p = await pdf(), b = cartao(p, 'Arroios · T2 Arroios');
-    assert.match(campoDe(b, 'Estimativa da app'), /^líquido 5 900,00 € · para o imposto 2 900,00 € \(no 6C as rendas contam 50 %\) · imposto estimado 812,00 €/);
-    assert.ok(p.cartoes.some((x) => campoDe(x, 'Líquido para o imposto') === euro(2900) + ' · no 6C as rendas contam 50 % (estimativa)'), 'nos totais');
+    assert.match(campoDe(b, 'Estimativa da app'), /^líquido 5 900,00 € · para o imposto 2 900,00 € \(no 6C as rendas contam 50%\) · imposto estimado 812,00 €/);
+    assert.ok(p.cartoes.some((x) => campoDe(x, 'Líquido para o imposto') === euro(2900) + ' · no 6C as rendas contam 50% (estimativa)'), 'nos totais');
     assert.ok(cartao(p, 'Arroios · T2 Arroios · quadro 6C'));
   });
 
@@ -267,7 +267,7 @@ describe('D117, D119, D121 — os quadros 6A, 6B e 6C', () => {
     rendas(1000);
     mov({ kind: 'expense', category: 'Manutenção e reparações', sub: 'Pequenas reparações', amount: 1000, date: '2025-10-10' });
     const t = app.fiscoTexto();
-    assert.ok(t.includes('Quadro 6B (campo 4001 do 4.1): Loja com História · as obras dos 24 meses (' + e2(1000) + ') contam 110 % no imposto · líquido para o imposto ' + e2(10900)));
+    assert.ok(t.includes('Quadro 6B (campo 4001 do 4.1): Loja com História · as obras dos 24 meses (' + e2(1000) + ') contam 110% no imposto · líquido para o imposto ' + e2(10900)));
     const c = csv().quadros[0];
     assert.equal(c.quadro_6b, '4001');
     assert.equal(c.liquido_tributavel, '10900,00');

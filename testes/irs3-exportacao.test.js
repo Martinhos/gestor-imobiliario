@@ -186,8 +186,8 @@ describe('N010 · o Anexo J é individual: um por titular, sem o total dos dois'
   test('conjunta: o texto tem um bloco por titular e o CSV diz o Anexo J de cada um em anexo_destino', () => {
     conjunta(); paris();
     const t = app.fiscoTexto();
-    assert.match(t, /\nANEXO J DO TITULAR A · QUADRO 7A \(imóveis fora de Portugal[^\n]*\n {2}Paris — Studio Paris · quota-parte 50 % · titular A: /);
-    assert.match(t, /\nANEXO J DO TITULAR B · QUADRO 7A \(imóveis fora de Portugal[^\n]*\n {2}Paris — Studio Paris · quota-parte 50 % · titular B: /);
+    assert.match(t, /\nANEXO J DO TITULAR A · QUADRO 7A \(imóveis fora de Portugal[^\n]*\n {2}Paris — Studio Paris · quota-parte 50% · titular A: /);
+    assert.match(t, /\nANEXO J DO TITULAR B · QUADRO 7A \(imóveis fora de Portugal[^\n]*\n {2}Paris — Studio Paris · quota-parte 50% · titular B: /);
     assert.doesNotMatch(t, /\nANEXO J · QUADRO/);
     assert.ok(t.includes('Fora do Anexo F: Anexo J do titular A (quadro 7A) — rendas ' + e2(6000) + ', líquido ' + e2(6000) + ' · Anexo J do titular B (quadro 7A) — rendas ' + e2(6000)));
     assert.ok(t.includes('O Anexo J é individual: cada titular entrega o seu, com o NIF dele no quadro 3A'));
@@ -244,7 +244,7 @@ describe('N039 · o 4.2C no CSV e no texto, como no PDF', () => {
     assert.equal(q.limite_n23_4_2c, 'sim');
     assert.match(q.contrato, /cumprem o n\.º 23 do art\. 72\.º do CIRS\? Celebrados desde 01\/01\/2024: Benfica longo · resposta Sim \(01\)\./);
     const t = app.fiscoTexto();
-    assert.match(t, /\nQUADRO 4\.2C · LIMITE DAS RENDAS \(n\.º 23 do art\. 72\.º\)\n {2}Celebrados desde 01\/01\/2024: Benfica longo · resposta Sim \(01\)\n {2}O 4\.2C pergunta se nenhum destes contratos passa 150 % dos limites de renda/);
+    assert.match(t, /\nQUADRO 4\.2C · LIMITE DAS RENDAS \(n\.º 23 do art\. 72\.º\)\n {2}Celebrados desde 01\/01\/2024: Benfica longo · resposta Sim \(01\)\n {2}O 4\.2C pergunta se nenhum destes contratos passa 150% dos limites de renda/);
   });
 
   test('por confirmar: «por confirmar» na coluna, e o rodapé e o texto nomeiam o contrato', async () => {
@@ -409,11 +409,11 @@ describe('N110 e N082 · o texto do quadro 8', () => {
 describe('N120, N123 e N124 · o imposto estimado nas saídas', () => {
   test('N120: a ressalva dos Açores junto do imposto estimado, no texto, no CSV e no PDF', async () => {
     imovel(); contrato(); rendas(1000);
-    const ress = 'taxas do continente; nos Açores as Finanças aplicam menos 30 %';
+    const ress = 'taxas do continente; nos Açores as Finanças aplicam menos 30%';
     assert.ok(app.fiscoTexto().includes('(sem englobamento) — ' + ress));
     assert.ok(csv().rows.find((x) => x.declarado === 'imposto').contrato.includes('Estimativa sem englobamento, com as ' + ress + '.'));
     const p = await pdf();
-    assert.match(campoDe(comCampo(p, 'Imposto estimado'), 'Imposto estimado'), / · sem englobamento · taxas do continente; nos Açores as Finanças aplicam menos 30 %$/);
+    assert.match(campoDe(comCampo(p, 'Imposto estimado'), 'Imposto estimado'), / · sem englobamento · taxas do continente; nos Açores as Finanças aplicam menos 30%$/);
   });
 
   test('N120: sem as regras do ano não há imposto, nem a ressalva', () => {

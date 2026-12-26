@@ -268,9 +268,9 @@ function fiscoExpTaxa(r,l){
     if(u&&Number(u.taxa)===Number(s.taxa)&&u.semRenovacao===sr){u.ate=s.ate;return}
     ps.push({taxa:Number(s.taxa)||0,de:s.de||'',ate:s.ate||'',semRenovacao:sr});
   });
-  const fim=p=>dec(p.taxa)+' %'+(p.semRenovacao?' depois do termo, sem renovação registada':'');
-  if(ps.length<2)return {texto:ps.length&&ps[0].semRenovacao?fim(ps[0]):dec(ps.length?ps[0].taxa:l.taxa)+' %',partes:ps};
-  return {texto:ps.map((p,i)=>i<ps.length-1?dec(p.taxa)+' % até '+dPT(p.ate):p.semRenovacao?fim(p):dec(p.taxa)+' % depois').join(', '),partes:ps};
+  const fim=p=>dec(p.taxa)+'%'+(p.semRenovacao?' depois do termo, sem renovação registada':'');
+  if(ps.length<2)return {texto:ps.length&&ps[0].semRenovacao?fim(ps[0]):dec(ps.length?ps[0].taxa:l.taxa)+'%',partes:ps};
+  return {texto:ps.map((p,i)=>i<ps.length-1?dec(p.taxa)+'% até '+dPT(p.ate):p.semRenovacao?fim(p):dec(p.taxa)+'% depois').join(', '),partes:ps};
 }
 /* O que ainda não se sabe do modelo do ano, numa linha, quando o Anexo F do
    ano não está aprovado (a versão provisória, D49): nas rendas moderadas, o
@@ -288,7 +288,7 @@ function fiscoExpPorConhecer(r,l){
   }
   const m=(v.taxas||{}).rendaModerada;
   const mod=l.motivoTaxa==='moderada'||(Array.isArray(l.segmentos)&&l.segmentos.some(s=>s&&s.motivo==='moderada'));
-  return mod?{campo:'Taxa de '+dec(m&&m.taxa||10)+' % (EBF art. 45.º-C)',valor:'campo do modelo novo por conhecer'}:null;
+  return mod?{campo:'Taxa de '+dec(m&&m.taxa||10)+'% (EBF art. 45.º-C)',valor:'campo do modelo novo por conhecer'}:null;
 }
 /* Os limites de renda do n.º 23 do art. 72.º que o 4.2C pergunta, como a
    versão do ano os escreve (taxas.limiteRendaAlta.portaria, cada um com as
@@ -338,7 +338,7 @@ function fiscoExpLimite42C(r){
    Devolve: o texto. */
 function fiscoExpLimite42CNota(r,x){
   const lim=fiscoExpLimites23(r),Q41=((((r||{}).versao||{}).quadros)||{}).semReducao||'4.1';
-  return 'O '+x.quadro+' pergunta se nenhum destes contratos passa '+dec(x.percentagem)+' % dos limites de renda'+(lim?' ('+lim+')':' por tipologia e concelho')+'. Um que passe não tem redução e vai ao '+Q41+'.'
+  return 'O '+x.quadro+' pergunta se nenhum destes contratos passa '+dec(x.percentagem)+'% dos limites de renda'+(lim?' ('+lim+')':' por tipologia e concelho')+'. Um que passe não tem redução e vai ao '+Q41+'.'
     +(x.porConfirmar.length?' Confirmados todos, a resposta é «Sim» (01).':'');
 }
 /* Os contratos do quadro 10 (os que acabaram no ano e tiveram redução ou
@@ -585,7 +585,7 @@ function fiscoExpReporteTexto(r){
    art. 4.º), também as especiais do art. 72.º — a AT aplica-as pela
    residência. Na Madeira as taxas especiais não descem, e não se diz. O
    texto, o CSV e o PDF dizem-na junto do imposto estimado, como a página. */
-const FISCO_EXP_ACORES='taxas do continente; nos Açores as Finanças aplicam menos 30 %';
+const FISCO_EXP_ACORES='taxas do continente; nos Açores as Finanças aplicam menos 30%';
 /* Os prejuízos de anos que não estão na app (N124): a estimativa só abate os
    que a app conhece (o r.reporte), e quem tem prejuízos de anos sem registos
    não o lê em lado nenhum. Uma frase, com os anos da janela do reporte sem
@@ -731,7 +731,7 @@ function fiscoExpAtualizacao(r,l){
   if(a==null)return null;
   const v=(r&&r.versao)||{},cn=v.colunasNomes||{},q=((v.quadro43||{}).colunas||[]).find(x=>Array.isArray(x)&&x[0]==='atualizacao');
   const nome=String(cn.atualizacao||(q&&q[1])||'Atualização da renda de 2023');
-  return {nome:nome,resposta:a,texto:a==='sim'?'Sim':a==='nao'?'Não':'por responder: a renda de 2023 subiu mais de 2 %? Responde na ficha do contrato'};
+  return {nome:nome,resposta:a,texto:a==='sim'?'Sim':a==='nao'?'Não':'por responder: a renda de 2023 subiu mais de 2%? Responde na ficha do contrato'};
 }
 /* O que uma linha que não é a das rendas é (D21, D51): a natureza 05 (a
    indemnização que compensa rendas) ou a 02 (as outras receitas prediais),
@@ -776,13 +776,13 @@ function fiscoExpReceitas(x){
    01/01/2025, 100 % desde 01/07/2025»), fora:[{nome, quota}], foraTexto (''
    ou «Irmão (50 %)»)}. */
 function fiscoExpQuota(r,l){
-  const q=x=>dec(r2((Number(x)||0)*100))+' %';
+  const q=x=>dec(r2((Number(x)||0)*100))+'%';
   const ps=Array.isArray(l&&l.quotas)?l.quotas.filter(x=>x&&x.desde):[];
   const p=l&&l.propertyId?prop(l.propertyId):null,A=String((r&&r.ano)||''),hoje=today();
   const dia=A&&A+'-12-31'<hoje?A+'-12-31':hoje;
   const fora=p?(quotasForaNaData(p,dia)||[]).filter(x=>x&&x.nome).map(x=>({nome:String(x.nome),quota:Number(x.quota)||0})):[];
   return {quota:q(l&&l.quota),periodos:ps.length>1?ps.map(x=>q(x.quota)+' desde '+dPT(x.desde)).join(', '):'',fora:fora,
-    foraTexto:fora.map(x=>x.nome+' ('+dec(r2(x.quota))+' %)').join(', ')};
+    foraTexto:fora.map(x=>x.nome+' ('+dec(r2(x.quota))+'%)').join(', ')};
 }
 /* As letras do Rosto de cada titular do resumo (D30): a das linhas e, para
    quem só tem sublocação, a do quadro 5.
@@ -984,11 +984,11 @@ function fiscoExpLiquidoImposto(l){
    frase, ex.: «taxa de 5 %», «as rendas (6 000,00 €) contam 50 % no
    imposto»; [] sem benefícios. */
 function fiscoExpBeneficios(r,l){
-  const pct=x=>dec(r2(Number(x)*100))+' %';
+  const pct=x=>dec(r2(Number(x)*100))+'%';
   return (Array.isArray(l&&l.beneficios)?l.beneficios:[]).filter(b=>b&&b.quadro).map(b=>({id:String(b.id||''),quadro:String(b.quadro),
     nome:String(b.nome||b.curto||''),curto:String(b.curto||b.nome||''),lei:String(b.lei||''),aviso:String(b.aviso||''),campo:String(l.campo||''),
     muda:b.taxa!=null&&isFinite(Number(b.taxa))?'taxa':b.fator!=null&&isFinite(Number(b.fator))?'rendas':b.fatorObras24!=null&&isFinite(Number(b.fatorObras24))?'obras':'',
-    efeito:b.taxa!=null&&isFinite(Number(b.taxa))?'taxa de '+dec(Number(b.taxa))+' %'
+    efeito:b.taxa!=null&&isFinite(Number(b.taxa))?'taxa de '+dec(Number(b.taxa))+'%'
       :b.fator!=null&&isFinite(Number(b.fator))?'as rendas ('+euro2(l.rendas)+') contam '+pct(b.fator)+' no imposto'
       :b.fatorObras24!=null&&isFinite(Number(b.fatorObras24))?'as obras dos 24 meses ('+euro2(Number((l.obras24||{}).valor)||0)+') contam '+pct(b.fatorObras24)+' no imposto':''}));
 }
@@ -1019,7 +1019,7 @@ function fiscoExpLiquidoTributavel(r){
   const ls=(r.linhas||[]).filter(l=>l&&!l.isencao&&fiscoExpBeneficios(r,l).some(b=>b.muda==='rendas'||b.muda==='obras'));
   const dif=r2(sum(ls.map(l=>fiscoExpLiquidoImposto(l)-(Number(l.liquido)||0))));
   if(!dif)return null;
-  const pct=x=>dec(r2(Number(x)*100))+' %',ps=[];
+  const pct=x=>dec(r2(Number(x)*100))+'%',ps=[];
   ls.forEach(l=>(Array.isArray(l.beneficios)?l.beneficios:[]).forEach(b=>{
     const t=!b?'':b.fator!=null&&isFinite(Number(b.fator))?'no '+b.quadro+' as rendas contam '+pct(b.fator)
       :b.fatorObras24!=null&&isFinite(Number(b.fatorObras24))?'no '+b.quadro+' as obras dos 24 meses '+pct(b.fatorObras24):'';
@@ -1207,7 +1207,7 @@ function fiscoTexto(r){
   const campo=l=>l.campo?' (campo '+l.campo+')':'';
   const ant=l=>{const c=l.contratoAnterior;return c&&c.numero?'n.º '+c.numero+' ('+c.nome+')':c?c.nome+', sem n.º nas Finanças':'—'};
   const q9=fiscoExpQuadro9(r),q9p=fiscoExpQuadro9Predios(r);
-  const aimi=a?'\nAdicional ao IMI (AIMI), quadro 9: 9101 '+q9.textos.c9101+' · 9102 '+q9.textos.c9102+(q9.excluidosTexto?' · '+q9.excluidosTexto.slice(0,-1):'')+' · pago '+euro2(a.total)+(a.abate!=null&&!sem?' · abate ao imposto cerca de '+euro2(imp.abate)+' (leitura da app: até ao imposto estimado das rendas; a lei fala da coleta à taxa de 28 % — as Finanças fazem a conta) · imposto depois do AIMI '+euro2(imp.final):a.semVpt&&a.semVpt.length?' · falta o valor patrimonial tributário (VPT) de '+listaE(a.semVpt):'')
+  const aimi=a?'\nAdicional ao IMI (AIMI), quadro 9: 9101 '+q9.textos.c9101+' · 9102 '+q9.textos.c9102+(q9.excluidosTexto?' · '+q9.excluidosTexto.slice(0,-1):'')+' · pago '+euro2(a.total)+(a.abate!=null&&!sem?' · abate ao imposto cerca de '+euro2(imp.abate)+' (leitura da app: até ao imposto estimado das rendas; a lei fala da coleta à taxa de 28% — as Finanças fazem a conta) · imposto depois do AIMI '+euro2(imp.final):a.semVpt&&a.semVpt.length?' · falta o valor patrimonial tributário (VPT) de '+listaE(a.semVpt):'')
     +(q9p.length?'\n  Prédios do quadro 9: '+q9p.map(p=>p.imovel+' ('+(p.campos?'quadro / campo '+p.campos+', ':'')+'valor patrimonial tributário '+(p.vpt!=null?euro2(p.vpt):'por indicar')+')').join(', '):''):'';
   /* as receitas das linhas além das rendas (D03, D20, D53), somadas */
   const recT=fiscoExpReceitas({caucao:sum(r.linhas.map(l=>Number(l.caucao)||0)),reembolsos:sum(r.linhas.map(l=>Number(l.reembolsos)||0)),devolucoes:sum(r.linhas.map(l=>Number(l.devolucoes)||0))});
@@ -1217,7 +1217,7 @@ function fiscoTexto(r){
       return `  ${e.campo?'Campo '+e.campo+' · ':''}${e.numero?'n.º '+e.numero:'sem n.º nas Finanças'} · ${e.nome}${e.imovel?' — '+e.imovel:''}${e.quota<1?' · quota-parte '+qx.quota:''} · titular ${e.titular||'A'}
     Início ${dPT(e.inicio)||'—'} · subarrendatários: ${e.inquilinos.length?e.inquilinos.map((t,i)=>t.nome+' ('+e.ids[i].texto+')').join(', '):'—'}
     Renda recebida ${euro2(e.rendaRecebida)} · natureza ${e.natureza||'—'}${e.naturezaTexto?' ('+e.naturezaTexto+')':''} · renda paga ao senhorio ${euro2(e.rendaPaga)} · NIF do senhorio ${e.nifSenhorio||'—'} · retenções ${euro2(e.retencoes)}${at?'\n    '+at.nome+' '+at.texto:''}
-    Diferença ${euro2(e.liquido)}${e.isencao?' · isenta (quadro '+(e.isencao.quadro||'6E')+') · fora do imposto':sem?'':' · taxa '+dec(e.taxa)+' % · imposto estimado '+euro2(Math.max(0,Number(e.imposto)||0))}${e.faltas.length?'\n    Falta: '+e.faltas.join(', ')+'.':''}`;
+    Diferença ${euro2(e.liquido)}${e.isencao?' · isenta (quadro '+(e.isencao.quadro||'6E')+') · fora do imposto':sem?'':' · taxa '+dec(e.taxa)+'% · imposto estimado '+euro2(Math.max(0,Number(e.imposto)||0))}${e.faltas.length?'\n    Falta: '+e.faltas.join(', ')+'.':''}`;
     }).join('\n')+'\n':'';
   /* o 6E (KAN-461): os subarrendamentos isentos, pelo campo do quadro 5 */
   const q6e=fiscoExp6E(r),q6eTxt=q6e.length?'\nQUADRO '+q6e[0].quadro6e+' · SUBARRENDAMENTOS ISENTOS (o campo do quadro '+(Q.sublocacao||'5')+', a identificação matricial, o n.º do contrato e o código do programa)\n'
@@ -1247,12 +1247,12 @@ function fiscoTexto(r){
     /* o código do 6D ainda por conhecer diz-se, e nunca o id da app (N106) */
     if(l.isencao){const pi=fiscoExpPorConhecer(r,l);return ' · isento (quadro '+l.isencao.quadro+(l.isencao.codigo?', código '+l.isencao.codigo:pi?', código '+pi.valor:'')+')'}
     const e=!sem&&typeof fiscoTaxaEscritaOutra==='function'?fiscoTaxaEscritaOutra(l):null,pc=fiscoExpPorConhecer(r,l);
-    return ' · taxa '+fiscoExpTaxa(r,l).texto+(e!=null?' (escreveste '+dec(e)+' % no contrato; conta a da lei de '+ano+')':'')+(pc?' · '+pc.campo+': '+pc.valor:'');
+    return ' · taxa '+fiscoExpTaxa(r,l).texto+(e!=null?' (escreveste '+dec(e)+'% no contrato; conta a da lei de '+ano+')':'')+(pc?' · '+pc.campo+': '+pc.valor:'');
   };
   const d42a=l=>{const x=fiscoExpComunicacao(r,l);return x?x.texto+' · ':''};
   const d42b=l=>{
     if(!fiscoExpElegivel24(r,l))return '';
-    return '\n    4.2B'+campo(l)+': '+(l.bonus?'−'+dec(bon.pontos||5)+' p.p.':'a estimativa não desce a taxa abaixo de '+dec(bon.minimo||5)+' % (leitura prudente); as Finanças podem aplicar os '+dec(bon.pontos||5)+' pontos')
+    return '\n    4.2B'+campo(l)+': '+(l.bonus?'−'+dec(bon.pontos||5)+' p.p.':'a estimativa não desce a taxa abaixo de '+dec(bon.minimo||5)+'% (leitura prudente); as Finanças podem aplicar os '+dec(bon.pontos||5)+' pontos')
       +' · renda deste contrato '+euro2(l.renda)+' (a de hoje, a que a app comparou) · contrato anterior '+ant(l)+' · renda anterior '+(l.rendaAnterior?euro2(l.rendaAnterior):'—');
   };
   const isTxt=I.n?'\nIsentos (quadro'+(isQ.length>1?'s ':' ')+listaE(isQ.map(x=>x.quadro))+'): rendas '+euro2(I.rendas)+' · líquido '+euro2(I.liquido)+' — fora do imposto':'';

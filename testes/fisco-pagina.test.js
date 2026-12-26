@@ -226,7 +226,7 @@ describe('um cartão por quadro', () => {
     const l1 = r.linhas.find((x) => x.contratoId === 'C1');
     assert.ok(res1.includes('<div class="fis-qr-num"><b>' + app.euro2(l1.rendas) + '</b><span class="small">imposto estimado ' + app.euro2(l1.imposto) + '</span></div>'));
     assert.doesNotMatch(res1, /Total do quadro 4\.1/, 'com uma linha só, sem o total que a repetia (D8, maqueta 6)');
-    assert.match(res1, /T2 Arroios · art\. 4651 · fr\. A · n\.º 1234567 · 25 % taxa base/, 'o imóvel, o n.º na AT e a taxa');
+    assert.match(res1, /T2 Arroios · art\. 4651 · fr\. A · n\.º 1234567 · 25% taxa base/, 'o imóvel, o n.º na AT e a taxa');
     assert.match(res2, /<span class="fis-qr-falta"><span class="badge red">N\.º do contrato<\/span> <span class="small">\+3<\/span><\/span>/, 'o que falta num selo');
     // tocar numa linha do resumo abre o contrato
     assert.match(res1, /<div class="fis-qr-linha tap" data-toca="camada" data-click="ctView\('C1'\)" aria-label="Arroios: abrir o contrato">/);
@@ -241,7 +241,7 @@ describe('os quadros em cartões', () => {
     const q = quadroDe(html, '4.1');
     assert.doesNotMatch(q, /<table|tablewrap/, 'sem tabela larga a rolar de lado');
     const c = cartaoDe(html, 'Arroios');
-    assert.match(c, /<span class="small">T2 Arroios · taxa 25 % · base<\/span>/, 'o imóvel e a taxa à cabeça');
+    assert.match(c, /<span class="small">T2 Arroios · taxa 25% · base<\/span>/, 'o imóvel e a taxa à cabeça');
     // D90: os gastos com os nomes do impresso, no grupo «Após início do arrendamento»
     const ordem = ['N.º do contrato', 'Data de início', 'Freguesia (código)', 'Tipo', 'Artigo', 'Fração ou secção', 'Titular',
       'Rendas (rendimento ilíquido)', 'Natureza', 'Retenções na fonte', 'NIF do inquilino',
@@ -289,7 +289,7 @@ describe('os quadros em cartões', () => {
   test('o 4.2: as faltas num selo vermelho, o país em vez do NIF, e o 4.2A no cartão', () => {
     const html = app.vFisco();
     const c = cartaoDe(html, 'Benfica longo');
-    assert.match(c, /taxa \d+ % · pela duração/);
+    assert.match(c, /taxa \d+% · pela duração/);
     assert.match(c, /<p class="fis-ctc-falta">Falta: n\.º do contrato nas Finanças, código da freguesia, tipo de prédio, artigo matricial\.<\/p>/);
     assert.equal(valorDe(c, 'N.º do contrato'), '<span class="badge red">falta</span>');
     assert.equal(valorDe(c, 'Freguesia (código)'), '<span class="badge red">falta</span>');
@@ -324,7 +324,7 @@ describe('os quadros em cartões', () => {
     const L1 = app.db.contracts.find((c) => c.id === 'L1');
     L1.fisco = app.normFisco(Object.assign({}, L1.fisco, { celebracao: '2024-02-15', rendaAnterior: 700, rendaAcimaDoLimite: false }));
     const l = app.resumoFiscal(ANO, '').linhas.find((x) => x.contratoId === 'L1');
-    assert.equal(l.bonus, true, 'controlo: a renda baixou mais de 5 %');
+    assert.equal(l.bonus, true, 'controlo: a renda baixou mais de 5%');
     const c = cartaoDe(app.vFisco(), 'Benfica longo');
     assert.match(c, /<p class="lbl fis-ctc-grupo">Quadro 4\.2B<\/p>/);
     assert.equal(valorDe(c, 'Renda deste contrato'), app.euro2(600));

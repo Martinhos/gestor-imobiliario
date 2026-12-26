@@ -256,13 +256,13 @@ describe('N051 e N120 · o que fica de fora do imposto, à vista', () => {
     const k = kpiDe(app.fiscoKpis(r), 'Imposto estimado');
     assert.equal(k.valor, app.euro(7200));
     assert.ok(k.pes.includes('sem as rendas do Anexo J: a app não as estima'), k.pes.join(' | '));
-    assert.equal(k.pes[k.pes.length - 1], 'taxas do continente; nos Açores as Finanças aplicam menos 30 %');
+    assert.equal(k.pes[k.pes.length - 1], 'taxas do continente; nos Açores as Finanças aplicam menos 30%');
   });
 
   test('o porquê: as taxas do continente e os Açores, sem a Madeira', () => {
     const k = kpiDe(app.fiscoKpis(resumoFeito({})), 'Imposto estimado');
-    assert.deepEqual(k.pes, ['sem englobamento', 'taxas do continente; nos Açores as Finanças aplicam menos 30 %']);
-    assert.match(k.expl, /com as taxas do continente: a quem reside nos Açores as Finanças aplicam-nas 30 % mais baixas, pela residência/);
+    assert.deepEqual(k.pes, ['sem englobamento', 'taxas do continente; nos Açores as Finanças aplicam menos 30%']);
+    assert.match(k.expl, /com as taxas do continente: a quem reside nos Açores as Finanças aplicam-nas 30% mais baixas, pela residência/);
     assert.doesNotMatch(k.expl, /Madeira/);
   });
 });
@@ -294,7 +294,7 @@ describe('N123 e N124 · os prejuízos de anos anteriores no imposto', () => {
 describe('N151 · os benefícios do EBF e as dívidas', () => {
   test('uma linha a 10 % (rendas moderadas): o porquê diz que só vale sem dívidas', () => {
     const r = resumoFeito({ imposto: 2880 }, { linhas: [{ contratoId: 'C1', titularId: 'ana', titular: 'A', quadro: '4.1', motivoTaxa: 'moderada', taxa: 10 }] });
-    assert.match(kpiDe(app.fiscoKpis(r), 'Imposto estimado').expl, /A taxa de 10 % das rendas moderadas é um benefício fiscal: perde-se num ano com impostos do fim desse ano ainda por pagar no fim do prazo da audição da liquidação do IRS, ou com contribuições à Segurança Social por regularizar quando a tua situação é consultada \(EBF art\. 14\.º n\.os 5 a 7\)\. Não conta a dívida que reclamaste, impugnaste ou a que te opuseste, com garantia quando a lei a exige, nem a de um plano de prestações autorizado que estás a cumprir\./);
+    assert.match(kpiDe(app.fiscoKpis(r), 'Imposto estimado').expl, /A taxa de 10% das rendas moderadas é um benefício fiscal: perde-se num ano com impostos do fim desse ano ainda por pagar no fim do prazo da audição da liquidação do IRS, ou com contribuições à Segurança Social por regularizar quando a tua situação é consultada \(EBF art\. 14\.º n\.os 5 a 7\)\. Não conta a dívida que reclamaste, impugnaste ou a que te opuseste, com garantia quando a lei a exige, nem a de um plano de prestações autorizado que estás a cumprir\./);
   });
 
   test('isentos e o 6A: no plural; só a redução pela duração não é do EBF', () => {
@@ -376,7 +376,7 @@ describe('N075 · as outras receitas prediais', () => {
     contrato({ id: 'C1' });
     const r = resumoFeito({}), l = { contratoId: 'C1', nome: 'Lumiar', imovel: 'T2 Lumiar', titularId: 'ana', titular: 'A', quadro: '4.1', papel: 'outra', natureza: '02',
       motivoTaxa: 'nh', taxa: 28, quota: 1, rendas: 2400, liquido: 2160, imposto: 604.8, gastos: {}, obras24: { valor: 0 }, inquilinos: [], faltas: [], datas: {} };
-    assert.match(texto(app.fiscoContratoHtml(r, l)), /vão numa linha à parte, com a natureza 02 \(CIRS art\. 8\.º n\.º 2\), a 28 %: não é arrendamento habitacional \(CIRS art\. 72\.º n\.º 1 e\)\)\./);
+    assert.match(texto(app.fiscoContratoHtml(r, l)), /vão numa linha à parte, com a natureza 02 \(CIRS art\. 8\.º n\.º 2\), a 28%: não é arrendamento habitacional \(CIRS art\. 72\.º n\.º 1 e\)\)\./);
   });
 
   test('N077: a 02 pede recibo eletrónico, como as rendas; a indemnização (05) não', () => {

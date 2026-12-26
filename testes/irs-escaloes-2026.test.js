@@ -76,8 +76,8 @@ describe('os escalões do IRS de 2026 (Decreto-Lei 212/2026)', () => {
     const v = app.irsAno(2026);
     const passo = v.passos.find((p) => /quadro 6G/.test(p.titulo));
     assert.ok(passo, 'o passo do englobamento');
-    assert.match(passo.texto, /o primeiro escalão do ano é de 12,2 %/);
+    assert.match(passo.texto, /o primeiro escalão do ano é de 12,2%/);
     assert.equal(v.englobamento.escaloes[0].taxa, 12.2);
-    assert.doesNotMatch(passo.texto, /12,5 %/);
+    assert.doesNotMatch(passo.texto, /12,5%/);
   });
 });

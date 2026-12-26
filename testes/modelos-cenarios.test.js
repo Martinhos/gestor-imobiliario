@@ -494,17 +494,17 @@ for (const hoje of DIAS) {
       const p = d.properties[0];
       assert.equal(p.rentalMode, 'quartos');
       assert.deepEqual(json(p.rooms.map((q) => q.parte)), [18, 22, 30]);
-      assert.deepEqual(json(d.contracts.map((c) => c.roomId)), [p.rooms[0].id, p.rooms[1].id], 'os de 18 e 22 % arrendados');
+      assert.deepEqual(json(d.contracts.map((c) => c.roomId)), [p.rooms[0].id, p.rooms[1].id], 'os de 18 e 22% arrendados');
       d.contracts.forEach((c) => assert.ok(c.start < T + '-01-01' && !c.end, 'o ano todo'));
       const gastos = d.transactions.filter((t) => t.kind === 'expense');
       assert.deepEqual(json([...new Set(gastos.map((t) => t.category))].sort()), ['Condomínio', 'Impostos', 'Manutenção e reparações']);
       // o motor: a parte arrendada do ano é a soma das partes dos quartos com contrato
       const pa = app.fiscoParteArrendadaDoAno(p, T);
-      assert.ok(Math.abs(pa.parte - 0.4) < 1e-9, 'a parte arrendada é 40 % (' + pa.parte + ')');
+      assert.ok(Math.abs(pa.parte - 0.4) < 1e-9, 'a parte arrendada é 40% (' + pa.parte + ')');
       assert.equal(pa.porOmissao, false);
       const av = r.avisos.find((a) => a.texto.includes('Imóvel ' + p.name) && /parte arrendada/.test(a.texto));
       assert.ok(av, 'o aviso da parte arrendada');
-      assert.match(av.texto, /40 %/);
+      assert.match(av.texto, /40%/);
     });
 
     test('«Renda moderada paga de uma vez» (KAN-151-2): dois meses num movimento, e o contrato fica a 10 %', () => {

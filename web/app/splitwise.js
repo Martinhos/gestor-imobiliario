@@ -336,7 +336,7 @@ function swAnoEntregue(ano){
 /* Uma percentagem para ler: «50 %», «33,33 %».
    Recebe: f — a fração (0–1).
    Devolve: o texto. */
-const swPct=f=>String(Math.round(f*10000)/100).replace('.',',')+' %';
+const swPct=f=>String(Math.round(f*10000)/100).replace('.',',')+'%';
 /* A linha da quota na janela da importação (D122): a app lança o custo de
    cada despesa — o total, ou a parte dos donos quando o grupo tem quem não é
    dono (D11, swParteDosDonos) —, e a Declaração conta a tua quota do imóvel,

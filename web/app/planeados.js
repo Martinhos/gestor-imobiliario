@@ -421,7 +421,7 @@ function recPropoeRetencaoDoInquilino(tid){
   const moderada=Number(((irsAno(ano)||{}).retencao||{}).moderada)||0;
   const opts=taxas.filter(tx=>alvos.some(x=>cabe(x,tx))).map(tx=>{
     const ret=um?r2(Number(um.c.rent)*tx/100):0;
-    return {v:tx,label:'Reter '+dec(tx)+' %'+(taxas.length>1&&tx===moderada?' (renda moderada)':''),icon:'check',
+    return {v:tx,label:'Reter '+dec(tx)+'%'+(taxas.length>1&&tx===moderada?' (renda moderada)':''),icon:'check',
       sub:um?euro2(r2(Number(um.c.rent)-ret))+' entram e '+euro2(ret)+' ficam retidos, em cada renda.'
         :'Nas rendas planeadas de '+listaE(alvos.filter(x=>cabe(x,tx)).map(x=>ctName(x.c)))+'.'};
   });
@@ -435,7 +435,7 @@ function recPropoeRetencaoDoInquilino(tid){
     const feitos=alvos.filter(x=>cabe(x,o.v)&&recLevarRetencao(x.c,o.v));
     if(!feitos.length)return;
     save();buildNav();render();
-    comDesfazer('A renda planeada passa a ter '+dec(o.v)+' % retidos na fonte.',()=>{
+    comDesfazer('A renda planeada passa a ter '+dec(o.v)+'% retidos na fonte.',()=>{
       antes.forEach(a=>{const r=(db.recurring||[]).find(y=>y.id===a.id);if(r&&r.tx){r.tx.amount=a.amount;r.tx.retencao=a.retencao}});
     });
   },`<div class="hint u-fs-14px">Quem retém entrega às Finanças parte da renda por ti, e o recibo diz quanto. ${um?'A renda planeada de '+esc(nomes)+', '+euro2(um.c.rent)+', está':'As rendas planeadas de '+esc(nomes)+' estão'} sem retenção: com ela, o Confirmar regista o que entra e o retido, e as Retenções na fonte do Anexo F ficam certas.</div>`);

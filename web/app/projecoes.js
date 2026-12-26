@@ -143,7 +143,7 @@ function projDespesasTxt(base){
      imposto a sério é menor (D100) */
   const irs='IRS sobre as rendas brutas, à taxa de cada contrato: o IMI, o condomínio e as obras baixam-no na declaração, e aqui não se descontam. Conta no ano das rendas — a declaração entrega-se de abril a junho e paga-se até 31 de agosto do ano seguinte.'
     /* N121: o limite das rendas moderadas testa-se com a renda projetada de cada ano, e é o de hoje */
-    +(base.moderada?' Os 10 % das rendas de habitação até '+euro(base.moderada.limite)+' por mês (até '+base.moderada.ate+') testam-se com a renda projetada de cada ano: o limite é o de hoje, e pode subir por portaria.':'')
+    +(base.moderada?' Os 10% das rendas de habitação até '+euro(base.moderada.limite)+' por mês (até '+base.moderada.ate+') testam-se com a renda projetada de cada ano: o limite é o de hoje, e pode subir por portaria.':'')
     /* N052: os contratos sem estimativa do imposto ficam sem IRS, e diz-se quantos */
     +(base.semEst>0?' '+(base.semEst===1?'Um contrato fica':base.semEst+' contratos ficam')+' sem IRS estimado (imóvel fora de Portugal ou rendas da categoria B): escreve a taxa no contrato para o contar.':'');
   /* o «ainda» só faz sentido depois das despesas previstas */
@@ -200,7 +200,7 @@ function prjOpcoes(){
       input:"prjOpcao(this,'growth')",change:"prjOpcao(this,'growth',1)"},
     {id:'prjInflacao',titulo:'Inflação das despesas',sub:'Por ano, faz crescer as despesas previstas',valor:dec(s.inflation),modo:'decimal',unidade:'%',
       input:"prjOpcao(this,'inflation')",change:"prjOpcao(this,'inflation',1)"}],
-    'Cada contrato tem o seu aumento. Sem cláusula no contrato, o aumento anual vai até ao coeficiente publicado todos os anos; com cláusula, vale a cláusula. Em branco: 1 ano, e 0 % de aumento e de inflação. São os mesmos valores das Definições, em Valores por omissão.');
+    'Cada contrato tem o seu aumento. Sem cláusula no contrato, o aumento anual vai até ao coeficiente publicado todos os anos; com cláusula, vale a cláusula. Em branco: 1 ano, e 0% de aumento e de inflação. São os mesmos valores das Definições, em Valores por omissão.');
 }
 /* Um campo da janela das opções mudou. Ao escrever, grava o valor que o
    campo vale (as regras das Definições, definicoes.js:NORMA_DOS_VALORES: o

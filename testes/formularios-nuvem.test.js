@@ -258,7 +258,7 @@ describe('o resto da base', () => {
     assert.ok(ph.filter((p) => p === 'Opcional').length >= 4, 'a rentabilidade, o horizonte, o aumento e a inflação');
     for (const p of ph) assert.ok(p === 'Opcional' || p.startsWith(EX) || p === 'Pesquisar…', 'placeholder «' + p + '»');
     assert.match(html, /em branco, conta 5%/);
-    assert.match(html, /Em branco: 1 ano, e 0 % de aumento e de inflação\./);
+    assert.match(html, /Em branco: 1 ano, e 0% de aumento e de inflação\./);
   });
 });
 

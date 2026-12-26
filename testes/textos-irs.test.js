@@ -105,7 +105,7 @@ describe('KAN-404: as siglas das Finanças dizem-se por extenso', () => {
   });
 
   test('«as Finanças», e nunca «a AT»: na estimativa, nas retenções e no cartão dos prazos', async () => {
-    const acores = 'taxas do continente; nos Açores as Finanças aplicam menos 30 %';
+    const acores = 'taxas do continente; nos Açores as Finanças aplicam menos 30%';
     app.prazosAtivos = () => [{ tipo: 'irs', titulo: 'Entrega do IRS', sub: 'até 30/06', data: '2026-06-30', abrir: '' }];
     const t = lido(app.vFisco());
     assert.ok(t.includes(acores), 'no ecrã');
