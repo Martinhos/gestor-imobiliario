@@ -452,12 +452,12 @@ describe('os formulários das Definições e dos grupos', () => {
     app.delTag('Urgente');
     app.delTag('Rara');
     assert.deepEqual(esp.confirmados.map((c) => c.txt), [
-      '“Pintura” sai de Obras e de 2 movimentos que a usam.',
-      '“Casa” sai de Seguros e de 1 movimento que a usa.',
-      'Apagar “Condomínio”? 1 movimento fica sem categoria.',
-      'Apagar “Seguros”? 2 movimentos ficam sem categoria.',
-      'Apagar “Urgente”? Sai de 2 movimentos.',
-      'Apagar “Rara”? Sai de 1 movimento.']);
+      '«Pintura» sai de Obras e de 2 movimentos que a usam.',
+      '«Casa» sai de Seguros e de 1 movimento que a usa.',
+      'Apagar «Condomínio»? 1 movimento fica sem categoria.',
+      'Apagar «Seguros»? 2 movimentos ficam sem categoria.',
+      'Apagar «Urgente»? Sai de 2 movimentos.',
+      'Apagar «Rara»? Sai de 1 movimento.']);
   });
 
   test('categorias: o «Fora dos totais» é um label com o interruptor (o rótulo também liga), e «Repor as colunas do Anexo F» fica fora do parágrafo da nota', () => {

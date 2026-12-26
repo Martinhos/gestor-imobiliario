@@ -306,7 +306,7 @@ describe('N073 · «Repor categorias» depois de mudar o nome às Rendas não as
     // os movimentos renomeados por uma versão antiga não têm a marca
     app.db.transactions.forEach((t) => { delete t.catIrs; });
     app.resetCats();
-    assert.match(dito.perguntas.pop(), /“Arrendamentos” volta a “Rendas”/);
+    assert.match(dito.perguntas.pop(), /«Arrendamentos» volta a «Rendas»/);
     assert.equal(app.resumoFiscal(2026, 'ana').totais.rendas, antes);
     assert.ok(app.db.transactions.every((t) => t.category === 'Rendas'));
     const rec = app.db.recurring.find((r) => r.tx.contractId === 'C1');

@@ -1450,7 +1450,7 @@ function delGroupMember(id){gForm.name=val('g_name');gForm.ids=gForm.ids.filter(
 function delGroup(id){
   const g=grp(id);
   if(g&&g._partilhado&&nuvemDosGrupos())return g._meu?CW.grupoApagar(id):CW.grupoSair(id);
-  confirmModal('Apagar grupo',`Apagar o grupo “${esc((g||{}).name||'')}”?`+gruposMovimentosFrase([id]),()=>{
+  confirmModal('Apagar grupo',`Apagar o grupo «${esc((g||{}).name||'')}»?`+gruposMovimentosFrase([id]),()=>{
     gruposApagarLocal([id]);
     save();closeAllModals();render();toast('Grupo apagado.');
   });
@@ -1598,7 +1598,7 @@ function renameCat(tk,oldName,newName){
 function delCat(tk,k){
   if(catDoIrs(tk,k,''))return toast(notaNaoRemove(false));
   const used=treeTx(tk).filter(t=>t.category===k).length;
-  confirmModal('Apagar categoria',`Apagar “${esc(k)}”?${used?` ${used===1?'1 movimento fica':used+' movimentos ficam'} sem categoria.`:''}`,()=>{
+  confirmModal('Apagar categoria',`Apagar «${esc(k)}»?${used?` ${used===1?'1 movimento fica':used+' movimentos ficam'} sem categoria.`:''}`,()=>{
     moverEscolhas(tk,paresDaCategoria(tk,k,null));
     delete db.settings[tk][k];
     txEMoldesDaArvore(tk).forEach(t=>{if(t.category===k){t.category='';t.sub=''}});
@@ -1680,7 +1680,7 @@ function delSub(tk,k,sb){
      executava logo — a mesma ação, na mesma página, ora protegia ora não */
   const usados=treeTx(tk).filter(t=>t.category===k&&t.sub===sb).length;
   const frase=fraseColunasQueFicam(subColunasQueMudam(tk,k,sb));
-  confirmModal('Apagar subcategoria',`“${esc(sb)}” sai de ${esc(k)}${usados?` e de ${usados===1?'1 movimento que a usa':usados+' movimentos que a usam'}`:''}.${frase}`,()=>{
+  confirmModal('Apagar subcategoria',`«${esc(sb)}» sai de ${esc(k)}${usados?` e de ${usados===1?'1 movimento que a usa':usados+' movimentos que a usam'}`:''}.${frase}`,()=>{
     /* a coluna fica escrita antes de a subcategoria sair (a regra dela vai-se com ela) */
     subColunasQueMudam(tk,k,sb).forEach(x=>{x.t.irsCol=x.col});
     moverEscolhas(tk,[[[k,sb],null]]);
@@ -1728,7 +1728,7 @@ function catsDoIrsRenomeadas(){
 // Devolve: nada — abre a confirmação; só ao confirmar repõe e grava.
 function resetCats(){
   const ren=catsDoIrsRenomeadas();
-  const lista=ren.map(x=>x.sub?`“${esc(x.cat+' › '+x.sub)}” volta a “${esc(x.para)}”`:`“${esc(x.cat)}” volta a “${esc(x.para)}”`);
+  const lista=ren.map(x=>x.sub?`«${esc(x.cat+' › '+x.sub)}» volta a «${esc(x.para)}»`:`«${esc(x.cat)}» volta a «${esc(x.para)}»`);
   const frase=ren.length?` ${lista.length===1?'O nome que mudaste numa categoria que o IRS lê volta ao de origem':'Os nomes que mudaste nas categorias que o IRS lê voltam aos de origem'}, com os movimentos, os planeados e os modelos (${lista.join('; ')}): a Declaração continua a contá-los.`:'';
   confirmModal('Repor categorias','Volta às listas de origem (receitas e pagamentos). As categorias que criaste desaparecem, e os movimentos delas mantêm o texto.'+frase,()=>{
     catsDoIrsRenomeadas().forEach(x=>{
@@ -1813,7 +1813,7 @@ function addTag(){promptModal('Nova etiqueta','Nome da etiqueta',null,v=>{
 // Devolve: nada — abre a confirmação; só ao confirmar apaga e grava.
 function delTag(g){
   const used=db.transactions.filter(t=>(t.tags||[]).indexOf(g)>-1).length;
-  confirmModal('Apagar etiqueta',`Apagar “${esc(g)}”?${used?` Sai de ${used===1?'1 movimento':used+' movimentos'}.`:''}`,()=>{
+  confirmModal('Apagar etiqueta',`Apagar «${esc(g)}»?${used?` Sai de ${used===1?'1 movimento':used+' movimentos'}.`:''}`,()=>{
     db.settings.tags=(db.settings.tags||[]).filter(x=>x!==g);
     db.transactions.forEach(t=>{t.tags=(t.tags||[]).filter(x=>x!==g)});
     // e sai do filtro dos Movimentos, se estava escolhida (lista-movimentos.js:txEtiq)
