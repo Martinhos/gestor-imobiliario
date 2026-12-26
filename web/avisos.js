@@ -1954,7 +1954,7 @@ var AVISOS = [
         afeta: ['app'],
         itens: [
           'O ícone da app passou a cobalto, a cor da marca.',
-          'No iPhone, para o ver no ecrã principal, remove a app de lá e adiciona-a de novo. Na app Android, descarrega o APK nas Definições e instala por cima.',
+          'No iPhone, para o ver no ecrã principal, remove a app de lá e adiciona-a de novo. Na app Android, descarrega a app para Android nas Definições e instala por cima.',
         ],
       },
       {
