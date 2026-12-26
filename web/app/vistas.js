@@ -1077,7 +1077,7 @@ function contasCard(pid){
     <div class="vg-saldos">${rows.map(tile).join('')}</div>
     ${tot>0.005?`<div class="vg-plano"><p><span class="small">Plano de acerto</span>${plan.map(x=>`<b class="num">${nm(x.from)} paga ${euro2(x.amount)} a ${nm(x.to)}</b>`).join('')}</p>
       <button type="button" class="btn primary" data-toca="camada" data-click="settleModal(${alvo})">Acertar contas</button></div>`
-      :`<p class="small">Está tudo liquidado: ninguém deve nada a ninguém.</p>`}
+      :`<p class="small">Está tudo acertado: ninguém deve nada a ninguém.</p>`}
     ${hist.length?`<div class="vg-acertos"><p class="lbl">Últimos acertos</p>
       ${hist.map(h=>`<div class="vg-acerto num"><span>${dPT(h.date)} · ${nm(h.paidBy)} → ${nm(h.toId)}</span><b>${euro2(h.amount)}</b></div>`).join('')}</div>`:''}
   </div>`;
@@ -1100,25 +1100,27 @@ function settleTargets(pid){
   return out;
 }
 /* pré-visualização do acerto de contas: lista as transferências que vão ser
-   registadas (settleTargets), imóvel a imóvel, e as últimas liquidações. pid
+   registadas (settleTargets), imóvel a imóvel, os últimos acertos e o nome com
+   que ficam nos Movimentos. pid
    limita a um imóvel ou grupo; null abrange o âmbito todo. Só escreve ao confirmar (doSettle).
    Recebe: pid — id do imóvel ou 'g:ID' de um grupo a que limitar, ou null para o âmbito todo.
-   Devolve: nada — abre o modal (ou um toast, se não há dívidas). */
+   Devolve: nada — abre o modal (ou um toast, se não há contas por acertar). */
 function settleModal(pid){
   if(pid&&!String(pid).startsWith('g:')&&!souDono(pid))return toast('As contas entre proprietários são dos proprietários — só o dono as acerta.');
   const plans=settleTargets(pid);
   const total=sum(plans.map(x=>sum(x.plan.map(y=>y.amount))));
-  if(!plans.length)return toast('Não há dívidas para liquidar.');
+  if(!plans.length)return toast('Não há contas por acertar.');
+  const n=plans.reduce((a,x)=>a+x.plan.length,0);
   const hist=db.transactions.filter(t=>t.kind==='settle').sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-4).reverse();
   openModal('Acertar contas entre proprietários',`<div class="form">
-    <div class="hint">Vão ser registadas ${plans.reduce((a,x)=>a+x.plan.length,0)} transferências, ${euro2(total)} no total. Os saldos ficam a zero.</div>
+    <div class="hint">${n===1?'Vai ser registado 1 acerto':'Vão ser registados '+n+' acertos'}, ${euro2(total)} no total. Os saldos ficam a zero.</div>
     ${plans.map(x=>`<div class="card u-p-12px-14px">
       <div class="title u-fs-14px">${esc(x.name)}</div>
       ${x.plan.map(y=>`<div class="stat"><span>${esc((owner(y.from)||{}).name)} → ${esc((owner(y.to)||{}).name)}</span><b>${euro2(y.amount)}</b></div>`).join('')}
     </div>`).join('')}
-    ${hist.length?`<div class="divider"></div><div class="flabel">Liquidações anteriores</div>
-      ${hist.map(h=>`<div class="stat"><span class="small">${dPT(h.date)} · ${esc(h.propertyId?propName(h.propertyId):'Todos os imóveis')} · ${esc((owner(h.paidBy)||{}).name)} → ${esc((owner(h.toId)||{}).name)}</span><b>${euro2(h.amount)}</b></div>`).join('')}
-      <div class="hint">Os acertos ficam nos movimentos, onde podem ser editados.</div>`:''}
+    ${hist.length?`<div class="divider"></div><div class="flabel">Acertos anteriores</div>
+      ${hist.map(h=>`<div class="stat"><span class="small">${dPT(h.date)} · ${esc(h.propertyId?propName(h.propertyId):'Todos os imóveis')} · ${esc((owner(h.paidBy)||{}).name)} → ${esc((owner(h.toId)||{}).name)}</span><b>${euro2(h.amount)}</b></div>`).join('')}`:''}
+    <div class="hint">Cada acerto fica nos Movimentos com o nome «Transferência entre proprietários», e podes editá-lo lá.</div>
     </div>`,
     `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn primary" data-toca="dados" data-click="doSettle(${pid?`'${jsq(pid)}'`:'null'})">Registar pagamentos</button>`);
 }
@@ -1133,7 +1135,7 @@ function doSettle(pid){
     db.transactions.push(normTx({kind:'settle',label:'Transferência entre proprietários',date:today(),propertyId:x.pid,paidBy:y.from,toId:y.to,amount:y.amount}));k++;
   }));
   save();closeModal();render();
-  toast(k?k+' pagamento(s) registado(s). Saldos a zero.':'Não havia nada a liquidar.');
+  toast(k?k+(k===1?' acerto registado':' acertos registados')+'. Saldos a zero.':'Não há contas por acertar.');
 }
 
 /* ================= FILTROS DAS LISTAS =================
