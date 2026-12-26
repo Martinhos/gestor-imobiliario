@@ -551,7 +551,7 @@ describe('a página do browser (web/entrar/google.js)', () => {
     assert.ok(existsSync(new URL('web/entrar/google.html', RAIZ)), 'a página que a ponte abre');
     assert.match(java, /new CustomTabsIntent\.Builder\(\)/, 'num Custom Tab');
     assert.match(java, /window\.__appVoltou/, 'o gancho do regresso');
-    assert.match(java, /protected void onResume\(\)\s*\{\s*super\.onResume\(\);\s*entregarRegresso\(\);/);
+    assert.match(java, /protected void onResume\(\)\s*\{\s*super\.onResume\(\);\s*letraDoSistema\(\);[^\n]*\n\s*entregarRegresso\(\);/);
     assert.match(java, /c\.matches\("\[a-f0-9\]\{64\}"\)/, 'o código do regresso tem a forma do do servidor');
     assert.match(ler('android/app/build.gradle'), /implementation 'androidx\.browser:browser:[\d.]+'/);
     // a 24.0 trouxe a queda pelo browser; as seguintes sobem o número para instalar por cima
