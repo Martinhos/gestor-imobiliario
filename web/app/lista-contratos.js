@@ -175,7 +175,7 @@ function ctTextoDoPrazo(p){
       if(p.evento==='cessacao')return passou?'Cessação por comunicar':'Comunicar a cessação até '+dm;
       if(p.evento==='renovacao')return passou?'Renovação por comunicar':'Comunicar a renovação até '+dm;
       return passou?'Duração por comunicar':'Comunicar a duração até '+dm;
-    case 'rsaa':return 'Enviar ao IHRU até '+dm;
+    case 'rsaa':return 'Enviar o contrato para a isenção até '+dm;
     case 'recibos':return 'Recibo por emitir';
   }
   return pzPartes(p).titulo;
@@ -295,7 +295,7 @@ function ctLinha(c,p,ctx){
         ${selosTel?`<span class="ct-selos ct-so-estreito">${selosTel}</span>`:''}</div>
       <div class="ct-c-per"><span>${esc(ctPeriodo(c))}</span>${selo(st)}</div>
       <div class="ct-c-renda"><b>${euro2(c.rent)}</b><span class="small ct-so-estreito">líquida ${liq}</span></div>
-      <div class="ct-c-imp"><span>${tx.taxa==null?'—':dec(tx.taxa)+'%'}</span><span class="small">${esc(tx.porque)+(tx.escrita||tx.taxa==null?'':' · estim.')}</span></div>
+      <div class="ct-c-imp"><span>${tx.taxa==null?'—':dec(tx.taxa)+'%'}</span><span class="small">${esc(tx.porque)+(tx.escrita||tx.taxa==null?'':' · estimativa')}</span></div>
       <div class="ct-c-liq">${liq}</div>
       <div class="ct-c-at">${ctSeloDaAt(c)}${avisos.map(selo).join('')}</div>
       <span class="ct-c-seta" aria-hidden="true">${ic('chevR',18)}</span>

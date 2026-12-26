@@ -30,12 +30,12 @@ const ROTULOS={
   'visit.add':{rotulo:'Marcar visitas',hint:'Marcar, dar por realizada ou por falta, comentar. Converter em inquilino pede «Adicionar inquilinos».',grupo:'Visitas'},
   'contract.view':{rotulo:'Ver contratos',hint:'Renda, datas, IBAN, inventário e o PDF.',grupo:'Contratos'},
   'contract.add':{rotulo:'Adicionar contratos',hint:'Criar contratos e terminar ou retomar os próprios. Traz consigo os planeados.',grupo:'Contratos'},
-  'tenant.view':{rotulo:'Ver fichas de inquilinos',hint:'Contactos, NIF, CC, documentos e notas.',grupo:'Inquilinos'},
+  'tenant.view':{rotulo:'Ver fichas de inquilinos',hint:'Contactos, NIF, Cartão de Cidadão, documentos e notas.',grupo:'Inquilinos'},
   'tenant.add':{rotulo:'Adicionar inquilinos',hint:'Criar fichas de inquilino.',grupo:'Inquilinos'},
   'loan.view':{rotulo:'Ver hipotecas',hint:'Créditos, banco, capital, plano e documentos da hipoteca. Editar hipotecas é editar a ficha do imóvel.',grupo:'Hipotecas'},
   'file.view':{rotulo:'Ver fotos e documentos',hint:'As fotos do imóvel e os anexos dos registos.',grupo:'Anexos'},
   'file.add':{rotulo:'Adicionar fotos e documentos',hint:'Nos registos que pode adicionar.',grupo:'Anexos'},
-  'report.view':{rotulo:'Ver valores e avaliação',hint:'Valor de mercado, VPT, aquisição (o valor e a data), dívida, património, Avaliação, Projeções, mais-valias e a Declaração (o resumo do Anexo F).',grupo:'Avaliação'},
+  'report.view':{rotulo:'Ver valores e avaliação',hint:'Valor de mercado, valor patrimonial tributário (VPT), aquisição (o valor e a data), dívida, património, Avaliação, Projeções, mais-valias e a Declaração (o resumo do Anexo F).',grupo:'Avaliação'},
   'house.edit':{rotulo:'Editar a ficha do imóvel',hint:'Nome, morada, quartos, dados registais, hipotecas, fotos e anúncio. Nunca donos, quotas nem apagar.',grupo:'Imóvel'}
 };
 /* Os três cargos prontos do modal «Novo cargo» — iguais aos do servidor. */

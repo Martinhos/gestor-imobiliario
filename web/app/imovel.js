@@ -444,7 +444,7 @@ const IMV_NAO_HABITACAO=['comercio','servicos','industria','outros'];
 function imvBeneficiosHtml(p){
   const R=p.reabilitacao||{},b=imvBeneficio('reab71'),l=imvBeneficio('lojaHistoria');
   const pt=imvEmPortugal(p),dono=!imvSubAtivo(p);
-  const tipos=[{v:'',label:'Não'},{v:'aru',label:'Sim, numa área de reabilitação urbana (ARU)'},{v:'nrau',label:'Sim, arrendado no NRAU e reabilitado'}];
+  const tipos=[{v:'',label:'Não'},{v:'aru',label:'Sim, numa área de reabilitação urbana (ARU)'},{v:'nrau',label:'Sim, arrendado no Novo Regime do Arrendamento Urbano (NRAU) e reabilitado'}];
   const reab=R.tipo||(pt&&dono&&p.tipoPredio!=='R'&&imvArrenda(p))?`<label>Imóvel reabilitado (quadro 6A)${sel('p_reabTipo',R.tipo||'',tipos,'imvReabMudou','rascunho')}</label>
       ${R.tipo?`<div class="row">
         <label>Início da reabilitação <span class="req">*</span><input id="p_reabInicio" type="date" value="${esc(R.inicio||'')}"></label>
@@ -915,11 +915,11 @@ function imvRegistais(p,vRep){
     p.afetacao?'afetação: '+imvAfetacaoNome(p.afetacao):'',p.energyClass?'classe '+p.energyClass:'',
     p.energyValid?'certificado válido até '+dPT(p.energyValid):''].filter(Boolean).map(esc).join(' · ');
   const sub=p.subarrendamento||{};
-  const benef=[R.tipo?'imóvel reabilitado ('+(R.tipo==='aru'?'ARU':'NRAU')+(R.certificado?', com certificado':', sem certificado')+') · quadro 6A':'',
+  const benef=[R.tipo?'imóvel reabilitado ('+(R.tipo==='aru'?'numa área de reabilitação urbana':'arrendado no Novo Regime do Arrendamento Urbano')+(R.certificado?', com certificado':', sem certificado')+') · quadro 6A':'',
     p.lojaComHistoria?'Loja com História · quadro 6B':''].filter(Boolean).map(esc).join(' · ');
   const parteSub=sub.parte==='parte'&&Number(sub.rendaParte)>0?', dos quais '+euro2(sub.rendaParte)+' pela parte subarrendada':sub.parte==='toda'?', pela casa toda':'';
   const pa=imvParteDoAnoTexto(p);
-  const fisco=[vRep?[p.vpt?'VPT '+euro(p.vpt):'',p.purchaseDate?'adquirido a '+dPT(p.purchaseDate):'',
+  const fisco=[vRep?[p.vpt?'valor patrimonial tributário (VPT) '+euro(p.vpt):'',p.purchaseDate?'adquirido a '+dPT(p.purchaseDate):'',
     p.vendido?'vendido a '+dPT(p.vendido):'',pa,
     sub.ativo?'subarrendado: pagas '+euro2(sub.rendaMensal)+'/mês ao senhorio'+parteSub+(sub.nifSenhorio?' (NIF '+esc(sub.nifSenhorio)+')':''):''].filter(Boolean).join(' · '):'',benef].filter(Boolean).join(' · ');
   /* o código de uma união extinta avisa sempre, também com a marca da
@@ -1845,7 +1845,7 @@ function imvRegistaisCampos(p){
       pt||tem(p.distrito)?`<label>Distrito<input id="p_distrito" value="${esc(p.distrito||'')}" placeholder="Opcional" data-input="imvLugarPintar()"></label>`:''])}
       <div id="imv_lugarNota" class="imv-lugar">${imvLugarNotaHtml(p)}</div>
       ${fila([!rus||tem(p.tipologia)?`<label>Tipologia${sel('p_tipologia',p.tipologia||'',[{v:'',label:'—'}].concat(['T0','T1','T2','T3','T4','T5','T6'].map(x=>({v:x,label:x}))),'','rascunho')}</label>`:'',
-      vpt?`<label>VPT (€)<input id="p_vpt" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.vpt)}" placeholder="Opcional" autocomplete="off"></label>`:''])}
+      vpt?`<label>Valor patrimonial tributário (VPT, €)<input id="p_vpt" type="text" inputmode="decimal" value="${imvEurosNoCampo(p.vpt)}" placeholder="Opcional" autocomplete="off"></label>`:''])}
       ${af?`<label>Afetação (da caderneta)${sel('p_afetacao',p.afetacao||'',IMV_AFETACOES,'imvAfetacaoMudou','rascunho')}</label>`:''}
       ${fila([!rus||tem(p.floor)?`<label>Andar (opcional)<input id="p_floor" value="${esc(p.floor||'')}" placeholder="Ex: 2.º"></label>`:'',
       `<label>Descrição predial n.º (opcional)<input id="p_registry" value="${esc(p.registry)}" placeholder="Ex: 15937"></label>`])}
@@ -1862,7 +1862,7 @@ function imvRegistaisCampos(p){
         <label>Certificado energético (opcional)<input id="p_energyCert" value="${esc(p.energyCert)}" placeholder="Ex: SCE395442330"></label>
         <label>Classe (opcional)<input id="p_energyClass" value="${esc(p.energyClass)}" placeholder="Ex: D"></label>
         <label>Válido até<input id="p_energyValid" type="date" value="${esc(p.energyValid||'')}"></label></div>`:''}
-      <div class="hint">Usados nas cláusulas do contrato em PDF. Deixa em branco o que não se aplicar — as frases correspondentes são omitidas.${vpt?' O VPT serve para repartir os gastos quando só se arrenda parte do imóvel.':''}${af?' A afetação decide o AIMI: só contam os prédios urbanos de habitação e os terrenos para construção. Num imóvel que não é de habitação, pergunta-se também pela Loja com História (quadro 6B).':''}</div>
+      <div class="hint">Usados nas cláusulas do contrato em PDF. Deixa em branco o que não se aplicar — as frases correspondentes são omitidas.${vpt?' O VPT serve para repartir os gastos quando só se arrenda parte do imóvel.':''}${af?' A afetação decide o adicional ao IMI (AIMI): só contam os prédios urbanos de habitação e os terrenos para construção. Num imóvel que não é de habitação, pergunta-se também pela Loja com História (quadro 6B).':''}</div>
       ${imvBeneficiosHtml(p)}`;
 }
 /* A hipoteca do formulário já está guardada no imóvel?

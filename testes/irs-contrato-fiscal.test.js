@@ -107,7 +107,7 @@ describe('as isenções da renda antiga (6H) e do ex-alojamento local (6F) (D18)
     app.db.contracts[0].fisco.isencao = 'prerau';
     h = form(app);
     assert.equal(caixa(h, 'c_fnrauBox'), '');
-    assert.match(h, /<label>O contrato é anterior ao RAU \(1990\) e ficou sujeito aos arts\. 35\.º ou 36\.º do NRAU\?<div class="sel" id="sel_c_fnrau">/);
+    assert.match(h, /<label>O contrato é anterior ao Regime do Arrendamento Urbano \(RAU\), de 1990, e ficou sujeito aos arts\. 35\.º ou 36\.º do Novo Regime do Arrendamento Urbano \(NRAU\)\?<div class="sel" id="sel_c_fnrau">/);
     assert.match(h, /id="c_aj_nrau"/, 'a explicação no «?» (KAN-161)');
     assert.match(app.ctAjudaTexto('nrau', app.cForm), /EBF art\. 46\.º-A/);
     assert.match(app.ctAjudaTexto('nrau', app.cForm), /Em «Não sei», a isenção não conta\./);
@@ -219,8 +219,8 @@ describe('as condições das isenções: o envio ao IHRU e a data do PAA (D46)',
       monta(b, { name: 'RSAA', rent: 700, start: '2026-10-01', end: '2029-09-30', fisco: { celebracao: '2026-09-20', isencao: 'rsaa' } });
       const h = form(b);
       assert.equal(caixa(h, 'c_fihruBox'), '');
-      assert.match(h, /<label>Enviado ao IHRU a<input id="c_fihru" type="date" value="" max="2027-01-20"/);
-      assert.match(b.ctAjudaTexto('ihru', b.cForm), /plataforma do IHRU até 15\/01\/2027: sem isso, as rendas não ficam isentas de IRS/);
+      assert.match(h, /<label>Enviado ao Instituto da Habitação e da Reabilitação Urbana \(IHRU\) a<input id="c_fihru" type="date" value="" max="2027-01-20"/);
+      assert.match(b.ctAjudaTexto('ihru', b.cForm), /plataforma do Instituto da Habitação e da Reabilitação Urbana \(IHRU\) até 15\/01\/2027: sem isso, as rendas não ficam isentas de IRS/);
       assert.equal(b.irsRate(b.cForm, 2026), 10, 'sem o dia, passado o prazo, a isenção não conta');
       domCom(b, { c_rent: '700', c_fisen: 'rsaa', c_fihru: '2027-01-10' });
       b.collectCt();
@@ -235,7 +235,7 @@ describe('as condições das isenções: o envio ao IHRU e a data do PAA (D46)',
       assert.equal(b.ctFiscoErro(b.cForm), null);
       // a ficha diz o dia
       b.db.contracts[0].fisco.ihru = '2027-01-10';
-      assert.match(b.ctFicha('C1'), /<span>Envio ao IHRU<\/span><b>10\/01\/2027<\/b>/);
+      assert.match(b.ctFicha('C1'), /<span>Contrato enviado<\/span><b>ao Instituto da Habitação e da Reabilitação Urbana \(IHRU\), a 10\/01\/2027<\/b>/);
       // sem o dia: a ficha diz porque não conta, com o caminho para a pergunta
       b.db.contracts[0].fisco.ihru = '';
       assert.match(b.ctFicha('C1'), /Nas rendas de 2027, sem a data do envio ao IHRU, a isenção não conta\.[\s\S]*data-click="ctIrParaPergunta\('C1','c_fihru'\)">Responder</);

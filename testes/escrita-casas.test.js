@@ -89,3 +89,48 @@ describe('KAN-327: a entidade são «as Finanças»', () => {
     assert.match(p.titulo, /^Comunicar o contrato às Finanças \(Modelo 2\) — /);
   });
 });
+
+describe('KAN-412: uma sigla diz-se por extenso da primeira vez', () => {
+  const IHRU = 'Instituto da Habitação e da Reabilitação Urbana (IHRU)';
+  /* um contrato do Regime Simplificado de Arrendamento Acessível, por enviar */
+  const acessivel = (mais) => monta({ start: '2026-10-01', end: '2029-09-30', fisco: Object.assign({ estado: 'declarado', numero: '1', finalidade: 'hp', isencao: 'rsaa', celebracao: '2026-09-20' }, mais) });
+
+  test('a notificação do telemóvel diz primeiro o que fazer, e o nome do instituto por extenso', () => {
+    acessivel();
+    const l = Array.from(app.prazosLembretes()).filter((x) => /Enviar o contrato/.test(x.title));
+    assert.ok(l.length, 'há notificação do envio');
+    for (const x of l) {
+      assert.match(x.title, /^(Prazo|Daqui a 7 dias): Enviar o contrato ao Instituto da Habitação e da Reabilitação Urbana \(IHRU\) — /);
+      assert.doesNotMatch(x.title, /RSAA/);
+    }
+  });
+
+  test('o prazo, a janela de o marcar e a ficha', () => {
+    const c = acessivel();
+    const p = app.prazosDe(HOJE).find((x) => x.tipo === 'rsaa');
+    assert.ok(p.titulo.includes(IHRU));
+    assert.doesNotMatch(p.sub, /IHRU|RSAA/, 'por baixo do nome, «o instituto»');
+    assert.equal(app.ctTextoDoPrazo({ tipo: 'rsaa', dias: 20, alvo: '2027-01-15' }), 'Enviar o contrato para a isenção até 15/01');
+    let janela = null;
+    app.openModal = (t, h) => { janela = { t, h: lido(h) }; };
+    app.pzIhruPergunta('C1');
+    assert.equal(janela.t, 'Envio do contrato para a isenção');
+    assert.ok(janela.h.includes('vão à plataforma do ' + IHRU + ' até 15/01/2027: só assim as rendas ficam isentas de IRS.'));
+    c.fisco.ihru = '2026-12-01';
+    assert.ok(lido(app.ctFicha('C1')).includes('Contrato enviado ao ' + IHRU + ', a 01/12/2026'));
+  });
+
+  test('o formulário do imóvel explica o VPT no rótulo, e só depois o usa', () => {
+    monta();
+    const t = lido(app.imvRegistaisCampos(app.prop('P1')));
+    assert.match(t, /Valor patrimonial tributário \(VPT, €\)/);
+    assert.ok(t.indexOf('Valor patrimonial tributário (VPT') < t.indexOf('O VPT serve para'));
+    assert.match(t, /A afetação decide o adicional ao IMI \(AIMI\)/);
+  });
+
+  test('os selos dizem «Cartão de Cidadão»', () => {
+    monta();
+    assert.match(app.ctSeloDoCc('2026-12-20'), />Cartão de Cidadão caduca a 20\/12\/2026</);
+    assert.match(app.ctSeloDoCc('2026-12-01'), />Cartão de Cidadão caducou a 01\/12\/2026</);
+  });
+});

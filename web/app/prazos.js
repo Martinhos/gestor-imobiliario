@@ -692,9 +692,9 @@ function prazosDe(hoje){
     const pIhru=pzPrazoIhru(c);
     if(pIhru&&!fiscoDe(c).ihru){
       const passou=pIhru<h;
-      poe('rsaa',c.id+':'+pIhru,pIhru,'Enviar o contrato ao IHRU (RSAA) — '+nome,
-        passou?'O prazo era '+dPT(pIhru)+': sem o envio à plataforma do IHRU até esse dia, as rendas não ficam isentas de IRS. Se o enviaste a tempo, marca o dia em que o enviaste.'
-          :'Até '+dPT(pIhru)+', a cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do IHRU. Sem isto as rendas não ficam isentas de IRS. Depois de enviar, marca-o como enviado, com o dia.',
+      poe('rsaa',c.id+':'+pIhru,pIhru,'Enviar o contrato ao Instituto da Habitação e da Reabilitação Urbana (IHRU) — '+nome,
+        passou?'O prazo era '+dPT(pIhru)+': sem o envio à plataforma do instituto até esse dia, as rendas não ficam isentas de IRS. Se o enviaste a tempo, marca o dia em que o enviaste.'
+          :'Até '+dPT(pIhru)+', a cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do instituto. Sem isto as rendas não ficam isentas de IRS. Depois de enviar, marca-o como enviado, com o dia.',
         abrir,true,pode?{acao:`pzIhruPergunta('${id}')`,acaoTexto:'Marcar como enviado'}:null);
     }
     if(!ctDeclarado(c))return;
@@ -747,7 +747,7 @@ function prazosDe(hoje){
         abrir,true,Object.assign({evento:ren?'renovacao':'inicio'},pode?{acao:`pzComunicadaPergunta('${id}','${x.chave}')`,acaoTexto:'Marcar como comunicada'}:{}));
     });
     if(fev15Ces&&fimR>=iniY){
-      poe('fev15',c.id+':'+fev15Ces+':cessacao',fev15Ces,'Comunicar a cessação do contrato às Finanças (Portaria 110/2019) — '+nome,
+      poe('fev15',c.id+':'+fev15Ces+':cessacao',fev15Ces,'Comunicar a data e o motivo da cessação às Finanças — '+nome,
         'O contrato acabou a '+dPT(fimR)+' e tinha redução de taxa pela duração: até '+dPT(fev15Ces)+', comunica a data e o motivo da cessação no Portal das Finanças.'+q10+' Depois de comunicar, silencia este aviso.',
         abrir,true,{evento:'cessacao'});
     }
@@ -910,8 +910,8 @@ function pzIhruPergunta(id){
   const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
   const prazo=pzPrazoIhru(c);if(!prazo)return;
   const h=today(),dia=h<=prazo?h:'';
-  openModal('Envio ao IHRU',`<div class="form">
-    <div class="hint">A cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do IHRU até ${esc(dPT(prazo))}: só assim as rendas ficam isentas de IRS (RSAA).</div>
+  openModal('Envio do contrato para a isenção',`<div class="form">
+    <div class="hint">A cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do Instituto da Habitação e da Reabilitação Urbana (IHRU) até ${esc(dPT(prazo))}: só assim as rendas ficam isentas de IRS.</div>
     <label>Enviado a <span class="req">*</span><input id="pz_ihru" type="date" max="${esc(h)}" value="${esc(dia)}"></label></div>`,
     `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn primary" data-toca="dados" data-click="pzMarcarIhru('${jsq(id)}')">Marcar</button>`);
 }
@@ -932,7 +932,7 @@ function pzMarcarIhru(id){
   const antes=fiscoDe(c).ihru||'';
   c.fisco=normFisco(Object.assign({},fiscoDe(c),{ihru:dia}));
   closeModal();save();render();
-  comDesfazer('Envio ao IHRU marcado.',()=>{
+  comDesfazer('Envio do contrato marcado.',()=>{
     const c2=contract(id);if(!c2)return;
     c2.fisco=normFisco(Object.assign({},fiscoDe(c2),{ihru:antes}));save();render();
   });

@@ -117,7 +117,7 @@ function pesSeloCC(p,kind){
   if(!p||!p.ccValid)return '';
   if(kind==='tenant'&&!(db.contracts||[]).some(c=>ctVivo(c)&&(c.tenantIds||[]).indexOf(p.id)>-1))return '';
   const d=pzDias(p.ccValid);if(!(d<=PZ_ANTECEDENCIA.cc))return '';
-  return `<span class="badge ${pzSelo({urg:pzUrg(d)})}">${d<0?'CC caducou a ':'CC caduca a '}${esc(pesDataCurta(p.ccValid))}</span>`;
+  return `<span class="badge ${pzSelo({urg:pzUrg(d)})}">${d<0?'Cartão de Cidadão caducou a ':'Cartão de Cidadão caduca a '}${esc(pesDataCurta(p.ccValid))}</span>`;
 }
 /* A renda que cabe a um proprietário: a dos contratos em vigor dos imóveis
    que são meus, na quota dele. Só nos meus: o servidor apaga as quotas de uma
@@ -528,7 +528,7 @@ function personBody(){
       <label>Data de nascimento<input id="pe_birth" type="date" value="${esc(t.birth||'')}"></label></div>
     <div class="row">
       <label>N.º do Cartão de Cidadão (opcional)<input id="pe_cc" value="${esc(t.cc)}" placeholder="Ex: 12345678 9 ZX4" autocomplete="off"></label>
-      <label>Validade do CC<input id="pe_ccv" type="date" value="${esc(t.ccValid||'')}"></label></div>
+      <label>Validade do Cartão de Cidadão<input id="pe_ccv" type="date" value="${esc(t.ccValid||'')}"></label></div>
     ${meu?'':nif}
     <div id="pe_paisL"${pessoaPedePais(t.nif,t.pais)?'':' hidden'}>
       <label>País (opcional)<input id="pe_pais" value="${esc(t.pais)}" placeholder="Ex: Espanha" data-input="pessoaNifEscrito()" autocomplete="off"></label>
@@ -536,7 +536,7 @@ function personBody(){
     ${perKind==='tenant'?pessoaRetemHtml(t):''}
     <label>Morada fiscal (opcional)<textarea id="pe_addr" class="u-minh-66px" placeholder="Ex: Rua das Flores 12, 1200-195 Lisboa">${esc(t.taxAddress)}</textarea></label>
     <div class="hint">A morada com rua, número, código postal e localidade. Estes dados identificam as partes no contrato em PDF; o NIF e o país entram no resumo do Anexo F.</div>`,
-      {icon:'contract',summary:[t.nif&&!meu?'NIF '+fmtNIF(t.nif):'',t.cc?'CC':''].filter(Boolean).join(' · ')||'para o contrato'})}
+      {icon:'contract',summary:[t.nif&&!meu?'NIF '+fmtNIF(t.nif):'',t.cc?'Cartão de Cidadão':''].filter(Boolean).join(' · ')||'para o contrato'})}
     ${perKind==='owner'?'':fold('docs','Documentos',
       fileBlock('',t.files||[],'pe_filein','personAddFiles','delPersonFile',{hint:'Cartão de Cidadão, contrato de trabalho, comprovativo de morada, recibos de vencimento.'}),
       {icon:'clip',open:!!(t.files||[]).length,summary:(t.files||[]).length?t.files.length+' doc.':''})

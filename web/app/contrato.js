@@ -167,7 +167,7 @@ function ctTituloDoPrazo(x){
     case 'modelo2':return 'Comunicar o contrato às Finanças até '+d;
     case 'cessacao':return 'Comunicar a cessação às Finanças até '+d;
     case 'fev15':return (x.evento==='cessacao'?'Comunicar a cessação às Finanças até ':x.evento==='renovacao'?'Comunicar a renovação às Finanças até ':'Comunicar a duração às Finanças até ')+d;
-    case 'rsaa':return 'Enviar o contrato ao IHRU até '+d;
+    case 'rsaa':return 'Enviar o contrato ao Instituto da Habitação e da Reabilitação Urbana (IHRU) até '+d;
     case 'recibos':return 'Emitir o recibo da renda recebida a '+d.slice(0,5);
     case 'elementos':return 'Registar o contrato no Portal das Finanças';
   }
@@ -236,7 +236,7 @@ function ctValoresDaFicha(c){
       <div><span class="small">Líquida</span><b class="disp">—</b><span class="small">escreve a taxa no contrato</span></div></div>`
     :c.rent>0?`<div class="ct-tres">
       <div><span class="small">Renda</span><b class="disp">${euro2(c.rent)}</b></div>
-      <div><span class="small">Imposto</span><b class="disp">${dec(taxRateOf(c))}%</b><span class="small">${escrita?'escrita no contrato':esc(irsTaxaPorque(c))+' · estim.'}</span></div>
+      <div><span class="small">Imposto</span><b class="disp">${dec(taxRateOf(c))}%</b><span class="small">${escrita?'escrita no contrato':esc(irsTaxaPorque(c))+' · estimativa'}</span></div>
       <div><span class="small">Líquida</span><b class="disp">${euro2(liq)}</b><span class="small">${euro(liq*12)}/ano</span></div></div>`
     :`<p class="hint ct-sem-renda">Este contrato ainda não tem renda.</p>`;
   /* as rendas por receber, cada uma com o seu valor, e o resto de uma paga só
@@ -392,14 +392,14 @@ function ctAtDaFicha(c){
       +ctKv('Cessação',cessacao)
       +ctKv('Nota da cessação',notaAntiga)
       +ctKvHtml('Inquilino empresa',empresa?empresa.kv:'')
-      +ctKv('Envio ao IHRU',ctIsencaoPede(c,'ihru')&&fisc.ihru?dPT(fisc.ihru):'')
+      +ctKv('Contrato enviado',ctIsencaoPede(c,'ihru')&&fisc.ihru?'ao Instituto da Habitação e da Reabilitação Urbana (IHRU), a '+dPT(fisc.ihru):'')
       +ctKv('Consumos',fisc.consumosIncluidos===true?'incluídos na renda':'')
       +ctKv('Pago à parte',fisc.extrasMensais>0?euro2(fisc.extrasMensais)+' por mês · conta no limite das rendas moderadas':'')
       +ctKv('Obras antes do início',fisc.obrasSemOutroUso===true?'o imóvel esteve só à espera de inquilino':fisc.obrasSemOutroUso===false&&ctObrasAntes(c)?'o imóvel teve outro uso: não se deduzem':'')
       +ctKv('Renda de 2023',ctAtualizacao2023Visivel(c)&&fisc.atualizacao2023?(fisc.atualizacao2023==='sim'?'subiu mais de 2 %':'não subiu mais de 2 %'):'')
       +ctKv('Recibos eletrónicos',recibos)
       +ctKv('Arrendamento rural',rural?'sem recibo de renda eletrónico':'')
-      +ctKv('Gestão florestal',fisc.egf===true?'arrendado a uma EGF ou UGF':'')
+      +ctKv('Gestão florestal',fisc.egf===true?'arrendado a uma entidade ou unidade de gestão florestal':'')
       +(catB?ctKv('Categoria B','fora do Anexo F · Anexo B ou C'):ctKv('Anexo F',ctQuadroDaFicha(c,isento,taxaReduzida)));
   }else corpo=`<p class="hint">${fisc.estado==='naoDeclarado'?(fora?'Fica fora da Declaração.':'Fica fora do resumo do Anexo F e dos prazos das Finanças.')
     :fora?'Vais declarar as rendas deste imóvel no IRS? Fora de Portugal não há Modelo 2: as rendas vão ao Anexo J, com o imposto pago lá. Indica-o ao editar: a Declaração depende disso.'
@@ -464,8 +464,8 @@ function ctIrParaAt(){
    Devolve: o HTML do selo, ou ''. */
 function ctSeloDoCc(iso){
   const d=pzDias(iso);
-  if(d<0)return `<span class="badge red">CC caducou a ${dPT(iso)}</span>`;
-  return d<=PZ_ANTECEDENCIA.cc?`<span class="badge ${d<=7?'red':'amber'}">CC caduca a ${dPT(iso)}</span>`:'';
+  if(d<0)return `<span class="badge red">Cartão de Cidadão caducou a ${dPT(iso)}</span>`;
+  return d<=PZ_ANTECEDENCIA.cc?`<span class="badge ${d<=7?'red':'amber'}">Cartão de Cidadão caduca a ${dPT(iso)}</span>`:'';
 }
 /* O cartão dos inquilinos: as iniciais, o nome, o telefone e o email (a quem
    pode ver inquilinos; tocar liga ou escreve), o selo do cartão de cidadão
@@ -2018,9 +2018,9 @@ const CT_AJUDAS={
   cel:{titulo:()=>'Data de celebração',texto:()=>ctCelebracaoDica()},
   extras:{titulo:()=>'Móveis, equipamentos ou serviços pagos à parte',texto:()=>ctExtrasDica()},
   isen:{titulo:()=>'Isenção de IRS',texto:c=>ctIsencaoTexto(fiscoDe(c).isencao,c)},
-  nrau:{titulo:()=>'Renda antiga anterior ao RAU',texto:()=>ctPedeDica('nrau3536')},
+  nrau:{titulo:()=>'Renda antiga',texto:()=>ctPedeDica('nrau3536')},
   al:{titulo:()=>'Ex-alojamento local',texto:()=>ctPedeDica('alRegistado2022')},
-  ihru:{titulo:()=>'Envio ao IHRU',texto:c=>ctIhruDica(c)},
+  ihru:{titulo:()=>'Envio do contrato para a isenção',texto:c=>ctIhruDica(c)},
   catb:{titulo:()=>'Rendas na categoria B',texto:c=>ctCategoriaBDica(fiscoDe(c).categoriaB===true)},
   egf:{titulo:()=>'Entidade de gestão florestal',texto:c=>ctEgfDica(c)},
   rural:{titulo:()=>'Arrendamento rural',texto:()=>ctRuralDica()},
@@ -2335,7 +2335,7 @@ function ctRenovacoesVisivel(c){
    Recebe: c — o contrato do formulário.
    Devolve: o HTML. */
 function ctEgfCampo(c){
-  return `${ctInterruptor('c_fegf',fiscoDe(c).egf===true,'Arrendado a entidade de gestão florestal reconhecida (EGF/UGF)','','liveNet()','egf')}
+  return `${ctInterruptor('c_fegf',fiscoDe(c).egf===true,'Arrendado a uma entidade ou unidade de gestão florestal reconhecida','','liveNet()','egf')}
     ${ctCasoHtml('c_fegfCaso',ctEgfCaso(c))}`;
 }
 /* A pergunta do arrendamento rural (N093) faz-se num prédio rústico em
@@ -2368,13 +2368,13 @@ function ctIsencaoCampos(c){
     ${ctQ(`<label>Isenção de IRS${sel('c_fisen',f.isencao,isOpts,'liveNet','rascunho')}</label>`,'isen')}
     ${ctCasoHtml('c_fisenCaso',ctIsencaoCaso(f.isencao,c))}
     <div id="c_fnrauBox"${ctIsencaoPede(c,'nrau3536')?'':' hidden'}><div class="form">
-      ${ctQ(`<label>O contrato é anterior ao RAU (1990) e ficou sujeito aos arts. 35.º ou 36.º do NRAU?${sel('c_fnrau',sn(f.nrau3536,'1','0'),[{v:'',label:'Não sei'},{v:'1',label:'Sim'},{v:'0',label:'Não'}],'liveNet','rascunho')}</label>`,'nrau')}
+      ${ctQ(`<label>O contrato é anterior ao Regime do Arrendamento Urbano (RAU), de 1990, e ficou sujeito aos arts. 35.º ou 36.º do Novo Regime do Arrendamento Urbano (NRAU)?${sel('c_fnrau',sn(f.nrau3536,'1','0'),[{v:'',label:'Não sei'},{v:'1',label:'Sim'},{v:'0',label:'Não'}],'liveNet','rascunho')}</label>`,'nrau')}
     </div></div>
     <div id="c_falBox"${ctIsencaoPede(c,'alRegistado2022')?'':' hidden'}><div class="form">
       ${ctQ(`<label>${esc(ctAlPergunta())}${sel('c_fal',sn(f.alRegistado2022,'1','0'),[{v:'',label:'Não sei'},{v:'1',label:'Sim'},{v:'0',label:'Não'}],'liveNet','rascunho')}</label>`,'al')}
     </div></div>
     <div id="c_fihruBox"${ctIsencaoPede(c,'ihru')?'':' hidden'}><div class="form">
-      ${ctQ(`<label>Enviado ao IHRU a<input id="c_fihru" type="date" value="${esc(f.ihru)}" max="${esc(today())}" data-change="liveNet()"></label>`,'ihru')}
+      ${ctQ(`<label>Enviado ao Instituto da Habitação e da Reabilitação Urbana (IHRU) a<input id="c_fihru" type="date" value="${esc(f.ihru)}" max="${esc(today())}" data-change="liveNet()"></label>`,'ihru')}
     </div></div>
     </div></div>`;
 }
@@ -2412,7 +2412,7 @@ function ctIsencaoTexto(id,c){
   if(!id){
     /* a taxa dos imóveis reabilitados não é isenção: marca-se no imóvel (D118) */
     const reab=(irsAno(YEAR).beneficios||[]).find(b=>b&&b.marca==='imovel.reabilitacao');
-    return 'Há isenções de IRS para alguns contratos: os dos programas de arrendamento acessível, as rendas antigas de contratos anteriores ao RAU (1990) sujeitos ao NRAU, e o ex-alojamento local passado a arrendamento, entre outros. Escolhe a do contrato, se a tiver: com isenção, a taxa estimada passa a 0 %.'
+    return 'Há isenções de IRS para alguns contratos: os dos programas de arrendamento acessível, as rendas antigas de contratos anteriores ao Regime do Arrendamento Urbano (RAU), de 1990, sujeitos ao Novo Regime do Arrendamento Urbano (NRAU), e o ex-alojamento local passado a arrendamento, entre outros. Escolhe a do contrato, se a tiver: com isenção, a taxa estimada passa a 0 %.'
       +(reab?' Um imóvel reabilitado não é isenção: marca-se na ficha do imóvel (quadro '+reab.quadro+').':'');
   }
   if(!x)return 'Esta isenção não existe nas regras de '+YEAR+'.';
@@ -2520,7 +2520,7 @@ function ctIhruDica(c){
   const md=String(x.prazoIhru||''),f=fiscoDe(c),cel=String(f.celebracao||(c&&c.start)||'');
   const ok=/^\d{2}-\d{2}$/.test(md),prazo=ok&&/^\d{4}-\d{2}-\d{2}$/.test(cel)?dPT((Number(cel.slice(0,4))+1)+'-'+md)
     :ok?md.slice(3)+'/'+md.slice(0,2)+' do ano seguinte ao da celebração':'ao prazo da lei';
-  return 'A cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do IHRU até '+prazo+': sem isso, as rendas não ficam isentas de IRS. Escreve o dia em que os enviaste.';
+  return 'A cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do Instituto da Habitação e da Reabilitação Urbana (IHRU) até '+prazo+': sem isso, as rendas não ficam isentas de IRS. Escreve o dia em que os enviaste.';
 }
 /* A dica da data de celebração (D108): para que serve na app — o regime da
    redução e o quadro 4.2C (o ano do `limiteRendaAlta` da versão) —, e que o
@@ -4030,7 +4030,7 @@ function ctCessacaoAviso(c,data,motivo){
      o início (art. 72.º n.º 20) */
   if(f.finalidade==='dhd'){
     const q=irsAno(ano).quadros.dhd;
-    if(m&&m.regulariza)return 'Por acordo das partes, a cessação do DHD tira a taxa reduzida desde o início (CIRS art. 72.º n.º 20): a diferença nos anos já declarados regulariza-se na declaração de '+ano+', com juros compensatórios. Vai ao quadro '+q+' do Anexo F com a data e o motivo.';
+    if(m&&m.regulariza)return 'Por acordo das partes, a cessação do direito real de habitação duradoura (DHD) tira a taxa reduzida desde o início (CIRS art. 72.º n.º 20): a diferença nos anos já declarados regulariza-se na declaração de '+ano+', com juros compensatórios. Vai ao quadro '+q+' do Anexo F com a data e o motivo.';
     return f.estado==='declarado'?'Vai ao quadro '+q+' do Anexo F dos rendimentos de '+ano+', com a data e o motivo.':'';
   }
   /* as duas taxas pela conta da Declaração (irs.js:irsRegularizacaoTaxas);

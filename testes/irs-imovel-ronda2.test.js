@@ -286,7 +286,7 @@ describe('D117 · o imóvel reabilitado (quadro 6A)', () => {
     const t = app.irsTaxa(c, 2025);
     assert.equal(t.motivo, 'reabilitacao');
     assert.equal(t.taxa, 5);
-    assert.match(app.propFicha(p.id), /imóvel reabilitado \(ARU, com certificado\) · quadro 6A/);
+    assert.match(app.propFicha(p.id), /imóvel reabilitado \(numa área de reabilitação urbana, com certificado\) · quadro 6A/);
   });
 
   test('voltar a «Não» tira a reabilitação inteira ao guardar', () => {
