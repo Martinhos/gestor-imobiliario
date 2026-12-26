@@ -786,11 +786,11 @@ export function acertarQuotas(shares) {
   const cent = [];
   for (const k of ids) {
     const v = Number(shares[k]);
-    if (shares[k] === null || shares[k] === '' || !isFinite(v) || v < 0) return { erro: 'Percentagens inválidas.' };
+    if (shares[k] === null || shares[k] === '' || !isFinite(v) || v < 0) return { erro: 'Escreve uma quota entre 0 e 100 para cada dono.' };
     cent.push(Math.round(v * 100));
   }
   const falta = 10000 - cent.reduce((n, v) => n + v, 0);
-  if (Math.abs(falta) > 5 * ids.length) return { erro: 'As percentagens têm de somar 100.' };
+  if (Math.abs(falta) > 5 * ids.length) return { erro: 'As quotas têm de somar 100%.' };
   let k = ids.length - 1;
   if (cent[k] + falta < 0) cent.forEach((v, j) => { if (v > cent[k]) k = j; });
   cent[k] += falta;
@@ -826,7 +826,7 @@ export function validarFora(v, idNovo) {
     soma += Math.round(q * 100);
     fora.push({ id, nome, quota: q });
   }
-  if (soma >= 10000) return { erro: 'As quotas dos comproprietários de fora têm de somar menos de 100.' };
+  if (soma >= 10000) return { erro: 'As quotas de quem está fora da app têm de somar menos de 100%.' };
   return { fora };
 }
 

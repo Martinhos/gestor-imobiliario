@@ -445,14 +445,14 @@ describe('as quotas ao escolher a casa a partilhar', () => {
     esp.abertas[0].onSave();
     await espera();
     assert.deepEqual(esp.api, []);
-    assert.deepEqual(esp.toasts, ['As percentagens de Segunda têm de somar 100 (agora somam 120).']);
+    assert.deepEqual(esp.toasts, ['As quotas de Segunda somam 120%, e têm de somar 100%.']);
     assert.equal(app.modalStack.length, 1, 'o modal não fechou');
     // uma percentagem negativa também
     escreve(app, 'H5', { EU: '-10', RUI: '110' });
     esp.abertas[0].onSave();
     await espera();
     assert.deepEqual(esp.api, []);
-    assert.equal(esp.toasts[1], 'Percentagens inválidas em Segunda.');
+    assert.equal(esp.toasts[1], 'Escreve uma quota entre 0 e 100 para cada dono de Segunda.');
   });
 
   test('guardar com 60/40 (com vírgula decimal) faz o PUT das partilhas e depois o POST da proposta com essas quotas', async () => {
@@ -543,7 +543,7 @@ describe('as quotas ao escolher a casa a partilhar', () => {
     c.esp.abertas[0].onSave();
     await espera();
     assert.deepEqual(c.esp.api, []);
-    assert.deepEqual(c.esp.toasts, ['As percentagens de Minha têm de somar 100 (agora somam 110).']);
+    assert.deepEqual(c.esp.toasts, ['As quotas de Minha somam 110%, e têm de somar 100%.']);
   });
 
   test('a proposta por responder mostra-se: a do outro confirma-se ali; a minha diz de quem se espera e cancela-se', async () => {

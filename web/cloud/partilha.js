@@ -991,8 +991,8 @@ CW.shareResponder = function (hid, accept) {
    comproprietários e o que está escrito (quotasEscritas). */
 function divisaoEscrita(p, peer) {
   var nome = p.name || 'Sem nome', quem = quotasDe(p, peer), q = quotasEscritas(p.id, quem);
-  if (q.invalida) return { erro: 'Percentagens inválidas em ' + nome + '.' };
-  if (Math.abs(q.total - 100) > 0.5) return { erro: 'As percentagens de ' + nome + ' têm de somar 100 (agora somam ' + dec(Math.round(q.total * 100) / 100) + ').' };
+  if (q.invalida) return { erro: 'Escreve uma quota entre 0 e 100 para cada dono de ' + nome + '.' };
+  if (Math.abs(q.total - 100) > 0.5) return { erro: 'As quotas de ' + nome + ' somam ' + dec(Math.round(q.total * 100) / 100) + '%, e têm de somar 100%.' };
   return { quem: quem, q: q };
 }
 
