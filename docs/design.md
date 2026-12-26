@@ -946,7 +946,7 @@ aviso depois dela), o aviso é o de sempre, sem botão; e se um formulário se
 abriu entretanto, tocar em «Ver» não navega por baixo dele. Mudar de
 separador fecha primeiro as fichas abertas (são de leitura, não há nada por
 guardar); no mesmo separador a ficha nova abre por cima. Uma edição fica com
-o aviso de sempre («Imóvel atualizado.», «Contrato guardado.», «Ficha
+o aviso de sempre («Imóvel guardado.», «Contrato guardado.», «Ficha
 guardada.»), sem botão: quem editou já estava a ver o registo. A ficha de
 pessoa criada a partir de um contrato volta ao contrato e não dá aviso. Um
 contrato com movimentos fora das datas mostra o aviso deles, com o «Ver»
@@ -1804,7 +1804,7 @@ reconhece. O telemóvel mostra o que o canvas M-Inicio mostra (imóveis ·
 contratos ativos, renda contratada, valor de mercado, em dívida e património
 líquido); o resto leva .vg-so-largo, e a porta «Avaliação», no canto, leva a
 ele. No computador os valores de cada fila ficam na mesma linha mesmo com um
-rótulo partido em duas («Renda líquida de impostos (estim.)») ou com a nota
+rótulo partido em duas («Renda líquida de impostos (estimativa)») ou com a nota
 das mais-valias: cada .stat ocupa três linhas da grelha — o rótulo, o valor,
 a nota — partilhadas com os vizinhos (grid-template-rows:subgrid), e o
 espaço entre filas é o padding de baixo.
@@ -2823,7 +2823,7 @@ lista-contratos.js:ctPeriodo; ver «Um contrato tem três estados»). Os cartõe
 dos prazos que já avisam — os mesmos do sino —, cada um com o título e a
 data, o selo do que falta, a frase do sino, Renovar e Terminar na oposição e
 no fim, «Ver na ficha» no Modelo 2 e na comunicação de fevereiro — rola até ao
-cartão «Perante a AT», onde se resolvem (contrato.js:ctIrParaAt, suave ou de
+cartão «Finanças», onde se resolvem (contrato.js:ctIrParaAt, suave ou de
 uma vez com o movimento reduzido) —, o «feito» do aviso quando o tem («Marcar
 como comunicada», «Marcar como enviado», o mesmo botão do prazo no sino), e o
 ✕ que silencia (contrato.js:ctPrazosDoContrato, contrato.js:ctPrazoDaFicha,
@@ -3074,7 +3074,7 @@ sai do ecrã.
 
 O formulário de uma tarefa tem sempre o seletor da secção, mesmo sem
 secções: «Sem secção», as secções pela ordem da árvore, cada uma pelo
-caminho («Obras / Cozinha»), e no fim «+ Criar secção…»
+caminho («Obras / Cozinha»), e no fim «+ Adicionar secção…»
 (tarefas.js:tfOpcoesDoFormulario), como a categoria de um movimento
 (movimento.js:onCatChange). Escolher a última pede o nome
 (tarefas.js:tfSecMudou) e deixa a secção nova escolhida, sem tocar no nome
@@ -3283,7 +3283,7 @@ Um contrato assinado que ainda não começou não está terminado. Contá-lo com
 não ativo fazia a app **mentir por escrito**: o cartão ganhava o selo
 «terminado» ao lado de «De 2028-01-01 a 2031-01-01», a ficha dizia «Estado:
 Terminado» três linhas acima do campo «Início», a ficha do inquilino
-arrumava-o em «Contratos anteriores», e o menu oferecia «Reativar» a um
+arrumava-o em «Contratos anteriores», e o menu oferecia «Reativar» (hoje «Retomar») a um
 contrato que nunca acabou.
 
 São três (registos.js:ctEstado): **terminado**, **futuro**, **ativo**. E há
@@ -3406,7 +3406,7 @@ antes do termo, «Sem o motivo escrito, renova-se…»
 frases juntam o CC art. 1056.º: um ano no gozo da casa sem oposição renova o
 contrato (`prazos.js:PZ_FRASE_1056`). A oposição (`pzOposicao`, `ctOposicao`), a
 renovação mínima (`ctRenovacaoMinima`), a frase do prazo, a ficha, os prazos, o
-«Terminar» e o «Reativar» perguntam-lhe a ela, e o PDF do contrato também
+«Terminar» e o «Retomar» perguntam-lhe a ela, e o PDF do contrato também
 (KAN-459). Num contrato que não se renova não há oposição a avisar: os prazos
 mostram só o fim, com «Termina a…» antes do termo e, depois dele, «se continuou
 por acordo, regista a renovação; se acabou, termina-o».
@@ -3699,7 +3699,7 @@ começa pelo que se copia: os cinco números do ano, com as retenções na fonte
 Anexo F — 4.1, 4.2, 4.3, 5, 6A a 6C, 6D, 6F e 6H, as obras dos 24 meses,
 8, 9, 10 —, o Anexo J, a categoria B e o que fica fora; depois «A tua
 situação fiscal», com o que está escolhido, porque importa e «Mudar a
-situação fiscal», e os «Prazos das Finanças (AT)» só
+situação fiscal», e os «Prazos das Finanças» só
 com algum prazo na janela de aviso (fisco.js:vFisco, fisco.js:fisPrazosLista).
 As siglas fiscais escrevem-se por extenso na primeira vez de cada cartão, janela,
 PDF ou folha de cálculo: «valor patrimonial tributário (VPT)», «adicional ao IMI
@@ -5486,7 +5486,7 @@ contrato é uma linha dentro do cartão do imóvel: quem — o nome do contrato,
 ou os inquilinos —, a parte e até quando, os selos e a renda com a líquida.
 A partir de 1100px (D-Contratos) a mesma linha é uma fila de tabela:
 Inquilinos · parte, Período (com o selo do estado), Renda, Imposto (com o
-porquê da taxa), Líquida e Perante a AT · avisos. A folha mostra as peças de
+porquê da taxa), Líquida e Finanças · avisos. A folha mostra as peças de
 um e esconde as do outro (estilos.css:.ct-so-estreito, estilos.css:.ct-cab);
 o cabeçalho das colunas vive na moldura, antes da lista viva
 (lista-contratos.js:ctCabecalhoDaTabela), pela mesma razão do dos
@@ -5600,7 +5600,7 @@ datas abrem uma isenção com confirmação (a renda antiga do 6H, o
 ex-alojamento local do 6F) e nenhuma está escolhida, uma frase nomeia-a, mesmo
 com o interruptor desligado (contrato.js:ctParticularidadeCaso).
 
-A comunicação da duração vive à cabeça do cartão «Perante a AT», num bloco
+A comunicação da duração vive à cabeça do cartão «Finanças», num bloco
 com a borda de aviso enquanto está por marcar, com o botão para a marcar
 (que pede o dia, sem nenhum proposto); marcada, diz «feita»
 (contrato.js:ctComunicacaoBloco).
@@ -11426,7 +11426,7 @@ Português de Portugal, e trata-se por tu: «Tens alterações por guardar»
 Na interface adiciona-se e remove-se, e nunca se «põe» nem se «tira»:
 «Vamos adicionar as tuas casas à app» (guia.js:boasVindas), «os que os
 membros adicionarem» (entrada.js:modalGrupo, web/cloud/grupos.js:corpoDoGrupo,
-web/cloud/grupos.js:desfechoDoGrupo), «Reativar o contrato de X?»
+web/cloud/grupos.js:desfechoDoGrupo), «Retomar o contrato de X?»
 (contrato.js:reactivateContract). O testes/grupos-linguagem.test.js apanha
 também o futuro do conjuntivo (puserem, puserdes, pusermos). E não se
 presume o género de quem lê: «convida-te para ajudar a gerir 2 imóveis»
@@ -11436,8 +11436,8 @@ A partilha diz o que a app faz, e não quem é dono. Aceitar um convite,
 entrar num grupo, sair de um imóvel ou apagar a conta não dá nem tira a
 propriedade, que vem da escritura ou da herança. As frases dizem o efeito na
 app: «passas a ver e a gerir estes imóveis» (entrada.js:modalLigar), «passa
-a ver e a gerir os imóveis do grupo» (definicoes.js:vGrupos), «a tua
-Declaração do IRS na app» (cloud/selecao-listas.js:selLSaidaFrase). Nunca
+a ver e a gerir os imóveis do grupo» (definicoes.js:vGrupos), «o teu
+IRS na app» (cloud/selecao-listas.js:selLSaidaFrase). Nunca
 «passas a comproprietário», «ficas com a compropriedade», «deixou de ser
 dono» nem «foste dono». «Comproprietários» continua a ser o nome das outras
 contas de uma casa (as quotas a confirmar, passar o controlo). Junto de cada
@@ -11455,12 +11455,45 @@ presume género (partilha.js:fraseRemoverLigacao).
 O aviso de um registo novo diz «adicionado/adicionada» («Movimento
 recorrente adicionado.», «Modelo adicionado e movimento registado.»), e não
 «criado» nem «guardado»: «guardado» é o de uma edição. Confirmar um planeado
-diz «Movimento confirmado.».
+diz «Movimento confirmado.». «Criar» fica para a conta, as ligações de convite e
+a janela do +.
 
 Os textos que ensinam um caminho dizem-no com os nomes da navegação:
 «Dinheiro → Créditos», «Dinheiro → Planeados» e «Casas → Grupos», pelo grupo
 da barra lateral, «Definições → Categorias, etiquetas e IRS» e «Definições →
-Segurança».
+Segurança». O caminho vai inteiro, com «→»: «Casas → Pessoas → Proprietários». O
+«›» fica para os menus do Portal das Finanças, nos guias.
+
+Cada coisa tem um nome só, em todos os ecrãs:
+
+| A coisa | Escreve-se |
+|---|---|
+| a entidade dos impostos | «as Finanças»; o sítio é o «Portal das Finanças». «Autoridade Tributária e Aduaneira (AT)» só no contrato em PDF, nos guias e nas listas oficiais |
+| o separador do resumo do Anexo F | «a página do IRS», e o que conta «conta no IRS». A declaração, com minúscula, é a que se entrega. O serviço continua `Declaração` no catálogo (servicos.js:nomeNoEcra) |
+| um contrato a correr | «em vigor»; o par de «Terminar» é «Retomar» (contrato.js:ctTerminarOuReativar) |
+| a explicação passo a passo | «Como se faz», nunca «tutorial» (guia.js:TUTORIAIS) |
+
+Uma sigla vem com o nome por extenso na primeira vez de cada ecrã, janela ou
+notificação: «valor patrimonial tributário (VPT)». Num selo pequeno vai a
+palavra: «Cartão de Cidadão caduca a…». As tabelas oficiais do Anexo F ficam
+como as Finanças as escrevem, e a nota do quadro explica a sigla.
+
+A app não fala de si em «nós» nem em «eu»: «Não foi possível…», «Recebes um
+email…», «Ligação nova enviada.». Falam em «nós» quem trata os dados (a pergunta
+sobre o uso da app, os Termos e a Política) e os emails que a equipa escreve.
+Num botão, quem fala pode ser a pessoa («Percebi»).
+
+A percentagem escreve-se sem espaço, como a do formato.js:pct («12,5%»); nos
+guias leva um espaço, igual na página toda. As aspas são «…».
+
+O que a app escreve num motivo pode ser lido por outra função: o
+fisco-avisos.js procura «IHRU», «já era teu» e «já o tinha» no texto do irs.js
+para juntar a posição das Finanças ou o botão do envio. Quem muda essas frases
+muda também a procura.
+
+O testes/escrita-da-app.test.js lê os textos da app inteira e acusa o que foge a
+estas regras; um texto que tem mesmo de fugir entra na lista de exceções dele,
+com o porquê.
 
 Frases curtas, com ponto final nos toasts: «Movimento apagado.»
 (movimento.js:delTx), «Anulado.» (componentes.js:comDesfazer).
