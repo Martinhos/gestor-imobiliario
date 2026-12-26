@@ -315,6 +315,16 @@ describe('KAN-384: novas quotas por confirmar chegam a quem as tem de confirmar'
     }
   });
 
+  test('na ficha do imóvel, «Ver a proposta» abre a mesma janela a quem falta confirmar, e o formulário a quem já confirmou', () => {
+    const botao = (extra) => {
+      entrar({ proposals: [PROPOSTA(extra)] });
+      const p = app.prop('H1');
+      return /data-click="([^"]*)">Ver a proposta</.exec(app.imvQuotasCartao(p, app.cargoDe(p.id)))[1];
+    };
+    assert.equal(botao(), "CW.quotasVer('H1')");
+    assert.equal(botao({ approvals: ['RUI', 'EU'] }), "propModal('H1')");
+  });
+
   test('com as duas contas: quem propõe não a recebe, um estranho não a responde, e só o sim do outro a põe em vigor', async () => {
     const env = ambiente();
     const ana = await conta(env, 'Ana'), rui = await conta(env, 'Rui'), ze = await conta(env, 'Zé');
