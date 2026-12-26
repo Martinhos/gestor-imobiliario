@@ -983,7 +983,7 @@ function evoMoney(field,pid,fmt){
 // Devolve: array de 12 números — o total de cada mês desse ano.
 const monthly_=(y,pid,kind)=>monthly(y,pid,kind,true);
 const WHY={
-  receita:'O que entrou este ano. Não é a renda contratada — é o que foi mesmo lançado. Cauções e empréstimos recebidos ficam de fora: são dinheiro a devolver. No IRS, as Finanças contam a caução de um arrendamento como renda no ano em que a recebes (Ofício Circulado 20256/2023), e a Declaração já a conta.',
+  receita:'O que entrou este ano. Não é a renda contratada — é o que foi mesmo lançado. Cauções e empréstimos recebidos ficam de fora: são dinheiro a devolver. No IRS, as Finanças contam a caução de um arrendamento como renda no ano em que a recebes (Ofício Circulado 20256/2023), e a página do IRS já a conta.',
   despesas:'Soma dos movimentos de despesa do ano: impostos, condomínio, seguros, obras, manutenção. Não inclui prestações da hipoteca.',
   prestacoes:'Capital, juros e selo das prestações. Separado das despesas porque parte é poupança, não custo. As amortizações antecipadas ficam à parte, no rodapé.',
   cashflow:'O que sobra do que entrou: a receita menos as despesas, as prestações e as amortizações antecipadas. Se for negativo, o que falta saiu do teu bolso. Uma amortização também conta como saída, embora baixe a dívida.',

@@ -162,3 +162,26 @@ describe('KAN-412: as siglas por extenso na primeira vez que se leem', () => {
     for (const x of l) assert.match(x.title, /Instituto da Habitação e da Reabilitação Urbana \(IHRU\)/);
   });
 });
+
+describe('KAN-416: a página chama-se IRS, e o que conta «conta no IRS»', () => {
+  test('nas Definições, a nota da folha de cálculo leva ao IRS, e uma categoria fora dos totais diz o que conta', () => {
+    monta();
+    app.db.settings.exclude = { [app.excKey('cats', 'Condomínio')]: true, [app.excKey('catsIn', 'Reembolsos')]: true };
+    assert.match(lido(app.notaDoCsvDoAnexo()), /o que a página do IRS tem em «A tratar antes de entregar»\. Vê-a antes de entregares\. Abrir o IRS$/);
+    assert.equal(app.defForaCurto('cats', 'Condomínio', '', true), 'Sai dos totais, dos gráficos e do Anexo F: estas despesas não contam no IRS.');
+    assert.match(app.defCatExplica('catsIn', 'Reembolsos', '')[0], /deixa de contar no IRS\.$/);
+  });
+
+  test('a ficha de uma despesa sem contrato e a de uma renda sem categoria', () => {
+    monta();
+    app.db.transactions = [app.normTx({ id: 'D1', kind: 'expense', category: 'Condomínio', amount: 30, propertyId: 'P1', date: '2026-05-02' }),
+      app.normTx({ id: 'R1', kind: 'income', amount: 600, propertyId: 'P1', date: '2026-05-08' })];
+    const fichas = lido(app.txFicha('D1')) + ' ' + lido(app.txFicha('R1'));
+    assert.match(fichas, /[Nn]ão conta no IRS/);
+    assert.doesNotMatch(fichas, /Declaração/);
+  });
+
+  test('o serviço continua a chamar-se Declaração no back office', () => {
+    assert.equal(app.nomeDoServico('fisco'), 'Declaração');
+  });
+});

@@ -966,7 +966,7 @@ function txAnexoFDaReceita(t){
   if(r.papel==='outra')return linha('Outras receitas prediais',n);
   if(r.papel==='reembolsoGasto')return linha('Reembolso de um gasto','abate a esse gasto, e não é renda');
   if(r.papel==='fora')return linha('Não se declara','');
-  if(r.papel==='porClassificar')return linha('Por classificar','a Declaração não a conta: se é uma renda, escolhe a categoria Rendas e o contrato');
+  if(r.papel==='porClassificar')return linha('Por classificar','não conta no IRS: se é uma renda, escolhe a categoria Rendas e o contrato');
   return '';
 }
 /* O que a Declaração faz a uma despesa, para a linha «Anexo F» da ficha
@@ -987,8 +987,8 @@ function txAnexoFDaDespesa(t){
   const x=txDestinoDaDespesa(t);
   if(x&&x.motivo&&['nao','confirmar'].indexOf(x.motivo)<0){
     /* a ficha já põe o valor a negrito: o nome do destino e, pequeno, porquê */
-    const nome=x.conta?(irsColunaNome(x.col)||(x.col==='obras24'?'Obras antes do arrendamento':'')):'Fora da Declaração';
-    const porque=String(x.texto||'').replace(/^Fora da Declaração:\s*/,'');
+    const nome=x.conta?(irsColunaNome(x.col)||(x.col==='obras24'?'Obras antes do arrendamento':'')):'Não conta no IRS';
+    const porque=String(x.texto||'').replace(/^Não conta no IRS:\s*/,'');
     return esc(nome)+(porque?' <span class="small u-fw-400">'+esc(porque)+'</span>':'');
   }
   return esc(irsColunaNome(col.col))+(origemTxt?' <span class="small u-fw-400">'+esc(origemTxt)+'</span>':'');
@@ -1343,7 +1343,7 @@ function txBody(){
       <label>Descrição <span class="req">*</span><input id="t_label" value="${esc(t.label)}" placeholder="Ex: ${t.kind==='income'?'Renda de agosto':t.kind==='loan'?'Prestação de agosto':t.kind==='owed'?'Empréstimo para obras':t.kind==='repay'?'Devolução de parte do empréstimo':t.kind==='settle'?'Acerto entre proprietários':'Condomínio'}" autocomplete="off"></label>
       ${planeado?imovel:`<div class="mov-par"><label>Data<input id="t_date" type="date" value="${esc(t.date)}" data-change="txDataMudou()"${txMinDaData(t)}${txMaxDaData()}></label>${imovel}</div>`}
       ${(!settle&&!t.propertyId&&!t.groupId&&!t.todos&&podeSemImovel())?(pedeImovel&&!t._semImovel
-        ?'<div class="hint u-mt-n6px">Uma renda sem imóvel não entra na Declaração: escolhe o imóvel, e o contrato. «Sem imóvel» é para o que não é de nenhum.</div>'
+        ?'<div class="hint u-mt-n6px">Uma renda sem imóvel não conta no IRS: escolhe o imóvel, e o contrato. «Sem imóvel» é para o que não é de nenhum.</div>'
         :'<div class="hint u-mt-n6px">Conta nos totais, mas não na avaliação de nenhum imóvel.</div>'):''}
       ${t.todos&&!t.propertyId?`<div class="hint u-mt-n6px">${esc(dicaDeTodos(t))}</div>`:''}
       ${t.kind==='income'&&acs.length?`<label>Contrato${txPedeContrato(t)?' <span class="req">*</span>':''}${sel('t_ct',t.contractId||(t._semContrato&&txPedeContrato(t)?'__nenhum__':''),txOpcoesDoContrato(t,acs),'onCtChange','rascunho')}</label>`:''}
@@ -1612,7 +1612,7 @@ function txCedenciaHtml(t){
   return `<div class="row">
       <label>NIF de quem paga<input id="t_pagadorNif" type="text" inputmode="numeric" maxlength="11" value="${esc(t.pagadorNif||'')}" placeholder="Opcional" autocomplete="off"></label>
       <label>N.º da cedência<input id="t_cedenciaNumero" type="text" maxlength="40" value="${esc(t.cedenciaNumero||'')}" placeholder="Opcional" autocomplete="off"></label></div>
-    <div class="hint u-mt-n6px">Quem te paga esta cedência (o operador, a agência, o condomínio) e o n.º do contrato dela, se o tiver: vão à linha da Declaração no lugar do inquilino e do contrato de arrendamento.</div>`;
+    <div class="hint u-mt-n6px">Quem te paga esta cedência (o operador, a agência, o condomínio) e o n.º do contrato dela, se o tiver: vão à linha do Anexo F no lugar do inquilino e do contrato de arrendamento.</div>`;
 }
 /* A conta da retenção, por baixo do campo (D23): o montante é o que entrou,
    e a renda ilíquida é o montante mais o retido. Quem escreve a retenção e
@@ -1713,8 +1713,8 @@ function txDicaDaColunaHtml(t){
   const nota=(sub&&IRS_MAPA_NOTAS[cat+' / '+sub])||IRS_MAPA_NOTAS[cat]||'';
   if(pela.origem!=='lei'&&pela.origem!=='excluido')out.push(esc('Só o que pagaste para obter a renda entra. Juros, mobiliário, eletrodomésticos e obras que acrescentam valor ficam de fora.'));
   if(!t.irsCol&&pela.col==='confirmar'){
-    if(!sub&&irsSubDecide('expense',cat))out.push(esc('A subcategoria decide a coluna do Anexo F: escolhe-a, ou escolhe a coluna. Até lá, não conta na Declaração.'));
-    else out.push(esc((nota?nota+' ':'')+'Até escolheres a coluna (ou «Não dedutível»), não conta na Declaração.'));
+    if(!sub&&irsSubDecide('expense',cat))out.push(esc('A subcategoria decide a coluna do Anexo F: escolhe-a, ou escolhe a coluna. Até lá, não conta no IRS.'));
+    else out.push(esc((nota?nota+' ':'')+'Até escolheres a coluna (ou «Não dedutível»), não conta no IRS.'));
   }else if(!t.irsCol&&nota&&pela.origem!=='excluido')out.push(esc(nota));
   const fora=txFraseDoDestino(t);
   if(fora)out.push('<span class="amber">'+esc(fora)+'</span>');
@@ -1731,14 +1731,14 @@ function txDicaDaColunaHtml(t){
    Recebe: t — o movimento do formulário (tForm), uma despesa.
    Devolve: a frase (por escapar), ou ''. */
 function txFraseDoDestino(t){
-  const D65='Esta despesa é de uma altura sem contrato: com a coluna escolhida, conta na Declaração.';
-  const obras=c=>'Vai às obras antes do arrendamento'+(c?' do contrato '+ctName(c)+(c.start?', na Declaração de '+String(c.start).slice(0,4):''):'')+': conta se responderes, no contrato, que o imóvel esteve só à espera de inquilino.';
+  const D65='Esta despesa é de uma altura sem contrato: com a coluna escolhida, conta no IRS.';
+  const obras=c=>'Vai às obras antes do arrendamento'+(c?' do contrato '+ctName(c)+(c.start?', no IRS de '+String(c.start).slice(0,4):''):'')+': conta se responderes, no contrato, que o imóvel esteve só à espera de inquilino.';
   if(!t||t.kind!=='expense'||!servicoLigado('fisco'))return '';
   const x=txDestinoDaDespesa(t,txMemoDaBase());
   if(x){
     if(x.motivo==='obras24')return obras(x.contrato&&x.contrato.id?contract(x.contrato.id):null);
     if(x.motivo==='porEscolha')return D65;
-    if(x.motivo==='semContrato')return 'Esta despesa é de uma altura sem contrato: não conta na Declaração.';
+    if(x.motivo==='semContrato')return 'Esta despesa é de uma altura sem contrato: não conta no IRS.';
     return '';
   }
   const o=fiscoObra24De(t,irsColunaDe(t).col),k=Object.keys(o);
@@ -1787,7 +1787,7 @@ function txParteHtml(t){
   const p=prop(t.propertyId),d=/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||''))?t.date:today();
   const q=p?Number(quotasFiscais(p,d)[t.paidBy||meuId()])||0:0,pct=q>0&&q<1?' (a tua é '+dec(Math.round(q*1000)/10)+' %)':'';
   const ops=imi?[[0,'É o IMI do prédio todo','repartido pela quota de cada dono'+pct],[1,'É a minha nota de IMI','a que as Finanças te mandaram, já pela tua quota: conta inteira para quem a pagou']]
-    :[[0,'É o total da casa','a Declaração conta a quota de cada dono'+pct],[1,'É só a minha parte','conta inteira para quem a pagou, sem a cortar pela quota']];
+    :[[0,'É o total da casa','no IRS conta a quota de cada dono'+pct],[1,'É só a minha parte','conta inteira para quem a pagou, sem a cortar pela quota']];
   const v=porResponder?'':minha?'1':'0';
   return `<div class="mov-campo"><span class="flabel" id="t_parteL">${imi?'Esta nota de IMI':'Este valor'}${imi&&!t._edit?' <span class="req">*</span>':''}</span><input type="hidden" id="t_notaPropria" value="${esc(v)}">
     <div class="seg c2" id="t_parte" role="radiogroup" aria-labelledby="t_parteL">${ops.map(([k,l,sb])=>{const on=v===String(k);

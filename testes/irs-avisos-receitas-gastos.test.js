@@ -93,7 +93,7 @@ describe('D19 — as rendas fora dos totais e as de uma categoria renomeada cont
     rendas(800, [9, 10], { sub: 'Renda em atraso' });
     app.toggleExc('catsIn', 'Rendas', 'Renda em atraso');
     const a = avisos(/Fora dos totais/);
-    assert.deepEqual(a, [{ texto: '2 rendas de 2026 (1 600 €) estão numa categoria «Fora dos totais»: ficam fora das contas da app, mas declaram-se, e estão nesta Declaração',
+    assert.deepEqual(a, [{ texto: '2 rendas de 2026 (1 600 €) estão numa categoria «Fora dos totais»: ficam fora das contas da app, mas declaram-se, e estão nesta página',
       abrir: '', toca: '', nivel: 'info' }]);
   });
 
@@ -157,7 +157,7 @@ describe('D20 — os reembolsos de um gasto', () => {
     const a = avisos(/^Reembolso do seguro de 2026:/);
     // N072: diz sempre as duas hipóteses — a indemnização das rendas e o reembolso de uma despesa
     // KAN-183 (2026-12-02): primeiro o porquê da pergunta, e o «Fechar», que só esconde
-    assert.deepEqual(a, [{ texto: 'Reembolso do seguro de 2026: Seguradora, 1 200 €. A app não sabe o que o seguro pagou, e isso muda a Declaração. '
+    assert.deepEqual(a, [{ texto: 'Reembolso do seguro de 2026: Seguradora, 1 200 €. A app não sabe o que o seguro pagou, e isso muda o IRS. '
       + 'Se pagou rendas que não recebeste (um seguro de renda), é uma indemnização e declara-se (natureza 05): '
       + 'toca em «É uma indemnização», que lhe muda a Categoria para Rendas e a Subcategoria para Indemnização, e liga-a ao contrato. '
       + 'Se pagou uma despesa (uma reparação), não é rendimento: toca em «Fechar» e abate o reembolso a essa despesa (diminui-lhe o valor) — '
@@ -201,7 +201,7 @@ describe('D31 — a conjunta com o cônjuge escolhido', () => {
   test('diz que entram só os imóveis do cônjuge partilhados com esta conta (informativo: não há nada a corrigir na app)', () => {
     const r = resumoMao({ titulares: ['ana', 'bruno'], linhas: [linhaMao()] });
     assert.deepEqual(avisosMao(r, /conjunta/), [{ texto: 'Tributação conjunta com Bruno: entram só os imóveis do cônjuge partilhados com esta conta. '
-      + 'Os que estão só na conta de Bruno não chegam aqui: junta-os no Portal das Finanças, a partir do PDF ou da folha de cálculo da Declaração dessa conta',
+      + 'Os que estão só na conta de Bruno não chegam aqui: junta-os no Portal das Finanças, a partir do PDF ou da folha de cálculo do IRS dessa conta',
       abrir: '', toca: '', nivel: 'info' }]);
     assert.equal(avisosMao(resumoMao({ titularId: undefined, titulares: ['ana'], linhas: [linhaMao()] }), /conjunta/).length, 0, 'só um titular: sem conjunta');
   });
@@ -271,7 +271,7 @@ describe('D29 — as quotas que mudaram no ano', () => {
     rendas(1000);
     const a = avisos(/mudou em 2026/);
     assert.deepEqual(a, [{ texto: 'Imóvel T2 Arroios: a tua quota mudou em 2026 (50 % desde 01/01/2026 e 100 % desde 01/06/2026). '
-      + 'A Declaração conta cada renda e cada gasto pela quota do dia em que entrou ou foi pago (CIRS art. 19.º)',
+      + 'No IRS, cada renda e cada gasto contam pela quota do dia em que entrou ou foi pago (CIRS art. 19.º)',
       abrir: "propView('v1')", toca: 'camada', nivel: 'info' }]);
   });
 });

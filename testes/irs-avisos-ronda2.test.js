@@ -234,7 +234,7 @@ describe('D122 — as despesas do Splitwise com a quota já cortada', () => {
     const a = avisos(/Splitwise/);
     assert.equal(a.length, 1);
     assert.equal(a[0].texto, 'Despesa de 2026 importada do Splitwise com o valor já cortado pela tua quota: Condomínio março, 250 €. '
-      + 'A Declaração volta a aplicá-la, e deduzes menos do que pagaste. Repor põe-lhe o custo total, 500 €, pela quota de hoje no imóvel — confirma-o no Splitwise');
+      + 'No IRS a quota volta a aplicar-se, e deduzes menos do que pagaste. Repor põe-lhe o custo total, 500 €, pela quota de hoje no imóvel — confirma-o no Splitwise');
     assert.equal(a[0].nivel, 'aviso');
     assert.equal(a[0].abrir, "fiscoAvReporSplitwise(2026,'ana')");
     assert.equal(a[0].toca, 'camada');

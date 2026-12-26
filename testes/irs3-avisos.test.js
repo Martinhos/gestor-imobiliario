@@ -217,7 +217,7 @@ describe('as receitas (N024, N027, N006, N071, N072, N079)', () => {
       contratoId: null, categoria: '', sub: '', semImovel: true }] });
     const a = avisosMao(r, /sem imóvel nem categoria/);
     assert.equal(a.length, 1);
-    assert.equal(a[0].texto, 'Receita de 2026 sem imóvel nem categoria: Renda João novembro, 700 €. Não entra na Declaração: se é uma renda, escolhe na ficha dela o imóvel, o contrato e a categoria Rendas');
+    assert.equal(a[0].texto, 'Receita de 2026 sem imóvel nem categoria: Renda João novembro, 700 €. Não conta no IRS: se é uma renda, escolhe na ficha dela o imóvel, o contrato e a categoria Rendas');
     assert.equal(a[0].abrir, "txView('r1')");
     assert.equal(avisosMao(r, /dos imóveis desta declaração|que a app não conta como renda/).length, 0);
   });
@@ -262,7 +262,7 @@ describe('as receitas (N024, N027, N006, N071, N072, N079)', () => {
     const a = avisosMao(r, /Reembolso do seguro/);
     assert.equal(a.length, 1);
     // KAN-183: os dois campos pelo nome; sem o movimento na base não há o botão, e diz-se onde se muda
-    assert.match(a[0].texto, /A app não sabe o que o seguro pagou, e isso muda a Declaração\. Se pagou rendas que não recebeste \(um seguro de renda\), é uma indemnização e declara-se \(natureza 05\): muda-lhe a Categoria para Rendas e a Subcategoria para Indemnização \(Editar, na ficha dela\) e liga-a ao contrato\./);
+    assert.match(a[0].texto, /A app não sabe o que o seguro pagou, e isso muda o IRS\. Se pagou rendas que não recebeste \(um seguro de renda\), é uma indemnização e declara-se \(natureza 05\): muda-lhe a Categoria para Rendas e a Subcategoria para Indemnização \(Editar, na ficha dela\) e liga-a ao contrato\./);
     assert.equal(a[0].acao, undefined);
     assert.match(a[0].texto, /Se pagou uma despesa \(uma reparação\), não é rendimento: toca em «Fechar» e abate o reembolso a essa despesa/);
     assert.equal(a[0].acao2Texto, 'Fechar', 'o «Fechar» só esconde: não precisa do movimento na base');
@@ -274,7 +274,7 @@ describe('as receitas (N024, N027, N006, N071, N072, N079)', () => {
     const a = avisos(/por estimativa/);
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'aviso');
-    assert.match(a[0].texto, /^Contrato C1: 12 rendas de 2026 \(12 000 €\) foram registadas por estimativa — com a renda de hoje e no dia previsto de cada mês — e contam na Declaração como recebidas\./);
+    assert.match(a[0].texto, /^Contrato C1: 12 rendas de 2026 \(12 000 €\) foram registadas por estimativa — com a renda de hoje e no dia previsto de cada mês — e contam no IRS como recebidas\./);
     assert.match(a[0].texto, /Confere cada uma com os recibos \(o valor, o dia em que entrou, os meses que não foram pagos\) e, conferidas, tira a cada uma a etiqueta «Estimativa»/);
     assert.equal(a[0].abrir, "goMovimentos('2026','v1','rendas','income','C1')");
     // sem a etiqueta, nada

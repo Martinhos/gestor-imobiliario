@@ -232,7 +232,7 @@ describe('N133 · a subcategoria que decide a coluna chama-se «Escolhe a subcat
 });
 
 describe('N112 · a dica de uma obra dos 24 meses', () => {
-  test('a conservação à mão na casa vazia antes de um contrato fala das obras, e não diz «conta na Declaração»', () => {
+  test('a conservação à mão na casa vazia antes de um contrato fala das obras, e não diz «conta no IRS»', () => {
     casa(app, { contrato: { id: 'C0', name: 'C0', start: '2025-01-01', end: '2026-06-30', active: false, fisco: { estado: 'declarado', numero: '1', finalidade: 'hp', cessacao: { data: '2026-06-30', motivo: '02' } } } });
     app.db.contracts.push(app.normContract({ id: 'C1', name: 'C1', propertyId: 'p1', tenantIds: ['t1'], rent: 1000, start: '2026-10-01', active: true }));
     renda(app, '2026-03-08', 1000, { contractId: 'C0' });
@@ -240,7 +240,7 @@ describe('N112 · a dica de uma obra dos 24 meses', () => {
     const d = texto(app.txDicaDaColunaHtml(app.tForm));
     assert.match(d, /obras antes do arrendamento do contrato C1/);
     assert.match(d, /esteve só à espera de inquilino/);
-    assert.doesNotMatch(d, /com a coluna escolhida, conta na Declaração/);
+    assert.doesNotMatch(d, /com a coluna escolhida, conta no IRS/);
   });
 });
 
@@ -250,7 +250,7 @@ describe('N113 · a ficha da despesa diz o que a Declaração lhe faz', () => {
     renda(app, '2026-03-08', 1000);
     const x = lancar(app, { kind: 'expense', label: 'Condomínio', amount: 60, category: 'Condomínio', date: '2026-02-08' });
     const f = texto(app.txFicha(x.id));
-    assert.match(f, /Anexo F Fora da Declaração/);
+    assert.match(f, /Anexo F Não conta no IRS/);
     assert.doesNotMatch(f, /Anexo F Condomínio/);
     const y = lancar(app, { kind: 'expense', label: 'Condomínio', amount: 60, category: 'Condomínio', date: '2026-04-08' });
     assert.match(texto(app.txFicha(y.id)), /Anexo F Condomínio pela categoria/, 'com contrato em vigor, a coluna');
@@ -467,7 +467,7 @@ describe('N144 · a ficha de uma receita diz o papel dela na Declaração', () =
     assert.match(f, /No IRS, as Finanças contam-na como renda do ano em que a recebes \(Ofício Circulado 20256\/2023\)\./);
     assert.doesNotMatch(f, /uma caução ou um empréstimo recebido/);
     const o = lancar(app, { kind: 'income', label: 'Outra', amount: 50, category: 'Outras receitas', contractId: 'C1', date: '2026-01-05' });
-    assert.match(texto(app.txFicha(o.id)), /Anexo F Por classificar a Declaração não a conta/);
+    assert.match(texto(app.txFicha(o.id)), /Anexo F Por classificar não conta no IRS/);
   });
 });
 
@@ -519,7 +519,7 @@ describe('N041 · numa casa com mais de um dono a despesa diz se é o total ou a
     meias(app);
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'p1', category: 'Condomínio', amount: 300, label: 'Condomínio', date: '2026-03-01', paidBy: 'eu' });
     const h = texto(app.txBody());
-    assert.match(h, /É o total da casa a Declaração conta a quota de cada dono \(a tua é 50 %\)/);
+    assert.match(h, /É o total da casa no IRS conta a quota de cada dono \(a tua é 50 %\)/);
     assert.match(h, /É só a minha parte/);
     semLer(app, () => app.txParte(1));
     assert.equal(app.tForm.notaPropria, true);

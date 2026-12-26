@@ -836,7 +836,7 @@ function fiscoSituacaoCard(r,aberto){
      <label> (dentro, o rótulo passava-lhe o toque e o nome) */
   const linhaSw=(chave,titulo,sub,sw)=>`<div class="fis-q fis-q-sw"><label class="fis-linha fis-linha-toque"><span class="fis-linha-txt"><b>${titulo}</b>${sub?`<span class="small">${sub}</span>`:''}</span>${sw}</label>${fisAjudaBtn(chave,ano)}</div>`;
   let conj='',escolhido='',cands=[];
-  if(s.conjunta&&!eu)conj=`<p class="hint fis-sit-nota">Sem saber qual dos proprietários és, não há cônjuge a escolher: entra na tua conta para a Declaração juntar a tua parte e a do cônjuge.</p>`;
+  if(s.conjunta&&!eu)conj=`<p class="hint fis-sit-nota">Sem saber qual dos proprietários és, não há cônjuge a escolher: entra na tua conta para a página do IRS juntar a tua parte e a do cônjuge.</p>`;
   else if(s.conjunta){
     cands=fiscoCandidatosConjuge(ano,eu);const nomeDe=o=>(owner(o)||{}).name||'';
     escolhido=s.conjugeId&&cands.indexOf(s.conjugeId)>-1?s.conjugeId:'';
@@ -883,8 +883,8 @@ const FIS_AJUDAS={
       /* a F do ano do óbito só com a conjunta ligada (N063) */
       s&&s.conjunta?'No ano do óbito do cônjuge, com a opção pela conjunta, as rendas que eram só dele levam a letra F e um imóvel dos dois vai em A. A app só escreve A e B: essa letra muda-se no Portal das Finanças.':'']},
   conjuge:{titulo:()=>'O teu cônjuge',
-    texto:(ano,s)=>[s&&s.conjugeId?'Entram só os imóveis do cônjuge que vês nesta app, os partilhados contigo. Os que estão só na conta do cônjuge não chegam aqui: junta-os no Portal das Finanças, a partir do PDF ou da folha de cálculo da Declaração dessa conta.'
-      :'Sem cônjuge escolhido, a Declaração tem só as tuas rendas. Se o teu cônjuge tem conta na app e é proprietário de um imóvel que vês aqui, escolhe-o. Os imóveis só do cônjuge, que não estão nesta app, inserem-se à mão no Portal das Finanças, com a letra dele.']},
+    texto:(ano,s)=>[s&&s.conjugeId?'Entram só os imóveis do cônjuge que vês nesta app, os partilhados contigo. Os que estão só na conta do cônjuge não chegam aqui: junta-os no Portal das Finanças, a partir do PDF ou da folha de cálculo do IRS dessa conta.'
+      :'Sem cônjuge escolhido, a página do IRS tem só as tuas rendas. Se o teu cônjuge tem conta na app e é proprietário de um imóvel que vês aqui, escolhe-o. Os imóveis só do cônjuge, que não estão nesta app, inserem-se à mão no Portal das Finanças, com a letra dele.']},
   bens:{titulo:()=>'Os bens são comuns do casal',
     texto:(ano,s)=>{const minha=s&&s.minhaLetra==='B'?'B':'A',dele=minha==='B'?'A':'B';
       return ['Liga se os imóveis que tens aqui são do casal e o teu cônjuge não usa a app. Num imóvel com um só dono fora da app, esse dono é o teu cônjuge: a parte dele vai numa linha do titular '+dele+', com as rendas, as retenções e os gastos pela quota dele, em vez de ficar de fora da declaração.',

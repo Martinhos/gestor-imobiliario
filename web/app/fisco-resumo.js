@@ -1649,12 +1649,12 @@ function fiscoDespesaNaDeclaracao(t,memo){
   if(!S){S=fiscoImoveisComLinha(ano);if(memo)memo[ano]=S}
   const vend=ps.filter(p=>p.vendido&&p.vendido<ano+'-01-01'&&!S.vendidos[p.id]);
   const meus=ps.filter(p=>S.comLinha[p.id]||S.sublocados[p.id]);
-  if(!meus.length)return fim('semRendas',vend.length===ps.length?'Fora da Declaração: o imóvel foi vendido antes de '+ano:'Fora da Declaração: o imóvel não tem rendas em '+ano);
-  if(meus.every(p=>S.sublocados[p.id]&&!S.comLinha[p.id]))return fim('sublocacao','Fora da Declaração: na sublocação (quadro 5) os gastos não se deduzem');
+  if(!meus.length)return fim('semRendas',vend.length===ps.length?'Não conta no IRS: o imóvel foi vendido antes de '+ano:'Não conta no IRS: o imóvel não tem rendas em '+ano);
+  if(meus.every(p=>S.sublocados[p.id]&&!S.comLinha[p.id]))return fim('sublocacao','Não conta no IRS: na sublocação (quadro 5) os gastos não se deduzem');
   const comL=meus.filter(p=>S.comLinha[p.id]&&!(S.vendidos[p.id]&&txCatIrsId(t,true)!=='devolucoes/caucao'));
-  if(!comL.length)return fim('semRendas','Fora da Declaração: o imóvel foi vendido antes de '+ano);
+  if(!comL.length)return fim('semRendas','Não conta no IRS: o imóvel foi vendido antes de '+ano);
   if(!R.semPeriodo&&!comL.some(p=>fiscoHaviaContrato(p.id,d))){
-    if(!comL.some(p=>fiscoFuraPeriodo(t,R,p.id)))return fim('semContrato','Fora da Declaração: paga sem contrato em vigor a '+dPT(d));
+    if(!comL.some(p=>fiscoFuraPeriodo(t,R,p.id)))return fim('semContrato','Não conta no IRS: paga sem contrato em vigor a '+dPT(d));
     Object.assign(o,{col:r.col,conta:true});
     return fim('porEscolha','Conta por teres escolhido a coluna, paga sem contrato em vigor a '+dPT(d));
   }

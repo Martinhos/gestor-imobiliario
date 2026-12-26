@@ -72,7 +72,7 @@ describe('KAN-183 — o aviso diz primeiro porque pergunta, com as duas hipótes
     imovel();
     reembolso('Devolução Seguro', 1215);
     const [a] = doSeguro();
-    assert.equal(a.texto, 'Reembolso do seguro de 2026: Devolução Seguro, 1 215 €. A app não sabe o que o seguro pagou, e isso muda a Declaração. '
+    assert.equal(a.texto, 'Reembolso do seguro de 2026: Devolução Seguro, 1 215 €. A app não sabe o que o seguro pagou, e isso muda o IRS. '
       + 'Se pagou rendas que não recebeste (um seguro de renda), é uma indemnização e declara-se (natureza 05): '
       + 'toca em «É uma indemnização», que lhe muda a Categoria para Rendas e a Subcategoria para Indemnização, e liga-a ao contrato. '
       + 'Se pagou uma despesa (uma reparação), não é rendimento: toca em «Fechar» e abate o reembolso a essa despesa (diminui-lhe o valor) — só conta o que pagaste de facto (CIRS art. 41.º n.º 1)');
@@ -100,7 +100,7 @@ describe('KAN-183 — o aviso diz primeiro porque pergunta, com as duas hipótes
     imovel();
     const a1 = reembolso('Seguradora A', 500), a2 = reembolso('Seguradora B', 300, { date: '2026-07-10' });
     const [a] = doSeguro();
-    assert.match(a.texto, /^2 reembolsos do seguro de 2026 \(800 €\): Seguradora A, 500 €; Seguradora B, 300 €\. A app não sabe o que o seguro pagou, e isso muda a Declaração\. /);
+    assert.match(a.texto, /^2 reembolsos do seguro de 2026 \(800 €\): Seguradora A, 500 €; Seguradora B, 300 €\. A app não sabe o que o seguro pagou, e isso muda o IRS\. /);
     assert.match(a.texto, /Os que pagaram rendas que não recebeste \(um seguro de renda\) são indemnizações e declaram-se \(natureza 05\): muda-lhes a Categoria para Rendas e a Subcategoria para Indemnização \(Editar, na ficha de cada um\) e liga-os ao contrato\. /);
     assert.match(a.texto, /Os que pagaram uma despesa \(uma reparação\) não são rendimento: abate cada um à despesa que pagou \(diminui-lhe o valor\) — só conta o que pagaste de facto \(CIRS art\. 41\.º n\.º 1\)\. Se nenhum é uma indemnização, toca em «Fechar»$/);
     assert.equal(a.acao, undefined, 'com vários, sem o «É uma indemnização»');
