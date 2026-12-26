@@ -1575,6 +1575,19 @@ CW.entrarComGoogleNoBrowser = function () {
   if (typeof CW._abrirGoogle === 'function') CW._abrirGoogle();
 };
 
+/* O que se diz quando o servidor não deixa entrar com o Google, no browser e
+   na APK. Um token recusado (401) diz o que fazer, e a razão técnica da
+   verificação segue no relato de erro da equipa (ajuda.js:reportErr); as
+   outras recusas já trazem a frase delas.
+   Recebe: e — o erro do api ({status, message, erro}).
+   Devolve: a frase, ou '' quando o servidor não chegou a responder. */
+function fraseDaRecusaDoGoogle(e) {
+  if (!e || !e.status) return '';
+  if (e.status !== 401) return e.message || '';
+  if (typeof reportErr === 'function') reportErr('Entrada com o Google: o servidor recusou o token', String(e.erro || e.message || ''));
+  return 'O Google não confirmou a tua conta. Toca outra vez em «Continuar com o Google». Se continuar a falhar, entra com o email e a palavra-passe.';
+}
+
 // troca a credencial do fornecedor (ex.: Google) por uma sessão nossa e acaba como um login normal.
 // O servidor responde igual a quem já tinha conta e a quem a criou neste
 // pedido, menos o novo:true deste (worker/src/rotas/auth.js): é o sinal das
@@ -1589,7 +1602,7 @@ function socialLogin(provider, body) {
       if (u && u.novo === true && typeof aprContaNova === 'function') aprContaNova(u.id);
       finishLogin(u);
     })
-    .catch(function (e) { if (errEl) errEl.textContent = e.message || 'Não foi possível entrar.'; });
+    .catch(function (e) { if (errEl) errEl.textContent = fraseDaRecusaDoGoogle(e) || e.message || 'Não foi possível entrar.'; });
 }
 
 /* ---- entrada com o Google na app Android, pelo browser (KAN-189) ----
@@ -1805,9 +1818,7 @@ window.__googleNativo = function (estado, token, detalhe) {
       finishLogin(u);
     })
     .catch(function (e) {
-      // um token recusado traz a razão técnica da verificação: aqui diz-se o que fazer
-      apkGoogleDizer(e && e.status === 401 ? 'A Google não confirmou a tua conta. Toca outra vez em «Continuar com o Google».'
-        : (e && e.status && e.message) || 'Sem ligação ao servidor. Volta a tentar quando houver rede.');
+      apkGoogleDizer(fraseDaRecusaDoGoogle(e) || 'Sem ligação ao servidor. Volta a tentar quando houver rede.');
     });
 };
 

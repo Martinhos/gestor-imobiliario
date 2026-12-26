@@ -11,6 +11,7 @@ import { webcrypto, generateKeyPairSync, sign as assinarNode } from 'node:crypto
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 import { ambiente, conta, pedir } from './lib/api.js';
+import { carregarTudo, repor } from './arnes.js';
 import { TERMS_VERSION } from '../worker/src/lib/http.js';
 import {
   REMETENTES, cartaConfirmarEmail, cartaReporPassword, cartaRecuperarEquipa, cartaEmailMudou, cartaTermos,
@@ -31,6 +32,12 @@ const visivel = (html) => html.replace(/<!--[\s\S]*?-->/g, '').replace(/<style[\
 
 // Recebe: c — a carta ({html, texto}). Devolve: as duas versões, já em texto.
 const versoes = (c) => [c.texto, visivel(c.html)];
+
+const app = carregarTudo();
+afterEach(() => repor(app));
+
+// Espera que as promessas pendentes andem. Devolve: a promessa.
+const andar = () => new Promise((r) => setTimeout(r, 0));
 
 // cada pedido sem sessão vem de um IP novo: o limite por IP não se mete
 let ips = 0;
@@ -121,5 +128,49 @@ describe('KAN-394: cada email da conta diz o que fazer a quem não o pediu', () 
       for (const t of versoes(c)) assert.doesNotMatch(t, /sem o teu clique|Se não foste tu, ignora —|undefined/);
       assert.match(c.html, /<td class="rd-rodape"[^>]*>[^<]+<\/td>/);
     }
+  });
+});
+
+describe('KAN-296: a recusa do Google diz o que fazer, sem a razão técnica', () => {
+  const FRASE = 'O Google não confirmou a tua conta. Toca outra vez em «Continuar com o Google». Se continuar a falhar, entra com o email e a palavra-passe.';
+  const TECNICO = /token|fornecedor|audiência|emissor|assinatura|identificador/i;
+
+  test('no servidor, cada razão de recusa dá a mesma frase, e a razão vai à parte', async () => {
+    const env = ambiente({ GOOGLE_CLIENT_ID: 'cid' });
+    const agora = Math.floor(Date.now() / 1000);
+    for (const [troca, razao] of [[{ aud: 'outro' }, 'audiência inválida'], [{ iss: 'x' }, 'emissor inválido'],
+      [{ exp: agora - 600 }, 'token expirado'], [{ iat: agora + 900 }, 'token do futuro'], [{ email_verified: false }, 'email não confirmado no fornecedor']]) {
+      const r = await entrada(env, '/api/auth/google', { credential: tokenDoGoogle(troca) });
+      assert.deepEqual(r, { status: 401, error: FRASE, erro: 'google: ' + razao });
+    }
+    const sem = await entrada(env, '/api/auth/google', {});
+    assert.deepEqual(sem, { status: 400, error: FRASE, erro: 'google: pedido sem token' });
+    // o token bom continua a entrar
+    assert.equal((await entrada(env, '/api/auth/google', { credential: tokenDoGoogle() })).status, 200);
+  });
+
+  test('sem o Google configurado, ou sem email na conta Google, diz como entrar', async () => {
+    const semId = await entrada(ambiente(), '/api/auth/google', { credential: 'x' });
+    assert.deepEqual(semId, { status: 400, error: 'A entrada com o Google não está disponível neste momento. Entra com o email e a palavra-passe.' });
+    const semEmail = await entrada(ambiente({ GOOGLE_CLIENT_ID: 'cid' }), '/api/auth/google', { credential: tokenDoGoogle({ email: '' }) });
+    assert.equal(semEmail.status, 400);
+    assert.match(semEmail.error, /Cria a conta com um email e uma palavra-passe\./);
+    assert.doesNotMatch(semEmail.error, TECNICO);
+  });
+
+  test('no browser, o ecrã de entrada mostra a frase e a equipa recebe a razão', async () => {
+    const relatos = [];
+    app.reportErr = (m, d) => relatos.push([m, d]);
+    app.api = () => Promise.reject(Object.assign(new Error('Token rejeitado: audiência inválida'), { status: 401, erro: 'google: audiência inválida' }));
+    app.socialLogin('google', { credential: 'a.b.c' });
+    await andar();
+    assert.equal(app.document.getElementById('cwa_err').textContent, FRASE);
+    assert.deepEqual(relatos, [['Entrada com o Google: o servidor recusou o token', 'google: audiência inválida']]);
+    // uma recusa que não é do token diz a frase dela, e não se relata
+    app.api = () => Promise.reject(Object.assign(new Error('Esta conta está suspensa.'), { status: 403 }));
+    app.socialLogin('google', { credential: 'a.b.c' });
+    await andar();
+    assert.equal(app.document.getElementById('cwa_err').textContent, 'Esta conta está suspensa.');
+    assert.equal(relatos.length, 1);
   });
 });

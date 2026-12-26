@@ -276,7 +276,7 @@ describe('o toque na 25.0: a escolha de conta do Android', () => {
 
   test('o servidor recusa: 401 diz o que fazer; outra recusa diz a frase dele; sem rede diz que não há ligação', async () => {
     for (const [erro, re] of [
-      [Object.assign(new Error('Token rejeitado: audiência inválida'), { status: 401 }), /A Google não confirmou a tua conta\. Toca outra vez em «Continuar com o Google»/],
+      [Object.assign(new Error('Token rejeitado: audiência inválida'), { status: 401 }), /O Google não confirmou a tua conta\. Toca outra vez em «Continuar com o Google»/],
       [Object.assign(new Error('Os endereços da casa entram com a palavra-passe.'), { status: 400 }), /Os endereços da casa/],
       [new Error('Failed to fetch'), /Sem ligação ao servidor/],
     ]) {
