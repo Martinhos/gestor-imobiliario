@@ -350,7 +350,7 @@ export async function rotasColaboradores(c) {
     const emUso = await env.DB.prepare('SELECT COUNT(*) AS n FROM collaborators WHERE role_id = ?').bind(id).first();
     const n = (emUso && emUso.n) || 0;
     if (n > 0) {
-      return err(409, 'Este cargo está atribuído a ' + n + (n === 1 ? ' pessoa' : ' pessoas') + ' — troca-lhes o cargo primeiro.');
+      return err(409, 'Este cargo está atribuído a ' + n + (n === 1 ? ' pessoa: troca-lhe' : ' pessoas: troca-lhes') + ' o cargo primeiro.');
     }
     await env.DB.batch([
       env.DB.prepare('UPDATE roles SET deleted = 1, updated_at = ? WHERE id = ?').bind(now(), id),

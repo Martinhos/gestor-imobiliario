@@ -221,7 +221,7 @@ describe('as ações da nuvem falam com a API do contrato', () => {
   });
 
   test('apagar cargo confirma e chama DELETE /api/roles/:id; o 409 do servidor chega tal e qual', async () => {
-    esp.resposta = () => Object.assign(new Error('Este cargo está atribuído a 1 pessoas — troca-lhes o cargo primeiro.'), { status: 409 });
+    esp.resposta = () => Object.assign(new Error('Este cargo está atribuído a 1 pessoa: troca-lhe o cargo primeiro.'), { status: 409 });
     app.CW.apagarCargo('R2');
     await espera();
     assert.deepEqual(esp.confirmados, ['Apagar cargo']);
