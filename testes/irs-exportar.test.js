@@ -413,7 +413,7 @@ describe('o PDF do Anexo F', () => {
     const tot = pdf.cartoes.find((x) => x.some((i) => Array.isArray(i) && i[0] === 'Imposto estimado'));
     assert.equal(campoDe(tot, 'Prejuízo a reportar · titular B'), app.fiscoPdfEuro(6400));
     assert.equal(campoDe(tot, 'Prejuízo a reportar · titular A'), undefined, 'a A não tem prejuízo');
-    assert.ok(pdf.ditos.some((s) => /pelo menos 36 meses nos cinco anos seguintes \(CIRS art\. 55\.º n\.º 8\); a AT faz a conta, titular a titular/.test(s)), 'D97');
+    assert.ok(pdf.ditos.some((s) => /pelo menos 36 meses nos cinco anos seguintes \(CIRS art\. 55\.º n\.º 8\); as Finanças fazem a conta, titular a titular/.test(s)), 'D97');
     const t = app.fiscoTexto();
     assert.ok(t.includes('Prejuízo a reportar do titular B ' + app.euro2(6400) + '. Não se perde:'), 'no texto');
     assert.match(t, /36 meses/);

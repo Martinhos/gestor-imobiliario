@@ -246,7 +246,7 @@ describe('a Declaração é a de quem tem a sessão (KAN-73)', () => {
     // o que é do contrato diz-se uma vez, e não «2 contratos»
     const semNum = r.avisos.filter((a) => /sem o n\.º do contrato/.test(a.texto));
     assert.equal(semNum.length, 1);
-    assert.match(semNum[0].texto, /^Contrato Arroios: declarado à AT/);
+    assert.match(semNum[0].texto, /^Contrato Arroios: declarado às Finanças/);
     // a página: uma linha por titular, com a letra no campo e no cartão, e os contratos contados uma vez
     const html = app.vFisco();
     assert.match(html, /<dt>Titular<\/dt><dd>A<\/dd>/);

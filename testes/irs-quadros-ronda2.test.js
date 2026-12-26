@@ -208,7 +208,7 @@ describe('D117, D121, D119 — os cartões do 6A, do 6B e do 6C, com o campo do 
     mov({ kind: 'expense', category: 'Manutenção e reparações', sub: 'Pequenas reparações', amount: 1000, date: '2025-10-10' });
     const h = pagina(), q = cartao(h, 'Quadro 6B');
     assert.ok(q, 'o cartão do 6B');
-    assert.match(textoDe(q), /A AT considera estas obras em 110 %/);
+    assert.match(textoDe(q), /As Finanças consideram estas obras em 110 %/);
     assert.match(textoDe(q), new RegExp('Obras dos 24 meses ?' + textoDe(app.euro2(1000))));
     const c = textoDe(cartao(h, 'Quadro 4.1'));
     /* uma linha só: sem o total do quadro (D8, maqueta 6); o líquido do imposto diz-se no
@@ -225,7 +225,7 @@ describe('D117, D121, D119 — os cartões do 6A, do 6B e do 6C, com o campo do 
     const h = pagina(), q = cartao(h, 'Quadro 6C');
     assert.ok(q, 'o cartão do 6C');
     assert.match(textoDe(q), /campo 13 do 6C · indica o campo 4001 do 4\.1/);
-    assert.match(textoDe(q), /A AT considera estas rendas em 50 %/);
+    assert.match(textoDe(q), /As Finanças consideram estas rendas em 50 %/);
     const k = kpiDe(h, 'Rendimento líquido');
     assert.ok(k.pes.some((p) => textoDe(p) === 'no imposto: ' + textoDe(app.euro(2900)) + ' (quadro 6)'), 'a linha do líquido do imposto');
     assert.doesNotMatch(k.expl, /É sobre isto que se paga o imposto/);

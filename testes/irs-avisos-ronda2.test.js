@@ -103,7 +103,7 @@ describe('D115, D114 — as rendas abaixo da do contrato com o recibo emitido', 
     const a = avisos(/abaixo da renda/);
     assert.equal(a.length, 1);
     assert.match(a[0].texto, /^Contrato C1: a renda de maio de 2026 ficou abaixo da renda \(800 € em vez de 1 000 €\), com o recibo emitido\. Foi pela renda inteira\? /);
-    assert.match(a[0].texto, /o quadro 4\.1 vai abaixo do recibo e da declaração que a empresa inquilina entrega à AT: regista a renda do recibo,/);
+    assert.match(a[0].texto, /o quadro 4\.1 vai abaixo do recibo e da declaração que a empresa inquilina entrega às Finanças: regista a renda do recibo,/);
     assert.match(a[0].texto, /Se o inquilino descontou um encargo \(condomínio ou IMI\), não o confirmes também como despesa\./);
     assert.equal(a[0].abrir, `txView('${t.id}')`);
   });
@@ -334,9 +334,9 @@ describe('D136, D135 — o código da freguesia', () => {
   test('fora do formato da AT (um 0302 cortado por uma versão antiga): falta; o 0302FI com letras não', () => {
     imovel({ freguesiaCodigo: '0302' }); contrato();
     rendas(1000);
-    const a = avisos(/formato da AT/);
+    const a = avisos(/não tem o formato certo/);
     assert.equal(a.length, 1);
-    assert.equal(a[0].texto, 'Imóvel T2 Arroios: o código da freguesia, «0302», não tem o formato da AT — são 6 caracteres, 4 algarismos e 2 algarismos ou letras, como na caderneta. Corrige-o na ficha do imóvel');
+    assert.equal(a[0].texto, 'Imóvel T2 Arroios: o código da freguesia, «0302», não tem o formato certo: são 6 caracteres, 4 algarismos e 2 algarismos ou letras, como na caderneta. Corrige-o na ficha do imóvel');
     assert.equal(a[0].nivel, 'falta');
     assert.equal(a[0].abrir, "propView('v1')");
     app.db.properties[0].freguesiaCodigo = '0302FI';

@@ -104,13 +104,13 @@ describe('KAN-404: as siglas das Finanças dizem-se por extenso', () => {
     assert.match(f, /Adicional ao IMI \(AIMI\) pago em 2025: /);
   });
 
-  test('«as Finanças (AT)»: na estimativa, nas retenções e no cartão dos prazos', async () => {
-    const acores = 'taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %';
+  test('«as Finanças», e nunca «a AT»: na estimativa, nas retenções e no cartão dos prazos', async () => {
+    const acores = 'taxas do continente; nos Açores as Finanças aplicam menos 30 %';
     app.prazosAtivos = () => [{ tipo: 'irs', titulo: 'Entrega do IRS', sub: 'até 30/06', data: '2026-06-30', abrir: '' }];
     const t = lido(app.vFisco());
     assert.ok(t.includes(acores), 'no ecrã');
-    assert.match(t, /entregaram às Finanças \(AT\) por ti/);
-    assert.match(t, /Os prazos com data estão nos Prazos das Finanças \(AT\), depois dos quadros/);
+    assert.match(t, /entregaram às Finanças por ti/);
+    assert.match(t, /Os prazos com data estão nos Prazos das Finanças, depois dos quadros/);
     assert.ok((await pdf()).campos.some((c) => c[0] === 'Imposto estimado' && c[1].endsWith(acores)), 'no PDF');
     assert.ok(folha().includes(acores), 'na folha de cálculo');
   });

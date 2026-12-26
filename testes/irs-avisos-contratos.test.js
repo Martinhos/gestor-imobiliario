@@ -85,7 +85,7 @@ describe('a comunicação da duração e o 4.2C (D12)', () => {
   test('por fazer, com o prazo passado, é uma falta com o prazo e o 4.2A; a app não tira a redução', () => {
     const c = hp();
     const a = avisos(resumo([l42(c)], { ano: 2025 }), /comunica/);
-    assert.deepEqual(a, [{ texto: 'Contrato Loja: a duração do contrato não está marcada como comunicada, e o prazo era 15/02/2025. Se a comunicaste, marca no contrato o dia em que o fizeste; se não, no quadro 4.2A do Anexo F a resposta é «Não», e a AT pode não aplicar a redução pela duração',
+    assert.deepEqual(a, [{ texto: 'Contrato Loja: a duração do contrato não está marcada como comunicada, e o prazo era 15/02/2025. Se a comunicaste, marca no contrato o dia em que o fizeste; se não, no quadro 4.2A do Anexo F a resposta é «Não», e as Finanças podem não aplicar a redução pela duração',
       abrir: "ctView('C1')", toca: 'camada', nivel: 'falta' }]);
   });
 
@@ -115,7 +115,7 @@ describe('a comunicação da duração e o 4.2C (D12)', () => {
     const a = avisos(resumo([l42(c)], { ano: 2025 }), /comunica/);
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'aviso');
-    assert.equal(a[0].texto, 'Contrato Loja: a duração do contrato foi comunicada a 20/03/2025, depois do prazo (15/02/2025). Se a comunicaste antes, corrige o dia no contrato; se não, no quadro 4.2A do Anexo F a resposta é «Não», e a AT pode não aplicar a redução pela duração');
+    assert.equal(a[0].texto, 'Contrato Loja: a duração do contrato foi comunicada a 20/03/2025, depois do prazo (15/02/2025). Se a comunicaste antes, corrige o dia no contrato; se não, no quadro 4.2A do Anexo F a resposta é «Não», e as Finanças podem não aplicar a redução pela duração');
   });
 
   test('o resumo manda quando traz a comunicação da linha; sem redução, nada', () => {
@@ -205,7 +205,7 @@ describe('o inquilino pessoa coletiva num contrato de habitação (D47)', () => 
   test('sem a confirmação é uma falta, e a app não muda a natureza nem a taxa', () => {
     const c = ct({ tenantIds: ['emp'], start: '2025-01-01', end: '2034-12-31', fisco: { finalidade: 'hp' } });
     const a = avisos(resumo([linha(c, { natureza: '07', quadro: '4.2', taxa: 10 })]), /pessoa|empresa|quem lá mora/);
-    assert.deepEqual(a, [{ texto: 'Contrato Loja: arrendamento de habitação a Empresa, Lda., com NIF de empresa ou de outra entidade. Confirma se o contrato identifica pelo nome quem lá mora: sem isso, a AT trata o arrendamento como não habitacional (natureza 06, 28 %, sem a redução pela duração). A app mantém a finalidade escolhida até responderes',
+    assert.deepEqual(a, [{ texto: 'Contrato Loja: arrendamento de habitação a Empresa, Lda., com NIF de empresa ou de outra entidade. Confirma se o contrato identifica pelo nome quem lá mora: sem isso, as Finanças tratam o arrendamento como não habitacional (natureza 06, 28 %, sem a redução pela duração). A app mantém a finalidade escolhida até responderes',
       abrir: "ctResponderEmpresa('C1')", toca: 'camada', nivel: 'falta' }]);
     rendas('C1', 2026, [1, 2, 3]);
     const r = app.resumoFiscal(2026, 'o1');
@@ -220,12 +220,12 @@ describe('o inquilino pessoa coletiva num contrato de habitação (D47)', () => 
     const a = avisos(resumo([linha(c, { empresaNaoHabitacional: true })]), /quem lá mora/);
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'info');
-    assert.equal(a[0].texto, 'Contrato Loja: o contrato com Empresa, Lda. não identifica quem lá mora — para a AT o arrendamento é não habitacional (natureza 06, 28 %, sem a redução pela duração), e a Declaração já o conta assim');
+    assert.equal(a[0].texto, 'Contrato Loja: o contrato com Empresa, Lda. não identifica quem lá mora — para as Finanças o arrendamento é não habitacional (natureza 06, 28 %, sem a redução pela duração), e a Declaração já o conta assim');
     assert.equal(a[0].abrir, "ctView('C1')");
     // um resumo sem a marca da linha: a falta manda mudar a finalidade, sem falar da sublocação
     const b = avisos(resumo([linha(c)]), /quem lá mora/);
     assert.equal(b[0].nivel, 'falta');
-    assert.match(b[0].texto, /^Contrato Loja: o contrato com Empresa, Lda\. não identifica quem lá mora — para a AT o arrendamento é não habitacional \(natureza 06, 28 %, sem a redução pela duração\)\. Muda a finalidade do contrato para não habitacional$/);
+    assert.match(b[0].texto, /^Contrato Loja: o contrato com Empresa, Lda\. não identifica quem lá mora — para as Finanças o arrendamento é não habitacional \(natureza 06, 28 %, sem a redução pela duração\)\. Muda a finalidade do contrato para não habitacional$/);
     assert.doesNotMatch(b[0].texto, /subloca/);
     // o «não» antigo (empresaHabitacao) não diz qual das duas faltava: fica por responder
     delete c.fisco.empresaMorador; c.fisco.empresaHabitacao = false;
@@ -361,7 +361,7 @@ describe('o prejuízo de anos anteriores (Q10)', () => {
     const reporte = { porTitular: { o1: { anos: [{ ano: 2025, prejuizo: 5400, usado: 5400 }], usado: 5400, resto: 0, imposto: 1350 } },
       usado: 5400, imposto: 1350, anosSemDados: [2021, 2020] };
     const a = avisos(resumo([], { reporte }), /prejuízos/);
-    assert.deepEqual(a, [{ texto: 'O imposto estimado já abate ' + app.euroS(5400) + ' de prejuízos de anos anteriores (menos ' + app.euroS(1350) + ' de imposto), com o que a app sabe. Pode faltar informação: imóveis que não estão na app, os anos de 2020 e 2021, em que a app não tem registos, e a condição do art. 55.º n.º 8 do CIRS — os prédios darem rendas em 36 meses dos cinco anos seguintes ao prejuízo. A AT faz a conta titular a titular, com as declarações que entregaste',
+    assert.deepEqual(a, [{ texto: 'O imposto estimado já abate ' + app.euroS(5400) + ' de prejuízos de anos anteriores (menos ' + app.euroS(1350) + ' de imposto), com o que a app sabe. Pode faltar informação: imóveis que não estão na app, os anos de 2020 e 2021, em que a app não tem registos, e a condição do art. 55.º n.º 8 do CIRS — os prédios darem rendas em 36 meses dos cinco anos seguintes ao prejuízo. As Finanças fazem a conta titular a titular, com as declarações que entregaste',
       abrir: '', toca: '', nivel: 'aviso' }]);
     assert.match(avisos(resumo([], { reporte: Object.assign({}, reporte, { anosSemDados: [] }) }), /prejuízos/)[0].texto,
       /Pode faltar informação: imóveis que não estão na app e a condição/);

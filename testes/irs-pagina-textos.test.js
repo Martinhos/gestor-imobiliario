@@ -256,8 +256,8 @@ describe('D86: a estimativa e os Açores', () => {
   /* N120: as taxas do continente, e os Açores também à vista no cartão */
   test('a explicação do imposto diz as taxas do continente e os Açores, sem a Madeira', () => {
     const k = kpiDe(app.fiscoKpis(resumoFeito({})), 'Imposto estimado'), e = k.expl;
-    assert.match(e, /com as taxas do continente: a quem reside nos Açores as Finanças \(AT\) aplicam-nas 30 % mais baixas, pela residência/);
-    assert.ok(k.pes.includes('taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %'));
+    assert.match(e, /com as taxas do continente: a quem reside nos Açores as Finanças aplicam-nas 30 % mais baixas, pela residência/);
+    assert.ok(k.pes.includes('taxas do continente; nos Açores as Finanças aplicam menos 30 %'));
     assert.doesNotMatch(e, /Madeira/);
   });
 });
@@ -284,7 +284,7 @@ describe('D96: o Anexo F é de quem é dono', () => {
 });
 
 /* a linha das taxas do continente, à vista no imposto (N120) */
-const AC = 'taxas do continente; nos Açores as Finanças (AT) aplicam menos 30 %';
+const AC = 'taxas do continente; nos Açores as Finanças aplicam menos 30 %';
 
 describe('D99: o imposto depois do AIMI', () => {
   const aimi = (abate) => ({ total: 1000, n: 1, predios: [], vptArrendados: 0, vptTotal: 0, semVpt: abate == null ? ['T2 Arroios'] : [], parte: abate, abate });

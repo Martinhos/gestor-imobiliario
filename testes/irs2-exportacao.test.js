@@ -190,7 +190,7 @@ describe('N008: o quadro 10 com a matriz, o titular e o NIF do inquilino', () =>
     const t = app.fiscoTexto();
     assert.match(t, /\n {2}Lumiar — T2 Lumiar: regime 02 [^\n]*motivo 03[^\n]*\n {4}Freguesia 110621 · U · artigo 7000 · fração C · titular A · inquilinos: Tiago \(NIF 123456789\)/);
     const p = await pdf(), b = cartoes(p, 'Lumiar · T2 Lumiar').at(-1);
-    assert.deepEqual(nomes(b).slice(0, 11), ['Regime fiscal', 'N.º do contrato na AT', 'Ano de início do benefício', 'Data da cessação', 'Motivo da cessação',
+    assert.deepEqual(nomes(b).slice(0, 11), ['Regime fiscal', 'N.º do contrato nas Finanças', 'Ano de início do benefício', 'Data da cessação', 'Motivo da cessação',
       'Freguesia (código)', 'Tipo de prédio', 'Artigo matricial', 'Fração', 'Titular', 'Inquilino'], 'a ordem do impresso');
     assert.equal(campoDe(b, 'Freguesia (código)'), '110621');
     assert.equal(campoDe(b, 'Artigo matricial'), '7000');

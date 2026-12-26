@@ -480,7 +480,7 @@ function fiscoAvBeneficios(r,L){
         const toque=l.propertyId?fiscoAvToque('properties',`propView('${jsq(l.propertyId)}')`,'camada'):fiscoAvToque('contracts',`ctView('${jsq(c.id)}')`,'camada');
         const q=String(b.quadro||'6A'),taxa=b.taxa!=null?dec(b.taxa)+' %':'a taxa do quadro '+q;
         out.push(fiscoAvNovo('Contrato '+l.nome+': a reabilitação do imóvel ficou concluída a '+dPT(x.conclusao)+'. Os '+taxa+' do quadro '+q+' só valem nas rendas a partir de '+dPT(x.desde)
-          +': as de antes vêm de um imóvel ainda por recuperar e não os têm — a app já as conta sem eles. O quadro '+q+' identifica a linha inteira: confirma com a AT como declarar as rendas de antes da conclusão'
+          +': as de antes vêm de um imóvel ainda por recuperar e não os têm — a app já as conta sem eles. O quadro '+q+' identifica a linha inteira: confirma com as Finanças como declarar as rendas de antes da conclusão'
           +(l.quadro?' (por exemplo, numa linha à parte do quadro '+l.quadro+', sem o '+q+')':''),toque,'aviso'));
       }
       if(!b||x.aplica||!String(x.motivo||'').trim())return;
@@ -539,7 +539,7 @@ function fiscoAvFreguesias(L){
     const pv=fiscoAvToque('properties',`propView('${jsq(l.propertyId)}')`,'camada');
     if(!fora[l.propertyId]&&(l.faltas||[]).some(x=>/^código da freguesia fora do formato/.test(String(x)))){
       fora[l.propertyId]=1;
-      out.push(fiscoAvNovo('Imóvel '+l.imovel+': o código da freguesia, «'+String(l.freguesiaCodigo||'').trim()+'», não tem o formato da AT — são 6 caracteres, 4 algarismos e 2 algarismos ou letras, como na caderneta. Corrige-o na ficha do imóvel',pv,'falta'));
+      out.push(fiscoAvNovo('Imóvel '+l.imovel+': o código da freguesia, «'+String(l.freguesiaCodigo||'').trim()+'», não tem o formato certo: são 6 caracteres, 4 algarismos e 2 algarismos ou letras, como na caderneta. Corrige-o na ficha do imóvel',pv,'falta'));
     }
     const u=l.freguesiaUniao;
     if(uniao[l.propertyId]||!u||typeof u!=='object'||!u.codigo)return;
@@ -606,7 +606,7 @@ function fiscoAvRendasAbaixo(r,L){
       :' ('+euroS(sum(ds.map(d=>Number(d.diferenca)||0)))+' abaixo, no total)';
     const enc=fiscoAvEncargosDoInquilino(c);
     const encTx=enc.length?' ('+(enc.length<2?enc[0]:enc.slice(0,-1).join(', ')+' ou '+enc[enc.length-1])+')':'';
-    const empresa=ds.some(d=>d.empresa===true)?' e da declaração que a empresa inquilina entrega à AT':'';
+    const empresa=ds.some(d=>d.empresa===true)?' e da declaração que a empresa inquilina entrega às Finanças':'';
     const toque=ids.length===1?fiscoAvToque('transactions',`txView('${jsq(ids[0])}')`,'camada')
       :fiscoAvVerMovimentos(r.ano,(c&&c.propertyId)||ds[0].propertyId||'','rendas','income',id);
     return fiscoAvNovo('Contrato '+nome+': '+(um?'a renda de ':'as rendas de ')+fiscoAvMeses(ms)+(ms.length>4?',':'')+(um?' ficou':' ficaram')+' abaixo da renda'+quanto
@@ -987,7 +987,7 @@ function fiscoAvNaoAceites(r){
   const posso=servicoLigado('transactions')&&ds.some(d=>fiscoAvPodeConfirmar(fiscoAvTx(d.txId)));
   const nao=(IRS_COLUNAS.find(c=>c[0]==='nao')||[])[1]||'Não dedutível';
   return [fiscoAvNovo((um?'Despesa de '+ano+' que não conta nos gastos: ':fiscoN(ds.length,'despesa','despesas')+' de '+ano+' ('+euroS(sum(ds.map(d=>Number(d.valor)||0)))+') não contam nos gastos: ')+lista
-    +'. A AT não '+(um?'a':'as')+' aceita: '+pq.join('; ')+'. Se copiaste daqui gastos de '+ano+' antes desta versão, confere-os — até aí a app contava-'+(um?'a':'as')
+    +'. As Finanças não '+(um?'a':'as')+' aceitam: '+pq.join('; ')+'. Se copiaste daqui gastos de '+ano+' antes desta versão, confere-os — até aí a app contava-'+(um?'a':'as')
     +(posso?(um?'. Se está certa, confirma-a: fica com a coluna «'+nao+'» escolhida e sai daqui (muda-se na ficha dela)'
       :'. Se estão certas, confirma-as: cada uma fica com a coluna «'+nao+'» escolhida e sai daqui (muda-se na ficha de cada uma)'):''),
     fiscoAvToqueMovs(ds,ano,'expense'),'info',
@@ -1062,14 +1062,14 @@ function fiscoAvConjuntaSemConjuge(r,eu){
     const lista=nomes.map(n=>n+' ('+listaE(porNome[n].filter(Boolean))+')');
     const varios=nomes.length>1||(!!im.length&&!nome);
     out.push(fiscoAvNovo('Tributação conjunta com os bens comuns do casal: '+(lista.length?'conta como o teu cônjuge, nas linhas '+tit+', '+listaE(lista)
-      +'. Se algum não é o teu cônjuge (uma casa herdada com um irmão), desliga «Os bens são comuns do casal» em '+sit+' e junta à mão no Portal a parte do teu cônjuge. '
+      +'. Se algum não é o teu cônjuge (uma casa herdada com um irmão), desliga «Os bens são comuns do casal» em '+sit+' e junta à mão no Portal das Finanças a parte do teu cônjuge. '
       :'a parte '+quem+' nos imóveis em comum vai às linhas '+tit+'. ')
       +'Os imóveis só '+quem+', que não estão na app, inserem-se à mão no Portal das Finanças',lista.length?aSit(''):null,varios?'aviso':'info'));
     const pd=(bc&&Array.isArray(bc.porDecidir)?bc.porDecidir:[]).filter(x=>x&&x.propertyId);
     pd.forEach(x=>{
       const ns=(Array.isArray(x.nomes)?x.nomes:[]).map(n=>String(n||'').trim()).filter(Boolean);
       out.push(fiscoAvNovo('Imóvel '+String(x.imovel||'')+': tem mais do que um dono fora da app'+(ns.length?' ('+listaE(ns)+')':'')+', e a app não sabe qual é o teu cônjuge — a parte do teu cônjuge não entra. '
-        +'Junta-a à mão no Portal, numa linha '+tit+', pela quota do teu cônjuge',
+        +'Junta-a à mão no Portal das Finanças, numa linha '+tit+', pela quota do teu cônjuge',
         fiscoAvToqueQuotas(x.propertyId),'aviso'));
     });
     const sm=(bc&&Array.isArray(bc.soMeus)?bc.soMeus:[]).filter(x=>x&&x.propertyId);
@@ -1569,7 +1569,7 @@ function fiscoAvModeradas(r,L){
     const lados=x.cabe?'o que entrou cabe no limite e a renda do contrato não':'a renda do contrato cabe no limite e o que entrou não';
     out.push(fiscoAvNovo('Contrato '+l.nome+': no limite das rendas moderadas ('+lim+' por mês), a app mede o que entrou — '+euroS(Number(x.renda)||0)+' por mês'
       +(meses?' ('+euroS(Number(x.recebido)||0)+' em '+fiscoN(meses,'mês','meses')+' em vigor)':'')+' — e a renda do contrato é '+euroS(Number(x.rendaContrato)||0)+': '+lados
-      +'. A app '+(x.cabe?'dá':'não dá')+' a taxa de 10 % das rendas moderadas. A lei divide o valor do ano pelos meses decorridos (DL 97/2026, art. 3.º n.º 3), e a AT ainda não disse se conta o que se recebeu ou a renda do contrato: confirma-o antes de entregar'
+      +'. A app '+(x.cabe?'dá':'não dá')+' a taxa de 10 % das rendas moderadas. A lei divide o valor do ano pelos meses decorridos (DL 97/2026, art. 3.º n.º 3), e as Finanças ainda não disseram se conta o que se recebeu ou a renda do contrato: confirma-o antes de entregar'
       +(x.cabe?'; um mês pago só em parte baixa a média':''),
       fiscoAvToque('contracts',`ctView('${jsq(c.id)}')`,'camada'),'aviso'));
   });
@@ -1580,7 +1580,7 @@ function fiscoAvModeradas(r,L){
     const quando=/^\d{4}-\d{2}$/.test(String(x.mes||''))?' em '+pzMes(x.mes):'';
     out.push(fiscoAvNovo('Imóvel '+String((p&&p.name)||'')+': '+(cs.length?'os '+cs.length+' contratos':'os contratos')+' em vigor'+quando+' somam '+euroS(Number(x.soma)||0)+' por mês'+(lista?' ('+lista+')':'')
       +', acima do limite das rendas moderadas ('+euroS(Number(x.limite)||0)+'), e cada um cabe nele. A app mede o limite contrato a contrato e dá os 10 % a cada um; '
-      +'a lei fala do valor pago pela fração (DL 97/2026, art. 3.º n.º 1), e a AT pode medir a renda pela fração inteira: confirma-o antes de entregar',
+      +'a lei fala do valor pago pela fração (DL 97/2026, art. 3.º n.º 1), e as Finanças podem medir a renda pela fração inteira: confirma-o antes de entregar',
       fiscoAvToque('properties',`propView('${jsq(pid)}')`,'camada'),'aviso'));
   });
   return out;
@@ -1600,7 +1600,7 @@ function fiscoAvCaucoesSemLinha(r){
     const vend=/^\d{4}-\d{2}-\d{2}$/.test(String(x.vendido||''))?' (vendido a '+dPT(x.vendido)+')':'';
     return fiscoAvNovo(quem+': a caução devolvida a '+dPT(x.data)+' ('+euroS(tot)+parte+') é gasto de '+r.ano+' (Ofício-Circulado 20256), mas o imóvel '+String(x.imovel||'')+vend
       +' não tem rendas em '+r.ano+', e a app não a conta em linha nenhuma: as instruções do Anexo F mandam não indicar prédios que não deram rendas. '
-      +'Confirma com a AT como a declarar — o resultado da categoria F é teu, de todos os teus imóveis, e um prejuízo reporta-se aos anos seguintes (CIRS art. 55.º)',
+      +'Confirma com as Finanças como a declarar — o resultado da categoria F é teu, de todos os teus imóveis, e um prejuízo reporta-se aos anos seguintes (CIRS art. 55.º)',
       fiscoAvToque('transactions',`txView('${jsq(x.txId)}')`,'camada'),'aviso');
   });
 }
@@ -1641,7 +1641,7 @@ function fiscoAvDivisoes(r){
     return fiscoAvNovo(String(x.nome||'Despesa')+', '+euroS(v)+(x.imovel?' ('+String(x.imovel)+')':'')+': a divisão diz que '+(d>0?'pagaste '+fiscoAvPct(d):'não pagaste nada')
       +', e a tua quota no imóvel é '+fiscoAvPct(q)+'. Aqui conta pela quota de cada dono — '+euroS(conta)+' nos teus gastos —, porque os gastos seguem a proporção das rendas, desde que suportados (CIRS art. 41.º; informação vinculativa das Finanças 25058). '
       +(menos?'Se não acertaram contas entre vocês, a parte que não pagaste não é gasto teu: corrige-a à mão no Portal das Finanças'
-        :'A AT não aceita deduzir acima da quota, mesmo tendo pago mais: o que pagaste a mais acerta-se entre os donos'),
+        :'As Finanças não aceitam deduzir acima da quota, mesmo tendo pago mais: o que pagaste a mais acerta-se entre os donos'),
       fiscoAvToque('transactions',`txView('${jsq(x.txId)}')`,'camada'),menos?'aviso':'info');
   });
 }
@@ -1790,11 +1790,11 @@ function fiscoAvisos(r){
   const umCt=ls=>ls.length===1?se('contracts',`ctView('${jsq(ls[0].contratoId)}')`,'camada'):se('contracts',"go('contracts')",'ecra');
   const verCt=id=>se('contracts',`ctView('${jsq(id)}')`,'camada');
   const porIndicar=L.filter(l=>!l.estado);
-  if(porIndicar.length)add(porIndicar.length===1?'Contrato '+porIndicar[0].nome+': por indicar se foi declarado à AT'
-    :porIndicar.length+' contratos com rendas em '+ano+' por indicar se foram declarados à AT',...umCt(porIndicar),'falta');
+  if(porIndicar.length)add(porIndicar.length===1?'Contrato '+porIndicar[0].nome+': por indicar se foi declarado às Finanças'
+    :porIndicar.length+' contratos com rendas em '+ano+' por indicar se foram declarados às Finanças',...umCt(porIndicar),'falta');
   const semNum=L.filter(l=>l.estado==='declarado'&&!l.atNumero);
-  if(semNum.length)add(semNum.length===1?'Contrato '+semNum[0].nome+': declarado à AT, sem o n.º do contrato'
-    :semNum.length+' contratos declarados à AT sem o n.º do contrato',...umCt(semNum),'falta');
+  if(semNum.length)add(semNum.length===1?'Contrato '+semNum[0].nome+': declarado às Finanças, sem o n.º do contrato'
+    :semNum.length+' contratos declarados às Finanças sem o n.º do contrato',...umCt(semNum),'falta');
   /* sem início: o Anexo F pede a data, e sem ela nenhum gasto do imóvel cai
      no período arrendado (fisco-resumo.js:fiscoHaviaContrato) */
   const semInicio=L.filter(l=>!l.inicio||falta(l,/^data de início/));
@@ -1828,11 +1828,11 @@ function fiscoAvisos(r){
     const T=v.taxas||{},nat=(v.naturezas||{}).naoHabitacional,nh='não habitacional'+(nat||T.naoHabitacional?' ('+[nat?'natureza '+nat:'',T.naoHabitacional?dec(T.naoHabitacional)+' %':''].filter(Boolean).join(', ')+', sem a redução pela duração)':'');
     if(mora===false){
       const ja=l.empresaNaoHabitacional===true;
-      add('Contrato '+l.nome+': o contrato com '+emp.nome+' não identifica quem lá mora — para a AT o arrendamento é '+nh
+      add('Contrato '+l.nome+': o contrato com '+emp.nome+' não identifica quem lá mora — para as Finanças o arrendamento é '+nh
         +(ja?', e a Declaração já o conta assim':'. Muda a finalidade do contrato para não habitacional'),...verCt(l.contratoId),ja?'info':'falta');
       return;
     }
-    add('Contrato '+l.nome+': arrendamento de habitação a '+emp.nome+', com NIF de empresa ou de outra entidade. Confirma se o contrato identifica pelo nome quem lá mora: sem isso, a AT trata o arrendamento como '+nh+'. A app mantém a finalidade escolhida até responderes',
+    add('Contrato '+l.nome+': arrendamento de habitação a '+emp.nome+', com NIF de empresa ou de outra entidade. Confirma se o contrato identifica pelo nome quem lá mora: sem isso, as Finanças tratam o arrendamento como '+nh+'. A app mantém a finalidade escolhida até responderes',
       // o toque abre a pergunta no formulário do contrato (contrato.js:ctResponderEmpresa)
       ...se('contracts',`ctResponderEmpresa('${jsq(l.contratoId)}')`,'camada'),'falta');
   });
@@ -1931,7 +1931,7 @@ function fiscoAvisos(r){
     const oque=ren?'a renovação de '+dPT(x.periodoInicio):'a duração do contrato',Oque=ren?'A renovação':'A duração';
     /* com a redução já caída pelo n.º 20 (N101) o 4.2A continua a perguntar,
        mas não há redução a perder: sem a frase da AT, e âmbar */
-    const caiu=fiscoAvReducaoCaida(l,c,ano),aAT=caiu?'. A redução pela duração já caiu (CIRS art. 72.º n.º 20): não há redução a perder':', e a AT pode não aplicar a redução pela duração';
+    const caiu=fiscoAvReducaoCaida(l,c,ano),aAT=caiu?'. A redução pela duração já caiu (CIRS art. 72.º n.º 20): não há redução a perder':', e as Finanças podem não aplicar a redução pela duração';
     if(x.data){
       if(x.foraDePrazo||String(x.data)>x.prazo)add('Contrato '+l.nome+': '+oque+' foi comunicada a '+dPT(x.data)+', depois do prazo ('+dPT(x.prazo)+'). Se a comunicaste antes, corrige o dia no contrato; se não, no '+q4a+' a resposta é «Não»'+aAT,...verCt(c.id),'aviso');
       return;
@@ -2403,7 +2403,7 @@ function fiscoAvisos(r){
       if(vazia){
         add(k+': '+fiscoN(n,'despesa','despesas')+' de '+ano+(semRegra?' sem regra de dedução':' a confirmar')+' '+(n===1?'paga':'pagas')+' com o imóvel sem contrato em vigor'
           +(n===1?'':' ('+euroS(tot)+')')+' — '+lista+'. Não '+(n===1?'conta':'contam')+' nos gastos: só conta o período arrendado. Escolhe «Não dedutível» na ficha '+(n===1?'dela':'de cada uma')
-          +'; se '+(n===1?'é um gasto':'alguma é um gasto')+' do contrato que acabou (o advogado que cobra as rendas em atraso dele), liga-a a esse contrato e escolhe a coluna — e confirma com a AT antes de a deduzir',
+          +'; se '+(n===1?'é um gasto':'alguma é um gasto')+' do contrato que acabou (o advogado que cobra as rendas em atraso dele), liga-a a esse contrato e escolhe a coluna — e confirma com as Finanças antes de a deduzir',
           ...toque,'aviso');
         return;
       }
@@ -2487,7 +2487,7 @@ function fiscoAvisos(r){
     const um=RE.length===1;
     add((um?'Reembolso do Estado de '+ano+': '+listaMov(RE)+'. Se devolve':fiscoN(RE.length,'reembolso','reembolsos')+' do Estado de '+ano+' ('+totalDe(RE)+'): '+listaMov(RE)+'. Os que devolvem')
       +' um imposto ou uma taxa que está nos gastos (o IMI, o imposto do selo, as taxas autárquicas)'+(um?', abate-o':' abatem-se')+' a essa despesa (diminui-lhe o valor): só conta o que pagaste de facto (CIRS art. 41.º n.º 1). '
-      +'O reembolso do IRS não conta: esse fica como está. Se devolve um imposto de um ano anterior, confirma com a AT como o acertar',
+      +'O reembolso do IRS não conta: esse fica como está. Se devolve um imposto de um ano anterior, confirma com as Finanças como o acertar',
       ...toqueMov(RE,'income'),'aviso');
   }
   if(RC.length){
@@ -2538,7 +2538,7 @@ function fiscoAvisos(r){
     add('O imposto estimado já abate '+euroS(usado)+' de prejuízos de anos anteriores'+(desce>0?' (menos '+euroS(desce)+' de imposto)':'')
       +', com o que a app sabe. Pode faltar informação: imóveis que não estão na app'
       +(semDados.length?', '+(semDados.length===1?'o ano de '+semDados[0]:'os anos de '+listaE(semDados.map(String)))+', em que a app não tem registos,':'')
-      +' e a condição do art. 55.º n.º 8 do CIRS — os prédios darem rendas em 36 meses dos cinco anos seguintes ao prejuízo. A AT faz a conta titular a titular, com as declarações que entregaste','','','aviso');
+      +' e a condição do art. 55.º n.º 8 do CIRS — os prédios darem rendas em 36 meses dos cinco anos seguintes ao prejuízo. As Finanças fazem a conta titular a titular, com as declarações que entregaste','','','aviso');
   }
   fiscoAvForaDoAnexoF(r).forEach(addA);
   if(F.length)add(fiscoN(F.length,'contrato marcado como não declarado fica','contratos marcados como não declarados ficam')+' fora deste resumo.','','','info');

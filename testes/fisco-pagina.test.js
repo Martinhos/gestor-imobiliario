@@ -227,7 +227,7 @@ describe('um cartão por quadro', () => {
     assert.ok(res1.includes('<div class="fis-qr-num"><b>' + app.euro2(l1.rendas) + '</b><span class="small">imposto estimado ' + app.euro2(l1.imposto) + '</span></div>'));
     assert.doesNotMatch(res1, /Total do quadro 4\.1/, 'com uma linha só, sem o total que a repetia (D8, maqueta 6)');
     assert.match(res1, /T2 Arroios · art\. 4651 · fr\. A · n\.º 1234567 · 25 % taxa base/, 'o imóvel, o n.º na AT e a taxa');
-    assert.match(res2, /<span class="fis-qr-falta"><span class="badge red">N\.º do contrato na AT<\/span> <span class="small">\+3<\/span><\/span>/, 'o que falta num selo');
+    assert.match(res2, /<span class="fis-qr-falta"><span class="badge red">N\.º do contrato<\/span> <span class="small">\+3<\/span><\/span>/, 'o que falta num selo');
     // tocar numa linha do resumo abre o contrato
     assert.match(res1, /<div class="fis-qr-linha tap" data-toca="camada" data-click="ctView\('C1'\)" aria-label="Arroios: abrir o contrato">/);
     assert.doesNotMatch(res1, /<table|tablewrap/, 'linhas, e não uma tabela a rolar de lado');
@@ -290,7 +290,7 @@ describe('os quadros em cartões', () => {
     const html = app.vFisco();
     const c = cartaoDe(html, 'Benfica longo');
     assert.match(c, /taxa \d+ % · pela duração/);
-    assert.match(c, /<p class="fis-ctc-falta">Falta: n\.º do contrato na AT, código da freguesia, tipo de prédio, artigo matricial\.<\/p>/);
+    assert.match(c, /<p class="fis-ctc-falta">Falta: n\.º do contrato nas Finanças, código da freguesia, tipo de prédio, artigo matricial\.<\/p>/);
     assert.equal(valorDe(c, 'N.º do contrato'), '<span class="badge red">falta</span>');
     assert.equal(valorDe(c, 'Freguesia (código)'), '<span class="badge red">falta</span>');
     assert.equal(valorDe(c, 'Fração ou secção'), '—', 'a fração não é obrigatória');
@@ -299,7 +299,7 @@ describe('os quadros em cartões', () => {
     assert.doesNotMatch(linhaDoQuadro, /<dt>Data de início/, 'a linha do 4.2 sem «Data de início»');
     // D59: sem NIF português, o NIF fica vazio e conta o país, com o código da tabela X a escolher no Portal
     assert.equal(valorDe(c, 'NIF do inquilino'), '—');
-    assert.equal(valorDe(c, 'País do inquilino'), 'Espanha <span class="badge amber">no Portal, o código do país (tabela X)</span>');
+    assert.equal(valorDe(c, 'País do inquilino'), 'Espanha <span class="badge amber">no Portal das Finanças, o código do país (tabela X)</span>');
     assert.match(c, /<dt>País do inquilino<span class="small">Vera<\/span><\/dt>/);
     assert.match(c, /<p class="lbl fis-ctc-grupo">Quadro 4\.2A<\/p>/);
     // a comunicação é do período de 2024, com o prazo a 15/02/2025, já passado a 15/03/2026 (D01, D35, KAN-127)

@@ -147,7 +147,7 @@ describe('KAN-425 · a caução no direito real de habitação duradoura (propos
     assert.match(r.assinatura, /O que o inquilino pagou ao assinar/);
     assert.doesNotMatch(r.assinatura + r.devolucao + r.folha, /habitação duradoura/);
     assert.match(r.devolucao, /Devolvê-la é um gasto do ano em que a devolves/);
-    assert.match(r.ficha, /No IRS, a AT conta-a como renda do ano em que a recebes \(Ofício Circulado 20256\/2023\)\./);
+    assert.match(r.ficha, /No IRS, as Finanças contam-na como renda do ano em que a recebes \(Ofício Circulado 20256\/2023\)\./);
     assert.match(r.linha, /Caução conta como renda do ano em que a recebes/);
     assert.match(r.fichaContrato, /Devolveste a caução\? A devolução é um gasto do ano em que a devolves/);
   });

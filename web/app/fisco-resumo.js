@@ -947,7 +947,7 @@ function fiscoPoePagador(l,ced){
   l.pagador=ced?{nif:ced.nif,numero:ced.numero,nome:ced.nome}:null;
   l.pagadorPorIndicar=!(ced&&ced.nif);
   if(!ced)return;
-  const doArrendamento=/^(contrato por indicar|n\.º do contrato na AT|inquilino do contrato|NIF do inquilino|NIF ou país do inquilino|finalidade do contrato|data de início do contrato)/;
+  const doArrendamento=/^(contrato por indicar|n\.º do contrato nas Finanças|inquilino do contrato|NIF do inquilino|NIF ou país do inquilino|finalidade do contrato|data de início do contrato)/;
   l.faltas=l.faltas.filter(x=>!doArrendamento.test(x));
   const ok=nifValido(ced.nif);
   if(ok===null)l.faltas.push('NIF de quem paga esta receita');
@@ -1044,7 +1044,7 @@ function fiscoLinhaNova(c,p,q,ano,titularId){
   const f=fiscoDe(c),ts=ctTenants(c),faltas=[],v=irsAno(ano),tx=irsTaxa(c,ano);
   const is=tx.motivo==='isento'?(tx.isencao||{}):null,ant=fiscoContratoAnterior(c);
   if(ctFiscoPorIndicar(c))faltas.push('contrato por indicar se está declarado');
-  if(ctDeclarado(c)&&!f.numero)faltas.push('n.º do contrato na AT');
+  if(ctDeclarado(c)&&!f.numero)faltas.push('n.º do contrato nas Finanças');
   fiscoFaltasDoImovel(p).forEach(x=>faltas.push(x));
   if(!ts.length)faltas.push('inquilino do contrato');
   ts.forEach(t=>{const x=fiscoFaltaDoInquilino(t.name,t.nif,t.pais);if(x)faltas.push(x)});
@@ -1156,7 +1156,7 @@ function fiscoAnoInicioBeneficio(c,ano){
   if(ben==='a redução'){
     const com=String((fiscoDe(c).comunicacoes||{})[String(Y)]||''),prazo=irsAno(Y).prazos.comunicacaoDuracao||'';
     if(com&&(!prazo||com<=prazo))return o;
-    if(com)return Object.assign(o,{confirmar:true,porque:quem+' e a duração foi comunicada a '+dPT(com)+', depois do prazo ('+dPT(prazo)+'): confirma o ano da primeira declaração em que a AT aplicou a redução'});
+    if(com)return Object.assign(o,{confirmar:true,porque:quem+' e a duração foi comunicada a '+dPT(com)+', depois do prazo ('+dPT(prazo)+'): confirma o ano da primeira declaração em que as Finanças aplicaram a redução'});
   }
   const desde=ys.filter(y=>y>Y);
   return Object.assign(o,{confirmar:true,porque:quem+(desde.length?' e a app só tem rendas dele desde '+desde[0]:' e a app não tem rendas dele desse ano')

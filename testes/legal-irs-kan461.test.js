@@ -111,7 +111,7 @@ describe('o RSAA num contrato celebrado antes de 1/9/2026', () => {
     assert.notEqual(app.irsTaxa(app.contract('C1'), 2026).motivo, 'isento');
     const m = app.irsIsencaoMotivo(app.contract('C1'), 2026);
     assert.match(m, /^celebrado antes de 01\/09\/2026, a isenção do RSAA está por confirmar: o DL 97\/2026 não limita o regime aos contratos celebrados desde então/);
-    assert.match(m, /ainda não tem texto escrito; se o registaste na plataforma «Incentivos ao Arrendamento», confirma com a AT antes de entregar$/);
+    assert.match(m, /ainda não tem texto escrito; se o registaste na plataforma «Incentivos ao Arrendamento», confirma com as Finanças antes de entregar$/);
     assert.doesNotMatch(m, /só vale para contratos celebrados desde/);
   });
 });

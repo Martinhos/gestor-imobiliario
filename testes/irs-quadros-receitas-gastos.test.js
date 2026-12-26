@@ -340,7 +340,7 @@ describe('D59 — o inquilino sem NIF português', () => {
     assert.equal(pais.aviso, true);
     const h = app.fiscoContratoHtml(r, l);
     assert.doesNotMatch(h, /não bate certo/, 'nem no campo, nem nas faltas do cartão');
-    assert.equal(valorDe(h, 'País do inquilino'), 'Espanha <span class="badge amber">no Portal, o código do país (tabela X)</span>');
+    assert.equal(valorDe(h, 'País do inquilino'), 'Espanha <span class="badge amber">no Portal das Finanças, o código do país (tabela X)</span>');
     assert.doesNotMatch(app.fiscoQuadroCard(r, l.quadro), /não bate certo/, 'nem no resumo do quadro');
   });
 
