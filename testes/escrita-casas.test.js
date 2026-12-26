@@ -214,3 +214,15 @@ describe('KAN-294: o caminho vai completo, com o grupo da barra', () => {
     assert.ok(Array.from(app.AREAS.casas.ids).includes('pessoas'));
   });
 });
+
+describe('KAN-308: a percentagem escreve-se sem espaço, como no resto da app', () => {
+  test('o formulário do contrato', () => {
+    monta();
+    app.modalStack.length = 0;
+    const abertas = janelasFalsas(app);
+    app.ctModal('C1');
+    const h = lido(abertas.at(-1).b);
+    assert.match(h, /Aumento em branco: \d+(,\d+)?% ao ano nas projeções/);
+    assert.doesNotMatch(h, /\d\s%/);
+  });
+});

@@ -766,7 +766,7 @@ function imvLinhaContrato(ct,rotulo,parte){
 function imvQuartos(p,vCt){
   const rooms=p.rooms||[];
   if(p.use!=='investimento'||p.rentalMode!=='quartos'||!rooms.length)return '';
-  const parte=r=>{const v=imvParteDoQuarto(r.parte);return typeof v==='number'?dec(v)+' % da casa':''};
+  const parte=r=>{const v=imvParteDoQuarto(r.parte);return typeof v==='number'?dec(v)+'% da casa':''};
   if(!vCt)return `<div class="card imv-sec">${imvCab('Quartos',`<span class="small num">${rooms.length}</span>`)}${rooms.map(r=>`<div class="imv-linha"><div class="imv-linha-txt"><b>${esc(r.name||'Quarto')}</b>${parte(r)?`<span class="small num">${esc(parte(r))}</span>`:''}</div></div>`).join('')}</div>`;
   const vivos=contractsOf(p.id).filter(ctVivo),q=jsq(p.id);
   const podeCt=servicoLigado('contracts')&&pode(p.id,'contract.add'),podeVis=servicoLigado('visits')&&pode(p.id,'visit.add');
@@ -886,7 +886,7 @@ function imvParteDoAnoTexto(p){
   if(!servicoLigado('fisco'))return '';
   const o=fiscoParteArrendadaDoAno(p,YEAR)||{},v=Number(o.parte);
   if(!(isFinite(v)&&v>0))return '';
-  return 'parte arrendada em '+YEAR+': '+dec(Math.round(v*1000)/10)+' % da casa'+(o.porOmissao?' (por omissão: os quartos contam o mesmo)':'');
+  return 'parte arrendada em '+YEAR+': '+dec(Math.round(v*1000)/10)+'% da casa'+(o.porOmissao?' (por omissão: os quartos contam o mesmo)':'');
 }
 /* O cartão dos dados registais e fiscais: o registo (freguesia, concelho,
    distrito, tipo, tipologia, fração, andar, descrição, artigo, classe e
@@ -1240,7 +1240,7 @@ function imvSubSect(p){
    quartos sem parte dividem em partes iguais o que sobra até 100 %, e sem
    nenhuma escrita cada quarto conta 1/n. */
 const IMV_PARTE_QUARTO_AJUDA={titulo:'Parte da casa de cada quarto',
-  texto:'A parte da casa de um quarto é a área dele com a sua parte das zonas comuns (a cozinha, a sala, as casas de banho), sobre a área da casa toda. Os gastos da casa inteira, como o IMI, o condomínio ou as obras, só contam na parte dos quartos com contrato, dia a dia: abatem-se «relativamente a cada prédio ou parte de prédio» (CIRS art. 41.º n.º 1). A lei não diz como se reparte uma casa por quartos; a área é um critério prudente, e guarda a conta que fizeste. Os quartos somam até 100 %: o que fica de fora é a parte que não arrendas. Em branco, os quartos sem parte dividem em partes iguais o que sobra até 100 %; sem nenhuma escrita, cada quarto conta o mesmo.'};
+  texto:'A parte da casa de um quarto é a área dele com a sua parte das zonas comuns (a cozinha, a sala, as casas de banho), sobre a área da casa toda. Os gastos da casa inteira, como o IMI, o condomínio ou as obras, só contam na parte dos quartos com contrato, dia a dia: abatem-se «relativamente a cada prédio ou parte de prédio» (CIRS art. 41.º n.º 1). A lei não diz como se reparte uma casa por quartos; a área é um critério prudente, e guarda a conta que fizeste. Os quartos somam até 100%: o que fica de fora é a parte que não arrendas. Em branco, os quartos sem parte dividem em partes iguais o que sobra até 100%; sem nenhuma escrita, cada quarto conta o mesmo.'};
 /* A parte de um quarto como o formulário a lê: um número em ]0, 100] ao
    centésimo, null em branco, ou NaN quando o que está escrito não serve
    (imvPartesErro diz porquê).
@@ -1266,7 +1266,7 @@ function imvPartesSoma(p){
 function imvPartesSomaHtml(p){
   const s=imvPartesSoma(p);if(!s.escritas)return '';
   const passa=s.soma>100;
-  return `<div class="hint${passa?' imv-soma-erro':''}">Os quartos somam ${esc(dec(s.soma))} % da casa${passa?': a soma não pode passar de 100 %.':'.'}</div>`;
+  return `<div class="hint${passa?' imv-soma-erro':''}">Os quartos somam ${esc(dec(s.soma))}% da casa${passa?': a soma não pode passar de 100%.':'.'}</div>`;
 }
 /* Uma parte de um quarto mudou: guarda as partes em pForm e repinta só a
    soma — o foco fica no campo.
@@ -1288,7 +1288,7 @@ function imvPartesErro(p){
   if(mal)return {campo:'p_room_parte_'+mal.id,msg:'A parte de um quarto é uma percentagem acima de 0 e até 100.'};
   const s=imvPartesSoma(p);if(s.soma<=100)return null;
   const ult=rs.filter(r=>typeof imvParteDoQuarto(r.parte)==='number').pop();
-  return {campo:'p_room_parte_'+ult.id,msg:'Os quartos somam '+dec(s.soma)+' % da casa: a soma das partes não pode passar de 100 %.'};
+  return {campo:'p_room_parte_'+ult.id,msg:'Os quartos somam '+dec(s.soma)+'% da casa: a soma das partes não pode passar de 100%.'};
 }
 /* O erro de uma parte de um quarto no sítio certo: o falhaCampo escreve-o
    logo a seguir ao campo, dentro da caixa com o «%», e partia a linha do
@@ -2308,8 +2308,8 @@ function loanProdLinha(l,p,red){
    Devolve: a frase. */
 function loanProdFraseVigor(l){
   const red=produtosReducoes(l.type),partes=[];
-  if(red.tan)partes.push((l.type==='mista'?'a taxa fixa':'a TAN')+' fica em '+dec(taxa3(taxaFixaEmVigor(l)))+' %');
-  if(red.spread)partes.push('o spread '+(partes.length?'':'fica ')+'em '+dec(taxa3(spreadEmVigor(l)))+' %');
+  if(red.tan)partes.push((l.type==='mista'?'a taxa fixa':'a TAN')+' fica em '+dec(taxa3(taxaFixaEmVigor(l)))+'%');
+  if(red.spread)partes.push('o spread '+(partes.length?'':'fica ')+'em '+dec(taxa3(spreadEmVigor(l)))+'%');
   const extra=loanProdFraseReducao(l);
   return (produtosLigados(l).length?'Com os produtos ligados, ':'Sem produtos ligados, ')+partes.join(' e ')+'.'+(extra?' '+extra:'');
 }
@@ -2330,8 +2330,8 @@ function loanProdFraseReducao(l){
     const r0=servicoLigado('recurring')?loanRecOf(l):null;
     const fim=fimDaReducao(l,db.transactions||[],today(),r0&&r0.next);
     const depois=dec(taxa3(spreadEmVigor(l,m)));
-    return fim?'A redução de spread acaba em '+pzMes(fim)+': a partir daí o spread passa a '+depois+' %, e a prestação sobe.'
-      :'Quando a redução de spread acabar, o spread passa a '+depois+' %, e a prestação sobe.';
+    return fim?'A redução de spread acaba em '+pzMes(fim)+': a partir daí o spread passa a '+depois+'%, e a prestação sobe.'
+      :'Quando a redução de spread acabar, o spread passa a '+depois+'%, e a prestação sobe.';
   }
   const ja=loanMes(l),mais=Math.max.apply(null,rs.map(p=>Number(p.meses)||0));
   if(mais<=ja)return 'A redução de spread já acabou.';

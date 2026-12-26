@@ -396,7 +396,7 @@ function ctAtDaFicha(c){
       +ctKv('Consumos',fisc.consumosIncluidos===true?'incluídos na renda':'')
       +ctKv('Pago à parte',fisc.extrasMensais>0?euro2(fisc.extrasMensais)+' por mês · conta no limite das rendas moderadas':'')
       +ctKv('Obras antes do início',fisc.obrasSemOutroUso===true?'o imóvel esteve só à espera de inquilino':fisc.obrasSemOutroUso===false&&ctObrasAntes(c)?'o imóvel teve outro uso: não se deduzem':'')
-      +ctKv('Renda de 2023',ctAtualizacao2023Visivel(c)&&fisc.atualizacao2023?(fisc.atualizacao2023==='sim'?'subiu mais de 2 %':'não subiu mais de 2 %'):'')
+      +ctKv('Renda de 2023',ctAtualizacao2023Visivel(c)&&fisc.atualizacao2023?(fisc.atualizacao2023==='sim'?'subiu mais de 2%':'não subiu mais de 2%'):'')
       +ctKv('Recibos eletrónicos',recibos)
       +ctKv('Arrendamento rural',rural?'sem recibo de renda eletrónico':'')
       +ctKv('Gestão florestal',fisc.egf===true?'arrendado a uma entidade ou unidade de gestão florestal':'')
@@ -414,7 +414,7 @@ function ctAtDaFicha(c){
      rústico, onde o formulário continua a mostrar a marca para a desligar */
   const egfAv=fisc.estado==='declarado'&&fisc.egf===true&&!semEst
     ?irsBeneficiosAvaliados(c,YEAR).find(x=>x.beneficio&&x.beneficio.marca==='contrato.egf'):null;
-  const egfNota=egfAv?(egfAv.aplica?'Arrendado a uma entidade de gestão florestal: as rendas contam '+dec((Number(egfAv.beneficio.fator)||0)*100)+' %, e o quadro '+esc(egfAv.beneficio.quadro)+' do Anexo F aponta para a linha do contrato.'
+  const egfNota=egfAv?(egfAv.aplica?'Arrendado a uma entidade de gestão florestal: as rendas contam '+dec((Number(egfAv.beneficio.fator)||0)*100)+'%, e o quadro '+esc(egfAv.beneficio.quadro)+' do Anexo F aponta para a linha do contrato.'
     :'Arrendado a uma entidade de gestão florestal, mas o quadro '+esc(egfAv.beneficio.quadro)+' não conta em '+YEAR+': '+esc(egfAv.motivo)+'.'):'';
   /* a categoria B (D134) e o imóvel fora de Portugal (D133): para onde vão
      as rendas. A categoria B em qualquer estado em que conta (o resumo lê a
@@ -435,7 +435,7 @@ function ctAtDaFicha(c){
     empresa?empresa.nota:'',
     regulariza?esc(regulariza):'',
     cesAntiga?esc(cesAntiga):'',
-    moderada&&regras.exato&&!taxaReduzida?'Com a renda até '+euro(irsAno(YEAR).taxas.rendaModerada.limiteMensal)+' por mês, as rendas de '+YEAR+' pagam a taxa de '+dec(irsDoAno.taxa)+' % das rendas moderadas (EBF art. 45.º-C), em vez de '+dec(irsAno(YEAR).taxas.habitacional)+' %.':'',
+    moderada&&regras.exato&&!taxaReduzida?'Com a renda até '+euro(irsAno(YEAR).taxas.rendaModerada.limiteMensal)+' por mês, as rendas de '+YEAR+' pagam a taxa de '+dec(irsDoAno.taxa)+'% das rendas moderadas (EBF art. 45.º-C), em vez de '+dec(irsAno(YEAR).taxas.habitacional)+'%.':'',
     moderada&&!regras.exato?'A taxa de '+dec(irsDoAno.taxa)+'% das rendas moderadas vale para as rendas de '+regras.ano+'. O Orçamento do Estado para '+(regras.ano+1)+' acaba com ela: não contes com ela nas rendas de '+YEAR+' sem confirmar a lei publicada.':''
   ].filter(Boolean).map(t=>`<div class="ct-nota">${t}</div>`).join('');
   return ctSecao('Finanças',comunicacao+corpo+notas,selo,'ct-sec-at');
@@ -1056,7 +1056,7 @@ function ctBody(){
           <label>e o dia<input id="c_dayTo" type="text" inputmode="numeric" class="num" value="${esc(c.payDayTo||'')}" placeholder="Opcional" autocomplete="off"></label></div>
         <div class="hint">Num mês que não tenha esse dia (o 31 em abril), conta o último dia do mês.</div></div>
       <label>Aumento anual (%, opcional)<input id="c_inc" type="text" inputmode="decimal" class="num" value="${c.increase==null?'':esc(dec(c.increase))}" placeholder="Ex: ${esc(dec(db.settings.growth))}" autocomplete="off"></label>
-      <div class="hint ct-colado">Aumento em branco: ${esc(dec(db.settings.growth))} % ao ano nas projeções (o de Definições → Valores por omissão), sem o aviso do aumento nos prazos.</div>
+      <div class="hint ct-colado">Aumento em branco: ${esc(dec(db.settings.growth))}% ao ano nas projeções (o de Definições → Valores por omissão), sem o aviso do aumento nos prazos.</div>
       <label>Última atualização da renda (opcional)<input id="c_lastinc" type="date" value="${esc(dataExiste(c.lastIncrease)?c.lastIncrease:'')}" max="${esc(today())}"></label>
       <div class="hint ct-colado">Sem cláusula no contrato, a seguinte só pode ser um ano depois dela (Código Civil, art. 1077.º n.º 2 b)). Em branco, a app conta do início do contrato.</div>
       ${ctEncargosCampos(c)}
@@ -1887,7 +1887,7 @@ function fiscoSect(){
       ${ctQ(`<label>É um arrendamento rural (agrícola, florestal ou de campanha)?${sel('c_frural',f.arrendamentoRural===true?'1':'',[{v:'',label:'Não'},{v:'1',label:'Sim'}],'','rascunho')}</label>`,'rural')}
     </div></div>`:''}
     ${L?`<div id="c_fn23"${ctN23Visivel(c)?'':' hidden'}><div class="form">
-      ${ctQ(`<label>Renda acima de ${dec(L.percentagem)} % do limite do concelho?${sel('c_facima',f.rendaAcimaDoLimite===true?'1':f.rendaAcimaDoLimite===false?'0':'',[{v:'',label:'Não sei'},{v:'0',label:'Não'},{v:'1',label:'Sim'}],'liveNet','rascunho')}</label>`,'n23')}
+      ${ctQ(`<label>Renda acima de ${dec(L.percentagem)}% do limite do concelho?${sel('c_facima',f.rendaAcimaDoLimite===true?'1':f.rendaAcimaDoLimite===false?'0':'',[{v:'',label:'Não sei'},{v:'0',label:'Não'},{v:'1',label:'Sim'}],'liveNet','rascunho')}</label>`,'n23')}
     </div></div>`:''}
     ${B?`<div id="c_fn24"${ctN24Visivel(c)?'':' hidden'}><div class="form">
       ${ctQ(`<label>Renda do contrato anterior neste imóvel (€)<input id="c_fant" type="text" inputmode="decimal" value="${f.rendaAnterior?esc(dec(f.rendaAnterior)):''}" placeholder="Opcional" data-input="liveNet()" autocomplete="off"></label>`,'n24')}
@@ -1895,7 +1895,7 @@ function fiscoSect(){
     </div></div>`:''}
     ${obrasBox}
     <div id="c_fat23Box"${ctAtualizacao2023Visivel(c)?'':' hidden'}><div class="form">
-      ${ctQ(`<label>A renda de 2023 subiu mais de 2 %?${sel('c_fat23',f.atualizacao2023,[{v:'',label:'Não sei'},{v:'sim',label:'Sim'},{v:'nao',label:'Não'}],'','rascunho')}</label>`,'at23')}
+      ${ctQ(`<label>A renda de 2023 subiu mais de 2%?${sel('c_fat23',f.atualizacao2023,[{v:'',label:'Não sei'},{v:'sim',label:'Sim'},{v:'nao',label:'Não'}],'','rascunho')}</label>`,'at23')}
     </div></div>
     ${ctRenovacoesVisivel(c)?`<div>${ctQ('<div class="flabel">Renovações</div>','renov','','ct-q-fl')}
       ${renovs.length?`<div class="form u-g-9px">${renovs.map(r=>`<div class="invrow u-gtc-1fr-1fr-auto u-ai-end">
@@ -2093,7 +2093,7 @@ function ctAjudaTexto(chave,c){
    Devolve: o texto (sem HTML); '' sem o n.º 24 na versão. */
 function ctN24Dica(){
   const B=irsAno(YEAR).taxas.bonusRendaMenor;if(!B)return '';
-  return 'Num contrato celebrado desde '+dPT(B.desde)+': se a renda for pelo menos '+dec(B.rendaMenorPct)+' % mais baixa do que a do contrato anterior neste imóvel, a taxa desce mais '+dec(B.pontos)+' pontos (CIRS art. 72.º n.º 24, quadro 4.2B do Anexo F). Em branco: não se aplica.';
+  return 'Num contrato celebrado desde '+dPT(B.desde)+': se a renda for pelo menos '+dec(B.rendaMenorPct)+'% mais baixa do que a do contrato anterior neste imóvel, a taxa desce mais '+dec(B.pontos)+' pontos (CIRS art. 72.º n.º 24, quadro 4.2B do Anexo F). Em branco: não se aplica.';
 }
 /* A explicação da pergunta das obras antes do início (CIRS art. 41.º n.º 7).
    Devolve: o texto (sem HTML). */
@@ -2127,7 +2127,7 @@ function ctReduzidaDica(c){
    quadro (o resto é o «?», ctReduzidaDica).
    Recebe: r — a redução (irsTaxa(…).reducao).
    Devolve: o texto (sem HTML). */
-function ctReduzidaCaso(r){return 'Taxa reduzida pela duração ('+dec(r.taxa)+' %): vai ao quadro 4.2 do Anexo F.'}
+function ctReduzidaCaso(r){return 'Taxa reduzida pela duração ('+dec(r.taxa)+'%): vai ao quadro 4.2 do Anexo F.'}
 /* Muda o estado do contrato perante a AT e repinta, para os campos do
    declarado aparecerem ou sumirem. Colhe antes: o que estava escrito nos
    outros campos não se perde.
@@ -2313,7 +2313,7 @@ function ctN23Dica(){
     :ps.map(p=>{const de=p.desde&&p.desde>i,ate=p.ate&&p.ate<fim;
       return (de&&ate?'de '+dPT(p.desde)+' a '+dPT(p.ate):ate?'até '+dPT(p.ate):de?'desde '+dPT(p.desde):'em '+YEAR)+', '+txt(p)}).join('; ');
   const nota=String(L.nota||'').trim();
-  return 'Num contrato de habitação celebrado desde '+dPT(L.desde)+', uma renda mensal acima de '+dec(L.percentagem)+' % dos limites gerais da tipologia no concelho faz perder a redução pela duração, e o contrato vai ao quadro 4.1 (CIRS art. 72.º n.º 23). Os limites, nas rendas de '+YEAR+': '+lim+'.'
+  return 'Num contrato de habitação celebrado desde '+dPT(L.desde)+', uma renda mensal acima de '+dec(L.percentagem)+'% dos limites gerais da tipologia no concelho faz perder a redução pela duração, e o contrato vai ao quadro 4.1 (CIRS art. 72.º n.º 23). Os limites, nas rendas de '+YEAR+': '+lim+'.'
     +(nota?' '+nota:'')+' A app não tem essas tabelas: indica-o aqui. Em «Não sei» conta-se a redução.';
 }
 /* As renovações escrevem-se à mão só quando podem existir (N060): o
@@ -2412,7 +2412,7 @@ function ctIsencaoTexto(id,c){
   if(!id){
     /* a taxa dos imóveis reabilitados não é isenção: marca-se no imóvel (D118) */
     const reab=(irsAno(YEAR).beneficios||[]).find(b=>b&&b.marca==='imovel.reabilitacao');
-    return 'Há isenções de IRS para alguns contratos: os dos programas de arrendamento acessível, as rendas antigas de contratos anteriores ao Regime do Arrendamento Urbano (RAU), de 1990, sujeitos ao Novo Regime do Arrendamento Urbano (NRAU), e o ex-alojamento local passado a arrendamento, entre outros. Escolhe a do contrato, se a tiver: com isenção, a taxa estimada passa a 0 %.'
+    return 'Há isenções de IRS para alguns contratos: os dos programas de arrendamento acessível, as rendas antigas de contratos anteriores ao Regime do Arrendamento Urbano (RAU), de 1990, sujeitos ao Novo Regime do Arrendamento Urbano (NRAU), e o ex-alojamento local passado a arrendamento, entre outros. Escolhe a do contrato, se a tiver: com isenção, a taxa estimada passa a 0%.'
       +(reab?' Um imóvel reabilitado não é isenção: marca-se na ficha do imóvel (quadro '+reab.quadro+').':'');
   }
   if(!x)return 'Esta isenção não existe nas regras de '+YEAR+'.';
@@ -2494,7 +2494,7 @@ function ctIsencaoPede(c,campo){
 function ctPedeDica(campo){
   const x=(irsAno(YEAR).isencoes||[]).find(i=>i&&[].concat(i.pede||[]).indexOf(campo)>-1)||{};
   const lei=x.lei?' ('+x.lei+')':'';
-  if(campo==='nrau3536')return 'É o que a isenção pede'+lei+': as rendas antigas de um inquilino com rendimentos baixos, ou com 65 ou mais anos, ou com deficiência de 60 % ou mais. Em «Não sei», a isenção não conta.';
+  if(campo==='nrau3536')return 'É o que a isenção pede'+lei+': as rendas antigas de um inquilino com rendimentos baixos, ou com 65 ou mais anos, ou com deficiência de 60% ou mais. Em «Não sei», a isenção não conta.';
   return 'É o que a isenção pede'+lei+(x.ateAno?', e vale para as rendas até às de '+x.ateAno:'')+'. Em «Não sei», a isenção não conta.';
 }
 /* A pergunta do ex-alojamento local (o 6F, N156): o EBF art. 74.º-A n.º 1
@@ -2657,7 +2657,7 @@ function ctAntesDoModelo2(c){
 function ctExtrasDica(){
   const v=irsAno(YEAR),m=v.taxas.rendaModerada;if(!m)return '';
   const nat=(v.naturezas||{}).mobiliario;
-  return 'Para o limite das rendas moderadas ('+dec(m.taxa)+' % até '+euro(m.limiteMensal)+' por mês) soma-se à renda o que o inquilino paga à parte pelos móveis e equipamentos ligados ao imóvel com carácter de permanência e pelos serviços que o valorizam, mesmo num contrato separado; um valor anual divide-se pelos meses (DL 97/2026, art. 3.º). Na dúvida, confirma.'
+  return 'Para o limite das rendas moderadas ('+dec(m.taxa)+'% até '+euro(m.limiteMensal)+' por mês) soma-se à renda o que o inquilino paga à parte pelos móveis e equipamentos ligados ao imóvel com carácter de permanência e pelos serviços que o valorizam, mesmo num contrato separado; um valor anual divide-se pelos meses (DL 97/2026, art. 3.º). Na dúvida, confirma.'
     +' O que o inquilino paga pelos móveis também é renda a declarar no Anexo F (CIRS art. 8.º n.º 2'+(nat?', natureza '+nat:'')+').';
 }
 /* As obras de conservação pagas nos 24 meses antes do início do contrato
@@ -2717,7 +2717,7 @@ function ctTaxaEscritaAviso(c){
   if(ctSemEstimativa(c))return '';
   const lei=irsRate(c,YEAR);
   if(Math.round(escrita*100)===Math.round(lei*100))return '';
-  return 'Escreveste '+dec(escrita)+' %, e pelas regras de '+YEAR+' a taxa deste contrato é '+dec(lei)+' % ('+irsTaxaPorque(c,YEAR)+'). No IRS conta sempre a da lei de cada ano: a escrita serve só para a renda líquida.';
+  return 'Escreveste '+dec(escrita)+'%, e pelas regras de '+YEAR+' a taxa deste contrato é '+dec(lei)+'% ('+irsTaxaPorque(c,YEAR)+'). No IRS conta sempre a da lei de cada ano: a escrita serve só para a renda líquida.';
 }
 /* O contrato cujas rendas não têm a taxa especial do Anexo F, e por isso
    nenhuma estimativa do imposto: as de um imóvel fora de Portugal vão ao
@@ -2754,7 +2754,7 @@ function ctFinalidadeNome(fin){return (FISCO_FINALIDADES_TODAS.find(x=>x[0]===fi
 function ctFinalidadeDica(c){
   if(fiscoDe(c).finalidade!=='dhd')return '';
   const v=irsAno(YEAR),q=v.quadros.dhd,t=v.taxas.dhd;
-  return 'O direito real de habitação duradoura (DL 1/2020) vai ao quadro '+q+' do Anexo F, e não ao '+v.quadros.semReducao+(t!=null?': a prestação mensal paga '+dec(t)+' %':'')
+  return 'O direito real de habitação duradoura (DL 1/2020) vai ao quadro '+q+' do Anexo F, e não ao '+v.quadros.semReducao+(t!=null?': a prestação mensal paga '+dec(t)+'%':'')
     +'. A data da escritura é o início do contrato, e o valor da caução é a caução do contrato.';
 }
 /* O quadro do Anexo F a que vai a linha do contrato no ano corrente, para a
@@ -2848,7 +2848,7 @@ function ctImpostoEstrangeiroDica(){
    de Portugal e na categoria B (ctSemEstimativa).
    Recebe: c — o contrato (o do formulário, ou o que ctEmEdicao devolve).
    Devolve: o texto («25 %», «sem estimativa»). */
-function ctTaxaVazia(c){return ctSemEstimativa(c)?'sem estimativa':dec(irsRate(c))+' %'}
+function ctTaxaVazia(c){return ctSemEstimativa(c)?'sem estimativa':dec(irsRate(c))+'%'}
 /* A dica por baixo do campo do imposto: o que vale em branco (#c_taxVazio)
    e que a Declaração usa sempre a da lei (D17); sem estimativa, porquê
    (ctSemEstimativaTexto). A lista das taxas do ano já não vive aqui (N130):
@@ -2969,7 +2969,7 @@ function ctEmpresaMoradorValor(c){
 function ctEmpresaDica(){
   const v=irsAno(YEAR);
   return 'Um inquilino com NIF de empresa ou de outra entidade: as Finanças só tratam a renda como de habitação se o contrato identifica pelo nome a pessoa que lá mora. Sem isso, o arrendamento é não habitacional (natureza '
-    +v.naturezas.naoHabitacional+', '+dec(v.taxas.naoHabitacional)+' %, sem a redução pela duração), e é assim que conta no IRS.';
+    +v.naturezas.naoHabitacional+', '+dec(v.taxas.naoHabitacional)+'%, sem a redução pela duração), e é assim que conta no IRS.';
 }
 /* O inquilino empresa na ficha (o cartão «Finanças»), quando a pergunta
    se aplica (ctEmpresaVisivel): a resposta numa linha (com «Não», a
@@ -2986,7 +2986,7 @@ function ctEmpresaDaFicha(c){
   if(r===false){
     const v=irsAno(YEAR);
     return {kv:'não identifica quem lá mora: para as Finanças é não habitacional',
-      nota:esc('No IRS, este contrato conta como não habitacional: natureza '+v.naturezas.naoHabitacional+', '+dec(v.taxas.naoHabitacional)+' %, sem a redução pela duração.')};
+      nota:esc('No IRS, este contrato conta como não habitacional: natureza '+v.naturezas.naoHabitacional+', '+dec(v.taxas.naoHabitacional)+'%, sem a redução pela duração.')};
   }
   const pode=podeEditar(c.propertyId,'contract.add',c);
   return {kv:'<span class="badge amber">Por confirmar</span>',
@@ -4040,8 +4040,8 @@ function ctCessacaoAviso(c,data,motivo){
     const rt=irsRegularizacaoTaxas(cessado);
     if(rt){
       const para=rt.para,de=rt.de;
-      if(rt.diferenca)return 'Por motivo do senhorio, antes do prazo, a redução pela duração deste período cai (CIRS art. 72.º n.º 20): as rendas dele passam de '+dec(de)+' % para '+dec(para)+' %, a taxa da duração que o contrato chegou a ter. A diferença nos anos deste período já declarados regulariza-se na declaração de '+ano+', com juros compensatórios; a página do IRS desse ano estima-a.';
-      return 'Por motivo do senhorio, antes do prazo: a duração que o contrato chegou a ter dá a mesma taxa ('+dec(de)+' %), e não há diferença a regularizar (CIRS art. 72.º n.º 20).'
+      if(rt.diferenca)return 'Por motivo do senhorio, antes do prazo, a redução pela duração deste período cai (CIRS art. 72.º n.º 20): as rendas dele passam de '+dec(de)+'% para '+dec(para)+'%, a taxa da duração que o contrato chegou a ter. A diferença nos anos deste período já declarados regulariza-se na declaração de '+ano+', com juros compensatórios; a página do IRS desse ano estima-a.';
+      return 'Por motivo do senhorio, antes do prazo: a duração que o contrato chegou a ter dá a mesma taxa ('+dec(de)+'%), e não há diferença a regularizar (CIRS art. 72.º n.º 20).'
         +(f.estado==='declarado'?' Vai ao quadro '+irsAno(ano).quadros.cessados+' do Anexo F dos rendimentos de '+ano+', com a data e o motivo.':'');
     }
   }

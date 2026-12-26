@@ -213,8 +213,8 @@ describe('N058 · cada campo só quando conta, e nunca escondido com valor', () 
     local();
     const html = corpo(app.normProp({ id: 'N1', name: 'Novo' }));
     assert.match(html, /Imóvel reabilitado \(quadro 6A\)/);
-    assert.doesNotMatch(html, /as rendas pagam 5 %/);
-    assert.match(corpo(app.normProp({ id: 'N2', name: 'Reab', reabilitacao: { tipo: 'nrau' } })), /as rendas pagam 5 %/);
+    assert.doesNotMatch(html, /as rendas pagam 5%/);
+    assert.match(corpo(app.normProp({ id: 'N2', name: 'Reab', reabilitacao: { tipo: 'nrau' } })), /as rendas pagam 5%/);
   });
 
   test('num rústico saem a tipologia, o andar, o certificado energético e o 6A — menos o que já tem valor', () => {

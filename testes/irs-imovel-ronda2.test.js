@@ -260,7 +260,7 @@ describe('D117 · o imóvel reabilitado (quadro 6A)', () => {
     assert.match(html, /Conclusão <span class="req">\*<\/span><input id="p_reabConclusao" type="date"/);
     assert.match(html, /<input type="checkbox" role="switch" id="p_reabCertificado"> Tenho o certificado da câmara do início e da conclusão/);
     assert.match(html, /Data de aquisição <span class="req">\*<\/span><input id="p_purchaseDate"/);
-    assert.match(html, /as rendas pagam 5 %/, 'o texto da versão do ano');
+    assert.match(html, /as rendas pagam 5%/, 'o texto da versão do ano');
     assert.match(html, /diz se o imóvel já era teu a 6 de outubro de 2023/);
     conferir('imóvel reabilitado', html, { obrigatorios: ['p_name', 'p_reabInicio', 'p_reabConclusao', 'p_purchaseDate'], exemplos: { p_freguesiaCodigo: true, p_fraction: true, p_floor: true,
       p_registry: true, p_postalCode: true, p_matrix: true, p_licence: true, p_energyCert: true, p_energyClass: true }, deixados: ['p_share_', 'p_room_', 'fn_'] });
@@ -308,7 +308,7 @@ describe('D121 · a Loja com História (quadro 6B)', () => {
     app.pForm.afetacao = 'comercio';
     const html = app.propBody();
     assert.match(html, /<input type="checkbox" role="switch" id="p_lojaHistoria"> Reconhecido como Loja com História \(Lei 42\/2017\)/);
-    assert.match(html, /as obras de conservação dos 24 meses antes do arrendamento contam 110 %\. Quadro 6B\./);
+    assert.match(html, /as obras de conservação dos 24 meses antes do arrendamento contam 110%\. Quadro 6B\./);
     app.pForm.afetacao = 'habitacao'; app.pForm.lojaComHistoria = true;
     assert.match(app.propBody(), /id="p_lojaHistoria" checked>/, 'marcada, fica à vista para se desmarcar');
   });

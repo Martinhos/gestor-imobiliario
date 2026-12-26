@@ -179,18 +179,18 @@ describe('o formulário', () => {
   });
   test('a frase da taxa em vigor diz até quando dura a redução, ou que já acabou', () => {
     casa({ produtos: [reducao()] });
-    igual(app.loanProdFraseVigor(Lbase()), 'Com os produtos ligados, o spread fica em 0,5 %. A redução de spread acaba em setembro de 2027: a partir daí o spread passa a 1 %, e a prestação sobe.');
+    igual(app.loanProdFraseVigor(Lbase()), 'Com os produtos ligados, o spread fica em 0,5%. A redução de spread acaba em setembro de 2027: a partir daí o spread passa a 1%, e a prestação sobe.');
     registadas(12);
-    igual(app.loanProdFraseVigor(Lbase()), 'Com os produtos ligados, o spread fica em 1 %. A redução de spread já acabou.');
+    igual(app.loanProdFraseVigor(Lbase()), 'Com os produtos ligados, o spread fica em 1%. A redução de spread já acabou.');
     limpar(app);
     casa({ type: 'mista', produtos: [reducao()] });
-    igual(app.loanProdFraseVigor(Lbase()), 'Com os produtos ligados, a taxa fixa fica em 2 % e o spread em 1 %. A redução de spread acaba antes do fim da taxa fixa: não muda a prestação.');
+    igual(app.loanProdFraseVigor(Lbase()), 'Com os produtos ligados, a taxa fixa fica em 2% e o spread em 1%. A redução de spread acaba antes do fim da taxa fixa: não muda a prestação.');
     limpar(app);
     casa({ produtos: [reducao({ meses: null })] });
-    igual(app.loanProdFraseVigor(Lbase()), 'Com os produtos ligados, o spread fica em 1 %. A redução de spread só conta com os meses que dura.');
+    igual(app.loanProdFraseVigor(Lbase()), 'Com os produtos ligados, o spread fica em 1%. A redução de spread só conta com os meses que dura.');
     limpar(app);
     casa({ produtos: [reducao({ ativo: false })] });
-    igual(app.loanProdFraseVigor(Lbase()), 'Sem produtos ligados, o spread fica em 1 %.');
+    igual(app.loanProdFraseVigor(Lbase()), 'Sem produtos ligados, o spread fica em 1%.');
   });
   test('o collectProp lê os meses (só algarismos, na gama), e mudar de tipo larga-os', () => {
     casa({ produtos: [reducao(), reducao({ id: 'r2' }), reducao({ id: 'r3' }), reducao({ id: 'r4' })] });
@@ -278,7 +278,7 @@ describe('a ficha, o planeado e os prazos', () => {
     assert.match(h, /Produtos ligados[\s\S]*Redução de spread nos primeiros 12 meses/);
     const a = app.amort(Lbase());
     assert.match(h, new RegExp('Depois da redução de spread[\\s\\S]*' + app.euro2(a.rows[12].pay).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-    igual(app.credProdutosFrase(Lbase()), 'Com Redução de spread nos primeiros 12 meses: spread de 0,5 %.');
+    igual(app.credProdutosFrase(Lbase()), 'Com Redução de spread nos primeiros 12 meses: spread de 0,5%.');
     igual(app.credProdutoNome(reducao({ meses: 1 })), 'Redução de spread no primeiro mês');
     igual(app.credDepois(Lbase()), a.rows[12].pay + a.rows[12].st, 'o cartão diz a de depois');
     assert.match(app.credDetalhe({ p: app.prop('p1'), l: Lbase() }), /A partir de set 2027<\/p><p class="cred-v">[^<]+<\/p><p class="small">Euribor 6m 3% \+ 1% = 4%/);

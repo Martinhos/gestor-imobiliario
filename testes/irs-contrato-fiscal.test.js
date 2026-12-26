@@ -94,7 +94,7 @@ describe('as isenções da renda antiga (6H) e do ex-alojamento local (6F) (D18)
     assert.match(t, /rendas antigas/);
     assert.match(t, /ex-alojamento local/);
     assert.match(t, /entre outros/);
-    assert.match(t, /a taxa estimada passa a 0 %/);
+    assert.match(t, /a taxa estimada passa a 0%/);
   });
 
   test('a renda antiga de 1987: o formulário oferece o 6H; confirmada a pergunta, as rendas de 2025 ficam isentas no 6H', () => {
@@ -318,7 +318,7 @@ describe('o que se paga à parte e o limite das rendas moderadas (D48)', () => {
     assert.match(h, /id="c_aj_extras"/, 'a explicação no «?» da pergunta (KAN-161)');
     const ex = app.ctAjudaTexto('extras', app.cForm);
     assert.match(ex, /ligados ao imóvel com carácter de permanência e pelos serviços que o valorizam, mesmo num contrato separado/);
-    assert.match(ex, /Para o limite das rendas moderadas \(10 % até 2[\s.  ]?300[\s  ]€ por mês\) soma-se à renda o que o inquilino paga à parte pelos móveis/);
+    assert.match(ex, /Para o limite das rendas moderadas \(10% até 2[\s.  ]?300[\s  ]€ por mês\) soma-se à renda o que o inquilino paga à parte pelos móveis/);
     assert.equal(app.irsRate(app.cForm, 2026), 10);
     domCom(app, { c_rent: '2250', c_start: '2024-03-01', c_end: '2029-02-28', c_fextras: '100' });
     app.collectCt();
@@ -334,7 +334,7 @@ describe('a taxa escrita que não é a da lei do ano (D17)', () => {
     monta(app, { rent: 900, taxRate: 25, start: '2024-03-01', end: '2027-02-28' });
     app.cForm = app.normContract(copia(app.contract('C1')));
     let h = app.ctBody();
-    assert.match(h, /<p class="hint ct-colado" id="c_taxAviso"><b>Escreveste 25 %, e pelas regras de 2026 a taxa deste contrato é 10 % \(renda moderada\)\. No IRS conta sempre a da lei de cada ano: a escrita serve só para a renda líquida\.<\/b><\/p>/);
+    assert.match(h, /<p class="hint ct-colado" id="c_taxAviso"><b>Escreveste 25%, e pelas regras de 2026 a taxa deste contrato é 10% \(renda moderada\)\. No IRS conta sempre a da lei de cada ano: a escrita serve só para a renda líquida\.<\/b><\/p>/);
     app.cForm.taxRate = 10;
     h = app.ctBody();
     assert.match(h, /<p class="hint ct-colado" id="c_taxAviso" hidden>/);
@@ -348,7 +348,7 @@ describe('a taxa escrita que não é a da lei do ano (D17)', () => {
     const els = domCom(app, { c_rent: '900', c_tax: '28', c_taxAviso: '' });
     app.liveNet();
     assert.equal(els.c_taxAviso.hidden, false);
-    assert.match(els.c_taxAviso.innerHTML, /Escreveste 28 %/);
+    assert.match(els.c_taxAviso.innerHTML, /Escreveste 28%/);
     els.c_tax.value = '';
     app.liveNet();
     assert.equal(els.c_taxAviso.hidden, true);
@@ -476,7 +476,7 @@ describe('a atualização da renda de 2023 (D76)', () => {
     monta(app, { start: '2020-03-01', end: '2030-02-28' });
     const h = form(app);
     assert.equal(caixa(h, 'c_fat23Box'), '');
-    assert.match(h, /<label>A renda de 2023 subiu mais de 2 %\?<div class="sel" id="sel_c_fat23">/);
+    assert.match(h, /<label>A renda de 2023 subiu mais de 2%\?<div class="sel" id="sel_c_fat23">/);
     assert.match(app.ctAjudaTexto('at23', app.cForm), /coeficiente de 1,02/);
     for (const v of ['sim', 'nao', '']) {
       domCom(app, { c_rent: '1000', c_fat23: v });
@@ -484,7 +484,7 @@ describe('a atualização da renda de 2023 (D76)', () => {
       assert.equal(app.cForm.fisco.atualizacao2023, v);
     }
     app.db.contracts[0].fisco.atualizacao2023 = 'nao';
-    assert.match(app.ctFicha('C1'), /<span>Renda de 2023<\/span><b>não subiu mais de 2 %<\/b>/);
+    assert.match(app.ctFicha('C1'), /<span>Renda de 2023<\/span><b>não subiu mais de 2%<\/b>/);
     monta(app, { start: '2022-01-01', end: '2027-12-31' });
     assert.equal(caixa(form(app), 'c_fat23Box'), ' hidden', 'começado em 2022: não se aplica');
   });

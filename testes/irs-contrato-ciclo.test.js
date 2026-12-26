@@ -175,7 +175,7 @@ describe('o motivo 01 e o quadro 10 (D10)', () => {
     const c = monta({ start: '2024-01-01', end: '2033-12-31', rent: 2500 });
     const t01 = app.ctCessacaoAviso(c, '2026-06-30', '01');
     assert.match(t01, /art\. 72\.º n\.º 20/);
-    assert.match(t01, /passam de 10 % para 25 %/, 'a taxa da duração que o contrato chegou a ter');
+    assert.match(t01, /passam de 10% para 25%/, 'a taxa da duração que o contrato chegou a ter');
     assert.match(t01, /declaração de 2026/);
     assert.match(t01, /juros compensatórios/);
     const t02 = app.ctCessacaoAviso(c, '2026-06-30', '02');
@@ -339,7 +339,7 @@ describe('o fim e a vida do contrato pelo motor (irsFimEfetivo, irsFimReal)', ()
     // quatro anos do regime de 2019: 26 %, acima dos 25 % da base
     monta({ start: '2023-03-01', end: '2027-02-28' });
     const at = /<div class="card ct-sec ct-sec-at">[\s\S]*?<\/div><\/div>(?=<div class="card)/.exec(app.ctFicha('C1'))[0];
-    assert.doesNotMatch(at, /taxa reduzida|26 %/);
+    assert.doesNotMatch(at, /taxa reduzida|26 ?%/);
     assert.doesNotMatch(at, /quadro 4\.2 · pela duração/);
     assert.match(at, /quadro 4\.1/);
   });
