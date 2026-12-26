@@ -246,7 +246,7 @@ describe('gravar com o desafio e trocar com o verificador', () => {
     const bom = idToken('g-app-8', 'u8@exemplo.pt');
     const r = await postar(env, '/api/auth/google/app', { credential: bom.slice(0, -4) + 'AAAA', desafio: d });
     assert.equal(r.status, 401);
-    assert.match(r.error, /Token rejeitado/);
+    assert.match(r.error, /O Google não confirmou a tua conta/);
     assert.equal((await postar(env, '/api/auth/google/app', { desafio: d })).status, 400, 'sem token');
     assert.deepEqual(await linhas(env), []);
     const semId = ambiente();

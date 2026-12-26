@@ -394,7 +394,7 @@ export async function rotasAuth(c) {
       const { dominioDaCasa } = await import('../lib/correio.js');
       if (dominioDaCasa(email)) return err(400, FRASE_DA_CASA);
     }
-    if (!v.payload.sub) return err(401, 'Token rejeitado: sem identificador da conta.');
+    if (!v.payload.sub) return googleRecusou(401, 'sem identificador da conta');
     const codigo = randomToken();
     const agora = now();
     // as entradas que ninguém foi buscar vão de caminho
@@ -462,6 +462,8 @@ const DESAFIO_RE = /^[A-Za-z0-9_-]{43}$/;
 // O verificador (RFC 7636, 4.1): 43 a 128 caracteres; a app manda 43, de 32 bytes aleatórios.
 const VERIFICADOR_RE = /^[A-Za-z0-9._~-]{43,128}$/;
 const FRASE_PEDIDO_INVALIDO = 'Esse pedido de entrada não é válido. Volta à app e toca outra vez em «Continuar com o Google».';
+const FRASE_GOOGLE_RECUSOU = 'O Google não confirmou a tua conta. Toca outra vez em «Continuar com o Google». ' +
+  'Se continuar a falhar, entra com o email e a palavra-passe.';
 const FRASE_DA_CASA = 'Os endereços @rendorium.com são da casa — entra com o teu email pessoal.';
 
 /* O desafio de um verificador, como a app o calcula
@@ -476,6 +478,15 @@ export async function desafioDoVerificador(verificador) {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+/* A recusa de um token do Google: a pessoa lê sempre a mesma frase, com o que
+   fazer, e a razão técnica da verificação vai à parte, no erro, para a app a
+   pôr no relato da equipa (web/cloud/entrada.js:fraseDaRecusaDoGoogle).
+   Recebe: status — 400 ou 401; razao — a razão técnica.
+   Devolve: a Response. */
+function googleRecusou(status, razao) {
+  return json({ error: FRASE_GOOGLE_RECUSOU, erro: 'google: ' + razao }, status);
+}
+
 /* O ID token da Google que vem no corpo, verificado (assinatura, emissor,
    audiência, validade e email confirmado: oauth.js:verifyIdToken).
    Recebe: env — o ambiente do worker (GOOGLE_CLIENT_ID); b — o corpo do
@@ -484,13 +495,13 @@ export async function desafioDoVerificador(verificador) {
    Response a devolver (400 sem configuração ou sem token, 401 rejeitado). */
 async function tokenDaGoogle(env, b) {
   const clientId = env.GOOGLE_CLIENT_ID;
-  if (!clientId) return { erro: err(400, 'Entrada com Google não está configurada.') };
+  if (!clientId) return { erro: err(400, 'A entrada com o Google não está disponível neste momento. Entra com o email e a palavra-passe.') };
   const token = b && (b.credential || b.id_token);
-  if (!token) return { erro: err(400, 'Falta o token do fornecedor.') };
+  if (!token) return { erro: googleRecusou(400, 'pedido sem token') };
   try {
     return { payload: await verifyIdToken('google', token, clientId) };
   } catch (e) {
-    return { erro: err(401, 'Token rejeitado: ' + e.message) };
+    return { erro: googleRecusou(401, e.message) };
   }
 }
 
@@ -528,7 +539,7 @@ export async function entrarPelaGoogle(c, payload, nome) {
      a acabou de criar */
   let nova = false;
   if (!user) {
-    if (!email) return err(400, 'O fornecedor não devolveu um email.');
+    if (!email) return err(400, 'A tua conta Google não tem um email que possamos usar. Cria a conta com um email e uma palavra-passe.');
     const name = String(nome || payload.name || '').trim();
     let id = newUserId();
     while (await env.DB.prepare('SELECT 1 FROM users WHERE id = ?').bind(id).first()) id = newUserId();
