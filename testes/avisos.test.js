@@ -34,6 +34,15 @@ describe('a lista de novidades', () => {
     });
   });
 
+  // KAN-283: «passou a ser um serviço com manifesto próprio» e «um modelo do Workers AI» explicavam a app a quem a programa
+  test('as novidades falam a quem usa a app, sem as palavras de quem a programa', () => {
+    const DE_PROGRAMA = /manifesto|Workers AI|service worker|endpoint|\bAPI\b|\bJSON\b|\bcache\b|\bdeploy\b|\bbackend\b|\bfrontend\b|\bpayload\b/i;
+    assert.match('um serviço com manifesto próprio', DE_PROGRAMA, 'controlo: a frase que cá esteve');
+    const maus = AVISOS.flatMap((a) => [a.titulo, ...a.seccoes.flatMap((s) => [s.titulo, ...s.itens])]
+      .filter((t) => DE_PROGRAMA.test(t)).map((t) => 'v' + a.v + ': ' + t));
+    assert.deepEqual(maus, []);
+  });
+
   test('cada secção diz o que toca, e só nomes que existem', () => {
     const conhecidas = Object.keys(FUNCIONALIDADES);
     AVISOS.forEach((a) => a.seccoes.forEach((s) => {
