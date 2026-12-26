@@ -396,7 +396,7 @@ export const PERGUNTAS_DA_MONTRA = [
   { p: 'Serve para quem arrenda por quartos?',
     r: 'Serve. Cada imóvel arrenda-se inteiro ou por quartos, e cada quarto tem o seu nome e o seu contrato, com a renda e os inquilinos dele. Nos Imóveis vês quantos quartos estão arrendados, e as visitas marcam-se para a casa inteira ou para um quarto.' },
   { p: 'E se o imóvel tiver mais do que um dono?',
-    r: 'Cada dono tem a sua conta, também grátis. Um de vocês escreve o id da conta do outro, o outro aceita, e cada um escolhe os imóveis que partilha: a partir daí, os dois veem e editam tudo o que esses imóveis têm. Cada um tem a sua quota, a divisão só muda quando todos a confirmam, e a app diz quem pagou o quê e quem paga a quem.' },
+    r: 'Cada dono tem a sua conta, também grátis. Um de vocês escreve o código de partilha do outro, o outro aceita, e cada um escolhe os imóveis que partilha: a partir daí, os dois veem e editam tudo o que esses imóveis têm. Cada um tem a sua quota, a divisão só muda quando todos a confirmam, e a app diz quem pagou o quê e quem paga a quem.' },
   { p: 'Posso dar acesso a quem me ajuda, sem o tornar dono?',
     r: 'Podes, como colaborador. Escolhes os imóveis e o cargo, que diz o que essa pessoa pode ver e adicionar, e ela só edita o que ela própria adicionou. Não fica com quota nem entra nas contas entre donos, e podes remover o acesso quando quiseres.' },
   { p: 'Preciso de instalar alguma coisa?',
