@@ -68,6 +68,20 @@ describe('KAN-392: a primeira vez de cada sigla vem por extenso', () => {
   });
 });
 
+describe('KAN-392: a sigla por extenso não muda o que se pede nem quem tem direito', () => {
+  test('o valor de aquisição é o da casa, e não o imposto que se pagou', async () => {
+    const t = await lida('mais-valias-casa-arrendada');
+    assert.match(t, /o valor da casa que serviu para calcular o imposto municipal sobre as transmissões \(IMT\), e não o imposto que pagaste/);
+    assert.doesNotMatch(t, /o valor que pagou o imposto/);
+  });
+
+  test('o contrato anterior ao RAU diz o limite do rendimento da lei', async () => {
+    const t = await lida('imi-e-aimi');
+    assert.match(t, /o rendimento anual do agregado do inquilino é inferior a cinco salários mínimos anuais, ou porque o inquilino tem 65 anos ou mais/);
+    assert.doesNotMatch(t, /rendimentos baixos/);
+  });
+});
+
 describe('KAN-391: um termo da lei vem com a explicação ao lado', () => {
   // o guia, a explicação que se lê e o termo cru que já não aparece sozinho
   const FRASES = [
