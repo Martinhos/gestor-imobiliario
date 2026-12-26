@@ -241,7 +241,7 @@ describe('KAN-184 — «Já vi» nos avisos cinzentos', () => {
     assert.deepEqual(Object.keys(app.db.settings.avisosVistos).sort(), ['2025:id_00000000bbbbbbbb', app.fiscoAvChaveVisto(2026, cinzento)].sort(),
       'as de mais de três anos saem');
     const h = cartao([cinzento]);
-    assert.doesNotMatch(h, /Não encontrámos nada em falta/);
+    assert.doesNotMatch(h, /A app não encontrou nada em falta/);
     assert.match(h, /1 aviso visto/);
     correr("fiscoAvJaVi('nada')");
     assert.equal(Object.keys(app.db.settings.avisosVistos).length, 2, 'uma marca mal formada não entra');

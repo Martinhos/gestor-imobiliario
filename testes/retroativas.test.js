@@ -346,7 +346,7 @@ describe('a faixa de quem vem de trás, na página dos Planeados', () => {
     app.CW = { fillMissed() {} };
     const f = app.recRetroFaixa();
     assert.match(f, /«Limpeza das escadas» vem de trás/);
-    assert.match(f, /Começa a 05\/06\/2026: faltam jun, jul, ago e set\. Registamos 4 movimentos de 30,00\s€ \(120,00\s€\), com a etiqueta «Estimativa»\?/);
+    assert.match(f, /Começa a 05\/06\/2026: faltam jun, jul, ago e set\. Registar 4 movimentos de 30,00\s€ \(120,00\s€\), com a etiqueta «Estimativa»\?/);
     assert.match(f, /class="btn sm primary" data-toca="camada" data-click="CW\.fillMissed\('R1'\)">Registar os 4</);
     assert.match(f, /data-click="recRetroAgoraNao\('R1'\)">Agora não</);
     assert.match(app.vRecurring(), /«Limpeza das escadas» vem de trás/, 'na página, por cima dos por confirmar');

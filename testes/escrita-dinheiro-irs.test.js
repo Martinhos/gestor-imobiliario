@@ -256,3 +256,19 @@ describe('KAN-323: o registo novo é «adicionado» e o editado «guardado»', (
     assert.equal(o.avisos.pop(), 'Adiciona primeiro um imóvel.');
   });
 });
+
+describe('KAN-304: a app não fala na primeira pessoa', () => {
+  test('sem espaço no aparelho, o aviso é impessoal', () => {
+    const o = monta();
+    app.setTimeout = (f) => { f(); return 1; };
+    const guarda = app.localStorage.setItem;
+    app.localStorage.setItem = () => { throw new Error('cheio'); };
+    try { app.rawSet._avisado = 0; app.rawSet('x', '1'); } finally { app.localStorage.setItem = guarda; }
+    assert.equal(o.avisos.pop(), 'Não foi possível guardar neste aparelho — armazenamento cheio ou bloqueado. O que fizeres vive só nesta sessão.');
+  });
+
+  test('um ano sem nada por tratar', () => {
+    monta();
+    assert.match(lido(app.fiscoObrigacoesCard({ ano: 2026, avisos: [] })), /A app não encontrou nada em falta nos dados que registaste\./);
+  });
+});

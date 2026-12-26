@@ -2545,7 +2545,7 @@ function recRetroFaixa(){
   const comRestos=k?' e '+(k===1?'o resto da renda paga só em parte':'os restos das '+k+' rendas pagas só em parte'):'';
   return `<section class="plan-retro" aria-labelledby="planRetroTit">
     <h2 id="planRetroTit">«${esc(r.name)}» vem de trás</h2>
-    <p class="num">Começa a ${dPT(origemDoPlano(r))}: ${esc(recRetroMeses(datas,r.every))}. Registamos ${n} movimentos de ${euro2(v)}${comRestos} (${euro2(tot)}), com a etiqueta «Estimativa»?</p>
+    <p class="num">Começa a ${dPT(origemDoPlano(r))}: ${esc(recRetroMeses(datas,r.every))}. Registar ${n} movimentos de ${euro2(v)}${comRestos} (${euro2(tot)}), com a etiqueta «Estimativa»?</p>
     ${div?`<p class="small num"><b class="amber">${esc(recEmDividaTexto(r,div))}</b>${divNaJanela?': entra também, com o valor do resto.':': fica no «Por confirmar», com o valor do resto.'}</p>`:''}
     ${mais?`<p class="small plan-retro-mais">Há mais ${mais} ${mais===1?'planeado':'planeados'} assim; aparecem a seguir.</p>`:''}
     <div class="plan-retro-acoes">

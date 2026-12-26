@@ -257,7 +257,7 @@ describe('a ligação do calendário nas Definições', () => {
     await espera();
     const h = app.vCalLigacao();
     assert.doesNotMatch(h, /calLigEnd/, 'a de outra criação não se mostra');
-    assert.match(h, /só a mostramos no aparelho onde a criaste/);
+    assert.match(h, /só aparece no aparelho onde a criaste/);
     assert.match(h, /Um calendário leu-a pela última vez hoje às \d\d:\d\d; o que mudou depois disso chega lá na leitura seguinte\./);
     assert.match(h, /Trocar a ligação/);
   });
