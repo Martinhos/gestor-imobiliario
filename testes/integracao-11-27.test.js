@@ -62,12 +62,12 @@ describe('KAN-129-4 · o resto da renda paga em parte fora dos Planeados', () =>
     return c;
   }
 
-  test('o «Pede atenção» da vista geral soma o resto (300 €), e não a renda inteira', () => {
+  test('o «Pede atenção» da vista geral soma o resto de setembro (300 €) e as duas rendas por pagar (KAN-389)', () => {
     const c = comParcial(), r = app.ctRecOf(c);
     assert.equal(app.recMontanteAPedir(r), 300);
     const h = N(app.pedeAtencao());
-    assert.match(h, /300,00 €/);
-    assert.doesNotMatch(h, /800,00 €/);
+    assert.match(h, /3 rendas em atraso · 1 900,00 €/);
+    assert.doesNotMatch(h, /2 400,00 €/, 'setembro não conta inteiro');
   });
 
   test('a ficha do inquilino diz as rendas por receber, com o resto em dívida', () => {
